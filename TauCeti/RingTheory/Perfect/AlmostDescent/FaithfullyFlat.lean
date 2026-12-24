@@ -6,20 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfect.AlmostDescent.Valuation
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.RelativeVanishing
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect.TensorProduct
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative.Vanishing
 
 /-!
-# Faithfully flat vanishing of relative almost cohomology
+# Faithfully flat vanishing of relative cohomology with tensor coefficients
 
-Let `S` be a ring with `p = 0` and `E` a perfect `S`-algebra. Tensoring with `E` is an endofunctor
-of perfect `S`-algebras with a unit (`TauCeti.PerfectAlgCat.tensorLeft`,
-`TauCeti.PerfectAlgCat.tensorLeftUnit`). If `A` is initial and `y : A ⟶ D` is a map such that `E`
-receives a map from `D`, the unit kills the relative free functor of `y`. When `E` is faithfully
-flat over a ring `L` and the coefficients are almost coefficients tensored over `L`, the injectivity
-of `M → E ⊗ M` turns this into vanishing of the relative `Ext` groups.
+Let `S` be a perfect ring with `p = 0` and `E` a perfect `S`-algebra. If `A` is initial and
+`y : A ⟶ D` is a map such that `E` receives a map from `D`, the unit of
+`TauCeti.PerfectAlgCat.tensorLeft` kills the relative free functor of `y`. When `E` is
+faithfully flat over a ring `L` and the coefficients are `D ↦ D ⊗_B M` tensored over `L`, for a
+module `M` over a ring `B` under `S`, the injectivity of `X → E ⊗ X` turns this into vanishing of
+the relative `Ext` groups.
 
-* `TauCeti.PerfectAlgCat.subsingleton_ext_relative_almost_of_faithfullyFlat`: relative almost
-  cohomology vanishes after a faithfully flat point.
+* `TauCeti.PerfectAlgCat.subsingleton_ext_relativeFreeOfHom_perfectTensorCoeff_of_faithfullyFlat`:
+  relative cohomology with tensor coefficients vanishes after a faithfully flat point.
 
 ## Provenance
 
@@ -33,141 +34,119 @@ public section
 universe u t
 
 open CategoryTheory CategoryTheory.Abelian CategoryTheory.Functor CategoryTheory.Limits
-open TensorProduct IsLocalRing
+open TensorProduct
 
 namespace TauCeti.PerfectAlgCat
 
 variable {p : ℕ} [Fact p.Prime] {S : Type u} [CommRing S] [PerfectRing S p]
+  {B L : Type u} [CommRing B] [Algebra B S] [CommRing L] [Algebra S L]
 
-/-- Tensoring with a fixed perfect algebra is an endofunctor on perfect algebras. -/
-@[expose] noncomputable def tensorLeft (hp : (p : S) = 0) (E : PerfectAlgCat p S) :
-    PerfectAlgCat p S ⥤ PerfectAlgCat p S where
-  obj D := ⟨CommAlgCat.of S (E.obj ⊗[S] D.obj), (isPerfectFpAlgebra_iff.1
-    (isPerfectFpAlgebra.tensorProduct (isPerfectFpAlgebra_iff.2 ⟨‹_›, hp⟩)
-      (isPerfectFpAlgebra_iff.2 ⟨E.property, by rw [← map_natCast (algebraMap S E.obj), hp,
-        map_zero]⟩)
-      (isPerfectFpAlgebra_iff.2 ⟨D.property, by rw [← map_natCast (algebraMap S D.obj), hp,
-        map_zero]⟩))).1⟩
-  map f := ⟨CommAlgCat.ofHom (Algebra.TensorProduct.map (AlgHom.id S E.obj) f.hom.hom)⟩
-  map_id _ := ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <|
-    Algebra.TensorProduct.ext' fun _ _ ↦ rfl
-  map_comp _ _ := ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <|
-    Algebra.TensorProduct.ext' fun _ _ ↦ rfl
+/-- A perfect `S`-algebra is a `B`-algebra through `S`. -/
+noncomputable local instance (D : PerfectAlgCat p S) : Algebra B D.obj :=
+  Algebra.compHom D.obj (algebraMap B S)
 
-/-- The unit maps a perfect algebra into its tensor product with `E`. -/
-@[expose] noncomputable def tensorLeftUnit (hp : (p : S) = 0) (E : PerfectAlgCat p S) :
-    𝟭 (PerfectAlgCat p S) ⟶ tensorLeft hp E where
-  app D := ⟨CommAlgCat.ofHom Algebra.TensorProduct.includeRight⟩
-  naturality _ _ f := ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <| AlgHom.ext fun x ↦ by
-    change (1 : E.obj) ⊗ₜ[S] f.hom.hom x = _
-    rfl
+/-- The `B`-algebra structure of a perfect `S`-algebra through `S` is compatible with `S`. -/
+local instance (D : PerfectAlgCat p S) : IsScalarTower B S D.obj :=
+  IsScalarTower.of_algebraMap_eq' rfl
 
-variable {B L : Type u} [CommRing B] [Algebra B S] [IsLocalRing B] [CommRing L] [Algebra S L]
-  [HasExt.{t} (PerfectAlgCat p S ⥤ AddCommGrpCat.{u})]
-
-/-- The multiplication `L ⊗ E → E` on coefficients at one perfect algebra `U`, from the almost
+/-- The multiplication `L ⊗ E → E` on coefficients at one perfect algebra `U`, from the tensor
 coefficients of `E ⊗ U` tensored with `L` to those of `U` tensored with `E`. -/
-private noncomputable def tensorLeftCoeffLinear (hp : (p : S) = 0) (N : ModuleCat.{u} B)
+private noncomputable def tensorLeftCoeffLinear (hp : (p : S) = 0) (M : ModuleCat.{u} B)
     (E : PerfectAlgCat p S) [Algebra L E.obj] [IsScalarTower S L E.obj] (U : PerfectAlgCat p S) :
-    L ⊗[S] (perfectAlmostCoeff N).obj ((tensorLeft hp E).obj U) →ₗ[S]
-      E.obj ⊗[S] (perfectAlmostCoeff N).obj U :=
+    L ⊗[S] (perfectTensorCoeff M).obj ((tensorLeft hp E).obj U) →ₗ[S]
+      E.obj ⊗[S] (perfectTensorCoeff M).obj U :=
   let hMul : L ⊗[S] E.obj →ₐ[S] E.obj :=
     Algebra.TensorProduct.lift (IsScalarTower.toAlgHom S L E.obj) (AlgHom.id S E.obj)
       fun _ _ ↦ Commute.all _ _
-  let _ : Algebra B E.obj := Algebra.compHom E.obj (algebraMap B S)
-  let _ : IsScalarTower B S E.obj := IsScalarTower.of_algebraMap_eq' rfl
-  let _ : Algebra B U.obj := Algebra.compHom U.obj (algebraMap B S)
-  let _ : IsScalarTower B S U.obj := IsScalarTower.of_algebraMap_eq' rfl
-  (hMul.toLinearMap.rTensor ((perfectAlmostCoeff N).obj U)) ∘ₗ
-    (TensorProduct.assoc S L E.obj ((perfectAlmostCoeff N).obj U)).symm.toLinearMap
-    ∘ₗ (AlgebraTensorModule.assoc B S S E.obj U.obj
-      (N ⊗[B] IsLocalRing.maximalIdeal B)).toLinearMap.lTensor L
+  (hMul.toLinearMap.rTensor ((perfectTensorCoeff M).obj U)) ∘ₗ
+    (TensorProduct.assoc S L E.obj ((perfectTensorCoeff M).obj U)).symm.toLinearMap
+    ∘ₗ (AlgebraTensorModule.assoc B S S E.obj U.obj M).toLinearMap.lTensor L
+
+/-- `tensorLeftCoeffLinear` maps `l ⊗ ((e ⊗ u) ⊗ z)` to `(l e) ⊗ (u ⊗ z)`. -/
+private theorem tensorLeftCoeffLinear_tmul (hp : (p : S) = 0) (M : ModuleCat.{u} B)
+    (E : PerfectAlgCat p S) [Algebra L E.obj] [IsScalarTower S L E.obj] (U : PerfectAlgCat p S)
+    (l : L) (e : E.obj) (u : U.obj) (z : M) :
+    tensorLeftCoeffLinear hp M E U (l ⊗ₜ[S] ((e ⊗ₜ[S] u) ⊗ₜ[B] z)) =
+      (algebraMap L E.obj l * e) ⊗ₜ[S] (u ⊗ₜ[B] z) :=
+  rfl
 
 /-- The maps `tensorLeftCoeffLinear` are natural in the perfect algebra. -/
-private noncomputable def tensorLeftCoeffMap (hp : (p : S) = 0) (N : ModuleCat.{u} B)
+private noncomputable def tensorLeftCoeffMap (hp : (p : S) = 0) (M : ModuleCat.{u} B)
     (E : PerfectAlgCat p S) [Algebra L E.obj] [IsScalarTower S L E.obj] :
-    tensorLeft hp E ⋙ tensorCoeff (perfectAlmostCoeff N) L ⟶
-      tensorCoeff (perfectAlmostCoeff N) E.obj where
-  app U := AddCommGrpCat.ofHom (tensorLeftCoeffLinear (L := L) hp N E U).toAddMonoidHom
+    tensorLeft hp E ⋙ tensorCoeff (perfectTensorCoeff M) L ⟶
+      tensorCoeff (perfectTensorCoeff M) E.obj where
+  app U := AddCommGrpCat.ofHom (tensorLeftCoeffLinear (L := L) hp M E U).toAddMonoidHom
   naturality U U' f := by
-    let Φ : PerfectAlgCat p S ⥤ ModuleCat.{u} S := perfectAlmostCoeff N
+    let Φ : PerfectAlgCat p S ⥤ ModuleCat.{u} S := perfectTensorCoeff M
     let T := tensorLeft hp E
-    let _ : Algebra B E.obj := Algebra.compHom E.obj (algebraMap B S)
-    let _ : IsScalarTower B S E.obj := IsScalarTower.of_algebraMap_eq' rfl
-    let _ : Algebra B U.obj := Algebra.compHom U.obj (algebraMap B S)
-    let _ : Algebra B (T.obj U).obj := Algebra.compHom (T.obj U).obj (algebraMap B S)
-    let _ : IsScalarTower B S (T.obj U).obj := IsScalarTower.of_algebraMap_eq' rfl
     apply AddCommGrpCat.hom_ext
-    let l := tensorLeftCoeffLinear (L := L) hp N E U' ∘ₗ (Φ.map (T.map f)).hom.lTensor L
-    let r := (Φ.map f).hom.lTensor E.obj ∘ₗ tensorLeftCoeffLinear (L := L) hp N E U
+    let l := tensorLeftCoeffLinear (L := L) hp M E U' ∘ₗ (Φ.map (T.map f)).hom.lTensor L
+    let r := (Φ.map f).hom.lTensor E.obj ∘ₗ tensorLeftCoeffLinear (L := L) hp M E U
+    -- both sides are the additive maps underlying the `S`-linear maps `l` and `r`
     change l.toAddMonoidHom = r.toAddMonoidHom
-    apply congrArg LinearMap.toAddMonoidHom
-    apply TensorProduct.ext'
-    intro s a
-    let i := TensorProduct.mk S L (Φ.obj (T.obj U)) s
-    have h : l ∘ₗ i = r ∘ₗ i := by
-      apply AlgebraTensorModule.ext (R := B)
-      intro w z
-      let j := (AlgebraTensorModule.mk B S (T.obj U).obj (N ⊗[B] maximalIdeal B)).flip z
-      have h' : (l ∘ₗ i) ∘ₗ j = (r ∘ₗ i) ∘ₗ j := by
-        apply TensorProduct.ext'
-        intro e u
-        rfl
-      exact LinearMap.congr_fun h' w
+    refine congrArg LinearMap.toAddMonoidHom (TensorProduct.ext' fun s a ↦ ?_)
+    -- check on `s ⊗ ((e ⊗ u) ⊗ z)`
+    have h : l ∘ₗ TensorProduct.mk S L (Φ.obj (T.obj U)) s =
+        r ∘ₗ TensorProduct.mk S L (Φ.obj (T.obj U)) s :=
+      AlgebraTensorModule.ext (R := B) fun w z ↦ by
+        let j := (AlgebraTensorModule.mk B S (T.obj U).obj M).flip z
+        have h' : (l ∘ₗ TensorProduct.mk S L (Φ.obj (T.obj U)) s) ∘ₗ j =
+            (r ∘ₗ TensorProduct.mk S L (Φ.obj (T.obj U)) s) ∘ₗ j := by
+          refine TensorProduct.ext' fun e u ↦ ?_
+          -- evaluate the functor maps on pure tensors: `T.map f` is `e ⊗ u ↦ e ⊗ f u`
+          change tensorLeftCoeffLinear hp M E U' (s ⊗ₜ[S] ((e ⊗ₜ[S] f.hom.hom u) ⊗ₜ[B] z)) =
+            (Φ.map f).hom.lTensor E.obj
+              (tensorLeftCoeffLinear hp M E U (s ⊗ₜ[S] ((e ⊗ₜ[S] u) ⊗ₜ[B] z)))
+          rw [tensorLeftCoeffLinear_tmul, tensorLeftCoeffLinear_tmul]
+          rfl
+        exact LinearMap.congr_fun h' w
     exact LinearMap.congr_fun h a
 
-omit [HasExt.{t} (PerfectAlgCat p S ⥤ AddCommGrpCat.{u})] in
-/-- Pushing almost coefficients along `L → E` factors through the unit of `tensorLeft hp E`,
+/-- Pushing tensor coefficients along `L → E` factors through the unit of `tensorLeft hp E`,
 followed by `tensorLeftCoeffMap`. -/
-private theorem tensorCoeffMap_eq_whiskerRight_comp (hp : (p : S) = 0) (N : ModuleCat.{u} B)
+private theorem tensorCoeffMap_eq_whiskerRight_comp (hp : (p : S) = 0) (M : ModuleCat.{u} B)
     (E : PerfectAlgCat p S) [Algebra L E.obj] [IsScalarTower S L E.obj] :
-    tensorCoeffMap (perfectAlmostCoeff N) (IsScalarTower.toAlgHom S L E.obj).toLinearMap =
-      Functor.whiskerRight (tensorLeftUnit hp E) (tensorCoeff (perfectAlmostCoeff N) L) ≫
-        tensorLeftCoeffMap hp N E := by
-  let Φ : PerfectAlgCat p S ⥤ ModuleCat.{u} S := perfectAlmostCoeff N
+    tensorCoeffMap (perfectTensorCoeff M) (IsScalarTower.toAlgHom S L E.obj).toLinearMap =
+      Functor.whiskerRight (tensorLeftUnit hp E) (tensorCoeff (perfectTensorCoeff M) L) ≫
+        tensorLeftCoeffMap hp M E := by
+  let Φ : PerfectAlgCat p S ⥤ ModuleCat.{u} S := perfectTensorCoeff M
   let q := IsScalarTower.toAlgHom S L E.obj
-  apply NatTrans.ext
-  funext U
-  let _ : Algebra B E.obj := Algebra.compHom E.obj (algebraMap B S)
-  let _ : IsScalarTower B S E.obj := IsScalarTower.of_algebraMap_eq' rfl
-  let _ : Algebra B U.obj := Algebra.compHom U.obj (algebraMap B S)
-  let _ : IsScalarTower B S U.obj := IsScalarTower.of_algebraMap_eq' rfl
-  apply AddCommGrpCat.hom_ext
+  refine NatTrans.ext (funext fun U ↦ AddCommGrpCat.hom_ext ?_)
   have hl : ((tensorCoeffMap Φ q.toLinearMap).app U).hom =
-      (q.toLinearMap.rTensor (Φ.obj U)).toAddMonoidHom := by
-    apply AddMonoidHom.ext
-    exact congrFun (coe_tensorCoeffMap_app Φ q.toLinearMap U)
+      (q.toLinearMap.rTensor (Φ.obj U)).toAddMonoidHom :=
+    AddMonoidHom.ext (congrFun (coe_tensorCoeffMap_app Φ q.toLinearMap U))
   rw [hl]
-  let l := q.toLinearMap.rTensor (Φ.obj U)
-  let r := tensorLeftCoeffLinear (L := L) hp N E U ∘ₗ
+  let r := tensorLeftCoeffLinear (L := L) hp M E U ∘ₗ
     (Φ.map ((tensorLeftUnit hp E).app U)).hom.lTensor L
-  change l.toAddMonoidHom = r.toAddMonoidHom
-  apply congrArg LinearMap.toAddMonoidHom
-  apply TensorProduct.ext'
-  intro s a
-  let i := TensorProduct.mk S L (Φ.obj U) s
-  have h : l ∘ₗ i = r ∘ₗ i := by
-    apply AlgebraTensorModule.ext (R := B)
-    intro u z
-    -- the unit sends `u` to `1 ⊗ u`, and the multiplication sends `q s ⊗ 1` to `q s * 1`
-    change q s ⊗ₜ[S] (u ⊗ₜ[B] z) = (q s * 1) ⊗ₜ[S] (u ⊗ₜ[B] z)
-    rw [mul_one]
+  -- the right side is the additive map underlying the `S`-linear map `r`
+  change (q.toLinearMap.rTensor (Φ.obj U)).toAddMonoidHom = r.toAddMonoidHom
+  refine congrArg LinearMap.toAddMonoidHom (TensorProduct.ext' fun s a ↦ ?_)
+  -- check on `s ⊗ (u ⊗ z)`: the unit sends `u` to `1 ⊗ u`, and `q s * 1 = q s`
+  have h : q.toLinearMap.rTensor (Φ.obj U) ∘ₗ TensorProduct.mk S L (Φ.obj U) s =
+      r ∘ₗ TensorProduct.mk S L (Φ.obj U) s :=
+    AlgebraTensorModule.ext (R := B) fun u z ↦ by
+      -- evaluate the unit on `u`: it is `1 ⊗ u`
+      change q s ⊗ₜ[S] (u ⊗ₜ[B] z) =
+        tensorLeftCoeffLinear hp M E U (s ⊗ₜ[S] (((1 : E.obj) ⊗ₜ[S] u) ⊗ₜ[B] z))
+      rw [tensorLeftCoeffLinear_tmul, mul_one]
+      rfl
   exact LinearMap.congr_fun h a
 
 /-- If `A` is initial, its map to `D` becomes split on points in any tensor product with `E`
 receiving a map from `D`. For `E` faithfully flat over `L`, this kills relative cohomology with
-almost coefficients already over `L`. -/
-theorem subsingleton_ext_relative_almost_of_faithfullyFlat (hp : (p : S) = 0)
-    (N : ModuleCat.{u} B) {A D E : PerfectAlgCat p S} (hA : IsInitial A) (y : A ⟶ D)
+the tensor coefficients `D ↦ D ⊗_B M` already over `L`. -/
+theorem subsingleton_ext_relativeFreeOfHom_perfectTensorCoeff_of_faithfullyFlat
+    [HasExt.{t} (PerfectAlgCat p S ⥤ AddCommGrpCat.{u})] (hp : (p : S) = 0)
+    (M : ModuleCat.{u} B) {A D E : PerfectAlgCat p S} (hA : IsInitial A) (y : A ⟶ D)
     (k : D ⟶ E) [Algebra L E.obj] [IsScalarTower S L E.obj] [Module.FaithfullyFlat L E.obj]
     (hK : HasFlatBaseChange.{t} (relativeFreeOfHom y)) (n : ℕ) :
-    Subsingleton (Ext.{t} (relativeFreeOfHom y) (tensorCoeff (perfectAlmostCoeff N) L) n) := by
+    Subsingleton (Ext.{t} (relativeFreeOfHom y) (tensorCoeff (perfectTensorCoeff M) L) n) := by
   have hzero : Functor.whiskerRight (tensorLeftUnit hp E) (relativeFreeOfHom y) = 0 :=
     whiskerRight_relativeFreeOfHom_eq_zero y (tensorLeftUnit hp E) hA fun U ↦
       ⟨k ≫ ⟨CommAlgCat.ofHom (Algebra.TensorProduct.includeLeft (B := U.obj))⟩⟩
   refine subsingleton_of_forall_eq 0 fun z ↦ ?_
-  apply hK.tensorPush_algebraMap_injective (perfectAlmostCoeff N) L E.obj n
-  rw [tensorPush_apply, tensorCoeffMap_eq_whiskerRight_comp hp N E, map_zero]
+  apply hK.tensorPush_algebraMap_injective (perfectTensorCoeff M) L E.obj n
+  rw [tensorPush_apply, tensorCoeffMap_eq_whiskerRight_comp hp M E, map_zero]
   exact postcomp_mk₀_eq_zero_of_whiskerRight_eq_zero _ _ hzero z
 
 end TauCeti.PerfectAlgCat

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Partitions
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 import Mathlib.CategoryTheory.Preadditive.Biproducts
+import TauCeti.Algebra.CharP.LinearMaps
 
 /-!
 # Tensor coefficients on tilted tests
@@ -78,5 +79,13 @@ theorem hasPartitions_tiltTensorCoeff [Fact ¬IsUnit (p : R)]
       (tiltModule ⋙ forget₂ (ModuleCat.{u} (PreTilt R p)) AddCommGrpCat.{u}) :=
     hasPartitions_tilt p R
   exact h.of_moduleCat_comp (MonoidalCategory.tensorRight M)
+
+/-- The prime kills tilted tensor coefficients. -/
+theorem nsmul_tiltTensorCoeff_eq_zero [Fact ¬IsUnit (p : R)] (M : ModuleCat.{u} (PreTilt R p))
+    (c : PadicTest p R) (x : (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).obj c) : p • x = 0 := by
+  let y : c.TiltRing ⊗[PreTilt R p] M := x
+  -- the underlying group of the coefficient module is `c.TiltRing ⊗ M` by definition
+  change p • y = 0
+  exact Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero (PreTilt R p) p) y
 
 end TauCeti.PadicTest

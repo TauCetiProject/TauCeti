@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommAlgCat.Perfect
-import TauCeti.Algebra.Polynomial.Laurent.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.RingTheory.Perfect.Colimit
 import TauCeti.RingTheory.Perfect.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -24,9 +24,11 @@ Let `S` be a perfect ring with `p = 0` and `f`, `g` elements of a perfect `S`-al
 projective line over `B` has the two affine charts of the closed subscheme `f V = g U`; perfecting
 their coordinate rings gives perfect `B`-algebras `B₁`, in which `g ∣ f`, and `B₂`, in which
 `f ∣ g`, glued along a perfected Laurent chart `B₀`. Because `H⁰(ℙ¹, 𝒪) = B` and
-`H¹(ℙ¹, 𝒪) = 0` already at the level of Laurent polynomials, the sequence
-`B → B₁ × B₂ → B₀ → 0` is exact. Its first map stays injective after tensoring with any perfect
-`S`-algebra, which is checked on points in fields. The almost descent argument uses these charts
+`H¹(ℙ¹, 𝒪) = 0` already at the level of Laurent polynomials
+(`LaurentPolynomial.eq_C_of_toLaurent_eq_invert` and
+`LaurentPolynomial.surjective_toLaurent_add_invert`), the sequence `B → B₁ × B₂ → B₀ → 0` is
+exact. Its first map stays injective after tensoring with any perfect `S`-algebra, which is
+checked on points in fields. The almost descent argument uses these charts
 to make two elements comparable for divisibility.
 
 * `TauCeti.exists_perfect_blowup_charts`: the perfected charts and their exact sequence.
@@ -53,44 +55,10 @@ variable {p : ℕ} {S : Type u} [CommRing S] [Fact p.Prime]
 
 open LaurentPolynomial hiding C
 
-/-- `H⁰(ℙ¹, 𝒪) = k`: if `P(T) = Q(T⁻¹)` as Laurent polynomials over the commutative semiring `k`,
-then `P` and `Q` are the same constant. -/
-private theorem eq_C_of_toLaurent_eq {k : Type u} [CommSemiring k] (P Q : k[X])
-    (hPQ : P.toLaurent = invert Q.toLaurent) :
-    ∃ c : k, P = Polynomial.C c ∧ Q = Polynomial.C c := by
-  -- `trunc` cuts off the negative powers of `T`: it returns `P` on the left side, and of the right
-  -- side, with `Q` written as a sum of monomials, only the constant term of `Q` remains.
-  have hP : P = .C (Q.coeff 0) := by
-    rw [Q.as_sum_range] at hPQ
-    simpa using congrArg trunc hPQ
-  -- So `Q(T⁻¹) = P(T)` is that constant, and `Q ↦ Q(T⁻¹)` is injective.
-  have hQ : Q = .C (Q.coeff 0) := by
-    rw [← toLaurent_inj, ← invert.injective.eq_iff, ← hPQ, hP]
-    simp
-  exact ⟨Q.coeff 0, hP, hQ⟩
-
-/-- Every Laurent polynomial over S is a polynomial in T plus a polynomial in T⁻¹ without
-constant term: the map (P, Q) ↦ P(T) + T⁻¹ Q(T⁻¹) from S[X] × S[X] to S[T, T⁻¹] is surjective,
-that is, H¹(ℙ¹, 𝒪) = 0. -/
-private theorem surjective_toLaurent_add_invert :
-    Surjective fun ((P, Q) : S[X] × S[X]) ↦ P.toLaurent + invert (X * Q).toLaurent := by
-  intro f
-  refine ⟨(trunc f, (trunc (invert f)).divX), ?_⟩
-  -- `X * divX q = q - C (q.coeff 0)`, so this is the splitting `toLaurent_trunc_add_invert`
-  dsimp only
-  rw [eq_sub_of_add_eq (X_mul_divX_add (trunc (invert f)))]
-  simpa [sub_eq_add_neg, add_assoc] using toLaurent_trunc_add_invert f
-
 section CharPBase
 
 variable (hp : (p : S) = 0)
 include hp
-
-omit [Fact p.Prime] in
-/-- If `p = 0` in `S`, then `p = 0` in every `S`-algebra `B`. -/
-private theorem natCast_eq_zero_of_algebra (B : Type u) [Semiring B] [Algebra S B] :
-    (p : B) = 0 := by
-  rw [← map_natCast (algebraMap S B), hp, map_zero]
 
 /-- For a prime `p` with `p = 0` in the commutative ring `S` and any `S`-algebra `Q`, there is a
 perfection of `Q`: a perfect `S`-algebra `c` with an `S`-algebra map `ι : Q →ₐ[S] c.obj` such
@@ -108,7 +76,8 @@ private theorem exists_perfection (Q : Type u) [CommRing Q] [Algebra S Q] :
   let ι : Q →ₐ[S] ColimitPerfection Q p hQ :=
     { toRingHom := ColimitPerfection.of Q p hQ
       commutes' := fun _ ↦ rfl }
-  refine ⟨⟨.of S (ColimitPerfection Q p hQ), inferInstance⟩, ι, ?_, ?_, fun y ↦ ?_⟩
+  refine ⟨⟨.of S (ColimitPerfection Q p hQ), CommAlgCat.isPerfectFpAlgebra_iff.2
+    ⟨inferInstance, natCast_eq_zero_of_algebra hp _⟩⟩, ι, ?_, ?_, fun y ↦ ?_⟩
   · -- (a) Every map from `Q` to a perfect ring lifts along `ColimitPerfection.of`.
     intro d φ
     refine ⟨{ toRingHom := ColimitPerfection.lift hQ φ.toRingHom, commutes' := fun s ↦ ?_ },
@@ -164,11 +133,8 @@ private theorem injective_rTensor_of_field_maps_factor [PerfectRing S p]
     (D : PerfectAlgCat p S) : Injective (i.toLinearMap.rTensor D.obj) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   -- `B ⊗ D` is perfect, so reduced; it suffices that `x` lies in every prime `J`.
-  obtain ⟨_, hBD⟩ := isPerfectFpAlgebra_iff.1 (isPerfectFpAlgebra.tensorProduct
-    (isPerfectFpAlgebra_iff.2 ⟨‹_›, hp⟩) (isPerfectFpAlgebra_iff.2 ⟨B.property,
-      natCast_eq_zero_of_algebra hp _⟩) (isPerfectFpAlgebra_iff.2 ⟨D.property,
-      natCast_eq_zero_of_algebra hp _⟩))
-  have : IsReduced (B.obj ⊗[S] D.obj) := TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero hBD
+  have : IsReduced (B.obj ⊗[S] D.obj) :=
+    (PerfectAlgCat.isPerfectFpAlgebra_tensorProduct hp B D).isReduced
   refine IsNilpotent.eq_zero (nilpotent_iff_mem_prime.2 fun J _ ↦ ?_)
   let φ := IsScalarTower.toAlgHom S (B.obj ⊗[S] D.obj) J.ResidueField
   obtain ⟨K, η, ψ, h_inj, hψ⟩ := h_factor _ (φ.comp includeLeft)
@@ -198,7 +164,7 @@ private theorem exists_C_of_toLaurent_sub_invert_eq {R : Type u} [CommRing R] (f
     (h_eq : P.toLaurent - invert Q.toLaurent =
       (C f - C g * X).toLaurent * (U.toLaurent + invert V.toLaurent * T (-1))) :
     ∃ c : R, P - (C f - C g * X) * U = C c ∧ Q - (C g - C f * X) * V = C c := by
-  refine eq_C_of_toLaurent_eq _ _ ?_
+  refine eq_C_of_toLaurent_eq_invert _ _ ?_
   calc (P - (C f - C g * X) * U).toLaurent
       = P.toLaurent - (C f - C g * X).toLaurent * U.toLaurent := by rw [map_sub, map_mul]
     _ = invert Q.toLaurent - invert (C g - C f * X).toLaurent * invert V.toLaurent := by
@@ -212,7 +178,8 @@ private theorem exists_injective_algHom_perfect (hp : (p : S) = 0) (k : Type u)
     ∃ (K : PerfectAlgCat p S) (η : k →ₐ[S] K.obj), Injective η := by
   have : CharP k p := (charP_iff_prime_eq_zero Fact.out).2 (natCast_eq_zero_of_algebra hp k)
   algebraize [(PerfectClosure.of k p).comp (algebraMap S k)]
-  exact ⟨⟨.of S (PerfectClosure k p), inferInstance⟩,
+  exact ⟨⟨.of S (PerfectClosure k p), CommAlgCat.isPerfectFpAlgebra_iff.2
+      ⟨inferInstance, natCast_eq_zero_of_algebra hp _⟩⟩,
     { toRingHom := PerfectClosure.of k p, commutes' := fun _ ↦ rfl },
     (PerfectClosure.of k p).injective⟩
 
@@ -220,7 +187,7 @@ omit [Fact p.Prime] in
 /-- On a perfect algebra `A`, the map `x ↦ x ^ p ^ n` is bijective for every `n`. -/
 private theorem bijective_pow_prime_pow (A : PerfectAlgCat p S) (n : ℕ) :
     Bijective fun x : A.obj ↦ x ^ p ^ n :=
-  (A.property.pow _ p n).bijective_frobenius
+  (A.property.1.pow _ p n).bijective_frobenius
 
 /-- Let p = 0 in S and B, B₁, B₂, B₀ be perfect S-algebras. Let E₁, E₂ map B[X] to B₁, B₂, let E₀
 map B[T, T⁻¹] to B₀, and let j₁, j₂ map B₁, B₂ to B₀ with j₁ (E₁ P) = E₀ (P(T)) and

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfect.AlmostDescent.TensorExact
+public import TauCeti.Algebra.Category.CommAlgCat.TensorModule
 public import TauCeti.RingTheory.Perfect.BlowupCharts
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push.Maximal
 import TauCeti.RingTheory.Ideal.TensorProduct
@@ -17,20 +18,24 @@ import Mathlib.Algebra.Category.Grp.Zero
 
 Let `S` be an algebra with `p = 0` over a local ring `V` with maximal ideal `𝔪`, and `N` a
 `V`-module. `TauCeti.perfectAlmostCoeff N` is the coefficient functor
-`D ↦ D ⊗_V (N ⊗_V 𝔪)` on perfect `S`-algebras. This file proves that a nonzero class with these
-coefficients, in the lowest degree where `Ext` does not vanish, survives along a map to a
-perfect algebra that is a valuation ring, when `𝔪` is not finitely generated and lies in the
-radical of every nonzero principal ideal. The proof takes a maximal divisibility relation
-preserving the class, uses the perfected charts of `f V = g U` to show that divisibility in the
-image is total, and checks that the allowed quotients do not kill the class.
+`D ↦ D ⊗_V (N ⊗_V 𝔪)` on perfect `S`-algebras, the restriction of `CommAlgCat.tensorModule`.
+The survival theorems take `V` a valuation domain, `S` perfect and `K` with flat base change.
+They show that a nonzero class with these coefficients, in the lowest degree where `Ext` does not
+vanish, survives along a map to a perfect algebra that is a valuation domain, when `𝔪` is not
+finitely generated and lies in the radical of every nonzero principal ideal. The proof takes a
+maximal divisibility relation preserving the class, uses the perfected charts of `f V = g U` to
+show that divisibility in the image is total, and checks that the allowed quotients do not kill
+the class.
 
-* `TauCeti.perfectAlmostCoeff`: almost coefficients on perfect algebras.
-* `TauCeti.tensorPush_quotient_ne_zero_of_almost`: for an element `t₀` killing `N`, a class
-  survives in the quotient by an ideal all of whose elements are divisible by the image of `t₀`,
-  or by any ideal when the image of `t₀` is radical.
+* `TauCeti.perfectTensorCoeff`, `TauCeti.perfectAlmostCoeff`: the coefficients `D ↦ D ⊗_V M` and
+  almost coefficients on perfect algebras.
+* `TauCeti.tensorPush_perfectAlmostCoeff_quotient_ne_zero`: for an element `t₀` killing `N`, a
+  class survives in the quotient by an ideal all of whose elements are divisible by the image of
+  `t₀`, or by any ideal when the image of `t₀` is radical.
 * `TauCeti.exists_tensorPush_ne_zero_and_dvd_total`: the class survives along a map whose image
   is totally ordered by divisibility.
-* `TauCeti.exists_tensorPush_ne_zero_valuation`: the class survives in a perfect valuation ring.
+* `TauCeti.exists_valuationRing_tensorPush_ne_zero`: the class survives in a perfect valuation
+  domain.
 
 ## Provenance
 
@@ -54,40 +59,24 @@ variable {p : ℕ} [Fact p.Prime] {V S : Type u} [CommRing V] [CommRing S] [Alge
 
 local notation "coeffAlgebra" T => Algebra.compHom T (algebraMap V S)
 
+/-- The coefficient functor `D ↦ D ⊗_V M` on perfect algebras: the restriction of
+`CommAlgCat.tensorModule V M` to perfect algebras. -/
+noncomputable abbrev perfectTensorCoeff (M : ModuleCat.{u} V) :
+    PerfectAlgCat p S ⥤ ModuleCat.{u} S where
+  obj D := (CommAlgCat.tensorModule V M).obj D.obj
+  map f := (CommAlgCat.tensorModule V M).map f.hom
+  map_id D := (CommAlgCat.tensorModule V M).map_id D.obj
+  map_comp f g := (CommAlgCat.tensorModule V M).map_comp f.hom g.hom
+
 section Local
 
 variable [IsLocalRing V]
 
-/-- Almost coefficients on perfect algebras, with values in modules over the algebra base. -/
-@[expose] noncomputable def perfectAlmostCoeff (N : ModuleCat.{u} V) :
-    PerfectAlgCat p S ⥤ ModuleCat.{u} S where
-  obj D :=
-    letI : Algebra V D.obj := coeffAlgebra (D.obj)
-    letI : IsScalarTower V S D.obj := IsScalarTower.of_algebraMap_eq' rfl
-    ModuleCat.of S (D.obj ⊗[V] (N ⊗[V] maximalIdeal V))
-  map {D E} f :=
-    letI : Algebra V D.obj := coeffAlgebra (D.obj)
-    letI : Algebra V E.obj := coeffAlgebra (E.obj)
-    letI : IsScalarTower V S D.obj := IsScalarTower.of_algebraMap_eq' rfl
-    letI : IsScalarTower V S E.obj := IsScalarTower.of_algebraMap_eq' rfl
-    ModuleCat.ofHom (AlgebraTensorModule.rTensor V (N ⊗[V] maximalIdeal V)
-      f.hom.hom.toLinearMap)
-  map_id D := by
-    let _ : Algebra V D.obj := coeffAlgebra (D.obj)
-    let _ : IsScalarTower V S D.obj := IsScalarTower.of_algebraMap_eq' rfl
-    apply ModuleCat.hom_ext
-    apply AlgebraTensorModule.ext (R := V)
-    intro x y
-    rfl
-  map_comp {D _ F} _ _ := by
-    let _ : Algebra V D.obj := coeffAlgebra (D.obj)
-    let _ : Algebra V F.obj := coeffAlgebra (F.obj)
-    let _ : IsScalarTower V S D.obj := IsScalarTower.of_algebraMap_eq' rfl
-    let _ : IsScalarTower V S F.obj := IsScalarTower.of_algebraMap_eq' rfl
-    apply ModuleCat.hom_ext
-    apply AlgebraTensorModule.ext (R := V)
-    intro x y
-    rfl
+/-- Almost coefficients `D ↦ D ⊗_V (N ⊗_V 𝔪)` on perfect algebras, with values in modules over
+the algebra base: `TauCeti.perfectTensorCoeff` at `N ⊗_V 𝔪`. -/
+noncomputable abbrev perfectAlmostCoeff (N : ModuleCat.{u} V) :
+    PerfectAlgCat p S ⥤ ModuleCat.{u} S :=
+  perfectTensorCoeff (ModuleCat.of V (N ⊗[V] maximalIdeal V))
 
 variable [HasExt.{t} (PerfectAlgCat p S ⥤ AddCommGrpCat.{u})]
   (N : ModuleCat.{u} V) (K : PerfectAlgCat p S ⥤ AddCommGrpCat.{u})
@@ -97,9 +86,9 @@ local notation "Φ" => perfectAlmostCoeff (p := p) (S := S) N
 local notation "J" => maximalIdeal V
 
 omit [Fact p.Prime] in
-/-- A class with almost coefficients survives in a quotient by an ideal divisible by the
-annihilator, or when the image of the annihilator is radical. -/
-theorem tensorPush_quotient_ne_zero_of_almost {t₀ : V} (hJ : IsIdempotentElem J)
+/-- If `t₀` kills `N`, a nonzero class with almost coefficients survives in `A ⧸ I` when the image
+of `t₀` divides every element of `I`, or for any `I` when that image is a radical element. -/
+theorem tensorPush_perfectAlmostCoeff_quotient_ne_zero {t₀ : V} (hJ : IsIdempotentElem J)
     (hrad : J ≤ (Ideal.span {t₀}).radical) (hN : ∀ x : N, t₀ • x = 0)
     {z : Ext.{t} K (tensorCoeff Φ A.obj) n} (hz : z ≠ 0) (I : Ideal A.obj)
     (hI : let a := algebraMap S A.obj (algebraMap V S t₀)
@@ -140,14 +129,9 @@ private theorem injective_tensorPush_blowup_charts (hp : (p : S) = 0)
   let _ : Module V (B₁.obj × B₂.obj) := Module.compHom (B₁.obj × B₂.obj) (algebraMap V S)
   let _ : IsScalarTower V S B.obj := IsScalarTower.of_compHom V S B.obj
   let _ : IsScalarTower V S (B₁.obj × B₂.obj) := IsScalarTower.of_compHom V S _
-  obtain ⟨_, hpT⟩ := isPerfectFpAlgebra_iff.1 (isPerfectFpAlgebra.tensorProduct
-    (isPerfectFpAlgebra_iff.2 ⟨‹_›, hp⟩)
-    (isPerfectFpAlgebra_iff.2 ⟨B₀.property, by rw [← map_natCast (algebraMap S B₀.obj), hp,
-      map_zero]⟩)
-    (isPerfectFpAlgebra_iff.2 ⟨D.property, by rw [← map_natCast (algebraMap S D.obj), hp,
-      map_zero]⟩))
-  have := TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero hpT
-  exact rTensor_injective_of_exact_of_almost (N := N) hfg hrad he hg (hf D)
+  have : IsReduced (B₀.obj ⊗[S] D.obj) :=
+    (PerfectAlgCat.isPerfectFpAlgebra_tensorProduct hp B₀ D).isReduced
+  exact rTensor_tensor_maximalIdeal_injective_of_exact (N := N) hfg hrad he hg (hf D)
 
 /-- If lower-degree groups vanish, a nonzero class with almost coefficients remains nonzero
 along some map which makes divisibility of images total. -/
@@ -163,11 +147,12 @@ theorem exists_tensorPush_ne_zero_and_dvd_total (hp : (p : S) = 0)
   let _ : CommRing B := hB
   let _ : Algebra S B := hBA
   have : PerfectRing B p := hBp
-  let B' : PerfectAlgCat p S := ⟨CommAlgCat.of S B, hBp⟩
+  let B' : PerfectAlgCat p S :=
+    ⟨CommAlgCat.of S B, CommAlgCat.isPerfectFpAlgebra_iff.2 ⟨hBp, natCast_eq_zero_of_algebra hp B⟩⟩
   have hmax' {E : PerfectAlgCat p S} (i : (B').obj →ₐ[S] E.obj) {f g : A.obj}
       (hi : tensorPush K Φ n (i.comp ψ).toLinearMap z ≠ 0) :
       i (ψ f) ∣ i (ψ g) → ψ f ∣ ψ g :=
-    hmax ⟨E.obj, inferInstance, inferInstance, E.property, i.comp ψ, hi, rfl⟩
+    hmax ⟨E.obj, inferInstance, inferInstance, inferInstance, i.comp ψ, hi, rfl⟩
       (fun _ _ ↦ map_dvd i) f g
   refine ⟨B', ψ, hψ, fun f g ↦ ?_⟩
   obtain ⟨B₁, B₂, B₀, i₁, i₂, j, h₁, h₂, hj, he, hi⟩ :=
@@ -187,15 +172,16 @@ theorem exists_tensorPush_ne_zero_and_dvd_total (hp : (p : S) = 0)
       LinearMap.inr S B₁.obj B₂.obj ∘ₗ (i₂.comp ψ).toLinearMap := by
     apply LinearMap.ext
     intro x
-    change (i₁ (ψ x), i₂ (ψ x)) = (i₁ (ψ x), 0) + (0, i₂ (ψ x))
-    simp
+    simp [i]
   apply hψ (hpush ?_)
+  -- the goal compares the two classes after `tensorPush K Φ n i`; name the second one `0`
   change tensorPush K Φ n i (tensorPush K Φ n ψ.toLinearMap z) = tensorPush K Φ n i 0
   rw [_root_.map_zero, ← tensorPush_comp, hsplit]
   simp [hz₁, hz₂, -AlgHom.comp_toLinearMap]
 
-/-- A nonzero almost-cohomology class survives in a perfect valuation algebra. -/
-theorem exists_tensorPush_ne_zero_valuation (hp : (p : S) = 0)
+/-- If the lower-degree groups vanish and `K` has flat base change, a nonzero class with almost
+coefficients stays nonzero along a map to a perfect algebra that is a valuation domain. -/
+theorem exists_valuationRing_tensorPush_ne_zero (hp : (p : S) = 0)
     (hfg : ¬ (J).FG) (hrad : ∀ t₀ : V, t₀ ≠ 0 → J ≤ (Ideal.span {t₀}).radical)
     (hK : HasFlatBaseChange.{t} K)
     (hbelow : ∀ m < n, ∀ E : PerfectAlgCat p S, Subsingleton (Ext.{t} K (tensorCoeff Φ E.obj) m))
@@ -212,13 +198,11 @@ theorem exists_tensorPush_ne_zero_valuation (hp : (p : S) = 0)
       exact (hk (Subsingleton.elim _ _)).elim
     · exact hE
   have : Nontrivial B.obj := k.toRingHom.domain_nontrivial
-  have hpB : (p : B.obj) = 0 := by rw [← map_natCast (algebraMap S B.obj), hp, map_zero]
-  have : CharP B.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hpB
-  have hpE : (p : E.obj) = 0 := by rw [← map_natCast (algebraMap S E.obj), hp, map_zero]
-  have : IsReduced E.obj := TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero hpE
+  have : CharP B.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).2 (B.natCast_eq_zero)
   obtain ⟨W, hW, hWS, hWd, hWv, hWp, α, β, hβα, _⟩ :=
     ψ.exists_perfect_valuationRing_factor p k htotal hktotal
-  refine ⟨⟨CommAlgCat.of S W, hWp⟩, hWd, hWv, α, fun ha ↦ hk ?_⟩
+  refine ⟨⟨CommAlgCat.of S W, CommAlgCat.isPerfectFpAlgebra_iff.2
+    ⟨hWp, natCast_eq_zero_of_algebra hp W⟩⟩, hWd, hWv, α, fun ha ↦ hk ?_⟩
   rw [← tensorPush_comp, ← AlgHom.comp_toLinearMap, ← hβα, AlgHom.comp_toLinearMap,
     tensorPush_comp, ha, map_zero]
 

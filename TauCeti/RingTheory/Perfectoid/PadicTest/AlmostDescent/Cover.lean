@@ -5,25 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PadicTest.AlmostDescent.Represented
-public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Support
-import TauCeti.Algebra.Homology.Ext.EquivFor
-import Mathlib.Algebra.Category.Grp.Zero
+public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Basic
+public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Covering
+public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Coefficients
 
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.Corepresentable
 /-!
 # Acyclic covering points for tilt descent
 
 For a functor `F` on algebras over `PreTilt R p`, an algebra `A` is *tilt acyclic* when the
 cohomology of the points of `A` in tilts of tests, with coefficients `F` restricted along the tilt,
 agrees with the cohomology over all algebras (`TauCeti.PadicTest.IsTiltAcyclic`). Tilts of tests
-are tilt acyclic, and so is an algebra with no point in any tilt and zero coefficient value. Using
-the covering test of a perfect algebra, every perfect algebra maps to a tilt acyclic algebra
-through which every point in a tilt of a test factors. This is the cover used in the Čech step
-of almost descent.
+are tilt acyclic since the tilt functor is fully faithful
+(`CategoryTheory.Functor.isExtComparisonBijective_coyoneda_obj`), and so is an algebra with no
+point in any tilt and zero coefficient value
+(`CategoryTheory.Functor.isExtComparisonBijective_coyoneda_of_isEmpty`). Using the covering test
+of a perfect algebra, every perfect algebra maps to a tilt acyclic algebra through which every
+point in a tilt of a test factors. This is the cover used in the Čech step of almost descent.
 
 * `TauCeti.PadicTest.IsTiltAcyclic`: acyclicity along the tilt.
-* `TauCeti.PadicTest.isTiltAcyclic_tilt` and `TauCeti.PadicTest.isTiltAcyclic_of_isEmpty`: the
-  two basic acyclic cases.
 * `TauCeti.PadicTest.exists_isTiltAcyclic_cover`: an acyclic cover of a perfect algebra.
 
 ## Provenance
@@ -48,47 +48,13 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] [Fact ¬IsUnit (p : 
   [HasExt.{t} (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})]
   [HasExt.{t'} (PadicTest p R ⥤ AddCommGrpCat.{u})]
 
-/-- The identity comparison for points of an algebra in the tilts of tests, with coefficients
-obtained by restricting a functor on the tilt algebras. -/
+/-- `A` is tilt acyclic for `F` when the comparison along `tilt`, from the cohomology of the points
+of `A` with coefficients `F` to the cohomology of its points in tilts of tests, is bijective in
+every degree. -/
 abbrev IsTiltAcyclic (F : CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})
     (A : CommAlgCat.{u} (PreTilt R p)) : Prop :=
   IsExtComparisonBijective.{t, t'} tilt (𝟙 (tilt ⋙ F))
     (𝟙 (tilt ⋙ (coyoneda.obj (Opposite.op A) ⋙ AddCommGrpCat.free)))
-
-/-- The tilt of a test is acyclic because the tilt functor is fully faithful. -/
-theorem isTiltAcyclic_tilt (F : CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})
-    (c : PadicTest p R) : IsTiltAcyclic.{u, t, t'} F (tilt.obj c) := by
-  let Y := coyoneda.obj (Opposite.op (tilt.obj c))
-  have : IsIso (tiltPointsComparison c) := by
-    have (d : PadicTest p R) : IsIso ((tiltPointsComparison c).app d) :=
-      (ConcreteCategory.isIso_iff_bijective _).2
-        ⟨(tilt (p := p) (R := R)).map_injective, (tilt (p := p) (R := R)).map_surjective⟩
-    exact NatIso.isIso_of_isIso_app _
-  let e := Functor.isoWhiskerRight (asIso (tiltPointsComparison c)) AddCommGrpCat.free ≪≫
-    Functor.associator tilt Y AddCommGrpCat.free
-  refine (isExtComparisonBijective_iff _ _ _).2 <| forall_bijective_iff_forall_bijectiveUpTo.mpr
-    fun r ↦ bijectiveUpTo_extComparison_of_iso tilt (𝟙 (tilt ⋙ F)) (Iso.refl _) e
-      (by simp only [Iso.refl_hom, Functor.whiskerLeft_id', Category.comp_id]; rfl)
-      (forall_bijective_iff_forall_bijectiveUpTo.mp
-        (isExtComparisonBijective_tiltPointsComparison F c).bijective r)
-
-omit [Perfectoid.IsIntegralPerfectoid p R] in
-/-- If an algebra has no point in any tilt and the coefficient group at the algebra is zero,
-its comparison is bijective. -/
-theorem isTiltAcyclic_of_isEmpty (F : CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})
-    (A : CommAlgCat.{u} (PreTilt R p)) (h : ∀ c : PadicTest p R, IsEmpty (A ⟶ tilt.obj c))
-    (hF : Subsingleton (F.obj A)) : IsTiltAcyclic.{u, t, t'} F A := by
-  let Y := coyoneda.obj (Opposite.op A)
-  have hzero : IsZero ((tilt ⋙ Y) ⋙ AddCommGrpCat.free) := Functor.isZero _ fun c ↦
-    have := h c
-    @AddCommGrpCat.isZero_of_subsingleton _
-      (inferInstanceAs (Subsingleton (FreeAddCommGroup (A ⟶ tilt.obj c))))
-  have hhom : Subsingleton (((tilt ⋙ Y) ⋙ AddCommGrpCat.free) ⟶ tilt ⋙ F) :=
-    ⟨fun f g ↦ hzero.eq_of_src f g⟩
-  rw [IsTiltAcyclic, ← freeComparisonMap_id]
-  exact ((CorepresentableBy.coyoneda (Opposite.op A)).isExtComparisonBijective_iff
-    tilt (𝟙 (tilt ⋙ F)) (𝟙 (tilt ⋙ Y))).2
-    ⟨Function.bijective_of_subsingleton' _, fun n ↦ subsingleton_ext_of_isZero_left hzero _ (n + 1)⟩
 
 variable [IsAdicComplete (Ideal.span {(p : R)}) R]
 
@@ -105,7 +71,7 @@ theorem exists_isTiltAcyclic_cover (M : ModuleCat.{u} (PreTilt R p))
       exact ⟨c, ⟨f.hom⟩⟩
     obtain ⟨c, y, hy⟩ := exists_coveringTiltPoint h'
     refine ⟨tilt.obj c, c.perfectRing_tilt_and_exists_associated_untilt_isLeftRegular.1,
-      CommAlgCat.ofHom y, ?_, isTiltAcyclic_tilt _ c⟩
+      CommAlgCat.ofHom y, ?_, tilt.isExtComparisonBijective_coyoneda_obj _ c⟩
     intro d g
     obtain ⟨f, hf⟩ := hy d g.hom
     refine ⟨tilt.map f, CommAlgCat.hom_ext ?_⟩
@@ -115,7 +81,7 @@ theorem exists_isTiltAcyclic_cover (M : ModuleCat.{u} (PreTilt R p))
     have hD (c : PadicTest p R) : IsEmpty (D ⟶ tilt.obj c) := ⟨fun g ↦ h ⟨c, ⟨y ≫ g⟩⟩⟩
     have hl (c : PadicTest p R) : IsEmpty (A ⟶ tilt.obj c) := ⟨fun g ↦ h ⟨c, ⟨g⟩⟩⟩
     exact ⟨D, ⟨Function.bijective_of_subsingleton _⟩, y, fun c g ↦ ((hl c).false g).elim,
-      isTiltAcyclic_of_isEmpty _ D hD
+      tilt.isExtComparisonBijective_coyoneda_of_isEmpty _ D hD
         (inferInstanceAs (Subsingleton (PUnit.{u + 1} ⊗[PreTilt R p] M)))⟩
 
 end TauCeti.PadicTest

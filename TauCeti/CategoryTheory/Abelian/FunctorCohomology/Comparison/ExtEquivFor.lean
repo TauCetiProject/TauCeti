@@ -5,24 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
 import TauCeti.Algebra.Homology.Ext.EquivFor
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 /-!
-# A Čech step through a cohomologically dense range
+# A Čech step through a subfunctor with the same cohomology
 
-Let `φ : C' ⥤ C` be a functor and `Y` a set-valued functor on `C`. If a subfunctor `U` of `Y` has
-the same cohomology as `Y` for given coefficients and contains every point of `Y` after
-restriction along `φ`, then bijectivity of the comparison along `φ` up to a degree passes from `U`
-to `Y`. For `U` the image of a map of represented functors `h_{D'} → h_D`, this combines with Čech
-descent along the wide pushouts of `D → D'` and gives the step of almost descent from the
-acyclic cover to an arbitrary perfect algebra.
+Let `φ : C' ⥤ C` be a functor and `Y` a set-valued functor on `C`. If the inclusion of a subfunctor
+`U` of `Y` induces isomorphisms on `Ext` into given coefficients (`IsExtEquivFor`), and `U`
+contains every point of `Y` after restriction along `φ`, then bijectivity of the comparison along
+`φ` up to a degree passes from `U` to `Y`. For `U` the range of a map of represented functors
+`h_{D} → h_A` that is a cover for the coefficients (`IsCoverFor`), this combines with Čech descent
+along the wide pushouts of `A → D` and gives the step of almost descent from the acyclic cover to
+an arbitrary perfect algebra.
 
-* `CategoryTheory.Functor.bijectiveUpTo_extComparison_of_dense_range`: the comparison along a
-  dense range.
-* `CategoryTheory.Functor.bijectiveUpTo_pointComparison_of_widePushoutCover`: its application to
+* `CategoryTheory.Functor.bijectiveUpTo_extComparison_of_isExtEquivFor`: the comparison through
+  the subfunctor.
+* `CategoryTheory.Functor.bijectiveUpTo_extComparison_coyoneda_of_isCoverFor`: its application to
   a map of represented functors.
 
 ## Provenance
@@ -44,9 +45,10 @@ variable {C : Type u} [Category.{w} C] {C' : Type u'} [Category.{v'} C'] (φ : C
   [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
   (F : C ⥤ AddCommGrpCat.{w})
 
-/-- Bijectivity up to a degree passes from a cohomologically dense range to the full point functor
-when the range contains every point after restriction. -/
-theorem bijectiveUpTo_extComparison_of_dense_range {Y : C ⥤ Type w} (U : Subfunctor Y)
+/-- Bijectivity up to a degree passes from a subfunctor `U` of `Y` whose inclusion induces
+isomorphisms on `Ext` into `F` to `Y` itself, when `U` contains every point of `Y` after
+restriction along `φ`. -/
+theorem bijectiveUpTo_extComparison_of_isExtEquivFor {Y : C ⥤ Type w} (U : Subfunctor Y)
     (hU : IsExtEquivFor.{t} F (Functor.whiskerRight U.ι AddCommGrpCat.free))
     (hφ : ∀ d : C', ∀ x : Y.obj (φ.obj d), x ∈ U.obj (φ.obj d))
     {r : ℕ} (h : TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ (𝟙 (φ ⋙ F))
@@ -111,9 +113,11 @@ private theorem bijectiveUpTo_freeComparisonMap_witnessed {A D : C} (y : A ⟶ D
   change TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) a.hom n : _ → _)) k
   exact bijectiveUpTo_extComparison_of_iso φ _ (Iso.refl _) a.symm (by simp [q]) h
 
-/-- Čech descent along a map of represented point functors, whose range is cohomologically
-dense and contains every point on the tests. -/
-theorem bijectiveUpTo_pointComparison_of_widePushoutCover {A D : C} (y : A ⟶ D)
+/-- Čech descent along a map `y : A ⟶ D`: if the range of `h_D → h_A` is a cover for `F` and
+every point of `A` in the image of `φ` factors through `y`, then bijectivity of the comparison for
+`h_A` up to degree `r + 1` follows from bijectivity for `h_D` up to `r + 1` and for the wide
+pushouts of copies of `y` up to `r`. -/
+theorem bijectiveUpTo_extComparison_coyoneda_of_isCoverFor {A D : C} (y : A ⟶ D)
     [∀ m : ℕ, HasWidePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)]
     (hU : IsCoverFor.{t} F (coyoneda.map y.op))
     (hφ : ∀ d : C', Function.Surjective (fun g : D ⟶ φ.obj d ↦ y ≫ g))
@@ -140,7 +144,7 @@ theorem bijectiveUpTo_pointComparison_of_widePushoutCover {A D : C} (y : A ⟶ D
     _ _ hR hR' (𝟙 _) (𝟙 _)
     (Subfunctor.mem_graph_of_comm φ (IsPullback.id_horiz (φ.whiskerLeft q)).w) h0 hm
   rw [freeComparisonMap_id] at hcomp
-  exact bijectiveUpTo_extComparison_of_dense_range φ F U ((isCoverFor_iff _).1 hU)
+  exact bijectiveUpTo_extComparison_of_isExtEquivFor φ F U ((isCoverFor_iff _).1 hU)
     (fun d x ↦ hφ d x) hcomp
 
 end CategoryTheory.Functor

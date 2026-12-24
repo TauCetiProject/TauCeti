@@ -21,7 +21,8 @@ algebra `D`. If `P ⊗ D` is reduced, the first map also stays injective after t
 `D ⊗ (N ⊗ 𝔪)` for any `V`-module `N`. These are the almost coefficients of almost
 descent for perfect algebras.
 
-* `TauCeti.rTensor_injective_of_exact_of_almost`: injectivity after tensoring with `N ⊗ 𝔪`.
+* `TauCeti.rTensor_tensor_maximalIdeal_injective_of_exact`: injectivity after tensoring with
+  `D ⊗ (N ⊗ 𝔪)`.
 
 ## Provenance
 
@@ -48,7 +49,7 @@ variable {V S D P N : Type*} {M₁ M₂ : Type u} [CommRing V] [IsDomain V] [Val
 
 /-- Tensoring an exact sequence by the maximal ideal and then by `N` preserves injectivity
 when the last algebra, after the scalar tensor with `D`, is reduced. -/
-theorem rTensor_injective_of_exact_of_almost [IsReduced (P ⊗[S] D)]
+theorem rTensor_tensor_maximalIdeal_injective_of_exact [IsReduced (P ⊗[S] D)]
     (hfg : ¬ (maximalIdeal V).FG)
     (hrad : ∀ t : V, t ≠ 0 → maximalIdeal V ≤ (Ideal.span {t}).radical)
     {f : M₁ →ₗ[S] M₂} {g : M₂ →ₗ[S] P} (he : Function.Exact f g)

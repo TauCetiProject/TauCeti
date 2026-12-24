@@ -111,9 +111,10 @@ private theorem exists_tensorPush_ne_zero_of_isChain (p : ℕ)
       rfl
     exact hψ i (by rw [hfactor, tensorPush_comp, tensorPush_comp, hkill, map_zero])
   · intro s hs x y hxy
-    change algebraMap V L (Ψ x) ∣ algebraMap V L (Ψ y)
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
     apply (IsLocalization.eventuallyOne_algebraMap_dvd_iff (l := l) (B := B) (L := L)).2
     filter_upwards [eventually_ge_atTop ⟨s, hs⟩] with i hi
+    -- `⟨s, hs⟩ ≤ i` in the chain `c` is `s ≤ i` as relations on `A`
     change s ≤ (i : A → A → Prop) at hi
     rw [heq i] at hi
     exact hi x y hxy

@@ -20,8 +20,10 @@ of this quotient is bijective for tensor coefficients `S ↦ S♭ ⊗ M`, restri
 maps killing `I` is surjective in every degree, and a section vanishing on the sieve is killed by
 the quotient map. This is the support part of the tilted theory.
 
-* `TauCeti.PadicTest.tiltTensorCoeff_support`: surjectivity of restriction and the support
-  statement.
+* `TauCeti.PadicTest.precomp_whiskerRight_ι_surjective_tiltTensorCoeff`: surjectivity of
+  restriction to the sieve.
+* `TauCeti.PadicTest.map_tiltQuotientMap_eq_zero_of_forall_mem_killingMaps`: a section vanishing
+  on the sieve is killed by the quotient map.
 
 ## Provenance
 
@@ -53,29 +55,38 @@ local notation "S" => killingMaps (genericRingFunctor (p := p) (R := R)) (c := c
 variable [HasExt.{t} (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})]
   [HasExt.{t'} (PadicTest p R ⥤ AddCommGrpCat.{u})]
 
-/-- If the comparison for the quotient of the tilt is bijective, restriction to the maps killing
-`I` is surjective in every degree. A section vanishing along those maps is killed by the quotient
-map with tensor coefficients. -/
-theorem tiltTensorCoeff_support (M : ModuleCat.{u} B)
-    (h : IsExtComparisonBijective.{t, t'} tilt
-      (𝟙 (tilt ⋙ tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat))
-      (𝟙 (tilt ⋙ (coyoneda.obj (Opposite.op (CommAlgCat.of B (c.TiltRing ⧸ J))) ⋙
-        AddCommGrpCat.free)))) :
-    (∀ n : ℕ, Function.Surjective ((Ext.mk₀ (Functor.whiskerRight (S).ι AddCommGrpCat.free)).precomp
-      (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat) (zero_add n))) ∧
-    ∀ x : (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).obj c,
-      (∀ (d : PadicTest p R) (f : c ⟶ d), f ∈ (S).obj d →
-        (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).map f x = 0) →
-          (tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat).map (c.tiltQuotientMap I) x = 0 := by
-  let e := CorepresentableBy.coyoneda (Opposite.op c)
-  let e' := CorepresentableBy.coyoneda (Opposite.op (CommAlgCat.of B (c.TiltRing ⧸ J)))
-  refine ⟨?_, ?_⟩
-  · exact (S).precomp_whiskerRight_ι_surjective_of_extComparison_surjective tilt e e'
-      (c.tiltQuotientMap I) (c.existsUnique_tiltQuotientMap_comp_eq I)
-      (c.mem_killingMaps_of_tiltQuotientMap_comp_eq I)
-      (fun n ↦ (h.bijective n).surjective)
-      (LinearMap.rTensor_surjective M (Ideal.Quotient.mk_surjective (I := J)))
-  · exact (S).map_eq_zero_of_extComparison_injective tilt e e' (c.tiltQuotientMap I)
-      (c.mem_killingMaps_of_tiltQuotientMap_comp_eq I) (h.bijective 0).injective
+local notation "comparisonBijective[" M "]" => IsExtComparisonBijective tilt
+  (𝟙 (tilt ⋙ tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat))
+  (𝟙 (tilt ⋙ (coyoneda.obj (Opposite.op (CommAlgCat.of B (c.TiltRing ⧸ J))) ⋙
+    AddCommGrpCat.free)))
+
+/-- If the comparison for the points of the quotient `c♭ ⧸ c.tiltNearZeros I` is bijective, then
+restriction to the sieve of maps killing `I` is surjective in every degree, for tensor
+coefficients in tilts. -/
+theorem precomp_whiskerRight_ι_surjective_tiltTensorCoeff (M : ModuleCat.{u} B)
+    (h : comparisonBijective[M]) (n : ℕ) :
+    Function.Surjective ((Ext.mk₀ (Functor.whiskerRight (S).ι AddCommGrpCat.free)).precomp
+      (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat) (zero_add n)) :=
+  (S).precomp_whiskerRight_ι_surjective_of_extComparison_surjective tilt
+    (CorepresentableBy.coyoneda (Opposite.op c))
+    (CorepresentableBy.coyoneda (Opposite.op (CommAlgCat.of B (c.TiltRing ⧸ J))))
+    (c.tiltQuotientMap I) (c.existsUnique_tiltQuotientMap_comp_eq I)
+    (c.mem_killingMaps_of_tiltQuotientMap_comp_eq I)
+    (fun n ↦ (h.bijective n).surjective)
+    (LinearMap.rTensor_surjective M (Ideal.Quotient.mk_surjective (I := J))) n
+
+/-- If the comparison for the points of the quotient `c♭ ⧸ c.tiltNearZeros I` is bijective, then a
+section of tensor coefficients in tilts that vanishes along every map killing `I` is killed by the
+quotient map `c.tiltQuotientMap I`. -/
+theorem map_tiltQuotientMap_eq_zero_of_forall_mem_killingMaps (M : ModuleCat.{u} B)
+    (h : comparisonBijective[M])
+    (x : (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).obj c)
+    (hx : ∀ (d : PadicTest p R) (f : c ⟶ d), f ∈ (S).obj d →
+      (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).map f x = 0) :
+    (tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat).map (c.tiltQuotientMap I) x = 0 :=
+  (S).map_eq_zero_of_extComparison_injective tilt (CorepresentableBy.coyoneda (Opposite.op c))
+    (CorepresentableBy.coyoneda (Opposite.op (CommAlgCat.of B (c.TiltRing ⧸ J))))
+    (c.tiltQuotientMap I) (c.mem_killingMaps_of_tiltQuotientMap_comp_eq I)
+    (h.bijective 0).injective x hx
 
 end TauCeti.PadicTest

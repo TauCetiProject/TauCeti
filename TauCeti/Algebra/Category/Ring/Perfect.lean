@@ -105,6 +105,7 @@ instance [Fact p.Prime] (J : Type*) [Category J] [IsConnected J] :
   have hσ : σ.hom = CommRingCat.ofHom (powRingHom A p hA) := c.isColimit.hom_ext fun j ↦ by
     rw [IsColimit.comp_coconePointsIsoOfNatIso_hom]
     ext x
+    -- `ext` leaves both sides as applications of composites in `CommRingCat`
     change c.ι.app j (powRingHom _ p (hD j) x) = powRingHom A p hA (c.ι.app j x)
     rw [powRingHom_apply, powRingHom_apply]
     exact map_pow (c.ι.app j).hom x p

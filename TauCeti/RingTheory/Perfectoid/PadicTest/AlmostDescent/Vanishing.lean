@@ -8,26 +8,30 @@ module
 public import TauCeti.RingTheory.Perfect.AlmostDescent.FaithfullyFlat
 public import TauCeti.RingTheory.Perfect.AlmostDescent.Points
 public import TauCeti.RingTheory.Perfectoid.PadicTest.ValuationCover
-import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Basic
 import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
 import TauCeti.RingTheory.Flat.Descent
 import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # Vanishing of relative almost cohomology for surjections on tilt points
 
 Let `R` be an integral perfectoid ring with tilt `O♭ = PreTilt R p`, with maximal ideal `𝔪`, and
-`N` an `O♭`-module killed by a choice of `p♭`. Let `y : b ⟶ b'` be a map of perfect
+`N` an `O♭`-module killed by a choice `p♭` of an element whose untilt is associated to `p`.
+Throughout, `O♭` is a valuation domain whose maximal ideal is not finitely generated and lies in the
+radical of every nonzero principal ideal, and `p♭ ≠ 0`. Let `y : b ⟶ b'` be a map of perfect
 `O♭`-algebras such that every map from `b` to the tilt of a `p`-adic test factors through `y`.
 Then the image of the points of `b'` in the points of `b` has the same cohomology as the points of
 `b`, for the coefficients `D ↦ D ⊗ (N ⊗ 𝔪)`. This is the v-descent statement of almost descent for
 perfect algebras.
 
 The proof is by contradiction from a nonzero relative class of least degree: it survives in a
-perfect valuation ring, which maps faithfully flatly to the tilt of a test, and there the class
-vanishes because the point lifts along `y`.
+perfect valuation ring `W`. For a map from `W` to the tilt of a test, the quotient of `W` by the
+kernel maps faithfully flatly to that tilt; the class survives in this quotient because `p♭`
+divides every element of the kernel, and it vanishes in the tilt because the point lifts
+along `y`.
 
 * `TauCeti.PadicTest.isCoverFor_of_surjective_tiltPoints`: the points of `b'` cover the points
   of `b`, that is, the image has the cohomology of the points of `b`.
@@ -55,22 +59,13 @@ local notation "B" => PreTilt R p
 
 variable [IsDomain (PreTilt R p)] [ValuationRing (PreTilt R p)]
   {S : Type u} [CommRing S] [Algebra (PreTilt R p) S] [PerfectRing S p]
-  [HasExt.{t} (PerfectAlgCat p S ⥤ AddCommGrpCat.{u})]
+  [HasExt.{t} (PerfectAlgCat p S ⥤ AddCommGrpCat.{u})] (hp : (p : S) = 0)
 
 /-- A perfect `S`-algebra is a `B`-algebra through `S`. -/
 noncomputable local instance (D : PerfectAlgCat p S) : Algebra B D.obj :=
   Algebra.compHom D.obj (algebraMap B S)
 
-/-- The base algebra is initial among perfect algebras over it. -/
-private noncomputable def initialPerfectAlgebra : PerfectAlgCat p S :=
-  ⟨CommAlgCat.of S S, inferInstance⟩
-
-/-- The base is initial among perfect algebras, since it is initial among all algebras. -/
-private noncomputable def initialPerfectAlgebraIsInitial :
-    IsInitial (initialPerfectAlgebra (p := p) (S := S)) :=
-  IsInitial.isInitialOfObj (ObjectProperty.ι _) _ (CommAlgCat.isInitialSelf (R := S))
-
-local notation "I₀" => initialPerfectAlgebra (p := p) (S := S)
+local notation "I₀" => PerfectAlgCat.self (p := p) (S := S) hp
 
 /-- A map of perfect algebras over the initial perfect `S`-algebra which is onto on points in the
 tilts of tests has trivial relative cohomology for these almost coefficients in every degree. -/
@@ -84,18 +79,17 @@ private theorem subsingleton_relativeAlmostCoeff_of_surjective_tiltPoints
     (hflat : HasFlatBaseChange.{t} (relativeFreeOfHom y)) (n : ℕ) (A : PerfectAlgCat p S) :
     Subsingleton (Ext.{t} (relativeFreeOfHom y) (tensorCoeff (perfectAlmostCoeff N) A.obj) n) := by
   let K := relativeFreeOfHom y
-  have hp : (p : S) = 0 := by rw [← map_natCast (algebraMap B S), CharP.cast_eq_zero B p, map_zero]
   induction n using Nat.strong_induction_on generalizing A with
   | _ n ih =>
     refine subsingleton_of_forall_eq 0 fun z ↦ ?_
     by_contra hz
-    obtain ⟨W, hW, hWval, α, hα⟩ := exists_tensorPush_ne_zero_valuation N K hp hfg hrad hflat
+    obtain ⟨W, hW, hWval, α, hα⟩ := exists_valuationRing_tensorPush_ne_zero N K hp hfg hrad hflat
       (fun m hm E ↦ ih m hm E) hz
     have : IsDomain W.obj := hW
     have : ValuationRing W.obj := hWval
     have hnrad : ¬ IsRadical (algebraMap B W.obj t₀) := by
       intro h
-      have hne := tensorPush_quotient_ne_zero_of_almost N K
+      have hne := tensorPush_perfectAlmostCoeff_quotient_ne_zero N K
         (ValuationRing.isIdempotentElem_maximalIdeal_of_not_fg hfg) (hrad t₀ hnt)
         hN hα ⊤ (.inr h)
       exact hne (by
@@ -111,19 +105,21 @@ private theorem subsingleton_relativeAlmostCoeff_of_surjective_tiltPoints
     obtain ⟨g, hg⟩ := hcover c s
     let _ : Algebra S c.TiltRing := s.toRingHom.toAlgebra
     let E : PerfectAlgCat p S := ⟨CommAlgCat.of S c.TiltRing,
-      c.perfectRing_tilt_and_exists_associated_untilt_isLeftRegular.1⟩
+      CommAlgCat.isPerfectFpAlgebra_iff.2
+        ⟨c.perfectRing_tilt_and_exists_associated_untilt_isLeftRegular.1,
+          natCast_eq_zero_of_algebra hp _⟩⟩
     let _ : Algebra (W.obj ⧸ J) E.obj := (f : W.obj →+* c.TiltRing).kerLift.toAlgebra
     have : IsScalarTower S (W.obj ⧸ J) E.obj := IsScalarTower.of_algebraMap_eq' <|
       RingHom.ext fun _ ↦ rfl
     have : Module.FaithfullyFlat (W.obj ⧸ J) E.obj := RingHom.faithfullyFlat_algebraMap_iff.mp hf
     let g' : D ⟶ E := ⟨CommAlgCat.ofHom { g.toRingHom with
       commutes' := fun a ↦ RingHom.congr_fun hg a }⟩
-    have hs := PerfectAlgCat.subsingleton_ext_relative_almost_of_faithfullyFlat hp N
-      initialPerfectAlgebraIsInitial y g' hflat (L := W.obj ⧸ J) n
-    exact tensorPush_quotient_ne_zero_of_almost N K
+    have hs := PerfectAlgCat.subsingleton_ext_relativeFreeOfHom_perfectTensorCoeff_of_faithfullyFlat
+      hp (ModuleCat.of B (N ⊗[B] maximalIdeal B)) (PerfectAlgCat.isInitialSelf hp) y g' hflat
+      (L := W.obj ⧸ J) n
+    exact tensorPush_perfectAlmostCoeff_quotient_ne_zero N K
       (ValuationRing.isIdempotentElem_maximalIdeal_of_not_fg hfg) (hrad t₀ hnt)
       hN hα J (.inl hker) (hs.elim _ _)
-
 
 end TauCeti.PadicTest
 
@@ -144,8 +140,11 @@ private noncomputable def almostCoeffOverIso (A : PerfectAlgCat p B) (N : Module
     Functor.isoWhiskerRight (A.perfectAlgToPointsCompForgetIso) _ ≪≫
       NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ rfl)
 
-/-- Relative cohomology vanishes for almost coefficients when a map of perfect algebras is
-surjective on points in all tilts of tests. -/
+/-- Let `N` be killed by `t₀`, whose untilt is associated to `p`, with `t₀ ≠ 0`, and let the
+maximal ideal of the valuation domain `O♭` be not finitely generated and lie in the radical of
+every nonzero principal ideal. If every map from `A` to the tilt of a test factors through
+`y : A ⟶ D`, then the range of the points of `D` in the points of `A` is a cover for the almost
+coefficients of `N`. -/
 theorem isCoverFor_of_surjective_tiltPoints
     (N : ModuleCat.{u} B) {t₀ : B} (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
     (hN : ∀ x : N, t₀ • x = 0) (hfg : ¬ (maximalIdeal B).FG)
@@ -158,13 +157,12 @@ theorem isCoverFor_of_surjective_tiltPoints
     (Subfunctor.range (coyoneda.map y.op)).shortExact_free).2 fun n ↦ ?_
   let _ := HasExt.standard (PerfectAlgCat p A.obj ⥤ AddCommGrpCat.{u})
   let D' := PerfectAlgCat.over y
-  let I := initialPerfectAlgebra (p := p) (S := A.obj)
-  let hI := initialPerfectAlgebraIsInitial (p := p) (S := A.obj)
+  have hp := A.natCast_eq_zero
+  let I := PerfectAlgCat.self hp
+  let hI := PerfectAlgCat.isInitialSelf hp
   let i : I ⟶ D' := hI.to D'
-  have hp : (p : A.obj) = 0 := by
-    rw [← map_natCast (algebraMap B A.obj), CharP.cast_eq_zero B p, map_zero]
   let _ (m : ℕ) : HasColimitsOfShape (WidePushoutShape (Fin (m + 1))) (PerfectAlgCat p A.obj) :=
-    PerfectAlgCat.hasColimitsOfShape hp _
+    PerfectAlgCat.hasColimitsOfShape _
   have hcover' (c : PadicTest p R) (s : A.obj →ₐ[B] c.TiltRing) :
       let _ : Algebra B D'.obj := Algebra.compHom D'.obj (algebraMap B A.obj)
       ∃ g : D'.obj →ₐ[B] c.TiltRing,
@@ -179,7 +177,7 @@ theorem isCoverFor_of_surjective_tiltPoints
       { toRingHom := g₀
         commutes' := hbase }
     exact ⟨f, hg₀⟩
-  have h := subsingleton_relativeAlmostCoeff_of_surjective_tiltPoints N ht₀ hnt hN hfg hrad i
+  have h := subsingleton_relativeAlmostCoeff_of_surjective_tiltPoints hp N ht₀ hnt hN hfg hrad i
     hcover' (hasFlatBaseChange_relativeFreeOfHom i) n I
   apply PerfectAlgCat.subsingleton_relativeFreeOfHom_of_over y hI i _ n
   let e := almostCoeffOverIso A N ≪≫

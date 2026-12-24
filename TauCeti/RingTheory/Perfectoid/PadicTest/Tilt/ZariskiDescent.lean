@@ -7,23 +7,19 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Support
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.PartitionDescent
-import TauCeti.Algebra.CharP.LinearMaps
-import TauCeti.RingTheory.Valuation.AdicSeparated
-import TauCeti.RingTheory.Flat.TorsionFree
 
 /-!
 # Zariski descent and local support for tilted coefficients
 
 Tilted tensor coefficients `S ↦ S♭ ⊗ M` carry partitions of a test to products, which gives Zariski
 descent along the generic-fibre functor `S ↦ S[1/p]`. A section killed by the quotient map of the
-tilt along an ideal `I` of the generic ring vanishes near each maximal ideal containing `I`. The
-prime `p` kills these coefficients. Over a valuation ring separated for a choice of `p♭`, tilts of
-tests are flat over the base tilt. These are the remaining clauses of the tilted theory.
+tilt along an ideal `I` of the generic ring vanishes near each maximal ideal containing `I`.
+Together with the vanishing of `p` on these coefficients
+(`TauCeti.PadicTest.nsmul_tiltTensorCoeff_eq_zero`), these are the remaining clauses of the tilted
+theory.
 
 * `TauCeti.PadicTest.hasZariskiDescent_tiltTensorCoeff`: Zariski descent.
 * `TauCeti.PadicTest.exists_notMem_of_tiltQuotientMap_eq_zero`: local vanishing.
-* `TauCeti.PadicTest.flat_tiltRing_of_isHausdorff`: flatness of tilts of tests.
-* `TauCeti.PadicTest.nsmul_tiltTensorCoeff_eq_zero`: `p` kills the coefficients.
 
 ## Provenance
 
@@ -58,11 +54,13 @@ private theorem ringToGeneric_app_apply (c : PadicTest p R) (x : c.ProdRing) :
 /-- Tilted tensor coefficients have Zariski descent along the generic-fibre functor. -/
 theorem hasZariskiDescent_tiltTensorCoeff
     [HasExt.{t} (PadicTest p R ⥤ AddCommGrpCat.{u + 1})]
-    [∀ X : PadicTest p R ⥤ Type (u + 1), HasExt.{t} (X.Elements ⥤ AddCommGrpCat.{u + 1})]
     (M : ModuleCat.{u} (PreTilt R p)) :
     HasZariskiDescent.{t} (genericRingFunctor (p := p) (R := R))
       ((tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat) ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u}) := by
-  refine HasPartitions.hasZariskiDescent.{t, t, u, u, u, u + 1}
+  -- the `Ext` groups over categories of elements only enter the proof
+  have (X : PadicTest p R ⥤ Type (u + 1)) : HasExt (X.Elements ⥤ AddCommGrpCat.{u + 1}) :=
+    HasExt.standard _
+  refine HasPartitions.hasZariskiDescent.{t, _, u, u, u, u + 1}
     (hasPartitions_tiltTensorCoeff M).ulift ringToGeneric
     (fun c x y h ↦ c.algebraMap_genericRing_injective
       ((ringToGeneric_app_apply c x).symm.trans (h.trans (ringToGeneric_app_apply c y)))) ?_
@@ -99,31 +97,5 @@ theorem exists_notMem_of_tiltQuotientMap_eq_zero (c : PadicTest p R)
   · apply Ideal.eq_top_of_isUnit_mem m _ isUnit_one
     simpa using m.add_mem h₁ (hIm ha)
   · exact h ⟨d, f⟩ hf
-
-
-local notation "B" => PreTilt R p
-
-/-- Over a valuation domain separated for a choice of `p♭`, tilts of tests are flat
-over the base tilt. -/
-theorem flat_tiltRing_of_isHausdorff [IsAdicComplete (Ideal.span {(p : R)}) R]
-    [IsDomain B] [ValuationRing B] {t : B}
-    [IsHausdorff (Ideal.span {t}) B] (ht : Associated t.untilt (p : R)) (c : PadicTest p R) :
-    Module.Flat B c.TiltRing := by
-  have ha : Associated (algebraMap B c.TiltRing t).untilt (p : c.ProdRing) := by
-    rw [c.algebraMap_tiltRing, PreTilt.untilt_natural]
-    simpa only [map_natCast] using ht.map c.structureMap
-  have hreg : IsSMulRegular c.TiltRing t := by
-    rw [← isSMulRegular_algebraMap_iff c.TiltRing]
-    have h := isRegular_iff_mem_nonZeroDivisors.mpr (c.mem_nonZeroDivisors_of_associated_untilt ha)
-    exact h.left.isSMulRegular
-  have : Module.IsTorsionFree B c.TiltRing := ⟨fun a ha ↦ hreg.of_isHausdorff ha.ne_zero⟩
-  exact Module.Flat.of_isBezout
-
-/-- The prime kills tilted tensor coefficients. -/
-theorem nsmul_tiltTensorCoeff_eq_zero (M : ModuleCat.{u} B) (c : PadicTest p R)
-    (x : (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).obj c) : p • x = 0 := by
-  let y : c.TiltRing ⊗[B] M := x
-  change p • y = 0
-  exact Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero B p) y
 
 end TauCeti.PadicTest

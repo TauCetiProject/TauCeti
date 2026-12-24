@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.AlmostDescent.Vanishing
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.DenseRange
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.ExtEquivFor
 public import TauCeti.RingTheory.Perfectoid.PadicTest.AlmostDescent.Cover
 
+import TauCeti.Algebra.CharP.Lemmas
 /-!
 # Almost descent for the points of perfect algebras in tilts
 
 Let `R` be an integral perfectoid ring, `O♭ = PreTilt R p` with maximal ideal `𝔪`, and `N` an
-`O♭`-module killed by an element whose untilt is associated to `p`. For every perfect
+`O♭`-module killed by a nonzero element `p♭` whose untilt is associated to `p`. Assume that `O♭`
+is a valuation domain whose maximal ideal is not finitely generated and lies in the radical of
+every nonzero principal ideal. For every perfect
 `O♭`-algebra `b`, restriction from the cohomology of the points of `b` on all `O♭`-algebras to
 the cohomology of its points in tilts of tests is bijective, with coefficients `D ↦ D ⊗ (N ⊗ 𝔪)`.
 The proof first compares with the cohomology of the points of `b` on perfect algebras, and then
@@ -51,17 +54,19 @@ private abbrev perfectInclusion (p : ℕ) (A : Type u) [CommRing A] :
 
 /-- The tilt of a test, taken as an object of the category of perfect algebras. -/
 noncomputable abbrev perfectTilt : PadicTest p R ⥤ P :=
-  ObjectProperty.lift _ tilt fun c ↦
-    c.perfectRing_tilt_and_exists_associated_untilt_isLeftRegular.1
+  ObjectProperty.lift _ tilt fun c ↦ CommAlgCat.isPerfectFpAlgebra_iff.2
+    ⟨c.perfectRing_tilt_and_exists_associated_untilt_isLeftRegular.1,
+      natCast_eq_zero_of_algebra (CharP.cast_eq_zero B p) _⟩
 
 variable [HasExt.{t} (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})]
   [HasExt.{t'} (PadicTest p R ⥤ AddCommGrpCat.{u})]
-  [HasExt.{s} (PerfectAlgCat p (PreTilt R p) ⥤ AddCommGrpCat.{u})]
 
 omit [Perfectoid.IsIntegralPerfectoid p R] in
 /-- The comparison for perfect algebras is computed with the same points in tests as the
 comparison for all algebras. -/
-private theorem isTiltAcyclic_iff_perfect (F : CommAlgCat.{u} B ⥤ AddCommGrpCat.{u}) (A : P) :
+private theorem isTiltAcyclic_iff_perfect
+    [HasExt.{s} (PerfectAlgCat p (PreTilt R p) ⥤ AddCommGrpCat.{u})]
+    (F : CommAlgCat.{u} B ⥤ AddCommGrpCat.{u}) (A : P) :
     IsTiltAcyclic.{u, t, t'} F A.obj ↔
       IsExtComparisonBijective.{s, t'} perfectTilt
         (𝟙 (perfectTilt ⋙ (perfectInclusion p B ⋙ F)))
@@ -90,6 +95,7 @@ private theorem isTiltAcyclic_iff_perfect (F : CommAlgCat.{u} B ⥤ AddCommGrpCa
   refine forall_congr' fun r ↦ ?_
   exact (bijectiveUpTo_extComparison_iff_of_iso tilt (𝟙 (tilt ⋙ F)) (Iso.refl _)
     (asIso (freeComparisonMap tilt k)) (by
+      -- `asIso` has the given map as its `hom`
       change freeComparisonMap tilt k ≫ 𝟙 _ = freeComparisonMap tilt k
       exact Category.comp_id _)).symm
 
@@ -106,7 +112,9 @@ private noncomputable def almostCoeffIso (N : ModuleCat.{u} B) :
     fun _ ↦ rfl
 
 /-- The points of a perfect algebra in the tilts of tests are acyclic for the almost
-coefficients of any module killed by an element whose untilt is associated to `p`. -/
+coefficients of any module killed by a nonzero element `t₀` whose untilt is associated to `p`,
+when the maximal ideal of the valuation domain `O♭` is not finitely generated and lies in the
+radical of every nonzero principal ideal. -/
 theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
     {t₀ : B} (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
     (hN : ∀ x : N, t₀ • x = 0) (hfg : ¬ (𝔪).FG)
@@ -114,23 +122,25 @@ theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
     (A : CommAlgCat.{u} B) [PerfectRing A p] :
     IsTiltAcyclic.{u, t, t'}
       (tensorCoeffOnTilt (ModuleCat.of B (N ⊗[B] 𝔪)) ⋙ forget₂ _ AddCommGrpCat) A := by
+  let _ := HasExt.standard (PerfectAlgCat p (PreTilt R p) ⥤ AddCommGrpCat.{u})
   let F₀ := tensorCoeffOnTilt (ModuleCat.of B (N ⊗[B] 𝔪)) ⋙ forget₂ _ AddCommGrpCat
   let φ := perfectTilt (p := p) (R := R)
-  let AA : P := ⟨A, inferInstance⟩
+  let AA : P := ⟨A, CommAlgCat.isPerfectFpAlgebra_iff.2
+    ⟨inferInstance, natCast_eq_zero_of_algebra (CharP.cast_eq_zero B p) _⟩⟩
   apply (isTiltAcyclic_iff_perfect F₀ AA).2
   refine (isExtComparisonBijective_iff_of_coeff_iso (φ := φ) (β := 𝟙 (φ ⋙ F[N]))
     (β' := 𝟙 (φ ⋙ perfectInclusion p B ⋙ F₀)) (almostCoeffIso (p := p) (R := R) N)
     (Functor.isoWhiskerLeft φ (almostCoeffIso N)) (by simp)).1 ?_
   let _ (m : ℕ) : HasColimitsOfShape (WidePushoutShape (Fin (m + 1))) P :=
-    PerfectAlgCat.hasColimitsOfShape (CharP.cast_eq_zero B p) _
+    PerfectAlgCat.hasColimitsOfShape _
   have hAll (r : ℕ) (C : P) : BijectiveUpTo (fun n ↦ (extComparison φ (𝟙 (φ ⋙ F[N]))
       (𝟙 (φ ⋙ (coyoneda.obj (Opposite.op C) ⋙ AddCommGrpCat.free))) n : _ → _)) r := by
     induction r generalizing C with
     | zero => exact bijectiveUpTo_zero _
     | succ r ih =>
-      have : PerfectRing C.obj p := C.property
       obtain ⟨D, hD, y, hy, hacyc⟩ := exists_isTiltAcyclic_cover (ModuleCat.of B (N ⊗[B] 𝔪)) C.obj
-      let DD : P := ⟨D, hD⟩
+      let DD : P := ⟨D, CommAlgCat.isPerfectFpAlgebra_iff.2
+        ⟨hD, natCast_eq_zero_of_algebra (CharP.cast_eq_zero B p) _⟩⟩
       let z : C ⟶ DD := ⟨y⟩
       have hcover (c : PadicTest p R) :
           Function.Surjective (fun g : DD ⟶ φ.obj c ↦ z ≫ g) := by
@@ -145,7 +155,7 @@ theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
       have hcmp' := (isExtComparisonBijective_iff_of_coeff_iso (φ := φ) (β := 𝟙 (φ ⋙ F[N]))
         (β' := 𝟙 (φ ⋙ perfectInclusion p B ⋙ F₀)) (almostCoeffIso N)
         (Functor.isoWhiskerLeft φ (almostCoeffIso N)) (by simp)).2 hcmp
-      exact bijectiveUpTo_pointComparison_of_widePushoutCover φ F[N] z hU hcover
+      exact bijectiveUpTo_extComparison_coyoneda_of_isCoverFor φ F[N] z hU hcover
         (forall_bijective_iff_forall_bijectiveUpTo.mp hcmp'.bijective (r + 1))
         (fun m ↦ ih (widePushout C (fun _ : Fin (m + 1) ↦ DD) (fun _ ↦ z)))
   rw [isExtComparisonBijective_iff, forall_bijective_iff_forall_bijectiveUpTo]

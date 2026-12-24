@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 

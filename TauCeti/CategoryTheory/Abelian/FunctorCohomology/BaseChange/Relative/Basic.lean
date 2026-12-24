@@ -21,7 +21,8 @@ Compatible witness tuples of maps factoring through `y`, that is, of the graph o
 of copies of `y`, so when these pushouts exist the relative functor has flat base change.
 
 * `CategoryTheory.relativeFreeOfHom`: the relative free abelian functor of `y`.
-* `CategoryTheory.witnessedFactorThroughCorepresentableBy`: the corepresentation by a wide pushout.
+* `CategoryTheory.witnessedFactorThroughCorepresentableBy`: the corepresentation by a wide pushout,
+  with `CategoryTheory.witnessedFactorThroughCorepresentableBy_homEquiv_val_fst` and `_val_snd`.
 * `CategoryTheory.hasFlatBaseChange_relativeFreeOfHom`: flat base change for the relative functor.
 
 ## Provenance
@@ -70,6 +71,23 @@ noncomputable def witnessedFactorThroughCorepresentableBy (y : A ⟶ D) (m : ℕ
         (funext fun _ ↦ WidePushout.ι_desc ..)) }
   homEquiv_comp f g := Subtype.ext (Prod.ext
     (Subtype.ext (Category.assoc _ _ _).symm) (funext fun _ ↦ (Category.assoc _ _ _).symm))
+
+/-- The witnessed tuple of a map `h` out of the wide pushout has base point
+`WidePushout.head _ ≫ h`. -/
+theorem witnessedFactorThroughCorepresentableBy_homEquiv_val_fst (y : A ⟶ D) (m : ℕ)
+    [HasWidePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)] {B : C}
+    (h : widePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y) ⟶ B) :
+    ((witnessedFactorThroughCorepresentableBy y m).homEquiv h).val.fst.val =
+      WidePushout.head _ ≫ h :=
+  (rfl)
+
+/-- The `i`-th witness of a map `h` out of the wide pushout is `WidePushout.ι _ i ≫ h`. -/
+theorem witnessedFactorThroughCorepresentableBy_homEquiv_val_snd (y : A ⟶ D) (m : ℕ)
+    [HasWidePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)] {B : C}
+    (h : widePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y) ⟶ B) (i : Fin (m + 1)) :
+    ((witnessedFactorThroughCorepresentableBy y m).homEquiv h).val.snd i =
+      WidePushout.ι _ i ≫ h :=
+  (rfl)
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{v})]
 

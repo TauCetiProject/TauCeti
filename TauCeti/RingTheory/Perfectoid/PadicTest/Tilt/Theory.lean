@@ -17,6 +17,8 @@ primitive comparison uses: prime torsion, Zariski descent, and, for an ideal of 
 surjectivity of restriction to the sieve of maps killing it together with local support of
 sections vanishing on the sieve. Acyclicity on perfect algebras gives the last two properties, so
 almost descent makes `N ⊗ 𝔪` a tilted theory for every module `N` killed by a choice of `p♭`.
+For this, `O♭` is a valuation domain whose maximal ideal `𝔪` is not finitely generated and lies in
+the radical of every nonzero principal ideal, and the chosen `p♭` is nonzero.
 
 * `TauCeti.PadicTest.IsTiltTheory`: the tilted theory.
 * `TauCeti.PadicTest.isTiltTheory_of_isTiltAcyclic`: a theory from acyclicity on perfect algebras.
@@ -32,7 +34,7 @@ leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended f
 
 public section
 
-universe u t t' s
+universe u t t'
 
 open CategoryTheory CategoryTheory.Functor CategoryTheory.Abelian
 open IsLocalRing
@@ -47,9 +49,7 @@ local notation "B" => PreTilt R p
 
 variable [IsDomain (PreTilt R p)] [ValuationRing (PreTilt R p)]
   [IsAdicComplete (Ideal.span {(p : R)}) R]
-  [HasExt.{t} (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})]
   [HasExt.{t'} (PadicTest p R ⥤ AddCommGrpCat.{u})]
-  [HasExt.{s} (PerfectAlgCat p (PreTilt R p) ⥤ AddCommGrpCat.{u})]
 
 section Theory
 
@@ -72,7 +72,7 @@ structure IsTiltTheory (M : ModuleCat.{u} B) : Prop where
     Function.Surjective ((Ext.mk₀ (Functor.whiskerRight S.ι AddCommGrpCat.free)).precomp
       F[M] (zero_add n))
   /-- A section killed on a closed locus vanishes locally at each point of that locus. -/
-  dies_near (c : PadicTest p R) (I : Ideal c.GenericRing) (x : (F[M]).obj c)
+  exists_notMem_forall_map_eq_zero (c : PadicTest p R) (I : Ideal c.GenericRing) (x : (F[M]).obj c)
     (hx : ∀ (d : PadicTest p R) (f : c ⟶ d),
       f ∈ (killingMaps (genericRingFunctor (p := p) (R := R)) (c := c) I).obj d →
         (F[M]).map f x = 0)
@@ -80,34 +80,33 @@ structure IsTiltTheory (M : ModuleCat.{u} B) : Prop where
     ∃ r : c.GenericRing, r ∉ m ∧ ∀ (d : PadicTest p R) (f : c ⟶ d),
       IsUnit (c.genericRingMap f r) → (F[M]).map f x = 0
 
-omit [IsDomain B] [ValuationRing B] [IsAdicComplete (Ideal.span {(p : R)}) R]
-  [HasExt.{s} (PerfectAlgCat p (PreTilt R p) ⥤ AddCommGrpCat.{u})] in
+omit [IsDomain B] [ValuationRing B] [IsAdicComplete (Ideal.span {(p : R)}) R] in
 /-- Acyclicity on perfect algebras supplies the closed-locus properties of tilted coefficients.
 Together with Zariski descent and prime torsion these form the tilted theory. -/
 theorem isTiltTheory_of_isTiltAcyclic
-    [∀ X : PadicTest p R ⥤ Type (u + 1), HasExt.{t'} (X.Elements ⥤ AddCommGrpCat.{u + 1})]
-    (M : ModuleCat.{u} B)
+    [HasExt.{t} (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})] (M : ModuleCat.{u} B)
     (hacyclic : ∀ (A : CommAlgCat.{u} B), PerfectRing A p →
       IsTiltAcyclic.{u, t, t'} (tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat) A) :
     IsTiltTheory.{u, t'} M where
   prime_smul_eq_zero := nsmul_tiltTensorCoeff_eq_zero M
   zariskiDescent := hasZariskiDescent_tiltTensorCoeff M
   restrict_surjective c I :=
-    (c.tiltTensorCoeff_support I M
-      (hacyclic _ (c.perfectRing_quotient_tiltNearZeros I))).1
-  dies_near c I x hx m hm hIm :=
+    c.precomp_whiskerRight_ι_surjective_tiltTensorCoeff I M
+      (hacyclic _ (c.perfectRing_quotient_tiltNearZeros I))
+  exists_notMem_forall_map_eq_zero c I x hx m hm hIm :=
     c.exists_notMem_of_tiltQuotientMap_eq_zero M I m hm hIm x
-      ((c.tiltTensorCoeff_support I M
-        (hacyclic _ (c.perfectRing_quotient_tiltNearZeros I))).2 x hx)
+      (c.map_tiltQuotientMap_eq_zero_of_forall_mem_killingMaps I M
+        (hacyclic _ (c.perfectRing_quotient_tiltNearZeros I)) x hx)
 
-/-- Tensoring a module killed by a choice of p♭ with the maximal ideal gives a tilted
-coefficient theory. -/
-theorem isTiltTheory_almostCoeff
-    [∀ X : PadicTest p R ⥤ Type (u + 1), HasExt.{t'} (X.Elements ⥤ AddCommGrpCat.{u + 1})]
-    (N : ModuleCat.{u} B) {t₀ : B} (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
+/-- Tensoring a module killed by a nonzero choice `t₀` of `p♭` with the maximal ideal `𝔪` gives a
+tilted coefficient theory, when `𝔪` is not finitely generated and lies in the radical of every
+nonzero principal ideal of the valuation domain `O♭`. -/
+theorem isTiltTheory_almostCoeff (N : ModuleCat.{u} B) {t₀ : B}
+    (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
     (hN : ∀ x : N, t₀ • x = 0) (hfg : ¬ (maximalIdeal B).FG)
     (hrad : ∀ t : B, t ≠ 0 → maximalIdeal B ≤ (Ideal.span {t}).radical) :
     IsTiltTheory.{u, t'} (ModuleCat.of B (N ⊗[B] maximalIdeal B)) :=
+  let _ := HasExt.standard (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})
   isTiltTheory_of_isTiltAcyclic _ fun A hA ↦ by
     let _ : PerfectRing A p := hA
     exact isTiltAcyclic_almostCoeff N ht₀ hnt hN hfg hrad A
