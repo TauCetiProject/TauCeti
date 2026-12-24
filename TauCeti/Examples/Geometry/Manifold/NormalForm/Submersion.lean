@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Geometry.Manifold.Immersion
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.Submersion
-import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Geometry.Manifold.NormalForm.Submersion
 import TauCeti.Geometry.Manifold.NormalForm.Theorem
@@ -44,25 +43,11 @@ variable {n : WithTop ℕ∞}
 
 /-! ### The first projection of the plane -/
 
-/-- The projection `(x, y) ↦ x` of `ℝ²` is a submersion with complement `ℝ`. -/
-theorem isSubmersionOfComplement_fst :
-    IsSubmersionOfComplement ℝ 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) n (Prod.fst : ℝ × ℝ → ℝ) := by
-  refine isSubmersionOfComplement_iff.2 fun p ↦ IsSubmersionAtOfComplement.of_le (m := ⊤)
-    ((contDiff_fst.contDiffOn.isSubmersionAtOfComplement_iff isOpen_univ (mem_univ p) le_top).2 ?_)
-    le_top
-  rw [fderiv_fst]
-  -- The kernel is `{0} × ℝ`, to which `y ↦ (0, y)` is an isomorphism from `ℝ`.
-  let K := (ContinuousLinearMap.fst ℝ ℝ ℝ).ker
-  let L : ℝ →L[ℝ] K := (ContinuousLinearMap.inr ℝ ℝ ℝ).codRestrict K fun y ↦ by simp [K]
-  have hL (y : ℝ) : (L y : ℝ × ℝ) = (0, y) := ContinuousLinearMap.coe_codRestrict_apply _ _ _ y
-  refine ⟨.fst, ⟨.ofContinuousLinearMap L (.snd ℝ ℝ ℝ ∘L K.subtypeL) ?_ ?_⟩⟩
-  · refine ContinuousLinearMap.ext fun ⟨⟨a, b⟩, h⟩ ↦ Subtype.ext ?_
-    have h : a = 0 := by simpa [K] using h
-    simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      ContinuousLinearMap.coe_snd', ContinuousLinearMap.id_apply, hL, h]
-  · refine ContinuousLinearMap.ext fun y ↦ ?_
-    simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      ContinuousLinearMap.coe_snd', ContinuousLinearMap.id_apply, hL]
+/-- The projection `(x, y) ↦ x` of `ℝ²` is a submersion with complement `ℝ`, as a case of
+`Manifold.isSubmersionOfComplement_fst`. -/
+example : IsSubmersionOfComplement ℝ 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) n (Prod.fst : ℝ × ℝ → ℝ) := by
+  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
+  exact Manifold.isSubmersionOfComplement_fst
 
 /-- The projection `(x, y) ↦ x` of `ℝ²` is not an immersion at any point: the charts of an
 immersion would give a linear embedding of `ℝ²` into `ℝ`. -/
