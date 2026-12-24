@@ -113,7 +113,8 @@ orthonormal basis `b`, with the following property. If the block `Δ_{j+1} f` of
 `s ∈ ℝ` the weighted block `2^{(j+1)(s+1)} ‖g‖_p` is at most `c ∑ᵢ 2^{(j+1)s} ‖hᵢ‖_p`. -/
 private theorem exists_rpow_mul_norm_littlewoodPaleyBlock_succ_le (φ : ContDiffBump (0 : E))
     {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) :
-    ∃ c : ℝ, 0 ≤ c ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (s : ℝ) (f : Lp F p (volume : Measure E))
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] (s : ℝ) (f : Lp F p (volume : Measure E))
       (j : ℕ) (g : Lp F p (volume : Measure E)) (h : ι → Lp F p (volume : Measure E)),
       littlewoodPaleyBlock F φ (j + 1) (f : 𝓢'(E, F)) = g →
       (∀ i, ∂_{b i} (g : 𝓢'(E, F)) = h i) →
@@ -122,7 +123,7 @@ private theorem exists_rpow_mul_norm_littlewoodPaleyBlock_succ_le (φ : ContDiff
   obtain ⟨Cr, hCr, hrev⟩ :=
     b.exists_norm_le_div_mul_sum_norm_of_lineDerivOp_eq (2 * φ.rOut / φ.rIn)
   have hrIn := φ.rIn_pos
-  refine ⟨2 * Cr / φ.rIn, by positivity, fun {p} _ s f j g h hg hh ↦ ?_⟩
+  refine ⟨2 * Cr / φ.rIn, by positivity, fun {F} _ _ _ {p} _ s f j g h hg hh ↦ ?_⟩
   -- The block `g` has Fourier transform carried by the annulus
   -- `2^j φ.rIn ≤ ‖ξ‖ ≤ 2^{j+1} φ.rOut`, where the reverse Bernstein inequality applies.
   have hR : (0 : ℝ) < 2 ^ j * φ.rIn := by positivity
@@ -157,7 +158,7 @@ theorem exists_toDistr_eq_and_norm_le_of_lineDerivOp_eq (φ : ContDiffBump (0 : 
       (∀ i, ∂_{b i} (f : 𝓢'(E, F)) = (v i).toDistr) →
       ∃ w : BesovSpace F φ (s + 1) p q, w.toDistr = f ∧ ‖w‖ ≤ C * (‖f‖ + ∑ i, ‖v i‖) := by
   obtain ⟨CΔ, hΔ⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  obtain ⟨c, hc, hblock⟩ := exists_rpow_mul_norm_littlewoodPaleyBlock_succ_le (F := F) φ b
+  obtain ⟨c, hc, hblock⟩ := exists_rpow_mul_norm_littlewoodPaleyBlock_succ_le φ b
   refine ⟨max CΔ 0 + c, by positivity, fun {s p q} _ _ f v hv ↦ ?_⟩
   -- The blocks of `f` are `Lᵖ` functions, and their derivatives are the blocks of the `vᵢ`.
   choose g hg hgn using fun j ↦ hΔ j f

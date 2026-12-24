@@ -1113,23 +1113,26 @@ theorem exists_eLpNorm_littlewoodPaleyBlock_smul_sub_smul_le [CompleteSpace F] :
         ring
 
 /-- **Bernstein's inequality for the Littlewood–Paley blocks.** For `1 ≤ p ≤ r ≤ ∞` there is `C`,
-depending only on `E`, `F`, `p`, `r` and `φ`, with the following property. If the block `Δⱼ u` of
-a tempered distribution is an `Lᵖ` function `f`, then it is also an `Lʳ` function `g`, with
+depending only on `E`, `p`, `r` and `φ`, with the following property. If the block `Δⱼ u` of a
+tempered distribution with values in any complex Banach space `F` is an `Lᵖ` function `f`, then it
+is also an `Lʳ` function `g`, with
 
 `‖g‖_r ≤ C 2^{j n (1/p - 1/r)} ‖f‖_p`,
 
 where `n` is the dimension of `E` and `1/∞ = 0`. The Fourier transform of the block is carried by
 the ball of radius `2^j φ.rOut`, so this is Bernstein's inequality at that radius. -/
-theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_le [CompleteSpace F] {p r : ℝ≥0∞}
-    [Fact (1 ≤ p)] [Fact (1 ≤ r)] (hpr : p ≤ r) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (j : ℕ) (u : 𝓢'(E, F)) (f : Lp F p (volume : Measure E)),
+theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_le {p r : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ r)] (hpr : p ≤ r) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      (j : ℕ) (u : 𝓢'(E, F)) (f : Lp F p (volume : Measure E)),
       littlewoodPaleyBlock F φ j u = f → ∃ g : Lp F r (volume : Measure E),
         littlewoodPaleyBlock F φ j u = g ∧
           ‖g‖ ≤ C * 2 ^ (Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹) * j) * ‖f‖ := by
   obtain ⟨C, hC, hB⟩ :=
     TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier (E := E) hpr
   set a : ℝ := Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)
-  refine ⟨C * φ.rOut ^ a, mul_nonneg hC (Real.rpow_nonneg φ.rOut_pos.le a), fun j u f hf ↦ ?_⟩
+  refine ⟨C * φ.rOut ^ a, mul_nonneg hC (Real.rpow_nonneg φ.rOut_pos.le a),
+    fun {F} _ _ _ j u f hf ↦ ?_⟩
   -- Bernstein's inequality without derivatives, at the radius `2^j φ.rOut` carrying `Δⱼ u`.
   obtain ⟨g, hg, hgf⟩ := hB (mul_pos (pow_pos two_pos j) φ.rOut_pos) f
     (hf ▸ isVanishingOn_fourier_littlewoodPaleyBlock φ j u)

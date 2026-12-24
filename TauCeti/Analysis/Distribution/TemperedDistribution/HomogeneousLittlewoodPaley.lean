@@ -764,9 +764,9 @@ theorem exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le :
     (inv_ne_zero (zpow_ne_zero j two_ne_zero))] at hgf
 
 /-- **Bernstein's inequality for the homogeneous blocks.** For `1 ≤ p ≤ r ≤ ∞` there is `C`,
-depending only on `E`, `F`, `p`, `r` and `φ`, with the following property. If the block `Pⱼ u`,
-`j ∈ ℤ`, of a tempered distribution is an `Lᵖ` function `f`, then it is also an `Lʳ` function `g`,
-with
+depending only on `E`, `p`, `r` and `φ`, with the following property. If the block `Pⱼ u`, `j ∈ ℤ`,
+of a tempered distribution with values in any complex Banach space `F` is an `Lᵖ` function `f`,
+then it is also an `Lʳ` function `g`, with
 
 `‖g‖_r ≤ C 2^{j n (1/p - 1/r)} ‖f‖_p`,
 
@@ -774,14 +774,16 @@ where `n` is the dimension of `E` and `1/∞ = 0`. The Fourier transform of the 
 the ball of radius `2^j φ.rOut`, so this is Bernstein's inequality at that radius. -/
 theorem exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le {p r : ℝ≥0∞} [Fact (1 ≤ p)]
     [Fact (1 ≤ r)] (hpr : p ≤ r) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (j : ℤ) (u : 𝓢'(E, F)) (f : Lp F p (volume : Measure E)),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      (j : ℤ) (u : 𝓢'(E, F)) (f : Lp F p (volume : Measure E)),
       homogeneousLittlewoodPaleyBlock F φ j u = f → ∃ g : Lp F r (volume : Measure E),
         homogeneousLittlewoodPaleyBlock F φ j u = g ∧
           ‖g‖ ≤ C * 2 ^ (Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹) * j) * ‖f‖ := by
   obtain ⟨C, hC, hB⟩ :=
     TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier (E := E) hpr
   set a : ℝ := Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)
-  refine ⟨C * φ.rOut ^ a, mul_nonneg hC (Real.rpow_nonneg φ.rOut_pos.le a), fun j u f hf ↦ ?_⟩
+  refine ⟨C * φ.rOut ^ a, mul_nonneg hC (Real.rpow_nonneg φ.rOut_pos.le a),
+    fun {F} _ _ _ j u f hf ↦ ?_⟩
   -- Bernstein's inequality without derivatives, at the radius `2^j φ.rOut` carrying `Pⱼ u`.
   obtain ⟨g, hg, hgf⟩ := hB (mul_pos (zpow_pos two_pos j) φ.rOut_pos) f
     (hf ▸ (isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock φ j u).mono
@@ -815,23 +817,24 @@ theorem exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_nonpos
     Lp.toTemperedDistribution_sum, Finset.sum_congr rfl fun k _ ↦ hf k]
 
 /-- **Bernstein's inequality for low-pass truncations of `Lᵖ` functions.** For `p ≤ q` there is
-`C`, depending only on `φ`, `p` and `q`, such that for every `R > 0` and every `f ∈ Lᵖ`, the
-truncation `𝓕⁻ (φ (R⁻¹ ·) • 𝓕 f)` is a function in `L^q` with
+`C`, depending only on `φ`, `p` and `q`, such that for every `R > 0` and every `f ∈ Lᵖ` with values
+in any complex Banach space, the truncation `𝓕⁻ (φ (R⁻¹ ·) • 𝓕 f)` is a function in `L^q` with
 `‖𝓕⁻ (φ (R⁻¹ ·) • 𝓕 f)‖_q ≤ C R ^ (n (1/p - 1/q)) ‖f‖_p`, where `n` is the dimension of `E` and
 `1/∞ = 0`. For `q = ∞` the truncation is `O(R ^ (n / p))` in `L^∞`. -/
 theorem exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le_mul_rpow {p q : ℝ≥0∞}
     [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {R : ℝ}, 0 < R → ∀ f : Lp F p (volume : Measure E),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {R : ℝ}, 0 < R → ∀ f : Lp F p (volume : Measure E),
       ∃ g : Lp F q (volume : Measure E),
         fourierMultiplierCLM F (fun ξ ↦ (φ (R⁻¹ • ξ) : ℂ)) (f : 𝓢'(E, F)) = g ∧
           ‖g‖ ≤ C * R ^ ((Module.finrank ℝ E : ℝ) * (p.toReal⁻¹ - q.toReal⁻¹)) * ‖f‖ := by
-  obtain ⟨B, hB, hBern⟩ := TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier
-    (E := E) hpq
+  obtain ⟨B, hB, hBern⟩ := TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier (E := E) hpq
   set K := ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖
   set e := (Module.finrank ℝ E : ℝ) * (p.toReal⁻¹ - q.toReal⁻¹)
   have hK : 0 ≤ K := integral_nonneg fun _ ↦ norm_nonneg _
   refine ⟨B * φ.rOut ^ e * K,
-    mul_nonneg (mul_nonneg hB (Real.rpow_nonneg φ.rOut_pos.le _)) hK, fun {R} hR f ↦ ?_⟩
+    mul_nonneg (mul_nonneg hB (Real.rpow_nonneg φ.rOut_pos.le _)) hK,
+    fun {F} _ _ _ {R} hR f ↦ ?_⟩
   obtain ⟨g, hg, hgf⟩ := exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le φ hR.ne' f
   -- The truncation is band-limited to the ball of radius `R φ.rOut`.
   have hspec : IsVanishingOn (𝓕 (g : 𝓢'(E, F)) : 𝓢'(E, F))
@@ -853,7 +856,7 @@ theorem tendsto_fourierMultiplierCLM_two_zpow_atBot [Nontrivial E] {p : ℝ≥0�
     (hp : p ≠ ∞) (f : Lp F p (volume : Measure E)) :
     Tendsto (fun a : ℤ ↦ fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ))
       (f : 𝓢'(E, F))) atBot (𝓝 0) := by
-  obtain ⟨C, -, hC⟩ := exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le_mul_rpow φ (F := F)
+  obtain ⟨C, -, hC⟩ := exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le_mul_rpow φ
     (le_top : p ≤ ∞)
   choose g hg hgn using fun a : ℤ ↦ hC (zpow_pos two_pos a) f
   simp only [ENNReal.toReal_top, inv_zero, sub_zero] at hgn
@@ -904,7 +907,7 @@ theorem tendsto_atBot_zero_of_fourierMultiplierCLM_two_zpow_eq [Nontrivial E] {p
   -- For a Schwartz function `g`, Bernstein's inequality from `L¹` to `Lᵖ` bounds the truncation
   -- by `B 2^{a n (1 - 1/p)} ‖g‖₁`.
   rintro _ ⟨g, rfl⟩
-  obtain ⟨B, -, hBern⟩ := exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le_mul_rpow φ (F := F)
+  obtain ⟨B, -, hBern⟩ := exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le_mul_rpow φ
     (p := 1) (q := p) hp₁.le
   set e : ℝ := (Module.finrank ℝ E : ℝ) * ((1 : ℝ≥0∞).toReal⁻¹ - p.toReal⁻¹)
   have he : 0 < e := by

@@ -160,7 +160,7 @@ private theorem exists_block_smul_block_eq_and_norm_le_output :
           ((u.block j • v.block l : Lp F 1 (volume : Measure E)) : 𝓢'(E, F)) = h ∧
         ‖h‖ ≤ C * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 * k) * (‖u.block j‖ * ‖v.block l‖) := by
   obtain ⟨A, hA⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  obtain ⟨B, hB, hBern⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ
+  obtain ⟨B, hB, hBern⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le φ
     (one_le_two : (1 : ℝ≥0∞) ≤ 2)
   rw [show (Module.finrank ℝ E : ℝ) * ((1 : ℝ≥0∞).toReal⁻¹ - (2 : ℝ≥0∞).toReal⁻¹) =
     Module.finrank ℝ E / 2 by norm_num; ring] at hBern
@@ -188,9 +188,9 @@ private theorem exists_block_smul_block_eq_and_norm_le_input :
         ‖h‖ ≤ C * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 * i) * (‖u.block j‖ * ‖v.block l‖) := by
   obtain ⟨A, hA⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
   obtain ⟨B₁, hB₁, hBern₁⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le
-    (F := ℂ) φ (le_top : (2 : ℝ≥0∞) ≤ ∞)
+    φ (le_top : (2 : ℝ≥0∞) ≤ ∞)
   obtain ⟨B₂, hB₂, hBern₂⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le
-    (F := F) φ (le_top : (2 : ℝ≥0∞) ≤ ∞)
+    φ (le_top : (2 : ℝ≥0∞) ≤ ∞)
   rw [show (Module.finrank ℝ E : ℝ) * ((2 : ℝ≥0∞).toReal⁻¹ - (∞ : ℝ≥0∞).toReal⁻¹) =
     Module.finrank ℝ E / 2 by norm_num; ring] at hBern₁ hBern₂
   refine ⟨max A 0 * max B₁ B₂, by positivity, fun u v j l k i hi ↦ ?_⟩

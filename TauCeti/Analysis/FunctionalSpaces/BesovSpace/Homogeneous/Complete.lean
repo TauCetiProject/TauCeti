@@ -140,7 +140,7 @@ private theorem exists_tendsto_blockSum_atBot_and_norm_le (hs : RealizationCondi
       Tendsto (fun a ↦ blockSum F φ s p q a 0 u) atBot
         (𝓝 (Lp.toTemperedDistributionCLM F volume ∞ g)) ∧ ‖g‖ ≤ C * ‖u‖ := by
   obtain ⟨C₀, hC₀, hB⟩ :=
-    exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ (le_top : p ≤ ∞)
+    exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le φ (le_top : p ≤ ∞)
   obtain ⟨K, hK⟩ := exists_summable_two_rpow_mul_norm_block_neg_and_tsum_le (φ := φ) (F := F) hs
   refine ⟨C₀ * K, fun u ↦ ?_⟩
   -- Bernstein's inequality: `‖P₋ₖ u‖_∞ ≤ C₀ 2^{-kn/p} ‖P₋ₖ u‖_p`.
