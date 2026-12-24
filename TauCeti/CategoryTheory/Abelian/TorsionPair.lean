@@ -27,8 +27,9 @@ extensions, and of `F` under subobjects and extensions, are Mathlib's instances 
 
 Torsion sequences are functorial in `X`, and unique up to unique isomorphism, by
 `CategoryTheory.ShortComplex.Exact.existsUnique_hom` and
-`CategoryTheory.ObjectProperty.existsUnique_shortComplex_iso_of_le_rightOrthogonal`. These only use
-that the morphisms from `T` to `F` vanish.
+`CategoryTheory.ObjectProperty.existsUnique_shortComplex_iso_of_le_rightOrthogonal` in
+`TauCeti.Algebra.Homology.ShortComplex.Orthogonal`. These only use that the morphisms from `T` to
+`F` vanish: for a torsion pair `h`, apply the second with `h.rightOrthogonal_eq.ge`.
 
 ## Main definitions and results
 
@@ -128,24 +129,16 @@ theorem unop {T F : ObjectProperty Cᵒᵖ} (h : TorsionPair T F) : TorsionPair 
 /-- The inclusion of the torsion class of a torsion pair has a right adjoint. It sends `X` to the
 first object of its torsion sequence
 (`CategoryTheory.Abelian.TorsionPair.shortExact_counit_unit`). -/
-theorem isLeftAdjoint_ι (h : TorsionPair T F) : T.ι.IsLeftAdjoint := by
-  rw [Functor.isLeftAdjoint_iff_rightAdjointObjIsDefined_eq_top, eq_top_iff]
-  intro X _
-  obtain ⟨A, B, i, p, w, hS, hA, hB⟩ := h.exists_shortExact X
-  have := hS.mono_f
-  exact T.rightAdjointObjIsDefined_ι_iff.2
-    ⟨A, i, hA, hS.exact.isColocal_f (h.rightOrthogonal_eq.ge _ hB)⟩
+theorem isLeftAdjoint_ι (h : TorsionPair T F) : T.ι.IsLeftAdjoint :=
+  ObjectProperty.isLeftAdjoint_ι_of_exists_shortExact <| by
+    simpa only [h.rightOrthogonal_eq] using h.exists_shortExact
 
 /-- The inclusion of the torsion-free class of a torsion pair has a left adjoint. It sends `X` to
 the third object of its torsion sequence
 (`CategoryTheory.Abelian.TorsionPair.shortExact_counit_unit`). -/
-theorem isRightAdjoint_ι (h : TorsionPair T F) : F.ι.IsRightAdjoint := by
-  rw [Functor.isRightAdjoint_iff_leftAdjointObjIsDefined_eq_top, eq_top_iff]
-  intro X _
-  obtain ⟨A, B, i, p, w, hS, hA, hB⟩ := h.exists_shortExact X
-  have := hS.epi_g
-  exact F.leftAdjointObjIsDefined_ι_iff.2
-    ⟨B, p, hB, hS.exact.isLocal_g (h.leftOrthogonal_eq.ge _ hA)⟩
+theorem isRightAdjoint_ι (h : TorsionPair T F) : F.ι.IsRightAdjoint :=
+  ObjectProperty.isRightAdjoint_ι_of_exists_shortExact <| by
+    simpa only [h.leftOrthogonal_eq] using h.exists_shortExact
 
 /-- **The torsion sequence by adjoints.** For a right adjoint `R` of the inclusion of the torsion
 class and a left adjoint `L` of the inclusion of the torsion-free class, the counit and the unit
@@ -161,19 +154,12 @@ theorem shortExact_counit_unit (h : TorsionPair T F) {R : C ⥤ T.FullSubcategor
   have hp : F.isLocal p := hS.exact.isLocal_g (h.leftOrthogonal_eq.ge _ hA)
   have hc : T.isColocal (adj.counit.app X) := fun Y hY ↦
     (T.fullyFaithfulι.homEquiv.symm.trans (adj.homEquiv ⟨Y, hY⟩ X).symm).bijective
-  have hu : F.isLocal (adj'.unit.app X) := fun Y hY ↦
-    ObjectProperty.bijective_unit_app_comp adj' X hY
-  -- The counit factors through `i`, and the unit through `p`, by isomorphisms.
+  -- The counit factors through `i` by an isomorphism.
   obtain ⟨l, hl : l ≫ i = adj.counit.app X⟩ := (hi _ (R.obj X).property).2 (adj.counit.app X)
-  obtain ⟨r, hr : p ≫ r = adj'.unit.app X⟩ := (hp _ (L.obj X).property).2 (adj'.unit.app X)
   have : IsIso l := (T.isColocal_iff_isIso l (R.obj X).property hA).1
     (T.isColocal.of_postcomp l i hi (by rwa [hl]))
-  have : IsIso r := (F.isLocal_iff_isIso r hB (L.obj X).property).1
-    (F.isLocal.of_precomp p r hp (by rwa [hr]))
-  let e : ShortComplex.mk i p w ≅ ShortComplex.mk (adj.counit.app X) (adj'.unit.app X)
-      (h.rightOrthogonal_eq.ge _ (L.obj X).property _ (R.obj X).property) :=
-    ShortComplex.isoMk (asIso l).symm (Iso.refl X) (asIso r) (by simp [← hl]) (by simp [← hr])
-  exact ShortComplex.shortExact_of_iso e hS
+  exact ShortComplex.shortExact_of_iso (ShortComplex.isoMk (asIso l).symm (Iso.refl X)
+    (adj'.isoOfIsLocal p hp hB).symm (by simp [← hl]) (by simp)) hS
 
 end TorsionPair
 
