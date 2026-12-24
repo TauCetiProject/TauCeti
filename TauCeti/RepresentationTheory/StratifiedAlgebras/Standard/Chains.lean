@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.RelSeries
-public import Mathlib.RingTheory.FiniteLength
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.End
-public import TauCeti.Algebra.Module.ProjectiveCover.Ext
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Comparison
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Head
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
@@ -18,7 +16,7 @@ import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 Pulling a nonzero extension back along the standard head map either detects
 it on the standard or gives nonvanishing one degree lower on a strictly lower
 simple. Iteration terminates because each step decreases the degree.
-Only the standard at the current label needs division endomorphisms for one step.
+Each step only needs detection on the kernel of the current standard head.
 -/
 
 public section
@@ -29,18 +27,17 @@ namespace TauCeti.StratifiedAlgebras
 
 universe t u v w
 
-variable {R : Type u} [Ring R] {I : Type w} [PartialOrder I]
+variable {R : Type u} [Ring R] {I : Type w} [Preorder I]
   {D : LabelledCovers.{u, v} R I} {i : I} {N : ModuleCat.{v} R} {n : ℕ}
 
 variable [HasExt.{t} (ModuleCat.{v} R)]
 
 /-- A nonzero extension from a simple that vanishes on the standard implies
-a nonzero extension one degree lower from a strictly lower simple, if the standard
-has finite length or radical layers detect extensions over a semiprimary ring. -/
+a nonzero extension one degree lower from a strictly lower simple, provided
+the kernel of its head detects nonvanishing on lower simples. -/
 theorem exists_lt_ext_ne_zero
-    (hd : IsFiniteLength R (standardQuotient D.P i) ∨
-      (IsSemiprimaryRing R ∧ EnoughInjectives (ModuleCat.{v} R)))
-    (h : ∀ f : standardQuotient D.P i ⟶ standardQuotient D.P i, f ≠ 0 → IsIso f)
+    (hd : ∀ y : Ext.{t} (ModuleCat.of R (LinearMap.ker (standardHead D i le_rfl).hom)) N n,
+      y ≠ 0 → ∃ j, j < i ∧ ∃ z : Ext.{t} (D.L j) N n, z ≠ 0)
     {x : Ext.{t} (D.L i) N (n + 1)} (hx : x ≠ 0)
     (he : (Ext.mk₀ (standardHead D i le_rfl)).comp x (zero_add _) = 0) :
     ∃ j, j < i ∧ ∃ y : Ext.{t} (D.L j) N n, y ≠ 0 := by
@@ -51,20 +48,15 @@ theorem exists_lt_ext_ne_zero
     intro hzero
     rw [hzero, Ext.comp_zero] at hy
     exact hx hy.symm
-  have hs := supportedOn_ker_standardHead D i h
-  rcases hd with hfin | ⟨_, _⟩
-  · obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hfin
-    exact D.exists_simple_ext_ne_zero_of_supportedOn hs hy'
-  · exact D.exists_simple_ext_ne_zero_of_supportedOn_of_isSemiprimaryRing hs hy'
-
-namespace HasDivisionStandardEnds
+  exact hd y hy'
 
 /-- A nonzero extension from a simple can be detected on a standard after
 descending a strict chain from the original label. Each descent costs one degree
 and uses detection on the kernel of the corresponding standard head. -/
-theorem exists_series_of_ext_ne_zero (h : HasDivisionStandardEnds D)
-    (hd : ∀ i, IsFiniteLength R (standardQuotient D.P i) ∨
-      (IsSemiprimaryRing R ∧ EnoughInjectives (ModuleCat.{v} R)))
+theorem exists_series_of_ext_ne_zero
+    (hd : ∀ (i : I) (n : ℕ) (y : Ext.{t}
+      (ModuleCat.of R (LinearMap.ker (standardHead D i le_rfl).hom)) N n), y ≠ 0 →
+      ∃ j, j < i ∧ ∃ z : Ext.{t} (D.L j) N n, z ≠ 0)
     {x : Ext.{t} (D.L i) N n} (hx : x ≠ 0) :
     ∃ (p : LTSeries I) (b : ℕ), p.last = i ∧ p.length + b = n ∧
       ∃ y : Ext.{t} (standardQuotient D.P p.head) N b, y ≠ 0 := by
@@ -76,15 +68,12 @@ theorem exists_series_of_ext_ne_zero (h : HasDivisionStandardEnds D)
       (he.trans (map_zero _).symm))
   | succ n ih =>
     by_cases he : (Ext.mk₀ (standardHead D i le_rfl)).comp x (zero_add _) = 0
-    · have hi := ((hasDivisionStandardEnds_def D).mp h i).2
-      obtain ⟨j, hji, y, hy⟩ := exists_lt_ext_ne_zero (hd i) hi hx he
+    · obtain ⟨j, hji, y, hy⟩ := exists_lt_ext_ne_zero (D := D) (hd i n) hx he
       obtain ⟨p, b, rfl, hab, hz⟩ := ih hy
       refine ⟨p.snoc i hji, b, RelSeries.last_snoc .., ?_, ?_⟩
       · rw [RelSeries.snoc_length]
         omega
       · rwa [RelSeries.head_snoc]
     · exact ⟨RelSeries.singleton _ i, n + 1, rfl, zero_add _, _, he⟩
-
-end HasDivisionStandardEnds
 
 end TauCeti.StratifiedAlgebras

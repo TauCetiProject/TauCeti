@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Chains
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Chains
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Chains
+public import TauCeti.Algebra.Module.ProjectiveCover.Ext
+import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Comparison
 
 /-!
 # Chains detected by extensions of simples
@@ -34,13 +36,14 @@ namespace IsQuasihereditary
 variable [HasExt.{t} (ModuleCat.{v} R)]
 
 private theorem chains (h : IsQuasihereditary D)
-    (hd : ∀ i, IsFiniteLength R (standardQuotient D.P i) ∨
-      (IsSemiprimaryRing R ∧ EnoughInjectives (ModuleCat.{v} R)))
+    (hd : ∀ (i : I) (n : ℕ) (y : Ext.{t}
+      (ModuleCat.of R (LinearMap.ker (standardHead D i le_rfl).hom)) N n), y ≠ 0 →
+      ∃ j, j < i ∧ ∃ z : Ext.{t} (D.L j) N n, z ≠ 0)
     {x : Ext.{t} (D.L i) N n} (hx : x ≠ 0) :
     ∃ p q : LTSeries I, p.head = q.head ∧ p.last = i ∧ p.length + q.length = n ∧
       ∃ f : standardQuotient D.P q.last ⟶ N, f ≠ 0 := by
-  obtain ⟨hs, he⟩ := (isQuasihereditary_def D).mp h
-  obtain ⟨p, b, hi, hab, y, hy⟩ := he.exists_series_of_ext_ne_zero hd hx
+  obtain ⟨hs, -⟩ := (isQuasihereditary_def D).mp h
+  obtain ⟨p, b, hi, hab, y, hy⟩ := exists_series_of_ext_ne_zero (D := D) hd hx
   obtain ⟨d, hd, hd₀, hf⟩ := hs.exists_strictMono_of_ext_ne_zero hy
   exact ⟨p, LTSeries.mk b d hd, hd₀.symm, hi, hab, hf⟩
 
@@ -50,8 +53,13 @@ theorem exists_chains_of_ext_ne_zero_of_finiteLength (h : IsQuasihereditary D)
     (hf : ∀ i, IsFiniteLength R (standardQuotient D.P i))
     {x : Ext.{t} (D.L i) N n} (hx : x ≠ 0) :
     ∃ p q : LTSeries I, p.head = q.head ∧ p.last = i ∧ p.length + q.length = n ∧
-      ∃ f : standardQuotient D.P q.last ⟶ N, f ≠ 0 :=
-  h.chains (fun i ↦ Or.inl (hf i)) hx
+      ∃ f : standardQuotient D.P q.last ⟶ N, f ≠ 0 := by
+  refine h.chains ?_ hx
+  intro i n y hy
+  have hi := ((hasDivisionStandardEnds_def D).mp ((isQuasihereditary_def D).mp h).2 i).2
+  have hs := supportedOn_ker_standardHead D i hi
+  obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hf i)
+  exact D.exists_simple_ext_ne_zero_of_supportedOn hs hy
 
 variable [IsSemiprimaryRing R] [EnoughInjectives (ModuleCat.{v} R)]
 
@@ -61,8 +69,12 @@ to the target. Their combined length is the degree of the extension. -/
 theorem exists_chains_of_ext_ne_zero (h : IsQuasihereditary D)
     {x : Ext.{t} (D.L i) N n} (hx : x ≠ 0) :
     ∃ p q : LTSeries I, p.head = q.head ∧ p.last = i ∧ p.length + q.length = n ∧
-      ∃ f : standardQuotient D.P q.last ⟶ N, f ≠ 0 :=
-  h.chains (fun _ ↦ Or.inr ⟨inferInstance, inferInstance⟩) hx
+      ∃ f : standardQuotient D.P q.last ⟶ N, f ≠ 0 := by
+  refine h.chains ?_ hx
+  intro i n y hy
+  have hi := ((hasDivisionStandardEnds_def D).mp ((isQuasihereditary_def D).mp h).2 i).2
+  have hs := supportedOn_ker_standardHead D i hi
+  exact D.exists_simple_ext_ne_zero_of_supportedOn_of_isSemiprimaryRing hs hy
 
 /-- Nonzero Ext between simples forces two chains from a common lower bound,
 with prescribed endpoints and total length. -/
