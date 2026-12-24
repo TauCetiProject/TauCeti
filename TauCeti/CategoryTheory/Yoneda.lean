@@ -442,10 +442,7 @@ theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ 
       (Functor.CorepresentableBy.coyoneda (Opposite.op B)).homEquiv (φ ≫ g) := by
   simp [Functor.CorepresentableBy.coyoneda_homEquiv]
 
-/-- An object corepresents its coyoneda functor after lifting the universe of its values. Exposed,
-so that statements about the inline term
-`corepresentableByUliftFunctorEquiv.symm (coyoneda (op X))` apply to it. -/
-@[expose]
+/-- An object corepresents its coyoneda functor after lifting the universe of its values. -/
 def uliftCoyoneda (X : C) :
     (CategoryTheory.uliftCoyoneda.{w}.obj (Opposite.op X)).CorepresentableBy X :=
   Functor.corepresentableByUliftFunctorEquiv.symm
