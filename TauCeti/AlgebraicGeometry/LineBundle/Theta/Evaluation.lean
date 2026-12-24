@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
+import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates.Dense
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
 /-!
@@ -234,15 +235,11 @@ theorem nonvanishingLocus_eq_bot_of_thetaEval_eq_zero (h : HasThetaCoordinates M
 points have the same nonvanishing locus: their difference vanishes everywhere. -/
 theorem nonvanishingLocus_eq_of_thetaEval_eq (h : HasThetaCoordinates M s φ D θ)
     (hφ : Dense (Set.range fun z ↦ φ z (IsLocalRing.closedPoint ℂ))) {t t' : Γ(M, ⊤)}
-    (htt' : h.thetaEval t = h.thetaEval t') : M.nonvanishingLocus t = M.nonvanishingLocus t' := by
-  -- if `u` and `u'` have the same theta evaluation, `u - u'` vanishes everywhere, so the locus of
-  -- `u = u' + (u - u')` lies in that of `u'`
-  have key {u u' : Γ(M, ⊤)} (huu' : h.thetaEval u = h.thetaEval u') :
-      M.nonvanishingLocus u ≤ M.nonvanishingLocus u' := by
-    have hsub : h.thetaEval (u - u') = 0 := by simpa [huu'] using map_sub h.thetaEvalHom u u'
-    simpa [h.nonvanishingLocus_eq_bot_of_thetaEval_eq_zero hφ hsub] using
-      M.nonvanishingLocus_add_le u' (u - u')
-  exact (key htt').antisymm (key htt'.symm)
+    (htt' : h.thetaEval t = h.thetaEval t') : M.nonvanishingLocus t = M.nonvanishingLocus t' :=
+  Scheme.Modules.nonvanishingLocus_eq_of_isHomogeneousCoordinates
+    (hφ.mono (by rintro _ ⟨z, rfl⟩; exact Set.mem_iUnion.2 ⟨z, _, rfl⟩))
+    (fun z ↦ h.isHomogeneousCoordinates_thetaEval z id) (i := t) (j := t')
+    fun z ↦ congrArg _ (congrFun htt' z)
 
 /-- **The theta evaluation is injective.** On a reduced scheme `X`, let `φ` be a family of complex
 points whose images are dense in `X`, with theta coordinates for sections of a line bundle `M`.

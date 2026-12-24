@@ -106,13 +106,7 @@ theorem exists_comp_projectiveMap_eq_of_dense [IsReduced X]
   have key (j : J) : x j ≫ L.projectiveMap s c hcover = y j ≫ L'.projectiveMap s' c' hcover' :=
     L.comp_projectiveMap_eq_of_isHomogeneousCoordinates c hcover L' c' hcover'
       (hxy j) (hx j) (hy j)
-  obtain ⟨ψ, hψ⟩ := IsClosedImmersion.exists_comp_eq_of_dense (L'.projectiveMap s' c' hcover')
-    (L.projectiveMap s c hcover) hd (by
-      rintro _ ⟨_, hz, rfl⟩
-      obtain ⟨j, t, rfl⟩ := Set.mem_iUnion.1 hz
-      exact ⟨y j t, by rw [← Scheme.Hom.comp_apply, ← key j, Scheme.Hom.comp_apply]⟩)
-  refine ⟨ψ, hψ, fun j ↦ (cancel_mono (L'.projectiveMap s' c' hcover')).1 ?_⟩
-  rw [Category.assoc, hψ, key j]
+  exact IsClosedImmersion.exists_comp_eq_forall_comp_eq_of_dense _ _ hd key
 
 /-- **A morphism on the nonvanishing locus from matching homogeneous coordinates.** Let `L` be a
 line bundle on `X` with sections `s i`, which may have common zeros, such that the open `U` where

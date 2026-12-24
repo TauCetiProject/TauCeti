@@ -132,6 +132,9 @@ This file records general-purpose facts about open subsets of schemes.
   nilpotent germ at `y` has basic open whose closure misses `y`.
 * `AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq`: two global sections with the
   same germ at `x` have the same restriction to some open neighbourhood of `x`.
+* `TauCeti.AlgebraicGeometry.preimage_iSup_le_of_preimage_inf_eq`: for `p : Γ ⟶ A'` and
+  `π : A' ⟶ X` with `p ≫ π` surjective, identities between preimages under `p` of certain opens of
+  `A'` show that a union of opens of `X` contains its preimage under a morphism `g` of `X`.
 -/
 
 open TopologicalSpace AlgebraicGeometry
@@ -737,6 +740,38 @@ theorem _root_.AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq {x
     Subsingleton.elim _ _
   rw [Scheme.Opens.ι_appTop, hj, op_comp, Functor.map_comp]
   exact congrArg (X.presheaf.map (homOfLE (Scheme.Opens.ι_image_top V).le).op).hom h
+
+/-- **The topological step.** Let `p : Γ ⟶ A'`, `π : A' ⟶ X` with `p ≫ π` surjective, and
+`ν`, `T` morphisms of `A'` with `T ≫ π = π ≫ g`. Let the opens `S i` cover `X` and the opens
+`S' b` cover `A'`, and let `X_{ib} = ν⁻¹ π⁻¹ S i ⊓ S' b` and `Y_{jb} = ν⁻¹ S' j ⊓ π⁻¹ W b`, opens
+of `A'`. If `p⁻¹ X_{ib} ⊓ (p ≫ T)⁻¹ Y_{jb'} = p⁻¹ Y_{jb} ⊓ (p ≫ T)⁻¹ X_{ib'}` on `Γ`, then the union
+of the `W b` contains its preimage under `g`: a point of `Γ` over a point outside the union lies in
+no `p⁻¹ Y_{jb}`, so in no `(p ≫ T)⁻¹ Y_{jb'}`. -/
+theorem preimage_iSup_le_of_preimage_inf_eq {ι κ : Type*} {Γ A' X : Scheme.{u}} (p : Γ ⟶ A')
+    (π : A' ⟶ X) (ν T : A' ⟶ A') (g : X ⟶ X) (hTπ : T ≫ π = π ≫ g)
+    (hsurj : Function.Surjective (p ≫ π))
+    {S : ι → X.Opens} (hS : ⨆ i, S i = ⊤) {S' : κ → A'.Opens} (hS' : ⨆ b, S' b = ⊤)
+    {W : κ → X.Opens}
+    (key : ∀ i b j b', p ⁻¹ᵁ (ν ⁻¹ᵁ π ⁻¹ᵁ S i ⊓ S' b) ⊓ (p ≫ T) ⁻¹ᵁ (ν ⁻¹ᵁ S' j ⊓ π ⁻¹ᵁ W b') =
+      p ⁻¹ᵁ (ν ⁻¹ᵁ S' j ⊓ π ⁻¹ᵁ W b) ⊓ (p ≫ T) ⁻¹ᵁ (ν ⁻¹ᵁ π ⁻¹ᵁ S i ⊓ S' b')) :
+    g ⁻¹ᵁ (⨆ b, W b) ≤ ⨆ b, W b := by
+  intro x hx
+  by_contra hxW
+  obtain ⟨ζ, rfl⟩ := hsurj x
+  have hgx : π (T (p ζ)) ∈ ⨆ b, W b := by
+    rw [← Scheme.Hom.comp_apply, hTπ, Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply p π]
+    exact hx
+  obtain ⟨b', hb'⟩ := TopologicalSpace.Opens.mem_iSup.1 hgx
+  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.1
+    (hS.symm ▸ TopologicalSpace.Opens.mem_top (π (ν (p ζ))) : π (ν (p ζ)) ∈ ⨆ i, _)
+  obtain ⟨b, hb⟩ := TopologicalSpace.Opens.mem_iSup.1
+    (hS'.symm ▸ TopologicalSpace.Opens.mem_top (p ζ) : p ζ ∈ ⨆ b, _)
+  obtain ⟨j, hj⟩ := TopologicalSpace.Opens.mem_iSup.1
+    (hS'.symm ▸ TopologicalSpace.Opens.mem_top (ν (T (p ζ))) : ν (T (p ζ)) ∈ ⨆ b, _)
+  have hζ : ζ ∈ p ⁻¹ᵁ (ν ⁻¹ᵁ π ⁻¹ᵁ S i ⊓ S' b) ⊓ (p ≫ T) ⁻¹ᵁ (ν ⁻¹ᵁ S' j ⊓ π ⁻¹ᵁ W b') :=
+    ⟨⟨hi, hb⟩, hj, hb'⟩
+  rw [key] at hζ
+  exact hxW (TopologicalSpace.Opens.mem_iSup.2 ⟨b, hζ.1.2⟩)
 
 end
 

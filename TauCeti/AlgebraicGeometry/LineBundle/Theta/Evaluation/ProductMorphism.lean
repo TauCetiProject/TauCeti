@@ -12,15 +12,17 @@ public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.ProductCoordina
 # Morphisms through theta coordinates of product type
 
 Let `X` and `Y` be schemes over a valuation ring `O` with fraction field `ℂ`, with `X` reduced. Let
-`φ z` be complex points of `X`, dense in `X`, analytic in `z` and periodic under a full lattice, and
-let `φ_Y z` be a family of complex points of `Y`. Let `N` on `X` and `M` on `Y` have homogeneous
-coordinates `θ z` and `θ' z` at these points, for sections without common zero, with `M` a
-projective embedding, and let a line bundle `L` on `X` have theta coordinates of a positive type `D`
-along `φ`, for sections without common zero, with the lifts of translations that the cover lemma
-`TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_ne_zero_forall_iSup_nonvanishingLocus_le`
-needs. If the products `θ'_b θ_i ^ k` are theta coordinates of type `D` of a line bundle on a scheme
-`P` over `X` satisfying the hypotheses of
-`TauCeti.AlgebraicGeometry.HasThetaCoordinates.preimage_iSup_nonvanishingLocus_le`, then there is a
+`φ z` be complex points of `X`, dense in `X`, and let `φ_Y z` be a family of complex points of
+`Y`. Let `N` on `X` and `M` on `Y` have homogeneous coordinates `θ z` and `θ' z` at these points,
+for sections without common zero, with `M` a projective embedding, and let a line bundle `L` on `X`
+have theta coordinates of a positive type `D` along `φ`, for sections without common zero. Suppose
+that the products `θ'_b θ_i ^ k` are theta coordinates of type `D` of a line bundle on a scheme `P`
+along analytic, periodic points `φ' z` over the `φ z`, and that the remaining hypotheses of
+`TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_thetaEval_eq_mul_iSup_eq_top` hold: a unit
+`n` of `O` that carries the dual lattice into the lattice, for each `a` in the dual lattice a
+translation of `P` by `a` over a morphism `g a` of `X` and a lift of `g a` to `L` inverse up to a
+unit to that of `g (-a)`, and the isomorphism `w` of
+`TauCeti.AlgebraicGeometry.HasThetaCoordinates.preimage_iSup_nonvanishingLocus_le`. Then there is a
 morphism `ψ : X ⟶ Y` over `O` with `φ z ≫ ψ = φ_Y z` and `[L] = ψ^* [M] · [N] ^ k`.
 
 By `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_thetaEval_eq_mul_iSup_eq_top`, there are
@@ -60,17 +62,16 @@ variable {O : Type} [CommRing O] [IsDomain O] [ValuationRing O] [Algebra O ℂ]
   {D : AppellHumbertData Λ₀} {ϑ : V → ι₁ → ℂ} {θ : V → ι → ℂ} {θ' : V → κ → ℂ}
 
 /-- **A morphism through theta coordinates of product type.** Let `L` on the reduced scheme `X`
-have theta coordinates `ϑ` of positive type `D` along an analytic family of complex points `φ z`,
-periodic under `Λ₀` and dense, with the translation lifts of
-`TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_ne_zero_forall_iSup_nonvanishingLocus_le`.
+have theta coordinates `ϑ` of positive type `D` along complex points `φ z` with dense image.
 Let `N` on `X` have homogeneous coordinates `θ z` at `φ z` for sections `s i` without common
 zero, and `M` on `Y` homogeneous coordinates `θ' z` at points `φ_Y z` for sections `s' b` whose
 projective map is a closed immersion. If the products `θ'_b θ_i ^ k` are theta coordinates of type
-`D` of a line bundle `Q` on `P` along points `φ' z` over the `φ z`, for a universally closed
-`π : P ⟶ X` with the data of `preimage_iSup_nonvanishingLocus_le`, then there is
+`D` of a line bundle `Q` on `P` along analytic points `φ' z`, periodic under `Λ₀`, over the
+`φ z` for a closed map `π : P ⟶ X`, with the translations `T a` over `g a`, the lifts `Λ a` of the
+`g a` to `L` and the other hypotheses of
+`TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_thetaEval_eq_mul_iSup_eq_top`, then there is
 `ψ : X ⟶ Y` over `O` with `φ z ≫ ψ = φ_Y z` and `[L] = ψ^* [M] · [N] ^ k`. -/
 theorem exists_hom_of_hasThetaCoordinates [IsReduced X]
-    (hφ : ∀ z, IsAnalyticFamilyAt φ z) (hL : ∀ (l : Λ₀) (z : V), φ (z + l) = φ z)
     (h : HasThetaCoordinates L.obj r (fun z ↦ (φ z).val) D ϑ)
     (hr : ⨆ i, L.obj.nonvanishingLocus (r i) = ⊤)
     (hd : Dense (Set.range fun z ↦ (φ z).val (IsLocalRing.closedPoint ℂ)))
@@ -78,7 +79,6 @@ theorem exists_hom_of_hasThetaCoordinates [IsReduced X]
     (hnL : ∀ a ∈ D.riemannForm.dualSubmodule Λ₀, n • a ∈ Λ₀)
     {g : V → (X ⟶ X)} {Λ : V → Γ(L.obj, ⊤) → Γ(L.obj, ⊤)}
     (hΛ : ∀ a ∈ D.riemannForm.dualSubmodule Λ₀, (g a).IsSectionLift L.obj L.obj (Λ a))
-    (hg : ∀ a ∈ D.riemannForm.dualSubmodule Λ₀, ∀ z, (φ z).val ≫ g a = (φ (z + a)).val)
     (hu : ∀ a ∈ D.riemannForm.dualSubmodule Λ₀, ∃ u : O, ∀ t, u • Λ a (Λ (-a) t) = t)
     (hs : ⨆ i, N.obj.nonvanishingLocus (s i) = ⊤)
     (hN : ∀ z, (φ z).val.IsHomogeneousCoordinates N.obj s
@@ -88,7 +88,7 @@ theorem exists_hom_of_hasThetaCoordinates [IsReduced X]
       ((Scheme.ΓSpecIso (.of O)).inv ≫ (Y ↘ Spec (.of O)).appTop).hom hs')]
     (hM : ∀ z, (φY z).val.IsHomogeneousCoordinates M.obj s'
       fun b ↦ (Scheme.ΓSpecIso (.of ℂ)).inv (θ' z b))
-    {k : ℕ} (π : P ⟶ X) [UniversallyClosed π] (hπ : ∀ z, (φ' z).val ≫ π = (φ z).val)
+    {k : ℕ} (π : P ⟶ X) (hπc : IsClosedMap π) (hπ : ∀ z, (φ' z).val ≫ π = (φ z).val)
     (hφ' : ∀ z, IsAnalyticFamilyAt φ' z) (hL' : ∀ (l : Λ₀) (z : V), φ' (z + l) = φ' z)
     (hs'' : ⨆ q, Q.nonvanishingLocus (s'' q) = ⊤)
     (h'' : HasThetaCoordinates Q s'' (fun z ↦ (φ' z).val) D fun z q ↦ θ' z q.1 * θ z q.2 ^ k)
@@ -104,8 +104,8 @@ theorem exists_hom_of_hasThetaCoordinates [IsReduced X]
       LineBundleClass.mk L =
         LineBundleClass.pullback ψ (LineBundleClass.mk M) * LineBundleClass.mk N ^ k := by
   -- sections `t (b, i)` of `L` with theta evaluation `γ * θ'_b * θ_i ^ k`, without common zero
-  obtain ⟨γ, t, hγ, ht, htop⟩ := exists_thetaEval_eq_mul_iSup_eq_top hφ hL h hr hd hD hn hnL hΛ hg
-    hu π hπ hφ' hL' h'' hs'' ν hν hT hTπ hΦπ hΦ₁ hΦ₂ hm w
+  obtain ⟨γ, t, hγ, ht, htop⟩ := exists_thetaEval_eq_mul_iSup_eq_top h hr hd hD hn hnL hΛ hu π
+    hπc hπ hφ' hL' h'' hs'' ν hν hT hTπ hΦπ hΦ₁ hΦ₂ hm w
   -- glue the morphism from the coordinates `γ θ'_b` of `φ_Y z` and `θ_i` of `φ z`
   have hγu : IsUnit ((Scheme.ΓSpecIso (.of ℂ)).inv γ) := (IsUnit.mk0 γ hγ).map _
   exact InvertibleSheaf.exists_hom_of_isHomogeneousCoordinates_mul (X ↘ Spec (.of O))

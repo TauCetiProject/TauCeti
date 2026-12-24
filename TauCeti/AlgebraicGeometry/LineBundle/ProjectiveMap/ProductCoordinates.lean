@@ -123,20 +123,12 @@ private theorem exists_local_hom (hy : Dense (⋃ j, Set.range (y j))) (b₀ : �
       M.projectiveMap s' ((Scheme.ΓSpecIso (.of R)).inv ≫ fY.appTop).hom hs' :=
     comp_projectiveMap_lift_eq fZ fY M s' hs' L t k y p hp v u hpv hyt hlift i₀ hσ j _ _
       pullback.condition
-  -- the projective map of the `σ b` lands in the image of `Y`, at a dense set of points
-  have hdense := V.ι.dense_iUnion_range_pullback_snd y hy
-  have hsub : gV '' (⋃ j, Set.range (pullback.snd (y j) V.ι)) ⊆ Set.range
-      (M.projectiveMap s' ((Scheme.ΓSpecIso (.of R)).inv ≫ fY.appTop).hom hs') := by
-    rintro _ ⟨_, hx, rfl⟩
-    obtain ⟨j, w, rfl⟩ := Set.mem_iUnion.1 hx
-    exact ⟨(pullback.fst (y j) V.ι ≫ p j) w, by rw [← Scheme.Hom.comp_apply, ← key,
-      Scheme.Hom.comp_apply]⟩
-  obtain ⟨G, hG⟩ := IsClosedImmersion.exists_comp_eq_of_dense _ gV hdense hsub
-  refine ⟨G, ?_, fun j ↦ (cancel_mono (M.projectiveMap s'
-    ((Scheme.ΓSpecIso (.of R)).inv ≫ fY.appTop).hom hs')).1 ?_⟩
-  · rw [← M.projectiveMap_appTop_toSpecCoeff s' hs' fY, ← Category.assoc, hG,
-      LV.projectiveMap_appTop_toSpecCoeff]
-  · rw [Category.assoc, hG, key, Category.assoc]
+  -- so `gV` factors through the embedding of `Y`, as the restricted points are dense in `V`
+  obtain ⟨G, hG, hGj⟩ := IsClosedImmersion.exists_comp_eq_forall_comp_eq_of_dense _ gV
+    (V.ι.dense_iUnion_range_pullback_snd y hy) key
+  refine ⟨G, ?_, hGj⟩
+  rw [← M.projectiveMap_appTop_toSpecCoeff s' hs' fY, ← Category.assoc, hG,
+    LV.projectiveMap_appTop_toSpecCoeff]
 
 omit [IsClosedImmersion (M.projectiveMap s' ((Scheme.ΓSpecIso (.of R)).inv ≫ fY.appTop).hom hs')] in
 include hpv hyt hs' in
