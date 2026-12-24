@@ -77,7 +77,8 @@ theorem taylor_neg_homogeneousComponent_taylor_sub_mem_pow {f : MvPolynomial σ 
     taylor (-a) (homogeneousComponent n (taylor a f)) - f ∈ vanishingIdeal k {a} ^ (n + 1) := by
   have hP := homogeneousComponent_isHomogeneous n (taylor a f)
   rw [mem_pow_vanishingIdeal_singleton_iff,
-    succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero, ← mem_pow_vanishingIdeal_singleton_iff]
+    succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero,
+    ← mem_pow_vanishingIdeal_singleton_iff]
   refine ⟨sub_mem (hP.taylor_neg_mem_pow_vanishingIdeal_singleton a)
     ((mem_pow_vanishingIdeal_singleton_iff f a n).mpr hn), ?_⟩
   rw [map_sub, taylor_taylor_neg, map_sub, homogeneousComponent_eq_self hP, sub_self]

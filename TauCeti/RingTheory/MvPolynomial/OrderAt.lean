@@ -57,8 +57,8 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
 * `MvPolynomial.orderAt_eq_top_iff`: the order is `⊤` exactly for the zero polynomial.
 * `MvPolynomial.orderAt_eq_zero_iff`, `MvPolynomial.orderAt_pos_iff`: the order is positive
   exactly at the zeros of `p`.
-* `MvPolynomial.succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero`: the order is at least
-  `n + 1` exactly when it is at least `n` and the degree-`n` part of the Taylor shift is zero.
+* `MvPolynomial.succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero`: the order is at
+  least `n + 1` exactly when it is at least `n` and the degree-`n` part of the Taylor shift is zero.
 * `MvPolynomial.homogeneousComponent_mul_of_le_order`: if `p` and `q` have orders at least `m` and
   `n`, the degree-`(m + n)` component of `p * q` is the product of the degree-`m` component of `p`
   and the degree-`n` component of `q`.

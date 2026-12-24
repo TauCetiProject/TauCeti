@@ -57,8 +57,8 @@ variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))] (x : X)
 
 /-- The `k`-points of the tangent cone of `X` at `x`, as vectors of the tangent space: the
 `k`-points of the tangent cone of the local ring `𝒪_{X,x}`. By
-`TauCeti.IsLocalRing.mem_tangentConePoints_iff_exists_nilradical_le_ker` they are the `k`-points of the
-reduced tangent cone. -/
+`TauCeti.IsLocalRing.mem_tangentConePoints_iff_exists_nilradical_le_ker` they are the `k`-points of
+the reduced tangent cone. -/
 abbrev tangentConePoints : Set (Module.Dual k (ZariskiCotangentSpace X x)) :=
   IsLocalRing.tangentConePoints k (X.presheaf.stalk x)
 
