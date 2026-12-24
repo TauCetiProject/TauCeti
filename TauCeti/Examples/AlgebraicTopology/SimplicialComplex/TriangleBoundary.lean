@@ -36,6 +36,5 @@ example : ¬ Collapsible (standardSuccSimplexBoundary 1).toPreAbstractSimplicial
 
 example : ¬ ContractibleSpace (Realization (standardSuccSimplexBoundary 1)) := by
   intro h
-  letI := h
   exact TauCeti.not_contractibleSpace_sphere
-    (realizationStandardSuccSimplexBoundaryHomeomorphSphere 1).symm.contractibleSpace
+    ((realizationStandardSuccSimplexBoundaryHomeomorphSphere 1).contractibleSpace_iff.mp h)
