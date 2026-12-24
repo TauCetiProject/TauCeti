@@ -19,19 +19,18 @@ Let `M` be a module over a commutative ring `R`. A point of the pairing scheme
 `TauCeti.AlgebraicGeometry.pairingScheme R M q s t α u v ω` is a family of submodules `N j` of
 `A ⊗[R] M` that is compatible with the transitions `α` and such that `N (u b)` and `N (v b)` are
 orthogonal for the bilinear form `ω b`, for every pairing condition `b`. This file describes these
-orthogonality conditions on the total lattice of
+orthogonality conditions on the direct sum of the members of the family classified by
 `TauCeti.AlgebraicGeometry.transitionSchemeTotalHom`: they say that a single submodule is isotropic
 for a single form.
 
 Let `e : Fin m → Fin n` be a list of members of the family, `σ` a self-map of `Fin m` and `Ω i` a
 bilinear form on `M` for every `i : Fin m`. The total form on `Fin m → M` is the twisted orthogonal
-sum `∑ i, Ω i (x i) (y (σ i))` (`LinearMap.BilinForm.twistedPi`). The total lattice is isotropic for
-it exactly when `N (e i)` and `N (e (σ i))` are orthogonal for `Ω i`, for every `i`
+sum `∑ i, Ω i (x i) (y (σ i))` (`LinearMap.BilinForm.twistedPi`). The direct sum of the `N (e i)` is
+isotropic for it exactly when `N (e i)` and `N (e (σ i))` are orthogonal for `Ω i`, for every `i`
 (`TauCeti.AlgebraicGeometry.comap_transitionSchemeTotalHom_schemeIsotropicLocus`). So if every
 triple `(e i, e (σ i), Ω i)` is one of the pairing conditions `(u b, v b, ω b)`, the total-lattice
 morphism restricts to a morphism from the pairing scheme to the isotropic Grassmannian of the total
-form
-(`TauCeti.AlgebraicGeometry.pairingSchemeTotalHom`), which is a closed immersion if `e` is
+form (`TauCeti.AlgebraicGeometry.pairingSchemeTotalHom`), which is a closed immersion if `e` is
 surjective. If conversely every pairing condition is one of these triples, the pairing scheme is the
 whole inverse image of the isotropic Grassmannian.
 
@@ -48,7 +47,8 @@ alternating and perfect. It is specialized to the standard symplectic chains in
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.comap_transitionSchemeTotalHom_schemeIsotropicLocus`: isotropy of the
-  total lattice is the pairing incidence of the triples `(e i, e (σ i), Ω i)`.
+  direct sum of the `N (e i)` for the total form is the pairing incidence of the triples
+  `(e i, e (σ i), Ω i)`.
 * `TauCeti.AlgebraicGeometry.isClosedImmersion_pairingSchemeTotalHom`: for surjective `e`, the
   morphism to the isotropic Grassmannian is a closed immersion.
 * `TauCeti.AlgebraicGeometry.isPullback_pairingSchemeTotalHom`: if the pairing conditions are
@@ -81,7 +81,7 @@ variable {R : Type u} [CommRing R] {M : Type u} [AddCommGroup M] [Module R M] {m
   {e : Fin m → Fin n} {σ : Fin m → Fin m} {Ω : Fin m → LinearMap.BilinForm R M}
 
 variable (R M q s t α e σ Ω) in
-/-- **Isotropy of the total lattice.** The inverse image, along the total-lattice morphism, of the
+/-- **Isotropy of the total summand.** The inverse image, along the total-lattice morphism, of the
 isotropic Grassmannian of the total form `∑ i, Ω i (x i) (y (σ i))` is cut out by the pairing
 incidence of the conditions that the members `e i` and `e (σ i)` are orthogonal for `Ω i`. -/
 theorem comap_transitionSchemeTotalHom_schemeIsotropicLocus :
@@ -165,7 +165,7 @@ variable (h' : Set.range (fun b ↦ (u b, v b, ω b)) ⊆ Set.range fun i ↦ (e
 
 include h h' in
 /-- If the pairing conditions are the triples `(e i, e (σ i), Ω i)`, the pairing scheme is cut out
-in the transition scheme by the isotropy of the total lattice. -/
+in the transition scheme by the isotropy of the direct sum of the `N (e i)` for the total form. -/
 private theorem comap_transitionSchemeTotalHom_schemeIsotropicLocus_eq_ker :
     (schemeIsotropicLocus (∑ i, q (e i)) (LinearMap.BilinForm.twistedPi Ω σ)).comap
         (transitionSchemeTotalHom R M q s t α e) = (pairingSchemeι R M q s t α u v ω).left.ker := by

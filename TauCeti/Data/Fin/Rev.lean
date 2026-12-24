@@ -23,7 +23,7 @@ restated over the natural numbers `m ≤ n` with `m = n - j`: `Fin.forall_imp_su
 
 Cast into an additive commutative group with one, the reversal of `i : Fin n` is `n - 1 - i`:
 `Fin.natCast_val_rev`. In the cyclic group `Fin n` itself, the reversal of `j` is `-j - 1`:
-`Fin.neg_sub_ofNat_one`.
+`Fin.neg_sub_one`.
 
 The transposition of an index `a` and its reverse commutes with the reversal:
 `Fin.rev_swap_rev_apply`.
@@ -73,20 +73,12 @@ theorem natCast_val_rev {R : Type*} [AddCommGroupWithOne R] {n : ℕ} (i : Fin n
   push_cast
   abel
 
-/-- The residues of two natural numbers modulo `n` add up to the residue of their sum. -/
-theorem ofNat_add_ofNat {n : ℕ} [NeZero n] (x y : ℕ) :
-    Fin.ofNat n x + Fin.ofNat n y = Fin.ofNat n (x + y) :=
-  Fin.ext (by simp [Fin.val_add])
-
 /-- In the cyclic group `Fin n`, the reversal of `j` is `-j - 1`. -/
-theorem neg_sub_ofNat_one {n : ℕ} [NeZero n] (j : Fin n) : -j - Fin.ofNat n 1 = j.rev := by
-  have h : Fin.ofNat n j.rev + (Fin.ofNat n j + Fin.ofNat n 1) = 0 := by
-    rw [ofNat_add_ofNat, ofNat_add_ofNat, Fin.val_rev,
-      show n - (j.val + 1) + (j.val + 1) = n by omega]
-    exact Fin.ext (by simp)
-  rw [Fin.ofNat_val_eq_self, Fin.ofNat_val_eq_self] at h
-  rw [eq_neg_of_add_eq_zero_left h]
-  abel
+theorem neg_sub_one {n : ℕ} [NeZero n] (j : Fin n) : -j - 1 = j.rev := by
+  obtain _ | n := n
+  · exact j.elim0
+  · rw [← last_sub, ← neg_neg (last n), neg_last]
+    abel
 
 /-- An index is at most its reversal exactly when it lies in the first `(n + 1) / 2` indices,
 including the middle index when `n` is odd. -/

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Symplectic.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Total.Pairing
 
-import TauCeti.Data.Fin.Rev
+import Mathlib.Data.ZMod.Defs
 import TauCeti.Order.Fin.Neg
 
 /-!
@@ -218,15 +218,17 @@ theorem standardChainSegment_apply (k δ : ℕ) (i : Fin (2 * k + 1 + δ)) :
     standardChainSegment r k δ i = Fin.ofNat r i - Fin.ofNat r (k + δ) :=
   (rfl)
 
+open scoped Fin.CommRing in
 /-- Reversing a symmetric segment is the reflection `j ↦ -j - δ` of the periodic chain. -/
 theorem standardChainSegment_rev (k δ : ℕ) (i : Fin (2 * k + 1 + δ)) :
     standardChainSegment r k δ i.rev = -standardChainSegment r k δ i - Fin.ofNat r δ := by
-  have h : Fin.ofNat r i.rev + Fin.ofNat r i = Fin.ofNat r k + Fin.ofNat r δ + Fin.ofNat r k := by
-    simp only [Fin.ofNat_add_ofNat, Fin.val_rev]
-    congr 1
+  have h : (i.rev : ℕ) + i = k + δ + k := by
+    rw [Fin.val_rev]
     omega
-  rw [standardChainSegment_apply, standardChainSegment_apply, eq_sub_of_add_eq h,
-    ← Fin.ofNat_add_ofNat]
+  have h' := congrArg (Nat.cast (R := Fin r)) h
+  simp only [standardChainSegment_apply, Fin.ofNat_eq_cast]
+  push_cast at h' ⊢
+  rw [eq_sub_of_add_eq h']
   abel
 
 /-- A symmetric segment with at least `r` terms contains every lattice up to periodicity. -/
@@ -237,14 +239,16 @@ theorem standardChainSegment_surjective {k δ : ℕ} (h : r ≤ 2 * k + 1 + δ) 
 
 variable {h : ℕ} {b : Fin r → Fin h}
 
+open scoped Fin.CommRing in
 /-- **The duality on a symmetric segment is the order reversal.** For a strictly increasing
 self-dual chain `b`, let `δ = 0` if `b 0 = 0` and `δ = 1` otherwise. In the segment of the lattices
 numbered `-k-δ, …, k`, the dual of the `i`th term from the left is the `i`th term from the right. -/
 theorem apply_standardChainSegment_rev (hb : StrictMono b) (hdual : ∀ i, ∃ j, b j = -b i)
     {k δ : ℕ} (hδ : δ = if (b 0).val = 0 then 0 else 1) (i : Fin (2 * k + 1 + δ)) :
     b (standardChainSegment r k δ i.rev) = -b (standardChainSegment r k δ i) := by
-  subst hδ
-  rw [standardChainSegment_rev, hb.apply_neg_sub_eq_neg hdual]
+  have h : Fin.ofNat r δ = if (b 0).val = 0 then 0 else 1 := by
+    rw [hδ, Fin.ofNat_eq_cast, Nat.cast_ite, Nat.cast_zero, Nat.cast_one]
+  rw [standardChainSegment_rev, h, hb.apply_neg_sub_eq_neg hdual]
 
 variable (R π) in
 /-- **The Lagrangian total-lattice embedding of a symmetric segment.** Let `a` be a strictly
