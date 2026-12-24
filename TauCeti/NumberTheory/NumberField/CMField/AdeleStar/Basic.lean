@@ -98,6 +98,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
   `ι_v(x) / star ι_v(x)` has component `1` away from `v` and `conj v`, and is an integral unit
   when `x` is a unit.
 * `IsDedekindDomain.finiteAdeleExtension_star`: extension of finite adeles commutes with star.
+* `IsDedekindDomain.star_finiteAdeleExtension_rat`: star fixes the image of the finite adeles of
+  `ℚ`.
 * `RingEquiv.finiteAdeleEquiv_star`: transport of finite adeles along an
   isomorphism of CM fields commutes with conjugation.
 * `IsDedekindDomain.FiniteAdeleRing.star_indicatorOne`: the conjugate of the indicator of a set
@@ -568,6 +570,20 @@ theorem finiteAdeleExtension_star (a : 𝔸ᶠ[E]) :
       simp [f, ← FiniteAdeleRing.algebraMap_complexConj, complexConj_algebraMap]
   have h := congrArg star (RingHom.congr_fun hf a)
   simpa [f] using h
+
+variable {E} in
+/-- **Conjugation fixes the rational finite adeles**: the image in the finite adeles of a CM field
+`E` of a finite adele of `ℚ`, such as a unit of `Ô_ℚ`, is fixed by complex conjugation, which is
+the Galois action of `complexConj E` over `ℚ`. -/
+@[simp]
+theorem star_finiteAdeleExtension_rat (a : FiniteAdeleRing ℤ ℚ) :
+    star (finiteAdeleExtension ℤ ℚ (𝓞 E) E a) = finiteAdeleExtension ℤ ℚ (𝓞 E) E a := by
+  -- the Galois action fixes the finite adeles of `ℚ`, extended through `𝓞 ℚ`
+  have h := finiteAdeleGaloisAction_finiteAdeleExtension ℚ E ((complexConj E).restrictScalars ℚ)
+    (finiteAdeleExtension ℤ ℚ (𝓞 ℚ) ℚ a)
+  rw [← RingHom.comp_apply (finiteAdeleExtension (𝓞 ℚ) ℚ (𝓞 E) E), finiteAdeleExtension_comp,
+    finiteAdeleGaloisAction_apply] at h
+  rwa [← finiteAdeleConj_apply, finiteAdeleConj_def]
 
 end IsDedekindDomain
 
