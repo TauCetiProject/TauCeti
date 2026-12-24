@@ -52,17 +52,17 @@ moments of a continuous function of the random variables.
 * `MeasureTheory.tendstoInDistribution_iff_forall_seq_tendsto` — along a countably generated filter,
   convergence in distribution is equivalent to convergence in distribution along every sequence
   tending to the filter.
-* `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` — the mapping theorem: along a
-  countably generated filter, `g ∘ Xᵢ → g ∘ Z` in distribution when `g` is almost everywhere
-  measurable for the laws of the `Xᵢ` and continuous at almost every point for the law of `Z`.
+* `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` — the mapping theorem:
+  `g ∘ Xᵢ → g ∘ Z` in distribution when `g` is almost everywhere measurable for the laws of the
+  `Xᵢ` and continuous at almost every point for the law of `Z`.
 * `MeasureTheory.TendstoInDistribution.tendsto_measure_preimage_of_null_frontier` — the
   portmanteau theorem: `μᵢ {Xᵢ ∈ s} → μ' {Z ∈ s}` when `Z` almost surely avoids the frontier of
   `s`.
 * `Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff` — convergence in distribution is
   reflected along closed embeddings into normal spaces.
-* `Topology.IsInducing.tendstoInDistribution_comp_iff` — along a countably generated filter,
-  convergence in distribution is reflected by maps inducing the topology of their domain, with
-  values in a space with `HasOuterApproxClosed`, for instance a pseudometrizable space.
+* `Topology.IsInducing.tendstoInDistribution_comp_iff` — convergence in distribution is reflected
+  by maps inducing the topology of their domain, with values in a space with
+  `HasOuterApproxClosed`, for instance a pseudometrizable space.
 * `MeasureTheory.TendstoInDistribution.ae_mem_of_isClosed` — for convergence along a nontrivial
   filter, a closed set that eventually carries the laws almost surely also carries the limit law.
 * `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
@@ -169,13 +169,13 @@ theorem _root_.Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff [BorelS
     toFiniteMeasure_map_toProbabilityMeasure_map hZ hg.continuous] using
     (ProbabilityMeasure.toFiniteMeasure_isEmbedding F).continuous.tendsto _ |>.comp h.tendsto
 
-/-- Along a countably generated filter, convergence in distribution is reflected by a map `g` that
-induces the topology of its domain: random variables converge in distribution exactly when their
-images under `g` do. The range of `g` need not be closed, unlike in
-`Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff`, nor measurable. -/
+/-- Convergence in distribution is reflected by a map `g` that induces the topology of its domain:
+random variables converge in distribution exactly when their images under `g` do. The range of `g`
+need not be closed, unlike in `Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff`, nor
+measurable. -/
 theorem _root_.Topology.IsInducing.tendstoInDistribution_comp_iff [BorelSpace E]
     {F : Type*} [TopologicalSpace F] [MeasurableSpace F] [BorelSpace F] [HasOuterApproxClosed F]
-    {l : Filter ι} [l.IsCountablyGenerated] {X : (i : ι) → Ω i → E} {Z : Ω' → E} {g : E → F}
+    {l : Filter ι} {X : (i : ι) → Ω i → E} {Z : Ω' → E} {g : E → F}
     (hg : Topology.IsInducing g) :
     TendstoInDistribution (fun i ↦ g ∘ X i) l (g ∘ Z) μ μ' ↔ TendstoInDistribution X l Z μ μ' := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.continuous_comp hg.continuous⟩
@@ -259,15 +259,14 @@ theorem tendstoInDistribution_iff_forall_seq_tendsto {l : Filter ι} [l.IsCounta
       aemeasurable_limit := hZ
       tendsto := tendsto_iff_seq_tendsto.2 fun u hu ↦ (h u hu).tendsto }
 
-/-- **The mapping theorem for convergence in distribution.** Along a countably generated filter, if
-`X i` converges in distribution to `Z` and `g` is almost everywhere measurable for the law of every
-`X i` and continuous at almost every point for the law of `Z`, then `g ∘ X i` converges in
-distribution to `g ∘ Z`. This is an almost-everywhere-continuous analogue of Mathlib's
+/-- **The mapping theorem for convergence in distribution.** If `X i` converges in distribution to
+`Z` and `g` is almost everywhere measurable for the law of every `X i` and continuous at almost
+every point for the law of `Z`, then `g ∘ X i` converges in distribution to `g ∘ Z`. This is an
+almost-everywhere-continuous analogue of Mathlib's
 `MeasureTheory.TendstoInDistribution.continuous_comp`, for maps with discontinuities that the limit
-law does not charge, under the additional assumptions that `E` has `HasOuterApproxClosed` and that
-`l` is countably generated. -/
+law does not charge, under the additional assumption that `E` has `HasOuterApproxClosed`. -/
 theorem TendstoInDistribution.comp_of_ae_continuousAt [HasOuterApproxClosed E] {F : Type*}
-    [TopologicalSpace F] [MeasurableSpace F] [BorelSpace F] {l : Filter ι} [l.IsCountablyGenerated]
+    [TopologicalSpace F] [MeasurableSpace F] [BorelSpace F] {l : Filter ι}
     {X : (i : ι) → Ω i → E} {Z : Ω' → E} {g : E → F} (h : TendstoInDistribution X l Z μ μ')
     (hmeas : ∀ i, AEMeasurable g ((μ i).map (X i)))
     (hcont : ∀ᵐ x ∂μ'.map Z, ContinuousAt g x) :

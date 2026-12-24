@@ -83,8 +83,8 @@ variable [PseudoEMetricSpace E] [SecondCountableTopology E] [BorelSpace E]
 paths converge weakly to `Q`, and let the times `s i j` converge to `t j` for every `j`. If
 `Q`-almost every path is continuous at each `t j`, then the joint laws under `P i` of the values at
 the times `s i j` converge to the joint law under `Q` of the values at the times `t j`. -/
-theorem tendsto_map_eval [L.IsCountablyGenerated] {J : Type*} [Countable J] (h : Tendsto P L (𝓝 Q))
-    {t : J → ℝ≥0} {s : ι → J → ℝ≥0} (hs : Tendsto s L (𝓝 t))
+theorem tendsto_map_eval {J : Type*} [Countable J] (h : Tendsto P L (𝓝 Q)) {t : J → ℝ≥0}
+    {s : ι → J → ℝ≥0} (hs : Tendsto s L (𝓝 t))
     (ht : ∀ j, ∀ᵐ x : Cadlag E ∂(Q : Measure (Cadlag E)), ContinuousAt x (t j)) :
     Tendsto (fun i ↦ (P i).map fun x j ↦ x (s i j)) L (𝓝 (Q.map fun x j ↦ x (t j))) := by
   -- Evaluate the pair of a random path and a deterministic vector of times.
@@ -138,8 +138,8 @@ private theorem tendsto_map_eval_of_forall_finset {S : Set ℝ≥0}
 /-- **Finite-dimensional laws identify a weak limit.** If the laws `P i` of càdlàg paths converge
 weakly to `R`, and their finite-dimensional laws at the times of a dense set `S` converge to those
 of `Q`, then `R = Q`. The times in `S` may be fixed jump times of `R`. -/
-theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot] [L.IsCountablyGenerated]
-    (h : Tendsto P L (𝓝 R)) {S : Set ℝ≥0} (hS : Dense S)
+theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot] (h : Tendsto P L (𝓝 R)) {S : Set ℝ≥0}
+    (hS : Dense S)
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S → Tendsto (fun i ↦ (P i).map fun x (t : J) ↦ x t) L
       (𝓝 (Q.map fun x (t : J) ↦ x t))) :
     R = Q := by
@@ -169,7 +169,7 @@ theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot] [L.IsCountablyGenerated]
 /-- **Weak convergence from tightness and finite-dimensional laws**, for laws of càdlàg paths. If
 the laws `P i` form a tight set and their finite-dimensional laws at the times of a dense set `S`
 converge to those of `Q`, then `P i → Q` weakly. -/
-theorem tendsto_of_isTightMeasureSet [L.IsCountablyGenerated]
+theorem tendsto_of_isTightMeasureSet
     (htight : IsTightMeasureSet (range fun i ↦ (P i : Measure (Cadlag E))))
     {S : Set ℝ≥0} (hS : Dense S)
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S → Tendsto (fun i ↦ (P i).map fun x (t : J) ↦ x t) L
@@ -202,11 +202,11 @@ theorem tendsto_of_isTightMeasureSet [L.IsCountablyGenerated]
         (𝓝 ((Q.map p).map fun x (t : J) ↦ x t)) := by
     simpa only [hmap, comp_def] using ((ProbabilityMeasure.continuous_map
       (Pi.continuous_postcomp' fun _ ↦ hmk)).tendsto _).comp (hfdd J hJ)
-  refine tendsto_of_subseq_tendsto fun n hn ↦ ?_
-  obtain ⟨R, -, φ, hφ, hR⟩ := hK.tendsto_subseq fun k ↦ subset_closure (mem_range_self (n k))
-  refine ⟨φ, ?_⟩
-  rwa [← eq_of_tendsto_of_tendsto_map_eval hR hS fun J hJ ↦
-    (hfdd' J hJ).comp (hn.comp hφ.tendsto_atTop)]
+  -- By compactness the image laws converge along every ultrafilter, and the limit is identified.
+  refine (tendsto_iff_ultrafilter ..).2 fun U hU ↦ ?_
+  obtain ⟨R, -, hR⟩ := hK.ultrafilter_le_nhds' (U.map fun i ↦ (P i).map p)
+    (Ultrafilter.mem_map.2 (univ_mem' fun i ↦ subset_closure ⟨i, rfl⟩))
+  rwa [← eq_of_tendsto_of_tendsto_map_eval hR hS fun J hJ ↦ (hfdd' J hJ).mono_left hU]
 
 end Pseudo
 
@@ -214,7 +214,7 @@ section RandomPaths
 
 variable {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)}
   [∀ i, IsProbabilityMeasure (μ i)] {Ω' : Type*} {m' : MeasurableSpace Ω'} {μ' : Measure Ω'}
-  [IsProbabilityMeasure μ'] [L.IsCountablyGenerated]
+  [IsProbabilityMeasure μ']
 
 /-- **Convergence in law gives convergence of finite-dimensional laws.** If random càdlàg paths
 `X i` converge in distribution to `Z`, then so do their values at any finite set of times at which
