@@ -122,6 +122,15 @@ theorem coe_distributionAlgebraTensor_tmul (μ : distributionAlgebra R A)
       mulTensor (μ : ConvolutionDual R A) (ν : ConvolutionDual R B) := by
   simp [distributionAlgebraTensor]
 
+/-- The exterior product of a tensor of distributions is the exterior product of the underlying
+tensor of functionals. -/
+theorem coe_distributionAlgebraTensor
+    (t : distributionAlgebra R A ⊗[R] distributionAlgebra R B) :
+    (distributionAlgebraTensor R A B t : ConvolutionDual R (A ⊗[R] B)) =
+      mulTensorAlgHom (Algebra.TensorProduct.map (distributionAlgebra R A).val
+        (distributionAlgebra R B).val t) :=
+  (rfl)
+
 /-- The exterior product of a distribution `μ` on `G` with the counit is the push-forward of `μ`
 along the inclusion `g ↦ (g, 1)` of the first factor. -/
 theorem distributionAlgebraTensor_tmul_one (μ : distributionAlgebra R A) :

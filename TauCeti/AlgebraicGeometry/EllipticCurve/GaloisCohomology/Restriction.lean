@@ -63,6 +63,11 @@ local Kummer map serve as the local condition at `L` of the `m`-Selmer group.
 * `WeierstrassCurve.pointCoeffBaseChange_pointCoeffBaseChange`,
   `WeierstrassCurve.torsionCoeffBaseChange_torsionCoeffBaseChange`: the maps compose in a tower
   `K → L → M`, up to the identification of `(W⁄L)⁄M` with `W⁄M`.
+* `WeierstrassCurve.pointCoeffBaseChange_injective`,
+  `WeierstrassCurve.torsionCoeffBaseChange_injective`: the coordinate maps along any embedding of
+  separable closures are injective.
+* `WeierstrassCurve.smul_mem_map_torsionCoeffBaseChange`: the image in `E(Lˢ)[m]` of a
+  `G_K`-stable subgroup of `E(Kˢ)[m]` is `G_L`-stable.
 * `WeierstrassCurve.pointCoeffBaseChange_bijective`,
   `WeierstrassCurve.torsionCoeffBaseChange_bijective`: the coordinate maps along a bijective
   embedding of separable closures are bijective.
@@ -206,6 +211,16 @@ theorem torsionCoeffBaseChange_smul (g : AbsoluteGaloisGroup L) (P : W.TorsionCo
     rw [coe_torsionCoeffBaseChange, coe_smul_torsionCoeff, coe_smul_torsionCoeff,
       coe_torsionCoeffBaseChange, pointCoeffBaseChange_smul]
 
+/-- **The image of a `G_K`-stable subgroup is `G_L`-stable**: if `C ≤ E(Kˢ)[m]` is stable under
+`G_K`, then its image in `E(Lˢ)[m]` under `torsionCoeffBaseChange τ m` is stable under `G_L`. -/
+theorem smul_mem_map_torsionCoeffBaseChange {C : AddSubgroup (W.TorsionCoeff m)}
+    (hC : ∀ σ : AbsoluteGaloisGroup K, ∀ P ∈ C, σ • P ∈ C) (g : AbsoluteGaloisGroup L)
+    {P : (W⁄L).TorsionCoeff m} (hP : P ∈ C.map (W.torsionCoeffBaseChange τ m)) :
+    g • P ∈ C.map (W.torsionCoeffBaseChange τ m) := by
+  obtain ⟨Q, hQ, rfl⟩ := AddSubgroup.mem_map.1 hP
+  exact AddSubgroup.mem_map.2
+    ⟨_, hC _ Q hQ, W.torsionCoeffBaseChange_smul τ m g Q⟩
+
 /-- Precomposing an embedding by a Galois automorphism composes its map on torsion points
 with the same automorphism's action. -/
 theorem torsionCoeffBaseChange_comp (σ : AbsoluteGaloisGroup K) (m : ℕ)
@@ -216,6 +231,21 @@ theorem torsionCoeffBaseChange_comp (σ : AbsoluteGaloisGroup K) (m : ℕ)
   rw [coe_torsionCoeffBaseChange, coe_torsionCoeffBaseChange, coe_smul_torsionCoeff,
     pointCoeffBaseChange_comp]
 
+/-! ### Injectivity -/
+
+open scoped Classical in
+/-- **`E(Kˢ) → E(Lˢ)` is injective**, since `τ` is injective on coordinates. -/
+theorem pointCoeffBaseChange_injective : Function.Injective (W.pointCoeffBaseChange τ) := by
+  simp only [pointCoeffBaseChange, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom]
+  exact (W⁄L).pointCoeffEquiv.injective.comp <| (AddEquiv.cast _).injective.comp <|
+    (Affine.Point.map_injective _).comp W.pointCoeffEquiv.symm.injective
+
+/-- **`E(Kˢ)[m] → E(Lˢ)[m]` is injective**, as the restriction of the injective
+`pointCoeffBaseChange τ`. -/
+theorem torsionCoeffBaseChange_injective : Function.Injective (W.torsionCoeffBaseChange τ m) :=
+  fun P Q h ↦ Subtype.ext <| W.pointCoeffBaseChange_injective τ <| by
+    rw [← coe_torsionCoeffBaseChange, ← coe_torsionCoeffBaseChange, h]
+
 /-! ### Bijectivity along a bijective embedding -/
 
 variable {τ} in
@@ -224,16 +254,17 @@ open scoped Classical in
 theorem pointCoeffBaseChange_bijective (hτ : Function.Bijective τ) :
     Function.Bijective (W.pointCoeffBaseChange τ) := by
   let e : SeparableClosure K ≃ₐ[K] SeparableClosure L := AlgEquiv.ofBijective τ hτ
-  -- The point map along `τ` is injective, with right inverse the point map along `e.symm`.
-  have hmap : Function.Bijective (Affine.Point.map (W' := W.toAffine) τ) := by
-    refine ⟨Affine.Point.map_injective _, fun Q ↦ ⟨Affine.Point.map e.symm.toAlgHom Q, ?_⟩⟩
+  -- The point map along `τ` has right inverse the point map along `e.symm`.
+  have hmap : Function.Surjective (Affine.Point.map (W' := W.toAffine) τ) := by
+    refine fun Q ↦ ⟨Affine.Point.map e.symm.toAlgHom Q, ?_⟩
     rcases Q with _ | ⟨x, y, h⟩
     · rfl
     · simp only [Affine.Point.map_some]
       congr <;> exact e.apply_symm_apply _
+  refine ⟨W.pointCoeffBaseChange_injective τ, ?_⟩
   simp only [pointCoeffBaseChange, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom]
-  exact (W⁄L).pointCoeffEquiv.bijective.comp <| (AddEquiv.cast _).bijective.comp <|
-    hmap.comp W.pointCoeffEquiv.symm.bijective
+  exact (W⁄L).pointCoeffEquiv.surjective.comp <| (AddEquiv.cast _).surjective.comp <|
+    hmap.comp W.pointCoeffEquiv.symm.surjective
 
 variable {τ} in
 /-- **Along a bijective embedding of separable closures, `E(Kˢ)[m] → E(Lˢ)[m]` is bijective.** -/
