@@ -36,7 +36,7 @@ read off the second derivative of `f`.
 * `HasGradientAt.comp_fst`, `TauCeti.gradient_comp_fst`: the gradient of `y ↦ f y.fst`.
 * `HasGradientAt.comp_snd`, `TauCeti.gradient_comp_snd`: the gradient of `y ↦ g y.snd`.
 * `TauCeti.gradient_slice_right`: `∇ (fun y ↦ f (a, y)) b = (toDual 𝕜 E).symm (df(a, b) ∘ inr)`.
-* `TauCeti.contDiff_gradient_slice_right`: the gradients of the second-variable slices of a
+* `ContDiff.gradient_slice_right`: the gradients of the second-variable slices of a
   `C^{m+1}` function of two variables are `Cᵐ` in both variables.
 * `TauCeti.continuous_gradient_slice_right`: the gradients of the second-variable slices of a
   `C¹` function of two variables are continuous in both variables.
@@ -117,7 +117,7 @@ theorem gradient_slice_right {𝕜 D E : Type*} [RCLike 𝕜] [NormedAddCommGrou
 
 /-- Over `ℝ`, the gradient `∇ (f a) y` of the second-variable slices of a `C^{m+1}` function of
 `(a, y)` is `Cᵐ` in `(a, y)`, as is the derivative of the slices (`ContDiff.fderiv`). -/
-theorem contDiff_gradient_slice_right {D E : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
+theorem _root_.ContDiff.gradient_slice_right {D E : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {m n : WithTop ℕ∞}
     {f : D → E → ℝ} (hf : ContDiff ℝ n fun p : D × E ↦ f p.1 p.2) (hmn : m + 1 ≤ n) :
     ContDiff ℝ m fun p : D × E ↦ ∇ (f p.1) p.2 :=
@@ -130,7 +130,7 @@ theorem continuous_gradient_slice_right {D E : Type*} [NormedAddCommGroup D] [No
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {f : D → E → ℝ}
     (hf : ContDiff ℝ 1 fun p : D × E ↦ f p.1 p.2) :
     Continuous fun p : D × E ↦ ∇ (f p.1) p.2 :=
-  (contDiff_gradient_slice_right hf (m := 0) (by simp)).continuous
+  (hf.gradient_slice_right (m := 0) (by simp)).continuous
 
 /-- Over `ℝ`, if `f` is differentiable near `p` and `fderiv ℝ f` has derivative `f''` at `p`, the
 field `q ↦ ∇ (fun y ↦ f (q.1, y)) q.2` of second-variable slice gradients has derivative

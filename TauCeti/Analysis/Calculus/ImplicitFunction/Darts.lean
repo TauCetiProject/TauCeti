@@ -101,14 +101,13 @@ theorem norm_fderiv_comp_apply_fixedPointMap_sub_fderiv_comp_fixedPointMap_le
       rw [apply_fixedPointMap Φ hc t]
       exact hE.hasFDerivAt
     rw [spatialFDeriv_def]
-    exact HasFDerivAt.superposition (A := fun x v ↦ E (x, v)) hE'
-      (hΦ.hasFDerivAt.comp t (hasFDerivAt_prodMk_left t w))
+    exact HasFDerivAt.superposition (A := fun x v ↦ E (x, v)) hE' hΦ.hasFDerivAt_slice_fst
   -- The derivative of the fixed point solves the linearized equation `D = B + A ∘ D`.
   have hD : B - D = -(A ∘L D) := by
-    have hinv : (1 - A).IsInvertible := (hc t).isInvertible_one_sub_spatialFDeriv w
-    have h : (1 - A) ∘L D = B := by
-      rw [hDeq, ← comp_assoc, hinv.self_comp_inverse, id_comp]
-    rw [← h, sub_comp, one_def, id_comp, sub_sub_cancel_left]
+    have h := (hasFDerivAt_comp_fixedPointMap hc hΦ hΦ).fderiv
+    simp only [apply_fixedPointMap] at h
+    rw [← fderiv_fixedPointMap hc hΦ] at h
+    rw [congrArg (B - ·) h, sub_add_cancel_left]
   have hA : ‖A‖ ≤ q := (hasFDerivAt_timeSlice hΦ).le_of_lipschitz (hc t).toLipschitzWith
   rw [hstep.fderiv, (hasFDerivAt_comp_fixedPointMap hc hΦ hE).fderiv,
     ← hDeq, add_sub_add_left_eq_sub, ← comp_sub, hD, comp_neg, norm_neg]
