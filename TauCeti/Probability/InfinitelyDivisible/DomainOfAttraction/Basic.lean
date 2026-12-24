@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Stable
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.Independence.CharacteristicFunction
 
 /-!
 # Stable laws as limits of normalized sums
@@ -36,6 +40,13 @@ the stability relation for `k`.
 
 * `TauCeti.isInDomainOfAttraction_iff_tendsto_charFun`: the domain of attraction in terms of
   characteristic functions.
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff`: the same criterion for
+  the normalized sums of an independent identically distributed sequence on any probability space.
+* `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_prod_nhds`,
+  `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoInDistribution`: if these
+  normalized sums converge in distribution to `ν`, then `‖φ(s / a n)‖ ^ n → ‖ψ(t)‖` as `n → ∞` and
+  `s → t`, in particular for `s = t`, where `φ` and `ψ` are the characteristic functions of `X 0`
+  and `ν`.
 * `ProbabilityTheory.iIndepFun.isInDomainOfAttraction_of_tendstoInDistribution`: if normalized
   sums of independent variables with law `μ` converge in distribution to `ν`, then `μ` lies in the
   domain of attraction of `ν`.
@@ -111,29 +122,78 @@ theorem isInDomainOfAttraction_iff_tendsto_charFun [IsProbabilityMeasure μ]
     Measure.map_id]
   simp_rw [charFun_map_pi_sum_sub_div]
 
+/-! ### Sums of an independent sequence -/
+
+section Sequence
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ}
+
+/-- **Convergence of normalized sums through characteristic functions.** For independent
+identically distributed `X 0, X 1, …` with sums `S n = X 0 + ⋯ + X (n - 1)`, the normalized sums
+`(S n - b n) / a n` converge in distribution to `ν` exactly when
+`exp (-i (b n / a n) t) φ(t / a n) ^ n → ψ(t)` for every `t`, where `φ` and `ψ` are the
+characteristic functions of `X 0` and `ν`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff
+    [IsProbabilityMeasure P] (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    [IsProbabilityMeasure ν] {a b : ℕ → ℝ} :
+    TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+        (fun _ ↦ P) ν ↔
+      ∀ t : ℝ, Tendsto (fun n ↦ cexp (-(b n / a n * t) * I) * charFun (P.map (X 0)) (t / a n) ^ n)
+        atTop (𝓝 (charFun ν t)) := by
+  have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
+  rw [tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
+    Measure.map_id]
+  simp_rw [hindep.charFun_map_sum_range_sub_div hident]
+
+/-- If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically
+distributed random variables converge in distribution to `ν`, then `‖φ(s / a n)‖ ^ n → ‖ψ(t)‖` as
+`n → ∞` and `s → t` jointly, for every `t`, where `φ` and `ψ` are the characteristic functions of
+`X 0` and `ν`. The centering `b` does not enter. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_prod_nhds
+    [IsProbabilityMeasure P] (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    [IsProbabilityMeasure ν] {a b : ℕ → ℝ}
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) (t : ℝ) :
+    Tendsto (fun x : ℕ × ℝ ↦ ‖charFun (P.map (X 0)) (x.2 / a x.1)‖ ^ x.1) (atTop ×ˢ 𝓝 t)
+      (𝓝 ‖charFun ν t‖) := by
+  have h := (tendsto_charFun_apply_of_tendsto (hconv.tendsto.comp tendsto_fst)
+    (tendsto_snd (f := atTop) (g := 𝓝 t))).norm
+  simp only [Function.comp_apply, Measure.coe_toProbabilityMeasure, Measure.map_id] at h
+  exact h.congr fun x ↦ hindep.norm_charFun_map_sum_range_sub_div hident _ _ _ _
+
+/-- If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically
+distributed random variables converge in distribution to `ν`, then
+`‖φ(t / a n)‖ ^ n → ‖ψ(t)‖` for every `t`, where `φ` and `ψ` are the characteristic functions of
+`X 0` and `ν`. The centering `b` does not enter. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoInDistribution
+    [IsProbabilityMeasure P] (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    [IsProbabilityMeasure ν] {a b : ℕ → ℝ}
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) (t : ℝ) :
+    Tendsto (fun n ↦ ‖charFun (P.map (X 0)) (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖) :=
+  (hindep.tendsto_norm_charFun_pow_prod_nhds hident hconv t).comp
+    (tendsto_id.prodMk tendsto_const_nhds)
+
 /-- **The domain of attraction through random variables.** Let `X 0, X 1, …` be independent random
 variables with law `μ`, and let `a n > 0` for large `n`. If `(X 0 + ⋯ + X (n - 1) - b n) / a n`
 converges in distribution to `ν`, then `μ` lies in the domain of attraction of `ν`. -/
 theorem _root_.ProbabilityTheory.iIndepFun.isInDomainOfAttraction_of_tendstoInDistribution
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {X : ℕ → Ω → ℝ} {a b : ℕ → ℝ}
+    [IsProbabilityMeasure P] [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {a b : ℕ → ℝ}
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) μ P) (ha : ∀ᶠ n in atTop, 0 < a n)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
       (fun _ ↦ P) ν) :
     IsInDomainOfAttraction μ ν := by
-  have hX (i : ℕ) : AEMeasurable (X i) P := (hlaw i).aemeasurable
+  have hident (i : ℕ) : IdentDistrib (X i) (X 0) P P := (hlaw i).identDistrib (hlaw 0)
   -- The norming constants may be changed for finitely many `n`.
   refine isInDomainOfAttraction_iff_tendsto_charFun.2 ⟨fun n ↦ if 0 < a n then a n else 1, b,
     fun n ↦ by dsimp only; split_ifs <;> simp [*], fun t ↦ ?_⟩
-  rw [tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
-    Measure.map_id] at hconv
-  refine (hconv t).congr' (ha.mono fun n hn ↦ ?_)
-  have hpi : HasLaw (fun ω (i : Fin n) ↦ X i ω) (Measure.pi fun _ ↦ μ) P :=
-    (hindep.precomp Fin.val_injective).hasLaw_pi fun i ↦ hlaw i
-  simp only [ite_eq_left hn]
-  rw [← charFun_map_pi_sum_sub_div, ← hpi.map_eq,
-    AEMeasurable.map_map_of_aemeasurable (by fun_prop) hpi.aemeasurable]
-  simp only [Function.comp_def, Finset.sum_range]
+  refine ((hindep.tendstoInDistribution_sum_range_sub_div_iff hident).1 hconv t).congr'
+    (ha.mono fun n hn ↦ ?_)
+  simp only [ite_eq_left hn, (hlaw 0).map_eq]
+
+end Sequence
+
+/-! ### Stable laws are the limits -/
 
 /-- **Self-attraction.** A stable law lies in its own domain of attraction: if the sum `S n` of
 `n` independent draws has the law of `a n X + b n`, then `(S n - b n) / a n` has the law of
