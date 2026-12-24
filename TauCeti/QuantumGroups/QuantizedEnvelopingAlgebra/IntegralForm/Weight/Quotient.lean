@@ -52,7 +52,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D 
   {M : Type*} [AddCommGroup M] [Module R M] [Module (IntegralFormBaseChange D R) M]
   [IsScalarTower R (IntegralFormBaseChange D R) M]
 
-
 /-! ### The module `U_R 1_μ` -/
 
 variable (D R)
@@ -135,14 +134,14 @@ noncomputable def weightQuotientHomEquiv (μ : X) :
   right_inv m := Subtype.ext (by simp [weightGenerator_def])
 
 @[simp]
-theorem _root_.LinearMap.coe_weightQuotientHomEquiv_apply {μ : X}
+theorem coe_weightQuotientHomEquiv_apply {μ : X}
     (g : WeightQuotient D R μ →ₗ[IntegralFormBaseChange D R] M) :
     (weightQuotientHomEquiv M μ g : M) = g (weightGenerator D R μ) := (rfl)
 
 @[simp]
 theorem weightQuotientHomEquiv_symm_apply_weightGenerator {μ : X} (m : toralWeightSpace D R M μ) :
     (weightQuotientHomEquiv M μ).symm m (weightGenerator D R μ) = m := by
-  rw [← LinearMap.coe_weightQuotientHomEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [← coe_weightQuotientHomEquiv_apply, LinearEquiv.apply_symm_apply]
 
 @[simp]
 theorem weightQuotientHomEquiv_symm_apply_mk {μ : X} (m : toralWeightSpace D R M μ)

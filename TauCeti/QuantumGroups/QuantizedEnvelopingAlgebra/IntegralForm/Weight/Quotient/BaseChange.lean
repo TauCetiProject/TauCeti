@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient
-import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Quotient.Ideal
 
 /-!
@@ -38,8 +37,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D 
   (R S : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R] [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S]
   [IsScalarTower ℤ[T;T⁻¹] R S]
 
-local notation "K₀" => FractionRing ℤ[T;T⁻¹]
-
 variable {D R}
 
 private theorem specializedMap_algebraMap (a : ℤ[T;T⁻¹]) :
@@ -60,20 +57,6 @@ theorem map_specializedMap_integralFormWeightIdeal (μ : X) :
       (specializedMap_algebraMap S _))
 
 /-! ### The isomorphism -/
-
-variable (D R) in
-/-- `S ⊗_R U_R ≃ U_S`, `s ⊗ (r ⊗ x) ↦ rs ⊗ x`. -/
-private noncomputable def specializedBaseChangeEquiv :
-    S ⊗[R] IntegralFormBaseChange D R ≃ₐ[S] IntegralFormBaseChange D S :=
-  TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv ℤ[T;T⁻¹] R (integralForm D K₀) S
-
-private theorem specializedBaseChangeEquiv_tmul (s : S) (u : IntegralFormBaseChange D R) :
-    specializedBaseChangeEquiv D R S (s ⊗ₜ u) = s • specializedMap D R S u := by
-  induction u using TensorProduct.inductionOn with
-  | tmul r x =>
-    rw [specializedMap_tmul, smul_tmul', smul_eq_mul, mul_comm, ← Algebra.smul_def]
-    exact TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_tmul ..
-  | add u u' h h' => rw [tmul_add, map_add, h, h', map_add, smul_add]
 
 private theorem map_specializedBaseChangeEquiv_integralFormWeightIdeal (μ : X) :
     (integralFormWeightIdeal D R μ).map ((specializedBaseChangeEquiv D R S :

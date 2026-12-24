@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SpecializedGrading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Character
-public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Parameter
 
 /-!
 # Vectors of weight `μ` in modules over the specialized integral form
@@ -213,18 +212,17 @@ theorem one_tmul_smul_of_mem_toralWeightSpace {μ : X} {m : M} (hm : m ∈ toral
       rcases hf with ⟨y, rfl⟩ | ⟨⟨y, c, n⟩, rfl⟩
       · refine ⟨⟨_, single_mem_integralToralSubalgebra y⟩, ⟨_, k_mem_integralForm y⟩, rfl,
           by simp, ?_⟩
-        rw [← specializedK_def, hm.1, AddMonoidHom.integralToralCharacter_single]
-        rfl
+        rw [← specializedK_def, hm.1, AddMonoidHom.integralToralCharacter_single,
+          LinearMap.toAddMonoidHom_coe]
       · refine ⟨⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c n⟩,
           ⟨_, toralBinomial_mem_integralForm y c n⟩, rfl,
           (toralBinomial_def ..).trans (torusAlgHom_groupAlgebraEval ..).symm, ?_⟩
-        rw [← specializedToralBinomial_def, hm.2, AddMonoidHom.integralToralCharacter_toralBinomial]
-        rfl
+        rw [← specializedToralBinomial_def, hm.2, AddMonoidHom.integralToralCharacter_toralBinomial,
+          LinearMap.toAddMonoidHom_coe]
     | algebraMap a =>
       refine ⟨algebraMap _ _ a, algebraMap _ _ a, rfl, ?_, ?_⟩
       · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K₀ (AddMonoidAlgebra K₀ Y), AlgHom.commutes,
-          ← IsScalarTower.algebraMap_apply]
-        rfl
+          ← IsScalarTower.algebraMap_apply, Subalgebra.coe_algebraMap]
       · rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, one_tmul_smul_smul,
           ← Algebra.TensorProduct.one_def, one_smul, Algebra.algebraMap_self, RingHom.id_apply]
     | add f f' _ _ hf hf' =>
@@ -252,7 +250,7 @@ theorem specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace {μ : X} {m 
   have ht := simpleToralBinomial_mem_integralFormTorus D (i := i) (Or.inl hv) n
   rw [integralFormTorus_eq_map] at ht
   obtain ⟨f, hf, hft⟩ := ht
-  replace hft : torusAlgHom D v f = simpleToralBinomial D v i n := hft
+  rw [AlgHom.coe_toRingHom, AlgHom.restrictScalars_apply] at hft
   obtain rfl : f = groupAlgebraEval K₀ (D.simpleTorus i)
       (toralBinomialPolynomial (v ^ D.symmetrizer i) 0 n) := torusAlgHom_injective D v (by
     rw [hft, torusAlgHom_groupAlgebraEval, simpleToralBinomial_def, toralBinomial_def])

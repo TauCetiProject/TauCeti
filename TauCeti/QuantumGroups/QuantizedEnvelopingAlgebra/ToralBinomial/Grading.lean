@@ -38,7 +38,7 @@ theorem toralBinomial_mem_gradedPiece (q u : K) (y : Y) (c : ℤ) (m : ℕ) :
     congr 1
     exact Units.ext (by simp)
   rw [toralBinomial_def, ← h, AlgHom.comp_apply]
-  exact AddMonoidAlgebra.torusAlgHom_mem_gradedPiece _
+  exact torusAlgHom_mem_gradedPiece _
 
 theorem simpleToralBinomial_mem_gradedPiece (q : K) (i : ι) (m : ℕ) :
     simpleToralBinomial D q i m ∈ gradedPiece D q 0 := by

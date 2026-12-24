@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # The specialized integral form
@@ -27,6 +28,7 @@ before they are specialized.
   `specializedDividedE`, `specializedDividedF`: the images `1 ⊗ x` in `U_R` of the generators `x`
   of `U_A`, characterized by the `_def` lemmas, with `specializedK_zero`,
   `specializedK_mul_specializedK` and the `_zero` lemmas for the binomials and divided powers.
+* `specializedBaseChangeEquiv D R S`: the isomorphism `S ⊗_R U_R ≃ U_S` for an `R`-algebra `S`.
 
 ## Main results
 
@@ -222,6 +224,29 @@ theorem specializedMap_specializedDividedE (i : ι) (n : ℕ) :
 theorem specializedMap_specializedDividedF (i : ι) (n : ℕ) :
     specializedMap D R S (specializedDividedF D R i n) = specializedDividedF D S i n := by
   simp [specializedDividedF_def]
+
+variable (D R) in
+/-- The specializations are compatible with extension of scalars: `S ⊗_R U_R ≃ U_S`,
+`s ⊗ u ↦ s u`, for an `R`-algebra `S`. -/
+noncomputable def specializedBaseChangeEquiv :
+    S ⊗[R] IntegralFormBaseChange D R ≃ₐ[S] IntegralFormBaseChange D S :=
+  TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv ℤ[T;T⁻¹] R
+    (integralForm D (FractionRing ℤ[T;T⁻¹])) S
+
+@[simp]
+theorem specializedBaseChangeEquiv_tmul (s : S) (u : IntegralFormBaseChange D R) :
+    specializedBaseChangeEquiv D R S (s ⊗ₜ u) = s • specializedMap D R S u := by
+  induction u using TensorProduct.inductionOn with
+  | tmul r x =>
+    rw [specializedMap_tmul, smul_tmul', smul_eq_mul, mul_comm, ← Algebra.smul_def]
+    exact TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_tmul ..
+  | add u u' h h' => rw [tmul_add, map_add, h, h', map_add, smul_add]
+
+/-- The inverse of `S ⊗_R U_R ≃ U_S` sends the image of `u ∈ U_R` in `U_S` to `1 ⊗ u`. -/
+@[simp]
+theorem specializedBaseChangeEquiv_symm_specializedMap (u : IntegralFormBaseChange D R) :
+    (specializedBaseChangeEquiv D R S).symm (specializedMap D R S u) = 1 ⊗ₜ u := by
+  rw [AlgEquiv.symm_apply_eq, specializedBaseChangeEquiv_tmul, one_smul]
 
 end Map
 
