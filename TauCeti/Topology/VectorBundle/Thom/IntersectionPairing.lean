@@ -92,7 +92,7 @@ Thom class compatible with the orientations of the surface and of the four-manif
 tube. Identifying that Thom class with the one of a given orientation of the normal bundle, such
 as its complex orientation, needs the local comparison of the orientations at a point of the core
 and is not made here; for the normal tube of an embedded pseudoholomorphic curve it is made in
-`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.NormalTube`.
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Tube`.
 
 ## Main results
 

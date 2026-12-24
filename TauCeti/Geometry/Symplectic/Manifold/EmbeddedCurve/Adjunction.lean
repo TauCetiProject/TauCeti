@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
 import TauCeti.Geometry.Manifold.TubularNeighborhood.ThomClass
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
-import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.NormalTube
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Tube
 import TauCeti.Topology.VectorBundle.Complex.EulerClass
 import TauCeti.Topology.VectorBundle.Complex.Orientation
 
@@ -88,16 +88,12 @@ theorem intersectionForm_homologyClass_self_eq_normalChernNumber (hE : finrank �
   set f := C.toSmoothEmbedding
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
-  have hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
-      (f.isImmersion.tangentRange x hn) := fun x ↦
-    SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
-      (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
+  have hJ := C.mapsTo_tangentRange_toSmoothEmbedding hn
   set N : C.carrier → Type := fun x ↦ f.isImmersion.NormalSpace x hn
   set JN := f.normalComplexStructure hn J hdim hJ
   set oN := JN.orientation Complex.finrank_real_complex
-  have hΦf : ∀ b, f.tube hdim (zeroSection ℂ N b) = C.toContinuousMap b := fun b ↦
-    (f.tube_zeroSection hdim b).trans
-      ((congrFun C.coe_toSmoothEmbedding b).trans (congrFun C.coe_toContinuousMap b).symm)
+  have hΦf : ∀ b, f.tube hdim (zeroSection ℂ N b) = C.toContinuousMap b :=
+    C.toSmoothEmbedding_tube_zeroSection hn hdim
   -- The self-intersection is the Euler number of the Thom class of `oN`, read in `ULift ℤ`.
   rw [C.intersectionForm_homologyClass_self _ hE rfl (f.isOpenEmbedding_tube hdim) hΦf
       Complex.finrank_real_complex (oN.isThomClass_intThomClass Complex.finrank_real_complex),

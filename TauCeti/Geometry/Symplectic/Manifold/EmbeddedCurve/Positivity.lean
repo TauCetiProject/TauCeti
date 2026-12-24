@@ -15,7 +15,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.RiemannSu
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Coincidence
-import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.NormalTube
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Tube
 import TauCeti.Geometry.Symplectic.Orientation.Plane
 import TauCeti.LinearAlgebra.Orientation.Basic
 import TauCeti.Topology.VectorBundle.Complex.EulerClass
@@ -390,6 +390,31 @@ private theorem eventually_notMem_range (C D : EmbeddedPseudoholomorphicCurve J)
   filter_upwards [nhdsWithin_le_nhds ((hZ.sdiff (t := {z})).isClosed.isOpen_compl.mem_nhds
     (by simp)), self_mem_nhdsWithin] with x hx hxz using fun h ↦ hx ⟨h, hxz⟩
 
+/-- **Local intersection numbers of two embedded curves are positive.** If the embedded curve `D`
+maps finitely many points into the image of the embedded curve `C`, the local evaluation along `D`,
+at each of them, of the Thom class of the complex orientation of the normal bundle of `C`,
+extended through the normal tube of `C`, is positive. -/
+private theorem localEval_normalTube_pos_of_finite [SecondCountableTopology X]
+    (hE : finrank ℝ E = 4) (C D : EmbeddedPseudoholomorphicCurve J)
+    (hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ)
+    (hZ : (D.toContinuousMap ⁻¹' range C.toContinuousMap).Finite) {z : D.carrier}
+    (hz : D.toContinuousMap z ∈ range C.toContinuousMap) :
+    letI := C.toSmoothEmbedding.normalSpaceFiberBundle infty_ne_zero hdim
+    letI := C.toSmoothEmbedding.normalSpaceVectorBundle infty_ne_zero hdim
+    0 < ((complexHomologicalOrientation D.carrier).localEval (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ _
+        (C.toSmoothEmbedding.isOpenEmbedding_tube hdim)
+        (C.toSmoothEmbedding_tube_zeroSection infty_ne_zero hdim)
+        (isCompact_range C.toContinuousMap.continuous).isClosed 2).inv
+        (((C.toSmoothEmbedding.normalComplexStructure infty_ne_zero J hdim
+          (C.mapsTo_tangentRange_toSmoothEmbedding infty_ne_zero)).orientation
+          Complex.finrank_real_complex).thomClass Complex.finrank_real_complex))
+      D.toContinuousMap z).down :=
+  localEval_normalTube_pos hE C hdim (C.mapsTo_tangentRange_toSmoothEmbedding infty_ne_zero)
+    D.toContinuousMap (by rw [coe_toContinuousMap]; exact D.contMDiff.of_le (by simp))
+    (by rw [coe_toContinuousMap]; exact D.isPseudoholomorphic) hz
+    (eventually_notMem_range C D hZ z) (C.toSmoothEmbedding_tube_zeroSection infty_ne_zero hdim)
+
 section Compact
 
 variable [CompactSpace X]
@@ -415,14 +440,8 @@ theorem exists_forall_ncard_range_inter_range_le_mul_and_intersectionForm_homolo
   set f := C.toSmoothEmbedding
   let := f.normalSpaceFiberBundle infty_ne_zero hdim
   let := f.normalSpaceVectorBundle infty_ne_zero hdim
-  have hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x infty_ne_zero)
-      (f.isImmersion.tangentRange x infty_ne_zero) := fun x ↦
-    SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt infty_ne_zero
-      (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
-  have hΦf : ∀ b, f.tube hdim (zeroSection ℂ (fun x ↦ f.isImmersion.NormalSpace x infty_ne_zero)
-      b) = C.toContinuousMap b := fun b ↦
-    (f.tube_zeroSection hdim b).trans
-      ((congrFun C.coe_toSmoothEmbedding b).trans (congrFun C.coe_toContinuousMap b).symm)
+  have hJ := C.mapsTo_tangentRange_toSmoothEmbedding infty_ne_zero
+  have hΦf := C.toSmoothEmbedding_tube_zeroSection infty_ne_zero hdim
   -- The sign is fixed by the normal tube of `C` and the Thom class of the complex orientation.
   obtain ⟨ε, hε, hεD, hself⟩ :=
     exists_forall_card_le_mul_intersectionForm_mapFundamentalClass_and_self_eq_mul o hE
@@ -434,10 +453,7 @@ theorem exists_forall_ncard_range_inter_range_le_mul_and_intersectionForm_homolo
   refine ⟨ε, hε, fun D hCD ↦ ?_, ?_⟩
   · have hZ := finite_preimage_range C D hCD
     have hcard := hεD D.toContinuousMap (complexHomologicalOrientation D.carrier)
-      Complex.finrank_real_complex hZ fun z hz ↦ localEval_normalTube_pos hE C hdim hJ
-        D.toContinuousMap (by rw [coe_toContinuousMap]; exact D.contMDiff.of_le (by simp))
-        (by rw [coe_toContinuousMap]; exact D.isPseudoholomorphic) hz
-        (eventually_notMem_range C D hZ z) hΦf
+      Complex.finrank_real_complex hZ fun _ ↦ localEval_normalTube_pos_of_finite hE C D hdim hZ
     rwa [← homologyClass_def, card_toFinset_preimage_range] at hcard
   · -- The Euler class of the complex orientation of `N_C` is its first Chern class.
     have : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
@@ -458,14 +474,8 @@ theorem ncard_range_inter_range_le_intersectionForm_homologyClass (hE : finrank 
   set f := C.toSmoothEmbedding
   let := f.normalSpaceFiberBundle infty_ne_zero hdim
   let := f.normalSpaceVectorBundle infty_ne_zero hdim
-  have hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x infty_ne_zero)
-      (f.isImmersion.tangentRange x infty_ne_zero) := fun x ↦
-    SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt infty_ne_zero
-      (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
-  have hΦf : ∀ b, f.tube hdim (zeroSection ℂ (fun x ↦ f.isImmersion.NormalSpace x infty_ne_zero)
-      b) = C.toContinuousMap b := fun b ↦
-    (f.tube_zeroSection hdim b).trans
-      ((congrFun C.coe_toSmoothEmbedding b).trans (congrFun C.coe_toContinuousMap b).symm)
+  have hJ := C.mapsTo_tangentRange_toSmoothEmbedding infty_ne_zero
+  have hΦf := C.toSmoothEmbedding_tube_zeroSection infty_ne_zero hdim
   have hZ := finite_preimage_range C D hCD
   -- The normal tube of `C` is compatible with the complex orientations, so its sign is `+`.
   have hcard := card_le_intersectionForm_mapFundamentalClass_of_tubeShriek_eq
@@ -476,11 +486,8 @@ theorem ncard_range_inter_range_le_intersectionForm_homologyClass (hE : finrank 
     ((f.normalComplexStructure infty_ne_zero J hdim hJ).orientation Complex.finrank_real_complex)
     Complex.finrank_real_complex rfl
     (C.tubeShriek_intThomClass_normalComplexStructure_intFundamentalClass hE infty_ne_zero hdim hJ
-      hΦf) C.uliftIntHomologyIso_homologyClass hZ fun z hz ↦
-        localEval_normalTube_pos hE C hdim hJ D.toContinuousMap
-          (by rw [coe_toContinuousMap]; exact D.contMDiff.of_le (by simp))
-          (by rw [coe_toContinuousMap]; exact D.isPseudoholomorphic) hz
-          (eventually_notMem_range C D hZ z) hΦf
+      hΦf) C.uliftIntHomologyIso_homologyClass hZ fun _ ↦
+        localEval_normalTube_pos_of_finite hE C D hdim hZ
   rwa [← homologyClass_def, card_toFinset_preimage_range] at hcard
 
 /-- **A curve whose self-intersection is its nonzero normal Chern number meets the others

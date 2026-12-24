@@ -77,6 +77,28 @@ local instance instIsManifoldRealCarrierNormalTube (C : EmbeddedPseudoholomorphi
     IsManifold 𝓘(ℝ, ℂ) ∞ C.carrier :=
   IsManifold.restrictScalars ℝ C.isManifold
 
+omit [CompactSpace X] in
+/-- The tangent planes of an embedded pseudoholomorphic curve are invariant under `J`, so its
+normal bundle inherits a complex structure
+(`TauCeti.SmoothEmbedding.normalComplexStructure`). -/
+theorem mapsTo_tangentRange_toSmoothEmbedding (hn : (∞ : ℕ∞ω) ≠ 0) (x : C.carrier) :
+    MapsTo (J (C.toSmoothEmbedding x)) (C.toSmoothEmbedding.isImmersion.tangentRange x hn)
+      (C.toSmoothEmbedding.isImmersion.tangentRange x hn) :=
+  SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
+    (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
+
+omit [CompactSpace X] in
+/-- The normal tube of an embedded pseudoholomorphic curve sends the zero section of its normal
+bundle onto the curve. -/
+theorem toSmoothEmbedding_tube_zeroSection [SecondCountableTopology X] (hn : (∞ : ℕ∞ω) ≠ 0)
+    (hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ) (b : C.carrier) :
+    letI := C.toSmoothEmbedding.normalSpaceFiberBundle hn hdim
+    C.toSmoothEmbedding.tube hdim
+        (zeroSection ℂ (fun x ↦ C.toSmoothEmbedding.isImmersion.NormalSpace x hn) b) =
+      C.toContinuousMap b :=
+  (C.toSmoothEmbedding.tube_zeroSection hdim b).trans
+    ((congrFun C.coe_toSmoothEmbedding b).trans (congrFun C.coe_toContinuousMap b).symm)
+
 /-- **The normal tube of an embedded pseudoholomorphic curve is compatible with the complex
 orientations.** Let `C` be an embedded pseudoholomorphic curve, parametrized by `Σ`, in a closed
 almost complex four-manifold `X`. The shriek map of the normal tube of `C`, for the integral Thom

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Manifold.CanonicalClass
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CanonicalClass
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction
 public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
 import TauCeti.Analysis.Complex.RiemannSurface.Genus
@@ -39,7 +39,7 @@ and restates the results that used them.
   `ncard_range_inter_range_le_intersectionForm_homologyClass`).
 * **Exceptional images.** Every exceptional image has `κ · [S] = -1`
   (`TauCeti.SmoothAlmostComplexStructure.`
-  `intersectionForm_canonicalClass_of_mem_exceptionalImages`), so `κ` is a good class
+  `intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages`), so `κ` is a good class
   (`TauCeti.SmoothAlmostComplexStructure.isGoodClass_canonicalClass`), and if `κ` is the class of
   a canonical cycle of images, every exceptional image is one of its components and there are
   finitely many of them
@@ -164,7 +164,7 @@ variable {S : Set X}
 
 /-- **Exceptional images pair to `-1` with the canonical class**, by the adjunction formula for an
 embedded sphere of square `-1`. -/
-theorem intersectionForm_canonicalClass_of_mem_exceptionalImages
+theorem intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages
     (hS : S ∈ exceptionalImages J BJ) :
     BJ (J.canonicalClass G' hE) (embeddedCurveClass J S) = -1 := by
   obtain ⟨⟨C, rfl, ⟨e⟩⟩, hsq⟩ := mem_exceptionalImages.1 hS
@@ -177,14 +177,14 @@ theorem intersectionForm_canonicalClass_of_mem_exceptionalImages
 by its almost complex structure. -/
 theorem isGoodClass_canonicalClass : IsGoodClass J BJ (J.canonicalClass G' hE) :=
   isGoodClass_iff.2 fun _ hS ↦
-    (J.intersectionForm_canonicalClass_of_mem_exceptionalImages G' hE hS).ge
+    (J.intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages G' hE hS).ge
 
 /-- An exceptional image satisfies the adjunction formula `[S] · [S] + κ · [S] = -2`. -/
 private theorem apply_self_add_apply_canonicalClass (hS : S ∈ exceptionalImages J BJ) :
     BJ (embeddedCurveClass J S) (embeddedCurveClass J S) +
       BJ (J.canonicalClass G' hE) (embeddedCurveClass J S) = -2 := by
   rw [apply_self_eq_neg_one_of_mem_exceptionalImages hS,
-    J.intersectionForm_canonicalClass_of_mem_exceptionalImages G' hE hS]
+    J.intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages G' hE hS]
   norm_num
 
 variable {ι : Type*} [Fintype ι] {C : ι → Set X} {m : ι → ℕ}

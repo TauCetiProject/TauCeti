@@ -27,7 +27,8 @@ self-intersection `A · A` is the normal Chern number, and adjunction gives
 depends on `A` only, and not on the genus.
 
 An exceptional sphere has `A · A = κ · A = -1`
-(`TauCeti.SmoothAlmostComplexStructure.intersectionForm_canonicalClass_of_mem_exceptionalImages`),
+(`TauCeti.SmoothAlmostComplexStructure.`
+`intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages`),
 so its normal index is `0`. For a line in `CP²`, `A · A = 1` and `κ · A = -3`, so its normal index
 is `4`: two point constraints.
 
@@ -79,10 +80,12 @@ local notation "BJ" => HomologicalOrientation.intersectionForm
   (TauCeti.Manifold.Orientation.toHomologicalOrientation hE
     (SmoothAlmostComplexStructure.orientation J hE)) hE rfl
 
-/-- **The normal index of an embedded curve is `A · A - κ · A`.** For an embedded pseudoholomorphic
-curve in the class `A` of a closed four-manifold oriented by its almost complex structure, the
-realization `W^{1,p}(Σ, N_C) → Lᵖ(Σ, Λ^{0,1} ⊗ N_C)`, `1 < p < ∞`, of its normal Cauchy–Riemann
-operator has index `A · A - κ · A`, for the canonical class `κ`. -/
+/-- **The normal index of an embedded curve is `[C] · [C] - κ · [C]`.** For an embedded
+pseudoholomorphic curve `C`, with class `[C]` (`C.homologyClass`), in a closed four-manifold
+oriented by its almost complex structure, the realization
+`W^{1,p}(Σ, N_C) → Lᵖ(Σ, Λ^{0,1} ⊗ N_C)`, `1 < p < ∞`, of its normal Cauchy–Riemann operator has
+index `[C] · [C] - κ · [C]`, for the canonical class `κ`. The Sobolev spaces are taken with
+respect to the finite bundle atlas `A` of the complex normal bundle `N_C`. -/
 theorem index_sobolevL_normalCauchyRiemannOperator_eq_sub
     (A : letI := C.toSmoothEmbedding.normalSpaceFiberBundle hn hdim
       letI := C.toSmoothEmbedding.normalSpaceVectorBundle hn hdim
