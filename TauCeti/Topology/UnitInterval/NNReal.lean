@@ -16,6 +16,8 @@ Facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit i
 nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it sends the
 reversal `σ s` to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and
 reading it back in `ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+It sends the left neighbourhoods of a point to those of its image
+(`unitInterval.map_toNNReal_nhdsLT`).
 As an order isomorphism onto `[0, 1] ⊆ ℝ≥0` it is `unitInterval.orderIsoIic`.
 Comparisons between its values reduce to the unit interval by `simp`, with
 `unitInterval.toNNReal_le_toNNReal`, `unitInterval.toNNReal_lt_toNNReal` and
@@ -30,8 +32,8 @@ by a nonnegative time, as in
 
 public section
 
-open scoped NNReal ENNReal
-open Set
+open scoped NNReal ENNReal Topology
+open Filter Set
 
 namespace unitInterval
 
@@ -78,6 +80,14 @@ theorem toNNReal_le_one (s : I) : toNNReal s ≤ 1 :=
 /-- The times of the half-line that come from the unit interval are those up to `1`. -/
 theorem mem_range_toNNReal {t : ℝ≥0} : t ∈ range toNNReal ↔ t ≤ 1 :=
   ⟨fun ⟨s, hs⟩ ↦ hs ▸ toNNReal_le_one s, fun ht ↦ ⟨⟨t, t.coe_nonneg, by exact_mod_cast ht⟩, rfl⟩⟩
+
+/-- The inclusion of the unit interval into the half-line sends the left neighbourhoods of `t` to
+the left neighbourhoods of its image. -/
+@[simp]
+theorem map_toNNReal_nhdsLT (t : I) : map toNNReal (𝓝[<] t) = 𝓝[<] (toNNReal t) := by
+  have h0 : toNNReal ⊥ = ⊥ := toNNReal_zero
+  rw [isometry_toNNReal.isUniformInducing.isInducing.map_nhdsWithin_eq, ← Ico_bot,
+    toNNReal_continuous.image_Ico_of_strictMono strictMono_toNNReal, h0, Ico_bot]
 
 /-- The unit interval as the interval `[0, 1]` of `ℝ≥0`. -/
 noncomputable def orderIsoIic : I ≃o Iic (1 : ℝ≥0) :=
