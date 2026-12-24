@@ -120,10 +120,8 @@ theorem conjugationCoeff_of_mem_cocharacterWeightSpace_self
   rw [matrixCoefficient_counit_self] at key
   rw [key, matrixCoefficient_def, counit_comp_cocharacterWeightProj_self, instSelf_coact,
     ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hinv]
-  simp only [LinearMap.rTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.lid_tmul]
-  simp only [AddMonoidAlgebra.coeffLinearEquiv_apply, FunLike.evalLinearMap_apply,
-    LaurentPolynomial.coeff_one]
+  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul]
+  simp only [LaurentPolynomial.lcoeff_apply, LaurentPolynomial.coeff_one]
   split_ifs <;> simp_all
 
 variable {N : Type*} [AddCommMonoid N] [Module R N]
