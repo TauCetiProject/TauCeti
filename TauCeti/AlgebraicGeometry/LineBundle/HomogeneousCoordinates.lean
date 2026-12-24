@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Homogeneous coordinates of a point for sections of a line bundle
@@ -364,15 +365,6 @@ theorem exists_isUnit_of_isLocalRing {R : Type u} [CommRing R] [IsLocalRing R]
   have : IsLocalRing Γ(Spec (.of R), ⊤) :=
     .of_surjective' _ (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.symm.surjective
   h.exists_isUnit hs
-
-/-- Every global function on the spectrum of a field is zero or a unit: `Γ(Spec K, ⊤)` is
-isomorphic to `K` by `Scheme.ΓSpecIso`. -/
-theorem _root_.AlgebraicGeometry.Scheme.ΓSpec_eq_zero_or_isUnit {K : Type u} [Field K]
-    (a : Γ(Spec (.of K), ⊤)) : a = 0 ∨ IsUnit a := by
-  let e := (Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv
-  by_cases ha : e a = 0
-  · exact Or.inl (e.injective (ha.trans (map_zero e).symm))
-  · exact Or.inr ((isUnit_map_iff e a).1 (Ne.isUnit ha))
 
 /-- **Normalized coordinates at a point with values in a field.** If the sections have no common
 zero, a point with values in a field has homogeneous coordinates that are each zero or a unit,
