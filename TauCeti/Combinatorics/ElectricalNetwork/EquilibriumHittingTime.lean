@@ -85,14 +85,13 @@ theorem sum_weight_mul_escapeProb_mul_toReal_meanHittingTime (hAB : Disjoint A B
   calc ∑ x ∈ A, N.weight x * N.escapeProb A B x * u x
       = u ⬝ᵥ (N.laplacian *ᵥ N.hitBefore A B) := by
         simp_rw [dotProduct_laplacian_mulVec_hitBefore hAB huB, mul_comm]
-    _ = (N.laplacian *ᵥ u) ⬝ᵥ N.hitBefore A B := by
-        rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, N.isSymm_laplacian.eq]
+    _ = N.hitBefore A B ⬝ᵥ (N.laplacian *ᵥ u) := N.isSymm_laplacian.dotProduct_mulVec_comm
     _ = ∑ y, N.weight y * N.hitBefore A B y := sum_congr rfl fun y _ => ?_
   -- On `B` the equilibrium potential vanishes, and off `B` the Laplacian of `u` is the weight.
   by_cases hy : y ∈ (B : Set V)
-  · rw [hitBefore_eq_zero_of_mem hy, mul_zero, mul_zero]
+  · rw [hitBefore_eq_zero_of_mem hy, zero_mul, mul_zero]
   · rw [laplacian_mulVec_apply, N.sum_cond_mul_toReal_meanHittingTime_sub_eq_weight hy
-      (N.meanHittingTime_walk_ne_top_of_forall_reachable hB y)]
+      (N.meanHittingTime_walk_ne_top_of_forall_reachable hB y), mul_comm]
 
 /-- **The mean hitting time formula.** For disjoint `A` and `B` such that every vertex can reach
 `B`, as on a connected network with `B` nonempty, the walk started from the equilibrium measure on
@@ -136,10 +135,8 @@ theorem capacity_mul_toReal_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Re
       ∑ y, N.weight y * N.hitBefore {x} B y := by
   by_cases hx : x ∈ B
   · -- The walk cannot enter `{x} ⊆ B` strictly before `B`, and from `x` it is in `B` at time zero.
-    have hle (ω : ℕ → V) : Function.hittingAfter ω B 0 ≤ Function.hittingAfter ω {x} 0 :=
-      ω.hittingAfter_set_antitone 0 (Set.singleton_subset_iff.2 (mem_coe.2 hx))
-    have h0 (y : V) : N.hitBefore {x} B y = 0 := by simp [hitBefore_def, (hle _).not_gt]
-    simp [h0, Kernel.meanHittingTime_dirac_of_mem B.measurableSet (mem_coe.2 hx)]
+    simp [hitBefore_eq_zero_of_subset (Set.singleton_subset_iff.2 (mem_coe.2 hx)),
+      Kernel.meanHittingTime_dirac_of_mem B.measurableSet (mem_coe.2 hx)]
   · simpa [capacity_singleton_left] using
       sum_weight_mul_escapeProb_mul_toReal_meanHittingTime (disjoint_singleton_left.2 hx) hB
 
