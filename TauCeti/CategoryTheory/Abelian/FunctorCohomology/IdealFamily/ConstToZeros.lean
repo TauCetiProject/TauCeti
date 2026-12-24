@@ -119,11 +119,8 @@ private lemma exists_gen {c : C}
     (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free)))).app c)).1 inferInstance x
   obtain ⟨z, rfl⟩ := (AddCommGrpCat.epi_iff_surjective ((cokernel.π
     (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free)).app c)).1 inferInstance y
-  have hz : z ∈ AddSubgroup.closure (Set.range (FreeAddCommGroup.of : PUnit.{w + 1} → _)) := by
-    rw [FreeAddCommGroup.closure_range_of]
-    trivial
-  rw [Set.range_unique, PUnit.default_eq_unit, ← AddSubgroup.zmultiples_eq_closure] at hz
-  obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 hz
+  obtain ⟨k, rfl⟩ : ∃ k : ℤ, k • FreeAddCommGroup.of PUnit.unit = z :=
+    ⟨_, (FreeAddCommGroup.uniqueEquiv PUnit).symm_apply_apply z⟩
   -- the two sides differ only in how the type of `k • FreeAddCommGroup.of PUnit.unit` is written
   -- (`FreeAddCommGroup PUnit` or `((Functor.const C).obj PUnit ⋙ AddCommGrpCat.free).obj c`),
   -- which agree by definition
