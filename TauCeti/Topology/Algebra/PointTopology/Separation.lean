@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 
 /-!
@@ -37,6 +38,8 @@ and second countable when `H` is of finite type.
   `TauCeti.PointTopology.instSecondCountableTopologyWithConv`.
 * `TauCeti.PointTopology.instLocallyCompactSpaceWithConv`, with
   `TauCeti.PointTopology.locallyCompactSpace_of_finiteType` made an instance.
+* `TauCeti.PointTopology.isClosed_setOf_commute_mapValue`: the centralizer of a point in the group
+  of `k`-points of an affine group scheme is closed.
 
 ## References
 
@@ -114,5 +117,43 @@ instance instLocallyCompactSpaceWithConv : LocallyCompactSpace (WithConv (A →�
   isHomeomorph_ofConv.isClosedEmbedding.locallyCompactSpace
 
 end CommRing
+
+section Centralizer
+
+open _root_.Coalgebra WithConv
+
+variable {k H L : Type*} [CommSemiring k] [TopologicalSpace k] [T2Space k]
+  [Semiring H] [Bialgebra k H] [CommSemiring L] [Algebra k L] [Module.Free k L]
+
+/-- **Centralizers are closed.** Let `u` be a point of `Spec H` with values in a `k`-algebra `L`
+that is free as a module, for instance any algebra over a field. The `k`-points commuting with `u`
+form a closed set. -/
+theorem isClosed_setOf_commute_mapValue (u : WithConv (H →ₐ[k] L)) :
+    IsClosed {g : WithConv (H →ₐ[k] k) | Commute (AlgHom.mapValue (Algebra.ofId k L) g) u} := by
+  let b := Module.Free.chooseBasis k L
+  -- Each coordinate of a value of `g u` or `u g` is the value of `g` at a fixed element of `H`.
+  have hleft (h : H) (i) : Continuous fun g : WithConv (H →ₐ[k] k) ↦
+      b.repr ((AlgHom.mapValue (Algebra.ofId k L) g * u) h) i := by
+    refine (continuous_eval_ofConv
+      (∑ j ∈ (ℛ k h).index, b.repr (u ((ℛ k h).right j)) i • (ℛ k h).left j)).congr fun g ↦ ?_
+    simp_rw [AlgHom.convMul_apply, ← (ℛ k h).eq, map_sum, sum_apply]
+    simp [Algebra.ofId_apply, ← Algebra.smul_def, mul_comm]
+  have hright (h : H) (i) : Continuous fun g : WithConv (H →ₐ[k] k) ↦
+      b.repr ((u * AlgHom.mapValue (Algebra.ofId k L) g) h) i := by
+    refine (continuous_eval_ofConv
+      (∑ j ∈ (ℛ k h).index, b.repr (u ((ℛ k h).left j)) i • (ℛ k h).right j)).congr fun g ↦ ?_
+    simp_rw [AlgHom.convMul_apply, ← (ℛ k h).eq, map_sum, sum_apply]
+    simp [Algebra.ofId_apply, ← Algebra.smul_def, mul_comm]
+  have hset : {g : WithConv (H →ₐ[k] k) | Commute (AlgHom.mapValue (Algebra.ofId k L) g) u} =
+      ⋂ (h : H) (i), {g | b.repr ((AlgHom.mapValue (Algebra.ofId k L) g * u) h) i =
+        b.repr ((u * AlgHom.mapValue (Algebra.ofId k L) g) h) i} := by
+    ext g
+    simp only [Set.mem_ofPred_eq, Set.mem_iInter, ← Finsupp.ext_iff, b.repr.injective.eq_iff]
+    exact ⟨fun hg h ↦ congrArg (fun p : WithConv (H →ₐ[k] L) ↦ p h) hg.eq,
+      fun hg ↦ WithConv.ext (AlgHom.ext hg)⟩
+  rw [hset]
+  exact isClosed_iInter fun h ↦ isClosed_iInter fun i ↦ isClosed_eq (hleft h i) (hright h i)
+
+end Centralizer
 
 end TauCeti.PointTopology
