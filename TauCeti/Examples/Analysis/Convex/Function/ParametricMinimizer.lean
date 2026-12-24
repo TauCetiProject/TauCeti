@@ -60,32 +60,42 @@ noncomputable def quadFamily (p : ℝ × ℝ) : ℝ := 3 * p.2 ^ 2 / 2 - 2 * p.1
 `h ↦ (3 * v - 2 * l) * h`. -/
 noncomputable def quadDeriv (l v : ℝ) : StrongDual ℝ ℝ := (3 * v - 2 * l) • 1
 
+/-- The value of `quadFamily` at `(l, v)`. -/
+theorem quadFamily_apply (l v : ℝ) : quadFamily (l, v) = 3 * v ^ 2 / 2 - 2 * l * v := (rfl)
+
+/-- The functional `quadDeriv l v` sends `h` to `(3 * v - 2 * l) * h`. -/
+@[simp]
+theorem quadDeriv_apply (l v h : ℝ) : quadDeriv l v h = (3 * v - 2 * l) * h := by
+  simp [quadDeriv]
+
 /-- Every slice of `quadFamily` is `3`-strongly convex: subtracting `3 / 2 * ‖v‖ ^ 2` leaves the
 linear function `v ↦ -2 * l * v`. -/
 theorem strongConvexOn_quadFamily (l : ℝ) : StrongConvexOn univ 3 fun v ↦ quadFamily (l, v) := by
   refine (strongConvexOn_iff_convex (E := ℝ)).2 ?_
   convert (LinearMap.mul ℝ ℝ (-2 * l)).convexOn convex_univ using 1
   ext v
-  simp only [quadFamily, LinearMap.mul_apply', Real.norm_eq_abs, sq_abs]
+  simp only [quadFamily_apply, LinearMap.mul_apply', Real.norm_eq_abs, sq_abs]
   ring
 
 /-- The slice `quadFamily (l, ·)` has derivative `quadDeriv l v` at every `v`. -/
 theorem hasFDerivAt_quadFamily (l v : ℝ) :
     HasFDerivAt (fun v ↦ quadFamily (l, v)) (quadDeriv l v) v := by
   have h₀ : HasDerivAt (fun u : ℝ ↦ 3 * u ^ 2 / 2 - 2 * l * u) _ v :=
-    (((hasDerivAt_pow 2 v).const_mul 3).div_const 2).sub ((hasDerivAt_id' v).const_mul (2 * l))
-  have h : HasDerivAt (fun v ↦ quadFamily (l, v)) (3 * v - 2 * l) v :=
-    HasDerivAt.congr_deriv h₀ (by push_cast; ring)
+    (((hasDerivAt_pow 2 v).const_mul 3).div_const 2).fun_sub
+      ((hasDerivAt_id' v).const_mul (2 * l))
+  have h : HasDerivAt (fun v ↦ quadFamily (l, v)) (3 * v - 2 * l) v := by
+    simp only [quadFamily_apply]
+    exact h₀.congr_deriv (by push_cast; ring)
   convert h.hasFDerivAt using 1
   ext
-  simp [quadDeriv]
+  simp
 
 /-- The derivatives of the slices of `quadFamily` move by exactly `2 * dist l l'`, so the Lipschitz
 hypothesis holds with `C = 2` and no smaller constant. -/
 theorem norm_quadDeriv_sub (l l' v : ℝ) : ‖quadDeriv l v - quadDeriv l' v‖ = 2 * dist l l' := by
   have h : quadDeriv l v - quadDeriv l' v = (2 * (l' - l)) • (1 : StrongDual ℝ ℝ) := by
     ext
-    simp [quadDeriv]
+    simp
     ring
   rw [h, norm_smul, norm_one, mul_one, Real.norm_eq_abs, abs_mul, abs_two, Real.dist_eq,
     abs_sub_comm]
@@ -94,14 +104,14 @@ theorem norm_quadDeriv_sub (l l' v : ℝ) : ‖quadDeriv l v - quadDeriv l' v‖
 theorem isMinOn_quadFamily_iff {l v : ℝ} :
     IsMinOn (fun v ↦ quadFamily (l, v)) univ v ↔ v = 2 * l / 3 := by
   have key : ∀ u, quadFamily (l, u) = 3 / 2 * (u - 2 * l / 3) ^ 2 - 2 * l ^ 2 / 3 := fun u ↦ by
-    simp only [quadFamily]
+    rw [quadFamily_apply]
     ring
-  refine ⟨fun h ↦ ?_, fun h ↦ fun u _ ↦ ?_⟩
-  · have h' : quadFamily (l, v) ≤ quadFamily (l, 2 * l / 3) := h (mem_univ _)
-    rw [key, key, sub_self] at h'
+  rw [isMinOn_univ_iff]
+  refine ⟨fun h ↦ ?_, fun h u ↦ ?_⟩
+  · have h' := h (2 * l / 3)
+    simp only [key, sub_self] at h'
     nlinarith [sq_nonneg (v - 2 * l / 3)]
-  · change quadFamily (l, v) ≤ quadFamily (l, u)
-    rw [key, key, h, sub_self]
+  · simp only [key, h, sub_self]
     nlinarith [sq_nonneg (u - 2 * l / 3)]
 
 /-- **The constant `C / μ` is attained.** Every map of minimizers of `quadFamily` moves by exactly
@@ -129,6 +139,14 @@ theorem lipschitzWith_argmin_quadFamily_iff {w : ℝ → ℝ}
 /-- A map of minimizers of the zero family that jumps at `0`: it is `0` at `0` and `1` elsewhere. -/
 noncomputable def stepArgmin (l : ℝ) : ℝ := if l = 0 then 0 else 1
 
+/-- `stepArgmin` vanishes at `0`. -/
+@[simp]
+theorem stepArgmin_zero : stepArgmin 0 = 0 := by simp [stepArgmin]
+
+/-- `stepArgmin` is `1` away from `0`. -/
+@[simp]
+theorem stepArgmin_of_ne_zero {l : ℝ} (hl : l ≠ 0) : stepArgmin l = 1 := by simp [stepArgmin, hl]
+
 /-- Every slice of the zero family is `0`-strongly convex. -/
 example : StrongConvexOn univ 0 fun _ : ℝ ↦ (0 : ℝ) :=
   strongConvexOn_zero.2 (convexOn_const _ convex_univ)
@@ -150,11 +168,8 @@ theorem not_continuous_stepArgmin : ¬ Continuous stepArgmin := by
   intro h
   have ht : Filter.Tendsto stepArgmin (nhdsWithin 0 {0}ᶜ) (nhds 1) :=
     tendsto_const_nhds.congr' <| eventually_nhdsWithin_of_forall fun l hl ↦ by
-      simp [stepArgmin, mem_compl_singleton_iff.1 hl]
-  have h0 : Filter.Tendsto stepArgmin (nhdsWithin 0 {0}ᶜ) (nhds (stepArgmin 0)) :=
-    h.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-  rw [show stepArgmin 0 = 0 by simp [stepArgmin]] at h0
-  exact one_ne_zero (tendsto_nhds_unique ht h0)
+      simp [stepArgmin_of_ne_zero (mem_compl_singleton_iff.1 hl)]
+  exact not_continuousAt_of_tendsto ht nhdsWithin_le_nhds (by simp) h.continuousAt
 
 /-- **`0 < μ` cannot be dropped.** With `μ = 0` and `C = 0`, the bound `C / μ * dist l l'` is `0`,
 but the map of minimizers `stepArgmin` moves. -/
@@ -162,6 +177,6 @@ theorem not_forall_dist_stepArgmin_le :
     ¬ ∀ l l' : ℝ, dist (stepArgmin l) (stepArgmin l') ≤ 0 / 0 * dist l l' := by
   intro h
   have h10 := h 1 0
-  norm_num [stepArgmin] at h10
+  norm_num [stepArgmin_of_ne_zero one_ne_zero] at h10
 
 end TauCeti.Examples.ParametricMinimizer
