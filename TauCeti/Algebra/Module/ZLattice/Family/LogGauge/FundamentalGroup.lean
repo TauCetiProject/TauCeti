@@ -203,8 +203,7 @@ theorem logTranslationQuotientFundamentalGroupEquiv_map_mk
   refine (logTranslationQuotientFundamentalGroupEquiv_fromPath_of_eq_add P l hcont hinj hu₀ _ Γ
     (fun s ↦ ?_) (μ := μ) (k := 0) (by rw [hv, zero_smul, add_zero])).trans
       (by rw [zero_smul, add_zero])
-  rw [Path.map_coe, Function.comp_apply, hΓ s]
-  rfl
+  rw [Path.map_coe, Function.comp_apply, hΓ s, ContinuousMap.coe_mk]
 
 end FundamentalGroup
 
@@ -224,7 +223,7 @@ variable {m : ℕ} [NeZero m] {r : ℝ} {Λ : Type*} [AddCommGroup Λ] [Module.F
 punctured family `Y*`, written as `δ s = [t s, w s]` with `t s = exp (L s)` for a continuous
 logarithm `L`. If the logarithm increases by `k · 2πi` and the vector `w` by the period
 `P (t 0) μ`, then the loop `G⁻¹ ∘ δ` in `Q` corresponds to `P₀ μ + k · P₀ l / m`. -/
-theorem logTranslationQuotientFundamentalGroupEquiv_map_logGaugeSymmInclusion
+theorem logTranslationQuotientFundamentalGroupEquiv_map_torusFamilyLogGaugeSymmInclusion
     {y : letI := periodAddAction P
       {y : AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E) //
         ((torusFamilyProjection P y : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) ≠ 0}}
@@ -284,8 +283,8 @@ theorem logTranslationQuotientFundamentalGroupEquiv_map_torusFamilyPuncturedLoop
           (.fromPath (.mk (torusFamilyPuncturedLoop P hy₀ μ (hcont μ) k))))).toAdd : E) =
       powPullbackPeriod m r P u₀ μ + k • ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l) := by
   have ht₀ : (t₀ : ℂ) ≠ 0 := by rwa [torusFamilyProjection_mk] at hy₀
-  refine logTranslationQuotientFundamentalGroupEquiv_map_logGaugeSymmInclusion P l hcont hinj hu₀
-    _ (ballRotationLoop t₀ k).toContinuousMap
+  refine logTranslationQuotientFundamentalGroupEquiv_map_torusFamilyLogGaugeSymmInclusion P l hcont
+    hinj hu₀ _ (ballRotationLoop t₀ k).toContinuousMap
     ⟨fun s ↦ log t₀ + (2 * π * k * s : ℝ) * I, by fun_prop⟩
     ⟨fun s ↦ v₀ + (s : ℝ) • P (ballRotationLoop t₀ k s) μ, continuous_const.add <|
       continuous_subtypeVal.smul <| (hcont μ).comp (ballRotationLoop t₀ k).continuous⟩

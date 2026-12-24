@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.ZLattice.FiniteQuotient
 public import TauCeti.Algebra.Module.ZLattice.Family.LogGauge.ContMDiff
 public import TauCeti.Algebra.Module.ZLattice.Family.MultipleFiber
 public import TauCeti.Geometry.Manifold.Algebra.Quotient.OrbitRel
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
@@ -122,7 +123,7 @@ theorem mk_mem_orbit_logTranslationFiberMulAction_iff (v w : E) :
   · intro hw
     obtain ⟨ζ, hζw⟩ := mem_orbit_iff.1 hw
     -- Write `ζ = exp (2πik/m)`.
-    obtain ⟨k, rfl⟩ := surjective_toRootsOfUnity_exp_zpow m ζ
+    obtain ⟨k, rfl⟩ := (isPrimitiveRoot_exp m (NeZero.ne m)).toRootsOfUnity_zpow_surjective ζ
     rw [logTranslationFiberMulAction_smul_mk P l hu₀ (coe_toRootsOfUnity_exp_zpow m k).symm,
       Submodule.orbitRelQuotient_mk_eq_mk_iff] at hζw
     rw [show w - v = -(v + k • u - w) + k • u by abel]

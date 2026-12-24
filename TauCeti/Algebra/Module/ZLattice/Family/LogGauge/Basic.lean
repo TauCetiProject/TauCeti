@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.ZLattice.Family.CyclicQuotient
 public import TauCeti.Algebra.Module.ZLattice.Family.Gauge
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
@@ -263,7 +264,8 @@ theorem logTranslationQuotient_mk_eq_mk_iff (z z' : rootsOfUnityBall m r) (v v' 
       v' = v + powPullbackPeriod m r P z μ + k • ((m : ℂ)⁻¹ • powPullbackPeriod m r P z l) := by
   let _ := periodAddAction (powPullbackPeriod m r P)
   let _ := logTranslationMulAction P l
-  rw [Quotient.eq, orbitRel_apply, mem_orbit_iff, (surjective_toRootsOfUnity_exp_zpow m).exists]
+  rw [Quotient.eq, orbitRel_apply, mem_orbit_iff,
+    (isPrimitiveRoot_exp m (NeZero.ne m)).toRootsOfUnity_zpow_surjective.exists]
   refine exists_congr fun k ↦ ?_
   have hk := coe_toRootsOfUnity_exp_zpow m k
   rw [logTranslationMulAction_smul_mk_eq_mk_iff P l hk.symm, exists_and_left, Subtype.ext_iff,

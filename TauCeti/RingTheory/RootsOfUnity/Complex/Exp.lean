@@ -31,9 +31,8 @@ than `h`, and the form `exp(2πi * (a / N))`, `a < N`, of every `N`-th root of u
   unity.
 * `TauCeti.exists_lt_and_exp_two_pi_I_mul_div_eq`: every complex `N`-th root of unity, `N ≠ 0`, is
   `exp(2πi * (a / N))` for some `a < N`.
-* `TauCeti.coe_toRootsOfUnity_exp_zpow`, `TauCeti.surjective_toRootsOfUnity_exp_zpow`: the integer
-  powers of the root of unity `exp(2πi / N)` are `exp(k * (2πi / N))`, and they are all the `N`-th
-  roots of unity.
+* `TauCeti.coe_toRootsOfUnity_exp_zpow`: the integer powers of the root of unity `exp(2πi / N)` are
+  `exp(k * (2πi / N))`.
 * `TauCeti.injOn_exp_two_pi_I_div`: `e ↦ exp(2πi * (e / h))` is injective on `Set.Iio h`.
 * `TauCeti.nodup_map_exp_two_pi_I_div`: distinct natural numbers strictly below `h` map to
   distinct complex roots of unity `exp(2πi * (e / h))`.
@@ -103,19 +102,6 @@ theorem coe_toRootsOfUnity_exp_zpow (N : ℕ) [NeZero N] (k : ℤ) :
       ℂˣ) : ℂ) = exp (k * (2 * π * I / N)) := by
   rw [Complex.exp_intCast_mul, Subgroup.coe_zpow, Units.val_zpow_eq_zpow_val,
     IsPrimitiveRoot.val_toRootsOfUnity_coe]
-
-/-- Every `N`-th root of unity in `ℂ` is an integer power of `exp(2πi / N)`. -/
-theorem surjective_toRootsOfUnity_exp_zpow (N : ℕ) [NeZero N] :
-    Function.Surjective fun k : ℤ ↦
-      (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity ^ k := by
-  intro ζ
-  have h : IsPrimitiveRoot
-      ((Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity : ℂˣ) N :=
-    IsPrimitiveRoot.coe_units_iff.1 (by
-      rw [IsPrimitiveRoot.val_toRootsOfUnity_coe]
-      exact Complex.isPrimitiveRoot_exp N (NeZero.ne N))
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (h.zpowers_eq.ge ζ.property)
-  exact ⟨k, Subtype.ext ((Subgroup.coe_zpow _ _ _).trans hk)⟩
 
 /-- The map `e ↦ exp(2πi * (e / h))` is injective on `{e : ℕ | e < h}`. -/
 theorem injOn_exp_two_pi_I_div (h : ℕ) :

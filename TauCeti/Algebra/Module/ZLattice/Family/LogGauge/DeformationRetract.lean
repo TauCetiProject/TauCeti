@@ -364,12 +364,9 @@ theorem coe_torusFamilyLogMultipleFiberHomotopyEquiv :
   funext x
   induction x using Quotient.inductionOn with | h x =>
   induction x using Quotient.inductionOn with | h v =>
-  have h : (torusFamilyLogMultipleFiberHomotopyEquiv P l hcont hinj hu₀).toFun
-      (Quotient.mk _ (Quotient.mk _ v)) = logTranslationQuotientCentralInclusion P l hu₀
-        (Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph _ _ (rootsOfUnity m ℂ)
-          (mk_mem_orbit_logTranslationFiberMulAction_iff P l hu₀)
-            (Quotient.mk _ (Quotient.mk _ v))) := (rfl)
-  rw [h, Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph_mk,
+  rw [torusFamilyLogMultipleFiberHomotopyEquiv, HomotopyEquiv.trans_apply,
+    Homeomorph.coe_toHomotopyEquiv, Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph_mk,
+    ← HomotopyEquiv.coe_invFun, logTranslationQuotientHomotopyEquiv_invFun,
     logTranslationQuotientCentralInclusion_mk]
   exact ((MulActionHom.orbitRelQuotientMap_mk _ _).trans
     (congrArg _ ((congrFun (coe_torusFamilyFiberMulActionHom _ _ _ _ _ _ _ _ _ _) _).trans
@@ -389,11 +386,12 @@ theorem torusFamilyLogMultipleFiberHomotopyEquiv_symm_mk (z : rootsOfUnityBall m
   let _ := periodAddAction (powPullbackPeriod m r P)
   let _ := logTranslationMulAction P l
   let _ := logTranslationFiberMulAction P l hu₀
-  have h (q) : (torusFamilyLogMultipleFiberHomotopyEquiv P l hcont hinj hu₀).symm q =
-      (Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph _ _ (rootsOfUnity m ℂ)
-        (mk_mem_orbit_logTranslationFiberMulAction_iff P l hu₀)).symm
-          (logTranslationQuotientRetraction P l hcont hinj u₀ q) := (rfl)
-  rw [h, logTranslationQuotientRetraction_mk,
+  -- Mathlib has no lemma `e.symm.symm = e` for homotopy equivalences; it holds by definition.
+  have h : (logTranslationQuotientHomotopyEquiv P l hcont hinj hu₀).symm.symm =
+      logTranslationQuotientHomotopyEquiv P l hcont hinj hu₀ := rfl
+  rw [torusFamilyLogMultipleFiberHomotopyEquiv, HomotopyEquiv.trans_symm_apply, h,
+    logTranslationQuotientHomotopyEquiv_toFun, logTranslationQuotientRetraction_mk,
+    ← Homeomorph.symm_toHomotopyEquiv, Homeomorph.coe_toHomotopyEquiv,
     Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph_symm_mk]
 
 end Retraction

@@ -141,9 +141,9 @@ theorem logTranslationQuotientFirstHomologyEquiv_loopClass
   let _ := periodAddAction (powPullbackPeriod m r P)
   let _ := logTranslationMulAction P l
   rw [logTranslationQuotientFundamentalGroupEquiv_apply, FundamentalGroup.map_fromPath,
-    logTranslationQuotientFirstHomologyEquiv]
-  refine (AddSubgroup.firstHomologyEquivOfHomotopyEquiv_apply _ _ _).trans ?_
-  rw [ContinuousMap.singularHomologyMap_loopClass, ← hurewiczHomologyAddEquiv_ofMul_of_mk]
+    logTranslationQuotientFirstHomologyEquiv_apply,
+    ← logTranslationQuotientHomotopyEquiv_toFun P l hcont hinj hu₀,
+    ContinuousMap.singularHomologyMap_loopClass, ← hurewiczHomologyAddEquiv_ofMul_of_mk]
   exact AddSubgroup.orbitRelQuotientFirstHomologyEquiv_hurewiczHomologyAddEquiv _ _ _
 
 /-- **The gauge identification on the first homology of the standard loops.** The map induced on
