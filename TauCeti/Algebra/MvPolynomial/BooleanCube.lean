@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.Data.Finsupp.Weight
 import TauCeti.Algebra.MvPolynomial.Degrees
-import TauCeti.Data.Finset.Basic
+import TauCeti.Combinatorics.Enumerative.Inversion
 
 /-!
 # Values of polynomials on the Boolean cube
@@ -94,21 +94,26 @@ theorem coeff_indicator_eq_sum_powerset_eval {R ι : Type*} [CommRing R] {p : Mv
       ∑ T ∈ S.powerset, (-1) ^ (#S - #T) * eval (Set.indicator T 1) p := by
   classical
   have heval (T : Finset ι) : eval (Set.indicator T 1) p =
-      ∑ m ∈ p.support, if m.support ⊆ T then p.coeff m else 0 := by
-    refine (eval_eq _ _).trans (sum_congr rfl fun m _ ↦ ?_)
-    split_ifs with h
-    · rw [prod_eq_one fun i hi ↦ by simp [h hi], mul_one]
-    · obtain ⟨i, hi, hiT⟩ := Finset.not_subset.1 h
-      rw [prod_eq_zero hi (by simp [hiT, Finsupp.mem_support_iff.1 hi]), mul_zero]
-  simp_rw [heval, mul_sum, mul_ite, mul_zero]
-  rw [sum_comm]
-  simp_rw [← sum_filter, ← Icc_eq_filter_powerset, ← sum_mul,
-    sum_Icc_neg_one_pow_card_sub_card_right, ite_mul, one_mul, zero_mul]
-  -- The only exponent of `p` with support `S` is the indicator of `S`.
-  refine ((sum_eq_single _ (fun m hm hne ↦ ite_eq_right fun h ↦ hne ?_) fun h ↦ ?_).trans
-    (ite_eq_left (by ext i; simp))).symm
-  · ext i
-    grind [Finsupp.indicator_apply, (mem_restrictDegree _ _ _).1 hp m hm i]
-  · simp [notMem_support_iff.1 h]
+      ∑ m ∈ p.support with m.support ⊆ T, p.coeff m := by
+    refine Eq.trans ?_
+      ((congrArg (aeval (1 : ι → R)) (aeval_ite_mem_eq p (T : Set ι))).trans ?_)
+    · rw [comp_aeval_apply, aeval_eq_eval]
+      exact congrArg (eval · p) (funext fun i ↦ by by_cases hi : i ∈ T <;> simp [hi])
+    · rw [map_sum, sum_filter]
+      exact sum_congr rfl fun m _ ↦ by
+        by_cases h : m.support ⊆ T <;> simp [h, aeval_monomial, Finsupp.prod]
+  refine Eq.trans ?_ (((sum_subset_eq_iff (fun U ↦ ∑ m ∈ p.support with m.support = U, p.coeff m)
+    fun T ↦ eval (Set.indicator T 1) p).1 (fun T ↦ by
+      simp only [heval, sum_fiberwise_eq_sum_filter, mem_powerset]) S).trans
+        (sum_congr rfl fun T hT ↦ ?_))
+  · -- The only exponent of `p` with support `S` is the indicator of `S`.
+    rw [sum_filter]
+    refine ((sum_eq_single _ (fun m hm hne ↦ ite_eq_right fun h ↦ hne ?_) fun h ↦ ?_).trans
+      (ite_eq_left (by ext i; simp))).symm
+    · ext i
+      grind [Finsupp.indicator_apply, (mem_restrictDegree _ _ _).1 hp m hm i]
+    · simp [notMem_support_iff.1 h]
+  · rw [card_sdiff_of_subset (mem_powerset.1 hT), zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
+      Int.cast_one]
 
 end MvPolynomial
