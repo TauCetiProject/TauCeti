@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.VectorField.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Restriction
+public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 
 /-!
 # Restriction of vector fields
@@ -53,12 +54,9 @@ isomorphism of rings of sections. -/
 theorem restrict_app_apply (D : Y.VectorField k) (U : X.Opens) (a : Γ(X, U)) :
     (D.restrict f).app U a =
       (f.appIso U).hom (D.app (f ''ᵁ U) ((f.appIso U).inv a)) := by
-  -- Postcomposition evaluates the sheaf morphism on each open. The component of
-  -- `restrictUnitIso f` is definitionally `(f.appIso U).hom`, through the fully faithful
-  -- forgetful functor used to construct that isomorphism.
   simp only [app_apply, restrict, PresheafOfModulesOfCommRing.Derivation.postcomp_d_apply]
-  exact congrArg (fun b ↦ (f.appIso U).hom b)
-    (TauCeti.AlgebraicGeometry.restrictDerivation_d k f D U a)
+  exact (Scheme.Modules.restrictUnitIso_hom_app f U _).trans
+    (congrArg (f.appIso U).hom (TauCeti.AlgebraicGeometry.restrictDerivation_d k f D U a))
 
 /-- Restriction preserves the zero vector field. -/
 @[simp]
@@ -82,6 +80,21 @@ theorem restrict_smul (c : k) (D : Y.VectorField k) :
   ext U : 1
   ext a
   simp [restrict_app_apply, Algebra.smul_def]
+
+/-- Restriction is semilinear over global functions: it carries multiplication by `g` to
+multiplication by the pullback of `g`. -/
+@[simp]
+theorem restrict_smul_globalSection (g : Γ(Y, ⊤)) (D : Y.VectorField k) :
+    (g • D).restrict f = f.appTop g • D.restrict f := by
+  ext U : 1
+  ext a
+  have h : (f.appIso U).hom (Y.presheaf.map (homOfLE le_top : f ''ᵁ U ⟶ ⊤).op g) =
+      X.presheaf.map (homOfLE le_top : U ⟶ ⊤).op (f.appTop g) := by
+    rw [Hom.appIso_hom', ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+      Hom.map_appLE]
+    rfl
+  simp only [restrict_app_apply, app_smul_globalSection, Derivation.smul_apply, smul_eq_mul,
+    map_mul, h]
 
 /-- Restriction preserves the commutator bracket of vector fields. -/
 @[simp]

@@ -473,13 +473,8 @@ theorem Hom.appIso_hom_algebraMap {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
     (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
     (U : X.Opens) (c : k) :
     (f.appIso U).hom (algebraMap k Γ(Y, f ''ᵁ U) c) = algebraMap k Γ(X, U) c := by
-  simp only [RingHom.algebraMap_toAlgebra, Hom.appIso_hom, CommRingCat.comp_apply]
-  have h := baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply k f
-    (V := f ''ᵁ U) le_rfl c
-  rw [Hom.appLE_eq_app] at h
-  rw [h]
-  exact ((X.baseRingToStructurePresheaf k).naturality_apply
-    (eqToHom (f.preimage_image_eq U).symm).op c).symm
+  rw [Hom.appIso_hom']
+  exact baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply k f (f.preimage_image_eq U).ge c
 
 end SectionsAlgebra
 
