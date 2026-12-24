@@ -11,8 +11,9 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Link
 /-!
 # Boundaries of joins of balls and spheres
 
-The join of a combinatorial ball `L` and a combinatorial sphere `K` is a combinatorial ball, and
-its boundary is the join of the boundary of `L` with `K`:
+The join of a combinatorial ball `L` and a combinatorial sphere `K` is a combinatorial ball
+(`IsCombinatorialSphere.join_ball` transported along `map_join_swap`), and its boundary is the
+join of the boundary of `L` with `K`:
 `manifoldBoundary (join L K) = join (manifoldBoundary L) K`. The proof reads the boundary off the
 face links: the link of a face `s ⊔ t` of the join is the join of the links of `s` in `L` and of
 `t` in `K` (`PreAbstractSimplicialComplex.link_join`). Links in `K` are spheres or void, so this
@@ -31,8 +32,6 @@ and that of a boundary vertex is its link together with the cone over the bounda
 
 ## Main results
 
-* `PreAbstractSimplicialComplex.IsCombinatorialBall.join_sphere`: the join of a combinatorial
-  ball and a combinatorial sphere is a combinatorial ball.
 * `PreAbstractSimplicialComplex.IsCombinatorialBall.manifoldBoundary_join`: the boundary of the
   join of a combinatorial ball and a combinatorial sphere.
 * `PreAbstractSimplicialComplex.IsCombinatorialBall.manifoldBoundary_join_ball`: the boundary of
@@ -78,20 +77,13 @@ private theorem join_sphere_or_bot (hA : (∃ d, IsCombinatorialSphere A d) ∨ 
       simp
     exact Finset.not_nonempty_empty (hσ ▸ hne)
 
-/-- The join of a combinatorial `n`-ball and a combinatorial `m`-sphere is a combinatorial
-`(n + m + 1)`-ball. -/
-theorem IsCombinatorialBall.join_sphere {n m : ℕ} (hA : IsCombinatorialBall A n)
-    (hB : IsCombinatorialSphere B m) :
-    IsCombinatorialBall (PreAbstractSimplicialComplex.join A B) (n + m + 1) := by
-  rw [← map_join_swap, show n + m + 1 = m + n + 1 by omega]
-  exact (hB.join_ball hA).map _ Sum.swap_injective
-
 /-- The join of a combinatorial ball with a complex that is a combinatorial sphere or void is a
-combinatorial ball. -/
+combinatorial ball. For a sphere this is `IsCombinatorialSphere.join_ball` with the factors
+swapped by `map_join_swap`. -/
 private theorem join_ball_of_sphere_or_bot {e : ℕ} (hA : IsCombinatorialBall A e)
     (hB : (∃ d, IsCombinatorialSphere B d) ∨ B = ⊥) : ∃ d, IsCombinatorialBall (join A B) d := by
   rcases hB with ⟨d, hd⟩ | rfl
-  · exact ⟨_, hA.join_sphere hd⟩
+  · exact ⟨_, by rw [← map_join_swap]; exact (hd.join_ball hA).map _ Sum.swap_injective⟩
   · exact ⟨e, by rw [join_bot]; exact hA.map _ Sum.inl_injective⟩
 
 /-- The join of a complex that is a combinatorial sphere or void with a combinatorial ball is a
@@ -155,7 +147,8 @@ theorem IsCombinatorialBall.manifoldBoundary_join (hL : IsCombinatorialBall L n)
     (hK : IsCombinatorialSphere K m) :
     manifoldBoundary (PreAbstractSimplicialComplex.join L K) =
       PreAbstractSimplicialComplex.join (manifoldBoundary L) K := by
-  have hJ := (hL.join_sphere hK).isCombinatorialManifold
+  obtain ⟨d, hJ⟩ := join_ball_of_sphere_or_bot hL (Or.inl ⟨m, hK⟩)
+  replace hJ := hJ.isCombinatorialManifold
   have hLm := hL.isCombinatorialManifold
   refine SetLike.ext fun σ => ?_
   rw [hJ.mem_manifoldBoundary_iff_exists_isCombinatorialBall, mem_join_iff, mem_join_iff]

@@ -34,9 +34,12 @@ abbrev cone : _root_.PreAbstractSimplicialComplex (Unit ⊕ Fin 3) :=
 theorem isCombinatorialSphere_circle : IsCombinatorialSphere circle 1 :=
   isCombinatorialSphere_simplexBoundary (by simp)
 
-/-- The cone on the circle is a combinatorial `2`-ball. -/
-theorem isCombinatorialBall_cone : IsCombinatorialBall cone 2 :=
-  (isCombinatorialBall_simplex (by simp)).join_sphere isCombinatorialSphere_circle
+/-- The cone on the circle is a combinatorial `2`-ball: `IsCombinatorialSphere.join_ball`, with
+the factors swapped by `map_join_swap`. -/
+theorem isCombinatorialBall_cone : IsCombinatorialBall cone 2 := by
+  rw [cone, ← map_join_swap]
+  exact (isCombinatorialSphere_circle.join_ball
+    (isCombinatorialBall_simplex (V := {()}) (n := 0) (by simp))).map _ Sum.swap_injective
 
 /-- The boundary of the cone on the circle is the circle. -/
 theorem manifoldBoundary_cone : manifoldBoundary cone = circle.map Sum.inr :=
