@@ -32,10 +32,10 @@ with Mathlib's `UpperHalfPlane.qExpansion` when the cusp function is analytic at
 its constant term is the value of the cusp function at `0`.
 
 The Laurent `q`-expansion is compatible with the field operations: it is additive and
-multiplicative, and it commutes with scalars, powers, finite products, inverses, quotients and
-polynomials. It only depends on the cusp function on a punctured neighbourhood of `0`. Its order is
-the order of the cusp function at `0`, so it vanishes exactly when the cusp function vanishes near
-`0`, and for a periodic function it converges to the function sufficiently high in the upper
+multiplicative, and it commutes with scalars, powers, finite sums and products, inverses, quotients
+and polynomials. It only depends on the cusp function on a punctured neighbourhood of `0`. Its order
+is the order of the cusp function at `0`, so it vanishes exactly when the cusp function vanishes
+near `0`, and for a periodic function it converges to the function sufficiently high in the upper
 half-plane. This gives the `q`-expansion principle: two periodic functions meromorphic at `i∞` have
 the same Laurent `q`-expansion exactly when they agree near `i∞`. Passing from the period `h` to a
 multiple `d * h` substitutes `q ^ d` for `q`, so whether the expansion has bounded denominators does
@@ -415,6 +415,30 @@ theorem laurentQExpansion_add (hf : MeromorphicAt (cuspFunction h f) 0)
     laurentQExpansion_eq hh hg hkg, hfun, qExpansion_add
     (analyticAt_cuspFunction_qParam_pow_mul hf hkf)
     (analyticAt_cuspFunction_qParam_pow_mul hg hkg), PowerSeries.coe_add, mul_add]
+
+/-- The Laurent `q`-expansion commutes with finite sums. -/
+theorem laurentQExpansion_sum {ι : Type*} {s : Finset ι} {F : ι → ℍ → ℂ}
+    (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) :
+    laurentQExpansion h (∑ i ∈ s, F i) = ∑ i ∈ s, laurentQExpansion h (F i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    have hs : ∀ k ∈ s, MeromorphicAt (cuspFunction h (F k)) 0 :=
+      fun k hk ↦ hF k (Finset.mem_insert_of_mem hk)
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, laurentQExpansion_add
+      (hF i (Finset.mem_insert_self i s)) (Finset.sum_induction _
+        (fun f ↦ MeromorphicAt (cuspFunction h f) 0) (fun _ _ ↦ meromorphicAt_cuspFunction_add)
+        (meromorphicAt_cuspFunction_const 0) hs), ih hs]
+
+/-- The Laurent `q`-expansion of a finite sum of products `∑ Gᵢ Fᵢ` is computed termwise. -/
+theorem laurentQExpansion_sum_mul {ι : Type*} {s : Finset ι} {G F : ι → ℍ → ℂ}
+    (hG : ∀ i ∈ s, MeromorphicAt (cuspFunction h (G i)) 0)
+    (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) :
+    laurentQExpansion h (∑ i ∈ s, G i * F i) =
+      ∑ i ∈ s, laurentQExpansion h (G i) * laurentQExpansion h (F i) :=
+  (laurentQExpansion_sum fun i hi ↦ meromorphicAt_cuspFunction_mul (hG i hi) (hF i hi)).trans
+    (Finset.sum_congr rfl fun i hi ↦ laurentQExpansion_mul (hG i hi) (hF i hi))
 
 /-- The Laurent `q`-expansion commutes with scalar multiplication. -/
 theorem laurentQExpansion_smul (hf : MeromorphicAt (cuspFunction h f) 0) (c : ℂ) :

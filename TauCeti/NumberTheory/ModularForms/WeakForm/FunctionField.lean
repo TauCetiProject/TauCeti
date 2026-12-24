@@ -99,10 +99,10 @@ theorem IsWeakForm.laurentQExpansion_meromorphicFunction {F : ℍ → ℂ} (hF :
       TauCeti.UpperHalfPlane.laurentQExpansion D.width fun τ ↦ F (D.scaling⁻¹ • τ) := by
   simp [laurentQExpansion_apply]
 
-/-- **Weight-zero weak forms are algebraic over each other.** Let `F` and `G` be weak forms of
-weight `0` on a finite-index subgroup of `SL(2, ℤ)`, with `G` not constant. Then `P(G, F) = 0` on
-`ℍ` for a primitive polynomial `P` in two variables, primitive meaning that no specialization
-`P(c, Y)` is the zero polynomial. -/
+/-- **A weight-zero weak form is algebraic over every nonconstant one.** Let `F` and `G` be weak
+forms of weight `0` on a finite-index subgroup of `SL(2, ℤ)`, with `G` not constant. Then
+`P(G, F) = 0` on `ℍ` for a primitive polynomial `P` in two variables, primitive meaning that no
+specialization `P(c, Y)` is the zero polynomial. -/
 theorem IsWeakForm.exists_isPrimitive_aevalAeval_eq_zero {F G : ℍ → ℂ} (hF : IsWeakForm H 0 F)
     (hG : IsWeakForm H 0 G) (hG' : ∀ c : ℂ, G ≠ fun _ ↦ c) :
     ∃ P : ℂ[X][Y], P.IsPrimitive ∧ ∀ τ, aevalAeval (G τ) (F τ) P = 0 := by

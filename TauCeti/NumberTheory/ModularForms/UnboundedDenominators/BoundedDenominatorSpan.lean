@@ -50,6 +50,8 @@ The conjugates of `T ^ (2 N)` cannot be replaced by `T ^ (2 N)` alone: `Γ₀(3)
 * `TauCeti.ModularForm.mem_coeffSubfield_bot_of_mem_boundedDenominatorSpan`: the elements of `R₂N`
   have rational coefficients.
 * `TauCeti.ModularForm.isBoundedDenominatorGenerator_modularLambda`: `λ` is a generator.
+* `TauCeti.ModularForm.IsBoundedDenominatorGenerator.laurentQExpansion_aeval_modularLambda_mul`:
+  the expansion of a polynomial in `λ` times a generator.
 * `TauCeti.ModularForm.IsBoundedDenominatorGenerator.exists_modularLambda_pow_mul`: multiplying
   a generator by a power of `λ` gives a generator without pole at `i∞`, spanning the same line
   (`TauCeti.ModularForm.IsBoundedDenominatorGenerator.span_singleton_modularLambda_pow_mul`).
@@ -65,7 +67,7 @@ The conjugates of `T ^ (2 N)` cannot be replaced by `T ^ (2 N)` alone: `Γ₀(3)
 
 public noncomputable section
 
-open UpperHalfPlane
+open Polynomial UpperHalfPlane
 open scoped UpperHalfPlane MatrixGroups ModularForm
 
 namespace TauCeti.ModularForm
@@ -332,17 +334,18 @@ namespace IsBoundedDenominatorGenerator
 
 variable {N : ℕ+} {f : ℍ → ℂ}
 
-/-- The expansion of `λ ^ m f` is the `m`-th power of the expansion of `λ` times that of `f`. -/
-private theorem laurentQExpansion_modularLambda_pow_mul (hf : IsBoundedDenominatorGenerator N f)
-    (m : ℕ) :
+/-- The expansion of `q(λ) f`, for a polynomial `q` with rational coefficients and a generator `f`
+of `R₂N`, is `q` evaluated at the expansion of `λ`, times the expansion of `f`. -/
+theorem laurentQExpansion_aeval_modularLambda_mul (hf : IsBoundedDenominatorGenerator N f)
+    (q : ℚ[X]) :
     TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ))
-        ((fun τ : ℍ ↦ modularLambda τ) ^ m * f) =
-      TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) (fun τ : ℍ ↦ modularLambda τ) ^ m *
+        (aeval (fun τ : ℍ ↦ modularLambda τ) q * f) =
+      aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) fun τ : ℍ ↦ modularLambda τ) q *
         TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) f := by
   have hlam := (isBoundedDenominatorGenerator_modularLambda N).meromorphicAt_cuspFunction
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul
-      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pow hlam m)
-      hf.meromorphicAt_cuspFunction, TauCeti.UpperHalfPlane.laurentQExpansion_pow hlam]
+      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_aeval hlam q)
+      hf.meromorphicAt_cuspFunction, TauCeti.UpperHalfPlane.laurentQExpansion_aeval hlam]
 
 /-- Multiplying by a power of `λ` multiplies the expansion of a generator by the corresponding
 power of the expansion of `λ`, a nonzero element of `ℚ(λ)`, so it does not change the line it
@@ -359,8 +362,8 @@ theorem span_singleton_modularLambda_pow_mul (hf : IsBoundedDenominatorGenerator
       ((fun τ : ℍ ↦ modularLambda τ) ^ m * f) =
       (⟨_, laurentQExpansion_modularLambda_mem_lambdaField N⟩ : lambdaField N) ^ m •
         TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) f := by
-    rw [laurentQExpansion_modularLambda_pow_mul hf m, Subfield.smul_def, smul_eq_mul,
-      SubmonoidClass.coe_pow]
+    rw [Subfield.smul_def, smul_eq_mul, SubmonoidClass.coe_pow]
+    simpa only [map_pow, aeval_X] using hf.laurentQExpansion_aeval_modularLambda_mul (X ^ m)
   rw [hsmul, Submodule.span_singleton_smul_eq (pow_ne_zero m hL).isUnit]
 
 /-- **Clearing the pole at `i∞` with a power of `λ`.** For every generator `f` of `R₂N` there is
@@ -376,7 +379,8 @@ theorem exists_modularLambda_pow_mul (hf : IsBoundedDenominatorGenerator N f) :
     ⟨_, rfl⟩
   have hexp (m : ℕ) : TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ))
       ((fun τ : ℍ ↦ modularLambda τ) ^ m * f) = L ^ m * F := by
-    rw [laurentQExpansion_modularLambda_pow_mul hf m, hLdef, hFdef]
+    simpa only [map_pow, aeval_X, hLdef, hFdef] using
+      hf.laurentQExpansion_aeval_modularLambda_mul (X ^ m)
   rcases eq_or_ne F 0 with hF | hF
   · refine ⟨0, hgen 0, ?_⟩
     rw [hexp, hF, mul_zero, HahnSeries.orderTop_zero]

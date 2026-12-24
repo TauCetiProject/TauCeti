@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 # Polynomial relations between Laurent expansions at the cusp
 
 Laurent expansion from the algebra of functions meromorphic at the cusp preserves their
-complex polynomial relations and finite sums.
+complex polynomial relations.
 
 ## Provenance
 
@@ -55,15 +55,6 @@ def laurentQExpansionAlgHom (h : ℝ) :
 
 @[simp] theorem laurentQExpansionAlgHom_apply (h : ℝ) (f : cuspMeromorphicSubalgebra h) :
     laurentQExpansionAlgHom h f = laurentQExpansion h f.val := (rfl)
-
-/-- The Laurent expansion of a finite sum is the sum of the Laurent expansions. -/
-theorem laurentQExpansion_sum {h : ℝ} {ι : Type*} (s : Finset ι) {f : ι → ℍ → ℂ}
-    (hf : ∀ i ∈ s, MeromorphicAt (cuspFunction h (f i)) 0) :
-    laurentQExpansion h (∑ i ∈ s, f i) = ∑ i ∈ s, laurentQExpansion h (f i) := by
-  have hsum := map_sum (laurentQExpansionAlgHom h)
-    (fun i : s ↦ (⟨f i, hf i i.property⟩ : cuspMeromorphicSubalgebra h)) Finset.univ
-  simp only [laurentQExpansionAlgHom_apply, AddSubmonoidClass.coe_finsetSum] at hsum
-  rwa [Finset.sum_coe_sort s f, Finset.sum_coe_sort s fun i ↦ laurentQExpansion h (f i)] at hsum
 
 /-- A pointwise bivariate polynomial relation between cusp-meromorphic functions persists
 after Laurent expansion. -/

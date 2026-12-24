@@ -281,9 +281,8 @@ theorem exists_isCongruenceGenerator_laurentQExpansion_eq_aeval_mul {N : ℕ+} {
     exact ⟨f + g, hf.add hg, TauCeti.UpperHalfPlane.laurentQExpansion_add (hmer hf) (hmer hg)⟩
   · rintro p _ ⟨f, hf, rfl⟩
     have hΛ := isCongruenceGenerator_modularLambda N
-    exact ⟨_, (hΛ.aeval p).mul hf, by
-      rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul (hmer (hΛ.aeval p)) (hmer hf),
-        TauCeti.UpperHalfPlane.laurentQExpansion_aeval (hmer hΛ)]⟩
+    exact ⟨_, (hΛ.aeval p).mul hf,
+      hf.isBoundedDenominatorGenerator.laurentQExpansion_aeval_modularLambda_mul p⟩
 
 /-- **Clearing denominators in `R₂N`.** Finitely many elements of `R₂N` become expansions of
 generators after multiplication with one nonzero polynomial in `λ` with rational coefficients. -/
@@ -304,11 +303,8 @@ theorem exists_isBoundedDenominatorGenerator_laurentQExpansion_eq_aeval_mul {N :
         (IsBoundedDenominatorGenerator.meromorphicAt_cuspFunction hg)⟩
   · rintro p _ ⟨f, hf, rfl⟩
     have hp := ((isCongruenceGenerator_modularLambda N).aeval p).isBoundedDenominatorGenerator
-    exact ⟨_, hp.mul hf, by
-      rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul hp.meromorphicAt_cuspFunction
-          (IsBoundedDenominatorGenerator.meromorphicAt_cuspFunction hf),
-        TauCeti.UpperHalfPlane.laurentQExpansion_aeval
-          (isBoundedDenominatorGenerator_modularLambda N).meromorphicAt_cuspFunction]⟩
+    exact ⟨_, hp.mul hf,
+      IsBoundedDenominatorGenerator.laurentQExpansion_aeval_modularLambda_mul hf p⟩
 
 /-! ### `M₂N` as a function field -/
 

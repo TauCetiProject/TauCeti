@@ -18,15 +18,17 @@ import TauCeti.RingTheory.LaurentSeries.LinearDisjoint
 # `R₂N` and `M₂dN` are linearly disjoint over `M₂N`
 
 Calegari, Dimitrov and Tang's proof of the unbounded denominators theorem compares, inside the
-Laurent series in `exp (2 π i τ / (2 N))`, the field `R₂N` of rational modular functions with
-bounded denominators (`TauCeti.ModularForm.boundedDenominatorField N`) with its subfield `M₂N` of
-rational modular functions on `Γ(2 N)` (`TauCeti.ModularForm.congruenceField N`). This file
+Laurent series in `exp (2 π i τ / (2 N))`, the field `R₂N`
+(`TauCeti.ModularForm.boundedDenominatorField N`) with its subfield `M₂N` of rational modular
+functions on `Γ(2 N)` (`TauCeti.ModularForm.congruenceField N`). Here `R₂N` is the `ℚ(λ)`-span of
+the expansions of the rational weight-zero weak forms with bounded denominators on finite-index
+subgroups of geometric level dividing `2 N`; its elements may have unbounded denominators. This file
 compares the two at the levels `2 N` and `2 d N`, for an arbitrary `d ≥ 1`. The substitution
 `t ↦ t ^ d` embeds `R₂N` and `M₂N` into the Laurent series in `exp (2 π i τ / (2 d N))`, where
 `M₂dN` lives, and we show that `R₂N` and `M₂dN` are linearly disjoint over `M₂N`. Hence
 
-* `R₂N ∩ M₂dN = M₂N`: a function with bounded denominators at level `2 N` that is a congruence
-  modular function of level `2 d N` is one of level `2 N`;
+* `R₂N ∩ M₂dN = M₂N`: an element of `R₂N` that is the expansion of a rational modular function on
+  `Γ(2 d N)` is the expansion of one on `Γ(2 N)`;
 * `[R₂N M₂dN : M₂dN] = [R₂N : M₂N]`: raising the level by congruence functions does not change the
   degree. This is the first step in the proof that `[R₂N : M₂N]` doubles when `N` is multiplied by
   a new prime.
@@ -74,14 +76,9 @@ variable {N : ℕ+}
 private theorem exists_units_eq_aeval (N : ℕ+) {q : ℚ[X]} (hq : q ≠ 0) :
     ∃ w : (congruenceField N)ˣ, ((w : congruenceField N) : LaurentSeries ℂ) =
       aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))
-        fun τ : ℍ ↦ modularLambda τ) q := by
-  have hΛ := isCongruenceGenerator_modularLambda N
-  have hmem := (mem_congruenceField N).mpr (laurentQExpansion_mem_congruenceSpan (hΛ.aeval q))
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_aeval
-    hΛ.isBoundedDenominatorGenerator.meromorphicAt_cuspFunction] at hmem
-  refine ⟨Units.mk0 ⟨_, hmem⟩ fun h ↦ hq ?_, rfl⟩
-  exact transcendental_iff.mp ((transcendental_laurentQExpansion_modularLambda N).restrictScalars
-    (algebraMap ℚ ℂ).injective) q (congrArg Subtype.val h)
+        fun τ : ℍ ↦ modularLambda τ) q :=
+  ⟨Units.mk0 (algebraMap (lambdaField N) _ (ratFuncEquivLambdaField N (algebraMap ℚ[X] _ q)))
+    (by simpa using hq), coe_ratFuncEquivLambdaField_algebraMap N q⟩
 
 /-- The expansion, at period `2 N`, of any weight-zero weak form on `Γ(2 N)` with complex
 coefficients lies in the compositum of `M₂N` with the constants. -/
@@ -128,18 +125,6 @@ private theorem exists_forall_isWeakForm (s : Finset (ℍ → ℂ))
       · exact hfK.mono inf_le_right
       · exact (hHs g hg).mono inf_le_left
 
-/-- The expansion of `∑ gᵢ fᵢ` is computed termwise. -/
-private theorem laurentQExpansion_sum_mul {h : ℝ} {ι : Type*} (s : Finset ι) {g f : ι → ℍ → ℂ}
-    (hg : ∀ i ∈ s, MeromorphicAt (cuspFunction h (g i)) 0)
-    (hf : ∀ i ∈ s, MeromorphicAt (cuspFunction h (f i)) 0) :
-    TauCeti.UpperHalfPlane.laurentQExpansion h (∑ i ∈ s, g i * f i) =
-      ∑ i ∈ s, TauCeti.UpperHalfPlane.laurentQExpansion h (g i) *
-        TauCeti.UpperHalfPlane.laurentQExpansion h (f i) := by
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_sum s fun i hi ↦
-    TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_mul (hg i hi) (hf i hi)]
-  exact Finset.sum_congr rfl fun i hi ↦
-    TauCeti.UpperHalfPlane.laurentQExpansion_mul (hg i hi) (hf i hi)
-
 /-- **Independence over all modular functions of level `2 N`.** If the expansions of the generators
 `fᵢ` of `R₂N` are linearly independent over `M₂N`, then `∑ uᵢ fᵢ = 0` with weight-zero weak forms
 `uᵢ` on `Γ(2 N)`, with arbitrary complex coefficients, only if every `uᵢ` is zero. -/
@@ -156,7 +141,7 @@ private theorem eq_zero_of_sum_mul_eq_zero {ι : Type*} {s : Finset ι} {u f : �
     (fun k hk ↦ ⟨algebraMap (lambdaField N) _ ⟨_, C_mem_lambdaField_of_mem_bot N hk⟩, rfl⟩)
     (fun j : s ↦ (hf j j.property).laurentQExpansion_mem_coeffSubfield_bot) hli
   have hexp := congrArg (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))) h
-  rw [laurentQExpansion_sum_mul s
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_sum_mul
       (fun j hj ↦ by simpa using (hu j hj).meromorphicAt_cuspFunction_level)
       fun j hj ↦ (hf j hj).meromorphicAt_cuspFunction,
     TauCeti.UpperHalfPlane.laurentQExpansion_zero, ← Finset.sum_coe_sort] at hexp
@@ -213,11 +198,9 @@ private theorem exists_aeval_mul_eq_sum_mul {ι : Type*} {s : Finset ι} {f : ι
   have hqgen := ((isCongruenceGenerator_modularLambda N).aeval q).isBoundedDenominatorGenerator
   refine ⟨q, hq, g, hg, (hqgen.mul hF).eq_of_laurentQExpansion_eq
     (.sum s fun j hj ↦ (hg' j hj).mul (hf j)) ?_⟩
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul hqgen.meromorphicAt_cuspFunction
-      hF.meromorphicAt_cuspFunction,
-    TauCeti.UpperHalfPlane.laurentQExpansion_aeval
-      (isBoundedDenominatorGenerator_modularLambda N).meromorphicAt_cuspFunction,
-    laurentQExpansion_sum_mul s (fun j hj ↦ (hg' j hj).meromorphicAt_cuspFunction)
+  rw [hF.laurentQExpansion_aeval_modularLambda_mul,
+    TauCeti.UpperHalfPlane.laurentQExpansion_sum_mul
+      (fun j hj ↦ (hg' j hj).meromorphicAt_cuspFunction)
       fun j _ ↦ (hf j).meromorphicAt_cuspFunction, ← hc, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   rw [hgc j hj, IntermediateField.smul_def, smul_eq_mul, mul_assoc]
@@ -252,11 +235,8 @@ private theorem linearIndependent_expand_laurentQExpansion (d : ℕ+) {ι : Type
     -- read at the period `2 N`, this contradicts the independence over `M₂N`
     obtain ⟨w, hw⟩ := exists_units_eq_aeval N hq
     have hrelN := congrArg (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))) hrel
-    rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul hqN.meromorphicAt_cuspFunction
-        (hf i).meromorphicAt_cuspFunction,
-      TauCeti.UpperHalfPlane.laurentQExpansion_aeval
-        (isBoundedDenominatorGenerator_modularLambda N).meromorphicAt_cuspFunction, ← hw,
-      laurentQExpansion_sum_mul s (fun j hj ↦
+    rw [(hf i).laurentQExpansion_aeval_modularLambda_mul, ← hw,
+      TauCeti.UpperHalfPlane.laurentQExpansion_sum_mul (fun j hj ↦
         (hgN j hj).isBoundedDenominatorGenerator.meromorphicAt_cuspFunction)
         fun j _ ↦ (hf j).meromorphicAt_cuspFunction] at hrelN
     refine ((linearIndepOn_insert (s := (s : Set ι)) (by simpa using hi)).mp
@@ -286,18 +266,13 @@ theorem linearIndependent_expand (d : ℕ+) {ι : Type*} {r : ι → LaurentSeri
   let e : congruenceField N →+* congruenceField (d * N) :=
     ((LaurentSeries.expand ℂ d).toRingHom.comp (algebraMap (congruenceField N) _)).codRestrict
       (congruenceField (d * N)) fun x ↦ map_expand_congruenceField_le N d ⟨x, x.property, rfl⟩
+  have he (x) : (e x : LaurentSeries ℂ) = LaurentSeries.expand ℂ d x :=
+    RingHom.codRestrict_apply _ _ _ x
   refine (LinearIndependent.units_smul_iff _ fun i ↦ Units.map (e : _ →* _) (w i)).mp ?_
   convert h using 2 with i
   rw [hfr, Pi.smul_apply', Units.smul_def, Units.smul_def, IntermediateField.smul_def,
-    IntermediateField.smul_def, smul_eq_mul, smul_eq_mul, map_mul]
-  -- the ring homomorphism `e` is the substitution on the underlying Laurent series
-  rfl
-
-/-- The inclusion `M₂N ⊆ R₂N`, after the substitution `t ↦ t ^ d`. -/
-theorem map_expand_congruenceField_le_map_expand_boundedDenominatorField (N d : ℕ+) :
-    (congruenceField N).toSubfield.map (LaurentSeries.expand ℂ d).toRingHom ≤
-      (boundedDenominatorField N).toSubfield.map (LaurentSeries.expand ℂ d).toRingHom :=
-  (Subfield.gc_map_comap _).monotone_l (congruenceField_le_boundedDenominatorField N)
+    IntermediateField.smul_def, smul_eq_mul, smul_eq_mul, map_mul, Units.coe_map,
+    MonoidHom.coe_ofClass, he]
 
 /-- **`R₂N` and `M₂dN` are linearly disjoint over `M₂N`**, for every `d ≥ 1`: inside the Laurent
 series in `exp (2 π i τ / (2 d N))`, where `M₂N` and `R₂N` are embedded by `t ↦ t ^ d`. -/
@@ -310,24 +285,25 @@ theorem linearDisjoint_boundedDenominatorField_congruenceField (N d : ℕ+) :
       (map_expand_congruenceField_le_map_expand_boundedDenominatorField N d))
   choose r hr hrb using fun i ↦
     Subfield.mem_map.mp ((Subfield.mem_extendScalars _).mp (b i).property)
+  have hbr : (IntermediateField.val _) ∘ b = fun i ↦ LaurentSeries.expand ℂ d (r i) :=
+    funext fun i ↦ (hrb i).symm
   have hb := b.linearIndependent.map' (IntermediateField.val _).toLinearMap
     (LinearMap.ker_eq_bot.mpr Subtype.val_injective)
+  rw [AlgHom.coe_toLinearMap, hbr] at hb
   have hli : LinearIndependent (congruenceField N) r := by
     refine linearIndependent_iff'.mpr fun s c hc i hi ↦ ?_
-    have hsum : ∑ j ∈ s, LaurentSeries.expand ℂ d (c j) * LaurentSeries.expand ℂ d (r j) = 0 := by
-      rw [← map_zero (LaurentSeries.expand ℂ d), ← hc, map_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ (map_mul _ _ _).symm
     have h := linearIndependent_iff'.mp hb s
-      (fun j ↦ ⟨_, Subfield.mem_map.mpr ⟨c j, (c j).property, rfl⟩⟩) (Eq.trans
-        (Finset.sum_congr rfl fun j _ ↦ congrArg (LaurentSeries.expand ℂ d (c j) * ·) (hrb j).symm)
-        hsum) i hi
+      (fun j ↦ ⟨LaurentSeries.expand ℂ d (c j),
+        Subfield.mem_map.mpr ⟨c j, (c j).property, rfl⟩⟩) (by
+        simpa only [map_sum, map_zero, map_mul, IntermediateField.smul_def, Subfield.smul_def,
+          smul_eq_mul] using congrArg (LaurentSeries.expand ℂ d) hc) i hi
     exact Subtype.ext (LaurentSeries.expand_injective d
       ((congrArg Subtype.val h).trans (map_zero (LaurentSeries.expand ℂ d)).symm))
   have h := linearIndependent_expand d (fun i ↦ mem_boundedDenominatorField.mp (hr i)) hli
-  refine .of_basis_left b (linearIndependent_iff'.mpr fun s c hc i hi ↦ ?_)
+  refine .of_basis_left b (hbr ▸ linearIndependent_iff'.mpr fun s c hc i hi ↦ ?_)
   have h0 := linearIndependent_iff'.mp h s
-    (fun j ↦ ⟨c j, (Subfield.mem_extendScalars _).mp (c j).property⟩) (Eq.trans
-      (Finset.sum_congr rfl fun j _ ↦ congrArg ((c j : LaurentSeries ℂ) * ·) (hrb j)) hc) i hi
+    (fun j ↦ ⟨c j, (Subfield.mem_extendScalars _).mp (c j).property⟩) (by
+      simpa only [IntermediateField.smul_def, smul_eq_mul] using hc) i hi
   exact Subtype.ext (congrArg Subtype.val h0)
 
 /-- **`R₂N ∩ M₂dN = M₂N`**, for every `d ≥ 1`, where `M₂N` and `R₂N` are embedded into the Laurent
