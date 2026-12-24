@@ -102,7 +102,7 @@ theorem eq_of_forall_apply_contMDiffSection_eq {L₁ L₂ : compactlySupportedSe
   -- For a `C^n` section `Y` within `ε` of `X`, both functionals are bounded at `ε⁻¹ (X - Y)`.
   have key (ε : ℝ) (hε : 0 < ε) : L₁ X - L₂ X ≤ 0 + ε • (C₁ + C₂) := by
     obtain ⟨Y, hY0, hYX⟩ := I.exists_contMDiffSection_norm_sub_lt n
-      (continuous_of_mem_compactlySupportedSections X.property) hε
+      (continuous_of_mem_compactlySupportedSections X.property) continuous_const fun _ ↦ hε
     have hYK : Y.tsupport ⊆ K := (ContMDiffSection.tsupport_subset_iff hK.isClosed).2
       fun x hx ↦ hY0 x (eq_zero_of_notMem_tsupport_norm hx)
     have hYc := ContMDiffSection.supportedIn_le_compactlySupported hK
