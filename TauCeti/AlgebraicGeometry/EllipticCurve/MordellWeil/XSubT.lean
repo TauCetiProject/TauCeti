@@ -71,6 +71,8 @@ what makes the corrected element a unit. Both branches are packaged in `μX`, an
 * `WeierstrassCurve.Affine.norm_mk_derivative_f`: the norm of `f'(T)` is `-disc f`.
 * `WeierstrassCurve.Affine.discr_f_eq_mul_sq_of_eval_eq_zero`: at a root `x` of `f`, `disc f` is the
   discriminant of the cofactor `f / (X - x)` times `(f' x)²`.
+* `WeierstrassCurve.Affine.mk_fCofactor_of_ne`: at a root `x` of `f`, the cofactor `f / (X - x)`
+  vanishes in the quotient by a factor of `f` whose root is not `x`.
 * `WeierstrassCurve.Affine.norm_mk_C_sub_X_add_fCofactor`: at a root of `f`, the corrected
   representative `x - T + fCofactor x` has norm `(f' x) ^ 2`. This is the value the norm condition
   on the image of the descent map is read off from at the `2`-torsion.
@@ -284,6 +286,17 @@ lemma isRoot_fCofactor_of_ne [IsDomain R] {e t : R} (he : W.f.eval e = 0)
     (ht : W.f.eval t = 0) (hte : t ≠ e) : (W.fCofactor e).IsRoot t := by
   rw [W.f_eq_mul_of_eval_eq_zero he, eval_mul, eval_sub, eval_X, eval_C] at ht
   exact (mul_eq_zero.mp ht).resolve_right (sub_ne_zero.mpr hte)
+
+/-- At a root `x` of `f` different from the root of a factor `p` of `f` in `R[X] ⧸ (p)`, the
+cofactor `f / (X - x)` vanishes in `R[X] ⧸ (p)`. -/
+lemma mk_fCofactor_of_ne {p : R[X]} [NoZeroDivisors (AdjoinRoot p)] (hp : p ∣ W.f) {x : R}
+    (hx : W.f.eval x = 0) (hxp : algebraMap R (AdjoinRoot p) x ≠ AdjoinRoot.root p) :
+    AdjoinRoot.mk p (W.fCofactor x) = 0 := by
+  have hprod : AdjoinRoot.mk p (W.fCofactor x * (X - C x)) = 0 := by
+    rw [← W.f_eq_mul_of_eval_eq_zero hx]
+    exact AdjoinRoot.mk_eq_zero.mpr hp
+  rw [map_mul, map_sub, AdjoinRoot.mk_X, AdjoinRoot.mk_C, ← AdjoinRoot.algebraMap_eq] at hprod
+  exact (mul_eq_zero.mp hprod).resolve_right (sub_ne_zero.mpr hxp.symm)
 
 /-- A root `r` of the cofactor `fCofactor e` splits it as `(X - r) (X - r')`, where
 `r' = -(e + a₂) - r` is the other root. -/

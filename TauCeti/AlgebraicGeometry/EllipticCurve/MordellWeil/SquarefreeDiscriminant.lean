@@ -193,12 +193,7 @@ theorem even_valuationOfNeZero_sub_root_of_exp_neg_one_le (p : W.f.Factors) {x y
   · exact W.even_valuationOfNeZero_sub_root R p h u hu w ha₂ ha₄ hw
   by_cases hx : W.f.eval x = 0
   · -- the cofactor vanishes, so `x - θ` is the component of the `2`-torsion representative
-    have hcof : AdjoinRoot.mk (p : K[X]) (W.fCofactor x) = 0 := by
-      refine (mul_eq_zero.mp ?_).resolve_right u.ne_zero
-      have h0 := congrArg (AdjoinRoot.mk (p : K[X])) (W.fCofactor_mul_eq x)
-      rw [hx, map_zero, sub_zero, AdjoinRoot.mk_eq_zero.mpr p.dvd, map_mul, map_sub,
-        AdjoinRoot.mk_X, AdjoinRoot.mk_C, ← AdjoinRoot.algebraMap_eq] at h0
-      rw [hu, ← neg_sub, mul_neg, h0, neg_zero]
+    have hcof := W.mk_fCofactor_of_ne p.dvd hx (sub_ne_zero.mp (hu ▸ u.ne_zero))
     have hu1 := W.valuation_projFactor_torsion_eq_one R p ha₂ ha₄ hx
       (W.valuation_deriv_eval_eq_one_of_exp_neg_one_le hx ha₂ ha₄ hd hd₁)
     rw [hcof, add_zero, ← hu] at hu1

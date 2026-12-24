@@ -154,8 +154,11 @@ private theorem finrank_point_curveX3SubXAddOne_le_one [inst : DecidableEq ℚ] 
   have hsq : Squarefree (-23 : ℤ) :=
     Int.squarefree_natAbs.mp (by norm_num : Nat.Prime 23).squarefree
   have h := pow_rank_add_one_le_prod (curveX3SubXAddOne.baseChange ℚ).toAffine
-    (fun v ↦ by simp) (fun v ↦ by simp) (fun v ↦ by simp)
+    (fun v ↦ by simp) (fun v ↦ by simp)
     (fun v ↦ hdiscr ▸ Rat.HeightOneSpectrum.exp_neg_one_le_valuation_intCast v hsq)
+    (fun v ↦ by
+      rw [hdiscr, ← map_intCast (algebraMap (𝓞 ℚ) ℚ)]
+      exact v.valuation_le_one _)
     fun h ↦ by linarith [h.nonneg]
   -- `E(ℚ)[2]` is trivial and the right-hand side is at most `2 ^ (1 + 1) * 1`
   obtain ⟨hu, hpid⟩ := finrank_units_eq_one_and_isPrincipalIdealRing default

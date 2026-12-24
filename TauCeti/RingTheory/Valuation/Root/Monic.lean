@@ -66,8 +66,6 @@ coefficients and unit discriminant the derivative is a unit, is stated over a co
   `ν`-integral, the derivative `3t² + 2at + b` has value `1`.
 * `Valuation.map_three_mul_add_le_one`: if `a` and `b` are `ν`-integral and `3t² + 2at + b` has
   value at most `1`, then `3t + a` is `ν`-integral.
-* `Valuation.map_cubic_discr_le_one`: the discriminant of a monic cubic with `ν`-integral
-  coefficients is `ν`-integral.
 
 The cubic bounds apply to the Weierstrass equation: a root of the cubic is integral at every
 prime where its coefficients are integral. The companion estimate, for a polynomial expression
@@ -350,20 +348,6 @@ lemma map_three_mul_add_le_one (ha : ν a ≤ 1) (hb : ν b ≤ 1)
   refine ν.map_add_le ?_ (ν.map_sq_sub_three_mul_le_one ha hb)
   rw [map_mul]
   exact mul_le_one (mod_cast ν.map_natCast_le_one 3) hd
-
-/-- The discriminant of a monic cubic with integral coefficients is integral. -/
-lemma map_cubic_discr_le_one (ha : ν a ≤ 1) (hb : ν b ≤ 1) (hc : ν c ≤ 1) :
-    ν (a ^ 2 * b ^ 2 - 4 * b ^ 3 - 4 * a ^ 3 * c - 27 * c ^ 2 + 18 * a * b * c) ≤ 1 := by
-  have hn (n : ℕ) [n.AtLeastTwo] : ν (ofNat(n) : L) ≤ 1 := mod_cast ν.map_natCast_le_one n
-  have hm {x y : L} (hx : ν x ≤ 1) (hy : ν y ≤ 1) : ν (x * y) ≤ 1 := by
-    rw [map_mul]
-    exact mul_le_one hx hy
-  have hp {x : L} (hx : ν x ≤ 1) (n : ℕ) : ν (x ^ n) ≤ 1 := by
-    rw [map_pow]
-    exact pow_le_one hx n
-  exact ν.map_add_le (ν.map_sub_le (ν.map_sub_le (ν.map_sub_le (hm (hp ha 2) (hp hb 2))
-    (hm (hn 4) (hp hb 3))) (hm (hm (hn 4) (hp ha 3)) hc)) (hm (hn 27) (hp hc 2)))
-    (hm (hm (hm (hn 18) ha) hb) hc)
 
 end CubicDerivative
 
