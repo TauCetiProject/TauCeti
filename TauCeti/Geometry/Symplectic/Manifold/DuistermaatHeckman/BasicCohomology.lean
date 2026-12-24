@@ -19,11 +19,12 @@ import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.GaussManin
 Let a compact Lie group `G` act smoothly on a σ-compact boundaryless manifold `M`, preserving a
 closed two-form `σ`, with a `G`-invariant proper moment map `μ : M → 𝔤*` for the fundamental
 vector fields, `ι_{ξ_M} σ = d μ_ξ`, and let the segment `[c₀, c₁]` of `𝔤*` consist of regular
-values. Where `σ` is nondegenerate the action on the levels over the segment is locally free but
-in general not free, so the reduced spaces are orbifolds. Their de Rham cohomology is the basic
-cohomology of the levels, `TauCeti.basicCohomology`: closed basic forms modulo exterior derivatives
-of basic forms. This file states the Duistermaat–Heckman theorem in it. Let the levels `μ⁻¹(c₀)`
-and `μ⁻¹(c₁)` be presented by `G`-equivariant smooth embeddings `i₀ : P₀ → M` and `i₁ : P₁ → M`.
+values. Because `dμ_x` is surjective at the points `x` of the levels over the segment, the action
+on these levels is locally free, though in general not free, so the reduced spaces are orbifolds.
+Their de Rham cohomology is the basic cohomology of the levels, `TauCeti.basicCohomology`: closed
+basic forms modulo exterior derivatives of basic forms. This file states the Duistermaat–Heckman
+theorem in it. Let the levels `μ⁻¹(c₀)` and `μ⁻¹(c₁)` be presented by `G`-equivariant smooth
+embeddings `i₀ : P₀ → M` and `i₁ : P₁ → M`.
 
 * **Reduced classes.** For a smooth equivariant map `f : P → M` into one level of `μ`, the form
   `f^* σ` is closed and basic, and represents a class `[f^* σ] ∈ H²_bas(P)`
