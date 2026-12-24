@@ -72,6 +72,8 @@ orientations; this file proves only the linear algebra.
   `Module.Ray.complexAugmentationSign_map_detLineCongr`: the sign does not change when the
   orientation is carried along isomorphisms of kernels and cokernels, or along a commuting square
   of isomorphisms, compatible with the conditions.
+* `Module.Ray.complexAugmentationSign_map_detLineCongr_of_equiv`: the same for conditions which
+  correspond through a complex-linear isomorphism.
 * `Module.Ray.complexAugmentationSign_restrictScalars_comp`: the sign does not change when the
   conditions are followed by a complex-linear isomorphism.
 * `Module.Ray.complexAugmentationSign_rayOfNeZero_detLinePiMapOrderedEquiv_symm_tprod`,
@@ -335,6 +337,21 @@ theorem complexAugmentationSign_restrictScalars_comp (ψ : V ≃ₗ[ℂ] V')
     exact (complexAugmentationSign_rayOfNeZero_eq_iff h hx hs).1 rfl
   · rw [complexAugmentationSign_of_not_bijective h,
       complexAugmentationSign_of_not_bijective (mt hb.1 h)]
+
+/-- **The complex sign is invariant under conjugation up to a complex isomorphism of the
+conditions.** Transporting an orientation of the determinant line of `f` along a commuting square
+`f' ∘ e₁ = e₂ ∘ f` of isomorphisms (`LinearMap.detLineCongr`) does not change its complex sign, when
+the conditions correspond through a complex-linear isomorphism `ψ : V ≃ V'`:
+`g' (e₁ m) = ψ (g m)`. -/
+theorem complexAugmentationSign_map_detLineCongr_of_equiv {M' N' : Type*} [AddCommGroup M']
+    [Module ℝ M'] [AddCommGroup N'] [Module ℝ N'] {f' : M' →ₗ[ℝ] N'} {g' : M' →ₗ[ℝ] V'}
+    (e₁ : M ≃ₗ[ℝ] M') (e₂ : N ≃ₗ[ℝ] N') (h : f' ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f)
+    (ψ : V ≃ₗ[ℂ] V') (hg : ∀ m, g' (e₁ m) = ψ (g m)) (o : Module.Ray ℝ f.detLine) :
+    (Module.Ray.map (f.detLineCongr e₁ e₂ h) o).complexAugmentationSign g' =
+      o.complexAugmentationSign g :=
+  (complexAugmentationSign_map_detLineCongr e₁ e₂ h
+    (g := (ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g) hg o).trans
+    (complexAugmentationSign_restrictScalars_comp ψ o)
 
 end Relabel
 
