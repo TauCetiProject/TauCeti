@@ -383,11 +383,8 @@ theorem dvd_iff_of_ker_eq_span (x : A) : t ∣ x ↔ ε x = 0 := by
 theorem surjective_mk_ker_comp_algebraMap :
     Function.Surjective
       ((Ideal.Quotient.mk (RingHom.ker (ε : A →+* R))).comp (algebraMap R A)) := by
-  intro z
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective z
-  refine ⟨ε y, ?_⟩
-  rw [RingHom.comp_apply, eq_comm, Ideal.Quotient.eq]
-  exact ε.sub_algebraMap_apply_mem_ker y
+  exact (RingHom.quotientKerEquivOfRightInverse (f := ε.toRingHom)
+    (g := algebraMap R A) ε.commutes).symm.surjective
 
 include h in
 /-- Every element has polynomial approximations in a generator of the kernel to all orders. -/
@@ -426,7 +423,7 @@ theorem pow_dvd_aeval_iff (he : ε t = 0) (ht : IsLeftRegular t) (p : R[X]) (n :
   rw [Polynomial.aeval_X] at hq
   obtain ⟨y, hy⟩ := hq
   have hz : ε (Polynomial.aeval t q) = 0 := by rw [hy, map_mul, he, zero_mul]
-  rw [← Polynomial.aeval_algHom_apply ε, he, Polynomial.aeval_def, Polynomial.eval₂_at_zero] at hz
+  rw [← Polynomial.aeval_algHom_apply ε, he, ← Polynomial.coeff_zero_eq_aeval_zero] at hz
   exact Polynomial.X_dvd_iff.mpr hz
 
 end CommRing

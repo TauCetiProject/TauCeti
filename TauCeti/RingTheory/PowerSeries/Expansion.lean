@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.AdjoinRoot.Jet
 public import TauCeti.RingTheory.PowerSeries.Jet
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
+import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.MvPowerSeries
 import TauCeti.RingTheory.PowerSeries.Rescale
@@ -48,12 +49,9 @@ private theorem exists_expansion :
   apply exists_algHom_forall_jet_comp_eq
   intro n
   ext x
-  obtain ⟨p, hp⟩ := exists_pow_dvd_sub_aeval_of_ker_eq_span ε h x (n + 1)
-  rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    principalJet_apply, principalJet_apply,
-    (jetEquivOfKer_symm_mk_eq_mk_iff ε h ht _ _ _).mpr hp, AdjoinRoot.algHomOfDvd_mk]
-  exact ((jetEquivOfKer_symm_mk_eq_mk_iff ε h ht _ _ _).mpr
-    ((pow_dvd_pow t n.le_succ).trans hp)).symm
+  rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, principalJet_apply, principalJet_apply,
+    AlgEquiv.eq_symm_apply, coe_jetEquivOfKer, ← AdjoinRoot.factor_evalJet n.le_succ,
+    ← coe_jetEquivOfKer ε h ht, AlgEquiv.apply_symm_apply, Ideal.Quotient.factor_mk]
 
 /-- The expansion in a regular generator of the kernel of an algebra retraction. -/
 noncomputable def expansionOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
@@ -83,8 +81,8 @@ theorem jet_expansionOfKer_eq_mk_iff (n : ℕ) (x : A) (p : R[X]) :
 theorem expansionOfKer_parameter : expansionOfKer ε h ht t = X := by
   apply eq_of_forall_jet_eq
   intro n
-  rw [jet_X]
-  exact (jet_expansionOfKer_eq_mk_iff ε h ht n t Polynomial.X).mpr (by simp)
+  rw [jet_X, ← AdjoinRoot.mk_X, jet_expansionOfKer_eq_mk_iff]
+  simp
 
 include h in
 /-- Maps into a power series ring agreeing on constants and the generator coincide
@@ -92,17 +90,20 @@ if the common image of the generator has zero constant term. -/
 theorem hom_ext_of_ker_eq_span {S : Type*} [CommRing S] {f g : A →+* S⟦X⟧}
     (hc : f.comp (algebraMap R A) = g.comp (algebraMap R A))
     (he : f t = g t) (hd : X ∣ g t) : f = g := by
-  ext x : 1
-  apply eq_of_forall_X_pow_dvd_sub
-  intro n
-  obtain ⟨p, hp⟩ := exists_pow_dvd_sub_aeval_of_ker_eq_span ε h x (n + 1)
-  have heq : f (Polynomial.aeval t p) = g (Polynomial.aeval t p) := by
-    rw [Polynomial.aeval_def, Polynomial.hom_eval₂, Polynomial.hom_eval₂, hc, he]
-  have hf := map_dvd f hp
-  have hg := map_dvd g hp
-  rw [map_pow, he, map_sub, heq] at hf
-  rw [map_pow, map_sub] at hg
-  exact (pow_dvd_pow_of_dvd hd _).trans (by simpa using dvd_sub hf hg)
+  refine IsHausdorff.ringHom_ext_of_forall_exists_sub_mem_pow
+    (ι := (Polynomial.aeval (R := R) t : R[X] →+* A)) (I := Ideal.span {t})
+    (J := Ideal.span {(X : S⟦X⟧)}) ?_ ?_ ?_ ?_
+  · intro n x
+    rw [Ideal.span_singleton_pow]
+    simpa only [Ideal.mem_span_singleton, AlgHom.coe_toRingHom] using
+      exists_pow_dvd_sub_aeval_of_ker_eq_span ε h x n
+  · rwa [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, he, Ideal.mem_span_singleton]
+  · rwa [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, Ideal.mem_span_singleton]
+  · apply Polynomial.ringHom_ext
+    · intro r
+      simpa only [RingHom.comp_apply, AlgHom.coe_toRingHom, Polynomial.aeval_C] using
+        DFunLike.congr_fun hc r
+    · simpa only [RingHom.comp_apply, AlgHom.coe_toRingHom, Polynomial.aeval_X] using he
 
 /-- The expansion is the unique algebra map sending the parameter to the variable. -/
 theorem expansionOfKer_unique (f : A →ₐ[R] R⟦X⟧) (hf : f t = X) :
