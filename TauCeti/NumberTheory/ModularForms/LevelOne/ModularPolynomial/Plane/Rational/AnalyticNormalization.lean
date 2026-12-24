@@ -230,7 +230,7 @@ theorem rationalModularPolynomialRegularCoordinates_mk_apply (p : ℚ[X][Y]) (τ
 /-- Over the rational plane modular equation, its normalization is the spectrum of the
 meromorphic functions with rational Fourier coefficients at infinity and no poles on the
 upper half-plane. The plane coordinates pull back to the two degeneracy invariants. -/
-def rationalModularPolynomialAnalyticNormalization :
+def rationalModularPolynomialOverNormalizationIso :
     Over.mk (η).fromNormalization ≅
       Over.mk (Spec.map (CommRingCat.ofHom (rationalModularPolynomialRegularCoordinates n))) := by
   let e := rationalModularPolynomialIntegralClosureEquiv n
@@ -250,11 +250,11 @@ def rationalModularPolynomialAnalyticNormalization :
 the map from the generic stalk to the spectrum of the inclusion of the regular modular functions
 into the generic stalk. -/
 @[reassoc]
-theorem toNormalization_rationalModularPolynomialAnalyticNormalization_hom_left :
-    (η).toNormalization ≫ (rationalModularPolynomialAnalyticNormalization n).hom.left =
+theorem toNormalization_rationalModularPolynomialOverNormalizationIso_hom_left :
+    (η).toNormalization ≫ (rationalModularPolynomialOverNormalizationIso n).hom.left =
       Spec.map (CommRingCat.ofHom ((algebraMap (integralClosure Aₙ K) K).comp
         (rationalModularPolynomialIntegralClosureEquiv n).symm.toRingHom)) := by
-  simp only [rationalModularPolynomialAnalyticNormalization, Iso.trans_hom, Over.comp_left,
+  simp only [rationalModularPolynomialOverNormalizationIso, Iso.trans_hom, Over.comp_left,
     Over.isoMk_hom_left, asIso_hom, RingEquiv.toCommRingCatIso_hom, RingEquiv.toRingHom_eq_coe]
   -- `rw` does not see the generic stalk as `CommRingCat.of K`, so apply the lemma as a term.
   refine (toNormalization_overNormalizationSpecIso_hom_left_assoc Aₙ K (integralClosure Aₙ K)
@@ -268,15 +268,15 @@ local notation "ν" =>
 /-- The spectrum of the regular rational modular functions is finite over the rational modular
 plane curve. -/
 instance : IsFinite ν := by
-  rw [show ν = (rationalModularPolynomialAnalyticNormalization n).inv.left ≫ (η).fromNormalization
-    from (Over.w (rationalModularPolynomialAnalyticNormalization n).inv).symm]
+  rw [show ν = (rationalModularPolynomialOverNormalizationIso n).inv.left ≫ (η).fromNormalization
+    from (Over.w (rationalModularPolynomialOverNormalizationIso n).inv).symm]
   infer_instance
 
 /-- The spectrum of the regular rational modular functions is a modification of the rational
 modular plane curve. -/
 instance : IsModification ν := by
-  rw [show ν = (rationalModularPolynomialAnalyticNormalization n).inv.left ≫ (η).fromNormalization
-    from (Over.w (rationalModularPolynomialAnalyticNormalization n).inv).symm]
+  rw [show ν = (rationalModularPolynomialOverNormalizationIso n).inv.left ≫ (η).fromNormalization
+    from (Over.w (rationalModularPolynomialOverNormalizationIso n).inv).symm]
   infer_instance
 
 end TauCeti.ModularForm
