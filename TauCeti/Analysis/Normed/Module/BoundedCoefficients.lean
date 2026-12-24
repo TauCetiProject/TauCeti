@@ -75,8 +75,7 @@ If the bound `S` holds for all scalar phases, coefficients of norm at most `t` g
 over either field (`TauCeti.norm_sum_smul_le_of_forall_norm_eq_one`). Thus passing from scalar
 phases to the closed scalar unit ball preserves the constant.
 
-The coefficient perturbation estimate `TauCeti.norm_sum_smul_le_add_of_norm_sub_le` controls
-finite sums when each coefficient moves by at most a fixed radius. The reflection estimate
+The reflection estimate
 `TauCeti.two_mul_sub_mul_norm_le_norm_sum_smul` turns an upper bound in the coefficient sup
 norm and lower bounds on vector lengths into a lower bound in the same norm.
 
@@ -261,19 +260,6 @@ theorem two_mul_sub_mul_norm_le_norm_sum_smul [Fintype ι] {x : ι → E} {ℓ U
     rw [ha'] at h2
     linarith
   nlinarith [mul_le_mul_of_nonneg_left (hℓ k) (norm_nonneg a)]
-
-/-- Moving coefficients by at most `r` changes the norm of their finite sum by at most
-`r ∑ i ∈ s, ‖x i‖`. -/
-theorem norm_sum_smul_le_add_of_norm_sub_le {u θ : ι → 𝕜} {r : ℝ}
-    (h : ∀ i ∈ s, ‖u i - θ i‖ ≤ r) (x : ι → E) :
-    ‖∑ i ∈ s, u i • x i‖ ≤ ‖∑ i ∈ s, θ i • x i‖ + r * ∑ i ∈ s, ‖x i‖ := by
-  calc ‖∑ i ∈ s, u i • x i‖ = ‖∑ i ∈ s, θ i • x i + ∑ i ∈ s, (u i - θ i) • x i‖ := by
-        simp [sub_smul, Finset.sum_sub_distrib]
-    _ ≤ ‖∑ i ∈ s, θ i • x i‖ + r * ∑ i ∈ s, ‖x i‖ := by
-        refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
-        simpa only [div_one, mul_comm] using
-          norm_sum_smul_le_sum_div_mul (r := fun _ ↦ 1) (fun _ _ ↦ one_pos)
-            (a := fun i ↦ u i - θ i) (fun i hi ↦ by simpa using h i hi)
 
 /-- If every `±1`-signed combination `∑ i ∈ s, ε i • v i` with `|ε i| = 1` has norm at most `S`,
 then any subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`. -/

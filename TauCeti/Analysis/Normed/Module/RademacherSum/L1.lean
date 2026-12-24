@@ -21,8 +21,9 @@ Near equality in the second-moment bound forces every signed sum to be near its
 triangle bound and the individual vector lengths to be nearly equal. Norming a signed
 sum then gives simultaneous lower bounds on all signed coordinate evaluations.
 
-The deterministic estimate `TauCeti.sub_mul_sum_norm_le_norm_sum_smul` transfers a lower
-bound for all unit-coefficient sums to a lower ℓ¹ bound over real or complex scalars.
+The deterministic estimate `TauCeti.sub_mul_sum_norm_le_norm_sum_smul` combines a lower bound
+`∑ ‖xᵢ‖ - d` for all unit-coefficient sums with a lower bound `c` on every vector length to
+give a lower ℓ¹ bound with constant `c - d`, over real or complex scalars.
 
 ## References
 

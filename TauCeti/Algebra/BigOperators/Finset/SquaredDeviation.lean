@@ -56,11 +56,12 @@ theorem sum_sq_sub_mean_le {ι : Type*} (s : Finset ι) (t : ι → ℝ) (c : �
     _ = ∑ i ∈ s, (t i - c) ^ 2 := (sum_sq_sub_mean s t c).symm
 
 /-- One squared deviation from the mean is at most the total squared deviation of a finite
-real family. -/
-theorem sq_sub_mean_le {ι : Type*} (s : Finset ι) (y : ι → ℝ) {i : ι} (hi : i ∈ s) :
+family over a linearly ordered field. -/
+theorem sq_sub_mean_le {ι R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    (s : Finset ι) (y : ι → R) {i : ι} (hi : i ∈ s) :
     (y i - (∑ j ∈ s, y j) / s.card) ^ 2 ≤
       ∑ j ∈ s, y j ^ 2 - (∑ j ∈ s, y j) ^ 2 / s.card := by
-  have hsum := sum_sq_div_sub_sq_sum_div s (a := y) (b := fun _ ↦ (1 : ℝ)) (by simp)
+  have hsum := sum_sq_div_sub_sq_sum_div s (a := y) (b := fun _ ↦ (1 : R)) (by simp)
   simp only [div_one, sum_const, nsmul_eq_mul, mul_one] at hsum
   rw [hsum]
   exact single_le_sum (fun j _ ↦ sq_nonneg (y j - (∑ k ∈ s, y k) / s.card)) hi
