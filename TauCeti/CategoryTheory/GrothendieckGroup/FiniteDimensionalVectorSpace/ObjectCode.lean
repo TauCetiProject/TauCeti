@@ -78,6 +78,14 @@ theorem IsoClassModel.finrank_code [Small.{v} k] (X : FGModuleCat.{v} k) :
     (IsoClassModel.finrank k).code X = Module.finrank k X :=
   (rfl)
 
+/-- The additive map to `ℤ` produced by `Module.finrank` sends the class of `X` to the `finrank` of
+`X`. This holds for finitely generated modules over any ring. -/
+@[simp]
+theorem freeLift_finrank_freeOf {R : Type u} [Ring R] (X : FGModuleCat.{v} R) :
+    freeLift (fun X : FGModuleCat.{v} R ↦ (Module.finrank R X : ℤ)) (freeOf X) =
+      Module.finrank R X :=
+  freeLift_freeOf (fun _ _ e ↦ congrArg Nat.cast (FGModuleCat.isoToLinearEquiv e).finrank_eq) X
+
 section ObjectCode
 
 variable [Small.{v} k]
@@ -135,8 +143,7 @@ theorem freeLift_finrank_freeFinrankBasis (n : ℕ) :
     freeLift (fun X : FGModuleCat.{v} k ↦ (Module.finrank k X : ℤ)) (freeFinrankBasis k n) =
       n := by
   obtain ⟨X, rfl⟩ := (IsoClassModel.finrank.{u, v} k).code_surjective n
-  rw [IsoClassModel.finrank_code, freeFinrankBasis_finrank, freeLift_freeOf]
-  exact fun _ _ e ↦ congrArg Nat.cast (FGModuleCat.isoToLinearEquiv e).finrank_eq
+  rw [IsoClassModel.finrank_code, freeFinrankBasis_finrank, freeLift_finrank_freeOf]
 
 end ObjectCode
 
