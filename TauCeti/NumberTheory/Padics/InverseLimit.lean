@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.NumberTheory.Padics.ProperSpace
 public import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.Topology.InverseSystem
 
 /-!
 # The p-adic integers as an inverse limit
@@ -129,9 +128,14 @@ end inverseLimit
 /-- The compatible families are cut out of the product of the discrete rings `ZMod (p ^ n)` by
 closed conditions. -/
 theorem isClosed_inverseLimit :
-    IsClosed (inverseLimit p : Set (∀ n : ℕ, ZMod (p ^ n))) :=
-  TauCeti.isClosed_setOf_forall_map_eq (f := fun _ _ _ ↦ ZMod.cast) fun _ _ _ ↦
-    continuous_of_discreteTopology
+    IsClosed (inverseLimit p : Set (∀ n : ℕ, ZMod (p ^ n))) := by
+  have hcarrier : (inverseLimit p : Set (∀ n : ℕ, ZMod (p ^ n))) =
+      ⋂ m, ⋂ n, ⋂ _ : m ≤ n, {x | (ZMod.cast (x n) : ZMod (p ^ m)) = x m} := by
+    ext x
+    simp only [SetLike.mem_coe, mem_inverseLimit_iff, Set.mem_iInter, Set.mem_ofPred_eq]
+  rw [hcarrier]
+  exact isClosed_iInter fun m ↦ isClosed_iInter fun n ↦ isClosed_iInter fun _ ↦
+    isClosed_eq (continuous_of_discreteTopology.comp (continuous_apply n)) (continuous_apply m)
 
 /-- The inverse limit of the finite rings `ZMod (p ^ n)` is compact. -/
 instance compactSpace_inverseLimit [NeZero p] : CompactSpace (inverseLimit p) :=

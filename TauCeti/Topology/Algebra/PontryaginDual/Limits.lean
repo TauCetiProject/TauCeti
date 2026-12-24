@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.PontryaginDual
-import TauCeti.Topology.InverseSystem
 
 /-!
 # Pontryagin duality for directed unions of open subgroups
@@ -145,9 +144,9 @@ theorem isClosedEmbedding_restrictPi_of_directed (hdir : Directed (· ≤ ·) H)
       hK.elim_directed_cover (fun i ↦ (H i : Set G)) hopen
         (by rw [hcover]; exact subset_univ _) hdir
   rw [range_restrictPi_of_directed H hdir hopen hSup]
-  -- For the order of `ι` by inclusion, `i ≤ j` is `H i ≤ H j` by definition.
-  let _ : Preorder ι := Preorder.lift H
-  exact TauCeti.isClosed_setOf_forall_map_eq fun _ _ h ↦
-    (map (TauCeti.ContinuousMonoidHom.subgroupInclusion h)).continuous
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun h ↦
+    isClosed_eq ((map (TauCeti.ContinuousMonoidHom.subgroupInclusion h)).continuous.comp
+      (continuous_apply j)) (continuous_apply i)
 
 end PontryaginDual

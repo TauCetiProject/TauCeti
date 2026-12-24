@@ -41,7 +41,7 @@ completion. -/
 def padicKummerCohomologyContinuousLinearEquiv (hp : IsUnit (p : K)) :
     continuousCohomology 1 (compactTateCoefficients p K) ≃L[ℤ_[p]]
       Additive (padicCompletionUnits p K) :=
-  (compactTateH1LimitContinuousLinearEquiv p K).trans
+  (compactTateH1LimitContinuousLinearEquiv p K hp).trans
     (padicKummerContinuousLinearEquiv p K hp).symm
 
 /-- The underlying linear equivalence of the topological comparison is

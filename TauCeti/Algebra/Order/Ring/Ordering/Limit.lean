@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Algebra.Order.Ring.Ordering.Basic
 import TauCeti.Topology.Compactness.InverseSystem
-import TauCeti.Topology.InverseSystem
 
 /-! # The space of orderings of a directed union of subfields
 
@@ -115,11 +114,10 @@ theorem mem_inverseLimit {p : ∀ i, OrderingSpace (S i)} :
 
 variable (S) in
 /-- The inverse limit of the spaces of orderings is closed in their product. -/
-theorem isClosed_inverseLimit : IsClosed (inverseLimit S) :=
-  -- For the order of `ι` by inclusion, `i ≤ j` is `S i ≤ S j` by definition, so that
-  -- `inverseLimit S` is by definition the set of compatible families.
-  let _ : Preorder ι := Preorder.lift S
-  isClosed_setOf_forall_map_eq fun _ _ h ↦ (comap (Subfield.inclusion h)).continuous
+theorem isClosed_inverseLimit : IsClosed (inverseLimit S) := by
+  simp only [inverseLimit, ofPred_forall]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun h ↦ isClosed_eq
+    ((comap (Subfield.inclusion h)).continuous.comp (continuous_apply j)) (continuous_apply i)
 
 /-- The restrictions of an ordering of `F` to the subfields `S i` form a compatible family. -/
 theorem comap_subtype_mem_inverseLimit (P : OrderingSpace F) :

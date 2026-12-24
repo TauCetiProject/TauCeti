@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Etale.Torsor.Tower.Basic
 import Mathlib.Data.Fintype.Order
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Compactness.InverseSystem
-import TauCeti.Topology.InverseSystem
 
 /-!
 # The profinite group of a finite étale torsor tower and its action on the colimit
@@ -112,8 +111,15 @@ theorem mem_limitSubgroup {g : ∀ i, T.G i} :
   (Iff.rfl)
 
 /-- The limit subgroup is closed in the product of the discrete groups `G i`. -/
-theorem isClosed_limitSubgroup : IsClosed (T.limitSubgroup : Set (∀ i, T.G i)) :=
-  isClosed_setOf_forall_map_eq fun _ _ h ↦ continuous_of_discreteTopology (f := T.π h)
+theorem isClosed_limitSubgroup : IsClosed (T.limitSubgroup : Set (∀ i, T.G i)) := by
+  have : (T.limitSubgroup : Set (∀ i, T.G i)) =
+      ⋂ (i) (j) (h : i ≤ j), {g | T.π h (g j) = g i} := by
+    ext g
+    simp
+  rw [this]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun h ↦
+    isClosed_eq ((continuous_of_discreteTopology (f := T.π h)).comp (continuous_apply j))
+      (continuous_apply i)
 
 /-- The limit subgroup is compact, as a closed subset of a product of finite discrete groups. -/
 instance : CompactSpace T.limitSubgroup :=
@@ -186,11 +192,21 @@ group. -/
 theorem hasBasis_nhds_one :
     (𝓝 (1 : T.group)).HasBasis (fun _ : T.ι ↦ True)
       fun i ↦ ((T.toLevelGroup i).toMonoidHom.ker : Set T.group) := by
-  refine (T.isEmbedding_pi_toLevelGroup.isInducing.hasBasis_nhds_of_forall_map_eq
-    (f := fun _ _ h ↦ T.π h) (fun _ _ h g ↦ T.π_toLevelGroup h g) 1).congr
-      (fun _ ↦ Iff.rfl) fun i _ ↦ ?_
-  ext g
-  simp [MonoidHom.mem_ker]
+  refine ⟨fun s ↦ ⟨fun hs ↦ ?_, fun ⟨i, _, hi⟩ ↦
+    Filter.mem_of_superset ((T.isOpen_ker_toLevelGroup i).mem_nhds (one_mem _)) hi⟩⟩
+  -- A neighbourhood of `1` contains the compatible families agreeing with `1` on a finite set
+  -- `I` of indices, hence the kernel of the projection to any upper bound of `I`.
+  rw [T.isEmbedding_pi_toLevelGroup.isInducing.nhds_eq_comap, Filter.mem_comap] at hs
+  obtain ⟨t, ht, hts⟩ := hs
+  rw [nhds_pi, Filter.mem_pi] at ht
+  obtain ⟨I, hI, u, hu, hut⟩ := ht
+  obtain ⟨j, hj⟩ := hI.bddAbove
+  refine ⟨j, trivial, fun g hg ↦ hts (hut fun i hi ↦ ?_)⟩
+  have hg : T.toLevelGroup j g = 1 := MonoidHom.mem_ker.mp hg
+  have h1 := mem_of_mem_nhds (hu i)
+  rw [map_one] at h1
+  dsimp only
+  rwa [← T.π_toLevelGroup (hj hi), hg, map_one]
 
 /-- **Locally constant functions on the limit group come from a level.** A locally constant
 function on the limit group `G = lim_i G i` factors through the projection to some `G i`. -/
