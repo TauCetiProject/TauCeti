@@ -40,9 +40,11 @@ largest variance. Then
   `P(‖f‖ - E‖f‖ > u) ≤ exp (-u² / (2 σ_T²))` holds
   (`ProbabilityTheory.IsGaussianProcess.measure_lt_iSup_sub_integral_le`).
 
-For a centred field `σ_T² = sup_T E f(t)²`, and the three results together are the Borell–TIS
-theorem of Adler and Taylor. The bound involves only the largest variance: it does not depend on
-the size of `T`, which enters only through the mean `E‖f‖`. The lower tail
+For a centred field, `σ_T² = sup_T E f(t)²` and the second moments are bounded
+(`ProbabilityTheory.IsGaussianProcess.bddAbove_range_integral_sq`).
+`ProbabilityTheory.IsGaussianProcess.borell_tis_mean` combines integrability of the supremum,
+boundedness of the second moments and the upper tail bound in the mean form of Adler and
+Taylor's Borell–TIS theorem. The size of `T` enters only through the mean `E‖f‖`. The lower tail
 `P(‖f‖ - E‖f‖ < -u)` obeys the same bound, by `ProbabilityTheory.HasSubgaussianMGF.neg`. Without
 centring, bounded variances do not follow from paths bounded above: `f t = t ξ - t²` on `ℕ`, with
 `ξ` standard normal, has `sup_t f t ≤ ξ² / 4` and `Var f(t) = t²`.
@@ -58,9 +60,13 @@ the finite-dimensional law of the field; its tail form for Gaussian vectors is
 If the paths are almost surely bounded in absolute value, so that `sup_T |f|` is almost surely
 finite, then the variances are bounded even without centring; this needs only Gaussian marginals
 (`ProbabilityTheory.bddAbove_range_variance_of_bddAbove_abs`). For a Gaussian field on a countable
-set, `E exp (α (sup_T |f|)²) < ∞` for every `α` with `2 σ_T² α < 1`
-(`ProbabilityTheory.IsGaussianProcess.integrable_exp_mul_sq_iSup_abs`), the exponential square
-integrability of Adler and Taylor's Theorem 2.1.2.
+set, any nonnegative upper bound on the variances serves as a sub-Gaussian proxy for both
+`sup_T f - E sup_T f` and `sup_T |f| - E sup_T |f|`, even without centring the field
+(`ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_iSup_sub_integral_of_variance_le` and
+`ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_iSup_abs_sub_integral`).
+The exponential square bound `E exp (α (sup_T |f|)²) < ∞` holds for every `α` with `2 σ_T² α < 1`
+(`ProbabilityTheory.IsGaussianProcess.integrable_exp_mul_sq_iSup_abs`) and hence for some `α > 0`
+(`ProbabilityTheory.IsGaussianProcess.exists_integrable_exp_sq_iSup_abs`).
 
 On an uncountable index set the three Borell–TIS results above, for `‖f‖ = sup_T f`, hold for a
 field with almost surely continuous paths on a separable topological space
@@ -70,7 +76,9 @@ field with almost surely continuous paths on a separable topological space
 agrees almost surely with the supremum over a countable dense set, to which the countable results
 apply, and for a centred field `ProbabilityTheory.IsGaussianProcess.bddAbove_range_variance`
 bounds the variances on all of `T`. No first countability is needed: `Dense.ciSup'` compares the
-two suprema of a continuous path directly.
+two suprema of a continuous path directly. For a centred field,
+`ProbabilityTheory.IsGaussianProcess.borell_tis_of_continuous` combines the three conclusions
+of the mean form on a separable space.
 
 ## Implementation notes
 
