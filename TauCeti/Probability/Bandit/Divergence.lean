@@ -10,7 +10,6 @@ public import TauCeti.Probability.Bandit.Stochastic
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.BretagnolleHuber
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
-import TauCeti.Probability.Kernel.IonescuTulcea.Maps
 
 /-!
 # The divergence decomposition for bandits
@@ -26,9 +25,14 @@ For two stochastic bandits `ν` and `ν'` with finitely many arms this is the **
 decomposition** `TauCeti.Bandit.klDiv_map_restrict_banditLaw`: the relative entropy of the laws of
 the first `n` rounds is `∑ a, E_ν[pullCount a n] * klDiv (ν a) (ν' a)`, in `ℝ≥0∞` and with no
 finiteness hypothesis. Combined with the Bretagnolle–Huber inequality it gives the
-**two-bandit inequality** `TauCeti.Bandit.half_exp_neg_le_measureReal_add_measureReal_compl`: no
-event of the first `n` rounds can be unlikely under both bandits unless the decomposition is
-large. These are the first step of the lower bounds for regret.
+**two-bandit inequality** `TauCeti.Bandit.half_exp_neg_le_measureReal_add_measureReal_compl`: an
+event of the first `n` rounds cannot be unlikely under the first bandit while its complement is
+unlikely under the second, unless the decomposition is large. These are the first step of the
+lower bounds for regret.
+
+The induction in `TauCeti.Bandit.klDiv_map_frestrictLe_envLaw`, which splits off the last round of
+the history and applies the chain rule, follows the proof of `TauCeti.Probability.klDiv_chainPath`
+for the paths of a Markov chain.
 
 ## References
 
@@ -49,7 +53,7 @@ variable {ι : Type*} [MeasurableSpace ι]
 
 section Env
 
-variable [MeasurableSpace.CountablyGenerated ι] (ρ ρ' : ℕ → Kernel ι ℝ)
+variable (ρ ρ' : ℕ → Kernel ι ℝ)
   [∀ t, IsMarkovKernel (ρ t)] [∀ t, IsMarkovKernel (ρ' t)] (π : Policy ι)
 
 /-- **Divergence decomposition for the law of the interaction.** For one policy and two
@@ -83,8 +87,8 @@ theorem klDiv_map_frestrictLe_envLaw (n : ℕ) :
       Measure.map_map e.measurable (measurable_frestrictLe _), he,
       envLaw_map_history_arm_reward_succ, envLaw_map_history_arm_reward_succ,
       klDiv_compProd_eq_add_lintegral, envLaw_map_history_arm_succ, envLaw_map_history_arm_succ,
-      klDiv_compProd_eq_add_lintegral, ih]
-    simp only [klDiv_self, lintegral_zero, add_zero, Kernel.prodMkLeft_apply]
+      klDiv_compProd_left, ih]
+    simp only [Kernel.prodMkLeft_apply]
     rw [← envLaw_map_history_arm_succ ρ π n, sum_range_succ _ (n + 1)]
     exact congrArg _ (lintegral_map ((Kernel.measurable_klDiv _ _).comp measurable_snd)
       (by fun_prop))
@@ -93,14 +97,12 @@ end Env
 
 section Bandit
 
-variable [Countable ι] [MeasurableSingletonClass ι] [DecidableEq ι] [Fintype ι]
-  (ν ν' : ι → ProbabilityMeasure ℝ) (π : Policy ι)
+variable [MeasurableSingletonClass ι] (ν ν' : ι → ProbabilityMeasure ℝ) (π : Policy ι)
 
-omit [DecidableEq ι] [Fintype ι] in
 /-- The relative entropy of the laws of the first `n` rounds under two stochastic bandits is the
 sum over the rounds `t < n` of the expected relative entropy of the reward laws of the arm of
 round `t`, under the first bandit. -/
-private theorem klDiv_map_restrict_banditLaw_eq_sum_range (n : ℕ) :
+private theorem klDiv_map_restrict_banditLaw_eq_sum_range [Countable ι] (n : ℕ) :
     klDiv ((banditLaw ν π).map (Finset.restrict (range n)))
         ((banditLaw ν' π).map (Finset.restrict (range n))) =
       ∑ t ∈ range n, ∫⁻ ω, klDiv (ν (ω t).1 : Measure ℝ) (ν' (ω t).1) ∂banditLaw ν π := by
@@ -115,21 +117,14 @@ private theorem klDiv_map_restrict_banditLaw_eq_sum_range (n : ℕ) :
       klDiv_self, range_zero, sum_empty]
   | succ n =>
     -- The first `n + 1` rounds are the history through round `n`, read in another order.
-    have hsub : range (n + 1) ⊆ Iic n := (Nat.range_succ_eq_Iic n).subset
-    have hsup : Iic n ⊆ range (n + 1) := (Nat.range_succ_eq_Iic n).symm.subset
     -- `frestrictLe n` is by definition the restriction to `Iic n`.
     have hIic : (Finset.restrict (Iic n) : (ℕ → ι × ℝ) → _) = frestrictLe n := (rfl)
-    have hle (P P' : Measure (ℕ → ι × ℝ)) [IsFiniteMeasure P] [IsFiniteMeasure P']
-        {s t : Finset ℕ} (hst : s ⊆ t) :
-        klDiv (P.map (Finset.restrict s)) (P'.map (Finset.restrict s)) ≤
-          klDiv (P.map (Finset.restrict t)) (P'.map (Finset.restrict t)) := by
-      rw [← Finset.restrict₂_comp_restrict hst,
-        ← Measure.map_map (Finset.measurable_restrict₂ hst) (Finset.measurable_restrict t),
-        ← Measure.map_map (Finset.measurable_restrict₂ hst) (Finset.measurable_restrict t)]
-      exact klDiv_map_le _ _ (Finset.measurable_restrict₂ hst)
-    rw [le_antisymm (hle _ _ hsub) (hle _ _ hsup), hIic, banditLaw_def, banditLaw_def,
-      klDiv_map_frestrictLe_envLaw]
+    rw [congrArg (fun s : Finset ℕ ↦ klDiv ((banditLaw ν π).map (Finset.restrict s))
+        ((banditLaw ν' π).map (Finset.restrict s))) (Nat.range_succ_eq_Iic n), hIic,
+      banditLaw_def, banditLaw_def, klDiv_map_frestrictLe_envLaw]
     simp only [rewardKernel_apply]
+
+variable [DecidableEq ι] [Fintype ι]
 
 /-- **Divergence decomposition.** For two stochastic bandits `ν` and `ν'` on finitely many arms
 and one policy `π`, the relative entropy of the laws of the first `n` rounds is the sum over the
@@ -143,10 +138,9 @@ theorem klDiv_map_restrict_banditLaw (n : ℕ) :
   have hg : Measurable fun a : ι ↦ klDiv (ν a : Measure ℝ) (ν' a) := measurable_of_countable _
   have hpt (ω : ℕ → ι × ℝ) : ∑ t ∈ range n, klDiv (ν (ω t).1 : Measure ℝ) (ν' (ω t).1) =
       ∑ a, (pullCount a n ω : ℝ≥0∞) * klDiv (ν a : Measure ℝ) (ν' a) := by
-    simp_rw [pullCount_eq_sum, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, sum_mul,
-      ite_mul, one_mul, zero_mul]
-    rw [sum_comm]
-    simp
+    simpa only [sum_const, nsmul_eq_mul, pullCount_eq_phaseCount, phaseCount_def,
+      range_eq_Ico] using (Finset.sum_fiberwise' (range n) (fun t ↦ (ω t).1)
+        (fun a ↦ klDiv (ν a : Measure ℝ) (ν' a))).symm
   rw [klDiv_map_restrict_banditLaw_eq_sum_range]
   calc ∑ t ∈ range n, ∫⁻ ω, klDiv (ν (ω t).1 : Measure ℝ) (ν' (ω t).1) ∂banditLaw ν π
       = ∫⁻ ω, ∑ t ∈ range n, klDiv (ν (ω t).1 : Measure ℝ) (ν' (ω t).1) ∂banditLaw ν π :=
