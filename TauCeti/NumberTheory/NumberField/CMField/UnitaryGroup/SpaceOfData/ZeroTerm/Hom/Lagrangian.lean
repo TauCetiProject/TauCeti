@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Lagrangian
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
+import TauCeti.MeasureTheory.Measure.Haar.Basic
 
 /-!
 # Zero terms along Lagrangians
@@ -44,6 +45,8 @@ probability measure.
   same Lagrangian have the same value at `0`.
 * `Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero`: the zero term along `L` is the value at `0`
   of every complete splitting whose Lagrangian is `L`.
+* `Matrix.CompleteSplitting.hasSum_mixedValue_standard`: for the standard definite space `T`,
+  `θ(f)` is the sum of the values `f[ξ]` over the rational matrices `ξ`.
 
 ## Provenance
 
@@ -55,6 +58,11 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 canonical ones; here the form `θ` on `Hom(V, T)` and the measure of `mixedValue` are parameters,
 `Hom(0, T)` is read through evaluation at its point, and the adelic matrix `X` is given by its
 archimedean and finite components.
+
+`Matrix.CompleteSplitting.hasSum_mixedValue_standard` is a step of
+`New.SiegelWeil.siegel_weil_one_vector` in `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (Apache 2.0), which descends from grh-lean.
 -/
 
 public section
@@ -100,6 +108,29 @@ theorem mixedValue_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p �
   rw [mixedValue_def, mixedValue_def, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, IsotropicSplitting.homSlice_apply,
     IsotropicSplitting.homSlice_zero, IsotropicSplitting.copy_kCoord]
+
+section Standard
+
+variable {θ' : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s) →L[ℂ] ℂ}
+
+/-- **The theta functional is the sum of the values at the rational matrices**, for the standard
+definite space: `θ(f) = ∑_{ξ ∈ E^{n′ × p}} f[ξ]`. -/
+theorem hasSum_mixedValue_standard [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+    (hθ' : IsLatticeInvariant (V.hom (FramedHermitianSpace.standard E n')).rationalVectors θ')
+    {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+    (f : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s)) :
+    HasSum (fun ξ : Matrix n' p E ↦ P.mixedValue (FramedHermitianSpace.standard E n') W μ θ'
+      (ξ.map (algebraMap E _), ξ.map (algebraMap E _)) f) (θ' f) := by
+  let ν₀ : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
+    ((FramedHermitianSpace.standard E Empty).hom
+      (FramedHermitianSpace.standard E n')).rationalVectors.range) :=
+      Measure.addHaarMeasure ⊤
+  have : IsProbabilityMeasure ν₀ := Measure.isProbabilityMeasure_addHaarMeasure_top
+  simpa [mixedValue_def, frame_standard] using
+    (P.copy rfl gram_standard).hasSum_apply_homSlice (FramedHermitianSpace.standard E n') W μ
+      hθ' h₄ h₇ (isThetaFunctional_evalCLM_zero ν₀) f
+
+end Standard
 
 variable [IsFiniteMeasure μ] {θ} (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
 

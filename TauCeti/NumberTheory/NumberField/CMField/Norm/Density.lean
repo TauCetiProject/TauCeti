@@ -180,18 +180,15 @@ theorem normDensity_comp_equiv {ι' : Type*} [Fintype ι'] (μ : Measure 𝔸ᶠ
     normDensity E μ (fun y ↦ Φ₀ (y ∘ e)) α = normDensity E μ Φ₀ α := by
   rw [normDensity_def, normDensity_def]
   refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  have hmp := measurePreserving_piCongrLeft (fun _ : ι' ↦ μ) e
+  have hmp : MeasurePreserving (fun x : ι' → 𝔸ᶠ[E] ↦ fun i ↦ x (e i))
+      (Measure.pi fun _ ↦ μ) (Measure.pi fun _ ↦ μ) :=
+    measurePreserving_pi_comp_equiv (fun _ ↦ μ) e
   dsimp only
-  rw [← hmp.integral_comp']
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  have hx (i : ι) : MeasurableEquiv.piCongrLeft (fun _ : ι' ↦ 𝔸ᶠ[E]) e x (e i) = x i :=
-    MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : ι' ↦ 𝔸ᶠ[E]) e x i
-  have hcomp : (MeasurableEquiv.piCongrLeft (fun _ : ι' ↦ 𝔸ᶠ[E]) e x) ∘ e = x := funext hx
-  have hdot : star (MeasurableEquiv.piCongrLeft (fun _ : ι' ↦ 𝔸ᶠ[E]) e x) ⬝ᵥ
-      MeasurableEquiv.piCongrLeft (fun _ : ι' ↦ 𝔸ᶠ[E]) e x = star x ⬝ᵥ x := by
-    simp only [dotProduct, Pi.star_apply]
-    rw [← e.sum_comp]
-    simp only [hx]
-  simp only [hcomp, hdot]
+  rw [← hmp.integral_comp
+    (MeasurableEquiv.arrowCongr' e.symm (MeasurableEquiv.refl _)).measurableEmbedding]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  have hdot : star (fun i ↦ y (e i)) ⬝ᵥ (fun i ↦ y (e i)) = star y ⬝ᵥ y :=
+    comp_equiv_dotProduct_comp_equiv (star y) y e
+  simp only [hdot, Function.comp_def]
 
 end MeasureTheory.Measure

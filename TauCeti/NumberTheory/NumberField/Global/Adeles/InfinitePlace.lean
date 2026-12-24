@@ -9,6 +9,8 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.NumberTheory.NumberField.InfiniteAdeleRing
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Data.Matrix.Basic
 
 /-!
@@ -37,6 +39,7 @@ adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`)
 
 * `TauCeti.infiniteAdeleToComplex_comp_algebraMap`: on `K`, the map at `w` is `w.embedding`, with
   the pointwise form `NumberField.InfiniteAdeleRing.extensionEmbedding_algebraMap_apply`.
+* `TauCeti.infiniteAdeleToComplex_invOf_two`: `⅟2` reads as `2⁻¹` at every infinite place.
 * `Matrix.ext_map_infiniteAdeleToComplex`: matrices over `K_∞` are determined by their images in
   `ℂ` at the infinite places.
 * `Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm`: the matrix over `K_∞`
@@ -89,6 +92,11 @@ theorem infiniteAdeleToComplex_comp_algebraMap (w : InfinitePlace K) :
   ext x
   rw [RingHom.comp_apply, infiniteAdeleToComplex_apply, InfiniteAdeleRing.algebraMap_apply,
     InfinitePlace.Completion.extensionEmbedding_coe, WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
+
+/-- At an infinite place, `⅟2` reads as `2⁻¹`. -/
+theorem infiniteAdeleToComplex_invOf_two [Invertible (2 : K)] (w : InfinitePlace K) :
+    infiniteAdeleToComplex K w (⅟2 : InfiniteAdeleRing K) = 2⁻¹ :=
+  eq_inv_of_mul_eq_one_right (two_mul_map_invOf_two (infiniteAdeleToComplex K w))
 
 /-- Matrices over the infinite adeles are equal when their images in `ℂ` at every infinite place
 are. -/

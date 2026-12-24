@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 
 /-!
@@ -15,21 +15,21 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 Let `E` be a CM field and `G_f` the finite adelic unitary group of the standard definite form of
 rank `n′`. For a function `Φ₀` on `𝔸_f^{n′}` and `α ∈ E`, the **sum over the rational vectors of
 norm `α`** is the function `σ(g) = ∑_{x ∈ E^{n′}, x* x = α} Φ₀(g⁻¹ x)` on `G_f`, the function
-whose class sum Siegel's formula computes
-(`ShortGRH/SiegelWeilAndRallisFormulasOnUnitaryGroups` §3.3 (a)).
-This file defines it, with its analogue for `n′ × p` matrices with `ξ* ξ = α`, and shows that it
-is left invariant under the rational points and right invariant under the elements fixing `Φ₀`.
+whose class sum Siegel's formula computes. This file defines it, with its analogue for `n′ × p`
+matrices with `ξ* ξ = α`, and shows that both are left invariant under the rational points and
+right invariant under the elements fixing `Φ₀`.
 
 ## Main definitions
 
 * `TauCeti.normVectorSum`: `σ(g) = ∑_{x* x = α} Φ₀(g⁻¹ x)`.
 * `TauCeti.normMatrixSum`: `g ↦ ∑_{ξ* ξ = α} Φ₀(g⁻¹ ξ)` over the rational `n′ × p` matrices.
-* `TauCeti.matrixNorm`: the norm `ξ* ξ ∈ E⁺` of a rational `n′ × 1` matrix.
 
 ## Main results
 
 * `TauCeti.normMatrixSum_mul_left`, `TauCeti.normMatrixSum_mul_right`: the invariances.
 * `TauCeti.normVectorSum_eq_normMatrixSum`: vectors are `n′ × 1` matrices.
+* `TauCeti.normVectorSum_mul_left`, `TauCeti.normVectorSum_mul_right`: the invariances of the
+  sum over vectors.
 
 ## Attribution
 
@@ -51,7 +51,7 @@ namespace TauCeti
 
 open FramedHermitianSpace
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 section Matrices
 
@@ -85,8 +85,6 @@ theorem normMatrixSum_mul_left (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (α : 
   rw [finiteRationalPoints_def, MonoidHom.mem_range] at hγ
   obtain ⟨γ₀, rfl⟩ := hγ
   classical
-  have hγ₀ : star ((γ₀ : GL n' E) : Matrix n' n' E) * ((γ₀ : GL n' E) : Matrix n' n' E) = 1 := by
-    simpa using mem_unitaryGroupOf_iff.1 γ₀.property
   -- reindex by `ξ ↦ γ₀ ξ`
   let e : Matrix n' p E ≃ Matrix n' p E :=
     { toFun := fun ξ ↦ ((γ₀ : GL n' E) : Matrix n' n' E) * ξ
@@ -96,9 +94,7 @@ theorem normMatrixSum_mul_left (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (α : 
   rw [normMatrixSum_def, normMatrixSum_def, ← e.tsum_eq]
   refine tsum_congr fun ξ ↦ ?_
   have hn : (e ξ)ᴴ * e ξ = ξᴴ * ξ := by
-    simp only [e, Equiv.coe_fn_mk, conjTranspose_mul, Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc _ ((γ₀ : GL n' E) : Matrix n' n' E), ← star_eq_conjTranspose, hγ₀,
-      Matrix.one_mul]
+    simpa [e, Matrix.mul_assoc] using unitaryGroupOf.conjTranspose_mul_mul_mul_self γ₀ ξ
   have hX : (((((FramedHermitianSpace.standard E n').finiteRationalEmbedding γ₀ * g :
       finiteAdelicUnitaryGroup E n') : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
         (e ξ).map (algebraMap E 𝔸ᶠ[E]) =
@@ -108,9 +104,7 @@ theorem normMatrixSum_mul_left (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (α : 
       coe_finiteRationalEmbedding, frame_standard, Prod.snd_one, inv_one, one_mul, mul_one,
       Matrix.map_mul, Matrix.mul_assoc]
     congr 1
-    rw [← Matrix.mul_assoc, show ((γ₀ : GL n' E) : Matrix n' n' E).map (algebraMap E 𝔸ᶠ[E]) =
-      ((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ₀ : GL n' E) : GL n' 𝔸ᶠ[E]) :
-        Matrix n' n' 𝔸ᶠ[E]) from rfl, Units.inv_mul, Matrix.one_mul]
+    rw [← Matrix.mul_assoc, ← GeneralLinearGroup.val_map_apply, Units.inv_mul, Matrix.one_mul]
   rw [hn, hX]
 
 /-- The sum over the rational matrices of norm `α` is right invariant under every element
@@ -158,57 +152,41 @@ theorem normVectorSum_eq_normMatrixSum (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α
     normVectorSum n' Φ₀ α g = normMatrixSum n' Unit (fun y ↦ Φ₀ fun i ↦ y (i, ())) α g := by
   classical
   let e : (n' → E) ≃ Matrix n' Unit E :=
-    { toFun := fun x i _ ↦ x i
-      invFun := fun ξ i ↦ ξ i ()
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-  have he (x : n' → E) (i : n') (j : Unit) : e x i j = x i := rfl
-  have hiff (x : n' → E) : (e x)ᴴ * e x = α • (1 : Matrix Unit Unit E) ↔ star x ⬝ᵥ x = α := by
-    constructor
-    · intro h
-      simpa [he, Matrix.mul_apply, dotProduct] using congrFun (congrFun h ()) ()
-    · intro h
-      ext i j
-      simp [he, Matrix.mul_apply, dotProduct, ← h]
-  rw [normVectorSum_def]
-  rw [normMatrixSum_def, ← e.tsum_eq]
+    ((Matrix.colEquiv n' Unit E).trans (Equiv.funUnique Unit (n' → E))).symm
+  have he (x : n' → E) : e x = replicateCol Unit x := by
+    ext i j
+    rfl
+  rw [normVectorSum_def, normMatrixSum_def, ← e.tsum_eq]
   refine tsum_congr fun x ↦ ?_
-  simp only [hiff]
+  simp only [he, conjTranspose_replicateCol_mul_replicateCol, smul_left_inj one_ne_zero]
   split_ifs
-  · congr 1
+  · refine congrArg Φ₀ (funext fun i ↦ ?_)
+    rw [mulVec, Matrix.mul_apply]
+    simp [dotProduct]
   · rfl
 
+/-- The sum over the rational vectors of norm `α` is left invariant under the rational points of
+the standard space. -/
+theorem normVectorSum_mul_left (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α : E)
+    {γ : finiteAdelicUnitaryGroup E n'}
+    (hγ : γ ∈ (FramedHermitianSpace.standard E n').finiteRationalPoints)
+    (g : finiteAdelicUnitaryGroup E n') :
+    normVectorSum n' Φ₀ α (γ * g) = normVectorSum n' Φ₀ α g := by
+  rw [normVectorSum_eq_normMatrixSum, normVectorSum_eq_normMatrixSum, normMatrixSum_mul_left _ _ hγ]
+
+/-- The sum over the rational vectors of norm `α` is right invariant under every element
+fixing `Φ₀`. -/
+theorem normVectorSum_mul_right (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α : E)
+    {k : finiteAdelicUnitaryGroup E n'}
+    (hk : ∀ x : n' → 𝔸ᶠ[E], Φ₀ ((((k : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *ᵥ x) =
+      Φ₀ x)
+    (g : finiteAdelicUnitaryGroup E n') :
+    normVectorSum n' Φ₀ α (g * k) = normVectorSum n' Φ₀ α g := by
+  classical
+  rw [normVectorSum_def, normVectorSum_def]
+  refine tsum_congr fun x ↦ ?_
+  simp only [Subgroup.coe_mul, _root_.mul_inv_rev, Units.val_mul, ← mulVec_mulVec, hk]
+
 end Vectors
-
-section Norm
-
-variable {n' : Type*} [Fintype n']
-
-/-- The **norm `ξ* ξ` of a rational `n′ × 1` matrix**, as an element of `E⁺`. -/
-def matrixNorm {p : Type*} [Unique p] (ξ : Matrix n' p E) : maximalRealSubfield E :=
-  ⟨(ξᴴ * ξ) default default, (IsCMField.complexConj_eq_self_iff (K := E) _).1 (by
-    rw [← IsCMField.star_eq_complexConj]
-    exact (isHermitian_conjTranspose_mul_self ξ).apply default default)⟩
-
-/-- The norm of a rational `n′ × 1` matrix `ξ` is the entry of `ξ* ξ`. -/
-theorem coe_matrixNorm {p : Type*} [Unique p] (ξ : Matrix n' p E) :
-    (matrixNorm ξ : E) = (ξᴴ * ξ) default default :=
-  (rfl)
-
-/-- `ξ* ξ` is the scalar `α` exactly when the norm of `ξ` is `α`. -/
-theorem conjTranspose_mul_self_eq_smul_one_iff {p : Type*} [DecidableEq p] [Unique p]
-    (ξ : Matrix n' p E) (α : maximalRealSubfield E) :
-    ξᴴ * ξ = (α : E) • (1 : Matrix p p E) ↔ matrixNorm ξ = α := by
-  rw [← Subtype.coe_inj, coe_matrixNorm]
-  constructor
-  · intro h
-    rw [h]
-    simp
-  · intro h
-    ext i j
-    rw [Subsingleton.elim i default, Subsingleton.elim j default, h]
-    simp
-
-end Norm
 
 end TauCeti

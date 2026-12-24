@@ -109,7 +109,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
   of an infinite adele, and `TauCeti.infiniteAdeleToComplex_star`,
   `Matrix.map_star_infiniteAdeleToComplex`: read in `ℂ` at an infinite place
   (`TauCeti.infiniteAdeleToComplex`), conjugation of infinite adeles and of matrices over them is
-  complex conjugation.
+  complex conjugation, and `TauCeti.infiniteAdeleToComplex_algebraMap_maximalRealSubfield`: an
+  element `β` of `E⁺` reads as the real number `Re Φ_w(β)`.
 * `TauCeti.CMType.completionEmbedding_star_apply`,
   `TauCeti.CMType.infiniteAdeleToComplex_algebraMap`, `TauCeti.CMType.infiniteAdeleToComplex_star`,
   `TauCeti.CMType.infiniteAdeleHomeomorphPi`, `TauCeti.CMType.ext_map_infiniteAdeleToComplex`: read
@@ -132,6 +133,9 @@ That complex conjugation preserves `Ô` (`NumberField.IsCMField.star_mem_integra
 `exists_idele_val_mul_star_eq_inv` in `src/Lib/ClassField/Grunwald.lean` of the community Riemann
 Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
 `bc0e48a9c6`, Apache 2.0), which descends from grh-lean.
+`TauCeti.infiniteAdeleToComplex_algebraMap_maximalRealSubfield` is a step of
+`integral_gaussian_fourierCoeff_eq_mul_normDensity` in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of the same repository at that commit.
 -/
 
 public section
@@ -767,6 +771,16 @@ theorem _root_.TauCeti.infiniteAdeleToComplex_star (w : InfinitePlace E) (a : In
     TauCeti.infiniteAdeleToComplex E w (star a) = star (TauCeti.infiniteAdeleToComplex E w a) := by
   simpa only [TauCeti.infiniteAdeleToComplex_apply, starRingEnd_apply] using
     extensionEmbedding_star_apply a w
+
+/-- At an element `β` of `E⁺`, the component at `w` is the real number `Re Φ_w(β)`. -/
+theorem _root_.TauCeti.infiniteAdeleToComplex_algebraMap_maximalRealSubfield
+    (β : maximalRealSubfield E) (w : InfinitePlace E) :
+    TauCeti.infiniteAdeleToComplex E w (algebraMap E (InfiniteAdeleRing E) β) =
+      ((w.embedding (β : E)).re : ℂ) := by
+  rw [TauCeti.infiniteAdeleToComplex_apply, extensionEmbedding_algebraMap_apply]
+  have h := complexEmbedding_complexConj (K := E) w.embedding β
+  rw [complexConj_apply_eq_self] at h
+  exact ((Complex.conj_eq_iff_re).1 h.symm).symm
 
 variable (E) in
 /-- **Real infinite adeles of a CM field are self-adjoint**: complex conjugation fixes them. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.NumberTheory.NumberField.CMField.Trace
 import TauCeti.NumberTheory.NumberField.Discriminant.QuadraticExtension
@@ -155,15 +156,13 @@ maximal real subfield**: `i` is a unit with `conj i = -i`, and the Gauss period
 theorem differentIdeal_eq_top_of_isPrimitiveRoot {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
     (h₇ : IsPrimitiveRoot ζ₇ 7) :
     differentIdeal (𝓞 (maximalRealSubfield E)) (𝓞 E) = ⊤ := by
-  obtain ⟨i, rfl⟩ : ∃ i : 𝓞 E, (i : E) = ζ₄ := ⟨⟨ζ₄, h₄.isIntegral (by norm_num)⟩, rfl⟩
-  obtain ⟨η, rfl⟩ : ∃ η : 𝓞 E, (η : E) = ζ₇ := ⟨⟨ζ₇, h₇.isIntegral (by norm_num)⟩, rfl⟩
-  replace h₄ := h₄.of_map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 E) E)
-  replace h₇ := h₇.of_map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 E) E)
-  have hi : i ^ 2 = -1 := (h₄.pow (by norm_num) (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right
+  have hi : h₄.toInteger ^ 2 = -1 :=
+    (h₄.toInteger_isPrimitiveRoot.pow (by norm_num)
+      (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right
   exact differentIdeal_eq_top_of_add_ringOfIntegersComplexConj_eq_one
-    ⟨⟨i, -i, by linear_combination -hi, by linear_combination -hi⟩, rfl⟩
+    (h₄.toInteger_isPrimitiveRoot.isUnit (by norm_num))
     (ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one hi)
-    (add_eq_one_and_mul_eq_two_of_isPrimitiveRoot_seven h₇).1
+    (add_eq_one_and_mul_eq_two_of_isPrimitiveRoot_seven h₇.toInteger_isPrimitiveRoot).1
 
 /-- For a CM field containing primitive fourth and seventh roots of unity,
 `√|d_{E⁺}| = |D_E|^{1/4}`, as `|D_E| = d_{E⁺}²`. -/
