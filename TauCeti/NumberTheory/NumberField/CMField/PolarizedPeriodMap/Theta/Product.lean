@@ -97,11 +97,10 @@ theorem IsThetaTorus.isRiemannTuple (hx : x.IsThetaTorus) {a b : K → 𝓞 E}
     IsRiemannTuple (fun _ ↦ x.form) (D.paddedNorm • x.form)
       (fun k ↦ x.scalarAction (algebraMap (𝓞 E) E (a k)))
       (fun k ↦ x.scalarAction (algebraMap (𝓞 E) E (b k)) w) := by
-  let : Star (𝓞 E) := ⟨IsCMField.ringOfIntegersComplexConj E⟩
-  have hs (c : 𝓞 E) : star c = IsCMField.ringOfIntegersComplexConj E c := rfl -- the local star
   refine .of_sum_star_mul (F := x.scalarAction.comp (algebraMap (𝓞 E) E))
     (fun c u v ↦ (hx.form_scalarAction c u v).trans ?_) ha hb w
-  simp only [RingHom.comp_apply, hs, ← RingOfIntegers.coe_eq_algebraMap,
+  simp only [RingHom.comp_apply, IsCMField.star_eq_ringOfIntegersComplexConj,
+    ← RingOfIntegers.coe_eq_algebraMap,
     IsCMField.coe_ringOfIntegersComplexConj, IsCMField.star_eq_complexConj]
 
 /-- **Theta products are theta functions.** Let `x` be a theta torus, `ϑ` a theta function of

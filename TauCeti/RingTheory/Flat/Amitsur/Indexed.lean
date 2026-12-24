@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Flat.Amitsur.Complex
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.RingTheory.PiTensorProduct.FiberwiseMul
+import Mathlib.Algebra.Category.ModuleCat.Abelian
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -15,6 +16,12 @@ import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 An iterated cochain identifies with an indexed tensor power tensored with the
 coefficient module. The alternating differential inserts a unit in each slot.
+
+Consequently, a cochain complex of abelian groups with termwise identifications with these
+indexed tensor cochains, intertwining its differential with
+`TauCeti.Amitsur.indexedDifferential`, is the Amitsur complex
+(`TauCeti.Amitsur.complexIsoOfIndexedTensorIso`), and so it is exact in positive degrees for a
+faithfully flat algebra (`TauCeti.Amitsur.exactAt_succ_of_indexedTensorIso`).
 -/
 
 public noncomputable section
@@ -91,6 +98,13 @@ theorem differential_pureCochain (n : ℕ) (a : Fin (n + 1) → S) (m : M) :
 def tensorPowerEquiv (n : ℕ) : cochain (R := R) S R n ≃ₗ[R] (⨂[R] _ : Fin (n + 1), S) :=
   (indexedTensorEquiv (R := R) S R n).trans (TensorProduct.rid R _)
 
+/-- The tensor power equivalence is the indexed tensor equivalence followed by the right
+unitor. -/
+theorem tensorPowerEquiv_def (n : ℕ) :
+    tensorPowerEquiv (R := R) S n = (indexedTensorEquiv (R := R) S R n).trans
+      (TensorProduct.rid R _) := by
+  rw [tensorPowerEquiv]
+
 /-- A scalar pure Amitsur cochain corresponds to the scalar multiple of its indexed tensor. -/
 @[simp]
 theorem tensorPowerEquiv_pureCochain (n : ℕ) (a : Fin (n + 1) → S) (r : R) :
@@ -111,6 +125,19 @@ def indexedDifferential (n : ℕ) :
   ∑ j : Fin (n + 2), (-1 : ℤ) ^ (j : ℕ) •
     (PiTensorProduct.fiberwiseMul (R := R) (A := fun _ : Fin (n + 2) ↦ S)
       j.succAbove).toLinearMap.rTensor M
+
+/-- The indexed differential acts on a cochain by the alternating sum of its insertions. -/
+theorem indexedDifferential_apply (n : ℕ) (x : (⨂[R] _ : Fin (n + 1), S) ⊗[R] M) :
+    indexedDifferential (R := R) S M n x =
+      ∑ j : Fin (n + 2), (-1 : ℤ) ^ (j : ℕ) •
+        (PiTensorProduct.fiberwiseMul (R := R) (A := fun _ : Fin (n + 2) ↦ S)
+          j.succAbove).toLinearMap.rTensor M x := by
+  simp only [indexedDifferential, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun _ _ ↦ ?_
+  -- The `ℤ`-action on linear maps here is the `zsmul` of their additive group, not the
+  -- `DistribMulAction` action that `LinearMap.smul_apply` is stated for (simp reports it unused),
+  -- and Mathlib has no evaluation lemma for it; it is pointwise by definition.
+  rfl
 
 /-- The indexed tensor equivalence identifies the two Amitsur differentials. -/
 theorem indexedTensorEquiv_differential (n : ℕ) (x : cochain (R := R) S M n) :
@@ -167,7 +194,9 @@ theorem tensorPowerDifferential_apply (n : ℕ) (x : ⨂[R] _ : Fin (n + 1), S) 
   refine Finset.sum_congr rfl fun _ _ ↦ ?_
   rfl
 
-private theorem rid_indexedDifferential (n : ℕ) (x : (⨂[R] _ : Fin (n + 1), S) ⊗[R] R) :
+/-- With the base ring as coefficients, the right unitor takes the indexed differential to the
+unadorned power differential. -/
+theorem rid_indexedDifferential (n : ℕ) (x : (⨂[R] _ : Fin (n + 1), S) ⊗[R] R) :
     (TensorProduct.rid R _) (indexedDifferential (R := R) S R n x) =
       tensorPowerDifferential (R := R) S n ((TensorProduct.rid R _) x) := by
   simp only [indexedDifferential, tensorPowerDifferential, LinearMap.sum_apply, map_sum]
@@ -188,5 +217,60 @@ theorem tensorPowerEquiv_differential (n : ℕ) (x : cochain (R := R) S R n) :
     (rid_indexedDifferential S n _)
 
 end Commutative
+
+section TensorCoordinates
+
+open CategoryTheory
+
+variable {R : Type u} [CommRing R] (S : Type u) (M : Type u) [CommRing S] [Algebra R S]
+  [AddCommGroup M] [Module R M] (K : CochainComplex AddCommGrpCat.{u} ℕ)
+  (e : ∀ n, K.X n ≅ AddCommGrpCat.of ((⨂[R] _ : Fin (n + 1), S) ⊗[R] M))
+  (he : ∀ n, K.d n (n + 1) ≫ (e (n + 1)).hom =
+    (e n).hom ≫ AddCommGrpCat.ofHom (indexedDifferential (R := R) S M n).toAddMonoidHom)
+
+/-- A cochain complex of abelian groups whose terms are identified with the indexed tensor
+cochains `(⨂[R] _ : Fin (n + 1), S) ⊗[R] M`, compatibly with the differentials, is the underlying
+complex of abelian groups of the Amitsur complex of `S` with coefficients in `M`. -/
+def complexIsoOfIndexedTensorIso :
+    ((forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+      (complex (R := R) S M) ≅ K :=
+  HomologicalComplex.Hom.isoOfComponents
+    (fun n ↦ (indexedTensorEquiv (R := R) S M n).toAddEquiv.toAddCommGrpIso ≪≫ (e n).symm)
+    fun n k h ↦ by
+      obtain rfl : n + 1 = k := h
+      apply (cancel_mono (e (n + 1)).hom).1
+      simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, he, Iso.inv_hom_id_assoc,
+        Iso.inv_hom_id, Category.comp_id]
+      rw [Functor.mapHomologicalComplex_obj_d, complex_d, ModuleCat.forget₂_map]
+      ext x
+      simpa using (indexedTensorEquiv_differential (R := R) S M n x).symm
+
+/-- In degree `n`, the comparison reads an Amitsur cochain in indexed tensor coordinates and then
+as a term of `K`. -/
+@[simp]
+theorem complexIsoOfIndexedTensorIso_hom_f (n : ℕ) :
+    (complexIsoOfIndexedTensorIso S M K e he).hom.f n =
+      (indexedTensorEquiv (R := R) S M n).toAddEquiv.toAddCommGrpIso.hom ≫ (e n).inv := by
+  simp only [complexIsoOfIndexedTensorIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
+    Iso.trans_hom, Iso.symm_hom]
+
+/-- In degree `n`, the inverse comparison reads a term of `K` in indexed tensor coordinates and
+then as an Amitsur cochain. -/
+@[simp]
+theorem complexIsoOfIndexedTensorIso_inv_f (n : ℕ) :
+    (complexIsoOfIndexedTensorIso S M K e he).inv.f n =
+      (e n).hom ≫ (indexedTensorEquiv (R := R) S M n).toAddEquiv.toAddCommGrpIso.inv := by
+  simp only [complexIsoOfIndexedTensorIso, HomologicalComplex.Hom.isoOfComponents_inv_f,
+    Iso.trans_inv, Iso.symm_inv]
+
+include e he in
+/-- A cochain complex of abelian groups identified with the Amitsur complex in indexed tensor
+coordinates is exact in every positive degree when `S` is faithfully flat over `R`. -/
+theorem exactAt_succ_of_indexedTensorIso [Module.FaithfullyFlat R S] (n : ℕ) :
+    K.ExactAt (n + 1) := by
+  refine HomologicalComplex.ExactAt.of_iso ?_ (complexIsoOfIndexedTensorIso S M K e he)
+  exact (exactAt_complex_succ (R := R) S M n).map (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
+
+end TensorCoordinates
 
 end TauCeti.Amitsur
