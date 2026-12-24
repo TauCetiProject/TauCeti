@@ -28,9 +28,9 @@ This file proves two theorems of Kottwitz.
   of `Breve E`. The inverse sends the class of `λ` to the class of `λ(π)`, for any uniformizer `π`
   of `E`.
 * **The Newton point is an average.** The Newton point of the class that corresponds to `λ` is the
-  average of `λ` over the powers of `σ`. It gives the slopes of every representation of `T`: the
-  isocrystal attached to a representation `V` and to `b` has the slopes `⟨ν, χ⟩`, where `χ` runs
-  through the weights of `V`.
+  average of `λ` over the powers of `σ`. It gives the slopes of every representation of `T`: in the
+  isocrystal attached to a representation `V` and to `b`, the weight space of `χ` has the slope
+  `⟨ν, χ⟩`.
 
 The bijection rests on Lang's theorem for the units of `Breve E`: for `n ≠ 0`, every unit of the
 valuation ring has the form `z / σⁿ z`.
@@ -220,10 +220,10 @@ theorem torusNewtonPoint_torusKottwitzEquiv_symm_mk (l : CocharacterGroup E (Bre
 
 omit [IsMulTorsionFree (CharacterGroup E (Breve E) H)] in
 /-- **The slopes of the representations of an unramified torus.** Let `b` be a point of `T` with
-values in `Breve E`, and let `V` be a representation of `T`. Then `Breve E ⊗[E] V` has a basis of
-weight vectors, of weights `χᵢ`, such that the isocrystal `b ∘ (σ ⊗ id)` has the Newton slopes
-`⟨ν, χᵢ⟩` with respect to every uniformizer of `E`, where `ν` is the Newton point of the class
-of `b`. -/
+values in `Breve E`, let `ν` be the Newton point of the class of `b`, and let `π` be a uniformizer
+of `E`. For every representation `V` of `T`, the space `Breve E ⊗[E] V` has a basis of weight
+vectors `eᵢ`, of weights `χᵢ`, on which some iterate `Φ ^ r`, with `r > 0`, of the Frobenius
+`Φ = b ∘ (σ ⊗ id)` acts by `eᵢ ↦ π ^ (r * ⟨ν, χᵢ⟩) • eᵢ`. -/
 theorem isSlopeCocharacter_torusNewtonPoint (V : Type*) [AddCommGroup V] [Module E V]
     [Comodule E H V] {π : Eˣ} (hπ : IsUniformizer E π) (b : WithConv (H →ₐ[E] Breve E)) :
     IsSlopeCocharacter V (frobenius E) (algebraMap E (Breve E) π) b
