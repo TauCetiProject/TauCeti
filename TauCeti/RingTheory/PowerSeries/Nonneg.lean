@@ -27,9 +27,9 @@ In `(1 - X)⁻¹ * (1 - X) = 1` the first factor has radius `1`, while the produ
 
 Infinite products are taken in the coefficientwise topology `PowerSeries.WithPiTopology`, along any
 summation filter `L` for which every finite set of factors is eventually included. For the default
-filter, the hypothesis `HasProd f F` holds for `F = ∏' i, f i` as soon as the orders of the
-`f i - 1` tend to infinity, by
-`PowerSeries.WithPiTopology.multipliable_of_tendsto_order_sub_one`.
+filter, the hypothesis `HasProd f F` holds for `F = ∏' i, f i` as soon as `f i = 1 + g i` with the
+orders of the `g i` tending to infinity, by
+`PowerSeries.WithPiTopology.multipliable_one_add_of_tendsto_order_cofinite_nhds_top`.
 
 ## Main results
 
