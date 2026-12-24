@@ -379,6 +379,25 @@ theorem twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty (h : H.hatDomains �
   have : IsEmpty (H.hatDomains χ x y) := by rw [h]; infer_instance
   exact finsum_of_isEmpty _
 
+/-- When exactly one domain `D` is counted, the twisted coefficient is the monomial of its label. -/
+theorem twistedHatCoefficient_of_hatDomains_eq_singleton {D : Region → ℤ}
+    (h : H.hatDomains χ x y = {D}) :
+    H.twistedHatCoefficient r χ x y =
+      single (Multiplicative.ofAdd ⟨r.label x y D, r.label_mem_periodicDomains_of_mem_hatDomains
+        (h ▸ Set.mem_singleton D)⟩) 1 := by
+  have hD : D ∈ H.hatDomains χ x y := h ▸ Set.mem_singleton D
+  let : Unique (H.hatDomains χ x y) :=
+    { default := ⟨D, hD⟩
+      uniq := fun E => Subtype.ext (Set.mem_singleton_iff.mp (h ▸ E.property)) }
+  rw [twistedHatCoefficient_def, finsum_unique, ← Unique.eq_default (⟨D, hD⟩ : H.hatDomains χ x y)]
+
+/-- When exactly one domain is counted between two generators, the twisted coefficient between
+them, a monomial, is a unit of the group ring. -/
+theorem isUnit_twistedHatCoefficient_of_hatDomains_eq_singleton {D : Region → ℤ}
+    (h : H.hatDomains χ x y = {D}) : IsUnit (H.twistedHatCoefficient r χ x y) := by
+  rw [twistedHatCoefficient_of_hatDomains_eq_singleton h]
+  exact isUnit_single (Group.isUnit _) isUnit_one
+
 /-- When exactly two distinct domains `D₁` and `D₂` are counted, the twisted coefficient is the
 sum of the two monomials of their labels. -/
 theorem twistedHatCoefficient_of_hatDomains_eq_pair {D₁ D₂ : Region → ℤ}
