@@ -16,6 +16,7 @@ public import TauCeti.Topology.Homotopy.MappingPath.WeakHomotopyEquivalence
 public import TauCeti.Topology.Homotopy.SerreFibration.Connected
 public import TauCeti.Topology.Homotopy.SerreFibration.Exact
 public import TauCeti.Topology.Homotopy.SerreFibration.FundamentalGroup
+import TauCeti.Algebra.Exact.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 import TauCeti.AlgebraicTopology.FundamentalGroup.Product
@@ -229,27 +230,6 @@ end TopCat.Hom
 
 namespace TauCeti.MappingPathFiber
 
-/-- The group theory behind the exactness below. Let `p` be homotopic to `f ∘ q`, let `q` and `h` be
-surjective on `π₁`, and suppose that `F' → E → Y`, given by `i` and `p`, is exact at `π₁(E)`. Then
-`F → X → Y`, given by `q ∘ i ∘ h` and `f`, is exact at `π₁(X)`. -/
-private theorem range_eq_ker_of_comp {E F F' X Y : Type*} [TopologicalSpace E] [TopologicalSpace F]
-    [TopologicalSpace F'] [TopologicalSpace X] [TopologicalSpace Y] {p : C(E, Y)} {q : C(E, X)}
-    {f : C(X, Y)} {i : C(F', E)} {h : C(F, F')} (hf : (f.comp q).Homotopic p) (e : F)
-    (hh : Function.Surjective (FundamentalGroup.map h e))
-    (hq : Function.Surjective (FundamentalGroup.map q (i (h e))))
-    (hi : (FundamentalGroup.map i (h e)).range = (FundamentalGroup.map p (i (h e))).ker) :
-    (FundamentalGroup.map (q.comp (i.comp h)) e).range =
-      (FundamentalGroup.map f (q.comp (i.comp h) e)).ker := by
-  have hr : FundamentalGroup.map (q.comp (i.comp h)) e =
-      (FundamentalGroup.map q (i (h e))).comp
-        ((FundamentalGroup.map i (h e)).comp (FundamentalGroup.map h e)) := by
-    simp only [FundamentalGroup.map_comp, ContinuousMap.comp_apply]
-  have hker := hf.ker_fundamentalGroupMap (i (h e))
-  rw [FundamentalGroup.map_comp, ← MonoidHom.comap_ker] at hker
-  rw [hr, MonoidHom.range_comp, MonoidHom.range_comp, MonoidHom.range_eq_top.2 hh,
-    ← MonoidHom.range_eq_map, hi, ← hker]
-  exact Subgroup.map_comap_eq_self_of_surjective hq _
-
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y)) {y : Y}
   (e : MappingPathFiber f y)
 
@@ -266,15 +246,22 @@ theorem range_fundamentalGroupMap_proj_eq_ker :
   let h : MappingPathFiber f y ≃ₜ p.fiber y := endpointHomeomorph f y
   have hp : TopCat.serreFibrations p :=
     (MappingPathSpace.isHurewiczFibration_endpoint.{0} f).mem_serreFibrations
-  have hr : q.comp ((p.fiberι y).hom.comp h.toContinuousMap) = proj f y :=
+  let i : C(MappingPathFiber f y, MappingPathSpace f) := (p.fiberι y).hom.comp h.toContinuousMap
+  have hr : q.comp i = proj f y :=
     ContinuousMap.ext fun z ↦ (congrArg q (TopCat.Hom.fiberι_apply p y (h z))).trans <| by
       rw [MappingPathSpace.proj_apply, proj_apply]
       exact congrArg Prod.fst (endpointHomeomorph_val f y z)
+  -- The endpoint fibration is exact at `π₁` of the mapping-path space, and `h` is onto on `π₁`.
+  have hi : (FundamentalGroup.map i e).range = (FundamentalGroup.map (f.comp q) (i e)).ker := by
+    rw [(MappingPathSpace.comp_proj_homotopic_endpoint f).ker_fundamentalGroupMap,
+      FundamentalGroup.map_comp, MonoidHom.range_comp, MonoidHom.range_eq_top.2
+        (h.isWeakHomotopyEquivalence.fundamentalGroup_map_bijective e).surjective,
+      ← MonoidHom.range_eq_map]
+    exact TopCat.range_fundamentalGroupMap_fiberι_eq_ker hp (h e)
   rw [← hr]
   have hq := (MappingPathSpace.isWeakHomotopyEquivalence_proj f).fundamentalGroup_map_bijective
-  exact range_eq_ker_of_comp (p := p.hom) (MappingPathSpace.comp_proj_homotopic_endpoint f) e
-    (h.isWeakHomotopyEquivalence.fundamentalGroup_map_bijective e).surjective (hq _).surjective
-    (TopCat.range_fundamentalGroupMap_fiberι hp (h e))
+  exact MonoidHom.range_eq_ker_of_comp_eq (FundamentalGroup.map_comp q i e)
+    (FundamentalGroup.map_comp f q (i e)) hi (hq (i e)).surjective
 
 /-- Let `e'` be the point of the homotopy fibre obtained from `e` by concatenating the constant
 loop at `y`. Every loop at `e'` that becomes null-homotopic in the source of `f` is homotopic to one
@@ -301,7 +288,7 @@ private theorem ker_le_range_mapOfEq_transPath {e' : MappingPathFiber f y}
     exact transPath_val_fst f y e (.refl y)
   intro c hc
   rw [← FundamentalGroup.ker_mapOfEq (proj f y) hpe] at hc
-  obtain ⟨d, rfl⟩ := (TopCat.range_mapOfEq_fiberι hp _ hi' hpe).ge hc
+  obtain ⟨d, rfl⟩ := (TopCat.range_mapOfEq_fiberι_eq_ker hp _ hi' hpe).ge hc
   obtain ⟨d, rfl⟩ := (E.fundamentalGroup_map_bijective (Path.refl y)).surjective d
   rw [← FundamentalGroup.mapOfEq_rfl]
   exact ⟨d, (FundamentalGroup.mapOfEq_mapOfEq_eq_mapOfEq hi rfl hi' he' d).symm⟩
