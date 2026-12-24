@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.Topology.ContinuousMap.Ascoli
 
@@ -225,13 +226,14 @@ private theorem exists_forall_norm_fderiv_le_of_eq_cylindrical {He : ℝ → V �
     refine le_of_eq_of_le ?_
       (setLIntegral_floerEnergyDensity_le_three_mul hKs hKt hu (S := Ioo (s₀ - 1) (s₀ + 1))
         measurableSet_Ioo)
-    have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-    have htr := (measurePreserving_add_right volume (s₀, (0 : ℝ))).setLIntegral_comp_preimage_emb
-      (measurableEmbedding_addRight _) (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z))
+    have htr := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right Ks Kt u (s₀, 0)
       (Ioo (s₀ - 1) (s₀ + 1) ×ˢ Ioo (-1) 2)
-    rw [← htr, hpre]
+    rw [hpre] at htr
+    simp only [floerEnergyDensity_constSmooth] at htr
+    rw [← htr]
     exact setLIntegral_congr_fun hUo.measurableSet fun z hz ↦ by
-      simp only [floerEnergyDensity_def, hw z hz]
+      rw [ω.floerEnergyDensity_comp_add_right, floerEnergyDensity_def, floerEnergyDensity_def,
+        hw z hz]
   have h := hM (u := w)
     (((contDiff_of_mem_floerCylinderSet hu).comp (contDiff_id.add contDiff_const)).contDiffOn)
     (fun z _ ↦ mem_of_mem_floerCylinderSet hu _) (fun z hz ↦ by
