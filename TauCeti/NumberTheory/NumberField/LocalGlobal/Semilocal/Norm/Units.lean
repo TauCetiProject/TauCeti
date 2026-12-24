@@ -10,7 +10,8 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Basic
 public import TauCeti.NumberTheory.LocalField.Norm.Unramified.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Ramification
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RingTheory.NormTrace.BaseChange
 public import TauCeti.RingTheory.NormTrace.Pi
@@ -152,13 +153,7 @@ theorem pow_mem_range_normUnits_completion [IsGalois K L] {n : ℕ}
   classical
   obtain ⟨w, hw⟩ := InfinitePlace.comap_surjective (k := K) (K := L) v
   have : w.LiesOver v := hw ▸ inferInstance
-  have hcyc : IsCyclic (MulAction.stabilizer Gal(L/K) w) := by
-    by_cases h : w.IsUnramified K
-    · have : Subsingleton (MulAction.stabilizer Gal(L/K) w) := by
-        rw [h.stabilizer_eq_bot]
-        infer_instance
-      infer_instance
-    · exact isCyclic_of_prime_card (not_isUnramified_iff_card_stabilizer_eq_two.1 h)
+  have hcyc := w.isCyclic_stabilizer K
   obtain ⟨k, hk⟩ : Module.finrank v.Completion w.Completion ∣ n := by
     rw [← card_stabilizer_eq_finrank_completion v w, ← IsCyclic.exponent_eq_card]
     exact (Monoid.exponent_dvd_of_monoidHom (Subgroup.subtype _) Subtype.val_injective).trans hn
