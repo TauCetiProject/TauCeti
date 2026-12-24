@@ -183,6 +183,16 @@ theorem loopEquiv_apply (x : StableComponentGroup B ×
         (idempotentLoopHom B T x.2.toAdd).toMul :=
   (rfl)
 
+/-- The inverse of the splitting recovers the class of the constant loop and the class of the
+idempotents from their product. -/
+@[simp]
+theorem loopEquiv_symm_map_constRingHom_mul_idempotentLoopHom (c : StableComponentGroup B)
+    (k : GrothendieckAddGroup (IdempotentMonoid B)) :
+    (loopEquiv B T).symm
+        (map (ContinuousMap.constRingHom (AddCircle T) B) ContinuousMap.continuous_constRingHom c *
+          (idempotentLoopHom B T k).toMul) = (c, .ofAdd k) :=
+  (loopEquiv B T).symm_apply_eq.2 (by rw [loopEquiv_apply, toAdd_ofAdd])
+
 /-- The constant component of a class of loops is its value at the base point. -/
 @[simp]
 theorem loopEquiv_symm_apply_fst (x : StableComponentGroup C(AddCircle T, B)) :

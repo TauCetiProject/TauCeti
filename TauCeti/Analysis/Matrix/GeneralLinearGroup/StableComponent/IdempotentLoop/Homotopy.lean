@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.IdempotentLoop.Basic
+import TauCeti.Algebra.Algebra.Prod
 import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
 import TauCeti.Analysis.Fourier.AddCircle.VectorValued
 import TauCeti.Analysis.Fourier.Monomial
@@ -279,13 +280,9 @@ private theorem mk_pencilIdempotent_idempotentPolynomial {N : ℕ} (hN : N + 1 �
       N • IdempotentMonoid.mk (1 : Matrix (Fin 1) (Fin 1) R) .one +
         IdempotentMonoid.mk (scalar (Fin 1) e) (he.map (scalar (Fin 1))) := by
   -- The universal case maps to the given one under `(a, b) ↦ a (1 - e) + b e`.
-  let φ : ℂ × ℂ →ₐ[ℂ] R := AlgHom.ofLinearMap
-    ((LinearMap.toSpanSingleton ℂ R (1 - e)).coprod (LinearMap.toSpanSingleton ℂ R e))
-    (by simp) fun a b ↦ by
-      simp only [LinearMap.coprod_apply, LinearMap.toSpanSingleton_apply, Prod.fst_mul,
-        Prod.snd_mul, add_mul, mul_add, smul_mul_smul_comm, he.eq, he.one_sub.eq,
-        he.one_sub_mul_self, he.mul_one_sub_self, smul_zero, add_zero, zero_add]
-  have hφ_apply (a : ℂ × ℂ) : φ a = a.1 • (1 - e) + a.2 • e := by simp [φ]
+  let φ : ℂ × ℂ →ₐ[ℂ] R := (AlgHom.prodEquivIsIdempotentElem R).symm ⟨1 - e, he.one_sub⟩
+  have hφ_apply (a : ℂ × ℂ) : φ a = a.1 • (1 - e) + a.2 • e := by
+    simp [φ, Algebra.smul_def]
   have hφ : Continuous φ :=
     (by fun_prop : Continuous fun a : ℂ × ℂ ↦ a.1 • (1 - e) + a.2 • e).congr
       fun a ↦ (hφ_apply a).symm
