@@ -9,7 +9,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Interval.Set.Nat
 public import TauCeti.NumberTheory.FrobeniusNumber
 public import TauCeti.NumberTheory.NumericalSemigroup.TwoGenerator
-public import TauCeti.RingTheory.WittVector.Big.TruncationSet
+public import TauCeti.RingTheory.WittVector.Big.TruncationSet.Basic
 
 /-!
 # The cusp counting function and the cusp truncation sets
@@ -46,7 +46,8 @@ the second by inclusion–exclusion over the multiples of `a`, `b` and `ab`. For
 * `TauCeti.cuspCount_add_mul`: `ℓ(a,b,m + ab) = ℓ(a,b,m) + 1` for coprime `a, b` and `m ≥ 1`.
 * `TauCeti.cuspCount_le_one`: `ℓ(a,b,m) ≤ 1` for `m ≤ ab`.
 * `TauCeti.cuspCount_mem_Icc`: `ℓ(a,b,m) ∈ {r, r+1}` for `rab < m ≤ (r+1)ab`.
-* `TauCeti.cuspCount_mul_left`: `ℓ(a,b,an) = (n - 1) / b`.
+* `TauCeti.cuspCount_mul_left`: `ℓ(a,b,an) = (n - 1) / b` for coprime `a, b`; without
+  coprimality `TauCeti.div_le_cuspCount_mul_left` gives `(n - 1) / b ≤ ℓ(a,b,an)`.
 * `TauCeti.ncard_cuspTruncationSet`: `2 * #S(a,b,r) + 2 = (a+1)(b+1) + 2rab`.
 * `TauCeti.ncard_cuspCoprimeSet`: `2 * #T(a,b,r) = (2r+1)(a-1)(b-1)`.
 
@@ -274,6 +275,37 @@ theorem cuspCount_add_mul_mul (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (hm 
 
 /-! ### Values on multiples of `a` and `b` -/
 
+/-- The map `k ↦ (n - b * k, a * k)`, which lists solutions of `a * i + b * j = a * n`, is
+injective. -/
+private theorem injective_sub_mul_mul (ha : 0 < a) (b n : ℕ) :
+    Function.Injective (fun k ↦ (n - b * k, a * k)) := fun _ _ h ↦
+  Nat.eq_of_mul_eq_mul_left ha (Prod.mk.inj h).2
+
+/-- For `1 ≤ k ≤ (n - 1) / b`, the pair `(n - b * k, a * k)` is a solution of
+`a * i + b * j = a * n` in positive integers. -/
+private theorem image_Icc_subset_cuspSolutions (ha : 0 < a) (b n : ℕ) :
+    (fun k ↦ (n - b * k, a * k)) '' Set.Icc 1 ((n - 1) / b) ⊆ cuspSolutions a b (a * n) := by
+  rintro _ ⟨k, ⟨hk, hkn⟩, rfl⟩
+  have hbk : b * k ≤ n - 1 := by rw [mul_comm]; exact Nat.mul_le_of_le_div _ _ _ hkn
+  have hn : 0 < n - 1 := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hkn; omega
+  refine ⟨by dsimp only; omega, Nat.mul_pos ha hk, ?_⟩
+  dsimp only
+  rw [Nat.mul_sub]
+  have : a * (b * k) ≤ a * n := Nat.mul_le_mul_left a (by omega)
+  have : b * (a * k) = a * (b * k) := by ring
+  omega
+
+/-- For positive `a` and any `b`, not necessarily coprime to `a`, `⌊(n-1)/b⌋ ≤ ℓ(a,b,an)`. For
+coprime positive `a` and `b` this is an equality (`cuspCount_mul_left`). -/
+theorem div_le_cuspCount_mul_left (ha : 0 < a) (b n : ℕ) :
+    (n - 1) / b ≤ cuspCount a b (a * n) := by
+  rcases Nat.eq_zero_or_pos b with rfl | hb
+  · simp
+  have h := Set.ncard_le_ncard (image_Icc_subset_cuspSolutions ha b n)
+    (finite_cuspSolutions ha hb)
+  rwa [Set.ncard_image_of_injective _ (injective_sub_mul_mul ha b n), Set.ncard_Icc_nat,
+    Nat.add_sub_cancel, ← cuspCount_eq_ncard ha hb] at h
+
 /-- For coprime positive `a` and `b`, `ℓ(a,b,an) = ⌊(n-1)/b⌋`: the solutions of
 `a * i + b * j = a * n` are `(n - b * k, a * k)` for `1 ≤ k ≤ (n - 1) / b`. -/
 theorem cuspCount_mul_left (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (n : ℕ) :
@@ -281,30 +313,19 @@ theorem cuspCount_mul_left (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (n : �
   rw [cuspCount_eq_ncard ha hb]
   have himage : cuspSolutions a b (a * n) =
       (fun k ↦ (n - b * k, a * k)) '' Set.Icc 1 ((n - 1) / b) := by
-    ext ⟨i, j⟩
-    simp only [mem_cuspSolutions, Set.mem_image, Set.mem_Icc, Prod.mk.injEq]
-    constructor
-    · rintro ⟨hi, hj, h⟩
-      obtain ⟨k, rfl⟩ : a ∣ j :=
-        hab.dvd_of_dvd_mul_left ⟨n - i, by rw [Nat.mul_sub, ← h]; omega⟩
-      have hik : i + b * k = n := by
-        apply Nat.eq_of_mul_eq_mul_left ha
-        rw [mul_add, ← h]; ring
-      have hbk : b * k ≤ n - 1 := by omega
-      refine ⟨k, ⟨by nlinarith, (Nat.le_div_iff_mul_le hb).2 (by rw [mul_comm]; exact hbk)⟩,
-        by omega, rfl⟩
-    · rintro ⟨k, ⟨hk, hkn⟩, rfl, rfl⟩
-      have hbk : b * k ≤ n - 1 := by
-        rw [mul_comm]; exact (Nat.le_div_iff_mul_le hb).1 hkn
-      have hpos : 0 < n - b * k := by have := Nat.mul_pos hb hk; omega
-      refine ⟨hpos, by positivity, ?_⟩
-      rw [Nat.mul_sub]
-      have : a * (b * k) ≤ a * n := Nat.mul_le_mul_left a (by omega)
-      have : b * (a * k) = a * (b * k) := by ring
-      omega
-  have hinj : Function.Injective (fun k ↦ (n - b * k, a * k)) := fun k k' h ↦
-    Nat.eq_of_mul_eq_mul_left ha (Prod.mk.inj h).2
-  rw [himage, Set.ncard_image_of_injective _ hinj, Set.ncard_Icc_nat, Nat.add_sub_cancel]
+    refine Set.Subset.antisymm ?_ (image_Icc_subset_cuspSolutions ha b n)
+    rintro ⟨i, j⟩ ⟨hi, hj, h⟩
+    dsimp only at hi hj h
+    obtain ⟨k, rfl⟩ : a ∣ j :=
+      hab.dvd_of_dvd_mul_left ⟨n - i, by rw [Nat.mul_sub, ← h]; omega⟩
+    have hik : i + b * k = n := by
+      apply Nat.eq_of_mul_eq_mul_left ha
+      rw [mul_add, ← h]; ring
+    have hbk : b * k ≤ n - 1 := by omega
+    exact ⟨k, ⟨by nlinarith, (Nat.le_div_iff_mul_le hb).2 (by rw [mul_comm]; exact hbk)⟩,
+      Prod.ext (by dsimp only; omega) rfl⟩
+  rw [himage, Set.ncard_image_of_injective _ (injective_sub_mul_mul ha b n), Set.ncard_Icc_nat,
+    Nat.add_sub_cancel]
 
 /-- For coprime positive `a` and `b`, `ℓ(a,b,bn) = ⌊(n-1)/a⌋`. -/
 theorem cuspCount_mul_right (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (n : ℕ) :
@@ -402,6 +423,17 @@ theorem cuspTruncationSet_mono (a b : ℕ) : Monotone (cuspTruncationSet a b) :=
 theorem eventually_mem_cuspTruncationSet (a b : ℕ) (hm : 0 < m) :
     ∀ᶠ r in Filter.atTop, m ∈ cuspTruncationSet a b r :=
   Filter.eventually_atTop.2 ⟨cuspCount a b m, fun _ hr ↦ ⟨hm, hr⟩⟩
+
+/-- For positive `b`, not necessarily coprime to `a`, `S(a,b,r) / a ⊆ {1, …, (r+1)b}`. For coprime
+positive `a` and `b` this is an equality (`coe_cuspTruncationSet_div_left`). -/
+theorem cuspTruncationSet_div_left_le (hb : 0 < b) (a r : ℕ) :
+    cuspTruncationSet a b r / a ≤ TruncationSet.Ioc ((r + 1) * b) := by
+  intro n hn
+  obtain ⟨hpos, hle⟩ := mem_cuspTruncationSet.1 (TruncationSet.mem_div.1 hn)
+  have hlt := Nat.lt_succ_of_le
+    ((div_le_cuspCount_mul_left (Nat.pos_of_mul_pos_right hpos) b n).trans hle)
+  rw [Nat.div_lt_iff_lt_mul hb, Nat.succ_eq_add_one] at hlt
+  exact TruncationSet.mem_Ioc.2 ⟨Nat.pos_of_mul_pos_left hpos, by omega⟩
 
 /-- `S(a,b,r) / a = {1, …, (r+1)b}` for coprime positive `a` and `b`. -/
 theorem coe_cuspTruncationSet_div_left (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
