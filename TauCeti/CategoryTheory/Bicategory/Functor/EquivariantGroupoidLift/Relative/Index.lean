@@ -90,8 +90,8 @@ abbrev gaugeProj (R : A) : (equivariantParameters Γ H).obj R ⥤ Γ.obj R :=
 
 variable {Γ H} in
 /-- The projections to the parameter categories commute with the arrows of `A`. -/
-theorem gaugeProj_map {R S : A} (u : R ⟶ S) {x y : (equivariantParameters Γ H).obj R}
-    (f : x ⟶ y) :
+theorem gaugeProj_map_equivariantParameters_map {R S : A} (u : R ⟶ S)
+    {x y : (equivariantParameters Γ H).obj R} (f : x ⟶ y) :
     (gaugeProj S).map (((equivariantParameters Γ H).map u).toFunctor.map f) =
       (Γ.map u).toFunctor.map ((gaugeProj R).map f) :=
   rfl
@@ -119,8 +119,8 @@ instance : (gaugeTrivial Γ H).IsMultiplicative where
     rintro ⟨h, hφ⟩ ⟨h', hψ⟩
     refine ⟨by rw [← h', ← h, Grothendieck.comp_base, Γ.map_comp, Cat.Hom.comp_toFunctor,
       Functor.comp_obj], ?_⟩
-    rw [Grothendieck.comp_fiber, Functor.map_comp, Functor.map_comp, gaugeProj_map, hφ, hψ,
-      eqToHom_map]
+    rw [Grothendieck.comp_fiber, Functor.map_comp, Functor.map_comp,
+      gaugeProj_map_equivariantParameters_map, hφ, hψ, eqToHom_map]
     -- What remains is a composite of `eqToHom`s in `Γ Z.base`, with objects written through
     -- `equivariantParameters`, so the `eqToHom` lemmas are applied as terms.
     refine (congrArg (_ ≫ · ≫ _) (eqToHom_map (Γ.map ψ.base).toFunctor h)).trans ?_
@@ -137,7 +137,7 @@ theorem gaugeTrivial_toTransportOfEq {X Y : RelativeParameters Γ H} (u : X.base
 
 variable {Γ H} in
 /-- Elements of the monoid `H R` have trivial component in `Γ`. -/
-theorem gaugeTrivial_ι_map (R : A) {p : Γ.obj R}
+theorem gaugeTrivial_ι_map_id_mkHom (R : A) {p : Γ.obj R}
     (a : SingleObj.star (H.obj R) ⟶ SingleObj.star (H.obj R)) :
     gaugeTrivial Γ H ((Grothendieck.ι (equivariantParameters Γ H) R).map (𝟙 p ×ₘ a)) := by
   refine ⟨congrArg (fun F ↦ F.toFunctor.obj p) (Γ.map_id R), ?_⟩
@@ -162,7 +162,7 @@ variable {Γ H}
     SingleObj (H.obj R) ⥤ PrescribedParameters Γ H :=
   letI K := Prod.sectR p (SingleObj (H.obj R)) ⋙ Grothendieck.ι (equivariantParameters Γ H) R
   { obj x := ⟨K.obj x⟩
-    map a := ⟨K.map a, gaugeTrivial_ι_map R a⟩
+    map a := ⟨K.map a, gaugeTrivial_ι_map_id_mkHom R a⟩
     map_id x := WideSubcategory.hom_ext _ (K.map_id x)
     map_comp a b := WideSubcategory.hom_ext _ (K.map_comp a b) }
 

@@ -374,10 +374,6 @@ def pullbackCompInv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' �
     exact (StrongTrans.id
       (f.toPseudofunctor.comp (g.toPseudofunctor.comp F))).naturality_comp φ ψ
 
-/-! The components of `pullbackCompHom` and `pullbackCompInv`, and of their naturality isomorphisms,
-are identities, so composing with them does not change the naturality isomorphisms of a strong
-transformation into `Cat`. -/
-
 section Cat
 
 universe v₅ u₅
@@ -385,39 +381,27 @@ universe v₅ u₅
 variable (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ Cat.{v₅, u₅})
   {G : LocallyDiscrete Γ ⥤ᵖ Cat.{v₅, u₅}}
 
-lemma pullbackCompHom_comp_naturality_hom_app
-    (θ : f.toPseudofunctor.comp (g.toPseudofunctor.comp F) ⟶ G) {x y : LocallyDiscrete Γ}
-    (φ : x ⟶ y) (Y : F.obj ⟨g.obj (f.obj x.as)⟩) :
-    ((pullbackCompHom f g F ≫ θ).naturality φ).hom.toNatTrans.app Y =
-      (θ.naturality φ).hom.toNatTrans.app Y :=
-  (StrongTrans.comp_naturality_hom_app (pullbackCompHom f g F) θ φ Y).trans
-    ((congrArg (· ≫ _) ((congrArg (θ.app y).toFunctor.map (Category.id_comp (𝟙 _))).trans
-      ((θ.app y).toFunctor.map_id _))).trans (Category.id_comp _))
+/-- Composing with `pullbackCompHom` does not change the naturality isomorphisms of a strong
+transformation into `Cat`: the components of `pullbackCompHom`, and of its naturality isomorphisms,
+are identities. -/
+lemma pullbackCompHom_comp_naturality (θ : f.toPseudofunctor.comp (g.toPseudofunctor.comp F) ⟶ G)
+    {x y : LocallyDiscrete Γ} (φ : x ⟶ y) :
+    (pullbackCompHom f g F ≫ θ).naturality φ = θ.naturality φ := by
+  ext Y
+  refine (StrongTrans.comp_naturality_hom_app (pullbackCompHom f g F) θ φ Y).trans ?_
+  exact (congrArg (· ≫ _) ((congrArg (θ.app y).toFunctor.map (Category.id_comp (𝟙 _))).trans
+    ((θ.app y).toFunctor.map_id _))).trans (Category.id_comp _)
 
-lemma pullbackCompHom_comp_naturality_inv_app
-    (θ : f.toPseudofunctor.comp (g.toPseudofunctor.comp F) ⟶ G) {x y : LocallyDiscrete Γ}
-    (φ : x ⟶ y) (Y : F.obj ⟨g.obj (f.obj x.as)⟩) :
-    ((pullbackCompHom f g F ≫ θ).naturality φ).inv.toNatTrans.app Y =
-      (θ.naturality φ).inv.toNatTrans.app Y :=
-  (StrongTrans.comp_naturality_inv_app (pullbackCompHom f g F) θ φ Y).trans
-    ((congrArg (_ ≫ ·) ((congrArg (θ.app y).toFunctor.map (Category.comp_id (𝟙 _))).trans
-      ((θ.app y).toFunctor.map_id _))).trans (Category.comp_id _))
-
-lemma pullbackCompInv_comp_naturality_hom_app (θ : (f ⋙ g).toPseudofunctor.comp F ⟶ G)
-    {x y : LocallyDiscrete Γ} (φ : x ⟶ y) (Y : F.obj ⟨g.obj (f.obj x.as)⟩) :
-    ((pullbackCompInv f g F ≫ θ).naturality φ).hom.toNatTrans.app Y =
-      (θ.naturality φ).hom.toNatTrans.app Y :=
-  (StrongTrans.comp_naturality_hom_app (pullbackCompInv f g F) θ φ Y).trans
-    ((congrArg (· ≫ _) ((congrArg (θ.app y).toFunctor.map (Category.id_comp (𝟙 _))).trans
-      ((θ.app y).toFunctor.map_id _))).trans (Category.id_comp _))
-
-lemma pullbackCompInv_comp_naturality_inv_app (θ : (f ⋙ g).toPseudofunctor.comp F ⟶ G)
-    {x y : LocallyDiscrete Γ} (φ : x ⟶ y) (Y : F.obj ⟨g.obj (f.obj x.as)⟩) :
-    ((pullbackCompInv f g F ≫ θ).naturality φ).inv.toNatTrans.app Y =
-      (θ.naturality φ).inv.toNatTrans.app Y :=
-  (StrongTrans.comp_naturality_inv_app (pullbackCompInv f g F) θ φ Y).trans
-    ((congrArg (_ ≫ ·) ((congrArg (θ.app y).toFunctor.map (Category.comp_id (𝟙 _))).trans
-      ((θ.app y).toFunctor.map_id _))).trans (Category.comp_id _))
+/-- Composing with `pullbackCompInv` does not change the naturality isomorphisms of a strong
+transformation into `Cat`: the components of `pullbackCompInv`, and of its naturality isomorphisms,
+are identities. -/
+lemma pullbackCompInv_comp_naturality (θ : (f ⋙ g).toPseudofunctor.comp F ⟶ G)
+    {x y : LocallyDiscrete Γ} (φ : x ⟶ y) :
+    (pullbackCompInv f g F ≫ θ).naturality φ = θ.naturality φ := by
+  ext Y
+  refine (StrongTrans.comp_naturality_hom_app (pullbackCompInv f g F) θ φ Y).trans ?_
+  exact (congrArg (· ≫ _) ((congrArg (θ.app y).toFunctor.map (Category.id_comp (𝟙 _))).trans
+    ((θ.app y).toFunctor.map_id _))).trans (Category.id_comp _)
 
 end Cat
 

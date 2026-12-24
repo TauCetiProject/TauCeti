@@ -134,32 +134,18 @@ theorem pullback_joint :
 
 /-- The naturality isomorphisms of the comparison of the restriction are those of `L`. -/
 @[simp]
-theorem pullback_comparison_naturality_hom_app {X Y : PrescribedParameters (K ⋙ Γ) (K ⋙ H)}
-    (φ : X ⟶ Y) (M : (L.pullback K).joint.obj ⟨X.obj⟩) :
-    ((L.pullback K).comparison.naturality φ.toLoc).hom.toNatTrans.app M =
-      (L.comparison.naturality ((prescribedParametersPre K).map φ).toLoc).hom.toNatTrans.app M :=
-  (Pseudofunctor.pullbackCompInv_comp_naturality_hom_app (wideSubcategoryInclusion _)
+theorem pullback_comparison_naturality {X Y : PrescribedParameters (K ⋙ Γ) (K ⋙ H)}
+    (φ : X ⟶ Y) :
+    (L.pullback K).comparison.naturality φ.toLoc =
+      L.comparison.naturality ((prescribedParametersPre K).map φ).toLoc :=
+  (Pseudofunctor.pullbackCompInv_comp_naturality (wideSubcategoryInclusion _)
     (relativeParametersPre K) L.joint
     (Pseudofunctor.pullbackCompHom (prescribedParametersPre K) (wideSubcategoryInclusion _)
       L.joint ≫ (prescribedParametersPre K).toPseudofunctor.whiskerLeft L.comparison)
-    φ.toLoc M).trans
-    (Pseudofunctor.pullbackCompHom_comp_naturality_hom_app (prescribedParametersPre K)
+    φ.toLoc).trans
+    (Pseudofunctor.pullbackCompHom_comp_naturality (prescribedParametersPre K)
       (wideSubcategoryInclusion _) L.joint
-      ((prescribedParametersPre K).toPseudofunctor.whiskerLeft L.comparison) φ.toLoc M)
-
-@[simp]
-theorem pullback_comparison_naturality_inv_app {X Y : PrescribedParameters (K ⋙ Γ) (K ⋙ H)}
-    (φ : X ⟶ Y) (M : (L.pullback K).joint.obj ⟨X.obj⟩) :
-    ((L.pullback K).comparison.naturality φ.toLoc).inv.toNatTrans.app M =
-      (L.comparison.naturality ((prescribedParametersPre K).map φ).toLoc).inv.toNatTrans.app M :=
-  (Pseudofunctor.pullbackCompInv_comp_naturality_inv_app (wideSubcategoryInclusion _)
-    (relativeParametersPre K) L.joint
-    (Pseudofunctor.pullbackCompHom (prescribedParametersPre K) (wideSubcategoryInclusion _)
-      L.joint ≫ (prescribedParametersPre K).toPseudofunctor.whiskerLeft L.comparison)
-    φ.toLoc M).trans
-    (Pseudofunctor.pullbackCompHom_comp_naturality_inv_app (prescribedParametersPre K)
-      (wideSubcategoryInclusion _) L.joint
-      ((prescribedParametersPre K).toPseudofunctor.whiskerLeft L.comparison) φ.toLoc M)
+      ((prescribedParametersPre K).toPseudofunctor.whiskerLeft L.comparison) φ.toLoc)
 
 @[simp]
 theorem pullback_fiberEquivalence (X : RelativeParameters (K ⋙ Γ) (K ⋙ H)) :

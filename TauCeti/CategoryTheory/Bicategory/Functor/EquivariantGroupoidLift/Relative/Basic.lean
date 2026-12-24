@@ -40,8 +40,10 @@ The rest of the structure is derived.
   `Pseudofunctor.fiberBaseChangeId` is stated for `u = 𝟙 R` and `G = 𝟭`, and the composition
   isomorphism `Pseudofunctor.fiberBaseChangeComp` for a composite arrow and a composite `G ⋙ G'`;
   they satisfy the associativity and unit laws.
-* The fibre comparisons identify it with the prescribed `B_u(p)`, compatibly with the actions of
-  `H R` and `H S`: `RelativeEquivariantLift.comparisonBaseChange`.
+* The fibre comparisons identify the images under the joint pseudofunctor of the transport arrows
+  over `u`, which are the components of `RelativeEquivariantLift.baseChange`, with the prescribed
+  `B_u(p)`, compatibly with the actions of `H R` and `H S`:
+  `RelativeEquivariantLift.comparisonBaseChange`.
 * The transport functors on the prescribed categories commute with `B_u`, compatibly with
   identities and composition in `Γ R`: `RelativeEquivariantLift.transportBaseChangeIso`,
   `RelativeEquivariantLift.transportBaseChangeIso_id` and
@@ -196,32 +198,16 @@ theorem lift_fiberEquivalence (R : A) (p : Γ.obj R) :
 /-- The compatibility of the fibre comparison over `R` with the action of `a : H R` is the
 naturality isomorphism of `L.comparison` at `a`. -/
 @[simp]
-theorem lift_comparisonNaturality_hom_app (R : A) (p : Γ.obj R)
-    (a : SingleObj.star (H.obj R) ⟶ SingleObj.star (H.obj R)) (Y : (L.lift R).jointFiber p) :
-    ((L.lift R).comparisonNaturality p a).hom.app Y =
-      (L.comparison.naturality ((loopInclusion R p).map a).toLoc).hom.toNatTrans.app Y :=
-  (comparisonNaturality_hom_app ..).trans
-    ((Pseudofunctor.pullbackCompInv_comp_naturality_hom_app (Prod.sectR p (SingleObj (H.obj R)))
-      (Grothendieck.ι (equivariantParameters Γ H) R) L.joint
-      (Pseudofunctor.pullbackCompHom (loopInclusion R p) (wideSubcategoryInclusion _) L.joint ≫
-        (loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison) a.toLoc Y).trans
-      (Pseudofunctor.pullbackCompHom_comp_naturality_hom_app (loopInclusion R p)
-        (wideSubcategoryInclusion _) L.joint
-        ((loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison) a.toLoc Y))
-
-@[simp]
-theorem lift_comparisonNaturality_inv_app (R : A) (p : Γ.obj R)
-    (a : SingleObj.star (H.obj R) ⟶ SingleObj.star (H.obj R)) (Y : (L.lift R).jointFiber p) :
-    ((L.lift R).comparisonNaturality p a).inv.app Y =
-      (L.comparison.naturality ((loopInclusion R p).map a).toLoc).inv.toNatTrans.app Y :=
-  (comparisonNaturality_inv_app ..).trans
-    ((Pseudofunctor.pullbackCompInv_comp_naturality_inv_app (Prod.sectR p (SingleObj (H.obj R)))
-      (Grothendieck.ι (equivariantParameters Γ H) R) L.joint
-      (Pseudofunctor.pullbackCompHom (loopInclusion R p) (wideSubcategoryInclusion _) L.joint ≫
-        (loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison) a.toLoc Y).trans
-      (Pseudofunctor.pullbackCompHom_comp_naturality_inv_app (loopInclusion R p)
-        (wideSubcategoryInclusion _) L.joint
-        ((loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison) a.toLoc Y))
+theorem lift_comparison_naturality (R : A) (p : Γ.obj R) {x y : SingleObj (H.obj R)} (a : x ⟶ y) :
+    ((L.lift R).comparison p).naturality a.toLoc =
+      L.comparison.naturality ((loopInclusion R p).map a).toLoc :=
+  (Pseudofunctor.pullbackCompInv_comp_naturality (Prod.sectR p (SingleObj (H.obj R)))
+    (Grothendieck.ι (equivariantParameters Γ H) R) L.joint
+    (Pseudofunctor.pullbackCompHom (loopInclusion R p) (wideSubcategoryInclusion _) L.joint ≫
+      (loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison) a.toLoc).trans
+    (Pseudofunctor.pullbackCompHom_comp_naturality (loopInclusion R p)
+      (wideSubcategoryInclusion _) L.joint
+      ((loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison) a.toLoc)
 
 /-- The transport functors of the lift over `R` are the values of the total pseudofunctor. -/
 theorem lift_transport (R : A) {p q : Γ.obj R} (g : p ⟶ q) :
@@ -281,8 +267,9 @@ theorem baseChange_app {R S : A} (u : R ⟶ S) (p : Γ.obj R) :
 /-- **Comparison of base change.** For `u : R ⟶ S` and `u p = q`, base change of the joint
 pseudofunctor followed by the fibre comparison at `q` is isomorphic to the fibre comparison at `p`
 followed by the prescribed base change. This is an isomorphism of strong transformations over
-`SingleObj (H R)`, so it is compatible with the actions of `H R` and `H S`. The components of the
-base change on the left are those of `L.baseChange u`, by `baseChange_app`. -/
+`SingleObj (H R)`, so it is compatible with the actions of `H R` and `H S`. The base change on
+the left has the components `L.joint.map (prescribedTransport u h).hom.toLoc`; for `q = u p` and
+`h = rfl` this is the component of `L.baseChange u` at `p`, by `baseChange_app`. -/
 noncomputable def comparisonBaseChange {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.obj S}
     (h : (Γ.map u).toFunctor.obj p = q) :
     ((wideSubcategoryInclusion (gaugeTrivial Γ H)).toPseudofunctor.comp L.joint).mapNatTrans
