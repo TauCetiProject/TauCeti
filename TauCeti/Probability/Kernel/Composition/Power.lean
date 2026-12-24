@@ -233,26 +233,13 @@ theorem const_dirac_eq_deterministic {β : Type*} [MeasurableSpace β] (b : β) 
   ext1 _
   simp [deterministic_apply]
 
-/-- **Chapman–Kolmogorov lower bound** for two kernels: the mass of a set `s` after a step of `κ`
-followed by a step of `η` is at least the mass of the paths through the intermediate state `b`. -/
-theorem apply_singleton_mul_le_comp_apply {β γ : Type*} [MeasurableSpace β] [MeasurableSpace γ]
-    (κ : Kernel α β) (η : Kernel β γ) (a : α) (b : β) (s : Set γ) :
-    κ a {b} * η b s ≤ (η ∘ₖ κ) a s := by
-  set t := toMeasurable ((η ∘ₖ κ) a) s
-  have ht : MeasurableSet t := measurableSet_toMeasurable _ s
-  calc κ a {b} * η b s ≤ κ a {b} * η b t := by gcongr; exact subset_toMeasurable _ s
-    _ = ∫⁻ y in {b}, η y t ∂(κ a) := by
-        rw [lintegral_singleton' (η.measurable_coe ht), mul_comm]
-    _ ≤ ∫⁻ y, η y t ∂(κ a) := setLIntegral_le_lintegral _ _
-    _ = (η ∘ₖ κ) a s := by rw [← comp_apply' _ _ _ ht, measure_toMeasurable]
-
 /-- **Chapman–Kolmogorov lower bound.** The `m + n`-step mass of a set `s` is at least the mass of
 the paths that sit at the intermediate state `y` at time `m`. -/
 theorem pow_apply_singleton_mul_le_pow_add_apply (κ : Kernel α α) (m n : ℕ) (x y : α)
     {s : Set α} :
     (κ ^ m) x {y} * (κ ^ n) y s ≤ (κ ^ (m + n)) x s := by
-  rw [add_comm, pow_add]
-  exact apply_singleton_mul_le_comp_apply _ _ x y s
+  rw [add_comm, pow_add, comp_apply]
+  exact Measure.singleton_mul_apply_le_bind_apply _ (κ ^ n).measurable.aemeasurable y
 
 /-- Positive multi-step masses compose: if `x` reaches `y` with positive probability in `m` steps
 and `y` reaches `s` with positive probability in `n` steps, then `x` reaches `s` with positive

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Metric
+public import TauCeti.MeasureTheory.Measure.GiryMonad
 public import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
@@ -13,7 +14,7 @@ public import TauCeti.Probability.Kernel.Composition.Power
 
 Restricting the integral `(η ∘ₖ κ) a s = ∫⁻ b, η b s ∂(κ a)` to one intermediate state `b` bounds
 the mass of `s` after the two steps below by `κ a {b} * η b s`
-(`ProbabilityTheory.Kernel.apply_singleton_mul_le_comp_apply`). Iterating this along walks of a
+(`MeasureTheory.Measure.singleton_mul_apply_le_bind_apply`). Iterating this along walks of a
 simple graph `G` gives a lower bound for one column of a product of kernels. Suppose that every
 kernel of a list `ks` gives mass at least `c` to each step along an edge of `G`, and mass at least
 `c` to staying at a state `z`. From a state `x` at distance at most `ks.length` from `z`, the chain
@@ -73,6 +74,8 @@ theorem pow_length_le_list_prod_apply_singleton (G : SimpleGraph α) {z : α} {c
         rw [← hk, ← hp, List.length_append, List.length_singleton] at hx
         exact_mod_cast Nat.le_of_succ_le_succ (by exact_mod_cast hx)
     calc c * c ^ ks.length ≤ κ x {y} * ks.prod y {z} := by gcongr; exact ih' y hy
-      _ ≤ (ks.prod ∘ₖ κ) x {z} := apply_singleton_mul_le_comp_apply κ ks.prod x y {z}
+      _ ≤ (ks.prod ∘ₖ κ) x {z} := by
+        rw [comp_apply]
+        exact Measure.singleton_mul_apply_le_bind_apply (κ x) ks.prod.measurable.aemeasurable y
 
 end ProbabilityTheory.Kernel
