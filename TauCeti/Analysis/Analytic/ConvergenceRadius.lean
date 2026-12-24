@@ -17,6 +17,11 @@ every partial sum of positive length evaluated at `0` equals the constant term `
 An asymptotic geometric bound `‖q n‖ = O(c ^ n * ‖p n‖)` on coefficient norms yields the direct
 convergence-radius comparison `p.radius / c ≤ q.radius`, even when the two series are defined
 over different normed fields.
+
+For a series `∑ zⁿ • aₙ` in one variable, convergence at a point `z` bounds the radius below by
+`‖z‖` (`TauCeti.le_radius_mkPiRingSeries_of_summable_at`), and over a densely normed field
+convergence on a punctured disc about `0` bounds it below by the radius of the disc
+(`TauCeti.le_radius_mkPiRingSeries_of_summable`).
 -/
 
 public section
@@ -103,5 +108,30 @@ theorem le_radius_mkPiRingSeries_of_bound {𝕜 A : Type*} [NontriviallyNormedFi
   rw [ENNReal.ofReal_eq_coe_nnreal hr]
   apply FormalMultilinearSeries.le_radius_of_bound _ M
   simpa only [NNReal.coe_mk, norm_mkPiRingSeries] using h
+
+/-- **Convergence at a point bounds the radius below.** If the one-variable series `∑ zⁿ • aₙ`
+converges at `z`, then `‖z‖₊` is at most its radius of convergence. -/
+theorem le_radius_mkPiRingSeries_of_summable_at {𝕜 A : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup A] [NormedSpace 𝕜 A] {a : ℕ → A} {z : 𝕜}
+    (h : Summable fun n ↦ z ^ n • a n) : (‖z‖₊ : ℝ≥0∞) ≤ (mkPiRingSeries 𝕜 a).radius :=
+  (mkPiRingSeries 𝕜 a).le_radius_of_tendsto (l := 0) (by
+    simpa only [norm_mkPiRingSeries, coe_nnNorm, norm_smul, norm_pow, mul_comm, norm_zero] using
+      h.tendsto_atTop_zero.norm)
+
+/-- **Convergence on a punctured disc bounds the radius.** Over a densely normed field, a
+one-variable series `∑ zⁿ • aₙ` that converges at every nonzero point of a disc about the origin has
+radius of convergence at least the radius of that disc. -/
+theorem le_radius_mkPiRingSeries_of_summable {𝕜 A : Type*} [DenselyNormedField 𝕜]
+    [NormedAddCommGroup A] [NormedSpace 𝕜 A] (a : ℕ → A) {r : ℝ≥0∞}
+    (h : ∀ z : 𝕜, z ≠ 0 → ‖z‖ₑ < r → Summable fun n ↦ z ^ n • a n) :
+    r ≤ (mkPiRingSeries 𝕜 a).radius := by
+  refine ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ?_
+  obtain ⟨u, htu, hur⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp ht
+  obtain ⟨z, htz, hzu⟩ := NormedField.exists_lt_nnNorm_lt 𝕜 (ENNReal.coe_lt_coe.mp htu)
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    simp at htz
+  exact (ENNReal.coe_le_coe.mpr htz.le).trans
+    (le_radius_mkPiRingSeries_of_summable_at (h z hz0 ((eNorm_lt_coe.mpr hzu).trans hur)))
 
 end TauCeti

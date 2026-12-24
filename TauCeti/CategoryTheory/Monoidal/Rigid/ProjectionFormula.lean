@@ -1,135 +1,89 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Jin-Cheng Guu
+Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Mates
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
-public import Mathlib.CategoryTheory.Adjunction.Unique
 
 /-!
-# Projection formula for a monoidal left adjoint
+# The tensor identity for the right adjoint of a monoidal functor
 
-For a strong monoidal functor `F` with right adjoint `G` and an exact pairing of
-`X` with `Y`, the projection formula identifies `X ⊗ G(T)` with `G(F(X) ⊗ T)`,
-naturally in `T`. Its forward component is the adjoint transpose of the inverse
-tensor comparison followed by the counit. The tensor-unit specialization gives
-`X ⊗ G(𝟙) ≅ G(F(X))`.
+Let `L : D ⥤ C` be a monoidal functor with right adjoint `R`, and let `Y` be an object of `D` with
+right dual `Y'`. For `M : D` and `N : C`, morphisms `M ⟶ Y ⊗ R N` are morphisms `L Y' ⊗ L M ⟶ N`,
+and these are morphisms `M ⟶ R (L Y ⊗ N)`. This gives the *tensor identity*, or *projection
+formula*,
 
-The shared construction transports the exact pairing with `F.mapExactPairing`.
-It applies to the centre forgetful functor and to pullback of finite locally free
-sheaves, without imposing rigidity on the whole source or target category.
+`Y ⊗ R N ≅ R (L Y ⊗ N)`,
 
-The counit argument is adapted from the existing finite locally free projection
-formula in `TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula`, which cites
-[QPainleve](https://github.com/q-painleve-lean/QPainleve) at commit
-`fbf24d0498f093cb364f38006b99a5182db89c71`, AlgebraicGeometry/VectorBundle/ProjectionFormula.lean
-under Apache-2.0.
+natural in `N`. For pullback and direct image of sheaves of modules along a morphism of schemes and
+a finite locally free sheaf `Y`, it is
+`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pushforwardTensorLeftIso`.
+
+## Main definitions
+
+* `CategoryTheory.Adjunction.tensorIdentity`: the tensor identity.
+
+## Main results
+
+* `CategoryTheory.Adjunction.homEquiv_symm_tensorIdentity_hom_app`: the tensor identity is the
+  transpose of `L (Y ⊗ R N) ≅ L Y ⊗ L (R N) ⟶ L Y ⊗ N`.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., I.3.6.
+* The construction and the proof of the transpose formula generalize
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pushforwardTensorLeftIso` in
+  `TauCeti/AlgebraicGeometry/VectorBundle/ProjectionFormula.lean`, whose canonical comparison
+  follows
+  [QPainleve's projection formula](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/VectorBundle/ProjectionFormula.lean)
+  (Apache-2.0).
 -/
 
 public section
+
 noncomputable section
-open CategoryTheory MonoidalCategory
-open Functor.Monoidal Functor.OplaxMonoidal
-universe v₁ v₂ u₁ u₂
+
+open CategoryTheory.MonoidalCategory
+
 namespace CategoryTheory.Adjunction
-variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
-  {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
-  {F : C ⥤ D} {G : D ⥤ C} [F.Monoidal] (adj : F ⊣ G)
-  (X Y : C) [ExactPairing X Y]
 
-/-- Transport the tensor adjunction along the monoidal left adjoint. -/
-private def projectionAdjunction :
-    tensorLeft Y ⋙ F ⊣ tensorLeft (F.obj X) ⋙ G :=
-  letI := F.mapExactPairing X Y
-  (adj.comp (tensorLeftAdjunction (F.obj X) (F.obj Y))).ofNatIsoLeft
-    (commTensorLeft F Y)
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  {L : D ⥤ C} [L.Monoidal] {R : C ⥤ D} (adj : L ⊣ R) (Y Y' : D) [ExactPairing Y Y']
 
-/-- The counit transpose identifies the two projection adjunctions. -/
-private theorem projectionAdjunction_homEquiv_symm (T : D) :
-    ((projectionAdjunction adj X Y).homEquiv _ _).symm
-      (adj.homEquiv _ _ (δ F X (G.obj T) ≫ F.obj X ◁ adj.counit.app T)) =
-        ((tensorLeftAdjunction X Y).comp adj).counit.app T := by
-  let := F.mapExactPairing X Y
-  let t := tensorLeftAdjunction (F.obj X) (F.obj Y)
-  rw [projectionAdjunction, Adjunction.homEquiv_ofNatIsoLeft_symm_apply,
-    Adjunction.comp_homEquiv, Equiv.symm_trans_apply, Adjunction.comp_counit_app]
-  -- The component of commTensorLeft is the inverse tensor comparison.
-  change δ F Y (X ⊗ G.obj T) ≫
-      (t.homEquiv (F.obj (X ⊗ G.obj T)) T).symm
-        ((adj.homEquiv (X ⊗ G.obj T) (F.obj X ⊗ T)).symm
-          (adj.homEquiv _ _ (δ F X (G.obj T) ≫ F.obj X ◁ adj.counit.app T))) =
-    F.map ((tensorLeftAdjunction X Y).counit.app (G.obj T)) ≫ adj.counit.app T
-  rw [Equiv.symm_apply_apply, Adjunction.homEquiv_counit]
-  -- The tensor adjunction's composite functor maps by the two whiskerings.
-  change δ F Y (X ⊗ G.obj T) ≫
-      (F.obj Y ◁ (δ F X (G.obj T) ≫ F.obj X ◁ adj.counit.app T)) ≫ t.counit.app T =
-    F.map ((tensorLeftAdjunction X Y).counit.app (G.obj T)) ≫ adj.counit.app T
-  have h := t.counit.naturality (adj.counit.app T)
-  change F.obj Y ◁ (F.obj X ◁ adj.counit.app T) ≫ t.counit.app T =
-    t.counit.app (F.obj (G.obj T)) ≫ adj.counit.app T at h
-  rw [whiskerLeft_comp, Category.assoc, h]
-  exact ((reassoc_of% F.map_tensorLeftAdjunction_counit_app X Y (G.obj T)) _).symm
+/-- **The tensor identity.** For a monoidal functor `L` with right adjoint `R` and an object `Y`
+with right dual `Y'`, `Y ⊗ R N ≅ R (L Y ⊗ N)`, naturally in `N`. It is the conjugate of the
+isomorphism `L Y' ⊗ L M ≅ L (Y' ⊗ M)`. -/
+def tensorIdentity : R ⋙ tensorLeft Y ≅ tensorLeft (L.obj Y) ⋙ R :=
+  letI := L.mapExactPairing Y Y'
+  conjugateIsoEquiv ((tensorLeftAdjunction Y Y').comp adj)
+    (adj.comp (tensorLeftAdjunction (L.obj Y) (L.obj Y'))) (Functor.Monoidal.commTensorLeft L Y')
 
-/-- The projection isomorphism `X ⊗ G(T) ≅ G(F(X) ⊗ T)`, natural in `T`. -/
-def projectionIso : G ⋙ tensorLeft X ≅ tensorLeft (F.obj X) ⋙ G :=
-  ((tensorLeftAdjunction X Y).comp adj).rightAdjointUniq (projectionAdjunction adj X Y)
-
-/-- The forward component is the adjoint transpose of the tensor comparison and counit. -/
-theorem projectionIso_hom_app_eq_homEquiv (T : D) :
-    (projectionIso adj X Y).hom.app T =
-      adj.homEquiv _ _ (δ F X (G.obj T) ≫ F.obj X ◁ adj.counit.app T) := by
-  let a := (tensorLeftAdjunction X Y).comp adj
-  let b := projectionAdjunction adj X Y
-  apply (b.homEquiv _ _).symm.injective
-  -- The defining projection is exactly uniqueness of the two displayed right adjoints.
-  change (b.homEquiv _ _).symm ((a.rightAdjointUniq b).hom.app T) = _
-  exact (a.homEquiv_symm_rightAdjointUniq_hom_app b T).trans
-    (projectionAdjunction_homEquiv_symm adj X Y T).symm
-
-/-- The projection component is the adjunction unit followed by the right adjoint's lax product. -/
-theorem projectionIso_hom_app (T : D) :
-    let := adj.rightAdjointLaxMonoidal
-    (projectionIso adj X Y).hom.app T = adj.unit.app X ▷ G.obj T ≫
-      Functor.LaxMonoidal.μ G (F.obj X) T := by
-  let := adj.rightAdjointLaxMonoidal
-  dsimp only
-  rw [projectionIso_hom_app_eq_homEquiv, Adjunction.rightAdjointLaxMonoidal_μ]
-  simp only [Functor.id_obj]
-  -- Give the unit its explicit composite-functor carrier before naturality.
-  let η : X ⟶ G.obj (F.obj X) := adj.unit.app X
-  change adj.homEquiv _ _ _ = η ▷ G.obj T ≫ adj.homEquiv _ _ _
-  rw [← adj.homEquiv_naturality_left (η ▷ G.obj T)]
-  congr 1
-  simp only [map_whiskerRight, Category.assoc, μ_δ_assoc, tensorHom_def, η]
-  rw [← comp_whiskerRight_assoc, adj.left_triangle_components X]
-  simp only [id_whiskerRight, Category.id_comp]
-
-/-- Projection is natural in the dualizable source object, independently of its chosen pairing. -/
-@[reassoc]
-theorem projectionIso_naturality_left {X' Y' : C} [ExactPairing X' Y']
-    (f : X ⟶ X') (T : D) :
-    f ▷ G.obj T ≫ (projectionIso adj X' Y').hom.app T =
-      (projectionIso adj X Y).hom.app T ≫ G.map (F.map f ▷ T) := by
-  let := adj.rightAdjointLaxMonoidal
-  rw [projectionIso_hom_app, projectionIso_hom_app]
-  have h : f ≫ adj.unit.app X' = adj.unit.app X ≫ G.map (F.map f) := by
-    simpa only [Functor.id_map, Functor.comp_map] using adj.unit.naturality f
-  rw [← Category.assoc, ← comp_whiskerRight, h, comp_whiskerRight, Category.assoc,
-    Functor.LaxMonoidal.μ_natural_left]
-  exact (Category.assoc _ _ _).symm
-
-/-- The tensor-unit specialization is `X ⊗ G(𝟙) ≅ G(F(X))`. -/
-def projectionTensorUnitIso : X ⊗ G.obj (𝟙_ D) ≅ G.obj (F.obj X) :=
-  (projectionIso adj X Y).app (𝟙_ D) ≪≫ G.mapIso (ρ_ (F.obj X))
-
-/-- The tensor-unit component is the counit transpose followed by the mapped unitor. -/
-theorem projectionTensorUnitIso_hom :
-    (projectionTensorUnitIso adj X Y).hom =
-      adj.homEquiv _ _ (δ F X (G.obj (𝟙_ D)) ≫ F.obj X ◁ adj.counit.app (𝟙_ D)) ≫
-        G.map (ρ_ (F.obj X)).hom := by
-  simp only [projectionTensorUnitIso, Iso.trans_hom, Iso.app_hom,
-    Functor.mapIso_hom, projectionIso_hom_app_eq_homEquiv]
+/-- The tensor identity `Y ⊗ R N ⟶ R (L Y ⊗ N)` is the transpose of the counit
+`L (Y ⊗ R N) ≅ L Y ⊗ L (R N) ⟶ L Y ⊗ N`. In particular it does not depend on the right dual
+`Y'`. -/
+@[simp]
+theorem homEquiv_symm_tensorIdentity_hom_app (N : C) :
+    (adj.homEquiv (Y ⊗ R.obj N) (L.obj Y ⊗ N)).symm ((adj.tensorIdentity Y Y').hom.app N) =
+      Functor.OplaxMonoidal.δ L Y (R.obj N) ≫ L.obj Y ◁ adj.counit.app N := by
+  let := L.mapExactPairing Y Y'
+  let t := tensorLeftAdjunction (L.obj Y) (L.obj Y')
+  -- Compare the transposes under the adjunction between the tensor products with `L Y'`, `L Y`.
+  apply (t.homEquiv _ _).symm.injective
+  have h := conjugateEquiv_counit ((tensorLeftAdjunction Y Y').comp adj) (adj.comp t)
+    (Functor.Monoidal.commTensorLeft L Y').hom N
+  have hn := t.counit.naturality (adj.counit.app N)
+  rw [Adjunction.comp_counit_app, Adjunction.comp_counit_app,
+    Functor.Monoidal.commTensorLeft_hom_app] at h
+  rw [tensorIdentity, conjugateIsoEquiv_apply_hom, Adjunction.homEquiv_counit,
+    Adjunction.homEquiv_counit, Adjunction.homEquiv_counit, Functor.map_comp, Functor.map_comp,
+    Category.assoc, Category.assoc]
+  refine h.trans ?_
+  dsimp only [Functor.comp_obj, Functor.comp_map, Functor.id_obj, Functor.id_map,
+    curriedTensor_obj_obj, curriedTensor_obj_map] at hn ⊢
+  rw [L.map_tensorLeftAdjunction_counit_app Y Y', Category.assoc, Category.assoc,
+    Functor.Monoidal.μ_δ_assoc, hn]
 
 end CategoryTheory.Adjunction

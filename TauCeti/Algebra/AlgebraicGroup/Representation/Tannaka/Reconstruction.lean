@@ -11,16 +11,16 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Multiplicati
 /-!
 # Reconstructing algebra-valued points from tensor automorphisms
 
-Let `H` be a commutative Hopf algebra over a field `k`, and let `A` be a commutative
-`k`-algebra. A tensor automorphism of scalar extension on the finite-dimensional
+Let `H` be a bialgebra over a noetherian commutative ring `k`, flat as a `k`-module, and let `A`
+be a commutative `k`-algebra. A tensor automorphism of scalar extension on the finitely generated
 `H`-comodules determines a linear functional `H → A`. Tensor compatibility makes this
 functional multiplicative, while compatibility with the tensor unit makes it preserve one.
-It therefore defines an `A`-valued point of the affine group represented by `H`.
+It therefore defines an `A`-valued point of `H`, an element of `H →ₐ[k] A`.
 
 This file packages that reconstructed point and proves that reconstructing the tensor
 automorphism induced by a point returns the original point. The converse equality, that the
-reconstructed point induces the original component on every finite comodule, requires the
-matrix-coefficient separation argument developed separately.
+reconstructed point induces the original component on every finite comodule, is
+`TauCeti.Tannaka.fgPointTensorIso_reconstructedPoint`.
 
 ## Main declarations
 
@@ -43,8 +43,10 @@ namespace TauCeti.Tannaka
 
 universe u
 
-variable (k H A : Type u) [Field k] [CommRing H] [HopfAlgebra k H]
-  [CommRing A] [Algebra k A]
+section Bialgebra
+
+variable (k H A : Type u) [CommRing k] [IsNoetherianRing k] [Semiring H] [Bialgebra k H]
+  [Module.Flat k H] [CommSemiring A] [Algebra k A]
 
 /-- The global functional reconstructed from a tensor automorphism preserves multiplication. -/
 @[simp high]
@@ -53,9 +55,9 @@ theorem globalFunctional_mul
     globalFunctional k H A η (x * y) =
       globalFunctional k H A η x * globalFunctional k H A η y := by
   obtain ⟨N, hNfinite, hx⟩ :=
-    Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) (M := H) x
+    Subcomodule.exists_finite_subcomodule_mem_of_flat (R := k) (C := H) (M := H) x
   obtain ⟨P, hPfinite, hy⟩ :=
-    Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) (M := H) y
+    Subcomodule.exists_finite_subcomodule_mem_of_flat (R := k) (C := H) (M := H) y
   let N' : Subcomodule.finiteSubcomodules (R := k) (C := H) (M := H) :=
     ⟨N, Subcomodule.mem_finiteSubcomodules.mpr hNfinite⟩
   let P' : Subcomodule.finiteSubcomodules (R := k) (C := H) (M := H) :=
@@ -65,7 +67,8 @@ theorem globalFunctional_mul
   let _ : Module.Finite k P'.val.toSubmodule :=
     Subcomodule.mem_finiteSubcomodules.mp P'.property
   obtain ⟨Q, hQfinite, hmul⟩ :=
-    Subcomodule.exists_finite_mul_le N'.val.toSubmodule P'.val.toSubmodule
+    Subcomodule.exists_finite_mul_le_of_exists_mem
+      Subcomodule.exists_finite_subcomodule_mem_of_flat N'.val.toSubmodule P'.val.toSubmodule
   let Q' : Subcomodule.finiteSubcomodules (R := k) (C := H) (M := H) :=
     ⟨Q, Subcomodule.mem_finiteSubcomodules.mpr hQfinite⟩
   let xn : N'.val := ⟨x, hx⟩
@@ -107,6 +110,13 @@ theorem reconstructedPoint_toLinearMap
   ext x
   exact reconstructedPoint_apply k H A η x
 
+end Bialgebra
+
+section HopfAlgebra
+
+variable (k H A : Type u) [CommRing k] [IsNoetherianRing k] [Semiring H] [HopfAlgebra k H]
+  [Module.Flat k H] [CommSemiring A] [Algebra k A]
+
 /-- Reconstructing the tensor automorphism induced by an algebra-valued point returns that
 point. Thus reconstruction is a left inverse to the tensor action of points. -/
 @[simp]
@@ -117,5 +127,7 @@ theorem reconstructedPoint_fgPointTensorIso (g : WithConv (H →ₐ[k] A)) :
   rw [← fgPointTensorIsoHom_apply]
   rw [reconstructedPoint_toLinearMap, fgPointTensorIsoHom_apply,
     globalFunctional_fgPointTensorIso]
+
+end HopfAlgebra
 
 end TauCeti.Tannaka

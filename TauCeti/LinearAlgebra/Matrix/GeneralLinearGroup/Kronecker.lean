@@ -7,17 +7,34 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
+
+import Mathlib.LinearAlgebra.TensorProduct.Matrix
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # Kronecker products of invertible matrices
 
 The Kronecker product gives the homomorphism from a product of general linear groups to the
 one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
-coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`). It
-expresses the action on a tensor product in product-basis coordinates. Entrywise ring
-homomorphisms commute with it (`RingHom.map_kroneckerHom`), and its determinant is
+coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`), where
+`(g, h)` acts as `y ↦ g y hᵀ` on `m × n` matrices
+(`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_smul`). It
+expresses the action on a tensor product in product-basis coordinates: under
+`Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
+(`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
+Entrywise ring homomorphisms commute with it (`RingHom.map_kroneckerHom`), and its determinant is
 `(det g₁)^|n| (det g₂)^|m|` (`Matrix.GeneralLinearGroup.det_kroneckerHom`).
+If one factor is block diagonal, so is the product, along the induced splitting of the pairs
+(`Matrix.GeneralLinearGroup.kroneckerHom_reindexGL_fromBlocksGL_left`,
+`Matrix.GeneralLinearGroup.kroneckerHom_reindexGL_fromBlocksGL_right`).
+Exchanging the two factors of the index set exchanges the two arguments of `kroneckerHom`
+(`Matrix.GeneralLinearGroup.kroneckerHom_smul_comp_swap`).
 -/
 
 public section
@@ -62,6 +79,55 @@ theorem coe_kroneckerHom (g : GL m R × GL n R) :
     (kroneckerHom g : Matrix (m × n) (m × n) R) =
       (g.1 : Matrix m m R) ⊗ₖ (g.2 : Matrix n n R) := (rfl)
 
+/-- The action of `(g, h)` on families indexed by `m × n` is `y ↦ g y hᵀ` on the `m × n`
+matrices. -/
+theorem of_curry_kroneckerHom_smul (g : GL m R) (h : GL n R) (y : m × n → R) :
+    of (Function.curry (kroneckerHom (g, h) • y)) =
+      (g : Matrix m m R) * of (Function.curry y) * (h : Matrix n n R)ᵀ := by
+  rw [Units.smul_def, smul_eq_mulVec, coe_kroneckerHom]
+  -- `y` is `uncurry (of (curry y))` and `of (curry (uncurry Z))` is `Z` by definition
+  -- (`Function.uncurry_curry`, `Function.curry_uncurry`, and `of` is the identity on functions).
+  exact congrArg (fun v ↦ of (Function.curry v))
+    (kronecker_mulVec_uncurry (g : Matrix m m R) (of (Function.curry y)) (h : Matrix n n R))
+
+section Block
+
+open TauCeti
+
+variable {m₁ m₂ : Type*} [Fintype m₁] [DecidableEq m₁] [Fintype m₂] [DecidableEq m₂]
+
+/-- **Kronecker products are block diagonal in the first factor**: along a splitting
+`e : m₁ ⊕ m₂ ≃ m`, `diag(a₁, a₂) ⊗ b` is `diag(a₁ ⊗ b, a₂ ⊗ b)`, reindexed along the splitting
+`(m₁ × n) ⊕ (m₂ × n) ≃ m × n`. -/
+theorem kroneckerHom_reindexGL_fromBlocksGL_left (e : m₁ ⊕ m₂ ≃ m) (a₁ : GL m₁ R) (a₂ : GL m₂ R)
+    (b : GL n R) :
+    kroneckerHom (e.reindexGL R (fromBlocksGL (a₁, a₂)), b) =
+      ((Equiv.sumProdDistrib m₁ m₂ n).symm.trans (e.prodCongr (.refl n))).reindexGL R
+        (fromBlocksGL (kroneckerHom (a₁, b), kroneckerHom (a₂, b))) := by
+  refine Units.ext (Matrix.ext fun i j ↦ ?_)
+  obtain ⟨i | i, rfl⟩ :=
+    ((Equiv.sumProdDistrib m₁ m₂ n).symm.trans (e.prodCongr (.refl n))).surjective i <;>
+  obtain ⟨j | j, rfl⟩ :=
+    ((Equiv.sumProdDistrib m₁ m₂ n).symm.trans (e.prodCongr (.refl n))).surjective j <;>
+  simp
+
+/-- **Kronecker products are block diagonal in the second factor**: along a splitting
+`e : m₁ ⊕ m₂ ≃ m`, `b ⊗ diag(a₁, a₂)` is `diag(b ⊗ a₁, b ⊗ a₂)`, reindexed along the splitting
+`(n × m₁) ⊕ (n × m₂) ≃ n × m`. -/
+theorem kroneckerHom_reindexGL_fromBlocksGL_right (e : m₁ ⊕ m₂ ≃ m) (a₁ : GL m₁ R) (a₂ : GL m₂ R)
+    (b : GL n R) :
+    kroneckerHom (b, e.reindexGL R (fromBlocksGL (a₁, a₂))) =
+      ((Equiv.prodSumDistrib n m₁ m₂).symm.trans ((Equiv.refl n).prodCongr e)).reindexGL R
+        (fromBlocksGL (kroneckerHom (b, a₁), kroneckerHom (b, a₂))) := by
+  refine Units.ext (Matrix.ext fun i j ↦ ?_)
+  obtain ⟨i | i, rfl⟩ :=
+    ((Equiv.prodSumDistrib n m₁ m₂).symm.trans ((Equiv.refl n).prodCongr e)).surjective i <;>
+  obtain ⟨j | j, rfl⟩ :=
+    ((Equiv.prodSumDistrib n m₁ m₂).symm.trans ((Equiv.refl n).prodCongr e)).surjective j <;>
+  simp
+
+end Block
+
 /-- The distributive action of a monoid `G` on `m × n → R` induced by a pair of matrix
 representations `σ : G →* GL m R` and `ρ : G →* GL n R` via `kroneckerHom`. -/
 @[instance_reducible]
@@ -87,6 +153,41 @@ theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G �
     SMulCommClass R G (m × n → R) := by
   let := kroneckerDistribMulAction σ ρ
   exact ⟨fun _ _ _ ↦ by simp [Matrix.mulVec_smul]⟩
+
+/-- Exchanging the factors of the index set carries `(g, h)` to `(h, g)`. -/
+theorem kroneckerHom_smul_comp_swap (g : GL m R) (h : GL n R) (x : n × m → R) :
+    (kroneckerHom (h, g) • x) ∘ Prod.swap = kroneckerHom (g, h) • (x ∘ Prod.swap) := by
+  ext ⟨i, j⟩
+  simp only [Function.comp_apply, Units.smul_def, Matrix.smul_eq_mulVec, coe_kroneckerHom,
+    mulVec, dotProduct, Prod.swap_prod_mk]
+  exact Fintype.sum_equiv (Equiv.prodComm n m) _ _ fun p ↦ by simp [mul_comm]
+
+section CommRing
+
+variable {R m n : Type*} [CommRing R] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+
+/-- Under `Matrix.GeneralLinearGroup.toLin`, a Kronecker product of invertible matrices is the
+tensor product automorphism, transported along the identification of the tensor product of the
+standard bases with the standard basis of `m × n → R`. -/
+theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
+    toLin (kroneckerHom (g, h)) =
+      LinearMap.GeneralLinearGroup.congrLinearEquiv
+        ((Pi.basisFun R m).tensorProduct (Pi.basisFun R n)).equivFun
+        (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h)) := by
+  let b := (Pi.basisFun R m).tensorProduct (Pi.basisFun R n)
+  apply Units.ext
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨x, rfl⟩ := b.equivFun.surjective v
+  have hcoord (A : Matrix (m × n) (m × n) R) :
+      A.mulVecLin (b.equivFun x) = b.equivFun (Matrix.toLin b b A x) := by
+    simpa only [Matrix.mulVecLin_apply, Module.Basis.equivFun_apply] using
+      (Matrix.repr_toLin b b A x).symm
+  rw [coe_toLin, coe_kroneckerHom, hcoord]
+  rw [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply]
+  simp [b, LinearMap.GeneralLinearGroup.coe_tensorProduct, Matrix.toLin_kronecker,
+    Matrix.toLin_eq_toLin', Matrix.toLin'_apply', coe_toLin]
+
+end CommRing
 
 /-- The determinant of the Kronecker product of `g₁ ∈ GL_m(R)` and `g₂ ∈ GL_n(R)` is
 `(det g₁)^|n| (det g₂)^|m|`. -/
@@ -114,3 +215,16 @@ theorem map_kroneckerHom {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A 
   Units.ext <| by simp [map_kronecker]
 
 end RingHom
+
+namespace Matrix.GeneralLinearGroup
+
+variable {R S m n : Type*} [CommRing R] [CommRing S] [Fintype m] [Fintype n]
+  [DecidableEq m] [DecidableEq n]
+
+/-- The general linear group map takes a Kronecker product to the Kronecker product of the
+mapped factors. -/
+@[simp] theorem map_kroneckerHom (f : R →+* S) (P : GL m R × GL n R) :
+    map f (kroneckerHom P) = kroneckerHom (map f P.1, map f P.2) := by
+  simp only [map_eq_unitsMap, RingHom.map_kroneckerHom]
+
+end Matrix.GeneralLinearGroup

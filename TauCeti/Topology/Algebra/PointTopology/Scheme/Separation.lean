@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
 # Hausdorff points of separated schemes
@@ -21,6 +22,11 @@ closed set: the intersection of the charts is a closed subscheme of their
 product over the base. The affine tensor-product homeomorphism and the closed
 immersion theorem on points give this closedness. Open chart embeddings then
 separate any two distinct points, even when they lie in different charts.
+
+Without a separatedness hypothesis the points are still Kolmogorov
+(`TauCeti.SchemePointTopology.t0Space_points`), because the affine charts are open and
+their points are Hausdorff. The points of a group scheme are a topological group, so for
+them this already implies the Hausdorff property.
 
 The main result is `TauCeti.SchemePointTopology.t2Space_of_isSeparated`.
 It is a scoped instance in `TauCeti.SchemePointTopology`. Its T1 hypothesis on
@@ -124,6 +130,16 @@ private theorem isClosed_eq_chartPoint [IsSeparated f]
       Category.comp_id, pullback.condition]
 
 variable [IsLocalRing R] [IsOpenUnits R]
+
+/-- Points of a scheme over a Hausdorff local topological ring with open units and continuous
+inversion on its units are Kolmogorov for the chart topology. No separatedness of the scheme is
+required. -/
+instance t0Space_points : T0Space (Points (R := R) f) :=
+  .of_open_cover fun x ↦
+    -- The points of an affine chart around `x` are open and Hausdorff.
+    let ⟨A, i, hi, _, hx⟩ := exists_mem_range_chartPoint f x
+    have he := isOpenEmbedding_chartPoint (R := R) f A i hi
+    ⟨_, hx, he.isOpen_range, he.toHomeomorph.t0Space⟩
 
 /-- Points of a separated scheme over a Hausdorff local topological ring with open
 units and continuous inversion on its units are Hausdorff for the chart topology.

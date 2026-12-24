@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
+import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
 
 /-!
 # The faces of the closed dominant chamber
@@ -122,39 +123,20 @@ theorem coroot'_eq_zero_iff_coroot_mem_span_wallIndices [PartialOrder R] [IsOrde
     P.coroot' i x = 0 ↔
       P.coroot i ∈ span R ((fun j : b.support ↦ P.coroot j) '' P.wallIndices b x) := by
   refine ⟨fun h ↦ ?_, coroot'_eq_zero_of_coroot_mem_span_wallIndices⟩
-  -- Write `±β^∨` as a nonnegative integer combination `∑ fⱼ αⱼ^∨` of the simple coroots.
-  obtain ⟨f, -, hf⟩ := b.flip.exists_root_eq_sum_nat_or_neg i
-  simp only [flip_root, Base.flip_support] at hf
-  set s := ∑ j ∈ b.support, f j • P.coroot j
-  -- The pairing `P.coroot' j x = P.toLinearMap x (P.coroot j)` is linear in the coroot.
-  have hc (j : ι) : P.coroot' j x = P.toLinearMap x (P.coroot j) := LinearMap.flip_apply _ _ _
-  rw [hc] at h
-  have hs : P.toLinearMap x s = 0 := by
-    rcases hf with hf | hf
-    · rwa [← hf]
-    · rwa [← neg_neg s, ← hf, map_neg, neg_eq_zero]
-  -- Each term `fⱼ ⟨x, αⱼ^∨⟩` is nonnegative and they sum to zero, so each vanishes.
-  have hx := (mem_dominantChamber P b x).mp hx
-  rw [map_sum] at hs
-  simp only [map_nsmul, ← hc] at hs
-  have hterm : ∀ j ∈ b.support, f j • P.coroot' j x = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg fun j hj ↦ nsmul_nonneg (hx j hj) _).mp hs
-  have hmem : s ∈ span R ((fun j : b.support ↦ P.coroot j) '' P.wallIndices b x) := by
-    refine sum_mem fun j hj ↦ ?_
-    rcases Nat.eq_zero_or_pos (f j) with hj0 | hj0
-    · rw [hj0, zero_smul]
-      exact zero_mem _
-    -- A simple coroot occurring in the sum vanishes on `x`: `⟨x, αⱼ^∨⟩ ≤ fⱼ ⟨x, αⱼ^∨⟩ = 0`.
-    have hzero : P.coroot' j x = 0 := by
-      refine le_antisymm ?_ (hx j hj)
-      calc P.coroot' j x = 1 • P.coroot' j x := (one_nsmul _).symm
-        _ ≤ f j • P.coroot' j x := nsmul_le_nsmul_left (hx j hj) hj0
-        _ = 0 := hterm j hj
-    have hj' : (⟨j, hj⟩ : b.support) ∈ P.wallIndices b x := mem_wallIndices.mpr hzero
-    exact nsmul_mem (subset_span (mem_image_of_mem (fun j : b.support ↦ P.coroot j) hj')) _
-  rcases hf with hf | hf
-  · exact hf ▸ hmem
-  · exact hf ▸ neg_mem hmem
+  let y := (P.toLinearMap x).domRestrict (P.corootSpan R)
+  have hy (j : ι) : y (P.corootSpanMem R j) = P.coroot' j x :=
+    (LinearMap.flip_apply _ _ _).symm
+  have hdom (j : b.support) : 0 ≤ y (b.corootSpanBasis j) := by
+    rw [Base.corootSpanBasis_apply, hy]
+    exact (mem_dominantChamber P b x).mp hx j j.property
+  have hw : {j | y (b.corootSpanBasis j) = 0} = P.wallIndices b x := by
+    ext j
+    rw [mem_ofPred, Base.corootSpanBasis_apply, hy, mem_wallIndices]
+  have hi : P.corootSpanMem R i ∈ span R (b.corootSpanBasis '' P.wallIndices b x) := by
+    rw [← hw, ← b.span_corootSpanMem_eq_of_nonneg R y hdom]
+    exact subset_span ⟨i, (hy i).trans h, rfl⟩
+  simpa only [image_image, Base.corootSpanBasis_apply, Submodule.coe_subtype,
+    RootPairing.corootSpanMem] using apply_mem_span_image_of_mem_span (P.corootSpan R).subtype hi
 
 /-- **The walls through a dominant weight determine the roots vanishing there.** For dominant `x`
 and any weight `y`, every coroot vanishing on `x` vanishes on `y` exactly when every simple wall

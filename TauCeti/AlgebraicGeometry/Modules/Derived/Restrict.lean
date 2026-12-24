@@ -29,6 +29,8 @@ derived categories; the following comparisons identify iterated restrictions wit
 * `Scheme.Hom.restrictIsoDerivedRestrict`: an isomorphism `P ≅ E|_Y` of a complex with a derived
   restriction restricts along `X ⟶ Y` to an isomorphism `P|_X ≅ E|_X`.
 * `Scheme.derivedRestrictId X`: derived restriction along the identity of `X` is the identity.
+* `Scheme.derivedRestrictIdObjQObjIsoStandard`: identity restriction into the standard derived
+  category gives the standard localization of the same complex.
 * `Scheme.Hom.derivedRestrictComp_associativity`: for three composable open immersions the two
   comparisons of the threefold restriction with the restriction along the composite agree;
   `TauCeti.AlgebraicGeometry.Coherent.derivedRestrictComp_homOfLE_associativity` is the case of
@@ -222,11 +224,11 @@ variable (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules]
 isomorphism induced by `Scheme.Modules.restrictFunctorId` followed by Mathlib's
 `Functor.mapDerivedCategoryIdIso`. -/
 noncomputable def derivedRestrictId : Hom.derivedRestrict (𝟙 X) ≅ 𝟭 _ :=
-  NatIso.mapDerivedCategory restrictFunctorId ≪≫ Functor.mapDerivedCategoryIdIso _
+  NatIso.mapDerivedCategoryToId restrictFunctorId
 
 /-- The comparison `derivedRestrictId` commutes with the shifts of derived categories. -/
 instance : NatTrans.CommShift (derivedRestrictId X).hom ℤ := by
-  rw [derivedRestrictId, Iso.trans_hom]
+  rw [derivedRestrictId]
   infer_instance
 
 /-- On a complex `K`, `derivedRestrictId` is the localization of the termwise identification
@@ -237,8 +239,24 @@ lemma derivedRestrictId_hom_app_Q_obj (K : CochainComplex X.Modules ℤ) :
       (Modules.restrictFunctor (𝟙 X)).mapDerivedCategoryFactors.hom.app K ≫
         Q.map ((NatTrans.mapHomologicalComplex restrictFunctorId.hom (.up ℤ)).app K ≫
           (Functor.mapHomologicalComplexIdIso _ _).hom.app K) := by
-  simp [derivedRestrictId, NatTrans.mapDerivedCategory_app_Q_obj,
-    Functor.mapDerivedCategoryIdIso_hom_app]
+  rw [derivedRestrictId, NatIso.mapDerivedCategoryToId_hom_app_Q_obj]
+
+/-- Restricting a localized complex along the identity into the standard derived category gives
+the localization of the same complex in that model. The source can use any derived category
+model. -/
+noncomputable def derivedRestrictIdObjQObjIsoStandard (K : CochainComplex X.Modules ℤ) :
+    (@Hom.derivedRestrict X X (HasDerivedCategory.standard X.Modules)
+      ‹HasDerivedCategory.{w} X.Modules› (𝟙 X) inferInstance).obj (Q.obj K) ≅
+      (@Q _ _ _ (HasDerivedCategory.standard X.Modules)).obj K := by
+  let h := ‹HasDerivedCategory.{w} X.Modules›
+  letI := HasDerivedCategory.standard X.Modules
+  -- The module categories agree, so explicitly retain the original source localization `h`
+  -- when the target localization is the standard model. The localization parameters are unnamed.
+  exact (@Functor.mapDerivedCategoryFactors X.Modules _ _ h X.Modules _ _
+    (HasDerivedCategory.standard X.Modules) (Modules.restrictFunctor (𝟙 X)) _ _ _).app K ≪≫
+    (@Q _ _ _ (HasDerivedCategory.standard X.Modules)).mapIso
+      ((NatIso.mapHomologicalComplex restrictFunctorId (.up ℤ) ≪≫
+      Functor.mapHomologicalComplexIdIso _ _).app K)
 
 /-- On a module sheaf `M` placed in degree `n`, `derivedRestrictId` is the identification of
 `M|_X` with `M` for the identity of `X`, placed in degree `n`. -/
@@ -246,11 +264,7 @@ lemma derivedRestrictId_hom_app_singleFunctor_obj (M : X.Modules) (n : ℤ) :
     (derivedRestrictId X).hom.app ((singleFunctor _ n).obj M) =
       ((Modules.restrictFunctor (𝟙 X)).mapDerivedCategorySingleFunctor n).hom.app M ≫
         (singleFunctor _ n).map (restrictFunctorId.hom.app M) := by
-  simp only [derivedRestrictId, Iso.trans_hom, NatIso.mapDerivedCategory_hom, NatTrans.comp_app,
-    NatTrans.mapDerivedCategory_app_singleFunctor_obj, Functor.comp_obj,
-    Functor.mapDerivedCategoryIdIso_hom_app_singleFunctor_obj', Category.assoc,
-    NatIso.cancel_natIso_hom_left, Iso.inv_hom_id_app]
-  exact Category.comp_id _
+  rw [derivedRestrictId, NatIso.mapDerivedCategoryToId_hom_app_singleFunctor_obj]
 
 end AlgebraicGeometry.Scheme
 
@@ -268,7 +282,7 @@ lemma derivedRestrictComp_id_comp (g : Y ⟶ Z) [IsOpenImmersion g] :
     (derivedRestrictComp (𝟙 Y) g g (Category.id_comp g)).hom =
       Functor.whiskerLeft g.derivedRestrict (derivedRestrictId Y).hom ≫
         (Functor.rightUnitor _).hom := by
-  rw [derivedRestrictComp_hom, derivedRestrictId, Iso.trans_hom, NatIso.mapDerivedCategory_hom]
+  rw [derivedRestrictComp_hom, derivedRestrictId, NatIso.mapDerivedCategoryToId_hom]
   exact Functor.mapDerivedCategoryCompIso_right_unitality _ _ (restrictFunctorComp_id_comp g)
 
 /-- For an open immersion `f : X ⟶ Y`, the comparison `(K|_Y)|_X ≅ K|_X` for `f ≫ 𝟙 Y = f` is
@@ -279,7 +293,7 @@ lemma derivedRestrictComp_comp_id (f : X ⟶ Y) [IsOpenImmersion f] :
     (derivedRestrictComp f (𝟙 Y) f (Category.comp_id f)).hom =
       Functor.whiskerRight (derivedRestrictId Y).hom f.derivedRestrict ≫
         (Functor.leftUnitor _).hom := by
-  rw [derivedRestrictComp_hom, derivedRestrictId, Iso.trans_hom, NatIso.mapDerivedCategory_hom]
+  rw [derivedRestrictComp_hom, derivedRestrictId, NatIso.mapDerivedCategoryToId_hom]
   exact Functor.mapDerivedCategoryCompIso_left_unitality _ _ (restrictFunctorComp_comp_id f)
 
 /-- Derived restriction along an isomorphism of schemes is an equivalence: it is the functor of

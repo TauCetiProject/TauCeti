@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Section.Point
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl.Basic
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Instances.Matrix
@@ -28,6 +30,10 @@ and in the columns of the frame for the frame fixer. So all four are closed, and
 topological ring with continuous star, `U` is therefore a Polish space, being closed in the unitary
 group, which is closed in the Polish group `GL`.
 
+The group `Q_l = TauCeti.partialUnitriangularSubgroup ϱ T l` is closed for the same reason. Hence,
+for a compact set `K`, the points near `K` at `l` (`TauCeti.IsFloorNear`) form a closed set, the
+product of `Q_l` and `K`.
+
 The Weyl element `w_a(c) = TauCeti.floorWeylElement T a c` of a floor `a` is continuous in the unit
 `c`.
 
@@ -41,8 +47,14 @@ locally compact, and `G_N` is σ-compact when the field is.
   `Matrix.isClosed_frameFixingSubgroup`, `Matrix.isClosed_besselU0`: `U`, `𝒩_{<l}`, the frame fixer
   and `U⁰` are closed in the unitary group of the split form.
 * `Matrix.isClosed_floorFixingSubgroup`: `H_l` is closed in the unitary group of the split form.
+* `Matrix.isClosed_partialUnitriangularSubgroup`: `Q_l` is closed in the unitary group of the split
+  form.
+* `Matrix.isClosed_setOf_isFloorNear`: the points near a compact set at `l` form a closed set.
 * `Matrix.continuous_floorWeylElement`: `w_a(c)` is continuous in `c`.
 * `Matrix.continuous_frameOrbitPoint`: `σ ↦ σ⁻¹ f_b` is continuous.
+* `Matrix.continuous_besselSimpleRootSum`: `σ` is continuous.
+* `Matrix.continuous_floorSectionPoint`, `Matrix.isClosed_floorSection`: the points of a section of
+  the isotropic cone of a floor depend continuously on the group element, and the section is closed.
 * `Matrix.polishSpace_besselU`: `U` is a Polish space over a Polish topological ring.
 * `Matrix.locallyCompactSpace_unitaryGroupOf_splitGram`, `Matrix.locallyCompactSpace_besselU`,
   `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `G_N` and `U` are locally compact, and
@@ -53,11 +65,15 @@ locally compact, and `G_N` is σ-compact when the field is.
 * The closedness of `U⁰` enters the orbit cutoff of the action of `U⁰` by left multiplication,
   which follows the Lean project grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0,
   Copyright 2026 Anthropic, PBC), file `src/Lib/DiscreteSeries/Bessel/UnipotentHaarMeasure.lean`.
+* The closedness of the set of near points follows grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, file `grh/src/New/Spanning/Frames/Correlations.lean`
+  (`New.Floors.PlaceData.measurableSet_isNear`).
 -/
 
 public section
 
 open TauCeti
+open scoped Pointwise
 
 namespace Matrix
 
@@ -124,6 +140,33 @@ instance isClosed_floorFixingSubgroup (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R)
     exact mem_floorFixingSubgroup ϱ T
   exact heq ▸ (isClosed_setOfPred_forall_apply_eq _ 1).preimage unitaryGroupOf.continuous_val
 
+/-- **The group `Q_l` is closed** in the unitary group of the split form of `T`: it is cut out by
+prescribing entries of the identity matrix. -/
+instance isClosed_partialUnitriangularSubgroup (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) (l : ℕ) :
+    IsClosed (partialUnitriangularSubgroup ϱ T l : Set (unitaryGroupOf (splitGram ϱ T))) := by
+  have heq : (partialUnitriangularSubgroup ϱ T l : Set (unitaryGroupOf (splitGram ϱ T))) =
+      (fun g : unitaryGroupOf (splitGram ϱ T) ↦
+          ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)) ⁻¹'
+        {M | ∀ i j, (splitLevel j ≤ splitLevel i ∧
+          (besselFloor j < l ∧ splitLevel j < l ∨ ϱ + 1 < l)) →
+            M i j = (1 : Matrix _ _ R) i j} := by
+    ext g
+    simp only [SetLike.mem_coe, mem_partialUnitriangularSubgroup, Set.mem_preimage,
+      Set.mem_ofPred_eq, and_imp]
+  exact heq ▸ (isClosed_setOfPred_forall_apply_eq _ 1).preimage unitaryGroupOf.continuous_val
+
+/-- **The points near a compact set at `l` form a closed set**: they are the product of the closed
+group `Q_l` and the compact set. -/
+theorem isClosed_setOf_isFloorNear [IsTopologicalRing R] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+    {K : Set (unitaryGroupOf (splitGram ϱ T))} (hK : IsCompact K) (l : ℕ) :
+    IsClosed {g | IsFloorNear K l g} := by
+  have heq : {g | IsFloorNear K l g} = (partialUnitriangularSubgroup ϱ T l : Set _) * K := by
+    ext g
+    simp only [Set.mem_ofPred_eq, isFloorNear_iff, Set.mem_mul, SetLike.mem_coe]
+    exact ⟨fun ⟨ξ, hξ, hg⟩ ↦ ⟨ξ⁻¹, inv_mem hξ, ξ * g, hg, inv_mul_cancel_left ξ g⟩,
+      fun ⟨ξ, hξ, x, hx, hg⟩ ↦ ⟨ξ⁻¹, inv_mem hξ, by rwa [← hg, inv_mul_cancel_left]⟩⟩
+  exact heq ▸ (isClosed_partialUnitriangularSubgroup T l).mul_right_of_isCompact hK
+
 /-- **The unipotent Bessel group `U` is a Polish space** over a Polish topological ring with
 continuous star: it is closed in the unitary group of the split form of `T`, which is closed in the
 Polish group `GL`. -/
@@ -171,6 +214,47 @@ theorem continuous_frameOrbitPoint [IsTopologicalRing R] {T : Matrix (κ ⊕ Uni
     (b : Fin (ϱ + 1)) : Continuous (frameOrbitPoint (T := T) b) := by
   simp_rw [funext (frameOrbitPoint_def (T := T) b)]
   exact (unitaryGroupOf.continuous_val.comp continuous_inv).matrix_mulVec continuous_const
+
+omit [T1Space R] in
+/-- The sum `σ(γ)` of the entries just above the diagonal of the frame block is continuous. -/
+@[fun_prop]
+theorem continuous_besselSimpleRootSum [ContinuousAdd R]
+    (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
+    Continuous (besselSimpleRootSum : unitaryGroupOf (splitGram ϱ T) → R) := by
+  simp_rw [funext besselSimpleRootSum_def]
+  exact continuous_finsetSum _ fun a _ ↦ unitaryGroupOf.continuous_val.matrix_elem _ _
+
+/-! ### The sections of the isotropic cone of a floor -/
+
+section FloorSection
+
+variable {μ : Type*} [Fintype μ] [DecidableEq μ] {T : Matrix μ μ R}
+
+omit [T1Space R] in
+/-- The point `c n⁻¹ e*_a` of a section (`TauCeti.floorSectionPoint`) is continuous in `n`. -/
+@[fun_prop]
+theorem continuous_floorSectionPoint [IsTopologicalRing R] (a : Fin ϱ) (c : R) :
+    Continuous (floorSectionPoint (T := T) a c) := by
+  simp_rw [funext (floorSectionPoint_def (T := T) a c)]
+  exact ((unitaryGroupOf.continuous_val.comp continuous_inv).matrix_mulVec
+    continuous_const).const_smul c
+
+omit [DecidableEq μ] in
+/-- **The section at `c` of the isotropic cone of a floor is closed.** -/
+theorem isClosed_floorSection [IsTopologicalRing R] [ContinuousStar R] (T : Matrix μ μ R)
+    (a : Fin ϱ) (c : R) : IsClosed (floorSection T a c) := by
+  have h : floorSection T a c = {y | star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0} ∩
+      ({y | y (.inr (.inr a)) = c} ∩ ⋂ i, ⋂ (_ : splitFloor i < (a : ℕ)), {y | y i = 0}) := by
+    ext y
+    simp
+  rw [h]
+  refine .inter ?_ (.inter ?_ (isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦ ?_))
+  · exact isClosed_singleton.preimage (continuous_star.dotProduct
+      (continuous_const.matrix_mulVec continuous_id))
+  · exact isClosed_singleton.preimage (continuous_apply _)
+  · exact isClosed_singleton.preimage (continuous_apply i)
+
+end FloorSection
 
 section Field
 

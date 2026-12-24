@@ -73,6 +73,7 @@ These bounds control the growth of hypergeometric coefficients.
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
 * `Real.Gamma_three_halves`, `Complex.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
+* `Real.doubleFactorial_add_two_mul_mul_Gamma` — `(y + 2j)‼ Γ(y/2 + 1) = y‼ 2^j Γ(y/2 + 1 + j)`.
 * `Complex.Gamma_three_halves_eq_Gamma_one_half_div_two` — `Γ(3 / 2) = Γ(1 / 2) / 2` in `ℂ`.
 * `Complex.Gamma_one_half_eq_sqrt`, `Complex.Gamma_natCast_add_one_add_half` — the complex
   values `Γ(1 / 2) = √π` and `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, with the real
@@ -287,6 +288,20 @@ theorem Gamma_three_halves : Gamma (3 / 2) = √π / 2 := by
     ring
   rwa [harg, hval] at h
 
+/-- Double factorials of equal parity as a quotient of Gamma values:
+`(y + 2j)‼ Γ(y/2 + 1) = y‼ 2^j Γ(y/2 + 1 + j)`, that is, `(y + 2j)‼ / y‼ = 2^j (y/2 + 1)ⱼ`. -/
+theorem doubleFactorial_add_two_mul_mul_Gamma (y j : ℕ) :
+    ((y + 2 * j)‼ : ℝ) * Gamma (y / 2 + 1) = y‼ * 2 ^ j * Gamma (y / 2 + 1 + j) := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have hpos : 0 < (y : ℝ) / 2 + 1 + j := by positivity
+    rw [show y + 2 * (j + 1) = y + 2 * j + 2 by ring, Nat.doubleFactorial_add_two, Nat.cast_mul,
+      mul_assoc, ih]
+    push_cast
+    rw [← add_assoc, Gamma_add_one hpos.ne']
+    ring
+
 /-- **Euler's limit formula in ratio form.** For every real `s`, `Γ(n + 1 + s)` is asymptotic to
 `n ^ s * n!` as the natural number `n` tends to infinity: the case `x = n` of
 `Γ(x + 1)/Γ(x + (1 + s)) ∼ x^{-s}` (`Real.isEquivalent_Gamma_add_one_div_Gamma_add`), inverted
@@ -429,6 +444,17 @@ theorem inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℂ) (n : ℕ) :
     rw [ih, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + n), ascPochhammer_succ_eval,
       Nat.cast_succ, ← add_assoc]
     ring
+
+/-- The ratio `(−s)ₖ / Γ(s + 1) = (−1)ᵏ / Γ(s − k + 1)` holds even at poles of Gamma. -/
+theorem ascPochhammer_eval_neg_div_Gamma (s : ℂ) (k : ℕ) :
+    (ascPochhammer ℂ k).eval (-s) / Gamma (s + 1) = (-1) ^ k / Gamma (s - k + 1) := by
+  have h := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s - k + 1) k
+  have hp := TauCeti.ascPochhammer_eval_neg_sub_add_one (-s) k
+  rw [neg_neg] at hp
+  have hs : s - k + 1 + k = s + 1 := by ring
+  rw [hp, hs] at h
+  rw [div_eq_mul_inv, div_eq_mul_inv, h]
+  rcases neg_one_pow_eq_or (R := ℂ) k with hk | hk <;> rw [hk] <;> ring
 
 /-- A nonzero complex number with `Re z > -1` is not a nonpositive integer. -/
 theorem ne_neg_natCast_of_neg_one_lt_re_of_ne_zero {z : ℂ} (hz₀ : -1 < z.re) (hz : z ≠ 0)
