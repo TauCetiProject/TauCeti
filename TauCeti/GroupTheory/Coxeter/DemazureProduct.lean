@@ -72,8 +72,8 @@ Iwahori–Weyl groups in the study of affine Deligne–Lusztig varieties.
   0-Hecke monoid**.
 * `CoxeterSystem.demazureProd_append`: `δ(ω ++ ω') = δ(ω) ⋆ δ(ω')` for arbitrary words.
 * `CoxeterSystem.one_demazureMul`, `CoxeterSystem.demazureMul_one`,
-  `CoxeterSystem.demazureMul_assoc` and `CoxeterSystem.simple_demazureMul_simple`: the 0-Hecke
-  monoid laws; `CoxeterSystem.demazureMul_inv_rev`: `(u ⋆ v)⁻¹ = v⁻¹ ⋆ u⁻¹`.
+  `CoxeterSystem.demazureMul_assoc` and `CoxeterSystem.simple_demazureMul_simple_self`: the
+  0-Hecke monoid laws; `CoxeterSystem.demazureMul_inv_rev`: `(u ⋆ v)⁻¹ = v⁻¹ ⋆ u⁻¹`.
 * `CoxeterSystem.demazureMul_eq_mul_iff`: `u ⋆ v = u v` exactly when `ℓ(u v) = ℓ u + ℓ v`.
 * `CoxeterSystem.bruhatLE_demazureMul_iff` and `CoxeterSystem.eq_demazureMul_iff`: **`u ⋆ v` is
   the greatest product `x y` with `x ≤ u` and `y ≤ v`**; `CoxeterSystem.demazureMul_mono`: it is
@@ -335,16 +335,8 @@ product of that part. -/
 theorem demazureProd_append_congr_right {ω₁ ω₂ : List B}
     (h : cs.demazureProd ω₁ = cs.demazureProd ω₂) (ω : List B) :
     cs.demazureProd (ω ++ ω₁) = cs.demazureProd (ω ++ ω₂) := by
-  -- Reading `ω` letter by letter acts on `δ` of the second part.
-  induction ω with
-  | nil => simpa using h
-  | cons i ω ih =>
-    simp only [List.cons_append]
-    by_cases hd : cs.IsLeftDescent (cs.demazureProd (ω ++ ω₁)) i
-    · rw [cs.demazureProd_cons_of_isLeftDescent hd,
-        cs.demazureProd_cons_of_isLeftDescent (ih ▸ hd), ih]
-    · rw [cs.demazureProd_cons_of_not_isLeftDescent hd,
-        cs.demazureProd_cons_of_not_isLeftDescent (ih ▸ hd), ih]
+  simp only [demazureProd, List.foldr_append] at h ⊢
+  rw [h]
 
 /-- The Demazure product of a concatenation depends on its first part only through the Demazure
 product of that part. -/
@@ -451,7 +443,7 @@ theorem demazureMul_simple_of_not_isRightDescent {i : B} {w : W}
 
 /-- Simple reflections are idempotent for the Demazure product: `sᵢ ⋆ sᵢ = sᵢ`. -/
 @[simp]
-theorem simple_demazureMul_simple (i : B) :
+theorem simple_demazureMul_simple_self (i : B) :
     cs.demazureMul (cs.simple i) (cs.simple i) = cs.simple i := by
   simpa using (cs.demazureProd_append [i] [i]).symm
 
@@ -499,10 +491,12 @@ theorem exists_bruhatLE_mul_eq_demazureMul (u v : W) :
   cs.bruhatLE_demazureMul_iff.mp (cs.bruhatLE_refl _)
 
 /-- The left factor lies below the Demazure product: `u ≤ u ⋆ v`. -/
+@[simp]
 theorem bruhatLE_demazureMul_left (u v : W) : cs.BruhatLE u (cs.demazureMul u v) := by
   simpa using cs.mul_bruhatLE_demazureMul (cs.bruhatLE_refl u) (cs.one_bruhatLE v)
 
 /-- The right factor lies below the Demazure product: `v ≤ u ⋆ v`. -/
+@[simp]
 theorem bruhatLE_demazureMul_right (u v : W) : cs.BruhatLE v (cs.demazureMul u v) := by
   simpa using cs.mul_bruhatLE_demazureMul (cs.one_bruhatLE u) (cs.bruhatLE_refl v)
 
@@ -594,6 +588,7 @@ theorem demazureMul_eq_mul_iff {u v : W} :
 
 /-- **The support of a Demazure product is the union of the supports of the factors**: `u ⋆ v`
 lies in the standard parabolic subgroup `W_J` exactly when `u` and `v` both do. -/
+@[simp]
 theorem demazureMul_mem_parabolic_iff {J : Set B} {u v : W} :
     cs.demazureMul u v ∈ cs.parabolic J ↔ u ∈ cs.parabolic J ∧ v ∈ cs.parabolic J := by
   refine ⟨fun h ↦ ⟨(cs.bruhatLE_demazureMul_left u v).mem_parabolic h,
