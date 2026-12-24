@@ -20,10 +20,10 @@ and Liouville field `Z`, and let `V ⊆ W` be a Liouville domain for the same `�
 transfer map from the symplectic homology of `W` to that of `V` is defined through Hamiltonians on
 `M` which are linear at infinity, as symplectic homology of `W` requires, and which near `V` look
 like a Hamiltonian of large slope on the completion of `V`. The orbits in `V` and those outside `V`
-must be separated by their actions: the Floer differential decreases the action, so the orbits
-outside `V`, of low action, span a subcomplex, and the transfer map is the projection to the
-quotient, spanned by the orbits in `V`. This file constructs such Hamiltonians and proves the
-separation.
+must be separated by their actions: after a small nondegenerate perturbation, the Floer differential
+decreases the action, so the orbits outside `V`, of low action, span a subcomplex, and the transfer
+map is the projection to the quotient, spanned by the orbits in `V`. This file constructs such
+Hamiltonians and proves the separation of their orbits.
 
 Let `ρ` be the radial function of the flow-out of `∂V` (`TauCeti.liouvilleFlowOutRadius`), and `r`
 the radial coordinate of the cylindrical end of `M` (`TauCeti.liouvilleRadialCoordinate`). For
@@ -51,9 +51,14 @@ The periods of the Reeb flow of the compact manifold `∂V` form a closed set
 (`TauCeti.isClosed_setOf_exists_isMIntegralCurve_periodic`), so if `s` is not a Reeb period such a
 `δ > 0` exists, and `2 a s - δ < 0` once `a` is small. This is why the profile has to start rising
 deep inside `V`: the starting level `a` has to be small compared to `δ / s`. The outcome is
-`exists_pos_forall_liouvilleTransferHamiltonian`: for `μ R < s` and `s` not a Reeb period of `∂V`,
-the `1`-periodic orbits in `V` have action at least `0` and all others have action at most `-ε`, for
-some `ε > 0`. For each slope `μ` this applies to all large enough `s` that are not Reeb periods.
+`exists_pos_forall_mem_or_neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_le`: for
+`μ R < s` and `s` not a Reeb period of `∂V`, the `1`-periodic orbits in `V` have action at least `0`
+and all others have action at most `-ε`, for some `ε > 0`. For each slope `μ` this applies to all
+large enough `s` that are not Reeb periods.
+
+The transfer Hamiltonian is locally constant on open sets, so its constant orbits are degenerate:
+the action gap is the input to the Viterbo transfer, but no nondegenerate perturbation and no Floer
+complex are treated here.
 
 An exact codimension-zero embedding of Liouville domains whose pullback of primitives is not strict
 becomes the inclusion of a subdomain `V` with the same primitive after a change of the primitive of
@@ -76,11 +81,11 @@ In the namespace `TauCeti.IsLiouvilleCompletion`:
   Hamiltonian on `V` and on the cylindrical end.
 * `contMDiff_liouvilleTransferHamiltonian`: the transfer Hamiltonian is smooth.
 * `isLinearAtInfinity_liouvilleTransferHamiltonian`: it is linear at infinity with slope `μ`.
-* `nonneg_neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian`,
+* `neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_nonneg`,
   `neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_le`: the bounds on the actions of the
   orbits in `V` and of those outside `V`.
-* `exists_pos_forall_liouvilleTransferHamiltonian`: the separation of the `1`-periodic orbits by
-  their actions.
+* `exists_pos_forall_mem_or_neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_le`: the
+  separation of the `1`-periodic orbits by their actions.
 
 ## References
 
@@ -168,9 +173,10 @@ theorem concaveOn_liouvilleTransferProfile (ha : 0 < a) (hR₀ : 1 ≤ R₀) (hs
     ConcaveOn ℝ (Ici (2 * a)) (liouvilleTransferProfile a R₀ s) := by
   have haff : ConcaveOn ℝ (Ici (2 * a))
       fun t ↦ s * (t - 2 * a + (2 * a - a) * smoothTransitionIntegral 1) :=
-    ⟨convex_Ici _, fun x _ y _ u v _ _ huv ↦ le_of_eq (by
-      simp only [smul_eq_mul]
-      linear_combination (s * (-2 * a + (2 * a - a) * smoothTransitionIntegral 1)) * huv)⟩
+    (((concaveOn_id (convex_Ici (2 * a))).add_const
+      ((2 * a - a) * smoothTransitionIntegral 1 - 2 * a)).smul hs).congr fun t _ ↦ by
+        simp only [Pi.add_apply, id, smul_eq_mul]
+        ring
   refine (haff.sub ((convexOn_liouvilleSlopeProfile hR₀ hs).subset (subset_univ _)
     (convex_Ici _))).congr fun t ht ↦ ?_
   rw [Pi.sub_apply, liouvilleTransferProfile_def, liouvilleSlopeProfile_of_ge (by linarith) ht]
@@ -220,10 +226,10 @@ theorem mul_deriv_sub_liouvilleTransferProfile_le (ha : 0 < a) (ha₁ : 2 * a �
   linarith
 
 /-- The transfer profile at `R₀` is at least `s (1 - 2 a)`. -/
-theorem mul_le_liouvilleTransferProfile (ha : 0 < a) (ha₁ : 2 * a ≤ 1) (hR₀ : 1 < R₀)
+theorem mul_le_liouvilleTransferProfile (ha : 0 < a) (ha₁ : 2 * a ≤ 1) (hR₀ : 1 ≤ R₀)
     (hs : 0 ≤ s) : s * (1 - 2 * a) ≤ liouvilleTransferProfile a R₀ s R₀ := by
-  have h := mul_deriv_sub_liouvilleTransferProfile_le ha ha₁ hR₀.le hs hR₀.le
-  have hd := (deriv_liouvilleTransferProfile_mem_Icc (R₀ := R₀) ha ha₁ hs hR₀.le).1
+  have h := mul_deriv_sub_liouvilleTransferProfile_le ha ha₁ hR₀ hs hR₀
+  have hd := (deriv_liouvilleTransferProfile_mem_Icc (R₀ := R₀) ha ha₁ hs hR₀).1
   nlinarith
 
 end Profile
@@ -274,8 +280,8 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞)
   (hZ : RoughForm.interior Z ω.val = α.val)
 include hW hV hVW hZ
 
-/-- **The transfer Hamiltonian on the subdomain** is the slope Hamiltonian of slope `s` of `V`: on
-the flow-out of `∂V` it is the slope profile with bend `[a, 2 a]` of the radial function `ρ`. -/
+/-- **The transfer Hamiltonian on the subdomain**: on the part of `V` in the flow-out of `∂V`, it
+is the slope profile `TauCeti.liouvilleSlopeProfile a (2 * a) s` of the radial function `ρ`. -/
 theorem liouvilleTransferHamiltonian_of_mem (hR₀ : 1 ≤ R₀) (hR : R₀ ≤ R) (hxV : x ∈ V)
     (hx : x ∈ liouvilleFlowOut Z V) :
     liouvilleTransferHamiltonian Z V W a R₀ R s μ x =
@@ -295,17 +301,6 @@ theorem liouvilleTransferHamiltonian_of_mem_of_notMem (ha : 0 ≤ a) (ha₁ : a 
       (((hW.liouvilleRadialCoordinate_eq_one_iff hZ).2 (hVW hxV)).trans_le hR₀),
     stepHamiltonian_of_notMem_of_mem hx hxV, liouvilleTransferProfile_of_le ha ha₁ hR₀ le_rfl]
 
-/-- **The radial coordinate of the completion is at most the radial function of the subdomain**,
-outside the subdomain. -/
-theorem liouvilleRadialCoordinate_le_liouvilleFlowOutRadius (hx : x ∈ liouvilleFlowOut Z V)
-    (hxV : x ∉ V) : liouvilleRadialCoordinate Z W x ≤ liouvilleFlowOutRadius Z V x := by
-  have hc := hW.isCompleteVectorField hZ
-  obtain ⟨t, y, hy, rfl⟩ := (hV.mem_liouvilleFlowOut_iff hZ hc).1 hx
-  have ht : 0 < t := not_le.1 fun ht ↦ hxV ((hV.flowOf_mem_iff_of_mem_frontier hZ hc hy).2 ht)
-  rw [hV.liouvilleFlowOutRadius_flowOf hZ hc hy, hW.liouvilleRadialCoordinate_le_exp_iff hZ ht.le,
-    hW.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z]
-  exact hVW (hV.isClosed.frontier_subset hy)
-
 /-- **The transfer Hamiltonian on the cylindrical end**: on `{r > R₀}` it is the slope profile of
 slope `μ` of `r` plus the constant `φ(R₀)`, the final value of the transfer profile `φ`. -/
 theorem liouvilleTransferHamiltonian_of_lt (ha : 0 < a) (ha₁ : 2 * a ≤ 1) (hR₀ : 1 < R₀)
@@ -320,7 +315,7 @@ theorem liouvilleTransferHamiltonian_of_lt (ha : 0 < a) (ha₁ : 2 * a ≤ 1) (h
   congr 1
   by_cases hxU : x ∈ liouvilleFlowOut Z V
   · rw [stepHamiltonian_of_mem hxU, liouvilleTransferProfile_of_ge ha ha₁ hR₀
-      (hx.le.trans (hW.liouvilleRadialCoordinate_le_liouvilleFlowOutRadius hV hVW hZ hxU hxV))]
+      (hx.le.trans (hW.liouvilleRadialCoordinate_le_liouvilleFlowOutRadius hZ hV hVW hxU hxV))]
   · rw [stepHamiltonian_of_notMem_of_notMem hxU hxV]
 
 /-- **The transfer Hamiltonian is linear at infinity with slope `μ`.** -/
@@ -465,7 +460,7 @@ include hι hιs hιV hdim in
 vector field of the transfer Hamiltonian that meets `V` has action
 `-∫_γ α - ∫₀¹ H(γ(t)) dt ≥ 0`. The curve need not be periodic, and there is no condition on the
 slopes other than `s ≥ 0`. -/
-theorem nonneg_neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian (ha : 0 < a)
+theorem neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_nonneg (ha : 0 < a)
     (ha₁ : 2 * a ≤ 1) (hR₀ : 1 < R₀) (hR : R₀ < R) (hs : 0 ≤ s)
     (hγ : IsMIntegralCurve γ
       (ω.hamiltonianVectorField (liouvilleTransferHamiltonian Z V W a R₀ R s μ)))
@@ -502,7 +497,7 @@ theorem neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_le (ha : 0 < 
       ∫ t in 0..1, liouvilleTransferHamiltonian Z V W a R₀ R s μ (γ t) ≤ 2 * a * s - δ := by
   have hsδ : 0 ≤ s - δ := (mul_nonneg hμ (by linarith)).trans hμδ
   have hs : 0 ≤ s := by linarith
-  have hφR₀ := mul_le_liouvilleTransferProfile ha ha₁ hR₀ hs
+  have hφR₀ := mul_le_liouvilleTransferProfile ha ha₁ hR₀.le hs
   rcases lt_or_ge R₀ (liouvilleRadialCoordinate Z W (γ t₀)) with hr | hr
   · rw [(hW.liouvilleRadialCoordinate_eq_and_action_eq_of_lt hV hVW hZ ha ha₁ hR₀ hγ hr).2]
     linarith [mul_deriv_sub_liouvilleSlopeProfile_le hR hμ
@@ -543,11 +538,12 @@ are `ε > 0` and `a₀ > 0` such that for all `0 < a ≤ a₀` every `1`-periodi
 Hamiltonian, of slope `s` at `∂V` and `μ` at infinity, either lies in `V` and has action at least
 `0`, or lies outside `V` and has action at most `-ε`.
 
-So the generators of the Floer complex of a Hamiltonian linear at infinity of slope `μ` on `M` split
-by the action into those outside `V`, which span a subcomplex since the differential decreases the
-action, and those in `V`, which span the quotient that the Viterbo transfer map projects to. -/
-theorem exists_pos_forall_liouvilleTransferHamiltonian (hR₀ : 1 < R₀) (hR : R₀ < R) (hμ : 0 ≤ μ)
-    (hμs : μ * R < s)
+This is the action gap used to define the Viterbo transfer: after a small nondegenerate
+perturbation of this Hamiltonian, the generators outside `V` span a subcomplex, since the Floer
+differential decreases the action, and those in `V` span the quotient that the transfer map projects
+to. Neither the perturbation nor the Floer complex is constructed here. -/
+theorem exists_pos_forall_mem_or_neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_le
+    (hR₀ : 1 < R₀) (hR : R₀ < R) (hμ : 0 ≤ μ) (hμs : μ * R < s)
     (hper : ¬∃ c : ℝ → S,
       IsMIntegralCurve c (SmoothForm.mpullback ι hι α).reebVectorField ∧ Periodic c s) :
     ∃ ε > 0, ∃ a₀ > 0, ∀ a, 0 < a → a ≤ a₀ → ∀ γ : ℝ → M,
@@ -582,7 +578,7 @@ theorem exists_pos_forall_liouvilleTransferHamiltonian (hR₀ : 1 < R₀) (hR : 
         rw [Metric.mem_ball, Real.dist_eq, abs_of_nonpos (by linarith [hT.2])]
         linarith [hT.1, min_le_left δ₀ (s - μ * R)])) hγ hγ₁ ht
   have hin {t : ℝ} (ht : γ t ∈ V) :=
-    hW.nonneg_neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian hV hVW hZ hι hιs hιV hdim
+    hW.neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_nonneg hV hVW hZ hι hιs hιV hdim
       ha ha₁ hR₀ hR hs.le hγ ht
   by_cases h₀ : γ 0 ∈ V
   · refine Or.inl ⟨fun t ↦ by_contra fun ht ↦ ?_, hin h₀⟩

@@ -125,9 +125,8 @@ theorem IsLiouvilleDomain.liouvilleBoundaryTime_flowOf_of_mem_frontier [IsManifo
     liouvilleBoundaryTime Z W (flowOf Z t y) = t := by
   have : {s : ℝ | flowOf Z (-s) (flowOf Z t y) ∈ W} = Ici t := by
     ext s
-    rw [mem_ofPred_eq, (flowOf_add ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
-      (hc.mem_flowDomain t y) (hc.mem_flowDomain (-s) _)).2,
-      h.flowOf_mem_iff_of_mem_frontier hZ hc hy, mem_Ici, add_neg_nonpos_iff]
+    rw [mem_ofPred_eq, flowOf_flowOf ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc,
+      add_comm, h.flowOf_mem_iff_of_mem_frontier hZ hc hy, mem_Ici, add_neg_nonpos_iff]
   rw [liouvilleBoundaryTime_def, this, csInf_Ici]
 
 namespace IsLiouvilleCompletion

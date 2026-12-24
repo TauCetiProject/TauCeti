@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.Liouville
 import TauCeti.Geometry.Symplectic.Liouville.ClosedCharacteristic
-import TauCeti.Geometry.Symplectic.Liouville.CylindricalEnd
 
 /-!
 # The radial function of the flow-out of a Liouville subdomain
@@ -47,11 +46,17 @@ has a `T`-periodic orbit.
 
 ## Main results
 
+* `TauCeti.mem_liouvilleFlowOut_iff`, `TauCeti.flowOf_mem_liouvilleFlowOut_iff`: for any complete
+  `C¹` field the flow-out consists of the points reached from the boundary, and it is invariant
+  under the flow.
+
 In the namespace `TauCeti.IsLiouvilleDomain`:
 
-* `liouvilleFlowOutRadius_flowOf`, `liouvilleFlowOutRadius_flowOf_of_mem`: `ρ(ψₜ y) = eᵗ` for
-  `y ∈ ∂V`, and `ρ(ψₛ x) = eˢ ρ(x)` on the flow-out.
-* `mem_iff_liouvilleFlowOutRadius_le_one`: a point of the flow-out lies in `V` exactly when `ρ ≤ 1`.
+* `liouvilleFlowOutRadius_flowOf_of_mem_frontier`, `liouvilleFlowOutRadius_flowOf_of_mem`:
+  `ρ(ψₜ y) = eᵗ` for `y ∈ ∂V`, and `ρ(ψₛ x) = eˢ ρ(x)` on the flow-out.
+* `mem_iff_liouvilleFlowOutRadius_le_one`, `mem_frontier_iff_liouvilleFlowOutRadius_eq_one`,
+  `mem_interior_iff_liouvilleFlowOutRadius_lt_one`: a point of the flow-out lies in `V`, on `∂V` or
+  in the interior of `V` exactly when `ρ ≤ 1`, `ρ = 1` or `ρ < 1`.
 * `isCompact_liouvilleFlowOutRadius_band`: the bands `{c ≤ ρ ≤ d}`, `0 < c`, are compact.
 * `isOpen_liouvilleFlowOut`, `contMDiffAt_liouvilleFlowOutRadius`,
   `mvfderiv_liouvilleFlowOutRadius_apply`: the flow-out is open, `ρ` is smooth on it, and
@@ -62,9 +67,12 @@ In the namespace `TauCeti.IsLiouvilleDomain`:
 
 In the namespace `TauCeti.IsLiouvilleCompletion`:
 
-* `liouvilleFlowOut_eq_compl_liouvilleSkeleton`, `liouvilleFlowOutRadius_eq`: on a completion of `V`
-  the flow-out is the complement of the skeleton, and `ρ` extends the radial coordinate of the
-  cylindrical end.
+* `liouvilleFlowOut_eq_compl_liouvilleSkeleton`,
+  `liouvilleFlowOutRadius_eq_liouvilleRadialCoordinate`: on a completion of `V` the flow-out is the
+  complement of the skeleton, and `ρ` extends the radial coordinate of the cylindrical end.
+* `liouvilleRadialCoordinate_le_liouvilleFlowOutRadius`: outside a Liouville subdomain `V` of `W`,
+  the radial coordinate of the completion of `W` is at most the radial function of the flow-out of
+  `∂V`.
 
 ## References
 
@@ -96,8 +104,8 @@ def liouvilleFlowOut (Z : (x : M) → TangentSpace I x) (V : Set M) : Set M :=
 /-- The **radial function** `ρ = e^τ` of the flow-out of the boundary of `V` under the Liouville
 field `Z`, where `τ` is the boundary time `TauCeti.liouvilleBoundaryTime Z V`: it is `eᵗ` at the
 point reached from the boundary of `V` by flowing for the time `t ∈ ℝ`
-(`TauCeti.IsLiouvilleDomain.liouvilleFlowOutRadius_flowOf`). Its values off the flow-out
-`TauCeti.liouvilleFlowOut Z V` are junk. -/
+(`TauCeti.IsLiouvilleDomain.liouvilleFlowOutRadius_flowOf_of_mem_frontier`). Its values off the
+flow-out `TauCeti.liouvilleFlowOut Z V` are junk. -/
 noncomputable def liouvilleFlowOutRadius (Z : (x : M) → TangentSpace I x) (V : Set M) (x : M) : ℝ :=
   Real.exp (liouvilleBoundaryTime Z V x)
 
@@ -118,6 +126,29 @@ theorem liouvilleFlowOutRadius_pos (x : M) : 0 < liouvilleFlowOutRadius Z V x :=
 theorem frontier_subset_liouvilleFlowOut : frontier V ⊆ liouvilleFlowOut Z V :=
   fun x hx ↦ ⟨0, by rwa [flowOf_zero Z x]⟩
 
+section Complete
+
+variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
+  (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
+include hZ hc
+
+/-- For a complete `C¹` field, the flow-out consists of the points reached from the boundary by the
+flow. -/
+theorem mem_liouvilleFlowOut_iff :
+    x ∈ liouvilleFlowOut Z V ↔ ∃ t : ℝ, ∃ y ∈ frontier V, flowOf Z t y = x := by
+  refine ⟨fun ⟨t, ht⟩ ↦ ⟨-t, _, ht, ?_⟩, ?_⟩
+  · rw [flowOf_flowOf hZ hc, neg_add_cancel, flowOf_zero Z]
+  · rintro ⟨t, y, hy, rfl⟩
+    exact ⟨-t, by rwa [flowOf_flowOf hZ hc, neg_add_cancel, flowOf_zero Z]⟩
+
+/-- The flow-out is invariant under the flow of a complete `C¹` field. -/
+theorem flowOf_mem_liouvilleFlowOut_iff (s : ℝ) :
+    flowOf Z s x ∈ liouvilleFlowOut Z V ↔ x ∈ liouvilleFlowOut Z V := by
+  refine ⟨fun ⟨t, ht⟩ ↦ ⟨t + s, by rwa [← flowOf_flowOf hZ hc]⟩, fun ⟨t, ht⟩ ↦ ⟨t - s, ?_⟩⟩
+  rwa [flowOf_flowOf hZ hc, sub_add_cancel]
+
+end Complete
+
 end Def
 
 namespace IsLiouvilleDomain
@@ -136,51 +167,52 @@ variable [BoundarylessManifold I M] (h : IsLiouvilleDomain ω α V)
   (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z)
 include h hZ hc
 
-/-- The group law of the complete Liouville flow. -/
-private theorem flowOf_flowOf (s t : ℝ) (x : M) :
-    flowOf Z s (flowOf Z t x) = flowOf Z (s + t) x := by
-  rw [add_comm]
-  exact (flowOf_add ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) (hc.mem_flowDomain t x)
-    (hc.mem_flowDomain s _)).2
-
-/-- The flow-out consists of the points reached from the boundary by the Liouville flow. -/
-theorem mem_liouvilleFlowOut_iff :
-    x ∈ liouvilleFlowOut Z V ↔ ∃ t : ℝ, ∃ y ∈ frontier V, flowOf Z t y = x := by
-  refine ⟨fun ⟨t, ht⟩ ↦ ⟨-t, _, ht, ?_⟩, ?_⟩
-  · rw [h.flowOf_flowOf hZ hc, neg_add_cancel, flowOf_zero Z]
-  · rintro ⟨t, y, hy, rfl⟩
-    exact ⟨-t, by rwa [h.flowOf_flowOf hZ hc, neg_add_cancel, flowOf_zero Z]⟩
-
 /-- The radial function of the point `ψ_t(y)` reached from a boundary point `y` is `eᵗ`. -/
-theorem liouvilleFlowOutRadius_flowOf (hy : y ∈ frontier V) (t : ℝ) :
+theorem liouvilleFlowOutRadius_flowOf_of_mem_frontier (hy : y ∈ frontier V) (t : ℝ) :
     liouvilleFlowOutRadius Z V (flowOf Z t y) = Real.exp t := by
   rw [liouvilleFlowOutRadius_def, h.liouvilleBoundaryTime_flowOf_of_mem_frontier hZ hc hy]
 
 /-- The radial function is `1` on the boundary. -/
 theorem liouvilleFlowOutRadius_of_mem_frontier (hy : y ∈ frontier V) :
     liouvilleFlowOutRadius Z V y = 1 := by
-  simpa only [flowOf_zero Z, Real.exp_zero] using h.liouvilleFlowOutRadius_flowOf hZ hc hy 0
+  simpa only [flowOf_zero Z, Real.exp_zero] using
+    h.liouvilleFlowOutRadius_flowOf_of_mem_frontier hZ hc hy 0
 
 /-- **The Liouville flow rescales the radial function**: `ρ(ψ_s x) = eˢ ρ(x)` on the flow-out. -/
 theorem liouvilleFlowOutRadius_flowOf_of_mem (hx : x ∈ liouvilleFlowOut Z V) (s : ℝ) :
     liouvilleFlowOutRadius Z V (flowOf Z s x) = Real.exp s * liouvilleFlowOutRadius Z V x := by
-  obtain ⟨t, y, hy, rfl⟩ := (h.mem_liouvilleFlowOut_iff hZ hc).1 hx
-  rw [h.flowOf_flowOf hZ hc, h.liouvilleFlowOutRadius_flowOf hZ hc hy,
-    h.liouvilleFlowOutRadius_flowOf hZ hc hy, Real.exp_add]
-
-/-- The flow-out is invariant under the Liouville flow. -/
-theorem flowOf_mem_liouvilleFlowOut_iff (s : ℝ) :
-    flowOf Z s x ∈ liouvilleFlowOut Z V ↔ x ∈ liouvilleFlowOut Z V := by
-  refine ⟨fun ⟨t, ht⟩ ↦ ⟨t + s, by rwa [← h.flowOf_flowOf hZ hc]⟩, fun ⟨t, ht⟩ ↦ ⟨t - s, ?_⟩⟩
-  rwa [h.flowOf_flowOf hZ hc, sub_add_cancel]
+  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
+  obtain ⟨t, y, hy, rfl⟩ := (mem_liouvilleFlowOut_iff hZ1 hc).1 hx
+  rw [flowOf_flowOf hZ1 hc, h.liouvilleFlowOutRadius_flowOf_of_mem_frontier hZ hc hy,
+    h.liouvilleFlowOutRadius_flowOf_of_mem_frontier hZ hc hy, Real.exp_add]
 
 /-- A point of the flow-out lies in the Liouville domain exactly when its radial function is at
 most `1`. -/
 theorem mem_iff_liouvilleFlowOutRadius_le_one (hx : x ∈ liouvilleFlowOut Z V) :
     x ∈ V ↔ liouvilleFlowOutRadius Z V x ≤ 1 := by
-  obtain ⟨t, y, hy, rfl⟩ := (h.mem_liouvilleFlowOut_iff hZ hc).1 hx
-  rw [h.flowOf_mem_iff_of_mem_frontier hZ hc hy, h.liouvilleFlowOutRadius_flowOf hZ hc hy,
-    Real.exp_le_one_iff]
+  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
+  obtain ⟨t, y, hy, rfl⟩ := (mem_liouvilleFlowOut_iff hZ1 hc).1 hx
+  rw [h.flowOf_mem_iff_of_mem_frontier hZ hc hy,
+    h.liouvilleFlowOutRadius_flowOf_of_mem_frontier hZ hc hy, Real.exp_le_one_iff]
+
+/-- A point of the flow-out lies on the boundary of the Liouville domain exactly when its radial
+function is `1`. -/
+theorem mem_frontier_iff_liouvilleFlowOutRadius_eq_one (hx : x ∈ liouvilleFlowOut Z V) :
+    x ∈ frontier V ↔ liouvilleFlowOutRadius Z V x = 1 := by
+  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
+  refine ⟨h.liouvilleFlowOutRadius_of_mem_frontier hZ hc, fun h₁ ↦ ?_⟩
+  obtain ⟨t, y, hy, rfl⟩ := (mem_liouvilleFlowOut_iff hZ1 hc).1 hx
+  rw [h.liouvilleFlowOutRadius_flowOf_of_mem_frontier hZ hc hy, Real.exp_eq_one_iff] at h₁
+  rwa [h₁, flowOf_zero Z]
+
+/-- A point of the flow-out lies in the interior of the Liouville domain exactly when its radial
+function is less than `1`. -/
+theorem mem_interior_iff_liouvilleFlowOutRadius_lt_one (hx : x ∈ liouvilleFlowOut Z V) :
+    x ∈ interior V ↔ liouvilleFlowOutRadius Z V x < 1 := by
+  rw [lt_iff_le_and_ne, ← h.mem_iff_liouvilleFlowOutRadius_le_one hZ hc hx, Ne,
+    ← h.mem_frontier_iff_liouvilleFlowOutRadius_eq_one hZ hc hx, h.isClosed.frontier_eq,
+    Set.mem_sdiff, not_and, not_not]
+  exact ⟨fun hi ↦ ⟨interior_subset hi, fun _ ↦ hi⟩, fun ⟨hxV, hi⟩ ↦ hi hxV⟩
 
 /-- **The bands of the radial function are compact**: for `0 < c`, the part of the flow-out where
 `c ≤ ρ ≤ d` is the image of `[log c, log d] × ∂V` under the Liouville flow. -/
@@ -197,14 +229,14 @@ theorem isCompact_liouvilleFlowOutRadius_band [CompleteSpace E] {c : ℝ} (hc₀
   · ext x
     constructor
     · rintro ⟨hx, hcx, hxd⟩
-      obtain ⟨t, y, hy, rfl⟩ := (h.mem_liouvilleFlowOut_iff hZ hc).1 hx
-      rw [h.liouvilleFlowOutRadius_flowOf hZ hc hy] at hcx hxd
+      obtain ⟨t, y, hy, rfl⟩ := (mem_liouvilleFlowOut_iff hZ1 hc).1 hx
+      rw [h.liouvilleFlowOutRadius_flowOf_of_mem_frontier hZ hc hy] at hcx hxd
       exact ⟨(t, y), ⟨⟨(Real.log_le_iff_le_exp hc₀).2 hcx,
         (Real.le_log_iff_exp_le hd).2 hxd⟩, hy⟩, rfl⟩
     · rintro ⟨⟨t, y⟩, ⟨⟨hct, htd⟩, hy⟩, rfl⟩
-      refine ⟨(h.mem_liouvilleFlowOut_iff hZ hc).2 ⟨t, y, hy, rfl⟩, ?_⟩
+      refine ⟨(mem_liouvilleFlowOut_iff hZ1 hc).2 ⟨t, y, hy, rfl⟩, ?_⟩
       dsimp only at hct htd ⊢
-      rw [h.liouvilleFlowOutRadius_flowOf hZ hc hy]
+      rw [h.liouvilleFlowOutRadius_flowOf_of_mem_frontier hZ hc hy]
       exact ⟨(Real.log_le_iff_le_exp hc₀).1 hct, (Real.exp_le_exp.2 htd).trans (Real.exp_log hd).le⟩
   · rw [flowOf_eq_globalFlow hZ1 hc]
     exact (globalFlow Z hZ1 hc).cont'
@@ -240,13 +272,14 @@ theorem isOpen_liouvilleFlowOut : IsOpen (liouvilleFlowOut Z V) := by
   convert (h.isLocalDiffeomorph_flowOf_comp hZ hc hι hιs (fun s ↦ hιV ▸ mem_range_self s)
     hdim.symm).isOpen_range
   ext x
-  rw [h.mem_liouvilleFlowOut_iff hZ hc, ← hιV]
+  rw [mem_liouvilleFlowOut_iff ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc, ← hιV]
   simp
 
 /-- **The boundary time is smooth on the flow-out of the boundary.** -/
 theorem contMDiffAt_liouvilleBoundaryTime (hx : x ∈ liouvilleFlowOut Z V) :
     ContMDiffAt I 𝓘(ℝ) (⊤ : ℕ∞) (liouvilleBoundaryTime Z V) x := by
-  obtain ⟨t, y, hy, rfl⟩ := (h.mem_liouvilleFlowOut_iff hZ hc).1 hx
+  obtain ⟨t, y, hy, rfl⟩ :=
+    (mem_liouvilleFlowOut_iff ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc).1 hx
   obtain ⟨s, rfl⟩ := hιV ▸ hy
   have hιW (s : S) : ι s ∈ frontier V := hιV ▸ mem_range_self s
   -- In the coordinates `(t, s) ↦ ψ_t (ι s)`, a local diffeomorphism, `τ` is the projection to `t`.
@@ -291,7 +324,8 @@ theorem mfderiv_flowOf_hamiltonianVectorField_liouvilleFlowOutRadius
     have := SmoothTwoForm.hamiltonianVectorField_comp (σ := ω)
       Real.differentiable_exp.differentiableAt (hτ hy)
     rwa [Real.deriv_exp] at this
-  have htx : flowOf Z t x ∈ liouvilleFlowOut Z V := (h.flowOf_mem_liouvilleFlowOut_iff hZ hc t).2 hx
+  have htx : flowOf Z t x ∈ liouvilleFlowOut Z V :=
+    (flowOf_mem_liouvilleFlowOut_iff (hZs.of_le (by simp)) hc t).2 hx
   rw [hX hx, hX htx, map_smul,
     h.isNondegenerate.mfderiv_flowOf_hamiltonianVectorField_of_mlieDerivForm_eq
       (hZs.of_le (by simp)) (hc.mem_flowDomain t x) (fun s _ ↦ ?_) (hτ htx) ?_, smul_smul,
@@ -338,17 +372,11 @@ integral curve of `X_ρ`, on the level `eᵗ`. -/
 theorem isMIntegralCurve_flowOf_comp_reebVectorField (t : ℝ) {γ : ℝ → S}
     (hγ : IsMIntegralCurve γ (SmoothForm.mpullback ι hι α).reebVectorField) :
     IsMIntegralCurve (fun u ↦ flowOf Z t (ι (γ (-u))))
-      (ω.hamiltonianVectorField (liouvilleFlowOutRadius Z V)) := by
-  have hγ' := hγ.comp_mul (-1)
-  rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hγ' ⊢
-  have hmap := hγ'.map_of_mfderiv_eq (f := flowOf Z t ∘ ι)
-    (fun u _ ↦ (contMDiffAt_flowOf_comp le_top (h.contMDiff_of_interior_eq hZ) contMDiffAt_const
+      (ω.hamiltonianVectorField (liouvilleFlowOutRadius Z V)) :=
+  hγ.map_comp_neg_of_mfderiv_eq_neg (f := flowOf Z t ∘ ι)
+    (fun _ ↦ (contMDiffAt_flowOf_comp le_top (h.contMDiff_of_interior_eq hZ) contMDiffAt_const
       (hι _) (hc.mem_flowDomain t _)).mdifferentiableAt (by simp))
-    (fun u _ ↦ by
-      rw [Pi.smul_apply, map_smul,
-        h.mfderiv_flowOf_comp_reebVectorField hZ hc hι hιs hιV hdim, neg_one_smul, neg_neg,
-        comp_apply])
-  simpa [comp_def] using hmap
+    (fun _ ↦ h.mfderiv_flowOf_comp_reebVectorField hZ hc hι hιs hιV hdim t _)
 
 /-- **The periods of the radial field are the Reeb periods of the boundary.** Let `V` be a Liouville
 domain with complete Liouville field, and let `ι : S → M` be a smooth injective immersion onto the
@@ -363,6 +391,7 @@ theorem exists_periodic_hamiltonianVectorField_iff_reebVectorField [FiniteDimens
       ∃ γ : ℝ → S, IsMIntegralCurve γ (SmoothForm.mpullback ι hι α).reebVectorField ∧
         Periodic γ T := by
   have hιW (s : S) : ι s ∈ frontier V := hιV ▸ mem_range_self s
+  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
   have : T2Space S := T2Space.of_injective_continuous hιi hι.continuous
   have : CompactSpace S := h.compactSpace_of_range_eq_frontier hZ hc hι hιs hιi hιV hdim
   have hcurve := fun {γ : ℝ → S} ↦
@@ -372,10 +401,11 @@ theorem exists_periodic_hamiltonianVectorField_iff_reebVectorField [FiniteDimens
     -- The orbit of `X_ρ` through `δ 0` starts over the boundary point `ι s₀` with
     -- `ψ_{log c}(ι s₀) = δ 0`; follow the Reeb orbit through `s₀`.
     obtain ⟨s₀, hs₀⟩ : ∃ s₀, flowOf Z (Real.log c) (ι s₀) = δ 0 := by
-      obtain ⟨t, y, hy, hty⟩ := (h.mem_liouvilleFlowOut_iff hZ hc).1 (hδc 0).1
+      obtain ⟨t, y, hy, hty⟩ := (mem_liouvilleFlowOut_iff hZ1 hc).1 (hδc 0).1
       obtain ⟨s₀, rfl⟩ := hιV ▸ hy
       refine ⟨s₀, ?_⟩
-      rw [← (hδc 0).2, ← hty, h.liouvilleFlowOutRadius_flowOf hZ hc hy, Real.log_exp]
+      rw [← (hδc 0).2, ← hty, h.liouvilleFlowOutRadius_flowOf_of_mem_frontier hZ hc hy,
+        Real.log_exp]
     have hR : ContMDiff J J.tangent 1 (T% (SmoothForm.mpullback ι hι α).reebVectorField) :=
       (h.isContactForm_mpullback hι hιW hιs hdim).contMDiff_reebVectorField.of_le (by simp)
     set γ := fun u ↦ globalFlow _ hR (isCompleteVectorField_of_compactSpace hR) u s₀
@@ -401,9 +431,9 @@ theorem exists_periodic_hamiltonianVectorField_iff_reebVectorField [FiniteDimens
     exact (Prod.ext_iff.1 this).2
   · rintro ⟨γ, hγ, hγT⟩
     refine ⟨_, hcurve hγ, fun u ↦ ?_, fun u ↦
-      ⟨(h.mem_liouvilleFlowOut_iff hZ hc).2 ⟨_, _, hιW _, rfl⟩, ?_⟩⟩
+      ⟨(mem_liouvilleFlowOut_iff hZ1 hc).2 ⟨_, _, hιW _, rfl⟩, ?_⟩⟩
     · simp only [neg_add, ← sub_eq_add_neg, hγT.sub_eq]
-    · rw [h.liouvilleFlowOutRadius_flowOf hZ hc (hιW _), Real.exp_log hc₀]
+    · rw [h.liouvilleFlowOutRadius_flowOf_of_mem_frontier hZ hc (hιW _), Real.exp_log hc₀]
 
 end Smooth
 
@@ -425,17 +455,32 @@ skeleton. -/
 theorem liouvilleFlowOut_eq_compl_liouvilleSkeleton :
     liouvilleFlowOut Z W = (liouvilleSkeleton Z)ᶜ := by
   ext x
-  rw [h.mem_liouvilleFlowOut_iff hZ (h.isCompleteVectorField hZ),
-    ← (h.bijOn_flowOf_prod_frontier hZ).image_eq]
+  rw [mem_liouvilleFlowOut_iff ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
+    (h.isCompleteVectorField hZ), ← (h.bijOn_flowOf_prod_frontier hZ).image_eq]
   simp
 
 /-- On a completion of `W`, the radial function of the flow-out of the boundary of `W` agrees with
 the radial coordinate off the interior of `W`. On `W` the radial coordinate is constantly `1`, while
 `ρ(ψ_t(y)) = eᵗ` also for a boundary point `y` and `t < 0`. -/
-theorem liouvilleFlowOutRadius_eq (hx : x ∉ interior W) :
+theorem liouvilleFlowOutRadius_eq_liouvilleRadialCoordinate (hx : x ∉ interior W) :
     liouvilleFlowOutRadius Z W x = liouvilleRadialCoordinate Z W x := by
   rw [liouvilleFlowOutRadius_def, h.liouvilleBoundaryTime_eq_log_liouvilleRadialCoordinate hZ hx,
     Real.exp_log (liouvilleRadialCoordinate_pos Z W x)]
+
+/-- **The radial coordinate of the completion is at most the radial function of a subdomain**,
+outside the subdomain: if `V ⊆ W` is a Liouville domain for the same form and primitive, then
+`r ≤ ρ` on the part of the flow-out of `∂V` outside `V`. -/
+theorem liouvilleRadialCoordinate_le_liouvilleFlowOutRadius {V : Set M}
+    (hV : IsLiouvilleDomain ω α V) (hVW : V ⊆ W) (hx : x ∈ liouvilleFlowOut Z V) (hxV : x ∉ V) :
+    liouvilleRadialCoordinate Z W x ≤ liouvilleFlowOutRadius Z V x := by
+  have hc := h.isCompleteVectorField hZ
+  obtain ⟨t, y, hy, rfl⟩ :=
+    (mem_liouvilleFlowOut_iff ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc).1 hx
+  have ht : 0 < t := not_le.1 fun ht ↦ hxV ((hV.flowOf_mem_iff_of_mem_frontier hZ hc hy).2 ht)
+  rw [hV.liouvilleFlowOutRadius_flowOf_of_mem_frontier hZ hc hy,
+    h.liouvilleRadialCoordinate_le_exp_iff hZ ht.le, h.flowOf_flowOf hZ, neg_add_cancel,
+    flowOf_zero Z]
+  exact hVW (hV.isClosed.frontier_subset hy)
 
 end IsLiouvilleCompletion
 
