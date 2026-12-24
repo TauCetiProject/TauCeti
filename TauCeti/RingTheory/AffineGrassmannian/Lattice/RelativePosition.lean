@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.QuotientType
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Data.Fintype.Fiber
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -134,6 +135,20 @@ theorem hasRelativePosition_comm :
     HasRelativePosition hξ (-a) Λ' Λ ↔ HasRelativePosition hξ a Λ Λ' :=
   ⟨fun h ↦ neg_neg a ▸ h.symm, fun h ↦ h.symm⟩
 
+/-- Lattices in relative position zero are equal. -/
+theorem HasRelativePosition.eq (h : HasRelativePosition hξ 0 Λ Λ') : Λ = Λ' := by
+  obtain ⟨g, rfl, rfl⟩ := h
+  rw [diagonal_zero]
+
+/-- Over a local ring, if `K` is a localization of `B`, two lattices are in relative position zero
+exactly when they are equal. -/
+theorem hasRelativePosition_zero_iff [IsLocalRing B] (S : Submonoid B) [IsLocalization S K] :
+    HasRelativePosition hξ 0 Λ Λ' ↔ Λ = Λ' := by
+  refine ⟨HasRelativePosition.eq, ?_⟩
+  rintro rfl
+  obtain ⟨g, hg⟩ := exists_GL_smul_standard_eq S Λ
+  exact ⟨g, hg, by rw [diagonal_zero, hg]⟩
+
 /-- Rescaling the second lattice by `ξ ^ m` adds `m` to every exponent of the relative position. -/
 theorem hasRelativePosition_scalar_smul_iff (m : ℤ) :
     HasRelativePosition hξ (fun i ↦ a i + m) Λ
@@ -155,25 +170,14 @@ theorem hasRelativePosition_comp_perm_iff (σ : Equiv.Perm n) :
     refine ⟨fun h ↦ ?_, H a σ⟩
     simpa [Function.comp_assoc] using H _ σ⁻¹ h
   rintro a σ ⟨g, rfl, rfl⟩
-  -- The matrix `P` permuting the coordinates fixes the standard lattice and permutes exponents.
-  let P : GL n K := GeneralLinearGroup.toLin.symm
-    ((LinearMap.GeneralLinearGroup.generalLinearEquiv K _).symm
-      (LinearEquiv.funCongrLeft K K σ.symm))
-  have hP (Λ : ProjectiveLattice B K (n → K)) (y : n → K) : y ∈ P • Λ ↔ y ∘ σ ∈ Λ := by
-    rw [GL_smul_def, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply, mem_map]
-    rfl
-  refine ⟨g * P, ?_, ?_⟩
-  · rw [mul_smul]
-    congr 1
-    ext y
-    rw [hP, mem_standard, mem_standard]
-    exact (σ.surjective.forall (p := fun i ↦ y i ∈ Set.range (algebraMap B K))).symm
-  · rw [mul_smul]
-    congr 1
-    ext y
-    rw [hP, mem_diagonal, mem_diagonal]
-    exact (σ.surjective.forall
-      (p := fun i ↦ ∃ b : B, y i = ((hξ.unit ^ a i : Kˣ) : K) * algebraMap B K b)).symm
+  -- The permutation matrix fixes the standard lattice and permutes the exponents.
+  refine ⟨g * GeneralLinearGroup.map (algebraMap B K) (permutationGL σ),
+    mul_map_smul_standard _ _, ?_⟩
+  rw [mul_smul, smul_left_cancel_iff, ← diagGL_smul_standard, ← diagGL_smul_standard, smul_smul,
+    map_permutationGL]
+  simp only [Function.comp_apply]
+  rw [← diagGL_mul_permutationGL σ fun i ↦ hξ.unit ^ a i, ← map_permutationGL (algebraMap B K),
+    mul_map_smul_standard]
 
 /-- **The double coset form of the relative position.** The lattices `g Bⁿ` and `g' Bⁿ` are in
 relative position `a` exactly when `g⁻¹ g'` lies in `GLₙ(B) diag(ξ^a) GLₙ(B)`. -/
@@ -330,7 +334,7 @@ variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Co
 
 section Fintype
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {a b : ι → ℤ}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {a b μ : ι → ℤ}
   {Λ Λ' : ProjectiveLattice R K (ι → K)}
 
 /-- Over a discrete valuation ring with uniformizer `ϖ`, the exponents of a relative position are
@@ -349,7 +353,7 @@ theorem HasRelativePosition.latticeElementaryDivisors_eq {K : Type*} [Field K] [
   have hspan (g : GL ι K) : Submodule.span R (Set.range fun i ↦ g.val *ᵥ Pi.single i 1) =
       (g • standard R K ι).toSubmodule := by
     rw [toSubmodule_GL_smul, toSubmodule_standard_eq_span, Submodule.map_span, ← Set.range_comp]
-    rfl
+    simp [Function.comp_def]
   refine Submodule.latticeElementaryDivisors_eq_of_linearIndependent
     (v := fun i ↦ g.val *ᵥ Pi.single i 1) ?_ (hspan g) hϖ a ?_
   · simpa [Function.comp_def] using (Pi.basisFun K ι).linearIndependent.map' g.val.mulVecLin
@@ -388,21 +392,23 @@ theorem HasRelativePosition.hasRelativePositionLE_iff_majorizes
   obtain ⟨σ, rfl⟩ := ha.exists_perm hc hϖ
   exact (majorizes_comp_perm_left_iff σ).mpr hcb
 
-/-- Over a discrete valuation ring, two lattices are in relative position zero exactly when they
-are equal. -/
-@[simp]
-theorem hasRelativePosition_zero_iff :
-    HasRelativePosition hξ (0 : ι → ℤ) Λ Λ' ↔ Λ = Λ' := by
-  constructor
-  · rintro ⟨g, rfl, rfl⟩
-    rw [diagonal_zero]
-  · rintro rfl
-    obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (nonZeroDivisors R) Λ
-    exact ⟨g, rfl, by rw [diagonal_zero]⟩
+/-- **Exact relative position from the bounded ones.** Over a discrete valuation ring, two lattices
+are in relative position `μ` exactly when they are in relative position at most `μ` but not at
+most any `ν` strictly majorized by `μ`. -/
+theorem hasRelativePosition_iff_forall_not_hasRelativePositionLE (hϖ : Irreducible ϖ) :
+    HasRelativePosition hξ μ Λ Λ' ↔ HasRelativePositionLE hξ μ Λ Λ' ∧
+      ∀ ν, Majorizes ν μ → ¬ Majorizes μ ν → ¬ HasRelativePositionLE hξ ν Λ Λ' := by
+  refine ⟨fun h ↦ ⟨h.hasRelativePositionLE, fun ν _ hν hle ↦
+    hν ((h.hasRelativePositionLE_iff_majorizes hϖ).mp hle)⟩, ?_⟩
+  rintro ⟨⟨a, ha, haμ⟩, h⟩
+  have hμa : Majorizes μ a := by
+    by_contra hμa
+    exact h a haμ hμa ha.hasRelativePositionLE
+  exact (ha.iff_exists_perm hϖ).mpr (majorizes_both_iff_exists_perm.mp ⟨haμ, hμa⟩)
 
 end Fintype
 
-variable {n : ℕ} {a μ : Fin n → ℤ} {Λ Λ' : ProjectiveLattice R K (Fin n → K)}
+variable {n : ℕ} {a : Fin n → ℤ} {Λ Λ' : ProjectiveLattice R K (Fin n → K)}
 
 variable (hξ Λ Λ') in
 /-- **Existence of the relative position.** Over a discrete valuation ring with uniformizer `ϖ`,
@@ -429,20 +435,6 @@ theorem hasRelativePosition_iff_latticeElementaryDivisors_eq {K : Type*} [Field 
   obtain ⟨σ, rfl⟩ :=
     Function.exists_perm_of_map_univ_eq (h.symm.trans (hb.latticeElementaryDivisors_eq hϖ))
   exact (hasRelativePosition_comp_perm_iff σ).mpr hb
-
-/-- **Exact relative position from the bounded ones.** Over a discrete valuation ring, two lattices
-are in relative position `μ` exactly when they are in relative position at most `μ` but not at
-most any `ν` strictly majorized by `μ`. -/
-theorem hasRelativePosition_iff_forall_not_hasRelativePositionLE (hϖ : Irreducible ϖ) :
-    HasRelativePosition hξ μ Λ Λ' ↔ HasRelativePositionLE hξ μ Λ Λ' ∧
-      ∀ ν, Majorizes ν μ → ¬ Majorizes μ ν → ¬ HasRelativePositionLE hξ ν Λ Λ' := by
-  refine ⟨fun h ↦ ⟨h.hasRelativePositionLE, fun ν _ hν hle ↦
-    hν ((h.hasRelativePositionLE_iff_majorizes hϖ).mp hle)⟩, ?_⟩
-  rintro ⟨⟨a, ha, haμ⟩, h⟩
-  have hμa : Majorizes μ a := by
-    by_contra hμa
-    exact h a haμ hμa ha.hasRelativePositionLE
-  exact (ha.iff_exists_perm hϖ).mpr (majorizes_both_iff_exists_perm.mp ⟨haμ, hμa⟩)
 
 /-- **Bounded relative position and the quotient.** Over a discrete valuation ring with maximal
 ideal `𝔪`, let `Λ' ⊆ Λ` with `Λ ⧸ Λ' ≅ ∏ₗ R ⧸ 𝔪 ^ νₗ`. For natural `μ`, the lattices are in

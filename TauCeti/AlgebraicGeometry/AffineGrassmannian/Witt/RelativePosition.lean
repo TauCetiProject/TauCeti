@@ -10,9 +10,9 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
 public import TauCeti.RingTheory.WittVector.TypeLocus
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
@@ -53,6 +53,8 @@ of the ideals of those `ν`.
   position is open in the bounded one.
 * `TauCeti.AffineGrassmannian.hasWittRelativePosition_zero_iff`: over a perfect ring, relative
   position zero is equality.
+* `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_natCast_iff`: relative to the
+  standard lattice, a natural bound is a bound on the type of the quotient.
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_diagonal_iff`,
   `TauCeti.AffineGrassmannian.hasWittRelativePosition_standard_diagonal_iff`: the standard lattice
   and `diag(p^ν) W(A)ⁿ` over a nonzero ring.
@@ -79,12 +81,6 @@ universe u
 variable {p : ℕ} [Fact p.Prime]
 
 local notation "𝕎" => WittVector p
-
-/-- For a perfect field `K` of characteristic `p`, the ring `W(K)[1/p]` is the fraction field of
-the discrete valuation ring `W(K)`. -/
-instance isFractionRing_wittVector_localizationAway (K : Type*) [Field K] [CharP K p]
-    [PerfectRing K p] : IsFractionRing (𝕎 K) (Localization.Away (p : 𝕎 K)) :=
-  (WittVector.irreducible p).isLocalizationAway_iff_isFractionRing.mp inferInstance
 
 section Ideal
 
@@ -130,7 +126,7 @@ theorem wittTypeLeIdeal_relQuotient_sup_le_ker_iff {μ : ι → ℕ} {m : ℕ} (
         (Λ''.awayNatCastBaseChange (WittVector.map ψ)) := by
       rw [hm, awayNatCastBaseChange_scalar_smul _ _ _ huK]
       simpa using (hasRelativePosition_scalar_smul_iff (m : ℤ)).mpr
-        (hasRelativePosition_zero_iff (hξ := huK).mpr
+        (hasRelativePosition_zero_iff (hξ := huK) (Submonoid.powers (p : 𝕎 K)) |>.mpr
           (rfl : _ = Λ.awayNatCastBaseChange (WittVector.map ψ)))
     obtain ⟨e⟩ := HasRelativePosition.nonempty_relQuotient_equiv hpos
     rw [e.length_eq, ← Ideal.span_singleton_pow, ← (WittVector.irreducible p).maximalIdeal_eq,
@@ -293,16 +289,27 @@ theorem hasWittRelativePosition_zero_iff [PerfectRing A p] (hA : (p : A) = 0) :
   have : PerfectRing A₀.obj p := ‹_›
   refine ⟨fun h ↦ le_antisymm ?_ ?_, ?_⟩
   · exact (le_iff_forall_perfectField (A := A₀)).mpr fun K _ _ _ φ ↦
-      (hasRelativePosition_zero_iff.mp (h φ)).le
+      (h φ).eq.le
   · exact (le_iff_forall_perfectField (A := A₀)).mpr fun K _ _ _ φ ↦
-      (hasRelativePosition_zero_iff.mp (h φ)).ge
+      (h φ).eq.ge
   · rintro rfl K _ _ _ φ
-    exact hasRelativePosition_zero_iff.mpr rfl
+    exact (hasRelativePosition_zero_iff (Submonoid.powers (p : 𝕎 K))).mpr rfl
 
 section Diagonal
 
 variable [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))]
   {ν : Fin n → ℤ}
+
+/-- The standard lattice and `Λ` are in relative position at most a natural `μ` exactly when `Λ`
+has quotient type at most `μ` at every map to a perfect field. -/
+theorem hasWittRelativePositionLE_standard_natCast_iff {μ : Fin n → ℕ} :
+    HasWittRelativePositionLE (fun i ↦ (μ i : ℤ))
+        (standard (𝕎 A) (Localization.Away (p : 𝕎 A)) (Fin n)) Λ ↔
+      ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
+        (Λ.awayNatCastBaseChange (WittVector.map φ)).HasQuotientTypeLE μ := by
+  simp only [hasWittRelativePositionLE_iff, awayNatCastBaseChange_standard]
+  exact forall₄_congr fun _ _ _ _ ↦ forall_congr' fun _ ↦
+    hasRelativePositionLE_standard_natCast_iff (WittVector.irreducible p)
 
 /-- The standard lattice and `diag(p^ν) W(A)ⁿ` are in relative position `ν`. -/
 theorem hasWittRelativePosition_standard_diagonal (ν : Fin n → ℤ) :

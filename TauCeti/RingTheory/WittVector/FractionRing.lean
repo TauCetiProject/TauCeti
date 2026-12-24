@@ -46,6 +46,9 @@ Frobenius.
 * `WittVector.FractionRing.frobenius_algebraMap`: `φ(p, k)` extends the Witt vector Frobenius.
 * `WittVector.FractionRing.eq_zero_of_frobenius_mul_p_pow_eq`: in `K(p, k)`,
   `φ(a) p ^ n = a` with `n ≥ 1` forces `a = 0`.
+* `WittVector.FractionRing.isLocalizationAway_p`,
+  `WittVector.FractionRing.isFractionRing_localizationAway_p`: for a perfect field `k`, the
+  fraction field of `W(k)` is `W(k)[1/p]`.
 * `WittVector.FractionRing.valuation_frobenius`: for a perfect field `k`, the Frobenius
   preserves the valuation of `K(p, k)` attached to the discrete valuation ring `W(k)`.
 * `WittVector.FractionRing.isUniformizer_natCast`: `p` is a uniformizer of this valuation.
@@ -142,6 +145,12 @@ variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing
 /-- Over a perfect field, inverting `p` gives the fraction field of the Witt vectors. -/
 instance isLocalizationAway_p : IsLocalization.Away (p : WittVector p k) K(p, k) :=
   (WittVector.irreducible p).isLocalizationAway_fractionRing
+
+/-- For a perfect field `k` of characteristic `p`, the ring `W(k)[1/p]` is the fraction field of
+the discrete valuation ring `W(k)`. -/
+instance isFractionRing_localizationAway_p :
+    IsFractionRing (WittVector p k) (Localization.Away (p : WittVector p k)) :=
+  (WittVector.irreducible p).isLocalizationAway_iff_isFractionRing.mp inferInstance
 
 /-- For a perfect field `k`, the Frobenius `φ(p, k)` preserves the valuation of `K(p, k)` attached
 to the discrete valuation ring `W(k)`. -/

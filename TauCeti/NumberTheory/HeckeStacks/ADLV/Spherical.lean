@@ -9,8 +9,8 @@ public import TauCeti.Algebra.Category.CommAlgCat.WittVector
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
+import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
-import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # Bounded and exact spherical loci of `GL_n` over Witt vectors
@@ -60,8 +60,8 @@ perfect `k`-algebras of characteristic `p`.
 
 * `TauCeti.ADLV.wittSphericalLocus_obj_eq_univ_of_subsingleton`: over the zero ring each locus is
   the full (singleton) set of lattices.
-* `TauCeti.ADLV.wittBoundedSphericalLocus_eq_wittSphericalLocus`: for `n ≤ 1`, the case of the
-  torus `G_m`, the bounded and exact loci agree.
+* `TauCeti.ADLV.wittBoundedSphericalLocus_eq_wittSphericalLocus_of_subsingleton`: for `n ≤ 1`,
+  the case of the torus `G_m`, the bounded and exact loci agree.
 * `TauCeti.ADLV.exists_det_wittMapGL_eq_of_mem_wittBoundedSphericalLocus`: a perfect field point
   of `X_{≤μ}(b)` forces `det b ∈ W(K)ˣ p^{Σ μ}`; for `n = 1`, `μ = 0` and `b = p` the loci therefore
   have no perfect field points.
@@ -107,6 +107,14 @@ noncomputable def wittFrobeniusGL (n r : ℕ) (A : Type*) [CommRing A] :
   GeneralLinearGroup.map
     (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r))
 
+omit [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] in
+/-- The entries of `σ(g)` are the images of the entries of `g` under `φ ^ r`. -/
+@[simp]
+theorem wittFrobeniusGL_apply (r : ℕ) (g : GL (Fin n) (Localization.Away (p : 𝕎 A)))
+    (i j : Fin n) : wittFrobeniusGL p n r A g i j =
+      Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r) (g i j) :=
+  GeneralLinearGroup.map_apply _ _ _ _
+
 /-- The lattice `bσ(Λ)`: the base change of `Λ` along `σ = φ ^ r`, translated by `b`. -/
 noncomputable def wittFrobeniusTwist (r : ℕ) (b : GL (Fin n) (Localization.Away (p : 𝕎 A)))
     (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
@@ -114,6 +122,15 @@ noncomputable def wittFrobeniusTwist (r : ℕ) (b : GL (Fin n) (Localization.Awa
     ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A)) (Fin n → Localization.Away (p : 𝕎 A)) :=
   b • Λ.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r)
 
+/-- Unfolds `TauCeti.ADLV.wittFrobeniusTwist`. -/
+theorem wittFrobeniusTwist_def (r : ℕ) (b : GL (Fin n) (Localization.Away (p : 𝕎 A)))
+    (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (Fin n → Localization.Away (p : 𝕎 A))) :
+    wittFrobeniusTwist r b Λ =
+      b • Λ.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r) :=
+  (rfl)
+
+/-- The Frobenius twist is semilinear: `bσ(g Λ) = b σ(g) σ(Λ)`. -/
 theorem wittFrobeniusTwist_smul (r : ℕ) (b g : GL (Fin n) (Localization.Away (p : 𝕎 A)))
     (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
       (Fin n → Localization.Away (p : 𝕎 A))) :
@@ -121,6 +138,7 @@ theorem wittFrobeniusTwist_smul (r : ℕ) (b g : GL (Fin n) (Localization.Away (
       Λ.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r) := by
   rw [wittFrobeniusTwist, awayNatCastBaseChange_GL_smul, mul_smul, wittFrobeniusGL]
 
+/-- On the lattice `g Λ₀` the Frobenius twist is `bσ(g Λ₀) = b σ(g) Λ₀`. -/
 theorem wittFrobeniusTwist_smul_standard (r : ℕ)
     (b g : GL (Fin n) (Localization.Away (p : 𝕎 A))) :
     wittFrobeniusTwist r b (g • standard (𝕎 A) (Localization.Away (p : 𝕎 A)) (Fin n)) =
@@ -137,7 +155,7 @@ theorem mapsTo_wittFrobeniusGL_range {r : ℕ} : Set.MapsTo (wittFrobeniusGL p n
   rintro _ ⟨x, rfl⟩
   refine ⟨GeneralLinearGroup.map ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r) x, ?_⟩
   ext i j
-  simp [wittFrobeniusGL]
+  simp
 
 /-- Replacing `b` by its `σ`-conjugate `h b σ(h)⁻¹` and `Λ` by `h Λ` translates `bσ(Λ)` by `h`. -/
 theorem wittFrobeniusTwist_twistedConj_smul (r : ℕ)
@@ -148,6 +166,7 @@ theorem wittFrobeniusTwist_twistedConj_smul (r : ℕ)
       h • wittFrobeniusTwist r b Λ := by
   rw [wittFrobeniusTwist_smul, inv_mul_cancel_right, mul_smul, wittFrobeniusTwist]
 
+/-- The Frobenius twist commutes with base change along `W(f)` for a ring map `f : A → A'`. -/
 theorem wittFrobeniusTwist_awayNatCastBaseChange (r : ℕ) (f : A →+* A')
     (b : GL (Fin n) (Localization.Away (p : 𝕎 A)))
     (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
@@ -168,6 +187,16 @@ noncomputable def wittMapGL (S : Type*) [CommRing S] [Algebra k S] :
     GL (Fin n) (Localization.Away (p : 𝕎 k)) →* GL (Fin n) (Localization.Away (p : 𝕎 S)) :=
   GeneralLinearGroup.map (Localization.awayNatCastMap p (WittVector.map (algebraMap k S)))
 
+/-- The entries of the base change of `g` are the images of the entries of `g`. -/
+@[simp]
+theorem wittMapGL_apply (S : Type*) [CommRing S] [Algebra k S]
+    (g : GL (Fin n) (Localization.Away (p : 𝕎 k))) (i j : Fin n) :
+    wittMapGL S g i j =
+      Localization.awayNatCastMap p (WittVector.map (algebraMap k S)) (g i j) :=
+  GeneralLinearGroup.map_apply _ _ _ _
+
+/-- Base change along `k → S` followed by a `k`-algebra map `S → T` is base change along `k → T`. -/
+@[simp]
 theorem map_wittMapGL {S T : Type*} [CommRing S] [CommRing T] [Algebra k S] [Algebra k T]
     (f : S →ₐ[k] T) (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) :
     GeneralLinearGroup.map (Localization.awayNatCastMap p (WittVector.map (f : S →+* T)))
@@ -175,6 +204,8 @@ theorem map_wittMapGL {S T : Type*} [CommRing S] [CommRing T] [Algebra k S] [Alg
   rw [wittMapGL, wittMapGL, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
     ← Localization.awayNatCastMap_comp, ← WittVector.map_comp, f.comp_algebraMap]
 
+/-- Base change along `k → S` commutes with the Frobenius `σ`. -/
+@[simp]
 theorem wittMapGL_wittFrobeniusGL (S : Type*) [CommRing S] [Algebra k S] (r : ℕ)
     (h : GL (Fin n) (Localization.Away (p : 𝕎 k))) :
     wittMapGL S (wittFrobeniusGL p n r k h) = wittFrobeniusGL p n r S (wittMapGL S h) := by
@@ -182,31 +213,36 @@ theorem wittMapGL_wittFrobeniusGL (S : Type*) [CommRing S] [Algebra k S] (r : �
     ← GeneralLinearGroup.map_comp, ← Localization.awayNatCastMap_comp,
     WittVector.map_comp_frobenius_pow]
 
+variable {r : ℕ} {b : GL (Fin n) (Localization.Away (p : WittVector p k))} {μ : Fin n → ℤ}
+  {S T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
+
+/-- The Frobenius twist `Λ ↦ bσ(Λ)` commutes with maps of perfect `k`-algebras. -/
+theorem map_wittFrobeniusTwist (f : S ⟶ T)
+    (Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
+      (Fin n → Localization.Away (p : 𝕎 S.obj))) :
+    (perfectAlgebraWittLatticeFunctor p n k).map f (wittFrobeniusTwist r (wittMapGL S.obj b) Λ) =
+      wittFrobeniusTwist r (wittMapGL T.obj b)
+        ((perfectAlgebraWittLatticeFunctor p n k).map f Λ) := by
+  rw [perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply,
+    wittFrobeniusTwist_awayNatCastBaseChange, map_wittMapGL]
+
+variable (r b) in
 /-- The endomorphism `Λ ↦ bσ(Λ)` of the Witt vector affine Grassmannian over perfect
 `k`-algebras of characteristic `p`. -/
-noncomputable def wittFrobeniusTwistHom (r : ℕ) (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) :
+noncomputable def wittFrobeniusTwistHom :
     perfectAlgebraWittLatticeFunctor.{u, w} p n k ⟶ perfectAlgebraWittLatticeFunctor p n k where
   app S := ↾fun Λ ↦ wittFrobeniusTwist r (wittMapGL S.obj b) Λ
   naturality S T f := by
     apply ConcreteCategory.hom_ext
     intro Λ
-    refine Eq.trans ?_ (wittFrobeniusTwist_awayNatCastBaseChange r (f.hom.hom : S.obj →+* T.obj)
-      (wittMapGL S.obj b) Λ).symm
-    rw [map_wittMapGL]
-    rfl
+    simp only [ConcreteCategory.comp_apply, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+    exact (map_wittFrobeniusTwist f Λ).symm
 
-variable {r : ℕ} {b : GL (Fin n) (Localization.Away (p : WittVector p k))} {μ : Fin n → ℤ}
-  {S T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
-
+/-- The component of `TauCeti.ADLV.wittFrobeniusTwistHom` at `S` sends `Λ` to `bσ(Λ)`. -/
 @[simp]
-theorem wittFrobeniusTwistHom_app_apply (Λ : (perfectAlgebraWittLatticeFunctor p n k).obj S) :
-    (wittFrobeniusTwistHom r b).app S Λ = wittFrobeniusTwist r (wittMapGL S.obj b) Λ :=
+theorem wittFrobeniusTwistHom_app : (wittFrobeniusTwistHom r b).app S =
+    ↾fun Λ ↦ wittFrobeniusTwist r (wittMapGL S.obj b) Λ :=
   (rfl)
-
-theorem map_wittFrobeniusTwist (f : S ⟶ T) (Λ : (perfectAlgebraWittLatticeFunctor p n k).obj S) :
-    (perfectAlgebraWittLatticeFunctor p n k).map f (wittFrobeniusTwist r (wittMapGL S.obj b) Λ) =
-      wittFrobeniusTwist r (wittMapGL T.obj b) ((perfectAlgebraWittLatticeFunctor p n k).map f Λ) :=
-  (ConcreteCategory.congr_hom ((wittFrobeniusTwistHom r b).naturality f) Λ).symm
 
 variable (r b μ) in
 /-- The bounded spherical locus `X_{≤μ}(b)`: the lattices `Λ` such that the relative position of
@@ -215,8 +251,9 @@ noncomputable def wittBoundedSphericalLocus :
     Subfunctor (perfectAlgebraWittLatticeFunctor.{u, w} p n k) where
   obj S := {Λ | HasWittRelativePositionLE μ Λ (wittFrobeniusTwist r (wittMapGL S.obj b) Λ)}
   map {S T} f Λ hΛ := by
-    have h := HasWittRelativePositionLE.awayNatCastBaseChange hΛ (f.hom.hom : S.obj →+* T.obj)
-    rwa [wittFrobeniusTwist_awayNatCastBaseChange, map_wittMapGL] at h
+    rw [Set.mem_preimage, Set.mem_ofPred_eq, ← map_wittFrobeniusTwist,
+      perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
+    exact HasWittRelativePositionLE.awayNatCastBaseChange hΛ _
 
 variable (r b μ) in
 /-- The exact spherical locus `X_μ(b)`: the lattices `Λ` such that the relative position of `Λ` and
@@ -225,28 +262,39 @@ noncomputable def wittSphericalLocus :
     Subfunctor (perfectAlgebraWittLatticeFunctor.{u, w} p n k) where
   obj S := {Λ | HasWittRelativePosition μ Λ (wittFrobeniusTwist r (wittMapGL S.obj b) Λ)}
   map {S T} f Λ hΛ := by
-    have h := HasWittRelativePosition.awayNatCastBaseChange hΛ (f.hom.hom : S.obj →+* T.obj)
-    rwa [wittFrobeniusTwist_awayNatCastBaseChange, map_wittMapGL] at h
+    rw [Set.mem_preimage, Set.mem_ofPred_eq, ← map_wittFrobeniusTwist,
+      perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
+    exact HasWittRelativePosition.awayNatCastBaseChange hΛ _
 
-variable {Λ : (perfectAlgebraWittLatticeFunctor p n k).obj S}
+variable {Λ : ProjectiveLattice (WittVector p S.obj) (Localization.Away (p : WittVector p S.obj))
+  (Fin n → Localization.Away (p : WittVector p S.obj))}
 
+/-- A lattice lies in `X_{≤μ}(b)` when `Λ` and `bσ(Λ)` are in relative position at most `μ` at every
+perfect field point. -/
+@[simp]
 theorem mem_wittBoundedSphericalLocus : Λ ∈ (wittBoundedSphericalLocus r b μ).obj S ↔
     HasWittRelativePositionLE μ Λ (wittFrobeniusTwist r (wittMapGL S.obj b) Λ) :=
   Iff.rfl
 
+/-- A lattice lies in `X_μ(b)` when `Λ` and `bσ(Λ)` are in relative position `μ` at every perfect
+field point. -/
+@[simp]
 theorem mem_wittSphericalLocus : Λ ∈ (wittSphericalLocus r b μ).obj S ↔
     HasWittRelativePosition μ Λ (wittFrobeniusTwist r (wittMapGL S.obj b) Λ) :=
   Iff.rfl
 
+/-- The exact spherical locus `X_μ(b)` is contained in the bounded locus `X_{≤μ}(b)`. -/
 theorem wittSphericalLocus_le_wittBoundedSphericalLocus :
     wittSphericalLocus.{w, u} r b μ ≤ wittBoundedSphericalLocus r b μ :=
   fun _ _ hΛ ↦ mem_wittBoundedSphericalLocus.mpr
     (mem_wittSphericalLocus.mp hΛ).hasWittRelativePositionLE
 
+/-- `X_{≤μ}(b) ⊆ X_{≤μ'}(b)` when `μ` is majorized by `μ'`. -/
 theorem wittBoundedSphericalLocus_mono {μ' : Fin n → ℤ} (h : Majorizes μ μ') :
     wittBoundedSphericalLocus.{w, u} r b μ ≤ wittBoundedSphericalLocus r b μ' :=
   fun _ _ hΛ ↦ mem_wittBoundedSphericalLocus.mpr ((mem_wittBoundedSphericalLocus.mp hΛ).mono h)
 
+/-- The bounded spherical locus only depends on `μ` up to permutation. -/
 @[simp]
 theorem wittBoundedSphericalLocus_comp_perm (σ : Equiv.Perm (Fin n)) :
     wittBoundedSphericalLocus.{w, u} r b (μ ∘ σ) = wittBoundedSphericalLocus r b μ := by
@@ -254,6 +302,7 @@ theorem wittBoundedSphericalLocus_comp_perm (σ : Equiv.Perm (Fin n)) :
   rw [mem_wittBoundedSphericalLocus, mem_wittBoundedSphericalLocus,
     hasWittRelativePositionLE_comp_perm_iff]
 
+/-- The exact spherical locus only depends on `μ` up to permutation. -/
 @[simp]
 theorem wittSphericalLocus_comp_perm (σ : Equiv.Perm (Fin n)) :
     wittSphericalLocus.{w, u} r b (μ ∘ σ) = wittSphericalLocus r b μ := by
@@ -273,7 +322,7 @@ theorem wittBoundedSphericalLocus_obj_eq_univ_of_subsingleton [Subsingleton S.ob
     (wittSphericalLocus_le_wittBoundedSphericalLocus S))
 
 /-- For `GL_1 = G_m` (and `GL_0`) the bounded and exact spherical loci agree. -/
-theorem wittBoundedSphericalLocus_eq_wittSphericalLocus [Subsingleton (Fin n)] :
+theorem wittBoundedSphericalLocus_eq_wittSphericalLocus_of_subsingleton [Subsingleton (Fin n)] :
     wittBoundedSphericalLocus.{w, u} r b μ = wittSphericalLocus r b μ := by
   ext S Λ
   rw [mem_wittBoundedSphericalLocus, mem_wittSphericalLocus,
@@ -292,16 +341,9 @@ theorem wittFrobeniusTwist_wittMapGL_diagonal_standard (S : Type*) [CommRing S] 
       (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 k))
         (p : 𝕎 k)).unit ^ ν i)) (standard (𝕎 S) (Localization.Away (p : 𝕎 S)) (Fin n)) =
       diagonal ν (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)) := by
-  have hu : Units.map (Localization.awayNatCastMap p (WittVector.map (p := p) (algebraMap k S)) :
-      _ →* _)
-      (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 k)) (p : 𝕎 k)).unit =
-        (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 S))
-          (p : 𝕎 S)).unit := by
-    ext
-    simp
-  rw [wittFrobeniusTwist, awayNatCastBaseChange_standard, wittMapGL, map_diagGL,
-    ← diagGL_smul_standard]
-  simp only [map_zpow, hu]
+  rw [wittFrobeniusTwist, awayNatCastBaseChange_standard, wittMapGL,
+    map_awayNatCastMap_diagGL _ _ _ (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)),
+    diagGL_smul_standard]
 
 /-- For `b = p^ν`, the standard lattice lies in `X_{≤μ}(b)` exactly when `ν` is majorized by
 `μ`. -/
@@ -330,7 +372,8 @@ there is an ideal `I` of `S` such that the base change of `Λ` along `f : S → 
 `X_{≤μ}(b)` if and only if `f` kills `I`. -/
 theorem exists_ideal_map_mem_wittBoundedSphericalLocus_iff (r : ℕ)
     (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ)
-    (Λ : (perfectAlgebraWittLatticeFunctor p n k).obj S) :
+    (Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
+      (Fin n → Localization.Away (p : 𝕎 S.obj))) :
     ∃ I : Ideal S.obj, ∀ {T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
       (f : S ⟶ T), (perfectAlgebraWittLatticeFunctor p n k).map f Λ ∈
         (wittBoundedSphericalLocus r b μ).obj T ↔
@@ -338,7 +381,8 @@ theorem exists_ideal_map_mem_wittBoundedSphericalLocus_iff (r : ℕ)
   obtain ⟨I, hI⟩ := exists_ideal_hasWittRelativePositionLE_iff μ Λ
     (wittFrobeniusTwist r (wittMapGL S.obj b) Λ)
   refine ⟨I, fun {T} f ↦ ?_⟩
-  rw [mem_wittBoundedSphericalLocus, ← map_wittFrobeniusTwist]
+  rw [mem_wittBoundedSphericalLocus, ← map_wittFrobeniusTwist,
+    perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
   exact hI (CommAlgCat.isPerfectFpAlgebra_iff.mp T.property).2 (f.hom.hom : S.obj →+* T.obj)
 
 /-- The exact spherical locus is open in the bounded one: for each point `Λ` over `S` there is an
@@ -346,7 +390,8 @@ ideal `J` of `S` such that the base change of `Λ` along `f : S → T` lies in `
 if it lies in `X_{≤μ}(b)` and `J` generates the unit ideal of `T`. -/
 theorem exists_ideal_map_mem_wittSphericalLocus_iff (r : ℕ)
     (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ)
-    (Λ : (perfectAlgebraWittLatticeFunctor p n k).obj S) :
+    (Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
+      (Fin n → Localization.Away (p : 𝕎 S.obj))) :
     ∃ J : Ideal S.obj, ∀ {T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
       (f : S ⟶ T), (perfectAlgebraWittLatticeFunctor p n k).map f Λ ∈
         (wittSphericalLocus r b μ).obj T ↔ (perfectAlgebraWittLatticeFunctor p n k).map f Λ ∈
@@ -355,7 +400,8 @@ theorem exists_ideal_map_mem_wittSphericalLocus_iff (r : ℕ)
   obtain ⟨J, hJ⟩ := exists_ideal_hasWittRelativePosition_iff μ Λ
     (wittFrobeniusTwist r (wittMapGL S.obj b) Λ)
   refine ⟨J, fun {T} f ↦ ?_⟩
-  rw [mem_wittBoundedSphericalLocus, mem_wittSphericalLocus, ← map_wittFrobeniusTwist]
+  rw [mem_wittBoundedSphericalLocus, mem_wittSphericalLocus, ← map_wittFrobeniusTwist,
+    perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
   exact hJ (CommAlgCat.isPerfectFpAlgebra_iff.mp T.property).2 (f.hom.hom : S.obj →+* T.obj)
 
 /-- Changing `b` to its `σ`-conjugate `h b σ(h)⁻¹` translates `X_{≤μ}(b)` by `h`. -/
@@ -386,20 +432,22 @@ variable {K : Type w} [Field K] [CharP K p] [PerfectRing K p] [Algebra k K]
 /-- On a perfect field point, membership in `X_{≤μ}(b)` is the relative position bound for
 `Λ` and `bσ(Λ)` over the discrete valuation ring `W(K)`. -/
 theorem mem_wittBoundedSphericalLocus_field_iff
-    {Λ : (perfectAlgebraWittLatticeFunctor p n k).obj ⟨CommAlgCat.of k K, hK⟩} :
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (Fin n → Localization.Away (p : 𝕎 K))} :
     Λ ∈ (wittBoundedSphericalLocus r b μ).obj ⟨CommAlgCat.of k K, hK⟩ ↔
       HasRelativePositionLE (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) μ Λ
         (wittFrobeniusTwist r (wittMapGL K b) Λ) :=
-  hasWittRelativePositionLE_iff_hasRelativePositionLE
+  mem_wittBoundedSphericalLocus.trans hasWittRelativePositionLE_iff_hasRelativePositionLE
 
 /-- On a perfect field point, membership in `X_μ(b)` is the relative position `μ` of `Λ` and
 `bσ(Λ)` over the discrete valuation ring `W(K)`. -/
 theorem mem_wittSphericalLocus_field_iff
-    {Λ : (perfectAlgebraWittLatticeFunctor p n k).obj ⟨CommAlgCat.of k K, hK⟩} :
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (Fin n → Localization.Away (p : 𝕎 K))} :
     Λ ∈ (wittSphericalLocus r b μ).obj ⟨CommAlgCat.of k K, hK⟩ ↔
       HasRelativePosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) μ Λ
         (wittFrobeniusTwist r (wittMapGL K b) Λ) :=
-  hasWittRelativePosition_iff_hasRelativePosition
+  mem_wittSphericalLocus.trans hasWittRelativePosition_iff_hasRelativePosition
 
 /-- On a perfect field point, `X_{≤μ}(b)` is the union of the exact loci `X_ν(b)` over the `ν`
 majorized by `μ`. -/
@@ -407,7 +455,8 @@ theorem wittBoundedSphericalLocus_obj_field_eq_iUnion :
     (wittBoundedSphericalLocus r b μ).obj ⟨CommAlgCat.of k K, hK⟩ =
       ⋃ (ν : Fin n → ℤ) (_ : Majorizes ν μ),
         (wittSphericalLocus r b ν).obj ⟨CommAlgCat.of k K, hK⟩ := by
-  ext Λ
+  refine Set.ext fun (Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+    (Fin n → Localization.Away (p : 𝕎 K))) ↦ ?_
   rw [mem_wittBoundedSphericalLocus_field_iff, hasRelativePositionLE_iff]
   simp only [Set.mem_iUnion, exists_prop]
   exact exists_congr fun ν ↦ and_comm.trans
@@ -435,7 +484,8 @@ theorem smul_standard_mem_wittSphericalLocus_iff
 /-- A perfect field point of `X_{≤μ}(b)` forces `det b` to be a unit of `W(K)` times
 `p ^ (∑ i, μ i)`. -/
 theorem exists_det_wittMapGL_eq_of_mem_wittBoundedSphericalLocus
-    {Λ : (perfectAlgebraWittLatticeFunctor p n k).obj ⟨CommAlgCat.of k K, hK⟩}
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (Fin n → Localization.Away (p : 𝕎 K))}
     (hΛ : Λ ∈ (wittBoundedSphericalLocus r b μ).obj ⟨CommAlgCat.of k K, hK⟩) :
     ∃ u : (𝕎 K)ˣ, GeneralLinearGroup.det (wittMapGL K b) =
       Units.map (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K))) u *

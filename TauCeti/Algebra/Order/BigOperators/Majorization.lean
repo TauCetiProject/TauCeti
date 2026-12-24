@@ -72,7 +72,6 @@ with the same total is majorized by every vector.
 * `TauCeti.finite_setOf_majorizes`: in a locally finite ordered additive group, only finitely
   many vectors are majorized by a given one.
 * `TauCeti.majorizes_both_iff_exists_perm`: in an ordered cancellative additive monoid, `a ≺ b`
-
   and `b ≺ a` exactly when `a` is a permutation of `b`.
 * `TauCeti.majorizes_const_sum_div_card`: over a linearly ordered semifield, the constant vector
   with the total of `b` is majorized by `b`.

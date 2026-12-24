@@ -240,6 +240,19 @@ theorem relQuotientDiagonalEquiv_mk_standardEquiv (k : n → ℕ) (hξ : IsUnit 
     Module.Basis.quotientSpanSMulEquiv_mk_apply]
   simp
 
+/-- For a ring map `f : B →+* B'`, the induced map `B[1/m] → B'[1/m]` carries the matrix `diag(m^k)`
+to `diag(m^k)`. -/
+theorem map_awayNatCastMap_diagGL {B B' : Type*} [CommRing B] [CommRing B'] {m : ℕ}
+    (f : B →+* B') (k : n → ℤ) (hB : IsUnit (algebraMap B (Localization.Away (m : B)) m))
+    (hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m)) :
+    GeneralLinearGroup.map (Localization.awayNatCastMap m f)
+      (GeneralLinearGroup.diagonal fun i ↦ hB.unit ^ k i) =
+        GeneralLinearGroup.diagonal fun i ↦ hB'.unit ^ k i := by
+  have hu : Units.map (Localization.awayNatCastMap m f : _ →* _) hB.unit = hB'.unit := by
+    ext
+    simp
+  simp only [map_diagGL, map_zpow, hu]
+
 /-- Base change along a ring map `f : B →+* B'` carries the lattice `diag(m^k) Bⁿ` of a natural
 number `m` to the corresponding lattice over `B'`. -/
 theorem awayNatCastBaseChange_diagonal {B B' : Type*} [CommRing B] [CommRing B'] {m : ℕ}
@@ -247,12 +260,8 @@ theorem awayNatCastBaseChange_diagonal {B B' : Type*} [CommRing B] [CommRing B']
     (f : B →+* B') (k : n → ℤ) (hB : IsUnit (algebraMap B (Localization.Away (m : B)) m))
     (hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m)) :
     (diagonal k hB).awayNatCastBaseChange f = diagonal k hB' := by
-  have hu : Units.map (Localization.awayNatCastMap m f : _ →* _) hB.unit = hB'.unit := by
-    ext
-    simp
   rw [← diagGL_smul_standard, awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard,
-    ← diagGL_smul_standard, map_diagGL]
-  simp only [map_zpow, hu]
+    ← diagGL_smul_standard, map_awayNatCastMap_diagGL f k hB hB']
 
 /-- Base change along a ring map `f : B →+* B'` carries the multiple `m^k Λ` of a lattice `Λ` to the
 multiple `m^k` of its base change. -/
@@ -263,10 +272,8 @@ theorem awayNatCastBaseChange_scalar_smul {B B' : Type*} [CommRing B] [CommRing 
     (Λ : ProjectiveLattice B (Localization.Away (m : B)) (n → Localization.Away (m : B))) :
     (GeneralLinearGroup.scalar n (hB.unit ^ k) • Λ).awayNatCastBaseChange f =
       GeneralLinearGroup.scalar n (hB'.unit ^ k) • Λ.awayNatCastBaseChange f := by
-  have hu : Units.map (Localization.awayNatCastMap m f : _ →* _) hB.unit = hB'.unit := by
-    ext
-    simp
-  rw [awayNatCastBaseChange_GL_smul, ← diagGL_const, map_diagGL, map_zpow, hu, diagGL_const]
+  rw [awayNatCastBaseChange_GL_smul, ← diagGL_const, map_awayNatCastMap_diagGL f _ hB hB',
+    diagGL_const]
 
 /-- If `ξ` is not a unit of `B`, a diagonal lattice determines its exponent vector. -/
 @[simp]

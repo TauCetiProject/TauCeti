@@ -33,7 +33,6 @@ Noetherian ring of dimension at most one the quotient has finite length.
 * `TauCeti.ProjectiveLattice.relQuotientMapEquiv`: a `K`-linear isomorphism `V ≃ W` carries
   `Λ' ⧸ Λ` isomorphically onto the quotient of the image lattices.
 * `TauCeti.ProjectiveLattice.isFiniteLength_relQuotient`: over a Noetherian ring of dimension at
-
   most one, the quotient of two lattices has finite length.
 * `TauCeti.ProjectiveLattice.length_relQuotient_eq_add`: lengths of quotients add up in a chain
   of lattices.
@@ -90,10 +89,9 @@ noncomputable def relQuotientMapEquiv (e : V ≃ₗ[K] W) (Λ' Λ : ProjectiveLa
     (((e.restrictScalars B).submoduleMap Λ'.toSubmodule).trans
       (LinearEquiv.ofEq _ _ (toSubmodule_map e Λ').symm)) <| by
     ext y
-    rw [Submodule.mem_map_equiv, Submodule.mem_comap, Submodule.mem_comap, mem_toSubmodule,
-      mem_toSubmodule, Submodule.subtype_apply, Submodule.subtype_apply, mem_map]
-    rfl
+    simp [Submodule.mem_map_equiv, ← LinearEquiv.eq_symm_apply]
 
+/-- The isomorphism sends the class of `x` to the class of `e x`. -/
 @[simp]
 theorem relQuotientMapEquiv_mk (e : V ≃ₗ[K] W) (Λ' Λ : ProjectiveLattice B K V)
     (x : Λ'.toSubmodule) :

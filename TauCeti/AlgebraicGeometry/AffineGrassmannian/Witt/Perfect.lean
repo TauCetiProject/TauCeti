@@ -26,9 +26,9 @@ Scholze.
   `W(A)[1/p]ⁿ` on perfect rings with `p = 0`.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor_map_apply`: ring maps act by base change.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor p n k`: the same functor on perfect
-  `k`-algebras with `p = 0`, for a commutative ring `k`, identified with the restriction of
-  `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor p n` by
-  `TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctorIso`.
+  `k`-algebras with `p = 0`, for a commutative ring `k`.
+* `TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor_map_apply`: maps of `k`-algebras act
+  by base change.
 
 ## References
 
@@ -85,33 +85,15 @@ variable (p) (n : ℕ) (k : Type v) [CommRing k]
 /-- The Witt vector lattice functor of `GL_n` on perfect `k`-algebras: a perfect `k`-algebra `S` in
 which `p = 0` goes to the type of finite projective `W(S)`-lattices in `W(S)[1/p]ⁿ`, and a map of
 `k`-algebras to base change of lattices. This is
-`TauCeti.AffineGrassmannian.perfectWittLatticeFunctor` with the `k`-algebra structure forgotten
-(`TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctorIso`). An abbreviation so that the
-lattice structure is available on its values. -/
+`TauCeti.AffineGrassmannian.perfectWittLatticeFunctor` with the `k`-algebra structure forgotten.
+The value at `S` unfolds to the type of `W(S)`-lattices in `W(S)[1/p]ⁿ`; give its elements this type
+explicitly to use the lattice structure on them. -/
 noncomputable abbrev perfectAlgebraWittLatticeFunctor :
-    (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory ⥤ Type u where
-  obj S := ProjectiveLattice (WittVector p S.obj) (Localization.Away (p : WittVector p S.obj))
-    (Fin n → Localization.Away (p : WittVector p S.obj))
-  map {S T} f :=
-    ↾(ProjectiveLattice.awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj)))
-  map_id S := by
-    apply ConcreteCategory.hom_ext
-    intro Λ
-    simp [WittVector.map_id]
-  map_comp f g := by
-    apply ConcreteCategory.hom_ext
-    intro Λ
-    simp [AlgHom.comp_toRingHom, WittVector.map_comp, ProjectiveLattice.awayNatCastBaseChange_comp]
-
-/-- The Witt vector lattice functor on perfect `k`-algebras is the one on perfect rings after
-forgetting the `k`-algebra structure. -/
-noncomputable def perfectAlgebraWittLatticeFunctorIso :
-    perfectAlgebraWittLatticeFunctor p n k ≅
-      ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
-        (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
-        (fun S ↦ isPerfectFpAlgebra_iff.mpr (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)) ⋙
-          perfectWittLatticeFunctor p n :=
-  NatIso.ofComponents fun _ ↦ Iso.refl _
+    (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory ⥤ Type u :=
+  ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
+    (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
+    (fun S ↦ isPerfectFpAlgebra_iff.mpr (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)) ⋙
+      perfectWittLatticeFunctor p n
 
 variable {p n k}
 
@@ -119,7 +101,8 @@ variable {p n k}
 of Witt vectors. -/
 theorem perfectAlgebraWittLatticeFunctor_map_apply
     {S T : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory} (f : S ⟶ T)
-    (Λ : (perfectAlgebraWittLatticeFunctor p n k).obj S) :
+    (Λ : ProjectiveLattice (WittVector p S.obj) (Localization.Away (p : WittVector p S.obj))
+      (Fin n → Localization.Away (p : WittVector p S.obj))) :
     (perfectAlgebraWittLatticeFunctor p n k).map f Λ =
       Λ.awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj)) :=
   (rfl)

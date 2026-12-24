@@ -47,7 +47,6 @@ inverse of `V`, a frame in the sense of displays.
   homomorphism `f`.
 * `WittVector.map_comp_frobenius_pow` : `W(f) ∘ φⁿ = φⁿ ∘ W(f)` as ring homomorphisms.
 * `WittVector.map_iterate_verschiebung` : `W(f) (Vⁿ x) = Vⁿ (W(f) x)` for every ring
-
   homomorphism `f`.
 * `WittVector.semiconj_map_frobeniusEquiv`, `WittVector.semiconj_map_frobeniusEquiv_symm`,
   `WittVector.map_frobeniusEquiv`, `WittVector.map_frobeniusEquiv_symm` : for perfect rings of
