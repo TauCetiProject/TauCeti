@@ -124,6 +124,24 @@ theorem frobenius_verschiebung (x : W A) :
   simpa only [u, map_frobenius, map_verschiebung, map_aeval_coeff_mk_X, map_mul,
     AlgHom.commutes] using congrArg (map (aeval x.coeff)) h
 
+/-- The projection formula for ramified Witt vectors, analogous to
+`WittVector.verschiebung_mul_frobenius` in the p-typical case. -/
+theorem verschiebung_mul_frobenius (x y : W A) :
+    verschiebung (x * frobenius y) = verschiebung x * y := by
+  let lift (z : W A) : W (MvPolynomial A O) := mk fun i ↦ X (z.coeff i)
+  have hlift (z : W A) : map (aeval id) (lift z) = z := by ext i; simp [lift]
+  have h : verschiebung (lift x * frobenius (lift y)) = verschiebung (lift x) * lift y := by
+    apply ghostMap_injective (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)
+    funext n
+    rw [ghostMap_apply, ghostMap_apply, map_mul (ghostComponent n)]
+    cases n with
+    | zero => simp
+    | succ n =>
+      rw [ghostComponent_verschiebung, ghostComponent_verschiebung, map_mul,
+        ghostComponent_frobenius, mul_assoc]
+  simpa only [map_verschiebung, map_mul, map_frobenius, hlift] using
+    congrArg (map (aeval id)) h
+
 /-- Over a residue algebra the operators commute, so `V F = π` as well. -/
 theorem verschiebung_frobenius (hπ : algebraMap O A π = 0) (x : W A) :
     verschiebung (frobenius x) = algebraMap O (W A) π * x := by
