@@ -55,9 +55,11 @@ theorem pullbackSnd_branchContractionAlgHom (a : A) :
   simp [branchContractionAlgHom]
 
 /-- The coefficient map carries the augmentation ideal onto the kernel of the second projection. -/
+@[simp]
 theorem map_branchContractionAlgHom_ker :
-    Ideal.map (branchContractionAlgHom εA εB).toRingHom (RingHom.ker εA.toRingHom) =
-      RingHom.ker (εA.pullbackSnd εB).toRingHom := by
+    Ideal.map (branchContractionAlgHom εA εB : A →+* εA.pullback εB)
+        (RingHom.ker (εA : A →+* R)) =
+      RingHom.ker (εA.pullbackSnd εB : εA.pullback εB →+* B) := by
   refine le_antisymm (Ideal.map_le_iff_le_comap.2 ?_) ?_
   · intro a ha
     rw [Ideal.mem_comap, RingHom.mem_ker]
@@ -92,9 +94,11 @@ variable {R : Type u} {A : Type v} {B : Type w}
 /-- The inverse image of the augmentation ideal's zero locus is the zero locus of the second
 projection's kernel. -/
 theorem preimage_comap_branchContractionAlgHom_zeroLocus_ker :
-    PrimeSpectrum.comap (AlgHom.branchContractionAlgHom εA εB).toRingHom ⁻¹'
-      PrimeSpectrum.zeroLocus (RingHom.ker εA.toRingHom : Set A) =
-    PrimeSpectrum.zeroLocus (RingHom.ker (εA.pullbackSnd εB).toRingHom : Set (εA.pullback εB)) := by
+    PrimeSpectrum.comap
+        (AlgHom.branchContractionAlgHom εA εB : A →+* εA.pullback εB) ⁻¹'
+      PrimeSpectrum.zeroLocus (RingHom.ker (εA : A →+* R) : Set A) =
+    PrimeSpectrum.zeroLocus
+      (RingHom.ker (εA.pullbackSnd εB : εA.pullback εB →+* B) : Set (εA.pullback εB)) := by
   rw [PrimeSpectrum.preimage_comap_zeroLocus, ← PrimeSpectrum.zeroLocus_span,
     ← Ideal.map_span, Ideal.span_eq, AlgHom.map_branchContractionAlgHom_ker]
 
@@ -121,12 +125,14 @@ variable {R A B : Type u} [CommRing R] [CommRing A] [CommRing B]
 
 /-- The affine contraction of the second branch onto the first branch's augmentation locus. -/
 noncomputable def affineBranchContraction : Spec (.of (εA.pullback εB)) ⟶ Spec (.of A) :=
-  Spec.map (CommRingCat.ofHom (AlgHom.branchContractionAlgHom εA εB).toRingHom)
+  Spec.map
+    (CommRingCat.ofHom (AlgHom.branchContractionAlgHom εA εB : A →+* εA.pullback εB))
 
 /-- The affine contraction is induced by the coefficient algebra homomorphism. -/
 theorem affineBranchContraction_def :
     affineBranchContraction εA εB =
-      Spec.map (CommRingCat.ofHom (AlgHom.branchContractionAlgHom εA εB).toRingHom) := by
+      Spec.map
+        (CommRingCat.ofHom (AlgHom.branchContractionAlgHom εA εB : A →+* εA.pullback εB)) := by
   rw [affineBranchContraction]
 
 /-- The affine contraction restricts to the identity on the retained branch. -/
@@ -136,7 +142,7 @@ theorem SpecMap_pullbackFst_comp_affineBranchContraction :
       affineBranchContraction εA εB = 𝟙 _ := by
   rw [affineBranchContraction, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
   have h : (εA.pullbackFst εB : εA.pullback εB →+* A).comp
-      (AlgHom.branchContractionAlgHom εA εB).toRingHom =
+      (AlgHom.branchContractionAlgHom εA εB : A →+* εA.pullback εB) =
       RingHom.id A := by
     ext a
     exact AlgHom.pullbackFst_branchContractionAlgHom εA εB a
