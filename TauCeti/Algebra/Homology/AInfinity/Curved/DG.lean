@@ -21,8 +21,8 @@ term.
 
 The arity-one identity `m₁(m₁(a)) = m₂(a, m₀) - m₂(m₀, a)` of a curved `A∞` algebra thus matches
 the right-module convention `d (d a) = a * w - w * a` of `TauCeti.IsCurvedDGAlgebra` on the nose,
-with no change of sign of the curvature. The unit of the algebra is a strict unit, so a scalar
-curvature `w = c • 1` gives `d² = 0`.
+with no change of sign of the curvature. The unit of the algebra is a strict unit. It has
+degree zero and `w` has degree two, so a scalar curvature `w = c • 1` is zero.
 
 Conversely, a curved `A∞` algebra structure on a graded algebra whose binary operation is the
 product and whose ternary operation vanishes makes its unary operation and its curvature a curved
