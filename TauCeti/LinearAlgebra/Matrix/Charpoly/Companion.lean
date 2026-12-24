@@ -65,6 +65,8 @@ monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are
   root of `AdjoinRoot p` in the power basis `1, root p, …` is the companion matrix.
 * `Polynomial.charpoly_companion`: for monic `p` over any commutative ring, the characteristic
   polynomial of the companion matrix is `p`.
+* `Matrix.charpoly_companion_eq_sub_sum`: the characteristic polynomial of the companion matrix
+  with last column `a` is `X ^ n - ∑ᵢ aᵢ X ^ i`.
 * `Polynomial.det_companion`: its determinant is `(-1) ^ d * p.coeff 0`.
 * `Polynomial.minpoly_companion`: its minimal polynomial is `p`, so a companion matrix is
   non-derogatory.
@@ -220,6 +222,22 @@ theorem charpoly_companion (hp : p.Monic) : p.companion.charpoly = p := by
   rw [← leftMulMatrix_root_eq_companion hp]
   exact (charpoly_leftMulMatrix (AdjoinRoot.powerBasis' hp)).trans
     (AdjoinRoot.minpoly_root_of_monic hp)
+
+/-- **The characteristic polynomial of the companion matrix** with last column `a` is
+`X ^ n - ∑ᵢ aᵢ X ^ i`. -/
+theorem _root_.Matrix.charpoly_companion_eq_sub_sum {n : ℕ} (a : Fin n → R) :
+    (Matrix.companion a).charpoly = X ^ n - ∑ i : Fin n, C (a i) * X ^ (i : ℕ) := by
+  nontriviality R
+  have hlt := degree_sum_fin_lt a
+  have hm := monic_X_pow_sub hlt
+  have hd : (X ^ n - ∑ i : Fin n, C (a i) * X ^ (i : ℕ)).natDegree = n :=
+    natDegree_eq_of_degree_eq_some
+      ((degree_sub_eq_left_of_degree_lt (by rwa [degree_X_pow])).trans (degree_X_pow n))
+  have hc : Matrix.companion a = Matrix.reindex (finCongr hd) (finCongr hd)
+      (X ^ n - ∑ i : Fin n, C (a i) * X ^ (i : ℕ)).companion := by
+    ext i j
+    simp [Matrix.companion_apply, coeff_X_pow, i.isLt.ne, Fin.val_inj, hd]
+  rw [hc, Matrix.charpoly_reindex, Polynomial.charpoly_companion hm]
 
 /-- The determinant of the companion matrix of a monic polynomial `p` of natural degree `d` is
 `(-1) ^ d * p.coeff 0`. -/

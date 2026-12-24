@@ -1,0 +1,337 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Lie.BaseChange
+public import Mathlib.RingTheory.Derivation.Lie
+public import TauCeti.RingTheory.JetAlgebra.Basic
+import TauCeti.RingTheory.Derivation.TrivSqZeroExt
+
+/-!
+# Derivations of the arc algebra
+
+A vector field on an affine scheme `Spec A` over `R` moves its arcs. More generally, for a
+derivation `D` of `A` and a power series `f = ∑ fᵢ uⁱ`, the infinitesimal motion `f(u) D` of an arc
+is a vector field on the arc space, that is, a derivation `D[f]` of the arc algebra. On the jet
+coordinates it is
+
+`D[f] (a⁽ᵏ⁾) = ∑_{i + j = k} fᵢ (D a)⁽ʲ⁾`,
+
+so that `D[uⁿ]` sends `a⁽ᵏ⁾` to `(D a)⁽ᵏ⁻ⁿ⁾`, which is zero for `k < n`. The bracket is
+`⁅D[f], E[g]⁆ = ⁅D, E⁆[f g]`. Hence an action of a Lie algebra `L` on `A` by derivations gives an
+action of the formal currents `R⟦u⟧ ⊗ L` on the arc algebra, and we study its invariants.
+
+An element of the arc algebra involves finitely many jet coordinates, so it is killed by `D[f]` for
+every `f` as soon as it is killed by all the modes `D[uⁿ]`.
+
+## Main definitions
+
+* `TauCeti.ArcAlgebra.derivation`: the derivation `D[f]` of the arc algebra.
+* `TauCeti.ArcAlgebra.currentAction`: the action of the currents `R⟦X⟧ ⊗[R] L` on the arc algebra of
+  `A` induced by an action `ρ : L →ₗ⁅R⁆ Derivation R A A`.
+* `TauCeti.ArcAlgebra.currentInvariants`: the subalgebra of invariants of this action.
+
+## Main results
+
+* `TauCeti.ArcAlgebra.lie_derivation`: the bracket `⁅D[f], E[g]⁆ = ⁅D, E⁆[f g]`.
+* `TauCeti.ArcAlgebra.mem_currentInvariants_iff_forall_X_pow`: invariance is tested on the modes
+  `uⁿ ⊗ x`.
+* `TauCeti.ArcAlgebra.map_mem_currentInvariants`: an equivariant algebra map sends invariants to
+  invariants.
+* `TauCeti.ArcAlgebra.jetCoord_mem_currentInvariants`: the jet coordinates of an invariant are
+  invariant.
+
+## References
+
+* P. Vojta, *Jets via Hasse–Schmidt derivations*, in *Diophantine geometry*, 335–361, 2007.
+* E. Frenkel, *Langlands correspondence for loop groups*, Cambridge University Press, 2007, Chapter
+  3.
+-/
+
+public section
+
+noncomputable section
+
+open Finset PowerSeries
+open scoped TensorProduct
+
+namespace TauCeti.ArcAlgebra
+
+open HasseSchmidtAlgebra
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+
+/-! ### The derivation attached to a derivation and a power series -/
+
+section Construction
+
+variable (f : R⟦X⟧) (D : Derivation R A A)
+
+/-- The value of `D[f]` at the jet coordinate `a⁽ᵏ⁾`. -/
+private def derivationCoord (k : ℕ) : A →ₗ[R] ArcAlgebra R A :=
+  ∑ q ∈ antidiagonal k, coeff q.1 f • (universalDerivation R A ⊤ q.2 ∘ₗ D.toLinearMap)
+
+private theorem derivationCoord_apply (k : ℕ) (a : A) :
+    derivationCoord f D k a = ∑ q ∈ antidiagonal k, coeff q.1 f • jetCoord R ⊤ (D a) q.2 := by
+  simp [derivationCoord]
+
+/-- The generating series of the values of `D[f]` at the jet coordinates of `a` is the product of
+`f` with the universal arc at `D a`. -/
+private theorem coeff_map_mul_homEquiv_id (k : ℕ) (a : A) :
+    coeff k (f.map (algebraMap R (ArcAlgebra R A)) * homEquiv R A _ (AlgHom.id R _) a) =
+      ∑ q ∈ antidiagonal k, coeff q.1 f • jetCoord R ⊤ a q.2 := by
+  simp [PowerSeries.coeff_mul, Algebra.smul_def]
+
+private theorem derivationCoord_mul (k : ℕ) (a b : A) :
+    derivationCoord f D k (a * b) =
+      ∑ q ∈ antidiagonal k, (jetCoord R ⊤ a q.1 * derivationCoord f D q.2 b +
+        derivationCoord f D q.1 a * jetCoord R ⊤ b q.2) := by
+  let γ := homEquiv R A (ArcAlgebra R A) (AlgHom.id R _)
+  have hγ (a : A) (k : ℕ) : jetCoord R ⊤ a k = coeff k (γ a) := by simp [γ]
+  have hD (k : ℕ) (a : A) : derivationCoord f D k a =
+      coeff k (f.map (algebraMap R (ArcAlgebra R A)) * γ (D a)) := by
+    rw [derivationCoord_apply, coeff_map_mul_homEquiv_id]
+  simp only [hD, hγ, sum_add_distrib, ← PowerSeries.coeff_mul, ← map_add]
+  rw [D.leibniz, smul_eq_mul, smul_eq_mul, map_add γ, map_mul γ, map_mul γ]
+  congr 1
+  ring
+
+/-- The point `a ↦ a⁽ᵏ⁾ + ε D[f] (a⁽ᵏ⁾)` of the arc space over the dual numbers. -/
+private def dualNumberDerivation :
+    HasseSchmidtDerivation R A (TrivSqZeroExt (ArcAlgebra R A) (ArcAlgebra R A)) ⊤ where
+  toFun k := (TrivSqZeroExt.inlAlgHom R _ _).toLinearMap ∘ₗ universalDerivation R A ⊤ k +
+    (TrivSqZeroExt.inrHom _ _).restrictScalars R ∘ₗ derivationCoord f D k
+  zeroth_map_one' := by simp [derivationCoord_apply]
+  leibniz' k _ a b := by
+    ext
+    · simp [jetCoord_mul (n := ⊤) le_top, TrivSqZeroExt.fst_sum]
+    · simp [derivationCoord_mul, TrivSqZeroExt.snd_sum, mul_comm]
+  eq_zero_of_lt' k hk := absurd hk (by simp)
+
+private theorem fst_dualNumberDerivation (G : ArcAlgebra R A) :
+    ((HasseSchmidtAlgebra.homEquiv R A ⊤ _).symm (dualNumberDerivation f D) G).fst = G := by
+  have h : (TrivSqZeroExt.fstHom R (ArcAlgebra R A) (ArcAlgebra R A)).comp
+      ((HasseSchmidtAlgebra.homEquiv R A ⊤ _).symm (dualNumberDerivation f D)) =
+        AlgHom.id R _ := by
+    ext a k
+    simp [dualNumberDerivation]
+  exact DFunLike.congr_fun h G
+
+end Construction
+
+/-- The derivation `D[f]` of the arc algebra, before recording that it is bilinear. -/
+private def derivationAux (f : R⟦X⟧) (D : Derivation R A A) :
+    Derivation R (ArcAlgebra R A) (ArcAlgebra R A) :=
+  (derivationToTrivSqZeroExtEquivLift R (ArcAlgebra R A) (ArcAlgebra R A)).symm
+    ⟨(HasseSchmidtAlgebra.homEquiv R A ⊤ _).symm (dualNumberDerivation f D),
+      AlgHom.ext fun G ↦ fst_dualNumberDerivation f D G⟩
+
+private theorem derivationAux_jetCoord (f : R⟦X⟧) (D : Derivation R A A) (a : A) (k : ℕ) :
+    derivationAux f D (jetCoord R ⊤ a k) = derivationCoord f D k a := by
+  simp only [derivationAux, derivationToTrivSqZeroExtEquivLift_symm_apply,
+    dualNumberDerivation]
+  simp
+
+/-- Two derivations out of the arc algebra agree if they agree on the jet coordinates. -/
+@[ext]
+theorem derivation_ext {N : Type*} [AddCommMonoid N] [Module R N] [Module (ArcAlgebra R A) N]
+    {E₁ E₂ : Derivation R (ArcAlgebra R A) N}
+    (h : ∀ a k, E₁ (jetCoord R ⊤ a k) = E₂ (jetCoord R ⊤ a k)) : E₁ = E₂ :=
+  Derivation.ext_of_adjoin_eq_top _ adjoin_range_jetCoord <| by
+    rintro _ ⟨p, rfl⟩
+    exact h p.1 p.2
+
+/-- The **derivation `D[f]` of the arc algebra** attached to a power series `f` and a derivation `D`
+of `A`, as a bilinear map in `f` and `D`: the vector field on the arc space of `Spec A` moving an
+arc in the direction `f(u) D`. See `TauCeti.ArcAlgebra.derivation_jetCoord` for its values. -/
+def derivation :
+    R⟦X⟧ →ₗ[R] Derivation R A A →ₗ[R] Derivation R (ArcAlgebra R A) (ArcAlgebra R A) :=
+  LinearMap.mk₂ R derivationAux
+    (fun f g D ↦ by
+      ext a k
+      simp [derivationAux_jetCoord, derivationCoord_apply, add_smul, sum_add_distrib])
+    (fun c f D ↦ by
+      ext a k
+      simp [derivationAux_jetCoord, derivationCoord_apply, smul_sum, mul_smul])
+    (fun f D E ↦ by
+      ext a k
+      simp [derivationAux_jetCoord, derivationCoord_apply, sum_add_distrib])
+    (fun c f D ↦ by
+      ext a k
+      simp [derivationAux_jetCoord, derivationCoord_apply, smul_sum, smul_comm c])
+
+/-- **The value of `D[f]` at a jet coordinate**: `D[f] (a⁽ᵏ⁾) = ∑_{i + j = k} fᵢ (D a)⁽ʲ⁾`. -/
+theorem derivation_jetCoord (f : R⟦X⟧) (D : Derivation R A A) (a : A) (k : ℕ) :
+    derivation f D (jetCoord R ⊤ a k) =
+      ∑ q ∈ antidiagonal k, coeff q.1 f • jetCoord R ⊤ (D a) q.2 := by
+  rw [derivation, LinearMap.mk₂_apply, derivationAux_jetCoord, derivationCoord_apply]
+
+/-- The mode `D[uⁿ]` lowers the order of a jet coordinate by `n`. -/
+@[simp]
+theorem derivation_X_pow_jetCoord (n : ℕ) (D : Derivation R A A) (a : A) (k : ℕ) :
+    derivation (X ^ n) D (jetCoord R ⊤ a k) =
+      if n ≤ k then jetCoord R ⊤ (D a) (k - n) else 0 := by
+  rw [derivation_jetCoord, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  simp [coeff_X_pow]
+
+/-- The derivation `D[1]` acts on the jet coordinates of each order by `D`. -/
+@[simp]
+theorem derivation_one_jetCoord (D : Derivation R A A) (a : A) (k : ℕ) :
+    derivation 1 D (jetCoord R ⊤ a k) = jetCoord R ⊤ (D a) k := by
+  simpa using derivation_X_pow_jetCoord 0 D a k
+
+/-- **The bracket of two vector fields on the arc space**: `⁅D[f], E[g]⁆ = ⁅D, E⁆[f g]`. -/
+theorem lie_derivation (f g : R⟦X⟧) (D E : Derivation R A A) :
+    ⁅derivation f D, derivation g E⁆ = derivation (f * g) ⁅D, E⁆ := by
+  -- Both composites are computed by the generating series `f g γ(D (E a))`, `γ` the universal arc.
+  have key (f g : R⟦X⟧) (D E : Derivation R A A) (a : A) (k : ℕ) :
+      derivation f D (derivation g E (jetCoord R ⊤ a k)) =
+        ∑ q ∈ antidiagonal k, coeff q.1 (f * g) • jetCoord R ⊤ (D (E a)) q.2 := by
+    rw [← coeff_map_mul_homEquiv_id, mul_comm f g, map_mul (PowerSeries.map _), mul_assoc,
+      PowerSeries.coeff_mul, derivation_jetCoord, map_sum]
+    refine sum_congr rfl fun q _ ↦ ?_
+    rw [Derivation.map_smul, derivation_jetCoord, coeff_map_mul_homEquiv_id, coeff_map,
+      Algebra.smul_def]
+  ext a k
+  rw [Derivation.commutator_apply, key, key, mul_comm g f, derivation_jetCoord,
+    Derivation.commutator_apply, ← sum_sub_distrib]
+  refine sum_congr rfl fun q _ ↦ ?_
+  rw [← smul_sub, ← universalDerivation_apply, ← universalDerivation_apply,
+    ← universalDerivation_apply, map_sub]
+
+/-- **Naturality**: if an algebra map `φ : A → A'` intertwines `D` and `D'`, then the induced map of
+arc algebras intertwines `D[f]` and `D'[f]`. -/
+theorem map_derivation {A' : Type*} [CommRing A'] [Algebra R A'] {φ : A →ₐ[R] A'}
+    {D : Derivation R A A} {D' : Derivation R A' A'} (h : ∀ a, φ (D a) = D' (φ a)) (f : R⟦X⟧)
+    (G : ArcAlgebra R A) : map φ (derivation f D G) = derivation f D' (map φ G) := by
+  have hG : G ∈ Algebra.adjoin R (Set.range fun p : A × ℕ ↦ jetCoord R ⊤ p.1 p.2) :=
+    adjoin_range_jetCoord (R := R) (A := A) (n := ⊤) ▸ Algebra.mem_top
+  induction hG using Algebra.adjoin_induction with
+  | mem _ hx => obtain ⟨p, rfl⟩ := hx; simp [derivation_jetCoord, h]
+  | algebraMap r => simp
+  | add x y _ _ hx hy => simp [hx, hy]
+  | mul x y _ _ hx hy => simp [hx, hy]
+
+/-- **Local finiteness**: an element of the arc algebra involves finitely many jet coordinates, so
+it is killed by `D[f]` for every power series `f` of sufficiently high order. -/
+theorem exists_forall_X_pow_dvd_derivation_eq_zero (D : Derivation R A A) (G : ArcAlgebra R A) :
+    ∃ N : ℕ, ∀ f : R⟦X⟧, X ^ N ∣ f → derivation f D G = 0 := by
+  have hG : G ∈ Algebra.adjoin R (Set.range fun p : A × ℕ ↦ jetCoord R ⊤ p.1 p.2) :=
+    adjoin_range_jetCoord (R := R) (A := A) (n := ⊤) ▸ Algebra.mem_top
+  induction hG using Algebra.adjoin_induction with
+  | mem _ hx =>
+    obtain ⟨⟨a, k⟩, rfl⟩ := hx
+    refine ⟨k + 1, fun f hf ↦ ?_⟩
+    rw [derivation_jetCoord]
+    refine sum_eq_zero fun q hq ↦ ?_
+    rw [X_pow_dvd_iff.1 hf q.1 (by have := mem_antidiagonal.1 hq; omega), zero_smul]
+  | algebraMap r => exact ⟨0, fun f _ ↦ Derivation.map_algebraMap _ r⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨M, hM⟩ := hx
+    obtain ⟨N, hN⟩ := hy
+    refine ⟨max M N, fun f hf ↦ ?_⟩
+    rw [map_add, hM f ((pow_dvd_pow _ (le_max_left M N)).trans hf),
+      hN f ((pow_dvd_pow _ (le_max_right M N)).trans hf), add_zero]
+  | mul x y _ _ hx hy =>
+    obtain ⟨M, hM⟩ := hx
+    obtain ⟨N, hN⟩ := hy
+    refine ⟨max M N, fun f hf ↦ ?_⟩
+    rw [Derivation.leibniz, hM f ((pow_dvd_pow _ (le_max_left M N)).trans hf),
+      hN f ((pow_dvd_pow _ (le_max_right M N)).trans hf), smul_zero, smul_zero, add_zero]
+
+/-- An element of the arc algebra killed by all the modes `D[uⁿ]` is killed by `D[f]` for every
+power series `f`. -/
+theorem derivation_eq_zero_of_forall_X_pow {D : Derivation R A A} {G : ArcAlgebra R A}
+    (h : ∀ n : ℕ, derivation (X ^ n) D G = 0) (f : R⟦X⟧) : derivation f D G = 0 := by
+  obtain ⟨N, hN⟩ := exists_forall_X_pow_dvd_derivation_eq_zero D G
+  -- Split `f` into its truncation, a combination of the `uⁿ`, and a multiple of `u ^ N`.
+  have hdvd : X ^ N ∣ f - ∑ n ∈ range N, coeff n f • (X : R⟦X⟧) ^ n :=
+    X_pow_dvd_iff.2 fun m hm ↦ by simp [coeff_X_pow, hm]
+  rw [← sub_add_cancel f (∑ n ∈ range N, coeff n f • (X : R⟦X⟧) ^ n), map_add,
+    LinearMap.add_apply, add_apply, hN _ hdvd, zero_add]
+  simp [sum_apply, h]
+
+/-! ### The action of formal currents -/
+
+section Currents
+
+variable {L : Type*} [LieRing L] [LieAlgebra R L]
+
+/-- **The action of formal currents on the arc algebra**: if a Lie algebra `L` acts on `A` by
+derivations through `ρ`, then the formal currents `R⟦X⟧ ⊗[R] L` act on the arc algebra of `A` by
+derivations, `f ⊗ x` acting by `(ρ x)[f]`. -/
+def currentAction (ρ : L →ₗ⁅R⁆ Derivation R A A) :
+    R⟦X⟧ ⊗[R] L →ₗ⁅R⁆ Derivation R (ArcAlgebra R A) (ArcAlgebra R A) where
+  toLinearMap := TensorProduct.lift (derivation.compl₂ (ρ : L →ₗ[R] Derivation R A A))
+  map_lie' {u v} := by
+    induction u using TensorProduct.inductionOn with
+    | add u₁ u₂ h₁ h₂ => simp_all
+    | tmul f x =>
+      induction v using TensorProduct.inductionOn with
+      | add v₁ v₂ h₁ h₂ => simp_all
+      | tmul g y => simp [lie_derivation]
+
+@[simp]
+theorem currentAction_tmul (ρ : L →ₗ⁅R⁆ Derivation R A A) (f : R⟦X⟧) (x : L) :
+    currentAction ρ (f ⊗ₜ x) = derivation f (ρ x) := by
+  -- `currentAction ρ` is `TensorProduct.lift` of the bilinear map `(f, x) ↦ (ρ x)[f]`
+  exact TensorProduct.lift.tmul f x
+
+/-- The **invariants of the formal currents** in the arc algebra: the functions on the arc space of
+`Spec A` killed by the action `TauCeti.ArcAlgebra.currentAction ρ` of `R⟦X⟧ ⊗[R] L`. -/
+def currentInvariants (ρ : L →ₗ⁅R⁆ Derivation R A A) : Subalgebra R (ArcAlgebra R A) where
+  carrier := {G | ∀ u : R⟦X⟧ ⊗[R] L, currentAction ρ u G = 0}
+  mul_mem' {G H} hG hH u := by simp [Derivation.leibniz, hG u, hH u]
+  add_mem' {G H} hG hH u := by simp [hG u, hH u]
+  algebraMap_mem' r u := (currentAction ρ u).map_algebraMap r
+
+variable {ρ : L →ₗ⁅R⁆ Derivation R A A}
+
+theorem mem_currentInvariants {G : ArcAlgebra R A} :
+    G ∈ currentInvariants ρ ↔ ∀ u : R⟦X⟧ ⊗[R] L, currentAction ρ u G = 0 :=
+  Iff.rfl
+
+/-- An element of the arc algebra is invariant exactly when it is killed by `(ρ x)[f]` for all `f`
+and `x`. -/
+theorem mem_currentInvariants_iff_forall_derivation {G : ArcAlgebra R A} :
+    G ∈ currentInvariants ρ ↔ ∀ (f : R⟦X⟧) (x : L), derivation f (ρ x) G = 0 := by
+  refine ⟨fun h f x ↦ by simpa using h (f ⊗ₜ x), fun h u ↦ ?_⟩
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp [hu, hv]
+  | tmul f x => simpa using h f x
+
+/-- **Invariance is tested on modes**: an element of the arc algebra is invariant under all formal
+currents exactly when it is killed by the currents `uⁿ ⊗ x`. -/
+theorem mem_currentInvariants_iff_forall_X_pow {G : ArcAlgebra R A} :
+    G ∈ currentInvariants ρ ↔ ∀ (n : ℕ) (x : L), derivation (X ^ n) (ρ x) G = 0 := by
+  rw [mem_currentInvariants_iff_forall_derivation]
+  exact ⟨fun h n ↦ h _, fun h f x ↦ derivation_eq_zero_of_forall_X_pow (h · x) f⟩
+
+/-- **The jet coordinates of an invariant are invariant**: if `a : A` is killed by `L`, then every
+`a⁽ᵏ⁾` is killed by the formal currents. -/
+theorem jetCoord_mem_currentInvariants {a : A} (ha : ∀ x, ρ x a = 0) (k : ℕ) :
+    jetCoord R ⊤ a k ∈ currentInvariants ρ :=
+  mem_currentInvariants_iff_forall_derivation.2 fun f x ↦ by simp [derivation_jetCoord, ha]
+
+variable {A' : Type*} [CommRing A'] [Algebra R A'] {ρ' : L →ₗ⁅R⁆ Derivation R A' A'}
+
+/-- An `L`-equivariant algebra map `A → A'` induces a map of arc algebras that is equivariant for
+the formal currents. -/
+theorem map_currentAction {φ : A →ₐ[R] A'} (h : ∀ x a, φ (ρ x a) = ρ' x (φ a)) (u : R⟦X⟧ ⊗[R] L)
+    (G : ArcAlgebra R A) : map φ (currentAction ρ u G) = currentAction ρ' u (map φ G) := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp [hu, hv]
+  | tmul f x => simpa using map_derivation (h x) f G
+
+/-- An `L`-equivariant algebra map `A → A'` sends the invariants of the formal currents to
+invariants. -/
+theorem map_mem_currentInvariants {φ : A →ₐ[R] A'} (h : ∀ x a, φ (ρ x a) = ρ' x (φ a))
+    {G : ArcAlgebra R A} (hG : G ∈ currentInvariants ρ) : map φ G ∈ currentInvariants ρ' :=
+  fun u ↦ by rw [← map_currentAction h, hG u, map_zero]
+
+end Currents
+
+end TauCeti.ArcAlgebra

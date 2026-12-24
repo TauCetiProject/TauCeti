@@ -42,7 +42,8 @@ finiteness hypothesis on `A`.
 * `TauCeti.HasseSchmidtAlgebra.universalDerivation`: the universal Hasse–Schmidt derivation
   `a ↦ (a⁽ᵏ⁾)ₖ`.
 * `TauCeti.HasseSchmidtAlgebra.map`: the map of Hasse–Schmidt algebras induced by an algebra map,
-  `a⁽ᵏ⁾ ↦ (φ a)⁽ᵏ⁾`.
+  `a⁽ᵏ⁾ ↦ (φ a)⁽ᵏ⁾`; for an algebra equivalence it is the equivalence
+  `TauCeti.HasseSchmidtAlgebra.mapEquiv`.
 
 ## Main results
 
@@ -362,6 +363,20 @@ theorem map_surjective {φ : A →ₐ[R] A'} (hφ : Function.Surjective φ) :
   rintro _ ⟨⟨a', k⟩, rfl⟩
   obtain ⟨a, rfl⟩ := hφ a'
   exact ⟨jetCoord R n a k, map_jetCoord φ a k⟩
+
+variable (n) in
+/-- The `R`-algebra equivalence of algebras of Hasse–Schmidt derivations induced by an equivalence
+`e : A ≃ₐ[R] A'`, `a⁽ᵏ⁾ ↦ (e a)⁽ᵏ⁾`. -/
+noncomputable def mapEquiv (e : A ≃ₐ[R] A') :
+    HasseSchmidtAlgebra R A n ≃ₐ[R] HasseSchmidtAlgebra R A' n :=
+  AlgEquiv.ofAlgHom (map (e : A →ₐ[R] A')) (map (e.symm : A' →ₐ[R] A)) (by ext; simp) (by ext; simp)
+
+@[simp]
+theorem mapEquiv_apply (e : A ≃ₐ[R] A') (x : HasseSchmidtAlgebra R A n) :
+    mapEquiv n e x = map (e : A →ₐ[R] A') x := (rfl)
+
+@[simp]
+theorem mapEquiv_symm (e : A ≃ₐ[R] A') : (mapEquiv (R := R) n e).symm = mapEquiv n e.symm := (rfl)
 
 end HasseSchmidtAlgebra
 

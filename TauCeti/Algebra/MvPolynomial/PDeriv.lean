@@ -77,6 +77,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   differentiated variable has a singleton fiber.
 * `Derivation.map_aeval_eq_sum`: the chain rule `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` for an
   arbitrary derivation `D`.
+* `Derivation.map_aeval_eq_sum_vars`: the same chain rule in arbitrarily many variables, the sum
+  running over the variables of `q`.
 * `MvPolynomial.vars_pderiv_subset`: partial differentiation introduces no new variables.
 * `MvPolynomial.hasFiniteSupport_pderiv`: only finitely many partial derivatives of a polynomial
   are nonzero.
@@ -896,6 +898,24 @@ theorem map_aeval_eq_sum {A M : Type*} [CommSemiring A] [Algebra k A] [Algebra R
   | mul_X q j hq =>
     simp [leibniz, hq, add_smul, Finset.sum_add_distrib, Finset.smul_sum, Pi.single_apply,
       mul_smul, apply_ite, ite_smul]
+
+omit [DecidableEq σ] in
+/-- **The chain rule for a derivation**, for a polynomial `q` in arbitrarily many variables: the sum
+in `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` runs over the variables occurring in `q`. -/
+theorem map_aeval_eq_sum_vars {A M : Type*} [CommSemiring A] [Algebra k A] [Algebra R A]
+    [IsScalarTower k R A] [AddCommMonoid M] [Module A M] [Module R M]
+    (D : Derivation R A M) (x : σ → A) (q : MvPolynomial σ k) :
+    D (aeval x q) = ∑ i ∈ q.vars, aeval x (pderiv i q) • D (x i) := by
+  -- Write `q` as a polynomial in the finitely many variables occurring in it.
+  obtain ⟨p, hp⟩ := exists_rename_eq_of_vars_subset_range q ((↑) : q.vars → σ)
+    Subtype.val_injective (by simp)
+  have hx (r : MvPolynomial q.vars k) :
+      aeval x (rename (↑) r) = aeval (fun i : q.vars ↦ x i) r := by
+    rw [aeval_rename, Function.comp_def]
+  rw [← Finset.sum_coe_sort]
+  conv_lhs => rw [← hp, hx, map_aeval_eq_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← hx, ← pderiv_rename Subtype.val_injective, hp]
 
 end Derivation
 

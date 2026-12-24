@@ -39,6 +39,8 @@ sits *inside* the derived ideal and the two are not complementary.
   `TauCeti.slIdeal_toLieSubalgebra_eq_sl` identifies the two.
 * `TauCeti.traceLieCharacter R n`: the trace `gl n R → R`, as a Lie algebra homomorphism; its
   kernel is `TauCeti.slIdeal R n` (`TauCeti.ker_traceLieCharacter`).
+* `TauCeti.slProjection`: the projection of `gl n R` onto `sl n R` along the scalar matrices, a
+  morphism of Lie algebras, when `Fintype.card n` is invertible in `R`.
 
 ## Main results
 
@@ -382,6 +384,42 @@ theorem exists_sl_add_smul_one_eq
         rw [← derivedSeries_one_toLieSubalgebra_eq_sl R n]
         exact hX
       exact ⟨⟨X, hXsl⟩, r, (add_comm X (r • 1)).trans hZX⟩
+
+variable (R n) in
+/-- The projection `A ↦ A - (tr A / card n) • 1` of `gl n R` onto `sl n R` along the scalar
+matrices, for `Fintype.card n` invertible in `R`. It is a morphism of Lie algebras. -/
+def slProjection [Invertible (Fintype.card n : R)] :
+    Matrix n n R →ₗ⁅R⁆ LieAlgebra.SpecialLinear.sl n R where
+  toFun A := ⟨A - (⅟(Fintype.card n : R) * A.trace) • 1, by
+    rw [LieAlgebra.SpecialLinear.mem_sl_iff, Matrix.trace_sub, Matrix.trace_smul, Matrix.trace_one,
+      smul_eq_mul, mul_right_comm, invOf_mul_self, one_mul, sub_self]⟩
+  map_add' A B := by ext : 1; simp [mul_add, add_smul]; abel
+  map_smul' r A := by ext : 1; simp [smul_sub, smul_smul, mul_left_comm]
+  map_lie' {A B} := by
+    -- scalar matrices commute with everything, and the trace of a commutator vanishes
+    ext : 1
+    simp only [LieAlgebra.matrix_trace_commutator_zero, LieSubalgebra.coe_bracket, sub_lie, lie_sub,
+      smul_lie, lie_smul]
+    simp [Ring.lie_def]
+
+/-- The projection of `A` onto `sl n R` is `A - (tr A / card n) • 1`. -/
+theorem coe_slProjection [Invertible (Fintype.card n : R)] (A : Matrix n n R) :
+    (slProjection R n A : Matrix n n R) = A - (⅟(Fintype.card n : R) * A.trace) • 1 :=
+  (rfl)
+
+/-- The projection onto `sl n R` fixes `sl n R`. -/
+@[simp]
+theorem slProjection_coe [Invertible (Fintype.card n : R)] (A : LieAlgebra.SpecialLinear.sl n R) :
+    slProjection R n A = A := by
+  ext : 1
+  simp [coe_slProjection, LieAlgebra.SpecialLinear.mem_sl_iff.1 A.property]
+
+/-- The projection onto `sl n R` kills the identity matrix. -/
+@[simp]
+theorem slProjection_one [Invertible (Fintype.card n : R)] :
+    slProjection R n (1 : Matrix n n R) = 0 := by
+  ext : 1
+  simp [coe_slProjection, Matrix.trace_one]
 
 variable (R n) in
 /-- `gl n R` is not perfect: for nonempty `n` over a nontrivial ring its derived ideal misses the
