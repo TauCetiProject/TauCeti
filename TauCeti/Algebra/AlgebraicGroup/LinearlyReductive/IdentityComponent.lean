@@ -58,6 +58,9 @@ along `k ↪ AlgebraicClosure k` yields the full characteristic-zero equivalence
 * `TauCeti.linearlyReductiveCommHopfAlgProperty.unipotentRadicalDefiningIdeal_eq_augmentation`:
   over an algebraically closed field, a reduced linearly reductive finite-type group has trivial
   unipotent radical.
+* `reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation`, in the
+  namespace `TauCeti.FiniteTypeCommHopfAlgCat`: over an algebraically closed field, the identity
+  component of a reduced finite-type group with trivial unipotent radical is reductive.
 * `TauCeti.linearlyReductiveCommHopfAlgProperty.reductive_identityComponent`: over an algebraically
   closed field, the identity component of a reduced linearly reductive finite-type group is
   reductive.
@@ -154,17 +157,29 @@ theorem linearlyReductiveCommHopfAlgProperty.unipotentRadicalDefiningIdeal_eq_au
       ((geometricallyUnipotentPointsCommHopfAlgProperty_iff _ _).mpr hu.2))
     ((linearlyReductiveCommHopfAlgProperty_iff k H.obj).mp hH)
 
+namespace FiniteTypeCommHopfAlgCat
+
+/-- Over an algebraically closed field, the identity component of a reduced finite-type affine group
+with trivial unipotent radical is reductive, in every characteristic. -/
+theorem reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced H]
+    (h : unipotentRadicalDefiningIdeal H = HopfIdeal.augmentation k H) :
+    reductiveCommHopfAlgProperty k (identityComponent H) := by
+  rw [reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_eq_augmentation]
+  refine ⟨(smoothCommHopfAlgProperty_iff _).mp
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _),
+    geometricallyConnected_identityComponent H, ?_⟩
+  exact unipotentRadicalDefiningIdeal_quotient_eq_augmentation_of_isNormal
+    H _ (isNormal_identityComponentHopfIdeal H) h
+
+end FiniteTypeCommHopfAlgCat
+
 /-- Over an algebraically closed field, the identity component of a reduced linearly reductive
 finite-type affine group is reductive, in every characteristic. -/
 theorem linearlyReductiveCommHopfAlgProperty.reductive_identityComponent
     [IsReduced H] (hH : linearlyReductiveCommHopfAlgProperty k H.obj) :
-    reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H) := by
-  rw [reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_eq_augmentation]
-  refine ⟨(smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _),
-    FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponent H, ?_⟩
-  exact FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_quotient_eq_augmentation_of_isNormal
-    H _ (FiniteTypeCommHopfAlgCat.isNormal_identityComponentHopfIdeal H)
+    reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H) :=
+  H.reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation
     hH.unipotentRadicalDefiningIdeal_eq_augmentation
 
 end AlgClosed

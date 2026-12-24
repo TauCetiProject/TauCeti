@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Faithful
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Ascent.CharZero
 
 /-!
@@ -34,6 +36,10 @@ group `ℤ/2ℤ` acting on `k` by a sign is faithful and completely reducible bu
 
 ## Main results
 
+* `FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_of_isFaithful`:
+  the geometric unipotent radical of an affine group of finite type over a field of characteristic
+  zero is trivial when the group has a faithful completely reducible representation. The group need
+  not be connected.
 * `TauCeti.reductiveCommHopfAlgProperty_of_isFaithful_of_isCompletelyReducible`: a geometrically
   connected affine group of finite type over a field of characteristic zero with a faithful
   completely reducible representation is reductive.
@@ -52,6 +58,25 @@ namespace TauCeti
 
 universe u
 
+/-- **A faithful completely reducible representation kills the geometric unipotent radical.** Over a
+field of characteristic zero, let an affine group of finite type, connected or not, have a faithful
+completely reducible representation. Then the unipotent radical of its extension to the algebraic
+closure is trivial. -/
+theorem
+    FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_of_isFaithful
+    {k : Type u} [Field k] [CharZero k] (H : FiniteTypeCommHopfAlgCat.{u, u} k)
+    {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M]
+    (hM : Comodule.IsFaithful (k := k) (H := H) (V := M))
+    (hcr : Comodule.IsCompletelyReducible k H M) :
+    unipotentRadicalDefiningIdeal (baseChange (K := AlgebraicClosure k) H) =
+      HopfIdeal.augmentation (AlgebraicClosure k)
+        (baseChange (K := AlgebraicClosure k) H) := by
+  let K := AlgebraicClosure k
+  let _ : IsReduced (baseChange (K := K) H) := HopfAlgebra.isReduced_of_charZero K _
+  let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
+  exact unipotentRadicalDefiningIdeal_eq_augmentation_of_isFaithful K
+    (baseChange (K := K) H) (K ⊗[k] M) (hcr.baseChange K) (hM.baseChange (K := K))
+
 /-- **A faithful completely reducible representation makes a connected group reductive.** Over a
 field of characteristic zero, a geometrically connected affine group of finite type with a
 faithful completely reducible representation is reductive. -/
@@ -61,16 +86,9 @@ theorem reductiveCommHopfAlgProperty_of_isFaithful_of_isCompletelyReducible
     {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M]
     (hM : Comodule.IsFaithful (k := k) (H := H) (V := M))
     (hcr : Comodule.IsCompletelyReducible k H M) :
-    reductiveCommHopfAlgProperty k H := by
-  let K := AlgebraicClosure k
-  have hsmooth : Algebra.Smooth k H :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k H.obj)
-  let _ : IsReduced (K ⊗[k] H) := isReduced_of_smooth K (K ⊗[k] H)
-  let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
-  refine reductiveCommHopfAlgProperty_of_geometricFiber_iso k H _ hsmooth hconnected
-    (CategoryTheory.Iso.refl _) fun I hI hU ↦ ?_
-  exact HopfIdeal.eq_augmentation_of_isNormal_of_smoothUnipotent_of_isFaithful K
-    (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) (K ⊗[k] M)
-    (hcr.baseChange K) (hM.baseChange (K := K)) I hI hU
+    reductiveCommHopfAlgProperty k H :=
+  (reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_baseChange_eq_augmentation
+    k H).mpr ⟨(smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k H.obj),
+      hconnected, H.unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_of_isFaithful hM hcr⟩
 
 end TauCeti
