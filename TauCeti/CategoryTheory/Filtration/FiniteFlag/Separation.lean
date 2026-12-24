@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 
 /-!
 # Separating two classes of factors in a finite flag
@@ -60,24 +60,6 @@ theorem hasFiniteFlag.nonempty_splitting (hX : E.hasFiniteFlag Q X)
     dsimp only at ht
     rw [← eq, assoc, ← assoc (pullback.fst ..), sq.w, assoc, ← assoc, ht, id_comp]
     exact s.s_g
-
-/-- If all maps from `P` factors to `Q` factors vanish, every map from a
-`P`-filtered object to a `Q`-filtered object vanishes. -/
-theorem hasFiniteFlag.hom_eq_zero_of_factors (hX : E.hasFiniteFlag P X)
-    (hY : E.hasFiniteFlag Q Y) (ho : ∀ ⦃A B : C⦄, P A → Q B → ∀ f : A ⟶ B, f = 0)
-    (f : X ⟶ Y) : f = 0 := by
-  refine hX.induction_on (motive := fun A ↦ ∀ g : A ⟶ Y, g = 0)
-    (fun h g ↦ h.eq_of_src g 0) ?_ f
-  intro S hS ih h₃ g
-  have pair := E.isKernelCokernelPair _ hS
-  have hf := ih (S.f ≫ g)
-  rw [← pair.g_desc g hf]
-  suffices ∀ k : S.X₃ ⟶ Y, k = 0 by rw [this (pair.desc g hf), comp_zero]
-  refine hY.induction_on (motive := fun B ↦ ∀ k : S.X₃ ⟶ B, k = 0)
-    (fun h k ↦ h.eq_of_tgt k 0) ?_
-  intro T hT ih' h₃' k
-  have pair' := E.isKernelCokernelPair _ hT
-  rw [← pair'.lift_f k (ho h₃ h₃' _), ih' (pair'.lift k (ho h₃ h₃' _)), zero_comp]
 
 /-- If every conflation with quotient in `P` and kernel in `Q` splits, an object filtered
 by `P ⊔ Q` is the middle term of a conflation with a `P`-filtered kernel and a
