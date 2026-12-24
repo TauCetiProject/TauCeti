@@ -11,7 +11,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.CompletelyMonotone.Power
 import TauCeti.NumericalAnalysis.KernelInterpolation.Micchelli
@@ -29,11 +28,11 @@ On every `ℝᵈ`, the following kernels are conditionally positive definite
 * The **thin-plate splines** `(-1) ^ (k + 1) ‖x - y‖ ^ (2k) log ‖x - y‖`, for `k ≥ 1`, of order
   `k + 1`. On the diagonal `Real.log 0 = 0` gives the value `0`, the limit as `y → x`.
 
-They follow from Micchelli's theorem `TauCeti.isCondPosDef_of_completelyMonotone`, applied to the
-functions `φ` with `φ (‖x - y‖²)` the kernel: `(-1) ^ m` times the `m`-th derivative of `φ`, where
-`m` is the order, is a positive multiple of `(c² + t) ^ (β - m)` or of `1 / t`, which is completely
-monotone because the exponent is negative, and not constant, so that `φ` is not a polynomial of
-degree at most `m`.
+They follow from Micchelli's theorem, in the form `TauCeti.isCondPosDef_of_iteratedDeriv_eq`,
+applied to the functions `φ` with `φ (‖x - y‖²)` the kernel: `(-1) ^ m` times the `m`-th
+derivative of `φ`, where `m` is the order, is a positive multiple of `(c² + t) ^ (β - m)` or of
+`1 / t`, which is completely monotone because the exponent is negative, and not constant, so that
+`φ` is not a polynomial of degree at most `m`.
 
 ## Main results
 
@@ -52,31 +51,10 @@ degree at most `m`.
 public section
 
 open Set
-open scoped Polynomial Topology
 
 namespace TauCeti
 
 variable {d : ℕ}
-
-/-- Micchelli's theorem for a function whose `m`-th derivative is known on `(0, ∞)`: it suffices
-that `(-1) ^ m` times it is completely monotone and takes different values at `1` and `2`. -/
-private theorem isCondPosDef_of_iteratedDeriv_eq {φ ψ : ℝ → ℝ} {m : ℕ}
-    (hφ : ContinuousOn φ (Ici 0)) (hs : ContDiffOn ℝ m φ (Ioi 0))
-    (hψ : IsCompletelyMonotoneOnIoi ψ)
-    (h : ∀ t, 0 < t → (-1) ^ m * iteratedDeriv m φ t = ψ t) (h12 : ψ 1 ≠ ψ 2) :
-    IsCondPosDef m fun x y : EuclideanSpace ℝ (Fin d) ↦ φ (‖x - y‖ ^ 2) := by
-  refine isCondPosDef_of_completelyMonotone φ m hφ hs (hψ.congr fun t ht ↦ h t ht) ?_ d
-  rintro ⟨p, hp, hφp⟩
-  -- The `m`-th derivative of a polynomial of degree at most `m` is constant.
-  have hconst (t : ℝ) (ht : 0 < t) : ψ t = (-1) ^ m * (Polynomial.derivative^[m] p).coeff 0 := by
-    have hev : φ =ᶠ[𝓝 t] p.eval :=
-      Filter.eventually_of_mem (Ioi_mem_nhds ht) fun s hs ↦ hφp (Ioi_subset_Ici_self hs)
-    have hdeg : (Polynomial.derivative^[m] p).natDegree ≤ 0 :=
-      (p.natDegree_iterate_derivative m).trans (by omega)
-    rw [← h t ht, hev.iteratedDeriv_eq m, p.iteratedDeriv,
-      Polynomial.eq_C_of_natDegree_le_zero hdeg]
-    simp
-  exact h12 ((hconst 1 one_pos).trans (hconst 2 two_pos).symm)
 
 /-- **Multiquadrics.** For real `β > 0` that is not an integer, and any `c`, the kernel
 `(-1) ^ ⌈β⌉ (c² + ‖x - y‖²) ^ β` is conditionally positive definite of order `⌈β⌉` on every `ℝᵈ`. -/
