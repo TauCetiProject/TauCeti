@@ -33,7 +33,8 @@ Lévy–Prokhorov edistance between the two measures, in the disjoint union `X �
   `r` moves a measure by at most `r` (`MeasureTheory.Measure.ghpEDist_map_le_of_edist_le`).
   Between nonempty spaces carrying measures of equal mass it is at most the larger of the two
   diameters (`TauCeti.ghpEDist_le_max_ediam`, `TauCeti.ghpEDist_le_max_diam`), so it is finite when
-  both spaces are moreover bounded (`TauCeti.ghpEDist_ne_top`).
+  both spaces are moreover bounded (`TauCeti.ghpEDist_ne_top`), and it vanishes between one-point
+  spaces (`TauCeti.ghpEDist_eq_zero_of_subsingleton`).
 * Measured-isometric metric spaces are at distance `0`
   (`TauCeti.AreMeasuredIsometric.ghpEDist_eq_zero`). Hence, by the triangle inequality, the distance
   between metric spaces only depends on their measured-isometry classes, when the open sets of the
@@ -127,7 +128,7 @@ theorem ghpEDist_le_of_isometry [OpensMeasurableSpace Z] {T : X → Z} {S : Y �
     (hT : Isometry T) (hS : Isometry S) {μ : Measure X} {ν : Measure Y}
     (hTm : AEMeasurable T μ) (hSm : AEMeasurable S ν) :
     ghpEDist μ ν ≤ hausdorffEDist (range T) (range S) + levyProkhorovEDist (μ.map T) (ν.map S) :=
-  (ghpEDist_le_ghpCost _ μ ν).trans (ghpCost_of_isometry_le hT hS hTm hSm)
+  (ghpEDist_le_ghpCost _ μ ν).trans_eq (ghpCost_of_isometry hT hS hTm hSm)
 
 /-- On a single space, the distance is at most the Lévy–Prokhorov edistance. -/
 theorem ghpEDist_le_levyProkhorovEDist (μ ν : Measure X) :
@@ -166,6 +167,12 @@ theorem ghpEDist_le_max_ediam [Nonempty X] [Nonempty Y] {μ : Measure X} {ν : M
   have hY := (le_max_right (ediam (univ : Set X)) (ediam (univ : Set Y))).trans_eq hc.symm
   exact (ghpEDist_le_ghpCost (isMetricCoupling_const hX hY) μ ν).trans
     ((ghpCost_isMetricCoupling_const_le hX hY h).trans_eq hc)
+
+/-- Two one-point spaces carrying measures of equal total mass are at distance `0`. -/
+theorem ghpEDist_eq_zero_of_subsingleton [Subsingleton X] [Nonempty X] [Subsingleton Y] [Nonempty Y]
+    {μ : Measure X} {ν : Measure Y} (h : μ univ = ν univ) : ghpEDist μ ν = 0 :=
+  nonpos_iff_eq_zero.1 <| (ghpEDist_le_max_ediam h).trans_eq
+    (by simp [ediam_subsingleton subsingleton_univ])
 
 /-- **The triangle inequality.** It holds whenever the open sets of the middle space are
 measurable: two metric couplings glue along the middle space, and their costs add. -/
@@ -214,10 +221,10 @@ theorem exists_isometry_of_ghpEDist_lt [CompactSpace X] [OpensMeasurableSpace X]
       (_ : BorelSpace W) (T : X → W) (S : Y → W), Isometry T ∧ Isometry S ∧
       hausdorffEDist (range T) (range S) + levyProkhorovEDist (μ.map T) (ν.map S) < r := by
   obtain ⟨f, hf, hlt⟩ := ghpEDist_lt_iff.1 h
-  obtain ⟨W, _, _, _, _, T, S, hT, hS, -, hle⟩ :=
+  obtain ⟨W, _, _, _, _, T, S, hT, hS, -, hcost⟩ :=
     exists_compact_realization hf (hf.ne_top_of_ghpCost_ne_top hlt.ne_top) μ ν
   exact ⟨W, inferInstance, inferInstance, inferInstance, inferInstance, T, S, hT, hS,
-    hle.trans_lt hlt⟩
+    hcost.trans_lt hlt⟩
 
 end PseudoMetric
 
