@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.ImproperIntegral
 import TauCeti.MeasureTheory.Measure.Interval
@@ -184,7 +185,10 @@ private theorem tendsto_setIntegral_Ioi_comp_mul_of_isProbabilityMeasure [IsProb
   have hc : 0 ≤ c := ge_of_tendsto h (by
     filter_upwards [eventually_ge_atTop 0] with x hx
     positivity)
-  obtain ⟨C, hC, hCle⟩ := exists_forall_rpow_mul_measureReal_lt (f := id) hα.le h
+  obtain ⟨C, hC, hCle⟩ : ∃ C > 0, ∀ x > 0, x ^ α * μ.real (Ioi x) < C := by
+    have := exists_forall_rpow_mul_measureReal_lt (μ := μ) (f := fun x ↦ x) hα.le
+      (by simpa only [Ioi_def] using h.isBigO_one ℝ)
+    simpa only [Ioi_def] using this
   set R : ℝ → ℝ := fun y ↦ max (μ.quantile (1 - y)) 0
   set G : ℝ → ℝ → E := fun t z ↦ (Ioo 0 1).indicator (fun y ↦ g (t * R y)) (t ^ α * z)
   have hR : Measurable R := by fun_prop
@@ -232,8 +236,12 @@ private theorem tendsto_setIntegral_Ioi_comp_mul [IsFiniteMeasure μ]
     ring
   have := (tendsto_setIntegral_Ioi_comp_mul_of_isProbabilityMeasure hq0 hq hp hg hgp hgq
     h').const_smul (μ.real univ)
-  simpa [Measure.restrict_smul, integral_smul_measure, smul_smul, ← measureReal_def, hm,
-    mul_left_comm, mul_comm, mul_assoc] using this
+  -- The total mass cancels against its inverse, in the limit and then in the integrals.
+  have hlim : μ.real univ * (α * ((μ.real univ)⁻¹ * c)) = α * c := by field_simp
+  rw [smul_smul, hlim] at this
+  refine this.congr fun t ↦ ?_
+  rw [Measure.restrict_smul, integral_smul_measure, ENNReal.toReal_inv, ← measureReal_def,
+    smul_comm (μ.real univ), smul_smul (μ.real univ), mul_inv_cancel₀ hm, one_smul]
 
 /-- The Abelian theorem for exponents `0 ≤ q < α < p`. -/
 private theorem tendsto_rpow_neg_smul_integral_comp_mul_of_nonneg [IsFiniteMeasure μ]
@@ -251,9 +259,12 @@ private theorem tendsto_rpow_neg_smul_integral_comp_mul_of_nonneg [IsFiniteMeasu
     (fun x ↦ by simpa using hgp (-x)) (fun x ↦ by simpa using hgq (-x)) h₂'
   refine ((tendsto_setIntegral_Ioi_comp_mul hq0 hq hp hg hgp hgq h₁).add hneg).congr fun t ↦ ?_
   have hint : Integrable (fun x ↦ g (t * x)) μ := by
-    refine ((aemeasurable_id.integrable_abs_rpow_of_tendsto_tails hq0 hq h₁ h₂).const_mul
-      (K * |t| ^ q)).mono' (by fun_prop : Continuous fun x ↦ g (t * x)).aestronglyMeasurable
-      (.of_forall fun x ↦ ?_)
+    have hq' : Integrable (fun x ↦ |x| ^ q) μ :=
+      aemeasurable_id'.integrable_abs_rpow_of_isBigO_tails hq0 hq
+        (by simpa only [Ioi_def] using h₁.isBigO_one ℝ)
+        (by simpa only [Iio_def] using h₂.isBigO_one ℝ)
+    refine (hq'.const_mul (K * |t| ^ q)).mono'
+      (by fun_prop : Continuous fun x ↦ g (t * x)).aestronglyMeasurable (.of_forall fun x ↦ ?_)
     simpa [abs_mul, mul_rpow, mul_assoc] using hgq (t * x)
   have hIio : ∫ x in Ioi 0, g (-(t * x)) ∂(μ.map fun x ↦ -x) = ∫ x in Iic 0, g (t * x) ∂μ := by
     rw [setIntegral_map measurableSet_Ioi

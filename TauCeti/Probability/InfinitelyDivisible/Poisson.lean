@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
+import TauCeti.Analysis.Bochner.CharFun.Basic
 
 /-!
 # The Lévy–Khintchine triplets of Poisson and compound Poisson laws
@@ -151,11 +152,8 @@ theorem exponent_compoundPoisson (t : ℝ) :
 `c` and jump law `ν`. -/
 theorem exponent_compoundPoisson_smul (c : ℝ≥0) (ν : Measure ℝ) [IsProbabilityMeasure ν]
     (t : ℝ) : (compoundPoisson (c • ν)).exponent t = (c : ℝ) * (charFun ν t - 1) := by
-  have hint : Integrable (fun x : ℝ ↦ cexp (t * x * I)) ν :=
-    (integrable_const (1 : ℝ)).mono' (by fun_prop) (ae_of_all _ fun x ↦ by
-      rw [← ofReal_mul, norm_exp_ofReal_mul_I])
   rw [exponent_compoundPoisson, integral_smul_nnreal_measure,
-    integral_sub hint (integrable_const _), ← charFun_apply_real]
+    integral_sub (integrable_exp_mul_mul_I t) (integrable_const _), ← charFun_apply_real]
   simp [NNReal.smul_def, Complex.real_smul]
 
 end LevyTriplet

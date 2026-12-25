@@ -70,11 +70,6 @@ private theorem tendsto_charFun_sub_nhds_zero :
     Tendsto (fun t ↦ charFun μ t - charFun ν t) (𝓝 0) (𝓝 0) := by
   simpa using (by fun_prop : Continuous fun t : ℝ ↦ charFun μ t - charFun ν t).tendsto 0
 
-/-- The exponential `x ↦ exp (i t x)` is integrable for a probability measure. -/
-private theorem integrable_exp_ofReal_mul_I (t : ℝ) :
-    Integrable (fun x : ℝ ↦ Complex.exp ((t * x : ℝ) * Complex.I)) μ := by
-  simpa [mul_comm] using integrable_exp_inner_mul_I (μ := μ) t
-
 /-- The Lipschitz bound `|exp (i x) - 1| ≤ |x|`. -/
 private theorem norm_exp_ofReal_mul_I_sub_one_le (x : ℝ) :
     ‖Complex.exp (x * Complex.I) - 1‖ ≤ |x| := by
@@ -90,10 +85,12 @@ theorem isLittleO_charFun_sub_of_tendsto_tails_of_lt_one (hα : α < 1)
     (hν₂ : Tendsto (fun x : ℝ ↦ x ^ α * ν.real (Iio (-x))) atTop (𝓝 c₂)) :
     (fun t ↦ charFun μ t - charFun ν t) =o[𝓝 0] fun t : ℝ ↦ |t| ^ α := by
   rcases le_or_gt α 0 with hα0 | hα0
-  · exact isLittleO_abs_rpow_of_nonpos tendsto_charFun_sub_nhds_zero hα0
+  · simpa only [Real.norm_eq_abs] using
+      isLittleO_norm_rpow_of_nonpos tendsto_charFun_sub_nhds_zero hα0
   have hφ (ρ : Measure ℝ) [IsProbabilityMeasure ρ] (t : ℝ) :
       ∫ x, (Complex.exp ((t * x : ℝ) * Complex.I) - 1) ∂ρ = charFun ρ t - 1 := by
-    rw [integral_sub (integrable_exp_ofReal_mul_I t) (integrable_const _), charFun_apply_real]
+    simp only [Complex.ofReal_mul]
+    rw [integral_sub (integrable_exp_mul_mul_I t) (integrable_const _), charFun_apply_real]
     simp
   refine (isLittleO_integral_comp_mul_sub (g := fun x : ℝ ↦ Complex.exp (x * Complex.I) - 1)
     (K := 2) (p := 1) (q := 0) hα0 hα (by fun_prop) (fun x ↦ ?_) (fun x ↦ ?_)
@@ -121,9 +118,11 @@ theorem isLittleO_charFun_sub_of_tendsto_tails_of_one_lt (hα1 : 1 < α) (hα : 
         charFun ρ t - 1 - (t * ∫ x, x ∂ρ : ℝ) * Complex.I := by
     have hx : Integrable (fun x : ℝ ↦ x) ρ := by
       refine (integrable_norm_iff aestronglyMeasurable_id).1 ?_
-      simpa using (aemeasurable_id (μ := ρ)).integrable_abs_rpow_of_tendsto_tails (p := 1)
-        zero_le_one hα1 h₁ h₂
-    have he := integrable_exp_ofReal_mul_I (μ := ρ) t
+      simpa using (aemeasurable_id' (μ := ρ)).integrable_abs_rpow_of_isBigO_tails (p := 1)
+        zero_le_one hα1 (by simpa only [Ioi_def] using h₁.isBigO_one ℝ)
+        (by simpa only [Iio_def] using h₂.isBigO_one ℝ)
+    have he : Integrable (fun x : ℝ ↦ Complex.exp ((t * x : ℝ) * Complex.I)) ρ := by
+      simpa only [Complex.ofReal_mul] using integrable_exp_mul_mul_I (μ := ρ) t
     have hc : Integrable (fun _ : ℝ ↦ (1 : ℂ)) ρ := integrable_const 1
     have ht : Integrable (fun x : ℝ ↦ ((t * x : ℝ) : ℂ) * Complex.I) ρ :=
       (hx.const_mul t).ofReal.mul_const _
@@ -152,12 +151,13 @@ theorem isLittleO_charFun_sub_of_tendsto_tail_of_isNegInvariant [μ.IsNegInvaria
     (hν : Tendsto (fun x : ℝ ↦ x ^ α * ν.real (Ioi x)) atTop (𝓝 c₁)) :
     (fun t ↦ charFun μ t - charFun ν t) =o[𝓝 0] fun t : ℝ ↦ |t| ^ α := by
   rcases le_or_gt α 0 with hα0 | hα0
-  · exact isLittleO_abs_rpow_of_nonpos tendsto_charFun_sub_nhds_zero hα0
+  · simpa only [Real.norm_eq_abs] using
+      isLittleO_norm_rpow_of_nonpos tendsto_charFun_sub_nhds_zero hα0
   have hφ (ρ : Measure ℝ) [IsProbabilityMeasure ρ] [ρ.IsNegInvariant] (t : ℝ) :
       ((∫ x, (cos (t * x) - 1) ∂ρ : ℝ) : ℂ) = charFun ρ t - 1 := by
     have hcos : Integrable (fun x ↦ cos (t * x)) ρ :=
       .of_bound (by fun_prop : Continuous _).aestronglyMeasurable 1
-        (.of_forall fun x ↦ abs_cos_le_one _)
+        (.of_forall fun x ↦ by simpa only [Real.norm_eq_abs] using abs_cos_le_one _)
     have him := isNegInvariant_iff_forall_charFun_im_eq_zero.1 ‹ρ.IsNegInvariant› t
     rw [integral_sub hcos (integrable_const _), integral_cos_mul_eq_re_charFun]
     apply Complex.ext <;> simp [him]

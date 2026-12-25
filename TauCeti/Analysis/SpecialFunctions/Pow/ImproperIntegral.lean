@@ -10,19 +10,13 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
-# Improper integrals of real powers over the positive half-line
-
-No power `z ^ s` is integrable on `(0, ∞)`: it fails to be so at the origin for `s ≤ -1` and at
-infinity for `s ≥ -1`. The smaller of two powers is integrable as soon as their exponents lie on
-opposite sides of `-1`. Such a minimum is the usual dominating function on `(0, ∞)`.
+# Change of variables along a negative power on the positive half-line
 
 The inverse of the power `x ↦ c x ^ (-α)` is `z ↦ (c / z) ^ (1 / α)`. Changing variables along it
 turns a Lebesgue integral over `(0, ∞)` into an integral against `α c x ^ (-α - 1) dx`.
 
 ## Main results
 
-* `TauCeti.integrableOn_Ioi_min_rpow`: `min (A z ^ (-a), B z ^ (-b))` is integrable on `(0, ∞)` for
-  `b < 1 < a` and `A, B ≥ 0`.
 * `TauCeti.integral_Ioi_comp_div_rpow_inv`: the change of variables `z = c x ^ (-α)`.
 -/
 
@@ -31,29 +25,6 @@ public section
 open MeasureTheory Real Set
 
 namespace TauCeti
-
-/-- For `b < 1 < a` and `A, B ≥ 0`, the smaller of `A z ^ (-a)` and `B z ^ (-b)` is integrable on
-`(0, ∞)`: the second power is integrable at the origin and the first at infinity. -/
-theorem integrableOn_Ioi_min_rpow {a b A B : ℝ} (hb : b < 1) (ha : 1 < a) (hA : 0 ≤ A)
-    (hB : 0 ≤ B) : IntegrableOn (fun z : ℝ ↦ min (A * z ^ (-a)) (B * z ^ (-b))) (Ioi 0) := by
-  have hm : Measurable fun z : ℝ ↦ min (A * z ^ (-a)) (B * z ^ (-b)) := by fun_prop
-  rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, integrableOn_union]
-  constructor
-  · have hint : IntegrableOn (fun z : ℝ ↦ B * z ^ (-b)) (Ioc 0 1) :=
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
-        (intervalIntegral.intervalIntegrable_rpow' (by linarith))).const_mul B
-    refine hint.mono' hm.aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
-    have := hz.1
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact min_le_right _ _
-  · have hint : IntegrableOn (fun z : ℝ ↦ A * z ^ (-a)) (Ioi 1) :=
-      ((integrableOn_Ioi_rpow_iff one_pos).2 (by linarith)).const_mul A
-    refine hint.mono' hm.aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with z (hz : 1 < z)
-    have : 0 < z := one_pos.trans hz
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact min_le_left _ _
 
 /-- The change of variables `z = c x ^ (-α)` on `(0, ∞)`, for `α ≥ 0` and `c ≥ 0`. If `α = 0`
 or `c = 0`, both sides are zero. -/
