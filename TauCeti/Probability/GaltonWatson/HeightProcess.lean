@@ -105,8 +105,7 @@ theorem measureReal_le_partialSups_forestWalk_le (hcrit : ν.offspringMean = 1)
 
 /-- The normalized running maximum `(M_k + 1) / √(k + 1)` of a critical walk of finite variance is
 bounded in probability along any sequence of times. -/
-private theorem isBoundedInProbabilityAlong_partialSups [IsProbabilityMeasure ν]
-    (hcrit : ν.offspringMean = 1)
+private theorem isBoundedInProbabilityAlong_partialSups (hcrit : ν.offspringMean = 1)
     (hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (k : ℕ → ℕ) :
     IsBoundedInProbabilityAlong (fun _ ↦ infinitePi fun _ : ℕ ↦ ν)
       (fun n x ↦ ((partialSups (forestWalk x) (k n) : ℝ) + 1) / √(k n + 1)) atTop := by
