@@ -194,6 +194,11 @@ theorem legendreKernel_eq_zero_of_one_lt_abs (ℓ : ℕ) {u : ℝ} (hu : 1 < |u|
     legendreKernel ℓ u = 0 := by
   simp [legendreKernel_apply, hu.not_ge]
 
+/-- The Legendre kernel is measurable for every order. -/
+@[fun_prop] theorem measurable_legendreKernel (ℓ : ℕ) : Measurable (legendreKernel ℓ) := by
+  rw [legendreKernel_def]
+  exact Measurable.indicator (Continuous.measurable (by fun_prop)) measurableSet_Icc
+
 /-- For every `f` integrable on `[-1, 1]`, the product `f · K_ℓ` is integrable. -/
 theorem integrable_mul_legendreKernel (ℓ : ℕ) {f : ℝ → ℝ} (hf : IntegrableOn f (Icc (-1) 1)) :
     Integrable fun u ↦ f u * legendreKernel ℓ u := by
