@@ -101,14 +101,6 @@ namespace RootPairing.Base
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] {P : RootPairing ι R M N} [CharZero R] (b : P.Base)
 
-/-- A root at least as high as its negative is positive. -/
-theorem isPos_of_height_reflectionPerm_self_le {i : ι}
-    (h : b.height (P.reflectionPerm i i) ≤ b.height i) : b.IsPos i := by
-  let := P.indexNeg
-  have h' := b.height_reflectionPerm_self i
-  rw [indexNeg_neg] at h'
-  exact b.isPos_iff'.mpr (by omega)
-
 section HighestRoot
 
 variable [Finite ι] [Nonempty ι]
@@ -190,26 +182,6 @@ theorem pairingIn_nonneg_of_forall_root_add_root_notMem {i : ι} (hi : b.IsPos i
     ((TauCeti.mem_posRoots P b k).mpr (b.isPos_of_mem_support hk))
     ((TauCeti.mem_posRoots P b _).mpr (hik ▸ hi))
 
-omit [IsDomain R] in
-/-- **A dominant root is positive**: a root pairing nonnegatively with every simple coroot is a
-positive root. -/
-theorem isPos_of_forall_pairingIn_nonneg {i : ι} (h : ∀ k ∈ b.support, 0 ≤ P.pairingIn ℤ i k) :
-    b.IsPos i := by
-  -- were `-α` positive, `⟨-α, α^∨⟩ = -2` would be a natural combination of the `⟨αₖ, α^∨⟩`, which
-  -- are nonnegative since the `⟨α, αₖ^∨⟩` are
-  by_contra hi
-  let := P.indexNeg
-  obtain ⟨g, -, hg⟩ := TauCeti.exists_root_eq_sum_nat_of_mem_posRoots P b
-    ((TauCeti.mem_posRoots P b _).mpr ((IsPos.neg_iff_not b i).mpr hi))
-  have hgz : P.root (-i) = ∑ k ∈ b.support, (g k : ℤ) • P.root k := by simpa using hg
-  have h2 := pairingIn_eq_sum_of_root_eq_sum hgz i
-  have hneg : P.pairingIn ℤ (-i) i = -2 := by
-    rw [indexNeg_neg, pairingIn_reflectionPerm_self_left, pairingIn_same]
-  have hnn : 0 ≤ ∑ k ∈ b.support, (g k : ℤ) * P.pairingIn ℤ k i :=
-    Finset.sum_nonneg fun k hk ↦ mul_nonneg (by positivity)
-      (not_lt.mp fun hlt ↦ (h k hk).not_gt ((P.pairingIn_lt_zero_iff ℤ).mp hlt))
-  omega
-
 /-- **A dominant root has a positive coefficient at every simple root of its component**: a root
 pairing nonnegatively with every simple coroot is a combination of the simple roots with natural
 coefficients, positive at the simple roots of its irreducible component. -/
@@ -279,16 +251,6 @@ theorem exists_root_eq_sum_nat_of_forall_root_add_root_notMem [P.IsReduced] [P.I
     ∃ f : ι → ℕ, (∀ k ∈ b.support, 0 < f k) ∧ P.root i = ∑ k ∈ b.support, f k • P.root k :=
   b.exists_root_eq_sum_nat_of_pairingIn_nonneg fun _ hk ↦
     b.pairingIn_nonneg_of_forall_root_add_root_notMem hi h hk
-
-/-- **A positive root is a sum of simple roots of its component.** -/
-theorem IsPos.root_mem_closure_inter_supp {i : ι} (hi : b.IsPos i) :
-    P.root i ∈ AddSubmonoid.closure (P.root '' (b.support ∩ (P.componentOf i).supp)) := by
-  refine hi.induction_on_add
-    (p := fun i ↦ P.root i ∈ AddSubmonoid.closure (P.root '' (b.support ∩ (P.componentOf i).supp)))
-    (fun k hk ↦ AddSubmonoid.subset_closure ⟨k, ⟨hk, rfl⟩, rfl⟩) fun j k m hm hj hk ↦ ?_
-  rw [hm, componentOf_eq_left_of_root_eq_add hm]
-  exact add_mem hj (AddSubmonoid.subset_closure
-    ⟨k, ⟨hk, (componentOf_eq_of_root_eq_add hm).symm⟩, rfl⟩)
 
 section MaximalHeight
 

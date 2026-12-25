@@ -318,7 +318,8 @@ theorem mem_closure_coroot_inter_supp [P.IsRootSystem] {C : P.Component} {s : Se
     (hx : x ∈ AddSubmonoid.closure (P.coroot '' s)) (hxC : x ∈ P.corootComponentSpace C) :
     x ∈ AddSubmonoid.closure (P.coroot '' (s ∩ C.supp)) := by
   obtain ⟨i, rfl⟩ : ∃ i, P.componentOf i = C := C.exists_rep
-  rw [← supp_componentOf_flip]
+  rw [← flip_root] at hx
+  rw [← supp_componentOf_flip, ← flip_root]
   refine P.flip.mem_closure_root_inter_supp hx ?_
   rwa [componentSpace_def, supp_componentOf_flip, flip_root, ← corootComponentSpace_def]
 

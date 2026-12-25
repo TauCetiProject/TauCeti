@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Short
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 import TauCeti.Algebra.Order.Monoid.Submonoid
 import TauCeti.LinearAlgebra.RootSystem.Dominance
-import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
+import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -176,7 +176,8 @@ theorem coroot_componentHighestShortRoot_sub_mem_posRootCone {j : ι} (hj : P.co
   have := P.flip_isReduced
   induction C using SimpleGraph.ConnectedComponent.ind with | _ i
   rw [componentHighestShortRoot_componentOf]
-  exact b.flip.root_componentHighestRoot_sub_mem_posRootCone (componentOf_flip_eq_iff.mpr hj)
+  simpa only [flip_root] using
+    b.flip.root_componentHighestRoot_sub_mem_posRootCone (componentOf_flip_eq_iff.mpr hj)
 
 /-- **The highest root of `C` is the only root of `C` lying above every root of `C`.** -/
 theorem eq_componentHighestRoot_iff {i : ι} (hi : P.componentOf i = C) :
@@ -219,39 +220,6 @@ theorem eq_componentHighestShortRoot_iff_forall_height_le {i : ι} (hi : P.compo
 
 section Order
 
-omit [P.IsReduced] in
-/-- For a symmetrizer `d`, a relation `α - β = ∑ nₖ αₖ` between roots gives the relation
-`d_α α^∨ - d_β β^∨ = ∑ nₖ dₖ αₖ^∨` between coroots. -/
-private theorem nsmul_coroot_sub_mem_closure {d : ι → ℕ} (hd : P.IsSymmetrizer d) {s : Set ι}
-    {i j : ι} (h : P.root i - P.root j ∈ AddSubmonoid.closure (P.root '' s)) :
-    d i • P.coroot i - d j • P.coroot j ∈
-      AddSubmonoid.closure ((fun k ↦ d k • P.coroot k) '' s) := by
-  have hsymm (k l : ι) : P.root' l (d k • P.coroot k) = d l * P.coroot' l (P.root k) := by
-    have h := congrArg (algebraMap ℤ R) (hd.mul_pairingIn k l)
-    simp only [map_mul, map_natCast, algebraMap_pairingIn] at h
-    simpa using h
-  have hspan (k : ι) : d k • P.coroot k ∈ P.flip.rootSpan ℤ :=
-    nsmul_mem (Submodule.subset_span (mem_range_self k)) _
-  -- a sum of roots and the corresponding sum of scaled coroots have proportional pairings
-  obtain ⟨y, hy, hyspan, hyx⟩ : ∃ y ∈ AddSubmonoid.closure ((fun k ↦ d k • P.coroot k) '' s),
-      y ∈ P.flip.rootSpan ℤ ∧ ∀ l, P.root' l y = d l * P.coroot' l (P.root i - P.root j) := by
-    generalize P.root i - P.root j = x at h ⊢
-    induction h using AddSubmonoid.closure_induction with
-    | mem x hx =>
-      obtain ⟨k, hk, rfl⟩ := hx
-      exact ⟨_, AddSubmonoid.subset_closure ⟨k, hk, rfl⟩, hspan k, hsymm k⟩
-    | zero => exact ⟨0, zero_mem _, zero_mem _, by simp⟩
-    | add x x' _ _ hx hx' =>
-      obtain ⟨y, hy, hys, hyx⟩ := hx
-      obtain ⟨y', hy', hys', hyx'⟩ := hx'
-      exact ⟨y + y', add_mem hy hy', add_mem hys hys', fun l ↦ by
-        rw [map_add, hyx, hyx', map_add, mul_add]⟩
-  -- so they agree, an element of the coroot lattice being determined by its pairings with the roots
-  rwa [sub_eq_zero.mp (P.flip.eq_zero_of_mem_rootSpan_of_forall_coroot'_eq_zero
-    (sub_mem (sub_mem (hspan i) (hspan j)) hyspan) fun l ↦ ?_)]
-  change P.root' l _ = 0
-  rw [map_sub, map_sub, hsymm, hsymm, hyx, map_sub, mul_sub, sub_self]
-
 variable {b}
 
 /-- **The highest root of `C` takes the largest value of all roots of `C`** at a point where every
@@ -272,8 +240,11 @@ theorem coroot'_le_coroot'_componentHighestShortRoot [Preorder R] [IsOrderedAddM
   have := P.flip_isReduced
   induction C using SimpleGraph.ConnectedComponent.ind with | _ i
   rw [componentHighestShortRoot_componentOf]
-  exact b.flip.root'_le_root'_componentHighestRoot
-    (fun k hk hkC ↦ hy k hk (componentOf_flip_eq_iff.mp hkC)) (componentOf_flip_eq_iff.mpr hj)
+  have h := b.flip.root'_le_root'_componentHighestRoot (x := y) (fun k hk hkC ↦ by
+    rw [flip_support] at hk
+    rw [flip_root']
+    exact hy k hk (componentOf_flip_eq_iff.mp hkC)) (componentOf_flip_eq_iff.mpr hj)
+  rwa [flip_root', flip_root'] at h
 
 /-- **The symmetrized highest-root bound on a component**: for a symmetrizer `d` and a weight `y`
 where every simple coroot of `C` is nonnegative, `d_β ⟨y, β^∨⟩ ≤ d_θ ⟨y, θ^∨⟩` for every root `β` of
@@ -288,7 +259,7 @@ theorem mul_coroot'_le_mul_coroot'_componentHighestRoot [Preorder R] [IsOrderedA
     (by
       rintro _ ⟨i, ⟨hi, hiC⟩, rfl⟩
       simpa using nsmul_nonneg (hy i hi hiC) (d i))
-    (nsmul_coroot_sub_mem_closure hd (b.root_componentHighestRoot_sub_mem_closure hj))
+    (hd.nsmul_coroot_sub_mem_closure (b.root_componentHighestRoot_sub_mem_closure hj))
   simpa using h
 
 end Order
