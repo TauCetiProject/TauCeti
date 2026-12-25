@@ -27,7 +27,8 @@ same mean by `TauCeti.quasiArithMean_neg`.
 * `TauCeti.quasiArithMean_rpow`, `TauCeti.quasiArithMean_log`: power means are quasi-arithmetic
   means.
 * `TauCeti.exists_eq_mul_log_or_rpow_of_homogeneous`: the generator of a homogeneous
-  quasi-arithmetic mean is an increasing affine function of `Real.log t` or of a power `t ^ r`.
+  quasi-arithmetic mean is `a * Real.log t + b` with `0 < a`, or `a * t ^ r + b` with `r ≠ 0` and
+  `a` of the same sign as `r`.
 * `TauCeti.exists_powerMean_eq_of_homogeneous`: a homogeneous quasi-arithmetic mean is a power
   mean.
 
@@ -89,8 +90,8 @@ private theorem exists_apply_mul_eq_of_homogeneous (hφc : ContinuousOn φ (Ioi 
 
 /-- **Generators of homogeneous means.** If the quasi-arithmetic mean on `(0, ∞)` with a
 continuous strictly increasing generator `φ` is positively homogeneous for all finite weighted
-data, then `φ` is an increasing affine function of `Real.log t` or of a power `t ^ r`, `r ≠ 0`;
-the coefficient of `t ^ r` has the sign of `r`. -/
+data, then on `(0, ∞)` either `φ t = a * Real.log t + b` with `0 < a`, or `φ t = a * t ^ r + b` with
+`r ≠ 0` and `a` of the same sign as `r`. -/
 theorem exists_eq_mul_log_or_rpow_of_homogeneous (hφc : ContinuousOn φ (Ioi 0))
     (hφm : StrictMonoOn φ (Ioi 0))
     (hhom : ∀ (n : ℕ) (w x : Fin n → ℝ), (∀ i, 0 ≤ w i) → ∑ i, w i = 1 → (∀ i, 0 < x i) →
