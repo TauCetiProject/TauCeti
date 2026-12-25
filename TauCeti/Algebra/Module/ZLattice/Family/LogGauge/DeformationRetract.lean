@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.Family.Fibration
 public import TauCeti.Algebra.Module.ZLattice.Family.LogGauge.CentralFiber
+import TauCeti.Topology.Homotopy.DeformationRetract
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.Homotopy.Quotient
 
@@ -306,19 +307,19 @@ noncomputable def logTranslationQuotientHomotopyEquiv :
     orbitRel.Quotient (rootsOfUnity m ℂ)
         (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) ≃ₕ
       AddAction.orbitRel.Quotient (LinearMap.range (powPullbackPeriod m r P u₀) ⊔
-        ℤ ∙ ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l) : Submodule ℤ E) E where
-  toFun := logTranslationQuotientRetraction P l hcont hinj u₀
-  invFun := logTranslationQuotientCentralInclusion P l hu₀
-  left_inv := (logTranslationQuotientCentralInclusion_comp_retraction_homotopicRel
-    P l hcont hinj hu₀).homotopic
-  right_inv := by rw [logTranslationQuotientRetraction_comp_centralInclusion]
+        ℤ ∙ ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l) : Submodule ℤ E) E :=
+  (HomotopyEquiv.ofDeformationRetraction (logTranslationQuotientCentralInclusion P l hu₀)
+    (logTranslationQuotientRetraction P l hcont hinj u₀)
+    (logTranslationQuotientRetraction_centralInclusion P l hcont hinj hu₀)
+    (logTranslationQuotientCentralInclusion_comp_retraction_homotopicRel
+      P l hcont hinj hu₀).homotopic).symm
 
 /-- The homotopy equivalence `Q ≃ₕ E / (P₀ Λ + ℤ · P₀ l / m)` is the retraction. -/
 @[simp]
 theorem logTranslationQuotientHomotopyEquiv_toFun :
     (logTranslationQuotientHomotopyEquiv P l hcont hinj hu₀).toFun =
       logTranslationQuotientRetraction P l hcont hinj u₀ :=
-  (rfl)
+  HomotopyEquiv.ofDeformationRetraction_invFun ..
 
 /-- The homotopy inverse of `TauCeti.logTranslationQuotientHomotopyEquiv` is the inclusion of the
 multiple fibre. -/
@@ -326,7 +327,7 @@ multiple fibre. -/
 theorem logTranslationQuotientHomotopyEquiv_invFun :
     (logTranslationQuotientHomotopyEquiv P l hcont hinj hu₀).invFun =
       logTranslationQuotientCentralInclusion P l hu₀ :=
-  (rfl)
+  HomotopyEquiv.ofDeformationRetraction_toFun ..
 
 /-- **The inclusion of the multiple fibre is a homotopy equivalence.** The homotopy equivalence
 `T₀ / C_m ≃ₕ Q` from the orbit space of the central fibre `T₀ = E / P₀ Λ`. Its underlying map is the
