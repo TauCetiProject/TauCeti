@@ -75,8 +75,11 @@ with families converging in measure
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
   implies convergence in measure for any measure and filter.
 * `MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem`: on a finite measure space, the
-  complements of measurable events containing almost every point eventually along a countably
+  complements of null-measurable events containing almost every point eventually along a countably
   generated filter have measure tending to zero.
+* `MeasureTheory.tendsto_measure_ge_of_ae_tendsto_zero`: on a finite measure space, almost
+  everywhere measurable `ℝ≥0∞`-valued functions tending to `0` almost everywhere along a countably
+  generated filter tend to `0` in measure.
 * `MeasureTheory.tendsto_measure_ge_of_ae_eventually_le`: fixed-threshold tail convergence to
   zero of measurable `ℝ≥0∞`-valued errors transfers along a countably generated filter on a
   finite measure space to a measurable family dominated eventually in the filter for almost every
@@ -153,11 +156,18 @@ with families converging in measure
   `MeasureTheory.TendstoInMeasure.mul`: joint bounded scalar multiplication and multiplication on
   finite measure spaces.
 
-## Source
+## Provenance
 
 The high-probability rate lemmas in `namespace TauCeti` are adapted from the Davis--Kahan/DKPS
 formalization, `ForMathlib/MeasureTheory/Function/ConvergenceInMeasure.lean` at `fc38eb4`,
 by Claude Fable 5 (Kitware, Inc., Apache-2.0).
+
+`MeasureTheory.tendsto_measure_ge_of_ae_tendsto_zero` is adapted from
+`BrownianMotion/SemimartingaleIntegral/Closedness.lean` in
+<https://github.com/RemyDegenne/brownian-motion> at commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5` (Copyright (c) 2026 Rémy Degenne, Apache 2.0), where it
+is proved for double sequences of measurable functions. The generalization and its proof are not
+from there.
 -/
 
 public section
@@ -942,16 +952,34 @@ theorem TendstoInMeasure.mul [Zero R] [Mul R] [PseudoMetricSpace R] [IsBoundedSM
 
 end Algebra
 
-/-- On a finite measure space, the complements of measurable events containing almost every point
-eventually along a countably generated filter have measure tending to `0`. -/
+/-- On a finite measure space, the complements of events that are eventually null-measurable and
+contain almost every point eventually along a countably generated filter have measure tending to
+`0`. -/
 theorem tendsto_measure_compl_of_ae_eventually_mem {α ι : Type*} {mα : MeasurableSpace α}
     {μ : Measure α} [IsFiniteMeasure μ] {l : Filter ι} [l.IsCountablyGenerated]
-    {G : ι → Set α} (hG : ∀ i, MeasurableSet (G i))
+    {G : ι → Set α} (hG : ∀ᶠ i in l, NullMeasurableSet (G i) μ)
     (hmem : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ G i) :
     Tendsto (fun i ↦ μ (G i)ᶜ) l (𝓝 0) := by
-  simpa using tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure (As := fun i ↦ (G i)ᶜ) l
-    MeasurableSet.empty (fun i ↦ (hG i).compl) <| hmem.mono fun x hx ↦ hx.mono fun i hi ↦ by
-      simp [hi]
+  have hlim := tendsto_lintegral_filter_of_dominated_convergence' (μ := μ) (l := l)
+    (F := fun i ↦ (G i)ᶜ.indicator 1) (f := 0) 1
+    (hG.mono fun i hi ↦ aemeasurable_one.indicator₀ hi.compl)
+    (.of_forall fun i ↦ .of_forall fun x ↦ Set.indicator_le_self _ _ x) (by simp)
+    (hmem.mono fun x hx ↦ tendsto_const_nhds.congr' <| hx.mono fun i hi ↦ by simp [hi])
+  simp only [Pi.zero_apply, lintegral_zero] at hlim
+  exact hlim.congr' <| hG.mono fun i hi ↦ lintegral_indicator_one₀ hi.compl
+
+/-- **Almost everywhere convergence implies convergence in measure**, for `ℝ≥0∞`-valued
+functions on a finite measure space tending to `0` along any countably generated filter, such as
+`atTop` on `ℕ × ℕ`. They need only be almost everywhere measurable eventually along the filter. -/
+theorem tendsto_measure_ge_of_ae_tendsto_zero {α ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [IsFiniteMeasure μ] {l : Filter ι} [l.IsCountablyGenerated]
+    {f : ι → α → ℝ≥0∞} (hf : ∀ᶠ i in l, AEMeasurable (f i) μ)
+    (h : ∀ᵐ x ∂μ, Tendsto (fun i ↦ f i x) l (𝓝 0)) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    Tendsto (fun i ↦ μ {x | ε ≤ f i x}) l (𝓝 0) := by
+  simpa only [Set.compl_ofPred, not_lt] using
+    tendsto_measure_compl_of_ae_eventually_mem (G := fun i ↦ {x | f i x < ε})
+      (hf.mono fun i hi ↦ nullMeasurableSet_lt hi aemeasurable_const)
+      (h.mono fun x hx ↦ hx.eventually_lt_const (pos_iff_ne_zero.2 hε))
 
 /-- On a finite measure space, fixed-threshold tail convergence to `0` of measurable `ℝ≥0∞`-valued
 errors transfers along any countably generated filter to another measurable error family that is
