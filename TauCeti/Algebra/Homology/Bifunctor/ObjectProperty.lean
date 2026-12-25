@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 public import TauCeti.Algebra.Homology.TotalComplex.ObjectProperty
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Terms and homology of bifunctor totalizations
@@ -56,9 +57,8 @@ theorem isZero_mapBifunctorHomologicalComplex_obj_obj_X {i₁ : I₁} (h : IsZer
   rw [IsZero.iff_id_eq_zero]
   ext i₂
   -- `F(K₁^{i₁}, -)` is zero, as `F` sends the zero endomorphism `𝟙 (K₁.X i₁)` to its identity.
-  change 𝟙 ((F.obj (K₁.X i₁)).obj (K₂.X i₂)) = 0
-  rw [← NatTrans.id_app, ← F.map_id, h.eq_of_src (𝟙 _) 0, F.map_zero]
-  rfl
+  dsimp
+  rw [← NatTrans.id_app, ← F.map_id, h.eq_of_src (𝟙 _) 0, F.map_zero, zero_app]
 
 end CategoryTheory.Functor
 
@@ -108,10 +108,6 @@ theorem homologyIn_mapBifunctor [CategoryWithHomology C₂] (P : ObjectProperty 
     [∀ p, (F.obj (K₁.X p)).PreservesHomology] (hK₁ : CochainComplex.bounded C₁ K₁)
     (h : ∀ p n, P ((F.obj (K₁.X p)).obj (K₂.homology n))) :
     homologyIn P (.up ℤ) (mapBifunctor K₁ K₂ F (.up ℤ)) :=
-  -- `P` is closed under isomorphisms: `B ≅ A` is a kernel of `0 : A ⟶ A`.
-  have : P.IsClosedUnderIsomorphisms := ⟨fun {A B} e hA ↦ P.prop_of_isLimit_kernelFork
-    (KernelFork.IsLimit.ofι (f := (0 : A ⟶ A)) e.inv comp_zero (fun g _ ↦ g ≫ e.hom) (by simp)
-      fun _ _ _ hm ↦ by simp [← hm]) hA hA⟩
   prop_mapBifunctor F K₂ _ (fun hS _ h₁ h₃ ↦ (homologyIn P _).prop_X₂_of_shortExact hS h₁ h₃) hK₁
     -- The complex `F(K₁ᵖ, K₂)` has homology `F(K₁ᵖ, H(K₂))`, as `F(K₁ᵖ, -)` is exact.
     fun p ↦ homologyIn_iff.mpr fun n ↦ P.prop_of_iso

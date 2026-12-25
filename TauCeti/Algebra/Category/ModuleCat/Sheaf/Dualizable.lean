@@ -35,7 +35,9 @@ for finite locally free `M` and `N` (`SheafOfModules.isFiniteLocallyFree_ihom`).
 
 As a consequence, tensoring with a locally free sheaf of modules of finite type is right adjoint to
 tensoring with its dual, so it preserves limits: such a sheaf is flat
-(`SheafOfModules.preservesLimits_tensorLeft_of_isLocallyFree`).
+(`SheafOfModules.preservesLimits_tensorLeft_of_isLocallyFree`, and
+`SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree` for a sheaf in
+`SheafOfModules.isFiniteLocallyFree`).
 -/
 
 public section
@@ -104,6 +106,14 @@ limits, so `M` is flat. -/
 instance _root_.SheafOfModules.preservesLimits_tensorLeft_of_isLocallyFree [M.IsLocallyFree]
     [M.IsFiniteType] : PreservesLimits (tensorLeft M) :=
   preservesLimits_of_natIso (BraidedCategory.tensorLeftIsoTensorRight M).symm
+
+/-- Tensoring on the left with a finite locally free sheaf of modules `M` preserves limits, so
+`M` is flat. -/
+theorem _root_.SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree
+    (h : isFiniteLocallyFree (ringCatSheaf R) M) : PreservesLimits (tensorLeft M) :=
+  have := h.1
+  have := h.2
+  inferInstance
 
 variable [∀ X Y, HasSheafify ((J.over X).over Y) AddCommGrpCat.{u}]
   [∀ X Y, ((J.over X).over Y).WEqualsLocallyBijective AddCommGrpCat.{u}]

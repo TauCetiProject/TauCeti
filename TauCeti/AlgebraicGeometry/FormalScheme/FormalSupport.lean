@@ -183,6 +183,7 @@ theorem formallySupported_pow (𝒥 : X.IdealSheafData) {n : ℕ} (hn : n ≠ 0)
 /-- A module is formally supported on the intersection `V(𝒥 ⊔ 𝒦)` exactly when it is formally
 supported on both `V(𝒥)` and `V(𝒦)`: locally, if `𝒥 ^ a` and `𝒦 ^ b` kill it, so does
 `(𝒥 ⊔ 𝒦) ^ (a + b)`. -/
+@[simp]
 theorem formallySupported_sup :
     (𝒥 ⊔ 𝒦).formallySupported = 𝒥.formallySupported ⊓ 𝒦.formallySupported := by
   refine le_antisymm (le_inf (formallySupported_anti le_sup_left)
