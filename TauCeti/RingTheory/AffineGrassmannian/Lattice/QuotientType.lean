@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors.Chain
 public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Lattices of bounded quotient type over a discrete valuation ring
@@ -47,6 +50,8 @@ closed Schubert bound `Gr_{≤μ}` of the Witt vector affine Grassmannian of `GL
   `Λ` contains `𝔪 ^ m R^ι`.
 * `TauCeti.ProjectiveLattice.hasQuotientTypeLE_diagonal_iff`: the lattice `diag(ϖ^ν) R^ι` has
   quotient type at most `μ` exactly when `ν` is at most `μ`.
+* `TauCeti.ProjectiveLattice.isTypeLE_standard_iff_hasQuotientTypeLE`: when `K` is the fraction
+  field, it is the bound `Submodule.IsTypeLE` on the elementary divisors of the pair `(R^ι, Λ)`.
 
 ## References
 
@@ -209,5 +214,46 @@ theorem hasQuotientTypeLE_diagonal [DecidableEq ι] {ϖ : R} (hϖ : Irreducible 
     (hξ : IsUnit (algebraMap R K ϖ)) (μ : ι → ℕ) :
     (diagonal (fun i ↦ (μ i : ℤ)) hξ).HasQuotientTypeLE μ :=
   (hasQuotientTypeLE_diagonal_iff hϖ hξ).mpr ⟨rfl, fun _ ↦ le_rfl⟩
+
+/-- **Quotient types and elementary divisors.** Over the fraction field `K` of `R`, a lattice `Λ` in
+`K^ι` has quotient type at most `μ` exactly when the elementary divisors of the pair `(R^ι, Λ)` are
+bounded by `μ`. In particular, such a bound with natural entries forces `Λ ≤ R^ι`. -/
+theorem isTypeLE_standard_iff_hasQuotientTypeLE {K : Type*} [Field K] [Algebra R K]
+    [IsFractionRing R K] {μ : ι → ℕ} {Λ : ProjectiveLattice R K (ι → K)} :
+    letI := isFullLattice (nonZeroDivisors R) (standard R K ι)
+    letI := isFullLattice (nonZeroDivisors R) Λ
+    (standard R K ι).toSubmodule.IsTypeLE K Λ.toSubmodule (fun i ↦ (μ i : ℤ)) ↔
+      Λ.HasQuotientTypeLE μ := by
+  have := isFullLattice (nonZeroDivisors R) (standard R K ι)
+  have := isFullLattice (nonZeroDivisors R) Λ
+  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
+  obtain ⟨a, ha⟩ := Multiset.exists_map_univ_eq (X := ι)
+    ((standard R K ι).toSubmodule.latticeElementaryDivisors K Λ.toSubmodule) (by simp)
+  have hle : (∀ i, 0 ≤ a i) ↔ Λ ≤ standard R K ι := by
+    rw [← toSubmodule_le_toSubmodule, ← Submodule.forall_latticeElementaryDivisors_nonneg_iff K,
+      ← ha]
+    simp
+  rw [Submodule.isTypeLE_iff_majorizes ha.symm]
+  by_cases hΛ : Λ ≤ standard R K ι
+  swap
+  · exact iff_of_false (fun h ↦ hΛ (hle.1 (h.le_apply fun _ ↦ Int.natCast_nonneg _)))
+      fun h ↦ hΛ h.le_standard
+  -- The elementary divisors are natural numbers `ν i`, and they describe the quotient.
+  lift a to ι → ℕ using hle.2 hΛ with ν
+  obtain ⟨b, c, hbc⟩ := Submodule.exists_basis_of_latticeElementaryDivisors_eq ht ha.symm
+  let e := Submodule.comapSubtypeEquivOfLe (toSubmodule_le_toSubmodule.2 hΛ)
+  let f := (Submodule.quotientEquivPiSpanOfBasis _ b (c.map e.symm) (fun i ↦ t ^ ν i) fun i ↦
+    Subtype.ext <| by simpa [e, ← map_pow] using hbc i).trans
+      (LinearEquiv.piCongrRight fun i ↦ Submodule.quotEquivOfEq _ (maximalIdeal R ^ ν i)
+        (by rw [ht.maximalIdeal_eq, Ideal.span_singleton_pow]))
+  rw [hasQuotientTypeLE_iff_sum_min_le hΛ f, majorizes_iff_forall_sum_min_le, eq_comm]
+  refine and_congr (by norm_cast) ⟨fun h k ↦ by exact_mod_cast h k, fun h k ↦ ?_⟩
+  obtain ⟨k, rfl⟩ | hk := em (∃ n : ℕ, (n : ℤ) = k)
+  · exact_mod_cast h k
+  -- A negative level truncates every entry to the same value.
+  have hk' (n : ℕ) : min k (n : ℤ) = k := min_eq_left <| by
+    by_contra! hn
+    exact hk ⟨k.toNat, by omega⟩
+  simp [hk']
 
 end TauCeti.ProjectiveLattice

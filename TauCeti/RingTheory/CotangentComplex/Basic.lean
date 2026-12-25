@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Square
-public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
+public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.RestrictScalars
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.RingTheory.CotangentComplex.Model
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.DerivedCategory.SingleHomology
+import TauCeti.AlgebraicTopology.SimplicialObject.ExtraDegeneracy
 
 /-!
 # The cotangent complex of a homomorphism of commutative rings
@@ -36,6 +37,8 @@ retains all the negative cohomology of `L_(B/A)`; no truncation is applied.
 
 ## Main results
 
+* `Algebra.CotangentComplex.isIso_toKaehler_iff_quasiIso`: `toKaehler` is an isomorphism exactly
+  when the differential model is a resolution of `Ω_(B/A)`.
 * `Algebra.CotangentComplex.homologyπ_comp_homologyZeroIso_hom` and
   `Algebra.CotangentComplex.modelToKaehler_D`: the identification of `H⁰` sends the class of
   `1 ⊗ dx` to `d(ε x)`, for `ε : A[B] → B` the evaluation, so it preserves the universal derivation.
@@ -88,6 +91,35 @@ abbrev resolution : SimplicialObject.Augmented (CommAlgCat.{u} A) :=
 written as `B`, so that its values act on `B`-modules. -/
 abbrev resolutionAugmentation (n : ℕ) : (resolution A B).left.obj (op (.mk n)) →ₐ[A] B :=
   (resolution A B).augmentation (op (.mk n))
+
+/-- The augmentation `A[B] → B` of the standard resolution is surjective. -/
+lemma resolutionAugmentation_zero_surjective :
+    Function.Surjective (resolutionAugmentation A B 0) :=
+  (CommAlgCat.polynomialResolutionExtraDegeneracy.{u, u} A
+    (.of A B)).hom_app_zero_surjective_of_forget
+
+variable {A B} in
+/-- Every element of the kernel of the augmentation `A[B] → B` of the standard resolution is `d₀ q`
+for some `q` with `d₁ q = 0`. -/
+lemma exists_resolution_δ_zero_eq_of_augmentation_eq_zero
+    (t : (resolution A B).left.obj (op (.mk 0))) (ht : resolutionAugmentation A B 0 t = 0) :
+    ∃ q, ((resolution A B).left.δ (n := 0) 0).hom q = t ∧
+      ((resolution A B).left.δ (n := 0) 1).hom q = 0 :=
+  (CommAlgCat.polynomialResolutionExtraDegeneracy.{u, u} A
+    (.of A B)).exists_δ_zero_eq_of_hom_app_eq_zero ht
+
+variable {A B} in
+/-- Every element `q` of the standard resolution in simplicial degree one with both faces zero is
+`d₀ t` for some `t` with `d₁ t = d₂ t = 0`. -/
+lemma exists_resolution_δ_zero_eq_of_δ_eq_zero (q : (resolution A B).left.obj (op (.mk 1)))
+    (h₀ : ((resolution A B).left.δ (n := 0) 0).hom q = 0)
+    (h₁ : ((resolution A B).left.δ (n := 0) 1).hom q = 0) :
+    ∃ t, ((resolution A B).left.δ (n := 1) 0).hom t = q ∧
+      ((resolution A B).left.δ (n := 1) 1).hom t = 0 ∧
+        ((resolution A B).left.δ (n := 1) 2).hom t = 0 :=
+  have ⟨t, ht, ht'⟩ := (CommAlgCat.polynomialResolutionExtraDegeneracy.{u, u} A
+    (.of A B)).exists_δ_zero_eq_of_δ_eq_zero (Fin.forall_fin_two.2 ⟨h₀, h₁⟩)
+  ⟨t, ht, ht' 0, ht' 1⟩
 
 /-- **The differential model** of the cotangent complex: the alternating face map complex of
 `[n] ↦ B ⊗_(P_n) Ω_(P_n/A)`, for `P• → B` the standard polynomial resolution, with simplicial
@@ -218,21 +250,9 @@ lemma modelToKaehler_D (x : MvPolynomial B A) :
     (congrArg (KaehlerDifferential.D A B) (augmentation_zero x))
 
 /-- The augmentation of the model induces an isomorphism on cohomology in degree zero. -/
-instance quasiIsoAt_modelToKaehler : QuasiIsoAt (modelToKaehler A B) 0 := by
-  have hX (b : B) : MvPolynomial.aeval (_root_.id : B → B) (MvPolynomial.X b : MvPolynomial B A) =
-      b := MvPolynomial.aeval_X _ _
-  refine (resolution A B).quasiIsoAt_toKaehler
-    (fun b ↦ ⟨(MvPolynomial.X b : MvPolynomial B A),
-      (augmentation_zero (A := A) (.X b)).trans (hX b)⟩)
-    fun (t : MvPolynomial B A) ht ↦ ?_
-  -- The element `X_t - X_0` of `A[A[B]]` has faces `t - 0` and `X_(ε t) - X_(ε 0) = 0`.
-  have ht' : MvPolynomial.aeval (_root_.id : B → B) t = 0 := (augmentation_zero t).symm.trans ht
-  let q : MvPolynomial (MvPolynomial B A) A := MvPolynomial.X t - MvPolynomial.X 0
-  have h₀ : MvPolynomial.aeval (_root_.id : MvPolynomial B A → MvPolynomial B A) q = t := by
-    simp [q]
-  have h₁ : MvPolynomial.rename (MvPolynomial.aeval (R := A) (_root_.id : B → B)) q = 0 := by
-    simp [q, ht']
-  exact ⟨q, (δ_zero_apply A B q).trans h₀, (δ_one_apply A B q).trans h₁⟩
+instance quasiIsoAt_modelToKaehler : QuasiIsoAt (modelToKaehler A B) 0 :=
+  (resolution A B).quasiIsoAt_toKaehler (resolutionAugmentation_zero_surjective A B)
+    exists_resolution_δ_zero_eq_of_augmentation_eq_zero
 
 /-! ### Functoriality of the model -/
 
@@ -320,6 +340,12 @@ def toKaehler : CotangentComplex A B ⟶
 lemma toKaehler_def : toKaehler A B = DerivedCategory.Q.map (modelToKaehler A B) ≫
     (DerivedCategory.singleFunctorIsoCompQ _ 0).inv.app _ := (rfl)
 
+/-- The cotangent complex is `Ω_(B/A)` in degree zero, by the morphism `toKaehler`, exactly when the
+differential model is a resolution of `Ω_(B/A)`. -/
+theorem isIso_toKaehler_iff_quasiIso : IsIso (toKaehler A B) ↔ QuasiIso (modelToKaehler A B) := by
+  rw [← DerivedCategory.isIso_Q_map_iff_quasiIso, toKaehler_def]
+  exact isIso_comp_right_iff _ _
+
 /-- The morphism `toKaehler` induces an isomorphism on cohomology in degree zero. -/
 instance isIso_homologyFunctor_map_toKaehler :
     IsIso ((DerivedCategory.homologyFunctor (ModuleCat.{u} B) 0).map (toKaehler A B)) := by
@@ -392,10 +418,11 @@ lemma map_def : map a b h = DerivedCategory.Q.map (modelMap a b h) ≫
 lemma map_id (h : (RingHom.id B).comp (algebraMap A B) =
       (algebraMap A B).comp (RingHom.id A)) :
     map (RingHom.id A) (RingHom.id B) h ≫
-      (NatTrans.mapDerivedCategory (ModuleCat.restrictScalarsId B).hom).app _ ≫
-        (Functor.mapDerivedCategoryIdIso _).hom.app _ = 𝟙 (CotangentComplex A B) :=
-  Functor.Q_map_comp_mapDerivedCategoryIdIso_hom_app (ModuleCat.restrictScalarsId B).hom _
-    (modelMap_id h)
+      (TauCeti.restrictScalarsIdMapDerivedCategoryIso B).hom.app _ = 𝟙 (CotangentComplex A B) := by
+  simpa only [map_def, TauCeti.restrictScalarsIdMapDerivedCategoryIso_def,
+    NatIso.mapDerivedCategoryToId_hom, NatTrans.comp_app, CotangentComplex] using
+    Functor.Q_map_comp_mapDerivedCategoryIdIso_hom_app (ModuleCat.restrictScalarsId B).hom _
+      (modelMap_id h)
 
 /-- A composite of commutative squares induces the composite of the morphisms of cotangent
 complexes. -/
