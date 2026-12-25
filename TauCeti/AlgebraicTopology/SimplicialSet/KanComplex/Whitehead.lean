@@ -42,8 +42,9 @@ classes (`SSet.KanComplex.π.bijective_map_of_rlp_monomorphisms`).
 
 ## Main declarations
 
-* `SSet.KanComplex.π.bijective_map_iff_of_homotopy`: homotopic maps into a Kan complex induce
-  bijections on homotopy classes at the same vertices.
+* `SSet.KanComplex.π.bijective_map_iff_of_homotopy`: if `g₀` and `g₁` are homotopic maps into a
+  Kan complex, then `g₀` induces a bijection on the homotopy classes of pointed simplices at a
+  vertex exactly when `g₁` does.
 * `SSet.KanComplex.π.bijective_map_of_isWeakHomotopyEquivalence`: a weak homotopy equivalence of
   Kan complexes induces bijections on homotopy classes in every degree and at every vertex.
 * `SSet.isWeakHomotopyEquivalence_of_bijective_mapπ₀_of_bijective_π_map`: the converse.
