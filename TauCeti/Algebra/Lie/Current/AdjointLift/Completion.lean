@@ -87,6 +87,14 @@ def loopCompletedEnvelopingAut : loopFormStabilizer R H Φ →*
   completedEnvelopingAutHom (loopEnvelopingAut hΦ hΦs a)
     (exists_nat_forall_loopEnvelopingAut_envelopingι_mem hΦ hΦs a)
 
+/-- The action of the Maurer–Cartan action of loops on the completion is the loop action. -/
+@[simp]
+theorem completedEnvelopingAut_loopMaurerCartanAction :
+    (loopMaurerCartanAction R H Φ).completedEnvelopingAut hΦ hΦs a =
+      loopCompletedEnvelopingAut hΦ hΦs a := by
+  simp only [MaurerCartanAction.completedEnvelopingAut_def, envelopingAut_loopMaurerCartanAction]
+  rfl
+
 /-- The action of a loop on the completion extends its action on `U`, along the canonical map
 `U → Û` in the simp normal form `TauCeti.ModuleTower.toLimQuotients`. -/
 @[simp]

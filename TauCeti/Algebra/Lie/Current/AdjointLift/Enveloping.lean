@@ -80,19 +80,22 @@ local notation "UK" => CentralQuotient R (centralElement c) a
 /-- **The loop group acts on the enveloping algebra at a fixed central value.** A loop `g`
 preserving `Φ` acts on `U(ĝ) / (ι K - a)` by the algebra automorphism induced by its affine action
 `TauCeti.CurrentAlgebra.loopLift` on `ĝ`, which fixes `K`. -/
-def loopEnvelopingAut : loopFormStabilizer R H Φ →* (UK ≃ₐ[R] UK) where
-  toFun g := CentralQuotient.mapEquiv (loopLift hΦ hΦs g) (loopLift_centralElement hΦ hΦs g)
-  map_one' := AlgEquiv.coe_toAlgHom_injective <| CentralQuotient.algHom_ext fun x ↦ by
-    simp [LieEquiv.one_eq_refl]
-  map_mul' g h := AlgEquiv.coe_toAlgHom_injective <| CentralQuotient.algHom_ext fun x ↦ by
-    simp [mul_apply_eq_comp]
+def loopEnvelopingAut : loopFormStabilizer R H Φ →* (UK ≃ₐ[R] UK) :=
+  (loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a
+
+/-- The action of the Maurer–Cartan action of loops on the enveloping algebra is the loop action. -/
+@[simp]
+theorem envelopingAut_loopMaurerCartanAction :
+    (loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a = loopEnvelopingAut hΦ hΦs a :=
+  (rfl)
 
 /-- A loop acts on the canonical image of the extension through its affine action. -/
 @[simp]
 theorem loopEnvelopingAut_ι (g : loopFormStabilizer R H Φ) (x : LieAlgebra.ofTwoCocycle c) :
     loopEnvelopingAut hΦ hΦs a g (CentralQuotient.ι (centralElement c) a x) =
-      CentralQuotient.ι (centralElement c) a (loopLift hΦ hΦs g x) :=
-  CentralQuotient.mapEquiv_ι _ _ x
+      CentralQuotient.ι (centralElement c) a (loopLift hΦ hΦs g x) := by
+  rw [← envelopingAut_loopMaurerCartanAction, MaurerCartanAction.envelopingAut_ι,
+    lift_loopMaurerCartanAction]
 
 /-- **The action on the current generators**:
 `g · ι(u) = ι(Ad g u) - a Res Φ(dlog g, Ad g u)`. -/
@@ -102,8 +105,8 @@ theorem loopEnvelopingAut_envelopingι (g : loopFormStabilizer R H Φ) (u : curr
       envelopingι c a (loopAdjoint R H g u) -
         algebraMap R UK
           (a * residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) (loopAdjoint R H g u)) := by
-  rw [envelopingι_apply, loopEnvelopingAut_ι, loopLift_ofProd, ι_ofProd]
-  simp [sub_eq_add_neg]
+  rw [← envelopingAut_loopMaurerCartanAction, MaurerCartanAction.envelopingAut_envelopingι,
+    loopMaurerCartanAction_toMonoidHom_apply, loopMaurerCartanAction_logDeriv]
 
 /-- **Spectral flow on the enveloping algebra.** For a commutative group a loop `g` shifts the
 current generators by scalars, `g · ι(u) = ι(u) - a Res Φ(dlog g, u)`. -/
@@ -119,15 +122,8 @@ carries the generators of the currents of order at least `M` into `I_N`: the adj
 orders by a bounded amount, and the central correction vanishes on currents of high order. -/
 theorem exists_forall_loopEnvelopingAut_envelopingι_mem (g : loopFormStabilizer R H Φ) (N : ℤ) :
     ∃ M : ℤ, ∀ u ∈ orderSubmodule R 𝔤 M,
-      loopEnvelopingAut hΦ hΦs a g (envelopingι c a u) ∈ orderLeftIdeal Φ hΦ hΦs a N := by
-  obtain ⟨A, hA⟩ := exists_forall_loopAdjoint_mem_orderSubmodule (g : WithConv (H →ₐ[R] R⸨X⸩))
-  obtain ⟨T, hT⟩ := exists_mem_orderSubmodule R 𝔤 (loopLogDeriv R H g)
-  refine ⟨max (N - A) (-(T + A)), fun u hu ↦ ?_⟩
-  have hgu := hA _ u hu
-  rw [loopEnvelopingAut_envelopingι,
-    residueProductPairing_eq_zero_of_mem_orderSubmodule R 𝔤 Φ hT hgu (by omega), mul_zero, map_zero,
-    sub_zero]
-  exact envelopingι_mem_orderLeftIdeal (orderSubmodule_antitone R 𝔤 (by omega) hgu)
+      loopEnvelopingAut hΦ hΦs a g (envelopingι c a u) ∈ orderLeftIdeal Φ hΦ hΦs a N :=
+  (loopMaurerCartanAction R H Φ).exists_forall_envelopingAut_envelopingι_mem hΦ hΦs a g N
 
 /-- **Loops act continuously for the left ideals `I_N`.** For every loop `g` and every `N` there is
 `M` with `g · I_M ⊆ I_N`. Applied to `g⁻¹` this is the estimate for the inverse. -/

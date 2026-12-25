@@ -83,12 +83,9 @@ local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
 theorem loopAdjoint_smul_substLieEquiv (φ : FormalCoordinate R) (g : WithConv (H →ₐ[R] R⸨X⸩))
     (u : currentAlgebra R 𝔤) :
     loopAdjoint R H (φ • g) (substLieEquiv φ⁻¹ u) = substLieEquiv φ⁻¹ (loopAdjoint R H g u) := by
-  rw [loopAdjoint_apply, loopAdjoint_apply, Derivation.adjointLieEquiv_apply,
-    Derivation.adjointLieEquiv_apply, substLieEquiv_apply, substLieEquiv_apply,
-    LaurentSeries.smul_def]
   -- Naturality of the adjoint action in the coefficient algebra, along `σ : R⸨X⸩ → R⸨X⸩`.
-  exact (Derivation.rTensor_adjointActionHom (A := CommAlgCat.of R R⸨X⸩)
-    (B := CommAlgCat.of R R⸨X⸩) _ g u).symm
+  rw [loopAdjoint_apply, loopAdjoint_apply, substLieEquiv_apply, substLieEquiv_apply,
+    LaurentSeries.smul_def, Derivation.rTensor_adjointLieAut]
 
 /-- **The logarithmic derivative of a loop transforms as a differential form** under a coordinate
 change: `dlog (φ • g) = (φ⁻¹)' · σ(dlog g)`, where `σ` substitutes the inverse coordinate `φ⁻¹`. -/
@@ -121,12 +118,9 @@ variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R 
 /-- Coordinate changes carry loops preserving `Φ` to loops preserving `Φ`. -/
 theorem smul_mem_loopFormStabilizer (φ : FormalCoordinate R) {g : WithConv (H →ₐ[R] R⸨X⸩)}
     (hg : g ∈ loopFormStabilizer R H Φ) : φ • g ∈ loopFormStabilizer R H Φ := by
-  rw [mem_loopFormStabilizer_iff] at hg ⊢
-  intro u v
-  obtain ⟨u, rfl⟩ := (substLieEquiv φ⁻¹).surjective u
-  obtain ⟨v, rfl⟩ := (substLieEquiv φ⁻¹).surjective v
-  rw [LieEquiv.coe_toLieHom, loopAdjoint_smul_substLieEquiv, loopAdjoint_smul_substLieEquiv,
-    baseChange_substLieEquiv, baseChange_substLieEquiv, hg u v]
+  rw [loopFormStabilizer_def] at hg ⊢
+  rw [LaurentSeries.smul_def]
+  exact Derivation.mapValue_mem_adjointFormStabilizer _ hg
 
 /-- A coordinate change of a loop preserves `Φ` exactly when the loop does. -/
 theorem smul_mem_loopFormStabilizer_iff (φ : FormalCoordinate R)
