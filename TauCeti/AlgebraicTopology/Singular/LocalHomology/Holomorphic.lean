@@ -58,8 +58,8 @@ structure; such charts fall under the real statement
 real Jacobian determinant is known.
 
 Suppose `f` is continuous on a neighborhood `U` of `x`, differentiable at `x` with injective
-complex derivative, and `x` is the only point of `U` mapped to `f x`. Then the local homology maps of
-`f` and the matching translation agree in every degree and for every abelian coefficient object.
+complex derivative, and `x` is the only point of `U` mapped to `f x`. Then the local homology maps
+of `f` and the matching translation agree in every degree and for every abelian coefficient object.
 For a holomorphic coordinate change preserving the zero-normal plane near `(a, 0)`, the same
 comparison applies to its normal component on a neighborhood `U` of `0` inside the chart source
 where `0` is the only zero of that component. Under the stated derivative hypotheses, its local
@@ -388,8 +388,8 @@ complex derivative, and the base point is the only point of that neighborhood ma
 then its local homology map agrees with translation. For a holomorphic coordinate change preserving
 the zero-normal plane near `(a, 0)`, the normal-slice theorem applies on a neighborhood `U` of `0`
 where `0` is the only zero of the normal component. Only the centre must belong to the chart source,
-under the stated derivative hypotheses. It compares that slice map with inclusion and supplies the normal-slice step
-in the independence of supported classes from the holomorphic normal chart.
+under the stated derivative hypotheses. It compares that slice map with inclusion and supplies
+the normal-slice step in the independence of supported classes from the holomorphic normal chart.
 
 Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean).
 -/
