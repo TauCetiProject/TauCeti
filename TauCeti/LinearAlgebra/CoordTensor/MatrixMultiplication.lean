@@ -51,6 +51,11 @@ match the usual algorithm.
 
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_mmRect_mul`: `⟨a, b, c⟩ ⊗ ⟨a', b', c'⟩` and
   `⟨a a', b b', c c'⟩` are restrictions of each other.
+* `TauCeti.CoordTensor.mmRect_one_one_one`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_npowRec_mmRect`: `⟨1, 1, 1⟩` is the unit tensor, and
+  the `s`-th power of `⟨a, b, c⟩` is equivalent to `⟨a ^ s, b ^ s, c ^ s⟩`.
+* `TauCeti.CoordTensor.one_restrictLE_mmRect`: `⟨a, b, c⟩` contains the unit tensor if no size is
+  `0`.
 * `TauCeti.CoordTensor.mmRect_rotate_eq`, `TauCeti.CoordTensor.mmRect_reverse_eq`: `⟨b, c, a⟩`
   and `⟨c, b, a⟩` are `⟨a, b, c⟩` with its parties rotated, and with its first two parties
   exchanged and the components of each index exchanged.
@@ -142,6 +147,14 @@ theorem coeff_mmRect (x : ∀ p, Fin ((mmRect F a b c).dim p)) :
           (x 2).modNat = (x 0).divNat then 1 else 0 :=
   mmRectArray_apply F a b c (x 0) (x 1) (x 2)
 
+/-- `⟨1, 1, 1⟩` is the unit tensor `⟨1⟩`: every party has dimension `1`, with coordinate `1`. -/
+@[simp]
+theorem mmRect_one_one_one : mmRect F 1 1 1 = 1 := by
+  refine CoordTensor.ext (funext fun p => by fin_cases p <;> rfl) fun x => ?_
+  rw [coeff_mmRect, coeff_one, ite_eq_left]
+  exact ⟨Subsingleton.elim (α := Fin 1) _ _, Subsingleton.elim (α := Fin 1) _ _,
+    Subsingleton.elim (α := Fin 1) _ _⟩
+
 /-- `⟨b, c, a⟩` is `⟨a, b, c⟩` with its parties rotated: its coordinate at `(y, z, x)` is the
 coordinate of `⟨a, b, c⟩` at `(x, y, z)`. -/
 theorem mmRect_rotate_eq :
@@ -193,6 +206,18 @@ theorem antisymmRel_restrictLE_mmRect_mul (a' b' c' : ℕ) :
     EmbeddingLike.apply_eq_iff_eq, Prod.mk.injEq, ite_zero_mul_ite_zero, mul_one]
   exact if_congr (by tauto) rfl rfl
 
+/-- The `s`-th power of `⟨a, b, c⟩` is equivalent to `⟨a ^ s, b ^ s, c ^ s⟩`. -/
+theorem antisymmRel_restrictLE_npowRec_mmRect (s : ℕ) :
+    AntisymmRel restrictLE (npowRec s (mmRect F a b c)) (mmRect F (a ^ s) (b ^ s) (c ^ s)) := by
+  induction s with
+  | zero =>
+    simp only [pow_zero, mmRect_one_one_one]
+    exact .refl _ 1
+  | succ s ih =>
+    simp only [pow_succ]
+    exact (antisymmRel_restrictLE_mul ih (.refl _ _)).trans
+      (antisymmRel_restrictLE_mmRect_mul F _ _ _ _ _ _)
+
 /-- The tensor rank of rectangular matrix multiplication is at most the number of
 scalar multiplications in the usual algorithm. -/
 theorem tensorRank_mmRect_le : (mmRect F a b c).tensorRank ≤ a * b * c := by
@@ -222,6 +247,13 @@ theorem mmRect_restrictLE_mmRect {a' b' c' : ℕ} (ha : a ≤ a') (hb : b ≤ b'
   refine ofArray3_restrictLE_ofArray3 (e ha hb) (e hb hc) (e hc ha) fun x y z => ?_
   simp only [e, mmRectArray_apply, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv,
     Fin.castLE_inj]
+
+/-- A matrix multiplication tensor with no size `0` contains the unit tensor `1`. -/
+theorem one_restrictLE_mmRect {a b c : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) :
+    (1 : CoordTensor F (Fin 3)).restrictLE (mmRect F a b c) := by
+  rw [← mmRect_one_one_one]
+  exact mmRect_restrictLE_mmRect F 1 1 1 (Nat.one_le_iff_ne_zero.2 ha)
+    (Nat.one_le_iff_ne_zero.2 hb) (Nat.one_le_iff_ne_zero.2 hc)
 
 /-- The tensor rank of `⟨a, b, c⟩` is monotone in each of the three sizes. -/
 theorem tensorRank_mmRect_mono {a' b' c' : ℕ} (ha : a ≤ a') (hb : b ≤ b') (hc : c ≤ c') :
@@ -257,13 +289,8 @@ theorem mmRect_mul {a' b' c' h' r' : ℕ} (ht : (mmRect F a b c).HasBorderDecomp
 /-- Raising the three sizes to the power `s` gives an approximate decomposition of degree
 `h * s` with `r ^ s` terms from one of degree `h` with `r` terms. -/
 theorem mmRect_pow (ht : (mmRect F a b c).HasBorderDecomposition h r) (s : ℕ) :
-    (mmRect F (a ^ s) (b ^ s) (c ^ s)).HasBorderDecomposition (h * s) (r ^ s) := by
-  induction s with
-  | zero =>
-    simp only [pow_zero, mul_zero, hasBorderDecomposition_zero_iff, ← tensorRank_le_iff]
-    simpa only [one_mul] using tensorRank_mmRect_le F 1 1 1
-  | succ s ih =>
-    simpa only [pow_succ, Nat.mul_succ] using ih.mmRect_mul ht
+    (mmRect F (a ^ s) (b ^ s) (c ^ s)).HasBorderDecomposition (h * s) (r ^ s) :=
+  (ht.npowRec s).of_restrictLE (antisymmRel_restrictLE_npowRec_mmRect F a b c s).2
 
 end HasBorderDecomposition
 

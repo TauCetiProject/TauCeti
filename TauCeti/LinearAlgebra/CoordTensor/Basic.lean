@@ -67,6 +67,8 @@ parties, even with no party, where a tensor is a scalar.
   preorder.
 * `TauCeti.CoordTensor.restrictLE.add`, `TauCeti.CoordTensor.restrictLE.mul`: restriction is
   compatible with the direct sum and the Kronecker product.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_add`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_mul`: so is equivalence for restriction.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -85,6 +87,8 @@ parties, even with no party, where a tensor is a scalar.
   direct sum, up to equivalence.
 * `TauCeti.CoordTensor.restrictLE_zero_iff`: `t` is a restriction of `0` exactly when its
   coordinates vanish.
+* `TauCeti.CoordTensor.zero_restrictLE`: with at least one party, `0` is a restriction of every
+  tensor.
 * `TauCeti.CoordTensor.one_restrictLE_of_isUnit_coeff`: with at least one party, a tensor with a
   unit coordinate contains the unit tensor `1`.
 * `TauCeti.CoordTensor.hasDecomposition_card`: a decomposition whose terms are indexed by a finite
@@ -454,6 +458,16 @@ variable [CommSemiring F] [Fintype ι] [DecidableEq ι]
 
 /-! ### The semiring identities up to equivalence -/
 
+/-- Equivalence for restriction is compatible with direct sums. -/
+theorem antisymmRel_restrictLE_add {s s' t t' : CoordTensor F ι} (h : AntisymmRel restrictLE s t)
+    (h' : AntisymmRel restrictLE s' t') : AntisymmRel restrictLE (s + s') (t + t') :=
+  ⟨h.1.add h'.1, h.2.add h'.2⟩
+
+/-- Equivalence for restriction is compatible with Kronecker products. -/
+theorem antisymmRel_restrictLE_mul {s s' t t' : CoordTensor F ι} (h : AntisymmRel restrictLE s t)
+    (h' : AntisymmRel restrictLE s' t') : AntisymmRel restrictLE (s * s') (t * t') :=
+  ⟨h.1.mul h'.1, h.2.mul h'.2⟩
+
 /-- The direct sum is commutative up to equivalence: `s + t` and `t + s` are restrictions of each
 other, by exchanging the two blocks of indices at every party. -/
 theorem antisymmRel_restrictLE_add_comm (s t : CoordTensor F ι) :
@@ -589,7 +603,7 @@ theorem antisymmRel_restrictLE_mul_add (s t u : CoordTensor F ι) :
     AntisymmRel restrictLE (s * (t + u)) (s * t + s * u) := by
   have hc := antisymmRel_restrictLE_mul_comm (F := F) (ι := ι)
   refine ((hc s (t + u)).trans (antisymmRel_restrictLE_add_mul t u s)).trans
-    ⟨(hc t s).1.add (hc u s).1, (hc t s).2.add (hc u s).2⟩
+    (antisymmRel_restrictLE_add (hc t s) (hc u s))
 
 /-! ### The zero tensor and the unit tensor -/
 
@@ -601,6 +615,11 @@ theorem restrictLE_zero_iff {t : CoordTensor F ι} : t.restrictLE 0 ↔ t.coeff 
   · obtain ⟨A, hA⟩ := restrictLE_iff.1 h
     rw [hA, h0, mulVec_zero]
   · rw [h, h0, mulVec_zero]
+
+/-- With at least one party, the zero tensor is a restriction of every tensor. -/
+theorem zero_restrictLE [Nonempty ι] (t : CoordTensor F ι) :
+    (0 : CoordTensor F ι).restrictLE t :=
+  restrictLE_iff.2 ⟨fun _ => 0, funext fun x => (x (Classical.arbitrary ι)).elim0⟩
 
 /-- With at least one party, a tensor with a unit coordinate contains the unit tensor `1`. -/
 theorem one_restrictLE_of_isUnit_coeff [Nonempty ι] {t : CoordTensor F ι}

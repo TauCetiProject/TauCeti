@@ -68,8 +68,9 @@ while `1/2 + 1/2 = 1` has border rank `1`.
   number of terms.
 * `TauCeti.CoordTensor.HasBorderDecomposition.add`,
   `TauCeti.CoordTensor.HasBorderDecomposition.add_max`,
-  `TauCeti.CoordTensor.HasBorderDecomposition.mul`: approximate decompositions of the direct sum
-  and of the Kronecker product.
+  `TauCeti.CoordTensor.HasBorderDecomposition.mul`,
+  `TauCeti.CoordTensor.HasBorderDecomposition.npowRec`: approximate decompositions of the direct
+  sum, of the Kronecker product and of powers.
 * `TauCeti.CoordTensor.HasBorderDecomposition.borderRank_le`,
   `TauCeti.CoordTensor.borderRank_le_iff`: an approximate decomposition with `r` terms bounds the
   border rank by `r`, and with at least one party `borderRank t ≤ r` exactly when `t` has one of
@@ -282,6 +283,18 @@ theorem HasBorderDecomposition.mul {s t : CoordTensor F ι} {h h' r r' : ℕ}
   -- Read off the coefficients of the products with powers of `X`.
   simp only [hq, hq', coeff_X_pow_mul', le_refl, ite_true, Nat.sub_self] at h₁ h₂ ⊢
   exact ⟨by rw [mul_coeff_zero, h₁, h₂, CoordTensor.coeff_mul], fun j hj => ite_eq_right (by omega)⟩
+
+/-- Raising a tensor to the power `s` turns an approximate decomposition of degree `h` with `r`
+terms into one of degree `h * s` with `r ^ s` terms. -/
+theorem HasBorderDecomposition.npowRec {t : CoordTensor F ι} {h r : ℕ}
+    (ht : t.HasBorderDecomposition h r) (s : ℕ) :
+    (npowRec s t).HasBorderDecomposition (h * s) (r ^ s) := by
+  classical
+  induction s with
+  | zero =>
+    rw [mul_zero, pow_zero, hasBorderDecomposition_zero_iff, ← restrictLE_unaryCast_iff]
+    exact (antisymmRel_restrictLE_zero_add 1).2
+  | succ s ih => exact ih.mul ht
 
 /-- With at least one party, approximate decompositions of `s` (degree `h`, `r` terms) and of `t`
 (degree `h'`, `r'` terms) give one of the direct sum `s + t` of degree `max h h'` with `r + r'`
