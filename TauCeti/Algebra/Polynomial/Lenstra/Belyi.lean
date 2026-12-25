@@ -127,7 +127,8 @@ theorem eq_of_comp_lenstraPolynomial_comp_eq {f g : K[X]} {α β a b : K} (hf : 
   rw [comp_assoc, ← hp] at h
   -- The decomposition lemma makes `p_β` an affine function of `p`.
   obtain ⟨c, d, hpq⟩ : ∃ c d : K, lenstraPolynomial β = C c * p + C d :=
-    ⟨_, _, eq_C_mul_add_C_of_comp_eq_comp hf (by omega) (by simp [hpdeg]) h⟩
+    ⟨_, _, eq_C_mul_add_C_of_comp_eq_comp (Nat.cast_ne_zero.mpr hf.ne') (by omega)
+      (by simp [hpdeg]) h⟩
   have hc : c ≠ 0 := by
     rintro rfl
     simpa using congrArg natDegree hpq

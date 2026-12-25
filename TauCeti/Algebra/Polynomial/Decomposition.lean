@@ -15,21 +15,26 @@ import Mathlib.Tactic.NormNum
 # Uniqueness of polynomial right components
 
 Two monic right components of the same positive degree, normalized to vanish at zero,
-are equal whenever their composites with nonconstant outer polynomials agree.
+are equal whenever their composites with outer polynomials agree and the degree of an outer
+polynomial is nonzero in the coefficient ring, which is a domain.
 Consequently arbitrary right components of the same positive degree differ by an affine
 change of variable. This is the polynomial rigidity used to recover parameters from
 composites, even when postcomposition introduces additional critical points.
 
 The argument compares the degree of the difference of two composites with the same outer
 polynomial. Its leading contribution comes from the leading monomial of the outer polynomial;
-characteristic zero prevents cancellation in the geometric sum of mixed powers.
+the leading coefficient of the geometric sum of mixed powers does not vanish, because the degree
+of the outer polynomial is nonzero in the coefficient ring.
 
 ## Main results
 
+* `Polynomial.natDegree_comp_sub_comp`: the degree of `f.comp p - f.comp q`, for distinct `p` and
+  `q` of equal degree and equal leading coefficient, when the degree of `f` is nonzero in `R`.
 * `Polynomial.eq_of_comp_eq_comp_of_monic`: uniqueness of normalized right components,
-  over a characteristic-zero integral domain.
+  over a domain in which the degree of the outer polynomial is nonzero.
 * `Polynomial.eq_C_mul_add_C_of_comp_eq_comp`: the explicit affine relation between
-  arbitrary equal-degree right components over a characteristic-zero field.
+  arbitrary equal-degree right components over a field in which the degree of the outer polynomial
+  is nonzero.
 
 ## References
 
@@ -43,34 +48,31 @@ namespace Polynomial
 
 open Finset
 
-variable {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
+variable {R : Type*} [CommRing R] [IsDomain R]
 
-/-- The difference of distinct equal-degree monic polynomials remains visible in the
-highest terms of a difference of powers, even when the difference is constant. -/
-theorem natDegree_pow_sub_pow_of_monic {p q : R[X]} (hp : p.Monic) (hq : q.Monic)
-    (hdeg : p.natDegree = q.natDegree) (hpq : p ≠ q)
-    {n : ℕ} (hn : 0 < n) :
+/-- The difference of distinct polynomials of equal degree and equal leading coefficient remains
+visible in the highest terms of a difference of `n`-th powers, if `n ≠ 0` in `R`. -/
+theorem natDegree_pow_sub_pow {p q : R[X]} (hdeg : p.natDegree = q.natDegree)
+    (hlc : p.leadingCoeff = q.leadingCoeff) (hpq : p ≠ q) {n : ℕ} (hn : (n : R) ≠ 0) :
     (p ^ n - q ^ n).natDegree = (n - 1) * p.natDegree + (p - q).natDegree := by
-  have hs := natDegree_geom_sum₂ hp hq hdeg n
-  obtain rfl | hn' := eq_or_lt_of_le (Nat.succ_le_of_lt hn)
-  · simp
-  have hpos : 0 < p.natDegree := by
-    by_contra! h
-    have hd : p.natDegree = 0 := Nat.eq_zero_of_le_zero h
-    exact hpq ((hp.natDegree_eq_zero.mp hd).trans
-      (hq.natDegree_eq_zero.mp (hdeg ▸ hd)).symm)
-  have hne := ne_zero_of_natDegree_gt (hs ▸ Nat.mul_pos (by omega) hpos)
-  rw [← geom_sum₂_mul p q n, natDegree_mul hne (sub_ne_zero.mpr hpq), hs]
+  have hp : p.leadingCoeff ≠ 0 := fun h ↦
+    hpq ((leadingCoeff_eq_zero.mp h).trans (leadingCoeff_eq_zero.mp (hlc ▸ h)).symm)
+  have hn' : (n * p.leadingCoeff ^ (n - 1) : R) ≠ 0 := mul_ne_zero hn (pow_ne_zero _ hp)
+  have hne : ∑ i ∈ range n, p ^ i * q ^ (n - 1 - i) ≠ 0 := fun h ↦ hn' <| by
+    rw [← coeff_geom_sum₂_mul_natDegree hdeg hlc, h, coeff_zero]
+  rw [← geom_sum₂_mul p q n, natDegree_mul hne (sub_ne_zero.mpr hpq),
+    natDegree_geom_sum₂ hdeg hlc hn']
 
-/-- For distinct monic equal-degree inputs, the degree of the difference of composites is
-controlled by the leading term of the outer polynomial, even for a constant input difference. -/
-theorem natDegree_comp_sub_comp_of_monic {f p q : R[X]} (hf : 0 < f.natDegree)
-    (hp : p.Monic) (hq : q.Monic) (hdeg : p.natDegree = q.natDegree)
-    (hpq : p ≠ q) :
+/-- For distinct inputs of equal degree and equal leading coefficient, the degree of the
+difference of composites is controlled by the leading term of the outer polynomial, if the degree
+of the outer polynomial is nonzero in `R`. The input difference may be constant. -/
+theorem natDegree_comp_sub_comp {f p q : R[X]} (hf : (f.natDegree : R) ≠ 0)
+    (hdeg : p.natDegree = q.natDegree) (hlc : p.leadingCoeff = q.leadingCoeff) (hpq : p ≠ q) :
     (f.comp p - f.comp q).natDegree =
       (f.natDegree - 1) * p.natDegree + (p - q).natDegree := by
-  have hmain := natDegree_pow_sub_pow_of_monic hp hq hdeg hpq hf
-  have hlc : f.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr (ne_zero_of_natDegree_gt hf)
+  have hmain := natDegree_pow_sub_pow hdeg hlc hpq hf
+  have hf0 : 0 < f.natDegree := Nat.pos_of_ne_zero fun h ↦ hf (by rw [h, Nat.cast_zero])
+  have hlcf : f.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr (ne_zero_of_natDegree_gt hf0)
   have hexp : f.comp p - f.comp q =
       C f.leadingCoeff * (p ^ f.natDegree - q ^ f.natDegree) +
         (f.eraseLead.comp p - f.eraseLead.comp q) := by
@@ -78,17 +80,19 @@ theorem natDegree_comp_sub_comp_of_monic {f p q : R[X]} (hf : 0 < f.natDegree)
     simp only [add_comp, mul_comp, C_comp, pow_comp, X_comp]
     ring
   -- A linear outer polynomial has no lower nonconstant terms.
-  obtain hf1 | hf1 := eq_or_lt_of_le (Nat.succ_le_of_lt hf)
+  obtain hf1 | hf1 := eq_or_lt_of_le (Nat.succ_le_of_lt hf0)
   · have hz : f.eraseLead.natDegree = 0 := by
       have := f.eraseLead_natDegree_le
       omega
     rw [hexp, eq_C_of_natDegree_eq_zero hz, C_comp, C_comp, sub_self, add_zero,
-      natDegree_C_mul hlc, hmain]
+      natDegree_C_mul hlcf, hmain]
   have hpos : 0 < p.natDegree := by
     by_contra! h
     have hd : p.natDegree = 0 := Nat.eq_zero_of_le_zero h
-    exact hpq ((hp.natDegree_eq_zero.mp hd).trans
-      (hq.natDegree_eq_zero.mp (hdeg ▸ hd)).symm)
+    refine hpq ?_
+    have hd' : q.natDegree = 0 := hdeg ▸ hd
+    rw [eq_C_of_natDegree_eq_zero hd, eq_C_of_natDegree_eq_zero hd']
+    simpa only [leadingCoeff, hd, hd'] using congrArg C hlc
   -- Bound differences term by term, so constant input differences are covered as well.
   have hlow : (f.eraseLead.comp p - f.eraseLead.comp q).natDegree ≤
       (f.natDegree - 2) * p.natDegree + (p - q).natDegree := by
@@ -100,25 +104,25 @@ theorem natDegree_comp_sub_comp_of_monic {f p q : R[X]} (hf : 0 < f.natDegree)
     rw [hexplow]
     apply natDegree_sum_le_of_forall_le
     intro i hi
-    obtain rfl | hi0 := i.eq_zero_or_pos
-    · simp
     apply (natDegree_C_mul_le _ _).trans
-    rw [natDegree_pow_sub_pow_of_monic hp hq hdeg hpq hi0]
-    apply Nat.add_le_add_right
-    apply Nat.mul_le_mul_right
+    rw [← geom_sum₂_mul p q i]
+    refine natDegree_mul_le.trans (Nat.add_le_add_right
+      ((natDegree_geom_sum₂_le hdeg.ge i).trans (Nat.mul_le_mul_right _ ?_)) _)
     have := mem_range.mp hi
     have := f.eraseLead_natDegree_le
     omega
-  rw [hexp, natDegree_add_eq_left_of_natDegree_lt, natDegree_C_mul hlc, hmain]
-  rw [natDegree_C_mul hlc, hmain]
+  rw [hexp, natDegree_add_eq_left_of_natDegree_lt, natDegree_C_mul hlcf, hmain]
+  rw [natDegree_C_mul hlcf, hmain]
   have := Nat.mul_lt_mul_of_pos_right
     (by omega : f.natDegree - 2 < f.natDegree - 1) hpos
   omega
 
 /-- Monic right components of equal positive degree and equal constant coefficient are
-uniquely determined by a common composite with nonconstant outer polynomials. Only one
-outer polynomial needs to be assumed nonconstant. -/
-theorem eq_of_comp_eq_comp_of_monic {f g p q : R[X]} (hf : 0 < f.natDegree)
+uniquely determined by a common composite, if the degree of the outer polynomial is nonzero in `R`.
+This needs to be assumed for only one of the outer polynomials. It cannot be weakened to
+nonconstancy: over the field with two elements, `X ^ 2` and `X ^ 2 + X` are distinct, but
+`(X ^ 2 + X) ∘ X ^ 2 = X ^ 2 ∘ (X ^ 2 + X)`. -/
+theorem eq_of_comp_eq_comp_of_monic {f g p q : R[X]} (hf : (f.natDegree : R) ≠ 0)
     (hp : p.Monic) (hq : q.Monic) (hdeg : p.natDegree = q.natDegree)
     (hpdeg : 0 < p.natDegree) (hzero : p.coeff 0 = q.coeff 0)
     (heq : f.comp p = g.comp q) : p = q := by
@@ -142,7 +146,8 @@ theorem eq_of_comp_eq_comp_of_monic {f g p q : R[X]} (hf : 0 < f.natDegree)
     have hcoeff : (p - q).coeff 0 = 0 := by simp [hzero]
     rw [hcoeff, C_0] at hc
     exact hpq (sub_eq_zero.mp hc)
-  have h := natDegree_comp_sub_comp_of_monic hf hp hq hdeg hpq
+  have h := natDegree_comp_sub_comp hf hdeg
+    (hp.leadingCoeff.trans hq.leadingCoeff.symm) hpq
   have hexp : f.comp p - f.comp q = (g - f).comp q := by
     rw [sub_comp, heq]
   rw [hexp] at h
@@ -153,12 +158,13 @@ theorem eq_of_comp_eq_comp_of_monic {f g p q : R[X]} (hf : 0 < f.natDegree)
 
 section Field
 
-variable {K : Type*} [Field K] [CharZero K]
+variable {K : Type*} [Field K]
 
 /-- Equal-degree nonconstant right components of a common polynomial composite differ by
-an affine transformation. The nonzero slope is the ratio of their leading coefficients. -/
+an affine transformation, if the degree of the outer polynomial is nonzero in the field. The
+nonzero slope is the ratio of their leading coefficients. -/
 theorem eq_C_mul_add_C_of_comp_eq_comp {f g p q : K[X]}
-    (hf : 0 < f.natDegree) (hp : 0 < p.natDegree)
+    (hf : (f.natDegree : K) ≠ 0) (hp : 0 < p.natDegree)
     (hdeg : p.natDegree = q.natDegree) (heq : f.comp p = g.comp q) :
     q = C (q.leadingCoeff / p.leadingCoeff) * p +
       C (q.coeff 0 - q.leadingCoeff / p.leadingCoeff * p.coeff 0) := by

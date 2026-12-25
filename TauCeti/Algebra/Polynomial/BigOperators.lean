@@ -44,7 +44,8 @@ shows that `∑ j ∈ range n, C (d j) * X ^ j` has degree below `n`
 (`Polynomial.monic_X_pow_sub_sum`, `Polynomial.natDegree_X_pow_sub_sum`), bounds by `n` the degree
 of the polynomial `∑_{i ≤ n} fᵢ Xⁱ` with coefficient vector `f : Fin (n + 1) → R`
 (`Polynomial.natDegree_sum_fin_monomial_le`), and computes the top coefficient and the degree
-of geometric sums of mixed powers of equal-degree monic polynomials.
+of geometric sums of mixed powers of two polynomials of equal degree and equal leading coefficient
+(`Polynomial.coeff_geom_sum₂_mul_natDegree`, `Polynomial.natDegree_geom_sum₂`).
 
 The product of a list of monic polynomials is monic, of degree the sum of the degrees
 (`Polynomial.monic_prod_map`, `Polynomial.natDegree_prod_map`).
@@ -334,16 +335,6 @@ section GeomSum
 
 variable {S : Type*} [Semiring S] {p q : S[X]}
 
-/-- Each mixed power `p ^ i * q ^ (n - 1 - i)`, `i < n`, of two monic polynomials of equal
-degree `g` has degree `(n - 1) g`. -/
-private theorem natDegree_pow_mul_pow_of_mem_range (hp : p.Monic) (hq : q.Monic)
-    (hdeg : p.natDegree = q.natDegree) {n i : ℕ} (hi : i ∈ range n) :
-    (p ^ i * q ^ (n - 1 - i)).natDegree = (n - 1) * p.natDegree := by
-  rw [(hp.pow i).natDegree_mul (hq.pow _), hp.natDegree_pow, hq.natDegree_pow, ← hdeg, ← add_mul]
-  have := mem_range.mp hi
-  congr 1
-  omega
-
 /-- The geometric sum of mixed powers of two polynomials `p` and `q` with `deg q ≤ deg p = g` has
 degree at most `(n - 1) g`. -/
 theorem natDegree_geom_sum₂_le (hdeg : q.natDegree ≤ p.natDegree) (n : ℕ) :
@@ -355,24 +346,28 @@ theorem natDegree_geom_sum₂_le (hdeg : q.natDegree ≤ p.natDegree) (n : ℕ) 
     gcongr
     omega
 
-/-- The geometric sum of mixed powers of two monic polynomials of equal degree `g` has
-coefficient `n` in degree `(n - 1) g`, since each of its `n` terms is monic of that degree. -/
-theorem coeff_geom_sum₂_mul_natDegree (hp : p.Monic) (hq : q.Monic)
-    (hdeg : p.natDegree = q.natDegree) (n : ℕ) :
-    (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).coeff ((n - 1) * p.natDegree) = n := by
-  rw [finsetSum_coeff, sum_congr rfl fun i hi ↦ natDegree_pow_mul_pow_of_mem_range hp hq hdeg hi ▸
-      ((hp.pow i).mul (hq.pow _)).coeff_natDegree, sum_const, card_range, nsmul_one]
+/-- The geometric sum of mixed powers of two polynomials of equal degree `g` and equal leading
+coefficient `a` has coefficient `n * a ^ (n - 1)` in degree `(n - 1) g`, since each of its `n`
+terms has coefficient `a ^ (n - 1)` there. -/
+theorem coeff_geom_sum₂_mul_natDegree (hdeg : p.natDegree = q.natDegree)
+    (hlc : p.leadingCoeff = q.leadingCoeff) (n : ℕ) :
+    (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).coeff ((n - 1) * p.natDegree) =
+      n * p.leadingCoeff ^ (n - 1) := by
+  rw [finsetSum_coeff, sum_congr rfl fun i hi ↦ ?_, sum_const, card_range, nsmul_eq_mul]
+  have hi' : i + (n - 1 - i) = n - 1 := by
+    have := mem_range.mp hi
+    omega
+  rw [← hi', add_mul, Nat.add_sub_cancel_left, coeff_mul_add_eq_of_natDegree_le natDegree_pow_le
+    (natDegree_pow_le_of_le _ hdeg.ge), coeff_pow_mul_natDegree, hdeg, coeff_pow_mul_natDegree,
+    ← hlc, ← pow_add]
 
-/-- The geometric sum of mixed powers of two monic polynomials of equal degree has the
-expected degree in characteristic zero. -/
-theorem natDegree_geom_sum₂ [CharZero S] (hp : p.Monic) (hq : q.Monic)
-    (hdeg : p.natDegree = q.natDegree) (n : ℕ) :
-    (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).natDegree = (n - 1) * p.natDegree := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  refine natDegree_eq_of_le_of_coeff_ne_zero (natDegree_geom_sum₂_le hdeg.ge n) ?_
-  rw [coeff_geom_sum₂_mul_natDegree hp hq hdeg n]
-  exact_mod_cast hn.ne'
+/-- The geometric sum of mixed powers of two polynomials of equal degree `g` and equal leading
+coefficient `a` has the expected degree `(n - 1) g` when `n * a ^ (n - 1) ≠ 0`. -/
+theorem natDegree_geom_sum₂ (hdeg : p.natDegree = q.natDegree)
+    (hlc : p.leadingCoeff = q.leadingCoeff) {n : ℕ} (hn : (n * p.leadingCoeff ^ (n - 1) : S) ≠ 0) :
+    (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).natDegree = (n - 1) * p.natDegree :=
+  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_geom_sum₂_le hdeg.ge n)
+    (by rwa [coeff_geom_sum₂_mul_natDegree hdeg hlc])
 
 end GeomSum
 
