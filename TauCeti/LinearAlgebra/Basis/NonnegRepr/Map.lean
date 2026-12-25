@@ -19,6 +19,10 @@ every such element to one with nonnegative coordinates in a second basis as soon
 the basis vectors, and in an algebra whose basis has nonnegative structure constants the product of
 two such elements is again one.
 
+Over `ℤ` an element with nonnegative coordinates is a finite sum of basis vectors, each repeated as
+often as its coordinate says. A property that passes to finite sums therefore holds for all such
+elements as soon as it holds for the basis vectors.
+
 ## Main results
 
 * `Module.Basis.repr_self_nonneg`: the basis vectors themselves have nonnegative coordinates.
@@ -26,6 +30,8 @@ two such elements is again one.
   nonnegative coordinates sends every element with nonnegative coordinates to such an element.
 * `Module.Basis.repr_mul_nonneg`: if the products of the basis vectors have nonnegative
   coordinates, then so have the products of any elements with nonnegative coordinates.
+* `Module.Basis.eq_sum_sigma_range_of_repr_nonneg`: an element with nonnegative coordinates in a
+  basis over `ℤ` is a finite sum of basis vectors.
 -/
 
 public section
@@ -63,5 +69,16 @@ theorem repr_mul_nonneg {A : Type*} [NonUnitalNonAssocSemiring A] [Module R A]
   -- `LinearMap.mulRight R y x` and `LinearMap.mulLeft R x y` are both `x * y` by definition
   b.repr_map_nonneg b (LinearMap.mulRight R y)
     (fun i => b.repr_map_nonneg b (LinearMap.mulLeft R (b i)) (h i) hy) hx k
+
+/-- **An element with nonnegative integer coordinates is a sum of basis vectors**, the vector `b i`
+being repeated `b.repr x i` times. -/
+theorem eq_sum_sigma_range_of_repr_nonneg [AddCommMonoid M] [Module ℤ M] (b : Basis ι ℤ M) {x : M}
+    (hx : ∀ i, 0 ≤ b.repr x i) :
+    x = ∑ p ∈ (b.repr x).support.sigma fun i => Finset.range (b.repr x i).toNat, b p.1 := by
+  conv_lhs => rw [← b.linearCombination_repr x]
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_sigma]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Finset.sum_const, Finset.card_range]
+  rw [← Nat.cast_smul_eq_nsmul ℤ, Int.toNat_of_nonneg (hx i)]
 
 end Module.Basis
