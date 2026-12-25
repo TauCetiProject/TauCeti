@@ -18,8 +18,8 @@ a countable set is the countable sum of the Dirac masses at its points, so it is
 
 ## References
 
-The statement is adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright
-2026 Anthropic PBC), `src/Lib/Adelic/QuotientMeasure/UnfoldingInStages.lean`.
+`Equiv.measurePreserving_count` is adapted from grh-lean (https://github.com/lsernau/grh-lean,
+Apache 2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/QuotientMeasure/UnfoldingInStages.lean`.
 -/
 
 public section

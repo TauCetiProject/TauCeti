@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.Tessellation.Basic
-public import TauCeti.MeasureTheory.Constructions.BorelSpace.NonemptyCompacts
+public import TauCeti.Topology.Algebra.NonemptyCompacts
 
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Algebra.Order.ToIntervalMod

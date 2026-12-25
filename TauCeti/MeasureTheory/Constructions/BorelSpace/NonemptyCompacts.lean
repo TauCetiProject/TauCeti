@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.GiryMonad
-public import Mathlib.Topology.Algebra.ContinuousAffineEquiv
+public import TauCeti.Topology.Algebra.NonemptyCompacts
 public import TauCeti.Topology.Sets.VietorisTopology
 
 import TauCeti.MeasureTheory.Group.Measure
@@ -29,7 +29,6 @@ counted by a random measure evaluated at that set.
 
 * `TauCeti.compactsMeasurableSpace X`: the Borel σ-algebra of `TopologicalSpace.NonemptyCompacts X`,
   an abbreviation meant to be used as a local instance.
-* `TopologicalSpace.NonemptyCompacts.shift`: the shift map `(x, K) ↦ K + x`.
 * `TopologicalSpace.NonemptyCompacts.center c`: the centring map `K ↦ K - c K` of a centre map `c`.
 
 ## Main results
@@ -50,17 +49,12 @@ counted by a random measure evaluated at that set.
 * `MeasureTheory.Measure.prod_setOf_smul_inter_nonempty` and
   `MeasureTheory.Measure.prod_setOf_vadd_inter_nonempty`: in a group, the `μ ⊗ Q`-measure of
   the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
-* `TopologicalSpace.NonemptyCompacts.shift`, `TopologicalSpace.NonemptyCompacts.measurable_shift`:
-  the shift map `(x, K) ↦ K + x` and its measurability.
+* `TopologicalSpace.NonemptyCompacts.measurable_shift`: the shift map `(x, K) ↦ K + x` of
+  `TauCeti.Topology.Algebra.NonemptyCompacts` is measurable.
 * `TopologicalSpace.NonemptyCompacts.measurable_shift_left`: the translation `K ↦ K + x` by a
   fixed `x` is measurable.
 * `TopologicalSpace.NonemptyCompacts.measurable_map_shift`: the translate of an s-finite measure on
   the nonempty compact sets by `x` depends measurably on `x`.
-* `TopologicalSpace.NonemptyCompacts.shift_shift` and
-  `TopologicalSpace.NonemptyCompacts.shift_zero`: shifting by `y` and then by `x` is shifting by
-  `y + x`, and shifting by `0` does nothing.
-* `TopologicalSpace.NonemptyCompacts.shift_eq_map_constVAdd`: translating a nonempty compact set
-  is taking its image under a continuous affine translation.
 * `TopologicalSpace.NonemptyCompacts.center`, `TopologicalSpace.NonemptyCompacts.measurable_center`:
   the centring map `K ↦ K - c K` of a centre map `c`, measurable when `c` is.
 * `MeasureTheory.Measure.map_center_map_prod`: for a measurable centre map `c` with
@@ -139,31 +133,18 @@ namespace TopologicalSpace.NonemptyCompacts
 
 variable {E : Type*} [Add E] [TopologicalSpace E] [ContinuousAdd E]
 
-/-- The shift map `(x, K) ↦ K + x` on pairs of a point and a nonempty compact set. -/
-def shift (p : E × NonemptyCompacts E) : NonemptyCompacts E :=
-  p.2.map (· + p.1) (continuous_add_const p.1)
-
-/-- The defining formula of `NonemptyCompacts.shift`. -/
-theorem shift_def (p : E × NonemptyCompacts E) :
-    shift p = p.2.map (· + p.1) (continuous_add_const p.1) :=
-  (rfl)
-
-/-- The carrier of `shift (x, K)` is the image of `K` under `y ↦ y + x`. -/
-@[simp]
-theorem coe_shift (p : E × NonemptyCompacts E) :
-    (shift p : Set E) = (· + p.1) '' (p.2 : Set E) := by
-  rw [shift_def, coe_map]
-
 /-- The shift map is measurable when `E` has measurable open sets and `E` or the space of
 nonempty compact sets is second countable. -/
 theorem measurable_shift [MeasurableSpace E] [OpensMeasurableSpace E]
     [SecondCountableTopologyEither E (NonemptyCompacts E)] :
-    Measurable (shift : E × NonemptyCompacts E → NonemptyCompacts E) :=
-  measurable_snd.nonemptyCompacts_map (f := fun x y ↦ y + x) measurable_fst (by fun_prop)
+    Measurable (shift : E × NonemptyCompacts E → NonemptyCompacts E) := by
+  rw [funext shift_def]
+  exact measurable_snd.nonemptyCompacts_map (f := fun x y ↦ y + x) measurable_fst (by fun_prop)
 
 /-- The translation `K ↦ K + x` of nonempty compact sets by a fixed `x` is measurable. -/
 theorem measurable_shift_left (x : E) : Measurable fun K : NonemptyCompacts E ↦ shift (x, K) := by
   have : BorelSpace (NonemptyCompacts E) := TauCeti.borelSpace_nonemptyCompacts E
+  simp_rw [shift_def]
   exact (continuous_add_const x).nonemptyCompacts_map.measurable
 
 /-- For an s-finite measure `μ` on the nonempty compact sets, the translate of `μ` by `x` depends
@@ -175,33 +156,6 @@ theorem measurable_map_shift [MeasurableSpace E] [OpensMeasurableSpace E]
   refine Measure.measurable_of_measurable_coe _ fun A hA ↦ ?_
   simp_rw [Measure.map_apply (measurable_shift_left _) hA]
   exact measurable_measure_prodMk_left (measurable_shift hA)
-
-/-- Shifting by `y` and then by `x` is shifting by `y + x`. -/
-@[simp]
-theorem shift_shift {E : Type*} [AddSemigroup E] [TopologicalSpace E] [ContinuousAdd E] (x y : E)
-    (K : NonemptyCompacts E) : shift (x, shift (y, K)) = shift (y + x, K) := by
-  refine NonemptyCompacts.ext ?_
-  simp only [coe_shift, image_image, add_assoc]
-
-/-- Shifting by `0` does nothing. -/
-@[simp]
-theorem shift_zero {E : Type*} [AddZeroClass E] [TopologicalSpace E] [ContinuousAdd E]
-    (K : NonemptyCompacts E) : shift ((0 : E), K) = K := by
-  refine NonemptyCompacts.ext ?_
-  simp only [coe_shift, add_zero, image_id']
-
-/-- The translate `K + x` of a nonempty compact set is its image under the continuous affine
-equivalence `y ↦ x + y`. -/
-theorem shift_eq_map_constVAdd {k E : Type*} [Ring k] [AddCommGroup E] [Module k E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] (x : E) :
-    (fun K ↦ shift (x, K)) =
-      fun K : NonemptyCompacts E ↦ K.map (ContinuousAffineEquiv.constVAdd k E x)
-        (ContinuousAffineEquiv.constVAdd k E x).continuous := by
-  funext K
-  refine NonemptyCompacts.ext ?_
-  simp only [coe_shift, coe_map]
-  refine image_congr fun y _ ↦ ?_
-  simp [← ContinuousAffineEquiv.coe_coe, ContinuousAffineEquiv.constVAdd_coe, add_comm]
 
 section Center
 

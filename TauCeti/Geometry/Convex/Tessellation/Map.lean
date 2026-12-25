@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousAffineEquiv
 public import TauCeti.Geometry.Convex.Tessellation.Basic
-public import TauCeti.MeasureTheory.Constructions.BorelSpace.NonemptyCompacts
+public import TauCeti.Topology.Algebra.NonemptyCompacts
 
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.LinearAlgebra.AffineSpace.Span
@@ -116,13 +116,13 @@ variable [IsTopologicalAddGroup E]
 /-- The translate of a tessellation is a tessellation. -/
 theorem IsTessellation.image_shift {T : Set (NonemptyCompacts E)} (hT : IsTessellation T) (x : E) :
     IsTessellation ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) := by
-  rw [NonemptyCompacts.shift_eq_map_constVAdd (k := ℝ)]
+  simp_rw [NonemptyCompacts.shift_eq_map_constVAdd ℝ]
   exact hT.image_map _
 
 /-- The translate of a face-to-face set of cells is face-to-face. -/
 theorem IsFaceToFace.image_shift {T : Set (NonemptyCompacts E)} (hT : IsFaceToFace T) (x : E) :
     IsFaceToFace ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) := by
-  rw [NonemptyCompacts.shift_eq_map_constVAdd (k := ℝ)]
+  simp_rw [NonemptyCompacts.shift_eq_map_constVAdd ℝ]
   exact hT.image_map _
 
 end TauCeti

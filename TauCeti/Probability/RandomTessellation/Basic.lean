@@ -183,7 +183,7 @@ theorem faceMeasure_image_shift [IsTopologicalAddGroup E] (x : E) (k : ℕ)
     (T : Set (NonemptyCompacts E)) :
     faceMeasure k ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) =
       (faceMeasure k T).map fun K ↦ NonemptyCompacts.shift (x, K) := by
-  rw [NonemptyCompacts.shift_eq_map_constVAdd (k := ℝ), faceMeasure_image_map]
+  simp_rw [NonemptyCompacts.shift_eq_map_constVAdd ℝ, faceMeasure_image_map]
 
 /-- The top-dimensional face counting measure of a tessellation of a space of dimension `d` is the
 counting measure of its cells: its `d`-faces are its cells. -/
@@ -228,13 +228,9 @@ variable [IsTopologicalAddGroup E]
 
 /-- The translate of a random tessellation by a fixed vector is a random tessellation. -/
 theorem IsRandomTessellation.image_shift (hX : IsRandomTessellation P X) (x : E) :
-    IsRandomTessellation P fun ω ↦ (fun K ↦ NonemptyCompacts.shift (x, K)) '' X ω where
-  ae_isTessellation := hX.ae_isTessellation.mono fun _ h ↦ h.image_shift x
-  ae_isFaceToFace := hX.ae_isFaceToFace.mono fun _ h ↦ h.image_shift x
-  measurable_faceMeasure k := by
-    simp only [faceMeasure_image_shift]
-    exact (Measure.measurable_map _ (NonemptyCompacts.measurable_shift_left x)).comp
-      (hX.measurable_faceMeasure k)
+    IsRandomTessellation P fun ω ↦ (fun K ↦ NonemptyCompacts.shift (x, K)) '' X ω := by
+  simp_rw [NonemptyCompacts.shift_eq_map_constVAdd ℝ]
+  exact hX.image_map _
 
 /-- A random tessellation is stationary exactly when the law of its joint face counting measure
 `k ↦ faceMeasure k (X ω)` is invariant under translating every measure of the family. -/
