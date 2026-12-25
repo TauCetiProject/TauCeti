@@ -20,6 +20,8 @@ The respective stability polynomials agree with the exponential series through t
 and quadratic terms. Thus both families attain the bound in
 `TauCeti.ShuOsherForm.le_of_coeff_eq_inv_factorial`.
 
+`eulerSubsteps 1` is forward Euler, and `secondOrderEulerSubsteps 0` is Heun's method.
+
 These methods are described in Gottlieb, *On high order strong stability preserving Runge–Kutta
 and multi step time discretizations*, J. Sci. Comput. **25** (2005), 105–128, Section 2.3, p. 115.
 -/
@@ -179,6 +181,16 @@ theorem secondOrderEulerSubsteps_stabilityPolynomial (n : ℕ) :
       C (1 / (n + 2 : ℝ)) +
         C (1 - 1 / (n + 2 : ℝ)) * (1 + C (1 / (n + 1 : ℝ)) * X) ^ (n + 2) :=
   eulerWithFinalAverage_stabilityPolynomial _ _
+
+-- Heun's stability polynomial in expanded form.
+example : (secondOrderEulerSubsteps 0).stages (fun p ↦ X * p) 1 1 2 =
+    1 + X + C (1 / 2 : ℝ) * X ^ 2 := by
+  rw [secondOrderEulerSubsteps_stabilityPolynomial]
+  norm_num
+  have hhalf : C (1 / 2 : ℝ) + C (1 / 2 : ℝ) = 1 := by
+    rw [← map_add]
+    norm_num
+  linear_combination (1 + X) * hhalf
 
 private theorem eulerWithFinalAverage_coeff {s : ℕ} (r a : ℝ) (q : ℕ) :
     ((eulerWithFinalAverage s r a).stages (fun p ↦ X * p) 1 1 s).coeff q =
