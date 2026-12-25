@@ -27,6 +27,8 @@ Metropolis kernels are accept–reject kernels.
 ## Main results
 
 * `TauCeti.sum_acceptRejectMatrix`: every row of the accept–reject matrix sums to `1`.
+* `TauCeti.mul_one_sub_le_acceptRejectMatrix_apply_self`: the probability of staying at a state is
+  at least the rejected part of the proposal of any one state.
 * `TauCeti.acceptRejectKernel_eq_toKernel`: under the Markov hypotheses, the accept–reject kernel
   is `Matrix.rowStochastic.toKernel` of the positive part of its matrix.
 * `TauCeti.isMarkovKernel_acceptRejectKernel`: the accept–reject kernel is Markov.
@@ -84,6 +86,19 @@ theorem acceptRejectMatrix_nonneg {q : Matrix ι ι ℝ} {a : ι → ι → ℝ}
   refine add_nonneg (mul_nonneg (hq y) (ha₀ y)) ?_
   split_ifs
   exacts [sub_nonneg.mpr hrow, le_rfl]
+
+/-- For a nonnegative row of the proposal summing to at most `1` and an acceptance that is at most
+`1` on that row and nonnegative at `x`, the probability of staying at `x` is at least the rejected
+part `q x y * (1 - a x y)` of the proposal of any state `y`. -/
+theorem mul_one_sub_le_acceptRejectMatrix_apply_self {q : Matrix ι ι ℝ} {a : ι → ι → ℝ} {x : ι}
+    (hq : ∀ y, 0 ≤ q x y) (hq₁ : ∑ y, q x y ≤ 1) (ha₀ : 0 ≤ a x x) (ha₁ : ∀ y, a x y ≤ 1)
+    (y : ι) : q x y * (1 - a x y) ≤ acceptRejectMatrix q a x x := by
+  have hterm : q x y * (1 - a x y) ≤ ∑ z, q x z * (1 - a x z) :=
+    Finset.single_le_sum (f := fun z ↦ q x z * (1 - a x z))
+      (fun z _ ↦ mul_nonneg (hq z) (sub_nonneg.mpr (ha₁ z))) (Finset.mem_univ y)
+  simp only [mul_sub, mul_one, Finset.sum_sub_distrib] at hterm ⊢
+  rw [acceptRejectMatrix_apply_self]
+  linarith [mul_nonneg (hq x) ha₀]
 
 /-- For a nonnegative proposal whose rows sum to at most `1` and an acceptance with values in
 `[0, 1]`, the positive part of the accept–reject matrix is row-stochastic. -/
