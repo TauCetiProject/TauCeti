@@ -26,6 +26,9 @@ More generally, `Representation.isNoetherian_of_forall_notMem_exists_mul_mem` sh
 `K`-invariant is noetherian when every `g ∉ D` lies in one of finitely many double cosets
 `φ(H) * r i * K`.
 
+If the image of `φ` has finite index, the whole coinduced module is noetherian
+(`Representation.isNoetherian_coindV`).
+
 No topology, finiteness of stabilizers, or injectivity of `φ` is required. In particular the
 result applies before imposing smoothness on coinduced functions, and hence to spaces of smooth
 algebraic modular forms of character level.
@@ -105,6 +108,22 @@ theorem isNoetherian_of_forall_notMem_exists_mul_mem [Finite I] [IsNoetherian A 
     rw [← invariant g _ hk, mul_inv_cancel_left, equivariant]
   have h_ri : ι ψ₁ (r i) = ι ψ₂ (r i) := by simpa using congrFun hψ i
   rw [h_eval, h_eval, h_ri]
+
+/-- Coinduction along a homomorphism whose image has finite index preserves noetherian modules, and
+in particular finite-dimensional representations over a field. -/
+instance isNoetherian_coindV [φ.range.FiniteIndex] [IsNoetherian A V] :
+    IsNoetherian A (coindV φ ρ) := by
+  have : Finite (Quotient (QuotientGroup.rightRel φ.range)) :=
+    .of_equiv _ (QuotientGroup.quotientRightRelEquivQuotientLeftRel φ.range).symm
+  -- The representatives of the right cosets of the image meet every double coset of the trivial
+  -- subgroup.
+  refine isNoetherian_of_forall_notMem_exists_mul_mem (φ := φ) (ρ := ρ) (K := ⊥) (D := ∅)
+    (coindV φ ρ).subtype Subtype.val_injective (fun ψ ↦ ⟨ψ.property, by simp, by simp⟩)
+    (Quotient.out : Quotient (QuotientGroup.rightRel φ.range) → G) fun g _ ↦ ?_
+  obtain ⟨h, hh⟩ : g * (Quotient.mk'' g : Quotient (QuotientGroup.rightRel φ.range)).out⁻¹ ∈
+      φ.range :=
+    QuotientGroup.rightRel_apply.mp (Quotient.eq''.mp (Quotient.out_eq' _))
+  exact ⟨Quotient.mk'' g, h, by simp [hh]⟩
 
 end Separating
 
