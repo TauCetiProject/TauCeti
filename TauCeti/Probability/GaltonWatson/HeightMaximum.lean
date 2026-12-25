@@ -230,7 +230,7 @@ private theorem exists_mul_infinitePi_real_exists_lt_hittingAfter_le (hcrit : ν
   have hle : (infinitePi fun _ : ℕ ↦ ν).real {x | ∃ k : ℕ,
       k < Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 ∧ h ≤ forestHeight x k} ≤
         r * (1 - (pgf id ν)^[h] 0) := by
-    rw [measureReal_def, ← bgwForestLaw_exists_generationSize_ne_zero]
+    rw [measureReal_def, ← bgwForestLaw_exists_generationSize_ne_zero_eq_hittingAfter_forestHeight]
     refine ENNReal.toReal_le_of_le_ofReal (mul_nonneg r.cast_nonneg (hq h)) ?_
     rw [Set.ofPred_exists]
     refine (measure_iUnion_fintype_le _ _).trans ?_

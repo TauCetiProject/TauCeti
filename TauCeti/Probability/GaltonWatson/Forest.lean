@@ -45,9 +45,10 @@ vertices of a BGW forest.
 * `MeasureTheory.Measure.bgwForestLaw_exists_not_isFinite` and
   `MeasureTheory.Measure.bgwLaw_not_isFinite`: the probability of an infinite tree is that of a
   walk without first passage.
-* `MeasureTheory.Measure.bgwForestLaw_exists_generationSize_ne_zero` and
-  `MeasureTheory.Measure.bgwLaw_generationSize_ne_zero`: one of the trees, or the tree, reaches
-  generation `h` with the probability that the height process reaches `h` before the first passage.
+* `MeasureTheory.Measure.bgwForestLaw_exists_generationSize_ne_zero_eq_hittingAfter_forestHeight`
+  and `MeasureTheory.Measure.bgwLaw_generationSize_ne_zero_eq_hittingAfter_forestHeight`: one of
+  the trees, or the tree, reaches generation `h` with the probability that the height process
+  reaches `h` before the first passage.
 * `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_hittingAfter` and
   `MeasureTheory.Measure.bgwLaw_vertexCount_eq_hittingAfter`: the number of vertices has the law of
   the first-passage time.
@@ -175,7 +176,7 @@ omit [IsProbabilityMeasure ν] in
 /-- **The height of a BGW forest.** One of `r` independent BGW trees reaches generation `h` with the
 probability that the height process of an independent sequence of law `ν` reaches `h` before its
 walk first equals `-r`. The trees may be infinite, and the walk may never equal `-r`. -/
-theorem bgwForestLaw_exists_generationSize_ne_zero (r h : ℕ) :
+theorem bgwForestLaw_exists_generationSize_ne_zero_eq_hittingAfter_forestHeight (r h : ℕ) :
     bgwForestLaw ν r {F | ∃ i, (F i).generationSize h ≠ 0} =
       infinitePi (fun _ : ℕ ↦ ν)
         {x | ∃ k : ℕ, k < Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 ∧
@@ -219,12 +220,12 @@ omit [IsProbabilityMeasure ν] in
 /-- **The height of a BGW tree.** The BGW tree reaches generation `h` with the probability that the
 height process of an independent sequence of law `ν` reaches `h` before its walk first equals `-1`.
 The tree may be infinite, and the walk may never equal `-1`. -/
-theorem bgwLaw_generationSize_ne_zero (h : ℕ) :
+theorem bgwLaw_generationSize_ne_zero_eq_hittingAfter_forestHeight (h : ℕ) :
     bgwLaw ν {T | T.generationSize h ≠ 0} =
       infinitePi (fun _ : ℕ ↦ ν)
         {x | ∃ k : ℕ, k < Function.hittingAfter (forestWalk x) {-1} 0 ∧ h ≤ forestHeight x k} := by
   rw [← bgwForestLaw_one_preimage]
-  simpa using bgwForestLaw_exists_generationSize_ne_zero ν 1 h
+  simpa using bgwForestLaw_exists_generationSize_ne_zero_eq_hittingAfter_forestHeight ν 1 h
 
 /-! ### The number of vertices -/
 

@@ -104,7 +104,7 @@ example (ν : Measure ℕ) [IsProbabilityMeasure ν] :
   have h : {T : LocallyFiniteTree | T.generationSize 1 ≠ 0} = rootDegree ⁻¹' {0}ᶜ := by
     ext T
     simp
-  rw [← bgwLaw_generationSize_ne_zero, h,
+  rw [← bgwLaw_generationSize_ne_zero_eq_hittingAfter_forestHeight, h,
     ← map_apply measurable_rootDegree (measurableSet_singleton 0).compl, map_rootDegree_bgwLaw,
     prob_compl_eq_one_sub (measurableSet_singleton 0)]
 
