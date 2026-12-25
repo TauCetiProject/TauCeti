@@ -27,6 +27,10 @@ An injective coefficient map `f : R →+* S` preserves the multiplicity of every
 `X - C a` (`Polynomial.multiplicity_X_sub_C_map`), in particular of `X`
 (`Polynomial.multiplicity_X_map`).
 
+If a coefficient map `f` kills only multiples of `m`, then a polynomial whose image under `f` is
+zero is divisible by `C m` (`Polynomial.C_dvd_of_map_eq_zero`). If `f` kills exactly the multiples
+of `m`, the converse also holds (`Polynomial.C_dvd_iff_map_hom_eq_zero`).
+
 For a surjective coefficient map `f` whose kernel consists of the multiples of `m`, two polynomials
 have coprime images exactly when they satisfy a Bézout relation modulo `m`
 (`Polynomial.isCoprime_map_iff_exists_C_dvd`).
@@ -81,17 +85,28 @@ theorem multiplicity_X_map (hf : Function.Injective f) (p : R[X]) :
 
 end Multiplicity
 
+/-- If every element of the kernel of `f : R →+* S` is divisible by `m`, then every polynomial
+killed by `f` coefficientwise is divisible by `C m`. -/
+theorem C_dvd_of_map_eq_zero {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S} {m : R}
+    (hm : ∀ a, f a = 0 → m ∣ a) {p : R[X]} (hp : p.map f = 0) : C m ∣ p :=
+  (C_dvd_iff_dvd_coeff _ _).mpr fun i ↦ hm _ (by rw [← coeff_map, hp, coeff_zero])
+
+/-- If the kernel of `f : R →+* S` consists of the multiples of `m`, then the polynomials killed by
+`f` coefficientwise are the multiples of `C m`. This is the analogue for `Polynomial` of
+`MvPolynomial.C_dvd_iff_map_hom_eq_zero`. -/
+theorem C_dvd_iff_map_hom_eq_zero {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S} {m : R}
+    (hm : ∀ a, f a = 0 ↔ m ∣ a) {p : R[X]} : C m ∣ p ↔ p.map f = 0 := by
+  refine ⟨?_, C_dvd_of_map_eq_zero fun a ↦ (hm a).mp⟩
+  rintro ⟨q, rfl⟩
+  simp [(hm m).mpr dvd_rfl]
+
 /-- Let `f : R →+* S` be surjective, with the multiples of `m` as its kernel. The images of `g` and
 `h` in `S[X]` are coprime exactly when `s g + t h ≡ 1` modulo `m` for some `s` and `t`. -/
 theorem isCoprime_map_iff_exists_C_dvd {R S : Type*} [Ring R] [CommRing S] {f : R →+* S}
     (hf : Function.Surjective f) {m : R} (hm : ∀ a, f a = 0 ↔ m ∣ a) {g h : R[X]} :
     IsCoprime (g.map f) (h.map f) ↔ ∃ s t : R[X], C m ∣ s * g + t * h - 1 := by
   have hdvd (p : R[X]) : C m ∣ p - 1 ↔ p.map f = 1 := by
-    have h0 : C m ∣ p - 1 ↔ (p - 1).map f = 0 := by
-      -- `Polynomial.ext_iff` is deprecated in favour of `AddMonoidAlgebra.ext_iff`
-      simp only [C_dvd_iff_dvd_coeff, AddMonoidAlgebra.ext_iff, DFunLike.ext_iff, coeff_map,
-        coeff_zero, hm]
-    rw [h0, Polynomial.map_sub, Polynomial.map_one, sub_eq_zero]
+    rw [C_dvd_iff_map_hom_eq_zero hm, Polynomial.map_sub, Polynomial.map_one, sub_eq_zero]
   simp only [IsCoprime, hdvd, Polynomial.map_add, Polynomial.map_mul,
     (map_surjective f hf).exists]
 
