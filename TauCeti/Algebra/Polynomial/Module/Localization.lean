@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import TauCeti.Algebra.Module.LocalizedModule.Coprime
-import Mathlib.RingTheory.Coprime.Lemmas
 import TauCeti.Algebra.Polynomial.RingDivision
 
 /-!
@@ -19,9 +18,6 @@ must be killed by a denominator. The projection to the chosen module, when surje
 is then a localization map. Its kernel is the image of multiplication by the corresponding
 linear polynomial. Away from all the points, the localized module vanishes.
 
-For a higher order jet, a product annihilator criterion identifies the localization with
-the quotient by a power of the linear factor, without assuming a diagonal action.
-
 These criteria apply to finite quotients of lattices with a diagonal coordinate action.
 Over a field, localization at a rational point selects its summand. Over a general base
 ring, unit differences suffice even in the presence of nilpotents.
@@ -31,24 +27,6 @@ public section
 
 open Polynomial
 open scoped Pointwise
-
-namespace Polynomial
-
-variable {R : Type*} [CommRing R] {r : R} {p : R[X]}
-
-/-- If denominators evaluate to units at `r`, reduction to the order-`n` jet realizes
-localization precisely when every vector is killed by the product of the jet factor
-and some denominator. This allows nilpotent action of `X - C r` on the localized module. -/
-theorem isLocalizedModule_mkQ_X_sub_C_pow_smul_top_iff
-    {M : Type*} [AddCommGroup M] [Module R[X] M] (S : Submonoid R[X])
-    (hu : ∀ p ∈ S, IsUnit (p.eval r)) (n : ℕ) :
-    IsLocalizedModule S ((X - C r) ^ n • (⊤ : Submodule R[X] M)).mkQ ↔
-      ∀ x : M, ∃ s ∈ S, (s * (X - C r) ^ n) • x = 0 :=
-  IsLocalizedModule.mkQ_smul_top_iff_of_isCoprime S fun _ hs ↦
-    ((isCoprime_X_sub_C_iff_isUnit_eval _).mpr (hu _ hs)).symm.pow_right
-
-end Polynomial
-
 
 namespace Module.AEval
 
