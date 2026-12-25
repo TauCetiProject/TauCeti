@@ -18,8 +18,8 @@ import TauCeti.MeasureTheory.Integral.NormRpow
 /-!
 # Rellich's inequality
 
-Let `E` be a real inner product space of finite dimension `n`, with an additive Haar measure, and
-let `u` be a compactly supported real `C²` function on `E`. Rellich's inequality is
+Let `E` be a real inner product space of finite dimension `n ≥ 4`, with an additive Haar measure,
+and let `u` be a compactly supported real `C²` function on `E`. Rellich's inequality is
 
 `(n (n - 4) / 4)² ∫ u² / ‖x‖⁴ ≤ ∫ (Δu)²`.
 
@@ -119,14 +119,6 @@ private theorem tendsto_laplacian_inv_norm_sq_add {x : E} (hx : x ≠ 0) :
 
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {u : E → ℝ}
 
-/-- A continuous compactly supported function divided by `‖x‖ ^ m` is integrable when `m` is less
-than the dimension. -/
-private theorem integrable_div_norm_pow {m : ℕ} (hm : m < finrank ℝ E) {g : E → ℝ}
-    (hg : Continuous g) (hgc : HasCompactSupport g) : Integrable (fun x ↦ g x / ‖x‖ ^ m) μ := by
-  refine (integrable_norm_rpow_smul (mu := μ) (s := -(m : ℝ))
-    (neg_lt_neg (by exact_mod_cast hm)) hg hgc).congr (.of_forall fun x ↦ ?_)
-  simp [Real.rpow_neg, div_eq_inv_mul]
-
 /-- For continuous compactly supported `u` in dimension at least five, `u² / ‖x‖⁴` is
 integrable. -/
 private theorem integrable_sq_div_norm_pow_four (hn : 5 ≤ finrank ℝ E) (hu : Continuous u)
@@ -193,8 +185,7 @@ theorem integral_norm_gradient_sq_div_norm_sq_eq (hn : 5 ≤ finrank ℝ E) (hu 
       -(∫ x, u x * Δ u x / ‖x‖ ^ 2 ∂μ) - (finrank ℝ E - 4) * ∫ x, u x ^ 2 / ‖x‖ ^ 4 ∂μ := by
   have hgu : Continuous (∇ u) := (hu.of_le one_le_two).continuous_gradient one_ne_zero
   have hA := tendsto_integral_inv_norm_sq_add_mul (μ := μ) (g := fun x ↦ ‖∇ u x‖ ^ 2) (by omega)
-    (hgu.norm.pow 2) <|
-      hc.mono' (Function.support_subset_iff'.2 fun x hx ↦ by simp [gradient_of_notMem_tsupport hx])
+    (hgu.norm.pow 2) (hc.gradient.comp_left (g := fun v : E ↦ ‖v‖ ^ 2) (by simp))
   have hB := tendsto_integral_inv_norm_sq_add_mul (μ := μ) (g := fun x ↦ u x * Δ u x) (by omega)
     (hu.continuous.mul hu.continuous_laplacian) hc.mul_right
   have hC := tendsto_integral_sq_mul_laplacian_inv_norm_sq_add (μ := μ) hn hu.continuous hc

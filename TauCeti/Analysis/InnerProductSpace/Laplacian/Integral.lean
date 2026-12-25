@@ -38,7 +38,7 @@ for `log g`: the energy density `‖∇g‖² / g` is integrable
 (`TauCeti.integrable_norm_gradient_sq_div`) and `∫ ‖∇g‖² / g = ∫ (1 - g) Δ log g`
 (`TauCeti.integral_norm_gradient_sq_div_eq`).
 
-Applied twice, Green's first identity gives the weighted energy identity
+The integration-by-parts identities below also give the weighted energy identity
 `∫ ρ ‖∇u‖² = (∫ u² Δρ) / 2 - ∫ ρ u Δu` for a compactly supported `C²` function `u` and a weight
 `ρ` that is `C²` near its support (`TauCeti.integral_mul_norm_gradient_sq_eq`).
 
@@ -114,59 +114,6 @@ theorem integral_inner_gradient_eq_neg_integral_mul_laplacian {u v : E → ℝ}
     (ContinuousLinearMap.mul ℝ ℝ) hu hv hvc
   simp only [ContinuousLinearMap.mul_apply'] at h
   simp_rw [hinner, mul_comm (v _), h, neg_neg]
-
-/-- **The weighted energy identity.** For a compactly supported `C²` function `u` and a weight `ρ`
-that is `C²` at every point of the support of `u`,
-`∫ ρ ‖∇u‖² = (∫ u² Δρ) / 2 - ∫ ρ u Δu`. The weight may have any sign, and nothing is assumed about
-it away from the support of `u`. -/
-theorem integral_mul_norm_gradient_sq_eq {u ρ : E → ℝ} (hu : ContDiff ℝ 2 u)
-    (hc : HasCompactSupport u) (hρ : ∀ x ∈ tsupport u, ContDiffAt ℝ 2 ρ x) :
-    ∫ x, ρ x * ‖∇ u x‖ ^ 2 ∂μ =
-      (∫ x, u x ^ 2 * Δ ρ x ∂μ) / 2 - ∫ x, ρ x * u x * Δ u x ∂μ := by
-  -- Replace `ρ` by a globally `C²` weight agreeing with it near the support of `u`.
-  obtain ⟨σ, hσ, -, hσρ⟩ := hc.isCompact.exists_contDiff_eventuallyEq 2 hρ
-  have h₁ (x : E) : ρ x * ‖∇ u x‖ ^ 2 = σ x * ‖∇ u x‖ ^ 2 := by
-    by_cases hx : x ∈ tsupport u
-    · rw [(hσρ x hx).eq_of_nhds]
-    · simp [gradient_of_notMem_tsupport hx]
-  have h₂ (x : E) : u x ^ 2 * Δ ρ x = u x * u x * Δ σ x := by
-    by_cases hx : x ∈ tsupport u
-    · rw [(InnerProductSpace.laplacian_congr_nhds (hσρ x hx)).self_of_nhds, sq]
-    · simp [image_eq_zero_of_notMem_tsupport hx]
-  have h₃ (x : E) : ρ x * u x * Δ u x = σ x * u x * Δ u x := by
-    by_cases hx : x ∈ tsupport u
-    · rw [(hσρ x hx).eq_of_nhds]
-    · simp [image_eq_zero_of_notMem_tsupport hx]
-  simp_rw [h₁, h₂, h₃]
-  have hu₁ : ContDiff ℝ 1 u := hu.of_le one_le_two
-  have hσ₁ : ContDiff ℝ 1 σ := hσ.of_le one_le_two
-  -- Green's first identity for the pairs `(u, σ u)` and `(σ, u²)`.
-  have hA := integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := μ) (u := u)
-    (v := fun x ↦ σ x * u x) (fun x _ ↦ hu.contDiffAt) (hσ₁.mul hu₁) hc.mul_left
-  have hB := integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := μ) (u := σ)
-    (v := fun x ↦ u x * u x) (fun x _ ↦ hσ.contDiffAt) (hu₁.mul hu₁) hc.mul_left
-  have hdu := hu₁.differentiable one_ne_zero
-  have hpA (x : E) : ⟪∇ u x, ∇ (fun y ↦ σ y * u y) x⟫_ℝ =
-      σ x * ‖∇ u x‖ ^ 2 + u x * ⟪∇ σ x, ∇ u x⟫_ℝ := by
-    rw [gradient_fun_mul (hσ₁.differentiable one_ne_zero x) (hdu x), inner_add_right,
-      inner_smul_right, inner_smul_right, real_inner_self_eq_norm_sq, real_inner_comm]
-    simp
-  have hpB (x : E) : ⟪∇ σ x, ∇ (fun y ↦ u y * u y) x⟫_ℝ = 2 * (u x * ⟪∇ σ x, ∇ u x⟫_ℝ) := by
-    rw [gradient_fun_mul (hdu x) (hdu x), inner_add_right, inner_smul_right]
-    simp only [conj_trivial]
-    ring
-  have hgu := hu₁.continuous_gradient one_ne_zero
-  have hgσ := hσ₁.continuous_gradient one_ne_zero
-  have hi₁ : Integrable (fun x ↦ σ x * ‖∇ u x‖ ^ 2) μ :=
-    (hσ.continuous.mul (hgu.norm.pow 2)).integrable_of_hasCompactSupport <|
-      hc.mono' (Function.support_subset_iff'.2 fun x hx ↦ by simp [gradient_of_notMem_tsupport hx])
-  have hi₂ : Integrable (fun x ↦ u x * ⟪∇ σ x, ∇ u x⟫_ℝ) μ :=
-    (hu.continuous.mul (hgσ.inner hgu)).integrable_of_hasCompactSupport hc.mul_right
-  simp_rw [hpA] at hA
-  simp_rw [hpB] at hB
-  rw [integral_add hi₁ hi₂] at hA
-  rw [integral_const_mul] at hB
-  linarith
 
 /-- Closing step of the coordinatewise integration-by-parts arguments below: if two integrands
 are finite sums of integrable terms whose integrals are pairwise negatives, then so are their
@@ -406,6 +353,40 @@ theorem integral_mul_laplacian_sub_mul_laplacian {f p h : E → ℝ}
   have hadd : ∫ x, h x * (⟪∇ p x, ∇ f x⟫_ℝ + p x * Δ f x) ∂μ =
       ∫ x, h x * ⟪∇ p x, ∇ f x⟫_ℝ ∂μ + ∫ x, h x * p x * Δ f x ∂μ := by
     simpa only [mul_add, mul_assoc] using integral_add hintA hintC
+  linarith
+
+/-- **The weighted energy identity.** For a compactly supported `C²` function `u` and a weight `ρ`
+that is `C²` at every point of the support of `u`,
+`∫ ρ ‖∇u‖² = (∫ u² Δρ) / 2 - ∫ ρ u Δu`. The weight may have any sign, and nothing is assumed about
+it away from the support of `u`. -/
+theorem integral_mul_norm_gradient_sq_eq {u ρ : E → ℝ} (hu : ContDiff ℝ 2 u)
+    (hc : HasCompactSupport u) (hρ : ∀ x ∈ tsupport u, ContDiffAt ℝ 2 ρ x) :
+    ∫ x, ρ x * ‖∇ u x‖ ^ 2 ∂μ =
+      (∫ x, u x ^ 2 * Δ ρ x ∂μ) / 2 - ∫ x, ρ x * u x * Δ u x ∂μ := by
+  have hA := integral_mul_inner_gradient_eq_neg_integral_mul (μ := μ) (p := ρ) (h := u)
+    (fun x hx ↦ (hρ x hx).of_le one_le_two) (fun x _ ↦ hu.contDiffAt.of_le one_le_two) hu hc
+  have hB := integral_mul_laplacian_sub_mul_laplacian (μ := μ) (p := ρ) (h := u) hρ
+    (fun x _ ↦ hu.contDiffAt) hu hc
+  -- Every integrand is `u` times a function that is continuous on the support of `u`.
+  have hint {g : E → ℝ} (hg : ContinuousOn g (tsupport u)) : Integrable (fun x ↦ u x * g x) μ :=
+    hu.continuous.integrable_mul_of_continuousOn hc subset_rfl hg
+  have hρc : ContinuousOn ρ (tsupport u) := fun x hx ↦ (hρ x hx).continuousAt.continuousWithinAt
+  have hi₁ : Integrable (fun x ↦ u x * ⟪∇ ρ x, ∇ u x⟫_ℝ) μ :=
+    hint <| ContinuousOn.inner (fun x hx ↦
+      ((hρ x hx).gradient_right (m := 0) (by norm_num)).continuousAt.continuousWithinAt)
+      ((hu.of_le one_le_two).continuous_gradient one_ne_zero).continuousOn
+  have hi₂ : Integrable (fun x ↦ u x * (ρ x * Δ u x)) μ :=
+    hint (hρc.mul hu.continuous_laplacian.continuousOn)
+  have hi₃ : Integrable (fun x ↦ u x * (Δ ρ x * u x)) μ :=
+    hint <| ContinuousOn.mul (fun x hx ↦ (hρ x hx).continuousAt_laplacian.continuousWithinAt)
+      hu.continuous.continuousOn
+  simp only [mul_add, real_inner_self_eq_norm_sq] at hA
+  simp only [mul_sub, mul_assoc] at hB
+  rw [integral_add hi₁ hi₂] at hA
+  rw [integral_sub hi₃ hi₂] at hB
+  have h₁ (x : E) : u x ^ 2 * Δ ρ x = u x * (Δ ρ x * u x) := by ring
+  have h₂ (x : E) : ρ x * u x * Δ u x = u x * (ρ x * Δ u x) := by ring
+  simp_rw [h₁, h₂]
   linarith
 
 /-- On a ball, the Laplacian of a `C²` function plus an integrable function is integrable. -/
