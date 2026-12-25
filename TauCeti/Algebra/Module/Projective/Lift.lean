@@ -10,10 +10,12 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Ideal.Span
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Module.LinearMap.EndQuotient
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Idempotent
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
@@ -67,6 +69,8 @@ is, because the lift of `M ⧸ r M` maps isomorphically onto `M`.
   `I`-adically complete commutative ring.
 * `Module.finite_and_projective_of_quotient_smul_top`: over an `(r)`-adically complete ring, a
   separated module without `r`-torsion is finite projective when its reduction is.
+* `LinearMap.bijective_of_baseChange_bijective`: a map to a projective module is bijective if its
+  base change along a surjective ring map with nilpotent kernel is bijective.
 
 ## References
 
@@ -270,3 +274,29 @@ theorem Module.finite_and_projective_of_quotient_smul_top {R : Type*} [CommRing 
     rwa [← hker, LinearMap.mem_ker, ← hg, LinearMap.comp_apply, Submodule.mkQ_apply,
       Submodule.Quotient.mk_eq_zero]
   exact ⟨.of_surjective g hsurj, .of_equiv (LinearEquiv.ofBijective g ⟨hinj, hsurj⟩)⟩
+
+open TensorProduct in
+/-- **Isomorphisms are detected along a nilpotent reduction.** Let `R → S` be a surjective map of
+commutative rings with nilpotent kernel. A linear map to a projective `R`-module is bijective if
+its base change to `S` is. This is `Ideal.bijective_of_mapQ_bijective`, with `M ⧸ I M` written as
+`S ⊗[R] M`. -/
+theorem LinearMap.bijective_of_baseChange_bijective {R S M N : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [Module.Projective R N] (hS : Function.Surjective (algebraMap R S))
+    (hker : IsNilpotent (RingHom.ker (algebraMap R S))) (f : M →ₗ[R] N)
+    (hf : Function.Bijective (f.baseChange S)) : Function.Bijective f := by
+  have hN (y : N) : (1 : S) ⊗ₜ[R] y = 0 ↔ y ∈ RingHom.ker (algebraMap R S) • (⊤ : Submodule R N) :=
+    SetLike.ext_iff.mp (TensorProduct.ker_mk_one_of_surjective hS) y
+  refine Ideal.bijective_of_mapQ_bijective _ hker f
+    ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun y ↦ ?_⟩
+  · induction x using Submodule.Quotient.induction_on with | _ x
+    rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero, ← hN, ← LinearMap.baseChange_tmul,
+      map_eq_zero_iff _ hf.injective] at hx
+    exact (Submodule.Quotient.mk_eq_zero _).mpr
+      ((SetLike.ext_iff.mp (TensorProduct.ker_mk_one_of_surjective hS) x).mp hx)
+  · induction y using Submodule.Quotient.induction_on with | _ y
+    obtain ⟨t, ht⟩ := hf.surjective (1 ⊗ₜ y)
+    obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective R M S hS t
+    refine ⟨Submodule.Quotient.mk x, (Submodule.Quotient.eq _).mpr ((hN _).mp ?_)⟩
+    rw [TensorProduct.tmul_sub, sub_eq_zero, ← ht, TensorProduct.mk_apply,
+      LinearMap.baseChange_tmul]
