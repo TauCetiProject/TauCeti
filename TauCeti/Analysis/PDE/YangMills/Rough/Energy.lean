@@ -47,8 +47,8 @@ under the dilations `A ↦ c A(c ·)`; in dimension `d` a dilation multiplies it
 * `TauCeti.CompactMatrixStructureGroup.IsFiniteEnergyPotential`: finite-energy potentials, which
   are the rough potentials with square integrable curvature
   (`TauCeti.CompactMatrixStructureGroup.isFiniteEnergyPotential_iff`).
-* `CompactMatrixStructureGroup.HasCurvatureOn.memLpLoc_sqrt_half_bilinearHilbertSchmidtEnergy`:
-  `|F|` is in `L^{d/2}_loc` for a rough potential.
+* `HasCurvatureOn.memLpLoc_sqrt_half_bilinearHilbertSchmidtEnergy`, in the namespace
+  `TauCeti.CompactMatrixStructureGroup`: `|F|` is in `L^{d/2}_loc` for a rough potential.
 * `TauCeti.CompactMatrixStructureGroup.energy_dilate`: the scaling of the energy.
 * `TauCeti.CompactMatrixStructureGroup.energy_Ad`: invariance under constant gauge
   transformations.
