@@ -250,10 +250,12 @@ theorem isBinomialPoset_finset (α : Type*) [DecidableEq α] [Infinite α] :
   have hatoms : {u ∈ Icc s t | s ⋖ u} = {u ∈ t.powersetCard (#s + 1) | s ⊆ u} := by
     ext u
     simp only [mem_filter, mem_Icc, mem_powersetCard]
-    exact ⟨fun ⟨⟨_, hut⟩, h⟩ ↦ ⟨⟨hut, h.grade_eq_add_one⟩, h.le⟩,
-      fun ⟨⟨hut, hu⟩, hsu⟩ ↦ ⟨⟨hsu, hut⟩, hsu.covBy_iff_grade_eq_add_one.2 hu⟩⟩
+    exact ⟨fun ⟨⟨_, hut⟩, h⟩ ↦
+        ⟨⟨hut, by simpa only [Finset.grade_eq] using h.grade_eq_add_one⟩, h.le⟩,
+      fun ⟨⟨hut, hu⟩, hsu⟩ ↦ ⟨⟨hsu, hut⟩,
+        hsu.covBy_iff_grade_eq_add_one.2 (by simpa only [Finset.grade_eq] using hu)⟩⟩
   rw [hatoms, card_filter_powersetCard_subset _ _ _ hst.le (Nat.le_add_right _ 1),
-    Nat.add_sub_cancel_left, Nat.choose_one_right]
+    Nat.add_sub_cancel_left, Nat.choose_one_right, Finset.grade_eq, Finset.grade_eq]
   exact Nat.mul_factorial_pred (Nat.sub_pos_of_lt (card_lt_card hst)).ne'
 
 /-- For `k ≠ 0`, the Veronese subposet `P^(k)` of a binomial poset with factorial function `B` is a
