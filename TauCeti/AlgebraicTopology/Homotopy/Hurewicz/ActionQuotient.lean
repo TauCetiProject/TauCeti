@@ -27,9 +27,11 @@ from the quotient by that subgroup (`TauCeti.RelHomotopyGroup.hurewiczActionQuot
 There is no assumption on the fundamental groups of `B` and `Y`.
 
 The proof of injectivity uses the homology of `(Y, B)` only to know that a relative cube is a
-boundary modulo chains of `B`. So it also shows, for spaces in any universe and without
-connectedness assumptions, that the elements `(γ • a) * a⁻¹` generate all of `πₙ(Y, B, b)` when
-`Hₙ(Y, B; ℤ) = 0` (`TauCeti.RelHomotopyGroup.actionSubgroup_eq_top_of_isZero_singularHomology`).
+boundary modulo chains of `B`. So it also shows, for spaces in any universe, that the elements
+`(γ • a) * a⁻¹` generate all of `πₙ(Y, B, b)` when the sets `πₖ(Y, B, b)` are trivial for
+`0 < k < n` and `Hₙ(Y, B; ℤ) = 0`
+(`TauCeti.RelHomotopyGroup.actionSubgroup_eq_top_of_isZero_singularHomology`). This does not assume
+that `B` is path connected or that it meets every path component of `Y`.
 
 In particular the relative Hurewicz map is injective exactly when `π₁(B, b)` acts trivially on
 `πₙ(Y, B, b)` (`TauCeti.RelHomotopyGroup.injective_hurewicz_iff_transport_eq`), for instance when
