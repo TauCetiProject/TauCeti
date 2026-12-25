@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Basic
 
 /-!
 # The canonical map of a closed subgroup is a Galois map

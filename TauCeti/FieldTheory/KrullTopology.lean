@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.FieldTheory.KrullTopology
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
@@ -39,6 +40,8 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 
 ## Main results
 
+* `krullTopology.instNonarchimedeanGroup`: the open subgroups of `Gal(L/K)` form a basis of
+  neighbourhoods of `1`.
 * `IsIntegral.isLocallyConstant_apply`: for `x` integral over `K`, the orbit map
   `σ ↦ σ x` on `Gal(L/K)` is locally constant.
 * `Matrix.isLocallyConstant_map`: the orbit map of a finite matrix with integral entries is
@@ -94,6 +97,13 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 public section
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+
+/-- The Galois group of any field extension is a nonarchimedean group for the Krull topology: the
+fixing subgroups of the finite subextensions are open and form a basis of neighbourhoods of `1`. -/
+instance krullTopology.instNonarchimedeanGroup : NonarchimedeanGroup Gal(L/K) where
+  is_nonarchimedean U hU :=
+    have ⟨E, _, hE⟩ := (krullTopology_mem_nhds_one_iff K L U).mp hU
+    ⟨⟨E.fixingSubgroup, E.fixingSubgroup_isOpen⟩, hE⟩
 
 open scoped IntermediateField Pointwise Topology in
 /-- The orbit map of an integral element is locally constant for the Krull topology.
