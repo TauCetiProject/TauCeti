@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
 public import TauCeti.RingTheory.StrictHenselization.ResidueField
 import TauCeti.Algebra.Bialgebra.BaseChange
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 import TauCeti.RingTheory.Smooth.StrictHenselianPoint
 import TauCeti.RingTheory.StrictHenselization.DiscreteValuationRing
@@ -30,10 +29,11 @@ is the group `𝒢(O)` of integral points. In general take for `B` a strict hens
 and for `L` its fraction field `K^sh`.
 
 The coordinate algebra of `𝒢` is itself determined by the points: `O[𝒢]` consists of the functions
-`h` on `G` with `h(𝒢(B)) ⊆ B`. The statement about algebras, without group structures, is
-`TauCeti.IsStrictlyHenselianLocalRing.existsUnique_map_eq_iff_forall_algHom`. A map of coordinate
-algebras whose scalar extension to `K` is a Hopf map is itself a Hopf map
-(`BialgHom.ofBaseChange`).
+`h` on `G` with `h(𝒢(B)) ⊆ B`. For algebras, without group structures, this is
+`TauCeti.IsStrictlyHenselianLocalRing.mem_range_includeRight_iff_forall_algHom`, and the extension
+principle is `TauCeti.IsStrictlyHenselianLocalRing.existsUnique_map_eq_iff_forall_algHom`. The
+latter applies to groups because a map of coordinate algebras whose scalar extension to `K` is a
+Hopf map is itself a Hopf map (`BialgHom.ofBaseChange`).
 
 ## Main results
 
@@ -67,54 +67,6 @@ open CategoryTheory IsLocalRing TensorProduct
 namespace TauCeti.IntegralModel
 
 universe u
-
-section Subalgebra
-
-variable {O K : Type*} [CommRing O] [CommRing K] [Algebra O K] [FaithfulSMul O K]
-
-/-- If `O → K` is injective, the image in `K` of a strictly henselian local ring `O` is strictly
-henselian. -/
-private theorem isStrictlyHenselianLocalRing_bot [IsStrictlyHenselianLocalRing O] :
-    IsStrictlyHenselianLocalRing (⊥ : Subalgebra O K) :=
-  (Algebra.ofId O K).isStrictlyHenselianLocalRing_range (FaithfulSMul.algebraMap_injective O K)
-
-/-- If `O → K` is injective, the map from `O` to its image in `K` is local. -/
-private theorem isLocalHom_algebraMap_bot : IsLocalHom (algebraMap O (⊥ : Subalgebra O K)) :=
-  have : IsLocalHom (algebraMap O O) := ⟨fun _ h ↦ h⟩
-  (Algebra.ofId O K).isLocalHom_algebraMap_range (FaithfulSMul.algebraMap_injective O K)
-
-end Subalgebra
-
-/-- Let `O^sh` be the strict henselization of a discrete valuation ring `O` with fraction field `K`,
-and `L` a nontrivial `K`-algebra that is compatibly an `O^sh`-algebra. Then `O^sh → L` is injective,
-its image is strictly henselian, and the map from `O` to the image is local. -/
-private theorem isStrictlyHenselianLocalRing_range_and_isLocalHom {O : Type u} [CommRing O]
-    [IsDomain O] [IsDiscreteValuationRing O] (K : Type*) [Field K] [Algebra O K]
-    [IsFractionRing O K] (Ω : Type u) [Field Ω] [Algebra O Ω] [Algebra (ResidueField O) Ω]
-    [IsScalarTower O (ResidueField O) Ω] [IsSepClosure (ResidueField O) Ω]
-    (L : Type*) [CommRing L] [Nontrivial L] [Algebra K L] [Algebra O L] [IsScalarTower O K L]
-    [Algebra (StrictHenselization.algebra O Ω) L]
-    [IsScalarTower O (StrictHenselization.algebra O Ω) L] :
-    IsStrictlyHenselianLocalRing
-        (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L).range ∧
-      IsLocalHom (algebraMap O
-        (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L).range) := by
-  have : IsLocalHom (algebraMap O Ω) := by
-    rw [IsScalarTower.algebraMap_eq O (ResidueField O) Ω, ResidueField.algebraMap_eq]
-    infer_instance
-  have hinj : Function.Injective
-      (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L) := by
-    -- A uniformizer `ϖ` of `O` is one of `O^sh`, and it is invertible in `L`.
-    obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-    have hϖL : IsUnit (algebraMap O L ϖ) := by
-      rw [IsScalarTower.algebraMap_apply O K L]
-      exact (IsUnit.mk0 _ (by simpa using hϖ.ne_zero)).map (algebraMap K L)
-    refine TauCeti.IsDiscreteValuationRing.injective_of_not_isNilpotent_map _
-      (StrictHenselization.irreducible_algebraMap O Ω hϖ) ?_
-    rw [AlgHom.commutes]
-    exact hϖL.not_isNilpotent
-  exact ⟨AlgHom.isStrictlyHenselianLocalRing_range _ hinj,
-    AlgHom.isLocalHom_algebraMap_range _ hinj⟩
 
 variable {O K : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Field K]
   [Algebra O K] [IsFractionRing O K]
@@ -171,8 +123,6 @@ theorem extend_iff [IsStrictlyHenselianLocalRing O]
     (∃! F : A' ⟶ A, FiniteTypeCommHopfAlgCat.baseChangeMap (K := K) F = f) ↔
       ∀ g ∈ integralPoints O K A,
         BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom f) g ∈ integralPoints O K A' := by
-  have := isStrictlyHenselianLocalRing_bot (O := O) (K := K)
-  have := isLocalHom_algebraMap_bot (O := O) (K := K)
   rw [existsUnique_baseChangeMap_eq_iff (⊥ : Subalgebra O K) f]
   simp only [mem_integralPoints_iff, BialgHom.mapDomain_apply_apply, Algebra.mem_bot,
     RingHom.mem_rangeS, Set.mem_range]
@@ -282,8 +232,6 @@ theorem exists_one_tmul_eq_iff_forall_mem_integralPoints (𝒢 : SmoothModel O K
     (∃ a : 𝒢.coord,
         FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a) = h) ↔
       ∀ g ∈ 𝒢.integralPoints, g h ∈ (algebraMap O K).range := by
-  have := isStrictlyHenselianLocalRing_bot (O := O) (K := K)
-  have := isLocalHom_algebraMap_bot (O := O) (K := K)
   rw [exists_one_tmul_eq_iff_forall_mem_pointsIn (⊥ : Subalgebra O K),
     ← integralPoints_eq_pointsIn_bot]
   simp only [Algebra.mem_bot, Set.mem_range, RingHom.mem_range]
@@ -292,8 +240,6 @@ theorem exists_one_tmul_eq_iff_forall_mem_integralPoints (𝒢 : SmoothModel O K
 smooth models of the same group exactly when `𝒢'(O) ≤ 𝒢(O)`. -/
 theorem nonempty_hom_iff_integralPoints_le :
     Nonempty (Hom 𝒢 𝒢') ↔ 𝒢'.integralPoints ≤ 𝒢.integralPoints := by
-  have := isStrictlyHenselianLocalRing_bot (O := O) (K := K)
-  have := isLocalHom_algebraMap_bot (O := O) (K := K)
   rw [integralPoints_eq_pointsIn_bot, integralPoints_eq_pointsIn_bot]
   exact nonempty_hom_iff_pointsIn_le _
 
@@ -302,8 +248,6 @@ integral points**: two smooth models of the same group with `𝒢(O) = 𝒢'(O)`
 The isomorphism is unique by `SmoothModel.Hom.instSubsingleton`. -/
 theorem eq_of_integralPoints_eq (h : 𝒢.integralPoints = 𝒢'.integralPoints) :
     Nonempty (𝒢.toCostructuredArrow ≅ 𝒢'.toCostructuredArrow) := by
-  have := isStrictlyHenselianLocalRing_bot (O := O) (K := K)
-  have := isLocalHom_algebraMap_bot (O := O) (K := K)
   rw [integralPoints_eq_pointsIn_bot, integralPoints_eq_pointsIn_bot] at h
   exact (nonempty_iso_iff_pointsIn_eq _).mpr h
 
@@ -331,7 +275,15 @@ theorem existsUnique_extend_iff_strictHenselization {H H' : FiniteTypeCommHopfAl
       ∀ g ∈ 𝒢.pointsIn (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L).range,
         BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom φ) g ∈
           𝒢'.pointsIn (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L).range := by
-  obtain ⟨_, _⟩ := isStrictlyHenselianLocalRing_range_and_isLocalHom (O := O) K Ω L
+  have : IsLocalHom (algebraMap O Ω) := by
+    rw [IsScalarTower.algebraMap_eq O (ResidueField O) Ω]
+    infer_instance
+  have : FaithfulSMul O L := .trans O K L
+  have hinj : Function.Injective
+      (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L) := by
+    simpa only [IsScalarTower.coe_toAlgHom'] using StrictHenselization.algebraMap_injective O Ω L
+  have := AlgHom.isStrictlyHenselianLocalRing_range _ hinj
+  have := AlgHom.isLocalHom_algebraMap_range _ hinj
   exact existsUnique_extend_iff _ 𝒢 𝒢' φ
 
 /-- **A smooth model over a discrete valuation ring is determined by its points over the strict
@@ -343,7 +295,15 @@ theorem nonempty_iso_iff_pointsIn_strictHenselization_eq {H : FiniteTypeCommHopf
     Nonempty (𝒢.toCostructuredArrow ≅ 𝒢'.toCostructuredArrow) ↔
       𝒢.pointsIn (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L).range =
         𝒢'.pointsIn (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L).range := by
-  obtain ⟨_, _⟩ := isStrictlyHenselianLocalRing_range_and_isLocalHom (O := O) K Ω L
+  have : IsLocalHom (algebraMap O Ω) := by
+    rw [IsScalarTower.algebraMap_eq O (ResidueField O) Ω]
+    infer_instance
+  have : FaithfulSMul O L := .trans O K L
+  have hinj : Function.Injective
+      (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L) := by
+    simpa only [IsScalarTower.coe_toAlgHom'] using StrictHenselization.algebraMap_injective O Ω L
+  have := AlgHom.isStrictlyHenselianLocalRing_range _ hinj
+  have := AlgHom.isLocalHom_algebraMap_range _ hinj
   exact nonempty_iso_iff_pointsIn_eq _
 
 end StrictHenselization

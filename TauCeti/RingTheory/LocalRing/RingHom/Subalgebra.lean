@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -13,12 +13,15 @@ public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 Unit reflection (`IsLocalHom`) passes from an algebra `R → S` to every subalgebra `T` of `S`
 (`Subalgebra.isLocalHom_algebraMap`), and to the image of `S` under an injective homomorphism of
-`R`-algebras (`AlgHom.isLocalHom_algebraMap_range`).
+`R`-algebras (`AlgHom.isLocalHom_algebraMap_range`). If `R → S` is injective, the map from `R` to
+its image in `S` is local (`Subalgebra.isLocalHom_algebraMap_bot`).
 
 ## Main results
 
 * `Subalgebra.isLocalHom_algebraMap`: if `R → S` is a local homomorphism, then `R → T` is a local
   homomorphism for every `T : Subalgebra R S`.
+* `Subalgebra.isLocalHom_algebraMap_bot`: if `R → S` is injective, then `R → ⊥` is a local
+  homomorphism for `⊥ : Subalgebra R S`.
 * `AlgHom.isLocalHom_algebraMap_range`: if `R → S` is a local homomorphism and `f : S →ₐ[R] A` is
   injective, then `R → f.range` is a local homomorphism.
 -/
@@ -35,6 +38,12 @@ instance isLocalHom_algebraMap [IsLocalHom (algebraMap R S)] (T : Subalgebra R S
   have : IsLocalHom ((T.val : T →+* S).comp (algebraMap R T)) := by
     rwa [T.val.comp_algebraMap]
   isLocalHom_of_comp _ (T.val : T →+* S)
+
+/-- If `R → S` is injective, the map from `R` to its image in `S` reflects units. -/
+instance isLocalHom_algebraMap_bot [FaithfulSMul R S] :
+    IsLocalHom (algebraMap R (⊥ : Subalgebra R S)) where
+  map_nonunit r hr := by
+    simpa using hr.map (Algebra.botEquivOfInjective (FaithfulSMul.algebraMap_injective R S))
 
 end Subalgebra
 

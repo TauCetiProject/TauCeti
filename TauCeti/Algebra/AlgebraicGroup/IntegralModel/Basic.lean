@@ -157,9 +157,8 @@ noncomputable def pointsIn : Subgroup (WithConv (H →ₐ[K] L)) :=
 theorem mem_pointsIn_iff {g : WithConv (H →ₐ[K] L)} :
     g ∈ 𝒢.pointsIn B ↔ ∀ a : 𝒢.coord,
       g (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a)) ∈ B := by
-  rw [pointsIn, MonoidHom.mem_range, ← MonoidHom.mem_mrange]
-  -- `toBialgHom_ofIso_ι_mapIso` identifies the bialgebra equivalence with the isomorphism.
-  exact mem_mrange_pointsMap_iff _ B
+  rw [pointsIn, MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff,
+    ← FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso, BialgEquiv.coe_toBialgHom]
 
 /-- When `O → K` is injective, the integral points of a smooth model are its points with values in
 the image of `O` in `K`. -/

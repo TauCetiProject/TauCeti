@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.RegularLocalRing.StrictHenselization
 public import TauCeti.RingTheory.RegularLocalRing.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Flat
 
 /-!
@@ -29,6 +30,8 @@ valuation ring underlying the strictly henselian trait, with no completion invol
   a discrete valuation ring is a discrete valuation ring.
 * `TauCeti.StrictHenselization.irreducible_algebraMap`: a uniformizer remains a uniformizer
   in this extension.
+* `TauCeti.StrictHenselization.algebraMap_injective`: the map from this extension to an algebra
+  `S` is injective when `R → S` is.
 
 ## References
 
@@ -58,5 +61,18 @@ theorem irreducible_algebraMap {π : R} (hπ : Irreducible π) :
     Irreducible (algebraMap R (algebra R Ω) π) :=
   IsDiscreteValuationRing.irreducible_algebraMap_of_map_maximalIdeal_eq
     (maximalIdeal_eq_map R Ω).symm hπ
+
+/-- Let `S` be an algebra over the pointed étale colimit of a discrete valuation ring `R`, for
+instance over the strict henselization of `R`. If `R → S` is injective, so is the map from the
+colimit to `S`. -/
+theorem algebraMap_injective (S : Type*) [Semiring S] [Algebra R S] [Algebra (algebra R Ω) S]
+    [IsScalarTower R (algebra R Ω) S] [FaithfulSMul R S] :
+    Function.Injective (algebraMap (algebra R Ω) S) := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
+  refine TauCeti.IsDiscreteValuationRing.injective_of_not_isNilpotent_map _
+    (irreducible_algebraMap R Ω hπ) ?_
+  rw [← IsScalarTower.algebraMap_apply,
+    IsNilpotent.map_iff (FaithfulSMul.algebraMap_injective R S), isNilpotent_iff_eq_zero]
+  exact hπ.ne_zero
 
 end TauCeti.StrictHenselization

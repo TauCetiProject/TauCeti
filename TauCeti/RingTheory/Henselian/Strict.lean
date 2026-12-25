@@ -52,7 +52,9 @@ The second half of the file establishes permanence properties (Stacks, Tag 04GH)
   henselianity (`RingHom.isStrictlyHenselianLocalRing_of_surjective`,
   `Ideal.isStrictlyHenselianLocalRing_quotient`, `RingEquiv.isStrictlyHenselianLocalRing`), and so
   do injective algebra homomorphisms, for their range
-  (`AlgHom.isStrictlyHenselianLocalRing_range`);
+  (`AlgHom.isStrictlyHenselianLocalRing_range`); in particular the image of a strictly henselian
+  local ring in an algebra over it with injective structure map is strictly henselian
+  (`Subalgebra.isStrictlyHenselianLocalRing_bot`);
 * integral (in particular finite) local extensions and integral closures in domains over strictly
   henselian local rings are strictly henselian (`IsStrictlyHenselianLocalRing.of_isIntegral`,
   `integralClosure.isStrictlyHenselianLocalRing`);
@@ -294,3 +296,15 @@ theorem isStrictlyHenselianLocalRing_range {R S A : Type*} [CommRing R] [CommRin
   (AlgEquiv.ofInjective f hf).toRingEquiv.isStrictlyHenselianLocalRing
 
 end AlgHom
+
+namespace Subalgebra
+
+/-- If `R → A` is injective, the image in `A` of a strictly henselian local ring `R` is strictly
+henselian. -/
+instance isStrictlyHenselianLocalRing_bot {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [FaithfulSMul R A] [TauCeti.IsStrictlyHenselianLocalRing R] :
+    TauCeti.IsStrictlyHenselianLocalRing (⊥ : Subalgebra R A) :=
+  (Algebra.botEquivOfInjective
+    (FaithfulSMul.algebraMap_injective R A)).symm.toRingEquiv.isStrictlyHenselianLocalRing
+
+end Subalgebra

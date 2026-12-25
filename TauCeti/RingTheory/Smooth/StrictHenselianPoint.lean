@@ -153,7 +153,8 @@ theorem mem_range_includeRight_iff_forall_algHom {f : K ⊗[O] A} :
   -- Clear denominators: `r • f = 1 ⊗ a` with `r ≠ 0`.
   obtain ⟨⟨a, r⟩, hra⟩ := IsLocalizedModule.surj (nonZeroDivisors O) (TensorProduct.mk O K A 1) f
   have hr : (r : O) ≠ 0 := nonZeroDivisors.coe_ne_zero r
-  have hra' : (r : O) • f = (1 : K) ⊗ₜ[O] a := hra
+  have hra' : (r : O) • f = (1 : K) ⊗ₜ[O] a := by
+    simpa only [Submonoid.smul_def, TensorProduct.mk_apply] using hra
   have hrK : algebraMap O K r ≠ 0 := by simp
   have : Module.IsTorsionFree O L := .trans_faithfulSMul O K L
   -- The values of `a` at the points `A → B` are divisible by `r`, so `a` is divisible by `r`.
@@ -192,8 +193,9 @@ theorem existsUnique_map_eq_iff_forall_algHom {A' : Type*} [CommRing A'] [Algebr
     (f.restrictScalars O).comp Algebra.TensorProduct.includeRight
   let F : A' →ₐ[O] A := (AlgEquiv.ofInjective _ hinj).symm.toAlgHom.comp <|
     g.codRestrict _ fun a' ↦ (mem_range_includeRight_iff_forall_algHom B).mpr fun y hy ↦ h y hy a'
-  have hF (a' : A') : (1 : K) ⊗ₜ[O] F a' = f (1 ⊗ₜ[O] a') :=
-    congrArg Subtype.val ((AlgEquiv.ofInjective _ hinj).apply_symm_apply _)
+  have hF (a' : A') : (1 : K) ⊗ₜ[O] F a' = f (1 ⊗ₜ[O] a') := by
+    rw [← Algebra.TensorProduct.includeRight_apply, ← AlgEquiv.ofInjective_apply _ hinj]
+    simp [F, g]
   refine ⟨F, Algebra.TensorProduct.ext' fun s a' ↦ ?_, fun F' hF' ↦ AlgHom.ext fun a' ↦ hinj ?_⟩
   · rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, ← mul_one s, ← smul_eq_mul,
       ← TensorProduct.smul_tmul', ← TensorProduct.smul_tmul', map_smul, hF]
