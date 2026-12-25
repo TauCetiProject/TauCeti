@@ -19,11 +19,12 @@ import TauCeti.RingTheory.Ideal.Maps
 
 For an `R`-algebra `A`, an `R`-algebra `S` and an `S`-algebra map `q : S →ₐ[S] T`,
 `AlgHom.liftEquiv` identifies `R`-algebra maps `A → S` and `A → T` with `S`-algebra maps out of
-`S ⊗[R] A`, compatibly with composition by `q`. We record the left-inverse identity
-`AlgHom.liftEquiv_comp_includeRight` (composing `f.liftEquiv R S A B` with
-`Algebra.TensorProduct.includeRight` recovers `f`) and show that composing with `q` is bijective on
-`R`-algebra maps out of `A` if and only if it is bijective on `S`-algebra maps out of `S ⊗[R] A`
-(`AlgHom.restrictScalars_comp_bijective_iff`). This reduces lifting problems for algebras over an
+`S ⊗[R] A`, compatibly with composition by `q` (`AlgHom.restrictScalars_comp_eq`). We record the
+left-inverse identity `AlgHom.liftEquiv_comp_includeRight` (composing `f.liftEquiv R S A B` with
+`Algebra.TensorProduct.includeRight` recovers `f`) and show that composing with `q` is surjective,
+or bijective, on `R`-algebra maps out of `A` if and only if it is so on `S`-algebra maps out of
+`S ⊗[R] A` (`AlgHom.restrictScalars_comp_surjective_iff`,
+`AlgHom.restrictScalars_comp_bijective_iff`). This reduces lifting problems for algebras over an
 arbitrary base `R` to lifting problems over `S` itself.
 
 `AlgHom.liftEquiv_rTensor_apply` describes evaluation after mapping the left tensor factor
@@ -52,6 +53,12 @@ For Mathlib's `Algebra.TensorProduct.liftEquivRight`, the same adjunction with a
 as target, extensions commute with base change along an `R`-algebra map `ρ : A → B`
 (`AlgHom.liftEquivRight_comp_map`), and extensions `A ⊗[R] M → A ⊗[R] N → A ⊗[R] M` compose to
 the identity once they do so on `M` (`AlgHom.liftEquivRight_comp_liftEquivRight_eq_id`).
+
+## References
+
+* `AlgHom.restrictScalars_comp_eq` and `AlgHom.restrictScalars_comp_surjective_iff` are adapted from
+  Moritz Firsching's closed Tau Ceti PR
+  [#43140](https://github.com/TauCetiProject/TauCeti/pull/43140).
 -/
 
 public section
@@ -98,16 +105,28 @@ section Comp
 variable (R : Type*) {S T : Type*} (A : Type*) [CommSemiring R] [CommSemiring S] [Semiring T]
   [Semiring A] [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T] [Algebra R A]
 
+/-- Under `AlgHom.liftEquiv`, composing `R`-algebra maps out of `A` with `q : S →ₐ[S] T` corresponds
+to composing `S`-algebra maps out of the base change `S ⊗[R] A` with `q`. -/
+theorem restrictScalars_comp_eq (q : S →ₐ[S] T) :
+    ((q.restrictScalars R).comp : (A →ₐ[R] S) → A →ₐ[R] T) =
+      (liftEquiv R S A T).symm ∘ q.comp ∘ liftEquiv R S A S := by
+  ext f a
+  simp
+
+/-- Composing with an `S`-algebra map `q : S →ₐ[S] T` is surjective on `R`-algebra maps out of `A`
+if and only if it is surjective on `S`-algebra maps out of the base change `S ⊗[R] A`. -/
+theorem restrictScalars_comp_surjective_iff (q : S →ₐ[S] T) :
+    Function.Surjective ((q.restrictScalars R).comp : (A →ₐ[R] S) → A →ₐ[R] T) ↔
+      Function.Surjective (q.comp : (S ⊗[R] A →ₐ[S] S) → S ⊗[R] A →ₐ[S] T) := by
+  rw [restrictScalars_comp_eq, (liftEquiv R S A T).symm.comp_surjective,
+    (liftEquiv R S A S).surjective_comp]
+
 /-- Composing with an `S`-algebra map `q : S →ₐ[S] T` is bijective on `R`-algebra maps out of `A`
 if and only if it is bijective on `S`-algebra maps out of the base change `S ⊗[R] A`. -/
 theorem restrictScalars_comp_bijective_iff (q : S →ₐ[S] T) :
     Function.Bijective ((q.restrictScalars R).comp : (A →ₐ[R] S) → A →ₐ[R] T) ↔
       Function.Bijective (q.comp : (S ⊗[R] A →ₐ[S] S) → S ⊗[R] A →ₐ[S] T) := by
-  have hcomp : ((q.restrictScalars R).comp : (A →ₐ[R] S) → A →ₐ[R] T) =
-      (liftEquiv R S A T).symm ∘ q.comp ∘ liftEquiv R S A S := by
-    ext f a
-    simp
-  rw [hcomp, (liftEquiv R S A T).symm.bijective.of_comp_iff',
+  rw [restrictScalars_comp_eq, (liftEquiv R S A T).symm.bijective.of_comp_iff',
     Function.Bijective.of_comp_iff _ (liftEquiv R S A S).bijective]
 
 end Comp
