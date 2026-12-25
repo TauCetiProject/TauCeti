@@ -25,8 +25,6 @@ idempotent complete quasicategories can be dualized.
   idempotent complete.
 * `SSet.isIdempotentComplete_op_iff`: a simplicial set is idempotent complete exactly when its
   opposite is.
-* `CategoryTheory.Retract.isIdempotentComplete`: a retract of an idempotent complete simplicial set
-  is idempotent complete.
 
 ## References
 
@@ -40,14 +38,6 @@ universe u
 open CategoryTheory Idempotents
 
 namespace SSet
-
-/-- A retract of an idempotent complete simplicial set is idempotent complete. For retracts up to
-equivalence of quasicategories, see `SSet.QCat.isIdempotentComplete_of_iso_id`. -/
-theorem _root_.CategoryTheory.Retract.isIdempotentComplete {X Y : SSet.{u}} (h : Retract X Y)
-    [Y.IsIdempotentComplete] : X.IsIdempotentComplete where
-  exists_nerveMap_toKaroubi_comp_eq F := by
-    obtain ⟨G, hG⟩ := IsIdempotentComplete.exists_nerveMap_toKaroubi_comp_eq (F ≫ h.i)
-    exact ⟨G ≫ h.r, by rw [reassoc_of% hG, h.retract, Category.comp_id]⟩
 
 /-- The opposite of an idempotent complete simplicial set is idempotent complete. -/
 instance isIdempotentComplete_op (X : SSet.{u}) [X.IsIdempotentComplete] :

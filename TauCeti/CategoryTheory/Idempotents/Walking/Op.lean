@@ -57,6 +57,7 @@ lemma toOp_comp_leftOp_toOp : toOp.{w} ⋙ toOp.leftOp = 𝟭 _ := by
 /-- `toOp.leftOp` is a right inverse of `toOp`. -/
 @[simp]
 lemma leftOp_toOp_comp_toOp : toOp.leftOp ⋙ toOp.{w} = 𝟭 _ :=
+  -- Uses `(toOp ⋙ toOp.leftOp).op = toOp.leftOp ⋙ toOp` and `(𝟭 _).op = 𝟭 _`, which hold by `rfl`.
   congrArg Functor.op toOp_comp_leftOp_toOp
 
 end CategoryTheory.WalkingIdempotent
