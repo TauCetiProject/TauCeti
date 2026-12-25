@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.H1
-public import TauCeti.RepresentationTheory.QuotSMulTop
 
 /-!
 # The levels of the completed relative homology `H₁(G, H; M)`
@@ -64,16 +63,14 @@ variable (J : Ideal k) (N : Subgroup G) [N.Normal] (M : Rep.{w} k G)
 /-- The coefficients `(M ⧸ J M)_N` of a level: the `N`-coinvariants of the reduction of `M` modulo
 the ideal `J`, as a representation of `G ⧸ N`. -/
 def levelCoefficients : Rep.{w} k (G ⧸ N) :=
-  (Rep.of (M.ρ.quotientSMulTop J)).quotientToCoinvariants N
+  (Rep.quotient M (J • ⊤) fun g ↦
+    Submodule.smul_top_le_comap_smul_top J (M.ρ g)).quotientToCoinvariants N
 
 /-- The projection `M ⟶ (M ⧸ J M)_N`, as a morphism of representations of `G`. -/
 def toLevelCoefficients : M ⟶ Rep.res (QuotientGroup.mk' N) (levelCoefficients J N M) :=
-  Rep.ofHom
-    { toLinearMap := Representation.Coinvariants.mk _ ∘ₗ (J • (⊤ : Submodule k M.V)).mkQ
-      -- The action of `g` on the target is by definition its action on `M ⧸ J M`, on classes.
-      isIntertwining' := fun g ↦ LinearMap.ext fun m ↦
-        congrArg (Representation.Coinvariants.mk _)
-          (M.ρ.quotientSMulTop_apply_mk J g m).symm }
+  -- Restricting the target along `G → G ⧸ N` gives the representation of `G` on the coinvariants
+  -- back by definition: Mathlib's `Rep.resOfQuotientIso` is `Iso.refl _`.
+  Rep.mkQ M (J • ⊤) _ ≫ Rep.toCoinvariantsMkQ _ N
 
 namespace levelCoefficients
 
@@ -83,10 +80,9 @@ variable {M}
 `levelCoefficients`. Outside this section use `exists_toLevelCoefficients_eq` and `lift`. -/
 private lemma toLevelCoefficients_hom_apply (m : M.V) :
     (toLevelCoefficients J N M).hom m =
-      Representation.Coinvariants.mk _ (Submodule.Quotient.mk m) := by
-  rw [toLevelCoefficients, Rep.hom_ofHom]
-  -- The two sides are now a composite of linear maps at `m` and the composite of their values.
-  rfl
+      Representation.Coinvariants.mk _ (Submodule.Quotient.mk m) :=
+  -- `Rep.mkQ` and `Rep.toCoinvariantsMkQ` are by definition the quotient maps on elements.
+  Rep.comp_apply (Rep.mkQ M (J • ⊤) _) (Rep.toCoinvariantsMkQ _ N) m
 
 lemma exists_toLevelCoefficients_eq (x : (levelCoefficients J N M).V) :
     ∃ m : M.V, (toLevelCoefficients J N M).hom m = x := by
