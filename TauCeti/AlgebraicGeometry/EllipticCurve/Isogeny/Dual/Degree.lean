@@ -55,6 +55,8 @@ form on `Hom W₁ W₂`, positive definite since only the zero map has degree ze
 * `TauCeti.Isogeny.Hom.sq_polar_degree_le_four_mul_degree` and
   `TauCeti.Isogeny.Hom.abs_polar_degree_le_two_of_degree_eq_one`: the trace `t` of an endomorphism
   `f` satisfies `t² ≤ 4 deg f`, so `|t| ≤ 2` when `f` has degree one.
+* `TauCeti.Isogeny.Hom.sq_polar_degree_eq_four_mul_degree_iff`: `t² = 4 deg f` exactly when `f` is
+  an integer.
 
 ## References
 
@@ -224,6 +226,22 @@ theorem sq_polar_degree_le_four_mul_degree (f : Hom W W) :
     QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ)) f 1 ^ 2 ≤ 4 * f.degree := by
   have h := sq_polar_degree_le_four_mul_degree_mul_degree f 1
   rwa [one_def, degree_id, Nat.cast_one, mul_one, ← one_def] at h
+
+/-- **The characteristic polynomial `X² - t X + deg f` of an endomorphism has a double root exactly
+for the integers**: `t² = 4 deg f`, the equality case of
+`TauCeti.Isogeny.Hom.sq_polar_degree_le_four_mul_degree`, holds exactly when `f = [n]` for an
+integer `n`. -/
+theorem sq_polar_degree_eq_four_mul_degree_iff {f : Hom W W} :
+    QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ)) f 1 ^ 2 = 4 * f.degree ↔
+      f ∈ Set.range ((↑) : ℤ → Hom W W) := by
+  -- both sides say that `f - f̂ = 2f - t`, whose square is `t² - 4 deg f`, vanishes
+  have hsq : (f - f.dual) * (f - f.dual) =
+      (QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ)) f 1 ^ 2 - 4 * f.degree) • 1 := by
+    rw [dual_eq_polar_smul_one_sub]
+    simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, one_mul, mul_one]
+    linear_combination (norm := module) (4 : ℤ) • mul_self_eq_polar_smul_sub_degree f
+  rw [← dual_eq_self_iff, eq_comm (a := f.dual), ← sub_eq_zero (a := f), ← mul_self_eq_zero, hsq,
+    smul_eq_zero_iff_left one_ne_zero, sub_eq_zero]
 
 /-- **An endomorphism of degree one has trace of absolute value at most two**: `|t| ≤ 2`, as
 `t² ≤ 4 deg f = 4`. This applies to every automorphism. -/

@@ -258,8 +258,8 @@ theorem map_eigenspace_baseChange_tateModuleMap_of_notMem
     simp [Int.cast_smul_eq_zsmul, Hom.one_def]
   rw [map_eigenspace_baseChange_tateModuleMap, Hom.galoisConj_eq_dual_of_notMem_ker W hσ, hdual]
   ext v
-  rw [End.mem_eigenspace_iff, End.mem_eigenspace_iff, LinearMap.sub_apply, LinearMap.smul_apply,
-    LinearMap.id_apply, add_smul, add_sub_assoc, add_eq_left, sub_eq_zero, eq_comm]
+  simp only [End.mem_eigenspace_iff, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply]
+  constructor <;> intro h <;> linear_combination (norm := module) -h
 
 /-- **The Tate module of a curve with complex multiplication is induced from an eigenspace.** Let
 `F` have characteristic zero, let `H` be the subgroup of automorphisms fixing every endomorphism
@@ -320,22 +320,13 @@ theorem exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFor
   obtain ⟨μ, ν, hadd, hmul⟩ := exists_add_eq_and_mul_eq_of_isSquare_discrim
     (IsAlgClosed.isSquare (discrim 1 (-((QuadraticMap.polar
       (fun h : Hom (W⁄K).toAffine (W⁄K).toAffine ↦ (h.degree : ℤ)) f 1 : ℤ) : L)) f.degree))
+  -- a double root gives `t² = 4 deg f`, which only holds for the integers
   have hne : μ ≠ ν := by
     rintro rfl
-    -- a double root gives `t² = 4 deg f`, so `(f - f̂)² = t² - 4 deg f = 0` and `f` is an integer
-    have hdisc : QuadraticMap.polar
-        (fun h : Hom (W⁄K).toAffine (W⁄K).toAffine ↦ (h.degree : ℤ)) f 1 ^ 2 = 4 * f.degree := by
-      refine Int.cast_injective (α := L) ?_
-      push_cast
-      rw [← hadd, ← hmul]
-      ring
-    have hsq : (f - f.dual) * (f - f.dual) = 0 := by
-      have hself := Hom.mul_self_eq_polar_smul_sub_degree f
-      rw [Hom.dual_eq_polar_smul_one_sub]
-      simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, one_mul, mul_one]
-      linear_combination (norm := module) (4 : ℤ) • hself +
-        hdisc • (1 : Hom (W⁄K).toAffine (W⁄K).toAffine)
-    exact hf (Hom.dual_eq_self_iff.mp (sub_eq_zero.mp (mul_self_eq_zero.mp hsq)).symm)
+    refine hf (Hom.sq_polar_degree_eq_four_mul_degree_iff.mp (Int.cast_injective (α := L) ?_))
+    push_cast
+    rw [← hadd, ← hmul]
+    ring
   refine ⟨hH, μ, ν, hadd, hmul, hne, ?_,
     nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation W ℓ hH f hadd hmul
       (sub_ne_zero.mpr hne).isUnit⟩
