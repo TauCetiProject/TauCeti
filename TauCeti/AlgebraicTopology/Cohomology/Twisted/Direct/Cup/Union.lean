@@ -12,9 +12,9 @@ public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Cup.Excisive
 
 Let `U` and `V` be subsets of a space `X`. The cochains of `X` vanishing on the simplices of `U`
 and on those of `V` (`TauCeti.LocalCoefficientSystem.smallRelativeCochainComplex`) contain the
-relative cochains of `(X, U ∪ V)`, by a quasi-isomorphism when `U` and `V` are open in `U ∪ V`, and
-the cup product of a relative cochain of `(X, U)` with one of `(X, V)` lies in them. This gives the
-relative cup product
+relative cochains of `(X, U ∪ V)`, by a quasi-isomorphism when `U` and `V` form an excisive couple,
+for instance when they are open in `U ∪ V`, and the cup product of a relative cochain of `(X, U)`
+with one of `(X, V)` lies in them. This gives the relative cup product
 
 `Hᵖ(X, U; L) × H^q(X, V; K) ⟶ Hⁿ(X, U ∪ V; N)`
 
@@ -160,16 +160,15 @@ lemma smallRelativeCochainComplexCoefficientMap_f_directRelativeCupCochain
 of local systems compatible with the pairings, `μ ≫ ζ = (η ⊗ θ) ≫ μ'`, the image under `ζ` of
 `x ⌣ y` is `η x ⌣ θ y`. -/
 theorem directRelativeCup_coefficient_naturality (hμ : μ ≫ ζ = (η ⊗ₘ θ) ≫ μ')
-    {U V : Set X} (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V)))
-    (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V))) (p q n : ℕ) (h : p + q = n)
-    (x : (TopPair.ofSubset U).directCohomology L p)
+    {U V : Set X} (hN : QuasiIso (directCochainComplexToSmallRelative.{max v w, v, w} N U V))
+    (hN' : QuasiIso (directCochainComplexToSmallRelative.{max v w, v, w} N' U V)) (p q n : ℕ)
+    (h : p + q = n) (x : (TopPair.ofSubset U).directCohomology L p)
     (y : (TopPair.ofSubset V).directCohomology K q) :
     ((TopPair.ofSubset (U ∪ V)).directCohomologyCoefficientMap ζ n).hom
-        (directRelativeCup μ hU hV p q n h x y) =
-      directRelativeCup μ' hU hV p q n h
+        (directRelativeCup μ hN p q n h x y) =
+      directRelativeCup μ' hN' p q n h
         (((TopPair.ofSubset U).directCohomologyCoefficientMap η p).hom x)
         (((TopPair.ofSubset V).directCohomologyCoefficientMap θ q).hom y) := by
-  have := quasiIso_directCochainComplexToSmallRelative'.{v, w, w} N' hU hV
   refine (ModuleCat.mono_iff_injective
     (homologyMap (directCochainComplexToSmallRelative.{max v w, v, w} N' U V) n)).1
       inferInstance ?_

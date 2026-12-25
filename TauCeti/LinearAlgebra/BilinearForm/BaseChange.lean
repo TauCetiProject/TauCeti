@@ -75,6 +75,7 @@ compared with its real extension.
   `x ↦ 1 ⊗ₜ x`, with values mapped by `algebraMap`.
 * `LinearMap.BilinForm.iIsOrtho.baseChange`: scalar extension carries an orthogonal family
   `v i` to the orthogonal family `1 ⊗ₜ v i`.
+* `LinearMap.BilinForm.isSymm_baseChange`: scalar extension preserves symmetric forms.
 * `LinearMap.BilinForm.IsAlt.baseChange`: scalar extension preserves alternating forms, using
   `LinearMap.BilinForm.IsSymm.tmul_isAlt` with the algebra's multiplication form.
 * `LinearMap.BilinForm.liftBaseChange`: lifting a form-preserving map preserves the
@@ -256,6 +257,14 @@ theorem baseChange_add (B B' : LinearMap.BilinForm R M) :
     (B + B').baseChange A = B.baseChange A + B'.baseChange A := by
   ext a x
   simp [add_smul]
+
+variable (A) in
+/-- Scalar extension of a symmetric bilinear form is symmetric. Mathlib's
+`LinearMap.BilinForm.IsSymm.baseChange` states this for `LinearMap.IsSymm`; this is the statement
+for `LinearMap.BilinForm.IsSymm`. -/
+theorem isSymm_baseChange {B : LinearMap.BilinForm R M}
+    (hB : LinearMap.BilinForm.IsSymm B) : LinearMap.BilinForm.IsSymm (B.baseChange A) :=
+  isSymm_iff.2 (IsSymm.baseChange A (isSymm_iff.1 hB))
 
 /-- Scalar extension of an alternating bilinear form is alternating. -/
 theorem IsAlt.baseChange {B : LinearMap.BilinForm R M} (hB : B.IsAlt) :
@@ -756,7 +765,7 @@ private theorem posDef_toQuadraticMap_baseChange_of_isSymm {B : LinearMap.BilinF
   obtain ⟨v, hv⟩ := exists_orthogonal_basis (isSymm_iff.mp hB)
   set w := v.baseChange K
   have hassoc : QuadraticMap.associated (R := K) (B.baseChange K).toQuadraticMap = B.baseChange K :=
-    QuadraticMap.associated_left_inverse K (IsSymm.baseChange K (isSymm_iff.mp hB)).eq
+    QuadraticMap.associated_left_inverse K (isSymm_baseChange K hB).eq
   have hw (i j) : B.baseChange K (w i) (w j) = algebraMap F K (B (v i) (v j)) := by
     simp [w, Basis.baseChange_apply, baseChange_tmul, Algebra.algebraMap_eq_smul_one]
   have hortho : (QuadraticMap.associated (R := K) (B.baseChange K).toQuadraticMap).IsOrthoᵢ w := by

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.Monogenic
 public import TauCeti.RingTheory.Invariant.Basic
-import TauCeti.RingTheory.IsGaloisGroup.IntegralClosure
+import TauCeti.RingTheory.Invariant.Finite
 import TauCeti.RingTheory.LocalRing.FixedPoints.Basic
 import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 
@@ -39,7 +39,7 @@ element.
   form a discrete valuation ring.
 * `TauCeti.FixedPoints.moduleFinite_subalgebra_of_isDiscreteValuationRing` and
   `TauCeti.FixedPoints.moduleFinite_subalgebra_of_le`: `B` and `B^H` are finite `B^G`-modules
-  for a faithful finite group action on a DVR `B`.
+  for a finite group action on a DVR `B`.
 * `TauCeti.FixedPoints.exists_adjoin_eq_top`: for a finite local homomorphism `A → B` from a
   Noetherian local ring with separable residue extension, `B^G` is generated over `A` by a single
   element.
@@ -125,21 +125,20 @@ instance isDiscreteValuationRing_subalgebra :
     Algebra.IsInvariant.isIntegral (FixedPoints.subalgebra A B G) B G
   isDiscreteValuationRing_fixedPoints_subalgebra_of_isIntegral
 
-/-- For a finite group `G` acting faithfully on a DVR `B` by `A`-algebra automorphisms, `B` is a
-finite `B^G`-module. -/
+/-- For a finite group `G` acting on a DVR `B` by `A`-algebra automorphisms, `B` is a finite
+`B^G`-module. -/
 theorem moduleFinite_subalgebra_of_isDiscreteValuationRing (A B G : Type*)
     [CommRing A] [CommRing B] [IsDomain B]
     [_root_.IsDiscreteValuationRing B] [Algebra A B] [Group G] [Finite G]
-    [MulSemiringAction G B] [SMulCommClass G A B] [FaithfulSMul G B] :
+    [MulSemiringAction G B] [SMulCommClass G A B] :
     Module.Finite (FixedPoints.subalgebra A B G) B :=
-  let _ := FixedPoints.isGaloisGroup_subalgebra A B G
-  IsGaloisGroup.moduleFinite_of_isIntegrallyClosed G (FixedPoints.subalgebra A B G) B
+  Algebra.IsInvariant.moduleFinite (FixedPoints.subalgebra A B G) B G
 
-/-- For a finite group `G` acting faithfully on a DVR `B` by `A`-algebra automorphisms and a
-submonoid-like subobject `H` of `G`, `B^H` is a finite `B^G`-module. -/
+/-- For a finite group `G` acting on a DVR `B` by `A`-algebra automorphisms and a submonoid-like
+subobject `H` of `G`, `B^H` is a finite `B^G`-module. -/
 theorem moduleFinite_subalgebra_of_le (A B : Type*) {G S : Type*} [CommRing A] [CommRing B]
     [IsDomain B] [_root_.IsDiscreteValuationRing B] [Algebra A B] [Group G] [Finite G]
-    [MulSemiringAction G B] [SMulCommClass G A B] [FaithfulSMul G B]
+    [MulSemiringAction G B] [SMulCommClass G A B]
     [SetLike S G] [SubmonoidClass S G] (H : S) :
     letI := fixedPointsSubalgebraAlgebra A B H
     Module.Finite (FixedPoints.subalgebra A B G) (FixedPoints.subalgebra A B H) :=

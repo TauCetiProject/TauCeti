@@ -17,10 +17,15 @@ multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together wit
 
 * `MeasureTheory.Measure.mconv_eq_zero_of_not_sfinite_right` and
   `MeasureTheory.Measure.mconv_apply_univ`: zero-on-non-s-finite and total-mass formulas.
+* `MeasureTheory.Measure.mconv_ne_zero`: a convolution of nonzero measures whose right factor is
+  s-finite is nonzero.
 * `MeasureTheory.Measure.lintegral_mconv_dirac`, `MeasureTheory.Measure.lintegral_dirac_mconv`,
-  `MeasureTheory.Measure.lintegral_mconv_symm`, and
-  `MeasureTheory.Measure.mconv_apply_eq_lintegral`: noncommutative integration and set-measure
-  formulas for `μ ∗ₘ ν`.
+  `MeasureTheory.Measure.lintegral_mconv_symm`, `MeasureTheory.Measure.mconv_apply_eq_lintegral`,
+  and `MeasureTheory.Measure.mconv_apply_eq_lintegral_left`: noncommutative integration and
+  set-measure formulas for `μ ∗ₘ ν`.
+* `MeasureTheory.Measure.apply_mul_apply_le_mconv`: the mass of `s * t` under `μ ∗ₘ ν` is at least
+  `μ s * ν t`, for arbitrary sets `s` and `t`; the case of points is
+  `MeasureTheory.Measure.apply_singleton_mul_apply_singleton_le_mconv`.
 * `MeasureTheory.Measure.lintegral_addMonoidHom_conv`: under the convolution of two probability
   measures, the lower integrals of a measurable additive observable in `[0, ∞]` add.
 * `MeasureTheory.Measure.mconv_comm_of_ae_dirac_comm`: if `dirac s` commutes with `ν` for
@@ -39,7 +44,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal MeasureTheory
+open scoped ENNReal MeasureTheory Pointwise
 
 namespace MeasureTheory.Measure
 
@@ -57,6 +62,12 @@ variable {M : Type*} [Monoid M] [MeasurableSpace M] [MeasurableMul₂ M]
 theorem mconv_apply_univ (μ ν : Measure M) [SFinite ν] :
     (μ ∗ₘ ν) Set.univ = μ Set.univ * ν Set.univ := by
   rw [mconv, map_apply measurable_mul .univ, Set.preimage_univ, ← Set.univ_prod_univ, prod_prod]
+
+/-- If `μ` and `ν` are nonzero and `ν` is s-finite, then `μ ∗ₘ ν` is nonzero. -/
+@[to_additive /-- If `μ` and `ν` are nonzero and `ν` is s-finite, then `μ ∗ ν` is nonzero. -/]
+theorem mconv_ne_zero {μ ν : Measure M} [SFinite ν] (hμ : μ ≠ 0) (hν : ν ≠ 0) : μ ∗ₘ ν ≠ 0 := by
+  rw [← measure_univ_ne_zero, mconv_apply_univ]
+  exact mul_ne_zero (measure_univ_ne_zero.2 hμ) (measure_univ_ne_zero.2 hν)
 
 /-- Integrating against `μ ∗ₘ dirac s` shifts the argument on the right by `s`. -/
 @[to_additive /-- Integrating against `μ ∗ dirac s` shifts the argument on the right by `s`. -/]
@@ -83,6 +94,34 @@ theorem lintegral_mconv_symm {μ ν : Measure M} [SFinite μ] [SFinite ν] {f : 
 theorem mconv_apply_eq_lintegral {μ ν : Measure M} [SFinite μ] [SFinite ν] {s : Set M}
     (hs : MeasurableSet s) : (μ ∗ₘ ν) s = ∫⁻ y, μ {x | x * y ∈ s} ∂ν :=
   (map_apply measurable_mul hs).trans (prod_apply_symm (measurable_mul hs))
+
+/-- The mass of a measurable set `s` under `μ ∗ₘ ν` is `∫⁻ x, ν {y | x * y ∈ s} ∂μ`, integrating
+over the left factor. -/
+@[to_additive /-- The mass of `s` under `μ ∗ ν` is `∫⁻ x, ν {y | x + y ∈ s} ∂μ`, integrating over
+the left factor. -/]
+theorem mconv_apply_eq_lintegral_left {μ ν : Measure M} [SFinite ν] {s : Set M}
+    (hs : MeasurableSet s) : (μ ∗ₘ ν) s = ∫⁻ x, ν {y | x * y ∈ s} ∂μ :=
+  (map_apply measurable_mul hs).trans (prod_apply (measurable_mul hs))
+
+/-- The mass of a product set `s * t` under a multiplicative convolution is at least the product of
+the masses of `s` and `t`. The sets need not be measurable. -/
+@[to_additive apply_mul_apply_le_conv
+  /-- The mass of a sumset `s + t` under a convolution is at least the product of the masses of `s`
+  and `t`. The sets need not be measurable. -/]
+theorem apply_mul_apply_le_mconv (μ ν : Measure M) [SFinite ν] (s t : Set M) :
+    μ s * ν t ≤ (μ ∗ₘ ν) (s * t) := by
+  rw [← prod_prod, mconv]
+  refine (measure_mono ?_).trans (le_map_apply measurable_mul.aemeasurable _)
+  exact fun _ h ↦ Set.mul_mem_mul h.1 h.2
+
+/-- The mass of a product `x * y` under a multiplicative convolution is at least the product of the
+masses of the points `x` and `y`. -/
+@[to_additive apply_singleton_mul_apply_singleton_le_conv
+  /-- The mass of a sum `x + y` under a convolution is at least the product of the masses of the
+  points `x` and `y`. -/]
+theorem apply_singleton_mul_apply_singleton_le_mconv (μ ν : Measure M) [SFinite ν] (x y : M) :
+    μ {x} * ν {y} ≤ (μ ∗ₘ ν) {x * y} := by
+  simpa only [Set.singleton_mul_singleton] using apply_mul_apply_le_mconv μ ν {x} {y}
 
 /-- If `dirac s` commutes with `ν` for `μ`-a.e. `s`, then `μ ∗ₘ ν = ν ∗ₘ μ`. -/
 @[to_additive /-- If `dirac s` commutes with `ν` for `μ`-a.e. `s`, then `μ ∗ ν = ν ∗ μ`. -/]

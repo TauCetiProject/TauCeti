@@ -41,6 +41,8 @@ the diagonal is `Re (B - B₁) (u, u) = π E (i u, u)`. For a positive datum thi
   `(ℝ, ℂ)`-bilinear form, with `TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm`;
   a positive Riemann form is nondegenerate
   (`ContinuousLinearMap.HasPositiveRiemannForm.nondegenerate`).
+* `ContinuousLinearMap.hasPositiveRiemannForm_of_re_self_pos`: a form whose real part is positive
+  on the diagonal has positive Riemann form.
 * `TauCeti.AppellHumbertData.IsPositive.torusChar_eq_one_iff`: for a positive datum the character
   `TauCeti.AppellHumbertData.torusChar l` of `V ⧸ L` is trivial only for `l = 0`.
 * `TauCeti.AppellHumbertData.IsAmpleType`: positive data whose semicharacter has finite order.
@@ -101,6 +103,16 @@ def HasPositiveRiemannForm (B : V →L[ℝ] V →L[ℂ] ℂ) : Prop :=
 /-- Unfolding lemma for `ContinuousLinearMap.HasPositiveRiemannForm`. -/
 theorem hasPositiveRiemannForm_iff {B : V →L[ℝ] V →L[ℂ] ℂ} :
     B.HasPositiveRiemannForm ↔ ∀ u : V, u ≠ 0 → 0 < B.riemannForm (I • u) u := Iff.rfl
+
+/-- A form whose real part is positive on the diagonal has positive Riemann form: `E (i u, u)` is
+`(Re B (u, u) + Re B (i u, i u)) / 2π`, as `B` is complex linear in its second variable. -/
+theorem hasPositiveRiemannForm_of_re_self_pos {B : V →L[ℝ] V →L[ℂ] ℂ}
+    (h : ∀ u : V, u ≠ 0 → 0 < (B u u).re) : B.HasPositiveRiemannForm := fun u hu ↦ by
+  have hE : B.riemannForm (I • u) u = ((B u u).re + (B (I • u) (I • u)).re) / (2 * π) := by
+    simp only [riemannForm_apply, map_smul, smul_eq_mul, sub_im, mul_im, mul_re, I_re, I_im]
+    ring
+  rw [hE]
+  exact div_pos (add_pos (h u hu) (h _ (smul_ne_zero I_ne_zero hu))) Real.two_pi_pos
 
 /-- A positive Riemann form is nondegenerate: `E (i u, u) > 0` rules out a nonzero `u` pairing to
 zero with every vector, on either side. -/

@@ -46,12 +46,16 @@ of a presheaf ask only for an étale atlas, which an algebraic space has by
   to morphisms of algebraic spaces.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_forall_square`: the property may be tested on any
   square, and then holds on all of them.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_of_etaleAtlas`: the property may be tested on a
+  single square whose left side is an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.yoneda_map_iff`: on morphisms of schemes it is `P`.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.comp` and the instance
   `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.isStableUnderComposition`: stability under
   composition.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_isPullback` and
   `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.pullback_snd`: stability under base change.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_forall_pullback_snd`: the property is read on
+  the base changes to schemes.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_presheaf`: on morphisms representable by schemes
   it is `MorphismProperty.presheaf P`.
 
@@ -106,6 +110,11 @@ instance respectsIso (P : MorphismProperty Scheme.{u}) : (EtaleLocal P).Respects
     ⟨U, V, a ≫ e.hom.left, b ≫ e.hom.right, h, ha.comp_iso (Arrow.leftFunc.mapIso e),
       (relative_respectsIso (F := yoneda) _).postcomp _ e.hom.right _ hb,
       by rw [Category.assoc, CategoryTheory.Arrow.w, reassoc_of% w], hh⟩
+
+/-- The case `P = @Smooth` of `EtaleLocal.respectsIso`, which instance search does not find: it
+would have to assign `@Smooth` to a variable of type `MorphismProperty Scheme`. -/
+instance respectsIso_smooth : (EtaleLocal @Smooth.{u}).RespectsIso :=
+  respectsIso _
 
 /-- A morphism of schemes with `P` has `P` étale locally, as a morphism of algebraic spaces. -/
 theorem yoneda_map {X Y : Scheme.{u}} {f : X ⟶ Y} (hf : P f) : EtaleLocal P (yoneda.map f) :=
@@ -171,6 +180,25 @@ theorem iff_forall_square (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), E
   obtain ⟨V, b, hb⟩ := hG
   obtain ⟨U, p, h, hp, w⟩ := ha.exists_commSq hb f
   exact ⟨U, V, _, b, h, hp, hb.etale, w, hf _ _ _ hp.etale hb.etale w⟩
+
+/-- **Étale-local properties may be tested on a single square whose left side is an étale atlas.**
+For `P` étale local on the source and on the target and stable under postcomposition with open
+immersions, and a square `a ≫ f = h ≫ b` with `a` an étale atlas and `b` étale, the morphism `f` has
+`P` étale locally exactly when `h` has `P`. For instance, a morphism `f` to a scheme has `P` étale
+locally exactly when its composite with an étale atlas has `P`. -/
+theorem iff_of_etaleAtlas {f : F ⟶ G} {U V : Scheme.{u}} {a : yoneda.obj U ⟶ F}
+    {b : yoneda.obj V ⟶ G} {h : U ⟶ V} (ha : EtaleAtlas a)
+    (hb : MorphismProperty.presheaf @Etale b) (w : a ≫ f = yoneda.map h ≫ b) :
+    EtaleLocal P f ↔ P h :=
+  ⟨fun hf ↦ hf.prop ha.etale hb w, fun hh ↦ ⟨U, V, a, b, h, ha, hb, w, hh⟩⟩
+
+/-- A morphism has `Q ⊓ P` étale locally exactly when it has both `Q` and `P` étale locally, for `P`
+étale local on the source and on the target and stable under postcomposition with open
+immersions. -/
+theorem inf_iff {f : F ⟶ G} : EtaleLocal (Q ⊓ P) f ↔ EtaleLocal Q f ∧ EtaleLocal P f :=
+  ⟨fun hf ↦ ⟨mono inf_le_left _ hf, mono inf_le_right _ hf⟩,
+    fun ⟨⟨U, V, a, b, h, ha, hb, w, hh⟩, hP⟩ ↦
+      ⟨U, V, a, b, h, ha, hb, w, hh, hP.prop ha.etale hb w⟩⟩
 
 /-- **Agreement with schemes.** For `P` étale local on the source and on the target and stable under
 postcomposition with open immersions, a morphism of schemes has `P` étale locally, as a morphism of
@@ -246,6 +274,23 @@ theorem pullback_snd [P.IsStableUnderBaseChange] {f : F ⟶ H} (hf : EtaleLocal 
     (hG : ∃ (W : Scheme.{u}) (c : yoneda.obj W ⟶ G), EtaleAtlas c) (g : G ⟶ H) :
     EtaleLocal P (pullback.snd f g) :=
   hf.of_isPullback (.of_hasPullback f g) hG
+
+/-- For `P` stable under base change, a morphism to an algebraic space has `P` étale locally exactly
+when all its base changes to schemes have `P` étale locally. -/
+theorem iff_forall_pullback_snd [P.IsStableUnderBaseChange]
+    (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b) {f : F ⟶ G} :
+    EtaleLocal P f ↔
+      ∀ ⦃T : Scheme.{u}⦄ (t : yoneda.obj T ⟶ G), EtaleLocal P (pullback.snd f t) := by
+  refine ⟨fun hf T t ↦ hf.pullback_snd ⟨T, 𝟙 _, .of_isIso _⟩ t, fun h ↦ ?_⟩
+  -- A chart of the base change to an étale atlas of `G` is a chart of `f`.
+  obtain ⟨V, b, hb⟩ := hG
+  obtain ⟨U, W, a, c, k, ha, hc, w, hk⟩ := h b
+  -- Instance search does not recover this parent of the `IsMultiplicative` instance.
+  have : IsStableUnderComposition @Etale.{u} := IsMultiplicative.toIsStableUnderComposition
+  exact ⟨U, W, a ≫ pullback.fst f b, c ≫ b, k,
+    ha.comp_of_isPullback hb.etale hb.surjective (IsPullback.of_hasPullback f b).flip,
+    (relative_isStableUnderComposition (F := yoneda) (P := @Etale.{u})).comp_mem _ _ hc hb.etale,
+    by rw [Category.assoc, pullback.condition, reassoc_of% w], hk⟩
 
 /-- A morphism representable by schemes with `P`, with target an algebraic space, has `P` étale
 locally. -/

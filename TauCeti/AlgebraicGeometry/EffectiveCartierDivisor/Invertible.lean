@@ -83,11 +83,7 @@ theorem exists_mul_eq_of_forall_ideal_eq_span {V : X.Opens} {b : Γ(X, V)}
     ∃ t : Γ(X, V), b * t = s := by
   -- The affine opens contained in `V`, which cover it.
   let ι := {W : X.affineOpens // W.val ≤ V}
-  have hcover : V ≤ ⨆ W : ι, W.val.val := by
-    intro x hx
-    obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWV⟩ :=
-      X.isBasis_affineOpens.exists_subset_of_mem_open hx V.isOpen
-    exact Opens.mem_iSup.mpr ⟨⟨⟨W, hW⟩, hWV⟩, hxW⟩
+  have hcover : V ≤ ⨆ W : ι, W.val.val := Scheme.Opens.le_iSup_affineOpens V
   -- On each affine open `W ⊆ V`, quasi-coherence gives `I(W) = b Γ(X, W)`, hence a quotient `t_W`.
   have hloc (W : ι) : ∃ t : Γ(X, W.val),
       X.presheaf.map (homOfLE W.property).op b * t = X.presheaf.map (homOfLE W.property).op s := by
