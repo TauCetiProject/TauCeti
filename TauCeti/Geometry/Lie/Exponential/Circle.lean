@@ -34,7 +34,8 @@ generator to `1`; under that identification, the abstract Lie-group exponential 
   `EuclideanSpace ℝ (Fin 1)`, whose inverse is the derivative of `Circle.exp` at `0`
   (`TauCeti.coe_circleGroupLieAlgebraEquiv_symm`).
 * `TauCeti.circleGroupLieAlgebraGenerator`: the element with coordinate `1`, typed in the Lie
-  algebra.
+  algebra; every element is its coordinate times it
+  (`TauCeti.circleGroupLieAlgebraEquiv_smul_circleGroupLieAlgebraGenerator`).
 * `TauCeti.two_pi_smul_circleExpGenerator_mem_lieExpLattice`: the period `2π` of the circle
   exponential lies in the exponential lattice.
 -/
@@ -209,3 +210,15 @@ theorem TauCeti.circleGroupLieAlgebraEquiv_circleGroupLieAlgebraGenerator :
 theorem TauCeti.circleGroupLieAlgebraGenerator_eq_mfderiv :
     TauCeti.circleGroupLieAlgebraGenerator = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ) :=
   TauCeti.circleGroupLieAlgebraEquiv_symm_apply 1
+
+/-- **Every element of the Lie algebra of the circle is a multiple of the generator**: `ξ` is its
+coordinate times `TauCeti.circleGroupLieAlgebraGenerator`. -/
+@[simp]
+theorem TauCeti.circleGroupLieAlgebraEquiv_smul_circleGroupLieAlgebraGenerator
+    (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    TauCeti.circleGroupLieAlgebraEquiv ξ • TauCeti.circleGroupLieAlgebraGenerator = ξ :=
+  -- The Lie algebra is the model space `EuclideanSpace ℝ (Fin 1)` by definition, on which the
+  -- inverse of the coordinate is linear.
+  (TauCeti.circleGroupLieAlgebraEquiv.symm.map_smul _ 1).symm.trans <|
+    (congrArg TauCeti.circleGroupLieAlgebraEquiv.symm (mul_one _)).trans
+      (TauCeti.circleGroupLieAlgebraEquiv.symm_apply_apply ξ)

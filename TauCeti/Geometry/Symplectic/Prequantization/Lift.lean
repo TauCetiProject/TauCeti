@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Circle
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.VectorField
 public import TauCeti.Geometry.Symplectic.Prequantization.Equivariant
 public import TauCeti.Geometry.Symplectic.Prequantization.Operator
@@ -31,11 +32,14 @@ the prequantum operator of `f`.
   `TauCeti.PrincipalBundle.IsConnectionForm.circleGroupLieAlgebraEquiv_apply_prequantumLift`), and
   it is the only tangent
   vector with these two properties
-  (`TauCeti.PrincipalBundle.IsConnectionForm.eq_prequantumLift_iff`): a vector that is both
-  horizontal and vertical vanishes.
+  (`TauCeti.PrincipalBundle.IsConnectionForm.eq_prequantumLift_iff`): a tangent vector is
+  determined by its projection and its connection value
+  (`TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mfderiv_proj_eq_of_apply_eq`).
 * **Linearity and constants.** `Y_f` is real-linear in `f` on differentiable functions
   (`TauCeti.PrincipalBundle.IsConnectionForm.prequantumLift_add`,
-  `TauCeti.PrincipalBundle.IsConnectionForm.prequantumLift_const_smul`). A constant `c` lifts to
+  `TauCeti.PrincipalBundle.IsConnectionForm.prequantumLift_sub`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.prequantumLift_const_smul`), and it commutes with
+  negation (`TauCeti.PrincipalBundle.IsConnectionForm.prequantumLift_neg`). A constant `c` lifts to
   the vertical field `(c / ℏ) V` (`TauCeti.PrincipalBundle.IsConnectionForm.prequantumLift_const`),
   and adding `c` to `f` adds `(c / ℏ) V` to its lift
   (`TauCeti.PrincipalBundle.IsConnectionForm.prequantumLift_add_const`).
@@ -123,16 +127,6 @@ theorem prequantumLift_def (f : M → ℝ) (p : ManifoldTotalSpace Circle P) :
         (f (πP p) / ℏ) • V p :=
   (rfl)
 
-omit [FiniteDimensional ℝ E] [PrincipalBundle Circle P] in
-include hA in
-/-- The real connection form takes the value `1` on the vertical generator: `a(V) = 1`. -/
-@[simp]
-theorem circleGroupLieAlgebraEquiv_apply_rightFundamentalVectorField_circleGroupLieAlgebraGenerator
-    (p : ManifoldTotalSpace Circle P) :
-    circleGroupLieAlgebraEquiv (A.val p ![V p]) = 1 :=
-  (congrArg circleGroupLieAlgebraEquiv (hA.apply_rightFundamentalVectorField p _)).trans
-    circleGroupLieAlgebraEquiv_circleGroupLieAlgebraGenerator
-
 /-- **The prequantum lift projects to `-X_f`.** -/
 @[simp]
 theorem mfderiv_proj_prequantumLift (f : M → ℝ) (p : ManifoldTotalSpace Circle P) :
@@ -151,10 +145,9 @@ theorem circleGroupLieAlgebraEquiv_apply_prequantumLift (f : M → ℝ)
     (p : ManifoldTotalSpace Circle P) :
     circleGroupLieAlgebraEquiv (A.val p ![hA.prequantumLift σ ℏ f p]) = f (πP p) / ℏ := by
   have hhor := mem_horizontalDistribution.1
-    (hA.isEhresmannConnection.horizontalLiftField_mem (σ.hamiltonianVectorField f) p)
-  rw [← SmoothForm.degreeOneEquiv_apply_apply_vec] at hhor ⊢
-  rw [prequantumLift_def, map_add, map_neg, hhor, neg_zero, zero_add, map_smul,
-    SmoothForm.degreeOneEquiv_apply_apply_vec, map_smul,
+    (neg_mem (hA.isEhresmannConnection.horizontalLiftField_mem (σ.hamiltonianVectorField f) p))
+  rw [prequantumLift_def, ContinuousAlternatingMap.vecCons_add, hhor, zero_add,
+    ContinuousAlternatingMap.vecCons_smul, map_smul,
     hA.circleGroupLieAlgebraEquiv_apply_rightFundamentalVectorField_circleGroupLieAlgebraGenerator,
     smul_eq_mul, mul_one]
 
@@ -169,16 +162,10 @@ theorem eq_prequantumLift_iff {f : M → ℝ} {p : ManifoldTotalSpace Circle P}
   · rintro rfl
     exact ⟨hA.mfderiv_proj_prequantumLift σ ℏ f p,
       hA.circleGroupLieAlgebraEquiv_apply_prequantumLift σ ℏ f p⟩
-  -- The difference is horizontal and vertical, hence zero.
-  rw [← sub_eq_zero]
-  refine Submodule.disjoint_def.1 (hA.isCompl_horizontalDistribution p).disjoint _ ?_ ?_
-  · rw [mem_horizontalDistribution, ← SmoothForm.degreeOneEquiv_apply_apply_vec, map_sub,
-      sub_eq_zero, SmoothForm.degreeOneEquiv_apply_apply_vec,
-      SmoothForm.degreeOneEquiv_apply_apply_vec]
-    exact circleGroupLieAlgebraEquiv.injective
-      (ha.trans (hA.circleGroupLieAlgebraEquiv_apply_prequantumLift σ ℏ f p).symm)
-  · rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, hπ,
-      mfderiv_proj_prequantumLift, sub_self]
+  exact hA.eq_of_mfderiv_proj_eq_of_apply_eq
+    (hπ.trans (hA.mfderiv_proj_prequantumLift σ ℏ f p).symm)
+    (circleGroupLieAlgebraEquiv.injective
+      (ha.trans (hA.circleGroupLieAlgebraEquiv_apply_prequantumLift σ ℏ f p).symm))
 
 /-- A vector field on the total space is the prequantum lift of `f` exactly when, at every point,
 it projects to `-X_f` and the real connection form takes the value `f / ℏ` on it. -/
@@ -240,8 +227,7 @@ theorem prequantumLift_add {f g : M → ℝ} {p : ManifoldTotalSpace Circle P}
   refine ((hA.eq_prequantumLift_iff σ ℏ).2 ⟨?_, ?_⟩).symm
   · rw [map_add, mfderiv_proj_prequantumLift, mfderiv_proj_prequantumLift,
       SmoothTwoForm.hamiltonianVectorField_add hf hg, neg_add]
-  · rw [← SmoothForm.degreeOneEquiv_apply_apply_vec, map_add,
-      SmoothForm.degreeOneEquiv_apply_apply_vec, SmoothForm.degreeOneEquiv_apply_apply_vec, map_add,
+  · rw [ContinuousAlternatingMap.vecCons_add, map_add,
       circleGroupLieAlgebraEquiv_apply_prequantumLift,
       circleGroupLieAlgebraEquiv_apply_prequantumLift, Pi.add_apply, add_div]
 
@@ -252,10 +238,22 @@ theorem prequantumLift_const_smul (c : ℝ) (f : M → ℝ) :
   refine ((hA.eq_prequantumLift_iff_forall σ ℏ).2 fun p ↦ ⟨?_, ?_⟩).symm
   · rw [Pi.smul_apply, map_smul, mfderiv_proj_prequantumLift,
       SmoothTwoForm.hamiltonianVectorField_const_smul, smul_neg]
-  · rw [Pi.smul_apply, ← SmoothForm.degreeOneEquiv_apply_apply_vec, map_smul,
-      SmoothForm.degreeOneEquiv_apply_apply_vec, map_smul,
+  · rw [Pi.smul_apply, ContinuousAlternatingMap.vecCons_smul, map_smul,
       circleGroupLieAlgebraEquiv_apply_prequantumLift, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
       mul_div_assoc]
+
+/-- The prequantum lift commutes with negation of the function. -/
+@[simp]
+theorem prequantumLift_neg (f : M → ℝ) :
+    hA.prequantumLift σ ℏ (-f) = -hA.prequantumLift σ ℏ f := by
+  rw [← neg_one_smul ℝ f, prequantumLift_const_smul, neg_one_smul]
+
+/-- The prequantum lift is subtractive at a point over which both functions are differentiable. -/
+theorem prequantumLift_sub {f g : M → ℝ} {p : ManifoldTotalSpace Circle P}
+    (hf : MDifferentiableAt I 𝓘(ℝ) f (πP p)) (hg : MDifferentiableAt I 𝓘(ℝ) g (πP p)) :
+    hA.prequantumLift σ ℏ (f - g) p = hA.prequantumLift σ ℏ f p - hA.prequantumLift σ ℏ g p := by
+  rw [sub_eq_add_neg, hA.prequantumLift_add σ ℏ hf hg.neg, prequantumLift_neg, Pi.neg_apply,
+    sub_eq_add_neg]
 
 /-! ### Circle invariance -/
 
@@ -271,9 +269,9 @@ theorem mfderiv_op_smul_prequantumLift (f : M → ℝ) (g : Circle)
     -- invariant under right translations.
     have h : A.val (op g • p)
         ![mfderiv (I.prod (𝓡 1)) (I.prod (𝓡 1)) (fun y ↦ op g • y) p (hA.prequantumLift σ ℏ f p)] =
-        A.val p ![hA.prequantumLift σ ℏ f p] := by
-      rw [hA.apply_mfderiv_op_smul, Lie.adjointContinuousLinearMap_eq_id]
-      rfl
+        A.val p ![hA.prequantumLift σ ℏ f p] :=
+      (hA.apply_mfderiv_op_smul g p _).trans
+        (Lie.adjointContinuousLinearMap_apply_of_isMulCommutative _ _)
     rw [h, circleGroupLieAlgebraEquiv_apply_prequantumLift, ManifoldTotalSpace.proj_smul]
 
 end PrincipalBundle.IsConnectionForm
@@ -327,10 +325,10 @@ theorem circleEquivariantFunction_prequantumOperator (hℏ : ℏ ≠ 0) (f : M �
     circleEquivariantFunction_apply, SmoothTwoForm.prequantumOperator_def]
   have hℏ' : (ℏ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hℏ
   push_cast
-  field_simp
-  ring_nf
-  rw [Complex.I_sq]
-  ring
+  -- The only inputs are `i² = -1` and `ℏ (f / ℏ) = f`.
+  have h : (ℏ : ℂ) * (f (πP p) / ℏ) = f (πP p) := mul_div_cancel₀ _ hℏ'
+  linear_combination (zP p : ℂ) * ℏ * (f (πP p) / ℏ) * s (πP p) * Complex.I_sq -
+    (zP p : ℂ) * s (πP p) * h
 
 end Exact
 
