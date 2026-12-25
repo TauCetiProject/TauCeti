@@ -90,29 +90,18 @@ private theorem constantCoeff_val_zpow_deltaTailUnit (m : ℤ) :
     Units.map PowerSeries.constantCoeff.toMonoidHom
   have hu : F isUnit_deltaTailInt.unit = 1 := by
     apply Units.ext
-    change deltaTailInt.constantCoeff = 1
-    exact deltaTailInt_constantCoeff
-  change (↑(F (isUnit_deltaTailInt.unit ^ m)) : ℤ) = 1
-  rw [map_zpow, hu, one_zpow]
-  rfl
+    simpa only [F, Units.coe_map, RingHom.coe_toMonoidHom, isUnit_deltaTailInt.unit_spec,
+      Units.val_one] using deltaTailInt_constantCoeff
+  have hz : F (isUnit_deltaTailInt.unit ^ m) = 1 := by rw [map_zpow, hu, one_zpow]
+  simpa only [F, Units.coe_map, RingHom.coe_toMonoidHom, Units.val_one] using
+    congrArg (fun x : ℤˣ ↦ (x : ℤ)) hz
 
 private theorem standardPowerSeriesUnitInt_constantCoeff (A B : ℕ) (m : ℤ) :
     (↑(standardPowerSeriesUnitInt A B m) : PowerSeries ℤ).constantCoeff = 1 := by
-  change PowerSeries.constantCoeff
-    (↑(isUnit_eFourInt.unit ^ A * isUnit_eSixInt.unit ^ B *
-      isUnit_deltaTailInt.unit ^ m) : PowerSeries ℤ) = 1
-  simp only [Units.val_mul, Units.val_pow_eq_pow_val,
+  simp only [standardPowerSeriesUnitInt, Units.val_mul, Units.val_pow_eq_pow_val,
     map_mul, map_pow, isUnit_eFourInt.unit_spec, isUnit_eSixInt.unit_spec,
     eFourInt_constantCoeff, eSixInt_constantCoeff, constantCoeff_val_zpow_deltaTailUnit,
     one_pow, one_mul]
-
-private theorem map_unit_zpow (F : PowerSeries ℤ →+* LaurentSeries ℂ)
-    (u : (PowerSeries ℤ)ˣ) (m : ℤ) :
-    F ↑(u ^ m) = (F ↑u) ^ m := by
-  calc
-    F ↑(u ^ m) = ↑(Units.map F.toMonoidHom (u ^ m)) := rfl
-    _ = ↑((Units.map F.toMonoidHom u) ^ m) := by rw [map_zpow]
-    _ = (F ↑u) ^ m := Units.val_zpow_eq_zpow_val _ _
 
 private theorem laurentQExpansion_standardMonomial (A B : ℕ) (m : ℤ) :
     UpperHalfPlane.laurentQExpansion 1 (fun tau ↦
@@ -127,9 +116,10 @@ private theorem laurentQExpansion_standardMonomial (A B : ℕ) (m : ℤ) :
     one_mem_strictPeriods_SL
   have hDan := ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
     one_mem_strictPeriods_SL
-  change UpperHalfPlane.laurentQExpansion 1
-      (((fun tau ↦ E₄ tau) ^ A) * ((fun tau ↦ E₆ tau) ^ B) *
-        ((fun tau ↦ discriminant tau) ^ m)) = _
+  rw [show (fun τ ↦ E₄ τ ^ A * E₆ τ ^ B * discriminant τ ^ m) =
+      (fun τ ↦ E₄ τ) ^ A * (fun τ ↦ E₆ τ) ^ B * (fun τ ↦ discriminant τ) ^ m by
+    funext τ
+    rfl]
   rw [UpperHalfPlane.laurentQExpansion_mul
     (f := (fun tau ↦ E₄ tau) ^ A * (fun tau ↦ E₆ tau) ^ B)
     (g := (fun tau ↦ discriminant tau) ^ m)
@@ -154,18 +144,18 @@ private theorem laurentQExpansion_standardMonomial (A B : ℕ) (m : ℤ) :
   simp only [map_mul, PowerSeries.map_X, HahnSeries.ofPowerSeries_X]
   rw [mul_zpow, ← LaurentSeries.val_unitX,
     ← Units.val_zpow_eq_zpow_val, LaurentSeries.val_unitX_zpow]
-  change _ = HahnSeries.single m 1 * (HahnSeries.ofPowerSeries ℤ ℂ)
-    (PowerSeries.map (Int.castRingHom ℂ)
-      (↑(isUnit_eFourInt.unit ^ A * isUnit_eSixInt.unit ^ B *
-        isUnit_deltaTailInt.unit ^ m) : PowerSeries ℤ))
+  unfold standardPowerSeriesUnitInt
   have hdelta :
       (HahnSeries.ofPowerSeries ℤ ℂ) (PowerSeries.map (Int.castRingHom ℂ)
         (↑(isUnit_deltaTailInt.unit ^ m) : PowerSeries ℤ)) =
         ((HahnSeries.ofPowerSeries ℤ ℂ)
           (PowerSeries.map (Int.castRingHom ℂ) deltaTailInt)) ^ m := by
-    simpa only [RingHom.comp_apply, isUnit_deltaTailInt.unit_spec] using
-      map_unit_zpow ((HahnSeries.ofPowerSeries ℤ ℂ).comp
-        (PowerSeries.map (Int.castRingHom ℂ))) isUnit_deltaTailInt.unit m
+    let F := ((HahnSeries.ofPowerSeries ℤ ℂ).comp
+      (PowerSeries.map (Int.castRingHom ℂ))).toMonoidHom
+    have hz := congrArg (fun x : (LaurentSeries ℂ)ˣ ↦ (x : LaurentSeries ℂ))
+      (map_zpow (Units.map F) isUnit_deltaTailInt.unit m)
+    simpa only [F, Units.val_zpow_eq_zpow_val, Units.coe_map, RingHom.coe_toMonoidHom,
+      RingHom.comp_apply, isUnit_deltaTailInt.unit_spec] using hz
   simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow]
   rw [isUnit_eFourInt.unit_spec, isUnit_eSixInt.unit_spec, hdelta]
   simp only [eFourInt, eSixInt]
@@ -215,16 +205,5 @@ theorem laurentQExpansion_standardMonomial_mem_int (A B : ℕ) (m : ℤ) :
     by_cases h : n = m <;> simp [h]
   rw [hsingle]
 
-/-- The cusp function of `Δ ^ N` has meromorphic order exactly `N` at zero. -/
-theorem meromorphicOrderAt_cuspFunction_discriminant_pow (N : ℕ) :
-    meromorphicOrderAt (cuspFunction 1 (fun tau ↦ discriminant tau ^ N)) 0 = (N : ℤ) := by
-  have hDan := ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-    one_mem_strictPeriods_SL
-  have hpowmer : MeromorphicAt (cuspFunction 1 (fun tau ↦ discriminant tau ^ N)) 0 := by
-    exact UpperHalfPlane.meromorphicAt_cuspFunction_pow hDan.meromorphicAt N
-  have hpowfun : (fun tau ↦ discriminant tau ^ N) = discriminant ^ N := rfl
-  rw [← UpperHalfPlane.orderTop_laurentQExpansion hpowmer]
-  rw [hpowfun]
-  simpa using (orderTop_laurentQExpansion_discriminant_pow (N := 1) N)
 
 end TauCeti.ModularForm

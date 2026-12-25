@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Order.Filter.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+public import TauCeti.RepresentationTheory.RestrictScalars
 
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
 /-!
@@ -41,6 +43,10 @@ invariants and admissibility for `ρ.comp φ` along `l'` equal those for `ρ` al
   `Representation.periodComparisonFilter_surjective_comp_iff`,
   `Representation.periodComparisonFilter_surjective_comp_of_tendsto`,
   `Representation.eq_of_periodComparisonFilter_surjective_of_tendsto`
+* `Representation.periodComparisonFilter_surjective_iff_exists_principal_of_hasBasis`: for `V`
+  finitely generated over a coefficient ring commuting with the action and any basis of `l`,
+  surjectivity of `periodComparisonFilter B E l` equals its surjectivity along the principal
+  filter of one basis set.
 
 ## References
 
@@ -51,6 +57,10 @@ invariants and admissibility for `ρ.comp φ` along `l'` equal those for `ρ` al
   `src/Lib/PadicHodge/Crystalline/Basic.lean` (`New.Period.fixedPeriods`,
   `New.Period.IsAdmissible.mono`, `New.Period.IsCrystalline.isPotentiallyCrystalline`,
   `New.Period.isAdmissible_comp_iff`, `New.Period.IsPotentiallyCrystalline.comp`).
+* `baseChange_mem_periodInvariantsFilter` is adapted from
+  `New.Period.fixedPeriods.periodTensorMap_mem` in `src/Lib/PadicHodge/Crystalline/Basic.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -96,6 +106,23 @@ theorem periodInvariantsFilter_antitone (ρ : Representation F G V) :
 theorem periodInvariantsFilter_sup (ρ : Representation F G V) (l₁ l₂ : Filter G) :
     ρ.periodInvariantsFilter B E (l₁ ⊔ l₂) =
       ρ.periodInvariantsFilter B E l₁ ⊓ ρ.periodInvariantsFilter B E l₂ := by ext x; simp
+
+/-- An `F`-linear map that intertwines `ρ₁` and `ρ₂` at `l`-almost every `g` sends
+`l`-invariant periods of `ρ₁` to `l`-invariant periods of `ρ₂` after base change to `B`. -/
+theorem baseChange_mem_periodInvariantsFilter {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module F V₁]
+    [AddCommMonoid V₂] [Module F V₂] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
+    {l : Filter G} {f : V₁ →ₗ[F] V₂} (hf : ∀ᶠ g in l, ∀ v, f (ρ₁ g v) = ρ₂ g (f v))
+    {x : B ⊗[F] V₁} (hx : x ∈ ρ₁.periodInvariantsFilter B E l) :
+    f.baseChange B x ∈ ρ₂.periodInvariantsFilter B E l := by
+  rw [mem_periodInvariantsFilter_iff] at hx ⊢
+  filter_upwards [hx, hf] with g hg hfg
+  -- At such `g`, base change of `f` commutes with the two period actions.
+  have key (y : B ⊗[F] V₁) :
+      ρ₂.periodAction B g (f.baseChange B y) = f.baseChange B (ρ₁.periodAction B g y) := by
+    induction y using TensorProduct.inductionOn with
+    | tmul b v => simp [hfg]
+    | add y z hy hz => simp [hy, hz]
+  rw [key, hg]
 
 variable (B E) in
 /-- Fontaine's comparison map `B ⊗[E] D_{B,l}(V) → B ⊗[F] V` for periods fixed along `l`. -/
@@ -200,5 +227,67 @@ theorem eq_of_periodComparisonFilter_surjective_of_tendsto {W : Type*} [AddCommM
   rw [hβ' x hx', hβ x hx]
 
 end Pullback
+
+-- The coefficient ring may be larger than the base ring of the period tensor product.
+section FiniteOverCoefficients
+
+variable {F R G V : Type*} (B E : Type*) [CommSemiring F] [Semiring R] [Algebra F R]
+  [CommSemiring B] [Algebra F B] [AddCommMonoid V] [Module F V] [Module R V] [IsScalarTower F R V]
+  [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
+  [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
+
+/-- If `V` is finitely generated over the coefficient ring, surjectivity of comparison along a
+filter with a basis is equivalent to surjectivity along the principal filter of one basis set. -/
+theorem periodComparisonFilter_surjective_iff_exists_principal_of_hasBasis
+    [Module.Finite R V] (ρ : Representation R G V)
+    {I : Type*} {l : Filter G} {p : I → Prop} {H : I → Set G}
+    (hl : l.HasBasis p H) :
+    Function.Surjective ((ρ.restrictScalars F).periodComparisonFilter B E l) ↔
+      ∃ i, p i ∧ Function.Surjective
+        ((ρ.restrictScalars F).periodComparisonFilter B E (𝓟 (H i))) := by
+  classical
+  let σ := ρ.restrictScalars F
+  constructor
+  · intro h
+    rw [periodComparisonFilter_surjective_iff_span_eq_top] at h
+    obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := V)
+    -- One finite set `T` of periods spans the images `1 ⊗ v` of the generators `v ∈ s`.
+    obtain ⟨T, hT, hsT⟩ := Submodule.subset_span_finite_of_subset_span
+      (s := (σ.periodInvariantsFilter B E l : Set (B ⊗[F] V)))
+      (t := s.image fun v ↦ (1 : B) ⊗ₜ[F] v) fun x _ ↦ by
+        rw [SetLike.mem_coe, h]
+        exact Submodule.mem_top
+    have he : ∀ᶠ g in l, ∀ d ∈ T, σ.periodAction B g d = d :=
+      (eventually_all_finset T).2 fun d hd ↦ (σ.mem_periodInvariantsFilter_iff l).1 (hT hd)
+    obtain ⟨i, hpi, hi⟩ := hl.eventually_iff.1 he
+    let P := σ.periodInvariantsFilter B E (𝓟 (H i))
+    have hTP : (T : Set (B ⊗[F] V)) ⊆ P := fun d hd ↦
+      (σ.mem_periodInvariantsFilter_iff _).2 (Filter.mem_principal.2 fun g hg ↦ hi hg d hd)
+    let c (a : R) : σ.IntertwiningMap σ :=
+      (Algebra.lsmul F F V a).intertwiningMap_of_isIntertwiningMap σ σ (fun g v ↦ by simp [σ])
+    -- The `R`-action on `V` preserves the periods, hence their `B`-span.
+    have hc (a : R) : Set.MapsTo ((c a).toLinearMap.baseChange B)
+        (Submodule.span B (P : Set (B ⊗[F] V))) (Submodule.span B (P : Set (B ⊗[F] V))) :=
+      Submodule.mapsTo_span fun _ hy ↦ baseChange_mem_periodInvariantsFilter
+        (f := (c a).toLinearMap) (.of_forall fun g v ↦ congr($((c a).isIntertwining' g) v))
+        (SetLike.mem_coe.1 hy)
+    have h1 (v : V) : (1 : B) ⊗ₜ[F] v ∈ Submodule.span B (P : Set (B ⊗[F] V)) := by
+      have hvs : v ∈ Submodule.span R (s : Set V) := hs ▸ Submodule.mem_top
+      induction hvs using Submodule.span_induction with
+      | mem v hvs => exact Submodule.span_mono hTP (hsT (Finset.mem_image_of_mem _ hvs))
+      | zero => simp
+      | add v w _ _ hv hw => rw [TensorProduct.tmul_add]; exact add_mem hv hw
+      | smul a v _ hv =>
+        simpa only [LinearMap.baseChange_tmul, c, IntertwiningMap.toLinearMap_apply,
+          LinearMap.toIntertwiningMap, Algebra.lsmul_coe, SetLike.mem_coe] using hc a hv
+    refine ⟨i, hpi, (σ.periodComparisonFilter_surjective_iff_span_eq_top _).2 ?_⟩
+    rw [eq_top_iff, ← TauCeti.span_one_tmul_eq_top (R := F) (A := B) (X := (id : V → V))
+      (by rw [Set.range_id, Submodule.span_univ])]
+    exact Submodule.span_le.2 (Set.range_subset_iff.2 h1)
+  · rintro ⟨i, hi, h⟩
+    exact σ.periodComparisonFilter_surjective_of_le
+      (Filter.le_principal_iff.2 (hl.mem_of_mem hi)) h
+
+end FiniteOverCoefficients
 
 end Representation

@@ -18,6 +18,10 @@ Comparisons of coCartesian edges along composites and base changes of maps of si
 * `SSet.Edge.IsCoCartesian.map_of_same_base`: for maps `r : X ⟶ S` and `p : X ⟶ Y` and an inner
   fibration `q : Y ⟶ Z` over a quasicategory, two `r`-coCartesian edges with the same source and
   the same image in `S` have `q`-coCartesian images as soon as one of them does.
+* `SSet.Edge.IsCoCartesian.map_fullEnhancedSubcategory_ι`: for the restriction of an inner fibration
+  `q` over a quasicategory to a full enhanced subcategory, a coCartesian edge has a `q`-coCartesian
+  image as soon as some `q`-coCartesian edge with the same source and the same image in the base has
+  its target in the subcategory.
 * `SSet.Edge.IsCoCartesian.map_of_comp`: for `p : X ⟶ Y` and an inner fibration `q : Y ⟶ Z` over
   a quasicategory, a `(p ≫ q)`-coCartesian edge `e` of `X` has a `q`-coCartesian image as soon as
   some `p`-coCartesian edge with the same source and the same image in `Z` does. The two edges
@@ -27,13 +31,15 @@ Comparisons of coCartesian edges along composites and base changes of maps of si
 * `SSet.Edge.isCoCartesian_comp_iff_of_isPullback`: in a pullback square along a coCartesian
   fibration `p : X ⟶ S` over a quasicategory, an edge of the base change whose image in `S'` is
   coCartesian is coCartesian over `S` exactly when its image in `X` is `p`-coCartesian.
+* `SSet.Edge.isCoCartesian_snd_iff`: for a quasicategory `X`, an edge of `X ⊗ S` is coCartesian
+  over `S` exactly when its component in `X` is an equivalence.
 -/
 
 public section
 
 universe u
 
-open CategoryTheory Limits Simplicial
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory Simplicial
 
 namespace SSet
 
@@ -56,6 +62,21 @@ lemma Edge.IsCoCartesian.map_of_same_base {S : SSet.{u}} {r : X ⟶ S} {p : X �
   -- The two edges differ by an equivalence of that fibre, whose image is `q`-coCartesian.
   obtain ⟨a, ha, c, _⟩ := hf.exists_isEquivalence he (by simpa only [Edge.map_edge] using hfe.symm)
   exact hfq.of_compStruct (((ha.map _).map p).isCoCartesian q) (c.map p)
+
+/-- **Comparison of coCartesian edges of a full enhanced subcategory.** Let `q : X ⟶ S` be an inner
+fibration over a quasicategory and `f` an edge of a full enhanced subcategory of `X` which is
+coCartesian for the restriction of `q`. If some `q`-coCartesian edge `g` of `X` with the same source
+and the same image in `S` has its target in the subcategory, then the image of `f` in `X` is
+`q`-coCartesian. -/
+lemma Edge.IsCoCartesian.map_fullEnhancedSubcategory_ι {S : SSet.{u}} {q : X ⟶ S}
+    [InnerFibration q] [Quasicategory S] {P : X _⦋0⦌ → Prop}
+    {x y : (X.fullEnhancedSubcategory P : SSet) _⦋0⦌} {f : Edge x y}
+    (hf : f.IsCoCartesian ((X.fullEnhancedSubcategory P).ι ≫ q)) {z : X _⦋0⦌} {g : Edge x.val z}
+    (hg : g.IsCoCartesian q) (hz : P z)
+    (hge : (g.map q).edge = (f.map ((X.fullEnhancedSubcategory P).ι ≫ q)).edge) :
+    (f.map (X.fullEnhancedSubcategory P).ι).IsCoCartesian q := by
+  obtain ⟨y', f', hf', hf'q, hf'e⟩ := hg.exists_lift_fullEnhancedSubcategory hz
+  exact hf.map_of_same_base hf' (hg.of_edge_eq hf'e.symm) (hf'q.trans hge)
 
 /-- **Comparison of coCartesian edges along a composite.** Let `q : Y ⟶ Z` be an inner fibration
 over a quasicategory and let `e` be a `(p ≫ q)`-coCartesian edge of `X`. If some `p`-coCartesian
@@ -96,5 +117,20 @@ lemma Edge.isCoCartesian_comp_iff_of_isPullback {S S' : SSet.{u}} {t : X' ⟶ X}
     f.IsCoCartesian (p' ≫ b) ↔ (f.map t).IsCoCartesian p := by
   have := CoCartesianFibration.of_isPullback sq
   exact (isCoCartesian_comp_iff hf).trans (isCoCartesian_iff_map_of_isPullback sq f)
+
+/-- For a quasicategory `X`, an edge of `X ⊗ S` is coCartesian for the projection to `S` exactly
+when its component in `X` is an equivalence. -/
+@[simp]
+theorem Edge.isCoCartesian_snd_iff {S : SSet.{u}} [Quasicategory X] {x y : (X ⊗ S) _⦋0⦌}
+    (e : Edge x y) : e.IsCoCartesian (snd X S) ↔ (e.map (fst X S)).IsEquivalence := by
+  let t := stdSimplex.isTerminalObj₀.{u}
+  have := kanComplex_of_isTerminal t
+  have : CoCartesianFibration (t.from X) :=
+    (categoricalFibration_iff_coCartesianFibration_of_kanComplex _).1
+      ((categoricalFibration_iff_of_isTerminal _ t).2 inferInstance)
+  have sq : IsPullback (fst X S) (snd X S) (t.from X) (t.from S) :=
+    .of_is_product' (tensorProductIsBinaryProduct X S) t
+  exact (isCoCartesian_iff_map_of_isPullback sq e).trans
+    (isEquivalence_iff_isCoCartesian _ _ t).symm
 
 end SSet

@@ -34,6 +34,8 @@ separate comparison.
   the transported factorization of each selected root subgroup.
 * `TauCeti.UniversalEnvelopingAlgebra.kostantWeightTorusTorusSubsystemBaseChangeCoordinateMap`:
   the transported factorization of the weight torus.
+* `TauCeti.UniversalEnvelopingAlgebra.kostantTorusSubsystemBaseChangeIdeal_univ`: selecting every
+  index gives the base-changed ideal of the full toral closure.
 
 ## References
 
@@ -193,6 +195,15 @@ theorem kostantTorusSubsystemBaseChangeIdeal_toIdeal_le_torus_ker :
       e h ρ M hM b wt S hnilS)
 
 /-! ## Inclusion into the full toral closure -/
+
+/-- Selecting every index, the base-changed ideal of the torus subsystem is that of the full toral
+closure. -/
+theorem kostantTorusSubsystemBaseChangeIdeal_univ
+    (hnil : ∀ i, IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i)))) :
+    kostantTorusSubsystemBaseChangeIdeal e h ρ M hM b wt Set.univ (fun i ↦ hnil i.val) A =
+      kostantToralBaseChangeIdeal e h ρ M hM hnil b wt A := by
+  rw [kostantTorusSubsystemBaseChangeIdeal_def, kostantToralBaseChangeIdeal_def,
+    kostantTorusSubsystemDefiningIdeal_univ e h ρ M hM b wt (hnil := hnil)]
 
 /-- Base change preserves the inclusion of the full toral defining ideal in every subsystem
 defining ideal. -/

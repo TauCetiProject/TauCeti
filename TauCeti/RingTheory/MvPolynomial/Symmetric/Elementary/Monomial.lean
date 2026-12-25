@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.Partition.GaleRyser
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 import TauCeti.Combinatorics.Young.Partitions
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Elementary
 
@@ -100,9 +101,7 @@ theorem coeff_esymmPart_eq_zeroOneMatrixCount (μ : n.Partition) {e : σ →₀ 
     (he : e.degree = n) :
     (esymmPart σ R μ).coeff e = μ.zeroOneMatrixCount (weightPartition e he) := by
   -- `e_μ` is symmetric, so its coefficient at `x^e` is the one at the sorted monomial.
-  obtain ⟨hs, -⟩ := mem_symmetricHomogeneousSubmodule.mp
-    (esymmPart_mem_symmetricHomogeneousSubmodule (σ := σ) (R := R) μ)
-  rw [coeff_eq_coeff_partWeight hs he,
+  rw [coeff_eq_coeff_partWeight (esymmPart_isSymmetric R μ) he,
     coeff_partWeight_esymmPart R μ _ (card_parts_weightPartition_le e he)]
 
 variable (σ) in
@@ -127,3 +126,17 @@ theorem msymm_ones (n : ℕ) : msymm σ R (Nat.Partition.ones n) = esymm σ R n 
     Nat.cast_zero, zero_smul]
 
 end TauCeti
+
+/-- Over a nontrivial commutative semiring the elementary products that vanish are exactly
+those having a part larger than the number of variables. -/
+@[simp]
+theorem MvPolynomial.esymmPart_eq_zero_iff {σ R : Type*} [Fintype σ] [CommSemiring R]
+    [Nontrivial R] {n : ℕ} {μ : n.Partition} :
+    esymmPart σ R μ = 0 ↔ ∃ i ∈ μ.parts, Fintype.card σ < i := by
+  refine ⟨fun h => ?_, fun ⟨_, hi, hlt⟩ => esymmPart_eq_zero_of_card_lt hi hlt⟩
+  by_contra! hμ
+  -- The monomial of the conjugate partition occurs exactly once.
+  have hcard : μ.conjugate.parts.card ≤ Fintype.card σ := by
+    rwa [Nat.Partition.card_conjugate_parts, Multiset.sup_le]
+  have hc := TauCeti.coeff_partWeight_esymmPart R μ μ.conjugate hcard
+  simp [h] at hc

@@ -24,23 +24,16 @@ open scoped MatrixGroups
 
 namespace TauCeti.ModularForm
 
-/-- The level-one Eisenstein series `E₄` as a weak form. -/
-theorem isWeakForm_E₄ : IsWeakForm ⊤ 4 E₄ := by
-  have hmap : Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ)
-      (⊤ : Subgroup SL(2, ℤ)) = 𝒮ℒ := Subgroup.map_top _
-  let _ : ModularFormClass (ModularForm 𝒮ℒ 4)
-      (Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ) (⊤ : Subgroup SL(2, ℤ))) 4 :=
-    hmap.symm ▸ (inferInstance : ModularFormClass (ModularForm 𝒮ℒ 4) 𝒮ℒ 4)
-  exact ModularFormClass.isWeakForm (Γ := (⊤ : Subgroup SL(2, ℤ))) E₄
-
-/-- The level-one Eisenstein series `E₆` as a weak form. -/
-theorem isWeakForm_E₆ : IsWeakForm ⊤ 6 E₆ := by
-  have hmap : Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ)
-      (⊤ : Subgroup SL(2, ℤ)) = 𝒮ℒ := Subgroup.map_top _
-  let _ : ModularFormClass (ModularForm 𝒮ℒ 6)
-      (Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ) (⊤ : Subgroup SL(2, ℤ))) 6 :=
-    hmap.symm ▸ (inferInstance : ModularFormClass (ModularForm 𝒮ℒ 6) 𝒮ℒ 6)
-  exact ModularFormClass.isWeakForm (Γ := (⊤ : Subgroup SL(2, ℤ))) E₆
+/-- The modular invariant `j` is a level-one weak form of weight zero. -/
+theorem isWeakForm_j : IsWeakForm ⊤ 0 j := by
+  have hE4cube : IsWeakForm ⊤ 12 (fun τ : ℍ ↦ E₄ τ ^ 3) := by
+    convert E₄.isWeakForm_top.pow 3 using 1
+    norm_num
+  convert hE4cube.mul (isWeakForm_discriminant_zpow (-1)) using 1
+  · norm_num
+  · funext τ
+    rw [j_apply]
+    simp [div_eq_mul_inv]
 
 end TauCeti.ModularForm
 
@@ -50,22 +43,13 @@ open TauCeti TauCeti.ModularForm
 
 /-- A polynomial in `j` is a level-one weak form of weight zero. -/
 theorem isWeakForm_aeval_j (P : ℂ[X]) : IsWeakForm ⊤ 0 (fun τ ↦ aeval (j τ) P) := by
-  have hj : IsWeakForm ⊤ 0 j := by
-    have hE4cube : IsWeakForm ⊤ 12 (fun τ : ℍ ↦ E₄ τ ^ 3) := by
-      convert isWeakForm_E₄.pow 3 using 1
-      norm_num
-    convert hE4cube.mul (isWeakForm_discriminant_zpow (-1)) using 1
-    · norm_num
-    · funext τ
-      rw [j_apply]
-      simp [div_eq_mul_inv]
   induction P using Polynomial.induction_on' with
   | add p q hp hq =>
       convert hp.add hq using 1
       funext τ
       simp only [map_add, Pi.add_apply]
   | monomial n a =>
-      convert (hj.pow n).smul a using 1
+      convert (isWeakForm_j.pow n).smul a using 1
       · ring
       · ext τ
         simp

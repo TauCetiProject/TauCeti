@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RingTheory.HochschildHomology.Basic
+public import TauCeti.RingTheory.HochschildHomology.Functoriality
 import TauCeti.Algebra.Homology.ModuleCat.Basic
-import TauCeti.RingTheory.HochschildHomology.Functoriality
 
 /-!
 # Hochschild chains of a commutative algebra as a complex of modules over the algebra
@@ -47,6 +47,10 @@ theorem identifies `HHₙ(R, R)` with the module of differential `n`-forms for s
 
 * `TauCeti.hochschildBoundary_smul`: the Hochschild boundary commutes with the action of `R` on
   the coefficients.
+* `TauCeti.hochschildCommChainComplex_d_apply_eq_zero_iff`: a chain is a cycle over `R` exactly
+  when it is a cycle over `k`.
+* `TauCeti.hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homologyπ`: the values
+  of the maps induced on Hochschild homology, on classes of cycles over `R`.
 
 ## References
 
@@ -130,6 +134,40 @@ theorem hochschildCommChainComplex_d (n : ℕ) :
   ChainComplex.of_d (fun n ↦ ModuleCat.of R (hochschildChains k R M n))
     (fun n ↦ ModuleCat.ofHom (hochschildCommBoundary k R M n)) n
 
+variable {k R M} in
+/-- On elements, the differential of the Hochschild chain complex of a commutative algebra is the
+Hochschild boundary. -/
+theorem hochschildCommChainComplex_d_apply (n : ℕ) (x : hochschildChains k R M (n + 1)) :
+    (hochschildCommChainComplex k R M).d (n + 1) n x = hochschildBoundary k R M n x := by
+  rw [hochschildCommChainComplex_d]
+  exact hochschildCommBoundary_apply n x
+
+variable {k R M} in
+/-- A chain is a cycle of the complex of `R`-modules exactly when it is a cycle over `k`. -/
+theorem hochschildCommChainComplex_d_apply_eq_zero_iff {n m : ℕ} (c : hochschildChains k R M n) :
+    (hochschildCommChainComplex k R M).d n m c = 0 ↔
+      (hochschildChainComplex k R M).d n m c = 0 := by
+  by_cases h : m + 1 = n
+  · subst h
+    rw [hochschildCommChainComplex_d_apply, hochschildChainComplex_d]
+    -- Both sides now say that the boundary of `c` vanishes, in the terms of degree `m` of the
+    -- complexes over `R` and over `k`, which have the same underlying additive group.
+    exact Iff.rfl
+  · rw [HomologicalComplex.shape _ _ _ h, HomologicalComplex.shape _ _ _ h]
+    exact iff_of_true rfl rfl
+
+/-- For a symmetric bimodule, such as the algebra itself, every Hochschild chain of degree zero or
+one of a commutative algebra is a cycle. -/
+theorem hochschildCommChainComplex_d_eq_zero_of_le_one [IsCentralScalar R M] {n : ℕ} (hn : n ≤ 1)
+    (m : ℕ) : (hochschildCommChainComplex k R M).d n m = 0 := by
+  by_cases h : m + 1 = n
+  · obtain rfl : m = 0 := by omega
+    obtain rfl := h
+    refine ModuleCat.hom_ext <| LinearMap.ext fun c ↦ ?_
+    exact (hochschildCommChainComplex_d_apply 0 c).trans
+      (LinearMap.congr_fun (hochschildBoundary_zero_eq_zero k R M) c)
+  · exact HomologicalComplex.shape _ _ _ h
+
 /-- Restricting scalars along `k → R` turns the Hochschild chain complex of a commutative algebra,
 a complex of `R`-modules, back into the Hochschild chain complex over `k`. Each component is the
 identity of `M ⊗[k] R^{⊗n}`. -/
@@ -200,15 +238,70 @@ theorem hochschildCommHomologyRestrictScalarsIso_hom_homologyπ {n : ℕ}
   HomologicalComplex.homologyMap_restrictScalars_homologyπ _ _ _ n z w
     (h.trans (hochschildCommChainComplexRestrictScalarsIso_hom_f_apply n _).symm)
 
+section Functoriality
+
+variable {k R M}
+variable {S N : Type u} [CommRing S] [Algebra k S] [AddCommGroup N] [Module k N] [Module S N]
+  [Module Sᵐᵒᵖ N] [IsScalarTower k S N] [IsScalarTower k Sᵐᵒᵖ N] [SMulCommClass S Sᵐᵒᵖ N]
+  (φ : R →ₐ[k] S) (f : M →ₗ[k] N)
+
+/-- The map of Hochschild chains induced by a homomorphism `φ : R → S` of commutative algebras and
+a compatible map of the coefficients sends the underlying chain of a cycle over `R` to the
+underlying chain of a cycle over `S`. -/
+theorem exists_iCycles_eq_hochschildChainsMap
+    (hl : ∀ (a : R) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : R) (m : M), f (op a • m) = op (φ a) • f m) {n : ℕ}
+    (z : (hochschildCommChainComplex k R M).cycles n) :
+    ∃ w : (hochschildCommChainComplex k S N).cycles n,
+      (hochschildCommChainComplex k S N).iCycles n w =
+        hochschildChainsMap φ f n ((hochschildCommChainComplex k R M).iCycles n z) := by
+  let F := hochschildChainComplexMap φ f hl hr
+  have hz := (hochschildCommChainComplex_d_apply_eq_zero_iff _).1
+    ((hochschildCommChainComplex k R M).moduleCat_d_iCycles_apply n
+      ((ComplexShape.down ℕ).next n) z)
+  exact ⟨_, (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ rfl
+    ((hochschildCommChainComplex_d_apply_eq_zero_iff _).2
+      (F.d_apply_eq_zero_of_d_apply_eq_zero n _ _ hz))).trans
+        (LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr n) _)⟩
+
+/-- The map induced on Hochschild homology by a homomorphism `φ : R → S` of commutative algebras and
+a compatible map of the coefficients sends the class of a cycle `z` over `R` to the class of any
+cycle `w` over `S` whose underlying chain is the image of that of `z`. The induced map is defined on
+Hochschild homology over `k`, where both classes are read through
+`TauCeti.hochschildCommHomologyRestrictScalarsIso`. -/
+theorem hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homologyπ
+    (hl : ∀ (a : R) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : R) (m : M), f (op a • m) = op (φ a) • f m) {n : ℕ}
+    (z : (hochschildCommChainComplex k R M).cycles n)
+    (w : (hochschildCommChainComplex k S N).cycles n)
+    (h : (hochschildCommChainComplex k S N).iCycles n w =
+      hochschildChainsMap φ f n ((hochschildCommChainComplex k R M).iCycles n z)) :
+    hochschildHomologyMap φ f hl hr n ((hochschildCommHomologyRestrictScalarsIso k R M n).hom
+        ((hochschildCommChainComplex k R M).homologyπ n z)) =
+      (hochschildCommHomologyRestrictScalarsIso k S N n).hom
+        ((hochschildCommChainComplex k S N).homologyπ n w) := by
+  let z' := (hochschildChainComplex k R M).moduleCatCyclesMk _ _ rfl
+    ((hochschildCommChainComplex_d_apply_eq_zero_iff _).1
+      ((hochschildCommChainComplex k R M).moduleCat_d_iCycles_apply n _ z))
+  have hz' : (hochschildChainComplex k R M).iCycles n z' =
+      (hochschildCommChainComplex k R M).iCycles n z :=
+    HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _
+  rw [hochschildCommHomologyRestrictScalarsIso_hom_homologyπ z z' hz',
+    hochschildHomologyMap_homologyπ]
+  refine (hochschildCommHomologyRestrictScalarsIso_hom_homologyπ w _ ?_).symm
+  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, hz', h]
+  exact LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr n) _
+
+end Functoriality
+
 variable {R} in
 /-- The Hochschild chain `r₀ ⊗ r` of degree one of a commutative algebra, as a cycle of the
 Hochschild chain complex of `R`-modules: its boundary `r₀ r - r r₀` vanishes. -/
 noncomputable def hochschildCommTmulCycle (r₀ r : R) :
     (hochschildCommChainComplex k R R).cycles 1 :=
   (hochschildCommChainComplex k R R).moduleCatCyclesMk (r₀ ⊗ₜ tprod k ![r]) 0 (by simp) <| by
-    rw [hochschildCommChainComplex_d]
-    exact (hochschildCommBoundary_apply 0 _).trans
-      (LinearMap.congr_fun (hochschildBoundary_zero_eq_zero k R R) _)
+    rw [hochschildCommChainComplex_d_eq_zero_of_le_one k R R le_rfl]
+    rfl
 
 variable {k R} in
 /-- The underlying chain of the cycle `hochschildCommTmulCycle k r₀ r` is `r₀ ⊗ r`. -/

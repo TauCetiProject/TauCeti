@@ -54,7 +54,10 @@ tends to `1` and `Δ` to `0`, so the quotient tends to the coefficient of the un
 
 ## References
 
-* J.-P. Serre, *A Course in Arithmetic*, Ch. VII, §3.2.
+* J.-P. Serre, *A Course in Arithmetic*, 1973, corrected fifth printing 1996,
+  Ch. VII, §3.2, Theorem 4 and Corollary 2, pp. 88–89. Serre uses weight `2s` and
+  unnormalized Eisenstein series; their nonzero scalar normalizations preserve the stated
+  spanning and independence results.
 -/
 
 public section
@@ -74,8 +77,8 @@ private theorem tendsto_E₄_pow_mul_E₆_pow_mul_discriminant_pow (a b c : ℕ)
     (((tendsto_E_atImInfty (k := 4)).pow a).mul
       ((tendsto_E_atImInfty (k := 6)).pow b)).mul (hΔ.pow c)
 
-/-- A combination of the `E₄ τ ^ a * Δ τ ^ b` over pairs `(a, b)` of a single weight
-`4 a + 12 b = k` that vanishes at every `τ` has zero coefficients. -/
+/-- For fixed `b`, a combination of `E₄ τ ^ a * E₆ τ ^ b * Δ τ ^ c` over pairs `(a, c)`
+with `4 a + 12 c = k` that vanishes at every `τ` has zero coefficients. -/
 private theorem eq_zero_of_forall_linearCombination_eq_zero (b : ℕ)
     {k : ℤ} {l : ℕ × ℕ →₀ ℂ}
     (hl : ∀ ab ∈ l.support, 4 * (ab.1 : ℤ) + 12 * ab.2 = k)
