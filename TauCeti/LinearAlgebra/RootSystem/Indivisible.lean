@@ -54,6 +54,9 @@ base (`RootPairing.exists_base_indivisible_forall_pos_iff`), and each base arise
 * `RootPairing.isIndivisible_of_isReduced`: in a reduced root pairing every root is indivisible.
 * `RootPairing.exists_isIndivisible_root_eq_two_smul`: in a finite crystallographic root pairing,
   a root that is not indivisible is twice an indivisible root.
+* `RootPairing.root_eq_or_eq_two_smul_of_isIndivisible`: over a linearly ordered field, a root of
+  a finite crystallographic root pairing that is a positive multiple of an indivisible root `α` is
+  `α` or `2α`.
 * `RootPairing.instIsReducedIndivisible`: the indivisible subsystem is reduced.
 * `RootPairing.isReduced_of_forall_isIndivisible`: a finite crystallographic root pairing in which
   no root is twice a root is reduced.
@@ -471,6 +474,29 @@ section PositiveSystem
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Module K M] [Module K N]
   (P : RootPairing ι K M N) [Finite ι] [P.IsCrystallographic]
+
+/-- In a finite crystallographic root pairing, a root that is a positive multiple of an indivisible
+root `α` is `α` or `2α`. -/
+theorem root_eq_or_eq_two_smul_of_isIndivisible {i j : ι} (hi : P.IsIndivisible i) {c : K}
+    (hc : 0 < c) (h : P.root j = c • P.root i) :
+    P.root j = P.root i ∨ P.root j = (2 : K) • P.root i := by
+  obtain ⟨k, hk⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul j
+  obtain ⟨d, hd, hkd⟩ : ∃ d : K, 0 < d ∧ P.root k = d • P.root i := by
+    rcases hk with hk | hk
+    · exact ⟨c, hc, hk ▸ h⟩
+    · refine ⟨2⁻¹ * c, by positivity, ?_⟩
+      rw [mul_smul, ← h, hk, inv_smul_smul₀ two_ne_zero]
+  have hdep : ¬ LinearIndependent K ![P.indivisible.root ⟨i, hi⟩, P.indivisible.root k] := by
+    rw [LinearIndependent.pair_iff]
+    push Not
+    exact ⟨d, -1, by simp [hkd], fun _ ↦ by simp⟩
+  have hki : P.root k = P.root i := by
+    rcases IsReduced.eq_or_eq_neg _ _ hdep with h' | h'
+    · simpa using h'.symm
+    · refine absurd ?_ (smul_ne_zero (by positivity : d + 1 ≠ 0) (P.ne_zero i))
+      have h' : P.root i = -P.root k := by simpa using h'
+      rw [add_smul, ← hkd, one_smul, h', add_neg_cancel]
+  rwa [hki] at hk
 
 omit [Finite ι] [P.IsCrystallographic] in
 variable {P} in
