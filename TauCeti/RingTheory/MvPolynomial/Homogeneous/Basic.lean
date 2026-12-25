@@ -81,7 +81,9 @@ most `m` is the sum of its components of degree at most `m`
 (`MvPolynomial.sum_homogeneousComponent_of_totalDegree_le`). With no variables every homogeneous
 polynomial of positive degree is zero (`MvPolynomial.homogeneousSubmodule_succ_eq_bot_of_isEmpty`),
 and in finitely many variables a degree-`n` homogeneous polynomial has at most `card σ ^ n`
-monomials (`MvPolynomial.card_support_le_pow_of_isHomogeneous`). Furthermore,
+monomials (`MvPolynomial.card_support_le_pow_of_isHomogeneous`). Over a commutative ring, a
+polynomial of total degree at most one is its constant term plus a homogeneous polynomial of
+degree one (`MvPolynomial.isHomogeneous_sub_C_of_totalDegree_le_one`). Furthermore,
 a submodule contains `homogeneousSubmodule σ R d` iff it contains every degree-`d` monomial
 (`MvPolynomial.homogeneousSubmodule_le_iff`), when `μ` is the unique exponent of degree `ℓ` then
 `{c • monomial μ 1}` spans `homogeneousSubmodule σ R ℓ` iff `c` is a unit
@@ -784,6 +786,16 @@ theorem isHomogeneous_coeff_prod_X_sub_C {ι : Type*} (s : Finset ι)
           omega
         rw [Polynomial.coeff_eq_zero_of_natDegree_lt hlt, zero_mul]
         exact isHomogeneous_zero σ R _
+
+/-- If `p` has total degree at most one, then `p` minus its constant term is homogeneous of
+degree one. -/
+theorem isHomogeneous_sub_C_of_totalDegree_le_one {p : MvPolynomial σ R}
+    (hp : p.totalDegree ≤ 1) : (p - C (constantCoeff p)).IsHomogeneous 1 := by
+  have h := sum_homogeneousComponent_of_totalDegree_le hp
+  rw [Finset.sum_range_succ, Finset.sum_range_one, homogeneousComponent_zero,
+    ← constantCoeff_eq] at h
+  rw [sub_eq_of_eq_add' h.symm]
+  exact homogeneousComponent_isHomogeneous 1 p
 
 end CommRing
 

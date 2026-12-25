@@ -10,12 +10,14 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+import Mathlib.RingTheory.MvPolynomial.Tower
 public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.Equiv
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.Order
+import TauCeti.Algebra.MvPolynomial.Additive
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Data.Finsupp.Weight
 
@@ -40,7 +42,9 @@ less than `n` vanishes at `a`. Over a commutative semiring, a nonzero polynomial
 order at most its total degree, so finitely many derivatives suffice. Over a ring, substituting
 polynomials into `p` can only increase the order at corresponding points. Renaming the variables
 along an injective map does not change it.
-The Taylor shift itself preserves the degree in each variable (`MvPolynomial.degreeOf_taylor`).
+The Taylor shift itself preserves the degree in each variable (`MvPolynomial.degreeOf_taylor`),
+and changes a polynomial of total degree at most one by a constant
+(`MvPolynomial.exists_taylor_eq_add_C`).
 Over a commutative ring and a finite type `σ`, the Taylor shift at `a` is the action of the
 translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_smul_eq_taylor`).
 
@@ -408,6 +412,28 @@ theorem taylorEquiv_symm (a : σ → R) : (taylorEquiv a).symm = taylorEquiv (-a
 theorem totalDegree_taylor (a : σ → R) (p : MvPolynomial σ R) :
     (taylor a p).totalDegree = p.totalDegree :=
   (totalDegree_taylor_le a p).antisymm <| by simpa using totalDegree_taylor_le (-a) (taylor a p)
+
+/-- A Taylor shift changes a polynomial of total degree at most one by a constant. -/
+theorem exists_taylor_eq_add_C (v : σ → R) {p : MvPolynomial σ R}
+    (hp : p.totalDegree ≤ 1) : ∃ r, taylor v p = p + C r := by
+  have hq := (mem_homogeneousSubmodule _ _).2 (isHomogeneous_sub_C_of_totalDegree_le_one hp)
+  rw [homogeneousSubmodule_one_eq_span_X] at hq
+  have hadd :=
+    (isAdditive_of_mem_span (s := Set.range X) (by rintro _ ⟨i, rfl⟩; exact isAdditive_X i)
+      hq).aeval_add X (algebraMap R (MvPolynomial σ R) ∘ v)
+  have hfun : (fun i ↦ X i + C (v i)) = X + algebraMap R (MvPolynomial σ R) ∘ v := by
+    funext i
+    simp [algebraMap_eq]
+  refine ⟨aeval v (p - C (constantCoeff p)), ?_⟩
+  have htaylor : taylor v (p - C (constantCoeff p)) =
+      p - C (constantCoeff p) + C (aeval v (p - C (constantCoeff p))) := by
+    have hc : aeval (algebraMap R (MvPolynomial σ R) ∘ v) (p - C (constantCoeff p)) =
+        C (aeval v (p - C (constantCoeff p))) := by
+      rw [algebraMap_eq]
+      exact aeval_C_comp_left v _
+    rw [taylor_apply, hfun, hadd, aeval_X_left_apply, hc]
+  rw [map_sub, taylor_C] at htaylor
+  linear_combination htaylor
 
 theorem taylor_injective (a : σ → R) : Function.Injective (taylor a) :=
   Function.LeftInverse.injective (taylor_neg_taylor a)

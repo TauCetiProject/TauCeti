@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.Algebra.MvPolynomial.Variables
 
 /-!
 # Coefficient vectors under variable embeddings
@@ -92,26 +93,19 @@ theorem totalDegree_C_mul_X_add_toMvPolynomial {i j : σ} (hij : i ≠ j) {c : R
     (MvPolynomial.C c * MvPolynomial.X i + p.toMvPolynomial j).totalDegree =
       max 1 p.natDegree := by
   classical
-  refine le_antisymm ((MvPolynomial.totalDegree_add _ _).trans (max_le_max
-    (MvPolynomial.isHomogeneous_C_mul_X c i).totalDegree_le
-      (totalDegree_toMvPolynomial p j).le)) (max_le ?_ ?_)
-  · have hs : Finsupp.single i 1 ∈
-        (MvPolynomial.C c * MvPolynomial.X i + p.toMvPolynomial j).support := by
-      have : (p.toMvPolynomial j).coeff (Finsupp.single i 1) = 0 := by
-        rw [← MvPolynomial.notMem_support_iff, mem_support_toMvPolynomial]
-        rintro ⟨e, -, he⟩
-        simp [Finsupp.single_eq_single_iff, hij.symm] at he
-      simpa [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C_mul, this] using hc
-    simpa using MvPolynomial.le_totalDegree hs
-  · obtain hn | hn := eq_or_ne p.natDegree 0
-    · simp [hn]
-    have hs : Finsupp.single j p.natDegree ∈
-        (MvPolynomial.C c * MvPolynomial.X i + p.toMvPolynomial j).support := by
-      have h0 : p ≠ 0 := by rintro rfl; simp at hn
-      have : (MvPolynomial.X i : MvPolynomial σ R).coeff (Finsupp.single j p.natDegree) = 0 := by
-        rw [MvPolynomial.coeff_X, ite_eq_right]
-        simp [Finsupp.single_eq_single_iff, hij.symm]
-      simpa [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C_mul, this] using h0
-    simpa using MvPolynomial.le_totalDegree hs
+  have : Nontrivial R := ⟨⟨c, 0, hc⟩⟩
+  have hvars : (MvPolynomial.C c * MvPolynomial.X i : MvPolynomial σ R).vars ⊆ {i} := by
+    refine (MvPolynomial.vars_mul _ _).trans ?_
+    rw [MvPolynomial.vars_C, Finset.empty_union, MvPolynomial.vars_X]
+  have hdisj : Disjoint (MvPolynomial.C c * MvPolynomial.X i : MvPolynomial σ R).vars
+      (p.toMvPolynomial j).vars :=
+    Finset.disjoint_left.2 fun k hk hk' ↦
+      hij ((Finset.mem_singleton.1 (hvars hk)).symm.trans
+        (Finset.mem_singleton.1 (p.vars_toMvPolynomial_subset j hk')))
+  have hdeg : (MvPolynomial.C c * MvPolynomial.X i : MvPolynomial σ R).totalDegree = 1 := by
+    refine (MvPolynomial.isHomogeneous_C_mul_X c i).totalDegree ?_
+    rw [Ne, MvPolynomial.C_mul_X_eq_monomial, MvPolynomial.monomial_eq_zero]
+    exact hc
+  rw [MvPolynomial.totalDegree_add_of_disjoint_vars hdisj, hdeg, totalDegree_toMvPolynomial]
 
 end Polynomial

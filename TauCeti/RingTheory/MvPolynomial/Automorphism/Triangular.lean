@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Supported
 public import TauCeti.RingTheory.MvPolynomial.Triangular
 
 /-!
@@ -52,12 +51,6 @@ private theorem apply_mem_supported_Iio {φ : MvPolynomial σ R →ₐ[R] MvPoly
     Algebra.subset_adjoin ⟨j, hj, rfl⟩
   exact (Subalgebra.mem_comap _ _ _).2 <| h ▸ add_mem (mul_mem (Subalgebra.algebraMap_mem _ _) hX)
     (supported_mono (Set.Iio_subset_Iio hj.le) hg)
-
-private theorem isTriangular_iff_supported {f : σ → MvPolynomial σ R} :
-    IsTriangular (· < ·) f ↔ ∀ i, ∃ (u : Rˣ) (g : MvPolynomial σ R),
-      g ∈ supported R (Set.Iio i) ∧ f i = C (u : R) * X i + g :=
-  isTriangular_def.trans <| forall_congr' fun _ ↦ exists₂_congr fun _ _ ↦
-    and_congr_left' (mem_supported (s := Set.Iio _)).symm
 
 variable (σ R) in
 /-- **The triangular subgroup** of the automorphism group of `R[X_σ]`, for a well-founded order on

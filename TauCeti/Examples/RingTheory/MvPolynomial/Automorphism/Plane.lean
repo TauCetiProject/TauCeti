@@ -49,7 +49,7 @@ example [Nontrivial R] : quadraticShear R ∈ triangularSubgroup (Fin 2) R ∧
   have hdeg := Polynomial.totalDegree_C_mul_X_add_toMvPolynomial (R := R)
     (Fin.zero_ne_one (n := 0)).symm one_ne_zero (Polynomial.X ^ 2)
   refine ⟨hJ, fun h ↦ ?_⟩
-  rw [mem_affineSubgroup_iff_of_mem_triangularSubgroup hJ, quadraticShear_apply_X_one] at h
+  rw [mem_affineSubgroup_fin_two_iff_of_mem_triangularSubgroup hJ, quadraticShear_apply_X_one] at h
   simp [h] at hdeg
 
 /-- The product of `x ↦ x`, `y ↦ y + x²` with the exchange sends `x` to `y + x²` and `y` to `x`. -/

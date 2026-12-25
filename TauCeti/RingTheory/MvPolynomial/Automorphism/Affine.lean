@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RepresentationTheory.OfGL
 public import TauCeti.RepresentationTheory.ToMultiplicative
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
@@ -43,6 +42,8 @@ the affine subgroup is the semidirect product of `σ → R` by `GL σ R`
 
 * `MvPolynomial.mem_range_linearAutHom`: the linear automorphisms are those whose values on the
   variables are homogeneous of degree one.
+* `MvPolynomial.mem_range_translationAutHom`: the translations are the automorphisms sending each
+  variable `X i` to `X i + C r` for some constant `r`.
 * `MvPolynomial.normal_range_translationAutHom_subgroupOf`: the translations are normal in the
   affine subgroup.
 * `MvPolynomial.affineSubgroup_eq_top`: in one variable over a reduced ring every automorphism is
@@ -85,31 +86,29 @@ theorem translationAutHom_injective :
     Multiplicative.toAdd.injective (funext fun i ↦ ?_)
   simpa using congr(constantCoeff ($hv (X i)))
 
+/-- The translations are the automorphisms sending each variable `X i` to `X i + C r` for some
+constant `r`. -/
+theorem mem_range_translationAutHom {α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R} :
+    α ∈ (translationAutHom (σ := σ) (R := R)).range ↔ ∀ i, ∃ r, α (X i) = X i + C r := by
+  constructor
+  · rintro ⟨v, rfl⟩ i
+    exact ⟨v.toAdd i, by simp⟩
+  · intro h
+    choose r hr using h
+    refine ⟨.ofAdd r, AlgEquiv.ext fun p ↦ ?_⟩
+    have hα : (α : MvPolynomial σ R →ₐ[R] MvPolynomial σ R) = translationAutHom (.ofAdd r) :=
+      algHom_ext fun i ↦ by simp [hr i]
+    exact (DFunLike.congr_fun hα p).symm
+
 /-! ### The affine subgroup -/
 
 /-- If the values of an automorphism of `R[X_σ]` on the variables are homogeneous of degree one,
 then so are those of its inverse. -/
 theorem isHomogeneous_symm_apply_X {α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R}
-    (hα : ∀ i, (α (X i)).IsHomogeneous 1) (i : σ) : (α.symm (X i)).IsHomogeneous 1 := by
-  have h (p : MvPolynomial σ R) : homogeneousComponent 1 (α p) = α (homogeneousComponent 1 p) := by
-    have hα' (q : MvPolynomial σ R) : α q = aeval (fun i ↦ α (X i)) q :=
-      DFunLike.congr_fun (aeval_unique (α : MvPolynomial σ R →ₐ[R] MvPolynomial σ R)) q
-    rw [hα', hα']
-    exact weightedHomogeneousComponent_aeval (w := 1) hα p 1
-  have hi : α.symm (X i) = homogeneousComponent 1 (α.symm (X i)) := by
-    rw [α.symm_apply_eq, ← h, α.apply_symm_apply,
-      homogeneousComponent_eq_self (isHomogeneous_X R i)]
-  rw [hi]
-  exact homogeneousComponent_isHomogeneous 1 _
-
-/-- A polynomial of total degree at most one is a linear form plus its constant term. -/
-private theorem isHomogeneous_sub_C {p : MvPolynomial σ R} (hp : p.totalDegree ≤ 1) :
-    (p - C (constantCoeff p)).IsHomogeneous 1 := by
-  have h := sum_homogeneousComponent_of_totalDegree_le hp
-  rw [Finset.sum_range_succ, Finset.sum_range_one, homogeneousComponent_zero,
-    ← constantCoeff_eq] at h
-  rw [sub_eq_of_eq_add' h.symm]
-  exact homogeneousComponent_isHomogeneous 1 p
+    (hα : ∀ i, (α (X i)).IsHomogeneous 1) (i : σ) : (α.symm (X i)).IsHomogeneous 1 :=
+  (α.isWeightedHomogeneous_apply_iff hα).1 <| by
+    rw [α.apply_symm_apply]
+    exact isHomogeneous_X R i
 
 /-- Composing an affine automorphism `α` with the inverse of the translation by the constant terms
 of the `α (X i)` gives a linear automorphism. -/
@@ -119,7 +118,7 @@ private theorem isHomogeneous_mul_inv_translationAutHom
       (X i)).IsHomogeneous 1 := by
   rw [← map_inv, AlgEquiv.mul_apply, translationAutHom_apply, taylor_X, map_add, ← algebraMap_eq,
     α.commutes, toAdd_inv, toAdd_ofAdd, Pi.neg_apply, map_neg, ← sub_eq_add_neg, algebraMap_eq]
-  exact isHomogeneous_sub_C (hα i)
+  exact isHomogeneous_sub_C_of_totalDegree_le_one (hα i)
 
 variable (σ R) in
 /-- **The affine subgroup** of the automorphism group of `R[X_σ]`: the automorphisms `α` for which
@@ -149,24 +148,6 @@ theorem mem_affineSubgroup {α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R} 
 theorem translationAutHom_mem_affineSubgroup (v : Multiplicative (σ → R)) :
     translationAutHom v ∈ affineSubgroup σ R := fun i ↦ by
   simpa only [translationAutHom_apply, totalDegree_taylor] using TauCeti.totalDegree_X_le i
-
-/-- A Taylor shift changes a polynomial of total degree at most one by a constant. -/
-private theorem exists_taylor_eq_add_C (v : σ → R) {p : MvPolynomial σ R}
-    (hp : p.totalDegree ≤ 1) : ∃ r, taylor v p = p + C r := by
-  have hq := (mem_homogeneousSubmodule _ _).2 (isHomogeneous_sub_C hp)
-  rw [homogeneousSubmodule_one_eq_span_X] at hq
-  have key : ∀ q ∈ Submodule.span R (Set.range X), ∃ r, taylor v q = q + C r := fun q hq ↦ by
-    induction hq using Submodule.span_induction with
-    | mem x hx => obtain ⟨i, rfl⟩ := hx; exact ⟨v i, taylor_X v i⟩
-    | zero => exact ⟨0, by simp⟩
-    | add x y _ _ hx hy =>
-      obtain ⟨⟨r, hr⟩, s, hs⟩ := And.intro hx hy
-      exact ⟨r + s, by rw [map_add, hr, hs, C_add]; ring⟩
-    | smul a x _ hx =>
-      obtain ⟨r, hr⟩ := hx
-      exact ⟨a * r, by rw [map_smul, hr, smul_add, C_mul, smul_eq_C_mul (C r)]⟩
-  obtain ⟨r, hr⟩ := key _ hq
-  exact ⟨r, by rw [map_sub, taylor_C] at hr; linear_combination hr⟩
 
 /-- The translations form a normal subgroup of the affine subgroup. -/
 theorem normal_range_translationAutHom_subgroupOf :
@@ -235,9 +216,8 @@ theorem linearAutHom_conj_translationAutHom (g : GL σ R) (v : Multiplicative (�
       translationAutHom ((Representation.ofGL (MonoidHom.id (GL σ R))).toMulAut g v) := by
   refine mul_inv_eq_of_eq_mul (AlgEquiv.coe_toAlgHom_injective (algHom_ext fun i ↦ ?_))
   have h : ∑ j, (g⁻¹).val i j * (g.val *ᵥ v.toAdd) j = v.toAdd i := by
-    calc _ = ((g⁻¹).val *ᵥ (g.val *ᵥ v.toAdd)) i := (rfl)
-      _ = v.toAdd i := by rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-          one_mulVec]
+    rw [← mulVec_apply_eq_sum, mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+      one_mulVec]
   simp only [AlgEquiv.coe_toAlgHom, AlgEquiv.mul_apply, translationAutHom_apply, taylor_X, map_add,
     linearAutHom_apply, linearSubst_X, map_sum, map_mul, taylor_C, Representation.toMulAut_apply,
     toAdd_ofAdd, Representation.ofGL_apply, MonoidHom.id_apply, toLin'_apply', mulVecLin_apply,
@@ -253,11 +233,17 @@ private noncomputable def affineHom :
   SemidirectProduct.lift translationAutHom linearAutHom fun g ↦
     MonoidHom.ext fun v ↦ (linearAutHom_conj_translationAutHom g v).symm
 
+private theorem affineHom_apply
+    (x : Multiplicative (σ → R) ⋊[(Representation.ofGL (MonoidHom.id (GL σ R))).toMulAut]
+      GL σ R) :
+    affineHom x = translationAutHom x.left * linearAutHom x.right :=
+  (rfl)
+
 private theorem affineHom_apply_X
     (x : Multiplicative (σ → R) ⋊[(Representation.ofGL (MonoidHom.id (GL σ R))).toMulAut] GL σ R)
     (i : σ) :
     affineHom x (X i) = ∑ j, C ((x.right⁻¹).val i j) * (X j + C (x.left.toAdd j)) := by
-  simp [affineHom, SemidirectProduct.lift]
+  simp [affineHom_apply]
 
 private theorem affineHom_injective : Function.Injective (affineHom (σ := σ) (R := R)) := by
   refine (injective_iff_map_eq_one _).2 fun x hx ↦ ?_
@@ -269,7 +255,7 @@ private theorem affineHom_injective : Function.Injective (affineHom (σ := σ) (
     simpa [coeff_sum, mul_add, coeff_C_mul, coeff_C, coeff_X, Finsupp.single_left_inj,
       Matrix.one_apply, eq_comm (a := i)] using h
   have hv : translationAutHom x.left = 1 := by
-    simpa [affineHom, SemidirectProduct.lift, hg] using hx
+    simpa [affineHom_apply, hg] using hx
   exact SemidirectProduct.ext (translationAutHom_injective (hv.trans (map_one _).symm)) hg
 
 theorem linearAutHom_injective : Function.Injective (linearAutHom (σ := σ) (R := R)) := by
@@ -281,11 +267,12 @@ theorem linearAutHom_injective : Function.Injective (linearAutHom (σ := σ) (R 
 private theorem range_affineHom : (affineHom (σ := σ) (R := R)).range = affineSubgroup σ R := by
   refine le_antisymm ?_ fun α hα ↦ ?_
   · rintro _ ⟨x, rfl⟩
+    rw [affineHom_apply]
     exact mul_mem (translationAutHom_mem_affineSubgroup _) (linearAutHom_mem_affineSubgroup _)
   · obtain ⟨g, hg⟩ := mem_range_linearAutHom.2 (isHomogeneous_mul_inv_translationAutHom hα)
     rw [← eq_mul_inv_iff_mul_eq.1 hg, mul_inv_eq_iff_eq_mul.1
       (linearAutHom_conj_translationAutHom g _)]
-    exact ⟨⟨_, g⟩, rfl⟩
+    exact ⟨⟨_, g⟩, affineHom_apply _⟩
 
 variable (σ R) in
 /-- **The affine subgroup as a semidirect product.** The pair `(v, g)` corresponds to the
@@ -300,7 +287,7 @@ theorem coe_affineSubgroupEquiv
     (x : Multiplicative (σ → R) ⋊[(Representation.ofGL (MonoidHom.id (GL σ R))).toMulAut] GL σ R) :
     (affineSubgroupEquiv σ R x : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) =
       translationAutHom x.left * linearAutHom x.right :=
-  (rfl)
+  affineHom_apply x
 
 @[simp]
 theorem coe_affineSubgroupEquiv_apply_X

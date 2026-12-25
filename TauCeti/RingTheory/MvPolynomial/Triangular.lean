@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Supported
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.RegularSequence
@@ -12,6 +13,7 @@ public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.RingTheory.Regular.Flat
+import TauCeti.RingTheory.MvPolynomial.Automorphism.Basic
 
 /-!
 # Triangular polynomial substitutions and variable elimination
@@ -102,6 +104,14 @@ theorem isTriangular_def {prec : σ → σ → Prop} {f : σ → MvPolynomial σ
       ∀ i, ∃ (u : Rˣ) (g : MvPolynomial σ R),
         (∀ j ∈ g.vars, prec j i) ∧ f i = C (u : R) * X i + g :=
   Iff.rfl
+
+/-- A family is triangular for `<` exactly when each `f i` is a unit multiple of `X i` plus a
+polynomial supported on the variables `j < i`. -/
+theorem isTriangular_iff_supported [Preorder σ] {f : σ → MvPolynomial σ R} :
+    IsTriangular (· < ·) f ↔ ∀ i, ∃ (u : Rˣ) (g : MvPolynomial σ R),
+      g ∈ supported R (Set.Iio i) ∧ f i = C (u : R) * X i + g :=
+  isTriangular_def.trans <| forall_congr' fun _ ↦ exists₂_congr fun _ _ ↦
+    and_congr_left' (mem_supported (s := Set.Iio _)).symm
 
 /-- The variables themselves form a triangular family for every relation on `σ`. -/
 theorem isTriangular_X (prec : σ → σ → Prop) :
@@ -236,14 +246,10 @@ reflects weighted homogeneity. -/
 theorem isWeightedHomogeneous_algEquiv_iff {M : Type*} [AddCommMonoid M] {w : σ → M}
     (hprec : WellFounded prec) (hf : IsTriangular prec f)
     (hw : ∀ i, (f i).IsWeightedHomogeneous w (w i)) {p : MvPolynomial σ R} {m : M} :
-    (hf.algEquiv hprec p).IsWeightedHomogeneous w m ↔ p.IsWeightedHomogeneous w m := by
-  classical
-  refine ⟨fun hp ↦ ?_, fun hp ↦ hp.aeval hw⟩
-  have hcomp : aeval f p = aeval f (weightedHomogeneousComponent w m p) :=
-    (weightedHomogeneousComponent_eq_self hp).symm.trans
-      (weightedHomogeneousComponent_aeval hw p m)
-  rw [(hf.algEquiv hprec).injective hcomp]
-  exact weightedHomogeneousComponent_isWeightedHomogeneous m p
+    (hf.algEquiv hprec p).IsWeightedHomogeneous w m ↔ p.IsWeightedHomogeneous w m :=
+  AlgEquiv.isWeightedHomogeneous_apply_iff (hf.algEquiv hprec) fun i ↦ by
+    rw [hf.algEquiv_X hprec i]
+    exact hw i
 
 /-- Under `hf.algEquiv hprec`, the monomial ideal spanned by `X '' s` maps to
 `Ideal.span (f '' s)`. -/

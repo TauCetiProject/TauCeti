@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Algebra.MvPolynomial.Supported
-public import Mathlib.Algebra.MvPolynomial.Variables
 public import TauCeti.Data.Finsupp.Filter
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
@@ -35,6 +34,8 @@ recursion along the variable order.
 
 * `MvPolynomial.coeff_add_mul_of_disjoint_vars`: `(P * Q).coeff (a + b) = P.coeff a * Q.coeff b`
   for exponents `a` and `b` supported on the variables of `P` and of `Q`.
+* `MvPolynomial.totalDegree_add_of_disjoint_vars`: the total degree of a sum of two polynomials
+  in disjoint sets of variables is the larger of the two total degrees.
 * `MvPolynomial.vars_rename_subset_Ioi`: if `f` sends every variable of `a` above `i`, then
   every variable of `rename f a` lies above `i`.
 * `MvPolynomial.exists_rename_eq_of_vars_subset_range'`: a polynomial whose variables all lie in
@@ -152,6 +153,27 @@ theorem bijective_aeval_of_vars_sub_X_lt {f : σ → MvPolynomial σ R}
   bijective_aeval_of_vars_sub_smul_X_lt (c := fun _ ↦ 1) (fun _ ↦ isUnit_one) (by simpa using hvars)
 
 end Triangular
+
+/-- The total degree of a sum of two polynomials in disjoint sets of variables is the larger of
+the two total degrees. -/
+theorem totalDegree_add_of_disjoint_vars {p q : MvPolynomial σ R}
+    (h : Disjoint p.vars q.vars) : (p + q).totalDegree = max p.totalDegree q.totalDegree := by
+  have key {p q : MvPolynomial σ R} (h : Disjoint p.vars q.vars) :
+      p.totalDegree ≤ (p + q).totalDegree := by
+    refine Finset.sup_le fun m hm ↦ ?_
+    by_cases hm0 : m = 0
+    · simp [hm0]
+    obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.2 hm0
+    have hq : q.coeff m = 0 := by
+      rw [← notMem_support_iff]
+      intro hmq
+      exact Finset.disjoint_left.1 h ((mem_vars_iff_mem_support i).2 ⟨m, hm, hi⟩)
+        ((mem_vars_iff_mem_support i).2 ⟨m, hmq, hi⟩)
+    refine le_totalDegree (mem_support_iff.2 ?_)
+    have hadd : (p + q).coeff m = p.coeff m + q.coeff m := by simp
+    rwa [hadd, hq, add_zero, ← mem_support_iff]
+  exact le_antisymm (totalDegree_add p q)
+    (max_le (key h) (add_comm q p ▸ key h.symm))
 
 end MvPolynomial
 
