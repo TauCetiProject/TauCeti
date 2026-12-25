@@ -45,7 +45,7 @@ splits the homology sequence of `(J_(r+1) X, J_r X)`, and `H_*(J_(r+1) X; k)` is
 (`TauCeti.JamesReducedProduct.isColimitHomologyFiltrationSucc`), starting with `J_0 X`, a point
 (`TauCeti.JamesReducedProduct.isIso_tensorPowToHomology_zero`). The homology of `J X` is the colimit
 of that of the stages (`TauCeti.JamesReducedProduct.isColimitSingularHomologyFiltration`), hence the
-direct sum of all the tensor powers (`CategoryTheory.Limits.IsColimit.cofanOfSequence`).
+direct sum of all the tensor powers (`CategoryTheory.Limits.IsColimit.isColimitCofanOfSequence`).
 
 ## Main definitions
 
@@ -219,7 +219,7 @@ end Naturality
 
 /-- Multiplying the class of the empty word by a class `b` of `X` gives the class of `b` in
 `J_1 X`. -/
-theorem homologyMulLetter_one_tmul (n : ℕ)
+theorem ι_homologyMulLetter_one_tmul (n : ℕ)
     (b : ((singularChains k).obj (TopCat.of X)).homology n) :
     (GradedObject.Monoidal.ιTensorObj
         ((gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of (filtration X x₀ 0)))
@@ -262,7 +262,8 @@ theorem tensorPowToHomology_one : tensorPowToHomology X x₀ k 1 =
   rw [GradedObject.Monoidal.leftUnitor_inv_apply, Category.assoc, Category.assoc, h,
     ← tensorHom_id, tensorHom_comp_tensorHom_assoc, ht₀, Category.id_comp]
   refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-  exact homologyMulLetter_one_tmul k n (gradedReducedSingularHomologyι (ModuleCat.of k k) X x₀ n x)
+  exact ι_homologyMulLetter_one_tmul k n
+    (gradedReducedSingularHomologyι (ModuleCat.of k k) X x₀ n x)
 
 /-- Followed by the map to the homology of the pair `(J_(r+1) X, J_r X)`, multiplying `r + 1`
 letters is the isomorphism `reducedHomologyTensorPowIso`. -/
@@ -465,7 +466,7 @@ theorem isIso_tensorAlgebraToHomology : IsIso (tensorAlgebraToHomology X x₀ k)
   have : IsIso (Y := F.obj 0) (tensorPowToHomology X x₀ k 0) :=
     inferInstanceAs (IsIso (tensorPowToHomology X x₀ k 0))
   -- The transition maps of `TopCat.subspaceDiagram` are by definition the inclusions of the stages.
-  have hc := (isColimitStageHomology X x₀ k hx₀).cofanOfSequence
+  have hc := (isColimitStageHomology X x₀ k hx₀).isColimitCofanOfSequence
     (tensorPowToHomology X x₀ k) fun r ↦ isColimitHomologyFiltrationSucc k h hx₀ r
   let i := (coproductIsCoproduct
     (tensorPow (gradedReducedSingularHomology (ModuleCat.of k k) X x₀))).coconePointUniqueUpToIso hc

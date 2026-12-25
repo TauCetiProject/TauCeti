@@ -18,8 +18,8 @@ For a countable index type this diagram admits a final sequence.
 
 Conversely, the colimit of a sequence `F 0 ⟶ F 1 ⟶ ⋯` in which every term is the coproduct of the
 previous one and an object `T (n + 1)`, starting with `T 0 ≅ F 0`, is the coproduct of the objects
-`T n` (`CategoryTheory.Limits.IsColimit.cofanOfSequence`). For instance, an exhaustive filtration
-with split inclusions is the coproduct of its graded pieces.
+`T n` (`CategoryTheory.Limits.IsColimit.isColimitCofanOfSequence`). For instance, an exhaustive
+filtration with split inclusions is the coproduct of its graded pieces.
 -/
 
 public section
@@ -61,7 +61,7 @@ include h in
 `t n : T n ⟶ F n` such that `t 0` is an isomorphism and `F (n + 1)` is the coproduct of `F n` and
 `T (n + 1)` through the transition map and `t (n + 1)`. Then the colimit of `F` is the coproduct of
 the objects `T n`. -/
-noncomputable def IsColimit.cofanOfSequence {c : Cocone F} (hc : IsColimit c) :
+noncomputable def IsColimit.isColimitCofanOfSequence {c : Cocone F} (hc : IsColimit c) :
     IsColimit (Cofan.mk c.pt fun n ↦ t n ≫ c.ι.app n) := by
   refine Cofan.IsColimit.mk _ (fun s ↦ hc.desc ⟨s.pt, NatTrans.ofSequence (sequenceDesc t h s.inj)
     fun n ↦ (map_comp_sequenceDesc t h s.inj n).trans (Category.comp_id _).symm⟩)

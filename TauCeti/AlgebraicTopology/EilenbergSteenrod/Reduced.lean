@@ -181,9 +181,13 @@ lemma pairSplittingOfRetraction_s_naturality {Y : TopPair.{u}} (r' : Y.fst ⟶ Y
       (HP.Hₚ i).map f ≫ (HP.pairSplittingOfRetraction r' hr' i).s := by
   have := HP.epi_hFstToHₚ_of_retraction r hr i
   have h : HP.hFstToHₚ i X ≫ (HP.pairSplittingOfRetraction r hr i).s =
-      𝟙 _ - (HP.H i).map r ≫ (HP.H i).map X.map := (HP.pairSplittingOfRetraction r hr i).g_s
+      𝟙 _ - (HP.H i).map r ≫ (HP.H i).map X.map := by
+    rw [← HP.pairSplittingOfRetraction_r r hr i]
+    exact (HP.pairSplittingOfRetraction r hr i).g_s
   have h' : HP.hFstToHₚ i Y ≫ (HP.pairSplittingOfRetraction r' hr' i).s =
-      𝟙 _ - (HP.H i).map r' ≫ (HP.H i).map Y.map := (HP.pairSplittingOfRetraction r' hr' i).g_s
+      𝟙 _ - (HP.H i).map r' ≫ (HP.H i).map Y.map := by
+    rw [← HP.pairSplittingOfRetraction_r r' hr' i]
+    exact (HP.pairSplittingOfRetraction r' hr' i).g_s
   -- The endomorphism `r ≫ X.map` of the ambient space commutes with the maps of pairs.
   have hc : r ≫ X.map ≫ Hom.fst f = Hom.fst f ≫ r' ≫ Y.map := by
     rw [← TopPair.Hom.w, reassoc_of% hf]
