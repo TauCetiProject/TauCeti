@@ -51,8 +51,6 @@ The same argument, without comparing representatives, identifies the graph closu
   (`AlgebraicGeometry.Scheme.RationalMap.exists_partialIso_toRationalMap_eq`) and `g` is that of
   `φ.symm`
   (`AlgebraicGeometry.Scheme.PartialIso.eq_symm_toRationalMap_of_comp_eq_id`).
-* `AlgebraicGeometry.Scheme.RationalMap.ker_graphι_comp_pullbackSymmetry_hom`: the same kernel
-  equality for the closed immersions of the graphs.
 -/
 
 public section
@@ -151,14 +149,6 @@ namespace RationalMap
 section Swap
 
 variable {X Y : Scheme.{u}} {f : X ⤏ Y} {g : Y ⤏ X}
-
-/-- If the graph morphism `γ_f` followed by the exchange of factors `X × Y ≅ Y × X` has the kernel
-of `γ_g`, then so does the closed immersion of `Γ_f` followed by the exchange of factors, with
-the closed immersion of `Γ_g`. -/
-theorem ker_graphι_comp_pullbackSymmetry_hom
-    (hk : (graphLift f ≫ (pullbackSymmetry _ _).hom).ker = (graphLift g).ker) :
-    (graphι f ≫ (pullbackSymmetry _ _).hom).ker = (graphι g).ker := by
-  rw [Hom.ker_comp, ker_graphι, IdealSheafData.map_ker, hk, ker_graphι]
 
 /-- If the exchange of factors `X × Y ≅ Y × X` maps the graph `Γ_f` of `f : X ⤏ Y` onto the graph
 `Γ_g` of `g : Y ⤏ X`, that is, the graph morphism `γ_f` followed by the exchange of factors has

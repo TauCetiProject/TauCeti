@@ -135,18 +135,6 @@ local notation "hiᵣ" => nashModificationι_grassmannianToBase F r U hF hr
 local notation "hi₁" =>
   nashModificationι_grassmannianToBase (Functor.obj (exteriorPower r) F) 1 U hDet hOne
 
-/-- On the Nash modification the determinant of the universal rank-`r` quotient is
-classified by the Plücker isomorphism followed by the rank-one inclusion. -/
-theorem nashModificationPluckerIso_hom_ι_eq_grassmannianClassifyingHom :
-    (nashModificationPluckerIso F r U hF hr).hom ≫ i₁ =
-      ((F.pullbackExteriorPowerIso πᵣ r).hom ≫
-        ((πᵣ).grassmannianClassifiedQuotientπ iᵣ hiᵣ).exteriorPowerFiniteLocallyFree
-          r).grassmannianClassifyingHom
-        (FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one
-          ((πᵣ).rank_grassmannianClassifiedQuotient iᵣ hiᵣ)) :=
-  (nashModificationPluckerIso_hom_ι F r U hF hr).trans
-    ((πᵣ).comp_grassmannianPlucker_eq_grassmannianClassifyingHom iᵣ hiᵣ)
-
 /-- Under the Plücker isomorphism, the universal line on the rank-one modification
 pulls back to the determinant of the universal quotient on the original modification. -/
 def nashModificationPluckerQuotientIso :
