@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.TwistedReduction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Length
+import TauCeti.Analysis.Convex.Polyhedron.Displacement
 import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 import TauCeti.LinearAlgebra.AffineSpace.Displacement
 import TauCeti.LinearAlgebra.RootSystem.Basic

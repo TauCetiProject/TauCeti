@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Extreme
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.Convex
+import TauCeti.Analysis.Convex.QuadraticMinimizer
 
 /-!
 # Convex quadratic functions attain their minimum on a polyhedron

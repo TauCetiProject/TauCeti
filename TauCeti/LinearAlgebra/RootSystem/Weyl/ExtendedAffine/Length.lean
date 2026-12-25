@@ -311,7 +311,7 @@ theorem extendedAffineSimple_mul_self (k : Option b.support) :
 omit [Archimedean R] in
 /-- Multiplying twice on the left by an affine simple reflection changes nothing. -/
 @[simp]
-theorem extendedAffineSimple_mul_cancel_left (k : Option b.support)
+theorem extendedAffineSimple_mul_extendedAffineSimple_cancel_left (k : Option b.support)
     (f : P.extendedAffineWeylGroup) :
     b.extendedAffineSimple k * (b.extendedAffineSimple k * f) = f := by
   rw [← mul_assoc, extendedAffineSimple_mul_self, one_mul]
@@ -319,7 +319,7 @@ theorem extendedAffineSimple_mul_cancel_left (k : Option b.support)
 omit [Archimedean R] in
 /-- Multiplying twice on the right by an affine simple reflection changes nothing. -/
 @[simp]
-theorem extendedAffineSimple_mul_cancel_right (k : Option b.support)
+theorem extendedAffineSimple_mul_extendedAffineSimple_cancel_right (k : Option b.support)
     (f : P.extendedAffineWeylGroup) :
     f * b.extendedAffineSimple k * b.extendedAffineSimple k = f := by
   rw [mul_assoc, extendedAffineSimple_mul_self, mul_one]
