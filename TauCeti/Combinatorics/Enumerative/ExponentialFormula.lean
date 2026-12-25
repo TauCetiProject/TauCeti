@@ -207,9 +207,24 @@ theorem _root_.RingHom.map_egf {S : Type*} [Semiring S] [Algebra ℚ S] (f : R �
 exponential generating function of the binomial convolution `hurwitzMul a b` of `a` and `b`. -/
 theorem egf_mul_egf (a b : ℕ → R) : egf a * egf b = egf (hurwitzMul a b) := by
   ext n
-  have h := factorial_mul_coeff_mul (egf a) (egf b) n
-  simp only [factorial_mul_coeff_egf] at h
-  rw [coeff_egf, ← h, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial (K := ℚ), one_mul]
+  rw [coeff_mul, coeff_egf, hurwitzMul_eq_sum_antidiagonal, mul_sum]
+  refine sum_congr rfl fun ⟨i, j⟩ hij => ?_
+  obtain rfl : i + j = n := mem_antidiagonal.1 hij
+  have hC : ((i + j).choose j : ℚ) ≠ 0 := by
+    exact_mod_cast (Nat.choose_pos (Nat.le_add_left j i)).ne'
+  have h : (1 / (i + j)! : ℚ) * ((i + j).choose i : ℕ) = 1 / i ! * (1 / j !) := by
+    rw [← Nat.add_choose_mul_factorial_mul_factorial i j, Nat.choose_symm_add]
+    push_cast
+    field_simp
+  have h' : algebraMap ℚ R (1 / (i + j)!) * ((i + j).choose i : R) =
+      algebraMap ℚ R (1 / i !) * algebraMap ℚ R (1 / j !) := by
+    rw [← map_natCast (algebraMap ℚ R), ← map_mul, h, map_mul]
+  dsimp only
+  -- `algebraMap ℚ R` is central, so the scalars move to the front.
+  have hcomm : algebraMap ℚ R (1 / i !) * a i * (algebraMap ℚ R (1 / j !) * b j) =
+      algebraMap ℚ R (1 / i !) * algebraMap ℚ R (1 / j !) * (a i * b j) := by
+    rw [mul_assoc, Algebra.left_comm, ← mul_assoc]
+  rw [nsmul_eq_mul, coeff_egf, coeff_egf, hcomm, ← h', mul_assoc]
 
 end Semiring
 

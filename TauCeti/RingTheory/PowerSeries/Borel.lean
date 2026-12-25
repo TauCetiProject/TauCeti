@@ -50,8 +50,6 @@ E-series into Hurwitz convolution and shifts of their coefficient sequences.
   `TauCeti.map_ePowerSeries`, `TauCeti.ePowerSeries_const_one`: compatibility of `ePowerSeries`
   with Hurwitz multiplication, differentiation, rescaling, coefficient maps, and the formal
   exponential.
-* `PowerSeries.factorial_mul_coeff_mul`: the scaled coefficients `n! [Xⁿ]` of a product of power
-  series are the Hurwitz convolution of those of the factors.
 
 ## References
 
@@ -329,23 +327,6 @@ theorem hurwitzMul_succ {R : Type*} [Semiring R] (a b : ℕ → R) (n : ℕ) :
 
 end HurwitzMul
 
-/-- **Products in exponential normalization.** The scaled coefficients `n! [Xⁿ]` of a product of
-power series are the Hurwitz convolution of the scaled coefficients of the factors. -/
-theorem _root_.PowerSeries.factorial_mul_coeff_mul {R : Type*} [Semiring R] (f g : R⟦X⟧) (n : ℕ) :
-    (n.factorial : R) * PowerSeries.coeff n (f * g) =
-      hurwitzMul (fun m ↦ (m.factorial : R) * PowerSeries.coeff m f)
-        (fun m ↦ (m.factorial : R) * PowerSeries.coeff m g) n := by
-  rw [PowerSeries.coeff_mul, Finset.mul_sum, hurwitzMul_eq_sum_antidiagonal]
-  refine Finset.sum_congr rfl fun ⟨i, j⟩ hij ↦ ?_
-  obtain rfl : i + j = n := Finset.mem_antidiagonal.mp hij
-  dsimp only
-  have hc : ((i + j).factorial : R) =
-      ((i + j).choose i : R) * ((i.factorial : R) * j.factorial) := by
-    exact_mod_cast (by
-      rw [← mul_assoc, Nat.choose_symm_add, Nat.add_choose_mul_factorial_mul_factorial])
-  rw [nsmul_eq_mul, hc]
-  simp only [mul_assoc, (Nat.cast_commute j.factorial (PowerSeries.coeff i f)).left_comm]
-
 /-! ### Factorial-divided formal power series -/
 
 section EPowerSeries
@@ -455,13 +436,21 @@ theorem ePowerSeries_const_one {K : Type*} [Field K] [CharZero K] :
 theorem ePowerSeries_hurwitzMul {K : Type*} [Semifield K] [CharZero K] (a b : ℕ → K) :
     ePowerSeries (hurwitzMul a b) = ePowerSeries a * ePowerSeries b := by
   ext n
-  have hfac (m : ℕ) : (m.factorial : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
-  -- the scaled coefficients of `ePowerSeries c` are `c`
-  have hs (c : ℕ → K) : (fun m ↦ (m.factorial : K) * PowerSeries.coeff m (ePowerSeries c)) = c :=
-    funext fun m ↦ by rw [coeff_ePowerSeries, mul_div_cancel₀ _ (hfac m)]
-  have h := PowerSeries.factorial_mul_coeff_mul (ePowerSeries a) (ePowerSeries b) n
-  rw [hs, hs] at h
-  rw [coeff_ePowerSeries, ← h, mul_div_cancel_left₀ _ (hfac n)]
+  rw [coeff_ePowerSeries, hurwitzMul_eq_sum_antidiagonal, PowerSeries.coeff_mul,
+    div_eq_mul_inv, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun ij hij ↦ ?_
+  have hsum := Finset.mem_antidiagonal.mp hij
+  have hi : (ij.1.factorial : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  have hj : (ij.2.factorial : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  have hn : (n.factorial : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  have hchoose : (n.choose ij.1 : K) * ij.1.factorial * ij.2.factorial = n.factorial := by
+    have hij2 : n - ij.1 = ij.2 := by omega
+    exact_mod_cast hij2 ▸ Nat.choose_mul_factorial_mul_factorial (by omega : ij.1 ≤ n)
+  rw [← div_eq_mul_inv, coeff_ePowerSeries, coeff_ePowerSeries, nsmul_eq_mul, div_mul_div_comm,
+    div_eq_div_iff hn (mul_ne_zero hi hj)]
+  calc (n.choose ij.1 : K) * (a ij.1 * b ij.2) * (ij.1.factorial * ij.2.factorial)
+      = a ij.1 * b ij.2 * ((n.choose ij.1 : K) * ij.1.factorial * ij.2.factorial) := by ring
+    _ = a ij.1 * b ij.2 * n.factorial := by rw [hchoose]
 
 /-- Differentiating `ePowerSeries a` shifts the coefficient sequence by `1`. -/
 @[simp]
