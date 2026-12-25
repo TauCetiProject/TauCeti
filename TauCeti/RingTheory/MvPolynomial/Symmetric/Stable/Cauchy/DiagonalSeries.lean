@@ -6,21 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Expand
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Kernel
-public import TauCeti.RingTheory.MvPowerSeries.HomogeneousComponentSeries
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.TwoAlphabetMap
 
 /-!
-# Diagonal series of symmetric functions in two alphabets
+# The diagonal series in the power sums in two alphabets
 
-For a family of tensors `zₙ ∈ Λⁿ ⊗ Λⁿ` of symmetric functions over `R`, the power series
-`TauCeti.SymmetricFunction.diagonalSeries z` is the sum `∑ₙ κ(zₙ)` in two countable families of
-variables, for `κ(f ⊗ g) = f(x) g(y)` the map `TauCeti.SymmetricFunction.twoAlphabetMap`. This file
-records the degree in all the variables by a further variable `t`, through the homomorphism
-`MvPowerSeries.homogeneousComponentSeries`: as `κ(zₙ)` has degree `2 n`, it is multiplied by `t²ⁿ`.
-
-It also defines the diagonal series in the power sums `∑_(k ≥ 1) c_k p_k(x) p_k(y)`, for a sequence
-`c` of coefficients in `R`. The Cauchy kernels `∏_(i,j) (1 - x_i y_j)⁻¹` and
-`∏_(i,j) (1 + x_i y_j)` are exponentials of such series over a `ℚ`-algebra.
+For a sequence `c` of coefficients in `R`, this file defines the diagonal series in the power sums
+`∑_(k ≥ 1) c_k p_k(x) p_k(y)` in two countable families of variables. It is the sum `∑ₖ κ(zₖ)`
+(`TauCeti.SymmetricFunction.twoAlphabetSum`) of the tensors `zₖ = c_k p_k ⊗ p_k`, for
+`κ(f ⊗ g) = f(x) g(y)` the map `TauCeti.SymmetricFunction.twoAlphabetMap`. The Cauchy kernels
+`∏_(i,j) (1 - x_i y_j)⁻¹` and `∏_(i,j) (1 + x_i y_j)` are exponentials of such series over a
+`ℚ`-algebra.
 
 ## Main definitions
 
@@ -28,8 +24,6 @@ It also defines the diagonal series in the power sums `∑_(k ≥ 1) c_k p_k(x) 
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.homogeneousComponentSeries_diagonalSeries`: replacing each variable by
-  its product with `t` turns `∑ₙ κ(zₙ)` into `∑ₙ κ(zₙ) t²ⁿ`.
 * `TauCeti.SymmetricFunction.coeff_sumElim_psumDiagonalSeries`,
   `TauCeti.SymmetricFunction.hasSum_psumDiagonalSeries`: the coefficients of
   `∑_(k ≥ 1) c_k p_k(x) p_k(y)`, and its convergence.
@@ -68,7 +62,7 @@ variable {R : Type*} [CommSemiring R]
 of coefficients. The value `c 0` is not used. The sum is
 `TauCeti.SymmetricFunction.hasSum_psumDiagonalSeries`. -/
 noncomputable def psumDiagonalSeries (c : ℕ → R) : MvPowerSeries (ℕ ⊕ ℕ) R :=
-  diagonalSeries fun k =>
+  twoAlphabetSum R fun k =>
     if hk : k = 0 then 0 else c k • (stablePsum R hk ⊗ₜ[R] stablePsum R hk)
 
 /-- The term of index `k` of the diagonal power-sum series, placed in `Λ_R ⊗ Λ_R`. -/
@@ -88,7 +82,7 @@ theorem coeff_sumElim_psumDiagonalSeries (c : ℕ → R) (s t : ℕ →₀ ℕ) 
     MvPowerSeries.coeff (s.sumElim t) (psumDiagonalSeries c) =
       c s.degree * (MvPowerSeries.coeff s (toMvPowerSeries R (psumOrZero R s.degree)) *
         MvPowerSeries.coeff t (toMvPowerSeries R (psumOrZero R s.degree))) := by
-  rw [psumDiagonalSeries, coeff_sumElim_diagonalSeries, map_lof_dite_smul_stablePsum_tmul, map_smul,
+  rw [psumDiagonalSeries, coeff_sumElim_twoAlphabetSum, map_lof_dite_smul_stablePsum_tmul, map_smul,
     map_smul, coeff_sumElim_twoAlphabetMap_tmul, smul_eq_mul]
 
 open scoped MvPowerSeries.WithPiTopology in
@@ -101,14 +95,14 @@ theorem hasSum_psumDiagonalSeries [TopologicalSpace R] (c : ℕ → R) :
       (psumDiagonalSeries c) := by
   simpa only [psumDiagonalSeries, map_lof_dite_smul_stablePsum_tmul, map_smul,
     twoAlphabetMap_tmul] using
-    hasSum_twoAlphabetMap_diagonalSeries fun k =>
+    hasSum_twoAlphabetSum fun k =>
       if hk : k = 0 then 0 else c k • (stablePsum R hk ⊗ₜ[R] stablePsum R hk)
 
 /-- The diagonal power-sum series depends only on the coefficients `c_k` with `k ≥ 1`. -/
 theorem psumDiagonalSeries_congr {c c' : ℕ → R} (h : ∀ k, 0 < k → c k = c' k) :
     psumDiagonalSeries c = psumDiagonalSeries c' := by
   rw [psumDiagonalSeries, psumDiagonalSeries]
-  refine congrArg diagonalSeries (funext fun k => ?_)
+  refine congrArg (twoAlphabetSum R) (funext fun k => ?_)
   split_ifs with hk
   · rfl
   · rw [h k (Nat.pos_of_ne_zero hk)]
@@ -143,26 +137,13 @@ theorem hasSubst_psumDiagonalSeries (c : ℕ → R) :
     PowerSeries.HasSubst (psumDiagonalSeries c) :=
   .of_constantCoeff_zero (constantCoeff_psumDiagonalSeries c)
 
-/-- Replacing each variable by its product with `t` turns the series `∑ₙ κ(zₙ)` of a family of
-tensors `zₙ ∈ Λⁿ ⊗ Λⁿ` into `∑ₙ κ(zₙ) t²ⁿ`, for `κ` the map
-`TauCeti.SymmetricFunction.twoAlphabetMap`. -/
-theorem homogeneousComponentSeries_diagonalSeries
-    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) :
-    MvPowerSeries.homogeneousComponentSeries (ℕ ⊕ ℕ) R (diagonalSeries z) =
-      PowerSeries.expand 2 two_ne_zero (PowerSeries.mk fun n => twoAlphabetMap R
-        (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
-          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (z n))) := by
-  ext1 m
-  rw [MvPowerSeries.coeff_homogeneousComponentSeries, homogeneousComponent_diagonalSeries,
-    PowerSeries.coeff_expand, PowerSeries.coeff_mk]
-
 /-- Replacing each variable by its product with `t` turns `∑_k c_k p_k(x) p_k(y)` into
 `∑_k c_k p_k(x) p_k(y) t²ᵏ`. -/
 theorem homogeneousComponentSeries_psumDiagonalSeries (c : ℕ → R) :
     MvPowerSeries.homogeneousComponentSeries (ℕ ⊕ ℕ) R (psumDiagonalSeries c) =
       PowerSeries.expand 2 two_ne_zero (PowerSeries.mk fun k =>
         twoAlphabetMap R (c k • (psumOrZero R k ⊗ₜ[R] psumOrZero R k))) := by
-  rw [psumDiagonalSeries, homogeneousComponentSeries_diagonalSeries]
+  rw [psumDiagonalSeries, homogeneousComponentSeries_twoAlphabetSum]
   simp only [map_lof_dite_smul_stablePsum_tmul]
 
 end CommRing

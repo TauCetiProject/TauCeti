@@ -45,17 +45,17 @@ over all partitions `λ`. They are sums for the topology of coefficientwise conv
 
 ## Main definitions
 
-* `TauCeti.SymmetricFunction.diagonalSeries z`: the power series `∑ₙ κ(zₙ)` of a family of tensors
-  `zₙ ∈ Λⁿ ⊗ Λⁿ`.
 * `TauCeti.SymmetricFunction.cauchyKernel R`: the Cauchy kernel `K`.
 * `TauCeti.SymmetricFunction.dualCauchyKernel R`: the dual Cauchy kernel `K′`.
 
+Both are values of the linear map `TauCeti.SymmetricFunction.twoAlphabetSum`, whose lemmas describe
+their coefficients.
+
 ## Main results
 
-* `TauCeti.SymmetricFunction.coeff_sumElim_diagonalSeries`,
-  `TauCeti.SymmetricFunction.hasSum_twoAlphabetMap_diagonalSeries`,
-  `TauCeti.SymmetricFunction.hasSum_diagonalSeries_of_sum_tmul_eq`: the coefficients of `∑ₙ κ(zₙ)`,
-  its convergence, and its expansions from expressions of the `zₙ` as sums of pure tensors.
+* `TauCeti.SymmetricFunction.homogeneousComponent_two_mul_cauchyKernel`,
+  `TauCeti.SymmetricFunction.homogeneousComponent_two_mul_dualCauchyKernel`: the homogeneous
+  components of the kernels are `κ(Cₙ)` and `κ(C′ₙ)` in degree `2n`, and `0` in odd degrees.
 * `TauCeti.SymmetricFunction.coeff_sumElim_cauchyKernel`,
   `TauCeti.SymmetricFunction.coeff_sumElim_dualCauchyKernel`: the coefficient of `x^s y^t` in a
   kernel is its coefficient in the term of degree `n = |s|`.
@@ -106,165 +106,6 @@ namespace TauCeti
 
 namespace SymmetricFunction
 
-/-! ### The series of a family of tensors, one in each degree -/
-
-section DiagonalSeries
-
-variable {R : Type*} [CommSemiring R]
-
-/-- **The series of a family of tensors**: the power series `∑ₙ κ(zₙ)` in `R⟦x, y⟧` for a family
-`zₙ ∈ Λⁿ ⊗ Λⁿ`, with `κ` the map `TauCeti.SymmetricFunction.twoAlphabetMap`. As `κ(zₙ)` is
-homogeneous of degree `2 n`, only `n = |v| / 2` contributes to the coefficient at `v`, which is `0`
-when `|v|` is odd. The sum is
-`TauCeti.SymmetricFunction.hasSum_twoAlphabetMap_diagonalSeries`. -/
-noncomputable def diagonalSeries
-    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) :
-    MvPowerSeries (ℕ ⊕ ℕ) R :=
-  fun v => MvPowerSeries.coeff v (twoAlphabetMap R
-    (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (v.degree / 2))
-      (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (v.degree / 2))
-      (z (v.degree / 2))))
-
-/-- The coefficient of `∑ₙ κ(zₙ)` at an exponent `v` is that of `κ(zₙ)` for `n = |v| / 2`,
-rounded down. It is `0` when `|v|` is odd. -/
-theorem coeff_diagonalSeries
-    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) (v : ℕ ⊕ ℕ →₀ ℕ) :
-    MvPowerSeries.coeff v (diagonalSeries z) = MvPowerSeries.coeff v (twoAlphabetMap R
-      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (v.degree / 2))
-        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (v.degree / 2))
-        (z (v.degree / 2)))) :=
-  MvPowerSeries.coeff_apply _ _
-
-/-- The coefficient of `x^s y^t` in `∑ₙ κ(zₙ)` is its coefficient in `κ(zₙ)` for `n = |s|`. It is
-`0` when `|s| ≠ |t|`
-(`TauCeti.SymmetricFunction.degree_eq_of_coeff_sumElim_twoAlphabetMap_ne_zero`). -/
-theorem coeff_sumElim_diagonalSeries
-    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) (s t : ℕ →₀ ℕ) :
-    MvPowerSeries.coeff (s.sumElim t) (diagonalSeries z) =
-      MvPowerSeries.coeff (s.sumElim t) (twoAlphabetMap R
-        (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) s.degree)
-          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) s.degree) (z s.degree))) := by
-  rw [coeff_diagonalSeries]
-  by_cases h : t.degree = s.degree
-  · have hdeg : (s.sumElim t).degree / 2 = s.degree := by
-      rw [Finsupp.sumElim_eq_add, map_add, Finsupp.degree_mapDomain, Finsupp.degree_mapDomain, h]
-      omega
-    rw [hdeg]
-  · -- if `|s| ≠ |t|`, then no `κ(zₙ)` contains the monomial `x^s y^t`
-    have hzero (n : ℕ) : MvPowerSeries.coeff (s.sumElim t) (twoAlphabetMap R
-        (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
-          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (z n))) = 0 := by
-      by_contra hne
-      obtain ⟨hs, ht⟩ := degree_eq_of_coeff_sumElim_twoAlphabetMap_ne_zero (z n) hne
-      exact h (ht.trans hs.symm)
-    rw [hzero, hzero]
-
-/-- If each `zₙ` is a finite sum of tensors `w n i`, then `∑ₙ κ(zₙ)` is the sum of all the
-`κ(w n i)`. -/
-private theorem hasSum_diagonalSeries [TopologicalSpace R] {ι : ℕ → Type*} [∀ n, Fintype (ι n)]
-    {z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n}
-    {w : ∀ n, ι n → stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n}
-    (h : ∀ n, ∑ i, w n i = z n) :
-    HasSum (fun p : Σ n, ι n => twoAlphabetMap R
-      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) p.1)
-        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) p.1) (w p.1 p.2)))
-      (diagonalSeries z) := by
-  refine MvPowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff.mpr fun v => ?_
-  -- only the terms of degree `|v| / 2` contribute to the coefficient at `v`
-  refine ((sigma_mk_injective (i := v.degree / 2)).hasSum_iff ?_).mp ?_
-  · rintro ⟨n, i⟩ hp
-    refine MvPowerSeries.IsHomogeneous.coeff_eq_zero (isHomogeneous_twoAlphabetMap (w n i))
-      fun hv => hp ?_
-    obtain rfl : v.degree / 2 = n := by omega
-    exact Set.mem_range_self i
-  · rw [coeff_diagonalSeries, ← h, map_sum, map_sum, map_sum]
-    exact hasSum_fintype _
-
-/-- The series of a family of tensors `zₙ` is the sum `∑ₙ κ(zₙ)`. -/
-theorem hasSum_twoAlphabetMap_diagonalSeries [TopologicalSpace R]
-    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) :
-    HasSum (fun n => twoAlphabetMap R
-      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
-        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (z n)))
-      (diagonalSeries z) := by
-  rw [← (Equiv.sigmaPUnit ℕ).hasSum_iff]
-  exact hasSum_diagonalSeries (ι := fun _ => PUnit.{1}) (w := fun n _ => z n) (by simp)
-
-/-- **Expansions of the series of a family of tensors**: if `zₙ = ∑ᵢ uᵢ ⊗ vᵢ` for finite families
-`u n` and `v n` of symmetric functions of each degree `n`, then `∑ₙ κ(zₙ)` is the sum of all the
-products `u(x) v(y)`. -/
-theorem hasSum_diagonalSeries_of_sum_tmul_eq [TopologicalSpace R] {ι : ℕ → Type*}
-    [∀ n, Fintype (ι n)] {z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n}
-    {u v : ∀ n, ι n → stableSymmetricSubmodule R n} (h : ∀ n, ∑ i, u n i ⊗ₜ[R] v n i = z n) :
-    HasSum (fun p : Σ n, ι n =>
-      MvPowerSeries.rename Function.Embedding.inl
-          (toMvPowerSeries R (DirectSum.of _ p.1 (u p.1 p.2))) *
-        MvPowerSeries.rename Function.Embedding.inr
-          (toMvPowerSeries R (DirectSum.of _ p.1 (v p.1 p.2))))
-      (diagonalSeries z) := by
-  simpa only [TensorProduct.map_tmul, twoAlphabetMap_tmul, DirectSum.lof_eq_of] using
-    hasSum_diagonalSeries h
-
-/-- The homogeneous components of `∑ₙ κ(zₙ)` are the `κ(zₙ)`, in the even degrees `2 n`. -/
-theorem homogeneousComponent_diagonalSeries
-    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) (m : ℕ) :
-    MvPowerSeries.homogeneousComponent m (diagonalSeries z) =
-      if 2 ∣ m then twoAlphabetMap R
-        (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (m / 2))
-          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (m / 2)) (z (m / 2)))
-      else 0 := by
-  ext v
-  rw [MvPowerSeries.coeff_homogeneousComponent, coeff_diagonalSeries]
-  have hhom (hv : v.degree ≠ m / 2 + m / 2) :=
-    MvPowerSeries.IsHomogeneous.coeff_eq_zero (isHomogeneous_twoAlphabetMap (z (m / 2))) hv
-  split_ifs with hv hm hm
-  · rw [hv]
-  · rw [hv, map_zero]
-    exact hhom (by omega)
-  · exact (hhom (by omega)).symm
-  · rw [map_zero]
-
-end DiagonalSeries
-
-section FiniteAlphabets
-
-variable {R : Type*} [CommRing R]
-
-/-- Let `P n` be the image of `zₙ` in the finite alphabets `x₀, …, x_(d-1)` and `y₀, …, y_(e-1)`.
-Replacing each variable by its product with `t` turns the restriction of `∑ₙ κ(zₙ)` to these
-alphabets into `∑ₙ P n t²ⁿ`. -/
-private theorem homogeneousComponentSeries_killCompl_diagonalSeries {d e : ℕ}
-    {z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n}
-    {P : ℕ → MvPolynomial (Fin d ⊕ Fin e) R}
-    (h : ∀ n, splitSpecialization R d e
-      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
-        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (z n)) = P n) :
-    MvPowerSeries.homogeneousComponentSeries (Fin d ⊕ Fin e) R
-        (MvPowerSeries.killCompl (Fin.valEmbedding.sumMap Fin.valEmbedding) (diagonalSeries z)) =
-      PowerSeries.expand 2 two_ne_zero
-        (PowerSeries.map coeToMvPowerSeries.ringHom (PowerSeries.mk P)) := by
-  ext1 m
-  rw [MvPowerSeries.coeff_homogeneousComponentSeries,
-    ← MvPowerSeries.killCompl_homogeneousComponent, homogeneousComponent_diagonalSeries,
-    PowerSeries.coeff_expand]
-  split_ifs
-  · rw [killCompl_twoAlphabetMap, h, PowerSeries.coeff_map, PowerSeries.coeff_mk,
-      coeToMvPowerSeries.ringHom_apply]
-  · rw [map_zero]
-
-/-- Replacing each variable by its product with `t` turns `x_i y_j` into `x_i y_j t²`. -/
-private theorem homogeneousComponentSeries_coe_X_inl_mul_X_inr {d e : ℕ} (i : Fin d) (j : Fin e) :
-    MvPowerSeries.homogeneousComponentSeries (Fin d ⊕ Fin e) R
-        (coeToMvPowerSeries.ringHom (X (Sum.inl i) * X (Sum.inr j))) =
-      PowerSeries.expand 2 two_ne_zero (PowerSeries.map coeToMvPowerSeries.ringHom
-        (PowerSeries.C (X (Sum.inl i) * X (Sum.inr j)) * PowerSeries.X)) := by
-  simp only [map_mul, MvPowerSeries.homogeneousComponentSeries_X, PowerSeries.map_C,
-    PowerSeries.map_X, coeToMvPowerSeries.ringHom_apply, coe_X, PowerSeries.expand_C,
-    PowerSeries.expand_X]
-  ring
-
-end FiniteAlphabets
-
 /-! ### The Cauchy kernels -/
 
 variable (R : Type*) [CommRing R]
@@ -274,21 +115,21 @@ variable (R : Type*) [CommRing R]
 `TauCeti.SymmetricFunction.hasSum_twoAlphabetMap_stableCauchy` and the product formula is
 `TauCeti.SymmetricFunction.killCompl_cauchyKernel_mul_prod`. -/
 noncomputable def cauchyKernel : MvPowerSeries (ℕ ⊕ ℕ) R :=
-  diagonalSeries (stableCauchy R)
+  twoAlphabetSum R (stableCauchy R)
 
 /-- **The dual Cauchy kernel** `K′ = ∑ₙ κ(C′ₙ) = ∏_(i,j) (1 + x_i y_j)` in `R⟦x, y⟧`, for
 `C′ₙ = ∑_(λ ⊢ n) s_λ ⊗ s_(λᵗ)` the dual Cauchy element `TauCeti.stableDualCauchy R n`. The sum is
 `TauCeti.SymmetricFunction.hasSum_twoAlphabetMap_stableDualCauchy` and the product formula is
 `TauCeti.SymmetricFunction.killCompl_dualCauchyKernel`. -/
 noncomputable def dualCauchyKernel : MvPowerSeries (ℕ ⊕ ℕ) R :=
-  diagonalSeries (stableDualCauchy R)
+  twoAlphabetSum R (stableDualCauchy R)
 
 /-- The Cauchy kernel is the series `∑ₙ κ(Cₙ)` of the Cauchy elements. -/
-theorem cauchyKernel_def : cauchyKernel R = diagonalSeries (stableCauchy R) :=
+theorem cauchyKernel_def : cauchyKernel R = twoAlphabetSum R (stableCauchy R) :=
   (rfl)
 
 /-- The dual Cauchy kernel is the series `∑ₙ κ(C′ₙ)` of the dual Cauchy elements. -/
-theorem dualCauchyKernel_def : dualCauchyKernel R = diagonalSeries (stableDualCauchy R) :=
+theorem dualCauchyKernel_def : dualCauchyKernel R = twoAlphabetSum R (stableDualCauchy R) :=
   (rfl)
 
 /-- **The coefficients of the Cauchy kernel**: the coefficient of `x^s y^t` in `K` is its
@@ -300,7 +141,7 @@ theorem coeff_sumElim_cauchyKernel (s t : ℕ →₀ ℕ) :
         (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) s.degree)
           (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) s.degree)
           (stableCauchy R s.degree))) := by
-  rw [cauchyKernel, coeff_sumElim_diagonalSeries]
+  rw [cauchyKernel, coeff_sumElim_twoAlphabetSum]
 
 /-- **The coefficients of the dual Cauchy kernel**: the coefficient of `x^s y^t` in `K′` is its
 coefficient in `κ(C′ₙ)` for `n = |s|`. It is `0` when `|s| ≠ |t|`
@@ -311,9 +152,64 @@ theorem coeff_sumElim_dualCauchyKernel (s t : ℕ →₀ ℕ) :
         (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) s.degree)
           (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) s.degree)
           (stableDualCauchy R s.degree))) := by
-  rw [dualCauchyKernel, coeff_sumElim_diagonalSeries]
+  rw [dualCauchyKernel, coeff_sumElim_twoAlphabetSum]
+
+/-- **The homogeneous component of degree `2n` of the Cauchy kernel is `κ(Cₙ)`.** -/
+@[simp]
+theorem homogeneousComponent_two_mul_cauchyKernel (n : ℕ) :
+    MvPowerSeries.homogeneousComponent (2 * n) (cauchyKernel R) =
+      twoAlphabetMap R (TensorProduct.map
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) :=
+  homogeneousComponent_two_mul_twoAlphabetSum _ n
+
+/-- **The Cauchy kernel has no homogeneous component of odd degree.** -/
+@[simp]
+theorem homogeneousComponent_cauchyKernel_of_odd {k : ℕ} (hk : Odd k) :
+    MvPowerSeries.homogeneousComponent k (cauchyKernel R) = 0 :=
+  homogeneousComponent_twoAlphabetSum_of_odd _ hk
+
+/-- **The Cauchy kernel is balanced**: a monomial `x^s y^t` of different degrees in `x` and in
+`y` has coefficient `0` in `K`. -/
+@[simp]
+theorem coeff_sumElim_cauchyKernel_of_degree_ne {s t : ℕ →₀ ℕ} (h : s.degree ≠ t.degree) :
+    MvPowerSeries.coeff (s.sumElim t) (cauchyKernel R) = 0 :=
+  coeff_sumElim_twoAlphabetSum_of_degree_ne _ h
+
+/-- **The homogeneous component of degree `2n` of the dual Cauchy kernel is `κ(C′ₙ)`.** -/
+@[simp]
+theorem homogeneousComponent_two_mul_dualCauchyKernel (n : ℕ) :
+    MvPowerSeries.homogeneousComponent (2 * n) (dualCauchyKernel R) =
+      twoAlphabetMap R (TensorProduct.map
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableDualCauchy R n)) :=
+  homogeneousComponent_two_mul_twoAlphabetSum _ n
+
+/-- **The dual Cauchy kernel has no homogeneous component of odd degree.** -/
+@[simp]
+theorem homogeneousComponent_dualCauchyKernel_of_odd {k : ℕ} (hk : Odd k) :
+    MvPowerSeries.homogeneousComponent k (dualCauchyKernel R) = 0 :=
+  homogeneousComponent_twoAlphabetSum_of_odd _ hk
+
+/-- **The dual Cauchy kernel is balanced**: a monomial `x^s y^t` of different degrees in `x` and in
+`y` has coefficient `0` in `K′`. -/
+@[simp]
+theorem coeff_sumElim_dualCauchyKernel_of_degree_ne {s t : ℕ →₀ ℕ} (h : s.degree ≠ t.degree) :
+    MvPowerSeries.coeff (s.sumElim t) (dualCauchyKernel R) = 0 :=
+  coeff_sumElim_twoAlphabetSum_of_degree_ne _ h
 
 /-! ### The product formulas -/
+
+/-- Replacing each variable by its product with `t` turns `x_i y_j` into `x_i y_j t²`. -/
+private theorem homogeneousComponentSeries_coe_X_inl_mul_X_inr {d e : ℕ} (i : Fin d) (j : Fin e) :
+    MvPowerSeries.homogeneousComponentSeries (Fin d ⊕ Fin e) R
+        (coeToMvPowerSeries.ringHom (X (Sum.inl i) * X (Sum.inr j))) =
+      PowerSeries.expand 2 two_ne_zero (PowerSeries.map coeToMvPowerSeries.ringHom
+        (PowerSeries.C (X (Sum.inl i) * X (Sum.inr j)) * PowerSeries.X)) := by
+  simp only [coeToMvPowerSeries.ringHom_apply, coe_mul, coe_X,
+    MvPowerSeries.homogeneousComponentSeries_X_mul_X, map_mul (PowerSeries.map _),
+    map_mul (PowerSeries.expand _ _), PowerSeries.map_C, PowerSeries.map_X, PowerSeries.expand_C,
+    PowerSeries.expand_X]
 
 /-- **The Cauchy kernel is `∏_(i,j) (1 - x_i y_j)⁻¹`**: setting to zero all variables but
 `x₀, …, x_(d-1)` and `y₀, …, y_(e-1)` turns `K` into the inverse of `∏_(i<d, j<e) (1 - x_i y_j)`. -/
@@ -323,8 +219,8 @@ theorem killCompl_cauchyKernel_mul_prod (d e : ℕ) :
         MvPolynomial (Fin d ⊕ Fin e) R) : MvPowerSeries (Fin d ⊕ Fin e) R) = 1 := by
   -- With the degree recorded by `t`, this is `∑ₙ hₙ(x_i y_j) t²ⁿ · ∏ (1 - x_i y_j t²) = 1`.
   refine MvPowerSeries.homogeneousComponentSeries_injective ?_
-  rw [map_mul, cauchyKernel, homogeneousComponentSeries_killCompl_diagonalSeries fun n =>
-    splitSpecialization_map_lof_stableCauchy d e]
+  rw [map_mul, cauchyKernel, homogeneousComponentSeries_killCompl_twoAlphabetSum]
+  simp only [splitSpecialization_map_lof_stableCauchy]
   have h := congrArg (fun F => PowerSeries.expand 2 two_ne_zero
     (PowerSeries.map coeToMvPowerSeries.ringHom F))
     (mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R) fun p : Fin d × Fin e =>
@@ -342,9 +238,8 @@ theorem killCompl_dualCauchyKernel (d e : ℕ) :
         MvPolynomial (Fin d ⊕ Fin e) R) : MvPowerSeries (Fin d ⊕ Fin e) R) := by
   -- With the degree recorded by `t`, this is `∑ₙ eₙ(x_i y_j) t²ⁿ = ∏ (1 + x_i y_j t²)`.
   refine MvPowerSeries.homogeneousComponentSeries_injective ?_
-  rw [dualCauchyKernel, homogeneousComponentSeries_killCompl_diagonalSeries fun n =>
-    splitSpecialization_map_lof_stableDualCauchy d e]
-  simp only [aeval_esymm_eq_multiset_esymm]
+  rw [dualCauchyKernel, homogeneousComponentSeries_killCompl_twoAlphabetSum]
+  simp only [splitSpecialization_map_lof_stableDualCauchy, aeval_esymm_eq_multiset_esymm]
   rw [mk_multiset_esymm_eq_prod_one_add_X]
   simp only [map_one, map_prod, map_add, Fintype.prod_prod_type,
     ← coeToMvPowerSeries.ringHom_apply, homogeneousComponentSeries_coe_X_inl_mul_X_inr]
@@ -407,7 +302,7 @@ theorem hasSum_twoAlphabetMap_stableCauchy :
         (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)))
       (cauchyKernel R) := by
   rw [cauchyKernel]
-  exact hasSum_twoAlphabetMap_diagonalSeries _
+  exact hasSum_twoAlphabetSum _
 
 variable (R) in
 /-- **The dual Cauchy kernel is `∑ₙ κ(C′ₙ)`.** -/
@@ -417,7 +312,7 @@ theorem hasSum_twoAlphabetMap_stableDualCauchy :
         (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableDualCauchy R n)))
       (dualCauchyKernel R) := by
   rw [dualCauchyKernel]
-  exact hasSum_twoAlphabetMap_diagonalSeries _
+  exact hasSum_twoAlphabetSum _
 
 /-- **Expansions of the Cauchy kernel**: if `Cₙ = ∑ᵢ uᵢ ⊗ vᵢ` for finite families `u n` and `v n` of
 symmetric functions of each degree `n`, then `K` is the sum of all the products `u(x) v(y)`. By the
@@ -433,7 +328,7 @@ theorem hasSum_cauchyKernel_of_sum_tmul_eq {ι : ℕ → Type*} [∀ n, Fintype 
           (toMvPowerSeries R (DirectSum.of _ p.1 (v p.1 p.2))))
       (cauchyKernel R) := by
   rw [cauchyKernel]
-  exact hasSum_diagonalSeries_of_sum_tmul_eq h
+  exact hasSum_twoAlphabetSum_of_sum_tmul_eq h
 
 /-- **Expansions of the dual Cauchy kernel**: if `C′ₙ = ∑ᵢ uᵢ ⊗ vᵢ` for finite families `u n` and
 `v n` of symmetric functions of each degree `n`, then `K′` is the sum of all the products
@@ -448,7 +343,7 @@ theorem hasSum_dualCauchyKernel_of_sum_tmul_eq {ι : ℕ → Type*} [∀ n, Fint
           (toMvPowerSeries R (DirectSum.of _ p.1 (v p.1 p.2))))
       (dualCauchyKernel R) := by
   rw [dualCauchyKernel]
-  exact hasSum_diagonalSeries_of_sum_tmul_eq h
+  exact hasSum_twoAlphabetSum_of_sum_tmul_eq h
 
 variable (R)
 

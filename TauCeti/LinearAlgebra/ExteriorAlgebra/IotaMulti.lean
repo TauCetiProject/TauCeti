@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.ExteriorAlgebra.OfAlternating
 import TauCeti.Data.Fin.Interleave
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.Logic.Equiv.Prod
 
 /-!
 # Wedge products of families of vectors
@@ -93,11 +94,10 @@ theorem prod_ofFn_sum_smul_ι_mul_ι {N : ℕ} (C : Fin N → Fin (2 * N) → Fi
   set E := TauCeti.finSumFinInterleaveEquiv N
   -- Expand the product; a choice of a pair for each `j` is a function on the `2 N` positions.
   let F : (Fin (2 * N) → Fin (2 * N)) ≃ (Fin N → Fin (2 * N) × Fin (2 * N)) :=
-    ((E.symm.arrowCongr (Equiv.refl _)).trans (Equiv.sumArrowEquivProdArrow _ _ _)).trans
-      (Equiv.arrowProdEquivProdArrow _ _ _).symm
+    (E.symm.arrowCongr (Equiv.refl _)).trans (Equiv.sumArrowEquivArrowProd _ _)
   have hF (g : Fin (2 * N) → Fin (2 * N)) (j : Fin N) :
       F g j = (g (E (.inl j)), g (E (.inr j))) := by
-    simp [F, Equiv.sumArrowEquivProdArrow, Equiv.arrowProdEquivProdArrow]
+    simp [F]
   have key (g : Fin (2 * N) → Fin (2 * N)) :
       (List.ofFn fun j ↦ C j (F g j).1 (F g j).2 • (ι R (v (F g j).1) * ι R (v (F g j).2))).prod =
         (∏ j, C j (g (E (.inl j))) (g (E (.inr j)))) • ιMulti R (2 * N) (v ∘ g) := by

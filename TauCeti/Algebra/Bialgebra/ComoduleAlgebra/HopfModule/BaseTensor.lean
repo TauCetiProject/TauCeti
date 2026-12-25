@@ -251,14 +251,6 @@ variable [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
   [Comodule R H M'] [IsRelativeHopfModule R H A M'] [AddCommMonoid N'] [Module R N']
   [Module A N'] [IsScalarTower R A N'] [Comodule R H N'] [IsRelativeHopfModule R H A N']
 
-omit [ComoduleAlgebra R H A] [IsRelativeHopfModule R H A M] [IsRelativeHopfModule R H A M'] in
-/-- The compatibility with the coactions, for the `A`-linear map of a morphism of comodules. -/
-private theorem coact_apply_of_toLinearMap_eq (f : M →ₗ[A] M') (φ : Comodule.Hom R H M M')
-    (hf : φ.toLinearMap = f.restrictScalars R) (m : M) :
-    coact (R := R) (C := H) (f m) = (f.restrictScalars R).rTensor H (coact m) := by
-  rw [LinearMap.rTensor_def, ← hf, φ.map_coact_apply, ← φ.coe_toLinearMap, hf,
-    LinearMap.restrictScalars_apply]
-
 /-- **The tensor product of two morphisms.** If two `A`-linear maps `f` and `g` are the linear maps
 of the morphisms of comodules `φ` and `ψ`, then `f ⊗ g` is a morphism of comodules. -/
 noncomputable def baseTensorMap (f : M →ₗ[A] M') (g : N →ₗ[A] N') (φ : Comodule.Hom R H M M')
@@ -267,8 +259,8 @@ noncomputable def baseTensorMap (f : M →ₗ[A] M') (g : N →ₗ[A] N') (φ : 
     Comodule.Hom R H (M ⊗[A] N) (M' ⊗[A] N') where
   toLinearMap := (TensorProduct.map f g).restrictScalars R
   map_coact := map_coact_of_tmul _ fun m n ↦ by
-    rw [combine_map, ← coact_apply_of_toLinearMap_eq f φ hf, ← coact_apply_of_toLinearMap_eq g ψ hg,
-      LinearMap.restrictScalars_apply, TensorProduct.map_tmul, baseTensor_coact,
+    rw [combine_map, ← φ.coact_apply_of_toLinearMap_eq hf, ← ψ.coact_apply_of_toLinearMap_eq hg]
+    simp only [LinearMap.restrictScalars_apply, TensorProduct.map_tmul, baseTensor_coact,
       baseTensorCoact_tmul_eq_combine]
 
 @[simp]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedCauchy
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.DiagonalSeries
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Kernel
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -37,8 +38,8 @@ The exponential form and the expansion are proved for every weight. The weight
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.diagonalSeries_weightedCauchy_eq_subst_exp`,
-  `TauCeti.SymmetricFunction.hasSum_diagonalSeries_weightedCauchy`:
+* `TauCeti.SymmetricFunction.twoAlphabetSum_weightedCauchy_eq_subst_exp`,
+  `TauCeti.SymmetricFunction.hasSum_twoAlphabetSum_weightedCauchy`:
   the exponential form and the power-sum expansion of the kernel of a weight.
 * `TauCeti.SymmetricFunction.cauchyKernel_eq_subst_exp`,
   `TauCeti.SymmetricFunction.dualCauchyKernel_eq_subst_exp`: **the exponential forms** of `K` and
@@ -82,21 +83,21 @@ variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
 /-- The kernel of the weight `1` is the Cauchy kernel. -/
 @[simp]
-theorem diagonalSeries_weightedCauchy_one :
-    diagonalSeries (weightedCauchy R fun _ => 1) = cauchyKernel R := by
+theorem twoAlphabetSum_weightedCauchy_one :
+    twoAlphabetSum R (weightedCauchy R fun _ => 1) = cauchyKernel R := by
   rw [cauchyKernel_def]
-  exact congrArg diagonalSeries (funext fun _ => weightedCauchy_one)
+  exact congrArg (twoAlphabetSum R) (funext fun _ => weightedCauchy_one)
 
 /-- The kernel of the weight `(-1)^(k + 1)` is the dual Cauchy kernel. -/
 @[simp]
-theorem diagonalSeries_weightedCauchy_neg_one_pow :
-    diagonalSeries (weightedCauchy R fun k => (-1) ^ (k + 1)) = dualCauchyKernel R := by
+theorem twoAlphabetSum_weightedCauchy_neg_one_pow :
+    twoAlphabetSum R (weightedCauchy R fun k => (-1) ^ (k + 1)) = dualCauchyKernel R := by
   rw [dualCauchyKernel_def]
-  exact congrArg diagonalSeries (funext fun _ => weightedCauchy_neg_one_pow)
+  exact congrArg (twoAlphabetSum R) (funext fun _ => weightedCauchy_neg_one_pow)
 
 /-- **The power-sum expansion of the kernel of a weight**: for `d : ℕ → R`, the kernel `∑ₙ κ(Kₙ(d))`
 is `∑_μ z_μ⁻¹ ∏ᵢ d(μᵢ) p_μ(x) p_μ(y)`, the sum over all partitions `μ`. -/
-theorem hasSum_diagonalSeries_weightedCauchy [TopologicalSpace R]
+theorem hasSum_twoAlphabetSum_weightedCauchy [TopologicalSpace R]
     (d : ℕ → R) :
     HasSum (fun μ : Σ n : ℕ, n.Partition =>
       (algebraMap ℚ R (zPart μ.2 : ℚ)⁻¹ * (μ.2.parts.map d).prod) •
@@ -104,8 +105,8 @@ theorem hasSum_diagonalSeries_weightedCauchy [TopologicalSpace R]
             (toMvPowerSeries R (DirectSum.of _ μ.1 (stablePsumPart R μ.2))) *
           MvPowerSeries.rename Function.Embedding.inr
             (toMvPowerSeries R (DirectSum.of _ μ.1 (stablePsumPart R μ.2)))))
-      (diagonalSeries (weightedCauchy R d)) := by
-  have h := hasSum_diagonalSeries_of_sum_tmul_eq (z := weightedCauchy R d)
+      (twoAlphabetSum R (weightedCauchy R d)) := by
+  have h := hasSum_twoAlphabetSum_of_sum_tmul_eq (z := weightedCauchy R d)
     (u := fun _ μ => (algebraMap ℚ R (zPart μ : ℚ)⁻¹ * (μ.parts.map d).prod) • stablePsumPart R μ)
     (v := fun _ μ => stablePsumPart R μ) fun n => by
       simp only [weightedCauchy_def, smul_tmul']
@@ -113,8 +114,8 @@ theorem hasSum_diagonalSeries_weightedCauchy [TopologicalSpace R]
 
 /-- **The exponential form of the kernel of a weight**: for `d : ℕ → R`, the kernel `∑ₙ κ(Kₙ(d))`
 is `exp (∑_(k ≥ 1) d(k) p_k(x) p_k(y) / k)`. -/
-theorem diagonalSeries_weightedCauchy_eq_subst_exp (d : ℕ → R) :
-    diagonalSeries (weightedCauchy R d) =
+theorem twoAlphabetSum_weightedCauchy_eq_subst_exp (d : ℕ → R) :
+    twoAlphabetSum R (weightedCauchy R d) =
       (PowerSeries.exp R).subst (psumDiagonalSeries fun k => algebraMap ℚ R (k : ℚ)⁻¹ * d k) := by
   set g : PowerSeries (SymmetricFunction R ⊗[R] SymmetricFunction R) := PowerSeries.mk fun k =>
     (algebraMap ℚ R (k : ℚ)⁻¹ * d k) • (psumOrZero R k ⊗ₜ[R] psumOrZero R k)
@@ -136,7 +137,7 @@ theorem diagonalSeries_weightedCauchy_eq_subst_exp (d : ℕ → R) :
   refine MvPowerSeries.homogeneousComponentSeries_injective ?_
   rw [MvPowerSeries.homogeneousComponentSeries_subst hs, ← hψg,
     ← PowerSeries.algHom_subst ψ hg (hψg ▸ hs.homogeneousComponentSeries),
-    ← mk_map_lof_weightedCauchy_eq_subst_exp, hψ, homogeneousComponentSeries_diagonalSeries]
+    ← mk_map_lof_weightedCauchy_eq_subst_exp, hψ, homogeneousComponentSeries_twoAlphabetSum]
   simp only [PowerSeries.coeff_mk]
 
 /-! ### The Cauchy kernels -/
@@ -148,7 +149,7 @@ variable (R)
 theorem cauchyKernel_eq_subst_exp :
     cauchyKernel R =
       (PowerSeries.exp R).subst (psumDiagonalSeries fun k => algebraMap ℚ R (k : ℚ)⁻¹) := by
-  rw [← diagonalSeries_weightedCauchy_one, diagonalSeries_weightedCauchy_eq_subst_exp]
+  rw [← twoAlphabetSum_weightedCauchy_one, twoAlphabetSum_weightedCauchy_eq_subst_exp]
   simp only [mul_one]
 
 /-- **The exponential form of the dual Cauchy kernel**: over a `ℚ`-algebra,
@@ -156,7 +157,7 @@ theorem cauchyKernel_eq_subst_exp :
 theorem dualCauchyKernel_eq_subst_exp :
     dualCauchyKernel R = (PowerSeries.exp R).subst
       (psumDiagonalSeries fun k => algebraMap ℚ R ((-1) ^ (k + 1) / k)) := by
-  rw [← diagonalSeries_weightedCauchy_neg_one_pow, diagonalSeries_weightedCauchy_eq_subst_exp]
+  rw [← twoAlphabetSum_weightedCauchy_neg_one_pow, twoAlphabetSum_weightedCauchy_eq_subst_exp]
   simp only [div_eq_inv_mul, map_mul, map_pow, map_neg, map_one]
 
 /-- **The power-sum expansion of the Cauchy kernel**: over a `ℚ`-algebra,
@@ -168,7 +169,7 @@ theorem hasSum_smul_stablePsumPart_mul_stablePsumPart_cauchyKernel [TopologicalS
         MvPowerSeries.rename Function.Embedding.inr
           (toMvPowerSeries R (DirectSum.of _ μ.1 (stablePsumPart R μ.2)))))
       (cauchyKernel R) := by
-  simpa using hasSum_diagonalSeries_weightedCauchy
+  simpa using hasSum_twoAlphabetSum_weightedCauchy
     (R := R) fun _ => 1
 
 /-- **The power-sum expansion of the dual Cauchy kernel**: over a `ℚ`-algebra,
@@ -182,9 +183,9 @@ theorem hasSum_smul_stablePsumPart_mul_stablePsumPart_dualCauchyKernel [Topologi
           MvPowerSeries.rename Function.Embedding.inr
             (toMvPowerSeries R (DirectSum.of _ μ.1 (stablePsumPart R μ.2)))))
       (dualCauchyKernel R) := by
-  simpa only [diagonalSeries_weightedCauchy_neg_one_pow, Nat.Partition.prod_map_neg_one_pow_add_one,
+  simpa only [twoAlphabetSum_weightedCauchy_neg_one_pow, Nat.Partition.prod_map_neg_one_pow_add_one,
     mul_comm] using
-    hasSum_diagonalSeries_weightedCauchy
+    hasSum_twoAlphabetSum_weightedCauchy
       (R := R) fun k => (-1) ^ (k + 1)
 
 end TauCeti.SymmetricFunction
