@@ -26,7 +26,7 @@ of the discrete series of parameter `λ` is the explicit integral
 
 where `‖m_w‖²_K = ∫_K |m_w(k)|² dk` (`TauCeti.Fock.kTypeNormSq`) and `a_g` is the block diagonal
 part of `g` for the signs `ε` (`Matrix.compactPart`), which is invertible for `g ∈ G`
-(`TauCeti.Fock.det_compactPart_ne_zero`). This file defines `Ξ_l`
+(`Matrix.det_compactPart_ne_zero`). This file defines `Ξ_l`
 (`TauCeti.DiscreteSeries.flenstedJensenIntegral`) and `c_λ` as a function of a complex matrix
 (`TauCeti.DiscreteSeries.flenstedJensen`). For `n` indices `Fin n` it defines the formal degree
 `deg_λ = (∫_G |c_λ|² dμ^{cd})⁻¹` (`TauCeti.DiscreteSeries.formalDegree`) and the kernel
@@ -110,7 +110,7 @@ theorem flenstedJensenIntegral_def (l : ι → ℤ) (a z : Matrix ι ι ℂ) :
 
 /-- **Flensted-Jensen's function** `c_λ(g) = Ξ_l(a_g, a_g⁻¹ g)` of the doubled parameter
 `l = 2λ`, where `a_g = Matrix.compactPart ε g` is the block diagonal part of `g` for the signs `ε`,
-invertible on the unitary group `U(ε)` (`TauCeti.Fock.det_compactPart_ne_zero`).
+invertible on the unitary group `U(ε)` (`Matrix.det_compactPart_ne_zero`).
 Flensted-Jensen's integral formula identifies it, for a parameter with a gap, with the coefficient
 of the lowest `K`-type of the discrete series of parameter `λ`. -/
 noncomputable def flenstedJensen (l : ι → ℤ) (g : Matrix ι ι ℂ) : ℂ :=

@@ -12,7 +12,6 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 import TauCeti.Data.Nat.Factorial.SuperFactorial
 
 /-!
@@ -159,21 +158,8 @@ theorem HasLargeGap.mono {A A' : ℕ} {s : ι → ℤˣ} (h : HasLargeGap A s l)
     HasLargeGap A' s l :=
   HasGap.mono h (by omega)
 
-/-- Every sign vector carries doubled parameters of every large gap: list the indices as
-`0, 1, …, n - 1` and space them `2 (500 n³ + A + 1)` apart. -/
-theorem exists_hasLargeGap (A : ℕ) (s : ι → ℤˣ) : ∃ l : ι → ℤ, HasLargeGap A s l := by
-  obtain ⟨g, hg⟩ : ∃ g : ℕ, g = 500 * card ι ^ 3 + A := ⟨_, rfl⟩
-  have hpos : (0 : ℤ) < 2 * (g + 1) := by positivity
-  let e := equivFin ι
-  refine ⟨fun a ↦ 2 * (g + 1) * ((e a : ℕ) : ℤ) + (card ι - 1), ?_⟩
-  rw [hasLargeGap_iff, ← hg]
-  refine ⟨fun a b hab ↦ ?_, fun a ↦ ⟨(g + 1) * ((e a : ℕ) : ℤ) + (card ι - 1), by ring⟩,
-    fun a b hab ↦ ?_⟩
-  · have : ((e a : ℕ) : ℤ) = (e b : ℕ) := mul_left_cancel₀ hpos.ne' (by linarith)
-    exact e.injective (Fin.ext (by exact_mod_cast this))
-  · have hne : (e a : ℕ) ≠ e b := fun h ↦ hab (by rw [e.injective (Fin.ext h)])
-    have h₁ : (1 : ℤ) ≤ |((e a : ℕ) : ℤ) - (e b : ℕ)| := Int.one_le_abs (by omega)
-    rw [add_sub_add_right_eq_sub, ← mul_sub, abs_mul, abs_of_pos hpos]
-    nlinarith
+/-- Every sign vector carries doubled parameters of every large gap. -/
+theorem exists_hasLargeGap (A : ℕ) (s : ι → ℤˣ) : ∃ l : ι → ℤ, HasLargeGap A s l :=
+  exists_hasGap (500 * card ι ^ 3 + A) s
 
 end TauCeti.DiscreteSeries
