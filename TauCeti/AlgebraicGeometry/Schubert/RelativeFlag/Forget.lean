@@ -47,6 +47,8 @@ pullback property there. The insertion is then unique with these restrictions.
   `X`, and the `i`th step of the forgotten flag is the step `e i` of the original flag.
 * `AlgebraicGeometry.Scheme.Modules.flagBundleForget_id` and
   `AlgebraicGeometry.Scheme.Modules.flagBundleForget_comp`: forgetful morphisms are functorial.
+* `AlgebraicGeometry.Scheme.Modules.isIso_flagBundleForget`: keeping every step, possibly
+  with repetitions, gives an isomorphism.
 
 ## References
 
@@ -212,6 +214,19 @@ theorem flagBundleForget_id : flagBundleForget E q monotone_id = 𝟙 (flagBundl
       Category.comp_id]
     -- `q ∘ id` is `q` by unfolding `Function.comp` and `id`, which `rw` does not do
     rfl
+
+/-- **Repeated steps can be forgotten.** If `e` is surjective, so that every step is kept and some
+may be repeated, the forgetful morphism along `e` is an isomorphism. -/
+theorem isIso_flagBundleForget (he : Monotone e) (h : Function.Surjective e) :
+    IsIso (flagBundleForget E q he) :=
+  (MorphismProperty.isomorphisms.iff _).mp <|
+    -- the members of `flagBundleOpenCover` are included by `flagBundleι`, by the definition of
+    -- `flagBundleOpenCover`
+    (flagBundleOpenCover E (q ∘ e)).of_forall_isPullback (MorphismProperty.isomorphisms _)
+      fun U ↦ ⟨_, _, _, (isPullback_flagBundleForget E q he U).flip,
+        have := isIso_flagSchemeForget Γ(X, U.val) Γ(E, U.val) q he h
+        (MorphismProperty.isomorphisms.iff _).mpr
+          ((Over.forget _).map_isIso (flagSchemeForget Γ(X, U.val) Γ(E, U.val) q he))⟩
 
 /-- **Functoriality.** Forgetting steps along `e` and then along `e'` is forgetting steps along
 `e ∘ e'`. -/

@@ -48,6 +48,13 @@ quasi-Newton directions satisfy the hypothesis of the unit step theorem
 `B k p = -∇ f (x k)` for the direction `p`. So the unit step is eventually a Wolfe step, and
 taking it gives superlinear convergence.
 
+Nocedal and Wright derive the Dennis–Moré condition for BFGS from the growth of
+`trace B - log (det B)` along the run, after the change of variables by `∇²f(x⋆)^(-1/2)`
+(`Matrix.bfgsUpdate_transpose_mul_mul`). When the Hessian is Lipschitz at `x⋆`, the step and the
+gradient change are nearly equal in those variables (`TauCeti.norm_sub_sub_fderiv_sub_le_mul`), and
+the term they contribute to that growth is then small
+(`TauCeti.norm_sq_div_inner_sub_log_sub_one_le`).
+
 ## Main definitions
 
 * `Matrix.bfgsDirection`: the quasi-Newton direction `-B⁻¹ g`.
@@ -61,6 +68,8 @@ taking it gives superlinear convergence.
 * `TauCeti.IsBFGSRun.posDef`: for `c₂ < 1`, every matrix of a run is positive definite.
 * `TauCeti.IsBFGSRun.dotProduct_pos_iff`: for `c₂ < 1`, the curvature condition `0 < sᵀ y` holds at
   step `k` if and only if `∇ f (x k) ≠ 0`.
+* `TauCeti.IsBFGSRun.eq_of_le_of_gradient_eq_zero`: once the gradient vanishes at an iterate, the
+  run stays there.
 * `TauCeti.IsBFGSRun.exists_frequently_le_inner_sq_div`: for `c₂ < 1`, if no gradient along the
   run vanishes and the curvature ratios lie between `m > 0` and `M`, then the squared cosines of
   the angles between gradients and directions are at least a fixed `δ > 0` infinitely often.
@@ -75,7 +84,7 @@ taking it gives superlinear convergence.
 
 * J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, §6.1:
   Algorithm 6.1 and (6.8); Theorem 3.6, p. 46; §6.4: Assumption 6.1, p. 153, the proof of Theorem
-  6.5, p. 154, and Theorem 6.6, p. 158.
+  6.5, p. 154, and Theorem 6.6 with its proof, pp. 158–160.
 * J. E. Dennis and J. J. Moré, *A characterization of superlinear convergence and its application
   to quasi-Newton methods*, Math. Comp. 28 (1974), 549–560.
 -/
@@ -118,6 +127,8 @@ theorem mulVec_bfgsDirection {B : Matrix ι ι ℝ} (hB : IsUnit B) (g : Euclide
 
 /-- The quasi-Newton equation `B p = -g` for invertible `B` and `p = bfgsDirection B g`, with `B`
 acting on `EuclideanSpace ℝ ι` by `Matrix.toEuclideanCLM`. -/
+-- Simplify before `Matrix.toEuclideanCLM_apply` rewrites the map to `Matrix.toEuclideanLin`.
+@[simp↓]
 theorem toEuclideanCLM_bfgsDirection {B : Matrix ι ι ℝ} (hB : IsUnit B)
     (g : EuclideanSpace ℝ ι) : toEuclideanCLM (𝕜 := ℝ) B (bfgsDirection B g) = -g :=
   WithLp.ofLp_injective 2 <| by
@@ -175,6 +186,13 @@ variable {f : EuclideanSpace ℝ ι → ℝ} {c₁ c₂ : ℝ} {x : ℕ → Eucl
 theorem succ_eq_self (hrun : IsBFGSRun f c₁ c₂ x B α) {k : ℕ} (hg : ∇ f (x k) = 0) :
     x (k + 1) = x k := by
   rw [hrun.step k, hg, bfgsDirection_zero, smul_zero, add_zero]
+
+/-- If the gradient vanishes at `x k₀`, the run stays at `x k₀` from then on. -/
+theorem eq_of_le_of_gradient_eq_zero (hrun : IsBFGSRun f c₁ c₂ x B α) {k₀ : ℕ}
+    (hg : ∇ f (x k₀) = 0) {k : ℕ} (hk : k₀ ≤ k) : x k = x k₀ := by
+  induction k, hk using Nat.le_induction with
+  | base => rfl
+  | succ k _ ih => rw [hrun.succ_eq_self (ih ▸ hg), ih]
 
 /-- The curvature condition at a step where the matrix is positive definite and the gradient does
 not vanish. -/
@@ -318,13 +336,8 @@ theorem frequently_norm_gradient_lt (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₁
   by_cases h0 : ∃ k, ∇ f (x k) = 0
   · -- A run that reaches a stationary point stays there.
     obtain ⟨k, hk⟩ := h0
-    have hstay (j : ℕ) : x (k + j) = x k := by
-      induction j with
-      | zero => rfl
-      | succ j ih => rw [← add_assoc, hrun.succ_eq_self (by rw [ih, hk]), ih]
     refine (eventually_atTop.2 ⟨k, fun j hj ↦ ?_⟩).frequently
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hj
-    simpa [hstay j, hk] using hε
+    simpa [hrun.eq_of_le_of_gradient_eq_zero hk hj, hk] using hε
   simp only [not_exists] at h0
   have hp k := ((hrun.posDef hc₂ k).inner_bfgsDirection_neg (h0 k)).le
   -- Sufficient decrease keeps the run in the initial sublevel set, where `∇ f` is Lipschitz.

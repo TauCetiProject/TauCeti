@@ -30,20 +30,17 @@ each of its two cells. This is the bookkeeping behind the jumps and averages acr
 nonconforming and discontinuous Galerkin methods, and behind the continuity of normal components
 across facets that characterizes the global Raviart–Thomas space.
 
+From any cell, a finite chain of neighbours leads to a boundary facet
+(`TauCeti.SimplicialMesh.exists_reflTransGen_neighbor_isBoundaryFacet`). This allows a boundary
+condition to determine cellwise constants that agree across interior facets, even when the
+mesh domain is disconnected.
+
 Uniqueness of the partner comes from the disjointness of the open cells
 (`TauCeti.SimplicialMesh.disjoint_interior`), not from conformity: two cells other than `i`
 containing the facet would both lie on the side of its hyperplane opposite to `i`, so their open
 cells would meet near the facet (`Affine.Simplex.nonempty_interior_inter_of_inner_facetNormal_ne`).
 Conformity is what lets the neighbour be characterised by containment of the closed facet
 (`TauCeti.SimplicialMesh.neighbor_eq_some_iff_closedInterior_subset`).
-
-A nonempty set of cells containing the cell across each interior facet of each of its cells has a
-boundary facet (`TauCeti.SimplicialMesh.exists_isBoundaryFacet_of_neighbor_mem`): the cells of the
-set form a mesh (`TauCeti.SimplicialMesh.restrict`) whose region is a nonempty compact subset of
-`ℝᵈ` and so has a frontier, which is covered by boundary facets
-(`TauCeti.SimplicialMesh.frontier_domain_eq_iUnion`). So data that is continuous across interior
-facets and vanishes on boundary facets vanishes on every cell, as for the jumps of a discrete
-function with zero discontinuous Galerkin energy.
 
 ## References
 
@@ -252,37 +249,39 @@ theorem faceWeight_le_one (i : Fin M.numCells) (a : Fin (d + 1)) : M.faceWeight 
   rw [faceWeight_def]
   cases M.neighbor i a <;> norm_num
 
-/-- **Every closed union of cells has a boundary facet.** If a nonempty set `s` of cells contains
-the cell across each interior facet of each of its cells, then some cell of `s` has a boundary
-facet. -/
-theorem exists_isBoundaryFacet_of_neighbor_mem {s : Set (Fin M.numCells)} (hs : s.Nonempty)
-    (h : ∀ i ∈ s, ∀ a j, M.neighbor i a = some j → j ∈ s) :
-    ∃ i ∈ s, ∃ a, M.IsBoundaryFacet i a := by
+/-- Every cell can reach a cell with a boundary facet by crossing shared facets.
+No connectivity assumption on the mesh or its vertex stars is needed. -/
+theorem exists_reflTransGen_neighbor_isBoundaryFacet (i : Fin M.numCells) :
+    ∃ j a, Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j ∧
+      M.IsBoundaryFacet j a := by
   classical
-  -- The cells of `s` form a mesh whose region is a nonempty compact subset of `ℝᵈ`, so its
-  -- frontier is nonempty and contains a boundary facet of that mesh.
-  set t := s.toFinset
-  set N := M.restrict t
-  obtain ⟨i₀, hi₀⟩ := hs
-  have hne : N.domain.Nonempty := ⟨_, by
-    rw [M.domain_restrict, mem_iUnion₂]
-    exact ⟨i₀, Set.mem_toFinset.2 hi₀, (M.cell i₀).point_mem_closedInterior 0⟩⟩
+  -- Restrict the mesh to the cells reachable from i, reindexing them by a finite ordinal.
+  let s := {j | Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j}
+  let e := (Fintype.equivFin s).symm
+  let N : SimplicialMesh d := {
+    numCells := Fintype.card s
+    cell := fun k => M.cell (e k)
+    disjoint_interior := fun _ _ h => M.disjoint_interior
+      ((Subtype.val_injective.comp e.injective).ne h)
+    conforming := fun k l => M.conforming (e k) (e l) }
+  have hne : N.domain.Nonempty := by
+    let k := e.symm ⟨i, Relation.ReflTransGen.refl⟩
+    exact ⟨_, N.closedInterior_subset_domain k ((N.cell k).point_mem_closedInterior 0)⟩
   obtain ⟨x, hx⟩ := nonempty_frontier_iff.2 ⟨hne, N.isCompact_domain.ne_univ⟩
-  obtain ⟨k, a, hb, -⟩ := N.exists_isBoundaryFacet_of_mem_frontier hx
-  set e := t.orderEmbOfFin rfl
-  set k' := Fin.cast (M.restrict_numCells t) k
-  refine ⟨e k', Set.mem_toFinset.1 (t.orderEmbOfFin_mem rfl k'), a, ?_⟩
-  -- A cell of `M` across that facet would lie in `s`, hence be a cell of the restricted mesh.
-  rw [← M.neighbor_eq_none_iff, Option.eq_none_iff_forall_ne_some]
-  intro j hj
-  obtain ⟨hji, hsub⟩ := M.neighbor_eq_some_iff.1 hj
-  obtain ⟨l, rfl⟩ : j ∈ range e := by
-    rw [Finset.range_orderEmbOfFin, Set.coe_toFinset]
-    exact h _ (Set.mem_toFinset.1 (t.orderEmbOfFin_mem rfl k')) a _ hj
-  refine N.isBoundaryFacet_iff.1 hb (Fin.cast (M.restrict_numCells t).symm l)
-    (fun hlk ↦ hji ?_) ?_
-  · simp [k', ← hlk]
-  · simpa [N, k', e] using hsub
+  obtain ⟨k, a, ha, -⟩ := N.exists_isBoundaryFacet_of_mem_frontier hx
+  -- Any cell across this facet would itself be reachable, contradicting boundary in N.
+  refine ⟨e k, a, (e k).property, ?_⟩
+  rw [isBoundaryFacet_iff]
+  intro j hj hsub
+  have hstep := M.neighbor_eq_some_iff.2 ⟨hj, hsub⟩
+  have hj' : j ∈ s := Relation.ReflTransGen.tail (e k).property ⟨a, hstep⟩
+  obtain ⟨l, hl⟩ := e.surjective ⟨j, hj'⟩
+  have he : (e l).val = j := congrArg Subtype.val hl
+  apply (N.isBoundaryFacet_iff.1 ha) l
+  · rintro rfl
+    exact hj he.symm
+  · rw [← he] at hsub
+    exact hsub
 
 end SimplicialMesh
 

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.HahnSeries.PowerSeries
 public import TauCeti.RingTheory.HahnSeries.Multiplication
+import TauCeti.RingTheory.HahnSeries.PowerSeries
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -41,7 +42,8 @@ constructions on Laurent series are natural.
 
 * `HahnSeries.map_embDomain`: coefficientwise maps commute with exponent embeddings.
 * `HahnSeries.map_ofPowerSeries`: coefficientwise maps commute with the inclusion of power
-  series, `PowerSeries.map` on the source side.
+  series, `PowerSeries.map` on the source side; `HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg` is
+  the form for algebra homomorphisms.
 * `HahnSeries.mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff`: comparing a mapped power series
   with another power series inside Hahn series, coefficient by coefficient.
 * `HahnSeries.map_aeval`: coefficientwise algebra maps commute with evaluating multivariate
@@ -440,6 +442,15 @@ theorem mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff {f : R →+* S} {p : R⟦X
       ∀ n, f (p.coeff n) = q.coeff n := by
   rw [mapRingHom_apply, map_ofPowerSeries, ofPowerSeries_injective.eq_iff, PowerSeries.ext_iff]
   simp only [PowerSeries.coeff_map]
+
+/-- Coefficientwise algebra maps commute with the inclusion of power series into Hahn series. -/
+theorem mapAlgHom_comp_ofPowerSeriesAlg {k A B : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+    [Semiring B] [Algebra k B] (f : A →ₐ[k] B) :
+    (mapAlgHom f).comp (ofPowerSeriesAlg Γ k) =
+      (ofPowerSeriesAlg Γ k).comp (PowerSeries.mapAlgHom f) := by
+  ext1 p
+  simp only [AlgHom.comp_apply, coe_ofPowerSeriesAlg, mapAlgHom_apply, PowerSeries.mapAlgHom_apply]
+  exact map_ofPowerSeries (f : A →+* B) p
 
 end PowerSeries
 

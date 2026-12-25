@@ -151,6 +151,15 @@ lemma walsh_mul_walsh [DecidableEq ι] (S T : Finset ι) (x : ι → ZMod 2) :
   linear_combination (∏ i ∈ S \ T, (-1 : ℝ) ^ (x i).val) *
     (∏ i ∈ T \ S, (-1 : ℝ) ^ (x i).val) * hST
 
+/-- A Walsh character at a point whose coordinates in `s` are taken from `y` and whose other
+coordinates are taken from `x` is the product of its parts inside and outside `s`. -/
+lemma walsh_piecewise [DecidableEq ι] (T s : Finset ι) (y x : ι → ZMod 2) :
+    walsh T (s.piecewise y x) = walsh (T ∩ s) y * walsh (T \ s) x := by
+  simp only [walsh_def]
+  rw [← prod_piecewise]
+  refine prod_congr rfl fun i _ ↦ ?_
+  by_cases hi : i ∈ s <;> simp [hi]
+
 /-- The value of a Walsh character at the point with a single nonzero entry, at `i`: it is `-1`
 if `i ∈ S` and `1` otherwise. -/
 lemma walsh_single_one [DecidableEq ι] (S : Finset ι) (i : ι) :

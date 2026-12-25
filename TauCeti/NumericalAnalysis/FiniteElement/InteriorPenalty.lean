@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial
-import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.NumericalAnalysis.FiniteElement.BrokenEnergy
 
 /-!
 # The symmetric interior penalty method and its coercivity
@@ -51,10 +51,10 @@ bilinear by construction and symmetric by `TauCeti.SimplicialMesh.sipgForm_comm`
   on. The dimension is at least two: in one dimension a facet is a point, of diameter zero.
 
 * `TauCeti.SimplicialMesh.sipgNormSq_eq_zero_iff`: for `2 ≤ d` the discrete energy norm is
-  definite on all cellwise polynomials, because every set of cells closed under passing to
-  neighbours contains a boundary facet
-  (`TauCeti.SimplicialMesh.exists_isBoundaryFacet_of_neighbor_mem`). With coercivity this makes the
-  form positive on nonzero broken polynomials (`TauCeti.SimplicialMesh.sipgForm_self_pos`).
+  definite on all cellwise polynomials, by the definiteness of the broken Dirichlet energy
+  (`TauCeti.SimplicialMesh.sum_setIntegral_pderiv_sq_add_jumpPoly_sq_eq_zero_iff`). With
+  coercivity this makes the form positive on nonzero broken polynomials
+  (`TauCeti.SimplicialMesh.sipgForm_self_pos`).
 
 * `TauCeti.SimplicialMesh.existsUnique_isSipgSolution`: under the same hypotheses, and for a load
   `f` integrable on every cell, the SIPG discretization (`TauCeti.SimplicialMesh.IsSipgSolution`)
@@ -123,55 +123,18 @@ theorem sipgNormSq_nonneg (v : M.CellPolynomials) : 0 ≤ M.sipgNormSq v := by
   rw [sipgNormSq_apply]
   exact add_nonneg (M.brokenGradientForm_self_nonneg v) (M.jumpForm_self_nonneg v)
 
-open MvPolynomial in
 /-- For `2 ≤ d` the discrete energy vanishes only at zero, for cellwise polynomials of any
-degree. Zero gradient energy makes each polynomial constant on its cell, zero jumps make the
-constants agree across interior facets and vanish on boundary facets, and every cell is joined
-to a boundary facet through interior facets. -/
+degree. This is `TauCeti.SimplicialMesh.sum_setIntegral_pderiv_sq_add_jumpPoly_sq_eq_zero_iff`
+with the jump weights `faceWeight / h_F`, which are positive since facets have positive
+diameter. -/
 theorem sipgNormSq_eq_zero_iff (hd : 2 ≤ d) {v : M.CellPolynomials} :
     M.sipgNormSq v = 0 ↔ v = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
-  rw [sipgNormSq_apply, add_eq_zero_iff_of_nonneg_left (M.brokenGradientForm_self_nonneg v)
-    (M.jumpForm_self_nonneg v), brokenGradientForm_apply, jumpForm_apply] at h
-  obtain ⟨hg, hj⟩ := h
-  -- Each polynomial is a constant `c i`.
-  obtain ⟨c, rfl⟩ : ∃ c : Fin M.numCells → ℝ, v = fun i ↦ C (c i) := by
-    refine ⟨fun i ↦ constantCoeff (v i), funext fun i ↦ ?_⟩
-    have hi := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
-      (M.cell i).polynomialGradientForm_self_nonneg (v i)).1 hg i (Finset.mem_univ i)
-    rw [(M.cell i).polynomialGradientForm_self_eq_zero_iff (M.affineSpan_cell_eq_top i)] at hi
-    exact eq_C_constantCoeff_of_forall_pderiv_eq_zero fun l ↦ by
-      rw [← polyGradient_apply, hi, Pi.zero_apply]
-  -- Each jump vanishes, since the facets have positive diameter.
-  have hz (i : Fin M.numCells) (a : Fin (d + 1)) : M.jumpPoly i a (fun i ↦ C (c i)) = 0 := by
-    have : NeZero (d - 1) := ⟨by omega⟩
-    have hnn (i : Fin M.numCells) (a : Fin (d + 1)) := mul_nonneg
-      (div_nonneg (M.faceWeight_pos i a).le ((M.cell i).faceOpposite a).cellDiam_nonneg)
-      (((M.cell i).faceOpposite a).polynomialL2_self_nonneg (M.jumpPoly i a fun i ↦ C (c i)))
-    have hia := (Finset.sum_eq_zero_iff_of_nonneg fun a _ ↦ hnn i a).1
-      ((Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ Finset.sum_nonneg fun a _ ↦ hnn i a).1 hj i
-        (Finset.mem_univ i)) a (Finset.mem_univ a)
-    rw [mul_eq_zero, div_eq_zero_iff, Affine.Simplex.polynomialL2_self_eq_zero_iff] at hia
-    obtain (hw | hw) | hia := hia
-    · exact absurd hw (M.faceWeight_pos i a).ne'
-    · exact absurd hw ((M.cell i).faceOpposite a).cellDiam_pos.ne'
-    have hp := hia (((M.cell i).faceOpposite a).point_mem_closedInterior 0)
-    rw [jumpPoly_apply] at hp ⊢
-    cases hn : M.neighbor i a with
-    | none => simpa [hn] using hp
-    | some j => simpa [hn, sub_eq_zero] using hp
-  -- The cells carrying the value of a given cell are closed under neighbours, so they contain a
-  -- boundary facet, on which the jump is that value.
-  funext i₀
-  obtain ⟨i, hi, a, hb⟩ := M.exists_isBoundaryFacet_of_neighbor_mem (s := {i | c i = c i₀})
-    ⟨i₀, rfl⟩ fun i hi a j hn ↦ by
-      have hij := hz i a
-      rw [M.jumpPoly_of_neighbor_eq_some _ hn, sub_eq_zero, C_inj] at hij
-      exact hij.symm.trans hi
-  have hi0 := hz i a
-  rw [M.jumpPoly_of_isBoundaryFacet _ hb, C_eq_zero] at hi0
-  have hi' : c i = c i₀ := hi
-  simp [← hi', hi0]
+  have : NeZero (d - 1) := ⟨by omega⟩
+  rw [← M.sum_setIntegral_pderiv_sq_add_jumpPoly_sq_eq_zero_iff (fun i a ↦ div_pos
+    (M.faceWeight_pos i a) ((M.cell i).faceOpposite a).cellDiam_pos) v, sipgNormSq_apply,
+    brokenGradientForm_apply, jumpForm_apply]
+  simp only [Affine.Simplex.polynomialGradientForm_apply, Affine.Simplex.polynomialL2_apply,
+    EuclideanSpace.euclideanHausdorffMeasure_eq_volume, ← sq]
 
 /-- In the sum over both orientations the average can be replaced by the derivative
 from the current cell, retaining the same facet weights. -/

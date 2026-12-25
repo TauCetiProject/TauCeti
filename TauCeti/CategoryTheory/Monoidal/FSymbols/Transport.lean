@@ -530,8 +530,11 @@ def reindex (σ : N.Equiv N') (Q : RSymbols P) : RSymbols (P.reindex σ) where
     (σ.symm.finCongr a b c)
   R_mul_Rinv a b c := by simp [Q.R_mul_Rinv]
   Rinv_mul_R a b c := by simp [Q.Rinv_mul_R]
-  hexagon_forward a b c d e g i j n o := by
-    have h := Q.hexagon_forward (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d) (σ.symm e)
+  hexagon_forward a b c := by
+    rw [PreRSymbols.hexagonForwardAt_iff]
+    intro d e g i j n o
+    have h := (PreRSymbols.hexagonForwardAt_iff ..).mp
+      (Q.hexagon_forward (σ.symm a) (σ.symm b) (σ.symm c)) (σ.symm d) (σ.symm e)
       (σ.symm g) (σ.symm.finCongr _ _ _ i) (σ.symm.finCongr _ _ _ j) (σ.symm.finCongr _ _ _ n)
       (σ.symm.finCongr _ _ _ o)
     simp only [FSymbols.reindex_F, Matrix.submatrix_apply, FusionRules.Equiv.leftCongr_mk,
@@ -543,8 +546,11 @@ def reindex (σ : N.Equiv N') (Q : RSymbols P) : RSymbols (P.reindex σ) where
         (fun _ ↦ σ.symm.finCongr _ _ _) (fun _ ↦ σ.symm.finCongr _ _ _) fun _ _ _ _ ↦ rfl
     · exact Fintype.sum_equiv₂ (σ.symm.finCongr _ _ _) (fun _ ↦ σ.symm.finCongr _ _ _)
         fun _ _ ↦ rfl
-  hexagon_reverse a b c d f g k l n o := by
-    have h := Q.hexagon_reverse (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d) (σ.symm f)
+  hexagon_reverse a b c := by
+    rw [PreRSymbols.hexagonReverseAt_iff]
+    intro d f g k l n o
+    have h := (PreRSymbols.hexagonReverseAt_iff ..).mp
+      (Q.hexagon_reverse (σ.symm a) (σ.symm b) (σ.symm c)) (σ.symm d) (σ.symm f)
       (σ.symm g) (σ.symm.finCongr _ _ _ k) (σ.symm.finCongr _ _ _ l) (σ.symm.finCongr _ _ _ n)
       (σ.symm.finCongr _ _ _ o)
     simp only [FSymbols.reindex_Finv, Matrix.submatrix_apply, FusionRules.Equiv.leftCongr_mk,
@@ -651,10 +657,16 @@ def map (f : K →+* L) (Q : RSymbols P) : RSymbols (P.map f) where
     rw [← Matrix.map_mul, Q.R_mul_Rinv, Matrix.map_one _ (map_zero f) (map_one f)]
   Rinv_mul_R a b c := by
     rw [← Matrix.map_mul, Q.Rinv_mul_R, Matrix.map_one _ (map_zero f) (map_one f)]
-  hexagon_forward a b c d e g i j n o := by
-    simpa [map_sum, map_mul] using congrArg f (Q.hexagon_forward a b c d e g i j n o)
-  hexagon_reverse a b c d e g i j n o := by
-    simpa [map_sum, map_mul] using congrArg f (Q.hexagon_reverse a b c d e g i j n o)
+  hexagon_forward a b c := by
+    have h := Q.hexagon_forward a b c
+    rw [PreRSymbols.hexagonForwardAt_iff] at h ⊢
+    intro d e g i j n o
+    simpa [map_sum, map_mul] using congrArg f (h d e g i j n o)
+  hexagon_reverse a b c := by
+    have h := Q.hexagon_reverse a b c
+    rw [PreRSymbols.hexagonReverseAt_iff] at h ⊢
+    intro d g e k l n o
+    simpa [map_sum, map_mul] using congrArg f (h d g e k l n o)
 
 @[simp]
 theorem map_R (f : K →+* L) (Q : RSymbols P) (a b c : ι) :

@@ -25,6 +25,10 @@ string. This is `CategoryTheory.ComposableArrows.frontOver`. It lifts the front 
 to the nerve of `Over b_j`, and it is compatible with the arrows of the string and with the
 simplicial operators.
 
+In particular a string is a string over its last object, in a universal way, so `nerve B` is the
+colimit of the nerves of the slices `Over b` over `b : B`
+(`CategoryTheory.nerve.isColimitOverCocone`).
+
 For a simplicial set `E` over `nerve B`, the pullbacks of `E` along the maps
 `nerve (Over b) ⟶ nerve B` form a diagram `SSet.overPullback` of simplicial sets on `B`.
 
@@ -36,13 +40,19 @@ For a simplicial set `E` over `nerve B`, the pullbacks of `E` along the maps
 * `CategoryTheory.ComposableArrows.frontOver_comp_map`: composing the structure maps with an arrow
   of the string gives a front face of a longer front face.
 * `CategoryTheory.ComposableArrows.frontOver_whiskerLeft`: the front faces of a reindexed string.
+* `CategoryTheory.ComposableArrows.frontOver_last_comp_forget`,
+  `CategoryTheory.ComposableArrows.frontOver_last_comp_map`: a string is a string over its last
+  object, and every string over `b` arises from it by the structure map of its last object.
+* `CategoryTheory.nerve.overDiagram`, `CategoryTheory.nerve.overCocone`: the nerves of the slices
+  of `B`, and the nerve of `B` as a cocone over them.
+* `CategoryTheory.nerve.isColimitOverCocone`: this cocone is a colimit.
 * `SSet.overPullback p`: for `p : E ⟶ nerve B`, the diagram `b ↦ E ×_{N(B)} N(B/b)`.
 * `SSet.overPullback_map_pullbackMk`: its action on pairs of simplices.
 -/
 
 public section
 
-open CategoryTheory Opposite Simplicial
+open CategoryTheory Limits Opposite Simplicial
 
 universe v u
 
@@ -88,6 +98,13 @@ private lemma toOverObj_comp_map {k n : ℕ} (s : ComposableArrows B n) {i j : F
     rfl
   exact key (w := fun _ ↦ (Category.assoc _ _ _).symm.trans
     ((s.map_comp _ _).symm =≫ s.map (homOfLE h))) fun _ ↦ (s.map_comp _ _).symm
+
+/-- Equal operators give equal reindexed strings of objects over the `j`-th object. -/
+private lemma toOverObj_congr {k n : ℕ} (s : ComposableArrows B n) (j : Fin (n + 1))
+    {g g' : ⦋k⦌ ⟶ ⦋n⦌} (h : g = g') (hg : ∀ i, g.toOrderHom i ≤ j) :
+    toOverObj s j g hg = toOverObj s j g' (h ▸ hg) := by
+  subst h
+  rfl
 
 /-- The front face `b₀ ⟶ ⋯ ⟶ b_j` of a string `b₀ ⟶ ⋯ ⟶ bₙ`, as a string of objects over `b_j`: the
 structure map of `b_i` is the arrow `b_i ⟶ b_j` of the string. -/
@@ -143,21 +160,102 @@ lemma frontOver_whiskerLeft {m n : ℕ} (s : ComposableArrows B n) (f : ⦋m⦌ 
     (j : Fin (m + 1)) :
     (s.whiskerLeft (SimplexCategory.toCat.map f).toFunctor).frontOver j =
       (s.frontOver (f.toOrderHom j)).whiskerLeft
-        (SimplexCategory.toCat.map (f.restrictFront j)).toFunctor := by
-  have key {k : ℕ} {l : Fin (n + 1)} {g g' : ⦋k⦌ ⟶ ⦋n⦌} (h : g = g') (hg) :
-      toOverObj s l g hg = toOverObj s l g' (h ▸ hg) := by
-    subst h
-    rfl
-  exact key (SimplexCategory.Hom.restrictFront_comp_subinterval f j).symm
+        (SimplexCategory.toCat.map (f.restrictFront j)).toFunctor :=
+  toOverObj_congr s _ (SimplexCategory.Hom.restrictFront_comp_subinterval f j).symm
     fun i ↦ f.toOrderHom.monotone (Fin.le_def.2 (Nat.le_of_lt_succ i.isLt))
 
+/-- The front face of a string at its last object is the string itself, with its arrows to the last
+object as structure maps. -/
+private lemma frontOver_last {n : ℕ} (s : ComposableArrows B n) :
+    s.frontOver (Fin.last n) =
+      Functor.toOver s (s.obj (Fin.last n)) (fun i ↦ s.map (homOfLE i.le_last))
+        (fun _ ↦ (s.map_comp _ _).symm) :=
+  -- The front face of full length is the identity operator. The remaining `rfl` is reindexing along
+  -- the identity, which is composition with an identity functor.
+  (toOverObj_congr s _ (TauCeti.SimplexCategory.subinterval_zero_eq_id _) fun i ↦ i.le_last).trans
+    rfl
+
+/-- The front face of a string at its last object is the string itself, as a string of objects over
+its last object: forgetting the structure maps gives back the string. -/
+-- High priority, as `frontOver_comp_forget` also applies, and leaves a reindexing of `s`.
+@[simp high]
+lemma frontOver_last_comp_forget {n : ℕ} (s : ComposableArrows B n) :
+    s.frontOver (Fin.last n) ⋙ Over.forget (s.obj (Fin.last n)) = s := by
+  rw [frontOver_last]
+  exact Functor.toOver_comp_forget s _ _ fun _ ↦ (s.map_comp _ _).symm
+
+/-- A string `t` of objects over `b` is determined by its underlying string and the structure map
+`t_n ⟶ b` of its last object: composing the arrows to the last object with this structure map gives
+the structure maps of `t`. -/
+-- Tried before subterms, as `simp` would first rewrite the object `(t ⋙ Over.forget b).obj _` in
+-- the types on the left side, which then no longer matches.
+@[simp↓]
+lemma frontOver_last_comp_map {n : ℕ} {b : B} (t : ComposableArrows (Over b) n) :
+    frontOver (t ⋙ Over.forget b) (Fin.last n) ⋙ Over.map (t.obj (Fin.last n)).hom = t := by
+  rw [frontOver_last]
+  -- Both ends are functors given by the underlying string of `t` and a family of structure maps,
+  -- by definition of `Over.map` and `Functor.toOver`; the two families agree since the arrows of
+  -- `t` are arrows over `b`.
+  calc
+    _ = Functor.toOver (t ⋙ Over.forget b) b
+        (fun i ↦ (t.map (homOfLE i.le_last)).left ≫ (t.obj (Fin.last n)).hom)
+        (fun f ↦ by rw [Over.w, Over.w]; exact Over.w (t.map f)) := rfl
+    _ = Functor.toOver (t ⋙ Over.forget b) b (fun i ↦ (t.obj i).hom)
+        (fun f ↦ Over.w (t.map f)) := by simp only [Over.w]
+    _ = t := rfl
+
 end ComposableArrows
+
+namespace nerve
+
+variable (B)
+
+/-- The diagram `b ↦ nerve (Over b)` of the nerves of the slices of a category `B`. A morphism `f`
+acts by composition with `f` on the structure maps. -/
+-- Exposed, like `overCocone`, so that strings of objects over `b` are simplices of its value there.
+@[expose, simps! obj map]
+def overDiagram : B ⥤ SSet.{max u v} :=
+  Over.mapFunctor B ⋙ nerveFunctor.{v, max u v}
+
+/-- The nerve of `B` as a cocone over the nerves of its slices, by the forgetful functors
+`Over b ⥤ B`. -/
+@[expose, simps]
+def overCocone : Cocone (overDiagram B) where
+  pt := nerve B
+  ι.app b := nerve.overForget b
+  ι.naturality _ _ f := (nerveMap_overMap_comp_overForget f).trans (Category.comp_id _).symm
+
+/-- **The nerve of a category is the colimit of the nerves of its slices.** A string
+`b₀ ⟶ ⋯ ⟶ bₙ` lifts to a string over its last object `bₙ`, and every lift of it to a string over an
+object `b` is the image of that one under the structure map `bₙ ⟶ b`. -/
+def isColimitOverCocone : IsColimit (overCocone B) :=
+  evaluationJointlyReflectsColimits _ fun n ↦
+    { desc t := ↾fun s ↦ t.ι.app (s.obj (Fin.last _)) (ComposableArrows.frontOver s (Fin.last _))
+      -- In `fac` and `uniq`, the type of `h` spells out how `overDiagram B` and `overCocone B` act
+      -- on strings: by definition, by composition with `Over.map` and with `Over.forget`.
+      fac t b := by
+        refine ConcreteCategory.hom_ext _ _ fun (s : ComposableArrows (Over b) _) ↦ ?_
+        have h : t.ι.app b (ComposableArrows.frontOver (s ⋙ Over.forget b) (Fin.last _) ⋙
+              Over.map (s.obj (Fin.last _)).hom) =
+            t.ι.app _ (ComposableArrows.frontOver (s ⋙ Over.forget b) (Fin.last _)) :=
+          ConcreteCategory.congr_hom (t.w (s.obj (Fin.last _)).hom) _
+        rw [ComposableArrows.frontOver_last_comp_map] at h
+        exact h.symm
+      uniq t m hm := by
+        refine ConcreteCategory.hom_ext _ _ fun (s : ComposableArrows B _) ↦ ?_
+        have h : m (ComposableArrows.frontOver s (Fin.last _) ⋙ Over.forget _) =
+            t.ι.app _ (ComposableArrows.frontOver s (Fin.last _)) :=
+          ConcreteCategory.congr_hom (hm (s.obj (Fin.last _))) _
+        rw [ComposableArrows.frontOver_last_comp_forget] at h
+        exact h }
+
+end nerve
 
 end CategoryTheory
 
 namespace SSet
 
-open Limits FunctorToTypes
+open FunctorToTypes
 
 variable {B : Type u} [Category.{v} B] {E : SSet.{max u v}} (p : E ⟶ nerve B)
 

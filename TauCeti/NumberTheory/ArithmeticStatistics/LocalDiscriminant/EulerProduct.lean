@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.NumberTheory.ArithmeticStatistics.LocalDiscriminant.ValuationOne
-import TauCeti.NumberTheory.EulerProduct.ZetaTwo
+import TauCeti.NumberTheory.EulerProduct.Zeta
 
 /-!
 # The Euler products of the monic local discriminant factors

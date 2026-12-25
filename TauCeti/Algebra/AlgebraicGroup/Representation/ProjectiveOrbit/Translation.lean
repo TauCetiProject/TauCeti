@@ -66,13 +66,7 @@ theorem leftTranslationAlgEquiv_matrixCoefficient (g : WithConv (H →ₐ[R] R))
   let c := AlgHom.mapValue (H := H) (Algebra.ofId R H) g
   have h := LinearMap.congr_fun (endOfPoint_convMul M c (toConv (AlgHom.id R H)))
     ((1 : H) ⊗ₜ[R] m)
-  have hconst : endOfPoint M c.ofConv = (basePointsRepresentation M g).baseChange H := by
-    apply LinearMap.restrictScalars_injective R
-    apply TensorProduct.ext'
-    intro a n
-    simpa only [c, LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul] using
-      endOfPoint_mapValue_algebraOfId_tmul (A := H) g a n
-  rw [hconst] at h
+  rw [endOfPoint_mapValue_algebraOfId] at h
   have heval := congrArg (fun z ↦ TauCeti.Module.Dual.baseChangeEvaluation
     (R := R) (M := M) (A := H) ((1 : H) ⊗ₜ[R] φ) z) h
   rw [← HopfAlgebra.toConv_leftTranslationAlgEquiv g] at heval

@@ -17,11 +17,11 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 # Truncation and the local topology
 
 This module characterizes convergence of locally finite plane trees by their finite truncations,
-proves that every truncation is locally constant and every truncation cylinder is clopen, and
-exhibits the range of the truncation cylinders as a countable topological basis. Consequently
-the truncation cylinders generate the σ-algebra, and finite measures on locally finite plane trees
-are determined by the masses of the truncation cylinders. No topology instance is installed
-on finite plane trees.
+proves that every truncation is locally constant, that every truncation cylinder is clopen and that
+the finite trees are dense, and exhibits the range of the truncation cylinders as a countable
+topological basis. Consequently the truncation cylinders generate the σ-algebra, and finite measures
+on locally finite plane trees are determined by the masses of the truncation cylinders. No topology
+instance is installed on finite plane trees.
 
 ## Main statements
 
@@ -39,10 +39,19 @@ on finite plane trees.
   the finite trees form a measurable set
   (`TauCeti.LocallyFiniteTree.measurableSet_setOf_isFinite`), as do the trees with at most one ray
   (`TauCeti.LocallyFiniteTree.measurableSet_setOf_subsingleton_isRay`).
+* `List.isClopen_setOf_isVertex`: the trees with a given vertex form a clopen
+  set.
+* `TauCeti.LocallyFiniteTree.tendsto_toLocallyFinite_truncate`: a tree is the limit of its
+  truncations. Hence the finite trees are dense (`TauCeti.PlaneTree.denseRange_toLocallyFinite`,
+  `TauCeti.LocallyFiniteTree.dense_setOf_isFinite`); they are countably many
+  (`TauCeti.LocallyFiniteTree.countable_setOf_isFinite`).
+* `TauCeti.LocallyFiniteTree.isLocallyConstant_child_iff`: the subtree `T.child j` at
+  `[j]`, which is continuous, is locally constant only for `j = 0`, when `[j]` is never a vertex.
 * `TauCeti.LocallyFiniteTree.isPiSystem_range_setOf_truncate_eq`: the full range of the
   truncation cylinders forms a π-system.
 * `TauCeti.LocallyFiniteTree.hasBasis_nhds_truncate`: the cylinders of trees whose truncations at
   a finite height agree with those of `S` form a neighborhood basis at `S`.
+  `TauCeti.LocallyFiniteTree.isOpen_iff_truncate` is the resulting description of the open sets.
 * `TauCeti.LocallyFiniteTree.countable_and_isTopologicalBasis_range_setOf_truncate_eq`: the range
   of the truncation cylinders `{T | T.truncate p.1 = p.2}` over `p : ℕ × PlaneTree Unit` is
   countable and forms a topological basis.
@@ -56,7 +65,8 @@ on finite plane trees.
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, Probab. Surveys 9 (2012), Lemma 6.2, p. 19.
 * R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
-  arXiv:1506.05571, §2.1, (8)–(9) and the following convergence paragraph, p. 5.
+  arXiv:1506.05571, §2.1, (8)–(9) and the following convergence paragraph, p. 5, and the
+  proof of Lemma 2.1 for the density of the finite trees.
 * I. Kortchemski, *random-trees-lean*, github.com/igor-kortchemski/random-trees-lean, commit
   2c870a62a4ce3c51a451342f7d4431b7d3a559c1, `BGW.Spine.measurableSet_oneEnded` in
   `BGW/Spine/OneEnded.lean`, for the measurability of the set of trees with one ray.
@@ -145,6 +155,64 @@ theorem measurableSet_setOf_subsingleton_isRay :
     (x.measurable_foldl_child measurableSet_setOf_isFinite).union
       (y.measurable_foldl_child measurableSet_setOf_isFinite)
 
+/-- For a fixed address `u`, the trees that have `u` as a vertex form a clopen set: whether `u` is a
+vertex is read off the truncation at height `u.length`. -/
+theorem _root_.List.isClopen_setOf_isVertex (u : List ℕ) :
+    IsClopen {T : LocallyFiniteTree | T.IsVertex u} := by
+  simpa using
+    ((isLocallyConstant_truncate u.length).comp fun t ↦ u ∈ t.vertices).isClopen_fiber True
+
+/-! ### Approximation by finite trees -/
+
+/-- A locally finite plane tree is the limit of its truncations. -/
+theorem tendsto_toLocallyFinite_truncate (T : LocallyFiniteTree) :
+    Tendsto (fun h ↦ (T.truncate h).toLocallyFinite) atTop (𝓝 T) :=
+  tendsto_nhds_iff_truncate.2 fun h ↦ (eventually_ge_atTop h).mono fun k hk ↦ by
+    rw [truncate_toLocallyFinite_truncate, min_eq_left hk]
+
+/-- The finite plane trees are dense in the space of locally finite plane trees. -/
+theorem _root_.TauCeti.PlaneTree.denseRange_toLocallyFinite :
+    DenseRange (PlaneTree.toLocallyFinite : PlaneTree Unit → LocallyFiniteTree) := fun T ↦
+  mem_closure_of_tendsto T.tendsto_toLocallyFinite_truncate
+    (Eventually.of_forall fun _ ↦ Set.mem_range_self _)
+
+/-- The finite trees form a dense set. -/
+theorem dense_setOf_isFinite : Dense {T : LocallyFiniteTree | T.IsFinite} :=
+  PlaneTree.range_toLocallyFinite ▸ PlaneTree.denseRange_toLocallyFinite
+
+/-- The finite trees form a countable set. -/
+theorem countable_setOf_isFinite : {T : LocallyFiniteTree | T.IsFinite}.Countable :=
+  PlaneTree.range_toLocallyFinite ▸ Set.countable_range _
+
+/-- The subtree `T.child j` is a locally constant function of `T` only for `j = 0`: the address
+`[0]` is never a vertex, so `T.child 0` is always the one-vertex tree. For `j ≠ 0` the subtree is
+continuous for the local topology on its values, but not for the discrete one. -/
+@[simp] theorem isLocallyConstant_child_iff {j : ℕ} :
+    IsLocallyConstant (fun T : LocallyFiniteTree ↦ T.child j) ↔ j = 0 := by
+  constructor
+  · intro hc
+    by_contra hj
+    -- the complete `j`-ary tree is its own subtree at `[j]`
+    set S : LocallyFiniteTree := prune fun _ ↦ j
+    have hS : S.child j = S := child_prune_const ⟨Nat.one_le_iff_ne_zero.2 hj, le_rfl⟩
+    -- so it would also be the subtree at `[j]` of one of its truncations
+    obtain ⟨n, hn⟩ := (S.tendsto_toLocallyFinite_truncate.eventually
+      ((IsLocallyConstant.iff_eventually_eq _).1 hc S)).exists
+    rw [hS] at hn
+    -- but `S` has vertices at every depth, all with children, and the truncation has bounded height
+    obtain ⟨u, hu, hlen⟩ : ∃ u, S.IsVertex u ∧ u.length = n := by
+      have : S.generationSize n ≠ 0 := by simp [S, hj]
+      simpa [generationSize_eq_zero_iff] using this
+    have hval : S.val u = j := by
+      rw [val_prune_apply, ite_eq_left (isVertex_prune.1 hu)]
+    exact hj (by simpa [hval, hlen] using (congrArg (·.val u) hn).symm)
+  · rintro rfl
+    refine IsLocallyConstant.of_constant _ fun T S ↦ Subtype.ext (funext fun u ↦ ?_)
+    rw [val_child_apply, val_child_apply, val_eq_zero_of_not_isVertex (by simp),
+      val_eq_zero_of_not_isVertex (by simp)]
+
+/-! ### Truncation cylinders -/
+
 /-- Nonempty intersections of truncation cylinders are truncation cylinders at the larger cutoff.
 A tree in the intersection supplies the label at that cutoff. -/
 theorem isPiSystem_range_setOf_truncate_eq :
@@ -182,6 +250,12 @@ theorem hasBasis_nhds_truncate (S : LocallyFiniteTree) :
   · rintro ⟨h, -, hsub⟩
     exact mem_of_superset
       ((isClopen_setOf_truncate_eq h (S.truncate h)).isOpen.mem_nhds (by rfl)) hsub
+
+/-- A set of trees is open exactly when, for each of its members `T`, there is a height `h` such
+that it contains all the trees that have the truncation of `T` at height `h`. -/
+theorem isOpen_iff_truncate {s : Set LocallyFiniteTree} :
+    IsOpen s ↔ ∀ T ∈ s, ∃ h : ℕ, ∀ S : LocallyFiniteTree, S.truncate h = T.truncate h → S ∈ s := by
+  simp [isOpen_iff_mem_nhds, (hasBasis_nhds_truncate _).mem_iff, Set.subset_def]
 
 /-- The range of the cylinders `{T : LocallyFiniteTree | T.truncate p.1 = p.2}`, indexed by
 `p : ℕ × PlaneTree Unit`, is countable and forms a topological basis for the local topology. -/

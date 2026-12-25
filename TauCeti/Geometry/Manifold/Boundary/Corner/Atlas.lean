@@ -404,10 +404,8 @@ private theorem isLocalDiffeomorphAt_pieceMap {j : Piece} {x : Piece.carrier p q
   | .left => exact isLocalDiffeomorph_pieceMap_left c d x
   | .right => exact isLocalDiffeomorph_pieceMap_right c d x
   | .corner =>
-    refine isLocalDiffeomorphAt_pieceMap_corner c d ?_
-    rw [mem_prod, not_and_or, ← mem_compl_iff, ← mem_compl_iff, ModelWithCorners.compl_boundary,
-      ModelWithCorners.compl_boundary] at hx
-    exact hx.imp (c.apply_mem_interior_iff _).1 (d.apply_mem_interior_iff _).1
+    exact isLocalDiffeomorphAt_pieceMap_corner c d
+      ((c.prodMk_notMem_boundary_prod_iff d (x.1, _) (x.2.1, _)).1 hx)
 
 /-- The transitions between the pieces are `C^k`. -/
 private theorem exists_transition (j j' : Piece) (x : Piece.carrier p q M N j)
