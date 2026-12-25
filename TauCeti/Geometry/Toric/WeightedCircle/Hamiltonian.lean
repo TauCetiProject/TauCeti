@@ -301,7 +301,7 @@ theorem finite_stabilizer (ha : 0 < a) (hb : 0 < b) {z : WeightedPlane a b} (hz 
       have := norm_pos_iff.2 h₂
       positivity
   rw [stabilizer_eq_stabilizer_weightedEllipsoid hz']
-  exact finite_stabilizer_weightedEllipsoid ha hb hε ⟨_, hz'⟩
+  exact finite_stabilizer_weightedEllipsoid hε ⟨_, hz'⟩
 
 /-- **Nonzero points have discrete stabilizers** for positive weights. -/
 theorem discreteTopology_stabilizer (ha : 0 < a) (hb : 0 < b) {z : WeightedPlane a b}

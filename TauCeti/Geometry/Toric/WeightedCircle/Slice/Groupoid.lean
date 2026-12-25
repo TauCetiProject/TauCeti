@@ -332,8 +332,7 @@ theorem isLocalDiffeomorph_smul_weightedSlice :
       WeightedPlane.momentMap_equivProd_symm_coe _ _ 0 hu
   · -- The stabilizers on the ellipsoid are finite, so the isotropy algebras vanish.
     have hε : 0 < ε := pos_of_mem_weightedEllipsoid (weightedSlice a b ε x).property (NeZero.ne ε)
-    have := finite_stabilizer_weightedEllipsoid (NeZero.pos a) (NeZero.pos b) hε
-      (weightedSlice a b ε x)
+    have := finite_stabilizer_weightedEllipsoid hε (weightedSlice a b ε x)
     exact (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot (I := 𝓡 1)).1 inferInstance
   · rw [mpullback_weightedSlice_eq_weightedSliceForm]
     exact isSymplectic_weightedSliceForm.isNondegenerate
