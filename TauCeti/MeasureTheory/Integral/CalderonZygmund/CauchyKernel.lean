@@ -5,10 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Log
 
 /-!
-# The Cauchy integral kernel on accretive Lipschitz curves
+# The Cauchy integral kernel along complex curves
+
+This file proves the Calderón–Zygmund estimates for the Cauchy kernel of a bilipschitz curve `z` and
+evaluates its principal value against `deriv z`: it is `log (z x - z a) - log (z b - z x)` if `z` is
+absolutely continuous on `[a, b]`, `a < x < b`, and `z x - z y` for `a ≤ y < x`, `z y - z x` for
+`x < y ≤ b` and the derivative of `z` at `x` lie in the slit plane. A corner at `x`, with left and
+right derivatives `d₁` and `d₂` in the slit plane, adds `log d₂ - log d₁`. The exact integral over
+an interval on which `z y - z x`, or a fixed multiple of it, stays in the slit plane is
+`TauCeti.integral_cauchyCurveKernel_mul_deriv`.
 
 For a complex curve `z : ℝ → ℂ`, `cauchyCurveKernel z x y = (z x - z y)⁻¹`. When `z` is
 bilipschitz (`δ * dist x y ≤ ‖z x - z y‖ ≤ M * dist x y` with `δ > 0`, e.g. an accretive
@@ -20,7 +31,7 @@ difference quotients of `h`.
 
 public section
 
-open MeasureTheory
+open Filter MeasureTheory Set Topology
 
 namespace TauCeti
 
@@ -128,5 +139,84 @@ theorem hasStandardKernel_cauchyCurveKernel {F : Type*} [NormedAddCommGroup F]
     rw [show dist x y ^ ((1 : ℝ) + 1) = dist x y ^ 2 by norm_cast]
     exact norm_cauchyCurveKernel_sub_add_le hδ (hlow x y) (hlow x y') (hup y y') hy
   ae_apply_eq_integral := hrep
+
+/-! ### Principal values against `deriv z`
+
+Where `z x - z y` lies in the slit plane, `-log (z x - z y)` is a primitive in `y` of
+`cauchyCurveKernel z x y * deriv z y`; where `z y - z x` does, `-log (z y - z x)` is one. Below, the
+first is required for `y < x`, the second for `y > x`, and `z` is differentiable at `x` with
+derivative in the slit plane, or has a left and a right derivative there, both in the slit plane.
+The parameter `y` is kept away from `x`; for the truncation `‖z y - z x‖ > ε` on the curve, see
+`TauCeti.Contour.perWindow_truncated_integral_tendsto`.
+-/
+
+/-- The integral of `cauchyCurveKernel z x y * deriv z y` between `c` and `d`, for `z` absolutely
+continuous there, if a multiple `σ * (z y - z x)` stays in the slit plane. The factors `σ = -1` and
+`σ = 1` give the primitives `-log (z x - z y)` and `-log (z y - z x)`. -/
+theorem integral_cauchyCurveKernel_mul_deriv {z : ℝ → ℂ} {c d x : ℝ} (σ : ℂ)
+    (hz : AbsolutelyContinuousOnInterval z c d)
+    (h : ∀ y ∈ uIcc c d, σ * (z y - z x) ∈ Complex.slitPlane) :
+    ∫ y in c..d, cauchyCurveKernel z x y * deriv z y =
+      Complex.log (σ * (z c - z x)) - Complex.log (σ * (z d - z x)) := by
+  have hw : AbsolutelyContinuousOnInterval (fun y ↦ σ * (z y - z x)) c d :=
+    (hz.fun_sub (LipschitzWith.const
+      (z x)).lipschitzOnWith.absolutelyContinuousOnInterval).const_smul σ
+  rw [← neg_sub (Complex.log (σ * (z d - z x))), ← hw.integral_deriv_div_eq_log_sub_log h,
+    ← intervalIntegral.integral_neg]
+  refine intervalIntegral.integral_congr fun y hy ↦ ?_
+  have hσ : σ ≠ 0 := left_ne_zero_of_mul (Complex.slitPlane_ne_zero (h y hy))
+  simp only [cauchyCurveKernel_apply, deriv_const_mul_field, deriv_sub_const,
+    mul_div_mul_left _ _ hσ]
+  rw [← neg_sub (z y), inv_neg, neg_mul, div_eq_inv_mul]
+
+/-- **Principal value of the Cauchy kernel against `z'`, at a corner.** Let `z` be absolutely
+continuous on `[a, b]` and `a < x < b`, let `z x - z y` for `a ≤ y < x` and `z y - z x` for
+`x < y ≤ b` lie in the slit plane, and let `z` have one-sided derivatives `d₁` (left) and `d₂`
+(right) at `x` in the slit plane. Then the integral of `cauchyCurveKernel z x y * deriv z y` over
+`[a, x - ε]` and `[x + ε, b]` tends to
+`log (z x - z a) - log (z b - z x) + (log d₂ - log d₁)` as `ε → 0⁺`. -/
+theorem tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivWithinAt {z : ℝ → ℂ} {a b x : ℝ}
+    {d₁ d₂ : ℂ} (hax : a < x) (hxb : x < b) (hz : AbsolutelyContinuousOnInterval z a b)
+    (hl : ∀ y ∈ Ico a x, z x - z y ∈ Complex.slitPlane)
+    (hr : ∀ y ∈ Ioc x b, z y - z x ∈ Complex.slitPlane)
+    (h₁ : HasDerivWithinAt z d₁ (Iio x) x) (h₂ : HasDerivWithinAt z d₂ (Ioi x) x)
+    (hd₁ : d₁ ∈ Complex.slitPlane) (hd₂ : d₂ ∈ Complex.slitPlane) :
+    Tendsto (fun ε : ℝ ↦ (∫ y in a..(x - ε), cauchyCurveKernel z x y * deriv z y) +
+        ∫ y in (x + ε)..b, cauchyCurveKernel z x y * deriv z y) (𝓝[>] 0)
+      (𝓝 (Complex.log (z x - z a) - Complex.log (z b - z x) +
+        (Complex.log d₂ - Complex.log d₁))) := by
+  refine (tendsto_const_nhds.add (h₁.tendsto_clog_sub_clog h₂ hd₁ hd₂)).congr' ?_
+  filter_upwards [Ioo_mem_nhdsGT (lt_min (sub_pos.2 hax) (sub_pos.2 hxb))] with ε ⟨hε, hε'⟩
+  obtain ⟨hεa, hεb⟩ := lt_min_iff.1 hε'
+  have hab : uIcc a b = Icc a b := uIcc_of_le (hax.trans hxb).le
+  have hac : uIcc a (x - ε) = Icc a (x - ε) := uIcc_of_le (by linarith)
+  have hdb : uIcc (x + ε) b = Icc (x + ε) b := uIcc_of_le (by linarith)
+  have hleft := integral_cauchyCurveKernel_mul_deriv (c := a) (d := x - ε) (x := x) (-1)
+    (hz.mono (by rw [hac, hab]; exact Icc_subset_Icc_right (by linarith))) fun y hy ↦ by
+      rw [hac] at hy
+      simpa only [neg_one_mul, neg_sub] using hl y ⟨hy.1, by linarith [hy.2]⟩
+  have hright := integral_cauchyCurveKernel_mul_deriv (c := x + ε) (d := b) (x := x) 1
+    (hz.mono (by rw [hdb, hab]; exact Icc_subset_Icc_left (by linarith))) fun y hy ↦ by
+      rw [hdb] at hy
+      simpa only [one_mul] using hr y ⟨by linarith [hy.1], hy.2⟩
+  simp only [hleft, hright, neg_one_mul, neg_sub, one_mul]
+  ring
+
+/-- **Principal value of the Cauchy kernel against `z'`.** Let `z` be absolutely continuous on
+`[a, b]` and `a < x < b`, let `z x - z y` for `a ≤ y < x` and `z y - z x` for `x < y ≤ b` lie in
+the slit plane, and let `z` have a derivative at `x` in the slit plane. Then the integral of
+`cauchyCurveKernel z x y * deriv z y` over `[a, x - ε]` and `[x + ε, b]` tends to
+`log (z x - z a) - log (z b - z x)` as `ε → 0⁺`. -/
+theorem tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivAt {z : ℝ → ℂ} {a b x : ℝ}
+    {d : ℂ} (hax : a < x) (hxb : x < b) (hz : AbsolutelyContinuousOnInterval z a b)
+    (hl : ∀ y ∈ Ico a x, z x - z y ∈ Complex.slitPlane)
+    (hr : ∀ y ∈ Ioc x b, z y - z x ∈ Complex.slitPlane)
+    (h : HasDerivAt z d x) (hd : d ∈ Complex.slitPlane) :
+    Tendsto (fun ε : ℝ ↦ (∫ y in a..(x - ε), cauchyCurveKernel z x y * deriv z y) +
+        ∫ y in (x + ε)..b, cauchyCurveKernel z x y * deriv z y) (𝓝[>] 0)
+      (𝓝 (Complex.log (z x - z a) - Complex.log (z b - z x))) := by
+  simpa only [sub_self, add_zero] using
+    tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivWithinAt hax hxb hz hl hr
+      h.hasDerivWithinAt h.hasDerivWithinAt hd hd
 
 end TauCeti
