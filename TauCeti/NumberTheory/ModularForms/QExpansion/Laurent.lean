@@ -815,8 +815,8 @@ theorem laurentQExpansion_dotProduct
       ∑ i, UpperHalfPlane.laurentQExpansion width (fun z ↦ F z i) *
         UpperHalfPlane.laurentQExpansion width (fun z ↦ G z i) := by
   have hpair : (fun y ↦ F y ⬝ᵥ G y) = ∑ i, (fun z ↦ F z i) * (fun z ↦ G z i) := by
-    funext z
-    simp only [_root_.dotProduct, Finset.sum_apply, Pi.mul_apply]
+    simpa only [_root_.dotProduct, Pi.mul_apply] using
+      (Finset.sum_fn Finset.univ (fun i ↦ (fun z ↦ F z i) * (fun z ↦ G z i))).symm
   rw [hpair, UpperHalfPlane.laurentQExpansion_sum
     (fun i _ ↦ UpperHalfPlane.meromorphicAt_cuspFunction_mul (hF i) (hG i))]
   simp_rw [UpperHalfPlane.laurentQExpansion_mul (hF _) (hG _)]
