@@ -168,15 +168,8 @@ def pullbackUniversalQuotientIsoNashCotangent :
         (Scheme.Modules.grassmannianUniversalQuotient
           (FiniteLocallyFreeSheaf.free (Spec (.of R)) ι).obj d).obj ≅
       (nashCotangent R X d).obj :=
-  (Scheme.Hom.grassmannianUniversalQuotientPullbackIso _
-      (nashBlowupIsoGraphClosure_hom_graphClosureSnd_toBase R x d)).symm ≪≫
-    Scheme.Modules.Hom.grassmannianClassifiedQuotientIsoOfEq
-      ((Scheme.Modules.pullbackComp _ _).inv.app _ ≫
-        (Scheme.Modules.pullback (nashBlowupHom R X d)).map
-          (pullbackCoordinateDifferentials R x) ≫ nashCotangentπ R X d)
-      (rank_nashCotangent R X d) _ _
-      (by rw [← Scheme.Modules.Hom.grassmannianClassifyingHom_grassmannianPullbackHom,
-        grassmannianClassifyingHom_nashCotangentπ, nashBlowupIsoGraphClosure_hom_graphClosureSnd])
+  (pullbackCoordinateDifferentials R x).nashModificationQuotientIso d _ _ _ (nashCotangentπ R X d)
+    (rank_nashCotangent R X d) (grassmannianClassifyingHom_nashCotangentπ R X d)
 
 /-- Under `pullbackUniversalQuotientIsoNashCotangent`, the pullback of the universal projection is
 the composite of the pullback of `e_j ↦ dx_j` with the projection from `ν^* Ω_{X/R}` onto the Nash
@@ -193,13 +186,10 @@ theorem pullback_map_grassmannianUniversalQuotientπ_pullbackUniversalQuotientIs
         (pullbackUniversalQuotientIsoNashCotangent R x d).hom =
       (Scheme.Modules.pullbackComp (nashBlowupHom R X d) (X ↘ Spec (.of R))).inv.app _ ≫
         (Scheme.Modules.pullback (nashBlowupHom R X d)).map
-          (pullbackCoordinateDifferentials R x) ≫ nashCotangentπ R X d := by
-  have h := Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianUniversalQuotientPullbackIso_hom
-    _ (nashBlowupIsoGraphClosure_hom_graphClosureSnd_toBase R x d)
-  rw [pullbackUniversalQuotientIsoNashCotangent, Iso.trans_hom, Iso.symm_hom, ← reassoc_of% h,
-    Iso.hom_inv_id_assoc]
-  exact Scheme.Modules.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom
-    _ _ _ _ _
+          (pullbackCoordinateDifferentials R x) ≫ nashCotangentπ R X d :=
+  Scheme.Modules.Hom.pullback_map_grassmannianUniversalQuotientπ_nashModificationQuotientIso_hom
+    _ d _ _ _ (nashCotangentπ R X d) (rank_nashCotangent R X d)
+    (grassmannianClassifyingHom_nashCotangentπ R X d)
 
 end
 

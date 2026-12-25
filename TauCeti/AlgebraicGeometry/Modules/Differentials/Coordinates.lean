@@ -105,28 +105,13 @@ theorem freeMatrixHom_comp_coordinateDifferentials {κ κ' : Type u} [Fintype κ
     (y : κ → Γ(X, ⊤)) :
     (FiniteLocallyFreeSheaf.freeMatrixHom A).hom ≫ coordinateDifferentials R y =
       coordinateDifferentials R fun j ↦ ∑ k, A k j * y k := by
-  let M := X.relativeDifferentials R
-  refine FiniteLocallyFreeSheaf.free_obj_hom_ext fun j ↦ ?_
-  refine Eq.trans ?_ (ιFree_coordinateDifferentials R _ j).symm
-  refine (FiniteLocallyFreeSheaf.ιFree_freeMatrixHom_assoc A j _).trans ?_
-  refine (Equiv.eq_symm_apply _).mpr ?_
-  rw [FiniteLocallyFreeSheaf.unitHomFreeEquiv_symm_apply, map_sum]
-  refine (congrArg M.unitHomEquivTop (Preadditive.sum_comp (C := X.Modules) _ _ _)).trans ?_
-  refine (M.unitHomAddEquivTop_apply _).symm.trans ((map_sum M.unitHomAddEquivTop _ _).trans ?_)
-  refine Finset.sum_congr rfl fun k _ ↦ (M.unitHomAddEquivTop_apply _).trans <|
-    (Equiv.eq_symm_apply _).mp ?_
-  have hd := ((X.universalDerivation R).d_mul (X := op ⊤) (A k j) (y k)).trans
-    (by rw [hA k j, smul_zero, add_zero])
-  -- Multiplication by `A k j` on the source of `dy_k` is multiplication on its target.
-  have hs : M.unitHomEquivTop.symm (A k j • (X.universalDerivation R).d (X := op ⊤) (y k)) =
-      M.unitHomEquivTop.symm ((X.universalDerivation R).d (X := op ⊤) (y k)) ≫
-        M.globalSectionsSmul (A k j) :=
-    ((M.unitHomEquivTop_symm_comp _ _).trans
-      (congrArg _ (M.globalSectionsSmul_app_top_apply _ _))).symm
-  refine (Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (ιFree_coordinateDifferentials R y k)).trans ?_)
-  exact (Scheme.Modules.globalSectionsSmul_naturality _ _).trans
-    (hs.symm.trans (congrArg M.unitHomEquivTop.symm hd.symm))
+  have hd (j : κ') : (X.universalDerivation R).d (X := op ⊤) (∑ k, A k j * y k) =
+      ∑ k, A k j • (X.universalDerivation R).d (X := op ⊤) (y k) := by
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [(X.universalDerivation R).d_mul, hA k j, smul_zero, add_zero]
+  rw [coordinateDifferentials_def, coordinateDifferentials_def, funext hd]
+  exact FiniteLocallyFreeSheaf.freeMatrixHom_comp_sectionEvaluation _ A _
 
 /-- If the differentials of a family of functions on `Y` generate `Ω_{Y/R}`, then the differentials
 of their pullbacks along an immersion `f : X ⟶ Y` generate `Ω_{X/R}`. -/

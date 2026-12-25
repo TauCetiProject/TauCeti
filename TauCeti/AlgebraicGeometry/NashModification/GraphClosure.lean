@@ -22,7 +22,7 @@ so it is classified by a morphism `Φ : U ⟶ G(r, E)` over `S`, the **Gauss map
 The Nash modification `N(X, F, r, U)` is isomorphic over `X` to the closure of the graph of `Φ`, the
 scheme-theoretic image of `(ι, Φ) : U ⟶ X ×_S G(r, E)`
 (`AlgebraicGeometry.Scheme.Modules.Hom.nashModificationIsoGraphClosure`), and the isomorphism
-carries the quotient of `π_N^* F` classified by `N(X, F, r, U) ⟶ G(r, F)` to the pullback of the
+carries any quotient of `π_N^* F` classified by `N(X, F, r, U) ⟶ G(r, F)` to the pullback of the
 universal quotient of `G(r, E)`
 (`AlgebraicGeometry.Scheme.Modules.Hom.nashModificationQuotientIso`). Indeed the closed immersion
 `G(r, F) ⟶ X ×_S G(r, E)` induced by `p` carries the morphism `σ_U : U ⟶ G(r, F)` to the graph of
@@ -175,28 +175,27 @@ theorem nashModificationIsoGraphClosure_hom_graphClosureSnd_toBase :
         grassmannianToBase E r = nashModificationToBase F r U hF hr ≫ f := by
   simp
 
-/-- **The universal quotient on the Nash modification.** The pullback of the universal quotient of
-`G(r, E)` along `N(X, F, r, U) ≅ graph closure ⟶ G(r, E)` is the quotient of `π_N^* F` classified by
-the inclusion of the Nash modification into `G(r, F)`, compatibly with the projections
-(`pullback_map_grassmannianUniversalQuotientπ_nashModificationQuotientIso_hom`). -/
+variable {Q : FiniteLocallyFreeSheaf (nashModification F r U hF hr)}
+  (q : (Modules.pullback (nashModificationToBase F r U hF hr)).obj F ⟶ Q.obj) [Epi q]
+  (hQ : ∀ x, Q.rank x = r)
+  (hq : q.grassmannianClassifyingHom hQ = nashModificationι F r U hF hr)
+
+/-- **The universal quotient on the Nash modification.** Let `q : π_N^* F ⟶ Q` be a quotient
+classified by the inclusion of the Nash modification into `G(r, F)`. The pullback of the universal
+quotient of `G(r, E)` along `N(X, F, r, U) ≅ graph closure ⟶ G(r, E)` is `Q`, compatibly with the
+projections (`pullback_map_grassmannianUniversalQuotientπ_nashModificationQuotientIso_hom`). -/
 def nashModificationQuotientIso :
     (Modules.pullback ((p.nashModificationIsoGraphClosure r U hF hr).hom ≫
-        graphClosureSnd _ _ _ _ _)).obj (grassmannianUniversalQuotient E r).obj ≅
-      ((nashModificationToBase F r U hF hr).grassmannianClassifiedQuotient
-        (nashModificationι F r U hF hr) (nashModificationι_grassmannianToBase F r U hF hr)).obj :=
+        graphClosureSnd _ _ _ _ _)).obj (grassmannianUniversalQuotient E r).obj ≅ Q.obj :=
   (Scheme.Hom.grassmannianUniversalQuotientPullbackIso _
       (p.nashModificationIsoGraphClosure_hom_graphClosureSnd_toBase r U hF hr)).symm ≪≫
     grassmannianClassifiedQuotientIsoOfEq
-      ((Modules.pullbackComp _ f).inv.app E ≫ (Modules.pullback _).map p ≫
-        (nashModificationToBase F r U hF hr).grassmannianClassifiedQuotientπ _
-          (nashModificationι_grassmannianToBase F r U hF hr))
-      (Scheme.Hom.rank_grassmannianClassifiedQuotient _ _ _) _ _
-      (by rw [← grassmannianClassifyingHom_grassmannianPullbackHom,
-        grassmannianClassifyingHom_grassmannianClassifiedQuotientπ,
+      ((Modules.pullbackComp _ f).inv.app E ≫ (Modules.pullback _).map p ≫ q) hQ _ _
+      (by rw [← grassmannianClassifyingHom_grassmannianPullbackHom, hq,
         nashModificationIsoGraphClosure_hom_graphClosureSnd])
 
 /-- Under `nashModificationQuotientIso`, the pullback of the universal projection of `G(r, E)` is
-the composite of the pullback of `p` with the projection from `π_N^* F`. -/
+the composite of the pullback of `p` with the quotient `q` of `π_N^* F`. -/
 @[reassoc]
 theorem pullback_map_grassmannianUniversalQuotientπ_nashModificationQuotientIso_hom :
     (Modules.pullbackCongr
@@ -205,11 +204,9 @@ theorem pullback_map_grassmannianUniversalQuotientπ_nashModificationQuotientIso
           graphClosureSnd _ _ _ _ _) (grassmannianToBase E r)).inv.app E ≫
         (Modules.pullback ((p.nashModificationIsoGraphClosure r U hF hr).hom ≫
           graphClosureSnd _ _ _ _ _)).map (grassmannianUniversalQuotientπ E r) ≫
-        (p.nashModificationQuotientIso r U hF hr).hom =
+        (p.nashModificationQuotientIso r U hF hr q hQ hq).hom =
       (Modules.pullbackComp (nashModificationToBase F r U hF hr) f).inv.app E ≫
-        (Modules.pullback (nashModificationToBase F r U hF hr)).map p ≫
-        (nashModificationToBase F r U hF hr).grassmannianClassifiedQuotientπ
-          (nashModificationι F r U hF hr) (nashModificationι_grassmannianToBase F r U hF hr) := by
+        (Modules.pullback (nashModificationToBase F r U hF hr)).map p ≫ q := by
   have h := Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianUniversalQuotientPullbackIso_hom
     _ (p.nashModificationIsoGraphClosure_hom_graphClosureSnd_toBase r U hF hr)
   rw [nashModificationQuotientIso, Iso.trans_hom, Iso.symm_hom, ← reassoc_of% h,
