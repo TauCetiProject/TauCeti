@@ -172,7 +172,9 @@ private theorem multipliable_monicIrreducible_one_sub_X_pow [Finite F] :
   simp only [hexpand] at h
   exact h
 
-private theorem hasProd_monicIrreducible_one_sub_X_pow [Finite F] :
+/-- The Euler product `∏_P (1 - X ^ deg P) = 1 - q X` over the monic irreducibles of a finite field
+with `q` elements, the reciprocal of the generating series of the monic polynomials. -/
+theorem hasProd_monicIrreducible_one_sub_X_pow [Finite F] :
     HasProd (fun p : MonicIrreducible F ↦ 1 - X ^ (p : Polynomial F).natDegree)
       (1 - C (Nat.card F : ℤ) * X) := by
   let g : MonicIrreducible F → ℤ⟦X⟧ := fun p ↦ 1 - X ^ (p : Polynomial F).natDegree
