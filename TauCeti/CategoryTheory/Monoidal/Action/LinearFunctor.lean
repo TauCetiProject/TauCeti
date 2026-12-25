@@ -627,7 +627,7 @@ lemma inverseLeftLinear_δₗ (c : C) (d : D') :
       e.inverse.map (c ⊴ₗ e.counitInv.app d ≫ μₗ e.functor c (e.inverse.obj d)) ≫
         e.unitInv.app (c ⊙ₗ e.inverse.obj d) := by
   let _ := e.inverseLeftLinear C
-  change inv (μₗ e.inverse c d) = _
+  rw [← Functor.LeftLinear.inv_μₗ e.inverse c d]
   simp only [inverseLeftLinear_μₗ, IsIso.inv_comp]
   rw [← Functor.map_inv]
   simp only [IsIso.inv_comp, MonoidalLeftAction.inv_actionHomRight,
