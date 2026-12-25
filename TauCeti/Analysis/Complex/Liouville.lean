@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Polynomial.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.LeviForm.MeanValue
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -29,6 +30,10 @@ An entire function that is little-o of `z ^ (n + 1)` is a polynomial of degree a
 that is little-o of `z²` is affine, with its value and derivative at zero as coefficients
 (`Differentiable.eq_affine_of_isLittleO_sq`). This strict-growth form of Liouville's theorem
 identifies the exponent in an order-one Hadamard factorization.
+
+An entire function with values in a Banach space that is `O(z)` at infinity and `o(z)` along some
+nontrivial filter tending to infinity, for example because it is bounded on a half-plane, is
+constant (`Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id`).
 
 An entire function whose iterated derivatives at `0` vanish beyond order `n` is the polynomial of
 degree at most `n` given by its Taylor coefficients
@@ -80,6 +85,43 @@ theorem eq_zero_of_eq_neg_inv_sq_smul {F : Type*} [NormedAddCommGroup F] [Normed
 end Differentiable
 
 open Complex Bornology Asymptotics
+
+/-- **Liouville's theorem at linear growth.** An entire function `f` with values in a complex Banach
+space that is `O(z)` at infinity, and `o(z)` along some nontrivial filter `l` tending to infinity,
+is constant. -/
+theorem Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E} {l : Filter ℂ}
+    [l.NeBot] (hf : Differentiable ℂ f) (hO : f =O[cobounded ℂ] (fun z ↦ z))
+    (hl : l ≤ cobounded ℂ) (ho : f =o[l] (fun z ↦ z)) (z w : ℂ) : f z = f w := by
+  have hne : ∀ᶠ z in cobounded ℂ, z ≠ 0 := eventually_ne_cobounded 0
+  have hslope {z : ℂ} (hz : z ≠ 0) : z⁻¹ • (f z - f 0) = dslope f 0 z := by
+    rw [dslope_of_ne f hz, slope_def_module, sub_zero]
+  have hconst : (fun _ ↦ f 0) =o[cobounded ℂ] (fun z : ℂ ↦ z) :=
+    isLittleO_const_left.2 (.inr tendsto_norm_cobounded_atTop)
+  have hinv := isBigO_refl (fun z : ℂ ↦ z⁻¹)
+  -- The divided difference at `0` is entire and bounded at infinity, hence constant.
+  have hd : Differentiable ℂ (dslope f 0) := differentiableOn_univ.1
+    ((Complex.differentiableOn_dslope univ_mem).2 hf.differentiableOn)
+  have hbdd : dslope f 0 =O[cocompact ℂ] (1 : ℂ → ℝ) := by
+    rw [← Metric.cobounded_eq_cocompact]
+    refine ((hinv _).smul (hO.sub hconst.isBigO)).norm_right.congr' (hne.mono fun z ↦ hslope)
+      (hne.mono fun z hz ↦ ?_)
+    simp [hz]
+  obtain ⟨c, hc⟩ := Function.isConst_iff_exists_eq_const.1 (hd.isConst_of_isBigO_one hbdd)
+  -- Along `l` it tends to `0`.
+  have hlim : Tendsto (dslope f 0) l (𝓝 0) := by
+    refine (isLittleO_one_iff ℝ).1 (((hinv _).smul_isLittleO
+      (ho.sub (hconst.mono hl))).norm_right.congr' ((hne.filter_mono hl).mono fun z ↦ hslope)
+      ((hne.filter_mono hl).mono fun z hz ↦ ?_))
+    simp [hz]
+  have hc0 : c = 0 := by
+    rw [hc] at hlim
+    exact tendsto_nhds_unique tendsto_const_nhds hlim
+  have key (z : ℂ) : f z = f 0 := by
+    have h := sub_smul_dslope f 0 z
+    rw [hc, hc0, Function.const_apply, smul_zero] at h
+    exact sub_eq_zero.1 h.symm
+  rw [key z, key w]
 
 /-- An entire function that is little-o of `z ^ (n + 1)` is a polynomial of degree at most `n`. -/
 theorem Differentiable.exists_eq_polynomial_eval_of_isLittleO_pow {n : ℕ} {f : ℂ → ℂ}
