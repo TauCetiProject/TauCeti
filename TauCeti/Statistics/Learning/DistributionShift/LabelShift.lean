@@ -36,6 +36,8 @@ reweighted by `w y`, which gives three identities:
 
 ## Main results
 
+* `MeasureTheory.Measure.AbsolutelyContinuous.map_snd_compProd_eq_withDensity` gives the density
+  of the target feature law with respect to the source feature law.
 * `MeasureTheory.Measure.AbsolutelyContinuous.measureReal_compProd_singleton_prod_eq_setIntegral`:
   the posterior correction.
 * `MeasureTheory.Measure.AbsolutelyContinuous.integral_compProd_eq_integral_measureReal_div_mul`:
@@ -65,13 +67,13 @@ variable {ι X : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι]
   {κ : Kernel ι X}
 
 /-- **The confusion-matrix identity** (Lipton, Wang and Smola). Under label shift with
-`pT ≪ pS`, for a finite kernel `κ` and any map `h : X → ι`, the vector of target masses
+`pT ≪ pS`, for a finite kernel `κ` and any map `h : X → β`, the vector of target masses
 `PT(h(X) = i)` is the source confusion matrix `C i j = PS(Y = j, h(X) = i)` applied to the class
 weights `pT {j} / pS {j}`. No measurability of `h` is needed: in general this is an identity of
-outer masses, and for a measurable classifier `h` the left side is the target law of the
-predictions `h(x)`. -/
+outer masses. For measurable `h` with measurable singletons in `β`, these are the singleton
+masses of the target prediction law. -/
 theorem AbsolutelyContinuous.measureReal_compProd_eq_mulVec [Fintype ι] (hac : pT ≪ pS)
-    [IsFiniteKernel κ] (h : X → ι) :
+    [IsFiniteKernel κ] {β : Type*} (h : X → β) :
     (fun i ↦ (pT ⊗ₘ κ).real {z | h z.2 = i}) =
       (Matrix.of fun i j ↦ (pS ⊗ₘ κ).real {z | z.1 = j ∧ h z.2 = i}) *ᵥ
         (fun j ↦ pT.real {j} / pS.real {j}) := by
@@ -81,7 +83,7 @@ theorem AbsolutelyContinuous.measureReal_compProd_eq_mulVec [Fintype ι] (hac : 
   rw [← sum_measureReal_preimage_singleton_inter hfst _ (measure_ne_top _ _), Matrix.mulVec,
     dotProduct]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [hac.measureReal_compProd_inter_eq_mul, Matrix.of_apply, mul_comm, ofPred_and]
+  rw [hac.measureReal_compProd_preimage_fst_singleton_inter, Matrix.of_apply, mul_comm, ofPred_and]
   -- `Prod.fst ⁻¹' {j}` and `{a | a.1 = j}` agree by definition of the preimage
   rfl
 
@@ -111,7 +113,7 @@ private theorem integrable_and_nonneg_weighted_posterior [IsMarkovKernel κ] (q 
 
 /-- For a Markov kernel and a source posterior `q`, the target feature law is the source feature
 law with density `x ↦ ∑_l (pT {l} / pS {l}) q x l`. -/
-private theorem AbsolutelyContinuous.map_snd_compProd_eq_withDensity [Fintype ι]
+theorem AbsolutelyContinuous.map_snd_compProd_eq_withDensity [Fintype ι]
     (hac : pT ≪ pS) [IsMarkovKernel κ] (q : X → ι → ℝ) (hqS : ∀ j (B : Set X), MeasurableSet B →
       (pS ⊗ₘ κ).real ({j} ×ˢ B) = ∫ x in B, q x j ∂((pS ⊗ₘ κ).map Prod.snd)) :
     (pT ⊗ₘ κ).map Prod.snd = ((pS ⊗ₘ κ).map Prod.snd).withDensity
@@ -131,7 +133,8 @@ private theorem AbsolutelyContinuous.map_snd_compProd_eq_withDensity [Fintype ι
     ← sum_measureReal_preimage_singleton_inter hfst _ (measure_ne_top _ _),
     integral_finsetSum _ fun l _ ↦ (hterm l).1.integrableOn]
   refine congrArg ENNReal.ofReal (Finset.sum_congr rfl fun l _ ↦ ?_)
-  rw [hac.measureReal_compProd_inter_eq_mul, ← Set.prod_eq, hqS l B hB, integral_const_mul]
+  rw [hac.measureReal_compProd_preimage_fst_singleton_inter, ← Set.prod_eq, hqS l B hB,
+    integral_const_mul]
 
 /-- **The posterior correction under label shift** (Quiñonero-Candela et al., §1.5, (1.9)). Let
 `pT ≪ pS` be finite class laws, `κ` a Markov kernel, and `q` a source posterior:
@@ -152,7 +155,7 @@ theorem AbsolutelyContinuous.measureReal_compProd_singleton_prod_eq_setIntegral 
   have hterm := integrable_and_nonneg_weighted_posterior (pT := pT) q hqS
   have hDint : Integrable D PS := integrable_finsetSum _ fun l _ ↦ (hterm l).1
   have hD0 : ∀ᵐ x ∂PS, ∀ l, 0 ≤ w l * q x l := ae_all_iff.mpr fun l ↦ (hterm l).2
-  rw [Set.prod_eq, hac.measureReal_compProd_inter_eq_mul, ← Set.prod_eq, hqS j B hB,
+  rw [Set.prod_eq, hac.measureReal_compProd_preimage_fst_singleton_inter, ← Set.prod_eq, hqS j B hB,
     ← integral_const_mul, hac.map_snd_compProd_eq_withDensity q hqS,
     setIntegral_withDensity_eq_setIntegral_toReal_smul₀
       (f := fun x ↦ ENNReal.ofReal (D x))
