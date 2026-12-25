@@ -261,6 +261,7 @@ theorem linearDualXEquiv_tameDualityIso_hom_f_apply {n m : ℤ} (hmn : m + n = 0
         (((tameComplex h (Rep.twistedDual χ A)).extendXIso
           ComplexShape.embeddingUpNat hi).hom.hom x)
         (((tameComplex h A).extendXIso ComplexShape.embeddingUpNat hj).hom.hom y) :=
+  -- `tameDualityIso` is by definition an instance of `CochainComplex.extendShiftIsoLinearDual`.
   CochainComplex.linearDualXEquiv_extendShiftIsoLinearDual_hom_f_apply _ _ _ _ _ _ hij hi hj x y
 
 variable {A} {B : Rep.{u} k Γ} [Module.Finite k B] (φ : A ⟶ B)
@@ -310,6 +311,7 @@ theorem tameDualityIso_hom_naturality :
         ComplexShape.embeddingUpNat)⟦(2 : ℤ)⟧' ≫ (tameDualityIso h hF hτ A).hom =
       (tameDualityIso h hF hτ B).hom ≫ linearHomComplexPrecomp k
         (HomologicalComplex.extendMap (tameComplexMap h φ) ComplexShape.embeddingUpNat) _ :=
+  -- `tameDualityIso` is by definition an instance of `CochainComplex.extendShiftIsoLinearDual`.
   CochainComplex.extendShiftIsoLinearDual_hom_naturality _ _ _ _ _ _ _ _ _ _ _
     (dualityEquiv_naturality h hF φ)
 

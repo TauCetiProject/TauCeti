@@ -249,9 +249,8 @@ private lemma shiftKInjectiveReplacementIso_naturality {M M' : DerivedCategory C
     rw [hg']
     exact (kInjectiveReplacementAdjunction C).counit.naturality g
   rw [Qh_map_shift_comp_shiftKInjectiveReplacementIso_hom g' _ h, shiftKInjectiveReplacementIso]
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Category.assoc]
-  congr 2
-  exact (shiftFunctor _ n).map_comp _ _
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, asIso_hom, Category.assoc]
+  rw [Functor.map_comp]
 
 private lemma counit_inv_naturality {L L' : DerivedCategory C} (f : L' ⟶ L)
     (f' : ((kInjectiveReplacement C).obj L').as ⟶ ((kInjectiveReplacement C).obj L).as)
@@ -623,6 +622,8 @@ private theorem derivedHomHomologyLinearEquiv_Qh_obj_apply (K L : CochainComplex
       (HomologicalComplex.homologyMap (linearHomComplexPostcomp R K r) n).hom
         (((homologyQhIso R n).hom.app _).hom w) := by
     rw [precompUnit, postcompUnit, ← hp, ← hr] at h
+    -- A term, since `z` is a class in the cohomology of a value of `derivedHom`, which is the class
+    -- of a linear Hom complex only by unfolding; this blocks `rw` with `homologyQhIso_hom_app_map`.
     exact (homologyQhIso_hom_app_map R _ n z).symm.trans
       ((congrArg ((homologyQhIso R n).hom.app _).hom h).trans (homologyQhIso_hom_app_map R _ n w))
   have hr' : Qh.map ((HomotopyCategory.quotient C _).map r) ≫
@@ -684,6 +685,7 @@ theorem derivedHomHomologyLinearEquiv_Q_obj_apply (K L : CochainComplex C ℤ) [
   have hw : (H.map c).hom z' = (H.map d).hom w :=
     (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom hd) _).symm
   have hiso : (H.map (derivedHomQObjIsoOfIsKProjective R K L).hom).hom z = (H.map m).hom w := by
+    -- This is the definition of the comparison as a composite of five isomorphisms.
     have h : (derivedHomQObjIsoOfIsKProjective R K L).hom = a ≫ b ≫ c ≫ inv d ≫ m := (rfl)
     simp only [h, Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply, w, z']
   have key := hz.symm.trans (derivedHomHomologyLinearEquiv_Qh_obj_apply R K L n z' w hw)
@@ -692,7 +694,8 @@ theorem derivedHomHomologyLinearEquiv_Q_obj_apply (K L : CochainComplex C ℤ) [
   have hs := NatTrans.shift_app_comm (quotientCompQhIso C).hom n L
   rw [Functor.commShiftIso_comp_hom_app, Category.assoc] at hs
   rw [hiso, ← homologyQhIso_hom_app_apply, ← hs, ← Iso.app_inv, Iso.eq_inv_comp]
-  simpa only [Category.assoc, hβ, Category.comp_id] using! congrArg (· ≫ β'⟦n⟧') key
+  simpa only [Category.assoc, hβ, Category.comp_id, α, β', Iso.app_hom, Functor.comp_obj] using
+    congrArg (· ≫ β'⟦n⟧') key
 
 end IsKProjective
 

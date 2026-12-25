@@ -97,6 +97,8 @@ def tameComplexIsoDerivedCochains :
     Q.obj ((tameComplex (of_true_mul_of_false e) A).extend embeddingUpNat) ≅
       (derivedCochainsFunctor k Γ).obj A :=
   let f := HomologicalComplex.extendMap (tameComplexToCochains e A) embeddingUpNat
+  -- The instance is given by hand: the target of `Q.map f` is `(derivedCochainsFunctor k Γ).obj A`
+  -- only after unfolding the composite functor, so instance search does not find it.
   @asIso _ _ _ _ (Q.map f) (isIso_Q_map_extendMap_tameComplexToCochains e A)
 
 /-- The isomorphism `tameComplexIsoDerivedCochains` is induced by the comparison of the tame complex
@@ -124,6 +126,8 @@ theorem tameComplexIsoDerivedCochains_hom_naturality :
     rw [← Q.map_comp, ← Q.map_comp, ← HomologicalComplex.extendMap_comp,
       ← HomologicalComplex.extendMap_comp, tameComplexToCochains_naturality]
   rw [tameComplexIsoDerivedCochains_hom, tameComplexIsoDerivedCochains_hom]
+  -- `h` is the goal with the values of the composite functor `derivedCochainsFunctor` written out.
+  -- They agree by definition, but not syntactically, so the rewrites above apply only to `h`.
   exact h
 
 variable (A) in
@@ -184,6 +188,7 @@ theorem derivedDualityIso_hom_naturality [Module.Finite k A] [Module.Projective 
   have s₅ := (CommSq.mk (tameComplexIsoDerivedCochains_hom_naturality e
     (Rep.twistedDualMap χ φ)).symm).map S
   rw [derivedDualityIso_hom, derivedDualityIso_hom]
+  -- The goal is the outer square of the composite of the five squares.
   exact (s₁.horiz_comp (s₂.horiz_comp (s₃.horiz_comp (s₄.horiz_comp s₅)))).w.symm
 
 end Group

@@ -203,8 +203,8 @@ theorem groupCohomologyIso_inv_naturality {B : Rep.{u} k G} (φ : A ⟶ B)
       (groupCohomologyIso A n P).inv ≫ groupCohomology.map (MonoidHom.id G) φ n := by
   rw [groupCohomologyIso_inv_eq_homologyMap_linearYonedaObjToInhomogeneousCochains,
     groupCohomologyIso_inv_eq_homologyMap_linearYonedaObjToInhomogeneousCochains,
-    ← HomologicalComplex.homologyMap_comp, linearYonedaObjToInhomogeneousCochains_naturality]
-  exact HomologicalComplex.homologyMap_comp _ _ n
+    ← HomologicalComplex.homologyMap_comp, linearYonedaObjToInhomogeneousCochains_naturality,
+    HomologicalComplex.homologyMap_comp]
 
 variable {A} in
 /-- **Group cohomology from a projective resolution is natural in the coefficients**: for a
