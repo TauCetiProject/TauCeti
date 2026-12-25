@@ -576,14 +576,10 @@ theorem isAcyclic_iff_induce_and_induce_compl {V : Type*} {G : SimpleGraph V} {s
   -- A cycle that starts in a set `t` which no edge leaves is a cycle of the graph induced on `t`.
   have key {t : Set V} (ht : ∀ v ∈ t, ∀ w ∉ t, ¬G.Adj v w) (hG : (G.induce t).IsAcyclic)
       {v : V} (hv : v ∈ t) (c : G.Walk v v) : ¬c.IsCycle := by
-    have hc : ∀ x ∈ c.support, x ∈ t := by
-      intro x hx
-      by_contra hxt
-      obtain ⟨d, -, hd, hd'⟩ := (c.takeUntil x hx).exists_boundary_dart t hv hxt
-      exact ht _ hd _ hd' d.adj
-    intro hcyc
-    rw [← c.map_induce hc] at hcyc
-    exact hG _ hcyc.of_map
+    have hc : ∀ x ∈ c.support, x ∈ t := fun x hx ↦
+      (c.takeUntil x hx).reachable.imp_of_adj (p := (· ∈ t))
+        (fun a b hab ha ↦ by_contra fun hb ↦ ht a ha b hb hab) hv
+    exact fun hcyc ↦ hG _ (Walk.isCycle_induce (hc := hc).mpr hcyc)
   refine ⟨fun hG ↦ ⟨hG.induce s, hG.induce sᶜ⟩, fun hG v c ↦ ?_⟩
   by_cases hv : v ∈ s
   · exact key h hG.1 hv c

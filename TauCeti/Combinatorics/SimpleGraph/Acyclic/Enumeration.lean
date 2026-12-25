@@ -70,11 +70,8 @@ theorem natCard_isAcyclic_supp_connectedComponentMk_eq {s : Set V} {v : V} (hv :
 /-- There is one forest on a vertex type with at most one element. -/
 @[simp]
 theorem natCard_isAcyclic_of_subsingleton [Subsingleton V] :
-    Nat.card {G : SimpleGraph V // G.IsAcyclic} = 1 := by
-  have : Unique {G : SimpleGraph V // G.IsAcyclic} :=
-    { default := ⟨⊥, isAcyclic_bot⟩
-      uniq := fun _ ↦ Subtype.ext (Subsingleton.elim _ _) }
-  exact Nat.card_unique
+    Nat.card {G : SimpleGraph V // G.IsAcyclic} = 1 :=
+  Nat.card_of_subsingleton ⟨⊥, isAcyclic_bot⟩
 
 /-- The number of forests on a finite vertex type depends only on the number of vertices. -/
 theorem natCard_isAcyclic_eq_natCard_fin (V : Type*) [Finite V] :
