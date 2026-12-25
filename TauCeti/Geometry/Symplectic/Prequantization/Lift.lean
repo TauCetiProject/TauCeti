@@ -43,8 +43,9 @@ the prequantum operator of `f`.
   the vertical field `(c / ℏ) V` (`TauCeti.PrincipalBundle.IsConnectionForm.prequantumLift_const`),
   and adding `c` to `f` adds `(c / ℏ) V` to its lift
   (`TauCeti.PrincipalBundle.IsConnectionForm.prequantumLift_add_const`).
-* **Regularity.** If `f` and `X_f` are `C^n`, so is `Y_f`
-  (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiffAt_prequantumLift`).
+* **Regularity.** If `f` and `X_f` are `C^n`, so is `Y_f`, at a point
+  (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiffAt_prequantumLift`) and globally
+  (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_prequantumLift`).
 * **Circle invariance.** Right translations preserve `Y_f`
   (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_prequantumLift`): they commute with
   the projection and, the circle being commutative, preserve the connection.
@@ -195,6 +196,14 @@ theorem contMDiffAt_prequantumLift {n : ℕ∞ω} (hn : n ≤ ∞) {f : M → �
     (hf.comp p (hπ.of_le hn)).div_const ℏ
   exact hhor.neg_section.add_section (hfπ.smul_section hV)
 
+/-- **Global regularity of the prequantum lift.** If a function `f` and its Hamiltonian vector field
+are `C^n`, for `n ≤ ∞`, then the prequantum lift of `f` is a `C^n` vector field. -/
+theorem contMDiff_prequantumLift {n : ℕ∞ω} (hn : n ≤ ∞) {f : M → ℝ}
+    (hf : ContMDiff I 𝓘(ℝ) n f)
+    (hX : ContMDiff I I.tangent n (T% (σ.hamiltonianVectorField f))) :
+    ContMDiff (I.prod (𝓡 1)) (I.prod (𝓡 1)).tangent n (T% (hA.prequantumLift σ ℏ f)) :=
+  fun _ ↦ hA.contMDiffAt_prequantumLift σ ℏ hn (hf _) (hX _)
+
 /-! ### Linearity and constants -/
 
 /-- **A constant lifts to a vertical field**: the prequantum lift of the constant `c` is `c / ℏ`
@@ -214,6 +223,7 @@ theorem prequantumLift_zero : hA.prequantumLift σ ℏ 0 = 0 := by
 
 /-- **Adding a constant to the function adds a vertical field to its lift**:
 `Y_{f + c} = Y_f + (c / ℏ) V`. -/
+@[simp]
 theorem prequantumLift_add_const (f : M → ℝ) (c : ℝ) :
     hA.prequantumLift σ ℏ (fun x ↦ f x + c) = hA.prequantumLift σ ℏ f + (c / ℏ) • V := by
   funext p
