@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
-# Sign and monotonicity of the real cotangent on `(0, π)`
+# Sign, monotonicity and size of the real cotangent
 
 On `(0, π)` the sine is positive, so the cotangent `cos x / sin x` has the sign of the cosine: it
 is positive on `(0, π/2)` (`Real.cot_pos_iff_of_mem_Ioo`) and negative on `(π/2, π)`
@@ -18,6 +19,10 @@ is positive on `(0, π/2)` (`Real.cot_pos_iff_of_mem_Ioo`) and negative on `(π/
 (`Real.two_le_cot_add_cot`). In particular `0 < cot 1 < 1` (`Real.cot_one_pos`,
 `Real.cot_one_lt_one`), since `π/4 < 1 < π/2`. At `π/3` the cotangent is `√3/3`
 (`Real.cot_pi_div_three`), the counterpart of Mathlib's `Real.tan_pi_div_three`.
+
+Jordan's inequality `sin x ≥ 2x/π` on `[0, π/2]` bounds the cotangent near its pole:
+`|cot (π t)| ≤ (2 |t|)⁻¹` for `|t| ≤ 1/2` (`Real.abs_cot_pi_mul_le`), with the junk value
+`cot 0 = 0 = (2 · 0)⁻¹` at `t = 0`.
 -/
 
 public section
@@ -78,5 +83,20 @@ theorem two_le_cot_add_cot {u v : ℝ} (hu : 0 < u) (hv : 0 < v) (huv : u + v �
       le_div_iff₀ (mul_pos hsu hcu)]
     nlinarith [sin_two_mul u, sin_le_one (2 * u)]
   linarith
+
+/-- **The cotangent near its pole**: `|cot (π t)| ≤ (2 |t|)⁻¹` for `|t| ≤ 1/2`, by Jordan's
+inequality `sin x ≥ 2x/π` on `[0, π/2]`. At `t = 0` both sides are `0`. -/
+theorem abs_cot_pi_mul_le {t : ℝ} (ht : |t| ≤ 1 / 2) : |cot (π * t)| ≤ (2 * |t|)⁻¹ := by
+  rcases eq_or_ne t 0 with rfl | ht0
+  · simp [cot_eq_cos_div_sin]
+  have hsin : 2 * |t| ≤ |sin (π * t)| := by
+    have habs : |π * t| = π * |t| := by rw [abs_mul, abs_of_pos pi_pos]
+    rw [abs_sin_eq_sin_abs_of_abs_le_pi (by rw [habs]; nlinarith [pi_pos]), habs]
+    have := mul_le_sin (x := π * |t|) (by positivity) (by nlinarith [pi_pos])
+    rwa [← mul_assoc, div_mul_cancel₀ _ pi_ne_zero] at this
+  rw [cot_eq_cos_div_sin, abs_div, div_le_iff₀ ((by positivity : (0 : ℝ) < 2 * |t|).trans_le hsin)]
+  calc |cos (π * t)| ≤ 1 := abs_cos_le_one _
+    _ = (2 * |t|)⁻¹ * (2 * |t|) := (inv_mul_cancel₀ (by positivity)).symm
+    _ ≤ (2 * |t|)⁻¹ * |sin (π * t)| := by gcongr
 
 end Real
