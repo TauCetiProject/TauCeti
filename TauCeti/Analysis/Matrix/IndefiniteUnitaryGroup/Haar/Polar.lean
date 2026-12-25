@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Star.Unitary
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # Polar coordinates on `ℂ^κ` through the unitary group
@@ -266,7 +267,6 @@ theorem lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_isHaarMeasure
     ∫⁻ ω, g ω = ∫⁻ r in Ioi 0,
       ENNReal.ofReal (π ^ Fintype.card κ * r ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)!) *
         ∫⁻ h, g (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)) ∂μ := by
-  have := (isClosedEmbedding_val (isUnit_one (M := Matrix κ κ ℂ))).locallyCompactSpace
   have := Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
   exact lintegral_eq_lintegral_Ioi_lintegral_mulVec_single μ k hg
 
