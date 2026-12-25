@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.Algebra.Homology.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.TensorCoefficients
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.RingTheory.Flat.CategoryTheory
@@ -25,9 +26,11 @@ are `N ⊗_A Pⁿ`. It is an `A`-linear functor of `N`, and `N = A` gives the co
 terms of `P` are flat, a short exact sequence of coefficients gives a long exact sequence. If `P` is
 moreover K-flat, then `N ⊗_A P` computes the derived tensor product of `N` with `P`.
 
+The functor `N ↦ N ⊗_A P` is `HomologicalComplex.tensorCoefficients P`, in
+`TauCeti.Algebra.Homology.ModuleCat.TensorCoefficients`.
+
 ## Main definitions
 
-* `CochainComplex.tensorCoefficients P`: the functor `N ↦ N ⊗_A P`.
 * `CochainComplex.homologyCoefficients P n`: the functor `N ↦ Hⁿ(N ⊗_A P)`.
 * `CochainComplex.homologyCoefficientsUnitIso`: `Hⁿ(A ⊗_A P) ≅ Hⁿ(P)`.
 * `CochainComplex.tensorCoefficientsIsoSingleTensor`: `N ⊗_A P` is the tensor product of complexes
@@ -59,16 +62,6 @@ universe u
 namespace CochainComplex
 
 variable {A : Type u} [CommRing A] (P : CochainComplex (ModuleCat.{u} A) ℤ)
-
-/-- The functor sending an `A`-module `N` to the complex `N ⊗_A P` with terms `N ⊗_A Pⁿ`. -/
-@[expose, simps]
-def tensorCoefficients : ModuleCat.{u} A ⥤ CochainComplex (ModuleCat.{u} A) ℤ where
-  obj N := (((tensoringLeft _).obj N).mapHomologicalComplex (.up ℤ)).obj P
-  map f := (NatTrans.mapHomologicalComplex ((tensoringLeft _).map f) (.up ℤ)).app P
-
-instance additive_tensorCoefficients : P.tensorCoefficients.Additive where
-
-instance linear_tensorCoefficients : P.tensorCoefficients.Linear A where
 
 /-- **Cohomology with coefficients**: the functor sending an `A`-module `N` to `Hⁿ(N ⊗_A P)`. -/
 abbrev homologyCoefficients (n : ℤ) : ModuleCat.{u} A ⥤ ModuleCat.{u} A :=
@@ -215,13 +208,6 @@ section LongExactSequence
 variable (hP : ∀ n, Module.Flat A (P.X n)) {S : ShortComplex (ModuleCat.{u} A)}
   (hS : S.ShortExact)
 include hP hS
-
-/-- Tensoring a complex of flat modules with a short exact sequence of modules gives a short exact
-sequence of complexes. -/
-theorem shortExact_map_tensorCoefficients : (S.map P.tensorCoefficients).ShortExact := by
-  refine HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦ ?_
-  have := hP n
-  exact hS.map_of_exact (tensorRight (P.X n))
 
 /-- The long exact sequence of coefficients at `Hⁿ(X₂ ⊗ P)`. -/
 theorem exact_homologyCoefficients (n : ℤ) :

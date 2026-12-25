@@ -18,7 +18,6 @@ import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 import TauCeti.Algebra.Module.Torsion.IdealPower
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Coefficients
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ProjectiveIdeal
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
 import TauCeti.RingTheory.Ideal.Dual
 
 /-!

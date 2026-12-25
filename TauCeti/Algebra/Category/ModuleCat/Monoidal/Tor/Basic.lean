@@ -23,6 +23,7 @@ import Mathlib.RingTheory.Flat.Tensor
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
+import TauCeti.Algebra.Homology.ModuleCat.TensorCoefficients
 import TauCeti.CategoryTheory.Abelian.LeftDerived
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Monoidal.Tor.Basic
@@ -195,32 +196,11 @@ universe u
 
 variable {A : Type u} [CommRing A] {M : ModuleCat.{u} A}
 
-/-- The complex `X ⊗ P` for a projective resolution `P` of `M`; its homology is `Tor(X, M)`. -/
-private abbrev tensorResolution (P : ProjectiveResolution M) (X : ModuleCat.{u} A) :
-    ChainComplex (ModuleCat.{u} A) ℕ :=
-  (((tensoringLeft _).obj X).mapHomologicalComplex _).obj P.complex
-
+/-- `Tor(X, M)` is the homology of the complex `X ⊗ P`, for a projective resolution `P` of `M`. -/
 private lemma isZero_Tor_iff (P : ProjectiveResolution M) (X : ModuleCat.{u} A) (n : ℕ) :
     IsZero (((Tor (ModuleCat.{u} A) n).obj X).obj M) ↔
-      IsZero ((tensorResolution P X).homology n) :=
+      IsZero ((P.complex.tensorCoefficients.obj X).homology n) :=
   ⟨fun h ↦ h.of_iso (P.isoLeftDerivedObj _ n).symm, fun h ↦ h.of_iso (P.isoLeftDerivedObj _ n)⟩
-
-/-- Tensoring a short complex with a projective resolution, term by term. -/
-private abbrev tensorResolutionShortComplex (P : ProjectiveResolution M)
-    (S : ShortComplex (ModuleCat.{u} A)) : ShortComplex (ChainComplex (ModuleCat.{u} A) ℕ) :=
-  ShortComplex.mk ((NatTrans.mapHomologicalComplex ((tensoringLeft _).map S.f) _).app P.complex)
-    ((NatTrans.mapHomologicalComplex ((tensoringLeft _).map S.g) _).app P.complex) (by
-      ext n : 2
-      simp [← comp_whiskerRight])
-
-/-- The terms of a projective resolution are flat, so tensoring them with a short exact sequence
-gives a short exact sequence of complexes. -/
-private lemma shortExact_tensorResolutionShortComplex (P : ProjectiveResolution M)
-    {S : ShortComplex (ModuleCat.{u} A)} (hS : S.ShortExact) :
-    (tensorResolutionShortComplex P S).ShortExact := by
-  refine HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦ ?_
-  have : Module.Flat A (P.complex.X n) := Module.Flat.of_projective
-  exact hS.map_of_exact (tensorRight (P.complex.X n))
 
 /-- `Tor_{n+1}(X, M)` vanishes exactly when `X ⊗ P` is exact in degree `n + 1`. -/
 private lemma isZero_Tor_succ_iff (P : ProjectiveResolution M) (X : ModuleCat.{u} A) (n : ℕ) :
@@ -232,7 +212,7 @@ private lemma isZero_Tor_succ_iff (P : ProjectiveResolution M) (X : ModuleCat.{u
   rw [isZero_Tor_iff P, ← HomologicalComplex.exactAt_iff_isZero_homology,
     HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp),
     ShortComplex.moduleCat_exact_iff]
-  simp only [HomologicalComplex.shortComplexFunctor'_obj_X₁,
+  simp only [HomologicalComplex.tensorCoefficients_obj, HomologicalComplex.shortComplexFunctor'_obj_X₁,
     HomologicalComplex.shortComplexFunctor'_obj_X₂, HomologicalComplex.shortComplexFunctor'_obj_f,
     HomologicalComplex.shortComplexFunctor'_obj_g, Functor.mapHomologicalComplex_obj_X,
     Functor.mapHomologicalComplex_obj_d, curriedTensor_obj_obj, curriedTensor_obj_map,
@@ -298,7 +278,7 @@ theorem isZero_Tor_X₁ {n : ℕ}
     (h₂ : IsZero (((Tor (ModuleCat.{u} A) n).obj S.X₂).obj M)) :
     IsZero (((Tor (ModuleCat.{u} A) n).obj S.X₁).obj M) := by
   let P := CategoryTheory.projectiveResolution M
-  have hT := shortExact_tensorResolutionShortComplex P hS
+  have hT := P.complex.shortExact_map_tensorCoefficients (fun _ ↦ .of_projective) hS
   rw [isZero_Tor_iff P] at h₃ h₂ ⊢
   exact (hT.homology_exact₁ (n + 1) n rfl).isZero_X₂ (h₃.eq_of_src _ _) (h₂.eq_of_tgt _ _)
 
@@ -308,7 +288,7 @@ theorem isZero_Tor_X₂ {n : ℕ} (h₁ : IsZero (((Tor (ModuleCat.{u} A) n).obj
     (h₃ : IsZero (((Tor (ModuleCat.{u} A) n).obj S.X₃).obj M)) :
     IsZero (((Tor (ModuleCat.{u} A) n).obj S.X₂).obj M) := by
   let P := CategoryTheory.projectiveResolution M
-  have hT := shortExact_tensorResolutionShortComplex P hS
+  have hT := P.complex.shortExact_map_tensorCoefficients (fun _ ↦ .of_projective) hS
   rw [isZero_Tor_iff P] at h₁ h₃ ⊢
   exact (hT.homology_exact₂ n).isZero_X₂ (h₁.eq_of_src _ _) (h₃.eq_of_tgt _ _)
 
@@ -320,7 +300,7 @@ theorem isZero_Tor_succ_X₃ {n : ℕ}
     (h₁ : IsZero (((Tor (ModuleCat.{u} A) n).obj S.X₁).obj M)) :
     IsZero (((Tor (ModuleCat.{u} A) (n + 1)).obj S.X₃).obj M) := by
   let P := CategoryTheory.projectiveResolution M
-  have hT := shortExact_tensorResolutionShortComplex P hS
+  have hT := P.complex.shortExact_map_tensorCoefficients (fun _ ↦ .of_projective) hS
   rw [isZero_Tor_iff P] at h₁ h₂ ⊢
   exact (hT.homology_exact₃ (n + 1) n rfl).isZero_X₂ (h₂.eq_of_src _ _) (h₁.eq_of_tgt _ _)
 
@@ -329,17 +309,17 @@ omit hS in
 `fromLeftDerivedZero'`, so `H₀(S.f ⊗ P)` is a monomorphism precisely when `S.f ⊗ M` is
 injective. -/
 private lemma mono_homologyMap_zero_iff (P : ProjectiveResolution M) :
-    Mono (HomologicalComplex.homologyMap (tensorResolutionShortComplex P S).f 0) ↔
+    Mono (HomologicalComplex.homologyMap (P.complex.tensorCoefficients.map S.f) 0) ↔
       Function.Injective (S.f.hom.rTensor M) := by
-  let e (X : ModuleCat.{u} A) : (tensorResolution P X).homology 0 ⟶ X ⊗ M :=
-    (tensorResolution P X).homologyι 0 ≫ P.fromLeftDerivedZero' ((tensoringLeft _).obj X)
+  let e (X : ModuleCat.{u} A) : (P.complex.tensorCoefficients.obj X).homology 0 ⟶ X ⊗ M :=
+    (P.complex.tensorCoefficients.obj X).homologyι 0 ≫ P.fromLeftDerivedZero' ((tensoringLeft _).obj X)
   have he (X : ModuleCat.{u} A) : IsIso (e X) := by
-    have : IsIso ((tensorResolution P X).homologyι 0) :=
-      (ChainComplex.isoHomologyι₀ (tensorResolution P X)).isIso_hom
+    have : IsIso ((P.complex.tensorCoefficients.obj X).homologyι 0) :=
+      (ChainComplex.isoHomologyι₀ (P.complex.tensorCoefficients.obj X)).isIso_hom
     have : IsIso (P.fromLeftDerivedZero' ((tensoringLeft _).obj X)) :=
       inferInstanceAs (IsIso (P.fromLeftDerivedZero' (tensorLeft X)))
     exact IsIso.comp_isIso
-  have key : HomologicalComplex.homologyMap (tensorResolutionShortComplex P S).f 0 ≫ e S.X₂ =
+  have key : HomologicalComplex.homologyMap (P.complex.tensorCoefficients.map S.f) 0 ≫ e S.X₂ =
       e S.X₁ ≫ S.f ▷ M := by
     simp only [e, HomologicalComplex.homologyι_naturality_assoc, Category.assoc]
     congr 1
@@ -349,12 +329,12 @@ private lemma mono_homologyMap_zero_iff (P : ProjectiveResolution M) :
       ProjectiveResolution.pOpcycles_comp_fromLeftDerivedZero'_assoc]
     -- `(tensoringLeft _).obj X` acts on morphisms by whiskering on the left with `X`.
     exact (whisker_exchange S.f (P.π.f 0)).symm
-  have hmono : Mono (HomologicalComplex.homologyMap (tensorResolutionShortComplex P S).f 0) ↔
+  have hmono : Mono (HomologicalComplex.homologyMap (P.complex.tensorCoefficients.map S.f) 0) ↔
       Mono (S.f ▷ M) := by
     refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
     · have : Mono (inv (e S.X₁) ≫ e S.X₁ ≫ S.f ▷ M) := key ▸ inferInstance
       rwa [IsIso.inv_hom_id_assoc] at this
-    · have : Mono (HomologicalComplex.homologyMap (tensorResolutionShortComplex P S).f 0 ≫
+    · have : Mono (HomologicalComplex.homologyMap (P.complex.tensorCoefficients.map S.f) 0 ≫
           e S.X₂) := key.symm ▸ inferInstance
       exact mono_of_mono _ (e S.X₂)
   simpa [ModuleCat.mono_iff_injective, ModuleCat.hom_whiskerRight] using hmono
@@ -365,7 +345,7 @@ theorem isZero_Tor_one_X₃ (h₂ : IsZero (((Tor (ModuleCat.{u} A) 1).obj S.X�
     (h₁ : Function.Injective (S.f.hom.rTensor M)) :
     IsZero (((Tor (ModuleCat.{u} A) 1).obj S.X₃).obj M) := by
   let P := CategoryTheory.projectiveResolution M
-  have hT := shortExact_tensorResolutionShortComplex P hS
+  have hT := P.complex.shortExact_map_tensorCoefficients (fun _ ↦ .of_projective) hS
   rw [isZero_Tor_iff P] at h₂ ⊢
   have := (mono_homologyMap_zero_iff M P).2 h₁
   have hδ : hT.δ 1 0 rfl = 0 := (hT.homology_exact₁ 1 0 rfl).mono_g_iff.1 this
@@ -377,7 +357,7 @@ theorem rTensor_injective_of_isZero_Tor_one
     (h₃ : IsZero (((Tor (ModuleCat.{u} A) 1).obj S.X₃).obj M)) :
     Function.Injective (S.f.hom.rTensor M) := by
   let P := CategoryTheory.projectiveResolution M
-  have hT := shortExact_tensorResolutionShortComplex P hS
+  have hT := P.complex.shortExact_map_tensorCoefficients (fun _ ↦ .of_projective) hS
   rw [isZero_Tor_iff P] at h₃
   exact (mono_homologyMap_zero_iff M P).1
     ((hT.homology_exact₁ 1 0 rfl).mono_g_iff.2 (h₃.eq_of_src _ _))
@@ -453,14 +433,14 @@ theorem isZero_Tor_restrictScalars_iff (hf : f.Flat) (M : ModuleCat.{u} B) (N : 
     ← HomologicalComplex.exactAt_iff_isZero_homology]
   -- Restricting scalars in `M ⊗[B] (B ⊗[A] Q)` gives `M ⊗[A] Q`, and restriction of scalars is
   -- exact and faithful, so it neither creates nor destroys exactness.
-  let e : ((restrictScalars.{u} f).mapHomologicalComplex _).obj (tensorResolution Q' M) ≅
-      tensorResolution Q ((restrictScalars f).obj M) :=
+  let e : ((restrictScalars.{u} f).mapHomologicalComplex _).obj (Q'.complex.tensorCoefficients.obj M) ≅
+      Q.complex.tensorCoefficients.obj ((restrictScalars f).obj M) :=
     HomologicalComplex.Hom.isoOfComponents
       (fun k ↦ (extendScalarsCompTensorLeftIso f M).app (Q.complex.X k))
       fun i j _ ↦ ((extendScalarsCompTensorLeftIso f M).hom.naturality (Q.complex.d i j)).symm
   have hR : (((restrictScalars.{u} f).mapHomologicalComplex _).obj
-      (tensorResolution Q' M)).ExactAt n ↔ (tensorResolution Q' M).ExactAt n :=
-    ((tensorResolution Q' M).sc n).exact_map_iff_of_faithful (restrictScalars.{u} f)
+      (Q'.complex.tensorCoefficients.obj M)).ExactAt n ↔ (Q'.complex.tensorCoefficients.obj M).ExactAt n :=
+    ((Q'.complex.tensorCoefficients.obj M).sc n).exact_map_iff_of_faithful (restrictScalars.{u} f)
   rw [← hR]
   exact ⟨fun h ↦ h.of_iso e.symm, fun h ↦ h.of_iso e⟩
 

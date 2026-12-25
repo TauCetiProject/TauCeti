@@ -133,25 +133,24 @@ private theorem toRingHom_comp_symm :
 
 /-- The inverse of a map of prisms whose underlying ring homomorphism is bijective. It carries
 the target ideal into the source ideal by rigidity, `I B = J`. -/
-noncomputable def invOfBijective : Y ⟶ X where
-  toRingHom := (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm.toRingHom
-  isDeltaMap := (f.isDeltaMap.comp_iff_of_surjective hf.2).1 <| by
-    rw [symm_comp_toRingHom]
-    exact DeltaRing.isDeltaMap_id p X
-  map_ideal_le := by
-    rw [← Prism.Hom.map_ideal_eq f, Ideal.map_map, symm_comp_toRingHom, Ideal.map_id]
+noncomputable def invOfBijective : Y ⟶ X :=
+  Prism.Hom.ofComp f (𝟙 X) (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm.toRingHom
+    ((f.isDeltaMap.comp_iff_of_surjective hf.2).1 <| by
+      rw [symm_comp_toRingHom]
+      exact DeltaRing.isDeltaMap_id p X)
+    (by rw [symm_comp_toRingHom, id_toRingHom])
 
 /-- The ring homomorphism underlying `invOfBijective f hf` is the inverse ring isomorphism. -/
 @[simp]
 theorem invOfBijective_toRingHom :
     Prism.Hom.toRingHom (invOfBijective f hf) =
       (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm.toRingHom :=
-  (rfl)
+  Prism.Hom.ofComp_toRingHom ..
 
 /-- A bijective map of prisms, followed by its inverse, is the identity. -/
 @[simp]
 theorem comp_invOfBijective : f ≫ invOfBijective f hf = 𝟙 X :=
-  hom_ext (by rw [comp_toRingHom, invOfBijective_toRingHom, id_toRingHom, symm_comp_toRingHom])
+  Prism.Hom.ofComp_comp ..
 
 /-- The inverse of a bijective map of prisms, followed by the map, is the identity. -/
 @[simp]
