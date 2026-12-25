@@ -92,10 +92,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1)
 
 -- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
-local instance halfSpinorIsContinuousRiemannianBundle :
-    IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := IB) (n := ∞) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- **The curvature of half-spinors along a parallel vector field.** Let `s` be a smooth `Spinᶜ`
 structure on a Riemannian four-manifold, with the connections on the half-spinor bundles and on the
