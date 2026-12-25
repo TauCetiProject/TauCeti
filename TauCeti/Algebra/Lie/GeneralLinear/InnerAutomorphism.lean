@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
 
@@ -32,7 +33,7 @@ the classes of elementary matrices form the image of `SLₙ(K)`.
   is an inner automorphism of `𝔤𝔩ₙ(K)`, for an algebraically closed field `K` of characteristic
   zero.
 * `TauCeti.exists_mem_intLieAlgebra_sl_smul_eq_of_mem_intLieAlgebra`: an inner automorphism of
-  `𝔤𝔩ₙ(K)` restricts to an inner automorphism of `𝔰𝔩ₙ(K)` in characteristic zero.
+  `𝔤𝔩ₙ(K)` restricts to an inner automorphism of `𝔰𝔩ₙ(K)` for a commutative `ℚ`-algebra `K`.
 -/
 
 public section
@@ -113,11 +114,10 @@ namespace TauCeti
 
 open _root_.LieAlgebra LinearMap.GeneralLinearGroup
 
-/-- An inner automorphism of the full matrix Lie algebra restricts to an inner automorphism of
-the trace-zero Lie algebra. In characteristic zero a scalar shift gives each adjoint generator
-a trace-zero representative. -/
+/-- Over a commutative `ℚ`-algebra, every inner automorphism of the full matrix Lie algebra
+restricts to an inner automorphism of the trace-zero Lie algebra. -/
 theorem exists_mem_intLieAlgebra_sl_smul_eq_of_mem_intLieAlgebra
-    {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [CharZero K]
+    {n K : Type*} [Fintype n] [DecidableEq n] [CommRing K] [Algebra ℚ K]
     [LieAlgebra ℚ (SpecialLinear.sl n K)]
     {g : LinearMap.GeneralLinearGroup K (Matrix n n K)}
     (hg : g ∈ intLieAlgebra K (Matrix n n K)) :
@@ -127,7 +127,7 @@ theorem exists_mem_intLieAlgebra_sl_smul_eq_of_mem_intLieAlgebra
   | expAd A hA =>
     -- Replace the generator by its trace-zero part, which has the same adjoint action.
     obtain ⟨Y, c, hY⟩ := exists_sl_add_smul_one_eq
-      (fun _ ↦ IsUnit.mk0 _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)) A
+      (fun _ ↦ isUnit_natCast_of_ne_zero ℚ Fintype.card_ne_zero) A
     have had : ad K (Matrix n n K) (Y : Matrix n n K) = ad K (Matrix n n K) A := by
       rw [← hY, TauCeti.LieAlgebra.ad_add_of_mem_center_right _
         (mem_center_matrix_iff.mpr ⟨c, rfl⟩)]
