@@ -49,6 +49,8 @@ linear map `T : E →ₗ[ℝ] F` into an arbitrary real seminormed space `F`, an
 * `Seminorm.div_sqrt_finrank_le_integral_seminorm_uniformSphereMeasure`,
   `Seminorm.integral_seminorm_uniformSphereMeasure_le_mul_sqrt_two_div_finrank`:
   two-sided comparison between Gaussian and spherical expectations of a seminorm.
+* `Seminorm.integral_seminorm_uniformSphereMeasure_le`: the spherical mean of a seminorm
+  `p ≤ L ‖·‖` is at most `L`.
 * `Seminorm.mul_sqrt_log_finrank_div_le_integral_seminorm_uniformSphereMeasure`:
   logarithmic lower bound `c * √(log d / d) / 32` for the spherical mean of a seminorm.
 * `LinearMap.mul_sqrt_log_finrank_div_le_integral_norm_comp_uniformSphereMeasure`,
@@ -232,6 +234,19 @@ theorem integral_seminorm_uniformSphereMeasure_le_mul_sqrt_two_div_finrank [Nont
     (p.continuous_of_finiteDimensional.comp continuous_subtypeVal).aestronglyMeasurable
     (fun hr x ↦ by rw [map_smul_eq_mul, Real.norm_of_nonneg hr.le])
     fun u ↦ apply_nonneg p (u : E)
+
+/-- If a seminorm `p` satisfies `p ≤ L ‖·‖` with `0 ≤ L`, then its uniform spherical expectation is
+at most `L`. -/
+theorem integral_seminorm_uniformSphereMeasure_le (p : Seminorm ℝ E) {L : ℝ} (hL : 0 ≤ L)
+    (hp : ∀ x, p x ≤ L * ‖x‖) :
+    ∫ u : sphere (0 : E) 1, p u ∂uniformSphereMeasure E ≤ L := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simpa [uniformSphereMeasure_of_subsingleton] using hL
+  calc ∫ u : sphere (0 : E) 1, p u ∂uniformSphereMeasure E
+      ≤ ∫ _u : sphere (0 : E) 1, L ∂uniformSphereMeasure E :=
+        integral_mono p.integrable_seminorm_uniformSphereMeasure (integrable_const L) fun u ↦ by
+          simpa [norm_eq_of_mem_sphere u] using hp u
+    _ = L := by simp
 
 end
 

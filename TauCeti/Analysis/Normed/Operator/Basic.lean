@@ -739,15 +739,16 @@ theorem norm_apply_bounds_of_net (T : V →L[𝕜] F) {t : Set V} {δ : ℝ}
   have hδ' : δ < 1 := by
     rw [← NNReal.coe_lt_coe, NNReal.coe_one]
     linarith
-  have ha : ∀ v ∈ t, p v ≤ 1 + δ := fun v hv ↦ (hup v hv).le
+  have ha : ∀ v ∈ t, p v ≤ 1 + δ := fun v hv ↦ (hp v).trans_le (hup v hv).le
+  have hb : ∀ v ∈ t, 1 - δ ≤ p v := fun v hv ↦ (hlow v hv).le.trans_eq (hp v).symm
   have hK : (1 + δ : ℝ) / (1 - δ) ≤ 1 + 3 * δ := by
     rw [div_le_iff₀ (by linarith)]
     nlinarith [δ.coe_nonneg]
-  refine ⟨fun v ↦ le_trans ?_
-    (p.mul_norm_le_apply_of_isCover_sphere hC hN hδ' ha (fun v hv ↦ (hlow v hv).le) v),
-    fun v ↦ (p.apply_le_div_mul_norm_of_isCover_sphere hC hN hδ' ha v).trans (by gcongr)⟩
-  refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg v)
-  nlinarith [mul_le_mul_of_nonneg_left hK δ.coe_nonneg, δ.coe_nonneg]
+  refine ⟨fun v ↦ ?_, fun v ↦ ?_⟩ <;> rw [← hp v]
+  · refine le_trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg v))
+      (p.mul_norm_le_apply_of_isCover_sphere hC hN hδ' ha hb v)
+    nlinarith [mul_le_mul_of_nonneg_left hK δ.coe_nonneg, δ.coe_nonneg]
+  · exact (p.apply_le_div_mul_norm_of_isCover_sphere hC hN hδ' ha v).trans (by gcongr)
 
 end Net
 

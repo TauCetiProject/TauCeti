@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Analysis.Normed.Module.Seminorm.Net
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Probability.Distributions.Uniform.Sphere.Concentration
+import TauCeti.Probability.Distributions.Uniform.Sphere.Norm
 
 /-!
 # Almost Euclidean subspaces from random rotations
@@ -65,16 +66,6 @@ open TauCeti TauCeti.Probability
 variable {Y F : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
   [MeasurableSpace Y] [BorelSpace Y] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [FiniteDimensional ℝ F]
-
-/-- The spherical mean of a seminorm bounded by `L ‖·‖` is at most `L`. -/
-private theorem integral_apply_le (p : Seminorm ℝ Y) {L : ℝ≥0} (hp : ∀ y, p y ≤ L * ‖y‖) :
-    ∫ u, p (u : Y) ∂uniformSphereMeasure Y ≤ L := by
-  rcases subsingleton_or_nontrivial Y with hY | hY
-  · simp [uniformSphereMeasure_of_subsingleton]
-  calc ∫ u, p (u : Y) ∂uniformSphereMeasure Y ≤ ∫ _u, (L : ℝ) ∂uniformSphereMeasure Y :=
-        integral_mono_of_nonneg (.of_forall fun u ↦ apply_nonneg p (u : Y)) (integrable_const _)
-          (.of_forall fun u ↦ by simpa [mem_sphere_zero_iff_norm.1 u.property] using hp (u : Y))
-    _ = L := by simp
 
 omit [FiniteDimensional ℝ F] in
 /-- **Union bound for a Haar-random rotation.** If `N` is a finite subset of the unit sphere of
@@ -187,7 +178,7 @@ private theorem finrank_le_finrank_of_le_div (p : Seminorm ℝ Y) {L : ℝ≥0}
   have hθη : θ ^ 2 * η ^ 2 ≤ L ^ 2 * log (3 / η) :=
     calc θ ^ 2 * η ^ 2 ≤ L ^ 2 * 1 := by
           gcongr
-          · exact integral_apply_le p hp
+          · exact p.integral_seminorm_uniformSphereMeasure_le L.coe_nonneg hp
           · exact pow_le_one₀ hη₀.le hη₁
       _ ≤ L ^ 2 * log (3 / η) := by gcongr
   have : (finrank ℝ F : ℝ) ≤ finrank ℝ Y := by
