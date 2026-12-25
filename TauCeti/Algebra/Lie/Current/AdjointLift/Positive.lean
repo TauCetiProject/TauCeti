@@ -110,9 +110,9 @@ theorem loopAdjoint_sub_self_mem_orderSubmodule {n : ℕ} {g : WithConv (H →�
   have hmod := Derivation.rTensor_adjointActionHom (A := CommAlgCat.of R R⟦X⟧)
     (B := CommAlgCat.of R (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧) ^ n}))
     (Ideal.Quotient.mkₐ R _) g (1 ⊗ₜ x)
-  rw [mem_congruenceSubgroup_iff_mapValue_eq_one.1 hg, map_one] at hmod
-  rw [map_sub, sub_eq_zero]
-  exact hmod
+  rw [mem_congruenceSubgroup_iff_mapValue_eq_one.1 hg, ← Derivation.adjointLieEquiv_apply _ 1,
+    Derivation.adjointLieEquiv_one, one_apply_eq_self] at hmod
+  rw [map_sub, hmod, sub_self]
 
 /-- **The adjoint action of a positive loop preserves the order filtration.** -/
 theorem loopAdjoint_mem_orderSubmodule (g : WithConv (H →ₐ[R] R⟦X⟧)) {N : ℤ}

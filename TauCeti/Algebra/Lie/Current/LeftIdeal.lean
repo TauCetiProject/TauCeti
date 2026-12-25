@@ -200,14 +200,15 @@ theorem envelopingι_mul_envelopingι_mem_orderLeftIdeal {M N p : ℤ} {u v : C}
   · exact (orderLeftIdeal Φ hΦ hΦs a N).smul_mem _
       (envelopingι_mem_orderLeftIdeal (orderSubmodule_antitone R L hNM hv))
 
-/-- **At negative order the central values of the residue product pairing lie in `I_N`.** The
-commutator of the modes `t⁻¹ ⊗ x` and `t ⊗ y` is `ι(⁅x, y⁆) + a Φ(x, y)`, and all of these modes
-have order at least `-1`, so `a Φ(x, y) ∈ I_N` for `N < 0`. -/
+/-- **At negative order the central values of the residue product pairing lie in `I_N`**: for
+`N < 0` and all currents `u` and `v`, the scalar `a Res Φ(u, v)` lies in `I_N`. -/
 theorem algebraMap_mul_residueProductPairing_mem_orderLeftIdeal {N : ℤ} (hN : N < 0) (u v : C) :
     algebraMap R UK (a * residueProductPairing R L Φ u v) ∈ orderLeftIdeal Φ hΦ hΦs a N := by
   have hmode (m : ℤ) (hm : -1 ≤ m) (x : L) :
       envelopingι c a (HahnSeries.single m 1 ⊗ₜ[R] x) ∈ orderLeftIdeal Φ hΦ hΦs a N :=
     envelopingι_mem_orderLeftIdeal (single_tmul_mem_orderSubmodule R L (by omega) 1 x)
+  -- The commutator of the modes `t⁻¹ ⊗ x` and `t ⊗ y` is `ι(⁅x, y⁆) + a Φ(x, y)`, and all of these
+  -- modes have order at least `-1`.
   have hform (x y : L) : algebraMap R UK (a * Φ x y) ∈ orderLeftIdeal Φ hΦ hΦs a N := by
     have h := envelopingι_single_tmul_mul_sub_mul (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a)
       x y (-1) 1

@@ -232,6 +232,11 @@ def twistElem (c : Discrete H) {X : ModuleCat.{v} A} (x : X) :
     ↑(c ⊙ₗ X : ModuleCat.{v} A) :=
   x
 
+/-- Viewing elements in a twist preserves zero. -/
+@[simp]
+lemma twistElem_zero (c : Discrete H) {X : ModuleCat.{v} A} : a.twistElem c (0 : X) = 0 :=
+  (rfl)
+
 /-- Viewing elements in a twist is additive. -/
 @[simp]
 lemma twistElem_add (c : Discrete H) {X : ModuleCat.{v} A} (x y : X) :

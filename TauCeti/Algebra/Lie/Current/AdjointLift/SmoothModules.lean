@@ -298,18 +298,27 @@ theorem exists_forall_positiveLoopDirectSumOrderQuotientEquivariantObject_iso_ho
           ((αP).twistElem ⟨g⟩
             (X := ModuleCat.of _ (⨁ i, _ ⧸ orderLeftIdeal Φ hΦ hΦs a (N i))) q) = q := by
   classical
+  -- The module underlying the equivariant object is the direct sum only after unfolding the object
+  -- (`positiveLoopDirectSumOrderQuotientEquivariantObject_obj_obj`). The isomorphism is applied to
+  -- twisted elements of the direct sum, so `rw` cannot use `map_zero` and `map_add` below, and
+  -- `exact` applies them across this identification.
   induction q using DirectSum.induction_on with
-  | zero => exact ⟨0, fun g _ ↦ map_zero _⟩
+  | zero =>
+    refine ⟨0, fun g _ ↦ ?_⟩
+    rw [MonoidHom.twistElem_zero]
+    exact map_zero _
   | of i q =>
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
     obtain ⟨n, hn⟩ := exists_forall_loopEnvelopingAut_sub_mem_orderLeftIdeal hΦ hΦs a x (N i)
     refine ⟨n, fun g hg ↦ ?_⟩
-    exact (positiveLoopDirectSumOrderQuotientEquivariantObject_iso_hom_twistElem_lof hΦ hΦs a N
-      ⟨g⟩ i x).trans (congrArg (DirectSum.lof UK κ _ i) ((Submodule.Quotient.eq _).2 (hn g hg)))
+    rw [← DirectSum.lof_eq_of UK,
+      positiveLoopDirectSumOrderQuotientEquivariantObject_iso_hom_twistElem_lof,
+      (Submodule.Quotient.eq _).2 (hn g hg)]
   | add q q' hq hq' =>
     obtain ⟨m, hm⟩ := hq
     obtain ⟨n, hn⟩ := hq'
     refine ⟨max m n, fun g hg ↦ ?_⟩
+    rw [MonoidHom.twistElem_add]
     exact (map_add _ _ _).trans (congrArg₂ (· + ·)
       (hm g (congruenceSubgroup_span_X_pow_antitone R H R (le_max_left m n) hg))
       (hn g (congruenceSubgroup_span_X_pow_antitone R H R (le_max_right m n) hg)))

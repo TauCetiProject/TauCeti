@@ -304,7 +304,7 @@ theorem rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule (N : ℤ) (u : curr
 
 variable {R L} in
 /-- **Power-series currents which vanish modulo `Xⁿ` have order at least `n`**, for any coefficient
-module: tensoring is right exact, so such a current is a sum of tensors `f ⊗ x` with `Xⁿ ∣ f`. -/
+module. -/
 theorem rTensor_ofPowerSeriesAlg_mem_orderSubmodule {n : ℕ} {z : R⟦X⟧ ⊗[R] L}
     (hz : (Ideal.Quotient.mkₐ R (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n})).toLinearMap.rTensor L z =
       0) :
@@ -313,6 +313,7 @@ theorem rTensor_ofPowerSeriesAlg_mem_orderSubmodule {n : ℕ} {z : R⟦X⟧ ⊗[
       ((Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n}).restrictScalars R).subtype
       (Ideal.Quotient.mkₐ R (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n})).toLinearMap := fun f ↦ by
     simp [Ideal.Quotient.eq_zero_iff_mem]
+  -- Tensoring is right exact, so `z` is a sum of tensors `f ⊗ x` with `Xⁿ ∣ f`.
   obtain ⟨w, rfl⟩ := (rTensor_exact L hexact (Ideal.Quotient.mkₐ_surjective R _) z).1 hz
   clear hz
   induction w using TensorProduct.inductionOn with
