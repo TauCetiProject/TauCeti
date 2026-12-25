@@ -8,13 +8,33 @@ module
 public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.CuspIndicial
 public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian
 public import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.LinearAlgebra.Matrix.Determinant.LinearFactors
 
 /-!
 # Leading cusp terms of changing-weight Serre Wronskians
 
-The initial analytic cusp germs determine the germs of every Serre iterate.
-Taking their determinant gives an analytic germ whose constant term is the product
-of the initial leading coefficients and the Vandermonde of the total exponents.
+The initial cusp germs `v i` with total exponents `n i + r i` determine the germs of every
+Serre iterate. Their determinant `serreWronskianCuspGerm` has constant term the product of the
+initial values `v i 0` and the Vandermonde determinant of the exponents `n i + r i`; it is
+analytic at `0` when the `v i` are.
+
+After dividing by the component prefactors, the cusp function of `TauCeti.modularWronskian`
+agrees with this germ near `0` on the principal slit plane
+(`eventually_cuspFunction_modularWronskian_eq`) and tends to its constant term
+(`tendsto_cuspFunction_modularWronskian_div_prod_cuspPrefactor`). When the exponents are distinct
+and the initial values nonzero, this constant term is nonzero, so it determines the leading cusp
+exponent of the Wronskian.
+
+## References
+
+* T. Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458v1, §2.4, equations (15)–(16) and Lemma 2.2(a), pp. 7–8.
+* M. Knopp and G. Mason, *Logarithmic vector-valued modular forms*, arXiv:0910.3976v1,
+  Theorem 2.2 and Lemma 2.3, p. 5.
+
+These supply the conventions for the Serre Wronskian and the shifted cusp expansions. The
+Vandermonde leading coefficient is deduced here from `Matrix.det_prod_add_eq_det_vandermonde`.
 -/
 
 public noncomputable section
@@ -23,47 +43,46 @@ open scoped Topology
 namespace TauCeti
 namespace ModularCovariantDifferentialEquations
 
-/-- The determinant of the analytic cusp germs forced by the Serre recurrence. -/
+/-- The determinant whose row `i` consists of the germs `shiftedSerreCuspGerm k (n i) (r i) (v i) j`
+generated from `v i` with total exponent `n i + r i`, with the cusp prefactors removed. -/
 def serreWronskianCuspGerm {s : ℕ} (k : ℤ) (n : Fin s → ℤ) (r : Fin s → ℂ)
     (v : Fin s → ℂ → ℂ) (q : ℂ) : ℂ :=
   (Matrix.of fun i j : Fin s ↦ shiftedSerreCuspGerm k (n i) (r i) (v i) j q).det
 
+theorem serreWronskianCuspGerm_apply {s : ℕ} (k : ℤ) (n : Fin s → ℤ) (r : Fin s → ℂ)
+    (v : Fin s → ℂ → ℂ) (q : ℂ) :
+    serreWronskianCuspGerm k n r v q =
+      (Matrix.of fun i j : Fin s ↦ shiftedSerreCuspGerm k (n i) (r i) (v i) j q).det :=
+  (rfl)
+
 private theorem det_serreIndicialFactorEval {s : ℕ} (k : ℤ) (x : Fin s → ℂ) :
     (Matrix.of fun i j : Fin s ↦ serreIndicialFactorEval k j (x i)).det =
       (Matrix.vandermonde x).det := by
-  let p : ℕ → Polynomial ℂ := fun j ↦
-    ∏ t ∈ Finset.range j,
-      (Polynomial.X - Polynomial.C (((k + 2 * (t : ℤ) : ℤ) : ℂ) / 12))
-  have hdeg (j : Fin s) : (p j).natDegree = j := by
-    simp [p, Polynomial.natDegree_prod_of_monic, Polynomial.monic_X_sub_C]
-  have hmonic (j : Fin s) : (p j).Monic :=
-    Polynomial.monic_prod_X_sub_C _ _
-  have heval (j : ℕ) (z : ℂ) : (p j).eval z = serreIndicialFactorEval k j z := by
+  have hfactor (j : ℕ) (z : ℂ) : serreIndicialFactorEval k j z =
+      ∏ t ∈ Finset.range j, (z + -(((k + 2 * (t : ℤ) : ℤ) : ℂ) / 12)) := by
     induction j with
-    | zero => simp [p]
+    | zero => simp
     | succ j ih =>
-        simp only [p, Finset.prod_range_succ, Polynomial.eval_mul,
-          Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C,
-          serreIndicialFactorEval_succ]
-        rw [← ih]
-  have h := Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde x (fun j ↦ p j)
-    hdeg hmonic
-  simpa only [heval] using h.symm
+        rw [serreIndicialFactorEval_succ, ih, Finset.prod_range_succ, sub_eq_add_neg]
+  simp only [hfactor]
+  exact Matrix.det_prod_add_eq_det_vandermonde x fun t ↦ -(((k + 2 * (t : ℤ) : ℤ) : ℂ) / 12)
 
-/-- The leading normalized cusp coefficient is independent of the Serre weight. -/
+/-- The value at zero of the Wronskian cusp germ is the product of the initial values `v i 0`
+and the Vandermonde determinant of the total exponents `n i + r i`; in particular it does not
+depend on `k`. -/
 theorem serreWronskianCuspGerm_apply_zero {s : ℕ} (k : ℤ) (n : Fin s → ℤ)
     (r : Fin s → ℂ) (v : Fin s → ℂ → ℂ) :
     serreWronskianCuspGerm k n r v 0 =
       (∏ i, v i 0) * (Matrix.vandermonde fun i ↦ (n i : ℂ) + r i).det := by
-  simp only [serreWronskianCuspGerm, shiftedSerreCuspGerm_apply_zero]
+  simp only [serreWronskianCuspGerm_apply, shiftedSerreCuspGerm_apply_zero]
   simp_rw [mul_comm _ (v _ 0)]
   have h := Matrix.det_mul_column (fun i ↦ v i 0)
     (Matrix.of fun i j : Fin s ↦ serreIndicialFactorEval k j ((n i : ℂ) + r i))
   simp only [Matrix.of_apply] at h
   rw [h, det_serreIndicialFactorEval]
 
-/-- Nonzero initial leading coefficients and distinct total exponents prevent leading
-cancellation in the actual Serre cusp determinant. -/
+/-- If the initial values `v i 0` are nonzero and the total exponents `n i + r i` are distinct,
+then `serreWronskianCuspGerm k n r v` is nonzero at zero. -/
 theorem serreWronskianCuspGerm_apply_zero_ne_zero {s : ℕ} (k : ℤ) (n : Fin s → ℤ)
     (r : Fin s → ℂ) (v : Fin s → ℂ → ℂ) (hv : ∀ i, v i 0 ≠ 0)
     (hx : Function.Injective fun i ↦ (n i : ℂ) + r i) :
@@ -76,14 +95,13 @@ theorem serreWronskianCuspGerm_apply_zero_ne_zero {s : ℕ} (k : ℤ) (n : Fin s
 theorem analyticAt_serreWronskianCuspGerm {s : ℕ} (k : ℤ) (n : Fin s → ℤ)
     (r : Fin s → ℂ) (v : Fin s → ℂ → ℂ) (hv : ∀ i, AnalyticAt ℂ (v i) 0) :
     AnalyticAt ℂ (serreWronskianCuspGerm k n r v) 0 := by
-  have hj (i j : Fin s) := analyticAt_shiftedSerreCuspGerm_zero (k := k) (n := n i)
-    (r := r i) (hv i) j
   have heq : serreWronskianCuspGerm k n r v = fun q ↦
       (Matrix.of fun i j : Fin s ↦ shiftedSerreCuspGerm k (n i) (r i) (v i) j q).det :=
-    funext fun _ ↦ rfl
+    funext (serreWronskianCuspGerm_apply k n r v)
   rw [heq]
-  simp_rw [Matrix.det_apply', Matrix.of_apply]
-  fun_prop
+  exact AnalyticAt.matrix_det fun i j ↦ by
+    simpa only [Matrix.of_apply] using
+      analyticAt_shiftedSerreCuspGerm_zero (k := k) (n := n i) (r := r i) (hv i) j
 
 /-- The normalized germ represents the actual Wronskian after factoring the component
 cusp prefactors on a punctured slit-plane neighbourhood. -/
@@ -111,11 +129,12 @@ theorem eventually_cuspFunction_modularWronskian_eq {s : ℕ} (k : ℤ)
   rw [hm]
   have h := Matrix.det_mul_column (fun i ↦ cuspPrefactor (n i) (r i) q)
     (Matrix.of fun i j : Fin s ↦ shiftedSerreCuspGerm k (n i) (r i) (v i) j q)
-  simpa only [Matrix.of_apply, serreWronskianCuspGerm] using h
+  simpa only [Matrix.of_apply, serreWronskianCuspGerm_apply] using h
 
-/-- Along the principal slit-plane cusp coordinate, the Wronskian divided by its
-component prefactors tends to the Vandermonde leading coefficient. -/
-theorem tendsto_cuspFunction_modularWronskian_div_prefactors {s : ℕ} (k : ℤ)
+/-- Along the principal slit-plane cusp coordinate, the cusp function of the Wronskian divided by
+`∏ i, cuspPrefactor (n i) (r i) q` tends to `∏ i, v i 0` times the Vandermonde determinant of
+the total exponents `n i + r i`. -/
+theorem tendsto_cuspFunction_modularWronskian_div_prod_cuspPrefactor {s : ℕ} (k : ℤ)
     (n : Fin s → ℤ) (r : Fin s → ℂ) (F : Fin s → ℍ → ℂ) (v : Fin s → ℂ → ℂ)
     (hF : ∀ i, HasShiftedCuspGerm (n i) (r i) (F i) (v i)) :
     Tendsto (fun q ↦ cuspFunction 1 (modularWronskian k F) q /
