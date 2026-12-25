@@ -61,11 +61,14 @@ private theorem tendsto_jetOperator_translateLp_sub_of_eq_off (hp : p ≠ ∞)
     f).const_mul (B + lpNorm M ∞ stripMeasure)
   rw [mul_zero] at htail
   refine squeeze_zero_norm (fun R ↦ ?_) htail
+  have hδ : ∀ᵐ z ∂stripMeasure,
+      z ∈ A₀ → ‖G R z - M (z + (c R, 0))‖ ≤ B + lpNorm M ∞ stripMeasure := by
+    filter_upwards [hGB R, (measurePreserving_add_strip (c R)).quasiMeasurePreserving.ae
+      (ae_le_lpNorm_exponent_top hM)] with z h h' _
+    exact (norm_sub_le _ _).trans (add_le_add h h')
   have h := norm_jetOperator_sub_le_indicatorMultiplication (hG R)
-    (hM.comp_measurePreserving (measurePreserving_add_strip (c R))) (hGB R)
-    ((measurePreserving_add_strip (c R)).quasiMeasurePreserving.ae
-      (ae_le_lpNorm_exponent_top hM))
-    hA₀ (.of_forall (hGM R)) (translateLp (c R) f)
+    (hM.comp_measurePreserving (measurePreserving_add_strip (c R))) hA₀ hδ (.of_forall (hGM R))
+    (translateLp (c R) f)
   rw [← translateLp_indicatorMultiplication (hA R) hA₀ (c R) (hAA₀ R) f,
     LinearIsometryEquiv.norm_map] at h
   rw [translateLp_jetOperator]

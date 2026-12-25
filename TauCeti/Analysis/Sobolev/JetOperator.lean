@@ -48,8 +48,8 @@ of `M` bounded by `B` almost everywhere moves the operator by at most `B`, even 
 essentially bounded (`TauCeti.norm_jetOperator_sub_le_of_ae_norm_sub_le`), and a change of `M`
 bounded by `δ` on a measurable set moves the part of the image on that set by at most `δ` times
 the part of the jet there (`TauCeti.norm_indicatorMultiplication_jetOperator_sub_le`). So the
-operators of two fields that agree off a measurable set differ by at most the sum of their bounds
-times the part of the jet on that set
+operators of two fields that agree off a measurable set and are within `δ` of each other on it
+differ by at most `δ` times the part of the jet on that set
 (`TauCeti.norm_jetOperator_sub_le_indicatorMultiplication`). Hence the operator depends
 continuously along families of coefficient fields continuous in `L^∞`
 (`TauCeti.continuousOn_jetOperator`), and a bounded right inverse of the operator of `M` on a space
@@ -412,18 +412,17 @@ theorem norm_indicatorMultiplication_jetOperator_sub_le {μ : Measure (ℝ × �
     exact ((M' z - M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right (h₆ hz) (norm_nonneg _))
   · simp [Set.indicator_of_notMem hz]
 
-/-- If two essentially bounded coefficient fields agree almost everywhere off a measurable set `A`,
-their operators differ on `f` by at most the sum of their bounds times the norm of `f` on `A`. -/
+/-- If two essentially bounded coefficient fields agree almost everywhere off a measurable set `A`
+and are within `δ` of each other almost everywhere on `A`, their operators differ on `f` by at most
+`δ` times the norm of `f` on `A`. -/
 theorem norm_jetOperator_sub_le_indicatorMultiplication {μ : Measure (ℝ × ℝ)}
-    {G N : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ μ) (hN : MemLp N ∞ μ) {B B' : ℝ}
-    (hGB : ∀ᵐ z ∂μ, ‖G z‖ ≤ B) (hNB : ∀ᵐ z ∂μ, ‖N z‖ ≤ B')
-    {A : Set (ℝ × ℝ)} (hA : MeasurableSet A) (hGN : ∀ᵐ z ∂μ, z ∉ A → G z = N z)
+    {G N : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ μ) (hN : MemLp N ∞ μ)
+    {A : Set (ℝ × ℝ)} (hA : MeasurableSet A) {δ : ℝ}
+    (hδ : ∀ᵐ z ∂μ, z ∈ A → ‖G z - N z‖ ≤ δ) (hGN : ∀ᵐ z ∂μ, z ∉ A → G z = N z)
     (f : Lp (V × V × V) p μ) :
     ‖jetOperator p μ G f - jetOperator p μ N f‖ ≤
-      (B + B') * ‖Lp.indicatorMultiplication ℝ p hA f‖ := by
-  have h₁ := norm_indicatorMultiplication_jetOperator_sub_le hA (δ := B + B') hN hG (by
-    filter_upwards [hGB, hNB] with z h h' _
-    exact (norm_sub_le _ _).trans (add_le_add h h')) f
+      δ * ‖Lp.indicatorMultiplication ℝ p hA f‖ := by
+  have h₁ := norm_indicatorMultiplication_jetOperator_sub_le hA hN hG hδ f
   have h₂ := norm_indicatorMultiplication_jetOperator_sub_le hA.compl (δ := 0) hN hG
     (hGN.mono fun z h hz ↦ by rw [h hz, sub_self, norm_zero]) f
   rw [zero_mul] at h₂

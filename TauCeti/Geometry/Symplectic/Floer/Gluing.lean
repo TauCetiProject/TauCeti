@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # Gluing Floer cylinders broken at an orbit
@@ -197,11 +198,8 @@ theorem exists_eventually_forall_exists_mem_range_ae_floer_preglue_add (ω : Sym
     rw [hr, mul_one_div, div_lt_one (by positivity)]
     linarith
   -- The error `C'' e^{-κ R}` eventually satisfies the smallness conditions of the Newton step.
-  have hT : Tendsto (fun R ↦ Real.exp (-(κ * R))) atTop (𝓝 0) :=
-    Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hκ)
-  have h₁ := hT.const_mul (2 * A ^ 2 * Λ * C'')
-  have h₂ := hT.const_mul (2 * A * C'')
-  rw [mul_zero] at h₁ h₂
+  have h₁ := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * A ^ 2 * Λ * C'') hκ
+  have h₂ := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * A * C'') hκ
   refine ⟨2 * A * C'', r, by positivity, ?_⟩
   filter_upwards [hC'', h₁.eventually (gt_mem_nhds one_pos),
     h₂.eventually (gt_mem_nhds (by positivity : 0 < r))] with R hF hR₁ hR₂ Q hQ hQn

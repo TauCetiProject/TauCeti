@@ -79,10 +79,9 @@ line of the extended operator is read off this sequence in
   dimension of `G`, a right inverse of `D.prod L` is a two-sided inverse
   (`ContinuousLinearMap.comp_prod_eq_id_of_finrank_ker_eq`), so along a filter such operators with
   uniform bounds are eventually invertible, with uniformly bounded inverses
-  (`ContinuousLinearMap.eventually_exists_inverse_prod_of_tendsto`). A right inverse of `D.prod L`
-  restricts to a right inverse of `D` on `F × 0`
-  (`ContinuousLinearMap.comp_comp_inl_of_prod_comp_eq_id`), and the range of the restriction of a
-  two-sided inverse is the kernel of `L` (`ContinuousLinearMap.mem_range_comp_inl_iff`).
+  (`ContinuousLinearMap.eventually_exists_inverse_prod_of_tendsto`). The restriction of such an
+  inverse to `F × 0`, a right inverse of `D` with range `ker L`, is the map `L.kerSection D` of
+  `TauCeti.Analysis.Normed.Operator.Splitting.Basic`.
 
 The exact sequence and the surjectivity criterion hold over any ring; the dimension formulas
 need a division ring and the stated finite dimensions, and none of them needs the Fredholm
@@ -302,29 +301,6 @@ theorem surjective_prod_mkQL_comp_iff (ev : E →L[𝕜] G) (N : Submodule 𝕜 
     simp
   rw [surjective_prod_iff, ← coe_coe ((N.mkQL ∘L ev).domRestrict D.ker),
     ← LinearMap.range_eq_top, hrange, Submodule.map_mkQ_eq_top, sup_comm]
-
-/-! ### Right inverses of the extended operator -/
-
-variable {D L} in
-/-- A right inverse `S` of `x ↦ (D x, L x)` restricts to the right inverse `y ↦ S (y, 0)` of
-`D`. -/
-theorem comp_comp_inl_of_prod_comp_eq_id {S : F × G →L[𝕜] E}
-    (hS : (D.prod L).comp S = ContinuousLinearMap.id 𝕜 _) :
-    D.comp (S.comp (inl 𝕜 F G)) = ContinuousLinearMap.id 𝕜 _ :=
-  ContinuousLinearMap.ext fun y ↦ congrArg Prod.fst (DFunLike.congr_fun hS (y, 0))
-
-variable {D L} in
-/-- The restriction `y ↦ S (y, 0)` of a two-sided inverse `S` of `x ↦ (D x, L x)` has the kernel
-of `L` as its range. -/
-theorem mem_range_comp_inl_iff {S : F × G →L[𝕜] E}
-    (hS : (D.prod L).comp S = ContinuousLinearMap.id 𝕜 _)
-    (hS' : S.comp (D.prod L) = ContinuousLinearMap.id 𝕜 _) {e : E} :
-    e ∈ Set.range (S.comp (inl 𝕜 F G)) ↔ L e = 0 := by
-  refine ⟨?_, fun he ↦ ⟨D e, ?_⟩⟩
-  · rintro ⟨y, rfl⟩
-    exact congrArg Prod.snd (DFunLike.congr_fun hS (y, 0))
-  · have h : S (D e, L e) = e := DFunLike.congr_fun hS' e
-    rwa [he] at h
 
 end Ring
 

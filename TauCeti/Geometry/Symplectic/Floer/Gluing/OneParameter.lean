@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.NeckConstraint
-import TauCeti.Analysis.Fredholm.Constraint
+import TauCeti.Analysis.Normed.Operator.Splitting.Basic
 
 /-!
 # The one-parameter family of Floer cylinders glued from a broken trajectory
@@ -151,18 +151,20 @@ theorem exists_eventually_exists_neckConstraint_eq_zero_ae_floer_preglue_add (ω
   obtain ⟨C', r, hr, h⟩ := ω.exists_eventually_forall_exists_mem_range_ae_floer_preglue_add hq hqt
     hJ hH hJC hJ'K hJ'L hG'K hG'L hx hxp hu1 hv1 hκ huB hvB hue hdue hve hdve (fun z _ ↦ huF z)
     (fun z _ ↦ hvF z) A.toNNReal
-  -- The right inverse `y ↦ S_R (y, 0)` of `D_{w_R}` has the constrained sections as its range.
-  obtain ⟨S, hS⟩ := Filter.skolem.1 hA
-  have hsol := (h.and hS).mono fun R hR ↦
-    hR.1 _ (ContinuousLinearMap.comp_comp_inl_of_prod_comp_eq_id hR.2.1)
-      (((ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _)
-        (ContinuousLinearMap.norm_inl_le_one ℝ _ _))).trans
-          (hR.2.2.2.trans (Real.le_coe_toNNReal A)))
+  -- The right inverse of `D_{w_R}` with the constrained sections as its range is the kernel section
+  -- of the neck constraints, the restriction `y ↦ S_R (y, 0)` of the inverse `S_R` of the pair.
+  have hsol := (h.and hA).mono fun R ⟨hR, S, hS, hS', hSn⟩ ↦ by
+    have hinv := ContinuousLinearMap.isInvertible_prod_comm.1 (.of_inverse hS hS')
+    have hSk := ContinuousLinearMap.eq_kerSection hinv (g := S.comp (.inl ℝ _ _)) fun y ↦
+      congrArg Prod.swap (DFunLike.congr_fun hS (y, 0))
+    have hsec := hR _ (ContinuousLinearMap.ext (ContinuousLinearMap.apply_kerSection_right hinv))
+      (hSk ▸ ((ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right
+        (norm_nonneg _) (ContinuousLinearMap.norm_inl_le_one ℝ _ _))).trans
+          (hSn.trans (Real.le_coe_toNNReal A)))
+    rwa [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
+      ContinuousLinearMap.range_kerSection hinv] at hsec
   obtain ⟨ξ, hξ⟩ := Filter.skolem.1 hsol
-  refine ⟨C', r, ξ, hr, ?_⟩
-  filter_upwards [hS, hξ] with R hR ⟨hξQ, hξn, hξr, hξη⟩
-  exact ⟨(ContinuousLinearMap.mem_range_comp_inl_iff hR.1 hR.2.1).1 hξQ, hξn, hξr, fun η hη ↦
-    hξη η ((ContinuousLinearMap.mem_range_comp_inl_iff hR.1 hR.2.1).2 hη)⟩
+  exact ⟨C', r, ξ, hr, hξ⟩
 
 end TauCeti.SymplecticForm
 
