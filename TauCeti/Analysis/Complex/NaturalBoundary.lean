@@ -51,6 +51,7 @@ connected open set strictly larger than `Ω`.
 ## Main results
 
 * `TauCeti.HasNaturalBoundary`: no meromorphic continuation across any local boundary branch.
+* `TauCeti.HasNaturalBoundary.not_eventuallyEq`: the defining property, as an eliminator.
 * `TauCeti.HasNaturalBoundary.of_forall_exists_dist_lt`: a function with zeros of finite positive
   order on a set coming closer to each point of `Ω` than `Ωᶜ` does has a natural boundary.
 * `TauCeti.exists_differentiableOn_hasNaturalBoundary`: on every open `Ω ⊆ ℂ`, some function
@@ -82,6 +83,13 @@ def HasNaturalBoundary (f : ℂ → E) (Ω : Set ℂ) : Prop :=
     ξ ∈ closure (connectedComponentIn (U ∩ Ω) z) → ∀ F : ℂ → E, MeromorphicAt F ξ →
       ¬ F =ᶠ[codiscreteWithin (connectedComponentIn (U ∩ Ω) z)] f
 
+/-- The defining property of `HasNaturalBoundary f Ω`. -/
+theorem hasNaturalBoundary_iff {f : ℂ → E} {Ω : Set ℂ} :
+    HasNaturalBoundary f Ω ↔ ∀ ξ ∉ Ω, ∀ U : Set ℂ, IsOpen U → ξ ∈ U → ∀ z : ℂ,
+      ξ ∈ closure (connectedComponentIn (U ∩ Ω) z) → ∀ F : ℂ → E, MeromorphicAt F ξ →
+        ¬ F =ᶠ[codiscreteWithin (connectedComponentIn (U ∩ Ω) z)] f :=
+  Iff.rfl
+
 /-- Every function has a natural boundary along the boundary of the whole plane, which is empty. -/
 @[simp] theorem hasNaturalBoundary_univ (f : ℂ → E) : HasNaturalBoundary f univ :=
   fun _ hξ ↦ (hξ (mem_univ _)).elim
@@ -94,12 +102,21 @@ no local branches. -/
     exact hz.elim
 
 /-- A function with a natural boundary along the boundary of `Ω` agrees on no local branch `C` of
+`Ω` at a point `ξ ∉ Ω`, off a subset of `C` closed and discrete in `C`, with a function
+meromorphic at `ξ`. -/
+theorem HasNaturalBoundary.not_eventuallyEq {f F : ℂ → E} {Ω U : Set ℂ}
+    (h : HasNaturalBoundary f Ω) {ξ z : ℂ} (hξ : ξ ∉ Ω) (hU : IsOpen U) (hξU : ξ ∈ U)
+    (hz : ξ ∈ closure (connectedComponentIn (U ∩ Ω) z)) (hF : MeromorphicAt F ξ) :
+    ¬ F =ᶠ[codiscreteWithin (connectedComponentIn (U ∩ Ω) z)] f :=
+  h ξ hξ U hU hξU z hz F hF
+
+/-- A function with a natural boundary along the boundary of `Ω` agrees on no local branch `C` of
 `Ω` at a point `ξ ∉ Ω` with a function meromorphic at `ξ`. -/
 theorem HasNaturalBoundary.not_eqOn {f F : ℂ → E} {Ω U : Set ℂ} (h : HasNaturalBoundary f Ω)
     {ξ z : ℂ} (hξ : ξ ∉ Ω) (hU : IsOpen U) (hξU : ξ ∈ U)
     (hz : ξ ∈ closure (connectedComponentIn (U ∩ Ω) z)) (hF : MeromorphicAt F ξ) :
     ¬ EqOn F f (connectedComponentIn (U ∩ Ω) z) := fun hFf ↦
-  h ξ hξ U hU hξU z hz F hF <| eventually_of_mem (self_mem_codiscreteWithin _) hFf
+  h.not_eventuallyEq hξ hU hξU hz hF <| eventually_of_mem (self_mem_codiscreteWithin _) hFf
 
 /-- **Natural boundaries from boundary-accumulating zeros.** Let `S` come closer to each point of
 the open set `Ω` than every point outside `Ω` does, and let `f` have a zero or pole of finite
@@ -174,7 +191,7 @@ theorem HasNaturalBoundary.not_eventuallyEq_of_isPreconnected {f F : ℂ → E} 
     (S := Ωᶜ) (by rw [sdiff_compl]; exact hD.inter hΩ) (by rwa [sdiff_compl]) hwD
     (fun hw ↦ (connectedComponentIn_subset _ _ hw).2 hwΩ)
   rw [sdiff_compl] at hξ
-  exact h ξ hξΩ D hD hξD z hξ F (hF ξ hξD)
+  exact h.not_eventuallyEq hξΩ hD hξD hξ (hF ξ hξD)
 
 /-- **Meromorphic germs of a function with a natural boundary continue only inside `Ω`.** Let `f`
 be meromorphic on the open set `Ω` and have a natural boundary along its boundary. If a function
