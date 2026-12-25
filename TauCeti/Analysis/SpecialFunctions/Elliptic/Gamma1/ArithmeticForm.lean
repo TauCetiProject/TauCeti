@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
-public import TauCeti.NumberTheory.ModularForms.WeakForm.CuspAlgebra
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
@@ -19,10 +19,11 @@ import TauCeti.NumberTheory.ModularForms.EisensteinSeries.DivisionValues.WeakFor
 
 For `z` in the upper half-plane let `E_z = ℂ / (ℤ z + ℤ)`, in its Weierstrass model with
 coordinates `(℘, ℘' / 2)`, and let `α_z : μ_N ↪ E_z[N]` be the marking which carries
-`exp (2 π i / N)` to the point `1 / N` (`UpperHalfPlane.muMarkedWeierstrassCurve`). A weak
-arithmetic modular form `f` of weight `k` on `Γ₁(N)` over `ℂ` (`TauCeti.IsWeakArithmeticForm`) has a
-value at `(E_z, α_z)`. The invariant differential of the model is `du`, for `u` the coordinate of
-`ℂ`, and dividing by `(2 π i du)^k` gives the **analytic avatar** of `f`,
+`exp (2 π i / N)` to the point `1 / N` (`UpperHalfPlane.muMarkedWeierstrassCurve`,
+characterized by `UpperHalfPlane.mk_eq_muMarkedWeierstrassCurve_iff`). A weak arithmetic modular
+form `f` of weight `k` on `Γ₁(N)` over `ℂ` (`TauCeti.IsWeakArithmeticForm`) has a value at
+`(E_z, α_z)`. The invariant differential of the model is `du`, for `u` the coordinate of `ℂ`, and
+dividing by `(2 π i du)^k` gives the **analytic avatar** of `f`,
 
 `z ↦ (2 π i)⁻ᵏ f(E_z, α_z)` (`TauCeti.analyticAvatar`).
 
@@ -62,7 +63,7 @@ no powers of `π` (`TauCeti.analyticAvatar_c₄`, `TauCeti.analyticAvatar_c₆`,
 public section
 
 open Complex UpperHalfPlane WeierstrassCurve CongruenceSubgroup TauCeti ModularForm
-open AlgebraicGeometry TauCeti.MuMarkedWeierstrassCurve TauCeti.UpperHalfPlane
+open CategoryTheory AlgebraicGeometry TauCeti.MuMarkedWeierstrassCurve TauCeti.UpperHalfPlane
 open scoped MatrixGroups
 
 namespace UpperHalfPlane
@@ -75,17 +76,40 @@ noncomputable def muMarkedWeierstrassCurve (z : ℍ) : MuMarkedWeierstrassCurve 
   ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
     ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩
 
+/-- `(E_z, α_z)` is the marked curve given by the pointed curve `(E_z, 1 / N)` and the primitive
+root of unity `exp (2 π i / N)`. -/
+theorem muMarkedWeierstrassCurve_def (z : ℍ) : z.muMarkedWeierstrassCurve N =
+    ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
+      ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ := (rfl)
+
 @[simp]
 theorem muMarkedWeierstrassCurve_curve (z : ℍ) :
     (z.muMarkedWeierstrassCurve N).curve = z.periodPair.weierstrassCurve := by
-  rw [muMarkedWeierstrassCurve, ofPoint_curve, pointedWeierstrassCurve_curve]
+  rw [muMarkedWeierstrassCurve_def, ofPoint_curve, pointedWeierstrassCurve_curve]
+
+open scoped MonObj in
+/-- **The marking `α_z`**: a closed immersion of group schemes `α : μ_N ↪ E_z[N]` is the marking of
+`(E_z, α_z)` exactly when it carries `exp (2 π i / N)` to the point `1 / N`. -/
+theorem mk_eq_muMarkedWeierstrassCurve_iff (z : ℍ)
+    (α : (GroupScheme.mu (Spec (.of ℂ)) N).X ⟶
+      (z.periodPair.weierstrassCurve.toEllipticCurveGeom.torsion N).X)
+    [IsMonHom α] [IsClosedImmersion α.left] :
+    ⟨z.periodPair.weierstrassCurve, α⟩ = z.muMarkedWeierstrassCurve N ↔
+      (GroupScheme.muPointsMulEquiv ℂ N).symm
+          (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity ≫ α ≫
+          z.periodPair.weierstrassCurve.toEllipticCurveGeom.torsionι N =
+        z.periodPair.weierstrassCurve.toEllipticCurveGeomPointsMulEquiv.symm
+          (.ofAdd (z.periodPair.weierstrassPoint (1 / N))) := by
+  rw [muMarkedWeierstrassCurve_def]
+  simp only [pointedWeierstrassCurve_def]
+  exact mk_eq_ofPoint_iff _ _ α
 
 variable {N} in
 /-- For `γ ∈ Γ₁(N)`, rescaling by `(c z + d)⁻¹` carries `(E_z, α_z)` to `(E_{γ z}, α_{γ z})`. -/
-theorem smul_muMarkedWeierstrassCurve {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) (z : ℍ) :
+theorem smul_muMarkedWeierstrassCurve_of_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) (z : ℍ) :
     (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) •
       z.muMarkedWeierstrassCurve N = (γ • z).muMarkedWeierstrassCurve N := by
-  rw [muMarkedWeierstrassCurve, ← map_smul]
+  rw [muMarkedWeierstrassCurve_def, muMarkedWeierstrassCurve_def, ← map_smul]
   exact congrArg _ (Subtype.ext (smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ z))
 
 end UpperHalfPlane
@@ -154,13 +178,14 @@ theorem IsWeakArithmeticForm.slash_analyticAvatar_apply (hf : IsWeakArithmeticFo
       f (.of ℂ ℂ) (ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
         ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder γ z⟩) := by
   refine slash_apply_of_smul_eq hf γ z ?_
-  rw [← map_smul]
+  rw [muMarkedWeierstrassCurve_def, ← map_smul]
   exact congrArg _ (Subtype.ext (smul_mk_weierstrassPoint_denom_div N γ z))
 
 /-- The avatar is invariant under the weight-`k` slash action of `Γ₁(N)`. -/
-theorem IsWeakArithmeticForm.slash_analyticAvatar_eq (hf : IsWeakArithmeticForm k f)
-    {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) : analyticAvatar k f ∣[k] γ = analyticAvatar k f :=
-  funext fun z ↦ slash_apply_of_smul_eq hf γ z (smul_muMarkedWeierstrassCurve hγ z)
+theorem IsWeakArithmeticForm.slash_analyticAvatar_eq_self_of_mem_Gamma1
+    (hf : IsWeakArithmeticForm k f) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) :
+    analyticAvatar k f ∣[k] γ = analyticAvatar k f :=
+  funext fun z ↦ slash_apply_of_smul_eq hf γ z (smul_muMarkedWeierstrassCurve_of_mem_Gamma1 hγ z)
 
 /-! ### The family over the algebra of periodic functions meromorphic at the cusp -/
 
@@ -310,7 +335,7 @@ theorem IsWeakArithmeticForm.isWeakForm_analyticAvatar (hf : IsWeakArithmeticFor
     simp [h]
   exact isWeakForm_iff_meromorphicAt_cuspFunction.mpr
     ⟨by simpa using (mem_periodicCuspMeromorphicSubalgebra.mp (hmem 1)).1,
-      fun γ hγ ↦ hf.slash_analyticAvatar_eq hγ,
+      fun γ hγ ↦ hf.slash_analyticAvatar_eq_self_of_mem_Gamma1 hγ,
       fun γ ↦ ⟨N, NeZero.pos N, (mem_periodicCuspMeromorphicSubalgebra.mp (hmem γ)).2⟩⟩
 
 /-! ### Complex values -/
@@ -328,9 +353,8 @@ theorem IsWeakArithmeticForm.apply_eq_of_analyticAvatar_eq (hf : IsWeakArithmeti
     Subtype.ext hC
   have hz := congrFun h z
   rw [analyticAvatar_apply, analyticAvatar_apply,
-    mul_right_inj' (zpow_ne_zero _ two_pi_I_ne_zero)] at hz
-  rw [map_smul, (hf.hasWeight (.of ℂ ℂ)).apply_smul, (hg.hasWeight (.of ℂ ℂ)).apply_smul]
-  exact congrArg _ hz
+    mul_right_inj' (zpow_ne_zero _ two_pi_I_ne_zero), muMarkedWeierstrassCurve_def] at hz
+  rw [map_smul, (hf.hasWeight (.of ℂ ℂ)).apply_smul, (hg.hasWeight (.of ℂ ℂ)).apply_smul, hz]
 
 /-- The avatar of `c₄` is the normalized Eisenstein series `E₄`. -/
 theorem analyticAvatar_c₄ :

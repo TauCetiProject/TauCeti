@@ -118,36 +118,36 @@ instance : SetLike.GradedMonoid (weakArithmeticForms K N) where
 
 /-! ### Forms of level one -/
 
-/-- A rule on Weierstrass curves of weight `k` which commutes with base change gives a weak
-arithmetic modular form of every level `N`, which forgets the marking. -/
-theorem IsWeakArithmeticForm.of_curve {f : ∀ A : CommAlgCat.{u} K, WeierstrassCurve A → A}
-    (hf : ∀ A, HasWeight k (f A))
-    (hmap : ∀ {A B : CommAlgCat.{u} K} (φ : A →ₐ[K] B) (W : WeierstrassCurve A),
+/-- A rule on elliptic Weierstrass curves which scales by `u⁻ᵏ` under changes of variables and
+commutes with base change gives a weak arithmetic modular form of every level `N`, which forgets the
+marking. -/
+theorem IsWeakArithmeticForm.of_curve
+    {f : ∀ (A : CommAlgCat.{u} K) (W : WeierstrassCurve A) [W.IsElliptic], A}
+    (hf : ∀ (A : CommAlgCat.{u} K) (C : VariableChange A) (W : WeierstrassCurve A) [W.IsElliptic],
+      f A (C • W) = ↑(C.u ^ (-k)) * f A W)
+    (hmap : ∀ {A B : CommAlgCat.{u} K} (φ : A →ₐ[K] B) (W : WeierstrassCurve A) [W.IsElliptic],
       f B (W.map (φ : A →+* B)) = φ (f A W)) :
     IsWeakArithmeticForm (N := N) k fun A X ↦ f A X.curve where
   hasWeight A := hasWeight_iff.mpr fun C X ↦ by
-    rw [MuMarkedWeierstrassCurve.smul_curve, (hf A).apply_smul]
-  apply_map φ X := by rw [MuMarkedWeierstrassCurve.map_curve, hmap]
+    simp only [MuMarkedWeierstrassCurve.smul_curve, hf]
+  apply_map φ X := by simp only [MuMarkedWeierstrassCurve.map_curve, hmap]
 
 /-- The coefficient `c₄` is a weak arithmetic modular form of weight `4`. -/
 theorem isWeakArithmeticForm_c₄ :
     IsWeakArithmeticForm (K := K) (N := N) 4 fun _ X ↦ X.curve.c₄ :=
-  .of_curve (f := fun _ W ↦ W.c₄)
-    (fun _ ↦ hasWeight_iff.mpr fun C W ↦ by simp [variableChange_c₄])
-    fun φ W ↦ W.map_c₄ _
+  .of_curve (f := fun _ W _ ↦ W.c₄) (fun _ C W _ ↦ by simp [variableChange_c₄])
+    fun φ W _ ↦ W.map_c₄ _
 
 /-- The coefficient `c₆` is a weak arithmetic modular form of weight `6`. -/
 theorem isWeakArithmeticForm_c₆ :
     IsWeakArithmeticForm (K := K) (N := N) 6 fun _ X ↦ X.curve.c₆ :=
-  .of_curve (f := fun _ W ↦ W.c₆)
-    (fun _ ↦ hasWeight_iff.mpr fun C W ↦ by simp [variableChange_c₆])
-    fun φ W ↦ W.map_c₆ _
+  .of_curve (f := fun _ W _ ↦ W.c₆) (fun _ C W _ ↦ by simp [variableChange_c₆])
+    fun φ W _ ↦ W.map_c₆ _
 
 /-- The discriminant is a weak arithmetic modular form of weight `12`. -/
 theorem isWeakArithmeticForm_Δ :
     IsWeakArithmeticForm (K := K) (N := N) 12 fun _ X ↦ X.curve.Δ :=
-  .of_curve (f := fun _ W ↦ W.Δ)
-    (fun _ ↦ hasWeight_iff.mpr fun C W ↦ by simp [variableChange_Δ])
-    fun φ W ↦ W.map_Δ _
+  .of_curve (f := fun _ W _ ↦ W.Δ) (fun _ C W _ ↦ by simp [variableChange_Δ])
+    fun φ W _ ↦ W.map_Δ _
 
 end TauCeti

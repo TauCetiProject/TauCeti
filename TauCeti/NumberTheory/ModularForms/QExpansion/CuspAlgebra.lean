@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # The algebra of periodic holomorphic functions meromorphic at the cusp
@@ -18,14 +18,14 @@ pole in `ℍ`, and the inverse of a meromorphic germ is meromorphic. So an algeb
 equations and inequations between such functions, for instance an elliptic curve, is an object over
 this algebra as soon as it is one at every point of `ℍ`.
 
-Weak forms on `Γ(N)`, of any weight, lie in the algebra at period `N`
-(`TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra`).
+For an example, see `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra`: weak forms on
+`Γ(N)`, of any weight, lie in the algebra at period `N`.
 -/
 
 public section
 
-open UpperHalfPlane ModularForm Function
-open scoped Manifold MatrixGroups
+open UpperHalfPlane Function
+open scoped Manifold
 
 namespace TauCeti.UpperHalfPlane
 
@@ -59,7 +59,7 @@ theorem eval_apply (τ : ℍ) (f : periodicCuspMeromorphicSubalgebra h) : eval �
 /-- An element is determined by its values. -/
 theorem ext_eval {f g : periodicCuspMeromorphicSubalgebra h}
     (H : ∀ τ, eval τ f = eval τ g) : f = g :=
-  Subtype.ext (funext H)
+  Subtype.ext (funext fun τ ↦ by simpa using H τ)
 
 /-- **The units are the functions without zeros on `ℍ`.** -/
 theorem isUnit_iff {f : periodicCuspMeromorphicSubalgebra h} : IsUnit f ↔ ∀ τ, eval τ f ≠ 0 := by
@@ -75,15 +75,3 @@ instance : IsReduced (periodicCuspMeromorphicSubalgebra h) :=
 end periodicCuspMeromorphicSubalgebra
 
 end TauCeti.UpperHalfPlane
-
-namespace TauCeti
-
-open TauCeti.UpperHalfPlane
-
-/-- A weak form on `Γ(N)`, of any weight, lies in the algebra at period `N`. -/
-theorem IsWeakForm.mem_periodicCuspMeromorphicSubalgebra {N : ℕ} {k : ℤ} {f : ℍ → ℂ}
-    (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) : f ∈ periodicCuspMeromorphicSubalgebra N :=
-  UpperHalfPlane.mem_periodicCuspMeromorphicSubalgebra.mpr
-    ⟨hf.mdifferentiable, hf.periodic_level, hf.meromorphicAt_cuspFunction_level⟩
-
-end TauCeti

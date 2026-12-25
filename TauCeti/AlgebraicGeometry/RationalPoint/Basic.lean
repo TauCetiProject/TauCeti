@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.ResidueDegree
-import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -290,7 +290,7 @@ section Over
 
 /-! ### Sections as morphisms from the unit of the slice category -/
 
-open Limits MonoidalCategory
+open MonoidalCategory
 
 variable {G H : Over S}
 
@@ -316,17 +316,10 @@ theorem left_apply_eq_iff_comp_eq (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
 theorem eq_iff_forall_left_apply_eq [IsReduced S] {x y : 𝟙_ (Over S) ⟶ G} :
     x = y ↔ ∀ s : S, x.left s = y.left s := by
   refine ⟨fun h _ ↦ by rw [h], fun h ↦ ?_⟩
-  -- the equalizer of `x` and `y` is a surjective immersion into the reduced scheme `S`
-  let f : S ⟶ G.left := x.left
-  let g : S ⟶ G.left := y.left
-  have : Surjective (equalizer.ι f g) := ⟨fun s ↦
-    ⟨equalizer.lift (S.fromSpecResidueField s)
-      (congrArg Over.Hom.left ((left_apply_eq_iff_comp_eq x y s).mp (h s))) default, by
-        rw [← Scheme.Hom.comp_apply, equalizer.lift_ι, Scheme.fromSpecResidueField_apply]⟩⟩
-  have : IsClosedImmersion (equalizer.ι f g) := IsClosedImmersion.iff_isPreimmersion.mpr
-    ⟨inferInstance, by simp [(equalizer.ι f g).surjective.range_eq]⟩
-  have := isIso_of_isClosedImmersion_of_surjective (equalizer.ι f g)
-  exact Over.OverMorphism.ext ((cancel_epi (equalizer.ι f g)).mp (equalizer.condition f g))
+  -- `x.left` and `y.left` start at `(𝟙_ (Over S)).left`, which is `S` by definition of the slice
+  -- category
+  exact Over.OverMorphism.ext (ext_of_forall_fromSpecResidueField_eq (X := S) fun s ↦
+    congrArg Over.Hom.left ((left_apply_eq_iff_comp_eq x y s).mp (h s)))
 
 /-- Two sections meet at `s` exactly when their images under a monomorphism over `S` do. -/
 theorem comp_left_apply_eq_iff_of_mono (f : G ⟶ H) [Mono f] (x y : 𝟙_ (Over S) ⟶ G) (s : S) :

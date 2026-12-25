@@ -118,6 +118,14 @@ theorem _root_.IsPrimitiveRoot.isPrimitiveSection {ζ : K} (hζ : IsPrimitiveRoo
   rw [isPrimitiveSection_iff_isPrimitiveRoot, MulEquiv.apply_symm_apply]
   exact IsPrimitiveRoot.coe_units_iff.mp hζ
 
+/-- If `μ_N` has a primitive section over the spectrum of a field `K`, then `N` is nonzero in
+`K`. -/
+theorem IsPrimitiveSection.natCast_ne_zero
+    {ζ : 𝟙_ (Over (Spec (.of K))) ⟶ (mu (Spec (.of K)) N).X} (hζ : IsPrimitiveSection ζ) :
+    (N : K) ≠ 0 :=
+  (IsPrimitiveRoot.coe_units_iff.mpr <|
+    isPrimitiveSection_iff_isPrimitiveRoot.mp hζ).neZero'.out
+
 end Field
 
 /-! ### The splitting by the powers of a primitive section -/
@@ -146,8 +154,7 @@ include hζ
 
 /-- A scheme carrying a primitive section of `μ_N` has `N` nonzero in every residue field. -/
 theorem natCast_residueField_ne_zero (s : S) : (N : S.residueField s) ≠ 0 :=
-  (IsPrimitiveRoot.coe_units_iff.mpr <| isPrimitiveSection_iff_isPrimitiveRoot.mp
-    (hζ.pullback (S.fromSpecResidueField s))).neZero'.out
+  (hζ.pullback (S.fromSpecResidueField s)).natCast_ne_zero
 
 /-- `μ_N` is étale over a scheme carrying a primitive section. -/
 theorem etale_mu_hom : Etale (mu S N).X.hom := by
