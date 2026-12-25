@@ -33,6 +33,8 @@ invariant under conjugation by `G`, so the reductive homomorphisms form a `ConjA
 * `TauCeti.isReductiveRep_congr_range`: reductivity depends only on the image.
 * `TauCeti.isReductiveRep_comp_iff_of_surjective`: invariance under precomposition with
   surjections.
+* `TauCeti.isReductiveRep_mulAut_smul_iff`: precomposition with an automorphism preserves and
+  reflects reductivity.
 * `TauCeti.isReductiveRep_of_isCocomm`: every homomorphism to a commutative group is reductive.
 
 ## References
@@ -77,6 +79,13 @@ theorem isReductiveRep_comp_iff_of_surjective {f : Γ' →* Γ} (hf : Function.S
 theorem isReductiveRep_comp_mulEquiv_iff (e : Γ' ≃* Γ) {ρ : Γ →* G} :
     IsReductiveRep G (ρ.comp (e : Γ' →* Γ)) ↔ IsReductiveRep G ρ :=
   isReductiveRep_comp_iff_of_surjective e.surjective
+
+/-- **Automorphisms of the source preserve and reflect reductivity.** -/
+@[simp]
+theorem isReductiveRep_mulAut_smul_iff (φ : MulAut Γ) {ρ : Γ →* G} :
+    IsReductiveRep G (φ • ρ) ↔ IsReductiveRep G ρ := by
+  rw [MonoidHom.mulAut_smul_def]
+  exact isReductiveRep_comp_iff_of_surjective φ.symm.surjective
 
 /-- A homomorphism is reductive exactly when the inclusion of its image is. -/
 theorem isReductiveRep_subtype_range_iff {ρ : Γ →* G} :
@@ -140,6 +149,26 @@ def reductiveHoms : SubMulAction (ConjAct G) (Γ →* G) where
 @[simp]
 theorem mem_reductiveHoms {ρ : Γ →* G} : ρ ∈ reductiveHoms Γ G ↔ IsReductiveRep G ρ :=
   .rfl
+
+/-- Automorphisms of `Γ` act on the reductive homomorphisms by `φ • ρ = ρ ∘ φ⁻¹`. -/
+noncomputable instance instMulActionMulAutReductiveHoms :
+    MulAction (MulAut Γ) (reductiveHoms Γ G) where
+  smul φ ρ := ⟨φ • (ρ : Γ →* G), mem_reductiveHoms.2 <|
+    (isReductiveRep_mulAut_smul_iff φ).2 (mem_reductiveHoms.1 ρ.property)⟩
+  one_smul ρ := Subtype.ext (one_smul (MulAut Γ) (ρ : Γ →* G))
+  mul_smul φ ψ ρ := Subtype.ext (mul_smul φ ψ (ρ : Γ →* G))
+
+@[simp]
+theorem coe_mulAut_smul_reductiveHoms (φ : MulAut Γ) (ρ : reductiveHoms Γ G) :
+    ((φ • ρ : reductiveHoms Γ G) : Γ →* G) = φ • (ρ : Γ →* G) :=
+  (rfl)
+
+/-- Automorphisms of `Γ` commute with conjugation by `G` on the reductive homomorphisms. -/
+instance instSMulCommClassMulAutConjActReductiveHoms :
+    SMulCommClass (MulAut Γ) (ConjAct G) (reductiveHoms Γ G) where
+  smul_comm φ g ρ := Subtype.ext <| by
+    rw [coe_mulAut_smul_reductiveHoms, SubMulAction.val_smul, SubMulAction.val_smul,
+      coe_mulAut_smul_reductiveHoms, smul_comm]
 
 /-- Every homomorphism to the points of a commutative affine group lies in `reductiveHoms`. -/
 @[simp]
