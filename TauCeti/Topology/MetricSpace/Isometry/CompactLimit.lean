@@ -45,7 +45,7 @@ theorem isometry_of_tendsto_dist {l : Filter ι} [l.NeBot] {f : ι → A → B} 
 
 /-- Uniformly vanishing distance distortion upgrades pointwise convergence
 to uniform convergence when the source is totally bounded. -/
-theorem tendstoUniformly_of_distortion_and_pointwise (hA : TotallyBounded (univ : Set A))
+theorem _root_.TotallyBounded.tendstoUniformly_of_distortion_and_pointwise (hA : TotallyBounded (univ : Set A))
     {l : Filter ι} {f : ι → A → B} {e : A → B}
     (hpoint : ∀ x, Tendsto (fun k ↦ f k x) l (𝓝 (e x)))
     (hdist : TendstoUniformly (fun k ↦ fun q : A × A ↦ dist (f k q.1) (f k q.2))
@@ -118,7 +118,7 @@ theorem exists_common_isometric_limits_preserving_cross_distances
   have hisom (i : ι) : Isometry (e i) :=
     isometry_of_tendsto_dist (hpoint i) fun x y ↦ ((hdiag i).tendsto_at (x, y)).mono_left hU
   have huniform (i : ι) : TendstoUniformly (fun k ↦ f k i) (e i) (U : Filter κ) := by
-    apply tendstoUniformly_of_distortion_and_pointwise isCompact_univ.totallyBounded (hpoint i)
+    apply isCompact_univ.totallyBounded.tendstoUniformly_of_distortion_and_pointwise (hpoint i)
     rw [Metric.tendstoUniformly_iff]
     exact fun ε hε ↦ hU (Metric.tendstoUniformly_iff.mp (hdiag i) ε hε)
   refine ⟨U, hU, e, hisom, huniform, ?_, ?_⟩
