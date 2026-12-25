@@ -29,6 +29,8 @@ of `Spec R` at which `ΨSqₘ(x)` vanishes.
 * `WeierstrassCurve.toEllipticCurveGeomPointsMulEquiv_affineSection`: over a field, it is the point
   `(x, y)`.
 * `WeierstrassCurve.affineSection_inv`: its inverse is `[x : -y - a₁x - a₃ : 1]`.
+* `WeierstrassCurve.affineSection_left_apply_eq_iff`: two sections given by coordinates meet over
+  the points of `Spec R` at which their coordinates are congruent.
 * `WeierstrassCurve.affineSection_zpow_left`: its multiples, on the projective model.
 * `WeierstrassCurve.affineSection_zpow_left_apply_eq_zero_iff`: where its multiples meet the zero
   section.
@@ -69,6 +71,17 @@ theorem affineSection_inj {x' y' : R} {h : W.toAffine.Equation x y}
     W.affineSection h = W.affineSection h' ↔ x = x' ∧ y = y' := by
   rw [Over.OverMorphism.ext_iff, affineSection_left, affineSection_left, cancel_mono,
     projModelAffinePoint_inj]
+
+/-- **Where two sections given by coordinates meet**: the sections `[x : y : 1]` and `[x' : y' : 1]`
+have the same value at a prime `s` of `R` exactly when `x ≡ x'` and `y ≡ y'` modulo `s`. -/
+theorem affineSection_left_apply_eq_iff {x' y' : R} (h : W.toAffine.Equation x y)
+    (h' : W.toAffine.Equation x' y') (s : Spec (.of R)) :
+    (W.affineSection h).left s = (W.affineSection h').left s ↔
+      x - x' ∈ s.asIdeal ∧ y - y' ∈ s.asIdeal := by
+  have hinj : Function.Injective (toEllipticCurveGeomIso W).inv :=
+    (toEllipticCurveGeomIso W).inv.homeomorph.injective
+  rw [affineSection_left, affineSection_left, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
+  exact hinj.eq_iff.trans (W.projModelAffinePoint_apply_eq_iff h h' s)
 
 /-- **Base change of a section given by coordinates**: along `f : R →+* R'`, the section
 `[x : y : 1]` of the curve of `W` pulls back to the section `[f x : f y : 1]` of the curve of

@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Flat
-import TauCeti.AlgebraicGeometry.IdealSheaf.SupportInf
+import TauCeti.AlgebraicGeometry.IdealSheaf.Support.Inf
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.QuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected

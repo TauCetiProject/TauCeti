@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.GoodReduction.Subscheme
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
+import TauCeti.AlgebraicGeometry.IdealSheaf.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.QuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.UnionOfSections
@@ -48,23 +49,6 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X S Xη η : Scheme.{u}} {p : X ⟶ S} {ι : Xη ⟶ X} {j : η ⟶ S}
   {σ τ : S ⟶ X} {a b : η ⟶ Xη}
-
-/-- The closure of a point that extends to a section is contained in the section. -/
-theorem ker_le_map_ker_of_comp_eq (ha : a ≫ ι = j ≫ σ) : σ.ker ≤ a.ker.map ι := by
-  rw [← Scheme.Hom.ker_comp, ha]
-  exact Scheme.Hom.le_ker_comp j σ
-
-/-- **The closure of a point that extends to a section is the section.** Here `j : η ⟶ S` is
-scheme-theoretically dominant, such as the generic point of an integral scheme. -/
-theorem map_ker_eq_ker_of_comp_eq [IsSchemeTheoreticallyDominant j]
-    (ha : a ≫ ι = j ≫ σ) : a.ker.map ι = σ.ker := by
-  rw [← Scheme.Hom.ker_comp, ha, Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant]
-
-/-- The closure of a pair of points that extend to sections is the union of the two sections. -/
-theorem map_ker_inf_ker_eq [IsSchemeTheoreticallyDominant j]
-    (ha : a ≫ ι = j ≫ σ) (hb : b ≫ ι = j ≫ τ) :
-    (a.ker ⊓ b.ker).map ι = σ.ker ⊓ τ.ker := by
-  rw [map_inf, map_ker_eq_ker_of_comp_eq ha, map_ker_eq_ker_of_comp_eq hb]
 
 /-- **Good reduction of a pair of points.** Let `a` and `b` be points of the generic fibre of a
 separated `p : X ⟶ S` over an integral scheme, extending to different sections `σ` and `τ`. The

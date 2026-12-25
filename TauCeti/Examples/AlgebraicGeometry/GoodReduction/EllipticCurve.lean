@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.WorkedExamples
 public import TauCeti.AlgebraicGeometry.GoodReduction.EllipticCurve
 import Mathlib.Tactic.NormNum
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 import TauCeti.AlgebraicGeometry.GoodReduction.Sections
 
 /-!
@@ -64,7 +65,7 @@ omit [Fact (IsUnit (37 : R))] in
 theorem equation_zero_neg_one : (curve R).toAffine.Equation 0 (-1) :=
   (equation_curve37a1_iff 0 (-1)).mpr (by ring)
 
-variable [IsDomain R] [IsNoetherianRing R] [Algebra R ℚ] [IsFractionRing R ℚ]
+variable [IsNoetherianRing R] [Algebra R ℚ] [IsFractionRing R ℚ]
 
 /-- The inclusion of the generic fibre `E` into the elliptic curve over `R`. -/
 noncomputable abbrev genericFiberι :
@@ -73,7 +74,7 @@ noncomputable abbrev genericFiberι :
   (toEllipticCurveGeomIso ((curve R).map (algebraMap R ℚ))).hom ≫
     (curve R).projModelBaseChange (algebraMap R ℚ) ≫ (toEllipticCurveGeomIso (curve R)).inv
 
-omit [Fact (IsUnit (37 : R))] [IsDomain R] [IsNoetherianRing R] [IsFractionRing R ℚ] in
+omit [Fact (IsUnit (37 : R))] [IsNoetherianRing R] [IsFractionRing R ℚ] in
 /-- An equation for `E` over `ℚ`, written on the base change of the curve over `R`. -/
 theorem equation_iff_rat {x y : ℚ} :
     ((curve R).map (algebraMap R ℚ)).toAffine.Equation x y ↔ y ^ 2 + y = x ^ 3 - x := by
@@ -91,6 +92,7 @@ theorem hasGoodReduction_pair :
     ((ratPoint R (x := 0) (y := 0) (by norm_num)).left.ker ⊓
       (ratPoint R (x := 0) (y := -1) (by norm_num)).left.ker).HasGoodReduction
         (curve R).toEllipticCurveGeom.structureMap (genericFiberι R) := by
+  have : IsDomain R := (IsFractionRing.injective R ℚ).isDomain (algebraMap R ℚ)
   refine Scheme.IdealSheafData.hasGoodReduction_iff_forall_hasGoodReductionAt.mpr fun s ↦ ?_
   have key := (hasGoodReductionAt_ker_affineSection_inf_ker_affineSection_iff (curve R)
     (algebraMap R ℚ) (IsFractionRing.injective R ℚ) (equation_zero_zero R)
@@ -120,7 +122,7 @@ theorem etale_closure_pair :
   · simpa only [map_zero, map_neg, map_one] using e (equation_zero_neg_one R)
 
 /-- The point `P = (0, 0)` of the elliptic curve over `R`. -/
-noncomputable def basePoint :
+noncomputable abbrev basePoint :
     𝟙_ (Over (Spec (.of R))) ⟶ Over.mk (curve R).toEllipticCurveGeom.structureMap :=
   (curve R).affineSection (equation_zero_zero R)
 
@@ -154,7 +156,7 @@ theorem five_nsmul_zero_zero {V : WeierstrassCurve ℚ} (hV : V = curve ℚ)
   rw [← e₅, ← e₄, ← e₂]
   abel
 
-omit [IsDomain R] [IsNoetherianRing R] [IsFractionRing R ℚ] in
+omit [IsNoetherianRing R] [IsFractionRing R ℚ] in
 /-- The base change to `ℚ` of `5P` is the point `(1/4, -5/8)`. -/
 theorem pointsPullback_basePoint_pow_five :
     EllipticCurveGeom.pointsPullback
@@ -174,7 +176,7 @@ theorem pointsPullback_basePoint_pow_five :
     toEllipticCurveGeomPointsMulEquiv_affineSection V h₅, ← ofAdd_nsmul,
     five_nsmul_zero_zero (map_curve _)]
 
-omit [IsDomain R] [IsNoetherianRing R] [IsFractionRing R ℚ] in
+omit [IsNoetherianRing R] [IsFractionRing R ℚ] in
 /-- The inverse of `(1/4, -5/8)` is `(1/4, -3/8)`. -/
 theorem ratPoint_inv :
     (ratPoint R (x := 1 / 4) (y := -5 / 8) (by norm_num))⁻¹ =
@@ -182,7 +184,7 @@ theorem ratPoint_inv :
   rw [ratPoint, affineSection_inv, affineSection_inj]
   norm_num [map_curve, curve_eq]
 
-omit [IsDomain R] [IsNoetherianRing R] [Algebra R ℚ] [IsFractionRing R ℚ] in
+omit [IsNoetherianRing R] [Algebra R ℚ] [IsFractionRing R ℚ] in
 /-- **The multiple `5P` meets the zero section at every prime containing `2`.** -/
 theorem basePoint_pow_five_left_apply_eq_zero {s : Spec (.of R)} (hs : (2 : R) ∈ s.asIdeal) :
     (basePoint R ^ 5).left s = (curve R).toEllipticCurveGeom.zero s := by
@@ -201,6 +203,7 @@ theorem not_hasGoodReductionAt_fivefold {s : Spec (.of R)} (hs : (2 : R) ∈ s.a
     ¬((ratPoint R (x := 1 / 4) (y := -5 / 8) (by norm_num)).left.ker ⊓
       (ratPoint R (x := 1 / 4) (y := -3 / 8) (by norm_num)).left.ker).HasGoodReductionAt
         (curve R).toEllipticCurveGeom.structureMap (genericFiberι R) s := by
+  have : IsDomain R := (IsFractionRing.injective R ℚ).isDomain (algebraMap R ℚ)
   have : IsSchemeTheoreticallyDominant (Spec.map (CommRingCat.ofHom (algebraMap R ℚ))) :=
     (isSchemeTheoreticallyDominant_SpecMap_iff _).mpr (IsFractionRing.injective R ℚ)
   have hinv := ratPoint_inv R
