@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansi
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Calculus.Taylor.Integral
+import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -35,6 +36,10 @@ For a probability measure `μ` other than the point mass at `0`, it follows that
 cannot be of an order `|t| ^ α` with `α > 2`; it cannot be of an order with `α ≤ 0` either, by
 continuity at `0` (`TauCeti.mem_Ioc_of_tendsto_one_sub_charFun_div`).
 
+In the other direction, an absolute moment of order `p ∈ [0, 1]` of a measure `μ` gives
+the bound `‖charFun μ t - μ(ℝ)‖ ≤ 2 |t| ^ p ∫ |x| ^ p dμ`
+(`MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow`).
+
 For higher orders, if `μ` has a moment of order `2k`, the finite measure `x ^ (2k) • μ` has the
 characteristic function `(-1) ^ k iteratedDeriv (2k) (charFun μ)`, the `2k`-th derivative of
 `charFun μ` up to sign (`MeasureTheory.iteratedDeriv_charFun`), which is `C²` at `0` when
@@ -43,6 +48,8 @@ induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
 
 ## Main statements
 
+* `MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow`: the modulus of continuity
+  at `0` given by an absolute moment of order `p ≤ 1`.
 * `TauCeti.lintegral_ofReal_sq_le_liminf_charFun`: Fatou's bound for the second moment.
 * `TauCeti.memLp_two_iff_isBigO_sub_re_charFun`: `μ` has a second moment if and only if
   `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`.
@@ -68,6 +75,35 @@ open scoped ENNReal Topology Nat
 namespace TauCeti
 
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
+
+omit [IsFiniteMeasure μ] in
+/-- **Absolute moments of order at most `1` and the characteristic function.** If a measure `μ` on
+`ℝ` has an absolute moment of order `p`, where `0 ≤ p ≤ 1`, then
+`‖charFun μ t - μ(ℝ)‖ ≤ 2 |t| ^ p ∫ |x| ^ p dμ` for every `t`, where `μ(ℝ)` is read as `0` if it is
+infinite; the characteristic function is then `0` as well. -/
+theorem _root_.MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow {p : ℝ} (hp0 : 0 ≤ p)
+    (hp1 : p ≤ 1) (hint : Integrable (fun x ↦ |x| ^ p) μ) (t : ℝ) :
+    ‖charFun μ t - μ.real univ‖ ≤ 2 * |t| ^ p * ∫ x, |x| ^ p ∂μ := by
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · -- The exponential has modulus one, so it is not integrable.
+    have hnot : ¬Integrable (fun x : ℝ ↦ cexp (t * x * I)) μ := fun h ↦ hμ <| by
+      have h1 : Integrable (fun _ : ℝ ↦ (1 : ℝ)) μ := h.norm.congr <| .of_forall fun x ↦ by
+        simp [Complex.norm_exp]
+      exact (integrable_const_iff.1 h1).resolve_left one_ne_zero
+    rw [charFun_apply_real, integral_undef hnot, measureReal_def,
+      not_ne_iff.1 fun h ↦ hμ ⟨h.lt_top⟩]
+    simpa using mul_nonneg (by positivity : 0 ≤ 2 * |t| ^ p)
+      (integral_nonneg fun x ↦ by positivity : 0 ≤ ∫ x, |x| ^ p ∂μ)
+  have hexp : Integrable (fun x : ℝ ↦ cexp (t * x * I)) μ := by
+    simpa [mul_comm] using integrable_exp_inner_mul_I (μ := μ) t
+  have h : charFun μ t - μ.real univ = ∫ x, (cexp (t * x * I) - 1) ∂μ := by
+    rw [integral_sub hexp (integrable_const _), ← charFun_apply_real]
+    simp
+  rw [h, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hint.const_mul _) (.of_forall fun x ↦ ?_)
+  have hx := (t * x).norm_exp_ofReal_mul_I_sub_one_le_rpow hp0 hp1
+  rwa [abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _), ofReal_mul, ← mul_assoc] at hx
 
 /-- **Fatou's bound for the second moment.** For a finite measure `μ` on `ℝ`, the second moment
 of `μ` is at most the `liminf` of `2 (μ(ℝ) - Re (charFun μ t)) / t²` as `t → 0` with `t ≠ 0`. -/

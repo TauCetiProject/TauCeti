@@ -40,6 +40,8 @@ topological monoid.
   eventually along `l`, `g - C₂ ≤ f ≤ g + C₁` for constants `C₁` and `C₂`, then `f / g` tends
   to `1`. No property of the denominator beyond divergence is used: the additive error washes
   out because `g` blows up.
+* `TauCeti.abs_le_one_of_tendsto_mul_one_add_of_tendsto_mul_one_sub` — if `K (1 + β)` and
+  `K (1 - β)`, with `K > 0`, are limits of eventually nonnegative functions, then `|β| ≤ 1`.
 * `Filter.Tendsto.add_const_div_atTop` — if `f / g` tends to `b` and `g` to `atTop`, then
   `(f + c) / g` tends to `b` for every constant `c`.
 * `TauCeti.tendsto_inv_pow_sub_nhdsGT_iff`, `TauCeti.tendsto_inv_pow_sub_nhdsLT_iff` —
@@ -139,6 +141,17 @@ theorem tendsto_mul_const_nhdsGT_zero {𝕜 : Type*} [MulZeroClass 𝕜] [Preord
     [TopologicalSpace 𝕜] [SeparatelyContinuousMul 𝕜] (c : 𝕜) :
     Tendsto (fun r : 𝕜 ↦ r * c) (𝓝[>] 0) (𝓝 0) :=
   ((continuous_mul_const c).tendsto' 0 0 (zero_mul c)).mono_left nhdsWithin_le_nhds
+
+/-- If two eventually nonnegative functions tend to `K (1 + β)` and `K (1 - β)`, with `K > 0`, then
+`|β| ≤ 1`. -/
+theorem abs_le_one_of_tendsto_mul_one_add_of_tendsto_mul_one_sub {𝕜 α : Type*} [Field 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ClosedIciTopology 𝕜]
+    {l : Filter α} [l.NeBot] {f g : α → 𝕜} {K β : 𝕜} (hK : 0 < K) (hf : ∀ᶠ x in l, 0 ≤ f x)
+    (hg : ∀ᶠ x in l, 0 ≤ g x) (hf' : Tendsto f l (𝓝 (K * (1 + β))))
+    (hg' : Tendsto g l (𝓝 (K * (1 - β)))) : |β| ≤ 1 := by
+  have h1 := nonneg_of_mul_nonneg_right (ge_of_tendsto hf' hf) hK
+  have h2 := nonneg_of_mul_nonneg_right (ge_of_tendsto hg' hg) hK
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 section InvPow
 

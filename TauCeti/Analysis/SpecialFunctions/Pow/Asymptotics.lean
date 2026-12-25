@@ -20,7 +20,8 @@ import Mathlib.Analysis.SpecificLimits.Normed
 
 If `x ^ α * f x` tends to `C` at positive infinity, then `x ^ α * f (c * x)` tends to
 `C / c ^ α` for `c > 0`, and a fixed translation of `f` preserves the constant `C`.
-For a positive exponent, a finite power-law limit also implies that `f` tends to zero.
+For a positive exponent, a finite power-law limit also implies that `f` tends to zero, and that
+`t * f (x * t ^ (1 / α))` tends to `C * x ^ (-α)` as `t → ∞`, for every `x > 0`.
 These facts transfer power-law tail constants between proportional or translated thresholds.
 
 ## Comparison with `exp ‖s‖ ^ b` at infinity
@@ -201,6 +202,19 @@ theorem Filter.Tendsto.tendsto_zero_of_rpow_mul {f : ℝ → ℝ} {α C : ℝ}
   filter_upwards [eventually_gt_atTop 0] with x hx
   rw [Real.rpow_neg hx.le]
   field_simp [(Real.rpow_pos_of_pos hx α).ne']
+
+/-- **Power laws at the scale `t ^ (1 / α)`.** If `x ^ α * f x → c` as `x → ∞`, where `α > 0`,
+then `t * f (x * t ^ (1 / α)) → c * x ^ (-α)` as `t → ∞`, for every `x > 0`. -/
+theorem Filter.Tendsto.mul_comp_mul_rpow_inv {f : ℝ → ℝ} {α c : ℝ}
+    (h : Tendsto (fun x : ℝ ↦ x ^ α * f x) atTop (𝓝 c)) (hα : 0 < α) {x : ℝ} (hx : 0 < x) :
+    Tendsto (fun t : ℝ ↦ t * f (x * t ^ α⁻¹)) atTop (𝓝 (c * x ^ (-α))) := by
+  have ha : Tendsto (fun t : ℝ ↦ x * t ^ α⁻¹) atTop atTop :=
+    (tendsto_rpow_atTop (inv_pos.2 hα)).const_mul_atTop hx
+  refine ((h.comp ha).mul_const (x ^ (-α))).congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  rw [Function.comp_apply, mul_rpow hx.le (by positivity), rpow_inv_rpow ht hα.ne',
+    rpow_neg hx.le]
+  field_simp
 
 /-- A fixed translation of a real function preserves its finite power-law constant at infinity,
 for any real exponent. -/

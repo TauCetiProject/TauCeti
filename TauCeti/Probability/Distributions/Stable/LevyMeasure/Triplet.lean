@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Stable.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Affine
+public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
+import TauCeti.Analysis.SpecialFunctions.ExpIntegral.CompensatedSine
 
 /-!
 # The Lévy–Khintchine triplet of a stable law
@@ -18,6 +20,10 @@ truncation `x 1_{|x| ≤ 1}`; the drift `∫ (x 1_{|x| ≤ 1} - sin x) dν` acco
 The law of scale `s > 0` and location `m` is the image of the standard one under `x ↦ s x + m`, and
 its triplet is the image triplet.
 
+At index one the drift is explicit: for `stableMeasure 1 β s m` it is
+`m + (2 / π) β s (γ - 1 - log s)`, with `γ` Euler's constant. The logarithm comes from the change of
+truncation level under a dilation, which at index one is not absorbed by a power of `s`.
+
 At `α = 2` the law is normal and its triplet is given by `TauCeti.hasLevyTriplet_gaussianReal`.
 
 ## Main definitions
@@ -28,6 +34,7 @@ At `α = 2` the law is normal and its triplet is given by `TauCeti.hasLevyTriple
 
 * `TauCeti.Probability.exponent_stableLevyTriplet`: its exponent is `stableCharacteristicExponent`.
 * `TauCeti.Probability.hasLevyTriplet_stableMeasure`: the triplet of `stableMeasure α β s m`.
+* `TauCeti.Probability.mapAffine_stableLevyTriplet_one_drift`: its drift for `α = 1`.
 
 ## References
 
@@ -129,5 +136,51 @@ theorem hasLevyTriplet_stableMeasure (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) {
   hasLevyTriplet_iff.2 fun t ↦ by
     rw [charFun_stableMeasure (Ioo_subset_Ioc_self hα) hβ, LevyTriplet.exponent_mapAffine,
       exponent_stableLevyTriplet hα hβ, add_comm, Complex.ofReal_mul]
+
+/-! ### The drift at index one -/
+
+/-- At index one, the integral of the difference `x 1_{|x| ≤ c} - sin x` of two compensators against
+the stable Lévy measure of skewness `β` is `(2 / π) β (γ - 1 + log c)`, for `c > 0`. -/
+theorem integral_truncate_sub_sin_stableLevyMeasure_one (hβ : |β| ≤ 1) {c : ℝ} (hc : 0 < c) :
+    ∫ x, truncate c x - sin x ∂stableLevyMeasure 1 β =
+      2 / π * β * (eulerMascheroniConstant - 1 + log c) := by
+  have hpos (x : ℝ) (hx : x ∈ Ioi 0) (y : ℝ) : x ^ (-((1 : ℝ) + 1)) • y = y / x ^ 2 := by
+    rw [rpow_neg (le_of_lt hx), one_add_one_eq_two, rpow_two, smul_eq_mul, inv_mul_eq_div]
+  have hint : Integrable (fun x ↦ truncate c x - sin x) (stableLevyMeasure 1 β) := by
+    simpa using integrable_truncate_sub_sin (stableLevyTriplet 1 β).lintegral_min_lt_top hc
+  have hneg : ∫ x in Ioi (0 : ℝ), x ^ (-((1 : ℝ) + 1)) • (truncate c (-x) - sin (-x)) =
+      -(eulerMascheroniConstant - 1 + log c) := by
+    rw [← integral_Ioi_truncate_sub_sin_div_sq hc, ← integral_neg]
+    refine setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
+    simp only [hpos x hx, truncate_neg, sin_neg]
+    ring
+  rw [integral_stableLevyMeasure_eq ⟨one_pos, one_lt_two⟩ hβ hint, hneg,
+    setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ hpos x hx _,
+    integral_Ioi_truncate_sub_sin_div_sq hc]
+  have hΓ : Gamma (1 + 1) = 1 := by rw [one_add_one_eq_two, Gamma_two]
+  rw [hΓ, mul_one, sin_pi_div_two]
+  simp only [smul_eq_mul]
+  ring
+
+/-- **The drift of a stable law of index one.** For `|β| ≤ 1` and `s ≠ 0`, the triplet of
+`stableMeasure 1 β s m` has drift `m + (2 / π) β s (γ - 1 - log s)`, where `γ` is Euler's constant.
+Without skewness the drift is the location `m`. -/
+theorem mapAffine_stableLevyTriplet_one_drift (hβ : |β| ≤ 1) {s : ℝ≥0} (hs : s ≠ 0) (m : ℝ) :
+    ((stableLevyTriplet 1 β).mapAffine (NNReal.coe_ne_zero.2 hs) m).drift =
+      m + 2 / π * β * s * (eulerMascheroniConstant - 1 - log s) := by
+  have hs' : (0 : ℝ) < s := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hs)
+  have hint1 : Integrable (fun x ↦ truncate 1 x - sin x) (stableLevyMeasure 1 β) := by
+    simpa using integrable_truncate_sub_sin (stableLevyTriplet 1 β).lintegral_min_lt_top one_pos
+  have hint2 : Integrable (fun x ↦ x * ((Icc (-(s : ℝ)⁻¹) (s : ℝ)⁻¹).indicator 1 x -
+      (Icc (-1) 1).indicator 1 x)) (stableLevyMeasure 1 β) := by
+    simpa using integrable_mul_indicator_sub_indicator
+      (stableLevyTriplet 1 β).lintegral_min_lt_top (inv_pos.2 hs')
+  rw [LevyTriplet.mapAffine_drift, stableLevyTriplet_drift, stableLevyTriplet_levyMeasure,
+    abs_of_pos hs', add_right_comm, ← mul_add, ← integral_add hint1 hint2]
+  have (x : ℝ) : truncate 1 x - sin x + (truncate (s : ℝ)⁻¹ x - truncate 1 x) =
+      truncate (s : ℝ)⁻¹ x - sin x := by ring
+  simp only [← truncate_sub_truncate, this]
+  rw [integral_truncate_sub_sin_stableLevyMeasure_one hβ (inv_pos.2 hs'), log_inv]
+  ring
 
 end TauCeti.Probability

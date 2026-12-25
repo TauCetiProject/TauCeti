@@ -23,6 +23,10 @@ and
 
 `Gamma α * sin (π * α / 2) / π * (1 - β)`.
 
+The constant `Gamma α * sin (π * α / 2) / π` is `TauCeti.Probability.stableTailConstant α`, and is
+`1 / π` for `α = 1`. For the image of the intensity under `x ↦ s x`, `s > 0`, both tail masses are
+multiplied by `s ^ α`.
+
 ## References
 
 * J. P. Nolan, *Univariate Stable Distributions: Models for Heavy Tailed Data*, Springer,
@@ -55,6 +59,11 @@ theorem stableTailConstant_pos (hα : α ∈ Ioo 0 2) : 0 < stableTailConstant �
   apply sin_pos_of_pos_of_lt_pi
   · exact div_pos (mul_pos pi_pos hα.1) (by norm_num)
   · nlinarith [pi_pos, hα.2]
+
+/-- The stable tail constant of shape `1` is `1 / π`. -/
+@[simp]
+theorem stableTailConstant_one : stableTailConstant 1 = π⁻¹ := by
+  simp [stableTailConstant_def]
 
 /-- The normalized right-tail mass of a stable Lévy measure is constant. -/
 theorem rpow_mul_toReal_stableLevyMeasure_Ioi (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1)
@@ -99,6 +108,24 @@ theorem measureReal_stableLevyMeasure_Iio (hα : α ∈ Ioo 0 2) (hβ : |β| ≤
     (stableLevyMeasure α β).real (Iio (-x)) = stableTailConstant α * (1 - β) * x ^ (-α) := by
   rw [measureReal_def, ← rpow_mul_toReal_stableLevyMeasure_Iio hα hβ hx, rpow_neg hx.le]
   field_simp
+
+/-- The right tail of the image of a stable Lévy measure under the dilation `x ↦ s x`, `s > 0`. -/
+theorem measureReal_map_mul_stableLevyMeasure_Ioi (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) {s x : ℝ}
+    (hs : 0 < s) (hx : 0 < x) :
+    ((stableLevyMeasure α β).map (s * ·)).real (Ioi x) =
+      stableTailConstant α * s ^ α * (1 + β) * x ^ (-α) := by
+  rw [map_const_mul_stableLevyMeasure α β hs, measureReal_ennreal_smul_apply,
+    measureReal_stableLevyMeasure_Ioi hα hβ hx, ENNReal.toReal_ofReal (by positivity)]
+  ring
+
+/-- The left tail of the image of a stable Lévy measure under the dilation `x ↦ s x`, `s > 0`. -/
+theorem measureReal_map_mul_stableLevyMeasure_Iio (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) {s x : ℝ}
+    (hs : 0 < s) (hx : 0 < x) :
+    ((stableLevyMeasure α β).map (s * ·)).real (Iio (-x)) =
+      stableTailConstant α * s ^ α * (1 - β) * x ^ (-α) := by
+  rw [map_const_mul_stableLevyMeasure α β hs, measureReal_ennreal_smul_apply,
+    measureReal_stableLevyMeasure_Iio hα hβ hx, ENNReal.toReal_ofReal (by positivity)]
+  ring
 
 /-- The right tail of a stable Lévy measure has its stable power-law constant at infinity. -/
 theorem tendsto_rpow_mul_toReal_stableLevyMeasure_Ioi (hα : α ∈ Ioo 0 2)

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
@@ -20,7 +20,9 @@ spelled out for the second-order remainder: it is at most `|x| ^ 3 / 6`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_le_sq`). The first is sharp as `x → 0`. The second has the
 right order of growth for large `|x|`, where the remainder is asymptotic to `x ^ 2 / 2`. In
 particular `(exp (t x I) - 1 - t x I) / x ^ 2 → -t ^ 2 / 2` as `x → 0`
-(`TauCeti.tendsto_exp_mul_I_sub_one_sub_div_sq`).
+(`TauCeti.tendsto_exp_mul_I_sub_one_sub_div_sq`). The remainder of order zero
+satisfies `‖exp (x * I) - 1‖ ≤ 2 * |x| ^ p` for every exponent `0 ≤ p ≤ 1`
+(`Real.norm_exp_ofReal_mul_I_sub_one_le_rpow`).
 
 For `|x| ≤ 1`, `exp (x * I)` also factors as `(1 + x * I) * exp (-x ^ 2 / 2)` up to `|x| ^ 3`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_one_add_mul_exp_le`), and that product has norm at most `1`
@@ -62,6 +64,17 @@ theorem norm_exp_ofReal_mul_I_sub_le_cube (x : ℝ) :
     ring
   rw [hs] at h
   simpa [Nat.factorial] using h
+
+/-- **The Hölder bound for `exp (x * I)` at `0`.** For every real `x` and every exponent
+`0 ≤ p ≤ 1`, `‖exp (x * I) - 1‖ ≤ 2 * |x| ^ p`. -/
+theorem _root_.Real.norm_exp_ofReal_mul_I_sub_one_le_rpow (x : ℝ) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp1 : p ≤ 1) :
+    ‖exp (x * I) - 1‖ ≤ 2 * |x| ^ p := by
+  rcases le_or_gt |x| 1 with hx | hx
+  · have h1 : ‖exp (x * I) - 1‖ ≤ |x| := by simpa using norm_exp_ofReal_mul_I_sub_sum_le 1 x
+    linarith [abs_nonneg x, Real.self_le_rpow_of_le_one (abs_nonneg x) hx hp1]
+  · have h1 : ‖exp (x * I) - 1‖ ≤ 1 + 1 := by simpa using norm_sub_le (exp (x * I)) 1
+    linarith [Real.one_le_rpow hx.le hp0]
 
 /-- The second-order Taylor remainder of `x ↦ exp (x * I)` is at most `x ^ 2`. -/
 theorem norm_exp_ofReal_mul_I_sub_le_sq (x : ℝ) :
