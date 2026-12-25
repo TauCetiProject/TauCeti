@@ -43,6 +43,7 @@ calculation obtained from the length-one projective resolutions of the two verte
   path-counting matrix is `[1, 0; 1, 1]`.
 * `TauCeti.Quiver.Kronecker.submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2`: the
   categorical Cartan matrix of the path algebra is `[1, 0; 1, 1]`.
+* `TauCeti.Quiver.Kronecker.det_cartanMatrixA2`: the Cartan matrix has determinant `1`.
 * `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_src` and
   `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_tgt`: the Cartan map sends `[P₁]` to
   `[S₁] + [S₂]` and `[P₂]` to `[S₂]`.
@@ -121,6 +122,14 @@ theorem submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2 (k : Type v) [
   rw [Matrix.submatrix_apply, PathAlgebra.cartanMatrix_vertexProjective_apply,
     ← dimVector_indecProjRep (k := k)]
   exact congrFun (congrFun (projectiveDimensionMatrix_eq_cartanMatrixA2 k) i) j
+
+omit A [Unique A] in
+/-- **The Cartan matrix of `1 ⟶ 2` has determinant `1`.** By
+`submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2` this explicit matrix is the categorical
+Cartan matrix of the path algebra. -/
+@[simp]
+theorem det_cartanMatrixA2 : cartanMatrixA2.det = 1 := by
+  simp [cartanMatrixA2, Matrix.det_fin_two_of]
 
 /-- The Cartan map of `1 ⟶ 2` sends the class of the source projective `P₁` to `[S₁] + [S₂]`. -/
 theorem cartanMap_vertexProjective_src (k : Type v) [Field k] :
