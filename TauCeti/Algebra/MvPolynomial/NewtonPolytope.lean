@@ -13,9 +13,9 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Data.Finsupp.ExponentVector
 import Mathlib.Algebra.CharP.Invertible
-import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Group.Pointwise.Set.Subsingleton
+import TauCeti.Algebra.MonoidAlgebra.ConvexHull
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.Ring.IsFormallyReal
@@ -47,11 +47,11 @@ commutative semiring without zero divisors, the Newton polytope of `f g` is the 
 those of `f` and `g`. The inclusion `⊆` holds over every commutative semiring
 (`MvPolynomial.newtonPolytope_mul_subset`). If `a` is an exponent of `f`, `b` is an exponent of
 `g` and `a + b` is an extreme point of the sum, the coefficient of `f g` at `a + b` is `f_a g_b`
-(`MvPolynomial.coeff_mul_of_mem_extremePoints`), which gives the reverse inclusion by the
-Krein-Milman theorem. A consequence is the segment criterion
-(`MvPolynomial.irreducible_of_newtonPolytope_eq_segment`): over a field, a polynomial is
-irreducible if no variable divides it and its Newton polytope is a segment between distinct
-exponent vectors whose only lattice points are its endpoints.
+(`MvPolynomial.coeff_mul_of_mem_extremePoints`), which gives the reverse inclusion. These are cases
+of results on additive monoid algebras, which also cover Laurent polynomials. A consequence is the
+segment criterion (`MvPolynomial.irreducible_of_newtonPolytope_eq_segment`): over a field, a
+polynomial is irreducible if no variable divides it and its Newton polytope is a segment between
+distinct exponent vectors whose only lattice points are its endpoints.
 
 ## Main definitions
 
@@ -167,13 +167,8 @@ theorem newtonPolytope_monomial {α : σ →₀ ℕ} {r : R} (hr : r ≠ 0) :
 commutative semiring. -/
 theorem newtonPolytope_mul_subset (f g : MvPolynomial σ R) :
     newtonPolytope (f * g) ⊆ newtonPolytope f + newtonPolytope g := by
-  classical
-  refine (newtonPolytope_subset_iff ((convex_newtonPolytope f).add (convex_newtonPolytope g))).2
-    fun α hα ↦ ?_
-  obtain ⟨a, ha, b, hb, rfl⟩ := Finset.mem_add.1 (support_mul f g hα)
-  rw [map_add]
-  exact Set.add_mem_add (exponentVector_mem_newtonPolytope ha)
-    (exponentVector_mem_newtonPolytope hb)
+  simpa only [newtonPolytope_def, finsupp_support_eq_support] using
+    AddMonoidAlgebra.convexHull_image_support_mul_subset exponentVector f g
 
 /-- **Coefficients at extreme points** (Schinzel, §1.10, Corollary 3, p. 89): if `a` and `b` are
 exponents of `f` and `g` and `a + b` is an extreme point of `New(f) + New(g)`, the coefficient of
@@ -182,14 +177,10 @@ theorem coeff_mul_of_mem_extremePoints {f g : MvPolynomial σ R} {a b : σ →�
     (ha : a ∈ f.support) (hb : b ∈ g.support)
     (h : exponentVector (a + b) ∈ (newtonPolytope f + newtonPolytope g).extremePoints ℝ) :
     (f * g).coeff (a + b) = f.coeff a * g.coeff b := by
-  rw [map_add] at h
-  -- Exponents `c` of `f` and `d` of `g` with `c + d = a + b` are `a` and `b`.
-  refine AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd fun c d hc hd he ↦ ?_
-  obtain ⟨h₁, h₂⟩ := eq_and_eq_of_add_eq_of_mem_extremePoints_add
-    (exponentVector_mem_newtonPolytope ha) (exponentVector_mem_newtonPolytope hb)
-    (exponentVector_mem_newtonPolytope hc) (exponentVector_mem_newtonPolytope hd) h
-    (by rw [← map_add, ← map_add, he])
-  exact ⟨exponentVector_injective h₁, exponentVector_injective h₂⟩
+  rw [newtonPolytope_def, newtonPolytope_def, ← finsupp_support_eq_support,
+    ← finsupp_support_eq_support] at h
+  rw [← finsupp_support_eq_support] at ha hb
+  exact AddMonoidAlgebra.coeff_mul_of_mem_extremePoints exponentVector_injective ha hb h
 
 /-- **Ostrowski's theorem** (Schinzel, §1.10, Theorem 18, p. 89, for Laurent polynomials over a
 field): over a commutative semiring without zero divisors, the Newton polytope of a product is the
@@ -197,24 +188,8 @@ Minkowski sum of the Newton polytopes. -/
 @[simp]
 theorem newtonPolytope_mul [NoZeroDivisors R] (f g : MvPolynomial σ R) :
     newtonPolytope (f * g) = newtonPolytope f + newtonPolytope g := by
-  refine (newtonPolytope_mul_subset f g).antisymm ?_
-  -- By the Krein–Milman theorem it suffices that every extreme point of `C(f) + C(g)` lies in the
-  -- closed convex set `C(f g)`.
-  rw [← closure_convexHull_extremePoints
-    ((isCompact_newtonPolytope f).add (isCompact_newtonPolytope g))
-    ((convex_newtonPolytope f).add (convex_newtonPolytope g))]
-  refine closure_minimal (convexHull_min (fun v hv ↦ ?_) (convex_newtonPolytope _))
-    (isClosed_newtonPolytope _)
-  -- An extreme point is `a + b` for exponents `a` of `f` and `b` of `g`, and the coefficient of
-  -- `f g` there is `f_a g_b ≠ 0`.
-  have hv' := hv
-  rw [newtonPolytope_def f, newtonPolytope_def g] at hv'
-  obtain ⟨⟨_, _⟩, ⟨⟨a, ha, rfl⟩, ⟨b, hb, rfl⟩, rfl⟩, -⟩ :=
-    existsUnique_add_of_mem_extremePoints hv'
-  rw [← map_add] at hv ⊢
-  refine exponentVector_mem_newtonPolytope (mem_support_iff.2 ?_)
-  rw [coeff_mul_of_mem_extremePoints ha hb hv]
-  exact mul_ne_zero (mem_support_iff.1 ha) (mem_support_iff.1 hb)
+  simpa only [newtonPolytope_def, finsupp_support_eq_support] using
+    AddMonoidAlgebra.convexHull_image_support_mul exponentVector_injective f g
 
 /-- The Newton polytope of `1` over a nontrivial semiring is the origin. -/
 @[simp]
@@ -313,10 +288,7 @@ theorem two_smul_exponentVector_mem_newtonPolytope [IsFormallyReal R] {ι : Type
   have hAN : ∀ i ∈ s, ∀ γ ∈ (q i).support, exponentVector γ ∈ N := fun i hi γ hγ ↦
     subset_convexHull ℝ A (Set.mem_image_of_mem _ (mem_biUnion.2 ⟨i, hi, hγ⟩))
   have hEA : N.extremePoints ℝ ⊆ A := extremePoints_convexHull_subset
-  -- By the Krein–Milman theorem, `N` is the convex hull of its extreme points.
-  have hNE : convexHull ℝ (N.extremePoints ℝ) = N := by
-    rw [← ((hA.subset hEA).isClosed_convexHull ℝ).closure_eq]
-    exact closure_convexHull_extremePoints (hA.isCompact_convexHull ℝ) (convex_convexHull ℝ A)
+  have hNE : convexHull ℝ (N.extremePoints ℝ) = N := hA.convexHull_extremePoints_convexHull
   -- Twice each extreme point of `N` is an exponent of `f`: its coefficient is a nonzero sum of
   -- squares.
   have hE : (2 : ℝ) • N.extremePoints ℝ ⊆ newtonPolytope (∑ i ∈ s, q i ^ 2) := by
