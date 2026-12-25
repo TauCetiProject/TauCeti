@@ -67,27 +67,24 @@ Hom connection of integrable connections is integrable
   and dual connections.
 * `TauCeti.ModuleConnection.IsIntegrable.hom`, `TauCeti.ModuleConnection.IsIntegrable.dual`: Hom
   and dual connections of integrable connections are integrable.
+* `TauCeti.ModuleConnection.contract_hom_apply`, `TauCeti.ModuleConnection.contract_dual_apply`:
+  contraction formulas for `c.hom c'` and `c.dual`.
+* `TauCeti.ModuleConnection.evalDerivation_hom_apply`,
+  `TauCeti.ModuleConnection.evalDerivation_dual_apply`,
+  `TauCeti.ModuleConnection.add_evalDerivation_dual_apply`: covariant derivatives and Katz's dual
+  covariant derivative law ([Kat72, (6.0.0.2)]).
+* `TauCeti.ModuleConnection.evalDerivation_pow_apply_hom`,
+  `TauCeti.ModuleConnection.iterate_apply_dual`: iterated Leibniz formulas.
+* `TauCeti.ModuleConnection.IsFlat.hom`, `TauCeti.ModuleConnection.IsFlat.dual`: flatness of Hom
+  and dual connections.
 
 ## References
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS 39 (1970),
   §1.1. <https://www.numdam.org/item/PMIHES_1970__39__175_0/>
-* The Stacks Project, [Remark 60.6.8](https://stacks.math.columbia.edu/tag/07I0).
-* TauCeti.ModuleConnection.contract_hom_apply, TauCeti.ModuleConnection.contract_dual_apply:
-  contraction formulas for c.hom c' and c.dual.
-* TauCeti.ModuleConnection.evalDerivation_hom_apply,
-  TauCeti.ModuleConnection.evalDerivation_dual_apply,
-  TauCeti.ModuleConnection.add_evalDerivation_dual_apply: covariant derivatives and Katz's dual
-  covariant derivative law ([Kat72, (6.0.0.2)]).
-* TauCeti.ModuleConnection.evalDerivation_pow_apply_hom,
-  TauCeti.ModuleConnection.iterate_apply_dual: iterated Leibniz formulas.
-* TauCeti.ModuleConnection.IsFlat.hom, TauCeti.ModuleConnection.IsFlat.dual: flatness of Hom
-  and dual connections.
-
-## References
-
-* N. M. Katz, *Algebraic solutions of differential equations (p-curvature and the Hodge
+* N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
   filtration)*, Invent. Math. **18** (1972), (6.0.0.2).
+* The Stacks Project, [Remark 60.6.8](https://stacks.math.columbia.edu/tag/07I0).
 -/
 
 public section
