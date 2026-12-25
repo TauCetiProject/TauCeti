@@ -40,7 +40,7 @@ zero (`TauCeti.Perfectoid.constantCoeff_xi_smul_eq_zero_of_dvd`).
 * `TauCeti.Perfectoid.IsPeriodRingPair.map_algebraMap_xi_eq_zero`,
   `TauCeti.Perfectoid.IsPeriodRingPair.constantCoeff_xi_smul_eq_zero`: dot-notation corollaries
   for period ring pairs.
-* `TauCeti.Perfectoid.IsPeriodRingPair.of_fontaineTheta`: any `p`-adically complete domain `A`
+* `TauCeti.Perfectoid.IsPeriodRingPair.of_fontaineTheta`: any `p`-adically complete ring `A`
   with `¬IsUnit (p : A)`, Fontaine's map `θ : W(A♭) → A`, and a field `K` receiving an injective
   map from `A` forms a period ring pair when `(ε^(1/p))♯` is a primitive `p`-th root of unity.
 
