@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
-public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
+public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.MeasureTheory.Measure.NatCast
@@ -39,6 +39,8 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
 * `MeasureTheory.Measure.hasMaximalSpan_map_natCast_offspringSpan`: for a law charging `0`, the
   greatest common divisor of the charged values is the maximal span of the lattice local limit
   theorem.
+* `MeasureTheory.Measure.hasMaximalSpanOne_map_natCast_sub`: for a law charging `0` of span `1`, the
+  steps `k - c` have maximal span one.
 * `MeasureTheory.Measure.hasMaximalSpan_map_natCast_eval_infinitePi`,
   `MeasureTheory.Measure.infinitePi_real_setOf_sum_natCast_eq` and
   `MeasureTheory.Measure.integral_natCast_eval_infinitePi`: the span, the law of the sums and the
@@ -121,6 +123,19 @@ theorem integral_natCast_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasur
     (i : ι) : ∫ ω : ι → ℕ, (ω i : ℝ) ∂infinitePi (fun _ : ι ↦ ν) = ∫ k, (k : ℝ) ∂ν :=
   ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i).integral_comp
     (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
+
+/-- The steps `k - c` of a walk whose offspring law `ν` charges `0` and has span `1` have maximal
+span one, for every shift `c`. For `c = 1` these are the steps of the Łukasiewicz path. A
+probability law with `ν.offspringMean ≤ 1` other than `δ₁` charges `0`
+(`eq_dirac_one_of_offspringMean_le_one`). The hypothesis `ν {0} ≠ 0` cannot be dropped: the law
+uniform on `{1, 3}` has span `1`, but is carried by `1 + 2ℤ`. -/
+theorem hasMaximalSpanOne_map_natCast_sub (h0 : ν {0} ≠ 0) (hspan : ν.offspringSpan = 1) (c : ℤ) :
+    (ν.map fun k : ℕ ↦ (k : ℤ) - c).HasMaximalSpanOne := by
+  have h := hasMaximalSpan_map_natCast_offspringSpan h0 (by simp [hspan])
+  rw [hspan, hasMaximalSpan_one_iff, ← hasMaximalSpan_one_iff (c := c)] at h
+  have h' := h.hasMaximalSpanOne_map_sub_ediv
+  rw [map_map .of_discrete .of_discrete] at h'
+  simpa [Function.comp_def] using h'
 
 /-- **The local limit theorem for sums of offspring numbers.** Let `ν` be a law on `ℕ` charging
 `0`, of span `d`, mean `m` and variance `σ²`. Then, uniformly in `k`, the probability that `n`
