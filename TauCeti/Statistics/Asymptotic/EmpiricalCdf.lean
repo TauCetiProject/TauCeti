@@ -17,10 +17,17 @@ import TauCeti.Probability.Moments.Variance
 /-!
 # Limits of empirical distribution functions
 
-* `HasDerivAt.tendstoInProbability_sqrt_mul_empiricalCdf_sub`: the local increments of the empirical
-  distribution function at scale `1 / √n`.
-* `TauCeti.tendstoInDistribution_sqrt_mul_empiricalCdf_sub_cdf`: the joint central limit theorem
-  for weighted empirical distribution functions at finitely many points.
+Let `F` be the distribution function of a probability measure `P` on `ℝ` and `Fₙ` the empirical
+distribution function of `n` independent observations from `P`. The sample law
+`Measure.pi fun _ : Fin n ↦ P` varies with `n`. The local increment estimate yields the Bahadur
+representation of sample quantiles, which combines with the finite-dimensional limit to give
+their joint asymptotic normality.
+
+* `HasDerivAt.tendstoInProbability_sqrt_mul_empiricalCdf_sub` shows that if `F'(ξ) = f`, then
+  `√n (Fₙ(ξ + t / √n) - Fₙ(ξ))` converges in probability to `f t` for each fixed `t`.
+* `TauCeti.tendstoInDistribution_sqrt_mul_empiricalCdf_sub_cdf` shows that for finitely many
+  points `tᵢ` and weights `cᵢ`, the vector with entries `√n cᵢ (Fₙ(tᵢ) - F(tᵢ))` converges in
+  distribution to a centred Gaussian vector with covariances `cᵢ cⱼ (F(min tᵢ tⱼ) - F(tᵢ) F(tⱼ))`.
 
 The local increment proof is adapted from B. Braams,
 `lean-CKSD` (<https://github.com/bjbraams/lean-CKSD>), `CKSD/Asymptotics/Quantiles.lean`,

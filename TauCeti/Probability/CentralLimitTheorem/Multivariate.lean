@@ -43,6 +43,10 @@ matrices throughout and imposing no global measurability hypotheses beyond squar
   `covMatrix (P.map s)`. It is deduced from Mathlib's i.i.d. theorem
   `ProbabilityTheory.tendstoInDistribution_inv_sqrt_smul_sum_sub` on the countable product
   `Measure.infinitePi (fun _ : ℕ ↦ P)`.
+* `TauCeti.tendstoInDistribution_inv_sqrt_smul_sum_toLp_sub_pi` gives the coordinate form for a
+  finite family of square-integrable real functions `f i`. It derives the limiting covariance
+  matrix with entries `cov[f i, f j; P]` from
+  `TauCeti.tendstoInDistribution_inv_sqrt_smul_sum_sub_pi`.
 
 ## Implementation notes
 
