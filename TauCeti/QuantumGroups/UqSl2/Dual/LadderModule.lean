@@ -31,8 +31,9 @@ The same isomorphism, read as an isomorphism of `UqSl2 q`-modules onto the contr
 `LadderModule.hopfDualEquiv`.
 
 Transposing the isomorphism `C` through the pivot `K⁻¹` gives back `C` up to a sign:
-`C(w)(K⁻¹ v) = ε (-ε)^m C(v)(w)` (`contragredientEquiv_apply_kInv_smul`). Thus the
-pivot-twisted self-dual pairing is symmetric or antisymmetric according to this sign. For
+`C(w)(K⁻¹ v) = ε (-ε)^m C(v)(w)` (`contragredientEquiv_apply_kInv_smul`). Thus `C` is
+symmetric or antisymmetric up to the pivot: swapping the arguments and inserting `K⁻¹`
+multiplies the pairing by this sign; the pairing itself is not generally (anti)symmetric. For
 `ε = 1` the sign is `(-1)^m`, and for `ε = -1` it is `-1` for every `m`.
 
 ## References
