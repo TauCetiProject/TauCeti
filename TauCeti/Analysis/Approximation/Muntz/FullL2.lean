@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Approximation.Muntz.L2Distance
 import TauCeti.Analysis.SpecialFunctions.Log.Summable
+import TauCeti.Analysis.SpecificLimits.Averaging
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.PolynomialDense
 
 /-!
@@ -126,14 +128,8 @@ private theorem dist_toLp_sum_rpow {f : ℝ → ℝ} (hf : MemLp f 2 (volume.res
       (eLpNorm (fun x ↦ f x - ∑ k ∈ s, c k * x ^ lam k) 2 (volume.restrict (Ioo 0 1))).toReal := by
   rw [dist_eq_norm, Lp.norm_def]
   congr 1
-  refine eLpNorm_congr_ae ?_
-  filter_upwards [Lp.coeFn_sub hf.toLp (∑ k ∈ s, c k • (memLp_two_rpow_Ioo (hlam k)).toLp),
-    Lp.coeFn_fun_finsetSum s fun k ↦ c k • (memLp_two_rpow_Ioo (hlam k)).toLp,
-    hf.coeFn_toLp,
-    ae_all_iff.2 fun k ↦ Lp.coeFn_smul (c k) (memLp_two_rpow_Ioo (hlam k)).toLp,
-    ae_all_iff.2 fun k ↦ (memLp_two_rpow_Ioo (hlam k)).coeFn_toLp] with
-    x hsub hsum hf' hsmul hlam'
-  simp only [hsub, Pi.sub_apply, hsum, hsmul, Pi.smul_apply, hlam', hf', smul_eq_mul]
+  exact eLpNorm_congr_ae (Lp.coeFn_sub_ae_eq_of_ae_eq hf.coeFn_toLp
+    (Lp.coeFn_finsetSum_smul_toLp (fun k ↦ memLp_two_rpow_Ioo (hlam k)) c))
 
 /-- A square integrable `f` is approximated in `L²(0, 1)` by finite combinations of the powers
 `x ^ λₖ` exactly when it lies in the closed span of these powers in `L²(0, 1)`. -/
@@ -261,7 +257,8 @@ theorem forall_exists_eLpNorm_sub_lt_iff_not_summable {lam : ℕ → ℝ}
     rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe]
     refine toLp_rpow_mem_closure_of_tendsto hm hlam hinj ?_
     simpa only [sub_sub_cancel] using tendsto_prod_range_one_sub_of_not_summable
-      (fun k ↦ sub_nonneg.2 (sq_div_le_one hm (hlam k))) (fun k ↦ sub_le_self _ (sq_nonneg _))
+      (.of_forall fun k ↦ sub_nonneg.2 (sq_div_le_one hm (hlam k)))
+      (.of_forall fun k ↦ sub_le_self _ (sq_nonneg _))
       (by rwa [summable_one_sub_sq_div_iff hm hlam])
 
 end TauCeti

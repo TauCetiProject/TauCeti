@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Projection
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.LinearAlgebra.Matrix.Determinant.Cauchy
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 
 /-!
@@ -83,15 +84,9 @@ private theorem dist_toLp_rpow_sum_sq {ι : Type*} [Fintype ι] {q : ℝ} (hq : 
     dist (memLp_two_rpow_Ioo hq).toLp (∑ k, c k • (memLp_two_rpow_Ioo (hlam k)).toLp) ^ 2 =
       ∫ x in (0 : ℝ)..1, (x ^ q - ∑ k, c k * x ^ lam k) ^ 2 := by
   have h : (memLp_two_rpow_Ioo hq).toLp - ∑ k, c k • (memLp_two_rpow_Ioo (hlam k)).toLp
-      =ᵐ[volume.restrict (Ioo 0 1)] fun x ↦ x ^ q - ∑ k, c k * x ^ lam k := by
-    filter_upwards [Lp.coeFn_sub (memLp_two_rpow_Ioo hq).toLp
-        (∑ k, c k • (memLp_two_rpow_Ioo (hlam k)).toLp),
-      Lp.coeFn_fun_finsetSum univ fun k ↦ c k • (memLp_two_rpow_Ioo (hlam k)).toLp,
-      (memLp_two_rpow_Ioo hq).coeFn_toLp,
-      ae_all_iff.2 fun k ↦ Lp.coeFn_smul (c k) (memLp_two_rpow_Ioo (hlam k)).toLp,
-      ae_all_iff.2 fun k ↦ (memLp_two_rpow_Ioo (hlam k)).coeFn_toLp] with
-      x hsub hsum hq' hsmul hlam'
-    simp only [hsub, Pi.sub_apply, hsum, hsmul, Pi.smul_apply, hlam', hq', smul_eq_mul]
+      =ᵐ[volume.restrict (Ioo 0 1)] fun x ↦ x ^ q - ∑ k, c k * x ^ lam k :=
+    Lp.coeFn_sub_ae_eq_of_ae_eq (memLp_two_rpow_Ioo hq).coeFn_toLp
+      (Lp.coeFn_finsetSum_smul_toLp (fun k ↦ memLp_two_rpow_Ioo (hlam k)) c)
   rw [dist_eq_norm, L2.norm_sq_eq_intervalIntegral_sq_of_ae_eq zero_le_one h]
 
 /-- The Gram matrix in `L²(0, 1)` of powers with exponents `λₖ > -1/2` is the Cauchy matrix of
