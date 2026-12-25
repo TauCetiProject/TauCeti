@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.MappingSpace
 import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 public import TauCeti.Topology.MappingSpace.FreeLoop.Length
