@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Hull
-public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
+public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.Basic
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Frame.Basic
