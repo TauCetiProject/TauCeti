@@ -12,12 +12,15 @@ public import TauCeti.Probability.Process.SkorokhodSpace.FirstPassage
 # Examples: first-passage times of càdlàg paths
 
 Worked instances of the continuity criterion `TauCeti.Cadlag.continuousAt_firstPassage_iff` for the
-first-passage time above the level `1`.
+first-passage time above a level, the level `1` unless stated otherwise.
 
 * The path `t ↦ t` passes `1` at time `1`, and the first-passage time is continuous there.
 * The path `t ↦ min t 1` reaches `1` but never exceeds it, so its first-passage time is `∞`. The
   paths `t ↦ min t 1 + ε t` converge to it as `ε ↓ 0`, and their first-passage times `1 / (1 + ε)`
   converge to `1`. So the first-passage time is not continuous at `t ↦ min t 1`.
+* The constant path at a level `a` never exceeds `a`, while the constant paths at `a + 1 / (n + 1)`
+  converge to it and are above `a` from the start. So the first-passage time above `a` is not
+  continuous at the constant path `a`, for any level `a`.
 * The first time at which a path is at least `1`, rather than strictly above `1`, is not upper
   semicontinuous: it is `1` for `t ↦ min t 1` and `∞` for `t ↦ min t 1 - ε` with `ε > 0`.
 -/
@@ -107,6 +110,21 @@ example : ¬ContinuousAt (firstPassage 1) (tiltedPath 0) := by
     rw [firstPassage_tiltedPath_zero]
     exact ENNReal.coe_lt_top
   exact (h 1 hlt).not_ge (by simpa using (tiltedPath 0).self_le_runningSup 1)
+
+/-- The constant paths at `a + 1 / (n + 1)` converge to the constant path at `a`. They are above `a`
+from the start, while the limit never exceeds `a`. -/
+example (a : ℝ) : Tendsto (fun n : ℕ ↦ const (a + 1 / ((n : ℝ) + 1))) atTop (𝓝 (const a)) ∧
+    (∀ n : ℕ, firstPassage a (const (a + 1 / ((n : ℝ) + 1))) = 0) ∧
+    firstPassage a (const a) = ⊤ :=
+  ⟨(Cadlag.continuous_const.tendsto a).comp
+      (by simpa using tendsto_one_div_add_atTop_nhds_zero_nat.const_add a),
+    fun n ↦ firstPassage_const_of_lt (lt_add_of_pos_right a (by positivity)), by simp⟩
+
+/-- The first-passage time above `a` is not continuous at the constant path `a`. -/
+example (a : ℝ) : ¬ContinuousAt (firstPassage a) (const a) := by
+  rw [continuousAt_firstPassage_iff]
+  intro h
+  simpa using h 0 (by simp)
 
 /-! ### The first time at which a path is at least the level -/
 

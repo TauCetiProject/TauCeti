@@ -104,6 +104,15 @@ theorem lt_runningSup_iff {a : ℝ} : a < x.runningSup t ↔ ∃ s ≤ t, a < x 
   rw [runningSup_apply, lt_csSup_iff (x.bddAbove_image_Iic t) ((nonempty_Iic).image _)]
   simp
 
+/-- The running supremum of a continuous path at `t` is strictly below `a` exactly when the path
+is, at every time up to `t`. Without continuity only the forward implication holds: before a
+downward jump the values of a path can approach the supremum without reaching it. -/
+theorem runningSup_lt_iff_of_continuous {a : ℝ} (hx : Continuous x) :
+    x.runningSup t < a ↔ ∀ s ≤ t, x s < a := by
+  rw [runningSup_apply, (Icc_bot (a := t) ▸ isCompact_Icc :
+    IsCompact (Iic t)).sSup_lt_iff_of_continuous nonempty_Iic hx.continuousOn]
+  simp
+
 /-- The running supremum at `t` dominates the path at every earlier time. -/
 theorem le_runningSup (hst : s ≤ t) : x s ≤ x.runningSup t :=
   le_csSup (x.bddAbove_image_Iic t) ⟨s, hst, rfl⟩
