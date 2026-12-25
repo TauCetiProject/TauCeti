@@ -55,12 +55,12 @@ private theorem exists_torsionFunction_two_eq (T : W.Point) :
       W.isIntegrallyClosedIn_functionField hdiv
     exact ⟨c, .inl (Units.ext (by simpa using hc))⟩
   · let u := Units.mk0 _ (sub_ne_zero.2 (W.genericX_ne_algebraMap e))
-    have hu := W.principal_eq_of_eq_genericX_sub_algebraMap h (z := u) rfl
+    have hu := W.principal_eq_of_eq_genericX_sub_algebraMap h (z := u) (Units.val_mk0 _)
     rw [neg_eq_of_add_eq_zero_left ((two_zsmul _).symm.trans hT), ← two_zsmul, ← smul_sub,
       ← hdiv] at hu
     obtain ⟨c, hc⟩ := Divisor.exists_units_algebraMap_mul_of_principal_eq W.isFunctionField
       W.isIntegrallyClosedIn_functionField hu.symm
-    exact ⟨c, .inr ⟨e, u, rfl, Units.ext (by simpa using hc)⟩⟩
+    exact ⟨c, .inr ⟨e, u, Units.val_mk0 _, Units.ext (by simpa using hc)⟩⟩
 
 omit [DecidableEq F] in
 /-- The symbol of the functions `f_S` and `f_T`, with divisors `2(S) - 2(O)` and `2(T) - 2(O)` for
@@ -85,7 +85,7 @@ constant entry, by the Steinberg relation. -/
 theorem blochClass_two_eq_zero [Fintype (AddSubgroup.torsionBy W.Point ((2 : ℕ) : ℤ))]
     (a : AddSubgroup.torsionBy W.Point ((2 : ℕ) : ℤ)) : W.blochClass 2 a = 0 := by
   have htor (b : AddSubgroup.torsionBy W.Point ((2 : ℕ) : ℤ)) : (2 : ℤ) • (b : W.Point) = 0 :=
-    (Submodule.mem_torsionBy_iff ..).1 b.property
+    (ofNat_zsmul _ 2).trans (AddSubgroup.torsionBy.nsmul_iff.1 b.property)
   refine W.blochClass_eq_zero_of_mem_constantEntrySymbols ?_
   by_cases h : ∃ z : W.FunctionFieldˣ, Divisor.principal W.isFunctionField z =
       ∑ a : AddSubgroup.torsionBy W.Point ((2 : ℕ) : ℤ),

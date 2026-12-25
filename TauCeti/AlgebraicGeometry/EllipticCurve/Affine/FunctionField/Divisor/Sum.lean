@@ -180,8 +180,8 @@ theorem exists_zsmul_eq_sum_zsmul_of_dvd {ι : Type*} (s : Finset ι) (m : ι �
     (G - Divisor.principal W.isFunctionField z)
   have hE : n • E = G - Divisor.principal W.isFunctionField z := by
     ext Q
-    have hEQ : E.coeff Q = (G - Divisor.principal W.isFunctionField z).coeff Q / n :=
-      Finsupp.mapRange_apply
+    have hEQ : E.coeff Q = (G - Divisor.principal W.isFunctionField z).coeff Q / n := by
+      rw [WeilDivisor.coeff_eq_apply, Finsupp.mapRange_apply, ← WeilDivisor.coeff_eq_apply]
     rw [WeilDivisor.coeff_zsmul, hEQ]
     refine Int.mul_ediv_cancel' ?_
     rw [WeilDivisor.coeff_sub, Divisor.coeff_principal, dvd_sub_comm]
@@ -197,7 +197,7 @@ theorem exists_zsmul_eq_sum_zsmul_of_dvd {ι : Type*} (s : Finset ι) (m : ι �
     exact (sub_eq_zero.1 (by rw [← hE, zero_smul])).symm
   · refine ⟨W.divisorSum ⟨E, AddMonoidHom.mem_ker.2 hdeg⟩, ?_⟩
     rw [← map_zsmul, ← sub_zero (W.divisorSum G), ← hz, ← map_sub]
-    exact congrArg _ (Subtype.ext hE)
+    exact congrArg _ (Subtype.ext (by rw [AddSubgroup.coe_zsmul, hE, AddSubgroup.coe_sub]))
 
 /-- **`(P + Q) - (P) - ((Q) - (O))` is the divisor of a function**, its sum being
 `(P + Q) - P - Q = O` (Silverman III.3.5). Such a function is the reciprocal `v / ℓ` of Miller's

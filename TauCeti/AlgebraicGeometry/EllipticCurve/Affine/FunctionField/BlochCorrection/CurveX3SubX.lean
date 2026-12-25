@@ -463,7 +463,7 @@ theorem blochClass_pointZero [DecidableEq K]
         tameKernel K (curve K).toAffine.FunctionField) :
         tameKernel K (curve K).toAffine.FunctionField ⧸
           tameKernel.constantsSupTorsion K (curve K).toAffine.FunctionField) :=
-  blochClass_eq_tmul_mk _ (principal_unitY_inv K) (principal_unitX K)
+  blochClass_eq_tmul_mk _ (principal_unitY_inv K) (mod_cast principal_unitX K)
     toK2_correctedSymbol_sub_mem_constantEntrySymbols
 
 end Correctable
