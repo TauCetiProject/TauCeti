@@ -43,7 +43,9 @@ disjoint prescribed set are not.
   `setBer(Sym2.diagSetᶜ, p)`;
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
-  `p ^ #A * (1 - p) ^ #B`;
+  `p ^ #A * (1 - p) ^ #B`, and `SimpleGraph.binomialRandom_real_setOf_edgeSet_inter_eq` — the
+  edges within a finite set `S` of pairs are those of `A ⊆ S` with probability
+  `p ^ #A * (1 - p) ^ (#S - #A)`;
 * `SimpleGraph.binomialRandom_map_comap` — restriction along an injection, and
   `SimpleGraph.binomialRandom_map_restrictFin` — the initial windows of `G(ℕ, p)`;
 * `SimpleGraph.binomialRandom_setOf_comap_eq` — the probability of a prescribed induced graph;
@@ -168,6 +170,28 @@ theorem binomialRandom_real_setOf_subset_and_disjoint_edgeSet {A B : Finset (Sym
     G(V, p).real {G | (A : Set (Sym2 V)) ⊆ G.edgeSet ∧ Disjoint (B : Set (Sym2 V)) G.edgeSet} =
       (p : ℝ) ^ #A * (1 - p : ℝ) ^ #B := by
   simp [measureReal_def, binomialRandom_setOf_subset_and_disjoint_edgeSet p hA hB hAB]
+
+/-- **Finite edge windows.** For a finite set `S` of non-diagonal pairs and a subset `A` of `S`,
+the pairs of `S` that are edges of `G(V, p)` are exactly those of `A` with probability
+`p ^ #A * (1 - p) ^ (#S - #A)`. -/
+theorem binomialRandom_real_setOf_edgeSet_inter_eq {S A : Finset (Sym2 V)}
+    (hS : (S : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ) (hAS : A ⊆ S) :
+    G(V, p).real {G | G.edgeSet ∩ S = A} = (p : ℝ) ^ #A * (1 - p : ℝ) ^ (#S - #A) := by
+  classical
+  have hset : {G : SimpleGraph V | G.edgeSet ∩ S = A} = {G | (A : Set (Sym2 V)) ⊆ G.edgeSet ∧
+      Disjoint ((S \ A : Finset (Sym2 V)) : Set (Sym2 V)) G.edgeSet} := by
+    ext G
+    simp only [Set.mem_ofPred_eq, Finset.coe_sdiff, Set.disjoint_left, Set.ext_iff,
+      Set.mem_inter_iff, Finset.mem_coe, Set.mem_sdiff, Set.subset_def]
+    constructor
+    · intro h
+      exact ⟨fun e he => ((h e).2 he).1, fun e ⟨heS, heA⟩ heE => heA ((h e).1 ⟨heE, heS⟩)⟩
+    · rintro ⟨hA, hB⟩ e
+      exact ⟨fun ⟨heE, heS⟩ => by_contra fun heA => hB ⟨heS, heA⟩ heE,
+        fun he => ⟨hA e he, hAS he⟩⟩
+  rw [hset, binomialRandom_real_setOf_subset_and_disjoint_edgeSet p
+    ((Finset.coe_subset.2 hAS).trans hS) ((Finset.coe_subset.2 Finset.sdiff_subset).trans hS)
+    Finset.disjoint_sdiff, Finset.card_sdiff_of_subset hAS]
 
 /-- Two distinct vertices of `G(V, p)` are adjacent with probability `p`. -/
 @[simp]
