@@ -808,6 +808,17 @@ theorem symmetricPairingHomologyForget_homologyπ {n : ℤ}
           (J.pairingTranspose_comp_pairingTranspose K K)) n).hom z) :=
   addCommGrpCat_homologyMap_homologyπ_apply _ _ _ _
 
+/-- The class of pairings underlying a symmetric class is invariant under transposition. -/
+@[simp]
+theorem homologyMap_pairingTranspose_symmetricPairingHomologyForget {n : ℤ}
+    (q : (J.symmetricPairingComplex K).homology n) :
+    (homologyMap (J.pairingTranspose K K) n).hom (J.symmetricPairingHomologyForget K n q) =
+      J.symmetricPairingHomologyForget K n q := by
+  have h := congr($((ChainComplex.homotopyFixedPointsπHomotopy _ _
+    (J.pairingTranspose_comp_pairingTranspose K K)).homologyMap_eq n).hom q)
+  simpa only [symmetricPairingHomologyForget, homologyMap_comp, AddCommGrpCat.hom_comp,
+    AddMonoidHom.comp_apply] using h
+
 /-- The coefficients of the pullback of an element of `Hom_R(K, DK)^{hC₂}` are the pullbacks of its
 coefficients. -/
 @[reassoc (attr := simp)]

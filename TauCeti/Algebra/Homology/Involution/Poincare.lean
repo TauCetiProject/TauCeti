@@ -49,14 +49,14 @@ structures on `C` are the case `K = DC`.
 
 ## Main results
 
-* `TauCeti.ModuleWithInvolution.isNonsingularPairing_homologyπ_iff_quasiIso`: for bounded complexes
-  of finitely generated projective modules, with projective coefficient module `M`, the duality map
-  need only be a quasi-isomorphism.
+* `TauCeti.ModuleWithInvolution.isNonsingularPairing_homologyπ_iff_quasiIso_of_projective`: for
+  bounded complexes of finitely generated projective modules, with projective coefficient module
+  `M`, the duality map need only be a quasi-isomorphism.
 * `TauCeti.ModuleWithInvolution.isPoincare_homologyMap_iff`: homotopy invariance.
 * `TauCeti.ModuleWithInvolution.isPoincare_orthogonalSum_iff`: an orthogonal sum is Poincaré if and
   only if both summands are.
-* `TauCeti.ModuleWithInvolution.isPoincare_homologyπ_iff_bijective_zero`: on a complex concentrated
-  in degree zero, a symmetric class of degree zero is Poincaré if and only if its form
+* `TauCeti.ModuleWithInvolution.isPoincare_homologyπ_iff_bijective_of_isZero_X`: on a complex
+  concentrated in degree zero, a symmetric class of degree zero is Poincaré if and only if its form
   `K₀ → D(K₀)` is bijective.
 
 ## Implementation notes
@@ -175,7 +175,7 @@ theorem isNonsingularPairing_of_isZero (hK : IsZero K) (hL : IsZero L)
 
 /-- For complexes with zero differential, a cycle has nonsingular class if and only if each of its
 components `K_p → D(L_q)` is bijective. -/
-theorem isNonsingularPairing_homologyπ_iff_bijective (hK : ∀ i j, K.d i j = 0)
+theorem isNonsingularPairing_homologyπ_iff_bijective_of_d_eq_zero (hK : ∀ i j, K.d i j = 0)
     (hL : ∀ i j, L.d i j = 0) (z : (J.pairingComplex K L).cycles n) :
     IsNonsingularPairing (((J.pairingComplex K L).homologyπ n).hom z) ↔
       ∀ p q (h : p + q + n = 0),
@@ -199,9 +199,10 @@ theorem isNonsingularPairing_homologyπ_iff_bijective (hK : ∀ i j, K.d i j = 0
 modules, `K` is bounded below, `L` is bounded above with finitely generated terms and the
 coefficient module is projective, then the class of a cycle is nonsingular if and only if its
 duality map is a quasi-isomorphism. -/
-theorem isNonsingularPairing_homologyπ_iff_quasiIso {a b : ℤ} (hK : ∀ i < a, IsZero (K.X i))
-    (hL : ∀ i, b < i → IsZero (L.X i)) [∀ i, Module.Projective R (K.X i)]
-    [∀ i, Module.Finite R (L.X i)] [∀ i, Module.Projective R (L.X i)] [Module.Projective R M]
+theorem isNonsingularPairing_homologyπ_iff_quasiIso_of_projective {a b : ℤ}
+    (hK : ∀ i < a, IsZero (K.X i)) (hL : ∀ i, b < i → IsZero (L.X i))
+    [∀ i, Module.Projective R (K.X i)] [∀ i, Module.Finite R (L.X i)]
+    [∀ i, Module.Projective R (L.X i)] [Module.Projective R M]
     (z : (J.pairingComplex K L).cycles n) :
     IsNonsingularPairing (((J.pairingComplex K L).homologyπ n).hom z) ↔
       QuasiIso (J.dualityMap K L n z) := by
@@ -266,7 +267,7 @@ theorem isPoincare_of_isZero (hK : IsZero K) (q : (J.symmetricPairingComplex K).
 /-- **The Poincaré condition may be tested on homology.** On a bounded complex of finitely generated
 projective modules, with projective coefficient module, the class of a cycle `φ = (φ₀, φ₁, …)` is
 Poincaré if and only if the duality map of `φ₀` is a quasi-isomorphism. -/
-theorem isPoincare_homologyπ_iff_quasiIso {a b : ℤ} (ha : ∀ i < a, IsZero (K.X i))
+theorem isPoincare_homologyπ_iff_quasiIso_of_projective {a b : ℤ} (ha : ∀ i < a, IsZero (K.X i))
     (hb : ∀ i, b < i → IsZero (K.X i)) [∀ i, Module.Finite R (K.X i)]
     [∀ i, Module.Projective R (K.X i)] [Module.Projective R M]
     (z : (J.symmetricPairingComplex K).cycles n) :
@@ -275,11 +276,11 @@ theorem isPoincare_homologyπ_iff_quasiIso {a b : ℤ} (ha : ∀ i < a, IsZero (
         ((cyclesMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
           (J.pairingTranspose_comp_pairingTranspose K K)) n).hom z)) := by
   rw [isPoincare_iff, symmetricPairingHomologyForget_homologyπ,
-    isNonsingularPairing_homologyπ_iff_quasiIso ha hb]
+    isNonsingularPairing_homologyπ_iff_quasiIso_of_projective ha hb]
 
 /-- On a complex with zero differential, the class of a cycle `φ = (φ₀, φ₁, …)` is Poincaré if and
 only if each component `K_p → D(K_q)` of `φ₀` is bijective. -/
-theorem isPoincare_homologyπ_iff_bijective (hK : ∀ i j, K.d i j = 0)
+theorem isPoincare_homologyπ_iff_bijective_of_d_eq_zero (hK : ∀ i j, K.d i j = 0)
     (z : (J.symmetricPairingComplex K).cycles n) :
     IsPoincare (((J.symmetricPairingComplex K).homologyπ n).hom z) ↔
       ∀ p q (h : p + q + n = 0), Function.Bijective
@@ -287,12 +288,13 @@ theorem isPoincare_homologyπ_iff_bijective (hK : ∀ i j, K.d i j = 0)
           (J.pairingTranspose_comp_pairingTranspose K K)).f n).hom
             (((J.symmetricPairingComplex K).iCycles n).hom z) p q ⟨h⟩) := by
   rw [isPoincare_iff, symmetricPairingHomologyForget_homologyπ,
-    isNonsingularPairing_homologyπ_iff_bijective hK hK, addCommGrpCat_iCycles_cyclesMap_apply]
+    isNonsingularPairing_homologyπ_iff_bijective_of_d_eq_zero hK hK,
+    addCommGrpCat_iCycles_cyclesMap_apply]
 
 /-- **Degree zero.** On a complex concentrated in degree zero, the class of a cycle `φ` of degree
 zero, with components `(φ₀, φ₁, …)`, is Poincaré if and only if the form
 `φ₀ : K₀ → D(K₀)` is nonsingular, that is, bijective. -/
-theorem isPoincare_homologyπ_iff_bijective_zero (hK : ∀ i, i ≠ 0 → IsZero (K.X i))
+theorem isPoincare_homologyπ_iff_bijective_of_isZero_X (hK : ∀ i, i ≠ 0 → IsZero (K.X i))
     (z : (J.symmetricPairingComplex K).cycles 0) :
     IsPoincare (((J.symmetricPairingComplex K).homologyπ 0).hom z) ↔
       Function.Bijective
@@ -305,7 +307,7 @@ theorem isPoincare_homologyπ_iff_bijective_zero (hK : ∀ i, i ≠ 0 → IsZero
       · exact K.shape _ _ (by simp)
       · exact (hK j hj).eq_of_tgt _ _
     · exact (hK i hi).eq_of_src _ _
-  rw [isPoincare_homologyπ_iff_bijective hd]
+  rw [isPoincare_homologyπ_iff_bijective_of_d_eq_zero hd]
   refine ⟨fun h ↦ h 0 0 _, fun h p q hpq ↦ ?_⟩
   rcases eq_or_ne p 0 with rfl | hp
   · obtain rfl : q = 0 := by omega
