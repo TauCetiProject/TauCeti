@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.SectionAlgebra
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
 public import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.RelativeProj.Map
+public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Map
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Evaluation
 import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.TwistingSheaf.Iso
 import TauCeti.AlgebraicGeometry.RelativeProj.ClosedImmersion
@@ -63,7 +64,8 @@ ample is not proved here.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.toRelativeProjSectionAlgebra_relativeProjToBase`: it
   lies over `S`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.toRelativeProjSectionAlgebraTwistIso`: it pulls
-  `𝒪(n)` back to `L^{⊗ n}`, for every `n ∈ ℤ`.
+  `𝒪(n)` back to `L^{⊗ n}`, for every `n ∈ ℤ`, with its forward map as an explicit composite
+  (`toRelativeProjSectionAlgebraTwistIso_hom`).
 
 ## References
 
@@ -224,5 +226,41 @@ def toRelativeProjSectionAlgebraTwistIso
     (Scheme.Modules.pullbackComp _ _).app _ ≪≫
     (Scheme.Modules.pullbackCongr (projectiveBundle.rankOne_inv_projection L)).app _ ≪≫
     (Scheme.Modules.pullbackId X).app _
+
+/-- The forward map of `toRelativeProjSectionAlgebraTwistIso`, as an explicit composite. After
+`toRelativeProjSectionAlgebra_def` splits the morphism into its three factors, it consists of the
+pullbacks of the base change comparison of twisting sheaves
+(`GradedQuasicoherentAlgebra.relativeProjPullbackTwistingSheafHom`), of the comparison of twisting
+sheaves induced by the counit (`CommMon.relativeProjTwistingSheafMap`) and of the inverse of
+`π^* (L^{⊗ n}) ≅ 𝒪(n)` (`projectiveBundle.pullbackTensorZPowIsoTwistingSheaf`), followed by the
+identification of the pullback along `(rankOne L).inv ≫ π = 𝟙 X` with the identity. -/
+theorem toRelativeProjSectionAlgebraTwistIso_hom
+    (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) (n : ℤ) :
+    (toRelativeProjSectionAlgebraTwistIso L f hL n).hom =
+      ((Scheme.Modules.pullbackCongr (toRelativeProjSectionAlgebra_def L f hL)).app
+          (((sectionAlgebra f).obj L).obj.relativeProjTwistingSheaf n)).hom ≫
+        ((Scheme.Modules.pullbackComp (projectiveBundle.rankOne L).inv
+            (CommMon.relativeProjMap (sectionAlgebraCounit L f).hom
+                (irrelevant_le_map_sectionAlgebraCounit L f hL) ≫
+              GradedQuasicoherentAlgebra.relativeProjPullbackHom ((sectionAlgebra f).obj L) f)).app
+            (((sectionAlgebra f).obj L).obj.relativeProjTwistingSheaf n)).inv ≫
+        (Scheme.Modules.pullback (projectiveBundle.rankOne L).inv).map
+          (((Scheme.Modules.pullbackComp
+              (CommMon.relativeProjMap (sectionAlgebraCounit L f).hom
+                (irrelevant_le_map_sectionAlgebraCounit L f hL))
+              (GradedQuasicoherentAlgebra.relativeProjPullbackHom ((sectionAlgebra f).obj L) f)).app
+              (((sectionAlgebra f).obj L).obj.relativeProjTwistingSheaf n)).inv ≫
+            (Scheme.Modules.pullback (CommMon.relativeProjMap (sectionAlgebraCounit L f).hom
+                (irrelevant_le_map_sectionAlgebraCounit L f hL))).map
+              (GradedQuasicoherentAlgebra.relativeProjPullbackTwistingSheafHom
+                ((sectionAlgebra f).obj L) f n) ≫
+            CommMon.relativeProjTwistingSheafMap (sectionAlgebraCounit L f).hom
+              (irrelevant_le_map_sectionAlgebraCounit L f hL) n ≫
+            (ObjectProperty.ι _).map (projectiveBundle.pullbackTensorZPowIsoTwistingSheaf L n).inv ≫
+            eqToHom (InvertibleSheaf.pullback_obj_obj _ _)) ≫
+        ((Scheme.Modules.pullbackComp _ _).app _).hom ≫
+        ((Scheme.Modules.pullbackCongr (projectiveBundle.rankOne_inv_projection L)).app _).hom ≫
+        ((Scheme.Modules.pullbackId X).app _).hom :=
+  (Category.id_comp _).symm
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
