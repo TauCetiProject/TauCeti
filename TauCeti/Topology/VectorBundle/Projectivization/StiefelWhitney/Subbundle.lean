@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.Total
 public import TauCeti.Topology.VectorBundle.Subbundle.Map
 public import TauCeti.Topology.VectorBundle.Subbundle.Orthogonal
-import TauCeti.Topology.VectorBundle.Section
 
 /-!
 # The Stiefel–Whitney class of a subbundle
@@ -19,8 +18,9 @@ subbundle of `E`, given as a family of subspaces of the fibres with continuous l
 (`TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass`) is the class of the vector bundle these
 subspaces form. It can be computed from any bundle embedded onto `W`
 (`TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_of_range_eq`), and the Whitney sum
-formula becomes `w(E) = w(W) w(Wᗮ)`
-(`TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_mul_orthogonal`).
+formula becomes `w(E) = w(W) w(W')` for complementary subbundles `W` and `W'`
+(`TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_mul_of_isCompl`), in particular
+`w(E) = w(W) w(Wᗮ)` (`TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_mul_orthogonal`).
 
 ## Main definitions
 
@@ -32,6 +32,8 @@ formula becomes `w(E) = w(W) w(Wᗮ)`
 * `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_of_range_eq`: the class of a
   subbundle is that of any bundle embedded onto it.
 * `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_pullback`: `w(g^* W) = g^* w(W)`.
+* `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_mul_of_isCompl`:
+  `w(E) = w(W) w(W')` for complementary subbundles `W` and `W'`.
 * `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_mul_orthogonal`:
   `w(E) = w(W) w(Wᗮ)`.
 * `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_one_add`: `w(W) = 1 + w₁(W)` for a
@@ -147,45 +149,41 @@ theorem totalStiefelWhitneyClass_pullback (hW : HasLocalSubbundleFrames F (Fin n
     (fun y ↦ (W (g y)).range_subtype)
     (Pullback.continuous_fiberwise (Φ := fun x ↦ (W x).subtype) hemb.continuous g)
 
+/-- **The Whitney sum formula for complementary subbundles**: if the subbundles `W` and `W'` of
+`E` are complementary in every fibre, then `w(E) = w(W) w(W')`. -/
+theorem totalStiefelWhitneyClass_eq_mul_of_isCompl {m : ℕ} {W' : Π x, Submodule ℝ (E x)}
+    (hW : HasLocalSubbundleFrames F (Fin n) W) (hW' : HasLocalSubbundleFrames F (Fin m) W')
+    (h : ∀ x, IsCompl (W x) (W' x)) {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [CompleteSpace V] [FiniteDimensional ℝ V] [Fact (finrank ℝ V = finrank ℝ F)] :
+    TauCeti.totalStiefelWhitneyClass F E V =
+      hW.totalStiefelWhitneyClass * hW'.totalStiefelWhitneyClass := by
+  obtain hB | ⟨⟨x₀⟩⟩ := isEmpty_or_nonempty B
+  · have : IsEmpty (TopCat.of B) := hB
+    exact Subsingleton.elim _ _
+  have (x : B) : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
+  have hnm : n + m = finrank ℝ F := by
+    rw [← (VectorBundle.continuousLinearEquivAt ℝ F E x₀).finrank_eq,
+      ← Submodule.finrank_add_eq_of_isCompl (h x₀)]
+    simp [hW.finrank_eq x₀, hW'.finrank_eq x₀]
+  refine hW.totalStiefelWhitneyClass_induction (p := (_ = · * _)) fun hemb ↦ ?_
+  refine hW'.totalStiefelWhitneyClass_induction (p := (_ = _ * ·)) fun hemb' ↦ ?_
+  have : Fact (finrank ℝ V = finrank ℝ ((Fin n → ℝ) × (Fin m → ℝ))) :=
+    ⟨by simp [(Fact.out : finrank ℝ V = finrank ℝ F), ← hnm]⟩
+  -- The bundle `E` is isomorphic to the direct sum by `(v, w) ↦ v + w`.
+  obtain ⟨Φ, -, hΦ⟩ := exists_continuousLinearEquiv_hermitianSum_of_isCompl h hemb.continuous
+    hemb'.continuous
+  rw [← totalStiefelWhitneyClass_eq_of_continuousLinearEquiv hΦ]
+  exact totalStiefelWhitneyClass_hermitianSum
+
 /-- **The Whitney sum formula for a subbundle and its orthogonal complement**:
 `w(E) = w(W) w(Wᗮ)`. -/
 theorem totalStiefelWhitneyClass_eq_mul_orthogonal (hW : HasLocalSubbundleFrames F (Fin n) W)
     {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
     [FiniteDimensional ℝ V] [Fact (finrank ℝ V = finrank ℝ F)] :
     TauCeti.totalStiefelWhitneyClass F E V =
-      hW.totalStiefelWhitneyClass * hW.orthogonal.totalStiefelWhitneyClass := by
-  obtain hB | ⟨⟨x₀⟩⟩ := isEmpty_or_nonempty B
-  · have : IsEmpty (TopCat.of B) := hB
-    exact Subsingleton.elim _ _
+      hW.totalStiefelWhitneyClass * hW.orthogonal.totalStiefelWhitneyClass :=
   have (x : B) : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
-  have hn : n ≤ finrank ℝ F := by
-    rw [← (VectorBundle.continuousLinearEquivAt ℝ F E x₀).finrank_eq]
-    simpa [hW.finrank_eq x₀] using (W x₀).finrank_le
-  let m := finrank ℝ F - n
-  refine hW.totalStiefelWhitneyClass_induction (p := (_ = · * _)) fun hemb ↦ ?_
-  refine hW.orthogonal.totalStiefelWhitneyClass_induction (p := (_ = _ * ·)) fun hemb' ↦ ?_
-  have : Fact (finrank ℝ V = finrank ℝ ((Fin n → ℝ) × (Fin m → ℝ))) :=
-    ⟨by simp [(Fact.out : finrank ℝ V = finrank ℝ F), m, hn]⟩
-  -- The bundle `E` is isomorphic to the direct sum by `(v, w) ↦ v + w`.
-  let D := HermitianSum ℝ (fun x ↦ W x) fun x ↦ (W x)ᗮ
-  have (x : B) : FiniteDimensional ℝ (D x) :=
-    VectorBundle.finiteDimensional ℝ ((Fin n → ℝ) × (Fin m → ℝ)) D x
-  let Φ (x : B) : D x ≃L[ℝ] E x := ((HermitianSum.toProd x).trans
-    ((W x).prodEquivOfIsCompl _ (W x).isCompl_orthogonal)).toContinuousLinearEquiv
-  have hdiag := (FiberBundle.Prod.isInducing_diag (Fin n → ℝ) (fun x ↦ W x) (Fin m → ℝ)
-    fun x ↦ (W x)ᗮ).continuous
-  -- `HermitianSum.toProd` is the identity of a fibre, so the components of `v.snd` are its
-  -- components as a pair.
-  have hΦ' (v : TotalSpace ((Fin n → ℝ) × (Fin m → ℝ)) D) :
-      Φ v.proj v.snd = (v.snd.1 : E v.proj) + v.snd.2 :=
-    (W v.proj).coe_prodEquivOfIsCompl' _ (W v.proj).isCompl_orthogonal _
-  have hΦ : Continuous fun v : TotalSpace ((Fin n → ℝ) × (Fin m → ℝ)) D ↦
-      TotalSpace.mk' F v.proj (Φ v.proj v.snd) := by
-    simp only [hΦ']
-    exact (hemb.continuous.comp (continuous_fst.comp hdiag)).add_totalSpace ℝ
-      (hemb'.continuous.comp (continuous_snd.comp hdiag))
-  rw [← totalStiefelWhitneyClass_eq_of_continuousLinearEquiv hΦ]
-  exact totalStiefelWhitneyClass_hermitianSum
+  hW.totalStiefelWhitneyClass_eq_mul_of_isCompl hW.orthogonal fun x ↦ (W x).isCompl_orthogonal
 
 omit [FiniteDimensional ℝ F] in
 /-- The total Stiefel–Whitney class of a line subbundle is `1 + w₁`. -/
