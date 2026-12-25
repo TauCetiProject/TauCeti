@@ -51,6 +51,12 @@ toral endomorphism is ergodic iff no eigenvalue of `A` is a root of unity.
   probability iff `det A ≠ 0`.
 * `TauCeti.ergodic_toralEndomorphism_of_forall_infinite`,
   `TauCeti.not_ergodic_toralEndomorphism_of_finite`, `TauCeti.ergodic_toralEndomorphism_iff`.
+* The two Fourier facts behind them, which also serve group actions on the torus: a measurable
+  set whose indicator has no Fourier coefficient off `0` is null or conull
+  (`TauCeti.eventuallyEmptyOrUniv_of_mFourierCoeff_indicator_eq_zero`), with
+  `TauCeti.mFourierCoeff_eq_zero_of_infinite` to produce the vanishing, and a sum of monomials
+  over a finite set containing a nonzero frequency is not almost everywhere constant
+  (`TauCeti.not_ae_eq_const_sum_mFourier`).
 
 ## References
 
@@ -122,6 +128,58 @@ theorem measurePreserving_toralEndomorphism_iff :
   ⟨det_ne_zero_of_measurePreserving_toralEndomorphism, measurePreserving_toralEndomorphism⟩
 
 omit [DecidableEq ι] in
+/-- **Square-summable Fourier coefficients vanish on infinite level sets.** If `f` is square
+integrable on the torus and its Fourier coefficient at `n` is also its coefficient at every
+frequency of an infinite set `S`, that coefficient is zero. -/
+theorem mFourierCoeff_eq_zero_of_infinite {f : UnitAddTorus ι → ℂ} (hf : MemLp f 2 volume)
+    {S : Set (ι → ℤ)} (hS : S.Infinite) {n : ι → ℤ}
+    (h : ∀ m ∈ S, mFourierCoeff f m = mFourierCoeff f n) : mFourierCoeff f n = 0 := by
+  by_contra hc
+  have hfin := (UnitAddTorus.hasSum_sq_mFourierCoeff_of_memLp hf).summable.tendsto_cofinite_zero
+    |>.eventually (gt_mem_nhds (pow_pos (norm_pos_iff.2 hc) 2))
+  rw [eventually_cofinite] at hfin
+  exact hS (hfin.subset fun m hm ↦ by simp [h m hm])
+
+omit [DecidableEq ι] in
+/-- **Null or conull sets by Fourier series.** A measurable subset of the torus whose indicator
+has zero Fourier coefficient at every nonzero frequency is null or conull. -/
+theorem eventuallyEmptyOrUniv_of_mFourierCoeff_indicator_eq_zero {s : Set (UnitAddTorus ι)}
+    (hs : MeasurableSet s)
+    (h : ∀ n : ι → ℤ, n ≠ 0 → mFourierCoeff (s.indicator (1 : UnitAddTorus ι → ℂ)) n = 0) :
+    EventuallyEmptyOrUniv s (ae volume) := by
+  rw [eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ]
+  have hP : HasSum (fun n ↦ ‖mFourierCoeff (s.indicator (1 : UnitAddTorus ι → ℂ)) n‖ ^ 2)
+      (volume.real s) := by
+    convert UnitAddTorus.hasSum_sq_mFourierCoeff_of_memLp
+      (memLp_indicator_const 2 hs.nullMeasurableSet (1 : ℂ) (.inr (measure_ne_top _ s))) using 1
+    rw [← integral_indicator_one hs]
+    refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+    by_cases hx : x ∈ s <;> simp [hx]
+  have hc0 : mFourierCoeff (s.indicator (1 : UnitAddTorus ι → ℂ)) 0 = volume.real s := by
+    simp [UnitAddTorus.mFourierCoeff_zero_eq_integral, integral_indicator hs]
+  have heq := hP.unique (hasSum_single 0 fun n hn ↦ by simp [h n hn])
+  rw [hc0, Complex.norm_real, Real.norm_of_nonneg measureReal_nonneg] at heq
+  have h01 : volume.real s = 0 ∨ volume.real s = 1 :=
+    IsIdempotentElem.iff_eq_zero_or_one.1 (by rw [IsIdempotentElem, ← sq, ← heq])
+  rcases h01 with h0 | h1
+  · exact .inl ((measureReal_eq_zero_iff (measure_ne_top _ _)).1 h0)
+  · exact .inr ((prob_compl_eq_zero_iff hs).2 ((ENNReal.toReal_eq_one_iff _).1 h1))
+
+omit [DecidableEq ι] in
+/-- **Trigonometric polynomials with a nonzero frequency are not constant.** The sum of the Fourier
+monomials over a finite set of frequencies containing a nonzero frequency is not almost everywhere
+equal to a constant. -/
+theorem not_ae_eq_const_sum_mFourier {O : Finset (ι → ℤ)} {n : ι → ℤ} (hn : n ≠ 0) (hnO : n ∈ O)
+    (c : ℂ) : ¬ (fun x ↦ ∑ m ∈ O, mFourier m x) =ᵐ[volume] fun _ ↦ c := by
+  intro hc
+  rw [UnitAddTorus.volume_eq_pi_haarAddCircle] at hc
+  have h1 := congrFun (UnitAddTorus.mFourierCoeff_congr_ae hc) n
+  have h2 := UnitAddTorus.mFourierCoeff_sum_mFourier_smul O (fun _ ↦ (1 : ℂ)) n
+  simp only [smul_eq_mul, mul_one] at h2
+  rw [h2, UnitAddTorus.mFourierCoeff_const, Pi.single_eq_of_ne hn] at h1
+  simp [hnO] at h1
+
+omit [DecidableEq ι] in
 /-- **Ergodicity from infinite frequency orbits.** If every nonzero frequency `n : ι → ℤ` has an
 infinite orbit under `n ↦ Aᵀ *ᵥ n`, the toral endomorphism of `A` is ergodic for the Haar
 probability. Such an `A` has `det A ≠ 0`: a nonzero kernel vector of `Aᵀ` has orbit `{n, 0}`. -/
@@ -132,37 +190,16 @@ theorem ergodic_toralEndomorphism_of_forall_infinite
   have hA : A.det ≠ 0 := by
     simpa using Matrix.det_ne_zero_of_forall_infinite_orbit h
   refine Ergodic.of_preimage_eq (measurePreserving_toralEndomorphism hA) fun s hs hinv ↦ ?_
-  rw [eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ]
-  have hP : HasSum (fun n ↦ ‖mFourierCoeff (s.indicator (1 : UnitAddTorus ι → ℂ)) n‖ ^ 2)
-      (volume.real s) := by
-    convert UnitAddTorus.hasSum_sq_mFourierCoeff_of_memLp
-      (memLp_indicator_const 2 hs.nullMeasurableSet (1 : ℂ) (.inr (measure_ne_top _ s))) using 1
-    rw [← integral_indicator_one hs]
-    refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-    by_cases hx : x ∈ s <;> simp [hx]
-  have hfm : AEStronglyMeasurable (s.indicator (1 : UnitAddTorus ι → ℂ)) volume :=
-    aestronglyMeasurable_const.indicator hs
   have hfinv : s.indicator (1 : UnitAddTorus ι → ℂ) ∘ toralEndomorphism A = s.indicator 1 := by
     funext x
     rw [Function.comp_apply, ← indicator_comp_right, hinv, Pi.one_comp]
-  set c := mFourierCoeff (s.indicator (1 : UnitAddTorus ι → ℂ))
-  have hzero (n : ι → ℤ) (hn : n ≠ 0) : c n = 0 := by
-    by_contra hc
-    have hfin := hP.summable.tendsto_cofinite_zero.eventually
-      (gt_mem_nhds (pow_pos (norm_pos_iff.2 hc) 2))
-    rw [eventually_cofinite] at hfin
-    refine h n hn (hfin.subset ?_)
-    rintro _ ⟨k, rfl⟩
-    simp [c, mFourierCoeff_iterate_transpose_mulVec_of_comp_eq hA hfm (.of_eq hfinv)]
-  have hc0 : c 0 = volume.real s := by
-    simp [c, UnitAddTorus.mFourierCoeff_zero_eq_integral, integral_indicator hs]
-  have heq := hP.unique (hasSum_single 0 fun n hn ↦ by simp [hzero n hn])
-  rw [hc0, Complex.norm_real, Real.norm_of_nonneg measureReal_nonneg] at heq
-  have h01 : volume.real s = 0 ∨ volume.real s = 1 :=
-    IsIdempotentElem.iff_eq_zero_or_one.1 (by rw [IsIdempotentElem, ← sq, ← heq])
-  rcases h01 with h0 | h1
-  · exact .inl ((measureReal_eq_zero_iff (measure_ne_top _ _)).1 h0)
-  · exact .inr ((prob_compl_eq_zero_iff hs).2 ((ENNReal.toReal_eq_one_iff _).1 h1))
+  refine eventuallyEmptyOrUniv_of_mFourierCoeff_indicator_eq_zero hs fun n hn ↦
+    mFourierCoeff_eq_zero_of_infinite
+      (memLp_indicator_const 2 hs.nullMeasurableSet (1 : ℂ) (.inr (measure_ne_top _ s))) (h n hn)
+      ?_
+  rintro _ ⟨k, rfl⟩
+  exact mFourierCoeff_iterate_transpose_mulVec_of_comp_eq hA
+    (aestronglyMeasurable_const.indicator hs) (.of_eq hfinv) n k
 
 omit [DecidableEq ι] in
 /-- **Non-ergodicity from a finite frequency orbit.** If some nonzero frequency has a finite orbit
@@ -185,24 +222,17 @@ theorem not_ergodic_toralEndomorphism_of_finite {n : ι → ℤ} (hn : n ≠ 0)
   have himage : O.image F = O :=
     Finset.eq_of_subset_of_card_le (Finset.image_subset_iff.2 hmaps)
       (Finset.card_image_of_injective O hinj).ge
-  set g : UnitAddTorus ι → ℂ := fun x ↦ ∑ m ∈ O, mFourier m x • (1 : ℂ)
+  set g : UnitAddTorus ι → ℂ := fun x ↦ ∑ m ∈ O, mFourier m x
   have hg : g ∘ toralEndomorphism A = g := by
     funext x
     simp only [g, Function.comp_apply, toralEndomorphism_def, mFourier_smulVecHom]
     conv_rhs => rw [← himage]
     rw [Finset.sum_image fun a _ b _ hab ↦ hinj hab]
   have hgm : AEStronglyMeasurable g volume :=
-    (continuous_finsetSum _ fun m _ ↦ (mFourier m).continuous.smul continuous_const :
+    (continuous_finsetSum _ fun m _ ↦ (mFourier m).continuous :
       Continuous g).aestronglyMeasurable
   obtain ⟨c, hc⟩ := herg.ae_eq_const_of_ae_eq_comp_ae hgm (by rw [hg])
-  rw [UnitAddTorus.volume_eq_pi_haarAddCircle] at hc
-  have h1 := congrFun (UnitAddTorus.mFourierCoeff_congr_ae hc) n
-  have hn0 : n ∈ O := hmem 0
-  rw [UnitAddTorus.mFourierCoeff_sum_mFourier_smul,
-    ← Function.const_def,
-    UnitAddTorus.mFourierCoeff_const, Pi.single_eq_of_ne hn] at h1
-  simp only [hn0, ite_true] at h1
-  exact one_ne_zero h1
+  exact not_ae_eq_const_sum_mFourier hn (hmem 0) c hc
 
 omit [DecidableEq ι] in
 /-- **Fourier criterion for ergodicity of toral endomorphisms.** The toral endomorphism of an
