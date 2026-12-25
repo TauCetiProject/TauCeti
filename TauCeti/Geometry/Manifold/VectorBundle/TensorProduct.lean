@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Topology.VectorBundle.TensorProduct.Operations
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -405,6 +406,35 @@ def bundleTensorCongrDiffeomorph :
     (bundleTensorCongrDiffeomorph e₁ e₂ he₁ he₂).toHomeomorph =
       bundleTensorCongrHomeomorph e₁ e₂ he₁.continuous he₂.continuous :=
   Homeomorph.ext fun p ↦ by simp
+
+/-- Two smooth families of fibrewise linear equivalences transport sections of the
+tensor product by applying the tensor of the equivalences in each fibre. -/
+def _root_.ContMDiffSection.tensorCongrEquiv :
+    Cₛ^n⟮IB; PF₁F₂, TE₁E₂⟯ ≃ₗ[𝕜] Cₛ^n⟮IB; PF₁'F₂', TE₁'E₂'⟯ := by
+  let Φ := bundleTensorCongrDiffeomorph e₁ e₂ he₁ he₂
+  refine ContMDiffSection.mapEquiv
+    (fun x ↦ (bundleTensorCongr e₁ e₂ x).toLinearEquiv) ?_ ?_
+  · exact Φ.contMDiff.congr fun p ↦ by
+      dsimp only [Φ]
+      rw [bundleTensorCongrDiffeomorph_apply,
+        ContinuousLinearEquiv.coe_toLinearEquiv]
+  · exact Φ.symm.contMDiff.congr fun p ↦ by
+      dsimp only [Φ]
+      rw [bundleTensorCongrDiffeomorph_symm_apply,
+        ContinuousLinearEquiv.coe_symm_toLinearEquiv]
+
+@[simp] theorem _root_.ContMDiffSection.tensorCongrEquiv_apply
+    (s : Cₛ^n⟮IB; PF₁F₂, TE₁E₂⟯) (x : B) :
+    ContMDiffSection.tensorCongrEquiv e₁ e₂ he₁ he₂ s x = bundleTensorCongr e₁ e₂ x (s x) := by
+  rw [ContMDiffSection.tensorCongrEquiv, ContMDiffSection.mapEquiv_apply,
+    ContinuousLinearEquiv.coe_toLinearEquiv]
+
+@[simp] theorem _root_.ContMDiffSection.tensorCongrEquiv_symm_apply
+    (s : Cₛ^n⟮IB; PF₁'F₂', TE₁'E₂'⟯) (x : B) :
+    (ContMDiffSection.tensorCongrEquiv e₁ e₂ he₁ he₂).symm s x =
+      (bundleTensorCongr e₁ e₂ x).symm (s x) := by
+  rw [ContMDiffSection.tensorCongrEquiv, ContMDiffSection.mapEquiv_symm,
+    ContMDiffSection.mapEquiv_apply, ContinuousLinearEquiv.coe_symm_toLinearEquiv]
 end MapSmooth
 
 section CommSmooth
