@@ -22,6 +22,8 @@ the original tangent vector.
 Over a rational base ring this family satisfies the additive parameter law in
 every commutative value algebra, including nonreduced algebras. Thus it defines an
 algebraic one-parameter subgroup, rather than just a homomorphism on field-valued points.
+Hence `exp (n • d) = exp d ^ n` for natural numbers `n`, and `exp (-d) = (exp d)⁻¹` over a Hopf
+algebra.
 
 ## References
 
@@ -247,6 +249,17 @@ theorem expPointAt_add {B : Type*} [CommRing B] [Algebra R B] (r s : B) :
   rw [← eval_expPointAddPolynomial, expPointAddPolynomial_eq_expPointMulPolynomial,
     eval_expPointMulPolynomial]
 
+/-- At a primitive element `t` of a bialgebra, the comultiplication of the exponential curve is the
+convolution product of its images in the two tensor factors. -/
+theorem mapValue_comulAlgHom_expPointAt {A : Type*} [CommRing A] [_root_.Bialgebra R A] {t : A}
+    (ht : Coalgebra.comul (R := R) t = t ⊗ₜ[R] 1 + 1 ⊗ₜ[R] t) :
+    AlgHom.mapValue (_root_.Bialgebra.comulAlgHom R A) (expPointAt d hd t) =
+      AlgHom.mapValue (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] A) (expPointAt d hd t) *
+        AlgHom.mapValue (Algebra.TensorProduct.includeRight : A →ₐ[R] A ⊗[R] A)
+          (expPointAt d hd t) := by
+  simp only [mapValue_expPointAt, ← expPointAt_add, _root_.Bialgebra.comulAlgHom_apply, ht,
+    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply]
+
 /-- Evaluation of the polynomial exponential coordinate map respects addition in every
 commutative value algebra. -/
 theorem aeval_comp_expPointPolynomial_add {B : Type*} [CommRing B] [Algebra R B]
@@ -267,5 +280,40 @@ noncomputable def expPointHom (B : Type*) [CommRing B] [Algebra R B] :
 @[simp]
 theorem expPointHom_apply {B : Type*} [CommRing B] [Algebra R B] (t : Multiplicative B) :
     expPointHom d hd B t = expPointAt d hd t.toAdd := (rfl)
+
+/-- **Multiples of the parameter give powers on the exponential curve**:
+`exp ((n • t) d) = exp (t d) ^ n` for a natural number `n`. -/
+theorem expPointAt_nsmul {B : Type*} [CommRing B] [Algebra R B] (n : ℕ) (t : B) :
+    expPointAt d hd (n • t) = expPointAt d hd t ^ n := by
+  simpa only [expPointHom_apply, toAdd_pow, toAdd_ofAdd] using
+    map_pow (expPointHom d hd B) (Multiplicative.ofAdd t) n
+
+/-- **Powers of an exponential point**: `exp (n • d) = exp d ^ n` for a natural number `n`. -/
+theorem toConv_expPoint_nsmul (n : ℕ)
+    (hn : ∀ h, ∃ m, (leftInvariantDerivation (n • d))^[m] h = 0) :
+    WithConv.toConv (expPoint (n • d) hn) = WithConv.toConv (expPoint d hd) ^ n := by
+  have hsmul : (n • (1 : R)) • d = n • d := by
+    rw [nsmul_one]
+    exact Nat.cast_smul_eq_nsmul R n d
+  have h := expPointAt_eq_toConv_expPoint d hd (n • (1 : R))
+  simp only [hsmul] at h
+  rw [← h, expPointAt_nsmul, expPointAt_one]
+
+section Neg
+
+variable {R H : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [Algebra ℚ H]
+  (d : Derivation R H (CounitAlgebra R H R))
+  (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0)
+
+/-- **The exponential of a negated tangent vector** is the inverse point: `exp (-d) = (exp d)⁻¹`. -/
+theorem toConv_expPoint_neg (hn : ∀ h, ∃ n, (leftInvariantDerivation (-d))^[n] h = 0) :
+    WithConv.toConv (expPoint (-d) hn) = (WithConv.toConv (expPoint d hd))⁻¹ := by
+  have hneg : (-1 : R) • d = -d := neg_one_smul R d
+  have h := expPointAt_eq_toConv_expPoint d hd (-1)
+  simp only [hneg] at h
+  rw [eq_inv_iff_mul_eq_one, ← h, ← expPointAt_one, ← expPointAt_add, neg_add_cancel,
+    expPointAt_zero]
+
+end Neg
 
 end TauCeti.Bialgebra

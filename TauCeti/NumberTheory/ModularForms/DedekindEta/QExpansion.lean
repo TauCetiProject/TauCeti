@@ -36,6 +36,7 @@ at period `24`.
   (`TauCeti.ModularForm.analyticAt_cuspFunction_etaQuotient_prime`).
 * `TauCeti.ModularForm.qExpansion_etaQuotient_prime`: the `q`-expansion of `f` is
   `X^m P(X)^a P(X^p)^b`.
+* `TauCeti.ModularForm.qExpansion_discriminant`: the `q`-expansion of `Δ = η²⁴` is `X P(X)²⁴`.
 * `TauCeti.ModularForm.eta_div_pow_eq_qParam_mul_eulerFunction_pow`: `η(τ / w)^b = t E(t^a)^b`.
 * `TauCeti.ModularForm.laurentQExpansion_eta_div_pow`: the expansion of `η(τ / w)^b` at period
   `a w`; `TauCeti.ModularForm.laurentQExpansion_eta_div_two_sq` is the case of `η(τ / 2)²`.
@@ -129,6 +130,18 @@ theorem qExpansion_etaQuotient_prime (hp : p.Prime) (ha : r 1 = a) (hb : r p = b
   rw [taylorSeries_mul (hX.pow m) (hEa.mul (hE.pow b)), taylorSeries_mul hEa (hE.pow b),
     taylorSeries_pow hX, taylorSeries_pow hE₀, taylorSeries_pow hE,
     taylorSeries_id, taylorSeries_eulerFunction, taylorSeries_eulerFunction_comp_pow p hp.ne_zero]
+
+/-- **The `q`-expansion of the modular discriminant** `Δ = q ∏_{n ≥ 1} (1 - qⁿ)²⁴` is
+`X P(X)²⁴`, with `P` the pentagonal series. -/
+theorem qExpansion_discriminant :
+    UpperHalfPlane.qExpansion 1 _root_.ModularForm.discriminant = X * pentagonalSeries ℂ ^ 24 := by
+  have h := qExpansion_etaQuotient_prime (r := Pi.single 1 24) (a := 24) (b := 0) (m := 1)
+    Nat.prime_two (by simp) (by simp) (by norm_num)
+  rw [pow_zero, mul_one, pow_one] at h
+  rw [← h]
+  congr 1 with τ
+  rw [etaQuotient_single (by simp), Nat.cast_one, one_mul, _root_.ModularForm.discriminant]
+  norm_cast
 
 /-! ### Powers of `η(τ / w)` with exponent dividing `24` -/
 

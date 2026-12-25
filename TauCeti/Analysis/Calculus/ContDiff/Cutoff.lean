@@ -39,7 +39,9 @@ A real cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c > 0`
 (`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`).
 
 The cutoff perturbation `x ↦ x + χ x • (f x - x)` is `C^n` when `f` is `C^n` near
-`tsupport χ`. Its derivative error is controlled by the value and derivative errors of `f`.
+`tsupport χ`. Its derivative is given by the product rule
+(`DifferentiableAt.hasFDerivAt_cutoff_perturbation`), and its derivative error is controlled by the
+value and derivative errors of `f`.
 
 For a cut-off in one linear coordinate `ℓ` of norm at most `1`, the straightening
 `p ↦ p + (1 - t χ(ℓ p / ε)) (h p - p)` of a map `h` towards the identity has a derivative term of
@@ -205,6 +207,16 @@ theorem fderiv_cutoff_perturbation_eq_id_of_notMem_tsupport
     simp only [hy, zero_smul, add_zero, id_eq]
   rw [heq.fderiv_eq, fderiv_id]
 
+/-- The derivative of the cutoff perturbation `y ↦ y + χ y • (f y - y)`, by the product rule. -/
+theorem _root_.DifferentiableAt.hasFDerivAt_cutoff_perturbation
+    {χ : E → ℝ} {f : E → E} {x : E}
+    (hχ : DifferentiableAt ℝ χ x) (hf : DifferentiableAt ℝ f x) :
+    HasFDerivAt (fun y ↦ y + χ y • (f y - y)) (ContinuousLinearMap.id ℝ E +
+      (χ x • (fderiv ℝ f x - ContinuousLinearMap.id ℝ E) +
+        (fderiv ℝ χ x).smulRight (f x - x))) x :=
+  (hasFDerivAt_id x).fun_add
+    (hχ.hasFDerivAt.fun_smul (hf.hasFDerivAt.fun_sub (hasFDerivAt_id x)))
+
 /-- Product-rule bound for the derivative error of a cutoff perturbation, in terms of the value and
 derivative errors of the local map. -/
 theorem _root_.DifferentiableAt.norm_fderiv_cutoff_perturbation_sub_id_le
@@ -213,14 +225,7 @@ theorem _root_.DifferentiableAt.norm_fderiv_cutoff_perturbation_sub_id_le
     ‖fderiv ℝ (fun y ↦ y + χ y • (f y - y)) x - ContinuousLinearMap.id ℝ E‖ ≤
       ‖χ x‖ * ‖fderiv ℝ f x - ContinuousLinearMap.id ℝ E‖ +
         ‖fderiv ℝ χ x‖ * ‖f x - x‖ := by
-  have hd := (hasFDerivAt_id x).add
-    (hχ.hasFDerivAt.smul (hf.hasFDerivAt.sub (hasFDerivAt_id x)))
-  -- Pointwise addition and subtraction identify the function with the product-rule expression.
-  change HasFDerivAt (fun y ↦ y + χ y • (f y - y))
-    (ContinuousLinearMap.id ℝ E +
-      (χ x • (fderiv ℝ f x - ContinuousLinearMap.id ℝ E) +
-        (fderiv ℝ χ x).smulRight (f x - x))) x at hd
-  rw [hd.fderiv, add_sub_cancel_left]
+  rw [(hχ.hasFDerivAt_cutoff_perturbation hf).fderiv, add_sub_cancel_left]
   exact (norm_add_le _ _).trans_eq (by rw [norm_smul, ContinuousLinearMap.norm_smulRight_apply])
 
 /-- Cutoff derivative error from bounds for the cutoff and the two local errors. -/

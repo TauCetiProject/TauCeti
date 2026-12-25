@@ -8,6 +8,8 @@ module
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import TauCeti.Analysis.Fourier.BooleanCube.EdgeIsoperimetric
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Stability
+import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Data.Nat.Choose.Ratio
 import TauCeti.Data.ZMod.Two
 
 /-!
@@ -16,9 +18,11 @@ import TauCeti.Data.ZMod.Two
 For a finite set `T` of coordinates and a point `u` of the cube `ι → ZMod 2`, the points `x` with
 `x i = u i` for every `i ∈ T` form a subcube of codimension `k = #T`, a fraction `α = 2⁻ᵏ` of the
 cube. This file computes the Fourier-analytic quantities of its indicator and of its sign
-function, the function equal to `-1` on the subcube and `1` elsewhere. Subcubes attain the
-edge-isoperimetric inequality, and they illustrate the small-set bound on noise stability, with
-equality at the endpoints `ρ = 0` and `ρ = 1`.
+function, the function equal to `-1` on the subcube and `1` elsewhere. For `T` the set of all
+coordinates the subcube is a single point. Subcubes attain the edge-isoperimetric inequality,
+they illustrate the small-set bound on noise stability, with equality at the endpoints `ρ = 0`
+and `ρ = 1`, and they show that the hypercontractive bounds for functions of bounded degree and
+the level-`k` inequality have the right exponential dependence on the degree.
 
 * *Edge isoperimetry.* The sign function of a subcube of codimension `k` has influence
   `2 * 2⁻ᵏ` at each of the `k` coordinates of `T` and `0` elsewhere, so its total influence
@@ -29,12 +33,27 @@ equality at the endpoints `ρ = 0` and `ρ = 1`.
   elsewhere, and noise stability `α * ((1 + ρ) / 2) ^ k` (`noiseStability_subcubeIndicator`).
   This is `α²` at `ρ = 0` and `α` at `ρ = 1`, the values of the bound `α ^ (2 / (1 + ρ))` of
   `TauCeti.noiseStability_le_rpow` there.
+* *Bounded degree.* The indicator has degree at most `k`
+  (`walshCoeff_subcubeIndicator_eq_zero_of_card_lt`) and `cubeNorm p` equal to `2 ^ (-(k / p))`
+  (`cubeNorm_subcubeIndicator`). So any constant `C` with `cubeNorm q f ≤ C * cubeNorm p f` for
+  all functions of degree at most `k` is at least `2 ^ ((p⁻¹ - q⁻¹) * k)`
+  (`two_rpow_le_of_forall_cubeNorm_le_mul_cubeNorm`): the constants of
+  `TauCeti.cubeNorm_le_of_degree_le` (for `q > 2`) and `TauCeti.cubeNorm_two_le_of_degree_le`
+  (for `p < 2`) must be exponential in `k`. For a point of the cube of dimension `n`,
+  `cubeNorm 2 f` is `2 ^ (n / 2) * cubeNorm 1 f`.
+* *Level weights.* The weight of the indicator on the sets of at most `l` coordinates is
+  `α² ∑ j ≤ l, C(k, j)` (`sum_filter_card_le_sq_walshCoeff_subcubeIndicator`), which is at least
+  `(k / l) ^ l * α²` for every `l`
+  (`div_pow_mul_sq_le_sum_filter_card_le_sq_walshCoeff_subcubeIndicator`). The level-`l`
+  inequality `TauCeti.sum_filter_card_le_sq_walshCoeff_le` applies for `l ≤ 2 * log 2 * k`, and
+  there it bounds this weight by `(2 * exp 1 * log 2) ^ l` times that lower bound.
 
 ## References
 
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014
-  (arXiv:2105.10386): Theorem 2.39 for the edge-isoperimetric inequality, and Section 9.5 for the
-  noise stability of small sets.
+  (arXiv:2105.10386): Theorem 2.39 for the edge-isoperimetric inequality, Theorems 9.21 and 9.22
+  for the moments of functions of bounded degree, and Section 9.5 for the noise stability of
+  small sets and the level-`k` inequalities.
 -/
 
 public section
@@ -185,6 +204,113 @@ variable [Fintype ι] [DecidableEq ι]
   simp_rw [hsq]
   rw [← sum_mul, hbin, add_comm ρ, div_pow]
   field_simp
+
+/-- The indicator of a subcube of codimension `k = #T` has degree at most `k`: its Walsh
+coefficient vanishes at every set of more than `k` coordinates. -/
+theorem walshCoeff_subcubeIndicator_eq_zero_of_card_lt {T S : Finset ι} (h : #T < #S)
+    (u : ι → ZMod 2) : walshCoeff (subcubeIndicator T u) S = 0 := by
+  rw [walshCoeff_subcubeIndicator, ite_eq_right_iff]
+  exact fun hS ↦ absurd (card_le_card hS) h.not_ge
+
+/-- The norm `cubeNorm p` of the indicator of a subcube of codimension `k = #T` is
+`2 ^ (-(k / p))`, for every real `p`. -/
+@[simp] theorem cubeNorm_subcubeIndicator (p : ℝ) (T : Finset ι) (u : ι → ZMod 2) :
+    cubeNorm p (subcubeIndicator T u) = 2 ^ (-(#T / p)) := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp [cubeNorm_def]
+  have h (x : ι → ZMod 2) : |subcubeIndicator T u x| ^ p = subcubeIndicator T u x := by
+    rcases subcubeIndicator_eq_zero_or_eq_one T u x with h | h <;> simp [h, zero_rpow hp]
+  rw [cubeNorm_def, expect_congr rfl fun x _ ↦ h x, expect_subcubeIndicator, ← rpow_natCast,
+    ← rpow_neg zero_le_two, ← rpow_mul zero_le_two]
+  congr 1
+  ring
+
+/-- **The moment bounds for functions of bounded degree grow exponentially in the degree.**
+Let `k` be at most the dimension of the cube. If `cubeNorm q f ≤ C * cubeNorm p f` for every `f`
+whose Walsh coefficients vanish at the sets of more than `k` coordinates, then
+`2 ^ ((p⁻¹ - q⁻¹) * k) ≤ C`: the indicator of a subcube of codimension `k` has degree at most `k`
+and attains this ratio of norms.
+
+For `p = 2 ≤ q` the constant `(q - 1) ^ (k / 2)` of `TauCeti.cubeNorm_le_of_degree_le` is such a
+`C`, and for `0 < p ≤ q = 2` so is the constant `exp ((2 / p - 1) * k)` of
+`TauCeti.cubeNorm_two_le_of_degree_le`. Both must therefore grow exponentially in `k` for
+`q > 2`, resp. `p < 2` (at `p = q = 2` the lower bound and both constants are `1`); for
+`p = 1` and `q = 2`, on a cube of dimension at least `k`, the best constant lies between
+`2 ^ (k / 2)` and `exp k`. -/
+theorem two_rpow_le_of_forall_cubeNorm_le_mul_cubeNorm {p q C : ℝ} {k : ℕ}
+    (hk : k ≤ Fintype.card ι)
+    (hC : ∀ f : (ι → ZMod 2) → ℝ, (∀ S : Finset ι, k < #S → walshCoeff f S = 0) →
+      cubeNorm q f ≤ C * cubeNorm p f) :
+    (2 : ℝ) ^ ((p⁻¹ - q⁻¹) * k) ≤ C := by
+  obtain ⟨T, -, hT⟩ := exists_subset_card_eq (n := k) (s := (univ : Finset ι)) (by rwa [card_univ])
+  have h := hC (subcubeIndicator T 0) fun S hS ↦
+    walshCoeff_subcubeIndicator_eq_zero_of_card_lt (hT ▸ hS) 0
+  have hsplit : (2 : ℝ) ^ (-(k / q)) = 2 ^ ((p⁻¹ - q⁻¹) * k) * 2 ^ (-(k / p)) := by
+    rw [← rpow_add two_pos]
+    congr 1
+    ring
+  rw [cubeNorm_subcubeIndicator, cubeNorm_subcubeIndicator, hT, hsplit] at h
+  exact le_of_mul_le_mul_right h (by positivity)
+
+/-- The Walsh weight of the indicator of a subcube of codimension `m = #T` on the sets of at most
+`k` coordinates is `(2⁻ᵐ) ^ 2 * ∑ j ≤ k, C(m, j)`. -/
+theorem sum_filter_card_le_sq_walshCoeff_subcubeIndicator (k : ℕ) (T : Finset ι)
+    (u : ι → ZMod 2) :
+    ∑ S with #S ≤ k, walshCoeff (subcubeIndicator T u) S ^ 2 =
+      ((2 ^ #T)⁻¹) ^ 2 * ∑ j ∈ range (k + 1), ((#T).choose j : ℝ) := by
+  -- The subsets of `T` with at most `k` elements, sorted by their number of elements.
+  have hcard : #({S : Finset ι | #S ≤ k ∧ S ⊆ T} : Finset (Finset ι)) =
+      ∑ j ∈ range (k + 1), (#T).choose j := by
+    have hfilter : ({S : Finset ι | #S ≤ k ∧ S ⊆ T} : Finset (Finset ι)) =
+        {S ∈ T.powerset | #S ≤ k} := by
+      ext S
+      simp [and_comm]
+    rw [hfilter, card_eq_sum_ones, sum_powerset_filter_card T (· ≤ k) fun _ ↦ 1]
+    simp_rw [smul_eq_mul, mul_one]
+    -- Both sides sum `C(#T, j)` over `j ≤ min k #T`, since `C(#T, j) = 0` for `j > #T`.
+    rw [← sum_filter_of_ne (s := range (k + 1)) fun j _ h ↦
+      not_lt.1 fun hj ↦ h (Nat.choose_eq_zero_of_lt hj)]
+    congr 1
+    ext j
+    simp only [mem_filter, mem_range]
+    omega
+  simp_rw [walshCoeff_subcubeIndicator, ite_pow, mul_pow, walsh_sq, mul_one,
+    zero_pow two_ne_zero]
+  rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul, mul_comm, filter_filter, hcard,
+    Nat.cast_sum]
+
+/-- **The level-`k` inequality is sharp up to a factor exponential in `k`.** For `m = #T`, the
+Walsh weight of the indicator of a subcube of codimension `m` on the sets of at most `k`
+coordinates is at least `(m / k) ^ k * (2⁻ᵐ) ^ 2`.
+
+The indicator has mean `α = 2⁻ᵐ`, so this lower bound is `(logb 2 α⁻¹ / k) ^ k * α ^ 2`. For
+`k ≤ 2 * log 2 * m`, the range `k ≤ 2 * log α⁻¹` where the level-`k` inequality
+`TauCeti.sum_filter_card_le_sq_walshCoeff_le` applies, it bounds the same weight by
+`(2 * exp 1 / k * log α⁻¹) ^ k * α ^ 2`, which is `(2 * exp 1 * log 2) ^ k` times the lower
+bound. So in that range, on subcube indicators that inequality is off by at most a factor
+depending on `k` alone, not on `α`. -/
+theorem div_pow_mul_sq_le_sum_filter_card_le_sq_walshCoeff_subcubeIndicator (k : ℕ)
+    (T : Finset ι) (u : ι → ZMod 2) :
+    ((#T : ℝ) / k) ^ k * ((2 ^ #T)⁻¹) ^ 2 ≤
+      ∑ S with #S ≤ k, walshCoeff (subcubeIndicator T u) S ^ 2 := by
+  rw [sum_filter_card_le_sq_walshCoeff_subcubeIndicator, mul_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  have hsum (j : ℕ) (hj : j ≤ k) : ((#T).choose j : ℝ) ≤ ∑ j ∈ range (k + 1), ((#T).choose j : ℝ) :=
+    single_le_sum (f := fun j ↦ ((#T).choose j : ℝ)) (fun j _ ↦ by positivity)
+      (mem_range.2 (Nat.lt_succ_of_le hj))
+  rcases k.eq_zero_or_pos with rfl | hk0
+  · simp
+  rcases le_or_gt k #T with hk | hk
+  · -- `(m / k) ^ k ≤ C(m, k)` for `k ≤ m`.
+    refine le_trans ?_ (hsum k le_rfl)
+    rw [div_pow, div_le_iff₀ (by positivity)]
+    have h := Nat.choose_mul_pow_le_choose_mul_pow hk k
+    rw [Nat.choose_self, one_mul] at h
+    exact_mod_cast h
+  · -- For `m < k`, `(m / k) ^ k ≤ 1 = C(m, 0)`.
+    refine le_trans ?_ (hsum 0 k.zero_le)
+    rw [Nat.choose_zero_right, Nat.cast_one]
+    exact pow_le_one₀ (by positivity) ((div_le_one (by positivity)).2 (by exact_mod_cast hk.le))
 
 /-! ### Walsh coefficients, influences and noise stability of the sign function -/
 

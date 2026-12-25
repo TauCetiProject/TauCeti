@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.PiTensorProduct.Restricted.Rescale
+public import TauCeti.RepresentationTheory.Intertwining.Smul
 public import TauCeti.RepresentationTheory.Tensor.Restricted
 
 /-!
@@ -140,53 +141,16 @@ theorem IntertwiningMap.bijective_restrictedTensor (f : ∀ i, (ρ i).Intertwini
   rw [← h, Equiv.coe_toIntertwiningMap]
   exact a.toLinearEquiv.bijective
 
-/-- A family of local equivalences matching the reference lines almost everywhere
-induces an equivalence once the rescaling units have been specified. -/
-def Equiv.restrictedTensorOfRescale (e : ∀ i, (ρ i).Equiv (σ i)) (c : ι → Rˣ)
-    (he : ∀ᶠ i in cofinite, (c i : R) • e i (w i) = w' i) :
-    (Representation.restrictedTensor ρ w hw).Equiv (Representation.restrictedTensor σ w'
-      (IntertwiningMap.eventually_fixed hw (fun i ↦ (c i : R) • (e i).toIntertwiningMap) he)) :=
-  (IntertwiningMap.restrictedTensor hw (fun i ↦ (c i : R) • (e i).toIntertwiningMap) he).ofBijective
-    (IntertwiningMap.bijective_restrictedTensor hw _ he fun i ↦
-      ((e i).toLinearEquiv.trans (LinearEquiv.smulOfUnit (c i))).bijective)
-
-@[simp]
-theorem Equiv.restrictedTensorOfRescale_toIntertwiningMap
-    (e : ∀ i, (ρ i).Equiv (σ i)) (c : ι → Rˣ)
-    (he : ∀ᶠ i in cofinite, (c i : R) • e i (w i) = w' i) :
-    (Equiv.restrictedTensorOfRescale hw e c he).toIntertwiningMap =
-      IntertwiningMap.restrictedTensor hw (fun i ↦ (c i : R) • (e i).toIntertwiningMap) he := by
-  rfl
-
-@[simp]
-theorem Equiv.restrictedTensorOfRescale_tprod (e : ∀ i, (ρ i).Equiv (σ i)) (c : ι → Rˣ)
-    (he : ∀ᶠ i in cofinite, (c i : R) • e i (w i) = w' i) (u : ∀ i, W i)
-    (hu : {i | u i ≠ w i}.Finite) :
-    Equiv.restrictedTensorOfRescale hw e c he (RestrictedTensor.tprod R w u hu) =
-      RestrictedTensor.tprod R w' (fun i ↦ (c i : R) • e i (u i))
-        (finite_setOf_map_ne (fun i ↦ (c i : R) • (e i).toLinearMap)
-          (eventually_cofinite.mp he) hu) := by
-  rw [Equiv.restrictedTensorOfRescale, IntertwiningMap.coe_ofBijective]
-  exact IntertwiningMap.restrictedTensor_tprod hw
-    (fun i ↦ (c i : R) • (e i).toIntertwiningMap) he u hu
-
-/-- On a finite stage containing the exceptional indices, tensor the rescaled maps. -/
-theorem Equiv.restrictedTensorOfRescale_ofFinite (e : ∀ i, (ρ i).Equiv (σ i)) (c : ι → Rˣ)
-    {S : Finset ι} (hS : ∀ i ∉ S, (c i : R) • e i (w i) = w' i) (x : ⨂[R] i : S, W i) :
-    Equiv.restrictedTensorOfRescale hw e c (S.eventually_cofinite_notMem.mono hS)
-      (ofFinite R W w S x) =
-      ofFinite R W' w' S (PiTensorProduct.map (fun i : S ↦ (c i : R) • (e i).toLinearMap) x) := by
-  rw [Equiv.restrictedTensorOfRescale, IntertwiningMap.coe_ofBijective]
-  exact IntertwiningMap.restrictedTensor_ofFinite hw
-    (fun i ↦ (c i : R) • (e i).toIntertwiningMap) hS x
-
 /-- Rescaling every reference vector by a specified unit gives an equivalence. -/
 def restrictedTensorRescale (c : ι → Rˣ) (hc : ∀ i, v i = (c i : R) • w i) :
     (restrictedTensor ρ w hw).Equiv (restrictedTensor ρ v
       (IntertwiningMap.eventually_fixed hw (fun i ↦ (c i : R) • IntertwiningMap.id (ρ i))
         (Eventually.of_forall fun i ↦ (hc i).symm))) :=
-  Equiv.restrictedTensorOfRescale hw (fun i ↦ .refl (ρ i)) c
-    (Eventually.of_forall fun i ↦ (hc i).symm)
+  Equiv.restrictedTensor hw
+    (IntertwiningMap.eventually_fixed hw (fun i ↦ (c i : R) • IntertwiningMap.id (ρ i))
+      (Eventually.of_forall fun i ↦ (hc i).symm))
+    (fun i ↦ (Equiv.refl (ρ i)).smulOfUnit (c i))
+    (eventually_cofinite.mp (Eventually.of_forall fun i ↦ by simp [hc]))
 
 @[simp]
 theorem restrictedTensorRescale_tprod (c : ι → Rˣ) (hc : ∀ i, v i = (c i : R) • w i)
@@ -194,7 +158,7 @@ theorem restrictedTensorRescale_tprod (c : ι → Rˣ) (hc : ∀ i, v i = (c i :
     restrictedTensorRescale hw c hc (RestrictedTensor.tprod R w u hu) =
       RestrictedTensor.tprod R v (fun i ↦ (c i : R) • u i)
         (hu.subset fun i hi h ↦ hi (by rw [h, hc])) := by
-  rw [restrictedTensorRescale, Equiv.restrictedTensorOfRescale_tprod]
+  rw [restrictedTensorRescale, Equiv.restrictedTensor_tprod]
   simp
 
 @[simp]
@@ -212,8 +176,22 @@ theorem restrictedTensorRescale_ofFinite (c : ι → Rˣ) (hc : ∀ i, v i = (c 
     (S : Finset ι) (x : ⨂[R] i : S, W i) :
     restrictedTensorRescale hw c hc (ofFinite R W w S x) =
       (∏ i ∈ S, (c i : R)) • ofFinite R W v S x := by
-  change (restrictedTensorRescale hw c hc).toLinearEquiv (ofFinite R W w S x) = _
-  rw [restrictedTensorRescale_toLinearEquiv, rescale_ofFinite]
+  rw [← Equiv.coe_toIntertwiningMap, ← Equiv.toLinearEquiv_apply,
+    restrictedTensorRescale_toLinearEquiv, rescale_ofFinite]
+
+section
+
+variable {A H X Y Z : Type*} [Semiring A] [Monoid H]
+  [AddCommMonoid X] [Module A X] [AddCommMonoid Y] [Module A Y] [AddCommMonoid Z] [Module A Z]
+  {π : Representation A H X} {π' : Representation A H Y} {π'' : Representation A H Z}
+
+private theorem Equiv.toLinearEquiv_symm (e : π.Equiv π') :
+    e.symm.toLinearEquiv = e.toLinearEquiv.symm := rfl
+
+private theorem Equiv.toLinearEquiv_trans (e : π.Equiv π') (f : π'.Equiv π'') :
+    (e.trans f).toLinearEquiv = e.toLinearEquiv.trans f.toLinearEquiv := rfl
+
+end
 
 /-- Reversing the change of references uses the inverse units. -/
 @[simp]
@@ -224,8 +202,8 @@ theorem restrictedTensorRescale_symm (c : ι → Rˣ) (hc : ∀ i, v i = (c i : 
           (Eventually.of_forall fun i ↦ (hc i).symm))
         (fun i ↦ (c i)⁻¹) (fun i ↦ by simp [hc, smul_smul]) := by
   apply Equiv.toLinearEquiv_injective
-  change (restrictedTensorRescale hw c hc).toLinearEquiv.symm = _
-  rw [restrictedTensorRescale_toLinearEquiv, restrictedTensorRescale_toLinearEquiv, rescale_symm]
+  rw [Equiv.toLinearEquiv_symm, restrictedTensorRescale_toLinearEquiv,
+    restrictedTensorRescale_toLinearEquiv, rescale_symm]
 
 /-- Unit rescaling induces the identity equivalence. -/
 @[simp]
@@ -243,8 +221,6 @@ theorem restrictedTensorRescale_trans {u : ∀ i, W i}
     (restrictedTensorRescale hw c hc).trans (restrictedTensorRescale hv d hd) =
       restrictedTensorRescale hw (c * d) fun i ↦ by simp [hc, hd, smul_smul, mul_comm] := by
   apply Equiv.toLinearEquiv_injective
-  change (restrictedTensorRescale hw c hc).toLinearEquiv.trans
-    (restrictedTensorRescale hv d hd).toLinearEquiv = _
-  simp only [restrictedTensorRescale_toLinearEquiv, rescale_trans]
+  simp only [Equiv.toLinearEquiv_trans, restrictedTensorRescale_toLinearEquiv, rescale_trans]
 
 end Representation

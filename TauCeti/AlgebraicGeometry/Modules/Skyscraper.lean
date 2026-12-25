@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 public import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.Topology.Sheaves.ClosedEmbedding
 
 /-!
@@ -37,6 +38,9 @@ divisor sheaf.
 * `Scheme.subsingleton_stalk_skyscraperResidueField`: the stalks at the points outside the closure
   of `x` vanish;
 * `Scheme.isFlasque_skyscraperResidueField`: the skyscraper sheaf is flasque.
+* `Scheme.Hom.nonempty_pushforward_unit_iso_skyscraperResidueField_of_subsingleton`: a morphism
+  from a reduced one-point scheme inducing an isomorphism on residue fields pushes the
+  structure sheaf forward to the skyscraper of the image point.
 
 ## References
 
@@ -169,3 +173,26 @@ end
 end AlgebraicGeometry
 
 end TauCeti
+
+open AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme
+
+variable {X Y : Scheme.{u}}
+
+/-- Pushing the structure sheaf of a reduced point forward along a morphism inducing
+an isomorphism on residue fields gives the skyscraper of its image. -/
+theorem Hom.nonempty_pushforward_unit_iso_skyscraperResidueField_of_subsingleton
+    [Subsingleton X] [IsReduced X] (f : X ⟶ Y) (x : X) [IsIso (f.residueFieldMap x)] :
+    Nonempty ((pushforward f).obj (SheafOfModules.unit X.ringCatSheaf) ≅
+      skyscraperResidueField (f x)) := by
+  have := X.isIso_fromSpecResidueField_of_subsingleton x
+  let e := (asIso (X.fromSpecResidueField x)).symm ≪≫ asIso (Spec.map (f.residueFieldMap x))
+  have hf : f = e.hom ≫ Y.fromSpecResidueField (f x) := by simp [e]
+  -- The skyscraper is the direct image along the residue-field point by definition.
+  exact ⟨(pushforwardCongr hf).app _ ≪≫ (pushforwardComp e.hom _).symm.app _ ≪≫
+    (pushforward (Y.fromSpecResidueField (f x))).mapIso
+      ((TauCeti.AlgebraicGeometry.pushforwardIsoRestrictFunctor e).app _ ≪≫
+        restrictUnitIso e.inv)⟩
+
+end AlgebraicGeometry.Scheme
