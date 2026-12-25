@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.HolomorphicFrameDualModule.PolynomialModule
+public import Mathlib.LinearAlgebra.StdBasis
+public import TauCeti.NumberTheory.ModularForms.VectorValued.WeakForm
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
-public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.RingTheory.HahnSeries.Multiplication
@@ -24,17 +24,21 @@ width one), and so has a cusp function meromorphic at `0`
 part normalization is assumed.
 
 The principal part `P_λ F = ∑_{n ≤ 0} a(n) qⁿ`, including the coefficient at `q⁰`, is the
-complex-linear map `VectorWeakForm.principalPartₗ` (PrincipalPartsOfVectorValuedModularForms
-§1.1). Multiplication by `jᵐ` lowers the pole order by exactly `m` and keeps the leading
-coefficient (`VectorWeakForm.gaugeCoeff_X_pow_smul`).
+complex-linear map `VectorWeakForm.principalPartₗ`. Multiplication by `jᵐ` shifts the lower
+exponent bound by `-m` and preserves the coefficient at that bound
+(`VectorWeakForm.gaugeCoeff_X_pow_smul`).
 
-If `P_λ` is bijective (the chosen-exponent structure of §2.1, taken as a hypothesis), the
-preimages `X(j;n) = P_λ⁻¹(q⁻ⁿ eⱼ)` form a complex basis (`VectorWeakForm.principalPartBasis`),
-and the `d` forms `X(j;0)` are a `ℂ[J]`-basis (`VectorWeakForm.polynomialFundamentalBasis`, §2.2):
+If `P_λ` is bijective, the preimages `X(j;n) = P_λ⁻¹(q⁻ⁿ eⱼ)` form a complex basis
+(`VectorWeakForm.principalPartBasis`), and the `d` forms `X(j;0)` are a `ℂ[J]`-basis
+(`VectorWeakForm.polynomialFundamentalBasis`):
 generation is induction on the pole degree, and independence compares top principal-part
 coefficients. Every weak form is `F(τ) = Ξ(τ) p(j(τ))` at every point of `ℍ`
 (`VectorWeakForm.toFun_eq_fundamentalMatrix_mulVec`), where the columns of `Ξ` are the `X(j;0)`.
-None of this uses an inverse of `Ξ`, whose determinant may vanish at elliptic points.
+
+## References
+
+* T. Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458v1, equation (23), equation (27) and Theorem 3.3(a).
 -/
 
 public noncomputable section
@@ -42,7 +46,7 @@ public noncomputable section
 open Complex Filter Function Matrix
 open scoped MatrixGroups ModularForm Topology UpperHalfPlane Manifold
 
-namespace TauCeti.Terry
+namespace TauCeti
 
 namespace VectorWeakForm
 
@@ -177,18 +181,6 @@ theorem laurentQExpansion_exponentGauge_smul
     (Polynomial.meromorphicAt_cuspFunction_aeval_j P)
     (F.meromorphicAt_cuspFunction_exponentGauge hT i)]
 
-/-- Complex scalar multiplication of vector-valued weak forms. -/
-instance : SMul ℂ (VectorWeakForm d w σ) where
-  smul c F := Polynomial.C c • F
-
-@[simp] theorem complex_smul_toFun (c : ℂ) : (c • F).toFun = c • F.toFun := by
-  funext τ
-  change Polynomial.aeval (ModularForm.j τ) (Polynomial.C c) • F.toFun τ = c • F.toFun τ
-  rw [Polynomial.aeval_C, Algebra.algebraMap_self, RingHom.id_apply]
-
-instance : Module ℂ (VectorWeakForm d w σ) :=
-  Module.compHom (VectorWeakForm d w σ) (Polynomial.C : ℂ →+* Polynomial ℂ)
-
 /-- The exponential gauge on the `i`-th component as a complex-linear map. -/
 private def gaugedComponentₗ (lam : Fin d → ℂ) (i : Fin d) :
     VectorWeakForm d w σ →ₗ[ℂ] (ℍ → ℂ) where
@@ -225,8 +217,7 @@ theorem principalPartₗ_apply
     LinearMap.comp_apply, UpperHalfPlane.principalMap_apply]
   rfl
 
-/-- **The principal-part preimages.** If the principal part is bijective (the chosen-exponent
-structure of PrincipalPartsOfVectorValuedModularForms §2.1), the forms
+/-- **The principal-part preimages.** If the principal part is bijective, the forms
 `X(j;n) = P_λ⁻¹(q⁻ⁿ eⱼ)` are a complex basis of the weak forms. -/
 def principalPartBasis
     (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
@@ -249,9 +240,9 @@ theorem principalPart_principalPartBasis
   rw [h]
   simp [Pi.basis_apply]
 
-/-- **Multiplication by `jᵐ` shifts the pole order by `m`.** If the gauged coefficients of `Fᵢ`
-vanish below `N`, those of `jᵐ Fᵢ` vanish below `N - m`, with the same coefficient at the new
-bottom. -/
+/-- **Multiplication by `jᵐ` shifts the lower exponent bound by `-m`.** If the gauged
+coefficients of `Fᵢ` vanish below `N`, those of `jᵐ Fᵢ` vanish below `N - m`, with the same
+coefficient at the new bound. -/
 theorem gaugeCoeff_X_pow_smul
     (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
     (m : ℕ) (i : Fin d) {N : ℤ} (hF : ∀ n < N, F.gaugeCoeff lam i n = 0) :
@@ -394,7 +385,7 @@ private theorem mem_span_of_principalPart_eq_zero (N : ℕ) (F : VectorWeakForm 
 
 /-- **Generation.** If the principal part is bijective, every weak form lies in the `ℂ[X]`-span of
 the principal-part preimages `X(j;0)`; the proof is induction on the pole degree, multiplying by
-powers of `j`, and needs no invertibility of the frame. -/
+powers of `j`. -/
 theorem mem_span_principalPartBasis (F : VectorWeakForm d w σ) :
     F ∈ Submodule.span (Polynomial ℂ)
       (Set.range fun j : Fin d ↦ principalPartBasis hT hbij ⟨j, 0⟩) := by
@@ -480,8 +471,7 @@ theorem linearIndependent_principalPartBasis :
     · simp [habove j k hgt hk]
   · exact fun h ↦ absurd (Finset.mem_univ j₀) h
 
-/-- **The free `ℂ[J]`-module structure** (PrincipalPartsOfVectorValuedModularForms §2.2,
-`polynomial_fundamental_basis`). If the principal part is bijective, the principal-part
+/-- **The free `ℂ[J]`-module structure.** If the principal part is bijective, the principal-part
 preimages `X(j;0)` are a `ℂ[X]`-basis of the weak forms, `X` acting as multiplication by `j`. -/
 def polynomialFundamentalBasis : Module.Basis (Fin d) (Polynomial ℂ) (VectorWeakForm d w σ) :=
   Module.Basis.mk (linearIndependent_principalPartBasis hT hbij)
@@ -492,8 +482,7 @@ theorem polynomialFundamentalBasis_apply (j : Fin d) :
     polynomialFundamentalBasis hT hbij j = principalPartBasis hT hbij ⟨j, 0⟩ :=
   Module.Basis.mk_apply _ _ j
 
-/-- The fundamental matrix `Ξ(τ)` whose columns are the principal-part preimages `X(j;0)`. Its
-determinant may vanish at elliptic points; no pointwise inverse is used below. -/
+/-- The fundamental matrix `Ξ(τ)` whose columns are the principal-part preimages `X(j;0)`. -/
 def fundamentalMatrix (τ : ℍ) : Matrix (Fin d) (Fin d) ℂ :=
   Matrix.of fun i j ↦ (principalPartBasis hT hbij ⟨j, 0⟩).toFun τ i
 
@@ -519,4 +508,4 @@ end Generation
 
 end VectorWeakForm
 
-end TauCeti.Terry
+end TauCeti
