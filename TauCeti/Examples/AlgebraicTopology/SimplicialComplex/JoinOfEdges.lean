@@ -70,7 +70,7 @@ example {σ : Finset (Fin 2 ⊕ Fin 2)} (hσ : σ ∈ manifoldBoundary joinEdges
     manifoldBoundary ((closedStar joinEdges σ).map (TauCeti.partitionEmbedding (· ∈ σ))) =
       join (simplexBoundary σ) (link joinEdges σ) ⊔
         join (simplex σ) (link (manifoldBoundary joinEdges) σ) := by
-  rw [manifoldBoundary_map_closedStar_of_mem hσ,
-    (isCombinatorialBall_edge.join isCombinatorialBall_edge).isCombinatorialManifold.link_manifoldBoundary]
+  have hJ := (isCombinatorialBall_edge.join isCombinatorialBall_edge).isCombinatorialManifold
+  rw [manifoldBoundary_map_closedStar_of_mem hσ, hJ.link_manifoldBoundary]
 
 end TauCeti.JoinOfEdges
