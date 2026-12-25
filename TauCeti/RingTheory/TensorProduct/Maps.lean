@@ -122,6 +122,9 @@ ones, so the public `LinearMap.baseChange` API applies.
   `AlgHom.sectionBaseChange_sectionBaseChange` along `A → A' → T`.
 * `AlgHom.semilinearTwist y σ φ hφ`: the twist `(σ⁻¹ ⊗ T) ∘ y ∘ φ` of an algebra map
   `y : D →ₐ[C] C ⊗[A] T` by a ring homomorphism `φ` semilinear over an automorphism `σ` of `C`.
+* `AlgHom.baseChangeRingHom f`: the ring homomorphism `a ↦ f (1 ⊗ a)` from `A` to `B` underlying
+  `f : S ⊗[R] A →ₐ[S] B`, with `s • f.baseChangeRingHom a = f (s ⊗ a)`
+  (`AlgHom.smul_baseChangeRingHom`).
 * `AlgEquiv.ofCommRight e he`: swaps the tensor factors of `e : T ⊗[A] B ≃ₐ[T] S` sending
   `1 ⊗ b` to `algebraMap B S b`, producing a `B`-algebra equivalence `B ⊗[A] T ≃ₐ[B] S`.
 * `AlgEquiv.ofCommRight_comp_lTensor`: compatibility of `AlgEquiv.ofCommRight` with
@@ -839,6 +842,28 @@ theorem semilinearTwist_apply {E : Type*} [Semiring E] [Algebra C E] (y : D →�
   (rfl)
 
 end SemilinearTwist
+
+section BaseChangeRingHom
+
+variable {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring A]
+  [Algebra R A] [Semiring B] [Algebra S B]
+
+/-- The ring homomorphism `a ↦ f (1 ⊗ a)` from `A` to an `S`-algebra `B` underlying a homomorphism
+of `S`-algebras `f : S ⊗[R] A →ₐ[S] B`. No `R`-algebra structure on `B` is needed. -/
+noncomputable def baseChangeRingHom (f : S ⊗[R] A →ₐ[S] B) : A →+* B :=
+  (f : S ⊗[R] A →+* B).comp Algebra.TensorProduct.includeRightRingHom
+
+@[simp]
+theorem baseChangeRingHom_apply (f : S ⊗[R] A →ₐ[S] B) (a : A) :
+    f.baseChangeRingHom a = f (1 ⊗ₜ a) :=
+  (rfl)
+
+/-- The multiples of the image of `a` are the images of the tensors `s ⊗ a`. -/
+theorem smul_baseChangeRingHom (f : S ⊗[R] A →ₐ[S] B) (s : S) (a : A) :
+    s • f.baseChangeRingHom a = f (s ⊗ₜ a) := by
+  rw [baseChangeRingHom_apply, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+
+end BaseChangeRingHom
 
 end AlgHom
 

@@ -68,10 +68,10 @@ in `K(N)` for the product `N` of the distinct places `w i`. In particular the ma
 * `IsDedekindDomain.FiniteAdeleRing.integralGL_mem_normalizer_principalLevel` and
   `conj_mem_principalLevel_iff`: `GL_n(Ô)` normalizes `K(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.map_algebraMap_mem_principalLevel`: the image of a matrix of
-  `GL₂(R)` congruent to `1` modulo `N` lies in `K(N)`; for `N ≠ ⊥`,
-  `map_algebraMap_mem_principalLevel_iff`, `map_algebraMap_mem_level1_iff` and
-  `map_algebraMap_mem_level0_iff` give the congruence conditions on the entries for the three
-  levels.
+  `GL₂(R)` congruent to `1` modulo `N` lies in `K(N)`; for `N ≠ ⊥`, or for
+  every `N` when `R` is not a field, `map_algebraMap_mem_principalLevel_iff`,
+  `map_algebraMap_mem_level1_iff` and `map_algebraMap_mem_level0_iff` give the congruence
+  conditions on the entries for the three levels.
 * `IsDedekindDomain.FiniteAdeleRing.upperRightHom_mem_level1`,
   `upperRightHom_mem_principalLevel_iff` and `upperRightHom_algebraMap_mem_principalLevel_iff`:
   the unipotent matrices `[[1, b], [0, 1]]` in `K₁(N)` and `K(N)`.
@@ -325,9 +325,10 @@ private theorem mk_map_algebraMap_apply (g : GL ι R) (i j : ι) :
       algebraMap R (integralAdeles R K) ((g : Matrix ι ι R) i j) :=
   Subtype.ext (by simp [Matrix.GeneralLinearGroup.map_apply])
 
-/-- For `N ≠ ⊥`, the diagonal image in `GL_n(𝔸_f)` of a matrix of `GL_n(R)` lies in the principal
-level `K(N)` exactly when the matrix is congruent to `1` modulo `N`. -/
-theorem map_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN : N ≠ ⊥) {g : GL ι R} :
+/-- If `N ≠ ⊥` or `R` is not a field, the diagonal image in `GL_n(𝔸_f)` of a matrix of `GL_n(R)`
+lies in the principal level `K(N)` exactly when the matrix is congruent to `1` modulo `N`. -/
+theorem map_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R)
+    {g : GL ι R} :
     Matrix.GeneralLinearGroup.map (algebraMap R 𝔸ᶠ[R, K]) g ∈ principalLevel K ι N ↔
       ∀ i j, (g : Matrix ι ι R) i j - (1 : Matrix ι ι R) i j ∈ N := by
   refine ⟨fun hg i j ↦ ?_, map_algebraMap_mem_principalLevel⟩
@@ -338,9 +339,10 @@ theorem map_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN : N ≠ ⊥) {g 
   · rw [← Matrix.map_one (algebraMap R (integralAdeles R K)) (map_zero _) (map_one _),
       Matrix.map_apply]
 
-/-- For `N ≠ ⊥`, the diagonal image in `GL₂(𝔸_f)` of `[[a, b], [c, d]] ∈ GL₂(R)` lies in `K₁(N)`
-exactly when `c ∈ N` and `d - 1 ∈ N`. -/
-theorem map_algebraMap_mem_level1_iff {N : Ideal R} (hN : N ≠ ⊥) {g : GL (Fin 2) R} :
+/-- If `N ≠ ⊥` or `R` is not a field, the diagonal image in `GL₂(𝔸_f)` of
+`[[a, b], [c, d]] ∈ GL₂(R)` lies in `K₁(N)` exactly when `c ∈ N` and `d - 1 ∈ N`. -/
+theorem map_algebraMap_mem_level1_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R)
+    {g : GL (Fin 2) R} :
     Matrix.GeneralLinearGroup.map (algebraMap R 𝔸ᶠ[R, K]) g ∈ level1 K N ↔
       (g : Matrix (Fin 2) (Fin 2) R) 1 0 ∈ N ∧ (g : Matrix (Fin 2) (Fin 2) R) 1 1 - 1 ∈ N := by
   rw [mem_level1_iff, ← algebraMap_mem_completedIdeal_iff (K := K) hN,
@@ -351,9 +353,10 @@ theorem map_algebraMap_mem_level1_iff {N : Ideal R} (hN : N ≠ ⊥) {g : GL (Fi
   · rwa [mk_map_algebraMap_apply]
   · rwa [mk_map_algebraMap_apply]
 
-/-- For `N ≠ ⊥`, the diagonal image in `GL₂(𝔸_f)` of `[[a, b], [c, d]] ∈ GL₂(R)` lies in `K₀(N)`
-exactly when `c ∈ N`. -/
-theorem map_algebraMap_mem_level0_iff {N : Ideal R} (hN : N ≠ ⊥) {g : GL (Fin 2) R} :
+/-- If `N ≠ ⊥` or `R` is not a field, the diagonal image in `GL₂(𝔸_f)` of
+`[[a, b], [c, d]] ∈ GL₂(R)` lies in `K₀(N)` exactly when `c ∈ N`. -/
+theorem map_algebraMap_mem_level0_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R)
+    {g : GL (Fin 2) R} :
     Matrix.GeneralLinearGroup.map (algebraMap R 𝔸ᶠ[R, K]) g ∈ level0 K N ↔
       (g : Matrix (Fin 2) (Fin 2) R) 1 0 ∈ N := by
   rw [mem_level0_iff, ← algebraMap_mem_completedIdeal_iff (K := K) hN]
@@ -470,12 +473,13 @@ theorem upperRightHom_mem_principalLevel_iff {b : 𝔸ᶠ[R, K]} (hb : b ∈ int
   fin_cases i <;> fin_cases j <;> simp [h]
 
 open Matrix.GeneralLinearGroup in
-/-- For a nonzero ideal `N` and `r ∈ R`, the unipotent matrix `[[1, r], [0, 1]]` lies in `K(N)`
-exactly when `r ∈ N`. -/
-theorem upperRightHom_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN₀ : N ≠ ⊥) {r : R} :
+/-- If `N ≠ ⊥` or `R` is not a field, then for `r ∈ R` the unipotent matrix `[[1, r], [0, 1]]`
+lies in `K(N)` exactly when `r ∈ N`. -/
+theorem upperRightHom_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R)
+    {r : R} :
     upperRightHom (algebraMap R 𝔸ᶠ[R, K] r) ∈ principalLevel K (Fin 2) N ↔ r ∈ N := by
   rw [upperRightHom_mem_principalLevel_iff ((integralAdeles R K).algebraMap_mem r)]
-  exact algebraMap_mem_completedIdeal_iff hN₀
+  exact algebraMap_mem_completedIdeal_iff hN
 
 variable (K ι)
 

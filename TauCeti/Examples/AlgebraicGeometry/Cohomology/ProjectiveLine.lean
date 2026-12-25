@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
-public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.NegativeTwist
-public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
+public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.TwistingSheaf.Basic
 
 /-!
 # Examples of quasi-coherent cohomology on the projective line

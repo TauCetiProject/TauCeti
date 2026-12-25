@@ -320,7 +320,6 @@ theorem isInternal_shiftedPlusHomologySummand :
     DirectSum.IsInternal (H.shiftedPlusHomologySummand hd) := by
   have := Fintype.ofFinite H.EpsilonClass
   exact LinearMap.isInternal_range_homologyMap Finset.univ
-    (fun c => LinearMap.ext (shiftedPlusEpsilonProjection_shiftedPlusEpsilonProjection c))
     (fun _ _ h => LinearMap.ext (shiftedPlusEpsilonProjection_shiftedPlusEpsilonProjection_of_ne h))
     sum_shiftedPlusEpsilonProjection_eq_id
 

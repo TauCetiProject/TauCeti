@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Basic.Real.Basic
 
-import Mathlib.Tactic.Linarith
+import TauCeti.Analysis.Convex.SubmoduleCover
 
 /-!
 # Common zero loci of affine functions on convex sets
 
-For a finite family of nonpositive affine functions on a nonempty convex set,
-`Convex.exists_mem_zero_iff_forall` finds a single point detecting which functions vanish on
+For a finite family of affine maps on a nonempty convex set over a linearly ordered field,
+`Convex.exists_mem_zero_iff_forall` finds a single point detecting which maps vanish on
 the whole set. This supplies the active-inequality classification of polyhedral faces.
 A segment between a strictly feasible point and a point violating one affine row
 crosses that row at zero, while the other rows remain strict.
@@ -31,53 +31,32 @@ public section
 
 open Set
 
-variable {V ι : Type*} [AddCommGroup V] [Module ℝ V]
+section
 
-/-- A nonempty convex set has a point where each member of a finite family of
-nonpositive affine functions vanishes exactly when it vanishes on the whole set. -/
-theorem Convex.exists_mem_zero_iff_forall {F : Set V} (hF : Convex ℝ F) (hne : F.Nonempty)
-    [Finite ι] (g : ι → (V →ᵃ[ℝ] ℝ)) (hg : ∀ j, ∀ x ∈ F, g j x ≤ 0) :
+variable {𝕜 V W ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup V]
+  [Module 𝕜 V] [AddCommGroup W] [Module 𝕜 W]
+
+/-- A nonempty convex set over a linearly ordered field has a point where each member of a finite
+family of affine maps vanishes exactly when it vanishes on the whole set. -/
+theorem Convex.exists_mem_zero_iff_forall {F : Set V} (hF : Convex 𝕜 F) (hne : F.Nonempty)
+    [Finite ι] (g : ι → (V →ᵃ[𝕜] W)) :
     ∃ p ∈ F, ∀ j, g j p = 0 ↔ ∀ x ∈ F, g j x = 0 := by
-  classical
-  let := Fintype.ofFinite ι
-  suffices ∀ s : Finset ι, ∃ p ∈ F, ∀ j ∈ s, g j p = 0 ↔ ∀ x ∈ F, g j x = 0 by
-    obtain ⟨p, hp, h⟩ := this Finset.univ
-    exact ⟨p, hp, fun j => h j (Finset.mem_univ j)⟩
-  intro s
-  induction s using Finset.induction_on with
-  | empty =>
-    obtain ⟨p, hp⟩ := hne
-    exact ⟨p, hp, by simp⟩
-  | @insert j s hjs ih =>
-    obtain ⟨p, hp, hps⟩ := ih
-    by_cases hj : ∀ x ∈ F, g j x = 0
-    · refine ⟨p, hp, ?_⟩
-      intro k hk
-      rcases Finset.mem_insert.mp hk with rfl | hk
-      · exact iff_of_true (hj p hp) hj
-      · exact hps k hk
-    · push Not at hj
-      obtain ⟨q, hq, hqj⟩ := hj
-      refine ⟨AffineMap.lineMap p q (1 / 2 : ℝ), hF.lineMap_mem hp hq (by norm_num), ?_⟩
-      have hmid (k : ι) :
-          g k (AffineMap.lineMap p q (1 / 2 : ℝ)) = (g k p + g k q) / 2 := by
-        rw [(g k).apply_lineMap, AffineMap.lineMap_apply_ring]
-        ring
-      intro k hk
-      constructor
-      · intro hzero x hx
-        have h₁ := hg k p hp
-        have h₂ := hg k q hq
-        rw [hmid] at hzero
-        have hpzero : g k p = 0 := by linarith
-        rcases Finset.mem_insert.mp hk with rfl | hk
-        · exact absurd (by linarith) hqj
-        · exact (hps k hk).mp hpzero x hx
-      · intro hall
-        rw [hmid, hall p hp, hall q hq]
-        norm_num
+  -- The image of `F` under the family is not covered by the coordinate kernels it leaves.
+  have hcover : ¬ AffineMap.pi g '' F ⊆ ⋃ j : {j // ∃ x ∈ F, g j x ≠ 0},
+      (LinearMap.ker (LinearMap.proj (R := 𝕜) (φ := fun _ : ι => W) j.val) : Set (ι → W)) := by
+    rw [(hF.affine_image _).subset_iUnion_submodule_iff (hne.image _)]
+    rintro ⟨⟨j, x, hx, hjx⟩, h⟩
+    exact hjx (by simpa using h (mem_image_of_mem _ hx))
+  obtain ⟨_, ⟨p, hp, rfl⟩, hpj⟩ := not_subset.mp hcover
+  refine ⟨p, hp, fun j => ⟨fun hj x hx => ?_, fun h => h p hp⟩⟩
+  by_contra hjx
+  exact hpj (mem_iUnion.mpr ⟨⟨j, x, hx, hjx⟩, by simpa using hj⟩)
+
+end
 
 namespace TauCeti
+
+variable {V ι : Type*} [AddCommGroup V] [Module ℝ V]
 
 /-- The segment from a strictly feasible point to a point violating just row `j` crosses that
 row at zero while all the other rows remain strict. -/

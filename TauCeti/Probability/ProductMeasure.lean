@@ -9,9 +9,11 @@ public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Data.Nat.RevPrefix
 public import TauCeti.Topology.Instances.CantorSpace
--- Non-public: independence of disjoint coordinate blocks and absolute continuity of finite
--- products are used only inside the proofs.
+-- Non-public: independence of disjoint coordinate blocks, absolute continuity of finite products
+-- and dependent extension along an injection are used only inside the proofs.
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.Logic.Function.Extend
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
@@ -58,7 +60,12 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_none_some`: splitting off `none` in `Option ι`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`: splitting off `0` in `ℕ`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
-  unless every factor is a probability measure.
+  unless every factor is a probability measure. So it is always zero or a probability measure
+  (`TauCeti.MeasureTheory.Measure.instIsZeroOrProbabilityMeasureInfinitePi`).
+* `TauCeti.MeasureTheory.Measure.infinitePi_map_pi'`: mapping each coordinate gives the product of
+  the image measures, for arbitrary factors.
+* `TauCeti.lintegral_infinitePi_comp_equiv`: reindexing a product by an equivalence preserves
+  lower integrals even when the factor measures vary by coordinate.
 * `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
 * `TauCeti.infinitePi_absolutelyContinuous_infinitePi`: infinite products whose factors agree
   outside a finite set and are absolutely continuous on it are absolutely continuous.
@@ -76,6 +83,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   sequence starts with a given word and that its remaining letters form a sequence in a given set.
 * `MeasureTheory.Measure.infinitePi_wordCylinder_inter_setOf_sum_range_add_eq`: the probability that
   a sequence in an additive commutative monoid starts with a given word and has a given partial sum.
+* `TauCeti.infinitePi_setOf_forall_eq`: the coordinates at finitely many distinct places take
+  prescribed values with probability the product of the masses of these values.
 * `TauCeti.measurable_reversePrefix`, `TauCeti.measurePreserving_reversePrefix`: reversing the
   first `n` coordinates is measurable and preserves the product of copies of a measure.
 * `TauCeti.measurePreserving_piecewise_infinitePi`: keeping the coordinates of one sample on a set
@@ -114,6 +123,30 @@ theorem infinitePi_of_not_isProbabilityMeasure {ι : Type*} {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
     (h : ¬ ∀ i, IsProbabilityMeasure (μ i)) : Measure.infinitePi μ = 0 := by
   rw [Measure.infinitePi, dite_eq_right h]
+
+/-- An infinite product `Measure.infinitePi μ` is always either the zero measure or a probability
+measure, whatever the factors `μ i` are. -/
+instance instIsZeroOrProbabilityMeasureInfinitePi {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) :
+    IsZeroOrProbabilityMeasure (Measure.infinitePi μ) := by
+  by_cases h : ∀ i, IsProbabilityMeasure (μ i)
+  · infer_instance
+  · rw [infinitePi_of_not_isProbabilityMeasure h]
+    infer_instance
+
+/-- Mapping each coordinate of an infinite product by a measurable `f i` gives the product of the
+image measures. Unlike in `MeasureTheory.Measure.infinitePi_map_pi`, the factors `μ i` need not be
+probability measures: if one of them is not, then both sides are zero. -/
+theorem infinitePi_map_pi' {ι : Type*} {X Y : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    [∀ i, MeasurableSpace (Y i)] (μ : ∀ i, Measure (X i)) {f : ∀ i, X i → Y i}
+    (hf : ∀ i, Measurable (f i)) :
+    (Measure.infinitePi μ).map (fun x i ↦ f i (x i)) =
+      Measure.infinitePi fun i ↦ (μ i).map (f i) := by
+  by_cases h : ∀ i, IsProbabilityMeasure (μ i)
+  · exact Measure.infinitePi_map_pi μ hf
+  · rw [infinitePi_of_not_isProbabilityMeasure h, Measure.map_zero,
+      infinitePi_of_not_isProbabilityMeasure]
+    simpa only [Measure.isProbabilityMeasure_map_iff (hf _).aemeasurable] using h
 
 /-- **Splitting off one coordinate of an infinite product measure.** Under the product of
 probability measures, the coordinate at `a` and the family of coordinates `fun j => x (f j)`
@@ -303,6 +336,43 @@ theorem infinitePi_preimage_comp_of_injective {ι κ : Type*} [Fintype κ] {X : 
     hS.measurableSet.nullMeasurableSet, Measure.infinitePi_eq_pi]
   simpa only [Set.preimage_id, Measure.pi_singleton] using (tsum_measure_preimage_singleton
     (μ := Measure.pi fun a ↦ P (f a)) hS (f := id) fun x _ ↦ measurableSet_singleton x).symm
+
+/-- **Prescribing the coordinates at distinct places.** Under a product of probability measures, the
+coordinates at the distinct places `e a`, for `a` in a finite type, take the prescribed values `y a`
+with probability `∏ a, P (e a) {y a}`. The points need not be measurable. -/
+theorem infinitePi_setOf_forall_eq {ι κ : Type*} [Fintype κ] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
+    {e : κ → ι} (he : Function.Injective e) (y : ∀ a, X (e a)) :
+    Measure.infinitePi P {x | ∀ a, x (e a) = y a} = ∏ a, P (e a) {y a} := by
+  classical
+  let t : ∀ i, Set (X i) := he.piExtend (G := fun i ↦ Set (X i)) (fun a ↦ {y a}) fun _ ↦ Set.univ
+  have ht (a : κ) : t (e a) = {y a} := he.piExtend_apply _ _ a
+  have hset : {x : ∀ i, X i | ∀ a, x (e a) = y a} =
+      ((Finset.univ.map ⟨e, he⟩ : Finset ι) : Set ι).pi t := by
+    ext x
+    simp [Set.mem_pi, ht]
+  rw [hset, infinitePi_pi', Finset.prod_map]
+  exact Finset.prod_congr rfl fun a _ ↦ congrArg (P (e a)) (ht a)
+
+/-- Reindexing a product by an equivalence preserves lower integrals, even for
+nonprobability measures and functions without a measurability assumption. -/
+theorem lintegral_infinitePi_comp_equiv {α β X : Type*} [MeasurableSpace X]
+    (μ : β → Measure X) (e : α ≃ β) (f : (α → X) → ℝ≥0∞) :
+    ∫⁻ ω, f (ω ∘ e) ∂(Measure.infinitePi μ) =
+      ∫⁻ ω, f ω ∂(Measure.infinitePi fun a ↦ μ (e a)) := by
+  by_cases h : ∀ b, IsProbabilityMeasure (μ b)
+  · have he : MeasurableEmbedding (fun ω : β → X ↦ ω ∘ e) :=
+      MeasurableEquiv.coe_arrowCongr'_symm_refl (β := X) e ▸
+        (MeasurableEquiv.arrowCongr' e.symm (.refl X)).measurableEmbedding
+    have hp := @measurePreserving_infinitePi_comp_of_injective α β (fun _ ↦ X) _
+      μ h e e.injective
+    exact hp.lintegral_comp_emb he f
+  · have h' : ¬∀ a, IsProbabilityMeasure (μ (e a)) := by
+      intro hp
+      exact h (e.surjective.forall.mpr hp)
+    rw [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure h,
+      MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure h']
+    simp
 
 /-- Reversing the first `n` entries of a sequence is measurable. -/
 @[fun_prop]
