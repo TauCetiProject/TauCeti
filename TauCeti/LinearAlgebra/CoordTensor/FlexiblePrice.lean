@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CoordTensor.IntegralRestriction
+import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Order.AbsoluteValue.Basic
 
 /-!
 # Flexible prices of tensors over a valued field
@@ -16,9 +18,10 @@ finite set `S ⊆ X`, grouped at their sites, is a coordinate tensor `T : CoordT
 *flexible price* for `v` on `X`, `TauCeti.IsFlexiblePrice v F`, assigns to every such tensor a
 value `F S T` in `ℝ ∪ {-∞}` (`WithBot ℝ`) such that
 
-* `F S T = -∞` exactly when `T = 0`;
+* `F S T = -∞` exactly when `T` is a zero tensor, that is `T.coeff = 0`;
 * `F S (T * U) = F S T + F S U` for the Kronecker product;
-* `F S (c • T) = log₂ v(c) + F S T` for `c ≠ 0`;
+* `F S ⟨T.dim, c • T.coeff⟩ = log₂ v(c) + F S T` for `c ≠ 0`: multiplying every coordinate of `T`
+  by `c` adds `log₂ v(c)`;
 * `F S U ≤ F S T` whenever `U` is an integral restriction of `T` (restriction by matrices over
   `O_v`, `TauCeti.CoordTensor.IsIntegralRestriction`);
 * `F` is unchanged by padding with sites of dimension `1` (`TauCeti.CoordTensor.pad`).
@@ -50,6 +53,14 @@ through the product formula.
 * `TauCeti.IsFlexiblePrice.mono_of_restrictLE`, `TauCeti.IsFlexiblePrice.map_smul_of_trivial`,
   `TauCeti.IsFlexiblePrice.nonneg_of_trivial`, `TauCeti.IsFlexiblePrice.apply_eq_zero_of_trivial`:
   the case of the trivial absolute value.
+
+## References
+
+* OpenAI, *Adelic comparison for tensors and Hodge filtrations*, December 11, 2026 edition, in the
+  repository [openai/math](https://github.com/openai/math); not peer reviewed. The laws of a
+  flexible price are among the rules of Theorem A.1 (1)–(2), p. 6; the values on scalars, on simple
+  tensors and at one site are in Theorem A.1 (2) and the paragraph after it, p. 7. That paper uses
+  natural logarithms.
 -/
 
 public section
@@ -129,7 +140,8 @@ theorem apply_eq_of_coeff_eq_mul_prod (S : Finset X) (T : CoordTensor K S) {c : 
     (hT : ∀ x, T.coeff x = c * ∏ s, u s (x s)) {x₀ : ∀ s, Fin (T.dim s)} (hx₀ : T.coeff x₀ = c) :
     F S T = ((Real.logb 2 (v c) : ℝ) : WithBot ℝ) := by
   refine le_antisymm ?_ ?_
-  · exact (hF.apply_smul_one S hc) ▸ hF.mono S T _ (isIntegralRestriction_smul_one T c u hu hT)
+  · exact (hF.apply_smul_one S hc) ▸
+      hF.mono S T _ (isIntegralRestriction_of_coeff_eq_mul_prod T c u hu hT)
   · have := hF.mono S _ T (isIntegralRestriction_coeff_smul_one v T x₀)
     rwa [hx₀, hF.apply_smul_one S hc] at this
 
@@ -138,22 +150,14 @@ theorem apply_eq_of_coeff_eq_mul_prod (S : Finset X) (T : CoordTensor K S) {c : 
 theorem apply_of_coeff_eq_prod (S : Finset X) (T : CoordTensor K S) (u : ∀ s, Fin (T.dim s) → K)
     (hu : ∀ s, u s ≠ 0) (hT : ∀ x, T.coeff x = ∏ s, u s (x s)) :
     F S T = ((∑ s, Real.logb 2 (⨆ i, v (u s i)) : ℝ) : WithBot ℝ) := by
-  have hmax (s : S) : ∃ i, u s i ≠ 0 ∧ ∀ j, v (u s j) ≤ v (u s i) := by
-    obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp (hu s)
-    have : Nonempty (Fin (T.dim s)) := ⟨j₀⟩
-    obtain ⟨i, hi⟩ := Finite.exists_max fun j => v (u s j)
-    refine ⟨i, fun h => hj₀ (v.eq_zero.mp (le_antisymm ?_ (v.nonneg _))), hi⟩
-    simpa [h] using hi j₀
-  choose i hi0 hiv using hmax
+  choose i hi0 hsup using fun s => v.exists_ne_zero_and_apply_eq_iSup (hu s)
   have hc : ∏ s, u s (i s) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun s _ => hi0 s
-  have hsup (s : S) : ⨆ j, v (u s j) = v (u s (i s)) :=
-    have : Nonempty (Fin (T.dim s)) := ⟨i s⟩
-    le_antisymm (ciSup_le (hiv s))
-      (le_ciSup (f := fun j => v (u s j)) (Set.finite_range _).bddAbove (i s))
+  have hiv (s : S) (j) : v (u s j) ≤ v (u s (i s)) :=
+    hsup s ▸ Finite.le_ciSup (fun j => v (u s j)) j
   rw [hF.apply_eq_of_coeff_eq_mul_prod S T hc (fun s j => u s j / u s (i s))
     (fun s j => by rw [map_div₀]; exact div_le_one_of_le₀ (hiv s j) (v.nonneg _))
     (fun x => by rw [hT, Finset.prod_div_distrib, mul_div_cancel₀ _ hc]) (hT i)]
-  simp_rw [hsup, map_prod]
+  simp_rw [← hsup, map_prod]
   rw [Real.logb_prod _ _ fun s _ => (v.pos (hi0 s)).ne']
 
 /-- A tensor with all legs at one site, that is a tensor on a set of at most one site, has the

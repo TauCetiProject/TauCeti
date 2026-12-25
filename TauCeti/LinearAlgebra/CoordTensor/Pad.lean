@@ -48,10 +48,12 @@ def pad {S S' : Finset X} (h : S ⊆ S') (T : CoordTensor F S) : CoordTensor F S
 variable {S S' : Finset X} (h : S ⊆ S') (T : CoordTensor F S)
 
 /-- At a site of `S`, the padded tensor has the dimension of `T`. -/
+@[simp]
 theorem dim_pad_of_mem {s : S'} (hs : (s : X) ∈ S) : (pad h T).dim s = T.dim ⟨s, hs⟩ := by
   simp [pad, hs]
 
 /-- At a site outside `S`, the padded tensor has dimension `1`. -/
+@[simp]
 theorem dim_pad_of_notMem {s : S'} (hs : (s : X) ∉ S) : (pad h T).dim s = 1 := by
   simp [pad, hs]
 
@@ -80,7 +82,20 @@ theorem padEquiv_apply (x : ∀ s, Fin ((pad h T).dim s)) (s : S) :
     padEquiv h T x s = Fin.cast (dim_pad_of_mem h T s.property) (x ⟨s, h s.property⟩) :=
   (rfl)
 
+/-- At a site of `S`, the inverse of `padEquiv` reads the index of `T` through `Fin.cast`. -/
+@[simp]
+theorem padEquiv_symm_apply_of_mem (y : ∀ s, Fin (T.dim s)) {s : S'} (hs : (s : X) ∈ S) :
+    (padEquiv h T).symm y s = Fin.cast (dim_pad_of_mem h T hs).symm (y ⟨s, hs⟩) := by
+  simp [padEquiv, hs]
+
+/-- At a site outside `S`, the inverse of `padEquiv` has the only index `0`. -/
+@[simp]
+theorem padEquiv_symm_apply_of_notMem (y : ∀ s, Fin (T.dim s)) {s : S'} (hs : (s : X) ∉ S) :
+    (padEquiv h T).symm y s = Fin.cast (dim_pad_of_notMem h T hs).symm 0 := by
+  simp [padEquiv, hs, Fin.ext_iff]
+
 /-- The coordinates of the padded tensor are those of `T`, read through `padEquiv`. -/
+@[simp]
 theorem coeff_pad (x : ∀ s, Fin ((pad h T).dim s)) :
     (pad h T).coeff x = T.coeff (padEquiv h T x) :=
   (rfl)

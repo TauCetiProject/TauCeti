@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.LinearAlgebra.CoordTensor.Pad
-import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Order.AbsoluteValue.Basic
+import TauCeti.Analysis.AbsoluteValue.LinearForms
 
 /-!
 # Integral restrictions and the entry size of coordinate tensors
@@ -41,11 +43,17 @@ prices are monotone.
   integral restrictions are all restrictions.
 * `TauCeti.CoordTensor.isIntegralRestriction_coeff_smul_one`: every entry of `T`, as a scalar
   tensor, is an integral restriction of `T`.
-* `TauCeti.CoordTensor.isIntegralRestriction_smul_one`: `c` times a simple tensor with factors in
-  `O_v` is an integral restriction of the scalar tensor `c`.
+* `TauCeti.CoordTensor.isIntegralRestriction_of_coeff_eq_mul_prod`: `c` times a simple tensor with
+  factors in `O_v` is an integral restriction of the scalar tensor `c`.
 * `TauCeti.CoordTensor.entrySize_mul`, `TauCeti.CoordTensor.entrySize_smul`,
   `TauCeti.CoordTensor.entrySize_pad`, `TauCeti.CoordTensor.IsIntegralRestriction.entrySize_le`:
   the laws of a flexible price for the entry size.
+
+## References
+
+* OpenAI, *Adelic comparison for tensors and Hodge filtrations*, December 11, 2026 edition, in the
+  repository [openai/math](https://github.com/openai/math); not peer reviewed. The laws of the
+  entry size are the rules of Theorem A.1 (1)–(2), p. 6, which uses natural logarithms.
 -/
 
 public section
@@ -92,9 +100,8 @@ theorem IsIntegralRestriction.trans (hv : IsNonarchimedean v)
   obtain ⟨A, hA₁, hA₂⟩ := h₁
   obtain ⟨B, hB₁, hB₂⟩ := h₂
   refine ⟨fun p => A p * B p, fun p i j => ?_, by rw [hA₂, hB₂, mulVec_mulVec, kroneckerPi_mul]⟩
-  have := abv_mulVec_le_of_isNonarchimedean hv (hA₁ p) zero_le_one (fun k => hB₁ p k j) i
-  simp only [mulVec, dotProduct] at this
-  simpa only [Matrix.mul_apply] using this
+  simpa only [mul_apply'] using
+    v.apply_dotProduct_le_one_of_isNonarchimedean hv (hA₁ p i) fun k => hB₁ p k j
 
 /-- For the trivial absolute value, `O_v` is the whole ring, so integral restrictions are all
 restrictions. -/
@@ -127,8 +134,9 @@ theorem isIntegralRestriction_coeff_smul_one [Nontrivial R] (v : AbsoluteValue R
 
 /-- If `T_x = c · ∏_p u_p(x_p)` with every `v(u_p(i)) ≤ 1`, then `T` is an integral restriction
 of the scalar tensor `c`. -/
-theorem isIntegralRestriction_smul_one (T : CoordTensor R ι) (c : R) (u : ∀ p, Fin (T.dim p) → R)
-    (hu : ∀ p i, v (u p i) ≤ 1) (hT : ∀ x, T.coeff x = c * ∏ p, u p (x p)) :
+theorem isIntegralRestriction_of_coeff_eq_mul_prod (T : CoordTensor R ι) (c : R)
+    (u : ∀ p, Fin (T.dim p) → R) (hu : ∀ p i, v (u p i) ≤ 1)
+    (hT : ∀ x, T.coeff x = c * ∏ p, u p (x p)) :
     IsIntegralRestriction v T ⟨(1 : CoordTensor R ι).dim, c • (1 : CoordTensor R ι).coeff⟩ := by
   refine ⟨fun p => Matrix.of fun i _ => u p i, fun p i _ => by simpa only [of_apply] using hu p i,
     funext fun x => ?_⟩
@@ -172,39 +180,27 @@ theorem entrySize_eq_bot_iff : T.entrySize v = ⊥ ↔ T.coeff = 0 := by
 
 variable [Finite ι]
 
-private theorem le_iSup_abv_coeff (T : CoordTensor R ι) (x : ∀ p, Fin (T.dim p)) :
-    v (T.coeff x) ≤ ⨆ y, v (T.coeff y) :=
-  le_ciSup (f := fun y => v (T.coeff y)) (Set.finite_range _).bddAbove x
-
-private theorem iSup_abv_coeff_pos (hT : T.coeff ≠ 0) : 0 < ⨆ x, v (T.coeff x) := by
-  obtain ⟨x, hx⟩ := Function.ne_iff.mp hT
-  exact (v.pos hx).trans_le (le_iSup_abv_coeff T x)
-
-/-- The largest absolute value of an entry of a nonzero tensor is attained at a nonzero entry. -/
-private theorem exists_abv_coeff_eq_iSup (hT : T.coeff ≠ 0) :
-    ∃ x, T.coeff x ≠ 0 ∧ v (T.coeff x) = ⨆ y, v (T.coeff y) := by
-  obtain ⟨x₀, -⟩ := Function.ne_iff.mp hT
-  have : Nonempty (∀ p, Fin (T.dim p)) := ⟨x₀⟩
-  obtain ⟨x, hx⟩ := exists_eq_ciSup_of_finite (f := fun y => v (T.coeff y))
-  refine ⟨x, fun h => ?_, hx⟩
-  have := iSup_abv_coeff_pos (v := v) hT
-  rw [← hx, h, map_zero] at this
-  exact lt_irrefl _ this
+private theorem iSup_abv_coeff_pos_iff : 0 < ⨆ x, v (T.coeff x) ↔ T.coeff ≠ 0 := by
+  refine ⟨fun h hT => by simp [hT] at h, fun hT => ?_⟩
+  obtain ⟨x, hx, hxs⟩ := v.exists_ne_zero_and_apply_eq_iSup hT
+  exact hxs ▸ v.pos hx
 
 /-- The entry size of a nonzero tensor is `log₂ v(T_x)` at a nonzero entry `T_x` of largest
 absolute value. -/
 theorem exists_entrySize_eq (hT : T.coeff ≠ 0) :
     ∃ x, T.coeff x ≠ 0 ∧ (∀ y, v (T.coeff y) ≤ v (T.coeff x)) ∧
       T.entrySize v = ((Real.logb 2 (v (T.coeff x)) : ℝ) : WithBot ℝ) := by
-  obtain ⟨x, hx, hxs⟩ := exists_abv_coeff_eq_iSup (v := v) hT
-  exact ⟨x, hx, fun y => hxs ▸ le_iSup_abv_coeff T y, by rw [entrySize_of_coeff_ne_zero hT, hxs]⟩
+  obtain ⟨x, hx, hxs⟩ := v.exists_ne_zero_and_apply_eq_iSup hT
+  exact ⟨x, hx, fun y => hxs ▸ Finite.le_ciSup (fun y => v (T.coeff y)) y,
+    by rw [entrySize_of_coeff_ne_zero hT, hxs]⟩
 
 /-- Every nonzero entry `T_x` has `log₂ v(T_x) ≤ e_v(T)`. -/
 theorem logb_abv_coeff_le_entrySize {x : ∀ p, Fin (T.dim p)} (hx : T.coeff x ≠ 0) :
     ((Real.logb 2 (v (T.coeff x)) : ℝ) : WithBot ℝ) ≤ T.entrySize v := by
   have hT : T.coeff ≠ 0 := Function.ne_iff.mpr ⟨x, hx⟩
   rw [entrySize_of_coeff_ne_zero hT, WithBot.coe_le_coe]
-  exact Real.logb_le_logb_of_le one_lt_two (v.pos hx) (le_iSup_abv_coeff T x)
+  exact Real.logb_le_logb_of_le one_lt_two (v.pos hx)
+    (Finite.le_ciSup (fun y => v (T.coeff y)) x)
 
 /-- The entry size is at most `b` when `log₂ v(T_x) ≤ b` at every nonzero entry. -/
 theorem entrySize_le_iff {b : WithBot ℝ} :
@@ -232,13 +228,11 @@ theorem entrySize_mul (T U : CoordTensor R ι) :
   by_cases hU : U.coeff = 0
   · have : (T * U).coeff = 0 := funext fun z => by simp [coeff_mul, hU]
     simp [entrySize_of_coeff_eq_zero this, entrySize_of_coeff_eq_zero hU]
-  have hTU : (T * U).coeff ≠ 0 := fun h => by
-    have := key
-    rw [h] at this
-    simp only [Pi.zero_apply, map_zero, Real.iSup_const_zero] at this
-    exact (mul_pos (iSup_abv_coeff_pos (v := v) hT) (iSup_abv_coeff_pos (v := v) hU)).ne this
+  have hT' := iSup_abv_coeff_pos_iff (v := v).mpr hT
+  have hU' := iSup_abv_coeff_pos_iff (v := v).mpr hU
+  have hTU : (T * U).coeff ≠ 0 := iSup_abv_coeff_pos_iff.mp (key ▸ mul_pos hT' hU')
   rw [entrySize_of_coeff_ne_zero hTU, entrySize_of_coeff_ne_zero hT, entrySize_of_coeff_ne_zero hU,
-    key, Real.logb_mul (iSup_abv_coeff_pos hT).ne' (iSup_abv_coeff_pos hU).ne', WithBot.coe_add]
+    key, Real.logb_mul hT'.ne' hU'.ne', WithBot.coe_add]
 
 /-- Scaling by `c ≠ 0` adds `log₂ v(c)` to the entry size. -/
 theorem entrySize_smul (T : CoordTensor R ι) {c : R} (hc : c ≠ 0) :
@@ -250,13 +244,11 @@ theorem entrySize_smul (T : CoordTensor R ι) {c : R} (hc : c ≠ 0) :
   have key : ⨆ x, v ((⟨T.dim, c • T.coeff⟩ : CoordTensor R ι).coeff x) =
       v c * ⨆ x, v (T.coeff x) := by
     simp [Real.mul_iSup_of_nonneg (v.nonneg c)]
-  have hpos : 0 < v c * ⨆ x, v (T.coeff x) := mul_pos (v.pos hc) (iSup_abv_coeff_pos hT)
-  have hcT : (⟨T.dim, c • T.coeff⟩ : CoordTensor R ι).coeff ≠ 0 := fun h => by
-    rw [h] at key
-    simp only [Pi.zero_apply, map_zero, Real.iSup_const_zero] at key
-    exact hpos.ne key
+  have hT' := iSup_abv_coeff_pos_iff (v := v).mpr hT
+  have hcT : (⟨T.dim, c • T.coeff⟩ : CoordTensor R ι).coeff ≠ 0 :=
+    iSup_abv_coeff_pos_iff.mp (key ▸ mul_pos (v.pos hc) hT')
   rw [entrySize_of_coeff_ne_zero hcT, entrySize_of_coeff_ne_zero hT, key,
-    Real.logb_mul (v.pos hc).ne' (iSup_abv_coeff_pos hT).ne', WithBot.coe_add]
+    Real.logb_mul (v.pos hc).ne' hT'.ne', WithBot.coe_add]
 
 omit [Finite ι] in
 /-- For a nonarchimedean absolute value, the entry size does not increase under integral
@@ -269,9 +261,10 @@ theorem IsIntegralRestriction.entrySize_le [Fintype ι] [DecidableEq ι] [Nontri
   have hT : T.coeff ≠ 0 := fun h0 => hx (by simp [hA₂, h0])
   rw [entrySize_of_coeff_ne_zero hT, WithBot.coe_le_coe]
   refine Real.logb_le_logb_of_le one_lt_two (v.pos hx) ?_
-  rw [hA₂]
-  refine abv_mulVec_le_of_isNonarchimedean hv (fun y z => ?_)
-    (Real.iSup_nonneg fun y => v.nonneg _) (le_iSup_abv_coeff T) x
+  rw [hA₂, mulVec]
+  refine (v.apply_dotProduct_le_mul_of_isNonarchimedean hv zero_le_one
+    (Real.iSup_nonneg fun y => v.nonneg _) (fun z => ?_)
+    (Finite.le_ciSup fun y => v (T.coeff y))).trans_eq (one_mul _)
   rw [kroneckerPi_apply, map_prod]
   exact Finset.prod_le_one₀ (fun p _ => v.nonneg _) fun p _ => hA₁ p _ _
 
