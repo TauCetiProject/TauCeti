@@ -162,8 +162,8 @@ theorem indepFun_of_measurable_blockSigma_Ioi (hW : IsSpaceTimeWhiteNoise ℱ t�
     {S S' : Type*} [MeasurableSpace S] [MeasurableSpace S'] {X : Ω → S} {Y : Ω → S'}
     (hX : Measurable[ℱ r] X)
     (hY : Measurable[Probability.blockSigma W (timeSlab ν (Ioi (t₀ + r)))] Y) : IndepFun X Y P :=
-  (IndepFun_iff_Indep _ _ _).2 <| indep_of_indep_of_le_right
-    (indep_of_indep_of_le_left (hW.indep_blockSigma_Ioi r).symm hX.comap_le) hY.comap_le
+  (IndepFun_iff_Indep _ _ _).2 <|
+    indep_of_indep_of_le (hW.indep_blockSigma_Ioi r).symm hX.comap_le hY.comap_le
 
 /-- A random variable `X` known at the time `t₀ + r` is independent of the noise after `t₀ + r`,
 jointly in all test functions. For `r = 0` this is the independence of an initial datum from the
