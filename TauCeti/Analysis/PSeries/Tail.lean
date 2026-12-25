@@ -11,11 +11,12 @@ import Mathlib.Analysis.SumIntegralComparisons
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
-# Tails of `p`-series bounded by an integral
+# Explicit bounds for tails of `p`-series
 
 For `p > 1` and a natural number `N ≥ 1`, comparison with the integral of `x ^ (-p)` over
 `(N, ∞)` gives `∑_{n > N} n ^ (-p) ≤ N ^ (1 - p) / (p - 1)`, with an explicit constant. Summing
 over both signs gives `∑_{|k| > N} |k| ^ (-p) ≤ 2 N ^ (1 - p) / (p - 1)` over the integers.
+For `p = 2`, telescoping gives the sharper `∑_{n > T} 1 / n² ≤ 1 / (T + 1/2)`, also at `T = 0`.
 
 ## Main results
 
@@ -25,9 +26,12 @@ over both signs gives `∑_{|k| > N} |k| ^ (-p) ≤ 2 N ^ (1 - p) / (p - 1)` ove
   `[-N, N]` is at most `2 * N ^ (1 - p) / (p - 1)`.
 * `TauCeti.sum_range_natCast_add_one_rpow_neg_le`: for `p > 1`, every partial sum of the
   `p`-series is at most `p / (p - 1)`, the first term plus the bound on the tail beyond it.
+* `TauCeti.tsum_one_div_natCast_add_sq_le`: `∑_{n > T} 1 / n² ≤ 1 / (T + 1/2)` for every `T ≥ 0`, by
+  telescoping rather than by the integral.
 
-The two infinite-tail bounds are stated for `1 ≤ p`; at `p = 1` the series diverges and both
-sides are `0`, by the conventions for a sum that does not converge and for division by `0`. The
+The two integral-comparison bounds, `tsum_natCast_add_rpow_neg_le` and
+`tsum_compl_Icc_abs_int_rpow_neg_le`, are stated for `1 ≤ p`; at `p = 1` the series diverges and
+both sides are `0`, by the conventions for a sum that does not converge and for division by `0`. The
 finite partial-sum bound is not covered by this endpoint convention: it requires `1 < p`.
 -/
 
@@ -126,5 +130,26 @@ theorem sum_range_natCast_add_one_rpow_neg_le {p : ℝ} (hp : 1 < p) (n : ℕ) :
       simp
     _ ≤ 1 + 1 / (p - 1) := by gcongr
     _ = p / (p - 1) := by field_simp [(sub_pos.2 hp).ne']; ring
+
+/-- **The tail of `∑ 1 / n²` by telescoping.** For every natural number `T`,
+`∑_{n > T} 1 / n² ≤ 1 / (T + 1/2)`: each term is at most
+`1 / (n - 1/2) - 1 / (n + 1/2) = 1 / (n² - 1/4)`, and these telescope. -/
+theorem tsum_one_div_natCast_add_sq_le (T : ℕ) :
+    ∑' k : ℕ, 1 / ((k + (T + 1) : ℕ) : ℝ) ^ 2 ≤ 1 / ((T : ℝ) + 1 / 2) := by
+  refine Real.tsum_le_of_sum_range_le (fun k ↦ by positivity) fun K ↦ ?_
+  set a : ℕ → ℝ := fun k ↦ 1 / ((k : ℝ) + T + 1 / 2) with ha
+  have hterm (k : ℕ) : 1 / ((k + (T + 1) : ℕ) : ℝ) ^ 2 ≤ a k - a (k + 1) := by
+    simp only [ha]
+    push_cast
+    rw [div_sub_div _ _ (by positivity) (by positivity),
+      div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  calc ∑ k ∈ Finset.range K, 1 / ((k + (T + 1) : ℕ) : ℝ) ^ 2
+      ≤ ∑ k ∈ Finset.range K, (a k - a (k + 1)) := Finset.sum_le_sum fun k _ ↦ hterm k
+    _ = a 0 - a K := Finset.sum_range_sub' a K
+    _ ≤ 1 / ((T : ℝ) + 1 / 2) := by
+        have : 0 ≤ a K := by positivity
+        simp only [ha, Nat.cast_zero, zero_add] at this ⊢
+        linarith
 
 end TauCeti
