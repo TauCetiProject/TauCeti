@@ -7,8 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.Projectivization.Basic
 public import TauCeti.CategoryTheory.Exact.ExtOrthogonal
-public import TauCeti.CategoryTheory.ObjectProperty.Approximation
 public import TauCeti.Algebra.Homology.Ext.PreadditiveYoneda
+import TauCeti.CategoryTheory.Exact.ExtOrthogonal.AdditiveClosure
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Algebra.Homology.ShortComplex.Exact
 
@@ -37,17 +37,6 @@ variable {C : Type u} [Category.{v} C]
 section
 
 variable [Preadditive C] [HasFiniteBiproducts C] {T X : C}
-
-/-- A right approximation by `add T` gives finite generation of the corresponding
-Hom module over the opposite endomorphism ring of `T`. -/
-theorem isFG_preadditiveCoyonedaObj_obj_of_isRightApproximation
-    {V : C} {p : V ⟶ X} (hp : (additiveClosure T).IsRightApproximation p) :
-    ModuleCat.isFG _ ((preadditiveCoyonedaObj T).obj X) := by
-  have := (finiteProjectiveModules_iff.mp
-    (finiteProjectiveModules_preadditiveCoyonedaObj_obj hp.prop)).1
-  -- Postcomposition with p is the coyoneda map by definition.
-  exact (ModuleCat.isFG_iff _).2 (Module.Finite.of_surjective
-    ((preadditiveCoyonedaObj T).map p).hom fun f ↦ hp.factors (additiveClosure_self T) f)
 
 /-- A presentation by objects of `add T` whose last arrow stays epic under
 `Hom(T, -)` suffices to recover every map from `X` by projectivization. -/
@@ -78,18 +67,34 @@ theorem preadditiveCoyonedaObj_map_bijective_of_presentation
 
 end
 
+end TauCeti
+
 attribute [local instance] Abelian.hasFiniteBiproducts
 
-variable [Abelian C] [HasExt.{w} C] {T X : C}
+namespace CategoryTheory.ShortComplex.ShortExact
+
+open TauCeti
+
+universe w v u
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {T : C}
 
 /-- The Hom sequence is short exact when the first term lies in the positive right
 perpendicular of the additive closure of the representing object. -/
-theorem _root_.CategoryTheory.ShortComplex.ShortExact.map_preadditiveCoyonedaObj_of_perp
+theorem map_preadditiveCoyonedaObj_of_positiveExtRightOrthogonal
     {S : ShortComplex C} (hS : S.ShortExact)
     (h : (additiveClosure T).positiveExtRightOrthogonal.{w} S.X₁) :
     (S.map (preadditiveCoyonedaObj T)).ShortExact :=
-  hS.map_preadditiveCoyonedaObj_of_subsingleton_ext (subsingleton_of_forall_eq 0
-    (extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 h 0) (additiveClosure_self T)))
+  hS.map_preadditiveCoyonedaObj_of_subsingleton_ext
+    (extRightOrthogonal_additiveClosure_iff.1 (positiveExtRightOrthogonal_iff.1 h 0))
+
+end CategoryTheory.ShortComplex.ShortExact
+
+namespace TauCeti
+
+universe w v u
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {T X : C}
 
 /-- If every object of the perpendicular admits an epimorphism from `add T` with kernel
 in the perpendicular, each has an `add T` presentation preserved by `Hom(T, -)`. -/
@@ -106,7 +111,7 @@ theorem exists_presentation_of_positiveExtRightOrthogonal
   have aux {Y Z : C} (f : Y ⟶ Z) [Epi f]
       (hk : (additiveClosure T).positiveExtRightOrthogonal.{w} (kernel f)) :
       ((ShortComplex.kernelSequence f).map H).ShortExact :=
-    (kernelSequence_shortExact f).map_preadditiveCoyonedaObj_of_perp hk
+    (kernelSequence_shortExact f).map_preadditiveCoyonedaObj_of_positiveExtRightOrthogonal hk
   obtain ⟨V, p, hV, hp, hk⟩ := hcover hX
   obtain ⟨U, q, hU, hq, hl⟩ := hcover hk
   have h := aux p hk

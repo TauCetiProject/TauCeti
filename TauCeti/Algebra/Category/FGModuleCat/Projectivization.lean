@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FGModuleCat.End
-public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
+public import TauCeti.CategoryTheory.Preadditive.Projectivization.Basic
 
 /-!
-# Evaluation at one over the endomorphism ring
+# Projectivization of finitely generated modules
 
 The identification of `Hom(A,T)` with `T` by evaluation at one is linear over `End T`.
 This identifies the module obtained by applying contravariant projectivization
 to the regular module.
+
+For covariant projectivization, a right approximation by `add T` makes `Hom(T, X)`
+finitely generated over `(End T)ᵐᵒᵖ`. When such approximations exist for all `X`,
+`homFunctor` takes values in finitely generated modules.
 -/
 
 public section
@@ -52,5 +56,39 @@ theorem regularHomIsoOverEnd_inv_apply (x : T) (a : A) :
     ((regularHomIsoOverEnd T).inv x).hom.hom a = a • x := (rfl)
 
 end
+
+open CategoryTheory.ObjectProperty TauCeti
+
+variable {T}
+
+variable (hfin : (additiveClosure T).IsContravariantlyFinite)
+
+/-- The functor `Hom(T, -)` from finitely generated left `A`-modules to finitely generated
+left modules over `(End T)ᵐᵒᵖ` when `add T` is contravariantly finite. -/
+@[expose] noncomputable def homFunctor : FGModuleCat.{u} A ⥤ FGModuleCat.{u} (End T)ᵐᵒᵖ :=
+  (ModuleCat.isFG _).lift (preadditiveCoyonedaObj T) fun X ↦ by
+    obtain ⟨_, _, hp⟩ := isContravariantlyFinite_iff.mp hfin X
+    exact isFG_preadditiveCoyonedaObj_obj_of_isRightApproximation hp
+
+instance : (homFunctor hfin).Additive := by
+  unfold homFunctor
+  infer_instance
+
+@[simp] theorem homFunctor_obj_obj (X : FGModuleCat.{u} A) :
+    ((homFunctor hfin).obj X).obj = (preadditiveCoyonedaObj T).obj X := rfl
+
+@[simp] theorem homFunctor_map_hom {X Y : FGModuleCat.{u} A} (f : X ⟶ Y) :
+    ((homFunctor hfin).map f).hom = (preadditiveCoyonedaObj T).map f := rfl
+
+/-- Forgetting finite generation recovers the module-valued coyoneda functor. -/
+noncomputable def homFunctorCompιIso :
+    homFunctor hfin ⋙ (ModuleCat.isFG _).ι ≅ preadditiveCoyonedaObj T :=
+  (ModuleCat.isFG _).liftCompιIso _ _
+
+@[simp] theorem homFunctorCompιIso_hom_app (X : FGModuleCat.{u} A) :
+    (homFunctorCompιIso hfin).hom.app X = 𝟙 _ := by rfl
+
+@[simp] theorem homFunctorCompιIso_inv_app (X : FGModuleCat.{u} A) :
+    (homFunctorCompιIso hfin).inv.app X = 𝟙 _ := by rfl
 
 end FGModuleCat

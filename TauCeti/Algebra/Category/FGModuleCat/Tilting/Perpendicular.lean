@@ -55,7 +55,7 @@ include hfin
 
 /-- Every object of the tilting perpendicular is a quotient of an object of `add T`
 with kernel still in the perpendicular. -/
-theorem exists_epi (hT : T.IsClassicalTilting) :
+theorem exists_epi_of_positiveExtRightOrthogonal (hT : T.IsClassicalTilting) :
     ∀ ⦃Y⦄, (additiveClosure T).positiveExtRightOrthogonal.{u} Y →
       ∃ (B : FGModuleCat A) (p : B ⟶ Y), (additiveClosure T) B ∧ Epi p ∧
         (additiveClosure T).positiveExtRightOrthogonal.{u} (Limits.kernel p) := by
@@ -70,7 +70,8 @@ theorem inf_eq_additiveClosure (hT : T.IsClassicalTilting) :
       (additiveClosure T).positiveExtRightOrthogonal.{u} = additiveClosure T := by
   exact (additiveClosure T)
     |>.positiveExtLeftOrthogonal_positiveExtRightOrthogonal_inf_positiveExtRightOrthogonal_eq.{u}
-    (hT.exists_epi hfin) (additiveClosure_le_positiveExtRightOrthogonal_iff.2 hT.selfExt)
+    (hT.exists_epi_of_positiveExtRightOrthogonal hfin)
+    (additiveClosure_le_positiveExtRightOrthogonal_iff.2 hT.selfExt)
 
 variable [EnoughInjectives (FGModuleCat.{u} A)]
 
@@ -81,7 +82,7 @@ theorem isCompleteHereditaryCotorsionPair (hT : T.IsClassicalTilting) :
         (additiveClosure T).positiveExtRightOrthogonal.{u} := by
   obtain ⟨n, hd⟩ := hT.exists_hasProjectiveDimensionLE
   exact (additiveClosure T).isCompleteHereditaryCotorsionPair_of_hasFiniteCoresolution.{u}
-    (hT.exists_epi hfin) fun M ↦
+    (hT.exists_epi_of_positiveExtRightOrthogonal hfin) fun M ↦
       hasFiniteResolutionOfLength.le_hasFiniteResolution _
         ((additiveClosure T)
           |>.hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal.{u}
@@ -95,7 +96,7 @@ theorem hasFiniteCoresolutionOfLength_eq (hT : T.IsClassicalTilting)
       (additiveClosure T).positiveExtRightOrthogonal.{u}.positiveExtLeftOrthogonal.{u} := by
   exact (additiveClosure T)
     |>.hasFiniteCoresolutionOfLength_eq_positiveExtLeftOrthogonal_positiveExtRightOrthogonal.{u}
-    (hT.exists_epi hfin) IsARCoresolving.exists_mono
+    (hT.exists_epi_of_positiveExtRightOrthogonal hfin) IsARCoresolving.exists_mono
     (hasProjectiveDimensionLE_of_additiveClosure hd)
 
 /-- Finite coresolutions by `add T` characterize the double perpendicular. -/

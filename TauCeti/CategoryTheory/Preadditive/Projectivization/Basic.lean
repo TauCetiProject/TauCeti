@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 public import TauCeti.CategoryTheory.Functor.MapBijective
+public import TauCeti.CategoryTheory.ObjectProperty.Approximation
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Basic
 public import TauCeti.CategoryTheory.Preadditive.Yoneda
@@ -171,6 +172,17 @@ theorem finiteProjectiveModules_preadditiveCoyonedaObj_obj {X : C} (hX : additiv
   refine (finiteProjectiveModules _).prop_of_retract (e.map _) ?_
   exact (finiteProjectiveModules _).prop_of_iso (preadditiveCoyonedaObjBiproductIso M n).symm
     (finiteProjectiveModules_iff.mpr ⟨inferInstance, inferInstance⟩)
+
+/-- A right approximation by `add T` gives finite generation of the corresponding
+Hom module over the opposite endomorphism ring of `T`. -/
+theorem isFG_preadditiveCoyonedaObj_obj_of_isRightApproximation
+    {T X V : C} {p : V ⟶ X} (hp : (additiveClosure T).IsRightApproximation p) :
+    ModuleCat.isFG _ ((preadditiveCoyonedaObj T).obj X) := by
+  have := (finiteProjectiveModules_iff.mp
+    (finiteProjectiveModules_preadditiveCoyonedaObj_obj hp.prop)).1
+  -- Postcomposition with p is the coyoneda map by definition.
+  exact (ModuleCat.isFG_iff _).2 (Module.Finite.of_surjective
+    ((preadditiveCoyonedaObj T).map p).hom fun f ↦ hp.factors (additiveClosure_self T) f)
 
 /-- In an idempotent-complete category, every finitely generated projective `Γᵐᵒᵖ`-module is
 isomorphic to `Hom(M, X)` for some `X` in the additive closure of `M`, where `Γ = End M`. -/
