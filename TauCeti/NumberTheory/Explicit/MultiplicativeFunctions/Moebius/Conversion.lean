@@ -105,9 +105,7 @@ theorem abs_moebiusDivSum_sub_div_le_balazard (hx₀ : 0 ≤ x) :
   replace hx₀ : 0 < x := one_pos.trans_le hx
   -- The integral term: `|M(x / t)| / t²` is integrable on `[1, x]`, being measurable and
   -- bounded by `x`, and the substitution `u = x / t` turns its integral into `x⁻¹ ∫_1^x |M|`.
-  have hmeas : Measurable fun t ↦ |moebiusSum (x / t)| / t ^ 2 :=
-    (continuous_abs.measurable.comp (measurable_moebiusSum.comp (measurable_id.const_div x))).div
-      (measurable_id.pow_const 2)
+  have hmeas : Measurable fun t ↦ |moebiusSum (x / t)| / t ^ 2 := by fun_prop
   have hint : IntervalIntegrable (fun t ↦ |moebiusSum (x / t)| / t ^ 2) volume 1 x := by
     refine (intervalIntegrable_const (c := x)).mono_fun hmeas.aestronglyMeasurable
       ((ae_restrict_iff' measurableSet_uIoc).mpr (.of_forall fun t ht ↦ ?_))
@@ -177,8 +175,7 @@ theorem integral_natFloor_div_mul_moebiusSum_div (hD : 1 ≤ D) :
   -- `⌊u⌋₊ / u` is interval integrable: it is measurable and bounded by `1` on `[1, D]`.
   have hint : IntervalIntegrable (fun u : ℝ ↦ (⌊u⌋₊ : ℝ) / u) volume 1 D := by
     refine (intervalIntegrable_const (c := (1 : ℝ))).mono_fun
-      (((measurable_from_nat (f := ((↑) : ℕ → ℝ))).comp Nat.measurable_floor).div
-        measurable_id).aestronglyMeasurable
+      (by fun_prop : Measurable fun u : ℝ ↦ (⌊u⌋₊ : ℝ) / u).aestronglyMeasurable
       ((ae_restrict_iff' measurableSet_uIoc).mpr (.of_forall fun u hu ↦ ?_))
     rw [uIoc_of_le hD] at hu
     have hu₀ : 0 < u := one_pos.trans hu.1
@@ -207,9 +204,7 @@ theorem moebiusDivSum_eq_add_integral_fract (hD : 1 ≤ D) :
       pow_ne_zero 2 (zero_lt_one.trans_le ht).ne'
   have h₁ : IntervalIntegrable (fun t ↦ moebiusSum t * (D / t ^ 2)) volume 1 D :=
     intervalIntegrable_moebiusSum_mul (hcont.locallyIntegrableOn measurableSet_Ici) 1 D
-  have hfl : Measurable fun t : ℝ ↦ (⌊D / t⌋₊ : ℝ) * moebiusSum t / t :=
-    ((((measurable_from_nat (f := ((↑) : ℕ → ℝ))).comp Nat.measurable_floor).comp
-      (measurable_id.const_div D)).mul measurable_moebiusSum).div measurable_id
+  have hfl : Measurable fun t : ℝ ↦ (⌊D / t⌋₊ : ℝ) * moebiusSum t / t := by fun_prop
   have h₂ : IntervalIntegrable (fun t : ℝ ↦ (⌊D / t⌋₊ : ℝ) * moebiusSum t / t) volume 1 D := by
     refine (intervalIntegrable_const (c := D)).mono_fun hfl.aestronglyMeasurable
       ((ae_restrict_iff' measurableSet_uIoc).mpr (.of_forall fun t ht ↦ ?_))

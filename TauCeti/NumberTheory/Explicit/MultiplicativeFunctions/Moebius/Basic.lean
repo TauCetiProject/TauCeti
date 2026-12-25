@@ -245,6 +245,7 @@ theorem intervalIntegrable_moebiusSum_mul {f : ℝ → ℝ}
     intervalIntegrable_mul_sum_Icc (fun n ↦ (μ n : ℝ)) hf a b
 
 /-- `M` is measurable: it is a function of `⌊x⌋₊`. -/
+@[fun_prop]
 theorem measurable_moebiusSum : Measurable moebiusSum := by
   have h : moebiusSum = (fun n : ℕ ↦ ∑ k ∈ Icc 1 n, (μ k : ℝ)) ∘ Nat.floor :=
     funext moebiusSum_def
