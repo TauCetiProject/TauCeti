@@ -117,23 +117,23 @@ section GlueingPair
 variable {R : Type u} {R' : Type v} [CommRing R] [CommRing R'] [Algebra R R'] {f : R}
   {M : Type*} [AddCommGroup M] [Module R M]
 
-/-- A glueing pair has an exact square of localizations `R → R'`, `R_f → R'_f`. This lets the
-statements below avoid choosing the two localizations. -/
-private theorem GlueingPair.exists_exactSquare (h : GlueingPair R' f) :
-    ∃ (R₂ : Type u) (L : Type v) (_ : CommRing R₂) (_ : CommRing L) (_ : Algebra R R₂)
-      (_ : Algebra R L) (_ : Algebra R' L) (_ : Algebra R₂ L) (_ : IsScalarTower R R' L)
-      (_ : IsScalarTower R R₂ L) (_ : IsLocalization.Away f R₂)
+/-- For a glueing pair `(R → R', f)` and a localization `R₂` of `R` away from `f`, the
+localization of `R'` away from the image of `f` completes an exact square `R → R'`, `R₂ → R'_f`.
+This lets statements about glueing pairs avoid choosing the overlap. -/
+theorem GlueingPair.exists_exactSquare (R₂ : Type*) [CommRing R₂] [Algebra R R₂]
+    [IsLocalization.Away f R₂] (h : GlueingPair R' f) :
+    ∃ (L : Type v) (_ : CommRing L) (_ : Algebra R L) (_ : Algebra R' L) (_ : Algebra R₂ L)
+      (_ : IsScalarTower R R' L) (_ : IsScalarTower R R₂ L)
       (_ : IsLocalization.Away (algebraMap R R' f) L), ExactSquare R R' R₂ L := by
-  let : Algebra (Localization.Away f) (Localization.Away (algebraMap R R' f)) :=
-    (IsLocalization.Away.map (Localization.Away f) (Localization.Away (algebraMap R R' f))
+  let : Algebra R₂ (Localization.Away (algebraMap R R' f)) :=
+    (IsLocalization.Away.map R₂ (Localization.Away (algebraMap R R' f))
       (algebraMap R R') f).toAlgebra
-  have : IsScalarTower R (Localization.Away f) (Localization.Away (algebraMap R R' f)) :=
+  have : IsScalarTower R R₂ (Localization.Away (algebraMap R R' f)) :=
     IsScalarTower.of_algebraMap_eq fun r ↦ by
       rw [RingHom.algebraMap_toAlgebra, IsLocalization.Away.map, IsLocalization.map_eq,
         IsScalarTower.algebraMap_apply R R' (Localization.Away (algebraMap R R' f))]
-  exact ⟨Localization.Away f, Localization.Away (algebraMap R R' f), inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, h.exactSquare _ _⟩
+  exact ⟨Localization.Away (algebraMap R R' f), inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance, h.exactSquare _ _⟩
 
 /-- **The torsion criterion for glueable modules** (Stacks, Lemma 15.92.10). For a glueing pair
 `(R → R', f)`, an `R`-module `M` is glueable if and only if `m ↦ 1 ⊗ m` restricts to a bijection
@@ -143,7 +143,7 @@ theorem GlueingPair.isGlueable_iff_bijOn (h : GlueingPair R' f) :
     IsGlueable R' f M ↔ Set.BijOn (TensorProduct.mk R R' M 1)
       (Submodule.torsion' R M (Submonoid.powers f))
       (Submodule.torsion' R (R' ⊗[R] M) (Submonoid.powers f)) := by
-  obtain ⟨R₂, L, _, _, _, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare
+  obtain ⟨L, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare (Localization.Away f)
   refine ⟨fun hM ↦ ⟨fun m ⟨s, hs⟩ ↦ ⟨s, ?_⟩, hM, hsq.surjOn_torsion' M⟩, fun hb ↦ hb.injOn⟩
   rw [Submonoid.smul_def] at hs ⊢
   rw [← LinearMap.map_smul, hs, map_zero]
@@ -152,8 +152,9 @@ theorem GlueingPair.isGlueable_iff_bijOn (h : GlueingPair R' f) :
 (Stacks, Remark 15.92.11). -/
 theorem GlueingPair.isGlueable_of_flat (h : GlueingPair R' f) [Module.Flat R M] :
     IsGlueable R' f M := by
-  obtain ⟨R₂, L, _, _, _, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare
-  exact (isGlueable_iff_injective_patchingDiagonal R₂).mpr (hsq.injective_patchingDiagonal M)
+  obtain ⟨L, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare (Localization.Away f)
+  exact (isGlueable_iff_injective_patchingDiagonal (Localization.Away f)).mpr
+    (hsq.injective_patchingDiagonal M)
 
 end GlueingPair
 

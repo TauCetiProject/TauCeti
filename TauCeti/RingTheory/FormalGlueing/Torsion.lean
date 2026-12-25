@@ -28,6 +28,8 @@ elements killed by a power of `I`, and `IS` for the extended ideal `I.map (algeb
 
 ## Main results
 
+* `TauCeti.tensorProduct_mk_bijective_of_isTorsionBySet`: if `M` is killed by `I`, then
+  `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is bijective, even if `S` is not flat.
 * `TauCeti.tensorProduct_mk_bijective_of_primaryComponent_eq_top`: if `M` is `I`-power torsion,
   then `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is bijective.
 * `TauCeti.primaryComponentEquivTensorProduct`: for finitely generated `I`, the map `m ↦ 1 ⊗ m`
@@ -67,9 +69,10 @@ variable [Module.Flat R S]
 include hI
 
 omit [Module.Flat R S] in
-/-- An `R`-module killed by `I` is identified with its base change to `S`: the inverse sends
-`s ⊗ m` to `r • m` for any `r` congruent to `s` modulo `IS`. -/
-private theorem tensorProduct_mk_bijective_of_isTorsionBySet
+/-- If `R ⧸ I → S ⧸ IS` is bijective, an `R`-module killed by `I` is identified with its base
+change to `S` by `m ↦ 1 ⊗ m`; no flatness of `S` is needed. The inverse sends `s ⊗ m` to `r • m`
+for any `r` congruent to `s` modulo `IS`. -/
+theorem tensorProduct_mk_bijective_of_isTorsionBySet
     (hM : Module.IsTorsionBySet R M I) : Bijective (TensorProduct.mk R S M 1) := by
   let := hM.module
   let e := RingEquiv.ofBijective _ hI
