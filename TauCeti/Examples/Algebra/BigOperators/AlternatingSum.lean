@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Homology.EulerCharacteristic
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Order.Filter.EventuallyConst
 public import TauCeti.Algebra.BigOperators.AlternatingSum
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.Int
 
 /-!
@@ -75,8 +75,7 @@ theorem finiteEulerSum_const_Icc (a : G) (n : ℕ) :
   induction n with
   | zero => simp [finiteEulerSum_def]
   | succ n ih =>
-    rw [Nat.cast_succ, ← Order.succ_eq_add_one,
-      ← Finset.insert_Icc_right_eq_Icc_succ ((Int.natCast_nonneg n).trans (Order.le_succ _)),
+    rw [Nat.cast_succ, ← Finset.insert_Icc_right_eq_Icc_add_one (by lia),
       finiteEulerSum_insert _ (by simp), ih]
     rcases Nat.even_or_odd n with hn | hn
     · simp [Int.negOnePow_odd _ hn.natCast.add_one, Nat.even_add_one, hn]
