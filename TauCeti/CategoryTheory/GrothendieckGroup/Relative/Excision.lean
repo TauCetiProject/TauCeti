@@ -136,6 +136,8 @@ theorem exists_tripleMap_iso [F.Additive] [IsIdempotentComplete C] [T'.Full]
         have : i ≫ F.map p ≫ r = 𝟙 A := by simp [hpF, hir]
         simpa [← hqj] using this }
   refine ⟨⟨P, Q, α⟩, ⟨mkIso θ (Iso.refl _) ?_⟩⟩
+  -- `tripleMap` is unfolded because `tripleMap_obj_iso` leaves its image in the types of the
+  -- composites, where the category laws no longer match. The same holds in the next two proofs.
   simpa [θ, α, hr, tripleMap] using
     congrArg (e.inv.app P ≫ ·) (e.hom.naturality (j ≫ biprod.fst)).symm
 
@@ -143,8 +145,7 @@ variable [T.Additive] [EssentiallySmall.{w} C] [LocallySmall.{w} D]
 
 omit [Preadditive C'] [Preadditive D'] [T'.Additive] in
 /-- If morphisms of `C` patch, then a triple over `T` whose image over `T'` is isomorphic to an
-identity triple has class zero in `K₀(T)`: the isomorphism patches with that of the triple to an
-isomorphism of `C`. -/
+identity triple has class zero in `K₀(T)`. -/
 theorem of_eq_zero_of_tripleMap_iso (h : (patchingFunctor e).FullyFaithful) {x : T ⊡ T} {S : C'}
     (φ : (tripleMap F G e).obj x ≅ ⟨S, S, Iso.refl _⟩) : (of x : RelativeK0.{w} T) = 0 := by
   obtain ⟨P, Q, α⟩ := x
@@ -154,6 +155,7 @@ theorem of_eq_zero_of_tripleMap_iso (h : (patchingFunctor e).FullyFaithful) {x :
       ⟨φ.hom.snd, φ.inv.snd, congrArg Hom.snd φ.hom_inv_id, congrArg Hom.snd φ.inv_hom_id⟩,
       by simpa [tripleMap] using φ.hom.w⟩
   have hα : G.map α.hom ≫ e.hom.app Q = e.hom.app P ≫ T'.map (e₁ ≪≫ e₂.symm).hom := by simp [he]
+  -- The isomorphism over `T'` patches with that of the triple to an isomorphism of `C`.
   let γ : P ≅ Q := h.preimageIso (mkIso α (e₁ ≪≫ e₂.symm) hα)
   have hγ : T.mapIso γ = α := Iso.ext <| congrArg Hom.fst <| h.map_preimage _
   rw [← hγ, of_mapIso]

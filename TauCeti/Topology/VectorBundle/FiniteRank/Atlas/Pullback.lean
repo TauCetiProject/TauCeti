@@ -162,6 +162,11 @@ variable {A} {D C : FiniteRankAtlas 𝕜 Y}
 @[simp] theorem fiberMap_pullbackMap (g : A ⟶ D) (x : X) :
     (pullbackMap f g).fiberMap x = g.fiberMap (f x) := (rfl)
 
+/-- Bundle maps with the same pullback along `f` agree on the fibres over the image of `f`. -/
+theorem fiberMap_eq_of_pullbackMap_eq {g₁ g₂ : A ⟶ D} (h : pullbackMap f g₁ = pullbackMap f g₂)
+    (x : X) : g₁.fiberMap (f x) = g₂.fiberMap (f x) := by
+  rw [← fiberMap_pullbackMap, h, fiberMap_pullbackMap]
+
 /-- The pulled-back bundle map acts on the fibre at `x` as the continuous linear fibre map of the
 original map at `f x`. -/
 @[simp] theorem fiberCLM_pullbackMap (g : A ⟶ D) (x : X) :

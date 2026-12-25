@@ -20,10 +20,10 @@ import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Patching
 Let `f : (X, Y) → (X', Y')` be a map of compact Hausdorff pairs, with `Y'` closed, that is a
 bijection from `X ∖ Y` onto `X' ∖ Y'`. This file proves that, for real or complex bundles, pullback
 `K(X', Y') → K(X, Y)` is an isomorphism
-(`TauCeti.RelativeTopologicalKZero.bijective_pullback_of_bijOn`). There are two main cases.
+(`TauCeti.RelativeTopologicalKZero.pullback_bijective_of_bijOn`). There are two main cases.
 
 * If `X = Z ∪ Y` for closed subspaces `Z` and `Y`, then `K(X, Y) ≅ K(Z, Z ∩ Y)`
-  (`TauCeti.RelativeTopologicalKZero.bijective_pullback_subtypeVal`).
+  (`TauCeti.RelativeTopologicalKZero.pullback_bijective_subtypeVal`).
 * Collapsing `Y` to a point gives `K(X, Y) ≅ K(X/Y, Y/Y)`, and the relative group of a based space
   is its reduced group, so `K(X, Y) ≅ Kred(X/Y)`
   (`TauCeti.RelativeTopologicalKZero.addEquivReducedQuotient`).
@@ -57,7 +57,7 @@ relative group of the restriction functor
 * `TauCeti.RelativeTopologicalKZero.homotopySubgroup_eq_bot`,
   `TauCeti.RelativeTopologicalKZero.mk_injective`: for a closed subspace of a compact Hausdorff
   space, homotopy imposes no further relation.
-* `TauCeti.RelativeTopologicalKZero.bijective_pullback_of_bijOn`: excision.
+* `TauCeti.RelativeTopologicalKZero.pullback_bijective_of_bijOn`: excision.
 * `TauCeti.RelativeTopologicalKZero.exact_reduced_topologicalKZeroPullback`,
   `TauCeti.RelativeTopologicalKZero.exact_topologicalKZeroPullback_collapseClosed`: exactness of
   `Kred(X/Y) → K⁰(X) → K⁰(Y)`.
@@ -109,7 +109,7 @@ variable {X' : Type u'} [TopologicalSpace X'] [CompactSpace X'] [T2Space X'] {Y'
 /-- **Excision.** Let `f : (X, Y) → (X', Y')` be a map of compact Hausdorff pairs, with `Y'` closed,
 that is a bijection from `X ∖ Y` onto `X' ∖ Y'`. Then pullback `K(X', Y') → K(X, Y)` is
 bijective. -/
-theorem bijective_pullback_of_bijOn (f : C(X, X')) (hf : Set.MapsTo f Y Y') (hY' : IsClosed Y')
+theorem pullback_bijective_of_bijOn (f : C(X, X')) (hf : Set.MapsTo f Y Y') (hY' : IsClosed Y')
     (hbij : Set.BijOn f Yᶜ Y'ᶜ) : Function.Bijective (pullback 𝕜 f hf) := by
   have hY : IsClosed Y :=
     (Set.ext fun _ ↦ hf.mem_iff hbij.mapsTo : f ⁻¹' Y' = Y) ▸ hY'.preimage f.continuous
@@ -142,7 +142,7 @@ Hausdorff pairs `f : (X, Y) → (X', Y')`, with `Y'` closed, that is a bijection
 noncomputable def excisionAddEquiv (f : C(X, X')) (hf : Set.MapsTo f Y Y') (hY' : IsClosed Y')
     (hbij : Set.BijOn f Yᶜ Y'ᶜ) :
     RelativeTopologicalKZero 𝕜 X' Y' ≃+ RelativeTopologicalKZero 𝕜 X Y :=
-  .ofBijective (pullback 𝕜 f hf) (bijective_pullback_of_bijOn f hf hY' hbij)
+  .ofBijective (pullback 𝕜 f hf) (pullback_bijective_of_bijOn f hf hY' hbij)
 
 @[simp]
 theorem excisionAddEquiv_apply (f : C(X, X')) (hf : Set.MapsTo f Y Y') (hY' : IsClosed Y')
@@ -159,11 +159,11 @@ end Excision
 
 /-- **Excision for closed subspaces.** If a compact Hausdorff space `X` is the union of closed
 subspaces `Z` and `Y`, then restriction `K(X, Y) → K(Z, Z ∩ Y)` is bijective. -/
-theorem bijective_pullback_subtypeVal {Z : Set X} (hZ : IsClosed Z) (hY : IsClosed Y)
+theorem pullback_bijective_subtypeVal {Z : Set X} (hZ : IsClosed Z) (hY : IsClosed Y)
     (h : Z ∪ Y = Set.univ) :
     Function.Bijective (pullback 𝕜 (.subtypeVal Z) (Set.mapsTo_preimage Subtype.val Y)) := by
   have := isCompact_iff_compactSpace.1 hZ.isCompact
-  refine bijective_pullback_of_bijOn _ _ hY ⟨fun _ hx ↦ hx, Subtype.val_injective.injOn, ?_⟩
+  refine pullback_bijective_of_bijOn _ _ hY ⟨fun _ hx ↦ hx, Subtype.val_injective.injOn, ?_⟩
   intro x hx
   exact ⟨⟨x, (h.superset (Set.mem_univ x)).resolve_right hx⟩, hx, rfl⟩
 
@@ -205,7 +205,7 @@ theorem topologicalKZeroPullback_addEquivReducedOfBijOn (p : C(X, Z)) (hp : Set.
     (hbij : Set.BijOn p Yᶜ {z₀}ᶜ) (z : RelativeTopologicalKZero 𝕜 X Y) :
     TopologicalKZero.pullback 𝕜 p (addEquivReducedOfBijOn 𝕜 p hp hbij z) =
       toTopologicalKZero 𝕜 X Y z := by
-  obtain ⟨z, rfl⟩ := (bijective_pullback_of_bijOn p hp isClosed_singleton hbij).2 z
+  obtain ⟨z, rfl⟩ := (pullback_bijective_of_bijOn p hp isClosed_singleton hbij).2 z
   rw [addEquivReducedOfBijOn_pullback, coe_addEquivReduced, toTopologicalKZero_pullback]
 
 /-- **The exact sequence of a quotient.** Let `p : X → Z` be a map of compact Hausdorff spaces that

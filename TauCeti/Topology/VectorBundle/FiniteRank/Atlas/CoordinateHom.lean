@@ -332,9 +332,8 @@ theorem isOpen_setOf_bijective_fiberMap {A D : FiniteRankAtlas 𝕜 X} (f : A �
   have hU : IsOpen U := (Z.isOpen_baseSet _).inter (W.isOpen_baseSet _)
   have hS : IsOpen {y | A.rank y = A.rank x ∧ D.rank y = D.rank x} :=
     (A.rank.isLocallyConstant.isOpen_fiber _).inter (D.rank.isLocallyConstant.isOpen_fiber _)
-  have h : ∀ᶠ z in 𝓝 z₀, (c.operator (Z.indexAt y₀) (W.indexAt y₀) z).IsInvertible := by
-    rw [← nhdsWithin_univ]
-    exact (c.operator _ _).continuous.continuousWithinAt.eventually_isInvertible_pi_clm
+  have h : ∀ᶠ z in 𝓝 z₀, (c.operator (Z.indexAt y₀) (W.indexAt y₀) z).IsInvertible :=
+    (c.operator _ _).continuous.continuousAt.eventually_isInvertible_pi_clm
       ((c.operator_bijective_iff z₀.property.1 z₀.property.2).2 ((hcf y₀).2 hx))
   refine Filter.mem_of_superset
     ((hS.isOpenMap_subtypeVal.comp hU.isOpenMap_subtypeVal).image_mem_nhds h) ?_

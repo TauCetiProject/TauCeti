@@ -162,12 +162,9 @@ theorem hom_ext_of_pullbackMap_eq {A D : FiniteRankAtlas 𝕜 B} {f : C(X, B)}
     (hv : pullbackMap (.subtypeVal Y') w₁ = pullbackMap (.subtypeVal Y') w₂) : w₁ = w₂ := by
   refine hom_ext fun b ↦ ?_
   by_cases hb : b ∈ Y'
-  · exact (fiberMap_pullbackMap (.subtypeVal Y') w₁ ⟨b, hb⟩).symm.trans <|
-      (congrArg (fun k ↦ Hom.fiberMap k ⟨b, hb⟩) hv).trans
-        (fiberMap_pullbackMap (.subtypeVal Y') w₂ ⟨b, hb⟩)
+  · exact fiberMap_eq_of_pullbackMap_eq (.subtypeVal Y') hv ⟨b, hb⟩
   · obtain ⟨x, rfl⟩ := hf hb
-    exact (fiberMap_pullbackMap f w₁ x).symm.trans <|
-      (congrArg (fun k ↦ Hom.fiberMap k x) hu).trans (fiberMap_pullbackMap f w₂ x)
+    exact fiberMap_eq_of_pullbackMap_eq f hu x
 
 /-- **The functor to patching data is fully faithful.** For a map of pairs `f : (X, Y) → (B, Y')`
 that is a bijection from `X ∖ Y` onto `B ∖ Y'`, where `B` has the quotient topology from `X` and
@@ -190,6 +187,8 @@ theorem nonempty_fullyFaithful_patchingFunctor (f : C(X, B)) (hf : Set.MapsTo f 
         (restrictFunctorCompPullbackIso_hom_app f hf A).symm).trans <| c.w.symm.trans <|
           (congrArg (pullbackMap _ c.fst ≫ ·) (restrictFunctorCompPullbackIso_hom_app f hf D)).trans
             (Category.comp_id _)
+    -- `h` compares pullbacks of two different pairs of bundles that only agree by definition, so
+    -- `fiberMap_pullbackMap` is applied to its sides by unification, not by `rw`.
     obtain ⟨w, hw, hw'⟩ := exists_hom_pullbackMap_eq_of_bijOn hf hbij hq c.snd c.fst fun x ↦
       (fiberMap_pullbackMap _ c.snd x).symm.trans <|
         (congrArg (fun k ↦ Hom.fiberMap k x) h).trans (fiberMap_pullbackMap _ c.fst x)

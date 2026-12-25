@@ -157,8 +157,7 @@ theorem exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic [T2Space X] {Y : Set 
           congrArg (· ∘ₗ _) (fiberMap_pullbackMap .fst σ₀.inv (y, t))
   have hτ₀ (y : Y) : τ y 0 = LinearMap.id :=
     (congrArg (σ₀.inv.fiberMap y ∘ₗ ·) (hσ y).1).trans
-      ((fiberMap_comp _ _ y).symm.trans <|
-        (congrArg (fun k ↦ Hom.fiberMap k y) σ₀.hom_inv_id).trans (fiberMap_id _ y))
+      (σ₀.finiteRankAtlas_fiberMap_hom_inv_id y)
   have hψY (y : Y) (t : unitInterval) : ψ.fiberMap (y.val, t) = τ y t := by
     rw [hψ, hε, hε, hτ₀]
     exact add_sub_cancel_left _ _
@@ -172,7 +171,6 @@ theorem exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic [T2Space X] {Y : Set 
     ((fiberMap_pullbackMap _ γ.hom y).trans <| (hγ y y.property).trans <| (hψY y 1).trans
       (congrArg (σ₀.inv.fiberMap y ∘ₗ ·) (hσ y).2))).trans ?_
   refine (LinearMap.comp_assoc _ _ _).symm.trans <| Eq.trans ?_ (LinearMap.id_comp _)
-  exact congrArg (· ∘ₗ σ₁.hom.fiberMap y) <| (fiberMap_comp σ₀.inv σ₀.hom y).symm.trans <|
-    (congrArg (fun k ↦ Hom.fiberMap k y) σ₀.inv_hom_id).trans (fiberMap_id _ y)
+  exact congrArg (· ∘ₗ σ₁.hom.fiberMap y) (σ₀.finiteRankAtlas_fiberMap_inv_hom_id y)
 
 end TauCeti.FiniteRankAtlas

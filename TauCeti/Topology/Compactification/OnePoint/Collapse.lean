@@ -32,7 +32,7 @@ source of homotopies between collapse maps.
 * `TauCeti.onePointCollapse_apply`, `TauCeti.onePointCollapse_eq_infty_iff`: its values.
 * `TauCeti.onePointCollapse_eq_onePointCollapse_iff`: its fibres, for injective `e` and `g`.
 * `TauCeti.preimage_onePointCollapse`: the preimage of a set not containing `∞`.
-* `TauCeti.bijOn_onePointCollapse`, `TauCeti.surjective_onePointCollapse`: the collapse is a
+* `TauCeti.bijOn_onePointCollapse`, `TauCeti.onePointCollapse_surjective`: the collapse is a
   bijection from the range of `e` onto `V` when `g` is bijective, and is surjective when `g` is
   and `e` is not.
 * `TauCeti.onePointCollapse_comp_of_comp_eq`: naturality of the collapse under maps pulling the
@@ -138,7 +138,7 @@ theorem bijOn_onePointCollapse (he : Injective e) (hg : Bijective g) :
 
 /-- The collapse along an injective map `e` that is not surjective and a surjective map `g` is
 surjective. -/
-theorem surjective_onePointCollapse (he : Injective e) (he' : ¬ Surjective e)
+theorem onePointCollapse_surjective (he : Injective e) (he' : ¬ Surjective e)
     (hg : Surjective g) : Surjective (onePointCollapse e g) := by
   refine OnePoint.forall.2 ⟨?_, fun v ↦ ?_⟩
   · obtain ⟨m, hm⟩ := not_forall.1 he'
@@ -281,7 +281,7 @@ theorem isQuotientMap_collapseClosed [CompactSpace M] (hY : IsClosed Y) (hne : Y
     IsQuotientMap (collapseClosed hY) := by
   have := hY.t2Space_onePoint_compl
   refine (collapseClosed hY).continuous.isClosedMap.isQuotientMap (collapseClosed hY).continuous ?_
-  refine surjective_onePointCollapse Subtype.val_injective (fun h ↦ ?_) surjective_id
+  refine onePointCollapse_surjective Subtype.val_injective (fun h ↦ ?_) surjective_id
   obtain ⟨y, hy⟩ := hne
   obtain ⟨x, rfl⟩ := h y
   exact x.property hy

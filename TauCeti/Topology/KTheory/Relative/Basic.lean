@@ -29,9 +29,9 @@ Consequently a degenerate triple, whose isomorphism is the restriction of an iso
 all of `X`, has class `0`, so adding a triple `(G, G, id)` does not change a class, and
 `[F, E, σ⁻¹] = -[E, F, σ]`. The first three relations present Weibel's relative group
 `TauCeti.RelativeK0` of the restriction functor from bundles over `X` to bundles over `Y`, and
-`K(X, Y)` is its quotient by homotopy. No compactness or closedness is assumed here. For a compact
-Hausdorff `X` and a closed `Y`, homotopy imposes no further relation, and `K(X, Y)` is the reduced
-group of the quotient `X/Y` (Karoubi, II.2.35); both are proved in
+`K(X, Y)` is its quotient by homotopy. No compactness or closedness is assumed here. For real or
+complex bundles, a compact Hausdorff `X` and a closed `Y`, homotopy imposes no further relation, and
+`K(X, Y)` is the reduced group of the quotient `X/Y` (Karoubi, II.2.35); both are proved in
 `TauCeti/Topology/KTheory/Relative/Excision.lean`.
 
 The difference map `K(X, Y) → K⁰(X)`, `[E, F, σ] ↦ [E] - [F]`, is an isomorphism when `Y` is

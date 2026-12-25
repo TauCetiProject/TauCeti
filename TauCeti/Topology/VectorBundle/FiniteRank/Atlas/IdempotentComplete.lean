@@ -49,8 +49,7 @@ section Field
 variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {X : Type u}
   [TopologicalSpace X]
 
-/-- Every idempotent endomorphism of a trivial atlas of constant rank splits, through the bundle of
-its ranges. -/
+/-- Every idempotent endomorphism of a trivial atlas of constant rank splits. -/
 theorem exists_split_trivial {N : ℕ} (f : trivial 𝕜 X (.const X N) ⟶ trivial 𝕜 X (.const X N))
     (hf : f ≫ f = f) : ∃ (B : FiniteRankAtlas 𝕜 X) (i : B ⟶ trivial 𝕜 X (.const X N))
       (q : trivial 𝕜 X (.const X N) ⟶ B), i ≫ q = 𝟙 B ∧ q ≫ i = f := by

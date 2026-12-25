@@ -36,7 +36,8 @@ bounded-convergence continuity nor continuous inversion of linear equivalences r
 * `ContinuousLinearMap.isInvertible_of_bijective_pi` equips any bijective continuous linear map
   `M →L[R] (κ → R)` from a topological `R`-module `M` into a finite coordinate space `κ → R`
   with a continuous inverse;
-* `ContinuousWithinAt.eventually_isInvertible_pi_clm` shows that a continuous family of continuous
+* `ContinuousAt.eventually_isInvertible_pi_clm` and
+  `ContinuousWithinAt.eventually_isInvertible_pi_clm` show that a continuous family of continuous
   linear maps between finite coordinate spaces stays invertible near a point where it is bijective;
 * `ContinuousAt.pi_clm_inverse`, `ContinuousWithinAt.pi_clm_inverse`, and
   `ContinuousOn.pi_clm_inverse` prove that for a continuous family
@@ -237,6 +238,16 @@ theorem ContinuousWithinAt.eventually_isInvertible_pi_clm {𝕜 ι κ Y : Type*}
     simp [hSM y, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv (M y) hy.isUnit]
   exact (e.bijective.of_comp_iff (f := T y)).1 ⟨hleft.injective, hright.surjective⟩
 
+/-- If `T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)` between finite coordinate spaces over a nontrivially normed
+field `𝕜` is continuous at `y₀` and `T y₀` is bijective, then `T y` is invertible for all `y` near
+`y₀`, without requiring `CompleteSpace 𝕜`. -/
+theorem ContinuousAt.eventually_isInvertible_pi_clm {𝕜 ι κ Y : Type*}
+    [NontriviallyNormedField 𝕜] [Finite ι] [Finite κ] [TopologicalSpace Y]
+    {T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)} {y₀ : Y} (hT : ContinuousAt T y₀)
+    (hbij : Function.Bijective (T y₀)) : ∀ᶠ y in 𝓝 y₀, (T y).IsInvertible := by
+  rw [← nhdsWithin_univ]
+  exact hT.continuousWithinAt.eventually_isInvertible_pi_clm hbij
+
 section Pointwise
 
 variable {𝕜 ι κ Y : Type*} [NontriviallyNormedField 𝕜] [Finite ι] [Finite κ] [TopologicalSpace Y]
@@ -261,8 +272,7 @@ theorem ContinuousAt.pi_clm_inverse (hT : ContinuousAt T y₀) (hbij : Function.
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
   exact hT.clm_inverse_of_eventually_isInvertible
-    (nhdsWithin_univ (a := y₀) ▸
-      ((continuousWithinAt_univ T y₀).2 hT).eventually_isInvertible_pi_clm hbij)
+    (hT.eventually_isInvertible_pi_clm hbij)
 
 /-- Along a family `T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)` between finite coordinate spaces over a
 nontrivially normed field `𝕜` that is continuous on `s` and bijective at every point of `s`,
