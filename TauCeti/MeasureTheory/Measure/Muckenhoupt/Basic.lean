@@ -27,7 +27,8 @@ the **Muckenhoupt `A_p` constant** (`MeasureTheory.Measure.muckenhouptApConst`) 
 (`MeasureTheory.Measure.muckenhouptA1Const`) is `[w]_{A₁} = essSup (M_u w / w)`, and `w ∈ A₁`
 (`MeasureTheory.Measure.IsMuckenhouptA1`) when `w` is a.e. measurable with `0 < w < ∞` a.e.,
 `μ` is finite on every open ball, and `[w]_{A₁} < ∞`.
-If `M_u w ≤ C * w` a.e. with `C < ∞`, then `w` vanishes a.e., is infinite a.e., or is an `A₁` weight
+If `μ` is finite on every open ball and `w` is a.e. measurable with `M_u w ≤ C * w` a.e. for some
+`C < ∞`, then `w` vanishes a.e., is infinite a.e., or is an `A₁` weight
 (`MeasureTheory.Measure.ae_eq_zero_or_ae_eq_top_or_isMuckenhouptA1`).
 Both classes imply that `w` has finite
 integral on every open ball (`MeasureTheory.Measure.IsMuckenhouptAp.setLIntegral_ball_lt_top`,
