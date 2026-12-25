@@ -25,6 +25,14 @@ flatness or constant-rank hypothesis is needed.
 compatibility with the identity and composition isomorphisms of vector-bundle pullback. These
 allow exterior powers to be used together with successive changes of base.
 
+For an `𝒪_Y`-module `M` whose pullback along `f` is finite locally free, for instance a sheaf that
+is finite locally free over an open, the pullback of `⋀ⁿ M` is finite locally free of rank
+`(rank f^* M).choose n`
+(`AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower`,
+`AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_apply`); so the top exterior power
+of a pullback of constant rank `k` has rank one
+(`AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_eq_one`).
+
 ## References
 
 * [R. Hartshorne, *Algebraic Geometry*][hartshorne1977], Chapter II, Exercise 5.16.
@@ -109,6 +117,36 @@ theorem pullbackExteriorPowerIso_hom_app_comp (f : X ⟶ Y) (g : Y ⟶ Z) (n : �
     exteriorPower_map_hom, pullbackComp_inv_app_hom, pullback_map_hom]
   -- The full-subcategory transports are identities, leaving the ambient coherence equation.
   exact pullbackExteriorPowerComparison_comp f g n E.obj
+
+/-- If the pullback of an `𝒪_Y`-module `M` along `f : X ⟶ Y` is finite locally free, so is the
+pullback of its `n`-th exterior power, which is `⋀ⁿ (f^* M)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower
+    (f : X ⟶ Y) (M : Y.Modules) (n : ℕ)
+    (hM : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj M)) :
+    Scheme.Modules.isFiniteLocallyFree X
+      ((Scheme.Modules.pullback f).obj ((Scheme.Modules.exteriorPower n).obj M)) :=
+  (Scheme.Modules.isFiniteLocallyFree X).prop_of_iso (M.pullbackExteriorPowerIso f n).symm
+    ((exteriorPower X n).obj ⟨_, hM⟩).property
+
+/-- The rank of the pullback of `⋀ⁿ M` along `f` at `x` is `r.choose n`, for `r` the rank of the
+pullback of `M` at `x`. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_apply
+    (f : X ⟶ Y) (M : Y.Modules) (n : ℕ)
+    (hM : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj M)) (x : X) :
+    rank ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower f M n hM⟩ x =
+      (rank ⟨_, hM⟩ x).choose n := by
+  rw [rank_eq_of_iso (F := (exteriorPower X n).obj ⟨_, hM⟩) (M.pullbackExteriorPowerIso f n),
+    rank_exteriorPower_apply]
+
+/-- If the pullback of `M` along `f` is finite locally free of constant rank `k`, the pullback of
+its top exterior power `⋀ᵏ M` has rank one. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_eq_one
+    (f : X ⟶ Y) (M : Y.Modules) {k : ℕ}
+    (hM : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj M))
+    (hk : ∀ x, rank ⟨_, hM⟩ x = k) (x : X) :
+    rank ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower f M k hM⟩ x = 1 := by
+  rw [Scheme.Modules.rank_pullback_exteriorPower_apply f M k hM, hk, Nat.choose_self]
 
 end
 
