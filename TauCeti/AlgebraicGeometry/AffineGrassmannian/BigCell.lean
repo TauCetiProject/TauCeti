@@ -38,15 +38,14 @@ theorem latticeMap_mem_bigCell {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)}
     (hΛ : Λ ∈ ProjectiveLattice.bigCell A (Fin n)) :
     latticeMap n f Λ ∈ ProjectiveLattice.bigCell B (Fin n) := by
-  obtain ⟨g, hg, rfl⟩ := ProjectiveLattice.mem_bigCell_iff_exists.mp hΛ
-  rw [latticeMap_smul, latticeMap_standard]
-  exact ProjectiveLattice.smul_standard_mem_bigCell
-    (LaurentSeries.map_mem_negativeLoopSubgroup _ hg)
+  let := f.hom.toRingHom.toAlgebra
+  rw [latticeMap_eq_baseChange]
+  exact ProjectiveLattice.baseChange_mem_bigCell (B := B) hΛ
 
 variable (R) in
 /-- The big cell of the lattice functor of `GL_n`: the lattices `Λ ⊆ A⸨X⸩ⁿ` complementary to
 `X⁻¹ A[X⁻¹]ⁿ`, equivalently the lattices `g A⟦X⟧ⁿ` for `g` in the negative loop group. -/
-@[expose] noncomputable def bigCellSubfunctor : Subfunctor (latticeFunctor R n) where
+noncomputable def bigCellSubfunctor : Subfunctor (latticeFunctor R n) where
   obj A := ProjectiveLattice.bigCell A (Fin n)
   map f _ hΛ := latticeMap_mem_bigCell n f hΛ
 

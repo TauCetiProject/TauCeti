@@ -16,30 +16,30 @@ For a module `V` over a semiring `R` and `a ∈ ℤ`, this file defines the `R`-
 `P_a(V) = {f | f.coeff n = 0 for all n ≥ a}`
 
 of `V`-valued Laurent series, the series all of whose terms have exponent below `a`
-(`TauCeti.LaurentSeries.principalSubmodule`). It is a complement of the lattice `U_a(V) = Xᵃ V⟦X⟧`
-of `TauCeti.LaurentSeries.lattice`: every series is uniquely the sum of its truncation
-`HahnSeries.truncLT a` below `a` and a series of `U_a(V)`. As the support of a Laurent series is
-bounded below, the series of `P_a(V)` have finitely many terms; for `a = 0` they are the principal
-parts `X⁻¹ V[X⁻¹]`, and for `a = 1` the polynomials `V[X⁻¹]` in `X⁻¹`.
+(`TauCeti.LaurentSeries.principalPartSubmodule`). It is a complement of the lattice
+`U_a(V) = Xᵃ V⟦X⟧` of `TauCeti.LaurentSeries.lattice`: every series is uniquely the sum of its
+truncation `HahnSeries.truncLT a` below `a` and a series of `U_a(V)`. As the support of a Laurent
+series is bounded below, the series of `P_a(V)` have finitely many terms; for `a = 0` they are the
+principal parts `X⁻¹ V[X⁻¹]`, and for `a = 1` the polynomials `V[X⁻¹]` in `X⁻¹`.
 
 For `V = R` the submodules multiply as `P_a P_b ⊆ P_{a + b - 1}`; in particular `P_1(R) = R[X⁻¹]`
 is closed under multiplication and `P_a(R)` is an `R[X⁻¹]`-module. For a type `ι`,
-`TauCeti.LaurentSeries.piPrincipalSubmodule R ι a` is the submodule `P_a(R)^ι` of `R⸨X⸩^ι`. A
+`TauCeti.LaurentSeries.piPrincipalPartSubmodule R ι a` is the submodule `P_a(R)^ι` of `R⸨X⸩^ι`. A
 matrix with entries in `R[X⁻¹]` preserves it. The lattices of the big cell of the loop Grassmannian
 of `GL_ι` are those complementary to `P_0(R)^ι`.
 
 ## Main definitions
 
-* `TauCeti.LaurentSeries.principalSubmodule R V a`: the series with terms below `a`.
-* `TauCeti.LaurentSeries.piPrincipalSubmodule R ι a`: vectors of series with terms below `a`.
+* `TauCeti.LaurentSeries.principalPartSubmodule R V a`: the series with terms below `a`.
+* `TauCeti.LaurentSeries.piPrincipalPartSubmodule R ι a`: vectors of series with terms below `a`.
 
 ## Main results
 
-* `TauCeti.LaurentSeries.isCompl_lattice_principalSubmodule`: `U_a(V)` and `P_a(V)` are
+* `TauCeti.LaurentSeries.isCompl_lattice_principalPartSubmodule`: `U_a(V)` and `P_a(V)` are
   complements.
-* `TauCeti.LaurentSeries.mul_mem_principalSubmodule`: `P_a P_b ⊆ P_{a + b - 1}`.
-* `TauCeti.LaurentSeries.mulVec_mem_piPrincipalSubmodule`: a matrix with entries in `P_{a + 1}(R)`
-  sends `P_b(R)^ι` into `P_{a + b}(R)^κ`.
+* `TauCeti.LaurentSeries.mul_mem_principalPartSubmodule`: `P_a P_b ⊆ P_{a + b - 1}`.
+* `TauCeti.LaurentSeries.mulVec_mem_piPrincipalPartSubmodule`: a matrix with entries in
+  `P_{a + 1}(R)` sends `P_b(R)^ι` into `P_{a + b}(R)^κ`.
 -/
 
 public section
@@ -55,7 +55,7 @@ variable (R V : Type*) [Semiring R] [AddCommMonoid V] [Module R V]
 
 /-- The `R`-submodule `P_a(V)` of the `V`-valued Laurent series whose coefficients vanish at
 every exponent `n ≥ a`. For `a = 0` these are the principal parts `X⁻¹ V[X⁻¹]`. -/
-def principalSubmodule (a : ℤ) : Submodule R (HahnSeries ℤ V) where
+def principalPartSubmodule (a : ℤ) : Submodule R (HahnSeries ℤ V) where
   carrier := {f | ∀ n, a ≤ n → f.coeff n = 0}
   add_mem' hf hg n hn := by rw [coeff_add, hf n hn, hg n hn, add_zero]
   zero_mem' _ _ := coeff_zero
@@ -63,21 +63,22 @@ def principalSubmodule (a : ℤ) : Submodule R (HahnSeries ℤ V) where
 
 variable {R V}
 
-theorem mem_principalSubmodule_iff {a : ℤ} {f : HahnSeries ℤ V} :
-    f ∈ principalSubmodule R V a ↔ ∀ n, a ≤ n → f.coeff n = 0 :=
+theorem mem_principalPartSubmodule_iff {a : ℤ} {f : HahnSeries ℤ V} :
+    f ∈ principalPartSubmodule R V a ↔ ∀ n, a ≤ n → f.coeff n = 0 :=
   Iff.rfl
 
-theorem coeff_eq_zero_of_mem_principalSubmodule {a n : ℤ} {f : HahnSeries ℤ V}
-    (hf : f ∈ principalSubmodule R V a) (hn : a ≤ n) : f.coeff n = 0 :=
+theorem coeff_eq_zero_of_mem_principalPartSubmodule {a n : ℤ} {f : HahnSeries ℤ V}
+    (hf : f ∈ principalPartSubmodule R V a) (hn : a ≤ n) : f.coeff n = 0 :=
   hf n hn
 
 /-- The submodules `P_a(V)` increase with `a`. -/
-theorem principalSubmodule_monotone : Monotone (principalSubmodule R V) :=
+theorem principalPartSubmodule_monotone : Monotone (principalPartSubmodule R V) :=
   fun _ _ hab _ hf n hn ↦ hf n (hab.trans hn)
 
 /-- The monomial `v Xⁿ` lies in `P_a(V)` exactly when `v = 0` or `n < a`. -/
-theorem single_mem_principalSubmodule_iff {a n : ℤ} {v : V} :
-    single n v ∈ principalSubmodule R V a ↔ v = 0 ∨ n < a := by
+@[simp]
+theorem single_mem_principalPartSubmodule_iff {a n : ℤ} {v : V} :
+    single n v ∈ principalPartSubmodule R V a ↔ v = 0 ∨ n < a := by
   refine ⟨fun h ↦ or_iff_not_imp_right.mpr fun hn ↦ ?_, ?_⟩
   · simpa using h n (not_lt.mp hn)
   · rintro (rfl | hn) m hm
@@ -85,13 +86,13 @@ theorem single_mem_principalSubmodule_iff {a n : ℤ} {v : V} :
     · exact coeff_single_of_ne (by omega)
 
 /-- The truncation of a series below `a` lies in `P_a(V)`. -/
-theorem truncLT_mem_principalSubmodule (a : ℤ) (f : HahnSeries ℤ V) :
-    truncLT a f ∈ principalSubmodule R V a :=
+theorem truncLT_mem_principalPartSubmodule (a : ℤ) (f : HahnSeries ℤ V) :
+    truncLT a f ∈ principalPartSubmodule R V a :=
   fun _ hn ↦ coeff_truncLT_of_le hn f
 
 /-- Only the zero series has no terms below `a` and none at or above `a`. -/
-theorem disjoint_lattice_principalSubmodule (a : ℤ) :
-    Disjoint (lattice R V a) (principalSubmodule R V a) := by
+theorem disjoint_lattice_principalPartSubmodule (a : ℤ) :
+    Disjoint (lattice R V a) (principalPartSubmodule R V a) := by
   refine Submodule.disjoint_def.mpr fun f hf hf' ↦ HahnSeries.ext (funext fun n ↦ ?_)
   rcases lt_or_ge n a with hn | hn
   · exact coeff_eq_zero_of_mem_lattice hf hn
@@ -103,18 +104,18 @@ section Complement
 
 variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
 
-/-- A series is the sum of its terms at and above `a`, in `U_a(V)`, and its truncation below `a`,
-in `P_a(V)`. -/
+/-- Subtracting from a series its truncation below `a` leaves a series in `U_a(V)`. -/
 theorem sub_truncLT_mem_lattice (a : ℤ) (f : HahnSeries ℤ V) :
     f - truncLT a f ∈ lattice R V a :=
   mem_lattice_iff.mpr fun n hn ↦ by rw [coeff_sub, coeff_truncLT_of_lt hn, sub_self]
 
 /-- The lattice `U_a(V)` and the series `P_a(V)` with terms below `a` are complements. -/
-theorem isCompl_lattice_principalSubmodule (a : ℤ) :
-    IsCompl (lattice R V a) (principalSubmodule R V a) := by
-  refine ⟨disjoint_lattice_principalSubmodule a, codisjoint_iff.mpr ?_⟩
+theorem isCompl_lattice_principalPartSubmodule (a : ℤ) :
+    IsCompl (lattice R V a) (principalPartSubmodule R V a) := by
+  refine ⟨disjoint_lattice_principalPartSubmodule a, codisjoint_iff.mpr ?_⟩
   refine Submodule.eq_top_iff'.mpr fun f ↦ Submodule.mem_sup.mpr ?_
-  exact ⟨_, sub_truncLT_mem_lattice a f, _, truncLT_mem_principalSubmodule a f, sub_add_cancel _ _⟩
+  exact ⟨_, sub_truncLT_mem_lattice a f, _, truncLT_mem_principalPartSubmodule a f,
+    sub_add_cancel _ _⟩
 
 end Complement
 
@@ -123,15 +124,16 @@ section Ring
 variable {R : Type*} [Semiring R]
 
 /-- The constant `1` has no terms of positive exponent. -/
-theorem one_mem_principalSubmodule {a : ℤ} (ha : 0 < a) :
-    (1 : R⸨X⸩) ∈ principalSubmodule R R a := by
+theorem one_mem_principalPartSubmodule {a : ℤ} (ha : 0 < a) :
+    (1 : R⸨X⸩) ∈ principalPartSubmodule R R a := by
   rw [← single_zero_one]
-  exact single_mem_principalSubmodule_iff.mpr (Or.inr ha)
+  exact single_mem_principalPartSubmodule_iff.mpr (Or.inr ha)
 
 /-- The submodules of series with terms below `a` and below `b` multiply as
 `P_a P_b ⊆ P_{a + b - 1}`. -/
-theorem mul_mem_principalSubmodule {a b : ℤ} {f g : R⸨X⸩} (hf : f ∈ principalSubmodule R R a)
-    (hg : g ∈ principalSubmodule R R b) : f * g ∈ principalSubmodule R R (a + b - 1) := by
+theorem mul_mem_principalPartSubmodule {a b : ℤ} {f g : R⸨X⸩}
+    (hf : f ∈ principalPartSubmodule R R a) (hg : g ∈ principalPartSubmodule R R b) :
+    f * g ∈ principalPartSubmodule R R (a + b - 1) := by
   intro n hn
   rw [coeff_mul]
   refine Finset.sum_eq_zero fun ij hij ↦ ?_
@@ -141,8 +143,9 @@ theorem mul_mem_principalSubmodule {a b : ℤ} {f g : R⸨X⸩} (hf : f ∈ prin
   · exact absurd (hf ij.1 h) hi
 
 /-- A ring homomorphism of coefficients preserves the series with terms below `a`. -/
-theorem mapRingHom_mem_principalSubmodule {S : Type*} [Semiring S] (f : R →+* S) {a : ℤ}
-    {x : R⸨X⸩} (hx : x ∈ principalSubmodule R R a) : mapRingHom f x ∈ principalSubmodule S S a :=
+theorem mapRingHom_mem_principalPartSubmodule {S : Type*} [Semiring S] (f : R →+* S) {a : ℤ}
+    {x : R⸨X⸩} (hx : x ∈ principalPartSubmodule R R a) :
+    mapRingHom f x ∈ principalPartSubmodule S S a :=
   fun n hn ↦ by rw [coeff_mapRingHom, hx n hn, map_zero]
 
 end Ring
@@ -153,23 +156,23 @@ variable (R : Type*) [Semiring R] (ι : Type*)
 
 /-- The vectors of `R⸨X⸩^ι` whose coordinates have no terms at or above `a`. For `a = 0` this is
 `X⁻¹ R[X⁻¹]^ι`. -/
-abbrev piPrincipalSubmodule (a : ℤ) : Submodule R (ι → R⸨X⸩) :=
-  Submodule.pi Set.univ fun _ ↦ principalSubmodule R R a
+abbrev piPrincipalPartSubmodule (a : ℤ) : Submodule R (ι → R⸨X⸩) :=
+  Submodule.pi Set.univ fun _ ↦ principalPartSubmodule R R a
 
 variable {R ι}
 
-theorem mem_piPrincipalSubmodule_iff {a : ℤ} {v : ι → R⸨X⸩} :
-    v ∈ piPrincipalSubmodule R ι a ↔ ∀ i, v i ∈ principalSubmodule R R a := by
+theorem mem_piPrincipalPartSubmodule_iff {a : ℤ} {v : ι → R⸨X⸩} :
+    v ∈ piPrincipalPartSubmodule R ι a ↔ ∀ i, v i ∈ principalPartSubmodule R R a := by
   simp [Submodule.mem_pi]
 
 /-- A matrix with entries in `P_{a + 1}(R)` sends vectors of `P_b(R)^ι` to vectors of
 `P_{a + b}(R)^κ`. In particular, a matrix of polynomials in `X⁻¹` (the case `a = 0`) preserves
 `P_b(R)^ι`. -/
-theorem mulVec_mem_piPrincipalSubmodule [Fintype ι] {κ : Type*} {a b : ℤ}
-    {M : Matrix κ ι R⸨X⸩} (hM : ∀ k i, M k i ∈ principalSubmodule R R (a + 1)) {v : ι → R⸨X⸩}
-    (hv : v ∈ piPrincipalSubmodule R ι b) : M *ᵥ v ∈ piPrincipalSubmodule R κ (a + b) := by
-  refine mem_piPrincipalSubmodule_iff.mpr fun k ↦ Submodule.sum_mem _ fun i _ ↦ ?_
-  have h := mul_mem_principalSubmodule (hM k i) (mem_piPrincipalSubmodule_iff.mp hv i)
+theorem mulVec_mem_piPrincipalPartSubmodule [Fintype ι] {κ : Type*} {a b : ℤ}
+    {M : Matrix κ ι R⸨X⸩} (hM : ∀ k i, M k i ∈ principalPartSubmodule R R (a + 1)) {v : ι → R⸨X⸩}
+    (hv : v ∈ piPrincipalPartSubmodule R ι b) : M *ᵥ v ∈ piPrincipalPartSubmodule R κ (a + b) := by
+  refine mem_piPrincipalPartSubmodule_iff.mpr fun k ↦ Submodule.sum_mem _ fun i _ ↦ ?_
+  have h := mul_mem_principalPartSubmodule (hM k i) (mem_piPrincipalPartSubmodule_iff.mp hv i)
   rwa [add_right_comm, add_sub_cancel_right] at h
 
 end Pi
