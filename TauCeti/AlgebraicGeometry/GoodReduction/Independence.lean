@@ -16,7 +16,8 @@ Let `A` be an abelian variety over the function field `K` of a connected Dedekin
 through a model of `A`: an abelian scheme `𝒜` over `S` with generic fibre `A`, in which the closure
 of `H` is required to be smooth over `s`
 (`AlgebraicGeometry.Scheme.IdealSheafData.HasGoodReductionAt`). This file shows that the answer
-depends only on `H ⊆ A` and on the local ring of `S` at `s`.
+does not depend on the chosen abelian scheme (or, more generally, Néron model), and compares it
+along a change of Dedekind base `g : T ⟶ S`.
 
 An abelian scheme over `S` is the Néron model of its generic fibre
 (`TauCeti.AlgebraicGeometry.AbelianScheme.neronModel`), so two abelian schemes with isomorphic
@@ -32,9 +33,10 @@ Combined with the invariance of good reduction under change of the base
 across bases (`TauCeti.AlgebraicGeometry.AbelianScheme.hasGoodReductionAt_comap_iff`):
 for a morphism `g : T ⟶ S` from another connected Dedekind scheme, good reduction of `H` at `g t`
 computed in `𝒜` agrees with good reduction at `t` of the base change of `H` computed in any abelian
-scheme over `T` whose generic fibre is the base change of `A`. For `T = Spec 𝒪_{S,s}` this says
-that good reduction at `s` can be computed in any abelian scheme over the local ring at `s` with
-generic fibre `A`, whatever `S` it comes from.
+scheme over `T` whose generic fibre is the base change of `A`. The expected special case
+`T = Spec 𝒪_{S,s}`, saying that good reduction at `s` depends only on the local ring at `s`, would
+follow once a map of function fields `κ` over `Spec 𝒪_{S,s} ⟶ S` and the bound
+`dim Spec 𝒪_{S,s} ≤ 1` are available; it is not stated in this file.
 
 ## Main results
 
@@ -45,7 +47,7 @@ generic fibre `A`, whatever `S` it comes from.
   is independent of the abelian scheme with the given generic fibre.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.hasGoodReductionAt_comap_iff`: good reduction at `g t`
   agrees with good reduction at `t` in any abelian scheme over a Dedekind scheme `T` over `S` with
-  the base-changed generic fibre, in particular over the local ring at a point.
+  the base-changed generic fibre.
 
 ## References
 
@@ -143,14 +145,15 @@ section BaseChange
 variable {S T : Scheme.{u}} [IsIntegral S] [IsIntegral T] [IsLocallyNoetherian T]
   [IsNormalScheme T]
 
-/-- **Good reduction at a point depends only on the local base.** Let `g : T ⟶ S` be a morphism of
-integral schemes whose stalks are valuation rings, `T` being moreover a connected Dedekind scheme,
-and `κ : Spec K(T) ⟶ Spec K(S)` a morphism of function fields over `g`. Let `A` be an abelian
-scheme over `S` with generic fibre `ι : Aη ⟶ A`, and `B` an abelian scheme over `T` with generic
-fibre `ι' : Bη ⟶ B`, such that `Bη` is the base change of `Aη` along `κ`, through `γ`. A closed
-subscheme `V(J)` of `Aη` has good reduction at `g t` in `A` exactly when its inverse image under `γ`
-has good reduction at `t` in `B`. For `T = Spec 𝒪_{S,s}` this says that good reduction at `s` can
-be computed in any abelian scheme over the local ring at `s` with the given generic fibre. -/
+/-- **Good reduction at a point is invariant under change of base.** Let `g : T ⟶ S` be a
+morphism of integral schemes whose stalks are valuation rings, `T` being moreover a connected
+Dedekind scheme, and `κ : Spec K(T) ⟶ Spec K(S)` a morphism of function fields over `g`. Let `A`
+be an abelian scheme over `S` with generic fibre `ι : Aη ⟶ A`, and `B` an abelian scheme over `T`
+with generic fibre `ι' : Bη ⟶ B`, such that `Bη` is the base change of `Aη` along `κ`, through
+`γ`. A closed subscheme `V(J)` of `Aη` has good reduction at `g t` in `A` exactly when its inverse
+image under `γ` has good reduction at `t` in `B`. Applied to `T = Spec 𝒪_{S,s}`, given a map of
+function fields `κ` and the dimension bound, this would compute good reduction at `s` over the
+local ring at `s`; that specialisation is not stated here. -/
 theorem hasGoodReductionAt_comap_iff
     (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s)) (hT : topologicalKrullDim T ≤ 1)
     (A : AbelianScheme S) (B : AbelianScheme T) (g : T ⟶ S)
