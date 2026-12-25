@@ -70,7 +70,8 @@ parties, even with no party, where a tensor is a scalar.
 * `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the Kronecker product of two
   restrictions is the restriction by the Kronecker products of the matrices.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_add`,
-  `TauCeti.CoordTensor.antisymmRel_restrictLE_mul`: so is equivalence for restriction.
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_mul`: equivalence for restriction is compatible with
+  the direct sum and the Kronecker product.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -79,6 +80,8 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.antisymmRel_restrictLE_add_assoc`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_zero_add`: the direct sum is commutative and
   associative with unit `0`, up to equivalence.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_unaryCast_one`: `Nat.unaryCast 1` is equivalent to
+  the unit tensor `1`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_comm`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_assoc`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_one_mul`,
@@ -515,6 +518,12 @@ theorem antisymmRel_restrictLE_zero_add (t : CoordTensor F ι) :
   simp only [coeff_zero, dite_eq_ite, ite_self, zero_add, dim_zero, Nat.zero_le, implies_true,
     dite_true, Nat.sub_zero]
   exact coeff_congr _ fun p => by simp
+
+/-- The natural number `Nat.unaryCast 1` is equivalent to the unit tensor `1`. -/
+theorem antisymmRel_restrictLE_unaryCast_one :
+    AntisymmRel restrictLE (Nat.unaryCast 1 : CoordTensor F ι) 1 := by
+  rw [Nat.unaryCast.eq_2, Nat.unaryCast.eq_1]
+  exact antisymmRel_restrictLE_zero_add 1
 
 /-- The direct sum is associative up to equivalence. -/
 theorem antisymmRel_restrictLE_add_assoc (s t u : CoordTensor F ι) :

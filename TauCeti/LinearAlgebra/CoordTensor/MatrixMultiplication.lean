@@ -211,10 +211,10 @@ theorem antisymmRel_restrictLE_npowRec_mmRect (s : ℕ) :
     AntisymmRel restrictLE (npowRec s (mmRect F a b c)) (mmRect F (a ^ s) (b ^ s) (c ^ s)) := by
   induction s with
   | zero =>
-    simp only [pow_zero, mmRect_one_one_one]
+    simp only [pow_zero, mmRect_one_one_one, npowRec.eq_1]
     exact .refl _ 1
   | succ s ih =>
-    simp only [pow_succ]
+    simp only [pow_succ, npowRec.eq_2]
     exact (antisymmRel_restrictLE_mul ih (.refl _ _)).trans
       (antisymmRel_restrictLE_mmRect_mul F _ _ _ _ _ _)
 

@@ -44,8 +44,9 @@ and both factors disappear on taking `s`-th roots.
 * `TauCeti.CoordTensor.sum_rpow_matMulExponent_div_three_le_borderRank`: **Schönhage's asymptotic
   sum inequality**.
 * `TauCeti.CoordTensor.matMulExponent_le_three_mul_of_borderRank_le`: the `τ`-theorem in its usual
-  form, `ω ≤ 3 τ` if the border rank of the direct sum is at most `∑ i, (kᵢ mᵢ nᵢ) ^ τ`.
-* `TauCeti.CoordTensor.sixteen_rpow_add_nine_rpow_le_seventeen`,
+  form, `ω ≤ 3 τ` if `τ > 0`, some `kᵢ mᵢ nᵢ` is at least `2`, and the border rank of the direct
+  sum is at most `∑ i, (kᵢ mᵢ nᵢ) ^ τ`.
+* `TauCeti.CoordTensor.sixteen_rpow_matMulExponent_div_three_add_nine_rpow_le_seventeen`,
   `TauCeti.CoordTensor.matMulExponent_lt_d2`: over every commutative ring,
   `16 ^ (ω / 3) + 9 ^ (ω / 3) ≤ 17`, so that `ω < 2.55`.
 
@@ -246,7 +247,8 @@ theorem matMulExponent_le_three_mul_of_borderRank_le {p : ℕ} {k m n : Fin p �
   · exact Real.rpow_lt_rpow_of_exponent_lt (by exact_mod_cast hi₀) hlt'
 
 /-- The asymptotic sum inequality for two matrix multiplication tensors. -/
-theorem rpow_add_rpow_le_borderRank_mmRect_add_mmRect (a b c a' b' c' : ℕ) :
+theorem rpow_matMulExponent_div_three_add_rpow_le_borderRank_mmRect_add_mmRect
+    (a b c a' b' c' : ℕ) :
     ((a * b * c : ℕ) : ℝ) ^ (matMulExponent F / 3) +
         ((a' * b' * c' : ℕ) : ℝ) ^ (matMulExponent F / 3) ≤
       (mmRect F a b c + mmRect F a' b' c').borderRank := by
@@ -264,18 +266,22 @@ section CommRing
 
 variable (F : Type*) [CommRing F]
 
-/-- **Schönhage.** Over a nontrivial commutative ring, the asymptotic sum inequality for the
-direct sum of a `k × n` outer product and a scalar product of length `(k - 1) * (n - 1)`. -/
+/-- **Schönhage.** Over a nontrivial commutative ring,
+`(k * n) ^ (ω / 3) + ((k - 1) * (n - 1)) ^ (ω / 3) ≤ k * n + 1`, where `ω` is the exponent of
+matrix multiplication and the subtractions are in `ℕ`. This is the asymptotic sum inequality for
+the direct sum of a `k × n` outer product and a scalar product of length `(k - 1) * (n - 1)`, whose
+border rank is at most `k * n + 1`. -/
 theorem rpow_matMulExponent_div_three_add_rpow_le [Nontrivial F] (k n : ℕ) :
     ((k * n : ℕ) : ℝ) ^ (matMulExponent F / 3) +
       (((k - 1) * (n - 1) : ℕ) : ℝ) ^ (matMulExponent F / 3) ≤ k * n + 1 := by
-  have h := rpow_add_rpow_le_borderRank_mmRect_add_mmRect F k 1 n 1 ((k - 1) * (n - 1)) 1
+  have h := rpow_matMulExponent_div_three_add_rpow_le_borderRank_mmRect_add_mmRect F
+    k 1 n 1 ((k - 1) * (n - 1)) 1
   rw [mul_one, mul_one, one_mul] at h
   exact h.trans (by exact_mod_cast borderRank_mmRect_add_mmRect_le F k n)
 
 /-- **Schönhage.** Over a commutative ring, `16 ^ (ω / 3) + 9 ^ (ω / 3) ≤ 17`, where `ω` is the
 exponent of matrix multiplication. -/
-theorem sixteen_rpow_add_nine_rpow_le_seventeen :
+theorem sixteen_rpow_matMulExponent_div_three_add_nine_rpow_le_seventeen :
     (16 : ℝ) ^ (matMulExponent F / 3) + 9 ^ (matMulExponent F / 3) ≤ 17 := by
   rcases subsingleton_or_nontrivial F with hF | hF
   · -- Over a trivial ring `ω = 0`.
@@ -300,7 +306,7 @@ theorem matMulExponent_lt_d2 : matMulExponent F < 2.55 := by
     norm_num
   have h16' := Real.rpow_le_rpow_of_exponent_le (x := 16) (by norm_num) hle
   have h9' := Real.rpow_le_rpow_of_exponent_le (x := 9) (by norm_num) hle
-  linarith [sixteen_rpow_add_nine_rpow_le_seventeen F]
+  linarith [sixteen_rpow_matMulExponent_div_three_add_nine_rpow_le_seventeen F]
 
 end CommRing
 

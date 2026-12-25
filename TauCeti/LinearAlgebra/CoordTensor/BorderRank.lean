@@ -292,9 +292,12 @@ theorem HasBorderDecomposition.npowRec {t : CoordTensor F ι} {h r : ℕ}
   classical
   induction s with
   | zero =>
-    rw [mul_zero, pow_zero, hasBorderDecomposition_zero_iff, ← restrictLE_unaryCast_iff]
-    exact (antisymmRel_restrictLE_zero_add 1).2
-  | succ s ih => exact ih.mul ht
+    rw [mul_zero, pow_zero, npowRec.eq_1, hasBorderDecomposition_zero_iff,
+      ← restrictLE_unaryCast_iff]
+    exact antisymmRel_restrictLE_unaryCast_one.2
+  | succ s ih =>
+    rw [Nat.mul_succ, pow_succ, npowRec.eq_2]
+    exact ih.mul ht
 
 /-- With at least one party, approximate decompositions of `s` (degree `h`, `r` terms) and of `t`
 (degree `h'`, `r'` terms) give one of the direct sum `s + t` of degree `max h h'` with `r + r'`

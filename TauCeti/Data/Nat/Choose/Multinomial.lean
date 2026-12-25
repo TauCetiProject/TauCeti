@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Algebra.Order.Pi
 import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
@@ -48,8 +49,8 @@ import TauCeti.Data.Fintype.Fiber.Basic
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
   `centralBinom n * multinomial(m)²` of closed lattice paths with `mⱼ` steps each way along the
   `j`-th axis.
-* Pascal's rule: a multinomial coefficient is the sum of those obtained by lowering one nonzero
-  part by `1` (`Nat.multinomial_eq_sum_multinomial_sub_single`).
+* Pascal's rule: unless all parts are `0`, a multinomial coefficient is the sum of those obtained
+  by lowering one nonzero part by `1` (`Nat.multinomial_eq_sum_multinomial_sub_single`).
 -/
 
 public section
@@ -194,9 +195,9 @@ theorem multinomial_eq_sum_multinomial_sub_single {ι : Type*} [DecidableEq ι] 
     have hj' {j : ι} (hj : j ∈ s.erase i) : (f - Pi.single i 1 : ι → ℕ) j = f j := by
       simp [Finset.ne_of_mem_erase hj]
     have hsum : ∑ j ∈ s, (f - Pi.single i 1 : ι → ℕ) j = ∑ j ∈ s, f j - 1 := by
-      rw [← Finset.add_sum_erase _ _ his, ← Finset.add_sum_erase _ f his,
-        Finset.sum_congr rfl fun j => hj', hi']
-      exact (Nat.sub_add_comm (Nat.one_le_iff_ne_zero.2 hi0)).symm
+      simp only [Pi.sub_apply]
+      rw [Finset.sum_tsub_distrib _ fun j _ =>
+        Pi.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi0) j, Finset.sum_pi_single', ite_eq_left his]
     have hprod : ∏ j ∈ s, (f j).factorial =
         f i * ∏ j ∈ s, ((f - Pi.single i 1 : ι → ℕ) j).factorial := by
       rw [← Finset.mul_prod_erase _ _ his, ← Finset.mul_prod_erase _ _ his, ← mul_assoc, hi',

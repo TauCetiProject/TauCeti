@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.Nat.Choose.Multinomial
-public import TauCeti.LinearAlgebra.CoordTensor.BorderRank
+public import TauCeti.LinearAlgebra.CoordTensor.Basic
+import Mathlib.Algebra.Order.Sub.Prod
+import TauCeti.Algebra.Order.Pi
 import TauCeti.Data.Nat.Choose.Multinomial
 
 /-!
@@ -19,10 +21,10 @@ the natural numbers do, so disjoint copies can be counted in `ℕ`.
 
 Two facts about powers follow. If `f` copies of `t` are a restriction of `⟨q f⟩`, then `f` copies
 of the `s`-th Kronecker power of `t` are a restriction of `⟨qˢ f⟩`: the `f` copies are used again
-for each factor. And the `s`-th power of a direct sum `t₀ ⊕ ⋯ ⊕ t_{p-1}` contains, for each
-`σ : Fin p → ℕ` with sum `s`, as many disjoint copies of the product of the powers `tᵢ ^ σᵢ` as
-the multinomial coefficient of `σ` says. This bounds a power of a sum from below by a single term
-of its multinomial expansion.
+for each factor. And, with at least one party, the `s`-th power of a direct sum
+`t₀ ⊕ ⋯ ⊕ t_{p-1}` contains, for each `σ : Fin p → ℕ` with sum `s`, as many disjoint copies of the
+product of the powers `tᵢ ^ σᵢ` as the multinomial coefficient of `σ` says. This bounds a power of
+a sum from below by a single term of its multinomial expansion.
 
 Powers are the recursive powers `npowRec s t`, as tensors form a semiring only up to equivalence.
 
@@ -33,8 +35,8 @@ Powers are the recursive powers `npowRec s t`, as tensors form a semiring only u
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_sum_replicate`: the direct sum of `f` copies of `t`
   is equivalent to `Nat.unaryCast f * t`.
 * `TauCeti.CoordTensor.unaryCast_mul_npowRec_restrictLE`: disjoint copies of a power.
-* `TauCeti.CoordTensor.unaryCast_multinomial_mul_restrictLE_npowRec_sum`: disjoint copies in a
-  power of a direct sum.
+* `TauCeti.CoordTensor.unaryCast_multinomial_mul_restrictLE_npowRec_sum`: with at least one
+  party, disjoint copies in a power of a direct sum.
 
 ## References
 
@@ -56,8 +58,10 @@ theorem antisymmRel_restrictLE_unaryCast_add (m n : ℕ) :
       (Nat.unaryCast m + Nat.unaryCast n) := by
   induction n with
   | zero =>
+    rw [Nat.add_zero, Nat.unaryCast.eq_1]
     exact ((antisymmRel_restrictLE_add_comm _ _).trans (antisymmRel_restrictLE_zero_add _)).symm
   | succ n ih =>
+    rw [← Nat.add_assoc, Nat.unaryCast.eq_2, Nat.unaryCast.eq_2]
     exact (antisymmRel_restrictLE_add ih (.refl _ 1)).trans (antisymmRel_restrictLE_add_assoc _ _ _)
 
 /-- The Kronecker product of the unit tensors `⟨m⟩` and `⟨n⟩` is equivalent to `⟨m n⟩`. -/
@@ -66,10 +70,10 @@ theorem antisymmRel_restrictLE_unaryCast_mul (m n : ℕ) :
       (Nat.unaryCast m * Nat.unaryCast n) := by
   induction m with
   | zero =>
-    rw [Nat.zero_mul]
+    rw [Nat.zero_mul, Nat.unaryCast.eq_1]
     exact (antisymmRel_restrictLE_zero_mul _).symm
   | succ m ih =>
-    rw [Nat.succ_mul]
+    rw [Nat.succ_mul, Nat.unaryCast.eq_2]
     exact (antisymmRel_restrictLE_unaryCast_add _ _).trans <|
       (antisymmRel_restrictLE_add ih (antisymmRel_restrictLE_one_mul _).symm).trans
         (antisymmRel_restrictLE_add_mul _ _ _).symm
@@ -79,9 +83,11 @@ theorem antisymmRel_restrictLE_unaryCast_mul (m n : ℕ) :
 theorem antisymmRel_restrictLE_sum_replicate (f : ℕ) (t : CoordTensor F ι) :
     AntisymmRel restrictLE (List.replicate f t).sum (Nat.unaryCast f * t) := by
   induction f with
-  | zero => exact (antisymmRel_restrictLE_zero_mul _).symm
+  | zero =>
+    rw [List.replicate_zero, List.sum_nil, Nat.unaryCast.eq_1]
+    exact (antisymmRel_restrictLE_zero_mul _).symm
   | succ f ih =>
-    rw [List.replicate_succ, List.sum_cons]
+    rw [List.replicate_succ, List.sum_cons, Nat.unaryCast.eq_2]
     exact (antisymmRel_restrictLE_add_comm _ _).trans <|
       (antisymmRel_restrictLE_add ih (antisymmRel_restrictLE_one_mul t).symm).trans
         (antisymmRel_restrictLE_add_mul _ _ _).symm
@@ -98,12 +104,10 @@ theorem unaryCast_restrictLE_unaryCast [Nonempty ι] {m n : ℕ} (h : m ≤ n) :
 
 /-- With at least one party, a tensor is a restriction of `f ≥ 1` disjoint copies of it. -/
 theorem restrictLE_unaryCast_mul [Nonempty ι] {f : ℕ} (hf : f ≠ 0) (t : CoordTensor F ι) :
-    t.restrictLE (Nat.unaryCast f * t) := by
-  have h1 : (1 : CoordTensor F ι).restrictLE (Nat.unaryCast 1) :=
-    (antisymmRel_restrictLE_zero_add 1).2
-  exact (antisymmRel_restrictLE_one_mul t).2.trans <|
-    (h1.trans (unaryCast_restrictLE_unaryCast (Nat.one_le_iff_ne_zero.2 hf))).mul
-      (restrictLE_refl t)
+    t.restrictLE (Nat.unaryCast f * t) :=
+  (antisymmRel_restrictLE_one_mul t).2.trans <|
+    (antisymmRel_restrictLE_unaryCast_one.2.trans
+      (unaryCast_restrictLE_unaryCast (Nat.one_le_iff_ne_zero.2 hf))).mul (restrictLE_refl t)
 
 /-- If `f` disjoint copies of `t` are a restriction of the unit tensor `⟨q f⟩`, then `f` disjoint
 copies of the `s`-th power of `t` are a restriction of `⟨qˢ f⟩`: after each factor, `⟨q f⟩` splits
@@ -113,11 +117,11 @@ theorem unaryCast_mul_npowRec_restrictLE {t : CoordTensor F ι} {f q : ℕ}
     (Nat.unaryCast f * npowRec s t).restrictLE (Nat.unaryCast (q ^ s * f)) := by
   induction s with
   | zero =>
-    rw [pow_zero, Nat.one_mul]
+    rw [pow_zero, Nat.one_mul, npowRec.eq_1]
     exact ((antisymmRel_restrictLE_mul_comm _ _).trans (antisymmRel_restrictLE_one_mul _)).1
   | succ s ih =>
     -- `f ⊙ (tˢ ⊗ t) ≤ ⟨qˢ f⟩ ⊗ t ≈ qˢ ⊙ (f ⊙ t) ≤ ⟨qˢ⟩ ⊗ ⟨q f⟩`.
-    rw [pow_succ, Nat.mul_assoc]
+    rw [pow_succ, Nat.mul_assoc, npowRec.eq_2]
     exact (antisymmRel_restrictLE_mul_assoc _ _ _).2.trans <| (ih.mul (restrictLE_refl t)).trans <|
       ((antisymmRel_restrictLE_unaryCast_mul _ _).1.mul (restrictLE_refl t)).trans <|
       (antisymmRel_restrictLE_mul_assoc _ _ _).1.trans <| ((restrictLE_refl _).mul h).trans
@@ -130,7 +134,8 @@ theorem unaryCast_sum_mul_restrictLE_sum_mul {p : ℕ} (a : Fin p → ℕ) (t : 
     (Nat.unaryCast (∑ i, a i) * u).restrictLE ((List.ofFn t).sum * v) := by
   induction p with
   | zero =>
-    simp only [Finset.univ_eq_empty, Finset.sum_empty, List.ofFn_zero, List.sum_nil]
+    simp only [Finset.univ_eq_empty, Finset.sum_empty, List.ofFn_zero, List.sum_nil,
+      Nat.unaryCast.eq_1]
     exact (antisymmRel_restrictLE_zero_mul u).1.trans (antisymmRel_restrictLE_zero_mul v).2
   | succ p ih =>
     rw [Fin.sum_univ_succ, List.ofFn_succ, List.sum_cons]
@@ -152,20 +157,18 @@ theorem unaryCast_multinomial_mul_restrictLE_npowRec_sum [Nonempty ι] {p : ℕ}
   | zero =>
     obtain rfl : σ = 0 := funext fun i => (Finset.sum_eq_zero_iff.1 hs) i (Finset.mem_univ i)
     have h1 : Nat.multinomial Finset.univ (0 : Fin p → ℕ) = 1 := by simp [Nat.multinomial]
-    rw [h1]
-    exact ((antisymmRel_restrictLE_zero_add 1).1.mul hg₀).trans
+    rw [h1, npowRec.eq_1]
+    exact (antisymmRel_restrictLE_unaryCast_one.1.mul hg₀).trans
       (antisymmRel_restrictLE_one_mul 1).1
   | succ s ih =>
     -- Sort the words of type `σ` by their first letter.
-    rw [Nat.multinomial_eq_sum_multinomial_sub_single (by omega), Finset.sum_filter]
+    rw [Nat.multinomial_eq_sum_multinomial_sub_single (by omega), Finset.sum_filter,
+      npowRec.eq_2]
     refine (unaryCast_sum_mul_restrictLE_sum_mul _ t fun i => ?_).trans
       (antisymmRel_restrictLE_mul_comm _ (npowRec s (List.ofFn t).sum)).1
     split_ifs with hi
     · have hσ : σ - Pi.single i 1 + Pi.single i 1 = σ :=
-        funext fun j => by
-          rcases eq_or_ne j i with rfl | hj
-          · simpa using Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hi)
-          · simp [hj]
+        tsub_add_cancel_of_le (Pi.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi))
       have hs' : ∑ j, (σ - Pi.single i 1 : Fin p → ℕ) j = s := by
         have := congrArg (fun τ : Fin p → ℕ => ∑ j, τ j) hσ
         simp only [Pi.add_apply, Finset.sum_add_distrib, Finset.sum_pi_single', Finset.mem_univ,
@@ -178,7 +181,8 @@ theorem unaryCast_multinomial_mul_restrictLE_npowRec_sum [Nonempty ι] {p : ℕ}
         (antisymmRel_restrictLE_mul_assoc _ _ _).2.trans <|
         ((antisymmRel_restrictLE_mul_comm _ _).1.mul (restrictLE_refl _)).trans <|
         (antisymmRel_restrictLE_mul_assoc _ _ _).1.trans <| (restrictLE_refl _).mul (ih _ hs')
-    · exact (antisymmRel_restrictLE_zero_mul _).1.trans (zero_restrictLE _)
+    · rw [Nat.unaryCast.eq_1]
+      exact (antisymmRel_restrictLE_zero_mul _).1.trans (zero_restrictLE _)
 
 end CoordTensor
 
