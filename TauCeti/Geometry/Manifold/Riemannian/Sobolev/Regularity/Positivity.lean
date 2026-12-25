@@ -119,8 +119,8 @@ private theorem IsChartPDEData.ae_eq_zero_of_dirichletForm_add_eq
       W1p.value (W1p.restrictL hB (T w)) y < 0 + ε := by
     intro ρ hρ hρB ε hε
     have hnear : ∀ᶠ y in 𝓝 y₀, g y < ε := hgc.eventually (gt_mem_nhds (by rwa [hgy₀]))
-    refine ((isOpen_ball.frequently_ae_restrict_of_eventually_nhds
-      (subset_closure (mem_ball_self hρ)) hnear).and_eventually
+    refine ((isOpen_ball.frequently_ae_restrict_of_eventually_nhdsWithin
+      (subset_closure (mem_ball_self hρ)) (hnear.filter_mono nhdsWithin_le_nhds)).and_eventually
       (ae_restrict_of_ae_restrict_of_subset hρB hval)).mono fun y ⟨hy, hyv⟩ ↦ ?_
     rwa [hyv, zero_add]
   -- By the strong minimum principle the reading of `w` vanishes almost everywhere on `B`.

@@ -48,8 +48,8 @@ set whose closure contains the point, for any measure positive on nonempty open 
   is dense in `[a, b]`.
 * `IsOpen.neBot_nhdsWithin_inf_ae`: the essential limit filter `𝓝[s] x ⊓ ae μ` at a point of the
   closure of an open set `s` is nontrivial.
-* `IsOpen.frequently_ae_restrict_of_eventually_nhds`: a property of the points near a point of the
-  closure of an open set `s` holds on a non-null part of `s`.
+* `IsOpen.frequently_ae_restrict_of_eventually_nhdsWithin`: a property of the points of an open set
+  `s` near a point of its closure holds on a non-null part of `s`.
 * `IsOpen.ext_closure_of_ae_eq`: a continuous function on the closure of an open set is determined
   by its values at almost every point of the set.
 * `IsOpen.eqOn_closure_inter_of_ae_eq`: two functions continuous on `closure U ∩ V` that agree
@@ -127,13 +127,13 @@ theorem neBot_nhdsWithin_inf_ae (hs : IsOpen s) {x : X} (hx : x ∈ closure s) :
   exact ((hv.inter hs).measure_pos μ (mem_closure_iff.1 hx v hv hxv)).ne'
     (measure_mono_null hsub (mem_ae_iff.1 ho'))
 
-/-- A property of the points near `x` holds on a non-null part of every open set `s` whose
-closure contains `x`, for a measure positive on nonempty open sets. -/
-theorem frequently_ae_restrict_of_eventually_nhds (hs : IsOpen s) {x : X} (hx : x ∈ closure s)
-    {p : X → Prop} (h : ∀ᶠ y in 𝓝 x, p y) :
+/-- If `x` lies in the closure of an open set `s`, a property of the points of `s` near `x` holds
+on a non-null part of `s`, for a measure positive on nonempty open sets. -/
+theorem frequently_ae_restrict_of_eventually_nhdsWithin (hs : IsOpen s) {x : X}
+    (hx : x ∈ closure s) {p : X → Prop} (h : ∀ᶠ y in 𝓝[s] x, p y) :
     ∃ᵐ y ∂μ.restrict s, p y := by
   have := hs.neBot_nhdsWithin_inf_ae (μ := μ) hx
-  have h' : ∀ᶠ y in 𝓝[s] x ⊓ ae μ, p y := h.filter_mono (inf_le_left.trans nhdsWithin_le_nhds)
+  have h' : ∀ᶠ y in 𝓝[s] x ⊓ ae μ, p y := h.filter_mono inf_le_left
   refine h'.frequently.filter_mono ((le_inf inf_le_right ?_).trans le_ae_restrict)
   exact inf_le_left.trans (le_principal_iff.2 self_mem_nhdsWithin)
 
