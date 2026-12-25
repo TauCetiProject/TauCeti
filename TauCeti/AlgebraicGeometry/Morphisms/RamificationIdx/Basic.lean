@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 public import TauCeti.RingTheory.RamificationInertia.QuasiFinite
+import TauCeti.RingTheory.Length
 
 /-!
 # The ramification index of a morphism at a point
@@ -173,8 +174,7 @@ theorem ramificationIdxAt_eq_one_of_map_maximalIdeal_eq (x : X)
   have hmap : (maximalIdeal (Y.presheaf.stalk (f x))).map
       (algebraMap _ (X.presheaf.stalk x)) = maximalIdeal (X.presheaf.stalk x) := h
   rw [ramificationIdxAt_def, TauCeti.IsLocalRing.ramificationIdx_maximalIdeal, hmap,
-    ENat.toNat_eq_iff_eq_natCast, Nat.cast_one, Module.length_eq_one_iff,
-    isSimpleModule_iff_isCoatom, ← Ideal.isMaximal_def]
-  exact maximalIdeal.isMaximal _
+    Ideal.length_quotient_eq_one]
+  rfl
 
 end AlgebraicGeometry.Scheme.Hom

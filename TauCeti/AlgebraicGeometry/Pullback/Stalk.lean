@@ -133,9 +133,10 @@ theorem map_maximalIdeal_stalkMap_eq_of_field (x' : X')
     (Ideal.map_maximalIdeal_localRingHom_eq_of_isPushout (K := K) K' p q hqp)
 
 include hX in
-/-- **Regularity ascends along a separable extension of the constants.** If `𝒪_{X, x}` is a
-regular local ring at `x = π x'`, where `κ(x)` is algebraic over `K` with `K' ⊗[K] κ(x)` reduced,
-and `𝒪_{X', x'}` is Noetherian, then `𝒪_{X', x'}` is a regular local ring. -/
+/-- **Regularity ascends along an extension of the constants at a separable point.** If
+`𝒪_{X, x}` is a regular local ring at `x = π x'`, where `κ(x)` is algebraic over `K` with
+`K' ⊗[K] κ(x)` reduced, and `𝒪_{X', x'}` is Noetherian, then `𝒪_{X', x'}` is a regular local
+ring. -/
 theorem isRegularLocalRing_stalk_of_field (x' : X')
     [Algebra.IsAlgebraic K (X.residueField (π x'))]
     [IsReduced (K' ⊗[K] X.residueField (π x'))]
@@ -148,7 +149,7 @@ theorem isRegularLocalRing_stalk_of_field (x' : X')
     (map_maximalIdeal_stalkMap_eq_of_field hX x')
 
 include hX in
-/-- **Discrete valuation rings ascend along a separable extension of the constants.** If
+/-- **Discrete valuation rings ascend along an extension of the constants at a separable point.** If
 `𝒪_{X, x}` is a discrete valuation ring at `x = π x'`, where `κ(x)` is algebraic over `K` with
 `K' ⊗[K] κ(x)` reduced, and `𝒪_{X', x'}` is Noetherian, then `𝒪_{X', x'}` is a discrete
 valuation ring in which every uniformizer at `x` remains a uniformizer. -/
@@ -172,10 +173,10 @@ theorem exists_isDiscreteValuationRing_stalk_of_field (x' : X')
       TauCeti.IsDiscreteValuationRing.irreducible_algebraMap_of_map_maximalIdeal_eq h hϖ⟩
 
 include hX in
-/-- **Orders of vanishing are unchanged by a separable extension of the constants.** If the local
-rings at `x = π x'` and at `x'` are discrete valuation rings, where `κ(x)` is algebraic over `K`
-with `K' ⊗[K] κ(x)` reduced, then the order at `x'` of the pullback of a germ at `x` is its order
-at `x`. -/
+/-- **Orders of vanishing are unchanged by extending the constants at a separable point.** If the
+local rings at `x = π x'` and at `x'` are discrete valuation rings, where `κ(x)` is algebraic over
+`K` with `K' ⊗[K] κ(x)` reduced, then the order at `x'` of the pullback of a germ at `x` is its
+order at `x`. -/
 theorem addVal_stalkMap_of_field (x' : X')
     [Algebra.IsAlgebraic K (X.residueField (π x'))]
     [IsReduced (K' ⊗[K] X.residueField (π x'))]
@@ -201,7 +202,7 @@ theorem ramificationIdxAt_eq_one_of_field (x' : X')
     (hX.map_maximalIdeal_stalkMap_eq_of_field x')
 
 include hX in
-/-- **Ramification indices are unchanged by a separable extension of the constants.** Let
+/-- **Ramification indices are unchanged by extending the constants at separable points.** Let
 `f : X ⟶ Y` be a morphism between schemes over `K` and `f' : X' ⟶ Y'` a morphism between their base
 changes to `K'` lying over it. At a point `x'` of `X'` where `f'` is flat, suppose that `κ(x)` and
 `κ(y)` are algebraic over `K` with `K' ⊗[K] κ(x)` and `K' ⊗[K] κ(y)` reduced, where `x = π x'` and
