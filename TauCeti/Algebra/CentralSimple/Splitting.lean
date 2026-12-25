@@ -65,8 +65,8 @@ The dimension calculation `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` liv
   `TauCeti/Algebra/Matrix/BaseChange.lean`).
 * `TauCeti.Algebra.IsSplittingField.finiteDimensional`: an algebra admitting a splitting field
   is finite-dimensional over its base field.
-* `TauCeti.Algebra.IsSplittingField.isCentral`, `TauCeti.Algebra.IsSplittingField.isSimpleRing`: a
-  nontrivial algebra with a splitting field is central simple.
+* `TauCeti.Algebra.IsSplittingField.isCentral`, `TauCeti.Algebra.IsSplittingField.isSimpleRing`: an
+  algebra with a splitting field is central, and it is simple if it is nontrivial.
 * `TauCeti.ne_zero_of_algEquiv_matrix`: the size of a matrix presentation of a nontrivial algebra
   is nonzero.
 * `TauCeti.Algebra.IsSplittingField.matrix`: a splitting field for `A` also splits every full
@@ -160,12 +160,10 @@ theorem IsSplittingField.finiteDimensional (h : IsSplittingField K A L) :
   exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat L
 
 variable {K A L} in
-/-- A nontrivial algebra with a splitting field is central: the matrix algebra is central, and
+/-- An algebra with a splitting field is central: the matrix algebra is central, and
 centrality descends from `L ⊗[K] A` to `A`. -/
-theorem IsSplittingField.isCentral [Nontrivial A] (h : IsSplittingField K A L) :
-    Algebra.IsCentral K A := by
+theorem IsSplittingField.isCentral (h : IsSplittingField K A L) : Algebra.IsCentral K A := by
   obtain ⟨m, ⟨φ⟩⟩ := (isSplittingField_iff K A L).1 h
-  have : NeZero m := ⟨ne_zero_of_algEquiv_matrix L φ⟩
   -- `φ` carries the centre of `L ⊗[K] A` into the centre of the matrix algebra, which is `L`.
   have : Algebra.IsCentral L (L ⊗[K] A) := ⟨fun x hx ↦ by
     have hφx : φ x ∈ Subalgebra.center L (Matrix (Fin m) (Fin m) L) :=
