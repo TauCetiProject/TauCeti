@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.DirectSum.TensorProduct
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import TauCeti.RepresentationTheory.Intertwining.DirectSum
 
 /-!
 # Direct sums of representations
@@ -25,6 +26,8 @@ an equivalence of direct sums, `Representation.directSumCompEquiv` identifies th
 direct sum with the direct sum of the restrictions, and with decidable equality
 `Representation.tprodDirectSumLeftEquiv` lifts `TensorProduct.directSumLeft` to an equivalence of
 representations distributing `Representation.tprod` over `Representation.directSum` on the left.
+A family of functors into `Rep k G` has a direct sum, `Rep.directSumFunctor`, and a family of
+natural isomorphisms induces one of the direct sums, `Rep.directSumFunctorCongr`.
 -/
 
 public section
@@ -198,7 +201,7 @@ end Representation.IntertwiningMap
 
 namespace Rep
 
-universe v
+universe v w
 
 variable {k G : Type*} [CommSemiring k] [Monoid G] {ι : Type v} [Finite ι]
   (A : Rep.{v} k G) (B : ι → Rep.{v} k G)
@@ -235,5 +238,83 @@ theorem homDirectSumLinearEquiv_comp {A' : Rep.{v} k G} (f : A' ⟶ A)
       f ≫ homDirectSumLinearEquiv A B φ i := by
   ext x
   simp
+
+section Functor
+
+variable {k G C : Type*} [Semiring k] [Monoid G] [Category C] {ι : Type v}
+
+/-- **The direct sum of a family of functors** `F i : C ⥤ Rep k G`: it sends `A` to the direct sum
+of the representations `(F i).obj A`, and it acts on morphisms summand by summand. -/
+-- Reducible, like Mathlib's `Rep.resFunctor`: elements of `(directSumFunctor F).obj A` are then
+-- read as elements of the direct sum, and `simp` evaluates the action on morphisms by the lemmas
+-- on `IntertwiningMap.directSumMap`.
+noncomputable abbrev directSumFunctor (F : ι → C ⥤ Rep.{w} k G) : C ⥤ Rep.{max v w} k G where
+  obj A := of (directSum fun i ↦ ((F i).obj A).ρ)
+  map φ := ofHom (IntertwiningMap.directSumMap fun i ↦ ((F i).map φ).hom)
+  map_id A := by
+    simp only [CategoryTheory.Functor.map_id, hom_id, IntertwiningMap.directSumMap_id, ofHom_id]
+  map_comp φ ψ := by
+    simp only [CategoryTheory.Functor.map_comp, hom_comp, IntertwiningMap.directSumMap_comp,
+      ofHom_comp]
+
+/-- The direct sum of functors acts on morphisms componentwise. -/
+theorem directSumFunctor_map_hom_apply (F : ι → C ⥤ Rep.{w} k G) {A B : C} (φ : A ⟶ B)
+    (x : ⨁ i, (F i).obj A) (i : ι) :
+    ((directSumFunctor F).map φ).hom x i = ((F i).map φ).hom (x i) := by
+  simp
+
+/-- The direct sum of functors sends `x` in summand `i` to `(F i).map φ x` in summand `i`. -/
+theorem directSumFunctor_map_hom_lof [DecidableEq ι] (F : ι → C ⥤ Rep.{w} k G) {A B : C}
+    (φ : A ⟶ B) (i : ι) (x : (F i).obj A) :
+    ((directSumFunctor F).map φ).hom (lof k ι (fun i ↦ (F i).obj A) i x) =
+      lof k ι (fun i ↦ (F i).obj B) i (((F i).map φ).hom x) := by
+  simp
+
+/-- **Congruence for a direct sum of functors**: a family of natural isomorphisms `e i : F i ≅ E i`
+induces a natural isomorphism of the direct sums, acting summand by summand. -/
+noncomputable def directSumFunctorCongr {F E : ι → C ⥤ Rep.{w} k G} (e : ∀ i, F i ≅ E i) :
+    directSumFunctor F ≅ directSumFunctor E :=
+  NatIso.ofComponents
+    (fun A ↦ mkIso (directSumEquivCongr fun i ↦ equivOfIso ((e i).app A))) fun {A B} φ ↦ by
+      refine hom_ext (IntertwiningMap.ext (LinearMap.ext fun x ↦ DFinsupp.ext fun i ↦ ?_))
+      simp
+
+/-- `Rep.directSumFunctorCongr` acts componentwise. -/
+@[simp]
+theorem directSumFunctorCongr_hom_app_hom_apply {F E : ι → C ⥤ Rep.{w} k G} (e : ∀ i, F i ≅ E i)
+    (A : C) (x : ⨁ i, (F i).obj A) (i : ι) :
+    ((directSumFunctorCongr e).hom.app A).hom x i = ((e i).hom.app A).hom (x i) :=
+  directSumEquivCongr_apply (fun i ↦ equivOfIso ((e i).app A)) x i
+
+/-- The inverse of `Rep.directSumFunctorCongr` acts componentwise. -/
+@[simp]
+theorem directSumFunctorCongr_inv_app_hom_apply {F E : ι → C ⥤ Rep.{w} k G} (e : ∀ i, F i ≅ E i)
+    (A : C) (x : ⨁ i, (E i).obj A) (i : ι) :
+    ((directSumFunctorCongr e).inv.app A).hom x i = ((e i).inv.app A).hom (x i) :=
+  directSumEquivCongr_symm_apply (fun i ↦ equivOfIso ((e i).app A)) x i
+
+/-- `Rep.directSumFunctorCongr` sends `x` in summand `i` to `(e i).hom x` in summand `i`. -/
+@[simp]
+theorem directSumFunctorCongr_hom_app_hom_lof [DecidableEq ι] {F E : ι → C ⥤ Rep.{w} k G}
+    (e : ∀ i, F i ≅ E i) (A : C) (i : ι) (x : (F i).obj A) :
+    ((directSumFunctorCongr e).hom.app A).hom (lof k ι (fun i ↦ (F i).obj A) i x) =
+      lof k ι (fun i ↦ (E i).obj A) i (((e i).hom.app A).hom x) :=
+  directSumEquivCongr_lof (fun i ↦ equivOfIso ((e i).app A)) i x
+
+/-- The inverse of `Rep.directSumFunctorCongr` sends `x` in summand `i` to `(e i).inv x` in summand
+`i`. -/
+@[simp]
+theorem directSumFunctorCongr_inv_app_hom_lof [DecidableEq ι] {F E : ι → C ⥤ Rep.{w} k G}
+    (e : ∀ i, F i ≅ E i) (A : C) (i : ι) (x : (E i).obj A) :
+    ((directSumFunctorCongr e).inv.app A).hom (lof k ι (fun i ↦ (E i).obj A) i x) =
+      lof k ι (fun i ↦ (F i).obj A) i (((e i).inv.app A).hom x) := by
+  have hx : ((e i).hom.app A).hom (((e i).inv.app A).hom x) = x :=
+    hom_inv_apply _ _ ((e i).app A) x
+  have h := directSumFunctorCongr_hom_app_hom_lof e A i (((e i).inv.app A).hom x)
+  rw [hx] at h
+  rw [← h]
+  exact inv_hom_apply _ _ ((directSumFunctorCongr e).app A) _
+
+end Functor
 
 end Rep
