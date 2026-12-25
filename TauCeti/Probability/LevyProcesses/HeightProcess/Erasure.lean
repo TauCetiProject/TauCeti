@@ -133,7 +133,7 @@ private theorem killTop_of_tsub_eq_zero (ha : 0 < a) (hm : μ univ - ENNReal.ofR
   simp [killTop, ha.not_ge, hm]
 
 /-- **The distribution function of the erasure**: `k_a μ (-∞, r] = μ (-∞, r] ∧ (μ ℝ - a)`. -/
-theorem killTop_apply_Iic [IsFiniteMeasure μ] (a r : ℝ) :
+@[simp] theorem killTop_apply_Iic [IsFiniteMeasure μ] (a r : ℝ) :
     killTop a μ (Iic r) = min (μ (Iic r)) (μ univ - ENNReal.ofReal a) := by
   rcases le_or_gt a 0 with ha | ha
   · rw [killTop_of_nonpos ha, ENNReal.ofReal_of_nonpos ha, tsub_zero,
@@ -227,7 +227,7 @@ theorem concatMeasure_apply (μ ν : Measure ℝ) (s : Set ℝ) :
     concatMeasure μ ν s = μ s + ν ((· + μ.topHeight) ⁻¹' s) := by
   rw [concatMeasure_def, add_apply, (measurableEmbedding_addRight _).map_apply]
 
-theorem concatMeasure_apply_Iic (μ ν : Measure ℝ) (r : ℝ) :
+@[simp] theorem concatMeasure_apply_Iic (μ ν : Measure ℝ) (r : ℝ) :
     concatMeasure μ ν (Iic r) = μ (Iic r) + ν (Iic (r - μ.topHeight)) := by
   rw [concatMeasure_apply, preimage_add_const_Iic]
 
@@ -246,8 +246,8 @@ instance isFiniteMeasure_concatMeasure [IsFiniteMeasure μ] [IsFiniteMeasure ν]
   ⟨by simp [measure_lt_top]⟩
 
 /-- The concatenation has no mass above `max h₀ (h₁ + H(μ))` when `μ` has none above `h₀` and `ν`
-none above `h₁`. -/
-private theorem concatMeasure_apply_Ioi_eq_zero (hμ : μ (Ioi h₀) = 0) (hν : ν (Ioi h₁) = 0) :
+none above `h₁`. This is the hypothesis needed to concatenate or erase further. -/
+theorem concatMeasure_apply_Ioi_max_eq_zero (hμ : μ (Ioi h₀) = 0) (hν : ν (Ioi h₁) = 0) :
     concatMeasure μ ν (Ioi (max h₀ (h₁ + μ.topHeight))) = 0 := by
   rw [concatMeasure_apply, preimage_add_const_Ioi, add_eq_zero]
   exact ⟨measure_mono_null (Ioi_subset_Ioi (le_max_left _ _)) hμ,
@@ -261,7 +261,7 @@ theorem topHeight_concatMeasure (hμ : μ (Ioi h₀) = 0) (hν : ν (Ioi h₁) =
   · rw [concatMeasure_apply, preimage_add_const_Ioi, add_sub_cancel_left, add_eq_zero]
     exact ⟨measure_mono_null (Ioi_subset_Ioi (le_add_of_nonneg_right (topHeight_nonneg ν)))
       (measure_Ioi_topHeight hμ), measure_Ioi_topHeight hν⟩
-  · have h := measure_Ioi_topHeight (concatMeasure_apply_Ioi_eq_zero hμ hν)
+  · have h := measure_Ioi_topHeight (concatMeasure_apply_Ioi_max_eq_zero hμ hν)
     rw [concatMeasure_apply, preimage_add_const_Ioi, add_eq_zero] at h
     have hle : μ.topHeight ≤ (concatMeasure μ ν).topHeight := topHeight_le (topHeight_nonneg _) h.1
     have := topHeight_le (sub_nonneg.2 hle) h.2
