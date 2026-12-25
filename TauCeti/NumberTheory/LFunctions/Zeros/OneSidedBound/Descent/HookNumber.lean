@@ -19,7 +19,7 @@ Let `r = 3 ^ e'` be the rank of `W_j` and `t = 5 r`. The `j`-th descent pair of 
 `D` has, at the infinite place `τ`, the diagram `μ⁻(τ) = D.diagramMinus j τ` with
 `k⁻(τ, h) = colsMinusAt j τ h` columns of height `h`; it is the diagram
 `ThetaLift.DescentPair.minusShape` of the pair (`AdmissibleData.minusShape_descentPair`). Its
-columns have height at most `r` (`AdmissibleData.colLen_diagramMinus_le`), and it has at most
+columns have height at most `r` (`AdmissibleData.colLen_zero_diagramMinus_le`), and it has at most
 `r (6 r) (2 r ^ 8) ≤ 108 x ^ 51` cells (`AdmissibleData.card_diagramMinus_le_pow`), since each
 count is at most the gap `2 r ^ 8` of the target row (`AdmissibleData.colsMinusAt_le`).
 
@@ -75,7 +75,7 @@ theorem rowLen_diagramMinus (j : ℕ) (τ : InfinitePlace (P.hostField (22 * D.e
   rw [diagramMinus_def, YoungDiagram.rowLen_ofColCounts]
 
 /-- The columns of `μ⁻` have height at most `r`. -/
-theorem colLen_diagramMinus_le (j : ℕ) (τ : InfinitePlace (P.hostField (22 * D.e))) :
+theorem colLen_zero_diagramMinus_le (j : ℕ) (τ : InfinitePlace (P.hostField (22 * D.e))) :
     (D.diagramMinus j τ).colLen 0 ≤ 3 ^ D.e' :=
   YoungDiagram.colLen_zero_ofColCounts_le fun _ hi ↦
     D.colsMinusAt_eq_zero_of_le j τ (Finset.mem_Ioo.1 hi).1.le
@@ -84,7 +84,8 @@ theorem colLen_diagramMinus_le (j : ℕ) (τ : InfinitePlace (P.hostField (22 * 
 theorem card_diagramMinus_le (j : ℕ) (τ : InfinitePlace (P.hostField (22 * D.e))) :
     (D.diagramMinus j τ).card ≤
       3 ^ D.e' * ((3 ^ D.e' + 5 * 3 ^ D.e') * (2 * (3 ^ D.e') ^ 8)) :=
-  YoungDiagram.card_ofColCounts_le (D.colLen_diagramMinus_le j τ) fun h _ ↦ D.colsMinusAt_le j τ h
+  YoungDiagram.card_ofColCounts_le (D.colLen_zero_diagramMinus_le j τ) fun h _ ↦
+    D.colsMinusAt_le j τ h
 
 /-- The diagram `μ⁻` has at most `108 x ^ 51` cells. -/
 theorem card_diagramMinus_le_pow (j : ℕ) (τ : InfinitePlace (P.hostField (22 * D.e))) :
@@ -117,14 +118,15 @@ end DescentPair
 /-- The hook number `hk` of `μ⁻` in a rank `N ≥ r`, for instance the rank of `V°`: the product
 over the infinite places of the hook numbers of the diagrams `μ⁻(τ)` in rank `N`. -/
 def hookNumberMinus (j : ℕ) {N : ℕ} (hN : 3 ^ D.e' ≤ N) : ℤ :=
-  ∏ τ, DualWeylModule.hookNumber ℤ (D.diagramMinus j τ) ((D.colLen_diagramMinus_le j τ).trans hN)
-    ((D.colLen_diagramMinus_le j τ).trans hN)
+  ∏ τ, DualWeylModule.hookNumber ℤ (D.diagramMinus j τ)
+    ((D.colLen_zero_diagramMinus_le j τ).trans hN) ((D.colLen_zero_diagramMinus_le j τ).trans hN)
 
 /-- `hookNumberMinus` is the product over the places of the hook numbers of `μ⁻(τ)`. -/
 theorem hookNumberMinus_def (j : ℕ) {N : ℕ} (hN : 3 ^ D.e' ≤ N) :
     D.hookNumberMinus j hN =
       ∏ τ, DualWeylModule.hookNumber ℤ (D.diagramMinus j τ)
-        ((D.colLen_diagramMinus_le j τ).trans hN) ((D.colLen_diagramMinus_le j τ).trans hN) :=
+        ((D.colLen_zero_diagramMinus_le j τ).trans hN)
+        ((D.colLen_zero_diagramMinus_le j τ).trans hN) :=
   (rfl)
 
 /-- The hook number of `μ⁻` is positive. -/
