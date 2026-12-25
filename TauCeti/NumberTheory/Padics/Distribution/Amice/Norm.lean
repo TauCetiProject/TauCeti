@@ -63,6 +63,8 @@ families; every statement assumes the relevant boundedness. The disc norm `S_h` 
 
 * `TauCeti.inv_lt_amiceRadius_zero_iff`: `p⁻¹ < r_0` exactly when `p ≠ 2`, and
   `TauCeti.zpow_neg_lt_amiceRadius_zero`: `p ^ (-i) < r_0` whenever `1 < (p - 1) i`.
+* `TauCeti.eventually_norm_sub_one_lt_amiceRadius_zero`: near `1` the values of a continuous
+  multiplicative map from a topological monoid to a normed ring are within `r_0` of `1`.
 * `TauCeti.amiceRadius_zero_pow_sub_one_le_norm_factorial`: the sharp bound `r_0 ^ (n - 1) ≤ ‖n!‖`
   for `n ≠ 0`, in every normed algebra over `ℚ_[p]`, and its consequence
   `TauCeti.amiceRadius_zero_pow_sub_one_le_norm_natCast`: `r_0 ^ (n - 1) ≤ ‖n‖`.
@@ -203,6 +205,13 @@ theorem strictMono_amiceRadius : StrictMono (amiceRadius p) := by
   rw [neg_lt_neg_iff, pow_succ]
   gcongr
   exact lt_mul_of_one_lt_right (by positivity) one_lt_natCast_p
+
+/-- Near `1` the values of a continuous character are within `r_0` of `1`. -/
+theorem eventually_norm_sub_one_lt_amiceRadius_zero {A : Type*} [Monoid A] [TopologicalSpace A]
+    {R : Type*} [NormedRing R] {χ : A →* R} (hχ : Continuous χ) :
+    ∀ᶠ a in 𝓝 (1 : A), ‖χ a - 1‖ < amiceRadius p 0 :=
+  (continuous_norm.comp (hχ.sub continuous_const)).continuousAt.eventually_lt continuousAt_const
+    (by simpa using amiceRadius_pos 0)
 
 omit hp in
 /-- The radii `r_h` tend to `1`. -/
