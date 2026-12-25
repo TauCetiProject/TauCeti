@@ -20,7 +20,8 @@ An element of `R⟦X⟧⟦X⟧` is a power series `G(u, v)` in the inner variabl
 variable `v`; the coefficient of `uⁱ vʲ` is `coeff i (coeff j G)`. This file defines its restriction
 to the diagonal `u = v`, `PowerSeries.restrictDiagonal G = G(X, X)`, a ring homomorphism to `R⟦X⟧`.
 This is not the diagonal `∑ₙ gₙₙ Xⁿ` of the coefficients of `G`, for which see
-`MvPowerSeries.diagonal`. The file also defines the **divided difference**
+`MvPowerSeries.diagonal` in `TauCeti.RingTheory.PowerSeries.Hadamard`. The file also defines the
+**divided difference**
 
 `Δf(u, v) = (f(u) - f(v)) / (u - v) = ∑ i, j, f_{i + j + 1} uⁱ vʲ`
 

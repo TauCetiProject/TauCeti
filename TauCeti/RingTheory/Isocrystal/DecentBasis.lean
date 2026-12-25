@@ -51,6 +51,8 @@ whether or not `σ` fixes it:
   semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
 * `LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff`: a semilinear map and the map
   `x ↦ A σ(x)` given by its matrix `A` have the same Newton slopes.
+* `LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow`: the map `x ↦ diag(π ^ w) σ(x)` has the
+  integral Newton slopes `w i`.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
@@ -144,6 +146,15 @@ theorem hasNewtonSlopes_mulVecSemilinear_toMatrix_iff [Fintype ι] (Φ : V →�
   refine ⟨fun hs ↦ hs.of_linearEquiv e.equivFun.symm fun x ↦ ?_, fun hs ↦
     hs.of_linearEquiv e.equivFun h⟩
   rw [LinearEquiv.symm_apply_eq, h, LinearEquiv.apply_symm_apply]
+
+/-- For integers `w i`, the map `x ↦ diag(π ^ w) σ(x)` has the Newton slopes `w i`. -/
+theorem hasNewtonSlopes_mulVecSemilinear_diagonal_zpow [Fintype ι] [DecidableEq ι] (σ : L →+* L)
+    (π : L) (w : ι → ℤ) :
+    ((Matrix.diagonal fun i ↦ π ^ w i).mulVecSemilinear σ).HasNewtonSlopes π
+      fun i ↦ (w i : ℚ) := by
+  refine hasNewtonSlopes_iff.2 ⟨Pi.basisFun L ι, 1, w, one_pos, fun i ↦ by simp, fun i ↦ ?_⟩
+  rw [iterate_one, Pi.basisFun_apply, Matrix.mulVecSemilinear_single_one, Matrix.col_diagonal,
+    ← Pi.single_smul, smul_eq_mul, mul_one]
 
 section Coordinates
 

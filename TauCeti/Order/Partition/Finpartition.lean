@@ -180,6 +180,11 @@ theorem refinementParent_eq_iff (h : Q ≤ P) {B : Q.parts} {A : P.parts} :
   exact Subtype.ext (eq_of_le_of_le_of_ne_bot (refinementParent h B).property A.property
     (le_refinementParent h B) hBA (Q.ne_bot B.property))
 
+/-- Every part of `P` is the coarse parent of a part of each refinement `Q ≤ P`. -/
+theorem refinementParent_surjective (h : Q ≤ P) : Function.Surjective (refinementParent h) :=
+  fun A => let ⟨B, hB, hBA⟩ := exists_le_of_le h A.property
+    ⟨⟨B, hB⟩, (refinementParent_eq_iff h).2 hBA⟩
+
 /-- A double sum over the fine parts can be grouped by the coarse parents of both parts. -/
 theorem sum_sum_eq_sum_sum_fiber [DecidableEq P.parts] {M : Type*} [AddCommMonoid M] (h : Q ≤ P)
     (F : Q.parts → Q.parts → M) :
@@ -232,9 +237,7 @@ theorem sup_filter_refinementParent_eq {P Q : Finpartition a} [DecidableEq P.par
 theorem eq_of_le_of_card_parts_le {P Q : Finpartition a} (h : Q ≤ P)
     (hc : Q.parts.card ≤ P.parts.card) : Q = P := by
   classical
-  have hsurj : Function.Surjective (refinementParent h) := fun A => by
-    obtain ⟨B, hB, hBA⟩ := exists_le_of_le h A.property
-    exact ⟨⟨B, hB⟩, (refinementParent_eq_iff h).2 hBA⟩
+  have hsurj := refinementParent_surjective h
   have hinj : Function.Injective (refinementParent h) :=
     ((Fintype.bijective_iff_surjective_and_card _).2
       ⟨hsurj, by simpa using hc.antisymm (card_mono h)⟩).1

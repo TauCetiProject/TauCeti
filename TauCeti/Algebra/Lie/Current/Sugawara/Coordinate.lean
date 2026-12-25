@@ -170,8 +170,8 @@ variable [TopologicalSpace K] [DiscreteTopology K]
 /-- **The oper coordinate of a character of the center.** At the critical level `2 a Φ = κ_L`, the
 Laurent series `q_χ = (6 / dim L) ∑ₙ χ(Sₙ) t⁻ⁿ⁻²` of a character `χ` of the center of `Û`,
 continuous for the discrete topology on `K`. Continuity gives `χ(Sₙ) = 0` for large `n`, since `Sₙ`
-tends to zero. The factor `6 / dim L` makes `q_χ` transform under changes of coordinate as the
-canonical coordinate of a `PGL₂`-oper
+tends to zero. When `2` and `dim L` are nonzero in `K`, the factor `6 / dim L` makes `q_χ` transform
+under changes of coordinate as the canonical coordinate of a `PGL₂`-oper
 (`TauCeti.CurrentAlgebra.sugawaraOperCoordinate_comp_centerCongr_symm`). -/
 def sugawaraOperCoordinate : K⸨X⸩ :=
   HahnSeries.ofSuppBddBelow

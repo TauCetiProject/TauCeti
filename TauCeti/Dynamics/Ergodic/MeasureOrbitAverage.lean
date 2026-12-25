@@ -16,6 +16,11 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 Averaging the pushforwards of an arbitrary probability measure over a finite orbit segment
 gives another probability measure. Weak cluster points of long such averages are invariant,
 even when the initial probability law varies with the horizon.
+
+The mass of a set under an orbit average is bounded above by a common bound for the masses of its
+preimages (`TauCeti.measureReal_measureOrbitAverage_le_add_div`), and below by a common bound for
+their sums over short windows of times
+(`TauCeti.sub_mul_le_mul_measureReal_measureOrbitAverage`).
 -/
 
 public section
@@ -54,6 +59,82 @@ theorem measureOrbitAverage_apply (T : X → X) (μ : Measure X) (n : ℕ) (s : 
       ∑ j ∈ Finset.range n, μ.map (T^[j]) s := by
   rw [measureOrbitAverage, smul_apply, sum_apply]
   rfl
+
+/-- The real mass of a set under an orbit average of a finite measure is the average of its real
+masses under the pushforwards. Neither the set nor the map need be measurable. -/
+theorem measureReal_measureOrbitAverage (T : X → X) (μ : Measure X) [IsFiniteMeasure μ] (n : ℕ)
+    (s : Set X) :
+    (measureOrbitAverage T μ n).real s =
+      (n : ℝ)⁻¹ * ∑ j ∈ Finset.range n, (μ.map (T^[j])).real s := by
+  rw [measureReal_def, measureOrbitAverage_apply, ENNReal.toReal_mul, ENNReal.toReal_inv,
+    ENNReal.toReal_natCast, ENNReal.toReal_sum fun j _ ↦ measure_ne_top _ _]
+  simp only [measureReal_def]
+
+/-- If the preimages of `s` under `T^[j]` have mass at most `D` at every time `j` with
+`j + n ≤ N`, then `s` has mass at most `D + n / N` under the orbit average of length `N`. -/
+theorem measureReal_measureOrbitAverage_le_add_div {T : X → X} (hT : Measurable T) (μ : Measure X)
+    [IsProbabilityMeasure μ] {s : Set X} (hs : MeasurableSet s) {D : ℝ} (hD : 0 ≤ D) {n N : ℕ}
+    (h : ∀ j, j + n ≤ N → μ.real (T^[j] ⁻¹' s) ≤ D) :
+    (measureOrbitAverage T μ N).real s ≤ D + n / N := by
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simpa using hD
+  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
+  rw [measureReal_measureOrbitAverage, inv_mul_le_iff₀ hN', mul_add, mul_div_cancel₀ _ hN'.ne']
+  simp only [map_measureReal_apply (hT.iterate _) hs]
+  have hone (t : Finset ℕ) (f : ℕ → ℕ) : ∑ i ∈ t, μ.real (T^[f i] ⁻¹' s) ≤ t.card :=
+    (Finset.sum_le_card_nsmul _ _ 1 fun _ _ ↦ measureReal_le_one).trans_eq (by simp)
+  rcases le_total N n with hn | hn
+  · have hn' : (N : ℝ) ≤ n := by exact_mod_cast hn
+    have h₁ := hone (Finset.range N) id
+    simp only [id, Finset.card_range] at h₁
+    linarith [mul_nonneg hN'.le hD]
+  obtain ⟨L, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [Finset.sum_range_add]
+  have h₁ : ∑ j ∈ Finset.range L, μ.real (T^[j] ⁻¹' s) ≤ L * D :=
+    (Finset.sum_le_card_nsmul _ _ D fun j hj ↦
+      h j (by have := Finset.mem_range.1 hj; omega)).trans_eq (by simp)
+  have h₂ := hone (Finset.range n) (L + ·)
+  rw [Finset.card_range] at h₂
+  push_cast
+  linarith [mul_nonneg n.cast_nonneg hD]
+
+/-- If the preimages of `s` under `T^[a], …, T^[a + τ]` have total mass at least `E` for each of the
+`N - q` times `a = l, …, l + N - q - 1`, where `l + τ ≤ q`, then the mass of `s` under the orbit
+average of length `N` is at least `(1 - q / N) E / (τ + 1)`. -/
+theorem sub_mul_le_mul_measureReal_measureOrbitAverage {T : X → X} (hT : Measurable T)
+    (μ : Measure X) [IsFiniteMeasure μ] {s : Set X} (hs : MeasurableSet s) {E : ℝ} {τ l q N : ℕ}
+    (hq : l + τ ≤ q) (hN : q ≤ N)
+    (h : ∀ a, l ≤ a → a + q < N + l →
+      E ≤ ∑ g ∈ Finset.range (τ + 1), μ.real (T^[a + g] ⁻¹' s)) :
+    (N - q) * E ≤ (τ + 1) * (N * (measureOrbitAverage T μ N).real s) := by
+  rcases N.eq_zero_or_pos with rfl | hN₀
+  · simp [Nat.le_zero.1 hN]
+  have hN' : (N : ℝ) ≠ 0 := by exact_mod_cast hN₀.ne'
+  let t (j : ℕ) : ℝ := μ.real (T^[j] ⁻¹' s)
+  rw [measureReal_measureOrbitAverage, mul_inv_cancel_left₀ hN']
+  simp only [map_measureReal_apply (hT.iterate _) hs]
+  have hcol (g : ℕ) (hg : g ∈ Finset.range (τ + 1)) :
+      ∑ i ∈ Finset.range (N - q), t (l + i + g) ≤ ∑ j ∈ Finset.range N, t j := by
+    have hg := Finset.mem_range.1 hg
+    calc ∑ i ∈ Finset.range (N - q), t (l + i + g)
+        = ∑ i ∈ Finset.range (N - q), t (l + g + i) :=
+          Finset.sum_congr rfl fun i _ ↦ by rw [add_right_comm]
+      _ ≤ ∑ j ∈ Finset.range (l + g + (N - q)), t j := by
+          rw [Finset.sum_range_add]
+          exact le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg)
+      _ ≤ ∑ j ∈ Finset.range N, t j :=
+          Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_subset_range.2 (by omega))
+            fun _ _ _ ↦ measureReal_nonneg
+  calc ((N : ℝ) - q) * E = ∑ _i ∈ Finset.range (N - q), E := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_sub hN]
+    _ ≤ ∑ i ∈ Finset.range (N - q), ∑ g ∈ Finset.range (τ + 1), t (l + i + g) :=
+        Finset.sum_le_sum fun i hi ↦
+          h (l + i) (by omega) (by have := Finset.mem_range.1 hi; omega)
+    _ ≤ ∑ _g ∈ Finset.range (τ + 1), ∑ j ∈ Finset.range N, t j := by
+        rw [Finset.sum_comm]
+        exact Finset.sum_le_sum hcol
+    _ = _ := by
+        simp only [t, Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
 
 /-- For a nonzero horizon, the orbit average of a probability measure is a probability. -/
 theorem isProbabilityMeasure_measureOrbitAverage {T : X → X} (hT : Measurable T)
