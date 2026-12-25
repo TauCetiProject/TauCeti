@@ -34,6 +34,10 @@ by the iterates of `a` below its minimal period.
   `Equiv.Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod`: under a permutation of a finite
   type every point has positive minimal period, and does not return to itself before it.
 * `Equiv.Perm.minimalPeriod_symm`: a permutation and its inverse have the same minimal periods.
+* `Equiv.Perm.zpow_apply_eq_self_iff_minimalPeriod_dvd`,
+  `Equiv.Perm.zpow_apply_eq_zpow_apply_iff_minimalPeriod_dvd`: two integer powers of a
+  permutation agree at a point exactly when their exponents are congruent modulo its minimal
+  period.
 -/
 
 public section
@@ -60,6 +64,21 @@ theorem pow_apply_ne_self_of_pos_of_lt_minimalPeriod {α : Type*} {σ : Perm α}
     {j : ℕ} (hj : j ≠ 0) (hjp : j < minimalPeriod σ i) : (σ ^ j) i ≠ i := fun h ↦
   not_isPeriodicPt_of_pos_of_lt_minimalPeriod hj hjp <| by
     rwa [IsPeriodicPt, IsFixedPt, iterate_eq_pow]
+
+/-- An integer power of a permutation fixes `x` exactly when the exponent is a multiple of the
+minimal period of `x`. This is `MulAction.zpow_smul_eq_iff_minimalPeriod_dvd` for the action of
+permutations by evaluation. -/
+theorem zpow_apply_eq_self_iff_minimalPeriod_dvd {α : Type*} (σ : Perm α) (x : α) (n : ℤ) :
+    (σ ^ n) x = x ↔ (minimalPeriod σ x : ℤ) ∣ n := by
+  have hσ : (fun y : α ↦ σ • y) = ⇑σ := funext fun _ ↦ Perm.smul_def _ _
+  rw [← hσ, ← MulAction.zpow_smul_eq_iff_minimalPeriod_dvd, Perm.smul_def]
+
+/-- Two integer powers of a permutation agree at `x` exactly when their exponents differ by a
+multiple of the minimal period of `x`. -/
+theorem zpow_apply_eq_zpow_apply_iff_minimalPeriod_dvd {α : Type*} (σ : Perm α) (x : α)
+    (m n : ℤ) : (σ ^ m) x = (σ ^ n) x ↔ (minimalPeriod σ x : ℤ) ∣ m - n := by
+  rw [← zpow_apply_eq_self_iff_minimalPeriod_dvd, sub_eq_neg_add, zpow_add, mul_apply, zpow_neg,
+    inv_eq_iff_eq]
 
 variable {α : Type*} [Finite α] {σ : Perm α} {a x : α}
 
