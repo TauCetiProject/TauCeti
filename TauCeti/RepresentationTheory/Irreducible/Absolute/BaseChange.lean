@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.Algebra.MonoidAlgebra.Center
 import TauCeti.LinearAlgebra.TensorProduct.Hom
@@ -122,11 +123,11 @@ theorem asAlgebraHom_baseChange_mapRingHom_eq_one [Module.Free A V] (K : Type*) 
     Module.End.one_eq_id]
 
 /-- **The span of a representation with spanning localization has bounded index.** Let `ρ` be a
-representation on a finite free module `V` over a commutative ring `A`, and let `K` be the
+representation on a finite projective module `V` over a commutative ring `A`, and let `K` be the
 localization of `A` at a submonoid `S`, for instance the fraction field of `A`. If the operators of
 `K ⊗_A V` span `End_K(K ⊗_A V)`, for instance when it is absolutely irreducible, then some `d ∈ S`
 multiplies every endomorphism of `V` into the `A`-span of the operators `ρ g`. -/
-theorem exists_mem_smul_top_le_span_range [Module.Free A V] [Module.Finite A V]
+theorem exists_mem_smul_top_le_span_range [Module.Projective A V] [Module.Finite A V]
     (S : Submonoid A) (K : Type*) [CommRing K] [Algebra A K] [IsLocalization S K]
     (h : Submodule.span K (Set.range (baseChange K ρ)) = ⊤) :
     ∃ d ∈ S, d • (⊤ : Submodule A (Module.End A V)) ≤ Submodule.span A (Set.range ρ) := by
