@@ -32,10 +32,11 @@ Taking `M = F` when `q p - B²` is a square in `F`, and `M = F(√(q p - B²))` 
 `p = a² + c² + (q p - B²) (b² + d²)` with `a b + c d = 0` for some `a, b, c, d ∈ F`
 (`TauCeti.ClassFieldTheory.exists_sq_add_sq_add_mul_eq`).
 
-That identity is the arithmetic input to Landherr's theorem for hermitian forms over a CM field
-with maximal real subfield `F` and `i² = -1`: it writes `p` as the value
+That identity is the arithmetic input to the classical proof of Landherr's theorem for hermitian
+forms over a CM field with maximal real subfield `F` and `i² = -1`: it writes `p` as the value
 `conj α * α + μ * conj β * β` of the hermitian form `⟨1, μ⟩`, `μ = q p - B²`, at `α = a + c i` and
-`β = i (b + d i)`, for which `conj β * α` lies in `F`.
+`β = i (b + d i)`, for which `conj β * α` lies in `F`. The proof of Landherr's theorem over every
+CM field (`TauCeti.NumberTheory.NumberField.CMField.HasseRepresentation`) does not use it.
 
 ## Main results
 

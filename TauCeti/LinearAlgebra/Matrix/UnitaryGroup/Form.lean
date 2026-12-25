@@ -173,6 +173,14 @@ theorem mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf {g : GL n R}
     (hg : g ∈ unitaryGroupOf A) : A * (g : Matrix n n R) = star (↑g⁻¹ : Matrix n n R) * A := by
   simpa using mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (inv_mem hg)
 
+/-- For an element `g` of `unitaryGroupOf A`, the `A`-pairing with `g⁻¹ w` is the `A`-pairing
+with `w` after `g`: `star (g⁻¹ w) A = (star w A) g`. -/
+theorem star_val_inv_mulVec_vecMul_of_mem_unitaryGroupOf {g : GL n R}
+    (hg : g ∈ unitaryGroupOf A) (w : n → R) :
+    star ((↑g⁻¹ : Matrix n n R) *ᵥ w) ᵥ* A = star w ᵥ* A ᵥ* (g : Matrix n n R) := by
+  rw [star_mulVec, vecMul_vecMul, vecMul_vecMul, ← star_eq_conjTranspose,
+    mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf hg]
+
 /-- For an involution `A` (`A * A = 1`) and an element `g` of `unitaryGroupOf A`,
 `A * (g⁻¹)ᴴ = g * A`. -/
 theorem mul_conjTranspose_val_inv_eq_val_mul_of_mem_unitaryGroupOf (hA : A * A = 1) {g : GL n R}

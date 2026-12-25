@@ -34,8 +34,9 @@ bounded or not, that is invariant under the rational points, right invariant und
 subgroup `K` of `G_f`, and along which `e` is integrable.
 
 The proof runs through a cusp: an adelic matrix `a` whose infinite components have totally
-isotropic columns, with its adelic unipotent radical `N = adelicUnipotentRadical s a`. The kernel
-`e` annihilates the bounded continuous functions invariant under the real points of `N`
+isotropic columns, not all zero, with its adelic unipotent radical
+`N = adelicUnipotentRadical s a`. The kernel `e` annihilates the bounded continuous functions
+invariant under the real points of `N`
 (`IsIdempotentKernel.integral_mul_comp_mul_left_eq_zero_of_unipotentRadical`). The mean along `N`
 of a function fixed by `R(e)` is such a function and is itself fixed by `e`, so it vanishes, and
 the function is bounded by its oscillation along `N`. If `N` is covered by a discrete
@@ -72,8 +73,8 @@ The statements are adapted from `New.Space.norm_le_of_dist_le` in
 `src/Lib/Adelic/AutomorphicForms/Cuspidality.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There a cusp is a `CuspFrame` and the
-height is that of its frame; here a cusp is any adelic matrix with isotropic infinite part, and
-the mean along the radical uses the cutoff measures `Subgroup.cutoffMeasure`.
+height is that of its frame; here a cusp is any adelic matrix with isotropic nonzero infinite
+part, and the mean along the radical uses the cutoff measures `Subgroup.cutoffMeasure`.
 -/
 
 public section
