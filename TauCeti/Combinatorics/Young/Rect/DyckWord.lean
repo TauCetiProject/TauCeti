@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Enumerative.Catalan.Narayana
 public import TauCeti.Combinatorics.Young.Rect.Basic
 public import TauCeti.Combinatorics.Young.StandardTableau.Descent
 public import TauCeti.Combinatorics.Young.StandardTableau.LatticeWord
-import TauCeti.Combinatorics.Enumerative.TransitionCount
 import TauCeti.Data.List.FindIdx
 
 /-!
@@ -270,27 +269,11 @@ shape `(n, n)` is the number of descents of the tableau. -/
 @[simp]
 theorem numPeaks_toDyckWord (T : StandardYoungTableau (YoungDiagram.rect 2 n)) :
     T.toDyckWord.numPeaks = T.descents.card := by
-  have hlt {k : ℕ} (hk : k ∈ T.descents) : k + 1 < 2 * n := by
-    simpa only [YoungDiagram.card_rect] using (mem_descents.mp hk).1
-  rw [DyckWord.numPeaks_eq_count_consecutivePairs, toList_toDyckWord]
-  rcases n with _ | n
-  · have hsteps : T.twoRowSteps = [] := eq_nil_of_length_eq_zero (by simp)
-    have hdesc : T.descents = ∅ := Finset.eq_empty_of_forall_notMem fun k hk => by
-      have := hlt hk
-      omega
-    simp [hsteps, hdesc]
-  · rw [← transitionCount_getD U U D (2 * n + 1) _ (by rw [length_twoRowSteps, mul_add_one]),
-      transitionCount_eq_card_filter]
-    have hiff {k : ℕ} (hk : k + 1 < 2 * (n + 1)) : k ∈ T.descents ↔
-        T.twoRowSteps.getD k U = U ∧ T.twoRowSteps.getD (k + 1) U = D := by
-      have h₁ : k + 1 < T.twoRowSteps.length := by rwa [length_twoRowSteps]
-      rw [mem_descents_iff_getElem?_twoRowSteps, getD_eq_getElem _ _ h₁,
-        getD_eq_getElem _ _ (Nat.lt_of_succ_lt h₁), getElem?_eq_getElem h₁,
-        getElem?_eq_getElem (Nat.lt_of_succ_lt h₁), Option.some_inj, Option.some_inj]
-    refine Finset.card_bij (fun k _ => k.val) (fun k hk => ?_) (fun _ _ _ _ h => Fin.ext h)
-      fun k hk => ⟨⟨k, by have := hlt hk; omega⟩, ?_, rfl⟩
-    · exact (hiff (by omega)).mpr (by simpa using hk)
-    · simpa using (hiff (hlt hk)).mp hk
+  rw [DyckWord.numPeaks_eq_card_filter_range, toList_toDyckWord]
+  congr 1 with k
+  rw [Finset.mem_filter, ← mem_descents_iff_getElem?_twoRowSteps, Finset.mem_range,
+    length_twoRowSteps, ← YoungDiagram.card_rect, and_iff_right_iff_imp]
+  exact fun hk => Nat.lt_of_succ_lt (mem_descents.mp hk).1
 
 /-- The number of peaks of the Dyck word of a standard tableau of shape `(n, n)` is the number of
 labels `k` in the top row for which `k + 1` is a label in the bottom row. -/
