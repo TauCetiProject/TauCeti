@@ -9,6 +9,9 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction
 -- `TauCeti.MeasureTheory.Integral.Average` is imported privately: it supplies
 -- `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`, `TauCeti.ofReal_setAverage_norm_rpow`
 -- and `TauCeti.laverage_enorm_add_le`, used only in proofs.
+-- `TauCeti.MeasureTheory.Covering.Vitali` is imported privately: it supplies
+-- `TauCeti.mul_measure_biUnion_ball_le_lintegral`, used only in the covering reduction.
+import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.PowerMean
 
@@ -43,6 +46,9 @@ the value `1 / x`.
 * `TauCeti.lowerSemicontinuous_uncenteredMaximalFunction`,
   `TauCeti.measurable_uncenteredMaximalFunction`: the superlevel sets of `M_u f` are open, so it is
   Borel measurable.
+* `TauCeti.mul_measure_lt_uncenteredMaximalFunction_le_lintegral`: the Vitali covering reduction
+  of a bound `s ν({M_u f > t}) ≤ ∫ g dμ`, for a measure `ν` whose null open balls are `μ`-null,
+  to an estimate on each ball on which the average of `‖f‖ₑ` exceeds `t`.
 * `TauCeti.maximalFunction_le_uncenteredMaximalFunction`: `M f ≤ M_u f`.
 * `TauCeti.uncenteredMaximalFunction_le_eLpNormEssSup`: the pointwise bound `M_u f ≤ ‖f‖_∞`.
 * `TauCeti.eLpNorm_top_uncenteredMaximalFunction_le`: `‖M_u f‖_∞ ≤ ‖f‖_∞` for every measure
@@ -181,6 +187,34 @@ theorem lowerSemicontinuous_uncenteredMaximalFunction (μ : Measure X) (f : X �
 theorem measurable_uncenteredMaximalFunction [OpensMeasurableSpace X] (μ : Measure X)
     (f : X → F) : Measurable (uncenteredMaximalFunction μ f) :=
   (lowerSemicontinuous_uncenteredMaximalFunction μ f).measurable
+
+/-- **Covering reduction for the superlevel sets of the uncentred maximal function.** Let `ν` be a
+measure such that every `ν`-null open ball is `μ`-null, and let `τ > 3`. If every ball `B(y, r)`
+with `0 < r` on which the
+`μ`-average of `‖f‖ₑ` exceeds `t` satisfies `s * ν (B(y, τ * r)) ≤ ∫⁻ z in B(y, r), g z ∂μ`,
+then `s * ν {M_u f > t} ≤ ∫⁻ z, g z ∂μ`. The superlevel set is the union of these balls, so this
+is the Vitali covering estimate `TauCeti.mul_measure_biUnion_ball_le_lintegral`; it reduces
+unweighted (`ν = μ`) and weighted (`ν = μ.withDensity w`) weak-type bounds for `M_u` to
+estimates on single balls. -/
+theorem mul_measure_lt_uncenteredMaximalFunction_le_lintegral [OpensMeasurableSpace X]
+    {ν : Measure X} {τ : ℝ} (hτ : 3 < τ) (hμν : ∀ y r, ν (ball y r) = 0 → μ (ball y r) = 0)
+    (f : X → F) {s : ℝ≥0∞} {g : X → ℝ≥0∞}
+    (hball : ∀ y r, 0 < r → t < ⨍⁻ z in ball y r, ‖f z‖ₑ ∂μ →
+      s * ν (ball y (τ * r)) ≤ ∫⁻ z in ball y r, g z ∂μ) :
+    s * ν {x | t < uncenteredMaximalFunction μ f x} ≤ ∫⁻ z, g z ∂μ := by
+  let I : Set (X × ℝ) := {p | t < ⨍⁻ z in ball p.1 p.2, ‖f z‖ₑ ∂μ}
+  have hU : {x | t < uncenteredMaximalFunction μ f x} = ⋃ p ∈ I, ball p.1 p.2 := by
+    ext x
+    simp only [mem_ofPred_eq, mem_iUnion, exists_prop, Prod.exists,
+      lt_uncenteredMaximalFunction_iff, I]
+    exact ⟨fun ⟨y, r, hx, ht⟩ ↦ ⟨y, r, ht, hx⟩, fun ⟨y, r, ht, hx⟩ ↦ ⟨y, r, hx, ht⟩⟩
+  have hr (p : X × ℝ) (hp : p ∈ I) : 0 < p.2 :=
+    nonempty_ball.1 (nonempty_of_measure_ne_zero (measure_pos_of_lt_setLAverage hp).ne')
+  rw [hU]
+  refine mul_measure_biUnion_ball_le_lintegral (I := I) (c := Prod.fst) (r := Prod.snd) hτ
+    (fun p hp ↦ hball p.1 p.2 (hr p hp) hp) fun p hp ↦ pos_iff_ne_zero.2 fun h0 ↦ ?_
+  exact (measure_pos_of_lt_setLAverage hp).ne' <| measure_mono_null
+    (ball_subset_ball (by nlinarith [hr p hp])) (hμν p.1 (τ * p.2) h0)
 
 /-- The centred maximal function is at most the uncentred one. -/
 theorem maximalFunction_le_uncenteredMaximalFunction (μ : Measure X) (f : X → F) (x : X) :
