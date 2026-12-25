@@ -60,8 +60,6 @@ variable (F L) in
 /-- The finitely generated intermediate fields of `L / F`, ordered by inclusion. -/
 private abbrev FGStage : Type _ := {E : IntermediateField F L // E.FG}
 
-private instance : Nonempty (FGStage F L) := ⟨⟨⊥, fg_bot⟩⟩
-
 /-- The map `K_*ᴹ(E) → K_*ᴹ(E')` induced by an inclusion `E ≤ E'` of finitely generated
 subextensions. -/
 private def stageMap (E E' : FGStage F L) (h : E ≤ E') :
