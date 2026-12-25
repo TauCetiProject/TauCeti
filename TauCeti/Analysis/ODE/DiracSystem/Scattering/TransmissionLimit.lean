@@ -25,7 +25,9 @@ half-plane `{Im z ≥ η}`, `η > 0`, the transmission coefficients are bounded 
 by `exp (‖q‖² / η)` (`TauCeti.norm_diracScatteringA_le_exp`), and they converge uniformly there
 to the exponential of the full Riccati primitive, which obeys the same bound
 (`TauCeti.norm_diracScatteringALimit_le_exp`). The limit is holomorphic in the open upper
-half-plane and tends to `1` as the imaginary part of the spectral parameter tends to infinity.
+half-plane and tends to `1` as the imaginary part of the spectral parameter tends to infinity
+(`TauCeti.tendsto_diracScatteringALimit_of_tendsto_im`), or as the potential tends to `0` in
+`L²(0, ∞)` (`TauCeti.tendsto_diracScatteringALimit_of_tendsto_lpNorm`).
 
 ## References
 
@@ -275,5 +277,23 @@ theorem tendsto_diracScatteringALimit_of_tendsto_im {q : ℝ → ℂ}
     exact norm_setIntegral_mul_diracScatteringRiccati_le hq subset_rfl hi
   have h := continuous_exp.continuousAt.tendsto.comp hP
   simpa only [Function.comp_def, exp_zero, diracScatteringALimit_def] using h
+
+/-- For a family of potentials tending to `0` in `L²(0, ∞)`, the infinite-time transmission
+coefficients tend to `1` at every point of the open upper half-plane. -/
+theorem tendsto_diracScatteringALimit_of_tendsto_lpNorm {ι : Type*} {l : Filter ι}
+    {p : ι → ℝ → ℂ} (hp : ∀ᶠ i in l, MemLp (p i) 2 (volume.restrict (Ici 0)))
+    (h : Tendsto (fun i ↦ lpNorm (p i) 2 (volume.restrict (Ici 0))) l (𝓝 0)) (hz : 0 < z.im) :
+    Tendsto (fun i ↦ diracScatteringALimit (p i) z) l (𝓝 1) := by
+  have hb : Tendsto (fun i ↦ lpNorm (p i) 2 (volume.restrict (Ici 0)) *
+      (lpNorm (p i) 2 (volume.restrict (Ici 0)) / z.im)) l (𝓝 0) := by
+    simpa using h.mul (h.div_const z.im)
+  have hP : Tendsto (fun i ↦ ∫ s in Ioi 0, p i s * diracScatteringRiccati (p i) s z) l
+      (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ hb
+    filter_upwards [hp] with i hi
+    rw [← integral_Ici_eq_integral_Ioi]
+    exact norm_setIntegral_mul_diracScatteringRiccati_le hi subset_rfl hz
+  simpa only [Function.comp_def, exp_zero, diracScatteringALimit_def] using
+    continuous_exp.continuousAt.tendsto.comp hP
 
 end TauCeti
