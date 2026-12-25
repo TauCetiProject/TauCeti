@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.SpectralSequence
 import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.Degeneration
 import TauCeti.AlgebraicTopology.Singular.Sphere
-import TauCeti.Geometry.Sphere.Connected
-import TauCeti.Topology.Category.TopCat.Trivialization
+public import TauCeti.Topology.Category.TopCat.Trivialization
 
 /-!
 # The Serre spectral sequence of the product `Sⁿ × F → Sⁿ`
@@ -33,7 +32,8 @@ it is `R` at the classical positions `(0, 0)`, `(0, 1)`, `(2, 0)` and `(2, 1)`
 (`TauCeti.TopCat.nonempty_sphere2ProdCircleSerreSpectralSequence_page_X_iso`) and zero elsewhere
 (`TauCeti.TopCat.isZero_sphere2ProdCircleSerreSpectralSequence_page_X`). The second page has the
 same entries as that of the Hopf fibration `S¹ → S³ → S²`
-(`TauCeti.TopCat.hopfSerreSpectralSequence`), but the differentials differ. For the product
+(`TauCeti.TopCat.hopfSerreSpectralSequence`), but for nontrivial `R` the differentials differ.
+For the product
 `d² : E²_{2,0} ⟶ E²_{0,1}` is zero
 (`TauCeti.TopCat.sphere2ProdCircleSerreSpectralSequence_page_three_d_eq_zero`), like all the other
 differentials; for the Hopf fibration `d²` is an isomorphism
@@ -102,13 +102,26 @@ def sphereProdSerreSpectralSequencePageXIsoPole (hn : 1 ≤ n) (r : ℤ) (hr : 2
     ((sphereProdSerreSpectralSequence h F R).page r).X pq ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
         (ModuleCat.of R R)).obj F :=
-  ((sphereProdSerreSpectralSequence h F R).pageXIsoOfStabilises pq 2 le_rfl
+    ((sphereProdSerreSpectralSequence h F R).pageXIsoOfStabilises pq 2 le_rfl
       ((sphereProdSerreSpectralSequence_degeneratesAt h F R).stabilisesAt pq) r hr).symm ≪≫
     sphereSerreSpectralSequenceFirstPageXIsoPole h _ R hn q pq hb ha ≪≫
     ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
       (ModuleCat.of R R)).mapIso
         (_root_.TopCat.isoOfHomeo (fstFiberHomeomorph
           (B := _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ ι) 1)) F (spherePolePoint h)))
+
+@[simp, reassoc]
+lemma sphereProdSerreSpectralSequencePageXIsoPole_hom (hn : 1 ≤ n) (r : ℤ) (hr : 2 ≤ r) (q : ℕ)
+    (pq : ℤ × ℤ) (hb : pq.2 = -1) (ha : pq.1 + pq.2 = -(q : ℕ)) :
+    (sphereProdSerreSpectralSequencePageXIsoPole h F R hn r hr q pq hb ha).hom =
+    ((sphereProdSerreSpectralSequence h F R).pageXIsoOfStabilises pq 2 le_rfl
+      ((sphereProdSerreSpectralSequence_degeneratesAt h F R).stabilisesAt pq) r hr).inv ≫
+    (sphereSerreSpectralSequenceFirstPageXIsoPole h _ R hn q pq hb ha).hom ≫
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+      (ModuleCat.of R R)).map
+        (_root_.TopCat.isoOfHomeo (fstFiberHomeomorph
+          (B := _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ ι) 1)) F (spherePolePoint h))).hom :=
+  (rfl)
 
 /-- **The column `n` of the Serre spectral sequence of `Sⁿ × F ⟶ Sⁿ`** is the homology of `F` on
 every page: `E_{n,q} ≅ Hq(F; R)`, through the fibre over the centre of the `n`-cell,
@@ -120,13 +133,28 @@ def sphereProdSerreSpectralSequencePageXIsoTopCell (hn : 1 ≤ n) (r : ℤ) (hr 
     ((sphereProdSerreSpectralSequence h F R).page r).X pq ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
         (ModuleCat.of R R)).obj F :=
-  ((sphereProdSerreSpectralSequence h F R).pageXIsoOfStabilises pq 2 le_rfl
+    ((sphereProdSerreSpectralSequence h F R).pageXIsoOfStabilises pq 2 le_rfl
       ((sphereProdSerreSpectralSequence_degeneratesAt h F R).stabilisesAt pq) r hr).symm ≪≫
     sphereSerreSpectralSequenceFirstPageXIsoTopCell h R mem_serreFibrations_fst hn q pq hb ha ≪≫
     ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
       (ModuleCat.of R R)).mapIso
         (_root_.TopCat.isoOfHomeo (fstFiberHomeomorph
           (B := _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ ι) 1)) F (sphereTopCellCenter h)))
+
+@[simp, reassoc]
+lemma sphereProdSerreSpectralSequencePageXIsoTopCell_hom (hn : 1 ≤ n) (r : ℤ) (hr : 2 ≤ r) (q : ℕ)
+    (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n : ℕ)) :
+    (sphereProdSerreSpectralSequencePageXIsoTopCell h F R hn r hr q pq hb ha).hom =
+    ((sphereProdSerreSpectralSequence h F R).pageXIsoOfStabilises pq 2 le_rfl
+      ((sphereProdSerreSpectralSequence_degeneratesAt h F R).stabilisesAt pq) r hr).inv ≫
+    (sphereSerreSpectralSequenceFirstPageXIsoTopCell h R mem_serreFibrations_fst
+      hn q pq hb ha).hom ≫
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+      (ModuleCat.of R R)).map
+        (_root_.TopCat.isoOfHomeo (fstFiberHomeomorph
+          (B := _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ ι) 1)) F
+          (sphereTopCellCenter h))).hom :=
+  (rfl)
 
 end Product
 
@@ -143,18 +171,8 @@ abbrev sphere2ProdCircleSerreSpectralSequence :=
   sphereProdSerreSpectralSequence (rfl : Fintype.card (Fin 3) = 2 + 1)
     (_root_.TopCat.of (sphere (0 : ℂ) 1)) R
 
-/-- The homology of the circle in the degrees `0` and `1` is the coefficient ring. -/
-private lemma nonempty_singularHomology_circle_iso {q : ℕ} (hq : q ≤ 1) :
-    Nonempty (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) q).obj
-      (ModuleCat.of R R)).obj (_root_.TopCat.of (sphere (0 : ℂ) 1)) ≅ ModuleCat.of R R) := by
-  have : PathConnectedSpace (sphere (0 : ℂ) 1) :=
-    pathConnectedSpace_sphere_of_finrank_eq (n := 0) Complex.finrank_real_complex 0 zero_le_one
-  interval_cases q
-  · exact ⟨asIso ((_root_.TopCat.of (sphere (0 : ℂ) 1)).singularHomology₀ε (ModuleCat.of R R))⟩
-  · exact ⟨(ContinuousMap.HomotopyEquiv.refl _).singularHomologySphereIso (ModuleCat.of R R)
-      Complex.finrank_real_complex le_rfl⟩
-
-/-- **The nonzero entries of the spectral sequence of `S² × S¹ ⟶ S²`.** At the classical positions
+/-- **The potentially nonzero entries of the spectral sequence of `S² × S¹ ⟶ S²`.**
+At the classical positions
 `(0, 0)`, `(0, 1)`, `(2, 0)` and `(2, 1)`, which are `(1, -1)`, `(0, -1)`, `(-3, 1)` and `(-4, 1)`
 in Mathlib's indexing, every page is the coefficient ring. The second page is the case `r = 3`. -/
 theorem nonempty_sphere2ProdCircleSerreSpectralSequence_page_X_iso (r : ℤ) (hr : 2 ≤ r)
@@ -180,32 +198,14 @@ the case `r = 3`. -/
 theorem isZero_sphere2ProdCircleSerreSpectralSequence_page_X (r : ℤ) (hr : 2 ≤ r)
     (pq : ℤ × ℤ) (hpq : pq ∉ ({(1, -1), (0, -1), (-3, 1), (-4, 1)} : Set (ℤ × ℤ))) :
     IsZero (((sphere2ProdCircleSerreSpectralSequence R).page r).X pq) := by
-  let _ := sphereRelCWComplex (rfl : Fintype.card (Fin 3) = 2 + 1)
-  let S := sphere2ProdCircleSerreSpectralSequence R
-  obtain ⟨a, b⟩ := pq
-  simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq, not_or, not_and] at hpq
-  -- Below the row `0` the first page vanishes.
-  by_cases hq : 0 ≤ a + 2 * b
-  · exact S.isZero_page_X_of_le le_rfl (isZero_serreSpectralSequence_page_two_X
-      (mem_serreFibrations_fst (B := _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)))
-      R _ (a, b) hq) r hr
-  -- Outside the columns `0` and `2` the first page vanishes.
-  by_cases hb : b ≠ -1 ∧ b ≠ 1
-  · exact S.isZero_page_X_of_le le_rfl (isZero_sphereSerreSpectralSequence_page_two_X
-      (ι := Fin 3) (n := 2) rfl _ R (a, b) hb.1 hb.2) r hr
-  -- In the two columns only the rows `q ≥ 2` are left, where the circle has no homology.
-  obtain ⟨q, hq'⟩ := Int.eq_ofNat_of_zero_le (by lia : 0 ≤ -(a + 2 * b) - 1)
-  have hzero : IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) q).obj
-      (ModuleCat.of R R)).obj (_root_.TopCat.of (sphere (0 : ℂ) 1))) :=
-    (ContinuousMap.HomotopyEquiv.refl _).isZero_singularHomology_of_sphere_of_ne
-      (ModuleCat.of R R) Complex.finrank_real_complex (by lia) (by lia)
-  rcases (by lia : b = -1 ∨ b = 1) with rfl | rfl
-  · exact hzero.of_iso
-      (sphereProdSerreSpectralSequencePageXIsoPole (n := 2) rfl _ R (by lia) r hr q
-        (a, -1) rfl (by dsimp only; lia))
-  · exact hzero.of_iso
-      (sphereProdSerreSpectralSequencePageXIsoTopCell (n := 2) rfl _ R (by lia) r hr q
-        (a, 1) rfl (by dsimp only; lia))
+  refine isZero_sphereTwoSerreSpectralSequence_page_X_of_fiber R
+    (g := fst (_root_.TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))
+      (_root_.TopCat.of (sphere (0 : ℂ) 1))) mem_serreFibrations_fst
+    (fun x _ q hq ↦ ?_) r hr pq hpq
+  exact (isZero_singularHomology_circle_of_two_le (ModuleCat.of R R) hq).of_iso
+    (((fstFiberHomeomorph (B := _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))
+      (_root_.TopCat.of (sphere (0 : ℂ) 1)) x).trans
+      Circle.homeomorphSphere.symm).toHomotopyEquiv.singularHomologyIso (ModuleCat.of R R) q)
 
 /-- **The differential `d² : E²_{2,0} ⟶ E²_{0,1}` vanishes for the product** `S² × S¹ ⟶ S²`, at the
 positions `(-3, 1)` and `(0, -1)` of the page `3`. For the Hopf fibration, whose second page has the

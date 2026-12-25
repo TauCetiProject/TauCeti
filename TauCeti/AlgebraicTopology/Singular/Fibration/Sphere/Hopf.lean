@@ -136,25 +136,17 @@ of the page `3` is `q = -(pq.1 + 2 * pq.2) - 1`, so these are the positions with
 `pq.1 + 2 * pq.2 ≤ -3`. -/
 theorem isZero_hopfSerreSpectralSequence_page_three_X_of_le_neg_three (pq : ℤ × ℤ)
     (hq : pq.1 + 2 * pq.2 ≤ -3) : IsZero (((hopfSerreSpectralSequence R).page 3).X pq) := by
-  obtain ⟨a, b⟩ := pq
-  obtain ⟨q, hq'⟩ : ∃ q : ℕ, a + 2 * b = -(q : ℤ) - 1 := ⟨(-(a + 2 * b) - 1).toNat, by lia⟩
-  have hS : IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) q).obj
-      (ModuleCat.of R R)).obj (_root_.TopCat.of (sphere (0 : ℂ) 1))) :=
-    (ContinuousMap.HomotopyEquiv.refl _).isZero_singularHomology_of_sphere_of_ne
-      (ModuleCat.of R R) Complex.finrank_real_complex (by simp only at hq; lia)
-      (by simp only at hq; lia)
-  by_cases hb : b ≠ -1 ∧ b ≠ 1
-  · exact (hopfSerreSpectralSequence R).isZero_page_X_of_le (by norm_num)
-      (isZero_sphereSerreSpectralSequence_page_two_X (ι := Fin 3) (n := 2) rfl hopfSphere2Hom R
-        (a, b) hb.1 hb.2) 3 (by norm_num)
-  rcases (by lia : b = -1 ∨ b = 1) with rfl | rfl
-  · obtain ⟨v, hv⟩ := hopfSphere2_surjective (spherePolePoint (rfl : Fintype.card (Fin 3) = 2 + 1))
-    exact hS.of_iso (hopfSerreSpectralSequenceSecondPageXIsoPole R v hv q (a, -1) rfl
-      (by simp only; lia))
-  · obtain ⟨v, hv⟩ :=
-      hopfSphere2_surjective (sphereTopCellCenter (rfl : Fintype.card (Fin 3) = 2 + 1))
-    exact hS.of_iso (hopfSerreSpectralSequenceSecondPageXIsoTopCell R v hv q (a, 1) rfl
-      (by simp only; lia))
+  refine isZero_sphereTwoSerreSpectralSequence_page_X_of_fiber R
+    hopfSphere2Hom_mem_serreFibrations ?_ 3 (by norm_num) pq ?_
+  · intro x _ q h
+    obtain ⟨v, hv⟩ := hopfSphere2_surjective x
+    exact (isZero_singularHomology_circle_of_two_le (ModuleCat.of R R) h).of_iso
+      (((hopfSphere2FiberHomeomorph v hv).symm.trans Circle.homeomorphSphere.symm).toHomotopyEquiv
+        |>.singularHomologyIso (ModuleCat.of R R) q)
+  · obtain ⟨a, b⟩ := pq
+    simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq, not_or, not_and]
+    dsimp only at hq
+    lia
 
 /-! ### The last page -/
 

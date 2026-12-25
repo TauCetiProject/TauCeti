@@ -121,13 +121,13 @@ theorem filteredSpaceSpectralSequence_page_d_eq_zero_of_mono (r : ℤ) (hr : 2 �
     · exact (isZero_filteredSpaceSpectralSequence_page_two_X R hX _ (by dsimp only; lia)).eq_of_tgt
         _ _
     have := hepi (q - 1) (by lia)
-    have hδ := (cancel_epi _).1 ((TopTriple.comp_singularHomologyδ (TopTriple.ofInclusions
-      (hX (show q - 1 ≤ q by lia)) (hX (show q ≤ q + 1 by lia))) R (n + 1) n).trans comp_zero.symm)
+    have hδ := zero_of_epi_comp _ (TopTriple.comp_singularHomologyδ (TopTriple.ofInclusions
+      (hX (show q - 1 ≤ q by lia)) (hX (show q ≤ q + 1 by lia))) R (n + 1) n)
     rw [show q - 2 + 1 = q - 1 by lia, filteredSpaceSpectralSequence_first_page_d_eq R hX q p n hn,
       hδ, zero_comp, comp_zero]
   · refine filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_comp_eq_zero R hX r hr p q
       (q - r + 1) le_rfl n hn fun Z φ hφ ↦ ?_
     have := hepi (q - r + 1) (by lia)
-    rw [(cancel_epi _).1 (hφ.trans comp_zero.symm), comp_zero]
+    rw [zero_of_epi_comp _ hφ, comp_zero]
 
 end TauCeti

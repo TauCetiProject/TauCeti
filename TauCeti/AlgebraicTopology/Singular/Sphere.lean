@@ -18,6 +18,7 @@ public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalLast
 public import TauCeti.Geometry.Sphere.LinearIsometry
+import TauCeti.Geometry.Sphere.Connected
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -1265,6 +1266,17 @@ theorem isZero_singularHomology_of_sphere_of_ne {n k : ℕ} (e : X ≃ₕ Metric
 end ContinuousMap.HomotopyEquiv
 
 namespace TauCeti
+
+/-- The homology of the circle in the degrees `0` and `1` is the coefficient ring. -/
+lemma nonempty_singularHomology_circle_iso (R : Type) [Ring R] {q : ℕ} (hq : q ≤ 1) :
+    Nonempty (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) q).obj
+      (ModuleCat.of R R)).obj (_root_.TopCat.of (sphere (0 : ℂ) 1)) ≅ ModuleCat.of R R) := by
+  have : PathConnectedSpace (sphere (0 : ℂ) 1) :=
+    pathConnectedSpace_sphere_of_finrank_eq (n := 0) Complex.finrank_real_complex 0 zero_le_one
+  interval_cases q
+  · exact ⟨asIso ((_root_.TopCat.of (sphere (0 : ℂ) 1)).singularHomology₀ε (ModuleCat.of R R))⟩
+  · exact ⟨(ContinuousMap.HomotopyEquiv.refl _).singularHomologySphereIso (ModuleCat.of R R)
+      Complex.finrank_real_complex le_rfl⟩
 
 section BettiNumber
 
