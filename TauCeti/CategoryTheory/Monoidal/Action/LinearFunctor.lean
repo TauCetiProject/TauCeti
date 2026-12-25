@@ -618,11 +618,22 @@ lemma inverseLeftLinear_μₗ (c : C) (d : D') :
       e.inverse.map (δₗ e.functor c (e.inverse.obj d) ≫ c ⊴ₗ e.counit.app d) := by
   rfl
 
-/-- The oplax lineators of `e.inverseLeftLinear C` are the inverses of its lax lineators. -/
+/-- The oplax lineator of `e.inverseLeftLinear C` is obtained by applying the inverse functor to
+the lax lineator of `e.functor` preceded by the inverse counit, and then composing with the
+inverse unit. -/
 lemma inverseLeftLinear_δₗ (c : C) (d : D') :
     letI := e.inverseLeftLinear C
-    δₗ e.inverse c d = CategoryTheory.inv (μₗ e.inverse c d) := by
-  rfl
+    δₗ e.inverse c d =
+      e.inverse.map (c ⊴ₗ e.counitInv.app d ≫ μₗ e.functor c (e.inverse.obj d)) ≫
+        e.unitInv.app (c ⊙ₗ e.inverse.obj d) := by
+  let _ := e.inverseLeftLinear C
+  rw [← Functor.LeftLinear.inv_μₗ e.inverse c d]
+  simp only [inverseLeftLinear_μₗ, IsIso.inv_comp]
+  rw [← Functor.map_inv]
+  simp only [IsIso.inv_comp, MonoidalLeftAction.inv_actionHomRight,
+    Functor.LeftLinear.inv_δₗ]
+  rw [IsIso.inv_eq_of_hom_inv_id (e.counitIso_hom_inv_id_app d),
+    IsIso.inv_eq_of_hom_inv_id (e.unitIso_hom_inv_id_app (c ⊙ₗ e.inverse.obj d))]
 
 variable (C)
 

@@ -16,6 +16,10 @@ The identity and composition retain these structures; `ModuleFunctor.forget` is 
 faithful functor to `M ⥤ N`, and `ModuleFunctor.precompose` acts by an actual module
 functor on objects and by left whiskering on equivariant transformations.
 
+A module functor whose underlying functor is an equivalence has an inverse module functor
+`ModuleFunctor.inv`, with unit and counit isomorphisms of module functors
+`ModuleFunctor.unitIso` and `ModuleFunctor.counitIso`.
+
 Module endofunctors of `M` form a monoidal category `ModuleFunctor.monoidalCategory` whose
 tensor product is composition, `F ⊗ G = F ∘ G`; `ModuleFunctor.homMk` and `ModuleFunctor.isoMk`
 build its morphisms and isomorphisms from left-linear natural transformations.
@@ -26,7 +30,8 @@ and their actions on categories of module functors.
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
-  §§7.11–7.12, module functors and dual categories.
+  §7.2, Definition 7.2.1, module functors and module equivalences; §§7.11–7.12, module
+  functors and dual categories.
 
 Author: jcguu95@gmail.com; aided by Muse Spark and Codex.
 -/
@@ -339,6 +344,110 @@ variable (F G) (H : ModuleFunctor R C M M)
 
 /-- The inverse right unitor of module endofunctors has identity components. -/
 @[simp] theorem rightUnitor_inv_val : (ρ_ F).inv.val = F.toFunctor.leftUnitor.inv := (rfl)
+
+/-! ### Module equivalences
+
+A module equivalence is a module functor whose underlying functor is an equivalence of categories
+[EGNO, Definition 7.2.1]. Its inverse is again a module functor, with the lineators of
+`CategoryTheory.Equivalence.inverseLeftLinear`, and the unit and counit of the equivalence are
+isomorphisms of module functors. -/
+
+section Equivalence
+
+/-- The identity module functor is a module equivalence. -/
+instance : (id : ModuleFunctor R C M M).toFunctor.IsEquivalence :=
+  inferInstanceAs (𝟭 M).IsEquivalence
+
+/-- A composite of module equivalences is a module equivalence. -/
+instance (F : ModuleFunctor R C M N) (G : ModuleFunctor R C N P) [F.toFunctor.IsEquivalence]
+    [G.toFunctor.IsEquivalence] : (comp F G).toFunctor.IsEquivalence :=
+  inferInstanceAs (F.toFunctor ⋙ G.toFunctor).IsEquivalence
+
+variable (F : ModuleFunctor R C M N) [F.toFunctor.IsEquivalence]
+
+/-- The inverse of a module equivalence, as a module functor. Its lineators are those of
+`Equivalence.inverseLeftLinear` for `F.toFunctor.asEquivalence`. -/
+@[expose] def inv : ModuleFunctor R C N M :=
+  letI : F.toFunctor.asEquivalence.functor.Additive := F.isAdditive
+  letI : F.toFunctor.asEquivalence.functor.Linear R := F.isLinear
+  letI : F.toFunctor.asEquivalence.functor.LeftLinear C := F.leftLinear
+  { toFunctor := F.toFunctor.inv
+    isAdditive := inferInstanceAs F.toFunctor.asEquivalence.inverse.Additive
+    isLinear := inferInstanceAs (F.toFunctor.asEquivalence.inverse.Linear R)
+    leftLinear := F.toFunctor.asEquivalence.inverseLeftLinear C }
+
+/-- The underlying functor of the inverse of a module equivalence is the inverse functor. -/
+@[simp] theorem inv_toFunctor : F.inv.toFunctor = F.toFunctor.inv := (rfl)
+
+/-- The lax lineator of the inverse of a module equivalence `F` at `c` and `y` is the adjoint,
+under the unit of the equivalence, of the oplax lineator of `F` followed by the counit. -/
+theorem inv_μₗ (c : C) (y : N) :
+    Functor.LaxLeftLinear.μₗ F.inv.toFunctor c y =
+      F.toFunctor.asEquivalence.unit.app (c ⊙ₗ F.toFunctor.inv.obj y) ≫
+        F.toFunctor.inv.map (Functor.OplaxLeftLinear.δₗ F.toFunctor c (F.toFunctor.inv.obj y) ≫
+          c ⊴ₗ F.toFunctor.asEquivalence.counit.app y) :=
+  letI : F.toFunctor.asEquivalence.functor.LeftLinear C := F.leftLinear
+  F.toFunctor.asEquivalence.inverseLeftLinear_μₗ c y
+
+/-- The oplax lineator of the inverse of a module equivalence is obtained from the lax lineator
+of `F`, preceded by the inverse counit and followed by the inverse unit. -/
+theorem inv_δₗ (c : C) (y : N) :
+    Functor.OplaxLeftLinear.δₗ F.inv.toFunctor c y =
+      F.toFunctor.inv.map
+          (c ⊴ₗ F.toFunctor.asEquivalence.counitInv.app y ≫
+            Functor.LaxLeftLinear.μₗ F.toFunctor c (F.toFunctor.inv.obj y)) ≫
+        F.toFunctor.asEquivalence.unitInv.app (c ⊙ₗ F.toFunctor.inv.obj y) :=
+  letI : F.toFunctor.asEquivalence.functor.LeftLinear C := F.leftLinear
+  F.toFunctor.asEquivalence.inverseLeftLinear_δₗ c y
+
+/-- The inverse of a module equivalence is an equivalence of categories. -/
+instance : F.inv.toFunctor.IsEquivalence :=
+  inferInstanceAs F.toFunctor.inv.IsEquivalence
+
+/-- The unit of a module equivalence, as an isomorphism of module functors
+`id ≅ comp F F.inv`. -/
+def unitIso : id ≅ comp F F.inv :=
+  letI : F.toFunctor.asEquivalence.functor.LeftLinear C := F.leftLinear
+  letI := F.toFunctor.asEquivalence.inverseLeftLinear C
+  isoMk F.toFunctor.asEquivalence.unitIso
+    (F.toFunctor.asEquivalence.isLeftLinear_unit C)
+
+/-- The counit of a module equivalence, as an isomorphism of module functors
+`comp F.inv F ≅ id`. -/
+def counitIso : comp F.inv F ≅ id :=
+  letI : F.toFunctor.asEquivalence.functor.LeftLinear C := F.leftLinear
+  letI := F.toFunctor.asEquivalence.inverseLeftLinear C
+  isoMk F.toFunctor.asEquivalence.counitIso
+    (F.toFunctor.asEquivalence.isLeftLinear_counit C)
+
+/-- The unit isomorphism of a module equivalence is the unit of the underlying equivalence. -/
+@[simp] theorem unitIso_hom_val :
+    (unitIso F).hom.val = F.toFunctor.asEquivalence.unit := (rfl)
+
+/-- The inverse unit isomorphism of a module equivalence is the inverse unit of the underlying
+equivalence. -/
+@[simp] theorem unitIso_inv_val :
+    (unitIso F).inv.val = F.toFunctor.asEquivalence.unitInv := (rfl)
+
+/-- The counit isomorphism of a module equivalence is the counit of the underlying
+equivalence. -/
+@[simp] theorem counitIso_hom_val :
+    (counitIso F).hom.val = F.toFunctor.asEquivalence.counit := (rfl)
+
+/-- The inverse counit isomorphism of a module equivalence is the inverse counit of the
+underlying equivalence. -/
+@[simp] theorem counitIso_inv_val :
+    (counitIso F).inv.val = F.toFunctor.asEquivalence.counitInv := (rfl)
+
+/-- The triangle identity of a module equivalence: `F` applied to the unit, followed by the
+counit at `F x`, is the identity. -/
+@[reassoc]
+theorem map_unitIso_hom_val_app_comp_counitIso_hom_val_app (x : M) :
+    F.toFunctor.map ((unitIso F).hom.val.app x) ≫
+      (counitIso F).hom.val.app (F.toFunctor.obj x) = 𝟙 (F.toFunctor.obj x) :=
+  F.toFunctor.asEquivalence.functor_unit_comp x
+
+end Equivalence
 
 end ModuleFunctor
 end TauCeti
