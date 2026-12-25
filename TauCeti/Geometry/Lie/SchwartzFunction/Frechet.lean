@@ -15,8 +15,9 @@ import TauCeti.Topology.Algebra.Group.Metrizable
 # The space of Schwartz functions on a Lie group is a Fréchet space
 
 Let `G` be a finite-dimensional real Lie group with a height `H`. This file proves that the space
-of Schwartz functions relative to `H` is metrizable and complete. It is locally convex
-(`TauCeti.LieSchwartzFunction.instLocallyConvexSpace`), so it is a Fréchet space.
+of Schwartz functions relative to `H` is metrizable, and that it is complete if the model with
+corners `I` is boundaryless. It is locally convex
+(`TauCeti.LieSchwartzFunction.instLocallyConvexSpace`), so it is then a Fréchet space.
 
 Left and right differentiation are linear in the Lie algebra element, so the countably many
 seminorms along pairs of words in a basis of the Lie algebra define the topology
@@ -33,7 +34,7 @@ estimates pass to the pointwise limits.
 
 * `TauCeti.LieSchwartzFunction.withSeminorms_basis`: words in a basis define the topology.
 * `TauCeti.LieSchwartzFunction.instMetrizableSpace`: the space is metrizable.
-* `TauCeti.LieSchwartzFunction.instCompleteSpace`: the space is complete.
+* `TauCeti.LieSchwartzFunction.instCompleteSpace`: the space is complete if `I` is boundaryless.
 
 ## References
 
@@ -63,51 +64,55 @@ section Basis
 
 variable {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ (GroupLieAlgebra I G))
 
-omit [LieGroup I ∞ G] in
-/-- The derivative along a right-invariant field expands in a basis of the Lie algebra. -/
-private theorem frameDeriv_mulRightInvariantVectorField_eq_sum (X : GroupLieAlgebra I G)
-    (f : G → ℂ) (g : G) :
-    frameDeriv I mulRightInvariantVectorField X f g =
-      ∑ i, b.repr X i • frameDeriv I mulRightInvariantVectorField (b i) f g := by
-  have h := map_sum (AddMonoidHom.mk' (fun X : GroupLieAlgebra I G ↦
-    frameDeriv I mulRightInvariantVectorField X f g) fun X Y ↦ by
-      simp only [frameDeriv_apply, mulRightInvariantVectorField_add, Pi.add_apply, map_add])
-    (fun i ↦ b.repr X i • b i) Finset.univ
-  simp only [AddMonoidHom.mk'_apply, b.sum_repr] at h
-  rw [h]
-  simp only [frameDeriv_apply, mulRightInvariantVectorField_smul, Pi.smul_apply, map_smul]
-
-omit [LieGroup I ∞ G] in
-/-- The derivative along a left-invariant field expands in a basis of the Lie algebra. -/
-private theorem frameDeriv_mulInvariantVectorField_eq_sum (X : GroupLieAlgebra I G)
-    (f : G → ℂ) (g : G) :
-    frameDeriv I mulInvariantVectorField X f g =
-      ∑ i, b.repr X i • frameDeriv I mulInvariantVectorField (b i) f g := by
-  have h := map_sum (AddMonoidHom.mk' (fun X : GroupLieAlgebra I G ↦
-    frameDeriv I mulInvariantVectorField X f g) fun X Y ↦ by
-      simp only [frameDeriv_apply, mulInvariantVectorField_add, Pi.add_apply, map_add])
-    (fun i ↦ b.repr X i • b i) Finset.univ
-  simp only [AddMonoidHom.mk'_apply, b.sum_repr] at h
-  rw [h]
-  simp only [frameDeriv_apply, mulInvariantVectorField_smul, Pi.smul_apply, map_smul]
-
 /-- Left differentiation of Schwartz functions expands in a basis of the Lie algebra. -/
 theorem leftDeriv_eq_sum_basis [CompleteSpace E] (X : GroupLieAlgebra I G)
     (f : LieSchwartzFunction I H) : leftDeriv X f = ∑ i, b.repr X i • leftDeriv (b i) f := by
   refine toContMDiffMap_injective (ContMDiffMap.ext fun g ↦ ?_)
-  have h := frameDeriv_mulRightInvariantVectorField_eq_sum b X f g
-  rw [← coe_leftDeriv] at h
-  simp only [← coe_leftDeriv] at h
-  simpa using h
+  simpa using congrFun (frameDeriv_mulRightInvariantVectorField_eq_sum_basis b X f) g
 
 /-- Right differentiation of Schwartz functions expands in a basis of the Lie algebra. -/
 theorem rightDeriv_eq_sum_basis (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
     rightDeriv X f = ∑ i, b.repr X i • rightDeriv (b i) f := by
   refine toContMDiffMap_injective (ContMDiffMap.ext fun g ↦ ?_)
-  have h := frameDeriv_mulInvariantVectorField_eq_sum b X f g
-  rw [← coe_rightDeriv] at h
-  simp only [← coe_rightDeriv] at h
-  simpa using h
+  simpa using congrFun (frameDeriv_mulInvariantVectorField_eq_sum_basis b X f) g
+
+/-- One step in `exists_seminorm_le_basis`: if an operator `T` expands into operators `T' i`, and
+the seminorms of `T' i f` along words in the basis are seminorms of `f` along words in the basis,
+then a bound of the seminorms of `f` along `w`, `v` by seminorms along words in the basis gives such
+a bound of the seminorms of `T f`. -/
+private theorem exists_seminorm_le_basis_step
+    {w v w' v' : List (GroupLieAlgebra I G)} {x : ι → ℝ}
+    {σ : ι → List ι × List ι → List ι × List ι}
+    {T : LieSchwartzFunction I H → LieSchwartzFunction I H}
+    {T' : ι → LieSchwartzFunction I H → LieSchwartzFunction I H}
+    (hT : ∀ f, T f = ∑ i, x i • T' i f)
+    (hp : ∀ r f, seminorm r w' v' f = seminorm r w v (T f))
+    (hσ : ∀ r i (p : List ι × List ι) f, seminorm r (p.1.map b) (p.2.map b) (T' i f) =
+      seminorm r ((σ i p).1.map b) ((σ i p).2.map b) f)
+    (h : ∃ (s : Finset (List ι × List ι)) (C : ℝ), 0 ≤ C ∧
+      ∀ (r : ℕ) (f : LieSchwartzFunction I H),
+        seminorm r w v f ≤ C * ∑ p ∈ s, seminorm r (p.1.map b) (p.2.map b) f) :
+    ∃ (s : Finset (List ι × List ι)) (C : ℝ), 0 ≤ C ∧
+      ∀ (r : ℕ) (f : LieSchwartzFunction I H),
+        seminorm r w' v' f ≤ C * ∑ p ∈ s, seminorm r (p.1.map b) (p.2.map b) f := by
+  classical
+  obtain ⟨s, C, hC, hs⟩ := h
+  refine ⟨Finset.univ.biUnion fun i ↦ s.image (σ i), ∑ i, ‖x i‖ * (C * s.card),
+    Finset.sum_nonneg fun i _ ↦ by positivity, fun r f ↦ ?_⟩
+  rw [hp, hT, Finset.sum_mul]
+  refine (Finset.map_sum_le_sum (seminorm r w v) _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  have hx : seminorm r w v (x i • T' i f) = ‖x i‖ * seminorm r w v (T' i f) := by
+    rw [← Complex.coe_smul, map_smul_eq_mul, Complex.norm_real]
+  rw [hx, mul_assoc, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ((hs r _).trans (mul_le_mul_of_nonneg_left ?_ hC))
+    (norm_nonneg _)
+  rw [← nsmul_eq_mul]
+  refine Finset.sum_le_card_nsmul _ _ _ fun p hp' ↦ ?_
+  rw [hσ]
+  exact Finset.single_le_sum
+    (f := fun p : List ι × List ι ↦ seminorm r (p.1.map b) (p.2.map b) f)
+    (fun _ _ ↦ apply_nonneg _ _)
+    (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ i, Finset.mem_image_of_mem _ hp'⟩)
 
 variable [CompleteSpace E]
 
@@ -118,50 +123,18 @@ private theorem exists_seminorm_le_basis [Finite ι] (w v : List (GroupLieAlgebr
     ∃ (s : Finset (List ι × List ι)) (C : ℝ), 0 ≤ C ∧
       ∀ (r : ℕ) (f : LieSchwartzFunction I H),
         seminorm r w v f ≤ C * ∑ p ∈ s, seminorm r (p.1.map b) (p.2.map b) f := by
-  classical
   have := Fintype.ofFinite ι
-  -- If a derivative `T` expands into the `T i`, a bound of a seminorm `p` gives one of `p ∘ T`.
-  have step {w v w' v' : List (GroupLieAlgebra I G)} {x : ι → ℝ} {σ : ι → List ι × List ι →
-      List ι × List ι} {T : LieSchwartzFunction I H → LieSchwartzFunction I H}
-      {T' : ι → LieSchwartzFunction I H → LieSchwartzFunction I H}
-      (hT : ∀ f, T f = ∑ i, x i • T' i f)
-      (hp : ∀ r f, seminorm r w' v' f = seminorm r w v (T f))
-      (hσ : ∀ r i (p : List ι × List ι) f, seminorm r (p.1.map b) (p.2.map b) (T' i f) =
-        seminorm r ((σ i p).1.map b) ((σ i p).2.map b) f)
-      (h : ∃ (s : Finset (List ι × List ι)) (C : ℝ), 0 ≤ C ∧
-        ∀ (r : ℕ) (f : LieSchwartzFunction I H),
-          seminorm r w v f ≤ C * ∑ p ∈ s, seminorm r (p.1.map b) (p.2.map b) f) :
-      ∃ (s : Finset (List ι × List ι)) (C : ℝ), 0 ≤ C ∧
-        ∀ (r : ℕ) (f : LieSchwartzFunction I H),
-          seminorm r w' v' f ≤ C * ∑ p ∈ s, seminorm r (p.1.map b) (p.2.map b) f := by
-    obtain ⟨s, C, hC, hs⟩ := h
-    refine ⟨Finset.univ.biUnion fun i ↦ s.image (σ i), ∑ i, ‖x i‖ * (C * s.card),
-      Finset.sum_nonneg fun i _ ↦ by positivity, fun r f ↦ ?_⟩
-    rw [hp, hT, Finset.sum_mul]
-    refine (Finset.map_sum_le_sum (seminorm r w v) _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    have hx : seminorm r w v (x i • T' i f) = ‖x i‖ * seminorm r w v (T' i f) := by
-      rw [← Complex.coe_smul, map_smul_eq_mul, Complex.norm_real]
-    rw [hx, mul_assoc, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ((hs r _).trans (mul_le_mul_of_nonneg_left ?_ hC))
-      (norm_nonneg _)
-    rw [← nsmul_eq_mul]
-    refine Finset.sum_le_card_nsmul _ _ _ fun p hp' ↦ ?_
-    rw [hσ]
-    exact Finset.single_le_sum
-      (f := fun p : List ι × List ι ↦ seminorm r (p.1.map b) (p.2.map b) f)
-      (fun _ _ ↦ apply_nonneg _ _)
-      (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ i, Finset.mem_image_of_mem _ hp'⟩)
   induction w using List.reverseRecOn with
   | nil =>
     induction v using List.reverseRecOn with
     | nil => exact ⟨{([], [])}, 1, zero_le_one, fun r f ↦ by simp⟩
     | append_singleton v X ih =>
-      exact step (σ := fun i p ↦ (p.1, p.2 ++ [i])) (rightDeriv_eq_sum_basis b X)
-        (fun r f ↦ (seminorm_rightDeriv r _ _ X f).symm)
+      exact exists_seminorm_le_basis_step b (σ := fun i p ↦ (p.1, p.2 ++ [i]))
+        (rightDeriv_eq_sum_basis b X) (fun r f ↦ (seminorm_rightDeriv r _ _ X f).symm)
         (fun r i p f ↦ by simp [seminorm_rightDeriv]) ih
   | append_singleton w X ih =>
-    exact step (σ := fun i p ↦ (p.1 ++ [i], p.2)) (leftDeriv_eq_sum_basis b X)
-      (fun r f ↦ (seminorm_leftDeriv r _ _ X f).symm)
+    exact exists_seminorm_le_basis_step b (σ := fun i p ↦ (p.1 ++ [i], p.2))
+      (leftDeriv_eq_sum_basis b X) (fun r f ↦ (seminorm_leftDeriv r _ _ X f).symm)
       (fun r i p f ↦ by simp [seminorm_leftDeriv]) ih
 
 omit [Fintype ι] in
@@ -239,7 +212,8 @@ private theorem exists_isSmoothLimit [I.Boundaryless] (hu : CauchySeq u) :
         atTop (𝓝 (frameDerivWord I (fun j ↦ mulRightInvariantVectorField (b j)) w h g)) :=
     (hlim w {g} isCompact_singleton).tendsto_at (mem_singleton g)
   refine ⟨h, hh, fun g ↦ by simpa using hpt [] g, fun X g ↦ ?_⟩
-  simp only [frameDeriv_mulRightInvariantVectorField_eq_sum b X]
+  simp only [frameDeriv_mulRightInvariantVectorField_eq_sum_basis b X, Finset.sum_apply,
+    Pi.smul_apply]
   exact tendsto_finsetSum _ fun i _ ↦ (by simpa [frameDeriv_apply] using hpt [i] g :
     Tendsto (fun n ↦ frameDeriv I mulRightInvariantVectorField (b i) (u n) g) atTop
       (𝓝 (frameDeriv I mulRightInvariantVectorField (b i) h g))).const_smul _
@@ -285,12 +259,13 @@ private theorem IsSmoothLimit.tendsto_invariantDeriv [CompleteSpace E] [I.Bounda
     induction v using List.reverseRecOn generalizing u h with
     | nil => simpa using hh.tendsto g
     | append_singleton v X ih =>
-      simpa only [comp_apply, coe_rightDeriv, invariantDeriv_rightDeriv] using
-        ih ((LieSchwartzFunction.rightDeriv (H := H) X).uniformContinuous.comp_cauchySeq hu)
+      simpa only [comp_apply, coe_rightDeriv, invariantDeriv_frameDeriv_mulInvariantVectorField]
+        using ih ((LieSchwartzFunction.rightDeriv (H := H) X).uniformContinuous.comp_cauchySeq hu)
           (hh.rightDeriv hu X)
   | append_singleton w X ih =>
-    simpa only [comp_apply, coe_leftDeriv, invariantDeriv_leftDeriv (u _).contMDiff,
-      invariantDeriv_leftDeriv hh.contMDiff] using
+    simpa only [comp_apply, coe_leftDeriv,
+      invariantDeriv_frameDeriv_mulRightInvariantVectorField (u _).contMDiff,
+      invariantDeriv_frameDeriv_mulRightInvariantVectorField hh.contMDiff] using
       ih ((LieSchwartzFunction.leftDeriv (H := H) X).uniformContinuous.comp_cauchySeq hu)
         (hh.leftDeriv hu X)
 

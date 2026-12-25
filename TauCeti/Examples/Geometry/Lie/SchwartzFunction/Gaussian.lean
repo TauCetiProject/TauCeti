@@ -11,7 +11,6 @@ public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Geometry.Lie.SchwartzFunction.Basic
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Geometry.Lie.InvariantVectorField.Frame
 import TauCeti.Geometry.Lie.SchwartzFunction.Operations
 
 /-!
@@ -118,7 +117,7 @@ private theorem smoothRightDeriv_f (X : GroupLieAlgebra 𝓘(ℝ, ℝ) ℝˣ) (k
   simp only [ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_add, ContMDiffMap.coe_sub,
     Pi.add_apply, Pi.sub_apply, f_apply, Complex.ofRealCLM_apply]
   push_cast
-  rfl
+  ring
 
 private theorem smoothLeftDeriv_eq (X : GroupLieAlgebra 𝓘(ℝ, ℝ) ℝˣ)
     (φ : C^∞⟮𝓘(ℝ, ℝ), ℝˣ; 𝓘(ℝ, ℂ), ℂ⟯) : smoothLeftDeriv X φ = smoothRightDeriv X φ :=
@@ -134,11 +133,9 @@ private theorem exists_bound (k : ℤ) (r : ℕ) : ∃ C : ℝ, ∀ t : ℝˣ, h
     rw [← abs_mul, mul_inv_cancel₀ t.ne_zero, abs_one]
   have hsq : (t : ℝ) ^ (2 : ℤ) + (t : ℝ) ^ (-2 : ℤ) = s ^ 2 - 2 := by
     have h2 : (t : ℝ) ^ (-2 : ℤ) = |(t : ℝ)⁻¹| ^ 2 := by
-      rw [sq_abs, zpow_neg, inv_pow]
-      rfl
+      rw [sq_abs, zpow_neg, zpow_ofNat, inv_pow]
     have h1 : (t : ℝ) ^ (2 : ℤ) = |(t : ℝ)| ^ 2 := by
-      rw [sq_abs]
-      rfl
+      rw [sq_abs, zpow_ofNat]
     rw [h1, h2, hs]
     linear_combination -2 * ht
   have hk : |(t : ℝ) ^ k| ≤ (1 + s) ^ k.natAbs := by
@@ -211,8 +208,7 @@ theorem gaussian_apply (t : ℝˣ) :
     gaussian t = Real.exp (-Real.pi * ((t : ℝ) ^ 2 + ((t : ℝ) ^ 2)⁻¹)) := by
   have h : gaussian t = (F 0 t : ℂ) :=
     (congrFun (LieSchwartzFunction.coe_ofContMDiffMap _ (f_mem 0)) t).trans (f_apply 0 t)
-  rw [h, F, zpow_zero, one_mul, zpow_neg]
-  rfl
+  rw [h, F, zpow_zero, one_mul, zpow_neg, zpow_ofNat]
 
 /-- The Gaussian on `ℝˣ` does not have compact support: it vanishes nowhere, and `ℝˣ` is not
 compact. -/
@@ -227,7 +223,7 @@ theorem not_hasCompactSupport_gaussian : ¬ HasCompactSupport gaussian := fun h 
   rw [Units.val_mk0, Real.norm_of_nonneg (by positivity)] at h
   linarith [le_abs_self C]
 
-/-- The maximum of the Gaussian on `ℝˣ` is `exp (-2π)`. -/
+/-- The Gaussian on `ℝˣ` is bounded by `exp (-2π)`. -/
 theorem norm_gaussian_le (t : ℝˣ) : ‖gaussian t‖ ≤ Real.exp (-2 * Real.pi) := by
   rw [gaussian_apply, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
   have ht : 0 < (t : ℝ) ^ 2 := by

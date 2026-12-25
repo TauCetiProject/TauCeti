@@ -40,8 +40,12 @@ these are the derivatives `L(u) R(u') f` by monomials `u`, `u'` of the envelopin
   differentiation of a smooth function commute, `L_X (R_Y f) = R_Y (L_X f)`.
 * `TauCeti.frameDeriv_mulInvariantVectorField_lie`,
   `TauCeti.frameDeriv_mulRightInvariantVectorField_lie`: `X ↦ R_X` and `X ↦ -L_X` respect brackets.
-* `TauCeti.invariantDeriv_leftDeriv`, `TauCeti.invariantDeriv_rightDeriv`: the derivatives
-  `L_w R_v` of `L_X f` and `R_X f`.
+* `TauCeti.frameDeriv_mulInvariantVectorField_eq_sum_basis`,
+  `TauCeti.frameDeriv_mulRightInvariantVectorField_eq_sum_basis`: `R_X f` and `L_X f` are linear in
+  `X`, and expand in a basis of the Lie algebra.
+* `TauCeti.invariantDeriv_frameDeriv_mulRightInvariantVectorField`,
+  `TauCeti.invariantDeriv_frameDeriv_mulInvariantVectorField`: the derivatives `L_w R_v` of `L_X f`
+  and `R_X f`.
 * `TauCeti.invariantDeriv_comp_mul_right`:
   `L_w R_v (f (· y)) = (L_w R_{Ad(y⁻¹) v} f) (· y)`.
 * `TauCeti.invariantDeriv_comp_mul_left`:
@@ -64,6 +68,71 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+
+/-! ### Linearity in the Lie algebra element -/
+
+section Linear
+
+omit [LieGroup I ∞ G]
+
+/-- Right differentiation is additive in the Lie algebra element: `R_{X + Y} f = R_X f + R_Y f`. -/
+theorem frameDeriv_mulInvariantVectorField_add (X Y : GroupLieAlgebra I G) (f : G → F) :
+    frameDeriv I mulInvariantVectorField (X + Y) f =
+      frameDeriv I mulInvariantVectorField X f + frameDeriv I mulInvariantVectorField Y f :=
+  funext fun g ↦ by
+    simp only [Pi.add_apply, frameDeriv_apply, mulInvariantVectorField_add, map_add]
+
+/-- Right differentiation is homogeneous in the Lie algebra element: `R_{c X} f = c R_X f`. -/
+theorem frameDeriv_mulInvariantVectorField_smul (c : ℝ) (X : GroupLieAlgebra I G) (f : G → F) :
+    frameDeriv I mulInvariantVectorField (c • X) f = c • frameDeriv I mulInvariantVectorField X f :=
+  funext fun g ↦ by
+    simp only [Pi.smul_apply, frameDeriv_apply, mulInvariantVectorField_smul, map_smul]
+
+/-- Left differentiation is additive in the Lie algebra element: `L_{X + Y} f = L_X f + L_Y f`. -/
+theorem frameDeriv_mulRightInvariantVectorField_add (X Y : GroupLieAlgebra I G) (f : G → F) :
+    frameDeriv I mulRightInvariantVectorField (X + Y) f =
+      frameDeriv I mulRightInvariantVectorField X f +
+        frameDeriv I mulRightInvariantVectorField Y f :=
+  funext fun g ↦ by
+    simp only [Pi.add_apply, frameDeriv_apply, mulRightInvariantVectorField_add, map_add]
+
+/-- Left differentiation is homogeneous in the Lie algebra element: `L_{c X} f = c L_X f`. -/
+theorem frameDeriv_mulRightInvariantVectorField_smul (c : ℝ) (X : GroupLieAlgebra I G)
+    (f : G → F) :
+    frameDeriv I mulRightInvariantVectorField (c • X) f =
+      c • frameDeriv I mulRightInvariantVectorField X f :=
+  funext fun g ↦ by
+    simp only [Pi.smul_apply, frameDeriv_apply, mulRightInvariantVectorField_smul, map_smul]
+
+variable {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ (GroupLieAlgebra I G))
+
+/-- A linear family of functions on `G` indexed by the Lie algebra expands in a basis. -/
+private theorem eq_sum_basis_of_linear {D : GroupLieAlgebra I G → G → F}
+    (hadd : ∀ X Y, D (X + Y) = D X + D Y) (hsmul : ∀ (c : ℝ) X, D (c • X) = c • D X)
+    (X : GroupLieAlgebra I G) : D X = ∑ i, b.repr X i • D (b i) := by
+  let L : GroupLieAlgebra I G →ₗ[ℝ] G → F := { toFun := D, map_add' := hadd, map_smul' := hsmul }
+  have h := map_sum L (fun i ↦ b.repr X i • b i) Finset.univ
+  simp only [b.sum_repr, map_smul] at h
+  exact h
+
+/-- The right derivative `R_X f` expands in a basis of the Lie algebra. -/
+theorem frameDeriv_mulInvariantVectorField_eq_sum_basis (X : GroupLieAlgebra I G) (f : G → F) :
+    frameDeriv I mulInvariantVectorField X f =
+      ∑ i, b.repr X i • frameDeriv I mulInvariantVectorField (b i) f :=
+  eq_sum_basis_of_linear b (D := fun X ↦ frameDeriv I mulInvariantVectorField X f)
+    (fun X Y ↦ frameDeriv_mulInvariantVectorField_add X Y f)
+    (fun c X ↦ frameDeriv_mulInvariantVectorField_smul c X f) X
+
+/-- The left derivative `L_X f` expands in a basis of the Lie algebra. -/
+theorem frameDeriv_mulRightInvariantVectorField_eq_sum_basis (X : GroupLieAlgebra I G)
+    (f : G → F) :
+    frameDeriv I mulRightInvariantVectorField X f =
+      ∑ i, b.repr X i • frameDeriv I mulRightInvariantVectorField (b i) f :=
+  eq_sum_basis_of_linear b (D := fun X ↦ frameDeriv I mulRightInvariantVectorField X f)
+    (fun X Y ↦ frameDeriv_mulRightInvariantVectorField_add X Y f)
+    (fun c X ↦ frameDeriv_mulRightInvariantVectorField_smul c X f) X
+
+end Linear
 
 /-! ### Left and right differentiation commute -/
 
@@ -171,8 +240,8 @@ theorem invariantDeriv_cons_left (X : GroupLieAlgebra I G) (w v : List (GroupLie
 
 omit [LieGroup I ∞ G] in
 /-- The derivative `L_w R_v` of a right derivative `R_X f`. -/
-theorem invariantDeriv_rightDeriv (w v : List (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G)
-    (f : G → F) :
+theorem invariantDeriv_frameDeriv_mulInvariantVectorField (w v : List (GroupLieAlgebra I G))
+    (X : GroupLieAlgebra I G) (f : G → F) :
     invariantDeriv w v (frameDeriv I mulInvariantVectorField X f) =
       invariantDeriv w (v ++ [X]) f := by
   simp [invariantDeriv_def, frameDerivWord_append]
@@ -196,18 +265,18 @@ theorem _root_.ContMDiff.invariantDeriv : ContMDiff I 𝓘(ℝ, F) ∞ (invarian
 theorem invariantDeriv_add {f' : G → F} (hf' : ContMDiff I 𝓘(ℝ, F) ∞ f') :
     invariantDeriv w v (f + f') = invariantDeriv w v f + invariantDeriv w v f' := by
   have hL := contMDiff_mulInvariantVectorField_infty (I := I) (G := G)
-  rw [invariantDeriv_def, frameDerivWord_add hL v hf hf',
+  simp only [invariantDeriv_def]
+  rw [frameDerivWord_add hL v hf hf',
     frameDerivWord_add contMDiff_mulRightInvariantVectorField_infty w (hf.frameDerivWord hL v)
       (hf'.frameDerivWord hL v)]
-  rfl
 
 theorem invariantDeriv_sub {f' : G → F} (hf' : ContMDiff I 𝓘(ℝ, F) ∞ f') :
     invariantDeriv w v (f - f') = invariantDeriv w v f - invariantDeriv w v f' := by
   have hL := contMDiff_mulInvariantVectorField_infty (I := I) (G := G)
-  rw [invariantDeriv_def, frameDerivWord_sub hL v hf hf',
+  simp only [invariantDeriv_def]
+  rw [frameDerivWord_sub hL v hf hf',
     frameDerivWord_sub contMDiff_mulRightInvariantVectorField_infty w (hf.frameDerivWord hL v)
       (hf'.frameDerivWord hL v)]
-  rfl
 
 /-- Iterated invariant derivatives commute with postcomposition with a continuous linear map. -/
 theorem invariantDeriv_clm_comp (L : F →L[ℝ] F') :
@@ -256,7 +325,8 @@ theorem invariantDeriv_cons_right [CompleteSpace E] (Y : GroupLieAlgebra I G) :
     invariantDeriv_eq_frameDerivWord_frameDerivWord hf]
 
 /-- The derivative `L_w R_v` of a left derivative `L_X f`. -/
-theorem invariantDeriv_leftDeriv [CompleteSpace E] (X : GroupLieAlgebra I G) :
+theorem invariantDeriv_frameDeriv_mulRightInvariantVectorField [CompleteSpace E]
+    (X : GroupLieAlgebra I G) :
     invariantDeriv w v (frameDeriv I mulRightInvariantVectorField X f) =
       invariantDeriv (w ++ [X]) v f := by
   rw [invariantDeriv_eq_frameDerivWord_frameDerivWord

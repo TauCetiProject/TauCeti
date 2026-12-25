@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.EnvelopingAlgebra.Complex
+public import TauCeti.Geometry.Lie.InvariantVectorField.Smooth
 public import TauCeti.Geometry.Lie.SchwartzFunction.Basic
 
 /-!
@@ -66,6 +66,27 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace LieSchwartzFunction
 
+/-- The estimate behind the change of the height, translations and inversion. If the invariant
+derivatives of `T f` at `g` are invariant derivatives of `f` at `φ g`, and the height `H' g` is
+polynomially bounded by `H (φ g)`, then the Schwartz seminorms of `T f` relative to `H'` are bounded
+by continuous seminorms of `f`. -/
+private theorem exists_continuous_seminorm_of_comp
+    {T : LieSchwartzFunction I H → G → ℂ} {φ : G → G} {K : ℝ} {N : ℕ}
+    (hK : 0 ≤ K) (hH : ∀ g, H' g ≤ K * H (φ g) ^ N) {w v w' v' : List (GroupLieAlgebra I G)}
+    (hT : ∀ f g, invariantDeriv w v (T f) g = invariantDeriv w' v' f (φ g)) (r : ℕ) :
+    ∃ q : Seminorm ℂ (LieSchwartzFunction I H), Continuous q ∧
+      ∀ f g, H' g ^ r * ‖invariantDeriv w v (T f) g‖ ≤ q f := by
+  obtain ⟨q, hq, hle⟩ := exists_continuous_seminorm_ge (I := I) (H := H) (K ^ r) (N * r) w' v'
+  refine ⟨q, hq, fun f g ↦ le_trans ?_ (hle f)⟩
+  calc H' g ^ r * ‖invariantDeriv w v (T f) g‖
+      ≤ (K * H (φ g) ^ N) ^ r * ‖invariantDeriv w' v' f (φ g)‖ := by
+        rw [hT]
+        exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (H'.nonneg g) (hH g) r) (norm_nonneg _)
+    _ = K ^ r * (H (φ g) ^ (N * r) * ‖invariantDeriv w' v' f (φ g)‖) := by
+        rw [mul_pow, pow_mul, mul_assoc]
+    _ ≤ K ^ r * seminorm (N * r) w' v' f :=
+        mul_le_mul_of_nonneg_left (le_seminorm _ w' v' f _) (pow_nonneg hK r)
+
 /-! ### Independence of the height -/
 
 /-- If the height `H'` is polynomially dominated by `H`, then a Schwartz function relative to `H`
@@ -73,15 +94,8 @@ is one relative to `H'`, and this inclusion is continuous. -/
 def ofPolyLE (h : H'.PolyLE H) : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H' :=
   mkCLM (toContMDiffMap I H) fun r w v ↦ by
     obtain ⟨C, N, hC0, hC⟩ := h.exists_pos
-    obtain ⟨q, hq, hle⟩ := exists_continuous_seminorm_ge (I := I) (H := H) (C ^ r) (N * r) w v
-    refine ⟨q, hq, fun f g ↦ le_trans ?_ (hle f)⟩
-    calc H' g ^ r * ‖invariantDeriv w v f g‖
-        ≤ (C * H g ^ N) ^ r * ‖invariantDeriv w v f g‖ :=
-          mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (H'.nonneg g) (hC g) r) (norm_nonneg _)
-      _ = C ^ r * (H g ^ (N * r) * ‖invariantDeriv w v f g‖) := by
-          rw [mul_pow, pow_mul, mul_assoc]
-      _ ≤ C ^ r * seminorm (N * r) w v f :=
-          mul_le_mul_of_nonneg_left (le_seminorm _ w v f g) (pow_nonneg hC0.le r)
+    exact exists_continuous_seminorm_of_comp (φ := id) hC0.le hC
+      (fun f g ↦ by rw [coe_toContMDiffMap, id_eq]) r
 
 @[simp]
 theorem ofPolyLE_apply (h : H'.PolyLE H) (f : LieSchwartzFunction I H) (g : G) :
@@ -114,7 +128,8 @@ linear map. -/
 def rightDeriv (X : GroupLieAlgebra I G) : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H :=
   mkCLM (smoothRightDeriv X ∘ₗ toContMDiffMap I H) fun r w v ↦
     ⟨seminorm r w (v ++ [X]), continuous_seminorm _ _ _, fun f g ↦ by
-      simpa [invariantDeriv_rightDeriv] using le_seminorm r w (v ++ [X]) f g⟩
+      simpa [invariantDeriv_frameDeriv_mulInvariantVectorField] using
+        le_seminorm r w (v ++ [X]) f g⟩
 
 @[simp]
 theorem toContMDiffMap_rightDeriv (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
@@ -130,7 +145,7 @@ theorem coe_rightDeriv (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
 theorem seminorm_rightDeriv (r : ℕ) (w v : List (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G)
     (f : LieSchwartzFunction I H) :
     seminorm r w v (rightDeriv X f) = seminorm r w (v ++ [X]) f := by
-  simp only [seminorm_apply, coe_rightDeriv, invariantDeriv_rightDeriv]
+  simp only [seminorm_apply, coe_rightDeriv, invariantDeriv_frameDeriv_mulInvariantVectorField]
 
 /-- **A criterion for Schwartz functions.** If a set `S` of smooth functions is stable under left
 and right differentiation, and every function in `S` has bounded product with every power of the
@@ -165,7 +180,8 @@ linear map. -/
 def leftDeriv (X : GroupLieAlgebra I G) : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H :=
   mkCLM (smoothLeftDeriv X ∘ₗ toContMDiffMap I H) fun r w v ↦
     ⟨seminorm r (w ++ [X]) v, continuous_seminorm _ _ _, fun f g ↦ by
-      simpa [invariantDeriv_leftDeriv f.contMDiff] using le_seminorm r (w ++ [X]) v f g⟩
+      simpa [invariantDeriv_frameDeriv_mulRightInvariantVectorField f.contMDiff] using
+        le_seminorm r (w ++ [X]) v f g⟩
 
 @[simp]
 theorem toContMDiffMap_leftDeriv (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
@@ -181,7 +197,8 @@ theorem coe_leftDeriv (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
 theorem seminorm_leftDeriv (r : ℕ) (w v : List (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G)
     (f : LieSchwartzFunction I H) :
     seminorm r w v (leftDeriv X f) = seminorm r (w ++ [X]) v f := by
-  simp only [seminorm_apply, coe_leftDeriv, invariantDeriv_leftDeriv f.contMDiff]
+  simp only [seminorm_apply, coe_leftDeriv,
+    invariantDeriv_frameDeriv_mulRightInvariantVectorField f.contMDiff]
 
 /-- Left and right differentiation of Schwartz functions commute. -/
 theorem leftDeriv_rightDeriv (X Y : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
@@ -209,23 +226,12 @@ private theorem coe_compSmooth {φ : G → G} (hφ : ContMDiff I I ∞ φ)
 def rightTranslate (y : G) : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H :=
   mkCLM (compSmooth contMDiff_mul_right) fun r w v ↦ by
     obtain ⟨C, hC0, hC⟩ := H.exists_mul_le
-    let v' := v.map (adjointContinuousLinearMap (I := I) y⁻¹)
-    obtain ⟨q, hq, hle⟩ :=
-      exists_continuous_seminorm_ge (I := I) (H := H) ((C * H y⁻¹) ^ r) r w v'
-    refine ⟨q, hq, fun f g ↦ le_trans ?_ (hle f)⟩
-    have h := congrFun (invariantDeriv_comp_mul_right f.contMDiff w v y) g
-    have hg : H g ≤ C * H y⁻¹ * H (g * y) := by
-      simpa [mul_assoc, mul_comm (H y⁻¹)] using hC (g * y) y⁻¹
+    refine exists_continuous_seminorm_of_comp (φ := (· * y)) (K := C * H y⁻¹) (N := 1)
+      (w' := w) (v' := v.map (adjointContinuousLinearMap (I := I) y⁻¹))
+      (mul_nonneg hC0.le (H.nonneg _))
+      (fun g ↦ by simpa [mul_assoc, mul_comm (H y⁻¹)] using hC (g * y) y⁻¹) (fun f g ↦ ?_) r
     rw [coe_compSmooth]
-    calc H g ^ r * ‖invariantDeriv w v (fun x ↦ f (x * y)) g‖
-        ≤ (C * H y⁻¹ * H (g * y)) ^ r * ‖invariantDeriv w v' f (g * y)‖ := by
-          rw [h]
-          exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (H.nonneg g) hg r) (norm_nonneg _)
-      _ = (C * H y⁻¹) ^ r * (H (g * y) ^ r * ‖invariantDeriv w v' f (g * y)‖) := by
-          rw [mul_pow, mul_assoc]
-      _ ≤ (C * H y⁻¹) ^ r * seminorm r w v' f :=
-          mul_le_mul_of_nonneg_left (le_seminorm r w v' f _)
-            (pow_nonneg (mul_nonneg hC0.le (H.nonneg _)) r)
+    exact congrFun (invariantDeriv_comp_mul_right f.contMDiff w v y) g
 
 @[simp]
 theorem rightTranslate_apply (y : G) (f : LieSchwartzFunction I H) (g : G) :
@@ -244,22 +250,12 @@ theorem rightTranslate_mul (x y : G) (f : LieSchwartzFunction I H) :
 def leftTranslate (y : G) : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H :=
   mkCLM (compSmooth contMDiff_mul_left) fun r w v ↦ by
     obtain ⟨C, hC0, hC⟩ := H.exists_mul_le
-    let w' := w.map (adjointContinuousLinearMap (I := I) y⁻¹)
-    obtain ⟨q, hq, hle⟩ := exists_continuous_seminorm_ge (I := I) (H := H) ((C * H y) ^ r) r w' v
-    refine ⟨q, hq, fun f g ↦ le_trans ?_ (hle f)⟩
-    have h := congrFun (invariantDeriv_comp_mul_left f.contMDiff w v y⁻¹) g
-    have hg : H g ≤ C * H y * H (y⁻¹ * g) := by
-      simpa [mul_assoc] using hC y (y⁻¹ * g)
+    refine exists_continuous_seminorm_of_comp (φ := (y⁻¹ * ·)) (K := C * H y) (N := 1)
+      (w' := w.map (adjointContinuousLinearMap (I := I) y⁻¹)) (v' := v)
+      (mul_nonneg hC0.le (H.nonneg _))
+      (fun g ↦ by simpa [mul_assoc] using hC y (y⁻¹ * g)) (fun f g ↦ ?_) r
     rw [coe_compSmooth]
-    calc H g ^ r * ‖invariantDeriv w v (fun x ↦ f (y⁻¹ * x)) g‖
-        ≤ (C * H y * H (y⁻¹ * g)) ^ r * ‖invariantDeriv w' v f (y⁻¹ * g)‖ := by
-          rw [h]
-          exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (H.nonneg g) hg r) (norm_nonneg _)
-      _ = (C * H y) ^ r * (H (y⁻¹ * g) ^ r * ‖invariantDeriv w' v f (y⁻¹ * g)‖) := by
-          rw [mul_pow, mul_assoc]
-      _ ≤ (C * H y) ^ r * seminorm r w' v f :=
-          mul_le_mul_of_nonneg_left (le_seminorm r w' v f _)
-            (pow_nonneg (mul_nonneg hC0.le (H.nonneg _)) r)
+    exact congrFun (invariantDeriv_comp_mul_left f.contMDiff w v y⁻¹) g
 
 @[simp]
 theorem leftTranslate_apply (y : G) (f : LieSchwartzFunction I H) (g : G) :
@@ -309,21 +305,11 @@ variable [CompleteSpace E]
 def inversion : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H :=
   mkCLM (compSmooth (contMDiff_inv I ∞)) fun r w v ↦ by
     obtain ⟨C, N, hC0, hC⟩ := H.exists_inv_le
-    let w' := v.map (-·)
-    let v' := w.map (-·)
-    obtain ⟨q, hq, hle⟩ := exists_continuous_seminorm_ge (I := I) (H := H) (C ^ r) (N * r) w' v'
-    refine ⟨q, hq, fun f g ↦ le_trans ?_ (hle f)⟩
-    have h := congrFun (invariantDeriv_comp_inv f.contMDiff w v) g
-    have hg : H g ≤ C * H g⁻¹ ^ N := by simpa using hC g⁻¹
+    refine exists_continuous_seminorm_of_comp (φ := (·⁻¹))
+      (w' := v.map (-·)) (v' := w.map (-·)) hC0.le
+      (fun g ↦ by simpa using hC g⁻¹) (fun f g ↦ ?_) r
     rw [coe_compSmooth]
-    calc H g ^ r * ‖invariantDeriv w v (fun x ↦ f x⁻¹) g‖
-        ≤ (C * H g⁻¹ ^ N) ^ r * ‖invariantDeriv w' v' f g⁻¹‖ := by
-          rw [h]
-          exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (H.nonneg g) hg r) (norm_nonneg _)
-      _ = C ^ r * (H g⁻¹ ^ (N * r) * ‖invariantDeriv w' v' f g⁻¹‖) := by
-          rw [mul_pow, pow_mul, mul_assoc]
-      _ ≤ C ^ r * seminorm (N * r) w' v' f :=
-          mul_le_mul_of_nonneg_left (le_seminorm _ w' v' f _) (pow_nonneg hC0.le r)
+    exact congrFun (invariantDeriv_comp_inv f.contMDiff w v) g
 
 @[simp]
 theorem inversion_apply (f : LieSchwartzFunction I H) (g : G) : inversion f g = f g⁻¹ := by

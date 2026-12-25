@@ -52,40 +52,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   {H : GroupHeight G}
 
-namespace LieTestFunction
-
-/-- Iterated left differentiation of test functions is the iterated derivative along
-right-invariant vector fields. -/
-theorem coe_leftDerivWord (w : List (GroupLieAlgebra I G)) (a : LieTestFunction I G) :
-    ⇑(leftDerivWord w a) = frameDerivWord I mulRightInvariantVectorField w a := by
-  simpa using coe_leftDerivWord_map id w a
-
-/-- Iterated right differentiation is continuous on the fixed-support space of a compact set. -/
-theorem FixedSupport.exists_clm_frameDerivWord_mulInvariantVectorField [FiniteDimensional ℝ E]
-    {C : Set G} (hC : IsCompact C) (v : List (GroupLieAlgebra I G)) :
-    ∃ T : FixedSupport I G C →L[ℂ] FixedSupport I G C, ∀ a, ⇑(inclusion I G C (T a)) =
-      frameDerivWord I mulInvariantVectorField v (inclusion I G C a) := by
-  induction v with
-  | nil => exact ⟨.id ℂ _, fun a ↦ by simp⟩
-  | cons X v ih =>
-    obtain ⟨T, hT⟩ := ih
-    refine ⟨(FixedSupport.rightDeriv hC X).comp T, fun a ↦ funext fun g ↦ ?_⟩
-    rw [ContinuousLinearMap.comp_apply, inclusion_rightDeriv, rightDeriv_apply, hT,
-      frameDerivWord_cons, frameDeriv_apply]
-
-/-- The inclusion of the test functions into the smooth functions, a linear map. -/
-private def toContMDiffMapₗ : LieTestFunction I G →ₗ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ where
-  toFun a := a.toContMDiffMap
-  map_add' a b := ContMDiffMap.ext fun g ↦ by simp
-  map_smul' c a := ContMDiffMap.ext fun g ↦ by simp
-
-omit [Group G] [LieGroup I ∞ G] in
-private theorem toContMDiffMapₗ_apply (a : LieTestFunction I G) :
-    toContMDiffMapₗ a = a.toContMDiffMap :=
-  rfl
-
-end LieTestFunction
-
 open LieTestFunction
 
 namespace LieSchwartzFunction
@@ -109,8 +75,7 @@ def ofFixedSupport {C : Set G} (hC : IsCompact C) :
           leftDerivWord w (FixedSupport.inclusion I G C (T a)) := by
         rw [coe_leftDerivWord, hT, invariantDeriv_def]
       have h0 : 0 ≤ ((B ^ r).toNNReal • p) a := apply_nonneg _ _
-      rw [LinearMap.comp_apply, toContMDiffMapₗ_apply,
-    LieTestFunction.coe_toContMDiffMap]
+      rw [LinearMap.comp_apply, toContMDiffMapₗ_apply, LieTestFunction.coe_toContMDiffMap]
       by_cases hg : g ∈ C
       · have hH : H g ^ r ≤ B ^ r :=
           pow_le_pow_left₀ (H.nonneg g) (hB (mem_image_of_mem H hg)) r

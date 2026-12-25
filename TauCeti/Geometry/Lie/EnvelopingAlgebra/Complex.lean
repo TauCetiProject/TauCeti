@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import TauCeti.Algebra.Lie.BaseChange.Hom
-public import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
-public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
+public import TauCeti.Geometry.Lie.InvariantVectorField.Smooth
 
 /-!
 # The complexified enveloping algebra acting on complex smooth functions of a Lie group
@@ -31,8 +30,6 @@ functions, on both sides, and are stated for the tangent space at the identity.
 
 ## Main definitions
 
-* `TauCeti.smoothLeftDeriv X`, `TauCeti.smoothRightDeriv X`: left and right differentiation as
-  `ℂ`-linear operators on complex smooth functions.
 * `TauCeti.leftEnvelopingAction`, `TauCeti.rightEnvelopingAction`: the actions of `U(ℂ ⊗ 𝔤)`.
 
 ## Main results
@@ -53,54 +50,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
 
-/-- The derivative along a smooth vector field of a family, as a `ℂ`-linear operator on complex
-smooth functions. -/
-private def smoothFrameDeriv {ι : Type*} (V : ι → Π g : G, TangentSpace I g)
-    (hV : ∀ j, ContMDiff I I.tangent ∞ (fun g ↦ (V j g : TangentBundle I G))) (j : ι) :
-    C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ where
-  toFun f := ⟨frameDeriv I V j f, f.contMDiff.frameDeriv hV j⟩
-  map_add' f f' := ContMDiffMap.coe_injective <|
-    frameDeriv_add V j (f.contMDiff.mdifferentiable (by simp))
-      (f'.contMDiff.mdifferentiable (by simp))
-  map_smul' c f :=
-    let Df : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := ⟨frameDeriv I V j f, f.contMDiff.frameDeriv hV j⟩
-    ContMDiffMap.coe_injective <|
-      (congrArg (frameDeriv I V j) (ContMDiffMap.coe_complex_smul c f)).trans <|
-        (frameDeriv_const_smul V j c (f.contMDiff.mdifferentiable (by simp))).trans
-          (ContMDiffMap.coe_complex_smul c Df).symm
-
-/-- Left differentiation `L_X f (g) = d/dt|₀ f (exp(tX) g)` as a `ℂ`-linear operator on complex
-smooth functions. -/
-def smoothLeftDeriv (X : GroupLieAlgebra I G) :
-    C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  smoothFrameDeriv mulRightInvariantVectorField contMDiff_mulRightInvariantVectorField_infty X
-
-@[simp]
-theorem coe_smoothLeftDeriv (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ⇑(smoothLeftDeriv X f) = frameDeriv I mulRightInvariantVectorField X f :=
-  (rfl)
-
-/-- Right differentiation `R_X f (g) = d/dt|₀ f (g exp(tX))` as a `ℂ`-linear operator on complex
-smooth functions. -/
-def smoothRightDeriv (X : GroupLieAlgebra I G) :
-    C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  smoothFrameDeriv mulInvariantVectorField contMDiff_mulInvariantVectorField_infty X
-
-@[simp]
-theorem coe_smoothRightDeriv (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ⇑(smoothRightDeriv X f) = frameDeriv I mulInvariantVectorField X f :=
-  (rfl)
-
-/-- Left and right differentiation commute. -/
-theorem smoothLeftDeriv_smoothRightDeriv [CompleteSpace E] (X Y : GroupLieAlgebra I G)
-    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    smoothLeftDeriv X (smoothRightDeriv Y f) = smoothRightDeriv Y (smoothLeftDeriv X f) :=
-  ContMDiffMap.coe_injective <| by
-    simpa only [coe_smoothLeftDeriv, coe_smoothRightDeriv] using
-      frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y f.contMDiff
-
-/-! ### The actions of the enveloping algebra -/
-
 variable [CompleteSpace E]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -117,16 +66,15 @@ private def leftDerivLieHom :
   toFun X := -smoothLeftDeriv X
   map_add' X Y := by
     ext f g
-    simp [frameDeriv_apply, mulRightInvariantVectorField_add, add_comm]
+    simp [frameDeriv_mulRightInvariantVectorField_add, add_comm]
   map_smul' c X := by
     ext f g
-    simp [frameDeriv_apply, mulRightInvariantVectorField_smul]
+    simp [frameDeriv_mulRightInvariantVectorField_smul]
   map_lie' {X Y} := by
     refine LinearMap.ext fun f ↦ ContMDiffMap.coe_injective ?_
     have h := frameDeriv_mulRightInvariantVectorField_lie X Y f.contMDiff
     funext g
     have hg := congrFun h g
-    simp only [LieRing.of_associative_ring_bracket]
     simpa [LieRing.of_associative_ring_bracket] using congrArg Neg.neg hg
 
 variable (I G) in
@@ -137,10 +85,10 @@ private def rightDerivLieHom :
   toFun X := smoothRightDeriv X
   map_add' X Y := by
     ext f g
-    simp [frameDeriv_apply, mulInvariantVectorField_add]
+    simp [frameDeriv_mulInvariantVectorField_add]
   map_smul' c X := by
     ext f g
-    simp [frameDeriv_apply, mulInvariantVectorField_smul]
+    simp [frameDeriv_mulInvariantVectorField_smul]
   map_lie' {X Y} := by
     refine LinearMap.ext fun f ↦ ContMDiffMap.coe_injective ?_
     simpa [LieRing.of_associative_ring_bracket] using
@@ -162,12 +110,14 @@ def rightEnvelopingAction :
       Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
   UniversalEnvelopingAlgebra.lift ℂ ((rightDerivLieHom I G).liftBaseChange ℂ)
 
+/-- The left action of a generator `c ⊗ X` is `-c L_X`. -/
 theorem leftEnvelopingAction_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
     leftEnvelopingAction I G (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) =
       -(c • smoothLeftDeriv X) := by
   rw [leftEnvelopingAction, UniversalEnvelopingAlgebra.lift_ι_apply, LieHom.liftBaseChange_tmul]
   exact smul_neg c (smoothLeftDeriv X)
 
+/-- The right action of a generator `c ⊗ X` is `c R_X`. -/
 theorem rightEnvelopingAction_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
     rightEnvelopingAction I G (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) =
       c • smoothRightDeriv X := by

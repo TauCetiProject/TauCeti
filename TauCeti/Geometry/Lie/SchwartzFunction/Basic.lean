@@ -23,8 +23,7 @@ words `w`, `v` in `𝔤`, the function `H g ^ r * ‖L_w R_v f g‖` is bounded,
 seminorms `f ↦ sup_g H g ^ r * ‖L_w R_v f g‖` (`TauCeti.LieSchwartzFunction.seminorm`).
 
 This is the archimedean stage of the space of rapidly decreasing functions on the adelic points of a
-reductive group. For a noncompact semisimple group it is smaller than Harish-Chandra's Schwartz
-space, which only asks for decay relative to the square-integrable functions.
+reductive group.
 
 The seminorms are indexed by pairs of words in `𝔤` rather than by pairs of elements of the
 enveloping algebra; `TauCeti.Geometry.Lie.SchwartzFunction.Enveloping` proves that both families

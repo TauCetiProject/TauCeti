@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.EnvelopingAlgebra.Complex
-public import TauCeti.Geometry.Lie.SchwartzFunction.Basic
+public import TauCeti.Geometry.Lie.SchwartzFunction.Operations
 import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
-import TauCeti.Geometry.Lie.SchwartzFunction.Operations
 
 /-!
 # The enveloping algebra acting on Schwartz functions
@@ -157,6 +156,32 @@ theorem toContMDiffMap_rightEnveloping
       rightEnvelopingAction I G u (toContMDiffMap I H f) :=
   toContMDiffMap_restrictHom _ _ u f
 
+@[simp]
+theorem coe_leftEnveloping
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
+    ⇑(leftEnveloping I H u f) = leftEnvelopingAction I G u (toContMDiffMap I H f) := by
+  rw [← coe_toContMDiffMap, toContMDiffMap_leftEnveloping]
+
+@[simp]
+theorem coe_rightEnveloping
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
+    ⇑(rightEnveloping I H u f) = rightEnvelopingAction I G u (toContMDiffMap I H f) := by
+  rw [← coe_toContMDiffMap, toContMDiffMap_rightEnveloping]
+
+/-- The left action of a generator `c ⊗ X` on Schwartz functions is `-c L_X`. -/
+theorem leftEnveloping_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
+    leftEnveloping I H (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) = -(c • leftDeriv X) :=
+  ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
+    rw [toContMDiffMap_leftEnveloping, leftEnvelopingAction_ι_tmul]
+    simp
+
+/-- The right action of a generator `c ⊗ X` on Schwartz functions is `c R_X`. -/
+theorem rightEnveloping_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
+    rightEnveloping I H (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) = c • rightDeriv X :=
+  ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
+    rw [toContMDiffMap_rightEnveloping, rightEnvelopingAction_ι_tmul]
+    simp
+
 /-! ### The seminorms of pairs of elements of the enveloping algebra -/
 
 /-- The seminorm `f ↦ sup_g H g ^ r * ‖L(u) R(u') f g‖` of an exponent `r` and two elements `u`,
@@ -171,10 +196,9 @@ theorem envelopingSeminorm_apply (r : ℕ)
     (f : LieSchwartzFunction I H) :
     envelopingSeminorm r u u' f = ⨆ g, H g ^ r * ‖leftEnvelopingAction I G u
       (rightEnvelopingAction I G u' (toContMDiffMap I H f)) g‖ := by
-  rw [← toContMDiffMap_rightEnveloping, ← toContMDiffMap_leftEnveloping, envelopingSeminorm,
-    Seminorm.comp_apply, seminorm_apply]
-  simp only [invariantDeriv_nil_nil, coe_toContMDiffMap]
-  rfl
+  rw [envelopingSeminorm, Seminorm.comp_apply, seminorm_apply]
+  simp only [invariantDeriv_nil_nil, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+    coe_leftEnveloping, toContMDiffMap_rightEnveloping]
 
 theorem continuous_envelopingSeminorm (r : ℕ)
     (u u' : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :

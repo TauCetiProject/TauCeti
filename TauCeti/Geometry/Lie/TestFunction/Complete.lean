@@ -69,6 +69,12 @@ theorem coe_leftDerivWord_map {ι : Type*} (b : ι → GroupLieAlgebra I G) (w :
     rw [List.map_cons, leftDerivWord_cons, LinearMap.comp_apply, leftDeriv_apply, ih,
       frameDerivWord_cons, frameDeriv_apply]
 
+/-- Iterated left differentiation of test functions is the iterated derivative along
+right-invariant vector fields. -/
+theorem coe_leftDerivWord (w : List (GroupLieAlgebra I G)) (a : LieTestFunction I G) :
+    ⇑(leftDerivWord w a) = frameDerivWord I mulRightInvariantVectorField w a := by
+  simpa using coe_leftDerivWord_map id w a
+
 namespace FixedSupport
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] {C : Set G}
