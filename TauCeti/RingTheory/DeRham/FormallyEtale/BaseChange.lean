@@ -34,8 +34,10 @@ theorem isBaseChange_pullbackTowerLinear [Algebra.FormallyEtale B C] (n : ℕ) :
     IsBaseChange C (pullbackTowerLinear A B C n) :=
   .of_equiv ((exteriorPower.baseChangeEquiv B Ω[B⁄A] C n).trans
     ((tensorKaehlerEquivOfFormallyEtale A B C).exteriorPower n)) fun ω ↦ by
+      have h : (tensorKaehlerEquivOfFormallyEtale A B C).toLinearMap = mapBaseChange A B C :=
+        LinearMap.ext fun x ↦ tensorKaehlerEquivOfFormallyEtale_apply A B C x
       rw [LinearEquiv.trans_apply, ← LinearEquiv.coe_toLinearMap,
-        LinearEquiv.exteriorPower_toLinearMap, pullbackTowerLinear_apply]
+        LinearEquiv.exteriorPower_toLinearMap, h, pullbackTowerLinear_apply]
       exact exteriorPower_map_mapBaseChange_baseChangeEquiv C ω
 
 /-- **Differential forms commute with localization.** -/
