@@ -101,14 +101,14 @@ private theorem IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_
   set D := Complex.equivRealProdCLM.symm ⁻¹' truncation T
   have hD : IsCompact D := isCompact_preimage_truncation T
   have hDS : D ⊆ thricePuncturedSphereReal := preimage_truncation_subset_thricePuncturedSphereReal T
-  have hKv (v : ℂ) (z : ℝ × ℝ) (hz : z ∈ D) (x : M) :=
+  have hKv (v : ℂ) (z : ℝ × ℝ) (hz : z ∈ D) (x : M) (_ : x ∈ univ) :=
     (contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt hK v).contMDiffAt
       ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds
         (mk_mem_prod (hDS hz) (mem_univ x)))
   -- The structures are uniformly tame and the Hamiltonian vector fields bounded over `S_T`.
   obtain ⟨c, hc, B, hJc, hB⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD
-    (fun α ↦ (hJ α).mono (prod_mono hDS subset_rfl)) (fun z hz ↦ hJt z (hDS hz)) (hKv 1)
-    (hKv Complex.I) he₁
+    isCompact_univ (fun α _ ↦ (hJ α).mono (prod_mono hDS subset_rfl))
+    (fun z hz x _ ↦ hJt z (hDS hz) x) (hKv 1) (hKv Complex.I) he₁
   obtain ⟨A, hA₀, hA⟩ := hω.exists_forall_norm_apply_mfderiv_le_floerEnergyDensity hφ he₁ hV
     (fun x ↦ heV (mem_image_of_mem e (hKW (mem_univ x)))) (hr.of_le (by simp))
     (fun x ↦ hre x (hKW (mem_univ x))) hc B
@@ -121,7 +121,8 @@ private theorem IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_
     hRc.measurableSet hRc.measure_lt_top.ne
     (hRT.trans hDS) hA₀ (fun z hz ↦ hA ((hu.contMDiffAt
         (isOpen_thricePuncturedSphereReal.mem_nhds (hDS (hRT hz)))).mdifferentiableAt one_ne_zero)
-          (hJc z (hRT hz) (u z)) (hB z (hRT hz) _).1 (hB z (hRT hz) _).2
+          (hJc z (hRT hz) (u z) (mem_univ _)) (hB z (hRT hz) _ (mem_univ _)).1
+          (hB z (hRT hz) _ (mem_univ _)).2
           (hfl z (hDS (hRT hz)))) hE).trans ?_
   gcongr
   exact hD.measure_lt_top.ne
