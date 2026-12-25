@@ -39,7 +39,8 @@ and a unit entry is the outer product of a column and a rescaled row through tha
 A scalar acting on the right factor of an outer product `vecMulVec (Pi.single i 1) v` may be pulled
 out to the left without any commutativity, since the left factor has entries `0` and `1` only.
 
-Transposing a product of rectangular matrices and passing to the opposite ring reverses the
+The transpose of a product reverses the factors over any ring once the entries of the two factors
+commute. Transposing a product of rectangular matrices and passing to the opposite ring reverses the
 factors, intertwines `mulVec` with `vecMul`, and commutes with entrywise ring homomorphisms;
 transposition with `MulOpposite.op` and with `MulOpposite.unop` are mutually inverse.
 
@@ -84,6 +85,9 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   relevant rows of the left factor vanish off the inner subtype.
 * `Matrix.submatrix_val_pow_of_forall`: the diagonal block of a power on a set of indices that no
   nonzero entry leaves is the power of the diagonal block.
+* `Matrix.submatrix_mul_mul_eq_of_submatrix_eq_one`: multiplying on both sides by matrices whose
+  columns `f b` are those of the identity keeps the columns `f b` of a matrix supported there on
+  the range of `f`.
 * `Matrix.eq_of_mul_apply_ne_zero`: a product of degree-preserving matrices is degree-preserving.
 * `Matrix.eq_of_one_apply_ne_zero`: the identity matrix is degree-preserving.
 * `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul`: if `D₁ * X = X * D₂` and `D₂ * Y = Y * D₃`, then
@@ -100,6 +104,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.vecMulVec_apply_mul_vecMulVec_apply`: the `2 × 2` minors of an outer product vanish.
 * `Matrix.eq_vecMulVec_of_isUnit_apply`: conversely, a matrix with vanishing `2 × 2` minors and a
   unit entry `A i j` is the outer product of its column `j` and its row `i` divided by `A i j`.
+* `Matrix.transpose_mul_of_commute`: `(M * N)ᵀ = Nᵀ * Mᵀ` over a noncommutative ring, when the
+  entries of `M` commute with those of `N`.
 * `Matrix.transpose_mul_map_op`, `Matrix.transpose_mul_map_unop`, `Matrix.op_comp_mulVec`,
   `Matrix.transpose_map_op_map_ringHom_op`: transposing a product and passing to or from the
   opposite ring reverses the factors, intertwines `mulVec` with `vecMul`, and commutes with
@@ -132,6 +138,14 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   across `Jᵀ * G * J = G'` with `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`.
 * `Matrix.mul_transpose_mul_mul_eq_smul_one`: gives the cleared left inverse
   `K * Fᵀ * (G * J) = c • 1` from `Gᵀ = G`, `K * J = 1`, and `G * F = c • 1`.
+
+## References
+
+`Matrix.submatrix_mul_mul_eq_of_submatrix_eq_one` is adapted from a step of
+`New.Filling.translateByClassReps_mem_besselS` in
+`src/New/Spanning/Unfolding/SquareExpansion.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -403,6 +417,15 @@ section MulOpposite
 
 variable {α m n p : Type*}
 
+/-- The transpose of a product is the product of the transposes in the reverse order whenever each
+entry of the first factor commutes with the entries of the second that it is multiplied with. Over
+a commutative ring this is `Matrix.transpose_mul`. -/
+theorem transpose_mul_of_commute [Mul α] [AddCommMonoid α] [Fintype n] {M : Matrix m n α}
+    {N : Matrix n p α} (h : ∀ i j k, Commute (M i j) (N j k)) : (M * N)ᵀ = Nᵀ * Mᵀ := by
+  ext i k
+  simp only [transpose_apply, Matrix.mul_apply]
+  exact Finset.sum_congr rfl fun j _ ↦ (h k j i).eq
+
 /-- Transposing a matrix and passing to the opposite ring, then transposing back and returning to
 the ring, gives the original matrix. -/
 @[simp]
@@ -560,6 +583,26 @@ theorem mulVec_eq_self_of_forall {w : n → R}
   · rw [hk, mul_zero, mul_zero]
   · rw [h k hk i]
 
+/-- Let the columns `f b` of `A` and `P` be those of the identity, and let the columns `f b` of `M`
+vanish off the range of `f`. Then `A * M * P` has the same columns `f b` as `M`. -/
+theorem submatrix_mul_mul_eq_of_submatrix_eq_one {ι : Type*} {M P : Matrix n n R} {f : ι → n}
+    (hA : A.submatrix id f = (1 : Matrix n n R).submatrix id f)
+    (hP : P.submatrix id f = (1 : Matrix n n R).submatrix id f)
+    (hM : ∀ k b, M k (f b) ≠ 0 → k ∈ Set.range f) :
+    (A * M * P).submatrix id f = M.submatrix id f := by
+  -- Right multiplication by `P` keeps the columns `f b`.
+  rw [submatrix_mul _ _ id id f Function.bijective_id, hP,
+    ← submatrix_mul _ _ id id f Function.bijective_id, Matrix.mul_one]
+  -- The column `f b` of `M` is supported on the range of `f`, where `A` agrees with the identity.
+  refine Matrix.ext fun k b ↦ ?_
+  have h_fix : A *ᵥ M.col (f b) = M.col (f b) := mulVec_eq_self_of_forall fun j hj i ↦ by
+    rw [col_apply] at hj
+    obtain ⟨c, rfl⟩ := hM j b hj
+    have h := Matrix.ext_iff.mpr hA i c
+    rwa [submatrix_apply, submatrix_apply, id_eq] at h
+  rw [submatrix_apply, submatrix_apply, id_eq, ← col_apply (A * M) (f b) k, col_mul_eq_mulVec_col,
+    h_fix, col_apply]
+
 /-- A matrix fixes the basis vector `e_j` exactly when its column `j` is that of the identity
 matrix. -/
 theorem mulVec_single_one_eq_single_one_iff {j : n} :
@@ -622,5 +665,14 @@ theorem smul_sub_mul_mul {R n k p r : Type*} [CommRing R] [Fintype n] [Fintype k
     (X : Matrix p n R) (V : Matrix k r R) (E A : Matrix n k R) (s : R) :
     s • (X * E * V) - X * A * V = X * (s • E - A) * V := by
   simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul]
+
+/-- If `B * B' = 1`, then entrywise mapping by `f` gives
+`(X * B.map f - Y) * B'.map f = X - Y * B'.map f`. -/
+theorem _root_.RingHom.mul_map_sub_mul_map_cancel {K L α β γ : Type*}
+    [NonAssocSemiring K] [Ring L] [Fintype β] [Fintype γ] [DecidableEq β]
+    (f : K →+* L) {B : Matrix β γ K} {B' : Matrix γ β K} (hB : B * B' = 1)
+    (X : Matrix α β L) (Y : Matrix α γ L) :
+    (X * B.map f - Y) * B'.map f = X - Y * B'.map f := by
+  rw [Matrix.sub_mul, Matrix.mul_assoc, Matrix.map_mul_map_eq_one _ f hB, Matrix.mul_one]
 
 end Matrix

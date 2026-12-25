@@ -74,6 +74,11 @@ theorem normOneWeightCharacter_def (Φ : CMType E) (e : InfinitePlace E → ℤ)
     Φ.normOneWeightCharacter (e - f) = Φ.normOneWeightCharacter e / Φ.normOneWeightCharacter f := by
   simp only [normOneWeightCharacter_def, map_sub, GlobalNumberFields.normOneWeightCharacter_sub]
 
+/-- Scaling a weight by `n` raises its character to the `n`-th power for a fixed CM type. -/
+@[simp↓] theorem normOneWeightCharacter_zsmul (Φ : CMType E) (n : ℤ) (e : InfinitePlace E → ℤ) :
+    Φ.normOneWeightCharacter (n • e) = Φ.normOneWeightCharacter e ^ n := by
+  simp only [normOneWeightCharacter_def, map_zsmul, GlobalNumberFields.normOneWeightCharacter_zsmul]
+
 /-- The complex value of the weight character is the product of the powers of the coordinates
 read through the completion embeddings of the CM type. -/
 theorem coe_normOneWeightCharacter_apply (Φ : CMType E) (e : InfinitePlace E → ℤ) (x : U) :
@@ -95,6 +100,13 @@ theorem coe_normOneWeightCharacter_apply (Φ : CMType E) (e : InfinitePlace E �
         simp only [weightToDefault_apply, Φ.completionEmbedding_def, ite_eq_right hw,
           RingHom.comp_apply, Circle.coe_zpow, ← inv_zpow']
         exact congrArg (· ^ e w) hcoord
+
+/-- The weight character is trivial on a norm-one idele with trivial infinite coordinates. -/
+theorem normOneWeightCharacter_apply_of_ideleInfiniteCoord_eq_one (Φ : CMType E)
+    (e : InfinitePlace E → ℤ) {x : U} (hx : ∀ w : InfinitePlace E, w.ideleInfiniteCoord x.val = 1) :
+    Φ.normOneWeightCharacter e x = 1 := by
+  rw [← Circle.coe_eq_one, coe_normOneWeightCharacter_apply]
+  simp only [hx, Units.val_one, map_one, one_zpow, Finset.prod_const_one]
 
 /-- At a principal norm-one idele, the weight character is the product of the powers of the
 images of the global element under the embeddings of the CM type. -/

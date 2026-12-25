@@ -66,6 +66,9 @@ index wants the one-element half collapsed to the factor itself.
 **Shearing one coordinate by another.** For a right-invariant measure on an additive group,
 `x ↦ Function.update x j (x j - x i)` with `i ≠ j` preserves the product of copies of it: in the
 splitting at `j` it is a skew product whose fibre maps are translations.
+Followed by the splitting at `i`, the shear of `i` by `j` gives the relative coordinates
+`MeasurableEquiv.piSplitAtSub`, `x ↦ (x i - x j, x restricted to the indices other than i)`,
+which carry the product of copies of `μ` to `μ` times the product over the other indices.
 Shearing two coordinates `j` and `k` by a third coordinate `i` bounds the measure of the
 assignments whose coordinates `j` and `k` lie in a set `S` relative to the coordinate `i` by the
 measure of a box.
@@ -104,6 +107,10 @@ instance for `Measure.pi`. Likewise a finite product of measures that are each z
 probability measure is zero or a probability measure. The factors `Fin.tail μ i = μ i.succ` of
 the tail of a family of σ-finite or probability measures are again σ-finite or probability
 measures.
+
+**Finite products.** If a finite product of nonzero measures is finite, then every factor is finite,
+for arbitrary factors. This is the converse of Mathlib's instance that a finite product of finite
+measures is finite.
 
 **Boxes without σ-finiteness.** A finite product measure gives a box `Set.univ.pi s` at most the
 product of the measures of its sides, for arbitrary factors and sides. Mathlib's
@@ -150,6 +157,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   points of a pair is measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
   preserving;
+* `TauCeti.measurePreserving_flip`: exchanging the two arguments of a function of two finite
+  arguments is measure preserving;
 * `TauCeti.measurePreserving_pi_fiberwise` — applying measure-preserving maps to disjoint fibres
   gives the product of their laws;
 * `TauCeti.measurePreserving_eval_pair` — reading off two distinct coordinates is measure
@@ -165,9 +174,14 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `TauCeti.pi_sub_mem_sub_mem_le` — the assignments whose coordinates `j` and `k` lie in a set `S`
   relative to the coordinate `i` and all of whose values lie in `K` have measure at most
   `μ K ^ (card ι - 2) * μ S ^ 2`;
+* `TauCeti.map_update_prod_pi_update`, `TauCeti.measurePreserving_update_prod_pi_update` —
+  overwriting one coordinate by an independent draw from another σ-finite measure replaces the
+  factor at that coordinate, and scales the product measure by the total mass of the old factor;
 * `TauCeti.map_update_prod_pi`, `TauCeti.measurePreserving_update_prod_pi` — a one-coordinate
   refresh scales the product measure by the total mass of the refreshed factor, and so is measure
   preserving for a probability factor;
+* `TauCeti.measurePreserving_update_eval_swap` — exchanging a coordinate with an independent copy
+  preserves the law of the pair;
 * `TauCeti.measurePreserving_update_update` — the two-coordinate refresh is measure
   preserving;
 * `TauCeti.measurable_piecewise_snd_fst` — reading the coordinates in a set `s` from the second
@@ -196,10 +210,14 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_finsetSum` — a product of finite sums of measures is the sum of the
   products of the summands;
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
+* `MeasureTheory.Measure.pi_dirac` — a finite product of Dirac measures is the Dirac measure at
+  the tuple of points;
 * `MeasureTheory.Measure.pi_mono` — the product measure is monotone in its factors, with no
   σ-finiteness assumption;
 * `MeasureTheory.Measure.pi_eq_zero_of_eq_zero` — a product measure with a zero factor is zero,
   with no σ-finiteness assumption;
+* `MeasureTheory.Measure.isFiniteMeasure_of_pi` — the factors of a finite product of nonzero
+  measures are finite, with no σ-finiteness assumption;
 * `MeasureTheory.Measure.restrict_pi_pi_of_measurableSet` — the restriction of a product measure
   to a box with measurable sides is the product of the restrictions, with no σ-finiteness
   assumption;
@@ -459,6 +477,21 @@ theorem measurePreserving_curry {ι κ α : Type*} [Fintype ι] [Fintype κ]
   exact (Equiv.piCongrLeft_symm_apply (fun _ : ι × κ ↦ α)
     (Equiv.sigmaEquivProd ι κ) z ⟨i, j⟩).symm
 
+/-- Exchanging the two arguments of a function of two finite arguments (`flip`) preserves the
+product measures, for σ-finite measures depending on both arguments. -/
+theorem measurePreserving_flip {ι κ α : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace α]
+    (μ : ι → κ → Measure α) [∀ i j, SigmaFinite (μ i j)] :
+    MeasurePreserving (flip : (ι → κ → α) → κ → ι → α) (Measure.pi fun i ↦ Measure.pi (μ i))
+      (Measure.pi fun j ↦ Measure.pi fun i ↦ μ i j) := by
+  convert (measurePreserving_curry (ι := κ) (κ := ι) fun j i ↦ μ i j).comp
+    (((measurePreserving_piCongrLeft (fun p : ι × κ ↦ μ p.1 p.2) (Equiv.prodComm κ ι)).symm _).comp
+      ((measurePreserving_curry μ).symm _)) using 1
+  ext f k i
+  simp only [Function.comp_apply, MeasurableEquiv.coe_curry, MeasurableEquiv.coe_curry_symm,
+    MeasurableEquiv.piCongrLeft, MeasurableEquiv.symm_mk, MeasurableEquiv.coe_mk,
+    Equiv.piCongrLeft_symm_apply, Function.curry_apply, Equiv.prodComm_apply, Prod.swap_prod_mk,
+    Function.uncurry_apply_pair, flip]
+
 /-- Applying a measure-preserving map to each fibre of a finite coordinate map gives the product
 of the fibre laws. The coordinate measures and the fibre laws need only be σ-finite. -/
 theorem measurePreserving_pi_fiberwise {ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -580,6 +613,20 @@ theorem measurePreserving_update_sub {β : Type*} [MeasurableSpace β] [AddGroup
     simp [e]
   · simp [e, hl, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ l hl]
 
+/-- **Relative coordinates preserve a product of copies of a right-invariant measure**: for
+distinct `i` and `j`, `MeasurableEquiv.piSplitAtSub` pushes `Measure.pi fun _ ↦ μ` forward to
+`μ ⊗ Measure.pi fun _ : {k // k ≠ i} ↦ μ`. -/
+theorem measurePreserving_piSplitAtSub {β : Type*} [MeasurableSpace β] [AddGroup β]
+    [MeasurableAdd₂ β] [MeasurableSub₂ β] (μ : Measure β) [SigmaFinite μ]
+    [μ.IsAddRightInvariant] {i j : ι} (hij : i ≠ j) :
+    MeasurePreserving (MeasurableEquiv.piSplitAtSub hij) (Measure.pi fun _ ↦ μ)
+      (μ.prod (Measure.pi fun _ : {k // k ≠ i} ↦ μ)) := by
+  convert (measurePreserving_piSplitAt (fun _ : ι ↦ μ) i).comp
+    (measurePreserving_update_sub μ hij.symm) using 1
+  funext x
+  refine Prod.ext (by simp) (funext fun k ↦ ?_)
+  simp [update_of_ne k.property]
+
 omit [DecidableEq ι] in
 /-- **Two coordinates near a third.** In a product of copies of a right-invariant measure, the
 assignments with all values in `K` whose coordinates `j` and `k` differ from the coordinate `i` by
@@ -620,39 +667,85 @@ theorem pi_sub_mem_sub_mem_le {β : Type*} [MeasurableSpace β] [AddGroup β] [M
       simp only [Measure.pi_pi, box, apply_ite μ, Finset.prod_ite, Finset.prod_const, hcard,
         hcard', mul_comm]
 
+/-- **Replacing one coordinate.** Overwriting the `i`-th coordinate of a product sample by an
+independent draw from a σ-finite measure `ν` pushes `Measure.pi μ ⊗ ν` forward to `μ i univ` times
+the product measure whose `i`-th factor is `ν` and whose other factors are those of `μ`: the
+discarded old coordinate contributes its total mass, which may be infinite. -/
+theorem map_update_prod_pi_update (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι)
+    (ν : Measure (α i)) [SigmaFinite ν] :
+    Measure.map (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2) ((Measure.pi μ).prod ν) =
+      μ i Set.univ • Measure.pi (Function.update μ i ν) := by
+  let e := MeasurableEquiv.piSplitAt i α
+  let rest := Measure.pi fun j : {j // j ≠ i} => μ j
+  have (j : ι) : SigmaFinite (update μ i ν j) :=
+    (forall_update_iff μ fun _ m ↦ SigmaFinite m).2 ⟨inferInstance, fun _ _ ↦ inferInstance⟩ j
+  have hfun : (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2) =
+      (e.symm ∘ Prod.swap) ∘ Prod.map (Prod.snd ∘ e) id := by
+    ext1 ⟨x, b⟩
+    conv_lhs => rw [← e.symm_apply_apply x]
+    exact MeasurableEquiv.update_piSplitAt_symm i (e x) b
+  -- First split off the old coordinate and discard it, which leaves its total mass as a factor.
+  have hdrop : MeasurePreserving (Prod.snd ∘ e) (Measure.pi μ) (μ i Set.univ • rest) :=
+    MeasurePreserving.comp ⟨measurable_snd, Measure.map_snd_prod⟩ (measurePreserving_piSplitAt μ i)
+  have hkeep : MeasurePreserving (Prod.map (Prod.snd ∘ e) id) ((Measure.pi μ).prod ν)
+      (μ i Set.univ • rest.prod ν) := by
+    simpa only [Measure.prod_smul_left] using hdrop.prod (MeasurePreserving.id ν)
+  -- Then insert the new coordinate.
+  have hsplit : MeasurePreserving e (Measure.pi (update μ i ν)) (ν.prod rest) := by
+    have hrest : (fun j : {j // j ≠ i} => update μ i ν j) = fun j : {j // j ≠ i} => μ j :=
+      funext fun j => update_of_ne j.property _ _
+    simpa only [update_self, hrest] using measurePreserving_piSplitAt (update μ i ν) i
+  have hinsert : MeasurePreserving (e.symm ∘ Prod.swap) (rest.prod ν) (Measure.pi (update μ i ν)) :=
+    (hsplit.symm e).comp Measure.measurePreserving_swap
+  rw [hfun]
+  exact ((hinsert.smul_measure (μ i Set.univ)).comp hkeep).map_eq
+
 /-- **Resampling one coordinate.** Overwriting the `i`-th coordinate of a product sample by an
 independent draw from `μ i` pushes `Measure.pi μ ⊗ μ i` forward to `μ i univ • Measure.pi μ`: the
 discarded old coordinate contributes its total mass, which may be infinite. -/
 theorem map_update_prod_pi (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι) :
     Measure.map (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2)
       ((Measure.pi μ).prod (μ i)) = μ i Set.univ • Measure.pi μ := by
-  -- The refresh splits off the old coordinate, discards it and inserts the new one.
-  let e := MeasurableEquiv.piSplitAt i α
-  have hsplit := measurePreserving_piSplitAt μ i
-  have hfun : (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2) =
-      e.symm ∘ Prod.swap ∘ Prod.map Prod.snd id ∘ Prod.map e id := by
-    ext1 ⟨x, b⟩
-    conv_lhs => rw [← e.symm_apply_apply x]
-    exact MeasurableEquiv.update_piSplitAt_symm i (e x) b
-  have hdrop : MeasurePreserving (Prod.snd : α i × (∀ j : {j // j ≠ i}, α j) → _)
-      ((μ i).prod (Measure.pi fun j : {j // j ≠ i} => μ j))
-      (μ i Set.univ • Measure.pi fun j : {j // j ≠ i} => μ j) :=
-    ⟨measurable_snd, Measure.map_snd_prod⟩
-  rw [hfun, ← Measure.map_map e.symm.measurable (by fun_prop),
-    ← Measure.map_map measurable_swap (by fun_prop),
-    ← Measure.map_map (measurable_snd.prodMap measurable_id) (e.measurable.prodMap measurable_id),
-    (hsplit.prod (MeasurePreserving.id (μ i))).map_eq,
-    (hdrop.prod (MeasurePreserving.id (μ i))).map_eq, Measure.prod_smul_left, Measure.map_smul,
-    Measure.prod_swap, Measure.map_smul, (MeasurePreserving.symm e hsplit).map_eq]
-  exacts [e.symm.measurable.aemeasurable, measurable_swap.aemeasurable]
+  rw [map_update_prod_pi_update, update_eq_self]
+
+/-- Overwriting the probability coordinate `i` of a sample of `Measure.pi μ` by an independent draw
+from `ν` gives a sample of the product measure whose `i`-th factor is `ν` and whose other factors
+are those of `μ`. -/
+theorem measurePreserving_update_prod_pi_update (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (i : ι) [IsProbabilityMeasure (μ i)] (ν : Measure (α i)) [SigmaFinite ν] :
+    MeasurePreserving (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2)
+      ((Measure.pi μ).prod ν) (Measure.pi (Function.update μ i ν)) :=
+  ⟨measurable_update', by rw [map_update_prod_pi_update, measure_univ, one_smul]⟩
 
 /-- Resampling one probability coordinate of a product sample from an independent draw of that
 coordinate's law preserves the product measure. -/
 theorem measurePreserving_update_prod_pi (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
     (i : ι) [IsProbabilityMeasure (μ i)] :
     MeasurePreserving (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2)
-      ((Measure.pi μ).prod (μ i)) (Measure.pi μ) :=
-  ⟨measurable_update', by rw [map_update_prod_pi, measure_univ, one_smul]⟩
+      ((Measure.pi μ).prod (μ i)) (Measure.pi μ) := by
+  simpa only [update_eq_self] using measurePreserving_update_prod_pi_update μ i (μ i)
+
+/-- **Exchanging a coordinate with an independent copy preserves the law.** Over a finite product
+of σ-finite measures, the exchange `(x, z) ↦ (update x i z, x i)` preserves
+`Measure.pi μ ⊗ μ i`. -/
+theorem measurePreserving_update_eval_swap (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (i : ι) :
+    MeasurePreserving (fun q : (∀ j, α j) × α i => (Function.update q.1 i q.2, q.1 i))
+      ((Measure.pi μ).prod (μ i)) ((Measure.pi μ).prod (μ i)) := by
+  -- Split off the `i`-th coordinate, `x = (a, r)`, and exchange `a` with `z`.
+  let e := MeasurableEquiv.piSplitAt i α
+  have hsplit := measurePreserving_piSplitAt μ i
+  have hfun : (fun q : (∀ j, α j) × α i => (Function.update q.1 i q.2, q.1 i)) =
+      Prod.map e.symm id ∘ Prod.map Prod.swap id ∘ Prod.swap ∘ MeasurableEquiv.prodAssoc ∘
+        Prod.map e id := by
+    ext1 ⟨x, b⟩
+    conv_lhs => rw [← e.symm_apply_apply x]
+    simp [e, MeasurableEquiv.prodAssoc]
+  rw [hfun]
+  exact ((MeasurePreserving.symm e hsplit).prod (MeasurePreserving.id (μ i))).comp
+    (((Measure.measurePreserving_swap.prod (MeasurePreserving.id (μ i))).comp
+      Measure.measurePreserving_swap).comp
+      ((measurePreserving_prodAssoc _ _ _).comp (hsplit.prod (MeasurePreserving.id (μ i)))))
 
 /-- Overwriting the coordinates `a` and `b` of a product-distributed assignment by an independent
 pair leaves the product law unchanged. The coordinates need not be distinct: for `a = b` the second
@@ -954,6 +1047,16 @@ theorem pi_smul {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
   refine pi_eq fun s _ ↦ ?_
   simp only [pi_pi, coe_nnreal_smul_apply, Finset.prod_mul_distrib, ENNReal.ofNNReal_finsetProd]
 
+/-- The finite product of Dirac measures at `a i` is the Dirac measure at `a`. -/
+@[simp]
+theorem pi_dirac {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (a : ∀ i, α i) :
+    (Measure.pi fun i ↦ Measure.dirac (a i)) = Measure.dirac a := by
+  refine pi_eq fun s hs ↦ ?_
+  classical
+  simp [dirac_apply' _ (.univ_pi hs), fun i ↦ dirac_apply' (a i) (hs i), Set.indicator,
+    Finset.prod_boole]
+
 /-- **Monotonicity of a product measure in its factors.** If `μ i ≤ ν i` for every `i`, then
 `Measure.pi μ ≤ Measure.pi ν`, for arbitrary factors: both sides come from Mathlib's outer
 measure `MeasureTheory.OuterMeasure.pi`, the largest outer measure bounded on boxes by the
@@ -974,6 +1077,48 @@ theorem pi_eq_zero_of_eq_zero {ι : Type*} [Fintype ι] {α : ι → Type*}
   rw [← measure_univ_eq_zero, ← Set.pi_univ univ]
   refine le_antisymm ((pi_pi_le _ _).trans_eq ?_) bot_le
   exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk])
+
+/-- **The factors of a finite product measure are finite.** If `Measure.pi μ` is a finite measure
+and no factor is zero, then every factor `μ i` is finite, for arbitrary factors. A zero factor has
+to be excluded, since it makes the product zero whatever the other factors are. -/
+theorem isFiniteMeasure_of_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, NeZero (μ i)]
+    [IsFiniteMeasure (Measure.pi μ)] (i : ι) : IsFiniteMeasure (μ i) := by
+  classical
+  have hprod {a : ι → ℝ≥0∞} (h0 : ∀ i, a i ≠ 0) (h : ∏ i, a i ≠ ∞) (i : ι) : a i ≠ ∞ :=
+    fun hi ↦ h (WithTop.prod_eq_top (Finset.mem_univ i) hi fun j _ ↦ h0 j)
+  -- The space is covered by countably many sets `t n`, the product of whose projections is finite.
+  obtain ⟨t, ht, hsum⟩ : ∃ t : ℕ → Set (∀ i, α i), univ ⊆ ⋃ n, t n ∧
+      ∑' n, ⨆ _ : (t n).Nonempty, piPremeasure (fun i ↦ (μ i).toOuterMeasure) (t n) < ∞ := by
+    have h := measure_lt_top (Measure.pi μ) univ
+    rw [Measure.pi, toMeasure_apply _ _ .univ, OuterMeasure.pi, OuterMeasure.boundedBy_apply] at h
+    simpa only [iInf_lt_iff, exists_prop] using h
+  have hfin {n : ℕ} (hn : (t n).Nonempty) (h0 : ∀ i, μ i (eval i '' t n) ≠ 0) (i : ι) :
+      μ i (eval i '' t n) ≠ ∞ := by
+    refine hprod h0 (ne_top_of_le_ne_top hsum.ne ?_) i
+    refine le_trans ?_ (le_tsum _ n)
+    simp only [hn, iSup_pos, piPremeasure, Measure.coe_toOuterMeasure, le_refl]
+  -- The point `x` avoids every null projection.
+  have hx (i : ι) : ∃ x : α i, ∀ n, x ∈ eval i '' t n → μ i (eval i '' t n) ≠ 0 := by
+    by_contra! h
+    refine NeZero.ne (μ i) (measure_univ_eq_zero.1 (measure_mono_null (fun x _ ↦ ?_)
+      ((measure_biUnion_null_iff (to_countable {n | μ i (eval i '' t n) = 0})).2 fun _ hn ↦ hn)))
+    obtain ⟨n, hn, h0⟩ := h x
+    exact mem_biUnion h0 hn
+  choose x hx using hx
+  -- Moving `x` along the coordinate `i` covers `α i` by projections of finite measure.
+  have (i : ι) : SigmaFinite (μ i) := by
+    refine sigmaFinite_of_countable (S := {s | μ i s ≠ ∞} ∩ range fun n ↦ eval i '' t n)
+      ((countable_range _).mono inter_subset_right) (fun s hs ↦ hs.1.lt_top)
+      (eq_univ_of_forall fun y ↦ ?_)
+    obtain ⟨n, hn⟩ := mem_iUnion.1 (ht (mem_univ (update x i y)))
+    refine ⟨_, ⟨fun htop ↦ ?_, n, rfl⟩, _, hn, update_self i y x⟩
+    refine hfin ⟨_, hn⟩ (fun j ↦ ?_) i htop
+    obtain rfl | hj := eq_or_ne j i
+    · exact htop ▸ ENNReal.top_ne_zero
+    · exact hx j n ⟨_, hn, update_of_ne hj y x⟩
+  refine ⟨(hprod (fun i ↦ (measure_univ_ne_zero.2 (NeZero.ne (μ i)))) ?_ i).lt_top⟩
+  exact Measure.pi_univ μ ▸ measure_ne_top (Measure.pi μ) univ
 
 /-- **Restricting a product measure to a box.** For arbitrary factors and measurable sides `s i`,
 the restriction of `Measure.pi μ` to the box `univ.pi s` is the product of the restrictions of the

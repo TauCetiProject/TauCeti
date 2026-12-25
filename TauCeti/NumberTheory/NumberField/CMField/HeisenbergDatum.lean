@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.HeisenbergModel.SkewHermitian
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.Algebra.Star.SelfAdjoint
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -61,12 +62,16 @@ is the datum `ψ_f (½ j α (conj α) · y* x)` on `𝔸_f^n`.
   the skew-adjoint adeles (see `TauCeti.NumberTheory.NumberField.CMField.AddChar`).
 * `TauCeti.isLocallyConstant_finiteHeisenbergDatum`: the finite datum is jointly locally constant.
 * `TauCeti.finiteHeisenbergDatum_smul_smul`: the finite datum in finite coordinates.
+* `TauCeti.adelicSplitEquiv_adelicUncurry`: joining adelic `n′ × n₁` and `n′ × n₂` matrices along
+  `e : n₁ ⊕ n₂ ≃ n` gives the matrix with their columns side by side, reindexed along `e`.
 * `TauCeti.adelicHeisenbergDatum_adelicSplitEquiv`: if `e` carries the signs `s` to `s₁` followed
   by `s₂`, the adelic datum of `s` along the splitting is the product of those of `s₁` and `s₂`.
 * `TauCeti.adelicHeisenbergDatum_adelicMulVec_eq_one`,
   `TauCeti.adelicHeisenbergDatum_adelicMulVec`: for adelic matrices `M`, `N` with
   `N_∞* diag(s) M_∞ = 0` and `N_f* M_f = 0`, the datum `β_s(M u, N v)` is `1`; if instead
   `N_∞* diag(s) M_∞ = diag(σ)` and `N_f* M_f = 1`, it is `β_σ(u, v)`.
+* `TauCeti.adelicHeisenbergDatum_adelicUncurry_mul_eq_one`: the datum of the signs
+  `(i, k) ↦ s′_i s₀_k` is trivial on adelic matrices `X a` and `X b` through an isotropic `X`.
 
 ## Provenance
 
@@ -74,7 +79,11 @@ The adelic Heisenberg datum corresponds to `New.adelicHeisenberg` in grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/Weil/Construction/WeilData.lean`. The construction here, through the Heisenberg datum of
 a skew-hermitian matrix and the conjugation invariance of the standard characters, was written
-independently.
+independently. The trivial datum along isotropic directions is used for the periodicity of the
+terms in `New.Exchange.hasSum_constTermAt` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the
+community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from grh-lean).
 
 ## References
 
@@ -224,6 +233,20 @@ theorem adelicSplitEquiv_symm_apply (x : (n → InfiniteAdeleRing E) × (n → �
       ((x.1 ∘ e ∘ Sum.inl, x.2 ∘ e ∘ Sum.inl), (x.1 ∘ e ∘ Sum.inr, x.2 ∘ e ∘ Sum.inr)) :=
   (rfl)
 
+/-- Joining adelic `n′ × n₁` and `n′ × n₂` matrices, read as vectors, along
+`(n′ × n₁) ⊕ (n′ × n₂) ≃ n′ × (n₁ ⊕ n₂) ≃ n′ × n` for `e : n₁ ⊕ n₂ ≃ n` gives the vector of the
+matrix with their columns side by side, reindexed along `e`. -/
+theorem adelicSplitEquiv_adelicUncurry {n' : Type*}
+    (A : Matrix n' n₁ (InfiniteAdeleRing E) × Matrix n' n₁ 𝔸ᶠ[E])
+    (C : Matrix n' n₂ (InfiniteAdeleRing E) × Matrix n' n₂ 𝔸ᶠ[E]) :
+    adelicSplitEquiv E ((Equiv.prodSumDistrib n' n₁ n₂).symm.trans
+        ((Equiv.refl n').prodCongr e))
+        (adelicUncurry E n' n₁ A, adelicUncurry E n' n₂ C) =
+      adelicUncurry E n' n ((fromCols A.1 C.1).submatrix id e.symm,
+        (fromCols A.2 C.2).submatrix id e.symm) := by
+  ext q <;> obtain ⟨i, j⟩ := q <;> obtain ⟨j | j, rfl⟩ := e.surjective j <;>
+    simp [adelicUncurry_apply, Matrix.vec]
+
 end Equiv
 
 variable [Fintype n] [Fintype n₁] [Fintype n₂] [DecidableEq n] [DecidableEq n₁] [DecidableEq n₂]
@@ -306,5 +329,30 @@ theorem adelicHeisenbergDatum_adelicMulVec_conjTranspose_inv (c : E) (hc : c ∈
   · simp [← conjTranspose_mul]
 
 end MulVec
+
+section Uncurry
+
+open scoped Kronecker
+
+variable {n₀ n' p : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype n'] [DecidableEq n'] [Fintype p]
+  {s₀ : n₀ → ℤˣ} {s' : n' → ℤˣ}
+
+/-- The adelic Heisenberg datum of the signs `(i, k) ↦ s′_i s₀_k` is trivial on two adelic
+`n′ × n₀` matrices `X a` and `X b` through a common adelic `n′ × p` matrix `X` with
+`X* diag(s′) X = 0` at the infinite places and `X* X = 0` at the finite places. -/
+theorem adelicHeisenbergDatum_adelicUncurry_mul_eq_one (t : E) (ht : t ∈ skewAdjoint E)
+    {X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]}
+    (hX₁ : X.1ᴴ * diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1 = 0)
+    (hX₂ : X.2ᴴ * X.2 = 0) (a b : Matrix p n₀ (InfiniteAdeleRing E) × Matrix p n₀ 𝔸ᶠ[E]) :
+    adelicHeisenbergDatum (n' × n₀) t ht (pairSigns s' s₀)
+      (adelicUncurry E n' n₀ (X.1 * a.1, X.2 * a.2))
+      (adelicUncurry E n' n₀ (X.1 * b.1, X.2 * b.2)) = 1 := by
+  -- Left multiplication by `X` is the Kronecker product `X ⊗ 1`, which is isotropic.
+  rw [adelicUncurry_mul, adelicUncurry_mul]
+  refine adelicHeisenbergDatum_adelicMulVec_eq_one _ _ ?_ ?_ _ _
+  · simp [diagonal_pairSigns, conjTranspose_kronecker, ← mul_kronecker_mul, hX₁]
+  · simp [conjTranspose_kronecker, ← mul_kronecker_mul, hX₂]
+
+end Uncurry
 
 end TauCeti

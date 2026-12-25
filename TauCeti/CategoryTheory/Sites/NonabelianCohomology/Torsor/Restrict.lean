@@ -72,6 +72,15 @@ lemma restrict_smul (Q : Torsor G) {U : Cᵒᵖ}
     g • p = (show G.obj.obj (u.op.obj U) from g) • (show Q.sheaf.obj.obj (u.op.obj U) from p) :=
   (rfl)
 
+/-- The ratio of restricted sections is their ratio over the image object. -/
+@[simp]
+lemma restrict_sdiv (Q : Torsor G) {U : Cᵒᵖ} (p q : (Q.restrict J u).sheaf.obj.obj U) :
+    (Q.restrict J u).sdiv p q = Q.sdiv (U := u.op.obj U) p q := by
+  symm
+  apply (Q.restrict J u).eq_sdiv_of_smul_eq
+  exact (Q.restrict_smul J u (Q.sdiv (U := u.op.obj U) p q) q).trans
+    (Q.sdiv_smul p q)
+
 /-- The restriction of a morphism of `G`-torsors. -/
 def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
   hom := (u.sheafPushforwardContinuous (Type w) J K).map f.hom
@@ -92,6 +101,14 @@ lemma restrictMap_id (Q : Torsor G) : restrictMap J u (𝟙 Q) = 𝟙 (Q.restric
 lemma restrictMap_comp {P Q R : Torsor G} (f : P ⟶ Q) (g : Q ⟶ R) :
     restrictMap J u (f ≫ g) = restrictMap J u f ≫ restrictMap J u g :=
   hom_ext ((u.sheafPushforwardContinuous (Type w) J K).map_comp f.hom g.hom)
+
+/-- On sections over `U`, which are the sections over `u(U)`, the restriction of a morphism of
+torsors is the morphism itself. It is not a `simp` lemma: `simp` rewrites its left-hand side by
+`restrictMap_hom` first. -/
+lemma restrictMap_hom_hom_app {Q R : Torsor G} (f : Q ⟶ R) (U : Cᵒᵖ)
+    (q : Q.sheaf.obj.obj (u.op.obj U)) :
+    (restrictMap J u f).hom.hom.app U q = f.hom.hom.app (u.op.obj U) q :=
+  (rfl)
 
 variable (G) in
 /-- The restriction of torsors `Torsor.restrict` along a continuous and cocontinuous functor `u`,
