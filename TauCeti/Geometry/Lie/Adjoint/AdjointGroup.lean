@@ -19,6 +19,7 @@ import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Lie.UniversalCover.Compact
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.Topology.Algebra.Group.Basic
 import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.SigmaCompact
 
@@ -35,8 +36,9 @@ adjoint representation `Ad : G → Aut(𝔤)` is `Int(𝔤)`.
 open map to `Aut(𝔤)`, whether or not `G` is connected. Indeed a σ-compact open subgroup `U` of `G`
 contains the exponentials, so `Ad(U)` contains `Int(𝔤)` and is an open, hence closed, subgroup of
 `Aut(𝔤)`; the open mapping theorem for homomorphisms with closed range
-(`MonoidHom.isStrictMap_of_sigmaCompact_of_isClosed_range`) then shows that `Ad` is open on `U`. The
-kernel of `Ad` is the centre `Z(G)` (`TauCeti.Lie.mem_center_iff_forall_Ad_apply_eq_self`).
+(`MonoidHom.isStrictMap_of_sigmaCompact_of_isClosed_range`) then shows that `Ad` is open on `U`.
+When `G` is connected, the kernel of `Ad` is the centre `Z(G)`
+(`TauCeti.Lie.mem_center_iff_forall_Ad_apply_eq_self`).
 
 This gives the group form of the compactness criterion for semisimple Lie algebras: **a connected
 Lie group whose Killing form is negative definite is compact**, whatever its centre. Indeed
@@ -134,11 +136,7 @@ theorem isOpenMap_Ad [IsKilling ℝ (LeftInvariantDerivation I G)] :
     (MonoidHom.isStrictMap_iff_isOpenQuotientMap_rangeRestrict.mp
       (MonoidHom.isStrictMap_of_sigmaCompact_of_isClosed_range (f := f)
         (continuous_Ad.comp continuous_subtypeVal) hclosed)).isOpenMap
-  refine IsTopologicalGroup.isOpenMap_iff_nhds_one.mpr ?_
-  have h := hf.nhds_le 1
-  simp only [map_one, f, MonoidHom.coe_comp, Subgroup.coe_subtype, ← Filter.map_map] at h
-  exact h.trans_eq (congrArg _ (map_nhds_subtypeVal_eq_nhds U.one_mem
-    (U.isOpen.mem_nhds U.one_mem)))
+  exact MonoidHom.isOpenMap_of_isOpenMap_comp (Ad (I := I) (G := G)) continuous_subtypeVal hf
 
 /-- `Ad` is an open map onto its image when the Killing form of the Lie algebra is
 nondegenerate. -/
