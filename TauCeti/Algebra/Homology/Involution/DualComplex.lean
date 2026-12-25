@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.Algebra.Homology.LinearYonedaObj
 public import Mathlib.Algebra.Ring.NegOnePow
+public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.Algebra.Homology.LinearHomComplex.ChainDual
 public import TauCeti.Algebra.Module.Involution.FormDual
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
@@ -58,6 +59,8 @@ chosen projective model of a complex.
 
 ## Main results
 
+* `TauCeti.ModuleWithInvolution.isBilimitFormDualComplexBicone`: the dual of a biproduct is the
+  biproduct of the duals, with injections and projections exchanged.
 * `TauCeti.ModuleWithInvolution.exactAt_formDualComplex_iff`: `DC` is exact in degree `p` if and
   only if the complex `Hom(C, M)` is exact in degree `-p`.
 * `TauCeti.ModuleWithInvolution.formDualComplexEval_naturality` and
@@ -230,6 +233,36 @@ theorem formDualComplexMap_neg (φ : K ⟶ L) :
 theorem formDualComplexMap_sub (φ ψ : K ⟶ L) :
     J.formDualComplexMap (φ - ψ) = J.formDualComplexMap φ - J.formDualComplexMap ψ := by
   rw [sub_eq_add_neg, formDualComplexMap_add, formDualComplexMap_neg, sub_eq_add_neg]
+
+/-- The dual of a zero complex is zero. -/
+theorem isZero_formDualComplex (hK : IsZero K) : IsZero (J.formDualComplex K) := by
+  rw [IsZero.iff_id_eq_zero, ← formDualComplexMap_id, hK.eq_of_src (𝟙 K) 0,
+    formDualComplexMap_zero]
+
+variable (J) in
+/-- The **dual of a binary bicone** `K ⇄ P ⇄ L` of chain complexes is the binary bicone
+`DK ⇄ DP ⇄ DL`. Dualizing exchanges the injections and the projections. -/
+@[expose, simps]
+def formDualComplexBicone (b : BinaryBicone K L) :
+    BinaryBicone (J.formDualComplex K) (J.formDualComplex L) where
+  pt := J.formDualComplex b.pt
+  fst := J.formDualComplexMap b.inl
+  snd := J.formDualComplexMap b.inr
+  inl := J.formDualComplexMap b.fst
+  inr := J.formDualComplexMap b.snd
+  inl_fst := by rw [← formDualComplexMap_comp, b.inl_fst, formDualComplexMap_id]
+  inl_snd := by rw [← formDualComplexMap_comp, b.inr_fst, formDualComplexMap_zero]
+  inr_fst := by rw [← formDualComplexMap_comp, b.inl_snd, formDualComplexMap_zero]
+  inr_snd := by rw [← formDualComplexMap_comp, b.inr_snd, formDualComplexMap_id]
+
+variable (J) in
+/-- **The dual of a biproduct is a biproduct** of the duals. -/
+def isBilimitFormDualComplexBicone {b : BinaryBicone K L} (hb : b.IsBilimit) :
+    (J.formDualComplexBicone b).IsBilimit :=
+  isBinaryBilimitOfTotal _ <| by
+    have h := congrArg J.formDualComplexMap (IsBilimit.binary_total hb)
+    rwa [formDualComplexMap_add, formDualComplexMap_comp, formDualComplexMap_comp,
+      formDualComplexMap_id] at h
 
 /-! ### The bidual map -/
 

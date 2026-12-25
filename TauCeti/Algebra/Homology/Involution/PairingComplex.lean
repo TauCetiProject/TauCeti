@@ -276,6 +276,26 @@ theorem pairingComplex_XIsoOfEq_hom_apply {n n' : ℤ} (h : n = n') (f : (J.pair
   subst h
   rfl
 
+/-- The values of a pairing do not depend on how its degrees are written. -/
+theorem pairingComplex_X_apply_XIsoOfEq {n : ℤ} (f : (J.pairingComplex K L).X n) {a a' b b' : ℤ}
+    (ha : a = a') (hb : b = b') (h : a' + b' + n = 0) (x : K.X a) (y : L.X b) :
+    f a' b' ⟨h⟩ ((K.XIsoOfEq ha).hom.hom x) ((L.XIsoOfEq hb).hom.hom y) =
+      f a b ⟨by omega⟩ x y := by
+  subst ha hb
+  simp
+
+/-- The differential of the complex of pairings, as an identity of linear maps in which the degrees
+`p'` and `q'` of the two terms may be written in any form. -/
+theorem pairingComplex_d_eq {n m : ℤ} (f : (J.pairingComplex K L).X n) {p q p' q' : ℤ}
+    (h : p + q + m = 0) (hp : p' + q + n = 0) (hq : p + q' + n = 0) :
+    ((J.pairingComplex K L).d n m).hom f p q ⟨h⟩ =
+      q.negOnePow • (J.formDualMap (L.d q q').hom ∘ₗ f p q' ⟨hq⟩) +
+        (p + q).negOnePow • (f p' q ⟨hp⟩ ∘ₗ (K.d p p').hom) := by
+  obtain rfl : p' = -q - n := by omega
+  obtain rfl : q' = -p - n := by omega
+  ext x y
+  simp [Units.smul_def]
+
 /-! ### Pullback of pairings -/
 
 variable (J) in
