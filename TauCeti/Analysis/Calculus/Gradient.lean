@@ -60,7 +60,8 @@ chain rule for the gradient of a real profile composed with a real function.
   wherever `‖v‖ ≥ C` has gradient `t a` at every `w` with `‖w‖ > C`.
 * `TauCeti.hasGradientAt_euclideanSpace_apply` and `TauCeti.gradient_euclideanSpace_apply`: on
   `EuclideanSpace 𝕜 ι`, the coordinate `y ↦ y i` has gradient `eᵢ`.
-* `TauCeti.gradient_const_smul`: `∇ (c • f) x = conj c • ∇ f x`.
+* `TauCeti.gradient_const_smul` and `TauCeti.gradient_const_mul`: `∇ (c • f) x = conj c • ∇ f x`
+  and `∇ (fun y ↦ c * f y) x = conj c • ∇ f x`.
 * `TauCeti.gradient_neg` and `TauCeti.gradient_sub`: the gradient of a negative and of a
   difference.
 * `TauCeti.gradient_fun_mul`: the Leibniz rule `∇ (f g) = conj f ∇ g + conj g ∇ f`.
@@ -87,7 +88,8 @@ chain rule for the gradient of a real profile composed with a real function.
   supported `C¹` function is in `Lᵖ(μ)` for every measure `μ` finite on compact sets;
   `ContDiffAt.continuousAt_fderiv_gradient` and
   `ContDiffAt.eventually_differentiableAt_gradient`: the Hessian of a function `C²` at `x` is
-  continuous at `x`, and its gradient is differentiable near `x`;
+  continuous at `x`, and its gradient is differentiable near `x`; `ContDiffAt.gradient`: the
+  parametric form, for `x ↦ ∇ (f x) (g x)`;
   `ContDiff.continuous_fderiv_gradient`: the Hessian of a `C²` function is continuous.
 * `TauCeti.hasGradientAt_mul_norm_sq_add` and `TauCeti.gradient_mul_norm_sq_add`: over `ℝ`, the
   quadratic `y ↦ (a / 2) ‖y‖² + c` has gradient `a • y` at `y`.
@@ -239,6 +241,13 @@ theorem gradient_const_smul (c : 𝕜) :
   simp only [toDual_gradient, map_smulₛₗ, RingHomCompTriple.comp_apply, RingHom.id_apply,
     fderiv_const_smul_field, Pi.smul_apply]
 
+/-- The gradient of `y ↦ c * f y` is `conj c • ∇ f x`. Over `ℝ` the conjugation is the
+identity. No differentiability hypothesis is needed. -/
+@[simp]
+theorem gradient_const_mul (c : 𝕜) (f : F → 𝕜) (x : F) :
+    ∇ (fun y ↦ c * f y) x = conj c • ∇ f x :=
+  gradient_const_smul (f := f) (x := x) c
+
 /-- The gradient of the negative of a function is the negative of its gradient. -/
 @[simp]
 theorem gradient_neg : ∇ (-f) x = -∇ f x := by
@@ -370,6 +379,16 @@ theorem _root_.ContDiffAt.gradient_right {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {m n : WithTop ℕ∞} {f : E → ℝ} {x : E}
     (hf : ContDiffAt ℝ n f x) (hmn : m + 1 ≤ n) : ContDiffAt ℝ m (∇ f) x :=
   (toDual ℝ E).symm.contDiff.contDiffAt.comp x (hf.fderiv_right hmn)
+
+/-- The parametric form of `ContDiffAt.gradient_right`, as `ContDiffAt.fderiv` is for the Fréchet
+derivative: over `ℝ`, if `f` is jointly `Cⁿ` at `(x₀, g x₀)` and `g` is `Cᵐ` at `x₀` with
+`m + 1 ≤ n`, then `x ↦ ∇ (f x) (g x)` is `Cᵐ` at `x₀`. -/
+protected theorem _root_.ContDiffAt.gradient {P E : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {m n : WithTop ℕ∞} {f : P → E → ℝ} {g : P → E} {x₀ : P}
+    (hf : ContDiffAt ℝ n (Function.uncurry f) (x₀, g x₀)) (hg : ContDiffAt ℝ m g x₀)
+    (hmn : m + 1 ≤ n) : ContDiffAt ℝ m (fun x ↦ ∇ (f x) (g x)) x₀ :=
+  (toDual ℝ E).symm.contDiff.contDiffAt.comp x₀ (hf.fderiv hg hmn)
 
 /-- Over `ℝ`, a function that is `C²` at `x` has a Hessian `fderiv ℝ (∇ f)` continuous at `x`. -/
 theorem _root_.ContDiffAt.continuousAt_fderiv_gradient {E : Type*} [NormedAddCommGroup E]

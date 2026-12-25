@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 
 /-!
 # Lebesgue time measure on a finite nonnegative horizon
@@ -23,7 +24,10 @@ shorter horizons are recorded explicitly for time-product measures used in stoch
 integration; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
 with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
 `indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
-integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`), and continuous functions lie
+integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`). The time integral
+`t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is continuous
+(`TauCeti.Probability.continuous_integral_timeMeasure`; on one horizon,
+`TauCeti.Probability.continuousOn_integral_timeMeasure`), and continuous functions lie
 in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`).
 The isometry `timeMeasureExtendLp` extends finite-horizon `Lᵖ` functions by zero to
 longer horizons. Initial-interval indicator classes depend only on their endpoint
@@ -127,6 +131,15 @@ theorem integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
   rw [intervalIntegral.integral_of_le T.coe_nonneg, ← hmap, he.integral_map]
   simp
 
+/-- The time integral `t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is
+continuous in its horizon. -/
+theorem continuous_integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g : ℝ≥0 → E} (hg : ∀ T, Integrable g (timeMeasure T)) :
+    Continuous fun t ↦ ∫ s, g s ∂timeMeasure t := by
+  simpa only [timeMeasure_eq_nnvolume_restrict] using
+    continuous_integral_Ioc (μ := TauCeti.nnvolume) (a := 0) fun b ↦
+      (timeMeasure_eq_nnvolume_restrict b ▸ hg b : Integrable g _)
+
 /-- Finite time horizons have finite time mass. -/
 instance (T : ℝ≥0) : IsFiniteMeasure (timeMeasure T) :=
   ⟨by simp⟩
@@ -135,6 +148,14 @@ instance (T : ℝ≥0) : IsFiniteMeasure (timeMeasure T) :=
 theorem ae_mem_Ioc_timeMeasure (T : ℝ≥0) : ∀ᵐ t ∂timeMeasure T, t ∈ Ioc 0 T := by
   rw [timeMeasure_def]
   exact ae_restrict_mem measurableSet_Ioc
+
+/-- The time integral `t ↦ ∫_(0,t] g s ds` of a function integrable on the horizon `T` is continuous
+in `t ≤ T`. -/
+theorem continuousOn_integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g : ℝ≥0 → E} {T : ℝ≥0} (hg : Integrable g (timeMeasure T)) :
+    ContinuousOn (fun t ↦ ∫ s, g s ∂timeMeasure t) (Iic T) := by
+  simp only [timeMeasure_eq_nnvolume_restrict] at hg ⊢
+  exact IntegrableOn.continuousOn_integral_Ioc hg
 
 /-- Almost every time-outcome pair has its time coordinate in the finite horizon, excluding the
 origin. -/

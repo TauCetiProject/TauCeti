@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.Complex
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.InvariantForm
 
 /-!
@@ -64,6 +65,10 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
   complex representation of a finite group carries a positive definite invariant Hermitian
   form.**  This is the unitarian trick for a finite group, with the undivided sum in
   place of the average.
+* `Representation.IsInvariantSesqForm.charTwist`: an invariant sesquilinear form stays invariant
+  under the twist by a character with `conj (χ g) * χ g = 1`.
+* `Representation.IsInvariantSesqForm.apply_left`: the adjoint of `ρ g` for an invariant
+  sesquilinear form is `ρ g⁻¹`.
 * `Representation.IsInvariantSesqForm.apply_asAlgebraHom_left`: a group-algebra element `a` with
   `a(g⁻¹) = conj (a(g))` is self-adjoint for an invariant sesquilinear form.
 * `Representation.IsInvariantSesqForm.surjective_of_apply_self_ne_zero`: **a definite invariant
@@ -153,6 +158,15 @@ forms invariant. -/
 theorem IsInvariantSesqForm.comp {G' : Type*} [Monoid G'] (hH : IsInvariantSesqForm ρ H)
     (f : G' →* G) : IsInvariantSesqForm (ρ.comp f) H :=
   isInvariantSesqForm_iff.mpr fun g x y ↦ by simpa using hH.apply (f g) x y
+
+/-- An invariant sesquilinear form is invariant under the twist of the representation by a linear
+character whose values are unitary, `conj (χ g) * χ g = 1`. -/
+theorem IsInvariantSesqForm.charTwist (hH : IsInvariantSesqForm ρ H) {χ : G →* Rˣ}
+    (hχ : ∀ g, starRingEnd R (χ g : R) * χ g = 1) :
+    IsInvariantSesqForm (Representation.charTwist χ ρ) H :=
+  isInvariantSesqForm_iff.mpr fun g x y ↦ by
+    rw [charTwist_apply_apply, charTwist_apply_apply, LinearMap.map_smulₛₗ₂, map_smul, hH.apply,
+      smul_smul, hχ, one_smul]
 
 variable [Fintype G]
 
@@ -244,6 +258,11 @@ section GroupAlgebra
 variable {R G V : Type*} [CommSemiring R] [StarRing R] [Group G] [AddCommMonoid V] [Module R V]
   {ρ : Representation R G V} {H : V →ₗ⋆[R] V →ₗ[R] R}
 
+/-- The adjoint of `ρ g` for an invariant sesquilinear form is `ρ g⁻¹`. -/
+theorem IsInvariantSesqForm.apply_left (hH : IsInvariantSesqForm ρ H) (g : G) (x y : V) :
+    H (ρ g x) y = H x (ρ g⁻¹ y) := by
+  rw [← hH.apply g x (ρ g⁻¹ y), self_inv_apply]
+
 /-- **A conjugate-symmetric group-algebra element is self-adjoint for an invariant sesquilinear
 form.** If `H` is invariant under `ρ` and `a(g⁻¹) = conj (a(g))` for every `g`, then
 `H (ρ(a) x) y = H x (ρ(a) y)`. -/
@@ -257,10 +276,7 @@ theorem IsInvariantSesqForm.apply_asAlgebraHom_left (hH : IsInvariantSesqForm ρ
   simp only [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum, LinearMap.sum_apply,
     LinearMap.smul_apply, map_sum, map_smulₛₗ, LinearMap.smul_apply]
   refine Finset.sum_nbij' (·⁻¹) (·⁻¹) hsupp hsupp (by simp) (by simp) fun g _ ↦ ?_
-  have hinv : H (ρ g x) y = H x (ρ g⁻¹ y) := by
-    rw [← hH.apply g x (ρ g⁻¹ y), ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one,
-      one_apply_eq_self]
-  simp [ha, hinv, starRingEnd_apply]
+  simp [ha, hH.apply_left, starRingEnd_apply]
 
 end GroupAlgebra
 

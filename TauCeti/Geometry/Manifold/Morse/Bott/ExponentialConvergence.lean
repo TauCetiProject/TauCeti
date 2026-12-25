@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # Exponential convergence of gradient trajectories to a Morse–Bott critical submanifold
@@ -200,13 +201,11 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   have hf2 : ContMDiff I 𝓘(ℝ) 2 f := h.contMDiff.of_le (by norm_cast)
-  obtain ⟨m, hm⟩ := hbdd
-  -- The forward trajectory stays in the compact band `m ≤ f ≤ f x`.
+  -- The forward trajectory stays in the compact sublevel set `f ≤ f x`.
   obtain ⟨p, hpc, hconv⟩ :=
     exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
-      hf2 (hp.isCompact_preimage (isCompact_Icc (a := m) (b := f x)))
-      (fun s hs ↦
-        ⟨hm (mem_range_self _), mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf2 hs⟩)
+      hf2 (hp.isCompact_preimage_Iic hbdd (f x))
+      (mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf2)
       fun y hy ↦ h.exists_mul_abs_sub_le_norm_mgradient_sq hn hy.1
   obtain ⟨a, s, rfl⟩ := h.mem_criticalPoints_iff.1 hpc.1
   exact ⟨a, s, hconv⟩

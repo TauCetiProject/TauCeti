@@ -49,6 +49,8 @@ a comparison of pulled-back metric forms from a spanning family to all vectors.
 * `TauCeti.HermitianMetric.toCore`: the form at `σ` as an inner product core on the complex
   fibre at `σ`.
 * `TauCeti.HermitianMetric.norm`: the norm `‖u‖_σ` of a vector in the complex fibre at `σ`.
+* `TauCeti.HermitianMetric.fiberNormedAddCommGroup`, `TauCeti.HermitianMetric.fiberNormedSpace`:
+  the complex fibre at `σ` as a normed group and as a complex normed space, with this norm.
 * `TauCeti.HermitianMetric.genericNorm`: the norm of a generic-fibre vector after scalar
   extension to the complex fibre at `σ`.
 * `TauCeti.HermitianMetric.fiberConj`: complex conjugation `c ⊗ x ↦ conj c ⊗ x` from the complex
@@ -209,11 +211,20 @@ theorem form_tmul_map_tmul_map_eq_mul_of_span_eq_top {F ι : Type*}
     LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul, a, b] using
     LinearMap.congr_fun (LinearMap.congr_fun he (1 ⊗ₜ x)) (1 ⊗ₜ y)
 
-/-- The normed group structure on the complex fibre at `σ` given by the core `h.toCore σ`, whose
-norm is `HermitianMetric.norm`; used locally to read off the norm axioms. -/
-private abbrev normedAddCommGroup (σ : K →+* ℂ) : NormedAddCommGroup (Codomain σ ⊗[𝓞 K] E) :=
+/-- The complex fibre at `σ` as a normed group with the norm `h.norm σ`
+(`TauCeti.HermitianMetric.norm_eq_norm_toNormedAddCommGroup`). It depends on `h`, so it is not an
+instance; a definition or proof that needs it installs it locally. It is an abbreviation, so that
+other files can put the inner product of `h.toCore σ` on this normed group. -/
+abbrev fiberNormedAddCommGroup (σ : K →+* ℂ) : NormedAddCommGroup (Codomain σ ⊗[𝓞 K] E) :=
+  (h.toCore σ).toNormedAddCommGroup
+
+/-- The complex fibre at `σ` as a complex normed space with the norm `h.norm σ`, for the normed
+group `h.fiberNormedAddCommGroup σ`. It is an abbreviation for the same reason. -/
+abbrev fiberNormedSpace (σ : K →+* ℂ) :
+    letI := h.fiberNormedAddCommGroup σ
+    NormedSpace ℂ (Codomain σ ⊗[𝓞 K] E) :=
   letI := h.toCore σ
-  InnerProductSpace.Core.toNormedAddCommGroup (𝕜 := ℂ)
+  InnerProductSpace.Core.toNormedSpace
 
 /-- The norm at `σ` is the norm of the normed group given by the core `h.toCore σ`. This holds by
 definition: Mathlib builds `InnerProductSpace.Core.toNormedAddCommGroup` from the same square root
@@ -223,7 +234,7 @@ theorem norm_eq_norm_toNormedAddCommGroup (σ : K →+* ℂ) (u : Codomain σ �
   (rfl)
 
 theorem norm_nonneg (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) : 0 ≤ h.norm σ u := by
-  let := h.normedAddCommGroup σ
+  let := h.fiberNormedAddCommGroup σ
   rw [norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_nonneg u
 
@@ -251,7 +262,7 @@ theorem norm_add_sq_eq_norm_sq_add_norm_sq_of_form_eq_zero {σ : K →+* ℂ}
 
 @[simp]
 theorem norm_eq_zero_iff {σ : K →+* ℂ} {u : Codomain σ ⊗[𝓞 K] E} : h.norm σ u = 0 ↔ u = 0 := by
-  let := h.normedAddCommGroup σ
+  let := h.fiberNormedAddCommGroup σ
   rw [norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_eq_zero_iff u
 
@@ -263,14 +274,14 @@ theorem norm_zero (σ : K →+* ℂ) : h.norm σ 0 = 0 := by simp
 
 theorem norm_smul (σ : K →+* ℂ) (c : ℂ) (u : Codomain σ ⊗[𝓞 K] E) :
     h.norm σ (c • u) = ‖c‖ * h.norm σ u := by
-  let := h.normedAddCommGroup σ
+  let := h.fiberNormedAddCommGroup σ
   rw [norm_eq_norm_toNormedAddCommGroup, norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_smul c u
 
 /-- The triangle inequality for the norm at `σ`. -/
 theorem norm_add_le (σ : K →+* ℂ) (u v : Codomain σ ⊗[𝓞 K] E) :
     h.norm σ (u + v) ≤ h.norm σ u + h.norm σ v := by
-  let := h.normedAddCommGroup σ
+  let := h.fiberNormedAddCommGroup σ
   simp only [norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_triangle u v
 

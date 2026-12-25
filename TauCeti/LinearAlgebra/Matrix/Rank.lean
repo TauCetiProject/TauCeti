@@ -14,6 +14,7 @@ import Mathlib.Algebra.Module.Projective
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
@@ -44,7 +45,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.le_rank_iff_exists_det_submatrix_ne_zero` and
   `Matrix.rank_le_iff_forall_det_submatrix_eq_zero`: over a field, the rank is at least `p`
   exactly when some `p × p` minor is nonzero, and at most `p` exactly when every
-  `(p + 1) × (p + 1)` minor vanishes.
+  `(p + 1) × (p + 1)` minor vanishes, also with rows and columns chosen by arbitrary functions
+  (`Matrix.rank_le_iff_forall_det_submatrix_eq_zero'`).
 * `Matrix.finrank_ker_mulVecLin` and `Matrix.finrank_ker_mulVecLin_of_linearIndependent_rows`: the
   kernel dimension of a matrix over a field (in general, and with independent rows).
 * `Matrix.finrank_ker_mulVecLin_map`: the kernel dimension is unchanged by a homomorphism of fields
@@ -58,6 +60,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   to the independent rows of a matrix `A`, with complementary sizes, the kernel of `A` is the span
   of `x`.
 * `Matrix.rank_map`: the rank is unchanged by a homomorphism of fields applied to the entries.
+* `Matrix.rank_eq_card_iff_det_ne_zero`: over an integral domain, a square matrix has full rank
+  exactly when its determinant is nonzero.
 * `Matrix.rank_mul_eq_left_of_mul_mul_eq_self`: for an inner inverse `D` of `A` (`A D A = A`),
   the product `A D` has the rank of `A`.
 * `Matrix.le_rank_map_intCast_of_isUnit_submatrix`: an integer matrix with a square submatrix of
@@ -364,6 +368,19 @@ theorem rank_le_iff_forall_det_submatrix_eq_zero {K : Type*} [Field K] [Finite m
   simp only [not_exists, ne_eq, not_not]
 
 omit [Fintype m] [DecidableEq m] [Finite n] in
+/-- Over a field, a matrix has rank at most `p` exactly when all of its `(p + 1) × (p + 1)` minors
+vanish, the rows and columns of a minor being chosen by arbitrary functions. Minors on repeated
+rows or columns vanish anyway, so this is `Matrix.rank_le_iff_forall_det_submatrix_eq_zero` in
+the form of the generators of a determinantal ideal. -/
+theorem rank_le_iff_forall_det_submatrix_eq_zero' {K : Type*} [Field K] [Finite m] [Finite n]
+    {A : Matrix m n K} {p : ℕ} :
+    A.rank ≤ p ↔ ∀ (r : Fin (p + 1) → m) (c : Fin (p + 1) → n), (A.submatrix r c).det = 0 := by
+  rw [rank_le_iff_forall_det_submatrix_eq_zero]
+  exact ⟨fun h r c ↦ by_contra fun hne ↦
+    hne (h ⟨r, injective_row_indices_of_det_submatrix_ne_zero hne⟩
+      ⟨c, injective_col_indices_of_det_submatrix_ne_zero hne⟩), fun h r c ↦ h r c⟩
+
+omit [Fintype m] [DecidableEq m] [Finite n] in
 /-- Mapping the entries of a matrix into a field can only decrease its rank compared to a
 field-valued coefficient map with a smaller kernel. -/
 theorem rank_map_le_rank_map_of_ker_le {K L : Type*} [CommRing R] [Field K] [Field L]
@@ -566,6 +583,14 @@ theorem rank_eq_card_iff_mulVec_injective (B : Matrix m n R) :
     linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
 
 end FullColumnRank
+
+/-- Over an integral domain, a square matrix has full rank exactly when its determinant is
+nonzero. -/
+theorem rank_eq_card_iff_det_ne_zero {R n : Type*} [CommRing R] [IsDomain R] [Fintype n]
+    [DecidableEq n] (A : Matrix n n R) : A.rank = Fintype.card n ↔ A.det ≠ 0 := by
+  refine ⟨fun h hdet ↦ ?_, rank_of_det_ne_zero⟩
+  obtain ⟨v, hv, hAv⟩ := exists_mulVec_eq_zero_iff.2 hdet
+  exact hv ((rank_eq_card_iff_mulVec_injective A).1 h (hAv.trans (mulVec_zero A).symm))
 
 section LeftInverse
 

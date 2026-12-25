@@ -13,18 +13,18 @@ import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
 import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
+import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.Data.Int.MulPred
 
 /-!
 # Degree of multiplication on a one-dimensional abelian variety
 
-For an abelian variety of dimension one with an ample line-bundle class whose cube
-is trivial, multiplication by an integer `n` has degree `n²` in every
-characteristic. For nonzero `n`, the cubical pullback formula multiplies the Euler
-degree by `n²` and finite flat pullback multiplies it by the rank of the isogeny.
-The ample class has positive degree, so these two factors agree and the
-scheme-theoretic `n`-torsion has rank `n²` over the ground field.
+For an abelian variety of dimension one with an ample line-bundle class, multiplication by an
+integer `n` has degree `n²` in every characteristic. For nonzero `n`, pullback along `[n]`
+multiplies the Euler degree by `n²`, by the theorem of the cube, and by the rank of the isogeny,
+because it is finite and flat. The ample class has positive degree, so these two factors agree
+and the scheme-theoretic `n`-torsion has rank `n²` over the ground field.
 
 See [Stacks Project, Tag 0BFG](https://stacks.math.columbia.edu/tag/0BFG).
 -/
@@ -44,8 +44,7 @@ universe u
 variable {K : Type u} [Field K]
 
 private theorem eulerDegree_pullback_mulBy (A : AbelianVariety K)
-    [RelativeDimensionLE 1 A.toOver.hom] {c : LineBundleClass A.toScheme}
-    (hc : cubeClass c = 1) (n : ℤ) :
+    [RelativeDimensionLE 1 A.toOver.hom] (c : LineBundleClass A.toScheme) (n : ℤ) :
     let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
     eulerDegree K (pullback (Hom.toSchemeHom (mulBy A n)) c) =
       n ^ 2 * eulerDegree K c := by
@@ -63,18 +62,17 @@ private theorem eulerDegree_pullback_mulBy (A : AbelianVariety K)
   have hcube : pullback (Hom.toSchemeHom (mulBy A n)) c =
       c ^ (n * (n + 1) / 2) * pullback ι[A.toOver].left c ^ (n * (n - 1) / 2) := by
     rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id,
-      pullback_zpow_id_left_of_cubeClass_eq_one hc, pullback_one_point hu, one_zpow,
-      _root_.mul_one]
+      pullback_zpow_id_left_of_cubeClass_eq_one (cubeClass_eq_one c), pullback_one_point hu,
+      one_zpow, _root_.mul_one]
   dsimp only
   rw [hcube]
   simp only [eulerDegree_mul_of_isIntegral, eulerDegree_zpow_of_isIntegral, hi]
   rw [← add_mul, Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two]
 
-/-- On a one-dimensional abelian variety with an ample class of trivial cube,
-multiplication by an integer has degree its square in every characteristic. -/
+/-- On a one-dimensional abelian variety with an ample class, multiplication by an
+integer has degree its square in every characteristic. -/
 theorem deg_mulBy_of_dim_eq_one_of_isAmple (A : AbelianVariety K) (hA : A.dim = 1)
-    {c : LineBundleClass A.toScheme} (ha : c.IsAmple) (hc : cubeClass c = 1)
-    (n : ℤ) :
+    {c : LineBundleClass A.toScheme} (ha : c.IsAmple) (n : ℤ) :
     deg (mulBy A n) = n.natAbs ^ 2 := by
   by_cases hn : n = 0
   · subst n
@@ -90,7 +88,7 @@ theorem deg_mulBy_of_dim_eq_one_of_isAmple (A : AbelianVariety K) (hA : A.dim = 
   have : Nontrivial A.toScheme :=
     TauCeti.nontrivial_of_topologicalKrullDim_pos (by rw [← A.dim_def, hA]; decide)
   let f := mulBy A n
-  have hf : IsIsogeny f := isIsogeny_mulBy_of_isAmple A ha hc hn
+  have hf : IsIsogeny f := isIsogeny_mulBy_of_isAmple A ha hn
   have : IsFinite (Hom.toSchemeHom f) := hf.isFinite
   have : Flat (Hom.toSchemeHom f) := hf.flat
   have : (Hom.toSchemeHom f).IsOver (Spec (.of K)) := ⟨(Hom.toOverHom f).w⟩
@@ -99,19 +97,18 @@ theorem deg_mulBy_of_dim_eq_one_of_isAmple (A : AbelianVariety K) (hA : A.dim = 
   have hp := eulerDegree_pullback_of_finrank_eq K (Hom.toSchemeHom f) hrank c
   have hd : (deg f : ℤ) = n ^ 2 :=
     mul_right_cancel₀ (ne_of_gt (ha.eulerDegree_pos K))
-      (hp.symm.trans (eulerDegree_pullback_mulBy A hc n))
+      (hp.symm.trans (eulerDegree_pullback_mulBy A c n))
   rw [← Int.natAbs_pow_two] at hd
   exact_mod_cast hd
 
 /-- The scheme-theoretic torsion of nonzero index on a one-dimensional abelian variety
-with an ample class of trivial cube has rank equal to the square of the index. -/
+with an ample class has rank equal to the square of the index. -/
 theorem finrank_torsion_of_dim_eq_one_of_isAmple (A : AbelianVariety K) (hA : A.dim = 1)
-    {c : LineBundleClass A.toScheme} (ha : c.IsAmple) (hc : cubeClass c = 1)
-    {n : ℤ} (hn : n ≠ 0) :
+    {c : LineBundleClass A.toScheme} (ha : c.IsAmple) {n : ℤ} (hn : n ≠ 0) :
     (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom.finrank (IsLocalRing.closedPoint K) =
       n.natAbs ^ 2 := by
   rw [GroupScheme.torsion_eq_kernel, intCast_asHom_eq_mulBy_hom,
-    ← deg_eq_finrank_kernel (isIsogeny_mulBy_of_isAmple A ha hc hn)]
-  exact deg_mulBy_of_dim_eq_one_of_isAmple A hA ha hc n
+    ← deg_eq_finrank_kernel (isIsogeny_mulBy_of_isAmple A ha hn)]
+  exact deg_mulBy_of_dim_eq_one_of_isAmple A hA ha n
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

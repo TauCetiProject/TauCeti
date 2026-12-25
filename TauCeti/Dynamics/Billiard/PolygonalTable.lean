@@ -38,6 +38,7 @@ which the reflection of the billiard flow in the side is defined.
 * `TauCeti.PolygonalTable.vertexSet`: the set of vertices of the table.
 * `TauCeti.PolygonalTable.Side`, `TauCeti.PolygonalTable.side`: the sides of the table.
 * `TauCeti.PolygonalTable.sideInterior`: the relative interior of a side.
+* `TauCeti.PolygonalTable.Side.next`: the next side along the same boundary polygon.
 * `TauCeti.PolygonalTable.Side.direction`: the unit direction of a side.
 * `TauCeti.PolygonalTable.ofSimplePolygon`: the table without holes bounded by a simple polygon.
 * `TauCeti.PolygonalTable.ofSimplePolygonSideEquiv`: the sides of `ofSimplePolygon p` are indexed
@@ -48,6 +49,12 @@ which the reflection of the billiard flow in the side is defined.
 * `TauCeti.PolygonalTable.frontier_eq_iUnion_side`: the frontier of the table is the union of its
   sides.
 * `TauCeti.PolygonalTable.finite_vertexSet`: a table has finitely many vertices.
+* `TauCeti.PolygonalTable.frontier_subset_closure_interior`: the frontier of a table lies in the
+  closure of its interior.
+* `TauCeti.PolygonalTable.Side.start_injective`: distinct sides start at distinct vertices.
+* `TauCeti.PolygonalTable.start_mem_side_iff`, `TauCeti.PolygonalTable.side_inter_side_symm_next`:
+  the sides through a vertex are the one starting there and the previous one, and they meet only at
+  this vertex.
 * `TauCeti.PolygonalTable.disjoint_sideInterior`, `TauCeti.PolygonalTable.eq_of_mem_sideInterior`:
   the relative interiors of distinct sides are disjoint.
 * `TauCeti.PolygonalTable.sideInterior_eq_side_sdiff_vertexSet`: the relative interior of a side
@@ -187,6 +194,33 @@ theorem Side.finish_notMem_sideInterior (s : T.Side) : s.finish ∉ T.sideInteri
   rw [sideInterior_eq_openSegment, right_mem_openSegment_iff]
   exact s.start_ne_finish
 
+/-- The **next side** `⟨i, j + 1⟩` along the boundary polygon `i` of the side `⟨i, j⟩`; its inverse
+is the previous side. -/
+def Side.next : T.Side ≃ T.Side :=
+  Equiv.sigmaCongrRight fun _ => finRotate _
+
+/-- The side after `⟨i, j⟩` is the next edge of the boundary polygon `i`. -/
+@[simp]
+theorem Side.next_mk (i : Fin (T.numHoles + 1)) (j : Fin (T.component i).numVertices) :
+    Side.next (⟨i, j⟩ : T.Side) = ⟨i, finRotate _ j⟩ :=
+  (rfl)
+
+/-- The side before `⟨i, j⟩` is the previous edge of the boundary polygon `i`. -/
+@[simp]
+theorem Side.symm_next_mk (i : Fin (T.numHoles + 1)) (j : Fin (T.component i).numVertices) :
+    Side.next.symm (⟨i, j⟩ : T.Side) = ⟨i, (finRotate _).symm j⟩ :=
+  (rfl)
+
+/-- The next side starts where a side ends. -/
+@[simp]
+theorem Side.start_next (s : T.Side) : s.next.start = s.finish :=
+  (rfl)
+
+/-- The previous side ends where a side starts. -/
+@[simp]
+theorem Side.finish_symm_next (s : T.Side) : (Side.next.symm s).finish = s.start := by
+  rw [← Side.start_next, Equiv.apply_symm_apply]
+
 /-- The unit direction `exp(i arg(b − a))` of a side from its start `a` to its finish `b`. -/
 noncomputable def Side.direction (s : T.Side) : Circle :=
   Circle.exp (Complex.arg (s.finish - s.start))
@@ -206,9 +240,24 @@ variable (T)
 theorem isClosed_carrier : IsClosed T.carrier :=
   T.isCompact_carrier.isClosed
 
+/-- The frontier of a table lies in the closure of its interior. -/
+theorem frontier_subset_closure_interior : frontier T.carrier ⊆ closure (interior T.carrier) := by
+  rw [T.closure_interior]
+  exact T.isClosed_carrier.frontier_subset
+
 /-- A table has nonempty interior. -/
 theorem nonempty_interior : (interior T.carrier).Nonempty :=
   T.isConnected_interior.nonempty
+
+/-- A table is connected: it is the closure of its connected interior. -/
+theorem isConnected_carrier : IsConnected T.carrier :=
+  T.closure_interior ▸ T.isConnected_interior.closure
+
+instance : CompactSpace T.carrier :=
+  isCompact_iff_compactSpace.1 T.isCompact_carrier
+
+instance : ConnectedSpace T.carrier :=
+  isConnected_iff_connectedSpace.1 T.isConnected_carrier
 
 /-- The interior of a table is the table minus the boundaries of its polygons. -/
 theorem interior_carrier :
@@ -315,6 +364,39 @@ theorem disjoint_sideInterior_vertexSet (s : T.Side) : Disjoint (T.sideInterior 
       (mem_iUnion.2 ⟨k, (T.component i').toPolygon.apply_mem_edgeSet_self ℝ k⟩)
       (mem_iUnion.2 ⟨j, hks⟩)
 
+/-- **The start of a side lies on exactly two sides**, that side and the previous one. -/
+theorem start_mem_side_iff {s t : T.Side} : s.start ∈ T.side t ↔ t = s ∨ t.next = s := by
+  refine ⟨fun h => ?_, ?_⟩
+  · obtain ⟨i, j⟩ := s
+    obtain ⟨i', j'⟩ := t
+    obtain rfl : i' = i := by
+      by_contra hii
+      exact Set.disjoint_left.1 (T.pairwise_disjoint_boundary hii) (mem_iUnion.2 ⟨j', h⟩)
+        ((T.component i).toPolygon.apply_mem_boundary ℝ j)
+    by_contra! hne
+    refine (T.component i').isSimple.apply_notMem_edgeSet (k := j) (j := j') (fun e => ?_)
+      (fun e => ?_) h
+    · exact hne.1 (by rw [e])
+    · exact hne.2 (by rw [Side.next_mk, e])
+  · rintro (rfl | rfl)
+    · exact t.start_mem_side
+    · exact t.finish_mem_side
+
+/-- **Distinct sides start at distinct vertices.** So the sides `s` index the vertices of the table
+as `s.start`. -/
+theorem Side.start_injective : Function.Injective (Side.start (T := T)) := by
+  intro s t h
+  rcases T.start_mem_side_iff.1 (h ▸ t.start_mem_side : s.start ∈ T.side t) with rfl | rfl
+  · rfl
+  · exact absurd h.symm (by rw [Side.start_next]; exact t.start_ne_finish)
+
+/-- The number of vertices of a table is the number of its sides. -/
+theorem ncard_vertexSet : T.vertexSet.ncard = Fintype.card T.Side := by
+  have h : T.vertexSet = range (Side.start (T := T)) := by
+    ext x
+    exact T.mem_vertexSet_iff
+  rw [h, ncard_range_of_injective (Side.start_injective T), Nat.card_eq_fintype_card]
+
 /-- The relative interior of a side is the side minus the vertices of the table. -/
 theorem sideInterior_eq_side_sdiff_vertexSet (s : T.Side) :
     T.sideInterior s = T.side s \ T.vertexSet := by
@@ -324,6 +406,18 @@ theorem sideInterior_eq_side_sdiff_vertexSet (s : T.Side) :
   rw [side_eq_segment] at hx
   exact mem_openSegment_of_ne_left_right (fun h => hxv (h ▸ s.start_mem_vertexSet))
     (fun h => hxv (h ▸ s.finish_mem_vertexSet)) hx
+
+/-- A side and the previous one meet only at their common vertex. -/
+theorem side_inter_side_symm_next (s : T.Side) :
+    T.side s ∩ T.side (Side.next.symm s) = {s.start} := by
+  obtain ⟨⟨i, j⟩, rfl⟩ := Side.next.surjective s
+  rw [Equiv.symm_apply_apply, Side.next_mk]
+  have hj : finRotate _ j ≠ j := fun h =>
+    Side.start_ne_finish T ⟨i, j⟩ (by rw [Side.start_mk, Side.finish_mk, h])
+  have := NeZero.of_pos j.pos
+  have h : (T.side ⟨i, finRotate _ j⟩ ∩ T.side ⟨i, j⟩).Subsingleton :=
+    (T.component i).isSimple.subsingleton_edgeSet_inter (T.component i).isSimple.three_le hj
+  exact h.eq_singleton_of_mem ⟨Side.start_mem_side _, Side.finish_mem_side _⟩
 
 /-- A point of the relative interior of a side lies on no other side. -/
 theorem notMem_side_of_mem_sideInterior {s t : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior s)
@@ -426,6 +520,21 @@ theorem Side.start_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ) (j : Fin
 @[simp]
 theorem Side.finish_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ) (j : Fin p.numVertices) :
     (ofSimplePolygonSideEquiv p j).finish = p.toPolygon (finRotate _ j) :=
+  (rfl)
+
+/-- The side after the one indexed by the edge `j` of `p` is the one indexed by the next edge. -/
+@[simp]
+theorem Side.next_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ) (j : Fin p.numVertices) :
+    Side.next (ofSimplePolygonSideEquiv p j) = ofSimplePolygonSideEquiv p (finRotate _ j) :=
+  (rfl)
+
+/-- The side before the one indexed by the edge `j` of `p` is the one indexed by the previous
+edge. -/
+@[simp]
+theorem Side.symm_next_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ)
+    (j : Fin p.numVertices) :
+    Side.next.symm (ofSimplePolygonSideEquiv p j) =
+      ofSimplePolygonSideEquiv p ((finRotate _).symm j) :=
   (rfl)
 
 /-- The side of `ofSimplePolygon p` indexed by the edge `j` of `p` is that edge. -/

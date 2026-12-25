@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Data.PNat.Basic
 import Mathlib.Algebra.AddConstMap.Basic
+import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
@@ -50,7 +51,8 @@ Over a normed field, the evaluations below specialize Mathlib's binomial geometr
 formula to linear and quadratic coefficients, without requiring completeness or an ultrametric
 norm; the affine case `∑ (a k + b) xᵏ` holds more generally in a normed division ring. A power
 series with coefficients `a, b, c, c, …` sums to `a + b z + c z² / (1 - z)`
-(`TauCeti.hasSum_mul_pow_of_eq_add_two`).
+(`TauCeti.hasSum_mul_pow_of_eq_add_two`), and a sequence `b, a, a r, a r², …` sums to
+`b + a / (1 - r)` (`TauCeti.hasSum_of_succ_eq_geometric`).
 Finite products of geometric series converge unconditionally over all exponent vectors,
 giving the product Cauchy kernel expansion. Over a complete normed field, the Lambert series
 `∑_{n ≥ 1} f(qⁿw)` is the power series `∑_{k ≥ 1} c(k - 1) qᵏ wᵏ / (1 - qᵏ)` in `w` for every
@@ -77,6 +79,7 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 * `TauCeti.limsup_norm_le_of_refinement_bound`: the limiting error of an eventual affine
   error recursion with `0 ≤ q < 1` is at most `c / (1 - q)`.
 * `TauCeti.tendsto_sqrt_mul_pow_of_lt_one`: `√n ηⁿ → 0` for `0 ≤ η < 1`.
+* `TauCeti.not_tendsto_pow_of_one_le_norm`: `rⁿ` has no limit if `r ≠ 1` and `1 ≤ ‖r‖`.
 -/
 
 public section
@@ -225,6 +228,19 @@ theorem tendsto_sqrt_mul_pow_of_lt_one {η : ℝ} (hη₀ : 0 ≤ η) (hη : η 
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   · exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hn))
+
+open Filter Topology in
+/-- In a normed ring with multiplicative norm, the powers of `r` have no limit if `r ≠ 1` and
+`1 ≤ ‖r‖`: a limit `M` would satisfy `r * M = M`, so `M = 0`, which forces `‖r‖ < 1`. -/
+theorem not_tendsto_pow_of_one_le_norm {R : Type*} [NormedRing R] [NormMulClass R] {r : R}
+    (hr : r ≠ 1) (h : 1 ≤ ‖r‖) (M : R) : ¬ Tendsto (fun n : ℕ ↦ r ^ n) atTop (𝓝 M) := by
+  intro hM
+  have hfix : r * M = M := isFixedPt_of_tendsto_iterate (f := (r * ·)) (x := 1)
+    (by simpa only [mul_left_iterate_apply_one] using hM) (by fun_prop)
+  have hM0 : M = 0 := (mul_eq_zero.1 (by rw [sub_mul, hfix, one_mul, sub_self] :
+    (r - 1) * M = 0)).resolve_left (sub_ne_zero.2 hr)
+  rw [hM0, tendsto_pow_atTop_nhds_zero_iff_norm_lt_one] at hM
+  exact hM.not_ge h
 
 /-- For any shift `c` and `r` with `‖r‖ < 1` in a seminormed ring, the shifted
 polynomial-geometric sequence `(n + c) ^ k * r ^ n` tends to `0`. This is useful for absorbing
@@ -394,6 +410,15 @@ theorem hasSum_mul_pow_of_eq_add_two {D : Type*} [NormedDivisionRing D] {u : ℕ
     rw [hu, mul_assoc, ← pow_add, add_comm]
   · simp only [Finset.sum_range_succ, Finset.sum_range_zero, div_eq_mul_inv]
     noncomm_ring
+
+/-- A sequence `b, a, a r, a r², …` with `‖r‖ < 1` sums to `b + a (1 - r)⁻¹`, in any normed
+division ring. -/
+theorem hasSum_of_succ_eq_geometric {D : Type*} [NormedDivisionRing D] {f : ℕ → D} {a b r : D}
+    (hr : ‖r‖ < 1) (h0 : f 0 = b) (h : ∀ e, f (e + 1) = a * r ^ e) :
+    HasSum f (b + a * (1 - r)⁻¹) := by
+  have htail : HasSum (fun e ↦ f (e + 1)) (a * (1 - r)⁻¹) := by
+    simpa only [h] using (hasSum_geometric_of_norm_lt_one hr).mul_left a
+  simpa only [h0] using htail.zero_add
 
 /-- The geometric series with coefficient and exponent both shifted by one. -/
 theorem tsum_natCast_succ_mul_pow_succ (r : K) (hr : ‖r‖ < 1) :

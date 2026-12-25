@@ -10,9 +10,11 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
+import Mathlib.LinearAlgebra.DirectSum.Basis
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
@@ -60,12 +62,7 @@ parameter. -/
 @[simp]
 theorem map_braiding {K : Type*} [Field K] (f : 𝓡 →+* K) (i j : I) :
     f (braiding D i j) = cartanBraiding D (f parameter) i j := by
-  calc
-    _ = ↑(Units.map (f : 𝓡 →* K) parameter ^ ((D.symmetrizer i : ℤ) * D.cartan i j)) := by
-      simp only [braiding_apply, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
-    _ = (f parameter) ^ ((D.symmetrizer i : ℤ) * D.cartan i j) := by
-      simp only [Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass]
-    _ = _ := by rw [cartanBraiding_apply, zpow_mul, zpow_natCast]
+  rw [braiding_apply, map_units_zpow, cartanBraiding_apply, zpow_mul, zpow_natCast]
 
 variable [DecidableEq I]
 
@@ -311,6 +308,32 @@ theorem map_halfIntegralGradedPiece (ν : I →₀ ℕ) :
   rw [halfIntegralGradedPiece, (halfIntegralForm D).val.map_wordSpan]
   simp only [Function.comp_def, Subalgebra.val_apply, coe_halfIntegralGenerator, halfIntegralPiece]
 
+/-- The group structure on a graded component of the integral form. Instance search does not find it
+from that of the integral form. -/
+instance instAddCommGroupHalfIntegralGradedPiece (ν : I →₀ ℕ) :
+    AddCommGroup (halfIntegralGradedPiece D ν) :=
+  Submodule.addCommGroup (R := 𝓡) (M := halfIntegralForm D) (halfIntegralGradedPiece D ν)
+
+/-- The integral multidegree pieces are finite modules over the coefficient ring. -/
+instance (ν : I →₀ ℕ) : Module.Finite 𝓡 (halfIntegralGradedPiece D ν) :=
+  GradedAlgebra.finite_wordSpan_single 𝓡 (halfIntegralGenerator D) ν
+
+/-- The multidegree pieces of the integral form, inside the form and inside the generic half. -/
+def halfIntegralGradedPieceEquiv (ν : I →₀ ℕ) :
+    halfIntegralGradedPiece D ν ≃ₗ[𝓡] halfIntegralPiece D ν :=
+  ((halfIntegralGradedPiece D ν).equivMapOfInjective (halfIntegralForm D).val.toLinearMap
+    Subtype.val_injective).trans (LinearEquiv.ofEq _ _ (map_halfIntegralGradedPiece D ν))
+
+/-- The two descriptions of an integral multidegree piece have the same underlying elements. -/
+@[simp]
+theorem coe_halfIntegralGradedPieceEquiv (ν : I →₀ ℕ) (x : halfIntegralGradedPiece D ν) :
+    (halfIntegralGradedPieceEquiv D ν x : GenericHalf D) = (x : halfIntegralForm D) :=
+  (rfl)
+
+/-- The integral multidegree pieces are free modules over the coefficient ring. -/
+instance (ν : I →₀ ℕ) : Module.Free 𝓡 (halfIntegralGradedPiece D ν) :=
+  .of_equiv (halfIntegralGradedPieceEquiv D ν).symm
+
 /-- The integral graded components form an internal direct sum. -/
 theorem isInternal_halfIntegralGradedPiece : DirectSum.IsInternal (halfIntegralGradedPiece D) := by
   have hinj : Function.Injective (halfIntegralForm D).val.toLinearMap := Subtype.val_injective
@@ -325,6 +348,18 @@ theorem isInternal_halfIntegralGradedPiece : DirectSum.IsInternal (halfIntegralG
 /-- The integral form is graded by the multidegrees of its simple generators. -/
 instance : _root_.GradedAlgebra (halfIntegralGradedPiece D) :=
   (isInternal_halfIntegralGradedPiece D).gradedAlgebra
+
+/-- The localized integral form `f_R` of Lusztig's half algebra is a free `R`-module. -/
+instance : Module.Free 𝓡 (halfIntegralForm D) := by
+  have (ν : I →₀ ℕ) : Module.Free 𝓡 (halfIntegralGradedPiece D ν) :=
+    .of_equiv (((Submodule.equivMapOfInjective (halfIntegralForm D).val.toLinearMap
+      Subtype.val_injective _).trans
+        (LinearEquiv.ofEq _ _ (map_halfIntegralGradedPiece D ν))).symm)
+  exact .of_equiv (DirectSum.decomposeLinearEquiv (halfIntegralGradedPiece D)).symm
+
+/-- The half algebra over the localized coefficient ring is a free module. -/
+instance : Module.Free 𝓡 (Half χ₀ h₀) :=
+  .of_equiv (halfIntegralFormEquiv D).symm.toLinearEquiv
 
 /-- Each integral word span is the intersection of the integral form with the generic span
 of the same multidegree. -/
