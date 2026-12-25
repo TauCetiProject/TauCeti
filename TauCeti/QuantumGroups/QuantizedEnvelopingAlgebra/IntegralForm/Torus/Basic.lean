@@ -497,9 +497,10 @@ theorem integralFormTorus_le_adjoin_k :
     integralFormTorus D K ≤
       (Algebra.adjoin K (Set.range (k D (laurentParameter K)))).restrictScalars ℤ[T;T⁻¹] := by
   rw [integralFormTorus_eq_map]
-  rintro _ ⟨x, _, rfl⟩
-  have := (torusAlgHom D (laurentParameter K)).mem_range_self x
-  rwa [range_torusAlgHom] at this
+  intro y hy
+  obtain ⟨x, _, rfl⟩ := Subalgebra.mem_map.1 hy
+  rw [Subalgebra.mem_restrictScalars, ← range_torusAlgHom, AlgHom.restrictScalars_apply]
+  exact AlgHom.mem_range_self _ x
 
 /-- **The toral spanning theorem in `U`.** For a `ℤ`-basis `b` of `Y`, `integralFormTorus D K` is
 the `ℤ[v, v⁻¹]`-span of the elements `K_(Σ_{j ∈ S} b_j) ∏_j [K_(b_j); 0 choose n_j]`, the images

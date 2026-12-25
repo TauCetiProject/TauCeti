@@ -60,8 +60,8 @@ private theorem exists_positiveProjection :
         TensorProduct.map ((counitAlgHom D v).comp (U⁰).val).toLinearMap (U⁺).val.toLinearMap)
   refine ⟨g ∘ₗ (triangularPartsEquiv hv).symm.toLinearMap, fun x hx t ht y hy => ?_⟩
   have h := triangularPartsEquiv_symm_mul (D := D) hv ⟨x, hx⟩ ⟨t, ht⟩ ⟨y, hy⟩
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  exact (congrArg g h).trans (by simp [g, smul_smul, mul_comm])
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h]
+  simp [g, smul_smul, mul_comm]
 
 /-- A subalgebra of `U_v` over `A` is stable under the values of the counit on `U_A`. -/
 private theorem counit_mul_counit_smul_mem {S : Subalgebra ℤ[T;T⁻¹] U} {x y z : U}
@@ -79,9 +79,13 @@ private theorem map_mem_of_mem_integralForm (hv : IsGenericQuantumParameter v) (
       ∀ y ∈ integralFormPositive D K, π (x * (t * y)) ∈ S) {u : U} (hu : u ∈ integralForm D K) :
     π u ∈ S := by
   rw [← Subalgebra.mem_toSubmodule, toSubmodule_integralForm_eq_mul hv, mul_assoc] at hu
-  refine (Submodule.mul_le (P := S.comap (π.restrictScalars ℤ[T;T⁻¹]))).2 (fun x hx z hz => ?_) hu
+  rw [← LinearMap.restrictScalars_apply ℤ[T;T⁻¹] π, ← Submodule.mem_comap]
+  refine Submodule.mul_le.2 (fun x hx z hz => ?_) hu
   induction hz using Submodule.mul_induction_on' with
-  | mem_mul_mem t ht y hy => exact h x hx t ht y hy
+  | mem_mul_mem t ht y hy =>
+    rw [Subalgebra.mem_toSubmodule] at hx ht hy
+    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply]
+    exact h x hx t ht y hy
   | add z _ w _ hz hw => rw [mul_add]; exact add_mem hz hw
 
 /-- **`U_A ∩ U⁺ = U_A^+`** when `v` is not a root of unity. -/
@@ -89,14 +93,16 @@ theorem integralForm_inf_adjoin_e (hv : IsGenericQuantumParameter v) :
     integralForm D K ⊓ (U⁺).restrictScalars ℤ[T;T⁻¹] = integralFormPositive D K := by
   refine le_antisymm (fun u hu => ?_)
     (le_inf (integralFormPositive_le_integralForm D K) (integralFormPositive_le_adjoin_e D K))
+  rw [Algebra.mem_inf, Subalgebra.mem_restrictScalars] at hu
   obtain ⟨π, hπ⟩ := exists_positiveProjection (D := D) (K := K)
-  have hu' : π u = u := by
-    simpa using hπ 1 (one_mem _) 1 (one_mem _) u (Algebra.mem_inf.1 hu).2
-  rw [← hu']
-  refine map_mem_of_mem_integralForm (S := Subalgebra.toSubmodule (integralFormPositive D K)) hv π
-    (fun x hx t ht y hy => ?_) (Algebra.mem_inf.1 hu).1
-  rw [hπ x (integralFormNegative_le_adjoin_f D K hx) t (integralFormTorus_le_adjoin_k D ht) y
-    (integralFormPositive_le_adjoin_e D K hy)]
+  have hu' : π u = u := by simpa using hπ 1 (one_mem _) 1 (one_mem _) u hu.2
+  rw [← hu', ← Subalgebra.mem_toSubmodule]
+  refine map_mem_of_mem_integralForm hv π (fun x hx t ht y hy => ?_) hu.1
+  have hx' := integralFormNegative_le_adjoin_f D K hx
+  have ht' := integralFormTorus_le_adjoin_k D ht
+  have hy' := integralFormPositive_le_adjoin_e D K hy
+  rw [Subalgebra.mem_restrictScalars] at hx' ht' hy'
+  rw [hπ x hx' t ht' y hy', Subalgebra.mem_toSubmodule]
   exact counit_mul_counit_smul_mem (integralFormNegative_le_integralForm D K hx)
     (integralFormTorus_le_integralForm D ht) hy
 
@@ -104,7 +110,8 @@ theorem integralForm_inf_adjoin_e (hv : IsGenericQuantumParameter v) :
 theorem positiveHalf_mem_integralForm_iff (hv : IsGenericQuantumParameter v)
     {x : Half (cartanBraiding D v) (cartanBraiding_symm D v)} :
     positiveHalf D v x ∈ integralForm D K ↔ positiveHalf D v x ∈ integralFormPositive D K := by
-  rw [← integralForm_inf_adjoin_e hv, Algebra.mem_inf, iff_self_and, ← range_positiveHalf]
+  rw [← integralForm_inf_adjoin_e hv, Algebra.mem_inf, iff_self_and, Subalgebra.mem_restrictScalars,
+    ← range_positiveHalf]
   exact fun _ => AlgHom.mem_range_self _ x
 
 /-- **`U_A ∩ U⁻ = U_A^-`** when `v` is not a root of unity. -/
@@ -123,7 +130,8 @@ theorem integralForm_inf_adjoin_f (hv : IsGenericQuantumParameter v) :
 theorem negativeHalf_mem_integralForm_iff (hv : IsGenericQuantumParameter v)
     {x : Half (cartanBraiding D v) (cartanBraiding_symm D v)} :
     negativeHalf D v x ∈ integralForm D K ↔ negativeHalf D v x ∈ integralFormNegative D K := by
-  rw [← integralForm_inf_adjoin_f hv, Algebra.mem_inf, iff_self_and, ← range_negativeHalf]
+  rw [← integralForm_inf_adjoin_f hv, Algebra.mem_inf, iff_self_and, Subalgebra.mem_restrictScalars,
+    ← range_negativeHalf]
   exact fun _ => AlgHom.mem_range_self _ x
 
 end QuantizedEnvelopingAlgebra

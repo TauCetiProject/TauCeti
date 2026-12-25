@@ -269,7 +269,7 @@ private theorem halfIntegralPiece_le (ν : I →₀ ℕ) :
 theorem iSupIndep_halfIntegralPiece : iSupIndep (halfIntegralPiece D) :=
   ((Submodule.iSupIndep_restrictScalars_iff 𝓡).mpr
     (DirectSum.Decomposition.isInternal (halfGradedPiece χF hF)).submodule_iSupIndep).mono
-      fun ν => (halfIntegralPiece_le D ν).trans (halfGradedPiece_eq_wordSpan χF hF ν).ge
+      fun ν => by simpa only [halfGradedPiece_eq_wordSpan] using halfIntegralPiece_le D ν
 
 /-- The degree-ν component of the localized integral form as a submodule of that algebra. -/
 abbrev halfIntegralGradedPiece (ν : I →₀ ℕ) : Submodule 𝓡 (halfIntegralForm D) :=

@@ -68,8 +68,9 @@ variable {D K}
 @[simp]
 theorem mem_integralFormPositivePiece {β : ι →₀ ℤ} {x : U} :
     x ∈ integralFormPositivePiece D K β ↔
-      x ∈ integralFormPositive D K ∧ x ∈ gradedPiece D v β :=
-  Iff.rfl
+      x ∈ integralFormPositive D K ∧ x ∈ gradedPiece D v β := by
+  rw [integralFormPositivePiece, Submodule.mem_inf, Subalgebra.mem_toSubmodule,
+    Submodule.restrictScalars_mem]
 
 variable (D K)
 
@@ -158,17 +159,14 @@ noncomputable instance : GradedAlgebra ((integralFormPositive D K).grading
 theorem map_val_grading_integralFormPositive (β : ι →₀ ℤ) :
     ((integralFormPositive D K).grading
       (fun β => (gradedPiece D v β).restrictScalars ℤ[T;T⁻¹]) β).map
-        (integralFormPositive D K).val.toLinearMap = integralFormPositivePiece D K β :=
-  Subalgebra.map_val_grading _ _ β
+        (integralFormPositive D K).val.toLinearMap = integralFormPositivePiece D K β := by
+  rw [Subalgebra.map_val_grading, integralFormPositivePiece]
 
 /-- The pieces of `U_A^+` span it. -/
 theorem iSup_integralFormPositivePiece :
     ⨆ β, integralFormPositivePiece D K β = Subalgebra.toSubmodule (integralFormPositive D K) := by
-  have h := (Decomposition.isInternal ((integralFormPositive D K).grading
-    fun β => (gradedPiece D v β).restrictScalars ℤ[T;T⁻¹])).submodule_iSup_eq_top
-  simp_rw [← map_val_grading_integralFormPositive]
-  rw [← Submodule.map_iSup, h, Submodule.map_top]
-  exact Submodule.range_subtype (Subalgebra.toSubmodule (integralFormPositive D K))
+  simp_rw [integralFormPositivePiece_eq_wordSpan]
+  rw [GradedAlgebra.iSup_wordSpan, integralFormPositive_def]
 
 omit [DecidableEq ι] in
 private theorem nonneg_of_mem_map_degree {l : List (ι × ℕ)} :
