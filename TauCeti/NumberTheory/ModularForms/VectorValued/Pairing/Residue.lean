@@ -69,12 +69,19 @@ theorem dotProduct_slash_eq (F G : ℍ → ι → ℂ) (ρ : SL(2, ℤ) → Matr
       zpow_smul_mulVec_dotProduct_zpow_smul_invTranspose_mulVec (ρ γ) hunit
         _ (denom_ne_zero _ τ) k (2 - k)]
     rw [show k + (2 - k) = 2 by omega]
-    simp [zpow_neg, denom_ne_zero]
+    have hmap : Matrix.SpecialLinearGroup.mapGL ℝ γ =
+        Matrix.SpecialLinearGroup.toGL
+          ((Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)) γ) := by
+      rfl
+    rw [← hmap, _root_.zpow_neg, mul_right_comm,
+      mul_inv_cancel₀ (pow_ne_zero 2 (denom_ne_zero _ τ)), one_mul]
   · have hGzero (z : ℍ) : G z = 0 := by
       have h := hG γ (γ⁻¹ • z)
       rw [smul_inv_smul, Matrix.nonsing_inv_apply_not_isUnit _ hunit,
         Matrix.transpose_zero, Matrix.zero_mulVec, smul_zero] at h
       exact h
+    funext τ
+    rw [ModularForm.SL_slash_apply]
     simp [hGzero]
 
 end Coefficients
