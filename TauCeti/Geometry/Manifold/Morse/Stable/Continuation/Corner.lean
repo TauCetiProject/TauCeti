@@ -186,7 +186,7 @@ private theorem exists_arc_source_fst [Countable ι] {x z : criticalPoints 𝓘(
     (hφ.of_le (by simp)) hzr.le
   -- Composition at the source before the isolated `n` is open on the unbroken trajectories.
   exact exists_arc_fst_of_isCollared
-    (h₀.isCollared_morseBrokenTrajectorySpaceBoundary hf₀ hc₀ (hdense₀ x z) hxz) (map_continuous _)
+    (h₀.isCollared_morseBrokenTrajectorySpaceBoundary hf₀ hc₀ hdense₀ x z) (map_continuous _)
     ((isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _).injective)
     (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z))
     (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ h₀ h₁
@@ -260,7 +260,7 @@ private theorem exists_arc_target_snd [Countable ι] {x : criticalPoints 𝓘(�
     (hφ.of_le (by simp)) hxw.le
   -- Composition at the target after the isolated `n` is open on the unbroken trajectories.
   exact exists_arc_snd_of_isCollared
-    (h₁.isCollared_morseBrokenTrajectorySpaceBoundary hf₁ hc₁ (hdense₁ w r) hwr) (map_continuous _)
+    (h₁.isCollared_morseBrokenTrajectorySpaceBoundary hf₁ hc₁ hdense₁ w r) (map_continuous _)
     ((isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _).injective)
     (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r))
     (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ h₀ h₁

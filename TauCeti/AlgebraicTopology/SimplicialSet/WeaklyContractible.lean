@@ -69,6 +69,8 @@ Kan–Quillen model structure and is not proved here.
   contractible exactly when `ι` has a unique element.
 * `SSet.not_isWeaklyContractible_boundary_two`: the connected simplicial set `∂Δ[2]` is not
   weakly contractible.
+* `SSet.not_isWeaklyContractible_of_isPushout_boundary_one`: the simplicial circle, obtained from
+  `Δ[1]` by identifying its two vertices, is not weakly contractible.
 
 ## References
 
@@ -331,12 +333,10 @@ instance isConnected : K.IsConnected where
   nonempty := nonempty
   allEq := π₀.rec fun x ↦ π₀.rec fun y ↦ by
     obtain ⟨z, ⟨H⟩⟩ := exists_homotopy_const (toπ₀ K)
-    -- The homotopy induces equal maps on connected components, and the connected components of
-    -- the discrete target are its vertices.
-    suffices key : ∀ x : K _⦋0⦌, π₀.mk x = z from (key x).trans (key y).symm
-    intro x
-    have := congrArg (constπ₀Equiv _) (congrFun H.mapπ₀_eq (π₀.mk x))
-    simpa [mapπ₀_mk, toπ₀_app_zero] using this.symm
+    -- Homotopic maps to the discrete simplicial set on `π₀ K` are equal, so `toπ₀ K` is constant.
+    have key (x : K _⦋0⦌) : π₀.mk x = z := by
+      simp [← toπ₀_app_zero, ← H.eq_of_const]
+    exact (key x).trans (key y).symm
 
 end IsWeaklyContractible
 
@@ -354,7 +354,7 @@ theorem isWeaklyContractible_const_iff (ι : Type u) :
 
 section Boundary
 
-/-! ### The boundary of the `2`-simplex is not weakly contractible -/
+/-! ### The boundary of the `2`-simplex and the circle are not weakly contractible -/
 
 variable {G : Type u} [Group G]
 
@@ -425,6 +425,36 @@ theorem not_isWeaklyContractible_boundary_two : ¬ IsWeaklyContractible (∂Δ[2
   rw [v₂, c₁₂, one_mul] at h₁₂
   rw [c₀₂, h₁₂, h₀₁] at h₀₂
   exact absurd (mul_eq_right.1 h₀₂.symm) (by decide)
+
+/-- The simplicial circle, which is the pushout `S` of `Δ[1] ⟵ ∂Δ[1] ⟶ Δ[0]`, is not weakly
+contractible: its map to the nerve of `ℤ` sending its edge to `1` is not homotopic to a constant
+map. -/
+theorem not_isWeaklyContractible_of_isPushout_boundary_one {S : SSet.{u}} {l : Δ[1] ⟶ S}
+    {r : Δ[0] ⟶ S} {t : (∂Δ[1] : SSet.{u}) ⟶ Δ[0]} (sq : IsPushout ∂Δ[1].ι t l r) :
+    ¬ IsWeaklyContractible S := by
+  intro _
+  let G := Multiplicative (ULift.{u} ℤ)
+  let g : G := Multiplicative.ofAdd (ULift.up 1)
+  let N : SSet.{u} := nerve (SingleObj G)
+  have hN (x y : N _⦋0⦌) : x = y := ComposableArrows.ext₀ (Subsingleton.elim _ _)
+  let γ : N _⦋1⦌ := (nerve.edgeMk (C := SingleObj G) (x := SingleObj.star G)
+    (y := SingleObj.star G) g).edge
+  -- By definition, the edge of the nerve given by the morphism `g` represents `g`.
+  have hγ : nerve.edgeElem γ = g := rfl
+  -- The map from `S` sending its edge to `g`.
+  let φ : S ⟶ N := sq.desc (yonedaEquiv.symm γ) (const (N.δ 0 γ))
+    (boundary.hom_ext fun _ ↦ yonedaEquiv.injective (hN _ _))
+  obtain ⟨z, ⟨H⟩⟩ := IsWeaklyContractible.exists_homotopy_const φ
+  -- Both ends of the edge of `S` are its vertex, so a homotopy forces its value `g` to be `1`.
+  have hδ (i : Fin 2) : S.δ i (yonedaEquiv l) = yonedaEquiv r := by
+    have ht : boundary.ι i ≫ t = 𝟙 _ := stdSimplex.isTerminalObj₀.hom_ext _ _
+    rw [← stdSimplex.yonedaEquiv_δ_comp, ← boundary.ι_ι, Category.assoc, sq.w]
+    simp [reassoc_of% ht]
+  have hφ : φ.app _ (yonedaEquiv l) = γ := by
+    rw [← yonedaEquiv_comp, sq.inl_desc, Equiv.apply_symm_apply]
+  have h := nerve.edgeElem_homotopy H (yonedaEquiv l)
+  rw [hδ, hδ, nerve.edgeElem_const_app, mul_one, hφ, hγ] at h
+  exact absurd (mul_eq_right.1 h.symm) (by decide)
 
 end Boundary
 

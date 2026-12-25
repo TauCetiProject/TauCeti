@@ -20,9 +20,11 @@ vanishes on elements (`HomologicalComplex.addCommGrpCat_d_comp_d_apply`). This i
 
 The cycles and homology of such a complex are described on elements as well: the inclusion of the
 cycles is injective, an element killed by the differential is a cycle
-(`HomologicalComplex.addCommGrpCat_exists_iCycles_eq`), the class map onto the homology is
+(`HomologicalComplex.addCommGrpCatCyclesMk`,
+`HomologicalComplex.addCommGrpCat_exists_iCycles_eq`), the class map onto the homology is
 surjective and commutes with homology maps
-(`HomologicalComplex.addCommGrpCat_homologyMap_homologyπ_apply`), and a cycle has zero class
+(`HomologicalComplex.addCommGrpCat_homologyMap_homologyπ_apply`,
+`HomologicalComplex.homologyMap_homologyπ_addCommGrpCatCyclesMk`), and a cycle has zero class
 exactly when it is a boundary (`HomologicalComplex.addCommGrpCat_homologyπ_eq_zero_iff`). The
 connecting map of a short exact sequence of complexes of abelian groups is computed on cycles
 (`CategoryTheory.ShortComplex.ShortExact.addCommGrpCat_δ_homologyπ`). These are the
@@ -55,12 +57,26 @@ lemma addCommGrpCat_iCycles_injective : Function.Injective (K.iCycles n).hom :=
   (AddCommGrpCat.mono_iff_injective _).1 inferInstance
 
 variable {n} in
+/-- An element `x` of `K.X n` killed by the differential `K.d n m` out of degree `n`, as a cycle
+of degree `n`. -/
+noncomputable def addCommGrpCatCyclesMk (x : K.X n) (m : ι) (hm : c.next n = m)
+    (hx : (K.d n m).hom x = 0) : K.cycles n :=
+  (K.sc n).abCyclesIso.inv ⟨x, by subst hm; exact hx⟩
+
+variable {n} in
+/-- The cycle `K.addCommGrpCatCyclesMk x m hm hx` has underlying element `x`. -/
+@[simp]
+lemma iCycles_addCommGrpCatCyclesMk (x : K.X n) (m : ι) (hm : c.next n = m)
+    (hx : (K.d n m).hom x = 0) :
+    (K.iCycles n).hom (K.addCommGrpCatCyclesMk x m hm hx) = x :=
+  (K.sc n).abCyclesIso_inv_apply_iCycles _
+
+variable {n} in
 /-- In a complex of abelian groups, an element of degree `n` killed by the differential to degree
 `c.next n` is the underlying element of a cycle. -/
 lemma addCommGrpCat_exists_iCycles_eq {m : ι} (hm : c.next n = m) (x : K.X n)
     (hx : (K.d n m).hom x = 0) : ∃ z : K.cycles n, (K.iCycles n).hom z = x :=
-  (ShortComplex.ab_exact_iff _).1 ((ShortComplex.mk _ _ (K.iCycles_d n m)).exact_of_f_is_kernel
-    (K.cyclesIsKernel n m hm)) x hx
+  ⟨K.addCommGrpCatCyclesMk x m hm hx, K.iCycles_addCommGrpCatCyclesMk x m hm hx⟩
 
 /-- The class map from the degree-`n` cycles of a complex of abelian groups onto its degree-`n`
 homology is surjective. -/
@@ -97,6 +113,20 @@ lemma addCommGrpCat_homologyMap_homologyπ_apply {L : HomologicalComplex AddComm
     (homologyMap φ n).hom ((K.homologyπ n).hom z) =
       (L.homologyπ n).hom ((cyclesMap φ n).hom z) := by
   rw [← AddCommGrpCat.comp_apply, homologyπ_naturality, AddCommGrpCat.comp_apply]
+
+variable {K n} in
+/-- A chain map of complexes of abelian groups sends the class of a cycle to the class of its
+image. -/
+lemma homologyMap_homologyπ_addCommGrpCatCyclesMk {L : HomologicalComplex AddCommGrpCat c}
+    (φ : K ⟶ L) (x : K.X n) (m : ι) (hm : c.next n = m) (hx : (K.d n m).hom x = 0) :
+    (homologyMap φ n).hom ((K.homologyπ n).hom (K.addCommGrpCatCyclesMk x m hm hx)) =
+      (L.homologyπ n).hom (L.addCommGrpCatCyclesMk ((φ.f n).hom x) m hm (by
+        rw [← AddCommGrpCat.comp_apply, φ.comm, AddCommGrpCat.comp_apply, hx, map_zero])) := by
+  rw [addCommGrpCat_homologyMap_homologyπ_apply]
+  congr 1
+  apply L.addCommGrpCat_iCycles_injective
+  rw [addCommGrpCat_iCycles_cyclesMap_apply, iCycles_addCommGrpCatCyclesMk,
+    iCycles_addCommGrpCatCyclesMk]
 
 variable {n} in
 /-- A degree-`n` cycle of a complex of abelian groups has zero homology class exactly when it is a
