@@ -117,11 +117,7 @@ theorem algebraMap_laurentQuantumBinomialAt (K : Type*) [Field K] [Algebra ℤ[T
     (n r : ℕ) :
     algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomialAt D i n r) =
       quantumBinomial (laurentParameter K ^ D.symmetrizer i) n r := by
-  have h := DFunLike.congr_fun (comp_laurentEval (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
-    (isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r)
-  rw [laurentQuantumBinomialAt_def]
-  refine h.trans ?_
-  rw [laurentEval_laurentQuantumBinomial]
+  rw [laurentQuantumBinomialAt_def, RingHom.map_laurentEval, laurentEval_laurentQuantumBinomial]
   simp
 
 end LaurentQuantumBinomialAt
