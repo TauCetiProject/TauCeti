@@ -30,6 +30,8 @@ equal strand counts and contents. No flatness or projectivity of induction is re
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 open CategoryTheory

@@ -32,6 +32,8 @@ The colour type in this construction is finite.
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra

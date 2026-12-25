@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.SchurAlgebra
-import TauCeti.Data.Finsupp.Multiset
-import TauCeti.Data.Sym.Basic
+public import TauCeti.Data.Sym.Content
+import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # Word monomials in the matrix coordinates
@@ -95,6 +95,23 @@ theorem wordPairCount_eq_wordPairCount_iff {I J I' J' : Fin n → ι} :
     Sym.sum_single_eq_sum_single_iff (f := fun t ↦ (I t, J t)) (g := fun t ↦ (I' t, J' t)),
     Sym.ofFn_eq_ofFn_iff]
   simp only [funext_iff, Function.comp_apply, Prod.ext_iff, forall_and]
+
+/-- A word pair has diagonal counts with diagonal `α` exactly when the two words agree
+and their common content is `α`. -/
+theorem wordPairCount_eq_mapDomain_diag_iff (I J : Fin n → ι)
+    (α : ι →₀ ℕ) :
+    wordPairCount I J = α.mapDomain (fun i ↦ (i, i)) ↔ I = J ∧ Sym.content J = α := by
+  rw [Finsupp.eq_mapDomain_diag_iff, wordPairCount_def, Sym.content_def]
+  simp only [Finsupp.mem_support_iff, Finsupp.sum_single_one_apply_ne_zero_iff,
+    Finset.mem_univ, true_and, Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single]
+  constructor
+  · rintro ⟨hd, hc⟩
+    have h : I = J := funext fun t ↦ hd (I t, J t) ⟨t, rfl⟩
+    exact ⟨h, by subst J; exact hc⟩
+  · rintro ⟨rfl, hc⟩
+    refine ⟨?_, hc⟩
+    rintro _ ⟨t, rfl⟩
+    rfl
 
 end WordPairCount
 

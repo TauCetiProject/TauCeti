@@ -58,6 +58,8 @@ Everything holds over every commutative coefficient ring and for all parameters.
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 open CategoryTheory

@@ -31,6 +31,8 @@ colour sets they apply to the finite-support corner defining `ContentQuiverHecke
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 open MvPolynomial

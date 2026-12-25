@@ -9,8 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.Relabel.Basic
 public import TauCeti.RepresentationTheory.KLR.Sequence
 public import TauCeti.RingTheory.Idempotents.Combination
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
-public import Mathlib.Data.Finsupp.Multiset
-public import Mathlib.Data.Finsupp.Weight
+public import TauCeti.Data.Sym.Content
 
 import TauCeti.Data.Finsupp.Weight
 
@@ -18,7 +17,7 @@ import TauCeti.Data.Finsupp.Weight
 # Fixed-content summands of quiver Hecke algebras
 
 The content of a colour sequence `i : Fin n → I` is the finitely supported function
-`KLR.content i : I →₀ ℕ` counting how often each colour occurs; it is an element of `Q⁺` of
+`Sym.content i : I →₀ ℕ` counting how often each colour occurs; it is an element of `Q⁺` of
 height `n`, and it is invariant under permuting the positions. The relations of the quiver
 Hecke algebra `Rₙ` only ever move a sequence idempotent `e(i)` to `e(w i)` for a permutation `w`
 of the strands, so for `ν : I →₀ ℕ` the sum
@@ -44,6 +43,8 @@ presentation.
 
 public section
 
+open Sym (content content_apply degree_content)
+
 noncomputable section
 
 open Finset
@@ -52,17 +53,7 @@ namespace TauCeti.KLR
 
 section Content
 
-variable {I J : Type*} [DecidableEq I] [DecidableEq J] {n : ℕ}
-
-/-- The content of a colour sequence: `content i c` is the number of positions of `i` with
-colour `c`. -/
-def content (i : Fin n → I) : I →₀ ℕ :=
-  (Finset.univ.val.map i).toFinsupp
-
-/-- The content of a sequence counts the positions carrying a given colour. -/
-theorem content_apply (i : Fin n → I) (c : I) : content i c = #{r | i r = c} := by
-  rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
-  simp [Finset.card, Finset.filter_val, eq_comm]
+variable {I J : Type*} {n : ℕ}
 
 namespace Seq
 
@@ -71,8 +62,11 @@ variable {ν : I →₀ ℕ}
 /-- The underlying colour sequence has the prescribed content. -/
 @[simp]
 theorem content_coe (i : Seq ν) : content (i : Fin ν.degree → I) = ν := by
+  classical
   ext c
   rw [content_apply, i.card_filter_apply_eq]
+
+variable [DecidableEq I]
 
 /-- Construct a fixed-content sequence from its content equation. -/
 def ofContent (i : Fin ν.degree → I) (h : content i = ν) : Seq ν :=
@@ -108,6 +102,7 @@ end Seq
 /-- The constant sequence has content `nα_c`. -/
 @[simp]
 theorem content_const (c : I) : content (fun _ : Fin n => c) = Finsupp.single c n := by
+  classical
   ext d
   by_cases h : c = d
   · subst d
@@ -116,7 +111,8 @@ theorem content_const (c : I) : content (fun _ : Fin n => c) = Finsupp.single c 
 
 /-- The colours occurring in a sequence form the support of its content. -/
 @[simp]
-theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.image i := by
+theorem support_content [DecidableEq I] (i : Fin n → I) :
+    (content i).support = Finset.univ.image i := by
   ext c
   rw [Finsupp.mem_support_iff, content_apply, ← Nat.pos_iff_ne_zero, Finset.card_pos,
     Finset.filter_nonempty_iff]
@@ -126,13 +122,15 @@ theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.im
 theorem sum_comp_eq_weight_of_content_eq {M : Type*} [AddCommMonoid M]
     {β : I →₀ ℕ} {i : Fin n → I} (hi : content i = β) (f : I → M) :
     ∑ r, f (i r) = Finsupp.weight f β := by
-  rw [← hi, content, Finsupp.weight_toFinsupp, Multiset.map_map,
+  classical
+  rw [← hi, Sym.content_eq_toFinsupp, Finsupp.weight_toFinsupp, Multiset.map_map,
     Finset.sum_eq_multiset_sum]
   rfl
 
 /-- A sequence whose content is a multiple of `α_c` has all its entries equal to `c`. -/
 theorem apply_eq_of_content_eq_single {i : Fin n → I} {c : I} {m : ℕ}
     (h : content i = Finsupp.single c m) (r : Fin n) : i r = c := by
+  classical
   have hr : i r ∈ (content i).support := by simp
   rw [h] at hr
   exact Finset.mem_singleton.1 (Finsupp.support_single_subset hr)
@@ -155,33 +153,18 @@ theorem content_castAdd_eq_single (c : I) (m p : ℕ)
   rw [← Finsupp.single_add] at hj
   simp only [apply_eq_of_content_eq_single hj, content_const, Finsupp.degree_single]
 
-/-- The content of a sequence of length `n` has height `n`. -/
-@[simp]
-theorem degree_content (i : Fin n → I) : (content i).degree = n := by
-  rw [Finsupp.degree_apply, support_content]
-  simp_rw [content_apply]
-  rw [← Finset.card_eq_sum_card_image, Finset.card_univ, Fintype.card_fin]
-
 /-- A content is represented by a sequence of length `n` exactly when it has height `n`. -/
 @[simp]
 theorem exists_content_iff {ν : I →₀ ℕ} :
     (∃ i : Fin n → I, content i = ν) ↔ ν.degree = n := by
-  constructor
-  · rintro ⟨i, rfl⟩
-    exact degree_content i
-  · intro hν
-    let l := ν.toMultiset.toList
-    have hl : l.length = n := by
-      simpa [l, Finsupp.card_toMultiset, Finsupp.sum, Finsupp.degree_apply] using hν
-    rw [← hl]
-    refine ⟨l.get, ?_⟩
-    rw [content, Fin.univ_val_map, List.ofFn_get]
-    simpa only [l, Multiset.coe_toList] using Finsupp.toMultiset_toFinsupp ν
+  simpa only [Sym.content_def, Fintype.card_fin] using
+    Finsupp.exists_sum_single_eq_iff (ι := Fin n) ν
 
 /-- Concatenating colour sequences adds their contents. -/
 @[simp]
-theorem content_append {I : Type*} [DecidableEq I] {n m : ℕ}
+theorem content_append {I : Type*} {n m : ℕ}
     (i : Fin n → I) (j : Fin m → I) : content (Fin.append i j) = content i + content j := by
+  classical
   ext c
   simp only [content_apply, add_apply, Finset.card_eq_sum_ones, Finset.sum_filter]
   rw [Fin.sum_univ_add]
@@ -230,17 +213,21 @@ theorem content_blocks_iff {n₁ n₂ n₃ : ℕ} (β ν μ : I →₀ ℕ)
 @[simp]
 theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
     content (i ∘ w) = content i := by
-  rw [content, content, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+  classical
+  rw [Sym.content_eq_toFinsupp, Sym.content_eq_toFinsupp,
+    ← Multiset.map_map, Multiset.map_univ_val_equiv]
 
 /-- Composing a colour sequence with a map of colours pushes its content forward. -/
 theorem content_comp (g : I → J) (i : Fin n → I) :
     content (g ∘ i) = (content i).mapDomain g := by
+  classical
   apply Multiset.toFinsupp.symm.injective
-  simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, content,
+  simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, Sym.content_eq_toFinsupp,
     Multiset.toFinsupp_toMultiset, Multiset.map_map]
 
 namespace Seq
 
+open Classical in
 /-- Fixed-content sequences are equivalently sequences in their finite support with the
 restricted multiplicities. Keep the original strand type to avoid casts in normal forms. -/
 def supportSeqEquiv (ν : I →₀ ℕ) :
@@ -307,6 +294,7 @@ theorem content_comp_equiv (σ : I ≃ J) (i : Fin n → I) :
 embedding, by a sequence of the original content. -/
 theorem exists_comp_eq_of_content_eq_embDomain (f : J ↪ I) {i : Fin n → I} {ν : J →₀ ℕ}
     (h : content i = ν.embDomain f) : ∃ j : Fin n → J, f ∘ j = i ∧ content j = ν := by
+  classical
   have hr : Set.range i ⊆ Set.range f := by
     rintro _ ⟨r, rfl⟩
     apply Finset.coe_map_subset_range f ν.support

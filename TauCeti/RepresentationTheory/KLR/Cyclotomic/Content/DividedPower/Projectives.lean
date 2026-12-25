@@ -34,6 +34,8 @@ The divided-power comparisons follow the ordinary sequence-induction models
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 open CategoryTheory

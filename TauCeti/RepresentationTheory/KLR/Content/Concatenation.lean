@@ -22,6 +22,8 @@ prefix-content hypothesis used for iterated restriction. The concatenation idemp
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 open scoped TensorProduct

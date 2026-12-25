@@ -30,6 +30,8 @@ faithfulness of the polynomial representation.
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 namespace TauCeti.KLR
@@ -41,7 +43,7 @@ open _root_.MvPolynomial
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (ν : I →₀ ℕ)
 
-omit [Fintype I] in
+omit [Fintype I] [DecidableEq I] in
 /-- The colour sequences enumerated by a presentation of the content subtype are distinct. -/
 private theorem injective_val_equiv {ν : I →₀ ℕ} {n : ℕ} {S : Type*}
     (E : S ≃ {i : Fin n → I // content i = ν}) : Function.Injective fun s => (E s).val :=
@@ -67,7 +69,7 @@ private theorem val_compress_polynomialFamilyMap_extend_mul_e {n : ℕ} {S : Typ
   rw [val_compress_contentIdempotent_mul_e, ite_eq_left (E s).property,
     polynomialFamilyMap_mul_e, (injective_val_equiv E).extend_apply]
 
-omit [Fintype I] in
+omit [Fintype I] [DecidableEq I] in
 /-- The extension-by-zero linear map along a presentation, as an equality of families. -/
 private theorem linearMap_extendByZero_apply {n : ℕ} {S : Type*}
     (E : S ≃ {i : Fin n → I // content i = ν}) (f : S → MvPolynomial (Fin n) k) :

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.Group.Action.End
+public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic
@@ -360,6 +361,13 @@ theorem smul_apply {ι κ : Type*} (σ : Equiv.Perm ι) (I : ι → κ) (t : ι)
   simpa only [Equiv.Perm.smul_def, Equiv.Perm.inv_def] using
     arrowAction_smul_apply σ I t
 
+/-- The stabilizer permutes the positions of each letter independently. -/
+theorem stabilizer_eq_fiberSubgroup {α ι : Type*} (I : α → ι) :
+    MulAction.stabilizer (Equiv.Perm α) I = fiberSubgroup I := by
+  ext σ
+  rw [MulAction.mem_stabilizer_iff, ← comp_symm_eq_self_iff_mem_fiberSubgroup]
+  simp only [funext_iff, smul_apply, Function.comp_apply]
+
 end TensorWord
 
 open scoped TensorWord
@@ -368,6 +376,14 @@ section WordBasis
 
 variable {M κ : Type*} (ι : Type*) [Finite ι] [AddCommMonoid M] [Module R M]
   (b : Module.Basis κ R M)
+
+variable {R ι} in
+/-- Place permutations act on the product basis by inverse precomposition on words. -/
+theorem _root_.PiTensorProduct.reindexRepresentation_piTensorProduct_apply
+    (σ : Equiv.Perm ι) (I : ι → κ) :
+    PiTensorProduct.reindexRepresentation R M ι σ ((Basis.piTensorProduct fun _ : ι => b) I) =
+      (Basis.piTensorProduct fun _ : ι => b) (σ • I) := by
+  simp [Basis.piTensorProduct_apply]
 
 private noncomputable def wordLinearEquiv :
     MonoidAlgebra R (ι → κ) ≃ₗ[R] (⨂[R] _ : ι, M) :=

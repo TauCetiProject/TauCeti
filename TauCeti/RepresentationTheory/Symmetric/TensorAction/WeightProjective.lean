@@ -8,9 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Hecke
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.WeightIdempotent
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Basic
-import TauCeti.Data.Finsupp.MapDomain
-import TauCeti.Data.Finsupp.Multiset
-import TauCeti.Data.Sym.Basic
+public import TauCeti.Data.Sym.Content
 import TauCeti.RepresentationTheory.OfMulAction.Stabilizer
 import TauCeti.RingTheory.Idempotents.Projective
 public import TauCeti.RingTheory.Idempotents.Hom
@@ -44,49 +42,7 @@ open MatrixMonoid _root_.MulAction
 
 namespace TensorWord
 
-variable {ι : Type*} {n : ℕ}
-
-/-- The multiplicities of letters in a basis word. -/
-noncomputable def content (I : Fin n → ι) : ι →₀ ℕ :=
-  ∑ t, Finsupp.single (I t) 1
-
-open scoped Finset in
-/-- Each component counts positions carrying the specified letter. -/
-theorem content_apply [DecidableEq ι] (I : Fin n → ι) (i : ι) :
-    content I i = #{t | I t = i} :=
-  Finsupp.sum_single_one_apply (R := ℕ) Finset.univ I i
-
-/-- The content of a word is a weak composition of its length. -/
-@[simp]
-theorem degree_content (I : Fin n → ι) : (content I).degree = n := by
-  simp [content]
-
-/-- Two words have equal content exactly when one is a place permutation of the other. -/
-theorem content_eq_iff_mem_orbit {I J : Fin n → ι} :
-    content I = content J ↔ J ∈ orbit (Equiv.Perm (Fin n)) I := by
-  rw [content, content, Sym.sum_single_eq_sum_single_iff, Sym.ofFn_eq_ofFn_iff]
-  constructor
-  · rintro ⟨σ, rfl⟩
-    exact ⟨σ⁻¹, funext fun t ↦ by simp⟩
-  · rintro ⟨σ, rfl⟩
-    exact ⟨σ⁻¹, funext fun t ↦ by simp⟩
-
-/-- Every weak composition of the tensor degree has a unique sorted representative. -/
-theorem existsUnique_monotone_content [LinearOrder ι] {α : ι →₀ ℕ} (hα : α.degree = n) :
-    ∃! I : Fin n → ι, Monotone I ∧ content I = α := by
-  obtain ⟨J, hJ⟩ := (Finsupp.exists_sum_single_eq_iff (ι := Fin n) α).mpr
-    (hα.trans (Fintype.card_fin n).symm)
-  obtain ⟨I, hi, he⟩ := Sym.exists_monotone_ofFn_eq (Sym.ofFn J)
-  have hc : content I = α := (Sym.sum_single_eq_sum_single_iff.mpr he).trans hJ
-  exact ⟨I, ⟨hi, hc⟩, fun K hk ↦ Sym.ofFn_injOn_monotone hk.1 hi
-    (Sym.sum_single_eq_sum_single_iff.mp (hk.2.trans hc.symm))⟩
-
-/-- The stabilizer permutes the positions of each letter independently. -/
-theorem stabilizer_eq_fiberSubgroup (I : Fin n → ι) :
-    stabilizer (Equiv.Perm (Fin n)) I = fiberSubgroup I := by
-  ext σ
-  rw [mem_stabilizer_iff, ← comp_symm_eq_self_iff_mem_fiberSubgroup]
-  simp only [funext_iff, smul_apply, Function.comp_apply]
+variable {n : ℕ}
 
 /-- For the row word of a partition this is its usual Young subgroup. -/
 theorem stabilizer_youngBlock (μ : n.Partition) :
@@ -97,27 +53,8 @@ end TensorWord
 
 open TensorWord
 
-namespace MatrixMonoid
-
-/-- A word pair has diagonal counts with diagonal `α` exactly when the two words agree
-and their common content is `α`. -/
-theorem wordPairCount_eq_mapDomain_diag_iff {ι : Type*} {n : ℕ} (I J : Fin n → ι)
-    (α : ι →₀ ℕ) :
-    wordPairCount I J = α.mapDomain (fun i ↦ (i, i)) ↔ I = J ∧ content J = α := by
-  rw [Finsupp.eq_mapDomain_diag_iff, wordPairCount_def]
-  simp only [Finsupp.mem_support_iff, Finsupp.sum_single_one_apply_ne_zero_iff,
-    Finset.mem_univ, true_and, Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single]
-  constructor
-  · rintro ⟨hd, hc⟩
-    have h : I = J := funext fun t ↦ hd (I t, J t) ⟨t, rfl⟩
-    exact ⟨h, h ▸ (hc : content I = α)⟩
-  · rintro ⟨rfl, hc⟩
-    refine ⟨?_, hc⟩
-    rintro _ ⟨t, rfl⟩
-    rfl
-
-end MatrixMonoid
-
+open Sym (content existsUnique_monotone_content)
+open PiTensorProduct (reindexRepresentation_piTensorProduct_apply)
 
 namespace SchurAlgebra
 
@@ -153,11 +90,6 @@ theorem equivTensorCentralizer_weightIdempotent_tprod (α : ι →₀ ℕ) (J : 
   simpa only [Basis.piTensorProduct_apply] using
     equivTensorCentralizer_weightIdempotent_apply b α J
 
-omit [Fintype ι] [DecidableEq ι] in
-private theorem place_apply_word (σ : Equiv.Perm (Fin n)) (I : Fin n → ι) :
-    ρ σ (B I) = B (σ • I) := by
-  simp [Basis.piTensorProduct_apply]
-
 private theorem commute_place (a : S) (σ : Equiv.Perm (Fin n)) (v : T) :
     (Φ a).val (ρ σ v) = ρ σ ((Φ a).val v) := by
   have hc := ((ρ).mem_centralizer_range_asAlgebraHom_iff.mp (Φ a).property σ).eq
@@ -185,10 +117,11 @@ def youngInvariants (I : Fin n → ι) :
     carrier := {v | ∀ σ ∈ stabilizer (Equiv.Perm (Fin n)) I, ρ σ v = v}
     zero_mem' := fun _ _ ↦ map_zero _
     add_mem' := fun hx hy σ hσ ↦ by rw [map_add, hx σ hσ, hy σ hσ]
-    smul_mem' := fun a v hv σ hσ ↦
-      (commute_place b a σ v).symm.trans (congrArg (Φ a).val (hv σ hσ)) }
+    smul_mem' := fun a v hv σ hσ ↦ by
+      rw [tensorModule_smul b a v, ← commute_place, hv σ hσ] }
 
 /-- Membership is pointwise invariance under the permutations of equal letters. -/
+@[simp]
 theorem mem_youngInvariants_iff (I : Fin n → ι) (v : T) :
     letI := tensorModule n b
     v ∈ youngInvariants b I ↔ ∀ σ ∈ fiberSubgroup I, ρ σ v = v := by
@@ -201,11 +134,12 @@ local notation "Q[" I "]" => (Ideal.span {e[I]} : Ideal S)
 private theorem eval_mem (I : Fin n → ι) (a : S) :
     letI := tensorModule n b
     (Φ a).val (B I) ∈ youngInvariants b I := by
+  rw [mem_youngInvariants_iff, ← stabilizer_eq_fiberSubgroup]
   intro σ hσ
-  rw [← commute_place, place_apply_word, mem_stabilizer_iff.mp hσ]
+  rw [← commute_place, reindexRepresentation_piTensorProduct_apply, mem_stabilizer_iff.mp hσ]
 
 /-- Evaluation at a word, restricted to the left ideal cut out by its weight. -/
-noncomputable def weightEvaluation (I : Fin n → ι) :
+private noncomputable def weightEvaluation (I : Fin n → ι) :
     letI := tensorModule n b
     Q[I] →ₗ[S] youngInvariants b I := by
   letI := tensorModule n b
@@ -216,14 +150,12 @@ noncomputable def weightEvaluation (I : Fin n → ι) :
     map_smul' := fun a c ↦ Subtype.ext (by
       simp only [Submodule.coe_smul_of_tower, smul_eq_mul, map_mul, Subalgebra.coe_mul,
         mul_apply_eq_comp]
-      rfl) }
+      exact (tensorModule_smul b a _).symm) }
 
 /-- The underlying tensor is the column indexed by the chosen word. -/
-@[simp]
-theorem coe_weightEvaluation_apply (I : Fin n → ι) (a : Q[I]) :
+private theorem coe_weightEvaluation_apply (I : Fin n → ι) (a : Q[I]) :
     letI := tensorModule n b
     (weightEvaluation b I a : T) = (Φ a.val).val (B I) := by rfl
-
 
 private theorem weightEvaluation_injective (I : Fin n → ι) :
     letI := tensorModule n b
@@ -231,7 +163,8 @@ private theorem weightEvaluation_injective (I : Fin n → ι) :
   let := tensorModule n b
   intro a c h
   have he := (orthogonalIdempotents_weightIdempotent R ι n).idem (content I)
-  have heval : (Φ a.val).val (B I) = (Φ c.val).val (B I) := congrArg Subtype.val h
+  have heval : (Φ a.val).val (B I) = (Φ c.val).val (B I) := by
+    simpa only [coe_weightEvaluation_apply] using congrArg Subtype.val h
   apply Subtype.ext
   apply (Φ).injective
   apply Subtype.ext
@@ -239,7 +172,7 @@ private theorem weightEvaluation_injective (I : Fin n → ι) :
   intro J
   by_cases hj : content I = content J
   · obtain ⟨σ, rfl⟩ := content_eq_iff_mem_orbit.mp hj
-    rw [← place_apply_word, commute_place, commute_place, heval]
+    rw [← reindexRepresentation_piTensorProduct_apply, commute_place, commute_place, heval]
   · have zero (x : Q[I]) : (Φ x.val).val (B J) = 0 := by
       conv_lhs => rw [← (mem_span_singleton_iff_mul_eq_self he).mp x.property]
       rw [map_mul, Subalgebra.coe_mul, mul_apply_eq_comp,
@@ -251,8 +184,10 @@ private theorem weightEvaluation_surjective (I : Fin n → ι) :
     Function.Surjective (weightEvaluation b I) := by
   let := tensorModule n b
   intro w
+  have hw := (mem_youngInvariants_iff b I w.val).mp w.property
+  rw [← stabilizer_eq_fiberSubgroup] at hw
   obtain ⟨f, hf, hc, _⟩ := (ρ).exists_intertwiner_of_stabilizer ρ B
-    (place_apply_word b) I w.val w.property
+    (reindexRepresentation_piTensorProduct_apply b) I w.val hw
   have hmem : f ∈ Subalgebra.centralizer R (Set.range (ρ).asAlgebraHom) :=
     (ρ).mem_centralizer_range_asAlgebraHom_iff.mpr hc
   let a := (Φ).symm ⟨f, hmem⟩
@@ -326,6 +261,18 @@ theorem coe_youngInvariantsHomEquiv_apply (I : Fin n → ι) :
   rw [youngInvariantsHomEquiv, LinearEquiv.trans_apply,
     IsIdempotentElem.coe_spanSingletonHomEquivSMulTop_apply]
   simp [LinearEquiv.congrLeft, LinearEquiv.arrowCongrAddEquiv]
+
+/-- A weight vector determines the map on every column of the weight projective. -/
+@[simp]
+theorem youngInvariantsHomEquiv_symm_apply (I : Fin n → ι)
+    (m : ↥(e[I] • (⊤ : Submodule R N))) (a : Q[I]) :
+    letI := tensorModule n b
+    (youngInvariantsHomEquiv b I).symm m (weightProjectiveEquivYoungInvariants b I a) =
+      (a : S) • (m : N) := by
+  let := tensorModule n b
+  have he := (orthogonalIdempotents_weightIdempotent R ι n).idem (content I)
+  conv_lhs => rw [← smul_spanSingletonGenerator he a]
+  rw [map_smul, map_smul, ← coe_youngInvariantsHomEquiv_apply, LinearEquiv.apply_symm_apply]
 
 end SchurAlgebra
 

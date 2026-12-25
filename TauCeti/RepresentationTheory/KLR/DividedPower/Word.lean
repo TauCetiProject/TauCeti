@@ -59,6 +59,8 @@ functors, the colour set is finite.
 
 public section
 
+open Sym (content content_apply)
+
 noncomputable section
 
 open scoped TensorProduct
@@ -87,12 +89,11 @@ theorem dividedPowerWordSequence_singleton (c : I) (m : ℕ) :
     Fin.append_right_nil _ _ dividedPowerWordLength_nil]
   rfl
 
-variable [DecidableEq I]
-
 /-- The underlying colour sequence of a word with divided powers has the content of the word. -/
 @[simp]
 theorem content_dividedPowerWordSequence (w : List (I × ℕ)) :
     content (dividedPowerWordSequence w) = dividedPowerWordContent w := by
+  classical
   induction w with
   | nil =>
     ext c
@@ -101,6 +102,8 @@ theorem content_dividedPowerWordSequence (w : List (I × ℕ)) :
     obtain ⟨c, m⟩ := p
     rw [dividedPowerWordContent_cons, ← ih, ← content_const]
     exact content_append _ _
+
+variable [DecidableEq I]
 
 namespace QuiverHeckeAlgebra
 
