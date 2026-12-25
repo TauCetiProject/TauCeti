@@ -20,7 +20,7 @@ import TauCeti.GroupTheory.FiniteAbelian.SurjectionCount
 Let `p` be a prime, and let `A_λ` be the standard representative of the class `λ` of finite
 abelian `p`-groups (`TauCeti.FinAbPGroupClass.toGroup`). Write `λ'ᵢ` for the length of column `i`
 of the Young diagram of `λ`, starting at `i = 0`. This file counts the subgroups of `A_λ` that are
-isomorphic to `A_ν`: there are some exactly when `ν ⊆ λ`, and then their number is
+isomorphic to `A_ν`: there are some exactly when `ν ⊆ λ`, and in every case their number is
 
 `∏ᵢ p ^ ((λ'ᵢ - ν'ᵢ) ν'ᵢ₊₁) · [λ'ᵢ - ν'ᵢ₊₁, ν'ᵢ - ν'ᵢ₊₁]_p`,
 
@@ -30,7 +30,7 @@ with the Gaussian binomial coefficients `[n, k]_p` (`TauCeti.gaussianBinomial`).
 
 ## Main results
 
-* `TauCeti.FinAbPGroupClass.natCard_addSubgroup_addEquiv_toGroup`: the count, for `ν ⊆ λ`.
+* `TauCeti.FinAbPGroupClass.natCard_addSubgroup_addEquiv_toGroup`: the count, for all `λ` and `ν`.
 * `TauCeti.FinAbPGroupClass.natCard_addSubgroup_addEquiv_toGroup_pos_iff`: `A_λ` has a subgroup
   isomorphic to `A_ν` exactly when `ν ⊆ λ`.
 * `TauCeti.FinAbPGroupClass.natCard_addSubgroup_addEquiv_toGroup_ones`: the elementary abelian
@@ -58,22 +58,6 @@ namespace TauCeti
 
 open Finset Function YoungDiagram
 
-/-- The quotient of the factors of the injection and automorphism counts at one column, where
-`x`, `a` and `b` are `λ'ᵢ`, `ν'ᵢ` and `ν'ᵢ₊₁`. -/
-private theorem pow_mul_gaussianBinomial_mul_prod_Ico {R : Type*} [CommRing R] (t : R)
-    {x a b : ℕ} (hba : b ≤ a) (hax : a ≤ x) :
-    t ^ ((x - a) * b) * gaussianBinomial t (x - b) (a - b) *
-        (t ^ (a * b) * ∏ j ∈ Ico b a, (t ^ a - t ^ j)) =
-      t ^ (x * b) * ∏ j ∈ Ico b a, (t ^ x - t ^ j) := by
-  have hprod {m : ℕ} (hm : a ≤ m) : ∏ j ∈ Ico b a, (t ^ m - t ^ j) =
-      (t ^ b) ^ (a - b) * ∏ i ∈ range (a - b), (t ^ (m - b) - t ^ i) := by
-    rw [prod_Ico_eq_prod_range, ← card_range (a - b), ← prod_const, card_range, ← prod_mul_distrib]
-    refine prod_congr rfl fun i _ ↦ ?_
-    rw [mul_sub, pow_mul_pow_sub t (hba.trans hm), pow_add]
-  rw [hprod le_rfl, hprod hax, ← gaussianBinomial_mul_prod_pow_sub_pow t (x - b) (a - b),
-    show x * b = (x - a) * b + a * b by rw [← add_mul, Nat.sub_add_cancel hax], pow_add]
-  ring
-
 namespace FinAbPGroupClass
 
 variable {p : ℕ}
@@ -86,21 +70,43 @@ private theorem surjCard_toGroup_eq_natCard_addSubgroup_mul [NeZero p]
         surjCard (toGroup p nu) (toGroup p nu) := by
   rw [surjCard_eq_natCard_injective, natCard_addMonoidHom_injective_eq_mul, surjCard_self]
 
-/-- **The number of subgroups of a given type.** If `ν ⊆ λ`, the finite abelian `p`-group of type
-`λ` has `∏ᵢ p ^ ((λ'ᵢ - ν'ᵢ) ν'ᵢ₊₁) · [λ'ᵢ - ν'ᵢ₊₁, ν'ᵢ - ν'ᵢ₊₁]_p` subgroups isomorphic to the
-group of type `ν`, where `λ'ᵢ` and `ν'ᵢ` are the lengths of the columns `i ≥ 0` of the two
-diagrams. Any bound `N` on the largest part of `ν` suffices, as the later factors are `1`. Without
-`ν ⊆ λ` there is no such subgroup
-(`TauCeti.FinAbPGroupClass.natCard_addSubgroup_addEquiv_toGroup_pos_iff`), while the product may be
-positive, as for `λ = (1)` and `ν = (2)`. -/
-theorem natCard_addSubgroup_addEquiv_toGroup (hp : p.Prime) {lam nu : FinAbPGroupClass}
-    (h : ofPartition nu.2 ≤ ofPartition lam.2) {N : ℕ} (hN : (ofPartition nu.2).rowLen 0 ≤ N) :
+/-- **Existence of subgroups of a given type.** The finite abelian `p`-group of type `λ` has a
+subgroup isomorphic to the group of type `ν` exactly when `ν ⊆ λ`. -/
+theorem natCard_addSubgroup_addEquiv_toGroup_pos_iff (hp : p.Prime) {lam nu : FinAbPGroupClass} :
+    0 < Nat.card {H : AddSubgroup (toGroup p lam) // Nonempty (H ≃+ toGroup p nu)} ↔
+      ofPartition nu.2 ≤ ofPartition lam.2 := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  rw [← surjCard_toGroup_pos_iff hp, surjCard_toGroup_eq_natCard_addSubgroup_mul,
+    Nat.mul_pos_iff_of_pos_right ((surjCard_toGroup_pos_iff hp nu nu).2 le_rfl)]
+
+/-- **The number of subgroups of a given type.** The finite abelian `p`-group of type `λ` has
+`∏ᵢ p ^ ((λ'ᵢ - ν'ᵢ) ν'ᵢ₊₁) · [λ'ᵢ - ν'ᵢ₊₁, ν'ᵢ - ν'ᵢ₊₁]_p` subgroups isomorphic to the group of
+type `ν`, where `λ'ᵢ` and `ν'ᵢ` are the lengths of the columns `i ≥ 0` of the two diagrams. Any
+bound `N` on the largest part of `ν` suffices, as the later factors are `1`. Unless `ν ⊆ λ`, both
+sides vanish. -/
+theorem natCard_addSubgroup_addEquiv_toGroup (hp : p.Prime) (lam nu : FinAbPGroupClass) {N : ℕ}
+    (hN : (ofPartition nu.2).rowLen 0 ≤ N) :
     Nat.card {H : AddSubgroup (toGroup p lam) // Nonempty (H ≃+ toGroup p nu)} =
       ∏ i ∈ range N,
         p ^ (((ofPartition lam.2).colLen i - (ofPartition nu.2).colLen i) *
             (ofPartition nu.2).colLen (i + 1)) *
           gaussianBinomial p ((ofPartition lam.2).colLen i - (ofPartition nu.2).colLen (i + 1))
             ((ofPartition nu.2).colLen i - (ofPartition nu.2).colLen (i + 1)) := by
+  by_cases h : ofPartition nu.2 ≤ ofPartition lam.2
+  swap
+  · -- If row `j` of `ν` is longer than that of `λ`, the factor at the last cell of that row is `0`.
+    rw [Nat.eq_zero_of_not_pos ((natCard_addSubgroup_addEquiv_toGroup_pos_iff hp).not.2 h)]
+    simp only [le_iff_forall_rowLen_le, not_forall, not_le] at h
+    obtain ⟨j, hj⟩ := h
+    have hle := (ofPartition nu.2).rowLen_anti 0 j j.zero_le
+    have hcol (μ : YoungDiagram) (i : ℕ) : j < μ.colLen i ↔ i < μ.rowLen j := by
+      rw [← mem_iff_lt_colLen, mem_iff_lt_rowLen]
+    obtain ⟨i, hi⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hj)
+    refine (prod_eq_zero (mem_range.2 (show i < N by omega)) ?_).symm
+    have hlast := hcol (ofPartition nu.2) i
+    have hnext := hcol (ofPartition nu.2) (i + 1)
+    have hlam := hcol (ofPartition lam.2) i
+    rw [gaussianBinomial_eq_zero_of_lt _ (by omega), mul_zero]
   have : NeZero p := ⟨hp.ne_zero⟩
   have hpos : 0 < surjCard (toGroup p nu) (toGroup p nu) :=
     (surjCard_toGroup_pos_iff hp nu nu).2 le_rfl
@@ -126,16 +132,9 @@ theorem natCard_addSubgroup_addEquiv_toGroup (hp : p.Prime) {lam nu : FinAbPGrou
     map_gaussianBinomial (Nat.castRingHom ℤ) p _ _
   apply Nat.cast_injective (R := ℤ)
   simp only [Nat.cast_mul, Nat.cast_pow, hcast hax, hcast le_rfl, hG]
-  exact (pow_mul_gaussianBinomial_mul_prod_Ico (p : ℤ) hba hax).symm
-
-/-- **Existence of subgroups of a given type.** The finite abelian `p`-group of type `λ` has a
-subgroup isomorphic to the group of type `ν` exactly when `ν ⊆ λ`. -/
-theorem natCard_addSubgroup_addEquiv_toGroup_pos_iff (hp : p.Prime) {lam nu : FinAbPGroupClass} :
-    0 < Nat.card {H : AddSubgroup (toGroup p lam) // Nonempty (H ≃+ toGroup p nu)} ↔
-      ofPartition nu.2 ≤ ofPartition lam.2 := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  rw [← surjCard_toGroup_pos_iff hp, surjCard_toGroup_eq_natCard_addSubgroup_mul,
-    Nat.mul_pos_iff_of_pos_right ((surjCard_toGroup_pos_iff hp nu nu).2 le_rfl)]
+  rw [← gaussianBinomial_sub_mul_prod_Ico_pow_sub_pow (p : ℤ) (hba.trans hax) a,
+    show x * b = (x - a) * b + a * b by rw [← add_mul, Nat.sub_add_cancel hax], pow_add]
+  ring
 
 /-- **The number of elementary abelian subgroups.** The subgroups isomorphic to `(ZMod p) ^ r` of
 the finite abelian `p`-group of type `λ` number `[d, r]_p`, where `d` is the number of parts of
@@ -146,24 +145,11 @@ theorem natCard_addSubgroup_addEquiv_toGroup_ones (hp : p.Prime) (lam : FinAbPGr
       gaussianBinomial p (Multiset.card lam.2.parts) r := by
   have hcol : (ofPartition (TauCeti.Nat.Partition.ones r)).colLen 0 = r := by
     rw [colLen_zero_ofPartition, TauCeti.Nat.Partition.ones_parts, Multiset.card_replicate]
-  rcases le_or_gt r (Multiset.card lam.2.parts) with hr | hr
-  · have h : ofPartition (TauCeti.Nat.Partition.ones r) ≤ ofPartition lam.2 := by
-      refine le_iff_forall_rowLen_le.2 fun i ↦ ?_
-      rw [rowLen_ofPartition_ones]
-      split_ifs with hi
-      · exact rowLen_ofPartition_pos_iff.2 (hi.trans_le hr)
-      · exact Nat.zero_le _
-    have hcol' : (ofPartition (TauCeti.Nat.Partition.ones r)).colLen 1 = 0 := by
-      simp [Multiset.mem_replicate]
-    rw [natCard_addSubgroup_addEquiv_toGroup hp h (rowLen_ofPartition_ones_le_one r 0),
-      prod_range_one, hcol, hcol', colLen_zero_ofPartition]
-    simp
-  · rw [gaussianBinomial_eq_zero_of_lt _ hr, ← Nat.le_zero, ← not_lt,
-      natCard_addSubgroup_addEquiv_toGroup_pos_iff hp]
-    intro h
-    have h0 := colLen_le_of_le h 0
-    rw [hcol, colLen_zero_ofPartition] at h0
-    exact hr.not_ge h0
+  have hcol' : (ofPartition (TauCeti.Nat.Partition.ones r)).colLen 1 = 0 := by
+    simp [Multiset.mem_replicate]
+  rw [natCard_addSubgroup_addEquiv_toGroup hp lam _ (rowLen_ofPartition_ones_le_one r 0),
+    prod_range_one, hcol, hcol', colLen_zero_ofPartition]
+  simp
 
 end FinAbPGroupClass
 

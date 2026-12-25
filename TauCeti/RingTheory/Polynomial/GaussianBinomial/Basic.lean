@@ -302,6 +302,22 @@ theorem gaussianBinomial_mul_prod_pow_sub_pow (t : R) (n k : ℕ) :
     simpa [qPochhammer_self] using prod_range_add_sub_eq (fun j ↦ 1 - t ^ j) 0 k
   rw [hfactor le_rfl, hfactor h, hreflect, mul_left_comm, gaussianBinomial_mul_qPochhammer]
 
+/-- The relative form of `TauCeti.gaussianBinomial_mul_prod_pow_sub_pow`: for `b ≤ n`,
+`[n-b a-b]_t ∏_{b≤j<a} (t^a - t^j) = ∏_{b≤j<a} (t^n - t^j)`. At the cardinality `t = q` of a finite
+field the products count the ways to extend a linearly independent `b`-tuple to a linearly
+independent `a`-tuple in spaces of dimensions `a` and `n`. -/
+theorem gaussianBinomial_sub_mul_prod_Ico_pow_sub_pow (t : R) {b n : ℕ} (hbn : b ≤ n) (a : ℕ) :
+    gaussianBinomial t (n - b) (a - b) * ∏ j ∈ Ico b a, (t ^ a - t ^ j) =
+      ∏ j ∈ Ico b a, (t ^ n - t ^ j) := by
+  rcases le_total a b with hab | hba
+  · simp [Ico_eq_empty_of_le hab, Nat.sub_eq_zero_of_le hab]
+  have hprod {m : ℕ} (hm : b ≤ m) : ∏ j ∈ Ico b a, (t ^ m - t ^ j) =
+      (∏ _i ∈ range (a - b), t ^ b) * ∏ i ∈ range (a - b), (t ^ (m - b) - t ^ i) := by
+    rw [prod_Ico_eq_prod_range, ← prod_mul_distrib]
+    refine prod_congr rfl fun i _ ↦ ?_
+    rw [mul_sub, pow_mul_pow_sub t hm, pow_add]
+  rw [hprod hba, hprod hbn, mul_left_comm, gaussianBinomial_mul_prod_pow_sub_pow]
+
 end CommRing
 
 /-- The Gaussian polynomials are symmetric: `[n n-k] = [n k]` for `k ≤ n`. -/

@@ -31,13 +31,7 @@ example {p : ℕ} (hp : p.Prime) :
 example {p : ℕ} (hp : p.Prime) :
     Nat.card {H : AddSubgroup (toGroup p ⟨3, ⟨{2, 1}, by simp, rfl⟩⟩) //
       Nonempty (H ≃+ toGroup p ⟨2, Nat.Partition.indiscrete 2⟩)} = p := by
-  have h : ofPartition (Nat.Partition.indiscrete 2) ≤
-      ofPartition (⟨{2, 1}, by simp, rfl⟩ : Nat.Partition 3) := by
-    rw [← transpose_le_iff, le_iff_forall_rowLen_le]
-    intro i
-    simp only [rowLen_transpose, colLen_ofPartition]
-    rcases i with _ | _ | i <;> simp [Multiset.filter_singleton]
-  rw [natCard_addSubgroup_addEquiv_toGroup hp h (N := 2) (by simp [rowLen_ofPartition])]
+  rw [natCard_addSubgroup_addEquiv_toGroup hp _ _ (N := 2) (by simp [rowLen_ofPartition])]
   simp [Finset.prod_range_succ, Multiset.filter_singleton, Multiset.filter_cons]
 
 /-- The group `(ZMod 2) ^ 4` has `35` subgroups isomorphic to `(ZMod 2) ^ 2`. -/
