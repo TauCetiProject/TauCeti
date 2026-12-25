@@ -13,8 +13,10 @@ import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.AdicCompletion.Exactness
@@ -94,7 +96,8 @@ polynomial of `N`, which share their coefficient of `X ^ d`.
   numerator over `(1 - X) ^ (s.card + 1)`.
 * `Ideal.degree_hilbertSamuelPoly_le` and `Ideal.exists_int_eval_hilbertSamuelPoly`: it has degree
   at most the number of generators of `I` and takes integer values at integers.
-* `Ideal.hilbertSamuelPoly_eq_zero_iff`: it vanishes exactly when `IM = M`.
+* `Ideal.hilbertSamuelPoly_eq_zero_iff`: for `I` finitely generated and `M / IM` of finite length,
+  it vanishes exactly when `IM = M`.
 * `Ideal.hilbertSamuelPoly_eq_zero_of_not_isFiniteLength`: it vanishes when `M / IM` does not have
   finite length.
 * `Ideal.eventually_exists_eval_hilbertSamuelPoly_eq_natCast`,
@@ -106,8 +109,9 @@ polynomial of `N`, which share their coefficient of `X ^ d`.
   `Ideal.hilbertSamuelPoly_map_algebraMap_of_surjective` and
   `Ideal.hilbertSamuelMultiplicity_congr`: invariance of the polynomial and multiplicity under
   linear equivalence, ideals with the same action on `M`, and surjective scalar extension.
-* `Ideal.natDegree_hilbertSamuelPoly_le_of_pow_smul_top_le`: if `Q ^ k • ⊤ ≤ I • ⊤`, then the
-  degree for `I` is at most that for `Q`.
+* `Ideal.natDegree_hilbertSamuelPoly_le_of_pow_smul_top_le`: if `Q` is finitely generated,
+  `M / QM` has finite length and `Q ^ k • ⊤ ≤ I • ⊤`, then the degree for `I` is at most that for
+  `Q`.
 * `Ideal.natCast_hilbertSamuelMultiplicity`: integrality of `d!` times the coefficient of `X ^ d`
   when the polynomial has degree at most `d`.
 * `Ideal.hilbertSamuelMultiplicity_pos_iff`: `e_I^d(M)` is positive exactly when `IM ≠ M` and the
@@ -471,7 +475,7 @@ theorem hilbertSamuelPoly_eq_of_smul_top_eq {J : Ideal R}
     (h : I • (⊤ : Submodule R M) = J • (⊤ : Submodule R M)) :
     I.hilbertSamuelPoly M = J.hilbertSamuelPoly M :=
   I.hilbertSamuelPoly_eq_of_length_eq fun n ↦
-    (Submodule.quotEquivOfEq _ _ (pow_smul_top_eq_of_smul_top_eq h (n + 1))).length_eq
+    (Submodule.quotEquivOfEq _ _ ((Commute.all I J).pow_smul_eq_pow_smul h (n + 1))).length_eq
 
 /-- Extending an ideal along a surjective ring homomorphism preserves the Hilbert–Samuel
 polynomial of a module over the target. -/
@@ -535,13 +539,8 @@ theorem natDegree_hilbertSamuelPoly_le_of_pow_smul_top_le {Q : Ideal R} (hQ : Q.
       (TauCeti.length_quotient_anti hI₀r)
   let f : ℚ[X] := (Q.hilbertSamuelPoly M).comp
     (Polynomial.C ((k + 1 : ℕ) : ℚ) * Polynomial.X + Polynomial.C (k : ℚ))
-  have hfdeg : f.natDegree ≤ (Q.hilbertSamuelPoly M).natDegree := by
-    refine Polynomial.natDegree_comp_le.trans ?_
-    have hlin : (Polynomial.C ((k + 1 : ℕ) : ℚ) * Polynomial.X + Polynomial.C (k : ℚ)).natDegree ≤
-        1 :=
-      (Polynomial.natDegree_add_le _ _).trans (max_le
-        ((Polynomial.natDegree_C_mul_le _ _).trans Polynomial.natDegree_X_le) (by simp))
-    exact (Nat.mul_le_mul_left _ hlin).trans (by simp)
+  have hfdeg : f.natDegree ≤ (Q.hilbertSamuelPoly M).natDegree :=
+    Polynomial.natDegree_comp_le_of_natDegree_le_one Polynomial.natDegree_linear_le
   have htend : Tendsto (fun n : ℕ ↦ (k + 1) * n + k) atTop atTop :=
     tendsto_atTop_mono (fun n ↦ Nat.le_add_right_of_le (Nat.le_mul_of_pos_left n k.succ_pos))
       tendsto_id
@@ -551,7 +550,7 @@ theorem natDegree_hilbertSamuelPoly_le_of_pow_smul_top_le {Q : Ideal R} (hQ : Q.
     htend.eventually (Q.eventually_eval_hilbertSamuelPoly hQ hQfl)] with n hIn hQn
   have hle : Q ^ (((k + 1) * n + k) + 1) • (⊤ : Submodule R M) ≤
       I₀ ^ (n + 1) • (⊤ : Submodule R M) := by
-    have hpow := pow_smul_top_le_of_smul_top_le hI₀r (n + 1)
+    have hpow := pow_smul_le_of_smul_le hI₀r (n + 1)
     rwa [← pow_mul, show (k + 1) * (n + 1) = ((k + 1) * n + k) + 1 by ring] at hpow
   have hfeval : f.eval (n : ℚ) = (Q.hilbertSamuelPoly M).eval (((k + 1) * n + k : ℕ) : ℚ) := by
     simp [f]

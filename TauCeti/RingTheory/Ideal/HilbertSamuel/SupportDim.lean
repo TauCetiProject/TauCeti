@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Ideal.HilbertSamuel
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.LocalRing.Quotient
 import TauCeti.RingTheory.Artinian.FiniteLength
-import TauCeti.RingTheory.KrullDimension.Module
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
 import TauCeti.RingTheory.LocalRing.SystemOfParameters
@@ -42,7 +41,8 @@ bounds the degree for `I` by that for `Q`.
 
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Addison–Wesley (1969),
   Chapter 11, Proposition 11.4 and Theorem 11.14.
-* The Stacks Project, [Tag 00K3](https://stacks.math.columbia.edu/tag/00K3).
+* The Stacks Project, [Proposition 10.60.9 (Tag 00KQ)](https://stacks.math.columbia.edu/tag/00KQ)
+  and [Lemma 10.62.6 (Tag 00L8)](https://stacks.math.columbia.edu/tag/00L8).
 -/
 
 public section

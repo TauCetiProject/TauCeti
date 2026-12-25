@@ -12,15 +12,15 @@ public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.RingTheory.Finiteness.Ideal
 
 /-!
-# Comparisons of ideal multiples `I • ⊤` and their powers
+# Comparisons of ideal multiples `I • N` and finite approximation
 
-This file collects general facts comparing the ideal multiples `I • (⊤ : Submodule R M)` of a
-module `M` and their powers `I ^ n • ⊤`:
+This file collects general facts comparing the ideal multiples `I • N` of a submodule `N` and
+their powers `I ^ n • N`, together with finite approximation of an ideal's action modulo a
+noetherian quotient:
 
-* `Ideal.pow_smul_top_le_of_smul_top_le`, `Ideal.pow_smul_top_eq_of_smul_top_eq`: over a
-  commutative semiring, an inclusion `I • ⊤ ≤ J • ⊤` (or equality) passes to every power
-  `I ^ n • ⊤ ≤ J ^ n • ⊤` (or equality).
-* `Ideal.exists_fg_le_mem_smul_top`: every element of `I • ⊤` lies in `I₀ • ⊤` for some finitely
+* `Ideal.pow_smul_le_of_smul_le`: over a commutative semiring, an inclusion `I • N ≤ J • N`
+  passes to every power `I ^ n • N ≤ J ^ n • N`.
+* `Ideal.exists_fg_le_mem_smul`: every element of `I • N` lies in `I₀ • N` for some finitely
   generated subideal `I₀ ≤ I`.
 * `Ideal.exists_fg_le_sup_smul_top_eq`: if `Q • ⊤ ≤ I • ⊤` with `Q` finitely generated and
   `M ⧸ Q • ⊤` noetherian, then some finitely generated ideal `I₀ ≤ I ⊔ Q` has `I₀ • ⊤ = I • ⊤`.
@@ -30,35 +30,28 @@ public section
 
 namespace Ideal
 
-/-- Over a commutative semiring, an inclusion `I • ⊤ ≤ J • ⊤` of ideal multiples of a module `M`
-passes to every power: `I ^ n • ⊤ ≤ J ^ n • ⊤`. -/
-theorem pow_smul_top_le_of_smul_top_le {R M : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] {I J : Ideal R} (h : I • (⊤ : Submodule R M) ≤ J • (⊤ : Submodule R M)) (n : ℕ) :
-    I ^ n • (⊤ : Submodule R M) ≤ J ^ n • (⊤ : Submodule R M) := by
+/-- Over a commutative semiring, an inclusion `I • N ≤ J • N` of ideal multiples of a submodule `N`
+passes to every power: `I ^ n • N ≤ J ^ n • N`. -/
+theorem pow_smul_le_of_smul_le {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {I J : Ideal R} {N : Submodule R M} (h : I • N ≤ J • N) (n : ℕ) :
+    I ^ n • N ≤ J ^ n • N := by
   induction n with
   | zero => simp
   | succ n ih =>
-    calc I ^ (n + 1) • (⊤ : Submodule R M)
-        = I • (I ^ n • ⊤) := by rw [pow_succ', Submodule.mul_smul]
-      _ ≤ I • (J ^ n • ⊤) := Submodule.smul_mono le_rfl ih
-      _ = J ^ n • (I • ⊤) := by rw [← Submodule.mul_smul, mul_comm, Submodule.mul_smul]
-      _ ≤ J ^ n • (J • ⊤) := Submodule.smul_mono le_rfl h
-      _ = J ^ (n + 1) • ⊤ := by rw [← Submodule.mul_smul, ← pow_succ]
+    calc I ^ (n + 1) • N
+        = I • (I ^ n • N) := by rw [pow_succ', Submodule.mul_smul]
+      _ ≤ I • (J ^ n • N) := Submodule.smul_mono le_rfl ih
+      _ = J ^ n • (I • N) := by rw [← Submodule.mul_smul, mul_comm, Submodule.mul_smul]
+      _ ≤ J ^ n • (J • N) := Submodule.smul_mono le_rfl h
+      _ = J ^ (n + 1) • N := by rw [← Submodule.mul_smul, ← pow_succ]
 
-/-- Over a commutative semiring, if two ideals have the same action `I • ⊤ = J • ⊤` on a module
-`M`, then every power has the same action: `I ^ n • ⊤ = J ^ n • ⊤`. -/
-theorem pow_smul_top_eq_of_smul_top_eq {R M : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] {I J : Ideal R} (h : I • (⊤ : Submodule R M) = J • (⊤ : Submodule R M)) (n : ℕ) :
-    I ^ n • (⊤ : Submodule R M) = J ^ n • (⊤ : Submodule R M) :=
-  le_antisymm (pow_smul_top_le_of_smul_top_le h.le n) (pow_smul_top_le_of_smul_top_le h.ge n)
-
-/-- Every element of `I • ⊤` lies in `I₀ • ⊤` for some finitely generated subideal `I₀ ≤ I`. -/
-theorem exists_fg_le_mem_smul_top {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    {I : Ideal R} {x : M} (hx : x ∈ I • (⊤ : Submodule R M)) :
-    ∃ I₀ : Ideal R, I₀ ≤ I ∧ I₀.FG ∧ x ∈ I₀ • (⊤ : Submodule R M) := by
-  refine Submodule.smul_induction_on hx (fun r hr m _ ↦ ?_) (fun x y hx hy ↦ ?_)
+/-- Every element of `I • N` lies in `I₀ • N` for some finitely generated subideal `I₀ ≤ I`. -/
+theorem exists_fg_le_mem_smul {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {I : Ideal R} {N : Submodule R M} {x : M} (hx : x ∈ I • N) :
+    ∃ I₀ : Ideal R, I₀ ≤ I ∧ I₀.FG ∧ x ∈ I₀ • N := by
+  refine Submodule.smul_induction_on hx (fun r hr m hm ↦ ?_) (fun x y hx hy ↦ ?_)
   · exact ⟨span {r}, (span_singleton_le_iff_mem I).mpr hr, Submodule.fg_span_singleton r,
-      Submodule.smul_mem_smul (subset_span rfl) Submodule.mem_top⟩
+      Submodule.smul_mem_smul (subset_span rfl) hm⟩
   · obtain ⟨I₁, hI₁, hfg₁, hx₁⟩ := hx
     obtain ⟨I₂, hI₂, hfg₂, hy₂⟩ := hy
     exact ⟨I₁ ⊔ I₂, sup_le hI₁ hI₂, Submodule.FG.sup hfg₁ hfg₂,
@@ -77,7 +70,7 @@ theorem exists_fg_le_sup_smul_top_eq {R M : Type*} [Ring R] [AddCommGroup M] [Mo
   have hmem (y : s) : ∃ x ∈ I • (⊤ : Submodule R M), P.mkQ x = y.val :=
     Submodule.mem_map.mp (hs ▸ Submodule.subset_span y.property)
   choose x hx hxy using hmem
-  choose J hJI hJfg hxJ using fun y : s ↦ exists_fg_le_mem_smul_top (hx y)
+  choose J hJI hJfg hxJ using fun y : s ↦ exists_fg_le_mem_smul (hx y)
   let I₀ : Ideal R := Q ⊔ Finset.univ.sup J
   have hI₀_le : I₀ • (⊤ : Submodule R M) ≤ I • (⊤ : Submodule R M) := by
     rw [Submodule.sup_smul]

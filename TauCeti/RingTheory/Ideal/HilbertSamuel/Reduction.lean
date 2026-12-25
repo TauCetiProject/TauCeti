@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Ideal.HilbertSamuel
 public import TauCeti.RingTheory.Ideal.HilbertSamuel.SupportDim
 public import TauCeti.RingTheory.Ideal.Reduction
 
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.RingTheory.Ideal.Operations.SMulTop
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
@@ -35,11 +36,11 @@ Hilbert–Samuel multiplicity in every dimension `d` at least that degree
 (`Ideal.IsReductionOf.coeff_hilbertSamuelPoly_eq`,
 `Ideal.IsReductionOf.hilbertSamuelMultiplicity_eq`).
 
-When two ideals `I` and `J` have the same finitely generated integral closure `K = I‾ = J‾`, both
-`I` and `J` are reductions of `K`, so they have the same Hilbert–Samuel degree, leading
-coefficient, and multiplicity in every dimension at least that degree
-(`Ideal.hilbertSamuelMultiplicity_eq_of_integralClosure_eq`). Over a noetherian local ring, for a
-finite module `M`, the degree is bounded by `Module.supportDim A M`, so the coefficients and
+When two finitely generated ideals `I` and `J` have the same integral closure `I‾ = J‾`, both
+`I` and `J` are reductions of the finitely generated ideal `I ⊔ J`, so they have the same
+Hilbert–Samuel degree, leading coefficient, and multiplicity in every dimension at least that
+degree (`Ideal.hilbertSamuelMultiplicity_eq_of_integralClosure_eq`). Over a noetherian local ring,
+for a finite module `M`, the degree is bounded by `Module.supportDim A M`, so the coefficients and
 multiplicities agree in every dimension `d ≥ Module.supportDim A M`
 (`Ideal.coeff_hilbertSamuelPoly_eq_of_integralClosure_eq_of_supportDim_le`,
 `Ideal.hilbertSamuelMultiplicity_eq_of_integralClosure_eq_of_supportDim_le`).
@@ -60,7 +61,7 @@ multiplicities agree in every dimension `d ≥ Module.supportDim A M`
   `Ideal.leadingCoeff_hilbertSamuelPoly_eq_of_integralClosure_eq`,
   `Ideal.coeff_hilbertSamuelPoly_eq_of_integralClosure_eq`,
   `Ideal.hilbertSamuelMultiplicity_eq_of_integralClosure_eq`: invariance under integral closure
-  when the common closure is finitely generated.
+  for finitely generated ideals.
 * `Ideal.coeff_hilbertSamuelPoly_eq_of_integralClosure_eq_of_supportDim_le`,
   `Ideal.hilbertSamuelMultiplicity_eq_of_integralClosure_eq_of_supportDim_le`: over a noetherian
   local ring, ideals with the same integral closure have the same Hilbert–Samuel coefficients and
@@ -118,7 +119,7 @@ theorem IsReductionOf.eventually_eval_hilbertSamuelPoly (hJI : J.IsReductionOf I
     exact (hJI.isFiniteLength_quotient_smul_top_iff hI).mpr hM
   rw [← J₀.hilbertSamuelPoly_eq_of_smul_top_eq hJ₀eq]
   filter_upwards [J₀.eventually_eval_hilbertSamuelPoly hJ₀fg hJ₀fl] with n hn
-  rw [hn, pow_smul_top_eq_of_smul_top_eq hJ₀eq (n + 1)]
+  rw [hn, (Commute.all J₀ J).pow_smul_eq_pow_smul hJ₀eq (n + 1)]
 
 /-- If `J` is a reduction of a finitely generated ideal `I`, then `J.hilbertSamuelPoly M` is
 eventually squeezed between `I.hilbertSamuelPoly M` and a fixed translate of it. -/
@@ -196,48 +197,53 @@ section IntegralClosure
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {I J : Ideal R}
 
-/-- Ideals with the same finitely generated integral closure have Hilbert–Samuel polynomials of the
+/-- Finitely generated ideals with the same integral closure have Hilbert–Samuel polynomials of the
 same degree. -/
 theorem natDegree_hilbertSamuelPoly_eq_of_integralClosure_eq
-    (hIJ : I.integralClosure = J.integralClosure) (hK : I.integralClosure.FG) :
+    (hIJ : I.integralClosure = J.integralClosure) (hI : I.FG) (hJ : J.FG) :
     (I.hilbertSamuelPoly M).natDegree = (J.hilbertSamuelPoly M).natDegree := by
-  have hI := (isReductionOf_integralClosure hK).natDegree_hilbertSamuelPoly_eq (M := M) hK
-  have hJ := (hIJ ▸ isReductionOf_integralClosure (hIJ ▸ hK)).natDegree_hilbertSamuelPoly_eq
-    (M := M) hK
-  exact hI.trans hJ.symm
+  have hfg : (I ⊔ J).FG := Submodule.FG.sup hI hJ
+  have hIred : I.IsReductionOf (I ⊔ J) := isReductionOf_of_le_integralClosure hfg le_sup_left
+    (sup_le (le_integralClosure I) (hIJ ▸ le_integralClosure J))
+  have hJred : J.IsReductionOf (I ⊔ J) := isReductionOf_of_le_integralClosure hfg le_sup_right
+    (sup_le (hIJ.symm ▸ le_integralClosure I) (le_integralClosure J))
+  exact (hIred.natDegree_hilbertSamuelPoly_eq hfg).trans
+    (hJred.natDegree_hilbertSamuelPoly_eq hfg).symm
 
-/-- Ideals with the same finitely generated integral closure have Hilbert–Samuel polynomials with
+/-- Finitely generated ideals with the same integral closure have Hilbert–Samuel polynomials with
 the same leading coefficient. -/
 theorem leadingCoeff_hilbertSamuelPoly_eq_of_integralClosure_eq
-    (hIJ : I.integralClosure = J.integralClosure) (hK : I.integralClosure.FG) :
+    (hIJ : I.integralClosure = J.integralClosure) (hI : I.FG) (hJ : J.FG) :
     (I.hilbertSamuelPoly M).leadingCoeff = (J.hilbertSamuelPoly M).leadingCoeff := by
-  have hI := (isReductionOf_integralClosure hK).leadingCoeff_hilbertSamuelPoly_eq (M := M) hK
-  have hJ := (hIJ ▸ isReductionOf_integralClosure (hIJ ▸ hK)).leadingCoeff_hilbertSamuelPoly_eq
-    (M := M) hK
-  exact hI.trans hJ.symm
+  have hfg : (I ⊔ J).FG := Submodule.FG.sup hI hJ
+  have hIred : I.IsReductionOf (I ⊔ J) := isReductionOf_of_le_integralClosure hfg le_sup_left
+    (sup_le (le_integralClosure I) (hIJ ▸ le_integralClosure J))
+  have hJred : J.IsReductionOf (I ⊔ J) := isReductionOf_of_le_integralClosure hfg le_sup_right
+    (sup_le (hIJ.symm ▸ le_integralClosure I) (le_integralClosure J))
+  exact (hIred.leadingCoeff_hilbertSamuelPoly_eq hfg).trans
+    (hJred.leadingCoeff_hilbertSamuelPoly_eq hfg).symm
 
-/-- Ideals with the same finitely generated integral closure have the same Hilbert–Samuel
+/-- Finitely generated ideals with the same integral closure have the same Hilbert–Samuel
 polynomial coefficients in every degree at least that of the polynomial. -/
 theorem coeff_hilbertSamuelPoly_eq_of_integralClosure_eq
-    (hIJ : I.integralClosure = J.integralClosure) (hK : I.integralClosure.FG) {d : ℕ}
+    (hIJ : I.integralClosure = J.integralClosure) (hI : I.FG) (hJ : J.FG) {d : ℕ}
     (hd : (I.hilbertSamuelPoly M).natDegree ≤ d) :
     (I.hilbertSamuelPoly M).coeff d = (J.hilbertSamuelPoly M).coeff d := by
-  have hIred := isReductionOf_integralClosure hK
-  have hJred : J.IsReductionOf I.integralClosure :=
-    hIJ ▸ isReductionOf_integralClosure (hIJ ▸ hK)
-  have hdK : (I.integralClosure.hilbertSamuelPoly M).natDegree ≤ d :=
-    (hIred.natDegree_hilbertSamuelPoly_eq (M := M) hK).symm.trans_le hd
-  exact (hIred.coeff_hilbertSamuelPoly_eq hK hdK).trans
-    (hJred.coeff_hilbertSamuelPoly_eq hK hdK).symm
+  have hdeg := natDegree_hilbertSamuelPoly_eq_of_integralClosure_eq (M := M) hIJ hI hJ
+  rcases hd.eq_or_lt with rfl | hlt
+  · rw [Polynomial.coeff_natDegree, hdeg, Polynomial.coeff_natDegree]
+    exact leadingCoeff_hilbertSamuelPoly_eq_of_integralClosure_eq hIJ hI hJ
+  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt hlt,
+      Polynomial.coeff_eq_zero_of_natDegree_lt (hdeg ▸ hlt)]
 
-/-- Ideals with the same finitely generated integral closure have the same Hilbert–Samuel
+/-- Finitely generated ideals with the same integral closure have the same Hilbert–Samuel
 multiplicity in every dimension at least the degree of the polynomial. -/
 theorem hilbertSamuelMultiplicity_eq_of_integralClosure_eq
-    (hIJ : I.integralClosure = J.integralClosure) (hK : I.integralClosure.FG) {d : ℕ}
+    (hIJ : I.integralClosure = J.integralClosure) (hI : I.FG) (hJ : J.FG) {d : ℕ}
     (hd : (I.hilbertSamuelPoly M).natDegree ≤ d) :
     I.hilbertSamuelMultiplicity M d = J.hilbertSamuelMultiplicity M d := by
   rw [hilbertSamuelMultiplicity_def, hilbertSamuelMultiplicity_def,
-    coeff_hilbertSamuelPoly_eq_of_integralClosure_eq hIJ hK hd]
+    coeff_hilbertSamuelPoly_eq_of_integralClosure_eq hIJ hI hJ hd]
 
 /-- **Invariance of Hilbert–Samuel coefficients under integral closure.** Over a noetherian local
 ring `R`, for a finite `R`-module `M`, two ideals with the same integral closure have the same
@@ -247,8 +253,8 @@ theorem coeff_hilbertSamuelPoly_eq_of_integralClosure_eq_of_supportDim_le [IsLoc
     [IsNoetherianRing R] [Module.Finite R M] (hIJ : I.integralClosure = J.integralClosure) {d : ℕ}
     (hd : Module.supportDim R M ≤ d) :
     (I.hilbertSamuelPoly M).coeff d = (J.hilbertSamuelPoly M).coeff d :=
-  coeff_hilbertSamuelPoly_eq_of_integralClosure_eq hIJ (IsNoetherian.noetherian _)
-    (I.natDegree_hilbertSamuelPoly_le_of_supportDim_le hd)
+  coeff_hilbertSamuelPoly_eq_of_integralClosure_eq hIJ (IsNoetherian.noetherian I)
+    (IsNoetherian.noetherian J) (I.natDegree_hilbertSamuelPoly_le_of_supportDim_le hd)
 
 /-- **Invariance of Hilbert–Samuel multiplicity under integral closure.** Over a noetherian local
 ring `R`, for a finite `R`-module `M`, two ideals with the same integral closure have the same
@@ -258,8 +264,8 @@ theorem hilbertSamuelMultiplicity_eq_of_integralClosure_eq_of_supportDim_le [IsL
     [IsNoetherianRing R] [Module.Finite R M] (hIJ : I.integralClosure = J.integralClosure) {d : ℕ}
     (hd : Module.supportDim R M ≤ d) :
     I.hilbertSamuelMultiplicity M d = J.hilbertSamuelMultiplicity M d :=
-  hilbertSamuelMultiplicity_eq_of_integralClosure_eq hIJ (IsNoetherian.noetherian _)
-    (I.natDegree_hilbertSamuelPoly_le_of_supportDim_le hd)
+  hilbertSamuelMultiplicity_eq_of_integralClosure_eq hIJ (IsNoetherian.noetherian I)
+    (IsNoetherian.noetherian J) (I.natDegree_hilbertSamuelPoly_le_of_supportDim_le hd)
 
 end IntegralClosure
 
