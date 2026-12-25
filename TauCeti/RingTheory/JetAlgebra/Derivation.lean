@@ -187,21 +187,21 @@ theorem derivation_one_jetCoord (D : Derivation R A A) (a : A) (k : ℕ) :
 /-- **The bracket of two vector fields on the arc space**: `⁅D[f], E[g]⁆ = ⁅D, E⁆[f g]`. -/
 theorem lie_derivation (f g : R⟦X⟧) (D E : Derivation R A A) :
     ⁅derivation f D, derivation g E⁆ = derivation (f * g) ⁅D, E⁆ := by
-  -- Both composites are computed by the generating series `f g γ(D (E a))`, `γ` the universal arc.
+  let γ := homEquiv R A (ArcAlgebra R A) (AlgHom.id R _)
+  -- `F f` is the power series `f` over the arc algebra.
+  let F := PowerSeries.map (algebraMap R (ArcAlgebra R A))
+  have h (f : R⟦X⟧) (D : Derivation R A A) (a : A) (k : ℕ) :
+      derivation f D (jetCoord R ⊤ a k) = coeff k (F f * γ (D a)) := by
+    rw [derivation_jetCoord, coeff_map_mul_homEquiv_id]
+  -- Both composites are computed by the generating series `f g γ(D (E a))`.
   have key (f g : R⟦X⟧) (D E : Derivation R A A) (a : A) (k : ℕ) :
-      derivation f D (derivation g E (jetCoord R ⊤ a k)) =
-        ∑ q ∈ antidiagonal k, coeff q.1 (f * g) • jetCoord R ⊤ (D (E a)) q.2 := by
-    rw [← coeff_map_mul_homEquiv_id, mul_comm f g, map_mul (PowerSeries.map _), mul_assoc,
-      PowerSeries.coeff_mul, derivation_jetCoord, map_sum]
-    refine sum_congr rfl fun q _ ↦ ?_
-    rw [Derivation.map_smul, derivation_jetCoord, coeff_map_mul_homEquiv_id, coeff_map,
-      Algebra.smul_def]
+      derivation f D (derivation g E (jetCoord R ⊤ a k)) = coeff k (F (g * f) * γ (D (E a))) := by
+    rw [derivation_jetCoord, map_mul F, mul_assoc, PowerSeries.coeff_mul]
+    simp only [map_sum, Derivation.map_smul, h]
+    simp only [F, coeff_map, Algebra.smul_def]
   ext a k
-  rw [Derivation.commutator_apply, key, key, mul_comm g f, derivation_jetCoord,
-    Derivation.commutator_apply, ← sum_sub_distrib]
-  refine sum_congr rfl fun q _ ↦ ?_
-  rw [← smul_sub, ← universalDerivation_apply, ← universalDerivation_apply,
-    ← universalDerivation_apply, map_sub]
+  rw [Derivation.commutator_apply, key, key, h, mul_comm g f, Derivation.commutator_apply]
+  simp only [map_sub, mul_sub]
 
 /-- **Naturality**: if an algebra map `φ : A → A'` intertwines `D` and `D'`, then the induced map of
 arc algebras intertwines `D[f]` and `D'[f]`. -/

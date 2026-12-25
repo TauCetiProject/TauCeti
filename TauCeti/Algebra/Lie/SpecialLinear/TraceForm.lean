@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.GeneralLinear.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
-import TauCeti.Algebra.Lie.GeneralLinear.Basic
 import Mathlib.Algebra.GroupWithZero.Regular
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 
@@ -18,6 +18,11 @@ import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 Restricting the trace-of-product pairing to trace-zero matrices gives a symmetric bilinear form.
 When multiplication by the matrix size is injective, the restriction is nondegenerate.
 A scalar correction to each matrix multiplied by the size allows testing against all matrices.
+
+More generally, a matrix `Y` over an `R`-algebra `B` defines a linear function `z ↦ tr (Y z)` on
+`sl n R` with values in `B` (`LieAlgebra.SpecialLinear.tracePairing`). When the matrix size is
+invertible in `R`, every function `algebraMap R B ∘ φ`, for `φ` in the dual of `sl n R`, arises in
+this way from a matrix `Y` of trace zero.
 -/
 
 public section
@@ -87,5 +92,67 @@ theorem traceForm_nondegenerate (hcard : IsLeftRegular (Fintype.card ι : K)) :
     simpa only [traceForm_apply] using h Y
 
 end
+
+section TracePairing
+
+variable (R : Type*) {n B : Type*} [CommRing R] [Fintype n] [DecidableEq n] [CommRing B]
+  [Algebra R B]
+
+/-- The linear function `z ↦ tr (Y z)` on `sl n R`, with values in an `R`-algebra `B`, attached to a
+matrix `Y` over `B`. -/
+def tracePairing : Matrix n n B →ₗ[B] sl n R →ₗ[R] B where
+  toFun Y :=
+    { toFun z := (Y * (z : Matrix n n R).map (algebraMap R B)).trace
+      map_add' z w := by simp [Matrix.map_add, mul_add]
+      map_smul' r z := by
+        simp [Matrix.map_smul' _ _ _ (map_mul (algebraMap R B)), Algebra.smul_def r (trace _)] }
+  map_add' Y Z := by ext z; simp [add_mul]
+  map_smul' b Y := by ext z; simp
+
+@[simp]
+theorem tracePairing_apply (Y : Matrix n n B) (z : sl n R) :
+    tracePairing R Y z = (Y * (z : Matrix n n R).map (algebraMap R B)).trace := (rfl)
+
+/-- On trace-zero matrices over `R`, the pairing is the trace form. -/
+theorem tracePairing_coe (X : sl n R) : tracePairing R (X : Matrix n n R) = traceForm R n X := by
+  ext z
+  simp
+
+variable {R}
+
+/-- Pairing with a trace-zero matrix does not see scalar matrices. -/
+theorem tracePairing_slProjection [Invertible (Fintype.card n : R)] {Y : Matrix n n B}
+    (hY : Y.trace = 0) (A : Matrix n n R) :
+    tracePairing R Y (slProjection R n A) = (Y * A.map (algebraMap R B)).trace := by
+  simp [coe_slProjection, Matrix.map_sub, mul_sub, hY,
+    Matrix.map_smul' _ _ _ (map_mul (algebraMap R B))]
+
+/-- Every linear function on `sl n R`, with values extended to `B`, is the pairing with a trace-zero
+matrix. -/
+theorem exists_trace_eq_zero_and_tracePairing_eq [Invertible (Fintype.card n : R)]
+    (φ : Module.Dual R (sl n R)) :
+    ∃ Y : Matrix n n B, Y.trace = 0 ∧ tracePairing R Y = Algebra.linearMap R B ∘ₗ φ := by
+  refine ⟨of fun i j ↦ algebraMap R B (φ (slProjection R n (Matrix.single j i 1))), ?_, ?_⟩
+  · simp only [trace, diag_apply, of_apply, ← map_sum, sum_single_one, slProjection_one,
+      map_zero]
+  · ext z : 1
+    have hz : z = ∑ a, ∑ b, z.val a b • slProjection R n (Matrix.single a b 1) := by
+      conv_lhs => rw [← slProjection_coe z, matrix_eq_sum_single z.val]
+      simp [map_sum, ← map_smul, smul_single]
+    conv_rhs => rw [hz]
+    simp only [LinearMap.comp_apply, Algebra.linearMap_apply, map_sum, map_smul, Algebra.smul_def,
+      tracePairing_apply, trace, diag_apply, Matrix.mul_apply, of_apply, map_apply]
+    rw [Finset.sum_comm]
+    simp only [mul_comm]
+
+/-- The pairing with a commutator `C * A - A * C` is the derivative of the pairing with `C` in the
+direction `A`. -/
+theorem tracePairing_commutator (C : Matrix n n B) (A : Matrix n n R) (z : sl n R) :
+    tracePairing R (C * A.map (algebraMap R B) - A.map (algebraMap R B) * C) z =
+      (C * (⁅A, (z : Matrix n n R)⁆).map (algebraMap R B)).trace := by
+  simp [Ring.lie_def, Matrix.map_sub, Matrix.map_mul, mul_sub, mul_assoc,
+    trace_mul_comm (A.map (algebraMap R B))]
+
+end TracePairing
 
 end LieAlgebra.SpecialLinear

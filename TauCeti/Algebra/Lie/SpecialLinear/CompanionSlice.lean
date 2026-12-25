@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Slice
 import Mathlib.Algebra.MvPolynomial.PDeriv
+import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 import TauCeti.RingTheory.Derivation.Determinant
 
@@ -101,7 +102,7 @@ theorem map_lieModuleDerivation_genericSlMatrix (x : sl n R) :
   ext i j
   -- `⁅x, pr E⁆ = pr ⁅x, E⁆` for the projection `pr` onto `sl n R`
   rw [map_apply, genericSlMatrix_apply, SymmetricAlgebra.lieModuleDerivation_ι,
-    ← slProjection_coe x, ← LieHom.map_lie, slProjection_coe, Ring.lie_def, h₁, h₂]
+    ← slProjection_coe_lie, Ring.lie_def, h₁, h₂]
   simp only [map_sub, map_sum, map_smul, Matrix.sub_apply, Matrix.mul_apply, map_apply,
     genericSlMatrix_apply]
   simp only [Algebra.smul_def, mul_comm]
@@ -116,63 +117,6 @@ theorem lieModuleDerivation_charpoly_coeff_genericSlMatrix (x : sl n R) (i : ℕ
   simp [sub_eq_add_neg, add_comm]
 
 end Generic
-
-/-! ### The trace pairing -/
-
-section Pairing
-
-variable (R : Type*) {n B : Type*} [CommRing R] [Fintype n] [DecidableEq n] [CommRing B]
-  [Algebra R B]
-
-/-- The linear function `z ↦ tr (Y z)` on `sl n R`, with values in an `R`-algebra `B`, attached to a
-matrix `Y` over `B`. -/
-private def tracePairing : Matrix n n B →ₗ[B] sl n R →ₗ[R] B where
-  toFun Y :=
-    { toFun z := (Y * (z : Matrix n n R).map (algebraMap R B)).trace
-      map_add' z w := by simp [Matrix.map_add, mul_add]
-      map_smul' r z := by
-        simp [Matrix.map_smul' _ _ _ (map_mul (algebraMap R B)), Algebra.smul_def r (trace _)] }
-  map_add' Y Z := by ext z; simp [add_mul]
-  map_smul' b Y := by ext z; simp
-
-private theorem tracePairing_apply (Y : Matrix n n B) (z : sl n R) :
-    tracePairing R Y z = (Y * (z : Matrix n n R).map (algebraMap R B)).trace := (rfl)
-
-variable {R}
-
-/-- Pairing with a trace-zero matrix does not see scalar matrices. -/
-private theorem tracePairing_slProjection [Invertible (Fintype.card n : R)] {Y : Matrix n n B}
-    (hY : Y.trace = 0) (A : Matrix n n R) :
-    tracePairing R Y (slProjection R n A) = (Y * A.map (algebraMap R B)).trace := by
-  simp [tracePairing_apply, coe_slProjection, Matrix.map_sub, mul_sub, hY,
-    Matrix.map_smul' _ _ _ (map_mul (algebraMap R B))]
-
-/-- Every linear function on `sl n R` is the pairing with a trace-zero matrix. -/
-private theorem exists_trace_eq_zero_and_linearMap_comp_eq [Invertible (Fintype.card n : R)]
-    (φ : Module.Dual R (sl n R)) :
-    ∃ Y : Matrix n n B, Y.trace = 0 ∧ Algebra.linearMap R B ∘ₗ φ = tracePairing R Y := by
-  refine ⟨of fun i j ↦ algebraMap R B (φ (slProjection R n (single j i 1))), ?_, ?_⟩
-  · simp only [trace, diag_apply, of_apply, ← map_sum, sum_single_one, slProjection_one,
-      map_zero]
-  · ext z : 1
-    have hz : z = ∑ a, ∑ b, z.val a b • slProjection R n (single a b 1) := by
-      conv_lhs => rw [← slProjection_coe z, matrix_eq_sum_single z.val]
-      simp [map_sum, ← map_smul, smul_single]
-    conv_lhs => rw [hz]
-    simp only [LinearMap.comp_apply, Algebra.linearMap_apply, map_sum, map_smul, Algebra.smul_def,
-      tracePairing_apply, trace, diag_apply, Matrix.mul_apply, of_apply, map_apply]
-    rw [sum_comm]
-    simp only [mul_comm]
-
-/-- The pairing with a commutator `C * x - x * C` is the derivative of the pairing with `C` in the
-direction `x`. -/
-private theorem tracePairing_commutator_single (C : Matrix n n B) (i j : n) (z : sl n R) :
-    tracePairing R (C * single i j 1 - single i j 1 * C) z =
-      (C * (⁅single i j (1 : R), (z : Matrix n n R)⁆).map (algebraMap R B)).trace := by
-  simp [tracePairing_apply, Ring.lie_def, Matrix.map_sub, Matrix.map_mul, mul_sub, mul_assoc,
-    trace_mul_comm (single i j (1 : B))]
-
-end Pairing
 
 /-! ### Type `A` -/
 
@@ -309,8 +253,10 @@ private theorem tracePairing_commutator_mem_tangentSpan
     convert SymmetricAlgebra.comp_action_mem_sliceTangentSpan adDer (slCompanionSlice R m)
       (slProjection R _ (single i j 1))
     ext z : 1
-    rw [tracePairing_commutator_single, ← tracePairing_slProjection (trace_slCompanion R m),
-      LieHom.map_lie, slProjection_coe]
+    have h1 : single i j (1 : MvPolynomial (Fin m) R) =
+        (single i j (1 : R)).map (algebraMap R _) := by simp
+    rw [h1, tracePairing_commutator, ← tracePairing_slProjection (trace_slCompanion R m),
+      slProjection_lie_coe]
     simp [slCompanionSlice]
 
 /-- **The companion matrices with trace zero are transversal to the adjoint orbits**: along the
@@ -321,7 +267,7 @@ theorem linearMap_comp_mem_sliceTangentSpan_slCompanionSlice
     Algebra.linearMap R (MvPolynomial (Fin m) R) ∘ₗ φ ∈
       SymmetricAlgebra.sliceTangentSpan adDer (slCompanionSlice R m) := by
   obtain ⟨Y, hYtr, hY⟩ :=
-    exists_trace_eq_zero_and_linearMap_comp_eq (B := MvPolynomial (Fin m) R) φ
+    exists_trace_eq_zero_and_tracePairing_eq (B := MvPolynomial (Fin m) R) φ
   obtain ⟨x, hx⟩ := exists_forall_castSucc_eq_commutator_companion (Fin.snoc MvPolynomial.X 0) Y
   -- The difference `N` of `Y` and a commutator with the companion matrix lives in the last column.
   set N := Y - (slCompanion R m * x - x * slCompanion R m) with hN
@@ -335,7 +281,7 @@ theorem linearMap_comp_mem_sliceTangentSpan_slCompanionSlice
     induction q using Fin.lastCases <;> induction p using Fin.lastCases <;>
       simp [hN₀, hNtr, Matrix.sum_apply, single_apply,
         fun i : Fin m ↦ (Fin.castSucc_lt_last i).ne']
-  rw [hY, ← sub_add_cancel Y (slCompanion R m * x - x * slCompanion R m), map_add, ← hN,
+  rw [← hY, ← sub_add_cancel Y (slCompanion R m * x - x * slCompanion R m), map_add, ← hN,
     hNsum, map_sum]
   refine add_mem (sum_mem fun i _ ↦ ?_) (tracePairing_commutator_mem_tangentSpan R m x)
   rw [map_smul]

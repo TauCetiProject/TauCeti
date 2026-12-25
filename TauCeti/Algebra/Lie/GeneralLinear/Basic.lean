@@ -413,6 +413,19 @@ theorem slProjection_coe [Invertible (Fintype.card n : R)] (A : LieAlgebra.Speci
   ext : 1
   simp [coe_slProjection, LieAlgebra.SpecialLinear.mem_sl_iff.1 A.property]
 
+/-- The projection onto `sl n R` commutes with the action of `sl n R` by the bracket on the left. -/
+theorem slProjection_coe_lie [Invertible (Fintype.card n : R)]
+    (x : LieAlgebra.SpecialLinear.sl n R) (A : Matrix n n R) :
+    slProjection R n ⁅(x : Matrix n n R), A⁆ = ⁅x, slProjection R n A⁆ := by
+  rw [LieHom.map_lie, slProjection_coe]
+
+/-- The projection onto `sl n R` commutes with the action of `sl n R` by the bracket on the right.
+-/
+theorem slProjection_lie_coe [Invertible (Fintype.card n : R)] (A : Matrix n n R)
+    (x : LieAlgebra.SpecialLinear.sl n R) :
+    slProjection R n ⁅A, (x : Matrix n n R)⁆ = ⁅slProjection R n A, x⁆ := by
+  rw [LieHom.map_lie, slProjection_coe]
+
 /-- The projection onto `sl n R` kills the identity matrix. -/
 @[simp]
 theorem slProjection_one [Invertible (Fintype.card n : R)] :
