@@ -76,6 +76,10 @@ field, since `V[t] = p [t ^ (1 / p)]` there.
   the points of `Gr_{≤μ}` over a perfect field.
 * `TauCeti.AffineGrassmannian.mem_schubertWittLatticeSubfunctor_of_demazureFiltration`: a lattice
   with a Demazure filtration of type `μ` on its quotient lies in `Gr_{≤μ}`.
+* `TauCeti.AffineGrassmannian.mem_schubertWittLatticeSubfunctor_of_hasDeterminant`,
+  `TauCeti.AffineGrassmannian.mem_schubertWittLatticeSubfunctor_single_iff_hasDeterminant`:
+  lattices of determinant `p ^ N` lie in the bounded piece for `(N, 0, …, 0)`, and over a perfect
+  field there are no others.
 * `TauCeti.AffineGrassmannian.schubertWittLatticeSubfunctor_mono`: `Gr_{≤μ}` increases with `μ` in
   the dominance order.
 * `TauCeti.AffineGrassmannian.schubertWittLatticeSubfunctor_obj_subset_bounded`: on perfect rings,
@@ -399,6 +403,26 @@ theorem mem_schubertWittLatticeSubfunctor_iff_nonempty_demazureFiltration {k : T
           (RelQuotient (standard (𝕎 k) (Localization.Away (p : 𝕎 k)) (Fin n)) Λ)) := by
   rw [mem_schubertWittLatticeSubfunctor_iff_hasQuotientTypeLE,
     hasQuotientTypeLE_iff_nonempty_demazureFiltration, (WittVector.irreducible p).maximalIdeal_eq]
+
+/-- **Lattices of determinant `p ^ N` have type at most `(N, 0, …, 0)`.** A lattice `Λ ⊆ W(A)ⁿ`
+whose maximal minors generate the ideal `(p ^ N)` lies in the bounded piece for `(N, 0, …, 0)`. The
+position of the part `N` does not matter. -/
+theorem mem_schubertWittLatticeSubfunctor_of_hasDeterminant {Λ : (wittLatticeFunctor p n).obj A}
+    {N : ℕ} (h : Λ.HasDeterminant (p ^ N : 𝕎 A.obj)) (i : Fin n) :
+    Λ ∈ (schubertWittLatticeSubfunctor p n (Pi.single i N)).obj A := by
+  refine ⟨h.le_standard, fun K _ _ _ φ ↦ ?_⟩
+  rw [hasQuotientTypeLE_single_iff (WittVector.irreducible p)]
+  simpa using h.awayNatCastBaseChange (WittVector.map φ)
+
+/-- Over a perfect field `k`, the bounded piece for `(N, 0, …, 0)` consists of the lattices of
+determinant `p ^ N`. -/
+theorem mem_schubertWittLatticeSubfunctor_single_iff_hasDeterminant {k : Type u} [Field k]
+    [CharP k p] [PerfectRing k p] (hk : isReducedFpAlgebra p (CommRingCat.of k))
+    {Λ : (wittLatticeFunctor p n).obj ⟨CommRingCat.of k, hk⟩} (i : Fin n) {N : ℕ} :
+    Λ ∈ (schubertWittLatticeSubfunctor p n (Pi.single i N)).obj ⟨CommRingCat.of k, hk⟩ ↔
+      ProjectiveLattice.HasDeterminant (B := 𝕎 k) (p ^ N) Λ :=
+  (mem_schubertWittLatticeSubfunctor_iff_hasQuotientTypeLE hk).trans <|
+    hasQuotientTypeLE_single_iff (WittVector.irreducible p) i
 
 /-- **Monotonicity in the bound.** If `μ` and `μ'` have the same total and `∑ i, min k (μ' i) ≤ ∑ i,
 min k (μ i)` for all `k`, that is, if `μ'` dominates `μ`, then `Gr_{≤μ}` is contained in `Gr_{≤μ'}`.

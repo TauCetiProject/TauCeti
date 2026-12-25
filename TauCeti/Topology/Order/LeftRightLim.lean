@@ -14,17 +14,20 @@ import TauCeti.Topology.Order.LimWithin
 # One-sided limits under homeomorphisms, reflection, and right convergence
 
 Mathlib's `Function.leftLim f a` is the limit of `f` strictly to the left of `a`, with the fallback
-value `f a` when `a` is isolated on the left or no such limit exists, and `Function.rightLim` is
-its mirror image. This file records how both behave under post-composition with a homeomorphism,
-under the reflection `t ↦ -t` of an ordered additive group, along a right limit in a regular space,
-and under upper bounds on `(-∞, t]` or `(-∞, T]`. All these identities hold unconditionally: the
-fallback cases match and no càdlàg hypothesis is required. Precomposition by an order isomorphism
-also preserves both one-sided limits, without any separation hypothesis on the target. The file
-also computes limits from the left of functions stopped at a constant and the left limit of a step
-function at its jump, when the jump time is not isolated on the left.
+value `f a` when `a` is isolated on the left or no such limit exists, and `Function.rightLim` is its
+mirror image. This file records how both behave under post-composition with a homeomorphism, under
+the reflection `t ↦ -t` of an ordered additive group, along a right limit in a regular space, and
+under lower or upper bounds on `(-∞, t]` or `(-∞, T]`. All these identities hold unconditionally:
+the fallback cases match and no càdlàg hypothesis is required. Precomposition by an order
+isomorphism also preserves both one-sided limits, without any separation hypothesis on the target.
+The file also computes limits from the left of functions stopped at a constant and the left limit of
+a step function at its jump, when the jump time is not isolated on the left.
 
 ## Main results
 
+* `TauCeti.leftLim_eq_of_map_eq` and `TauCeti.rightLim_eq_of_map_eq`: a one-sided limit depends only
+  on the value at the point and on the image filter of the one-sided neighbourhoods, also for
+  functions on different orders.
 * `OrderIso.leftLim_comp` and `OrderIso.rightLim_comp`: one-sided limits commute with
   precomposition by an order isomorphism.
 * `Homeomorph.leftLim_comp` and `Homeomorph.rightLim_comp`: one-sided limits commute with
@@ -43,6 +46,8 @@ function at its jump, when the jump time is not isolated on the left.
 * `TauCeti.leftLim_congr_of_lt`: when it is a limit, it reads the function on `(-∞, t)` only.
 * `CovBy.tendsto_coe_Iio_atTop`: if `t` covers `s`, every function tends to its value at `s` along
   the points strictly before `t`.
+* `TauCeti.le_leftLim_of_eventually_le`: a lower bound on `(-∞, t]` near `t` is preserved by
+  `Function.leftLim`, in any preorder with closed upper rays.
 * `TauCeti.leftLim_le_of_forall_le` and `TauCeti.upperBounds_image_Iic_subset_leftLim`: upper bounds
   on `(-∞, t]` or `(-∞, T]` are preserved by `Function.leftLim` in any preorder with closed lower
   rays.
@@ -62,6 +67,24 @@ theorem CovBy.tendsto_coe_Iio_atTop [LinearOrder α] [TopologicalSpace β] {s t 
   rw [atTop_eq_pure_of_isTop hs]
   exact tendsto_pure_nhds (fun x : Set.Iio t ↦ f x) _
 
+/-- The strict left limit at a point depends only on the value there and on the image filter of the
+left neighbourhoods, even for functions on different orders and in the fallback cases. -/
+@[to_dual /-- The strict right limit at a point depends only on the value there and on the image
+filter of the right neighbourhoods, even for functions on different orders and in the fallback
+cases. -/]
+theorem TauCeti.leftLim_eq_of_map_eq [LinearOrder α] [hα : TopologicalSpace α] [OrderTopology α]
+    [LinearOrder β] [hβ : TopologicalSpace β] [OrderTopology β] [TopologicalSpace γ] {f : α → γ}
+    {g : β → γ} {a : α} {b : β} (hmap : map f (𝓝[<] a) = map g (𝓝[<] b)) (h : f a = g b) :
+    leftLim f a = leftLim g b := by
+  -- `Function.leftLim` is defined through the order topology `Preorder.topology α`.
+  obtain rfl : hα = Preorder.topology α := OrderTopology.topology_eq_generate_intervals
+  obtain rfl : hβ = Preorder.topology β := OrderTopology.topology_eq_generate_intervals
+  let _ : TopologicalSpace α := Preorder.topology α
+  let _ : TopologicalSpace β := Preorder.topology β
+  have hbot : 𝓝[<] a = ⊥ ↔ 𝓝[<] b = ⊥ := by rw [← map_eq_bot_iff (m := f), hmap, map_eq_bot_iff]
+  simp only [leftLim, Tendsto, limUnder, hmap, h]
+  split_ifs <;> simp_all
+
 namespace OrderIso
 
 variable [LinearOrder α] [LinearOrder β] [TopologicalSpace γ]
@@ -72,7 +95,6 @@ variable [LinearOrder α] [LinearOrder β] [TopologicalSpace γ]
 `rightLim (f ∘ e) a = rightLim f (e a)`. -/]
 theorem leftLim_comp (e : α ≃o β) (f : β → γ) (a : α) :
     leftLim (f ∘ e) a = leftLim f (e a) := by
-  classical
   let _ : TopologicalSpace α := Preorder.topology α
   have : OrderTopology α := ⟨rfl⟩
   let _ : TopologicalSpace β := Preorder.topology β
@@ -80,11 +102,7 @@ theorem leftLim_comp (e : α ≃o β) (f : β → γ) (a : α) :
   have hmap : map e (𝓝[<] a) = 𝓝[<] (e a) := by
     simpa only [OrderIso.coe_toHomeomorph, e.image_Iio] using
       e.toHomeomorph.isEmbedding.map_nhdsWithin_eq (Set.Iio a) a
-  -- `Function.leftLim` installs `Preorder.topology α`; expose that topology before unfolding it.
-  rw [‹OrderTopology α›.topology_eq_generate_intervals,
-    ‹OrderTopology β›.topology_eq_generate_intervals] at hmap
-  simp only [Function.leftLim, ← hmap, Filter.limUnder, map_map,
-    Function.comp_def, tendsto_map'_iff, map_eq_bot_iff]
+  exact TauCeti.leftLim_eq_of_map_eq (by rw [← hmap, map_map]) rfl
 
 end OrderIso
 
@@ -191,13 +209,17 @@ namespace TauCeti
 there have the same left limit at `t`, including in the fallback cases. -/
 theorem leftLim_congr {X Y : Type*} [LinearOrder X] [TopologicalSpace Y] {f g : X → Y} {t : X}
     (h : EqOn f g (Iic t)) : f.leftLim t = g.leftLim t := by
-  -- `Function.leftLim` is defined through the order topology `Preorder.topology X`.
   let _ : TopologicalSpace X := Preorder.topology X
-  have hmap : map f (𝓝[<] t) = map g (𝓝[<] t) :=
-    map_congr (eventuallyEq_of_mem self_mem_nhdsWithin fun _ hu ↦ h (le_of_lt hu))
-  have hft : f t = g t := h (mem_Iic.2 le_rfl)
-  simp only [leftLim, Tendsto, limUnder]
-  split_ifs <;> simp_all
+  have : OrderTopology X := ⟨rfl⟩
+  exact leftLim_eq_of_map_eq (map_congr (eventuallyEq_of_mem self_mem_nhdsWithin
+    fun _ hu ↦ h (le_of_lt hu))) (h (mem_Iic.2 le_rfl))
+
+/-- A lower bound on `g` near `t` on `(-∞, t]` bounds its strict left limit at `t` from below, in
+any preorder with closed upper rays. No càdlàg hypothesis is required. -/
+theorem le_leftLim_of_eventually_le {X α : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [Preorder α] [TopologicalSpace α] [ClosedIciTopology α]
+    {g : X → α} {t : X} {c : α} (hg : ∀ᶠ s in 𝓝[≤] t, c ≤ g s) : c ≤ g.leftLim t :=
+  isClosed_Ici.mem_of_mapClusterPt (mapClusterPt_leftLim g t) hg
 
 /-- At a point `t` which is not isolated on the left, two functions which agree strictly before `t`
 and have a limit from the left at `t` have the same strict left limit at `t`. No separation

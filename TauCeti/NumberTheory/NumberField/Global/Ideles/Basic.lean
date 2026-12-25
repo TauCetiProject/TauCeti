@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
 import TauCeti.Algebra.Group.Units.Countable
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
@@ -395,6 +396,15 @@ theorem coe_ideleFiniteCoord_integralUnitIdele (x : (integralAdeles R K)ˣ)
     (v.ideleFiniteCoord (integralUnitIdele R K x)).val =
       (x.val : FiniteAdeleRing R K) v := by
   simp [integralUnitIdele_apply, Units.coe_map]
+
+/-- An integral unit idele has valuation one at every finite place. -/
+@[simp↓]
+theorem _root_.Units.valued_ideleFiniteCoord_integralUnitIdele_eq_one
+    (u : (integralAdeles R K)ˣ) (v : HeightOneSpectrum R) :
+    Valued.v (v.ideleFiniteCoord (integralUnitIdele R K u) : v.adicCompletion K) = 1 := by
+  rw [coe_ideleFiniteCoord_integralUnitIdele, ← coe_integralProj_apply]
+  exact HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.mp
+    (u.isUnit.map (integralProj K v))
 
 /-- An integral adelic unit contributes one at every infinite place. -/
 @[simp]

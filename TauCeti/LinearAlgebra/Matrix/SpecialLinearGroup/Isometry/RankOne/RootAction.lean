@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.RankOne.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.RankOne.Points
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Unitary.Basic
 
@@ -86,6 +87,16 @@ theorem upperRootHom_smul_vec (a : HeisenbergGroup.unitarySubgroup σ) (v : Fin 
   rw [Subgroup.smul_def, coe_upperRootHom, Matrix.SpecialLinearGroup.smul_def,
     smul_eq_mulVec, HeisenbergGroup.coe_toSpecialLinear, HeisenbergGroup.toMatrix_mulVec,
     HeisenbergGroup.unitarySubgroup.y_eq]
+
+/-- Change of rings applies the ring homomorphism to the parameters of an upper root element. -/
+@[simp]
+theorem mapHom_upperRootHom {S : Type*} [CommRing S] {τ : S →+* S} (f : K →+* S)
+    (hf : ∀ x, f (σ x) = τ (f x)) (a : HeisenbergGroup.unitarySubgroup σ) :
+    mapHom f hf (upperRootHom K σ a) = upperRootHom S τ
+      ⟨HeisenbergGroup.map f a, HeisenbergGroup.map_mem_unitarySubgroup hf a.property⟩ := by
+  refine specialIsometryGroup_ext ?_
+  rw [coe_mapHom, coe_upperRootHom, coe_upperRootHom, HeisenbergGroup.coe_toSpecialLinear,
+    HeisenbergGroup.coe_toSpecialLinear, HeisenbergGroup.map_toMatrix]
 
 end Ring
 
