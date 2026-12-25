@@ -91,7 +91,8 @@ measure whose `k`-th factor has no atoms, as their intersection lies in the coor
 **Mixing two samples.** For independent samples `x⁰`, `x¹` of a product of probability measures
 and a set of indices `s`, the point `s.piecewise x¹ x⁰` reading the coordinates in `s` from `x¹`
 and the others from `x⁰` is again a sample of the product. The vertices of the box spanned by two
-independent points of a product space are of this form, one for each `s`.
+independent points of a product space are of this form, one for each `s`. For σ-finite factors the
+map `(x⁰, x¹) ↦ s.piecewise x¹ x⁰` is still quasi-measure-preserving.
 
 **Three and four coordinates.** Mathlib identifies `Fin 2 → β` with `β × β`
 (`MeasurableEquiv.finTwoArrow`, `measurePreserving_finTwoArrow`). `finThreeArrow`
@@ -188,6 +189,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   component of a pair of points and the others from the first is measurable;
 * `TauCeti.measurePreserving_piecewise` — choosing each coordinate from one of two independent
   samples of a product of probability measures is measure preserving;
+* `TauCeti.quasiMeasurePreserving_piecewise` — for σ-finite factors, the same choice of coordinates
+  is quasi-measure-preserving;
 * `TauCeti.aeDisjoint_Icc_update` — the two halves of a box cut along a coordinate hyperplane
   are almost-everywhere disjoint;
 * `TauCeti.finThreeArrow` and `TauCeti.finFourArrow`, with
@@ -844,6 +847,30 @@ theorem measurePreserving_piecewise (μ : ∀ i, Measure (α i)) [∀ i, IsProba
   rw [Measure.map_apply measurable_piecewise_snd_fst (.univ_pi hA), hpre, Measure.prod_prod,
     Measure.pi_pi, Measure.pi_pi, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun i _ => by by_cases hi : i ∈ s <;> simp [hi]
+
+omit [DecidableEq ι] in
+/-- For σ-finite factors, choosing the coordinates in `s` from the second of two points and the
+others from the first pulls null sets of the product measure back to null sets. For probability
+measures this map is measure preserving, by `TauCeti.measurePreserving_piecewise`. -/
+theorem quasiMeasurePreserving_piecewise (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (s : Set ι) [DecidablePred (· ∈ s)] :
+    QuasiMeasurePreserving (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1)
+      ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
+  -- Split the coordinates along `s`: keep the `s`-half of one point and the `sᶜ`-half of the other.
+  have hfun : (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1) = fun x =>
+      (MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s)).symm
+        ((MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s) x.2).1,
+          (MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s) x.1).2) := by
+    ext x i
+    by_cases hi : i ∈ s <;>
+      simp [MeasurableEquiv.piEquivPiSubtypeProd_apply,
+        MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hi]
+  rw [hfun]
+  have he := measurePreserving_piEquivPiSubtypeProd μ (· ∈ s)
+  have hs := Measure.quasiMeasurePreserving_fst.comp he.quasiMeasurePreserving
+  have hsc := Measure.quasiMeasurePreserving_snd.comp he.quasiMeasurePreserving
+  exact he.symm.quasiMeasurePreserving.comp
+    ((hs.prodMap hsc).comp Measure.measurePreserving_swap.quasiMeasurePreserving)
 
 section FinArrow
 
