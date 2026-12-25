@@ -159,6 +159,42 @@ theorem homOfAddMonoidHom_apply {k G : Type*} [Ring k] [TopologicalSpace k] [Mon
     (homOfAddMonoidHom q hq hρ).hom m = q m :=
   (rfl)
 
+/-- An additive isomorphism between discrete topological representations that commutes with the
+scalars and with the group is an isomorphism of representations. -/
+-- `change` reads `q.symm.toAddMonoidHom` as `q.symm`, the form of `AddEquiv.apply_symm_apply`.
+def isoOfAddEquiv {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
+    {Y W : TopRep k G} [DiscreteTopology Y.V] [DiscreteTopology W.V] (q : Y.V ≃+ W.V)
+    (hq : ∀ (c : k) (m : Y.V), q (c • m) = c • q m)
+    (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) : Y ≅ W where
+  hom := homOfAddMonoidHom q.toAddMonoidHom hq hρ
+  inv := homOfAddMonoidHom q.symm.toAddMonoidHom
+    (fun c m ↦ q.injective <| by
+      change q (q.symm (c • m)) = q (c • q.symm m)
+      rw [hq, q.apply_symm_apply, q.apply_symm_apply])
+    fun h m ↦ q.injective <| by
+      change q (q.symm (W.ρ h m)) = q (Y.ρ h (q.symm m))
+      rw [hρ, q.apply_symm_apply, q.apply_symm_apply]
+  hom_inv_id := by ext m; exact q.symm_apply_apply m
+  inv_hom_id := by ext m; exact q.apply_symm_apply m
+
+/-- `isoOfAddEquiv q hq hρ` acts as `q`. -/
+@[simp]
+theorem isoOfAddEquiv_hom_apply {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
+    {Y W : TopRep k G} [DiscreteTopology Y.V] [DiscreteTopology W.V] (q : Y.V ≃+ W.V)
+    (hq : ∀ (c : k) (m : Y.V), q (c • m) = c • q m)
+    (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) (m : Y.V) :
+    (isoOfAddEquiv q hq hρ).hom.hom m = q m :=
+  (rfl)
+
+/-- The inverse of `isoOfAddEquiv q hq hρ` acts as the inverse of `q`. -/
+@[simp]
+theorem isoOfAddEquiv_inv_apply {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
+    {Y W : TopRep k G} [DiscreteTopology Y.V] [DiscreteTopology W.V] (q : Y.V ≃+ W.V)
+    (hq : ∀ (c : k) (m : Y.V), q (c • m) = c • q m)
+    (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) (m : W.V) :
+    (isoOfAddEquiv q hq hρ).inv.hom m = q.symm m :=
+  (rfl)
+
 end TopRep
 
 end TauCeti

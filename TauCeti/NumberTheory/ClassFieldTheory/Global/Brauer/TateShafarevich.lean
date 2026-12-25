@@ -8,8 +8,10 @@ module
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.Sha
 public import TauCeti.NumberTheory.ClassFieldTheory.MuNRep
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialF2
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Restriction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.SumFormula
+import TauCeti.RepresentationTheory.Continuous.TopRep.Discrete
 
 /-!
 # Vanishing of `Sha²(K, μₙ)` for a number field
@@ -26,21 +28,29 @@ theorem holds for `μₙ` as a representation over any ring of scalars, so it ap
 `muNRep n K`, whose scalars are `ZMod n`. Mathlib's `ContinuousCohomology.tateShafarevich` is the
 common kernel of these maps for representations over `ℤ`, and it vanishes for `μₙ`.
 
-If `K` contains a primitive `n`th root of unity, then the trivial representation `trivialFp n G_K`
-of `ℤ/n` is isomorphic to `μₙ` (`muNRepIsoTrivialFp`), and the same holds for `H²(G_K, ℤ/n)`. This
-applies to every number field for `n = 2`. Without the root of unity the statement for `ℤ/n` can
-fail for composite `n`.
+The theorem also holds for every discrete representation `X` of `G_K` that is isomorphic to `μₙ` as
+an abelian group with an action of `G_K`: the scalars of `X` can be carried to `μₙ`. If `K` contains
+a primitive `n`th root of unity, then `G_K` acts trivially on `μₙ`, so this applies to every
+discrete `X` with trivial action whose underlying group is `ℤ/n`, over any ring of scalars. Examples
+are `trivialFp n G_K` over `ZMod n` and, for `n = 2` and every number field, `trivialF2 G_K` over
+`ℤ`. Without the root of unity the statement for `ℤ/n` can fail for composite `n`.
 
 ## Main results
 
 * `TauCeti.ClassFieldTheory.eq_zero_of_resMap_completion_eq_zero_kummerCoeff`: a class in
   `H²(G_K, μₙ)` that vanishes at all places is zero, over any ring of scalars.
 * `TauCeti.ClassFieldTheory.tateShafarevich_two_kummerCoeff_eq_bot`: `Sha²(K, μₙ) = 0`.
-* `TauCeti.ClassFieldTheory.eq_zero_of_resMap_completion_eq_zero_trivialFp`: a class in
-  `H²(G_K, ℤ/n)` that vanishes at all places is zero if `K` contains a primitive `n`th root of
-  unity.
-* `TauCeti.ClassFieldTheory.eq_zero_of_resMap_completion_eq_zero_trivialFp_two`: a class in
-  `H²(G_K, ℤ/2)` that vanishes at all places is zero.
+* `TauCeti.ClassFieldTheory.eq_zero_of_resMap_completion_eq_zero_of_addEquiv_kummerCoeff`: the same
+  for the classes in `H²(G_K, X)`, if `X` is discrete and equivariantly isomorphic to `μₙ`.
+* `TauCeti.ClassFieldTheory.eq_zero_of_resMap_completion_eq_zero_of_addEquiv_zmod`: a class in
+  `H²(G_K, X)` that vanishes at all places is zero if `K` contains a primitive `n`th root of unity
+  and `X` is a discrete representation with trivial action and underlying group `ℤ/n`, over any
+  ring of scalars. The cases over `ZMod n` are
+  `TauCeti.ClassFieldTheory.eq_zero_of_resMap_completion_eq_zero_trivialFp` and
+  `TauCeti.ClassFieldTheory.eq_zero_of_resMap_completion_eq_zero_trivialFp_two`.
+* `TauCeti.ClassFieldTheory.tateShafarevich_two_eq_bot_of_addEquiv_zmod`: `Sha²(K, X) = 0` for such
+  an `X` over `ℤ`, and `TauCeti.ClassFieldTheory.tateShafarevich_two_trivialF2_eq_bot`:
+  `Sha²(K, ℤ/2) = 0` for every number field `K`.
 
 ## References
 
@@ -93,6 +103,93 @@ theorem tateShafarevich_two_kummerCoeff_eq_bot :
     eq_zero_of_resMap_completion_eq_zero_kummerCoeff
       ((_root_.ContinuousCohomology.mem_tateShafarevich _ _ _ _).1 hx)
 
+/-- **A class in `H²(G_K, X)` that vanishes at all places is zero, if `X` is isomorphic to `μₙ`**:
+here `X` is a discrete representation of `G_K` over any ring `R` of scalars, and `d` is an additive
+isomorphism of `μₙ` with `X` that commutes with the action of `G_K`. No compatibility of `d` with
+scalars is needed, because the scalars of `X` can be carried to `μₙ`. -/
+theorem eq_zero_of_resMap_completion_eq_zero_of_addEquiv_kummerCoeff {R : Type*} [Ring R]
+    [TopologicalSpace R] {X : TopRep.{0} R (Field.absoluteGaloisGroup K)} [DiscreteTopology X.V]
+    (d : KummerCoeff K n ≃+ X.V)
+    (hd : ∀ (g : Field.absoluteGaloisGroup K) (k : KummerCoeff K n),
+      d (absoluteGaloisGroupRestrictEquiv K g • k) = X.ρ g (d k))
+    {x : continuousCohomology 2 X}
+    (hx : ∀ v : GlobalNumberFields.Place K,
+      (resMap (Field.absoluteGaloisGroup.map (algebraMap K v.Completion)) (𝟙 _) 2).hom x = 0) :
+    x = 0 := by
+  -- The scalars of `X`, carried to `μₙ` along `d`.
+  let : Module R (KummerCoeff K n) := d.module R
+  have hsmul (c : R) (k : KummerCoeff K n) : d (c • k) = c • d k := d.apply_symm_apply (c • d k)
+  have : SMulCommClass (AbsoluteGaloisGroup K) R (KummerCoeff K n) := ⟨fun g c k ↦ by
+    obtain ⟨g, rfl⟩ := (absoluteGaloisGroupRestrictEquiv K).surjective g
+    exact d.injective (by rw [hd, hsmul, hsmul, hd, map_smul])⟩
+  have hcont : Continuous fun p : R × KummerCoeff K n ↦ d.symm (p.1 • d p.2) :=
+    (continuous_of_discreteTopology (f := d.symm)).comp
+      (continuous_fst.smul ((continuous_of_discreteTopology (f := d)).comp continuous_snd))
+  have : ContinuousSMul R (KummerCoeff K n) := ⟨hcont⟩
+  -- `d` as an isomorphism of coefficients. It is injective on cohomology.
+  -- Below, `change` evaluates the composite `AddEquiv.trans`, which `rw` does not see through.
+  let i : X ≅ galRepOfModule R K (KummerCoeff K n) := TopRep.isoOfAddEquiv
+    (d.symm.trans (galRepOfModuleEquiv R K (KummerCoeff K n)))
+    (fun c m ↦ by
+      obtain ⟨k, rfl⟩ := d.surjective m
+      change galRepOfModuleEquiv R K (KummerCoeff K n) (d.symm (c • d k)) =
+        c • galRepOfModuleEquiv R K (KummerCoeff K n) (d.symm (d k))
+      rw [← hsmul, d.symm_apply_apply, d.symm_apply_apply, galRepOfModuleEquiv_map_smul])
+    fun g m ↦ by
+      obtain ⟨k, rfl⟩ := d.surjective m
+      change galRepOfModuleEquiv R K (KummerCoeff K n) (d.symm (X.ρ g (d k))) =
+        (galRepOfModule R K (KummerCoeff K n)).ρ g
+          (galRepOfModuleEquiv R K (KummerCoeff K n) (d.symm (d k)))
+      rw [← hd, d.symm_apply_apply, d.symm_apply_apply, galRepOfModuleEquiv_smul]
+  have h0 : ((continuousCohomologyFunctor R (Field.absoluteGaloisGroup K) 2).map i.hom).hom x = 0 :=
+    eq_zero_of_resMap_completion_eq_zero_kummerCoeff (R := R) (n := n)
+      (x := ((continuousCohomologyFunctor R (Field.absoluteGaloisGroup K) 2).map i.hom).hom x)
+      fun v ↦ _root_.TauCeti.ContinuousCohomology.resMap_id_coeffMap_eq_zero _ i.hom 2 (hx v)
+  have : IsIso ((continuousCohomologyFunctor R (Field.absoluteGaloisGroup K) 2).map i.hom) :=
+    (continuousCohomologyFunctor R (Field.absoluteGaloisGroup K) 2).map_isIso i.hom
+  exact ((ConcreteCategory.bijective_of_isIso
+    ((continuousCohomologyFunctor R (Field.absoluteGaloisGroup K) 2).map i.hom)).1.eq_iff'
+      (map_zero _)).1 h0
+
+/-- **A class in `H²(G_K, ℤ/n)` that vanishes at all places is zero, if the number field `K`
+contains a primitive `n`th root of unity**: here `ℤ/n` stands for any discrete representation `X`
+of `G_K` over any ring of scalars, with trivial action and with an additive isomorphism `e` of its
+underlying group with `ZMod n`. The restrictions of the class to the completions of `K` at all
+places, finite and infinite, vanish. -/
+theorem eq_zero_of_resMap_completion_eq_zero_of_addEquiv_zmod {R : Type*} [Ring R]
+    [TopologicalSpace R] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
+    {X : TopRep.{0} R (Field.absoluteGaloisGroup K)} [DiscreteTopology X.V]
+    (hX : ∀ (g : Field.absoluteGaloisGroup K) (m : X.V), X.ρ g m = m) (e : X.V ≃+ ZMod n)
+    {x : continuousCohomology 2 X}
+    (hx : ∀ v : GlobalNumberFields.Place K,
+      (resMap (Field.absoluteGaloisGroup.map (algebraMap K v.Completion)) (𝟙 _) 2).hom x = 0) :
+    x = 0 :=
+  eq_zero_of_resMap_completion_eq_zero_of_addEquiv_kummerCoeff
+    (((galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).trans (muNRepEquivZMod ζ hζ)).trans e.symm)
+    (fun g k ↦ by rw [smul_kummerCoeff_eq_self hζ, hX]) hx
+
+/-- **`Sha²(K, ℤ/n) = 0` for a number field `K` that contains a primitive `n`th root of unity**:
+Mathlib's Tate–Shafarevich kernel in degree two is trivial for every discrete representation `X` of
+`G_K` over `ℤ` with trivial action and underlying group `ZMod n`, for the completions at all places,
+finite and infinite. -/
+theorem tateShafarevich_two_eq_bot_of_addEquiv_zmod {ζ : K} (hζ : IsPrimitiveRoot ζ n)
+    {X : TopRep.{0} ℤ (Field.absoluteGaloisGroup K)} [DiscreteTopology X.V]
+    (hX : ∀ (g : Field.absoluteGaloisGroup K) (m : X.V), X.ρ g m = m) (e : X.V ≃+ ZMod n) :
+    tateShafarevich (GlobalNumberFields.Place.Completion (K := K)) X 2 = ⊥ :=
+  (AddSubgroup.eq_bot_iff_forall _).2 fun _ hx ↦
+    eq_zero_of_resMap_completion_eq_zero_of_addEquiv_zmod hζ hX e
+      ((_root_.ContinuousCohomology.mem_tateShafarevich _ _ _ _).1 hx)
+
+variable (K) in
+/-- **`Sha²(K, ℤ/2) = 0` for every number field `K`**: Mathlib's Tate–Shafarevich kernel of the
+trivial representation `trivialF2 G_K` in degree two is trivial, for the completions at all places,
+finite and infinite. -/
+theorem tateShafarevich_two_trivialF2_eq_bot :
+    tateShafarevich (GlobalNumberFields.Place.Completion (K := K))
+      (trivialF2 (Field.absoluteGaloisGroup K)) 2 = ⊥ :=
+  tateShafarevich_two_eq_bot_of_addEquiv_zmod (n := 2) (ζ := (-1 : K))
+    (IsPrimitiveRoot.neg_one 0 two_ne_zero.symm) (trivialF2_ρ_apply_apply _) (trivialF2Equiv _)
+
 /-- **A class in `H²(G_K, ℤ/n)` that vanishes at all places is zero, if the number field `K`
 contains a primitive `n`th root of unity**: the group `G_K` acts trivially on `ℤ/n`, and the
 restrictions of the class to the completions of `K` at all places, finite and infinite, vanish. -/
@@ -100,11 +197,9 @@ theorem eq_zero_of_resMap_completion_eq_zero_trivialFp {ζ : K} (hζ : IsPrimiti
     {x : continuousCohomology 2 (trivialFp n (Field.absoluteGaloisGroup K))}
     (hx : ∀ v : GlobalNumberFields.Place K,
       (resMap (Field.absoluteGaloisGroup.map (algebraMap K v.Completion)) (𝟙 _) 2).hom x = 0) :
-    x = 0 := by
-  refine (muNRepCohomologyEquivTrivialFp n K hζ 2).symm.map_eq_zero_iff.1
-    (eq_zero_of_resMap_completion_eq_zero_kummerCoeff fun v ↦ ?_)
-  rw [muNRepCohomologyEquivTrivialFp_symm_apply]
-  exact _root_.TauCeti.ContinuousCohomology.resMap_id_coeffMap_eq_zero _ _ 2 (hx v)
+    x = 0 :=
+  eq_zero_of_resMap_completion_eq_zero_of_addEquiv_zmod hζ (trivialFp_ρ_apply_apply n _)
+    (trivialFpEquiv n _).toAddEquiv hx
 
 /-- **A class in `H²(G_K, ℤ/2)` of a number field `K` that vanishes at all places is zero**: the
 group `G_K` acts trivially on `ℤ/2`, and the restrictions of the class to the completions of `K` at

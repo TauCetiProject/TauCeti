@@ -47,11 +47,11 @@ theorem brBaseChange_h2MuToBr_eq_zero_of_resMap_eq_zero {K L : Type u} [Field K]
     (hy : (_root_.ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K L))
       (𝟙 _) 2).hom (galRepOfModuleH2Equiv R K (KummerCoeff K n) y) = 0) :
     brBaseChange K L (h2MuToBr n K (galRepOfModuleH2Equiv (ZMod n) K (KummerCoeff K n) y)) = 0 := by
-  obtain ⟨τ, hτ⟩ := exists_absoluteGaloisGroupMap_eq_map K L
+  obtain ⟨τ⟩ : Nonempty (SeparableClosure K →ₐ[K] SeparableClosure L) := ⟨IsSepClosed.lift⟩
   have hlocal : explicitMap2 (AbsoluteGaloisGroup K) (KummerCoeff K n) (AbsoluteGaloisGroup L)
       (KummerCoeff L n) (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
       continuous_of_discreteTopology (kummerCoeffBaseChange_smul n τ) y = 0 :=
-    explicitMap2_eq_zero_of_resMap_eq_zero R hτ (kummerCoeffBaseChange n τ)
+    explicitMap2_absoluteGaloisGroupMap_eq_zero_of_resMap_eq_zero R τ (kummerCoeffBaseChange n τ)
       (kummerCoeffBaseChange_smul n τ) hy
   rw [brBaseChange_h2MuToBr_galRepOfModuleH2Equiv n τ, hlocal, map_zero, map_zero]
 
