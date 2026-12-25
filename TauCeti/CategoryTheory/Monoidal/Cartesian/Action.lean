@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 
 /-!

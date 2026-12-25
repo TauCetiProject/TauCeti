@@ -79,10 +79,13 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
   finite codimension `c` and finite height `d` with `c + d = n`.
 * `coheight_add_height_subschemeι_vanishingIdeal_closure_singleton`: on the reduced closure `V`
   of a point `ξ`, `codim_V x' + dim {x'}⁻ = dim {ξ}⁻`.
+* `coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_singleton`: for `X`
+  irreducible, codimensions add up, `codim_V x' + codim ξ = codim x'`.
 * `AlgebraicGeometry.Scheme.Hom.height_apply_eq_of_isClosedMap_of_generalizingMap`:
   a closed generalizing morphism to an irreducible target preserves heights if the source has
   dimension at most that of the target.
-* `height_eq_toNat_trdeg_residueField`: the height of `x` is `trdeg_k κ(x)`.
+* `height_eq_toNat_trdeg_residueField`: the height of `x` is `trdeg_k κ(x)`, and
+  `height_ne_top`: it is finite.
 * `height_apply_eq_height_of_residueDegree_ne_zero`: a morphism over `k` preserves the height of
   a point with finite residue field extension.
 * `coheight_apply_eq_coheight_of_residueDegree_ne_zero`: between irreducible schemes of the same
@@ -321,6 +324,31 @@ theorem height_eq_toNat_trdeg_residueField (x : X) :
     (topologicalKrullDim_closure_singleton_eq_toNat_trdeg_residueField k x)
   exact_mod_cast h
 
+include k in
+/-- On a scheme locally of finite type over a field, the closure of every point has finite
+dimension. -/
+theorem height_ne_top (x : X) : Order.height x ≠ ⊤ := by
+  rw [height_eq_toNat_trdeg_residueField k]
+  exact ENat.natCast_ne_top _
+
+open Scheme.IdealSheafData in
+include k in
+/-- **Additivity of codimension.** On an irreducible scheme `X` locally of finite type over a field,
+the codimension of a point `x'` in the reduced closure `V` of a point `ξ` and the codimension of `ξ`
+in `X` add up to the codimension of `x'` in `X`. -/
+theorem coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_singleton
+    [IrreducibleSpace X] (ξ : X)
+    (x' : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme) :
+    Order.coheight x' + Order.coheight ξ =
+      Order.coheight ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι x') := by
+  -- Both sides plus the finite dimension of the closure of `x'` are the dimension of `X`.
+  have h := coheight_add_height_subschemeι_vanishingIdeal_closure_singleton k ξ x'
+  have hX := (coheight_add_height_eq_topologicalKrullDim k ξ).trans
+    (coheight_add_height_eq_topologicalKrullDim k
+      ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι x')).symm
+  rw [← h, ← add_assoc, add_comm (Order.coheight ξ : WithBot ℕ∞)] at hX
+  exact WithTop.add_right_cancel (height_ne_top k _) (by exact_mod_cast hX)
+
 /-- **Points with finite residue extension have the same dimension.** Let `f : X ⟶ Y` be a
 morphism of schemes locally of finite type over a field `k`, and let `x ∈ X` be a point whose
 residue field `κ(x)` is finite over `κ(f x)`, that is, `f.residueDegree x ≠ 0`. Then the closures
@@ -353,10 +381,7 @@ theorem coheight_apply_eq_coheight_of_residueDegree_ne_zero {Y : Scheme.{u}}
   have h := coheight_add_height_eq_topologicalKrullDim k (f x)
   rw [height_apply_eq_height_of_residueDegree_ne_zero k f hx, ← hdim,
     ← coheight_add_height_eq_topologicalKrullDim k x] at h
-  have hfin : Order.height x ≠ ⊤ := by
-    rw [height_eq_toNat_trdeg_residueField k]
-    exact ENat.natCast_ne_top _
-  exact WithTop.add_right_cancel hfin (by exact_mod_cast h)
+  exact WithTop.add_right_cancel (height_ne_top k x) (by exact_mod_cast h)
 
 include k in
 /-- On a scheme locally of finite type over a field and pure of dimension `d`, the local
@@ -399,10 +424,7 @@ theorem finite_preimage_singleton_of_height_eq {Y : Scheme.{u}} [Y.Over (Spec (.
     have hlt : (b : X) < a := ⟨hab, fun hba ↦ hne (hab.antisymm hba).eq⟩
     have hb : Order.height (b : X) = Order.height y := h b b.property
     have ha : Order.height (a : X) = Order.height y := h a a.property
-    have hfin : Order.height (b : X) < ⊤ := by
-      rw [height_eq_toNat_trdeg_residueField k]
-      exact ENat.natCast_lt_top _
-    exact (Order.height_strictMono hlt hfin).ne (hb.trans ha.symm)
+    exact (Order.height_strictMono hlt (height_ne_top k _).lt_top).ne (hb.trans ha.symm)
   have : LocallyOfFiniteType (f.fiberToSpecResidueField y) :=
     inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd _ _))
   have : IsLocallyNoetherian (f.fiber y) :=
@@ -442,8 +464,7 @@ theorem exists_isFinite_morphismRestrict_of_height_add_one {Y : Scheme.{u}}
     exact absurd h (by norm_cast; omega)
   have hspec := (genericPoint_spec X).specializes (Set.mem_univ x)
   have hlt : x < genericPoint X := ⟨hspec, fun h ↦ hne (h.antisymm hspec).eq⟩
-  have := Order.height_strictMono hlt (by
-    rw [height_eq_toNat_trdeg_residueField k]; exact ENat.natCast_lt_top _)
+  have := Order.height_strictMono hlt (height_ne_top k x).lt_top
   rw [hgen X hX] at this
   rw [hy]
   exact Order.le_of_lt_add_one this

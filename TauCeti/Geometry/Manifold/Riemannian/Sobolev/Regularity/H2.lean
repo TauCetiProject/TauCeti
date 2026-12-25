@@ -101,6 +101,7 @@ private theorem IsChartPDEData.exists_wkp_ae_eq_of_dirichletForm_add_eq {p : M}
     (hUΩ : closure (U : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))) ⊆ Ω) :
     ∃ u : Wkp volume U 2 2, (Wkp.value 2 u : _ → ℝ) =ᵐ[volume.restrict (U : Set _)]
       fun y ↦ toLp w (chartInvMap (I := I) p y) := by
+  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
   obtain ⟨_, _, hell⟩ := d.exists_uniformlyEllipticOn
   have hF := d.memLp_chartWeighted hf
   -- The mass `ρ (V ∘ ψ)` is continuous and the coefficient matrix smooth on the coordinate
@@ -108,7 +109,8 @@ private theorem IsChartPDEData.exists_wkp_ae_eq_of_dirichletForm_add_eq {p : M}
   have hc : ContDiffOn ℝ 0 (chartWeighted (I := I) p V) Ω :=
     contDiffOn_zero.2 (continuousOn_chartWeighted p d.mapsTo_target hV.continuousOn)
   obtain ⟨u, hu⟩ := hell.exists_value_eq_value_restrictL_of_contDiffOn 0
-    (fun i j ↦ (contDiffOn_chartMatrix p d.mapsTo_target i j).of_le (by exact_mod_cast le_top))
+    (fun i j ↦ (contDiffOn_chartMatrix (k := ∞) p d.mapsTo_target i j).of_le
+      (by exact_mod_cast le_top))
     (b := 0) contDiffOn_const hc (F := hF.toLp _) (u := T w) (fun v ↦ by
       rw [d.energyFormH1_eq_setIntegral_of_dirichletForm_add_eq hV hf hw v, Wkp.value_zero]
       exact integral_congr_ae (hF.coeFn_toLp.mono fun y hy ↦ by simp only [hy]))
@@ -140,7 +142,8 @@ private theorem IsChartPDEData.exists_abs_dirichletForm_le_of_wkp {p : M}
   have hUt : MapsTo (finBasis ℝ E).euclideanEquivL.symm U (extChartAt I p).target :=
     d.mapsTo_target.mono_left hUΩ'
   -- The entries of `a = chartMatrix p` and their derivatives are bounded on compact `closure U`.
-  have hcd := contDiffOn_chartMatrix p d.mapsTo_target
+  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  have hcd := contDiffOn_chartMatrix (k := ∞) p d.mapsTo_target
   choose K hK using fun i j ↦ hU.exists_bound_of_continuousOn (((hcd i j).continuousOn.prodMk
     ((hcd i j).continuousOn_fderiv_of_isOpen Ω.isOpen (by simp))).mono hUΩ)
   have hKle (i j) : K i j ≤ ∑ i, ∑ j, |K i j| := (le_abs_self _).trans <| (Finset.single_le_sum

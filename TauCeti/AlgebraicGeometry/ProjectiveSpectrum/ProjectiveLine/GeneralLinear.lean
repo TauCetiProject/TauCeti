@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveAction
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.GlobalCoordinates
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LocalEquality
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 
 /-!
@@ -34,14 +31,14 @@ Through matrices, this gives a faithful action of `PGL₂(R) = GL₂(R) / Z` on 
 
 ## Main declarations
 
-In the namespace `TauCeti.AlgebraicGeometry.projectiveLine`:
+The projective-line kernel results and the general action's rank-two faithfulness:
 
 * `symmetricAlgebraAut_eq_one_iff`: a linear automorphism of `R²` acts trivially on `ℙ¹_R`
   exactly when it is a unit scalar.
-* `generalLinearAut`: the action of `GL₂(R)` on `ℙ¹_R`, with kernel the centre
-  (`generalLinearAut_eq_one_iff`).
-* `projGenLinAut`: the induced action of `PGL₂(R)`, which is faithful (`projGenLinAut_injective`)
-  and lies over `Spec R` (`projGenLinAut_hom_over`).
+* `Matrix.GeneralLinearGroup.symmetricAlgebraAut_fin_two_eq_one_iff`: the kernel of the action
+  of `GL₂(R)` on `ℙ¹_R` is the centre.
+* `Matrix.ProjGenLinGroup.symmetricAlgebraAut_fin_two_injective`: the general projective
+  scheme action is faithful on the projective line.
 -/
 
 public section
@@ -80,29 +77,6 @@ theorem polynomialPoint_comp_symmetricAlgebraMapIso_hom {A : Type u} [CommRing A
         exact Ideal.map_mono ((SetLike.coe_subset_coe).mpr hF)) := by
   rw [Proj.symmetricAlgebraMapIso_hom, polynomialPoint_eq_fromGlobalSections,
     Proj.fromOfGlobalSections_map]
-
-/-- **Scalars act trivially on the projective line**: the projective automorphism induced by a
-linear automorphism of `R²` acting as a unit scalar is the identity. -/
-theorem symmetricAlgebraMapIso_hom_eq_id_of_forall_eq_smul
-    (e : (Fin 2 → R) ≃ₗ[R] (Fin 2 → R)) (u : Rˣ) (he : ∀ m, e m = u • m) :
-    (Proj.symmetricAlgebraMapIso R e).hom = 𝟙 (projectiveLine R) := by
-  apply ext_of_isSchemeTheoreticallyDominant (polynomialChartι R 1)
-    (projectiveLine R ↘ Spec (.of R))
-  · simpa only [Category.id_comp, SymmetricAlgebra.over_eq_projToSpec] using
-      Proj.symmetricAlgebraMapIso_hom_projToSpec R e
-  · rw [Category.comp_id, ← polynomialPoint_X, polynomialPoint_comp_symmetricAlgebraMapIso_hom,
-      polynomialPoint_eq_fromGlobalSections]
-    exact TauCeti.ProjectiveSpectrum.fromOfGlobalSections_eq_of_unit_rescaling _ _ _
-      (Units.map ((Scheme.ΓSpecIso (.of (Polynomial R))).inv.hom.comp
-        Polynomial.C).toMonoidHom u) (fun n x hx ↦ by
-        simp only [RingHom.comp_apply, Units.coe_map, GradedRingHom.coe_toRingHom,
-          _root_.SymmetricAlgebra.gradedMap_apply]
-        rw [AlgHom.apply_eq_pow_mul_of_forall_ι_eq (AlgHom.id R _)
-          (_root_.SymmetricAlgebra.map R e.toLinearMap) (algebraMap R _ u)
-          (fun m ↦ by simp [he, Units.smul_def, ← Algebra.smul_def]) hx, AlgHom.id_apply, map_mul,
-          map_mul, map_pow, map_pow, pointCoordinates_algebraMap]
-        simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
-          Function.comp_apply]) _
 
 /-- A linear automorphism `e` of `R²` with `a = e (1, 0)` and `b = e (0, 1)` satisfying
 `a₁ + a₀ X = (b₁ + b₀ X) X` in `R[X]` is a unit scalar. -/
@@ -190,62 +164,27 @@ theorem symmetricAlgebraAut_eq_one_iff (e : (Fin 2 → R) ≃ₗ[R] (Fin 2 → R
     refine ⟨u⁻¹, fun m ↦ eq_inv_smul_iff.2 ?_⟩
     rw [← hu, e.symm_apply_apply]
   · rintro ⟨u, hu⟩
-    refine Aut.ext (Iso.ext ((congrArg Iso.hom (Proj.symmetricAlgebraAut_apply R e)).trans
-      (symmetricAlgebraMapIso_hom_eq_id_of_forall_eq_smul R e.symm u⁻¹ fun m ↦ ?_)))
-    rw [← smul_left_cancel_iff u, smul_inv_smul, ← hu, LinearEquiv.apply_symm_apply]
+    have he : e = LinearEquiv.smulOfUnit u := LinearEquiv.ext hu
+    rw [he, Proj.symmetricAlgebraAut_smulOfUnit]
 
-/-- The action of `GL₂(R)` on `ℙ¹_R = Proj (Sym R²)` through its action on the linear forms
-`R²`. -/
-noncomputable def generalLinearAut : GL (Fin 2) R →* Aut (projectiveLine R) :=
-  (Proj.symmetricAlgebraAut R).comp
-    ((LinearMap.GeneralLinearGroup.generalLinearEquiv R (Fin 2 → R)).toMonoidHom.comp
-      Matrix.GeneralLinearGroup.toLin.toMonoidHom)
+end TauCeti.AlgebraicGeometry.projectiveLine
 
-/-- `generalLinearAut` is the linear action of `Proj.symmetricAlgebraAut` on the linear
-automorphism of `R²` given by the matrix. -/
-@[simp]
-theorem generalLinearAut_apply (g : GL (Fin 2) R) :
-    generalLinearAut R g = Proj.symmetricAlgebraAut R
-      (LinearMap.GeneralLinearGroup.generalLinearEquiv R _ (Matrix.GeneralLinearGroup.toLin g)) :=
-  (rfl)
-
+open TauCeti.AlgebraicGeometry.projectiveLine in
 /-- **The kernel of the action of `GL₂(R)` on `ℙ¹_R` is the centre, the unit scalars.** -/
-theorem generalLinearAut_eq_one_iff (g : GL (Fin 2) R) :
-    generalLinearAut R g = 1 ↔ g ∈ Subgroup.center (GL (Fin 2) R) := by
-  rw [Matrix.GeneralLinearGroup.mem_center_iff_exists_forall_mulVec_eq_smul, generalLinearAut_apply,
+theorem Matrix.GeneralLinearGroup.symmetricAlgebraAut_fin_two_eq_one_iff
+    (R : Type u) [CommRing R] (g : GL (Fin 2) R) :
+    symmetricAlgebraAut R (Fin 2) g = 1 ↔ g ∈ Subgroup.center (GL (Fin 2) R) := by
+  rw [mem_center_iff_exists_forall_mulVec_eq_smul, symmetricAlgebraAut_apply,
     symmetricAlgebraAut_eq_one_iff]
-  simp only [LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
-    Matrix.GeneralLinearGroup.coe_toLin, Matrix.mulVecBilin_apply]
+  simp only [LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv, coe_toLin,
+    Matrix.mulVecBilin_apply]
 
-/-- The action of `PGL₂(R) = GL₂(R) / Z` on `ℙ¹_R`. -/
-noncomputable def projGenLinAut : Matrix.ProjGenLinGroup (Fin 2) R →* Aut (projectiveLine R) :=
-  Matrix.ProjGenLinGroup.lift (generalLinearAut R) <| MonoidHom.ext fun u ↦
-    (generalLinearAut_eq_one_iff R _).2 <| by
-      rw [Matrix.GeneralLinearGroup.center_eq_range_scalar]
-      exact ⟨u, rfl⟩
-
-/-- `projGenLinAut` is induced by the action of `GL₂(R)`. -/
-@[simp]
-theorem projGenLinAut_mk (g : GL (Fin 2) R) :
-    projGenLinAut R (Matrix.ProjGenLinGroup.mk g) = generalLinearAut R g :=
-  Matrix.ProjGenLinGroup.lift_mk _ g
-
-/-- **`PGL₂(R)` acts faithfully on `ℙ¹_R`**, over every commutative ring `R`. -/
-theorem projGenLinAut_injective : Function.Injective (projGenLinAut R) := by
+/-- **`PGL₂(R)` acts faithfully on the projective line**, over every commutative ring. -/
+theorem Matrix.ProjGenLinGroup.symmetricAlgebraAut_fin_two_injective
+    (R : Type u) [CommRing R] : Function.Injective (symmetricAlgebraAut R (Fin 2)) := by
   refine (injective_iff_map_eq_one _).2 fun g hg ↦ ?_
   induction g using Matrix.ProjGenLinGroup.induction_on with
   | mk g =>
-    rw [projGenLinAut_mk, generalLinearAut_eq_one_iff] at hg
+    rw [symmetricAlgebraAut_mk,
+      Matrix.GeneralLinearGroup.symmetricAlgebraAut_fin_two_eq_one_iff] at hg
     exact Matrix.ProjGenLinGroup.mk_eq_one.2 hg
-
-/-- The automorphisms of `ℙ¹_R` given by `PGL₂(R)` lie over `Spec R`. -/
-@[simp, reassoc]
-theorem projGenLinAut_hom_over (g : Matrix.ProjGenLinGroup (Fin 2) R) :
-    (projGenLinAut R g).asIso.hom ≫ (projectiveLine R ↘ Spec (.of R)) =
-      (projectiveLine R ↘ Spec (.of R)) := by
-  induction g using Matrix.ProjGenLinGroup.induction_on with
-  | mk g =>
-    rw [projGenLinAut_mk, generalLinearAut_apply, SymmetricAlgebra.over_eq_projToSpec]
-    exact Proj.symmetricAlgebraAut_hom_projToSpec R _
-
-end TauCeti.AlgebraicGeometry.projectiveLine

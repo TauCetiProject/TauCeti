@@ -270,17 +270,15 @@ theorem tvToStationary_zero [Finite α] [IsProbabilityMeasure π] :
 variable [MeasurableSingletonClass α]
 
 /-- Distinct states have disjoint time-zero laws, so the worst-case distance is one. -/
-@[simp] theorem tvBetweenStarts_zero [Finite α] [Nontrivial α] :
+@[simp] theorem tvBetweenStarts_zero [Nontrivial α] :
     κ.tvBetweenStarts 0 = 1 := by
+  have hle (z : α × α) : tvDist ((κ ^ 0) z.1) ((κ ^ 0) z.2) / 2 ≤ 1 := by
+    simpa only [pow_zero, one_apply] using tvDist_div_two_le_one
   obtain ⟨x, y, hxy⟩ := exists_pair_ne α
-  have h : 1 ≤ κ.tvBetweenStarts 0 := by
-    simpa [Measure.dirac_real_apply, hxy.symm] using
-      κ.tvDist_pow_apply_div_two_le_tvBetweenStarts (t := 0) x y
-  refine le_antisymm ?_ h
   rw [tvBetweenStarts_def]
-  refine Real.iSup_le (fun ⟨a, b⟩ ↦ ?_) zero_le_one
-  simp only [pow_zero, one_apply, tvDist_dirac_left]
-  linarith [measureReal_nonneg (μ := Measure.dirac b) (s := {a})]
+  refine le_antisymm (Real.iSup_le hle zero_le_one)
+    (le_ciSup_of_le ⟨1, Set.forall_mem_range.2 hle⟩ (x, y) ?_)
+  simp [hxy.symm]
 
 end TimeZero
 

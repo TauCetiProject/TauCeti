@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Sphere
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Normed.Affine.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.Sphere.Ray
 import TauCeti.Topology.Homeomorph.FixedPoint
 
@@ -56,6 +57,8 @@ and the fixed-point property is invariant under homeomorphisms
 * `ContinuousOn.surjOn_closedBall_of_dist_le`: in a finite-dimensional real normed space, a map
   continuous on `closedBall c r` that moves no point by more than `ε ≥ 0` covers
   `closedBall c (r - ε)`.
+* `ContinuousOn.surjOn_closedBall_inter_setOf_le_of_dist_le`: the same in a closed half-space, for
+  a map which keeps the boundary hyperplane.
 
 ## References
 
@@ -241,5 +244,153 @@ theorem _root_.ContinuousOn.surjOn_closedBall_of_dist_le {E : Type*} [NormedAddC
   have hfix : z - h z + p = z := hfix
   calc h z = h z + (z - h z + p - z) := by rw [hfix, sub_self, add_zero]
     _ = p := by abel
+
+section HalfSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ℓ : E →L[ℝ] ℝ} {v : E} {c : ℝ}
+
+/-- The reflection in the hyperplane `ℓ = c` maps a point `y` of `closedBall x₀ r` below the
+hyperplane, for `x₀` above it, to a point of `closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r)` above it. -/
+private theorem hyperplaneReflectionAlong_mem_closedBall_inter (hv : ℓ v = 1) {x₀ y : E}
+    (hx₀ : c ≤ ℓ x₀) {r : ℝ} (hy : y ∈ closedBall x₀ r) (hyc : ℓ y ≤ c) :
+    hyperplaneReflectionAlong ℓ v c y ∈
+      closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) ∩ {y | c ≤ ℓ y} := by
+  refine ⟨mem_closedBall_iff_norm.mpr ?_,
+    show c ≤ ℓ _ by rw [apply_hyperplaneReflectionAlong hv]; linarith⟩
+  have h₁ : ‖hyperplaneReflectionAlong ℓ v c x₀ - x₀‖ ≤ 2 * (‖ℓ‖ * ‖v‖) * ‖y - x₀‖ := by
+    rw [hyperplaneReflectionAlong_apply, sub_sub_cancel_left, norm_neg, norm_smul,
+      Real.norm_of_nonneg (by linarith)]
+    have : ℓ x₀ - c ≤ ‖ℓ‖ * ‖y - x₀‖ := by
+      have := (le_abs_self _).trans ((ℓ.le_opNorm (x₀ - y)).trans_eq' (Real.norm_eq_abs _).symm)
+      rw [map_sub, norm_sub_rev] at this
+      linarith
+    nlinarith [norm_nonneg v]
+  calc _ ≤ ‖hyperplaneReflectionAlong ℓ v c y - hyperplaneReflectionAlong ℓ v c x₀‖ +
+        ‖hyperplaneReflectionAlong ℓ v c x₀ - x₀‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ (1 + 2 * (‖ℓ‖ * ‖v‖)) * ‖y - x₀‖ + 2 * (‖ℓ‖ * ‖v‖) * ‖y - x₀‖ :=
+        add_le_add (norm_hyperplaneReflectionAlong_sub_le _ _) h₁
+    _ = (1 + 4 * ‖ℓ‖ * ‖v‖) * ‖y - x₀‖ := by ring
+    _ ≤ (1 + 4 * ‖ℓ‖ * ‖v‖) * r := by gcongr; exact mem_closedBall_iff_norm.mp hy
+
+/-- The extension of `h` from the closed half-space `{y | c ≤ ℓ y}` across the hyperplane `ℓ = c`,
+by conjugation with the reflection `TauCeti.hyperplaneReflectionAlong ℓ v c`. -/
+private noncomputable def reflectedExtension (ℓ : E →L[ℝ] ℝ) (v : E) (c : ℝ) (h : E → E) (y : E) :
+    E :=
+  if c ≤ ℓ y then h y
+  else hyperplaneReflectionAlong ℓ v c (h (hyperplaneReflectionAlong ℓ v c y))
+
+private theorem reflectedExtension_of_le {h : E → E} {y : E} (hy : c ≤ ℓ y) :
+    reflectedExtension ℓ v c h y = h y := by
+  simp only [reflectedExtension, hy, ↓reduceIte]
+
+/-- Below the hyperplane `ℓ = c`, and on it when `h` keeps it, the reflected extension of `h` is
+the conjugate of `h` by the reflection. -/
+private theorem reflectedExtension_of_le' {h : E → E} {y : E} (hy : ℓ y ≤ c)
+    (hbd : ℓ y = c → ℓ (h y) = c) :
+    reflectedExtension ℓ v c h y =
+      hyperplaneReflectionAlong ℓ v c (h (hyperplaneReflectionAlong ℓ v c y)) := by
+  by_cases hc : c ≤ ℓ y
+  · have hyc : ℓ y = c := le_antisymm hy hc
+    rw [reflectedExtension_of_le hc, hyperplaneReflectionAlong_of_eq hyc,
+      hyperplaneReflectionAlong_of_eq (hbd hyc)]
+  · simp only [reflectedExtension, hc, ↓reduceIte]
+
+/-- Let `h` be continuous on `D = closedBall x₀ (κ * r) ∩ S` and keep the hyperplane `ℓ = c`, where
+`S = {y | c ≤ ℓ y}`, `x₀ ∈ S`, `0 ≤ r` and `κ = 1 + 4 * ‖ℓ‖ * ‖v‖`. Its reflected extension is
+continuous on `closedBall x₀ r`. -/
+private theorem continuousOn_reflectedExtension (hv : ℓ v = 1) {x₀ : E} (hx₀ : c ≤ ℓ x₀)
+    {h : E → E} {r : ℝ} (hr : 0 ≤ r)
+    (hh : ContinuousOn h (closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) ∩ {y | c ≤ ℓ y}))
+    (hbd : ∀ z ∈ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r), ℓ z = c → ℓ (h z) = c) :
+    ContinuousOn (reflectedExtension ℓ v c h) (closedBall x₀ r) := by
+  have hball : closedBall x₀ r ⊆ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) :=
+    closedBall_subset_closedBall (le_mul_of_one_le_left hr (by
+      have : 0 ≤ 4 * ‖ℓ‖ * ‖v‖ := by positivity
+      linarith))
+  have hsplit : closedBall x₀ r =
+      (closedBall x₀ r ∩ {y | c ≤ ℓ y}) ∪ (closedBall x₀ r ∩ {y | ℓ y ≤ c}) := by
+    rw [← inter_union_distrib_left]
+    exact (inter_eq_left.mpr fun y _ => le_total c (ℓ y)).symm
+  rw [hsplit]
+  refine ContinuousOn.union_of_isClosed ?_ ?_
+    (isClosed_closedBall.inter (isClosed_le continuous_const ℓ.continuous))
+    (isClosed_closedBall.inter (isClosed_le ℓ.continuous continuous_const))
+  · exact (hh.mono (inter_subset_inter_left _ hball)).congr fun y hy =>
+      reflectedExtension_of_le hy.2
+  · exact (continuous_hyperplaneReflectionAlong.comp_continuousOn (hh.comp
+      continuous_hyperplaneReflectionAlong.continuousOn
+      fun y (hy : y ∈ closedBall x₀ r ∩ {y | ℓ y ≤ c}) =>
+        hyperplaneReflectionAlong_mem_closedBall_inter hv hx₀ hy.1 hy.2)).congr
+      fun y hy => reflectedExtension_of_le' hy.2 (hbd y (hball hy.1))
+
+/-- Let `h` move no point of `D = closedBall x₀ (κ * r) ∩ S` by more than `ε ≥ 0`, where
+`S = {y | c ≤ ℓ y}`, `x₀ ∈ S`, `0 ≤ r` and `κ = 1 + 4 * ‖ℓ‖ * ‖v‖`. Its reflected extension moves
+no point of `closedBall x₀ r` by more than `κ * ε`. -/
+private theorem dist_reflectedExtension_le (hv : ℓ v = 1) {x₀ : E} (hx₀ : c ≤ ℓ x₀)
+    {h : E → E} {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 ≤ ε)
+    (hdist : ∀ z ∈ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) ∩ {y | c ≤ ℓ y}, dist (h z) z ≤ ε)
+    {y : E} (hy : y ∈ closedBall x₀ r) :
+    dist (reflectedExtension ℓ v c h y) y ≤ (1 + 4 * ‖ℓ‖ * ‖v‖) * ε := by
+  have ha : 0 ≤ 4 * ‖ℓ‖ * ‖v‖ := by positivity
+  have hball : closedBall x₀ r ⊆ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) :=
+    closedBall_subset_closedBall (le_mul_of_one_le_left hr (by linarith))
+  by_cases hc : c ≤ ℓ y
+  · rw [reflectedExtension_of_le hc]
+    exact (hdist y ⟨hball hy, hc⟩).trans (le_mul_of_one_le_left hε (by linarith))
+  · -- The Lipschitz bound for the reflection, applied to `h (σ y)` and `σ y`, where `σ (σ y) = y`.
+    have hlip := norm_hyperplaneReflectionAlong_sub_le (ℓ := ℓ) (v := v) (c := c)
+      (h (hyperplaneReflectionAlong ℓ v c y)) (hyperplaneReflectionAlong ℓ v c y)
+    rw [hyperplaneReflectionAlong_hyperplaneReflectionAlong hv, ← dist_eq_norm,
+      ← dist_eq_norm] at hlip
+    rw [reflectedExtension_of_le' (le_of_not_ge hc) fun hyc => absurd hyc.ge hc]
+    refine hlip.trans ?_
+    refine (mul_le_mul_of_nonneg_left (hdist _ (hyperplaneReflectionAlong_mem_closedBall_inter hv
+      hx₀ hy (le_of_not_ge hc))) (by positivity)).trans
+      (mul_le_mul_of_nonneg_right (by nlinarith [mul_nonneg (norm_nonneg ℓ) (norm_nonneg v)]) hε)
+
+/-- **Maps close to the identity cover a ball in a half-space.** In a finite-dimensional real
+normed space, let `S = {y | c ≤ ℓ y}` be the closed half-space of a continuous linear functional
+`ℓ`, let `ℓ v = 1`, let `x₀ ∈ S`, and write `κ = 1 + 4 * ‖ℓ‖ * ‖v‖`. Let `h` be a map, continuous
+on `D = closedBall x₀ (κ * r) ∩ S`, which maps `D` into `S`, keeps the points of `D` on the boundary
+hyperplane `ℓ = c` on that hyperplane, and moves no point of `D` by more than `ε ≥ 0`. Then `h`
+takes every point of `closedBall x₀ (r - κ * ε) ∩ S` as a value on `D`.
+
+The condition on the hyperplane cannot be dropped: on the half-line `[0, ∞)`, the translate
+`y ↦ y + ε` maps it into itself and misses `0`. The proof extends `h` across the hyperplane by
+conjugating it with the reflection `y ↦ y - (2 * (ℓ y - c)) • v`, which is continuous because `h`
+keeps the hyperplane, and applies `ContinuousOn.surjOn_closedBall_of_dist_le` to the extension. -/
+theorem _root_.ContinuousOn.surjOn_closedBall_inter_setOf_le_of_dist_le [FiniteDimensional ℝ E]
+    (hv : ℓ v = 1) {x₀ : E} (hx₀ : c ≤ ℓ x₀) {h : E → E} {r ε : ℝ}
+    (hh : ContinuousOn h (closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) ∩ {y | c ≤ ℓ y}))
+    (hmaps : MapsTo h (closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) ∩ {y | c ≤ ℓ y}) {y | c ≤ ℓ y})
+    (hbd : ∀ z ∈ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r), ℓ z = c → ℓ (h z) = c) (hε : 0 ≤ ε)
+    (hdist : ∀ z ∈ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) ∩ {y | c ≤ ℓ y}, dist (h z) z ≤ ε) :
+    SurjOn h (closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) ∩ {y | c ≤ ℓ y})
+      (closedBall x₀ (r - (1 + 4 * ‖ℓ‖ * ‖v‖) * ε) ∩ {y | c ≤ ℓ y}) := by
+  intro p ⟨hp, hpS⟩
+  have hκε : 0 ≤ (1 + 4 * ‖ℓ‖ * ‖v‖) * ε := by positivity
+  have hr : 0 ≤ r := by linarith [dist_nonneg.trans (mem_closedBall.mp hp)]
+  -- Brouwer's theorem applies to the extension of `h` across the hyperplane by conjugation with
+  -- the reflection.
+  obtain ⟨y, hy, hpy⟩ :=
+    (continuousOn_reflectedExtension hv hx₀ hr hh hbd).surjOn_closedBall_of_dist_le hκε
+      (fun y hy => dist_reflectedExtension_le hv hx₀ hr hε hdist hy) hp
+  have hyD (hyc : ℓ y ≤ c) := hyperplaneReflectionAlong_mem_closedBall_inter hv hx₀ hy hyc
+  by_cases hc : c ≤ ℓ y
+  · rw [reflectedExtension_of_le hc] at hpy
+    refine ⟨y, ⟨closedBall_subset_closedBall ?_ hy, hc⟩, hpy⟩
+    have : 0 ≤ ‖ℓ‖ * ‖v‖ := by positivity
+    nlinarith
+  · -- Below the hyperplane, `p` is the reflection of a point of `S`, so it lies on the
+    -- hyperplane, where the reflection is the identity.
+    rw [reflectedExtension_of_le' (le_of_not_ge hc) fun hyc => absurd hyc.ge hc] at hpy
+    have hpc : ℓ (h (hyperplaneReflectionAlong ℓ v c y)) = c := by
+      have : ℓ p = 2 * c - ℓ (h (hyperplaneReflectionAlong ℓ v c y)) := by
+        rw [← hpy, apply_hyperplaneReflectionAlong hv]
+      linarith [show c ≤ ℓ p from hpS,
+        show c ≤ ℓ (h (hyperplaneReflectionAlong ℓ v c y)) from hmaps (hyD (le_of_not_ge hc))]
+    exact ⟨_, hyD (le_of_not_ge hc), by rw [← hpy, hyperplaneReflectionAlong_of_eq hpc]⟩
+
+end HalfSpace
 
 end TauCeti
