@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.InnerProductSpace.Category.Antilinear
-public import TauCeti.Analysis.Matrix.EuclideanConjLin
+public import TauCeti.Analysis.Matrix.EuclideanLin.ConjLin
 public import TauCeti.CategoryTheory.Dagger.SignedCup
 public import TauCeti.CategoryTheory.Dagger.Standard
 import TauCeti.CategoryTheory.Linear.FullSubcategory

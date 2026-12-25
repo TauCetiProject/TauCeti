@@ -116,8 +116,8 @@ theorem conjOperator_star (A : E →L[𝕜] E) :
   rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.star_eq_adjoint,
     ContinuousLinearMap.eq_adjoint_iff]
   intro u v
-  rw [conjOperator_apply, conjOperator_apply, ← e.apply_symm_apply v, e.inner_map_map_eq_flip,
-    ContinuousLinearMap.adjoint_inner_right, ← e.inner_map_map_eq_flip, e.apply_symm_apply,
+  rw [conjOperator_apply, conjOperator_apply, ← e.apply_symm_apply v, e.inner_map_map_comm,
+    ContinuousLinearMap.adjoint_inner_right, ← e.inner_map_map_comm, e.apply_symm_apply,
     e.symm_apply_apply]
 
 variable {A : Type*} [Semiring A] [Algebra 𝕜 A] [Star A]

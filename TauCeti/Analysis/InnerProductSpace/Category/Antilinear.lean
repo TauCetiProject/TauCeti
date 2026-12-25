@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.QuaternionicStructure.Standard
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Antilinear
 public import TauCeti.CategoryTheory.Dagger.SignedCup
 public import TauCeti.CategoryTheory.Dagger.Standard
-import TauCeti.Analysis.InnerProductSpace.Isometry
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.CategoryTheory.Linear.FullSubcategory
 
 /-!

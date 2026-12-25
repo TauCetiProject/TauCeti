@@ -28,7 +28,7 @@ of conjugating the matrix of `A` entrywise.
 ## Main statements
 
 * `OrthonormalBasis.conjugation_conjugation`: conjugation is an involution. It reverses the inner
-  product by `LinearIsometryEquiv.inner_map_map_eq_flip`.
+  product by `LinearIsometryEquiv.inner_map_map_comm`.
 * `OrthonormalBasis.conjugation_basis`: the basis it is attached to is fixed vector by vector,
   which is what makes it *the* conjugation of that basis.
 * `OrthonormalBasis.inner_conjugation_left_basis`: pairing a conjugate against a basis vector
@@ -109,7 +109,7 @@ conjugation is contracted against a coordinate. -/
 theorem inner_conjugation_left_basis (x : V) (j : ι) :
     ⟪e.conjugation x, e j⟫_𝕜 = ⟪e j, x⟫_𝕜 := by
   conv_lhs => rw [← conjugation_basis e j]
-  rw [LinearIsometryEquiv.inner_map_map_eq_flip]
+  rw [LinearIsometryEquiv.inner_map_map_comm]
 
 end Conjugation
 

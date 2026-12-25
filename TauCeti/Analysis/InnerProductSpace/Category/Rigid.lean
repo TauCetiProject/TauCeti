@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Category.Antilinear
 public import TauCeti.Analysis.InnerProductSpace.Category.Dimension
 public import TauCeti.Analysis.InnerProductSpace.Dual.InnerProduct
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.InnerProductSpace.Isometry
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
 # Standard duality of finite-dimensional Hilbert spaces

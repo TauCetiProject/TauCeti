@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.InnerProductSpace.Isometry
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
 # The vector of a conjugate-linear map
@@ -108,7 +109,7 @@ theorem comm_cupVector [FiniteDimensional 𝕜 F] (J : E ≃ₗᵢ⋆[𝕜] F) :
       J.symm.toLinearEquiv.toLinearMap.cupVector :=
   TensorProduct.ext_iff_inner_right.2 fun y x ↦ by
     rw [← TensorProduct.comm_tmul 𝕜 E F x y, inner_comm_comm, TensorProduct.comm_tmul]
-    simp [← inner_map_map_eq_flip J x (J.symm y)]
+    simp [← inner_map_map_comm J x (J.symm y)]
 
 /-- Closing an operator on the second factor with the vector of an antiunitary map gives its
 trace. -/

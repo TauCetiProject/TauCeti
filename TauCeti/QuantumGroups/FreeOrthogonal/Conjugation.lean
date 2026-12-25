@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.EuclideanConjLin
+public import TauCeti.Analysis.Matrix.EuclideanLin.ConjLin
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.QuantumGroups.FreeOrthogonal.Admissible
 

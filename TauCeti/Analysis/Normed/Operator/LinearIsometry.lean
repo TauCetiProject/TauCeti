@@ -37,6 +37,8 @@ isometric equivalences, used to pass between duals and biduals of submodules and
 Conjugating an operator by a linear isometric equivalence preserves its norm
 (`LinearIsometryEquiv.norm_conjContinuousAlgEquiv_apply`) and its distance to the identity
 (`LinearIsometryEquiv.norm_comp_comp_symm_sub_id`).
+The linear map underlying the isometry of an equivalence is the one underlying its linear
+equivalence (`LinearIsometryEquiv.toLinearIsometry_toLinearMap`).
 
 Also defines `SeparationQuotient.liftₗᵢ`, descending any semilinear isometry `E →ₛₗᵢ[σ₁₂] F`
 into a separated normed module `F` to `SeparationQuotient E →ₛₗᵢ[σ₁₂] F`, together with its
@@ -199,6 +201,13 @@ end DenseSpan
 end LinearIsometry
 
 namespace LinearIsometryEquiv
+
+/-- The linear map underlying `e.toLinearIsometry` is the one underlying `e.toLinearEquiv`. -/
+theorem toLinearIsometry_toLinearMap {R R₂ E E₂ : Type*} [Semiring R] [Semiring R₂]
+    {σ₁₂ : R →+* R₂} {σ₂₁ : R₂ →+* R} [RingHomInvPair σ₁₂ σ₂₁] [RingHomInvPair σ₂₁ σ₁₂]
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup E₂] [Module R E] [Module R₂ E₂]
+    (e : E ≃ₛₗᵢ[σ₁₂] E₂) : e.toLinearIsometry.toLinearMap = e.toLinearEquiv.toLinearMap :=
+  rfl
 
 variable {𝕜 E F H : Type*} [NontriviallyNormedField 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]

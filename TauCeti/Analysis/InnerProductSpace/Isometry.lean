@@ -40,7 +40,7 @@ values of `g`, which equal the corresponding inner products in the source, where
 * `LinearIsometry.re_inner_map_map` and `LinearIsometryEquiv.re_inner_map_map` — a semilinear
   isometry preserves the real part of the inner product.
 * `LinearIsometry.inner_map_map_eq_conj` — a conjugate-linear isometry conjugates inner products.
-* `LinearIsometryEquiv.inner_map_map_eq_flip`: an antiunitary map exchanges the arguments of the
+* `LinearIsometryEquiv.inner_map_map_comm`: an antiunitary map exchanges the arguments of the
   inner product.
 * `LinearIsometry.inner_map_comm_of_involutive` and
   `LinearIsometry.real_inner_map_comm_of_involutive` — an involution of this kind gives a
@@ -174,18 +174,11 @@ end LinearIsometry
 
 namespace LinearIsometryEquiv
 
-/-- The linear map underlying `e.toLinearIsometry` is the one underlying `e.toLinearEquiv`. -/
-theorem toLinearIsometry_toLinearMap {R R₂ E E₂ : Type*} [Semiring R] [Semiring R₂]
-    {σ₁₂ : R →+* R₂} {σ₂₁ : R₂ →+* R} [RingHomInvPair σ₁₂ σ₂₁] [RingHomInvPair σ₂₁ σ₁₂]
-    [SeminormedAddCommGroup E] [SeminormedAddCommGroup E₂] [Module R E] [Module R₂ E₂]
-    (e : E ≃ₛₗᵢ[σ₁₂] E₂) : e.toLinearIsometry.toLinearMap = e.toLinearEquiv.toLinearMap :=
-  rfl
-
 open scoped InnerProductSpace
 
 /-- A semilinear isometric equivalence, possibly between inner product spaces over different scalar
 fields, preserves the real part of the inner product. -/
--- `simp↓`, so that it applies before `inner_map_map_eq_flip` rewrites the inner product.
+-- `simp↓`, so that it applies before `inner_map_map_comm` rewrites the inner product.
 @[simp↓]
 theorem re_inner_map_map {𝕜 𝕜₂ E F : Type*} [RCLike 𝕜] [RCLike 𝕜₂] [SeminormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [SeminormedAddCommGroup F] [InnerProductSpace 𝕜₂ F] {σ : 𝕜 →+* 𝕜₂}
@@ -198,7 +191,7 @@ variable {𝕜 E E' : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProd
 
 /-- An antiunitary map exchanges the arguments of the inner product: `⟪J x, J y⟫ = ⟪y, x⟫`. -/
 @[simp]
-theorem inner_map_map_eq_flip (J : E ≃ₗᵢ⋆[𝕜] E') (x y : E) : ⟪J x, J y⟫_𝕜 = ⟪y, x⟫_𝕜 :=
+theorem inner_map_map_comm (J : E ≃ₗᵢ⋆[𝕜] E') (x y : E) : ⟪J x, J y⟫_𝕜 = ⟪y, x⟫_𝕜 :=
   (J.toLinearIsometry.inner_map_map_eq_conj x y).trans (inner_conj_symm y x)
 
 end LinearIsometryEquiv

@@ -191,7 +191,7 @@ theorem IsKMSState.modularConjugation_unique (hω : α.IsKMSState β ω)
 theorem IsKMSState.inner_modularConjugation_right (hω : α.IsKMSState β ω)
     (u v : ω.toPositiveLinearMap.GNS) :
     ⟪u, hω.modularConjugation v⟫_ℂ = ⟪v, hω.modularConjugation u⟫_ℂ := by
-  rw [← hω.modularConjugation.inner_map_map_eq_flip (hω.modularConjugation u) v,
+  rw [← hω.modularConjugation.inner_map_map_comm (hω.modularConjugation u) v,
     hω.modularConjugation_modularConjugation]
 
 /-- Moving the modular conjugation across an inner product on the left:
@@ -199,7 +199,7 @@ theorem IsKMSState.inner_modularConjugation_right (hω : α.IsKMSState β ω)
 theorem IsKMSState.inner_modularConjugation_left (hω : α.IsKMSState β ω)
     (u v : ω.toPositiveLinearMap.GNS) :
     ⟪hω.modularConjugation u, v⟫_ℂ = ⟪hω.modularConjugation v, u⟫_ℂ := by
-  rw [← hω.modularConjugation.inner_map_map_eq_flip u (hω.modularConjugation v),
+  rw [← hω.modularConjugation.inner_map_map_comm u (hω.modularConjugation v),
     hω.modularConjugation_modularConjugation]
 
 /-- At `β = 0` (tracial states), the modular conjugation equals the tracial GNS conjugation
