@@ -13,7 +13,6 @@ public import TauCeti.Algebra.Homology.CochainComplex.AcyclicSubcomplex
 public import TauCeti.CategoryTheory.MorphismProperty.Cokernel
 
 import Mathlib.Algebra.Homology.ShortComplex.Pullback
-import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Subobject
 import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
 import Mathlib.CategoryTheory.SmallObject.TransfiniteCompositionLifting
 import Mathlib.Order.TransfiniteIteration
@@ -22,6 +21,7 @@ import TauCeti.Algebra.Homology.ModelCategory.Injective
 import TauCeti.Algebra.Homology.ShortComplex.Colimit
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Algebra.Homology.Subobject
+import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.Subobject
 
 /-!
 # Testing K-injectivity on small acyclic complexes
@@ -216,16 +216,11 @@ private lemma functor_map {j j' : J} (f : j ⟶ j') :
   rfl
 
 omit [OrderBot J] [SuccOrder J] in
-private lemma isWellOrderContinuous_functor : (functor hS A₀ J).IsWellOrderContinuous where
-  nonempty_isColimit m hm := ⟨by
-    have := hm.nonempty_Iio.to_subtype
-    let c := (Set.principalSegIio m).cocone (functorToMonoOver hS A₀ J ⋙ MonoOver.forget _)
-    have : Mono c.pt.hom := by dsimp [c]; infer_instance
-    apply IsGrothendieckAbelian.isColimitMapCoconeOfSubobjectMkEqISup
-      ((Set.principalSegIio m).monotone.functor ⋙ functorToMonoOver hS A₀ J) c
-    dsimp [c, functorToMonoOver]
+private lemma isWellOrderContinuous_functor : (functor hS A₀ J).IsWellOrderContinuous :=
+  IsGrothendieckAbelian.isWellOrderContinuous_of_subobjectMk_eq_iSup _ fun m hm ↦ by
+    dsimp [functorToMonoOver]
     simp only [Subobject.mk_arrow]
-    exact supTransfiniteIterate_limit (largerSubobject hS) A₀ hm⟩
+    exact supTransfiniteIterate_limit (largerSubobject hS) A₀ hm
 
 /-- Every subobject in the transfinite iteration starting from a subobject whose inclusion is a
 quasi-isomorphism has an inclusion which is a quasi-isomorphism. -/
