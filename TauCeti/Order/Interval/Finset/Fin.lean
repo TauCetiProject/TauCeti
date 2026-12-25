@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Finsets inside intervals of `Fin (n + 1)` and `Fin.castSucc`
@@ -52,10 +53,12 @@ theorem exists_image_castSucc_eq_of_subset_Ioo {i : Fin (n + 1)} {j : Fin n}
     {s : Finset (Fin (n + 1))} (hij : i ≤ j.castSucc) (hs : s ⊆ Ioo i j.castSucc) :
     ∃ (i' : Fin n) (s' : Finset (Fin n)),
       i'.castSucc = i ∧ s'.image castSucc = s ∧ i' ≤ j ∧ s' ⊆ Ioo i' j := by
-  obtain ⟨i', rfl⟩ := exists_castSucc_eq.2 (hij.trans_lt (castSucc_lt_last j)).ne
-  rw [← finsetImage_castSucc_Ioo] at hs
-  obtain ⟨s', hs', rfl⟩ := subset_image_iff.1 hs
-  exact ⟨i', s', rfl, rfl, castSucc_le_castSucc_iff.1 hij, hs'⟩
+  obtain ⟨i', j', s', hi, hj, hs', hij', hsub⟩ :=
+    strictMono_castSucc.exists_image_eq_of_subset_Ioo hij hs
+      (exists_castSucc_eq.2 (hij.trans_lt (castSucc_lt_last j)).ne) ⟨j, rfl⟩
+      fun t ht ↦ exists_castSucc_eq.2 ((mem_Ioo.1 (hs ht)).2.trans (castSucc_lt_last j)).ne
+  obtain rfl := castSucc_injective n hj
+  exact ⟨i', s', hi, hs', hij', hsub⟩
 
 section Extension
 

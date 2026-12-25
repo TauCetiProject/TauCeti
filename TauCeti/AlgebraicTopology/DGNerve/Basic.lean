@@ -213,11 +213,11 @@ theorem Coherences.comap_comap {m l : ℕ} {X : Fin (n + 1) → C} (f : Coherenc
   funext i j S d hij hS hd
   exact f.congr image_image
 
-/-- Reindexing the signed sums in the equations of the differential graded nerve along a strictly
-monotone map `e`: the signs only depend on the order of the elements of `S`, so the sum over the
-image of `S` is the sum over `S` as soon as the summands agree. -/
+/-- Reindexing the signed sums in the equations of the differential graded nerve along a map `e`
+that is strictly monotone on `S`: the signs only depend on the order of the elements of `S`, so the
+sum over the image of `S` is the sum over `S` as soon as the summands agree. -/
 theorem sum_attach_image_sign_smul_sub {α β M : Type*} [LinearOrder α] [LinearOrder β]
-    [AddCommGroup M] {e : α → β} (he : StrictMono e) {S : Finset α} {a b : S.image e → M}
+    [AddCommGroup M] {e : α → β} {S : Finset α} (he : StrictMonoOn e S) {a b : S.image e → M}
     {a' b' : S → M} (ha : ∀ t : S, a ⟨e t, mem_image_of_mem e t.property⟩ = a' t)
     (hb : ∀ t : S, b ⟨e t, mem_image_of_mem e t.property⟩ = b' t) :
     ∑ t ∈ (S.image e).attach, (#{s ∈ S.image e | t.val ≤ s} : ℤ).negOnePow •
@@ -225,14 +225,16 @@ theorem sum_attach_image_sign_smul_sub {α β M : Type*} [LinearOrder α] [Linea
       ∑ t ∈ S.attach, (#{s ∈ S | t.val ≤ s} : ℤ).negOnePow •
         (a' t - (#{s ∈ S | s < t.val} * #{s ∈ S | t.val < s} : ℤ).negOnePow • b' t) := by
   have hcard (P : β → Prop) [DecidablePred P] : #{s ∈ S.image e | P s} = #{s ∈ S | P (e s)} := by
-    rw [filter_image, card_image_of_injective _ he.injective]
+    rw [filter_image, card_image_of_injOn (he.injOn.mono (coe_subset.2 (filter_subset _ _)))]
   symm
   refine sum_bij (fun t _ ↦ ⟨e t, mem_image_of_mem e t.property⟩) (fun _ _ ↦ mem_attach _ _)
-    (fun _ _ _ _ h ↦ Subtype.ext (he.injective (congrArg Subtype.val h))) (fun t _ ↦ ?_)
-    fun t _ ↦ ?_
+    (fun t _ t' _ h ↦ Subtype.ext (he.injOn t.property t'.property (congrArg Subtype.val h)))
+    (fun t _ ↦ ?_) fun t _ ↦ ?_
   · obtain ⟨s, hs, hst⟩ := mem_image.1 t.property
     exact ⟨⟨s, hs⟩, mem_attach _ _, Subtype.ext hst⟩
-  · simp only [hcard, he.le_iff_le, he.lt_iff_lt, ha, hb]
+  · rw [hcard, hcard, hcard, ha, hb, filter_congr fun s hs ↦ he.le_iff_le t.property hs,
+      filter_congr fun s hs ↦ he.lt_iff_lt hs t.property,
+      filter_congr fun s hs ↦ he.lt_iff_lt t.property hs]
 
 /-- The boundary of pulled-back coherences is the boundary of the original ones on the images. -/
 theorem boundary_comap {m : ℕ} {X : Fin (n + 1) → C} (f : Coherences R X)
@@ -242,7 +244,7 @@ theorem boundary_comap {m : ℕ} {X : Fin (n + 1) → C} (f : Coherences R X)
     boundary R (f.comap he) i j S d hij hS hd =
       boundary R f (e i) (e j) (S.image e) d h₁ h₂ h₃ := by
   rw [boundary_def, boundary_def]
-  refine (sum_attach_image_sign_smul_sub he
+  refine (sum_attach_image_sign_smul_sub (he.strictMonoOn _)
     (fun t ↦ Coherences.congr f (image_erase he.injective _ _).symm)
     fun t ↦ Coherences.dgComp_congr f ?_ ?_).symm
   all_goals
@@ -432,53 +434,29 @@ private lemma dgDifferential_mapCoh_eq_coh {a b : Fin (m + 1)} {T : Finset (Fin 
     (h : #(T.image α) = #T ∧ T.image α ⊆ Ioo (α a) (α b)) :
     dgDifferential R d (x.mapCoh α a b T d hab hT hd) =
       boundary R (x.mapCoh α) a b T d hab hT hd := by
-  -- The equation is the reindexing of the one for the original simplex: the terms are matched
-  -- by `t ↦ α t`. Since `α` is strictly monotone on `T`, it carries erasing `t` and the vertices
-  -- before, after and from `t` to the corresponding operations on the image.
+  -- The equation is the reindexing of the one for the original simplex along `α`. Since `α` is
+  -- strictly monotone on `T`, it carries erasing `t` and the vertices before and after `t` to the
+  -- corresponding operations on the image.
   have hinj : Set.InjOn α T := card_image_iff.1 h.1
   have hmono : StrictMonoOn α T := (α.monotone.monotoneOn _).strictMonoOn_of_injOn hinj
-  rw [x.mapCoh_eq_coh α h, x.dgDifferential_coh, boundary, boundary]
-  symm
-  refine sum_bij (fun t _ ↦ ⟨α t.val, mem_image_of_mem α t.property⟩) (fun _ _ ↦ mem_attach _ _) ?_
-      ?_ ?_
-  · rintro ⟨t₁, h₁⟩ - ⟨t₂, h₂⟩ - he
-    exact Subtype.ext (hinj h₁ h₂ (congrArg Subtype.val he))
-  · rintro ⟨y, hy⟩ -
-    obtain ⟨t, ht, rfl⟩ := mem_image.1 hy
-    exact ⟨⟨t, ht⟩, mem_attach _ _, rfl⟩
-  rintro ⟨t, ht⟩ -
-  dsimp only
   have hcard (P : Fin (m + 1) → Prop) [DecidablePred P] :
       #({s ∈ T | P s}.image α) = #{s ∈ T | P s} :=
     card_image_of_injOn (hinj.mono (coe_subset.2 (filter_subset _ _)))
-  have e₁ : (T.erase t).image α = (T.image α).erase (α t) := by
-    simpa only [sdiff_singleton_eq_erase, image_singleton] using
-      image_sdiff_of_injOn hinj (singleton_subset_iff.2 ht)
-  have e₂ : {s ∈ T | s < t}.image α = {y ∈ T.image α | y < α t} := by
-    rw [filter_image, filter_congr fun s hs ↦ hmono.lt_iff_lt hs ht]
-  have e₃ : {s ∈ T | t < s}.image α = {y ∈ T.image α | α t < y} := by
-    rw [filter_image, filter_congr fun s hs ↦ hmono.lt_iff_lt ht hs]
-  have e₄ : {s ∈ T | t ≤ s}.image α = {y ∈ T.image α | α t ≤ y} := by
-    rw [filter_image, filter_congr fun s hs ↦ hmono.le_iff_le ht hs]
-  have h₁ : #((T.erase t).image α) = #(T.erase t) ∧ (T.erase t).image α ⊆ Ioo (α a) (α b) :=
-    ⟨card_image_of_injOn (hinj.mono (coe_subset.2 (erase_subset _ _))),
-      (image_subset_image (erase_subset _ _)).trans h.2⟩
-  have h₂ : #({s ∈ T | s < t}.image α) = #{s ∈ T | s < t} ∧
-      {s ∈ T | s < t}.image α ⊆ Ioo (α a) (α t) := by
-    refine ⟨hcard _, fun y hy ↦ ?_⟩
-    rw [e₂, mem_filter] at hy
-    exact mem_Ioo.2 ⟨(mem_Ioo.1 (h.2 hy.1)).1, hy.2⟩
-  have h₃ : #({s ∈ T | t < s}.image α) = #{s ∈ T | t < s} ∧
-      {s ∈ T | t < s}.image α ⊆ Ioo (α t) (α b) := by
-    refine ⟨hcard _, fun y hy ↦ ?_⟩
-    rw [e₃, mem_filter] at hy
-    exact mem_Ioo.2 ⟨hy.2, (mem_Ioo.1 (h.2 hy.1)).2⟩
-  rw [x.mapCoh_eq_coh α h₁, x.mapCoh_eq_coh α h₂, x.mapCoh_eq_coh α h₃]
-  refine congrArg₂ (· • ·) ?_ (congrArg₂ (· - ·) ?_ (congrArg₂ (· • ·) ?_ ?_))
-  · rw [← e₄, hcard]
-  · exact Coherences.congr _ e₁
-  · rw [← e₂, ← e₃, hcard, hcard]
-  · exact Coherences.dgComp_congr _ e₂ e₃
+  rw [x.mapCoh_eq_coh α h, x.dgDifferential_coh, boundary, boundary]
+  refine sum_attach_image_sign_smul_sub hmono (fun ⟨t, ht⟩ ↦ ?_) fun ⟨t, ht⟩ ↦ ?_
+  · have e₁ : (T.erase t).image α = (T.image α).erase (α t) := by
+      simpa only [sdiff_singleton_eq_erase, image_singleton] using
+        image_sdiff_of_injOn hinj (singleton_subset_iff.2 ht)
+    rw [x.mapCoh_eq_coh α ⟨card_image_of_injOn (hinj.mono (coe_subset.2 (erase_subset _ _))),
+      (image_subset_image (erase_subset _ _)).trans h.2⟩]
+    exact Coherences.congr _ e₁.symm
+  · have e₂ : {s ∈ T | s < t}.image α = {y ∈ T.image α | y < α t} := by
+      rw [filter_image, filter_congr fun s hs ↦ hmono.lt_iff_lt hs ht]
+    have e₃ : {s ∈ T | t < s}.image α = {y ∈ T.image α | α t < y} := by
+      rw [filter_image, filter_congr fun s hs ↦ hmono.lt_iff_lt ht hs]
+    rw [x.mapCoh_eq_coh α ⟨hcard _, e₂.trans_subset (filter_lt_subset_Ioo h.2)⟩,
+      x.mapCoh_eq_coh α ⟨hcard _, e₃.trans_subset (filter_gt_subset_Ioo h.2)⟩]
+    exact Coherences.dgComp_congr _ e₂.symm e₃.symm
 
 /-- Removing an interior vertex `t` other than two collapsed vertices `u < v` leaves a collapsed
 pair, so the corresponding face term of the dg nerve equation for the pullback vanishes. -/

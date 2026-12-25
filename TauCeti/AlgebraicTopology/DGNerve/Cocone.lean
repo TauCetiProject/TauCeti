@@ -161,7 +161,7 @@ private theorem boundary_image_castSucc_last {X : Fin (n + 2) → C} (f : Cohere
     boundary R f i.castSucc (Fin.last (n + 1)) (S.image Fin.castSucc) d h₁ h₂ h₃ =
       coconeBoundary (f.comap Fin.strictMono_castSucc) f.lastColumn i S d hS hd := by
   rw [boundary_def, coconeBoundary_def]
-  refine sum_attach_image_sign_smul_sub Fin.strictMono_castSucc
+  refine sum_attach_image_sign_smul_sub (Fin.strictMono_castSucc.strictMonoOn _)
     (fun t ↦ Coherences.congr f (image_erase (Fin.castSucc_injective _) _ _).symm) fun t ↦ ?_
   rw [Coherences.comap_apply f _ _ _ _ (Fin.castSucc_le_castSucc_iff.2
     (mem_Ioi.1 (hS t.property)).le)
