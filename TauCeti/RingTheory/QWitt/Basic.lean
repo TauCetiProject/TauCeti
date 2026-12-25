@@ -74,7 +74,6 @@ namespace QWittVector
 
 variable (m R) in
 /-- The ideal of relations `I_m` of `W_m(R)[q]` defining the ring of q-Witt vectors. -/
-@[expose]
 def relationIdeal : Ideal (BigWittVector (divisors m) R)[X] :=
   Ideal.span
     ({z | ∃ (d : ℕ) (hd : d ∈ divisors m) (x : BigWittVector (divisors d) R),
@@ -84,6 +83,20 @@ def relationIdeal : Ideal (BigWittVector (divisors m) R)[X] :=
         z = qInteger (X ^ e) (d / e) * C (BigWittVector.divisorsVerschiebung hd x) -
           C (BigWittVector.divisorsVerschiebung (mem_divisors_trans he hd)
             (BigWittVector.divisorsFrobenius he x))})
+
+variable (m R) in
+/-- The generators of the ideal of relations `I_m`. -/
+theorem relationIdeal_def :
+    relationIdeal m R =
+      Ideal.span
+        ({z | ∃ (d : ℕ) (hd : d ∈ divisors m) (x : BigWittVector (divisors d) R),
+            z = (X ^ d - 1) * C (BigWittVector.divisorsVerschiebung hd x)} ∪
+          {z | ∃ (d e : ℕ) (hd : d ∈ divisors m) (he : e ∈ divisors d)
+              (x : BigWittVector (divisors d) R),
+            z = qInteger (X ^ e) (d / e) * C (BigWittVector.divisorsVerschiebung hd x) -
+              C (BigWittVector.divisorsVerschiebung (mem_divisors_trans he hd)
+                (BigWittVector.divisorsFrobenius he x))}) :=
+  (rfl)
 
 end QWittVector
 
@@ -196,7 +209,7 @@ variable (φ : BigWittVector (divisors m) R →+* A) (a : A)
 def lift : QWittVector m R →+* A :=
   Ideal.Quotient.lift (relationIdeal m R) (eval₂RingHom φ a) <| by
     suffices relationIdeal m R ≤ RingHom.ker (eval₂RingHom φ a) from fun _ hz ↦ this hz
-    rw [relationIdeal, Ideal.span_le]
+    rw [relationIdeal_def, Ideal.span_le]
     rintro z (⟨d, hd, x, rfl⟩ | ⟨d, e, hd, he, x, rfl⟩)
     · simpa using h₁ d hd x
     · rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_mul, map_qInteger, map_pow]
