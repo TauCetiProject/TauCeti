@@ -92,6 +92,10 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
 
 ## References
 
+* Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458v1, §3.5, proof of Lemma 3.2 (pp. 17–18): multiplication by powers of `Δ`
+  shifts cusp orders in a fixed exponent gauge. The results here prove the local pole-clearing
+  mechanism, without asserting the vector-valued dimension or bijective-exponent statements.
 * J.-P. Serre, *A Course in Arithmetic*, VII.4 — the expansions of `E₄`, `E₆` and `Δ`.
 -/
 
@@ -427,34 +431,32 @@ theorem qExpansion_natCast_discriminant_order : (qExpansion N discriminant).orde
   PowerSeries.order_eq_nat.mpr
     ⟨by simp, fun _ hi ↦ qExpansion_natCast_discriminant_coeff_of_lt hi⟩
 
-/-- The Laurent expansion of `Δ ^ m` at period `N` has order `m N`: in the parameter
-`exp (2 π i τ / N)` the discriminant vanishes to order `N` at `i∞`, with leading coefficient `1`
-(`TauCeti.ModularForm.qExpansion_natCast_discriminant_coeff_self`). -/
-@[simp]
-theorem orderTop_laurentQExpansion_discriminant_pow (m : ℕ) :
-    (UpperHalfPlane.laurentQExpansion N (discriminant ^ m)).orderTop = (m * N : WithTop ℤ) := by
-  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
-  have hΔ : AnalyticAt ℂ (cuspFunction N discriminant) 0 := by
-    simpa only [CuspForm.coe_discriminant] using
-      ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant hN
-        (by rw [Subgroup.strictPeriods_SL2Z]; exact ⟨N, by simp⟩)
-  have h1 : (UpperHalfPlane.laurentQExpansion N discriminant).orderTop = (N : ℤ) := by
-    rw [UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ, PowerSeries.orderTop_coe,
-      qExpansion_natCast_discriminant_order, ENat.map_natCast]
-  rw [UpperHalfPlane.laurentQExpansion_pow hΔ.meromorphicAt, HahnSeries.orderTop_pow, h1,
-    ← WithTop.coe_nsmul, nsmul_eq_mul]
-  simp
-
-private theorem analyticAt_cuspFunction_discriminant :
+/-- The cusp function of the discriminant is analytic at every positive integer period. -/
+theorem analyticAt_cuspFunction_discriminant :
     AnalyticAt ℂ (cuspFunction N discriminant) 0 := by
   simpa only [CuspForm.coe_discriminant] using
     ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant
       (Nat.cast_pos.mpr (NeZero.pos N))
       (by rw [Subgroup.strictPeriods_SL2Z]; exact ⟨N, by simp⟩)
 
-private theorem meromorphicAt_cuspFunction_discriminant_pow (m : ℕ) :
+/-- Every natural power of the discriminant is meromorphic at the cusp. -/
+theorem meromorphicAt_cuspFunction_discriminant_pow (m : ℕ) :
     MeromorphicAt (cuspFunction N (discriminant ^ m)) 0 :=
   UpperHalfPlane.meromorphicAt_cuspFunction_pow analyticAt_cuspFunction_discriminant.meromorphicAt m
+
+/-- The Laurent expansion of `Δ ^ m` at period `N` has order `m N`: in the parameter
+`exp (2 π i τ / N)` the discriminant vanishes to order `N` at `i∞`, with leading coefficient `1`
+(`TauCeti.ModularForm.qExpansion_natCast_discriminant_coeff_self`). -/
+@[simp]
+theorem orderTop_laurentQExpansion_discriminant_pow (m : ℕ) :
+    (UpperHalfPlane.laurentQExpansion N (discriminant ^ m)).orderTop = (m * N : WithTop ℤ) := by
+  have hΔ := analyticAt_cuspFunction_discriminant (N := N)
+  have h1 : (UpperHalfPlane.laurentQExpansion N discriminant).orderTop = (N : ℤ) := by
+    rw [UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ, PowerSeries.orderTop_coe,
+      qExpansion_natCast_discriminant_order, ENat.map_natCast]
+  rw [UpperHalfPlane.laurentQExpansion_pow hΔ.meromorphicAt, HahnSeries.orderTop_pow, h1,
+    ← WithTop.coe_nsmul, nsmul_eq_mul]
+  simp
 
 /-- **Multiplication by `Δᵐ` in an exponential gauge.** Suppose the gauge of `f` with exponent `r`
 at period `N` is meromorphic at `i∞`. Then the gauge of `Δᵐ f` with the same exponent has order
@@ -499,13 +501,14 @@ theorem exists_analyticAt_cuspFunction_exponentGauge_discriminant_pow_mul {r : �
     ∃ m : ℕ, AnalyticAt ℂ
       (cuspFunction N (UpperHalfPlane.exponentGauge N r (discriminant ^ m * f))) 0 := by
   simp_rw [analyticAt_cuspFunction_exponentGauge_discriminant_pow_mul_iff _ hf]
-  induction (UpperHalfPlane.laurentQExpansion N (UpperHalfPlane.exponentGauge N r f)).orderTop
-    using WithTop.recTopCoe with
-  | top => exact ⟨0, le_top⟩
-  | coe n =>
-    refine ⟨(-n).toNat, WithTop.coe_le_coe.mpr ?_⟩
-    have hN : (1 : ℤ) ≤ N := by exact_mod_cast NeZero.one_le
-    nlinarith [Int.self_le_toNat (-n), Int.natCast_nonneg (-n).toNat]
+  obtain ⟨k, hk⟩ := UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction N
+    (UpperHalfPlane.exponentGauge N r f)
+  rw [← UpperHalfPlane.orderTop_laurentQExpansion hf] at hk
+  refine ⟨k, le_trans (WithTop.coe_le_coe.mpr ?_) hk⟩
+  have hN : (1 : ℤ) ≤ N := by exact_mod_cast NeZero.one_le
+  have hk0 : (0 : ℤ) ≤ k := Nat.cast_nonneg k
+  push_cast
+  nlinarith
 
 /-- The coefficients of `Δ` at period `N` lie in every subring of `ℂ`. -/
 theorem qExpansion_natCast_discriminant_coeff_mem {R : Subring ℂ} (i : ℕ) :
@@ -524,11 +527,7 @@ theorem laurentQExpansion_discriminant_zpow_mem_range (m : ℤ) :
     UpperHalfPlane.laurentQExpansion N (fun τ ↦ ModularForm.discriminant τ ^ m) ∈
       (HahnSeries.mapRingHom (Int.castRingHom ℂ) :
         LaurentSeries ℤ →+* LaurentSeries ℂ).range := by
-  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
-  have hΔ : AnalyticAt ℂ (cuspFunction N ModularForm.discriminant) 0 := by
-    simpa only [CuspForm.coe_discriminant] using
-      ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant hN
-        (by rw [Subgroup.strictPeriods_SL2Z]; exact ⟨N, by simp⟩)
+  have hΔ := analyticAt_cuspFunction_discriminant (N := N)
   obtain ⟨p, hp⟩ : qExpansion N ModularForm.discriminant ∈
       (PowerSeries.map (Int.castRingHom ℂ)).range :=
     (PowerSeries.mem_map_range _).mpr fun n ↦ by
