@@ -26,7 +26,7 @@ variable {α β : Type*}
 /-- The preimage of a uniquely decodable language under a map of alphabets is uniquely decodable.
 The map need not be injective. -/
 theorem IsUniquelyDecodable.comap {C : Language β} (hC : IsUniquelyDecodable C) (f : α → β) :
-    IsUniquelyDecodable (C.comap f) := by
+    IsUniquelyDecodable (Language.comap f C) := by
   intro L₁ L₂ h₁ h₂ h
   have hmap : L₁.map (List.map f) = L₂.map (List.map f) :=
     hC _ _ (List.forall_mem_map.2 fun w hw ↦ Language.mem_comap.1 (h₁ w hw))

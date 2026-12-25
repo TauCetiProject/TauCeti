@@ -104,7 +104,7 @@ theorem isVeryPure_iff :
 /-- The preimage of a very pure language under a map of alphabets is very pure. The map need not be
 injective. -/
 theorem IsVeryPure.comap {C : Language β} (hC : C.IsVeryPure) (f : α → β) :
-    (C.comap f).IsVeryPure := by
+    (comap f C).IsVeryPure := by
   refine isVeryPure_iff.2 ⟨hC.isUniquelyDecodable.comap f, fun u v huv hvu ↦ ?_⟩
   simp only [← comap_kstar, mem_comap, List.map_append] at huv hvu ⊢
   exact hC.mem_kstar_of_append_mem huv hvu

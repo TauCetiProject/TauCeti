@@ -266,7 +266,7 @@ theorem isVeryPure_treeWords : treeWords.IsVeryPure :=
 /-- The tree words with all letters smaller than `M`, read as words over the finite alphabet
 `Fin M`, are very pure. -/
 theorem isVeryPure_comap_val_treeWords (M : ℕ) :
-    (treeWords.comap (Fin.val : Fin M → ℕ)).IsVeryPure :=
+    (Language.comap (Fin.val : Fin M → ℕ) treeWords).IsVeryPure :=
   isVeryPure_treeWords.comap _
 
 /-- A word of height `-k`, `k ≥ 1`, has a rotation that is the word of a forest of `k` trees. -/
