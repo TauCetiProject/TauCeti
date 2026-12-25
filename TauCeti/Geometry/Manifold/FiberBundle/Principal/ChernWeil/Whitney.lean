@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Product
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Prod
-import TauCeti.Geometry.Lie.Functor
+import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.Algebra.Monoid
 import TauCeti.Geometry.Manifold.DeRham.Cast
 
@@ -172,43 +172,6 @@ private theorem chernWeilForm_eq_prodForm (hA : IsConnectionForm A) (hA' : IsCon
   hC.chernWeilForm_eq_of_eq_mapCoeff (hA.prodForm hA') hβprod ρ hΦ
     (fun x ↦ congrArg TotalSpace.proj (ManifoldTotalSpace.homeomorph_symm_fiberwiseMap _ x)) hΦC c
 
-omit [IG.Boundaryless] [IH.Boundaryless] in
-/-- The bracket of `𝔤 × 𝔥` as a continuous bilinear map on the model space, from those of `𝔤` and
-`𝔥`. -/
-private theorem exists_bracket_prod (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (hβ' : ∀ a b : GroupLieAlgebra IH H, β' a b = ⁅a, b⁆) :
-    ∃ βprod : EG × EH →L[ℝ] EG × EH →L[ℝ] EG × EH,
-      ∀ a b : GroupLieAlgebra (IG.prod IH) (G × H), βprod a b = ⁅a, b⁆ := by
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-  have : CompleteSpace EH := FiniteDimensional.completeSpace ℝ EH
-  let fst := ContinuousLinearMap.fst ℝ EG EH
-  let snd := ContinuousLinearMap.snd ℝ EG EH
-  refine ⟨(ContinuousLinearMap.compL ℝ (EG × EH) EG (EG × EH) (.inl ℝ EG EH)).comp
-      (β.bilinearComp fst fst) +
-    (ContinuousLinearMap.compL ℝ (EG × EH) EH (EG × EH) (.inr ℝ EG EH)).comp
-      (β'.bilinearComp snd snd), fun a b ↦ ?_⟩
-  refine Eq.trans (b := (β a.1 b.1, β' a.2 b.2)) ?_ (Prod.ext ?_ ?_)
-  · -- The first term is `(β a.1 b.1, 0)` and the second is `(0, β' a.2 b.2)`.
-    exact Prod.ext (add_zero _) (zero_add _)
-  · exact (hβ a.1 b.1).trans (GroupLieAlgebra.fst_lie a b).symm
-  · exact (hβ' a.2 b.2).trans (GroupLieAlgebra.snd_lie a b).symm
-
-omit [IG.Boundaryless] [FiniteDimensional ℝ EG] in
-/-- The transport of an invariant polynomial along an equality of degrees has the same values. -/
-private theorem cast_apply_const (h : k = n) (f : Lie.invariantPolynomials IG G W k) (X : EG) :
-    (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ Lie.invariantPolynomials IG G W q) h f).val
-      (fun _ ↦ X) = f.val fun _ ↦ X := by
-  subst h
-  rfl
-
-/-- Two transports along equalities of degrees compose. -/
-private theorem cast_cast {M : ℕ → Type*} [∀ q, AddCommMonoid (M q)] [∀ q, Module ℝ (M q)]
-    {a b c : ℕ} (h : a = b) (h' : b = c) (x : M a) :
-    LinearEquiv.cast (R := ℝ) (M := M) h' (LinearEquiv.cast (R := ℝ) (M := M) h x) =
-      LinearEquiv.cast (R := ℝ) (M := M) (h.trans h') x := by
-  subst h h'
-  rfl
-
 /-- **The Whitney formula for Chern–Weil forms.** Let `C` be a connection form on a principal
 `K`-bundle which is block-diagonal: `Φ^* C = dρ ∘ (A, A')` for a homomorphism `ρ : G × H → K`. If
 the invariant polynomial `c` satisfies `c(dρ(X, Y)) = ∑ᵢ μ(aᵢ(X), bᵢ(Y))`, then its Chern–Weil form
@@ -227,7 +190,7 @@ theorem chernWeilForm_eq_sum_wedgeWith (hA : IsConnectionForm A) (hA' : IsConnec
       LinearEquiv.cast (R := ℝ) (M := fun d : ℕ ↦ SmoothForm IB B W d)
         ((Nat.mul_add 2 (p i) (q i)).symm.trans (congrArg (2 * ·) (hpq i)))
         (SmoothForm.wedgeWith μ (hA.chernWeilForm hβ (a i)) (hA'.chernWeilForm hβ' (b i))) := by
-  obtain ⟨βprod, hβprod⟩ := exists_bracket_prod hβ hβ'
+  have hβprod := GroupLieAlgebra.bracketCLM_apply (𝕜 := ℝ) (IG.prod IH) (G × H)
   have hcomap : Lie.invariantPolynomialComap (I' := IG.prod IH) ρ.toMonoidHom c = ∑ i ∈ s,
       LinearEquiv.cast (R := ℝ)
         (M := fun d : ℕ ↦ Lie.invariantPolynomials (IG.prod IH) (G × H) W d) (hpq i)
@@ -238,14 +201,15 @@ theorem chernWeilForm_eq_sum_wedgeWith (hA : IsConnectionForm A) (hA' : IsConnec
     rw [Lie.invariantPolynomialComap_apply, hc X, Submodule.coe_sum,
       sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [cast_apply_const, Lie.invariantPolynomialPair_apply_const,
+    rw [Lie.invariantPolynomials_cast_apply, Lie.invariantPolynomialPair_apply_const,
       Lie.invariantPolynomialComap_apply, Lie.invariantPolynomialComap_apply,
       MonoidHom.groupLieAlgebraMap_fst, MonoidHom.groupLieAlgebraMap_snd]
     -- The projections of `GroupLieAlgebra (IG.prod IH) (G × H)` are those of `EG × EH`.
     rfl
   rw [chernWeilForm_eq_prodForm hA hA' hC hβprod hΦC, hcomap, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [chernWeilForm_cast, chernWeilForm_prodForm_pair (hβ := hβ) (hβ' := hβ') hA hA', cast_cast]
+  rw [chernWeilForm_cast, chernWeilForm_prodForm_pair (hβ := hβ) (hβ' := hβ') hA hA']
+  simp only [LinearEquiv.cast_apply, cast_cast]
 
 /-- **The Whitney formula for Chern–Weil classes.** For a block-diagonal connection form `C`,
 `Φ^* C = dρ ∘ (A, A')`, and an invariant polynomial `c` with `c(dρ(X, Y)) = ∑ᵢ aᵢ(X) bᵢ(Y)`, the
@@ -290,7 +254,7 @@ theorem chernWeilForm_eq_add (hA : IsConnectionForm A) (hA' : IsConnectionForm A
     (hc : ∀ X : EG × EH, c.val (fun _ ↦ ρ.toMonoidHom.groupLieAlgebraMap (IG.prod IH) IK X) =
       a.val (fun _ ↦ X.1) + b.val fun _ ↦ X.2) :
     hC.chernWeilForm hβK c = hA.chernWeilForm hβ a + hA'.chernWeilForm hβ' b := by
-  obtain ⟨βprod, hβprod⟩ := exists_bracket_prod hβ hβ'
+  have hβprod := GroupLieAlgebra.bracketCLM_apply (𝕜 := ℝ) (IG.prod IH) (G × H)
   have hcomap : Lie.invariantPolynomialComap (I' := IG.prod IH) ρ.toMonoidHom c =
       Lie.invariantPolynomialComap (I' := IG.prod IH) (MonoidHom.fst G H) a +
         Lie.invariantPolynomialComap (I' := IG.prod IH) (MonoidHom.snd G H) b := by

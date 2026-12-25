@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.DeRham.Basic
 /-!
 # Transporting de Rham classes along equalities of degrees
 
-For an equality of degrees `h : a = b`, transport along `h` carries closed forms to closed forms
-(`TauCeti.cast_mem_closedForms`), and the transport of the class of a closed form is the class of
+For an equality of degrees `h : a = b`, transport along `h` preserves closedness of forms
+(`TauCeti.cast_mem_closedForms_iff`), and the transport of the class of a closed form is the class of
 the transported form (`TauCeti.deRhamCohomology.cast_mk`). This is used to compare classes in
 degrees such as `2 * (k + l)` and `2 * k + 2 * l`, which are equal but not by definition.
 -/
@@ -28,17 +28,19 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 2 M] {a b : ℕ}
 
-/-- The transport of a closed form along an equality of degrees is closed. -/
-theorem cast_mem_closedForms (h : a = b) {φ : SmoothForm I M ℝ a} (hφ : φ ∈ closedForms I M a) :
-    LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q) h φ ∈ closedForms I M b := by
+/-- Transporting a smooth form along an equality of degrees does not change whether it is
+closed. -/
+theorem cast_mem_closedForms_iff (h : a = b) {φ : SmoothForm I M ℝ a} :
+    LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q) h φ ∈ closedForms I M b ↔
+      φ ∈ closedForms I M a := by
   subst h
-  exact hφ
+  rfl
 
 /-- The transport along an equality of degrees of the class of a closed form is the class of the
 transported form. -/
 theorem deRhamCohomology.cast_mk (h : a = b) (φ : closedForms I M a) :
     LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ deRhamCohomology I M q) h (mk I a φ) =
-      mk I b ⟨_, cast_mem_closedForms h φ.property⟩ := by
+      mk I b ⟨_, (cast_mem_closedForms_iff h).2 φ.property⟩ := by
   subst h
   rfl
 

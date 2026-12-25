@@ -199,6 +199,15 @@ theorem invariantPolynomialComap_comp {E'' : Type*} [NormedAddCommGroup E''] [No
 
 end Comap
 
+/-- The transport of an invariant polynomial along an equality of degrees `k = l` has the same
+polarization, after identifying the indices of the arguments. -/
+theorem invariantPolynomials_cast_apply (h : k = l) (f : invariantPolynomials I G W k)
+    (v : Fin l → E) :
+    (LinearEquiv.cast (R := 𝕜) (M := fun q : ℕ ↦ invariantPolynomials I G W q) h f).val v =
+      f.val (v ∘ Fin.cast h) := by
+  subst h
+  rfl
+
 /-! ### Linear maps of the values -/
 
 section MapCoeff

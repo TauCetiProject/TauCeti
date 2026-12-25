@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial
 public import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Geometry.Lie.Adjoint.Units.Basic
+import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 
 /-!
 # Invariant polynomials on real matrices
@@ -36,21 +37,6 @@ attribute [local instance] Matrix.linftyOpTopologicalSpace
 
 variable {n : ℕ}
 
-/-- The differential at the identity of the inclusion of the units of a complete normed algebra is
-the identity. -/
-theorem mvfderiv_coeHom_one {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
-    (X : R) : mvfderiv 𝓘(ℝ, R) (Units.coeHom R) (1 : Rˣ) X = X := by
-  have hd : MDifferentiableAt 𝓘(ℝ, R) 𝓘(ℝ, R) (Units.val : Rˣ → R) 1 :=
-    (Units.contMDiff_val (n := 1)).mdifferentiableAt one_ne_zero
-  have hv : writtenInExtChartAt 𝓘(ℝ, R) 𝓘(ℝ, R) (1 : Rˣ) (Units.val : Rˣ → R)
-      =ᶠ[nhds (extChartAt 𝓘(ℝ, R) (1 : Rˣ) 1)] id := by
-    filter_upwards [extChartAt_target_mem_nhds (I := 𝓘(ℝ, R)) (1 : Rˣ)] with x hx
-    exact (extChartAt 𝓘(ℝ, R) (1 : Rˣ)).right_inv hx
-  have h : mfderiv 𝓘(ℝ, R) 𝓘(ℝ, R) (Units.val : Rˣ → R) 1 = ContinuousLinearMap.id ℝ R := by
-    rw [hd.mfderiv, modelWithCornersSelf_coe, Set.range_id, fderivWithin_univ, hv.fderiv_eq]
-    exact fderiv_id
-  exact DFunLike.congr_fun h X
-
 /-- The polarization of `X ↦ tr(X²)` on `𝔤𝔩_n(ℝ)` is `(X, Y) ↦ tr(XY)`. -/
 theorem trace_sq_polarization (X Y : Matrix (Fin n) (Fin n) ℝ) :
     (traceInvariantPolynomial (I := 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ))
@@ -58,8 +44,9 @@ theorem trace_sq_polarization (X Y : Matrix (Fin n) (Fin n) ℝ) :
         (LinearMap.toContinuousLinearMap (Matrix.traceLinearMap (Fin n) ℝ ℝ))
         (fun a b ↦ Matrix.trace_mul_comm a b) 2).val ![X, Y] = (X * Y).trace := by
   refine (traceInvariantPolynomial_two_apply _ _ _ X Y).trans ?_
-  rw [mvfderiv_coeHom_one, mvfderiv_coeHom_one]
-  rfl
+  -- `Units.coeHom` is the inclusion `Units.val`, whose derivative is the identity.
+  exact congrArg (fun L : Matrix (Fin n) (Fin n) ℝ →L[ℝ] Matrix (Fin n) (Fin n) ℝ ↦
+    (L X * L Y).trace) (Units.mvfderiv_val 1)
 
 /-- The linear form `X ↦ X₁₁` on the `2 × 2` matrices, as a multilinear map of one argument. -/
 def entry : (Matrix (Fin 2) (Fin 2) ℝ) [×1]→L[ℝ] ℝ :=
