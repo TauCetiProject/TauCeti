@@ -276,6 +276,20 @@ theorem ae_norm_tangentialFDeriv_le [NormedSpace ℝ W] [FiniteDimensional ℝ W
 theorem aemeasurable_tangentialFDeriv [NormedSpace ℝ W] [FiniteDimensional ℝ W] :
     AEMeasurable (D) (μHE[k].restrict E) :=
   hg.locallyLipschitzOn.aemeasurable_tangentialFDeriv hE hEm
+/-- Applying the tangential derivative of a map that is `K`-Lipschitz on `E` to a vector field `v`
+multiplies norms by at most `K`, almost everywhere on `E`. -/
+theorem ae_norm_tangentialFDeriv_apply_le [NormedSpace ℝ W] [FiniteDimensional ℝ W] (v : V → V) :
+    ∀ᵐ x ∂μHE[k].restrict E, ‖D x (v x)‖ ≤ K * ‖v x‖ :=
+  ((ae_restrict_iff'₀ hEm).2 (hg.ae_norm_tangentialFDeriv_le hE hEm)).mono fun _ hx ↦
+    ContinuousLinearMap.le_of_opNorm_le _ hx _
+/-- The tangential derivative of a map that is Lipschitz on `E`, applied to a vector field that is
+integrable on `E`, is integrable on `E`. -/
+theorem integrableOn_tangentialFDeriv_apply [NormedSpace ℝ W] [FiniteDimensional ℝ W] {v : V → V}
+    (hv : IntegrableOn v E μHE[k]) : IntegrableOn (fun x ↦ D x (v x)) E μHE[k] :=
+  (hv.norm.const_mul _).mono'
+    ((ContinuousLinearMap.id ℝ (V →L[ℝ] W)).aestronglyMeasurable_comp₂
+      (hg.aemeasurable_tangentialFDeriv hE hEm).aestronglyMeasurable hv.aestronglyMeasurable)
+    (hg.ae_norm_tangentialFDeriv_apply_le hE hEm v)
 /-- Almost-everywhere sharp bound `tangentialJacobian k E g x ≤ K ^ k` for `LipschitzOnWith`. -/
 theorem ae_tangentialJacobian_le [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] : ∀ᵐ x ∂μHE[k],
     x ∈ E → J x ≤ (K : ℝ) ^ k := (hg.ae_hasTangentialFDerivAt_and_norm_le hE hEm).mono fun _ h hx =>
