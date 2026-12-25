@@ -286,28 +286,23 @@ theorem mem_isoLocus_fromNormalization_fromGenericPointScheme_iff
       exact hι ζ ▸ this
   exact ν.le_isoLocus_iff.mpr (isIso_of_isDominant_of_comp_eq_id ht) ⟨hxU, hxV⟩
 
-/-- The iso locus of the finite normalization of a reduced locally Noetherian scheme is a
-modification witness: it contains the generic points, where the local rings are fields. -/
-theorem witness_fromNormalization_fromGenericPointScheme [IsReduced X]
+/-- **Normalization is a modification.** If the normalization of a reduced locally Noetherian scheme
+in its generic residue fields is finite, it is a modification. By
+`TauCeti.AlgebraicGeometry.IsModification.witness_isoLocus` its iso locus is then a witness. -/
+instance isModification_fromNormalization_fromGenericPointScheme [IsReduced X]
     [IsFinite X.fromGenericPointScheme.fromNormalization] :
-    IsModification.Witness X.fromGenericPointScheme.fromNormalization
-      X.fromGenericPointScheme.fromNormalization.isoLocus := by
+    IsModification X.fromGenericPointScheme.fromNormalization := by
   let ν := X.fromGenericPointScheme.fromNormalization
+  -- The iso locus contains the generic points, where the local rings are fields.
   have hgen : genericPoints X ⊆ ν.isoLocus := fun x hx ↦ by
     let := (isField_stalk_of_closure_mem_irreducibleComponents X x hx).toField
     exact X.mem_isoLocus_fromNormalization_fromGenericPointScheme_iff.mpr
       ⟨inferInstance, inferInstance⟩
-  refine ⟨(dense_iff_closure_eq.mpr genericPoints.closure).mono hgen,
-    (dense_iff_closure_eq.mpr genericPoints.closure).mono fun y hy ↦ ?_, inferInstance⟩
+  refine .of_witness ν (U := ν.isoLocus)
+    ⟨(dense_iff_closure_eq.mpr genericPoints.closure).mono hgen,
+      (dense_iff_closure_eq.mpr genericPoints.closure).mono fun y hy ↦ ?_, inferInstance⟩
   exact hgen ((Hom.isMaximallyDominating_iff _).mp
     X.isMaximallyDominating_fromNormalization_fromGenericPointScheme _ hy)
-
-/-- **Normalization is a modification.** If the normalization of a reduced locally Noetherian scheme
-in its generic residue fields is finite, it is a modification. -/
-instance isModification_fromNormalization_fromGenericPointScheme [IsReduced X]
-    [IsFinite X.fromGenericPointScheme.fromNormalization] :
-    IsModification X.fromGenericPointScheme.fromNormalization :=
-  .of_witness _ X.witness_fromNormalization_fromGenericPointScheme
 
 end LocallyNoetherian
 
