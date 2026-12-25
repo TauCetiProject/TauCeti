@@ -92,7 +92,7 @@ theorem lintegral_abs_det_mul_le_lintegral_cayleyMeasure (hA : A.IsHermitian) (h
   set c : unitaryGroupOf A := scalarHom A ⟨circleMap 0 1 t, by
     simp [Unitary.mem_iff_star_mul_self, Complex.conj_mul', norm_circleMap_zero]⟩
   have hc (q) : (((c * Φ q : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ) =
-      circleMap 0 1 t • ((Φ q : GL n ℂ) : Matrix n n ℂ) := by simp [c, smul_eq_diagonal_mul]
+      circleMap 0 1 t • ((Φ q : GL n ℂ) : Matrix n n ℂ) := val_scalarHom_mul _ _
   obtain ⟨O, hOae, hOm, hO⟩ : ∃ O ∈ ae (μ.restrict P), MeasurableSet O ∧ ∀ p ∈ O,
       p ∈ P ∧ IsUnit (1 + (((c * Φ p : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ)) :=
     ((ae_restrict_mem hP).and (ht.mono fun p hp ↦ by rwa [hc])).exists_measurable_mem

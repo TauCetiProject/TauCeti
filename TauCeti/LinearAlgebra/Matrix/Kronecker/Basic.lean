@@ -42,6 +42,9 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
 * `Matrix.kronecker_mulVec_apply`: `A ⊗ₖ B` acts by `B` along the second coordinate and then
   by `A` along the first.
+* `Matrix.of_curry_kronecker_one_mulVec`, `Matrix.of_curry_one_kronecker_transpose_mulVec`: on
+  the entries of a matrix, `A ⊗ₖ 1` acts as left multiplication by `A`, and `1 ⊗ₖ Bᵀ` as right
+  multiplication by `B`.
 * `Matrix.sum_sum_kronecker`: the entry sum of `A ⊗ₖ B` is the product of the entry sums.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
@@ -59,6 +62,8 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   is upper triangular for the lexicographic order.
 * `Matrix.IsUpperTriangular.kronecker_one_add_one_kronecker`: the Kronecker sum of two upper
   triangular matrices is upper triangular for the lexicographic order.
+* `TauCeti.pairSigns_comp_sumProdDistrib`, `TauCeti.pairSigns_comp_prodSumDistrib`: splitting the
+  rows or the columns splits the product signs `(r, c) ↦ ε r * ε' c`.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
 
@@ -162,6 +167,25 @@ theorem kronecker_mulVec_apply {R l m n p : Type*} [NonUnitalSemiring R] [Fintyp
     ((A ⊗ₖ B) *ᵥ x) (i, k) = (A *ᵥ fun j ↦ (B *ᵥ fun q ↦ x (j, q)) k) i := by
   simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.mul_sum,
     mul_assoc]
+
+/-- On the vector `x` of entries of an `m × n` matrix, `A ⊗ₖ 1` acts as left multiplication
+by `A`: the matrix of `(A ⊗ₖ 1) *ᵥ x` is `A` times the matrix of `x`. -/
+theorem of_curry_kronecker_one_mulVec {R l m n : Type*} [Semiring R] [Fintype m] [Fintype n]
+    [DecidableEq n] (A : Matrix l m R) (x : m × n → R) :
+    of (Function.curry ((A ⊗ₖ (1 : Matrix n n R)) *ᵥ x)) = A * of (Function.curry x) := by
+  ext i k
+  rw [of_apply, Function.curry_apply, kronecker_mulVec_apply, Matrix.mul_apply]
+  simp_rw [one_mulVec]
+  simp only [mulVec, dotProduct, of_apply, Function.curry_apply]
+
+/-- On the vector `x` of entries of an `m × n` matrix, `1 ⊗ₖ Bᵀ` acts as right multiplication
+by `B`: the matrix of `(1 ⊗ₖ Bᵀ) *ᵥ x` is the matrix of `x` times `B`. -/
+theorem of_curry_one_kronecker_transpose_mulVec {R m n p : Type*} [CommSemiring R] [Fintype m]
+    [DecidableEq m] [Fintype n] (B : Matrix n p R) (x : m × n → R) :
+    of (Function.curry (((1 : Matrix m m R) ⊗ₖ Bᵀ) *ᵥ x)) = of (Function.curry x) * B := by
+  ext i k
+  rw [of_apply, Function.curry_apply, kronecker_mulVec_apply, one_mulVec, Matrix.mul_apply]
+  simp only [mulVec, dotProduct, transpose_apply, of_apply, Function.curry_apply, mul_comm]
 
 /-- The sum of the entries of a Kronecker product is the product of the sums of the entries of
 the two factors. -/
@@ -329,6 +353,26 @@ theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
 theorem pairSigns_comp_prodMap {R' C' : Type*} (ε : R → ℤˣ) (ε' : C → ℤˣ) (f : R' → R)
     (g : C' → C) : pairSigns ε ε' ∘ Prod.map f g = pairSigns (ε ∘ f) (ε' ∘ g) :=
   (rfl)
+
+/-- **Splitting the rows splits the pair signs**: if `e : R₁ ⊕ R₂ ≃ R` carries the signs `ε` to
+`ε₁` followed by `ε₂`, the induced splitting `(R₁ × C) ⊕ (R₂ × C) ≃ R × C` carries the pair signs
+of `ε` and `ε'` to those of `ε₁` and `ε'` followed by those of `ε₂` and `ε'`. -/
+theorem pairSigns_comp_sumProdDistrib {R₁ R₂ : Type*} {ε : R → ℤˣ} {ε₁ : R₁ → ℤˣ}
+    {ε₂ : R₂ → ℤˣ} {e : R₁ ⊕ R₂ ≃ R} (h : ε ∘ e = Sum.elim ε₁ ε₂) (ε' : C → ℤˣ) :
+    pairSigns ε ε' ∘ (Equiv.sumProdDistrib R₁ R₂ C).symm.trans (e.prodCongr (.refl C)) =
+      Sum.elim (pairSigns ε₁ ε') (pairSigns ε₂ ε') := by
+  have h' (i : R₁ ⊕ R₂) : ε (e i) = Sum.elim ε₁ ε₂ i := congrFun h i
+  ext (⟨i, j⟩ | ⟨i, j⟩) : 1 <;> simp [h']
+
+/-- **Splitting the columns splits the pair signs**: if `e : C₁ ⊕ C₂ ≃ C` carries the signs `ε'` to
+`ε₁` followed by `ε₂`, the induced splitting `(R × C₁) ⊕ (R × C₂) ≃ R × C` carries the pair signs
+of `ε` and `ε'` to those of `ε` and `ε₁` followed by those of `ε` and `ε₂`. -/
+theorem pairSigns_comp_prodSumDistrib {C₁ C₂ : Type*} (ε : R → ℤˣ) {ε' : C → ℤˣ}
+    {ε₁ : C₁ → ℤˣ} {ε₂ : C₂ → ℤˣ} {e : C₁ ⊕ C₂ ≃ C} (h : ε' ∘ e = Sum.elim ε₁ ε₂) :
+    pairSigns ε ε' ∘ (Equiv.prodSumDistrib R C₁ C₂).symm.trans ((Equiv.refl R).prodCongr e) =
+      Sum.elim (pairSigns ε ε₁) (pairSigns ε ε₂) := by
+  have h' (i : C₁ ⊕ C₂) : ε' (e i) = Sum.elim ε₁ ε₂ i := congrFun h i
+  ext (⟨i, j⟩ | ⟨i, j⟩) : 1 <;> simp [h']
 
 /-- Transposing the indices exchanges the two sign vectors. -/
 @[simp]

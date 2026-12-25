@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
@@ -58,6 +59,9 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
   oscillation, `1 ≤ p`.
 * `TauCeti.setLAverage_enorm_sub_setAverage_le_add_two_mul`: the mean oscillation on a set is
   Lipschitz for the `L¹` distance on that set.
+* `TauCeti.setLAverage_enorm_sub_setAverage_le_of_subset`: for nested sets `s ⊆ t` with
+  `μ t ≤ C * μ s`, the mean deviation of `f` on `t` from its average over `s` is at most
+  `(1 + C)` times its mean oscillation on `t`.
 * `TauCeti.setLAverage_enorm_sub_setAverage_congr_ae`,
   `TauCeti.setLAverage_enorm_const_smul_sub_setAverage`: the mean oscillation depends only on the
   a.e. class of `f` and is homogeneous.
@@ -72,6 +76,8 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
 * `TauCeti.setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul`,
   `TauCeti.setLIntegral_enorm_sub_setAverage_le_two_mul`:
   `∫⁻_s ‖f - f_s‖^γ ≤ 2^γ ∫⁻_s ‖f - c‖^γ` for `1 ≤ γ`, and its case `γ = 1`, for measurable `f`.
+* `TauCeti.lintegral_enorm_sub_integral_pow_le`: centering an a.e.-strongly measurable random vector
+  multiplies its `n`-th moment by at most `2 ^ n`: `𝔼 ‖Z - 𝔼 Z‖ ^ n ≤ 2 ^ n 𝔼 ‖Z‖ ^ n`.
 * `TauCeti.setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul`:
   `∫_s ‖f - f_s‖^γ ≤ 2^γ ∫_s ‖f - c‖^γ` for `1 ≤ γ`.
 * `TauCeti.setLIntegral_restrict_enorm_sub_setAverage_le_two_mul`: restricting the measure to any
@@ -283,6 +289,38 @@ theorem setLAverage_enorm_sub_setAverage_le_add_two_mul {g : X → F} (hf : Inte
   simpa using setLAverage_enorm_sub_setAverage_le (hg.sub hf) 0
 
 omit [CompleteSpace F] in
+/-- If `s ⊆ t` with `μ t ≤ C * μ s`, the mean deviation of `f` on `t` from its average over `s`
+is at most `(1 + C)` times its mean oscillation on `t`. -/
+theorem setLAverage_enorm_sub_setAverage_le_of_subset {t : Set X} {C : ℝ≥0∞}
+    (hst : s ⊆ t) (hC : μ t ≤ C * μ s) :
+    ⨍⁻ z in t, ‖f z - ⨍ w in s, f w ∂μ‖ₑ ∂μ ≤
+      (1 + C) * ⨍⁻ z in t, ‖f z - ⨍ w in t, f w ∂μ‖ₑ ∂μ := by
+  by_cases hμt : μ t = ∞
+  · simp [setLAverage_eq, hμt]
+  rcases eq_or_ne (μ s) 0 with h0 | h0
+  · have h'0 : μ t = 0 := nonpos_iff_eq_zero.1 (by simpa [h0] using hC)
+    simp [Measure.restrict_eq_zero.2 h'0]
+  have h'0 : μ t ≠ 0 := fun h ↦ h0 (measure_mono_null hst h)
+  set osc := ⨍⁻ z in t, ‖f z - ⨍ w in t, f w ∂μ‖ₑ ∂μ
+  have hdrift : ‖(⨍ w in t, f w ∂μ) - ⨍ w in s, f w ∂μ‖ₑ ≤ C * osc := by
+    by_cases hF : CompleteSpace F
+    · by_cases hfi : IntegrableOn f s μ
+      · rw [eNorm_sub_rev]
+        exact (enorm_setAverage_sub_le_of_subset hst h0 hμt hfi.aestronglyMeasurable _).trans
+          (mul_le_mul_left (ENNReal.div_le_of_le_mul hC) osc)
+      · have hfi' : ¬ IntegrableOn f t μ := fun h ↦ hfi (h.mono_set hst)
+        simp [average_undef hfi, average_undef hfi']
+    · simp [average_of_not_completeSpace hF]
+  calc ⨍⁻ z in t, ‖f z - ⨍ w in s, f w ∂μ‖ₑ ∂μ
+      ≤ ⨍⁻ z in t, (‖f z - ⨍ w in t, f w ∂μ‖ₑ +
+          ‖(⨍ w in t, f w ∂μ) - ⨍ w in s, f w ∂μ‖ₑ) ∂μ :=
+        laverage_mono_ae (.of_forall fun z ↦ eNorm_sub_le_eNorm_sub_add_eNorm_sub _ _ _)
+    _ = osc + ‖(⨍ w in t, f w ∂μ) - ⨍ w in s, f w ∂μ‖ₑ :=
+        setLAverage_add_const h'0 hμt _ _
+    _ ≤ osc + C * osc := add_le_add le_rfl hdrift
+    _ = (1 + C) * osc := by ring
+
+omit [CompleteSpace F] in
 /-- The mean oscillation of `f` on a set depends only on the a.e. class of `f`. -/
 theorem setLAverage_enorm_sub_setAverage_congr_ae {g : X → F} (h : f =ᵐ[μ] g) (s : Set X) :
     ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ = ⨍⁻ y in s, ‖g y - ⨍ z in s, g z ∂μ‖ₑ ∂μ := by
@@ -443,6 +481,24 @@ theorem setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul (hs : μ s ≠ �
     ← ENNReal.mul_rpow_of_nonneg _ _ hγ0.le]
   exact ENNReal.rpow_le_rpow (eLpNorm_sub_setAverage_le hs
     (by simpa using ENNReal.ofReal_le_ofReal hγ) c) hγ0.le
+
+omit [CompleteSpace F] in
+/-- Centering an a.e.-strongly measurable random vector multiplies its `n`-th moment by at most
+`2 ^ n`: `∫⁻ a, ‖Z a - ∫ b, Z b ∂μ‖ₑ ^ n ∂μ ≤ 2 ^ n * ∫⁻ a, ‖Z a‖ₑ ^ n ∂μ`. -/
+theorem lintegral_enorm_sub_integral_pow_le [IsProbabilityMeasure μ]
+    {n : ℕ} {Z : X → F} (hZ : AEStronglyMeasurable Z μ) :
+    ∫⁻ a, ‖Z a - ∫ b, Z b ∂μ‖ₑ ^ n ∂μ ≤ (2 : ℝ≥0∞) ^ n * ∫⁻ a, ‖Z a‖ₑ ^ n ∂μ := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp
+  by_cases hF : CompleteSpace F
+  · have hn : 1 ≤ n := Nat.one_le_iff_ne_zero.2 hn0
+    have h := setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul
+      (μ := μ) (s := Set.univ) (f := Z) (by simp) (γ := (n : ℝ))
+      (by exact_mod_cast hn) (by simpa using hZ) 0
+    simpa only [Measure.restrict_univ, average_eq_integral, ENNReal.rpow_natCast,
+      sub_zero] using h
+  · simp only [integral_of_not_completeSpace hF, sub_zero]
+    exact le_mul_of_one_le_left' (one_le_pow₀ (by norm_num : (1 : ℝ≥0∞) ≤ 2))
 
 /-- **The `L¹` mean oscillation about the average, in lower integrals.** On a set `s` of finite
 measure, `∫⁻_s ‖f - f_s‖ ≤ 2 ∫⁻_s ‖f - c‖` for every constant `c`, where `f_s` is the average of

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Basic
+import Mathlib.Topology.Algebra.Group.Pointwise
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Open quotients of topological groups
@@ -20,11 +22,30 @@ its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
 
 ## Main results
 
+* `MonoidHom.isOpenMap_of_isQuotientMap`, `AddMonoidHom.isOpenMap_of_isQuotientMap`: a homomorphism
+  which is a quotient map is open, if the multiplication of its domain is separately continuous.
 * `IsOpenQuotientMap.isTopologicalGroup`, `IsOpenQuotientMap.isTopologicalAddGroup`: the target
   of an open quotient homomorphism out of a topological group is a topological group.
+* `IsOpenQuotientMap.dense_mul_ker_iff`, `IsOpenQuotientMap.dense_add_ker_iff`: the product of a
+  set with the kernel of an open quotient homomorphism is dense exactly when the image of the set
+  is dense.
 -/
 
 public section
+
+open scoped Pointwise
+
+/-- A homomorphism which is a quotient map is open. Mathlib's
+`MonoidHom.isOpenQuotientMap_of_isQuotientMap` needs a jointly continuous multiplication; here it is
+only separately continuous. -/
+@[to_additive /-- A homomorphism of additive groups which is a quotient map is open. Mathlib's
+`AddMonoidHom.isOpenQuotientMap_of_isQuotientMap` needs a jointly continuous addition; here it is
+only separately continuous. -/]
+theorem MonoidHom.isOpenMap_of_isQuotientMap {G H : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [Group H] [TopologicalSpace H] {f : G →* H}
+    (hf : Topology.IsQuotientMap f) : IsOpenMap f := fun U hU ↦ by
+  rw [← hf.isOpen_preimage, MonoidHom.preimage_image_eq_mul_ker]
+  exact IsOpen.mul_right hU
 
 /-- **An open quotient of a topological group is a topological group.** If `f : G → H` is a
 homomorphism that is an open quotient map and `G` is a topological group, then multiplication and
@@ -46,3 +67,13 @@ theorem IsOpenQuotientMap.isTopologicalGroup {F G H : Type*} [Group G] [Topologi
   have : ContinuousMul H := ⟨hmul⟩
   have : ContinuousInv H := ⟨hinv⟩
   exact {}
+
+/-- For a homomorphism `f` that is an open quotient map, the product of a set `s` with the kernel
+of `f` is dense exactly when the image of `s` is dense. -/
+@[to_additive /-- For a homomorphism `f` of additive groups that is an open
+quotient map, the sum of a set `s` with the kernel of `f` is dense exactly when the image of `s` is
+dense. -/]
+theorem IsOpenQuotientMap.dense_mul_ker_iff {G H : Type*} [Group G] [TopologicalSpace G]
+    [Group H] [TopologicalSpace H] {f : G →* H} (hf : IsOpenQuotientMap f) (s : Set G) :
+    Dense (s * (f.ker : Set G)) ↔ Dense (f '' s) := by
+  rw [← MonoidHom.preimage_image_eq_mul_ker, hf.dense_preimage_iff]

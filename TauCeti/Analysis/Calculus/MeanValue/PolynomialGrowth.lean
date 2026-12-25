@@ -22,7 +22,8 @@ derivative, a polynomial bound on the second derivative bounds the first one
 (`Differentiable.norm_fderiv_le_mul_one_add_norm_pow_succ`), and composing with a function of
 bounded derivative keeps the degree `m + 1`
 (`Differentiable.norm_comp_le_mul_one_add_norm_pow_succ`). Polynomial bounds of degrees `m` and
-`n` multiply to one of degree `m + n` (`TauCeti.norm_mul_le_mul_one_add_norm_pow_add`), and
+`n` multiply to one of degree `m + n` (`TauCeti.norm_mul_le_mul_one_add_norm_pow_add`), a
+displacement `y - a` has a bound of degree `1` (`TauCeti.norm_sub_le_one_add_norm_mul`), and
 polynomial weights pull back along continuous linear maps
 (`ContinuousLinearMap.one_add_norm_apply_pow_le`). Together these bound the derivative of a product
 `x ↦ f (π x) * g (ρ x)` (`Differentiable.exists_norm_fderiv_mul_comp_le`).
@@ -38,6 +39,7 @@ polynomial weights pull back along continuous linear maps
   on `φ ∘ g`.
 * `TauCeti.norm_mul_le_mul_one_add_norm_pow_add`: the product of functions with polynomial bounds
   of degrees `m` and `n` has a polynomial bound of degree `m + n`.
+* `TauCeti.norm_sub_le_one_add_norm_mul`: `‖y - a‖ ≤ (1 + ‖a‖) (1 + ‖y‖) ^ 1`.
 * `ContinuousLinearMap.one_add_norm_apply_pow_le`: `(1 + ‖T x‖) ^ N ≤ (1 + ‖T‖) ^ N (1 + ‖x‖) ^ N`.
 * `Differentiable.exists_norm_fderiv_mul_comp_le`: if the derivatives of `f` and `g` have polynomial
   growth, so does the derivative of `x ↦ f (π x) * g (ρ x)` for continuous linear maps `π`, `ρ`.
@@ -117,6 +119,13 @@ theorem norm_mul_le_mul_one_add_norm_pow_add {E R : Type*} [SeminormedAddGroup E
     _ ≤ C * (1 + ‖x‖) ^ m * (D * (1 + ‖x‖) ^ n) :=
       mul_le_mul (hu x) (hv x) (norm_nonneg _) ((norm_nonneg _).trans (hu x))
     _ = C * D * (1 + ‖x‖) ^ (m + n) := by ring
+
+/-- **Polynomial growth of a displacement.** The displacement `y - a` from a fixed point `a` has a
+polynomial bound of degree `1`: `‖y - a‖ ≤ (1 + ‖a‖) (1 + ‖y‖) ^ 1`. -/
+theorem norm_sub_le_one_add_norm_mul {E : Type*} [SeminormedAddGroup E] (a y : E) :
+    ‖y - a‖ ≤ (1 + ‖a‖) * (1 + ‖y‖) ^ 1 := by
+  rw [pow_one]
+  exact (norm_sub_le _ _).trans (by nlinarith [norm_nonneg y, norm_nonneg a])
 
 end TauCeti
 

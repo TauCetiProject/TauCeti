@@ -122,7 +122,8 @@ theorem coordinateDerivL_slabMk (f : ParabolicCkHolderSpace k α (EuclideanSpace
     (t : Icc a b) :
     coordinateDerivL r w f (slabMk x t) = coordinateDeriv (List.ofFn w) (fun y ↦
       iteratedDerivWithin r (ParabolicC2HolderSpace.timeExtension hab.le f y) (Icc a b) t) x := by
-  rw [coordinateDeriv_ofFn_eq_iteratedFDeriv w (contDiff_iteratedDerivWithin_timeExtension f h t),
+  rw [coordinateDeriv_ofFn_eq_iteratedFDeriv w
+    (contDiff_iteratedDerivWithin_timeExtension f h t).contDiffAt,
     coordinateDerivL_apply, mixedDerivL_slabMk f h]
 
 /-- **The coordinate fields are symmetric.** Reordering the word `w` by a permutation `σ` does not

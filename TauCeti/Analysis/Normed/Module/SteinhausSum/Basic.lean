@@ -17,6 +17,8 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Algebra.BigOperators.GroupWithZero.Action
+import TauCeti.Data.Fin.Extend
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -62,6 +64,11 @@ preservation of `RadBound` under pointwise closed absolutely convex hulls
 * `TauCeti.steinhausMoment_circle_smul`: `@[simp]` invariance under coordinatewise `Circle`
   scalings.
 * `TauCeti.steinhausMoment_smul_le`: complex phase contraction for `1 ≤ p` and `‖c j‖ ≤ 1`.
+* `TauCeti.steinhausMoment_extend_zero`, `TauCeti.steinhausMoment_comp_embedding_le`: extending
+  by zero preserves the moment, and restricting along a coordinate embedding decreases it for
+  `1 ≤ p`.
+* `TauCeti.steinhausMoment_fin_cons_zero`, `TauCeti.steinhausMoment_le_fin_cons`: prepending
+  a zero coordinate preserves the moment, and suppressing a coordinate costs no factor for `1 ≤ p`.
 * `TauCeti.RadBound`, `TauCeti.radBound_iff`: finite Rademacher `p`-bound for a family of bounded
   complex linear maps and its defining characterization.
 * `TauCeti.RadBound.norm_le`: every operator in a family with `RadBound p S C` (`0 < p`) has
@@ -196,6 +203,22 @@ theorem IndependentPhases.eLpNorm_sum_smul_eq_ofReal_steinhausMoment {Ω ι X : 
     rw [Function.comp_apply, ← e.symm.sum_comp]
     simp
   rw [hsum, steinhausMoment_def, ENNReal.ofReal_toReal (eLpNorm_steinhausSum_ne_top _)]
+
+/-- A moment comparison of the independent phase sums on a finite torus is the same comparison
+of Steinhaus moments. -/
+theorem steinhausMoment_le_mul_of_eLpNorm_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {p q C : ℝ} (hC : 0 ≤ C) {n : ℕ} (x : Fin n → E)
+    (h : eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) ↦ ∑ i, ((ω i).toCircle : ℂ) • x i)
+        (.ofReal q) volume ≤ ENNReal.ofReal C *
+      eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) ↦ ∑ i, ((ω i).toCircle : ℂ) • x i)
+        (.ofReal p) volume) :
+    steinhausMoment q x ≤ C * steinhausMoment p x := by
+  rw [(independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_eq_ofReal_steinhausMoment
+      (Equiv.refl _) x q,
+    (independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_eq_ofReal_steinhausMoment
+      (Equiv.refl _) x p, ← ENNReal.ofReal_mul hC] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hC (steinhausMoment_nonneg x))).1 (by
+    simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.comp_id] using h)
 
 /-- The Steinhaus moment of the zero family vanishes. -/
 @[simp]
@@ -353,6 +376,56 @@ theorem steinhausMoment_update_smul_le {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : F
   split_ifs
   · exact hc
   · simp
+
+/-- Extending a finite family by zero along a coordinate embedding preserves its Steinhaus
+moment at every real exponent. -/
+@[simp]
+theorem steinhausMoment_extend_zero (p : ℝ) {m n : ℕ} (e : Fin m ↪ Fin n)
+    (x : Fin m → E) :
+    steinhausMoment p (Function.extend e x 0) = steinhausMoment p x := by
+  have hr := independentPhases_addCircle (ι := Fin n)
+  have hfull := hr.eLpNorm_sum_smul_eq_ofReal_steinhausMoment
+    (Equiv.refl _) (Function.extend e x 0) p
+  have htail := (hr.precomp e.injective).eLpNorm_sum_smul_eq_ofReal_steinhausMoment
+    (Equiv.refl _) x p
+  have hsum (ω : Fin n → AddCircle (1 : ℝ)) :
+      ∑ i, ((ω (e i)).toCircle : ℂ) • x i =
+        ∑ j, ((ω j).toCircle : ℂ) • Function.extend e x 0 j := by
+    exact (e.injective.sum_smul_extend_zero (fun j ↦ ((ω j).toCircle : ℂ)) x).symm
+  simp only [Equiv.refl_symm, Equiv.coe_refl, Function.comp_id] at hfull htail
+  simp only [hsum] at htail
+  exact (ENNReal.ofReal_eq_ofReal_iff (steinhausMoment_nonneg _) (steinhausMoment_nonneg _)).mp
+    (hfull.symm.trans htail)
+
+/-- Prepending a zero vector leaves the Steinhaus moment unchanged at every real exponent. -/
+@[simp]
+theorem steinhausMoment_fin_cons_zero (p : ℝ) {n : ℕ} (x : Fin n → E) :
+    steinhausMoment p (Fin.cons 0 x) = steinhausMoment p x := by
+  simpa only [Fin.coe_succEmb, Fin.extend_succ, Pi.zero_apply] using
+    steinhausMoment_extend_zero p (Fin.succEmb n) x
+
+/-- Restricting a finite family along a coordinate embedding decreases its Steinhaus moment
+for `1 ≤ p`. -/
+theorem steinhausMoment_comp_embedding_le {p : ℝ} (hp : 1 ≤ p) {m n : ℕ}
+    (x : Fin n → E) (e : Fin m ↪ Fin n) :
+    steinhausMoment p (x ∘ e) ≤ steinhausMoment p x := by
+  classical
+  let c : Fin n → ℂ := fun j ↦ if j ∈ Set.range e then 1 else 0
+  have hc (j : Fin n) : ‖c j‖ ≤ 1 := by unfold c; split_ifs <;> simp
+  have hext : Function.extend e (x ∘ e) 0 = fun j ↦ c j • x j := by
+    funext j
+    by_cases hj : j ∈ Set.range e
+    · obtain ⟨i, rfl⟩ := hj
+      simp [c, e.injective.extend_apply]
+    · simp only [c, ite_eq_right hj, zero_smul, Function.extend_apply' _ _ _ hj, Pi.zero_apply]
+  rw [← steinhausMoment_extend_zero p e (x ∘ e), hext]
+  exact steinhausMoment_smul_le hp c hc x
+
+/-- Suppressing one independently randomized coordinate costs no factor for `1 ≤ p`. -/
+theorem steinhausMoment_le_fin_cons {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : Fin n → E) (y : E) :
+    steinhausMoment p x ≤ steinhausMoment p (Fin.cons y x) := by
+  simpa only [Function.comp_def, Fin.coe_succEmb, Fin.cons_succ] using
+    steinhausMoment_comp_embedding_le hp (Fin.cons y x) (Fin.succEmb n)
 
 /-- Each coordinate's norm is bounded by the Steinhaus `p`-th moment for `1 ≤ p`. -/
 theorem norm_le_steinhausMoment {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : Fin n → E) (i : Fin n) :

@@ -70,11 +70,15 @@ the group algebra to the vanishing of the norm map.
   vector is `Σ_{g'} a_{g'} ρ(g g') x`.
 * `Representation.mem_annihilator_asModule_iff`: the annihilator of the module of `ρ` consists of
   the elements that act by zero.
+* `Representation.asAlgebraHom_eq_one_iff_forall_smul_eq_self`: an element acts as the identity
+  exactly when it fixes every element of the module of `ρ`.
 * `Representation.asAlgebraHom_mem_of_coeff_mem`: this action preserves membership in a
   submodule over a smaller scalar semiring when the coefficients and translates on the support
   belong to that semiring and submodule, respectively.
 * `Representation.asAlgebraHom_directSum`: the monoid algebra acts on a direct sum summand by
   summand.
+* `Representation.lift_pi_apply`: the lift of a product of representations to the monoid algebra
+  acts on a product of endomorphism algebras factor by factor.
 * `Representation.asAlgebraHom_trivial`: an element of the monoid algebra acts on the trivial
   representation as multiplication by its augmentation.
 * `Representation.trivial_asModule_smul`: the monoid algebra acts on the module of a trivial
@@ -260,6 +264,15 @@ theorem mem_annihilator_asModule_iff (ρ : Representation k G V) {a : MonoidAlge
       LinearMap.zero_apply]
   · rw [ρ.asModuleEquiv_map_smul, h, LinearMap.zero_apply, map_zero]
 
+/-- An element of the monoid algebra acts as the identity exactly when it fixes every element of the
+module of the representation. -/
+theorem asAlgebraHom_eq_one_iff_forall_smul_eq_self (ρ : Representation k G V)
+    {a : MonoidAlgebra k G} : ρ.asAlgebraHom a = 1 ↔ ∀ m : ρ.asModule, a • m = m := by
+  refine ⟨fun h m ↦ ρ.asModuleEquiv.injective ?_, fun h ↦ LinearMap.ext fun v ↦ ?_⟩
+  · rw [ρ.asModuleEquiv_map_smul, h, one_apply_eq_self]
+  · obtain ⟨m, rfl⟩ := ρ.asModuleEquiv.surjective v
+    rw [← ρ.asModuleEquiv_map_smul, h, one_apply_eq_self]
+
 /-- The translate by `g` of the action of `a` on `x` is `Σ_{g'} a_{g'} ρ(g g') x`. -/
 theorem apply_asAlgebraHom_apply (ρ : Representation k G V) (a : MonoidAlgebra k G) (g : G)
     (x : V) : ρ g (ρ.asAlgebraHom a x) = a.coeff.sum fun g' c ↦ c • ρ (g * g') x := by
@@ -285,6 +298,17 @@ theorem asAlgebraHom_directSum {ι : Type*} {W : ι → Type*} [∀ i, AddCommMo
   | zero => ext; simp
   | add r s hr hs => ext; simp [hr, hs]
   | single g t => ext; simp [asAlgebraHom_single, directSum_apply, DirectSum.smul_apply]
+
+/-- **The monoid algebra acts on a product factor by factor.** The `i`-th coordinate of the lift
+of `MonoidHom.pi σ` to `k[G]` is the action of `k[G]` through `σ i`. -/
+theorem lift_pi_apply {ι : Type*} {U : ι → Type*} [∀ i, AddCommMonoid (U i)]
+    [∀ i, Module k (U i)] (σ : ∀ i, Representation k G (U i)) (a : MonoidAlgebra k G) (i : ι) :
+    MonoidAlgebra.lift k (∀ i, Module.End k (U i)) G (MonoidHom.pi σ) a i =
+      (σ i).asAlgebraHom a := by
+  induction a using MonoidAlgebra.induction_on with
+  | of g => simp
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+  | smul r x hx => simp only [map_smul, Pi.smul_apply, hx]
 
 /-- **An equivalence of representations conjugates the action of the monoid algebra**: if
 `e : V ≃ W` is equivariant, the action of `x` on `W` is `e ∘ ρ(x) ∘ e⁻¹`. -/

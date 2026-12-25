@@ -13,9 +13,14 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Nilpotent.Basic
+public import TauCeti.Algebra.Ring.Idempotent.Units
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.LinearAlgebra.Eigenspace.KernelChain
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.Projection.IdealSMul
 
 /-!
 # Idempotent endomorphisms and idempotents in a finrank-one ring
@@ -29,7 +34,9 @@ Idempotents intertwined by the maps of an exact sequence `N → M → P` cut out
 ranges and an exact sequence of kernels: the range (respectively kernel) of the idempotent on `M`
 meets the kernel of `M → P` exactly in the image of the range (respectively kernel) of the
 idempotent on `N`. This is how a natural projector, such as Hida's ordinary projector, is shown to
-be an exact functor.
+be an exact functor. Since a surjection intertwining two endomorphisms identifies a quotient of
+the first range with the second (`LinearMap.quotEquivOfComp`), reducing the range of an idempotent
+modulo an ideal `J` gives the range of the induced endomorphism modulo `J`.
 
 Two idempotent endomorphisms `e` and `f` such that `f e f - f` and `e f e - e` are nilpotent have
 isomorphic ranges: `e` maps the range of `f` bijectively onto the range of `e`. This holds, for
@@ -43,6 +50,11 @@ Two idempotent endomorphisms of a finite-dimensional vector space whose ranges h
 dimension are conjugate (`Module.End.exists_linearEquiv_semiconjBy_of_isIdempotentElem`): a basis
 adapted to the decomposition of the space as range plus kernel of one is carried to such a basis
 for the other.
+
+For an idempotent endomorphism `p` of a vector space, other than `0` and `1`, the automorphisms that
+are a nonzero scalar `t` on the range and the identity on the kernel form a torus of the general
+linear group (`IsIdempotentElem.torus`) that meets the centre only in the identity: for `t ≠ 1`
+such an automorphism does not commute with the transvections from the kernel to the range.
 
 The generalized `0`-eigenspace of an idempotent endomorphism is its kernel, since `f ^ 2 = f`. So
 the dimension of the kernel of an idempotent of a finite-dimensional vector space is the
@@ -59,13 +71,20 @@ applied to endomorphism rings.
 
 ## Main results
 
+* `IsIdempotentElem.ker_sub`: two idempotents agree precisely on the sum of their common
+  range and their common kernel.
 * `IsIdempotentElem.disjoint_range_of_mul_eq_zero`: if `P` is idempotent and `P * Q = 0`, the
   ranges of `P` and `Q` meet only in `0`.
 * `IsIdempotentElem.range_add_of_mul_eq_zero`: if `P` and `Q` are idempotent with `Q * P = 0` and
   `P * Q = 0`, the range of `P + Q` is the sum of their ranges.
+* `IsIdempotentElem.torus_mem_center_iff`: for an idempotent endomorphism other than `0` and `1`,
+  only the identity of its torus is central.
 * `LinearMap.IsIdempotentElem.map_range_of_exact`, `LinearMap.IsIdempotentElem.map_ker_of_exact`,
   `LinearMap.IsIdempotentElem.map_ker_of_surjective`: exactness of the ranges and of the kernels of
   idempotents intertwined along an exact sequence.
+* `LinearMap.IsIdempotentElem.quotSMulTopEquiv`: for an idempotent `e` and an ideal `J`, reduction
+  modulo `J` identifies `range e ⧸ J • range e` with the range of the induced endomorphism of
+  `M ⧸ J • M`.
 * `LinearMap.IsIdempotentElem.bijOn_range_of_isNilpotent`: if `e` and `f` are idempotent with
   `f e f - f` and `e f e - e` nilpotent, `e` is a bijection from `range f` onto `range e`.
 * `LinearMap.IsIdempotentElem.rangeRestrict_coe`,
@@ -90,6 +109,23 @@ applied to endomorphism rings.
 public section
 
 namespace IsIdempotentElem
+
+open LinearMap in
+/-- The kernel of the difference of two idempotents is the sum of the intersections of
+their ranges and their kernels. The idempotents need not commute. -/
+theorem ker_sub {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    {P Q : Module.End R M} (hP : IsIdempotentElem P) (hQ : IsIdempotentElem Q) :
+    ker (P - Q) = (range P ⊓ range Q) ⊔ (ker P ⊓ ker Q) := by
+  ext x
+  rw [mem_ker, LinearMap.sub_apply, sub_eq_zero, Submodule.mem_sup]
+  constructor
+  · intro h
+    refine ⟨P x, ⟨mem_range_self P x, ⟨x, h.symm⟩⟩, x - P x, ?_, add_sub_cancel _ _⟩
+    rw [hP.ker_eq_range, hQ.ker_eq_range]
+    exact ⟨⟨x, rfl⟩, ⟨x, congrArg (x - ·) h.symm⟩⟩
+  · rintro ⟨a, ⟨haP, haQ⟩, b, ⟨hbP, hbQ⟩, rfl⟩
+    rw [map_add, map_add, hP.mem_range_iff.mp haP, hQ.mem_range_iff.mp haQ,
+      mem_ker.mp hbP, mem_ker.mp hbQ]
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {P Q : Module.End R M}
 
@@ -120,6 +156,34 @@ theorem range_add_of_mul_eq_zero (hP : IsIdempotentElem P) (hQ : IsIdempotentEle
     have h₁ : Q (Q v) = Q v := congr($hQ v)
     have h₂ : P (Q v) = 0 := congr($hPQ v)
     simp [h₁, h₂]
+
+open LinearMap Subgroup in
+/-- If the idempotent endomorphism `p` of a vector space is neither zero nor the identity, then only
+the identity of its torus is central: the other elements do not commute with a transvection from the
+kernel to the range. -/
+theorem torus_mem_center_iff {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+    {p : Module.End k V} (hp : IsIdempotentElem p) (h0 : p ≠ 0) (h1 : p ≠ 1) {t : kˣ} :
+    hp.torus t ∈ center (Module.End k V)ˣ ↔ t = 1 := by
+  refine ⟨fun ht ↦ ?_, fun ht ↦ by rw [ht, map_one]; exact one_mem _⟩
+  obtain ⟨u, hu⟩ := DFunLike.ne_iff.mp h0
+  obtain ⟨v, hv⟩ := DFunLike.ne_iff.mp h1
+  have hv' : v ∉ range p := fun h ↦ hv ((LinearMap.IsIdempotentElem.mem_range_iff hp).mp h)
+  obtain ⟨f, hfv, hf⟩ := Submodule.exists_le_ker_of_notMem hv'
+  have hfp (x : V) : f (p x) = 0 := mem_ker.mp (hf (mem_range_self p x))
+  have hpp : p (p u) = p u :=
+    (LinearMap.IsIdempotentElem.mem_range_iff hp).mp (mem_range_self p u)
+  let τ := GeneralLinearGroup.ofLinearEquiv (LinearEquiv.transvection (hfp u))
+  have hτ (x : V) : τ.val x = x + f x • p u := by
+    rw [GeneralLinearGroup.coe_ofLinearEquiv, LinearEquiv.transvection.apply]
+  have h : τ.val ((hp.torus t).val v) = (hp.torus t).val (τ.val v) := by
+    simpa only [Units.val_mul, mul_apply_eq_comp] using
+      LinearMap.congr_fun (congrArg Units.val (mem_center_iff.mp ht τ)) v
+  simp only [hτ, val_torus, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply,
+    one_apply_eq_self, map_add, map_smul, map_sub, hfp, hpp, smul_zero, sub_zero, zero_add] at h
+  have key : ((t : k) - 1) • f v • p u = 0 := by
+    rw [← sub_eq_zero.mpr h.symm]
+    module
+  exact Units.ext (sub_eq_zero.mp ((smul_eq_zero.mp key).resolve_right (smul_ne_zero hfv hu)))
 
 end IsIdempotentElem
 
@@ -159,8 +223,7 @@ theorem map_range_of_exact (he : IsIdempotentElem e) (hfg : Function.Exact f g)
   refine le_antisymm (le_inf ?_ ?_) fun x ⟨hxg, hxe⟩ ↦ ?_
   · rintro _ ⟨y, -, rfl⟩
     exact hfg.apply_apply_eq_zero y
-  · rw [← range_comp, ← hf]
-    exact range_comp_le_range _ _
+  · exact Submodule.map_le_iff_le_comap.2 (range_le_comap_range_of_comp_eq hf.symm)
   · obtain ⟨y, rfl⟩ := (hfg x).mp hxg
     exact ⟨e' y, mem_range_self e' y,
       (LinearMap.congr_fun hf y).symm.trans ((mem_range_iff he).mp hxe)⟩
@@ -181,8 +244,7 @@ theorem map_ker_of_exact (he' : IsIdempotentElem e') (hfg : Function.Exact f g)
   refine le_antisymm (le_inf ?_ ?_) fun x ⟨hxg, hxe⟩ ↦ ?_
   · rintro _ ⟨y, -, rfl⟩
     exact hfg.apply_apply_eq_zero y
-  · rw [Submodule.map_le_iff_le_comap, ← ker_comp, hf]
-    exact ker_le_ker_comp _ _
+  · exact Submodule.map_le_iff_le_comap.2 fun _ ↦ map_mem_ker_of_comp_eq f hf.symm
   · obtain ⟨y, rfl⟩ := (hfg x).mp hxg
     have hy : e (f y) = f (e' y) := LinearMap.congr_fun hf y
     refine ⟨y - e' y, ?_, ?_⟩
@@ -193,16 +255,47 @@ theorem map_ker_of_exact (he' : IsIdempotentElem e') (hfg : Function.Exact f g)
 `P` maps the kernel of `e` onto the kernel of `e''`. -/
 theorem map_ker_of_surjective (he : IsIdempotentElem e) (hg : Function.Surjective g)
     (h : e'' ∘ₗ g = g ∘ₗ e) : (ker e).map g = ker e'' := by
-  refine le_antisymm ?_ fun z hz ↦ ?_
-  · rw [Submodule.map_le_iff_le_comap, ← ker_comp, h]
-    exact ker_le_ker_comp _ _
-  · obtain ⟨y, rfl⟩ := hg z
-    have hy : e'' (g y) = g (e y) := LinearMap.congr_fun h y
-    refine ⟨y - e y, ?_, ?_⟩
-    · simpa [sub_eq_zero] using (LinearMap.congr_fun he.eq y).symm
-    · simp [← hy, mem_ker.mp hz]
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun _ ↦ map_mem_ker_of_comp_eq g h.symm)
+    fun z hz ↦ ?_
+  obtain ⟨y, rfl⟩ := hg z
+  have hy : e'' (g y) = g (e y) := LinearMap.congr_fun h y
+  refine ⟨y - e y, ?_, ?_⟩
+  · simpa [sub_eq_zero] using (LinearMap.congr_fun he.eq y).symm
+  · simp [← hy, mem_ker.mp hz]
 
 end AddCommGroup
+
+end LinearMap.IsIdempotentElem
+
+namespace LinearMap.IsIdempotentElem
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {e : Module.End R M}
+  {J : Ideal R} {e'' : Module.End R (M ⧸ (J • ⊤ : Submodule R M))}
+
+/-- **Reduction of the range of an idempotent modulo an ideal.** Let `e` be an idempotent
+endomorphism of `M` and `J` an ideal of `R`, and let `e''` be an endomorphism of `M ⧸ J • M`
+intertwined with `e` by reduction modulo `J`. Then reduction modulo `J` identifies
+`range e ⧸ J • range e` with the range of `e''`. This is `LinearMap.quotEquivOfComp`, since the
+direct summand `range e` meets `J • M` in `J • range e`
+(`LinearMap.IsProj.smul_top_inf_eq_smul`). -/
+noncomputable def quotSMulTopEquiv (he : IsIdempotentElem e)
+    (h : e'' ∘ₗ (J • ⊤ : Submodule R M).mkQ = (J • ⊤ : Submodule R M).mkQ ∘ₗ e) :
+    (range e ⧸ (J • ⊤ : Submodule R (range e))) ≃ₗ[R] range e'' :=
+  (Submodule.quotEquivOfEq _ _ (by
+    refine Submodule.map_injective_of_injective (range e).injective_subtype ?_
+    rw [Submodule.ker_mkQ, Submodule.map_comap_subtype, Submodule.map_smul'',
+      Submodule.map_subtype_top, inf_comm, (isProj_range e he).smul_top_inf_eq_smul J])).trans
+    (quotEquivOfComp (Submodule.mkQ_surjective _) h)
+
+/-- The equivalence `LinearMap.IsIdempotentElem.quotSMulTopEquiv` sends the class of `x` in the
+range of `e` to the class of `x` modulo `J • ⊤`. -/
+@[simp]
+theorem coe_quotSMulTopEquiv_mk (he : IsIdempotentElem e)
+    (h : e'' ∘ₗ (J • ⊤ : Submodule R M).mkQ = (J • ⊤ : Submodule R M).mkQ ∘ₗ e) (x : range e) :
+    (quotSMulTopEquiv he h (Submodule.Quotient.mk x) : M ⧸ (J • ⊤ : Submodule R M)) =
+      Submodule.Quotient.mk (x : M) := by
+  rw [quotSMulTopEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    coe_quotEquivOfComp_mk, Submodule.mkQ_apply]
 
 end LinearMap.IsIdempotentElem
 

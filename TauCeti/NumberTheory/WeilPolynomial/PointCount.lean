@@ -7,7 +7,10 @@ module
 
 public import TauCeti.NumberTheory.WeilPolynomial.Power
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Normed.Ring.Multiset
+import TauCeti.Analysis.Normed.Ring.CyclicResultant
+import TauCeti.NumberTheory.WeilPolynomial.RealWeil
 
 /-!
 # Point counts determined by a Weil polynomial
@@ -38,6 +41,14 @@ polynomial of a curve of genus `g`, `n = 2 * g`.
 * `TauCeti.IsWeilPolynomial.virtualCurveCount_sub_sq_le`: the Weil bound for the curve counts.
 * `TauCeti.IsWeilPolynomial.abs_virtualAbvarCount_le`,
   `TauCeti.IsWeilPolynomial.le_abs_virtualAbvarCount`: the bounds for the abelian counts.
+* `TauCeti.IsWeilPolynomial.virtualAbvarCount_nonneg`,
+  `TauCeti.IsWeilPolynomial.virtualAbvarCount_mem_Icc`: for a symmetric Weil polynomial of genus
+  `g`, `(√q ^ r - 1) ^ (2 g) ≤ A_r ≤ (√q ^ r + 1) ^ (2 g)`.
+* `Polynomial.Monic.eq_of_one_lt_norm_of_virtualAbvarCount_eq`: monic integer polynomials whose
+  complex roots have modulus greater than `1` are equal if their abelian counts agree for all
+  `0 < r ≤ 2 ^ P.natDegree + 2 ^ Q.natDegree`.
+* `TauCeti.IsWeilPolynomial.eq_of_virtualAbvarCount_eq`: the case of two Weil `q`-polynomials
+  with `1 < q`.
 
 ## References
 
@@ -53,7 +64,7 @@ namespace TauCeti
 
 open Polynomial
 
-variable {P : ℤ[X]}
+variable {P Q : ℤ[X]}
 
 /-- The *virtual curve count* `q ^ r + 1 - ∑ αᵢ ^ r` of a monic integer polynomial `P`, where the
 `αᵢ` are the complex roots of `P` with multiplicity (`TauCeti.virtualCurveCount_eq`). The name
@@ -203,5 +214,58 @@ theorem IsWeilPolynomial.le_abs_virtualAbvarCount {q : ℕ} (hP : IsWeilPolynomi
         rw [norm_one, norm_pow, hP.norm_eq_of_mem_aroots hα]
     _ ≤ ‖α ^ r - 1‖ := abs_norm_sub_norm_le _ _
     _ = ‖1 - α ^ r‖ := norm_sub_rev _ _
+
+/-- **The abelian counts are nonnegative.** If `P` is a Weil `q`-polynomial which is
+`q`-symmetric of genus `g`, then `0 ≤ A_r` for every `r`. -/
+theorem IsWeilPolynomial.virtualAbvarCount_nonneg {q g : ℕ} {P : ℤ[X]}
+    (hP : IsWeilPolynomial q P) (hs : IsWeilSymmetric q g P) (r : ℕ) :
+    0 ≤ virtualAbvarCount hP.monic r := by
+  rw [virtualAbvarCount_def]
+  exact (hP.weilPower r).eval_one_nonneg (hs.weilPower hP.monic r)
+
+/-- **The bounds for the abelian counts.** If `P` is a Weil `q`-polynomial which is
+`q`-symmetric of genus `g`, then `(√q ^ r - 1) ^ (2 g) ≤ A_r ≤ (√q ^ r + 1) ^ (2 g)` for
+every `r`. -/
+theorem IsWeilPolynomial.virtualAbvarCount_mem_Icc {q g : ℕ} {P : ℤ[X]}
+    (hP : IsWeilPolynomial q P) (hs : IsWeilSymmetric q g P) (r : ℕ) :
+    (virtualAbvarCount hP.monic r : ℝ) ∈
+      Set.Icc ((Real.sqrt q ^ r - 1) ^ (2 * g)) ((Real.sqrt q ^ r + 1) ^ (2 * g)) := by
+  have h0 : (0 : ℝ) ≤ virtualAbvarCount hP.monic r :=
+    Int.cast_nonneg (hP.virtualAbvarCount_nonneg hs r)
+  rw [← hs.natDegree_eq, Set.mem_Icc]
+  have hlo := hP.le_abs_virtualAbvarCount r
+  have hhi := hP.abs_virtualAbvarCount_le r
+  rw [abs_of_nonneg h0] at hlo hhi
+  exact ⟨hlo, hhi⟩
+
+/-- Two monic integer polynomials whose complex roots all have modulus greater than `1` are equal
+if their virtual abelian-variety counts agree for all `0 < r ≤ 2 ^ P.natDegree + 2 ^ Q.natDegree`.
+In particular they are equal if the counts agree for all `0 < r`. -/
+theorem _root_.Polynomial.Monic.eq_of_one_lt_norm_of_virtualAbvarCount_eq (hP : P.Monic)
+    (hQ : Q.Monic) (hP1 : ∀ z ∈ P.aroots ℂ, 1 < ‖z‖) (hQ1 : ∀ z ∈ Q.aroots ℂ, 1 < ‖z‖)
+    (h : ∀ r, 0 < r → r ≤ 2 ^ P.natDegree + 2 ^ Q.natDegree →
+      virtualAbvarCount hP r = virtualAbvarCount hQ r) : P = Q := by
+  have hroots : P.aroots ℂ = Q.aroots ℂ :=
+    Multiset.eq_of_prod_map_one_sub_pow_eq hP1 hQ1 fun r hr hr' ↦ by
+      simp only [IsAlgClosed.card_aroots_eq_natDegree] at hr'
+      rw [← virtualAbvarCount_eq hP, ← virtualAbvarCount_eq hQ, h r hr hr']
+  apply map_injective (algebraMap ℤ ℂ) (algebraMap ℤ ℂ).injective_int
+  exact (IsAlgClosed.splits _).eq_of_roots_eq_of_leadingCoeff_eq (IsAlgClosed.splits _)
+    (by simpa only [aroots_def] using hroots) (by rw [(hP.map _).leadingCoeff,
+      (hQ.map _).leadingCoeff])
+
+/-- **The abelian counts determine a Weil polynomial.** Two Weil `q`-polynomials with `1 < q`
+are equal if their virtual abelian-variety counts agree for all
+`0 < r ≤ 2 ^ P.natDegree + 2 ^ Q.natDegree`, hence in particular if they agree for all `0 < r`. -/
+theorem IsWeilPolynomial.eq_of_virtualAbvarCount_eq {q : ℕ} (hq : 1 < q)
+    (hP : IsWeilPolynomial q P) (hQ : IsWeilPolynomial q Q)
+    (h : ∀ r, 0 < r → r ≤ 2 ^ P.natDegree + 2 ^ Q.natDegree →
+      virtualAbvarCount hP.monic r = virtualAbvarCount hQ.monic r) : P = Q := by
+  have hsqrt : 1 < Real.sqrt q := by
+    rw [Real.lt_sqrt zero_le_one, one_pow]
+    exact_mod_cast hq
+  exact hP.monic.eq_of_one_lt_norm_of_virtualAbvarCount_eq hQ.monic
+    (fun z hz ↦ hsqrt.trans_eq (hP.norm_eq_of_mem_aroots hz).symm)
+    (fun z hz ↦ hsqrt.trans_eq (hQ.norm_eq_of_mem_aroots hz).symm) h
 
 end TauCeti

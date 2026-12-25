@@ -32,6 +32,15 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
 * `ConvexCone.Salient.map`: the image of a salient convex cone under an injective linear map is
   salient.
 * `ConvexCone.Salient.prod`: a product of salient pointed cones is salient.
+* `ConvexCone.Salient.nonneg_of_smul_mem`: a nonzero element of a salient cone has no negative
+  multiple in the cone.
+* `ConvexCone.Salient.eq_of_sub_mem_of_sub_mem`: in a salient cone, `x ≤ y ≤ x` in the cone
+  order forces `y = x`.
+* `ConvexCone.Salient.le_of_sub_mem_of_sub_mem`: in a salient cone, `a • x ≤ y ≤ b • x` with `x`
+  a nonzero element of the cone forces `a ≤ b`.
+* `PointedCone.map_comap_eq_of_le_range`: mapping a preimage recovers a cone in the range.
+* `PointedCone.map_le_map_iff_of_injective`: injective maps reflect cone inclusions.
+* `PointedCone.map_comap_span_subtype`: inclusion of the span recovers the original cone.
 * `PointedCone.salient_hull_singleton`: the cone hull of a single vector is salient.
 * `PointedCone.apply_nonneg_of_mem_hull`: a linear functional nonnegative on a set is nonnegative
   on its cone hull.
@@ -43,6 +52,8 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
 * `PointedCone.finrank_span_coe_eq_zero_iff`: in a finite-dimensional space, a pointed cone
   spans a zero-dimensional subspace exactly when it is the zero cone.
 * `PointedCone.finrank_span_coe_hull_singleton`: the cone hull of a nonzero vector spans a line.
+* `PointedCone.ne_bot_of_finrank_span_coe_ne_zero`: a pointed cone whose span has nonzero
+  dimension is not the zero cone.
 * `PointedCone.finrank_span_coe_prod_bot` and `PointedCone.finrank_span_coe_bot_prod`:
   multiplying a pointed cone by the zero cone leaves the dimension of the span of the cone
   unchanged.
@@ -79,9 +90,65 @@ theorem prod [IsOrderedRing R] {σ : PointedCone R V} {τ : PointedCone R V'}
   · exact hτ y hy (fun h ↦ hne (by simp [h])) hny
   · exact hσ x hx hx0 hnx
 
+/-- In a salient convex cone over a linearly ordered field, a nonzero element `x` has no negative
+multiple in the cone: if `s • x` lies in the cone, then `0 ≤ s`. -/
+theorem nonneg_of_smul_mem {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Module 𝕜 V] {C : ConvexCone 𝕜 V} (hC : C.Salient) {x : V} (hx : x ∈ C) (hx₀ : x ≠ 0)
+    {s : 𝕜} (hs : s • x ∈ C) : 0 ≤ s := by
+  by_contra! hneg
+  refine hC _ hs (smul_ne_zero hneg.ne hx₀) ?_
+  rw [← neg_smul]
+  exact C.smul_mem (neg_pos.2 hneg) hx
+
+/-- In a salient convex cone, if `y - x` and `x - y` both lie in the cone, then `y = x`: the order
+defined by the cone is antisymmetric. -/
+theorem eq_of_sub_mem_of_sub_mem {C : ConvexCone R V} (hC : C.Salient) {x y : V}
+    (h₁ : y - x ∈ C) (h₂ : x - y ∈ C) : y = x := by
+  by_contra hne
+  exact hC _ h₁ (sub_ne_zero.2 hne) (by rwa [neg_sub])
+
+/-- In a salient convex cone over a linearly ordered field, if `x` is a nonzero element of the
+cone and `y - a • x` and `b • x - y` lie in the cone, then `a ≤ b`: the lower constant of a
+comparison `a • x ≤ y ≤ b • x` never exceeds the upper one. -/
+theorem le_of_sub_mem_of_sub_mem {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Module 𝕜 V] {C : ConvexCone 𝕜 V} (hC : C.Salient) {x y : V} (hx : x ∈ C) (hx₀ : x ≠ 0)
+    {a b : 𝕜} (h₁ : y - a • x ∈ C) (h₂ : b • x - y ∈ C) : a ≤ b := by
+  have h : (b - a) • x ∈ C := by
+    convert C.add_mem h₁ h₂ using 1
+    rw [sub_smul]
+    abel
+  exact sub_nonneg.1 (hC.nonneg_of_smul_mem hx hx₀ h)
+
 end ConvexCone.Salient
 
 namespace PointedCone
+
+section Map
+
+variable {R V W : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+  [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W] {f : V →ₗ[R] W}
+
+/-- Mapping the preimage of a cone recovers it when it lies in the range. -/
+theorem map_comap_eq_of_le_range {C : PointedCone R W} (h : (C : Set W) ⊆ LinearMap.range f) :
+    (C.comap f).map f = C := by
+  -- Cone images and preimages use the restriction to nonnegative scalars,
+  -- which has the same range as a set.
+  exact Submodule.map_comap_eq_of_le (f := f.restrictScalars (Nonneg R)) (p := C) h
+
+/-- An injective linear map preserves and reflects inclusion of pointed cones. -/
+theorem map_le_map_iff_of_injective (hf : Function.Injective f) {C D : PointedCone R V} :
+    C.map f ≤ D.map f ↔ C ≤ D := by
+  -- Both cone images are submodule images for the restriction to nonnegative scalars.
+  exact Submodule.map_le_map_iff_of_injective (f := f.restrictScalars (Nonneg R)) hf C D
+
+/-- Including a cone from its own span recovers the original cone. -/
+@[simp]
+theorem map_comap_span_subtype (C : PointedCone R V) :
+    (C.comap (Submodule.span R (C : Set V)).subtype).map
+      (Submodule.span R (C : Set V)).subtype = C :=
+  map_comap_eq_of_le_range fun x hx ↦ ⟨⟨x, Submodule.subset_span hx⟩, rfl⟩
+
+end Map
 
 section HullSalient
 
@@ -206,6 +273,20 @@ theorem finrank_span_coe_hull_singleton {x : V} (hx : x ≠ 0) :
   rw [Submodule.span_span_of_tower (Nonneg R) R, finrank_span_singleton hx]
 
 end HullSpan
+
+section NeBot
+
+variable {R V : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R] [Nontrivial R]
+  [AddCommMonoid V] [Module R V]
+
+/-- A pointed cone whose linear span has nonzero dimension is not the zero cone. -/
+theorem ne_bot_of_finrank_span_coe_ne_zero {C : PointedCone R V}
+    (h : Module.finrank R (Submodule.span R (C : Set V)) ≠ 0) : C ≠ ⊥ := by
+  rintro rfl
+  rw [Submodule.bot_coe, Submodule.span_zero_singleton] at h
+  exact h Module.finrank_zero_of_subsingleton
+
+end NeBot
 
 section Prod
 

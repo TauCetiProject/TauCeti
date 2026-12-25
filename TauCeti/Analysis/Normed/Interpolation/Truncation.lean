@@ -463,8 +463,8 @@ theorem kMethodENorm_lpToLebesgueSum_le_two_mul_kMethodConst [Fact (1 ≤ p)] (h
     rw [kMethodConst_top (Ioo_subset_Icc_self hθ), mul_one]
     refine (kMethodENorm_le_eLpNorm_of_le fun t ht =>
       rpow_neg_mul_kFunctional_le hθ h₀ h₁ hp₁ hp f hN ht).trans_eq ?_
-    have hμ : multHaar ≠ 0 := fun h0 => by simpa [h0] using multHaar_Icc_one_exp_one
-    rw [eLpNorm_exponent_top aestronglyMeasurable_const, eLpNormEssSup_const _ hμ,
+    rw [eLpNorm_exponent_top aestronglyMeasurable_const,
+      eLpNormEssSup_const _ (NeZero.ne multHaar),
       Real.eNorm_eq_ofReal (by positivity), ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat,
       ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top f)]
   -- For finite `q`, take the `q`-th root of the bound on the `K`-method integral.

@@ -14,7 +14,22 @@ public import Mathlib.CategoryTheory.Adjunction.Basic
 
 An exact pairing in a monoidal category induces an adjunction between the corresponding
 left-action functors on any acted-on category. Its unit and counit are the acted-on
-coevaluation and evaluation, with the action unitors and associators.
+coevaluation and evaluation, with the action unitors and associators. The counit formula and the
+injectivity of the inverse adjunction equivalence give a criterion for equality of maps
+into the action of the right adjoint.
+
+If an object `Z` has a right (left) dual, its action functor is therefore a right (left) adjoint
+(`MonoidalLeftAction.isRightAdjoint_actionLeft`,
+`MonoidalLeftAction.isLeftAdjoint_actionLeft`), as for the regular action in
+`TauCeti.isRightAdjoint_tensorLeft` and `TauCeti.isLeftAdjoint_tensorLeft`. So over
+a rigid monoidal category every action functor preserves all limits and colimits, and the action
+is exact in the module variable.
+
+## References
+
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
+  Proposition 7.1.6 (the adjunction of `Z* ⊙ -` and `Z ⊙ -` over a rigid category) and
+  Exercise 7.3.2 (exactness of the action in the module variable).
 -/
 
 public section
@@ -35,9 +50,21 @@ variable (X Y : C) [ExactPairing X Y]
 noncomputable def actionPairingUnit (m : M) : m ⟶ X ⊙ₗ Y ⊙ₗ m :=
   (λₗ m).inv ≫ η_ X Y ⊵ₗ m ≫ (αₗ X Y m).hom
 
+/-- The acted-on coevaluation is the composite of the inverse action unitor, the coevaluation
+acting on the object, and the action associator. -/
+@[reassoc] theorem actionPairingUnit_def (m : M) :
+    actionPairingUnit X Y m = (λₗ m).inv ≫ η_ X Y ⊵ₗ m ≫ (αₗ X Y m).hom := by
+  rw [actionPairingUnit]
+
 /-- The counit of the adjunction induced by an exact pairing acting on a category. -/
 noncomputable def actionPairingCounit (m : M) : Y ⊙ₗ X ⊙ₗ m ⟶ m :=
   (αₗ Y X m).inv ≫ ε_ X Y ⊵ₗ m ≫ (λₗ m).hom
+
+/-- The acted-on evaluation is the composite of the inverse action associator,
+the evaluation acting on the object, and the action unitor. -/
+@[reassoc] theorem actionPairingCounit_def (m : M) :
+    actionPairingCounit X Y m = (αₗ Y X m).inv ≫ ε_ X Y ⊵ₗ m ≫ (λₗ m).hom := by
+  rw [actionPairingCounit]
 
 /-- The unit and counit induced by an exact pairing satisfy the right triangle. -/
 theorem actionPairing_right_triangle (m : M) :
@@ -98,6 +125,20 @@ noncomputable def actionLeftAdjunction : actionLeft M Y ⊣ actionLeft M X where
   simp only [actionLeftAdjunction]
   rfl
 
+/-- Two morphisms `f g : a ⟶ X ⊙ₗ m` are equal if they are equal after acting by `Y` and
+composing with `actionPairingCounit X Y m`. -/
+lemma eq_of_actionHomRight_comp_actionPairingCounit_eq {a m : M} {f g : a ⟶ X ⊙ₗ m}
+    (h : Y ⊴ₗ f ≫ actionPairingCounit X Y m = Y ⊴ₗ g ≫ actionPairingCounit X Y m) :
+    f = g := by
+  -- The hom-equivalence is applied to an arbitrary arrow so both sides of the goal
+  -- can be rewritten without unfolding the action functor at each occurrence.
+  have key (k : a ⟶ (actionLeft M X).obj m) :
+      ((actionLeftAdjunction (M := M) X Y).homEquiv a m).symm k =
+        (actionLeft M Y).map k ≫ actionPairingCounit X Y m := by
+    rw [Adjunction.homEquiv_counit, actionLeftAdjunction_counit_app]
+  apply ((actionLeftAdjunction (M := M) X Y).homEquiv a m).symm.injective
+  exact (key f).trans (h.trans (key g).symm)
+
 /-- The acted-on evaluation agrees with tensor evaluation after the action associators. -/
 @[reassoc] theorem actionPairingCounit_tensor (A : C) (m : M) :
     Y ⊴ₗ (αₗ X A m).hom ≫ actionPairingCounit X Y (A ⊙ₗ m) =
@@ -106,5 +147,23 @@ noncomputable def actionLeftAdjunction : actionLeft M Y ⊣ actionLeft M X where
   simp only [actionPairingCounit, comp_actionHomLeft, Category.assoc,
     whiskerRight_actionHomLeft, leftUnitor_actionHom, Iso.inv_hom_id_assoc]
   rw [reassoc_of% (associator_actionHom_inv_hom Y X A m)]
+
+/-! ### Exactness in the module variable
+
+Over a rigid monoidal category, each action functor `actionLeft M Z` is a left adjoint and a right
+adjoint, by the adjunctions of the exact pairings `(Z, Zᘁ)` and `(ᘁZ, Z)`. It therefore preserves
+all limits and colimits; for an abelian category `M` it is exact. -/
+
+/-- If `Z` has a right dual, the action functor of `Z` is a right adjoint: it is right adjoint to
+the action functor of `Zᘁ`. -/
+instance isRightAdjoint_actionLeft (Z : C) [HasRightDual Z] :
+    (actionLeft M Z).IsRightAdjoint :=
+  (actionLeftAdjunction (M := M) Z Zᘁ).isRightAdjoint
+
+/-- If `Z` has a left dual, the action functor of `Z` is a left adjoint: it is left adjoint to the
+action functor of `ᘁZ`. -/
+instance isLeftAdjoint_actionLeft (Z : C) [HasLeftDual Z] :
+    (actionLeft M Z).IsLeftAdjoint :=
+  (actionLeftAdjunction (M := M) (ᘁZ) Z).isLeftAdjoint
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
