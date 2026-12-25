@@ -41,7 +41,7 @@ by
 
 Since `v` oscillates by at most `∫ s in (a, b), ‖u' s‖` on `[a, b]`, Hölder's inequality gives the
 Poincaré–Wirtinger inequality `‖u - ⨍ s in (a, b), u s‖_{Lᵖ(a, b)} ≤ (b - a) ‖u'‖_{Lᵖ(a, b)}`
-for `1 ≤ p ≤ ∞` and complete `F`.
+for `1 ≤ p ≤ ∞`.
 
 For values in a real inner product space and `a ≤ b`, a continuous representative `v` on `[a, b]`
 of `u` with integrable weak derivative `u'` on `(a, b)` satisfies
