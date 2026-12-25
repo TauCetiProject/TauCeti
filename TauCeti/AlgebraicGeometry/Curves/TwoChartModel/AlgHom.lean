@@ -141,6 +141,13 @@ theorem eq_homOfAlgHom_iff (f : twoChartModel hF' hx' ⟶ twoChartModel hF hx)
   refine (functionFieldEquiv hx't).injective ?_
   simp [h, functionFieldAlgHom]
 
+/-- **Distinct `k`-embeddings induce distinct morphisms of two-chart models**: `φ` is recovered
+from `homOfAlgHom φ` as its pullback of rational functions. -/
+theorem homOfAlgHom_injective :
+    Function.Injective (homOfAlgHom hF hF' hx hx' hxt hx't) := fun φ ψ h ↦ AlgHom.ext fun z ↦ by
+  rw [← functionFieldEquiv_functionFieldMap_homOfAlgHom hF hF' hx hx' φ z]
+  exact (eq_homOfAlgHom_iff hF hF' hx hx' ψ _).mp h z
+
 /-! ### Functoriality -/
 
 variable {hF hx} in
@@ -155,6 +162,13 @@ private theorem functionFieldAlgHom_id :
 @[simp]
 theorem homOfAlgHom_id : homOfAlgHom hF hF hx hx hxt hxt (AlgHom.id k F) = 𝟙 _ := by
   rw [homOfAlgHom, functionFieldAlgHom_id, Scheme.homOfFunctionFieldAlgHom_id]
+
+/-- **Only the identity induces the identity**: `homOfAlgHom φ` is the identity of the two-chart
+model exactly when `φ` is the identity of `F`. -/
+@[simp]
+theorem homOfAlgHom_eq_id_iff (φ : F →ₐ[k] F) :
+    homOfAlgHom hF hF hx hx hxt hxt φ = 𝟙 _ ↔ φ = AlgHom.id k F := by
+  rw [← homOfAlgHom_id hF hx (hxt := hxt), (homOfAlgHom_injective hF hF hx hx).eq_iff]
 
 variable {F'' : Type u} [Field F''] [Algebra k F''] (hF'' : IsFunctionField k F'') {x'' : F''}
   (hx'' : x'' ≠ 0) {hx''t : Transcendental k x''}

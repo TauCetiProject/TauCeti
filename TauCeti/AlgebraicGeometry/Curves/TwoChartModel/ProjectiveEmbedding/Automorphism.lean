@@ -142,6 +142,42 @@ theorem homOfAlgHom_comp_toProjSymmetricAlgebra
   exact congrArg ((sectionRingProjIso hF z).inv ≫ ·)
     (Proj.map_congr (sectionRingTwistGraded_comp_gradedLift hF σ u hD) _ _)
 
+variable (hgen : ∀ n ≠ 0, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n)
+
+include hzt in
+/-- **The projective transformation of `σ` preserves the embedded model.** When the section ring
+of `D = (z)_∞` is generated in degree one and `σ • D - D = div u`, the projective transformation
+of `Proj (Sym_k L(D))` induced by `f ↦ u σ(f)` maps the image of the two-chart model onto
+itself. -/
+theorem symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra :
+    (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom ''
+        Set.range (toProjSymmetricAlgebra hF z hgen) =
+      Set.range (toProjSymmetricAlgebra hF z hgen) := by
+  have hsurj : Function.Surjective (homOfAlgHom hF hF z.ne_zero z.ne_zero hzt hzt σ.toAlgHom) := by
+    rw [← isoOfAlgEquiv_hom hF hF z.ne_zero z.ne_zero σ]
+    exact Scheme.Hom.surjective _
+  have h : ⇑(Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom ∘
+      ⇑(toProjSymmetricAlgebra hF z hgen) =
+        ⇑(toProjSymmetricAlgebra hF z hgen) ∘ ⇑(homOfAlgHom hF hF z.ne_zero z.ne_zero hzt hzt σ) :=
+    funext fun x ↦ by
+      rw [Function.comp_apply, Function.comp_apply, ← Scheme.Hom.comp_apply,
+        ← Scheme.Hom.comp_apply, homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hD hgen]
+  rw [← Set.range_comp, h, hsurj.range_comp]
+
+include hzt in
+/-- **The projective action on the embedded model is faithful.** When the section ring of
+`D = (z)_∞` is generated in degree one and `σ • D - D = div u`, the projective transformation
+of `Proj (Sym_k L(D))` induced by `f ↦ u σ(f)` restricts to the identity of the embedded
+two-chart model exactly when `σ` is the identity. No assumption on `k` is needed. -/
+theorem toProjSymmetricAlgebra_comp_symmetricAlgebraMapIso_hom_eq_self_iff :
+    toProjSymmetricAlgebra hF z hgen ≫
+        (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom =
+      toProjSymmetricAlgebra hF z hgen ↔ σ = 1 := by
+  rw [← homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hD hgen]
+  conv_lhs => rhs; rw [← Category.id_comp (toProjSymmetricAlgebra hF z hgen)]
+  rw [cancel_mono, homOfAlgHom_eq_id_iff, AlgHom.ext_iff, AlgEquiv.ext_iff]
+  simp
+
 end twoChartModel
 
 end AlgebraicGeometry

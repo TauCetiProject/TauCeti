@@ -297,4 +297,105 @@ theorem finrank_riemannRochSpace_three_nsmul_weilDifferentialDivisor (hg : 2 ≤
   rw [finrank_riemannRochSpace_nsmul_weilDifferentialDivisor hF hex hmem hω 3 (by decide) hg]
   omega
 
+/-! ### Divisors in a pluricanonical class -/
+
+/-- The twisting unit `c(σ)^n σ(s) / s` of an automorphism on a divisor `n (ω) + div s` of the
+`n`-canonical class: its divisor measures how far `σ` moves `n (ω) + div s`
+(`TauCeti.principal_pluricanonicalTwistUnit`). -/
+def pluricanonicalTwistUnit (n : ℕ) (s : Fˣ) (σ : F ≃ₐ[k] F) : Fˣ :=
+  Units.mk0 _ (weilDifferentialMultiplier_ne_zero hF hex hmem hω σ) ^ n *
+    (Units.map (σ : F →* F) s / s)
+
+/-- The twisting unit of `σ` is `c(σ)^n σ(s) / s`. -/
+@[simp]
+theorem coe_pluricanonicalTwistUnit (n : ℕ) (s : Fˣ) (σ : F ≃ₐ[k] F) :
+    (pluricanonicalTwistUnit hF hex hmem hω n s σ : F) =
+      weilDifferentialMultiplier hF hex hmem hω σ ^ n * (σ (s : F) / s) := by
+  simp [pluricanonicalTwistUnit]
+
+/-- The divisor of the twisting unit is the displacement `σ D - D` of
+`D = n (ω) + div s`. -/
+theorem principal_pluricanonicalTwistUnit (n : ℕ) (s : Fˣ) (σ : F ≃ₐ[k] F) :
+    Divisor.principal hF (pluricanonicalTwistUnit hF hex hmem hω n s σ) =
+      σ • (n • weilDifferentialDivisor hF hex hmem hω + Divisor.principal hF s) -
+        (n • weilDifferentialDivisor hF hex hmem hω + Divisor.principal hF s) := by
+  rw [pluricanonicalTwistUnit, Divisor.principal_mul, ← zpow_natCast, Divisor.principal_zpow,
+    principal_weilDifferentialMultiplier, Divisor.principal_div, Divisor.principal_smul]
+  simp only [natCast_zsmul, smul_add, smul_sub]
+  rw [smul_comm σ n]
+  abel
+
+/-- An automorphism `σ` moves a divisor `D = n (ω) + div s` of the `n`-canonical class to
+`σ D = D + div (c(σ)^n σ(s) / s)`. -/
+theorem eq_smul_sub_principal_pluricanonicalTwistUnit {D : Divisor k F} {n : ℕ} {s : Fˣ}
+    (hD : D = n • weilDifferentialDivisor hF hex hmem hω + Divisor.principal hF s)
+    (σ : F ≃ₐ[k] F) :
+    D = σ • D - Divisor.principal hF (pluricanonicalTwistUnit hF hex hmem hω n s σ) := by
+  rw [principal_pluricanonicalTwistUnit, ← hD, sub_sub_cancel]
+
+/-- The identity automorphism has twisting unit one. -/
+@[simp]
+theorem pluricanonicalTwistUnit_one (n : ℕ) (s : Fˣ) :
+    pluricanonicalTwistUnit hF hex hmem hω n s 1 = 1 := by
+  ext
+  simp
+
+/-- The twisting units form a multiplicative cocycle, like the differential multipliers. -/
+theorem pluricanonicalTwistUnit_mul (n : ℕ) (s : Fˣ) (σ τ : F ≃ₐ[k] F) :
+    pluricanonicalTwistUnit hF hex hmem hω n s (σ * τ) =
+      pluricanonicalTwistUnit hF hex hmem hω n s σ *
+        Units.map (σ : F →* F) (pluricanonicalTwistUnit hF hex hmem hω n s τ) := by
+  ext
+  have hs : σ (s : F) ≠ 0 := by simp
+  simp only [coe_pluricanonicalTwistUnit, weilDifferentialMultiplier_mul, AlgEquiv.mul_apply,
+    Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, map_mul, map_pow, map_div₀, mul_pow]
+  field_simp
+
+variable {D : Divisor k F} {n : ℕ} {s : Fˣ}
+  (hD : D = n • weilDifferentialDivisor hF hex hmem hω + Divisor.principal hF s)
+
+/-- **The automorphism group acts linearly on the sections of a pluricanonical divisor.** For a
+divisor `D = n (ω) + div s` of the `n`-canonical class, `σ` acts on `L(D)` by
+`f ↦ c(σ)^n σ(s) / s · σ(f)`, the twist of `L(D)` by `σ` and the twisting unit
+(`TauCeti.Divisor.riemannRochSpaceTwistEquiv`). Multiplication by `s` carries it to the
+action on rational `n`-canonical coefficients
+(`TauCeti.mul_coe_pluricanonicalTwist_apply`). -/
+def pluricanonicalTwist :
+    (F ≃ₐ[k] F) →* (riemannRochSpace D ≃ₗ[k] riemannRochSpace D) where
+  toFun σ := Divisor.riemannRochSpaceTwistEquiv σ hF (pluricanonicalTwistUnit hF hex hmem hω n s σ)
+    (eq_smul_sub_principal_pluricanonicalTwistUnit hF hex hmem hω hD σ)
+  map_one' := by
+    ext f
+    simp
+  map_mul' σ τ := by
+    ext f
+    simp only [mul_apply_eq_comp, Divisor.coe_riemannRochSpaceTwistEquiv_apply,
+      pluricanonicalTwistUnit_mul, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass,
+      AlgEquiv.mul_apply, map_mul]
+    ring
+
+/-- The action of `σ` on `L(n (ω) + div s)` is the twist by `σ` and its twisting unit. -/
+theorem pluricanonicalTwist_apply (σ : F ≃ₐ[k] F) :
+    pluricanonicalTwist hF hex hmem hω hD σ =
+      Divisor.riemannRochSpaceTwistEquiv σ hF (pluricanonicalTwistUnit hF hex hmem hω n s σ)
+        (eq_smul_sub_principal_pluricanonicalTwistUnit hF hex hmem hω hD σ) :=
+  (rfl)
+
+/-- On `L(n (ω) + div s)`, `σ` sends `f` to `c(σ)^n σ(s) / s · σ(f)`. -/
+@[simp]
+theorem coe_pluricanonicalTwist_apply (σ : F ≃ₐ[k] F) (f : riemannRochSpace D) :
+    (pluricanonicalTwist hF hex hmem hω hD σ f : F) =
+      weilDifferentialMultiplier hF hex hmem hω σ ^ n * (σ (s : F) / s) * σ (f : F) := by
+  rw [pluricanonicalTwist_apply, Divisor.coe_riemannRochSpaceTwistEquiv_apply,
+    coe_pluricanonicalTwistUnit]
+
+/-- Multiplication by `s`, which identifies `L(n (ω) + div s)` with `L(n (ω))`, intertwines the
+action on `L(n (ω) + div s)` with the action `g ↦ c(σ)^n σ(g)` on rational `n`-canonical
+coefficients. -/
+theorem mul_coe_pluricanonicalTwist_apply (σ : F ≃ₐ[k] F) (f : riemannRochSpace D) :
+    (s : F) * (pluricanonicalTwist hF hex hmem hω hD σ f : F) =
+      rationalPluricanonicalRepresentation hF hex hmem hω n σ ((s : F) * f) := by
+  rw [coe_pluricanonicalTwist_apply, rationalPluricanonicalRepresentation_apply, map_mul]
+  field_simp
+
 end TauCeti
