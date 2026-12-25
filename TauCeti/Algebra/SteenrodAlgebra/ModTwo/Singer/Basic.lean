@@ -43,6 +43,7 @@ suspension. The squares raise degrees as they should, and `ε` preserves them.
 * `TauCeti.SingerModule.map_exact`: the Singer construction preserves exact sequences.
 * `TauCeti.SingerModule.augmentation_map`: the augmentation is natural.
 * `TauCeti.SingerModule.augmentation_surjective`: the augmentation is surjective.
+* `TauCeti.SingerModule.map_augmentation_grading`: the augmentation is surjective in every degree.
 
 ## The proof
 
@@ -626,6 +627,15 @@ theorem augmentation_mem_of_mem_grading
   · have h := hℳ (r + 1).toNat _ _ (hv r)
     rwa [Int.toNat_of_nonneg (by lia), show d - 1 - r + (r + 1) = d by ring] at h
   · exact zero_mem _
+
+/-- If `Sq^i` raises degrees in `M` by `i`, the augmentation maps the elements of degree `d` of the
+Singer construction onto those of `M`. -/
+theorem map_augmentation_grading
+    (hℳ : ∀ (i : ℕ) (e : ℤ), ∀ a ∈ ℳ e, steenrodSq i • a ∈ ℳ (e + i)) (d : ℤ) :
+    (grading ℳ d).map (augmentation (M := M)).toAddMonoidHom = ℳ d := by
+  refine le_antisymm ?_ fun a ha ↦ ⟨single (-1) a, by simpa using ha, by simp⟩
+  rintro _ ⟨v, hv, rfl⟩
+  exact augmentation_mem_of_mem_grading hℳ hv
 
 /-- The map induced by a degree-preserving linear map preserves degrees. -/
 theorem map_mem_grading {𝒩 : ℤ → AddSubgroup N} {f : M →ₗ[ModTwoSteenrodAlgebra] N}
