@@ -18,6 +18,7 @@ import TauCeti.Combinatorics.Enumerative.Partition.DivisorSum
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Character
 
 /-!
 # The cube root of `j`
@@ -204,12 +205,19 @@ theorem isBigO_cubeRootJ_exp_atImInfty :
     ring
 
 /-- `E₄ / η⁸` is a weak form of weight zero on the principal congruence subgroup `Γ(3)`. -/
-theorem isWeakForm_cubeRootJ : IsWeakForm (CongruenceSubgroup.Gamma 3) 0 cubeRootJ where
-  mdifferentiable := mdifferentiable_cubeRootJ
-  slash_eq _ hγ := cubeRootJ_slash_zero_eq_of_mem_Gamma_three hγ
-  exists_isBigO_exp γ := ⟨2 * π / 3, by
-    rw [cubeRootJ_slash_zero]
-    exact isBigO_cubeRootJ_exp_atImInfty.const_smul_left _⟩
+theorem isWeakForm_cubeRootJ : IsWeakForm (CongruenceSubgroup.Gamma 3) 0 cubeRootJ := by
+  let : ModularFormClass (ModularForm 𝒮ℒ 4)
+      ((⊤ : Subgroup SL(2, ℤ)).map (mapGL ℝ)) 4 := by
+    rw [← MonoidHom.range_eq_map]
+    infer_instance
+  have hE : IsWeakForm ⊤ 4 ⇑E₄ := ModularFormClass.isWeakForm E₄
+  have h := isWeakForm_div_eta_zpow_two_mul (Γ := CongruenceSubgroup.Gamma 3)
+    hE.mdifferentiable (fun γ hγ ↦ by
+      rw [hE.slash_eq γ trivial, coe_etaMultiplierSqHom_zpow_apply,
+        etaMultiplier_zpow_eq_one_of_mem_Gamma (by decide) (by norm_num) hγ, one_smul])
+    hE.exists_isBigO_exp
+  change IsWeakForm _ _ (fun τ ↦ E₄ τ / η τ ^ 8)
+  simpa only [show (2 : ℤ) * 4 = 8 by decide, zpow_ofNat] using h
 
 /-- `E₄ / η⁸` is periodic under `τ ↦ τ + 3`, so it is a function of `q₃ = exp (2 π i τ / 3)`. -/
 theorem periodic_cubeRootJ_comp_ofComplex : Function.Periodic (cubeRootJ ∘ ofComplex) 3 := by

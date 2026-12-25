@@ -115,15 +115,6 @@ theorem mdifferentiable_eta_zpow (m : ℤ) :
     (Or.inl (_root_.ModularForm.eta_ne_zero τ.im_pos))).mdifferentiableAt.comp τ
     τ.mdifferentiable_coe
 
-/-- Dividing a holomorphic function on the upper half-plane by an integer power of `η`
-preserves holomorphy, since `η` has no zeros there. -/
-theorem mdifferentiable_div_eta_zpow {f : UpperHalfPlane → ℂ} (hf : MDiff f) (m : ℤ) :
-    MDiff fun τ : UpperHalfPlane ↦ f τ / η τ ^ m := by
-  have h := hf.mul (mdifferentiable_eta_zpow (-m))
-  convert h using 1
-  funext τ
-  rw [Pi.mul_apply, zpow_neg, div_eq_mul_inv]
-
 /-- **Growth of the powers of `η` at `i∞`.** For every integer `m`,
 `η(τ) ^ m = O(exp (-π m Im τ / 12))` as `Im τ → ∞`: `η(τ)` is asymptotic to `e^{2π i τ / 24}`,
 whose modulus is `exp (-π Im τ / 12)`. For negative `m` this bounds the growth of `η ^ (-m)⁻¹`,
@@ -146,16 +137,6 @@ theorem isBigO_eta_zpow_atImInfty (m : ℤ) :
     ring
   refine ((h₁.isBigO_one ℝ).mul h₂).congr (fun τ ↦ ?_) fun τ ↦ one_mul _
   rw [div_zpow, div_mul_cancel₀ _ (zpow_ne_zero _ (Complex.exp_ne_zero _))]
-
-/-- Multiplication by `η ^ m` shifts an exponential growth bound by `-π m / 12`. -/
-theorem isBigO_mul_eta_zpow_atImInfty {f : UpperHalfPlane → ℂ} {C : ℝ}
-    (hf : f =O[UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im)) (m : ℤ) :
-    (f * fun τ : UpperHalfPlane ↦ η τ ^ m) =O[UpperHalfPlane.atImInfty]
-      fun τ ↦ Real.exp ((C - π * (m : ℝ) / 12) * τ.im) := by
-  refine (hf.mul (isBigO_eta_zpow_atImInfty m)).congr_right fun τ ↦ ?_
-  rw [← Real.exp_add]
-  congr 1
-  ring
 
 /-- `η(2τ) = e^{π i τ / 12} η(τ) ∏_{n ≥ 1} (1 + qⁿ)` on the upper half-plane, where
 `q = e^{2π i τ}`. -/

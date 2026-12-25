@@ -20,17 +20,10 @@ commutative group is determined by its value at `T`, and that value is a twelfth
 (the abelianization of `SL(2, ℤ)` is `ℤ/12`), the characters `SL(2, ℤ) →* ℂˣ` are exactly the
 powers `(ε²)ʲ`, and `(ε²)ⁱ = (ε²)ʲ` exactly when `i ≡ j (mod 12)`.
 
-Multiplication by `η^{2j}` moves between the character `(ε²)ʲ` and the trivial character: since
-`η` has no zeros on the upper half-plane, `f ∣[k] γ = (ε²)ʲ(γ) f` exactly when
-`f / η^{2j}` is invariant under `γ` in weight `k - j`. As `η^{±2j}` is holomorphic and grows at
-most exponentially at `i∞`, `f / η^{2j}` is a weak form of weight `k - j` for `SL(2, ℤ)` exactly
-when `f` is holomorphic, transforms by `(ε²)ʲ` in weight `k`, and grows at most exponentially at
-`i∞`. Together with the classification, every holomorphic function that grows at most
-exponentially at `i∞` and transforms in weight `k` by some character of `SL(2, ℤ)` is `η^{2j}`
-times a level-one weak form of weight `k - j`. No parity condition on `k` and `j` is imposed:
-since `(ε²)ʲ(-1) = (-1)ʲ`, the character law at `-1` reads `(-1)ᵏ f = (-1)ʲ f`, while invariance
-of `f / η^{2j}` reads `(-1)ᵏ⁻ʲ (f / η^{2j}) = f / η^{2j}`. These are equivalent, and when
-`k - j` is odd both force `f = 0`.
+If a holomorphic weight-`k` function transforms on a subgroup by the character of `η^{2k}`,
+division by `η^{2k}` gives an invariant function of weight zero. Exponential growth of all
+weight-`k` translates then gives the cusp growth required of a weak form. This applies to
+`E₄ / η⁸` on `Γ(3)` and to weight reduction for forms on principal congruence subgroups.
 
 ## Main results
 
@@ -39,17 +32,14 @@ of `f / η^{2j}` reads `(-1)ᵏ⁻ʲ (f / η^{2j}) = f / η^{2j}`. These are equ
 * `TauCeti.ModularForm.exists_lt_twelve_etaMultiplierSqHom_pow_eq`: every character of
   `SL(2, ℤ)` with values in `ℂˣ` is `(ε²)ʲ` for some `0 ≤ j < 12`, and
   `TauCeti.ModularForm.etaMultiplierSqHom_zpow_eq_zpow_iff`: the exponent is unique modulo `12`.
-* `TauCeti.ModularForm.slash_eq_etaMultiplierSqHom_zpow_smul_iff`: `f ∣[k] γ = (ε²)ʲ(γ) f`
-  exactly when `f / η^{2j}` is invariant under `γ` in weight `k - j`.
-* `TauCeti.ModularForm.isWeakForm_div_eta_zpow_iff`: on any subgroup `Γ`, `f / η^{2j}` is a
-  weak form exactly when `f` is holomorphic, transforms on `Γ` by `(ε²)ʲ`, and all its
-  translates have exponential growth; `TauCeti.ModularForm.isWeakForm_top_div_eta_zpow_iff`
-  specializes this criterion to `SL(2, ℤ)`.
+* `TauCeti.ModularForm.isWeakForm_div_eta_zpow_two_mul`: division by `η^{2k}` gives a weight-zero
+  weak form when the weight-`k` transformation law has the character of `η^{2k}`.
 
 ## References
 
-* F. Diamond and J. Shurman, *A First Course in Modular Forms*, GTM 228, Proposition 1.2.5 and
-  §3.2, for the transformation of `η` under `S` and `T`.
+* F. Strömberg, *Computation of Maass waveforms with non-trivial multiplier systems*,
+  arXiv:math/0611146, §2.2, equations (2.3)–(2.4), for the transformation of `η` and its
+  multiplier at the translation `T`.
 -/
 
 public section
@@ -88,88 +78,34 @@ theorem etaMultiplierSqHom_zpow_eq_zpow_iff {i j : ℤ} :
   rw [zpow_eq_zpow_iff_modEq (x := etaMultiplierSqHom), orderOf_etaMultiplierSqHom,
     Nat.cast_ofNat]
 
-/-! ### Division by powers of `η²` -/
+/-! ### Reduction to weight zero -/
 
-/-- **Division by `η^{2j}` removes the character `(ε²)ʲ`.** For `γ ∈ SL(2, ℤ)`,
-`f ∣[k] γ = (ε²)ʲ(γ) f` exactly when `f / η^{2j}` is invariant under `γ` in weight `k - j`. -/
-theorem slash_eq_etaMultiplierSqHom_zpow_smul_iff {f : ℍ → ℂ} {k j : ℤ} {γ : SL(2, ℤ)} :
-    f ∣[k] γ = ((etaMultiplierSqHom ^ j) γ : ℂ) • f ↔
-      (fun τ ↦ f τ / η τ ^ (2 * j)) ∣[k - j] γ = fun τ ↦ f τ / η τ ^ (2 * j) := by
-  set g : ℍ → ℂ := fun τ ↦ f τ / η τ ^ (2 * j)
-  set h : ℍ → ℂ := fun τ ↦ η τ ^ (2 * j)
-  have hh (τ : ℍ) : h τ ≠ 0 := zpow_ne_zero _ (_root_.ModularForm.eta_ne_zero τ.im_pos)
-  have hf : f = g * h := funext fun τ ↦ (div_mul_cancel₀ _ (hh τ)).symm
-  have hc : etaMultiplier γ ^ (2 * j) ≠ 0 := zpow_ne_zero _ (etaMultiplier_ne_zero γ)
-  have hslash : f ∣[k] γ = (g ∣[k - j] γ) * (etaMultiplier γ ^ (2 * j) • h) := by
-    rw [← eta_zpow_two_mul_slash, ← ModularForm.mul_slash_SL2, sub_add_cancel, ← hf]
-  rw [hslash, coe_etaMultiplierSqHom_zpow_apply]
-  constructor
-  · intro H
+/-- Division by `η^{2k}` gives a weight-zero weak form on `Γ` when `f` is holomorphic,
+its weight-`k` slash action on `Γ` has the character of `η^{2k}`, and all its weight-`k`
+translates have at most exponential growth at `i∞`. -/
+theorem isWeakForm_div_eta_zpow_two_mul {Γ : Subgroup SL(2, ℤ)} {f : ℍ → ℂ} {k : ℤ}
+    (hf : MDiff f) (hslash : ∀ γ ∈ Γ, f ∣[k] γ = ((etaMultiplierSqHom ^ k) γ : ℂ) • f)
+    (hgrowth : ∀ γ : SL(2, ℤ), ∃ C : ℝ,
+      (f ∣[k] γ) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    IsWeakForm Γ 0 (fun τ ↦ f τ / η τ ^ (2 * k)) := by
+  refine ⟨hf.div (mdifferentiable_eta_zpow _) fun τ ↦
+    zpow_ne_zero _ (_root_.ModularForm.eta_ne_zero τ.im_pos), ?_, ?_⟩
+  · intro γ hγ
+    rw [SL_slash_zero]
     funext τ
-    have hτ := congrFun H τ
-    simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul] at hτ
-    rw [hf, Pi.mul_apply] at hτ
-    exact mul_right_cancel₀ (mul_ne_zero hc (hh τ)) (by linear_combination hτ)
-  · intro H
-    rw [H, hf, mul_smul_comm]
-
-/-- **Division by `η^{2j}` removes a character on every subgroup.** The quotient is a weak form
-of weight `k - j` on `Γ` exactly when `f` is holomorphic, transforms on `Γ` by `(ε²)ʲ` in weight
-`k`, and all of its weight-`k` translates grow at most exponentially at `i∞`. -/
-theorem isWeakForm_div_eta_zpow_iff {Γ : Subgroup SL(2, ℤ)} {f : ℍ → ℂ} {k j : ℤ} :
-    IsWeakForm Γ (k - j) (fun τ ↦ f τ / η τ ^ (2 * j)) ↔
-      MDiff f ∧
-        (∀ γ ∈ Γ, f ∣[k] γ = ((etaMultiplierSqHom ^ j) γ : ℂ) • f) ∧
-        ∀ g : SL(2, ℤ), ∃ C : ℝ,
-          (f ∣[k] g) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  have hη (τ : ℍ) : η τ ^ (2 * j) ≠ 0 :=
-    zpow_ne_zero _ (_root_.ModularForm.eta_ne_zero τ.im_pos)
-  have hf : f = (fun τ : ℍ ↦ f τ / η τ ^ (2 * j)) * fun τ : ℍ ↦ η τ ^ (2 * j) :=
-    funext fun τ ↦ (div_mul_cancel₀ _ (hη τ)).symm
-  have hslash (g : SL(2, ℤ)) :
-      f ∣[k] g = ((fun τ : ℍ ↦ f τ / η τ ^ (2 * j)) ∣[k - j] g) *
-        (etaMultiplier g ^ (2 * j) • fun τ : ℍ ↦ η τ ^ (2 * j)) := by
-    rw [← eta_zpow_two_mul_slash, ← ModularForm.mul_slash_SL2, sub_add_cancel, ← hf]
-  refine ⟨fun H ↦ ⟨?_, fun γ hγ ↦ slash_eq_etaMultiplierSqHom_zpow_smul_iff.mpr
-      (H.slash_eq γ hγ), fun g ↦ ?_⟩, fun ⟨hmd, hlaw, hgrowth⟩ ↦ ⟨?_, fun γ hγ ↦
-      slash_eq_etaMultiplierSqHom_zpow_smul_iff.mp (hlaw γ hγ), fun g ↦ ?_⟩⟩
-  · rw [hf]
-    exact H.mdifferentiable.mul (mdifferentiable_eta_zpow _)
-  · obtain ⟨C, hC⟩ := H.exists_isBigO_exp g
-    refine ⟨C - π * ((2 * j : ℤ) : ℝ) / 12, ?_⟩
-    rw [hslash g]
-    refine ((isBigO_mul_eta_zpow_atImInfty hC (2 * j)).const_mul_left
-      (etaMultiplier g ^ (2 * j))).congr (fun τ ↦ ?_) fun _ ↦ rfl
-    simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
-    ring
-  · exact mdifferentiable_div_eta_zpow hmd (2 * j)
-  · obtain ⟨C, hC⟩ := hgrowth g
-    refine ⟨C - π * ((-(2 * j) : ℤ) : ℝ) / 12, ?_⟩
-    have hc : etaMultiplier g ^ (2 * j) ≠ 0 := zpow_ne_zero _ (etaMultiplier_ne_zero g)
-    refine ((isBigO_mul_eta_zpow_atImInfty hC (-(2 * j))).const_mul_left
-      (etaMultiplier g ^ (2 * j))⁻¹).congr (fun τ ↦ ?_) fun _ ↦ rfl
-    have hs := congrFun (hslash g) τ
-    simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul] at hs ⊢
-    rw [hs, zpow_neg]
-    field_simp
-    exact mul_div_cancel_right₀ _ (hη τ)
-
-/-- **Forms with a character of `SL(2, ℤ)` are `η^{2j}` times level-one weak forms.** The quotient
-`f / η^{2j}` is a weak form of weight `k - j` for `SL(2, ℤ)` exactly when `f` is holomorphic,
-transforms by `(ε²)ʲ` in weight `k`, and grows at most exponentially at `i∞`. -/
-theorem isWeakForm_top_div_eta_zpow_iff {f : ℍ → ℂ} {k j : ℤ} :
-    IsWeakForm ⊤ (k - j) (fun τ ↦ f τ / η τ ^ (2 * j)) ↔
-      MDiff f ∧ (∀ γ : SL(2, ℤ), f ∣[k] γ = ((etaMultiplierSqHom ^ j) γ : ℂ) • f) ∧
-        ∃ C : ℝ, f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  rw [isWeakForm_div_eta_zpow_iff]
-  constructor
-  · rintro ⟨hmd, hlaw, hgrowth⟩
-    obtain ⟨C, hC⟩ := hgrowth 1
-    rw [SlashAction.slash_one] at hC
-    exact ⟨hmd, fun γ ↦ hlaw γ trivial, C, hC⟩
-  · rintro ⟨hmd, hlaw, C, hC⟩
-    refine ⟨hmd, fun γ _ ↦ hlaw γ, fun g ↦ ⟨C, ?_⟩⟩
-    rw [hlaw g]
-    exact hC.const_smul_left _
+    rw [div_eta_smul_zpow_two_mul, hslash γ hγ, coe_etaMultiplierSqHom_zpow_apply,
+      Pi.smul_apply, smul_eq_mul, mul_div_assoc,
+      inv_mul_cancel_left₀ (zpow_ne_zero _ (etaMultiplier_ne_zero γ))]
+  · intro γ
+    obtain ⟨C, hC⟩ := hgrowth γ
+    refine ⟨C + π * ((2 * k : ℤ) : ℝ) / 12, ?_⟩
+    rw [SL_slash_zero]
+    refine ((hC.mul (isBigO_eta_zpow_atImInfty (-(2 * k)))).const_mul_left
+      (etaMultiplier γ ^ (2 * k))⁻¹).congr (fun τ ↦ ?_) fun τ ↦ ?_
+    · rw [div_eta_smul_zpow_two_mul, zpow_neg, div_eq_mul_inv]
+    · rw [← Real.exp_add]
+      congr 1
+      push_cast
+      ring
 
 end TauCeti.ModularForm
