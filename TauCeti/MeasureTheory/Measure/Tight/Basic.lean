@@ -34,6 +34,8 @@ the finitely many exceptional members of a family for which a uniform tail bound
   has tight range.
 * `TauCeti.isTightMeasureSet_range_of_eventually_eq`: a family of finite measures that is equal to
   a fixed measure off finitely many indices has tight range.
+* `MeasureTheory.IsTightMeasureSet.of_map`: a set of measures is tight if its images under a map
+  that tends to infinity at infinity, such as a closed embedding, are tight.
 * `MeasureTheory.IsTightMeasureSet.exists_isCompact_forall_mem_of_dirac`,
   `TauCeti.isTightMeasureSet_range_dirac_iff`: a family of Dirac masses is tight if and only if
   their atoms lie in one compact set.
@@ -102,6 +104,23 @@ theorem isTightMeasureSet_of_finite {S : Set (Measure α)} (hS : S.Finite)
 theorem isTightMeasureSet_range_of_finite {ι : Type*} [Finite ι] (μ : ι → Measure α)
     [∀ i, IsFiniteMeasure (μ i)] : IsTightMeasureSet (range μ) :=
   isTightMeasureSet_of_finite (finite_range μ) (by rintro _ ⟨i, rfl⟩; infer_instance)
+
+omit [TopologicalSpace.IsCompletelyPseudoMetrizableSpace α] [SecondCountableTopology α]
+  [BorelSpace α] in
+/-- **Tightness is reflected by maps that tend to infinity at infinity**, for instance by closed
+embeddings (`Topology.IsClosedEmbedding.tendsto_cocompact`). If `g` is such a map, almost everywhere
+measurable for every measure of a set `S`, and the images under `g` of the measures of `S` are
+tight, then `S` is tight. -/
+theorem _root_.MeasureTheory.IsTightMeasureSet.of_map {β : Type*} [TopologicalSpace β]
+    [MeasurableSpace β] {g : α → β} {S : Set (Measure α)}
+    (hS : IsTightMeasureSet (Measure.map g '' S)) (hgm : ∀ ν ∈ S, AEMeasurable g ν)
+    (hg : Tendsto g (cocompact α) (cocompact β)) : IsTightMeasureSet S := by
+  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le] at hS ⊢
+  intro ε hε
+  obtain ⟨K, hK, hKS⟩ := hS ε hε
+  obtain ⟨K', hK', hsub⟩ := mem_cocompact.1 (hg hK.compl_mem_cocompact)
+  exact ⟨K', hK', fun ν hν ↦ (measure_mono hsub).trans <|
+    (Measure.le_map_apply (hgm ν hν) Kᶜ).trans (hKS _ (mem_image_of_mem _ hν))⟩
 
 /-- **Eventually constant families of finite measures are tight.** A family of finite measures
 that equals a fixed measure `ν` off finitely many indices has finite range, so it is tight. No

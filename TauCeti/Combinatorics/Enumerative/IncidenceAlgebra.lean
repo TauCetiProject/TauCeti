@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Atoms
+import TauCeti.Order.Atoms.Interval
 import TauCeti.Order.Interval.Finset.Basic
-import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Order invariance, converse Möbius inversion and Weisner's theorem
@@ -65,6 +65,8 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 * `IncidenceAlgebra.mu_bot_top_eq_zero_of_inf_coatoms_ne_bot`: if the meet of the coatoms of a
   finite bounded meet-semilattice is not `⊥`, then `μ(⊥, ⊤) = 0`.
 * `IncidenceAlgebra.mu_eq_zero_of_lt_of_lt`: in a linear order, `s < x < t` gives `μ(s, t) = 0`.
+* `IncidenceAlgebra.mu_linearOrder`: in a linear order, `μ(s, t)` is `1` if `s = t`, `-1` if
+  `s ⋖ t`, and `0` otherwise.
 
 ## References
 
@@ -78,7 +80,9 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache-2.0,
   <https://github.com/AxiomMath/EnumerativeCombinatorics>:
   `IncidenceAlgebra.mu_bot_top_eq_zero_of_inf_coatoms_ne_bot` generalizes its theorem of the same
-  name.
+  name. `IncidenceAlgebra.mu_linearOrder` generalizes from `ℤ` the theorem of the same name in
+  `EnumerativeCombinatorics/IncidenceAlgebra/MoebiusComputation.lean` there.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Example 3.8.1 (chains).
 -/
 
 public section
@@ -331,8 +335,7 @@ theorem le_of_mu_ne_zero_of_forall_covBy_le {s u t : L} (h : mu 𝕜 s t ≠ 0) 
   obtain ⟨A, hA, hAt⟩ := TauCeti.exists_finset_isAtom_sup_eq_of_mu_ne_zero h'
   -- An atom of `[s, t]` covers `s` in `L`, so it lies below `u`.
   have hle : ∀ a ∈ A, (a : L) ≤ u := fun a ha =>
-    hu a (Set.OrdConnected.coe_covBy_coe.2 (bot_covBy_iff.2 (hA a ha)))
-      a.property.2
+    hu a (Set.Icc.isAtom_iff.1 (hA a ha)) a.property.2
   have hsup : ((A.sup id : Set.Icc s t) : L) ≤ u :=
     Finset.sup_induction (p := fun x : Set.Icc s t => (x : L) ≤ u)
       (by rwa [Set.Icc.coe_bot]) (fun x hx y hy => by rw [Set.Icc.coe_sup]; exact sup_le hx hy)
@@ -379,5 +382,17 @@ theorem mu_eq_zero_of_lt_of_lt [LinearOrder L] [LocallyFiniteOrder L] {s x t : L
     (hxt : x < t) : mu 𝕜 s t = 0 :=
   -- The only atom `a` of `[s, t]` lies below `x`, since `x < a` contradicts `s ⋖ a`.
   mu_eq_zero_of_forall_covBy_le hsx.le hxt fun _ hsa _ => not_lt.1 fun hxa => hsa.2 hsx hxa
+
+/-- *The Möbius function of a chain*: in a locally finite linear order, `μ(s, t)` is `1` if `s = t`,
+`-1` if `t` covers `s`, and `0` otherwise. -/
+theorem mu_linearOrder [LinearOrder L] [LocallyFiniteOrder L] (s t : L) [Decidable (s ⋖ t)] :
+    mu 𝕜 s t = if s = t then 1 else if s ⋖ t then -1 else 0 := by
+  split_ifs with hst hcov
+  · rw [hst, mu_self]
+  · exact mu_eq_neg_one_of_covBy 𝕜 hcov
+  · by_cases hle : s ≤ t
+    · obtain ⟨x, hsx, hxt⟩ := (lt_of_le_of_ne hle hst).exists_lt_lt hcov
+      exact mu_eq_zero_of_lt_of_lt hsx hxt
+    · exact apply_eq_zero_of_not_le hle _
 
 end IncidenceAlgebra

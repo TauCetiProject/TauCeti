@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.AugmentationPower
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Coalgebra.Convolution.Opposite
 import TauCeti.RingTheory.Ideal.IsAugmentation
 import TauCeti.RingTheory.Ideal.Quotient.Finite
 
@@ -61,6 +62,8 @@ this is a morphism of filtered algebras.
 * `TauCeti.Bialgebra.mul_mem_distributions`: the convolution of distributions of orders at most
   `n` and `m` has order at most `n + m`; `TauCeti.Bialgebra.pow_mem_distributions`. The order
   filtration is a `SetLike.GradedMonoid`.
+* `TauCeti.Bialgebra.lie_mem_distributions`: the commutator of distributions of orders at most
+  `n` and `m` has order at most `n + m - 1`.
 * `TauCeti.Bialgebra.distributionAlgebra`: the algebra of distributions, a subalgebra of the
   convolution dual, with `TauCeti.Bialgebra.mem_distributionAlgebra_iff` and
   `TauCeti.Bialgebra.toSubmodule_distributionAlgebra`: it is the union of the order filtration.
@@ -256,6 +259,25 @@ instance distributions_gradedMonoid : SetLike.GradedMonoid (distributions R A) w
 theorem pow_mem_distributions {n : ℕ} {μ : ConvolutionDual R A} (hμ : μ ∈ distributions R A n)
     (k : ℕ) : μ ^ k ∈ distributions R A (k * n) := by
   simpa only [smul_eq_mul] using SetLike.pow_mem_graded k hμ
+
+/-- The commutator of a distribution of order at most `n` with a distribution of order at most
+`m` is a distribution of order at most `n + m - 1`: the algebra of distributions of an affine
+monoid scheme is commutative up to terms of lower order. -/
+theorem lie_mem_distributions {n m : ℕ} {μ ν : ConvolutionDual R A}
+    (hμ : μ ∈ distributions R A n) (hν : ν ∈ distributions R A m) :
+    ⁅μ, ν⁆ ∈ distributions R A (n + m - 1) := by
+  refine mem_distributions_iff.2 fun x hx ↦ ?_
+  -- the comultiplication of `x` and its opposite agree in the tensor product of the jet algebras
+  have h := map_mkₐ_comm_comul_eq_of_mem_augmentationIdeal_pow (R := R) (n := m) (m := n)
+    (Ideal.pow_le_pow_right (by omega) hx)
+  rw [← AlgHom.toLinearMap_apply, ← AlgHom.toLinearMap_apply (p := Coalgebra.comul x),
+    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq] at h
+  -- convolution in the opposite order is convolution along the opposite comultiplication, and
+  -- `ν ⊗ μ` factors through the tensor product of the jet algebras
+  rw [Ring.lie_def, WithConv.ofConv_sub, LinearMap.sub_apply, sub_eq_zero,
+    WithConv.convMul_apply_eq_mul'_map_comm_comul, LinearMap.convMul_apply,
+    ofConv_eq_distributionsEquivDual_comp ⟨μ, hμ⟩, ofConv_eq_distributionsEquivDual_comp ⟨ν, hν⟩,
+    TensorProduct.map_comp, LinearMap.comp_apply, LinearMap.comp_apply, h]
 
 variable (R A)
 

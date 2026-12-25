@@ -37,6 +37,8 @@ sequences (hence `ObjectProperty.IsClosedClass`) and invariance under `TotalExt`
   `isClosedClass_lerayHirsch_bijective` and `lerayHirsch_bijective_iff_of_bijective`:
   two-out-of-three, closed-class stability and invariance for the bijectivity of `lerayHirsch`
   alone, without requiring `TotalExt N L` to be finite, as needed when these groups are infinite.
+* `CategoryTheory.Abelian.TotalExt.isClosedClass_map_bijective`: for an exact functor `Φ`, the
+  objects `M` at which `TotalExt.map Φ` is bijective on `TotalExt (M, L)` form a closed class.
 * `CategoryTheory.Abelian.TotalExt.IsFiniteLerayHirsch`, `isFiniteLerayHirsch_iff`: bijectivity of
   `lerayHirsch` together with finiteness of `TotalExt N L`.
 * `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_of_shortExact_left`,
@@ -183,6 +185,26 @@ instance isClosedClass_lerayHirsch_bijective :
   prop_X₂_iff_prop_X₃ hS h₁ :=
     ⟨lerayHirsch_bijective_of_shortExact_right Φ θ hS h₁,
       lerayHirsch_bijective_of_shortExact_mid Φ θ hS h₁⟩
+
+/-- `TotalExt.map Φ` is the Leray–Hirsch map of `Φ` for the single class `1`. -/
+private lemma lerayHirsch_mk₀_id_eq (M : C) :
+    ⇑(lerayHirsch Φ (fun _ : Unit ↦ mk₀ (𝟙 (Φ.obj L))) M) =
+      ⇑(map Φ (X := M) (Y := L)) ∘ DirectSum.id _ Unit := by
+  refine funext fun x ↦ ?_
+  obtain ⟨y, rfl⟩ := (DirectSum.id (TotalExt M L) Unit).symm.surjective x
+  simp [lerayHirsch_of, comp_mk₀_id]
+
+/-- The objects `M` at which an exact functor `Φ` is bijective on `TotalExt (M, L)` form a closed
+class. -/
+instance isClosedClass_map_bijective :
+    ObjectProperty.IsClosedClass fun M ↦ Function.Bijective (map Φ (X := M) (Y := L)) := by
+  have h : (fun M ↦ Function.Bijective (map Φ (X := M) (Y := L))) =
+      fun M ↦ Function.Bijective (lerayHirsch Φ (fun _ : Unit ↦ mk₀ (𝟙 (Φ.obj L))) M) :=
+    funext fun M ↦ propext <| by
+      rw [lerayHirsch_mk₀_id_eq]
+      exact (Function.Bijective.of_comp_iff _ (DirectSum.id (TotalExt M L) Unit).bijective).symm
+  rw [h]
+  infer_instance
 
 /-- Invariance of the bijectivity of `lerayHirsch Φ θ` under a class `u : TotalExt N' N` inducing
 bijections on `TotalExt (-, L)` and `TotalExt (Φ -, F)`. -/
