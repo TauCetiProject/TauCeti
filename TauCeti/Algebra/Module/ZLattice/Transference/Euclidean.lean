@@ -37,9 +37,6 @@ of an integer for every dual vector `y` with `‖y‖² ≤ n h²`, then `‖x -
   `L` by the hyperplane orthogonal to `w`
   (`ZLattice.exists_int_abs_inner_orthogonalProjectionOnto_sub_le_of_mem_dual`), where the claim
   applies.
-
-This is the route of the Tau Ceti roadmap ArithmeticTensorPrices, section 1.2, which cites no
-published source for the quantitative statement.
 -/
 
 public section
@@ -61,10 +58,10 @@ private def TransferenceBound (V : Type*) [NormedAddCommGroup V] [InnerProductSp
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {n : ℕ} {h H : ℝ} {L : Submodule ℤ E} {x : E}
 
-/-- A vector in squared norm at most `n h²` has norm at most `H` when `H² = (n + 1) h²`. -/
-private theorem norm_le_of_sq_le (hH0 : 0 ≤ H) (hH : H ^ 2 = (n + 1) * h ^ 2) {y : ℝ}
-    (hy0 : 0 ≤ y) (hy : y ^ 2 ≤ n * h ^ 2) : y ≤ H :=
-  (pow_le_pow_iff_left₀ hy0 hH0 two_ne_zero).mp (by rw [hH]; nlinarith)
+/-- A real number with square at most `n h²` is at most `H` when `H ≥ 0` and `H² = (n + 1) h²`. -/
+private theorem le_of_sq_le_mul_sq (hH0 : 0 ≤ H) (hH : H ^ 2 = (n + 1) * h ^ 2) {y : ℝ}
+    (hy : y ^ 2 ≤ n * h ^ 2) : y ≤ H :=
+  le_of_sq_le_sq (by rw [hH]; nlinarith) hH0
 
 /-- The case of the induction step in which `L` does not span `E`. -/
 private theorem transferenceBound_of_span_ne_top (hh : 0 < h)
@@ -80,7 +77,7 @@ private theorem transferenceBound_of_span_ne_top (hh : 0 < h)
   obtain ⟨z, hz, hzB⟩ := exists_mem_norm_sub_sq_le_of_forall_dual_of_le (V := V)
     (fun v hv ↦ subset_span hv) hH0 (by norm_num) htest (B := n ^ 3 / h ^ 2) fun hV' ↦ by
       obtain ⟨z, hz, hzB⟩ := ih V hV _ _ fun y hy hyn ↦
-        hV' y hy (norm_le_of_sq_le hH0.le hH (norm_nonneg _) hyn)
+        hV' y hy (le_of_sq_le_mul_sq hH0.le hH hyn)
       exact ⟨z, hz, (le_div_iff₀ (by positivity)).mpr hzB⟩
   refine ⟨z, hz, ?_⟩
   have hsmall : (1 / 8 / H) ^ 2 * h ^ 2 ≤ 1 := by
@@ -91,10 +88,10 @@ private theorem transferenceBound_of_span_ne_top (hh : 0 < h)
     _ ≤ (n + 1) ^ 3 := by nlinarith
 
 /-- The case of the induction step in which `L` spans `E` and has no short nonzero vector. -/
-private theorem transferenceBound_of_forall_le_norm (hh : 0 < h)
+private theorem transferenceBound_of_forall_le_norm
     (ih : ∀ V : Submodule ℝ E, finrank ℝ V ≤ n → TransferenceBound V n h)
     (hE : finrank ℝ E = n + 1) (hH0 : 0 < H) (hH : H ^ 2 = (n + 1) * h ^ 2)
-    (hspan : span ℝ (L : Set E) = ⊤) (hL : ∀ v ∈ L, v ≠ 0 → 2 * finrank ℝ E ≤ h * ‖v‖)
+    (hspan : span ℝ (L : Set E) = ⊤) (hL : ∀ v ∈ L, v ≠ 0 → finrank ℝ E ≤ h * ‖v‖)
     (htest : ∀ y ∈ dual L, ‖y‖ ≤ H → ∃ k : ℤ, |⟪y, x⟫ - k| ≤ 1 / 8) :
     ∃ z ∈ L, ‖x - z‖ ^ 2 * h ^ 2 ≤ (n + 1) ^ 3 := by
   have : Fact (finrank ℝ E = n + 1) := ⟨hE⟩
@@ -105,7 +102,7 @@ private theorem transferenceBound_of_forall_le_norm (hh : 0 < h)
     rintro rfl
     simp at hwz₀
   have hhH : h ≤ H :=
-    (pow_le_pow_iff_left₀ hh.le hH0.le two_ne_zero).mp (by rw [hH]; nlinarith [sq_nonneg h])
+    le_of_sq_le_sq (by rw [hH]; nlinarith [sq_nonneg h]) hH0.le
   -- Translate `x` so that its pairing `s` with `w` is small.
   obtain ⟨z, hz, hs, hsH, htest'⟩ := exists_mem_abs_inner_sub_le_of_forall_dual hw
     (hwh.trans hhH) hz₀ hwz₀ (by norm_num) htest
@@ -115,14 +112,17 @@ private theorem transferenceBound_of_forall_le_norm (hh : 0 < h)
     fun y hy hyn ↦ by
       refine exists_int_abs_inner_orthogonalProjectionOnto_sub_le_of_mem_dual hw hz₀ hwz₀
         (R := H ^ 2) (by linarith) (fun v hv hvR ↦ htest' v hv ?_) hy ?_
-      · exact (pow_le_pow_iff_left₀ (norm_nonneg v) hH0.le two_ne_zero).mp hvR
+      · exact le_of_sq_le_sq hvR hH0.le
       · rw [hH]
         nlinarith [pow_le_pow_left₀ (norm_nonneg w) hwh 2]
   refine ⟨z + z₁, L.add_mem hz ((ZLattice.mem_comap ℝ L _).mp hz₁), ?_⟩
   have hz₁w : ⟪w, (z₁ : E)⟫ = 0 := mem_orthogonal_singleton_iff_inner_right.mp z₁.property
-  rw [← sub_sub, TauCeti.norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add
-    (𝕜 := ℝ) w, map_sub, orthogonalProjectionOnto_mem_subspace_eq_self, inner_sub_right, hz₁w,
-    sub_zero, Real.norm_eq_abs, sq_abs]
+  have hpyth : ‖x - z - z₁‖ ^ 2 =
+      ‖(ℝ ∙ w)ᗮ.orthogonalProjectionOnto (x - z) - z₁‖ ^ 2 + ⟪w, x - z⟫ ^ 2 / ‖w‖ ^ 2 := by
+    have := TauCeti.norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add
+      (𝕜 := ℝ) w (x - z - z₁)
+    simpa only [map_sub _ (x - z), orthogonalProjectionOnto_mem_subspace_eq_self,
+      inner_sub_right _ (x - z), hz₁w, sub_zero, Real.norm_eq_abs, sq_abs] using this
   -- The component along `w` has squared norm at most `1 / (16 (n + 1) h²)`.
   have hw2 : 0 < ‖w‖ ^ 2 := by positivity
   have hsw : ⟪w, x - z⟫ ^ 2 / ‖w‖ ^ 2 * h ^ 2 ≤ 1 := by
@@ -131,7 +131,7 @@ private theorem transferenceBound_of_forall_le_norm (hh : 0 < h)
       pow_le_pow_left₀ (by positivity) hsH 2
     rw [mul_pow, sq_abs, hH] at hsH'
     nlinarith [sq_nonneg ⟪w, x - z⟫, sq_nonneg h]
-  rw [add_mul]
+  rw [← sub_sub, hpyth, add_mul]
   nlinarith
 
 /-- The claim holds in every dimension at most `n`, by induction on `n`. -/
@@ -163,14 +163,14 @@ private theorem transferenceBound (n : ℕ) :
       · obtain ⟨w, hw, hw0, hwh⟩ := hshort
         have : Fact (finrank ℝ E = n + 1) := ⟨hE'⟩
         exact L.exists_mem_norm_sub_sq_mul_le_of_short_vector hw x hh.le (by rwa [mul_comm])
-          (fun y hy hyn ↦ htest' y hy (norm_le_of_sq_le hH0.le hH (norm_nonneg _) hyn))
+          (fun y hy hyn ↦ htest' y hy (le_of_sq_le_mul_sq hH0.le hH hyn))
           (ih' _ (finrank_orthogonal_span_singleton hw0).le _ _)
       · push Not at hshort
-        refine transferenceBound_of_forall_le_norm hh ih' hE' hH0 hH hspan
+        refine transferenceBound_of_forall_le_norm ih' hE' hH0 hH hspan
           (fun v hv hv0 ↦ ?_) htest'
         rw [hE']
         push_cast
-        exact (hshort v hv hv0).le
+        linarith [hshort v hv hv0]
     · exact transferenceBound_of_span_ne_top hh ih' hE' hH0 hH hspan htest'
 
 variable (L x) in
@@ -193,8 +193,8 @@ theorem exists_mem_norm_sub_le_of_forall_dual (hH : 0 < H)
     rw [div_pow, Real.sq_sqrt hn'.le]
     field_simp
   obtain ⟨z, hz, hzB⟩ := transferenceBound n E le_rfl hh L x fun y hy hyn ↦ htest y hy <|
-    (pow_le_pow_iff_left₀ (norm_nonneg y) hH.le two_ne_zero).mp (hnh ▸ hyn)
-  refine ⟨z, hz, (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp ?_⟩
+    le_of_sq_le_sq (hnh ▸ hyn) hH.le
+  refine ⟨z, hz, le_of_sq_le_sq ?_ (by positivity)⟩
   have hsq : ((n : ℝ) ^ 2 / H) ^ 2 = n ^ 3 / h ^ 2 := by
     rw [div_pow, ← hnh]
     field_simp

@@ -263,9 +263,11 @@ onto the hyperplane `(𝕜 ∙ w)ᗮ` plus `‖⟪w, v⟫‖² / ‖w‖²`, the
 the line `𝕜 ∙ w`. For `w = 0` both sides are `‖v‖²`. -/
 theorem norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add (w v : E) :
     ‖v‖ ^ 2 = ‖(𝕜 ∙ w)ᗮ.orthogonalProjectionOnto v‖ ^ 2 + ‖⟪w, v⟫_𝕜‖ ^ 2 / ‖w‖ ^ 2 := by
-  rw [Submodule.norm_sq_eq_add_norm_sq_projection v (𝕜 ∙ w), add_comm, ← Submodule.norm_coe
-    ((𝕜 ∙ w).orthogonalProjectionOnto v), ← Submodule.starProjection_apply,
-    Submodule.norm_starProjection_singleton, div_pow]
+  have hline : ‖(𝕜 ∙ w).orthogonalProjectionOnto v‖ = ‖⟪w, v⟫_𝕜‖ / ‖w‖ := by
+    simpa only [Submodule.starProjection_apply, Submodule.norm_coe] using
+      Submodule.norm_starProjection_singleton (𝕜 := 𝕜) w v
+  rw [Submodule.norm_sq_eq_add_norm_sq_projection v (𝕜 ∙ w), hline, div_pow]
+  exact add_comm _ _
 
 variable (𝕜)
 
