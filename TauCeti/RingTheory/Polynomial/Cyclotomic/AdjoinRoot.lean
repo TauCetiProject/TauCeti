@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.Lemmas
+import TauCeti.Algebra.Regular.NatCast
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # The quotient of a polynomial ring by a cyclotomic polynomial
@@ -32,6 +34,10 @@ the identity `1 - z = 2` reads `0 = 0`.
   `n`-th root of unity, hence an `n k`-th root of unity.
 * `Polynomial.subsingleton_adjoinRoot_cyclotomic_zero`: `R[X]/(Φ_0)` is the zero ring.
 * `Polynomial.root_adjoinRoot_cyclotomic_one`: the root of `Φ_1 = X - 1` in `R[X]/(Φ_1)` is `1`.
+* `Polynomial.adjoinRootCyclotomicOneEquiv`: evaluation at `1`, as an isomorphism
+  `R[X]/(Φ_n) ≃ R` for `n = 1`.
+* `Polynomial.isRegular_natCast_adjoinRoot_cyclotomic`: nonzero integers are regular in
+  `R[X]/(Φ_n)` if `R` is torsion-free.
 * `Polynomial.lift_adjoinRoot_cyclotomic_injective`: realizing `ℤ[X]/(Φ_n)` at a root of `Φ_n` in
   a domain of characteristic zero is injective.
 * `Polynomial.isDomain_adjoinRoot_cyclotomic_int`,
@@ -77,6 +83,49 @@ variable (R) in
 theorem root_adjoinRoot_cyclotomic_one : AdjoinRoot.root (cyclotomic 1 R) = 1 := by
   rw [← sub_eq_zero, ← AdjoinRoot.mk_X, ← map_one (AdjoinRoot.mk _), ← map_sub,
     AdjoinRoot.mk_eq_zero, cyclotomic_one]
+
+section CyclotomicOne
+
+variable (R) in
+/-- Evaluation at `1` is an isomorphism `R[X]/(Φ_1) ≃ R`, as `Φ_1 = X - 1`. The order is a variable
+`n` with `n = 1`, so that the isomorphism applies to the order `((1 : ℕ+) : ℕ)`. -/
+noncomputable def adjoinRootCyclotomicOneEquiv (hn : n = 1) :
+    AdjoinRoot (cyclotomic n R) ≃ₐ[R] R :=
+  .ofAlgHom (AdjoinRoot.liftAlgHom _ (Algebra.ofId R R) 1 (by simp [hn])) (Algebra.ofId _ _)
+    (AlgHom.ext fun x ↦ by simp) (AdjoinRoot.algHom_ext (by subst hn; simp))
+
+@[simp]
+theorem adjoinRootCyclotomicOneEquiv_root (hn : n = 1) :
+    adjoinRootCyclotomicOneEquiv R hn (AdjoinRoot.root _) = 1 := by
+  subst hn
+  simp
+
+/-- Evaluation at `1` commutes with a change of coefficients. -/
+@[simp]
+theorem adjoinRootCyclotomicOneEquiv_map {S : Type*} [CommRing S] (hn : n = 1) (g : R →+* S)
+    (h : cyclotomic n S ∣ (cyclotomic n R).map g) (x : AdjoinRoot (cyclotomic n R)) :
+    adjoinRootCyclotomicOneEquiv S hn (AdjoinRoot.map g _ _ h x) =
+      g (adjoinRootCyclotomicOneEquiv R hn x) := by
+  refine RingHom.congr_fun (f := (adjoinRootCyclotomicOneEquiv S hn : _ →+* S).comp
+    (AdjoinRoot.map g _ _ h)) (g := g.comp (adjoinRootCyclotomicOneEquiv R hn : _ →+* R))
+      (AdjoinRoot.ringHom_ext (RingHom.ext fun r ↦ ?_) ?_) x
+  · simp only [RingHom.comp_apply, AdjoinRoot.map_of, RingHom.coe_coe]
+    simp only [← AdjoinRoot.algebraMap_eq, AlgEquiv.commutes, Algebra.algebraMap_self,
+      RingHom.id_apply]
+  · simp
+
+end CyclotomicOne
+
+/-- If `R` is torsion-free as a `ℤ`-module, so is the free `R`-module `R[X]/(Φ_n)`: a nonzero
+integer is regular in it. -/
+theorem isRegular_natCast_adjoinRoot_cyclotomic [Module.IsTorsionFree ℤ R] {k : ℕ} (hk : k ≠ 0) :
+    IsRegular (k : AdjoinRoot (cyclotomic n R)) := by
+  have := (cyclotomic.monic n R).free_adjoinRoot
+  have : HasUniqueDiv R := .of_isTorsionFree ℤ R
+  have h := (TauCeti.isRegular_natCast_of_ne_zero (S := R) hk).left.isSMulRegular.of_flat
+    (S := AdjoinRoot (cyclotomic n R))
+  rw [map_natCast] at h
+  exact isLeftRegular_iff_isRegular.1 h
 
 /-- Realizing `ℤ[X]/(Φ_n)` at a root `μ` of `Φ_n` in a domain of characteristic zero is
 injective. -/
