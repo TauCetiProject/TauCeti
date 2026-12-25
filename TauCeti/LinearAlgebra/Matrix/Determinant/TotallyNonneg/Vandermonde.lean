@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.TotallyPos
 
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Fekete
 
 /-!
@@ -70,15 +71,14 @@ theorem isTotallyPos_pow_natAbs_sub_sq {K : Type*} [Field K] [LinearOrder K] [Is
   convert (hV.diagonal_mul (d := fun i ↦ q ^ (i : ℕ) ^ 2) fun i ↦ pow_pos hq _).mul_diagonal
     (d := fun j ↦ q ^ (j : ℕ) ^ 2) fun j ↦ pow_pos hq _ using 1
   ext i j
+  have hexp : ((i : ℤ) - j).natAbs ^ 2 + 2 * (i : ℕ) * j = (i : ℕ) ^ 2 + (j : ℕ) ^ 2 := by
+    zify
+    linear_combination sq_abs ((i : ℤ) - j)
   have h : q ^ ((i : ℤ) - j).natAbs ^ 2 * q ^ (2 * (i : ℕ) * j) =
       q ^ (i : ℕ) ^ 2 * q ^ (j : ℕ) ^ 2 := by
-    rw [← pow_add, ← pow_add]
-    congr 1
-    zify
-    rw [sq_abs]
-    ring
+    rw [← pow_add, hexp, pow_add]
   simp only [mul_diagonal, diagonal_mul, vandermonde_apply, of_apply, ← pow_mul, inv_pow]
   field_simp
-  exact h
+  linear_combination h
 
 end Matrix
