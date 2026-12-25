@@ -34,6 +34,7 @@ The fundamental theorem of Markov bases, which characterizes Markov bases by the
   `M` does not change `A x`.
 * `Matrix.IsMarkovBasis.reflTransGen`: steps of a Markov basis of `A` join any two
   `x y : ι → ℕ` with `A x = A y` in `ℕ^ι`.
+* `Matrix.IsMarkovBasis.of_forall_mem_or_neg_mem`: a superset up to sign of a Markov basis is one.
 * `Matrix.isMarkovBasis_iff_reflTransGen`: for moves in the kernel of `A`, `M` is a Markov basis
   exactly when any two `x y : ι → ℕ` with `A x = A y` are joined by steps of `M` in `ℕ^ι`.
 
@@ -95,6 +96,12 @@ theorem IsMarkovBasis.reflTransGen (h : A.IsMarkovBasis M) {x y : ι → ℕ}
   -- `x` and `y` are points of the fibre over `A x`.
   (isMarkovBasis_iff.1 h _ ⟨x, mem_vectorPartitions.mpr rfl⟩
     ⟨y, mem_vectorPartitions.mpr hxy.symm⟩).lift Subtype.val fun _ _ h => h
+
+/-- A set containing every vector of a Markov basis of `A` up to sign is a Markov basis of `A`. -/
+theorem IsMarkovBasis.of_forall_mem_or_neg_mem {N : Set (ι → ℤ)} (hN : A.IsMarkovBasis N)
+    (h : ∀ g ∈ N, g ∈ M ∨ -g ∈ M) : A.IsMarkovBasis M :=
+  isMarkovBasis_iff.2 fun b x y => Relation.ReflTransGen.mono
+    (fun _ _ huv => huv.of_forall_mem_or_neg_mem h) _ _ (isMarkovBasis_iff.1 hN b x y)
 
 /-- For moves in the kernel of `A`, a sequence of steps of `M` in `ℕ^ι` that starts at a point
 of a fibre stays in that fibre. -/
