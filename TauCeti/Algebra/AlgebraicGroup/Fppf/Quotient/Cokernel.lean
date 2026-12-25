@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Torsor
+public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Exact
 public import TauCeti.CategoryTheory.Monoidal.Grp.Cokernel
 import Mathlib.CategoryTheory.Sites.RegularEpi
 import Mathlib.CategoryTheory.Sites.CartesianClosed
@@ -44,17 +44,9 @@ variable {R : Type u} [CommRing R]
 /-- The subgroup inclusion and quotient projection form a cokernel cofork. -/
 noncomputable abbrev fppfQuotientCokernelCofork (H : _root_.CommHopfAlgCat.{u} R)
     (I : HopfIdeal R H) (hI : I.IsNormal) :
-    CokernelCofork (quotientSubgroupPointsFppfGrpInclusion H I) := by
-  refine CokernelCofork.ofπ (fppfQuotientProjection H I hI) ?_
-  apply Grp.hom_ext
-  have hw := (isPullback_fppfQuotientTorsor H I hI).w
-  have he := congrArg
-    (fun f ↦ lift (1 : (pointsFppfGroupObject (quotient H I)).X ⟶
-      (pointsFppfGroupObject H).X) (𝟙 _) ≫ f) hw
-  -- Expose the translation action so that precomposition evaluates it at `(1,n)`.
-  simp only [fppfQuotientTorsorAction_def] at he
-  simp [← Category.assoc, MonObj.comp_mul] at he
-  simpa [← Hom.one_def] using he.symm
+    CokernelCofork (pointsFppfGroupObjectMap (mkQuotient H I)) :=
+  CokernelCofork.ofπ (fppfQuotientProjection H I hI)
+    (pointsFppfGroupObjectMap_mkQuotient_comp_fppfQuotientProjection H I hI)
 
 /-- The projection of the cokernel cofork is the canonical fppf quotient projection. -/
 @[simp]
@@ -80,7 +72,7 @@ noncomputable def isColimitFppfQuotientCokernel
     have : Epi ((fppfQuotientSheaf H I hI).X ◁ q) := (tensorLeft _).map_epi q
     infer_instance
   apply Grp.isColimitCokernelCoforkOfTorsor
-    (quotientSubgroupPointsFppfGrpInclusion H I) (fppfQuotientProjection H I hI)
-  simpa only [fppfQuotientTorsorAction_def] using isPullback_fppfQuotientTorsor H I hI
+    (pointsFppfGroupObjectMap (mkQuotient H I)) (fppfQuotientProjection H I hI)
+  exact isPullback_fppfQuotientTorsor H I hI
 
 end TauCeti.CommHopfAlgCat

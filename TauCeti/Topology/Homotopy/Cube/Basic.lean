@@ -80,6 +80,13 @@ at `0` while releasing the first.
 * `TauCeti.squareBoundary`, `TauCeti.squareBoundary_eq_preimage_cubeBoundary`,
   `TauCeti.isClosed_squareBoundary`: the four sides of the unit square `I × I`, identified with
   `Cube.boundary (Fin 2)`.
+* `TauCeti.continuousOn_boundary_of_edges`: a map on `P × I²` continuous on each closed edge of
+  the square is continuous on `P × ∂I²`.
+* `TauCeti.continuousOn_boundary_of_continuous_edges`: a map on the square whose restrictions
+  `s ↦ (s, 0)`, `t ↦ (0, t)`, `t ↦ (1, t)` and `s ↦ (s, 1)` to the edges are continuous is
+  continuous on `∂I²`.
+* `TauCeti.exists_continuousOn_boundary_of_edges`: functions continuous on the four edges of the
+  square and agreeing at the corners glue to a function continuous on `∂I²`.
 * `TauCeti.Cube.update_mem_prodBoundary`: changing a coordinate of the second component of a
   boundary point of `I × I^N`, keeping its endpoint values, stays on the boundary.
 * `GenLoop.ofProd`: a map `I × I^N → X` taking the value `x` on `TauCeti.Cube.prodBoundary N`,
@@ -276,6 +283,73 @@ theorem squareBoundary_eq_preimage_cubeBoundary :
 theorem isClosed_squareBoundary : IsClosed squareBoundary :=
   squareBoundary_eq_preimage_cubeBoundary ▸
     Cube.isClosed_boundary.preimage Homeomorph.finTwoArrow.symm.continuous
+
+/-- **Continuity along the boundary, edge by edge.** A map on `P × I²`, for a parameter space `P`,
+that is continuous on each of the four closed edges `y₁ = 0`, `y₀ = 0`, `y₀ = 1` and `y₁ = 1` of
+the square is continuous on `P × ∂I²`. -/
+theorem continuousOn_boundary_of_edges {P Z : Type*} [TopologicalSpace P] [TopologicalSpace Z]
+    {g : P × (Fin 2 → I) → Z} (hB : ContinuousOn g {q | q.2 1 = 0})
+    (hL : ContinuousOn g {q | q.2 0 = 0}) (hR : ContinuousOn g {q | q.2 0 = 1})
+    (hT : ContinuousOn g {q | q.2 1 = 1}) : ContinuousOn g (Set.univ ×ˢ Cube.boundary (Fin 2)) := by
+  have hclosed (i : Fin 2) (c : I) : IsClosed {q : P × (Fin 2 → I) | q.2 i = c} :=
+    isClosed_eq (by fun_prop) continuous_const
+  have hBL := hB.union_of_isClosed hL (hclosed 1 0) (hclosed 0 0)
+  have hBLR := hBL.union_of_isClosed hR ((hclosed 1 0).union (hclosed 0 0)) (hclosed 0 1)
+  refine ContinuousOn.mono (hBLR.union_of_isClosed hT
+    (((hclosed 1 0).union (hclosed 0 0)).union (hclosed 0 1)) (hclosed 1 1)) ?_
+  rintro q ⟨-, i, hi⟩
+  fin_cases i <;> rcases hi with hi | hi <;> simp_all
+
+/-- **Continuity along the boundary from the four edge paths.** A map on the square whose
+restrictions to the bottom edge `s ↦ (s, 0)`, the left edge `t ↦ (0, t)`, the right edge
+`t ↦ (1, t)` and the top edge `s ↦ (s, 1)` are continuous is continuous on the boundary `∂I²`. -/
+theorem continuousOn_boundary_of_continuous_edges {Z : Type*} [TopologicalSpace Z]
+    {f : (Fin 2 → I) → Z} (hB : Continuous fun s ↦ f ![s, 0]) (hL : Continuous fun t ↦ f ![0, t])
+    (hR : Continuous fun t ↦ f ![1, t]) (hT : Continuous fun s ↦ f ![s, 1]) :
+    ContinuousOn f (Cube.boundary (Fin 2)) := by
+  have h0 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 0 := by fun_prop
+  have h1 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 1 := by fun_prop
+  have hy (y : Fin 2 → I) : f y = f ![y 0, y 1] :=
+    congrArg f (by ext i; fin_cases i <;> rfl)
+  have hfc := continuousOn_boundary_of_edges (P := Unit) (g := fun q ↦ f q.2)
+    ((hB.comp h0).continuousOn.congr fun q (hq : q.2 1 = 0) ↦ by simp [hy q.2, hq])
+    ((hL.comp h1).continuousOn.congr fun q (hq : q.2 0 = 0) ↦ by simp [hy q.2, hq])
+    ((hR.comp h1).continuousOn.congr fun q (hq : q.2 0 = 1) ↦ by simp [hy q.2, hq])
+    ((hT.comp h0).continuousOn.congr fun q (hq : q.2 1 = 1) ↦ by simp [hy q.2, hq])
+  exact hfc.comp (continuous_const (y := ()).prodMk continuous_id).continuousOn
+    fun y hy ↦ ⟨Set.mem_univ _, hy⟩
+
+/-- **Gluing along the edges of the square.** Functions `fB`, `fL`, `fR` and `fT` continuous on
+the bottom edge `s ↦ (s, 0)`, the left edge `t ↦ (0, t)`, the right edge `t ↦ (1, t)` and the top
+edge `s ↦ (s, 1)` of the square, agreeing at the four corners, are the restrictions of one function
+continuous on the boundary `∂I²`. -/
+theorem exists_continuousOn_boundary_of_edges {Z : Type*} [TopologicalSpace Z]
+    {fB fL fR fT : I → Z} (hB : Continuous fB) (hL : Continuous fL) (hR : Continuous fR)
+    (hT : Continuous fT) (h₀₀ : fB 0 = fL 0) (h₁₀ : fB 1 = fR 0) (h₀₁ : fL 1 = fT 0)
+    (h₁₁ : fR 1 = fT 1) :
+    ∃ f : (Fin 2 → I) → Z, ContinuousOn f (Cube.boundary (Fin 2)) ∧ (∀ s, f ![s, 0] = fB s) ∧
+      (∀ t, f ![0, t] = fL t) ∧ (∀ t, f ![1, t] = fR t) ∧ ∀ s, f ![s, 1] = fT s := by
+  classical
+  let f (y : Fin 2 → I) : Z :=
+    if y 1 = 0 then fB (y 0) else if y 0 = 0 then fL (y 1) else if y 0 = 1 then fR (y 1)
+    else fT (y 0)
+  have hfB : Set.EqOn f (fun y ↦ fB (y 0)) {y | y 1 = 0} := fun y (hy : y 1 = 0) ↦ by simp [f, hy]
+  have hfL : Set.EqOn f (fun y ↦ fL (y 1)) {y | y 0 = 0} := fun y (hy : y 0 = 0) ↦ by
+    by_cases h1 : y 1 = 0 <;> simp [f, h1, hy, h₀₀]
+  have hfR : Set.EqOn f (fun y ↦ fR (y 1)) {y | y 0 = 1} := fun y (hy : y 0 = 1) ↦ by
+    by_cases h1 : y 1 = 0 <;> simp [f, h1, hy, h₁₀]
+  have hfT : Set.EqOn f (fun y ↦ fT (y 0)) {y | y 1 = 1} := fun y (hy : y 1 = 1) ↦ by
+    by_cases h0 : y 0 = 0
+    · simp [f, hy, h0, h₀₁]
+    · by_cases h1 : y 0 = 1
+      · simp [f, hy, h1, h₁₁]
+      · simp [f, hy, h0, h1]
+  have hB' (s : I) : f ![s, 0] = fB s := hfB (by simp)
+  have hL' (t : I) : f ![0, t] = fL t := hfL (by simp)
+  have hR' (t : I) : f ![1, t] = fR t := hfR (by simp)
+  have hT' (s : I) : f ![s, 1] = fT s := hfT (by simp)
+  exact ⟨f, continuousOn_boundary_of_continuous_edges (by simpa only [hB']) (by simpa only [hL'])
+    (by simpa only [hR']) (by simpa only [hT']), hB', hL', hR', hT'⟩
 
 /-- Changing the coordinate `j` of the second component of a point on the boundary of `I × I^N`
 keeps it on the boundary, provided an endpoint value of that coordinate is left unchanged. -/

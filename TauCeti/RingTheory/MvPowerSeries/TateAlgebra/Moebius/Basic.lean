@@ -19,9 +19,9 @@ norm one (`TauCeti.IsNormMulUnit`) acts on the closed unit disc by the Möbius t
 `z ↦ (a z + b) / (c z + d)`: since `‖c‖ < 1 = ‖d‖`, the denominator `c z + d` is a unit of the
 Tate algebra `R⟨z⟩`, given by a Neumann series, and the quotient is a restricted series of Gauss
 norm at most one. Such matrices form a monoid (`TauCeti.MvPowerSeries.moebiusSubmonoid`). Over
-`ℚ_p`, or over a Banach algebra over a finite extension of `ℚ_p` through a norm-preserving
-embedding (`TauCeti.MvPowerSeries.map_mem_moebiusSubmonoid`), it contains, for `t ≥ 1`, the monoids
-`Σ₀(pᵗ)` of integral matrices with `c ≡ 0 mod pᵗ` and unit `d` that act on the coefficient
+`ℚ_p`, or over a Banach algebra over a finite extension of `ℚ_p` through a contractive
+homomorphism (`TauCeti.MvPowerSeries.map_mem_moebiusSubmonoid`), it contains, for `t ≥ 1`, the
+monoids `Σ₀(pᵗ)` of integral matrices with `c ≡ 0 mod pᵗ` and unit `d` that act on the coefficient
 modules of overconvergent automorphic forms.
 
 For a `k`-tuple of such matrices, one for each variable, the series
@@ -152,15 +152,17 @@ theorem mem_moebiusSubmonoid_iff_of_eq_one {g : Matrix (Fin 2) (Fin 2) R} (hg : 
     g ∈ moebiusSubmonoid R ↔ ‖g 0 0‖ ≤ 1 ∧ ‖g 0 1‖ ≤ 1 ∧ ‖g 1 0‖ < 1 := by
   simp [mem_moebiusSubmonoid_iff, hg, isNormMulUnit_one]
 
-/-- A norm-preserving ring homomorphism maps `moebiusSubmonoid S` into `moebiusSubmonoid R`. For
+/-- A contractive ring homomorphism maps `moebiusSubmonoid S` into `moebiusSubmonoid R`. For
 instance, the algebra map of a normed algebra with `‖1‖ = 1` over a normed field carries the
 integral matrices with small lower left and unit lower right entry into `moebiusSubmonoid R`. -/
 theorem map_mem_moebiusSubmonoid {S : Type*} [NormedRing S] [NormOneClass S] [IsUltrametricDist S]
     [HasSummableGeomSeries S] {g : Matrix (Fin 2) (Fin 2) S} (hg : g ∈ moebiusSubmonoid S)
-    (φ : S →+* R) (hφ : ∀ x, ‖φ x‖ = ‖x‖) : g.map φ ∈ moebiusSubmonoid R := by
+    (φ : S →+* R) (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) : g.map φ ∈ moebiusSubmonoid R := by
   obtain ⟨ha, hb, hc, hd, hd1⟩ := mem_moebiusSubmonoid_iff.mp hg
-  simp only [mem_moebiusSubmonoid_iff, Matrix.map_apply, hφ]
-  exact ⟨ha, hb, hc, hd.map φ.toMonoidHom hφ, hd1⟩
+  have : Nontrivial R := NormOneClass.nontrivial
+  simp only [mem_moebiusSubmonoid_iff, Matrix.map_apply]
+  exact ⟨(hφ _).trans ha, (hφ _).trans hb, (hφ _).trans_lt hc, hd.map φ.toMonoidHom hφ,
+    (hd.norm_map φ.toMonoidHom hφ).trans hd1⟩
 
 end Submonoid
 

@@ -52,7 +52,8 @@ variable {R C} in
 factors as `c [S] • s`: on a decomposition into simple objects, scale each summand. -/
 private theorem exists_comp_eq_smul (c : SimpleClasses C → R) (X : C) :
     ∃ a : X ⟶ X, ∀ (S : C) [Simple S] (s : S ⟶ X), s ≫ a = c (SimpleClasses.classOf S) • s := by
-  obtain ⟨ι, _, b, _, _, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
+  obtain ⟨ι, _, b, _, _, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
   let m := biproduct.map fun i ↦ c (SimpleClasses.classOf (b i)) • 𝟙 (b i)
   refine ⟨e.hom ≫ m ≫ e.inv, fun S _ s ↦ ?_⟩
   -- Each component `S ⟶ b i` is zero or an isomorphism, so it scales by `c [S]` either way.
@@ -80,7 +81,8 @@ variable {R C} in
 homomorphism. -/
 private def toCatCenter (c : SimpleClasses C → R) : CatCenter C := End.of
   { app := app c
-    naturality X Y f := (𝟭 C).hom_ext_of_simple fun S _ s ↦ by
+    naturality X Y f := (𝟭 C).hom_ext_of_simple
+        (IsFiniteSemisimpleCategory.isSemisimpleObject _) fun S _ s ↦ by
       dsimp only [Functor.id_map, Functor.id_obj]
       rw [← Category.assoc, comp_app, ← Category.assoc, comp_app, Linear.smul_comp] }
 
@@ -94,15 +96,19 @@ private theorem comp_toCatCenter_app (c : SimpleClasses C → R) {S X : C} [Simp
 object `S` by the scalar of its class. -/
 def simpleScalarsToCatCenter : (SimpleClasses C → R) →+* CatCenter C where
   toFun := toCatCenter
-  map_one' := CatCenter.ext _ _ fun X ↦ (𝟭 C).hom_ext_of_simple fun S _ s ↦ by
+  map_one' := CatCenter.ext _ _ fun X ↦ (𝟭 C).hom_ext_of_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) fun S _ s ↦ by
     simp [comp_toCatCenter_app]
-  map_mul' c d := CatCenter.ext _ _ fun X ↦ (𝟭 C).hom_ext_of_simple fun S _ s ↦ by
+  map_mul' c d := CatCenter.ext _ _ fun X ↦ (𝟭 C).hom_ext_of_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) fun S _ s ↦ by
     dsimp only [Functor.id_map, Functor.id_obj]
     rw [CatCenter.mul_app, ← Category.assoc, comp_toCatCenter_app c s, Linear.smul_comp,
       comp_toCatCenter_app d s, comp_toCatCenter_app, Pi.mul_apply, mul_smul]
-  map_zero' := CatCenter.ext _ _ fun X ↦ (𝟭 C).hom_ext_of_simple fun S _ s ↦ by
+  map_zero' := CatCenter.ext _ _ fun X ↦ (𝟭 C).hom_ext_of_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) fun S _ s ↦ by
     simp [comp_toCatCenter_app]
-  map_add' c d := CatCenter.ext _ _ fun X ↦ (𝟭 C).hom_ext_of_simple fun S _ s ↦ by
+  map_add' c d := CatCenter.ext _ _ fun X ↦ (𝟭 C).hom_ext_of_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) fun S _ s ↦ by
     simp [comp_toCatCenter_app, add_smul]
 
 variable {R C}
@@ -129,7 +135,8 @@ theorem _root_.CategoryTheory.CatCenter.eq_simpleScalarsToCatCenter_iff (z : Cat
     z = simpleScalarsToCatCenter R C c ↔
       ∀ (X : C) [Simple X], z.app X = c (SimpleClasses.classOf X) • 𝟙 X := by
   refine ⟨fun h X _ ↦ by simp [h], fun h ↦ ?_⟩
-  exact CatCenter.ext _ _ fun X ↦ (𝟭 C).hom_ext_of_simple fun S _ s ↦ by
+  exact CatCenter.ext _ _ fun X ↦ (𝟭 C).hom_ext_of_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) fun S _ s ↦ by
     dsimp only [Functor.id_map, Functor.id_obj]
     rw [comp_simpleScalarsToCatCenter_app, CatCenter.naturality, h,
       Linear.smul_comp, Category.id_comp]
