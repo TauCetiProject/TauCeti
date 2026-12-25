@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Height.House
 import TauCeti.Algebra.Polynomial.Card.RootSetUnion
 import TauCeti.Data.Int.Interval
 import TauCeti.NumberTheory.Height.Comparison
+import TauCeti.NumberTheory.Height.NumberField
 
 /-!
 # Counting algebraic numbers and points of bounded height
@@ -24,8 +25,10 @@ For an algebraic integer the naive height is bounded by a power of the house
 (`TauCeti.naiveHeight_le_two_mul_pow_of_house_le`), and the same counting argument, now with
 monic polynomials, bounds the number of algebraic integers of bounded degree and bounded house.
 
-These statements hold in an arbitrary field of characteristic zero, for instance `ℂ` or an algebraic
-closure of `ℚ`; no complex embedding of the ambient field is needed.
+In degree one the count covers the rationals of bounded absolute logarithmic height.
+
+The statements about algebraic numbers hold in an arbitrary field of characteristic zero, for
+instance `ℂ` or an algebraic closure of `ℚ`; no complex embedding of the ambient field is needed.
 
 In a number field `K` of degree `n` the naive height of `x` is at most `2ⁿ` times the relative
 height `Height.mulHeight₁ x` (`TauCeti.naiveHeight_le_two_pow_finrank_mul_mulHeight₁`), so the
@@ -39,6 +42,8 @@ with `C` and `N` depending only on `K` and `d` (`TauCeti.exists_ncard_setOf_mulH
 
 * `TauCeti.finite_setOf_naiveHeight_le`: the elements of degree at most `d` and naive height at
   most `B` form a finite set with at most `d (2⌊B⌋ + 1)^(d + 1)` elements.
+* `TauCeti.finite_and_ncard_setOf_absLogHeight₁_rat_le`: the rationals of absolute logarithmic
+  height at most `H` form a finite set with at most `(2⌊exp H⌋ + 1)²` elements.
 * `TauCeti.finite_setOf_isIntegral_natDegree_eq_house_le`: the algebraic integers of degree
   exactly `k` and house at most `C` form a finite set with at most `k (2⌊(2 max(C, 1))ᵏ⌋ + 1)ᵏ`
   elements.
@@ -92,6 +97,23 @@ theorem finite_setOf_naiveHeight_le (d : ℕ) (B : ℝ) :
   refine ⟨hfin.subset hsub, (Set.ncard_le_ncard hsub hfin).trans ?_⟩
   rw [mul_comm]
   exact Polynomial.ncard_biUnion_roots_natDegree_le_abs_intCoeff_le _ d _
+
+/-- **Rationals of bounded height, with a count.** The rationals of absolute logarithmic height at
+most `H` form a finite set with at most `(2⌊exp H⌋ + 1)²` elements: they are the rationals of
+degree one and naive height at most `exp H`. -/
+theorem finite_and_ncard_setOf_absLogHeight₁_rat_le (H : ℝ) :
+    {q : ℚ | NumberField.absLogHeight₁ q ≤ H}.Finite ∧
+      {q : ℚ | NumberField.absLogHeight₁ q ≤ H}.ncard ≤ (2 * ⌊Real.exp H⌋₊ + 1) ^ 2 := by
+  have hsub : {q : ℚ | NumberField.absLogHeight₁ q ≤ H} ⊆
+      {z : ℚ | IsAlgebraic ℚ z ∧ (minpoly ℚ z).natDegree ≤ 1 ∧ naiveHeight z ≤ Real.exp H} := by
+    intro q hq
+    have hq' : Height.mulHeight₁ q ≤ Real.exp H := by
+      rw [← Real.log_le_iff_le_exp (Height.mulHeight₁_pos q), ← Height.logHeight₁_eq_log_mulHeight₁]
+      simpa using (NumberField.absLogHeight₁_ratCast (F := ℚ) q).symm.trans_le hq
+    refine ⟨Algebra.IsAlgebraic.isAlgebraic q, by simp [minpoly.eq_X_sub_C'], ?_⟩
+    simpa using (naiveHeight_ratCast_eq_mulHeight₁ (F := ℚ) q).trans_le hq'
+  obtain ⟨hfin, hcard⟩ := finite_setOf_naiveHeight_le (F := ℚ) 1 (Real.exp H)
+  exact ⟨hfin.subset hsub, by simpa using (Set.ncard_le_ncard hsub hfin).trans hcard⟩
 
 /-- **Algebraic integers of exact degree and bounded house, with a count.** In a field of
 characteristic zero, the algebraic integers whose minimal polynomial has degree exactly `k` and

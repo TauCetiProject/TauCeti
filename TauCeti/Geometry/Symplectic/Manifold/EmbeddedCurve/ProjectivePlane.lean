@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Ho
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.ProjectiveLine
 public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
 import Mathlib.Topology.Compactification.OnePoint.Sphere
-import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Orientation
+import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Generator
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
 
 /-!
@@ -29,9 +29,7 @@ configuration space of `CP²`, for the actual embedded curves.
   (`TauCeti.ComplexProjectiveSpace.homologyClass_lineCurve_eq_lineHomologyClass`). On `CP²` a line
   has normal Chern number `1`, so `L · L = ±1` for every homological orientation of `CP²`
   (`TauCeti.ComplexProjectiveSpace.intersectionForm_lineHomologyClass_self_eq_one_or_eq_neg_one`).
-* **The class of a line generates `H₂(CP²; ℤ)`.** The group `H₂(CP²; ℤ)` is cyclic
-  (`TauCeti.ComplexProjectiveSpace.singularHomologyIso`), and a class of self-intersection `±1`
-  generates it, so every class is a multiple of `L`
+* **Degree.** Every class of `H₂(CP²; ℤ)` is a multiple of `L`
   (`TauCeti.ComplexProjectiveSpace.exists_eq_zsmul_lineHomologyClass`). The Fubini–Study
   form tames the complex structure, so the classes of embedded curves have positive area, and the
   class of every embedded curve is a positive multiple `d • L`
@@ -126,33 +124,6 @@ theorem intersectionForm_lineHomologyClass_self_eq_one_or_eq_neg_one
       o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = -1 := by
   obtain ⟨A, hA, -⟩ := exists_eq_map_coordinateLine (n := 1)
   simpa using intersectionForm_homologyClass_lineCurve_self_eq_one_or_eq_neg_one o hE hA
-
-/-- **The line class generates `H₂(CP²; ℤ)`.** Every class of `H₂(CP²; ℤ)` is an integral
-multiple of the line class: the group is cyclic, and the line class has self-intersection `±1`, so
-it is a generator. -/
-theorem exists_eq_zsmul_lineHomologyClass (x : secondHomology (ComplexProjectiveSpace 2)) :
-    ∃ k : ℤ, x = k • lineHomologyClass 1 := by
-  obtain ⟨o⟩ := nonempty_homologicalOrientation 2
-  have hE : finrank ℝ (Fin 2 → ℂ) = 4 := by
-    rw [finrank_real_of_complex, Module.finrank_fin_fun]
-  let e : secondHomology (ComplexProjectiveSpace 2) ≃ₗ[ℤ] ℤ :=
-    (singularHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) (n := 2) (i := 1)
-      (by norm_num)).toLinearEquiv.trans ULift.moduleEquiv
-  -- Every class is a multiple of the generator `e⁻¹ 1`.
-  have hgen (y : secondHomology (ComplexProjectiveSpace 2)) : y = e y • e.symm 1 :=
-    e.injective <| by
-      rw [map_zsmul, LinearEquiv.apply_symm_apply, zsmul_eq_mul, Int.cast_id, mul_one]
-  obtain ⟨k, hL⟩ : ∃ k : ℤ, lineHomologyClass 1 = k • e.symm 1 := ⟨_, hgen _⟩
-  -- The self-intersection `k² (g · g)` of the line class is a unit, so `k = ±1`.
-  have hunit : IsUnit (k * (k * o.intersectionForm hE rfl (e.symm 1) (e.symm 1))) := by
-    have h := intersectionForm_lineHomologyClass_self_eq_one_or_eq_neg_one o hE
-    simp only [hL, map_zsmul, LinearMap.smul_apply, zsmul_eq_mul, Int.cast_id] at h
-    rcases h with h | h <;> rw [h] <;> simp
-  have hk : k * k = 1 := by
-    rcases Int.isUnit_iff.1 (isUnit_of_mul_isUnit_left hunit) with h | h <;> rw [h] <;> norm_num
-  refine ⟨e x * k, ?_⟩
-  conv_lhs => rw [hgen x]
-  rw [hL, smul_smul, mul_assoc, hk, mul_one]
 
 /-- An additive area on `H₂(CP²; ℤ)` positive on the classes of all embedded curves, and so on
 the line class. -/

@@ -24,6 +24,10 @@ from a `G`-stable `(𝔤, K)`-submodule. For an irreducible target a nonzero map
 At each compact open level, admissibility tests the multiplicity of each `K`-type.
 The fixed space at that level may itself be infinite-dimensional.
 
+The occurrence condition is invariant under a bijective joint intertwiner of the
+candidate. A joint subquotient of a smooth ambient representation is smooth,
+even when the ambient representation fails the compact multiplicity test.
+
 ## References
 
 * A. Borel and H. Jacquet, *Automorphic forms and automorphic representations* (1979),
@@ -196,7 +200,7 @@ theorem IsIrreducible.of_surjective [Nontrivial D] (hB : B.IsIrreducible)
   have ht : B.IsStable T := hq.isStable_comap hu
   have hr : q.toLieModuleHom.range = ⊤ := (LieModuleHom.range_eq_top q.toLieModuleHom).mpr hs
   have him : T.toLieSubmodule.map q.toLieModuleHom = U.toLieSubmodule := by
-    rw [show T = U.comap q from rfl, GKSubmodule.toLieSubmodule_comap]
+    rw [GKSubmodule.toLieSubmodule_comap]
     exact LieSubmodule.map_comap_eq U.toLieSubmodule q.toLieModuleHom (by rw [hr]; exact le_top)
   have hne : T ≠ ⊥ := by
     intro he
