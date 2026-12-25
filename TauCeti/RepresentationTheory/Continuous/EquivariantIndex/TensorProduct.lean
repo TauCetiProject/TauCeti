@@ -28,7 +28,7 @@ makes the equivariant index `R(G)`-linear, the module structure by which the equ
 an elliptic operator is a homomorphism of `R(G)`-modules.
 
 Since `X` is a vector space, tensoring with it is exact, so the kernel of `1 ⊗ T` is `X ⊗ ker T`
-(`LinearMap.tensorKerEquiv`) and its cokernel is `X ⊗ coker T` (`LinearMap.lTensor.equiv`). Both
+(`LinearMap.tensorKerEquiv`) and its cokernel is `X ⊗ coker T` (`lTensor.equiv`). Both
 identifications are equivariant, and the class of a representation identified with a tensor product
 is the product of the classes (`ContRepresentation.contRepRing_of_eq_of_mul_of`).
 

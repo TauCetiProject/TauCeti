@@ -26,8 +26,6 @@ strongly continuous `σ` (`ContRepresentation.continuous_tprod_apply`).
 
 ## Main statements
 
-* `ContRepresentation.continuous_tprod_apply`: the tensor product of strongly continuous
-  representations is strongly continuous.
 * `ContIntertwiningMap.toContinuousLinearMap_lTensor` and `ContIntertwiningMap.lTensor_tmul`: the
   operator underlying `ContIntertwiningMap.lTensor σ T` is `1 ⊗ T`.
 -/
@@ -35,28 +33,6 @@ strongly continuous `σ` (`ContRepresentation.continuous_tprod_apply`).
 public section
 
 open scoped TensorProduct
-
-namespace ContRepresentation
-
-variable {𝕜 G V W : Type*} [RCLike 𝕜] [Monoid G] [TopologicalSpace G]
-  [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
-  {π : ContRepresentation 𝕜 G V} {ρ : ContRepresentation 𝕜 G W}
-
-/-- **The tensor product of strongly continuous representations is strongly continuous**: if
-`g ↦ π g v` and `g ↦ ρ g w` are continuous for all `v` and `w`, so is `g ↦ (π ⊗ ρ) g x` for every
-`x` in the algebraic tensor product. -/
-theorem continuous_tprod_apply (hπ : ∀ v, Continuous fun g ↦ π g v)
-    (hρ : ∀ w, Continuous fun g ↦ ρ g w) (x : V ⊗[𝕜] W) :
-    Continuous fun g ↦ π.tprod ρ g x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul v w =>
-    simp_rw [tprod_apply, TensorProduct.mapL_tmul]
-    exact TensorProduct.continuous_tmul.comp ((hπ v).prodMk (hρ w))
-  | add x y hx hy =>
-    simp_rw [map_add]
-    exact hx.add hy
-
-end ContRepresentation
 
 namespace ContIntertwiningMap
 
