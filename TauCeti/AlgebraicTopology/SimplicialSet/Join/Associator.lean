@@ -16,6 +16,11 @@ isomorphism `(K ⋆ L) ⋆ M ≅ K ⋆ (L ⋆ M)`, which lies over `Δ[2]` and i
 inclusions of the three factors and of the partial joins `K ⋆ L` and `L ⋆ M`. It is used to compare
 iterated slices with slices over a join.
 
+The associator also identifies the isomorphism `Δ[n] ⋆ Δ[1] ≅ Δ[n + 2]` with two successive joins
+with a final vertex. The resulting formulas for its naturality in `Δ[n]` and for its restrictions
+to the edge and to the two faces through its endpoints compute the composition triangles in the
+dg nerve.
+
 ## Main definitions
 
 * `SSet.join.associator`: the isomorphism `(K ⋆ L) ⋆ M ≅ K ⋆ (L ⋆ M)`.
@@ -33,6 +38,13 @@ iterated slices with slices over a join.
 * `SSet.join.map_associator_hom`: the associator is natural in the three factors.
 * `SSet.join.associator_hom_comp_stdSimplexIso`: for `K = L = M = Δ[0]`, the associator corresponds
   to the identity of `Δ[2]`, so it preserves the three vertices in their order.
+* `SSet.join.stdSimplexIso_one_hom_eq`: the isomorphism `Δ[n] ⋆ Δ[1] ≅ Δ[n + 2]` is the associator
+  followed by two successive joins with a final vertex.
+* `SSet.join.map_comp_stdSimplexIso_one_hom`: this isomorphism is natural in `Δ[n]`.
+* `SSet.join.inr_comp_stdSimplexIso_one_hom`: it carries the edge `Δ[1]` to the final edge.
+* `SSet.join.map_δ_one_comp_stdSimplexIso_one_hom`,
+  `SSet.join.map_δ_zero_comp_stdSimplexIso_one_hom`: it carries the joins of `Δ[n]` with the first
+  and the second endpoint of the edge to the faces opposite to the vertices `n + 2` and `n + 1`.
 
 ## References
 
@@ -219,5 +231,130 @@ theorem associator_hom_comp_stdSimplexIso :
   exact (congrArg ((associator (Δ[0] : SSet.{u}) Δ[0] Δ[0]).hom ≫ ·)
     rightTripleπ_stdSimplex_zero.symm).trans
       ((associator_hom_rightTripleπ _ _ _).trans leftTripleπ_stdSimplex_zero)
+
+open SimplexCategory
+
+-- The second inclusion into the associated form of the join with an edge.
+private theorem inr_comp_associator_inv (m : SimplexCategory) :
+    join.inr (stdSimplex.obj m) (Δ[1] : SSet.{u}) ≫ join.map (𝟙 _) (join.coneIso 0).inv ≫
+        (join.associator (stdSimplex.obj m) Δ[0] Δ[0]).inv ≫
+          join.map (join.joinVertexIso m).hom (𝟙 _) ≫
+            (join.joinVertexIso (joinVertex.obj m)).hom =
+      stdSimplex.map (joinVertex.map (joinVertexInr m)) := by
+  have h : join.map (join.inr (stdSimplex.obj m) Δ[0]) (𝟙 Δ[0]) ≫
+      join.map (join.joinVertexIso.{u} m).hom (𝟙 Δ[0]) =
+      join.map (stdSimplex.map (joinVertexInr m)) (𝟙 Δ[0]) := by
+    rw [← join.map_comp, Category.id_comp, join.inr_comp_joinVertexIso_hom]
+  simp only [join.inr_map_assoc, join.inr_associator_inv_assoc,
+    reassoc_of% h, join.map_comp_joinVertexIso_hom, join.joinVertexIso_zero]
+  exact Iso.inv_hom_id_assoc (join.coneIso 0) (stdSimplex.map (joinVertex.map (joinVertexInr m)))
+
+-- This and the next statements write the target `Δ[m.len + 2]` as
+-- `stdSimplex.obj (joinVertex.obj (joinVertex.obj m))`, which agrees with it only by unfolding.
+-- For this reason `reassoc` does not produce usable associated forms of them.
+/-- The isomorphism `Δ[n] ⋆ Δ[1] ≅ Δ[n + 2]` splits the edge, reassociates, and adjoins its two
+vertices one after the other as final vertices. -/
+theorem stdSimplexIso_one_hom_eq (m : SimplexCategory) :
+    (stdSimplexIso.{u} m.len 1).hom =
+      (join.map (𝟙 _) (join.coneIso 0).inv ≫
+        (join.associator (stdSimplex.obj m) Δ[0] Δ[0]).inv ≫
+          join.map (join.joinVertexIso m).hom (𝟙 _) ≫
+            (join.joinVertexIso (joinVertex.obj m)).hom :
+        join (stdSimplex.obj m) Δ[1] ⟶ stdSimplex.obj (joinVertex.obj (joinVertex.obj m))) := by
+  symm
+  induction m using SimplexCategory.rec with | _ n
+  apply hom_ext_stdSimplex (k := n + 2)
+  · have hl : inl (stdSimplex.obj ⦋n⦌) (Δ[1] : SSet.{u}) ≫
+        join.map (𝟙 _) (join.coneIso 0).inv ≫
+          (join.associator (stdSimplex.obj ⦋n⦌) Δ[0] Δ[0]).inv ≫
+            join.map (join.joinVertexIso ⦋n⦌).hom (𝟙 _) ≫
+              (join.joinVertexIso (joinVertex.obj ⦋n⦌)).hom =
+        stdSimplex.map (joinVertexInl ⦋n⦌ ≫ joinVertexInl (joinVertex.obj ⦋n⦌)) := by
+      simp only [inl_map_assoc, Category.id_comp, inl_associator_inv_assoc,
+        inl_comp_joinVertexIso_hom_assoc, inl_comp_joinVertexIso_hom, ← Functor.map_comp]
+    refine hl.trans ?_
+    apply yonedaEquiv.injective
+    refine stdSimplex.ext _ _ fun i ↦ ?_
+    refine (stdSimplex.yonedaEquiv_map_apply (d := n) (a := n + 2) _ i).trans ?_
+    refine Eq.trans ?_ (yonedaEquiv_inl_comp_stdSimplexIso_hom (n := n) (m := 1) i).symm
+    exact (joinVertexInl_apply (joinVertex.obj ⦋n⦌)
+      ((joinVertexInl ⦋n⦌).toOrderHom i)).trans
+        ((congrArg Fin.castSucc (joinVertexInl_apply ⦋n⦌ i)).trans (Fin.ext rfl))
+  · refine (inr_comp_associator_inv ⦋n⦌).trans ?_
+    rw [joinVertex_map_joinVertexInr]
+    apply yonedaEquiv.injective
+    refine stdSimplex.ext _ _ fun i ↦ ?_
+    refine (stdSimplex.yonedaEquiv_map_apply (d := 1) (a := n + 2) _ i).trans ?_
+    refine Eq.trans ?_ (yonedaEquiv_inr_comp_stdSimplexIso_hom (n := n) (m := 1) i).symm
+    fin_cases i
+    · exact (mkOfSucc_homToOrderHom_zero _).trans (Fin.ext rfl)
+    · exact (mkOfSucc_homToOrderHom_one _).trans (Fin.ext rfl)
+
+/-- The isomorphism `Δ[n] ⋆ Δ[1] ≅ Δ[n + 2]` is natural in the simplex to the left of the edge. -/
+theorem map_comp_stdSimplexIso_one_hom {m n : SimplexCategory} (f : m ⟶ n) :
+    (join.map (stdSimplex.map f) (𝟙 (Δ[1] : SSet.{u})) ≫ (stdSimplexIso n.len 1).hom :
+        _ ⟶ stdSimplex.obj (joinVertex.obj (joinVertex.obj n))) =
+      (stdSimplexIso m.len 1).hom ≫ stdSimplex.map (joinVertex.map (joinVertex.map f)) := by
+  rw [stdSimplexIso_one_hom_eq n]
+  -- On the right, rewrite with the middle object in the form used by `joinVertex`.
+  refine Eq.trans ?_ (congrArg
+    (fun k : _ ⟶ stdSimplex.obj (joinVertex.obj (joinVertex.obj m)) ↦
+      k ≫ stdSimplex.map (joinVertex.map (joinVertex.map f))) (stdSimplexIso_one_hom_eq m).symm)
+  have h₁ : join.map (stdSimplex.map f) (𝟙 (Δ[1] : SSet.{u})) ≫
+      join.map (𝟙 _) (join.coneIso 0).inv =
+      join.map (𝟙 _) (join.coneIso 0).inv ≫
+        join.map (stdSimplex.map f) (join.map (𝟙 Δ[0]) (𝟙 Δ[0])) := by
+    rw [join.map_id_comp_id_map, join.map_id]
+  have h₂ : join.map (join.map (stdSimplex.map f) (𝟙 Δ[0])) (𝟙 Δ[0]) ≫
+      join.map (join.joinVertexIso.{u} n).hom (𝟙 _) =
+      join.map (join.joinVertexIso m).hom (𝟙 _) ≫
+        join.map (stdSimplex.map (joinVertex.map f)) (𝟙 _) := by
+    rw [← join.map_comp, Category.id_comp, join.map_comp_joinVertexIso_hom,
+      ← join.map_comp, Category.id_comp]
+  simp only [Category.assoc, reassoc_of% h₁,
+    join.map_associator_inv_assoc, reassoc_of% h₂, join.map_comp_joinVertexIso_hom]
+
+/-- Under `Δ[n] ⋆ Δ[1] ≅ Δ[n + 2]`, the edge `Δ[1]` is the final edge. -/
+theorem inr_comp_stdSimplexIso_one_hom (m : SimplexCategory) :
+    (join.inr (stdSimplex.obj m) (Δ[1] : SSet.{u}) ≫ (stdSimplexIso m.len 1).hom :
+        _ ⟶ stdSimplex.obj (joinVertex.obj (joinVertex.obj m))) =
+      stdSimplex.map (joinVertex.map (joinVertexInr m)) := by
+  rw [stdSimplexIso_one_hom_eq]
+  exact inr_comp_associator_inv m
+
+/-- Under `Δ[n] ⋆ Δ[1] ≅ Δ[n + 2]`, the join of `Δ[n]` with the first endpoint of the edge is the
+face opposite to the last vertex. -/
+theorem map_δ_one_comp_stdSimplexIso_one_hom (m : SimplexCategory) :
+    (join.map (𝟙 (stdSimplex.obj m)) (stdSimplex.δ 1) ≫ (stdSimplexIso.{u} m.len 1).hom :
+        _ ⟶ stdSimplex.obj (joinVertex.obj (joinVertex.obj m))) =
+      (join.joinVertexIso m).hom ≫ stdSimplex.map (joinVertexInl (joinVertex.obj m)) := by
+  rw [stdSimplexIso_one_hom_eq]
+  have h : stdSimplex.δ 1 ≫ (join.coneIso.{u} 0).inv = join.inl _ _ := by
+    rw [join.coneIso_zero, join.δ_one_comp_stdSimplexIso_inv]
+  have hc : join.map (𝟙 (stdSimplex.obj m)) (stdSimplex.δ 1) ≫
+      join.map (𝟙 _) (join.coneIso.{u} 0).inv =
+      join.map (𝟙 _) (join.inl Δ[0] Δ[0]) := by
+    rw [← join.map_comp, Category.id_comp, h]
+  simp only [reassoc_of% hc, ← join.inl_associator_hom,
+    Category.assoc, Iso.hom_inv_id_assoc, join.inl_map_assoc,
+    join.inl_comp_joinVertexIso_hom]
+
+/-- Under `Δ[n] ⋆ Δ[1] ≅ Δ[n + 2]`, the join of `Δ[n]` with the second endpoint of the edge is the
+face opposite to the vertex `n + 1`. -/
+theorem map_δ_zero_comp_stdSimplexIso_one_hom (m : SimplexCategory) :
+    (join.map (𝟙 (stdSimplex.obj m)) (stdSimplex.δ 0) ≫ (stdSimplexIso.{u} m.len 1).hom :
+        _ ⟶ stdSimplex.obj (joinVertex.obj (joinVertex.obj m))) =
+      (join.joinVertexIso m).hom ≫ stdSimplex.map (joinVertex.map (joinVertexInl m)) := by
+  rw [stdSimplexIso_one_hom_eq]
+  have h₁ : join.map (𝟙 (stdSimplex.obj m)) (stdSimplex.δ 0) ≫
+      join.map (𝟙 _) (join.coneIso.{u} 0).inv =
+      join.map (𝟙 _) (join.inr Δ[0] Δ[0]) := by
+    rw [← join.map_comp, Category.id_comp, join.δ_zero_comp_coneIso_inv]
+  have h₂ : join.map (join.inl (stdSimplex.obj m) Δ[0]) (𝟙 Δ[0]) ≫
+      join.map (join.joinVertexIso.{u} m).hom (𝟙 Δ[0]) =
+      join.map (stdSimplex.map (joinVertexInl m)) (𝟙 Δ[0]) := by
+    rw [← join.map_comp, Category.id_comp, join.inl_comp_joinVertexIso_hom]
+  simp only [reassoc_of% h₁, ← join.map_inl_id_associator_hom,
+    Category.assoc, Iso.hom_inv_id_assoc, reassoc_of% h₂, join.map_comp_joinVertexIso_hom]
 
 end SSet.join
