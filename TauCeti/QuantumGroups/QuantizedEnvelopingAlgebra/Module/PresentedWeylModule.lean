@@ -473,20 +473,6 @@ variable {M : Type*} [AddCommGroup M] [Module K M]
   [Module (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D (laurentParameter K)) M] {m : M}
 
-/-- `[Kᵢ; 0 choose n] m = [⟨λ, hᵢ⟩ choose n]ᵢ m` for `m` of weight `λ`. -/
-private theorem simpleToralBinomial_smul_eq (hv : IsGenericQuantumParameter v)
-    (hm : m ∈ weightSpace D v M lam) (i : ι) (n : ℕ) :
-    simpleToralBinomial D v i n • m =
-      algebraMap ℤ[T;T⁻¹] K (gE[i, D.coweight lam i, n]) • m := by
-  have hk : k D v (D.simpleTorus i) • m =
-      (((laurentParameterUnit K ^ D.symmetrizer i) ^ D.coweight lam i : Kˣ) : K) • m := by
-    simpa [simpleK_def, D.coweight_def] using simpleK_smul_of_mem_weightSpace hm i
-  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
-    (D.coweight lam i) 0 (m := n)
-    (by simpa using quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n)
-  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, add_zero] at h
-  rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D _ hk, h, algebraMap_laurentEval_T]
-
 variable [Module ℤ[T;T⁻¹] M] [IsScalarTower ℤ[T;T⁻¹] K M]
 
 variable (D K lam) in
@@ -496,9 +482,8 @@ private noncomputable def singularSpan (m : M) : Submodule ℤ[T;T⁻¹] M :=
 
 /-- `Eⱼ^(a)` maps `Fᵢ^(n) m`, `n > ⟨λ, hᵢ⟩`, into the span of these vectors. -/
 private theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_mem_singularSpan
-    (hv : IsGenericQuantumParameter v) (hm : m ∈ weightSpace D v M lam)
-    (he : ∀ i, e D v i • m = 0) (j : ι) (a : ℕ) {i : ι} {n : ℕ} (hn : D.coweight lam i < n) :
-    dE[j, a] • dF[i, n] • m ∈ singularSpan D K lam m := by
+    (hm : m ∈ weightSpace D v M lam) (he : ∀ i, e D v i • m = 0) (j : ι) (a : ℕ) {i : ι} {n : ℕ}
+    (hn : D.coweight lam i < n) : dE[j, a] • dF[i, n] • m ∈ singularSpan D K lam m := by
   obtain _ | a := a
   · rw [quantumDividedPower_zero, one_smul]
     exact Submodule.subset_span ⟨i, n, hn, rfl⟩
@@ -509,11 +494,13 @@ private theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_mem_singul
         smul_comm (e D v j ^ (a + 1)), e_pow_smul_f_pow_smul_eq_zero j (he j) hna, smul_zero,
         smul_zero]
       exact zero_mem _
+    by_cases hq : quantumFactorial (v ^ D.symmetrizer j) n = 0
+    · rw [quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero hq, zero_smul, smul_zero]
+      exact zero_mem _
     obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le' hna
     rw [quantumDividedPower_e_smul_quantumDividedPower_f_add_smul j
-        (val_laurentParameterUnit K) hm (he j)
-        (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos j)) _),
-      ← algebraMap_laurentEval_T, algebraMap_smul, ← D.coweight_def]
+        (val_laurentParameterUnit K) hm (he j) hq, ← algebraMap_laurentEval_T,
+      algebraMap_smul, ← D.coweight_def]
     by_cases h : D.coweight lam j < p
     · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, p, h, rfl⟩)
     · -- Here `0 ≤ ⟨λ, hⱼ⟩ - p < a + 1`, so the coefficient is zero.
@@ -528,9 +515,8 @@ private theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_mem_singul
 variable [IsScalarTower ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
 
 /-- `U_A⁰ U_A⁺` preserves the span of the `Fᵢ^(n) m`, `n > ⟨λ, hᵢ⟩`. -/
-private theorem smul_mem_singularSpan (hv : IsGenericQuantumParameter v)
-    (hm : m ∈ weightSpace D v M lam) (he : ∀ i, e D v i • m = 0) {z : U}
-    (hz : z ∈ Subalgebra.toSubmodule (integralFormTorus D K) *
+private theorem smul_mem_singularSpan (hm : m ∈ weightSpace D v M lam) (he : ∀ i, e D v i • m = 0)
+    {z : U} (hz : z ∈ Subalgebra.toSubmodule (integralFormTorus D K) *
       Subalgebra.toSubmodule (integralFormPositive D K)) {x : M}
     (hx : x ∈ singularSpan D K lam m) : z • x ∈ singularSpan D K lam m := by
   refine Submodule.smul_mem_of_mem_adjoin _ (fun g hg => ?_)
@@ -547,10 +533,12 @@ private theorem smul_mem_singularSpan (hv : IsGenericQuantumParameter v)
   · rw [hw y, ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
     exact Submodule.smul_mem _ _ hF
   · dsimp only
-    rw [toralBinomial_smul_of_k_smul_zpow D (hw y) c (quantumFactorial_ne_zero hv r),
-      algebraMap_smul]
+    by_cases hr : quantumFactorial v r = 0
+    · rw [toralBinomial_eq_zero_of_quantumFactorial_eq_zero D v hr, zero_smul]
+      exact zero_mem _
+    rw [toralBinomial_smul_of_k_smul_zpow D (hw y) c hr, algebraMap_smul]
     exact Submodule.smul_mem _ _ hF
-  · exact quantumDividedPower_e_smul_quantumDividedPower_f_smul_mem_singularSpan hv hm he j a hn
+  · exact quantumDividedPower_e_smul_quantumDividedPower_f_smul_mem_singularSpan hm he j a hn
 
 /-- The `A`-linear map `U → M`, `u ↦ u m`. -/
 private noncomputable def evalAt (m : M) : U →ₗ[ℤ[T;T⁻¹]] M :=
@@ -583,7 +571,7 @@ private theorem smul_mem_map_presentedWeylKernel_of_mem_singularSpan
   rw [toSubmodule_integralForm_eq_mul hv, mul_assoc, Submodule.mul_le]
   intro y hy z hz
   rw [Submodule.mem_comap, evalAt_apply, mul_smul]
-  exact hneg hy (smul_mem_singularSpan hv hm he hz hx)
+  exact hneg hy (smul_mem_singularSpan hm he hz hx)
 
 /-- `presentedWeylKernel D K lam • m` is stable under `U_A`. -/
 private theorem smul_mem_map_presentedWeylKernel (hv : IsGenericQuantumParameter v)
@@ -620,7 +608,12 @@ private theorem smul_mem_map_presentedWeylKernel_of_mem_span (hv : IsGenericQuan
     · rw [mem_weightSpace.mp hm, ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
     · rw [toralBinomial_smul_of_k_smul_zpow D (mem_weightSpace.mp hm y) c
         (quantumFactorial_ne_zero hv n), algebraMap_smul]
-    · rw [simpleToralBinomial_smul_eq hv hm, algebraMap_smul]
+    · -- the value of a Laurent polynomial at `T^(dᵢ)`, written in two ways
+      rw [simpleToralBinomial_smul_of_mem_weightSpace hm i
+          (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n), ← D.coweight_def,
+        algebraMap_eq_laurentEval_laurentParameter, ← AlgHom.comp_apply,
+        laurentEval_comp_mapDomainAlgHom_mulRight, zpow_natCast, ← algebraMap_laurentEval_T,
+        algebraMap_smul]
     · refine ⟨_, mul_quantumDividedPower_f_mem_presentedWeylKernel (one_mem _) hn, ?_⟩
       rw [one_mul, evalAt_apply]
   induction hx using Submodule.span_induction with

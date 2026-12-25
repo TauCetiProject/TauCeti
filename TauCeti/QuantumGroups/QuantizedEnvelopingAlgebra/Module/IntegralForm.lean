@@ -16,6 +16,8 @@ Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q` with weight spaces
 
 * `[K_y; c choose m]` acts on a vector of weight `μ` by the Laurent Gaussian
   `[⟨μ, y⟩ + c choose m]_v`, when `[m]_v! ≠ 0` (`toralBinomial_smul_of_mem_weightSpace`);
+* `[Kᵢ; 0 choose n]` acts on a vector of weight `μ` by `[⟨μ, hᵢ⟩ choose n]_(vᵢ)`, `vᵢ = v^(dᵢ)`,
+  when `[n]_(vᵢ)! ≠ 0` (`simpleToralBinomial_smul_of_mem_weightSpace`);
 * `[K_(d y); c choose m]` in the parameter `v^d` acts on a weight vector by a scalar from `A`
   (`exists_toralBinomial_pow_smul_eq`), and so does `[Kᵢ; c choose m]` in the parameter `vᵢ`
   (`exists_toralBinomial_simpleTorus_smul_eq`);
@@ -68,6 +70,25 @@ theorem toralBinomial_smul_of_mem_weightSpace {mu : X} {w : M} (hw : w ∈ weigh
     toralBinomial D v v y c m • w =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial (D.pairing mu y + c) m) • w :=
   toralBinomial_smul_of_k_smul_zpow (D := D) (mem_weightSpace.mp hw y) c hm
+
+/-- `[Kᵢ; 0 choose n]` acts on `M_μ` by `[⟨μ, hᵢ⟩ choose n]_(vᵢ)`, `vᵢ = v^(dᵢ)`, when
+`[n]_(vᵢ)! ≠ 0`. -/
+theorem simpleToralBinomial_smul_of_mem_weightSpace {mu : X} {m : M}
+    (hm : m ∈ weightSpace D v M mu) (i : ι) {n : ℕ}
+    (hn : quantumFactorial (v ^ D.symmetrizer i) n ≠ 0) :
+    simpleToralBinomial D v i n • m =
+      algebraMap ℤ[T;T⁻¹] K
+        (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (D.symmetrizer i : ℤ))
+        (signedLaurentQuantumBinomial (D.pairing mu (D.coroot i)) n)) • m := by
+  have hk : k D v (D.simpleTorus i) • m =
+      (((laurentParameterUnit K ^ D.symmetrizer i) ^ D.pairing mu (D.coroot i) : Kˣ) : K) • m := by
+    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hm i
+  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
+    (D.pairing mu (D.coroot i)) 0 (m := n) (by simpa using hn)
+  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, add_zero] at h
+  rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D _ hk, h,
+    algebraMap_eq_laurentEval_laurentParameter, ← AlgHom.comp_apply,
+    laurentEval_comp_mapDomainAlgHom_mulRight, zpow_natCast]
 
 /-- For `d ∈ ℕ`, the toral binomial `[K_(d y); c choose m]` in the parameter `v^d` acts on a weight
 vector by a scalar from `ℤ[v, v⁻¹]`. -/

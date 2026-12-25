@@ -286,10 +286,9 @@ theorem mem_span_vermaRelations_iff_of_mem_integralFormNegative [Algebra ℤ[T;T
     x ∈ Submodule.span (QuantizedEnvelopingAlgebra D (laurentParameter K))
         (vermaRelations D (laurentParameter K) lam) ↔ x = 0 := by
   have hle : integralFormNegative D K ≤
-      (negativeHalf D (laurentParameter K)).range.restrictScalars ℤ[T;T⁻¹] :=
-    integralFormNegative_le_iff.2 fun i n => by
-      rw [Subalgebra.mem_restrictScalars, range_negativeHalf]
-      exact Subalgebra.quantumDividedPower_mem _ (Algebra.subset_adjoin (Set.mem_range_self i)) _ n
+      (negativeHalf D (laurentParameter K)).range.restrictScalars ℤ[T;T⁻¹] := by
+    rw [range_negativeHalf]
+    exact integralFormNegative_le_adjoin_f D K
   obtain ⟨z, rfl⟩ := hle hx
   refine ⟨fun h => ?_, fun h => h ▸ zero_mem _⟩
   exact (congrArg _ ((negativeHalf_mem_span_vermaRelations_iff
