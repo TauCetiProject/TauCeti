@@ -235,8 +235,7 @@ theorem pullbackTensorZPowIsoTwistingSheaf_one_inv_app_relativeProjToTwistingShe
       eqToHom (InvertibleSheaf.pullback_obj_obj π L).symm := by
     rw [← cancel_epi (eqToHom (InvertibleSheaf.pullback_obj_obj _ L)), ← Category.assoc,
       ← universalQuotientIso_hom_hom, ← ObjectProperty.FullSubcategory.comp_hom,
-      Iso.hom_inv_id, eqToHom_trans, eqToHom_refl]
-    rfl
+      Iso.hom_inv_id, eqToHom_trans, eqToHom_refl, ObjectProperty.FullSubcategory.id_hom]
   rw [pullbackTensorZPowIsoTwistingSheaf_one]
   simp only [Iso.trans_symm, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_inv, Iso.symm_hom,
     ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.ι_map, reassoc_of% hu,

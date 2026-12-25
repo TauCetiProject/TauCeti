@@ -301,54 +301,6 @@ theorem toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage
         (((sectionAlgebra f).obj L).obj.relativeProjToBase ⁻¹ᵁ U) = f ⁻¹ᵁ U := by
   rw [← Scheme.Hom.comp_preimage, toRelativeProjSectionAlgebra_relativeProjToBase]
 
-/-- The morphism of twisting sheaves induced by the counit `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L` sends the
-pullback of the section `b / 1` of `𝒪(1)` to the section `counit b / 1`, over the preimage of an
-open `V` of `X`. -/
-private theorem relativeProjTwistingSheafMap_counit_app_pullbackSectionsLE
-    (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) (V : X.Opens)
-    (b : Γ(((GradedQuasicoherentAlgebra.pullback f).obj ((sectionAlgebra f).obj L)).obj.X 1, V)) :
-    (CommMon.relativeProjTwistingSheafMap (sectionAlgebraCounit L f).hom
-        (irrelevant_le_map_sectionAlgebraCounit L f hL) 1).app
-      (projectiveBundle.projection X L.obj ⁻¹ᵁ V)
-      ((CommMon.relativeProjMap (sectionAlgebraCounit L f).hom
-        (irrelevant_le_map_sectionAlgebraCounit L f hL)).pullbackSectionsLE _
-        (((GradedQuasicoherentAlgebra.pullback f).obj
-          ((sectionAlgebra f).obj L)).obj.relativeProjToBase ⁻¹ᵁ V)
-        (projectiveBundle.projection X L.obj ⁻¹ᵁ V)
-        (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage _ _ V).ge
-        ((((GradedQuasicoherentAlgebra.pullback f).obj
-          ((sectionAlgebra f).obj L)).obj.relativeProjToTwistingSheaf Nat.cast_one).app V b)) =
-      (((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.relativeProjToTwistingSheaf
-        Nat.cast_one).app V (((sectionAlgebraCounit L f).hom.hom.hom 1).app V b) := by
-  -- compare both sides over affine opens `V' ≤ V`, where restriction commutes with every factor
-  refine Scheme.Modules.sections_ext_of_isAffineOpen (M := (Scheme.Modules.pushforward
-    (projectiveBundle.projection X L.obj)).obj (((gradedSymmetricAlgebra X).obj
-      ((toQuasicoherent X).obj L)).obj.relativeProjTwistingSheaf 1)) (V := V) fun V' hV' hV'V ↦ ?_
-  -- restrict the pulled-back section `b / 1` from `V` to `V'`
-  refine (Scheme.Modules.Hom.naturality_apply _ _ _).symm.trans ?_
-  refine (congrArg _ (Scheme.Hom.presheaf_map_pullbackSectionsLE _ _ _ _ _ _ _)).trans ?_
-  refine (congrArg _ (Scheme.Hom.pullbackSectionsLE_map _ _ _ _ _ (homOfLE
-    ((((GradedQuasicoherentAlgebra.pullback f).obj
-      ((sectionAlgebra f).obj L)).obj.relativeProjToBase).preimage_mono hV'V))
-    (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage _ _ V').ge _).symm).trans ?_
-  refine (congrArg _ (congrArg _ (Scheme.Modules.Hom.naturality_apply
-    (((GradedQuasicoherentAlgebra.pullback f).obj
-      ((sectionAlgebra f).obj L)).obj.relativeProjToTwistingSheaf (n := 1) Nat.cast_one)
-    (homOfLE hV'V) b).symm)).trans ?_
-  -- over the affine `V'`, the comparison of twisting sheaves sends `b / 1` to `counit b / 1`
-  refine (congrArg _ (Scheme.Hom.pullbackSectionsLE_apply _ _ _ _ _ _)).trans ?_
-  refine (Scheme.Modules.Hom.naturality_apply _ _ _).trans ?_
-  refine (congrArg _
-    (CommMon.relativeProjTwistingSheafMap_app_pullbackSections_relativeProjToTwistingSheaf _ _ 1
-      Nat.cast_one ⟨V', hV'⟩ _)).trans ?_
-  -- the two restrictions compose to the identity of the preimage of `V'`
-  refine ((ConcreteCategory.congr_hom (Functor.map_comp (((gradedSymmetricAlgebra X).obj
-    ((toQuasicoherent X).obj L)).obj.relativeProjTwistingSheaf 1).presheaf _ _) _).symm.trans
-      (ConcreteCategory.congr_hom (CategoryTheory.Functor.map_id _ _) _)).trans ?_
-  -- and `counit b / 1` restricts to `counit (b|V') / 1`
-  refine (congrArg _ (Scheme.Modules.Hom.naturality_apply _ (homOfLE hV'V) b)).trans ?_
-  exact Scheme.Modules.Hom.naturality_apply _ (homOfLE hV'V) _
-
 /-- In degree one, the counit `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L` sends the pullback to `V ≤ f⁻¹ U` of
 the section of `f_* Sym¹ L` attached to a section `t` of `L` over `f⁻¹ U` to the restriction of
 `t` to `V`, read in `Sym¹ L`. -/
@@ -427,7 +379,7 @@ private theorem toRelativeProjSectionAlgebraTwistIso_one_hom_app_of_isAffineOpen
   · rw [Scheme.Modules.Hom.naturality_apply]
     exact ConcreteCategory.congr_hom ((L.tensorZPow 1).obj.presheaf.map_comp _ _) _
   -- base change of twisting sheaves: `h^* (s / 1)` is `f^* s / 1`
-  refine ((Scheme.Modules.pullbackComp_symm_trans_hom_app_pullbackSectionsLE _ _ _ _ _
+  refine ((Scheme.Modules.pullbackComp_inv_app_comp_map_comp_app_pullbackSectionsLE _ _ _ _ _
     (((GradedQuasicoherentAlgebra.pullback f).obj
       ((sectionAlgebra f).obj L)).obj.relativeProjToBase ⁻¹ᵁ V)
     (relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage _ f hVf) _
@@ -436,8 +388,9 @@ private theorem toRelativeProjSectionAlgebraTwistIso_one_hom_app_of_isAffineOpen
         (relativeProjPullbackTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf
           _ f 1 Nat.cast_one (V := ⟨V, hV⟩) (U := U) hVf _)))).trans ?_
   -- the counit sends `f^* s / 1` to `counit (f^* s) / 1`, and `counit (f^* s)` restricts `t`
-  refine (trans_hom_app_of_eq _ _ _ (relativeProjTwistingSheafMap_counit_app_pullbackSectionsLE
-    L f hL V _)).trans ?_
+  refine (trans_hom_app_of_eq _ _ _
+    (CommMon.relativeProjTwistingSheafMap_app_pullbackSectionsLE_relativeProjToTwistingSheaf
+      _ _ 1 Nat.cast_one V _)).trans ?_
   rw [sectionAlgebraCounit_one_app_pullbackSectionsLE]
   -- the tautological quotient of the projective bundle `Proj_X(Sym L) ≅ X`
   exact projectiveBundle.pullbackTensorZPowIsoTwistingSheaf_one_inv_app_relativeProjToTwistingSheaf

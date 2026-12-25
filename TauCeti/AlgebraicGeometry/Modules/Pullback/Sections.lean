@@ -48,8 +48,8 @@ counit `f^* f_* N ⟶ N` restricts sections
 (`Scheme.Modules.pullbackPushforwardAdjunction_counit_app_app_pullbackSectionsLE`), and
 composite morphisms out of iterated pullbacks are evaluated by
 `Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections` and
-`Scheme.Modules.pullbackComp_symm_trans_hom_app_pullbackSectionsLE`. For a section `f` of `g`,
-the identification `f^* g^* M ≅ M` sends iterated pulled-back sections back to themselves
+`Scheme.Modules.pullbackComp_inv_app_comp_map_comp_app_pullbackSectionsLE`. For a section `f`
+of `g`, the identification `f^* g^* M ≅ M` sends iterated pulled-back sections back to themselves
 (`Scheme.Modules.pullbackCompIsoId_hom_app_pullbackSectionsLE`).
 An isomorphism `g^* M ≅ N` matching pulled-back sections of `M` with sections of `N` induces one
 `(f ≫ g)^* M ≅ f^* N` matching their further pullbacks along `f`
@@ -789,17 +789,16 @@ lemma pullbackPushforwardAdjunction_counit_app_app_pullbackSectionsLE
 /-- For morphisms `f : X ⟶ Y` and `g : Y ⟶ Z`, the composite of `(f ≫ g)^* M ≅ f^* g^* M` with
 `f^* α` and `β` sends the pullback along `f ≫ g` of a section `s` of `M` to `β` of the pullback
 along `f` of `α` of the pullback of `s` along `g`, on opens `W ≤ f⁻¹ V` and `V ≤ g⁻¹ U`. -/
-lemma pullbackComp_symm_trans_hom_app_pullbackSectionsLE {X Y Z : Scheme.{u}} (f : X ⟶ Y)
-    (g : Y ⟶ Z) {M : Z.Modules} {N : Y.Modules} {P : X.Modules} (α : (pullback g).obj M ≅ N)
-    (β : (pullback f).obj N ≅ P) (U : Z.Opens) (V : Y.Opens) (hV : V ≤ g ⁻¹ᵁ U) (W : X.Opens)
-    (hW : W ≤ f ⁻¹ᵁ V) (s : Γ(M, U)) :
-    ((((pullbackComp f g).app M).symm ≪≫ (pullback f).mapIso α ≪≫ β).hom).app W
+lemma pullbackComp_inv_app_comp_map_comp_app_pullbackSectionsLE {X Y Z : Scheme.{u}}
+    (f : X ⟶ Y) (g : Y ⟶ Z) {M : Z.Modules} {N : Y.Modules} {P : X.Modules}
+    (α : (pullback g).obj M ⟶ N) (β : (pullback f).obj N ⟶ P) (U : Z.Opens) (V : Y.Opens)
+    (hV : V ≤ g ⁻¹ᵁ U) (W : X.Opens) (hW : W ≤ f ⁻¹ᵁ V) (s : Γ(M, U)) :
+    ((pullbackComp f g).inv.app M ≫ (pullback f).map α ≫ β).app W
         ((f ≫ g).pullbackSectionsLE M U W (hW.trans (f.preimage_mono hV)) s) =
-      β.hom.app W
-        (f.pullbackSectionsLE N V W hW (α.hom.app V (g.pullbackSectionsLE M U V hV s))) := by
-  simp only [Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom, Hom.comp_app,
-    ConcreteCategory.comp_apply]
-  rw [Scheme.Hom.pullbackSectionsLE_comp g M U f V hV hW, Scheme.Hom.pullbackSectionsLE_naturality]
+      β.app W (f.pullbackSectionsLE N V W hW (α.app V (g.pullbackSectionsLE M U V hV s))) := by
+  rw [← Category.assoc, Hom.comp_app, ConcreteCategory.comp_apply]
+  exact congrArg _
+    (Scheme.Hom.pullbackComp_inv_app_comp_map_app_pullbackSectionsLE g M U f V hV α hW s)
 
 /-- For a section `f` of `g`, i.e. `f ≫ g = 𝟙 X`, the identification `f^* g^* M ≅ M` sends the
 pullback along `f` of the pullback along `g` of a section `s` of `M` over `U` back to `s`. -/
