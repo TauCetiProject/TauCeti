@@ -99,6 +99,7 @@ theorem liftS_apply (D : ℝ) (α : ℤ) (i j : Fin r) :
   rw [liftS_def, Matrix.smul_apply, smul_eq_mul]
 
 /-- The matrix `ρ_α(s)` is unchanged when `α` moves by a multiple of `12`. -/
+@[simp]
 theorem liftS_add_mul_twelve (D : ℝ) (α k : ℤ) : a.liftS D (α + 12 * k) = a.liftS D α := by
   have h : I ^ (12 : ℤ) = 1 := by
     rw [zpow_ofNat, show 12 = 4 * 3 by norm_num, pow_mul, I_pow_four, one_pow]
@@ -106,10 +107,12 @@ theorem liftS_add_mul_twelve (D : ℝ) (α k : ℤ) : a.liftS D (α + 12 * k) = 
     mul_one]
 
 /-- The matrix `ρ_α(s)` is unchanged when `α` moves by `12`. -/
+@[simp]
 theorem liftS_add_twelve (D : ℝ) (α : ℤ) : a.liftS D (α + 12) = a.liftS D α := by
   simpa using a.liftS_add_mul_twelve D α 1
 
 /-- The matrix `ρ_α(s)` depends only on the residue of `α` modulo `12`. -/
+@[simp]
 theorem liftS_emod_twelve (D : ℝ) (α : ℤ) : a.liftS D (α % 12) = a.liftS D α := by
   rw [← a.liftS_add_mul_twelve D (α % 12) (α / 12), Int.emod_add_mul_ediv]
 
@@ -134,6 +137,7 @@ theorem liftT_apply (c : ℝ) (α : ℤ) (i j : Fin r) :
   rw [liftT_eq_diagonal, Matrix.diagonal_apply]
 
 /-- The matrix `ρ_α(t)` is unchanged when `α` moves by a multiple of `12`. -/
+@[simp]
 theorem liftT_add_mul_twelve (c : ℝ) (α k : ℤ) : a.liftT c (α + 12 * k) = a.liftT c α := by
   have h : exp (2 * π * I / 12) ^ (12 : ℤ) = 1 := by
     rw [zpow_ofNat, ← exp_natCast_mul, ← exp_two_pi_mul_I]
@@ -143,10 +147,12 @@ theorem liftT_add_mul_twelve (c : ℝ) (α k : ℤ) : a.liftT c (α + 12 * k) = 
   rw [liftT_def, liftT_def, zpow_add₀ (exp_ne_zero _), zpow_mul, h, one_zpow, mul_one]
 
 /-- The matrix `ρ_α(t)` is unchanged when `α` moves by `12`. -/
+@[simp]
 theorem liftT_add_twelve (c : ℝ) (α : ℤ) : a.liftT c (α + 12) = a.liftT c α := by
   simpa using a.liftT_add_mul_twelve c α 1
 
 /-- The matrix `ρ_α(t)` depends only on the residue of `α` modulo `12`. -/
+@[simp]
 theorem liftT_emod_twelve (c : ℝ) (α : ℤ) : a.liftT c (α % 12) = a.liftT c α := by
   rw [← a.liftT_add_mul_twelve c (α % 12) (α / 12), Int.emod_add_mul_ediv]
 
@@ -283,17 +289,26 @@ theorem linearLift_T (α : ℤ) :
     (ha.linearLift hD hc α _root_.ModularGroup.T : Matrix (Fin r) (Fin r) ℂ) = a.liftT c α := by
   simp [linearLift]
 
+/-- The `α`-th linear lift sends the central element `-1 = S²` to `ρ_α(s) ^ 2 = (-1) ^ α C`. -/
+@[simp]
+theorem linearLift_neg_one (α : ℤ) :
+    (ha.linearLift hD hc α (-1) : Matrix (Fin r) (Fin r) ℂ) = (-1 : ℂ) ^ α • a.chargeMatrix := by
+  rw [linearLift, MonoidHom.coe_toHomUnits, ModularGroup.slLiftST_neg_one, ha.liftS_sq hD]
+
 /-- The `α`-th linear lift is unchanged when `α` moves by a multiple of `12`. -/
+@[simp]
 theorem linearLift_add_mul_twelve (α k : ℤ) :
     ha.linearLift hD hc (α + 12 * k) = ha.linearLift hD hc α := by
   simp only [linearLift, liftS_add_mul_twelve, liftT_add_mul_twelve]
 
 /-- The `α`-th linear lift is unchanged when `α` moves by `12`. -/
+@[simp]
 theorem linearLift_add_twelve (α : ℤ) :
     ha.linearLift hD hc (α + 12) = ha.linearLift hD hc α := by
   simpa using ha.linearLift_add_mul_twelve hD hc α 1
 
 /-- The `α`-th linear lift depends only on the residue of `α` modulo `12`. -/
+@[simp]
 theorem linearLift_emod_twelve (α : ℤ) :
     ha.linearLift hD hc (α % 12) = ha.linearLift hD hc α := by
   rw [← ha.linearLift_add_mul_twelve hD hc (α % 12) (α / 12), Int.emod_add_mul_ediv]
