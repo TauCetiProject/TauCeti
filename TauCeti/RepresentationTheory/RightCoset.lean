@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.GroupAction.CosetRepresentation
+import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.RepresentationTheory.FunLeft
@@ -50,19 +51,12 @@ theorem rightCosetRepresentation_eq_one_iff [Nontrivial R] (g : G) :
     H.rightCosetRepresentation (R := R) g = 1 ↔ H.rightCosetPerm g = 1 := by
   constructor
   · intro h
-    classical
-    ext x
-    by_contra hx
-    have hx' : H.rightCosetPerm g x ≠ x := by simpa using hx
-    let v : Subgroup.RightCosetSpace H → R := Pi.single (H.rightCosetPerm g x) 1
-    have hv := congrArg
-      (fun L : Module.End R (Subgroup.RightCosetSpace H → R) ↦ L v x) h
-    simp only [H.rightCosetRepresentation_apply, one_apply_eq_self] at hv
-    -- Evaluate the two coordinate functions after the operator equality has been specialized.
-    change v (H.rightCosetPerm g x) = v x at hv
-    rw [show v (H.rightCosetPerm g x) = 1 by simp [v],
-      show v x = 0 by simp [v, hx']] at hv
-    exact one_ne_zero hv
+    apply DomMulAct.mk.injective
+    apply eq_of_smul_eq_smul (α := H.RightCosetSpace → R)
+    intro v
+    funext x
+    change v (H.rightCosetPerm g x) = v x
+    simpa using congrFun (LinearMap.congr_fun h v) x
   · intro h
     ext v x
     simp [H.rightCosetRepresentation_apply, h]

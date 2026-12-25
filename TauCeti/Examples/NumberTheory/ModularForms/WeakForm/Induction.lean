@@ -70,7 +70,8 @@ theorem _root_.UpperHalfPlane.scalarWeakInductionEquiv_gamma0TwoInvDiscriminant_
   rw [scalarWeakInductionEquiv_apply]
   exact scalarWeakInduce_base gamma0TwoInvDiscriminant.val τ
 
-/-- The negative Laurent index is retained at the distinguished coordinate. -/
+/-- The Laurent coefficient at index `-1` of the distinguished coordinate equals that of `Δ⁻¹`
+in the strict-level parameter of `Γ₀(2)`. -/
 theorem scalarWeakInducedCoeff_gamma0TwoInvDiscriminant_neg_one :
     (CongruenceSubgroup.Gamma0 2).scalarWeakInducedCoeff (-12)
       gamma0TwoInvDiscriminant.val (CongruenceSubgroup.Gamma0 2).rightCosetBase (-1) =
@@ -109,7 +110,8 @@ theorem forall_isBoundedAt_scalarWeakInduce_one {Γ : Subgroup SL(2, ℤ)} :
   simpa only [is_invariant_const] using!
     (atImInfty.const_boundedAtFilter (1 : ℂ))
 
-/-- Finite-index scalar induction preserves a common exponential growth rate. -/
+/-- All coordinates of the form induced from `Δ⁻¹` on `Γ₀(2)`, together with their
+`SL(2, ℤ)`-slashes, share an exponential growth bound at `i∞`. -/
 theorem exists_forall_isBigO_exp_gamma0TwoInvDiscriminant : ∃ C : ℝ,
     ∀ (x : (CongruenceSubgroup.Gamma0 2).RightCosetSpace) (g : SL(2, ℤ)),
       ((fun τ ↦ (CongruenceSubgroup.Gamma0 2).scalarWeakInduce (-12)
