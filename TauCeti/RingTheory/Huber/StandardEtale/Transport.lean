@@ -50,13 +50,12 @@ theorem tateSeries.ker_comp_continuousAlgEquiv {ι : Type*} {F : ι → tateSeri
     rw [RingEquiv.toRingHom_eq_coe, ← Ideal.map_symm, Ideal.map_span, ← Set.range_comp]
     -- the coercions of `θ.symm` as a ring equivalence and as a function agree by definition
     rfl
-  refine SetLike.ext fun f ↦ ?_
-  -- `ker (π ∘ θ)` is by definition the `θ`-preimage of `ker π`, and membership in
-  -- `Ideal.closure` is membership in the topological closure
-  change θ f ∈ RingHom.ker (π : tateSeries N A →+* C) ↔
-    f ∈ closure (Ideal.span (Set.range fun i ↦ θ.symm (F i)) : Set (tateSeries N A))
-  rw [hπ, hspan]
-  exact Set.ext_iff.mp (θ.preimage_closure (Ideal.span (Set.range F) : Set _)) f
+  rw [AlgHom.comp_toRingHom, ← RingHom.comap_ker, hπ, hspan]
+  refine SetLike.coe_injective ?_
+  simp only [Ideal.coe_comap, Ideal.coe_closure, AlgHom.coe_toRingHom, AlgEquiv.coe_toAlgHom,
+    RingEquiv.toRingHom_eq_coe,
+    ContinuousAlgEquiv.coe_toAlgEquiv]
+  exact θ.preimage_closure _
 
 /-- An automorphism `θ` preserving `A⁺⟨T⟩` in both directions does not change the image of
 `A⁺⟨T⟩` under `π`. -/
@@ -65,7 +64,8 @@ theorem tateSeries.map_tateSeriesPlus_comp {Aplus : Subring A}
     (tateSeriesPlus N A Aplus).map (π.comp θ.toAlgEquiv.toAlgHom : tateSeries N A →+* C) =
       (tateSeriesPlus N A Aplus).map (π : tateSeries N A →+* C) := by
   ext x
-  simp only [Subring.mem_map]
+  simp only [Subring.mem_map, AlgHom.coe_toRingHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    ContinuousAlgEquiv.coe_toAlgEquiv]
   constructor
   · rintro ⟨f, hf, rfl⟩
     exact ⟨θ f, (hθ f).mpr hf, rfl⟩
@@ -135,10 +135,8 @@ noncomputable def compContinuousAlgEquiv (P : StandardEtalePresentation Aplus ϖ
       tateSeries.jacobian_algHom_comp (φ := θ.symm.toAlgEquiv.toAlgHom) θ.symm.continuous P.F
     let v : Cˣ := Units.mkOfMulEqOne (P.π (θ G)) (P.π H) (by rw [← map_mul, hGH, map_one])
     refine ⟨u * v, ?_, ?_⟩
-    · -- Project `Units.val (u * v)` and the fields `π`, `F` of the structure being built, to which
-      -- the `simp` lemmas below do not apply yet since the structure is not yet defined.
-      change (u : C) * P.π (θ G) =
-        P.π (θ (tateSeries.jacobian fun i ↦ θ.symm (P.F i)))
+    · simp only [Units.val_mul, v, Units.val_mkOfMulEqOne, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+        ContinuousAlgEquiv.coe_toAlgEquiv]
       rw [hJ, map_mul θ, θ.apply_symm_apply, map_mul P.π, hu]
     · have hv : P.π H ∈ Cplus.plus := by
         have h := P.toPairHom.map_mem_plus H
@@ -171,18 +169,27 @@ theorem compContinuousAlgEquiv_k : (P.compContinuousAlgEquiv θ hθ).k = P.k :=
   rfl
 
 /-- The transported presenting map is `π ∘ θ`. -/
-@[simp]
 theorem compContinuousAlgEquiv_π :
     (P.compContinuousAlgEquiv θ hθ).π = P.π.comp θ.toAlgEquiv.toAlgHom :=
   rfl
 
+/-- The transported presenting map sends `f` to `π(θ f)`. -/
+theorem compContinuousAlgEquiv_π_apply (f : tateSeries P.N A) :
+    (P.compContinuousAlgEquiv θ hθ).π f = P.π (θ f) :=
+  rfl
+
 /-- The defining ideal of the transported presentation is the preimage of the original one. -/
-@[simp]
 theorem ideal_compContinuousAlgEquiv :
     (P.compContinuousAlgEquiv θ hθ).ideal = P.ideal.comap θ.toAlgEquiv.toRingEquiv.toRingHom := by
   rw [ideal_def, ideal_def, ← (P.compContinuousAlgEquiv θ hθ).ker_π, ← P.ker_π]
   exact (RingHom.comap_ker (P.π : tateSeries P.N A →+* C)
     θ.toAlgEquiv.toRingEquiv.toRingHom).symm
+
+/-- A series `f` lies in the transported ideal if and only if `θ f` lies in the original one. -/
+@[simp]
+theorem mem_ideal_compContinuousAlgEquiv {f : tateSeries P.N A} :
+    f ∈ (P.compContinuousAlgEquiv θ hθ).ideal ↔ θ f ∈ P.ideal :=
+  SetLike.ext_iff.mp (P.ideal_compContinuousAlgEquiv θ hθ) f
 
 /-- The Jacobian determinant of the transported presentation, by the chain rule. -/
 theorem jacobian_compContinuousAlgEquiv :
@@ -225,17 +232,26 @@ theorem perturb_k : (P.perturb D hε).k = P.k :=
   rfl
 
 /-- The perturbed presenting map is `π ∘ θ_ε`. -/
-@[simp]
 theorem perturb_π :
     (P.perturb D hε).π = P.π.comp (perturbXEquiv D hε).toAlgEquiv.toAlgHom :=
   rfl
 
+/-- The perturbed presenting map sends `f` to `π(θ_ε f)`. -/
+theorem perturb_π_apply (f : tateSeries P.N A) :
+    (P.perturb D hε).π f = P.π (perturbXEquiv D hε f) :=
+  rfl
+
 /-- The defining ideal of the perturbed presentation is the preimage of the original one. -/
-@[simp]
 theorem ideal_perturb :
     (P.perturb D hε).ideal =
       P.ideal.comap (perturbXEquiv D hε).toAlgEquiv.toRingEquiv.toRingHom :=
   P.ideal_compContinuousAlgEquiv _ _
+
+/-- A series `f` lies in the perturbed ideal if and only if `θ_ε f` lies in the original one. -/
+@[simp]
+theorem mem_ideal_perturb {f : tateSeries P.N A} :
+    f ∈ (P.perturb D hε).ideal ↔ perturbXEquiv D hε f ∈ P.ideal :=
+  SetLike.ext_iff.mp (P.ideal_perturb D hε) f
 
 /-- The Jacobian determinant of the perturbed presentation, by the chain rule. -/
 theorem jacobian_perturb :
@@ -255,10 +271,7 @@ theorem jacobianMatrix_perturb_F :
 /-- The perturbed presentation sends `Tᵢ` to `π(Tᵢ) + π(εᵢ)`. -/
 theorem perturb_π_X (i : Fin P.N) :
     (P.perturb D hε).π (tateSeries.X P.N A i) = P.π (tateSeries.X P.N A i) + P.π (ε i) := by
-  -- `rw [perturb_π]` cannot fire: the number of variables of `P.perturb D hε` occurs in the type
-  -- of `π`, and equals `P.N` only by definition.
-  change P.π (perturbXEquiv D hε (tateSeries.X P.N A i)) = _
-  rw [coe_perturbXEquiv, perturbX_tateSeries_X, map_add]
+  rw [perturb_π_apply, coe_perturbXEquiv, perturbX_tateSeries_X, map_add]
 
 end Perturb
 
