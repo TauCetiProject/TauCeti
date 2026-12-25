@@ -80,7 +80,10 @@ and its additivity and identity and composition comparisons.
   the rank of the coordinate ring of `f⁻¹ U` over that of an affine open `U ∋ y`
   (`Scheme.Hom.finrank_fromSpec_eq_finrank_SpecMap_appLE`); that coordinate ring is the module of
   sections of `f_* 𝒪_X` over `U`, whose rank is that of `f_* 𝒪_X`
-  (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections`).
+  (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections`);
+* `FiniteLocallyFreeSheaf.nonempty_pushforward_unit_iso_free_of_isPullback`:
+  for the base change `f` of a finite locally free morphism to the spectrum of a local ring,
+  `f_* 𝒪_X` is free.
 
 ## References
 
@@ -580,6 +583,28 @@ theorem rank_pushforward_unit_apply (f : X ⟶ Y) [IsFinite f] [Flat f]
     Scheme.Modules.pushforwardUnitSectionsLinearEquiv f U
   rw [Module.rankAtStalk_eq_of_equiv e]
   exact (Scheme.Hom.finrank_SpecMap_algebraMap _ _ p).symm
+
+/-- **Over a local base, the direct image of the structure sheaf is free after base change.**
+Let `f : X ⟶ Y` be the base change of a finite, flat, locally finitely presented morphism
+`p : S' ⟶ Spec R` along `g : Y ⟶ Spec R`, with `R` a local ring. Then `f_* 𝒪_X ≅ 𝒪_Y^n`, where `n`
+is the rank of `p` at the closed point. -/
+theorem nonempty_pushforward_unit_iso_free_of_isPullback {R : CommRingCat.{u}} [IsLocalRing R]
+    {S' : Scheme.{u}} {p : S' ⟶ Spec R} [IsFinite p] [Flat p] [LocallyOfFinitePresentation p]
+    {g : Y ⟶ Spec R} {g' : X ⟶ S'} {f : X ⟶ Y} [IsFinite f] [Flat f]
+    [LocallyOfFinitePresentation f] (H : IsPullback g' f p g) :
+    Nonempty ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X)) ≅
+      free Y (ULift.{u} (Fin (p.finrank (IsLocalRing.closedPoint R))))) := by
+  have := Scheme.Modules.isIso_pushforwardBaseChange_app_of_isAffineHom H (𝟙_ S'.Modules)
+  exact ⟨ObjectProperty.isoMk _
+    (eqToIso (pushforward_obj_obj f _) ≪≫
+      (Scheme.Modules.pushforward f).mapIso (Scheme.Modules.pullbackObjUnitIso g').symm ≪≫
+      (asIso ((Scheme.Modules.pushforwardBaseChange H.toCommSq).app (𝟙_ S'.Modules))).symm ≪≫
+      (Scheme.Modules.pullback g).mapIso
+        (eqToIso (pushforward_obj_obj p (𝟙_ (FiniteLocallyFreeSheaf S'))).symm ≪≫
+        (Scheme.Modules.isFiniteLocallyFree _).ι.mapIso
+          (isoFreeOfIsLocalRing ((pushforward p).obj (𝟙_ _)) (rank_pushforward_unit_apply p _))) ≪≫
+      eqToIso (pullback_obj_obj g (free (Spec R) _)).symm ≪≫
+      (Scheme.Modules.isFiniteLocallyFree Y).ι.mapIso (pullbackFreeIso g _))⟩
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
