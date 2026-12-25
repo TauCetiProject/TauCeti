@@ -24,7 +24,8 @@ import TauCeti.MeasureTheory.Function.Lp.PiLp
 Let `(X₀, X₁)` be a compatible couple of complex Banach spaces, `1 ≤ p₀, p₁ ≤ ∞`, `0 ≤ θ ≤ 1`
 and `1 / p = (1 - θ) / p₀ + θ / p₁` with `p < ∞`. Every `f ∈ Lᵖ(μ; [X₀, X₁]_θ)` lies in the
 complex interpolation space of the Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`
-(`TauCeti.CompatibleCouple.bochnerCouple`), with
+(`TauCeti.CompatibleCouple.bochnerCouple`), whose upper endpoint at `p₁ = ∞` consists only of the
+classes of σ-finite support (`TauCeti.bochnerUpperEndpoint`), with
 
 `‖f‖_{[L^{p₀}(X₀), L^{p₁}(X₁)]_θ} ≤ ‖f‖_{Lᵖ([X₀, X₁]_θ)}`.
 
@@ -233,9 +234,9 @@ theorem toSum_piLpToBochnerComplexMethod {ι : Type*} [Fintype ι] {A : ι → S
     rw [C.bochnerIndicator_eq_zero_of_measure_eq_zero (hA i) (hμA i)
       ((measureReal_eq_zero_iff (hμA i)).1 h0), zero_apply]
 
-/-- At `θ = 0` the map spreading coordinates over cells is
-`x ↦ ∑ i, 𝟙_{A i} μ(A i) ^ (-1 / p₀) x i` from `ℓ^{p₀}(X₀)` to `L^{p₀}(μ; X₀)`. Null cells
-contribute zero. -/
+/-- At `θ = 0` the map spreading coordinates over cells sends `v`, with underlying family
+`x = toFst v` in `ℓ^{p₀}(X₀)`, to the element of the interpolation space whose underlying function
+in `L^{p₀}(μ; X₀)` is `∑ i, 𝟙_{A i} μ(A i) ^ (-1 / p₀) x i`. Null cells contribute zero. -/
 @[simp]
 theorem toFst_piLpToBochnerComplexMethod {ι : Type*} [Fintype ι] {A : ι → Set α}
     (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
@@ -253,9 +254,9 @@ theorem toFst_piLpToBochnerComplexMethod {ι : Type*} [Fintype ι] {A : ι → S
       (Or.inl ((measureReal_eq_zero_iff (hμA i)).1 h0))]
   simp
 
-/-- At `θ = 1` the map spreading coordinates over cells is
-`x ↦ ∑ i, 𝟙_{A i} μ(A i) ^ (-1 / p₁) x i` from `ℓ^{p₁}(X₁)` to `L^{p₁}(μ; X₁)`. Null cells
-contribute zero. -/
+/-- At `θ = 1` the map spreading coordinates over cells sends `v`, with underlying family
+`x = toSnd v` in `ℓ^{p₁}(X₁)`, to the element of the interpolation space whose underlying function
+in `L^{p₁}(μ; X₁)` is `∑ i, 𝟙_{A i} μ(A i) ^ (-1 / p₁) x i`. Null cells contribute zero. -/
 @[simp]
 theorem toSnd_piLpToBochnerComplexMethod {ι : Type*} [Fintype ι] {A : ι → Set α}
     (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)

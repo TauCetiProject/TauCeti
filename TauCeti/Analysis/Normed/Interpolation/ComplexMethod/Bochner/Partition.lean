@@ -13,8 +13,10 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bochner.Basic
 Spreading coordinates over disjoint measurable cells of positive finite measure embeds
 `[ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ` isometrically into `[L^{p₀}(X₀), L^{p₁}(X₁)]_θ`. The coordinate on
 the cell `A i` is scaled by `μ(A i) ^ (-((1 - θ) / p₀ + θ / p₁))`. Weighted cell integration is a
-contractive left inverse. Both endpoint exponents may be infinite. The image of the embedding,
-the normalized cell-wise constant elements, is not characterized here.
+contractive left inverse. Both endpoint exponents may be infinite. When `p₁ = ∞`, the upper
+endpoint of the Bochner couple (`TauCeti.CompatibleCouple.bochnerCouple`) consists only of the
+classes of `L^∞(X₁)` of σ-finite support (`TauCeti.bochnerUpperEndpoint`). The image of the
+embedding, the normalized cell-wise constant elements, is not characterized here.
 
 ## References
 
@@ -69,6 +71,7 @@ omit [DecidableEq ι] in
 include hd hpos in
 /-- The interpolation norm of a finite family is exactly the norm of its normalized spreading
 over disjoint cells of positive finite measure. -/
+@[simp]
 theorem norm_piLpToBochnerComplexMethod
     (v : (C.piLp ι p₀ p₁).ComplexMethodSpace θ) :
     ‖C.piLpToBochnerComplexMethod p₀ p₁ hA hμA v‖ = ‖v‖ := by
