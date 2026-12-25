@@ -10,8 +10,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
-import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
+import TauCeti.Geometry.Symplectic.Floer.Translation.Stationary
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
@@ -41,7 +40,8 @@ and for arbitrary end structures when the ends of `u` are exactly the orbits bey
 **Closing the ends by gluing.** The stationary cylinder `v_q(s, t) = y_q(t)` over a nondegenerate
 orbit solves the Floer equation of the end data, and its linearized operator is invertible for
 every loop of compatible structures (in the namespace `TauCeti.SymplecticForm`,
-`isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible`), so it has index `0`.
+`floerOperator_eq_zero_and_exists_norm_floerJetCoeff_le_and_isInvertible_floerSobolevOperator`),
+so it has index `0`.
 Gluing `v_q` into the end `q` of `u` along a long neck adds the indices
 (`TauCeti.SymplecticForm.eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd`),
 so the pre-glued map `TauCeti.Floer.preglueEnd q y_q u v_q R` has the index of `u`. It agrees
@@ -160,50 +160,6 @@ private theorem isFredholm_and_memLp_of_convergesExpAt {H : Puncture → ℝ →
     hK (fun z hz ↦ hJ z hz (u z)) (fun z hz ↦ hKs z hz (u z)) (fun z hz ↦ hKt z hz (u z)) hu₁ hF
     (fun q ↦ (hend q).1) (fun q ↦ (hend q).2)⟩
 
-/-- **The stationary cylinder over a nondegenerate orbit.** For a nondegenerate one-periodic orbit
-`y` of the end Hamiltonian `H'_q` and a `C¹` family of structures `J_q(t)` of period one, compatible
-with `ω` and `C²` along `y`, the stationary cylinder `v(s, t) = y(t)` solves the Floer equation of
-the end data, the coefficients of its linearized operator are bounded, and the realization of that
-operator on `W^{1,2}` is invertible. -/
-private theorem stationary_end {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    {q : Puncture} (hHs : ContDiff ℝ 3 (uncurry (H q))) {Λ : ℝ≥0}
-    (hX : LipschitzWith Λ ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
-      (positiveEndHamiltonian H q)))
-    {y : ℝ → F}
-    (hy : ∀ t, HasDerivAt y
-      ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
-    (hyp : Periodic y 1)
-    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, F)
-      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (positiveEndHamiltonian H q) hX
-        0 1) (y 0))
-    {Jq : ℝ → F → AlmostComplexStructure F} (hJqp : Periodic Jq 1)
-    (hJqc : ∀ t, (imInnerSymplecticForm F).Compatible (Jq t (y t)))
-    (hJqx : ContDiff ℝ 2 fun t ↦ (Jq t (y t)).toLinearMap.toContinuousLinearMap) :
-    (∀ z, (imInnerSymplecticForm F).floerOperator
-      (fun p x ↦ (Jq p.2 x).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) (fun ζ ↦ y ζ.2) z = 0) ∧
-    (∃ B, ∀ ζ, ‖(imInnerSymplecticForm F).floerJetCoeff
-      (fun p x ↦ (Jq p.2 x).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) (fun ζ ↦ y ζ.2) ζ‖ ≤ B) ∧
-    ((imInnerSymplecticForm F).floerSobolevOperator 2
-      (fun p x ↦ (Jq p.2 x).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) (fun ζ ↦ y ζ.2)).IsInvertible := by
-  have hyc : Continuous y := continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt
-  refine ⟨fun z ↦ ((imInnerSymplecticForm F).floerOperator_eq_zero_iff (fun p x ↦ Jq p.2 x) _ _ _
-    _).2 (((imInnerSymplecticForm F).isComplexLinearMap_perturbedFDeriv_comp_snd_iff
-      (hy _).differentiableAt).2 (hy _).deriv), ?_, ?_⟩
-  · exact exists_forall_norm_floerJetCoeff_comp_snd_le _ (periodic_positiveEndHamiltonian (hH q)) hy
-      hyp hJqp hJqx.continuous
-      ((imInnerSymplecticForm F).continuous_fderiv_hamiltonianVectorField_positiveEndHamiltonian
-        (hHs.of_le (by norm_num)) hyc)
-  · exact isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible
-      (imInnerSymplecticForm F) hX (contDiff_uncurry_positiveEndHamiltonian hHs)
-      (periodic_positiveEndHamiltonian (hH q)) hy hyp (J := Jq)
-      (J₀ := AlmostComplexStructure.ofComplexModule F)
-      imInnerSymplecticForm_apply_ofComplexModule_eq_inner (Φ := ContinuousLinearEquiv.refl ℝ F)
-      (fun v ↦ by simp) (fun v w ↦ imInnerSymplecticForm_apply v w) hJqc hJqx
-      (fun t ↦ by simp only [hJqp t, hyp t]) le_rfl ENNReal.ofNat_ne_top hnd
-
 /-- **Gluing a stationary cylinder keeps the index.** Under the hypotheses of `exists_closeEnd`
 below, for every large `R` the linearized operator along the map `preglueEnd q y_q u v_q R`, the
 stationary cylinder `v_q(s, t) = y_q(t)` glued into the end `q` of `u`, has the index of the
@@ -253,8 +209,10 @@ private theorem eventually_index_preglueEnd_orbit_eq {H : Puncture → ℝ → F
   have hJep : Periodic (Je q) 1 := fun t ↦
     (hJr q (T, t + 1) le_rfl).symm.trans
       ((congrArg J (positiveEndChart_add_one q T t)).trans (hJr q (T, t) le_rfl))
-  obtain ⟨hvF, ⟨Bv, hvB⟩, hDv⟩ := stationary_end hH (hHs q) (hX q) (hy q) (hyp q) (hnd q) hJep
-    (fun t ↦ hJec q t _) (hJx q)
+  obtain ⟨hvF, ⟨Bv, hvB⟩, hDv⟩ :=
+    floerOperator_eq_zero_and_exists_norm_floerJetCoeff_le_and_isInvertible_floerSobolevOperator
+      (periodic_positiveEndHamiltonian (hH q)) (contDiff_uncurry_positiveEndHamiltonian (hHs q))
+      (hX q) (hy q) (hyp q) (hnd q) hJep (fun t ↦ hJec q t _) (hJx q)
   -- The operator along `u` is Fredholm, and `u` and the stationary cylinder converge to `y_q` at
   -- the same exponential rate, with a nonnegative constant.
   obtain ⟨hDu, hM⟩ := isFredholm_and_memLp_of_convergesExpAt hH hHs hX hy hyp hnd hJ hJe hJec hJx
