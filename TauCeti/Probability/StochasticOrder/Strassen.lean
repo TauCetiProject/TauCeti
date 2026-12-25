@@ -23,12 +23,13 @@ import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.MeasureTheory.OptimalTransport.Disintegration
 import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # Strassen's dilation theorem
 
-Let `E` be a real separable Banach space and let `K ⊆ E` be compact. Suppose `σ` and `τ`
+Let `E` be a real Banach space and let `K ⊆ E` be compact. Suppose `σ` and `τ`
 are Borel probability measures carried by `K` that are ordered in the convex order:
 `∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ` for every continuous convex function `ψ : E → ℝ`. Then there is a
 Markov kernel `D : Kernel E E` concentrated on `K` (a *dilation*) such that `τ = D ∘ₘ σ` and
@@ -52,7 +53,7 @@ every point to a measure carried by `K` itself.
 ## Main results
 
 * `TauCeti.exists_dilation_of_convexOrder`: Strassen's dilation theorem for probability measures
-  carried by a compact subset of a real separable Banach space.
+  carried by a compact subset of a real Banach space.
 
 ## References
 
@@ -339,14 +340,18 @@ private lemma exists_positive_linearMap_marginals [MeasurableSpace E] [BorelSpac
 /-- If the integrals of `martingaleTerm g ℓ` against `σK ⊗ₘ DK` vanish for all continuous `g`
 and `ℓ ∈ E⋆`, then `DK x` has barycentre `x` for `σK`-a.e. `x`. -/
 private lemma ae_integral_eq_of_forall_integral_martingaleTerm_eq_zero
-    [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
-    [CompactSpace K]
+    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] [CompactSpace K]
     {σK : Measure K} [IsProbabilityMeasure σK] {DK : Kernel K K} [IsMarkovKernel DK]
     (hvanish : ∀ (g : C(K, ℝ)) (ℓ : StrongDual ℝ E),
       ∫ p : K × K, martingaleTerm g ℓ p ∂(σK ⊗ₘ DK) = 0) :
     ∀ᵐ x ∂σK, ∫ y : K, (y : E) ∂DK x = (x : E) := by
+  have hsub_int : Integrable (fun x : K ↦ (∫ y : K, (y : E) ∂DK x) - (x : E)) σK :=
+    ((continuous_subtypeVal.comp continuous_snd).integrable_of_compactSpace
+      (μ := σK ⊗ₘ DK)).integral_measure_compProd.sub
+      continuous_subtypeVal.integrable_of_compactSpace
+  obtain ⟨t, ht, ht_ae⟩ := hsub_int.aestronglyMeasurable.isSeparable_ae_range
   have hdiff : (fun x : K ↦ (∫ y : K, (y : E) ∂DK x) - (x : E)) =ᵐ[σK] 0 := by
-    refine ae_eq_zero_of_forall_dual ℝ fun ℓ ↦ ?_
+    refine ae_eq_zero_of_forall_dual_of_isSeparable ℝ ht (fun ℓ ↦ ?_) ht_ae
     have hℓ_cont : Continuous fun y : K ↦ ℓ (y : E) := ℓ.continuous.comp continuous_subtypeVal
     let f : K → ℝ := fun x ↦ (∫ y : K, ℓ (y : E) ∂DK x) - ℓ (x : E)
     have hinner (g : C(K, ℝ)) (x : K) :
@@ -378,10 +383,10 @@ private lemma ae_integral_eq_of_forall_integral_martingaleTerm_eq_zero
   filter_upwards [hdiff] with x hx
   simpa only [Pi.zero_apply, sub_eq_zero] using hx
 
-/-- On a compact subset `K` of a real separable Banach space, probability measures `σK`
+/-- On a compact subset `K` of a real Banach space, probability measures `σK`
 and `τK` satisfying the convex order are linked by a Markov kernel `DK : Kernel K K` with
 `τK = DK ∘ₘ σK` and barycentre `∫ y, (y : E) ∂DK x = (x : E)` for `σK`-a.e. `x`. -/
-private lemma exists_dilation_of_convexOrder_compact [CompleteSpace E] [SecondCountableTopology E]
+private lemma exists_dilation_of_convexOrder_compact [CompleteSpace E]
     [MeasurableSpace E] [BorelSpace E] (hK : IsCompact K)
     {σK τK : Measure K} [IsProbabilityMeasure σK] [IsProbabilityMeasure τK]
     (horder : ∀ ψ : E → ℝ, ConvexOn ℝ univ ψ → Continuous ψ →
@@ -389,7 +394,7 @@ private lemma exists_dilation_of_convexOrder_compact [CompleteSpace E] [SecondCo
     ∃ DK : Kernel K K, IsMarkovKernel DK ∧ τK = DK ∘ₘ σK ∧
       ∀ᵐ x ∂σK, ∫ y : K, (y : E) ∂DK x = (x : E) := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have : PolishSpace K := hK.isClosed.polishSpace
+  have : PolishSpace K := inferInstance
   have : Nonempty K := nonempty_of_isProbabilityMeasure σK
   obtain ⟨Λ, hΛ_pos, hΛ_fst, hΛ_snd, hΛ_mart⟩ := exists_positive_linearMap_marginals hK horder
   have hΛ1 : Λ 1 = 1 := by
@@ -409,18 +414,14 @@ private lemma exists_dilation_of_convexOrder_compact [CompleteSpace E] [SecondCo
     simpa only [Measure.fst, ContinuousMap.fst_apply] using hmap ContinuousMap.fst σK hΛ_fst
   have hρ_snd : ρ.snd = τK := by
     simpa only [Measure.snd, ContinuousMap.snd_apply] using hmap ContinuousMap.snd τK hΛ_snd
-  let DK : Kernel K K := ρ.condKernel
-  have hcomp : σK ⊗ₘ DK = ρ := by
-    rw [← hρ_fst]
-    exact ρ.disintegrate ρ.condKernel
-  refine ⟨DK, inferInstance, ?_, ae_integral_eq_of_forall_integral_martingaleTerm_eq_zero
-    fun g ℓ ↦ by rw [hcomp, hρ, hΛ_mart]⟩
-  rw [← hρ_snd, ← hcomp, Measure.snd_compProd]
+  have hc : IsCoupling ρ σK τK := ⟨hρ_fst, hρ_snd⟩
+  exact ⟨ρ.condKernel, inferInstance, hc.condKernel_comp.symm,
+    ae_integral_eq_of_forall_integral_martingaleTerm_eq_zero fun g ℓ ↦ by
+      rw [hc.compProd_condKernel, hρ, hΛ_mart]⟩
 
 /-- Lifts a dilation kernel `DK : Kernel K K` on a measurable subset `K ⊆ E` to a Markov kernel
 `D : Kernel E E` concentrated on `K` along a measurable retraction onto `K`. -/
-private lemma exists_dilation_of_subtype_dilation [MeasurableSpace E] [OpensMeasurableSpace E]
-    [SecondCountableTopology E]
+private lemma exists_dilation_of_subtype_dilation [MeasurableSpace E]
     (hKm : MeasurableSet K) (hKne : K.Nonempty) {σ τ : Measure E} (hσ : σ Kᶜ = 0)
     {σK τK : Measure K} (hσ_map : σK.map Subtype.val = σ) (hτ_map : τK.map Subtype.val = τ)
     (DK : Kernel K K) [IsMarkovKernel DK] (hτK : τK = DK ∘ₘ σK)
@@ -449,19 +450,18 @@ private lemma exists_dilation_of_subtype_dilation [MeasurableSpace E] [OpensMeas
     rw [hD_apply]
     exact Measure.map_subtype_coe_compl_eq_zero _ hKm
   · filter_upwards [ae_of_ae_map hr.aemeasurable (hσ_r.symm ▸ hbar), mem_ae_iff.2 hσ] with s hs hsK
-    rw [hD_apply, integral_map (f := fun x : E ↦ x) measurable_subtypeVal.aemeasurable
-      aestronglyMeasurable_id, hs]
+    rw [hD_apply, (MeasurableEmbedding.subtypeVal hKm).integral_map (fun x : E ↦ x), hs]
     simpa only [Subtype.coe_mk] using congrArg Subtype.val (hfix ⟨s, hsK⟩)
 
 end StrassenHelpers
 
 /-- **Strassen's dilation theorem** (Strassen, Theorem 8; Shaked–Shanthikumar, Theorem 7.A.1).
-Let `K` be a compact subset of a real separable Banach space `E`, and let `σ` and `τ` be
+Let `K` be a compact subset of a real Banach space `E`, and let `σ` and `τ` be
 Borel probability measures carried by `K` such that `∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ` for every
 continuous convex function `ψ : E → ℝ`. Then there exists a Markov kernel `D : Kernel E E` whose
 laws are carried by `K`, such that `τ = D ∘ₘ σ` and `∫ x, x ∂D s = s` for `σ`-almost every `s`. -/
 theorem exists_dilation_of_convexOrder {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
     {K : Set E} (hK : IsCompact K) (σ τ : Measure E)
     [IsProbabilityMeasure σ] [IsProbabilityMeasure τ] (hσ : σ Kᶜ = 0) (hτ : τ Kᶜ = 0)
     (horder : ∀ ψ : E → ℝ, ConvexOn ℝ univ ψ → Continuous ψ → ∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ) :
