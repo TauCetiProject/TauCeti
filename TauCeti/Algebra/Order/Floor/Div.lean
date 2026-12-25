@@ -93,9 +93,9 @@ theorem ceilDiv_sub_div_mem_Ico {K : Type*} [Field K] [LinearOrder K] [IsStrictO
     exact_mod_cast (ceilDiv_le_iff_le_mul hb).1 le_rfl |>.trans_eq (Nat.mul_comm _ _)
   have hlt : ((a ⌈/⌉ b : ℕ) : K) * b < a + b := by
     exact_mod_cast (le_ceilDiv_iff_mul_lt hb).1 le_rfl
-  rw [Set.mem_Ico, sub_nonneg, sub_lt_iff_lt_add', div_le_iff₀ hb', ← sub_lt_iff_lt_add,
-    lt_div_iff₀ hb', sub_mul, one_mul, sub_lt_iff_lt_add]
-  exact ⟨hle, hlt⟩
+  refine ⟨sub_nonneg.2 ((div_le_iff₀ hb').2 hle), ?_⟩
+  rw [sub_lt_comm, lt_div_iff₀ hb']
+  linarith
 
 /-- Rounded-up division by `m` is subadditive in the numerator. -/
 theorem add_ceilDiv_le (i j m : ℕ) : (i + j) ⌈/⌉ m ≤ i ⌈/⌉ m + j ⌈/⌉ m := by
