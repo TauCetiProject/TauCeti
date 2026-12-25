@@ -839,7 +839,7 @@ theorem hasCompactResolvent_closedFormOperator (j : V →L[𝕜] H) (hj : Functi
 inner-product space `H`, if `j` is injective and some scalar shift `scalarShiftedForm j q z` has
 invertible Fréchet--Riesz operator, the vectors
 `u : V` with `j u` in `closedFormDomain j q` are dense in the form domain `V` (without assuming that
-`q` is Hermitian or that `j` has dense range). For semibounded Hermitian forms see
+`q` is Hermitian or that `j` has dense range). The case of a semibounded Hermitian form is
 `TauCeti.SemiboundedForm.denseRange_toFormSpace_domain_operator`. -/
 theorem dense_preimage_closedFormDomain (j : V →L[𝕜] H) (hj : Function.Injective j)
     (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {z : 𝕜}
