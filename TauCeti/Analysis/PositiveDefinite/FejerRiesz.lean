@@ -40,10 +40,11 @@ degree at most `n` in `Re z` that are nonnegative on `[-1, 1]`.
   outer factor `q`.
 * `TauCeti.existsUnique_real_polynomial_fejerRiesz`: for real coefficients the outer factor is a
   real polynomial.
-* `TauCeti.exists_norm_aeval_sq_eq_eval_re`: a real polynomial `S` that is nonnegative on `[-1, 1]`
-  is `S (Re z) = ‖q z‖ ^ 2` on the circle for a real polynomial `q` of degree at most that of `S`.
-* `TauCeti.exists_eval_re_eq_norm_aeval_sq`: conversely, `‖q z‖ ^ 2` is a polynomial in `Re z` on
-  the circle, of degree at most that of `q`.
+* `Polynomial.exists_norm_aeval_sq_eq_eval_re`: a real polynomial `S` that is nonnegative on
+  `[-1, 1]` is `S (Re z) = ‖q z‖ ^ 2` on the circle for a real polynomial `q` of degree at most
+  that of `S`.
+* `Polynomial.exists_eval_re_eq_norm_aeval_sq`: conversely, `‖q z‖ ^ 2` is a polynomial in `Re z`
+  on the circle, of degree at most that of `q`.
 
 ## Implementation notes
 
@@ -336,40 +337,9 @@ theorem existsUnique_real_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℝ)
   exact ⟨r, ⟨hq1, hq2, hq3, hq4⟩, fun r' hr' ↦
     map_injective _ (algebraMap ℝ ℂ).injective <| huniq _ <| by simpa using hr'⟩
 
-/-- A polynomial in `Re z` of degree at most `n` is a trigonometric polynomial of degree at most
-`n` with real coefficients on the circle. -/
-private lemma exists_sum_mul_zpow_eq_eval_re {n : ℕ} {S : ℝ[X]} (hS : S.natDegree ≤ n) :
-    ∃ a : ℤ → ℝ, ∀ z : Circle,
-      ∑ k ∈ Finset.Icc (-(n : ℤ)) n, (a k : ℂ) * (z : ℂ) ^ k = ((S.eval (z : ℂ).re : ℝ) : ℂ) := by
-  -- on the circle `z ^ n * S (Re z)` is a polynomial `A` in `z`, as `2 * z * Re z = z ^ 2 + 1`
-  let A : ℝ[X] := ∑ k ∈ Finset.range (n + 1),
-    C (S.coeff k) * ((C (1 / 2) * (X ^ 2 + 1)) ^ k * X ^ (n - k))
-  have hA : A.natDegree < 2 * n + 1 := by
-    refine Nat.lt_succ_of_le (natDegree_sum_le_of_forall_le _ _ fun k hk ↦ ?_)
-    have hk := Finset.mem_range.1 hk
-    calc _ ≤ k * 2 + (n - k) := by compute_degree
-      _ ≤ 2 * n := by omega
-  have hAz (z : Circle) : aeval (z : ℂ) A = (z : ℂ) ^ n * ((S.eval (z : ℂ).re : ℝ) : ℂ) := by
-    have hz : (1 / 2 : ℂ) * ((z : ℂ) ^ 2 + 1) = z * (z : ℂ).re := by
-      linear_combination (z : ℂ) / 2 * Circle.coe_add_inv_coe z -
-        (1 / 2 : ℂ) * mul_inv_cancel₀ (Circle.coe_ne_zero z)
-    rw [eval_eq_sum_range' (Nat.lt_succ_of_le hS), Complex.ofReal_sum, Finset.mul_sum, map_sum]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hk : n = k + (n - k) := by have := Finset.mem_range.1 hk; omega
-    simp only [map_mul, map_pow, map_add, aeval_C, aeval_X, map_one, Complex.coe_algebraMap,
-      Complex.ofReal_mul, Complex.ofReal_pow]
-    rw [show ((1 / 2 : ℝ) : ℂ) = 1 / 2 by push_cast; rfl, hz]
-    conv_rhs => rw [hk, pow_add]
-    ring
-  refine ⟨fun j ↦ A.coeff (j + n).toNat, fun z ↦ ?_⟩
-  have hz0 := Circle.coe_ne_zero z
-  refine mul_left_cancel₀ (pow_ne_zero n hz0) ?_
-  rw [← hAz, aeval_eq_sum_range' hA, Finset.sum_Icc_neg_natCast_eq_sum_range, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  beta_reduce
-  rw [zpow_sub₀ hz0, zpow_natCast, zpow_natCast, sub_add_cancel, Int.toNat_natCast,
-    Complex.real_smul]
-  field_simp
+end TauCeti
+
+namespace Polynomial
 
 /-- **The Fejér–Riesz theorem for polynomials in `cos θ`** (Riesz's lemma). A real polynomial `S`
 that is nonnegative on `[-1, 1]` is `S (Re z) = ‖q z‖ ^ 2` on the circle for a real polynomial `q`
@@ -382,7 +352,7 @@ theorem exists_norm_aeval_sq_eq_eval_re {S : ℝ[X]} (hS : ∀ x ∈ Icc (-1 : �
   have hre (z : Circle) : (z : ℂ).re ∈ Icc (-1 : ℝ) 1 :=
     abs_le.1 ((Complex.abs_re_le_norm _).trans (Circle.norm_coe z).le)
   obtain ⟨a, ha⟩ := exists_sum_mul_zpow_eq_eval_re (le_refl S.natDegree)
-  obtain ⟨q, ⟨hq, -, -, hqa⟩, -⟩ := existsUnique_real_polynomial_fejerRiesz S.natDegree a
+  obtain ⟨q, ⟨hq, -, -, hqa⟩, -⟩ := TauCeti.existsUnique_real_polynomial_fejerRiesz S.natDegree a
     (fun z ↦ by rw [ha]; exact_mod_cast hS _ (hre z)) (by
       by_contra! h
       refine hS0 (eq_zero_of_infinite_isRoot S ((Icc_infinite (by norm_num : (-1 : ℝ) < 1)).mono
@@ -409,13 +379,15 @@ theorem exists_eval_re_eq_norm_aeval_sq (q : ℝ[X]) :
   · have hT (i j : ℕ) : (conj (z : ℂ) ^ i * (z : ℂ) ^ j).re =
         (Chebyshev.T ℝ (j - i)).eval (z : ℂ).re := by
       obtain ⟨θ, rfl⟩ := Circle.exp_surjective z
-      rw [← Circle.coe_inv_eq_conj, ← Circle.exp_neg, ← Circle.coe_pow, ← Circle.coe_pow,
-        ← Circle.coe_mul, ← Circle.exp_nsmul, ← Circle.exp_nsmul, ← Circle.exp_add,
-        Circle.coe_exp, Circle.coe_exp, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_re,
-        Chebyshev.T_real_cos]
-      congr 1
-      push_cast
-      ring
+      have hexp : conj (Circle.exp θ : ℂ) ^ i * (Circle.exp θ : ℂ) ^ j =
+          Circle.exp (((j - i : ℤ) : ℝ) * θ) := by
+        simp only [Circle.coe_exp, ← Complex.exp_conj, ← Complex.exp_natCast_mul, ← Complex.exp_add,
+          map_mul, Complex.conj_ofReal, Complex.conj_I]
+        congr 1
+        push_cast
+        ring
+      rw [hexp, Circle.coe_exp, Circle.coe_exp, Complex.exp_ofReal_mul_I_re,
+        Complex.exp_ofReal_mul_I_re, Chebyshev.T_real_cos]
     have h : ((‖aeval (z : ℂ) q‖ ^ 2 : ℝ) : ℂ) = ∑ i ∈ Finset.range (q.natDegree + 1),
         ∑ j ∈ Finset.range (q.natDegree + 1),
           ((q.coeff i * q.coeff j : ℝ) : ℂ) * (conj (z : ℂ) ^ i * (z : ℂ) ^ j) := by
@@ -427,4 +399,4 @@ theorem exists_eval_re_eq_norm_aeval_sq (q : ℝ[X]) :
     rw [← Complex.ofReal_re (‖aeval (z : ℂ) q‖ ^ 2), h]
     simp only [Complex.re_sum, Complex.re_ofReal_mul, hT, eval_finsetSum, eval_mul, eval_C]
 
-end TauCeti
+end Polynomial

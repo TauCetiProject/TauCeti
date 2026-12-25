@@ -73,6 +73,13 @@ theorem coeff_daubechiesPolynomial (k : ℕ) :
     (daubechiesPolynomial R N).coeff k = if k < N then ((N + k - 1).choose k : R) else 0 := by
   simp [daubechiesPolynomial_def, coeff_X_pow]
 
+/-- The Daubechies polynomial is compatible with base change. -/
+@[simp]
+theorem map_daubechiesPolynomial {S : Type*} [Semiring S] (f : R →+* S) (N : ℕ) :
+    (daubechiesPolynomial R N).map f = daubechiesPolynomial S N := by
+  ext k
+  simp [apply_ite f]
+
 /-- The Daubechies polynomial `P_N` has degree less than `N`. -/
 theorem degree_daubechiesPolynomial_lt : (daubechiesPolynomial R N).degree < N := by
   rw [degree_lt_iff_coeff_zero]

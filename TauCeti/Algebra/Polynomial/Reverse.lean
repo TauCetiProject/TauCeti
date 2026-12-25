@@ -59,9 +59,11 @@ reversal of a degree-zero polynomial in an algebra yields the image of its leadi
 (`Polynomial.aeval_reverse_eq_algebraMap_leadingCoeff`,
 `Polynomial.isUnit_aeval_reverse_of_natDegree_eq_zero`). Reflection at a degree bound stays within
 that bound, also after a coefficient map, and its coefficient at the bound is the constant
-coefficient; when a coefficient map preserves `natDegree p` (in particular, when it does not kill
-the leading coefficient, or when the leading coefficient is a unit and the target is nontrivial),
-it commutes with reversal (`Polynomial.reverse_map_of_natDegree_eq`,
+coefficient; the coefficients of `reflect d p * q` at and above `d` are the correlations
+`∑ i, p_i * q_{i + j}` of the coefficients of `p` and `q` (`Polynomial.coeff_reflect_mul`). When a
+coefficient map preserves `natDegree p` (in particular, when it does not kill the leading
+coefficient, or when the leading coefficient is a unit and the target is nontrivial), it commutes
+with reversal (`Polynomial.reverse_map_of_natDegree_eq`,
 `Polynomial.reverse_map_of_leadingCoeff_ne_zero`); reversal also commutes with any coefficient map
 when `p.leadingCoeff` is a unit (`Polynomial.reverse_map_of_isUnit_leadingCoeff`). The reverse of
 `(X - C a) ^ n` is `(1 - C a * X) ^ n`, and over a nontrivial ring its factor `1 - X` (for `a = 1`)
@@ -264,6 +266,23 @@ theorem linearMap_aeval_reflect [CommSemiring R] {A : Type*} [Semiring A] [Algeb
 theorem coeff_reflect_self [Semiring R] (p : R[X]) (N : ℕ) :
     (p.reflect N).coeff N = p.coeff 0 := by
   rw [coeff_reflect, revAt_le le_rfl, Nat.sub_self]
+
+/-- For `p` of degree at most `d`, the coefficient of `X ^ (d + j)` in `reflect d p * q` is the
+correlation `∑ i, p_i * q_{i + j}` of the coefficients of `p` and `q` at shift `j`. -/
+theorem coeff_reflect_mul [Semiring R] {p : R[X]} (q : R[X]) {d : ℕ} (hp : p.natDegree ≤ d)
+    (j : ℕ) : (reflect d p * q).coeff (d + j) =
+      ∑ i ∈ Finset.range (d + 1), p.coeff i * q.coeff (i + j) := by
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ fun a b ↦
+    (reflect d p).coeff a * q.coeff b]
+  rw [← Finset.sum_subset (Finset.range_mono (by omega : d + 1 ≤ (d + j).succ)) fun i _ hi ↦ ?_,
+    ← Finset.sum_range_reflect]
+  · refine Finset.sum_congr rfl fun i hi ↦ ?_
+    have hi := Finset.mem_range.1 hi
+    rw [coeff_reflect, revAt_le (by omega)]
+    congr 2 <;> omega
+  · have hi : d < i := by simpa using hi
+    rw [coeff_eq_zero_of_natDegree_lt
+      ((natDegree_reflect_le_of_natDegree_le hp).trans_lt hi), zero_mul]
 
 /-- The coefficients of an anti-reciprocal polynomial are antisymmetric under the exponent
 reversal `revAt d`. -/

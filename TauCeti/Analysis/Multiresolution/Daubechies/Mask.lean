@@ -36,6 +36,8 @@ orthonormality of the integer translates of the scaling function applies.
 ## Main statements
 
 * `TauCeti.exists_isDaubechiesMask`: Daubechies masks exist in every order `N ≥ 1`.
+* `TauCeti.IsDaubechiesMask.norm_sum_mul_pow_sq_add_norm_sum_mul_neg_pow_sq`: the symbol of a
+  Daubechies mask satisfies `‖H(z)‖² + ‖H(-z)‖² = 4` on the circle.
 * `TauCeti.IsDaubechiesMask.norm_sum_mul_pow_sq`: the squared modulus of the symbol.
 * `TauCeti.IsDaubechiesMask.sum_mul_pow_eq_zero_iff`: the only zero of the symbol on the circle
   is `-1`.
@@ -106,6 +108,18 @@ private lemma aeval_symbol (N : ℕ) (h : ℤ → ℝ) (z : ℂ) :
     aeval z (symbol N h) = ∑ n ∈ range (2 * N), (h n : ℂ) * z ^ n := by
   simp [symbol]
 
+/-- A real scalar factor `c` of a real polynomial contributes `c²` to the squared modulus. -/
+private lemma norm_aeval_C_mul_sq (c : ℝ) (q : ℝ[X]) (z : ℂ) :
+    ‖aeval z (C c * q)‖ ^ 2 = c ^ 2 * ‖aeval z q‖ ^ 2 := by
+  simp [mul_pow]
+
+/-- On the circle, a factor `(X + 1)ᴺ` contributes `(2 (1 + Re z))ᴺ` to the squared modulus. -/
+private lemma norm_aeval_X_add_one_pow_mul_sq (N : ℕ) (q : ℝ[X]) (z : Circle) :
+    ‖aeval (z : ℂ) ((X + 1) ^ N * q)‖ ^ 2 =
+      (2 * (1 + (z : ℂ).re)) ^ N * ‖aeval (z : ℂ) q‖ ^ 2 := by
+  rw [← Circle.norm_coe_add_one_sq]
+  simp [mul_pow, pow_right_comm]
+
 /-- The correlations of a mask of finite support are even in the shift. -/
 private lemma sum_mul_shift_neg (hs : ∀ n : ℤ, h n ≠ 0 → 0 ≤ n ∧ n ≤ 2 * N - 1) (k : ℤ) :
     ∑ n ∈ Icc (0 : ℤ) (2 * N - 1), h n * h (n + 2 * -k) =
@@ -159,6 +173,13 @@ theorem pos (hh : IsDaubechiesMask N h) : 0 < N := by
   rintro rfl
   simpa using hh.sum_eq
 
+/-- **The quadrature identity.** On the unit circle, the symbol `H(z) = ∑ₙ hₙ zⁿ` of a Daubechies
+mask satisfies `‖H(z)‖² + ‖H(-z)‖² = 4`. -/
+theorem norm_sum_mul_pow_sq_add_norm_sum_mul_neg_pow_sq (hh : IsDaubechiesMask N h) (z : Circle) :
+    ‖∑ n ∈ range (2 * N), (h n : ℂ) * (z : ℂ) ^ n‖ ^ 2 +
+      ‖∑ n ∈ range (2 * N), (h n : ℂ) * (-(z : ℂ)) ^ n‖ ^ 2 = 4 := by
+  simpa only [aeval_symbol] using (orthogonal_iff hh.support hh.pos).1 hh.orthogonal z
+
 /-- **The symbol of a Daubechies mask.** On the unit circle, the squared modulus of the symbol
 `∑ₙ hₙ zⁿ` of a Daubechies mask of order `N` is `4 ((1 + Re z) / 2)ᴺ P_N((1 - Re z) / 2)`, that is,
 `4 (cos² (ω / 2))ᴺ P_N(sin² (ω / 2))` at `z = exp (i ω)`. It is the same for all Daubechies masks of
@@ -168,12 +189,11 @@ theorem norm_sum_mul_pow_sq (hh : IsDaubechiesMask N h) (z : Circle) :
       4 * ((1 + (z : ℂ).re) / 2) ^ N *
         (daubechiesPolynomial ℝ N).eval ((1 - (z : ℂ).re) / 2) := by
   obtain ⟨Q, hQ⟩ : (X + 1) ^ N ∣ symbol N h := hh.flat
-  obtain ⟨S, hS, hSQ⟩ := exists_eval_re_eq_norm_aeval_sq Q
+  obtain ⟨S, hS, hSQ⟩ := Q.exists_eval_re_eq_norm_aeval_sq
   have hN := hh.pos
   have hnorm (z : Circle) : ‖aeval (z : ℂ) (symbol N h)‖ ^ 2 =
       (2 * (1 + (z : ℂ).re)) ^ N * S.eval (z : ℂ).re := by
-    rw [hQ, map_mul, norm_mul, mul_pow, hSQ, map_pow, norm_pow, pow_right_comm, map_add, aeval_X,
-      map_one, Circle.norm_coe_add_one_sq]
+    rw [hQ, norm_aeval_X_add_one_pow_mul_sq, hSQ]
   -- `P(y) = 4 ^ (N - 1) S(1 - 2 y)` has degree less than `N` and solves Bezout's equation
   set P : ℝ[X] := C (4 ^ N / 4) * S.comp (1 - 2 * X) with hP
   have hQdeg : Q.natDegree < N := by
@@ -244,12 +264,7 @@ private lemma isDaubechiesMask_of_norm_aeval_sq (hN : 0 < N) {q : ℝ[X]} (hq : 
     simp [hh]
   have hnorm (z : Circle) : ‖aeval (z : ℂ) p‖ ^ 2 = 4 * (((1 + (z : ℂ).re) / 2) ^ N *
       (daubechiesPolynomial ℝ N).eval ((1 - (z : ℂ).re) / 2)) := by
-    simp only [hp, map_mul, map_pow, map_add, aeval_X, map_one, aeval_C, norm_mul, mul_pow, hqP,
-      norm_pow]
-    rw [pow_right_comm ‖(z : ℂ) + 1‖, Circle.norm_coe_add_one_sq, Complex.coe_algebraMap,
-      Complex.norm_real, Real.norm_eq_abs, sq_abs, div_pow, div_pow, mul_pow, pow_right_comm]
-    have : ((2 : ℝ) ^ 2) ^ N = 2 ^ N * 2 ^ N := by rw [← mul_pow]; norm_num
-    rw [this]
+    rw [hp, norm_aeval_C_mul_sq, norm_aeval_X_add_one_pow_mul_sq, hqP, mul_pow, div_pow, div_pow]
     field_simp
     ring
   refine ⟨hs, ?_, (orthogonal_iff hs hN).2 fun z ↦ ?_, ?_⟩
@@ -289,16 +304,11 @@ theorem exists_isDaubechiesMask (hN : 1 ≤ N) : ∃ h, IsDaubechiesMask N h := 
       (one_le_eval_daubechiesPolynomial hN (div_nonneg (sub_nonneg.2 hx.2) zero_le_two))
   -- `q(1) = ± 1`, and the sign can be normalized
   have h1 : q.eval 1 * q.eval 1 = 1 := by
-    have := hqS 1
-    rw [hSeval, Circle.coe_one, Complex.one_re, sub_self, zero_div,
-      eval_zero_daubechiesPolynomial hN, ← Complex.ofReal_one, ← Complex.coe_algebraMap,
-      aeval_algebraMap_apply, Complex.coe_algebraMap, Complex.norm_real, Real.norm_eq_abs, sq_abs,
-      sq, coe_aeval_eq_eval] at this
-    exact this
+    have h : aeval (1 : ℂ) q = ((q.eval 1 : ℝ) : ℂ) := by simpa using aeval_ofReal (K := ℂ) q 1
+    simpa [h, hSeval, eval_zero_daubechiesPolynomial hN, sq] using hqS 1
   refine ⟨_, isDaubechiesMask_of_norm_aeval_sq hN (q := C (q.eval 1) * q)
     ((natDegree_C_mul_le _ _).trans_lt (hq.trans_lt hSdeg)) (by simpa using h1) fun z ↦ ?_⟩
-  rw [← hSeval, ← hqS, map_mul, norm_mul, mul_pow, aeval_C, Complex.coe_algebraMap,
-    Complex.norm_real, Real.norm_eq_abs, sq_abs, sq (q.eval 1), h1, one_mul]
+  rw [norm_aeval_C_mul_sq, sq (q.eval 1), h1, one_mul, hqS, hSeval]
 
 /-- The only Daubechies mask of order `1` is the Haar mask `h₀ = h₁ = 1`. -/
 theorem isDaubechiesMask_one_iff (h : ℤ → ℝ) :

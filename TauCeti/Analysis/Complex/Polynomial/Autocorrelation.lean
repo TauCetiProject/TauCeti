@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
--- Proof-only: the coefficients of `p(-X)`, `conj z * z = 1` on the circle and the values of
--- conjugate reflections there.
+-- Proof-only: the coefficients of `p(-X)` and of `reflect d p * q`, `conj z * z = 1` on the circle
+-- and the values of conjugate reflections there.
 import TauCeti.Algebra.Polynomial.Comp.NegX
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Polynomial.Circle
 
@@ -18,16 +19,14 @@ import TauCeti.Analysis.Complex.Polynomial.Circle
 
 For a complex polynomial `p`, the squared modulus `‖p z‖ ^ 2` on the unit circle is the
 trigonometric polynomial whose coefficients are the autocorrelations `∑ i, conj (p_i) * p_{i + j}`
-of the coefficients of `p`. This file reads them off as the coefficients of the product of `p` and
-its conjugate reflection, and characterizes the polynomials whose autocorrelations at the nonzero
-even shifts vanish: they are those for which `‖p z‖ ^ 2 + ‖p (-z)‖ ^ 2` is constant on the circle.
-In signal processing these are the conjugate quadrature filters; the refinement masks of
-orthonormal wavelets are of this kind.
+of the coefficients of `p`. These are the coefficients of the product of `p` and its conjugate
+reflection (`Polynomial.coeff_reflect_mul`). This file characterizes the polynomials whose
+autocorrelations at the nonzero even shifts vanish: they are those for which
+`‖p z‖ ^ 2 + ‖p (-z)‖ ^ 2` is constant on the circle. In signal processing these are the conjugate
+quadrature filters; the refinement masks of orthonormal wavelets are of this kind.
 
 ## Main statements
 
-* `Polynomial.coeff_reflect_map_conj_mul`: the coefficients of `reflect d (p.map conj) * p` at and
-  above `d` are the autocorrelations of the coefficients of `p`.
 * `Polynomial.forall_norm_eval_sq_add_norm_eval_neg_sq_eq_iff`:
   `‖p z‖ ^ 2 + ‖p (-z)‖ ^ 2 = 2 * c` on the circle if and only if
   `∑ i, conj (p_i) * p_{i + 2 * k}` is `c` for `k = 0` and `0` for `k ≥ 1`.
@@ -43,24 +42,6 @@ public section
 open ComplexConjugate
 
 namespace Polynomial
-
-/-- For a complex polynomial `p` of degree at most `d`, the coefficient of `X ^ (d + j)` in the
-product of the conjugate reflection `reflect d (p.map conj)` and `p` is the autocorrelation
-`∑ i, conj (p_i) * p_{i + j}` of the coefficients of `p`. -/
-theorem coeff_reflect_map_conj_mul {p : ℂ[X]} {d : ℕ} (hp : p.natDegree ≤ d) (j : ℕ) :
-    (reflect d (p.map (starRingEnd ℂ)) * p).coeff (d + j) =
-      ∑ i ∈ Finset.range (d + 1), conj (p.coeff i) * p.coeff (i + j) := by
-  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ fun a b ↦
-    (reflect d (p.map (starRingEnd ℂ))).coeff a * p.coeff b]
-  rw [← Finset.sum_subset (Finset.range_mono (by omega : d + 1 ≤ (d + j).succ)) fun i _ hi ↦ ?_,
-    ← Finset.sum_range_reflect]
-  · refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hi := Finset.mem_range.1 hi
-    rw [coeff_reflect, coeff_map, revAt_le (by omega)]
-    congr 3 <;> omega
-  · have hi : d < i := by simpa using hi
-    rw [coeff_eq_zero_of_natDegree_lt, zero_mul]
-    exact (natDegree_reflect_le.trans (max_le le_rfl (by rwa [natDegree_map]))).trans_lt hi
 
 /-- For odd `d` and a complex polynomial `p` of degree at most `d`, the sum
 `‖p z‖ ^ 2 + ‖p (-z)‖ ^ 2` is constant on the circle if and only if the odd part of
@@ -132,8 +113,9 @@ theorem forall_norm_eval_sq_add_norm_eval_neg_sq_eq_iff {p : ℂ[X]} {n : ℕ}
   rw [forall_norm_eval_sq_add_norm_eval_neg_sq_eq_iff_sub_comp hd hpd,
     sub_comp_neg_X_eq_iff_coeff hd]
   · refine forall_congr' fun k ↦ ?_
-    rw [coeff_reflect_map_conj_mul hpd, Finset.sum_subset
-      (Finset.range_mono (by omega : n ≤ 2 * n + 1 + 1))]
+    rw [coeff_reflect_mul p (natDegree_map_le.trans hpd)]
+    simp only [coeff_map]
+    rw [Finset.sum_subset (Finset.range_mono (by omega : n ≤ 2 * n + 1 + 1))]
     intro i _ hi
     rw [coeff_eq_zero_of_natDegree_lt (hp.trans_le (by simpa using hi)), map_zero, zero_mul]
   · refine reflect_map_conj_eq_of_forall_im_eq_zero fun z ↦ ?_

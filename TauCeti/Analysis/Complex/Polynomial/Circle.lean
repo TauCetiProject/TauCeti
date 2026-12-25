@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Analysis.Complex.Polynomial.ConjugateReflection
--- Proof-only: derivatives of polynomials and of conjugates, split polynomials and the circle
--- (`z * conj z = 1`, its infinitude and `Circle.exp` with its derivative).
+-- Proof-only: derivatives of polynomials and of conjugates, sums over `Icc (-n) n`, split
+-- polynomials and the circle (`z * conj z = 1`, its infinitude and `Circle.exp` with its
+-- derivative).
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Star
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Complex.Circle.Basic
 
@@ -47,6 +49,8 @@ and the phase of its constant coefficient.
   `Polynomial.eq_of_mul_reflect_map_conj_eq`: two polynomials of degree at most `N` with no zero
   in the open unit disc and the same product `q * reflect N (q.map conj)` have the same root
   multiplicities, and they are equal if `0 < q₁.coeff 0 * conj (q₂.coeff 0)`.
+* `Polynomial.exists_sum_mul_zpow_eq_eval_re`: on the unit circle, a real polynomial in `Re z` of
+  degree at most `n` is a trigonometric polynomial of degree at most `n` with real coefficients.
 -/
 
 public section
@@ -242,6 +246,41 @@ theorem eq_of_mul_reflect_map_conj_eq {N : ℕ} {q₁ q₂ : ℂ[X]} (hq₁ : q�
   have hx := Complex.eq_coe_norm_of_nonneg hc.le
   rw [norm_mul, Complex.norm_conj, hn, Complex.ofReal_mul, ← sq, ← Complex.mul_conj'] at hx
   rw [e₁, e₂, mul_right_cancel₀ ((_root_.map_ne_zero _).2 hc₂) hx]
+
+/-- On the unit circle, a real polynomial in `Re z` of degree at most `n` is a trigonometric
+polynomial `∑_{|k| ≤ n} a k z ^ k` with real coefficients. -/
+theorem exists_sum_mul_zpow_eq_eval_re {n : ℕ} {S : ℝ[X]} (hS : S.natDegree ≤ n) :
+    ∃ a : ℤ → ℝ, ∀ z : Circle,
+      ∑ k ∈ Finset.Icc (-(n : ℤ)) n, (a k : ℂ) * (z : ℂ) ^ k = ((S.eval (z : ℂ).re : ℝ) : ℂ) := by
+  -- on the circle `z ^ n * S (Re z)` is a polynomial `A` in `z`, as `2 * z * Re z = z ^ 2 + 1`
+  let A : ℝ[X] := ∑ k ∈ Finset.range (n + 1),
+    C (S.coeff k) * ((C (1 / 2) * (X ^ 2 + 1)) ^ k * X ^ (n - k))
+  have hA : A.natDegree < 2 * n + 1 := by
+    refine Nat.lt_succ_of_le (natDegree_sum_le_of_forall_le _ _ fun k hk ↦ ?_)
+    have hk := Finset.mem_range.1 hk
+    calc _ ≤ k * 2 + (n - k) := by compute_degree
+      _ ≤ 2 * n := by omega
+  have hAz (z : Circle) : aeval (z : ℂ) A = (z : ℂ) ^ n * ((S.eval (z : ℂ).re : ℝ) : ℂ) := by
+    have hz : (1 / 2 : ℂ) * ((z : ℂ) ^ 2 + 1) = z * (z : ℂ).re := by
+      linear_combination (z : ℂ) / 2 * Circle.coe_add_inv_coe z -
+        (1 / 2 : ℂ) * mul_inv_cancel₀ (Circle.coe_ne_zero z)
+    rw [eval_eq_sum_range' (Nat.lt_succ_of_le hS), Complex.ofReal_sum, Finset.mul_sum, map_sum]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    have hk : n = k + (n - k) := by have := Finset.mem_range.1 hk; omega
+    simp only [map_mul, map_pow, map_add, aeval_C, aeval_X, map_one, Complex.coe_algebraMap,
+      Complex.ofReal_mul, Complex.ofReal_pow]
+    rw [show ((1 / 2 : ℝ) : ℂ) = 1 / 2 by push_cast; rfl, hz]
+    conv_rhs => rw [hk, pow_add]
+    ring
+  refine ⟨fun j ↦ A.coeff (j + n).toNat, fun z ↦ ?_⟩
+  have hz0 := Circle.coe_ne_zero z
+  refine mul_left_cancel₀ (pow_ne_zero n hz0) ?_
+  rw [← hAz, aeval_eq_sum_range' hA, Finset.sum_Icc_neg_natCast_eq_sum_range, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  beta_reduce
+  rw [zpow_sub₀ hz0, zpow_natCast, zpow_natCast, sub_add_cancel, Int.toNat_natCast,
+    Complex.real_smul]
+  field_simp
 
 end Polynomial
 
