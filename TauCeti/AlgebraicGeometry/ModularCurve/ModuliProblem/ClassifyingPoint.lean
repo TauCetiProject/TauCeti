@@ -98,7 +98,7 @@ theorem classifyingPoint_eq_iff {W' : WeierstrassCurve R} [W'.IsElliptic]
   · intro hα
     -- the classifying arrow of `α'` factors through that of `α` over the identity
     let k : W'.toEllObj ⟶ W.toEllObj := EllObj.Hom.lift (h.homEquiv.symm α) (h.homEquiv.symm α')
-      (𝟙 _) ((Category.id_comp _).trans (congrArg Subtype.val hα))
+      (𝟙 _) (by simpa only [classifyingPoint_val, Category.id_comp] using congrArg Subtype.val hα)
     obtain ⟨C, ⟨hC, hk⟩, -⟩ := k.existsUnique_variableChange_of_toEllObj_hom
     refine ⟨C, hC.symm, h.homEquiv.symm.injective ?_⟩
     rw [← h.comp_homEquiv_symm, ← hk, EllObj.Hom.lift_comp]

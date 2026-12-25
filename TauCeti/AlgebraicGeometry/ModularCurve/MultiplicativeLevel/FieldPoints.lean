@@ -226,6 +226,33 @@ theorem coe_multiplicativeLevelEquivExactOrder_multiplicativeLevelDiamondHom_app
     multiplicativeLevelEquiv_multiplicativeLevelDiamondHom_app, Category.assoc,
     ← Category.assoc, GroupScheme.comp_muPow, MonObj.pow_comp]
 
+/-- A change of variables carries the value at `ζ` of the pulled-back level structure to the value
+at `ζ` of the original one. -/
+@[simp]
+theorem equivVariableChange_multiplicativeLevelEquivExactOrder_map (C : VariableChange F)
+    (α : (multiplicativeLevel (Spec (.of F)) N).obj (op W.toEllObj)) :
+    Affine.Point.equivVariableChange W C
+      (((C • W).multiplicativeLevelEquivExactOrder hζ ((multiplicativeLevel (Spec (.of F)) N).map
+        (W.toEllObjVariableChangeIso C).hom.op α)).val) =
+      (W.multiplicativeLevelEquivExactOrder hζ α).val := by
+  -- the value at `ζ` as a section of the projective model
+  have key (V : WeierstrassCurve F) [V.IsElliptic]
+      (β : (multiplicativeLevel (Spec (.of F)) N).obj (op V.toEllObj)) :
+      (V.projModelPointsEquiv.symm (V.multiplicativeLevelEquivExactOrder hζ β).val).val =
+        ((GroupScheme.muPointsMulEquiv F N).symm hζ.toRootsOfUnity).left ≫
+          (multiplicativeLevelEquiv V.toEllObj β).val.left ≫
+          (V.toEllipticCurveGeom.torsionι N).left ≫ V.toEllipticCurveGeomIso.hom := by
+    have h := congrArg (fun P ↦ P.left ≫ V.toEllipticCurveGeomIso.hom)
+      (V.toEllipticCurveGeomPointsMulEquiv_symm_ofAdd_coe_multiplicativeLevelEquivExactOrder hζ β)
+    simpa using h
+  apply W.projModelPointsEquiv.symm.injective
+  apply Subtype.ext
+  rw [← projModelPointsEquiv_symm_projModelVariableChangeIso_hom, key, key,
+    multiplicativeLevelEquiv_map]
+  simp only [Category.assoc, ← toEllObjVariableChangeIso_hom_total,
+    EllipticCurveGeom.muHomPullback_left_torsionι_assoc, EllObj.Hom.toEllObj_hom_base,
+    GroupScheme.diagonalizableBaseChangeMap_id, Category.id_comp]
+
 end PrimitiveRoot
 
 end WeierstrassCurve

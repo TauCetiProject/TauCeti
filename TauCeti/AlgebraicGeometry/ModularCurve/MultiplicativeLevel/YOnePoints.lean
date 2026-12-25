@@ -29,6 +29,8 @@ the coefficients of the Tate normal form of `(W, α(ζ))`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.ModuliProblem.base_comp_multiplicativeLevelToYOne`: the modular
+  description of `v_ζ`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isPullback_multiplicativeLevelToYOne`: `Y_μ(N)` is the
   base change of `Y₁(N)` to `B`, through `v_ζ`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.coe_yOnePointsEquiv_classifyingPoint_comp`: the Tate
@@ -63,6 +65,21 @@ noncomputable def multiplicativeLevelToYOne (hζ : IsPrimitiveSection ζ) (h4 : 
     (h : (multiplicativeLevel B N).RepresentableBy Y) : Y.base ⟶ UniversalTate.yOne.{u} N :=
   (h.uniqueUpToIso (multiplicativeLevelRepresentableBy hζ h4)).hom.base ≫
     (EllObj.yOneBaseIso B N).hom ≫ prod.snd
+
+/-- **The modular description of `v_ζ`.** Let an arrow `k : X ⟶ Y` classify a multiplicative level
+structure on `X`. The composite of `v_ζ` with the morphism of bases of `k` comes from the arrow from
+`X` to `Y₁(N)` over `B` that classifies the same level structure through `(E, α) ↦ (E, α(ζ))`
+(`multiplicativeLevelRepresentableBy`). -/
+theorem base_comp_multiplicativeLevelToYOne (hζ : IsPrimitiveSection ζ) (h4 : 4 ≤ N)
+    (h : (multiplicativeLevel B N).RepresentableBy Y) {X : EllObj B} (k : X ⟶ Y) :
+    k.base ≫ multiplicativeLevelToYOne hζ h4 h =
+      ((multiplicativeLevelRepresentableBy hζ h4).homEquiv.symm (h.homEquiv k)).base ≫
+        (EllObj.yOneBaseIso B N).hom ≫ prod.snd := by
+  have hk : k ≫ (h.uniqueUpToIso (multiplicativeLevelRepresentableBy hζ h4)).hom =
+      (multiplicativeLevelRepresentableBy hζ h4).homEquiv.symm (h.homEquiv k) := by
+    rw [Equiv.eq_symm_apply, Functor.RepresentableBy.homEquiv_comp, h.homEquiv_uniqueUpToIso_hom,
+      ← h.homEquiv_eq]
+  rw [multiplicativeLevelToYOne, ← hk, EllObj.comp_base, Category.assoc]
 
 /-- **`Y_μ(N)` is the base change of `Y₁(N)`** to a base `B` with a primitive section of `μ_N`,
 through `v_ζ`. The square lies over any terminal scheme `T`, such as `Spec ℤ`. -/
@@ -104,17 +121,12 @@ theorem coe_yOnePointsEquiv_classifyingPoint_comp {F : Type u} [Field F] [Decida
       (⟨W, (W.multiplicativeLevelEquivExactOrder hζ α).val⟩ :
         PointedWeierstrassCurve F).tateNormalFormCoeffs := by
   let R := multiplicativeLevelRepresentableBy hζ.isPrimitiveSection h4
-  -- the arrow classifying `α` for `Y`, followed by the isomorphism from `Y` to `Y₁(N)` over `F`,
-  -- is the arrow classifying `α` for `Y₁(N)`
-  have hα : h.homEquiv.symm α ≫ (h.uniqueUpToIso R).hom = R.homEquiv.symm α := by
-    rw [Equiv.eq_symm_apply, R.homEquiv_comp, h.homEquiv_uniqueUpToIso_hom, ← h.homEquiv_eq,
-      Equiv.apply_symm_apply]
   have hf := comp_multiplicativeLevelRepresentableBy_homEquiv hζ.isPrimitiveSection h4
     (R.homEquiv.symm α)
   rw [Equiv.apply_symm_apply, toEllObj_structureMap, GroupScheme.muSectionPullback_id,
     ← toEllipticCurveGeomPointsMulEquiv_symm_ofAdd_coe_multiplicativeLevelEquivExactOrder] at hf
   rw [← UniversalTate.coe_yOnePointsEquiv_base_comp_yOneBaseIso_hom_snd _ hf.symm,
-    multiplicativeLevelToYOne, Functor.RepresentableBy.classifyingPoint_val,
-    ← Category.assoc, ← EllObj.comp_base, hα]
+    Functor.RepresentableBy.classifyingPoint_val, base_comp_multiplicativeLevelToYOne,
+    Equiv.apply_symm_apply]
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

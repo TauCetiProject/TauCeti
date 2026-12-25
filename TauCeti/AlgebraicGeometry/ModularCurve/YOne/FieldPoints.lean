@@ -33,8 +33,8 @@ Together with the classification of pointed curves by their Tate normal forms
 (`TauCeti.PointedWeierstrassCurve.exactOrderQuotientEquivTateNormalForm`), this identifies, for
 `N ≥ 4`, the `F`-points of `Y₁(N)` with the isomorphism classes of elliptic curves over `F` with a
 point of exact order `N`. Under this identification, the point classifying `(W, P)`, for the
-representing object `EllObj.yOne` of the moduli problem over `F`, is the pair of coefficients of the
-Tate normal form of `(W, P)`.
+object `EllObj.yOne` that represents the moduli problem over `F` when `N ≥ 4`, is the pair of
+coefficients of the Tate normal form of `(W, P)`.
 
 ## Main definitions
 
@@ -238,8 +238,8 @@ private theorem base_comp_snd_eq_of_smul_eq {W V : WeierstrassCurve F} [W.IsElli
 
 open EllipticCurveGeom in
 /-- **The coordinates of the point of `Y₁(N)` classifying a pointed curve.** Let `W` be an elliptic
-curve over a field `F` with a point `P`, and `f` an arrow to the fine moduli scheme `Y₁(N)` over `F`
-along which the universal point `(0, 0)` pulls back to `P`. Then the `F`-point of `Y₁(N)` underlying
+curve over a field `F` with a point `P`, and `f` an arrow to `EllObj.yOne (Spec F) N`, the universal
+Tate normal form over `Y₁(N)`, along which the point `(0, 0)` pulls back to `P`. Then the `F`-point of `Y₁(N)` underlying
 `f` has as coordinates the coefficients of the Tate normal form of `(W, P)`. For `N ≥ 4` and `P` of
 exact order `N` there is exactly one such arrow (`EllObj.existsUnique_hom_yOne`). -/
 theorem coe_yOnePointsEquiv_base_comp_yOneBaseIso_hom_snd {W : WeierstrassCurve F}
@@ -268,7 +268,7 @@ theorem coe_yOnePointsEquiv_base_comp_yOneBaseIso_hom_snd {W : WeierstrassCurve 
   · exact absurd (nsmul_zero 2) (hn 2 h₂)
   rw [PointedWeierstrassCurve.tateNormalForm_def] at hC
   have hΔ := (C • W).isUnit_Δ
-  rw [show C • W = _ from congrArg PointedWeierstrassCurve.curve hC] at hΔ
+  rw [((PointedWeierstrassCurve.smul_mk_some_eq_mk_some_iff _ h _).mp hC).left] at hΔ
   rw [← toEllipticCurveGeomPointsMulEquiv_affineSection, MulEquiv.symm_apply_apply] at hf hT
   have hφ : (f.base ≫ (EllObj.yOneBaseIso _ N).hom ≫ prod.snd) ≫ yOneι N =
       Spec.map (CommRingCat.ofHom (liftULift hΔ)) := by
