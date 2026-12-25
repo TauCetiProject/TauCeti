@@ -35,10 +35,12 @@ facts that make the Skorokhod space of càdlàg paths workable.
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
 * `IsCadlag.eventually_edist_lt`: near a time `t`, any two values of `f` are closer than any bound
   exceeding the jump of `f` at `t`.
-* `IsCadlag.exists_pos_norm_sub_lt`: for a path in a seminormed group, near a time `p` the
-  increment over a cell containing `p` is close to the jump at `p`, and over any other cell it is
-  close to `0`; `IsCadlag.exists_pos_norm_sub_lt_add`: on `[S, T]`, the increment over a short
-  enough cell exceeds the largest jump in the cell by less than any given `η > 0`.
+* `IsCadlag.exists_pos_dist_lt`: near a time `p`, the endpoint values over a cell containing `p` are
+  close to the left limit and the value at `p`, and over any other cell they are close to each
+  other; `IsCadlag.exists_pos_norm_sub_lt`: for a path in a seminormed group, the increment over a
+  cell containing `p` is therefore close to the jump at `p`, and over any other cell close to `0`.
+* `IsCadlag.exists_pos_dist_lt_add`: on `[S, T]`, the distance between the endpoint values over a
+  short enough cell exceeds the largest jump in the cell by less than any given `η > 0`.
 * `IsCadlag.tendsto_subseq`: along any sequence of times in a compact set, the values of `f`
   have a subsequence converging to a value `f σ` or a left limit `f.leftLim σ` at a time `σ` of
   that set. Consequently the closure of the image of a compact set consists of values and left
@@ -49,8 +51,8 @@ bottom element, such as `ℝ≥0`, and read off the jumps from the iterated osci
 `TauCeti.oscillationExit`: a jump of size at least `2ε` can only occur at an `ε`-oscillation
 exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The exceptions are
 `IsCadlag.eventually_edist_lt`, which needs only a linear order with the order topology, and the
-increment estimates, which take the time domain to be a linearly ordered pseudo-metric space with
-the order topology and the path to be valued in a seminormed group.
+estimates over short cells, which take the time domain to be a linearly ordered pseudo-metric space
+with the order topology.
 
 ## References
 
@@ -243,53 +245,38 @@ end Oscillation
 section Increments
 
 variable {X E : Type*} [LinearOrder X] [PseudoMetricSpace X] [OrderTopology X]
-  [SeminormedAddCommGroup E] {x : X → E}
 
-/-- Near a time `p`, the increment `x v - x u` of a càdlàg path over a cell `(u, v]` containing `p`
-is close to the jump of `x` at `p`, and the increment over every other cell is close to `0`. -/
-theorem exists_pos_norm_sub_lt (hx : IsCadlag x) (p : X) {η : ℝ} (hη : 0 < η) :
+/-- Let `(u, v]` be a cell with endpoints near a time `p`. If the cell contains `p`, then `x u` is
+close to the left limit of the càdlàg path `x` at `p` and `x v` is close to `x p`; otherwise `x u`
+and `x v` are close to each other. -/
+theorem exists_pos_dist_lt [PseudoMetricSpace E] {x : X → E} (hx : IsCadlag x) (p : X) {η : ℝ}
+    (hη : 0 < η) :
     ∃ r > 0, ∀ u v, u ≤ v → dist u p < r → dist v p < r →
-      (p ∈ Ioc u v → ‖x v - x u - (x p - leftLim x p)‖ < η) ∧
-      (p ∉ Ioc u v → ‖x v - x u‖ < η) := by
-  have hl : ∀ᶠ y in 𝓝[<] p, ‖x y - leftLim x p‖ < η / 2 := by
-    simpa only [Metric.mem_ball, dist_eq_norm] using
-      (hx.tendsto_nhdsLT_leftLim p).eventually (Metric.ball_mem_nhds _ (half_pos hη))
-  have hr : ∀ᶠ y in 𝓝[≥] p, ‖x y - x p‖ < η / 2 := by
-    simpa only [Metric.mem_ball, dist_eq_norm] using
-      (continuousWithinAt_Ioi_iff_Ici.1 (hx.isRightContinuous p)).eventually
-        (Metric.ball_mem_nhds _ (half_pos hη))
+      (p ∈ Ioc u v → dist (x u) (leftLim x p) < η ∧ dist (x v) (x p) < η) ∧
+      (p ∉ Ioc u v → dist (x u) (x v) < η) := by
+  have hl := Metric.tendsto_nhds.1 (hx.tendsto_nhdsLT_leftLim p) _ (half_pos hη)
+  have hr := Metric.tendsto_nhds.1 (continuousWithinAt_Ioi_iff_Ici.1 (hx.isRightContinuous p)) _
+    (half_pos hη)
   rw [eventually_nhdsWithin_iff] at hl hr
   obtain ⟨r, hr0, hball⟩ := Metric.eventually_nhds_iff.1 (hl.and hr)
   refine ⟨r, hr0, fun u v huv hu hv ↦ ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩⟩
   · -- The cell straddles `p`: compare `x u` with the left limit and `x v` with `x p`.
-    have h₁ := (hball hu).1 hp.1
-    have h₂ := (hball hv).2 hp.2
-    calc ‖x v - x u - (x p - leftLim x p)‖ = ‖(x v - x p) - (x u - leftLim x p)‖ := by
-          congr 1; abel
-      _ ≤ ‖x v - x p‖ + ‖x u - leftLim x p‖ := norm_sub_le _ _
-      _ < η := by linarith
+    exact ⟨((hball hu).1 hp.1).trans (half_lt_self hη), ((hball hv).2 hp.2).trans (half_lt_self hη)⟩
   · rcases lt_or_ge v p with hvp | hpv
     · -- Both times lie before `p`: compare with the left limit.
-      have h₁ := (hball hu).1 (huv.trans_lt hvp)
-      have h₂ := (hball hv).1 hvp
-      calc ‖x v - x u‖ = ‖(x v - leftLim x p) - (x u - leftLim x p)‖ := by congr 1; abel
-        _ ≤ ‖x v - leftLim x p‖ + ‖x u - leftLim x p‖ := norm_sub_le _ _
-        _ < η := by linarith
+      linarith [dist_triangle_right (x u) (x v) (leftLim x p),
+        (hball hu).1 (huv.trans_lt hvp), (hball hv).1 hvp]
     · -- Both times lie at or after `p`: compare with `x p`.
       have hpu : p ≤ u := not_lt.1 fun hup ↦ hp ⟨hup, hpv⟩
-      have h₁ := (hball hu).2 hpu
-      have h₂ := (hball hv).2 hpv
-      calc ‖x v - x u‖ = ‖(x v - x p) - (x u - x p)‖ := by congr 1; abel
-        _ ≤ ‖x v - x p‖ + ‖x u - x p‖ := norm_sub_le _ _
-        _ < η := by linarith
+      linarith [dist_triangle_right (x u) (x v) (x p), (hball hu).2 hpu, (hball hv).2 hpv]
 
-/-- On `[S, T]`, an increment of a càdlàg path over a short enough cell exceeds the largest jump in
-the cell by less than `η`. -/
-theorem exists_pos_norm_sub_lt_add [CompactIccSpace X] (hx : IsCadlag x) (S T : X) {η : ℝ}
-    (hη : 0 < η) :
+/-- On `[S, T]`, the distance between the values of a càdlàg path at the endpoints of a short enough
+cell exceeds the largest jump in the cell by less than `η`. -/
+theorem exists_pos_dist_lt_add [CompactIccSpace X] [PseudoMetricSpace E] {x : X → E}
+    (hx : IsCadlag x) (S T : X) {η : ℝ} (hη : 0 < η) :
     ∃ δ > 0, ∀ u v, S ≤ u → u ≤ v → v ≤ T → dist v u < δ → ∀ κ, 0 ≤ κ →
-      (∀ p ∈ Ioc u v, ‖x p - leftLim x p‖ ≤ κ) → ‖x v - x u‖ < κ + η := by
-  choose r hr0 hr using fun p ↦ hx.exists_pos_norm_sub_lt p hη
+      (∀ p ∈ Ioc u v, dist (leftLim x p) (x p) ≤ κ) → dist (x u) (x v) < κ + η := by
+  choose r hr0 hr using fun p ↦ hx.exists_pos_dist_lt p (half_pos hη)
   obtain ⟨δ, hδ, hcover⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := S) (b := T))
     (fun p ↦ Metric.isOpen_ball (x := p) (ε := r p))
     (fun p _ ↦ mem_iUnion.2 ⟨p, Metric.mem_ball_self (hr0 p)⟩)
@@ -298,10 +285,26 @@ theorem exists_pos_norm_sub_lt_add [CompactIccSpace X] (hx : IsCadlag x) (S T : 
   have hu : dist u p < r p := hp (Metric.mem_ball_self hδ)
   have hv : dist v p < r p := hp hδuv
   by_cases hpc : p ∈ Ioc u v
-  · have h := (hr p u v huv hu hv).1 hpc
-    have := norm_sub_norm_le (x v - x u) (x p - leftLim x p)
-    linarith [hjump p hpc]
+  · obtain ⟨h₁, h₂⟩ := (hr p u v huv hu hv).1 hpc
+    rw [dist_comm] at h₂
+    linarith [dist_triangle4 (x u) (leftLim x p) (x p) (x v), hjump p hpc]
   · linarith [(hr p u v huv hu hv).2 hpc]
+
+/-- Near a time `p`, the increment `x v - x u` of a càdlàg path over a cell `(u, v]` containing `p`
+is close to the jump of `x` at `p`, and the increment over every other cell is close to `0`. -/
+theorem exists_pos_norm_sub_lt [SeminormedAddCommGroup E] {x : X → E} (hx : IsCadlag x) (p : X)
+    {η : ℝ} (hη : 0 < η) :
+    ∃ r > 0, ∀ u v, u ≤ v → dist u p < r → dist v p < r →
+      (p ∈ Ioc u v → ‖x v - x u - (x p - leftLim x p)‖ < η) ∧
+      (p ∉ Ioc u v → ‖x v - x u‖ < η) := by
+  obtain ⟨r, hr0, hr⟩ := hx.exists_pos_dist_lt p (half_pos hη)
+  refine ⟨r, hr0, fun u v huv hu hv ↦ ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩⟩
+  · obtain ⟨h₁, h₂⟩ := (hr u v huv hu hv).1 hp
+    rw [dist_eq_norm] at h₁ h₂
+    rw [sub_sub_sub_comm]
+    linarith [norm_sub_le (x v - x p) (x u - leftLim x p)]
+  · rw [← dist_eq_norm']
+    exact ((hr u v huv hu hv).2 hp).trans (half_lt_self hη)
 
 end Increments
 

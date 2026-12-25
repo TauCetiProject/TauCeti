@@ -185,7 +185,8 @@ theorem exists_pos_norm_sum_sub_finsum_mem_lt (hx : IsCadlag x) {f : E → F} (h
   -- `δ`: small enough for the local estimates at the points of `J`, for the estimate away from
   -- large jumps, and to separate the points of `J`.
   choose r hr0 hr using fun p ↦ hx.exists_pos_norm_sub_lt p hρ
-  obtain ⟨δ₀, hδ₀, hδ₀'⟩ := hx.exists_pos_norm_sub_lt_add 0 b (half_pos hε)
+  obtain ⟨δ₀, hδ₀, hδ₀'⟩ := hx.exists_pos_dist_lt_add 0 b (half_pos hε)
+  simp only [dist_eq_norm'] at hδ₀'
   have hev (c : ℝ) (hc : 0 < c) : ∀ᶠ δ : ℝ≥0 in 𝓝[>] 0, (δ : ℝ) < c :=
     nhdsWithin_le_nhds ((NNReal.continuous_coe.tendsto 0).eventually
       (eventually_lt_nhds (by simpa using hc)))
@@ -197,8 +198,7 @@ theorem exists_pos_norm_sum_sub_finsum_mem_lt (hx : IsCadlag x) {f : E → F} (h
     by_cases hst : s = t
     · exact Eventually.of_forall fun _ h ↦ absurd hst h
     · exact (hev _ (dist_pos.2 hst)).mono fun _ h _ ↦ h
-  refine ⟨δ, hδ, fun n u hu hu0 hun hmesh ↦ ?_⟩
-  rw [hfin]
+  refine ⟨δ, hδ, fun n u hu hu0 hun hmesh ↦ hfin ▸ ?_⟩
   refine (norm_sum_sub_sum_le hf0 hmemJ hcont
     (fun s hs u v huv hus hvs ↦ (hr s u v huv (hus.trans (hδr s hs)) (hvs.trans (hδr s hs))).1)
     (fun u v huv hvb hvu h ↦ by linarith [hδ₀' u v zero_le huv hvb (by
