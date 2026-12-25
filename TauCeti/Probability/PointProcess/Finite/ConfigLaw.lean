@@ -16,6 +16,7 @@ and is zero when `Z = ∞`, or when `Z = 0` and `h` is a.e. measurable.
 
 ## Main statements
 
+* `TauCeti.configLaw_eq_smul_withDensity`: the law as a multiple of a measure with density `h`.
 * `TauCeti.configLaw_apply`: evaluation on null-measurable events.
 * `TauCeti.lintegral_configLaw`: integration for an a.e. measurable density.
 * `TauCeti.isProbabilityMeasure_configLaw`: normalisation when `0 < Z < ∞`.
@@ -49,6 +50,16 @@ theorem configLaw_def (μ : Measure S) (W : Set S) (h : Finset S → ℝ≥0) :
     configLaw μ W h = (poissonConfigLaw μ W).withDensity
       fun x => (h x : ℝ≥0∞) / ∫⁻ y, h y ∂poissonConfigLaw μ W :=
   (rfl)
+
+/-- For an a.e. measurable density, the configuration law is the measure with density `h` against
+the Poisson law, divided by the normalising constant. -/
+theorem configLaw_eq_smul_withDensity
+    (hh : AEMeasurable (fun x ↦ (h x : ℝ≥0∞)) (poissonConfigLaw μ W)) :
+    configLaw μ W h = (∫⁻ y, h y ∂poissonConfigLaw μ W)⁻¹ •
+      (poissonConfigLaw μ W).withDensity fun x ↦ (h x : ℝ≥0∞) := by
+  rw [configLaw_def, withDensity_congr_ae hh.ae_eq_mk, ← withDensity_smul _ hh.measurable_mk]
+  refine withDensity_congr_ae (hh.ae_eq_mk.mono fun x hx ↦ ?_)
+  simp only [Pi.smul_apply, smul_eq_mul, ← hx, div_eq_mul_inv, mul_comm]
 
 /-- The mass that `configLaw μ W h` gives a null-measurable set `s` is the integral of `h` over `s`
 divided by the normalising constant, when that constant is not `0`. -/

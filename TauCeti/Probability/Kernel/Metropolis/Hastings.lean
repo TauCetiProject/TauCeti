@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.WithDensity
 public import Mathlib.Probability.Kernel.Invariance
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Measure.WithDensity.Involutive
 import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.Kernel.WithDensity
@@ -122,6 +123,16 @@ theorem metropolisHastings_of_not_measurable (Q : Kernel X X) [IsSFiniteKernel Q
     {a : X → X → ℝ≥0∞} (ha : ¬ Measurable (Function.uncurry a)) :
     Q.metropolisHastings a = Kernel.id := by
   simp [metropolisHastings, withDensity_of_not_measurable _ ha]
+
+/-- The integral of a measurable function against the Metropolis–Hastings kernel: the accepted
+proposals, and the value at the current state weighted by the rejection probability. -/
+theorem lintegral_metropolisHastings (Q : Kernel X X) [IsSFiniteKernel Q] {a : X → X → ℝ≥0∞}
+    (ha : Measurable (Function.uncurry a)) (x : X) {F : X → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ y, F y ∂Q.metropolisHastings a x =
+      ∫⁻ y, a x y * F y ∂Q x + (1 - ∫⁻ y, a x y ∂Q x) * F x := by
+  rw [metropolisHastings_apply, lintegral_add_measure, lintegral_withDensity _ ha _ hF,
+    lintegral_smul_measure, lintegral_dirac' _ hF, Kernel.withDensity_apply' _ ha,
+    setLIntegral_univ, smul_eq_mul]
 
 /-- If every proposal is rejected, the chain stays at the current state. -/
 @[simp]
@@ -308,10 +319,8 @@ private theorem isReversible_deterministicMetropolisHastings_of_ae_mul_eq_one
       (lam.withDensity p) := by
   have ha : Measurable fun x ↦ min 1 (p (f x) * j x / p x) := by fun_prop
   -- The weighted target has density `min (p x) (p (f x) * j x)`.
-  have hpa (x : X) : p x * min 1 (p (f x) * j x / p x) = min (p x) (p (f x) * j x) := by
-    rcases eq_or_ne (p x) 0 with h0 | h0
-    · simp [h0]
-    · rw [mul_min, mul_one, ENNReal.mul_div_cancel h0 (hp_top x)]
+  have hpa (x : X) : p x * min 1 (p (f x) * j x / p x) = min (p x) (p (f x) * j x) :=
+    ENNReal.mul_min_one_div (hp_top x) _
   rw [isReversible_deterministicMetropolisHastings_iff hf hff ha,
     ← MeasureTheory.withDensity_mul _ hp ha,
     Measure.map_withDensity_of_involutive hf.aemeasurable hff hj.aemeasurable hlam

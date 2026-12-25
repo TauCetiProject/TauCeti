@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
+import Mathlib.MeasureTheory.MeasurableSpace.Prod
 
 /-!
 # Measurable dependent sums
@@ -21,6 +22,9 @@ The index of a point is a measurable function of it for every σ-algebra on the 
 (`TauCeti.measurable_sigmaFst`). A point `⟨i, a⟩` can also be read as an instruction to overwrite
 the coordinate `i` of a family by `a`, and this operation is jointly measurable in the family and
 the point (`TauCeti.measurable_update_sigma`).
+
+For countably many summands, measurability on the product of a measurable space with a dependent sum
+is tested on the products with the summands (`TauCeti.measurable_prod_sigma_iff`).
 -/
 
 public section
@@ -104,5 +108,22 @@ theorem measurable_update_sigma [DecidableEq ι] [∀ i, MeasurableSpace (X i)] 
   rw [h]
   exact (MeasurableSet.univ.prod hs.sigmaMk_image).union
     ((measurable_pi_apply j hs).prod measurableSet_preimage_sigmaFst)
+
+/-- For countably many summands, a function on the product of a measurable space with a dependent
+sum is measurable exactly when its restrictions to the products with the summands are. -/
+theorem measurable_prod_sigma_iff {α : Type*} [MeasurableSpace α] [Countable ι]
+    [∀ i, MeasurableSpace (X i)] [MeasurableSpace β] {f : α × (Σ i, X i) → β} :
+    Measurable f ↔ ∀ i, Measurable fun z : α × X i ↦ f (z.1, ⟨i, z.2⟩) := by
+  refine ⟨fun hf i ↦ hf.comp (measurable_fst.prodMk ((measurable_sigmaMk i).comp measurable_snd)),
+    fun hf s hs ↦ ?_⟩
+  -- The product is the countable union of the images of the products with the summands.
+  have h : f ⁻¹' s =
+      ⋃ i, Prod.map id (Sigma.mk i) '' ((fun z : α × X i ↦ f (z.1, ⟨i, z.2⟩)) ⁻¹' s) := by
+    ext ⟨a, i, x⟩
+    simp only [mem_preimage, mem_iUnion, mem_image, Prod.exists, Prod.map_apply, id_eq]
+    exact ⟨fun h ↦ ⟨i, a, x, h, rfl⟩, by rintro ⟨j, b, y, h, he⟩; cases he; exact h⟩
+  rw [h]
+  exact .iUnion fun i ↦
+    (MeasurableEmbedding.id.prodMap (measurableEmbedding_sigmaMk i)).measurableSet_image.2 (hf i hs)
 
 end TauCeti
