@@ -62,7 +62,7 @@ each perfect field. These detect its values on every perfect, hence reduced, alg
 public section
 
 open CategoryTheory Finset Module TensorProduct CommAlgCat TauCeti.CommAlgCat
-open TauCeti.CommAlgCat.PerfectFpAlgCat (affineLine base)
+open TauCeti.CommAlgCat.PerfectFpAlgCat (affineLine)
 
 universe u
 
@@ -187,23 +187,13 @@ section Field
 variable {k : Type u} [Field k] [CharP k p] [PerfectRing k p] {Q : Type u} [AddCommGroup Q]
   [Module (WittVector p k) Q]
 
-/-- The structure map of a perfect `k`-algebra `S`, as a map from `k`. -/
-private noncomputable abbrev fromBase (S : PerfectFpAlgCat.{u} p k) : base p k ⟶ S :=
-  ObjectProperty.homMk (CommAlgCat.ofHom (Algebra.ofId k S.obj))
-
-omit [Fact p.Prime] in
-private theorem fromBase_comp {S T : PerfectFpAlgCat.{u} p k} (f : S ⟶ T) :
-    fromBase S ≫ f = fromBase T :=
-  ObjectProperty.hom_ext _ (by ext)
-
-omit [Fact p.Prime] in
-private theorem fromBase_base : fromBase (base p k) = 𝟙 _ :=
-  ObjectProperty.hom_ext _ (by ext)
+/-- `k` as a perfect algebra over itself. -/
+local notation "k₀" => PerfectFpAlgCat.ofPerfectRing (p := p) (S := k) (CharP.cast_eq_zero k p)
 
 /-- A `W(k)`-module with a Demazure filtration over `k` is finite. -/
-private theorem finite_of_point (F : (wittDemazureFunctor p μ Q).obj (base p k)) :
+private theorem finite_of_point (F : (wittDemazureFunctor p μ Q).obj k₀) :
     Module.Finite (𝕎 k) Q := by
-  let W := (wittVector p k).obj (base p k).obj
+  let W := (wittVector p k).obj (k₀).obj
   have hW : Function.Bijective (algebraMap (𝕎 k) W) := bijective_algebraMap_wittVector_obj_of p
   have : Module.Finite W (W ⊗[𝕎 k] Q) := by
     refine Module.finite_def.2 ?_
@@ -219,23 +209,26 @@ For `F` in `Dem_μ(Q)(k)` there is `F'` in `Dem_μ(Q)(k)` on which every regular
 same value as on `F`, such that `φ` maps `N 1` of `F` into `N 1` of `F'`, and the elements of `N 1`
 of `F` killed by `φ` lie in `N 1` of `F'`. -/
 private theorem exists_limit {φ : Q →ₗ[WittVector p k] Q} (hφ : φ ∘ₗ φ = 0)
-    (F : (wittDemazureFunctor p μ Q).obj (base p k)) :
-    ∃ F' : (wittDemazureFunctor p μ Q).obj (base p k),
+    (F : (wittDemazureFunctor p μ Q).obj k₀) :
+    ∃ F' : (wittDemazureFunctor p μ Q).obj k₀,
       (∀ f : wittDemazureFunctor p μ Q ⟶ affineLine p k, f.app _ F = f.app _ F') ∧
       ∀ w ∈ stepOne F, φ.baseChange _ w ∈ stepOne F' ∧
         (φ.baseChange _ w = 0 → w ∈ stepOne F') := by
   have := finite_of_point F
-  obtain ⟨A, V, E, α, a₀, v₀, t, s, _, _, _, hts, ht, hs, hc⟩ :=
+  obtain ⟨A, V, E, α, a₀, v₀, iA, iV, _, -, -, _, _, hts, ht, hs, hc⟩ :=
     PerfectFpAlgCat.exists_affineLine_germ_infinity p k
+  set t : A.obj := iA Polynomial.X
+  set s : V.obj := iV PowerSeries.X
+  let hk := PerfectFpAlgCat.isInitialOfPerfectRing (S := k) (CharP.cast_eq_zero k p)
   have hE : Function.Injective (perfectStructureMap E).hom.hom := fun x y h ↦ by
     rw [perfectStructureMap_hom_hom_apply, perfectStructureMap_hom_hom_apply] at h
     exact IsFractionRing.injective V.obj E.obj h
   let D : PerfectFpAlgCat.{u} p k ⥤ Type u := wittDemazureFunctor p μ Q
   -- The family `G = (1 + t φ) F` over the affine line, with value `F` at `t = 0`, and the
   -- extension `z` of its generic fibre to a neighbourhood of `∞`. Then `F'` is the value of `z`.
-  let G := shear hφ t (D.map (fromBase A) F)
+  let G := shear hφ t (D.map (hk.to A) F)
   have hG : D.map a₀ G = F := by
-    rw [map_shear, ht, shear_zero, ← Functor.map_comp_apply, fromBase_comp, fromBase_base,
+    rw [map_shear, ht, shear_zero, ← Functor.map_comp_apply, hk.to_comp, hk.to_self,
       Functor.map_id_apply]
   obtain ⟨z, hz⟩ := surjective_wittDemazureFunctor_map_perfectStructureMap μ E
     (rTensor_wittVector_map_injective hE Q) (D.map α G)
@@ -254,14 +247,14 @@ private theorem exists_limit {φ : Q →ₗ[WittVector p k] Q} (hφ : φ ∘ₗ 
   have hφe {S T : PerfectFpAlgCat.{u} p k} (f : S ⟶ T) (x) :
       extend Q f (φ.baseChange _ x) = φ.baseChange _ (extend Q f x) :=
     LinearMap.rTensor_baseChange _ x φ
-  let w' := extend Q (fromBase V) w
+  let w' := extend Q (hk.to V) w
   have hw' : extend Q v₀ w' = w := by
-    rw [← extend_comp, fromBase_comp, fromBase_base, extend_id]
-  have hwα : extend Q (perfectStructureMap E) w' = extend Q α (extend Q (fromBase A) w) := by
-    rw [← extend_comp, ← extend_comp, fromBase_comp, fromBase_comp]
+    rw [← extend_comp, hk.to_comp, hk.to_self, extend_id]
+  have hwα : extend Q (perfectStructureMap E) w' = extend Q α (extend Q (hk.to A) w) := by
+    rw [← extend_comp, ← extend_comp, hk.to_comp, hk.to_comp]
   -- Over `E`, the element `w + t φ w` lies in `N 1` of `G`.
   have hwG := extend_mem_stepOne α
-    (add_smul_mem_stepOne_shear hφ (s := t) (extend_mem_stepOne (fromBase A) hw))
+    (add_smul_mem_stepOne_shear hφ (s := t) (extend_mem_stepOne (hk.to A) hw))
   rw [map_add, extend_smul, map_teich, hφe, ← hwα] at hwG
   refine ⟨?_, fun h ↦ ?_⟩
   · -- Multiply by `s = t⁻¹`, and set `s = 0` in `s w + φ w`.
@@ -276,36 +269,36 @@ private theorem exists_limit {φ : Q →ₗ[WittVector p k] Q} (hφ : φ ∘ₗ 
 /-! ### Linking -/
 
 /-- The elements `n` of `Q` for which `1 ⊗ n` lies in the step `N 1` of `F`. -/
-private noncomputable def stepOneComap (F : (wittDemazureFunctor p μ Q).obj (base p k)) :
+private noncomputable def stepOneComap (F : (wittDemazureFunctor p μ Q).obj k₀) :
     Submodule (𝕎 k) Q :=
   ((stepOne F).restrictScalars (𝕎 k)).comap (TensorProduct.mk (𝕎 k) _ Q 1)
 
-private theorem mem_stepOneComap {F : (wittDemazureFunctor p μ Q).obj (base p k)} {n : Q} :
+private theorem mem_stepOneComap {F : (wittDemazureFunctor p μ Q).obj k₀} {n : Q} :
     n ∈ stepOneComap F ↔ 1 ⊗ₜ n ∈ stepOne F :=
   Iff.rfl
 
 /-- Every element of `W(k) ⊗[W(k)] Q` is of the form `1 ⊗ₜ n`. -/
-private theorem exists_one_tmul_eq (z : (wittVector p k).obj (base p k).obj ⊗[𝕎 k] Q) :
+private theorem exists_one_tmul_eq (z : (wittVector p k).obj (k₀).obj ⊗[𝕎 k] Q) :
     ∃ n : Q, 1 ⊗ₜ n = z :=
-  TensorProduct.mk_surjective (𝕎 k) Q ((wittVector p k).obj (base p k).obj)
+  TensorProduct.mk_surjective (𝕎 k) Q ((wittVector p k).obj (k₀).obj)
     (bijective_algebraMap_wittVector_obj_of p).2 z
 
 private theorem stepOne_le_of_stepOneComap_le
-    {F G : (wittDemazureFunctor p μ Q).obj (base p k)} (h : stepOneComap F ≤ stepOneComap G) :
+    {F G : (wittDemazureFunctor p μ Q).obj k₀} (h : stepOneComap F ≤ stepOneComap G) :
     stepOne F ≤ stepOne G := fun z hz ↦ by
   obtain ⟨n, rfl⟩ := exists_one_tmul_eq z
   exact h hz
 
 /-- Any two points of `Dem_μ(Q)(k)` can be replaced by points with the same step `N 1`, without
 changing the values of the regular functions. -/
-private theorem exists_stepOne_eq (F G : (wittDemazureFunctor p μ Q).obj (base p k)) :
-    ∃ F' G' : (wittDemazureFunctor p μ Q).obj (base p k),
+private theorem exists_stepOne_eq (F G : (wittDemazureFunctor p μ Q).obj k₀) :
+    ∃ F' G' : (wittDemazureFunctor p μ Q).obj k₀,
       (∀ f : wittDemazureFunctor p μ Q ⟶ affineLine p k, f.app _ F = f.app _ F') ∧
       (∀ f : wittDemazureFunctor p μ Q ⟶ affineLine p k, f.app _ G = f.app _ G') ∧
       stepOne F' = stepOne G' := by
   have := finite_of_point F
   have : Module.FinitePresentation (𝕎 k) Q := Module.finitePresentation_of_finite _ _
-  have hs (F : (wittDemazureFunctor p μ Q).obj (base p k)) :
+  have hs (F : (wittDemazureFunctor p μ Q).obj k₀) :
       IsLocalRing.maximalIdeal (𝕎 k) • ⊤ ≤ stepOneComap F := by
     rw [(WittVector.irreducible p).maximalIdeal_eq]
     refine Submodule.smul_le.2 fun r hr n _ ↦ ?_
@@ -313,13 +306,13 @@ private theorem exists_stepOne_eq (F G : (wittDemazureFunctor p μ Q).obj (base 
       ← mul_one (algebraMap _ _ r), ← smul_eq_mul, ← smul_tmul']
     exact Ideal.DemazureFiltration.smul_top_le_N_one F
       (Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ hr) trivial)
-  have hs' (F G : (wittDemazureFunctor p μ Q).obj (base p k))
+  have hs' (F G : (wittDemazureFunctor p μ Q).obj k₀)
       (h : stepOneComap F ≤ stepOneComap G) : stepOneComap F = stepOneComap G := by
     have := Ideal.DemazureFiltration.N_succ_eq_of_le G F (i := 0)
       ((Ideal.DemazureFiltration.N_zero G).trans (Ideal.DemazureFiltration.N_zero F).symm)
       (stepOne_le_of_stepOneComap_le h)
     exact Submodule.ext fun n ↦ iff_of_eq (congrArg (1 ⊗ₜ n ∈ ·) this.symm)
-  let r (F G : (wittDemazureFunctor p μ Q).obj (base p k)) : Prop :=
+  let r (F G : (wittDemazureFunctor p μ Q).obj k₀) : Prop :=
     ∀ f : wittDemazureFunctor p μ Q ⟶ affineLine p k, f.app _ F = f.app _ G
   have hr {F G} (h : Relation.ReflTransGen r F G) : r F G :=
     h.rec (fun _ ↦ rfl) fun _ h' h f ↦ (h f).trans (h' f)
@@ -368,9 +361,12 @@ section Field
 variable {k : Type u} [Field k] [CharP k p] [PerfectRing k p] {Q : Type u} [AddCommGroup Q]
   [Module (WittVector p k) Q]
 
+/-- `k` as a perfect algebra over itself. -/
+local notation "k₀" => PerfectFpAlgCat.ofPerfectRing (p := p) (S := k) (CharP.cast_eq_zero k p)
+
 /-- A regular function on `Dem_μ(Q)` takes the same value at all points over the base field. -/
 private theorem app_base_eq (f : wittDemazureFunctor p μ Q ⟶ affineLine p k)
-    (F G : (wittDemazureFunctor p μ Q).obj (base p k)) : f.app _ F = f.app _ G := by
+    (F G : (wittDemazureFunctor p μ Q).obj k₀) : f.app _ F = f.app _ G := by
   obtain ⟨n, hn⟩ : ∃ n, ∀ j, μ j ≤ n := ⟨univ.sup μ, fun j ↦ le_sup (mem_univ j)⟩
   induction n generalizing μ Q with
   | zero =>
@@ -384,7 +380,7 @@ private theorem app_base_eq (f : wittDemazureFunctor p μ Q ⟶ affineLine p k)
     let g := (wittDemazureToGrassmannian p μ Q).app _ F'
     have hg : (wittDemazureToGrassmannian p μ Q).app _ G' = g :=
       wittDemazureToGrassmannian_app_eq_iff.2 h.symm
-    obtain ⟨K, -, -, j, hj, -⟩ := exists_isFiber_wittDemazureToGrassmannian (base p k) g
+    obtain ⟨K, -, -, j, hj, -⟩ := exists_isFiber_wittDemazureToGrassmannian k₀ g
     refine app_eq_app_of_mem_range j (fun f y z ↦ ih f y z fun i ↦ Nat.sub_le_iff_le_add.2 (hn i))
       f (hj.mem_range_iff.2 ?_) (hj.mem_range_iff.2 ?_)
     · exact NatTrans.naturality_apply (wittDemazureToGrassmannian p μ Q) _ F'
@@ -396,13 +392,13 @@ characteristic `p` and `Q` a `W(k)`-module that has a Demazure filtration of typ
 function on `Dem_μ(Q)`, that is, every natural map `f` from `Dem_μ(Q)` to the affine line on perfect
 `k`-algebras, is the constant function with value a unique `c : k`. -/
 theorem existsUnique_wittDemazureFunctor_app_eq_algebraMap
-    (hQ : Nonempty ((wittDemazureFunctor p μ Q).obj (base p k)))
+    (hQ : Nonempty ((wittDemazureFunctor p μ Q).obj k₀))
     (f : wittDemazureFunctor p μ Q ⟶ affineLine p k) :
     ∃! c : k, ∀ (S : PerfectFpAlgCat.{u} p k) (x : (wittDemazureFunctor p μ Q).obj S),
       f.app S x = algebraMap k S.obj c := by
   obtain ⟨F⟩ := hQ
+  let hk := PerfectFpAlgCat.isInitialOfPerfectRing (S := k) (CharP.cast_eq_zero k p)
   refine ⟨f.app _ F, fun S x ↦ ?_, fun c hc ↦ (hc _ F).symm⟩
-  have := S.property.isReduced
   -- It suffices to compare the two functions at the points of `S` with values in perfect fields.
   have hS (a b : S.obj) (h : ∀ ⦃L : Type u⦄ [Field L] [CharP L p] [PerfectRing L p]
       (φ : S.obj →+* L), φ a = φ b) : a = b :=
@@ -415,13 +411,15 @@ theorem existsUnique_wittDemazureFunctor_app_eq_algebraMap
   let φ' : S ⟶ T := ObjectProperty.homMk (CommAlgCat.ofHom { φ with commutes' _ := rfl })
   -- Over `L` both values are values of `f` at points of `Dem_μ(W(L) ⊗ Q)`.
   have h : f.app T ((wittDemazureFunctor p μ Q).map φ' x) =
-      f.app T ((wittDemazureFunctor p μ Q).map (fromBase T) F) := by
+      f.app T ((wittDemazureFunctor p μ Q).map (hk.to T) F) := by
     let e := wittDemazureBaseChangeIso p μ Q T
     have he (y) : y ∈ Set.range (e.hom.app (PerfectFpAlgCat.self T)) :=
       ((e.app (PerfectFpAlgCat.self T)).toEquiv.surjective y)
     exact app_eq_app_of_mem_range e.hom (fun f y z ↦ app_base_eq (k := L) f y z) f (he _) (he _)
-  exact (NatTrans.naturality_apply f φ' x).symm.trans
-    (h.trans (NatTrans.naturality_apply f (fromBase T) F))
+  -- The map from `k` to `T` sends `c` to `algebraMap k L c`, which by definition is
+  -- `φ (algebraMap k S c)`.
+  exact (NatTrans.naturality_apply f φ' x).symm.trans <|
+    (h.trans (NatTrans.naturality_apply f (hk.to T) F)).trans ((hk.to T).hom.hom.commutes _)
 
 /-- **The Demazure functor is connected.** Let `k` be a perfect field of characteristic `p` and `Q`
 a `W(k)`-module that has a Demazure filtration of type `μ`. Every natural map `g` which sends the
@@ -429,7 +427,7 @@ points of `Dem_μ(Q)` over a perfect `k`-algebra `S` to locally constant functio
 values in a set `T` is constant, with a unique value `t : T`. For a set `T` with two elements this
 says that `Dem_μ(Q)` is not the disjoint union of two nonempty open subfunctors. -/
 theorem existsUnique_wittDemazureFunctor_app_eq_const {T : Type u}
-    (hQ : Nonempty ((wittDemazureFunctor p μ Q).obj (base p k)))
+    (hQ : Nonempty ((wittDemazureFunctor p μ Q).obj k₀))
     (g : wittDemazureFunctor p μ Q ⟶ ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat k) CommRingCat ⋙
       PrimeSpectrum.locallyConstantFunctor T) :
     ∃! t : T, ∀ (S : PerfectFpAlgCat.{u} p k) (x : (wittDemazureFunctor p μ Q).obj S),

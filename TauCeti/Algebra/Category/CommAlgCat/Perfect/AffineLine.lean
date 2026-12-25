@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
-public import TauCeti.Algebra.Category.CommAlgCat.Perfect
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect.Colimits
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.FieldTheory.Perfect
 import TauCeti.RingTheory.Perfect.ValuationRing
@@ -31,7 +31,6 @@ a family over `A` and an extension of its generic fibre to `V`.
 ## Main definitions
 
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.affineLine`: the affine line on perfect algebras.
-* `TauCeti.CommAlgCat.PerfectFpAlgCat.base`: a perfect ring as an algebra over itself.
 
 ## Main results
 
@@ -115,27 +114,31 @@ underlying set. Natural maps `X ⟶ affineLine p R` are the regular functions on
 abbrev affineLine (R : Type u) [CommRing R] : PerfectFpAlgCat.{w} p R ⥤ Type w :=
   ObjectProperty.ι _ ⋙ forget _
 
-/-- A perfect ring `R` of characteristic `p`, as a perfect algebra over itself. For a perfect
-algebra `S` over another ring, see `TauCeti.CommAlgCat.PerfectFpAlgCat.self`. -/
-abbrev base (R : Type u) [CommRing R] [CharP R p] [PerfectRing R p] : PerfectFpAlgCat.{u} p R :=
-  ⟨.of R R, isPerfectFpAlgebra_iff.2 ⟨inferInstance, CharP.cast_eq_zero R p⟩⟩
+variable (k : Type u) [Field k] [CharP k p] [PerfectRing k p]
 
-variable [Fact p.Prime] (k : Type u) [Field k] [CharP k p] [PerfectRing k p]
+/-- `k` as a perfect algebra over itself. -/
+local notation "k₀" => ofPerfectRing (p := p) (S := k) (CharP.cast_eq_zero k p)
 
-/-- **The perfect affine line and its point at infinity.** Over a perfect field `k` of
-characteristic `p` there are the following data, for which `A` is the perfection of `k[t]`, `V` the
-perfection of `k⟦s⟧`, and `E` the field of fractions of `V`: a valuation ring `V`, a map
-`α : A → E` with `α t * s = 1`, and points `a₀ : A → k` and `v₀ : V → k` with `a₀ t = 0` and
-`v₀ s = 0`, such that whenever `x ∈ A` and `y ∈ V` agree in `E`, then `a₀ x = v₀ y`. -/
+/-- **The perfect affine line and its point at infinity.** Let `k` be a perfect field of
+characteristic `p`. There are perfect `k`-algebras `A` and `V` with `p`-radical maps
+`iA : k[X] → A` and `iV : k⟦X⟧ → V`, so that `A` is the perfection of `k[t]` for `t = iA X`, and `V`
+is the perfection of `k⟦s⟧` for `s = iV X`. The ring `V` is a valuation ring, with field of
+fractions `E`. There are a map `α : A → E` with `α t * s = 1`, and points `a₀ : A → k` and
+`v₀ : V → k` with `a₀ t = 0` and `v₀ s = 0`, such that whenever `x ∈ A` and `y ∈ V` agree in `E`,
+then `a₀ x = v₀ y`. -/
 theorem exists_affineLine_germ_infinity :
     ∃ (A V : PerfectFpAlgCat.{u} p k) (E : PerfectFpAlgCat.{u} p V.obj)
       (α : A ⟶ (perfectRestrictScalars (algebraMap k V.obj)).obj E)
-      (a₀ : A ⟶ base p k) (v₀ : V ⟶ base p k) (t : A.obj) (s : V.obj)
-      (_ : IsDomain V.obj), ValuationRing V.obj ∧ IsFractionRing V.obj E.obj ∧
-        α.hom.hom t * (perfectStructureMap E).hom.hom s = 1 ∧
-        a₀.hom.hom t = 0 ∧ v₀.hom.hom s = 0 ∧
+      (a₀ : A ⟶ k₀) (v₀ : V ⟶ k₀) (iA : k[X] →ₐ[k] A.obj) (iV : k⟦X⟧ →ₐ[k] V.obj)
+      (_ : IsDomain V.obj), IsPRadical (iA : k[X] →+* A.obj) p ∧
+        IsPRadical (iV : k⟦X⟧ →+* V.obj) p ∧ ValuationRing V.obj ∧ IsFractionRing V.obj E.obj ∧
+        α.hom.hom (iA Polynomial.X) * (perfectStructureMap E).hom.hom (iV PowerSeries.X) = 1 ∧
+        a₀.hom.hom (iA Polynomial.X) = 0 ∧ v₀.hom.hom (iV PowerSeries.X) = 0 ∧
         ∀ x y, α.hom.hom x = (perfectStructureMap E).hom.hom y →
           a₀.hom.hom x = v₀.hom.hom y := by
+  -- The characteristic `p` is not zero, because `x ↦ x ^ p` is injective on `k`.
+  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero k p).resolve_right fun h ↦
+    zero_ne_one <| (PerfectRing.bijective_frobenius (R := k) (p := p)).1 (by simp [h])⟩
   -- The rings `V₀`, `A₀` and `E₀` underlying `V`, `A` and `E`.
   have : CharP k⟦X⟧ p := charP_of_injective_ringHom PowerSeries.C_injective p
   let V₀ := PerfectClosure k⟦X⟧ p
@@ -179,7 +182,8 @@ theorem exists_affineLine_germ_infinity :
   exact ⟨A, V, E, ObjectProperty.homMk
       (ofHom (Y := ((perfectRestrictScalars (algebraMap k V.obj)).obj E).obj) α),
     ObjectProperty.homMk (ofHom a₀), ObjectProperty.homMk (ofHom v₀),
-    iA Polynomial.X, iV PowerSeries.X, inferInstanceAs (IsDomain V₀),
+    { iA with commutes' _ := rfl }, { iV with commutes' _ := rfl }, inferInstanceAs (IsDomain V₀),
+    inferInstanceAs (IsPRadical iA p), inferInstanceAs (IsPRadical iV p),
     inferInstanceAs (ValuationRing V₀), inferInstanceAs (IsFractionRing V₀ E₀),
     (congrArg (α₀ (iA Polynomial.X) * ·) (hE _)).trans hα,
     (PerfectRing.lift_comp_apply iA _ p _).trans Polynomial.eval_X,

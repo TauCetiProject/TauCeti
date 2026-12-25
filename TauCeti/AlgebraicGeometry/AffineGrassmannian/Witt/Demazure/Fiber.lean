@@ -175,11 +175,6 @@ private theorem fiberMap_map {S : PerfectFpAlgCat.{u} p R} (x : FirstStep μ Q S
     lTensor_span_natCast_subtype_injective
       ((perfectRestrictScalars (algebraMap R S.obj)).obj T')
   let φ : 𝕎 T.obj →ₐ[𝕎 S.obj] 𝕎 T'.obj := ((wittVector p S.obj).map χ.hom).hom
-  -- Restriction of scalars does not change the map of rings underlying `χ`.
-  have hφ : φ.restrictScalars (𝕎 R) =
-      ((wittVector p R).map ((perfectRestrictScalars (algebraMap R S.obj)).map χ).hom).hom :=
-    DFunLike.ext _ _ fun w ↦ (wittVector_map_hom_apply p χ.hom w).trans
-      (wittVector_map_hom_apply p ((perfectRestrictScalars (algebraMap R S.obj)).map χ).hom w).symm
   -- By definition `fiberMap x T` is `ofFiber x` for the actions above, and both functors map a
   -- filtration by `Ideal.DemazureFiltration.map` (`Ideal.DemazureFiltration.functor_map_apply`).
   -- That lemma does not apply to `G`, whose type is stated with `𝕎 T.obj` and not with the value of
@@ -188,7 +183,8 @@ private theorem fiberMap_map {S : PerfectFpAlgCat.{u} p R} (x : FirstStep μ Q S
     (I := Ideal.span {(p : 𝕎 R)}) x
     (lTensor_span_natCast_subtype_injective T) _ (lTensor_span_natCast_subtype_injective T')
     hinj _ φ G).trans
-      (congrArg (fun φ ↦ Ideal.DemazureFiltration.map φ hinj (fiberMap x T G)) hφ)
+      (congrArg (fun φ ↦ Ideal.DemazureFiltration.map φ hinj (fiberMap x T G))
+        (restrictScalars_wittVector_map χ))
 
 /-- The steps of `fiberMap x T G`, beyond the zeroth, are the images of the steps of `G` under the
 map `W(T) ⊗ x.kernel → W(T) ⊗ Q` which sends `b ⊗ k` to `b` times the image of `k ∈ W(S) ⊗ Q`. -/
@@ -207,17 +203,14 @@ private theorem exists_fiberMap_N_succ {S : PerfectFpAlgCat.{u} p R} (x : FirstS
   let u : 𝕎 T.obj ⊗[𝕎 S.obj] x.kernel →ₗ[𝕎 T.obj] 𝕎 T.obj ⊗[𝕎 R] Q :=
     (AlgebraTensorModule.cancelBaseChange (𝕎 R) (𝕎 S.obj) (𝕎 T.obj) (𝕎 T.obj) Q).toLinearMap ∘ₗ
       x.kernel.subtype.baseChange (𝕎 T.obj)
-  refine ⟨u.toAddMonoidHom, fun (b : 𝕎 T.obj) k ↦ ?_,
+  refine ⟨u.toAddMonoidHom, fun b k ↦ cancelBaseChange_wittVector_tmul T b k.val,
     fun G i {z : 𝕎 T.obj ⊗[𝕎 R] Q} ↦ ?_⟩
-  · exact (AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor (B := 𝕎 T.obj) b k.val).trans
-      (congrArg (fun φ : 𝕎 S.obj →ₐ[𝕎 R] 𝕎 T.obj ↦ b • φ.toLinearMap.rTensor Q k.val)
-        (toAlgHom_wittVector_eq T))
-  · -- By definition `fiberMap x T` is `ofFiber x`, for the action of `W(R)` on `W(T)` above.
-    have hN : Ideal.Filtration.N (Ideal.DemazureFiltration.toFiltration (fiberMap x T G)) (i + 1) =
-        (Ideal.Filtration.N (Ideal.DemazureFiltration.toFiltration G) i).map u :=
-      (Ideal.DemazureFiltration.ofFiber_N_succ (B := 𝕎 T.obj) (I := Ideal.span {(p : 𝕎 R)}) x
-        (lTensor_span_natCast_subtype_injective T) _ G i).trans (Submodule.map_comp _ _ _).symm
-    exact (iff_of_eq (congrArg (z ∈ ·) hN)).trans Submodule.mem_map
+  -- By definition `fiberMap x T` is `ofFiber x`, for the action of `W(R)` on `W(T)` above.
+  have hN : Ideal.Filtration.N (Ideal.DemazureFiltration.toFiltration (fiberMap x T G)) (i + 1) =
+      (Ideal.Filtration.N (Ideal.DemazureFiltration.toFiltration G) i).map u :=
+    (Ideal.DemazureFiltration.ofFiber_N_succ (B := 𝕎 T.obj) (I := Ideal.span {(p : 𝕎 R)}) x
+      (lTensor_span_natCast_subtype_injective T) _ G i).trans (Submodule.map_comp _ _ _).symm
+  exact (iff_of_eq (congrArg (z ∈ ·) hN)).trans Submodule.mem_map
 
 /-- The image of `fiberMap x T` consists of the filtrations whose first step is the extension of
 `x`. -/
