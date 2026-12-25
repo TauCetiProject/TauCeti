@@ -337,6 +337,12 @@ theorem pairing_linearCombination_root_coroot_eq_mulVec [Fintype ι] (c : ι →
     D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) = D.cartan.mulVec c i := by
   simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype, Matrix.mulVec, dotProduct, mul_comm]
 
+/-- The pairing of the simple root `αⱼ` with an integral combination `Σᵢ cᵢ hᵢ` of simple coroots is
+the `j`-th entry of `Aᵀ c`. -/
+theorem pairing_root_sum_smul_coroot [Fintype ι] (c : ι → ℤ) (j : ι) :
+    D.pairing (D.root j) (∑ i, c i • D.coroot i) = (D.cartan.transpose.mulVec c) j := by
+  simp [Matrix.mulVec, dotProduct, mul_comm]
+
 /-- The simple reflection `sᵢ` of `X` on an integral combination of the simple roots changes the
 coefficient of `αᵢ` by `−Σⱼ cⱼ aᵢⱼ`. -/
 theorem reflection_linearCombination_root (i : ι) (c : ι →₀ ℤ) :
@@ -472,6 +478,13 @@ lemma natCast_serreLength {i j : ι} (hij : i ≠ j) :
 lemma natCast_toNat_neg_cartan {i j : ι} (hij : i ≠ j) :
     ((-D.cartan i j).toNat : ℤ) = -D.cartan i j :=
   Int.toNat_of_nonneg (neg_nonneg.mpr (D.cartan_nonpos hij))
+
+/-- For `i ≠ j`, `sᵢ (dⱼ hⱼ) = dⱼ hⱼ + n (dᵢ hᵢ)` with the natural number `n = (-aᵢⱼ).toNat`. -/
+lemma coreflection_simpleTorus_of_ne {i j : ι} (hij : i ≠ j) :
+    D.coreflection i (D.simpleTorus j) =
+      D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i := by
+  rw [D.coreflection_simpleTorus, ← natCast_zsmul, D.natCast_toNat_neg_cartan hij, neg_smul,
+    sub_eq_add_neg]
 
 /-- For `i ≠ j`, the Serre length is `-aᵢⱼ + 1`. -/
 lemma serreLength_eq_toNat_add_one {i j : ι} (hij : i ≠ j) :

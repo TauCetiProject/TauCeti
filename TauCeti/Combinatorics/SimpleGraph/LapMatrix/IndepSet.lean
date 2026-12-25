@@ -23,6 +23,8 @@ complement formula for the Laplacian eigenvalues turns this into the lower bound
 
 ## Main results
 
+* `SimpleGraph.IsIndepSet.dotProduct_mulVec_lapMatrix_le`: the Laplacian form on vectors supported
+  on an independent set.
 * `SimpleGraph.IsIndepSet.lapEigenvalues_le`: the upper eigenvalue bound forced by an independent
   set.
 * `SimpleGraph.IsClique.card_le_lapEigenvalues`: the lower eigenvalue bound forced by a clique.
@@ -41,6 +43,22 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
+/-- **The Laplacian form on an independent set.** If `S` is an independent set of `G` whose
+vertices have degree at most `δ`, then on every vector `x` supported on `S` the Laplacian form,
+which is `∑_{v ∈ S} d(v) x_v²`, is at most `δ ‖x‖²`. -/
+theorem IsIndepSet.dotProduct_mulVec_lapMatrix_le {S : Finset V} (hS : G.IsIndepSet (S : Set V))
+    {δ : ℝ} (hδ : ∀ v ∈ S, (G.degree v : ℝ) ≤ δ) {x : V → ℝ} (hx : ∀ v ∉ S, x v = 0) :
+    x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) ≤ δ * (x ⬝ᵥ x) := by
+  simp only [dotProduct, mul_sum]
+  refine sum_le_sum fun v _ ↦ ?_
+  by_cases hv : v ∈ S
+  · -- Every neighbour of a vertex of `S` lies outside `S`, where `x` vanishes.
+    rw [lapMatrix_mulVec_apply, sum_eq_zero fun w hw ↦ hx w fun hwS ↦
+      hS (mem_coe.2 hv) (mem_coe.2 hwS) (G.ne_of_adj ((G.mem_neighborFinset v w).1 hw))
+        ((G.mem_neighborFinset v w).1 hw), sub_zero]
+    nlinarith [hδ v hv, mul_self_nonneg (x v)]
+  · simp [hx v hv]
+
 /-- **An independent set bounds an eigenvalue from above.** If `S` is an independent set of `G`
 whose vertices have degree at most `δ`, then the Laplacian eigenvalue at every index `i` with
 `n ≤ i + #S` is at most `δ`: on the `#S`-dimensional space of vectors supported on `S` the
@@ -48,17 +66,6 @@ Laplacian form is `∑_{v ∈ S} d(v) x_v² ≤ δ ‖x‖²` (Courant–Fischer
 theorem IsIndepSet.lapEigenvalues_le {S : Finset V} (hS : G.IsIndepSet (S : Set V)) {δ : ℝ}
     (hδ : ∀ v ∈ S, (G.degree v : ℝ) ≤ δ) {i : Fin (Fintype.card V)}
     (hi : Fintype.card V ≤ i + #S) : G.lapEigenvalues i ≤ δ := by
-  -- On a vector supported on `S`, every neighbour of a vertex of `S` carries `0`.
-  have hform (x : V → ℝ) (hx : ∀ v ∉ S, x v = 0) :
-      x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) ≤ δ * (x ⬝ᵥ x) := by
-    simp only [dotProduct, mul_sum]
-    refine sum_le_sum fun v _ ↦ ?_
-    by_cases hv : v ∈ S
-    · rw [lapMatrix_mulVec_apply, sum_eq_zero fun w hw ↦ hx w fun hwS ↦
-        hS (mem_coe.2 hv) (mem_coe.2 hwS) (G.ne_of_adj ((G.mem_neighborFinset v w).1 hw))
-          ((G.mem_neighborFinset v w).1 hw), sub_zero]
-      nlinarith [hδ v hv, mul_self_nonneg (x v)]
-    · simp [hx v hv]
   let F := Function.ExtendByZero.linearMap ℝ ℝ (Subtype.val : S → V)
   have hF (a : S → ℝ) (v : V) (hv : v ∉ S) : F a v = 0 := by
     simp only [F, Function.ExtendByZero.linearMap_apply]
@@ -69,7 +76,8 @@ theorem IsIndepSet.lapEigenvalues_le {S : Finset V} (hS : G.IsIndepSet (S : Set 
   have hcount := (G.isHermitian_lapMatrix ℝ).finrank_le_card_eigenvalues₀_le
     (W := LinearMap.range F) (θ := δ) (by
       rintro _ ⟨a, rfl⟩
-      simpa only [star_trivial, RCLike.re_to_real] using hform _ (hF a))
+      simpa only [star_trivial, RCLike.re_to_real] using
+        hS.dotProduct_mulVec_lapMatrix_le hδ (hF a))
   rw [LinearMap.finrank_range_of_inj hFinj, Module.finrank_fintype_fun_eq_card,
     Fintype.card_coe, ← lapEigenvalues_def] at hcount
   by_contra hlt
