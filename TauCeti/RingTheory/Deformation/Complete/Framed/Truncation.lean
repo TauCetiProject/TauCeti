@@ -26,8 +26,8 @@ argument includes the unframed case, with no distinguished frame or Schur hypoth
 
 `ContinuousFramedStrictClass.truncationEquiv` uses `ContinuousLift.truncationEquiv` for the
 underlying representations. Given a natural classification on Artinian rings,
-`DeformationProblem.continuousFramedStrictClassCorepresentableBy` extends it to complete
-rings by specialization of `DeformationProblem.universalFramedClass`.
+`DeformationProblem.continuousFramedStrictClassCorepresentableByOfArtinian` extends it to
+complete rings by specialization of `DeformationProblem.universalFramedClass`.
 -/
 
 public section
@@ -355,7 +355,7 @@ theorem map_universalFramedClass_of_artinian {C : ArtinLocalAlg Λ k}
 /-- An Artinian prorepresentation of the framed classes satisfying `D` corepresents their
 continuous extension on complete coefficients. In particular this applies to `𝒮.problem`
 for a global deformation type `𝒮` and any set of frames. -/
-def continuousFramedStrictClassCorepresentableBy :
+def continuousFramedStrictClassCorepresentableByOfArtinian :
     (D.continuousFramedStrictClassSubfunctor T).toFunctor.CorepresentableBy R where
   homEquiv {A} := Equiv.ofBijective
     (fun φ ↦ (D.continuousFramedStrictClassSubfunctor T).toFunctor.map φ
@@ -390,24 +390,26 @@ def continuousFramedStrictClassCorepresentableBy :
 /-- The extended corepresentation sends a morphism to the specialization of the
 universal framed class. -/
 @[simp]
-theorem continuousFramedStrictClassCorepresentableBy_homEquiv_apply (φ : R ⟶ A) :
+theorem continuousFramedStrictClassCorepresentableByOfArtinian_homEquiv_apply
+    (φ : R ⟶ A) :
     (dsimp% only [Subfunctor.toFunctor_obj]
-      ((D.continuousFramedStrictClassCorepresentableBy e he).homEquiv φ).val) =
+      ((D.continuousFramedStrictClassCorepresentableByOfArtinian e he).homEquiv φ).val) =
       (D.universalFramedClass e he).val.map φ := (rfl)
 
 /-- The classifying morphism of a continuous framed class reduces to the Artinian
 classifying morphism of each truncation. -/
 @[simp]
-theorem continuousFramedStrictClassCorepresentableBy_symm_comp_toTruncation
+theorem continuousFramedStrictClassCorepresentableByOfArtinian_symm_comp_toTruncation
     (c : (D.continuousFramedStrictClassSubfunctor T).toFunctor.obj A) (m : ℕ) :
     (dsimp% only [Subfunctor.toFunctor_obj]
-      (D.continuousFramedStrictClassCorepresentableBy e he).homEquiv.symm c) ≫ A.toTruncation m =
+      (D.continuousFramedStrictClassCorepresentableByOfArtinian e he).homEquiv.symm c) ≫
+      A.toTruncation m =
       (e _).symm ⟨c.val.truncation m,
         D.mem_continuousFramedStrictClassSubfunctor_obj_iff_forall_truncation.mp c.property m⟩ := by
   apply (Equiv.eq_symm_apply _).mpr
   apply Subtype.ext
   rw [← D.truncation_map_universalFramedClass e he,
-    ← D.continuousFramedStrictClassCorepresentableBy_homEquiv_apply e he,
+    ← D.continuousFramedStrictClassCorepresentableByOfArtinian_homEquiv_apply e he,
     Equiv.apply_symm_apply]
 
 end DeformationProblem
