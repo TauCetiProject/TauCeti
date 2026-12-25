@@ -57,7 +57,7 @@ the kernels and the Poisson integral are `TauCeti.ballGreenKernel`, `TauCeti.pla
   the disk `TauCeti.ae_setIntegral_planarGreenKernelDisk_mul_eq_sub_rescaledBallPoissonIntegral`).
   The Poisson integral parametrizes `S` by `θ ↦ c + R • θ`, `θ` in the unit sphere, which carries
   the surface measure of the unit sphere to a multiple of normalized Hausdorff measure on `S`
-  (`TauCeti.euclideanHausdorffMeasure_restrict_sphere_eq_smul_map`), the measure of the trace.
+  (`TauCeti.setLIntegral_sphere_eq_mul_lintegral_toSphere`), the measure of the trace.
 * **Weak solutions.** For `f ∈ L²(B)`, the weak solution `u ∈ H¹₀(B)` of `-Δu = f` is the Green
   potential of `f`
   (`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_rescaledBallGreenKernel_mul` for
@@ -145,9 +145,9 @@ theorem integral_planarGreenKernelDisk_mul_eq_sub_rescaledBallPoissonIntegral
     (continuousOn_integral_planarGreenCorrectorDisk_mul e hf hsupp)
     (harmonicOnNhd_integral_planarGreenCorrectorDisk_mul e hf hsupp) hx
   beta_reduce at hP
-  rw [integral_planarGreenKernelDisk_mul_eq_sub e hR.ne' hf hsupp (mem_ball_iff_norm.1 hx).le, hP,
+  rw [integral_planarGreenKernelDisk_mul_eq_sub e hf hsupp (mem_ball_iff_norm.1 hx).le, hP,
     rescaledBallPoissonIntegral_congr hR.le fun y hy ↦
-      integral_planarGreenCorrectorDisk_mul_eq_convolution e hR.ne' (subset_closure.trans hsupp)
+      integral_planarGreenCorrectorDisk_mul_eq_convolution e (subset_closure.trans hsupp)
         (mem_sphere_iff_norm.1 hy)]
 
 /-! ### Integrable data -/
@@ -171,32 +171,6 @@ private theorem forall_notMem_ball_sub_eq_zero {g₁ g₂ : EuclideanSpace ℝ (
     ∀ y ∉ ball c R, (g₁ - g₂) y = 0 :=
   fun y hy ↦ by simp [hs₁ y hy, hs₂ y hy]
 
-/-- **Local Young's inequality on a ball of any centre.** Convolution with a locally integrable
-kernel `k` is bounded from `L¹(B(c, R))`, extended by zero, to `L¹(B(c, R))`. -/
-private theorem exists_eLpNorm_convolution_restrict_ball_le {F E' : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    {k : EuclideanSpace ℝ (Fin (n + 1)) → F} (hk : LocallyIntegrable k) (L : F →L[ℝ] ℝ →L[ℝ] E')
-    (c : EuclideanSpace ℝ (Fin (n + 1))) (R : ℝ) :
-    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}, AEStronglyMeasurable g →
-      (∀ y ∉ ball c R, g y = 0) →
-      eLpNorm (k ⋆[L] g) 1 (volume.restrict (ball c R)) ≤
-        C * eLpNorm g 1 (volume.restrict (ball c R)) := by
-  -- Compare with the ball about the origin of radius `‖c‖ + R`.
-  have hsub : ball c R ⊆ ball 0 (‖c‖ + R) :=
-    ball_subset_ball' (by rw [dist_zero_right, add_comm])
-  obtain ⟨C, hC, hCle⟩ := hk.exists_eLpNorm_convolution_restrict_ball_le L (‖c‖ + R) (‖c‖ + R)
-    le_rfl
-  refine ⟨C, hC, fun {g} hg hgs ↦ ?_⟩
-  have hgsupp : Function.support g ⊆ ball c R := fun y hy ↦ by_contra fun h ↦ hy (hgs y h)
-  calc eLpNorm (k ⋆[L] g) 1 (volume.restrict (ball c R))
-      ≤ eLpNorm (k ⋆[L] g) 1 (volume.restrict (ball 0 (‖c‖ + R))) :=
-        eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl)
-    _ ≤ C * eLpNorm g 1 (volume.restrict (ball 0 (‖c‖ + R))) :=
-        hCle hg fun y hy ↦ hgs y fun h ↦ hy (hsub h)
-    _ = C * eLpNorm g 1 (volume.restrict (ball c R)) := by
-        rw [eLpNorm_restrict_eq_of_support_subset hg (hgsupp.trans hsub),
-          eLpNorm_restrict_eq_of_support_subset hg hgsupp]
-
 /-- **The potential of a weakly differentiable kernel is bounded from `L¹(B)` to `W^{1,1}(B)`.**
 Let `K` be locally integrable with locally integrable weak derivative `K'`. There is a finite `C`
 such that every `v ∈ W^{1,1}(B)` whose value is the potential `K ⋆ g` of an integrable `g` vanishing
@@ -211,11 +185,11 @@ private theorem exists_enorm_le_of_value_ae_eq_convolution (hK : LocallyIntegrab
       ∀ v : W1p volume Omega 1,
         W1p.value v =ᵐ[volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))] K ⋆ g →
         ‖v‖ₑ ≤ C * eLpNorm g 1 (volume.restrict (ball c R)) := by
-  obtain ⟨C₀, hC₀, hC₀le⟩ := exists_eLpNorm_convolution_restrict_ball_le hK
-    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) c R
-  obtain ⟨C₁, hC₁, hC₁le⟩ := exists_eLpNorm_convolution_restrict_ball_le hK'
+  obtain ⟨C₀, hC₀, hC₀le⟩ := hK.exists_eLpNorm_convolution_restrict_ball_le
+    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) c c R R le_rfl
+  obtain ⟨C₁, hC₁, hC₁le⟩ := hK'.exists_eLpNorm_convolution_restrict_ball_le
     (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) →L[ℝ]
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ).flip c R
+      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ).flip c c R R le_rfl
   refine ⟨C₀ + C₁, ENNReal.add_ne_top.2 ⟨hC₀, hC₁⟩, fun {g} hg hgs v hv ↦ ?_⟩
   have hgc : HasCompactSupport g := hasCompactSupport_of_forall_notMem_ball hgs
   -- The weak gradient of `v` is the potential of `g` for the derivative of the kernel.
@@ -225,56 +199,6 @@ private theorem exists_enorm_le_of_value_ae_eq_convolution (hK : LocallyIntegrab
   refine (W1p.enorm_le_eLpNorm_add_eLpNorm_of_ae_eq hv₀ hv₀').trans ?_
   rw [hΩ, add_mul]
   exact add_le_add (hC₀le hg.aestronglyMeasurable hgs) (hC₁le hg.aestronglyMeasurable hgs)
-
-/-- The measure of the trace on the frontier of `B(c, R)`, `0 < R`, is a nonzero finite multiple of
-the image of the surface measure of the unit sphere under `θ ↦ c + R • θ`. -/
-private theorem restrict_frontier_eq_smul_map_toSphere (hR : 0 < R)
-    (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = ball c R) :
-    (μHE[finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1] : Measure _).restrict
-        (frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) =
-      ENNReal.ofReal R ^ (finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1) •
-        (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere.map
-          fun θ : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
-            c + R • (θ : EuclideanSpace ℝ (Fin (n + 1))) := by
-  rw [hΩ, frontier_ball c hR.ne', euclideanHausdorffMeasure_restrict_sphere_eq_smul_map _ c hR,
-    euclideanHausdorffMeasure_restrict_sphere,
-    Measure.map_map (by fun_prop) measurable_subtypeVal]
-  rfl
-
-/-- The parametrization `θ ↦ c + R • θ` of a sphere is a measurable embedding. -/
-private theorem measurableEmbedding_add_smul_coe_sphere (hR : 0 < R) :
-    MeasurableEmbedding fun θ : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
-      c + R • (θ : EuclideanSpace ℝ (Fin (n + 1))) :=
-  ((Homeomorph.smulOfNeZero R hR.ne').trans (Homeomorph.addLeft c)).measurableEmbedding.comp
-    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet)
-
-/-- A property holds almost everywhere on the frontier of `B(c, R)` exactly when it holds almost
-everywhere in the parameter `θ` of the sphere. -/
-private theorem ae_restrict_frontier_iff (hR : 0 < R)
-    (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = ball c R)
-    {p : EuclideanSpace ℝ (Fin (n + 1)) → Prop} :
-    (∀ᵐ y ∂(μHE[finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1] : Measure _).restrict
-        (frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))), p y) ↔
-      ∀ᵐ θ : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ∂volume.toSphere,
-        p (c + R • (θ : _)) := by
-  rw [restrict_frontier_eq_smul_map_toSphere hR hΩ,
-    Measure.ae_ennreal_smul_measure_eq (pow_ne_zero _ (ENNReal.ofReal_pos.2 hR).ne'),
-    (measurableEmbedding_add_smul_coe_sphere hR).ae_map_iff]
-
-/-- A function is integrable on the frontier of `B(c, R)` exactly when it is integrable in the
-parameter `θ` of the sphere. -/
-private theorem integrable_restrict_frontier_iff (hR : 0 < R)
-    (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = ball c R)
-    {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} :
-    Integrable g ((μHE[finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1] : Measure _).restrict
-        (frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) ↔
-      Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦ g (c + R • (θ : _)))
-        volume.toSphere := by
-  rw [restrict_frontier_eq_smul_map_toSphere hR hΩ,
-    integrable_smul_measure (pow_ne_zero _ (ENNReal.ofReal_pos.2 hR).ne')
-      (ENNReal.pow_ne_top ENNReal.ofReal_ne_top),
-    (measurableEmbedding_add_smul_coe_sphere hR).integrable_map_iff]
-  rfl
 
 /-- **Poisson integrals of traces.** If `uₖ → u` in `W^{1,1}(B)`, then the Poisson integrals of
 their traces converge at every point. -/
@@ -290,10 +214,15 @@ private theorem tendsto_rescaledBallPoissonIntegral_frontierTrace (hR : 0 < R)
       (𝓝 (rescaledBallPoissonIntegral c R
         (W1p.frontierTraceOfIsLipschitzDomain ENNReal.one_ne_top hL hb u₀) x)) := by
   set T := W1p.frontierTraceOfIsLipschitzDomain (mu := volume) ENNReal.one_ne_top hL hb
-  have hTi (v : W1p volume Omega 1) :
-      Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦ T v (c + R • (θ : _)))
+  have hfr : frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = sphere c R := by
+    rw [hΩ, frontier_ball c hR.ne']
+  have hint {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+      (hg : IntegrableOn g (frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+        μHE[finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1]) :
+      Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦ g (c + R • (θ : _)))
         volume.toSphere :=
-    (integrable_restrict_frontier_iff hR hΩ).1 (memLp_one_iff_integrable.1 (Lp.memLp (T v)))
+    (integrableOn_sphere_iff_integrable_toSphere c hR).1 (hfr ▸ hg)
+  have hTi (v : W1p volume Omega 1) := hint (memLp_one_iff_integrable.1 (Lp.memLp (T v)))
   refine tendsto_rescaledBallPoissonIntegral_of_tendsto_lintegral (fun k ↦ hTi (u k)) (hTi u₀)
     ?_ x
   -- The `L¹` norms on the frontier are `a` times those in the parameter `θ`.
@@ -305,8 +234,7 @@ private theorem tendsto_rescaledBallPoissonIntegral_frontierTrace (hR : 0 < R)
           ∂μHE[finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1] =
         a * ∫⁻ θ : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, g (c + R • (θ : _))
           ∂volume.toSphere := by
-    rw [restrict_frontier_eq_smul_map_toSphere hR hΩ, lintegral_smul_measure,
-      (measurableEmbedding_add_smul_coe_sphere hR).lintegral_map, smul_eq_mul]
+    rw [hfr, setLIntegral_sphere_eq_mul_lintegral_toSphere c hR]
   have hlim := ENNReal.Tendsto.const_mul (a := a⁻¹)
     ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 ((T.continuous.tendsto u₀).comp hu))
     (Or.inr (ENNReal.inv_ne_top.2 ha₀))
@@ -340,9 +268,16 @@ private theorem setIntegral_mul_sub_eq_neg_rescaledBallPoissonIntegral
   have hc : Continuous (K ⋆ φ) :=
     (HasCompactSupport.of_tsupport_subset_ball hφB).continuous_convolution_right
       (ContinuousLinearMap.lsmul ℝ ℝ) hK hφ
-  have htr := (ae_restrict_frontier_iff hR hΩ).1
-    (W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn ENNReal.one_ne_top hL hb
-      hc.continuousOn hw)
+  have hfr : frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = sphere c R := by
+    rw [hΩ, frontier_ball c hR.ne']
+  have hae {p : EuclideanSpace ℝ (Fin (n + 1)) → Prop}
+      (hp : ∀ᵐ y ∂(μHE[finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1] : Measure _).restrict
+        (frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))), p y) :
+      ∀ᵐ θ : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ∂volume.toSphere,
+        p (c + R • (θ : _)) :=
+    (ae_restrict_sphere_iff_ae_toSphere c hR).1 (hfr ▸ hp)
+  have htr := hae (W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn ENNReal.one_ne_top
+    hL hb hc.continuousOn hw)
   have hP : rescaledBallPoissonIntegral c R (K ⋆ φ) x = rescaledBallPoissonIntegral c R
       (W1p.frontierTraceOfIsLipschitzDomain ENNReal.one_ne_top hL hb w) x := by
     rw [rescaledBallPoissonIntegral_eq_integral hR, rescaledBallPoissonIntegral_eq_integral hR]
@@ -406,8 +341,8 @@ private theorem tendsto_eLpNorm_setIntegral_mul_sub_convolution (hK : LocallyInt
       atTop (𝓝 0) := by
   obtain ⟨CG, hCG, hGle⟩ :=
     hK.exists_eLpNorm_setIntegral_mul_le_of_abs_le measurableSet_ball isBounded_ball hGm hG
-  obtain ⟨C₁, hC₁, hΦle⟩ := exists_eLpNorm_convolution_restrict_ball_le hK
-    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) c R
+  obtain ⟨C₁, hC₁, hΦle⟩ := hK.exists_eLpNorm_convolution_restrict_ball_le
+    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) c c R R le_rfl
   have hIntB {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hg : Integrable g) :
       ∀ᵐ x ∂volume.restrict (ball c R),
         Integrable (fun y ↦ G x y * g y) (volume.restrict (ball c R)) :=

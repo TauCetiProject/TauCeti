@@ -278,6 +278,11 @@ theorem planarGreenCorrectorDisk_def (c : ℂ) (R : ℝ) (a z : ℂ) :
         (2 * Real.pi)⁻¹ * Real.log R := by
   rw [planarGreenCorrectorDisk]
 
+/-- The corrector of the unit disk is the reflected logarithmic term `Φ(1 - conj a * z)`. -/
+@[simp] theorem planarGreenCorrectorDisk_zero_one (a z : ℂ) :
+    planarGreenCorrectorDisk 0 1 a z = planarNewtonianKernel (1 - starRingEnd ℂ a * z) := by
+  simp [planarGreenCorrectorDisk_def]
+
 /-- The corrector of the Green kernel of a disk is symmetric in the pole and the point. -/
 theorem planarGreenCorrectorDisk_comm (c : ℂ) (R : ℝ) (a z : ℂ) :
     planarGreenCorrectorDisk c R a z = planarGreenCorrectorDisk c R z a := by

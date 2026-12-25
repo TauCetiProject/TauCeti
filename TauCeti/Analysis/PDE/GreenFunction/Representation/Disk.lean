@@ -221,10 +221,14 @@ theorem harmonicOnNhd_integral_planarGreenCorrectorDisk_mul (hf : Continuous f)
 /-- **Boundary values of the harmonic correction.** On the circle `‖x - c‖ = R` the corrector is
 the logarithmic kernel, so for `f` supported in `B(c, R)` the harmonic correction equals the
 Newtonian potential `(Φ ∘ e) ⋆ f` there. -/
-theorem integral_planarGreenCorrectorDisk_mul_eq_convolution (hR : R ≠ 0)
+theorem integral_planarGreenCorrectorDisk_mul_eq_convolution
     (hsupp : Function.support f ⊆ ball c R) {x : EuclideanSpace ℝ (Fin 2)} (hx : ‖x - c‖ = R) :
     ∫ y, planarGreenCorrectorDisk (e c) R (e x) (e y) * f y =
       ((planarNewtonianKernel ∘ e) ⋆ f) x := by
+  rcases eq_or_ne R 0 with rfl | hR
+  · -- A disk of radius zero is empty, so `f = 0`.
+    obtain rfl : f = 0 := Function.support_eq_empty_iff.1 (by simpa using hsupp)
+    simp
   rw [planarNewtonianKernel_comp_convolution_apply]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   dsimp only
@@ -238,11 +242,15 @@ theorem integral_planarGreenCorrectorDisk_mul_eq_convolution (hR : R ≠ 0)
 `tsupport f` inside `B(c, R)` and `x` in the closed disk,
 `∫ G(x, y) f(y) dy = ((Φ ∘ e) ⋆ f)(x) - ∫ φ(x, y) f(y) dy`. The subtracted term is harmonic in the
 disk, continuous on its closure and equal to `(Φ ∘ e) ⋆ f` on the circle. -/
-theorem integral_planarGreenKernelDisk_mul_eq_sub (hR : R ≠ 0) (hf : Continuous f)
+theorem integral_planarGreenKernelDisk_mul_eq_sub (hf : Continuous f)
     (hsupp : tsupport f ⊆ ball c R) {x : EuclideanSpace ℝ (Fin 2)} (hx : ‖x - c‖ ≤ R) :
     ∫ y, planarGreenKernelDisk (e c) R (e x) (e y) * f y =
       ((planarNewtonianKernel ∘ e) ⋆ f) x -
         ∫ y, planarGreenCorrectorDisk (e c) R (e x) (e y) * f y := by
+  rcases eq_or_ne R 0 with rfl | hR
+  · -- A disk of radius zero is empty, so `f = 0`.
+    obtain rfl : f = 0 := tsupport_eq_empty_iff.1 (by simpa using hsupp)
+    simp
   have hc : HasCompactSupport f := HasCompactSupport.of_tsupport_subset_ball hsupp
   have h1 : Integrable fun y => planarNewtonianKernel (e y - e x) * f y := by
     refine (hc.convolutionExists_right (ContinuousLinearMap.lsmul ℝ ℝ)
@@ -338,22 +346,17 @@ theorem IsWeakSolutionDirichlet.value_ae_eq_integral_planarGreenKernelDisk_mul
     W1p.value (u : W1p volume Omega 2)
       =ᵐ[volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin 2)))]
         fun x => ∫ y, planarGreenKernelDisk (e c) R (e x) (e y) * f y := by
-  rcases le_or_gt R 0 with hR | hR
-  · -- A disk of nonpositive radius is empty.
-    refine (ae_restrict_iff' Omega.isOpen.measurableSet).2 (Eventually.of_forall fun x hx => ?_)
-    rw [hΩ, ball_eq_empty.2 hR] at hx
-    exact hx.elim
   have hc : HasCompactSupport f := HasCompactSupport.of_tsupport_subset_ball hsupp
   have hV := contDiff_planarNewtonianKernel_comp_convolution e hf hc
   refine (hu.value_ae_eq_sub_of_laplacian_eq_neg hV.contDiffOn hV.continuous.continuousOn
     (fun x _ => congrFun (laplacian_planarNewtonianKernel_comp_convolution e hf hc) x)
     (harmonicOnNhd_integral_planarGreenCorrectorDisk_mul e hf.continuous hsupp)
     (continuousOn_integral_planarGreenCorrectorDisk_mul e hf.continuous hsupp)
-    (fun x hx => integral_planarGreenCorrectorDisk_mul_eq_convolution e hR.ne'
+    (fun x hx => integral_planarGreenCorrectorDisk_mul_eq_convolution e
       (subset_closure.trans hsupp) (mem_sphere_iff_norm.1 hx)) hΩ hg).trans ?_
   filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
   rw [hΩ, mem_ball_iff_norm] at hx
-  exact (integral_planarGreenKernelDisk_mul_eq_sub e hR.ne' hf.continuous hsupp hx.le).symm
+  exact (integral_planarGreenKernelDisk_mul_eq_sub e hf.continuous hsupp hx.le).symm
 
 /-- **Green's representation formula on a disk.** Let `B = B(c, R)` be a disk of `ℝ²` and
 `G(x, y) = TauCeti.planarGreenKernelDisk (e c) R (e x) (e y)` its Green kernel. For every
