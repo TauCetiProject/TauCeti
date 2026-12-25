@@ -434,10 +434,15 @@ lemma toWeakHeartPair_Z : σ.toWeakHeartPair.Z = σ.Z :=
 
 /-- The slicing of the pair of a weak pre-stability condition is its slicing. -/
 @[simp]
-theorem toWeakHeartPair_slicing : σ.toWeakHeartPair.slicing = σ.slicing :=
-  -- by definition of `toWeakHeartPair`, the pair of `σ` has the t-structure of `σ.slicing` at `0`
-  -- and the weak stability function `σ.heartWeakStabilityFunction`
-  Slicing.ext (σ.toWeakHeartPair.slicing_P.trans σ.slicing_P_eq_semistableSlice.symm)
+theorem toWeakHeartPair_slicing : σ.toWeakHeartPair.slicing = σ.slicing := by
+  -- a pair with the t-structure and the central charge of `σ` has the slicing of `σ`
+  have h (p : WeakHeartPair v) (ht : p.t = σ.slicing.tStructure 0) (hZ : p.Z = σ.Z) :
+      p.slicing = σ.slicing := by
+    obtain ⟨t, _, Z, _, _⟩ := p
+    subst ht hZ
+    refine Slicing.ext ?_
+    rw [WeakHeartPair.slicing_P, slicing_P_eq_semistableSlice, heartWeakStabilityFunction_def]
+  exact h _ σ.toWeakHeartPair_t σ.toWeakHeartPair_Z
 
 /-- The weak pre-stability condition of the pair of `σ` is `σ`. -/
 @[simp]
