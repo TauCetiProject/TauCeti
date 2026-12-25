@@ -16,6 +16,9 @@ The measure `dt` on the positive half-line corresponds under the Mellin transfor
 `dv / (2π)` on `s = 1/2 + iv`. In logarithmic coordinates this follows from Mathlib's
 `mellin_eq_fourier` and the `L¹ ∩ L²` Plancherel identity
 `MeasureTheory.Integrable.integral_norm_fourier_sq_eq` in `TauCeti.Analysis.Fourier.LpSpace`.
+For a function continuous on `(0, ∞)` with compact support there,
+`ContinuousOn.integrable_and_integral_norm_mellin_one_half_add_mul_I_sq` gives integrability of
+the squared norm on the critical line and the identity with the energy over all of `ℝ`.
 -/
 
 public section
@@ -80,5 +83,21 @@ theorem integral_norm_mellin_one_half_add_mul_I_sq (hf : MemLp f 2 (volume.restr
     ∫ v : ℝ, ‖mellin f (1 / 2 + v * Complex.I)‖ ^ 2 =
       2 * π * ∫ t in Ioi 0, ‖f t‖ ^ 2 :=
   (hf.mellin_plancherel hm).2
+
+/-- If `f` is continuous on `(0, ∞)` and its closed support is a compact subset of `(0, ∞)`, then
+`‖𝓜f(1/2 + iv)‖²` is integrable over `v ∈ ℝ`, with integral `2π ∫ ‖f‖²` over all of `ℝ`. -/
+theorem _root_.ContinuousOn.integrable_and_integral_norm_mellin_one_half_add_mul_I_sq
+    (hf : ContinuousOn f (Ioi 0)) (hc : IsCompact (tsupport f ∩ Ioi 0)) (hs : tsupport f ⊆ Ioi 0) :
+    Integrable (fun v : ℝ ↦ ‖mellin f (1 / 2 + v * Complex.I)‖ ^ 2) ∧
+      ∫ v : ℝ, ‖mellin f (1 / 2 + v * Complex.I)‖ ^ 2 = 2 * π * ∫ t, ‖f t‖ ^ 2 := by
+  have hm := (hf.locallyIntegrableOn measurableSet_Ioi)
+    |>.mellinConvergent_of_isCompact_tsupport_inter_Ioi hc (1 / 2)
+  have h₂ : MemLp f 2 (volume.restrict (Ioi 0)) :=
+    (hf.continuous_of_tsupport_subset isOpen_Ioi hs).memLp_of_hasCompactSupport
+      (by rwa [inter_eq_self_of_subset_left hs] at hc)
+  refine ⟨(h₂.memLp_mellin_one_half_add_mul_I hm).integrable_norm_pow two_ne_zero, ?_⟩
+  rw [h₂.integral_norm_mellin_one_half_add_mul_I_sq hm,
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht ↦ by
+      simp [image_eq_zero_of_notMem_tsupport (mt (@hs t) ht)]]
 
 end MeasureTheory.MemLp
