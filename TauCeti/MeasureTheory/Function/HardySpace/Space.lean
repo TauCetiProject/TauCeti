@@ -229,8 +229,11 @@ theorem const_mem [IsFiniteMeasure μ] (c : 𝕜) :
 /-- If `μ` is finite, the constant `c` has norm `‖c‖ * μ(X)` in `H¹_q(X)`. -/
 theorem norm_const [IsFiniteMeasure μ] (c : 𝕜) :
     ‖(⟨AEEqFun.const X c, const_mem c⟩ : AtomicHardySpace 𝕜 q μ)‖ = ‖c‖ * μ.real univ := by
-  rw [norm_def, eAtomicNorm_congr_ae (AEEqFun.coeFn_mk _ _), eAtomicNorm_const hq.out,
-    ENNReal.toReal_mul, toReal_eNorm, measureReal_def]
+  have h : eAtomicNorm (AEEqFun.const X c : X →ₘ[μ] 𝕜) q μ = ‖c‖ₑ * μ univ :=
+    (eAtomicNorm_congr_ae (AEEqFun.coeFn_const X c)).trans (eAtomicNorm_const hq.out c)
+  rw [norm_def]
+  exact (congrArg ENNReal.toReal h).trans <| by
+    rw [ENNReal.toReal_mul, toReal_eNorm, measureReal_def]
 
 /-! ### Completeness -/
 
