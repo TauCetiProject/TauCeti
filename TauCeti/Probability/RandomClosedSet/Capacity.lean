@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
 import Mathlib.MeasureTheory.Measure.Real
+import Mathlib.Probability.IdentDistrib
 
 /-!
 # Capacity functionals of random closed sets
@@ -27,7 +28,10 @@ are `S_0(C_0) = 1 − T(C_0)` and
   measure, `0 ≤ T ≤ 1`, `T(∅) = 0`, `T` is upper semicontinuous along decreasing sequences of
   compact sets, and `T` is completely alternating: `S_k ≥ 0` on compact sets.
 * `TauCeti.RandomClosedSet.map_eq_of_capacity_eq`: two random closed sets under probability
-  measures whose capacity functionals agree on compact sets have the same law.
+  measures whose capacity functionals agree on compact sets have the same law;
+  `TauCeti.RandomClosedSet.map_eq_of_measure_univ_eq_of_capacity_eq` is the version for finite
+  measures of the same total mass, and `TauCeti.RandomClosedSet.capacity_eq_of_map_eq` is the
+  converse.
 
 ## References
 
@@ -81,6 +85,14 @@ theorem capacity_mono (P : Measure Ω) [IsFiniteMeasure P] (Z : Ω → Closeds E
     (h : C ⊆ D) : capacity P Z C ≤ capacity P Z D :=
   ENNReal.toReal_mono (measure_ne_top _ _)
     (measure_mono fun _ hω ↦ hω.mono (inter_subset_inter_right _ h))
+
+/-- The preimage of a random closed set `Z` under a continuous map `f` hits `C` exactly when `Z`
+hits `f '' C`. -/
+theorem capacity_preimage {E' : Type*} [TopologicalSpace E'] (P : Measure Ω) (Z : Ω → Closeds E')
+    {f : E → E'} (hf : Continuous f) (C : Set E) :
+    capacity P (fun ω ↦ (Z ω).preimage hf) C = capacity P Z (f '' C) := by
+  simp only [capacity_def, Closeds.coe_preimage, inter_comm _ C, inter_comm _ (f '' C),
+    image_inter_nonempty_iff]
 
 /-- The **successive differences** of a set function `T`: `S_0(C_0) = 1 − T(C_0)` and
 `S_k(C_0; C_1, …, C_k) = S_{k−1}(C_0; C_1, …, C_{k−1}) − S_{k−1}(C_0 ∪ C_k; C_1, …, C_{k−1})`. -/
@@ -186,18 +198,47 @@ theorem capacity_properties [T2Space E] {P : Measure Ω} [IsProbabilityMeasure P
     fun _ hC hanti ↦ tendsto_capacity_iInter hZ hC hanti,
     fun k C₀ C hC₀ hC ↦ by rw [succDiff_eq hZ k C₀ C hC₀ hC]; exact ENNReal.toReal_nonneg⟩
 
+/-- **Uniqueness of the law, for finite measures.** Two random closed sets, under finite measures of
+the same total mass, whose capacity functionals agree on compact sets have the same law. -/
+theorem map_eq_of_measure_univ_eq_of_capacity_eq {Ω' : Type*} [MeasurableSpace Ω'] {P : Measure Ω}
+    {P' : Measure Ω'} [IsFiniteMeasure P] (hP : P univ = P' univ) {Z : Ω → Closeds E}
+    {Z' : Ω' → Closeds E} (hZ : Measurable Z) (hZ' : Measurable Z')
+    (h : ∀ C, IsCompact C → capacity P Z C = capacity P' Z' C) : P.map Z = P'.map Z' := by
+  have : IsFiniteMeasure P' := ⟨hP ▸ measure_lt_top P univ⟩
+  refine Measure.ext_of_fell_disjoint fun C hC ↦ ?_
+  have hmeas := measurableSet_fell_setOf_disjoint (X := E) hC
+  have hhit : P {ω | ((Z ω : Set E) ∩ C).Nonempty} = P' {ω | ((Z' ω : Set E) ∩ C).Nonempty} :=
+    (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
+      (by simpa only [capacity_def] using h C hC)
+  -- Missing `C` is the complement of hitting `C`.
+  have hmiss : {F : Closeds E | Disjoint (F : Set E) C} =
+      {F : Closeds E | ((F : Set E) ∩ C).Nonempty}ᶜ := by
+    ext F
+    simp [disjoint_iff_inter_eq_empty, not_nonempty_iff_eq_empty]
+  rw [Measure.map_apply hZ hmeas, Measure.map_apply hZ' hmeas, hmiss, preimage_compl,
+    preimage_compl, preimage_ofPred_eq, preimage_ofPred_eq,
+    measure_compl (measurableSet_setOf_inter_nonempty_of_isCompact hZ hC) (measure_ne_top _ _),
+    measure_compl (measurableSet_setOf_inter_nonempty_of_isCompact hZ' hC) (measure_ne_top _ _),
+    hP, hhit]
+
 /-- **Uniqueness of the law.** Two random closed sets, under probability measures, whose capacity
 functionals agree on compact sets have the same law. -/
 theorem map_eq_of_capacity_eq {Ω' : Type*} [MeasurableSpace Ω'] {P : Measure Ω}
     {P' : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure P'] {Z : Ω → Closeds E}
     {Z' : Ω' → Closeds E} (hZ : Measurable Z) (hZ' : Measurable Z')
-    (h : ∀ C, IsCompact C → capacity P Z C = capacity P' Z' C) : P.map Z = P'.map Z' := by
-  refine Measure.ext_of_fell_disjoint fun C hC ↦ ?_
-  have hmeas := measurableSet_fell_setOf_disjoint (X := E) hC
-  rw [Measure.map_apply hZ hmeas, Measure.map_apply hZ' hmeas]
-  refine (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1 ?_
-  simp only [preimage_ofPred_eq, disjoint_iff_inter_eq_empty, ← measureReal_def,
-    measureReal_setOf_inter_eq_empty_eq_one_sub_capacity hZ hC,
-    measureReal_setOf_inter_eq_empty_eq_one_sub_capacity hZ' hC, h C hC]
+    (h : ∀ C, IsCompact C → capacity P Z C = capacity P' Z' C) : P.map Z = P'.map Z' :=
+  map_eq_of_measure_univ_eq_of_capacity_eq (by simp) hZ hZ' h
+
+/-- **The law determines the capacity functional.** Two random closed sets with the same law have
+capacity functionals that agree on compact sets. -/
+theorem capacity_eq_of_map_eq {Ω' : Type*} [MeasurableSpace Ω'] {P : Measure Ω} {P' : Measure Ω'}
+    {Z : Ω → Closeds E} {Z' : Ω' → Closeds E} (hZ : Measurable Z) (hZ' : Measurable Z')
+    (h : P.map Z = P'.map Z') {C : Set E} (hC : IsCompact C) :
+    capacity P Z C = capacity P' Z' C := by
+  have hmeas : MeasurableSet {F : Closeds E | ((F : Set E) ∩ C).Nonempty} :=
+    measurableSet_setOf_inter_nonempty_of_isCompact measurable_id hC
+  rw [capacity_def, capacity_def]
+  exact congrArg ENNReal.toReal (ProbabilityTheory.IdentDistrib.measure_mem_eq
+    ⟨hZ.aemeasurable, hZ'.aemeasurable, h⟩ hmeas)
 
 end TauCeti.RandomClosedSet
