@@ -69,6 +69,8 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
 * `Submodule.lengthIndex_inv_smul_inf`: `idx(t⁻¹B ⊓ W, B ⊓ W) = v(t) · dim W` for a subspace `W`.
 * `Submodule.lengthIndex_inf_mono`, `Submodule.lengthIndex_inf_le`: for `B ≤ A`, the index of
   `B ⊓ P` in `A ⊓ P` increases with the submodule `P` and is at most `idx(A, B)`.
+* `Submodule.lengthIndex_inf_sub_lengthIndex_inf_le`: if `tA ≤ B`, then
+  `idx(A ⊓ Q, B ⊓ Q) - idx(A ⊓ P, B ⊓ P) ≤ v(t) · (dim Q - dim P)` for subspaces `P ≤ Q`.
 * `Submodule.lengthIndex_inf_le_log_ordFrac_mul_finrank_add`: for every subspace `W` and `t ∈ Kˣ`,
   `idx(A ⊓ W, B ⊓ W) ≤ v(t) · dim W + length ((tA + B) / B)`; with `t = ϖ ^ d` this is
   `Submodule.lengthIndex_inf_le_mul_finrank_add`, the bound of the index on subspaces.
@@ -493,6 +495,40 @@ theorem lengthIndex_inv_smul_inf [Nontrivial O] (B : Submodule O V) [B.IsFullLat
   rw [inf_restrictScalars_eq_map_comap, inf_restrictScalars_eq_map_comap,
     lengthIndex_map (f := W.subtype.restrictScalars O) W.injective_subtype,
     lengthIndex_comap_inv_smul K B W t]
+
+/-- The index is additive on the intersections of three full lattices with a subspace `W`:
+`idx(A ⊓ W, B ⊓ W) + idx(B ⊓ W, C ⊓ W) = idx(A ⊓ W, C ⊓ W)`. -/
+theorem lengthIndex_inf_add_lengthIndex_inf (A B C : Submodule O V) [A.IsFullLattice K]
+    [B.IsFullLattice K] [C.IsFullLattice K] (W : Submodule K V) :
+    lengthIndex (A ⊓ W.restrictScalars O) (B ⊓ W.restrictScalars O) +
+        lengthIndex (B ⊓ W.restrictScalars O) (C ⊓ W.restrictScalars O) =
+      lengthIndex (A ⊓ W.restrictScalars O) (C ⊓ W.restrictScalars O) := by
+  have hW (D : Submodule O V) [D.IsFullLattice K] :
+      (D.comap (W.subtype.restrictScalars O)).IsFullLattice K :=
+    isFullLattice_comap D W.subtype W.injective_subtype
+  have := hW A
+  have := hW B
+  have := hW C
+  simp only [inf_restrictScalars_eq_map_comap,
+    lengthIndex_map (f := W.subtype.restrictScalars O) W.injective_subtype,
+    lengthIndex_add_lengthIndex K]
+
+/-- **Growth of the index along subspaces.** For full lattices `A`, `B` and `t ∈ Kˣ` with
+`t A ≤ B`, and for subspaces `P ≤ Q` of `V`, the difference
+`idx(A ⊓ Q, B ⊓ Q) - idx(A ⊓ P, B ⊓ P)` is at most `v(t) · (dim Q - dim P)`, with
+`v = log ∘ Ring.ordFrac O`. -/
+theorem lengthIndex_inf_sub_lengthIndex_inf_le [Nontrivial O] {A B : Submodule O V}
+    [A.IsFullLattice K] [B.IsFullLattice K] {t : Kˣ} (h : t • A ≤ B) {P Q : Submodule K V}
+    (hPQ : P ≤ Q) :
+    lengthIndex (A ⊓ Q.restrictScalars O) (B ⊓ Q.restrictScalars O) -
+        lengthIndex (A ⊓ P.restrictScalars O) (B ⊓ P.restrictScalars O) ≤
+      WithZero.log (Ring.ordFrac O (t : K)) * (finrank K Q - finrank K P) := by
+  -- Both sides are compared with the index of `A` in `t⁻¹B`, which increases with the subspace.
+  have hmono := lengthIndex_inf_mono K (A := t⁻¹ • B) (B := A)
+    (pointwise_smul_le_iff.1 h) (restrictScalars_mono O hPQ)
+  have hadd (W : Submodule K V) := lengthIndex_inf_add_lengthIndex_inf K (t⁻¹ • B) A B W
+  simp only [lengthIndex_inv_smul_inf] at hadd
+  linarith [hadd P, hadd Q]
 
 /-- **The index on subspaces.** For full lattices `A`, `B`, a subspace `W` of `V` and `t ∈ Kˣ`,
 `idx(A ⊓ W, B ⊓ W) ≤ v(t) · dim W + length ((tA + B) ⧸ B)`, with `v = log ∘ Ring.ordFrac O`. -/
