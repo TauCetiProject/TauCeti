@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Interval.Finset.Nat
 
 import Mathlib.Data.Nat.Choose.Sum
@@ -16,13 +17,18 @@ import TauCeti.Combinatorics.SimpleGraph.Connectivity.Decomposition
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
-# Counting connected labelled graphs
+# Counting labelled graphs
 
 On a finite vertex type of size `n` there are `2 ^ (n.choose 2)` simple graphs.
 The recurrence for the number of connected labelled graphs of positive order is classical.
 The proof fixes a vertex and sums over the size of its component. The component carries
 a connected graph and the complementary vertex set carries an arbitrary graph.
 The graph on no vertices is not connected.
+
+The number of graphs in which every vertex has exactly `d` neighbours depends only on the number of
+vertices, and it also counts the graphs on a larger vertex type whose further vertices are isolated.
+
+## Main definitions and results
 
 * `TauCeti.connectedGraphCount` counts connected graphs on `Fin n`.
 * `SimpleGraph.card_connected` gives the count on any vertex type in terms of `Nat.card`.
@@ -33,6 +39,10 @@ The graph on no vertices is not connected.
 * `TauCeti.two_pow_choose_two_eq_sum_connectedGraphCount` groups these terms by
   component size. The resulting `TauCeti.connectedGraphCount_succ` gives the counts
   1, 1, 4, 38, 728 and 26,704 for orders one through six.
+* `TauCeti.natCard_ncard_neighborSet_eq_eq_natCard_fin`: the graphs on a finite vertex type `V` in
+  which every vertex has exactly `d` neighbours are as many as those on `Fin (Nat.card V)`.
+* `SimpleGraph.natCard_ncard_neighborSet_eq_ite_isolated`: the graphs in which the vertices of a set
+  are isolated and all others have exactly `d` neighbours, counted on the complement of the set.
 
 ## References
 
@@ -71,6 +81,18 @@ theorem connectedGraphCount_def (n : ℕ) :
 @[simp] theorem connectedGraphCount_zero : connectedGraphCount 0 = 0 :=
   Nat.eq_zero_of_not_pos (connectedGraphCount_pos_iff.not.mpr (Nat.lt_irrefl 0))
 
+/-- The number of graphs on a finite vertex type in which every vertex has exactly `d` neighbours
+depends only on the number of vertices. -/
+theorem natCard_ncard_neighborSet_eq_eq_natCard_fin (V : Type*) [Finite V] (d : ℕ) :
+    Nat.card {G : SimpleGraph V // ∀ v, (G.neighborSet v).ncard = d} =
+      Nat.card {G : SimpleGraph (Fin (Nat.card V)) // ∀ v, (G.neighborSet v).ncard = d} := by
+  let e := Finite.equivFin V
+  refine Nat.card_congr (e.simpleGraph.subtypeEquiv fun G ↦ ?_)
+  rw [Equiv.simpleGraph_apply, ← e.forall_congr_right]
+  refine forall_congr' fun v ↦ ?_
+  rw [neighborSet_comap, Set.ncard_preimage_of_injective_subset_range e.symm.injective (by simp),
+    e.symm_apply_apply]
+
 end TauCeti
 
 namespace SimpleGraph
@@ -92,6 +114,34 @@ theorem card_connected :
   · rw [Nat.card_eq_zero_of_infinite (α := V), connectedGraphCount_zero,
       ← Set.ncard_ofPred]
     exact infinite_setOf_connected.ncard
+
+/-- The graphs on `V` in which the vertices of `s` are isolated and all others have exactly `d`
+neighbours are counted by the graphs on the complement of `s` in which every vertex has `d`
+neighbours. -/
+theorem natCard_ncard_neighborSet_eq_ite_isolated (s : Set V) [DecidablePred (· ∈ s)]
+    [Finite V] (d : ℕ) :
+    Nat.card {G : SimpleGraph V // ∀ v, (G.neighborSet v).ncard = if v ∈ s then 0 else d} =
+      Nat.card {G : SimpleGraph ↥sᶜ // ∀ v, (G.neighborSet v).ncard = d} := by
+  -- A vertex outside `s` has as many neighbours in a graph on `sᶜ` as in the graph it spans on `V`.
+  have hcard (G : SimpleGraph ↥sᶜ) (v : ↥sᶜ) :
+      (G.spanningCoe.neighborSet v).ncard = (G.neighborSet v).ncard := by
+    rw [← Function.Embedding.subtype_apply, neighborSet_map,
+      Set.ncard_image_of_injective _ (Function.Embedding.injective _)]
+  symm
+  refine Nat.card_congr <| Equiv.ofBijective
+    (fun G ↦ ⟨G.val.spanningCoe, fun v ↦ ?_⟩) ⟨fun G H h ↦ ?_, fun G ↦ ?_⟩
+  · split_ifs with hv
+    · rw [Set.ncard_eq_zero, Set.eq_empty_iff_forall_notMem]
+      exact fun w hw ↦ Subgraph.mem_of_adj_spanningCoe _ hw hv
+    · exact (hcard G.val ⟨v, hv⟩).trans (G.property _)
+  · exact Subtype.ext (map_injective _ (congrArg Subtype.val h))
+  · have hG : (G.val.induce sᶜ).spanningCoe = G.val := by
+      refine spanningCoe_induce_eq_self.2 fun v ⟨w, hw⟩ hv ↦ ?_
+      have h := G.property v
+      rw [ite_eq_left hv, Set.ncard_eq_zero] at h
+      exact (Set.eq_empty_iff_forall_notMem.1 h w) hw
+    refine ⟨⟨G.val.induce sᶜ, fun v ↦ ?_⟩, Subtype.ext hG⟩
+    rw [← hcard, hG, G.property, ite_eq_right v.property]
 
 /-- If the complement of `s` is finite, count the graphs in which the component of
 `v ∈ s` has vertex set `s`. For infinite `s` both natural cardinalities vanish. -/

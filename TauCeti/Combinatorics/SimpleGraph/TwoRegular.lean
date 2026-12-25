@@ -11,6 +11,7 @@ import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
+import TauCeti.Combinatorics.SimpleGraph.Enumeration
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Option
 
@@ -31,8 +32,6 @@ neighbours.
 ## Main results
 
 * `TauCeti.natCard_ncard_neighborSet_eq_two_succ`: the recurrence.
-* `TauCeti.natCard_ncard_neighborSet_eq_eq_natCard_fin`: the number of graphs in which every vertex
-  has exactly `d` neighbours depends only on the number of vertices.
 
 ## References
 
@@ -45,54 +44,9 @@ public section
 open Finset
 open scoped symmDiff
 
-namespace TauCeti
-
-open SimpleGraph
-
-/-- The number of graphs on a finite vertex type in which every vertex has exactly `d` neighbours
-depends only on the number of vertices. -/
-theorem natCard_ncard_neighborSet_eq_eq_natCard_fin (V : Type*) [Finite V] (d : ℕ) :
-    Nat.card {G : SimpleGraph V // ∀ v, (G.neighborSet v).ncard = d} =
-      Nat.card {G : SimpleGraph (Fin (Nat.card V)) // ∀ v, (G.neighborSet v).ncard = d} := by
-  let e := Finite.equivFin V
-  refine Nat.card_congr (e.simpleGraph.subtypeEquiv fun G ↦ ?_)
-  rw [Equiv.simpleGraph_apply, ← e.forall_congr_right]
-  refine forall_congr' fun v ↦ ?_
-  rw [neighborSet_comap, Set.ncard_preimage_of_injective_subset_range e.symm.injective (by simp),
-    e.symm_apply_apply]
-
-end TauCeti
-
 namespace SimpleGraph
 
 variable {V : Type*}
-
-/-- The graphs on `V` in which the vertices of `s` have no neighbour and all others have exactly
-`d` are counted by the graphs on the complement of `s` in which every vertex has `d` neighbours. -/
-private theorem natCard_ncard_neighborSet_eq_ite (s : Set V) [DecidablePred (· ∈ s)] [Finite V]
-    (d : ℕ) :
-    Nat.card {G : SimpleGraph V // ∀ v, (G.neighborSet v).ncard = if v ∈ s then 0 else d} =
-      Nat.card {G : SimpleGraph ↥sᶜ // ∀ v, (G.neighborSet v).ncard = d} := by
-  -- A vertex outside `s` has as many neighbours in a graph on `sᶜ` as in the graph it spans on `V`.
-  have hcard (G : SimpleGraph ↥sᶜ) (v : ↥sᶜ) :
-      (G.spanningCoe.neighborSet v).ncard = (G.neighborSet v).ncard := by
-    rw [← Function.Embedding.subtype_apply, neighborSet_map,
-      Set.ncard_image_of_injective _ (Function.Embedding.injective _)]
-  symm
-  refine Nat.card_congr <| Equiv.ofBijective
-    (fun G ↦ ⟨G.val.spanningCoe, fun v ↦ ?_⟩) ⟨fun G H h ↦ ?_, fun G ↦ ?_⟩
-  · split_ifs with hv
-    · rw [Set.ncard_eq_zero, Set.eq_empty_iff_forall_notMem]
-      exact fun w hw ↦ Subgraph.mem_of_adj_spanningCoe _ hw hv
-    · exact (hcard G.val ⟨v, hv⟩).trans (G.property _)
-  · exact Subtype.ext (map_injective _ (congrArg Subtype.val h))
-  · have hG : (G.val.induce sᶜ).spanningCoe = G.val := by
-      refine spanningCoe_induce_eq_self.2 fun v ⟨w, hw⟩ hv ↦ ?_
-      have h := G.property v
-      rw [ite_eq_left hv, Set.ncard_eq_zero] at h
-      exact (Set.eq_empty_iff_forall_notMem.1 h w) hw
-    refine ⟨⟨G.val.induce sᶜ, fun v ↦ ?_⟩, Subtype.ext hG⟩
-    rw [← hcard, hG, G.property, ite_eq_right v.property]
 
 /-- The graphs in which the two vertices of `s` have one neighbour each and all others have two are
 as many as the graphs of the following two kinds together, by toggling the edge between the vertices
@@ -106,24 +60,24 @@ private theorem natCard_ncard_neighborSet_add_ite_eq_two [Finite V] [DecidableEq
   classical
   have := Fintype.ofFinite V
   obtain ⟨a, b, hab, rfl⟩ := card_eq_two.1 hs
-  have hinv : Function.Involutive fun G : SimpleGraph V ↦ G ∆ fromEdgeSet {s(a, b)} :=
+  have hinv : Function.Involutive fun G : SimpleGraph V ↦ G ∆ edge a b :=
     fun G ↦ symmDiff_symmDiff_cancel_right _ _
   have hpair (p : V → Prop) : (∀ v, p v) ↔ p a ∧ p b ∧ ∀ v, v ≠ a → v ≠ b → p v := by grind
   have hiff (G : SimpleGraph V) :
-      (∀ v, ((G ∆ fromEdgeSet {s(a, b)}).neighborSet v).ncard +
+      (∀ v, ((G ∆ edge a b).neighborSet v).ncard +
           (if v ∈ ({a, b} : Finset V) then 1 else 0) = 2) ↔
         ((∀ v, (G.neighborSet v).ncard = 2) ∧ G.IsNClique 2 {a, b}) ∨
           ∀ v, (G.neighborSet v).ncard = if v ∈ ({a, b} : Finset V) then 0 else 2 := by
-    have ha := ncard_neighborSet_symmDiff_fromEdgeSet G hab
-    have hb := ncard_neighborSet_symmDiff_fromEdgeSet G hab.symm
-    rw [Sym2.eq_swap, G.adj_comm] at hb
+    have ha := ncard_neighborSet_symmDiff_edge G hab
+    have hb := ncard_neighborSet_symmDiff_edge G hab.symm
+    rw [edge_comm, G.adj_comm] at hb
     have hclique : G.IsNClique 2 {a, b} ↔ G.Adj a b := by
       simp [isNClique_iff, hab]
     rw [hpair, hpair fun v ↦ (G.neighborSet v).ncard = 2, hpair fun v ↦ _ = ite _ _ _, hclique,
       ha, hb]
     have hpos (h : G.Adj a b) : 0 < (G.neighborSet a).ncard ∧ 0 < (G.neighborSet b).ncard :=
       ⟨(Set.ncard_pos).2 ⟨b, h⟩, (Set.ncard_pos).2 ⟨a, h.symm⟩⟩
-    have hne (v : V) (h₁ : v ≠ a) (h₂ : v ≠ b) := neighborSet_symmDiff_fromEdgeSet_of_ne G h₁ h₂
+    have hne (v : V) (h₁ : v ≠ a) (h₂ : v ≠ b) := neighborSet_symmDiff_edge_of_ne G h₁ h₂
     grind
   rw [← Nat.card_congr (hinv.toPerm.subtypeEquiv fun G ↦ (hiff G).symm)]
   simp only [Nat.card_eq_fintype_card]
@@ -180,7 +134,7 @@ private theorem natCard_option_ncard_neighborSet_eq_two [Fintype V] [DecidableEq
           (optionEquiv G.val).2, by simpa using h.2⟩
       invFun q := ⟨optionEquiv.symm (q.1.val, q.2.val), (hiff _).2
         ⟨by simpa using (mem_powersetCard.1 q.1.property).2, by simpa using q.2.property⟩⟩
-      left_inv G := by simp [-optionEquiv_snd]
+      left_inv G := by simp
       right_inv q := by
         refine Sigma.subtype_ext (Subtype.ext ?_) ?_ <;> simp }
   rw [Nat.card_congr e, Nat.card_sigma, sum_coe_sort (powersetCard 2 univ) fun s ↦
@@ -211,7 +165,7 @@ theorem natCard_ncard_neighborSet_eq_two_succ (n : ℕ) :
         Nat.card {G : SimpleGraph (Fin n) //
             (∀ v, (G.neighborSet v).ncard = 2) ∧ G.IsNClique 2 s} +
           Nat.card {G : SimpleGraph (Fin (n - 2)) // ∀ v, (G.neighborSet v).ncard = 2} := by
-    have h := natCard_ncard_neighborSet_eq_ite (s : Set (Fin n)) 2
+    have h := natCard_ncard_neighborSet_eq_ite_isolated (s : Set (Fin n)) 2
     rw [natCard_ncard_neighborSet_eq_eq_natCard_fin, Nat.card_coe_set_eq, Set.ncard_compl,
       Set.ncard_coe_finset, hs, Nat.card_fin] at h
     simp only [mem_coe] at h

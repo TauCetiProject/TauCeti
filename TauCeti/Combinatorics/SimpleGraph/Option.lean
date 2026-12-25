@@ -19,9 +19,12 @@ all graphs on a vertex type at once, as in the recursive counts of labelled grap
 
 * `SimpleGraph.optionEquiv`: the graphs on `Option V` are the pairs of a set of vertices of `V`, the
   neighbours of `none`, and a graph on `V`.
+* `SimpleGraph.neighborSet_optionEquiv_symm_none`,
+  `SimpleGraph.neighborSet_optionEquiv_symm_some_of_mem`,
+  `SimpleGraph.neighborSet_optionEquiv_symm_some_of_notMem`: the neighbours of the vertices in the
+  graph on `Option V` built from such a pair.
 * `SimpleGraph.ncard_neighborSet_optionEquiv_symm_none`,
-  `SimpleGraph.ncard_neighborSet_optionEquiv_symm_some`: the numbers of neighbours of the vertices
-  in the graph on `Option V` built from such a pair.
+  `SimpleGraph.ncard_neighborSet_optionEquiv_symm_some`: their numbers.
 -/
 
 public section
@@ -59,6 +62,14 @@ theorem mem_optionEquiv_fst {G : SimpleGraph (Option V)} {x : V} :
 theorem optionEquiv_snd (G : SimpleGraph (Option V)) : (optionEquiv G).2 = G.comap some :=
   (rfl)
 
+/-- A graph on `Option V` is recovered from the neighbours of `none` and the graph it induces on
+`V`. This is `Equiv.symm_apply_apply` with the second component in the form that
+`SimpleGraph.optionEquiv_snd` gives it. -/
+@[simp]
+theorem optionEquiv_symm_fst_comap_some (G : SimpleGraph (Option V)) :
+    optionEquiv.symm ((optionEquiv G).1, G.comap some) = G :=
+  optionEquiv.symm_apply_apply G
+
 @[simp]
 theorem optionEquiv_symm_adj_none_some {p : Set V × SimpleGraph V} {x : V} :
     (optionEquiv.symm p).Adj none (some x) ↔ x ∈ p.1 :=
@@ -74,14 +85,32 @@ theorem optionEquiv_symm_adj_some_some {p : Set V × SimpleGraph V} {x y : V} :
     (optionEquiv.symm p).Adj (some x) (some y) ↔ p.2.Adj x y :=
   Iff.rfl
 
+/-- In the graph on `Option V` built from a set `s` and a graph on `V`, the neighbours of the new
+vertex `none` are the elements of `s`. -/
+@[simp]
+theorem neighborSet_optionEquiv_symm_none (p : Set V × SimpleGraph V) :
+    (optionEquiv.symm p).neighborSet none = some '' p.1 := by
+  ext (_ | x) <;> simp
+
+/-- In the graph on `Option V` built from a set `s` and a graph `G` on `V`, a vertex `x ∈ s` has
+the new vertex `none` as a neighbour besides its neighbours in `G`. -/
+theorem neighborSet_optionEquiv_symm_some_of_mem {p : Set V × SimpleGraph V} {x : V}
+    (hx : x ∈ p.1) :
+    (optionEquiv.symm p).neighborSet (some x) = insert none (some '' p.2.neighborSet x) := by
+  ext (_ | y) <;> simp [hx]
+
+/-- In the graph on `Option V` built from a set `s` and a graph `G` on `V`, a vertex `x ∉ s` of `V`
+has only its neighbours in `G`. -/
+theorem neighborSet_optionEquiv_symm_some_of_notMem {p : Set V × SimpleGraph V} {x : V}
+    (hx : x ∉ p.1) :
+    (optionEquiv.symm p).neighborSet (some x) = some '' p.2.neighborSet x := by
+  ext (_ | y) <;> simp [hx]
+
 /-- In the graph on `Option V` built from a set `s` and a graph on `V`, the new vertex `none` has as
 many neighbours as `s` has elements. -/
-@[simp]
 theorem ncard_neighborSet_optionEquiv_symm_none (p : Set V × SimpleGraph V) :
     ((optionEquiv.symm p).neighborSet none).ncard = p.1.ncard := by
-  have h : (optionEquiv.symm p).neighborSet none = some '' p.1 := by
-    ext (_ | x) <;> simp
-  rw [h, Set.ncard_image_of_injective _ (Option.some_injective V)]
+  rw [neighborSet_optionEquiv_symm_none, Set.ncard_image_of_injective _ (Option.some_injective V)]
 
 /-- In the graph on `Option V` built from a set `s` and a graph `G` on `V`, a vertex `x` of `V` has
 its neighbours in `G`, and the new vertex as a further one if `x ∈ s`. -/
@@ -91,12 +120,7 @@ theorem ncard_neighborSet_optionEquiv_symm_some (p : Set V × SimpleGraph V) (x 
       (p.2.neighborSet x).ncard + if x ∈ p.1 then 1 else 0 := by
   have hi := Set.ncard_image_of_injective (p.2.neighborSet x) (Option.some_injective V)
   split_ifs with hx
-  · have h : (optionEquiv.symm p).neighborSet (some x) =
-        insert none (some '' p.2.neighborSet x) := by
-      ext (_ | y) <;> simp [hx]
-    rw [h, Set.ncard_insert_of_notMem (by simp), hi]
-  · have h : (optionEquiv.symm p).neighborSet (some x) = some '' p.2.neighborSet x := by
-      ext (_ | y) <;> simp [hx]
-    rw [h, hi, add_zero]
+  · rw [neighborSet_optionEquiv_symm_some_of_mem hx, Set.ncard_insert_of_notMem (by simp), hi]
+  · rw [neighborSet_optionEquiv_symm_some_of_notMem hx, hi, add_zero]
 
 end SimpleGraph
