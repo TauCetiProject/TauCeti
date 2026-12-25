@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Bessel.K.Hankel
 import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.Rescaling
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 
 /-!
@@ -324,29 +325,16 @@ theorem isBigO_hankelH2_ofReal (ν : ℂ) :
     (fun x : ℝ ↦ hankelH2 ν x) =O[atTop] fun x ↦ x ^ (-(1 / 2) : ℝ) := by
   simpa using isBigO_hankelH2_ofReal_sub_sum ν 0
 
-/-- A function of the order `x^{-1/2}`, multiplied by `ν / x`, is of the order `x^{-3/2}`. This is
-the term `(ν/x) H_ν(x)` of the recurrence `H_{ν+1} = (ν/x) H_ν - H_ν′`. -/
-private theorem isBigO_div_ofReal_mul {f : ℝ → ℂ} (ν : ℂ)
-    (hf : f =O[atTop] fun x ↦ x ^ (-(1 / 2) : ℝ)) :
-    (fun x : ℝ ↦ ν / x * f x) =O[atTop] fun x ↦ x ^ (-(3 / 2) : ℝ) := by
-  have hν : (fun x : ℝ ↦ ν / x) =O[atTop] fun x ↦ x ^ (-1 : ℝ) :=
-    IsBigO.of_bound ‖ν‖ ((eventually_gt_atTop 0).mono fun x hx ↦ by
-      rw [norm_div, Real.rpow_neg_one, norm_real, Real.norm_of_nonneg hx.le,
-        Real.norm_of_nonneg (inv_nonneg.2 hx.le), div_eq_mul_inv])
-  refine (hν.mul hf).congr' .rfl ((eventually_gt_atTop 0).mono fun x hx ↦ ?_)
-  dsimp only
-  rw [← Real.rpow_add hx]
-  norm_num
-
 /-- **The outgoing combination of consecutive orders**: since the leading term of `H⁽¹⁾_{ν+1}` is
 that of `-i H⁽¹⁾_ν`, `H⁽¹⁾_{ν+1}(x) + i H⁽¹⁾_ν(x) = O(x^{-3/2})` as `x → +∞`. -/
 theorem isBigO_hankelH1_add_one_ofReal_add (ν : ℂ) :
     (fun x : ℝ ↦ hankelH1 (ν + 1) x + I * hankelH1 ν x) =O[atTop] fun x ↦ x ^ (-(3 / 2) : ℝ) := by
   -- `H⁽¹⁾_{ν+1} = (ν/x) H⁽¹⁾_ν - (H⁽¹⁾_ν)′`
-  refine ((isBigO_div_ofReal_mul ν (isBigO_hankelH1_ofReal ν)).sub
+  refine ((((isBigO_hankelH1_ofReal ν).const_div_ofReal_smul ν).congr_right
+    fun x ↦ by norm_num).sub
     (isBigO_deriv_hankelH1_ofReal_sub ν)).congr' ?_ .rfl
   filter_upwards [eventually_gt_atTop 0] with x hx
-  rw [deriv_hankelH1 ν (ofReal_mem_slitPlane.2 hx)]
+  rw [deriv_hankelH1 ν (ofReal_mem_slitPlane.2 hx), smul_eq_mul]
   ring
 
 /-- **The incoming combination of consecutive orders**: since the leading term of `H⁽²⁾_{ν+1}` is
@@ -354,10 +342,11 @@ that of `i H⁽²⁾_ν`, `H⁽²⁾_{ν+1}(x) - i H⁽²⁾_ν(x) = O(x^{-3/2})
 theorem isBigO_hankelH2_add_one_ofReal_sub (ν : ℂ) :
     (fun x : ℝ ↦ hankelH2 (ν + 1) x - I * hankelH2 ν x) =O[atTop] fun x ↦ x ^ (-(3 / 2) : ℝ) := by
   -- `H⁽²⁾_{ν+1} = (ν/x) H⁽²⁾_ν - (H⁽²⁾_ν)′`
-  refine ((isBigO_div_ofReal_mul ν (isBigO_hankelH2_ofReal ν)).sub
+  refine ((((isBigO_hankelH2_ofReal ν).const_div_ofReal_smul ν).congr_right
+    fun x ↦ by norm_num).sub
     (isBigO_deriv_hankelH2_ofReal_add ν)).congr' ?_ .rfl
   filter_upwards [eventually_gt_atTop 0] with x hx
-  rw [deriv_hankelH2 ν (ofReal_mem_slitPlane.2 hx)]
+  rw [deriv_hankelH2 ν (ofReal_mem_slitPlane.2 hx), smul_eq_mul]
   ring
 
 /-- **Decay of `J_ν` on the positive axis**: `J_ν(x) = O(x^{-1/2})` as `x → +∞`, for every complex
