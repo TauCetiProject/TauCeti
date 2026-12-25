@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
+import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.Data.Fintype.BigOperators
 
 /-!
@@ -20,9 +21,10 @@ This is the partial-trace operation underlying `TauCeti.leftTrace_tensorObj` (in
 `TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor`, together with
 `TauCeti.leftTrace_leftPartialTrace` and `TauCeti.leftPartialTrace_tensorObj`). The left partial
 trace is natural in the untraced variables `Y` and `Z`, cyclic in the traced variable `X`, and
-compatible with tensoring an untouched factor on the right. For an additive tensor product it is
-additive and decomposes along finite resolutions of the identity on the traced factor, including
-binary biproducts. It is `R`-linear in an `R`-linear monoidal category.
+compatible with tensoring an untouched factor on the right. It decomposes over a binary
+biproduct in a preadditive category. For an additive tensor product it is additive and decomposes
+along arbitrary finite resolutions of the identity. It is `R`-linear in an `R`-linear monoidal
+category.
 
 ## Main declarations
 
@@ -201,43 +203,6 @@ theorem leftPartialTrace_sub {X Y Z : C} (f g : X ⊗ Y ⟶ X ⊗ Z) :
     leftPartialTrace (f - g) = leftPartialTrace f - leftPartialTrace g := by
   rw [sub_eq_add_neg, leftPartialTrace_add, leftPartialTrace_neg, sub_eq_add_neg]
 
-/-- A finite resolution of the identity on the traced factor expands the left partial trace into
-the sum of the traces of its diagonal components. See Bärenz–Barrett, Lemma 2.37, for the
-identity resolution arising from dual bases in a spherical fusion category. -/
-theorem leftPartialTrace_eq_sum_of_sum_comp_eq_id {ι : Type*} {X Y Z : C} {W : ι → C}
-    (s : Finset ι) (p : ∀ i, X ⟶ W i) (j : ∀ i, W i ⟶ X)
-    (hs : ∑ i ∈ s, p i ≫ j i = 𝟙 X) (h : X ⊗ Y ⟶ X ⊗ Z) :
-    leftPartialTrace h = ∑ i ∈ s, leftPartialTrace (j i ▷ Y ≫ h ≫ p i ▷ Z) := by
-  calc
-    leftPartialTrace h = leftPartialTrace ((∑ i ∈ s, p i ≫ j i) ▷ Y ≫ h) := by
-      rw [hs, id_whiskerRight, Category.id_comp]
-    _ = ∑ i ∈ s, leftPartialTrace ((p i ≫ j i) ▷ Y ≫ h) := by
-      rw [sum_whiskerRight, Preadditive.sum_comp, leftPartialTrace_sum]
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro i _
-      rw [comp_whiskerRight, Category.assoc, leftPartialTrace_whiskerRight_comp]
-      simp only [Category.assoc]
-
-/-- The left partial trace over a binary biproduct is the sum of the left partial traces of its
-two diagonal components, using the binary biproduct's resolution of the identity. -/
-theorem leftPartialTrace_biprod {X₁ X₂ Y Z : C} [HasBinaryBiproduct X₁ X₂]
-    (h : (X₁ ⊞ X₂) ⊗ Y ⟶ (X₁ ⊞ X₂) ⊗ Z) :
-    leftPartialTrace h =
-      leftPartialTrace (biprod.inl ▷ Y ≫ h ≫ biprod.fst ▷ Z) +
-        leftPartialTrace (biprod.inr ▷ Y ≫ h ≫ biprod.snd ▷ Z) := by
-  let W : Bool → C := fun b => cond b X₁ X₂
-  let p : ∀ b, X₁ ⊞ X₂ ⟶ W b
-    | true => (biprod.fst : X₁ ⊞ X₂ ⟶ X₁)
-    | false => (biprod.snd : X₁ ⊞ X₂ ⟶ X₂)
-  let j : ∀ b, W b ⟶ X₁ ⊞ X₂
-    | true => (biprod.inl : X₁ ⟶ X₁ ⊞ X₂)
-    | false => (biprod.inr : X₂ ⟶ X₁ ⊞ X₂)
-  have hs : ∑ b, p b ≫ j b = 𝟙 (X₁ ⊞ X₂) := by
-    simpa only [Fintype.sum_bool, p, j] using (biprod.total (X := X₁) (Y := X₂))
-  simpa only [Fintype.sum_bool, p, j] using
-    leftPartialTrace_eq_sum_of_sum_comp_eq_id Finset.univ p j hs h
-
 variable {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C]
 
 /-- The left partial trace is `R`-linear in an `R`-linear monoidal category. -/
@@ -247,5 +212,76 @@ theorem leftPartialTrace_smul {X Y Z : C} (r : R) (f : X ⊗ Y ⟶ X ⊗ Z) :
   simp [leftPartialTrace_def]
 
 end Linear
+
+section Resolution
+
+variable [Preadditive C]
+
+/-- A resolution after whiskering on both sides suffices for the diagonal expansion. -/
+private theorem leftPartialTrace_eq_sum_of_whiskered_resolution {ι : Type*} {X Y Z : C}
+    {W : ι → C} (s : Finset ι) (p : ∀ i, X ⟶ W i) (j : ∀ i, W i ⟶ X)
+    (hs : ∑ i ∈ s, (Xᘁ ◁ (p i ▷ Y)) ≫ (Xᘁ ◁ (j i ▷ Y)) = 𝟙 (Xᘁ ⊗ (X ⊗ Y)))
+    (h : X ⊗ Y ⟶ X ⊗ Z) :
+    leftPartialTrace h = ∑ i ∈ s, leftPartialTrace (j i ▷ Y ≫ h ≫ p i ▷ Z) := by
+  calc
+    leftPartialTrace h = ∑ i ∈ s, leftPartialTrace ((p i ≫ j i) ▷ Y ≫ h) := by
+      rw [leftPartialTrace_def, ← Category.id_comp (Xᘁ ◁ h), ← hs]
+      simp only [leftPartialTrace_def, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+        Category.assoc, Preadditive.sum_comp, Preadditive.comp_sum]
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [comp_whiskerRight, Category.assoc, leftPartialTrace_whiskerRight_comp]
+      simp only [Category.assoc]
+
+/-- A finite resolution of the identity on the traced factor expands the left partial trace into
+the sum of the traces of its diagonal components when the composite whiskering functor on
+the traced factor is additive. See Bärenz–Barrett, Lemma 2.37, for the identity resolution
+arising from dual bases in a spherical fusion category. -/
+theorem leftPartialTrace_eq_sum_of_sum_comp_eq_id {ι : Type*} {X Y Z : C} {W : ι → C}
+    [(tensorRight Y ⋙ tensorLeft Xᘁ).Additive] (s : Finset ι) (p : ∀ i, X ⟶ W i) (j : ∀ i, W i ⟶ X)
+    (hs : ∑ i ∈ s, p i ≫ j i = 𝟙 X) (h : X ⊗ Y ⟶ X ⊗ Z) :
+    leftPartialTrace h = ∑ i ∈ s, leftPartialTrace (j i ▷ Y ≫ h ≫ p i ▷ Z) := by
+  apply leftPartialTrace_eq_sum_of_whiskered_resolution s p j _ h
+  let F := tensorRight Y ⋙ tensorLeft Xᘁ
+  change ∑ i ∈ s, F.map (p i) ≫ F.map (j i) = 𝟙 (F.obj X)
+  simpa only [F.map_sum, F.map_comp, F.map_id] using congrArg (F.map : (X ⟶ X) → _) hs
+
+/-- The left partial trace over a binary biproduct is the sum of the left partial traces of its
+two diagonal components, using the binary biproduct's resolution of the identity. -/
+theorem leftPartialTrace_biprod {X₁ X₂ Y Z : C} [HasBinaryBiproduct X₁ X₂]
+    (h : (X₁ ⊞ X₂) ⊗ Y ⟶ (X₁ ⊞ X₂) ⊗ Z) :
+    leftPartialTrace h =
+      leftPartialTrace (biprod.inl ▷ Y ≫ h ≫ biprod.fst ▷ Z) +
+        leftPartialTrace (biprod.inr ▷ Y ≫ h ≫ biprod.snd ▷ Z) := by
+  let B : C := X₁ ⊞ X₂
+  let W : Bool → C := fun b => cond b X₁ X₂
+  let p : ∀ b, B ⟶ W b
+    | true => (biprod.fst : X₁ ⊞ X₂ ⟶ X₁)
+    | false => (biprod.snd : X₁ ⊞ X₂ ⟶ X₂)
+  let j : ∀ b, W b ⟶ B
+    | true => (biprod.inl : X₁ ⟶ X₁ ⊞ X₂)
+    | false => (biprod.inr : X₂ ⟶ X₁ ⊞ X₂)
+  -- Both whiskerings preserve the given binary biproduct by rigidity.
+  let F := tensorRight Y ⋙ tensorLeft Bᘁ
+  have : PreservesLimitsOfSize.{0, 0} (tensorRight Y) :=
+    (tensorRightAdjunction (ᘁY) Y).rightAdjoint_preservesLimits
+  have : PreservesLimitsOfSize.{0, 0} (tensorLeft Bᘁ) :=
+    (tensorLeftAdjunction Bᘁ (Bᘁ)ᘁ).rightAdjoint_preservesLimits
+  have : F.PreservesZeroMorphisms := inferInstanceAs
+    (tensorRight Y ⋙ tensorLeft Bᘁ).PreservesZeroMorphisms
+  have : PreservesLimit (pair X₁ X₂) F := inferInstanceAs
+    (PreservesLimit (pair X₁ X₂) (tensorRight Y ⋙ tensorLeft Bᘁ))
+  have : PreservesBinaryBiproduct X₁ X₂ F := preservesBinaryBiproduct_of_preservesBinaryProduct F
+  have htotal := IsBilimit.binary_total
+    (isBinaryBilimitOfPreserves F (BinaryBiproduct.isBilimit X₁ X₂))
+  have hs : ∑ b, F.map (p b) ≫ F.map (j b) = 𝟙 (F.obj B) := by
+    simpa only [Fintype.sum_bool, p, j, Functor.mapBinaryBicone_pt,
+      Functor.mapBinaryBicone_fst, Functor.mapBinaryBicone_snd,
+      Functor.mapBinaryBicone_inl, Functor.mapBinaryBicone_inr] using htotal
+  simpa only [Fintype.sum_bool, p, j] using
+    leftPartialTrace_eq_sum_of_whiskered_resolution Finset.univ p j hs h
+
+end Resolution
 
 end TauCeti
