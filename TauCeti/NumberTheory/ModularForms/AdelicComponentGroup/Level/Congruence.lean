@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Map
+public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.RiemannSurface
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
+public import TauCeti.RingTheory.Ideal.Span.Basic
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.PrincipalLevel
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Adelic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
-import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # The level spaces at the levels `K₀(N)` and `K₁(N)`
@@ -19,13 +20,15 @@ import TauCeti.RingTheory.Ideal.Span.Basic
 Let `K(N) ≤ K₁(N) ≤ K₀(N)` be the congruence levels of `GL₂(𝔸_f)` over `ℚ`. The component groups
 of `1` at these levels are the images of `Γ(N) ≤ Γ₁(N) ≤ Γ₀(N)`. For `N ≥ 1` the determinants of
 `K₁(N)` and of `K₀(N)` fill `Ô^×`, so the level spaces `X_{K₁(N)}` and `X_{K₀(N)}` are the quotients
-`Γ₁(N)\ℍ` and `Γ₀(N)\ℍ`. On the component of `1`, the change-of-level maps
+`Γ₁(N)\ℍ` and `Γ₀(N)\ℍ`, also as Riemann surfaces. On the component of `1`, the change-of-level maps
 `X_{K(N)} → X_{K₁(N)} → X_{K₀(N)}` are the natural maps `Γ(N)\ℍ → Γ₁(N)\ℍ → Γ₀(N)\ℍ`, `[z] ↦ [z]`.
 
 ## Main definitions
 
 * `TauCeti.AdelicExamples.GL2.gamma0Homeomorph`: the homeomorphism `Γ₀(N)\ℍ ≃ X_{K₀(N)}`.
 * `TauCeti.AdelicExamples.GL2.gamma1Homeomorph`: the homeomorphism `Γ₁(N)\ℍ ≃ X_{K₁(N)}`.
+* `TauCeti.AdelicExamples.GL2.gamma0Biholomorph`, `TauCeti.AdelicExamples.GL2.gamma1Biholomorph`:
+  the same maps as biholomorphisms, on the quotients by the images of the groups in `PSL₂(ℝ)`.
 * `TauCeti.AdelicExamples.GL2.gammaMap`: the map `Γ(N)\ℍ → X_{K(N)}` onto the component of `1`, an
   open embedding for `N ≥ 1`.
 
@@ -34,6 +37,10 @@ of `1` at these levels are the images of `Γ(N) ≤ Γ₁(N) ≤ Γ₀(N)`. For 
 * `TauCeti.AdelicExamples.GL2.componentGroupReal_level0`,
   `TauCeti.AdelicExamples.GL2.componentGroupReal_level1`: the component groups of `1` at the levels
   `K₀(N)` and `K₁(N)` are the images of `Γ₀(N)` and `Γ₁(N)`.
+* `TauCeti.AdelicExamples.GL2.componentGroupPSL_level0`,
+  `TauCeti.AdelicExamples.GL2.componentGroupPSL_level1`,
+  `TauCeti.AdelicExamples.GL2.componentGroupPSL_principalLevel`: the same for the images of the
+  component groups in `PSL₂(ℝ)`.
 * `TauCeti.AdelicExamples.GL2.levelMap_gamma1Homeomorph`,
   `TauCeti.AdelicExamples.GL2.levelMap_gammaMap`: the change-of-level maps are the natural maps.
 
@@ -46,7 +53,7 @@ of `1` at these levels are the images of `Γ(N) ≤ Γ₁(N) ≤ Γ₀(N)`. For 
 public noncomputable section
 
 open CongruenceSubgroup IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix MulAction Topology
-open scoped MatrixGroups UpperHalfPlane
+open scoped ContDiff Manifold MatrixGroups UpperHalfPlane
 
 namespace TauCeti
 
@@ -123,6 +130,63 @@ theorem isOpenEmbedding_gammaMap : IsOpenEmbedding (gammaMap N) :=
   (isOpenEmbedding_componentMap (isOpen_principalLevel ℚ (Fin 2)
     (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))) 1).comp
     (quotientComponentHomeomorph _).isOpenEmbedding
+
+/-! ### The Riemann surfaces -/
+
+omit [NeZero N] in
+/-- The image in `PSL₂(ℝ)` of the component group of `1` at level `K₀(N)` is that of `Γ₀(N)`. -/
+theorem componentGroupPSL_level0 : componentGroupPSL (level0 ℚ (Ideal.span {(N : ℤ)})) 1 =
+    (Gamma0 N).map sl2zToPSL2R :=
+  componentGroupPSL_eq_map_sl2zToPSL2R (componentGroup_level0 N)
+
+omit [NeZero N] in
+/-- The image in `PSL₂(ℝ)` of the component group of `1` at level `K₁(N)` is that of `Γ₁(N)`. -/
+theorem componentGroupPSL_level1 : componentGroupPSL (level1 ℚ (Ideal.span {(N : ℤ)})) 1 =
+    (Gamma1 N).map sl2zToPSL2R :=
+  componentGroupPSL_eq_map_sl2zToPSL2R (componentGroup_level1 N)
+
+omit [NeZero N] in
+/-- The image in `PSL₂(ℝ)` of the component group of `1` at level `K(N)` is that of `Γ(N)`. So
+for `N ≥ 1`, `[z] ↦ [(z, 1)]` is a local biholomorphism from the quotient of `ℍ` by this image to
+`X_{K(N)}`, by `isLocalDiffeomorph_componentMapPSL`. -/
+theorem componentGroupPSL_principalLevel :
+    componentGroupPSL (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) 1 =
+      (Gamma N).map sl2zToPSL2R :=
+  componentGroupPSL_eq_map_sl2zToPSL2R (componentGroup_principalLevel N (one_mem _))
+
+/-- **`X_{K₀(N)}` is the Riemann surface `Γ₀(N)\ℍ`**, through `[z] ↦ [(z, 1)]`. The quotient of `ℍ`
+is by the image of `Γ₀(N)` in `PSL₂(ℝ)`. -/
+def gamma0Biholomorph :
+    letI := levelSpaceChartedSpace (isCompact_level0 ℚ (Ideal.span {(N : ℤ)}))
+      (isOpen_level0 ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
+    orbitRel.Quotient ((Gamma0 N).map sl2zToPSL2R) ℍ ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯
+      LevelSpace (level0 ℚ (Ideal.span {(N : ℤ)})) :=
+  levelSpaceBiholomorphOfEq _ _ (map_det_level0 ..).ge (componentGroupPSL_level0 N)
+
+/-- `gamma0Biholomorph` sends the orbit of `z` to the class of `(z, 1)`. -/
+@[simp]
+theorem gamma0Biholomorph_mk (z : ℍ) :
+    letI := levelSpaceChartedSpace (isCompact_level0 ℚ (Ideal.span {(N : ℤ)}))
+      (isOpen_level0 ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
+    gamma0Biholomorph N (Quotient.mk _ z) = Quotient.mk _ (z, 1) :=
+  levelSpaceBiholomorphOfEq_mk ..
+
+/-- **`X_{K₁(N)}` is the Riemann surface `Γ₁(N)\ℍ`**, through `[z] ↦ [(z, 1)]`. The quotient of `ℍ`
+is by the image of `Γ₁(N)` in `PSL₂(ℝ)`. -/
+def gamma1Biholomorph :
+    letI := levelSpaceChartedSpace (isCompact_level1 ℚ (Ideal.span {(N : ℤ)}))
+      (isOpen_level1 ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
+    orbitRel.Quotient ((Gamma1 N).map sl2zToPSL2R) ℍ ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯
+      LevelSpace (level1 ℚ (Ideal.span {(N : ℤ)})) :=
+  levelSpaceBiholomorphOfEq _ _ (map_det_level1 ..).ge (componentGroupPSL_level1 N)
+
+/-- `gamma1Biholomorph` sends the orbit of `z` to the class of `(z, 1)`. -/
+@[simp]
+theorem gamma1Biholomorph_mk (z : ℍ) :
+    letI := levelSpaceChartedSpace (isCompact_level1 ℚ (Ideal.span {(N : ℤ)}))
+      (isOpen_level1 ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
+    gamma1Biholomorph N (Quotient.mk _ z) = Quotient.mk _ (z, 1) :=
+  levelSpaceBiholomorphOfEq_mk ..
 
 /-! ### The change-of-level maps -/
 
