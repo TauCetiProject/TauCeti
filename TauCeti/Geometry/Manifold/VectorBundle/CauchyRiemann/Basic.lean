@@ -18,6 +18,7 @@ import Mathlib.Geometry.Manifold.Notation
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import TauCeti.Topology.VectorBundle.Trivialization
@@ -642,10 +643,8 @@ theorem leibniz_complex (hD : IsRealCauchyRiemannOperator F j D)
   have hdb (v : TangentSpace I x) : d% b x v = (d% f x v).im :=
     Complex.imCLM.mvfderiv_comp_apply hf v
   have hIσ := hσ.const_smul_section Complex.I
-  have hsplit : f • σ = a • σ + b • (Complex.I • σ) := by
-    ext y
-    simp only [Pi.smul_apply', Pi.add_apply, Pi.smul_apply, a, b, Function.comp_apply,
-      Complex.reCLM_apply, Complex.imCLM_apply, Complex.re_smul_add_im_smul]
+  have hsplit : f • σ = a • σ + b • (Complex.I • σ) :=
+    Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul f σ
   have hdf : (d% f x).smulRight (σ x) =
       (d% a x).smulRight (σ x) + Complex.I • (d% b x).smulRight (σ x) := by
     ext v

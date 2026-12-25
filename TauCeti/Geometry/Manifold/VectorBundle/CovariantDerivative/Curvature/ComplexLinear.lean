@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hom
 
 /-!
@@ -48,14 +49,7 @@ theorem curvatureTensor_I_smul (cov : CovariantDerivative I F V)
   let A (y : M) : V y →L[ℝ] V y := Complex.smulIEquiv (V y)
   have hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞ (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
       (E := fun z ↦ V z →L[ℝ] V z) y (A y)) := TauCeti.contMDiff_smulIEquiv_bundle
-  have hAσ (σ : Π y : M, V y) : (fun y ↦ A y (σ y)) = Complex.I • σ :=
-    funext fun y ↦ Complex.smulIEquiv_apply (σ y)
-  have hpar (y : M) : cov.hom cov A y = 0 := by
-    ext a b
-    rw [hom_apply_eq_extend cov cov (hA.mdifferentiable (by simp) y), hAσ,
-      hI (mdifferentiableAt_extend I F b)]
-    simp [A]
   simpa [A] using curvatureTensor_clm_apply_of_hom_eq_zero cov cov isOpen_univ (Set.mem_univ x)
-    hA.contMDiffOn (fun y _ ↦ hpar y) u v w
+    hA.contMDiffOn (fun y _ ↦ cov.hom_smulIEquiv_eq_zero fun _ hσ ↦ hI hσ) u v w
 
 end CovariantDerivative

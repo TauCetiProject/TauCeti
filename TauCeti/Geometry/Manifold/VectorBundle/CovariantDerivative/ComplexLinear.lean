@@ -7,24 +7,31 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
+public import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
-# The Leibniz rule of a complex linear connection for complex-valued functions
+# Covariant derivatives commuting with multiplication by `i`
 
 Mathlib's covariant derivatives on a real vector bundle satisfy the Leibniz rule for real-valued
 functions. On a complex vector bundle over a real manifold, a covariant derivative which commutes
 with multiplication by `i` satisfies it for complex-valued functions as well:
 `∇(f σ) = f ∇σ + df ⊗ σ` (`IsCovariantDerivativeOn.leibniz_complex`).
+
+For such a covariant derivative, multiplication by `i` is a parallel endomorphism of the bundle: its
+covariant derivative for the connection induced on the endomorphism bundle is zero
+(`CovariantDerivative.hom_smulIEquiv_eq_zero`).
 -/
 
 public section
 
-open Bundle
-open scoped Manifold
+open Bundle FiberBundle
+open scoped ContDiff Manifold
 
 namespace IsCovariantDerivativeOn
 
@@ -51,15 +58,40 @@ theorem leibniz_complex (hcov : IsCovariantDerivativeOn F cov u) {f : M → ℂ}
   have hb : MDiffAt (Complex.imCLM ∘ f) x :=
     Complex.imCLM.differentiableAt.comp_mdifferentiableAt hf
   have hIσ := hσ.const_smul_section Complex.I
-  have hsplit : f • σ = (Complex.reCLM ∘ f) • σ + (Complex.imCLM ∘ f) • (Complex.I • σ) := by
-    funext y
-    simp only [Pi.smul_apply', Pi.add_apply, Pi.smul_apply, Function.comp_apply,
-      Complex.reCLM_apply, Complex.imCLM_apply, Complex.re_smul_add_im_smul]
   ext v
-  rw [hsplit, hcov.add (ha.smul_section hσ) (hb.smul_section hIσ) hx, add_apply,
+  rw [Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul,
+    hcov.add (ha.smul_section hσ) (hb.smul_section hIσ) hx, add_apply,
     hcov.leibniz_apply hσ ha v hx, hcov.leibniz_apply hIσ hb v hx, hI,
     Complex.reCLM.mvfderiv_comp_apply hf, Complex.imCLM.mvfderiv_comp_apply hf, add_add_add_comm]
   simp only [add_apply, smul_apply, Pi.smul_apply, ContinuousLinearMap.smulRight_apply,
     Function.comp_apply, Complex.reCLM_apply, Complex.imCLM_apply, Complex.re_smul_add_im_smul]
 
 end IsCovariantDerivativeOn
+
+namespace CovariantDerivative
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousConstSMul ℂ (V x)] [FiberBundle F V]
+  [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
+
+/-- **Multiplication by `i` is parallel** at a point where the covariant derivative commutes with
+it: its covariant derivative for the connection induced on the endomorphism bundle is zero. -/
+theorem hom_smulIEquiv_eq_zero (cov : CovariantDerivative I F V) {x : M}
+    (hI : ∀ ⦃σ : Π x : M, V x⦄, MDiffAt (T% σ) x → cov (Complex.I • σ) x = Complex.I • cov σ x) :
+    cov.hom cov (fun y ↦ (Complex.smulIEquiv (V y)).toContinuousLinearMap) x = 0 := by
+  by_cases hA : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y
+      (Complex.smulIEquiv (V y)).toContinuousLinearMap) x
+  · ext v w
+    have hσ : (fun y ↦ (Complex.smulIEquiv (V y)).toContinuousLinearMap (extend F w y)) =
+        Complex.I • extend F w :=
+      funext fun y ↦ Complex.smulIEquiv_apply (extend F w y)
+    rw [hom_apply_eq_extend cov cov hA, hσ, hI (mdifferentiableAt_extend I F w)]
+    simp
+  · exact hom_eq_zero_of_not_mdifferentiableAt cov cov hA
+
+end CovariantDerivative

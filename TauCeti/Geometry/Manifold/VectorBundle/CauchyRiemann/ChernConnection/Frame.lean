@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChernConnection.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
+import TauCeti.Analysis.InnerProductSpace.Gram.Distance
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Hermitian
 
 /-!
@@ -109,30 +110,16 @@ theorem apply_eq_sum_inv_gram_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hsp : ⊤ ≤ Submodule.span ℂ (range fun i ↦ e i x)) (l : ι) (v : TangentSpace I x) :
     cov (e l) x v = ∑ k, ((Matrix.gram ℂ fun i ↦ e i x)⁻¹ *
       Matrix.of fun i k ↦ j.delFunction (fun y ↦ ⟪e i y, e k y⟫_ℂ) x v) k l • e k x := by
-  let b := Basis.mk hli hsp
-  set G := Matrix.gram ℂ fun i ↦ e i x
-  set A := Matrix.of fun i k ↦ j.delFunction (fun y ↦ ⟪e i y, e k y⟫_ℂ) x v
-  have hG : IsUnit G.det := (Matrix.det_gram_ne_zero_iff_linearIndependent.2 hli).isUnit
-  -- The coordinates `c` of `∇ e_l` solve `h c = ∂h_{· l}`.
-  have hc : G *ᵥ b.repr (cov (e l) x v) = fun i ↦ A i l := by
-    funext i
-    have hsum := b.sum_repr (cov (e l) x v)
-    calc (G *ᵥ b.repr (cov (e l) x v)) i
-        = ⟪e i x, ∑ k, b.repr (cov (e l) x v) k • b k⟫_ℂ := by
-          simp [Matrix.mulVec, dotProduct, G, b, inner_sum, inner_smul_right, mul_comm]
-      _ = A i l := by
-          rw [hsum, h.inner_complex_apply_of_eq_zero (he i) (he l) (he0 i) (he0 l)]
-          simp only [A, Matrix.of_apply]
-  have hc' : (b.repr (cov (e l) x v) : ι → ℂ) = fun k ↦ (G⁻¹ * A) k l := by
-    calc (b.repr (cov (e l) x v) : ι → ℂ)
-        = G⁻¹ *ᵥ (G *ᵥ b.repr (cov (e l) x v)) := by
-          rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hG, Matrix.one_mulVec]
-      _ = fun k ↦ (G⁻¹ * A) k l := by
-          funext k
-          rw [hc]
-          simp only [Matrix.mulVec, dotProduct, Matrix.mul_apply]
-  rw [← b.sum_repr (cov (e l) x v)]
-  exact Finset.sum_congr rfl fun k _ ↦ by rw [congrFun hc' k, Basis.mk_apply]
+  -- Both sides have the same inner products with the basis `e_i`. On the right, the vectors
+  -- `∑ₖ (h⁻¹)_{k m} e_k` are biorthogonal to the `e_i`.
+  refine InnerProductSpace.ext_inner_left_basis (Basis.mk hli hsp) fun i ↦ ?_
+  rw [Basis.mk_apply, h.inner_complex_apply_of_eq_zero (he i) (he l) (he0 i) (he0 l)]
+  simp only [Matrix.mul_apply, Finset.sum_smul, mul_comm _ (Matrix.of _ _ _), mul_smul]
+  rw [Finset.sum_comm]
+  simp only [← Finset.smul_sum]
+  rw [inner_sum]
+  simp only [inner_smul_right, hli.inner_sum_smul_gram_inv]
+  simp
 
 /-- **The Chern connection of a line bundle is `∂ log ‖σ‖²`.** If `σ` is a section in the kernel of
 `D` at `x` and the fibre at `x` is spanned by `σ x`, then `∇σ = (∂‖σ‖² / ‖σ‖²) ⊗ σ` at `x`. -/
