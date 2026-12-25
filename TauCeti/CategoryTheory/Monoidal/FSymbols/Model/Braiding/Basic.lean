@@ -91,16 +91,16 @@ def braiding (V W : Model P.toPreFSymbols) : V ⊗ W ≅ W ⊗ V where
         (swapEquiv V W c) (Equiv.refl _)
   hom_inv_id := by
     ext1 c
-    refine (submatrix_mul_equiv _ _ _ (swapEquiv V W c) _).trans ?_
+    rw [Model.comp_apply, Model.id_apply, submatrix_mul_equiv]
     simp only [← blockDiagonal'_mul, ← mul_kronecker_mul, ← transpose_mul, X.R_mul_Rinv,
       Matrix.one_mul, transpose_one, one_kronecker_one, ← Pi.one_def, blockDiagonal'_one]
-    exact submatrix_one_equiv _
+    rw [submatrix_one_equiv]
   inv_hom_id := by
     ext1 c
-    refine (submatrix_mul_equiv _ _ _ (Equiv.refl _) _).trans ?_
+    rw [Model.comp_apply, Model.id_apply, submatrix_mul_equiv]
     simp only [← blockDiagonal'_mul, ← mul_kronecker_mul, ← transpose_mul, X.Rinv_mul_R,
       Matrix.one_mul, transpose_one, one_kronecker_one, ← Pi.one_def, blockDiagonal'_one]
-    exact submatrix_one_equiv _
+    rw [submatrix_one_equiv]
 
 private theorem braiding_hom_apply (V W : Model P.toPreFSymbols) (c : ι) :
     (X.braiding V W).hom c = (blockDiagonal' fun a ↦ blockDiagonal' fun b ↦
@@ -171,10 +171,9 @@ theorem braiding_naturality {V V' W W' : Model P.toPreFSymbols} (f : V ⟶ V') (
     · simp [Model.tensorHom_apply, swapEquiv, kroneckerMap_apply, mul_left_comm]
     all_goals simp [Model.tensorHom_apply, swapEquiv, blockDiagonal'_apply_ne, *]
   rw [Model.comp_apply, Model.comp_apply, hswap, braiding_hom_apply, braiding_hom_apply,
-    submatrix_mul_equiv, Model.tensorHom_apply]
-  refine (mul_submatrix_id_left _ _ _).trans ?_
-  simp only [← blockDiagonal'_mul, ← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul,
-    Equiv.coe_refl]
+    submatrix_mul_equiv, Model.tensorHom_apply, Equiv.coe_refl, Equiv.coe_refl,
+    mul_submatrix_id_left]
+  simp only [← blockDiagonal'_mul, ← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
 
 /-! ### The hexagons
 
@@ -279,6 +278,10 @@ private def swapLastGrades : ι × ι × ι ≃ ι × ι × ι where
   invFun t := (t.1, t.2.2, t.2.1)
   left_inv _ := rfl
   right_inv _ := rfl
+
+/-! The monoidal structure of the model of F-symbols agrees with the one of the underlying
+pre-F-symbols by unfolding its definition. The associator is computed for pre-F-symbols, so the next
+two lemmas hold by this unfolding, and the associators in the hexagons are rewritten with them. -/
 
 private theorem associator_inv_blocks : (α_ U V W).inv d =
     (blocks (Spec U V W) fun t ↦ (P.F t.1 t.2.1 t.2.2 d)ᵀ).submatrix
@@ -495,7 +498,7 @@ open FSymbols
 `(w, v, j)` and the column of `(v, w, i)` is `R^{ab}_c[i,j]`
 (`TauCeti.PreRSymbols.braiding_inv_entry`). This is not an instance, because F-symbols can carry
 several systems of R-symbols. -/
-@[expose, reducible]
+@[instance_reducible]
 def braidedCategory (Q : RSymbols P) : BraidedCategory (Model P.toPreFSymbols) where
   braiding := Q.toPreRSymbols.braiding
   braiding_naturality_right V _ _ g := by
@@ -510,6 +513,7 @@ def braidedCategory (Q : RSymbols P) : BraidedCategory (Model P.toPreFSymbols) w
     fun a b c _ _ _ ↦ Q.hexagon_reverse a b c
 
 /-- The braiding of the model is the isomorphism built from the R-matrices. -/
+@[simp]
 theorem braidedCategory_braiding (Q : RSymbols P) (V W : Model P.toPreFSymbols) :
     Q.braidedCategory.braiding V W = Q.toPreRSymbols.braiding V W := (rfl)
 
@@ -526,6 +530,20 @@ def ofBraidedCategory (X : PreRSymbols P) (B : BraidedCategory (Model P.toPreFSy
     refine (X.braiding_hexagon_reverse_iff (Model.simple _ a) (Model.simple _ b)
       (Model.simple _ c)).mp ?_ a b c ⟨default⟩ ⟨default⟩ ⟨default⟩
     simpa only [h] using B.hexagon_reverse (Model.simple _ a) (Model.simple _ b) (Model.simple _ c)
+
+/-- The R-matrices of `TauCeti.RSymbols.ofBraidedCategory` are the given ones. -/
+@[simp]
+theorem ofBraidedCategory_toPreRSymbols (X : PreRSymbols P)
+    (B : BraidedCategory (Model P.toPreFSymbols)) (h : ∀ V W, B.braiding V W = X.braiding V W) :
+    (ofBraidedCategory X B h).toPreRSymbols = X := (rfl)
+
+/-- The braided category structure given by the R-symbols of a braided category structure on the
+model has the same braiding. -/
+theorem ofBraidedCategory_braidedCategory_braiding (X : PreRSymbols P)
+    (B : BraidedCategory (Model P.toPreFSymbols)) (h : ∀ V W, B.braiding V W = X.braiding V W)
+    (V W : Model P.toPreFSymbols) :
+    (ofBraidedCategory X B h).braidedCategory.braiding V W = B.braiding V W := by
+  rw [braidedCategory_braiding, ofBraidedCategory_toPreRSymbols, h]
 
 end RSymbols
 

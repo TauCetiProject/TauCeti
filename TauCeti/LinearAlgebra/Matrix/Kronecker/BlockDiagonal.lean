@@ -303,15 +303,9 @@ theorem submatrix_blockDiagonal'_one_kronecker_eq {R ι ι' : Type*} [MulZeroOne
     (hf : ∀ x, f' x = ⟨π (f x).1, s (f x).1 (f x).2.1, (f x).2.2⟩) :
     (blockDiagonal' fun i ↦ (1 : Matrix (m' i) (m' i) R) ⊗ₖ M i).submatrix e' f' =
       (blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M (π i)).submatrix e f := by
-  ext x y
-  rw [submatrix_apply, submatrix_apply, he, hf]
-  obtain ⟨i, a, u⟩ := e x
-  obtain ⟨j, b, v⟩ := f y
-  obtain rfl | hij := eq_or_ne i j
-  · rw [blockDiagonal'_apply_eq, blockDiagonal'_apply_eq]
-    obtain rfl | hab := eq_or_ne a b
-    · simp
-    · simp [hab, (hs i).ne hab]
-  · rw [blockDiagonal'_apply_ne _ _ _ hij, blockDiagonal'_apply_ne _ _ _ (hπ.ne hij)]
+  obtain rfl : e' = Sigma.map π (fun i ↦ Prod.map (s i) id) ∘ e := funext he
+  obtain rfl : f' = Sigma.map π (fun i ↦ Prod.map (s i) id) ∘ f := funext hf
+  rw [← submatrix_submatrix, submatrix_blockDiagonal'_sigmaMap _ hπ]
+  simp only [← kroneckerMap_submatrix_submatrix, submatrix_one _ (hs _), submatrix_id_id]
 
 end Matrix

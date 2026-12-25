@@ -81,7 +81,7 @@ theorem braiding_tensorUnit_right_iff :
   rw [← hiso]
   constructor
   · rintro h a ⟨v⟩
-    have he := congr_fun₂ (congrFun h a)
+    have he := Model.congr_apply h a
       ⟨N.unit, a, (default : (Model.simple P.toPreFSymbols N.unit).basis N.unit), v, N.unitLeft a⟩
       ⟨a, N.unit, v, (default : (Model.simple P.toPreFSymbols N.unit).basis N.unit),
         N.unitRight a⟩
@@ -113,7 +113,7 @@ theorem braiding_tensorUnit_left_iff :
   rw [← hiso]
   constructor
   · rintro h a ⟨v⟩
-    have he := congr_fun₂ (congrFun h a)
+    have he := Model.congr_apply h a
       ⟨a, N.unit, v, (default : (Model.simple P.toPreFSymbols N.unit).basis N.unit),
         N.unitRight a⟩
       ⟨N.unit, a, (default : (Model.simple P.toPreFSymbols N.unit).basis N.unit), v, N.unitLeft a⟩
@@ -146,14 +146,14 @@ variable (Q : RSymbols P)
 theorem R_unit_right (a : ι) : Q.R a N.unit a (N.unitRight a) (N.unitLeft a) = 1 :=
   let := Q.braidedCategory
   (Q.toPreRSymbols.braiding_tensorUnit_right_iff (Model.simple _ a)).mp
-    (braiding_tensorUnit_right (Model.simple P.toPreFSymbols a)) a ⟨default⟩
+    (by rw [← Q.braidedCategory_braiding, braiding_tensorUnit_right]) a ⟨default⟩
 
 /-- R-symbols are normalized at the unit: `R^{ua}_a = 1`. -/
 @[simp]
 theorem R_unit_left (a : ι) : Q.R N.unit a a (N.unitLeft a) (N.unitRight a) = 1 :=
   let := Q.braidedCategory
   (Q.toPreRSymbols.braiding_tensorUnit_left_iff (Model.simple _ a)).mp
-    (braiding_tensorUnit_left (Model.simple P.toPreFSymbols a)) a ⟨default⟩
+    (by rw [← Q.braidedCategory_braiding, braiding_tensorUnit_left]) a ⟨default⟩
 
 end RSymbols
 
