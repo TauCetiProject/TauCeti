@@ -218,8 +218,8 @@ theorem ofMulDistribMulAction_geometricCharacterGroup_apply_apply (H : _root_.Co
 characters. -/
 theorem geometricCharacterRepresentation_ρ_apply_apply (H : _root_.CommHopfAlgCat.{u} k)
     (sigma : Field.absoluteGaloisGroup k) (x : additiveCharacterGroup H) :
-    (geometricCharacterRepresentation H).ρ sigma x = sigma • x :=
-  ofMulDistribMulAction_geometricCharacterGroup_apply_apply H sigma x
+    (geometricCharacterRepresentation H).ρ sigma x = sigma • x := by
+  rw [Rep.ofMulDistribMulAction_ρ_apply_apply, ← toMul_smul, ofMul_toMul]
 
 /-- The contragredient action of the absolute Galois group on the integral functionals on the
 geometric characters. For a torus these functionals are the geometric cocharacters; see
@@ -232,8 +232,12 @@ noncomputable def characterDualRepresentation (H : _root_.CommHopfAlgCat.{u} k) 
 /-- `characterDualRepresentation H` is the contragredient of
 `geometricCharacterRepresentation H`. -/
 theorem characterDualRepresentation_eq_dual (H : _root_.CommHopfAlgCat.{u} k) :
-    characterDualRepresentation H = (geometricCharacterRepresentation H).ρ.dual :=
-  (rfl)
+    characterDualRepresentation H = (geometricCharacterRepresentation H).ρ.dual := by
+  ext sigma mu x
+  rw [characterDualRepresentation, Representation.dual_apply_apply,
+    ofMulDistribMulAction_geometricCharacterGroup_apply_apply,
+    ← geometricCharacterRepresentation_ρ_apply_apply]
+  exact (Representation.dual_apply_apply (geometricCharacterRepresentation H).ρ sigma mu x).symm
 
 /-- The Galois group acts on functionals through the inverse action on characters. -/
 @[simp]

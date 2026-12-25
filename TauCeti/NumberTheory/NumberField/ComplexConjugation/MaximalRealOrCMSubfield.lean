@@ -569,11 +569,11 @@ end Galois
 
 end Algebraic
 
-/-- **The compositum of two CM fields is CM**, for CM fields algebraic over `ℚ` in any field of
-characteristic zero. -/
-instance isCMField_sup [CharZero K] (L L' : IntermediateField ℚ K)
-    [Algebra.IsIntegral ℚ L] [Algebra.IsIntegral ℚ L'] [IsCMField L] [IsCMField L'] :
+/-- **The compositum of two CM fields is CM**, in any field of characteristic zero. -/
+instance isCMField_sup [CharZero K] (L L' : IntermediateField ℚ K) [IsCMField L] [IsCMField L'] :
     IsCMField ↥(L ⊔ L') := by
+  have := IsCMField.isIntegral_rat L
+  have := IsCMField.isIntegral_rat L'
   have : Algebra.IsIntegral ℚ ↥(L ⊔ L') := by
     have hle : L ⊔ L' ≤ algebraicClosure ℚ K :=
       sup_le (le_algebraicClosure ℚ K L) (le_algebraicClosure ℚ K L')

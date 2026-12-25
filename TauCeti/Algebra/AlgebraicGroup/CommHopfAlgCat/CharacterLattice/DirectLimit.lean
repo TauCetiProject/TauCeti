@@ -25,8 +25,8 @@ protorus `G`.
 
 * `TauCeti.CommHopfAlgCat.additiveCharacterDirectLimitEquiv`: the comparison
   `colim X^*(Gᵢ) ≃ X^*(lim Gᵢ)`.
-* `TauCeti.CommHopfAlgCat.liftAdditiveCharacter`: the linear map out of `X^*(lim Gᵢ)` attached to a
-  compatible family of linear maps out of the `X^*(Gᵢ)`.
+* `TauCeti.CommHopfAlgCat.additiveCharacterDirectLimitLift`: the linear map out of
+  `X^*(lim Gᵢ)` attached to a compatible family of linear maps out of the `X^*(Gᵢ)`.
 -/
 
 public section
@@ -128,7 +128,7 @@ variable {M : Type*} [AddCommGroup M]
 variable {f} in
 /-- Linear maps out of the geometric character group of an inverse limit of affine groups agree
 when they agree on the characters of every finite level. -/
-theorem additiveCharacter_hom_ext
+theorem additiveCharacter_directLimit_hom_ext
     {φ ψ : additiveCharacterGroup (_root_.CommHopfAlgCat.of k (DirectLimit A f)) →ₗ[ℤ] M}
     (h : ∀ i, φ ∘ₗ additiveCharacterMap (directLimitι f i) =
       ψ ∘ₗ additiveCharacterMap (directLimitι f i)) : φ = ψ :=
@@ -141,20 +141,21 @@ variable (g : ∀ i, additiveCharacterGroup (_root_.CommHopfAlgCat.of k (A i)) �
 
 /-- The linear map out of the geometric character group of an inverse limit of affine groups
 attached to a compatible family of linear maps out of the character groups of its terms. -/
-noncomputable def liftAdditiveCharacter :
+noncomputable def additiveCharacterDirectLimitLift :
     additiveCharacterGroup (_root_.CommHopfAlgCat.of k (DirectLimit A f)) →ₗ[ℤ] M :=
   DirectLimit.Module.lift _ _ _ _ g (fun i j h x ↦ congr($(hg i j h) x)) ∘ₗ
     (additiveCharacterDirectLimitEquiv f).symm.toLinearMap
 
 @[simp]
-theorem liftAdditiveCharacter_directLimitι (i : ι)
+theorem additiveCharacterDirectLimitLift_directLimitι (i : ι)
     (x : additiveCharacterGroup (_root_.CommHopfAlgCat.of k (A i))) :
-    liftAdditiveCharacter f g hg (additiveCharacterMap (directLimitι f i) x) = g i x := by
-  simp [liftAdditiveCharacter]
+    additiveCharacterDirectLimitLift f g hg (additiveCharacterMap (directLimitι f i) x) =
+      g i x := by
+  simp [additiveCharacterDirectLimitLift]
 
 @[simp]
-theorem liftAdditiveCharacter_comp_directLimitι (i : ι) :
-    liftAdditiveCharacter f g hg ∘ₗ additiveCharacterMap (directLimitι f i) = g i :=
-  LinearMap.ext (liftAdditiveCharacter_directLimitι f g hg i)
+theorem additiveCharacterDirectLimitLift_comp_directLimitι (i : ι) :
+    additiveCharacterDirectLimitLift f g hg ∘ₗ additiveCharacterMap (directLimitι f i) = g i :=
+  LinearMap.ext (additiveCharacterDirectLimitLift_directLimitι f g hg i)
 
 end TauCeti.CommHopfAlgCat

@@ -121,8 +121,8 @@ noncomputable def moduleDirectLimitLinearEquiv [DecidableEq ι] :
 
 @[simp]
 theorem moduleDirectLimitLinearEquiv_mk [DecidableEq ι] (i : ι) (x : A i) :
-    moduleDirectLimitLinearEquiv f ⟦⟨i, x⟩⟧ = Module.DirectLimit.of R ι A _ i x :=
-  (rfl)
+    moduleDirectLimitLinearEquiv f ⟦⟨i, x⟩⟧ = Module.DirectLimit.of R ι A _ i x := by
+  simp [moduleDirectLimitLinearEquiv]
 
 @[simp]
 theorem moduleDirectLimitLinearEquiv_symm_of [DecidableEq ι] (i : ι) (x : A i) :
@@ -251,8 +251,8 @@ noncomputable def algebraDirectLimitEquiv :
 
 @[simp]
 theorem algebraDirectLimitEquiv_mk (i : ι) (x : A i) :
-    algebraDirectLimitEquiv f ⟦⟨i, x⟩⟧ = ⟦⟨i, x⟩⟧ :=
-  (rfl)
+    algebraDirectLimitEquiv f ⟦⟨i, x⟩⟧ = ⟦⟨i, x⟩⟧ := by
+  simp [algebraDirectLimitEquiv]
 
 @[simp]
 theorem algebraDirectLimitEquiv_symm_mk (i : ι) (x : A i) :

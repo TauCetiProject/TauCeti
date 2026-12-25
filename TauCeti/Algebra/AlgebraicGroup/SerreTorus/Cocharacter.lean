@@ -76,7 +76,7 @@ noncomputable def characterEquiv :
 
 private theorem characterEquiv_apply (x : additiveCharacterGroup (torus L).obj.obj) :
     characterEquiv L x = (geometricCharacterIso L).hom.hom x :=
-  (rfl)
+  Representation.equivOfIso_toFun (geometricCharacterIso L) x
 
 /-- **The universal cocharacter** of `S^L` attached to an embedding `ι : L → ℚ^al`, as the
 functional on the geometric characters of `S^L` sending `χ` to its coefficient at `ι`. -/
@@ -102,8 +102,8 @@ theorem cocharacter_apply (ι : L →ₐ[ℚ] AlgebraicClosure ℚ)
 /-- The weight of `S^L` on geometric characters is the weight of the character lattice. -/
 @[simp]
 theorem weightCocharacter_apply (x : additiveCharacterGroup (torus L).obj.obj) :
-    weightCocharacter L x = weight L (characterEquiv L x) :=
-  (rfl)
+    weightCocharacter L x = weight L (characterEquiv L x) := by
+  rw [weightCocharacter, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The identification of the geometric characters of `S^L` is Galois equivariant. -/
 @[simp]
