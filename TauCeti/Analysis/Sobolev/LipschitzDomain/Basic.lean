@@ -152,6 +152,13 @@ theorem normalCylinder_mono {a b a' b' : ℝ} (ha : a' ≤ a) (hb : b' ≤ b) :
   simp only [mem_normalCylinder] at hx ⊢
   exact ⟨lt_of_le_of_lt (neg_le_neg ha) hx.1, hx.2.1.trans_le ha, hx.2.2.trans_le hb⟩
 
+/-- Lowering the half-height `a` by `2 * L * b`, twice the height of an `L`-Lipschitz graph over the
+ball of radius `b`, shrinks the normal product cylinder. For `b ≤ 0` both cylinders are empty. -/
+theorem normalCylinder_sub_subset {a b : ℝ} {L : ℝ≥0} :
+    normalCylinder (E := E) (a - 2 * L * b) b ⊆ normalCylinder a b := fun z hz ↦ by
+  have hb : 0 < b := (norm_nonneg _).trans_lt (mem_normalCylinder.1 hz).2.2
+  exact normalCylinder_mono (by nlinarith [L.coe_nonneg]) le_rfl hz
+
 /-- If `|p.fst| + a' ≤ a` and `‖p.snd‖ + b' ≤ b`, the translate by `p` of a point of the
 cylinder with radii `a'`, `b'` lies in the cylinder with radii `a`, `b`. -/
 theorem add_mem_normalCylinder {a b a' b' : ℝ} {p w : WithLp 2 (ℝ × E)} (ha : |p.fst| + a' ≤ a)

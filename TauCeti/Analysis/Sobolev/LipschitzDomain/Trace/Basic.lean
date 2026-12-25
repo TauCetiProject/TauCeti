@@ -253,8 +253,6 @@ theorem _root_.Set.IsLipschitzDomainWith.exists_lipschitzChart_cutoffs
     fun i => ⟨(hψ i i.property).1, hM i, hψM i, hgM i, ?_⟩,
     fun x hx => by rw [← hsum x hx, Finset.sum_coe_sort t (fun i => ψ i x)]⟩
   -- The shortened cylinder of the partition lies inside the full chart cylinder.
-  exact (hψ i i.property).2.2.2.trans (preimage_mono (normalCylinder_mono (by
-    nlinarith [(hchart i i.property).2.2.2, L.coe_nonneg,
-      ((Set.isLipschitzChartWith_iff ..).1 (hchart i i.property).2.2.1).2.1]) le_rfl))
+  exact (hψ i i.property).2.2.2.trans (preimage_mono normalCylinder_sub_subset)
 
 end TauCeti
