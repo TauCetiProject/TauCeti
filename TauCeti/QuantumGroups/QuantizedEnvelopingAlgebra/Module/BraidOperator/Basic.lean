@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.QuantumGroups.QuantumInteger.Injective
 
 /-!
 # Lusztig's operators on integrable modules
@@ -40,11 +41,17 @@ integrable along a set `S` there is an operator `Tᵢ` for every `i ∈ S` with 
 * `TauCeti.QuantizedEnvelopingAlgebra.moduleBraidOperator_quantumDividedPower_f_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.moduleBraidOperator_symm_quantumDividedPower_f_smul`: the
   string formulas for `Tᵢ` and `Tᵢ⁻¹`.
+* In the namespace `TauCeti.QuantizedEnvelopingAlgebra`,
+  `moduleBraidOperator_quantumDividedPower_f_smul_of_e_smul_f_smul`:
+  the string formula for `Tᵢ` on vectors that need not be weight vectors.
 * `TauCeti.QuantizedEnvelopingAlgebra.moduleBraidOperator_eq_sum`: the formula for `Tᵢ` on `M_λ` as
   a sum of monomials in the divided powers of `Eᵢ` and `Fᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_moduleBraidOperator_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.map_moduleBraidOperator_symm_weightSpace`: `Tᵢ` and `Tᵢ⁻¹` map
   `M_λ` onto `M_(sᵢλ)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.moduleBraidOperator_apply_of_intertwines`: `T_y Θ = Θ Tᵢ` for
+  a linear map `Θ` between integrable modules that intertwines `Eᵢ, Fᵢ` with `E_y, F_y`, if
+  `dᵢ = d_y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_moduleBraidOperator`: `Tᵢ` commutes with `U`-linear maps
   between modules integrable along `i`.
 
@@ -66,6 +73,13 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K}
   {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] {i : ι}
+
+/-- The scalars `t^(a(b+1))` and `t^(b(a+1))` of the string formula for `Tᵢ` at the two ends of a
+string differ by the factor `t^(a-b)`, for `t ≠ 0`. -/
+theorem zpow_sub_mul_pow_mul_add_one {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0)
+    (a b : ℕ) : t ^ ((a : ℤ) - b) * t ^ (b * (a + 1)) = t ^ (a * (b + 1)) := by
+  rw [← zpow_natCast t (b * (a + 1)), ← zpow_natCast t (a * (b + 1)), ← zpow_add₀ ht]
+  exact congrArg (t ^ ·) (by push_cast; ring)
 
 /-! ### The operator `Tᵢ` -/
 
@@ -99,6 +113,56 @@ theorem moduleBraidOperator_quantumDividedPower_f_smul {lam : X} {u : M} {n m : 
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • u := by
   rw [moduleBraidOperator, LinearEquiv.coe_ofLinearMap,
     stringReversal_quantumDividedPower_f_smul hM hgen _ hu he hnm]
+
+/-- The string formula for `Tᵢ` on vectors that need not be weight vectors: if `Eᵢ w = 0` and
+`Eᵢ Fᵢ w = [n + m] w`, then `Tᵢ (Fᵢ^(n) w) = (-1)^m qᵢ^(m(n + 1)) Fᵢ^(m) w`, for generic `qᵢ`
+and `M` integrable along `i`. -/
+theorem moduleBraidOperator_quantumDividedPower_f_smul_of_e_smul_f_smul
+    {w : M} {n m : ℕ} (he : e D q i • w = 0)
+    (hef : e D q i • f D q i • w = quantumInteger (q ^ D.symmetrizer i) (n + m : ℕ) • w) :
+    moduleBraidOperator D q M i hM hgen
+        (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • w) =
+      ((-1) ^ m * (q ^ D.symmetrizer i) ^ (m * (n + 1))) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • w := by
+  classical
+  have hw : w ∈ ⨆ mu, weightSpace D q M mu := by
+    rw [isTypeOneWeightModule_iff.mp hM.isTypeOneWeightModule]
+    exact Submodule.mem_top
+  obtain ⟨x, hx⟩ := (Submodule.mem_iSup_iff_exists_dfinsupp' _ _).mp hw
+  rw [DFinsupp.sum] at hx
+  have hind := iSupIndep_weightSpace (D := D) (M := M) hgen.of_pow
+  -- The weight components of `w` have the same two properties.
+  have hex (mu : X) (hmu : mu ∈ x.support) : e D q i • (x mu : M) = 0 :=
+    (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp
+      (hind.comp (add_left_injective (D.root i))) x.support (fun mu => e D q i • (x mu : M))
+      (fun mu _ => e_smul_mem_weightSpace (x mu).property i)
+      (by rw [← Finset.smul_sum, hx, he]) mu hmu
+  have hstring (mu : X) (hmu : mu ∈ x.support) : e D q i • f D q i • (x mu : M) =
+      quantumInteger (q ^ D.symmetrizer i) (D.pairing mu (D.coroot i)) • (x mu : M) := by
+    simpa [quantumInteger_one hgen.sub_inv_ne_zero] using
+      e_smul_f_pow_succ_smul_of_e_smul_eq_zero i (x mu).property (hex mu hmu) 0
+  have hint (mu : X) (hmu : mu ∈ x.support) : e D q i • f D q i • (x mu : M) =
+      quantumInteger (q ^ D.symmetrizer i) (n + m : ℕ) • (x mu : M) :=
+    (iSupIndep_iff_finsetSum_eq_imp_eq _).mp hind x.support
+      (fun mu => e D q i • f D q i • (x mu : M)) (fun mu => quantumInteger _ _ • (x mu : M))
+      (fun mu hmu => ⟨by rw [hstring mu hmu]; exact Submodule.smul_mem _ _ (x mu).property,
+        Submodule.smul_mem _ _ (x mu).property⟩)
+      (by simp only [← Finset.smul_sum, hx, hef]) mu hmu
+  -- So all of them have the weight `n + m` for `hᵢ`, and the string formula applies to each.
+  have hpair (mu : X) (hmu : mu ∈ x.support) : D.pairing mu (D.coroot i) = n + m := by
+    have hx0 : (x mu : M) ≠ 0 := by simpa using hmu
+    have h0 : 0 ≤ D.pairing mu (D.coroot i) := not_lt.mp fun h =>
+      hx0 (eq_zero_of_e_smul_eq_zero_of_pairing_neg i hgen (x mu).property (hex mu hmu)
+        (hM.exists_pow_f_smul_eq_zero (Set.mem_singleton i) _) h)
+    obtain ⟨l, hl⟩ := Int.eq_ofNat_of_zero_le h0
+    have h := smul_left_injective K hx0 ((hstring mu hmu).symm.trans (hint mu hmu))
+    rw [hl] at h ⊢
+    exact_mod_cast congrArg (Nat.cast : ℕ → ℤ) (hgen.quantumInteger_natCast_injective h)
+  rw [← hx]
+  simp only [Finset.smul_sum, map_sum]
+  exact Finset.sum_congr rfl fun mu hmu =>
+    moduleBraidOperator_quantumDividedPower_f_smul hM hgen (x mu).property (hex mu hmu)
+      (hpair mu hmu)
 
 /-- **The string formula for `Tᵢ⁻¹`**: `Tᵢ⁻¹ (Fᵢ^(m) u) = ((-1)^m qᵢ^(m(n+1)))⁻¹ Fᵢ^(n) u` for
 `u ∈ M_λ` with `Eᵢ u = 0` and `n + m = ⟨λ, hᵢ⟩`. -/
@@ -198,12 +262,8 @@ private theorem braidTerm_smul {lam : X} {u : M} {n m : ℕ} (hu : u ∈ weightS
             quantumBinomial (q ^ D.symmetrizer i) (a + m) (n - c)) else 0) •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • u := by
   rcases lt_or_ge n c with hc | hc
-  · have h0 : quantumDividedPower (q ^ D.symmetrizer i) (e D q i) c •
-        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • u = 0 := by
-      simp only [quantumDividedPower_def, smul_assoc,
-        smul_comm (M := QuantizedEnvelopingAlgebra D q) (N := K),
-        e_pow_smul_f_pow_smul_eq_zero i he hc, smul_zero]
-    simp [h0, show ¬c ≤ n by omega]
+  · simp [quantumDividedPower_e_smul_quantumDividedPower_f_smul_eq_zero i he hc,
+      show ¬c ≤ n by omega]
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le' hc
   rw [ite_eq_left hc, Nat.add_sub_cancel]
   rcases lt_or_ge (a + m) d with hb | hb
@@ -230,14 +290,11 @@ private theorem sum_braidTerm {t : K} (ht : t ≠ 0) {n m N : ℕ} (hN : n < N) 
     rw [quantumBinomial_eq_zero_of_lt t (by simpa using ha), mul_zero, zero_mul]
   rw [Finset.sum_comm, Finset.sum_eq_single 0]
   · simp only [Nat.zero_le, ite_true, ← Finset.mul_sum, hinner]
-    have h : t ^ ((m : ℤ) - n) * t ^ (n * (m + 1)) = t ^ (m * (n + 1)) := by
-      rw [← zpow_natCast t (n * (m + 1)), ← zpow_natCast t (m * (n + 1)), ← zpow_add₀ ht]
-      exact congrArg (t ^ ·) (by push_cast; ring)
     have hs : (-1 : K) ^ (m + n) * (-1) ^ n = (-1) ^ m := by
       simpa only [add_comm m n] using neg_one_pow_add_mul_neg_one_pow (α := K) n m
     simp only [Nat.sub_zero, le_refl, ite_true, Nat.sub_self, quantumBinomial_zero_right, zero_add,
       Nat.cast_zero, mul_one]
-    rw [← h, ← hs]
+    rw [← zpow_sub_mul_pow_mul_add_one ht m n, ← hs]
     ring
   · intro c _ hc
     split_ifs with hcn
@@ -279,20 +336,48 @@ theorem moduleBraidOperator_eq_sum {lam : X} {v : M} (hv : v ∈ weightSpace D q
   rw [sum_braidTerm hgen.ne_zero (hlt hn), moduleBraidOperator_quantumDividedPower_f_smul hM hgen
     (hus.mem_weightSpace n) (hus.e_smul_eq_zero n) hm.symm]
 
+/-- **Conjugation of Lusztig's operators by an intertwiner.** Let `M` be integrable along `i` and
+`N` integrable along `y`, with `dᵢ = d_y` and `qᵢ = q_y` generic. If `Θ : M → N` is a linear map
+with `Θ(Eᵢ m) = E_y Θ(m)` and `Θ(Fᵢ m) = F_y Θ(m)`, then `T_y Θ = Θ Tᵢ`. Nothing is assumed on how
+`Θ` moves the weights. -/
+theorem moduleBraidOperator_apply_of_intertwines {N : Type*} [AddCommGroup N] [Module K N]
+    [Module (QuantizedEnvelopingAlgebra D q) N]
+    [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N] {y : ι}
+    (hi : IsIntegrableAlong D q M {i}) (hy : IsIntegrableAlong D q N {y})
+    (hgi : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hgy : IsGenericQuantumParameter (q ^ D.symmetrizer y)) {Θ : M →ₗ[K] N}
+    (he : ∀ m, Θ (e D q i • m) = e D q y • Θ m) (hf : ∀ m, Θ (f D q i • m) = f D q y • Θ m)
+    (hd : D.symmetrizer i = D.symmetrizer y) (m : M) :
+    moduleBraidOperator D q N y hy hgy (Θ m) = Θ (moduleBraidOperator D q M i hi hgi m) := by
+  have hpow (n : ℕ) (v : M) : Θ (f D q i ^ n • v) = f D q y ^ n • Θ v := by
+    simpa only [smul_iterate_apply] using
+      (show Function.Semiconj Θ (f D q i • ·) (f D q y • ·) from hf).iterate_right n v
+  have hdiv (n : ℕ) (v : M) :
+      Θ (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • v) =
+        quantumDividedPower (q ^ D.symmetrizer y) (f D q y) n • Θ v := by
+    rw [quantumDividedPower_def, quantumDividedPower_def, smul_assoc, map_smul, hpow, smul_assoc,
+      hd]
+  suffices h : (moduleBraidOperator D q N y hy hgy).toLinearMap ∘ₗ Θ =
+      Θ ∘ₗ (moduleBraidOperator D q M i hi hgi).toLinearMap from LinearMap.congr_fun h m
+  refine hi.linearMap_ext hgi fun lam u n m hu hu0 hnm => ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [moduleBraidOperator_quantumDividedPower_f_smul hi hgi hu hu0 hnm, hdiv,
+    LinearMap.map_smul, hdiv,
+    moduleBraidOperator_quantumDividedPower_f_smul_of_e_smul_f_smul hy hgy (m := m)
+      (by rw [← he, hu0, map_zero]) ?_, hd]
+  have h := e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hu hu0 0
+  simp only [zero_add, pow_one, pow_zero, one_smul, Nat.cast_zero, sub_zero, hnm,
+    quantumInteger_one hgi.sub_inv_ne_zero, one_mul] at h
+  rw [← hf, ← he, h, LinearMap.map_smul, hd, Nat.cast_add]
+
 /-- **Naturality**: `Tᵢ` commutes with `U`-linear maps between modules integrable along `i`, for
 generic `qᵢ`. -/
 theorem map_moduleBraidOperator {N : Type*} [AddCommGroup N] [Module K N]
     [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
     (hN : IsIntegrableAlong D q N {i}) (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (m : M) :
     g (moduleBraidOperator D q M i hM hgen m) = moduleBraidOperator D q N i hN hgen (g m) := by
-  suffices h : g.restrictScalars K ∘ₗ (moduleBraidOperator D q M i hM hgen).toLinearMap =
-      (moduleBraidOperator D q N i hN hgen).toLinearMap ∘ₗ g.restrictScalars K from
-    LinearMap.congr_fun h m
-  refine hM.linearMap_ext hgen fun lam u n m hu he hnm => ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.restrictScalars_apply]
-  rw [moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he hnm, g.map_smul_of_tower,
-    map_smul, map_smul, moduleBraidOperator_quantumDividedPower_f_smul hN hgen
-      (map_mem_weightSpace g hu) (by rw [← map_smul, he, map_zero]) hnm]
+  exact (moduleBraidOperator_apply_of_intertwines hM hN hgen hgen (Θ := g.restrictScalars K)
+    (fun _ => map_smul g _ _) (fun _ => map_smul g _ _) rfl m).symm
 
 end
 

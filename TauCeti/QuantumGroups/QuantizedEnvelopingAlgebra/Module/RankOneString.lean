@@ -44,7 +44,8 @@ integrable modules behind Lusztig's braid operators on them.
   and `isStringDecomposition_single` decomposes a single term.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_add_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_smul_eq_zero`: `Eᵢᵃ Fᵢᵇ` on a vector with
-  `Eᵢm = 0`, and
+  `Eᵢm = 0`; `quantumDividedPower_e_smul_quantumDividedPower_f_smul_eq_zero`: `Eᵢ^(a) Fᵢ^(b) m = 0`
+  for such a vector and `b < a`; and
   `quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq`:
   `Eᵢ^(a) Fᵢ^(b + a)` in terms of quantum binomial coefficients.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
@@ -57,6 +58,7 @@ integrable modules behind Lusztig's braid operators on them.
   `Fᵢʲ m` with `j ≤ ⟨λ, hᵢ⟩` are nonzero and linearly independent, for a nonzero
   `m ∈ M_λ` with `Eᵢm = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_eq_zero_of_e_smul_eq_zero`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
   vectors for the rank-one subalgebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_normalizedF_iff`: rescaling turns a
@@ -243,6 +245,14 @@ theorem e_pow_smul_f_pow_smul_eq_zero (he : e D q i • m = 0) {a b : ℕ} (hab 
       smul_zero, zero_add, mul_smul]
     exact ih (e_smul_simpleK_sub_simpleKInv_smul i _ _ he) (by omega)
 
+/-- On a vector `m` with `Eᵢm = 0`, `Eᵢ^(a) Fᵢ^(b) m = 0` for `b < a`, for all parameters `c` and
+`d` of the divided powers. -/
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_eq_zero (he : e D q i • m = 0)
+    {a b : ℕ} (hab : b < a) (c d : K) :
+    quantumDividedPower c (e D q i) a • quantumDividedPower d (f D q i) b • m = 0 := by
+  rw [quantumDividedPower_def d, smul_assoc, smul_comm, quantumDividedPower_def, smul_assoc,
+    e_pow_smul_f_pow_smul_eq_zero i he hab, smul_zero, smul_zero]
+
 /-- For generic `qᵢ`, a vector `m ∈ M_λ` with `Eᵢm = 0` on which `Fᵢ` is nilpotent is killed by
 `Fᵢ ^ (p + 1).toNat`, `p = ⟨λ, hᵢ⟩` (so `m = 0` when `p < 0`). -/
 theorem f_pow_smul_eq_zero_of_e_smul_eq_zero
@@ -264,6 +274,16 @@ theorem f_pow_smul_eq_zero_of_e_smul_eq_zero
         exact quantumInteger_ne_zero hgen (sub_ne_zero.mpr hp) h
       rwa [hp, show ((N : ℤ) + 1).toNat = N + 1 by omega]
   · exact absurd h hFN
+
+/-- For generic `qᵢ`, a vector `m ∈ M_λ` with `Eᵢm = 0` on which `Fᵢ` is nilpotent is killed by the
+divided powers `Fᵢ^(n)` with `n > ⟨λ, hᵢ⟩`, for every parameter `c` of the divided power. -/
+theorem quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • m = 0) {n : ℕ} (hn : D.pairing lam (D.coroot i) < n) (c : K) :
+    quantumDividedPower c (f D q i) n • m = 0 := by
+  exact quantumDividedPower_smul_eq_zero_of_le
+    (f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF) (by omega) c
 
 /-- For generic `qᵢ`, a vector `m ∈ M_λ` with `⟨λ, hᵢ⟩ < 0` and `Eᵢm = 0`, on which `Fᵢ` is
 nilpotent, is zero. -/
