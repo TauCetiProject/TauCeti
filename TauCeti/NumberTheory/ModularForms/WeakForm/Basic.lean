@@ -82,8 +82,9 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 * `TauCeti.IsWeakForm.tendsto_slash_atImInfty`, `ModularFormClass.analyticAt_cuspFunction_slash`:
   regularity at the cusps when the Laurent expansion has no negative powers of `q`, and for
   modular forms.
-* `TauCeti.isWeakForm_discriminant_zpow`: every integer power `Δ ^ m` is a weak form of weight
-  `12 m`.
+* `TauCeti.isWeakForm_discriminant_pow`, `TauCeti.isWeakForm_discriminant_zpow`: every natural
+  power `Δ ^ m` is a weak form of weight `12 m` on every subgroup, and every integer power on
+  `SL₂(ℤ)`.
 * `TauCeti.IsWeakForm.exists_forall_isBigO_exp`: on a finite-index subgroup, one exponential
   growth rate bounds a weak form at every cusp.
 * `TauCeti.IsWeakForm.eventually_exists_modularForm_coe_eq_mul_discriminant_pow`,
@@ -503,6 +504,13 @@ theorem not_exists_modularForm_coe_eq_inv_discriminant :
 
 /-! ### Clearing the poles at the cusps with `Δ` -/
 
+/-- Every natural power `Δ ^ m` of the discriminant is a weak form of weight `12 m` on every
+subgroup `Γ`. -/
+theorem isWeakForm_discriminant_pow (Γ : Subgroup SL(2, ℤ)) (m : ℕ) :
+    IsWeakForm Γ (12 * m) (discriminant ^ m) := by
+  rw [mul_comm]
+  exact (isWeakForm_discriminant.pow m).mono le_top
+
 /-- Every integer power `Δ ^ m` of the discriminant is a weak form of weight `12 m` on
 `SL₂(ℤ)`. -/
 theorem isWeakForm_discriminant_zpow (m : ℤ) :
@@ -539,11 +547,9 @@ theorem IsWeakForm.eventually_exists_modularForm_coe_eq_mul_discriminant_pow [Γ
   filter_upwards [eventually_ge_atTop ⌈C / (2 * Real.pi)⌉₊] with m hm
   have hCm : C ≤ 2 * Real.pi * m :=
     (div_le_iff₀' Real.two_pi_pos).mp ((Nat.le_ceil _).trans (by exact_mod_cast hm))
-  have hweight : k + 12 * (m : ℤ) = k + m * 12 := by ring
-  have hΔm := isWeakForm_discriminant.pow m
   refine exists_modularForm_coe_eq_iff.mpr
-    ⟨hweight ▸ hf.mul (hΔm.mono (le_top : Γ ≤ ⊤)), fun g ↦ ?_⟩
-  rw [hweight, mul_slash_SL2, hΔm.slash_eq g (Subgroup.mem_top g)]
+    ⟨hf.mul (isWeakForm_discriminant_pow Γ m), fun g ↦ ?_⟩
+  rw [mul_slash_SL2, (isWeakForm_discriminant_pow ⊤ m).slash_eq g (Subgroup.mem_top g)]
   refine ((hC g).mul (hΔ.pow m)).trans (isBigO_of_le _ fun τ ↦ ?_)
   simp [← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_le_one_iff]
   nlinarith [τ.im_pos]
