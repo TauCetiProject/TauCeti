@@ -18,6 +18,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 
 /-!
 # The maximal real subfield of a cyclotomic field
@@ -376,7 +377,7 @@ theorem finrank_adjoin_add_inv_eq_two (hn : 2 < n) (hζ : IsPrimitiveRoot ζ n) 
 private theorem isCMExtension_adjoin_add_inv (hn : 2 < n) (hζ : IsPrimitiveRoot ζ n) :
     IsTotallyComplex K ∧ IsTotallyReal k⟮ζ + ζ⁻¹⟯.toSubfield ∧
       Algebra.IsQuadraticExtension k⟮ζ + ζ⁻¹⟯.toSubfield K :=
-  ⟨nrRealPlaces_eq_zero_iff.1 (InfinitePlace.IsPrimitiveRoot.nrRealPlaces_eq_zero_of_two_lt hn hζ),
+  ⟨hζ.isTotallyComplex hn,
     isTotallyReal_iff_le_maximalRealSubfield.2
       (toSubfield_adjoin_add_inv_le_maximalRealSubfield (by omega) hζ.pow_eq_one),
     ⟨finrank_adjoin_add_inv_eq_two hn hζ⟩⟩
