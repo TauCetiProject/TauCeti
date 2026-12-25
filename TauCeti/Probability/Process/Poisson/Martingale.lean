@@ -10,6 +10,7 @@ public import Mathlib.Probability.Martingale.Basic
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
@@ -106,17 +107,9 @@ theorem condExp_sub_sub_mul_sq (hN : IsFilteredPoissonProcess ℱ α N P) (hst :
 theorem martingale_compensated (hN : IsFilteredPoissonProcess ℱ α N P) :
     Martingale (fun t ω ↦ N t ω - (α : ℝ) * t) ℱ P := by
   have := hN.isProbabilityMeasure
-  refine ⟨fun t ↦ (hN.stronglyAdapted t).sub stronglyMeasurable_const, fun {s t} hst ↦ ?_⟩
-  have hi (u : ℝ≥0) := (hN.memLp_eval u 1).integrable (by simp)
-  have hdiff := MeasureTheory.condExp_sub (m := ℱ s) (hi t) (hi s)
-  have hlin := MeasureTheory.condExp_sub (m := ℱ s) (hi t)
-    (integrable_const ((α : ℝ) * t))
-  simp only [Pi.sub_def] at hlin
-  filter_upwards [hN.condExp_sub hst, hdiff, hlin] with ω hinc hdiff hlin
-  rw [condExp_of_stronglyMeasurable (ℱ.le s) (hN.stronglyAdapted s) (hi s)] at hdiff
-  rw [hlin, condExp_const (ℱ.le s)]
-  simp only [Pi.sub_apply] at hdiff
-  linarith
+  simpa only [hN.integral_eval] using
+    hN.stronglyAdapted.martingale_sub_integral_of_indep_sub
+      (fun t ↦ (hN.memLp_eval t 1).integrable (by simp)) hN.indep_sub
 
 /-- A compensated Poisson increment has conditional mean zero given the past. -/
 theorem condExp_sub_sub_mul (hN : IsFilteredPoissonProcess ℱ α N P) (hst : s ≤ t) :

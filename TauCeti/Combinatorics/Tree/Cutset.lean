@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.LocallyFinite
-import Mathlib.Order.KonigLemma
+import TauCeti.Order.KonigLemma
 
 /-!
 # Rays and cutsets of a locally finite plane tree
@@ -29,7 +29,11 @@ contains a finite one.
 ## Main statements
 
 * `TauCeti.LocallyFiniteTree.exists_isRay_forall_mem`: an infinite prefix-closed set of vertices
-  contains a ray, by Mathlib's König lemma for inverse systems.
+  contains a ray.
+* `TauCeti.LocallyFiniteTree.exists_isRay_apply_length_eq_iff`: a ray goes through the address `x`
+  exactly when the subtree at `x` is infinite.
+* `TauCeti.LocallyFiniteTree.subsingleton_setOf_isRay_iff_forall_isFinite`: a tree has at most one
+  ray exactly when no two different addresses of the same length have infinite subtrees.
 * `TauCeti.LocallyFiniteTree.exists_isRay_iff`: König's lemma.
 * `TauCeti.LocallyFiniteTree.subsingleton_setOf_isRay_iff`: a tree has at most one ray exactly when
   it is finite or has exactly one ray.
@@ -107,49 +111,62 @@ theorem IsRay.injective (hr : T.IsRay r) : Function.Injective r := fun m n h ↦
 
 variable (T) in
 /-- **König's lemma for prefix-closed sets.** An infinite set of vertices that is closed under
-prefixes contains a ray. This is Mathlib's König lemma for inverse systems
-(`exists_seq_forall_proj_of_forall_finite`), applied to the finite sets of elements of each
-length, with truncation as the projections. -/
+prefixes contains a ray. -/
 theorem exists_isRay_forall_mem {U : Set (List ℕ)} (hU : ∀ x ∈ U, T.IsVertex x)
     (hpre : ∀ ⦃x y⦄, x <+: y → y ∈ U → x ∈ U) (hinf : U.Infinite) :
     ∃ r, T.IsRay r ∧ ∀ n, r n ∈ U := by
-  -- the elements of `U` of length `i`: finitely many, and at least one since `U` is infinite
-  let α : ℕ → Type := fun i ↦ {x // x ∈ U ∧ x.length = i}
-  have hlev : ∀ i, {x | x ∈ U ∧ x.length = i}.Finite := fun i ↦
-    (T.finite_setOf_isVertex_length i).subset fun x hx ↦ ⟨hU x hx.1, hx.2⟩
-  have : ∀ i, Finite (α i) := fun i ↦ (hlev i).to_subtype
-  have : ∀ i, Nonempty (α i) := by
-    intro i
-    obtain ⟨y, hy, hyi⟩ : ∃ y ∈ U, i ≤ y.length := by
-      by_contra! h
-      exact hinf ((T.finite_setOf_isVertex_length_le i).subset fun y hy ↦ ⟨hU y hy, (h y hy).le⟩)
-    exact ⟨⟨y.take i, hpre (List.take_prefix i y) hy, by simp [hyi]⟩⟩
-  obtain ⟨f, hf⟩ := exists_seq_forall_proj_of_forall_finite (α := α)
-    (fun {i _} hij b ↦ ⟨b.val.take i, hpre (List.take_prefix i _) b.property.1,
-      by simp [b.property.2, hij]⟩)
-    (fun i a ↦ Subtype.ext (List.take_of_length_le a.property.2.le))
-    (fun i j k hij hjk a ↦ Subtype.ext (by simp [List.take_take, min_eq_left hij]))
-    (fun _ _ ↦ Set.toFinite _)
-  have hfn : ∀ n, (f (n + 1)).val.take n = (f n).val := fun n ↦
-    congrArg Subtype.val (hf (Nat.le_succ n))
-  refine ⟨fun n ↦ (f n).val, isRay_iff.2 ⟨List.length_eq_zero_iff.1 (f 0).property.2,
-    fun n ↦ ⟨hU _ (f (n + 1)).property.1, ?_⟩⟩, fun n ↦ (f n).property.1⟩
+  obtain ⟨g, hmem, hlen, htake⟩ := TauCeti.exists_seq_take_eq_of_prefix_closed hpre
+    (fun i ↦ (T.finite_setOf_isVertex_length i).subset fun x hx ↦ ⟨hU x hx.1, hx.2⟩) hinf
+  refine ⟨g, isRay_iff.2 ⟨List.length_eq_zero_iff.1 (hlen 0),
+    fun n ↦ ⟨hU _ (hmem (n + 1)), ?_⟩⟩, hmem⟩
   -- the term of length `n + 1` is the term of length `n` followed by its last letter
-  obtain ⟨j, hj⟩ : ∃ j, (f (n + 1)).val.drop n = [j] :=
-    List.length_eq_one_iff.1 (by simp [(f (n + 1)).property.2])
-  exact ⟨j, by rw [← hfn n, ← hj, List.take_append_drop]⟩
+  obtain ⟨j, hj⟩ : ∃ j, (g (n + 1)).drop n = [j] :=
+    List.length_eq_one_iff.1 (by simp [hlen (n + 1)])
+  exact ⟨j, by rw [← htake (Nat.le_succ n), ← hj, List.take_append_drop]⟩
+
+/-- If only finitely many vertices of `T` do not extend `x`, then every ray of `T` goes through
+`x`. -/
+theorem IsRay.apply_length_eq (hr : T.IsRay r) {x : List ℕ}
+    (hx : {u | T.IsVertex u ∧ ¬x <+: u}.Finite) : r x.length = x := by
+  obtain ⟨n, hn⟩ : ∃ n, x <+: r n := by
+    by_contra! h
+    exact Set.infinite_of_injective_forall_mem (s := {u | T.IsVertex u ∧ ¬x <+: u}) hr.injective
+      (fun n ↦ ⟨hr.isVertex n, h n⟩) hx
+  rw [← hr.take_apply (hn.length_le.trans_eq (hr.length_apply n))]
+  exact (List.prefix_iff_eq_take.1 hn).symm
+
+/-- **König's lemma below an address.** A ray of `T` goes through `x` exactly when the subtree of
+`T` at `x` is infinite. -/
+theorem exists_isRay_apply_length_eq_iff {x : List ℕ} :
+    (∃ r, T.IsRay r ∧ r x.length = x) ↔ ¬(x.foldl child T).IsFinite := by
+  constructor
+  · rintro ⟨r, hr, hx⟩ hfin
+    have hdrop (n : ℕ) : r (x.length + n) = x ++ (r (x.length + n)).drop x.length :=
+      List.prefix_append_drop (by simpa [hx] using hr.prefix_apply (Nat.le_add_right x.length n))
+    refine Set.infinite_of_injective_forall_mem (s := {v | (x.foldl child T).IsVertex v})
+      (f := fun n ↦ (r (x.length + n)).drop x.length)
+      (fun m n h ↦ ?_) (fun n ↦ ?_) (isFinite_iff.1 hfin)
+    · simpa [hr.length_apply] using congrArg List.length h
+    · exact (isVertex_append_iff_foldl_child.1 (hdrop n ▸ hr.isVertex _)).2
+  · intro hinf
+    have hxT : T.IsVertex x := by
+      by_contra hxT
+      exact hinf (isFinite_foldl_child_of_not_isVertex hxT)
+    -- the vertices comparable with `x` are closed under prefixes
+    obtain ⟨r, hr, hmem⟩ := T.exists_isRay_forall_mem
+      (U := {u | T.IsVertex u ∧ (u <+: x ∨ x <+: u)}) (fun u hu ↦ hu.1)
+      (fun u v huv hv ↦ ⟨hv.1.of_prefix huv, hv.2.elim (fun h ↦ .inl (huv.trans h))
+        fun h ↦ List.prefix_or_prefix_of_prefix huv h⟩)
+      (fun h ↦ hinf (isFinite_iff.2 ((h.preimage (List.append_right_injective x).injOn).subset
+        fun v hv ↦ ⟨isVertex_append_iff_foldl_child.2 ⟨hxT, hv⟩, .inr (List.prefix_append x v)⟩)))
+    exact ⟨r, hr, (hmem x.length).2.elim (fun h ↦ h.eq_of_length (hr.length_apply _))
+      fun h ↦ (h.eq_of_length (hr.length_apply _).symm).symm⟩
 
 variable (T) in
 /-- **König's lemma.** A locally finite tree has a ray exactly when it is infinite. -/
-theorem exists_isRay_iff : (∃ r, T.IsRay r) ↔ ¬T.IsFinite := by
-  constructor
-  · rintro ⟨r, hr⟩ hfin
-    exact Set.infinite_of_injective_forall_mem (s := {x | T.IsVertex x}) hr.injective
-      hr.isVertex (isFinite_iff.1 hfin)
-  · intro hinf
-    obtain ⟨r, hr, -⟩ := T.exists_isRay_forall_mem (U := {x | T.IsVertex x}) (fun _ hx ↦ hx)
-      (fun _ _ hxy hy ↦ IsVertex.of_prefix hxy hy) (by rwa [isFinite_iff] at hinf)
-    exact ⟨r, hr⟩
+theorem exists_isRay_iff : (∃ r, T.IsRay r) ↔ ¬T.IsFinite :=
+  ⟨fun ⟨r, hr⟩ ↦ exists_isRay_apply_length_eq_iff (x := []).1 ⟨r, hr, hr.apply_zero⟩,
+    fun h ↦ (exists_isRay_apply_length_eq_iff (x := []).2 h).imp fun _ hr ↦ hr.1⟩
 
 /-- A locally finite tree has at most one ray exactly when it is finite or has exactly one ray. -/
 theorem subsingleton_setOf_isRay_iff :
@@ -157,6 +174,33 @@ theorem subsingleton_setOf_isRay_iff :
   rw [Set.subsingleton_iff_eq_empty_or_singleton, Set.singleton_iff_unique_mem,
     ← Set.not_nonempty_iff_eq_empty, Set.nonempty_def]
   simp only [Set.mem_ofPred_eq, T.exists_isRay_iff, not_not]
+
+/-- A locally finite tree has at most one ray exactly when, of any two different addresses of the
+same length, at least one has a finite subtree. -/
+theorem subsingleton_setOf_isRay_iff_forall_isFinite :
+    {r | T.IsRay r}.Subsingleton ↔ ∀ x y : List ℕ, x.length = y.length → x ≠ y →
+      (x.foldl child T).IsFinite ∨ (y.foldl child T).IsFinite := by
+  constructor
+  · intro h x y hxy hne
+    by_contra! hinf
+    obtain ⟨r, hr, hrx⟩ := exists_isRay_apply_length_eq_iff.2 hinf.1
+    obtain ⟨r', hr', hry⟩ := exists_isRay_apply_length_eq_iff.2 hinf.2
+    exact hne (by rw [← hrx, ← hry, hxy, h hr hr'])
+  · intro h r hr r' hr'
+    funext n
+    by_contra hne
+    exact (h _ _ ((hr.length_apply n).trans (hr'.length_apply n).symm) hne).elim
+      (exists_isRay_apply_length_eq_iff.1 ⟨r, hr, by rw [hr.length_apply]⟩)
+      (exists_isRay_apply_length_eq_iff.1 ⟨r', hr', by rw [hr'.length_apply]⟩)
+
+/-- A tree with at most one vertex at each depth has at most one ray. -/
+theorem subsingleton_setOf_isRay_of_generationSize_le_one (h : ∀ n, T.generationSize n ≤ 1) :
+    {r | T.IsRay r}.Subsingleton := by
+  intro r hr r' hr'
+  funext n
+  have hn := h n
+  rw [generationSize_eq_ncard, Set.ncard_le_one (T.finite_setOf_isVertex_length n)] at hn
+  exact hn _ ⟨hr.isVertex n, hr.length_apply n⟩ _ ⟨hr'.isVertex n, hr'.length_apply n⟩
 
 /-! ### Cutsets -/
 

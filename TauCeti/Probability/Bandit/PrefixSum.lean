@@ -271,12 +271,9 @@ current empirical error multiplied by the number of plays. -/
 theorem prefixNoise_pullCount_of_le (a : ι) {t n : ℕ} (ht : t ≤ n) (ω : ℕ → ι × ℝ) :
     prefixNoise ν a (pullCount a t ω) n ω =
       pullCount a t ω * (empMean a t ω - mean ν a) := by
-  have h : pullCount a t ω ≤ pullCount a n ω := by
-    simp only [pullCount_eq_phaseCount]
-    rw [← phaseCount_add_phaseCount (Nat.zero_le t) ht]
-    exact Nat.le_add_right _ _
-  rw [prefixNoise_eq_sub, min_eq_left h, ← prefixSum_eq_of_le_pullCount ht le_rfl,
-    prefixSum_eq_empMean_mul_pullCount le_rfl, mul_sub, mul_comm (empMean _ _ _)]
+  rw [prefixNoise_eq_sub, min_eq_left (pullCount_mono a ω ht),
+    ← prefixSum_eq_of_le_pullCount ht le_rfl, prefixSum_eq_empMean_mul_pullCount le_rfl, mul_sub,
+    mul_comm (empMean _ _ _)]
 
 variable [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι]
     (π : Policy ι) {c : ℝ≥0} (a : ι)

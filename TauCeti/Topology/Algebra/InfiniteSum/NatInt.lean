@@ -46,6 +46,9 @@ or sums over `ℕ` to ordinary ones.
   (sums) over `Finset.range N` converge, with the same limit.
 * `TauCeti.tprod_Ioi_eq_tprod_nat_add`, `TauCeti.tsum_Ioi_eq_tsum_nat_add`: the tail
   `∏_{m > n} f m` (`∑_{m > n} f m`) is the product (sum) of the family shifted by `n + 1`.
+* `Multipliable.prod_Icc_mul_tprod_nat_add`, `Summable.sum_Icc_add_tsum_nat_add`: a family over
+  `ℕ` that is trivial at `0` splits as `∏_{1 ≤ n ≤ N} f n` (`∑_{1 ≤ n ≤ N} f n`) times (plus) the
+  product (sum) of the family shifted by `N + 1`.
 * `HasProd.prod_fin_mul_add`, `HasSum.sum_fin_mul_add`: a family on `ℤ` has the same product (sum)
   as its products (sums) over the blocks `q * M + r`, `r < M`.
 * `HasProd.prod_fin_mul_add_nat`, `HasSum.sum_fin_mul_add_nat`: the same grouping into blocks
@@ -147,6 +150,17 @@ theorem tprod_Ioi_eq_tprod_nat_add {α : Type*} [CommMonoid α] [TopologicalSpac
   rw [← hrange, tprod_range f (add_left_injective (n + 1))]
 
 end TauCeti
+
+/-- A multipliable family over `ℕ` with `f 0 = 1`, split after `N`:
+`∏ f = (∏_{1 ≤ n ≤ N} f n) * ∏ₖ f (k + N + 1)`. -/
+@[to_additive /-- A summable family over `ℕ` with `f 0 = 0`, split after `N`:
+`∑ f = ∑_{1 ≤ n ≤ N} f n + ∑ₖ f (k + N + 1)`. -/]
+theorem Multipliable.prod_Icc_mul_tprod_nat_add {G : Type*} [CommGroup G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [T2Space G] {f : ℕ → G} (hf : Multipliable f) (hf₀ : f 0 = 1)
+    (N : ℕ) : (∏ n ∈ Finset.Icc 1 N, f n) * ∏' k, f (k + (N + 1)) = ∏' n, f n := by
+  rw [← hf.prod_mul_tprod_nat_add (N + 1), Finset.range_eq_Ico,
+    Finset.prod_eq_prod_Ico_succ_bot (Nat.succ_pos N), hf₀, one_mul, zero_add,
+    Nat.succ_eq_add_one, Finset.Ico_add_one_right_eq_Icc]
 
 section ResidueClasses
 

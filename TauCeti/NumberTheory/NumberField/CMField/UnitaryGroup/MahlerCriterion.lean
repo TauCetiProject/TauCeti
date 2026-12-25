@@ -9,9 +9,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Mahler's criterion for the adelic unitary group
@@ -90,11 +90,8 @@ theorem exists_isCompact_forall_exists_rationalEmbedding_mul_mem (V : FramedHerm
   let D₂ := (fun c : Matrix ι ι 𝔸ᶠ[E] ↦ cᴴ * c) '' C₂
   let S : Set (Matrix ι ι E) :=
     {A | A.map (algebraMap E (InfiniteAdeleRing E)) ∈ D₁ ∧ A.map (algebraMap E 𝔸ᶠ[E]) ∈ D₂}
-  have hD : IsCompact (D₁ ×ˢ D₂) := (hC₁.image (by fun_prop)).prod (hC₂.image (by fun_prop))
-  have hS : S.Finite :=
-    (GlobalNumberFields.finite_setOf_map_mem_of_isCompact
-      (hD.image (Matrix.prodHomeomorph ι ι _ _).symm.continuous)).subset
-      fun A hA ↦ ⟨(_, _), hA, Matrix.ext fun i j ↦ Prod.ext (by simp) (by simp)⟩
+  have hS : S.Finite := GlobalNumberFields.finite_setOf_map_mem_of_isCompact_prod
+    (hC₁.image (by fun_prop)) (hC₂.image (by fun_prop))
   let K₁ := C₁ * (fun A ↦ ((GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E))
     (rep A : GL ι E)⁻¹ * V.frame.1 : GL ι _) : Matrix ι ι (InfiniteAdeleRing E))) '' S
   let K₂ := C₂ * (fun A ↦ ((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (rep A : GL ι E)⁻¹ *
@@ -145,12 +142,8 @@ theorem exists_isCompact_forall_basis_exists_rationalPoints_mul_mem
         (∀ j, b j ∈ (MulOpposite.op g • V).lattice ∧
           (MulOpposite.op g • V).vectorLength (b j) ≤ r) →
         ∃ γ ∈ V.rationalPoints, γ * g ∈ C := by
-  -- each completion `E_w` is locally compact, so its closed balls are compact
-  have hball (w : InfinitePlace E) : IsCompact (Metric.closedBall (0 : w.Completion) r) := by
-    have : ProperSpace w.Completion := ProperSpace.of_locallyCompactSpace w.Completion
-    exact isCompact_closedBall _ _
   obtain ⟨C, hC, hmem⟩ := V.exists_isCompact_forall_exists_rationalEmbedding_mul_mem
-    (isCompact_univ_pi hball).matrix
+    (isCompact_univ_pi_closedBall E r).matrix
     (FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)).matrix ⊤
   refine ⟨C, hC, fun g b hb ↦ ?_⟩
   set W := MulOpposite.op g • V

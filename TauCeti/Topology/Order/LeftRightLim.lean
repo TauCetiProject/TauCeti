@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Order
 public import Mathlib.Topology.Order.LeftRightLim
 import Mathlib.Topology.Order.MonotoneContinuity
+import TauCeti.Topology.Order.LimWithin
 
 /-!
 # One-sided limits under homeomorphisms, reflection, and right convergence
@@ -30,6 +31,9 @@ function at its jump, when the jump time is not isolated on the left.
   post-composition by a homeomorphism.
 * `TauCeti.leftLim_comp_neg` and `TauCeti.rightLim_comp_neg`: reflecting the variable exchanges
   the left and right limits.
+* `Filter.Tendsto.inseparable_leftLim` and `Filter.Tendsto.inseparable_rightLim`: in a preregular
+  (R₁) space, a one-sided limit in the sense of Mathlib is inseparable from every limit on that
+  side, provided the point is not isolated on that side.
 * `Filter.Tendsto.leftLim_nhdsGT`: if `f` converges from the right at `x` in a regular space, its
   strict left limit also converges from the right to the same limit.
 * `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
@@ -146,6 +150,17 @@ theorem rightLim_comp_neg (f : H → β) (a : H) :
 
 end TauCeti
 
+/-- In a preregular space, `f.leftLim a` is inseparable from every limit of `f` from the left at
+`a`, provided `a` is not isolated on the left. In a Hausdorff space the two are equal:
+`leftLim_eq_of_tendsto`. -/
+@[to_dual /-- In a preregular space, `f.rightLim a` is inseparable from every limit of `f` from the
+right at `a`, provided `a` is not isolated on the right. In a Hausdorff space the two are equal:
+`rightLim_eq_of_tendsto`. -/]
+theorem Filter.Tendsto.inseparable_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] [R1Space Y] {f : X → Y} {a : X} {y : Y}
+    [(𝓝[<] a).NeBot] (h : Tendsto f (𝓝[<] a) (𝓝 y)) : Inseparable (f.leftLim a) y :=
+  tendsto_nhds_unique_inseparable (tendsto_leftLim_of_tendsto ⟨y, h⟩) h
+
 section RightConvergence
 
 open Set
@@ -156,22 +171,8 @@ theorem Filter.Tendsto.leftLim_nhdsGT {X Y : Type*} [LinearOrder X] [Topological
     [OrderTopology X] [TopologicalSpace Y] [RegularSpace Y] {f : X → Y} {x : X} {y : Y}
     (h : Tendsto f (𝓝[>] x) (𝓝 y)) :
     Tendsto f.leftLim (𝓝[>] x) (𝓝 y) := by
-  rcases eq_or_neBot (𝓝[>] x) with hbot | _
-  · simp [hbot]
-  apply (closed_nhds_basis y).tendsto_right_iff.2
-  rintro V ⟨hV_mem, hV_closed⟩
-  obtain ⟨b, hb⟩ : (Ioi x).Nonempty := nonempty_of_mem (self_mem_nhdsWithin (a := x))
-  obtain ⟨u, hxu, hu⟩ : ∃ u, x < u ∧ Ioo x u ⊆ {t | f t ∈ V} := by
-    have hpre := (closed_nhds_basis y).tendsto_right_iff.1 h V ⟨hV_mem, hV_closed⟩
-    simpa using (mem_nhdsGT_iff_exists_Ioo_subset' hb).1 hpre
-  filter_upwards [Ioo_mem_nhdsGT hxu] with r hr
-  rcases eq_or_neBot (𝓝[<] r) with hr_bot | _
-  · simpa [leftLim_eq_of_eq_bot f hr_bot] using hu hr
-  by_cases hr_lim : ∃ l, Tendsto f (𝓝[<] r) (𝓝 l)
-  · apply hV_closed.mem_of_tendsto (tendsto_leftLim_of_tendsto hr_lim)
-    filter_upwards [Ioo_mem_nhdsLT hr.1] with s hs
-    exact hu ⟨hs.1, hs.2.trans hr.2⟩
-  · simpa [leftLim_eq_of_not_tendsto f hr_lim] using hu hr
+  rw [← univ_inter (Ioi x)] at h ⊢
+  simpa only [TauCeti.leftLimWithin_univ] using h.leftLimWithin_nhdsWithin_inter_Ioi
 
 namespace TauCeti
 

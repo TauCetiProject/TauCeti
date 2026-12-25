@@ -36,6 +36,12 @@ hypothesis.
 These estimates give dual cotype from primal type without assuming completeness or
 norm attainment by the dual functionals.
 
+A unit probability law is invariant under conjugation, so for it the dual side carries the same
+law (`MeasureTheory.Measure.IsUnitLaw.enorm_sum_apply_le_lawNorm_mul`). For uniform phases this
+is the Steinhaus form `|∑ᵢ fᵢ (xᵢ)| ≤ steinhausMoment q f * steinhausMoment p x`
+(`TauCeti.norm_sum_apply_le_steinhausMoment_mul`), the phase analogue of
+`TauCeti.norm_sum_apply_le_rademacherMoment_mul`.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -133,7 +139,35 @@ theorem _root_.MeasureTheory.MemLp.enorm_sum_apply_le_lawNorm_mul [r.HolderConju
   simpa only [ENNReal.HolderConjugate.conjExponent_eq (p := r) (q := s)] using
     hb.enorm_sum_apply_le f x
 
+/-- For a unit probability law, such as independent real signs or uniform complex phases, the
+diagonal dual pairing of two finite families is bounded by the product of their random norms at
+conjugate exponents, both taken with that law. -/
+theorem IsUnitLaw.enorm_sum_apply_le_lawNorm_mul [r.HolderConjugate s] (hν : IsUnitLaw ν)
+    (f : ι → StrongDual 𝕜 E) (x : ι → E) :
+    ‖∑ i, f i (x i)‖ₑ ≤ lawNorm ν s f * lawNorm ν r x := by
+  simpa only [hν.map_star_eq] using (hν.memLp_id r).enorm_sum_apply_le_lawNorm_mul
+    (hν.memLp_id s) hν.integral_id hν.integral_norm_sq f x
+
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- The diagonal dual pairing of two finite families is bounded by the product of their
+Steinhaus moments at conjugate exponents. -/
+theorem norm_sum_apply_le_steinhausMoment_mul {p q : ℝ} (hpq : p.HolderConjugate q) {n : ℕ}
+    (f : Fin n → StrongDual ℂ E) (x : Fin n → E) :
+    ‖∑ i, f i (x i)‖ ≤ steinhausMoment q f * steinhausMoment p x := by
+  have : (ENNReal.ofReal p).HolderConjugate (ENNReal.ofReal q) := hpq.ennrealOfReal
+  have h := Measure.isUnitLaw_phaseLaw.enorm_sum_apply_le_lawNorm_mul
+    (r := .ofReal p) (s := .ofReal q) f x
+  rw [Measure.lawNorm_phaseLaw, Measure.lawNorm_phaseLaw,
+    ← ENNReal.ofReal_mul (steinhausMoment_nonneg _), ← ofReal_norm] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (steinhausMoment_nonneg _)
+    (steinhausMoment_nonneg _))).1 h
+
+end TauCeti
 
 namespace MeasureTheory.Measure
 

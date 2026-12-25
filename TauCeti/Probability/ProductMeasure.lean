@@ -60,7 +60,10 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_none_some`: splitting off `none` in `Option ι`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`: splitting off `0` in `ℕ`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
-  unless every factor is a probability measure.
+  unless every factor is a probability measure. So it is always zero or a probability measure
+  (`TauCeti.MeasureTheory.Measure.instIsZeroOrProbabilityMeasureInfinitePi`).
+* `TauCeti.MeasureTheory.Measure.infinitePi_map_pi'`: mapping each coordinate gives the product of
+  the image measures, for arbitrary factors.
 * `TauCeti.lintegral_infinitePi_comp_equiv`: reindexing a product by an equivalence preserves
   lower integrals even when the factor measures vary by coordinate.
 * `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
@@ -120,6 +123,30 @@ theorem infinitePi_of_not_isProbabilityMeasure {ι : Type*} {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
     (h : ¬ ∀ i, IsProbabilityMeasure (μ i)) : Measure.infinitePi μ = 0 := by
   rw [Measure.infinitePi, dite_eq_right h]
+
+/-- An infinite product `Measure.infinitePi μ` is always either the zero measure or a probability
+measure, whatever the factors `μ i` are. -/
+instance instIsZeroOrProbabilityMeasureInfinitePi {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) :
+    IsZeroOrProbabilityMeasure (Measure.infinitePi μ) := by
+  by_cases h : ∀ i, IsProbabilityMeasure (μ i)
+  · infer_instance
+  · rw [infinitePi_of_not_isProbabilityMeasure h]
+    infer_instance
+
+/-- Mapping each coordinate of an infinite product by a measurable `f i` gives the product of the
+image measures. Unlike in `MeasureTheory.Measure.infinitePi_map_pi`, the factors `μ i` need not be
+probability measures: if one of them is not, then both sides are zero. -/
+theorem infinitePi_map_pi' {ι : Type*} {X Y : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    [∀ i, MeasurableSpace (Y i)] (μ : ∀ i, Measure (X i)) {f : ∀ i, X i → Y i}
+    (hf : ∀ i, Measurable (f i)) :
+    (Measure.infinitePi μ).map (fun x i ↦ f i (x i)) =
+      Measure.infinitePi fun i ↦ (μ i).map (f i) := by
+  by_cases h : ∀ i, IsProbabilityMeasure (μ i)
+  · exact Measure.infinitePi_map_pi μ hf
+  · rw [infinitePi_of_not_isProbabilityMeasure h, Measure.map_zero,
+      infinitePi_of_not_isProbabilityMeasure]
+    simpa only [Measure.isProbabilityMeasure_map_iff (hf _).aemeasurable] using h
 
 /-- **Splitting off one coordinate of an infinite product measure.** Under the product of
 probability measures, the coordinate at `a` and the family of coordinates `fun j => x (f j)`

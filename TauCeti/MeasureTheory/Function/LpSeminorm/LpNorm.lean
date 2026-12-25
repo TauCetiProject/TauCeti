@@ -239,6 +239,20 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
 
+/-- For a positive finite exponent, the logarithm of the norm is the logarithm of its moment
+divided by the exponent. The identity also respects the zero and nonintegrable conventions for
+the real-valued norm and the Bochner integral. -/
+theorem log_lpNorm_eq_log_integral_norm_rpow_div {f : α → F}
+    (hf : AEStronglyMeasurable f μ) {p : ℝ} (hp : 0 < p) :
+    Real.log (lpNorm f (.ofReal p) μ) = Real.log (∫ x, ‖f x‖ ^ p ∂μ) / p := by
+  rw [lpNorm_eq_integral_norm_rpow_toReal (by simpa using hp) ENNReal.ofReal_ne_top hf,
+    ENNReal.toReal_ofReal hp.le]
+  have hnonneg : 0 ≤ ∫ x, ‖f x‖ ^ p ∂μ := integral_nonneg fun _ ↦ by positivity
+  rcases hnonneg.eq_or_lt with hzero | hpos
+  · simp [← hzero, hp.ne']
+  · rw [Real.log_rpow hpos]
+    ring
+
 /-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
 square-integrable functions is bounded by the product of their `L²` norms. -/
 theorem MemLp.integral_norm_mul_norm_le_lpNorm_mul_lpNorm {f : α → F} {g : α → G}
