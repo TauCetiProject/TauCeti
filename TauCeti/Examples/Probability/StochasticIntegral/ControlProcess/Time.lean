@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.StochasticIntegral.ControlTime
+public import TauCeti.Probability.StochasticIntegral.ControlProcess.Time
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 
 /-!

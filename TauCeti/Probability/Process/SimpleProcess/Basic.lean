@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Predictable
-public import TauCeti.Probability.Process.StopIndicator
+public import TauCeti.Probability.Process.SingleJump
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Data.Finsupp.Single
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
@@ -56,7 +56,8 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.integral_add_left`, `integral_add_right`, …: the elementary integral is
   bilinear in the simple process and in the integrator.
 * `TauCeti.SimpleProcess.integral_ite_le_apply`: the elementary integral against a process with one
-  jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`.
+  jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`;
+  `TauCeti.SimpleProcess.integral_singleJump` is the version for `MeasureTheory.singleJump`.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`.
 * `TauCeti.SimpleProcess.integral_apply_eq_of_sub_bot`: it depends only on the increments of that
@@ -569,6 +570,17 @@ theorem integral_ite_le_apply (V : SimpleProcess E 𝓕) {s : ι} (hs : ⊥ < s)
     · by_cases h2 : s ≤ q.2 <;> simp [h1, h2, hst, h1.not_ge]
     · simp [h1, hst, not_lt.1 h1, (not_lt.1 h1).trans hle]
   · simp [hst]
+
+/-- The elementary integral against a process with a single jump `ξ` at a deterministic time `s > ⊥`
+is the process with the single jump `B (V s) ξ` at `s`. -/
+theorem integral_singleJump (V : SimpleProcess E 𝓕) {s : ι} (hs : ⊥ < s) (ξ : Ω → F) :
+    (V ●[B] singleJump (fun _ ↦ (s : WithTop ι)) ξ) =
+      singleJump (fun _ ↦ (s : WithTop ι)) fun ω ↦ B (V s ω) (ξ ω) := by
+  have h : singleJump (fun _ ↦ (s : WithTop ι)) ξ = fun t ω ↦ if s ≤ t then ξ ω else 0 := by
+    ext t ω
+    simp [singleJump_apply]
+  ext t ω
+  simp [h, V.integral_ite_le_apply hs, singleJump_apply]
 
 /-! #### Pathwise dependence -/
 

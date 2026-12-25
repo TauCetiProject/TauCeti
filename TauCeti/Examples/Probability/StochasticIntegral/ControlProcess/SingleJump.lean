@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.SingleJump
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 import TauCeti.Algebra.Order.Group.Indicator
 
@@ -27,41 +26,14 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped ENNReal TauCeti.SimpleProcess
+open scoped ENNReal
 
 namespace TauCeti.Examples.ControlProcess
 
 variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] {𝓕 : Filtration ι mΩ}
-
-omit [OrderBot ι] in
-/-- The path of a process with a single jump at the deterministic time `r` is the step function
-`ξ ω 1_{[r, ∞)}`. -/
-theorem singleJump_coe_apply {H : Type*} [Zero H] (r : ι) (ξ : Ω → H) (t : ι) (ω : Ω) :
-    singleJump (fun _ ↦ (r : WithTop ι)) ξ t ω = (Ici r).indicator (fun _ ↦ ξ ω) t := by
-  classical
-  simp [singleJump_apply, indicator_apply]
-
-/-- The elementary integral against a single jump of height `x` at a time `r > ⊥` is a single jump
-at `r`, of height `B (V r) x`. -/
-theorem integral_singleJump (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G) {r : ι} (hr : ⊥ < r)
-    (x : F) (t : ι) (ω : Ω) :
-    (V ●[B] singleJump (fun _ ↦ (r : WithTop ι)) fun _ ↦ x) t ω =
-      singleJump (fun _ ↦ (r : WithTop ι)) (fun ω ↦ B (V r ω) x) t ω := by
-  simp only [SimpleProcess.integral_apply, V.apply_of_ne_bot hr.ne', singleJump_coe_apply]
-  by_cases ht : r ≤ t
-  · rw [indicator_of_mem (mem_Ici.2 ht), map_sum, sum_apply]
-    refine Finset.sum_congr rfl fun p hp ↦ ?_
-    have hp12 := V.le_of_mem_support_value p hp
-    rcases lt_or_ge p.1 r with h1 | h1
-    · rcases le_or_gt r p.2 with h2 | h2
-      · simp [h1, h2, ht, h1.not_ge]
-      · simp [h1.not_ge, h2.not_ge]
-    · simp [h1, h1.trans hp12, h1.not_gt, ht]
-  · simp [ht]
-
-variable [TopologicalSpace ι] [OrderTopology ι] [CompactIccSpace ι] [MeasurableSpace ι]
+  [TopologicalSpace ι] [OrderTopology ι] [CompactIccSpace ι] [MeasurableSpace ι]
   [BorelSpace ι] [SecondCountableTopology ι] {P : Measure Ω}
 
 /-- Let `X` have a single jump, of height `x`, at a time `r > ⊥`. The process with a single jump at
@@ -81,7 +53,7 @@ theorem isControlProcess_singleJump (x : F) {r : ι} (hr : ⊥ < r) (B : E →L[
   lintegral_iSup_le V τ _ := by
     rw [Measure.controlNormSq_def]
     refine lintegral_mono fun ω ↦ iSup₂_le fun t ht ↦ ?_
-    rw [integral_singleJump V B hr, singleJump_coe_apply]
+    rw [V.integral_singleJump hr, singleJump_coe_apply]
     by_cases hrt : r ≤ t
     swap
     · simp [hrt]

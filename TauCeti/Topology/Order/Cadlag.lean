@@ -56,8 +56,6 @@ reaches `ε` if and only if its values on `(-∞, T]` admit a uniform upper boun
 criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order form
 `IsCadlag.exists_le_or_le_leftLim_iff_le_biSup`.
 
-The step functions `x 1_{[a, ∞)}` are càdlàg (`TauCeti.isCadlag_indicator_Ici`).
-
 A càdlàg path has a left value at every time `s`, namely its limit along `atTop` on `Iio s`
 (`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`). It differs from `Function.leftLim` when `s` has
 a predecessor: it is then the value of the path there.
@@ -122,14 +120,6 @@ theorem isCadlag_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
     · refine ⟨y, tendsto_const_nhds.congr' ?_⟩
       filter_upwards [self_mem_nhdsWithin] with s hs
       simp [not_le.mpr (hs.trans_le (le_of_not_gt hat))]
-
-/-- The step function `x 1_{[a, ∞)}` is càdlàg. -/
-theorem isCadlag_indicator_Ici {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
-    [OrderClosedTopology ι] [TopologicalSpace E] [Zero E] (a : ι) (x : E) :
-    IsCadlag ((Ici a).indicator fun _ ↦ x) := by
-  classical
-  convert isCadlag_ite_le a x 0 using 2 with t
-  exact indicator_apply _ _ _
 
 /-- A function is càdlàg iff at every point it is right-continuous and has a left limit. -/
 theorem isCadlag_iff_forall {X Y : Type*} [Preorder X] [TopologicalSpace X] [TopologicalSpace Y]

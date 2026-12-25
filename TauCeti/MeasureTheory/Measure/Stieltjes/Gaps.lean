@@ -875,9 +875,12 @@ element, is `c` times the Dirac mass at `r`. -/
 theorem stieltjesMeasureOfMono_indicator_Ici [CompactIccSpace R] {r : R} (hr : ¬ IsBot r) {c : ℝ}
     (hc : 0 ≤ c) :
     stieltjesMeasureOfMono ((Ici r).indicator fun _ ↦ c) = ofReal c • Measure.dirac r := by
+  have h_rc : IsRightContinuous ((Ici r).indicator fun _ ↦ c) := by
+    classical
+    convert (isCadlag_ite_le r c 0).isRightContinuous using 2 with t
+    exact indicator_apply _ _ _
   refine (((IsUpperSet.Ici r).monotone_indicator monotoneOn_const fun _ _ ↦ hc)
-    |>.eq_stieltjesMeasureOfMono_of_measure_Ioc (isCadlag_indicator_Ici r c).isRightContinuous
-      (fun a b hab ↦ ?_) ?_).symm
+    |>.eq_stieltjesMeasureOfMono_of_measure_Ioc h_rc (fun a b hab ↦ ?_) ?_).symm
   · rcases lt_or_ge a r with ha | ha
     · rcases le_or_gt r b with hb | hb
       · simp [ha, hb, ha.not_ge]
