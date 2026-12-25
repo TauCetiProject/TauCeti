@@ -26,6 +26,7 @@ over commutative semirings, need commutativity.
 
 ## Main results
 
+* `LaurentPolynomial.lcoeff`: the coefficient of `Tⁿ` as a linear map.
 * `LaurentPolynomial.coeff_mul_T`: `(f * T n).coeff d = f.coeff (d - n)`.
 * `LaurentPolynomial.T_mul_eq_self_iff`: a nonzero Laurent polynomial is fixed by multiplication
   by `T n` only for `n = 0`.
@@ -63,6 +64,19 @@ namespace LaurentPolynomial
 section Semiring
 
 variable {R : Type*} [Semiring R]
+
+/-- The coefficient of `Tⁿ`, as a linear map over a semiring `S` acting on the coefficients. This is
+the analogue of `Polynomial.lcoeff`, with the scalars allowed to differ from the coefficients. It is
+protected because files that open both namespaces use `Polynomial.lcoeff` by its short name. -/
+protected noncomputable def lcoeff (S : Type*) [Semiring S] [Module S R] (n : ℤ) :
+    R[T;T⁻¹] →ₗ[S] R :=
+  FunLike.evalLinearMap S (ℤ →₀ R) n ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv S).toLinearMap
+
+/-- The linear map `lcoeff S n` takes the coefficient of `Tⁿ`. -/
+@[simp]
+protected theorem lcoeff_apply (S : Type*) [Semiring S] [Module S R] (n : ℤ) (p : R[T;T⁻¹]) :
+    LaurentPolynomial.lcoeff S n p = p.coeff n := by
+  simp [LaurentPolynomial.lcoeff]
 
 /-- Multiplication by `T n` shifts coefficients by `n`. It is stated with `T n` on the right,
 where `simp` puts it with `LaurentPolynomial.T_mul`; rewrite a left factor with `T_mul` first.
