@@ -55,7 +55,7 @@ end LinearEquiv
 namespace LinearMap
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {σ : R →+* R}
-  [RingHomInvPair σ σ] [RingHomCompTriple σ σ (RingHom.id R)]
+  [RingHomInvPair σ σ]
 
 /-- Conjugating an endomorphism by a `σ`-semilinear involution `K` twists its trace by `σ`:
 `tr (K ∘ f ∘ K) = σ (tr f)`. For a conjugate-linear involution of a complex vector space the
