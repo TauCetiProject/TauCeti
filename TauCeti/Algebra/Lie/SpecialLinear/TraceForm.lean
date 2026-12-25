@@ -142,8 +142,8 @@ theorem exists_trace_eq_zero_and_tracePairing_eq [Invertible (Fintype.card n : R
     rw [Finset.sum_comm]
     simp only [mul_comm]
 
-/-- The pairing with a commutator `C * A - A * C` is the derivative of the pairing with `C` in the
-direction `A`. -/
+/-- The pairing with a commutator `C * A - A * C` is the pairing with `C` precomposed with the
+bracket by `A`: `tr ((C * A - A * C) * z) = tr (C * ⁅A, z⁆)`. -/
 theorem tracePairing_commutator (C : Matrix n n B) (A : Matrix n n R) (z : sl n R) :
     tracePairing R (C * A.map (algebraMap R B) - A.map (algebraMap R B) * C) z =
       (C * (⁅A, (z : Matrix n n R)⁆).map (algebraMap R B)).trace := by
