@@ -13,6 +13,8 @@ import Mathlib.Analysis.Convex.Approximation
 import TauCeti.Analysis.Convex.Choquet.Barycenter
 import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.MeasureTheory.Function.MeasurableSelection
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Ext
 
 /-!
@@ -43,10 +45,11 @@ A measure `μ` on `K` is carried by the extreme points if
   continuous linear functionals are equal.
 * `TauCeti.isChoquetSimplex_of_forall_existsUnique`: existence and uniqueness of the representing
   measures carried by the extreme points imply that `K` is a Choquet simplex.
-* `TauCeti.IsChoquetSimplex.integral_le_integral_of_convexOn`: on a compact Choquet simplex, a
-  finite measure carried by the extreme points gives a continuous convex function at least the
-  integral that any other finite measure with the same mass and the same integrals of continuous
-  linear functionals gives it.
+* `TauCeti.IsChoquetSimplex.integral_le_integral_of_convexOn`: on a compact convex Choquet simplex
+  in a locally convex Hausdorff space, a finite measure that is carried by the extreme points and
+  inner regular for compact sets gives a continuous convex function at least the integral that any
+  other finite measure with the same mass and the same integrals of continuous linear functionals
+  gives it. The inner regularity is automatic when `K` is metrizable with its Borel σ-algebra.
 * `IsCompact.exists_mk_mem_coneOver_forall_apply_eq_integral`: a finite measure on a nonempty
   compact convex set is represented by a point of the cone over the set.
 
@@ -85,34 +88,6 @@ theorem _root_.IsCompact.exists_mk_mem_coneOver_forall_apply_eq_integral (hK : I
   rw [map_smul, hx φ, integral_smul_measure, ENNReal.toReal_inv, ← measureReal_def, smul_smul,
     mul_inv_cancel₀ h0, one_smul]
 
-/-- For a measurable `p` with values in `Fin n` and integrable functions `F i`, the function
-`y ↦ F (p y) y` is integrable. -/
-private theorem integrable_selection {X : Type*} [MeasurableSpace X] {n : ℕ} {p : X → Fin n}
-    (hp : Measurable p) {μ : Measure X} {F : Fin n → X → ℝ} (hF : ∀ i, Integrable (F i) μ) :
-    Integrable (fun y ↦ F (p y) y) μ := by
-  have h : (fun y ↦ F (p y) y) = fun y ↦ ∑ i, (p ⁻¹' {i}).indicator (F i) y := by
-    funext y
-    classical
-    rw [Finset.sum_eq_single (p y)
-      (fun i _ hi ↦ indicator_of_notMem (s := p ⁻¹' {i}) (Ne.symm hi) _)
-      fun h ↦ (h (Finset.mem_univ _)).elim]
-    exact (indicator_of_mem rfl _).symm
-  rw [h]
-  exact integrable_finsetSum _ fun i _ ↦ (hF i).indicator (hp (measurableSet_singleton i))
-
-/-- The integral of `y ↦ F (p y) y`, for a measurable `p` with values in `Fin n`, is the sum of the
-integrals of `F i` over the fibres of `p`. -/
-private theorem integral_selection {X : Type*} [MeasurableSpace X] {n : ℕ} {p : X → Fin n}
-    (hp : Measurable p) {μ : Measure X} {F : Fin n → X → ℝ} (hF : ∀ i, Integrable (F i) μ) :
-    ∫ y, F (p y) y ∂μ = ∑ i, ∫ y in p ⁻¹' {i}, F i y ∂μ := by
-  rw [← setIntegral_univ, ← preimage_univ (f := p), ← iUnion_of_singleton, preimage_iUnion,
-    integral_iUnion_fintype (fun i ↦ hp (measurableSet_singleton i))
-      (fun i j hij ↦ Disjoint.preimage p (by simpa using hij))
-      fun _ ↦ (integrable_selection hp hF).integrableOn]
-  refine Finset.sum_congr rfl fun i _ ↦ setIntegral_congr_fun (hp (measurableSet_singleton i)) ?_
-  rintro y rfl
-  rfl
-
 /-- For a measurable partition of a compact convex set `K` into the fibres of `p`, the integrals of
 the continuous affine functions over the pieces are given by points of the cone over `K`, which add
 up to the point representing the measure. -/
@@ -127,9 +102,13 @@ private theorem exists_cone_partition [SeparatingDual ℝ V] (hK : IsCompact K) 
   refine ⟨fun i ↦ (u i, (μ.restrict (p ⁻¹' {i})).real univ), hu, Prod.ext ?_ ?_, fun i φ c ↦ ?_⟩
   · refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun φ ↦ ?_
     rw [Prod.fst_sum, map_sum, hv φ,
-      integral_selection hp (F := fun _ y ↦ φ y) fun _ ↦ hK.integrable_strongDual μ φ]
+      integral_apply_eq_sum_setIntegral_preimage_singleton (Y := p) (F := fun _ (y : K) ↦ φ y)
+        (fun i ↦ hp (measurableSet_singleton i))
+        fun _ ↦ (hK.integrable_strongDual μ φ).integrableOn]
     exact Finset.sum_congr rfl fun i _ ↦ huφ i φ
-  · have h := integral_selection hp (μ := μ) (F := fun _ _ ↦ 1) fun _ ↦ integrable_const _
+  · have h := integral_apply_eq_sum_setIntegral_preimage_singleton (μ := μ)
+      (F := fun _ _ ↦ (1 : ℝ)) (fun i ↦ hp (measurableSet_singleton i))
+      fun _ ↦ (integrable_const _).integrableOn
     simpa [Prod.snd_sum] using h.symm
   · rw [integral_add (hK.integrable_strongDual _ φ) (integrable_const c), huφ i φ,
       integral_const, smul_eq_mul, mul_comm]
@@ -137,6 +116,30 @@ private theorem exists_cone_partition [SeparatingDual ℝ V] (hK : IsCompact K) 
 private theorem integrable_affine (hK : IsCompact K) (μ : Measure K) [IsFiniteMeasure μ]
     (a : StrongDual ℝ V × ℝ) : Integrable (fun y : K ↦ a.1 y + a.2) μ :=
   (hK.integrable_strongDual μ a.1).add (integrable_const a.2)
+
+private theorem integrable_affine_selection (hK : IsCompact K) (μ : Measure K) [IsFiniteMeasure μ]
+    {n : ℕ} {p : K → Fin n} (hp : Measurable p) (a : Fin n → StrongDual ℝ V × ℝ) :
+    Integrable (fun y ↦ (a (p y)).1 y + (a (p y)).2) μ :=
+  (integrable_apply_iff_forall_integrableOn_preimage_singleton (Y := p)
+    (F := fun i (y : K) ↦ (a i).1 y + (a i).2)
+    fun i ↦ hp (measurableSet_singleton i)).2 fun i ↦ (integrable_affine hK μ (a i)).integrableOn
+
+/-- Let the points `u i` of `V × ℝ` give the integrals of the continuous affine functions over the
+fibres of `p`, and let `u i = ∑ j, z i j`. Then the integral of `a (p y) y` is the sum over `i` and
+`j` of the homogenization of `a i` at `z i j`. -/
+private theorem integral_selection_eq_sum_sum (hK : IsCompact K) {μ : Measure K}
+    [IsFiniteMeasure μ] {n : ℕ} {p : K → Fin n} (hp : Measurable p)
+    (a : Fin n → StrongDual ℝ V × ℝ) {u : Fin n → V × ℝ}
+    (hu : ∀ i (φ : StrongDual ℝ V) (c : ℝ),
+      ∫ y in p ⁻¹' {i}, (φ y + c) ∂μ = φ (u i).1 + c * (u i).2)
+    {κ : Type*} [Fintype κ] {z : Fin n → κ → V × ℝ} (hz : ∀ i, ∑ j, z i j = u i) :
+    ∫ y, ((a (p y)).1 y + (a (p y)).2) ∂μ =
+      ∑ i, ∑ j, ((a i).1 (z i j).1 + (a i).2 * (z i j).2) := by
+  rw [integral_apply_eq_sum_setIntegral_preimage_singleton (Y := p)
+    (F := fun i (y : K) ↦ (a i).1 y + (a i).2)
+    (fun i ↦ hp (measurableSet_singleton i)) fun i ↦ (integrable_affine hK μ (a i)).integrableOn]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [hu, ← hz i, Prod.fst_sum, Prod.snd_sum, map_sum, Finset.mul_sum, Finset.sum_add_distrib]
 
 /-- On a simplex, let `ν` and `μ` have the same mass and the same integrals of continuous linear
 functionals, and let the continuous affine functions `a i` lie below the continuous affine functions
@@ -158,76 +161,21 @@ private theorem IsChoquetSimplex.integral_selection_le_integral_selection [Separ
   obtain ⟨z, hzK, hzu, hzw⟩ := h.exists_refinement_sum hKc Finset.univ Finset.univ
     (fun i _ ↦ huK i) (fun j _ ↦ hwK j) (by rw [husum, hwsum, huniv'])
   calc ∫ y, ((a (p y)).1 y + (a (p y)).2) ∂ν
-      = ∑ i, ((a i).1 (u i).1 + (a i).2 * (u i).2) := by
-        rw [integral_selection hp (F := fun i y ↦ (a i).1 y + (a i).2)
-          fun i ↦ integrable_affine hK ν (a i)]
-        exact Finset.sum_congr rfl fun i _ ↦ hu i _ _
-    _ = ∑ i, ∑ j, ((a i).1 (z i j).1 + (a i).2 * (z i j).2) := by
-        refine Finset.sum_congr rfl fun i hi ↦ ?_
-        rw [← hzu i hi, Prod.fst_sum, Prod.snd_sum, map_sum, Finset.mul_sum,
-          Finset.sum_add_distrib]
+      = ∑ i, ∑ j, ((a i).1 (z i j).1 + (a i).2 * (z i j).2) :=
+        integral_selection_eq_sum_sum hK hp a hu fun i ↦ hzu i (Finset.mem_univ i)
     _ ≤ ∑ i, ∑ j, ((b j).1 (z i j).1 + (b j).2 * (z i j).2) :=
         Finset.sum_le_sum fun i hi ↦ Finset.sum_le_sum fun j hj ↦
           add_mul_le_add_mul_of_mem_coneOver (f := (a i).1.toLinearMap)
             (g := (b j).1.toLinearMap) (hab i j) (hzK i hi j hj)
     _ = ∑ j, ∑ i, ((b j).1 (z i j).1 + (b j).2 * (z i j).2) := Finset.sum_comm
-    _ = ∑ j, ((b j).1 (w j).1 + (b j).2 * (w j).2) := by
-        refine Finset.sum_congr rfl fun j hj ↦ ?_
-        rw [← hzw j hj, Prod.fst_sum, Prod.snd_sum, map_sum, Finset.mul_sum,
-          Finset.sum_add_distrib]
-    _ = ∫ y, ((b (q y)).1 y + (b (q y)).2) ∂μ := by
-        rw [integral_selection hq (F := fun j y ↦ (b j).1 y + (b j).2)
-          fun j ↦ integrable_affine hK μ (b j)]
-        exact Finset.sum_congr rfl fun j _ ↦ (hw j _ _).symm
+    _ = ∫ y, ((b (q y)).1 y + (b (q y)).2) ∂μ :=
+        (integral_selection_eq_sum_sum hK hq b hw fun j ↦ hzw j (Finset.mem_univ j)).symm
 
 end Cone
 
 section Comparison
 
-/-- Let the open sets `U a`, `a ∈ S`, cover the compact set `C`. Then an index `a` with `y ∈ U a`
-can be chosen for `y ∈ C` measurably and from finitely many values. For `y ∉ C` the choice is either
-such an index or a given `a₀`. -/
-private theorem exists_measurable_fin_selection {X α : Type*} [TopologicalSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] {C : Set X} (hC : IsCompact C)
-    (hCm : MeasurableSet C) {S : Set α} {U : α → Set X} (hU : ∀ a ∈ S, IsOpen (U a))
-    (hCU : ∀ y ∈ C, ∃ a ∈ S, y ∈ U a) (a₀ : α) :
-    ∃ (n : ℕ) (a : Fin n → α) (p : X → Fin n), Measurable p ∧ (∀ i, a i = a₀ ∨ a i ∈ S) ∧
-      ∀ y, y ∈ U (a (p y)) ∨ (a (p y) = a₀ ∧ y ∉ C) := by
-  classical
-  obtain ⟨t, htS, ht, hCt⟩ := hC.elim_finite_subcover_image hU
-    (fun y hy ↦ by simpa using hCU y hy)
-  have := ht.fintype
-  let e := Fintype.equivFin (Option t)
-  let F (i : Fin (Fintype.card (Option t))) : Set X := (e.symm i).elim Cᶜ fun a ↦ U a
-  obtain ⟨p, hp, hpF⟩ := MeasureTheory.exists_measurable_mem_fin_cover (F := F)
-    (fun i ↦ by
-      rcases h : e.symm i with _ | a
-      · simpa [F, h] using hCm.compl
-      · simpa [F, h] using (hU a (htS a.property)).measurableSet)
-    fun y ↦ by
-      by_cases hy : y ∈ C
-      · obtain ⟨a, ha, hya⟩ := mem_iUnion₂.1 (hCt hy)
-        exact ⟨e (some ⟨a, ha⟩), by simpa [F] using hya⟩
-      · exact ⟨e none, by simpa [F] using hy⟩
-  refine ⟨_, fun i ↦ (e.symm i).elim a₀ Subtype.val, p, hp, fun i ↦ ?_, fun y ↦ ?_⟩
-  · rcases h : e.symm i with _ | a
-    · simp [h]
-    · simpa [h] using Or.inr (htS a.property)
-  · have h := hpF y
-    rcases h' : e.symm (p y) with _ | a
-    · right
-      simpa [F, h'] using h
-    · left
-      simpa [F, h'] using h
-
 variable [OpensMeasurableSpace K] {f : V → ℝ}
-
-omit [AddCommGroup V] [Module ℝ V] in
-private theorem integrable_of_continuousOn (hK : IsCompact K) (hf : ContinuousOn f K)
-    (μ : Measure K) [IsFiniteMeasure μ] : Integrable (fun y : K ↦ f y) μ := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  exact (continuousOn_iff_continuous_domRestrict.1 hf).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
 
 variable [T2Space V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [LocallyConvexSpace ℝ V]
 
@@ -247,8 +195,8 @@ private theorem exists_minorant_selection (hK : IsCompact K) (hne : K.Nonempty)
     have hlx' : l x + c = f x - ε / 2 := by simpa using hlx
     linarith
   obtain ⟨a₀, ha₀, -⟩ := hmin ⟨_, hne.some_mem⟩
-  obtain ⟨m, a, p, hp, ha, hap⟩ := exists_measurable_fin_selection (X := K) isCompact_univ
-    MeasurableSet.univ (S := {a : StrongDual ℝ V × ℝ | ∀ y ∈ K, a.1 y + a.2 ≤ f y})
+  obtain ⟨m, a, p, hp, ha, hap⟩ := (isCompact_univ (X := K)).exists_measurable_mem_open_cover
+    (S := {a : StrongDual ℝ V × ℝ | ∀ y ∈ K, a.1 y + a.2 ≤ f y})
     (U := fun a ↦ {y | f y - ε < a.1 y + a.2})
     (fun a _ ↦ isOpen_lt ((continuousOn_iff_continuous_domRestrict.1 hfc).sub continuous_const)
       ((a.1.continuous.comp continuous_subtypeVal).add_const _))
@@ -258,7 +206,7 @@ private theorem exists_minorant_selection (hK : IsCompact K) (hne : K.Nonempty)
 
 /-- A continuous function on `K` has continuous affine majorants, chosen measurably from a finite
 family, that exceed it by less than `ε` off a set of measure at most `ε`, provided the measure is
-carried by the extreme points. -/
+carried by the extreme points and is inner regular for compact sets. -/
 private theorem exists_majorant_selection (hK : IsCompact K) (hKc : Convex ℝ K)
     (hfc : ContinuousOn f K) {M : ℝ} (hM : ∀ x ∈ K, f x ≤ M) (μ : Measure K) [IsFiniteMeasure μ]
     [μ.InnerRegularCompactLTTop] (hμ : μ {y : K | y.val ∉ K.extremePoints ℝ} = 0) {ε : ℝ}
@@ -278,8 +226,8 @@ private theorem exists_majorant_selection (hK : IsCompact K) (hKc : Convex ℝ K
     obtain ⟨l, c, hl, hly⟩ := hK.exists_affine_ge_of_mem_extremePoints hKc
       hfc.upperSemicontinuousOn hyK (lt_add_of_pos_right (f y) (half_pos hε))
     refine hy (mem_iUnion₂.2 ⟨(l, c), hl, ?_⟩)
-    have : l y + c < f y + ε := by linarith
-    exact this
+    simp only [U, mem_ofPred_eq]
+    linarith
   have hW : μ (⋃ a ∈ S, U a)ᶜ = 0 := measure_mono_null hcover hμ
   have hWm : MeasurableSet (⋃ a ∈ S, U a) := (isOpen_biUnion fun a _ ↦ hU a).measurableSet
   obtain ⟨C, hCW, hC, hμC⟩ := hWm.exists_isCompact_sdiff_lt (μ := μ)
@@ -293,7 +241,7 @@ private theorem exists_majorant_selection (hK : IsCompact K) (hKc : Convex ℝ K
           exact hμC.le
         · exact (measure_mono_null (by rw [sdiff_eq]; exact inter_subset_right) hW).le
       _ = ENNReal.ofReal ε := add_zero _
-  obtain ⟨n, a, q, hq, ha, haq⟩ := exists_measurable_fin_selection hC hC.measurableSet
+  obtain ⟨n, a, q, hq, ha, haq⟩ := hC.exists_measurable_mem_open_cover
     (fun a _ ↦ hU a) (fun y hy ↦ by simpa using hCW hy) (0, M)
   exact ⟨n, a, q, C, hq, fun j ↦ (ha j).elim (fun h ↦ by simpa [h] using hM) id,
     hC.measurableSet, hCε, haq⟩
@@ -309,7 +257,7 @@ private theorem exists_majorant_selection_integral_le (hK : IsCompact K) (hKc : 
   obtain ⟨n, a, q, C, hq, ha, hC, hCε, haq⟩ := exists_majorant_selection hK hKc hfc
     (fun x hx ↦ (le_abs_self _).trans (hM x hx)) μ hμ hε
   refine ⟨n, a, q, hq, ha, ?_⟩
-  have hfμ := integrable_of_continuousOn hK hfc μ
+  have hfμ := hK.integrable_of_continuousOn hfc μ
   have hint : Integrable (Cᶜ.indicator fun _ ↦ 2 * M) μ :=
     (integrable_const (2 * M)).indicator hC.compl
   have hpt (y : K) :
@@ -317,12 +265,12 @@ private theorem exists_majorant_selection_integral_le (hK : IsCompact K) (hKc : 
     rcases haq y with h | ⟨h, hy⟩
     · exact h.le.trans (le_add_of_nonneg_right (indicator_nonneg (fun _ _ ↦ by positivity) y))
     · have h₁ : -M ≤ f y := (abs_le.1 (hM y y.property)).1
-      rw [h, indicator_of_mem (show y ∈ Cᶜ from hy), zero_apply]
+      rw [h, indicator_of_mem (mem_compl hy), zero_apply]
       linarith
   calc ∫ y, ((a (q y)).1 y + (a (q y)).2) ∂μ
       ≤ ∫ y, (f y + ε + Cᶜ.indicator (fun _ ↦ 2 * M) y) ∂μ :=
-        integral_mono (integrable_selection hq (F := fun j y ↦ (a j).1 y + (a j).2)
-          fun j ↦ integrable_affine hK μ (a j)) ((hfμ.add (integrable_const ε)).add hint) hpt
+        integral_mono (integrable_affine_selection hK μ hq a)
+          ((hfμ.add (integrable_const ε)).add hint) hpt
     _ = ∫ y, f y ∂μ + μ.real univ * ε + μ.real Cᶜ * (2 * M) := by
         have hfε : Integrable (fun y : K ↦ f y + ε) μ := hfμ.add (integrable_const ε)
         rw [integral_add hfε hint, integral_add hfμ (integrable_const ε),
@@ -333,9 +281,10 @@ private theorem exists_majorant_selection_integral_le (hK : IsCompact K) (hKc : 
 
 /-- **Measures carried by the extreme points dominate on a simplex.** Let `K` be a compact convex
 set that is a Choquet simplex, and let `μ` and `ν` be finite measures on `K` with the same mass and
-the same integral of every continuous linear functional. If `μ` is carried by the extreme points,
-then `∫ f dν ≤ ∫ f dμ` for every function `f` that is convex and continuous on `K`. In other words,
-`μ` is the largest of these measures in the Choquet order. -/
+the same integral of every continuous linear functional. If `μ` is carried by the extreme points and
+is inner regular for compact sets, then `∫ f dν ≤ ∫ f dμ` for every function `f` that is convex and
+continuous on `K`. In other words, `μ` is the largest of these measures in the Choquet order. The
+inner regularity is automatic when `K` is metrizable with its Borel σ-algebra. -/
 theorem IsChoquetSimplex.integral_le_integral_of_convexOn (h : IsChoquetSimplex K)
     (hK : IsCompact K) (hKc : Convex ℝ K) {μ ν : Measure K} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     [μ.InnerRegularCompactLTTop] (huniv : ν univ = μ univ)
@@ -346,7 +295,7 @@ theorem IsChoquetSimplex.integral_le_integral_of_convexOn (h : IsChoquetSimplex 
   · simp [Subsingleton.elim ν μ]
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hfc
   have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM _ hne.some_mem)
-  have hfν := integrable_of_continuousOn hK hfc ν
+  have hfν := hK.integrable_of_continuousOn hfc ν
   set D : ℝ := ν.real univ + (μ.real univ + 2 * M)
   have hD : 0 ≤ D := by positivity
   -- The inequality holds up to `ε * D` for every `ε > 0`.
@@ -356,8 +305,7 @@ theorem IsChoquetSimplex.integral_le_integral_of_convexOn (h : IsChoquetSimplex 
       exists_majorant_selection_integral_le hK hKc hfc hM₀ hM μ hμ hε
     have h₁ : ∫ y, (f y - ε) ∂ν ≤ ∫ y, ((a (p y)).1 y + (a (p y)).2) ∂ν :=
       integral_mono (hfν.sub (integrable_const ε))
-        (integrable_selection hp (F := fun i y ↦ (a i).1 y + (a i).2)
-          fun i ↦ integrable_affine hK ν (a i)) fun y ↦ (hap y).le
+        (integrable_affine_selection hK ν hp a) fun y ↦ (hap y).le
     have h₂ := h.integral_selection_le_integral_selection hK hKc hne huniv hνμ hp hq
       fun i j x hx ↦ (ha i x hx).trans (hb j x hx)
     rw [integral_sub hfν (integrable_const ε), integral_const, smul_eq_mul] at h₁

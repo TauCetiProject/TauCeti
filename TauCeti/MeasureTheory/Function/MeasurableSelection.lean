@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.SmallestArgmin
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 import Mathlib.Order.Disjointed
 
@@ -13,9 +14,11 @@ import Mathlib.Order.Disjointed
 # Measurable selection for covers and countable minima
 
 A finite measurable cover of a space admits a measurable choice of a cover index containing
-each point. A countable family of functions attaining its minimum at every point, whose pairwise
-comparison sets are measurable, admits a measurable minimizing selector. For a finite family
-indexed by a linear order, the smallest minimizing index `TauCeti.smallestArgmin` is measurable.
+each point. An open cover of a compact set, with an arbitrary index set, admits a measurable choice
+with finitely many values (`IsCompact.exists_measurable_mem_open_cover`). A countable family of
+functions attaining its minimum at every point, whose pairwise comparison sets are measurable,
+admits a measurable minimizing selector. For a finite family indexed by a linear order, the
+smallest minimizing index `TauCeti.smallestArgmin` is measurable.
 -/
 
 public section
@@ -45,6 +48,45 @@ theorem exists_measurable_mem_fin_cover {n : ℕ} {F : Fin n → Set X}
   exact (hF i).inter (MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun _ ↦ (hF j).compl)
 
 end MeasureTheory
+
+/-- Let the open sets `U a`, `a ∈ S`, cover the compact set `C`. Then an index `a` with `y ∈ U a`
+can be chosen for `y ∈ C` measurably and from finitely many values. For `y ∉ C` the choice is either
+such an index or a given `a₀`. -/
+theorem IsCompact.exists_measurable_mem_open_cover {X α : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {C : Set X} (hC : IsCompact C) {S : Set α}
+    {U : α → Set X} (hU : ∀ a ∈ S, IsOpen (U a)) (hCU : ∀ y ∈ C, ∃ a ∈ S, y ∈ U a) (a₀ : α) :
+    ∃ (n : ℕ) (a : Fin n → α) (p : X → Fin n), Measurable p ∧ (∀ i, a i = a₀ ∨ a i ∈ S) ∧
+      ∀ y, y ∈ U (a (p y)) ∨ (a (p y) = a₀ ∧ y ∉ C) := by
+  classical
+  obtain ⟨t, htS, ht, hCt⟩ := hC.elim_finite_subcover_image hU
+    (fun y hy ↦ by simpa using hCU y hy)
+  have := ht.fintype
+  let e := Fintype.equivFin (Option t)
+  -- The complement of the finite subcover, with index `none`, completes it to a cover of `X`.
+  let F (i : Fin (Fintype.card (Option t))) : Set X :=
+    (e.symm i).elim (⋃ a ∈ t, U a)ᶜ fun a ↦ U a
+  obtain ⟨p, hp, hpF⟩ := MeasureTheory.exists_measurable_mem_fin_cover (F := F)
+    (fun i ↦ by
+      rcases h : e.symm i with _ | a
+      · simpa only [F, h, Option.elim_none, Option.elim_some] using
+          (isOpen_biUnion fun a ha ↦ hU a (htS ha)).measurableSet.compl
+      · simpa only [F, h, Option.elim_none, Option.elim_some] using
+          (hU a (htS a.property)).measurableSet)
+    fun y ↦ by
+      by_cases hy : y ∈ ⋃ a ∈ t, U a
+      · obtain ⟨a, ha, hya⟩ := mem_iUnion₂.1 hy
+        exact ⟨e (some ⟨a, ha⟩), by simpa [F] using hya⟩
+      · exact ⟨e none, by simpa [F] using hy⟩
+  refine ⟨_, fun i ↦ (e.symm i).elim a₀ Subtype.val, p, hp, fun i ↦ ?_, fun y ↦ ?_⟩
+  · rcases h : e.symm i with _ | a
+    · simp [h]
+    · simpa [h] using Or.inr (htS a.property)
+  · have h := hpF y
+    rcases h' : e.symm (p y) with _ | a
+    · simp only [F, h', Option.elim_none] at h
+      exact Or.inr ⟨by simp [h'], fun hy ↦ h (hCt hy)⟩
+    · left
+      simpa [F, h'] using h
 
 namespace TauCeti
 

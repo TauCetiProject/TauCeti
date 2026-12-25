@@ -65,6 +65,11 @@ theorem smul_mk_mem_coneOver {x : V} (hx : x ∈ K) {t : ℝ} (ht : 0 ≤ t) :
     (t • x, t) ∈ coneOver K :=
   ⟨t, ht, x, hx, rfl⟩
 
+/-- The cone over a set is monotone in the set. -/
+@[gcongr]
+theorem coneOver_mono {L : Set V} (h : K ⊆ L) : coneOver K ⊆ coneOver L :=
+  fun _ ⟨t, ht, x, hx, hp⟩ ↦ ⟨t, ht, x, h hx, hp⟩
+
 /-- At height `1` the cone over `K` is `K`. -/
 @[simp]
 theorem mk_one_mem_coneOver_iff {x : V} : (x, (1 : ℝ)) ∈ coneOver K ↔ x ∈ K := by
@@ -77,6 +82,11 @@ theorem mk_one_mem_coneOver_iff {x : V} : (x, (1 : ℝ)) ∈ coneOver K ↔ x �
 theorem coneOver_empty : coneOver (∅ : Set V) = ∅ := by
   ext p
   simp [mem_coneOver_iff]
+
+/-- The cone over a point `x` is the ray from `0` through `(x, 1)`. -/
+theorem coneOver_singleton (x : V) : coneOver {x} = (fun t : ℝ ↦ (t • x, t)) '' Ici 0 := by
+  ext p
+  simp [mem_coneOver_iff, eq_comm]
 
 @[simp]
 theorem coneOver_nonempty_iff : (coneOver K).Nonempty ↔ K.Nonempty :=
@@ -143,6 +153,10 @@ theorem isChoquetSimplex_iff :
       ∀ d ∈ coneOver K, d - a ∈ coneOver K → d - b ∈ coneOver K → d - c ∈ coneOver K :=
   Iff.rfl
 
+@[simp]
+theorem isChoquetSimplex_empty : IsChoquetSimplex (∅ : Set V) := by
+  simp [isChoquetSimplex_iff]
+
 /-- **Riesz decomposition** in the cone over a convex Choquet simplex: if `g ≤ a + b`, then
 `g = g₁ + g₂` with `g₁ ≤ a` and `g₂ ≤ b`. All elements are in the cone, and the order is that of
 the cone. -/
@@ -175,14 +189,15 @@ theorem IsChoquetSimplex.exists_refinement_sum (h : IsChoquetSimplex K) (hK : Co
   let C : ConvexCone ℝ (V × ℝ) := (PointedCone.hull ℝ ((fun x ↦ (x, (1 : ℝ))) '' K) :
     PointedCone ℝ (V × ℝ))
   have hC (p : V × ℝ) : p ∈ C ↔ p ∈ coneOver K := by
-    rw [← hK.coe_hull_eq_coneOver hne]; rfl
+    rw [PointedCone.mem_toConvexCone, ← SetLike.mem_coe, hK.coe_hull_eq_coneOver hne]
   have hC₀ : C.Pointed := (hC 0).2 (zero_mem_coneOver_iff.2 hne)
   have hC₁ : C.Salient := fun p hp hp₀ hp' ↦ hp₀ <| eq_zero_of_mem_coneOver ((hC p).1 hp) <|
     le_antisymm (by simpa using snd_nonneg_of_mem_coneOver ((hC _).1 hp'))
       (snd_nonneg_of_mem_coneOver ((hC p).1 hp))
   let := C.toPartialOrder hC₀ hC₁
   have := C.to_isOrderedAddMonoid hC₀ hC₁
-  have hle (p q : V × ℝ) : p ≤ q ↔ q - p ∈ coneOver K := hC _
+  -- `ConvexCone.toPartialOrder` defines `p ≤ q` as `q - p ∈ C`, and Mathlib has no lemma for it.
+  have hle (p q : V × ℝ) : p ≤ q ↔ q - p ∈ coneOver K := Iff.trans Iff.rfl (hC (q - p))
   have hnonneg (p : V × ℝ) : 0 ≤ p ↔ p ∈ coneOver K := by rw [hle, sub_zero]
   have hR : HasRieszInterpolation (V × ℝ) := by
     refine hasRieszInterpolation_iff_decomposition.2 fun a b g ha hb hg hgab ↦ ?_
@@ -222,7 +237,7 @@ theorem _root_.AffineIndependent.isChoquetSimplex_convexHull {ι : Type*} {p : �
     (hp : AffineIndependent ℝ p) : IsChoquetSimplex (convexHull ℝ (range p)) := by
   classical
   cases isEmpty_or_nonempty ι
-  · simp [isChoquetSimplex_iff, range_eq_empty]
+  · simp [range_eq_empty]
   have hinj : Function.Injective (Finsupp.linearCombination ℝ (fun i ↦ (p i, (1 : ℝ)))) := by
     refine linearIndependent_iff'.2 fun s w hw ↦ affineIndependent_iff.1 hp s w ?_ ?_
     · simpa [Prod.snd_sum] using congrArg Prod.snd hw
@@ -239,5 +254,10 @@ theorem _root_.AffineIndependent.isChoquetSimplex_convexHull {ι : Type*} {p : �
     (hT _ _).2 le_sup_left, (hT _ _).2 le_sup_right, fun e he hce hde ↦ ?_⟩
   obtain ⟨e, -, rfl⟩ := mem_coneOver_convexHull_range_iff.1 he
   exact (hT _ _).2 (sup_le ((hT _ _).1 hce) ((hT _ _).1 hde))
+
+/-- A point is a Choquet simplex. -/
+@[simp]
+theorem isChoquetSimplex_singleton (x : V) : IsChoquetSimplex ({x} : Set V) := by
+  simpa using (affineIndependent_of_subsingleton ℝ fun _ : Unit ↦ x).isChoquetSimplex_convexHull
 
 end TauCeti

@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Continuity of parametric integrals with compactly supported integrand
@@ -83,6 +84,8 @@ their `L¹` distance.
   `TauCeti.norm_integral_le_of_measure_compl_eq_zero`: a function continuous on a compact set `K`
   is integrable against every finite measure carried by `K`, and a function bounded by `C` on a set
   `s` integrates against a finite measure `μ` carried by `s` to at most `C μ(X)`.
+* `IsCompact.integrable_of_continuousOn`: a function continuous on a compact set `K` is integrable
+  against every finite measure on the subtype `K`.
 * `TauCeti.integral_eq_setIntegral_of_ae_eq_indicator`: if `f₀` is almost everywhere the zero
   extension `1_s f` and `Φ x 0 = 0`, then `∫ Φ x (f₀ x) = ∫_s Φ x (f x)`.
 * `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
@@ -436,6 +439,15 @@ theorem integrable_of_continuousOn_of_measure_compl_eq_zero {X F : Type*} [Topol
     (hh : ContinuousOn h K) : Integrable h μ := by
   rw [← Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hμK)]
   exact hh.integrableOn_compact hK
+
+/-- A function continuous on a compact set `K` is integrable against every finite measure on the
+subtype `K`. The ambient space need not be Hausdorff. -/
+theorem _root_.IsCompact.integrable_of_continuousOn {X F : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup F] {K : Set X} [MeasurableSpace K] [OpensMeasurableSpace K]
+    (hK : IsCompact K) {f : X → F} (hf : ContinuousOn f K) (μ : Measure K) [IsFiniteMeasure μ] :
+    Integrable (fun y : K ↦ f y) μ := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  exact (continuousOn_iff_continuous_domRestrict.1 hf).integrable_of_compactSpace
 
 /-- A function bounded by `C` on a set `s` integrates against a finite measure `μ` carried by `s`
 to at most `C μ(X)`. -/

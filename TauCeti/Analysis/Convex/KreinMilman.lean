@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Convex.KreinMilman
 public import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.Convex.Extreme
+import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -132,55 +134,6 @@ theorem extremePoints_closure_convexHull_subset_closure {F : Set E}
     (inter_extremePoints_subset_extremePoints_of_subset hDC' ⟨hxD, hx⟩))
   exact hUW (hDT y hxy) (by simpa using htK y hy)
 
-omit [TopologicalSpace E] [T2Space E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
-  [LocallyConvexSpace ℝ E] in
-/-- If `x` is an extreme point of `s` and `(x, r)` is the highest point over `x` of a set `C` lying
-over `s`, then `(x, r)` is an extreme point of `C`. -/
-private theorem mk_mem_extremePoints_of_forall_le {C : Set (E × ℝ)} {x : E} {r : ℝ}
-    (hx : x ∈ s.extremePoints ℝ) (hCs : ∀ p ∈ C, p.1 ∈ s)
-    (hr : (x, r) ∈ C) (hmax : ∀ t, (x, t) ∈ C → t ≤ r) : (x, r) ∈ C.extremePoints ℝ := by
-  refine mem_extremePoints_iff_left.2 ⟨hr, ?_⟩
-  rintro ⟨y₁, r₁⟩ h₁ ⟨y₂, r₂⟩ h₂ ⟨a, b, ha, hb, hab, h⟩
-  simp only [Prod.smul_mk, Prod.mk_add_mk, Prod.mk.injEq, smul_eq_mul] at h
-  obtain ⟨rfl, rfl⟩ := (mem_extremePoints.1 hx).2 y₁ (hCs _ h₁) y₂ (hCs _ h₂)
-    ⟨a, b, ha, hb, hab, h.1⟩
-  have h₁' := hmax r₁ h₁
-  have h₂' := hmax r₂ h₂
-  obtain rfl : r₁ = r := by
-    refine le_antisymm h₁' ?_
-    obtain rfl : b = 1 - a := by linarith
-    nlinarith
-  rfl
-
-omit [T2Space E] in
-/-- If `(x, a)` lies above a point `(x, b)` of `G` but not in the closed convex hull of `G`, then
-some continuous affine function with value `a` at `x` lies above `G`. -/
-private theorem exists_forall_snd_le_of_notMem_closure_convexHull {G : Set (E × ℝ)} {x : E}
-    {a b : ℝ} (hb : (x, b) ∈ G) (hba : b < a) (ha : (x, a) ∉ closure (convexHull ℝ G)) :
-    ∃ (l : StrongDual ℝ E) (c : ℝ), (∀ p ∈ G, p.2 ≤ l p.1 + c) ∧ l x + c = a := by
-  obtain ⟨L, u, hLG, hLa⟩ := geometric_hahn_banach_closed_point
-    (convex_convexHull ℝ G).closure isClosed_closure ha
-  replace hLG (p : E × ℝ) (hp : p ∈ G) : L p < L (x, a) :=
-    (hLG p (subset_closure (subset_convexHull ℝ G hp))).trans hLa
-  set m : ℝ := L (0, 1)
-  have hL (y : E) (t : ℝ) : L (y, t) = L (y, 0) + t * m := by
-    rw [show (y, t) = (y, (0 : ℝ)) + t • ((0 : E), (1 : ℝ)) by simp, map_add, map_smul, smul_eq_mul]
-  -- The separating hyperplane is not vertical.
-  have hm : 0 < m := by
-    have h := hLG _ hb
-    rw [hL x b, hL x a] at h
-    nlinarith
-  refine ⟨-(m⁻¹ • L.comp (.inl ℝ E ℝ)), a + m⁻¹ * L (x, 0), fun ⟨y, t⟩ hp ↦ ?_, by simp⟩
-  have h := hLG _ hp
-  rw [hL y t, hL x a] at h
-  have key : t ≤ m⁻¹ * (L (x, 0) + a * m - L (y, 0)) := by
-    rw [le_inv_mul_iff₀ hm]
-    linarith
-  have hexp : m⁻¹ * (L (x, 0) + a * m - L (y, 0)) = -(m⁻¹ * L (y, 0)) + (a + m⁻¹ * L (x, 0)) := by
-    field_simp
-    ring
-  simpa [hexp] using key
-
 /-- **Affine majorants at an extreme point.** Let `f` be an upper semicontinuous function on a
 compact convex set `s` and `x` an extreme point of `s`. For every `a > f x` there is a continuous
 affine function `l + c` with `f ≤ l + c` on `s` and `l x + c = a`. In other words the upper envelope
@@ -220,9 +173,10 @@ theorem _root_.IsCompact.exists_affine_ge_of_mem_extremePoints (hs : IsCompact s
     rwa [hGclosed.closure_eq] at h
   have hrle : r ≤ f x' := hrG.2.2.elim id id
   -- So `(x, a)` is not in the closed convex hull.
-  obtain ⟨l, c, hl, hlx⟩ := exists_forall_snd_le_of_notMem_closure_convexHull hxG ha
-    fun h ↦ (ha.trans_le (hr ⟨h, rfl⟩ : a ≤ r)).not_ge hrle
+  have hGC : G ⊆ closure (convexHull ℝ G) := (subset_convexHull ℝ G).trans subset_closure
+  obtain ⟨l, c, hl, hlx⟩ := (convex_convexHull ℝ G).closure.exists_forall_snd_le_of_notMem
+    isClosed_closure (hGC hxG) ha fun h ↦ (ha.trans_le (hr ⟨h, rfl⟩ : a ≤ r)).not_ge hrle
   exact ⟨l, c, fun y hy ↦ (le_max_left _ (f x')).trans
-    (hl (y, max (f y) (f x')) ⟨hy, le_max_right _ _, le_max_iff.1 le_rfl⟩), hlx⟩
+    (hl (y, max (f y) (f x')) (hGC ⟨hy, le_max_right _ _, le_max_iff.1 le_rfl⟩)), hlx⟩
 
 end TauCeti

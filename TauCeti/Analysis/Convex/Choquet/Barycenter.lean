@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Barycenters of probability measures on compact convex sets
@@ -38,10 +39,8 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] {K : S
 
 /-- A continuous linear functional is integrable for every finite measure on a compact set. -/
 theorem IsCompact.integrable_strongDual (hK : IsCompact K) (μ : Measure K) [IsFiniteMeasure μ]
-    (φ : StrongDual ℝ V) : Integrable (fun y : K ↦ φ y) μ := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  exact (φ.continuous.comp continuous_subtypeVal).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
+    (φ : StrongDual ℝ V) : Integrable (fun y : K ↦ φ y) μ :=
+  hK.integrable_of_continuousOn φ.continuous.continuousOn μ
 
 /-- **Existence of barycenters.** Every probability measure `μ` on a compact convex set `K` has a
 barycenter `x ∈ K`: `φ x = ∫ φ dμ` for every continuous linear functional `φ`. -/
