@@ -307,6 +307,23 @@ theorem changePolynomialOfResidueField_apply (x : T) :
     changePolynomialOfResidueField (P' := P') x = changePolynomial x :=
   (rfl)
 
+/-- Reversing the change of polynomial of `O`-algebras exchanges the source and target
+polynomials. -/
+theorem changePolynomialOfResidueField_symm :
+    (changePolynomialOfResidueField : T ≃ₐ[O] TwistedPreTilt 𝔭 p f P').symm =
+      changePolynomialOfResidueField :=
+  AlgEquiv.ext fun x ↦ by
+    rw [changePolynomialOfResidueField_apply, ← changePolynomial_symm]
+    rfl
+
+/-- The inverse of the change of polynomial of `O`-algebras is the change of polynomial in the
+reverse direction. -/
+@[simp]
+theorem changePolynomialOfResidueField_symm_apply (x : TwistedPreTilt 𝔭 p f P') :
+    (changePolynomialOfResidueField : T ≃ₐ[O] TwistedPreTilt 𝔭 p f P').symm x =
+      changePolynomial x := by
+  rw [changePolynomialOfResidueField_symm, changePolynomialOfResidueField_apply]
+
 end ChangePolynomial
 
 end ResidueFieldAlgebra
