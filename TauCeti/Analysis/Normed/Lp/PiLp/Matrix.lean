@@ -54,12 +54,8 @@ theorem norm_toLp_piLp_single_one' {κ E : Type*} [Fintype κ] [DecidableEq κ] 
     {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)] :
     ‖WithLp.toLp p (fun i : κ ↦ (single r i (1 : E) : PiLp r (fun _ : κ ↦ E)))‖ =
       (Fintype.card κ : ℝ) ^ (1 / p.toReal) := by
-  calc
-    _ = ‖WithLp.toLp p (fun _ : κ ↦ (1 : ℝ))‖ :=
-      norm_eq_of_forall_norm_eq fun i ↦ by simp
-    _ = _ := by
-      simpa [Function.const_def, ENNReal.toReal_div] using
-        norm_toLp_const' (ι := κ) (1 : ℝ)
+  exact (norm_eq_of_forall_norm_eq fun i ↦ by simp [Pi.norm_single]).trans
+    (norm_toLp_pi_single_one (κ := κ) (E := ℝ))
 
 variable {ι κ E : Type*} [Fintype ι] [Fintype κ] [SeminormedAddCommGroup E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Type and cotype obstructions from finite ℓᵖ blocks
@@ -68,9 +69,9 @@ theorem le_of_forall_hasType_piLp
       rw [rademacherSecondMoment_piLp_single, PiLp.norm_toLp_piLp_single_one',
         Function.const_def (y := (1 : 𝕜)), PiLp.norm_toLp_const'] at ht
       simpa using ht
-  exact ENNReal.inv_le_inv.mp ((ENNReal.toReal_le_toReal
-    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne')
-    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne')).mp key)
+  exact not_lt.1 fun h ↦
+    (ENNReal.toReal_inv_lt_toReal_inv (zero_lt_one.trans_le Fact.out).ne' h).not_ge
+      (by simpa using key)
 
 /-- A dimension-independent cotype constant for finite ℓʳ spaces over a normed field forces the
 cotype exponent to be at least r. Infinite exponents are included. -/
@@ -83,9 +84,9 @@ theorem le_of_forall_hasCotype_piLp
       rw [rademacherSecondMoment_piLp_single, PiLp.norm_toLp_piLp_single_one',
         Function.const_def (y := (1 : 𝕜)), PiLp.norm_toLp_const'] at ht
       simpa using ht
-  exact ENNReal.inv_le_inv.mp ((ENNReal.toReal_le_toReal
-    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne')
-    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne')).mp key)
+  exact not_lt.1 fun h ↦
+    (ENNReal.toReal_inv_lt_toReal_inv (zero_lt_one.trans_le Fact.out).ne' h).not_ge
+      (by simpa using key)
 
 variable {E : Type*} [SeminormedAddCommGroup E] {K M : ℝ≥0}
 
