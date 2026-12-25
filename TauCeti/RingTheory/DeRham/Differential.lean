@@ -196,7 +196,6 @@ theorem coe_d (ω : Forms A B n) :
         KaehlerDeRham.extDeriv_ι_D, zero_mul, zero_add]
       simp [Matrix.vecTail, Function.comp_def, ih]
   induction ω using induction_elementary with
-  | zero => simp
   | add ω₁ ω₂ h₁ h₂ => simp [h₁, h₂]
   | elem c v =>
     rw [d_elementary, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_succ_apply,

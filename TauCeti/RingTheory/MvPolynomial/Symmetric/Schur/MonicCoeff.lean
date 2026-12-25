@@ -11,8 +11,13 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.LinearAlgebra.Vandermonde
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 
 /-!
 # Alternant quotients in the coefficients of a monic polynomial
@@ -51,6 +56,15 @@ then
   `l : Fin a → ℕ`.
 * `TauCeti.map_monicAlternantQuotient_mul_det_vandermonde`: division-free bialternant formula over
   any commutative `R₀`-algebra `R`.
+* `TauCeti.aeval_coeff_monicAlternantQuotient_mul_det_vandermonde`: the bialternant formula at the
+  coefficients of `∏ i, (X - C (r i))` for nonzero `r i` in a field, with a power of `∏ i, r i`
+  taken out of the exponents.
+* `TauCeti.aeval_coeff_prod_neg_one_pow_mul_X_zero_pow`: `((-1) ^ a * X 0) ^ m` at the coefficients
+  of `∏ i, (X - C (r i))` is `(∏ i, r i) ^ m`.
+* `TauCeti.prod_pow_mul_eq_aeval_monicAlternantQuotient_of_inv`,
+  `TauCeti.prod_pow_mul_eq_aeval_monicAlternantQuotient`: the alternants of Weyl's character formula
+  at the eigenvalues `r⁻¹` or `r` of one matrix, as the alternant quotient at the coefficients of
+  `∏ i, (X - C (r i))`.
 * `TauCeti.sum_aeval_lagrangeBasis_mul_map_monicAlternantQuotient`: Lagrange scaling identity in
   `K[X]` for distinct roots `r : Fin a ↪ K` over a field `K`.
 
@@ -60,6 +74,20 @@ Adapted from `New.Variety.genericSchur`, `New.Variety.rootCoeffEval_genericSchur
 `New.Variety.sum_aeval_lagrange_basis_mul_C_pow`, and `New.Variety.sum_lagrange_smul_rootCoeffEval`
 in `src/Lib/General/Combinatorics.lean` of grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`aeval_coeff_monicAlternantQuotient_mul_det_vandermonde` is adapted from
+`New.Variety.rootCoeffEval_genericSchur_mul_det_zpow` in
+`src/Lib/Shimura/Transfer/WeightOccurs.lean` of its descendant
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC). There the Schur polynomial is evaluated at the roots
+(`New.Variety.rootCoeffEval`); here `monicAlternantQuotient R₀ l` is evaluated by
+`MvPolynomial.aeval` at the coefficients of the polynomial with these roots.
+
+`prod_pow_mul_eq_aeval_monicAlternantQuotient_of_inv` and
+`prod_pow_mul_eq_aeval_monicAlternantQuotient` are adapted from `New.Variety.det_inv_rev_zpow` and
+`New.Variety.mul_det_alternant_eq_rootCoeffEval_mul_vandermonde` in the same file of the same
+repository. There the inverted eigenvalues are reversed; here the exponents absorb the order of the
+columns.
 
 ## References
 
@@ -117,6 +145,134 @@ theorem map_monicAlternantQuotient_mul_det_vandermonde {a : ℕ} {R₀ R : Type*
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp [vandermonde_apply, mul_comm]
   rw [monicAlternantQuotient_def, mul_comm, AlgHom.map_det, ← det_mul, hmul]
+
+/-- **The bialternant formula at the coefficients of a split polynomial.** For nonzero `r i` in a
+field and exponents `l j = m + k j` with `k j` an integer, the value of
+`monicAlternantQuotient R₀ l` at the coefficients of `∏ t, (X - C (r t))`, times
+`(vandermonde r).det`, is `(∏ i, r i) ^ m * det (r i ^ k j)`. -/
+theorem aeval_coeff_monicAlternantQuotient_mul_det_vandermonde {a : ℕ} {R₀ K : Type*}
+    [CommRing R₀] [Field K] [Algebra R₀ K] {r : Fin a → K} (hr : ∀ i, r i ≠ 0) {l : Fin a → ℕ}
+    {m : ℕ} {k : Fin a → ℤ} (hl : ∀ j, (l j : ℤ) = m + k j) :
+    MvPolynomial.aeval (fun i : Fin a ↦ (∏ t, (X - C (r t))).coeff i)
+        (monicAlternantQuotient R₀ l) * (vandermonde r).det =
+      (∏ i, r i) ^ m * (Matrix.of fun i j : Fin a ↦ r i ^ k j).det := by
+  have h : MvPolynomial.aeval (fun i : Fin a ↦ (∏ t, (X - C (r t))).coeff i)
+      (monicAlternantQuotient R₀ l) * (vandermonde r).det =
+        (Matrix.of fun i j : Fin a ↦ r i ^ l j).det :=
+    map_monicAlternantQuotient_mul_det_vandermonde l r _
+      (map_aeval_coeff_freeMonic (monic_prod_X_sub_C r univ) (by simp))
+  rw [h, ← zpow_natCast, ← det_of_zpow_add hr]
+  simp only [← hl, zpow_natCast]
+
+/-- `((-1) ^ a * X 0) ^ m` takes the value `(∏ t, r t) ^ m` at the coefficients of
+`∏ t, (X - C (r t))`. -/
+theorem aeval_coeff_prod_neg_one_pow_mul_X_zero_pow {a : ℕ} {R₀ R : Type*} [CommRing R₀]
+    [CommRing R] [Algebra R₀ R] [NeZero a] (r : Fin a → R) (m : ℕ) :
+    MvPolynomial.aeval (fun i : Fin a ↦ (∏ t, (X - C (r t))).coeff i)
+      (((-1) ^ a * MvPolynomial.X 0 : MvPolynomial (Fin a) R₀) ^ m) = (∏ t, r t) ^ m := by
+  rw [map_pow, map_mul, map_pow, map_neg, map_one, MvPolynomial.aeval_X, Fin.val_zero,
+    coeff_zero_eq_eval_zero, eval_prod]
+  simp [Finset.prod_neg, ← mul_assoc, ← mul_pow]
+
+/-! ### Weyl alternants against alternant quotients in the coefficients -/
+
+section Alternant
+
+variable {R₀ K : Type*} [CommRing R₀] [Field K] [Algebra R₀ K] {a : ℕ}
+
+/-- **The alternant identity at inverted eigenvalues.** Let `r` be injective and let the units `x`
+be `r⁻¹`. If `χ · det (x_i ^ (a - 1 - b)) = det (x_i ^ (e + ρ_b + a - 1 - b))`, as in Weyl's
+character formula, and `l_b = m + b - (e + ρ_b)`, then `(∏ r) ^ m · χ` is the alternant quotient
+`monicAlternantQuotient R₀ l` at the coefficients of `∏ (X - r t)`. When `l` is strictly increasing,
+this is the value of a Schur polynomial at the roots `r`. -/
+theorem prod_pow_mul_eq_aeval_monicAlternantQuotient_of_inv {r : Fin a → K}
+    (hinj : Function.Injective r) {x : Fin a → Kˣ} (hx : ∀ i, (x i : K) = (r i)⁻¹) {e : ℤ}
+    {ρ l : Fin a → ℕ} {m : ℕ} (hl : ∀ b, (l b : ℤ) = m + b - (e + ρ b)) {χ : K}
+    (hχ : χ * (of fun i b : Fin a ↦ (x i : K) ^ (a - 1 - (b : ℕ))).det =
+      (of fun i b : Fin a ↦ ((x i ^ (e + ((ρ b + (a - 1 - b) : ℕ) : ℤ)) : Kˣ) : K)).det) :
+    (∏ i, r i) ^ m * χ =
+      MvPolynomial.aeval (fun i : Fin a ↦ (∏ t, (X - C (r t))).coeff i)
+        (monicAlternantQuotient R₀ l) := by
+  have hr (i : Fin a) : r i ≠ 0 := fun h ↦ (x i).ne_zero (by rw [hx, h, _root_.inv_zero])
+  set P := ∏ i, r i
+  set W := (of fun i b : Fin a ↦ r i ^ ((b : ℤ) - (e + ρ b))).det
+  have hP : P ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦ hr i
+  -- Both alternants in `x = r⁻¹` are `P ^ (1 - a)` times alternants in `r`.
+  have hV' : (of fun i b : Fin a ↦ r i ^ ((b : ℕ) : ℤ)).det = (vandermonde r).det := by
+    congr 1
+    ext i b
+    simp
+  have hD : (of fun i b : Fin a ↦ (x i : K) ^ (a - 1 - (b : ℕ))).det =
+      P ^ (-((a : ℤ) - 1)) * (vandermonde r).det := by
+    rw [← hV', ← det_of_zpow_add hr]
+    congr 1
+    ext i b
+    rw [of_apply, of_apply, hx, ← zpow_natCast, _root_.inv_zpow', Nat.sub_sub,
+      Nat.add_comm 1, ← Fin.val_rev, Fin.natCast_val_rev]
+    congr 1
+    ring
+  have hA : (of fun i b : Fin a ↦ ((x i ^ (e + ((ρ b + (a - 1 - b) : ℕ) : ℤ)) : Kˣ) : K)).det =
+      P ^ (-((a : ℤ) - 1)) * W := by
+    rw [← det_of_zpow_add hr]
+    congr 1
+    ext i b
+    rw [of_apply, of_apply, Units.val_zpow_eq_zpow_val, hx, _root_.inv_zpow', Nat.cast_add,
+      Nat.sub_sub, Nat.add_comm 1, ← Fin.val_rev, Fin.natCast_val_rev]
+    congr 1
+    ring
+  have hS := aeval_coeff_monicAlternantQuotient_mul_det_vandermonde (R₀ := R₀) hr (l := l) (m := m)
+    (k := fun b ↦ (b : ℤ) - (e + ρ b)) fun b ↦ by rw [hl]; ring
+  have hV : (vandermonde r).det ≠ 0 := det_vandermonde_ne_zero_iff.2 hinj
+  refine mul_right_cancel₀ (mul_ne_zero (zpow_ne_zero (-((a : ℤ) - 1)) hP) hV) ?_
+  rw [hD, hA] at hχ
+  linear_combination P ^ m * hχ - P ^ (-((a : ℤ) - 1)) * hS
+
+/-- **The alternant identity at the eigenvalues themselves.** Let `r` be injective and let the
+units `x` be `r`. If `χ · det (x_i ^ (a - 1 - b)) = det (x_i ^ (e + ρ_b + a - 1 - b))`, as in Weyl's
+character formula, and `l_j = m + e + ρ_{a-1-j} + j`, then `(∏ r) ^ m · χ` is the alternant
+quotient `monicAlternantQuotient R₀ l` at the coefficients of `∏ (X - r t)`. When `l` is strictly
+increasing, this is the value of a Schur polynomial at the roots `r`. -/
+theorem prod_pow_mul_eq_aeval_monicAlternantQuotient {r : Fin a → K}
+    (hinj : Function.Injective r) {x : Fin a → Kˣ} (hx : ∀ i, (x i : K) = r i) {e : ℤ}
+    {ρ l : Fin a → ℕ} {m : ℕ} (hl : ∀ j, (l j : ℤ) = m + (e + ρ j.rev) + j) {χ : K}
+    (hχ : χ * (of fun i b : Fin a ↦ (x i : K) ^ (a - 1 - (b : ℕ))).det =
+      (of fun i b : Fin a ↦ ((x i ^ (e + ((ρ b + (a - 1 - b) : ℕ) : ℤ)) : Kˣ) : K)).det) :
+    (∏ i, r i) ^ m * χ =
+      MvPolynomial.aeval (fun i : Fin a ↦ (∏ t, (X - C (r t))).coeff i)
+        (monicAlternantQuotient R₀ l) := by
+  set P := ∏ i, r i
+  set W := (of fun i j : Fin a ↦ r i ^ (e + ρ j.rev + (j : ℤ))).det
+  -- Reversing the columns turns both alternants into alternants with increasing exponents.
+  have hD : (of fun i b : Fin a ↦ (x i : K) ^ (a - 1 - (b : ℕ))).det =
+      ((Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin a)) : ℤ) : K) * (vandermonde r).det := by
+    rw [← det_permute']
+    congr 1
+    ext i b
+    simp only [submatrix_apply, of_apply, id, vandermonde_apply, Fin.revPerm_apply, Fin.val_rev,
+      hx]
+    congr 1
+    omega
+  have hA : (of fun i b : Fin a ↦ ((x i ^ (e + ((ρ b + (a - 1 - b) : ℕ) : ℤ)) : Kˣ) : K)).det =
+      ((Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin a)) : ℤ) : K) * W := by
+    rw [← det_permute']
+    congr 1
+    ext i b
+    simp only [submatrix_apply, of_apply, id, Units.val_zpow_eq_zpow_val, hx, Fin.revPerm_apply,
+      Fin.rev_rev, Fin.val_rev]
+    congr 1
+    have := b.isLt
+    omega
+  set s := ((Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin a)) : ℤ) : K)
+  have hS := aeval_coeff_monicAlternantQuotient_mul_det_vandermonde (R₀ := R₀)
+    (fun i ↦ hx i ▸ (x i).ne_zero) (l := l) (m := m)
+    (k := fun j ↦ e + ρ j.rev + (j : ℤ)) fun j ↦ by rw [hl]; ring
+  have hs : s ≠ 0 := Int.cast_units_ne_zero _
+  have hV : (vandermonde r).det ≠ 0 := det_vandermonde_ne_zero_iff.2 hinj
+  refine mul_right_cancel₀ (mul_ne_zero hs hV) ?_
+  rw [hD, hA] at hχ
+  linear_combination P ^ m * hχ - s * hS
+
+end Alternant
 
 /-! ### Lagrange scaling identity -/
 

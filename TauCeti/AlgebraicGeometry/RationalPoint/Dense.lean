@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 
 /-!
@@ -32,18 +31,6 @@ namespace CategoryTheory.Over
 universe u
 
 variable {K : Type u} [Field K]
-
-/-- The underlying point of a rational point `p : 𝟙_ (Over (Spec K)) ⟶ X`: the image under
-`p.left` of the closed point of `Spec K`. -/
-noncomputable abbrev pointValue {X : Over (Spec (.of K))} (p : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
-    X.left :=
-  p.left (IsLocalRing.closedPoint K)
-
-/-- The underlying point of a composite is the image of the underlying point. -/
-@[simp]
-theorem pointValue_comp {X Y : Over (Spec (.of K))} (p : 𝟙_ (Over (Spec (.of K))) ⟶ X)
-    (f : X ⟶ Y) : pointValue (p ≫ f) = f.left (pointValue p) :=
-  (rfl)
 
 /-- The points obtained by pairing two dense sets of rational points are dense in the fibre
 product of schemes over a field. -/

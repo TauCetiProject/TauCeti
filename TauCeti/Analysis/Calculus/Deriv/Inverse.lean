@@ -9,9 +9,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inverse
-import Mathlib.Analysis.Calculus.LocalExtr.Rolle
+import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Topology.Order.MonotoneContinuity
+import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Order.Monotone.InvFunOn
+import TauCeti.Topology.Maps.IsInducing
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -22,6 +24,10 @@ derivative `f'` at `x`. Then `f '' s` is a neighbourhood of `f x`
 (`StrictMonoOn.image_mem_nhds`), so the inverse
 `invFunOn f s` is continuous at `f x` and has derivative `f'⁻¹` there
 (`StrictMonoOn.hasDerivAt_invFunOn`).
+
+For a continuous injection on an interval, the reciprocal formula also holds within the
+image at included endpoints (`Set.InjOn.hasDerivWithinAt_invFunOn`). The derivative need
+only be nonzero at the preimage of the point in question.
 
 A surjective real function whose derivative never vanishes has a differentiable two-sided
 inverse (`Function.Surjective.exists_inverse_hasDerivAt`). This applies in either orientation.
@@ -53,17 +59,28 @@ theorem StrictMonoOn.hasDerivAt_invFunOn {f : ℝ → ℝ} {s : Set ℝ} {f' x :
     rintro _ ⟨y, hy, rfl⟩
     rw [hinv hy]
 
+/-- If a continuous injection on a real interval has a nonzero within derivative at a
+preimage, its inverse has the reciprocal derivative within the image. This applies to both
+increasing and decreasing functions, including at endpoints. -/
+theorem Set.InjOn.hasDerivWithinAt_invFunOn {f : ℝ → ℝ} {s : Set ℝ} {f' y : ℝ}
+    (hf : InjOn f s) (hc : ContinuousOn f s) (hs : s.OrdConnected) (hy : y ∈ f '' s)
+    (hd : HasDerivWithinAt f f' s (invFunOn f s y)) (hne : f' ≠ 0) :
+    HasDerivWithinAt (invFunOn f s) f'⁻¹ (f '' s) y := by
+  have hcont := (hf.isEmbedding_domRestrict hc hs).isInducing.continuousOn_invFunOn
+  -- Over ℝ this equivalence and its inverse are the linear maps for f' and its reciprocal.
+  let L := ContinuousLinearEquiv.unitsEquivAut ℝ (Units.mk0 _ hne)
+  exact HasFDerivWithinAt.of_local_left_inverse (f' := L)
+    ((hcont y hy).tendsto_nhdsWithin (surjOn_image f s).mapsTo_invFunOn) hd hy
+    (eventually_mem_nhdsWithin.mono fun _ hz ↦ invFunOn_eq hz)
+
 /-- A surjective real function with nowhere vanishing derivative has a two-sided inverse with
-derivative `1 / f' (g y)` at each `y`. Rolle's theorem gives injectivity in either orientation. -/
+derivative `1 / f' (g y)` at each `y`. Injectivity holds in either orientation. -/
 theorem Function.Surjective.exists_inverse_hasDerivAt {f f' : ℝ → ℝ} (hs : Surjective f)
     (hf : ∀ x, HasDerivAt f (f' x) x) (hne : ∀ x, f' x ≠ 0) :
     ∃ g : ℝ → ℝ, LeftInverse g f ∧ RightInverse g f ∧ ∀ y, HasDerivAt g (f' (g y))⁻¹ y := by
   have hc : Continuous f := continuous_iff_continuousAt.2 fun x ↦ (hf x).continuousAt
-  have hsep {x y : ℝ} (hlt : x < y) (hxy : f x = f y) : False := by
-    obtain ⟨z, -, hz⟩ := exists_hasDerivAt_eq_zero hlt hc.continuousOn hxy (fun z _ ↦ hf z)
-    exact hne z hz
-  have hinj : Injective f := fun _ _ hxy ↦
-    le_antisymm (le_of_not_gt fun h ↦ hsep h hxy.symm) (le_of_not_gt fun h ↦ hsep h hxy)
+  have hinj : Injective f := injOn_univ.mp <| ordConnected_univ.injOn_of_deriv_ne_zero
+    fun x _ ↦ by rw [(hf x).deriv]; exact hne x
   let e := Equiv.ofBijective f ⟨hinj, hs⟩
   refine ⟨e.symm, e.leftInverse_symm, e.rightInverse_symm, fun y ↦ ?_⟩
   exact HasDerivAt.of_local_left_inverse
