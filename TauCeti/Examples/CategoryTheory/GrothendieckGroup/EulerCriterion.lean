@@ -77,11 +77,6 @@ theorem retractClosure_freePairs : (freePairs k).ι.essImage.retractClosure = �
   exact ((freePairs k).ι.prop_retractClosure_essImage_iff).2
     ⟨⟨_, hX⟩, ⟨⟨(biprod.inl, biprod.inr), (biprod.fst, biprod.snd), by ext <;> simp⟩⟩⟩
 
-/-- The image of `K₀` of the free pairs consists of classes on which `dim V = dim W`. -/
-theorem range_map_ι_freePairs_le : (SplitK0.map (freePairs k).ι).range ≤ (finrankSub k).ker :=
-  (SplitK0.essImage_le_classSubcategory_iff _).1
-    (by rw [ObjectProperty.essImage_ι, ObjectProperty.isoClosure_eq_self])
-
 /-- A free pair placed in degree zero satisfies the Euler class criterion. -/
 example (X : (freePairs k).FullSubcategory) :
     SplitK0.eulerChar ((HomologicalComplex.single _ (.up ℤ) 0).obj X.obj) {0} ∈
@@ -99,7 +94,7 @@ theorem not_exists_homotopyEquiv_single :
   rw [← SplitK0.eulerChar_mem_range_map_iff _ (retractClosure_freePairs k) _ (s := {0})
     fun n hn ↦ HomologicalComplex.isZero_single_obj_X (.up ℤ) _ _ _ (by simpa using hn)]
   intro h
-  have := range_map_ι_freePairs_le k h
+  have := SplitK0.range_map_ι_classSubcategory_le _ h
   simp [SplitK0.eulerChar_def, Module.finrank_zero_of_subsingleton] at this
 
 /-- **The complex `(k, 0) = (k, 0)` returns**: it is homotopy equivalent to a complex of free pairs

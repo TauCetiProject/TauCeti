@@ -99,6 +99,12 @@ variable {B : Type u'} [Category.{v'} B] [HasZeroMorphisms B] [HasBinaryBiproduc
   [EssentiallySmall.{w'} B] {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
   [EssentiallySmall.{w} C]
 
+/-- The image of `K₀` of the subcategory attached to `H` is contained in `H`. -/
+theorem range_map_ι_classSubcategory_le (H : AddSubgroup (SplitK0 C)) :
+    (map.{w, w} (classSubcategory H).ι).range ≤ H :=
+  (essImage_le_classSubcategory_iff _).1
+    (by rw [ObjectProperty.essImage_ι, ObjectProperty.isoClosure_eq_self])
+
 /-- **The image of `K₀` of the subcategory attached to `H` is `H`**, provided that every object of
 `C` is a direct summand of an object in the image of some functor `F : B ⥤ C` preserving binary
 biproducts such that the image of `K₀(F)` lies in `H`. -/
@@ -106,9 +112,6 @@ theorem range_map_ι_classSubcategory (F : B ⥤ C) [F.PreservesZeroMorphisms]
     [PreservesBiproductsOfShape WalkingPair F] [F.IsSummandDense] {H : AddSubgroup (SplitK0 C)}
     (h : (map F).range ≤ H) :
     (map.{w, w} (classSubcategory H).ι).range = H := by
-  have hle : (map.{w, w} (classSubcategory H).ι).range ≤ H :=
-    (essImage_le_classSubcategory_iff _).1
-      (by rw [ObjectProperty.essImage_ι, ObjectProperty.isoClosure_eq_self])
   have hof {X : C} (hX : of X ∈ H) : of X ∈ (map.{w, w} (classSubcategory H).ι).range :=
     ⟨of ⟨X, hX⟩, map_of _ _⟩
   -- Modulo the image, every class is zero or the class of an object: `-[X]` is the class of a
@@ -133,11 +136,11 @@ theorem range_map_ι_classSubcategory (F : B ⥤ C) [F.PreservesZeroMorphisms]
         convert sub_mem (neg_mem hx) (hof hXY) using 1
         rw [of_biprod]
         abel
-  refine le_antisymm hle fun x hx ↦ ?_
+  refine le_antisymm (range_map_ι_classSubcategory_le H) fun x hx ↦ ?_
   obtain hx' | ⟨X, hX⟩ := key x
   · exact hx'
   · rw [← sub_add_cancel x (of X)]
-    exact add_mem hX (hof (by simpa using sub_mem hx (hle hX)))
+    exact add_mem hX (hof (by simpa using sub_mem hx (range_map_ι_classSubcategory_le H hX)))
 
 end Range
 

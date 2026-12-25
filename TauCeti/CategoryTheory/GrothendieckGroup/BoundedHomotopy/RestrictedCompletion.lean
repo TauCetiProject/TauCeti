@@ -36,6 +36,8 @@ It is dominated by `X`, but the class of `(X, 1 - e)` need not come from `K₀(A
 
 ## Main results
 
+* `CategoryTheory.Functor.retractClosure_essImage_ι_restrictedCompletion_eq_top`: every object of
+  `Karoubi A` is a retract of an object of the restricted completion.
 * `CategoryTheory.Functor.range_map_ι_restrictedCompletion`: the image of `K₀` of the restricted
   completion in `K₀(Karoubi A)` consists of the classes mapping to the image of `K₀(U)`.
 * `TauCeti.FiniteDomination.exists_homotopyEquiv_restrictedCompletion`: a bounded complex finitely
@@ -92,6 +94,14 @@ theorem essImage_toKaroubi_le_restrictedCompletion :
   exact ⟨SplitK0.of (F.obj X), (SplitK0.map_of _ _).trans (SplitK0.of_congr
     ((functorExtension₂CompWhiskeringLeftToKaroubiIso A U).app F |>.app X).symm)⟩
 
+/-- **The restricted completion is dense in the idempotent completion**: every object of `Karoubi A`
+is a retract of an object of the restricted completion. -/
+theorem retractClosure_essImage_ι_restrictedCompletion_eq_top :
+    F.restrictedCompletion.ι.essImage.retractClosure = ⊤ := by
+  rw [ObjectProperty.essImage_ι, ObjectProperty.isoClosure_eq_self, eq_top_iff,
+    ← Karoubi.retractClosure_essImage_toKaroubi_eq_top]
+  exact ObjectProperty.monotone_retractClosure F.essImage_toKaroubi_le_restrictedCompletion
+
 /-- **`K₀` of the restricted completion**: its image in `K₀(Karoubi A)` consists of the classes
 whose image in `K₀(Karoubi U)` comes from `K₀(U)`. -/
 theorem range_map_ι_restrictedCompletion :
@@ -131,11 +141,8 @@ theorem exists_homotopyEquiv_restrictedCompletion [F.Full] [F.Faithful]
     exact SplitK0.eulerChar_eq_of_homotopyEquiv_of_isZero e
       (fun n hn ↦ (toKaroubi U).map_isZero (ht n hn))
       fun n hn ↦ ((functorExtension₂ A U).obj F).map_isZero (hs n hn)
-  have hdense : F.restrictedCompletion.ι.essImage.retractClosure = ⊤ := by
-    rw [ObjectProperty.essImage_ι, ObjectProperty.isoClosure_eq_self, eq_top_iff,
-      ← Karoubi.retractClosure_essImage_toKaroubi_eq_top]
-    exact ObjectProperty.monotone_retractClosure F.essImage_toKaroubi_le_restrictedCompletion
-  obtain ⟨L, r, hr, ⟨e'⟩⟩ := (SplitK0.eulerChar_mem_range_map_iff _ hdense E hs).1 hE
+  obtain ⟨L, r, hr, ⟨e'⟩⟩ := (SplitK0.eulerChar_mem_range_map_iff _
+    F.retractClosure_essImage_ι_restrictedCompletion_eq_top E hs).1 hE
   exact ⟨L, r, hr, ⟨e.trans ((((functorExtension₂ A U).obj F).mapHomotopyEquiv e').trans
     (HomotopyEquiv.ofIso ((Functor.mapHomologicalComplexCompIso (Iso.refl _) (.up ℤ)).app L)))⟩⟩
 
