@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.Probability.Approximation.Poisson.LeCam
 import TauCeti.Probability.Distributions.PoissonBinomial.Basic
+import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
 # Coupled exploration walks
@@ -50,8 +51,8 @@ total progeny.
 * `TauCeti.Probability.abs_infinitePi_real_forall_lt_one_add_sum_sub_le`: the comparison for
   i.i.d. offspring numbers of laws `ν` and `ν'`, with the disagreement probability of a coupling
   of `ν` and `ν'` as `ε`.
-* `TauCeti.Probability.abs_infinitePi_binomial_real_sub_poissonMeasure_real_le`: the comparison of
-  the walks with offspring laws `Bin(n, p)` and `Po(n p)`, with `ε = n p²`.
+* `TauCeti.Probability.abs_infinitePi_binomial_real_forall_lt_one_add_sum_sub_poissonMeasure_le`:
+  the comparison of the walks with offspring laws `Bin(n, p)` and `Po(n p)`, with `ε = n p²`.
 
 ## References
 
@@ -75,13 +76,14 @@ private theorem forall_lt_one_add_sum_congr {x y : ℕ → ℕ} {k : ℕ}
   refine forall₂_congr fun s hs ↦ ?_
   rw [sum_congr rfl fun i hi ↦ h i (by rw [mem_range] at hi; omega)]
 
-/-- If the walks of `x` and of `y` do not both stay positive before time `k` or both fail to, then
-at the first index `i` where `x` and `y` differ, `i + 1 < k` and the walk of `y` stays positive
-before time `i + 1`. -/
+/-- If exactly one of the walks of `x` and of `y` stays positive before time `k`, then there is an
+index `i` with `i + 1 < k` and `x i ≠ y i` such that the walk of `y` stays positive before time
+`i + 1`. -/
 private theorem exists_ne_of_not_iff {x y : ℕ → ℕ} {k : ℕ}
     (h : ¬((∀ s < k, s < 1 + ∑ i ∈ range s, x i) ↔ ∀ s < k, s < 1 + ∑ i ∈ range s, y i)) :
     ∃ i, i + 1 < k ∧ (∀ s < i + 1, s < 1 + ∑ j ∈ range s, y j) ∧ x i ≠ y i := by
   classical
+  -- Take `i` to be the first index with `i + 1 < k` where `x` and `y` differ.
   have hex : ∃ i, i + 1 < k ∧ x i ≠ y i := by
     by_contra! hc
     exact h (forall_lt_one_add_sum_congr hc)
@@ -130,24 +132,12 @@ theorem measure_symmDiff_forall_lt_one_add_sum_le
   -- independent of the pair `i`.
   have hterm (i : ℕ) : P ({ω | ∀ s < i + 1, s < 1 + ∑ j ∈ range s, Y j ω} ∩
       {ω | X i ω ≠ Y i ω}) ≤ P {ω | ∀ s < i + 1, s < 1 + ∑ j ∈ range s, Y j ω} * ε := by
-    have hindep := hind.indepFun_finset₀ (range i) {i} (by simp)
-      (fun j ↦ (hX j).prodMk (hY j))
-    let B : Set (range i → ℕ × ℕ) := {v | ∀ s < i + 1, s < 1 +
-      ∑ j ∈ range s, if h : j ∈ range i then (v ⟨j, h⟩).2 else 0}
-    let C : Set (({i} : Finset ℕ) → ℕ × ℕ) :=
-      {v | (v ⟨i, mem_singleton_self i⟩).1 ≠ (v ⟨i, mem_singleton_self i⟩).2}
-    have hB : {ω | ∀ s < i + 1, s < 1 + ∑ j ∈ range s, Y j ω} =
-        (fun ω (j : range i) ↦ (X j ω, Y j ω)) ⁻¹' B := by
-      ext ω
-      refine forall₂_congr fun s hs ↦
-        Iff.of_eq (congrArg (s < 1 + ·) (sum_congr rfl fun j hj ↦ ?_))
-      rw [mem_range] at hj
-      simp [show j < i by omega]
-    have hC : {ω | X i ω ≠ Y i ω} = (fun ω (j : ({i} : Finset ℕ)) ↦ (X j ω, Y j ω)) ⁻¹' C := by
-      rw [Set.preimage_ofPred_eq]
-    rw [hB, hC, hindep.measure_inter_preimage_eq_mul _ _ (Set.to_countable B).measurableSet
-      (Set.to_countable C).measurableSet, ← hC]
-    exact mul_le_mul_right (hε i) _
+    have h := hind.measure_setOf_and_shift_eq_mul (fun j ↦ (hX j).prodMk (hY j)) (a := i) (m := 1)
+      (p := fun v ↦ ∀ s < i + 1, s < 1 + ∑ j ∈ range s, (v j).2)
+      (q := fun v ↦ (v 0).1 ≠ (v 0).2)
+      (fun x y hxy ↦ (forall_lt_one_add_sum_congr fun j hj ↦ by rw [hxy j (by omega)]).1)
+      (fun x y hxy ↦ by rw [hxy 0 one_pos]; exact id)
+    exact h.le.trans (mul_le_mul_right (hε i) _)
   calc _ ≤ P (⋃ i ∈ range (k - 1), {ω | ∀ s < i + 1, s < 1 + ∑ j ∈ range s, Y j ω} ∩
           {ω | X i ω ≠ Y i ω}) := measure_mono hsub
     _ ≤ ∑ i ∈ range (k - 1), P ({ω | ∀ s < i + 1, s < 1 + ∑ j ∈ range s, Y j ω} ∩
@@ -159,16 +149,17 @@ theorem measure_symmDiff_forall_lt_one_add_sum_le
         simp_rw [add_comm 1]
 
 /-- **Coupled exploration walks**, for the difference of the two probabilities. Let the pairs
-`(Xᵢ, Yᵢ)` of natural numbers be independent under a finite measure, and let `Xᵢ ≠ Yᵢ` have
+`(Xᵢ, Yᵢ)` of natural numbers be independent, and let `Xᵢ ≠ Yᵢ` have
 probability at most `ε` for every `i`. Then the probabilities that the exploration walks of the
 `Xᵢ` and of the `Yᵢ` stay positive before time `k` differ by at most `ε` times the sum over
 `1 ≤ s < k` of the probability that the walk of the `Yᵢ` stays positive before time `s`. -/
-theorem abs_measureReal_forall_lt_one_add_sum_sub_le [IsFiniteMeasure P]
+theorem abs_measureReal_forall_lt_one_add_sum_sub_le
     (hind : iIndepFun (fun i ω ↦ (X i ω, Y i ω)) P) (hX : ∀ i, AEMeasurable (X i) P)
     (hY : ∀ i, AEMeasurable (Y i) P) {ε : ℝ} (hε : ∀ i, P.real {ω | X i ω ≠ Y i ω} ≤ ε) (k : ℕ) :
     |P.real {ω | ∀ s < k, s < 1 + ∑ i ∈ range s, X i ω} -
         P.real {ω | ∀ s < k, s < 1 + ∑ i ∈ range s, Y i ω}| ≤
       ε * ∑ s ∈ Ico 1 k, P.real {ω | ∀ r < s, r < 1 + ∑ i ∈ range r, Y i ω} := by
+  have := hind.isProbabilityMeasure
   have hε0 : 0 ≤ ε := measureReal_nonneg.trans (hε 0)
   have hnull {Z : ℕ → Ω → ℕ} (hZ : ∀ i, AEMeasurable (Z i) P) :
       NullMeasurableSet {ω | ∀ s < k, s < 1 + ∑ i ∈ range s, Z i ω} P :=
@@ -224,7 +215,8 @@ theorem abs_infinitePi_real_forall_lt_one_add_sum_sub_le {ν ν' : Measure ℕ}
 `1 + x₀ + ⋯ + x_{s-1} - s` of the coordinates stays positive before time `k` differ by at most
 `n p²` times the sum over `1 ≤ s < k` of the probability for `Po(n p)` that the walk stays positive
 before time `s`. -/
-theorem abs_infinitePi_binomial_real_sub_poissonMeasure_real_le (n : ℕ) (p : I) (k : ℕ) :
+theorem abs_infinitePi_binomial_real_forall_lt_one_add_sum_sub_poissonMeasure_le (n : ℕ) (p : I)
+    (k : ℕ) :
     |(Measure.infinitePi fun _ : ℕ ↦ binomial n p).real
           {x | ∀ s < k, s < 1 + ∑ i ∈ range s, x i} -
         (Measure.infinitePi fun _ : ℕ ↦ poissonMeasure (n * unitInterval.toNNReal p)).real
