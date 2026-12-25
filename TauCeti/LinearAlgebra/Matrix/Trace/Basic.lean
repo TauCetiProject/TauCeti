@@ -303,7 +303,7 @@ theorem trace_mul_mul_one_sub_mul_eq_zero {R : Type*} [CommRing R] [DecidableEq 
 
 /-- **Nonzero trace-zero matrices.** Over a nontrivial semiring there is a nonzero trace-zero
 `n × n` matrix exactly when `n` has two distinct elements. -/
-theorem nontrivial_ker_traceLinearMap_iff [Nontrivial R] :
+theorem nontrivial_ker_traceLinearMap_iff {R : Type*} [Semiring R] [Nontrivial R] :
     Nontrivial (LinearMap.ker (traceLinearMap n R R)) ↔ Nontrivial n := by
   classical
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩

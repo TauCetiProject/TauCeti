@@ -285,11 +285,12 @@ theorem IsUnramifiedAt.exists_apply_eq_conj (h : ρ.IsUnramifiedAt v)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
     (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
-    ∃ τ, ρ Φ' = ρ (τ * Φ * τ⁻¹) :=
+    ∃ τ, ρ Φ' = ρ (τ * Φ * τ⁻¹) := by
   have := hQ.isPrime
   have := hQ'.isPrime
-  GaloisRep.exists_apply_eq_conj_of_inertiaGroup_le_ker (φ := ρ.toRepresentation) hQv hQ'v
-    (h Q' hQ' hQ'v) hΦ hΦ'
+  simpa only [coe_toRepresentation] using
+    GaloisRep.exists_apply_eq_conj_of_inertiaGroup_le_ker (φ := ρ.toRepresentation) hQv hQ'v
+      (h Q' hQ' hQ'v) hΦ hΦ'
 
 end Predicates
 

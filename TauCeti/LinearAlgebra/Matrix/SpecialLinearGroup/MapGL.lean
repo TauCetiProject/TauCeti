@@ -28,6 +28,8 @@ conjugate to `SL(2, 𝔽_p)` over an algebraic closure of `k`.
 
 * `Matrix.SpecialLinearGroup.exists_innerAut_map_eq_of_range_mapGL_le`: if the conjugated image
   contains that of `SL(n, R)`, every matrix of `SL(n, R)` is of the form `Q f(ρ g) Q⁻¹` over `S`.
+  For `n = 2` this applies to `[[1, 1], [0, 1]]` and its transpose
+  (`Matrix.SpecialLinearGroup.exists_innerAut_map_eq_unipotent_of_range_mapGL_le`).
 * `TauCeti.natCard_range_eq_of_range_eq_range_mapGL`: if the two images are equal and
   `R → S` and `f` are injective, the image of `ρ` has the order of `SL(n, R)`.
 * `TauCeti.exists_mem_ker_apply_eq_of_range_eq_range_mapGL`: if the two images are equal, `f` is
@@ -59,8 +61,22 @@ theorem exists_innerAut_map_eq_of_range_mapGL_le {k G : Type*} [CommRing k] [Gro
     ∃ g, GeneralLinearGroup.innerAut Q ((ρ g : Matrix n n k).map f) =
       (s : Matrix n n R).map (algebraMap R S) := by
   obtain ⟨g, hg⟩ := hρ ⟨s, rfl⟩
-  refine ⟨g, Eq.trans ?_ ((congrArg Units.val hg).trans (mapGL_coe_matrix s))⟩
-  simp [GeneralLinearGroup.innerAut_apply]
+  exact ⟨g, (GeneralLinearGroup.coe_conj_comp_map_comp_apply ρ f Q g).symm.trans
+    ((congrArg Units.val hg).trans (mapGL_coe_matrix s))⟩
+
+/-- If the image of `ρ`, after `f` and conjugation by `Q`, contains that of `SL(2, R)`, then
+`[[1, 1], [0, 1]]` and its transpose `[[1, 0], [1, 1]]` are of the form `Q f(ρ g) Q⁻¹` over `S`. -/
+theorem exists_innerAut_map_eq_unipotent_of_range_mapGL_le {k G : Type*} [CommRing k] [Group G]
+    {ρ : G →* GL (Fin 2) k} {f : k →+* S} {Q : GL (Fin 2) S}
+    (hρ : (mapGL S : SpecialLinearGroup (Fin 2) R →* GL (Fin 2) S).range ≤
+      ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range) :
+    (∃ u, GeneralLinearGroup.innerAut Q ((ρ u : Matrix (Fin 2) (Fin 2) k).map f) =
+      !![1, 1; 0, 1]) ∧
+    ∃ v, GeneralLinearGroup.innerAut Q ((ρ v : Matrix (Fin 2) (Fin 2) k).map f) =
+      !![1, 0; 1, 1] := by
+  obtain ⟨u, hu⟩ := exists_innerAut_map_eq_of_range_mapGL_le hρ ⟨!![1, 1; 0, 1], by simp⟩
+  obtain ⟨v, hv⟩ := exists_innerAut_map_eq_of_range_mapGL_le hρ ⟨!![1, 0; 1, 1], by simp⟩
+  exact ⟨⟨u, hu.trans (by simp [← Matrix.ext_iff])⟩, v, hv.trans (by simp [← Matrix.ext_iff])⟩
 
 end Matrix.SpecialLinearGroup
 
@@ -101,37 +117,43 @@ theorem exists_mem_ker_apply_eq_of_range_eq_range_mapGL {n R S k G C : Type*} [F
 
 open Polynomial in
 /-- **An image containing a conjugate of `SL(2, 𝔽_p)` has an element with eigenvalues `2` and
-`1 / 2`.** If `p ≥ 5`, `f : k →+* K` is a homomorphism of fields into an `𝔽_p`-algebra and the image
-of `ρ`, after `f` and conjugation by `Q`, contains that of `SL(2, 𝔽_p)`, then some `ρ g` has
-characteristic polynomial `(X - 2) (X - 2⁻¹)`, and `2⁻¹ ≠ 2` in `k`. -/
-theorem exists_charpoly_apply_eq_of_range_mapGL_le {k K G : Type*} [Field k] [Field K] [Group G]
-    {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : 5 ≤ p) {ρ : G →* GL (Fin 2) k}
+`1 / 2`.** If `p ≥ 5`, `f : k →+* K` is a homomorphism from a field to a nontrivial commutative
+`𝔽_p`-algebra and the image of `ρ`, after `f` and conjugation by `Q`, contains that of
+`SL(2, 𝔽_p)`, then some `ρ g` has characteristic polynomial `(X - 2) (X - 2⁻¹)`, and `2⁻¹ ≠ 2` in
+`k`. -/
+theorem exists_charpoly_apply_eq_of_range_mapGL_le {k K G : Type*} [Field k] [CommRing K]
+    [Nontrivial K] [Group G] {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : 5 ≤ p) {ρ : G →* GL (Fin 2) k}
     (f : k →+* K) (Q : GL (Fin 2) K)
     (hρ : (mapGL K : SpecialLinearGroup (Fin 2) (ZMod p) →* GL (Fin 2) K).range ≤
       ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range) :
     (2⁻¹ : k) ≠ 2 ∧
       ∃ g, (ρ g : Matrix (Fin 2) (Fin 2) k).charpoly = (X - C 2) * (X - C 2⁻¹) := by
   have : CharP K p := charP_of_injective_algebraMap (algebraMap (ZMod p) K).injective p
+  have : CharP k p := (f.charP_iff f.injective p).2 inferInstance
   have h2 : (2 : ZMod p) ≠ 0 := by
     exact_mod_cast CharP.cast_ne_zero_of_ne_of_prime (ZMod p) Nat.prime_two (by omega : p ≠ 2)
+  have h2k : (2 : k) ≠ 0 := by
+    exact_mod_cast CharP.cast_ne_zero_of_ne_of_prime k Nat.prime_two (by omega : p ≠ 2)
   refine ⟨fun h ↦ ?_, ?_⟩
-  · -- `2⁻¹ = 2` would give `3 = 0` in `K`.
-    have h' : (f 2)⁻¹ = f 2 := by rw [← map_inv₀, h]
-    rw [map_ofNat] at h'
-    have h4 := mul_inv_cancel₀ (show (2 : K) ≠ 0 by
-      exact_mod_cast CharP.cast_ne_zero_of_ne_of_prime K Nat.prime_two (by omega : p ≠ 2))
-    rw [h'] at h4
-    exact CharP.cast_ne_zero_of_ne_of_prime K Nat.prime_three (by omega : p ≠ 3)
+  · -- `2⁻¹ = 2` would give `3 = 0` in `k`.
+    have h4 := mul_inv_cancel₀ h2k
+    rw [h] at h4
+    exact CharP.cast_ne_zero_of_ne_of_prime k Nat.prime_three (by omega : p ≠ 3)
       (by push_cast; linear_combination h4)
+  -- The inverses of `2` in `k` and in `𝔽_p` have the same image in `K`.
+  have hinv : algebraMap (ZMod p) K 2⁻¹ = f 2⁻¹ :=
+    left_inv_eq_right_inv (a := 2)
+      (by rw [← map_ofNat (algebraMap (ZMod p) K), ← map_mul, inv_mul_cancel₀ h2, map_one])
+      (by rw [← map_ofNat f, ← map_mul, mul_inv_cancel₀ h2k, map_one])
   obtain ⟨g, hg⟩ := exists_innerAut_map_eq_of_range_mapGL_le hρ
     ⟨!![2, 0; 0, 2⁻¹], by simp [Matrix.det_fin_two, h2]⟩
   refine ⟨g, Polynomial.map_injective f f.injective ?_⟩
   have hdiag : (Q : Matrix (Fin 2) (Fin 2) K) * (ρ g : Matrix (Fin 2) (Fin 2) k).map f *
-      (Q : Matrix (Fin 2) (Fin 2) K)⁻¹ = Matrix.diagonal ![2, 2⁻¹] := by
+      (Q : Matrix (Fin 2) (Fin 2) K)⁻¹ = Matrix.diagonal ![2, f 2⁻¹] := by
     rw [GeneralLinearGroup.innerAut_apply, Matrix.coe_units_inv] at hg
     rw [hg]
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [map_ofNat]
+    fin_cases i <;> fin_cases j <;> simp [map_ofNat, ← hinv]
   have hchar := congrArg Matrix.charpoly hdiag
   rw [Matrix.charpoly_units_conj, Matrix.charpoly_map, Matrix.charpoly_diagonal] at hchar
   simpa [Fin.prod_univ_two, map_ofNat] using hchar
