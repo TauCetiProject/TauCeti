@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.PowerSeries.Jet
 public import TauCeti.RingTheory.QCalculus.Series
 import TauCeti.RingTheory.PowerSeries.CoeffProd
@@ -57,6 +58,8 @@ The positive tail is also the specialization `Q ↦ X`, `T ↦ a X` of the integ
 * `TauCeti.map_formalQPochhammerTail`, `TauCeti.map_formalQPochhammer`: both products commute with
   coefficientwise ring homomorphisms.
 * `TauCeti.formalQPochhammerTail_one`: `∏_{j ≥ 1} (1 - X ^ j)` is Mathlib's pentagonal series.
+* `TauCeti.formalQPochhammerTail_mul_formalQPochhammerTail_neg`: the tails at `a` and `-a` multiply
+  to the tail at `a ^ 2` in `X ^ 2`.
 * `TauCeti.coeff_formalQPochhammerTail_eq_sum_coeff_integralQPochhammer`: the positive tail is the
   specialization of the integral infinite product.
 
@@ -169,6 +172,29 @@ theorem formalQPochhammerTail_one : formalQPochhammerTail (1 : R) = pentagonalSe
     (coeff_prod_one_sub_X_pow_eventually_eq R d)).exists
   rw [← hs, ← hs']
   simp
+
+/-- The positive tails at `a` and at `-a` multiply to the positive tail at `a ^ 2` with `X`
+replaced by `X ^ 2`:
+`∏_{j ≥ 1} (1 - a X ^ j) · ∏_{j ≥ 1} (1 + a X ^ j) = ∏_{j ≥ 1} (1 - a ^ 2 X ^ (2 j))`. -/
+theorem formalQPochhammerTail_mul_formalQPochhammerTail_neg (a : R) :
+    formalQPochhammerTail a * formalQPochhammerTail (-a) =
+      expand 2 two_ne_zero (formalQPochhammerTail (a ^ 2)) := by
+  let : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  refine ((hasProd_formalQPochhammerTail a).mul (hasProd_formalQPochhammerTail (-a))).unique ?_
+  -- Factorwise, `(1 - a X ^ j) (1 + a X ^ j)` is the expansion of `1 - a ^ 2 X ^ j`.
+  have hfac (j : ℕ) : (1 - C a * X ^ (j + 1)) * (1 - C (-a) * X ^ (j + 1)) =
+      expand 2 two_ne_zero (1 - C (a ^ 2) * X ^ (j + 1) : R⟦X⟧) := by
+    simp only [map_sub, map_one, map_mul, expand_C, map_pow, expand_X, map_neg, ← pow_mul]
+    ring
+  simp_rw [hfac]
+  have h := hasProd_formalQPochhammerTail (a ^ 2)
+  rw [HasProd, tendsto_iff_coeff_tendsto] at h ⊢
+  intro d
+  simp_rw [← map_prod, coeff_expand]
+  split_ifs
+  · exact h (d / 2)
+  · exact tendsto_const_nhds
 
 /-- The `D`-jet of Euler's pentagonal series agrees with the jet of the length-`D` self
 q-Pochhammer product at `X`. -/
