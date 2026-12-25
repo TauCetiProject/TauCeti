@@ -202,9 +202,8 @@ end TopologicalSpace
 theorem completeSpace [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R]
     [IsSousperfectoid p R] : CompleteSpace R := by
   obtain ⟨F⟩ := nonempty_perfectoidFrame (p := p) (R := R)
-  have hι := AddMonoidHom.isUniformInducing_of_isInducing F.isClosedEmbedding_ι.isInducing
-  exact (completeSpace_iff_isComplete_range hι).mpr
-    F.isClosedEmbedding_ι.isClosed_range.isComplete
+  exact .of_comp_eq_id F.σ F.ι (funext F.σ_ι) F.continuous_σ
+    (uniformContinuous_addMonoidHom_of_continuous F.continuous_ι)
 
 /-- Sousperfectoid rings are Hausdorff, and complete for the uniform structure of their additive
 topological group. -/
