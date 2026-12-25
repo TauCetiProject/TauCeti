@@ -153,6 +153,22 @@ theorem measurable (hW : IsIsonormal W P) (hp : p ∈ elementaryWalsh ℱ t₀ W
   | add p q _ _ hp hq => exact hp.add hq
   | smul c p _ hp => exact hp.const_smul c
 
+/-- The elementary integral up to the time `t` is known at the time `t`. -/
+theorem measurable_filtration (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+    (hp : p ∈ elementaryWalsh ℱ t₀ W) (t : ℝ≥0) : Measurable[ℱ t] (p.2 t) := by
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' hr a _ ha A hA hνA =>
+    simp only [martingaleMeasure_eq_cylindricalWiener]
+    rcases le_total r t with hrt | htr
+    · have hM (s : ℝ≥0) : Measurable[ℱ t] (cylindricalWiener W t₀ (min s t)
+          (indicatorConstLp 2 hA hνA 1)) :=
+        (hW.adapted_cylindricalWiener _ (min s t)).mono (ℱ.mono (min_le_right s t)) le_rfl
+      exact (ha.mono (ℱ.mono hrt) le_rfl).mul ((hM r').sub (hM r))
+    · simp [min_eq_right htr, min_eq_right (htr.trans hr)]
+  | zero => exact measurable_const
+  | add p q _ _ hp hq => exact hp.add hq
+  | smul c p _ hp => exact hp.const_smul c
+
 /-- The increment of `f` over `(r, r']`, restricted to `(u, v]`. -/
 private theorem sub_min_sub_sub_min (f : ℝ≥0 → ℝ) {r r' u v : ℝ≥0} (hr : r ≤ r') (huv : u ≤ v)
     (t : ℝ≥0) :
@@ -420,7 +436,7 @@ theorem fieldEnergy_lt_top [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t₀ W) 
   obtain ⟨K, hK⟩ := exists_lintegral_section_le hp
   refine (fieldEnergy_le_add_mul ((isPredictableField hp).measurable_section ω) (hK · ω)
     (zero_le (a := T))).trans_lt ?_
-  simp [fieldEnergy_def, ENNReal.mul_lt_top]
+  simp [ENNReal.mul_lt_top]
 
 /-- **Cutting off on a grid.** The elementary integrand is switched off at the first grid point
 `j κ` at which its energy exceeds `δ`. Up to the time `k κ` this gives an elementary integral `q`,

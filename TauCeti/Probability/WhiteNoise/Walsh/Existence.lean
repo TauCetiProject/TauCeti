@@ -165,10 +165,10 @@ theorem exists_seq_tendsto_lintegral_fieldEnergy_sub [IsFiniteMeasure P] [SigmaF
     ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun n ↦ (hpg n).le⟩
 
 /-- **Existence.** A predictable field whose energy up to `T` is almost surely finite has a Walsh
-integral up to `T`. -/
+integral up to `T` that is known at the time `T`. -/
 theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hg : IsPredictableField ℱ g) (hfin : ∀ᵐ ω ∂P, fieldEnergy ν g T ω < ∞) :
-    ∃ I : Ω → ℝ, StronglyMeasurable I ∧ IsWalshIntegral ℱ t₀ W P T g I := by
+    ∃ I : Ω → ℝ, StronglyMeasurable[ℱ T] I ∧ IsWalshIntegral ℱ t₀ W P T g I := by
   have := hW.isProbabilityMeasure
   have hr (n : ℕ) : 0 < ((n : ℝ≥0∞))⁻¹ := by simp
   have hcut (n : ℕ) : ∫⁻ ω, fieldEnergy ν (fieldEnergyCutoff ν n g) T ω ∂P ≠ ∞ :=
@@ -189,7 +189,7 @@ theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
       (hg.fieldEnergyCutoff n)).sub .zero).measurable)
       (hg.tendstoInFieldEnergy_fieldEnergyCutoff hfin)
   -- the integrals are Cauchy in probability
-  obtain ⟨I, hI, hlim⟩ := exists_tendstoInMeasure_restrict_of_cauchy (μ := P)
+  obtain ⟨I, -, hlim⟩ := exists_tendstoInMeasure_restrict_of_cauchy (μ := P)
     (u := fun n ↦ (p n).2 T)
     (fun n ↦ (elementaryWalsh.measurable hW.toIsIsonormal (hp n) T).aestronglyMeasurable)
     fun A _ _ ε hε ↦ by
@@ -201,8 +201,10 @@ theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h
         (fun _ ↦ zero_le) fun n ↦ ?_
       simpa [dist_eq_norm] using Measure.restrict_apply_le A _
-  exact ⟨I, hI, isWalshIntegral_iff.2 ⟨hg, p, hp, hpg', by
-    simpa using hlim univ .univ (measure_lt_top P _)⟩⟩
+  have hI : IsWalshIntegral ℱ t₀ W P T g I := isWalshIntegral_iff.2 ⟨hg, p, hp, hpg', by
+    simpa using hlim univ .univ (measure_lt_top P _)⟩
+  obtain ⟨J, hJ, hIJ⟩ := hI.aestronglyMeasurable_filtration hW
+  exact ⟨J, hJ, hI.congr hg (.of_forall fun _ ↦ .of_forall fun _ ↦ rfl) hIJ⟩
 
 /-- A field has a Walsh integral up to `T` exactly when it is predictable and its energy up to `T`
 is almost surely finite. -/
@@ -214,10 +216,11 @@ theorem exists_isWalshIntegral_iff [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise 
 
 namespace IsWalshIntegral
 
-/-- A field with a Walsh integral up to `T` has one up to every earlier time. -/
+/-- A field with a Walsh integral up to `T` has one up to every earlier time `S`, which is known at
+the time `S`. -/
 theorem exists_of_le [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {S : ℝ≥0} (hS : S ≤ T) :
-    ∃ J : Ω → ℝ, StronglyMeasurable J ∧ IsWalshIntegral ℱ t₀ W P S g J :=
+    ∃ J : Ω → ℝ, StronglyMeasurable[ℱ S] J ∧ IsWalshIntegral ℱ t₀ W P S g J :=
   exists_isWalshIntegral hW hI.isPredictableField
     (hI.ae_fieldEnergy_lt_top.mono fun ω hω ↦ (monotone_fieldEnergy ν g ω hS).trans_lt hω)
 

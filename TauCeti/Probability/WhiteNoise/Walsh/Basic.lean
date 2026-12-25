@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.WhiteNoise.Walsh.Elementary
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # The Walsh integral: definition, uniqueness and linearity
@@ -29,6 +31,8 @@ null event. Times are counted from the initial time `t₀` of the noise.
 ## Main results
 
 * `TauCeti.IsWalshIntegral.ae_fieldEnergy_lt_top`: the integrand has almost surely finite energy.
+* `TauCeti.IsWalshIntegral.aestronglyMeasurable_filtration`: the integral up to `T` is known at the
+  time `T`.
 * `TauCeti.IsWalshIntegral.measure_le_abs_le`: the energy estimate
   `P(ε ≤ |I|) ≤ δ / ε² + P(δ < ∫_(0,T] ∫_E g(s, y)² ν(dy) ds)`.
 * `TauCeti.IsWalshIntegral.ae_eq`: the integral is unique up to a null event.
@@ -38,7 +42,9 @@ null event. Times are counted from the initial time `t₀` of the noise.
 * `TauCeti.IsWalshIntegral.indicator_mul`: restriction to a time interval `(u, v]`, with a factor
   known at the time `u`.
 * `TauCeti.IsWalshIntegral.mul_of_forall_eq_zero`: a factor known at the time `r` may be taken out
-  of the integral of a field that vanishes up to `r`.
+  of the integral of a field that vanishes up to `r`, and
+  `TauCeti.IsWalshIntegral.mul_of_measurable_zero`: a factor known at the time zero may always be
+  taken out.
 
 ## References
 
@@ -129,6 +135,15 @@ theorem aestronglyMeasurable (hI : IsWalshIntegral ℱ t₀ W P T g I) (hW : IsI
   obtain ⟨-, p, hp, -, h⟩ := hI
   exact h.aestronglyMeasurable fun n ↦ (elementaryWalsh.measurable hW (hp n) T).aestronglyMeasurable
 
+/-- The Walsh integral up to `T` is known at the time `T`, up to a null event. -/
+theorem aestronglyMeasurable_filtration (hI : IsWalshIntegral ℱ t₀ W P T g I)
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) : AEStronglyMeasurable[ℱ T] I P := by
+  obtain ⟨-, p, hp, -, h⟩ := hI
+  obtain ⟨ns, -, hns⟩ := h.exists_seq_tendsto_ae
+  have hm (n : ℕ) := elementaryWalsh.measurable_filtration hW (hp (ns n)) T
+  exact MeasureTheory.aestronglyMeasurable_of_tendsto_ae'
+    (fun n ↦ (hm n).stronglyMeasurable.aestronglyMeasurable) hns
+
 /-- The integrand of a Walsh integral may be replaced by a predictable field that agrees with it at
 almost all times and points, for almost every sample point, and the integral may be changed on a
 null event. -/
@@ -146,6 +161,10 @@ theorem congr (hI : IsWalshIntegral ℱ t₀ W P T g I) (hh : IsPredictableField
 /-- The Walsh integral of zero is zero. -/
 protected theorem zero : IsWalshIntegral ℱ t₀ W P T 0 0 :=
   isWalshIntegral_of_mem (zero_mem (elementaryWalsh ℱ t₀ W)) T
+
+/-- The Walsh integral of a predictable field up to the time zero is zero. -/
+theorem zero_horizon (hg : IsPredictableField ℱ g) : IsWalshIntegral ℱ t₀ W P 0 g 0 :=
+  IsWalshIntegral.zero.congr hg (.of_forall fun _ ↦ by simp) .rfl
 
 /-- The Walsh integral is additive in the integrand. -/
 protected theorem add (hI : IsWalshIntegral ℱ t₀ W P T g I)
@@ -265,8 +284,7 @@ private theorem exists_elementary_seq {G : ℕ → ℝ≥0 → E → Ω → ℝ}
       TendstoInMeasure P (fun n ↦ (q n).2 T - K n) atTop 0 := by
   have hr (n : ℕ) : 0 < ((n : ℝ≥0∞) + 1)⁻¹ := by simp
   have hr₀ : Tendsto (fun n : ℕ ↦ ((n : ℝ≥0∞) + 1)⁻¹) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using
-      ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
+    simpa using ENNReal.tendsto_inv_natCast_add_nhds_zero 1
   have hex (n : ℕ) : ∃ q ∈ elementaryWalsh ℱ t₀ W,
       P {ω | ((n : ℝ≥0∞) + 1)⁻¹ ≤ fieldEnergy ν (q.1 - G n) T ω} ≤ ((n : ℝ≥0∞) + 1)⁻¹ ∧
       P {ω | ((n : ℝ≥0∞) + 1)⁻¹ ≤ edist (q.2 T ω) (K n ω)} ≤ ((n : ℝ≥0∞) + 1)⁻¹ := by
@@ -276,7 +294,7 @@ private theorem exists_elementary_seq {G : ℕ → ℝ≥0 → E → Ω → ℝ}
       ((hpK _ (hr n)).eventually_le_const (hr n))).exists
     exact ⟨p m, hp m, hm₁, hm₂⟩
   choose q hq hqG hqK using hex
-  refine ⟨q, hq, ?_, fun ε hε ↦ ?_⟩
+  refine ⟨q, hq, ?_, tendstoInMeasure_of_tendsto_measure_rate_lt_edist hr₀ ?_⟩
   · have h₀ : TendstoInFieldEnergy P ν T (fun n ↦ (q n).1 - G n) atTop 0 := by
       refine tendstoInFieldEnergy_iff.2 fun ε hε ↦ ?_
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hr₀
@@ -286,11 +304,10 @@ private theorem exists_elementary_seq {G : ℕ → ℝ≥0 → E → Ω → ℝ}
       exact (measure_mono fun ω hω ↦ hn.trans hω).trans (hqG n)
     simpa using h₀.add (fun n ↦ (((elementaryWalsh.isPredictableField (hq n)).sub
       (hK n).1).sub .zero).measurable) hG
-  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hr₀
-      (.of_forall fun _ ↦ zero_le) ?_
-    filter_upwards [hr₀.eventually_le_const hε] with n hn
-    refine (measure_mono fun ω hω ↦ hn.trans ?_).trans (hqK n)
-    simpa [eDist_eq_eNorm_sub] using hω
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hr₀ (fun _ ↦ zero_le)
+      fun n ↦ (measure_mono fun ω hω ↦ ?_).trans (hqK n)
+    rw [mem_ofPred_eq, Pi.zero_apply, edist_zero_right, Pi.sub_apply, ← eDist_eq_eNorm_sub] at hω
+    exact hω.le
 
 /-- **Closedness.** If the integrands converge in energy to a predictable field and their Walsh
 integrals converge, both in probability, then the limit of the integrals is the integral of the
@@ -383,6 +400,19 @@ theorem mul_of_forall_eq_zero [SFinite ν] {r : ℝ≥0} (hI : IsWalshIntegral �
       simp [hg _ _ _ (hz.2.trans hr)]
     · filter_upwards [hI.ae_eq (h₀ T hr) hW] with ω hω
       simp [hω]
+
+/-- **Factors known at the initial time.** If `F` is known at the time zero, then `F` may be taken
+out of the Walsh integral of `F g`. -/
+theorem mul_of_measurable_zero [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {F : Ω → ℝ} (hF : Measurable[ℱ 0] F) :
+    IsWalshIntegral ℱ t₀ W P T (fun s y ω ↦ F ω * g s y ω) (F * I) := by
+  have hpred := (IsPredictableField.of_isStronglyPredictable (E := E)
+    (isStronglyPredictable_const_bot (ℱ := ℱ) (ξ := F) (by
+      simpa only [bot_eq_zero] using hF.stronglyMeasurable))).mul hI.isPredictableField
+  refine (hI.indicator_mul (zero_horizon hI.isPredictableField) hW zero_le le_rfl hF).congr hpred
+    (.of_forall fun ω ↦ ?_) (by simp)
+  filter_upwards [Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz
+  simp [hz.1, hz.2]
 
 end IsWalshIntegral
 

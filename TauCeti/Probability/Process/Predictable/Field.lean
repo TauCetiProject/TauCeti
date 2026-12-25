@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.Predictable.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Process.AccumulatedEnergy
@@ -197,6 +198,12 @@ theorem fieldEnergy_sub_le_two_mul {T : ℝ≥0} {ω : Ω}
     (g := fun z ↦ h z.1 z.2 ω) (h := 0)
     (by simpa only [Pi.zero_apply, sub_zero] using (hg.eNorm.pow_const 2).aemeasurable)
 
+/-- There is no energy up to the time zero. -/
+@[simp]
+theorem fieldEnergy_zero_horizon (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (ω : Ω) :
+    fieldEnergy ν g 0 ω = 0 := by
+  simp [fieldEnergy_def]
+
 /-- A constant factor `c` multiplies the energy by `c²`. -/
 theorem fieldEnergy_const_smul (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (c : ℝ) (T : ℝ≥0) (ω : Ω) :
     fieldEnergy ν (c • g) T ω = ‖c‖ₑ ^ 2 * fieldEnergy ν g T ω := by
@@ -283,8 +290,8 @@ theorem fieldEnergy_add_setLIntegral_prod (g : ℝ≥0 → E → Ω → ℝ) {u 
     ((Ioc_disjoint_Ioc_of_le le_rfl).set_prod_left _ _), ← union_prod,
     Ioc_union_Ioc_eq_Ioc zero_le huv]
 
-/-- If the sections of a field at fixed times have squared `L²(ν)` norm at most `K`, its energy grows
-at most at the rate `K`. -/
+/-- If the sections of a field at fixed times have squared `L²(ν)` norm at most `K`, its energy
+grows at most at the rate `K`. -/
 theorem fieldEnergy_le_add_mul {ω : Ω} (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) {K : ℝ≥0∞}
     (hK : ∀ s, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ≤ K) {u v : ℝ≥0} (huv : u ≤ v) :
     fieldEnergy ν g v ω ≤ fieldEnergy ν g u ω + K * (v - u : ℝ≥0) := by
@@ -321,9 +328,8 @@ theorem memLp_two_iff_lintegral_fieldEnergy_ne_top
     (P : Measure Ω) [SFinite P] (T : ℝ≥0) :
     MemLp (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2) 2
       (((Probability.timeMeasure T).prod P).prod ν) ↔ ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞ := by
-  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, ← eLpNorm_two_sq_eq_lintegral_fieldEnergy hg,
-    lt_top_iff_ne_top, ne_eq, ne_eq, ENNReal.pow_eq_top_iff]
-  simp
+  rw [hg.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top, lintegral_fieldEnergy hg,
+    lt_top_iff_ne_top]
 
 /-- The energy of a predictable field is a predictable process in the horizon. -/
 theorem IsPredictableField.measurable_uncurry_fieldEnergy (hg : IsPredictableField ℱ g) :
