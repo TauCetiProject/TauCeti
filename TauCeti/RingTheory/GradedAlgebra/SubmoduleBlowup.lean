@@ -399,7 +399,7 @@ private theorem awayToLocalization_mk_eq_iff (hS : (S : Set B) ⊆ F) {n : ℕ}
     awayToLocalization C L hS (Away.mk _ (monomialProd_mem_gradedRing C hS) n x hx) = z ↔
       algebraMap B L (∏ g ∈ S, g) ^ n * z =
         algebraMap B L ((x : Polynomial B).coeff (n • #S)) := by
-  rw [coeffSubalgebra.awayLift_mk_eq_iff, mul_comm, coe_monomialProd, coeff_monomial_same]
+  rw [coeffSubalgebra.awayLift_mk_eq_iff, coe_monomialProd, coeff_monomial_same, mul_comm z]
 
 private theorem pow_mul_awayToLocalization_mk (hS : (S : Set B) ⊆ F) {n : ℕ}
     {x : coeffSubalgebra fun n ↦ Submodule.span C F ^ n} (hx : x ∈ gradedRing C F (n • #S)) :
@@ -429,7 +429,7 @@ private theorem range_awayToLocalization (hS : (S : Set B) ⊆ F) :
   · intro y hy
     obtain ⟨n, b, hb, hyb⟩ := (coeffSubalgebra.mem_range_awayLift_iff _ _).mp hy
     obtain ⟨z, hz, hzb⟩ := exists_mem_prod_pow_mul_eq (L := L) (by rwa [smul_eq_mul] at hb)
-    rw [coe_monomialProd, coeff_monomial_same, ← hzb, mul_comm] at hyb
+    rw [coe_monomialProd, coeff_monomial_same, ← hzb, mul_comm y] at hyb
     rwa [((IsLocalization.Away.algebraMap_isUnit (∏ g ∈ S, g)).pow n).mul_left_cancel hyb]
   · exact ⟨_, awayToLocalization_mk_monomialDegreeOne_mul hS hf hf' hz⟩
 

@@ -421,6 +421,9 @@ abbrev restrictSections {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V) :
     PreimageSections P hI U →+* PreimageSections P hI V :=
   (((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ)).map i).hom.val
 
+-- The next three lemmas apply functoriality and naturality to an element. Their terms match the
+-- statements because a composite of morphisms of topological rings is by definition the composite of
+-- the underlying functions.
 /-- Restricting functions twice is restricting them once. -/
 theorem restrictSections_restrictSections {U V W : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V) (j : V ⟶ W)
     (s : PreimageSections P hI U) :
@@ -450,10 +453,11 @@ def fixedSectionsEquiv (U : (Opens (spaX hI))ᵒᵖ) :
   RingEquiv.ofBijective
     ((((spaXPresheafι P hI).app U).hom.val : _ →+* PreimageSections P hI U).codRestrict
       (AlgHom.equalizer (frobeniusSections P hI U) (AlgHom.id ℤ _))
-      fun s ↦ (range_spaXPresheafι_app P hI U).subset ⟨s, rfl⟩)
+      fun s ↦ (AlgHom.mem_equalizer _ _ _).mpr ((range_spaXPresheafι_app P hI U).subset ⟨s, rfl⟩))
     ⟨fun _ _ h ↦ (isClosedEmbedding_spaXPresheafι_app P hI U).injective (congrArg Subtype.val h),
       fun s ↦ by
-        obtain ⟨t, ht⟩ := (range_spaXPresheafι_app P hI U).superset s.property
+        obtain ⟨t, ht⟩ := (range_spaXPresheafι_app P hI U).superset
+          ((AlgHom.mem_equalizer _ _ _).mp s.property)
         exact ⟨t, Subtype.ext ht⟩⟩
 
 @[simp]

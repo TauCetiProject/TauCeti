@@ -67,6 +67,13 @@ noncomputable def awayLift (hf : f ∈ grade M d)
   commutes' r := by
     simp [HomogeneousLocalization.algebraMap_eq_comp, ← HomogeneousLocalization.algebraMap_eq]
 
+private theorem awayLift_apply (hf : f ∈ grade M d)
+    (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d))) (z : Away (grade M) f) :
+    awayLift hf hu z = Away.lift (grade M)
+      ((IsScalarTower.toAlgHom R B L).comp (evalOne M)).toRingHom (f := f)
+      (by rwa [algebraMap_evalOne hf]) z := by
+  rw [awayLift, AlgHom.coe_mk]
+
 /-- The value `y` of `TauCeti.coeffSubalgebra.awayLift` at `b Xⁿᵈ / (f Xᵈ)ⁿ` is characterized by
 `y fⁿ = b`. -/
 theorem awayLift_mk_eq_iff (hf : f ∈ grade M d)
@@ -74,7 +81,7 @@ theorem awayLift_mk_eq_iff (hf : f ∈ grade M d)
     (hx : x ∈ grade M (n • d)) {y : L} :
     awayLift hf hu (Away.mk _ hf n x hx) = y ↔
       y * algebraMap B L ((f : B[X]).coeff d) ^ n = algebraMap B L ((x : B[X]).coeff (n • d)) := by
-  rw [awayLift, AlgHom.coe_mk, Away.lift_mk, algebraMap_evalOne hx, Units.mul_inv_eq_iff_eq_mul,
+  rw [awayLift_apply, Away.lift_mk, algebraMap_evalOne hx, Units.mul_inv_eq_iff_eq_mul,
     Units.val_pow_eq_pow_val, IsUnit.unit_spec, algebraMap_evalOne hf]
   exact eq_comm
 
@@ -124,19 +131,18 @@ theorem awayLift_awayMap {e m : ℕ} {g x : coeffSubalgebra M} (hf : f ∈ grade
     (hg : g ∈ grade M e) (hxm : x ∈ grade M m) (hx : x = f * g)
     (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
     (hux : IsUnit (algebraMap B L ((x : B[X]).coeff m))) (z : Away (grade M) f) :
-    awayLift hxm hux (awayMap (grade M) hg hx z) = awayLift hf hu z :=
-  RingHom.congr_fun (Away.lift_comp_awayMap _ hg hx _ _) z
+    awayLift hxm hux (awayMap (grade M) hg hx z) = awayLift hf hu z := by
+  rw [awayLift_apply, awayLift_apply, ← RingHom.comp_apply, Away.lift_comp_awayMap]
 
 /-- `TauCeti.coeffSubalgebra.awayLift` is compatible with homomorphisms `L → L'` of
 `B`-algebras. -/
 @[simp]
 theorem map_awayLift {L' : Type*} [CommRing L'] [Algebra B L'] [Algebra R L']
     [IsScalarTower R B L'] (ψ : L →ₐ[B] L') (hf : f ∈ grade M d)
-    (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
-    (hu' : IsUnit (algebraMap B L' ((f : B[X]).coeff d))) (z : Away (grade M) f) :
-    ψ (awayLift hf hu z) = awayLift hf hu' z := by
+    (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d))) (z : Away (grade M) f) :
+    ψ (awayLift hf hu z) = awayLift hf (by simpa only [ψ.commutes] using hu.map ψ) z := by
   obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ hf z
-  refine ((awayLift_mk_eq_iff hf hu' hx).mpr ?_).symm
+  refine ((awayLift_mk_eq_iff hf _ hx).mpr ?_).symm
   simpa only [map_mul, map_pow, ψ.commutes] using congrArg ψ (awayLift_mk_mul_pow hf hu hx)
 
 /-- `TauCeti.coeffSubalgebra.awayLift` is compatible with graded ring homomorphisms

@@ -83,29 +83,36 @@ theorem opensRange_eigenspaceRingChart
   simp only [eigenspaceRingChart_def, Scheme.Hom.opensRange_comp_of_isIso, Proj.opensRange_awayι]
 
 /-- **The overlaps of the charts.** Let `L = B[1/f]` and `L' = B[1/x]` for a product `x = f * g`
-of degree `d + e`. The chart of `x` is the composite of the chart of `f` with the morphism of
-spectra induced by a homomorphism `θ : L^{φ = 1} → L'^{φ = 1}` that restricts a homomorphism
-`ψ : L → L'` of `B`-algebras. -/
+of homogeneous elements, where `x` is homogeneous of degree `m > 0`. The chart of `x` is the
+composite of the chart of `f` with the morphism of spectra induced by a homomorphism
+`θ : L^{φ = 1} → L'^{φ = 1}` that restricts a homomorphism `ψ : L → L'` of `B`-algebras. As `m` is
+not required to be written as `d + e`, the same chart of `x` serves for both factors `f` and `g`. -/
 theorem SpecMap_eigenspaceRingChart {L' : Type u} [CommRing L'] [Algebra B L'] [Algebra E L']
-    [IsScalarTower E B L'] {φ'' : L' →ₐ[E] L'} {e : ℕ} {g x : φ.eigenspaceRing π}
-    [IsLocalization.Away ((x : B[X]).coeff (d + e)) L']
+    [IsScalarTower E B L'] {φ'' : L' →ₐ[E] L'} {e m : ℕ} {g x : φ.eigenspaceRing π}
+    [IsLocalization.Away ((x : B[X]).coeff m) L']
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hφ'' : ∀ b, φ'' (algebraMap B L' b) = algebraMap B L' (φ b)) (ψ : L →ₐ[B] L')
     (θ : AlgHom.equalizer φ' (AlgHom.id E L) →+* AlgHom.equalizer φ'' (AlgHom.id E L'))
     (hθ : ∀ y, (θ y : L') = ψ y)
     (hf : f ∈ φ.eigenspaceRingGrade π d) (hd : 0 < d) (hg : g ∈ φ.eigenspaceRingGrade π e)
-    (hx : x = f * g) :
+    (hxm : x ∈ φ.eigenspaceRingGrade π m) (hm : 0 < m) (hx : x = f * g) :
     Spec.map (CommRingCat.ofHom θ) ≫ eigenspaceRingChart hφ' hf hd =
-      eigenspaceRingChart hφ'' (hx ▸ SetLike.mul_mem_graded hf hg) (Nat.add_pos_left hd e) := by
-  rw [eigenspaceRingChart_def, eigenspaceRingChart_def,
+      eigenspaceRingChart hφ'' hxm hm := by
+  -- the inclusion of `D₊(x)` does not depend on whether `x` is regarded as an element of degree
+  -- `m` or of degree `d + e`
+  have hxde : x ∈ φ.eigenspaceRingGrade π (d + e) := hx ▸ SetLike.mul_mem_graded hf hg
+  have hι : Proj.awayι (φ.eigenspaceRingGrade π) x hxm hm =
+      Proj.awayι (φ.eigenspaceRingGrade π) x hxde (Nat.add_pos_left hd e) := by
+    rw [Proj.awayι, Proj.awayι, Iso.inv_comp_eq, Proj.basicOpenIsoSpec_hom,
+      ← Proj.basicOpenIsoSpec_hom _ x hxde (Nat.add_pos_left hd e), Iso.hom_inv_id_assoc]
+  rw [eigenspaceRingChart_def, eigenspaceRingChart_def, hι,
     ← Proj.SpecMap_awayMap_awayι (φ.eigenspaceRingGrade π) hf hd hg hx, ← Spec.map_comp_assoc,
     ← Spec.map_comp_assoc]
-  congr 2
-  ext z
-  -- both sides are images under `eigenspaceRingAwayEquiv`, which is `eigenspaceRingAwayLift`
-  refine (hθ _).trans ((congrArg (fun y : AlgHom.equalizer φ' (AlgHom.id E L) ↦ ψ y)
-    (eigenspaceRingAwayEquiv_apply hφ' hf z)).trans ?_)
-  exact (eigenspaceRingAwayLift_awayMap hφ' hφ'' ψ hf hg _ hx _ _ z).symm.trans
-    (congrArg Subtype.val (eigenspaceRingAwayEquiv_apply hφ'' _ _)).symm
+  -- it remains to compare two ring homomorphisms `P_(f) → L'^{φ = 1}`
+  refine congrArg (Spec.map · ≫ _) (CommRingCat.hom_ext (RingHom.ext fun z ↦ Subtype.ext ?_))
+  simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingEquiv.toCommRingCatIso_hom,
+    RingHom.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, eigenspaceRingAwayEquiv_apply,
+    hθ]
+  exact (eigenspaceRingAwayLift_awayMap hφ' hφ'' ψ hf hg hxm hx _ _ z).symm
 
 end TauCeti

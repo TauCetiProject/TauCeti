@@ -109,7 +109,8 @@ noncomputable def eigenspaceRingAwayLift
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d))) :
     Away (φ.eigenspaceRingGrade π) f →ₐ[E] AlgHom.equalizer φ' (AlgHom.id E L) :=
-  (coeffSubalgebra.awayLift hf hu).codRestrict _ (apply_awayLift hφ' hf hu)
+  (coeffSubalgebra.awayLift hf hu).codRestrict _ fun z ↦
+    (AlgHom.mem_equalizer _ _ _).mpr (apply_awayLift hφ' hf hu z)
 
 /-- In `L`, the homomorphism `TauCeti.eigenspaceRingAwayLift` is
 `TauCeti.coeffSubalgebra.awayLift`. -/
@@ -157,11 +158,8 @@ theorem eigenspaceRingAwayLift_awayMap {L' : Type*} [CommRing L'] [Algebra B L']
     (z : Away (φ.eigenspaceRingGrade π) f) :
     (eigenspaceRingAwayLift hφ'' hxm hux (awayMap (φ.eigenspaceRingGrade π) hg hx z) : L') =
       ψ (eigenspaceRingAwayLift hφ' hf hu z) := by
-  have hu' : IsUnit (algebraMap B L' ((f : B[X]).coeff d)) := by
-    rw [← ψ.commutes]
-    exact hu.map ψ
-  rw [coe_eigenspaceRingAwayLift, coe_eigenspaceRingAwayLift,
-    coeffSubalgebra.awayLift_awayMap hf hg hxm hx hu', coeffSubalgebra.map_awayLift ψ hf hu hu']
+  rw [coe_eigenspaceRingAwayLift, coe_eigenspaceRingAwayLift, coeffSubalgebra.map_awayLift,
+    coeffSubalgebra.awayLift_awayMap hf hg hxm hx]
 
 /-- **Change of rings.** Let `ψ : B → C` commute with the endomorphisms `φ` and `ρ`, and let
 `ψ' : L → L'` lift `ψ`. Then `ψ'` restricts on `L^{φ' = 1}` to the map of homogeneous localizations
@@ -179,8 +177,9 @@ theorem eigenspaceRingAwayLift_map {C L' : Type*} [CommRing C] [CommRing L'] [Al
     (eigenspaceRingAwayLift hρ'
         (Graded.map_mem (AlgHom.eigenspaceRingMap π ψ hψ).toGradedRingHom hf) hu'
         (Away.map (AlgHom.eigenspaceRingMap π ψ hψ).toGradedRingHom f z) : L') =
-      ψ' (eigenspaceRingAwayLift hφ' hf hu z) :=
-  coeffSubalgebra.awayLift_map (AlgHom.eigenspaceRingMap π ψ hψ).toGradedRingHom ψ'
+      ψ' (eigenspaceRingAwayLift hφ' hf hu z) := by
+  rw [coe_eigenspaceRingAwayLift, coe_eigenspaceRingAwayLift]
+  exact coeffSubalgebra.awayLift_map (AlgHom.eigenspaceRingMap π ψ hψ).toGradedRingHom ψ'
     (fun n x _ ↦ by simpa using hψ' ((x : B[X]).coeff n)) hf hu hu' z
 
 section IsLocalization
@@ -193,13 +192,14 @@ theorem eigenspaceRingAwayLift_bijective
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d))) :
     Function.Bijective (eigenspaceRingAwayLift hφ' hf hu) := by
-  refine ⟨(AlgHom.injective_codRestrict _ _ _).mpr (coeffSubalgebra.awayLift_injective hf hu),
-    fun y ↦ ?_⟩
+  refine ⟨?_, fun y ↦ ?_⟩
+  · rw [eigenspaceRingAwayLift, AlgHom.injective_codRestrict]
+    exact coeffSubalgebra.awayLift_injective hf hu
   have hy : (y : L) ∈ φ'.powEigenspace π 0 := (AlgHom.toSubmodule_equalizer_id φ' π).le y.property
   obtain ⟨z, hz⟩ := (coeffSubalgebra.mem_range_awayLift_iff hf hu).mpr
     (by simpa only [add_zero] using
       (mem_powEigenspace_iff_of_away hφ' (mem_coeffSubalgebra_iff.mp f.property d)).mp hy)
-  exact ⟨z, Subtype.ext hz⟩
+  exact ⟨z, Subtype.ext ((coe_eigenspaceRingAwayLift hφ' hf hu z).trans hz)⟩
 
 /-- **The homogeneous localizations of `⨁ₙ B^{φ = πⁿ}`.** For `f ∈ B^{φ = πᵈ}`, the homogeneous
 localization at `f Xᵈ` is isomorphic to the ring `B[1/f]^{φ = 1}` of fixed elements of the

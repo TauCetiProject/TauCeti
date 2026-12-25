@@ -164,11 +164,13 @@ theorem sectionRingAwayToSections_mk_eq_iff
 
 /-- The image of the fraction `b / fⁿ` in `𝒪_𝒳(U)` is the function `b / fⁿ` on `q⁻¹U`: multiplied
 by `fⁿ` it is `b`. -/
+-- `dsimp%` puts the ring `𝒪_𝒴(q⁻¹U)` in simp-normal form, so that `simp` can apply the lemma
+@[simp]
 theorem spaXPresheafι_sectionRingAwayToSections_mk_mul_pow
     (hu : IsUnit (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op
       ((f : (PreimageSections P hI (op ⊤))[X]).coeff d))) {n : ℕ} {x : sectionRing P hI}
     (hx : x ∈ sectionRingGrade P hI (n • d)) :
-    ((spaXPresheafι P hI).app (op U)).hom.val
+    dsimp% ((spaXPresheafι P hI).app (op U)).hom.val
           (sectionRingAwayToSections hf hu (Away.mk _ hf n x hx)) *
         restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op
           ((f : (PreimageSections P hI (op ⊤))[X]).coeff d) ^ n =
@@ -189,7 +191,7 @@ theorem spaXPresheaf_map_sectionRingAwayToSections (h : V ≤ U)
   refine ((sectionRingAwayToSections_mk_eq_iff hf hv hx).mpr ?_).symm
   simpa only [map_mul, map_pow, restrictSections_restrictSections, ← spaXPresheafι_map, ← op_comp,
     homOfLE_comp] using congrArg (restrictSections P hI (homOfLE h).op)
-      (spaXPresheafι_sectionRingAwayToSections_mk_mul_pow hf hu hx)
+      ((sectionRingAwayToSections_mk_eq_iff hf hu hx).mp rfl)
 
 /-- The homomorphisms `P_(f) → 𝒪_𝒳(U)` are compatible with the overlap maps `P_(f) → P_(x)`, for
 a product `x = f * g`. -/

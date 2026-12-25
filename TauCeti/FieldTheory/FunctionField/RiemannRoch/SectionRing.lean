@@ -366,13 +366,15 @@ variable (hF : IsFunctionField k F) {D : Divisor k F} {n : ℕ} {f : sectionRing
 
 include hf hf0 in
 private theorem isUnit_coeff : IsUnit (algebraMap F F ((f : F[X]).coeff n)) :=
-  isUnit_iff_ne_zero.mpr ((coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0)
+  (isUnit_iff_ne_zero.mpr ((coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0)).map _
 
 private theorem awayLift_mk (r : ℕ) (g : sectionRing D) (hg : g ∈ sectionRingGrade D (r • n)) :
     coeffSubalgebra.awayLift hf (isUnit_coeff hf hf0) (Away.mk _ hf r g hg) =
       (g : F[X]).coeff (r • n) * ((f : F[X]).coeff n ^ r)⁻¹ := by
+  have hu := isUnit_coeff hf hf0
   rw [coeffSubalgebra.awayLift_mk_eq_iff]
-  exact inv_mul_cancel_right₀ (pow_ne_zero r (isUnit_coeff hf hf0).ne_zero) _
+  rw [Algebra.algebraMap_self, RingHom.id_apply] at hu ⊢
+  exact inv_mul_cancel_right₀ (pow_ne_zero r hu.ne_zero) _
 
 include hF in
 private theorem range_awayLift :
@@ -390,7 +392,8 @@ private theorem range_awayLift :
 
 private theorem awayLift_injective :
     Function.Injective (coeffSubalgebra.awayLift hf (isUnit_coeff hf hf0)) :=
-  have := IsLocalization.away_of_isUnit_of_bijective F (isUnit_coeff hf hf0) Function.bijective_id
+  have := IsLocalization.away_of_isUnit_of_bijective F (isUnit_coeff hf hf0)
+    (by simpa only [Algebra.algebraMap_self, RingHom.coe_id] using Function.bijective_id)
   coeffSubalgebra.awayLift_injective hf _
 
 /-- **The homogeneous localization of the section ring at a nonzero homogeneous element.** Let
