@@ -41,6 +41,9 @@ as it kills `S`.
 
 ## References
 
+* The definitions and proofs adapt the tensor ideals in
+  `TauCeti.CategoryTheory.Monoidal.Ideal.Basic` and
+  `TauCeti.CategoryTheory.Monoidal.Ideal.Generated`.
 * Raphaël Rouquier, *2-Kac–Moody algebras*, arXiv:0812.5023, §2: quotients of linear
   `2`-categories by relations.
 -/

@@ -287,6 +287,7 @@ theorem prelaxFunctor_ext {F G : PrelaxFunctor I.Quotient C}
     F = G := by
   refine PrelaxFunctor.hext (fun x ↦ congrArg (fun K : PrelaxFunctor B C ↦ K.obj x.as) h)
     (fun f ↦ congr_arg_heq (fun K : PrelaxFunctor B C ↦ K.map f.as) h) ?_
+  -- The class of η is definitionally its image under the quotient functor.
   rintro x y f g ⟨η⟩
   exact congr_arg_heq (fun K : PrelaxFunctor B C ↦ K.map₂ η) h
 
@@ -336,9 +337,12 @@ def lift (F : B ⥤ᵖ C) [F.toPrelaxFunctor.LocallyAdditive] (hF : I ≤ F.kerT
   map₂ {x y _ _} η := ((I.hom x.as y.as).lift (F.mapFunctor x.as y.as)
     ((hF x.as y.as).trans_eq (F.kerTwoIdeal_hom x.as y.as))).map η
   map₂_id f := F.map₂_id f.as
-  map₂_comp := by rintro _ _ _ _ _ ⟨η⟩ ⟨θ⟩; exact F.map₂_comp η θ
+  map₂_comp {x y _ _ _} η θ := ((I.hom x.as y.as).lift (F.mapFunctor x.as y.as)
+    ((hF x.as y.as).trans_eq (F.kerTwoIdeal_hom x.as y.as))).map_comp η θ
   mapId x := F.mapId x.as
   mapComp f g := F.mapComp f.as g.as
+  -- Whiskering a class gives the class of the whiskered representative, on which the lift
+  -- reduces to applying F.
   map₂_whisker_left := by rintro _ _ _ f _ _ ⟨η⟩; exact F.map₂_whisker_left f.as η
   map₂_whisker_right := by rintro _ _ _ _ _ ⟨η⟩ h; exact F.map₂_whisker_right η h.as
   map₂_associator f g h := F.map₂_associator f.as g.as h.as
@@ -367,12 +371,14 @@ theorem lift_map₂ {a b : B} {f g : a ⟶ b} (η : f ⟶ g) :
     (I.lift F hF).map₂ (I.quotientFunctor.map₂ η) = F.map₂ η := rfl
 
 instance lift_locallyAdditive : (I.lift F hF).toPrelaxFunctor.LocallyAdditive where
-  map₂_add := by rintro _ _ _ _ ⟨η⟩ ⟨θ⟩; exact PrelaxFunctor.LocallyAdditive.map₂_add η θ
+  map₂_add {x y _ _} _ _ := ((I.hom x.as y.as).lift (F.mapFunctor x.as y.as)
+    ((hF x.as y.as).trans_eq (F.kerTwoIdeal_hom x.as y.as))).map_add
 
 instance lift_locallyLinear (R : Type w') [Semiring R] [∀ a b : B, Linear R (a ⟶ b)]
     [∀ a b : C, Linear R (a ⟶ b)] (F : B ⥤ᵖ C) [F.toPrelaxFunctor.LocallyLinear R]
     (hF : I ≤ F.kerTwoIdeal) : (I.lift F hF).toPrelaxFunctor.LocallyLinear R where
-  map₂_smul := by rintro _ _ _ _ r ⟨η⟩; exact PrelaxFunctor.LocallyLinear.map₂_smul r η
+  map₂_smul {x y _ _} r η := ((I.hom x.as y.as).lift (F.mapFunctor x.as y.as)
+    ((hF x.as y.as).trans_eq (F.kerTwoIdeal_hom x.as y.as))).map_smul r η
 
 /-- The factorization of `F` through the quotient restricts to `F`. -/
 @[simp]
@@ -417,6 +423,30 @@ theorem quotientFunctor_comp_strictLift (F : StrictPseudofunctor B C)
   StrictPseudofunctor.ext (congrArg Pseudofunctor.toPrelaxFunctor
     (I.quotientFunctor_comp_lift F.toPseudofunctor hF))
 
+/-- The restriction to `B` of a locally additive pseudofunctor on the quotient kills `I`. -/
+theorem le_kerTwoIdeal_quotientFunctor_comp (G : I.Quotient ⥤ᵖ C)
+    [G.toPrelaxFunctor.LocallyAdditive] :
+    I ≤ (I.quotientFunctor.toPseudofunctor.comp G).kerTwoIdeal := by
+  refine le_def.2 fun _ _ _ _ η hη ↦ (Pseudofunctor.mem_kerTwoIdeal _).2 ?_
+  exact (congrArg G.map₂ (I.quotientFunctor_map₂_eq_zero_iff.2 hη)).trans
+    (PrelaxFunctor.LocallyAdditive.map₂_zero G.toPrelaxFunctor _ _)
+
+/-- Lifting the restriction of a locally additive pseudofunctor recovers that pseudofunctor. -/
+@[simp]
+theorem lift_quotientFunctor_comp (G : I.Quotient ⥤ᵖ C) [G.toPrelaxFunctor.LocallyAdditive]
+    (hG : I ≤ (I.quotientFunctor.toPseudofunctor.comp G).kerTwoIdeal) :
+    I.lift (I.quotientFunctor.toPseudofunctor.comp G) hG = G :=
+  pseudofunctor_ext (I.quotientFunctor_comp_lift _ hG)
+
+/-- Strictly lifting the restriction of a locally additive strict pseudofunctor recovers that
+strict pseudofunctor. -/
+@[simp]
+theorem strictLift_quotientFunctor_comp (G : StrictPseudofunctor I.Quotient C)
+    [G.toPrelaxFunctor.LocallyAdditive]
+    (hG : I ≤ (I.quotientFunctor.comp G).toPseudofunctor.kerTwoIdeal) :
+    I.strictLift (I.quotientFunctor.comp G) hG = G :=
+  strictPseudofunctor_ext (I.quotientFunctor_comp_strictLift _ hG)
+
 end Lift
 
 section Equiv
@@ -424,15 +454,6 @@ section Equiv
 variable (R : Type w') [Semiring R] [∀ a b : B, Linear R (a ⟶ b)]
   (C : Type u₂) [Bicategory.{w₂, v₂} C] [∀ a b : C, Preadditive (a ⟶ b)]
   [∀ a b : C, Linear R (a ⟶ b)] [LocallyPreadditive C]
-
-variable {C} in
-/-- The restriction to `B` of a locally `R`-linear pseudofunctor on the quotient kills `I`. -/
-theorem le_kerTwoIdeal_quotientFunctor_comp (G : I.Quotient ⥤ᵖ C)
-    [G.toPrelaxFunctor.LocallyLinear R] :
-    I ≤ (I.quotientFunctor.toPseudofunctor.comp G).kerTwoIdeal := by
-  refine le_def.2 fun _ _ _ _ η hη ↦ (Pseudofunctor.mem_kerTwoIdeal _).2 ?_
-  exact (congrArg G.map₂ (I.quotientFunctor_map₂_eq_zero_iff.2 hη)).trans
-    (PrelaxFunctor.LocallyAdditive.map₂_zero G.toPrelaxFunctor _ _)
 
 /-- **Universal property of the quotient by a 2-ideal.** Restriction to `B` is a bijection from
 locally `R`-linear pseudofunctors on `B/I` to locally `R`-linear pseudofunctors on `B` which send
@@ -446,14 +467,14 @@ def liftEquiv :
   invFun G :=
     have := G.property
     ⟨I.quotientFunctor.toPseudofunctor.comp G.val,
-      inferInstance, I.le_kerTwoIdeal_quotientFunctor_comp R G.val⟩
+      inferInstance, I.le_kerTwoIdeal_quotientFunctor_comp G.val⟩
   left_inv F := by
     have := F.property.1
     exact Subtype.ext (I.quotientFunctor_comp_lift F.val F.property.2)
   right_inv G := by
     have := G.property
-    exact Subtype.ext (pseudofunctor_ext (I.quotientFunctor_comp_lift _
-      (I.le_kerTwoIdeal_quotientFunctor_comp R G.val)))
+    exact Subtype.ext (I.lift_quotientFunctor_comp G.val
+      (I.le_kerTwoIdeal_quotientFunctor_comp G.val))
 
 @[simp]
 theorem liftEquiv_apply_val
@@ -479,16 +500,18 @@ def strictLiftEquiv :
     ⟨I.strictLift F.val F.property.2, inferInstance⟩
   invFun G :=
     have := G.property
+    -- Forgetting strictness commutes definitionally with composition
+    -- (StrictPseudofunctor.comp_toPseudofunctor).
     ⟨I.quotientFunctor.comp G.val,
-      inferInstance, I.le_kerTwoIdeal_quotientFunctor_comp R G.val.toPseudofunctor⟩
+      inferInstance, I.le_kerTwoIdeal_quotientFunctor_comp G.val.toPseudofunctor⟩
   left_inv F := by
     have := F.property.1
     exact Subtype.ext (I.quotientFunctor_comp_strictLift F.val F.property.2)
   right_inv G := by
     have := G.property
-    exact Subtype.ext (strictPseudofunctor_ext (I.quotientFunctor_comp_strictLift
-      (I.quotientFunctor.comp G.val)
-      (I.le_kerTwoIdeal_quotientFunctor_comp R G.val.toPseudofunctor)))
+    -- The kernel witness uses the same reduction as in invFun.
+    exact Subtype.ext (I.strictLift_quotientFunctor_comp G.val
+      (I.le_kerTwoIdeal_quotientFunctor_comp G.val.toPseudofunctor))
 
 @[simp]
 theorem strictLiftEquiv_apply_val

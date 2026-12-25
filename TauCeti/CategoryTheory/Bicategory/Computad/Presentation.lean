@@ -114,6 +114,7 @@ theorem strictPseudofunctor_ext {F G : StrictPseudofunctor (S.Presented rels) C}
       HEq (F.map (ofPath rels e.toPath)) (G.map (ofPath rels e.toPath)))
     (map₂ : ∀ {a b : S.Obj} {p q : Path a b} (α : S.Cell p q),
       HEq (F.map₂ (cell rels α)) (G.map₂ (cell rels α))) : F = G := by
+  -- On generators the composites reduce to the given values on objects, ofPath and cell.
   have h : (Linearization.embedding R).comp ((quotientFunctor rels).comp F) =
       (Linearization.embedding R).comp ((quotientFunctor rels).comp G) :=
     Free.strictPseudofunctor_ext obj map map₂
@@ -167,12 +168,45 @@ abbrev strictPresentedLift [Bicategory.Strict C] (h : I.Satisfies rels) :
 
 end Interpretation
 
-private theorem strictLinearLift_ofStrictPseudofunctor [Bicategory.Strict C]
-    (F : StrictPseudofunctor (S.LinearFree R) C) [F.toPrelaxFunctor.LocallyLinear R] :
-    (Interpretation.ofStrictPseudofunctor
-      ((Linearization.embedding R).comp F)).strictLinearLift R = F := by
-  rw [Interpretation.strictLinearLift, Interpretation.strictLift_ofStrictPseudofunctor,
-    Linearization.strictLift_embedding_comp]
+variable (C) in
+/-- **Universal property of a presented linear `2`-category.** Interpretations of the generators `S`
+in a strict locally `R`-linear bicategory `C` which satisfy the relations are the same as locally
+`R`-linear strict pseudofunctors to `C` from the `2`-category presented by `S` and the
+relations. -/
+def presentedInterpretationEquiv [Bicategory.Strict C] (rels : S.LinearRelations R) :
+    {I : S.Interpretation C // I.Satisfies rels} ≃
+      {F : StrictPseudofunctor (S.Presented rels) C // F.toPrelaxFunctor.LocallyLinear R} :=
+  ((linearInterpretationEquiv R S C).subtypeEquiv
+    (p := fun I ↦ Interpretation.Satisfies I rels)
+    (q := fun (F : {F : StrictPseudofunctor (S.LinearFree R) C //
+        F.toPrelaxFunctor.LocallyLinear R}) ↦
+      have : F.val.toPrelaxFunctor.LocallyAdditive := F.property.toLocallyAdditive
+      TwoIdeal.span rels ≤ F.val.toPseudofunctor.kerTwoIdeal)
+    (fun I ↦ by
+      rw [Pseudofunctor.span_le_kerTwoIdeal_iff, linearInterpretationEquiv_apply_val]
+      rfl)).trans
+    ((Equiv.subtypeSubtypeEquivSubtypeExists _ _).trans ((TwoIdeal.span rels).strictLiftEquiv R C))
+
+@[simp]
+theorem presentedInterpretationEquiv_apply_val [Bicategory.Strict C] (rels : S.LinearRelations R)
+    (I : {I : S.Interpretation C // I.Satisfies rels}) :
+    (presentedInterpretationEquiv C rels I).val =
+      Interpretation.strictPresentedLift I.property := by
+  simp only [presentedInterpretationEquiv, Equiv.trans_apply, TwoIdeal.strictLiftEquiv_apply_val]
+  congr 1
+  exact linearInterpretationEquiv_apply_val R I.val
+
+@[simp]
+theorem presentedInterpretationEquiv_symm_apply_val [Bicategory.Strict C]
+    (rels : S.LinearRelations R)
+    (F : {F : StrictPseudofunctor (S.Presented rels) C // F.toPrelaxFunctor.LocallyLinear R}) :
+    ((presentedInterpretationEquiv C rels).symm F).val = .ofStrictPseudofunctor
+      ((Linearization.embedding R).comp ((Presented.quotientFunctor rels).comp F.val)) := by
+  simp only [presentedInterpretationEquiv, Equiv.symm_trans_apply]
+  change (linearInterpretationEquiv R S C).symm _ = _
+  rw [linearInterpretationEquiv_symm_apply]
+  congr 2
+  exact TwoIdeal.strictLiftEquiv_symm_apply_val _ R C F
 
 /-- The interpretation of the generators in `C` obtained by restricting a locally `R`-linear strict
 pseudofunctor out of the presented `2`-category satisfies the relations. -/
@@ -181,50 +215,7 @@ theorem Interpretation.satisfies_ofStrictPseudofunctor [Bicategory.Strict C]
     [F.toPrelaxFunctor.LocallyLinear R] :
     (ofStrictPseudofunctor ((Linearization.embedding R).comp
       ((Presented.quotientFunctor rels).comp F))).Satisfies rels := by
-  have h : (ofStrictPseudofunctor ((Linearization.embedding R).comp
-      ((Presented.quotientFunctor rels).comp F))).linearLift R =
-      ((Presented.quotientFunctor rels).comp F).toPseudofunctor :=
-    congrArg (fun G : StrictPseudofunctor (S.LinearFree R) C ↦ G.toPseudofunctor)
-      (strictLinearLift_ofStrictPseudofunctor ((Presented.quotientFunctor rels).comp F))
-  rw [satisfies_iff_span_le]
-  simp only [h]
-  exact TwoIdeal.le_kerTwoIdeal_quotientFunctor_comp _ R F.toPseudofunctor
-
-variable (C) in
-/-- **Universal property of a presented linear `2`-category.** Interpretations of the generators `S`
-in a strict locally `R`-linear bicategory `C` which satisfy the relations are the same as locally
-`R`-linear strict pseudofunctors to `C` from the `2`-category presented by `S` and the
-relations. -/
-def presentedInterpretationEquiv [Bicategory.Strict C] (rels : S.LinearRelations R) :
-    {I : S.Interpretation C // I.Satisfies rels} ≃
-      {F : StrictPseudofunctor (S.Presented rels) C // F.toPrelaxFunctor.LocallyLinear R} where
-  toFun I := ⟨Interpretation.strictPresentedLift I.property, inferInstance⟩
-  invFun F := ⟨.ofStrictPseudofunctor
-      ((Linearization.embedding R).comp ((Presented.quotientFunctor rels).comp F.val)),
-    have := F.property
-    Interpretation.satisfies_ofStrictPseudofunctor F.val⟩
-  left_inv I := Subtype.ext <| by
-    dsimp only
-    rw [TwoIdeal.quotientFunctor_comp_strictLift, Linearization.embedding_comp_strictLift,
-      Interpretation.ofStrictPseudofunctor_strictLift]
-  right_inv F := Subtype.ext <| by
-    have := F.property
-    exact TwoIdeal.strictPseudofunctor_ext
-      ((TwoIdeal.quotientFunctor_comp_strictLift _ _ _).trans
-        (strictLinearLift_ofStrictPseudofunctor ((Presented.quotientFunctor rels).comp F.val)))
-
-@[simp]
-theorem presentedInterpretationEquiv_apply_val [Bicategory.Strict C] (rels : S.LinearRelations R)
-    (I : {I : S.Interpretation C // I.Satisfies rels}) :
-    (presentedInterpretationEquiv C rels I).val = Interpretation.strictPresentedLift I.property :=
-  (rfl)
-
-@[simp]
-theorem presentedInterpretationEquiv_symm_apply_val [Bicategory.Strict C]
-    (rels : S.LinearRelations R)
-    (F : {F : StrictPseudofunctor (S.Presented rels) C // F.toPrelaxFunctor.LocallyLinear R}) :
-    ((presentedInterpretationEquiv C rels).symm F).val = .ofStrictPseudofunctor
-      ((Linearization.embedding R).comp ((Presented.quotientFunctor rels).comp F.val)) :=
-  (rfl)
+  simpa only [presentedInterpretationEquiv_symm_apply_val] using
+    ((presentedInterpretationEquiv C rels).symm ⟨F, inferInstance⟩).property
 
 end TauCeti.TwoComputad
