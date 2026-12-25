@@ -17,10 +17,11 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 For `z ∈ ℍ`, the weight-`k` disc pullback of `f` is
 `w ↦ (1 - w) ^ (-k) • f ((z - conj z * w) / (1 - w))`.
 
-If an element of `SL(2, ℝ)` fixes `z` and `f` satisfies its weight-`k` transformation law, this
-pullback transforms by a constant character. Its Taylor support therefore lies in one congruence
-class. The general fixed-point theorem is specialized here to the level-one stabilizers `S` at
-`i` and `S * T` at `ρ`; consequently the final divisibility statements concern only level one.
+If `f ∣[k] S = f`, its `n`-th disc-pullback coefficient at `i` vanishes unless
+`4 ∣ k - 2n` (`iteratedDeriv_discPullback_I_eq_zero_of_not_dvd`). If
+`f ∣[k] (S * T) = f`, its `n`-th coefficient at `ρ` vanishes unless `6 ∣ k + 2n`
+(`iteratedDeriv_discPullback_ρ_eq_zero_of_not_dvd`). Both statements apply in particular to
+level-one weak forms through the corresponding `IsWeakForm` theorems.
 
 The factor removed by `UpperHalfPlane.discPullback` is the same untwisting factor used by
 `Subgroup.LinearizingCoordinate.automorphyUntwist` in the general elliptic-descent API.
@@ -74,9 +75,7 @@ theorem analyticAt_discPullback_zero [CompleteSpace E] (z : ℍ) (k : ℤ) (f : 
       (1 - w) ^ (-k) • f (ofComplex (((z : ℂ) - conj (z : ℂ) * w) / (1 - w))) by
     funext w
     rw [discPullback_def]]
-  have h := hp.smul hF
-  rw [show (fun w : ℂ ↦ (1 - w) ^ (-k)) • (fun w ↦ f (ofComplex (q w))) =
-      fun w ↦ (1 - w) ^ (-k) • f (ofComplex (q w)) by rfl] at h
+  have h := hp.fun_smul hF
   simpa only [q] using h
 
 /-- At a point represented by its disc coordinate, the disc pullback is a fixed nonzero scalar
@@ -113,28 +112,27 @@ theorem discPullback_discCoordinate_smul {g : SL(2, ℝ)} {z : ℍ} (hg : g • 
     (hf : ∀ τ : ℍ, f (g • τ) = denom (mapGL ℝ g) τ ^ k • f τ) (τ : ℍ) :
     z.discPullback k f (denom (mapGL ℝ g) z ^ (-2 : ℤ) * discCoordinate z τ) =
       denom (mapGL ℝ g) z ^ k • z.discPullback k f (discCoordinate z τ) := by
-  let c := denom (mapGL ℝ g) z
-  let D := denom (mapGL ℝ g) τ
-  have hD : D ≠ 0 := denom_ne_zero _ _
-  have hcoord : discCoordinate z (g • τ) = c ^ (-2 : ℤ) * discCoordinate z τ := by
+  have hD : denom (mapGL ℝ g) τ ≠ 0 := denom_ne_zero _ _
+  have hcoord : discCoordinate z (g • τ) =
+      denom (mapGL ℝ g) z ^ (-2 : ℤ) * discCoordinate z τ := by
     rw [discCoordinate_specialLinearGroup_smul_of_smul_eq_self hg]
     have hmap : mapGL ℝ g = toGL g := by
       ext i j
       simp [mapGL_coe_matrix]
     rw [← hmap]
     rw [Matrix.SpecialLinearGroup.conj_denom_eq_inv_of_smul_eq_self hg]
-    change c⁻¹ / c * discCoordinate z τ = c ^ (-2 : ℤ) * discCoordinate z τ
     rw [div_eq_mul_inv]
     norm_num [zpow_neg, pow_two, mul_inv_rev]
   rw [← hcoord, discPullback_discCoordinate, discPullback_discCoordinate, hf]
   have hdisp := coe_specialLinearGroup_smul_sub_conj_of_smul_eq_self hg τ
-  have hscalar : (((g • τ : ℍ) : ℂ) - conj (z : ℂ)) ^ k * D ^ k =
-      c ^ k * ((τ : ℂ) - conj (z : ℂ)) ^ k := by
+  have hscalar : (((g • τ : ℍ) : ℂ) - conj (z : ℂ)) ^ k *
+      denom (mapGL ℝ g) τ ^ k =
+      denom (mapGL ℝ g) z ^ k * ((τ : ℂ) - conj (z : ℂ)) ^ k := by
     rw [hdisp, mul_zpow, mul_zpow, inv_zpow']
-    change ((τ : ℂ) - conj (z : ℂ)) ^ k * D ^ (-k) * c ^ k * D ^ k = _
     calc
-      _ = ((τ : ℂ) - conj (z : ℂ)) ^ k * c ^ k * (D ^ (-k) * D ^ k) := by ring
-      _ = c ^ k * ((τ : ℂ) - conj (z : ℂ)) ^ k := by
+      _ = ((τ : ℂ) - conj (z : ℂ)) ^ k * denom (mapGL ℝ g) z ^ k *
+          (denom (mapGL ℝ g) τ ^ (-k) * denom (mapGL ℝ g) τ ^ k) := by ring
+      _ = denom (mapGL ℝ g) z ^ k * ((τ : ℂ) - conj (z : ℂ)) ^ k := by
         rw [zpow_neg_mul_zpow_self k hD]
         ring
   simp only [smul_smul]
@@ -212,8 +210,8 @@ theorem discPullback_ρ_eventuallyEq_smul {k : ℤ} {f : ℍ → ℂ}
   simpa only [hGL, denom_S_mul_T_ρ] using
     UpperHalfPlane.discPullback_eventuallyEq_smul hfix hlaw
 
-/-- The `n`-th disc-pullback coefficient at `i` vanishes when its rotation character and weight
-character differ. -/
+/-- The `n`-th disc-pullback coefficient at `i` vanishes unless
+`(-1 : ℂ) ^ n = Complex.I ^ k`. -/
 theorem iteratedDeriv_discPullback_I_eq_zero_of_pow_ne {k : ℤ} {f : ℍ → ℂ}
     (hslash : f ∣[k] mapGL ℝ S = f) {n : ℕ} (hn : (-1 : ℂ) ^ n ≠ Complex.I ^ k) :
     iteratedDeriv n (UpperHalfPlane.I.discPullback k f) 0 = 0 := by
@@ -240,8 +238,8 @@ theorem iteratedDeriv_discPullback_I_eq_zero_of_not_dvd {k : ℤ} {f : ℍ → �
   rcases hd with ⟨c, hc⟩
   exact ⟨-c, by linear_combination -hc⟩
 
-/-- The `n`-th disc-pullback coefficient at `ρ` vanishes when its rotation character and weight
-character differ. -/
+/-- The `n`-th disc-pullback coefficient at `ρ` vanishes unless
+`(((ρ : ℂ) + 1) ^ (-2 : ℤ)) ^ n = ((ρ : ℂ) + 1) ^ k`. -/
 theorem iteratedDeriv_discPullback_ρ_eq_zero_of_pow_ne {k : ℤ} {f : ℍ → ℂ}
     (hslash : f ∣[k] mapGL ℝ (S * T) = f) {n : ℕ}
     (hn : (((ρ : ℂ) + 1) ^ (-2 : ℤ)) ^ n ≠ ((ρ : ℂ) + 1) ^ k) :
@@ -267,14 +265,16 @@ theorem iteratedDeriv_discPullback_ρ_eq_zero_of_not_dvd {k : ℤ} {f : ℍ → 
   rcases hd with ⟨c, hc⟩
   exact ⟨-c, by linear_combination -hc⟩
 
-/-- The level-one weak-form wrapper for disc-pullback support at `i`. -/
+/-- For a level-one weak form of weight `k`, the `n`-th disc-pullback coefficient at `i`
+vanishes unless `4 ∣ k - 2n`. -/
 theorem IsWeakForm.iteratedDeriv_discPullback_I_eq_zero_of_not_dvd {k : ℤ} {f : ℍ → ℂ}
     (hf : IsWeakForm ⊤ k f) {n : ℕ} (hn : ¬(4 : ℤ) ∣ k - 2 * (n : ℤ)) :
     iteratedDeriv n (UpperHalfPlane.I.discPullback k f) 0 = 0 :=
   _root_.TauCeti.iteratedDeriv_discPullback_I_eq_zero_of_not_dvd
     (hf.slash_eq S (by simp)) hn
 
-/-- The level-one weak-form wrapper for disc-pullback support at `ρ`. -/
+/-- For a level-one weak form of weight `k`, the `n`-th disc-pullback coefficient at `ρ`
+vanishes unless `6 ∣ k + 2n`. -/
 theorem IsWeakForm.iteratedDeriv_discPullback_ρ_eq_zero_of_not_dvd {k : ℤ} {f : ℍ → ℂ}
     (hf : IsWeakForm ⊤ k f) {n : ℕ} (hn : ¬(6 : ℤ) ∣ k + 2 * (n : ℤ)) :
     iteratedDeriv n ((ρ : ℍ).discPullback k f) 0 = 0 :=

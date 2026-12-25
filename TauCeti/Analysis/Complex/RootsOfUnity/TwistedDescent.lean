@@ -186,16 +186,13 @@ theorem pow_smul_descendPowTwist_pow [CompleteSpace E] {s : Set ℂ} {f : ℂ �
 /-- **Taylor support of a rotation-character germ.** If a vector-valued germ at zero obeys
 `f (ζ * u) = χ • f u`, then its derivative of order `n` at zero vanishes unless `ζ ^ n = χ`.
 
-For a primitive `m`-th root `ζ`, this says that the modified Taylor expansion of `f` is
-supported in the single congruence class `n ≡ r [MOD m]`. The statement uses the local
-transformation law itself rather than differentiating it repeatedly; in particular, no claim is
-made that the ordinary higher derivatives of an automorphic form are again automorphic. -/
+If `ζ` is a primitive `m`-th root of unity and `χ = ζ ^ r`, the Taylor expansion of `f` at zero is
+supported in degrees `n ≡ r [MOD m]`. -/
 theorem iteratedDeriv_eq_zero_of_eventuallyEq_smul_of_pow_ne {f : ℂ → E} {ζ χ : ℂ}
     {n : ℕ} (h : (fun u ↦ f (ζ * u)) =ᶠ[𝓝 0] fun u ↦ χ • f u)
     (hn : ζ ^ n ≠ χ) : iteratedDeriv n f 0 = 0 := by
   have hd := h.iteratedDeriv_eq n
-  change iteratedDeriv n (fun u ↦ f (ζ * u)) 0 = iteratedDeriv n (χ • f) 0 at hd
-  rw [iteratedDeriv_comp_mul_left, iteratedDeriv_const_smul_field] at hd
+  rw [iteratedDeriv_comp_mul_left, iteratedDeriv_fun_const_smul_field] at hd
   simp only [mul_zero] at hd
   by_contra hD
   have hzero : (ζ ^ n - χ) • iteratedDeriv n f 0 = 0 := by
