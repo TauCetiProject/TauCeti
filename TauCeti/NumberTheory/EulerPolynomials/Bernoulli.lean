@@ -117,6 +117,7 @@ theorem euler_eval_zero (n : ℕ) :
   ring
 
 /-- The Euler polynomials of even nonzero degree vanish at `0`. -/
+@[simp]
 theorem euler_eval_zero_of_even {n : ℕ} (hn : Even n) (h0 : n ≠ 0) :
     (euler n).eval 0 = 0 := by
   rw [euler_eval_zero, bernoulli_eq_zero_of_odd hn.add_one (by omega), mul_zero]

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.EulerPolynomials.Bernoulli
 public import TauCeti.NumberTheory.EulerPolynomials.EulerNumbers
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.NumberTheory.Bernoulli.Polynomials
 import TauCeti.NumberTheory.ZetaValues
 
@@ -94,29 +96,20 @@ theorem eulerNumber_two_mul_eq_sum_bernoulli (n : ℕ) :
     (eulerNumber (2 * n) : ℚ) = 1 - ∑ k ∈ Icc 1 n,
       ((2 * n).choose (2 * k - 1) : ℚ) * 2 ^ (2 * k) * (2 ^ (2 * k) - 1) *
         bernoulli (2 * k) / (2 * k) := by
-  -- Only `k = 0` and the odd `k = 2j - 1` contribute.
-  rw [eulerNumber_eq_sum_euler_eval_zero, sum_range_succ', add_comm, sub_eq_add_neg,
-    ← sum_neg_distrib]
+  -- Only `k = 0` and the odd `k = 2j + 1` contribute.
+  have hodd : ∑ j ∈ range n, ((2 * n).choose (2 * j + 1 + 1) : ℚ) * 2 ^ (2 * j + 1 + 1) *
+      (euler (2 * j + 1 + 1)).eval 0 = 0 :=
+    sum_eq_zero fun j _ ↦ by
+      rw [euler_eval_zero_of_even (odd_two_mul_add_one j).add_one (by omega), mul_zero]
+  rw [eulerNumber_eq_sum_euler_eval_zero, sum_range_succ', sum_range_two_mul, hodd, add_zero,
+    add_comm, sub_eq_add_neg, ← sum_neg_distrib, sum_Icc_one_eq_sum_range]
   congr 1
   · simp
-  symm
-  refine sum_of_injOn (fun k ↦ 2 * k - 2) ?_ ?_ ?_ ?_
-  · intro a ha b hb h
-    simp only [coe_Icc, Set.mem_Icc] at ha hb h
-    omega
-  · intro a ha
-    simp only [coe_Icc, Set.mem_Icc, coe_range, Set.mem_Iio] at ha ⊢
-    omega
-  · intro i hi hi'
-    have hodd : Odd i := Nat.not_even_iff_odd.1 fun ⟨j, hj⟩ ↦
-      hi' ⟨j + 1, mem_coe.2 (mem_Icc.2 (by grind)), by grind⟩
-    rw [euler_eval_zero_of_even hodd.add_one (by omega), mul_zero]
-  · intro k hk
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (mem_Icc.1 hk).1
-    rw [show 2 * (j + 1) - 2 + 1 = 2 * j + 1 by omega, show 2 * (j + 1) - 1 = 2 * j + 1 by omega,
-      euler_eval_zero, show 2 * j + 1 + 1 = 2 * (j + 1) by omega,
-      show ((2 * j + 1 : ℕ) : ℚ) + 1 = 2 * ((j + 1 : ℕ) : ℚ) by push_cast; ring]
-    ring
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [show 2 * (j + 1) - 1 = 2 * j + 1 by omega, euler_eval_zero,
+    show 2 * j + 1 + 1 = 2 * (j + 1) by omega,
+    show ((2 * j + 1 : ℕ) : ℚ) + 1 = 2 * ((j + 1 : ℕ) : ℚ) by push_cast; ring]
+  ring
 
 /-- **Bernoulli numbers through Euler numbers** (DLMF 24.4.15): for `n ≠ 0`,
 `B_{2n} = 2n/(2^{2n} (2^{2n} - 1)) ∑_{k<n} (2n-1 choose 2k) 𝐄_{2k}`, with the signed Euler
@@ -131,27 +124,19 @@ theorem bernoulli_two_mul_eq_sum_eulerNumber {n : ℕ} (hn : n ≠ 0) :
   have hexp : (euler (2 * n - 1)).eval 0 =
       -(2 / 2 ^ (2 * n)) *
         ∑ k ∈ range n, ((2 * n - 1).choose (2 * k) : ℚ) * eulerNumber (2 * k) := by
-    rw [euler_eq_sum_eulerNumber, Polynomial.eval_finsetSum, hsub, mul_sum]
-    symm
-    refine sum_of_injOn (fun k ↦ 2 * k) ?_ ?_ ?_ ?_
-    · exact (mul_right_injective₀ two_ne_zero).injOn
-    · intro a ha
-      simp only [coe_range, Set.mem_Iio] at ha ⊢
+    rw [euler_eq_sum_eulerNumber, Polynomial.eval_finsetSum,
+      sum_range_succ_eq_sum_two_mul fun k _ ↦ by simp [eulerNumber_two_mul_add_one],
+      show (2 * n - 1) / 2 + 1 = n by omega, mul_sum]
+    refine sum_congr rfl fun k hk ↦ ?_
+    rw [mem_range] at hk
+    have hodd : Odd (2 * n - 1 - 2 * k) := ⟨n - 1 - k, by omega⟩
+    have h2 : (2 : ℚ) ^ (2 * n) = 2 * (2 ^ (2 * k) * 2 ^ (2 * n - 1 - 2 * k)) := by
+      rw [← pow_add, ← pow_succ']
+      congr 1
       omega
-    · intro i hi hi'
-      have hodd : Odd i := Nat.not_even_iff_odd.1 fun ⟨j, hj⟩ ↦
-        hi' ⟨j, mem_coe.2 (mem_range.2 (by grind)), by grind⟩
-      simp [eulerNumber_of_odd hodd]
-    · intro k hk
-      rw [mem_range] at hk
-      have hodd : Odd (2 * n - 1 - 2 * k) := ⟨n - 1 - k, by omega⟩
-      have h2 : (2 : ℚ) ^ (2 * n) = 2 * (2 ^ (2 * k) * 2 ^ (2 * n - 1 - 2 * k)) := by
-        rw [← pow_add, ← pow_succ']
-        congr 1
-        omega
-      simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_sub,
-        Polynomial.eval_X, zero_sub, hodd.neg_pow, inv_pow, h2]
-      field_simp
+    simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_sub,
+      Polynomial.eval_X, zero_sub, hodd.neg_pow, inv_pow, h2]
+    field_simp
   have hzero := euler_eval_zero (2 * n - 1)
   rw [hexp, hsub, show ((2 * n - 1 : ℕ) : ℚ) + 1 = 2 * n by exact_mod_cast hsub] at hzero
   have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hn
