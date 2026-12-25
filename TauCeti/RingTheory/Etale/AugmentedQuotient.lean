@@ -71,6 +71,7 @@ theorem quotientKerPowMap_bijective (f : A →ₐ[R] B) (ε : B →ₐ[R] R) (n 
   let J : Ideal B := RingHom.ker ε.toRingHom ^ (n + 1)
   -- The local algebra structures are defined from f and ε.comp f; these bridges record
   -- how their bundled A-algebra maps recover the original R-algebra maps.
+  have hεA_apply (a : A) : εA a = (ε.comp f) a := rfl
   have hεA : RingHom.ker εA.toRingHom = RingHom.ker (ε.comp f : A →+* R) := rfl
   have hεB : RingHom.ker εB.toRingHom = RingHom.ker ε.toRingHom := rfl
   have halg (a : A) : algebraMap A B a = f a := rfl
@@ -86,10 +87,11 @@ theorem quotientKerPowMap_bijective (f : A →ₐ[R] B) (ε : B →ₐ[R] R) (n 
   have hq : IsNilpotent (RingHom.ker q.toRingHom) :=
     ⟨n + 1, Ideal.Quotient.ker_liftₐ_pow_eq_bot εB n hJ⟩
   have hps : Function.Surjective p := fun r ↦ by
-    refine ⟨Ideal.Quotient.mk I (algebraMap R A r), ?_⟩
-    dsimp only [p]
-    erw [Ideal.Quotient.liftₐ_apply, Ideal.Quotient.lift_mk]
-    exact (ε.comp f).commutes r
+    refine ⟨Ideal.Quotient.mkₐ A I (algebraMap R A r), ?_⟩
+    calc
+      _ = εA (algebraMap R A r) :=
+        AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I εA hI) _
+      _ = r := (hεA_apply _).trans ((ε.comp f).commutes r)
   let F : A ⧸ I →ₐ[A] B ⧸ J :=
     Ideal.quotientMapₐ J (Algebra.ofId A B) (by
       have hmap : (Algebra.ofId A B : A →+* B) = f.toRingHom := RingHom.ext halg
