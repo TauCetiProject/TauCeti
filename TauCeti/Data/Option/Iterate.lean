@@ -18,7 +18,9 @@ The bind composition law and the two successor equations support both recursive 
 and concatenation of partial trajectories. This supplies the common iteration used by
 crystal strings and path root operators. A function lowered by one along each step measures the
 lengths of the trajectories exactly when it is nonnegative and vanishes exactly where the map is
-undefined (`Option.isSome_iterate_iff_forall`).
+undefined (`Option.isSome_iterate_iff_forall`). Partial maps that are inverse to each other have
+iterates that are inverse to each other (`Option.iterate_eq_some_iff_iterate_eq_some`), and the
+iterates of a map that is defined everywhere are defined everywhere (`Option.isSome_iterate`).
 
 A property that holds at the start and passes along each step holds at the end of a trajectory
 (`Option.iterate_induction`). So a function that grows by `d` along each step grows by `n • d` along
@@ -77,6 +79,16 @@ theorem iterate_induction {f : α → Option α} {x : α} {p : ℕ → α → Pr
     obtain ⟨z, hz, hzy⟩ := h
     exact hs n z y hzy (ih hz)
 
+/-- If the partial maps `g` and `g'` are inverse to each other, then so are their iterates. -/
+theorem iterate_eq_some_iff_iterate_eq_some {g g' : α → Option α}
+    (h : ∀ x y, g x = some y ↔ g' y = some x) {n : ℕ} {x y : α} :
+    iterate g n x = some y ↔ iterate g' n y = some x := by
+  induction n generalizing x with
+  | zero => simp [eq_comm]
+  | succ n ih =>
+    rw [iterate_succ, iterate_succ', Option.bind_eq_some_iff, Option.bind_eq_some_iff]
+    exact exists_congr fun z => by rw [ih, h, and_comm]
+
 /-- If a function `s` grows by `d` along each step of a partial map `g`, then it grows by `n • d`
 along `n` steps. -/
 theorem eq_add_nsmul_of_iterate_eq_some {A : Type*} [AddMonoid A] {g : α → Option α} {s : α → A}
@@ -90,6 +102,16 @@ theorem le_of_iterate_eq_some {β : Type*} [Preorder β] {g : α → Option α} 
     (hs : ∀ x y, g x = some y → s x ≤ s y) {n : ℕ} {x y : α} (h : iterate g n x = some y) :
     s x ≤ s y :=
   iterate_induction (p := fun _ y => s x ≤ s y) le_rfl (fun _ y z hyz hy => hy.trans (hs y z hyz)) h
+
+/-- The iterates of a map that is defined everywhere are defined everywhere. -/
+theorem isSome_iterate {g : α → Option α} (h : ∀ x, (g x).isSome) (n : ℕ) (x : α) :
+    (iterate g n x).isSome := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨y, hy⟩ := Option.isSome_iff_exists.1 (h x)
+    rw [iterate_succ, hy, Option.bind_some]
+    exact ih y
 
 /-- For a partial self-map `g` lowering a function `s` by one along each step, `s` measures the
 length of the `g`-trajectories (`iterate g n x` is defined exactly when `n ≤ s x`) exactly when it

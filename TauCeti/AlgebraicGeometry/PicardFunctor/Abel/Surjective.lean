@@ -54,7 +54,7 @@ variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimensio
 
 section GeometricPoint
 
-open scoped FieldValuedPullback
+open scoped PullbackFirstProjection FieldValuedPullback
 
 variable {K : Type u} [Field K] (g : Spec (.of K) ⟶ S)
 
@@ -113,7 +113,11 @@ theorem abelMapOfDegreeToPicardDegreeFppf_app_surjective_of_sheafification {d : 
   intro σ
   obtain ⟨c, hc⟩ := hsurj σ
   obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ c
-  have hdega : LineBundleClass.eulerDegree K a = d :=
+  -- Use the degree comparison's first projection over `g` at the wrapped presheaf point.
+  have hdega :
+      letI : (pullback (unop (op (Over.mk g))).hom f).Over (Spec (.of K)) :=
+        PullbackFirstProjection.over g f
+      LineBundleClass.eulerDegree K a = d :=
     (relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff_eulerDegree_eq
       f g a).mp (hc ▸ σ.property)
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
