@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Order.Filter.AtTopBot.Tendsto
 import Mathlib.Order.SuccPred.Int
 import Mathlib.Order.SuccPred.IntervalSucc
@@ -24,6 +25,8 @@ apart is strictly increasing, and, when `α` is Archimedean, tends to `±∞` at
 * `TauCeti.strictMono_of_add_le_succ`, `TauCeti.tendsto_atTop_of_add_le_succ`,
   `TauCeti.tendsto_atBot_of_add_le_succ`: a sequence with `s n + δ ≤ s (n + 1)`, `δ > 0`, is
   strictly increasing and unbounded in both directions.
+* `TauCeti.tendsto_sub_nsmul_atBot`: the backward progression `a - k • δ`, `δ > 0`, tends to `-∞`
+  as `k : ℕ` tends to `∞`.
 * `TauCeti.pairwise_disjoint_Ico_comp_of_add_le_succ`: for such a sequence with `δ ≥ 0` and
   monotone `f`, the intervals `[f (s n), f (s n + δ))` are pairwise disjoint.
 -/
@@ -74,6 +77,14 @@ theorem tendsto_atBot_of_add_le_succ [Archimedean α] (hδ : 0 < δ)
   rw [neg_add_cancel] at h
   rw [sub_le_comm] at hN
   exact (le_sub_iff_add_le.2 h).trans hN
+
+/-- In an Archimedean group, the backward progression `a - k • δ` with `δ > 0` tends to `-∞`. -/
+theorem tendsto_sub_nsmul_atBot [Archimedean α] (hδ : 0 < δ) (a : α) :
+    Tendsto (fun k : ℕ ↦ a - k • δ) atTop atBot := by
+  have h := tendsto_atBot_of_add_le_succ (s := fun n : ℤ ↦ a + n • δ) hδ
+    fun n ↦ by rw [add_one_zsmul, add_assoc]
+  simpa [Function.comp_def, sub_eq_add_neg] using
+    h.comp (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
 
 /-- If consecutive terms of `s` are at least `δ ≥ 0` apart and `f` is monotone, the intervals
 `[f (s n), f (s n + δ))` are pairwise disjoint. -/

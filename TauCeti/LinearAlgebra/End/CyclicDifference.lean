@@ -167,6 +167,13 @@ theorem cyclicFixedEquiv_symm_apply (y : LinearMap.ker (u • T ^ (n + 1) - 1))
     (i : Fin (n + 1)) :
     ((cyclicFixedEquiv T u n).symm y : Fin (n + 1) → M) i = (T ^ (i : ℕ)) (y : M) := (rfl)
 
+/-- Splitting off one factor `T` passes from the exponent at `i.castSucc` to that at `i.succ`. -/
+private theorem smul_pow_sub_castSucc (i : Fin n) :
+    u • T ^ (n + 1 - (i.castSucc : ℕ)) = (u • T ^ (n + 1 - (i.succ : ℕ))) * T := by
+  rw [smul_mul_assoc, ← pow_succ, Fin.val_castSucc, Fin.val_succ]
+  congr 2
+  omega
+
 /-- In the cokernel of `cyclicDifference T u n - 1`, a vector supported in the coordinate `i` can be
 moved to the first coordinate by applying `u • T ^ (n + 1 - i)`. -/
 private theorem mk_single_zero_eq_mk_single (i : Fin (n + 1)) (m : M) :
@@ -187,10 +194,7 @@ private theorem mk_single_zero_eq_mk_single (i : Fin (n + 1)) (m : M) :
     | zero => simp
     | succ k => simp
   | cast i ih =>
-    have he : n + 1 - (i.castSucc : ℕ) = n + 1 - (i.succ : ℕ) + 1 := by
-      rw [Fin.val_castSucc, Fin.val_succ]
-      omega
-    rw [he, pow_succ, ← smul_mul_assoc, mul_apply_eq_comp, ih]
+    rw [smul_pow_sub_castSucc, mul_apply_eq_comp, ih]
     refine hstep (funext fun k ↦ ?_)
     induction k using Fin.cases with
     | zero => simp [(Fin.succ_ne_zero i).symm]
@@ -208,10 +212,7 @@ private theorem range_cyclicDifference_sub_one_le_comap :
         ∑ i : Fin n, (u • T ^ (n + 1 - (i.castSucc : ℕ))) (x i.castSucc) := by
     rw [Fin.sum_univ_succ]
     refine congrArg₂ (· + ·) (by simp) (Finset.sum_congr rfl fun i _ ↦ ?_)
-    have he : n + 1 - (i.castSucc : ℕ) = n + 1 - (i.succ : ℕ) + 1 := by
-      rw [Fin.val_castSucc, Fin.val_succ]
-      omega
-    rw [he, pow_succ, cyclicDifference_apply_succ, ← smul_mul_assoc, mul_apply_eq_comp]
+    rw [cyclicDifference_apply_succ, smul_pow_sub_castSucc, mul_apply_eq_comp]
   simp only [LinearMap.sub_apply, map_sub, LinearMap.sum_apply, LinearMap.comp_apply,
     LinearMap.proj_apply, h, one_apply_eq_self]
   rw [Fin.sum_univ_castSucc (fun i ↦ (u • T ^ (n + 1 - (i : ℕ))) (x i))]
@@ -254,7 +255,8 @@ theorem cyclicCokerEquiv_mk (y : Fin (n + 1) → M) :
 @[simp]
 theorem cyclicCokerEquiv_symm_mk (m : M) :
     (cyclicCokerEquiv T u n).symm (Submodule.Quotient.mk m) =
-      Submodule.Quotient.mk (Pi.single 0 m) := (rfl)
+      Submodule.Quotient.mk (Pi.single 0 m) := by
+  simp [cyclicCokerEquiv]
 
 end Ring
 

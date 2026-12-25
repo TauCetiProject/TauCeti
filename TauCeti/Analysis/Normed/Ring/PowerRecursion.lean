@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Analysis.Normed.Group.Continuity
-import Mathlib.Order.Filter.AtTopBot.Archimedean
+import TauCeti.Order.Filter.AtTopBot.IntSequence
 
 /-!
 # Sequences with a power recursion that decay at the negative end
@@ -58,20 +58,15 @@ theorem apply_sub_mul_eq_pow_of_pow_eq {M : Type*} [Monoid M] {x : ℤ → M} {Q
     push_cast
     ring
 
-/-- The backward progression `i - k * d` with `d > 0` tends to `-∞`. -/
-private theorem tendsto_sub_natCast_mul_atBot {d : ℕ} (hd : 0 < d) (i : ℤ) :
-    Tendsto (fun k : ℕ ↦ i - k * (d : ℤ)) atTop atBot :=
-  tendsto_atBot_add_const_left _ i <| tendsto_neg_atTop_atBot.comp <|
-    tendsto_natCast_atTop_atTop.atTop_mul_const' (Int.natCast_pos.2 hd)
-
 /-- If the norm is power-multiplicative and a sequence with `x i ^ Q = x (i - d)` for all `i` and
 some `d > 0` tends to zero at `-∞`, then all its terms have norm less than one. -/
 theorem norm_lt_one_of_pow_eq_of_tendsto_atBot {R : Type*} [SeminormedRing R]
     (hR : IsPowMul (‖·‖ : R → ℝ)) {Q d : ℕ} (hd : 0 < d) {x : ℤ → R}
     (hx : ∀ i, x i ^ Q = x (i - d)) (hdecay : Tendsto x atBot (𝓝 0)) (i : ℤ) : ‖x i‖ < 1 := by
-  obtain ⟨k, hk⟩ := ((hdecay.comp (tendsto_sub_natCast_mul_atBot hd i)).norm.eventually
+  have hback := tendsto_sub_nsmul_atBot (Int.natCast_pos.2 hd) i
+  obtain ⟨k, hk⟩ := ((hdecay.comp hback).norm.eventually
     (gt_mem_nhds (by simp : ‖(0 : R)‖ < 1))).exists
-  rw [Function.comp_apply] at hk
+  rw [Function.comp_apply, nsmul_eq_mul] at hk
   rcases Nat.eq_zero_or_pos Q with rfl | hQ
   · -- For `Q = 0` every term of the sequence is `1`.
     have h1 (j : ℤ) : x j = 1 := by
@@ -107,8 +102,10 @@ theorem eq_zero_of_pow_eq_of_tendsto_atBot {Q d : ℕ} (hd : 0 < d) {x : ℤ →
   funext i
   by_contra hi
   have hm : 0 < min 1 ‖x i‖ := lt_min one_pos (norm_pos_iff.2 hi)
-  obtain ⟨k, hk⟩ := ((hdecay.comp (tendsto_sub_natCast_mul_atBot hd i)).norm.eventually
+  have hback := tendsto_sub_nsmul_atBot (Int.natCast_pos.2 hd) i
+  obtain ⟨k, hk⟩ := ((hdecay.comp hback).norm.eventually
     (gt_mem_nhds (by rwa [norm_zero]))).exists
+  rw [Function.comp_apply, nsmul_eq_mul] at hk
   exact hk.not_ge (min_one_norm_le_norm_of_pow_eq hx i k)
 
 end

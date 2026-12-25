@@ -79,14 +79,14 @@ theorem coe_coeffFrobenius (f : PuncturedDiscRing R) :
 /-- The coefficient Frobenius fixes the variable and raises coefficients to the power `p ^ n`. -/
 @[simp]
 theorem coeffFrobenius_monomial (i : ℤ) (c : R) :
-    coeffFrobenius R p n (monomial i c) = monomial i (c ^ p ^ n) :=
-  mapCoeff_monomial i c
+    coeffFrobenius R p n (monomial i c) = monomial i (c ^ p ^ n) := by
+  rw [coeffFrobenius, mapCoeff_monomial, iterateFrobenius_def]
 
 /-- The coefficient Frobenius raises constants to the power `p ^ n`. -/
 @[simp]
 theorem coeffFrobenius_algebraMap (c : R) :
-    coeffFrobenius R p n (algebraMap R _ c) = algebraMap R _ (c ^ p ^ n) :=
-  mapCoeff_algebraMap c
+    coeffFrobenius R p n (algebraMap R _ c) = algebraMap R _ (c ^ p ^ n) := by
+  rw [coeffFrobenius, mapCoeff_algebraMap, iterateFrobenius_def]
 
 variable (R)
 

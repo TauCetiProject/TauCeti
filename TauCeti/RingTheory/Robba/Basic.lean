@@ -15,6 +15,7 @@ import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Algebra.GroupWithZero
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Instances.Int
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Pi
@@ -290,17 +291,13 @@ section Pow
 
 variable [SeminormedRing R] {ρ : ℝ} {a : ℤ → R} {k : ℕ}
 
-private theorem mul_zpow_pow_eq (c ρ : ℝ) (k : ℕ) (n : ℤ) :
-    (c * ρ ^ n) ^ k = c ^ k * (ρ ^ k) ^ n := by
-  rw [mul_pow, ← zpow_natCast (ρ ^ n), zpow_comm, zpow_natCast]
-
 /-- Raising the coefficients to the `k`-th power, `k ≠ 0`, turns convergence at `ρ` into
 convergence at `ρ ^ k`. -/
 theorem LaurentConvergesAt.pow (ha : LaurentConvergesAt ρ a) (hk : k ≠ 0) :
     LaurentConvergesAt (ρ ^ k) (a ^ k) := by
   refine squeeze_zero_norm (a := fun n ↦ ‖(‖a n‖ * ρ ^ n) ^ k‖) (fun n ↦ ?_)
     (by simpa [hk] using (Tendsto.pow ha k).norm)
-  rw [mul_zpow_pow_eq, norm_mul, norm_mul, norm_norm, norm_pow, norm_norm]
+  rw [mul_pow, zpow_pow_eq_of_pow_eq rfl, norm_mul, norm_mul, norm_norm, norm_pow, norm_norm]
   exact mul_le_mul_of_nonneg_right (norm_pow_le' (a n) (Nat.pos_of_ne_zero hk)) (norm_nonneg _)
 
 /-- The Gauss norm at `ρ ^ k` of the family of `k`-th powers of the coefficients is at most the
@@ -311,7 +308,7 @@ theorem laurentGaussNorm_pow_le (ha : BddAbove (Set.range fun n ↦ ‖a n‖ * 
     ‖(a ^ k) n‖ * (ρ ^ k) ^ n ≤ ‖a n‖ ^ k * (ρ ^ k) ^ n :=
       mul_le_mul_of_nonneg_right (norm_pow_le' (a n) (Nat.pos_of_ne_zero hk))
         (zpow_nonneg (pow_nonneg hρ k) n)
-    _ = (‖a n‖ * ρ ^ n) ^ k := (mul_zpow_pow_eq _ _ _ _).symm
+    _ = (‖a n‖ * ρ ^ n) ^ k := by rw [mul_pow, zpow_pow_eq_of_pow_eq rfl]
     _ ≤ laurentGaussNorm ρ a ^ k :=
       pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) (zpow_nonneg hρ n)) (le_laurentGaussNorm ha n) k
 
@@ -324,7 +321,7 @@ theorem laurentConvergesAt_pow_iff (hR : IsPowMul (‖·‖ : R → ℝ)) (hk : 
   filter_upwards [Metric.tendsto_nhds.1 h (ε ^ k) (pow_pos hε k)] with n hn
   rw [dist_zero_right] at hn ⊢
   refine lt_of_pow_lt_pow_left₀ k hε.le (lt_of_eq_of_lt ?_ hn)
-  rw [← norm_pow, mul_zpow_pow_eq, Pi.pow_apply]
+  rw [← norm_pow, mul_pow, zpow_pow_eq_of_pow_eq rfl, Pi.pow_apply]
   exact congrArg (fun c ↦ ‖c * (ρ ^ k) ^ n‖) (hR (a n) (Nat.pos_of_ne_zero hk)).symm
 
 end Pow
@@ -560,9 +557,10 @@ theorem mem_annularCoeff_of_pow_eq (hR : IsPowMul (‖·‖ : R → ℝ)) {x : �
     x ∈ annularCoeff R 0 := by
   have hnorm (y : R) (k : ℕ) : ‖y ^ Q ^ k‖ = ‖y‖ ^ Q ^ k := hR y (Nat.pow_pos (by omega))
   have hd : 0 < (d : ℤ) := Int.natCast_pos.2 (NeZero.pos d)
-  have hdiv (i : ℤ) : ∃ j : Fin d, i = i / d * d + (j : ℕ) :=
-    ⟨_, by simpa only [Int.divModEquiv_symm_apply, Int.divModEquiv_apply] using
-      ((Int.divModEquiv d).symm_apply_apply i).symm⟩
+  have hdiv (i : ℤ) : ∃ j : Fin d, i = i / d * d + (j : ℕ) := by
+    have h₀ := Int.emod_nonneg i hd.ne'
+    have h₁ := Int.emod_lt_of_pos i hd
+    exact ⟨⟨(i % d).toNat, by omega⟩, by rw [Int.toNat_of_nonneg h₀, Int.ediv_mul_add_emod]⟩
   have hquot : Tendsto (fun i : ℤ ↦ (-(i / d)).toNat) atBot atTop :=
     tendsto_atTop.2 fun k ↦ (eventually_le_atBot (-(k * d : ℤ))).mono fun i hi ↦ by
       have := Int.ediv_le_ediv hd hi

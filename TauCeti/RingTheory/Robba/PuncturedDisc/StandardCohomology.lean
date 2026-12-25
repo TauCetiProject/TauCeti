@@ -468,10 +468,7 @@ theorem coe_kerStandardModuleEquiv_apply
     (x : LinearMap.ker (standardModule R p n h d).frobeniusSubOne) :
     (kerStandardModuleEquiv R p n h d x : PuncturedDiscRing R) =
       (standardModuleBasis R p n h d).repr x.val 0 := by
-  rw [kerStandardModuleEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.coe_ofEq_apply, Module.End.cyclicFixedEquiv_apply,
-    LinearMap.coe_kerEquivOfComp_apply, LinearEquiv.restrictScalars_apply,
-    Module.Basis.equivFun_apply]
+  simp [kerStandardModuleEquiv]
 
 @[simp]
 theorem repr_kerStandardModuleEquiv_symm_apply
@@ -539,10 +536,7 @@ theorem cokerStandardModuleEquiv_mk (y : (standardModule R p n h d).carrier) :
     cokerStandardModuleEquiv R p n h d (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk (∑ i : Fin (h + 1), fixedMonomial R p n (-d) •
         coeffFrobenius R p (n * (h + 1 - i)) ((standardModuleBasis R p n h d).repr y i)) := by
-  rw [cokerStandardModuleEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearMap.cokerEquivOfComp_mk, Module.End.cyclicCokerEquiv_mk, Submodule.quotEquivOfEq_mk]
-  simp only [coeffFrobeniusEnd_pow_apply, LinearEquiv.restrictScalars_apply,
-    Module.Basis.equivFun_apply]
+  simp [cokerStandardModuleEquiv]
 
 @[simp]
 theorem cokerStandardModuleEquiv_symm_mk (m : PuncturedDiscRing R) :
@@ -552,10 +546,10 @@ theorem cokerStandardModuleEquiv_symm_mk (m : PuncturedDiscRing R) :
       Pi.single 0 m := by
     ext i
     simp [Finsupp.single_apply, Pi.single_apply]
-  rw [LinearEquiv.symm_apply_eq, cokerStandardModuleEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk, LinearEquiv.restrictScalars_apply, hm,
-    ← Module.End.cyclicCokerEquiv_symm_mk, LinearEquiv.apply_symm_apply,
-    Submodule.quotEquivOfEq_mk]
+  rw [LinearEquiv.symm_apply_eq]
+  -- Read the class of `(m, 0, …, 0)` as the preimage of the class of `m`, not as a sum.
+  simp [cokerStandardModuleEquiv, hm, ← Module.End.cyclicCokerEquiv_symm_mk,
+    -Module.End.cyclicCokerEquiv_mk]
 
 /-- The standard modules of negative degree have no nonzero Frobenius invariants. -/
 theorem ker_frobeniusSubOne_standardModule_of_neg (hd : d < 0) :
