@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.ImageComplex
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.PL
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL.Coords
 public import TauCeti.Topology.PL.Simplicial
 
 /-!
@@ -23,7 +23,8 @@ when read in the barycentric coordinate spaces `ι → ℝ` and `κ → ℝ`
 (`AbstractSimplicialComplex.exists_isPLOn_linearExtensionHomeomorph`): the forward formula is a
 linear map followed by a left inverse of the injective linear map of the coordinate complex of
 `L`, which is piecewise affine on its image
-(`Geometry.SimplicialComplex.isPiecewiseAffineOn_image_of_leftInvOn`).
+(`Geometry.SimplicialComplex.isPiecewiseAffineOn_image_of_leftInvOn`). So it is a bi-PL
+homeomorphism (`AbstractSimplicialComplex.isPLHomeomorph_linearExtensionHomeomorph`).
 
 Simplicial isomorphisms are the case `E = κ → ℝ`, with `q` the standard basis and `p` the basis
 vectors of the vertex images. In general the two complexes need not be isomorphic: the vertex
@@ -37,6 +38,8 @@ data may triangulate one polyhedron of `E` in two different ways.
   construction with the roles exchanged.
 * `AbstractSimplicialComplex.exists_isPLOn_linearExtensionHomeomorph`: the homeomorphism and its
   inverse have coordinate formulas that are piecewise linear on the realized polyhedra.
+* `AbstractSimplicialComplex.isPLHomeomorph_linearExtensionHomeomorph`: the homeomorphism is
+  bi-PL.
 * `AbstractSimplicialComplex.plHomeomorphic_of_linearExtension`: the two complexes are
   `PLHomeomorphic`.
 
@@ -172,15 +175,24 @@ theorem exists_isPLOn_linearExtensionHomeomorph :
     (linearExtension_linearExtensionHomeomorph hq hp h.symm)
   exact ⟨F, G, hF, hG, hFe, fun y => by rw [linearExtensionHomeomorph_symm, hGe]⟩
 
+/-- **Linear embeddings with one image give a bi-PL homeomorphism**: `linearExtensionHomeomorph`
+and its inverse are PL in barycentric coordinates on the whole realization. -/
+theorem isPLHomeomorph_linearExtensionHomeomorph :
+    TauCeti.AbstractSimplicialComplex.IsPLHomeomorph (linearExtensionHomeomorph hp hq h) := by
+  obtain ⟨F, G, hF, hG, hFe, hGe⟩ := exists_isPLOn_linearExtensionHomeomorph hp hq h
+  rw [← image_univ] at hF hG
+  exact TauCeti.AbstractSimplicialComplex.isPLHomeomorph_iff.mpr
+    ⟨TauCeti.AbstractSimplicialComplex.isPLOnCoords_iff.mpr ⟨F, hF, fun x _ => hFe x⟩,
+      TauCeti.AbstractSimplicialComplex.isPLOnCoords_iff.mpr ⟨G, hG, fun y _ => hGe y⟩⟩
+
 include hp hq h in
 /-- **Linear embeddings with one image give PL homeomorphic complexes.** Two complexes on finite
 vertex types whose vertex data in a finite-dimensional real normed space have injective linear
 extensions with the same image are `PLHomeomorphic`, by `linearExtensionHomeomorph`. -/
 theorem plHomeomorphic_of_linearExtension :
     PreAbstractSimplicialComplex.PLHomeomorphic K.toPreAbstractSimplicialComplex
-      L.toPreAbstractSimplicialComplex := by
-  obtain ⟨F, G, hF, hG, hFe, hGe⟩ := exists_isPLOn_linearExtensionHomeomorph hp hq h
-  exact PreAbstractSimplicialComplex.PLHomeomorphic.of_homeomorph_realization _ F G hF hG hFe hGe
+      L.toPreAbstractSimplicialComplex :=
+  (isPLHomeomorph_linearExtensionHomeomorph hp hq h).plHomeomorphic
 
 end PL
 
