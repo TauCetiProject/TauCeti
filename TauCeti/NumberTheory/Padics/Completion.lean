@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.Padics.ProperSpace
 public import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.AdicCompletion.InitialTopology
+import TauCeti.RingTheory.AdicCompletion.Basic
+import Mathlib.RingTheory.Ideal.Quotient.Index
 
 /-!
 # The p-adic completion of an abelian group as a topological module
@@ -37,6 +39,31 @@ abbrev PadicCompletion (p : ℕ) (A : Type*) [AddCommGroup A] :=
 namespace PadicCompletion
 
 open AdicCompletion
+
+section
+
+variable {p : ℕ} {A : Type*} [AddCommGroup A]
+
+/-- The quotient tower vanishes exactly for groups divisible by `p`. -/
+theorem subsingleton_iff_surjective_nsmul :
+    Subsingleton (PadicCompletion p A) ↔ Function.Surjective (fun x : A ↦ p • x) := by
+  rw [AdicCompletion.subsingleton_iff, Submodule.ideal_span_singleton_smul]
+  simp [Submodule.eq_top_iff', Submodule.mem_smul_pointwise_iff_exists, Function.Surjective]
+
+/-- In particular the completion kills groups of finite order prime to `p`. -/
+theorem subsingleton_of_coprime (h : (Nat.card A).Coprime p) :
+    Subsingleton (PadicCompletion p A) :=
+  subsingleton_iff_surjective_nsmul.mpr h.nsmul_right_bijective.surjective
+
+end
+
+/-- Every reduction of a finitely generated group modulo a power of a nonzero
+integer is finite. -/
+theorem finite_reduction (p : ℕ) [NeZero p] (A : Type*) [AddCommGroup A] [Module.Finite ℤ A]
+    (n : ℕ) : Finite (A ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ A)) := by
+  have : Finite (ℤ ⧸ Ideal.span {(p : ℤ)} ^ n) :=
+    Finite.of_equiv _ (Int.quotientSpanNatPowEquivZMod p n).symm.toEquiv
+  exact Submodule.finite_quotient_smul _ (Module.Finite.fg_top (R := ℤ) (M := A))
 
 variable (p : ℕ) (A : Type*) [AddCommGroup A]
 
