@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Liouville.RadialHamiltonian
 public import TauCeti.Geometry.Symplectic.Manifold.FloerMaximumPrinciple
 import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.Complex.ReProdIm
+import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 
 /-!
 # No escape for Floer cylinders of Hamiltonians linear or radial at infinity
@@ -29,10 +31,13 @@ not decrease in `s`, then a Floer cylinder whose two ends lie in `{r ≤ R}` lie
 `{r ≤ R}` (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_le_cylinder_ends`), and
 so does a Floer cylinder whose ends converge to loops in `{r ≤ R}`, such as `1`-periodic orbits
 of the Hamiltonians at its ends
-(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends`). This is
-the a priori bound which confines the Floer and continuation cylinders of Hamiltonians linear at
-infinity to the compact set `{r ≤ R}`, the input needed before compactness for Floer cylinders can
-be applied in the construction of symplectic homology.
+(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends`). The same
+holds for a cylinder read in the real coordinates `(s, t)`, a map `u : ℝ × ℝ → M` of period one in
+`t` solving the Floer equation in the form used for compactness, `du - X_K dt` complex linear
+(`liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv`, in the same namespace).
+This is the a priori bound which confines the Floer and continuation cylinders of Hamiltonians
+linear at infinity to the compact set `{r ≤ R}`, the input needed before compactness for Floer
+cylinders can be applied in the construction of symplectic homology.
 
 On `{r > R}` the Hamiltonian vector field of `K_w` is `a(w) X_r`
 (`TauCeti.IsLiouvilleCompletion.hamiltonianVectorField_eq_smul_of_eventuallyEq`), with
@@ -67,6 +72,9 @@ With `R = 1` such cylinders lie in `W` itself, whatever `φ` does outside `W`.
   `{r ≤ R}`, lies in `{r ≤ R}`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends`: the same
   for a Floer cylinder whose ends converge to loops in `{r ≤ R}`.
+* `liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv`, in the namespace
+  `TauCeti.IsLiouvilleCompletion`: the same for a Floer cylinder `ℝ × ℝ → M` in the real
+  coordinates `(s, t)`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_le_cylinder_ends_of_eq_comp`,
   `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp`:
   the same two statements for Hamiltonians `φ ∘ r + b(w)` with an arbitrary `C²` profile `φ`.
@@ -331,6 +339,75 @@ theorem liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp
     (fun w x hx ↦ hK w x (hgt x hx)) (fun w x hx ↦ hJ w x (hgt x hx))
     (fun w x hx ↦ htame w x (hgt x hx)) hper hf (fun w hw ↦ hu w (hgt _ hw))
     (fun w hw ↦ hF w (hgt _ hw)) hends z
+
+/-- **No escape for Floer cylinders in real coordinates.** Let `r` be the radial coordinate of a
+completion of the Liouville domain `W`, let `R ≥ 1`, and let `K_z` be Hamiltonians with
+`K_z = a(z) r + b(z)` on `{r > R}`, for a differentiable slope `a` which at every `t` is
+nondecreasing in `s`. Let `J_z` be almost complex structures which on `{r > R}` are of contact type,
+`dr ∘ J_z = -α`, and satisfy `ω(v, J_z v) ≥ 0`. Let `u : ℝ × ℝ → M` be a `C²` map of period one in
+`t`, with `du - X_K dt` complex linear for `J_z(u)`, that is, `∂ₛu + J_z(u) (∂ₜu - X_{K_z}(u)) = 0`.
+If, as `s → -∞` and `s → +∞`, the loops `t ↦ u (s, t)` converge, jointly in `s` and `t ∈ [0, 1]`, to
+loops lying in `{r ≤ R}`, then `u` maps the whole cylinder into `{r ≤ R}`.
+
+This is `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends` for
+maps of the real coordinates `(s, t)` instead of `s + i t`. -/
+theorem liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) {R : ℝ}
+    (hR : 1 ≤ R) {K : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → SmoothAlmostComplexStructure I M}
+    {a b : ℝ × ℝ → ℝ} {u : ℝ × ℝ → M} {p q : ℝ → M}
+    (hK : ∀ z x, R < liouvilleRadialCoordinate Z W x →
+      K z x = a z * liouvilleRadialCoordinate Z W x + b z)
+    (ha : Differentiable ℝ a) (has : ∀ t, Monotone fun s ↦ a (s, t))
+    (hJ : ∀ z x, R < liouvilleRadialCoordinate Z W x → ∀ v,
+      mvfderiv I (liouvilleRadialCoordinate Z W) x (J z x v) = -α.val x ![v])
+    (hJt : ∀ z x, R < liouvilleRadialCoordinate Z W x → ∀ v, 0 ≤ ω.eval₂ x v (J z x v))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((J z).almostComplexStructureAt (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) K u z).toLinearMap)
+    (hp : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (p t) ≤ R)
+    (hq : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (q t) ≤ R)
+    (hup : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto u (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (p t)))
+    (huq : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto u (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (q t))) (z : ℝ × ℝ) :
+    liouvilleRadialCoordinate Z W (u z) ≤ R := by
+  -- Read the cylinder and its data in the complex coordinate `s + i t`.
+  set c : ℂ →L[ℝ] ℝ × ℝ := ↑Complex.equivRealProdCLM with hc
+  have hc1 : c 1 = stdComplexLineReal := by
+    rw [hc, ContinuousLinearEquiv.coe_coe, equivRealProdCLM_one]
+  have hcI : c Complex.I = stdComplexLineImag := by
+    rw [hc, ContinuousLinearEquiv.coe_coe, equivRealProdCLM_I]
+  have hcz (s : ℝ × ℝ) : c (s.1 + s.2 * Complex.I) = s := by ext <;> simp [hc]
+  have hmf (w : ℂ) (v : ℂ) : mfderiv 𝓘(ℝ, ℂ) I (u ∘ c) w v =
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u (c w) (c v) :=
+    (mfderiv_comp_apply w ((hu (c w)).mdifferentiableAt (by norm_num)) c.mdifferentiableAt v).trans
+      (congrArg _ (DFunLike.congr_fun (c.mfderiv_eq (x := w)) v))
+  have hF (w : ℂ) : mfderiv 𝓘(ℝ, ℂ) I (u ∘ c) w (Complex.I : ℂ) =
+      J (c w) (u (c w)) (mfderiv 𝓘(ℝ, ℂ) I (u ∘ c) w (1 : ℂ)) +
+        ω.hamiltonianVectorField (K (c w)) (u (c w)) := by
+    rw [hmf, hmf, hc1, hcI, ← sub_eq_iff_eq_add]
+    simpa only [ContinuousLinearMap.coe_coe,
+      SmoothTwoForm.perturbedMFDeriv_apply_stdComplexLineReal,
+      SmoothTwoForm.perturbedMFDeriv_apply_stdComplexLineImag,
+      SmoothAlmostComplexStructure.almostComplexStructureAt_toLinearMap,
+      SmoothTwoForm.hamiltonianVectorField_const, Pi.zero_apply, sub_zero]
+      using (isComplexLinearMap_stdComplexLine_iff _).1 (hfl (c w))
+  have hbound := h.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends (u := u ∘ c)
+    (J := J ∘ c) (K := K ∘ c) (a := a ∘ c) (b := b ∘ c) hZ hR (fun w ↦ hK (c w))
+    (fun w ↦ hJ (c w)) (fun w ↦ hJt (c w)) (fun w ↦ ?_)
+    ((h.continuous_liouvilleRadialCoordinate hZ).comp (hu.continuous.comp c.continuous))
+    (fun w _ ↦ (hu.comp c.contMDiff) w) (fun w _ ↦ hF w)
+    (fun w _ ↦ (ha _).comp w c.differentiableAt) (fun w _ ↦ ?_) hp hq
+    (fun t ht ↦ ?_) (fun t ht ↦ ?_) (z.1 + z.2 * Complex.I)
+  · simpa only [Function.comp_apply, hcz] using hbound
+  · simpa [hc] using hper w.re w.im
+  · have hd : HasDerivAt (fun s ↦ a (s, w.im)) (fderiv ℝ (a ∘ c) w 1) w.re := by
+      rw [hc, ContinuousLinearEquiv.coe_coe, fderiv_comp_equivRealProdCLM_one a w,
+        stdComplexLineReal_eq, Complex.equivRealProdCLM_apply]
+      exact (ha (w.re, w.im)).hasFDerivAt.comp_hasDerivAt w.re
+        ((hasDerivAt_id w.re).prodMk (hasDerivAt_const w.re w.im))
+    exact hd.deriv ▸ (has w.im).deriv_nonneg
+  · simpa only [Function.comp_apply, hcz] using hup t ht
+  · simpa only [Function.comp_apply, hcz] using huq t ht
 
 end IsLiouvilleCompletion
 

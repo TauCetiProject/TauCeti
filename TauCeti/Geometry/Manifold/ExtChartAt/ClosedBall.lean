@@ -47,6 +47,9 @@ coordinate expressions converge uniformly near that point together with their de
 * `TauCeti.Manifold.exists_euclideanChart`: chart coordinates centred at a point of a manifold
   modelled on a finite-dimensional space, read in a Euclidean space, smooth on the chart domain,
   with an inverse continuous on small balls about `0` and mapping them into a given neighbourhood.
+* `IsClosed.exists_pos_closedBall_subset_extChartAt_target_and_isCompact_inter`: a closed
+  coordinate ball about the chart point, inside the chart target, whose points that are coordinates
+  of points of a closed set form a compact set.
 * `IsCompact.exists_closedBall_forall_mem_extChartAt_source`: maps into a compact set converging
   locally uniformly through a continuous injection are eventually in a closed coordinate ball
   near each point.
@@ -118,6 +121,17 @@ open Filter Function
 variable {𝕜 E H M X F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M]
   [ChartedSpace H M] [I.Boundaryless] [PseudoMetricSpace X] [ProperSpace X] [MetricSpace F]
+
+/-- About the chart point of `x`, some closed coordinate ball of positive radius lies in the chart
+target, and its points that are coordinates of points of a closed set `Q` form a compact set. -/
+theorem _root_.IsClosed.exists_pos_closedBall_subset_extChartAt_target_and_isCompact_inter
+    [ProperSpace E] {Q : Set M} (hQ : IsClosed Q) (x : M) :
+    ∃ ρ > 0, closedBall (extChartAt I x x) ρ ⊆ (extChartAt I x).target ∧
+      IsCompact (closedBall (extChartAt I x x) ρ ∩ (extChartAt I x).symm ⁻¹' Q) := by
+  obtain ⟨ρ, hρ, hρt⟩ := nhds_basis_closedBall.mem_iff.1 (extChartAt_target_mem_nhds (I := I) x)
+  exact ⟨ρ, hρ, hρt, (isCompact_closedBall _ _).of_isClosed_subset
+    (((continuousOn_extChartAt_symm x).mono hρt).preimage_isClosed_of_isClosed
+      isClosed_closedBall hQ) inter_subset_left⟩
 
 /-- **Localization in a chart.** Let `uₙ` and `v` map an open set `S` of a proper metric space into
 a compact set `K` of a manifold, with `v` continuous and `e ∘ uₙ → e ∘ v` locally uniformly on `S`

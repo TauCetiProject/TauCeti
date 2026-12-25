@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 import TauCeti.Geometry.Symplectic.Floer.Compactness.MovingDomain
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
@@ -20,7 +20,7 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, such as a closed
 symplectic manifold. The compactness theorem of
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`
+`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`
 (`IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset` in the
 namespace `TauCeti.SmoothTwoForm`) works on a compact window `D` of the domain, with an energy
 threshold `δ > 0` depending on the window. On a domain `Ω` that is not relatively compact, such
