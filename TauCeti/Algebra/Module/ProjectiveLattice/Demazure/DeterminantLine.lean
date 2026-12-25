@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.RingTheory.Filtration.Demazure.DeterminantLine.ExactType
 import TauCeti.Algebra.Group.Pi.Lemmas
-import TauCeti.Algebra.Regular.SMul
 
 /-!
 # The determinant line of a lattice with a Demazure filtration, and its standard sections
@@ -128,10 +127,7 @@ noncomputable def detLineAwayNatCastBaseChangeEquiv
     .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
   Ideal.Filtration.detLineBaseChangeEquiv (x.quotientAwayNatCastBaseChangeEquiv f h)
     (fun i _ ↦ x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f h i)
-    fun i _ ↦ x.filtration.lTensor_subtype_N_injective
-      (Ideal.span_singleton_subtype_lTensor_injective <| by
-        rw [map_natCast, ← isSMulRegular_iff_mem_nonZeroDivisors]
-        exact IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : B'))) i
+    fun i _ ↦ x.lTensor_subtype_filtration_N_injective i
 
 /-- `TauCeti.ProjectiveLattice.DemazureSublattice.detLineAwayNatCastBaseChangeEquiv` is
 `Ideal.Filtration.detLineBaseChangeEquiv` for the identification of `Λ₀' ⧸ Λ'` with
@@ -148,11 +144,7 @@ theorem detLineAwayNatCastBaseChangeEquiv_apply
       x.detLineAwayNatCastBaseChangeEquiv f h y =
         Ideal.Filtration.detLineBaseChangeEquiv (x.quotientAwayNatCastBaseChangeEquiv f h)
           (fun i _ ↦ x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f h i)
-          (fun i _ ↦ x.filtration.lTensor_subtype_N_injective
-            (Ideal.span_singleton_subtype_lTensor_injective <| by
-              rw [map_natCast, ← isSMulRegular_iff_mem_nonZeroDivisors]
-              exact IsLocalization.Away.isSMulRegular_of_faithfulSMul _
-                (Localization.Away (n : B'))) i) y :=
+          (fun i _ ↦ x.lTensor_subtype_filtration_N_injective i) y :=
   fun _ ↦ (rfl)
 
 /-- **Wedges commute with base change.** The base change of the determinant line sends the tensor

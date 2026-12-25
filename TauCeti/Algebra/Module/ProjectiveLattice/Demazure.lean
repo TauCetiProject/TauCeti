@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Ideal.TensorProduct
@@ -58,6 +59,9 @@ the `B'`-span of its image, and is functorial in such `f`. Flatness of `f` is no
   `TauCeti.ProjectiveLattice.DemazureSublattice.step_eq_pow_smul_sup_iff`: the submodule `L i`
   contains `I ^ i Λ₀ + Λ`, with equality exactly when the `i`-th step of the filtration is the
   `I`-adic one.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.lTensor_subtype_filtration_N_injective`: for
+  `I = (n)`, the steps of the filtration embed after base change to a `B`-algebra in which `n` is a
+  nonzerodivisor.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.step_awayNatCastBaseChange`,
   `TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange_id`,
   `TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange_comp`: the chain of a base
@@ -321,6 +325,18 @@ theorem existsUnique_lattice_eq (h : Λ ≤ Λ₀) (F : I.DemazureFiltration μ 
   exact congrArg _ (G.eq_of_forall_N_eq_pow_smul_top F hF)
 
 end Fiber
+
+/-- **The steps embed after base change.** Let `B'` be a `B`-algebra in which `n` is a
+nonzerodivisor, stated as faithfulness of `B'[1/n]`. For a lattice `Λ` with a Demazure filtration
+`N` of `Λ₀ ⧸ Λ` for `(n)`, the map `B' ⊗[B] N i → B' ⊗[B] (Λ₀ ⧸ Λ)` is injective. -/
+theorem lTensor_subtype_filtration_N_injective {B' : Type*} [CommRing B'] [Algebra B B'] {n : ℕ}
+    [FaithfulSMul B' (Localization.Away (n : B'))]
+    (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀) (i : ℕ) :
+    Function.Injective ((x.filtration.N i).subtype.lTensor B') :=
+  x.filtration.lTensor_subtype_N_injective
+    (Ideal.span_singleton_subtype_lTensor_injective <| by
+      rw [map_natCast, ← isSMulRegular_iff_mem_nonZeroDivisors]
+      exact IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : B'))) i
 
 section AwayNatCast
 
