@@ -83,6 +83,12 @@ private theorem den_add_dvd_two_pow_max {k l : ℕ} (hx : x.den = 2 ^ k) (hy : y
 
 /-! ### Heights -/
 
+/-- The defining property of heights: `x` is dyadic, and its denominator and absolute value are at
+most `2 ^ a`. -/
+theorem isDyadicOfHeight_iff :
+    x.IsDyadicOfHeight a ↔ (x : ℝ).IsDyadic ∧ (x.den : ℝ) ≤ 2 ^ a ∧ |(x : ℝ)| ≤ 2 ^ a :=
+  Iff.rfl
+
 theorem IsDyadicOfHeight.isDyadic (hx : x.IsDyadicOfHeight a) : (x : ℝ).IsDyadic :=
   hx.1
 

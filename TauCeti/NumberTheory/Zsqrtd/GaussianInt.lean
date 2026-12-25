@@ -30,8 +30,6 @@ number at most `(2 R / h + 3)²`, which bounds the lattices used to round comple
   infinity along the cofinite filter.
 * `GaussianInt.exists_sub_mem_reProdIm_Ico`: every complex number differs from a Gaussian integer
   by an element of the half-open unit square.
-* `GaussianInt.exists_norm_sub_sq_le`: every complex number lies within `√2 / 2` of a Gaussian
-  integer.
 * `GaussianInt.exists_finset_card_le_of_norm_le`: the points of the Gaussian lattice of mesh `h`
   in the closed disc of radius `R` lie in a set of at most `(2 R / h + 3)²` points.
 -/
@@ -66,16 +64,6 @@ theorem exists_sub_mem_reProdIm_Ico (w : ℂ) :
   simp only [Complex.mem_reProdIm, Complex.sub_re, Complex.sub_im, re_toComplex, im_toComplex,
     Int.self_sub_floor, mem_Ico]
   exact ⟨⟨Int.fract_nonneg _, Int.fract_lt_one _⟩, Int.fract_nonneg _, Int.fract_lt_one _⟩
-
-/-- Every complex number lies within `√2 / 2` of a Gaussian integer, the one obtained by rounding
-its real and imaginary parts: the square of the distance is at most `1 / 2`. -/
-theorem exists_norm_sub_sq_le (w : ℂ) : ∃ g : GaussianInt, ‖w - g‖ ^ 2 ≤ 1 / 2 := by
-  refine ⟨⟨round w.re, round w.im⟩, ?_⟩
-  have hre := abs_le.1 (abs_sub_round w.re)
-  have him := abs_le.1 (abs_sub_round w.im)
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp only [Complex.sub_re, Complex.sub_im, re_toComplex, im_toComplex]
-  nlinarith
 
 /-- The points `h g` of the Gaussian lattice of mesh `h ≥ 0` in the closed disc of radius `R` lie in
 a set of at most `(2 R / h + 3)²` complex numbers. -/

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
-import TauCeti.NumberTheory.Zsqrtd.GaussianInt
+import TauCeti.Analysis.Complex.GridCover
 
 /-!
 # Closeness under a small and a divisible error
@@ -24,7 +24,7 @@ approximating tensor.
 
 The relation is reflexive and symmetric, and weakens as `P` decreases. Adding two `P`-close pairs
 gives a `(P - 1)`-close pair, since the small errors add. For `P = 0` the relation holds for all
-pairs, because every complex number lies within `√2 / 2 ≤ 1` of a Gaussian integer. For real
+pairs, because every complex number lies within distance `1` of a Gaussian integer. For real
 numbers the large error may be taken to be an integer multiple of `2 ^ P` and the small error
 real.
 
@@ -109,13 +109,12 @@ theorem IsPClose.mono (h : IsPClose P x y) (hP : P' ≤ P) : IsPClose P' x y := 
   · rw [he, map_mul, map_pow, map_ofNat, ← mul_assoc, ← pow_add, Nat.add_sub_cancel' hP]
   · exact inv_anti₀ (by positivity) (pow_le_pow_right₀ one_le_two hP)
 
-/-- Any two complex numbers are `0`-close, since every complex number lies within `√2 / 2` of a
+/-- Any two complex numbers are `0`-close, since every complex number lies within distance `1` of a
 Gaussian integer. -/
-theorem isPClose_zero (x y : ℂ) : IsPClose 0 x y := by
-  obtain ⟨g, hg⟩ := exists_norm_sub_sq_le (x - y)
-  refine isPClose_iff_exists_norm_sub_le.2 ⟨g, ?_⟩
-  simp only [pow_zero, one_mul, inv_one]
-  nlinarith [norm_nonneg (x - y - g)]
+@[simp]
+theorem isPClose_zero (x y : ℂ) : IsPClose 0 x y :=
+  isPClose_iff_exists_norm_sub_le.2 ⟨⟨round (x - y).re, round (x - y).im⟩, by
+    simpa [toComplex_def'] using Complex.norm_sub_mul_round_le (x - y) one_pos⟩
 
 /-- The sum of two `P`-close pairs is `(P - 1)`-close: the small errors add, and
 `2 * 2⁻ᴾ = 2⁻⁽ᴾ⁻¹⁾` for `P ≥ 1`. For `P = 0` every pair is `0`-close. -/

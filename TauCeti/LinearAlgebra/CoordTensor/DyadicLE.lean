@@ -73,6 +73,16 @@ def DyadicLE (X Y : CoordTensor ℚ J) : Prop :=
       ∀ x, IsPClose (c * n) ((npowRec n X).coeff x)
         (∑ k, (kroneckerPi (A k) *ᵥ (npowRec n Y).coeff) x)
 
+/-- The defining property of the two-error comparison. -/
+theorem dyadicLE_iff {X Y : CoordTensor ℚ J} :
+    DyadicLE X Y ↔ ∀ ε : ℝ, 0 < ε → ∀ c : ℕ, 1 ≤ c → ∃ C : ℝ, ∀ᶠ n : ℕ in atTop,
+      ∃ (m : ℕ) (A : Fin m → ∀ p,
+          Matrix (Fin ((npowRec n X).dim p)) (Fin ((npowRec n Y).dim p)) ℚ),
+        (m : ℝ) ≤ 2 ^ (ε * n) ∧ (∀ k p i j, (A k p i j).IsDyadicOfHeight (C * n)) ∧
+        ∀ x, IsPClose (c * n) ((npowRec n X).coeff x)
+          (∑ k, (kroneckerPi (A k) *ᵥ (npowRec n Y).coeff) x) :=
+  Iff.rfl
+
 /-- If `X` is the restriction of `Y` by matrices `A p` with dyadic entries of height at most `h`,
 then the Kronecker power `X ^ n` is the restriction of `Y ^ n` by matrices with dyadic entries of
 height at most `n h`, namely the Kronecker powers of the `A p`. -/
