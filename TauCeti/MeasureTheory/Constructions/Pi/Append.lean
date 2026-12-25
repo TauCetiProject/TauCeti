@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
 # Concatenating tuples preserves product measures
@@ -16,9 +15,6 @@ For σ-finite measures `μ i` on `T`, `i : Fin (m + k)`, concatenation of tuples
 `Measure.pi` over the last `k` factors to `Measure.pi μ` on `Fin (m + k) → T`. It lets an integral
 over `Fin (m + k) → T` be computed by Fubini's theorem over the first `m` and the last `k`
 coordinates.
-
-The same holds for appending one coordinate with `Fin.snoc`
-(`MeasureTheory.measurePreserving_finSnoc`).
 -/
 
 public section
@@ -43,16 +39,5 @@ theorem measurePreserving_finAppend {m k : ℕ} (μ : Fin (m + k) → Measure T)
   refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) i <;>
     simp [MeasurableEquiv.coe_piCongrLeft, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
       Equiv.piCongrLeft_apply_eq_cast]
-
-/-- Appending a last coordinate with `Fin.snoc` carries the product of the product measure over the
-first `n` coordinates and the last factor to the product measure over all `n + 1` coordinates. -/
-theorem measurePreserving_finSnoc {n : ℕ} (μ : Fin (n + 1) → Measure T) [∀ i, SigmaFinite (μ i)] :
-    MeasurePreserving (fun p : (Fin n → T) × T ↦ (Fin.snoc p.1 p.2 : Fin (n + 1) → T))
-      ((Measure.pi fun i ↦ μ i.castSucc).prod (μ (Fin.last n))) (Measure.pi μ) := by
-  have h := (measurePreserving_piFinSuccAbove μ (Fin.last n)).symm.comp
-    Measure.measurePreserving_swap
-  simp only [Fin.succAbove_last] at h
-  refine h.congr (TauCeti.MeasureTheory.measurable_finSnoc n) (.of_forall fun p ↦ ?_)
-  simp [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.snocEquiv]
 
 end MeasureTheory

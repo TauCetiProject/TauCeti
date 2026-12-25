@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
@@ -495,6 +496,15 @@ theorem volume_setOf_forall_abs_mulVec_le (A : Matrix ι ι ℝ) (hA : A.det ≠
   rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ mul_nonneg zero_le_two (ha i),
     ← ENNReal.ofReal_mul (abs_nonneg _), abs_inv, Finset.prod_mul_distrib, Finset.prod_const,
     Finset.card_univ, inv_mul_eq_div]
+
+/-- A special linear matrix preserves Lebesgue measure on real coordinate space. -/
+theorem SpecialLinearGroup.measurePreserving_mulVec (g : SpecialLinearGroup ι ℝ) :
+    MeasurePreserving (fun x ↦ g.val *ᵥ x) volume volume := by
+  have hdet : LinearMap.det g.val.mulVecLin = 1 := by rw [Matrix.det_mulVecLin, g.property]
+  refine ⟨g.val.mulVecLin.continuous_of_finiteDimensional.measurable, ?_⟩
+  simpa only [hdet, inv_one, abs_one, ENNReal.ofReal_one, one_smul, Matrix.coe_mulVecLin] using
+    Measure.map_linearMap_addHaar_eq_smul_addHaar (volume : Measure (ι → ℝ))
+      (f := g.val.mulVecLin) (by simp [hdet])
 
 /-- An orthogonal matrix preserves Lebesgue measure on `ℝ^ι`. -/
 theorem measurePreserving_mulVecLin_of_mem_orthogonalGroup {U : Matrix ι ι ℝ}

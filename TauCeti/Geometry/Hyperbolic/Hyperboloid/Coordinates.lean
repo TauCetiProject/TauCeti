@@ -122,6 +122,13 @@ theorem lorentz_def {n : ℕ} (x y : Fin (n + 1) → ℝ) :
   simp [lorentz_eq_fst_mul_fst_sub_inner, EuclideanSpace.inner_eq_star_dotProduct, dotProduct,
     mul_comm]
 
+/-- The Lorentz form is jointly continuous. -/
+@[fun_prop]
+theorem continuous_lorentz {n : ℕ} :
+    Continuous fun p : (Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ) ↦ lorentz p.1 p.2 := by
+  simp only [lorentz_def]
+  fun_prop
+
 /-- The Lorentz form is symmetric. -/
 theorem lorentz_comm {n : ℕ} (x y : Fin (n + 1) → ℝ) : lorentz x y = lorentz y x := by
   rw [lorentz_eq_fst_mul_fst_sub_inner, lorentz_eq_fst_mul_fst_sub_inner, real_inner_comm,
@@ -222,29 +229,32 @@ theorem hyperboloidChart_succ (y : Fin n → ℝ) (i : Fin n) :
     hyperboloidChart n y i.succ = y i := by
   rw [hyperboloidChart_def, Fin.cons_succ]
 
-/-- The Lorentz square of a time coordinate followed by a spatial vector. -/
-theorem lorentz_cons_self (t : ℝ) (y : Fin n → ℝ) :
-    lorentz (Fin.cons t y : Fin (n + 1) → ℝ) (Fin.cons t y) = t ^ 2 - ∑ i, y i ^ 2 := by
-  simp [lorentz_def, pow_two]
+/-- The chart is the graph parametrization in Lorentz coordinates. -/
+theorem hyperboloidChart_eq_parametrization (y : Fin n → ℝ) :
+    hyperboloidChart n y = (coordEquiv n).symm
+      (Hyperboloid.parametrization (WithLp.toLp 2 y)) := by
+  simp [hyperboloidChart_def, EuclideanSpace.real_norm_sq_eq]
 
 /-- The chart takes values in `ℍⁿ`. -/
 @[simp]
 theorem hyperboloidChart_mem_hyperboloid (y : Fin n → ℝ) :
     hyperboloidChart n y ∈ hyperboloid n := by
-  have h : 0 < 1 + ∑ i, y i ^ 2 := by positivity
-  rw [mem_hyperboloid, hyperboloidChart_zero, hyperboloidChart_def, lorentz_cons_self,
-    Real.sq_sqrt h.le, add_sub_cancel_right]
-  exact ⟨rfl, Real.sqrt_pos.2 h⟩
+  rw [mem_hyperboloid_iff_coordEquiv_mem, hyperboloidChart_eq_parametrization,
+    LinearEquiv.apply_symm_apply]
+  exact Subtype.property _
 
 /-- A point of `ℍⁿ` is the value of the chart at its spatial coordinates. -/
 @[simp]
 theorem hyperboloidChart_comp_succ {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) :
     hyperboloidChart n (fun i ↦ x i.succ) = x := by
-  obtain ⟨h1, h0⟩ := mem_hyperboloid.1 hx
-  rw [lorentz_def] at h1
-  have h : 1 + ∑ i : Fin n, x i.succ ^ 2 = x 0 ^ 2 := by simp only [pow_two]; linarith
-  rw [hyperboloidChart_def, h, Real.sqrt_sq h0.le]
-  exact Fin.cons_self_tail x
+  let p : TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n)) :=
+    ⟨coordEquiv n x, mem_hyperboloid_iff_coordEquiv_mem.mp hx⟩
+  rw [hyperboloidChart_eq_parametrization]
+  have hp : Hyperboloid.parametrization.symm p = WithLp.toLp 2 (fun i ↦ x i.succ) := by
+    rw [Hyperboloid.parametrization_symm_apply, show p.val = coordEquiv n x from rfl,
+      coordEquiv_apply]
+  rw [← hp, Homeomorph.apply_symm_apply]
+  exact (coordEquiv n).symm_apply_apply x
 
 /-- The range of the chart is `ℍⁿ`. -/
 @[simp]
@@ -254,8 +264,10 @@ theorem range_hyperboloidChart (n : ℕ) : range (hyperboloidChart n) = hyperbol
 
 /-- The chart is continuous. -/
 @[fun_prop]
-theorem continuous_hyperboloidChart (n : ℕ) : Continuous (hyperboloidChart n) :=
-  Continuous.finCons (by fun_prop) continuous_id
+theorem continuous_hyperboloidChart (n : ℕ) : Continuous (hyperboloidChart n) := by
+  simp_rw [funext (hyperboloidChart_eq_parametrization (n := n))]
+  exact (coordEquiv n).symm.toLinearMap.continuous_of_finiteDimensional.comp
+    (continuous_subtypeVal.comp (Hyperboloid.parametrization.continuous.comp (by fun_prop)))
 
 /-- The chart is a closed embedding of `ℝⁿ` into `ℝⁿ⁺¹`. -/
 theorem isClosedEmbedding_hyperboloidChart (n : ℕ) : IsClosedEmbedding (hyperboloidChart n) :=

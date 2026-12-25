@@ -97,6 +97,12 @@ it equals `-1`.
 
 public section
 
+/-- Scaling a family by a constant scales its sum of powers by the same power of the constant. -/
+theorem Finset.sum_smul_pow {ι R : Type*} [CommSemiring R] (s : Finset ι) (c : R)
+    (v : ι → R) (k : ℕ) :
+    ∑ i ∈ s, (c • v) i ^ k = c ^ k * ∑ i ∈ s, v i ^ k := by
+  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
+
 namespace TauCeti
 
 /-- Scaling a weighted sum of natural numbers `cᵢ` by a natural number `d` gives the same weighted
