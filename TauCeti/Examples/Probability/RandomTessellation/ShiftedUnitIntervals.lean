@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Examples.Geometry.Convex.Tessellation.UnitIntervals
 public import TauCeti.Probability.RandomTessellation.Basic
 
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.Count.Basic
 
 /-!
@@ -24,9 +25,10 @@ modulo `1`, which is again uniform. This is the one-dimensional case of the rand
 tessellation `ℤ^d + U`. Without the random shift the tessellation is not stationary, since its
 vertices are the integers.
 
-The unit intervals have only countably many faces, the cells and their endpoints
-(`TauCeti.faces_unitIntervalCell_subset`), so their face counting measures are s-finite and
-translate measurably.
+The unit intervals have only countably many faces, since every face is a cell or an endpoint of
+one (`TauCeti.faces_unitIntervalCell_subset`), so their face counting measures are s-finite and
+translate measurably. The class in `ℝ / ℤ` of a random variable uniform on `[0, 1)` has the
+invariant law of the circle (`TauCeti.map_coe_unitAddCircle_of_map_eq_restrict_Ico`).
 -/
 
 public section
@@ -36,19 +38,6 @@ open MeasureTheory Set TopologicalSpace Module
 namespace TauCeti
 
 attribute [local instance] compactsMeasurableSpace
-
-/-- Translating the unit intervals by an integer permutes them. -/
-theorem image_shift_intCast_range_unitIntervalCell (n : ℤ) :
-    (fun K ↦ NonemptyCompacts.shift ((n : ℝ), K)) '' range unitIntervalCell =
-      range unitIntervalCell := by
-  have h : (fun K ↦ NonemptyCompacts.shift ((n : ℝ), K)) ∘ unitIntervalCell =
-      unitIntervalCell ∘ (· + n) := by
-    funext m
-    refine NonemptyCompacts.ext ?_
-    simp only [Function.comp_apply, NonemptyCompacts.coe_shift, coe_unitIntervalCell,
-      image_add_const_Icc, Int.cast_add]
-    ring_nf
-  rw [← range_comp, h, (add_right_surjective n).range_comp]
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {U : Ω → ℝ}
 
@@ -61,7 +50,7 @@ theorem measurable_faceMeasure_image_shift_range_unitIntervalCell (k : ℕ) :
     rw [faceMeasure_def]
     exact Measure.sFinite_count_restrict (countable_tessFaces_range_unitIntervalCell k)
   simp only [faceMeasure_image_shift]
-  exact measurable_map_shift _
+  exact NonemptyCompacts.measurable_map_shift _
 
 /-- The tessellation of the line by unit intervals, translated by a random variable `U`, is a random
 tessellation. -/
@@ -71,6 +60,19 @@ theorem isRandomTessellation_image_shift_range_unitIntervalCell (hU : Measurable
   ae_isTessellation := .of_forall fun ω ↦ isTessellation_range_unitIntervalCell.image_shift (U ω)
   ae_isFaceToFace := .of_forall fun ω ↦ isFaceToFace_range_unitIntervalCell.image_shift (U ω)
   measurable_faceMeasure k := (measurable_faceMeasure_image_shift_range_unitIntervalCell k).comp hU
+
+/-- If a random variable `U` is uniform on `[0, 1)`, its class in `ℝ / ℤ` has the invariant law
+of the circle. -/
+theorem map_coe_unitAddCircle_of_map_eq_restrict_Ico
+    (hUlaw : P.map U = volume.restrict (Ico 0 1)) :
+    P.map (fun ω ↦ (U ω : UnitAddCircle)) = volume := by
+  -- `P.map U` is not a Dirac mass, so `U` is almost everywhere measurable.
+  have hU : AEMeasurable U P := Measure.aemeasurable_of_forall_map_ne_dirac fun b h ↦ by
+    simpa [hUlaw] using congrArg (fun μ : Measure ℝ ↦ μ {b}) h
+  rw [show (fun ω ↦ (U ω : UnitAddCircle)) = (↑) ∘ U from rfl,
+    ← AEMeasurable.map_map_of_aemeasurable AddCircle.measurable_mk'.aemeasurable hU, hUlaw,
+    restrict_Ico_eq_restrict_Ioc]
+  simpa only [zero_add] using (UnitAddCircle.measurePreserving_mk 0).map_eq
 
 /-- **The randomly shifted unit intervals are stationary.** The tessellation of the line by unit
 intervals, translated by a random variable `U` uniform on `[0, 1)`, is a stationary random
@@ -91,41 +93,36 @@ theorem isStationaryTessellation_image_shift_range_unitIntervalCell
     have h1 := image_shift_intCast_range_unitIntervalCell 1
     rw [Int.cast_one] at h1
     simp only [hF, add_comm u 1, ← himage u 1, h1]
-  have hFm : Measurable F :=
-    .of_eval measurable_faceMeasure_image_shift_range_unitIntervalCell
   have hGm : Measurable (hper.lift : UnitAddCircle → ℕ → Measure (NonemptyCompacts ℝ)) :=
-    QuotientAddGroup.measurable_from_quotient.2 hFm
-  -- The class of `U` in `ℝ / ℤ` has the invariant law of the circle.
-  have hU : AEMeasurable U P := by
-    -- Otherwise `P.map U` is `0` or a Dirac mass, neither of which is uniform on `[0, 1)`.
-    by_contra h
-    rcases eq_or_ne P 0 with rfl | hP
-    · simpa using congrArg (fun μ : Measure ℝ ↦ μ (Ico 0 1)) hUlaw
-    · rw [Measure.map_of_not_aemeasurable_of_ne_zero h hP] at hUlaw
-      simpa using congrArg (fun μ : Measure ℝ ↦ μ {Classical.ofNonempty}) hUlaw
-  have hUc : AEMeasurable (fun ω ↦ (U ω : UnitAddCircle)) P :=
-    AddCircle.measurable_mk'.comp_aemeasurable hU
-  have hlaw : P.map (fun ω ↦ (U ω : UnitAddCircle)) = volume := by
-    rw [show (fun ω ↦ (U ω : UnitAddCircle)) = (↑) ∘ U from rfl,
-      ← AEMeasurable.map_map_of_aemeasurable AddCircle.measurable_mk'.aemeasurable hU, hUlaw,
-      restrict_Ico_eq_restrict_Ioc]
-    simpa only [zero_add] using (UnitAddCircle.measurePreserving_mk 0).map_eq
-  -- In terms of the class `c` of `U` in the circle, translating by `x` is `c ↦ c + x`.
+    QuotientAddGroup.measurable_from_quotient.2
+      (.of_eval measurable_faceMeasure_image_shift_range_unitIntervalCell)
+  -- `P.map U` is not a Dirac mass, so `U` is almost everywhere measurable, and its class `c` in
+  -- the circle has the invariant law of the circle.
+  have hU : AEMeasurable U P := Measure.aemeasurable_of_forall_map_ne_dirac fun b h ↦ by
+    simpa [hUlaw] using congrArg (fun μ : Measure ℝ ↦ μ {b}) h
+  set c : Ω → UnitAddCircle := fun ω ↦ (U ω : UnitAddCircle) with hc
+  have hcm : AEMeasurable c P := AddCircle.measurable_mk'.comp_aemeasurable hU
+  have hmap {g : UnitAddCircle → ℕ → Measure (NonemptyCompacts ℝ)} (hg : Measurable g) :
+      P.map (g ∘ c) = volume.map g := by
+    rw [← AEMeasurable.map_map_of_aemeasurable hg.aemeasurable hcm,
+      map_coe_unitAddCircle_of_map_eq_restrict_Ico hUlaw]
+  -- In terms of `c`, translating by `x` is `c ↦ c + x`, which preserves the law of `c`.
   have hleft (x : ℝ) : (fun ω k ↦ faceMeasure k
       ((fun K ↦ NonemptyCompacts.shift (U ω + x, K)) '' range unitIntervalCell)) =
-      (hper.lift ∘ (· + (x : UnitAddCircle))) ∘ fun ω ↦ (U ω : UnitAddCircle) := by
+      (hper.lift ∘ (· + (x : UnitAddCircle))) ∘ c := by
     funext ω
-    rw [Function.comp_apply, Function.comp_apply, ← QuotientAddGroup.mk_add, hper.lift_coe]
+    rw [Function.comp_apply, Function.comp_apply, hc, ← QuotientAddGroup.mk_add, hper.lift_coe]
   have hright : (fun ω k ↦ faceMeasure k
-      ((fun K ↦ NonemptyCompacts.shift (U ω, K)) '' range unitIntervalCell)) =
-      hper.lift ∘ fun ω ↦ (U ω : UnitAddCircle) := by
+      ((fun K ↦ NonemptyCompacts.shift (U ω, K)) '' range unitIntervalCell)) = hper.lift ∘ c := by
     funext ω
-    rw [Function.comp_apply, hper.lift_coe]
+    rw [Function.comp_apply, hc, hper.lift_coe]
   refine isStationaryTessellation_iff.2 fun x ↦ ?_
   simp only [himage]
-  rw [hleft, hright,
-    ← AEMeasurable.map_map_of_aemeasurable (hGm.comp (measurable_add_const _)).aemeasurable hUc,
-    ← Measure.map_map hGm (measurable_add_const _), hlaw, (measurePreserving_add_right _ _).map_eq,
-    ← AEMeasurable.map_map_of_aemeasurable hGm.aemeasurable hUc, hlaw]
+  calc _ = volume.map (hper.lift ∘ (· + (x : UnitAddCircle))) := by
+        rw [hleft]; exact hmap (hGm.comp (measurable_add_const _))
+    _ = (volume.map (· + (x : UnitAddCircle))).map hper.lift :=
+        (Measure.map_map hGm (measurable_add_const _)).symm
+    _ = volume.map hper.lift := by rw [(measurePreserving_add_right volume _).map_eq]
+    _ = _ := by rw [hright]; exact (hmap hGm).symm
 
 end TauCeti

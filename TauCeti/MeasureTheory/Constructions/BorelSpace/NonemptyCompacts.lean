@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.Topology.Sets.VietorisTopology
 
 import TauCeti.MeasureTheory.Group.Measure
@@ -50,6 +51,10 @@ counted by a random measure evaluated at that set.
   the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
 * `TopologicalSpace.NonemptyCompacts.shift`, `TopologicalSpace.NonemptyCompacts.measurable_shift`:
   the shift map `(x, K) ↦ K + x` and its measurability.
+* `TopologicalSpace.NonemptyCompacts.measurable_shift_left`: the translation `K ↦ K + x` by a
+  fixed `x` is measurable.
+* `TopologicalSpace.NonemptyCompacts.measurable_map_shift`: the translate of an s-finite measure on
+  the nonempty compact sets by `x` depends measurably on `x`.
 * `TopologicalSpace.NonemptyCompacts.shift_shift`: shifting by `y` and then by `x` is shifting by
   `y + x`.
 * `TopologicalSpace.NonemptyCompacts.center`, `TopologicalSpace.NonemptyCompacts.measurable_center`:
@@ -152,7 +157,23 @@ theorem measurable_shift [MeasurableSpace E] [OpensMeasurableSpace E]
     Measurable (shift : E × NonemptyCompacts E → NonemptyCompacts E) :=
   measurable_snd.nonemptyCompacts_map (f := fun x y ↦ y + x) measurable_fst (by fun_prop)
 
+/-- The translation `K ↦ K + x` of nonempty compact sets by a fixed `x` is measurable. -/
+theorem measurable_shift_left (x : E) : Measurable fun K : NonemptyCompacts E ↦ shift (x, K) := by
+  have : BorelSpace (NonemptyCompacts E) := TauCeti.borelSpace_nonemptyCompacts E
+  exact (continuous_add_const x).nonemptyCompacts_map.measurable
+
+/-- For an s-finite measure `μ` on the nonempty compact sets, the translate of `μ` by `x` depends
+measurably on `x`, when `E` has measurable open sets and `E` or the space of nonempty compact sets
+is second countable. -/
+theorem measurable_map_shift [MeasurableSpace E] [OpensMeasurableSpace E]
+    [SecondCountableTopologyEither E (NonemptyCompacts E)] (μ : Measure (NonemptyCompacts E))
+    [SFinite μ] : Measurable fun x : E ↦ μ.map fun K ↦ shift (x, K) := by
+  refine Measure.measurable_of_measurable_coe _ fun A hA ↦ ?_
+  simp_rw [Measure.map_apply (measurable_shift_left _) hA]
+  exact measurable_measure_prodMk_left (measurable_shift hA)
+
 /-- Shifting by `y` and then by `x` is shifting by `y + x`. -/
+@[simp]
 theorem shift_shift {E : Type*} [AddSemigroup E] [TopologicalSpace E] [ContinuousAdd E] (x y : E)
     (K : NonemptyCompacts E) : shift (x, shift (y, K)) = shift (y + x, K) := by
   refine NonemptyCompacts.ext ?_

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.Geometry.Convex.Tessellation.Map
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.NonemptyCompacts
 
@@ -47,8 +46,6 @@ intervals, translated by a uniform random variable on `[0, 1)`, is a stationary 
 * `TauCeti.faceMeasure_image_map`: the face counting measures of the image of a set of cells under
   a continuous affine equivalence are the images of its face counting measures.
 * `TauCeti.faceMeasure_image_shift`: the same for translations.
-* `TauCeti.measurable_map_shift`: the translate of an s-finite measure on the nonempty compact sets
-  by `x` depends measurably on `x`, as needed for randomly translated tessellations.
 * `TauCeti.IsTessellation.faceMeasure_finrank`: the top-dimensional face counting measure of a
   tessellation is the counting measure of its cells.
 * `TauCeti.isRandomTessellation_const`: a deterministic face-to-face tessellation is a random
@@ -163,55 +160,13 @@ theorem faceMeasure_image_map (e : E ≃ᴬ[ℝ] F) (k : ℕ) (T : Set (Nonempty
   exact ((Measure.measurePreserving_count hemb.measurable hbij).restrict_image_emb hemb
     _).map_eq.symm
 
-/-- The translate `K + x` of a nonempty compact set is its image under the continuous affine
-equivalence `y ↦ x + y`. -/
-private theorem shift_eq_map_constVAdd [IsTopologicalAddGroup E] (x : E) :
-    (fun K ↦ NonemptyCompacts.shift (x, K)) =
-      fun K : NonemptyCompacts E ↦ K.map (ContinuousAffineEquiv.constVAdd ℝ E x)
-        (ContinuousAffineEquiv.constVAdd ℝ E x).continuous := by
-  funext K
-  refine NonemptyCompacts.ext ?_
-  simp only [NonemptyCompacts.coe_shift, NonemptyCompacts.coe_map]
-  refine image_congr fun y _ ↦ ?_
-  simp [← ContinuousAffineEquiv.coe_coe, ContinuousAffineEquiv.constVAdd_coe, add_comm]
-
-/-- The translate of a tessellation is a tessellation. -/
-theorem IsTessellation.image_shift [IsTopologicalAddGroup E] {T : Set (NonemptyCompacts E)}
-    (hT : IsTessellation T) (x : E) :
-    IsTessellation ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) := by
-  rw [shift_eq_map_constVAdd]
-  exact hT.image_map _
-
-/-- The translate of a face-to-face set of cells is face-to-face. -/
-theorem IsFaceToFace.image_shift [IsTopologicalAddGroup E] {T : Set (NonemptyCompacts E)}
-    (hT : IsFaceToFace T) (x : E) :
-    IsFaceToFace ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) := by
-  rw [shift_eq_map_constVAdd]
-  exact hT.image_map _
-
 /-- The face counting measures of the translate of a set of cells by `x` are the images of its
 face counting measures under the translation by `x`. -/
 theorem faceMeasure_image_shift [IsTopologicalAddGroup E] (x : E) (k : ℕ)
     (T : Set (NonemptyCompacts E)) :
     faceMeasure k ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) =
       (faceMeasure k T).map fun K ↦ NonemptyCompacts.shift (x, K) := by
-  rw [shift_eq_map_constVAdd, faceMeasure_image_map]
-
-/-- The translation `K ↦ K + x` of nonempty compact sets is measurable. -/
-theorem measurable_shift_left [IsTopologicalAddGroup E] (x : E) :
-    Measurable fun K : NonemptyCompacts E ↦ NonemptyCompacts.shift (x, K) := by
-  rw [shift_eq_map_constVAdd]
-  exact (ContinuousAffineEquiv.constVAdd ℝ E x).toHomeomorph.isClosedEmbedding
-    |>.measurableEmbedding_nonemptyCompacts_map.measurable
-
-/-- For an s-finite measure `μ` on the nonempty compact sets, the translate of `μ` by `x` depends
-measurably on `x`. -/
-theorem measurable_map_shift [IsTopologicalAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    [SecondCountableTopologyEither E (NonemptyCompacts E)] (μ : Measure (NonemptyCompacts E))
-    [SFinite μ] : Measurable fun x : E ↦ μ.map fun K ↦ NonemptyCompacts.shift (x, K) := by
-  refine Measure.measurable_of_measurable_coe _ fun A hA ↦ ?_
-  simp_rw [Measure.map_apply (measurable_shift_left _) hA]
-  exact measurable_measure_prodMk_left (NonemptyCompacts.measurable_shift hA)
+  rw [NonemptyCompacts.shift_eq_map_constVAdd (k := ℝ), faceMeasure_image_map]
 
 /-- The top-dimensional face counting measure of a tessellation of a space of dimension `d` is the
 counting measure of its cells: its `d`-faces are its cells. -/
@@ -261,14 +216,8 @@ theorem IsRandomTessellation.image_shift (hX : IsRandomTessellation P X) (x : E)
   ae_isFaceToFace := hX.ae_isFaceToFace.mono fun _ h ↦ h.image_shift x
   measurable_faceMeasure k := by
     simp only [faceMeasure_image_shift]
-    exact (Measure.measurable_map _ (measurable_shift_left x)).comp (hX.measurable_faceMeasure k)
-
-/-- Translating every measure of a family of measures on the nonempty compact sets by `x` is a
-measurable operation on families. -/
-private theorem measurable_pi_map_shift (x : E) :
-    Measurable fun (μ : ℕ → Measure (NonemptyCompacts E)) (k : ℕ) ↦
-      (μ k).map fun K ↦ NonemptyCompacts.shift (x, K) :=
-  .of_eval fun k ↦ (Measure.measurable_map _ (measurable_shift_left x)).comp (measurable_pi_apply k)
+    exact (Measure.measurable_map _ (NonemptyCompacts.measurable_shift_left x)).comp
+      (hX.measurable_faceMeasure k)
 
 /-- A random tessellation is stationary exactly when the law of its joint face counting measure
 `k ↦ faceMeasure k (X ω)` is invariant under translating every measure of the family. -/
@@ -278,7 +227,12 @@ theorem IsRandomTessellation.isStationaryTessellation_iff (hX : IsRandomTessella
           (fun μ k ↦ (μ k).map fun K ↦ NonemptyCompacts.shift (x, K)) =
         P.map fun ω k ↦ faceMeasure k (X ω) := by
   refine forall_congr' fun x ↦ ?_
-  rw [Measure.map_map (measurable_pi_map_shift x) hX.measurable_pi_faceMeasure]
+  -- Translating every measure of a family by `x` is measurable on families.
+  have hshift : Measurable fun (μ : ℕ → Measure (NonemptyCompacts E)) (k : ℕ) ↦
+      (μ k).map fun K ↦ NonemptyCompacts.shift (x, K) :=
+    .of_eval fun k ↦ (Measure.measurable_map _ (NonemptyCompacts.measurable_shift_left x)).comp
+      (measurable_pi_apply k)
+  rw [Measure.map_map hshift hX.measurable_pi_faceMeasure]
   simp only [Function.comp_def, faceMeasure_image_shift]
 
 /-- For a stationary random tessellation, the law of each face counting measure is invariant

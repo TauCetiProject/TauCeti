@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.Tessellation.Basic
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.NonemptyCompacts
 
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Algebra.Order.ToIntervalMod
@@ -21,9 +22,10 @@ The intervals `[n, n + 1]`, `n ∈ ℤ`, form a tessellation of `ℝ`
 meet in a common endpoint or not at all, and it is normal
 (`TauCeti.isNormal_range_unitIntervalCell`): its vertices are the integers, each of which lies in
 exactly the `2 = 1 - 0 + 1` cells `[j - 1, j]` and `[j, j + 1]`, and each cell is its own
-`1`-face, which lies in one cell. The faces of a cell are the cell and its two endpoints
+`1`-face, which lies in one cell. Every face of a cell is the cell or one of its two endpoints
 (`TauCeti.faces_unitIntervalCell_subset`), so the tessellation has countably many faces of each
-dimension (`TauCeti.countable_tessFaces_range_unitIntervalCell`).
+dimension (`TauCeti.countable_tessFaces_range_unitIntervalCell`). Translating it by an integer
+permutes its cells (`TauCeti.image_shift_intCast_range_unitIntervalCell`).
 -/
 
 public section
@@ -125,7 +127,8 @@ theorem eq_or_eq_of_mem_faces_zero_unitIntervalCell {m : ℤ} {F : NonemptyCompa
   rcases hext with rfl | rfl
   exacts [Or.inl hF, Or.inr hF]
 
-/-- The faces of the unit interval `[m, m + 1]` are the interval itself and its two endpoints. -/
+/-- Every `k`-face of the unit interval `[m, m + 1]` is the interval itself or one of its two
+endpoints. -/
 theorem faces_unitIntervalCell_subset (k : ℕ) (m : ℤ) :
     faces k (unitIntervalCell m) ⊆ {unitIntervalCell m, {(m : ℝ)}, {(m : ℝ) + 1}} := by
   intro F hF
@@ -147,6 +150,19 @@ theorem countable_tessFaces_range_unitIntervalCell (k : ℕ) :
     fun F hF ↦ ?_
   obtain ⟨_, ⟨m, rfl⟩, hFm⟩ := mem_tessFaces.1 hF
   exact mem_iUnion.2 ⟨m, faces_unitIntervalCell_subset k m hFm⟩
+
+/-- Translating the unit intervals by an integer permutes them. -/
+theorem image_shift_intCast_range_unitIntervalCell (n : ℤ) :
+    (fun K ↦ NonemptyCompacts.shift ((n : ℝ), K)) '' range unitIntervalCell =
+      range unitIntervalCell := by
+  have h : (fun K ↦ NonemptyCompacts.shift ((n : ℝ), K)) ∘ unitIntervalCell =
+      unitIntervalCell ∘ (· + n) := by
+    funext m
+    refine NonemptyCompacts.ext ?_
+    simp only [Function.comp_apply, NonemptyCompacts.coe_shift, coe_unitIntervalCell,
+      image_add_const_Icc, Int.cast_add]
+    ring_nf
+  rw [← range_comp, h, (add_right_surjective n).range_comp]
 
 /-- The integer `j` lies in exactly two unit intervals, `[j - 1, j]` and `[j, j + 1]`. -/
 theorem setOf_intCast_mem_unitIntervalCell (j : ℤ) :
