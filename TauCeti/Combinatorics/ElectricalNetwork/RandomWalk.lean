@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
 public import TauCeti.Data.ENNReal.Weights
+public import TauCeti.Probability.Kernel.ClosedClass.Basic
 public import TauCeti.Probability.Kernel.Invariance
-public import TauCeti.Probability.Kernel.Reachability
 
 /-!
 # The random walk of an electrical network
@@ -45,6 +45,8 @@ hitting probabilities and hitting times of reversible chains.
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
 * `TauCeti.ElectricalNetwork.isReversible_walk`: the walk is reversible with respect to
   `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure is invariant.
+* `TauCeti.ElectricalNetwork.isClosedSet_walk_setOf_reachable`: the walk never leaves a connected
+  component in one step.
 * `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a connected network with finite
   `ℝ≥0∞`-sums of conductances at every vertex the walk is irreducible.
 * `TauCeti.ElectricalNetwork.walk_ofIsReversible` and
@@ -194,6 +196,16 @@ theorem walk_apply_singleton_pos {x y : V} (hxy : 0 < N.cond x y)
   rw [walk_apply_singleton_eq_walkPMF, N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop]
   exact ENNReal.mul_pos (ENNReal.ofReal_pos.2 hxy).ne' (ENNReal.inv_ne_zero.2 htop)
 
+/-- The walk never steps from `x` to another vertex `y` with `c x y = 0`. -/
+theorem walk_apply_singleton_eq_zero_of_cond_eq_zero {x y : V} (hne : y ≠ x)
+    (hc : N.cond x y = 0) : N.walk x {y} = 0 := by
+  rw [walk_apply_singleton_eq_walkPMF]
+  by_cases h0 : ∑' z, ENNReal.ofReal (N.cond x z) = 0
+  · simp [N.walkPMF_of_tsum_eq_zero h0, hne]
+  by_cases htop : ∑' z, ENNReal.ofReal (N.cond x z) = ∞
+  · simp [N.walkPMF_of_tsum_eq_top htop, hne]
+  · simp [N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop, hc]
+
 /-- If the conductances at every vertex have finite `ℝ≥0∞`-sum (automatic on a finite vertex
 type), a vertex reaches, for the walk, every vertex joined to it by a walk in the graph of the
 network. -/
@@ -207,6 +219,20 @@ theorem reaches_walk_of_reachable {x y : V} (h : N.graph.Reachable x y)
   | tail _ hyz ih =>
     exact ih.trans
       (Kernel.reaches_of_pos (N.walk_apply_singleton_pos (N.cond_pos_of_adj hyz) (htop _)))
+
+/-- The connected component of a vertex `x` in the graph of the network is closed for the walk: from
+each of its vertices, the walk stays in it with probability `1`. -/
+theorem isClosedSet_walk_setOf_reachable (x : V) :
+    N.walk.IsClosedSet {y | N.graph.Reachable x y} := by
+  refine (Kernel.isClosedSet_def _ _).2 fun y hy => ?_
+  rw [walk_apply, PMF.toMeasure_apply_eq_zero_iff _ .of_discrete, Set.disjoint_right]
+  intro z hxz
+  have hyz : ¬N.graph.Reachable y z := fun h => hxz (SimpleGraph.Reachable.trans hy h)
+  have hne : z ≠ y := fun h => hyz (h ▸ .refl _)
+  have hc : N.cond y z = 0 :=
+    ((N.nonneg y z).eq_or_lt.resolve_right fun h => hyz (N.reachable_of_cond_pos h)).symm
+  rw [PMF.mem_support_iff, not_not, ← walk_apply_singleton_eq_walkPMF]
+  exact N.walk_apply_singleton_eq_zero_of_cond_eq_zero hne hc
 
 /-- **Irreducibility of the walk**: on a preconnected network, in particular on a connected one,
 whose conductances have finite `ℝ≥0∞`-sum at every vertex (automatic on a finite vertex type),
