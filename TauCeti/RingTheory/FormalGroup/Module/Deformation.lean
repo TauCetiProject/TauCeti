@@ -360,8 +360,9 @@ theorem map_comp (f : A →ₐ[O] B) (hf : ρ.comp f = π) (g : B →ₐ[O] C) (
 theorem map_smul (f : A →ₐ[O] B) (hf : ρ.comp f = π)
     (ψ : MulAction.stabilizer (FormalCoordinate k) L₀) (x : MarkedFormalModuleDeformation π L₀) :
     map f hf (ψ • x) = ψ • map f hf x :=
-  Quotient.inductionOn x fun L ↦
-    (map_mk f hf (ψ • L)).trans (congrArg (ψ • ·) (map_mk f hf L).symm)
+  Quotient.inductionOn x fun L ↦ by
+    rw [MulAction.orbitRel.Quotient.smul_mk, map_mk, map_mk,
+      MarkedFormalModuleLift.map_stabilizer_smul, MulAction.orbitRel.Quotient.smul_mk]
 
 /-- Forget the action: the underlying marked deformation of the formal group law of `L₀`. -/
 def toMarkedFormalGroupDeformation :
