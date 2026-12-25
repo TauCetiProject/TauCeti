@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.ContinuousLog.Basic
+import TauCeti.Analysis.Convex.PathConnected
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Dynamics.Flow.Plane.CompactInvariant
@@ -354,21 +355,6 @@ theorem exists_diffeomorph_family_of_vectorField [CompleteSpace P] (hn : n ≠ 0
 end Family
 
 /-! ### The isotopy -/
-
-/-- The complement of an open rectangle in the plane is connected, as the union of four
-half-planes. -/
-private theorem isPreconnected_compl_Ioo_prod_Ioo (a b c d : ℝ) :
-    IsPreconnected (Ioo a b ×ˢ Ioo c d)ᶜ := by
-  have hu : Convex ℝ (univ : Set ℝ) := convex_univ
-  have h := (((convex_Iic a).prod hu).isPreconnected.union' ⟨(a, c), by simp⟩
-    (hu.prod (convex_Iic c)).isPreconnected).union' ⟨(b, c), by simp⟩
-    ((convex_Ici b).prod hu).isPreconnected |>.union' ⟨(b, d), by simp⟩
-    (hu.prod (convex_Ici d)).isPreconnected
-  convert h using 1
-  ext z
-  simp only [mem_compl_iff, mem_prod, mem_Ioo, mem_union, mem_Iic, mem_Ici, mem_univ, and_true,
-    true_and, not_and_or, not_lt]
-  tauto
 
 /-- A smooth field without zeros on the plane which is `(1, 0)` outside a rectangle has a smooth
 complex logarithm which vanishes outside the rectangle. -/
