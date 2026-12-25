@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.Analytic
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+public import TauCeti.Topology.Algebra.Module.Matrix
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -15,7 +16,6 @@ import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
-import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Fourier recovery for the common parabolic gauge

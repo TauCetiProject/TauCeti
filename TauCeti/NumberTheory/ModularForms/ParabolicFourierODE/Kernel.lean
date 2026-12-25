@@ -214,6 +214,7 @@ theorem IsWeightHarmonic.coordinate_eq {F : ℍ → ι → ℂ} (hF : IsRealAnal
     (l := ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℂ) i)
   have hΔ : Δ ((fun τ : ℍ ↦ F τ i) ∘ UpperHalfPlane.ofComplex) z =
       horizontalSecondDerivative F y x i + verticalSecondDerivative F x y i := by
+    -- The conversions identify composition with projection and pointwise addition.
     calc
       _ = (Δ (F ∘ UpperHalfPlane.ofComplex) z) i := by
         convert hcomp using 1 <;> rfl
