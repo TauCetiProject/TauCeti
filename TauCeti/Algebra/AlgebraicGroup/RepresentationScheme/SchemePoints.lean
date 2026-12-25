@@ -57,15 +57,14 @@ omit [Fintype S] in
 private theorem schemePointsHom_bijective [Finite S] (T : Over (Spec (.of R))) :
     Function.Bijective (schemePointsHom (A := A) hs (T := T)) := by
   cases nonempty_fintype S
-  let e := (WithConv.equiv _).symm.trans
-    (CommHopfAlgCat.schemePointsAlgΓEquiv (RepresentationAlgebra R A s) T).symm
+  let e := (CommHopfAlgCat.schemePointsAlgΓEquiv (RepresentationAlgebra R A s) T).symm
   rw [← Function.Bijective.of_comp_iff _ e.bijective]
   convert ((homEquiv (A := A) hs).trans
     (CommHopfAlgCat.schemePointsAlgΓMulEquiv A T).symm.monoidHomCongrRightEquiv).bijective using 1
   funext φ
   ext1 x
   simp only [Function.comp_apply, schemePointsHom_apply, e, Equiv.trans_apply, homEquiv_apply,
-    CommHopfAlgCat.schemePointsAlgΓEquiv_symm_comp_mapMulEquiv, WithConv.symm_equiv_apply,
+    CommHopfAlgCat.schemePointsAlgΓEquiv_symm_comp_mapMulEquiv,
     MulEquiv.monoidHomCongrRightEquiv_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
 /-- **The representation scheme represents homomorphisms on all schemes.** For a scheme `T` over

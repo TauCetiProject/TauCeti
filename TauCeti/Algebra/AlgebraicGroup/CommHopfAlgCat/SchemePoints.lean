@@ -130,18 +130,20 @@ private theorem algSpec_obj_eq_spec
 
 /-- Maps from an arbitrary scheme `T` over `Spec R` to the spectrum of an `R`-algebra `H` are the
 algebra homomorphisms from `H` to the relative global sections of `T`. This is the relative
-`Γ-Spec` adjunction. For a bialgebra `H` it is multiplicative, see `schemePointsAlgΓMulEquiv`. -/
+`Γ-Spec` adjunction. For a bialgebra `H` it is multiplicative for the convolution product, see
+`schemePointsAlgΓMulEquiv`. -/
 noncomputable def schemePointsAlgΓEquiv
     (H : Type u) [CommRing H] [Algebra R H]
     (T : Over (Spec (CommRingCat.of R))) :
     (T ⟶ (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) ≃
-      WithConv (H →ₐ[R] ((algΓ (CommRingCat.of R)).obj T).unop) := by
+      (H →ₐ[R] ((algΓ (CommRingCat.of R)).obj T).unop) := by
   let e₀ := (algΓAlgSpecAdjunction (CommRingCat.of R)).homEquiv T
     (Opposite.op (CommAlgCat.of R H))
   exact (Equiv.cast (congrArg (fun X ↦ T ⟶ X) (algSpec_obj_eq_spec H).symm)).trans
     (e₀.symm.trans
       ((opEquiv ((algΓ (CommRingCat.of R)).obj T) (Opposite.op (CommAlgCat.of R H))).trans
-        (HopfAlgebra.pointsHomEquiv H ((algΓ (CommRingCat.of R)).obj T).unop)))
+        ((HopfAlgebra.pointsHomEquiv H ((algΓ (CommRingCat.of R)).obj T).unop).trans
+          (WithConv.equiv _))))
 
 /-- A private elaboration bridge between the adjunction's composite-functor target and the
 definitionally equal relative-spectrum presentation. Keeping this bridge opaque prevents
@@ -168,11 +170,11 @@ theorem schemePointsAlgΓEquiv_apply
     (T : Over (Spec (CommRingCat.of R)))
     (g : T ⟶ (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :
     schemePointsAlgΓEquiv H T g =
-      WithConv.toConv (((algΓ (CommRingCat.of R)).map g ≫
+      ((algΓ (CommRingCat.of R)).map g ≫
         (algΓAlgSpecAdjunction (CommRingCat.of R)).counit.app
-          (Opposite.op (CommAlgCat.of R H))).unop.hom) := by
+          (Opposite.op (CommAlgCat.of R H))).unop.hom := by
   unfold schemePointsAlgΓEquiv
-  simp only [Equiv.trans_apply, HopfAlgebra.pointsHomEquiv_apply,
+  simp only [Equiv.trans_apply, HopfAlgebra.pointsHomEquiv_apply, WithConv.equiv_apply,
     Adjunction.homEquiv_counit]
   -- What remains is the `Equiv.cast` between two definitionally equal presentations of `Spec H`,
   -- and `opEquiv`, which is `Quiver.Hom.unop`.
@@ -184,19 +186,19 @@ of the algebra homomorphism. -/
 theorem schemePointsAlgΓEquiv_symm_apply
     (H : Type u) [CommRing H] [Algebra R H]
     (T : Over (Spec (CommRingCat.of R)))
-    (p : WithConv (H →ₐ[R] ((algΓ (CommRingCat.of R)).obj T).unop)) :
+    (p : H →ₐ[R] ((algΓ (CommRingCat.of R)).obj T).unop) :
     (schemePointsAlgΓEquiv H T).symm p =
       (algΓAlgSpecAdjunction (CommRingCat.of R)).unit.app T ≫
-        (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p.ofConv).op := by
+        (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op := by
   rw [schemePointsAlgΓEquiv, Equiv.symm_trans_apply, Equiv.symm_trans_apply,
-    Equiv.symm_trans_apply,
-    HopfAlgebra.pointsHomEquiv_symm_apply]
+    Equiv.symm_trans_apply, Equiv.symm_trans_apply, WithConv.symm_equiv_apply,
+    HopfAlgebra.pointsHomEquiv_symm_apply, ofConv_toConv]
   -- The remaining `Equiv.cast` transports the relative-spectrum presentation, while
   -- `opEquiv` reverses the bundled algebra morphism. These wrappers are definitionally the
   -- displayed adjunction hom-equivalence application; there is no morphism-level rewrite for
   -- the cast through the three composed equivalences.
   change ((algΓAlgSpecAdjunction (CommRingCat.of R)).homEquiv T
-      (Opposite.op (CommAlgCat.of R H))) (CommAlgCat.ofHom p.ofConv).op = _
+      (Opposite.op (CommAlgCat.of R H))) (CommAlgCat.ofHom p).op = _
   rw [Adjunction.homEquiv_unit]
 
 /-- The spectrum-points equivalence sends a convolution point to the map induced by its
@@ -216,7 +218,7 @@ private theorem algΓPointSchemePoint_eq_symm
     (H : Type u) [CommRing H] [Bialgebra R H]
     (T : Over (Spec (CommRingCat.of R)))
     (p : WithConv (H →ₐ[R] ((algΓ (CommRingCat.of R)).obj T).unop)) :
-    algΓPointSchemePoint H T p = (schemePointsAlgΓEquiv H T).symm p := by
+    algΓPointSchemePoint H T p = (schemePointsAlgΓEquiv H T).symm p.ofConv := by
   rw [schemePointsAlgΓEquiv_symm_apply]
   exact congrArg (algΓUnitToSpec T ≫ ·) (mapMulEquiv_eq_algSpec_map H _ p)
 
@@ -240,28 +242,31 @@ noncomputable def schemePointsAlgΓMulEquiv
     (T : Over (Spec (CommRingCat.of R))) :
     (T ⟶ (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) ≃*
       WithConv (H →ₐ[R] ((algΓ (CommRingCat.of R)).obj T).unop) :=
-  { schemePointsAlgΓEquiv H T with
+  { (schemePointsAlgΓEquiv H T).trans (WithConv.equiv _).symm with
     map_mul' := by
       intro g h
-      apply (schemePointsAlgΓEquiv H T).symm.injective
+      apply ((schemePointsAlgΓEquiv H T).trans (WithConv.equiv _).symm).symm.injective
       calc
-        _ = g * h := (schemePointsAlgΓEquiv H T).symm_apply_apply (g * h)
-        _ = algΓPointSchemePoint H T (schemePointsAlgΓEquiv H T g) *
-            algΓPointSchemePoint H T (schemePointsAlgΓEquiv H T h) := by
-          rw [algΓPointSchemePoint_eq_symm, algΓPointSchemePoint_eq_symm,
-            Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+        _ = g * h := Equiv.symm_apply_apply _ (g * h)
+        _ = algΓPointSchemePoint H T (toConv (schemePointsAlgΓEquiv H T g)) *
+            algΓPointSchemePoint H T (toConv (schemePointsAlgΓEquiv H T h)) := by
+          rw [algΓPointSchemePoint_eq_symm, algΓPointSchemePoint_eq_symm, ofConv_toConv,
+            ofConv_toConv, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
         _ = algΓPointSchemePoint H T
-            (schemePointsAlgΓEquiv H T g * schemePointsAlgΓEquiv H T h) :=
+            (toConv (schemePointsAlgΓEquiv H T g) * toConv (schemePointsAlgΓEquiv H T h)) :=
           (algΓPointSchemePoint_mul H T _ _).symm
         _ = (schemePointsAlgΓEquiv H T).symm
-            (schemePointsAlgΓEquiv H T g * schemePointsAlgΓEquiv H T h) :=
+            (toConv (schemePointsAlgΓEquiv H T g) * toConv (schemePointsAlgΓEquiv H T h)).ofConv :=
           algΓPointSchemePoint_eq_symm H T _ }
 
-/-- Forgetting multiplicativity, `schemePointsAlgΓMulEquiv` is `schemePointsAlgΓEquiv`. -/
-theorem coe_schemePointsAlgΓMulEquiv
-    (H : Type u) [CommRing H] [Bialgebra R H] (T : Over (Spec (CommRingCat.of R))) :
-    ⇑(schemePointsAlgΓMulEquiv H T) = schemePointsAlgΓEquiv H T :=
-  -- `schemePointsAlgΓMulEquiv` is a structure update of `schemePointsAlgΓEquiv` by `map_mul'`.
+/-- The convolution point attached to a scheme-valued point by `schemePointsAlgΓMulEquiv` is the
+algebra homomorphism attached to it by `schemePointsAlgΓEquiv`. -/
+theorem schemePointsAlgΓMulEquiv_eq_toConv
+    (H : Type u) [CommRing H] [Bialgebra R H] (T : Over (Spec (CommRingCat.of R)))
+    (g : T ⟶ (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :
+    schemePointsAlgΓMulEquiv H T g = toConv (schemePointsAlgΓEquiv H T g) :=
+  -- `schemePointsAlgΓMulEquiv` is the composite of `schemePointsAlgΓEquiv` and the equivalence
+  -- `toConv`, with the proof of `map_mul'` added.
   (rfl)
 
 /-- The forward relative `Γ-Spec` comparison applies relative global sections to the scheme
@@ -276,7 +281,7 @@ theorem schemePointsAlgΓMulEquiv_apply
       WithConv.toConv (((algΓ (CommRingCat.of R)).map g ≫
         (algΓAlgSpecAdjunction (CommRingCat.of R)).counit.app
           (Opposite.op (CommAlgCat.of R H))).unop.hom) := by
-  rw [coe_schemePointsAlgΓMulEquiv, schemePointsAlgΓEquiv_apply]
+  rw [schemePointsAlgΓMulEquiv_eq_toConv, schemePointsAlgΓEquiv_apply]
 
 private theorem schemePointsAlgΓMulEquiv_symm_apply_spec
     (H : Type u) [CommRing H] [Bialgebra R H]
@@ -306,9 +311,8 @@ theorem schemePointsAlgΓEquiv_precomp
     {S T : Over (Spec (CommRingCat.of R))} (φ : S ⟶ T)
     (g : T ⟶ (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :
     schemePointsAlgΓEquiv H S (φ ≫ g) =
-      toConv (((algΓ (CommRingCat.of R)).map φ).unop.hom.comp
-        (schemePointsAlgΓEquiv H T g).ofConv) := by
-  rw [schemePointsAlgΓEquiv_apply, schemePointsAlgΓEquiv_apply, Functor.map_comp, ofConv_toConv]
+      ((algΓ (CommRingCat.of R)).map φ).unop.hom.comp (schemePointsAlgΓEquiv H T g) := by
+  rw [schemePointsAlgΓEquiv_apply, schemePointsAlgΓEquiv_apply, Functor.map_comp]
   -- Both sides are the composite of the same three algebra homomorphisms. `Category.assoc` does not
   -- rewrite here, because the middle object has the two presentations of `algSpec_obj_eq_spec`.
   congr 1
@@ -322,8 +326,8 @@ theorem schemePointsAlgΓMulEquiv_precomp
     schemePointsAlgΓMulEquiv H S (φ ≫ g) =
       AlgHom.mapValue ((algΓ (CommRingCat.of R)).map φ).unop.hom
         (schemePointsAlgΓMulEquiv H T g) := by
-  rw [coe_schemePointsAlgΓMulEquiv, coe_schemePointsAlgΓMulEquiv, schemePointsAlgΓEquiv_precomp,
-    AlgHom.mapValue_apply]
+  rw [schemePointsAlgΓMulEquiv_eq_toConv, schemePointsAlgΓMulEquiv_eq_toConv,
+    schemePointsAlgΓEquiv_precomp, AlgHom.mapValue_apply, ofConv_toConv]
 
 /-- The comparison for an algebra `C` is compatible with the points of a bialgebra `H`: composing
 the morphism `T ⟶ Spec C` of `φ` with the `Spec C`-valued point of `p` gives the `T`-valued point
@@ -331,9 +335,9 @@ of the image of `p` under `φ`. -/
 theorem schemePointsAlgΓEquiv_symm_comp_mapMulEquiv
     {H C : Type u} [CommRing H] [Bialgebra R H] [CommRing C] [Algebra R C]
     (T : Over (Spec (CommRingCat.of R)))
-    (φ : WithConv (C →ₐ[R] ((algΓ (CommRingCat.of R)).obj T).unop)) (p : WithConv (H →ₐ[R] C)) :
+    (φ : C →ₐ[R] ((algΓ (CommRingCat.of R)).obj T).unop) (p : WithConv (H →ₐ[R] C)) :
     (schemePointsAlgΓEquiv C T).symm φ ≫ AlgebraicGeometry.Spec.mapMulEquiv p =
-      (schemePointsAlgΓMulEquiv H T).symm (AlgHom.mapValue φ.ofConv p) := by
+      (schemePointsAlgΓMulEquiv H T).symm (AlgHom.mapValue φ p) := by
   simp only [schemePointsAlgΓMulEquiv_symm_apply, mapMulEquiv_eq_algSpec_map,
     AlgHom.mapValue_apply, schemePointsAlgΓEquiv_symm_apply, CommAlgCat.ofHom_comp, op_comp,
     Functor.map_comp]
