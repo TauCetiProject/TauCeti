@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Logic.Equiv.Defs
 public import TauCeti.Combinatorics.PosetPolytope.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Basic.Real.Pointwise
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
@@ -34,6 +36,7 @@ minimal element `x`, where the set of values below `x` is empty.
 For any relation `<` on `P`:
 
 * `TauCeti.transfer_le`: `transfer f x ≤ f x`.
+* `TauCeti.transfer_smul`: `transfer (c • f) = c • transfer f` for `0 ≤ c`.
 * `TauCeti.transfer_injective`: the transfer map is injective when `<` is well-founded.
 * `TauCeti.transfer_le_sub_of_bddAbove`: `transfer f x ≤ f x - f y` for `y < x`, when `f` is
   bounded above below `x`; `TauCeti.transfer_le_sub` is the form for finite `P`.
@@ -90,6 +93,17 @@ theorem transfer_apply (f : P → ℝ) (x : P) :
 theorem transfer_le (f : P → ℝ) (x : P) : transfer f x ≤ f x := by
   rw [transfer_apply, sub_le_self_iff]
   exact Real.sSup_nonneg' ⟨0, Set.mem_insert 0 _, le_rfl⟩
+
+open scoped Pointwise in
+/-- The transfer map commutes with scaling by a nonnegative real number. -/
+theorem transfer_smul {c : ℝ} (hc : 0 ≤ c) (f : P → ℝ) :
+    transfer (c • f) = c • transfer f := by
+  funext x
+  have hset : insert 0 ((c • f) '' {y | y < x}) = c • insert 0 (f '' {y | y < x}) := by
+    rw [Set.smul_set_insert, smul_zero, ← Set.image_smul, Set.image_image]
+    rfl
+  rw [Pi.smul_apply, transfer_apply, transfer_apply, hset, Real.sSup_smul_of_nonneg hc, smul_sub,
+    Pi.smul_apply]
 
 /-- The transfer map is injective when `<` is well-founded: `f x` is recovered from
 `transfer f x` and the values of `f` below `x`, by well-founded induction. For finite `P` this is
@@ -322,6 +336,11 @@ theorem transfer_inverseTransfer (g : P → ℝ) : transfer (inverseTransfer g) 
 @[simp]
 theorem inverseTransfer_transfer (f : P → ℝ) : inverseTransfer (transfer f) = f :=
   transfer_injective (transfer_inverseTransfer (transfer f))
+
+/-- The inverse transfer map commutes with scaling by a nonnegative real number. -/
+theorem inverseTransfer_smul {c : ℝ} (hc : 0 ≤ c) (g : P → ℝ) :
+    inverseTransfer (c • g) = c • inverseTransfer g :=
+  transfer_injective (by simp [transfer_smul hc])
 
 /-- Stanley's transfer map as a self-equivalence of `P → ℝ`. -/
 noncomputable def transferEquiv : (P → ℝ) ≃ (P → ℝ) where
