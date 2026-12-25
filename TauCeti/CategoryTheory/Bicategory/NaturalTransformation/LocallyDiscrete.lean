@@ -46,7 +46,8 @@ systems.
   transformation of functors into the indexing category;
 * `CategoryTheory.Pseudofunctor.mapNatTransId`, `CategoryTheory.Pseudofunctor.mapNatTransComp`:
   its compatibility with identities and composites, and
-  `CategoryTheory.Pseudofunctor.mapNatTransComp'` for a composite known up to equality;
+  `CategoryTheory.Pseudofunctor.mapNatTransId'`, `CategoryTheory.Pseudofunctor.mapNatTransComp'`
+  for an identity or a composite known up to equality;
 * `CategoryTheory.Pseudofunctor.mapNatIso`: the equivalence of pullbacks induced by a natural
   isomorphism;
 * `CategoryTheory.Pseudofunctor.pullbackIdHom`, `CategoryTheory.Pseudofunctor.pullbackIdInv`,
@@ -130,12 +131,32 @@ lemma mapNatTrans_naturality {f g : Γ ⥤ Λ} (α : f ⟶ g) {x y : LocallyDisc
     (F.mapNatTrans α).naturality φ = F.isoMapOfCommSq (CommSq.mk (α.naturality φ.as)).toLoc :=
   (rfl)
 
+/-- The strong transformation induced by `α`, where `α = 𝟙 f`, is isomorphic to the identity
+strong transformation, by the unit comparisons of `F`. -/
+def mapNatTransId' {f : Γ ⥤ Λ} (α : f ⟶ f) (hα : α = 𝟙 f) :
+    F.mapNatTrans α ≅ 𝟙 (f.toPseudofunctor.comp F) :=
+  isoMk (fun x ↦ F.mapId' (α.app x.as).toLoc (by simp [hα]))
+    (fun φ ↦ (F.isoMapOfCommSq_hom_whiskerRight_mapId'
+      (CommSq.mk (α.naturality φ.as)).toLoc _ _).symm)
+
+@[simp]
+lemma mapNatTransId'_hom_as_app {f : Γ ⥤ Λ} (α : f ⟶ f) (hα : α = 𝟙 f)
+    (x : LocallyDiscrete Γ) :
+    (F.mapNatTransId' α hα).hom.as.app x =
+      (F.mapId' (α.app x.as).toLoc (by simp [hα])).hom :=
+  (rfl)
+
+@[simp]
+lemma mapNatTransId'_inv_as_app {f : Γ ⥤ Λ} (α : f ⟶ f) (hα : α = 𝟙 f)
+    (x : LocallyDiscrete Γ) :
+    (F.mapNatTransId' α hα).inv.as.app x =
+      (F.mapId' (α.app x.as).toLoc (by simp [hα])).inv :=
+  (rfl)
+
 /-- The strong transformation induced by the identity natural transformation of `f` is
 isomorphic to the identity strong transformation, by the unit comparisons of `F`. -/
 def mapNatTransId (f : Γ ⥤ Λ) : F.mapNatTrans (𝟙 f) ≅ 𝟙 (f.toPseudofunctor.comp F) :=
-  isoMk (fun x ↦ F.mapId' ((𝟙 f : f ⟶ f).app x.as).toLoc (by simp))
-    (fun φ ↦ (F.isoMapOfCommSq_hom_whiskerRight_mapId'
-      (CommSq.mk ((𝟙 f : f ⟶ f).naturality φ.as)).toLoc _ _).symm)
+  F.mapNatTransId' (𝟙 f) rfl
 
 @[simp]
 lemma mapNatTransId_hom_as_app (f : Γ ⥤ Λ) (x : LocallyDiscrete Γ) :
