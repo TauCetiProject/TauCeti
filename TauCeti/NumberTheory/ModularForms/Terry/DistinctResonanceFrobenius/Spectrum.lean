@@ -7,7 +7,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.LinearAlgebra.Eigenspace.Zero
-public import Mathlib.RingTheory.Nilpotent.Exp
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.DFinsupp
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
@@ -21,9 +20,10 @@ import Mathlib.Analysis.Analytic.Order
 import Mathlib.RingTheory.Artinian.Module
 /-!
 # Deck spectrum at a distinct integral resonance
-This file constructs the deck operator, its primary decomposition, and normalized logarithms.
-A primary-basis change preserves equality between deck eigenvalues and exponentiated residue
-eigenvalues. This is proved with multiplicities for forced rank two; the general case is later.
+This file constructs the deck operator of a logarithm-cover fundamental matrix and its primary
+decomposition, including an invertible change to a primary basis. The residue-to-deck spectral
+identity with multiplicities is proved for the forced rank-two model. The general identity and
+the construction of a normalized deck logarithm belong to the subsequent Levelt construction.
 -/
 public noncomputable section
 open Complex Matrix
@@ -76,60 +76,6 @@ theorem IsDiagonalizableResidue.maxGenEigenspace_eq_eigenspace
       _ = e (μ • e.symm x) := by rw [hy']
       _ = μ • x := by simp
   · exact Module.End.eigenspace_le_maxGenEigenspace
-/-- Adding a scalar operator translates, but does not otherwise change, the maximal generalized
-eigenspaces.  This is the native bridge from the shifted residue acting on a Levelt graded piece
-back to the spectrum of the original residue. -/
-theorem _root_.Module.End.maxGenEigenspace_add_smul_one
-    {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (f : Module.End ℂ V) (c μ : ℂ) :
-    Module.End.maxGenEigenspace (f + c • (1 : Module.End ℂ V)) μ =
-      Module.End.maxGenEigenspace f (μ - c) := by
-  have hshift :
-      (f + c • (1 : Module.End ℂ V)) - μ • 1 =
-        f - (μ - c) • 1 := by
-    ext v
-    simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply,
-      one_apply_eq_self]
-    module
-  rw [Module.End.maxGenEigenspace_eq_maxGenEigenspace_zero, hshift]
-  exact (Module.End.maxGenEigenspace_eq_maxGenEigenspace_zero f (μ - c)).symm
-/-- The integer shift arising from the pole-cleared vanishing filtration does not change the
-corresponding deck value. -/
-theorem exp_period_mul_sub_natCast_sub_natCast
-    (β : ℂ) (N n : ℕ) :
-    Complex.exp (2 * (Real.pi : ℂ) * Complex.I *
-        (β - ((N : ℂ) - (n : ℂ)))) =
-      Complex.exp (2 * (Real.pi : ℂ) * Complex.I * β) := by
-  rw [Complex.exp_eq_exp_iff_exists_int]
-  refine ⟨(n : ℤ) - (N : ℤ), ?_⟩
-  push_cast
-  ring
-/-- The period exponential is injective after choosing the half-open Levelt strip. -/
-theorem exp_period_mul_injective_of_re_mem_Ico
-    {β γ : ℂ} (hβ : β.re ∈ Set.Ico (0 : ℝ) 1)
-    (hγ : γ.re ∈ Set.Ico (0 : ℝ) 1)
-    (h : Complex.exp (2 * (Real.pi : ℂ) * Complex.I * β) =
-      Complex.exp (2 * (Real.pi : ℂ) * Complex.I * γ)) : β = γ := by
-  rw [Complex.exp_eq_exp_iff_exists_int] at h
-  obtain ⟨k, hk⟩ := h
-  have hperiod : β = γ + (k : ℂ) := by
-    apply mul_left_cancel₀ (a := 2 * (Real.pi : ℂ) * Complex.I)
-      Complex.two_pi_I_ne_zero
-    calc
-      2 * (Real.pi : ℂ) * Complex.I * β =
-          2 * (Real.pi : ℂ) * Complex.I * γ +
-            k * (2 * (Real.pi : ℂ) * Complex.I) := hk
-      _ = 2 * (Real.pi : ℂ) * Complex.I * (γ + (k : ℂ)) := by
-        ring
-  have hre : β.re = γ.re + (k : ℝ) := by
-    simpa using congrArg Complex.re hperiod
-  have habs : |(k : ℝ)| < 1 := by
-    rw [abs_lt]
-    constructor <;> linarith [hβ.1, hβ.2, hγ.1, hγ.2]
-  have hk0 : k = 0 := by
-    rw [← Int.cast_abs, ← Int.cast_one, Int.cast_lt] at habs
-    exact Int.abs_lt_one_iff.mp habs
-  simpa [hk0] using hperiod
 /-- Right multiplication by a fixed matrix, as a continuous linear map for the operator norm. -/
 private def matrixMulRightCLM (P : Matrix (Fin d) (Fin d) ℂ) :
     Matrix (Fin d) (Fin d) ℂ →L[ℂ] Matrix (Fin d) (Fin d) ℂ :=
@@ -703,34 +649,6 @@ theorem twoGroupFundamental_deck (σ ρ z : ℂ) :
       twoGroupFundamental σ ρ z * twoGroupDeck σ ρ (2 * (Real.pi : ℂ) * I) := by
   apply twoGroupFundamental_add_of_exp_eq
   simp
-/-- On a nilpotent matrix the analytic exponential is exactly the existing finite algebraic
-nilpotent exponential: every term at or above a nilpotency exponent vanishes. -/
-theorem normedSpace_exp_eq_isNilpotent_exp
-    {N : Matrix (Fin d) (Fin d) ℂ} (hN : IsNilpotent N) :
-    NormedSpace.exp N = IsNilpotent.exp N := by
-  obtain ⟨k, hk⟩ := hN
-  rw [NormedSpace.exp_eq_tsum_rat, IsNilpotent.exp_eq_sum hk]
-  exact tsum_eq_sum fun n hn => by
-    rw [Finset.mem_range, not_lt] at hn
-    rw [pow_eq_zero_of_le hn hk, smul_zero]
-/-- The finite logarithm polynomial of `1 + N` for a nilpotent element `N`. -/
-@[expose] noncomputable def nilpotentLog {S : Type*} [Ring S] [Module ℚ S] (N : S) : S :=
-  ∑ i ∈ Finset.range (nilpotencyClass N),
-    (((-1 : ℚ) ^ (i + 1)) / i) • N ^ i
-/-- The finite logarithm polynomial has zero constant term, hence remains nilpotent whenever its
-argument is nilpotent. -/
-theorem isNilpotent_nilpotentLog {S : Type*} [Ring S] [Module ℚ S]
-    {N : S} (hN : IsNilpotent N) :
-    IsNilpotent (nilpotentLog N) := by
-  unfold nilpotentLog
-  apply Commute.isNilpotent_sum
-  · intro i _
-    by_cases hi : i = 0
-    · subst i
-      simp
-    · exact (hN.pow_of_pos hi).smul _
-  · intro i j _ _
-    exact (((Commute.refl N).pow_pow i j).smul_left _).smul_right _
 /-- The unipotent nilpotent part on the actual generalized `μ`-primary deck block. -/
 noncomputable def CoverFundamental.rawDeckPrimaryUnipotentPart
     (F : CoverFundamental R A) (μ : ℂ) :
@@ -749,16 +667,6 @@ theorem CoverFundamental.rawDeckPrimaryEnd_eq_smul_one_add
   rw [F.rawDeckPrimaryEnd_eq_add_nilpotent]
   simp only [CoverFundamental.rawDeckPrimaryUnipotentPart, Algebra.smul_def]
   rw [mul_add, mul_one, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hμ, map_one, one_mul]
-/-- The finite logarithm of the actual primary unipotent part. -/
-@[expose] noncomputable def CoverFundamental.rawDeckPrimaryNilpotentLog
-    (F : CoverFundamental R A) (μ : ℂ) :
-    Module.End ℂ (F.rawDeckEnd.maxGenEigenspace μ) :=
-  nilpotentLog (F.rawDeckPrimaryUnipotentPart μ)
-/-- The logarithm correction on every actual primary block is itself nilpotent. -/
-theorem CoverFundamental.isNilpotent_rawDeckPrimaryNilpotentLog
-    (F : CoverFundamental R A) (μ : ℂ) :
-    IsNilpotent (F.rawDeckPrimaryNilpotentLog μ) :=
-  isNilpotent_nilpotentLog (F.isNilpotent_rawDeckPrimaryUnipotentPart μ)
 /-- An analytic coefficient matrix is uniformly bounded on some disc about the regular singular
 point.  This is the local input needed by the horizontal Gronwall estimate below. -/
 theorem ResonantSystemInput.exists_norm_A_bound_near_zero
@@ -999,7 +907,7 @@ theorem exists_norm_matrixExp_imag_bound (B : Matrix (Fin d) (Fin d) ℂ) :
   obtain ⟨C, hC⟩ := isCompact_Icc.bddAbove_image hcont.norm
   refine ⟨max C 0, le_max_right _ _, fun s hs => ?_⟩
   exact (hC ⟨s, hs, rfl⟩).trans (le_max_left _ _)
-/-- The normalized exponential factor evaluated on the principal logarithm has finite-order
+/-- The matrix exponential evaluated on the negative principal logarithm has finite-order
 growth.  The real ray is controlled by Gronwall and the bounded imaginary factor by compactness. -/
 theorem exists_norm_matrixExp_neg_log_growth (B : Matrix (Fin d) (Fin d) ℂ) :
     ∃ N : ℕ, ∃ C : ℝ, 0 ≤ C ∧ ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < 1 →
@@ -1043,181 +951,6 @@ theorem exists_norm_matrixExp_neg_log_growth (B : Matrix (Fin d) (Fin d) ℂ) :
       rw [Real.exp_natCast_mul, Real.exp_neg, Real.exp_log hq]
       simp only [inv_pow, div_eq_mul_inv]
       ring
-/-- The exponential of a square-zero matrix truncates after its linear term. -/
-theorem matrixExp_eq_one_add_of_sq_eq_zero
-    (X : Matrix (Fin d) (Fin d) ℂ) (hX : X * X = 0) :
-    NormedSpace.exp X = 1 + X := by
-  rw [NormedSpace.exp_eq_tsum ℚ]
-  dsimp only
-  rw [tsum_eq_sum (s := Finset.range 2)]
-  · simp [Finset.sum_range_succ]
-  · intro n hn
-    rw [Finset.mem_range, not_lt] at hn
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
-    rw [pow_add, pow_two, hX, zero_mul, smul_zero]
-/-- The principal scalar exponent attached to a nonzero deck eigenvalue.  Its real part is the
-principal argument divided by `2π`; the subsequent period correction places that real part in the
-half-open Levelt strip without changing its exponential. -/
-noncomputable def principalDeckExponent (μ : ℂ) : ℂ :=
-  Complex.log μ / (2 * (Real.pi : ℂ) * Complex.I)
-/-- Shift a negative principal exponent by one period.  This is the scalar normalization used on
-each generalized eigenspace in the construction of the deck logarithm. -/
-noncomputable def normalizedDeckExponent (μ : ℂ) : ℂ :=
-  if 0 ≤ (principalDeckExponent μ).re then principalDeckExponent μ
-  else principalDeckExponent μ + 1
-/-- The real part of the principal deck exponent is the principal argument divided by `2π`. -/
-theorem principalDeckExponent_re (μ : ℂ) :
-    (principalDeckExponent μ).re = (Complex.log μ).im / (2 * Real.pi) := by
-  simp [principalDeckExponent, Complex.div_re, Complex.normSq_apply]
-  field_simp [Real.pi_ne_zero]
-/-- The period correction places every scalar deck exponent in the Levelt strip. -/
-theorem normalizedDeckExponent_re_mem_Ico (μ : ℂ) :
-    0 ≤ (normalizedDeckExponent μ).re ∧
-      (normalizedDeckExponent μ).re < 1 := by
-  have hden : 0 < 2 * Real.pi := mul_pos (by norm_num) Real.pi_pos
-  have himLow : -Real.pi < (Complex.log μ).im := Complex.neg_pi_lt_log_im μ
-  have himHigh : (Complex.log μ).im ≤ Real.pi := Complex.log_im_le_pi μ
-  rw [normalizedDeckExponent]
-  split_ifs with hnonneg
-  · rw [principalDeckExponent_re] at hnonneg ⊢
-    refine ⟨hnonneg, lt_of_le_of_lt ((div_le_iff₀ hden).2 ?_)
-      (by norm_num : (1 / 2 : ℝ) < 1)⟩
-    nlinarith
-  · have _hneg : (principalDeckExponent μ).re < 0 := lt_of_not_ge hnonneg
-    simp only [add_re, one_re]
-    refine ⟨?_, by linarith⟩
-    rw [principalDeckExponent_re]
-    have hratio : -(1 : ℝ) / 2 < (Complex.log μ).im / (2 * Real.pi) := by
-      apply (lt_div_iff₀ hden).2
-      nlinarith
-    linarith
-/-- The principal scalar exponent has exactly the prescribed deck eigenvalue. -/
-theorem exp_period_mul_principalDeckExponent {μ : ℂ} (hμ : μ ≠ 0) :
-    Complex.exp
-        ((2 * (Real.pi : ℂ) * Complex.I) * principalDeckExponent μ) = μ := by
-  rw [principalDeckExponent]
-  rw [mul_div_cancel₀ _ Complex.two_pi_I_ne_zero, Complex.exp_log hμ]
-/-- Adding the single normalization period does not alter the represented deck eigenvalue. -/
-theorem exp_period_mul_normalizedDeckExponent {μ : ℂ} (hμ : μ ≠ 0) :
-    Complex.exp
-        ((2 * (Real.pi : ℂ) * Complex.I) * normalizedDeckExponent μ) = μ := by
-  rw [normalizedDeckExponent]
-  split_ifs with h
-  · exact exp_period_mul_principalDeckExponent hμ
-  · rw [mul_add, Complex.exp_add, exp_period_mul_principalDeckExponent hμ]
-    simp
-/-- The normalized logarithm on one actual primary deck block.  Its scalar part is the unique
-representative in the Levelt strip, while its nilpotent part is the finite logarithm of the
-unipotent primary factor, divided by the deck period. -/
-noncomputable def CoverFundamental.rawDeckPrimaryNormalizedLog
-    (F : CoverFundamental R A) (μ : ℂ) :
-    Module.End ℂ (F.rawDeckEnd.maxGenEigenspace μ) :=
-  algebraMap ℂ (Module.End ℂ (F.rawDeckEnd.maxGenEigenspace μ))
-      (normalizedDeckExponent μ) +
-    (2 * (Real.pi : ℂ) * Complex.I)⁻¹ • F.rawDeckPrimaryNilpotentLog μ
-/-- Removing the normalized scalar exponent leaves exactly the period-normalized canonical
-nilpotent logarithm. -/
-theorem CoverFundamental.rawDeckPrimaryNormalizedLog_sub_scalar_eq
-    (F : CoverFundamental R A) (μ : ℂ) :
-    F.rawDeckPrimaryNormalizedLog μ -
-        algebraMap ℂ (Module.End ℂ (F.rawDeckEnd.maxGenEigenspace μ))
-          (normalizedDeckExponent μ) =
-      (2 * (Real.pi : ℂ) * Complex.I)⁻¹ • F.rawDeckPrimaryNilpotentLog μ := by
-  unfold CoverFundamental.rawDeckPrimaryNormalizedLog
-  abel
-/-- After removing its normalized scalar exponent, every actual primary logarithm block has a
-nilpotent remainder. -/
-theorem CoverFundamental.isNilpotent_rawDeckPrimaryNormalizedLog_sub_scalar
-    (F : CoverFundamental R A) (μ : ℂ) :
-    IsNilpotent
-      (F.rawDeckPrimaryNormalizedLog μ -
-        algebraMap ℂ (Module.End ℂ (F.rawDeckEnd.maxGenEigenspace μ))
-          (normalizedDeckExponent μ)) := by
-  rw [F.rawDeckPrimaryNormalizedLog_sub_scalar_eq μ]
-  exact (F.isNilpotent_rawDeckPrimaryNilpotentLog μ).smul _
-/-- On an actual primary block the normalized nilpotent remainder vanishes by the ambient
-dimension.  The exponent `d` is uniform across all blocks and is therefore the one needed by the
-`Fin d` logarithmic-column expansion. -/
-theorem CoverFundamental.rawDeckPrimaryNormalizedLog_sub_scalar_pow_dim_eq_zero
-    (F : CoverFundamental R A) (μ : ℂ) :
-    (F.rawDeckPrimaryNormalizedLog μ -
-        algebraMap ℂ (Module.End ℂ (F.rawDeckEnd.maxGenEigenspace μ))
-          (normalizedDeckExponent μ)) ^ d = 0 := by
-  let N := F.rawDeckPrimaryNormalizedLog μ -
-    algebraMap ℂ (Module.End ℂ (F.rawDeckEnd.maxGenEigenspace μ))
-      (normalizedDeckExponent μ)
-  have hN : IsNilpotent N :=
-    F.isNilpotent_rawDeckPrimaryNormalizedLog_sub_scalar μ
-  have hfin : N ^ Module.finrank ℂ (F.rawDeckEnd.maxGenEigenspace μ) = 0 := by
-    have hchar := hN.charpoly_eq_X_pow_finrank
-    simpa only [hchar, map_pow, Polynomial.aeval_X] using N.aeval_self_charpoly
-  have hle : Module.finrank ℂ (F.rawDeckEnd.maxGenEigenspace μ) ≤
-      Module.finrank ℂ (Fin d → ℂ) := Submodule.finrank_le _
-  rw [Module.finrank_fin_fun] at hle
-  exact pow_eq_zero_of_le hle hfin
-/-- Every eigenvalue of an actual primary logarithm block is its normalized scalar exponent.
-This follows from the existing eigenvalue-shift API and the nilpotence of the remaining block,
-rather than from a choice of triangular basis. -/
-theorem CoverFundamental.rawDeckPrimaryNormalizedLog_eigenvalue_eq
-    (F : CoverFundamental R A) (μ : ℂ) {β : ℂ}
-    (hβ : (F.rawDeckPrimaryNormalizedLog μ).HasEigenvalue β) :
-    β = normalizedDeckExponent μ := by
-  let E := F.rawDeckEnd.maxGenEigenspace μ
-  let a := normalizedDeckExponent μ
-  have hnil : IsNilpotent
-      (F.rawDeckPrimaryNormalizedLog μ - a • (1 : Module.End ℂ E)) := by
-    simpa only [E, a, Algebra.smul_def, mul_one] using
-      F.isNilpotent_rawDeckPrimaryNormalizedLog_sub_scalar μ
-  have hshift :
-      (F.rawDeckPrimaryNormalizedLog μ - a • (1 : Module.End ℂ E)).HasEigenvalue
-        (β - a) := by
-    apply Module.End.hasEigenvalue_sub_iff.mpr
-    simpa only [sub_add_cancel] using hβ
-  exact sub_eq_zero.mp (hshift.isNilpotent_of_isNilpotent hnil).eq_zero
-/-- The spectrum of each actual primary logarithm block lies in the required half-open Levelt
-strip. -/
-theorem CoverFundamental.rawDeckPrimaryNormalizedLog_eigenvalue_re_mem_Ico
-    (F : CoverFundamental R A) (μ : ℂ) {β : ℂ}
-    (hβ : (F.rawDeckPrimaryNormalizedLog μ).HasEigenvalue β) :
-    0 ≤ β.re ∧ β.re < 1 := by
-  rw [F.rawDeckPrimaryNormalizedLog_eigenvalue_eq μ hβ]
-  exact normalizedDeckExponent_re_mem_Ico μ
-/-- Assemble the normalized logarithms on all actual generalized deck-primary spaces and
-transport the block-diagonal endomorphism back to the original column space. -/
-noncomputable def CoverFundamental.rawDeckNormalizedEnd
-    (F : CoverFundamental R A) : Module.End ℂ (Fin d → ℂ) :=
-  F.rawDeckPrimaryDecomposition.toLinearMap ∘ₗ
-    DirectSum.lmap (fun μ => F.rawDeckPrimaryNormalizedLog μ) ∘ₗ
-      F.rawDeckPrimaryDecomposition.symm.toLinearMap
-/-- In primary coordinates the assembled logarithm acts componentwise by the actual normalized
-primary blocks. -/
-theorem CoverFundamental.rawDeckNormalizedEnd_apply_decomposition
-    (F : CoverFundamental R A)
-    (x : Π₀ μ : ℂ, F.rawDeckEnd.maxGenEigenspace μ) :
-    F.rawDeckNormalizedEnd (F.rawDeckPrimaryDecomposition x) =
-      F.rawDeckPrimaryDecomposition
-        (DirectSum.lmap (fun μ => F.rawDeckPrimaryNormalizedLog μ) x) := by
-  simp [CoverFundamental.rawDeckNormalizedEnd]
-/-- The assembled normalized endomorphism restricts to the chosen normalized logarithm on each
-actual generalized deck-primary space. -/
-theorem CoverFundamental.rawDeckNormalizedEnd_apply_primary
-    (F : CoverFundamental R A) (μ : ℂ)
-    (v : F.rawDeckEnd.maxGenEigenspace μ) :
-    F.rawDeckNormalizedEnd v = F.rawDeckPrimaryNormalizedLog μ v := by
-  let e := F.rawDeckPrimaryDecomposition
-  rw [← e.apply_symm_apply (v : Fin d → ℂ),
-    F.rawDeckNormalizedEnd_apply_decomposition]
-  rw [show e.symm (v : Fin d → ℂ) = DFinsupp.single μ v by
-    exact F.rawDeckPrimaryDecomposition_symm_apply_of_mem v.property]
-  have hlmap :
-      DirectSum.lmap (fun ν => F.rawDeckPrimaryNormalizedLog ν) (DFinsupp.single μ v) =
-        DFinsupp.single μ (F.rawDeckPrimaryNormalizedLog μ v) := by
-    ext ν x
-    by_cases h : μ = ν
-    · subst ν
-      simp [DirectSum.lmap_apply]
-    · simp [DirectSum.lmap_apply, h]
-  rw [hlmap, F.rawDeckPrimaryDecomposition_apply_single]
 /-- The primary eigenvalue attached to every selected primary-basis column is nonzero. -/
 theorem CoverFundamental.rawDeckPrimaryEigenvalue_ne_zero
     (F : CoverFundamental R A) (j : Fin d) : F.rawDeckPrimaryEigenvalue j ≠ 0 := by

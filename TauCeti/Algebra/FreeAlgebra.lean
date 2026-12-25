@@ -22,7 +22,8 @@ This file also records that the constant term `FreeAlgebra.algebraMapInv` vanish
 and is unchanged by relabelling the generators, and that an algebra map composed with
 `FreeAlgebra.lift R f` is the lift of the composite (`FreeAlgebra.comp_lift`,
 `FreeAlgebra.hom_map_lift`), as for free monoids: evaluating a noncommutative polynomial and then
-applying an algebra map is evaluating it at the images.
+applying an algebra map is evaluating it at the images. The values of `FreeAlgebra.lift R f` at a
+pairwise commuting family `f` commute (`FreeAlgebra.commute_lift_apply`).
 -/
 
 public section
@@ -70,5 +71,16 @@ theorem comp_lift (g : A →ₐ[R] B) (f : X → A) : g.comp (lift R f) = lift R
 theorem hom_map_lift (g : A →ₐ[R] B) (f : X → A) (x : FreeAlgebra R X) :
     g (lift R f x) = lift R (g ∘ f) x :=
   DFunLike.congr_fun (comp_lift g f) x
+
+/-- The values of `FreeAlgebra.lift R f` commute when the `f x` commute pairwise. -/
+theorem commute_lift_apply {f : X → A} (hf : ∀ x y, Commute (f x) (f y)) (a b : FreeAlgebra R X) :
+    Commute (lift R f a) (lift R f b) := by
+  have hmem (c : FreeAlgebra R X) : lift R f c ∈ Algebra.adjoin R (Set.range f) := by
+    rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift]
+    exact ⟨c, rfl⟩
+  refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute (hmem b) ?_
+  rintro _ ⟨y, rfl⟩
+  exact (Algebra.commute_of_mem_adjoin_of_forall_mem_commute (hmem a)
+    (by rintro _ ⟨x, rfl⟩; exact hf y x)).symm
 
 end FreeAlgebra

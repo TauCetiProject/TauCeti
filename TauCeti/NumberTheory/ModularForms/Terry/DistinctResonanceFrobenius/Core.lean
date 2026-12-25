@@ -22,16 +22,13 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Order.Compact
 /-!
 # Core constructions for fundamental systems at a distinct integral resonance
-The cusp-indicial background appears in TauCetiRoadmap,
-`ModularCovariantDifferentialEquations/README.md`, §3.5, as accepted in roadmap PR 5007.  The full
-formal scope is the complete distinct-integral-resonance logarithmic fundamental system.  The
-accepted-files packet has SHA-256
-`a5b3f7d59b738920afd55b87424cb0aecf9b22a00fa120067dda9b4c5dbdbeb6`.
-The first section isolates the exact two-dimensional obstruction which every generic construction
-must retain.  It is deliberately stated in matrix form: the degree-one coefficient operator has a
-nonzero kernel, while the same matrix is obtained as a commutator and therefore supplies the
-logarithmic correction.  The resulting fundamental matrix has an exact unipotent right deck law.
-This is the required forced-logarithm consumer, not an assumption about the generic system.
+The cusp-indicial background is TauCetiRoadmap,
+`ModularCovariantDifferentialEquations/README.md`, §3.5 (roadmap PR 5007). This file constructs
+invertible fundamental matrices on the logarithm cover and proves that they have a right deck
+law. It also gives a forced rank-two solution: the degree-one coefficient operator has a
+nonzero kernel, the commutator supplies the logarithmic correction, and the right deck matrix
+is explicitly unipotent. The generic meromorphic gauge and finite-logarithm expansion belong
+to the subsequent Levelt construction.
 -/
 public noncomputable section
 open Complex Matrix
@@ -430,7 +427,7 @@ theorem logFreeFundamental_deck (z : ℂ) :
 
 /-! ## Exact output types for the generic construction -/
 
-section GenericEndpoint
+section CoverConstruction
 
 variable {d : ℕ}
 
@@ -590,26 +587,6 @@ theorem logFreeFundamentalAt_hasFinitePrincipalPart (i j : Fin 2) :
   · change AnalyticAt ℂ (fun q : ℂ => q) 0
     fun_prop
 
-/-- The Levelt gauge data required by the endpoint.  Meromorphicity is made quantitative by
-`finitePrincipalPart`; no analytic invertible extension with `H 0 = 1` is assumed. -/
-structure MeromorphicGaugeData {R : ℝ} {A : ℂ → Matrix (Fin d) (Fin d) ℂ}
-    (F : CoverFundamental R A) (D : DeckMonodromy F) where
-  /-- The normalized constant logarithm of the deck matrix. -/ B : Matrix (Fin d) (Fin d) ℂ
-  /-- The single-valued meromorphic Levelt gauge. -/ H : ℂ → Matrix (Fin d) (Fin d) ℂ
-  exponential_eq_monodromy :
-    NormedSpace.exp ((2 * (Real.pi : ℂ) * I) • B) = D.M
-  normalizedEigenvalues : ∀ β : ℂ, IsMatrixEigenvalue B β → 0 ≤ β.re ∧ β.re < 1
-  singleValuedFactorization : ∀ z ∈ coverRegion R,
-    F.Y z = H (exp z) * NormedSpace.exp (z • B)
-  holomorphicOnPuncturedDisc : ∀ i j,
-    AnalyticOnNhd ℂ (fun q => H q i j) {q : ℂ | 0 < ‖q‖ ∧ ‖q‖ < R}
-  det_ne_zero : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < R → (H q).det ≠ 0
-  finitePrincipalPart : ∀ i j, HasFinitePrincipalPart (fun q => H q i j)
-  finiteOrderGrowth :
-    ∃ r : ℝ, 0 < r ∧ r ≤ R ∧
-      ∃ N : ℕ, ∃ C : ℝ, 0 ≤ C ∧
-        ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r → ‖H q‖ ≤ C / ‖q‖ ^ N
-
 /-- A Weierstrass-majorant formulation of normal convergence on a set. -/
 @[expose] def NormallyConvergentOn {E : Type*} [NormedAddCommGroup E]
     (term : ℕ → ℂ → E) (K : Set ℂ) : Prop :=
@@ -744,23 +721,6 @@ theorem nonempty_convergentLaurentGerm_geometric :
     simpa only [one_mul, pow_zero] using hasSum_geometric_of_norm_lt_one hz
   · simpa only [one_mul] using normallyConvergentWithDerivatives_geometric
 
-/-- A single column in the required finite logarithmic Frobenius form.  Indexing logarithmic
-coefficients by `Fin d` makes the sharp bound `l ≤ d - 1` part of the type. -/
-structure FiniteLogColumn (R : ℝ) (y : ℂ → Fin d → ℂ) where
-  /-- Exponential exponent. -/ beta : ℂ
-  /-- Laurent coefficient germs. -/ coefficient : Fin d → ℂ → Fin d → ℂ
-  coefficient_finitePrincipalPart : ∀ l j,
-    HasFinitePrincipalPart (fun q => coefficient l q j)
-  /-- Normal convergence for every coefficient germ. -/ coefficientConvergent : ∀ l j,
-    ConvergentLaurentGerm R (fun q => coefficient l q j)
-  expansion : ∀ z ∈ coverRegion R,
-    y z = ∑ l : Fin d, (exp (beta * z) * z ^ (l : ℕ)) • coefficient l (exp z)
-
-/-- Columnwise finite-logarithm decomposition of a complete cover fundamental matrix. -/
-structure FiniteLogDecomposition {R : ℝ} {A : ℂ → Matrix (Fin d) (Fin d) ℂ}
-    (F : CoverFundamental R A) where
-  /-- The finite logarithmic expansion of each column. -/ column : ∀ j : Fin d,
-    FiniteLogColumn R (fun z i => F.Y z i j)
 /-- An invertible eigenvector matrix witnessing that the residue is diagonalizable. -/
 def IsDiagonalizableResidue (A₀ : Matrix (Fin d) (Fin d) ℂ) : Prop :=
   ∃ P D : Matrix (Fin d) (Fin d) ℂ,
@@ -987,17 +947,6 @@ theorem CoverFundamental.exists_deckMatrix {R : ℝ}
   ext i j
   exact congrFun (hc j z hz) i
 
-/-- The data required at the generic endpoint, all tied to one cover fundamental and its exact
-right deck monodromy. An inhabitant must supply the residue-to-deck multiset equality together
-with the gauge and expansion data. -/
-structure ResonantSystemOutput (input : ResonantSystemInput d) where
-  /-- Constructed cover fundamental. -/ fundamental : CoverFundamental input.R input.A
-  /-- Exact deck monodromy. -/ deck : DeckMonodromy fundamental
-  spectrum : MonodromySpectrumMatchesResidue (input.A 0) deck.M
-  /-- Normalized Levelt factorization. -/ gauge : MeromorphicGaugeData fundamental deck
-  /-- Normally convergent finite-log expansion. -/ logarithmicExpansion :
-    FiniteLogDecomposition fundamental
-
-end GenericEndpoint
+end CoverConstruction
 end DistinctResonanceFrobenius
 end TauCeti
