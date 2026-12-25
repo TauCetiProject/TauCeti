@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
+public import TauCeti.Analysis.Normed.Ring.IntegralScalars
+
+/-!
+# The local ring at a `p`-adic prime inside the integral scalars
+
+Let `τ : E → K` be an embedding of a number field into a field `K`, and `ι : K → F` a further
+embedding into an ultrametric normed field over `ℚ_[p]`, so that `ι ∘ τ` is a `p`-adic embedding
+of `E` with induced prime `(ι.comp τ).padicPrime p` (`RingHom.padicPrime`). The localization of
+the integers `𝓞 E` at that prime is the valuation ring of `E` for the place `x ↦ ‖ι (τ x)‖`;
+its elements have `ι ∘ τ`-norm at most one, and the units of the localization are the elements
+of norm exactly one.
+
+This file sends that localization into the `ι`-integral elements of `K`
+(`RingHom.integralScalarSubring`): a local integer `z / s` maps to `τ z / τ s ∈ K`, which is
+`ι`-integral because `τ z` is and `τ s` has norm one. The map is the local model of an embedded
+value: an algebraic form on a definite unitary group takes values in a `K`-vector space whose
+`ι`-integrality is the integrality of a modular form, and this is the ring map through which a
+local coordinate is read.
+
+## Main definitions
+
+* `RingHom.localizationToIntegralScalars`: the ring map from the localization of `𝓞 E` at the
+  `ι ∘ τ`-adic prime into the `ι`-integral scalars of `K`, lifting `z ↦ τ z`.
+
+## Main results
+
+* `RingHom.isUnit_integralScalarSubring_of_norm_eq_one`: an integral scalar whose image has norm
+  one is a unit.
+* `RingHom.coe_localizationToIntegralScalars_algebraMap`: the map sends the image of a local
+  integer `z` to `τ z`.
+
+## References
+
+* Adapted from the formal proof in the folder `grh/src` of <https://github.com/lsernau/grh-lean>
+  (Apache 2.0, Copyright 2026 Anthropic, PBC) at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`: `New.Data.embeddingToward` and
+  `New.Data.letterEmbedding` in `New/UpperBound/Divisibility/MarkOperator.lean`.
+-/
+
+public section
+
+open NumberField IsDedekindDomain.HeightOneSpectrum
+
+namespace RingHom
+
+variable {E K F : Type*} [Field E] [NumberField E] [Field K] [NormedField F]
+  [IsUltrametricDist F] (τ : E →+* K) (ι : K →+* F) (p : ℕ) [Fact p.Prime]
+  [NormedAlgebra ℚ_[p] F]
+
+/-- A `K`-element whose image under a field embedding `ι` into an ultrametric normed field has
+norm one is a unit of the `ι`-integral scalars: its inverse again has norm one, so it too is
+integral. -/
+theorem isUnit_integralScalarSubring_of_norm_eq_one {x : ι.integralScalarSubring}
+    (hx : ‖ι (x : K)‖ = 1) : IsUnit x := by
+  have hx0 : (x : K) ≠ 0 := fun h ↦ by simp [h] at hx
+  have hmem : (x : K)⁻¹ ∈ ι.integralScalarSubring := by
+    rw [mem_integralScalarSubring, map_inv₀, norm_inv, hx, inv_one]
+  exact ⟨⟨x, ⟨(x : K)⁻¹, hmem⟩, Subtype.ext (mul_inv_cancel₀ hx0),
+    Subtype.ext (inv_mul_cancel₀ hx0)⟩, rfl⟩
+
+omit [NumberField E] in
+/-- The image `τ z` of an algebraic integer `z` of `E` is `ι`-integral in `K`: `ι (τ z)` has norm
+at most one because `z` is integral over `ℤ`. -/
+theorem apply_algebraMap_mem_integralScalarSubring (z : 𝓞 E) : τ (algebraMap (𝓞 E) E z) ∈
+    ι.integralScalarSubring := by
+  rw [mem_integralScalarSubring, ← comp_apply]
+  exact IsUltrametricDist.norm_le_one_of_isIntegral (fun _ _ _ ↦ norm_pow _ _)
+    (by simpa [toIntAlgHom] using (RingOfIntegers.isIntegral_coe z).map (ι.comp τ).toIntAlgHom)
+
+/-- The ring map `𝓞 E → 𝒪_ι` sending `z` to `τ z`, landing in the `ι`-integral scalars. -/
+private def integerToIntegralScalars : 𝓞 E →+* ι.integralScalarSubring :=
+  (τ.comp (algebraMap (𝓞 E) E)).codRestrict ι.integralScalarSubring
+    (apply_algebraMap_mem_integralScalarSubring τ ι)
+
+/-- The ring map from the localization of `𝓞 E` at the `ι ∘ τ`-adic prime into the `ι`-integral
+scalars of `K`, lifting `z ↦ τ z`. A local integer `z / s` is sent to `τ z / τ s`, which is
+integral because the complement `s` of the prime has `ι ∘ τ`-norm one and so maps to a unit. -/
+noncomputable def localizationToIntegralScalars :
+    Localization.AtPrime ((ι.comp τ).padicPrime p).asIdeal →+* ι.integralScalarSubring :=
+  IsLocalization.lift (M := ((ι.comp τ).padicPrime p).asIdeal.primeCompl)
+    (g := integerToIntegralScalars τ ι) fun s ↦ by
+      refine isUnit_integralScalarSubring_of_norm_eq_one ι ?_
+      have hle : ‖ι ((integerToIntegralScalars τ ι (s : 𝓞 E)) : K)‖ ≤ 1 :=
+        mem_integralScalarSubring.mp (integerToIntegralScalars τ ι (s : 𝓞 E)).property
+      have hmem : (s : 𝓞 E) ∉ ((ι.comp τ).padicPrime p).asIdeal := s.property
+      rw [mem_padicPrime_iff] at hmem
+      refine le_antisymm hle (not_lt.mp ?_)
+      simpa only [integerToIntegralScalars, codRestrict_apply, comp_apply,
+        RingOfIntegers.coe_eq_algebraMap] using hmem
+
+/-- At a prime unramified over `p`, the localization map sends the maximal ideal into the ideal
+generated by `p`: the maximal ideal is generated by `p` there, so every element is `p` times a
+local integer, which the ring map carries to `p` times an integral scalar. This is the
+divisibility a Frobenius cycle (`TauCeti.FrobeniusCycle.ofFrobeniusLift`) asks of its initial
+embedding. -/
+theorem dvd_localizationToIntegralScalars_of_mem_maximalIdeal
+    [Algebra.IsUnramifiedAt ℤ ((ι.comp τ).padicPrime p).asIdeal]
+    {x : Localization.AtPrime ((ι.comp τ).padicPrime p).asIdeal}
+    (hx : x ∈ IsLocalRing.maximalIdeal
+      (Localization.AtPrime ((ι.comp τ).padicPrime p).asIdeal)) :
+    (p : ι.integralScalarSubring) ∣ localizationToIntegralScalars τ ι p x := by
+  set Q := ((ι.comp τ).padicPrime p).asIdeal
+  have : (Ideal.span {(p : ℤ)}).IsPrime := by
+    rw [Ideal.span_singleton_prime (mod_cast (Fact.out : p.Prime).ne_zero)]
+    exact Nat.prime_iff_prime_int.mp Fact.out
+  let := Localization.AtPrime.algebraOfLiesOver (Ideal.span {(p : ℤ)}) Q
+  have : IsScalarTower ℤ (Localization.AtPrime (Ideal.span {(p : ℤ)}))
+      (Localization.AtPrime Q) := inferInstance
+  have hmax : IsLocalRing.maximalIdeal (Localization.AtPrime Q) =
+      Ideal.span {(p : Localization.AtPrime Q)} := by
+    simpa [Ideal.map_span] using
+      (Algebra.IsUnramifiedAt.map_eq ℤ (Ideal.span {(p : ℤ)}) Q).symm
+  rw [hmax, Ideal.mem_span_singleton] at hx
+  obtain ⟨y, rfl⟩ := hx
+  rw [map_mul, map_natCast]
+  exact Dvd.intro _ rfl
+
+/-- The localization map sends the image of a local integer `z` to `τ z`. -/
+@[simp]
+theorem coe_localizationToIntegralScalars_algebraMap (z : 𝓞 E) :
+    (localizationToIntegralScalars τ ι p
+        (algebraMap (𝓞 E) (Localization.AtPrime ((ι.comp τ).padicPrime p).asIdeal) z) : K) =
+      τ (algebraMap (𝓞 E) E z) := by
+  rw [localizationToIntegralScalars, IsLocalization.lift_eq]
+  rfl
+
+end RingHom
