@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.Reedy.Basic
+public import TauCeti.CategoryTheory.MorphismProperty.Composition
 
 /-!
 # Free actions of automorphisms on the two classes of a Reedy category
@@ -63,16 +64,24 @@ variable {C : Type*} [Category* C] {W W' W₁ W₂ : MorphismProperty C}
 /-- Automorphisms of the target act freely on the maps of `W`: if `f` is in `W` and `f ≫ θ = f`,
 then `θ` is the identity. For the class of degree-decreasing maps of a Reedy category this is the
 first half `(D←)` of dualizability. -/
-@[expose]
 def ActsFreelyOnDecreasing (W : MorphismProperty C) : Prop :=
   ∀ ⦃X Y : C⦄ (f : X ⟶ Y) (θ : Y ≅ Y), W f → f ≫ θ.hom = f → θ = Iso.refl Y
+
+lemma actsFreelyOnDecreasing_iff :
+    W.ActsFreelyOnDecreasing ↔
+      ∀ ⦃X Y : C⦄ (f : X ⟶ Y) (θ : Y ≅ Y), W f → f ≫ θ.hom = f → θ = Iso.refl Y :=
+  (Iff.rfl)
 
 /-- Automorphisms of the source act freely on the maps of `W`: if `f` is in `W` and `θ ≫ f = f`,
 then `θ` is the identity. For the class of degree-increasing maps of a Reedy category this is the
 second half `(D→)` of dualizability. -/
-@[expose]
 def ActsFreelyOnIncreasing (W : MorphismProperty C) : Prop :=
   ∀ ⦃X Y : C⦄ (f : X ⟶ Y) (θ : X ≅ X), W f → θ.hom ≫ f = f → θ = Iso.refl X
+
+lemma actsFreelyOnIncreasing_iff :
+    W.ActsFreelyOnIncreasing ↔
+      ∀ ⦃X Y : C⦄ (f : X ⟶ Y) (θ : X ≅ X), W f → θ.hom ≫ f = f → θ = Iso.refl X :=
+  (Iff.rfl)
 
 /-! ### Opposite classes -/
 
@@ -126,26 +135,17 @@ variable (C) in
 lemma actsFreelyOnIncreasing_monomorphisms : (monomorphisms C).ActsFreelyOnIncreasing :=
   fun _ _ f _ (_ : Mono f) h ↦ Iso.ext ((cancel_mono f).1 (h.trans (Category.id_comp f).symm))
 
-/-! ### Categories whose isomorphisms are identities -/
+/-! ### Categories with trivial automorphism groups -/
 
-/-- An endomorphism in the class of identities is the identity of its source. -/
-lemma eq_id_of_identities {X : C} {f : X ⟶ X} (hf : identities C f) : f = 𝟙 X := by
-  have key {Y : C} (g : X ⟶ Y) (hg : identities C g) : ∃ h : X = Y, g = eqToHom h := by
-    obtain ⟨_⟩ := hg
-    exact ⟨rfl, rfl⟩
-  exact (key f hf).choose_spec
+/-- If all target automorphisms are trivial, they act freely on every class. -/
+lemma actsFreelyOnDecreasing_of_subsingleton_aut [∀ X : C, Subsingleton (X ≅ X)]
+    (W : MorphismProperty C) : W.ActsFreelyOnDecreasing :=
+  fun _ Y _ _ _ _ ↦ Subsingleton.elim (α := (Y ≅ Y)) _ _
 
-/-- If every isomorphism of `C` is an identity, then every class satisfies `(D←)`. -/
-lemma actsFreelyOnDecreasing_of_isIso_imp_identities
-    (h : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), IsIso f → identities C f) (W : MorphismProperty C) :
-    W.ActsFreelyOnDecreasing :=
-  fun _ _ _ _ _ _ ↦ Iso.ext (eq_id_of_identities (h _ inferInstance))
-
-/-- If every isomorphism of `C` is an identity, then every class satisfies `(D→)`. -/
-lemma actsFreelyOnIncreasing_of_isIso_imp_identities
-    (h : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), IsIso f → identities C f) (W : MorphismProperty C) :
-    W.ActsFreelyOnIncreasing :=
-  fun _ _ _ _ _ _ ↦ Iso.ext (eq_id_of_identities (h _ inferInstance))
+/-- If all source automorphisms are trivial, they act freely on every class. -/
+lemma actsFreelyOnIncreasing_of_subsingleton_aut [∀ X : C, Subsingleton (X ≅ X)]
+    (W : MorphismProperty C) : W.ActsFreelyOnIncreasing :=
+  fun X _ _ _ _ _ ↦ Subsingleton.elim (α := (X ≅ X)) _ _
 
 /-! ### Uniqueness of comparison isomorphisms -/
 
@@ -198,12 +198,20 @@ include r
 lemma identities_of_isIso {X Y : C} (f : X ⟶ Y) [IsIso f] : MorphismProperty.identities C f :=
   r.identities_of_prop₁_of_eq (r.prop₁_of_iso (asIso f)) (r.deg_eq_of_iso (asIso f))
 
+/-- The automorphism group of each object of a strict Reedy category is trivial. -/
+lemma subsingleton_aut (X : C) : Subsingleton (X ≅ X) := by
+  have h (e : X ≅ X) : e = Iso.refl X :=
+    Iso.ext (MorphismProperty.identities_iff_eq_id.mp (r.identities_of_isIso e.hom))
+  exact ⟨fun e e' ↦ (h e).trans (h e').symm⟩
+
 /-- The degree-decreasing maps of a strict Reedy category satisfy `(D←)`. -/
-lemma actsFreelyOnDecreasing : W₁.ActsFreelyOnDecreasing :=
-  W₁.actsFreelyOnDecreasing_of_isIso_imp_identities fun _ _ f _ ↦ r.identities_of_isIso f
+lemma actsFreelyOnDecreasing : W₁.ActsFreelyOnDecreasing := by
+  have := r.subsingleton_aut
+  exact W₁.actsFreelyOnDecreasing_of_subsingleton_aut
 
 /-- The degree-increasing maps of a strict Reedy category satisfy `(D→)`. -/
-lemma actsFreelyOnIncreasing : W₂.ActsFreelyOnIncreasing :=
-  W₂.actsFreelyOnIncreasing_of_isIso_imp_identities fun _ _ f _ ↦ r.identities_of_isIso f
+lemma actsFreelyOnIncreasing : W₂.ActsFreelyOnIncreasing := by
+  have := r.subsingleton_aut
+  exact W₂.actsFreelyOnIncreasing_of_subsingleton_aut
 
 end HomotopicalAlgebra.ReedyStructure
