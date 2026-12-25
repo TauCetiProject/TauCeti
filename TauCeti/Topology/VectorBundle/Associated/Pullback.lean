@@ -16,8 +16,10 @@ public import Mathlib.Topology.VectorBundle.Constructions
 When the structure group acts linearly on the model, the fibrewise comparison
 `TauCeti.AssociatedBundle.pullbackEquiv` between associating after pullback and pulling back after
 associating is a continuous linear equivalence
-(`TauCeti.AssociatedBundle.pullbackContinuousLinearEquiv`). It still sends `[p, v]` to `[p, v]`,
-and `simp` reduces it to `TauCeti.AssociatedBundle.pullbackEquiv`
+(`TauCeti.AssociatedBundle.pullbackContinuousLinearEquiv`). It still sends `[p, v]` to `[p, v]`
+(`TauCeti.AssociatedBundle.pullbackContinuousLinearEquiv_mk`), it is continuous on total spaces
+(`TauCeti.AssociatedBundle.continuous_pullbackContinuousLinearEquiv`), and `simp` reduces it to
+`TauCeti.AssociatedBundle.pullbackEquiv`
 (`TauCeti.AssociatedBundle.pullbackContinuousLinearEquiv_apply`,
 `TauCeti.AssociatedBundle.pullbackContinuousLinearEquiv_symm_apply`).
 
@@ -89,6 +91,27 @@ theorem pullbackContinuousLinearEquiv_symm_apply (x : B')
   (pullbackEquiv f x).eq_symm_apply.mpr
     ((pullbackContinuousLinearEquiv_apply f x _).symm.trans
       ((pullbackContinuousLinearEquiv 𝕜 f x).apply_symm_apply u))
+
+/-- The continuous linear pullback comparison sends `[p, v]` to `[p, v]`. -/
+theorem pullbackContinuousLinearEquiv_mk (x : B') (p : P (f x)) (v : F) :
+    pullbackContinuousLinearEquiv 𝕜 f x (mk G (P := (f : B' → B) *ᵖ P) p v) = mk G p v :=
+  (pullbackContinuousLinearEquiv_apply f x _).trans (pullbackEquiv_mk f x p v)
+
+/-- The inverse continuous linear pullback comparison sends `[p, v]` to `[p, v]`. -/
+theorem pullbackContinuousLinearEquiv_symm_mk (x : B') (p : P (f x)) (v : F) :
+    (pullbackContinuousLinearEquiv 𝕜 f x).symm (mk G (P := P) (F := F) p v) =
+      mk G (P := (f : B' → B) *ᵖ P) p v :=
+  (pullbackContinuousLinearEquiv_symm_apply f x _).trans (pullbackEquiv_symm_mk f x p v)
+
+variable (𝕜) in
+/-- The continuous linear pullback comparison is continuous on total spaces: it is the
+homeomorphism `TauCeti.AssociatedBundle.pullbackHomeomorph`. -/
+theorem continuous_pullbackContinuousLinearEquiv :
+    Continuous fun u : TotalSpace F (AssociatedBundle G ((f : B' → B) *ᵖ P) F) ↦
+      TotalSpace.mk' F (E := (f : B' → B) *ᵖ (AssociatedBundle G P F)) u.proj
+        (pullbackContinuousLinearEquiv 𝕜 f u.proj u.snd) :=
+  (pullbackHomeomorph f).continuous.congr fun u ↦ by
+    rw [pullbackHomeomorph_apply, pullbackContinuousLinearEquiv_apply]
 
 section Metric
 

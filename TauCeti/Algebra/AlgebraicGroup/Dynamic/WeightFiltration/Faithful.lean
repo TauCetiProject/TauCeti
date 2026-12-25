@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Subcomodule
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
@@ -52,6 +53,10 @@ intersection of the parabolics of `l` and of its opposite.
 * `TauCeti.Comodule.IsFaithful.mem_parabolic_iff_mapsTo_baseChange_weightFiltration` and
   `TauCeti.Comodule.IsFaithful.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace`: the criteria
   for a faithful representation.
+* `TauCeti.Comodule.IsFaithful.mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration`
+  and
+  `TauCeti.Comodule.IsFaithful.mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace`:
+  the criteria for a base-valued point, on the representation itself.
 * `TauCeti.Comodule.IsFaithful.eq_of_forall_cocharacterWeightSpace_eq` and
   `TauCeti.Comodule.IsFaithful.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq`: in a
   faithful representation, the weight spaces determine the cocharacter, and the weight filtration
@@ -222,6 +227,16 @@ theorem mem_parabolic_iff_mapsTo_baseChange_weightFiltration
   exact l.mem_parabolic_iff_mapsTo_baseChange_weightFiltration_of_finite
     hV.matrixCoefficientSubalgebra_sup_antipode_eq_top
 
+/-- A base-valued point lies in `P(l)` exactly when it maps every step of the weight filtration of a
+faithful representation into itself. -/
+theorem mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration
+    (hV : IsFaithful (k := R) (H := H) (V := V)) (l : H →ₐc[R] LaurentPolynomial R)
+    {g : WithConv (H →ₐ[R] R)} :
+    g ∈ parabolic R l ↔ ∀ a, Set.MapsTo (basePointsRepresentation (H := H) V g)
+      (l.weightFiltration V a) (l.weightFiltration V a) := by
+  rw [hV.mem_parabolic_iff_mapsTo_baseChange_weightFiltration l]
+  exact forall_congr' fun a ↦ mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation g _
+
 /-- **The dynamic Levi in a faithful representation.** A point lies in `Z(l)` exactly when it maps
 the scalar extension of every weight space of a faithful representation into itself. -/
 theorem mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace
@@ -232,6 +247,16 @@ theorem mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace
       ((l.cocharacterWeightSpace V a).baseChange A) :=
   l.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace_of_sup_antipode_eq_top
     hV.matrixCoefficientSubalgebra_sup_antipode_eq_top
+
+/-- A base-valued point lies in `Z(l)` exactly when it maps every weight space of a faithful
+representation into itself. -/
+theorem mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace
+    (hV : IsFaithful (k := R) (H := H) (V := V)) (l : H →ₐc[R] LaurentPolynomial R)
+    {g : WithConv (H →ₐ[R] R)} :
+    g ∈ levi R l ↔ ∀ a, Set.MapsTo (basePointsRepresentation (H := H) V g)
+      (l.cocharacterWeightSpace V a) (l.cocharacterWeightSpace V a) := by
+  rw [hV.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace l]
+  exact forall_congr' fun a ↦ mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation g _
 
 /-- **A cocharacter is determined by its weight spaces in a faithful representation.** -/
 theorem eq_of_forall_cocharacterWeightSpace_eq (hV : IsFaithful (k := R) (H := H) (V := V))

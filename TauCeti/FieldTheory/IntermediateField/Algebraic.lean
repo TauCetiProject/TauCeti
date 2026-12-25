@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.IntermediateField.Algebraic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 
 /-!
-# Finite intermediate fields
+# Algebraic and finite extensions of intermediate fields
 
 The inverse image of a finite intermediate field under an algebra map is finite-dimensional
 (`IntermediateField.finiteDimensional_comap`). This lets finite subextensions be transported between
@@ -18,6 +18,9 @@ ambient extensions, for example when comparing their Krull topologies.
 A finite tuple of integral elements comes from a tuple in a common finite intermediate field
 (`IntermediateField.exists_finiteDimensional_val_comp_eq`). This reduces statements about tuples in
 an algebraic extension to statements about tuples in finite extensions.
+
+An element that is algebraic over an intermediate field is algebraic over every larger one, also if
+the larger one is taken with respect to another base field (`IsAlgebraic.tower_top_of_subset`).
 -/
 
 public section
@@ -42,3 +45,11 @@ theorem exists_finiteDimensional_val_comp_eq {ι : Type*} [Finite ι] (x : ι �
     fun i ↦ ⟨x i, subset_adjoin F _ ⟨i, rfl⟩⟩, rfl⟩
 
 end IntermediateField
+
+/-- An element of `E` algebraic over an intermediate field of `E / F` is algebraic over every larger
+intermediate field, also with respect to another base field. -/
+theorem IsAlgebraic.tower_top_of_subset {F F' E : Type*} [Field F] [Field F'] [Field E]
+    [Algebra F E] [Algebra F' E] {A : IntermediateField F E} {A' : IntermediateField F' E}
+    (h : (A : Set E) ⊆ A') {x : E} (hx : IsAlgebraic A x) : IsAlgebraic A' x :=
+  hx.ringHom_of_comp_eq ((algebraMap A E).codRestrict A' fun a ↦ h a.property)
+    (RingHom.id E) (RingHom.injective _) (RingHom.ext fun _ ↦ by simp)
