@@ -20,8 +20,9 @@ The unit intervals `[n, n + 1]`, `n ∈ ℤ`, form a face-to-face tessellation o
 random tessellation (`TauCeti.isRandomTessellation_image_shift_range_unitIntervalCell`), which is
 stationary when `U` is uniform on `[0, 1)`
 (`TauCeti.isStationaryTessellation_image_shift_range_unitIntervalCell`): the tessellation is
-invariant under the integer translations and `[0, 1)` has the same Lebesgue measure as the
-fundamental domain `(0, 1]` of the integers, so this is an instance of
+invariant under the integer translations and `[0, 1)` agrees with the fundamental domain `(0, 1]`
+of the integers up to a Lebesgue-null set, so Lebesgue measure has the same restriction to both and
+this is an instance of
 `TauCeti.isStationaryTessellation_image_shift_of_isAddFundamentalDomain`. This is the
 one-dimensional case of the randomly shifted lattice tessellation `ℤ^d + U`. Without the random
 shift the tessellation is not stationary, since its vertices are the integers.

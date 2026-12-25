@@ -6,7 +6,6 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
-public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.Topology.Algebra.NonemptyCompacts
 public import TauCeti.Topology.Sets.VietorisTopology
 
@@ -53,8 +52,6 @@ counted by a random measure evaluated at that set.
   `TauCeti.Topology.Algebra.NonemptyCompacts` is measurable.
 * `TopologicalSpace.NonemptyCompacts.measurable_shift_left`: the translation `K ↦ K + x` by a
   fixed `x` is measurable.
-* `TopologicalSpace.NonemptyCompacts.measurable_map_shift`: the translate of an s-finite measure on
-  the nonempty compact sets by `x` depends measurably on `x`.
 * `TopologicalSpace.NonemptyCompacts.center`, `TopologicalSpace.NonemptyCompacts.measurable_center`:
   the centring map `K ↦ K - c K` of a centre map `c`, measurable when `c` is.
 * `MeasureTheory.Measure.map_center_map_prod`: for a measurable centre map `c` with
@@ -146,16 +143,6 @@ theorem measurable_shift_left (x : E) : Measurable fun K : NonemptyCompacts E �
   have : BorelSpace (NonemptyCompacts E) := TauCeti.borelSpace_nonemptyCompacts E
   simp_rw [shift_def]
   exact (continuous_add_const x).nonemptyCompacts_map.measurable
-
-/-- For an s-finite measure `μ` on the nonempty compact sets, the translate of `μ` by `x` depends
-measurably on `x`, when `E` has measurable open sets and `E` or the space of nonempty compact sets
-is second countable. -/
-theorem measurable_map_shift [MeasurableSpace E] [OpensMeasurableSpace E]
-    [SecondCountableTopologyEither E (NonemptyCompacts E)] (μ : Measure (NonemptyCompacts E))
-    [SFinite μ] : Measurable fun x : E ↦ μ.map fun K ↦ shift (x, K) := by
-  refine Measure.measurable_of_measurable_coe _ fun A hA ↦ ?_
-  simp_rw [Measure.map_apply (measurable_shift_left _) hA]
-  exact measurable_measure_prodMk_left (measurable_shift hA)
 
 section Center
 

@@ -70,7 +70,7 @@ theorem shift_zero {E : Type*} [AddZeroClass E] [TopologicalSpace E] [Continuous
 /-- The translate `K + x` of a nonempty compact set is its image under the continuous affine
 equivalence `y ↦ x + y`, for any ring of scalars `k`. -/
 theorem shift_eq_map_constVAdd (k : Type*) {E : Type*} [Ring k] [AddCommGroup E] [Module k E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] (x : E) (K : NonemptyCompacts E) :
+    [TopologicalSpace E] [ContinuousAdd E] (x : E) (K : NonemptyCompacts E) :
     shift (x, K) = K.map (ContinuousAffineEquiv.constVAdd k E x)
       (ContinuousAffineEquiv.constVAdd k E x).continuous := by
   refine NonemptyCompacts.ext ?_

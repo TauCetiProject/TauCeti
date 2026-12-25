@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Convex.Tessellation.Map
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.NonemptyCompacts
 
 import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
+import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # Random tessellations and stationarity
@@ -64,11 +65,11 @@ translated by a uniform random variable on `[0, 1)`, is an instance
   is a random tessellation.
 * `TauCeti.measurable_faceMeasure_image_shift`: for s-finite face counting measures, those of the
   translate by `u` depend measurably on `u`.
-* `TauCeti.isRandomTessellation_image_shift_const`: a deterministic face-to-face tessellation
-  translated by a random vector is a random tessellation.
-* `TauCeti.isStationaryTessellation_image_shift_of_isAddFundamentalDomain`: a tessellation invariant
-  under a countable group of translations, translated by a random vector uniform on a fundamental
-  domain, is stationary.
+* `TauCeti.isRandomTessellation_image_shift_const`: a deterministic face-to-face tessellation with
+  s-finite face counting measures, translated by a random vector, is a random tessellation.
+* `TauCeti.isStationaryTessellation_image_shift_of_isAddFundamentalDomain`: a tessellation with
+  s-finite face counting measures invariant under a countable group of translations, translated by
+  a random vector uniform on a fundamental domain, is stationary.
 * `TauCeti.IsStationaryTessellation.map_map_faceMeasure` and
   `TauCeti.IsStationaryTessellation.map_map_count_restrict`: for a stationary random tessellation,
   the law of each face counting measure, and that of the cell counting measure, is invariant under
@@ -179,7 +180,7 @@ theorem faceMeasure_image_map (e : E ≃ᴬ[ℝ] F) (k : ℕ) (T : Set (Nonempty
 
 /-- The face counting measures of the translate of a set of cells by `x` are the images of its
 face counting measures under the translation by `x`. -/
-theorem faceMeasure_image_shift [IsTopologicalAddGroup E] (x : E) (k : ℕ)
+theorem faceMeasure_image_shift [ContinuousAdd E] (x : E) (k : ℕ)
     (T : Set (NonemptyCompacts E)) :
     faceMeasure k ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) =
       (faceMeasure k T).map fun K ↦ NonemptyCompacts.shift (x, K) := by
@@ -224,7 +225,9 @@ theorem IsRandomTessellation.measurable_pi_faceMeasure (hX : IsRandomTessellatio
     Measurable fun ω k ↦ faceMeasure k (X ω) :=
   .of_eval hX.measurable_faceMeasure
 
-variable [IsTopologicalAddGroup E]
+section Shift
+
+variable [ContinuousAdd E]
 
 /-- The translate of a random tessellation by a fixed vector is a random tessellation. -/
 theorem IsRandomTessellation.image_shift (hX : IsRandomTessellation P X) (x : E) :
@@ -259,9 +262,12 @@ theorem IsStationaryTessellation.map_map_faceMeasure (hs : IsStationaryTessellat
     Measure.map_map (measurable_pi_apply k) hX.measurable_pi_faceMeasure] at h
   simpa only [Function.comp_def, faceMeasure_image_shift] using h
 
+end Shift
+
 /-- For a stationary random tessellation, the law of the counting measure of its cells is
 invariant under translations. -/
-theorem IsStationaryTessellation.map_map_count_restrict [ContinuousSMul ℝ E] [T2Space E]
+theorem IsStationaryTessellation.map_map_count_restrict [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] [T2Space E]
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (x : E) :
     P.map (fun ω ↦ (Measure.count.restrict (X ω)).map fun K ↦ NonemptyCompacts.shift (x, K)) =
       P.map fun ω ↦ Measure.count.restrict (X ω) := by
@@ -279,7 +285,7 @@ end Random
 
 section RandomTranslate
 
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
   [MeasurableSpace E] [OpensMeasurableSpace E]
   [SecondCountableTopologyEither E (NonemptyCompacts E)]
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : Set (NonemptyCompacts E)} {U : Ω → E}
@@ -289,7 +295,8 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTop
 theorem measurable_faceMeasure_image_shift (k : ℕ) [SFinite (faceMeasure k T)] :
     Measurable fun u : E ↦ faceMeasure k ((fun K ↦ NonemptyCompacts.shift (u, K)) '' T) := by
   simp only [faceMeasure_image_shift]
-  exact NonemptyCompacts.measurable_map_shift _
+  exact MeasureTheory.measurable_map_of_measurable_uncurry
+    (f := fun u K ↦ NonemptyCompacts.shift (u, K)) NonemptyCompacts.measurable_shift
 
 /-- A deterministic face-to-face tessellation with s-finite face counting measures, translated by a
 random vector `U`, is a random tessellation. -/

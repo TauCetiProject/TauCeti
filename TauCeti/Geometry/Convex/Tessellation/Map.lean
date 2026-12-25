@@ -111,7 +111,7 @@ theorem IsFaceToFace.image_map {T : Set (NonemptyCompacts E)} (hT : IsFaceToFace
   simp only [NonemptyCompacts.coe_map, ← image_inter e.injective]
   exact (hT.isExposed_inter hK hL).image_continuousAffineEquiv e
 
-variable [IsTopologicalAddGroup E]
+variable [ContinuousAdd E]
 
 /-- The translate of a tessellation is a tessellation. -/
 theorem IsTessellation.image_shift {T : Set (NonemptyCompacts E)} (hT : IsTessellation T) (x : E) :

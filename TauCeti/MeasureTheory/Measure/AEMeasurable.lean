@@ -206,10 +206,11 @@ theorem aemeasurable_of_map_eq_self [MeasurableSingletonClass α] {f : α → α
   · have : IsEmpty α := not_nonempty_iff.mp hα
     exact Subsingleton.elim μ 0 ▸ aemeasurable_zero_measure
 
-/-- A map `f` whose pushforward `μ.map f` is not a Dirac mass is `μ`-almost everywhere measurable:
-Mathlib pushes a nonzero measure forward along a map that is not almost everywhere measurable to a
-Dirac mass, and every map is almost everywhere measurable for the zero measure. -/
+/-- A map `f` whose pushforward `μ.map f` is not a Dirac mass is `μ`-almost everywhere
+measurable. -/
 theorem aemeasurable_of_forall_map_ne_dirac (hf : ∀ b, μ.map f ≠ dirac b) : AEMeasurable f μ := by
+  -- Mathlib pushes a nonzero measure forward along a map that is not almost everywhere measurable
+  -- to a Dirac mass, and every map is almost everywhere measurable for the zero measure.
   by_contra h
   have hμ : μ ≠ 0 := fun hμ ↦ h (hμ ▸ aemeasurable_zero_measure)
   have := nonempty_of_not_aemeasurable h

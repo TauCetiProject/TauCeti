@@ -111,7 +111,7 @@ theorem isFaceToFace_range_unitIntervalCell : IsFaceToFace (range unitIntervalCe
       eq_empty_of_forall_notMem fun z hz ↦ by linarith [hz.1.2, hz.2.1]]
     exact isExposed_empty
 
-/-- The vertices of the unit interval `[m, m + 1]` are its endpoints. -/
+/-- Every vertex (`0`-face) of the unit interval `[m, m + 1]` is one of its two endpoints. -/
 theorem eq_or_eq_of_mem_faces_zero_unitIntervalCell {m : ℤ} {F : NonemptyCompacts ℝ}
     (hF : F ∈ faces 0 (unitIntervalCell m)) : F = {(m : ℝ)} ∨ F = {(m : ℝ) + 1} := by
   obtain ⟨hFm, hF0⟩ := mem_faces.1 hF
