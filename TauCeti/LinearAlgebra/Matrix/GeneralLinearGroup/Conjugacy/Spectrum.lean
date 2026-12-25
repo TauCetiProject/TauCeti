@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Descent
 import TauCeti.LinearAlgebra.Matrix.JordanBlock.JordanForm
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Conjugacy classes of matrices with prescribed eigenvalues
@@ -128,10 +129,8 @@ private theorem exists_isConj_map_of_mul_mul_inv_eq_pow_of_isAlgClosed {ι k L :
   rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
   obtain ⟨i, hi, hpow⟩ := hμ.exists_pow_pow_eq_self_of_mul_eq_mul_pow hmul hinj
   have hqi : q ^ i ≠ 1 := fun h ↦ hq ((Nat.pow_eq_one.mp h).resolve_right (by grind))
-  rw [← RingHom.coe_range, SetLike.mem_coe,
-    ← TauCeti.IsAlgClosed.isIntegral_iff_mem_range, ← isAlgebraic_iff_isIntegral]
-  refine ⟨Polynomial.X ^ q ^ i - Polynomial.X, fun h ↦ hqi ?_, by simp [hpow]⟩
-  simpa using congrArg Polynomial.natDegree (sub_eq_zero.mp h)
+  rw [← RingHom.coe_range, SetLike.mem_coe, ← TauCeti.IsAlgClosed.isIntegral_iff_mem_range]
+  exact TauCeti.isIntegral_of_pow_eq_self hqi hpow
 
 /-- Let `L` be an extension of an algebraically closed field `k`, and `q ≠ 1`. An invertible matrix
 over `L` that is conjugate to its `q`-th power is conjugate to a matrix over `k`: each of its

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Basic
 public import TauCeti.GroupTheory.SpecificGroups.TameGroup
 import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Tame.TwistedInertia
 import TauCeti.AlgebraicGeometry.GroupAction.TwistedInertia
+import TauCeti.AlgebraicGeometry.Over
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
@@ -95,9 +96,7 @@ private theorem ringKrullDim_le_of_small {S : Type u} [DecidableEq S] {q : ℕ} 
     ringKrullDim (RepresentationAlgebra k A s) ≤ ringKrullDim A := by
   cases nonempty_fintype S
   let G := (Spec (.of A)).asOver (Spec (.of k))
-  have : LocallyOfFiniteType G.hom :=
-    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mpr
-      (RingHom.finiteType_algebraMap.mpr inferInstance)
+  have : LocallyOfFiniteType G.hom := Scheme.locallyOfFiniteType_asOver _ _
   have : LocallyOfFiniteType (ConjSpace G).hom := by
     rw [← Over.w (ConjSpace.iso G).hom]
     infer_instance

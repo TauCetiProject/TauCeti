@@ -104,7 +104,7 @@ theorem exists_gl_mul_eq_mul_of_map {A B : Matrix n n k₀}
   obtain ⟨P, hP⟩ := h
   -- The matrix `P` is defined over a subalgebra `S` of finite type.
   obtain ⟨S, hS, hle⟩ := GeneralLinearGroup.exists_fg_le_range_map_val (R := k₀)
-    ((Subgroup.fg_iff _).mpr ⟨{P}, (Subgroup.zpowers_eq_closure P).symm, Set.finite_singleton P⟩)
+    (inferInstance : (Subgroup.zpowers P).FG)
   obtain ⟨P', rfl⟩ : ∃ P' : GL n S, P'.map (algebraMap S k') = P := hle (Subgroup.mem_zpowers P)
   have : Algebra.FiniteType k₀ S := S.fg_iff_finiteType.mp hS
   have hP' : P'.val * A.map (algebraMap k₀ S) = B.map (algebraMap k₀ S) * P'.val := by
