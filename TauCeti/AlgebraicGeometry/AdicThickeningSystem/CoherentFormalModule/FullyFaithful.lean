@@ -42,7 +42,9 @@ controlled by those out of the negative powers of `L`
 ## Main definitions
 
 * `Scheme.formalCompletion.completionFunctorHomEquiv`: morphisms from the completion of a finite
-  locally free sheaf `E` to the completion of `F` are the formal sections of `𝓗om(E, F)`.
+  locally free sheaf `E` to the completion of `F` are the formal sections of `𝓗om(E, F)`,
+  naturally in `F` (`completionFunctorHomEquiv_comp_map`) and in `E`
+  (`completionFunctorHomEquiv_map_comp`).
 
 ## Main results
 
@@ -173,6 +175,42 @@ theorem completionFunctorHomEquiv_map
       ((FinitelyPresentedSheaf.toModules X).obj F)
         ((FinitelyPresentedSheaf.toModules X).map φ)).symm.trans <|
           congrArg _ (coe_toFormalSections_apply _ I _ n).symm
+
+variable {F} in
+/-- `completionFunctorHomEquiv` is natural in the target: postcomposition with the completion of
+`b : F ⟶ F'` corresponds to the map on formal sections induced by `𝓗om(E, b)`. -/
+theorem completionFunctorHomEquiv_comp_map {F' : FinitelyPresentedSheaf X} (b : F ⟶ F')
+    (φ : (completionFunctor X I).obj ((FiniteLocallyFreeSheaf.toFinitelyPresented X).obj E) ⟶
+      (completionFunctor X I).obj F) :
+    completionFunctorHomEquiv I E F' (φ ≫ (completionFunctor X I).map b) =
+      (formalSectionsTowerMap I
+        ((ihom E.obj).map ((FinitelyPresentedSheaf.toModules X).map b))).limMap
+          (completionFunctorHomEquiv I E F φ) := by
+  refine Tower.lim_ext _ fun n ↦ (Equiv.symm_apply_eq _).mpr ?_
+  rw [Tower.Hom.coe_limMap_apply, Tower.Hom.onProduct_apply, formalSectionsTowerMap_app_apply,
+    FiniteLocallyFreeSheaf.pullbackIhomSectionsEquiv_map_ihom_map_app]
+  -- The levels of the completion of `b` are its pullbacks (`completionFunctor_map_app`).
+  exact congrArg (· ≫ (pullback (toScheme X I n)).map ((FinitelyPresentedSheaf.toModules X).map b))
+    (Equiv.apply_symm_apply _ (φ.app n)).symm
+
+variable {E} in
+/-- `completionFunctorHomEquiv` is natural in the source: precomposition with the completion of
+`a : E ⟶ E'` corresponds to the map on formal sections induced by precomposition with `a` on
+`𝓗om(E', F)`. -/
+theorem completionFunctorHomEquiv_map_comp {E' : FiniteLocallyFreeSheaf X} (a : E ⟶ E')
+    (φ : (completionFunctor X I).obj ((FiniteLocallyFreeSheaf.toFinitelyPresented X).obj E') ⟶
+      (completionFunctor X I).obj F) :
+    completionFunctorHomEquiv I E F
+        ((completionFunctor X I).map ((FiniteLocallyFreeSheaf.toFinitelyPresented X).map a) ≫ φ) =
+      (formalSectionsTowerMap I
+        ((pre a.hom).app ((FinitelyPresentedSheaf.toModules X).obj F))).limMap
+          (completionFunctorHomEquiv I E' F φ) := by
+  refine Tower.lim_ext _ fun n ↦ (Equiv.symm_apply_eq _).mpr ?_
+  rw [Tower.Hom.coe_limMap_apply, Tower.Hom.onProduct_apply, formalSectionsTowerMap_app_apply,
+    FiniteLocallyFreeSheaf.pullbackIhomSectionsEquiv_map_pre_app_app]
+  -- The levels of the completion of `a` are its pullbacks (`completionFunctor_map_app`).
+  exact congrArg ((pullback (toScheme X I n)).map a.hom ≫ ·)
+    (Equiv.apply_symm_apply _ (φ.app n)).symm
 
 /-- For a finite locally free sheaf `E` and a finitely presented sheaf `F`, completion is bijective
 on morphisms `E ⟶ F` exactly when every formal section of `𝓗om(E, F)` comes from a unique global

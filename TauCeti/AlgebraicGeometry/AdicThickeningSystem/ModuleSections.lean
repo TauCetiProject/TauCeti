@@ -109,15 +109,17 @@ theorem formalSectionsTowerMap_app_apply (φ : M ⟶ N) (n : ℕ) (s : (M.formal
 theorem formalSectionsTowerMap_id :
     formalSectionsTowerMap I (𝟙 M) = Tower.Hom.id (M.formalSectionsTower I) := by
   ext n s
-  rw [formalSectionsTowerMap_app_apply, CategoryTheory.Functor.map_id, Tower.Hom.id_app]
-  rfl
+  rw [formalSectionsTowerMap_app_apply, CategoryTheory.Functor.map_id, Tower.Hom.id_app,
+    Hom.id_app, ConcreteCategory.id_apply, AddMonoidHom.id_apply]
 
+@[simp]
 theorem formalSectionsTowerMap_comp {P : X.Modules} (φ : M ⟶ N) (ψ : N ⟶ P) :
     formalSectionsTowerMap I (φ ≫ ψ) =
       (formalSectionsTowerMap I ψ).comp (formalSectionsTowerMap I φ) := by
   ext n s
-  rw [formalSectionsTowerMap_app_apply, Functor.map_comp, Tower.Hom.comp_app]
-  rfl
+  rw [formalSectionsTowerMap_app_apply, Functor.map_comp, Tower.Hom.comp_app, Hom.comp_app,
+    ConcreteCategory.comp_apply, AddMonoidHom.comp_apply, formalSectionsTowerMap_app_apply,
+    formalSectionsTowerMap_app_apply]
 
 /-- The comparison of global sections with formal sections is natural in the module. -/
 @[simp]

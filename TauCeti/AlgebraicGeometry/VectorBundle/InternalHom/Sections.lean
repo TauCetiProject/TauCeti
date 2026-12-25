@@ -24,6 +24,10 @@ So `(X, f) ↦ Hom(f^* E, f^* F)` is the presheaf of sections of `𝓗om(E, F)` 
 and a question about compatible families of morphisms between pullbacks of `E` and `F` becomes one
 about compatible families of sections of a single sheaf.
 
+The identification is natural in `F` and in `E`
+(`FiniteLocallyFreeSheaf.pullbackIhomSectionsEquiv_map_ihom_map_app`,
+`FiniteLocallyFreeSheaf.pullbackIhomSectionsEquiv_map_pre_app_app`).
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackIhomSectionsEquiv`: global sections of
@@ -62,6 +66,30 @@ theorem pullbackIhomSectionsEquiv_symm_apply
     (pullbackIhomSectionsEquiv E f F).symm φ =
       unitHomEquivTop _ ((pullbackIhomHomEquiv E f F).symm φ) :=
   (rfl)
+
+variable {F} in
+/-- `pullbackIhomSectionsEquiv` is natural in the target: the map on sections induced by
+postcomposition with `b : F ⟶ F'` on `𝓗om(E, F)` corresponds to postcomposition with `f^* b`. -/
+theorem pullbackIhomSectionsEquiv_map_ihom_map_app {F' : Y.Modules} (b : F ⟶ F')
+    (s : Γ((Scheme.Modules.pullback f).obj ((ihom E.obj).obj F), ⊤)) :
+    pullbackIhomSectionsEquiv E f F'
+        (((Scheme.Modules.pullback f).map ((ihom E.obj).map b)).app ⊤ s) =
+      pullbackIhomSectionsEquiv E f F s ≫ (Scheme.Modules.pullback f).map b := by
+  rw [pullbackIhomSectionsEquiv_apply, pullbackIhomSectionsEquiv_apply]
+  exact (congrArg (pullbackIhomHomEquiv E f F') (unitHomEquivTop_symm_comp s _).symm).trans
+    (pullbackIhomHomEquiv_comp_map_ihom_map E f b _)
+
+variable {E} in
+/-- `pullbackIhomSectionsEquiv` is natural in the source: the map on sections induced by
+precomposition with `a : E ⟶ E'` on `𝓗om(E', F)` corresponds to precomposition with `f^* a`. -/
+theorem pullbackIhomSectionsEquiv_map_pre_app_app {E' : FiniteLocallyFreeSheaf Y}
+    (a : E.obj ⟶ E'.obj) (s : Γ((Scheme.Modules.pullback f).obj ((ihom E'.obj).obj F), ⊤)) :
+    pullbackIhomSectionsEquiv E f F
+        (((Scheme.Modules.pullback f).map ((pre a).app F)).app ⊤ s) =
+      (Scheme.Modules.pullback f).map a ≫ pullbackIhomSectionsEquiv E' f F s := by
+  rw [pullbackIhomSectionsEquiv_apply, pullbackIhomSectionsEquiv_apply]
+  exact (congrArg (pullbackIhomHomEquiv E f F) (unitHomEquivTop_symm_comp s _).symm).trans
+    (pullbackIhomHomEquiv_comp_map_pre_app f F a _)
 
 /-- The pullback along `f` of a morphism `φ : E ⟶ F`, viewed as a global section of `𝓗om(E, F)`,
 corresponds to `f^* φ`. -/

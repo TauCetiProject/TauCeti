@@ -40,14 +40,10 @@ theorem totalSpaceIhomHomEquiv_comp (E F : FiniteLocallyFreeSheaf Z)
   -- The section of `q'^* 𝓗om(E, F)` of `g ≫ t` is the pullback along `g` of the section of `t`.
   have hs := totalSpaceHomEquiv_comp ((ihom E).obj F) (Over.homMk (V := Over.mk q) g h :
     Over.mk q' ⟶ Over.mk q) t
-  have key {W : Scheme.{u}} (p : W ⟶ Z) (s : Over.mk p ⟶ (MorphismProperty.Over.forget _ _ Z).obj
-      ((totalSpaceScheme Z).obj ((ihom E).obj F))) : totalSpaceIhomHomEquiv E F (Over.mk p) s =
-      E.pullbackIhomHomEquiv p F.obj (totalSpaceHomEquiv ((ihom E).obj F) (Over.mk p) s) :=
-    (totalSpaceIhomHomEquiv_apply E F (Over.mk p) s).trans
-      (E.pullbackIhomHomEquiv_apply p F.obj _).symm
-  refine (key q' _).trans <| (congrArg (E.pullbackIhomHomEquiv q' F.obj) hs).trans <|
-    (E.pullbackIhomHomEquiv_comp q F.obj g h _).trans <| Eq.trans ?_ <|
-      congrArg (fun φ ↦ _ ≫ (pullback g).map φ ≫ _) (key q t).symm
+  rw [totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv,
+    totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv]
+  refine (congrArg (E.pullbackIhomHomEquiv q' F.obj) hs).trans <|
+    (E.pullbackIhomHomEquiv_comp q F.obj g h _).trans ?_
   simp
 
 end TauCeti.AlgebraicGeometry

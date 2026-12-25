@@ -468,8 +468,11 @@ lemma bigSectionsRestrict_pullbackObjUnitIso_inv {T T' : Over S} (f : T ⟶ T')
     bigSectionsRestrict (𝟙_ S.Modules) f ((pullbackObjUnitIso T'.hom).inv.app ⊤ r) =
       (pullbackObjUnitIso T.hom).inv.app ⊤ (f.left.appTop r) := by
   have h (T : Over S) (r : Γ(T.left, ⊤)) : (pullbackObjUnitIso T.hom).inv.app ⊤ r =
-      r • (pullbackObjUnitIso T.hom).inv.app ⊤ (1 : Γ(T.left, ⊤)) :=
-    (congrArg _ (mul_one r)).symm.trans (Hom.app_smul (pullbackObjUnitIso T.hom).inv r _)
+      r • (pullbackObjUnitIso T.hom).inv.app ⊤ (1 : Γ(T.left, ⊤)) := by
+    -- Functions act on the sections of the unit module by multiplication.
+    have hr : r • (show Γ(𝟙_ T.left.Modules, ⊤) from (1 : Γ(T.left, ⊤))) = r :=
+      (unit_smul_eq_mul T.left ⊤ r _).trans (mul_one r)
+    exact (congrArg _ hr).symm.trans (Hom.app_smul (pullbackObjUnitIso T.hom).inv r _)
   rw [h T' r, h T (f.left.appTop r), map_smulₛₗ, bigSectionsRestrict_pullbackObjUnitIso_inv_one]
 
 /-- The presheaf of modules `(T, h) ↦ Γ(T, h^* F)` over the big structure sheaf of `S`, with

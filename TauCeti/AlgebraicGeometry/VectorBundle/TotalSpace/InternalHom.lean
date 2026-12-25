@@ -73,6 +73,16 @@ def totalSpaceIhomHomEquiv (E F : FiniteLocallyFreeSheaf X) (T : Over X) :
       ((Scheme.Modules.pullback T.hom).obj E.obj ⟶ (Scheme.Modules.pullback T.hom).obj F.obj) :=
   (totalSpaceHomEquiv ((ihom E).obj F) T).trans (pullbackIhomHomEquiv E T.hom F.obj)
 
+/-- The morphism `q^* E ⟶ q^* F` of a point `t : T ⟶ 𝕍(𝓗om(E, F))` is the one which
+`FiniteLocallyFreeSheaf.pullbackIhomHomEquiv` assigns to the section of `q^* 𝓗om(E, F)` given
+by `t`. -/
+theorem totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv (E F : FiniteLocallyFreeSheaf X)
+    (T : Over X)
+    (t : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj ((ihom E).obj F))) :
+    totalSpaceIhomHomEquiv E F T t =
+      pullbackIhomHomEquiv E T.hom F.obj (totalSpaceHomEquiv ((ihom E).obj F) T t) :=
+  (rfl)
+
 /-- The morphism of a point `t : T ⟶ 𝕍(𝓗om(E, F))` is obtained from the section of
 `q^* 𝓗om(E, F)` given by `t`: the base-change comparison carries it to a section of
 `𝓗om(q^* E, q^* F)`, which is then uncurried. -/
@@ -81,7 +91,8 @@ theorem totalSpaceIhomHomEquiv_apply (E F : FiniteLocallyFreeSheaf X) (T : Over 
     totalSpaceIhomHomEquiv E F T t =
       uncurry' (totalSpaceHomEquiv ((ihom E).obj F) T t ≫
         ((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app F.obj) :=
-  pullbackIhomHomEquiv_apply E T.hom F.obj _
+  (totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv E F T t).trans
+    (pullbackIhomHomEquiv_apply E T.hom F.obj _)
 
 /-- The point of `𝕍(𝓗om(E, F))` of a morphism `φ : q^* E ⟶ q^* F` is the point whose section of
 `q^* 𝓗om(E, F) ≅ 𝓗om(q^* E, q^* F)` is the curried form of `φ`. -/
@@ -89,9 +100,9 @@ theorem totalSpaceIhomHomEquiv_symm_apply (E F : FiniteLocallyFreeSheaf X) (T : 
     (φ : (Scheme.Modules.pullback T.hom).obj E.obj ⟶ (Scheme.Modules.pullback T.hom).obj F.obj) :
     (totalSpaceIhomHomEquiv E F T).symm φ =
       (totalSpaceHomEquiv ((ihom E).obj F) T).symm
-        (curry' φ ≫ (pullbackIhomIso E T.hom).inv.app F.obj) :=
-  congrArg (totalSpaceHomEquiv ((ihom E).obj F) T).symm
-    (pullbackIhomHomEquiv_symm_apply E T.hom F.obj φ)
+        (curry' φ ≫ (pullbackIhomIso E T.hom).inv.app F.obj) := by
+  rw [Equiv.symm_apply_eq, totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv, Equiv.apply_symm_apply]
+  exact (Equiv.symm_apply_eq _).mp (pullbackIhomHomEquiv_symm_apply E T.hom F.obj φ)
 
 /-- **Naturality in the target bundle.** Composing a point of `𝕍(𝓗om(E, F))` with the map of
 total spaces induced by postcomposition with `b : F ⟶ F'` corresponds to postcomposing its
@@ -101,10 +112,11 @@ theorem totalSpaceIhomHomEquiv_comp_map_ihom_map (E : FiniteLocallyFreeSheaf X)
     (t : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj ((ihom E).obj F))) :
     totalSpaceIhomHomEquiv E F' T (t ≫ (MorphismProperty.Over.forget _ _ X).map
         ((totalSpaceScheme X).map ((ihom E).map b))) =
-      totalSpaceIhomHomEquiv E F T t ≫ (Scheme.Modules.pullback T.hom).map b.hom :=
-  (congrArg (pullbackIhomHomEquiv E T.hom F'.obj)
-    (totalSpaceHomEquiv_comp_map ((ihom E).map b) T t)).trans
-      (pullbackIhomHomEquiv_comp_map_ihom_map E T.hom b.hom _)
+      totalSpaceIhomHomEquiv E F T t ≫ (Scheme.Modules.pullback T.hom).map b.hom := by
+  rw [totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv,
+    totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv,
+    totalSpaceHomEquiv_comp_map]
+  exact pullbackIhomHomEquiv_comp_map_ihom_map E T.hom b.hom _
 
 /-- **Naturality in the source bundle.** Composing a point of `𝕍(𝓗om(E', F))` with the map of
 total spaces induced by precomposition with `a : E ⟶ E'` corresponds to precomposing its
@@ -118,6 +130,8 @@ theorem totalSpaceIhomHomEquiv_comp_map_pre_app {E E' : FiniteLocallyFreeSheaf X
       (Scheme.Modules.pullback T.hom).map a.hom ≫ totalSpaceIhomHomEquiv E' F T t := by
   have h := totalSpaceHomEquiv_comp_map ((pre a).app F) T t
   rw [ObjectProperty.pre_app_hom] at h
+  rw [totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv,
+    totalSpaceIhomHomEquiv_eq_pullbackIhomHomEquiv]
   exact (congrArg (pullbackIhomHomEquiv E T.hom F.obj) h).trans
     (pullbackIhomHomEquiv_comp_map_pre_app T.hom F.obj a.hom _)
 
