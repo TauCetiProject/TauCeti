@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorAlgebra.BaseChange
 public import TauCeti.RingTheory.Derivation.Lie
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
@@ -249,8 +250,8 @@ theorem pullbackContract_eq_contractLeft (Δ : Derivation R S S) (x : ExteriorAl
       contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) Δ.liftKaehlerDifferential x := by
   have hid (y : ExteriorAlgebra S Ω[S⁄R]) :
       TauCeti.KaehlerDeRham.map (IsScalarTower.toAlgHom R S S) y = y := by
-    rw [show IsScalarTower.toAlgHom R S S = AlgHom.id R S from AlgHom.ext fun _ ↦ rfl,
-      TauCeti.KaehlerDeRham.map_id, TauCeti.DGAlgHom.id_apply]
+    rw [TauCeti.IsScalarTower.toAlgHom_self, TauCeti.KaehlerDeRham.map_id,
+      TauCeti.DGAlgHom.id_apply]
   induction x using TauCeti.KaehlerDeRham.inductionOn with
   | algebraMap s => rw [pullbackContract_algebraMap, contractLeft_algebraMap]
   | ι_D s => simp
@@ -421,15 +422,6 @@ theorem pullbackContract_toAlgHom [Algebra S T] [IsScalarTower R S T]
     (IsScalarTower.toAlgHom R S T).pullbackContract P Q h =
       (Derivation.Compatible.pullbackDiscrepancy P Q h).pullbackContract :=
   pullbackContract_eq (IsScalarTower.toAlgHom R S T) (fun _ ↦ by simp) P Q h
-
--- Every `R`-algebra homomorphism `f : S →ₐ[R] T` is the structure map of a tower `R → S → T`.
-private theorem toAlgHom_induction {motive : (S →ₐ[R] T) → Prop}
-    (h : ∀ [Algebra S T] [IsScalarTower R S T], motive (IsScalarTower.toAlgHom R S T))
-    (f : S →ₐ[R] T) : motive f := by
-  let _ : Algebra S T := f.toRingHom.toAlgebra
-  have _ : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun r ↦ (f.commutes r).symm
-  have hf : IsScalarTower.toAlgHom R S T = f := AlgHom.ext f.algebraMap_toAlgebra_apply
-  exact hf ▸ h
 
 /-- `f.pullbackContract P Q h` vanishes on functions (`0`-forms). -/
 @[simp]

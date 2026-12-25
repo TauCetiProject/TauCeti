@@ -50,6 +50,8 @@ scalar `a ≠ 1` only when `n ≠ 0`. In particular `α ^ (e * n) = u * ϖ ^ e` 
 
 * `AlgHom.algebraMap_toAlgebra_apply`: `algebraMap A B z = f z` for the algebra structure
   `f.toRingHom.toAlgebra` induced by `f : A →ₐ[R] B`.
+* `AlgHom.toAlgHom_induction`: induction principle identifying any `R`-algebra homomorphism
+  `f : A →ₐ[R] B` with `IsScalarTower.toAlgHom R A B`.
 * `Algebra.coe_ofId`: `Algebra.ofId R A` is `algebraMap R A` as a function.
 * `RingHom.toIntAlgHom_id`, `RingHom.toIntAlgHom_comp`: `RingHom.toIntAlgHom` is functorial.
 * `RingHom.toIntAlgHom_toRingHom`, `AlgHom.toRingHom_toIntAlgHom`: it is inverse to
@@ -125,6 +127,19 @@ theorem AlgHom.algebraMap_toAlgebra_apply {R A B : Type*} [CommSemiring R] [Comm
     [CommSemiring B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) (z : A) :
     @algebraMap A B _ _ f.toRingHom.toAlgebra z = f z := by
   rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+
+/-- Every `R`-algebra homomorphism `f : A →ₐ[R] B` between commutative `R`-algebras is the
+structure map `IsScalarTower.toAlgHom R A B` of a scalar tower `R → A → B`. This allows
+transferring results stated for scalar towers to arbitrary `R`-algebra homomorphisms. -/
+@[elab_as_elim]
+theorem AlgHom.toAlgHom_induction {R A B : Type*} [CommSemiring R] [CommSemiring A]
+    [CommSemiring B] [Algebra R A] [Algebra R B] {motive : (A →ₐ[R] B) → Prop}
+    (h : ∀ [Algebra A B] [IsScalarTower R A B], motive (IsScalarTower.toAlgHom R A B))
+    (f : A →ₐ[R] B) : motive f := by
+  let _ : Algebra A B := f.toRingHom.toAlgebra
+  have _ : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq fun r ↦ (f.commutes r).symm
+  have hf : IsScalarTower.toAlgHom R A B = f := AlgHom.ext f.algebraMap_toAlgebra_apply
+  exact hf ▸ h
 
 /-- **`Algebra.ofId R A` is `algebraMap R A`** as a function. Mathlib's `Algebra.ofId_apply` is
 the pointwise form; this unapplied form rewrites the function itself, for instance inside
