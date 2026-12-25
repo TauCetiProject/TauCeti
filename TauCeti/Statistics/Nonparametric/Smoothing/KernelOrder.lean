@@ -22,6 +22,10 @@ A **kernel of order `ℓ`** (Tsybakov, Definition 1.3) is an integrable function
 `∫ |u|^ℓ |K u| du < ∞`, `∫ K = 1` and vanishing moments `∫ u^j K(u) du = 0` for `1 ≤ j ≤ ℓ`.
 Tsybakov takes `ℓ ≥ 1`; here `ℓ = 0` is allowed, and then only `∫ K = 1` is required.
 
+In kernel density estimation, the vanishing moments cancel the terms of degrees `1` through `ℓ`
+in the Taylor expansion of a smooth density. This leaves only the Taylor remainder to bound
+in the bias. The Legendre kernels give bounded, compactly supported examples of every order.
+
 A kernel of order `ℓ ≥ 2` takes negative values on a set of positive Lebesgue measure: if `K ≥ 0`
 almost everywhere, then `∫ u² K(u) du = 0` forces `K = 0` almost everywhere, against `∫ K = 1`.
 
@@ -147,9 +151,8 @@ theorem IsKernelOfOrder.integral_eval_mul {K : ℝ → ℝ} {ℓ : ℕ} (hK : Is
     rw [integral_const_mul, hK.integral_pow_mul (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))]]
   simp [coeff_zero_eq_eval_zero]
 
-/-- A kernel of order `ℓ ≥ 2` is negative on a set of positive Lebesgue measure (Tsybakov, p. 10):
-if `K ≥ 0` almost everywhere, then `∫ u² K(u) du = 0` forces `K = 0` almost everywhere, against
-`∫ K = 1`. -/
+/-- A kernel of order `ℓ ≥ 2` is negative on a set of positive Lebesgue measure
+(Tsybakov, p. 10). -/
 theorem volume_neg_ne_zero_of_isKernelOfOrder {K : ℝ → ℝ} {ℓ : ℕ} (hK : IsKernelOfOrder K ℓ)
     (hℓ : 2 ≤ ℓ) : volume {u | K u < 0} ≠ 0 := by
   intro h
@@ -223,8 +226,7 @@ theorem legendreKernel_eq_indicator_cdKernel (ℓ : ℕ) :
   field_simp
 
 /-- The reproducing property of the Legendre kernel, `∫ q(u) K_ℓ(u) du = q(0)` for every real
-polynomial `q` of degree at most `ℓ`: the input to `isKernelOfOrder_legendreKernel`, after which
-it is `IsKernelOfOrder.integral_eval_mul`. -/
+polynomial `q` of degree at most `ℓ`. -/
 private theorem integral_eval_mul_legendreKernel {ℓ : ℕ} (q : ℝ[X])
     (hq : q.natDegree ≤ ℓ) :
     ∫ u, q.eval u * legendreKernel ℓ u = q.eval 0 := by
