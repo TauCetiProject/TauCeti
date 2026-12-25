@@ -10,14 +10,14 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 /-!
 # Combinations of the cosine and the sine
 
+A point `(a cos θ, a sin θ)` in polar coordinates has squared radius `a²`
+(`Real.mul_cos_sq_add_mul_sin_sq`).
+
 The solutions `F(t) = a cos t + b sin t` of the harmonic oscillator `u'' = -u` come with their
 derivatives `G(t) = b cos t - a sin t`. Their cross difference at two times depends only on the
 time difference: `F(u) G(v) - G(u) F(v) = (a² + b²) sin (u - v)`
 (`Real.mul_sub_mul_eq_mul_sin_sub`). This is the trigonometric form of the Christoffel–Darboux
 numerator, which produces the sine kernel in bulk scaling limits.
-
-A point `(a cos θ, a sin θ)` in polar coordinates has squared radius `a²`
-(`Real.mul_cos_sq_add_mul_sin_sq`).
 -/
 
 public section
