@@ -85,13 +85,6 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
   [FiniteDimensional K L] [LieAlgebra.IsKilling K L]
   {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
 
-omit [FiniteDimensional K L] [LieAlgebra.IsKilling K L] in
-/-- Contracting with a multiple of a form. -/
-private theorem lift_smul_apply (r : K) (B : LinearMap.BilinForm K L) (T : L ⊗[K] L) :
-    TensorProduct.lift (r • B) T = r * TensorProduct.lift B T :=
-  LinearMap.congr_fun (TensorProduct.ext' fun x y ↦ by simp :
-    TensorProduct.lift (r • B) = r • TensorProduct.lift B) T
-
 section Modes
 
 variable [Invertible (2 : K)]
@@ -110,7 +103,7 @@ theorem hasSum_coordinateCompletedEnvelopingAut_sugawaraMode (h3 : (3 : K) ≠ 0
             (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1))) := by
   simp only [sugawaraMode_def]
   exact hasSum_coordinateCompletedEnvelopingAut_lift_normalOrderedMode_schwarzian h3 φ
-    (toModuleHom_casimir_killingForm K L) n
+    (toModuleHom_casimir_killingForm_eq_zero K L) n
 
 /-- **Coordinate changes of the normalised Segal--Sugawara Virasoro modes.** For `Φ = c κ_L`, the
 coordinate change along `φ` sends `Lₙ` to `∑ₚ vₚ₊₁ Lₚ - (c_Vir / 12) Res (v {φ, t} dt)`, where `v ∂`
@@ -125,7 +118,9 @@ theorem hasSum_coordinateCompletedEnvelopingAut_sugawaraVirasoro (h3 : (3 : K) �
         algebraMap K (CompletedEnveloping Φ hΦ hΦs a) (sugawaraCentralCharge K L a c / 12 *
           (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1))) := by
   have hdim : TensorProduct.lift Φ (killingForm K L).casimir = c * Module.finrank K L := by
-    rw [h, lift_smul_apply, lift_killingForm_casimir]
+    set b := Module.finBasis K L
+    simp only [h, lift_casimir_killingForm_eq_sum b (c • _), LinearMap.smul_apply, smul_eq_mul,
+      ← Finset.mul_sum, ← lift_casimir_killingForm_eq_sum b, lift_killingForm_casimir_eq_finrank]
   convert (hasSum_coordinateCompletedEnvelopingAut_sugawaraMode h3 φ n).const_smul
     (1 - 2 * a * c)⁻¹ using 1
   · simp only [sugawaraVirasoro_def, smul_comm (1 - 2 * a * c)⁻¹]
@@ -139,18 +134,6 @@ theorem hasSum_coordinateCompletedEnvelopingAut_sugawaraVirasoro (h3 : (3 : K) �
       (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1)) * h6
 
 end Modes
-
-/-- Precomposing a continuous character of the center of `Û` with the inverse of a coordinate change
-gives a continuous character. -/
-theorem continuous_comp_centerCongr_coordinateCompletedEnvelopingAut_symm
-    {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-    {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
-    [TopologicalSpace K] {χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K}
-    (hχ : Continuous χ) (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) :
-    Continuous (χ.comp (Subalgebra.centerCongr
-      (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ).symm).toAlgHom) :=
-  hχ.comp (((continuous_coordinateCompletedEnvelopingAut_symm σ).comp
-    continuous_subtypeVal).subtype_mk _)
 
 section Critical
 
@@ -168,7 +151,10 @@ theorem hasSum_coordinateCompletedEnvelopingAut_sugawaraMode_of_critical [Invert
         algebraMap K (CompletedEnveloping Φ hΦ hΦs a) (Module.finrank K L / 12 *
           (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1))) := by
   have hdim : 2 * (a * TensorProduct.lift Φ (killingForm K L).casimir) = Module.finrank K L := by
-    rw [← mul_assoc, ← lift_smul_apply, h, lift_killingForm_casimir]
+    set b := Module.finBasis K L
+    rw [← lift_killingForm_casimir_eq_finrank, lift_casimir_killingForm_eq_sum b,
+      lift_casimir_killingForm_eq_sum b, ← h, ← mul_assoc, Finset.mul_sum]
+    simp only [LinearMap.smul_apply, smul_eq_mul]
   convert hasSum_coordinateCompletedEnvelopingAut_sugawaraMode h3 φ n using 4
   rw [← hdim, show (12 : K) = 2 * 6 by norm_num,
     mul_div_mul_left _ _ (Invertible.ne_zero (2 : K))]
@@ -243,12 +229,16 @@ private theorem hasSum_comp_centerCongr_symm_sugawaraMode [Invertible (2 : K)]
     ⟨_, sugawaraMode_mem_center h p⟩
   -- The coordinate change of `Sₙ`, as an identity in the center.
   have hcenter : HasSum (fun p : ℤ ↦ v.coeff (p + 1) • z p) (Subalgebra.centerCongr β (z n) -
-      algebraMap K _ (Module.finrank K L / 12 * (v * φ.schwarzian).coeff (-1))) :=
-    (Topology.IsInducing.subtypeVal.hasSum_iff
-      (g := (Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)).val) _ _).1
-      (hasSum_coordinateCompletedEnvelopingAut_sugawaraMode_of_critical h h3 φ n)
-  have hz : χ' (Subalgebra.centerCongr β (z n)) = χ (z n) :=
-    congrArg χ ((Subalgebra.centerCongr β).symm_apply_apply _)
+      algebraMap K _ (Module.finrank K L / 12 * (v * φ.schwarzian).coeff (-1))) := by
+    let Z := Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)
+    refine (Topology.IsInducing.subtypeVal.hasSum_iff (g := Z.val) _ _).1 ?_
+    convert hasSum_coordinateCompletedEnvelopingAut_sugawaraMode_of_critical h h3 φ n using 1
+    · exact funext fun p ↦ (Z.val_apply _).trans (Z.coe_smul (v.coeff (p + 1)) (z p))
+    · exact (Z.val_apply _).trans <| (Z.coe_sub _ _).trans <| congrArg₂ (· - ·)
+        (Subalgebra.centerCongr_apply_coe β (z n)) (Z.coe_algebraMap _)
+  have hz : χ' (Subalgebra.centerCongr β (z n)) = χ (z n) := by
+    simp only [χ', AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← Subalgebra.symm_centerCongr,
+      AlgEquiv.symm_apply_apply]
   convert hcenter.map χ'
     (continuous_comp_centerCongr_coordinateCompletedEnvelopingAut_symm hχ φ.substAlgEquiv) using 1
   · exact funext fun p ↦ (χ'.toLinearMap.map_smul (v.coeff (p + 1)) (z p)).symm

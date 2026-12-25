@@ -687,8 +687,10 @@ private theorem sub_sum_single_mem_lattice (f : HahnModule ℤ R V) (a : ℤ) :
   rw [hsum, mem_lattice_iff]
   intro m hm
   rw [of_symm_sub, Equiv.symm_apply_apply]
-  exact TauCeti.LaurentSeries.sub_sum_single_mem_lattice (R := R) (f := F)
-    (fun _ hn ↦ coeff_eq_zero_of_lt_order hn) a m hm
+  have hF : F ∈ TauCeti.LaurentSeries.lattice R V F.order :=
+    TauCeti.LaurentSeries.mem_lattice_iff.2 fun _ hn ↦ coeff_eq_zero_of_lt_order hn
+  exact TauCeti.LaurentSeries.mem_lattice_iff.1
+    (TauCeti.LaurentSeries.sub_sum_single_mem_lattice hF a) m hm
 
 end HahnModule
 

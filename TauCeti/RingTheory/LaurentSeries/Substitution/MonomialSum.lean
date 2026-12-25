@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.LaurentSeries.Substitution.Lattice
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Schwarzian
 
 import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.LaurentSeries.Multiplication
 import TauCeti.RingTheory.PowerSeries.Diagonal
 
 /-!
@@ -24,8 +23,8 @@ summed over `m`. This file evaluates the two sums over `m` which arise.
 * The coefficient of `Xⁱ ⊗ Xʲ` in `∑ₘ φᵐ ⊗ φⁿ⁻ᵐ` depends only on `i + j`: it is the coefficient of
   `Xⁱ⁺ʲ⁺¹` in `φⁿ⁺¹ / φ'`, the pullback along `φ` of the vector field `Xⁿ⁺¹ ∂`.
 * The sum over `n < m < 0` of the residue pairings `Res ((φᵐ)₊ d(φⁿ⁻ᵐ))`, where `f₊` is the part of
-  `f` with nonnegative exponents, is one sixth of the residue of the product of the same vector
-  field with the Schwarzian of `φ`.
+  `f` with nonnegative exponents, is evaluated when `2` is invertible in `R`: six times the sum is
+  the residue of the product of the same vector field with the Schwarzian of `φ`.
 
 For the second identity, write `F(u, v) = (u - v) / (φ(u) - φ(v))`. The expansion of
 `F / (u - v) = 1 / (φ(u) - φ(v))` as a geometric series in `φ(v) / φ(u)` expresses the sum by the
@@ -90,15 +89,6 @@ theorem sum_coeff_mul_coeff_substAlgEquiv_single (n i j : ℤ) :
   refine Finset.sum_nbij' (n - ·) (n - ·) ?_ ?_ ?_ ?_ ?_ <;>
     simp only [Finset.mem_Icc, Finset.mem_Ico, hcoeff, sub_sub_cancel, implies_true] <;> omega
 
-/-- The expansion of `1 / (a - b)` as a geometric series in `b / a`, up to order `n`. -/
-private theorem sum_pow_mul_pow_mul_sub {S : Type*} [CommRing S] {a w : S} (h : w * a = 1) (b : S)
-    (n : ℕ) : (∑ k ∈ Finset.range n, w ^ (k + 1) * b ^ k) * (a - b) = 1 - (w * b) ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, add_mul, ih]
-    linear_combination (w ^ n * b ^ n) * h
-
 /-- The coefficient of `uⁱ vʲ` in `1 / (φ(u) - φ(v)) = F / (u - v)`, both sides expanded in the
 region `|v| < |u|`. -/
 private theorem sum_coeff_mul_coeff_pow {F : R⟦X⟧⟦X⟧}
@@ -115,16 +105,19 @@ private theorem sum_coeff_mul_coeff_pow {F : R⟦X⟧⟦X⟧}
     rw [add_comm, sub_eq_add_neg, add_comm]
   let ι : R⟦X⟧⟦X⟧ →+* R⸨X⸩⟦X⟧ := map (ofPowerSeries ℤ R)
   let Φ : R⸨X⸩⟦X⟧ := ι (map C φ.toPowerSeries)
-  let G := ∑ k ∈ Finset.range (j + 1), (C w) ^ (k + 1) * Φ ^ k
-  let H := ∑ k ∈ Finset.range (j + 1), (C y) ^ (k + 1) * (X : R⸨X⸩⟦X⟧) ^ k
+  -- The expansions of `1 / (φ(u) - φ(v))` and `1 / (u - v)` as geometric series.
+  let G := (∑ k ∈ Finset.range (j + 1), (C w * Φ) ^ k) * C w
+  let H := (∑ k ∈ Finset.range (j + 1), (C y * (X : R⸨X⸩⟦X⟧)) ^ k) * C y
   have hG : G * (C (φ.toPowerSeries : R⸨X⸩) - Φ) = 1 - (C w * Φ) ^ (j + 1) := by
-    refine sum_pow_mul_pow_mul_sub ?_ _ _
-    rw [← map_mul, ← substAlgEquiv_single_one, hw, ← map_mul]
-    simp [y]
+    have h : C w * C (φ.toPowerSeries : R⸨X⸩) = 1 := by
+      rw [← map_mul, ← substAlgEquiv_single_one, hw, ← map_mul]
+      simp [y]
+    rw [mul_assoc, mul_sub, h, geom_sum_mul_neg]
   have hH : H * (C (single 1 1) - X) = 1 - (C y * X) ^ (j + 1) := by
-    refine sum_pow_mul_pow_mul_sub ?_ _ _
-    rw [← map_mul]
-    simp [y]
+    have h : C y * C (single 1 1) = 1 := by
+      rw [← map_mul]
+      simp [y]
+    rw [mul_assoc, mul_sub, h, geom_sum_mul_neg]
   have hD : (C (single 1 1) - X) * ι (dividedDifference φ.toPowerSeries) =
       C (φ.toPowerSeries : R⸨X⸩) - Φ := by
     simpa [ι, Φ] using congrArg ι (C_X_sub_X_mul_dividedDifference φ.toPowerSeries)
@@ -142,7 +135,8 @@ private theorem sum_coeff_mul_coeff_pow {F : R⟦X⟧⟦X⟧}
   have key := X_pow_dvd_iff.1 hdvd j (Nat.lt_succ_self j)
   rw [map_sub, sub_eq_zero] at key
   replace key := congrArg (fun f : R⸨X⸩ ↦ f.coeff i) key
-  simp only [G, H, Finset.sum_mul, map_sum, HahnSeries.coeff_sum] at key
+  simp only [G, H, Finset.sum_mul, mul_pow, mul_right_comm _ _ (C _), ← pow_succ, map_sum,
+    HahnSeries.coeff_sum] at key
   convert key using 2 with k _ k hk
   · rw [hy, map_pow (substAlgEquiv φ), ← hw, ← map_pow PowerSeries.C, coeff_C_mul]
     simp only [Φ, ι, ← map_pow]

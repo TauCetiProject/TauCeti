@@ -24,10 +24,12 @@ with `∑ᵢ ⁅xᵢ, yᵢ⁆ = 0`, for example a Casimir tensor.
 If normal ordering commuted with coordinate changes, `:T:_n` would transform like the vector field
 `tⁿ⁺¹ ∂`. It does not, and the result is
 
-`φ · :T:_n = ∑ₚ vₚ₊₁ :T:_p + (a Φ(T) / 6) Res (v {φ, t} dt)`,
+`φ · :T:_n = ∑ₚ vₚ₊₁ :T:_p + a Φ(T) ∑_{n < m < 0} Res ((φᵐ)₊ d(φⁿ⁻ᵐ))`,
 
-where `v ∂ = φⁿ⁺¹ / φ' ∂` is the pullback of `tⁿ⁺¹ ∂` along `φ`, `Φ(T) = ∑ᵢ Φ(xᵢ, yᵢ)` and `{φ, t}`
-is the Schwarzian. The series converges in `Û`, since `:T:_p` tends to zero as `p → ∞`.
+where `v ∂ = φⁿ⁺¹ / φ' ∂` is the pullback of `tⁿ⁺¹ ∂` along `φ`, `Φ(T) = ∑ᵢ Φ(xᵢ, yᵢ)` and `f₊` is
+the part of a Laurent series `f` with nonnegative exponents. The series converges in `Û`, since
+`:T:_p` tends to zero as `p → ∞`. This holds in every characteristic. If `2` and `3` are invertible
+in `K`, the constant is `(a Φ(T) / 6) Res (v {φ, t} dt)`, where `{φ, t}` is the Schwarzian.
 
 The proof works with the normally ordered product of two smeared currents,
 
@@ -39,7 +41,7 @@ left ideal `I_N` it vanishes as soon as `f` or `g` has order at least `N`, so th
 finitely many monomials matter. It differs from the product `x(f) y(g)` by a current in `⁅x, y⁆` and
 by the constant `a Φ(x, y) Res (f₊ dg)`. Hence a coordinate change preserves `:T(f, g):` up to the
 change of the residue `Res (f₊ dg)`. Summed over the monomials `f = tᵐ`, `g = tⁿ⁻ᵐ`, these residues
-give the Schwarzian term
+give the constant above, and six times their sum is `Res (v {φ, t} dt)` if `2` is invertible
 (`TauCeti.LaurentSeries.six_mul_sum_residuePairing_substAlgEquiv_single`).
 
 ## Main definitions
@@ -189,19 +191,12 @@ theorem normalOrderedProduct_mem_orderLeftIdeal_left (T : L ⊗[R] L) {f : R⸨X
     exact Submodule.smul_mem _ _ (envelopingι_mem_orderLeftIdeal
       (tmul_mem_orderSubmodule R L N (LaurentSeries.mem_lattice_iff_le_orderTop.1 hf) x))
 
-/-- The residue pairing of two series without pole vanishes. -/
-private theorem residuePairing_eq_zero {f g : R⸨X⸩} (hf : f ∈ lattice R R 0)
-    (hg : g ∈ lattice R R 0) : _root_.LaurentSeries.residuePairing R f g = 0 := by
-  obtain ⟨p, rfl⟩ := LaurentSeries.mem_lattice_zero_iff.1 hf
-  obtain ⟨q, rfl⟩ := LaurentSeries.mem_lattice_zero_iff.1 hg
-  exact _root_.LaurentSeries.residuePairing_coe_powerSeries R p q
-
 /-- The normally ordered product lies in `I_N` if its second series has order at least `N`. -/
 theorem normalOrderedProduct_mem_orderLeftIdeal_right (T : L ⊗[R] L) (f : R⸨X⸩) {g : R⸨X⸩} {N : ℕ}
     (hg : g ∈ lattice R R N) :
     normalOrderedProduct Φ hΦ hΦs a T f g ∈ orderLeftIdeal Φ hΦ hΦs a N := by
-  have h0 := residuePairing_eq_zero (LaurentSeries.sub_truncLT_mem_lattice f 0)
-    (LaurentSeries.lattice_antitone N.cast_nonneg hg)
+  have h0 := _root_.LaurentSeries.residuePairing_eq_zero_of_mem_lattice R
+    (LaurentSeries.sub_truncLT_mem_lattice f 0) (LaurentSeries.lattice_antitone N.cast_nonneg hg)
   have hfg := LaurentSeries.mul_mem_lattice (LaurentSeries.sub_truncLT_mem_lattice f 0) hg
   rw [zero_add] at hfg
   induction T using TensorProduct.inductionOn with
@@ -307,8 +302,9 @@ private theorem coordinateEnvelopingAut_normalOrderedProduct_aux (φ : FormalCoo
   | tmul x y =>
     simp only [normalOrderedProduct_tmul_eq, map_sub, map_mul, AlgEquiv.commutes,
       coordinateEnvelopingAut_envelopingι, substLieEquiv_tmul, LieModule.toModuleHom_apply,
-      TensorProduct.lift.tmul, TensorProduct.sub_tmul, sub_mul, mul_sub]
-    simp
+      TensorProduct.lift.tmul, TensorProduct.sub_tmul, sub_mul, mul_sub,
+      FormalCoordinate.ofAlgEquiv_substAlgEquiv, LinearMap.sub_apply,
+      LaurentSeries.residuePairing_substAlgEquiv, sub_sub_sub_cancel_left]
     abel
 
 /-- **Coordinate changes of the normally ordered product.** Let the bracket of `T` be zero. The
@@ -346,7 +342,8 @@ private theorem sum_residuePairing_sub (φ : FormalCoordinate K) (n : ℤ) (N : 
     · -- Here `m ≤ n`, so the second factor has no pole.
       rw [Finset.mem_Ico] at hm'
       rw [hneg h0, map_zero, LinearMap.zero_apply, sub_zero]
-      exact residuePairing_eq_zero (LaurentSeries.sub_truncLT_mem_lattice _ 0)
+      exact _root_.LaurentSeries.residuePairing_eq_zero_of_mem_lattice K
+        (LaurentSeries.sub_truncLT_mem_lattice _ 0)
         ((LaurentSeries.substAlgEquiv_mem_lattice_iff φ).2 (hmem (by omega)))
     · -- Here the first factor has no pole, and the pairing is invariant under substitution.
       rw [LaurentSeries.truncLT_eq_zero_of_mem_lattice (hmem h0),

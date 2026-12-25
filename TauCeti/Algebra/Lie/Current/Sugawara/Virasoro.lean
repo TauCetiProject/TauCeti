@@ -196,7 +196,6 @@ theorem sugawaraMode_mul_sugawaraMode_sub_mul_of_eq_smul_killingForm {c : K}
             ((m ^ 3 - m) / 6 : ℤ) * (1 - 2 * a * c) * a * c * (Module.finrank K L : K)
           else 0) := by
   set b := Module.finBasis K L
-  have hnd := LieAlgebra.IsKilling.killingForm_nondegenerate K L
   conv_lhs =>
     rw [sugawaraMode_eq_sum b n, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
   simp only [sugawaraMode_mul_normalOrderedMode_sub_mul_of_eq_smul_killingForm h,
@@ -205,10 +204,8 @@ theorem sugawaraMode_mul_sugawaraMode_sub_mul_of_eq_smul_killingForm {c : K}
     rw [← map_sum, ← map_sum, ← TensorProduct.tmul_sum, sum_lie_killingDualBasis_eq_zero,
       TensorProduct.tmul_zero, map_zero, map_zero]
   have htr : ∑ i, Φ (b i) (killingDualBasis b i) = c * (Module.finrank K L : K) := by
-    have htrace := LinearMap.BilinForm.sum_apply_dualBasis_eq_trace hnd b (LinearMap.id : L →ₗ[K] L)
-    simp only [LinearMap.id_coe, id_eq, LinearMap.trace_id] at htrace
-    simp only [h, LinearMap.smul_apply, smul_eq_mul, ← Finset.mul_sum]
-    rw [Finset.sum_congr rfl fun i _ ↦ LieModule.traceForm_comm K L L (b i) _, htrace]
+    simp only [h, LinearMap.smul_apply, smul_eq_mul, ← Finset.mul_sum,
+      ← lift_casimir_killingForm_eq_sum b, lift_killingForm_casimir_eq_finrank]
   have hcent : ∑ i, algebraMap K (CompletedEnveloping Φ hΦ hΦs a)
       (if m + n = 0 then
         ((m ^ 3 - m) / 6 : ℤ) * (1 - 2 * a * c) * a * Φ (b i) (killingDualBasis b i) else 0) =
