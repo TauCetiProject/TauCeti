@@ -21,10 +21,12 @@ product `∏ j, u j` of `1`-bounded functions, each of which ignores one coordin
 
 `‖∫ F * ∏ j, u j dP‖ ≤ boxNorm μ F` when `u j x` does not depend on `x j`.
 
-For `k = 2` these are the products `u 0 (x 1) * u 1 (x 0)`, and the supremum of the left-hand side
-is the cut norm of the kernel `F`. This is the Gowers–Cauchy–Schwarz inequality for the family with
-`F` at the vertex `0`, `conj (u j)` at the vertex whose only `true` coordinate is `j`, and `1` at
-the other vertices.
+For `k = 2` these are the products `u 0 (x 1) * u 1 (x 0)`. The supremum of the left-hand side is
+then at least the cut norm of the kernel `F`, that is, the supremum of `‖∫ x in s ×ˢ t, F x‖` over
+measurable rectangles, and it is comparable to the cut norm up to an absolute constant.
+
+The bound is the Gowers–Cauchy–Schwarz inequality for the family with `F` at the vertex `0`,
+`conj (u j)` at the vertex whose only `true` coordinate is `j`, and `1` at the other vertices.
 
 For `k ≥ 2` the indicator of a measurable box `∏ i, s i` is such a product, so the box norm bounds
 every integral `∫ x in ∏ i, s i, F x`. As the boxes generate the product σ-algebra, box norms of
