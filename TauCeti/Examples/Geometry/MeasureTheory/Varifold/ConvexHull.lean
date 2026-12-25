@@ -24,11 +24,11 @@ conclusion on three varifolds.
 * *A segment* `[a - u, a + u]`, `u` a unit vector, with its own direction
   (`TauCeti.Examples.VarifoldConvexHull.segmentVarifold`), is stationary off its two endpoints
   (`firstVariationMass_segmentVarifold_compl`), and the convex hull property gives back that it
-  lies in the segment they span (`support_weight_segmentVarifold_subset`).
+  lies in the segment they span (`support_weight_segmentVarifold_subset_segment`).
 * *The unit circle* of the plane is stationary off the closed unit disc
   (`firstVariationMass_circleVarifold_compl_closedBall`), which contains it. It does not lie in the
-  convex hull `{0}` of its centre (`not_support_weight_circleVarifold_subset`), and it is not
-  stationary off its centre (`firstVariationMass_circleVarifold_compl_zero_ne_zero`).
+  convex hull `{0}` of its centre (`not_support_weight_circleVarifold_subset_convexHull`), and it is
+  not stationary off its centre (`firstVariationMass_circleVarifold_compl_zero_ne_zero`).
 * *A point mass* `δ_{(x, P)}` is stationary off `{x}` (`firstVariationMass_dirac_compl`), and its
   support `{x}` is the convex hull of `{x}` (`support_weight_dirac_eq_convexHull`). For `k ≥ 1` it
   is not rectifiable (`TauCeti.Examples.VarifoldRectifiable.not_isRectifiable_dirac`), so the convex
@@ -52,15 +52,31 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-! ### A segment -/
 
-/-- The varifold of the segment `[a - u, a + u]`, parametrized by Lebesgue measure on `[-1, 1]`,
-with the line spanned by `u` at every point. -/
+/-- The image of Lebesgue measure on `[-1, 1]` under `t ↦ a + t u`, with the line spanned by `u` at
+every point. When `‖u‖ = 1` this is the varifold of the segment `[a - u, a + u]`. In general its
+weight is `‖u‖⁻¹` times the length measure on that segment. -/
 def segmentVarifold (a u : E) (hu : u ≠ 0) : Measure ((⊤ : Opens E) × grassmannian ℝ E 1) :=
   (volume.restrict (Icc (-1 : ℝ) 1)).map (lineVarifoldParam a u (grassmannian.spanLine ℝ u hu))
+
+omit [BorelSpace E] in
+/-- The defining formula of `segmentVarifold`. -/
+theorem segmentVarifold_def (a u : E) (hu : u ≠ 0) :
+    segmentVarifold a u hu = (volume.restrict (Icc (-1 : ℝ) 1)).map
+      (lineVarifoldParam a u (grassmannian.spanLine ℝ u hu)) := by
+  rw [segmentVarifold]
+
+/-- The weight of the segment varifold is Lebesgue measure on `[-1, 1]` transported to the
+segment. -/
+@[simp]
+theorem weight_segmentVarifold (a u : E) (hu : u ≠ 0) :
+    weight (segmentVarifold a u hu) =
+      (volume.restrict (Icc (-1 : ℝ) 1)).map fun t ↦ a + t • u := by
+  rw [segmentVarifold_def, weight_map_lineVarifoldParam]
 
 /-- The segment varifold has finite mass. -/
 instance isFiniteMeasure_segmentVarifold (a u : E) (hu : u ≠ 0) :
     IsFiniteMeasure (segmentVarifold a u hu) := by
-  rw [segmentVarifold]
+  rw [segmentVarifold_def]
   infer_instance
 
 /-- **The segment is stationary off its endpoints.** The first variation of the segment at `X` is
@@ -82,8 +98,8 @@ theorem firstVariationMass_segmentVarifold_compl (a : E) {u : E} (hu : u ≠ 0) 
     continuous_const.inner (((X.contDiff.continuous_fderiv one_ne_zero).comp
       (by fun_prop)).clm_apply continuous_const)
   have hm := (integrable_tangentialDivergence (V := segmentVarifold a u hu) X).aestronglyMeasurable
-  rw [segmentVarifold] at hm
-  rw [firstVariation_apply, segmentVarifold,
+  rw [segmentVarifold_def] at hm
+  rw [firstVariation_apply, segmentVarifold_def,
     integral_map (continuous_lineVarifoldParam a u _).aemeasurable hm]
   simp only [lineVarifoldParam_apply, tangentialDivergence_spanLine _ _ hu h1]
   rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by norm_num),
@@ -94,7 +110,7 @@ theorem firstVariationMass_segmentVarifold_compl (a : E) {u : E} (hu : u ≠ 0) 
 /-- The support of the weight of the segment varifold is compact. -/
 theorem isCompact_support_weight_segmentVarifold (a u : E) (hu : u ≠ 0) :
     IsCompact (weight (segmentVarifold a u hu)).support := by
-  rw [segmentVarifold, weight_map_lineVarifoldParam]
+  rw [weight_segmentVarifold]
   exact Measure.isCompact_support_map _ Measure.support_mem_ae
     (isCompact_Icc.of_isClosed_subset Measure.isClosed_support
       (Measure.support_subset_of_isClosed isClosed_Icc (ae_restrict_mem measurableSet_Icc)))
@@ -102,7 +118,7 @@ theorem isCompact_support_weight_segmentVarifold (a u : E) (hu : u ≠ 0) :
 
 /-- The convex hull property for the segment varifold: it lies in the segment spanned by its
 endpoints. -/
-theorem support_weight_segmentVarifold_subset (a : E) {u : E} (hu : u ≠ 0) (h1 : ‖u‖ = 1) :
+theorem support_weight_segmentVarifold_subset_segment (a : E) {u : E} (hu : u ≠ 0) (h1 : ‖u‖ = 1) :
     (weight (segmentVarifold a u hu)).support ⊆ segment ℝ (a - u) (a + u) := by
   rw [← convexHull_pair]
   exact support_weight_subset_convexHull one_ne_zero (toFinite _).isCompact
@@ -114,7 +130,7 @@ theorem support_weight_segmentVarifold_subset (a : E) {u : E} (hu : u ≠ 0) (h1
 open CircleVarifold
 
 /-- The weight of the circle varifold is supported in the unit circle. -/
-theorem support_weight_circleVarifold_subset :
+theorem support_weight_circleVarifold_subset_sphere :
     (weight circleVarifold).support ⊆ sphere (0 : ℂ) 1 := by
   refine Measure.support_subset_of_isClosed isClosed_sphere ?_
   rw [weight_circleVarifold]
@@ -128,13 +144,13 @@ theorem firstVariationMass_circleVarifold_compl_closedBall :
     (disjoint_compl_left.mono_right sphere_subset_closedBall).inter_eq, measure_empty]
 
 /-- **The unit circle does not lie in the convex hull of its centre**, which is `{0}`. -/
-theorem not_support_weight_circleVarifold_subset :
+theorem not_support_weight_circleVarifold_subset_convexHull :
     ¬(weight circleVarifold).support ⊆ convexHull ℝ {0} := by
   intro hsub
   rw [convexHull_singleton] at hsub
   have hempty : (weight circleVarifold).support = ∅ :=
     eq_empty_of_forall_notMem fun x hx ↦ by
-      have h1 := support_weight_circleVarifold_subset hx
+      have h1 := support_weight_circleVarifold_subset_sphere hx
       rw [hsub hx] at h1
       simp at h1
   -- But the circle has length `2π`.
@@ -147,9 +163,10 @@ theorem not_support_weight_circleVarifold_subset :
 of its centre. -/
 theorem firstVariationMass_circleVarifold_compl_zero_ne_zero :
     firstVariationMass circleVarifold {0}ᶜ ≠ 0 := fun h ↦
-  not_support_weight_circleVarifold_subset <| support_weight_subset_convexHull one_ne_zero
-    isCompact_singleton h ((isCompact_sphere 0 1).of_isClosed_subset Measure.isClosed_support
-      support_weight_circleVarifold_subset) fun _ _ ↦ Or.inl (mem_univ _)
+  not_support_weight_circleVarifold_subset_convexHull <| support_weight_subset_convexHull
+    one_ne_zero isCompact_singleton h ((isCompact_sphere 0 1).of_isClosed_subset
+      Measure.isClosed_support support_weight_circleVarifold_subset_sphere)
+    fun _ _ ↦ Or.inl (mem_univ _)
 
 /-! ### Point masses -/
 
