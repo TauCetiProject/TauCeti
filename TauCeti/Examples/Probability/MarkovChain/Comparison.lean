@@ -12,6 +12,7 @@ public import TauCeti.Probability.MarkovChain.Examples.TwoState
 import Mathlib.Tactic.NormNum
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Examples: comparison of Dirichlet forms by paths
@@ -160,8 +161,8 @@ theorem twoStateEquilibrium_threeTenths_oneTenth :
     coe_oneTenth]
   norm_num
 
-/-- With equal switching probabilities `1/2`, the two-state chain redraws from the uniform law,
-which is its equilibrium law. -/
+/-- The equilibrium law of the two-state chain with both switching probabilities `1/2` is uniform:
+it gives mass `1/2` to each state. -/
 theorem twoStateEquilibrium_half_half :
     (twoStateEquilibrium half half).real {false} = 1 / 2 ∧
       (twoStateEquilibrium half half).real {true} = 1 / 2 := by
@@ -198,7 +199,8 @@ example :
     edgeLoad_directPaths _ _ (by decide : true ≠ false), h₁, h₂, h₃, h₄]
   norm_num
 
-/-- The comparison by one-step paths with `B = 10/3`. -/
+/-- The Dirichlet form of the uniform redrawing chain is at most `10/3` times that of the chain
+`(3/10, 1/10)`, each under its equilibrium law. -/
 theorem dirichletForm_half_le_threeTenths_oneTenth (f : Bool → ℝ) :
     (twoStateChain half half).dirichletForm (twoStateEquilibrium half half) f ≤
       10 / 3 * (twoStateChain threeTenths oneTenth).dirichletForm
@@ -296,8 +298,7 @@ theorem conductances_one_zero_half_zero :
   simp [h₀', h₁', coe_half]
   norm_num
 
-/-- The one-step paths have load at most `1/4` times the edge weight, so the comparison
-`E' ≤ (1/4) E` holds; but `γ' = 1/2` while `γ = 0`, so the comparison of gaps
+/-- The comparison `E' ≤ (1/4) E` holds, but `γ' = 1/2` while `γ = 0`, so the comparison of gaps
 `γ' ≤ max_x (π(x)/π'(x)) · (1/4) · γ` fails. -/
 example :
     (∀ f, (twoStateChain half 0).dirichletForm (twoStateEquilibrium half half) f ≤
@@ -360,13 +361,9 @@ theorem three_div_four_le_spectralGap_cycleWalk_three :
 theorem spectralGap_cycleWalk_three :
     (cycleWalk 3 half).spectralGap (uniformOn Set.univ) = 3 / 4 := by
   refine spectralGap_eq_of_dirichletForm_eq_mul_variance ?_ fun f => ?_
-  · -- Otherwise the gap would be the junk value `0`, below the canonical-path bound.
-    by_contra h
-    push Not at h
-    have h0 := (cycleWalk 3 half).spectralGap_eq_zero_of_forall_variance_eq_zero h
-    have := three_div_four_le_spectralGap_cycleWalk_three
-    rw [h0] at this
-    norm_num at this
+  · exact exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one _ fun x => by
+      rw [uniformOn_univ_real_singleton, ZMod.card]
+      norm_num
   · rw [← dirichletForm_const_kernel]
     refine le_antisymm (dirichletForm_le_of_conductance_le (fun x y hxy => ?_) f) ?_
     · rw [conductance_cycleWalk_three_half hxy]
