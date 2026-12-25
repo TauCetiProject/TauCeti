@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Represents
 
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
@@ -40,8 +41,8 @@ graph left by deleting a set of vertices.
   component.
 * `SimpleGraph.natCard_connectedComponent_add_ncard_support`: the components number the nontrivial
   ones plus the vertices outside the support.
-* `SimpleGraph.exists_isIndepSet_mem_card_eq_natCard_connectedComponent`: every vertex lies in an
-  independent set with one vertex in each component.
+* `SimpleGraph.exists_isIndepSet_mem_represents`: every vertex lies in an independent set with
+  exactly one vertex in each component.
 -/
 
 public section
@@ -155,13 +156,11 @@ theorem natCard_connectedComponent_add_ncard_support [Finite V] (G : SimpleGraph
 
 /-! ### Independent sets of component representatives -/
 
-/-- If a graph has finitely many connected components, every vertex `v` lies in an independent
-set with exactly one vertex in each component; it has as many vertices as there are components. -/
-theorem exists_isIndepSet_mem_card_eq_natCard_connectedComponent [Finite G.ConnectedComponent]
-    (v : V) : ∃ s : Finset V, v ∈ s ∧ G.IsIndepSet (s : Set V) ∧
-      s.card = Nat.card G.ConnectedComponent := by
+/-- Every vertex `v` lies in an independent set with exactly one vertex in each connected
+component. -/
+theorem exists_isIndepSet_mem_represents (v : V) : ∃ s : Set V, v ∈ s ∧ G.IsIndepSet s ∧
+    ConnectedComponent.Represents s (Set.univ : Set G.ConnectedComponent) := by
   classical
-  have := Fintype.ofFinite G.ConnectedComponent
   -- represent the component of `v` by `v` and every other component by a chosen vertex
   let f (C : G.ConnectedComponent) : V := if C = G.connectedComponentMk v then v else C.out
   have hf (C : G.ConnectedComponent) : G.connectedComponentMk (f C) = C := by
@@ -169,14 +168,13 @@ theorem exists_isIndepSet_mem_card_eq_natCard_connectedComponent [Finite G.Conne
     split_ifs with h
     · exact h.symm
     · exact C.out_eq
-  have hinj : Function.Injective f := fun C D h ↦ by rw [← hf C, ← hf D, h]
-  refine ⟨Finset.univ.map ⟨f, hinj⟩,
-    Finset.mem_map.mpr ⟨G.connectedComponentMk v, Finset.mem_univ _, by simp [f]⟩,
-    fun x hx y hy hne hadj ↦ ?_,
-    by rw [Finset.card_map, Finset.card_univ, Nat.card_eq_fintype_card]⟩
-  obtain ⟨C, -, rfl⟩ := Finset.mem_map.mp hx
-  obtain ⟨D, -, rfl⟩ := Finset.mem_map.mp hy
-  exact hne (congrArg f ((hf C).symm.trans
-    ((ConnectedComponent.connectedComponentMk_eq_of_adj hadj).trans (hf D))))
+  refine ⟨Set.range f, ⟨G.connectedComponentMk v, by simp [f]⟩, ?_,
+    fun _ _ ↦ Set.mem_univ _, ?_, fun C _ ↦ ⟨f C, Set.mem_range_self C, hf C⟩⟩
+  · rintro _ ⟨C, rfl⟩ _ ⟨D, rfl⟩ hne hadj
+    exact hne (congrArg f ((hf C).symm.trans
+      ((ConnectedComponent.connectedComponentMk_eq_of_adj hadj).trans (hf D))))
+  · rintro _ ⟨C, rfl⟩ _ ⟨D, rfl⟩ h
+    rw [hf, hf] at h
+    rw [h]
 
 end SimpleGraph

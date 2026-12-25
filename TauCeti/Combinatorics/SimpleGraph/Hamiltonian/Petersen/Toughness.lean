@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Petersen.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
 public import Mathlib.Algebra.Order.Field.Rat
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Finite
 import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Toughness
 import TauCeti.Combinatorics.SimpleGraph.Kneser.Petersen
@@ -54,23 +55,6 @@ namespace TauCeti
 
 open SimpleGraph Finset
 
-private theorem card_kneserStar_two_fin_five (a : Fin 5) : #(kneserStar 2 a) = 4 := by
-  rw [card_kneserStar one_le_two]
-  rfl
-
-/-- Two stars of `2`-subsets of `Fin 5` through different points share at most one vertex, the
-`2`-subset of the two points. -/
-private theorem card_inter_kneserStar_le_one {a b : Fin 5} (hab : a ≠ b) :
-    #(kneserStar 2 a ∩ kneserStar 2 b) ≤ 1 := by
-  have key (s : {s : Finset (Fin 5) | s.card = 2}) (ha : a ∈ (s : Finset (Fin 5)))
-      (hb : b ∈ (s : Finset (Fin 5))) : (s : Finset (Fin 5)) = {a, b} :=
-    (eq_of_subset_of_card_le (insert_subset ha (singleton_subset_iff.mpr hb))
-      (by rw [s.property, card_pair hab])).symm
-  rw [card_le_one]
-  intro s hs t ht
-  simp only [mem_inter, mem_kneserStar] at hs ht
-  exact Subtype.ext ((key s hs.1 hs.2).trans (key t ht.1 ht.2).symm)
-
 /-- If deleting a set `S` of vertices from the Petersen graph leaves four components, every
 remaining vertex lies in a star of `2`-subsets that avoids `S`. -/
 private theorem exists_mem_kneserStar_subset_compl_of_card_connectedComponent_eq_four
@@ -78,18 +62,17 @@ private theorem exists_mem_kneserStar_subset_compl_of_card_connectedComponent_eq
     (hc : Nat.card (petersenGraph.induce ((S : Set _)ᶜ)).ConnectedComponent = 4)
     {y : {s : Finset (Fin 5) | s.card = 2}} (hy : y ∉ S) :
     ∃ a, y ∈ kneserStar 2 a ∧ kneserStar 2 a ⊆ Sᶜ := by
-  obtain ⟨I, hyI, hI, hcard⟩ := (petersenGraph.induce ((S : Set _)ᶜ))
-    |>.exists_isIndepSet_mem_card_eq_natCard_connectedComponent ⟨y, hy⟩
-  let J := I.map (Function.Embedding.subtype _)
-  have hJ : petersenGraph.IsIndepSet (J : Set _) := by
-    intro x hx z hz hne hadj
-    obtain ⟨x', hx', rfl⟩ := mem_map.mp hx
-    obtain ⟨z', hz', rfl⟩ := mem_map.mp hz
-    exact hI hx' hz' (fun h ↦ hne (congrArg _ h)) hadj
-  obtain ⟨a, ha⟩ := exists_eq_kneserStar_of_isIndepSet_petersenGraph hJ
-    (by rw [card_map, hcard, hc])
-  refine ⟨a, ha ▸ mem_map_of_mem _ hyI, ha ▸ fun x hx ↦ ?_⟩
-  obtain ⟨x', -, rfl⟩ := mem_map.mp hx
+  obtain ⟨I, hyI, hI, hrep⟩ :=
+    (petersenGraph.induce ((S : Set _)ᶜ)).exists_isIndepSet_mem_represents ⟨y, hy⟩
+  have hT := (Subtype.val '' I).toFinite
+  have hJ : petersenGraph.IsIndepSet (hT.toFinset : Set _) := by
+    rw [hT.coe_toFinset]
+    exact Subtype.val_injective.injOn.pairwise_image.mpr hI
+  obtain ⟨a, ha⟩ := exists_eq_kneserStar_of_isIndepSet_petersenGraph hJ (by
+    rw [← Set.ncard_eq_toFinset_card _ hT, Set.ncard_image_of_injective _ Subtype.val_injective,
+      hrep.ncard_eq, Set.ncard_univ, hc])
+  refine ⟨a, ha ▸ hT.mem_toFinset.mpr ⟨_, hyI, rfl⟩, ha ▸ fun x hx ↦ ?_⟩
+  obtain ⟨x', -, rfl⟩ := hT.mem_toFinset.mp hx
   exact mem_compl.mpr x'.property
 
 /-- Deleting five vertices of the Petersen graph never leaves four components. -/
@@ -116,7 +99,7 @@ private theorem card_connectedComponent_petersenGraph_induce_compl_ne_four
   have hunion := card_union_add_card_inter (kneserStar 2 a) (kneserStar 2 b)
   have hle := card_le_card (union_subset ha hb)
   rw [card_kneserStar_two_fin_five, card_kneserStar_two_fin_five] at hunion
-  have := card_inter_kneserStar_le_one hab
+  have := card_inter_kneserStar_two_le_one hab
   omega
 
 /-- If deleting a set `S` of vertices from the Petersen graph leaves at least two components,
@@ -198,16 +181,10 @@ private theorem card_connectedComponent_petersenGraph_induce_compl_kneserStar_fo
     let φ (x : ((kneserStar 2 (4 : Fin 5) : Set {s : Finset (Fin 5) | s.card = 2})ᶜ : Set _)) :
         Finset (Fin 5) :=
       if 0 ∈ (x : Finset (Fin 5)) then x else {0, 1, 2, 3} \ x
-    have hφ : ∀ x y : ((kneserStar 2 (4 : Fin 5) : Set {s : Finset (Fin 5) | s.card = 2})ᶜ :
-        Set _), petersenGraph.Adj (x : {s : Finset (Fin 5) | s.card = 2}) y → φ x = φ y :=
+    have hφ : ∀ ⦃x y : ((kneserStar 2 (4 : Fin 5) : Set {s : Finset (Fin 5) | s.card = 2})ᶜ :
+        Set _)⦄, petersenGraph.Adj (x : {s : Finset (Fin 5) | s.card = 2}) y → φ x = φ y :=
       fun x y ↦ ite_eq_ite_of_adj_of_four_notMem
         (fun h ↦ x.property (mem_kneserStar.mpr h)) (fun h ↦ y.property (mem_kneserStar.mpr h))
-    have hreach {x y} (h : (petersenGraph.induce
-        ((kneserStar 2 (4 : Fin 5) : Set _)ᶜ)).Reachable x y) : φ x = φ y := by
-      obtain ⟨p⟩ := h
-      induction p with
-      | nil => rfl
-      | cons h _ ih => exact (hφ _ _ h).trans ih
     let r : Fin 3 → ((kneserStar 2 (4 : Fin 5) : Set {s : Finset (Fin 5) | s.card = 2})ᶜ :
         Set _) :=
       ![⟨⟨{0, 1}, by decide⟩, by simp⟩, ⟨⟨{0, 2}, by decide⟩, by simp⟩,
@@ -215,7 +192,7 @@ private theorem card_connectedComponent_petersenGraph_induce_compl_kneserStar_fo
     have hinj : Function.Injective fun i ↦ (petersenGraph.induce
         ((kneserStar 2 (4 : Fin 5) : Set _)ᶜ)).connectedComponentMk (r i) := by
       intro i j h
-      have := hreach (ConnectedComponent.exact h)
+      have := (ConnectedComponent.exact h).apply_eq_apply hφ
       revert this
       fin_cases i <;> fin_cases j <;> decide
     simpa using Nat.card_le_card_of_injective _ hinj
