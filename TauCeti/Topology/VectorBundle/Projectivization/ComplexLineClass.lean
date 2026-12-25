@@ -57,7 +57,7 @@ change of the model space `V`. The real analogue, with coefficients in `𝔽₂`
   class restricts to a generator on every fibre.
 * `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_complexLineClass_bijective`: the
   Leray–Hirsch theorem for the powers of the line class.
-* `TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom_complex`: over a compact base, the
+* `TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom_complex`: the
   projection `P(E) → B` is injective on integral cohomology in positive rank.
 * `TauCeti.ProjectiveBundle.complexLineClass_eq_singularCohomologyMap_projHom`: for a line bundle
   `E`, the line class is `π^* c₁(E)`.
@@ -271,10 +271,10 @@ theorem lerayHirsch_singularCohomologyPow_complexLineClass_bijective {N : ℕ}
     span_singularCohomologyMap_fiberι_complexLineClass_eq_top n
 
 /-- **The projection of a complex projectivization is injective on integral cohomology.** For a
-complex vector bundle `E` of positive rank over a compact base `B`, the projection `P(E) → B`
+complex vector bundle `E` of positive rank over a base `B`, the projection `P(E) → B`
 induces injective maps `Hⁿ(B; ℤ) → Hⁿ(P(E); ℤ)` in every degree, by the Leray–Hirsch theorem for
 the line class. -/
-theorem singularCohomologyInjective_projHom_complex [CompactSpace B] (h : 0 < finrank ℂ F) :
+theorem singularCohomologyInjective_projHom_complex (h : 0 < finrank ℂ F) :
     TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ))
       (projHom ℂ F E V) :=
   (TopCat.singularCohomologyInjective_iff _).2 <|
