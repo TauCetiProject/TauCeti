@@ -11,6 +11,7 @@ public import TauCeti.Probability.MDP.Basic
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.Probability.ProbabilityMassFunction.Finite
+import TauCeti.Topology.Instances.Matrix.MulVec
 
 /-!
 # Values of weight tables in a finite discounted Markov decision process
@@ -231,14 +232,9 @@ theorem hasSum_policyValue (hγ : γ < 1) (hπ : IsChannel π) :
     rw [abs_of_nonneg γ.coe_nonneg]
     exact_mod_cast hγ
   have h := (hasSum_pow_smul_of_mem_rowStochastic
-    (transMatrix_mem_rowStochastic (M := M) hπ) hγ').map (mulVec.addMonoidHomLeft (M.meanReward π))
-    (continuous_id.matrix_mulVec continuous_const)
+    (transMatrix_mem_rowStochastic (M := M) hπ) hγ').matrix_mulVec (M.meanReward π)
   rw [policyValue_def]
-  convert h using 1
-  · ext k s
-    simp only [Function.comp_apply, mulVec.addMonoidHomLeft_apply, smul_pow, smul_mulVec]
-  · ext s
-    simp only [mulVec.addMonoidHomLeft_apply]
+  simpa only [smul_pow, smul_mulVec] using h
 
 /-- At a policy and for `γ < 1`, the `π`-mean of the Q-function is the value. -/
 theorem sum_mul_policyQ_eq_policyValue (hγ : γ < 1) (hπ : IsChannel π) (s : S) :
