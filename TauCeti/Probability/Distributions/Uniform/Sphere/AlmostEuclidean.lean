@@ -160,7 +160,7 @@ private theorem one_add_pow_mul_two_mul_exp_lt_one {k m : ℕ} {θ η : ℝ} {L 
     have h9 : 0 ≤ (9 - η ^ 2 - 8 * η) / η ^ 2 := div_nonneg (by nlinarith) (by positivity)
     rw [show (3 / η) ^ 2 = 9 / η ^ 2 by norm_num [div_pow]]
     linarith
-  have hexp : (m : ℝ) * (η * θ / 4) ^ 2 / (16 * π ^ 2 * L ^ 2) = Z / (256 * π ^ 2) := by
+  have hexp : -(m : ℝ) * (η * θ / 4) ^ 2 / (16 * π ^ 2 * L ^ 2) = -(Z / (256 * π ^ 2)) := by
     simp only [Z]
     field_simp
     ring
@@ -173,8 +173,9 @@ private theorem one_add_pow_mul_two_mul_exp_lt_one {k m : ℕ} {θ η : ℝ} {L 
     nlinarith [Real.log_two_lt_d9]
   calc (1 + 8 / η) ^ k * (2 * exp (-(m : ℝ) * (η * θ / 4) ^ 2 / (16 * π ^ 2 * L ^ 2)))
       = exp (k * log (1 + 8 / η) + log 2 - Z / (256 * π ^ 2)) := by
-        rw [neg_mul, neg_div, hexp, Real.exp_neg, Real.exp_sub, Real.exp_add, Real.exp_natCast_mul,
-          Real.exp_log (by positivity), Real.exp_log two_pos]
+        rw [hexp]
+        simp only [Real.exp_neg, Real.exp_sub, Real.exp_add, Real.exp_natCast_mul,
+          Real.exp_log (by positivity : (0 : ℝ) < 1 + 8 / η), Real.exp_log two_pos]
         ring
     _ < 1 := Real.exp_lt_one_iff.2 hneg
 
