@@ -32,8 +32,8 @@ abbrev ends : (completeGraph (Fin 2)).Coloring Bool :=
 example (d : ℂ) :
     connectionMatrix (ends.negOn fun _ ↦ !![d]) edgeLink ^ 2 =
       (d ^ 2 - 1) • (1 : Matrix (Fin 1 × Fin 2) (Fin 1 × Fin 2) ℂ) := by
-  have h0 : ends 0 = false := rfl
-  have h1 : ends 1 = true := rfl
+  have h0 : ends 0 = false := by simp [ends, Coloring.mk]
+  have h1 : ends 1 = true := by simp [ends, Coloring.mk]
   rw [sq]
   ext ⟨a, i⟩ ⟨b, j⟩
   rw [Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_one, Fin.sum_univ_two]
