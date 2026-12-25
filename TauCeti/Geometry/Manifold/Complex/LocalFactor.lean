@@ -11,7 +11,6 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Geometry.Manifold.Complex
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import Mathlib.Topology.Covering.Basic
-public import Mathlib.Topology.WithTopology
 
 /-!
 # Local holomorphic factors on a complex manifold
@@ -44,34 +43,34 @@ results assume `[I.Boundaryless] [IsManifold I 1 X]`; a Riemann surface is the c
 
 ## Main declarations
 
-* `TauCeti.RiemannSurface.IsHolomorphicFactorOn`: a holomorphic factor of `ρ` on an open set.
-* `TauCeti.RiemannSurface.IsHolomorphicFactorOn.comp`: pullback along a holomorphic map.
-* `TauCeti.RiemannSurface.IsHolomorphicFactorOn.exists_eqOn_const_mul`: uniqueness up to a unit
+* `TauCeti.IsHolomorphicFactorOn`: a holomorphic factor of `ρ` on an open set.
+* `TauCeti.IsHolomorphicFactorOn.comp`: pullback along a holomorphic map.
+* `TauCeti.IsHolomorphicFactorOn.exists_eqOn_const_mul`: uniqueness up to a unit
   constant on a preconnected set.
-* `TauCeti.RiemannSurface.IsHolomorphicFactorOn.eventuallyEq_of_eq`: two local factors agreeing at
+* `TauCeti.IsHolomorphicFactorOn.eventuallyEq_of_eq`: two local factors agreeing at
   a point where the modulus is positive agree near it.
-* `TauCeti.RiemannSurface.LocalFactorSpace`: the space of points and factor values of modulus
+* `TauCeti.LocalFactorSpace`: the space of points and factor values of modulus
   `ρ`, with its graph topology.
-* `TauCeti.RiemannSurface.LocalFactorSpace.sectionGraphData`: the section-graph data of local
+* `TauCeti.LocalFactorSpace.sectionGraphData`: the section-graph data of local
   factors, with `sectionGraphData_isSection`, `sectionGraphData_proj`, `sectionGraphData_value` and
   `sectionGraphData_graph` characterizing its fields.
-* `TauCeti.RiemannSurface.LocalFactorSpace.topology_eq`: the topology of the space is the graph
+* `TauCeti.LocalFactorSpace.topology_eq`: the topology of the space is the graph
   topology of `sectionGraphData`.
-* `TauCeti.RiemannSurface.LocalFactorSpace.isOpen_range_graph`,
-  `TauCeti.RiemannSurface.LocalFactorSpace.mem_range_graph_iff` and
-  `TauCeti.RiemannSurface.LocalFactorSpace.mk_proj_value`: the graph API of the space.
-* `TauCeti.RiemannSurface.LocalFactorSpace.exists_value_eq_smul_of_proj_mem`: every point over
+* `TauCeti.LocalFactorSpace.isOpen_range_graph`,
+  `TauCeti.LocalFactorSpace.mem_range_graph_iff` and
+  `TauCeti.LocalFactorSpace.mk_proj_value`: the graph API of the space.
+* `TauCeti.LocalFactorSpace.exists_value_eq_smul_of_proj_mem`: every point over
   the domain of a local factor is a unit multiple of the factor value there.
-* `TauCeti.RiemannSurface.LocalFactorSpace.exists_circle_eventually_value_eq`: a map into the
+* `TauCeti.LocalFactorSpace.exists_eventually_value_eq_smul`: a map into the
   space which is continuous at a parameter runs near it along a unit multiple of a given local
   factor.
-* `TauCeti.RiemannSurface.LocalFactorSpace.continuous_value_of_forall_exists_isHolomorphicFactorOn`
-  and `TauCeti.RiemannSurface.LocalFactorSpace.continuousAt_of_eventually_value_eq`: continuity of
+* `TauCeti.LocalFactorSpace.continuous_value_of_forall_exists_isHolomorphicFactorOn`
+  and `TauCeti.LocalFactorSpace.continuousAt_of_eventually_value_eq`: continuity of
   the value and a continuity criterion along a local graph.
-* `TauCeti.RiemannSurface.LocalFactorSpace.isCoveringMap_proj_of_forall_exists_isHolomorphicFactorOn`:
+* `TauCeti.LocalFactorSpace.isCoveringMap_proj_of_forall_exists_isHolomorphicFactorOn`:
   its projection to the base is a covering map when `ρ` is positive and local factors exist around
   every point.
-* `TauCeti.RiemannSurface.IsHolomorphicFactorOn.of_continuous_section`: a continuous section of the
+* `TauCeti.IsHolomorphicFactorOn.of_continuous_section`: a continuous section of the
   covering gives a global factor.
 -/
 
@@ -83,7 +82,7 @@ open Filter Function IsManifold Set Topology
 
 open scoped Manifold
 
-namespace TauCeti.RiemannSurface
+namespace TauCeti
 
 variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSpace H]
   {I : ModelWithCorners ℂ E H} [TopologicalSpace X] [ChartedSpace H X]
@@ -128,7 +127,7 @@ theorem const_mul (hf : IsHolomorphicFactorOn I ρ f V) {c : ℂ} (hc : ‖c‖ 
 
 /-- Multiplying a local factor by a unit complex number gives a local factor of the same
 modulus. -/
-theorem circle_smul (hf : IsHolomorphicFactorOn I ρ f V) (c : Circle) :
+theorem const_smul (hf : IsHolomorphicFactorOn I ρ f V) (c : Circle) :
     IsHolomorphicFactorOn I ρ (fun x => c • f x) V := by
   have h := hf.const_mul (Circle.norm_coe c)
   convert h using 1
@@ -295,7 +294,7 @@ def sectionGraphData (I : ModelWithCorners ℂ E H) (ρ : X → ℝ) :
   isOpen := fun hf => hf.isOpen
   mono := fun hf hW hWV => hf.mono hW hWV
   continuousOn := fun hf => hf.mdifferentiableOn.continuousOn
-  smul := fun {_f _V} hf g => hf.circle_smul g
+  smul := fun {_f _V} hf g => hf.const_smul g
   proj := proj (I := I) (ρ := ρ)
   value := value (I := I) (ρ := ρ)
   graph := fun {_f _V} hf x => hf.graph x
@@ -429,14 +428,14 @@ theorem continuousAt_of_eventually_value_eq [I.Boundaryless] [IsManifold I 1 X] 
 /-- **Runs along a unit multiple of a local factor.** A map `Γ` into `LocalFactorSpace I ρ` which
 is continuous at `t` runs, near `t`, along the graph of a unit multiple of any local factor `f`
 whose domain contains the base point of `Γ t`. -/
-theorem exists_circle_eventually_value_eq {Y : Type*} [TopologicalSpace Y]
+theorem exists_eventually_value_eq_smul {Y : Type*} [TopologicalSpace Y]
     {Γ : Y → LocalFactorSpace I ρ} {t : Y} (hΓ : ContinuousAt Γ t)
     {f : X → ℂ} {V : Set X} (hf : IsHolomorphicFactorOn I ρ f V)
     (ht : proj (Γ t) ∈ V) :
     ∃ c : Circle, ∀ᶠ s in 𝓝 t, proj (Γ s) ∈ V ∧ value (Γ s) = c • f (proj (Γ s)) := by
   obtain ⟨c, hc⟩ := exists_value_eq_smul_of_proj_mem hf ht rfl
   refine ⟨c, ?_⟩
-  have hf' : IsHolomorphicFactorOn I ρ (fun y => c • f y) V := hf.circle_smul c
+  have hf' : IsHolomorphicFactorOn I ρ (fun y => c • f y) V := hf.const_smul c
   have hf'D : (sectionGraphData I ρ).IsSection (fun y => c • f y) V := by
     rwa [sectionGraphData_isSection]
   have hval_t : (sectionGraphData I ρ).value (Γ t) =
@@ -511,8 +510,8 @@ theorem of_continuous_section
     have hxproj : LocalFactorSpace.proj (s x) = x := by
       simpa [Function.comp_apply] using congrFun hproj x
     have hprojV : LocalFactorSpace.proj (s x) ∈ V := by rw [hxproj]; exact hxV
-    obtain ⟨c, hev⟩ := LocalFactorSpace.exists_circle_eventually_value_eq hs.continuousAt hf hprojV
-    have hf' : IsHolomorphicFactorOn I ρ (fun y => c • f y) V := hf.circle_smul c
+    obtain ⟨c, hev⟩ := LocalFactorSpace.exists_eventually_value_eq_smul hs.continuousAt hf hprojV
+    have hf' : IsHolomorphicFactorOn I ρ (fun y => c • f y) V := hf.const_smul c
     have hev' : (LocalFactorSpace.value ∘ s) =ᶠ[𝓝 x] fun y => c • f y := by
       filter_upwards [hev] with y hy
       have hyproj : LocalFactorSpace.proj (s y) = y := by
@@ -527,7 +526,7 @@ theorem of_continuous_section
 
 end IsHolomorphicFactorOn
 
-end TauCeti.RiemannSurface
+end TauCeti
 
 end
 

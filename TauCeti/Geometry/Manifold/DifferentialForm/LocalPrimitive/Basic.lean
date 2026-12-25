@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 public import TauCeti.Topology.Covering.SectionGraphData
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Topology.Covering.Basic
-public import Mathlib.Topology.WithTopology
 public import Mathlib.Algebra.Group.Action.TypeTags
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
@@ -39,7 +38,7 @@ or completeness; for closed `φ` the local primitives come from the Poincaré le
 space over `M` (`TauCeti.PrimitiveSpace.translate`).
 The graph construction is the additive instance of `TauCeti.SectionGraphData`
 (`TauCeti.PrimitiveSpace.sectionGraphData`), shared with
-`TauCeti.RiemannSurface.LocalFactorSpace`.
+`TauCeti.LocalFactorSpace`.
 
 This covering space is the integration theory of closed `1`-forms along continuous paths: a lift of
 a path is a primitive of the form along the path, and its monodromy is the integral. It gives the

@@ -32,7 +32,7 @@ under `G`.
 This is used in two places:
 
 * `TauCeti.PrimitiveSpace`: local primitives, with the additive group `F` acting by translation;
-* `TauCeti.RiemannSurface.LocalFactorSpace`: local factors, with the circle `Circle` acting by
+* `TauCeti.LocalFactorSpace`: local factors, with the circle `Circle` acting by
   multiplication.
 
 ## Main results

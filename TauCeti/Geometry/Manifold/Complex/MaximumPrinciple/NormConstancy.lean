@@ -16,17 +16,22 @@ Consequences of the maximum modulus principle on a complex manifold without boun
 map into a strictly convex normed space whose norm has a local maximum at a point is locally
 constant (`Complex.eventually_eq_of_mdifferentiableAt_of_isLocalMax_norm`). On a preconnected open
 set, a holomorphic map into a strictly convex normed space whose norm is constant is constant there
-(`MDifferentiableOn.eqOn_of_norm_eq`), and in the norm-one case the constant has norm `1`
-(`MDifferentiableOn.exists_eqOn_const_of_norm_eq_one`, into a nontrivial strictly convex normed
+(`MDifferentiableOn.eqOn_const_of_norm_eq_const`), and in the norm-one case the constant has norm
+`1` (`MDifferentiableOn.exists_eqOn_const_of_norm_eq_one`, into a nontrivial strictly convex normed
 space). The local form for constant norm is `MDifferentiableOn.eventually_eq_of_norm_eq_const`.
 These are general facts about complex manifolds, used for uniqueness of local holomorphic factors.
+
+The local maximum statement is the manifold version of Mathlib's
+`Complex.eventually_eq_of_isLocalMax_norm` (`Mathlib.Analysis.Complex.AbsMax`). The constant-norm
+argument follows the strict-convexity proof of Mathlib's manifold
+`MDifferentiableOn.eqOn_of_isPreconnected_of_isMaxOn_norm` (`Mathlib.Geometry.Manifold.Complex`).
 
 ## Main results
 
 * `Complex.eventually_eq_of_mdifferentiableAt_of_isLocalMax_norm`: a holomorphic map into a
   strictly convex normed space whose norm has a local maximum at a point is locally constant.
-* `MDifferentiableOn.eqOn_of_norm_eq`: a holomorphic map into a strictly convex normed space whose
-  norm is constant on a preconnected open set is constant there.
+* `MDifferentiableOn.eqOn_const_of_norm_eq_const`: a holomorphic map into a strictly convex normed
+  space whose norm is constant on a preconnected open set is constant there.
 * `MDifferentiableOn.exists_eqOn_const_of_norm_eq_one`: a holomorphic map into a nontrivial
   strictly convex normed space whose norm is `1` on a preconnected open set is constant there,
   with a value of norm `1`.
@@ -82,7 +87,7 @@ theorem eventually_eq_of_norm_eq_const [StrictConvexSpace ℝ F] {V : Set M} {h 
 /-- **Maximum modulus principle, constant norm.** A holomorphic map into a strictly convex normed
 space on a preconnected open subset of a complex manifold whose norm is constant is constant
 there. -/
-theorem eqOn_of_norm_eq [StrictConvexSpace ℝ F] {V : Set M} {h : M → F}
+theorem eqOn_const_of_norm_eq_const [StrictConvexSpace ℝ F] {V : Set M} {h : M → F}
     (hh : MDifferentiableOn I 𝓘(ℂ, F) h V) (hVopen : IsOpen V) (hVpre : IsPreconnected V)
     {x : M} (hx : x ∈ V) (hnorm : ∀ y ∈ V, ‖h y‖ = ‖h x‖) :
     EqOn h (fun _ => h x) V := by
@@ -103,7 +108,8 @@ theorem exists_eqOn_const_of_norm_eq_one [StrictConvexSpace ℝ F] [Nontrivial F
     exact ⟨c, hc, fun _ hx => hx.elim⟩
   · obtain ⟨x0, hx0⟩ := hne
     refine ⟨h x0, hnorm x0 hx0, ?_⟩
-    exact hh.eqOn_of_norm_eq hVopen hVpre hx0 fun y hy => by rw [hnorm y hy, hnorm x0 hx0]
+    exact hh.eqOn_const_of_norm_eq_const hVopen hVpre hx0 fun y hy => by
+      rw [hnorm y hy, hnorm x0 hx0]
 
 end MDifferentiableOn
 
