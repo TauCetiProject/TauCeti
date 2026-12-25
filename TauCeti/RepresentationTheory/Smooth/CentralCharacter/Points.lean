@@ -16,6 +16,7 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.Topology.Algebra.PointTopology.Separation
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Central characters of representations of the points of an algebraic group
@@ -25,9 +26,9 @@ be a second countable topological `K`-algebra, for instance a nonarchimedean loc
 the finite adele ring of a number field `K`. The group `G(R)` with the point topology is second
 countable, so `G(R) ⧸ U` is countable for every open subgroup `U`. Schur's lemma for smooth
 representations then applies to `G(R)` over an uncountable algebraically closed field `k`, such as
-`ℂ`: the endomorphisms of an irreducible smooth representation are the scalars, and the points
-`Z(R)` of the centre `Z` of `G` act through a smooth character. No admissibility is assumed, and `G`
-need not be reductive or connected.
+`ℂ`: the endomorphisms of an irreducible smooth representation are the scalars, and, if `H` is
+projective over `K` (automatic when `K` is a field), the points `Z(R)` of the centre `Z` of `G` act
+through a smooth character. No admissibility is assumed, and `G` need not be reductive or connected.
 
 The points `Z(R)` are `TauCeti.CommHopfAlgCat.centerPointsSubgroup H (CommAlgCat.of K R)`, the
 universally central points. They lie in the centre of the abstract group `G(R)`, on all of which
@@ -41,7 +42,7 @@ For `GL n R` with the topology of units of the matrix ring, the corresponding ch
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth_points`: Schur's
   lemma for the smooth representations of `G(R)`.
 * `Representation.IsIrreducible.existsUnique_character_centerPointsSubgroup`: the central character
-  `Z(R) →* kˣ` of an irreducible smooth representation of `G(R)`.
+  `Z(R) →* kˣ` of an irreducible smooth representation of `G(R)`, for `H` projective over `K`.
 * `Representation.IsIrreducible.existsUnique_character_scalar`: the central character `Rˣ →* kˣ` of
   an irreducible smooth representation of `GL n R`.
 
@@ -105,8 +106,6 @@ theorem existsUnique_character_scalar {n : Type*} [Fintype n] [DecidableEq n]
     [ρ.IsIrreducible] [ρ.IsSmooth] :
     ∃! ω : Rˣ →* kˣ, IsSmoothCharacter ω ∧
       ∀ (a : Rˣ) (v : V), ρ (Matrix.GeneralLinearGroup.scalar n a) v = ω a • v :=
-  have : SecondCountableTopology (Matrix n n R) :=
-    inferInstanceAs (SecondCountableTopology (n → n → R))
   existsUnique_character_of_forall_mem_center_of_isSmooth
     (fun _ ↦ QuotientGroup.countable_of_isOpen)
     ⟨Matrix.GeneralLinearGroup.scalar n, Matrix.GeneralLinearGroup.continuous_scalar⟩

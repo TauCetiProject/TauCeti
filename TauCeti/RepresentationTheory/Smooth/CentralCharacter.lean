@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RepresentationTheory.CentralCharacter
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
-import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Smooth.Schur
 
 /-!
@@ -93,12 +92,13 @@ theorem IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth
     (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) {Z : Type*} [Group Z]
     [TopologicalSpace Z] (f : Z →ₜ* G) (hf : ∀ z, f z ∈ Subgroup.center G) :
     ∃! ω : Z →* kˣ, IsSmoothCharacter ω ∧ ∀ (z : Z) (v : V), ρ (f z) v = ω z • v := by
-  obtain ⟨ω, ⟨hω, hact⟩, -⟩ := existsUnique_centralCharacter_of_isSmooth (ρ := ρ) hG
-  refine ⟨ω.comp ((f : Z →* G).codRestrict _ hf), ⟨hω.comp (f.continuous.subtype_mk _),
-    fun z ↦ hact ⟨f z, hf z⟩⟩, fun ω' h ↦ MonoidHom.ext fun z ↦ Units.ext ?_⟩
-  have := (inferInstance : ρ.IsIrreducible).nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  exact smul_left_injective k hv ((h.2 z v).symm.trans (hact ⟨f z, hf z⟩ v))
+  have h := algebraMap_intertwiningMap_bijective_of_isSmooth (ρ := ρ) hG
+  refine ⟨(ρ.centralCharacterOfBijectiveAlgebraMap h).comp ((f : Z →* G).codRestrict _ hf),
+    ⟨(isSmoothCharacter_centralCharacterOfBijectiveAlgebraMap h).comp (f.continuous.subtype_mk _),
+      fun z ↦ apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h ⟨f z, hf z⟩⟩,
+    fun ω' h' ↦ MonoidHom.ext fun z ↦ Units.ext ?_⟩
+  exact (val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul h
+    (z := ⟨f z, hf z⟩) (h'.2 z)).symm
 
 /-- **The irreducible smooth representations of a commutative group are lines**, if every open
 subgroup has countable index and the coefficients are an uncountable algebraically closed

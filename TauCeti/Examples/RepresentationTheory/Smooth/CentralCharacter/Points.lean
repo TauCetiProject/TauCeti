@@ -20,7 +20,8 @@ import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 
 The general results on the points of an algebraic group, for complex representations of `G(F)` with
 `F` a nonarchimedean local field and of `G(𝔸_{K,f})` with `K` a number field. The hypothesis on the
-coefficient ring, second countability, is found by instance search in both cases.
+ring `R` in which points are taken, second countability, is found by instance search for both `F`
+and `𝔸_{K,f}`.
 -/
 
 public section
