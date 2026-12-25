@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 import TauCeti.Geometry.Manifold.ContMDiffMap.FundamentalLemma
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # The topology of smooth integral kernels
@@ -25,6 +26,8 @@ This file relates these pairings to the `C^∞` topology of the kernels, the wea
 
 ## Main results
 
+* `ContMDiffMap.integrable_kernel_mul`: the integrand `y ↦ K(x, y) u(y)` of a pairing is integrable
+  as soon as `K` or `u` has compact support.
 * `ContMDiffMap.eq_of_forall_integral_mul_eq`: a smooth kernel is determined by its pairings.
 * `ContMDiffMap.continuous_integral_mul`: the pairing `K ↦ ∫ K(x, y) u(y) dμ(y)` is continuous.
 * `ContMDiffMap.continuous_of_forall_continuous_integral_mul`: **automatic continuity.** A linear
@@ -47,6 +50,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold J ∞ M]
   [MeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+
+omit [FiniteDimensional ℝ E'] [IsManifold J ∞ M] in
+/-- **The pairings of a kernel are integrals of integrable functions.** For a smooth kernel `K` on
+`N × M` and a continuous function `u` on `M`, one of which has compact support, the function
+`y ↦ K(x, y) u(y)` is integrable for every `x`. -/
+theorem integrable_kernel_mul [OpensMeasurableSpace M]
+    {K : C^∞⟮I.prod J, N × M; 𝓘(ℝ, ℂ), ℂ⟯} {u : M → ℂ} (hu : Continuous u)
+    (h : HasCompactSupport K ∨ HasCompactSupport u) (x : N) :
+    Integrable (fun y ↦ K (x, y) * u y) μ :=
+  ((K.contMDiff.continuous.comp (continuous_const.prodMk continuous_id)).mul
+    hu).integrable_of_hasCompactSupport
+      (h.elim (fun hK ↦ (hK.comp_prodMk_right x).mul_right) (·.mul_left))
 
 /-- **A smooth kernel is determined by its pairings.** Two smooth kernels `K₁` and `K₂` on `N × M`
 with `∫ K₁(x, y) u(y) dμ(y) = ∫ K₂(x, y) u(y) dμ(y)` for every compactly supported smooth function

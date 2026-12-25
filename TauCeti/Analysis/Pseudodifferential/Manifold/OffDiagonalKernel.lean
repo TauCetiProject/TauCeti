@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Kernel
 import TauCeti.Geometry.Manifold.ContMDiffMap.FundamentalLemma
+import TauCeti.Geometry.Manifold.ContMDiffMap.Support
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
@@ -42,7 +43,7 @@ of charts, and we show:
   (`ContMDiffMap.continuous_of_forall_continuous_integral_mul`);
 * **the integral operator of a smooth kernel depends continuously on the kernel**, for kernels
   supported in a fixed compact set, with values in the operators of every order. This is the closed
-  graph theorem in the other direction.
+  graph theorem in the other direction, and only needs the density of `μ` to be smooth.
 
 Now let `A` be a set of charts whose sources cover `M`. For cutoffs `φ`, `ψ` in any chart of the
 maximal atlas, take functions `ρᵢ` with `∑ᵢ ρᵢ = 1` on the support of `φ`, each a cutoff in a chart
@@ -100,25 +101,13 @@ namespace classicalPseudodifferentialOperators
 variable {n : ℕ} {m : ℝ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SigmaCompactSpace M] [MeasurableSpace M]
   [BorelSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
-  (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SigmaCompactSpace M] in
-/-- The product `y ↦ K(x, y) u(y)` of a smooth kernel and a smooth function, one of which has
-compact support, is integrable. -/
-private theorem integrable_kernel_mul
-    {K : C^∞⟮𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n), M × M; 𝓘(ℝ, ℂ), ℂ⟯}
-    {u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (h : HasCompactSupport K ∨ HasCompactSupport u) (x : M) :
-    Integrable (fun y ↦ K (x, y) * u y) μ :=
-  ((K.contMDiff.continuous.comp (continuous_const.prodMk continuous_id)).mul
-    u.contMDiff.continuous).integrable_of_hasCompactSupport
-      (h.elim (fun hK ↦ (hK.comp_prodMk_right x).mul_right) (·.mul_left))
 
 /-! ### Smooth kernels of off-diagonal pieces -/
 
 section Kernel
 
-variable [NeZero n] {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
+variable (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) [NeZero n]
+  {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
   (hg : HasCompactSupport g) (hfg : Disjoint (tsupport f) (tsupport g))
 
 omit [SigmaCompactSpace M] in
@@ -162,7 +151,8 @@ def offDiagonalKernel :
     have h (R : classicalPseudodifferentialOperators (n := n) (M := M) m) :=
       (exists_forall_mul_apply_mul_eq_integral hμ hf hg hfg R).choose_spec u x
     simp only [ContMDiffMap.coe_add, Pi.add_apply, add_mul]
-    rw [integral_add (integrable_kernel_mul (.inr hu) x) (integrable_kernel_mul (.inr hu) x),
+    rw [integral_add (ContMDiffMap.integrable_kernel_mul u.contMDiff.continuous (.inr hu) x)
+        (ContMDiffMap.integrable_kernel_mul u.contMDiff.continuous (.inr hu) x),
       ← h, ← h, ← h]
     simp [mul_add]
   map_smul' c P := kernel_eq_of_forall_integral_mul_eq hμ fun u _ x ↦ by
@@ -242,10 +232,8 @@ theorem continuous_offDiagonalKernel :
   -- quantization of a chart compression symbol of `P`.
   obtain ⟨ι, _, e, he, φ, ψ, hsplit⟩ :=
     exists_forall_mulLeft_comp_comp_mulLeft_eq_of_hasCompactSupport hf hg
-  choose φ₁ hφ₁ _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (φ i).hasCompactSupport.isCompact (φ i).tsupport_subset
-  choose ψ₁ hψ₁ _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (ψ i).hasCompactSupport.isCompact (ψ i).tsupport_subset
+  choose φ₁ ψ₁ hQ using fun i ↦
+    (e i).exists_forall_chartQuantization_chartCompressionSymbol_eq (m := m) (he i) (φ i) (ψ i)
   let Q (i : ι) := (e i).chartQuantizationCLM (m := m) (he i) (φ₁ i) (ψ₁ i)
   have h (P : classicalPseudodifferentialOperators (n := n) (M := M) m) :
       offDiagonalKernel m hμ hf hg hfg P = ∑ i, offDiagonalKernel m hμ hf hg hfg
@@ -253,10 +241,7 @@ theorem continuous_offDiagonalKernel :
     rw [← map_sum]
     refine (offDiagonalKernel_eq_iff hμ hf hg hfg).2 fun u _ x ↦ ?_
     rw [← mul_apply_mul_eq_integral_offDiagonalKernel, Submodule.coe_sum]
-    simp only [Q, OpenPartialHomeomorph.coe_chartQuantizationCLM_apply]
-    simp only [(e _).chartQuantization_eq_mulLeft_comp_comp_mulLeft (he _)
-      ((e _).quantizeSchwartzValue_chartCompressionSymbol (he _) (φ _) (ψ _) P)
-      (fun y hy ↦ (hφ₁ _).self_of_nhdsSet y hy) (fun y hy ↦ (hψ₁ _).self_of_nhdsSet y hy)]
+    simp only [Q, OpenPartialHomeomorph.coe_chartQuantizationCLM_apply, hQ]
     simpa [Finset.mul_sum, -mul_eq_mul_left_iff] using congrArg (fun T ↦ T u x) (hsplit P.val)
   refine Continuous.congr ?_ fun P ↦ (h P).symm
   -- The kernel of a chart quantization is continuous in the symbol, by automatic continuity.
@@ -272,12 +257,22 @@ theorem continuous_offDiagonalKernel :
 
 end Kernel
 
-/-! ### Operators with smooth kernels -/
+/-! ### Operators with smooth kernels
+
+As in `TauCeti.smoothKernelOperator_mem_smoothingPseudodifferentialOperators`, the density of the
+measure only has to be smooth here, not positive. -/
+
+section SmoothKernelOperator
+
+variable (hμ : ∀ e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M,
+  ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧
+    ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
+      ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
 
 variable (m) in
 /-- **Operators with smooth kernels, continuously in the kernel.** Let `μ` be a measure with a
-smooth positive density and `χ` a smooth function on `M × M` with compact support. The integral
-operators with the kernels `χ k` form a continuous linear map
+smooth density in every chart of the maximal atlas and `χ` a smooth function on `M × M` with compact
+support. The integral operators with the kernels `χ k` form a continuous linear map
 `k ↦ (u ↦ ∫ χ(·, y) k(·, y) u(y) dμ(y))` from the smooth kernels `k`, with the `C^∞` topology, to
 the classical pseudodifferential operators of every order `m`. -/
 def smoothKernelOperatorCLM
@@ -293,13 +288,13 @@ def smoothKernelOperatorCLM
       classicalPseudodifferentialOperators (n := n) (M := M) m :=
     { toFun k := ⟨smoothKernelOperator μ (χ * k).contMDiff (hc k),
         smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m
-          (smoothKernelOperator_mem_smoothingPseudodifferentialOperators
-            (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) _ _)⟩
+          (smoothKernelOperator_mem_smoothingPseudodifferentialOperators hμ _ _)⟩
       map_add' k l := Subtype.ext <| LinearMap.ext fun u ↦ ContMDiffMap.ext fun x ↦ by
         simp only [Submodule.coe_add, LinearMap.add_apply, ContMDiffMap.coe_add, Pi.add_apply,
           smoothKernelOperator_apply]
-        rw [← integral_add (integrable_kernel_mul (.inl (hc k)) x)
-          (integrable_kernel_mul (.inl (hc l)) x)]
+        rw [← integral_add
+          (ContMDiffMap.integrable_kernel_mul u.contMDiff.continuous (.inl (hc k)) x)
+          (ContMDiffMap.integrable_kernel_mul u.contMDiff.continuous (.inl (hc l)) x)]
         simp only [ContMDiffMap.coe_mul, ContMDiffMap.coe_add, Pi.mul_apply, Pi.add_apply, mul_add,
           add_mul]
       map_smul' c k := Subtype.ext <| LinearMap.ext fun u ↦ ContMDiffMap.ext fun x ↦ by
@@ -335,18 +330,18 @@ theorem smoothKernelOperatorCLM_apply
     (smoothKernelOperatorCLM m hμ hχ k).val u x = ∫ y, χ (x, y) * k (x, y) * u y ∂μ :=
   smoothKernelOperator_apply μ _ _ u x
 
-/-- **Smooth kernel operators depend continuously on the kernel.** Let `K(y)` be a family of smooth
-kernels on `M × M` with supports in a fixed compact set, continuous in the `C^∞` topology. Then the
-integral operators of the kernels `K(y)` form a continuous family of classical pseudodifferential
-operators of every order `m`. -/
+/-- **Smooth kernel operators depend continuously on the kernel.** Let `μ` be a measure with a
+smooth density in every chart of the maximal atlas and `K(y)` a family of smooth kernels on `M × M`
+with supports in a fixed compact set, continuous in the `C^∞` topology. Then the integral operators
+of the kernels `K(y)` form a continuous family of classical pseudodifferential operators of every
+order `m`. -/
 theorem continuous_smoothKernelOperator {X : Type*} [TopologicalSpace X]
     {K : X → C^∞⟮𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n), M × M; 𝓘(ℝ, ℂ), ℂ⟯}
     (hK : Continuous K) {C : Set (M × M)} (hC : IsCompact C) (hKC : ∀ y, tsupport (K y) ⊆ C) :
     Continuous fun y ↦ (⟨smoothKernelOperator μ (K y).contMDiff
       (.of_support_subset_isCompact hC ((subset_tsupport _).trans (hKC y))),
       smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m
-        (smoothKernelOperator_mem_smoothingPseudodifferentialOperators
-          (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) _ _)⟩ :
+        (smoothKernelOperator_mem_smoothingPseudodifferentialOperators hμ _ _)⟩ :
         classicalPseudodifferentialOperators (n := n) (M := M) m) := by
   -- For a cutoff `χ = 1` on `C`, the kernels are `K(y) = χ K(y)`.
   obtain ⟨χ, hχc, hχ⟩ := hC.exists_contMDiffMap_one_nhds_hasCompactSupport
@@ -354,41 +349,19 @@ theorem continuous_smoothKernelOperator {X : Type*} [TopologicalSpace X]
   refine ((smoothKernelOperatorCLM m hμ
     (ContMDiffMap.hasCompactSupport_ofReal.2 hχc)).continuous.comp hK).congr fun y ↦
       Subtype.ext <| LinearMap.ext fun u ↦ ContMDiffMap.ext fun x ↦ ?_
-  have hχK (p : M × M) : ContMDiffMap.ofReal χ p * K y p = K y p := by
-    by_cases hp : p ∈ tsupport (K y)
-    · simp [hχ.self_of_nhdsSet p (hKC y hp)]
-    · simp [image_eq_zero_of_notMem_tsupport hp]
+  have hχK (p : M × M) : ContMDiffMap.ofReal χ p * K y p = K y p :=
+    DFunLike.congr_fun (ContMDiffMap.ofReal_mul_eq_self_of_eqOn_one (g := K y) fun q hq ↦
+      hχ.self_of_nhdsSet q (hKC y (subset_tsupport _ hq))) p
   refine (smoothKernelOperatorCLM_apply hμ _ (K y) u x).trans
     (Eq.trans ?_ (smoothKernelOperator_apply μ _ _ u x).symm)
   simp only [hχK]
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SigmaCompactSpace M] [MeasurableSpace M]
-  [BorelSpace M] in
-/-- If the chart compression symbols of `P(y)` by cutoffs `φ` and `ψ` are a continuous family, then
-so are the operators `φ P(y) ψ`. -/
-private theorem continuous_mulLeft_comp_comp_mulLeft_complexCutoffPullback {X : Type*}
-    [TopologicalSpace X] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    {P : X → classicalPseudodifferentialOperators (n := n) (M := M) m}
-    (hP : Continuous fun y ↦ e.chartCompressionSymbol he φ ψ (P y)) :
-    Continuous fun y ↦ (⟨_, mulLeft_comp_mem_classicalPseudodifferentialOperators
-      (comp_mulLeft_mem_classicalPseudodifferentialOperators (P y).property
-        (e.complexCutoffPullback he ψ 1)) (e.complexCutoffPullback he φ 1)⟩ :
-        classicalPseudodifferentialOperators (n := n) (M := M) m) := by
-  obtain ⟨φ₁, hφ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
-    φ.hasCompactSupport.isCompact φ.tsupport_subset
-  obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
-    ψ.hasCompactSupport.isCompact ψ.tsupport_subset
-  exact ((e.chartQuantizationCLM he φ₁ ψ₁).continuous.comp hP).congr fun y ↦ Subtype.ext <|
-    (e.coe_chartQuantizationCLM_apply he φ₁ ψ₁ _).trans <|
-      e.chartQuantization_eq_mulLeft_comp_comp_mulLeft he
-        (e.quantizeSchwartzValue_chartCompressionSymbol he φ ψ (P y))
-        (fun z hz ↦ hφ₁.self_of_nhdsSet z hz) fun z hz ↦ hψ₁.self_of_nhdsSet z hz
+end SmoothKernelOperator
 
 /-- If the off-diagonal kernels of `f P(y) g` are a continuous family, then so are the operators
 `f P(y) g`. -/
-private theorem continuous_mulLeft_comp_comp_mulLeft_of_continuous_offDiagonalKernel [NeZero n]
+private theorem continuous_mulLeft_comp_comp_mulLeft_of_continuous_offDiagonalKernel
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) [NeZero n]
     {X : Type*} [TopologicalSpace X] {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
     (hf : HasCompactSupport f) (hg : HasCompactSupport g)
     (hfg : Disjoint (tsupport f) (tsupport g))
@@ -397,7 +370,8 @@ private theorem continuous_mulLeft_comp_comp_mulLeft_of_continuous_offDiagonalKe
     Continuous fun y ↦ (⟨_, mulLeft_comp_mem_classicalPseudodifferentialOperators
       (comp_mulLeft_mem_classicalPseudodifferentialOperators (P y).property g) f⟩ :
         classicalPseudodifferentialOperators (n := n) (M := M) m) :=
-  (continuous_smoothKernelOperator hμ hP (hf.isCompact.prod hg.isCompact) fun y ↦
+  (continuous_smoothKernelOperator (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hP
+    (hf.isCompact.prod hg.isCompact) fun y ↦
     tsupport_offDiagonalKernel_subset hμ hf hg hfg (P y)).congr fun y ↦ Subtype.ext <|
       LinearMap.ext fun u ↦ ContMDiffMap.ext fun x ↦
         (smoothKernelOperator_apply μ _ _ u x).trans <|
@@ -426,11 +400,8 @@ private theorem chartCompressionSymbol_sum_mulLeft_comp_comp_mulLeft
   by_cases hφx : φ x = 0
   · simp [hφx]
   set v := e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤))
-  have hθv : θ * v = v := by
-    ext z
-    by_cases hz : z ∈ tsupport v
-    · simp [hθ z (e.tsupport_complexCutoffPullback_subset he ψ _ hz)]
-    · simp [image_eq_zero_of_notMem_tsupport hz]
+  have hθv : θ * v = v := ContMDiffMap.mul_eq_right_of_eqOn_one fun z hz ↦
+    hθ z (e.tsupport_complexCutoffPullback_subset he ψ _ (subset_tsupport _ hz))
   -- `ρᵢ P (χᵢ v) + ρᵢ P ((1 - χᵢ) θ v) = ρᵢ P v`, and the `ρᵢ` add up to `1` at `e⁻¹ x`.
   have hsplit (a : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (z : M) :
       P.val (a * v) z + P.val ((1 - a) * v) z = P.val v z := by
@@ -445,7 +416,8 @@ private theorem chartCompressionSymbol_sum_mulLeft_comp_comp_mulLeft
 
 section Atlas
 
-variable [NeZero n] {A : Set (OpenPartialHomeomorph M (CoordinateSpace n))}
+variable (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) [NeZero n]
+  {A : Set (OpenPartialHomeomorph M (CoordinateSpace n))}
   (hA : A ⊆ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
 
 include hμ in
@@ -493,7 +465,7 @@ theorem continuous_iff_atlas_offDiagonalKernel (hAM : ∀ x : M, ∃ e ∈ A, x 
     (f := ρ i) (g := σ i) (OpenPartialHomeomorph.hasCompactSupport_complexCutoffPullback _ _ _)
     (by rw [ContMDiffMap.coe_mul]; exact (ContMDiffMap.hasCompactSupport_ofReal.2 hθc).mul_left)
     (((c (p i)).disjoint_tsupport_complexCutoffPullback_one_sub (hcM i) (hχ i)).mono_right
-      (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_left)) (hker _ _ _ _ _)
+      ContMDiffMap.tsupport_mul_subset_left) (hker _ _ _ _ _)
   -- The compression of `P` by `φ` and `ψ` is that of `∑ᵢ (ρᵢ P χᵢ + ρᵢ P (1 - χᵢ) θ)`.
   refine ((continuous_chartCompressionSymbol he φ ψ).comp
     (continuous_finsetSum Finset.univ fun i _ ↦ (hdiag i).add (hoff i))).congr fun y ↦

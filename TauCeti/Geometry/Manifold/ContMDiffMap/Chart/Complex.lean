@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CLMApply
 
 /-!
@@ -42,8 +43,8 @@ theorem continuousSMul_complex_manifoldWeakWhitney :
       (continuous_clmApplyLinearMap (I := I) (M := M) (n := n)
         (const (ContinuousLinearMap.mul ℝ ℂ Complex.I))).congr fun f ↦ by
           ext x
-          rw [clmApplyLinearMap_apply, complex_smul_apply]
-          rfl
+          rw [clmApplyLinearMap_apply, const_apply, ContinuousLinearMap.mul_apply',
+            complex_smul_apply]
     have h (p : ℂ × C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
         p.1 • p.2 = p.1.re • p.2 + p.1.im • (Complex.I • p.2) := by
       ext x

@@ -69,6 +69,12 @@ continuous family of operators `P y = Q(s y) + P₀ - Q(s y₀)` starting at any
 * `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_continuous_apply`: the
   automatic continuity of linear maps from Fréchet spaces.
 * `OpenPartialHomeomorph.chartQuantizationCLM`: the chart quantization as a continuous linear map.
+* `OpenPartialHomeomorph.exists_forall_chartQuantization_chartCompressionSymbol_eq`: the operators
+  `φ P ψ`, for cutoffs `φ` and `ψ` in a chart, are chart quantizations of the chart compression
+  symbols of `P`, localized by the same two cutoffs for every `P`.
+* `continuous_mulLeft_comp_comp_mulLeft_complexCutoffPullback` (in the namespace
+  `TauCeti.classicalPseudodifferentialOperators`): `φ P(y) ψ` is a continuous family when the
+  chart compression symbols of `P(y)` by `φ` and `ψ` are.
 * `TauCeti.classicalPseudodifferentialOperators.continuous_apply_of_hasCompactSupport`: the values
   `(P u)(x)` on compactly supported functions `u` depend continuously on the operator `P`.
 * `TauCeti.classicalPseudodifferentialOperators.continuous_mulLeft_comp`,
@@ -362,6 +368,50 @@ theorem OpenPartialHomeomorph.coe_chartQuantizationCLM_apply
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) = e.chartQuantization he φ ψ a :=
   (rfl)
 
+/-- **Every localized piece of an operator is a chart quantization.** For cutoffs `φ` and `ψ` in a
+chart `e` there are cutoffs `φ₁` and `ψ₁` such that for every classical pseudodifferential operator
+`P` of order `m`, the operator `φ P ψ` is the chart quantization, localized by `φ₁` and `ψ₁`, of the
+symbol of the compression of `P` by `φ` and `ψ`. -/
+theorem OpenPartialHomeomorph.exists_forall_chartQuantization_chartCompressionSymbol_eq
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    ∃ φ₁ ψ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ),
+      ∀ P : classicalPseudodifferentialOperators (n := n) (M := M) m,
+        e.chartQuantization he φ₁ ψ₁ (e.chartCompressionSymbol he φ ψ P) =
+          LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ P.val ∘ₗ
+            LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1) := by
+  -- Take `φ₁` and `ψ₁` equal to `1` near the supports of `φ` and `ψ`.
+  obtain ⟨φ₁, hφ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) φ.hasCompactSupport.isCompact φ.tsupport_subset
+  obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) ψ.hasCompactSupport.isCompact ψ.tsupport_subset
+  exact ⟨φ₁, ψ₁, fun P ↦ e.chartQuantization_eq_mulLeft_comp_comp_mulLeft he
+    (e.quantizeSchwartzValue_chartCompressionSymbol he φ ψ P)
+    (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) fun y hy ↦ hψ₁.self_of_nhdsSet y hy⟩
+
+namespace TauCeti.classicalPseudodifferentialOperators
+
+/-- **Localized pieces depend continuously on their symbols.** If the chart compression symbols of
+the operators `P(y)` by cutoffs `φ` and `ψ` in a chart are a continuous family, then so are the
+operators `φ P(y) ψ`. -/
+theorem continuous_mulLeft_comp_comp_mulLeft_complexCutoffPullback
+    {X : Type*} [TopologicalSpace X] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    {P : X → classicalPseudodifferentialOperators (n := n) (M := M) m}
+    (hP : Continuous fun y ↦ e.chartCompressionSymbol he φ ψ (P y)) :
+    Continuous fun y ↦ (⟨_, mulLeft_comp_mem_classicalPseudodifferentialOperators
+      (comp_mulLeft_mem_classicalPseudodifferentialOperators (P y).property
+        (e.complexCutoffPullback he ψ 1)) (e.complexCutoffPullback he φ 1)⟩ :
+        classicalPseudodifferentialOperators (n := n) (M := M) m) := by
+  obtain ⟨φ₁, ψ₁, h⟩ :=
+    e.exists_forall_chartQuantization_chartCompressionSymbol_eq (m := m) he φ ψ
+  exact ((e.chartQuantizationCLM he φ₁ ψ₁).continuous.comp hP).congr fun y ↦ Subtype.ext <|
+    (e.coe_chartQuantizationCLM_apply he φ₁ ψ₁ _).trans (h (P y))
+
+end TauCeti.classicalPseudodifferentialOperators
+
 /-- **Patched quantizations depend continuously on the symbols.** If the classical symbols `aᵢ(y)`
 of order `m` depend continuously on `y`, for every `i`, then so does their patched quantization
 `∑ᵢ (φᵢ · Op(aᵢ(y)) (ψᵢ · (· ∘ eᵢ⁻¹))) ∘ eᵢ`, a properly supported operator on a manifold which need
@@ -409,20 +459,16 @@ theorem continuous_apply_of_hasCompactSupport
   have hgu : ContMDiffMap.ofReal g * u = u := ContMDiffMap.ofReal_mul_eq_self_of_eqOn_one
     fun y hy ↦ hg.self_of_nhdsSet y (subset_tsupport _ hy)
   have hfx : f x = 1 := hf.self_of_nhdsSet x rfl
-  choose φ₁ hφ₁ _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (φ i).hasCompactSupport.isCompact (φ i).tsupport_subset
-  choose ψ₁ hψ₁ _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (ψ i).hasCompactSupport.isCompact (ψ i).tsupport_subset
   -- Each piece is the quantization of a chart symbol of `P`.
+  choose φ₁ ψ₁ hQ using fun i ↦
+    (e i).exists_forall_chartQuantization_chartCompressionSymbol_eq (m := m) (he i) (φ i) (ψ i)
   have h (P : classicalPseudodifferentialOperators (n := n) (M := M) m) :
       P.val u x = ∑ i, (e i).chartQuantization (he i) (φ₁ i) (ψ₁ i)
         ((e i).chartCompressionSymbol (he i) (φ i) (ψ i) P) u x := by
     have hP := congrArg (fun T ↦ T u x) (hsplit P.val)
     simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
       ContMDiffMap.ofReal_apply, hfx, Complex.ofReal_one, one_mul, hgu] at hP
-    simp only [(e _).chartQuantization_eq_mulLeft_comp_comp_mulLeft (he _)
-      ((e _).quantizeSchwartzValue_chartCompressionSymbol (he _) (φ _) (ψ _) P)
-      (fun y hy ↦ (hφ₁ _).self_of_nhdsSet y hy) (fun y hy ↦ (hψ₁ _).self_of_nhdsSet y hy)]
+    simp only [hQ]
     rw [hP, LinearMap.sum_apply, ContMDiffMap.coe_sum, Finset.sum_apply]
   simp only [h]
   exact continuous_finsetSum _ fun i _ ↦
