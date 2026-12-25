@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Prod.CompactSupport
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.Algebra.Support
@@ -129,13 +130,11 @@ a finite-dimensional real normed space, is at most
 theorem integral_norm_le [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
     (h : IsNormalizedBump φ N x₀ R) (μ : Measure V) [μ.IsAddHaarMeasure] :
     ∫ x, ‖φ x‖ ∂μ ≤ μ.real (ball (0 : V) 1) * R ^ Module.finrank ℝ V := by
-  have hR := h.radius_pos.le
-  have hle := h.eLpNorm_le μ (p := 1)
-  rw [eLpNorm_one_eq_lintegral_eNorm φ.continuous.aestronglyMeasurable, ENNReal.toReal_one,
-    div_one, ENNReal.rpow_one] at hle
-  rw [integral_norm_eq_lintegral_eNorm φ.continuous.aestronglyMeasurable]
-  refine (ENNReal.toReal_mono (by finiteness) hle).trans_eq ?_
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hR _), measureReal_def]
+  refine (integral_norm_le_of_forall_compl_eq_zero (s := closedBall x₀ R) measure_closedBall_lt_top
+    (fun x _ ↦ h.norm_le_one x) fun x hx ↦ image_eq_zero_of_notMem_tsupport fun hx' ↦
+      hx (ball_subset_closedBall (h.tsupport_subset hx'))).trans_eq ?_
+  rw [Measure.addHaar_real_closedBall μ x₀ h.radius_pos.le]
+  ring
 
 /-- **Hölder estimate for normalized bumps.** A normalized bump `φ` of order `N ≥ 1` of scale `R`
 satisfies `‖φ u - φ v‖ ≤ 2 * (dist u v / R) ^ α` for every `α ∈ [0, 1]`. -/
@@ -149,8 +148,7 @@ theorem norm_sub_le_rpow (h : IsNormalizedBump φ N x₀ R) (hN : 1 ≤ N) {α :
         (mem_univ v) (mem_univ u)
     have ht0 : 0 ≤ dist u v / R := by positivity
     calc ‖φ u - φ v‖ ≤ dist u v / R := hle.trans_eq (by rw [dist_eq_norm]; ring)
-      _ ≤ (dist u v / R) ^ α := by
-          simpa using Real.rpow_le_rpow_of_exponent_ge' ht0 ht hα₀ hα₁
+      _ ≤ (dist u v / R) ^ α := Real.self_le_rpow_of_le_one ht0 ht hα₁
       _ ≤ 2 * (dist u v / R) ^ α := le_mul_of_one_le_left (by positivity) one_le_two
   · calc ‖φ u - φ v‖ ≤ 1 + 1 := norm_sub_le_of_le (h.norm_le_one u) (h.norm_le_one v)
       _ = 2 * 1 := by norm_num
@@ -500,21 +498,6 @@ theorem pairingOne_add [SFinite μ]
   simp only [Pi.add_apply]
   ring
 
-/-- `TauCeti.pairingOne` of a difference of two forms with their kernels is the difference, if both
-tails are integrable on the product. `TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives
-sufficient conditions. -/
-theorem pairingOne_sub [SFinite μ]
-    (h₁ : Integrable (fun p : V × V ↦ (K₁ p.1 p.2 - K₁ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ))
-    (h₂ : Integrable (fun p : V × V ↦ (K₂ p.1 p.2 - K₂ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ)) :
-    pairingOne (B₁ - B₂) (K₁ - K₂) μ x₀ η g =
-      pairingOne B₁ K₁ μ x₀ η g - pairingOne B₂ K₂ μ x₀ η g := by
-  rw [pairingOne_def, pairingOne_def, pairingOne_def, add_sub_add_comm,
-    ← integral_integral_sub h₁ h₂, LinearMap.sub_apply, LinearMap.sub_apply]
-  congr 1
-  refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
-  simp only [Pi.sub_apply]
-  ring
-
 /-- `TauCeti.pairingOne` is additive in `g`, for a fixed centre and cutoff, if both tails are
 integrable on the product. `TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives sufficient
 conditions. -/
@@ -527,20 +510,6 @@ theorem pairingOne_add_right [SFinite μ]
   congr 1
   refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
   simp only [add_apply]
-  ring
-
-/-- `TauCeti.pairingOne` of a difference `g₁ - g₂` is the difference, for a fixed centre and cutoff,
-if both tails are integrable on the product.
-`TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives sufficient conditions. -/
-theorem pairingOne_sub_right [SFinite μ]
-    (h₁ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₁ p.1) (μ.prod μ))
-    (h₂ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₂ p.1) (μ.prod μ)) :
-    pairingOne B K μ x₀ η (g₁ - g₂) = pairingOne B K μ x₀ η g₁ - pairingOne B K μ x₀ η g₂ := by
-  rw [pairingOne_def, pairingOne_def, pairingOne_def, add_sub_add_comm,
-    ← integral_integral_sub h₁ h₂, map_sub]
-  congr 1
-  refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
-  simp only [sub_apply]
   ring
 
 /-- Scaling the form and its kernel scales `TauCeti.pairingOne`. -/
@@ -581,6 +550,31 @@ theorem pairingOne_smul_right (c : ℂ) :
 theorem pairingOne_neg_right : pairingOne B K μ x₀ η (-g) = -pairingOne B K μ x₀ η g := by
   simpa only [neg_one_smul ℂ g, neg_one_mul] using
     pairingOne_smul_right (B := B) (K := K) (μ := μ) (x₀ := x₀) (η := η) (g := g) (-1)
+
+/-- `TauCeti.pairingOne` of a difference of two forms with their kernels is the difference, if both
+tails are integrable on the product. `TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives
+sufficient conditions. -/
+theorem pairingOne_sub [SFinite μ]
+    (h₁ : Integrable (fun p : V × V ↦ (K₁ p.1 p.2 - K₁ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ))
+    (h₂ : Integrable (fun p : V × V ↦ (K₂ p.1 p.2 - K₂ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ)) :
+    pairingOne (B₁ - B₂) (K₁ - K₂) μ x₀ η g =
+      pairingOne B₁ K₁ μ x₀ η g - pairingOne B₂ K₂ μ x₀ η g := by
+  have h₂' : Integrable (fun p : V × V ↦
+      ((-K₂) p.1 p.2 - (-K₂) x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ) :=
+    h₂.neg.congr (ae_of_all _ fun p ↦ by simp only [Pi.neg_apply]; ring)
+  rw [sub_eq_add_neg B₁, sub_eq_add_neg K₁, pairingOne_add h₁ h₂', pairingOne_neg, ← sub_eq_add_neg]
+
+/-- `TauCeti.pairingOne` of a difference `g₁ - g₂` is the difference, for a fixed centre and cutoff,
+if both tails are integrable on the product.
+`TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives sufficient conditions. -/
+theorem pairingOne_sub_right [SFinite μ]
+    (h₁ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₁ p.1) (μ.prod μ))
+    (h₂ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₂ p.1) (μ.prod μ)) :
+    pairingOne B K μ x₀ η (g₁ - g₂) = pairingOne B K μ x₀ η g₁ - pairingOne B K μ x₀ η g₂ := by
+  have h₂' : Integrable (fun p : V × V ↦
+      (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * (-g₂) p.1) (μ.prod μ) :=
+    h₂.neg.congr (ae_of_all _ fun p ↦ by simp only [Pi.neg_apply, neg_apply, mul_neg])
+  rw [sub_eq_add_neg g₁, pairingOne_add_right h₁ h₂', pairingOne_neg_right, ← sub_eq_add_neg]
 
 end Algebra
 

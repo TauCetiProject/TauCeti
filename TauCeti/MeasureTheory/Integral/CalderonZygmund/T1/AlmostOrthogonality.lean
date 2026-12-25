@@ -296,8 +296,8 @@ theorem exists_norm_apply_sub_mul_pairingOne_le {α δ : ℝ} (hα₀ : 0 ≤ α
       (φ.hasCompactSupport_cutoffAt y hs.ne') hχ hg.tsupport_subset hg0,
     hB.apply_eq_add_mul_pairingOne_add_integral hK (hμ y) hf.hasCompactSupport hχ
       hg.tsupport_subset hg0 hθ, add_right_comm, add_sub_cancel_right]
-  have hsα : s / r ≤ (s / r) ^ α := by
-    simpa using Real.rpow_le_rpow_of_exponent_ge' (by positivity) ((div_le_one hr).2 hsr) hα₀ hα₁
+  have hsα : s / r ≤ (s / r) ^ α :=
+    Real.self_le_rpow_of_le_one (by positivity) ((div_le_one hr).2 hsr) hα₁
   have hW0 := hW.nonneg
   calc _ ≤ D₁ * C_W * s ^ n * (s / r) ^ α + D₂ * C_K * s ^ n * (s / r) ^ α :=
         norm_add_le_of_le (hloc.trans (by gcongr)) htail
