@@ -112,7 +112,8 @@ Initial summands can be dropped from a coproduct. Restricting a colimit cofan to
 outside of which every summand is initial gives a colimit cofan
 (`Cofan.isColimitRestrictOfIsInitial`). In particular the coproduct of `X ∘ f`, for an injective
 `f`, is that of `X` when the summands outside the range of `f` are initial
-(`Sigma.compIsoOfInjectiveOfIsInitial`).
+(`Sigma.compIsoOfInjectiveOfIsInitial`). Dually, the product of `X ∘ f` is that of `X` when the
+factors outside the range of `f` are terminal (`Pi.compIsoOfInjectiveOfIsTerminal`).
 
 A morphism `Sigma.desc F` out of a coproduct is an isomorphism exactly when the morphism out of
 the coproduct of the family reindexed along an equivalence of index types is
@@ -635,6 +636,52 @@ theorem isIso_desc_comp_equiv_iff {C : Type*} [Category* C] {β γ : Type*} (e :
   rw [← reindex_hom_comp_desc, isIso_comp_left_iff]
 
 end CategoryTheory.Limits.Sigma
+
+namespace CategoryTheory.Limits.Pi
+
+section Injective
+
+variable {C : Type*} [Category* C] {α β : Type*} (X : α → C) {f : β → α}
+  (hf : Function.Injective f) [HasProduct X] [HasProduct (X ∘ f)]
+  (ht : ∀ a, a ∉ Set.range f → IsTerminal (X a))
+
+include hf ht in
+private theorem isIso_map'_of_injective_of_isTerminal :
+    IsIso (Pi.map' f fun b ↦ 𝟙 (X (f b)) : ∏ᶜ X ⟶ ∏ᶜ (X ∘ f)) := by
+  rw [isIso_iff_yoneda_map_bijective]
+  refine fun T ↦ ⟨fun u v huv ↦ Pi.hom_ext _ _ fun a ↦ ?_, fun g ↦ ?_⟩
+  · by_cases ha : a ∈ Set.range f
+    · obtain ⟨b, rfl⟩ := ha
+      simpa using congr($huv ≫ Pi.π (X ∘ f) b)
+    · exact (ht a ha).hom_ext _ _
+  · have h (a : α) : ∃ t : T ⟶ X a, ∀ (b : β) (hb : f b = a),
+        g ≫ Pi.π (X ∘ f) b ≫ eqToHom (congrArg X hb) = t := by
+      by_cases ha : a ∈ Set.range f
+      · obtain ⟨b, rfl⟩ := ha
+        exact ⟨g ≫ Pi.π (X ∘ f) b, fun c hc ↦ by obtain rfl := hf hc; simp⟩
+      · exact ⟨(ht a ha).from T, fun b hb ↦ (ha ⟨b, hb⟩).elim⟩
+    choose t ht using h
+    exact ⟨Pi.lift t, Pi.hom_ext _ _ fun b ↦ by simp [← ht (f b) b rfl]⟩
+
+/-- Extending a family along an injective map by terminal objects does not change its product. This
+is the dual of `CategoryTheory.Limits.Sigma.compIsoOfInjectiveOfIsInitial`. -/
+noncomputable def compIsoOfInjectiveOfIsTerminal : ∏ᶜ X ≅ ∏ᶜ (X ∘ f) :=
+  haveI := isIso_map'_of_injective_of_isTerminal X hf ht
+  asIso (Pi.map' f fun b ↦ 𝟙 (X (f b)))
+
+@[reassoc (attr := simp)]
+lemma compIsoOfInjectiveOfIsTerminal_hom_π (b : β) :
+    (compIsoOfInjectiveOfIsTerminal X hf ht).hom ≫ Pi.π (X ∘ f) b = Pi.π X (f b) := by
+  simp [compIsoOfInjectiveOfIsTerminal]
+
+@[reassoc (attr := simp)]
+lemma compIsoOfInjectiveOfIsTerminal_inv_π (b : β) :
+    (compIsoOfInjectiveOfIsTerminal X hf ht).inv ≫ Pi.π X (f b) = Pi.π (X ∘ f) b := by
+  rw [Iso.inv_comp_eq, compIsoOfInjectiveOfIsTerminal_hom_π]
+
+end Injective
+
+end CategoryTheory.Limits.Pi
 
 namespace CategoryTheory.Limits.IsColimit
 
