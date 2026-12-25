@@ -40,10 +40,10 @@ times a nontrivial power of `p`, and one otherwise.
 
 So `Φ_m` and `Φ_n` are coprime in `R[X]` exactly when the adjacency index is a unit of `R`
 (`TauCeti.isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex`), for orders that are not both zero.
-The ideal `(Φ_m, Φ_n)` always contains the adjacency index
-(`TauCeti.natCast_cycloAdjIndex_mem_span_cyclotomic`).
 As the adjacency index of distinct orders divides their product, this is the case for distinct
 orders that are units of `R` (`TauCeti.isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit`).
+For all orders, the ideal `(Φ_m, Φ_n)` contains the adjacency index
+(`TauCeti.natCast_cycloAdjIndex_mem_span_cyclotomic`).
 These ideal computations are what relate adjacency of orders to the comparison of the
 cyclotomic completions `R[q]^{m, n}` and `R[q]^{n}`.
 

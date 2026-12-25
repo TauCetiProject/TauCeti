@@ -32,7 +32,7 @@ object `M` of `D(R[X])` along `X ^ m - 1` by its derived completions along produ
   (`TauCeti.isZero_derivedCompletionAt_cyclotomic_obj_derivedCompletionAt_cyclotomic_obj`).
   For distinct orders the index is `1` unless one is the other times a power of a prime `p`. On
   derived `p`-complete objects, the completions along `Φ_{p ^ a * n}` and `Φ_{p ^ b * n}` agree
-  (`TauCeti.existsUnique_derivedCompletionAt_cyclotomic_prime_pow_mul_iso`).
+  (`TauCeti.derivedCompletionAtCyclotomicPrimePowMulIso`).
 
 When all overlaps vanish, the derived completion along `X ^ m - 1` is a direct sum.
 
@@ -197,20 +197,47 @@ theorem derivedCompleteAt_powers_cyclotomic_prime_pow_mul_iff (n a b : ℕ) :
         (Ideal.subset_span (by simp)) a (b := b) (Ideal.subset_span (by simp)))
   exact ⟨key b a, key a b⟩
 
-/-- **Adjacent cyclotomic completions agree on `p`-complete objects.** For a derived `p`-complete
-`M`, there is a unique isomorphism between the derived completions of `M` along `Φ_{p ^ a * n}` and
-along `Φ_{p ^ b * n}` compatible with the maps from `M`. -/
-theorem existsUnique_derivedCompletionAt_cyclotomic_prime_pow_mul_iso (n a b : ℕ) :
-    ∃! i : (derivedCompletionAt (powers (cyclotomic (p ^ a * n) R))).obj M ≅
-        (derivedCompletionAt (powers (cyclotomic (p ^ b * n) R))).obj M,
-      (derivedCompletionAtUnit (powers (cyclotomic (p ^ a * n) R))).app M ≫ i.hom =
-        (derivedCompletionAtUnit (powers (cyclotomic (p ^ b * n) R))).app M := by
-  have key (a b : ℕ) : derivedCompleteAt (powers (cyclotomic (p ^ b * n) R))
+/-- The derived completion along `Φ_{p ^ a * n}` of a derived `p`-complete object is derived
+complete along `Φ_{p ^ b * n}`. -/
+theorem derivedCompleteAt_powers_cyclotomic_derivedCompletionAt_obj (n a b : ℕ) :
+    derivedCompleteAt (powers (cyclotomic (p ^ b * n) R))
       ((derivedCompletionAt (powers (cyclotomic (p ^ a * n) R))).obj M) :=
-    (derivedCompleteAt_powers_cyclotomic_prime_pow_mul_iff hp
-      (derivedCompleteAt_derivedCompletionAt_obj_of_derivedCompleteAt _ _ hM) n b a).2
-        (derivedCompleteAt_derivedCompletionAt_obj _ M)
-  exact existsUnique_derivedCompletionAt_iso (key a b) (key b a)
+  (derivedCompleteAt_powers_cyclotomic_prime_pow_mul_iff hp
+    (derivedCompleteAt_derivedCompletionAt_obj_of_derivedCompleteAt _ _ hM) n b a).2
+      (derivedCompleteAt_derivedCompletionAt_obj _ M)
+
+omit hp hM in
+/-- **Adjacent cyclotomic completions agree on `p`-complete objects.** For a derived `p`-complete
+`M`, this is the isomorphism between the derived completions of `M` along `Φ_{p ^ a * n}` and along
+`Φ_{p ^ b * n}`. By `TauCeti.derivedCompletionAt_hom_ext`, it is the only one compatible with the
+maps from `M`
+(`TauCeti.derivedCompletionAtUnit_app_comp_derivedCompletionAtCyclotomicPrimePowMulIso_hom`). -/
+def derivedCompletionAtCyclotomicPrimePowMulIso (n a b : ℕ) :
+    (derivedCompletionAt (powers (cyclotomic (p ^ a * n) R))).obj M ≅
+      (derivedCompletionAt (powers (cyclotomic (p ^ b * n) R))).obj M :=
+  derivedCompletionAtObjIso
+    (derivedCompleteAt_powers_cyclotomic_derivedCompletionAt_obj hp hM n a b)
+    (derivedCompleteAt_powers_cyclotomic_derivedCompletionAt_obj hp hM n b a)
+
+/-- The comparison of the completions along `Φ_{p ^ a * n}` and `Φ_{p ^ b * n}` sends the unit of
+the first to the unit of the second. -/
+@[reassoc (attr := simp)]
+theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtCyclotomicPrimePowMulIso_hom
+    (n a b : ℕ) : (derivedCompletionAtUnit (powers (cyclotomic (p ^ a * n) R))).app M ≫
+        (derivedCompletionAtCyclotomicPrimePowMulIso hp hM n a b).hom =
+      (derivedCompletionAtUnit (powers (cyclotomic (p ^ b * n) R))).app M := by
+  rw [derivedCompletionAtCyclotomicPrimePowMulIso,
+    derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_hom]
+
+/-- The inverse of the comparison of the completions along `Φ_{p ^ a * n}` and `Φ_{p ^ b * n}` sends
+the unit of the second to the unit of the first. -/
+@[reassoc (attr := simp)]
+theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtCyclotomicPrimePowMulIso_inv
+    (n a b : ℕ) : (derivedCompletionAtUnit (powers (cyclotomic (p ^ b * n) R))).app M ≫
+        (derivedCompletionAtCyclotomicPrimePowMulIso hp hM n a b).inv =
+      (derivedCompletionAtUnit (powers (cyclotomic (p ^ a * n) R))).app M := by
+  rw [derivedCompletionAtCyclotomicPrimePowMulIso,
+    derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_inv]
 
 /-- **Finite cyclotomic descent for `p`-complete objects.** Let `n` be prime to `p`, and let
 `i ≤ a`. The derived completion of a derived `p`-complete object along `X ^ (p ^ a * n) - 1` is the
@@ -238,7 +265,7 @@ theorem isIso_biproduct_lift_derivedCompletionAtMap_cyclotomic_prime_pow_mul_app
     have hcop := coprime_cycloAdjIndex_prime_pow_mul hp
       (fun h ↦ hpn (h.trans (Nat.dvd_of_mem_divisors c.property)))
       (fun h ↦ hpn (h.trans (Nat.dvd_of_mem_divisors b.property)))
-      (Subtype.coe_injective.ne hbc.symm) i
+      (Subtype.coe_injective.ne hbc.symm) i i
     refine hM.isIso_smul_id_of_isCoprime ?_
     rintro _ ⟨k, rfl⟩
     simpa using ((Nat.isCoprime_iff_coprime.2 hcop).map (Int.castRingHom R[X])).pow_left (m := k)

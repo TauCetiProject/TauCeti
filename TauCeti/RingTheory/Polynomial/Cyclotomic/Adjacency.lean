@@ -64,7 +64,7 @@ to Habiro's restriction theorem.
   of the order one and `n` is `0`, the prime `p`, or `1`, as `n` is one, a power of `p`, or neither;
   two coprime orders other than one have adjacency index one.
 * `TauCeti.coprime_cycloAdjIndex_prime_pow_mul`: for distinct `m` and `n` prime to `p`, the
-  adjacency index of `p ^ i * m` and `p ^ i * n` is prime to `p`.
+  adjacency index of `p ^ i * m` and `p ^ j * n` is prime to `p`.
 * `TauCeti.cycloAdjIndex_dvd_mul`: the adjacency index of two distinct orders divides their
   product.
 * `TauCeti.exists_prime_subset_range_mul_pow`: a set of orders of which no two have adjacency
@@ -228,20 +228,21 @@ theorem cycloAdjIndex_eq_zero_or_eq_one_or_prime (m n : ℕ) :
   · exact .inr <| .inl hc
 
 /-- If `m` and `n` are distinct and prime to `p`, then the adjacency index of `p ^ i * m` and
-`p ^ i * n` is prime to `p`: these orders do not differ by a power of `p`. -/
+`p ^ j * n` is prime to `p`: these orders do not differ by a power of `p`. -/
 theorem coprime_cycloAdjIndex_prime_pow_mul {p : ℕ} (hp : p.Prime) {m n : ℕ} (hm : ¬p ∣ m)
-    (hn : ¬p ∣ n) (hmn : m ≠ n) (i : ℕ) :
-    p.Coprime (cycloAdjIndex (p ^ i * m) (p ^ i * n)) := by
-  have hi {a b : ℕ} (h : p ^ i * a = p ^ i * b) : a = b :=
-    Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos i) h
-  rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime (p ^ i * m) (p ^ i * n) with h | h | h
-  · exact absurd (hi (cycloAdjIndex_eq_zero_iff.1 h)) hmn
+    (hn : ¬p ∣ n) (hmn : m ≠ n) (i j : ℕ) :
+    p.Coprime (cycloAdjIndex (p ^ i * m) (p ^ j * n)) := by
+  -- The parts prime to `p` of two equal orders agree.
+  have key {a b : ℕ} (h : p ^ a * m = p ^ b * n) : m = n := Nat.dvd_antisymm
+    (((hp.coprime_iff_not_dvd.2 hm).symm.pow_right b).dvd_of_dvd_mul_left (h ▸ dvd_mul_left m _))
+    (((hp.coprime_iff_not_dvd.2 hn).symm.pow_right a).dvd_of_dvd_mul_left (h ▸ dvd_mul_left n _))
+  rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime (p ^ i * m) (p ^ j * n) with h | h | h
+  · exact absurd (key (cycloAdjIndex_eq_zero_iff.1 h)) hmn
   · simp [h]
-  · refine (Nat.coprime_primes hp h).2 fun hpq ↦ ?_
-    obtain ⟨-, k, hk, h' | h'⟩ := (cycloAdjIndex_eq_iff_of_prime hp).1 hpq.symm <;>
-      rw [mul_assoc] at h'
-    · exact hm (hi h' ▸ (dvd_pow_self p hk.ne').mul_left n)
-    · exact hn (hi h' ▸ (dvd_pow_self p hk.ne').mul_left m)
+  · refine (Nat.coprime_primes hp h).2 fun hpq ↦ hmn ?_
+    obtain ⟨-, k, -, h' | h'⟩ := (cycloAdjIndex_eq_iff_of_prime hp).1 hpq.symm <;>
+      rw [mul_right_comm, ← pow_add] at h'
+    exacts [key h', (key h'.symm)]
 
 /-- The adjacency index of the order one and `n`: zero for `n = 1`, the prime `p` when `n` is a
 positive power of `p`, and one otherwise. -/

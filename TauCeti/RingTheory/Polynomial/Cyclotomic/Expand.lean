@@ -27,8 +27,9 @@ the `φ(p ^ a)`-th power of that of order `m`, over every ring
 (`TauCeti.C_dvd_cyclotomic_prime_pow_mul_sub_pow`; Habiro, Lemma 4.1). Hence the cyclotomic
 polynomials of two orders with the same `p'`-part lie in each other's radical modulo `p`
 (`TauCeti.cyclotomic_prime_pow_mul_mem_radical`,
-`TauCeti.cyclotomic_prime_pow_mul_mem_radical_of_mem`). So the product of the `Φ_{p ^ i * d}` over
-the divisors `d` of `n` lies in the radical of `(p, X ^ (p ^ a * n) - 1)`, for every `i`
+`TauCeti.cyclotomic_prime_pow_mul_mem_radical_of_mem`). So, for `n ≠ 0` and every `i`, the product
+of the `Φ_{p ^ i * d}` over the divisors `d` of `n` lies in the radical of
+`(p, X ^ (p ^ a * n) - 1)`
 (`TauCeti.prod_cyclotomic_prime_pow_mul_mem_radical`).
 
 The derivative estimate is the cyclotomic part of the different estimate

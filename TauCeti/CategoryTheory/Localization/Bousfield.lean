@@ -58,6 +58,8 @@ they are local for.
   localization.
 * `CategoryTheory.ObjectProperty.isLocal_iff_isIso_comp_ι_map`: the morphisms inverted by the
   reflection are the local ones.
+* `CategoryTheory.ObjectProperty.isoOfIsLocal`: two local morphisms with the same source, to objects
+  satisfying the property, have isomorphic targets.
 * `CategoryTheory.ObjectProperty.isLocal_biproduct_π`: the projection of a biproduct to one summand
   is local if the other summands are left orthogonal.
 * `CategoryTheory.Adjunction.isLocal_map`: left adjoints preserve local morphisms.
@@ -139,6 +141,40 @@ theorem existsUnique_natIso_of_isLocal (hL : ∀ X, P (L.obj X)) {η' : F ⟶ G}
       (by rw [reassoc_of% hψ, hφ]) (Category.comp_id η')
 
 end NatTrans
+
+section Iso
+
+variable {P : ObjectProperty C} {X Y Y' : C} {f : X ⟶ Y} {f' : X ⟶ Y'} (hf : P.isLocal f)
+  (hf' : P.isLocal f') (hY : P Y) (hY' : P Y')
+
+/-- **Uniqueness of the target of a local morphism.** Two `P`-local morphisms `f : X ⟶ Y` and
+`f' : X ⟶ Y'` to objects satisfying `P` have isomorphic targets. The isomorphism is compatible with
+`f` and `f'` (`CategoryTheory.ObjectProperty.comp_isoOfIsLocal_hom`), and it is the only one, since
+`f` is `P`-local. -/
+noncomputable def isoOfIsLocal : Y ≅ Y' where
+  hom := (hf.homEquiv Y' hY').symm f'
+  inv := (hf'.homEquiv Y hY).symm f
+  hom_inv_id := (hf.homEquiv Y hY).injective (by
+    simp only [isLocal.homEquiv_apply, Category.comp_id]
+    rw [← Category.assoc, ← hf.homEquiv_apply Y' hY', Equiv.apply_symm_apply,
+      ← hf'.homEquiv_apply Y hY, Equiv.apply_symm_apply])
+  inv_hom_id := (hf'.homEquiv Y' hY').injective (by
+    simp only [isLocal.homEquiv_apply, Category.comp_id]
+    rw [← Category.assoc, ← hf'.homEquiv_apply Y hY, Equiv.apply_symm_apply,
+      ← hf.homEquiv_apply Y' hY', Equiv.apply_symm_apply])
+
+/-- The isomorphism between the targets of two local morphisms sends the first to the second. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsLocal_hom : f ≫ (isoOfIsLocal hf hf' hY hY').hom = f' :=
+  (hf.homEquiv Y' hY').apply_symm_apply f'
+
+/-- The inverse of the isomorphism between the targets of two local morphisms sends the second to
+the first. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsLocal_inv : f' ≫ (isoOfIsLocal hf hf' hY hY').inv = f :=
+  (hf'.homEquiv Y hY).apply_symm_apply f
+
+end Iso
 
 /-- The projection of a biproduct to the summand `X j` is `P`-local if the other summands have no
 nonzero morphisms to objects satisfying `P`. -/

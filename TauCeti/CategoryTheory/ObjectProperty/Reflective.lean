@@ -339,26 +339,21 @@ end Restrict
 variable {C : Type*} [Category* C] {P : ObjectProperty C} {L : C ⥤ P.FullSubcategory} {X Y : C}
 
 /-- **Recognizing a reflection.** A `P`-local morphism `f : X ⟶ Y` to an object `Y` satisfying `P`
-identifies the reflection of `X` with `Y`: the factorization of `f` through the unit is a `P`-local
-morphism between objects satisfying `P`, hence an isomorphism. -/
+identifies the reflection of `X` with `Y`: the unit is another such morphism
+(`CategoryTheory.ObjectProperty.isoOfIsLocal`). -/
 noncomputable def isoOfIsLocal (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
     P.ι.obj (L.obj X) ≅ Y :=
-  have hunit : P.isLocal (adj.unit.app X) :=
-    fun _ hZ ↦ ObjectProperty.bijective_unit_app_comp adj X hZ
-  have : IsIso ((hunit.homEquiv Y hY).symm f) :=
-    (P.isLocal_iff_isIso _ (L.obj X).property hY).1 <| P.isLocal.of_precomp _ _ hunit <| by
-      rwa [← ObjectProperty.isLocal.homEquiv_apply hunit Y hY, Equiv.apply_symm_apply]
-  asIso ((hunit.homEquiv Y hY).symm f)
+  ObjectProperty.isoOfIsLocal (fun _ hZ ↦ ObjectProperty.bijective_unit_app_comp adj X hZ) hf
+    (L.obj X).property hY
 
 /-- The identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends the unit to
 `f`. -/
 @[reassoc (attr := simp)]
 theorem unit_app_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
     adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f := by
-  rw [isoOfIsLocal, asIso_hom]
-  -- `hunit` is the locality of the unit, proved in the definition of `isoOfIsLocal`.
-  generalize_proofs hunit
-  rw [← hunit.homEquiv_apply Y hY, Equiv.apply_symm_apply]
+  rw [isoOfIsLocal]
+  -- Not a rewrite: the source of the unit is stated as `(𝟭 C).obj X`, which is `X` by definition.
+  exact ObjectProperty.comp_isoOfIsLocal_hom _ hf _ hY
 
 /-- The inverse of the identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends
 `f` to the unit. -/

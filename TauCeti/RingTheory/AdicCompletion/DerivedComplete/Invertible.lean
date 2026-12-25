@@ -47,8 +47,6 @@ combination `a s + b t` does (`TauCeti.derivedCompleteAt.isIso_smul_id_of_forall
   `TauCeti.derivedCompleteAt.isIso_smul_id_of_isCoprime`,
   `TauCeti.derivedCompleteAt.isIso_smul_id_of_mem_span_pair`: scalars that act invertibly on
   derived complete objects.
-* `TauCeti.isIso_smul_id_derivedCompletionAt_obj`: a scalar acting invertibly on `M` acts
-  invertibly on its derived completions.
 * `TauCeti.isZero_derivedCompletionAt_obj_derivedCompletionAt_obj_of_mem_span_pair`: a vanishing
   criterion for iterated derived completions.
 -/
@@ -95,12 +93,15 @@ theorem leftOrthogonal_derivedCompleteAt_iff :
     let F := ModuleCat.restrictScalars.{u} (algebraMap A (Localization S))
     let e' := (F.mapDerivedCategoryFactors.app _).symm ≪≫
       F.mapDerivedCategory.mapIso (Q.objObjPreimageIso Y) ≪≫ e
-    refine (derivedCompleteAt S).leftOrthogonal.prop_of_iso e' fun N φ hN ↦
-      hN.hom_eq_zero_of_bijective_smul (fun n s hs ↦ ?_) φ
     -- `s` acts on a restricted module by its image in `S⁻¹A`.
-    exact show Function.Bijective fun x : (Q.objPreimage Y).X n ↦
-        algebraMap A (Localization S) s • x from
-      (IsLocalization.map_units (Localization S) ⟨s, hs⟩).smul_bijective
+    have hF (Z : ModuleCat.{u} (Localization S)) {s : A} (hs : s ∈ S) :
+        Function.Bijective fun z : F.obj Z ↦ s • z := by
+      simp only [F, ModuleCat.restrictScalars.smul_def]
+      exact (IsLocalization.map_units (Localization S) ⟨s, hs⟩).smul_bijective
+    -- The terms of the restricted complex are the restricted terms
+    -- (`Functor.mapHomologicalComplex_obj_X`, which holds by definition).
+    exact (derivedCompleteAt S).leftOrthogonal.prop_of_iso e' fun N φ hN ↦
+      hN.hom_eq_zero_of_bijective_smul (fun n _ hs ↦ hF ((Q.objPreimage Y).X n) hs) φ
 
 /-- An object `M` of `D(A)` has no nonzero map to an object that is derived complete at the powers
 of `f` if and only if `f` acts invertibly on `M`. -/
@@ -153,11 +154,6 @@ theorem isLocal_derivedCompleteAt_sup_iff {T : Submonoid A} {f : M ⟶ N} :
       (derivedCompleteAt S).isLocal f ∧ (derivedCompleteAt T).isLocal f := by
   rw [sup_eq_iSup, isLocal_derivedCompleteAt_iSup_iff, Bool.forall_bool, and_comm]
   simp only [Bool.cond_true, Bool.cond_false]
-
-/-- A scalar that acts invertibly on `M` acts invertibly on the derived completion of `M`. -/
-theorem isIso_smul_id_derivedCompletionAt_obj {a : A} (_ : IsIso (a • 𝟙 M)) :
-    IsIso (a • 𝟙 ((derivedCompletionAt S).obj M)) :=
-  (derivedCompletionAt S).isIso_smul_id_obj a M
 
 /-- Let `N` be derived complete at `S`. If for every `s ∈ S` some combination `a s + b t` acts
 invertibly on `N`, then `t` acts invertibly on `N`. -/
@@ -220,6 +216,6 @@ theorem isZero_derivedCompletionAt_obj_derivedCompletionAt_obj_of_mem_span_pair 
     IsZero ((derivedCompletionAt (.powers g)).obj ((derivedCompletionAt (.powers f)).obj M)) := by
   rw [isZero_derivedCompletionAt_obj_iff, leftOrthogonal_derivedCompleteAt_powers_iff]
   exact (derivedCompleteAt_derivedCompletionAt_obj _ M).isIso_smul_id_of_mem_span_pair hc
-    (isIso_smul_id_derivedCompletionAt_obj h)
+    ((derivedCompletionAt _).isIso_smul_id_obj c M)
 
 end TauCeti
