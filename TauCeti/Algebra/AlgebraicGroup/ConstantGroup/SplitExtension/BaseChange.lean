@@ -37,11 +37,11 @@ open TensorProduct WithConv TauCeti.Comodule
 
 namespace TauCeti.ConstantGroup
 
-variable {R C G Γ : Type*} [CommSemiring R] [Semiring C] [CommMonoid G] [Monoid Γ]
+variable {R C G Γ : Type*} [CommSemiring R] [CommSemiring C] [CommMonoid G] [Monoid Γ]
   (A : Type*) [CommSemiring A] [Algebra R A]
 
 /-- The base change of a split extension of `Γ` by `D(G)` is a split extension of `Γ` by `D(G)`. -/
-theorem IsSplitExtension.monoidAlgebraBaseChange [Bialgebra R C] {f : C →ₐc[R] MonoidAlgebra R G}
+theorem IsSplitExtension.monoidAlgebraBaseChange [HopfAlgebra R C] {f : C →ₐc[R] MonoidAlgebra R G}
     {s : Γ →* WithConv (C →ₐ[R] R)} [Finite Γ] [MulAction Γ G]
     (h : IsSplitExtension f s (.ofMulAction R Γ G)) :
     IsSplitExtension (f.monoidAlgebraBaseChange A) ((AlgHom.pointsBaseChange A).comp s)

@@ -6,20 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.Algebra.Coalgebra.Convolution
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
 
 /-!
 # Restriction of a function to a translate of a subgroup
 
-Let `N` and `L` be affine monoid schemes over `R` with coordinate rings `D` and `C`, let
-`f : C → D` be the restriction of functions along a homomorphism `N → L`, and let `g` be an
+Let `N → L` be a homomorphism from an affine monoid scheme to an affine group scheme over `R`, with
+coordinate rings `D` and `C`, let `f : C → D` be the restriction of functions, and let `g` be an
 `R`-point of `L`. This file defines the restrictions of a function `x` on `L` along the two maps
-`n ↦ n * g` and `n ↦ g * n` from `N` to `L`. The ring `C` is not assumed to be commutative.
-
-For `N = L` and `f` the identity these are the translations of functions on `L`, which are treated
-for affine groups in `TauCeti.Algebra.AlgebraicGroup.Hopf.Translation` and
-`TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation`.
+`n ↦ n * g` and `n ↦ g * n` from `N` to `L`. They are the compositions of `f` with the translations
+`TauCeti.HopfAlgebra.rightTranslationAlgHom` and `TauCeti.HopfAlgebra.leftTranslationAlgEquiv`.
 
 ## Main definitions
 
@@ -38,102 +35,92 @@ for affine groups in `TauCeti.Algebra.AlgebraicGroup.Hopf.Translation` and
 
 public section
 
-open Coalgebra TensorProduct WithConv
+open Coalgebra TensorProduct WithConv TauCeti.HopfAlgebra
 
 namespace BialgHom
 
 section Definitions
 
-variable {R C D : Type*} [CommSemiring R] [Semiring C] [Bialgebra R C] [CommSemiring D]
+variable {R C D : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [CommSemiring D]
   [Bialgebra R D] (f : C →ₐc[R] D) (g : WithConv (C →ₐ[R] R))
 
 /-- The function `n ↦ x (n * g)` on `N`, for a function `x` on `L` and a point `g` of `L`. Here
 `f : C → D` is the restriction of functions along a homomorphism `N → L`. -/
 noncomputable def restrictMulRight : C →ₐ[R] D :=
-  (toConv (f : C →ₐ[R] D) * AlgHom.mapValue (Algebra.ofId R D) g).ofConv
+  (f : C →ₐ[R] D).comp (rightTranslationAlgHom g)
 
 /-- The function `n ↦ x (g * n)` on `N`, for a function `x` on `L` and a point `g` of `L`. Here
 `f : C → D` is the restriction of functions along a homomorphism `N → L`. -/
 noncomputable def restrictMulLeft : C →ₐ[R] D :=
-  (AlgHom.mapValue (Algebra.ofId R D) g * toConv (f : C →ₐ[R] D)).ofConv
+  (f : C →ₐ[R] D).comp (leftTranslationAlgEquiv g).toAlgHom
+
+/-- `n ↦ x (n * g)` is the restriction to `N` of the right translate of `x` by `g`. -/
+theorem restrictMulRight_apply (x : C) :
+    restrictMulRight f g x = f (rightTranslationAlgHom g x) :=
+  (rfl)
+
+/-- `n ↦ x (g * n)` is the restriction to `N` of the left translate of `x` by `g`. -/
+theorem restrictMulLeft_apply (x : C) :
+    restrictMulLeft f g x = f (leftTranslationAlgEquiv g x) :=
+  (rfl)
 
 /-- As a `D`-valued point of `L`, `restrictMulRight f g` is the product of the point given by
 `N → L` and the constant point `g`. -/
 theorem toConv_restrictMulRight :
     toConv (restrictMulRight f g) =
-      toConv (f : C →ₐ[R] D) * AlgHom.mapValue (Algebra.ofId R D) g := by
-  rw [restrictMulRight, toConv_ofConv]
+      toConv (f : C →ₐ[R] D) * AlgHom.mapValue (Algebra.ofId R D) g :=
+  TauCeti.HopfAlgebra.comp_rightTranslationAlgHom (toConv (f : C →ₐ[R] D)) g
 
 /-- As a `D`-valued point of `L`, `restrictMulLeft f g` is the product of the constant point `g` and
 the point given by `N → L`. -/
 theorem toConv_restrictMulLeft :
     toConv (restrictMulLeft f g) =
-      AlgHom.mapValue (Algebra.ofId R D) g * toConv (f : C →ₐ[R] D) := by
-  rw [restrictMulLeft, toConv_ofConv]
-
-/-- `n ↦ x (n * g)` is the restriction to `N` of the contraction of `comul x` with `g` on the right.
--/
-theorem toLinearMap_restrictMulRight :
-    (restrictMulRight f g).toLinearMap =
-      (f : C →ₐ[R] D).toLinearMap ∘ₗ LinearMap.tensorComponent g.ofConv.toLinearMap ∘ₗ comul := by
-  have h : (Algebra.TensorProduct.lift (f : C →ₐ[R] D) ((Algebra.ofId R D).comp g.ofConv)
-      fun _ _ ↦ .all _ _).toLinearMap =
-      (f : C →ₐ[R] D).toLinearMap ∘ₗ LinearMap.tensorComponent g.ofConv.toLinearMap := by
-    ext a b
-    simp [Algebra.ofId_apply, Algebra.smul_def, mul_comm, AlgHomClass.commutes]
-  ext x
-  rw [restrictMulRight, AlgHom.mapValue_apply]
-  exact (AlgHom.convMul_apply _ _ x).trans (LinearMap.congr_fun h (comul x))
-
-/-- `n ↦ x (g * n)` is the restriction to `N` of the contraction of `comul x` with `g` on the left.
--/
-theorem toLinearMap_restrictMulLeft :
-    (restrictMulLeft f g).toLinearMap =
-      (f : C →ₐ[R] D).toLinearMap ∘ₗ (TensorProduct.lid R C).toLinearMap ∘ₗ
-        g.ofConv.toLinearMap.rTensor C ∘ₗ comul := by
-  have h : (Algebra.TensorProduct.lift ((Algebra.ofId R D).comp g.ofConv) (f : C →ₐ[R] D)
-      fun _ _ ↦ .all _ _).toLinearMap =
-      (f : C →ₐ[R] D).toLinearMap ∘ₗ (TensorProduct.lid R C).toLinearMap ∘ₗ
-        g.ofConv.toLinearMap.rTensor C := by
-    ext a b
-    simp [Algebra.ofId_apply, Algebra.smul_def, AlgHomClass.commutes]
-  ext x
-  rw [restrictMulLeft, AlgHom.mapValue_apply]
-  exact (AlgHom.convMul_apply _ _ x).trans (LinearMap.congr_fun h (comul x))
+      AlgHom.mapValue (Algebra.ofId R D) g * toConv (f : C →ₐ[R] D) :=
+  toConv_comp_leftTranslationAlgEquiv g (toConv (f : C →ₐ[R] D))
 
 /-- Translation by the identity does nothing. -/
 @[simp]
 theorem restrictMulRight_one : restrictMulRight f 1 = (f : C →ₐ[R] D) := by
-  rw [restrictMulRight, map_one, mul_one, ofConv_toConv]
+  ext x
+  simp [restrictMulRight_apply]
 
 /-- Translation by the identity does nothing. -/
 @[simp]
 theorem restrictMulLeft_one : restrictMulLeft f 1 = (f : C →ₐ[R] D) := by
-  rw [restrictMulLeft, map_one, one_mul, ofConv_toConv]
+  ext x
+  simp [restrictMulLeft_apply]
+
+/-- The identity `n * (g * h) = (n * g) * h`, applied to a function `x` on `L`. -/
+theorem restrictMulRight_mul_apply (h : WithConv (C →ₐ[R] R)) (x : C) :
+    restrictMulRight f (g * h) x = restrictMulRight f g (rightTranslationAlgHom h x) := by
+  rw [restrictMulRight_apply, restrictMulRight_apply, map_mul, AlgHom.mul_apply]
+
+/-- The identity `(g * h) * n = g * (h * n)`, applied to a function `x` on `L`. -/
+theorem restrictMulLeft_mul_apply (h : WithConv (C →ₐ[R] R)) (x : C) :
+    restrictMulLeft f (g * h) x = restrictMulLeft f h (leftTranslationAlgEquiv g x) := by
+  rw [restrictMulLeft_apply, restrictMulLeft_apply, leftTranslationAlgEquiv_mul, AlgEquiv.mul_apply]
 
 /-- The value of `n ↦ x (n * g)` at the identity is `x g`. -/
 @[simp]
 theorem counit_restrictMulRight (x : C) :
     counit (R := R) (restrictMulRight f g x) = g.ofConv x := by
-  have h : AlgHom.mapValue (Bialgebra.counitAlgHom R D) (toConv (restrictMulRight f g)) = g := by
-    rw [toConv_restrictMulRight, map_mul, AlgHom.mapValue_mapValue_ofId]
-    simp [TauCeti.Bialgebra.toConv_counitAlgHom]
-  simpa using congr(($h).ofConv x)
+  rw [restrictMulRight_apply, CoalgHomClass.counit_comp_apply]
+  exact DFunLike.congr_fun (counitAlgHom_comp_rightTranslationAlgHom g) x
 
 /-- The value of `n ↦ x (g * n)` at the identity is `x g`. -/
 @[simp]
 theorem counit_restrictMulLeft (x : C) :
     counit (R := R) (restrictMulLeft f g x) = g.ofConv x := by
-  have h : AlgHom.mapValue (Bialgebra.counitAlgHom R D) (toConv (restrictMulLeft f g)) = g := by
-    rw [toConv_restrictMulLeft, map_mul, AlgHom.mapValue_mapValue_ofId]
-    simp [TauCeti.Bialgebra.toConv_counitAlgHom]
+  have h := toConv_comp_leftTranslationAlgEquiv g (1 : WithConv (C →ₐ[R] R))
+  rw [mul_one, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at h
+  rw [restrictMulLeft_apply, CoalgHomClass.counit_comp_apply]
   simpa using congr(($h).ofConv x)
 
 end Definitions
 
 section BaseChange
 
-variable {R C D A D' : Type*} [CommSemiring R] [Semiring C] [Bialgebra R C] [CommSemiring D]
+variable {R C D A D' : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [CommSemiring D]
   [Bialgebra R D] {f : C →ₐc[R] D} [CommSemiring A] [Algebra R A] [CommSemiring D']
   [Bialgebra A D']
 
@@ -143,12 +130,8 @@ theorem restrictMulRight_baseChange (e : A ⊗[R] D ≃ₐc[A] D') (g : WithConv
     restrictMulRight (e.toBialgHom.comp (Bialgebra.TensorProduct.map (BialgHom.id A A) f))
         (TauCeti.AlgHom.pointsBaseChange A g) (a ⊗ₜ x) =
       e (a ⊗ₜ restrictMulRight f g x) := by
-  rw [← AlgHom.toLinearMap_apply, ← AlgHom.toLinearMap_apply, toLinearMap_restrictMulRight,
-    toLinearMap_restrictMulRight]
-  simp only [LinearMap.comp_apply, TensorProduct.comul_tmul]
-  induction comul (R := R) x with
-  | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
-  | tmul y z => simp [mul_comm a, ← Algebra.smul_def, TensorProduct.smul_tmul']
+  rw [restrictMulRight_apply, restrictMulRight_apply, rightTranslationAlgHom_pointsBaseChange_tmul]
+  simp
 
 /-- Left translation by a point commutes with base change. -/
 theorem restrictMulLeft_baseChange (e : A ⊗[R] D ≃ₐc[A] D') (g : WithConv (C →ₐ[R] R)) (a : A)
@@ -156,12 +139,8 @@ theorem restrictMulLeft_baseChange (e : A ⊗[R] D ≃ₐc[A] D') (g : WithConv 
     restrictMulLeft (e.toBialgHom.comp (Bialgebra.TensorProduct.map (BialgHom.id A A) f))
         (TauCeti.AlgHom.pointsBaseChange A g) (a ⊗ₜ x) =
       e (a ⊗ₜ restrictMulLeft f g x) := by
-  rw [← AlgHom.toLinearMap_apply, ← AlgHom.toLinearMap_apply, toLinearMap_restrictMulLeft,
-    toLinearMap_restrictMulLeft]
-  simp only [LinearMap.comp_apply, TensorProduct.comul_tmul]
-  induction comul (R := R) x with
-  | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
-  | tmul y z => simp
+  rw [restrictMulLeft_apply, restrictMulLeft_apply, leftTranslationAlgEquiv_pointsBaseChange_tmul]
+  simp
 
 end BaseChange
 

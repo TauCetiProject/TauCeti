@@ -63,7 +63,7 @@ namespace ConstantGroup
 
 section FreeOrbit
 
-variable {R C G Γ : Type*} [CommSemiring R] [Semiring C] [HopfAlgebra R C] [Monoid G] [Monoid Γ]
+variable {R C G Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [Monoid G] [Monoid Γ]
   {M N : Type*} [AddCommMonoid M] [Module R M] [Comodule R C M] [AddCommMonoid N] [Module R N]
   [Comodule R C N]
 
@@ -146,7 +146,7 @@ namespace IsSplitExtension
 
 section FreeOrbit
 
-variable {R C G Γ : Type*} [CommSemiring R] [Semiring C] [HopfAlgebra R C] [CommMonoid G]
+variable {R C G Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [CommMonoid G]
   [Monoid Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)}
   (h : IsSplitExtension f s (.ofMulAction R Γ G))
   {M N : Type*} [AddCommMonoid M] [Module R M] [Comodule R C M] [AddCommMonoid N] [Module R N]
@@ -202,7 +202,7 @@ end FreeOrbit
 
 section Average
 
-variable {R C G Γ : Type*} [CommSemiring R] [Semiring C] [HopfAlgebra R C] [CommMonoid G]
+variable {R C G Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [CommMonoid G]
   [Group Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)}
   (h : IsSplitExtension f s (.ofMulAction R Γ G))
   {M N : Type*} [AddCommMonoid M] [Module R M] [Comodule R C M] [AddCommMonoid N] [Module R N]
@@ -335,7 +335,7 @@ end Average
 
 section OrbitComodule
 
-variable {R C G Γ : Type*} [CommSemiring R] [Semiring C] [HopfAlgebra R C] [CommMonoid G]
+variable {R C G Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [CommMonoid G]
   [Group Γ] [Finite Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G}
   {s : Γ →* WithConv (C →ₐ[R] R)} (h : IsSplitExtension f s (.ofMulAction R Γ G))
   {M ι : Type*} [AddCommMonoid M] [Module R M] (b : Module.Basis (ι × Γ) R M) (wt : ι → G)

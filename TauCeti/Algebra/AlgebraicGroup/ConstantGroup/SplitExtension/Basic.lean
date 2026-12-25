@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.RestrictTranslation
 /-!
 # Split extensions of a finite group by an affine group
 
-Let `N` and `L` be affine monoid schemes over `R` with coordinate rings `D` and `C`, let
+Let `N` and `L` be affine group schemes over `R` with coordinate rings `D` and `C`, let
 `f : C → D` be the restriction of functions along a homomorphism `N → L`, and let `s : Γ → L(R)` be
 a homomorphism from a finite group. This file defines when these data present `L` as the semidirect
 product `N ⋊ Γ`: the map `N × Γ → L`, `(n, γ) ↦ n * γ`, is an isomorphism, and conjugation by `γ` on
@@ -53,7 +53,7 @@ bijection from the functions on `L` to the families of functions on `N` indexed 
 If `Γ` is a finite group, then this says that `L` is the semidirect product `N ⋊ Γ`, where `γ` acts
 on functions on `N` by `(ρ γ y) n = y (γ⁻¹ * n * γ)`. For an infinite `Γ` the families of functions
 on `N` are in general not the functions on `N × Γ`. -/
-structure IsSplitExtension {R C D Γ : Type*} [CommSemiring R] [Semiring C] [Bialgebra R C]
+structure IsSplitExtension {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
     [CommSemiring D] [Bialgebra R D] [Monoid Γ] (f : C →ₐc[R] D) (s : Γ →* WithConv (C →ₐ[R] R))
     (ρ : Representation R Γ D) : Prop where
   /-- A function `x` on `L` is the same as the family of the functions `n ↦ x (n * γ)` on `N`. For a
@@ -68,7 +68,7 @@ namespace IsSplitExtension
 
 section Basic
 
-variable {R C D Γ : Type*} [CommSemiring R] [Semiring C] [Bialgebra R C]
+variable {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
     [CommSemiring D] [Bialgebra R D] [Monoid Γ] {f : C →ₐc[R] D} {s : Γ →* WithConv (C →ₐ[R] R)}
     {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
 
@@ -90,7 +90,7 @@ end Basic
 
 section BaseChange
 
-variable {R C D Γ A D' : Type*} [CommSemiring R] [Semiring C] [Bialgebra R C]
+variable {R C D Γ A D' : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
     [CommSemiring D] [Bialgebra R D] [Monoid Γ] {f : C →ₐc[R] D} {s : Γ →* WithConv (C →ₐ[R] R)}
     {ρ : Representation R Γ D} [CommSemiring A] [Algebra R A] [CommSemiring D'] [Bialgebra A D']
 

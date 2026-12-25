@@ -70,7 +70,7 @@ namespace ConstantGroup
 
 section FGComoduleCat
 
-variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [HopfAlgebra R C] {G : Type w}
+variable {R : Type u} [CommSemiring R] {C : Type v} [CommSemiring C] [HopfAlgebra R C] {G : Type w}
   [Monoid G] {Γ : Type*} [Monoid Γ] {f : C →ₐc[R] MonoidAlgebra R G}
   {s : Γ →* WithConv (C →ₐ[R] R)}
 
@@ -123,7 +123,7 @@ namespace IsSplitExtension
 
 section Cover
 
-variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [HopfAlgebra R C] {G : Type w}
+variable {R : Type u} [CommSemiring R] {C : Type v} [CommSemiring C] [HopfAlgebra R C] {G : Type w}
   [CommMonoid G] {Γ : Type*} [Monoid Γ] [Finite Γ] [MulAction Γ G]
   {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)}
   (h : IsSplitExtension f s (.ofMulAction R Γ G))
@@ -167,7 +167,7 @@ end Cover
 
 section Retract
 
-variable {R : Type u} [CommRing R] {C : Type v} [Ring C] [HopfAlgebra R C] {G : Type w}
+variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] {G : Type w}
   [CommMonoid G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G}
   {s : Γ →* WithConv (C →ₐ[R] R)} (h : IsSplitExtension f s (.ofMulAction R Γ G))
 
@@ -213,7 +213,7 @@ end Retract
 
 section Resolution
 
-variable {R : Type u} [CommRing R] {C : Type v} [Ring C] [HopfAlgebra R C] {G : Type w}
+variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] {G : Type w}
   [CommGroup G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G}
   {s : Γ →* WithConv (C →ₐ[R] R)} (h : IsSplitExtension f s (.ofMulAction R Γ G))
 
@@ -256,6 +256,8 @@ theorem exists_isLeftResolution_tensorPowRetractHull (U : FGComoduleCat.{u, v, u
   refine ⟨E, ⟨(isProjective_iff E).mpr hE,
     (tensorPowRetractHull_iff U E).mpr ⟨Fin n, inferInstance, a,
       h.nonempty_retract_biproduct hb _ ha⟩, ?_⟩, p, hp⟩
+  -- The carrier of `(corestrict f.toCoalgHom).obj E` is by definition that of `E`, so that `b` is a
+  -- basis of it.
   refine Module.Basis.hasWeightsIn (V := (corestrict f.toCoalgHom).obj E) b
     (fun q ↦ (DiagonalizableGroup.weightSpace_eq_weightSpace_corestrict_obj E _ _).le
       (h.basis_mem_weightSpace hb q)) fun q ↦ ?_
@@ -267,7 +269,7 @@ end Resolution
 
 section Existence
 
-variable {R : Type u} [CommRing R] {C : Type v} [Ring C] [HopfAlgebra R C] {G : Type w}
+variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] {G : Type w}
   [CommGroup G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G}
   {s : Γ →* WithConv (C →ₐ[R] R)} (h : IsSplitExtension f s (.ofMulAction R Γ G))
 
@@ -302,6 +304,8 @@ theorem exists_forall_exists_isLeftResolution_tensorPowRetractHull [IsMulFG G] :
   refine ⟨U, (isProjective_iff U).mpr hU₀, fun A _ _ V hV ↦ ?_⟩
   have hU (i : Fin (n + 1)) : HasSplitOrbitWeight (f.monoidAlgebraBaseChange A)
       ((AlgHom.pointsBaseChange A).comp s) ((FGComoduleCat.baseChange R C A).obj U) (wt i) :=
+    -- The object `(FGComoduleCat.baseChange R C A).obj U` is by definition `A ⊗[R] U` with the
+    -- comodule structure `Comodule.baseChange A`.
     (hb.hasSplitOrbitWeight i).monoidAlgebraBaseChange A
   exact (h.monoidAlgebraBaseChange A).exists_isLeftResolution_tensorPowRetractHull
     ((FGComoduleCat.baseChange R C A).obj U) (S := Set.range wt)
