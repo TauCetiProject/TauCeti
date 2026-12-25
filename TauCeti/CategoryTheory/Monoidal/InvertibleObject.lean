@@ -362,10 +362,16 @@ theorem scalarRightHom_endTensorUnitMulEquiv_symm (X : C) [IsInvertible X] (f : 
     TauCeti.scalarRightHom X ((endTensorUnitMulEquiv X).symm f) = f := by
   rw [← endTensorUnitMulEquiv_apply, MulEquiv.apply_symm_apply]
 
+/-- The scalar given by the action of a scalar `r` on an invertible object is `r`. -/
+@[simp]
+theorem endTensorUnitMulEquiv_symm_scalarRightHom (X : C) [IsInvertible X] (r : End (𝟙_ C)) :
+    (endTensorUnitMulEquiv X).symm (TauCeti.scalarRightHom X r) = r := by
+  rw [← endTensorUnitMulEquiv_apply, MulEquiv.symm_apply_apply]
+
 /-- A scalar is determined by its action on an invertible object. -/
 theorem scalarRightHom_injective (X : C) [IsInvertible X] :
-    Function.Injective (TauCeti.scalarRightHom X) := fun r s h ↦
-  (endTensorUnitMulEquiv X).injective <| by simpa using h
+    Function.Injective (TauCeti.scalarRightHom X) :=
+  Function.LeftInverse.injective (endTensorUnitMulEquiv_symm_scalarRightHom X)
 
 /-! ### The self-braiding of an invertible object -/
 

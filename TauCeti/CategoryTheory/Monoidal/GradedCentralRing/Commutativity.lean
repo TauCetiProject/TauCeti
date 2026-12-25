@@ -136,7 +136,8 @@ theorem braidingSign_reverseBraiding (m n : M) :
     (letI := reverseBraiding C; braidingSign φ n m) = (braidingSign φ m n)⁻¹ := by
   symm
   ext1
-  rw [@eq_braidingSign_iff _ _ _ _ _ (reverseBraiding C) φ _ _ n m _ rfl (add_comm m n)]
+  refine (letI := reverseBraiding C
+    eq_braidingSign_iff φ (m := n) (n := m) rfl (add_comm m n) _).2 ?_
   simp +instances only [reverseBraiding, Iso.symm_hom]
   rw [Iso.inv_comp_eq, ← braiding_comp_discreteμ_comp_braidingSign φ (add_comm m n) rfl]
   simp only [Category.assoc, ← End.mul_asHom, ← map_mul, Units.inv_mul, map_one, End.one_asHom,
@@ -145,7 +146,7 @@ theorem braidingSign_reverseBraiding (m n : M) :
 /-- The sign is multiplicative in the second degree. -/
 theorem braidingSign_add_right (m n n' : M) :
     braidingSign φ m (n + n') = braidingSign φ m n * braidingSign φ m n' := by
-  have h := @braidingSign_add_left _ _ _ _ _ (reverseBraiding C) φ _ _ n' n m
+  have h := letI := reverseBraiding C; braidingSign_add_left φ n' n m
   rwa [braidingSign_reverseBraiding, braidingSign_reverseBraiding, braidingSign_reverseBraiding,
     ← mul_inv_rev, inv_inj, add_comm n' n] at h
 
