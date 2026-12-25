@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 import TauCeti.Geometry.Manifold.Measure.Chart.Subchart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Gram
 import TauCeti.Topology.FiberBundle.Trivialization
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 
 /-!

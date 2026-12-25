@@ -10,7 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Time orientations of a Lorentzian metric

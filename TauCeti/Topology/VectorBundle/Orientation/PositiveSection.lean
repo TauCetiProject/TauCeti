@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Convex.Orientation
 public import TauCeti.Topology.VectorBundle.Orientation.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.Cover
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Positive sections of oriented line bundles

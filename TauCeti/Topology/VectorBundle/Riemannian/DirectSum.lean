@@ -11,7 +11,7 @@ public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.VectorBundle.FiniteDimensional
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Orthogonal direct sums of Hermitian vector bundles

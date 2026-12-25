@@ -9,7 +9,7 @@ public import Mathlib.Topology.VectorBundle.FiniteDimensional
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.UnitaryCons
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Basic
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!

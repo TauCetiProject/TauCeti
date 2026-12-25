@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.VectorBundle.Basic
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 public import TauCeti.Topology.VectorBundle.Smul
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.ContinuousMap.CompactlySupported
