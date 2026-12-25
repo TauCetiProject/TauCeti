@@ -53,9 +53,9 @@ the principal weight is a constant multiple of `t ^ (γ - 1) |1 - t| ^ (δ - 1) 
 * `TauCeti.heun_sub_mul_integral_Icc`, `TauCeti.heun_sub_mul_integral_Icc_one_a`:
   `(q₁ - q₂) ∫ ρ f g = (α₁β₁ - α₂β₂) ∫ t ρ f g` on `[0, 1]` and on `[1, a]` for solutions analytic
   on the segment with the same `γ, δ, ε`.
-* `TauCeti.heun_sub_mul_integral_zero_one`, `TauCeti.heun_sub_mul_integral_one_a`: the same
-  relation on `[0, 1]` and on `[1, a]` for real parameters, with the weight
-  `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)`.
+* `TauCeti.heun_sub_mul_integral_rpow_abs_zero_one`,
+  `TauCeti.heun_sub_mul_integral_rpow_abs_one_a`: the same relation on `[0, 1]` and on `[1, a]`
+  for real parameters, with the weight `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)`.
 * `TauCeti.integral_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_mul_eq_zero`: solutions
   analytic on `[0, 1]` with distinct accessory parameters are orthogonal.
 * `TauCeti.IsHeunEigenvalue01.exists_isHeunSolutionOn_Ioo`: for `1 < ‖a‖`, a Heun function
@@ -173,15 +173,6 @@ theorem ofReal_image_Ioo_one_subset_compl {a : ℝ} :
   simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, not_or]
   exact ⟨by exact_mod_cast (zero_lt_one.trans ht.1).ne', by exact_mod_cast ht.1.ne',
     by exact_mod_cast ht.2.ne⟩
-
-/-- If `f` and `g` are analytic at every point of `s`, then `g f' - g' f` is continuous on `s`. -/
-private theorem continuousOn_wronskian_of_analyticAt {s : Set ℝ} {f g : ℂ → ℂ}
-    (hfa : ∀ t ∈ s, AnalyticAt ℂ f t) (hga : ∀ t ∈ s, AnalyticAt ℂ g t) :
-    ContinuousOn (fun t : ℝ ↦ g t * deriv f t - deriv g t * f t) s :=
-  ((continuousOn_comp_ofReal_of_analyticAt hga).mul
-      (continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hfa t ht).deriv)).sub
-    ((continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hga t ht).deriv).mul
-      (continuousOn_comp_ofReal_of_analyticAt hfa))
 
 /-- If `f` and `g` are analytic at every point of `s`, then `g D f - f D g` is continuous on `s`. -/
 private theorem continuousOn_heunOperator_wronskian_of_analyticAt {s : Set ℝ} {f g : ℂ → ℂ}
@@ -387,8 +378,9 @@ private theorem cpow_mul_cpow_mul_cpow_eq_mul_of_nonneg {a γ δ ε t : ℝ} (ht
 equations with parameters `(a, q₁; α₁, β₁, γ, δ)` and `(a, q₂; α₂, β₂, γ, δ)` sharing the fifth
 exponent `ε`. Then, with `ρ(t) = t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)`,
 `(q₁ - q₂) ∫₀¹ ρ f g = (α₁β₁ - α₂β₂) ∫₀¹ t ρ f g`. -/
-theorem heun_sub_mul_integral_zero_one {a γ δ ε : ℝ} (ha : a ∉ Icc (0 : ℝ) 1) (hγ : 0 < γ)
-    (hδ : 0 < δ) (hε₁ : heunEps α₁ β₁ γ δ = ε) (hε₂ : heunEps α₂ β₂ γ δ = ε) {f g : ℂ → ℂ}
+theorem heun_sub_mul_integral_rpow_abs_zero_one {a γ δ ε : ℝ} (ha : a ∉ Icc (0 : ℝ) 1)
+    (hγ : 0 < γ) (hδ : 0 < δ) (hε₁ : heunEps α₁ β₁ γ δ = ε) (hε₂ : heunEps α₂ β₂ γ δ = ε)
+    {f g : ℂ → ℂ}
     (hfa : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ f t) (hga : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ g t)
     (hf : IsHeunSolutionOn a q₁ α₁ β₁ γ δ f (ofReal '' Ioo 0 1))
     (hg : IsHeunSolutionOn a q₂ α₂ β₂ γ δ g (ofReal '' Ioo 0 1)) :
@@ -422,8 +414,8 @@ theorem heun_sub_mul_integral_zero_one {a γ δ ε : ℝ} (ha : a ∉ Icc (0 : �
 equations with parameters `(a, q₁; α₁, β₁, γ, δ)` and `(a, q₂; α₂, β₂, γ, δ)` sharing the fifth
 exponent `ε`. Then, with `ρ(t) = t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)`,
 `(q₁ - q₂) ∫₁ᵃ ρ f g = (α₁β₁ - α₂β₂) ∫₁ᵃ t ρ f g`. -/
-theorem heun_sub_mul_integral_one_a {a γ δ ε : ℝ} (ha : 1 < a) (hδ : 0 < δ) (hε : 0 < ε)
-    (hε₁ : heunEps α₁ β₁ γ δ = ε) (hε₂ : heunEps α₂ β₂ γ δ = ε) {f g : ℂ → ℂ}
+theorem heun_sub_mul_integral_rpow_abs_one_a {a γ δ ε : ℝ} (ha : 1 < a) (hδ : 0 < δ)
+    (hε : 0 < ε) (hε₁ : heunEps α₁ β₁ γ δ = ε) (hε₂ : heunEps α₂ β₂ γ δ = ε) {f g : ℂ → ℂ}
     (hfa : ∀ t ∈ Icc 1 a, AnalyticAt ℂ f t) (hga : ∀ t ∈ Icc 1 a, AnalyticAt ℂ g t)
     (hf : IsHeunSolutionOn a q₁ α₁ β₁ γ δ f (ofReal '' Ioo 1 a))
     (hg : IsHeunSolutionOn a q₂ α₂ β₂ γ δ g (ofReal '' Ioo 1 a)) :

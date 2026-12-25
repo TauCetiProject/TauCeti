@@ -769,11 +769,13 @@ theorem tendsto_intervalIntegral_atTop_atBot {w : ℝ → ℝ}
 on `[u', v']`. -/
 theorem integral_integral_sub_mul_mul {𝕜 : Type*} [RCLike 𝕜] {μ ν : Measure ℝ}
     {F G : ℝ → 𝕜} {u v u' v' : ℝ} (hF : IntervalIntegrable F μ u v)
-    (hF₁ : IntervalIntegrable (fun s ↦ (s : 𝕜) * F s) μ u v) (hG : IntervalIntegrable G ν u' v')
-    (hG₁ : IntervalIntegrable (fun t ↦ (t : 𝕜) * G t) ν u' v') :
+    (hG : IntervalIntegrable G ν u' v') :
     ∫ s in u..v, ∫ t in u'..v', ((t : 𝕜) - s) * F s * G t ∂ν ∂μ =
       (∫ s in u..v, F s ∂μ) * (∫ t in u'..v', (t : 𝕜) * G t ∂ν) -
         (∫ s in u..v, (s : 𝕜) * F s ∂μ) * ∫ t in u'..v', G t ∂ν := by
+  -- The first moments are integrable: `t ↦ (t : 𝕜)` is continuous on each segment.
+  have hF₁ := hF.continuousOn_mul RCLike.continuous_ofReal.continuousOn
+  have hG₁ := hG.continuousOn_mul RCLike.continuous_ofReal.continuousOn
   have hinner (s : ℝ) : ∫ t in u'..v', ((t : 𝕜) - s) * F s * G t ∂ν =
       F s * (∫ t in u'..v', (t : 𝕜) * G t ∂ν) - (s : 𝕜) * F s * ∫ t in u'..v', G t ∂ν := by
     rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
