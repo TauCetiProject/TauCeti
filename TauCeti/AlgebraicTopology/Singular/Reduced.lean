@@ -397,7 +397,8 @@ def reducedSingularHomologySuccIso (n : ℕ) :
 lemma reducedSingularHomologySuccIso_hom (n : ℕ) :
     (reducedSingularHomologySuccIso R n).hom = reducedSingularHomologyι R (n + 1) := (rfl)
 
-/-- The comparison `TauCeti.reducedSingularHomologyFunctorIso` at a space, by cases on the degree. -/
+/-- The comparison `TauCeti.reducedSingularHomologyFunctorIso` at a space, by cases on the
+degree. -/
 private def reducedSingularHomologyFunctorObjIso (X : TopCat.{w}) : (n : ℕ) →
     ((reducedSingularHomologyFunctor R n).obj X ≅
       ((TopCat.toSSet.obj X).augmentedChainComplex R).homology (n + 1))

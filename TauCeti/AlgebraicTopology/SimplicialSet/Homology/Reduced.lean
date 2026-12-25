@@ -28,6 +28,8 @@ homology in degree `-1`, which vanishes unless `X` is empty, and is `R` when `X`
 
 * `SSet.augmentedChainComplexFunctor`, `SSet.augmentedChainComplex`: the augmented chain complex,
   functorial in the coefficients and in the simplicial set.
+* `SSet.augmentedChainComplexIsoAugment`: the augmented chain complex is the chain complex of `X`
+  augmented by `SSet.constCochain` in the sense of `ChainComplex.augment`.
 * `SSet.ιAugmentedChainComplex`, `SSet.descAugmentedChainComplex`: the inclusion of the summand of a
   simplex, and the morphism with prescribed values on the simplices.
 * `SSet.augmentedHomologyι`: the map from reduced homology to homology. It is a monomorphism, an
@@ -113,6 +115,32 @@ def augmentedChainComplexXSuccIso (X : SSet.{w}) (R : C) (n : ℕ) :
     (X.augmentedChainComplex R).X (n + 1) ≅ (X.chainComplex R).X n :=
   HomologicalComplex.Hom.isoApp
     (ChainComplex.truncateAugment _ _ (X.d_comp_constCochain (𝟙 R))) n
+
+/-- The augmented chain complex of a simplicial set is its chain complex, augmented by the constant
+cochain with value `𝟙 R`. -/
+def augmentedChainComplexIsoAugment (X : SSet.{w}) (R : C) :
+    X.augmentedChainComplex R ≅
+      (X.chainComplex R).augment (X.constCochain (𝟙 R)) (X.d_comp_constCochain (𝟙 R)) := .refl _
+
+@[simp]
+lemma augmentedChainComplexIsoAugment_hom_f_zero (X : SSet.{w}) (R : C) :
+    (X.augmentedChainComplexIsoAugment R).hom.f 0 = (X.augmentedChainComplexXZeroIso R).hom := (rfl)
+
+@[simp]
+lemma augmentedChainComplexIsoAugment_hom_f_succ (X : SSet.{w}) (R : C) (n : ℕ) :
+    (X.augmentedChainComplexIsoAugment R).hom.f (n + 1) =
+      (X.augmentedChainComplexXSuccIso R n).hom := (rfl)
+
+/-- The map of augmented chain complexes induced by `f` is the augmentation of the map of chain
+complexes. -/
+@[reassoc]
+lemma augmentedChainComplexIsoAugment_hom_naturality {X Y : SSet.{w}} (f : X ⟶ Y) (R : C) :
+    augmentedChainComplexMap f R ≫ (Y.augmentedChainComplexIsoAugment R).hom =
+      (X.augmentedChainComplexIsoAugment R).hom ≫
+        ChainComplex.augmentMap (X.d_comp_constCochain (𝟙 R)) (Y.d_comp_constCochain (𝟙 R))
+          (chainComplexMap f R) (𝟙 R) (by simp) :=
+  -- both isomorphisms are identities by definition
+  (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- The inclusion `R ⟶ Cₙ(X; R)` of the summand of an `n`-simplex, as a map to the term of the
 augmented chain complex in degree `n + 1`. -/
@@ -234,6 +262,16 @@ point (`SSet.augmentedHomologyιIsKernel`), that is, with the reduced homology i
 def augmentedHomologyι (X : SSet.{w}) (R : C) (n : ℕ) :
     (X.augmentedChainComplex R).homology (n + 1) ⟶ X.homology R n :=
   ChainComplex.augmentHomologyι _ _ (X.d_comp_constCochain (𝟙 R)) n
+
+/-- The map from reduced homology to homology is the comparison map of an augmented complex. -/
+@[reassoc]
+lemma homologyMap_augmentedChainComplexIsoAugment_hom_augmentHomologyι (X : SSet.{w}) (R : C)
+    (n : ℕ) :
+    HomologicalComplex.homologyMap (X.augmentedChainComplexIsoAugment R).hom (n + 1) ≫
+        ChainComplex.augmentHomologyι _ _ (X.d_comp_constCochain (𝟙 R)) n =
+      X.augmentedHomologyι R n :=
+  -- the isomorphism is the identity by definition
+  (congrArg (· ≫ _) (HomologicalComplex.homologyMap_id _ _)).trans (Category.id_comp _)
 
 instance (X : SSet.{w}) (R : C) (n : ℕ) : Mono (X.augmentedHomologyι R n) :=
   inferInstanceAs (Mono (ChainComplex.augmentHomologyι _ _ (X.d_comp_constCochain (𝟙 R)) n))
