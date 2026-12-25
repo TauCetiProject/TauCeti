@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Probability.Moments.Azuma
+import TauCeti.Probability.Moments.SubGamma
 import TauCeti.Algebra.Order.BigOperators.BoundedDifferences
 
 /-!
@@ -34,6 +35,11 @@ and the coordinate bounds.
   with a uniform oscillation bound;
 * `MeasureTheory.Measure.eq_integral_of_bounded_differences_of_sum_sq_eq_zero` handles zero
   total oscillation, even without independence;
+* `TauCeti.Probability.measureReal_integral_add_sqrt_lt_le_of_bounded_differences` and
+  `TauCeti.Probability.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences` give the
+  upper tail at confidence level `δ`: the function exceeds its mean by more than
+  `√((∑ i, (c i)²) log (1 / δ) / 2)` with probability at most `δ`, which for `n` coordinates
+  with oscillations `d / n` is `d √(log (1 / δ) / (2 n))`;
 * `TauCeti.Probability.neg_sq_div_two_mul_variance_proxy` computes the exponent of the resulting
   two-sided tail bound for bounded differences `q / n`.
 
@@ -409,6 +415,68 @@ theorem hasSubgaussianMGF_of_bounded_differences_fin
     ring
   rw [← hvar]
   exact hasSubgaussianMGF_of_bounded_differences ν f hf (fun _ => c) hbd
+
+/-- **McDiarmid's inequality at confidence level `δ`.** For a measurable function on a finite
+product of probability spaces whose coordinate oscillations are at most `c i`, the probability
+that it exceeds its mean by more than `√((∑ i, (c i)²) log (1 / δ) / 2)` is at most `δ`. The
+exceedance is strict, so no case distinction is needed for zero oscillation or for `δ ≥ 1`. -/
+theorem measureReal_integral_add_sqrt_lt_le_of_bounded_differences
+    {ι : Type*} [Fintype ι] {β : ι → Type*} [∀ i, MeasurableSpace (β i)]
+    (ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (ν i)]
+    {f : (∀ i, β i) → ℝ} (hf : Measurable f) {c : ι → ℝ}
+    (hbd : ∀ (i : ι) (x x' : ∀ i, β i),
+      (∀ l, l ≠ i → x l = x' l) → |f x - f x'| ≤ c i)
+    {δ : ℝ} (hδ : 0 < δ) :
+    (Measure.pi ν).real {x | ∫ y, f y ∂Measure.pi ν +
+      √((∑ i, c i ^ 2) * Real.log (1 / δ) / 2) < f x} ≤ δ := by
+  have (i : ι) : Nonempty (β i) := nonempty_of_isProbabilityMeasure (ν i)
+  have hc (i : ι) : 0 ≤ c i := by
+    simpa using hbd i (fun j ↦ Classical.arbitrary (β j)) (fun j ↦ Classical.arbitrary (β j))
+      fun _ _ ↦ rfl
+  have hexp : Real.exp (-Real.log (1 / δ)) = δ := by
+    rw [Real.exp_neg, Real.exp_log (by positivity), one_div, inv_inv]
+  have hv : 2 * (∑ i, (c i / 2) ^ 2) * Real.log (1 / δ) =
+      (∑ i, c i ^ 2) * Real.log (1 / δ) / 2 := by
+    simp only [div_pow, ← Finset.sum_div]
+    ring
+  have h := (hasSubgaussianMGF_of_bounded_differences ν f hf c hbd).hasSubgammaMGF
+    |>.measureReal_gt_sqrt_add_le (Real.log (1 / δ))
+  rw [hexp, coe_sum_toNNReal_sq_div_four hc, hv] at h
+  refine (measureReal_mono fun x hx ↦ ?_).trans h
+  simp only [Set.mem_ofPred_eq, NNReal.coe_zero, zero_mul, add_zero] at hx ⊢
+  linarith
+
+/-- **McDiarmid's inequality at confidence level `δ` with uniform oscillations.** For a measurable
+function on a finite product of `n` probability spaces whose coordinate oscillations are at most
+`d / n`, the probability that it exceeds its mean by more than `d √(log (1 / δ) / (2 n))` is at
+most `δ`. For an i.i.d. sample from `P`, take `ν := fun _ ↦ P`. -/
+theorem measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences
+    {n : ℕ} {β : Fin n → Type*} [∀ i, MeasurableSpace (β i)]
+    (ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (ν i)]
+    {f : (∀ i, β i) → ℝ} (hf : Measurable f) {d : ℝ}
+    (hbd : ∀ (i : Fin n) (x x' : ∀ i, β i),
+      (∀ l, l ≠ i → x l = x' l) → |f x - f x'| ≤ d / n)
+    {δ : ℝ} (hδ : 0 < δ) :
+    (Measure.pi ν).real {x | ∫ y, f y ∂Measure.pi ν +
+      d * √(Real.log (1 / δ) / (2 * n)) < f x} ≤ δ := by
+  refine (measureReal_mono fun x hx ↦ ?_).trans
+    (measureReal_integral_add_sqrt_lt_le_of_bounded_differences ν hf hbd hδ)
+  -- the two deviation thresholds agree
+  have hthr : √((∑ _ : Fin n, (d / n) ^ 2) * Real.log (1 / δ) / 2) =
+      d * √(Real.log (1 / δ) / (2 * n)) := by
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simp
+    have (i : Fin n) : Nonempty (β i) := nonempty_of_isProbabilityMeasure (ν i)
+    have hd : 0 ≤ d := by
+      have h := hbd ⟨0, hn⟩ (fun j ↦ Classical.arbitrary (β j))
+        (fun j ↦ Classical.arbitrary (β j)) fun _ _ ↦ rfl
+      rwa [sub_self, abs_zero, le_div_iff₀ (by positivity), zero_mul] at h
+    have hsum : (∑ _ : Fin n, (d / n) ^ 2) * Real.log (1 / δ) / 2 =
+        d ^ 2 * (Real.log (1 / δ) / (2 * n)) := by
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      field_simp
+    rw [hsum, Real.sqrt_mul (sq_nonneg d), Real.sqrt_sq hd]
+  simpa only [Set.mem_ofPred_eq, hthr] using hx
 
 /-- The exponent in the two-sided tail bound for the variance proxy `n (q / n / 2)²` of a
 `q / n`-bounded-differences estimator is `-ε²n / (2q²)`. -/

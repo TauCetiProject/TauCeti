@@ -12,6 +12,7 @@ import TauCeti.Algebra.Polynomial.RealClosed.Sign
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The zeros of the monic orthogonal polynomials
@@ -46,6 +47,8 @@ have degree less than `n`, and `monic μ n` has at least `n` such zeros.
   `n` points, and `μ` is concentrated on one side of `y`, then `(monic μ n).eval y ≠ 0`.
 * `IsOrthogonal.eval_ne_zero_of_ae_le`: if `μ` is concentrated on one side of `y`, no member of
   an orthogonal system vanishes at `y`.
+* `IsOrthogonal.roots_eq_map_zeros`: the roots of each member `p n` of an orthogonal system are
+  the indexed zeros `zeros μ n i`.
 * `zeros_one`: the zero of `monic μ 1` is the mean `∫ x dμ / μ(ℝ)`.
 
 The argument for the reality and simplicity of the zeros follows B. Braams, `lean-DLMF`
@@ -286,5 +289,12 @@ theorem IsOrthogonal.eval_ne_zero_of_ae_le {p : ℕ → ℝ[X]} (hp : IsOrthogon
   rw [hpc, eval_mul, eval_C]
   exact mul_ne_zero hc
     (eval_monic_ne_zero_of_ae_le hμ.integrable_pow (by simp [hμ.support_infinite.encard_eq]) hy)
+
+/-- The roots of a member `p n` of an orthogonal system for an orthogonality measure, with
+multiplicity, are the indexed zeros `zeros μ n i` of `monic μ n`. -/
+theorem IsOrthogonal.roots_eq_map_zeros {p : ℕ → ℝ[X]} (hp : IsOrthogonal μ p)
+    (hμ : IsOrthogonalityMeasure μ) (n : ℕ) : (p n).roots = Finset.univ.val.map (zeros μ n) := by
+  obtain ⟨c, hc, hpc⟩ := (isOrthogonal_iff hμ p).1 hp n
+  rw [hpc, hμ.monic_eq_prod_zeros, roots_C_mul_prod_X_sub_C _ _ hc]
 
 end TauCeti.OrthogonalPolynomials

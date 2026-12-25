@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Group.Submonoid.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -45,6 +46,9 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 ## Weights of total weight one
 
 `TauCeti.sum_mul_const_of_sum_eq_one`: weights of total weight `1` average a constant to itself.
+
+`TauCeti.sum_sum_mul_mul_eq_self`: every element is the sum of its two-sided cuts
+`∑ i ∈ s, ∑ j ∈ s, e i * x * e j` by a finite family summing to `1`.
 
 ## Coefficients of a Cauchy product
 
@@ -108,6 +112,12 @@ parity sign over `s` (and `t`).
 `Finset.eq_of_prod_pow_mul_eq`: over an additively cancellative, additively torsion-free
 commutative semiring, if `(∏ b ∈ s, x b ^ u b) * r = (∏ b ∈ s, x b ^ w b) * r` for every
 `x : ι → R` and some `r ≠ 0`, then `u a = w a` for every `a ∈ s`.
+
+## Finite products annihilating a family of functions
+
+`TauCeti.exists_prod_sub_eq_zero`: for a family `d x g` of elements of `A` with `x` in a finite
+type, there are finitely many pairs `(elt i, val i)` with `val i ∈ A` nonzero such that
+`∏ i, (val i - d x (elt i))` vanishes at every `x` for which some `d x g` is nonzero.
 -/
 
 public section
@@ -162,6 +172,12 @@ theorem sum_sum_mul_mul_eq {ι κ R : Type*} [NonUnitalSemiring R] (a : ι → R
 theorem sum_mul_const_of_sum_eq_one {ι α : Type*} [NonAssocSemiring α] {s : Finset ι}
     {p : ι → α} (hp : ∑ i ∈ s, p i = 1) (c : α) : ∑ i ∈ s, p i * c = c := by
   rw [← Finset.sum_mul, hp, one_mul]
+
+/-- Every element is the sum of its two-sided cuts by a finite family summing to `1`:
+`∑ i ∈ s, ∑ j ∈ s, e i * x * e j = x`. -/
+theorem sum_sum_mul_mul_eq_self {ι A : Type*} [NonAssocSemiring A] {s : Finset ι} {e : ι → A}
+    (he : ∑ i ∈ s, e i = 1) (x : A) : ∑ i ∈ s, ∑ j ∈ s, e i * x * e j = x := by
+  simp_rw [← Finset.mul_sum, ← Finset.sum_mul, he, one_mul, mul_one]
 
 open Finset in
 /-- The coefficient of `ζⁿ` in the Cauchy product of `∑ uₖ ζᵏ` and `∑ vₖ ζᵏ`, written as `ζⁿ`
@@ -231,6 +247,31 @@ theorem sum_range_pow_mul_eq_sum_add_pow_mul {A : Type*} [Semiring A] {c : ℕ �
   congr 1
   refine sum_congr rfl fun i hi ↦ ?_
   rw [← mul_assoc, ← pow_add, Nat.add_sub_cancel' (mem_Ico.mp hi).1]
+
+/-- Let `d x g` be elements of a commutative ring `R` lying in `A` (a subring, say), with `x` in a
+finite type `Y`. Then there exist finitely many `elt i : G` and nonzero `val i : A` such that
+`∏ i, (val i - d x (elt i)) = 0` at every `x : Y` for which some `d x g` is nonzero.
+
+For matrices `u x g` with `det (1 - u x g)` in `A` (see
+`Matrix.det_one_sub_mem_of_charpoly_coeff_mem`), the case `d x g = det (1 - u x g)` gives a product
+that vanishes at every `x` for which some `u x g` does not have `1` as a characteristic root.
+
+Adapted from `New.Selmer.exists_det_one_sub_ne_zero` and
+`New.Selmer.exists_prod_sub_det_one_sub_eq_zero` in
+`grh/src/New/Congruences/FirstOrder/DenominatorBound.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem exists_prod_sub_eq_zero {Y G R S : Type*} [Finite Y] [CommRing R] [SetLike S R]
+    [ZeroMemClass S R] {A : S} (d : Y → G → R) (hd : ∀ x g, d x g ∈ A) :
+    ∃ (k : ℕ) (elt : Fin k → G) (val : Fin k → A), (∀ i, val i ≠ 0) ∧
+      ∀ x, (∃ g, d x g ≠ 0) → ∏ i, ((val i : R) - d x (elt i)) = 0 := by
+  obtain ⟨k, ⟨e⟩⟩ := Finite.exists_equiv_fin {x : Y // ∃ g, d x g ≠ 0}
+  -- For each `x` in this subtype, choose `g` with `d x g ≠ 0`, and record the value `d x g`.
+  choose elt h_elt using fun x : {x : Y // ∃ g, d x g ≠ 0} ↦ x.property
+  refine ⟨k, elt ∘ e.symm, fun i ↦ ⟨d (e.symm i) (elt (e.symm i)), hd _ _⟩, fun i h_zero ↦ ?_,
+    fun x hx ↦ Finset.prod_eq_zero (Finset.mem_univ (e ⟨x, hx⟩)) ?_⟩
+  · exact h_elt (e.symm i) (by simpa using congrArg ((↑) : A → R) h_zero)
+  · simp
 
 end TauCeti
 

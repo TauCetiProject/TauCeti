@@ -24,7 +24,7 @@ commutative ring `R`:
 
 So when `κ` has at least two elements, `H⁰(Proj A, 𝒪(n))` is a free `R`-module for every `n : ℤ`,
 finitely generated when `κ` is finite. If moreover `κ` is finite and `R` is nontrivial, its rank is
-`(card κ).multichoose j` for `n = j ≥ 0`, and on the projective line it is `max (n + 1) 0`. This is
+`(card κ).multichoose j` for `n = j ≥ 0`. This is
 the `H⁰` part of Hartshorne, Theorem III.5.1, and follows from the computation of global sections
 (`TauCeti.SymmetricAlgebra.bijective_toTwistingSheaf_top`) through the identification of zeroth
 cohomology with global sections.
@@ -52,9 +52,6 @@ nonzero global section; in particular `H⁰(ℙ⁰_R, 𝒪(-1)) ≠ 0`.
   `R` is nontrivial.
 * `TauCeti.SymmetricAlgebra.nontrivial_cohomology_zero_twistingSheaf_of_unique`: on projective
   space of dimension zero over a nonzero ring, `H⁰(Proj A, 𝒪(m)) ≠ 0` for every `m : ℤ`.
-* `TauCeti.AlgebraicGeometry.projectiveLine.finrank_cohomology_zero_twistingSheaf`: on the
-  projective line over a nontrivial ring `R`, `H⁰(ℙ¹_R, 𝒪(n))` has rank `max (n + 1) 0` for every
-  `n : ℤ`.
 
 ## References
 
@@ -177,36 +174,3 @@ theorem nontrivial_cohomology_zero_twistingSheaf_of_unique [Nontrivial R] [Uniqu
   exact (cohomologyZeroBaseLinearEquiv R _ _).toEquiv.nontrivial
 
 end TauCeti.SymmetricAlgebra
-
-namespace TauCeti.AlgebraicGeometry.projectiveLine
-
-variable (R : Type u) [CommRing R]
-
-local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)
-
-/-- `H⁰(ℙ¹_R, 𝒪(n))` is a free `R`-module for every `n : ℤ`. -/
-instance free_cohomology_zero_twistingSheaf (n : ℤ) :
-    Module.Free R (Cohomology (Proj.twistingSheaf 𝒜 n) 0) :=
-  SymmetricAlgebra.free_cohomology_zero_twistingSheaf n (Pi.basisFun R (Fin 2))
-
-/-- `H⁰(ℙ¹_R, 𝒪(n))` is a finitely generated `R`-module for every `n : ℤ`, over any ring. -/
-instance finite_cohomology_zero_twistingSheaf (n : ℤ) :
-    Module.Finite R (Cohomology (Proj.twistingSheaf 𝒜 n) 0) :=
-  SymmetricAlgebra.finite_cohomology_zero_twistingSheaf n (Pi.basisFun R (Fin 2))
-
-/-- **The zeroth cohomology of `𝒪(n)` on the projective line** over a nontrivial ring `R` has
-rank `max (n + 1) 0`: the free `R`-module `H⁰(ℙ¹_R, 𝒪(n))` has rank `n + 1` for `n ≥ 0`, and
-vanishes for `n < 0`. -/
-theorem finrank_cohomology_zero_twistingSheaf [Nontrivial R] (n : ℤ) :
-    Module.finrank R (Cohomology (Proj.twistingSheaf 𝒜 n) 0) = (n + 1).toNat := by
-  rcases lt_or_ge n 0 with hn | hn
-  · have := SymmetricAlgebra.subsingleton_cohomology_zero_twistingSheaf_of_neg (R := R) hn
-      (Pi.basisFun R (Fin 2))
-    rw [Module.finrank_zero_of_subsingleton]
-    omega
-  · lift n to ℕ using hn
-    rw [SymmetricAlgebra.finrank_cohomology_zero_twistingSheaf n (Pi.basisFun R (Fin 2)),
-      Fintype.card_fin, Nat.multichoose_two]
-    omega
-
-end TauCeti.AlgebraicGeometry.projectiveLine

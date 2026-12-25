@@ -51,6 +51,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 * `NumberField.IsTotallyReal.of_isUnramifiedAtInfinitePlaces`: an everywhere-unramified
   extension of a totally real field is totally real.
 * `NumberField.isUnramifiedAtInfinitePlaces_iff_isTotallyReal`: the resulting characterization.
+* `NumberField.InfinitePlace.isRamified_of_isTotallyComplex`: every infinite place of a totally
+  complex extension of a totally real field is ramified.
 * `NumberField.InfinitePlace.realEmbedding`: the real embedding at a place of a totally real
   field.
 * `NumberField.InfinitePlace.exists_embedding_of_isReal_eq`: every ring homomorphism to `ℝ` is the
@@ -95,6 +97,11 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   degree less the real places counts the complex places, for any number field.
 * `NumberField.InfinitePlace.nrRealPlaces_add_nrComplexPlaces_pos`: a number field has at least
   one infinite place.
+* `NumberField.InfinitePlace.abs_norm_le_abs_norm_of_forall_le`: the absolute norm to `ℚ` is
+  monotone in the values at the infinite places.
+* `NumberField.one_le_norm_of_card_infinitePlace_eq_one`: in a field with a single infinite place,
+  such as `ℚ` or an imaginary quadratic field, a nonzero algebraic integer has absolute value at
+  least one under every complex embedding.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap`: the real embedding of a restricted real
   place.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap_mk_apply`: the real embedding of a real
@@ -183,6 +190,12 @@ when it is totally real. -/
     [IsTotallyReal k] : IsUnramifiedAtInfinitePlaces k K ↔ IsTotallyReal K :=
   ⟨fun _ ↦ IsTotallyReal.of_isUnramifiedAtInfinitePlaces (k := k),
     fun _ ↦ IsTotallyReal.isUnramifiedAtInfinitePlaces⟩
+
+/-- **Every infinite place of a totally complex extension of a totally real field is ramified**: it
+is complex, and the place below it is real. -/
+theorem InfinitePlace.isRamified_of_isTotallyComplex (k : Type*) [Field k] [Algebra k K]
+    [IsTotallyReal k] [IsTotallyComplex K] (w : InfinitePlace K) : w.IsRamified k :=
+  isRamified_iff.mpr ⟨IsTotallyComplex.isComplex w, IsTotallyReal.isReal _⟩
 
 /-- A place ramifies over the maximal real subfield exactly when it is complex. Its restriction
 is real because every element of the maximal real subfield is real under every embedding of `K`.
@@ -399,6 +412,24 @@ theorem IsTotallyReal.nontrivial_ringHom_real [IsTotallyReal K]
   refine ⟨⟨hφ.embedding, hψ.embedding, fun h ↦ hφψ (RingHom.ext fun x ↦ ?_)⟩⟩
   rw [← hφ.coe_embedding_apply, ← hψ.coe_embedding_apply, h]
 
+/-- The absolute norm is monotone in the values at the infinite places: if `w x ≤ w y` at every
+infinite place `w`, then `|N x| ≤ |N y|` for the norm `N` to `ℚ`. -/
+theorem InfinitePlace.abs_norm_le_abs_norm_of_forall_le {x y : K}
+    (h : ∀ w : InfinitePlace K, w x ≤ w y) :
+    |(Algebra.norm ℚ x : ℝ)| ≤ |(Algebra.norm ℚ y : ℝ)| := by
+  rw [← Rat.cast_abs, ← Rat.cast_abs, ← prod_eq_abs_norm, ← prod_eq_abs_norm]
+  exact Finset.prod_le_prod₀ (fun w _ ↦ by positivity)
+    fun w _ ↦ pow_le_pow_left₀ (apply_nonneg w x) (h w) _
+
+/-- If `K` has a single infinite place, a nonzero algebraic integer `x` of `K` has `1 ≤ ‖σ x‖` for
+every complex embedding `σ`, since the absolute norm `|N(x)| ≥ 1` is a power of the value of `x`
+at the only infinite place. -/
+theorem one_le_norm_of_card_infinitePlace_eq_one (hK : Fintype.card (InfinitePlace K) = 1)
+    (σ : K →+* ℂ) {x : 𝓞 K} (hx : x ≠ 0) : 1 ≤ ‖σ x‖ := by
+  have : Subsingleton (InfinitePlace K) := Fintype.card_le_one_iff_subsingleton.mp hK.le
+  simpa only [InfinitePlace.apply] using InfinitePlace.one_le_of_lt_one (w := InfinitePlace.mk σ)
+    hx fun w hw ↦ (hw (Subsingleton.elim w _)).elim
+
 end NumberField
 
 /-- If the restriction of the place `InfinitePlace.mk φ` along `f` is real, its real embedding is
@@ -550,3 +581,13 @@ theorem InfinitePlace.apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E]
   simpa using v.apply_eq_sqrt_abs_of_sq_eq_intCast (D := -d) (by push_cast; exact hb)
 
 end NumberField
+
+namespace NumberField.InfinitePlace
+
+/-- Every complex embedding is the chosen embedding of an infinite place or its conjugate. -/
+theorem exists_eq_embedding_or_conjugate {E : Type*} [Field E] (τ : E →+* ℂ) :
+    ∃ w : InfinitePlace E, τ = w.embedding ∨ τ = ComplexEmbedding.conjugate w.embedding :=
+  ⟨mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
+    rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
+
+end NumberField.InfinitePlace

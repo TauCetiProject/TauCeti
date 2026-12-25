@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Descent
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
@@ -18,6 +19,8 @@ import TauCeti.CategoryTheory.Sites.Over.Basic
 
 Trivial rigidified automorphisms on every base change make the rigidified Picard presheaf an
 fpqc sheaf, and hence an fppf sheaf. Universal surjectivity on global functions suffices.
+In particular, a line bundle class on `T ×_S X` is determined by its pullbacks along an fpqc cover
+of `T` and along the base-changed section (`LineBundleClass.eq_of_pullback_map_eq`).
 
 Under the same rigidity hypothesis, the relative Picard presheaf is an fppf sheaf and its
 sheafification map is an isomorphism. The comparison `rigidifiedPicardFppfIso` identifies
@@ -94,6 +97,40 @@ theorem isSheaf_rigidifiedPicardFunctor_fppf_of_surjective_appTop
     Presheaf.IsSheaf (Scheme.fppfTopology.over S) (rigidifiedPicardFunctor f s hs) :=
   isSheaf_rigidifiedPicardFunctor_fppf_of_hasTrivialRigidifiedAutomorphisms f s hs
     (hasTrivialRigidifiedAutomorphisms_of_surjective_appTop f s hs hΓ)
+
+/-- Let `s` be a section of `f : X ⟶ S` for which rigidified line bundles have trivial
+automorphisms, and let `φ : T' ⟶ T` be an fpqc cover over `S`. Two line bundle classes on `T ×_S X`
+are equal if their pullbacks to `T' ×_S X` are equal and their pullbacks along the base-changed
+section `T ⟶ T ×_S X` are equal. -/
+theorem LineBundleClass.eq_of_pullback_map_eq (hRigid : HasTrivialRigidifiedAutomorphisms f s hs)
+    {T' T : Over S} (φ : T' ⟶ T) [IsFpqcCover φ.left]
+    {c d : LineBundleClass (Limits.pullback T.hom f)}
+    (hcover : LineBundleClass.pullback ((Over.pullback f).map φ).left c =
+      LineBundleClass.pullback ((Over.pullback f).map φ).left d)
+    (hsection : LineBundleClass.pullback (baseChangeSection f s hs T) c =
+      LineBundleClass.pullback (baseChangeSection f s hs T) d) : c = d := by
+  -- The quotient `c / d` is the class of a line bundle rigidified along the section.
+  obtain ⟨a, ha⟩ : c / d ∈ Set.range (RigidifiedLineBundleClass.toLineBundleClass
+      (s := baseChangeSection f s hs T)) := by
+    rw [RigidifiedLineBundleClass.range_toLineBundleClass, Set.mem_ofPred_eq,
+      LineBundleClass.pullback_div, hsection, div_self']
+  -- Restriction of rigidified classes along `φ` is injective, by the sheaf property.
+  have hsheaf := (isSheaf_iff_isSheaf_of_type _ _).1
+    ((Presheaf.isSheaf_iff_isSheaf_forget _ _ (forget CommGrpCat)).1
+      (isSheaf_rigidifiedPicardFunctor_fpqc_of_hasTrivialRigidifiedAutomorphisms f s hs hRigid))
+  have hinj := Presieve.isSeparatedFor_singleton.1 (Presieve.isSeparatedFor_iff_generate.2
+    (hsheaf.isSeparated _ ((Scheme.fpqcTopology.generate_singleton_mem_over_iff φ).2
+      (Precoverage.generate_mem_toGrothendieck
+        ((isFpqcCover_iff_singleton_mem_fpqcPrecoverage φ.left).1 ‹_›)))))
+  have hmap : (rigidifiedPicardFunctor f s hs).map φ.op a = 1 := by
+    refine RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
+      (baseChangeSection_fst f s hs T') ?_
+    rw [rigidifiedPicardFunctor_map_apply, RigidifiedLineBundleClass.toLineBundleClass_pullback,
+      ha, Quiver.Hom.unop_op, LineBundleClass.pullback_div, hcover, div_self']
+    exact RigidifiedLineBundleClass.toLineBundleClass_one.symm
+  have ha₁ : a = 1 :=
+    hinj (hmap.trans (map_one ((rigidifiedPicardFunctor f s hs).map φ.op).hom).symm)
+  rw [← div_eq_one, ← ha, ha₁, RigidifiedLineBundleClass.toLineBundleClass_one]
 
 end SheafCondition
 

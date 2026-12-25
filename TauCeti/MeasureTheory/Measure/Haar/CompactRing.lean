@@ -23,9 +23,9 @@ measure is compact, so the statements below assume local compactness only.)
 * If a compact group `G` embeds continuously and multiplicatively into `A` with open image `U`
   (for instance a compact open subgroup of `A^×`, or `GL_n(O)` inside `M_n(O)`), then the
   normalized Haar measure `haarProb G` is the restriction of `μ` to `U`, pulled back to `G` and
-  divided by `μ U` (`MeasureTheory.Measure.haarProb_eq_smul_comap`). Indeed that measure is left
-  invariant, because left multiplication by the image of `g` preserves `μ`, and it is a Haar
-  probability measure.
+  divided by `μ U` (`MeasureTheory.Measure.haarProb_eq_smul_comap`). The pullback has mass `μ U`
+  and is left-invariant because left multiplication by the image of each `g` preserves `μ`.
+  Its normalization is therefore the unique left-invariant probability measure on `G`.
 
 ## References
 
@@ -35,7 +35,7 @@ measure is compact, so the statements below assume local compactness only.)
 
 public section
 
-open MeasureTheory Set Topology TauCeti
+open MeasureTheory Set TauCeti
 
 namespace MeasureTheory.Measure
 
@@ -81,8 +81,7 @@ instance its Haar probability), restricted to the image of `f`, pulled back alon
 by `μ` of the image. -/
 theorem haarProb_eq_smul_comap (f : G →* A) (hf : Continuous f) (hinj : Function.Injective f)
     (hopen : IsOpen (range f)) : haarProb G = (μ (range f))⁻¹ • μ.comap f := by
-  have hoe : IsOpenEmbedding f := .mk (hf.isClosedEmbedding hinj).toIsEmbedding hopen
-  have hemb : MeasurableEmbedding f := hoe.measurableEmbedding
+  have hemb : MeasurableEmbedding f := (hf.isClosedEmbedding hinj).measurableEmbedding
   have hU0 : μ (range f) ≠ 0 := (hopen.measure_pos μ (range_nonempty f)).ne'
   have hUtop : μ (range f) ≠ ⊤ := measure_ne_top μ _
   let ν : Measure G := (μ (range f))⁻¹ • μ.comap f
@@ -104,10 +103,7 @@ theorem haarProb_eq_smul_comap (f : G →* A) (hf : Continuous f) (hinj : Functi
       rw [map_mul, hxy, ← mul_assoc, ← map_mul]
       simp
     rw [himage, measure_preimage_mul_left_of_isUnit μ (hunit g)]
-  have := IsOpenPosMeasure.comap μ hoe
-  have : ν.IsOpenPosMeasure := isOpenPosMeasure_smul _ (ENNReal.inv_ne_zero.2 hUtop)
-  have : ν.IsHaarMeasure := { }
-  exact (Measure.isHaarMeasure_eq_of_isProbabilityMeasure ν (haarProb G)).symm
+  exact (eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure G ν).symm
 
 end Units
 

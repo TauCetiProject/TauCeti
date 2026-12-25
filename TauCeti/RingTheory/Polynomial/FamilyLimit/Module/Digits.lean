@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Polynomial.Module.Basic
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
 import Mathlib.Algebra.GroupWithZero.Action.Regular
-import TauCeti.Algebra.Exact.Pi
 import TauCeti.Algebra.Polynomial.Module.DegreeLT
 import TauCeti.Algebra.Polynomial.Module.Regular
 import TauCeti.RingTheory.Ideal.Operations
@@ -36,6 +35,8 @@ finiteness or torsion-freeness is assumed.
 * `TauCeti.IsMonicCofinalChain g p`: the `p n` are monic, start at `1`, divide each other
   successively, and are mutually cofinal with the family `g` for divisibility.
 * `TauCeti.PolyFamilyLimitModule.digitsEquiv M hp`: the digits along the chain.
+* `TauCeti.PolyFamilyLimitModule.digitsSigmaEquiv M hp`: the digits as one family, which identifies
+  the limit with a power of `M`.
 
 ## Main results
 
@@ -45,9 +46,11 @@ finiteness or torsion-freeness is assumed.
   `TauCeti.PolyFamilyLimitModule.hasSum_iff_digitsEquiv_eq`: an element is the sum of its digit
   expansion, and of no other expansion in such blocks.
 * `TauCeti.PolyFamilyLimitModule.digitsEquiv_map`: the digits are natural in `M`.
+* `TauCeti.PolyFamilyLimitModule.mem_range_map_mapLinear_iff`: the image of the map induced by
+  `φ : M → M'` consists of the elements with all digits in the image of `φ`.
 * `TauCeti.PolyFamilyLimitModule.map_mapLinear_exact`,
-  `TauCeti.PolyFamilyLimitModule.map_mapLinear_injective`,
-  `TauCeti.PolyFamilyLimitModule.map_mapLinear_surjective`: exactness.
+  `TauCeti.PolyFamilyLimitModule.map_mapLinear_injective`: exactness. Surjective maps induce
+  surjective maps by `TauCeti.PolyFamilyLimitModule.map_surjective`, which needs no monic chain.
 
 ## References
 
@@ -90,6 +93,19 @@ theorem dvd_of_le {m n : ℕ} (hmn : m ≤ n) : p m ∣ p n :=
 theorem natDegree_le_succ (n : ℕ) : (p n).natDegree ≤ (p (n + 1)).natDegree := by
   nontriviality R
   exact (hp.monic n).natDegree_le_of_dvd (hp.monic (n + 1)).ne_zero (hp.dvd_succ n)
+
+/-- A family with a monic cofinal chain is directed for divisibility. -/
+theorem directed : Directed (· ∣ ·) g := fun i j ↦ by
+  obtain ⟨m, hm⟩ := hp.exists_dvd_chain i
+  obtain ⟨n, hn⟩ := hp.exists_dvd_chain j
+  obtain ⟨k, hk⟩ := hp.exists_chain_dvd (max m n)
+  exact ⟨k, hm.trans ((hp.dvd_of_le (le_max_left m n)).trans hk),
+    hn.trans ((hp.dvd_of_le (le_max_right m n)).trans hk)⟩
+
+/-- A family with a monic cofinal chain has a countable cofinal subfamily. -/
+theorem exists_seq_forall_exists_dvd : ∃ u : ℕ → ι, ∀ i, ∃ n, g i ∣ g (u n) := by
+  choose u hu using hp.exists_chain_dvd
+  exact ⟨u, fun i ↦ (hp.exists_dvd_chain i).imp fun n hn ↦ hn.trans (hu n)⟩
 
 end IsMonicCofinalChain
 
@@ -225,12 +241,9 @@ private theorem exists_mem_degreeLT_mk_eq (x : PolyFamilyLimitModule g (Polynomi
   rw [coe_degreeLTEquiv_symm_apply, ← quotientSMulTopEquivPi_symm_apply (hp.monic n),
     LinearEquiv.symm_apply_apply]
   -- The coordinates at `i` and `j` are reductions of a common coordinate at some `k`.
-  obtain ⟨a, ha⟩ := hp.exists_dvd_chain i
-  obtain ⟨b, hb⟩ := hp.exists_dvd_chain j
-  obtain ⟨k, hk⟩ := hp.exists_chain_dvd (max a b)
-  rw [← factor_proj ((ha.trans (hp.dvd_of_le (le_max_left a b))).trans hk) x,
-    ← factor_proj ((hb.trans (hp.dvd_of_le (le_max_right a b))).trans hk) x,
-    Submodule.factor_comp_apply, Submodule.factor_comp_apply]
+  obtain ⟨k, hik, hjk⟩ := hp.directed i j
+  rw [← factor_proj hik x, ← factor_proj hjk x, Submodule.factor_comp_apply,
+    Submodule.factor_comp_apply]
 
 private theorem ofDigits_surjective : Function.Surjective (ofDigits M hp) := by
   intro x
@@ -280,6 +293,30 @@ noncomputable def digitsEquiv :
     PolyFamilyLimitModule g (PolynomialModule R M) ≃ₗ[R]
       ∀ n, Fin ((p (n + 1)).natDegree - (p n).natDegree) → M :=
   (LinearEquiv.ofBijective (ofDigits M hp) (ofDigits_bijective hp)).symm
+
+variable (M) in
+/-- The digits as one family, indexed by the pairs of a block and a position in it. This identifies
+the limit with a power of `M`. -/
+noncomputable def digitsSigmaEquiv :
+    PolyFamilyLimitModule g (PolynomialModule R M) ≃ₗ[R]
+      ((Σ n, Fin ((p (n + 1)).natDegree - (p n).natDegree)) → M) :=
+  digitsEquiv M hp ≪≫ₗ (LinearEquiv.piCurry R fun _ _ ↦ M).symm
+
+/-- The entry at `⟨n, k⟩` is the `k`-th digit of the `n`-th block. -/
+@[simp]
+theorem digitsSigmaEquiv_apply (x : PolyFamilyLimitModule g (PolynomialModule R M))
+    (i : Σ n, Fin ((p (n + 1)).natDegree - (p n).natDegree)) :
+    digitsSigmaEquiv M hp x i = digitsEquiv M hp x i.1 i.2 := by
+  simp [digitsSigmaEquiv, Sigma.uncurry]
+
+/-- The element with a given family of digits, in terms of `digitsEquiv`. -/
+@[simp]
+theorem digitsSigmaEquiv_symm_apply
+    (c : (Σ n, Fin ((p (n + 1)).natDegree - (p n).natDegree)) → M) :
+    (digitsSigmaEquiv M hp).symm c = (digitsEquiv M hp).symm fun n k ↦ c ⟨n, k⟩ := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext i
+  rw [digitsSigmaEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- Modulo a divisor `g i` of `p n`, the element with digits `c` is the sum of its first `n`
 blocks. -/
@@ -349,6 +386,22 @@ theorem digitsEquiv_map {M' : Type*} [AddCommGroup M'] [Module R M'] (φ : M →
   rw [proj_map, proj_digitsEquiv_symm hp hm, proj_digitsEquiv_symm hp hm, Submodule.mapQ_apply]
   simp only [map_sum, _root_.map_smul, mapLinear_apply, map_single]
 
+/-- An element of the limit for `M'` lies in the image of the map induced by `φ : M → M'` exactly
+when all its digits lie in the image of `φ`. -/
+theorem mem_range_map_mapLinear_iff {M' : Type*} [AddCommGroup M'] [Module R M'] {φ : M →ₗ[R] M'}
+    {x : PolyFamilyLimitModule g (PolynomialModule R M')} :
+    x ∈ LinearMap.range (map g (mapLinear φ)) ↔
+      ∀ n k, digitsEquiv M' hp x n k ∈ LinearMap.range φ := by
+  constructor
+  · rintro ⟨y, rfl⟩ n k
+    rw [digitsEquiv_map]
+    exact LinearMap.mem_range_self φ _
+  · intro h
+    choose c hc using h
+    refine ⟨(digitsEquiv M hp).symm c, (digitsEquiv M' hp).injective ?_⟩
+    ext n k
+    rw [digitsEquiv_map, LinearEquiv.apply_symm_apply, hc]
+
 end Digits
 
 /-! ### Exactness -/
@@ -373,26 +426,15 @@ theorem map_mapLinear_injective {φ : M →ₗ[R] M'} (hφ : Function.Injective 
   rw [digitsEquiv_comp_map]
   exact (Function.Injective.piMap fun _ ↦ .piMap fun _ ↦ hφ).comp (digitsEquiv M hp).injective
 
-/-- A surjective linear map `M → M'` induces a surjective map of limits. -/
-theorem map_mapLinear_surjective {φ : M →ₗ[R] M'} (hφ : Function.Surjective φ) :
-    Function.Surjective (map g (mapLinear φ)) := by
-  refine Function.Surjective.of_comp_left (f := digitsEquiv M' hp) ?_ (digitsEquiv M' hp).injective
-  rw [digitsEquiv_comp_map]
-  exact (Function.Surjective.piMap fun _ ↦ .piMap fun _ ↦ hφ).comp (digitsEquiv M hp).surjective
-
 /-- **Exactness.** An exact sequence `M → M' → M''` of `R`-modules induces an exact sequence of
 limits. -/
 theorem map_mapLinear_exact {φ : M →ₗ[R] M'} {ψ : M' →ₗ[R] M''} (hφψ : Function.Exact φ ψ) :
     Function.Exact (map g (mapLinear φ)) (map g (mapLinear ψ)) := by
-  -- The digits are an isomorphism from the pair of induced maps to products of copies of `φ`, `ψ`.
-  refine (Function.Exact.iff_of_ladder_addEquiv (digitsEquiv M hp).toAddEquiv
-    (digitsEquiv M' hp).toAddEquiv (digitsEquiv M'' hp).toAddEquiv
-    (f₁₂ := (map g (mapLinear φ)).toAddMonoidHom) (f₂₃ := (map g (mapLinear ψ)).toAddMonoidHom)
-    (g₁₂ := (LinearMap.piMap fun _ ↦ LinearMap.piMap fun _ ↦ φ).toAddMonoidHom)
-    (g₂₃ := (LinearMap.piMap fun _ ↦ LinearMap.piMap fun _ ↦ ψ).toAddMonoidHom)
-    (DFunLike.coe_injective (digitsEquiv_comp_map hp φ).symm)
-    (DFunLike.coe_injective (digitsEquiv_comp_map hp ψ).symm)).1 ?_
-  exact .piMap fun _ ↦ .piMap fun _ ↦ hφψ
+  rw [LinearMap.exact_iff] at hφψ ⊢
+  ext x
+  rw [LinearMap.mem_ker, mem_range_map_mapLinear_iff hp, ← hφψ,
+    ← (digitsEquiv M'' hp).map_eq_zero_iff]
+  simp only [funext_iff, digitsEquiv_map, Pi.zero_apply, LinearMap.mem_ker]
 
 end Exact
 

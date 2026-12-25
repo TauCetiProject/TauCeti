@@ -91,12 +91,9 @@ theorem realCoordinateBialgHom_ofDecomposition :
         (isHodgeDecomposition_hodgeComponent hV)).realCoordinateBialgHom
       e.complexificationConjugation_toEquiv_baseChange = Comodule.coordinateBialgHom e := by
   let _ := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
-  have hinj : Function.Injective fun s : S ↦
-      splittingBialgEquiv ((1 : ℂ) ⊗ₜ[ℝ] s) :=
-    splittingBialgEquiv.injective.comp
-      (Algebra.TensorProduct.includeRight_injective (algebraMap ℝ ℂ).injective)
-  refine BialgHom.coe_toAlgHom_injective (coordinateHopfAlgebra_algHom_ext ℝ d fun i j ↦ hinj ?_)
-  simp only [BialgHom.coe_toAlgHom]
+  refine BialgHom.coe_toAlgHom_injective
+    (coordinateHopfAlgebra_algHom_ext ℝ d fun i j ↦ splittingPoint_injective ?_)
+  simp only [BialgHom.coe_toAlgHom, ← splittingBialgEquiv_one_tmul]
   rw [Hodge.HodgeStructureOn.one_tmul_realCoordinateBialgHom,
     Hodge.HodgeStructureOn.complexCoordinateBialgHom_one_tmul_X,
     BialgEquiv.apply_symm_apply, Comodule.coordinateBialgHom_X,

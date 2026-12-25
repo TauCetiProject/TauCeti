@@ -24,6 +24,8 @@ Moore complex `N(G)` and `C(G)` as an `R`-linear isomorphism on homology.
 * `CategoryTheory.SimplicialObject.δ_succ_PInfty_f_apply`,
   `CategoryTheory.SimplicialObject.PInfty_f_apply_of_δ_succ_eq_zero`: the values of `PInfty` have
   vanishing faces `δᵢ` for `i ≥ 1`, and `PInfty` fixes such elements.
+* `CategoryTheory.SimplicialObject.QInfty_f_apply_eq_self_of_PInfty_f_apply_eq_zero`: the
+  complementary projector `QInfty` fixes the elements killed by `PInfty`.
 * `CategoryTheory.SimplicialObject.δ_PInfty_f_apply_of_d_eq_zero`,
   `CategoryTheory.SimplicialObject.exists_d_add_eq_PInfty_f_apply`: on a cycle `z` of `C(G)`, every
   face of `PInfty z` vanishes, and `PInfty z - z` is a boundary.
@@ -60,6 +62,15 @@ lemma alternatingFaceMapComplex_d_apply_of_δ_succ_eq_zero {z : G _⦋n + 1⦌}
   rw [alternatingFaceMapComplex_d_apply]
   simp [Fin.sum_univ_succ, hz]
 
+/-- On an element whose faces other than the last one vanish, the differential of the alternating
+face map complex is the last face, up to sign. -/
+lemma alternatingFaceMapComplex_d_apply_of_δ_castSucc_eq_zero {z : G _⦋n + 1⦌}
+    (hz : ∀ i : Fin (n + 1), G.δ i.castSucc z = 0) :
+    ((alternatingFaceMapComplex (ModuleCat R)).obj G).d (n + 1) n z =
+      (-1 : ℤ) ^ (n + 1) • G.δ (Fin.last (n + 1)) z := by
+  rw [alternatingFaceMapComplex_d_apply]
+  simp [Fin.sum_univ_castSucc, hz]
+
 /-- The faces `δᵢ`, `i ≥ 1`, vanish on the values of the projector `PInfty`. -/
 lemma δ_succ_PInfty_f_apply (z : G _⦋n + 1⦌) (i : Fin (n + 1)) :
     G.δ i.succ ((PInfty.f (n + 1) : G _⦋n + 1⦌ ⟶ G _⦋n + 1⦌) z) = 0 := by
@@ -77,6 +88,12 @@ lemma PInfty_f_apply_of_δ_succ_eq_zero {z : G _⦋n + 1⦌}
   have := hv.comp_P_eq_self
   rw [Category.comp_id, ← PInfty_f] at this
   exact congr($this ⟨z, (Submodule.mem_iInf _).2 hz⟩)
+
+/-- A chain killed by the idempotent `PInfty` is fixed by the complementary idempotent `QInfty`. -/
+lemma QInfty_f_apply_eq_self_of_PInfty_f_apply_eq_zero {x : G _⦋n⦌}
+    (hx : (PInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x = 0) : (QInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x = x := by
+  have h := ConcreteCategory.congr_hom (PInfty_f_add_QInfty_f (X := G) n) x
+  simpa [hx] using h
 
 /-- On a cycle of the alternating face map complex, every face of the value of the projector
 `PInfty` vanishes, including `δ₀`. -/

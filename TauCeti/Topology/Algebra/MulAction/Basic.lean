@@ -8,14 +8,19 @@ module
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Algebra.Group.Subgroup
+import Mathlib.Topology.DiscreteSubset
+import Mathlib.Topology.Perfect
 import Mathlib.GroupTheory.GroupAction.Basic
 
 /-!
-# Continuous actions on individual orbits
+# Topology of individual orbits
 
 A continuous action restricts to a continuous action on each orbit. For a σ-compact
 subgroup with Baire orbit, the orbit map sends identity neighborhoods
 to neighborhoods in the orbit.
+
+If an orbit in a T1 space accumulates at `x`, infinitely many elements of the acting type move the
+base point into any given neighbourhood of `x` (`AccPt.infinite_setOf_smul_mem`).
 -/
 
 public section
@@ -50,3 +55,18 @@ theorem image_smul_mem_nhdsWithin_orbit [BaireSpace (orbit H x)]
   exact ⟨g.val, ⟨hg, g.property⟩, rfl⟩
 
 end MulAction
+
+open Filter Topology
+
+/-- If the orbit of a point `y` of a T1 space accumulates at `x`, infinitely many scalars move `y`
+into a given neighbourhood of `x`. -/
+@[to_additive /-- If the additive orbit of a point `y` of a T1 space accumulates at `x`, infinitely
+many elements of the acting type move `y` into a given neighbourhood of `x`. -/]
+theorem AccPt.infinite_setOf_smul_mem {M X : Type*} [SMul M X] [TopologicalSpace X] [T1Space X]
+    {x y : X} {V : Set X} (hy : AccPt x (𝓟 (MulAction.orbit M y))) (hV : V ∈ 𝓝 x) :
+    {m : M | m • y ∈ V}.Infinite := by
+  refine fun hfin ↦ (hfin.image (· • y)).not_infinite ?_
+  refine (Set.Infinite.of_accPt (hy.nhds_inter hV)).mono ?_
+  rintro z ⟨hzV, hz⟩
+  obtain ⟨m, rfl⟩ := MulAction.mem_orbit_iff.1 hz
+  exact ⟨m, hzV, rfl⟩

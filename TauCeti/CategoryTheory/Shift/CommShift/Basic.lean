@@ -10,6 +10,10 @@ public import Mathlib.CategoryTheory.Triangulated.Functor
 /-!
 # Shift compatibility of natural transformations and of shift functors
 
+A family of shift comparisons satisfies the addition law if it corresponds under a natural
+isomorphism to the comparisons of a functor commuting with shifts
+(`CategoryTheory.Functor.commShiftIso_add_of_iso`).
+
 For integral shifts, a natural transformation between functors commuting with shifts is
 compatible with every shift as soon as it is compatible with the shift by one. Compatibility
 is closed under addition by Mathlib's `NatTrans.CommShiftCore.add`; cancellation of a shift
@@ -22,13 +26,36 @@ In a preadditive category with an additive shift by `ℤ`, each shift functor `�
 the shifts through the isomorphisms `X⟦a⟧⟦n⟧ ≅ X⟦n⟧⟦a⟧` of `shiftFunctorComm` multiplied by the
 sign `(-1)^(a * n)` (`TauCeti.shiftFunctorCommShift`). The sign is a homomorphism in `a`, so the
 twisted isomorphisms still satisfy the coherence conditions of `Functor.CommShift`. For this
-structure, the image of a triangle by `⟦n⟧` is isomorphic to its shift by `n` in the category of
-triangles (`TauCeti.shiftFunctorMapTriangleIso`). With `n = -1`, these are used to make the
+structure, each comparison of an additive functor commuting with shifts is itself compatible
+with shifts (`CategoryTheory.Functor.commShift_commShiftIso_hom`). The image of a triangle by
+`⟦n⟧` is isomorphic to its shift by `n` in the category of triangles
+(`TauCeti.shiftFunctorMapTriangleIso`). With `n = -1`, these are used to make the
 shifted mapping cocone `(mappingCone φ)⟦-1⟧` of a morphism of cochain complexes commute with the
 shifts compatibly with its projection to the source of `φ`.
 -/
 
 public section
+
+namespace CategoryTheory.Functor
+
+/-- A family of shift comparisons inherits the addition law from a naturally isomorphic
+functor if the isomorphism intertwines the comparisons. -/
+lemma commShiftIso_add_of_iso {C D : Type*} [Category* C] [Category* D]
+    {A : Type*} [AddMonoid A] [HasShift C A] [HasShift D A]
+    (G : C ⥤ D) {F : C ⥤ D} [F.CommShift A] (e : F ≅ G)
+    (σ : ∀ a : A, shiftFunctor C a ⋙ G ≅ G ⋙ shiftFunctor D a)
+    (h : ∀ a X, (F.commShiftIso a).hom.app X ≫ (e.hom.app X)⟦a⟧' =
+      e.hom.app (X⟦a⟧) ≫ (σ a).hom.app X) (a b : A) :
+    σ (a + b) = CommShift.isoAdd (σ a) (σ b) := by
+  let := CommShift.ofIso e A
+  have := CommShift.ofIso_compatibility e A
+  have he (c : A) : σ c = G.commShiftIso c := by
+    ext X
+    rw [← cancel_epi (e.hom.app (X⟦c⟧)), ← h]
+    exact NatTrans.shift_app_comm e.hom c X
+  simp only [he, commShiftIso_add]
+
+end CategoryTheory.Functor
 
 namespace TauCeti
 
@@ -121,6 +148,20 @@ lemma shiftFunctorCommShift_commShiftIso_hom_app (n a : ℤ) (X : C) :
     ((shiftFunctor C n).commShiftIso a).hom.app X =
       (a * n).negOnePow • (shiftFunctorComm C a n).hom.app X :=
   (rfl)
+
+attribute [local instance] shiftFunctorCommShift in
+/-- For an additive functor commuting with shifts, each comparison is compatible with
+the signed shift structures `TauCeti.shiftFunctorCommShift` on source and target. -/
+lemma _root_.CategoryTheory.Functor.commShift_commShiftIso_hom {C D : Type*}
+    [Category* C] [Category* D] [Preadditive C] [Preadditive D] [HasShift C ℤ] [HasShift D ℤ]
+    [∀ a : ℤ, (shiftFunctor C a).Additive] [∀ a : ℤ, (shiftFunctor D a).Additive]
+    (F : C ⥤ D) [F.Additive] [F.CommShift ℤ] (m : ℤ) :
+    NatTrans.CommShift (F.commShiftIso m).hom ℤ := by
+  constructor
+  intro n
+  ext X
+  simp [commShiftIso_comp_hom_app, shiftFunctorCommShift_commShiftIso_hom_app,
+    map_shiftFunctorComm_hom_app, ← Functor.map_comp]
 
 open Pretriangulated in
 /-- With the commutation with the shifts `TauCeti.shiftFunctorCommShift`, the image of a

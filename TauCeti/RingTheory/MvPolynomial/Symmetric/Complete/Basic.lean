@@ -45,17 +45,20 @@ polynomial.
 
 * `TauCeti.eval_hsymm` evaluates the complete homogeneous symmetric polynomial as a sum over the
   unordered `d`-tuples of indices.
+* `TauCeti.hsymm_ne_zero`: `h_d ≠ 0` in a nonempty alphabet, over a nontrivial semiring.
 * `TauCeti.eval_hsymm_fin_two` reads that off in two variables: `h_d(x, y) = ∑_{i ≤ d} xⁱ y^{d-i}`.
 * `TauCeti.hsymm_eq_sum_piAntidiag` writes `h_d` as the sum of the monomials of degree `d`.
 * `TauCeti.hsymm_eq_sum_monotone` writes `h_d`, over a linearly ordered alphabet, as the sum of
   the monomials of the weakly increasing words of length `d`.
+* `TauCeti.hsymm_option_succ` splits off one variable: `h_{n+1}(x, σ) = x h_n(x, σ) + h_{n+1}(σ)`.
 * `TauCeti.mk_hsymm_eq_prod_mk_pow`: the generating function of the `h_d`, and
   `TauCeti.mk_aeval_hsymm_eq_prod_mk_pow`, the same evaluated at an arbitrary family.
 * `TauCeti.mk_aeval_hsymm_mul_prod_one_sub_C_mul_X`: over a commutative ring, the generating
   function of the values of the `h_d` at a family `ψ` is the inverse of `∏ᵢ (1 - ψᵢ t)`.
 * `TauCeti.aeval_hsymm_prod_eq_sum_finsuppAntidiag`: `hₙ(fᵢ gⱼ) = ∑_l ∏ᵢ fᵢ^{lᵢ} h_{lᵢ}(g)`.
 * `TauCeti.hsymmPart_mem_symmetricHomogeneousSubmodule`: a product `h_ν` of complete homogeneous
-  symmetric polynomials is symmetric and homogeneous of degree `n` for a partition `ν` of `n`.
+  symmetric polynomials is symmetric and homogeneous of degree `n` for a partition `ν` of `n`;
+  `TauCeti.hsymmPart_isSymmetric` is the symmetry alone.
 * `TauCeti.hsymmInt`: the complete homogeneous symmetric polynomial `h_m` of an integer degree `m`,
   which is `0` for `m < 0`.
 * `TauCeti.symmetricHsymm`: `h_k` as an element of `MvPolynomial.symmetricSubalgebra`.
@@ -74,6 +77,22 @@ theorem eval_hsymm {σ R : Type*} [Fintype σ] [DecidableEq σ] [CommSemiring R]
   refine Finset.sum_congr rfl fun s _ => ?_
   rw [map_multiset_prod, Multiset.map_map]
   simp [Function.comp_def]
+
+/-- **The complete homogeneous symmetric polynomials in a nonempty alphabet are nonzero** over a
+nontrivial commutative semiring. -/
+theorem hsymm_ne_zero {σ R : Type*} [Fintype σ] [DecidableEq σ] [Nonempty σ] [CommSemiring R]
+    [Nontrivial R] (d : ℕ) : MvPolynomial.hsymm σ R d ≠ 0 := by
+  obtain ⟨i⟩ := ‹Nonempty σ›
+  -- where `x_i = 1` and the other variables vanish, only the monomial `x_i ^ d` survives
+  have h : MvPolynomial.eval (Pi.single i 1) (MvPolynomial.hsymm σ R d) = 1 := by
+    rw [eval_hsymm, Finset.sum_eq_single_of_mem (Sym.replicate d i) (Finset.mem_univ _)]
+    · simp [Sym.coe_replicate]
+    · intro s _ hs
+      obtain ⟨j, hj, hji⟩ : ∃ j ∈ s, j ≠ i := by
+        by_contra! hs'
+        exact hs (Sym.eq_replicate.mpr hs')
+      exact Multiset.prod_eq_zero (Multiset.mem_map.mpr ⟨j, hj, Pi.single_eq_of_ne hji 1⟩)
+  exact fun h0 => one_ne_zero (h.symm.trans (by rw [h0, map_zero]))
 
 /-- **The complete homogeneous symmetric polynomial in two variables**: `h_d(x, y)` is the sum of
 all `d + 1` monomials `xⁱ y^{d-i}` of degree `d`. -/
@@ -112,6 +131,18 @@ theorem hsymm_eq_sum_monotone (σ : Type*) [Fintype σ] [LinearOrder σ] (R : Ty
     ← (Sym.monotoneEquiv σ d).sum_comp]
   simp only [Sym.monotoneEquiv_apply, Sym.val_eq_coe, Sym.coe_ofFn, Multiset.map_coe,
     Multiset.prod_coe, List.map_ofFn, List.prod_ofFn, Function.comp_apply]
+
+/-- **Splitting off one variable**: a monomial of degree `n + 1` in the variables indexed by
+`Option σ` either contains the variable `X none` or involves only the variables of `σ`, so
+`h_{n+1}(x, σ) = x h_n(x, σ) + h_{n+1}(σ)`. -/
+theorem hsymm_option_succ (σ : Type*) [Fintype σ] [DecidableEq σ] (R : Type*) [CommSemiring R]
+    (n : ℕ) :
+    MvPolynomial.hsymm (Option σ) R (n + 1) =
+      MvPolynomial.X none * MvPolynomial.hsymm (Option σ) R n +
+        MvPolynomial.rename some (MvPolynomial.hsymm σ R (n + 1)) := by
+  rw [MvPolynomial.hsymm, ← symOptionSuccEquiv.symm.sum_comp, Fintype.sum_sum_type]
+  simp [symOptionSuccEquiv, MvPolynomial.hsymm, Finset.mul_sum, map_multiset_prod,
+    Sym.coe_cons]
 
 /-- **The generating function of the complete homogeneous symmetric polynomials**:
 `∑ₙ hₙ tⁿ = ∏ᵢ ∑ₙ xᵢⁿ tⁿ`, as power series over `MvPolynomial σ R`.  Each factor is the geometric
@@ -182,6 +213,11 @@ theorem hsymmPart_mem_symmetricHomogeneousSubmodule {σ R : Type*} [Fintype σ] 
       fun k _ => mem_symmetricHomogeneousSubmodule.mpr
         ⟨MvPolynomial.hsymm_isSymmetric σ R k, MvPolynomial.isHomogeneous_hsymm k⟩
 
+/-- **A product of complete homogeneous symmetric polynomials is a symmetric polynomial.** -/
+theorem hsymmPart_isSymmetric {σ : Type*} (R : Type*) [Fintype σ] [DecidableEq σ] [CommSemiring R]
+    {n : ℕ} (μ : n.Partition) : (MvPolynomial.hsymmPart σ R μ).IsSymmetric :=
+  (mem_symmetricHomogeneousSubmodule.mp (hsymmPart_mem_symmetricHomogeneousSubmodule μ)).1
+
 section hsymmInt
 
 variable (σ : Type*) [Fintype σ] [DecidableEq σ] (R : Type*) [CommSemiring R]
@@ -250,6 +286,18 @@ variable {σ R}
 theorem coe_symmetricHsymm (k : ℕ) :
     (symmetricHsymm σ R k : MvPolynomial σ R) = MvPolynomial.hsymm σ R k :=
   (rfl)
+
+/-- `h_0 = 1` in the symmetric subalgebra. -/
+@[simp]
+theorem symmetricHsymm_zero : symmetricHsymm σ R 0 = 1 :=
+  Subtype.ext (by simp)
+
+/-- Renaming the variables along a bijection sends `h_k` to `h_k`. -/
+@[simp]
+theorem renameSymmetricSubalgebra_symmetricHsymm {τ : Type*} [Fintype τ] [DecidableEq τ]
+    (e : σ ≃ τ) (k : ℕ) :
+    MvPolynomial.renameSymmetricSubalgebra e (symmetricHsymm σ R k) = symmetricHsymm τ R k :=
+  Subtype.ext (by simp [MvPolynomial.rename_hsymm])
 
 end symmetricHsymm
 

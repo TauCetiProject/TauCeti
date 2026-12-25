@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
 # Characteristic functions: kernel integrability, linearity, vanishing and continuity
@@ -15,15 +16,19 @@ measure (`TauCeti.integrable_exp_inner_mul_I`), and its conjugate is the kernel 
 frequency (`TauCeti.conj_exp_inner_mul_I`), so a kernel times the conjugate of another is the
 kernel at the difference of the frequencies (`TauCeti.exp_mul_conj_exp_inner`). The
 characteristic function of a measure that is not finite is zero
-(`TauCeti.charFun_of_not_isFiniteMeasure`). The characteristic function is linear in the measure:
+(`TauCeti.charFun_of_not_isFiniteMeasure`). The value at `0` has modulus one exactly for a
+probability measure (`MeasureTheory.Measure.norm_charFun_zero_eq_one_iff`, on an inner product
+space). The characteristic function is linear in the measure:
 it scales with the measure (`TauCeti.charFun_smul_measure`,
 `TauCeti.charFun_smul_nnreal_measure`) and is additive on finite measures
 (`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
-the characteristic functions. On a real inner product space whose open sets are measurable
-(`[OpensMeasurableSpace E]`), the characteristic function of every measure is continuous
-(`TauCeti.continuous_charFun_of_opensMeasurableSpace`), so the product of one characteristic
-function with the conjugate of another, and the squared distance between two characteristic
-functions, are integrable against every finite measure
+the characteristic functions. The characteristic function of a convolution `μ ∗ ν` is the product
+of the characteristic functions, for arbitrary measures `μ` and `ν`
+(`MeasureTheory.Measure.charFun_conv`). On a real inner product space whose open sets are
+measurable (`[OpensMeasurableSpace E]`), the characteristic function of every measure is
+continuous (`TauCeti.continuous_charFun_of_opensMeasurableSpace`), so the product of one
+characteristic function with the conjugate of another, and the squared distance between two
+characteristic functions, are integrable against every finite measure
 (`TauCeti.integrable_charFun_mul_conj_charFun`, `TauCeti.integrable_norm_charFun_sub_sq`).
 There, the integral of `cos ⟪x, t⟫` against a finite measure is the real part of its
 characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line,
@@ -126,6 +131,14 @@ theorem exp_mul_conj_exp_inner {E : Type*} [SeminormedAddCommGroup E] [InnerProd
     exp ((⟪x, a⟫ : ℂ) * I) * conj (exp ((⟪x, b⟫ : ℂ) * I)) = exp ((⟪x, a - b⟫ : ℂ) * I) := by
   simp [conj_exp_inner_mul_I, ← exp_add, sub_eq_add_neg, inner_add_right, add_mul]
 
+/-- The characteristic function of a measure has modulus one at `0` exactly when the measure is a
+probability measure. -/
+theorem _root_.MeasureTheory.Measure.norm_charFun_zero_eq_one_iff {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] (μ : Measure E) :
+    ‖charFun μ 0‖ = 1 ↔ IsProbabilityMeasure μ := by
+  rw [charFun_zero, norm_real, Real.norm_of_nonneg measureReal_nonneg,
+    isProbabilityMeasure_iff_real]
+
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
 
@@ -178,6 +191,38 @@ variable [IsFiniteMeasure μ]
 theorem integrable_exp_inner_mul_I (a : E) :
     Integrable (fun y => exp (⟪y, a⟫ * I)) μ :=
   ((innerProbChar a).integrable μ).congr (.of_forall (innerProbChar_apply a))
+
+omit [IsFiniteMeasure μ] in
+/-- The characteristic function of a convolution is the product of the characteristic functions,
+for arbitrary measures. Mathlib's `MeasureTheory.charFun_conv` asks for two finite measures on a
+normed, second-countable Borel space; here the space need only be seminormed, with measurable
+addition and measurable open sets. If one of the measures is not finite, both sides are zero. -/
+@[simp]
+protected theorem _root_.MeasureTheory.Measure.charFun_conv [MeasurableAdd₂ E] (μ ν : Measure E)
+    (t : E) : charFun (μ ∗ ν) t = charFun μ t * charFun ν t := by
+  by_cases hν : SFinite ν
+  swap
+  · have hν' : ¬ IsFiniteMeasure ν := fun _ ↦ hν inferInstance
+    simp [Measure.conv_eq_zero_of_not_sfinite_right μ hν, charFun_of_not_isFiniteMeasure hν']
+  by_cases hfin : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
+  · obtain ⟨_, _⟩ := hfin
+    simp only [charFun_apply]
+    rw [integral_conv (integrable_exp_inner_mul_I t)]
+    simp only [inner_add_left, ofReal_add, add_mul, Complex.exp_add, integral_const_mul,
+      integral_mul_const]
+  rcases eq_or_ne μ 0 with rfl | hμ₀
+  · simp
+  rcases eq_or_ne ν 0 with rfl | hν₀
+  · simp
+  -- Both measures are nonzero and one of them is infinite, so the convolution is infinite.
+  have hconv : ¬ IsFiniteMeasure (μ ∗ ν) := by
+    rw [not_and_or, not_isFiniteMeasure_iff, not_isFiniteMeasure_iff] at hfin
+    rw [not_isFiniteMeasure_iff, Measure.conv_apply_univ]
+    rcases hfin with h | h
+    · rw [h, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hν₀)]
+    · rw [h, ENNReal.mul_top (Measure.measure_univ_ne_zero.2 hμ₀)]
+  rw [charFun_of_not_isFiniteMeasure hconv]
+  rcases not_and_or.1 hfin with h | h <;> simp [charFun_of_not_isFiniteMeasure h]
 
 /-- The characteristic function is additive in the measure: the characteristic function of the
 sum of two finite measures is the sum of their characteristic functions. -/

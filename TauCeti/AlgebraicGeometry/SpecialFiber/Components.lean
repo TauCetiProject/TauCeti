@@ -123,8 +123,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_specialFiberι_le_vanishingIdeal
     {x : X} (hx : toBase x = closedPoint R) :
     (specialFiberι R toBase).ker ≤
       Scheme.IdealSheafData.vanishingIdeal ⟨closure {x}, isClosed_closure⟩ :=
-  ker_specialFiberι_le_vanishingIdeal_iff.mpr <| closure_minimal (Set.singleton_subset_iff.mpr hx)
-    ((isClosed_singleton_closedPoint R).preimage toBase.continuous)
+  ker_specialFiberι_le_vanishingIdeal_iff.mpr
+    (toBase.closure_singleton_subset_preimage_closedPoint hx)
 
 variable {R} in
 /-- If some point of a scheme over a local ring does not lie over the closed point, then the local
@@ -313,9 +313,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.biUnion_closure_eq_preimage_closedPo
     ⋃ η ∈ {η : CodimensionOnePoint X | toBase η = closedPoint R}, closure {(η : X)} =
       toBase ⁻¹' {closedPoint R} := by
   have hR := toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη
-  refine subset_antisymm (Set.iUnion₂_subset fun η hη' ↦ closure_minimal
-    (Set.singleton_subset_iff.mpr hη')
-    ((isClosed_singleton_closedPoint R).preimage toBase.continuous)) fun x hx ↦ ?_
+  refine subset_antisymm (Set.iUnion₂_subset fun η hη' ↦
+    toBase.closure_singleton_subset_preimage_closedPoint hη') fun x hx ↦ ?_
   obtain ⟨y, hy, hyx⟩ := toBase.exists_maximal_base_eq_closedPoint_specializes hR hx
   obtain ⟨hy', hcod⟩ := (toBase.maximal_base_eq_closedPoint_iff hR hη).mp hy
   exact Set.mem_biUnion (x := ⟨y, hcod⟩) hy' (specializes_iff_mem_closure.mp hyx)

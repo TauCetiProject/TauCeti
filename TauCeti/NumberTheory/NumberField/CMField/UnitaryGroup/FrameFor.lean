@@ -31,6 +31,7 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermiti
 
 ## Main results
 
+* `TauCeti.IsFrameFor.isHermitian`: the matrix `β` of a frame is Hermitian.
 * `TauCeti.IsFrameFor.exists_algebraMap_star_dotProduct_mulVec`: in the coordinates `x⁻¹ a` of a
   frame `x` for `β`, the form `bᴴ β a` is `ε (x⁻¹ b)ᴴ (x⁻¹ a)`.
 * `TauCeti.isFrameFor_map_mul_iff`: for `w ∈ GL_n(E)`, `w x` is a frame for `β` exactly when `x`
@@ -83,6 +84,17 @@ theorem isFrameFor_iff {β : Matrix n n E} {x : GL n 𝔸ᶠ[E]} :
 /-- The identity is a frame for the identity matrix. -/
 theorem isFrameFor_one : IsFrameFor E (1 : Matrix n n E) 1 :=
   ⟨1, by simp⟩
+
+/-- **The matrix of a frame is Hermitian**: `x* β x = ε·1` is self-adjoint, as the unit `ε` of
+`Ô_ℚ` is fixed by conjugation, and `x` is invertible. -/
+theorem IsFrameFor.isHermitian {β : Matrix n n E} {x : GL n 𝔸ᶠ[E]} (hx : IsFrameFor E β x) :
+    β.IsHermitian := by
+  obtain ⟨ε, hε⟩ := isFrameFor_iff.1 hx
+  have hinj := FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)
+  refine (isHermitian_map_iff (fun _ ↦ algebraMap_star_comm _) hinj).1
+    (x.isUnit.isSelfAdjoint_conjugate_iff'.1 ?_).isHermitian
+  rw [hε]
+  exact .smul (isSelfAdjoint_iff.2 (by simp)) (.one _)
 
 /-- **Change of rational basis**: for `w ∈ GL_n(E)` with diagonal image `ι(w) ∈ GL_n(𝔸_f)`,
 `ι(w) x` is a frame for `β` exactly when `x` is a frame for `w* β w`. -/

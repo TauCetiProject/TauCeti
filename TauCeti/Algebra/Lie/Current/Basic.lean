@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.HahnSeries.TensorProduct
 import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.RingTheory.HahnSeries.Addition
+import TauCeti.RingTheory.HahnSeries.PowerSeries
 
 /-!
 # Formal currents and their order filtration
@@ -31,7 +32,8 @@ also applies to any coefficient module, without a Lie structure.
 
 When `L` is free, coefficients determine a current. For any coefficient module, membership
 in an order submodule is equivalent to vanishing of all lower coefficients. These descriptions
-make the filtration independent of a choice of basis. No finite-dimensionality is
+make the filtration independent of a choice of basis. A power-series current that vanishes modulo
+`Xⁿ` has order at least `n`, again for any coefficient module. No finite-dimensionality is
 needed for these statements: in infinite dimension, the tensor product still only
 contains finite sums of scalar series times vectors. It need not contain every
 `L`-valued Laurent series. When `L` is finite, free or not, every coefficient family vanishing
@@ -63,7 +65,7 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct LaurentSeries LaurentPolynomial
+open scoped TensorProduct LaurentSeries LaurentPolynomial PowerSeries
 
 namespace TauCeti
 
@@ -138,19 +140,13 @@ theorem ext [Module.Free R L] {u v : currentAlgebra R L}
 coefficient family of a formal current. Freeness is not needed. -/
 theorem exists_forall_coeff_eq [Module.Finite R L] (c : ℤ → L) {a : ℤ}
     (hc : ∀ n < a, c n = 0) : ∃ u : currentAlgebra R L, ∀ n, coeff R L n u = c n := by
-  classical
-  obtain ⟨k, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := L)
-  have hmem (n : ℤ) : ∃ r : Fin k → R, ∑ i, r i • s i = c n :=
-    (Submodule.mem_span_range_iff_exists_fun R).mp (hs ▸ Submodule.mem_top)
-  -- Choose zero coordinates for zero coefficients, so that each coordinate is bounded below.
-  let r (n : ℤ) : Fin k → R := if c n = 0 then 0 else (hmem n).choose
-  have hbdd (i : Fin k) : BddBelow (Function.support fun n ↦ r n i) :=
-    ⟨a, fun n hn ↦ not_lt.mp fun h ↦ hn (by simp [r, hc n h])⟩
-  refine ⟨∑ i, HahnSeries.ofSuppBddBelow _ (hbdd i) ⊗ₜ s i, fun n ↦ ?_⟩
-  simp only [map_sum, coeff_tmul, HahnSeries.coeff_ofSuppBddBelow]
-  by_cases h : c n = 0
-  · simp [r, h]
-  · simpa [r, h] using (hmem n).choose_spec
+  have hb : BddBelow (Function.support c) :=
+    ⟨a, fun n hn ↦ not_lt.1 fun h ↦ Function.mem_support.1 hn (hc n h)⟩
+  obtain ⟨u, hu⟩ := HahnModule.tensorProductToHahnModule_surjective
+    (HahnModule.of R (HahnSeries.ofSuppBddBelow c hb))
+  refine ⟨u, fun n ↦ ?_⟩
+  rw [← HahnModule.coeff_tensorProductToHahnModule, hu, Equiv.symm_apply_apply,
+    HahnSeries.coeff_ofSuppBddBelow]
 
 /-- Currents of order at least `N`, expressed without choosing a basis. -/
 def orderSubmodule (N : ℤ) : Submodule R (currentAlgebra R L) :=
@@ -235,6 +231,41 @@ theorem smul_mem_orderSubmodule {M N : ℤ} {f : R⸨X⸩} {u : currentAlgebra R
   | add u v _ _ hu hv => simpa only [smul_add] using Submodule.add_mem _ hu hv
   | smul r u _ hu => simpa only [smul_comm f r] using Submodule.smul_mem _ r hu
 
+variable {R L} in
+/-- **Laurent-linear maps of currents shift orders by a bounded amount.** If the coefficient module
+is finitely generated, an `R⸨X⸩`-linear map between formal currents carries the currents of order at
+least `N` to currents of order at least `M + N`, for one `M` and every `N`. -/
+theorem exists_forall_map_mem_orderSubmodule [Module.Finite R L] {L' : Type*} [AddCommGroup L']
+    [Module R L'] (F : currentAlgebra R L →ₗ[R⸨X⸩] currentAlgebra R L') :
+    ∃ M : ℤ, ∀ N : ℤ, ∀ u ∈ orderSubmodule R L N, F u ∈ orderSubmodule R L' (M + N) := by
+  obtain ⟨k, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := L)
+  choose m hm using fun i ↦ exists_mem_orderSubmodule R L' (F (1 ⊗ₜ s i))
+  obtain ⟨M, hM⟩ := (Set.finite_range m).bddBelow
+  -- The constant currents `1 ⊗ x` have images of order at least `M`.
+  have hconst (x : L) : F (1 ⊗ₜ x) ∈ orderSubmodule R L' M := by
+    have hx : x ∈ Submodule.span R (Set.range s) := hs ▸ Submodule.mem_top
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨i, rfl⟩ := hx
+      exact orderSubmodule_antitone R L' (hM ⟨i, rfl⟩) (hm i)
+    | zero => simp
+    | add x y _ _ hx hy => simpa only [TensorProduct.tmul_add, map_add] using add_mem hx hy
+    | smul r x _ hx =>
+      simpa only [TensorProduct.tmul_smul, LinearMap.map_smul_of_tower] using
+        Submodule.smul_mem _ r hx
+  refine ⟨M, fun N u hu ↦ ?_⟩
+  rw [orderSubmodule_def] at hu
+  induction hu using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨f, x, hf, rfl⟩ := hu
+    have hfx : f ⊗ₜ[R] x = f • (1 ⊗ₜ[R] x : currentAlgebra R L) := by
+      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    rw [hfx, map_smul, add_comm]
+    exact smul_mem_orderSubmodule R L' hf (hconst x)
+  | zero => simp
+  | add u v _ _ hu hv => simpa only [map_add] using add_mem hu hv
+  | smul r u _ hu => simpa only [LinearMap.map_smul_of_tower] using Submodule.smul_mem _ r hu
+
 /-- Truncate a formal current strictly below an integer cutoff, producing a polynomial current. -/
 def trunc (N : ℤ) : currentAlgebra R L →ₗ[R] R[T;T⁻¹] ⊗[R] L :=
   (_root_.LaurentSeries.trunc N).rTensor L
@@ -270,6 +301,28 @@ theorem rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule (N : ℤ) (u : curr
       (_root_.LaurentSeries.le_orderTop_sub_toLaurentSeries_trunc N f) x
   | add u v hu hv =>
     simpa only [map_add, add_sub_add_comm] using (orderSubmodule R L N).add_mem hu hv
+
+variable {R L} in
+/-- **Power-series currents which vanish modulo `Xⁿ` have order at least `n`**, for any coefficient
+module. -/
+theorem rTensor_ofPowerSeriesAlg_mem_orderSubmodule {n : ℕ} {z : R⟦X⟧ ⊗[R] L}
+    (hz : (Ideal.Quotient.mkₐ R (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n})).toLinearMap.rTensor L z =
+      0) :
+    (HahnSeries.ofPowerSeriesAlg ℤ R).toLinearMap.rTensor L z ∈ orderSubmodule R L n := by
+  have hexact : Function.Exact
+      ((Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n}).restrictScalars R).subtype
+      (Ideal.Quotient.mkₐ R (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n})).toLinearMap := fun f ↦ by
+    simp [Ideal.Quotient.eq_zero_iff_mem]
+  -- Tensoring is right exact, so `z` is a sum of tensors `f ⊗ x` with `Xⁿ ∣ f`.
+  obtain ⟨w, rfl⟩ := (rTensor_exact L hexact (Ideal.Quotient.mkₐ_surjective R _) z).1 hz
+  clear hz
+  induction w using TensorProduct.inductionOn with
+  | tmul f x =>
+    refine tmul_mem_orderSubmodule R L n (HahnSeries.le_orderTop_iff_forall.2 fun k hk ↦ ?_) x
+    have hf := PowerSeries.X_pow_dvd_iff.1 (Ideal.mem_span_singleton.1 f.property)
+    have hkn : k < n := WithTop.coe_lt_coe.1 hk
+    simpa [PowerSeries.coeff_coe] using fun _ ↦ hf k.natAbs (by omega)
+  | add u v hu hv => simpa only [map_add] using add_mem hu hv
 
 /-- Vanishing of lower coefficients characterizes order for any coefficient module. -/
 theorem mem_orderSubmodule_iff (N : ℤ) (u : currentAlgebra R L) :

@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -52,7 +53,10 @@ representative `C + ∫_a^x F` satisfies this identity with `u'` in place of `F`
 For `p = 2` the squared `L²` norms of the value and of the gradient are the interval integrals of
 the squares of the representative and of its derivative
 (`TauCeti.W1p.norm_value_sq_eq_integral_intervalRepresentativeL`,
-`TauCeti.W1p.norm_gradient_sq_eq_integral_deriv_intervalRepresentativeL`).
+`TauCeti.W1p.norm_gradient_sq_eq_integral_deriv_intervalRepresentativeL`). Averaging
+`ū(t)² - ū(s)² = ∫_s^t 2 ū ū'` over `s` bounds the values of the representative, in particular its
+trace, by `ū(t)² ≤ (1 / (b - a) + 1 / ε) ‖u‖² + ε ‖u'‖²` for every `ε > 0`
+(`TauCeti.W1p.intervalRepresentativeL_sq_le`).
 
 A class whose value agrees almost everywhere with a function continuous on `[a,b]` has that
 function as its continuous representative
@@ -385,6 +389,43 @@ theorem intervalIntegrable_deriv_intervalRepresentativeL_sq (hab : a < b)
   refine (Lp.memLp (gradient u)).norm.integrable_sq.congr ?_
   filter_upwards [deriv_intervalRepresentativeL_ae_eq_gradient hab u] with t ht
   rw [ht, Real.norm_eq_abs, sq_abs]
+
+/-- **The trace inequality with a small constant.** For `u ∈ H¹(a, b)`, `ε > 0` and `t ∈ [a, b]`,
+`ū(t)² ≤ (1 / (b - a) + 1 / ε) ‖u‖² + ε ‖u'‖²`, the norms being those of `L²(a, b)`. At the two
+endpoints it bounds the trace with an arbitrarily small multiple of the gradient. -/
+theorem intervalRepresentativeL_sq_le (hab : a < b) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
+    {ε : ℝ} (hε : 0 < ε) (t : Icc a b) :
+    intervalRepresentativeL hab u t ^ 2 ≤
+      ((b - a)⁻¹ + ε⁻¹) * ‖value u‖ ^ 2 + ε * ‖gradient u‖ ^ 2 := by
+  set w : ℝ → ℝ := fun t ↦ intervalRepresentativeL hab u (projIcc a b hab.le t)
+  have hw : Continuous w := continuous_intervalRepresentativeL_projIcc hab u
+  have hw2 : IntervalIntegrable (fun s ↦ ε⁻¹ * w s ^ 2) volume a b :=
+    ((hw.pow 2).const_mul _).intervalIntegrable _ _
+  have hd2 : IntervalIntegrable (fun s ↦ ε * deriv w s ^ 2) volume a b :=
+    (intervalIntegrable_deriv_intervalRepresentativeL_sq hab u).const_mul ε
+  -- The oscillation of `w²` is at most `D`.
+  set D := ε⁻¹ * ‖value u‖ ^ 2 + ε * ‖gradient u‖ ^ 2
+  have hD : ∫ s in a..b, (ε⁻¹ * w s ^ 2 + ε * deriv w s ^ 2) = D := by
+    rw [intervalIntegral.integral_add hw2 hd2, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const_mul,
+      ← norm_value_sq_eq_integral_intervalRepresentativeL,
+      ← norm_gradient_sq_eq_integral_deriv_intervalRepresentativeL]
+  have hosc (s : ℝ) (hs : s ∈ Icc a b) : w t ^ 2 - D ≤ w s ^ 2 := by
+    have hAC := absolutelyContinuousOnInterval_intervalRepresentativeL hab u
+    have h := hAC.abs_sq_sub_sq_le_integral
+      (intervalIntegrable_deriv_intervalRepresentativeL_sq hab u) hε hs t.property
+    linarith [(le_abs_self _).trans h]
+  -- Average over `s`.
+  have hav : (b - a) * (w t ^ 2 - D) ≤ ‖value u‖ ^ 2 := by
+    rw [norm_value_sq_eq_integral_intervalRepresentativeL hab u, ← smul_eq_mul,
+      ← intervalIntegral.integral_const]
+    exact intervalIntegral.integral_mono_on hab.le intervalIntegrable_const
+      ((hw.pow 2).intervalIntegrable _ _) hosc
+  have hwt : intervalRepresentativeL hab u t = w t := by simp only [w, projIcc_val]
+  have := (le_div_iff₀' (sub_pos.2 hab)).2 hav
+  rw [div_eq_inv_mul] at this
+  rw [hwt]
+  linarith
 
 end TauCeti.W1p
 

@@ -10,8 +10,10 @@ public import TauCeti.Analysis.Convex.MongeAmpere.Comparison
 public import TauCeti.Analysis.Convex.Section.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.AffineNormalization
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Convex.StrictConvexSpace
+import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Smul
 
@@ -50,6 +52,13 @@ whose closure lies in the domain `Ω` of `u`, these give the volume estimates fo
 `hⁿ ≤ C Λ μ(S)²`, i.e. `μ(S)` is comparable to `h ^ (n / 2)`. These estimates are the starting
 point for the geometry of sections used in the regularity theory of the Monge–Ampère equation.
 
+If only the lower bound `MA_u ≥ λ μ` on `Ω` is known, `0 < λ`, every section `S` at a supporting
+slope is bounded, whether or not `Ω` is
+(`MeasureTheory.Measure.isBounded_convexSection_of_smul_restrict_le_mongeAmpereMeasure`). On the
+image `T` of `S` under a homothety of ratio `1 / 2` centred in `S`, the subgradients of `u` are
+bounded, so `λ μ(T) ≤ MA_u(T) < ∞`, and a convex set with nonempty interior and finite measure is
+bounded.
+
 ## Main statements
 
 * `TauCeti.mongeAmpereMeasure_ite_mul_norm_sq_add` — the Monge–Ampère measure of
@@ -67,8 +76,9 @@ point for the geometry of sections used in the regularity theory of the Monge–
   (`Convex.image_homothety_subset`);
 * `TauCeti.exists_ofReal_pow_le_mul_measure_convexSection_mul_mongeAmpereMeasure` and
   `TauCeti.exists_mul_measure_convexSection_sq_le_mul_ofReal_pow` — the corresponding lower and
-  upper volume estimates `hⁿ ≤ C μ(S) MA_u(S)` and `λ μ(S)² ≤ C hⁿ` for sections.
-
+  upper volume estimates `hⁿ ≤ C μ(S) MA_u(S)` and `λ μ(S)² ≤ C hⁿ` for sections;
+* `MeasureTheory.Measure.isBounded_convexSection_of_smul_restrict_le_mongeAmpereMeasure` — sections
+  are bounded where the Monge–Ampère measure has a positive lower bound;
 * `TauCeti.abs_sub_le_on_convexSection_of_smul_le_mongeAmpereMeasure_le_smul` — a quantitative
   comparison on a section with a given zero-boundary reference.
 
@@ -573,5 +583,66 @@ theorem exists_mul_measure_convexSection_sq_le_mul_ofReal_pow :
     (convexOn_convexSection_add_linearMap hu (-ℓ) c)
     (continuousOn_closure_convexSection_add_linearMap huc hℓ.neg hSΩ c) hfr hlow
     (smul_restrict_le_mongeAmpereMeasure_ite_convexSection_add_linearMap μ hΩ hu (-ℓ) c hMA)
+
+omit [Nontrivial E] in
+/-- **Sections are bounded.** Let `Ω` be open and `λ μ ≤ MA_u` on `Ω` with `0 < λ`, for the
+Monge–Ampère measure of `u` extended by `⊤` off `Ω` (so `Ω` and `u` are convex), and let `ℓ` be a
+slope with `u x + ℓ (y - x) ≤ u y` on `Ω`. Then every section `{y ∈ Ω | u y < u x + ℓ (y - x) + h}`
+is bounded, even if `Ω` is not. -/
+theorem _root_.MeasureTheory.Measure.isBounded_convexSection_of_smul_restrict_le_mongeAmpereMeasure
+    {Ω : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} {x : E} {ℓ : E →ₗ[ℝ] ℝ} {lam : ℝ≥0}
+    (hΩ : IsOpen Ω) (hlam : 0 < lam) (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))
+    (hℓ : ∀ y ∈ Ω, u x + (ℓ y - ℓ x) ≤ u y) (h : ℝ) :
+    Bornology.IsBounded (convexSection Ω u x ℓ h) := by
+  have hu := μ.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite hΩ (ENNReal.coe_pos.2 hlam) hlo
+  set S := convexSection Ω u x ℓ h
+  have hSo : IsOpen S :=
+    isOpen_convexSection hΩ (hu.continuousOn hΩ) ℓ.continuous_of_finiteDimensional
+  have hSc : Convex ℝ S := convex_convexSection hu
+  obtain hS | ⟨z, hz⟩ := S.eq_empty_or_nonempty
+  · rw [hS]
+    exact Bornology.isBounded_empty
+  obtain ⟨r, hr, hrS⟩ := Metric.isOpen_iff.1 hSo z hz
+  -- `T` is the image of `S` under the homothety with centre `z` and ratio `1 / 2`; the balls of
+  -- radius `r / 4` about its points lie in `S`.
+  set T := AffineMap.homothety z (2 : ℝ) ⁻¹' S
+  have hTo : IsOpen T := hSo.preimage (AffineMap.homothety_continuous z 2)
+  have hTS (t : E) (ht : t ∈ T) : closedBall t (r / 4) ⊆ S := by
+    have hb := hSc.ball_add_smul_sub_subset hrS ht (t := 1 / 2) (by norm_num) (by norm_num)
+    have ht' : z + (1 / 2 : ℝ) • (AffineMap.homothety z (2 : ℝ) t - z) = t := by
+      simp [AffineMap.homothety_apply]
+    rw [ht'] at hb
+    exact (closedBall_subset_ball (by linarith)).trans hb
+  -- So the slopes supporting `v = u - u x - ℓ (· - x) ∈ [0, h)` at the points of `T` are bounded.
+  have hv : ConvexOn ℝ Ω fun y => u y + (-ℓ) y + (ℓ x - u x) :=
+    (hu.add ((-ℓ).convexOn hu.1)).add_const _
+  have hle : (lam : ℝ≥0∞) * μ T ≤ μ (closedBall 0 (2 * h / (r / 4))) := by
+    have hTΩ : T ⊆ Ω := fun t ht =>
+      convexSection_subset (hTS t ht (mem_closedBall_self (by positivity)))
+    calc (lam : ℝ≥0∞) * μ T = ((lam : ℝ≥0∞) • μ.restrict Ω) T := by
+          rw [_root_.smul_apply, Measure.restrict_eq_self _ hTΩ, smul_eq_mul]
+      _ ≤ _ := Measure.le_iff'.1 hlo T
+      _ ≤ _ := by
+          rw [← mongeAmpereMeasure_ite_add_linearMap μ u (-ℓ) (ℓ x - u x),
+            mongeAmpereMeasure_ite_apply μ hΩ hv AbsolutelyContinuous.rfl hTo.measurableSet]
+          refine measure_mono (iUnion₂_subset fun t ht p hp => mem_closedBall_zero_iff.2 ?_)
+          rw [le_div_iff₀' (by positivity)]
+          refine mul_norm_le_of_forall_add_inner_le
+            (u := fun y => u y + (-ℓ) y + (ℓ x - u x)) (by positivity)
+            ((hTS t ht.1).trans convexSection_subset) (fun w hw => ?_) hp
+          have hw' := mem_convexSection_iff.1 (hTS t ht.1 hw)
+          have hw0 := hℓ w hw'.1
+          rw [map_sub] at hw'
+          rw [abs_le, LinearMap.neg_apply]
+          constructor <;> linarith [hw'.2]
+  have hTb : Bornology.IsBounded T :=
+    (μ.isBounded_iff_measure_ne_top_of_convex (hSc.affine_preimage _)
+      ⟨z, hTo.interior_eq.symm ▸ (by simpa [T] using hz)⟩).2 fun htop => by
+        rw [htop, ENNReal.mul_top (ENNReal.coe_ne_zero.2 hlam.ne')] at hle
+        exact measure_closedBall_lt_top.not_ge hle
+  refine ((lipschitzWith_homothety z (2 : ℝ)).isBounded_image hTb).subset fun y hy =>
+    ⟨AffineMap.homothety z (1 / 2 : ℝ) y, by simpa [T, AffineMap.homothety_apply] using hy,
+      by simp [AffineMap.homothety_apply]⟩
 
 end TauCeti

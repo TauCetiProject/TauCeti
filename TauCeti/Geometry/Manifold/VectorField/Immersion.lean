@@ -35,6 +35,8 @@ indicated regularity at that point.
   tangency and a split differential at the point.
 * `ContMDiff.existsUnique_vectorField_mfderiv_eq`: construction and uniqueness of the
   related field from tangency.
+* `Manifold.IsImmersion.contMDiffOn_vectorField_of_mfderiv_eq`: a field on the domain of an
+  immersion is regular on an open set if its image, a tangent field along the immersion, is.
 * `ContMDiffAt.mlieBracket_mem_range_mfderiv`: local tangency and pointwise regularity suffice
   for bracket tangency at the image point.
 * `Manifold.IsImmersion.mlieBracket_mem_range_mfderiv`: tangent ambient fields are closed
@@ -143,6 +145,27 @@ theorem ContMDiff.existsUnique_vectorField_mfderiv_eq
   refine ⟨Y, ⟨hY, hYV⟩, fun Z hZ ↦ ?_⟩
   funext x
   exact (hinj x).injective ((hZ.2 x).trans (hYV x).symm)
+
+omit [CompleteSpace E] in
+/-- Let `L` be a `C^m` tangent field along an immersion `f` on an open set `U` where `f` is `C^n`,
+with `m + 1 ≤ n`. A vector field `X` on the domain with `df X = L` on `U` is `C^m` on `U`. The
+target model space must be complete. -/
+theorem Manifold.IsImmersion.contMDiffOn_vectorField_of_mfderiv_eq [CompleteSpace F] {l : ℕ∞ω}
+    (hf : IsImmersion I J l f) (hl : l ≠ 0) {U : Set M} (hU : IsOpen U)
+    (hfU : ContMDiffOn I J n f U) (hmn : m + 1 ≤ n) {L : (x : M) → TangentSpace J (f x)}
+    (hL : ContMDiffOn I J.tangent m
+      (fun x ↦ TotalSpace.mk' F (E := TangentSpace J) (f x) (L x)) U)
+    (hX : ∀ x ∈ U, mfderiv I J f x (X x) = L x) :
+    ContMDiffOn I I.tangent m (T% X) U := by
+  intro x hx
+  have hUx := hU.mem_nhds hx
+  have hinj : (mfderiv I J f x).HasLeftInverse :=
+    isDiffImmersionAt_iff.mp (hf.isDiffImmersionAt hl x)
+  -- `E` is complete, as a retract of `F` through the differential and its left inverse.
+  have : CompleteSpace E := HasLeftInverse.completeSpace (E := E) (F := F) hinj
+  exact ((hfU.contMDiffAt hUx).vectorField_of_mfderiv hmn hinj
+    ((hL.contMDiffAt hUx).congr_of_eventuallyEq (eventually_of_mem hUx fun z hz ↦
+      congrArg (TotalSpace.mk' F (f z)) (hX z hz)))).contMDiffWithinAt
 
 section LieBracket
 

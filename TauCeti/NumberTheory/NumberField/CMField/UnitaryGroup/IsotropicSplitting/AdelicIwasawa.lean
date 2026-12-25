@@ -7,9 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MaxCompact
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ParabolicAction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.FiniteIwasawa
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.InfiniteIwasawa
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 
 /-!
 # The Iwasawa decomposition of the adelic unitary group
@@ -35,12 +35,12 @@ subgroup of `G(s)` (`TauCeti.adelicUnitaryGroup.maxCompact`, compact by
 
 ## Method
 
-Both statements are glued from their archimedean and finite components:
+The first statement is glued from its archimedean and finite components:
 `TauCeti.IsotropicSplitting.exists_mem_infiniteAdelicUnitaryGroup_maxCompact_mul_mul_k_eq_k_mul`
-and `TauCeti.IsotropicSplitting.exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul`, and
-their Levi versions. The compact elements are glued by
-`TauCeti.adelicUnitaryGroup.maxCompactEquiv`, the core elements by
-`TauCeti.adelicUnitaryGroup.prodEquiv`.
+and `TauCeti.IsotropicSplitting.exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul`; the
+compact elements are glued by `TauCeti.adelicUnitaryGroup.maxCompactEquiv`. The second follows from
+it by the Levi decomposition of an element moving the adelic frames,
+`TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k`.
 
 ## Provenance
 
@@ -112,24 +112,9 @@ theorem exists_mem_maxCompact_mul_eq_adelicUnipotent_mul_adelicLevi {ζ₄ ζ₇
       ∃ (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
         (z : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (g₀ : adelicUnitaryGroup E s₀),
         g * κ = D.adelicUnipotent hj c z * D.adelicLevi (b, g₀) := by
-  obtain ⟨κi, hκi, bi, hbi, ci, zi, gi, hi⟩ :=
-    D.infiniteSplitting.exists_mem_infiniteAdelicUnitaryGroup_maxCompact_mul_eq_unipotent_mul_levi
-      (Units.star_coe_map_eq_neg algebraMap_star_comm hj) wt (adelicUnitaryGroup.infinitePart E s g)
-  obtain ⟨κf, hκf, bf, hbf, cf, zf, gf, hf⟩ :=
-    D.finiteSplitting.exists_mem_integralAdelicUnitaryGroup_mul_eq_unipotent_mul_levi h₄ h₇
-      (Units.star_coe_map_eq_neg algebraMap_star_comm hj) wt (adelicUnitaryGroup.finitePart E s g)
-  -- The finite core element `g_f` is read in `G_f` by the inverse of the identification that
-  -- `adelicLevi_snd` applies, so `MulEquiv.apply_symm_apply` reads it back.
-  refine ⟨_, ((adelicUnitaryGroup.maxCompactEquiv E s).symm (⟨κi, hκi⟩, ⟨κf, hκf⟩)).property,
-    (bi, bf), hbi, hbf, (ci, cf), (zi, zf),
-    (adelicUnitaryGroup.prodEquiv E s₀).symm
-      (gi, (MulEquiv.subgroupCongr unitaryGroupOf_one.symm).symm gf),
-    Subtype.ext (Prod.ext ?_ ?_)⟩
-  · simpa only [Subgroup.coe_mul, Prod.fst_mul, adelicUnitaryGroup.coe_maxCompactEquiv_symm,
-      adelicUnitaryGroup.coe_infinitePart, adelicUnipotent_fst, adelicLevi_fst,
-      adelicUnitaryGroup.infinitePart_prodEquiv_symm] using congrArg Subtype.val hi
-  · simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicUnitaryGroup.coe_maxCompactEquiv_symm,
-      adelicUnitaryGroup.coe_finitePart, adelicUnipotent_snd, adelicLevi_snd,
-      adelicUnitaryGroup.finitePart_prodEquiv_symm, MulEquiv.apply_symm_apply] using hf
+  obtain ⟨κ, hκ, b, hb₁, hb₂, h₁, h₂⟩ := exists_mem_maxCompact_mul_mul_k_eq_k_mul h₄ h₇ D wt g
+  exact ⟨κ, hκ, b, hb₁, hb₂, D.exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k hj
+    (by simpa only [adelicUnitaryGroup.coe_infinitePart] using h₁)
+    (by simpa only [adelicUnitaryGroup.coe_finitePart] using h₂)⟩
 
 end TauCeti.IsotropicSplitting

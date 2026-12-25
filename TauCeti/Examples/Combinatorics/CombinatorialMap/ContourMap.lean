@@ -54,6 +54,17 @@ def cherry : CombinatorialMap (Fin (2 * 2)) :=
   ofFacePerm (finRotate (2 * 2))
     (swap 0 1 * swap 2 3) (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)
 
+/-- The edges of the path rooted at its middle vertex are `{0, 1}` and `{2, 3}`. -/
+@[simp]
+theorem cherry_α : cherry.α = swap 0 1 * swap 2 3 := by rw [cherry, ofFacePerm_α]
+
+/-- The darts `0` and `2` of the path rooted at its middle vertex start at this vertex, and the
+darts `1` and `3` start at the two ends. -/
+@[simp]
+theorem cherry_σ : cherry.σ = swap 0 2 := by
+  rw [cherry, ofFacePerm_σ]
+  decide
+
 /-- The path rooted at one end is the contour map of the plane tree in which the root has one child,
 which has one child. -/
 theorem isContourMap_path : (node () [node () [leaf ()]]).IsContourMap path where

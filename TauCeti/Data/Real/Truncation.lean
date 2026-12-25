@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.ENNReal.Real
-public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Analysis.Normed.Group.Indicator
-import Mathlib.Analysis.Normed.Group.Real
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Topology.Algebra.Indicator
 
 /-!
@@ -24,8 +22,9 @@ The closed-interval cutoff `Real.truncate c` is `x` on `[-c, c]` and `0` outside
 simp lemmas, absolute-value bounds, measurability and continuity away from `|x| = c` support
 truncated moments, the three-series theorem and (at level one) Lévy–Khintchine triplets. On
 `[0, ∞)` it is the indicator of `(0, c]` (`Real.truncate_eq_indicator_Ioc_of_nonneg`), the form
-used for measures without negative jumps. At level one it differs from the continuous truncation
-`max (-1) (min x 1)` by at most `min 1 (x ^ 2)` (`Real.abs_max_neg_min_sub_truncate_one_le`).
+used for measures without negative jumps. At level one it differs by at most `min 1 (x ^ 2)` both
+from the continuous truncation `max (-1) (min x 1)` (`Real.abs_max_neg_min_sub_truncate_one_le`)
+and from `sin x` (`Real.abs_truncate_one_sub_sin_le`).
 
 ## References
 
@@ -131,5 +130,16 @@ theorem abs_max_neg_min_sub_truncate_one_le (x : ℝ) :
   · have h1 : min 1 (x ^ 2) = 1 := min_eq_left (by nlinarith [sq_abs x, abs_nonneg x])
     rw [truncate_of_lt_abs hx, sub_zero, h1]
     exact abs_le.2 ⟨le_max_left _ _, max_le (by norm_num) (min_le_right _ _)⟩
+
+/-- The truncation `truncate 1 x` differs from `sin x` by at most `min 1 (x ^ 2)`. -/
+theorem abs_truncate_one_sub_sin_le (x : ℝ) : |truncate 1 x - sin x| ≤ min 1 (x ^ 2) := by
+  rcases le_or_gt |x| 1 with hx | hx
+  · have h1 : x ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one x).2 hx
+    have h2 := mul_le_mul_of_nonneg_left hx (sq_nonneg |x|)
+    rw [truncate_of_abs_le hx, min_eq_right h1]
+    nlinarith [abs_sub_sin_le x, sq_abs x, sq_nonneg x]
+  · have h1 : 1 ≤ x ^ 2 := ((one_lt_sq_iff_one_lt_abs x).2 hx).le
+    rw [truncate_of_lt_abs hx, min_eq_left h1, zero_sub, abs_neg]
+    exact abs_sin_le_one x
 
 end Real

@@ -1,0 +1,75 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+
+/-!
+# Closed subspaces that contain finite-codimensional pieces of a dense subspace
+
+Let `T : V → X` be a linear map with dense range and `R` a closed subspace of `X`. If the image
+under `T` of the kernel of a linear map `m : V → E` to a finite-dimensional space lies in `R`, then
+`R` has finite codimension in `X`, at most the dimension of `E`: finitely many linear conditions on
+the dense subspace `T V` are finitely many conditions on `X`.
+
+Indeed `V → X ⧸ R` factors through `V ⧸ ker m`, which embeds in `E`, so its range is a
+finite-dimensional subspace of the Hausdorff space `X ⧸ R`. It is therefore closed, and it is dense,
+so it is everything.
+
+## Main results
+
+* `Submodule.finiteDimensional_quotient_of_ker_le_comap`: the codimension of `R` is finite.
+* `Submodule.finrank_quotient_le_of_ker_le_comap`: it is at most the dimension of `E`.
+-/
+
+public section
+
+namespace Submodule
+
+variable {𝕜 V X E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [AddCommGroup V] [Module 𝕜 V] [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X]
+  [IsTopologicalAddGroup X] [ContinuousSMul 𝕜 X] [AddCommGroup E] [Module 𝕜 E]
+  [FiniteDimensional 𝕜 E] {T : V →ₗ[𝕜] X} {R : Submodule 𝕜 X} {m : V →ₗ[𝕜] E}
+
+/-- The map `V ⧸ ker m → X ⧸ R` induced by a linear map `T : V → X` with dense range is
+surjective when `R` is closed and `m` has finite-dimensional target. -/
+private theorem surjective_liftQ_mkQ_comp (hT : DenseRange T) (hR : IsClosed (R : Set X))
+    (h : LinearMap.ker m ≤ R.comap T) :
+    Function.Surjective ((LinearMap.ker m).liftQ (R.mkQ ∘ₗ T)
+      (by rwa [LinearMap.ker_comp, ker_mkQ])) := by
+  set g := (LinearMap.ker m).liftQ (R.mkQ ∘ₗ T) (by rwa [LinearMap.ker_comp, ker_mkQ]) with hg
+  have : FiniteDimensional 𝕜 (V ⧸ LinearMap.ker m) := m.quotKerEquivRange.symm.finiteDimensional
+  have hdense : DenseRange (R.mkQ ∘ₗ T) := by
+    rw [LinearMap.coe_comp]
+    exact R.mkQ_surjective.denseRange.comp hT R.continuous_mkQ
+  rw [← Set.range_eq_univ, ← LinearMap.coe_range,
+    ← (LinearMap.range g).isClosed_of_finiteDimensional.closure_eq, LinearMap.coe_range]
+  refine (hdense.mono ?_).closure_eq
+  rintro _ ⟨v, rfl⟩
+  exact ⟨(LinearMap.ker m).mkQ v, by simp [hg]⟩
+
+/-- **A closed subspace that contains a finite-codimensional piece of a dense subspace has finite
+codimension.** If `T : V → X` has dense range, `R` is closed and `T v ∈ R` whenever `m v = 0`, for a
+linear map `m` to a finite-dimensional space, then `X ⧸ R` is finite dimensional. -/
+theorem finiteDimensional_quotient_of_ker_le_comap (hT : DenseRange T)
+    (hR : IsClosed (R : Set X)) (h : LinearMap.ker m ≤ R.comap T) :
+    FiniteDimensional 𝕜 (X ⧸ R) :=
+  have : FiniteDimensional 𝕜 (V ⧸ LinearMap.ker m) := m.quotKerEquivRange.symm.finiteDimensional
+  .of_surjective _ (surjective_liftQ_mkQ_comp hT hR h)
+
+/-- If `T : V → X` has dense range, `R` is closed and `T v ∈ R` whenever `m v = 0`, for a linear map
+`m : V → E` to a finite-dimensional space, then the codimension of `R` is at most the dimension of
+`E`. -/
+theorem finrank_quotient_le_of_ker_le_comap (hT : DenseRange T) (hR : IsClosed (R : Set X))
+    (h : LinearMap.ker m ≤ R.comap T) :
+    Module.finrank 𝕜 (X ⧸ R) ≤ Module.finrank 𝕜 E := by
+  have : FiniteDimensional 𝕜 (V ⧸ LinearMap.ker m) := m.quotKerEquivRange.symm.finiteDimensional
+  calc Module.finrank 𝕜 (X ⧸ R) ≤ Module.finrank 𝕜 (V ⧸ LinearMap.ker m) :=
+        LinearMap.finrank_le_finrank_of_surjective (surjective_liftQ_mkQ_comp hT hR h)
+    _ = Module.finrank 𝕜 (LinearMap.range m) := m.quotKerEquivRange.finrank_eq
+    _ ≤ Module.finrank 𝕜 E := finrank_le _
+
+end Submodule

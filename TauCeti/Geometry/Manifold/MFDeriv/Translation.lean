@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
@@ -24,6 +25,9 @@ translation along a vector `v`, `u (z + t • v) = u z`, exactly when its deriva
 derivative is constant.
 
 ## Main results
+
+* `Diffeomorph.addRightProd` translates the first factor of a product of a normed space and
+  a manifold. Its derivative is the identity (`Diffeomorph.mfderiv_addRightProd`).
 
 * `TauCeti.mfderiv_comp_add_right`, `HasMFDerivAt.comp_add_right`: the derivative of a translate
   of `u` is the translate of the derivative of `u`.
@@ -55,6 +59,41 @@ public section
 
 open Filter Function Topology
 open scoped Manifold
+
+namespace Diffeomorph
+
+open scoped ContDiff
+
+variable {𝕜 E F H : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H]
+  (I : ModelWithCorners 𝕜 F H) (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
+  (n : ℕ∞ω)
+
+/-- Translation by `c` on the normed space factor of `E × M`. -/
+noncomputable def addRightProd (c : E) : (E × M) ≃ₘ^n⟮𝓘(𝕜, E).prod I, 𝓘(𝕜, E).prod I⟯ (E × M) :=
+  (Diffeomorph.constVAdd 𝓘(𝕜, E) n (AddOpposite.op c)).prodCongr (Diffeomorph.refl I M n)
+
+variable (c : E)
+
+@[simp] theorem addRightProd_apply (p : E × M) :
+    addRightProd I M n c p = (p.1 + c, p.2) := by
+  simp [Prod.map_def, addRightProd]
+
+@[simp] theorem addRightProd_symm_apply (p : E × M) :
+    (addRightProd I M n c).symm p = (p.1 - c, p.2) := by
+  simp [Prod.map_def, addRightProd, sub_eq_add_neg]
+
+/-- Translating the first factor does not change tangent vectors. -/
+@[simp] theorem mfderiv_addRightProd (p : E × M) :
+    mfderiv (𝓘(𝕜, E).prod I) (𝓘(𝕜, E).prod I) (addRightProd I M n c) p =
+      ContinuousLinearMap.id 𝕜 (E × F) := by
+  have he : ⇑(addRightProd I M n c) = Prod.map (fun u : E ↦ u + c) (id : M → M) :=
+    funext (addRightProd_apply I M n c)
+  rw [he, mfderiv_prodMap mdifferentiableAt_add_right mdifferentiableAt_id, mfderiv_id,
+    mfderiv_eq_fderiv, fderiv_add_const, fderiv_fun_id]
+  rfl
+
+end Diffeomorph
 
 namespace ContinuousLinearEquiv
 

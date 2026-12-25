@@ -44,6 +44,7 @@ tensor product pairings: in string diagrams, the loop of `f` sits inside the loo
 * `TauCeti.whiskerLeft_zero_of_hasLeftDual`, `TauCeti.whiskerLeft_zero_of_hasRightDual`,
   `TauCeti.zero_whiskerRight_of_hasRightDual`, and `TauCeti.zero_whiskerRight_of_hasLeftDual`:
   whiskering on either side by an object with a left or right dual preserves zero morphisms;
+* `TauCeti.rightAdjointMate_zero`: taking right adjoint mates preserves zero morphisms;
 * `TauCeti.coevaluation_ne_zero` and `TauCeti.evaluation_ne_zero`: the coevaluation `η_ X Y` and
   the evaluation `ε_ X Y` of an exact pairing are nonzero when `X` is not a zero object;
 * `TauCeti.coevaluation_eq_zero_of_isZero_left` and `TauCeti.evaluation_eq_zero_of_isZero_right`:
@@ -285,6 +286,12 @@ theorem zero_whiskerRight_of_hasRightDual (W : C) [HasRightDual W] {X Y : C} :
 theorem zero_whiskerRight_of_hasLeftDual (W : C) [HasLeftDual W] {X Y : C} :
     (0 : X ⟶ Y) ▷ W = 0 :=
   (tensorRight W).map_zero X Y
+
+/-- The right adjoint mate of the zero morphism is zero. -/
+@[simp]
+theorem rightAdjointMate_zero {X Y : C}
+    [HasRightDual X] [HasRightDual Y] : (0 : X ⟶ Y)ᘁ = 0 := by
+  simp [rightAdjointMate]
 
 /-- The coevaluation of an exact pairing of `X` with `Y` is nonzero when `X` is nonzero. -/
 theorem coevaluation_ne_zero {X Y : C} [ExactPairing X Y] (hX : ¬IsZero X) : η_ X Y ≠ 0 := by

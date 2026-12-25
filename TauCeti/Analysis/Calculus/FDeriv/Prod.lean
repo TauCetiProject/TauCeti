@@ -54,7 +54,8 @@ lines.
 The derivative of the reflected map `(s, t) ↦ u(-s, t)` is the derivative of `u` at the
 reflected point precomposed with the reflection `LinearIsometryEquiv.negFst`
 (`TauCeti.fderiv_comp_neg_fst`); in particular the reflection negates the derivative along the
-first factor and keeps the one along the second, and it keeps the distance of the derivative to
+first factor and keeps the one along the second. It keeps the operator norm of the derivative
+(`TauCeti.norm_fderiv_comp_neg_fst`) and the distance of the derivative to
 the derivative `(s, t) ↦ t • v` of a map constant along the first factor
 (`TauCeti.norm_fderiv_comp_neg_fst_sub_snd_smulRight`).
 
@@ -106,6 +107,8 @@ submanifold is compared with the normal coordinate of a chart flattening it.
   `(y, t)`.
 * `TauCeti.fderiv_slice_left`, `TauCeti.fderiv_slice_right`: the derivatives of the two slices
   of a function on a product are the restrictions of its derivative.
+* `TauCeti.isLittleO_sub_sub_fderiv_slice_left`: a first-order expansion of the slices
+  `x ↦ f (x, y)`, with their partial Fréchet derivative, uniform in the parameter `y`.
 * `TauCeti.hasFDerivAt_fderiv_slice_right`: the second-variable slice derivatives of a `C²`
   function have as derivative its second derivative with the second argument restricted to the
   second factor.
@@ -131,6 +134,8 @@ submanifold is compared with the normal coordinate of a chart flattening it.
   the derivative of its first coordinate.
 * `TauCeti.fderivWithin_fst_apply`, `TauCeti.fderivWithin_snd_apply`: the derivative within a set
   of a coordinate of a map into a product is that coordinate of its derivative within the set.
+* `TauCeti.fderivWithin_prodMk_const_apply`: the derivative within a set of a map `f` into a product
+  with a constant third coordinate appended is that of `f` with `0` appended.
 * `TauCeti.fderiv_apply_of_fst_eventuallyEq`: a map of products preserving the first coordinate
   near a point has derivative `v ↦ (v.1, D v)`, with `D` the derivative of its second coordinate.
 * `HasDerivAt.hasFDerivAt_comp_snd`: a function `p ↦ x p.2` of a scalar second variable alone has
@@ -204,6 +209,7 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 * `TauCeti.fderiv_comp_neg_fst`, `TauCeti.fderiv_comp_neg_fst_apply_mk_zero`,
   `TauCeti.fderiv_comp_neg_fst_apply_zero_mk`: the derivative of the reflected map
   `(s, t) ↦ u(-s, t)` and its derivatives along the two factors.
+* `TauCeti.norm_fderiv_comp_neg_fst`: the reflection keeps the operator norm of the derivative.
 * `TauCeti.norm_fderiv_comp_neg_fst_sub_snd_smulRight`: the reflection keeps the distance of the
   derivative to that of a map constant along the first factor.
 * `TauCeti.hasFDerivAt_prodMk_fst_mul_snd`, `TauCeti.fderiv_prodMk_fst_mul_snd`: the derivative
@@ -475,6 +481,17 @@ theorem fderivWithin_snd_apply {f : E → F × G} {s : Set E} (hs : UniqueDiffWi
     (hf : DifferentiableWithinAt 𝕜 f s a) (v : E) :
     fderivWithin 𝕜 (fun x ↦ (f x).2) s a v = (fderivWithin 𝕜 f s a v).2 := by
   simp [fderivWithin.snd hs hf]
+
+/-- Appending a constant third coordinate `c` to a map `f : E → F × G` appends `0` to its
+derivative within `s`. -/
+theorem fderivWithin_prodMk_const_apply {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    {f : E → F × G} {s : Set E} (hs : UniqueDiffWithinAt 𝕜 s a)
+    (hf : DifferentiableWithinAt 𝕜 f s a) (c : H) (v : E) :
+    fderivWithin 𝕜 (fun x ↦ ((f x).1, (f x).2, c)) s a v =
+      ((fderivWithin 𝕜 f s a v).1, (fderivWithin 𝕜 f s a v).2, 0) := by
+  have h := hf.hasFDerivWithinAt
+  rw [(h.fst.prodMk (h.snd.prodMk (hasFDerivWithinAt_const c a s))).fderivWithin hs]
+  simp
 
 /-- The derivative of a map of products that preserves the first coordinate near `x` preserves
 that coordinate. Its second component is the derivative of the second coordinate function. -/
@@ -840,6 +857,41 @@ theorem _root_.ContDiffOn.continuousOn_deriv_slice_right {u : E × 𝕜 → G} {
   exact (hasDerivAt_slice_right ((hu.differentiableOn one_ne_zero _ (hKU t ht)).differentiableAt
     (hU.mem_nhds (hKU t ht)))).deriv
 
+open scoped Asymptotics Topology in
+/-- **Uniform first-order expansion of the first-variable slices.** Let `f : E × Y → G` be a map
+on the product of a normed space `E` over `𝕜` (`ℝ` or `ℂ`) and a topological space `Y`,
+differentiable in the first variable near `(x, y)` within `univ ×ˢ K`, with
+`(x', y') ↦ fderiv 𝕜 (fun w ↦ f (w, y')) x'` continuous within `univ ×ˢ K` at `(x, y)`. Along any
+filter `l` where `xs → x` and `ys → y` within `K`, the increment `f (xs i, ys i) - f (x, ys i)`
+equals `fderiv 𝕜 (fun w ↦ f (w, y)) x (xs i - x)` up to `o(xs i - x)`. -/
+theorem isLittleO_sub_sub_fderiv_slice_left {α Y : Type*} [TopologicalSpace Y]
+    [IsRCLikeNormedField 𝕜] {f : E × Y → G} {K : Set Y} {x : E} {y : Y}
+    {l : Filter α} {xs : α → E} {ys : α → Y}
+    (hxs : Filter.Tendsto xs l (𝓝 x)) (hys : Filter.Tendsto ys l (𝓝[K] y))
+    (hdiff : ∀ᶠ p : E × Y in 𝓝 x ×ˢ 𝓝[K] y, DifferentiableAt 𝕜 (fun w ↦ f (w, p.2)) p.1)
+    (hcont : ContinuousWithinAt (fun p : E × Y ↦ fderiv 𝕜 (fun w ↦ f (w, p.2)) p.1)
+      (Set.univ ×ˢ K) (x, y)) :
+    (fun i ↦ f (xs i, ys i) - f (x, ys i) - fderiv 𝕜 (fun w ↦ f (w, y)) x (xs i - x)) =o[l]
+      fun i ↦ xs i - x := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  rw [Asymptotics.isLittleO_iff]
+  intro ε hε
+  have hnear : ∀ᶠ p : E × Y in 𝓝 x ×ˢ 𝓝[K] y,
+      DifferentiableAt 𝕜 (fun w ↦ f (w, p.2)) p.1 ∧
+      ‖fderiv 𝕜 (fun w ↦ f (w, p.2)) p.1 - fderiv 𝕜 (fun w ↦ f (w, y)) x‖ ≤ ε := by
+    refine hdiff.and ?_
+    have hcd := Metric.tendsto_nhds.1 hcont.tendsto ε hε
+    rw [nhdsWithin_prod_eq, nhdsWithin_univ] at hcd
+    exact hcd.mono fun p hp ↦ by rw [dist_eq_norm] at hp; exact hp.le
+  obtain ⟨S, hS, W, hW, hSW⟩ := Filter.mem_prod_iff.1 hnear
+  obtain ⟨r, hr, hrS⟩ := Metric.mem_nhds_iff.1 hS
+  filter_upwards [hxs.eventually (Metric.ball_mem_nhds x hr), hys.eventually hW] with i hix hiy
+  exact (convex_ball x r).norm_image_sub_le_of_norm_fderiv_le' (𝕜 := 𝕜)
+    (f := fun w ↦ f (w, ys i)) (φ := fderiv 𝕜 (fun w ↦ f (w, y)) x) (C := ε)
+    (fun w hw ↦ (hSW (Set.mk_mem_prod (hrS hw) hiy)).1)
+    (fun w hw ↦ (hSW (Set.mk_mem_prod (hrS hw) hiy)).2) (Metric.mem_ball_self hr) hix
+
 /-- The partial derivative in the second variable of a map `u`, evaluated along a continuous graph
 `a ↦ (a, φ a)` at whose points `u` is `C¹`, is continuous. -/
 theorem continuous_deriv_slice_right_graph {u : E × 𝕜 → G} {φ : E → 𝕜} (hφ : Continuous φ)
@@ -1189,6 +1241,13 @@ the second factor is that of `u` at `(-z.1, z.2)`. -/
 theorem fderiv_comp_neg_fst_apply_zero_mk {z : E × F} (y : F) :
     fderiv 𝕜 (fun w ↦ u (-w.1, w.2)) z (0, y) = fderiv 𝕜 u (-z.1, z.2) (0, y) := by
   simp [fderiv_comp_neg_fst]
+
+/-- The reflection `(s, t) ↦ (-s, t)` is an isometry, so it keeps the operator norm of the
+derivative: that of `(s, t) ↦ u(-s, t)` at `z` is that of `u` at `(-z.1, z.2)`. -/
+theorem norm_fderiv_comp_neg_fst {z : E × F} :
+    ‖fderiv 𝕜 (fun w ↦ u (-w.1, w.2)) z‖ = ‖fderiv 𝕜 u (-z.1, z.2)‖ := by
+  rw [fderiv_comp_neg_fst]
+  exact ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ (negFst 𝕜 E F)
 
 /-- The reflection `(s, t) ↦ (-s, t)` keeps the operator-norm distance of the derivative of a map
 `u : E × 𝕜 → G` to the derivative `(s, t) ↦ t • v` of a map constant along the first factor, such

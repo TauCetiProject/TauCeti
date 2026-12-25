@@ -98,7 +98,9 @@ two shorter closed walks, one of them of odd length.
   when some connected component is bipartite; its sign is a proper `2`-colouring of each
   component where it does not vanish.
 * `SimpleGraph.Colorable.dist_ne_of_adj`: in a `2`-colourable graph, adjacent vertices lie at
-  different distances from every vertex of their component.
+  different distances from every vertex of their component, and
+  `SimpleGraph.Colorable.dist_eq_dist_add_one_of_adj_of_reachable`: these distances differ by
+  exactly `1`.
 * `SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`: on a preconnected graph, two
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.forall_apply_eq_or_forall_apply_eq_not`: on a preconnected graph, an
@@ -631,6 +633,15 @@ theorem Colorable.dist_ne_of_adj {G : SimpleGraph V} (hG : G.Colorable 2) {x v w
   have hv := c.even_dist_iff hr
   rw [hd, c.even_dist_iff (hr.trans h.reachable)] at hv
   exact c.valid h (by rw [Bool.eq_iff_iff]; tauto)
+
+/-- In a `2`-colourable graph, the distances from `u` of two adjacent vertices `v` and `w`, with `v`
+reachable from `u`, differ by exactly `1`. -/
+theorem Colorable.dist_eq_dist_add_one_of_adj_of_reachable {G : SimpleGraph V}
+    (hG : G.Colorable 2) (u : V) {v w : V} (hadj : G.Adj v w) (hreach : G.Reachable u v) :
+    G.dist u v = G.dist u w + 1 ∨ G.dist u w = G.dist u v + 1 := by
+  have hne := hG.dist_ne_of_adj hadj hreach
+  have := hadj.diff_dist_adj (u := u)
+  omega
 
 end SimpleGraph
 

@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 
+import TauCeti.Algebra.Category.Grp.Preadditive
+
 /-!
 # Annihilators of sections of abelian-group-valued functors
 
@@ -18,6 +20,10 @@ For a section `s ∈ N(c)` of a functor `N : C ⥤ AddCommGrpCat`, the maps `f :
 (`CategoryTheory.Functor.annihilatorSubfunctor`). The annihilator of `0` is `⊤`; annihilators are
 unchanged by negation, contain the intersection of the annihilators of two summands, grow along
 maps and are preserved by monomorphisms.
+
+A property `P` of annihilators passes to the kernel of `α : M ⟶ N` once the quotient of `M(c)` by
+the sections whose annihilator has `P` factors through `α.app c`
+(`CategoryTheory.NatTrans.annihilatorSubfunctor_kernel_of_factor`).
 
 ## References
 
@@ -124,6 +130,22 @@ lemma annihilatorSubfunctor_app_of_mono {N N' : C ⥤ AddCommGrpCat.{w'}} (p : N
   simp only [Functor.mem_annihilatorSubfunctor_iff] at hf ⊢
   refine (AddCommGrpCat.mono_iff_injective (p.app d)).mp inferInstance ?_
   rw [NatTrans.naturality_apply p f.down s, hf, _root_.map_zero]
+
+open Limits in
+/-- Let `H ≤ M(c)` be the sections whose annihilator has the property `P`. If the quotient map
+`M(c) ⟶ M(c) ⧸ H` factors through `α.app c` for `α : M ⟶ N`, then the annihilator of every
+section of `kernel α` at `c` has `P`. -/
+lemma annihilatorSubfunctor_kernel_of_factor {M N : C ⥤ AddCommGrpCat.{w'}} (α : M ⟶ N) {c : C}
+    (P : Subfunctor (uliftCoyoneda.{w}.obj (Opposite.op c)) → Prop) {H : AddSubgroup (M.obj c)}
+    (hH : ∀ s, s ∈ H ↔ P (M.annihilatorSubfunctor.{w} s))
+    {ψ : N.obj c ⟶ AddCommGrpCat.of (M.obj c ⧸ H)}
+    (hψ : α.app c ≫ ψ = AddCommGrpCat.ofHom (QuotientAddGroup.mk' H)) (k : (kernel α).obj c) :
+    P ((kernel α).annihilatorSubfunctor.{w} k) := by
+  have hzero : QuotientAddGroup.mk' H ((kernel.ι α).app c k) = 0 := by
+    rw [← AddCommGrpCat.ofHom_apply, ← hψ, ConcreteCategory.comp_apply,
+      NatTrans.app_apply_eq_zero_of_comp_eq_zero (kernel.condition α) c k, map_zero]
+  rw [← (kernel.ι α).annihilatorSubfunctor_app_of_mono k]
+  exact (hH _).1 ((QuotientAddGroup.eq_zero_iff _).1 hzero)
 
 end NatTrans
 

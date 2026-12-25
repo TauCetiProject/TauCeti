@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.CupLength
 import TauCeti.Geometry.Manifold.LocallyContractible
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Geometry.Manifold.Morse.Deformation
 
 /-!
@@ -87,24 +88,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {f : M → ℝ}
 
-/-- If `f` has finitely many critical points in `{f ≤ b}` and `c < b`, then for some `δ > 0` with
-`c + δ ≤ b` every critical point of `f` in the band `f⁻¹[c - δ, c + δ]` lies on the level `c`. -/
-private theorem exists_pos_criticalPoints_inter_band_subset {b c : ℝ} (hcb : c < b)
-    (hfin : (criticalPoints I f ∩ {x | f x ≤ b}).Finite) :
-    ∃ δ > 0, c + δ ≤ b ∧ criticalPoints I f ∩ f ⁻¹' Icc (c - δ) (c + δ) ⊆ f ⁻¹' {c} := by
-  -- The critical values in `{f ≤ b}` other than `c` form a finite, hence closed, set.
-  have hW : IsClosed (f '' (criticalPoints I f ∩ {x | f x ≤ b}) \ {c}) :=
-    (hfin.image f).sdiff.isClosed
-  obtain ⟨η, hη, hηW⟩ := Metric.mem_nhds_iff.mp (hW.isOpen_compl.mem_nhds fun h ↦ h.2 rfl)
-  have hδη : min (η / 2) (b - c) ≤ η / 2 := min_le_left _ _
-  have hδb : min (η / 2) (b - c) ≤ b - c := min_le_right _ _
-  refine ⟨min (η / 2) (b - c), lt_min (half_pos hη) (sub_pos.mpr hcb), by linarith, ?_⟩
-  rintro x ⟨hx, h₁, h₂⟩
-  by_contra hxc
-  refine hηW ?_ ⟨⟨x, ⟨hx, (by linarith : f x ≤ b)⟩, rfl⟩, hxc⟩
-  rw [Metric.mem_ball, Real.dist_eq, abs_sub_lt_iff]
-  constructor <;> linarith
-
 /-- **The Lusternik–Schnirelmann count in dimension zero.** On a manifold modelled on a
 zero-dimensional space `E` every point is critical and every subset is open, so the
 Lusternik–Schnirelmann count of `M` equals the number of critical points of any function `f`: both
@@ -178,7 +161,13 @@ theorem lsCategoryCount_sublevel_le_encard (hf : ContMDiff I 𝓘(ℝ) ∞ f) {t
   have hfinC : (C ∩ {x | f x ≤ t}).Finite :=
     hfin.subset (inter_subset_inter_right _ fun x (hx : f x ≤ t) ↦ hx.trans htb.le)
   obtain ⟨p, ⟨hp, hpt : f p ≤ t⟩, hmax⟩ := exists_max_image _ f hfinC hC
-  obtain ⟨δ, hδ, hcδ, hband⟩ := exists_pos_criticalPoints_inter_band_subset (hpt.trans_lt htb) hfin
+  obtain ⟨δ, hδ, hδb, hband⟩ :=
+    exists_criticalPoints_inter_preimage_Icc_subset_of_finite_image (I := I) (f := f) (c := f p)
+      (sub_pos.mpr (hpt.trans_lt htb))
+      (by
+        apply Set.Finite.image
+        exact hfin.subset fun x hx ↦ ⟨hx.1, hx.2.2.trans_eq (add_sub_cancel _ _)⟩)
+  have hcδ : f p + δ ≤ b := le_sub_iff_add_le'.mp hδb
   obtain ⟨ε, hε, hεδ, hstep⟩ := exists_lsCategoryCount_sublevel_le_add hf hδ
     (hcpt isClosed_Icc fun y hy ↦ hy.2.trans hcδ)
   -- Below the level `c - ε` the critical values are those below `c`, by the induction hypothesis.

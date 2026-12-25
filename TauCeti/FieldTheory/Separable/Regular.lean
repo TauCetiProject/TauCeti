@@ -7,11 +7,13 @@ module
 
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
+public import Mathlib.RingTheory.PiTensorProduct
 public import TauCeti.FieldTheory.Separable.GeometricallyReduced
 public import TauCeti.RingTheory.TensorProduct.IsDomain
 import TauCeti.FieldTheory.AlgebraicClosure
 import TauCeti.FieldTheory.PurelyInseparable.TensorProduct
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.PiTensorProduct.Equiv
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
@@ -69,6 +71,8 @@ field, exact constants alone do not suffice: for `k = 𝔽_p(a, b)` and `F = k(x
   `TauCeti.isDomain_tensorProduct_of_isGeometricallyReduced_right`: if `F / k` is geometrically
   reduced with exact constants, then `F ⊗[k] A` and `A ⊗[k] F` are domains for every domain
   `k`-algebra `A`.
+* `TauCeti.isDomain_piTensorProduct_tensorProduct`: the same for the tensor product of a finite
+  family of such fields.
 * `TauCeti.isDomain_tensorProduct_iff_of_isAlgClosed`,
   `TauCeti.forall_isDomain_tensorProduct_field_iff`,
   `TauCeti.forall_isDomain_tensorProduct_iff`: equivalent characterizations of regular extensions.
@@ -80,12 +84,13 @@ field, exact constants alone do not suffice: for `k = 𝔽_p(a, b)` and `F = k(x
   field, regularity is equivalent to exact constants.
 * `TauCeti.isDomain_tensorProduct_right_of_isFractionRing_tensorProduct`,
   `TauCeti.isIntegrallyClosedIn_right_of_isFractionRing_tensorProduct`,
-  `TauCeti.isGeometricallyReduced_right_of_isFractionRing_tensorProduct`,
   `TauCeti.isDomain_tensorProduct_left_of_isFractionRing_tensorProduct`,
-  `TauCeti.isIntegrallyClosedIn_left_of_isFractionRing_tensorProduct`,
-  `TauCeti.isGeometricallyReduced_left_of_isFractionRing_tensorProduct`: scalar stability of
+  `TauCeti.isIntegrallyClosedIn_left_of_isFractionRing_tensorProduct`: scalar stability of
   regularity in any specified total ring of fractions `Q` of `F ⊗[k] K`, together with
-  `[IsAlgClosed k]` specializations in which the other factor need only be a domain.
+  `[IsAlgClosed k]` specializations in which the other factor need only be a domain. Geometric
+  reducedness of `Q` needs no assumption on the constants, see
+  `TauCeti.isGeometricallyReduced_of_isFractionRing_tensorProduct` over `K` and
+  `TauCeti.isGeometricallyReduced_of_isLocalization` over `F`.
 
 ## References
 
@@ -173,6 +178,29 @@ theorem isDomain_tensorProduct_of_isGeometricallyReduced_right (hex : IsIntegral
     IsDomain (A ⊗[k] F) :=
   have := isDomain_tensorProduct_of_isGeometricallyReduced hex A
   (Algebra.TensorProduct.comm k A F).toMulEquiv.isDomain
+
+/-- **Tensor products of finitely many regular extensions.** If every `F i` is geometrically reduced
+over `k` with exact constants, then `(⨂[k] i, F i) ⊗[k] A` is a domain for every `k`-algebra `A`
+that is a domain. -/
+theorem isDomain_piTensorProduct_tensorProduct {ι : Type*} [Finite ι] {F : ι → Type*}
+    [∀ i, Field (F i)] [∀ i, Algebra k (F i)] (hex : ∀ i, IsIntegrallyClosedIn k (F i))
+    [∀ i, Algebra.IsGeometricallyReduced k (F i)] (A : Type*) [CommRing A] [IsDomain A]
+    [Algebra k A] : IsDomain ((⨂[k] i, F i) ⊗[k] A) := by
+  induction ι using Finite.induction_empty_option with
+  | of_equiv e ih =>
+    have := ih (F := fun i ↦ F (e.symm.symm i)) fun i ↦ hex (e.symm.symm i)
+    exact (Algebra.TensorProduct.congr (PiTensorProduct.reindexAlgEquiv (R := k) F e.symm)
+      (AlgEquiv.refl : A ≃ₐ[k] A)).toMulEquiv.isDomain
+  | h_empty =>
+    exact ((Algebra.TensorProduct.congr (PiTensorProduct.isEmptyAlgEquiv PEmpty F)
+      AlgEquiv.refl).trans (Algebra.TensorProduct.lid k A)).toMulEquiv.isDomain
+  | h_option ih =>
+    have := ih fun i ↦ hex (some i)
+    have := isDomain_tensorProduct_of_isGeometricallyReduced (hex none)
+      ((⨂[k] i, F (some i)) ⊗[k] A)
+    exact ((Algebra.TensorProduct.congr ((PiTensorProduct.optionAlgEquiv F).trans
+      (Algebra.TensorProduct.comm k _ (F none))) AlgEquiv.refl).trans
+        (Algebra.TensorProduct.assoc k k k (F none) _ A)).toMulEquiv.isDomain
 
 /-- **Separably generated fields with exact constants are regular.** If `F` is separable algebraic
 over `k(x)` for some `x ∈ F`, and `k` is algebraically closed in `F`, then `F ⊗[k] A` is a domain
@@ -314,15 +342,6 @@ theorem isIntegrallyClosedIn_right_of_isFractionRing_tensorProduct
     isDomain_tensorProduct_right_of_isFractionRing_tensorProduct hex (AlgebraicClosure K)
   exact isIntegrallyClosedIn_of_isDomain_tensorProduct (A := Q) (AlgebraicClosure K)
 
-/-- **Scalar stability of geometric reducedness**: if `F / k` is regular and `Q` is a specified
-total ring of fractions of `F ⊗[k] K`, then `Q` is geometrically reduced over `K`. -/
-theorem isGeometricallyReduced_right_of_isFractionRing_tensorProduct
-    (hex : IsIntegrallyClosedIn k F) [Algebra.IsGeometricallyReduced k F] :
-    Algebra.IsGeometricallyReduced K Q := by
-  have : IsDomain (Q ⊗[K] AlgebraicClosure K) :=
-    isDomain_tensorProduct_right_of_isFractionRing_tensorProduct hex (AlgebraicClosure K)
-  exact Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' (A := Q) (AlgebraicClosure K)
-
 end LeftRegular
 
 section RightRegular
@@ -351,15 +370,6 @@ theorem isIntegrallyClosedIn_left_of_isFractionRing_tensorProduct
   have : IsDomain (Q ⊗[F] AlgebraicClosure F) :=
     isDomain_tensorProduct_left_of_isFractionRing_tensorProduct hex (AlgebraicClosure F)
   exact isIntegrallyClosedIn_of_isDomain_tensorProduct (A := Q) (AlgebraicClosure F)
-
-/-- **Symmetric scalar stability of geometric reducedness**: if `K / k` is regular and `Q` is a
-specified total ring of fractions of `F ⊗[k] K`, then `Q` is geometrically reduced over `F`. -/
-theorem isGeometricallyReduced_left_of_isFractionRing_tensorProduct
-    (hex : IsIntegrallyClosedIn k K) [Algebra.IsGeometricallyReduced k K] :
-    Algebra.IsGeometricallyReduced F Q := by
-  have : IsDomain (Q ⊗[F] AlgebraicClosure F) :=
-    isDomain_tensorProduct_left_of_isFractionRing_tensorProduct hex (AlgebraicClosure F)
-  exact Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' (A := Q) (AlgebraicClosure F)
 
 end RightRegular
 
@@ -399,14 +409,6 @@ theorem isIntegrallyClosedIn_right_of_isFractionRing_tensorProduct_of_isAlgClose
     (K := K) (Q := Q) (AlgebraicClosure K)
   exact isIntegrallyClosedIn_of_isDomain_tensorProduct (A := Q) (AlgebraicClosure K)
 
-/-- Over an algebraically closed field `k`, any specified total ring of fractions `Q` of
-`A ⊗[k] K` is geometrically reduced over `K`, for any domain `k`-algebra `A`. -/
-theorem isGeometricallyReduced_right_of_isFractionRing_tensorProduct_of_isAlgClosed :
-    Algebra.IsGeometricallyReduced K Q := by
-  have := isDomain_tensorProduct_right_of_isFractionRing_tensorProduct_of_isAlgClosed k A
-    (K := K) (Q := Q) (AlgebraicClosure K)
-  exact Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' (A := Q) (AlgebraicClosure K)
-
 end Right
 
 section Left
@@ -435,14 +437,6 @@ theorem isIntegrallyClosedIn_left_of_isFractionRing_tensorProduct_of_isAlgClosed
   have := isDomain_tensorProduct_left_of_isFractionRing_tensorProduct_of_isAlgClosed k B
     (F := F) (Q := Q) (AlgebraicClosure F)
   exact isIntegrallyClosedIn_of_isDomain_tensorProduct (A := Q) (AlgebraicClosure F)
-
-/-- Over an algebraically closed field `k`, any specified total ring of fractions `Q` of
-`F ⊗[k] B` is geometrically reduced over `F`, for any domain `k`-algebra `B`. -/
-theorem isGeometricallyReduced_left_of_isFractionRing_tensorProduct_of_isAlgClosed :
-    Algebra.IsGeometricallyReduced F Q := by
-  have := isDomain_tensorProduct_left_of_isFractionRing_tensorProduct_of_isAlgClosed k B
-    (F := F) (Q := Q) (AlgebraicClosure F)
-  exact Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' (A := Q) (AlgebraicClosure F)
 
 end Left
 

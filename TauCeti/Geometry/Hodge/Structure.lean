@@ -173,6 +173,16 @@ theorem mem_piece_iff_of_conj_eq (hs : HodgeStructureOn W ω n) (p : ℤ) {x : W
     (hx : ω.toEquiv x = x) : x ∈ hs.piece p ↔ x ∈ hs.F p ∧ x ∈ hs.F (n - p) := by
   rw [mem_piece_iff, mem_conjF_iff, hx]
 
+/-- If `2 * p ≤ n + 1`, every vector is congruent modulo `F^p` to one fixed by the conjugation. -/
+theorem exists_conj_eq_sub_mem_F (hs : HodgeStructureOn W ω n) {p : ℤ} (hp : 2 * p ≤ n + 1)
+    (u : W) : ∃ x, ω.toEquiv x = x ∧ x - u ∈ hs.F p := by
+  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1
+    ((hs.isCompl_F_conjF p).sup_eq_top.ge (Submodule.mem_top (x := u)))
+  -- The conjugate of `b` lies in `F^p`, so `b` is congruent to the fixed vector `b + conj b`.
+  refine ⟨b + ω.toEquiv b, by rw [map_add, ω.apply_apply, add_comm], ?_⟩
+  rw [add_comm a b, add_sub_add_left_eq_sub]
+  exact sub_mem (hs.F_antitone (by omega) ((hs.mem_conjF_iff _ _).1 hb)) ha
+
 /-- A Hodge component lies in its corresponding filtration step. -/
 theorem piece_le_F (hs : HodgeStructureOn W ω n) (p : ℤ) : hs.piece p ≤ hs.F p :=
   inf_le_left
