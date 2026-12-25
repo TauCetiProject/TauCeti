@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Choi
+public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 public import TauCeti.LinearAlgebra.Projectivization.HermitianProjector
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.LinearAlgebra.Matrix.Vec
@@ -20,15 +21,15 @@ On `M_n(ℂ) = CStarMatrix n n ℂ`, with matrix units `E_ij`:
   `P = TauCeti.rankOneHermitianProjector (vec 1)` is the projection onto the line spanned by
   `vec 1 = ∑ i, e_i ⊗ e_i` (`TauCeti.isStarProjection_rankOneHermitianProjector`), of rank `1`
   (`TauCeti.rank_rankOneHermitianProjector`, `rank_rankOneHermitianProjector_vec_one`). The Choi
-  matrix has rank `1`
-  (`rank_choiMatrix_id`), the number of Kraus operators of the decomposition
+  matrix has rank `1` (`rank_choiMatrix_id`), the number of Kraus operators of the decomposition
   `id = krausMap (fun _ => 1)` of `Matrix.krausMap_const_one`;
-* the completely depolarising map `a ↦ (tr a / n) • 1` is the Kraus map of the `n²` operators
-  `E_ij / √n` (`depolarizing_apply`). It is unital and trace preserving, and so is its trace dual
-  (`depolarizing_one`, `trace_depolarizing`, `trace_krausTraceDual_depolarizingKraus`). Its Choi
-  matrix is `n⁻¹ • 1`, of rank `n²` (`choiMatrix_depolarizing`, `rank_choiMatrix_depolarizing`),
-  so every Kraus decomposition of it has at least `n²` operators
-  (`sq_card_le_of_krausMap_eq_depolarizing`).
+* the completely depolarising map `a ↦ (tr a / n) • 1` is the normalised trace
+  `CStarMatrix.normalizedTrace` followed by `ℂ → M_n(ℂ)` (`depolarizing_apply`), and it is the
+  Kraus map of the `n²` operators `E_ij / √n` (`krausMap_depolarizingKraus`). It is unital and
+  trace preserving, and so is its trace dual (`depolarizing_one`, `trace_depolarizing`,
+  `trace_krausTraceDual_depolarizingKraus`). Its Choi matrix is `n⁻¹ • 1`, of rank `n²`
+  (`choiMatrix_depolarizing`, `rank_choiMatrix_depolarizing`), so every Kraus decomposition of it
+  has at least `n²` operators (`sq_card_le_of_krausMap_eq_depolarizing`).
 
 The Choi matrix of the transpose is computed in the module
 `TauCeti.Examples.Analysis.CStarAlgebra.CompletelyPositiveMap`.
@@ -99,17 +100,24 @@ theorem depolarizingKraus_apply (p : n × n) :
   (rfl)
 
 variable (n) in
-/-- The completely depolarising map `a ↦ (tr a / n) • 1` of `M_n(ℂ)`, as the Kraus map of the
-`E_ij / √n`. -/
+/-- The completely depolarising map `a ↦ (tr a / n) • 1` of `M_n(ℂ)`: the normalised trace,
+followed by `ℂ → M_n(ℂ)`. -/
 def depolarizing : CStarMatrix n n ℂ →CP CStarMatrix n n ℂ :=
-  krausMap (depolarizingKraus n)
+  normalizedTrace.toPositiveLinearMap.toCompletelyPositiveMapOfId (CStarMatrix n n ℂ)
 
-theorem depolarizing_def : depolarizing n = krausMap (depolarizingKraus n) :=
+theorem depolarizing_def :
+    depolarizing n =
+      normalizedTrace.toPositiveLinearMap.toCompletelyPositiveMapOfId (CStarMatrix n n ℂ) :=
   (rfl)
 
 /-- The completely depolarising map sends `a` to `(tr a / n) • 1`. -/
 theorem depolarizing_apply (a : CStarMatrix n n ℂ) :
     depolarizing n a = ((Fintype.card n : ℂ)⁻¹ * (ofMatrix.symm a).trace) • 1 := by
+  rw [depolarizing_def, PositiveLinearMap.toCompletelyPositiveMapOfId_apply,
+    PositiveContinuousLinearMap.coe_toPositiveLinearMap, normalizedTrace_apply]
+
+/-- The completely depolarising map is the Kraus map of the `n²` operators `E_ij / √n`. -/
+theorem krausMap_depolarizingKraus : krausMap (depolarizingKraus n) = depolarizing n := by
   have h : star (((√(Fintype.card n : ℝ))⁻¹ : ℝ) : ℂ) * (((√(Fintype.card n : ℝ))⁻¹ : ℝ) : ℂ) =
       (Fintype.card n : ℂ)⁻¹ := by
     rw [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul, ← mul_inv,
@@ -117,7 +125,8 @@ theorem depolarizing_apply (a : CStarMatrix n n ℂ) :
   have hV : depolarizingKraus n =
       fun p => single p.1 p.2 (((√(Fintype.card n : ℝ))⁻¹ : ℝ) : ℂ) :=
     funext depolarizingKraus_apply
-  rw [depolarizing_def, hV, krausMap_single_apply, h]
+  refine DFunLike.ext _ _ fun a => ?_
+  rw [hV, krausMap_single_apply, h, depolarizing_apply]
 
 /-- The completely depolarising map is unital. -/
 @[simp]
@@ -125,8 +134,8 @@ theorem depolarizing_one : depolarizing n 1 = 1 := by
   rcases isEmpty_or_nonempty n with hn | hn
   · ext i
     exact isEmptyElim i
-  rw [depolarizing_apply, ofMatrix_symm_one, trace_one,
-    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero), one_smul]
+  rw [depolarizing_def, PositiveLinearMap.toCompletelyPositiveMapOfId_apply,
+    PositiveContinuousLinearMap.coe_toPositiveLinearMap, normalizedTrace_one, one_smul]
 
 /-- The completely depolarising map preserves the trace. -/
 @[simp]
@@ -141,7 +150,8 @@ theorem trace_depolarizing (a : CStarMatrix n n ℂ) :
 /-- The trace dual of the Kraus family `E_ij / √n` preserves the trace. -/
 theorem trace_krausTraceDual_depolarizingKraus (ρ : Matrix n n ℂ) :
     (krausTraceDual (depolarizingKraus n) ρ).trace = ρ.trace :=
-  (krausTraceDual_trace_preserving_iff_unital _).mpr depolarizing_one ρ
+  (krausTraceDual_trace_preserving_iff_unital _).mpr
+    (by rw [krausMap_depolarizingKraus, depolarizing_one]) ρ
 
 /-- The completely depolarising map, read on ordinary matrices, is `X ↦ n⁻¹ • (tr X • 1)`. -/
 private theorem ofMatrix_symm_comp_depolarizing_comp_ofMatrix :
@@ -159,7 +169,8 @@ theorem choiMatrix_depolarizing :
 `E_ij / √n` are linearly independent. -/
 theorem rank_choiMatrix_depolarizing :
     (choiMatrix (ofMatrix.symm ∘ depolarizing n ∘ ofMatrix)).rank = Fintype.card n ^ 2 := by
-  rw [depolarizing_def, (rank_choiMatrix_krausMap_eq_card_iff _).mpr, Fintype.card_prod, sq]
+  rw [← krausMap_depolarizingKraus, (rank_choiMatrix_krausMap_eq_card_iff _).mpr,
+    Fintype.card_prod, sq]
   rcases isEmpty_or_nonempty n with hn | hn
   · exact linearIndependent_empty_type
   have hc : (((√(Fintype.card n : ℝ))⁻¹ : ℝ) : ℂ) ≠ 0 :=
