@@ -52,6 +52,8 @@ constant but not constructible.
   on which the sheaf is finite constant.
 * `TopCat.Sheaf.isConstructible_of_finite`: the same with a stratification indexed by any finite
   type.
+* `TopCat.Sheaf.IsConstructible.exists_common_partition`: two constructible sheaves are finite
+  constant on the members of a common finite constructible partition.
 * `TopCat.Sheaf.IsFiniteConstant.pullback`, `TopCat.Sheaf.IsFiniteConstantOn.pullback`: stability
   under inverse images.
 * `TopCat.Sheaf.IsFiniteConstantOn.mono`: finite constancy passes to smaller subsets.
@@ -230,6 +232,24 @@ theorem isConstructible_of_finite {F : X.Sheaf (ModuleCat.{u} Λ)} {ι : Type*} 
   let ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
   isConstructible_iff.2 ⟨n, Z ∘ e.symm, fun _ ↦ hZ _, hd.comp_of_injective e.symm.injective,
     (e.symm.surjective.iUnion_comp Z).trans hU, fun _ ↦ hF _⟩
+
+/-- Two constructible sheaves are finite constant on the members of a common finite partition into
+constructible locally closed sets. -/
+theorem IsConstructible.exists_common_partition {F G : X.Sheaf (ModuleCat.{u} Λ)}
+    (hF : F.IsConstructible) (hG : G.IsConstructible) :
+    ∃ (ι : Type) (_ : Finite ι) (Z : ι → Set X),
+      (∀ i, Topology.IsConstructible (Z i) ∧ IsLocallyClosed (Z i)) ∧
+      Pairwise (Disjoint on Z) ∧ ⋃ i, Z i = Set.univ ∧
+      ∀ i, F.IsFiniteConstantOn (Z i) ∧ G.IsFiniteConstantOn (Z i) := by
+  obtain ⟨n, Z, hZ, hZd, hZU, hZF⟩ := isConstructible_iff.1 hF
+  obtain ⟨m, W, hW, hWd, hWU, hWG⟩ := isConstructible_iff.1 hG
+  refine ⟨Fin n × Fin m, inferInstance, fun p ↦ Z p.1 ∩ W p.2,
+    fun p ↦ ⟨(hZ _).1.inter (hW _).1, (hZ _).2.inter (hW _).2⟩, fun p q hpq ↦ ?_, ?_,
+    fun p ↦ ⟨(hZF _).mono Set.inter_subset_left, (hWG _).mono Set.inter_subset_right⟩⟩
+  · by_cases h : p.1 = q.1
+    · exact (hWd fun h' ↦ hpq (Prod.ext h h')).mono Set.inter_subset_right Set.inter_subset_right
+    · exact (hZd h).mono Set.inter_subset_left Set.inter_subset_left
+  · rw [Set.iUnion_prod', ← Set.iUnion_inter_iUnion, hZU, hWU, Set.univ_inter]
 
 /-- Constructibility is invariant under isomorphism of sheaves. -/
 theorem IsConstructible.of_iso {F G : X.Sheaf (ModuleCat.{u} Λ)} (e : F ≅ G)

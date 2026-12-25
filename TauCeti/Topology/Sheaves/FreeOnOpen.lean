@@ -202,10 +202,8 @@ theorem isStrongGenerator_freeOnOpen_of_isBasis {ι : Type*} {B : ι → Opens X
     refine ObjectProperty.hom_ext _ (TopCat.Sheaf.hom_ext _ _ hB fun i ↦ ?_)
     ext s
     simpa using h _ ⟨i⟩ ((freeOnOpenEquiv Λ (B i) F).symm s)
-  refine ObjectProperty.isStrongGenerator_iff.2 ⟨hS, fun F G i _ h ↦ hS.isDetecting i
-    fun H hH f ↦ ?_⟩
-  obtain ⟨g, hg⟩ := h H hH f
-  exact ⟨g, hg, fun g' hg' ↦ (cancel_mono i).1 (hg'.trans hg.symm)⟩
+  exact ObjectProperty.isStrongGenerator_iff.2 ⟨hS, fun _ _ i _ h ↦
+    (hS.isDetecting.isIso_iff_of_mono i).2 h⟩
 
 section Prespectral
 

@@ -68,6 +68,8 @@ preadditive category is the constant sheaf with value a zero object.
 * `TopCat.Sheaf.pullbackIdIso_eq`, `TopCat.Sheaf.pullbackCompIsoOfEq_eq`: these are
   `CategoryTheory.Functor.sheafPullbackId'` and `CategoryTheory.Functor.sheafPullbackComp'`.
 * `TopCat.Sheaf.pullback_hom_ext`: morphisms out of an inverse image are determined after the unit.
+* `TopCat.Sheaf.pullback_map_eq_of_forall_app_eq`: morphisms of sheaves which agree over an open set
+  have equal inverse images along maps into this open set.
 * `TopCat.Sheaf.pullbackToPushforwardOfCompEq`: for `f ≫ g = h`, the morphism `g^* F ⟶ f_* h^* F`
   adjoint to `TopCat.Sheaf.pullbackCompIsoOfEq`, with its characterization
   `TopCat.Sheaf.unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app` and the laws
@@ -233,6 +235,32 @@ theorem pullback_hom_ext {G : X.Sheaf A} {φ₁ φ₂ : (pullback A π).obj F �
   ((pullbackPushforwardAdjunction A π).homEquiv _ _).injective <| by
     rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
     exact ObjectProperty.hom_ext _ h
+
+open Opposite in
+/-- Two morphisms of sheaves which agree over an open set `W` have equal inverse images along any
+map with values in `W`. -/
+theorem pullback_map_eq_of_forall_app_eq {F G : Y.Sheaf A} {f g : F ⟶ G} (W : Opens Y)
+    (hW : ∀ x, π x ∈ W) (h : ∀ V ≤ W, f.hom.app (op V) = g.hom.app (op V)) :
+    (pullback A π).map f = (pullback A π).map g := by
+  let adj := pullbackPushforwardAdjunction A π
+  suffices H : f ≫ adj.unit.app G = g ≫ adj.unit.app G by
+    apply (adj.homEquiv _ _).injective
+    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, adj.unit_naturality,
+      adj.unit_naturality]
+    exact H
+  refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun U ↦ ?_))
+  let i : U.unop ⊓ W ⟶ U.unop := homOfLE inf_le_left
+  -- `U ⊓ W` and `U` have the same preimage, so the restriction between them is invertible
+  have : IsIso ((Opens.map π).map i) :=
+    ⟨homOfLE fun x hx ↦ ⟨hx, hW x⟩, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  have : IsIso (((pushforward A π).obj ((pullback A π).obj G)).obj.map i.op) :=
+    inferInstanceAs (IsIso (((pullback A π).obj G).obj.map ((Opens.map π).map i).op))
+  have key (c : F ⟶ G) : (c ≫ adj.unit.app G).hom.app U ≫
+        ((pushforward A π).obj ((pullback A π).obj G)).obj.map i.op =
+      F.obj.map i.op ≫ c.hom.app (op (U.unop ⊓ W)) ≫ (adj.unit.app G).hom.app _ :=
+    ((c ≫ adj.unit.app G).hom.naturality i.op).symm
+  rw [← cancel_mono (((pushforward A π).obj ((pullback A π).obj G)).obj.map i.op)]
+  exact (key f).trans ((congr(F.obj.map i.op ≫ $(h _ inf_le_right) ≫ _)).trans (key g).symm)
 
 variable {W : TopCat.{w}}
 
