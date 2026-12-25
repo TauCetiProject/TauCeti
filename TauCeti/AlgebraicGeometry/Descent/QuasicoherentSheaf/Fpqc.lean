@@ -101,8 +101,9 @@ theorem nonempty_iso_of_pair {S U V W : Scheme.{u}} {f : U ⟶ S} {g : V ⟶ S}
     (Pseudofunctor.DescentData.comm_of_isPullback_of_pair H (fun j ↦ (e j).hom) hPair)
   exact ⟨F.preimageIso iso⟩
 
-/-- Two quasi-coherent sheaves on the members of an fpqc cover by two monomorphisms glue along any
-isomorphism `e` on the overlap. The restrictions `s` and `t` of the glued sheaf recover `e`. -/
+/-- Two quasi-coherent sheaves `L` and `M` on the members of an fpqc cover by two monomorphisms glue
+along any isomorphism `e` on the overlap. The glued sheaf `P` comes with isomorphisms `s` and `t`
+from its restrictions to `L` and `M`, whose pullbacks to the overlap are compatible with `e`. -/
 theorem exists_glue_of_pair {S U V W : Scheme.{u}} {f : U ⟶ S} {g : V ⟶ S}
     {a : W ⟶ U} {b : W ⟶ V} [Mono f] [Mono g]
     (H : IsPullback a b f g)
@@ -115,6 +116,9 @@ theorem exists_glue_of_pair {S U V W : Scheme.{u}} {f : U ⟶ S} {g : V ⟶ S}
       (Scheme.Modules.pullback a).map s.hom ≫ e.hom =
         (Scheme.Modules.pullbackCompIsoOfCommSq H.toCommSq).hom.app P.obj ≫
           (Scheme.Modules.pullback b).map t.hom := by
+  -- The module underlying `(qcohPseudofunctor.map h.op.toLoc).toFunctor.obj E` is
+  -- `(Scheme.Modules.pullback h).obj E.obj` by definition
+  -- (`qcohPseudofunctor_map_toFunctor_obj_obj`). This is used for `e'`, and for `s` and `t` below.
   let e' : (qcohPseudofunctor.map a.op.toLoc).toFunctor.obj L ≅
       (qcohPseudofunctor.map b.op.toLoc).toFunctor.obj M := ObjectProperty.isoMk _ e
   have := Pseudofunctor.isEquivalence_toDescentData qcohPseudofunctor (Limits.pairArrows f g) hf

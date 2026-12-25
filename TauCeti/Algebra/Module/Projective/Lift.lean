@@ -280,14 +280,14 @@ theorem Module.finite_and_projective_of_quotient_smul_top {R : Type*} [CommRing 
 open TensorProduct in
 /-- **Isomorphisms are detected along a nilpotent reduction.** Let `R → S` be a surjective map of
 commutative rings with nilpotent kernel. A linear map to a flat `R`-module is bijective if its base
-change to `S` is. Surjectivity is Nakayama's lemma for the nilpotent kernel. Since the target is
-flat, base change preserves the kernel, which therefore vanishes by Nakayama's lemma as well. For
-projective targets over a noncommutative ring see `Ideal.bijective_of_mapQ_bijective`. -/
+change to `S` is. For projective targets over a noncommutative ring see
+`Ideal.bijective_of_mapQ_bijective`. -/
 theorem LinearMap.bijective_of_baseChange_bijective {R S M N : Type*} [CommRing R] [CommRing S]
     [Algebra R S] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     [Module.Flat R N] (hS : Function.Surjective (algebraMap R S))
     (hker : IsNilpotent (RingHom.ker (algebraMap R S))) (f : M →ₗ[R] N)
     (hf : Function.Bijective (f.baseChange S)) : Function.Bijective f := by
+  -- Surjectivity is Nakayama's lemma for the nilpotent kernel of `R → S`.
   have hsurj : Function.Surjective f := by
     have hsup : TauCeti.IsSuperfluous (LinearMap.ker (TensorProduct.mk R S N 1)) :=
       TensorProduct.ker_mk_one_of_surjective (M := N) hS ▸
@@ -295,6 +295,7 @@ theorem LinearMap.bijective_of_baseChange_bijective {R S M N : Type*} [CommRing 
     refine hsup.surjective_of_surjective_comp ?_
     rw [← LinearMap.lTensor_comp_mk, LinearMap.coe_comp, ← LinearMap.baseChange_eq_lTensor]
     exact hf.surjective.comp (TensorProduct.mk_surjective R M S hS)
+  -- Since `N` is flat, base change preserves the kernel of `f`, so Nakayama's lemma applies to it.
   refine ⟨LinearMap.ker_eq_bot.mp <| Submodule.subsingleton_iff_eq_bot.mp <|
     (TauCeti.IsLeftTNilpotent.of_isNilpotent hker).subsingleton_of_smul_top_eq_top <|
       eq_top_iff.mpr fun x _ ↦ ?_, hsurj⟩

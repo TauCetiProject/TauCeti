@@ -73,12 +73,10 @@ a proper integral curve, possibly singular, `deg 𝓗om(E, F) = r deg F - s deg 
 theorem vectorBundleDegree_ihom [X.IsCurveOver k] (E : FixedRank X r) (F : FixedRank X s) :
     vectorBundleDegree k (E.ihom F) =
       r * vectorBundleDegree k F - s * vectorBundleDegree k E := by
-  have e : (E.dual.tensor F).obj.obj ≅ (E.ihom F).obj.obj :=
-    eqToIso (by simp [ihom_obj_unit_eq_dual]) ≪≫
-      (ObjectProperty.ι _).mapIso (asIso ((dualTensorIhom E.obj).app F.obj)) ≪≫
-      eqToIso (by simp)
-  rw [← vectorBundleDegree_congr k e, vectorBundleDegree_tensor k
-    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le, vectorBundleDegree_dual]
+  rw [← vectorBundleDegree_congr k
+      ((ObjectProperty.ι _ ⋙ ObjectProperty.ι _).mapIso (dualTensorIhomIso E F)),
+    vectorBundleDegree_tensor k (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le,
+    vectorBundleDegree_dual]
   ring
 
 /-- **The Euler characteristic of `𝓗om(E, F)`.** For vector bundles `E` and `F` of constant ranks

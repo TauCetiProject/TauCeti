@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
+import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Module.Projective.Lift
 import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Thickening
@@ -135,7 +136,8 @@ private theorem exists_lift_specMap_quotientMk {A : CommRingCat.{u}} {I : Ideal 
   have := E.obj.isQuasicoherent_of_isFiniteLocallyFree E.property
   exact ⟨⟨tilde (.of A P), (isFiniteLocallyFree_tilde_iff _).mpr ⟨‹_›, ‹_›⟩⟩,
     ⟨(tildeFunctorCompPullbackIso _).app (.of A P) ≪≫
-      (tilde.functor _).mapIso hb.equiv.toModuleIso ≪≫
+      (tilde.functor _).mapIso
+        (ModuleCat.extendScalarsAlgebraMapIso (.of A P) ≪≫ hb.equiv.toModuleIso) ≪≫
         @asIso _ _ _ _ _ (isIso_fromTildeΓ_of_isQuasicoherent E.obj)⟩⟩
 
 /-- **Vector bundles lift along affine nilpotent thickenings.** For a closed immersion

@@ -15,8 +15,8 @@ import Mathlib.CategoryTheory.Sites.Descent.DescentDataPrime
 
 An isomorphism on the overlap of two subobjects gives descent data. The self-comparisons
 are identities, and the comparison in the other direction is the inverse isomorphism.
-An isomorphism `D ≅ ofPair H M N e` amounts to isomorphisms of the two components of `D` with `M`
-and `N` that carry the transition of `D` to `e` (`exists_iso_of_iso_ofPair`).
+An isomorphism `D ≅ ofPair H M N e` gives isomorphisms of the two components of `D` with `M` and
+`N` that carry the transition of `D` to `e` (`exists_iso_of_iso_ofPair`).
 The lemma `comm_of_isPullback_of_pair` shows that component morphisms which commute on the
 overlap commute with all transitions.
 -/

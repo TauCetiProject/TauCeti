@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Rank
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Basic
-import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Rank
 
 /-!
 # The rank of the internal Hom of two vector bundles
@@ -23,6 +23,8 @@ constant rank `r * s`.
   point is the product of the ranks of `E` and `F`.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.ihom`: the internal Hom of finite
   locally free sheaves of constant ranks `r` and `s`, of constant rank `r * s`.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.dualTensorIhomIso`: the isomorphism
+  `E^∨ ⊗ F ≅ 𝓗om(E, F)` for sheaves of constant ranks.
 -/
 
 public section
@@ -59,6 +61,32 @@ locally free sheaves. -/
 @[simp]
 theorem ihom_obj (E : FixedRank X r) (F : FixedRank X s) :
     (E.ihom F).obj = (CategoryTheory.ihom E.obj).obj F.obj :=
+  (rfl)
+
+/-- The isomorphism `E^∨ ⊗ F ≅ 𝓗om(E, F)` for finite locally free sheaves of constant ranks, given
+by the comparison `TauCeti.dualTensorIhom` in `FiniteLocallyFreeSheaf X`. -/
+noncomputable def dualTensorIhomIso (E : FixedRank X r) (F : FixedRank X s) :
+    E.dual.tensor F ≅ E.ihom F :=
+  ObjectProperty.isoMk _ (ObjectProperty.isoMk _
+    (eqToIso (by simp [ihom_obj_unit_eq_dual]) ≪≫
+      (ObjectProperty.ι _).mapIso (asIso ((dualTensorIhom E.obj).app F.obj)) ≪≫
+      eqToIso (by simp)))
+
+/-- On underlying sheaves, `dualTensorIhomIso` is the comparison `TauCeti.dualTensorIhom`. -/
+@[simp]
+theorem dualTensorIhomIso_hom_hom_hom (E : FixedRank X r) (F : FixedRank X s) :
+    (dualTensorIhomIso E F).hom.hom.hom =
+      eqToHom (by simp [ihom_obj_unit_eq_dual]) ≫ ((dualTensorIhom E.obj).app F.obj).hom ≫
+        eqToHom (by simp) :=
+  (rfl)
+
+/-- On underlying sheaves, the inverse of `dualTensorIhomIso` is the inverse of the comparison
+`TauCeti.dualTensorIhom`. -/
+@[simp]
+theorem dualTensorIhomIso_inv_hom_hom (E : FixedRank X r) (F : FixedRank X s) :
+    (dualTensorIhomIso E F).inv.hom.hom =
+      eqToHom (by simp) ≫ (inv ((dualTensorIhom E.obj).app F.obj)).hom ≫
+        eqToHom (by simp [ihom_obj_unit_eq_dual]) :=
   (rfl)
 
 end FixedRank
