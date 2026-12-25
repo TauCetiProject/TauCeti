@@ -12,21 +12,22 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 import TauCeti.Analysis.Normed.Operator.RBounded.BoundedWeight
 import TauCeti.Analysis.Normed.Operator.RBounded.Hull
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
 # Family bounds of holomorphic operator ranges
 
-Let `F` be a function from a domain of `ℂ` to the bounded operators `X →L[ℂ] Y`. This file bounds
+Let `F` be a function from a complex domain to the bounded operators `X →L[ℂ] Y`. This file bounds
 the family bound `TauCeti.RBounded.familyBound ν p q` of the range of `F` over bounded and compact
 sets, for every field-symmetric probability law `ν` on `ℂ`, such as the law of uniform phases
 (R-bounds) or of a standard complex Gaussian (γ-bounds).
 
 * `TauCeti.RBounded.familyBound_image_closure_eq_frontier`: **maximum principle.** On a bounded
-  set `D`, if every scalar pairing `z ↦ f (F z x)` is holomorphic on `D` and continuous on its
-  closure, then the range of `F` over the closure of `D` has the same family bound as its range
-  over the frontier of `D`, for every output moment `1 ≤ p` and input moment `q`. Neither a
-  uniform bound on `F` nor completeness is needed. This holds, for instance, when every orbit
-  `z ↦ F z x` is holomorphic on `D` and continuous on its closure.
+  set `D` of a nontrivial complex normed space, if every scalar pairing `z ↦ f (F z x)` is
+  holomorphic on `D` and continuous on its closure, then the range of `F` over the closure of `D`
+  has the same family bound as its range over the frontier of `D`, for every output moment `1 ≤ p`
+  and input moment `q`. Neither a uniform bound on `F` nor completeness is needed. This holds, for
+  instance, when every orbit `z ↦ F z x` is holomorphic on `D` and continuous on its closure.
 * `TauCeti.RBounded.familyBound_image_closedBall_le`: **Cauchy estimate.** If every orbit
   `z ↦ F z x` is holomorphic on the open disc of radius `R` about `c` and continuous on its
   closure, and `Y` is complete, then for `r < R` the range of `F` over the closed disc of radius `r`
@@ -62,14 +63,16 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y]
   {ν : Measure ℂ} [IsProbabilityMeasure ν] {p q : ℝ≥0∞}
 
-/-- **Maximum principle for family bounds.** Let `D ⊆ ℂ` be bounded and let `F : ℂ → X →L[ℂ] Y`
-be such that every scalar pairing `z ↦ f (F z x)` is holomorphic on `D` and continuous on its
-closure. Then for every field-symmetric probability law, output moment `1 ≤ p` and input
-moment `q`, the range of `F` over the closure of `D` has the same family bound as its range over
-the frontier of `D`. The hypothesis holds when every orbit `z ↦ F z x` is holomorphic on `D` and
-continuous on its closure (`Differentiable.comp_diffContOnCl`). -/
-theorem familyBound_image_closure_eq_frontier (hν : SymmetricLaw ℂ id ν) (hp : 1 ≤ p)
-    {D : Set ℂ} (hD : Bornology.IsBounded D) {F : ℂ → X →L[ℂ] Y}
+/-- **Maximum principle for family bounds.** Let `D` be a bounded subset of a nontrivial complex
+normed space `E` and let `F : E → X →L[ℂ] Y` be such that every scalar pairing `z ↦ f (F z x)`
+is holomorphic on `D` and continuous on its closure. Then for every field-symmetric probability
+law, output moment `1 ≤ p` and input moment `q`, the range of `F` over the closure of `D` has the
+same family bound as its range over the frontier of `D`. The hypothesis holds when every orbit
+`z ↦ F z x` is holomorphic on `D` and continuous on its closure
+(`Differentiable.comp_diffContOnCl`). -/
+theorem familyBound_image_closure_eq_frontier {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [Nontrivial E] (hν : SymmetricLaw ℂ id ν) (hp : 1 ≤ p)
+    {D : Set E} (hD : Bornology.IsBounded D) {F : E → X →L[ℂ] Y}
     (hF : ∀ x (f : StrongDual ℂ Y), DiffContOnCl ℂ (fun z ↦ f (F z x)) D) :
     familyBound ν p q (F '' closure D) = familyBound ν p q (F '' frontier D) := by
   refine le_antisymm (familyBound_le_of_forall_enorm_apply_le hν hp ?_)
@@ -93,10 +96,7 @@ private theorem norm_cauchyWeight_le {c w : ℂ} {r R : ℝ} (hR : 0 < R) (hrR :
     ‖(((R - r) / R : ℝ) : ℂ) * (circleMap 0 R θ * (circleMap c R θ - w)⁻¹)‖ ≤ 1 := by
   -- The circle stays at distance at least `R - r` from `w`.
   have hd : R - r ≤ ‖circleMap c R θ - w‖ := by
-    have h := norm_sub_norm_le (circleMap c R θ - c) (w - c)
-    rw [sub_sub_sub_cancel_right, circleMap_sub_center, norm_circleMap_zero,
-      abs_of_pos hR] at h
-    linarith
+    linarith [TauCeti.sub_norm_sub_le_norm_circleMap_sub c w R θ]
   have hRr : 0 < R - r := sub_pos.2 hrR
   have hdpos : 0 < ‖circleMap c R θ - w‖ := hRr.trans_le hd
   rw [norm_mul, norm_mul, norm_inv, norm_circleMap_zero, abs_of_pos hR, Complex.norm_real,
