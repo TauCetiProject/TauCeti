@@ -47,7 +47,9 @@ For a nondecreasing knot sequence `t`:
   B-spline `bSpline t k i` vanishes outside `[t i, t (i + k + 1))`, is nonnegative, and is positive
   on `(t i, t (i + k + 1))`. In particular it vanishes from its last knot on
   (`TauCeti.bSpline_eq_zero_of_le`).
-* `TauCeti.bSpline_pos_iff`: the exact set where a B-spline is positive, also at repeated knots.
+* `TauCeti.bSpline_pos_iff`: the B-spline is positive at `x` exactly when
+  `x < t (i + k + 1)` and either `t i < x` or `t (i + k) ≤ x`; at its first knot it vanishes
+  unless that knot occurs `k + 1` times (`TauCeti.bSpline_eq_zero_of_le_of_lt`).
 * `Monotone.sum_mul_bSpline_nonneg`: nonnegative coefficients give a nonnegative spline.
 * `TauCeti.IsClamped.Ico_subset`: for clamped knots the first `n` half-open knot spans
   lie in `[t k, t n)`.
@@ -231,8 +233,10 @@ theorem _root_.Monotone.sum_mul_bSpline_nonneg {t : ℕ → ℝ} (ht : Monotone 
     0 ≤ ∑ i ∈ s, c i * bSpline t k i x :=
   Finset.sum_nonneg fun i hi => mul_nonneg (hc i hi) (bSpline_nonneg ht k i x)
 
-/-- One half of `TauCeti.bSpline_pos_iff`: the B-spline is positive on the set described there. -/
-private theorem bSpline_pos_of_lt_or_le {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
+/-- A B-spline with nondecreasing knots is positive to the left of its last knot, at a point
+to the right of its first knot or at or to the right of its penultimate knot. In particular,
+this includes the first knot when the first `k + 1` knots coincide. -/
+theorem bSpline_pos_of_lt_or_le {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
     (hx : x < t (i + k + 1)) (h : t i < x ∨ t (i + k) ≤ x) : 0 < bSpline t k i x := by
   induction k generalizing i with
   | zero =>
@@ -258,40 +262,37 @@ private theorem bSpline_pos_of_lt_or_le {t : ℕ → ℝ} (ht : Monotone t) (k i
       exact mul_nonneg (div_nonneg (sub_nonneg.2 ((ht (by omega)).trans hge))
         (sub_nonneg.2 (ht (by omega)))) (bSpline_nonneg ht k i x)
 
-/-- **Positivity set of a B-spline.** A B-spline with nondecreasing knots is positive at `x`
-exactly when `x` lies to the left of its last knot and either to the right of its first knot or at
-or to the right of its penultimate knot. So it is positive on `(t i, t (i + k + 1))`, and also at
-`t i` if the first `k + 1` knots coincide and the last one is larger. -/
-theorem bSpline_pos_iff {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ} :
-    0 < bSpline t k i x ↔ x < t (i + k + 1) ∧ (t i < x ∨ t (i + k) ≤ x) := by
-  refine ⟨fun h => ?_, fun h => bSpline_pos_of_lt_or_le ht k i h.1 h.2⟩
-  have hx : x ∈ Ico (t i) (t (i + k + 1)) :=
-    by_contra fun hx => h.ne' (bSpline_eq_zero_of_notMem ht k i hx)
-  refine ⟨hx.2, ?_⟩
-  induction k generalizing i with
-  | zero => exact Or.inr hx.1
-  | succ k ih =>
-    by_contra! hcon
-    obtain ⟨hxi, hxk⟩ := hcon
-    rw [← Nat.add_assoc] at hxk
-    -- At `x = t i` the first term of the recurrence vanishes, and so does the second B-spline.
-    have hi : bSpline t k (i + 1) x = 0 := by
-      refine ((bSpline_nonneg ht k (i + 1) x).eq_or_lt.resolve_right fun hpos => ?_).symm
-      rw [Nat.add_right_comm] at hxk
-      have hsupp : x ∈ Ico (t (i + 1)) (t (i + 1 + k + 1)) :=
-        by_contra fun hx => hpos.ne' (bSpline_eq_zero_of_notMem ht k (i + 1) hx)
-      rcases ih (i + 1) hpos hsupp with h' | h'
-      · exact absurd (hxi.trans (ht (Nat.le_succ i))) h'.not_ge
-      · exact h'.not_gt hxk
-    rw [bSpline_succ, hi, le_antisymm hxi hx.1, sub_self, zero_div, zero_mul, mul_zero,
-      add_zero] at h
-    exact lt_irrefl _ h
-
 /-- A B-spline with nondecreasing knots is positive on the open interval
 `(t i, t (i + k + 1))` between its first and last knots. -/
 theorem bSpline_pos {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
     (hx : x ∈ Ioo (t i) (t (i + k + 1))) : 0 < bSpline t k i x :=
-  (bSpline_pos_iff ht k i).2 ⟨hx.2, Or.inl hx.1⟩
+  bSpline_pos_of_lt_or_le ht k i hx.2 (Or.inl hx.1)
+
+/-- A B-spline with nondecreasing knots vanishes at and to the left of its first knot `t i` when
+that knot occurs at most `k` times among its knots: at `x ≤ t i` with `x < t (i + k)`. -/
+theorem bSpline_eq_zero_of_le_of_lt {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
+    (hx : x ≤ t i) (hk : x < t (i + k)) : bSpline t k i x = 0 := by
+  induction k generalizing i with
+  | zero => simp [bSpline_zero, not_le.2 (by simpa using hk)]
+  | succ k ih =>
+    have h₀ : (x - t i) * bSpline t k i x = 0 := by
+      rcases hx.lt_or_eq with hlt | rfl
+      · rw [bSpline_eq_zero_of_notMem ht k i fun h => not_le.2 hlt h.1, mul_zero]
+      · rw [sub_self, zero_mul]
+    have h₁ : bSpline t k (i + 1) x = 0 :=
+      ih (i + 1) (hx.trans (ht (Nat.le_succ i))) (by rwa [Nat.add_right_comm, Nat.add_assoc])
+    rw [bSpline_succ, h₁, mul_zero, add_zero, div_mul_eq_mul_div, h₀, zero_div]
+
+/-- **Positivity set of a B-spline.** A B-spline with nondecreasing knots is positive at `x`
+exactly when `x` lies to the left of its last knot and either to the right of its first knot or at
+or to the right of its penultimate knot. -/
+theorem bSpline_pos_iff {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ} :
+    0 < bSpline t k i x ↔ x < t (i + k + 1) ∧ (t i < x ∨ t (i + k) ≤ x) := by
+  refine ⟨fun h => ⟨not_le.1 fun hx => h.ne' (bSpline_eq_zero_of_le ht k i hx), ?_⟩,
+    fun h => bSpline_pos_of_lt_or_le ht k i h.1 h.2⟩
+  by_contra hx
+  rw [not_or, not_lt, not_le] at hx
+  exact h.ne' (bSpline_eq_zero_of_le_of_lt ht k i hx.1 hx.2)
 
 /-- The first `n` B-splines of degree `0` telescope: their sum at `x` is
 `[t 0 ≤ x] - [t n ≤ x]`. -/
