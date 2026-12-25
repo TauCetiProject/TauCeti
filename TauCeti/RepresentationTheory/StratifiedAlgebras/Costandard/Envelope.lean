@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Basic
 public import TauCeti.RingTheory.SimpleModule.Essential
 public import Mathlib.Algebra.Category.ModuleCat.Simple
 import TauCeti.Algebra.Module.Cotrace.Support
+import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
 
 /-!
 # Costandard modules inside essential extensions
@@ -63,6 +64,15 @@ theorem exists_iso_costandard {ι : ∀ j, L j ⟶ E j} {ι' : ∀ j, L' j ⟶ E
   exact ⟨e, costandardIso e, he, costandardIso_hom_ι e⟩
 
 end Comparison
+
+/-- For distinct simple labels, every map to an excluded envelope kills the socle.
+The relation need only be reflexive at the source label. -/
+theorem socle_comp_eq_zero_of_not_le_of_distinct {R : Type u} [Ring R] {I : Type w} [LE I]
+    {L E : I → ModuleCat.{v} R} [∀ i, Simple (L i)] {ι : ∀ i, L i ⟶ E i}
+    (hd : ∀ i j, Nonempty (L i ≅ L j) → i = j) (hι : ∀ i, IsEssentialMono (ι i))
+    (i : I) (hi : i ≤ i) (j : I) (hj : ¬ j ≤ i) (f : E i ⟶ E j) :
+    ι i ≫ f = 0 :=
+  (hι j).hom_eq_zero_of_not_iso (fun e ↦ hj (by rw [← hd i j e]; exact hi)) _
 
 variable {R : Type u} [Ring R] {I : Type w} [LE I] {L E : I → ModuleCat.{v} R}
   (i : I) {S : ModuleCat.{v} R}
