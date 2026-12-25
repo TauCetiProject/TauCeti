@@ -71,6 +71,9 @@ inequality, which gives DLMF 6.2.11 as an improper integral. In the right half-p
   (`TauCeti.tendsto_sinIntegral_add_ofReal_atTop`,
   `TauCeti.tendsto_sinIntegralTail_add_ofReal_atTop`,
   `TauCeti.tendsto_cosIntegral_add_ofReal_atTop`).
+* `TauCeti.hasDerivAt_cosIntegral_add_I_mul_sinIntegralTail`: `Ci + i si` is a primitive of
+  `e^{iz}/z` on `slitPlane`, and it tends to `0` along every horizontal ray
+  (`TauCeti.tendsto_cosIntegral_add_I_mul_sinIntegralTail_add_ofReal_atTop`).
 * `TauCeti.tendsto_integral_sin_div_add_atTop`: DLMF 6.2.11, `si(z) = −∫_z^∞ sin t / t dt`
   along the horizontal ray from `z`, as an improper integral.
 * `TauCeti.cosIntegral_continuation_add_pi_mul_I`,
@@ -366,6 +369,14 @@ theorem hasDerivAt_sinIntegralTail_zero : HasDerivAt sinIntegralTail 1 0 := by
   rw [funext sinIntegralTail_def]
   exact hasDerivAt_sinIntegral_zero.sub_const _
 
+/-- `Ci + i si` is a primitive of `e^{iz}/z` on `slitPlane`. -/
+theorem hasDerivAt_cosIntegral_add_I_mul_sinIntegralTail {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun z ↦ cosIntegral z + I * sinIntegralTail z) (cexp (I * z) / z) z := by
+  refine ((hasDerivAt_cosIntegral hz).add
+    ((hasDerivAt_sinIntegralTail (slitPlane_ne_zero hz)).const_mul I)).congr_deriv ?_
+  rw [mul_comm I z, Complex.exp_mul_I]
+  ring
+
 /-- `si` is entire. -/
 @[fun_prop]
 theorem differentiable_sinIntegralTail : Differentiable ℂ sinIntegralTail := by
@@ -447,6 +458,7 @@ theorem sinIntegral_neg (z : ℂ) : sinIntegral (-z) = -sinIntegral z := by
   simp only [sinIntegral_def, neg_mul, Complex.sin_neg, neg_div, intervalIntegral.integral_neg]
 
 /-- Reflection of the shifted sine integral across the origin. -/
+@[simp]
 theorem sinIntegralTail_neg (z : ℂ) : sinIntegralTail (-z) = -sinIntegralTail z - π := by
   rw [sinIntegralTail_def, sinIntegralTail_def, sinIntegral_neg]
   ring
@@ -726,29 +738,36 @@ theorem cosIntegral_neg_eq_add_pi_mul_I {z : ℂ} (hz : z.im < 0 ∨ z.im = 0 �
   rw [h]
   ring
 
+/-- If `u → x > 0` as `y → 0+`, and `Ci(−u) = Ci(u) + c` eventually, then `Ci(−u) → Ci(x) + c`. -/
+private theorem tendsto_cosIntegral_neg_of_eventually_eq {x : ℝ} (hx : 0 < x) {u : ℝ → ℂ} {c : ℂ}
+    (hu : Tendsto u (𝓝[>] 0) (𝓝 x))
+    (hc : ∀ᶠ y in 𝓝[>] 0, cosIntegral (-u y) = cosIntegral (u y) + c) :
+    Tendsto (fun y ↦ cosIntegral (-u y)) (𝓝[>] 0) (𝓝 (cosIntegral x + c)) :=
+  (((hasDerivAt_cosIntegral (ofReal_mem_slitPlane.2 hx)).continuousAt.tendsto.comp hu).add_const
+    c).congr' (hc.mono fun _ h ↦ h.symm)
+
 /-- `Ci(−x + iy) → Ci(x) + πi` as `y → 0+`. -/
 theorem tendsto_cosIntegral_neg_add_mul_I {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ cosIntegral (-x + y * I)) (𝓝[>] 0) (𝓝 (cosIntegral x + π * I)) := by
-  have hp : Tendsto (fun y : ℝ ↦ (x - y * I : ℂ)) (𝓝[>] 0) (𝓝 (x : ℂ)) := by
-    simpa using (show Continuous (fun y : ℝ ↦ (x - y * I : ℂ)) by fun_prop).continuousWithinAt
-      (s := Ioi 0) (x := 0) |>.tendsto
-  have hc := (hasDerivAt_cosIntegral (ofReal_mem_slitPlane.2 hx)).continuousAt.tendsto.comp hp
-  refine (hc.add_const (π * I)).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with y hy
-  rw [Function.comp_apply, show (-x + y * I : ℂ) = -(x - y * I) by ring,
-    cosIntegral_neg_eq_add_pi_mul_I (Or.inl (by simpa using (mem_Ioi.1 hy)))]
+  have hu : Tendsto (fun y : ℝ ↦ (x - y * I : ℂ)) (𝓝[>] 0) (𝓝 x) :=
+    ((by fun_prop : Continuous fun y : ℝ ↦ (x - y * I : ℂ)).tendsto' 0 _ (by simp)).mono_left
+      nhdsWithin_le_nhds
+  have h := tendsto_cosIntegral_neg_of_eventually_eq hx (c := π * I) hu <| by
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    exact cosIntegral_neg_eq_add_pi_mul_I (Or.inl (by simpa using (mem_Ioi.1 hy)))
+  simpa only [neg_sub', sub_neg_eq_add] using h
 
 /-- `Ci(−x − iy) → Ci(x) − πi` as `y → 0+`. -/
 theorem tendsto_cosIntegral_neg_sub_mul_I {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ cosIntegral (-x - y * I)) (𝓝[>] 0) (𝓝 (cosIntegral x - π * I)) := by
-  have hp : Tendsto (fun y : ℝ ↦ (x + y * I : ℂ)) (𝓝[>] 0) (𝓝 (x : ℂ)) := by
-    simpa using (show Continuous (fun y : ℝ ↦ (x + y * I : ℂ)) by fun_prop).continuousWithinAt
-      (s := Ioi 0) (x := 0) |>.tendsto
-  have hc := (hasDerivAt_cosIntegral (ofReal_mem_slitPlane.2 hx)).continuousAt.tendsto.comp hp
-  refine (hc.sub_const (π * I)).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with y hy
-  rw [Function.comp_apply, show (-x - y * I : ℂ) = -(x + y * I) by ring,
-    cosIntegral_neg_eq_sub_pi_mul_I (Or.inl (by simpa using (mem_Ioi.1 hy)))]
+  have hu : Tendsto (fun y : ℝ ↦ (x + y * I : ℂ)) (𝓝[>] 0) (𝓝 x) :=
+    ((by fun_prop : Continuous fun y : ℝ ↦ (x + y * I : ℂ)).tendsto' 0 _ (by simp)).mono_left
+      nhdsWithin_le_nhds
+  have h := tendsto_cosIntegral_neg_of_eventually_eq hx (c := -(π * I)) hu <| by
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    rw [← sub_eq_add_neg]
+    exact cosIntegral_neg_eq_sub_pi_mul_I (Or.inl (by simpa using (mem_Ioi.1 hy)))
+  simpa only [neg_add', ← sub_eq_add_neg] using h
 
 /-- **DLMF 6.4.5** on the principal branch: `Chi(−z) = Chi(z) − πi` for `z` in the open upper
 half-plane or on the negative real axis. -/
@@ -852,5 +871,11 @@ theorem tendsto_cosIntegral_add_ofReal_atTop (z : ℂ) :
 theorem tendsto_cosIntegral_ofReal_atTop :
     Tendsto (fun x : ℝ ↦ cosIntegral x) atTop (𝓝 0) := by
   simpa using tendsto_cosIntegral_add_ofReal_atTop 0
+
+/-- `Ci(z + t) + i si(z + t) → 0` as `t → +∞`, along every horizontal ray. -/
+theorem tendsto_cosIntegral_add_I_mul_sinIntegralTail_add_ofReal_atTop (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ cosIntegral (z + t) + I * sinIntegralTail (z + t)) atTop (𝓝 0) := by
+  simpa using (tendsto_cosIntegral_add_ofReal_atTop z).add
+    ((tendsto_sinIntegralTail_add_ofReal_atTop z).const_mul I)
 
 end TauCeti

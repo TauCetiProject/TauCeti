@@ -8,14 +8,14 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCos.Integral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Complex.ClosedHalfPlane
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.ReImTopology
-import TauCeti.Analysis.Complex.OfRealSqAddOne
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
+import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Integral.Bochner.Set
-import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.SlitPlane
 
 /-!
@@ -52,15 +52,17 @@ imaginary axis the integral for `g` converges only conditionally, by one integra
   (DLMF 6.2.21).
 * `TauCeti.sinIntegralAuxF_continuation_add_pi_mul_I` and its three companions: the half-turn
   relations on the logarithmic plane (DLMF 6.4.6 and 6.4.7).
-* `TauCeti.tendsto_exp_mul_integral_exp_div_add_atTop`: `g + i f` as an improper integral along a
-  horizontal ray (DLMF 6.7.12), with the limits of both sides at the cut in
+* `TauCeti.tendsto_exp_mul_integral_exp_div_add_sinIntegralAux`: `g + i f` as an improper integral
+  along a horizontal ray (DLMF 6.7.12), with the limits of both sides at the cut in
   `TauCeti.tendsto_sinIntegralAux_neg_add_mul_I`,
-  `TauCeti.tendsto_limUnder_integral_exp_div_neg_add_mul_I` and their companions below the cut.
+  `TauCeti.tendsto_limUnder_integral_exp_div_neg_add_mul_I_sinIntegralAux` and their companions
+  below the cut.
 * `TauCeti.tendsto_integral_sin_div_add_sinIntegralAuxF` and `TauCeti.sinIntegralAuxF_eq_integral`:
   the two integrals for `f` (DLMF 6.7.13).
 * `TauCeti.tendsto_integral_cos_div_add_sinIntegralAuxG`, `TauCeti.sinIntegralAuxG_eq_integral` and
-  `TauCeti.tendsto_integral_mul_exp_neg_mul_div_sq_add_one`: the two integrals for `g`
-  (DLMF 6.7.14), the second for `Re z > 0` and, as an improper integral, for `Re z ≥ 0`, `z ≠ 0`.
+  `TauCeti.tendsto_integral_mul_exp_neg_mul_div_sq_add_one_sinIntegralAuxG`: the two integrals for
+  `g` (DLMF 6.7.14), the second for `Re z > 0` and, as an improper integral, for `Re z ≥ 0`,
+  `z ≠ 0`.
 * `TauCeti.sinIntegralAuxF_ofReal_re_pos`, `TauCeti.sinIntegralAuxG_ofReal_re_pos`: positivity on
   the positive real axis.
 
@@ -187,28 +189,21 @@ theorem sinIntegralAuxG_conj {z : ℂ} (hz : z ∈ slitPlane) :
 
 /-! ### Half-turns on the logarithmic plane -/
 
-/-- On the principal sheet, `f(e^w) = Ci(w) sin e^w − si(e^w) cos e^w` for `−π < Im w ≤ π`, where
-`Ci(w) = −Cin(e^w) + w + γ`; the right side continues `f` to the logarithmic plane. -/
+/-- On the principal sheet, `f(e^w) = Ci(e^w) sin e^w − si(e^w) cos e^w` for `−π < Im w ≤ π`, where
+`Ci(e^w) = −Cin(e^w) + w + γ`; the right side continues `f` to the logarithmic plane. -/
 theorem sinIntegralAuxF_exp {w : ℂ} (hw₁ : -π < w.im) (hw₂ : w.im ≤ π) :
     sinIntegralAuxF (cexp w) =
       (-cosIntegralCin (cexp w) + w + Real.eulerMascheroniConstant) * Complex.sin (cexp w) -
         sinIntegralTail (cexp w) * Complex.cos (cexp w) := by
   rw [sinIntegralAuxF_def, cosIntegral_exp hw₁ hw₂]
 
-/-- On the principal sheet, `g(e^w) = −Ci(w) cos e^w − si(e^w) sin e^w` for `−π < Im w ≤ π`, where
-`Ci(w) = −Cin(e^w) + w + γ`; the right side continues `g` to the logarithmic plane. -/
+/-- On the principal sheet, `g(e^w) = −Ci(e^w) cos e^w − si(e^w) sin e^w` for `−π < Im w ≤ π`, where
+`Ci(e^w) = −Cin(e^w) + w + γ`; the right side continues `g` to the logarithmic plane. -/
 theorem sinIntegralAuxG_exp {w : ℂ} (hw₁ : -π < w.im) (hw₂ : w.im ≤ π) :
     sinIntegralAuxG (cexp w) =
       -(-cosIntegralCin (cexp w) + w + Real.eulerMascheroniConstant) * Complex.cos (cexp w) -
         sinIntegralTail (cexp w) * Complex.sin (cexp w) := by
   rw [sinIntegralAuxG_def, cosIntegral_exp hw₁ hw₂]
-
-private theorem exp_neg_I_mul (z : ℂ) : cexp (-(I * z)) = Complex.cos z - Complex.sin z * I := by
-  rw [show -(I * z) = -z * I by ring, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg]
-  ring
-
-private theorem exp_I_mul (z : ℂ) : cexp (I * z) = Complex.cos z + Complex.sin z * I := by
-  rw [mul_comm, Complex.exp_mul_I]
 
 /-- **DLMF 6.4.6**, upper sign, on the logarithmic plane: the continuation `F` of `f` of
 `TauCeti.sinIntegralAuxF_exp` satisfies `F(w + πi) = π e^{−iz} − F(w)`, where `z = e^w`. -/
@@ -220,7 +215,7 @@ theorem sinIntegralAuxF_continuation_add_pi_mul_I (w : ℂ) :
         ((-cosIntegralCin (cexp w) + w + Real.eulerMascheroniConstant) * Complex.sin (cexp w) -
           sinIntegralTail (cexp w) * Complex.cos (cexp w)) := by
   rw [Complex.exp_add_pi_mul_I, cosIntegralCin_neg, sinIntegralTail_neg, Complex.sin_neg,
-    Complex.cos_neg, exp_neg_I_mul]
+    Complex.cos_neg, show -(I * cexp w) = -cexp w * I by ring, ← Complex.cos_sub_sin_I]
   ring
 
 /-- **DLMF 6.4.6**, lower sign, on the logarithmic plane: the continuation `F` of `f` of
@@ -233,7 +228,7 @@ theorem sinIntegralAuxF_continuation_sub_pi_mul_I (w : ℂ) :
         ((-cosIntegralCin (cexp w) + w + Real.eulerMascheroniConstant) * Complex.sin (cexp w) -
           sinIntegralTail (cexp w) * Complex.cos (cexp w)) := by
   rw [Complex.exp_sub_pi_mul_I, cosIntegralCin_neg, sinIntegralTail_neg, Complex.sin_neg,
-    Complex.cos_neg, exp_I_mul]
+    Complex.cos_neg, mul_comm I, Complex.exp_mul_I]
   ring
 
 /-- **DLMF 6.4.7**, upper sign, on the logarithmic plane: the continuation `G` of `g` of
@@ -246,7 +241,7 @@ theorem sinIntegralAuxG_continuation_add_pi_mul_I (w : ℂ) :
         (-(-cosIntegralCin (cexp w) + w + Real.eulerMascheroniConstant) * Complex.cos (cexp w) -
           sinIntegralTail (cexp w) * Complex.sin (cexp w)) := by
   rw [Complex.exp_add_pi_mul_I, cosIntegralCin_neg, sinIntegralTail_neg, Complex.sin_neg,
-    Complex.cos_neg, exp_neg_I_mul]
+    Complex.cos_neg, show -(I * cexp w) = -cexp w * I by ring, ← Complex.cos_sub_sin_I]
   linear_combination -(π * Complex.sin (cexp w)) * I_sq
 
 /-- **DLMF 6.4.7**, lower sign, on the logarithmic plane: the continuation `G` of `g` of
@@ -259,21 +254,13 @@ theorem sinIntegralAuxG_continuation_sub_pi_mul_I (w : ℂ) :
         (-(-cosIntegralCin (cexp w) + w + Real.eulerMascheroniConstant) * Complex.cos (cexp w) -
           sinIntegralTail (cexp w) * Complex.sin (cexp w)) := by
   rw [Complex.exp_sub_pi_mul_I, cosIntegralCin_neg, sinIntegralTail_neg, Complex.sin_neg,
-    Complex.cos_neg, exp_I_mul]
+    Complex.cos_neg, mul_comm I, Complex.exp_mul_I]
   linear_combination -(π * Complex.sin (cexp w)) * I_sq
 
 /-! ### Laplace integrals -/
 
 /-- The Laplace transform of `1/(t − i)`, which is `g + i f` on the right half-plane. -/
 private def auxK (z : ℂ) : ℂ := ∫ t in Ioi (0 : ℝ), cexp (-z * t) • ((t : ℂ) - I)⁻¹
-
-/-- `Ci + i si` is a primitive of `e^{iz}/z` on `slitPlane`. -/
-private theorem hasDerivAt_cosIntegral_add_I_mul_sinIntegralTail {z : ℂ} (hz : z ∈ slitPlane) :
-    HasDerivAt (fun z ↦ cosIntegral z + I * sinIntegralTail z) (cexp (I * z) / z) z := by
-  refine ((hasDerivAt_cosIntegral hz).add
-    ((hasDerivAt_sinIntegralTail (slitPlane_ne_zero hz)).const_mul I)).congr_deriv ?_
-  rw [exp_I_mul]
-  ring
 
 /-- Rotate the Kummer integral for `e^{−iz} E₁(−iz)` onto the positive imaginary axis. -/
 private theorem auxG_add_I_mul_auxF_eq_auxK {z : ℂ} (hz : 0 < z.re) :
@@ -286,16 +273,22 @@ private theorem auxG_add_I_mul_auxF_eq_auxK {z : ℂ} (hz : 0 < z.re) :
     push_cast
     exact Complex.exp_pi_div_two_mul_I
   have hmem : -I * z ∈ slitPlane := Or.inr (by simpa using hz.ne')
-  rw [auxG_add_I_mul_auxF, hE, neg_mul_neg, ← neg_mul,
-    expIntegralE_eq_exp_neg_mul_kummerLaplace 1 hmem, ← mul_assoc, ← Complex.exp_add,
-    add_neg_cancel, Complex.exp_zero, one_mul,
-    kummerLaplace_eq_ray_integral_of_abs_le_of_re_mul_exp_mul_I_pos 0 (-1)
-      (θ := π / 2) (le_of_eq (abs_of_pos (by positivity))) (by rw [hθ, hrot]; exact hz),
-    hθ, ← integral_const_mul, auxK]
+  -- The Kummer form of `e^{−iz} E₁(−iz)`.
+  have hkummer : sinIntegralAuxG z + I * sinIntegralAuxF z = kummerLaplace 0 (-1) (-I * z) := by
+    have hexp : cexp (-(I * z)) * cexp (-(-I * z)) = 1 := by simp [← Complex.exp_add]
+    rw [auxG_add_I_mul_auxF, hE, expIntegralE_eq_exp_neg_mul_kummerLaplace 1 hmem]
+    linear_combination kummerLaplace 0 (-1) (-I * z) * hexp
+  -- The same integral on the ray of angle `π/2`.
+  have hray : kummerLaplace 0 (-1) (-I * z) =
+      I * ∫ t in Ioi (0 : ℝ), cexp (-(-I * z) * (t * I)) * (1 + t * I)⁻¹ := by
+    have h := kummerLaplace_eq_ray_integral_of_abs_le_of_re_mul_exp_mul_I_pos 0 (-1)
+      (z := -I * z) (θ := π / 2) (abs_of_pos (by positivity)).le (by rwa [hθ, hrot])
+    simpa only [hθ, pow_zero, mul_one, cpow_neg_one] using h
+  rw [hkummer, hray, auxK, ← integral_const_mul]
   congr 1 with t
-  rw [pow_zero, mul_one, cpow_neg_one, smul_eq_mul,
-    show -(-I * z) * (t * I) = -z * t by linear_combination z * t * I_sq,
-    show 1 + t * I = (t - I) * I by linear_combination I_sq, mul_inv]
+  have hker : (1 + t * I : ℂ) = (t - I) * I := by linear_combination I_sq
+  have hexp : -(-I * z) * (t * I) = -z * t := by linear_combination z * t * I_sq
+  rw [hker, hexp, smul_eq_mul]
   field_simp
 
 private theorem norm_exp_neg_mul_div_le {z : ℂ} (hz : 0 ≤ z.re) {t : ℝ} (ht : 0 ≤ t) :
@@ -306,7 +299,8 @@ private theorem norm_exp_neg_mul_div_le {z : ℂ} (hz : 0 ≤ z.re) {t : ℝ} (h
 
 private theorem continuous_exp_neg_mul_div (z : ℂ) :
     Continuous fun t : ℝ ↦ cexp (-(z * t)) / (t ^ 2 + 1) :=
-  Continuous.div (by fun_prop) (by fun_prop) ofReal_sq_add_one_ne_zero
+  Continuous.div (by fun_prop) (by fun_prop)
+    fun t ↦ (add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t)
 
 /-- `t ↦ e^{−zt}/(t² + 1)`, the integrand of `TauCeti.sinIntegralAuxF_eq_integral` (DLMF 6.7.13),
 is integrable on `(0, ∞)` for `Re z ≥ 0`. -/
@@ -319,13 +313,17 @@ theorem integrableOn_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 ≤ z.re) :
 (DLMF 6.7.14), is integrable on `(0, ∞)` for `Re z > 0`. -/
 theorem integrableOn_mul_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 < z.re) :
     IntegrableOn (fun t : ℝ ↦ t * cexp (-(z * t)) / (t ^ 2 + 1)) (Ioi 0) := by
-  refine (hasLaplace_one hz).integrable.mono
-    (Continuous.div (by fun_prop) (by fun_prop) ofReal_sq_add_one_ne_zero).aestronglyMeasurable
-    (ae_of_all _ fun t ↦ ?_)
-  rw [smul_eq_mul, mul_one, neg_mul, norm_div, norm_mul, norm_ofReal_sq_add_one, norm_real,
-    Real.norm_eq_abs, div_le_iff₀ (by positivity), mul_comm]
-  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-  nlinarith [sq_abs t, sq_nonneg (|t| - 1)]
+  have hcont : Continuous fun t : ℝ ↦ t * cexp (-(z * t)) / (t ^ 2 + 1) := by
+    simpa only [mul_div_assoc] using continuous_ofReal.fun_mul (continuous_exp_neg_mul_div z)
+  refine (hasLaplace_one hz).integrable.mono hcont.aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)
+  have hle : |t| / (1 + t ^ 2) ≤ 1 :=
+    div_le_one_of_le₀ (by nlinarith [sq_abs t, sq_nonneg (|t| - 1)]) (by positivity)
+  calc ‖t * cexp (-(z * t)) / (t ^ 2 + 1)‖
+      = |t| / (1 + t ^ 2) * ‖cexp (-(z * t))‖ := by
+        rw [norm_div, norm_mul, norm_ofReal_sq_add_one, norm_real, Real.norm_eq_abs,
+          mul_div_right_comm]
+    _ ≤ ‖cexp (-(z * t))‖ := mul_le_of_le_one_left (norm_nonneg _) hle
+    _ = ‖cexp (-z * t) • (1 : ℂ)‖ := by simp
 
 private theorem auxK_eq {z : ℂ} (hz : 0 < z.re) :
     auxK z = (∫ t in Ioi (0 : ℝ), t * cexp (-(z * t)) / (t ^ 2 + 1)) +
@@ -334,7 +332,7 @@ private theorem auxK_eq {z : ℂ} (hz : 0 < z.re) :
     ((integrableOn_exp_neg_mul_div_sq_add_one hz.le).const_mul I)]
   congr 1 with t
   have h1 := Complex.ofReal_sub_ne_zero_of_im_ne_zero (z := I) (by simp) t
-  have h2 := ofReal_sq_add_one_ne_zero t
+  have h2 : (t : ℂ) ^ 2 + 1 ≠ 0 := (add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t)
   rw [smul_eq_mul, neg_mul]
   field_simp
   linear_combination I_sq
@@ -356,6 +354,16 @@ private theorem auxG_eq_and_auxF_eq {z : ℂ} (hz : 0 < z.re) :
   · linear_combination -I * (h1 - h2) / 2 +
       (sinIntegralAuxF z - ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) / (t ^ 2 + 1)) * I_sq
 
+/-- Extension to the boundary: if `F = G` on the open right half-plane, `F` is continuous at a point
+`z` of the closed half-plane and `G` is continuous on the closed half-plane at `z`, then
+`F z = G z`. -/
+private theorem eq_of_eq_of_re_pos {F G : ℂ → ℂ} {z : ℂ} (hz : 0 ≤ z.re) (hF : ContinuousAt F z)
+    (hG : ContinuousWithinAt G {w | 0 ≤ w.re} z) (h : ∀ w : ℂ, 0 < w.re → F w = G w) :
+    F z = G z := by
+  have := nhdsWithin_setOfPred_lt_re_neBot hz
+  exact tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[{w | 0 < w.re}] z) hF.continuousWithinAt
+    (hG.mono (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)) (eventually_mem_nhdsWithin.mono h)
+
 /-- **DLMF 6.7.13**, second integral: `f(z) = ∫₀^∞ e^{−zt}/(t² + 1) dt` for `Re z ≥ 0`. -/
 theorem sinIntegralAuxF_eq_integral {z : ℂ} (hz : 0 ≤ z.re) :
     sinIntegralAuxF z = ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) / (t ^ 2 + 1) := by
@@ -365,23 +373,19 @@ theorem sinIntegralAuxF_eq_integral {z : ℂ} (hz : 0 ≤ z.re) :
     have h' := congrArg ((↑) : ℝ → ℂ) h
     rw [← integral_complex_ofReal] at h'
     simpa [add_comm] using h'.symm
-  have := nhdsWithin_setOfPred_lt_re_neBot hz
   have hq : IntegrableOn (fun t : ℝ ↦ Real.exp (-0 * t) • ((t : ℂ) ^ 2 + 1)⁻¹) (Ioi 0) := by
     simpa using integrableOn_exp_neg_mul_div_sq_add_one (z := 0) le_rfl
   have hF : ContinuousOn (fun w : ℂ ↦ ∫ t in Ioi (0 : ℝ), cexp (-(w * t)) / (t ^ 2 + 1))
       {w | 0 ≤ w.re} := by
     simpa only [smul_eq_mul, neg_mul, div_eq_mul_inv] using
       continuousOn_setIntegral_cexp_neg_mul_smul hq
-  refine tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[{w | 0 < w.re}] z)
-    ((hasDerivAt_sinIntegralAuxF
-      (mem_slitPlane_of_re_nonneg_of_ne_zero hz hz0)).continuousAt.continuousWithinAt)
-    ((hF z hz).mono fun w (hw : 0 < w.re) ↦ show 0 ≤ w.re from hw.le) ?_
-  filter_upwards [self_mem_nhdsWithin] with w hw
-  exact (auxG_eq_and_auxF_eq hw).2
+  exact eq_of_eq_of_re_pos hz
+    (hasDerivAt_sinIntegralAuxF (mem_slitPlane_of_re_nonneg_of_ne_zero hz hz0)).continuousAt
+    (hF z hz) fun _ hw ↦ (auxG_eq_and_auxF_eq hw).2
 
 /-- **DLMF 6.7.14**, second integral: `g(z) = ∫₀^∞ t e^{−zt}/(t² + 1) dt` for `Re z > 0`, where the
 integral converges absolutely. For `Re z = 0`, `z ≠ 0`, see
-`TauCeti.tendsto_integral_mul_exp_neg_mul_div_sq_add_one`. -/
+`TauCeti.tendsto_integral_mul_exp_neg_mul_div_sq_add_one_sinIntegralAuxG`. -/
 theorem sinIntegralAuxG_eq_integral {z : ℂ} (hz : 0 < z.re) :
     sinIntegralAuxG z = ∫ t in Ioi (0 : ℝ), t * cexp (-(z * t)) / (t ^ 2 + 1) :=
   (auxG_eq_and_auxF_eq hz).1
@@ -389,18 +393,24 @@ theorem sinIntegralAuxG_eq_integral {z : ℂ} (hz : 0 < z.re) :
 /-- The integrand left over when `∫ t e^{−zt}/(t² + 1) dt` is integrated by parts once. -/
 private theorem norm_byParts_le {z : ℂ} (hz : 0 ≤ z.re) {t : ℝ} (ht : 0 ≤ t) :
     ‖cexp (-(z * t)) * ((1 - t ^ 2) / (t ^ 2 + 1) ^ 2)‖ ≤ (1 + t ^ 2)⁻¹ := by
-  rw [norm_mul, norm_div, norm_pow, norm_ofReal_sq_add_one,
-    show (1 : ℂ) - t ^ 2 = ((1 - t ^ 2 : ℝ) : ℂ) by push_cast; ring, norm_real, Real.norm_eq_abs]
-  refine (mul_le_of_le_one_left (by positivity)
-    (by simpa only [neg_mul] using Complex.norm_exp_neg_mul_ofReal_le_one hz ht)).trans ?_
-  rw [div_le_iff₀ (by positivity), pow_two (1 + t ^ 2), inv_mul_cancel_left₀ (by positivity),
-    abs_le]
-  constructor <;> nlinarith [sq_nonneg t]
+  have hexp : ‖cexp (-(z * t))‖ ≤ 1 := by
+    simpa only [neg_mul] using Complex.norm_exp_neg_mul_ofReal_le_one hz ht
+  have hnum : ‖(1 : ℂ) - t ^ 2‖ ≤ 1 + t ^ 2 := by
+    refine (norm_sub_le _ _).trans_eq ?_
+    rw [norm_one, norm_pow, norm_real, Real.norm_eq_abs, sq_abs]
+  have hrat : ‖((1 : ℂ) - t ^ 2) / (t ^ 2 + 1) ^ 2‖ ≤ (1 + t ^ 2)⁻¹ :=
+    calc ‖((1 : ℂ) - t ^ 2) / (t ^ 2 + 1) ^ 2‖
+        = ‖(1 : ℂ) - t ^ 2‖ / (1 + t ^ 2) ^ 2 := by
+          rw [norm_div, norm_pow, norm_ofReal_sq_add_one]
+      _ ≤ (1 + t ^ 2) / (1 + t ^ 2) ^ 2 := by gcongr
+      _ = (1 + t ^ 2)⁻¹ := by field_simp
+  rw [norm_mul]
+  exact (mul_le_of_le_one_left (norm_nonneg _) hexp).trans hrat
 
 private theorem continuous_byParts (z : ℂ) :
     Continuous fun t : ℝ ↦ cexp (-(z * t)) * ((1 - t ^ 2) / (t ^ 2 + 1) ^ 2) :=
   Continuous.mul (by fun_prop) (Continuous.div (by fun_prop) (by fun_prop)
-    fun t ↦ pow_ne_zero 2 (ofReal_sq_add_one_ne_zero t))
+    fun t ↦ pow_ne_zero 2 ((add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t)))
 
 /-- One integration by parts:
 `∫₀ᵀ t e^{−zt}/(t² + 1) dt → z⁻¹ ∫₀^∞ e^{−zt} (1 − t²)/(t² + 1)² dt` for `Re z ≥ 0`, `z ≠ 0`. -/
@@ -416,11 +426,10 @@ private theorem tendsto_integral_byParts {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z �
         z⁻¹ * (cexp (-(z * T)) / (T ^ 2 + 1) * T) := by
     let f : ℝ → ℂ := fun t ↦ t / ((t : ℂ) ^ 2 + 1)
     let g : ℝ → ℂ := fun t ↦ (1 - (t : ℂ) ^ 2) / ((t : ℂ) ^ 2 + 1) ^ 2
-    have hg : Continuous g := Continuous.div (by fun_prop) (by fun_prop)
-      fun t ↦ pow_ne_zero 2 (ofReal_sq_add_one_ne_zero t)
+    have hg : Continuous g := by simpa [g] using continuous_byParts 0
     have hd (t : ℝ) : HasDerivAt f (g t) t := by
       have h := ((hasDerivAt_id' (t : ℂ)).fun_div ((hasDerivAt_pow 2 (t : ℂ)).add_const 1)
-        (ofReal_sq_add_one_ne_zero t)).comp_ofReal
+        ((add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t))).comp_ofReal
       refine h.congr_deriv ?_
       dsimp [g]
       ring
@@ -450,11 +459,11 @@ private theorem tendsto_integral_byParts {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z �
 /-- **DLMF 6.7.14**, second integral, on the closed half-plane: for `Re z ≥ 0` and `z ≠ 0`,
 `g(z) = ∫₀^∞ t e^{−zt}/(t² + 1) dt` as an improper integral. On the imaginary axis it does not
 converge absolutely. -/
-theorem tendsto_integral_mul_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
+theorem tendsto_integral_mul_exp_neg_mul_div_sq_add_one_sinIntegralAuxG {z : ℂ} (hz : 0 ≤ z.re)
+    (hz0 : z ≠ 0) :
     Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, t * cexp (-(z * t)) / (t ^ 2 + 1)) atTop
       (𝓝 (sinIntegralAuxG z)) := by
   convert tendsto_integral_byParts hz hz0 using 2
-  have := nhdsWithin_setOfPred_lt_re_neBot hz
   have hq : IntegrableOn
       (fun t : ℝ ↦ Real.exp (-0 * t) • ((1 - (t : ℂ) ^ 2) / ((t : ℂ) ^ 2 + 1) ^ 2)) (Ioi 0) := by
     refine integrable_inv_one_add_sq.integrableOn.mono'
@@ -465,12 +474,9 @@ theorem tendsto_integral_mul_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 ≤ z.
       (fun w : ℂ ↦ ∫ t in Ioi (0 : ℝ), cexp (-(w * t)) * ((1 - t ^ 2) / (t ^ 2 + 1) ^ 2))
       {w | 0 ≤ w.re} := by
     simpa only [smul_eq_mul, neg_mul] using continuousOn_setIntegral_cexp_neg_mul_smul hq
-  refine tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[{w | 0 < w.re}] z)
-    ((hasDerivAt_sinIntegralAuxG
-      (mem_slitPlane_of_re_nonneg_of_ne_zero hz hz0)).continuousAt.continuousWithinAt)
-    (((continuousAt_inv₀ hz0).mono_left nhdsWithin_le_nhds).mul
-      ((hF z hz).mono fun w (hw : 0 < w.re) ↦ show 0 ≤ w.re from hw.le)) ?_
-  filter_upwards [self_mem_nhdsWithin] with w hw
+  refine eq_of_eq_of_re_pos hz
+    (hasDerivAt_sinIntegralAuxG (mem_slitPlane_of_re_nonneg_of_ne_zero hz hz0)).continuousAt
+    ((continuousAt_inv₀ hz0).continuousWithinAt.mul (hF z hz)) fun w hw ↦ ?_
   rw [sinIntegralAuxG_eq_integral hw]
   exact tendsto_nhds_unique (intervalIntegral_tendsto_integral_Ioi 0
     (integrableOn_mul_exp_neg_mul_div_sq_add_one hw) tendsto_id)
@@ -478,15 +484,10 @@ theorem tendsto_integral_mul_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 ≤ z.
 
 /-! ### Integrals along horizontal rays -/
 
-private theorem tendsto_cosIntegral_add_I_mul_sinIntegralTail (z : ℂ) :
-    Tendsto (fun T : ℝ ↦ cosIntegral (z + T) + I * sinIntegralTail (z + T)) atTop (𝓝 0) := by
-  simpa using (tendsto_cosIntegral_add_ofReal_atTop z).add
-    ((tendsto_sinIntegralTail_add_ofReal_atTop z).const_mul I)
-
 /-- **DLMF 6.7.12**: `g(z) + i f(z) = e^{−iz} ∫_z^∞ e^{it}/t dt` for `z ∈ slitPlane`, the integral
 taken along the horizontal ray `z + t`, `t ≥ 0`, as an improper integral. The ray avoids the cut
 and `0`. -/
-theorem tendsto_exp_mul_integral_exp_div_add_atTop {z : ℂ} (hz : z ∈ slitPlane) :
+theorem tendsto_exp_mul_integral_exp_div_add_sinIntegralAux {z : ℂ} (hz : z ∈ slitPlane) :
     Tendsto (fun T : ℝ ↦ cexp (-(I * z)) * ∫ t in (0 : ℝ)..T, cexp (I * (z + t)) / (z + t)) atTop
       (𝓝 (sinIntegralAuxG z + I * sinIntegralAuxF z)) := by
   have hint : ∀ᶠ T : ℝ in atTop, (cosIntegral (z + T) + I * sinIntegralTail (z + T)) -
@@ -500,7 +501,7 @@ theorem tendsto_exp_mul_integral_exp_div_add_atTop {z : ℂ} (hz : z ∈ slitPla
         (hmem t ht)).comp_const_add z t).comp_ofReal)
       (ContinuousOn.intervalIntegrable ?_)).trans (by simp)).symm
     exact ContinuousOn.div (by fun_prop) (by fun_prop) fun t ht ↦ slitPlane_ne_zero (hmem t ht)
-  have h := (((tendsto_cosIntegral_add_I_mul_sinIntegralTail z).sub_const
+  have h := (((tendsto_cosIntegral_add_I_mul_sinIntegralTail_add_ofReal_atTop z).sub_const
     (cosIntegral z + I * sinIntegralTail z)).congr' hint).const_mul (cexp (-(I * z)))
   convert h using 2
   rw [auxG_add_I_mul_auxF]
@@ -510,7 +511,7 @@ theorem tendsto_exp_mul_integral_exp_div_add_atTop {z : ℂ} (hz : z ∈ slitPla
 private theorem tendsto_integral_exp_I_mul_div_add {z : ℂ} (hz : z ∈ slitPlane) :
     Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (I * t) / (t + z)) atTop
       (𝓝 (sinIntegralAuxG z + I * sinIntegralAuxF z)) := by
-  refine (tendsto_exp_mul_integral_exp_div_add_atTop hz).congr fun T ↦ ?_
+  refine (tendsto_exp_mul_integral_exp_div_add_sinIntegralAux hz).congr fun T ↦ ?_
   rw [← intervalIntegral.integral_const_mul]
   congr 1 with t
   rw [← mul_div_assoc, ← Complex.exp_add, add_comm z, show -(I * z) + I * (t + z) = I * t by ring]
@@ -545,7 +546,7 @@ theorem tendsto_integral_sin_div_add_sinIntegralAuxF {z : ℂ} (hz : z ∈ slitP
     (intervalIntegrable_div_add_of_mem_slitPlane hz (by fun_prop) hT),
     ← intervalIntegral.integral_const_mul]
   congr 1 with t
-  rw [exp_I_mul, exp_neg_I_mul]
+  rw [mul_comm I, ← neg_mul, Complex.exp_mul_I, ← Complex.cos_sub_sin_I]
   field_simp
   ring
 
@@ -566,7 +567,7 @@ theorem tendsto_integral_cos_div_add_sinIntegralAuxG {z : ℂ} (hz : z ∈ slitP
     (intervalIntegrable_div_add_of_mem_slitPlane hz (by fun_prop) hT),
     ← intervalIntegral.integral_const_mul]
   congr 1 with t
-  rw [exp_I_mul, exp_neg_I_mul]
+  rw [mul_comm I, ← neg_mul, Complex.exp_mul_I, ← Complex.cos_sub_sin_I]
   ring
 
 /-! ### The positive real axis -/
@@ -600,14 +601,14 @@ private theorem re_integral_weighted_exp_pos {x : ℝ} (a : ℝ → ℝ)
 
 /-- `f(x) > 0` for `x ≥ 0`, from its Laplace integral DLMF 6.7.13. -/
 theorem sinIntegralAuxF_ofReal_re_pos {x : ℝ} (hx : 0 ≤ x) : 0 < (sinIntegralAuxF x).re := by
-  have hz : 0 ≤ (x : ℂ).re := hx
+  have hz : 0 ≤ (x : ℂ).re := by rwa [Complex.ofReal_re]
   rw [sinIntegralAuxF_eq_integral hz]
   simpa using re_integral_weighted_exp_pos (x := x) (fun _ ↦ 1) (fun _ _ ↦ one_pos)
     (by simpa using integrableOn_exp_neg_mul_div_sq_add_one hz)
 
 /-- `g(x) > 0` for `x > 0`, from its Laplace integral DLMF 6.7.14. -/
 theorem sinIntegralAuxG_ofReal_re_pos {x : ℝ} (hx : 0 < x) : 0 < (sinIntegralAuxG x).re := by
-  have hz : 0 < (x : ℂ).re := hx
+  have hz : 0 < (x : ℂ).re := by rwa [Complex.ofReal_re]
   rw [sinIntegralAuxG_eq_integral hz]
   exact re_integral_weighted_exp_pos (x := x) id (fun _ ht ↦ ht)
     (integrableOn_mul_exp_neg_mul_div_sq_add_one hz)
@@ -626,8 +627,8 @@ private theorem tendsto_auxG_add_I_mul_auxF_of_tendsto {l : Filter ℝ} {u : ℝ
   have h := ((he.tendsto _).comp hu).mul (hCi.add (((hsi.tendsto _).comp hu).const_mul I))
   simp only [Function.comp_def, ← auxG_add_I_mul_auxF] at h
   convert h using 2
-  rw [sinIntegralTail_neg, show -(I * -x) = I * x by ring, exp_I_mul, sinIntegralAuxF_def,
-    sinIntegralAuxG_def]
+  rw [sinIntegralTail_neg, show -(I * -x) = x * I by ring, mul_comm I (x : ℂ), Complex.exp_mul_I,
+    sinIntegralAuxF_def, sinIntegralAuxG_def]
   linear_combination -(Complex.sin x * sinIntegralTail x) * I_sq
 
 /-- The left side of DLMF 6.7.12 on the upper side of the cut: for `x > 0`,
@@ -638,10 +639,12 @@ private theorem tendsto_auxG_add_I_mul_auxF_of_tendsto {l : Filter ℝ} {u : ℝ
 theorem tendsto_sinIntegralAux_neg_add_mul_I {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ sinIntegralAuxG (-x + y * I) + I * sinIntegralAuxF (-x + y * I)) (𝓝[>] 0)
       (𝓝 (sinIntegralAuxG x - I * sinIntegralAuxF x)) := by
-  simpa using tendsto_auxG_add_I_mul_auxF_of_tendsto
+  have h := tendsto_auxG_add_I_mul_auxF_of_tendsto (l := 𝓝[>] 0) (u := fun y ↦ -x + y * I)
     (by simpa using
       (Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos (-x)).mono_right nhdsWithin_le_nhds)
     (tendsto_cosIntegral_neg_add_mul_I hx)
+  convert h using 2
+  ring
 
 /-- The left side of DLMF 6.7.12 on the lower side of the cut: for `x > 0`,
 `g(−x − iy) + i f(−x − iy) → g(x) − i f(x) + 2πi e^{ix}` as `y → 0+`. By DLMF 6.4.6–6.4.7
@@ -662,26 +665,26 @@ theorem tendsto_sinIntegralAux_neg_sub_mul_I {x : ℝ} (hx : 0 < x) :
 `e^{−iz} ∫_z^∞ e^{it}/t dt` at `z = −x + iy` is `g(x) − i f(x)`, the limit of `g(z) + i f(z)` in
 `TauCeti.tendsto_sinIntegralAux_neg_add_mul_I`. The integral is the improper integral along the
 horizontal ray. -/
-theorem tendsto_limUnder_integral_exp_div_neg_add_mul_I {x : ℝ} (hx : 0 < x) :
+theorem tendsto_limUnder_integral_exp_div_neg_add_mul_I_sinIntegralAux {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ limUnder atTop fun T : ℝ ↦ cexp (-(I * (-x + y * I))) *
         ∫ t in (0 : ℝ)..T, cexp (I * (-x + y * I + t)) / (-x + y * I + t)) (𝓝[>] 0)
       (𝓝 (sinIntegralAuxG x - I * sinIntegralAuxF x)) := by
   refine (tendsto_sinIntegralAux_neg_add_mul_I hx).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with y hy
-  exact (tendsto_exp_mul_integral_exp_div_add_atTop
+  exact (tendsto_exp_mul_integral_exp_div_add_sinIntegralAux
     (Or.inr (by simpa using (mem_Ioi.1 hy).ne'))).limUnder_eq.symm
 
 /-- **DLMF 6.7.12** on the lower side of the cut: for `x > 0`, the limit as `y → 0+` of
 `e^{−iz} ∫_z^∞ e^{it}/t dt` at `z = −x − iy` is `g(x) − i f(x) + 2πi e^{ix}`, the limit of
 `g(z) + i f(z)` in `TauCeti.tendsto_sinIntegralAux_neg_sub_mul_I`. The integral is the improper
 integral along the horizontal ray. -/
-theorem tendsto_limUnder_integral_exp_div_neg_sub_mul_I {x : ℝ} (hx : 0 < x) :
+theorem tendsto_limUnder_integral_exp_div_neg_sub_mul_I_sinIntegralAux {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ limUnder atTop fun T : ℝ ↦ cexp (-(I * (-x - y * I))) *
         ∫ t in (0 : ℝ)..T, cexp (I * (-x - y * I + t)) / (-x - y * I + t)) (𝓝[>] 0)
       (𝓝 (sinIntegralAuxG x - I * sinIntegralAuxF x + 2 * π * I * cexp (I * x))) := by
   refine (tendsto_sinIntegralAux_neg_sub_mul_I hx).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with y hy
-  exact (tendsto_exp_mul_integral_exp_div_add_atTop
+  exact (tendsto_exp_mul_integral_exp_div_add_sinIntegralAux
     (Or.inr (by simpa using (mem_Ioi.1 hy).ne'))).limUnder_eq.symm
 
 end TauCeti

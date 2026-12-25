@@ -35,6 +35,7 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
 * `Complex.sq_norm_add_mul_conj`: the squared norm of `z + μ * conj z` in real coordinates.
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.norm_one_add_ofReal_mul_sq`: `‖1 + t z‖ ^ 2 = 1 + 2 t Re z + t ^ 2 ‖z‖ ^ 2` for real `t`.
+* `Complex.norm_ofReal_sq_add_one`: `‖t ^ 2 + 1‖ = 1 + t ^ 2` for real `t`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
 * `Complex.sub_mul_sub_conj`: the monic quadratic with roots `r` and `conj r` is
   `w ^ 2 - 2 (re r) w + normSq r`, with real coefficients.
@@ -106,6 +107,11 @@ theorem norm_one_add_ofReal_mul_sq (z : ℂ) (t : ℝ) :
   rw [add_comm, ← ofReal_one, norm_add_ofReal_sq, norm_mul, norm_real, Real.norm_eq_abs,
     mul_pow, sq_abs, re_ofReal_mul]
   ring
+
+/-- The norm of `z ^ 2 + 1` on the real axis. -/
+theorem norm_ofReal_sq_add_one (t : ℝ) : ‖(t : ℂ) ^ 2 + 1‖ = 1 + t ^ 2 := by
+  rw [show (t : ℂ) ^ 2 + 1 = ((1 + t ^ 2 : ℝ) : ℂ) by push_cast; ring, norm_real,
+    Real.norm_of_nonneg (by positivity)]
 
 /-- The squared distance from `z` to a real point `c`, in coordinates. -/
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
