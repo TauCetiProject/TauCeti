@@ -47,8 +47,6 @@ proportional to the inverse height.
 
 ## Main results
 
-* `TauCeti.IsIdempotentKernel.integral_mul_eq_zero_of_adelicUnipotentRadical`: an idempotent
-  kernel kills the bounded continuous functions on `G_∞(s)` invariant under the real points of `N`.
 * `TauCeti.IsIdempotentKernel.norm_le_of_forall_dist_le_of_adelicUnipotentRadical`: a function
   fixed by an idempotent kernel and left invariant under a cocompact discrete subgroup `Λ` of `N` is
   bounded on the infinite part by its oscillation along `N`.
@@ -95,34 +93,6 @@ variable {E ι m : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [
   [μ.IsHaarMeasure]
 
 open infiniteAdelicUnitaryGroup adelicUnitaryGroup
-
-omit [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)] in
-/-- **An idempotent kernel kills the functions invariant under a real unipotent radical.** Let the
-infinite components of an adelic matrix `a` have totally isotropic columns for `diag(s)`, not all
-zero. If a bounded continuous `Ψ` on `G_∞(s)` is left invariant under the real points `r` with
-`(r, 1) ∈ adelicUnipotentRadical s a`, then `∫ e(x) Ψ(y x) dx = 0`. -/
-theorem IsIdempotentKernel.integral_mul_eq_zero_of_adelicUnipotentRadical
-    {e : infiniteAdelicUnitaryGroup E s → ℂ} (he : IsIdempotentKernel e μ) {a : Matrix ι m 𝔸[E]}
-    (ha_iso : (a.map Prod.fst)ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
-      a.map Prod.fst = 0)
-    (ha_ne : a.map Prod.fst ≠ 0) (Ψ : infiniteAdelicUnitaryGroup E s →ᵇ ℂ)
-    (hΨ : ∀ r, ofInfinite E s r ∈ adelicUnipotentRadical s a → ∀ x, Ψ (r * x) = Ψ x)
-    (y : infiniteAdelicUnitaryGroup E s) :
-    ∫ x, e x * Ψ (y * x) ∂μ = 0 := by
-  -- Read the isotropy of `a` and `a ≠ 0` at the infinite places.
-  have hiso (w : InfinitePlace E) : ((a.map Prod.fst).map (infiniteAdeleToComplex E w))ᴴ *
-      diagonal (fun i ↦ ((s i : ℤ) : ℂ)) * (a.map Prod.fst).map (infiniteAdeleToComplex E w) =
-        0 := by
-    have h := congrArg (Matrix.map · (infiniteAdeleToComplex E w)) ha_iso
-    simpa only [Matrix.map_mul, conjTranspose_map _ (infiniteAdeleToComplex_star w),
-      diagonal_map (map_zero _), map_intCast, Matrix.map_zero _ (map_zero _)] using h
-  have hne : ∃ w, (a.map Prod.fst).map (infiniteAdeleToComplex E w) ≠ 0 := by
-    by_contra! h
-    exact ha_ne (Matrix.ext_map_infiniteAdeleToComplex fun w ↦ by
-      rw [h w, Matrix.map_zero _ (map_zero _)])
-  exact he.integral_mul_comp_mul_left_eq_zero_of_unipotentRadical
-    (fun w ↦ by simpa only [Matrix.mul_assoc] using hiso w) hne Ψ
-    (fun r hr x ↦ hΨ r (ofInfinite_mem_adelicUnipotentRadical hr) x) y
 
 /-- **A function fixed by an idempotent kernel is bounded by its oscillation along a unipotent
 radical.** Let the infinite components of an adelic matrix `a` have totally isotropic columns
@@ -295,7 +265,7 @@ end TauCeti
 end CoveredCusp
 
 open MeasureTheory NumberField Matrix Filter Topology Set Module
-open scoped NumberField.AdeleRing
+open scoped NumberField.AdeleRing BoundedContinuousFunction
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -448,7 +418,7 @@ theorem exists_mem_formsOfTypeOfLevel_coe_eq_infiniteConv (V : FramedHermitianSp
     · simp [T, h]
   -- The forms of level `K`, as a space of functions.
   let L : V.BoundedAutomorphicFunction →ₗ[ℂ] adelicUnitaryGroup E s → ℂ :=
-    LinearMap.pi fun g ↦ (BoundedContinuousFunction.evalCLM ℂ g).toLinearMap ∘ₗ
+    FunLike.coeLinearMap ℂ (adelicUnitaryGroup E s →ᵇ ℂ) ∘ₗ
       V.boundedAutomorphicFunctions.toSubmodule.subtype
   have := V.finiteDimensional_formsOfTypeOfLevel_of_isCuspKernel he K
   have hT (t : ℝ) : infiniteConv μ e (T t) ∈ (V.formsOfTypeOfLevel μ e K).map L :=
