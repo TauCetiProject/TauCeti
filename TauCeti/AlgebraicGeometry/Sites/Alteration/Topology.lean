@@ -32,8 +32,10 @@ When `P` contains every prime, the degree condition in the first family only ask
 residue field extensions, which étale morphisms have, so the first family consists of the étale
 coverings; and every morphism of alt/S is maximally `P`-finite. Then `alt_P` is the alteration
 topology. When `P` contains no prime, the first family consists of the Nisnevich coverings. For
-every `P`, Nisnevich coverings are `alt_P`-coverings, and `alt_P` grows with `P`. The two
-generating families are not closed under composition; the topology is the one they generate.
+every `P`, Nisnevich coverings are `alt_P`-coverings, and `alt_P` grows with `P`. The union of
+the two kinds of generating families is not closed under composition: an étale family followed by
+a proper surjective morphism is in general of neither kind. The topology is the one they generate
+together.
 
 When `P` contains no prime or every prime but at most one, as for `P = ℓ′` with `ℓ` prime and
 for the degenerate values `ℓ = 1` (every prime) and `ℓ = ∞` (no prime), both generating families
