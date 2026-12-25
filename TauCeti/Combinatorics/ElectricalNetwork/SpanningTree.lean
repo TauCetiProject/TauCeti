@@ -51,6 +51,8 @@ vertices and on a disconnected network both sides are `0`.
 * `TauCeti.ElectricalNetwork.det_submatrix_laplacian`: the rooted-forest theorem for a network.
 * `TauCeti.ElectricalNetwork.det_groundedLaplacian`: the determinant of the grounded Laplacian is
   the total weight of the spanning trees.
+* `TauCeti.ElectricalNetwork.sum_prod_edgeCond_pos_iff`: the total weight of the spanning trees is
+  positive exactly on a connected network.
 * `TauCeti.ElectricalNetwork.effResistance_eq_sum_rootedForests_div`: **Kirchhoff's formula** for
   the effective resistance.
 * `TauCeti.ElectricalNetwork.voltage_eq_sum_rootedForests_div`: the voltage at every vertex
@@ -118,6 +120,22 @@ theorem det_groundedLaplacian (z : V) :
   congr 1
   ext x y
   simp [groundedLaplacian_apply]
+
+omit [DecidableEq V] in
+/-- The weight `∏_{e ∈ F} c e` of a set of edges of a network is positive: every edge of the
+graph of a network has positive conductance. -/
+theorem prod_edgeCond_pos {F : Finset (Sym2 V)} (hF : F ⊆ N.graph.edgeFinset) :
+    0 < ∏ e ∈ F, N.edgeCond e :=
+  prod_pos fun _ he => N.edgeCond_pos_of_mem_edgeSet (mem_edgeFinset.1 (hF he))
+
+omit [DecidableEq V] in
+/-- The total weight `∑_T ∏_{e ∈ T} c e` of the spanning trees of a network is positive exactly
+when the network is connected. -/
+theorem sum_prod_edgeCond_pos_iff :
+    0 < ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e ↔ N.graph.Connected := by
+  rw [← numSpanningTrees_pos_iff, numSpanningTrees_def, card_pos]
+  refine ⟨fun h => nonempty_of_sum_ne_zero h.ne', fun h => sum_pos (fun T hT => ?_) h⟩
+  exact N.prod_edgeCond_pos (mem_spanningTrees.1 hT).1
 
 /-- The principal minor at `a` of the grounded Laplacian at `z ≠ a` is the total weight of the
 spanning forests rooted at `{a, z}`. -/
