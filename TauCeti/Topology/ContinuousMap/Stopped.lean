@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.CompactOpen
-public import Mathlib.Topology.UnitInterval
+public import TauCeti.Topology.ContinuousMap.Interpolate
 import TauCeti.Topology.ContinuousMap.Glue.Halves
 
 /-!
@@ -18,6 +17,9 @@ continuous in the compact-open topology by `TauCeti.continuous_stopAt`.
 For `a ≥ 1/2`, a path is determined by the path stopped at `a` and by the reversed path stopped at
 `a`, which read it on `[0, a]` and on `[1 - a, 1]`. For paths in a Hausdorff space, this is a closed
 embedding, `TauCeti.isClosedEmbedding_stopAt_prodMk_stopAt_comp_symm`.
+
+The linear interpolation `TauCeti.interpolate n f` stopped at `a` depends only on the values
+`f k`, `k ≤ ⌈n a⌉` (`TauCeti.stopAt_interpolate_congr`).
 -/
 
 public section
@@ -93,5 +95,16 @@ theorem isClosedEmbedding_stopAt_prodMk_stopAt_comp_symm {α : Type*} [Topologic
       continuous_toFun := by fun_prop
       continuous_invFun := g.curry.continuous }
   exact hR.isClosedEmbedding_subtypeVal.comp e.isClosedEmbedding
+
+/-- The interpolation at speed `n` stopped at time `a` depends only on the values at the grid points
+`k ≤ ⌈n a⌉`. When `n a` is not an integer, the values at the grid points `k ≤ ⌊n a⌋` do not
+suffice. -/
+theorem stopAt_interpolate_congr {n : ℕ} {f g : ℕ → ℝ} {a : I}
+    (h : ∀ k ≤ ⌈(n : ℝ) * a⌉₊, f k = g k) :
+    stopAt a (interpolate n f) = stopAt a (interpolate n g) := by
+  ext t
+  rw [stopAt_apply, stopAt_apply]
+  refine interpolate_apply_congr fun k hk ↦ h k (hk.trans (Nat.ceil_le_ceil ?_))
+  exact mul_le_mul_of_nonneg_left (Subtype.coe_le_coe.2 (min_le_right t a)) n.cast_nonneg
 
 end TauCeti
