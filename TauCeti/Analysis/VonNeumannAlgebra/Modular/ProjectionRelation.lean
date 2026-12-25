@@ -120,13 +120,11 @@ private theorem separating_form
   have extended (a : Op) (ha : a ∈ M) :
       inner ℂ (a Ω) (b Ω) =
         star z * inner ℂ (a Ω) (x Ω) + z * inner ℂ (x Ω) (star a Ω) := by
-    rw [← realPart_add_I_smul_imaginaryPart a]
-    simp only [star_add, star_smul, (realPart a).property.star_eq,
-      (imaginaryPart a).property.star_eq, add_apply, smul_apply,
-      inner_add_left, inner_add_right, inner_smul_left, inner_smul_right, starRingEnd_apply,
-      basic _ (realPart_mem ha) (realPart a).property,
-      basic _ (imaginaryPart_mem ha) (imaginaryPart a).property]
-    ring
+    have extend := apply_eq_apply_star_of_eq_on_selfAdjoint_orbit (M := M) (Ω := Ω)
+      (D := innerSLFlip ℂ (b Ω - star z • x Ω)) (A := z • innerSL ℂ (x Ω)) (a := a)
+    simp only [innerSLFlip_apply_apply, inner_sub_right, inner_smul_right, smul_apply,
+      innerSL_apply_apply, smul_eq_mul, sub_eq_iff_eq_add'] at extend
+    exact extend basic ha
   refine ⟨x, hx, sx, fun y hy t ht => ?_⟩
   have comm : Commute t b := mem_commutant_iff.mp hb t ht
   have e := extended (star t * y) (mul_mem (star_mem ht) hy)
