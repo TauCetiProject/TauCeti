@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Species.RankTwo.Graph
+import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 
 /-!
 # Branch systems of disconnected labeled graphs
@@ -132,18 +133,8 @@ theorem reflection_extend (i : W) (x : W → R) :
     · subst j
       rw [reflection_apply_self, reflection_apply_self, e.injective.extend_apply]
       congr 1
-      symm
-      apply Finset.sum_of_injOn e e.injective.injOn
-      · intro j hj
-        simpa using hj
-      · intro v hm hv
-        have hn : v ∉ Set.range e := by
-          rintro ⟨j, rfl⟩
-          apply hv
-          exact ⟨j, by simpa using hm, rfl⟩
-        simp [extend_apply' (f := e) x 0 v hn]
-      · intro j _
-        rw [h.label, e.injective.extend_apply]
+      simp only [Finset.sum_erase_eq_sub (Finset.mem_univ _), ← smul_eq_mul,
+        e.injective.sum_smul_extend_zero, e.injective.extend_apply, h.label]
     · rw [reflection_apply_of_ne _ (e.injective.ne hj), e.injective.extend_apply,
         reflection_apply_of_ne _ hj]
   · have hn : v ≠ e i := fun he => hv ⟨i, he.symm⟩
@@ -159,12 +150,10 @@ theorem reflection_extend_of_notMem {v : V} (hv : v ∉ Set.range e) (x : W → 
     rw [reflection_apply_self, extend_apply' (f := e) x 0 v hv]
     suffices ∑ j ∈ Finset.univ.erase v,
         ((G.label j v).headD 0 : R) * extend e x 0 j = 0 by rw [this]; simp
-    apply Finset.sum_eq_zero
-    intro j _
-    by_cases hj : j ∈ Set.range e
-    · obtain ⟨i, rfl⟩ := hj
-      simp [h.out i v hv]
-    · simp [extend_apply' (f := e) x 0 j hj]
+    let := Fintype.ofInjective e e.injective
+    rw [Finset.sum_erase _ (by simp [extend_apply' (f := e) x 0 v hv])]
+    simp only [← smul_eq_mul, e.injective.sum_smul_extend_zero]
+    simp [h.out _ v hv]
   · exact reflection_apply_of_ne _ hj _
 
 /-- The linear action on a block uses exactly the subsequence of steps in it. -/
