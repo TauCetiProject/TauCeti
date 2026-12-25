@@ -30,8 +30,9 @@ linear form, and the value of that form is the image of the element in `L i ⊗[
 instance, specializations at a family of points detect sections of a finite locally free module
 as soon as they detect functions.
 
-In the same way, for a family of ideals `S : Set (Ideal R)` with `sInf S = ⊥`, an element of a
-projective `R`-module vanishes if it lies in `I • ⊤` for every `I ∈ S`
+In the same way, for a family of ideals `S : Set (Ideal R)` of a commutative semiring `R` with
+`sInf S = ⊥`, an element of a projective `R`-module vanishes if it lies in `I • ⊤` for every
+`I ∈ S`
 (`Module.Projective.eq_zero_of_forall_mem_smul_top`), and over a commutative ring a linear map into
 a projective `R`-module vanishes if its reduction modulo `I • ⊤` vanishes for every `I ∈ S`
 (`Module.Projective.linearMap_eq_zero_of_forall_mkQ_comp_eq_zero`). Katz uses this kind of argument,
@@ -88,12 +89,6 @@ theorem Module.Projective.eq_zero_of_forall_mem_smul_top {R M : Type*} [CommSemi
   rw [hS, Submodule.mem_bot] at hmem
   exact hφ hmem
 
-/-- Quotient formulation: if `sInf S = ⊥` and `(I • ⊤).mkQ x = 0` for all `I ∈ S`, then `x = 0`. -/
-theorem Module.Projective.eq_zero_of_forall_mkQ_eq_zero {R M : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] [Module.Projective R M] {S : Set (Ideal R)} (hS : sInf S = ⊥) {x : M}
-    (hx : ∀ I ∈ S, (I • (⊤ : Submodule R M)).mkQ x = 0) : x = 0 :=
-  eq_zero_of_forall_mem_smul_top hS fun I hI ↦ (Submodule.Quotient.mk_eq_zero _).mp (hx I hI)
-
 /-- **Vanishing modulo ideals with zero intersection, for linear maps into a projective module.** If
 `sInf S = ⊥` and a linear map `f : N →ₗ[R] M` into a projective `R`-module vanishes modulo `I • ⊤`
 for all `I ∈ S`, then `f = 0`. -/
@@ -101,5 +96,5 @@ theorem Module.Projective.linearMap_eq_zero_of_forall_mkQ_comp_eq_zero {R M N : 
     [AddCommGroup M] [Module R M] [Module.Projective R M] [AddCommMonoid N] [Module R N]
     {S : Set (Ideal R)} (hS : sInf S = ⊥) {f : N →ₗ[R] M}
     (hf : ∀ I ∈ S, (I • (⊤ : Submodule R M)).mkQ.comp f = 0) : f = 0 :=
-  LinearMap.ext fun y ↦
-    eq_zero_of_forall_mkQ_eq_zero hS fun I hI ↦ LinearMap.congr_fun (hf I hI) y
+  LinearMap.ext fun y ↦ eq_zero_of_forall_mem_smul_top hS fun I hI ↦
+    (Submodule.Quotient.mk_eq_zero _).mp (LinearMap.congr_fun (hf I hI) y)
