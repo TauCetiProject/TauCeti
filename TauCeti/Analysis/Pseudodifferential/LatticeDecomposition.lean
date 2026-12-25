@@ -34,6 +34,11 @@ argument: such families of pieces, and sums of series of symbols.
   and under multiplication by a coordinate of the displacement from the centre, and the Fourier
   transforms of their position slices decay faster than every power, uniformly in the family
   (`TauCeti.Symbol.IsBallFamily.exists_norm_fourier_le_rpow`).
+* `TauCeti.Symbol.exists_norm_le_mul_one_add_sq_pow_inv_of_lt`: the remainders of an asymptotic
+  expansion of the members of a ball family decay away from the centres, by the geometric mean of a
+  bound of lower order and a decay estimate.
+* `TauCeti.Symbol.hasSum_mixedDeriv_smulLeft_latticeBump`: the derivatives of the lattice pieces of
+  a symbol sum to the derivatives of the symbol.
 * `TauCeti.Symbol.exists_isUniform_hasSum_coefficient`: a series of symbols whose derivatives are
   bounded by summable weights in the position sums to a symbol with uniform estimates, and
   `TauCeti.Symbol.hasSum_quantizeSchwartzValue_of_hasSum_coefficient`: its quantization is the sum
@@ -266,6 +271,53 @@ theorem IsBallFamily.map_frequencyDeriv (hc : IsBallFamily z r c) (j : Fin n) :
     rw [mixedDeriv_frequencyDeriv, order_sub_one_sub_length]
     exact hC i x ξ
 
+/-- Applying a continuous real-linear map to the values of the members of a ball family gives a ball
+family. -/
+theorem IsBallFamily.map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (hc : IsBallFamily z r c)
+    (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : IsBallFamily z r fun i ↦ (c i).map Φ := by
+  refine ⟨fun i x ξ hx ↦ by simp [hc.coefficient_eq_zero i x ξ hx], fun α β ↦ ?_⟩
+  obtain ⟨C, hC⟩ := hc.exists_norm_mixedDeriv_le α β
+  refine ⟨‖Φ‖ * C, fun i x ξ ↦ ?_⟩
+  rw [mixedDeriv_map, mul_assoc]
+  exact Φ.le_opNorm_of_le (hC i x ξ)
+
+/-- **Trading order for decay away from the centres.** Let `F i`, `F' i` and `S i` be functions of
+the position and the frequency such that `F i` and `F' i` agree with `S i` at distance more than `r`
+from the centre `zᵢ`. If `F` and `F'` are bounded uniformly in `i` and the position with orders
+`μ - N - k` and `μ - 2N - k`, and `S i` decays like `‖x - zᵢ‖ ^ (-4n)` with order `μ - k`, then
+`‖F i x ξ‖ ≤ C (1 + ‖x - zᵢ‖²) ^ (-n) ⟨ξ⟩ ^ (μ - N - k)`: away from the centre this is the geometric
+mean of the bounds of `S` and `F'`. For the remainders `F` and `F'` after `N` and `2N` terms of an
+asymptotic expansion of `S` whose terms are local in the position, this makes the remainders of a
+ball family summable over a lattice of centres. -/
+theorem exists_norm_le_mul_one_add_sq_pow_inv_of_lt {A : Type*} [SeminormedAddCommGroup A] {μ : ℝ}
+    {F F' S : ι → CoordinateSpace n → CoordinateSpace n → A} (N k : ℕ)
+    (hF : ∃ B, 0 ≤ B ∧ ∀ i x ξ, ‖F i x ξ‖ ≤ B * (1 + ‖ξ‖ ^ 2) ^ ((μ - N - k) / 2))
+    (hF' : ∃ B, 0 ≤ B ∧ ∀ i x ξ,
+      ‖F' i x ξ‖ ≤ B * (1 + ‖ξ‖ ^ 2) ^ ((μ - ((2 * N : ℕ) : ℝ) - k) / 2))
+    (hS : ∃ B, 0 ≤ B ∧ ∀ i x ξ,
+      ‖x - z i‖ ^ (2 * (2 * n)) * ‖S i x ξ‖ ≤ B * (1 + ‖ξ‖ ^ 2) ^ ((μ - k) / 2))
+    (hFS : ∀ i x ξ, r < dist x (z i) → F i x ξ = S i x ξ)
+    (hFS' : ∀ i x ξ, r < dist x (z i) → F' i x ξ = S i x ξ) :
+    ∃ C, 0 ≤ C ∧ ∀ i x ξ, ‖F i x ξ‖ ≤
+      C * ((1 + ‖x - z i‖ ^ 2) ^ n)⁻¹ * (1 + ‖ξ‖ ^ 2) ^ ((μ - N - k) / 2) := by
+  obtain ⟨B, hB0, hB⟩ := hF
+  obtain ⟨B', -, hB'⟩ := hF'
+  obtain ⟨D, -, hD⟩ := hS
+  refine ⟨2 ^ (n - 1) * (B + (|r| ^ (2 * n) * B + √(D * B'))), by positivity, fun i x ξ ↦ ?_⟩
+  have hw : (1 + ‖ξ‖ ^ 2) ^ ((μ - k) / 2) * (1 + ‖ξ‖ ^ 2) ^ ((μ - ((2 * N : ℕ) : ℝ) - k) / 2) =
+      ((1 + ‖ξ‖ ^ 2) ^ ((μ - N - k) / 2)) ^ 2 := by
+    rw [← Real.rpow_add (by positivity), ← Real.rpow_mul_natCast (by positivity)]
+    congr 1
+    push_cast
+    ring
+  refine (Real.le_mul_one_add_sq_pow_inv_of_lt (norm_nonneg (x - z i)) (norm_nonneg _) hB0
+    (by positivity) hw (hB i x ξ) (fun hx ↦ ?_) fun hx ↦ ?_).trans_eq (mul_right_comm _ _ _)
+  · rw [hFS i x ξ (dist_eq_norm x (z i) ▸ hx)]
+    exact hD i x ξ
+  · rw [hFS i x ξ (dist_eq_norm x (z i) ▸ hx), ← hFS' i x ξ (dist_eq_norm x (z i) ▸ hx)]
+    exact hB' i x ξ
+
 private theorem hasFDerivAt_coordSub (z : CoordinateSpace n) (j : Fin n) (y : CoordinateSpace n) :
     HasFDerivAt (fun y' : CoordinateSpace n ↦ (y' - z) j • ContinuousLinearMap.id ℂ W)
       ((EuclideanSpace.proj j : CoordinateSpace n →L[ℝ] ℝ).smulRight
@@ -497,6 +549,36 @@ theorem isBallFamily_smulLeft_latticeBump {a : Symbol n V W m} (ha : a.IsUniform
     contDiff_latticeBump_sub exists_norm_iteratedFDeriv_latticeBump_sub_le
     (fun _ _ hx ↦ by_contra fun h ↦ (mem_closedBall.1
       (mem_closedBall_of_latticeBump_sub_ne_zero h)).not_gt hx) ha
+
+/-- **The derivatives of the lattice pieces sum to those of the symbol.** The pieces
+`χ(x - j) a(x, ξ)` of any symbol `a`, `j ∈ ℤⁿ`, satisfy
+`∑ⱼ ∂ₓ^α ∂_ξ^β (χ(· - j) a)(x, ξ) = ∂ₓ^α ∂_ξ^β a(x, ξ)`: near each position only finitely many
+pieces are nonzero, and they sum to `a` there. -/
+theorem hasSum_mixedDeriv_smulLeft_latticeBump (a : Symbol n V W m) (α β : List (Fin n))
+    (x ξ : CoordinateSpace n) :
+    HasSum (fun j : Fin n → ℤ ↦ mixedDeriv α β
+      (smulLeft (Complex.ofRealCLM.contDiff.comp (contDiff_latticeBump_sub j)) a).coefficient x ξ)
+        (mixedDeriv α β a.coefficient x ξ) := by
+  set R := ‖x‖ + √n + 1
+  have hfin := finite_setOf_norm_latticePoint_le (ι := Fin n) R
+  have hs : ∀ j, ‖latticePoint j‖ < R → j ∈ hfin.toFinset := fun j hj ↦ hfin.mem_toFinset.2 hj.le
+  have hnear : ∀ᶠ y in nhds x, ‖y‖ + √n < R :=
+    (isOpen_lt (continuous_norm.add continuous_const) continuous_const).mem_nhds (by simp [R])
+  -- Near `x`, the pieces centred at the lattice points of `hfin.toFinset` sum to `a`.
+  have hsum : mixedDeriv α β a.coefficient x ξ = ∑ j ∈ hfin.toFinset, mixedDeriv α β
+      (smulLeft (Complex.ofRealCLM.contDiff.comp (contDiff_latticeBump_sub j)) a).coefficient
+        x ξ := by
+    rw [← mixedDeriv_sum fun j _ ↦ Symbol.contDiff_coefficient _]
+    refine mixedDeriv_congr_of_eventually ?_ α β ξ
+    filter_upwards [hnear] with y hy η
+    simp only [Finset.sum_apply, coefficient_smulLeft_ofReal]
+    rw [← Finset.sum_smul, sum_latticeBump_sub_eq_one hs hy, one_smul]
+  rw [hsum]
+  -- The other pieces vanish near `x`.
+  refine hasSum_sum_of_ne_finset_zero fun j hj ↦ mixedDeriv_eq_zero_of_eventually ?_ α β ξ
+  filter_upwards [hnear] with y hy η
+  rw [coefficient_smulLeft_ofReal,
+    latticeBump_sub_eq_zero_of_notMem (s := (hfin.toFinset : Set (Fin n → ℤ))) hs hy hj, zero_smul]
 
 end Symbol
 
