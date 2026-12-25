@@ -70,7 +70,8 @@ polynomial rates in a small scale `h` become inequalities for all small `h`. Pow
 `f = O(h ^ a)` weakens to `f = O(h ^ c)` for every `c ≤ a`; at `+∞` it weakens to
 `f = O(x ^ c)` for every `c ≥ a`. Likewise, near a point `w` of a normed group, a bound
 `f = O(‖x - w‖ ^ a)` within a set avoiding `w` weakens to `f = O(‖x - w‖ ^ c)` for
-every `c ≤ a`.
+every `c ≤ a`. A function that tends to `0` as `t → 0` is `o(|t| ^ α)` for every `α ≤ 0`
+(`TauCeti.isLittleO_abs_rpow_of_nonpos`).
 
 ## Complex powers of a positive real variable
 
@@ -228,6 +229,19 @@ namespace TauCeti
 theorem tendsto_rpow_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) :
     Tendsto (fun h : ℝ ↦ h ^ θ) (𝓝[>] 0) (𝓝 0) :=
   (tendsto_id.rpow_const_nhds_zero hθ).mono_left nhdsWithin_le_nhds
+
+/-- A function that tends to zero at the origin is `o(|t| ^ α)` there for every `α ≤ 0`. -/
+theorem isLittleO_abs_rpow_of_nonpos {F : Type*} [NormedAddCommGroup F] {f : ℝ → F} {α : ℝ}
+    (hf : Tendsto f (𝓝 0) (𝓝 0)) (hα : α ≤ 0) : f =o[𝓝 0] fun t ↦ |t| ^ α := by
+  have h1 : f =o[𝓝 0] fun _ ↦ (1 : ℝ) := (isLittleO_one_iff ℝ).2 hf
+  rw [← nhdsNE_sup_pure, isLittleO_sup]
+  refine ⟨(h1.mono nhdsWithin_le_nhds).trans_isBigO (.of_bound 1 ?_),
+    isLittleO_pure.2 (isLittleO_pure.1 (h1.mono (pure_le_nhds 0)))⟩
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℝ) one_pos)]
+    with t (ht0 : t ≠ 0) ht1
+  rw [mem_ball_zero_iff, Real.norm_eq_abs] at ht1
+  rw [one_mul, norm_one, Real.norm_of_nonneg (by positivity)]
+  exact one_le_rpow_of_pos_of_le_one_of_nonpos (abs_pos.2 ht0) ht1.le hα
 
 /-- A function bounded by a positive power of `h` is eventually below every positive bound as
 `h → 0⁺`. -/
