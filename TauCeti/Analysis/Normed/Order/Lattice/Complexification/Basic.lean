@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.Complexification
 public import TauCeti.Analysis.Normed.Order.Lattice.Power.Complex
 import TauCeti.Algebra.Order.Module.Lattice
-import TauCeti.Analysis.Convex.Zonotope
+import TauCeti.Analysis.Convex.Zonotope.Basic
 import TauCeti.Analysis.Normed.Order.Lattice.Basic
 
 /-!

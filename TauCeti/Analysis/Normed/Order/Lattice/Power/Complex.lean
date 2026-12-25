@@ -47,7 +47,7 @@ theorem latticePower_two_fin_two_iff {x y u : E} :
       simpa [Fin.sum_univ_two] using h (x := b 0 + b 1 * I)
         (by rwa [mem_closedBall_zero_iff, ← norm_toLp_two_fin_two])
   simp_rw [latticePower_iff, hS]
-  exact Iff.rfl
+  simp only [IsLUB, IsLeast, mem_lowerBounds]
 
 end Defs
 

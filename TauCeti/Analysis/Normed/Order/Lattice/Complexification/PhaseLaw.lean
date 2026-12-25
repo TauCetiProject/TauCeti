@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpOrder
 public import TauCeti.Analysis.Normed.Order.Lattice.Complexification.Basic
 public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.Probability.Distributions.Steinhaus.Projection
 import TauCeti.Probability.RandomSums.CoefficientLaw
 
@@ -78,28 +79,26 @@ private theorem latticePower_reL1_imL1 :
     rw [h1, h2, Function.const_apply]
     calc (conj β * c).re ≤ ‖conj β * c‖ := Complex.re_le_norm _
       _ ≤ 1 := by simpa [h3] using mem_closedBall_zero_iff.1 hβ
-  · -- an upper bound of the unit combinations is at least one almost everywhere, by testing a
-    -- countable dense set of coefficients and then the coefficient `ζ` itself at each point `ζ`
-    obtain ⟨D, hDc, hDd⟩ :=
-      TopologicalSpace.exists_countable_dense (Metric.closedBall (0 : ℂ) 1)
-    have hD : ∀ᵐ c ∂phaseLaw, ∀ β ∈ D, (conj (β : ℂ) * c).re ≤ v c := by
-      refine (ae_ball_iff hDc).2 fun β _ ↦ ?_
-      filter_upwards [coeFn_re_smul_add_im_smul β, (Lp.coeFn_le _ _).2 (hv ⟨β, β.property, rfl⟩)]
-        with c h1 h2
-      rw [← h1]
-      exact h2
+  · -- an upper bound of the unit combinations bounds `‖ζ‖ = 1` almost everywhere, since scalar
+    -- tests detect a.e. norm bounds
+    have hb (β : ℂ) (hβ : ‖β‖ ≤ 1) : ∀ᵐ c ∂phaseLaw, (conj β * c).re ≤ v c := by
+      filter_upwards [coeFn_re_smul_add_im_smul β,
+        (Lp.coeFn_le _ _).2 (hv ⟨β, mem_closedBall_zero_iff.2 hβ, rfl⟩)] with c h1 h2
+      exact h1 ▸ h2
+    have hn : ∀ᵐ c ∂phaseLaw, ‖c‖ ≤ v c :=
+      aestronglyMeasurable_id.ae_norm_le_of_forall_ae_abs_re_le (𝕜 := ℂ) fun l hl ↦ by
+        have hl1 : ‖conj (l 1)‖ ≤ 1 := by
+          simpa using (l.le_opNorm 1).trans (by simpa using hl)
+        filter_upwards [hb _ hl1, hb (-conj (l 1)) (by rwa [norm_neg])] with c h1 h2
+        have hlc : l c = l 1 * c := by simpa [mul_comm] using l.map_smul c 1
+        simp only [Complex.conj_conj, map_neg, neg_mul, Complex.neg_re] at h1 h2
+        rw [id, hlc, RCLike.re_to_complex, abs_le]
+        constructor <;> linarith
     rw [← Lp.coeFn_le]
-    filter_upwards [hD, Lp.coeFn_const (p := 1) (μ := phaseLaw) (1 : ℝ),
+    filter_upwards [hn, Lp.coeFn_const (p := 1) (μ := phaseLaw) (1 : ℝ),
       ae_norm_eq_one_phaseLaw] with c h1 h2 h3
-    have hclosed : IsClosed {β : Metric.closedBall (0 : ℂ) 1 | (conj (β : ℂ) * c).re ≤ v c} :=
-      isClosed_le (by fun_prop) continuous_const
-    have hc : (conj c * c).re ≤ v c :=
-      hDd.induction (P := fun β ↦ (conj (β : ℂ) * c).re ≤ v c) h1 hclosed ⟨c, by simp [h3]⟩
-    have hc1 : (conj c * c).re = 1 := by
-      rw [Complex.conj_mul', h3]
-      norm_num
-    rw [h2, Function.const_apply, ← hc1]
-    exact hc
+    rw [h2, Function.const_apply, ← h3]
+    exact h1
 
 /-- **Sharpness of `π / 2`.** In the complexification of the real `L¹` space of the uniform phase
 law, there exists an element with Taylor norm `2 / π` whose lattice `ℓ²` sum

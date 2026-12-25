@@ -574,8 +574,10 @@ theorem _root_.LipschitzWith.norm_riemannSum_sub_integral_le {E : Type*}
   have h := TauCeti.intervalIntegral.norm_riemannSum_sub_integral_le
     (hg.continuous.intervalIntegrable a b) N hosc
   simp only [hpt] at h
-  simpa only [Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one] using h.trans_eq (by
-    rw [← mul_div_assoc, div_mul_eq_mul_div, mul_assoc, abs_mul_abs_self, pow_two])
+  have hM : (K : ℝ) * (|b - a| / (N + 1)) * |b - a| = K * (b - a) ^ 2 / (N + 1) := by
+    rw [sq, ← abs_mul_abs_self (b - a)]
+    ring
+  simpa only [Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one] using h.trans_eq hM
 
 /-- **Parametric uniform convergence of uniform left-endpoint Riemann sums.** If `f : ℝ → α → E`
 is jointly continuous on `uIcc a b ×ˢ K` with `K` compact in `α` and `E` a Banach space, then the
