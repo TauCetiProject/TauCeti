@@ -57,6 +57,11 @@ Product formulas for factorials:
 * `Finset.factorial_mul_factorial_le_prod_natAbs_sub`: if `i` is a point of a set of `k + 1`
   integers with `r` of them below it, the product of its distances to the others is at least
   `r! (k - r)!`.
+
+## References
+
+* M. Davis, *Hilbert's tenth problem is unsolvable*, Amer. Math. Monthly 80 (1973), §4, for
+  `Nat.prod_range_add_mul_add_one_modEq` and `Nat.prod_range_add_mul_add_one_eq_mod`.
 -/
 
 public section

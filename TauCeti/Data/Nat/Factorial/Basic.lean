@@ -51,6 +51,11 @@ denominators in linear combinations of `ξ ^ n / n!`; and
 `Nat.le_three_of_factorial_le_mul_sub_one`, `n! ≤ n (n - 1) → n ≤ 3`, so that a ring of order `n`,
 which has at most `n (n - 1)` invertible affine maps when `n ≥ 2`, can realize all `n!` permutations
 only for `n ≤ 3`.
+
+## References
+
+* M. Davis, *Hilbert's tenth problem is unsolvable*, Amer. Math. Monthly 80 (1973), §4, for
+  `Nat.pow_div_choose_eq_factorial`.
 -/
 
 public section
