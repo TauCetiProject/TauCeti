@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
-import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.Derivation.Leibniz
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
