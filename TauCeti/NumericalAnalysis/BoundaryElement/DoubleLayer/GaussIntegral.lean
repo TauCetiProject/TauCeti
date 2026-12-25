@@ -142,11 +142,8 @@ private theorem tendsto_setIntegral_preimage_fderiv_apply_divergenceKernel (hΩ 
     simpa [ℓ] using DFunLike.congr_fun h
       (e.linearIsometryEquiv.symm (WithLp.toLp 2 ((1 : ℝ), (0 : E))))
   rw [← hη0, ← hη.setIntegral_halfSpace_fderiv_apply_divergenceKernel (μ := volume) hηc heven hℓ]
-  have hC : ∀ᶠ z in 𝓝 x, e z ∈ normalCylinder a b :=
-    e.continuous.continuousAt.preimage_mem_nhds
-      ((isOpen_normalCylinder a b).mem_nhds (hex ▸ zero_mem_normalCylinder ha hb))
-  have hs : ∀ᶠ z in 𝓝 x, z ∈ Ω ↔ φ (e z).snd < (e z).fst :=
-    hC.mono fun z hz ↦ by simpa using hgraph _ hz
+  have hs := eventually_mem_iff_lt_fst_of_symm_mem_iff hgraph
+    (hex ▸ zero_mem_normalCylinder ha hb : e x ∈ normalCylinder a b)
   have hd : HasFDerivAt φ (0 : E →L[ℝ] ℝ) (e x).snd := by
     rw [hex, WithLp.zero_snd, ← hdφ]
     exact (hφ.differentiable two_ne_zero 0).hasFDerivAt

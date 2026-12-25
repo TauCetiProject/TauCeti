@@ -9,9 +9,7 @@ public import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.ContDiff
-import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.Normed.Lp.ProdLp
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The divergence theorem on a bounded `C²` domain
@@ -67,16 +65,10 @@ theorem outerNormal_eq_outerUnitNormal {μ : Measure (WithLp 2 (ℝ × E))} [μ.
   obtain ⟨e, φ, a, b, hex, ha, hb, -, hφ, -, hgraph⟩ := (isC2Domain_iff.1 hΩ).2 x hx
   have hL := (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain
   have hxC : e x ∈ normalCylinder a b := hex ▸ zero_mem_normalCylinder ha hb
-  have hC : ∀ᶠ z in nhds x, e z ∈ normalCylinder a b :=
-    e.continuous.continuousAt.preimage_mem_nhds ((isOpen_normalCylinder a b).mem_nhds hxC)
-  have hs : ∀ᶠ z in nhds x, z ∈ Ω ↔ φ (e z).snd < (e z).fst :=
-    hC.mono fun z hz ↦ by simpa using hgraph _ hz
   rw [outerUnitNormal_eq_of_symm_mem_iff hφ.continuous hgraph hxC hx
     (hφ.differentiable two_ne_zero _)]
-  exact (mem_reducedBoundary_and_outerNormal_eq_of_contDiffAt WithLp.two_le_finrank_prod
-    (locallyIntegrableOn_indicator_const hΩ.isOpen.measurableSet.nullMeasurableSet 1)
-    (fun _ hK _ ↦ hL.exists_opens_totalVariationOn_indicator_ne_top hK) hxU hx
-    (hφ.of_le (by norm_num)).contDiffAt hs).2
+  exact ((eventually_mem_reducedBoundary_and_outerNormal_eq WithLp.two_le_finrank_prod hL U hxC
+    (hφ.of_le (by norm_num)).contDiffAt hgraph).self_of_nhds hx hxU).2
 
 /-- **The divergence theorem on a bounded `C²` domain.** For a vector field `φ` of class `C¹` near
 every point of the closure of `Ω`, the integral of its divergence over `Ω` is the integral of its
