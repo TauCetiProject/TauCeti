@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.RingTheory.CotangentComplex.Basic
 
@@ -37,11 +38,14 @@ placed in a positive degree vanish.
 * `Algebra.CotangentComplex.homAddEquivDerivation_comp`: the bijection is natural in `M`.
 * `Algebra.CotangentComplex.hom_singleFunctor_eq_zero_of_pos`: morphisms from `L_(B/A)` to a
   module placed in a positive degree vanish.
+* `Algebra.CotangentComplex.hom_singleFunctor_zero_eq_zero`: if `B` is formally unramified over
+  `A`, for instance `ℤ → ℤ/p`, morphisms from `L_(B/A)` to a module placed in degree zero vanish.
 
 ## References
 
 * The Stacks Project, Lemma 92.4.5 (Tag 08QF).
-* B. Bhatt, *Completions and derived de Rham cohomology*, arXiv:1207.6193, Remark 6.6.
+* B. Bhatt, *p-adic derived de Rham cohomology*, arXiv:1204.6560, Remark 6.6 (with trivial
+  monoids).
 -/
 
 public section
@@ -57,15 +61,20 @@ namespace Algebra.CotangentComplex
 variable (A B : Type u) [CommRing A] [CommRing B] [Algebra A B]
   [HasDerivedCategory.{w} (ModuleCat.{u} B)]
 
-/-- The cotangent complex is connective: it lies in degrees `≤ 0` for the canonical t-structure. -/
-instance isLE_zero : (CotangentComplex A B).IsLE 0 :=
-  inferInstanceAs ((DerivedCategory.Q.obj (model A B)).IsLE 0)
-
 /-- Morphisms from the cotangent complex to a module placed in a positive degree `n` vanish, since
 `L_(B/A)` is `≤ 0` and the module placed in degree `n` is `≥ n`. -/
 lemma hom_singleFunctor_eq_zero_of_pos {n : ℤ} (hn : 0 < n) {M : ModuleCat.{u} B}
     (f : CotangentComplex A B ⟶ (singleFunctor (ModuleCat.{u} B) n).obj M) : f = 0 :=
   TStructure.t.zero f 0 n hn
+
+/-- If `B` is formally unramified over `A`, for instance a quotient such as `ℤ → ℤ/p` or a
+localization of `A`, then every morphism `L_(B/A) ⟶ M[0]` vanishes, since it is determined by the
+morphism it induces on `H⁰(L_(B/A)) = Ω_(B/A) = 0`. -/
+lemma hom_singleFunctor_zero_eq_zero [FormallyUnramified A B] {M : ModuleCat.{u} B}
+    (f : CotangentComplex A B ⟶ (singleFunctor (ModuleCat.{u} B) 0).obj M) : f = 0 :=
+  (homAddEquivOfIsLE M).injective
+    (((ModuleCat.isZero_of_subsingleton (ModuleCat.of B Ω[B⁄A])).of_iso
+      (homologyZeroIso A B)).eq_of_src _ _)
 
 variable (M : Type u) [AddCommGroup M] [Module A M] [Module B M] [IsScalarTower A B M]
 
@@ -113,15 +122,6 @@ lemma homAddEquivDerivation_comp {N : Type u} [AddCommGroup N] [Module A N] [Mod
   rw [homAddEquivOfIsIsoHomologyMap_apply, Category.assoc, ← Functor.map_comp,
     homAddEquivDerivation_toKaehler_comp, homAddEquivDerivation_toKaehler_comp]
   ext
-  simp
-
-/-- If `A → B` is surjective, as for `ℤ → ℤ/p`, then every morphism `L_(B/A) ⟶ M[0]` vanishes: the
-corresponding derivation vanishes on the image of `A`. -/
-lemma hom_singleFunctor_zero_eq_zero_of_surjective (h : Function.Surjective (algebraMap A B))
-    (f : CotangentComplex A B ⟶ (singleFunctor (ModuleCat.{u} B) 0).obj (ModuleCat.of B M)) :
-    f = 0 := by
-  refine (homAddEquivDerivation A B M).injective (Derivation.ext fun b ↦ ?_)
-  obtain ⟨a, rfl⟩ := h b
   simp
 
 end Algebra.CotangentComplex
