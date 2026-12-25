@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Quaternion.QuadraticSubalgebra
 
-import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.QuadraticAlgebra.Star
 
 /-!
 # Right quaternionic modules from semilinear operators
@@ -33,8 +33,8 @@ is skew-Hermitian for the right `B`-action: `⟨x β, y γ⟩ = β* ⟨x, y⟩ �
 `s x y` and `s (L x) y` do, so it is nondegenerate when `s` is.
 
 This is the linear algebra that turns the second exterior power of a four-dimensional Hermitian
-space, with its conjugate-linear exterior operator, into a skew-Hermitian space of rank three over
-a quaternion algebra (Ichino–Prasanna, §5.2).
+space, with its conjugate-linear exterior operator, into a skew-Hermitian space over a quaternion
+algebra (Ichino–Prasanna, §5.2).
 
 ## Main definitions
 
@@ -87,18 +87,13 @@ section Aux
 
 variable [Module R X] [IsScalarTower R (QuadraticAlgebra R a b) X]
 
-omit [Module (QuadraticAlgebra R a b) X] in
-/-- The conjugation of `E` fixes the scalars of `R`. -/
-private theorem starRingEnd_algebraMap (r : R) :
-    starRingEnd E (algebraMap R E r) = algebraMap R E r :=
-  QuadraticAlgebra.starAlgEquiv.commutes r
-
 /-- The quaternion basis `i = ω`, `j = L` of `(End_R X)ᵐᵒᵖ`. -/
 private def basisAux (L : X →ₛₗ[starRingEnd E] X) (hL : ∀ x, L (L x) = algebraMap R E c • x) :
     Basis (Module.End R X)ᵐᵒᵖ a b c where
   i := op (Algebra.lsmul R R X (ω : E))
-  j := op (L.toLinearMapOfMapAlgebraMap starRingEnd_algebraMap)
-  k := op (L.toLinearMapOfMapAlgebraMap starRingEnd_algebraMap * Algebra.lsmul R R X (ω : E))
+  j := op (L.toLinearMapOfMapAlgebraMap QuadraticAlgebra.star_algebraMap)
+  k := op (L.toLinearMapOfMapAlgebraMap QuadraticAlgebra.star_algebraMap *
+    Algebra.lsmul R R X (ω : E))
   i_mul_i := by
     rw [← op_mul, ← map_mul]
     refine unop_injective (LinearMap.ext fun x ↦ ?_)
@@ -113,10 +108,7 @@ private def basisAux (L : X →ₛₗ[starRingEnd E] X) (hL : ∀ x, L (L x) = a
     rw [← op_mul, ← op_smul, ← op_sub]
     congr 1
     refine LinearMap.ext fun x ↦ ?_
-    have : (ω : E) = algebraMap R E b - star ω := by ext <;> simp
-    simp only [mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply]
-    conv_lhs => rw [this]
-    simp [L.map_smulₛₗ, starRingEnd_apply]
+    simp [L.map_smulₛₗ, starRingEnd_apply, sub_smul]
 
 end Aux
 
@@ -193,7 +185,10 @@ noncomputable def skewHermitianForm : X →+ X →+ ℍ[R,a,b,c] where
       map_zero' := by simp
       map_add' y y' := by simp only [map_add, smul_add, mul_add]; abel }
   map_zero' := AddMonoidHom.ext fun y ↦ by simp
-  map_add' x x' := AddMonoidHom.ext fun y ↦ by simp [mul_add]; abel
+  map_add' x x' := AddMonoidHom.ext fun y ↦ by
+    simp only [map_add, LinearMap.add_apply, smul_add, map_smul, mul_add, Algebra.mul_smul_comm,
+      AddMonoidHom.coe_mk, ZeroHom.coe_mk, add_apply]
+    abel
 
 variable (c) in
 /-- The `E`-component of `⟨x, y⟩` is `s x y`, and its `j`-component is `-c⁻¹ s (L x) y`. -/
@@ -217,8 +212,8 @@ theorem skewHermitianForm_rightAction_right (hs : ∀ x y, s y x = -star (s x y)
   have hj : skewHermitianForm c L s x (L y) = skewHermitianForm c L s x y * 𝐣 := by
     have h₁ : s x (L y) = -star (s (L x) y) := by rw [hs, hsL]
     have h₂ : s (L x) (L y) = -(c • star (s x y)) := by
-      rw [hsL, hL, LinearMap.map_smulₛₗ₂, starRingEnd_algebraMap, smul_eq_mul, hs, mul_neg,
-        ← Algebra.smul_def]
+      rw [hsL, hL, LinearMap.map_smulₛₗ₂, starRingEnd_apply, QuadraticAlgebra.star_algebraMap,
+        smul_eq_mul, hs, mul_neg, ← Algebra.smul_def]
     rw [skewHermitianForm_apply, skewHermitianForm_apply, h₁, h₂]
     simp only [map_neg, map_smul, smul_neg, smul_smul, invOf_mul_self, one_smul, sub_mul,
       ofQuadraticAlgebra_mul_j, mul_neg, mul_smul_comm, smul_mul_assoc,
