@@ -349,18 +349,18 @@ theorem measureReal_setOf_max_le_iid_le_exp (hindep : iIndepFun X P)
 
 /-- The maximum of `d` independent identically distributed nonnegative real variables whose law
 `μ` exceeds each `s ≥ 0` with probability at least `c * exp (-(a * s))` is at most `t` with
-probability at most `exp (-(d * (c * exp (-(a * t)))))`. For `t < 0` the event is empty. -/
+probability at most `exp (-(d * (c * exp (-(a * t)))))`. For `t < 0` the event is null. -/
 theorem measureReal_setOf_max_le_le_exp_of_tail (hindep : iIndepFun X P)
-    (hlaw : ∀ i, HasLaw (X i) μ P) (hX0 : ∀ i ω, 0 ≤ X i ω) {a c : ℝ}
+    (hlaw : ∀ i, HasLaw (X i) μ P) (hX0 : ∀ i, 0 ≤ᵐ[P] X i) {a c : ℝ}
     (htail : ∀ s, 0 ≤ s → c * Real.exp (-(a * s)) ≤ μ.real (Ioi s)) (t : ℝ) :
     P.real {ω | (Finset.univ.sup' Finset.univ_nonempty fun i => X i ω) ≤ t} ≤
       Real.exp (-(Fintype.card ι * (c * Real.exp (-(a * t))))) := by
   rcases lt_or_ge t 0 with ht | ht
-  · -- A maximum of nonnegative values is never at most a negative `t`.
-    have hempty : {ω | (Finset.univ.sup' Finset.univ_nonempty fun i => X i ω) ≤ t} = ∅ :=
-      eq_empty_of_forall_notMem fun ω hω ↦ ((hX0 (Classical.arbitrary ι) ω).trans
-        ((Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_univ _)).trans hω)).not_gt ht
-    rw [hempty, measureReal_empty]
+  · -- Almost surely, a maximum of nonnegative values is not at most a negative `t`.
+    have hnull : P {ω | (Finset.univ.sup' Finset.univ_nonempty fun i => X i ω) ≤ t} = 0 :=
+      measure_eq_zero_iff_ae_notMem.2 <| (hX0 (Classical.arbitrary ι)).mono fun ω h hω ↦
+        (h.trans ((Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_univ _)).trans hω)).not_gt ht
+    rw [measureReal_def, hnull, ENNReal.toReal_zero]
     positivity
   exact (hindep.measureReal_setOf_max_le_iid_le_exp hlaw t).trans (by gcongr; exact htail t ht)
 
@@ -369,7 +369,7 @@ nonnegative real variables have an integrable law `μ` that exceeds each `s ≥ 
 at least `c * exp (-(a * s))`, with `a > 0`, then their expected maximum is at least
 `log d / a * (1 - exp (-c))`: Markov's inequality at the threshold `log d / a`. -/
 theorem log_card_div_mul_one_sub_exp_le_integral_max_of_tail (hindep : iIndepFun X P)
-    (hlaw : ∀ i, HasLaw (X i) μ P) (hX0 : ∀ i ω, 0 ≤ X i ω) (hint : Integrable id μ)
+    (hlaw : ∀ i, HasLaw (X i) μ P) (hX0 : ∀ i, 0 ≤ᵐ[P] X i) (hint : Integrable id μ)
     {a c : ℝ} (ha : 0 < a) (htail : ∀ s, 0 ≤ s → c * Real.exp (-(a * s)) ≤ μ.real (Ioi s)) :
     Real.log (Fintype.card ι) / a * (1 - Real.exp (-c)) ≤
       ∫ ω, (Finset.univ.sup' Finset.univ_nonempty fun i => X i ω) ∂P := by
@@ -381,8 +381,8 @@ theorem log_card_div_mul_one_sub_exp_le_integral_max_of_tail (hindep : iIndepFun
     rw [mul_div_cancel₀ _ ha.ne', Real.exp_neg, Real.exp_log hN]
     field_simp
   refine TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le
-    (.of_forall fun ω ↦ (hX0 (Classical.arbitrary ι) ω).trans
-      (Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_univ _)))
+    ((hX0 (Classical.arbitrary ι)).mono fun ω h ↦
+      h.trans (Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_univ _)))
     (integrable_finset_sup' Finset.univ_nonempty fun i _ ↦ (hlaw i).integrable hint)
     (div_nonneg (Real.log_nonneg (by exact_mod_cast Fintype.card_pos)) ha.le) ?_
   simpa only [hc] using

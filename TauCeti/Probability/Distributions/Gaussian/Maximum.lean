@@ -420,7 +420,7 @@ theorem measureReal_sup'_abs_mul_le_le_exp_gaussianReal (hindep : iIndepFun Z P)
   refine ((hindep.comp (fun _ x ↦ |x.1 * x.2|) (fun _ ↦ by fun_prop))
     |>.measureReal_setOf_max_le_le_exp_of_tail
       (fun i ↦ (hasLaw_map (X := fun x : ℝ × ℝ ↦ |x.1 * x.2|) (by fun_prop)).fun_comp (hlaw i))
-      (fun _ _ ↦ abs_nonneg _)
+      (fun _ ↦ .of_forall fun _ ↦ abs_nonneg _)
       (fun _ ↦ exp_neg_sqrt_two_mul_div_two_le_measureReal_Ioi_map_abs_mul) t).trans_eq ?_
   ring_nf
 
@@ -435,26 +435,24 @@ theorem log_card_div_le_integral_sup'_abs_mul_gaussianReal (hindep : iIndepFun Z
   have hpair : Integrable (fun x : ℝ × ℝ ↦ |x.1 * x.2|)
       ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
     simpa only [abs_mul, id_eq] using hi.mul_prod hi
-  -- `exp (-1/2) ≤ 2/3`, `√2 ≤ 3/2` and `e ≥ 9/4` give `√2 / (2e) ≤ 1/3 ≤ 1 - exp (-1/2)`.
+  -- `exp (-1/2) ≤ 2/3`, `√2 < 3/2` and `e ≥ 9/4` give `√2 / (2e) ≤ 1/3 ≤ 1 - exp (-1/2)`.
   have he : √2 / (2 * rexp 1) ≤ 1 - rexp (-(1 / 2)) := by
     have h1 : 3 / 2 ≤ rexp (1 / 2) := by linarith [Real.add_one_le_exp (1 / 2 : ℝ)]
     have h2 : rexp (-(1 / 2)) ≤ 2 / 3 := by
       rw [Real.exp_neg]
       calc (rexp (1 / 2))⁻¹ ≤ (3 / 2)⁻¹ := inv_anti₀ (by norm_num) h1
         _ = 2 / 3 := by norm_num
-    have h3 : √2 ≤ 3 / 2 := by
-      rw [Real.sqrt_le_left (by norm_num)]
-      norm_num
     have h4 : √2 / (2 * rexp 1) ≤ 1 / 3 := by
       rw [div_le_iff₀ (by positivity)]
-      nlinarith [Real.exp_one_gt_d9]
+      nlinarith [Real.exp_one_gt_d9, Real.sqrt_two_lt_three_halves]
     linarith
   calc _ = Real.log (Fintype.card ι) / √2 * (√2 / (2 * rexp 1)) := by field_simp
     _ ≤ Real.log (Fintype.card ι) / √2 * (1 - rexp (-(1 / 2))) := by gcongr
     _ ≤ _ := (hindep.comp (fun _ x ↦ |x.1 * x.2|) (fun _ ↦ by fun_prop))
       |>.log_card_div_mul_one_sub_exp_le_integral_max_of_tail
         (fun i ↦ (hasLaw_map (X := fun x : ℝ × ℝ ↦ |x.1 * x.2|) (by fun_prop)).fun_comp (hlaw i))
-        (fun _ _ ↦ abs_nonneg _) ((integrable_map_measure (by fun_prop) (by fun_prop)).2 hpair)
+        (fun _ ↦ .of_forall fun _ ↦ abs_nonneg _)
+        ((integrable_map_measure (by fun_prop) (by fun_prop)).2 hpair)
         (by positivity) (fun _ ↦ exp_neg_sqrt_two_mul_div_two_le_measureReal_Ioi_map_abs_mul)
 
 end ProbabilityTheory.iIndepFun

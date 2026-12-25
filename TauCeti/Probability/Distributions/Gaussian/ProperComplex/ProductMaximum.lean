@@ -64,7 +64,8 @@ theorem measureReal_sup'_norm_mul_le_le_exp_properComplexGaussianScalar (hindep 
     (hindep.comp (fun _ z ↦ ‖z.1 * z.2‖) (fun _ ↦ by fun_prop))
       |>.measureReal_setOf_max_le_le_exp_of_tail
       (fun i ↦ (hasLaw_map (X := fun z : ℂ × ℂ ↦ ‖z.1 * z.2‖) (by fun_prop)).fun_comp (hlaw i))
-      (fun _ _ ↦ norm_nonneg _) (fun _ ↦ exp_neg_two_mul_le_measureReal_Ioi_map_norm_mul) t
+      (fun _ ↦ .of_forall fun _ ↦ norm_nonneg _)
+      (fun _ ↦ exp_neg_two_mul_le_measureReal_Ioi_map_norm_mul) t
 
 /-- The expected largest modulus of `N` independent products of standard circular Gaussians
 is at least `log N / (2e)`. -/
@@ -89,7 +90,7 @@ theorem log_card_div_le_integral_sup'_norm_mul_properComplexGaussianScalar
     _ ≤ _ := (hindep.comp (fun _ z ↦ ‖z.1 * z.2‖) (fun _ ↦ by fun_prop))
       |>.log_card_div_mul_one_sub_exp_le_integral_max_of_tail
         (fun i ↦ (hasLaw_map (X := fun z : ℂ × ℂ ↦ ‖z.1 * z.2‖) (by fun_prop)).fun_comp (hlaw i))
-        (fun _ _ ↦ norm_nonneg _)
+        (fun _ ↦ .of_forall fun _ ↦ norm_nonneg _)
         ((integrable_map_measure (by fun_prop) (by fun_prop)).2 hpair) two_pos
         (fun _ ↦ exp_neg_two_mul_le_measureReal_Ioi_map_norm_mul)
 
