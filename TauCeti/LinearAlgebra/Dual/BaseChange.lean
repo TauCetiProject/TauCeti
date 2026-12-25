@@ -68,6 +68,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   coordinates in the base-changed basis.
 * `TauCeti.Module.Dual.eq_of_baseChange_eq`: base changes of all dual elements jointly
   separate vectors when the original module is projective.
+* `TauCeti.Module.Dual.eq_of_rTensor_baseChange_eq`: they also separate tensors of the scalar
+  extension with any module.
 * `TauCeti.Module.Dual.forall_baseChange_apply_mem_iff`: when the original module is projective,
   `z ∈ I • (A ⊗[R] M)` exactly when every base-changed functional takes a value in `I` at `z`.
 * `TensorProduct.eq_zero_of_forall_liftBaseChangeSemilinear_apply_eq_zero`: when `A ⊗[R] M` is
@@ -427,6 +429,31 @@ theorem eq_of_baseChange_eq [Module.Projective R M] {x y : A ⊗[R] M}
   refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
   rw [hcomponent, LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply]
   exact h φ
+
+/-- If `M` is projective, the base changes of its `R`-linear functionals, applied to the first
+factor of `(A ⊗[R] M) ⊗[A] P`, jointly separate tensors, for every `A`-module `P`. The case `P = A`
+is `TauCeti.Module.Dual.eq_of_baseChange_eq`. -/
+theorem eq_of_rTensor_baseChange_eq [Module.Projective R M] {P : Type*} [AddCommMonoid P]
+    [Module A P] {x y : (A ⊗[R] M) ⊗[A] P}
+    (h : ∀ φ : Module.Dual R M,
+      (Module.Dual.baseChange A φ).rTensor P x = (Module.Dual.baseChange A φ).rTensor P y) :
+    x = y := by
+  let : Module R P := Module.compHom P (algebraMap R A)
+  have : IsScalarTower R A P := .of_algebraMap_smul fun _ _ ↦ rfl
+  -- Identify `(A ⊗[R] M) ⊗[A] P` with `P ⊗[R] M`, and contract the second factor against `φ`.
+  let e := (TensorProduct.comm A (A ⊗[R] M) P).trans
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange R A A P M)
+  have key (φ : Module.Dual R M) (t : (A ⊗[R] M) ⊗[A] P) :
+      LinearMap.tensorComponent φ (e t) =
+        TensorProduct.lid A P ((Module.Dual.baseChange A φ).rTensor P t) := by
+    induction t with
+    | tmul z p =>
+      induction z with
+      | tmul a m => simp [e, smul_smul, ← algebraMap_smul A (φ m), mul_comm]
+      | add z w hz hw => simp only [TensorProduct.add_tmul, map_add, hz, hw]
+    | add t t' ht ht' => simp only [map_add, ht, ht']
+  refine e.injective (TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_)
+  rw [key, key, h]
 
 /-- If `M` is projective and `I` is an ideal of `A`, the elements of `I • (A ⊗[R] M)` are those at
 which the base change of every `R`-linear functional on `M` takes a value in `I`. Only the

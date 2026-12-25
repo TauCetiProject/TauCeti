@@ -44,6 +44,16 @@ namespace TauCeti.intervalIntegral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- Rescaling an integrable function on a geometric cell gives an integrable function
+on the base cell, including at negative integer scales. -/
+theorem intervalIntegrable_zpow_smul_comp_mul {q : ℝ} (hq : 0 < q) {f : ℝ → E} {j : ℤ}
+    (hf : IntervalIntegrable f volume (q ^ j) (q ^ (j + 1))) :
+    IntervalIntegrable (fun r ↦ q ^ j • f (q ^ j * r)) volume 1 q := by
+  have h := hf.comp_mul_left (c := q ^ j) (by simp) (by simp)
+  simpa only [div_self (ne_of_gt (zpow_pos hq j)),
+    Pi.smul_def, zpow_add₀ hq.ne', zpow_one,
+    mul_div_cancel_left₀ _ (ne_of_gt (zpow_pos hq j))] using h.smul (q ^ j)
+
 /-- Integrating a finite geometric sum over one multiplicative cell unfolds it to the
 integral over all the consecutive cells, including negative integer scales. -/
 theorem integral_sum_zpow_smul_comp_mul {q : ℝ} (hq : 0 < q) (f : ℝ → E)
@@ -52,11 +62,8 @@ theorem integral_sum_zpow_smul_comp_mul {q : ℝ} (hq : 0 < q) (f : ℝ → E)
     (∫ r in (1 : ℝ)..q, ∑ j ∈ Finset.Ico m n, q ^ j • f (q ^ j * r)) =
       ∫ t in q ^ m..q ^ n, f t := by
   have hi (j : ℤ) (hj : j ∈ Finset.Ico m n) :
-      IntervalIntegrable (fun r ↦ q ^ j • f (q ^ j * r)) volume 1 q := by
-    have h := (hf j hj).comp_mul_left (c := q ^ j) (by simp) (by simp)
-    simpa only [div_self (ne_of_gt (zpow_pos hq j)),
-      Pi.smul_def, zpow_add₀ hq.ne', zpow_one,
-      mul_div_cancel_left₀ _ (ne_of_gt (zpow_pos hq j))] using h.smul (q ^ j)
+      IntervalIntegrable (fun r ↦ q ^ j • f (q ^ j * r)) volume 1 q :=
+    intervalIntegrable_zpow_smul_comp_mul hq (hf j hj)
   rw [_root_.intervalIntegral.integral_finsetSum hi]
   simp_rw [_root_.intervalIntegral.integral_smul,
     _root_.intervalIntegral.smul_integral_comp_mul_left, mul_one,
