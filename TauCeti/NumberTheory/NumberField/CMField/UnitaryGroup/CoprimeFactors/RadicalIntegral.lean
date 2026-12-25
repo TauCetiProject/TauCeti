@@ -80,8 +80,7 @@ local notation "ι_w" => ofSplitPlace E ι w hw
 theorem ofSplitPlace_inv_mul_mul_eq_mul {y : finiteAdelicUnitaryGroup E ι}
     {a b : GL ι (w.adicCompletion E)} (h : a⁻¹ * proj E ι w y * a = proj E ι w y * b) :
     (ι_w a)⁻¹ * y * ι_w a = y * ι_w b := by
-  set c := cut E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ
-    (preimage_conjPlace_compl_pair w) y
+  set c := cutComplPair E ι w y
   have hc (g : GL ι (w.adicCompletion E)) : Commute c (ι_w g) :=
     commute_ofSplitPlace hw (cut_mem_supportedOn _ y) g
   -- `y = ι_w(y_w) c`, and `c` commutes with `ι_w(a)` and `ι_w(b)`.

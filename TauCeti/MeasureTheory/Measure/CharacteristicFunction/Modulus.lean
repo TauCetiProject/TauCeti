@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import TauCeti.MeasureTheory.Measure.Dirac
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
 /-!
@@ -43,13 +45,17 @@ For a probability measure, `1 - ‖charFun μ u‖ ^ 2 = ∫ w, (1 - cos (u * w)
 (`TauCeti.tendsto_one_sub_norm_charFun_sq_div_sq_atTop`), so that for every `M` the bound
 `M t² ≤ 1 - ‖charFun μ t‖²` holds near `0` (`TauCeti.exists_mul_sq_le_one_sub_norm_charFun_sq`).
 This bounds the powers of the characteristic function near `0` in local limit theorems for
-summands with an infinite second moment. The **doubling inequality**
+summands with an infinite second moment. If `μ` is only assumed not to be a point mass, the bound
+`c t² ≤ 1 - ‖charFun μ t‖²` holds near `0` for some `c > 0`
+(`TauCeti.exists_pos_mul_sq_le_one_sub_norm_charFun_sq`), so that `‖charFun μ t‖ < 1` for all small
+`t ≠ 0`. The **doubling inequality**
 `1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)` holds for every probability measure
 `μ` on `ℝ`
 (`MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le`).
 A translation does not change the modulus of the characteristic function
 (`MeasureTheory.Measure.norm_charFun_map_add_const`, and
-`MeasureTheory.Measure.norm_charFun_map_sub_const` for a random variable `X - m`).
+`MeasureTheory.Measure.norm_charFun_map_sub_const` for a random variable `X - m`), and on `ℝ` the
+modulus is an even function (`MeasureTheory.Measure.norm_charFun_abs`).
 
 ## References
 
@@ -74,8 +80,7 @@ theorem norm_charFun_sq_eq_integral_cos_inner {E : Type*} [SeminormedAddCommGrou
     [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableSub₂ E]
     {μ : Measure E} [IsFiniteMeasure μ] (t : E) :
     ‖charFun μ t‖ ^ 2 = ∫ w, Real.cos ⟪w, t⟫ ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
-  rw [integral_cos_inner_eq_re_charFun, charFun_map_sub_prod, mul_conj, ← normSq_eq_norm_sq,
-    ofReal_re]
+  rw [integral_cos_inner_eq_re_charFun, Measure.charFun_map_sub_prod_self, ← ofReal_pow, ofReal_re]
 
 /-- A translation does not change the modulus of the characteristic function. -/
 @[simp]
@@ -101,6 +106,12 @@ theorem _root_.MeasureTheory.Measure.norm_charFun_map_sub_const {Ω E : Type*}
     rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
     simp only [Function.comp_def, sub_eq_add_neg]
   rw [h, Measure.norm_charFun_map_add_const]
+
+/-- The modulus of the characteristic function of a measure on `ℝ` is an even function. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.norm_charFun_abs (μ : Measure ℝ) (t : ℝ) :
+    ‖charFun μ |t|‖ = ‖charFun μ t‖ := by
+  rcases abs_choice t with ht | ht <;> simp [ht, charFun_neg]
 
 variable {μ : Measure ℝ}
 
@@ -175,58 +186,77 @@ private theorem ofReal_mul_lintegral_indicator_le_one_sub_norm_charFun_sq
     nlinarith [Real.cos_le_one_sub_mul_cos_sq htw]
   · simp [Set.indicator_of_notMem (s := {w : ℝ | |w| ≤ R}) hw]
 
-/-- For a probability measure `μ` on `ℝ` with an infinite second moment,
-`(1 - ‖charFun μ t‖ ^ 2) / t ^ 2 → ∞` as `t → 0`, `t ≠ 0`. -/
-theorem tendsto_one_sub_norm_charFun_sq_div_sq_atTop [IsProbabilityMeasure μ]
-    (hμ : ¬MemLp id 2 μ) :
-    Tendsto (fun t ↦ (1 - ‖charFun μ t‖ ^ 2) / t ^ 2) (𝓝[≠] 0) atTop := by
-  set ρ := (μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2
-  set S : ℕ → Set ℝ := fun n ↦ {w | |w| ≤ n}
-  -- The truncated second moments `∫⁻_{|w| ≤ n} w ^ 2 ∂ρ` increase to `∫⁻ w ^ 2 ∂ρ = ∞`.
-  have hmono : Monotone fun n w ↦ (S n).indicator (fun w ↦ ENNReal.ofReal (w ^ 2)) w :=
-    fun m n hmn ↦ Set.indicator_le_indicator_of_subset
-      (fun w (hw : |w| ≤ m) ↦ hw.trans (by exact_mod_cast hmn)) fun _ ↦ zero_le
-  have hsup : ⨆ n : ℕ, ∫⁻ w, (S n).indicator (fun w ↦ ENNReal.ofReal (w ^ 2)) w ∂ρ = ⊤ := by
-    rw [← lintegral_iSup (fun n ↦ (by fun_prop : Measurable fun w : ℝ ↦ ENNReal.ofReal (w ^ 2)
-      ).indicator (measurableSet_le (by fun_prop) (by fun_prop))) hmono,
-      ← lintegral_ofReal_sq_map_sub_prod_eq_top hμ]
-    congr with w
-    refine le_antisymm (iSup_le fun n ↦ Set.indicator_le_self _ _ w) ?_
-    obtain ⟨n, hn⟩ := exists_nat_ge |w|
-    exact le_iSup_of_le n
-      (Set.indicator_of_mem (s := S n) (f := fun w ↦ ENNReal.ofReal (w ^ 2)) hn).ge
-  refine tendsto_atTop.2 fun M ↦ ?_
-  obtain ⟨R, hR⟩ : ∃ R : ℕ, ENNReal.ofReal (π ^ 2 / 2 * M) <
-      ∫⁻ w, (S R).indicator (fun w ↦ ENNReal.ofReal (w ^ 2)) w ∂ρ :=
-    lt_iSup_iff.1 (hsup ▸ ENNReal.ofReal_lt_top)
+/-- If the second moment of the law `ρ` of `x - y` under `μ ⊗ μ` exceeds `max 0 ((π² / 2) M)`, then
+`M t² ≤ 1 - ‖charFun μ t‖²` for all small `t`. -/
+private theorem exists_mul_sq_le_one_sub_norm_charFun_sq_of_lt_lintegral [IsProbabilityMeasure μ]
+    {M : ℝ} (hM : ENNReal.ofReal (π ^ 2 / 2 * M) <
+      ∫⁻ w, ENNReal.ofReal (w ^ 2) ∂((μ.prod μ).map fun p ↦ p.1 - p.2)) :
+    ∃ δ > 0, ∀ t, |t| < δ → M * t ^ 2 ≤ 1 - ‖charFun μ t‖ ^ 2 := by
+  -- The second moments of `ρ` truncated to `|w| ≤ n` increase to its second moment.
+  have hU : ⋃ n : ℕ, {w : ℝ | |w| ≤ n} = Set.univ :=
+    Set.iUnion_eq_univ_iff.2 fun w ↦ exists_nat_ge |w|
+  have hmono : Monotone fun n : ℕ ↦ {w : ℝ | |w| ≤ n} :=
+    fun m n hmn w (hw : |w| ≤ m) ↦ hw.trans (by exact_mod_cast hmn)
+  rw [← setLIntegral_univ, ← hU, setLIntegral_iUnion_of_directed _ hmono.directed_le] at hM
+  obtain ⟨R, hR⟩ := lt_iSup_iff.1 hM
+  rw [← lintegral_indicator (measurableSet_le (by fun_prop) (by fun_prop))] at hR
   -- For `|t| R ≤ π`, `M t² ≤ (2 / π²) t² ∫⁻_{|w| ≤ R} w² ∂ρ ≤ 1 - ‖charFun μ t‖ ^ 2`.
   have hR₁ : (0 : ℝ) < R + 1 := by positivity
-  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℝ) (div_pos Real.pi_pos hR₁)),
-    self_mem_nhdsWithin] with t ht ht₀
-  rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, lt_div_iff₀ hR₁] at ht
-  rw [le_div_iff₀ (pow_pos (abs_pos.2 ht₀) 2 |>.trans_eq (sq_abs t)),
-    ← ENNReal.ofReal_le_ofReal_iff (sub_nonneg.2 (pow_le_one₀ (norm_nonneg _)
+  refine ⟨π / (R + 1), div_pos Real.pi_pos hR₁, fun t ht ↦ ?_⟩
+  rw [lt_div_iff₀ hR₁] at ht
+  rw [← ENNReal.ofReal_le_ofReal_iff (sub_nonneg.2 (pow_le_one₀ (norm_nonneg _)
       (norm_charFun_le_one t)))]
   calc ENNReal.ofReal (M * t ^ 2)
       = ENNReal.ofReal (2 / π ^ 2 * t ^ 2) * ENNReal.ofReal (π ^ 2 / 2 * M) := by
         rw [← ENNReal.ofReal_mul (by positivity)]
         congr 1
         field_simp
-    _ ≤ ENNReal.ofReal (2 / π ^ 2 * t ^ 2) *
-        ∫⁻ w, (S R).indicator (fun w ↦ ENNReal.ofReal (w ^ 2)) w ∂ρ := by gcongr
+    _ ≤ _ := mul_le_mul_right hR.le _
     _ ≤ _ := ofReal_mul_lintegral_indicator_le_one_sub_norm_charFun_sq
         (by nlinarith [abs_nonneg t])
 
 /-- For a probability measure `μ` on `ℝ` with an infinite second moment and every `M`, there is
 `δ > 0` with `M t² ≤ 1 - ‖charFun μ t‖²` for `|t| < δ`. -/
 theorem exists_mul_sq_le_one_sub_norm_charFun_sq [IsProbabilityMeasure μ] (hμ : ¬MemLp id 2 μ)
-    (M : ℝ) : ∃ δ > 0, ∀ t, |t| < δ → M * t ^ 2 ≤ 1 - ‖charFun μ t‖ ^ 2 := by
-  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1
-    ((tendsto_one_sub_norm_charFun_sq_div_sq_atTop hμ).eventually (eventually_ge_atTop M)))
-  refine ⟨δ, hδ, fun t ht ↦ ?_⟩
-  rcases eq_or_ne t 0 with rfl | ht₀
-  · simp
-  · exact (le_div_iff₀ (by positivity)).1 (h (by simpa using ht) ht₀)
+    (M : ℝ) : ∃ δ > 0, ∀ t, |t| < δ → M * t ^ 2 ≤ 1 - ‖charFun μ t‖ ^ 2 :=
+  exists_mul_sq_le_one_sub_norm_charFun_sq_of_lt_lintegral
+    (lintegral_ofReal_sq_map_sub_prod_eq_top hμ ▸ ENNReal.ofReal_lt_top)
+
+/-- For a probability measure `μ` on `ℝ` with an infinite second moment,
+`(1 - ‖charFun μ t‖ ^ 2) / t ^ 2 → ∞` as `t → 0`, `t ≠ 0`. -/
+theorem tendsto_one_sub_norm_charFun_sq_div_sq_atTop [IsProbabilityMeasure μ]
+    (hμ : ¬MemLp id 2 μ) :
+    Tendsto (fun t ↦ (1 - ‖charFun μ t‖ ^ 2) / t ^ 2) (𝓝[≠] 0) atTop := by
+  refine tendsto_atTop.2 fun M ↦ ?_
+  obtain ⟨δ, hδ, h⟩ := exists_mul_sq_le_one_sub_norm_charFun_sq hμ M
+  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℝ) hδ), self_mem_nhdsWithin]
+    with t ht ht₀
+  exact (le_div_iff₀ (sq_pos_of_ne_zero ht₀)).2 (h t (by simpa using ht))
+
+/-- For a probability measure `μ` on `ℝ` that is not a point mass, there are `c > 0` and `δ > 0`
+with `c t² ≤ 1 - ‖charFun μ t‖²` for `|t| < δ`. In particular `‖charFun μ t‖ < 1` for
+`0 < |t| < δ`. -/
+theorem exists_pos_mul_sq_le_one_sub_norm_charFun_sq [IsProbabilityMeasure μ]
+    (hμ : ¬ IsDegenerate μ) :
+    ∃ c > 0, ∃ δ > 0, ∀ t, |t| < δ → c * t ^ 2 ≤ 1 - ‖charFun μ t‖ ^ 2 := by
+  set ρ := (μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2 with hρ
+  have hpos : 0 < ∫⁻ w, ENNReal.ofReal (w ^ 2) ∂ρ := by
+    refine pos_iff_ne_zero.2 fun h0 ↦ hμ (isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ ?_)
+    -- If the second moment of `ρ` vanishes, then `ρ` is the point mass at `0`, so
+    -- `‖charFun μ t‖ ^ 2 = 1`.
+    have : IsProbabilityMeasure ρ :=
+      (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
+    have hρ0 : ρ = Measure.dirac 0 :=
+      (lintegral_ofReal_sub_sq_eq_zero_iff (c := 0)).1 (by simpa using h0)
+    have h1 : ‖charFun μ t‖ ^ 2 = 1 := by
+      rw [norm_charFun_sq_eq_integral_cos_mul, ← hρ, hρ0]
+      simp
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h1
+  obtain ⟨c, hc, hcρ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hpos
+  refine ⟨2 / π ^ 2 * c, mul_pos (by positivity) (by exact_mod_cast hc),
+    exists_mul_sq_le_one_sub_norm_charFun_sq_of_lt_lintegral ?_⟩
+  have hcancel : π ^ 2 / 2 * (2 / π ^ 2 * c) = c := by field_simp
+  rwa [hcancel, ENNReal.ofReal_coe_nnreal]
 
 /-- For `c ≥ 0`, `exp (-(c * ∑ k ∈ s, (1 - cos (x k))))` is at most `1`, as each `1 - cos (x k)` is
 nonnegative. This bounds the integrand of the conditioning bound

@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Recurrence
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 
 /-!
@@ -296,20 +295,14 @@ theorem apply_mul_firstKind_of_degree_lt (hL : ∀ k, L (X ^ k) = jacobiMoment a
 `a₀, …, aₙ₋₁` do not vanish. -/
 theorem apply_firstKind_mul_self (hL : ∀ k, L (X ^ k) = jacobiMoment a b k) {n : ℕ}
     (ha : ∀ j < n, a j ≠ 0) : L (firstKind a b n * firstKind a b n) = 1 := by
-  set c := ∏ j ∈ range n, a j
-  have hc : c ≠ 0 := prod_ne_zero_iff.2 fun j hj ↦ ha j (mem_range.1 hj)
-  set P := monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n
-  have hP : firstKind a b n = C c⁻¹ * P := firstKind_eq_C_mul_monicThreeTerm a b n
-  have hdeg : (P - X ^ n).degree < (n : WithBot ℕ) :=
-    IsMonicOfDegree.degree_sub_lt ⟨natDegree_monicThreeTerm _ _ n, monic_monicThreeTerm _ _ n⟩
-      (isMonicOfDegree_X_pow ℝ n)
-  have e : firstKind a b n * firstKind a b n =
-      c⁻¹ • ((P - X ^ n) * firstKind a b n) + c⁻¹ • (X ^ n * firstKind a b n) := by
-    rw [← smul_add, ← add_mul, sub_add_cancel, smul_eq_C_mul, ← mul_assoc, ← hP]
-  simp only [e, map_add, map_smul, apply_mul_firstKind_of_degree_lt hL hdeg,
-    apply_X_pow_mul_firstKind hL, jacobiExpr_iterate_single_apply_self, ← Complex.ofReal_prod,
-    Complex.ofReal_re, smul_eq_mul, mul_zero, zero_add]
-  exact inv_mul_cancel₀ hc
+  nth_rw 1 [as_sum_range_C_mul_X_pow' _ (Nat.lt_succ_of_le (natDegree_firstKind_le a b n))]
+  rw [sum_mul, map_sum, sum_range_succ, sum_eq_zero fun i hi ↦ by
+    rw [mul_assoc, ← smul_eq_C_mul, map_smul, apply_X_pow_mul_firstKind hL,
+      jacobiExpr_iterate_single_apply_of_lt a b (mem_range.mp hi), Complex.zero_re, smul_zero]]
+  rw [zero_add, mul_assoc, ← smul_eq_C_mul, map_smul, apply_X_pow_mul_firstKind hL,
+    jacobiExpr_iterate_single_apply_self, ← Complex.ofReal_prod, Complex.ofReal_re,
+    coeff_firstKind_self, smul_eq_mul]
+  exact inv_mul_cancel₀ (prod_ne_zero_iff.2 fun j hj ↦ ha j (mem_range.mp hj))
 
 /-- A linear functional with the moments of the Jacobi matrix makes the polynomials of the first
 kind orthonormal, `L(pₘ pₙ) = δₘₙ`, when `aⱼ ≠ 0` for `j < min m n`. -/

@@ -47,6 +47,9 @@ computations of algebraic K-groups: if `w ≠ 0` and `w A ≤ (w k) A` for every
   `TauCeti.AddCommGroup.maxDivisible_eq_divisibleSubgroup`: the stabilization criterion.
 * `TauCeti.AddCommGroup.nonempty_addEquiv_maxDivisible_prod_zmod`: the splitting
   `A ≃+ Div(A) × ℤ/w` under the stabilization criterion with cyclic quotient.
+* `AddMonoidHom.maxDivisible_eq_ker`, `AddMonoidHom.divisibleSubgroup_eq_ker`: if `h : A →+ B` has
+  divisible kernel, then `ker h` is `Div(A)` or `div A` when `Div(B) = 0` or `div B = 0`
+  respectively.
 
 ## References
 
@@ -314,6 +317,26 @@ theorem nonempty_addEquiv_maxDivisible_prod_zmod {w : ℕ} (hw : w ≠ 0)
   exact ⟨f.trans (AddEquiv.prodCongr (AddEquiv.refl _) hq)⟩
 
 end Multiples
+
+section Ker
+
+variable {B : Type*} [AddCommGroup B]
+
+/-- If `B` is reduced, a homomorphism `A → B` with divisible kernel has kernel `Div(A)`. -/
+theorem _root_.AddMonoidHom.maxDivisible_eq_ker (h : A →+ B) (hB : maxDivisible B = ⊥)
+    (hker : h.ker.IsDivisible) :
+    maxDivisible A = h.ker := by
+  refine le_antisymm (fun x hx ↦ ?_) hker.le_maxDivisible
+  simpa [hB] using map_mem_maxDivisible h hx
+
+/-- If `div B = 0`, a homomorphism `A → B` with divisible kernel has kernel `div A`. -/
+theorem _root_.AddMonoidHom.divisibleSubgroup_eq_ker (h : A →+ B) (hB : divisibleSubgroup B = ⊥)
+    (hker : h.ker.IsDivisible) : divisibleSubgroup A = h.ker := by
+  refine le_antisymm (fun x hx ↦ ?_)
+    (hker.le_maxDivisible.trans maxDivisible_le_divisibleSubgroup)
+  simpa [hB] using h.map_mem_divisibleSubgroup hx
+
+end Ker
 
 section Examples
 

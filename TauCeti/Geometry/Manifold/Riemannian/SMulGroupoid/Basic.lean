@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
-public import TauCeti.Geometry.Manifold.SMulGroupoid
+public import TauCeti.Geometry.Manifold.SMulGroupoid.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!

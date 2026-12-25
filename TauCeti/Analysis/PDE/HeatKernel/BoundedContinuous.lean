@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
-import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Heat regularization of bounded continuous data
@@ -15,7 +14,9 @@ import Mathlib.Analysis.Calculus.MeanValue
 `TauCeti.heatCauchyPotentialBCF` bundles the Cauchy heat potential as a contraction on bounded
 continuous functions. At positive times its spatial derivatives of every order are bounded,
 and it is Lipschitz even when the initial datum is only bounded and continuous. For complete
-targets it acts as the identity at nonpositive times.
+targets it acts as the identity at nonpositive times. The heat convolution of every essentially
+bounded function is a bounded uniformly continuous function
+(`TauCeti.exists_uniformContinuous_eq_heatKernel_convolution`).
 
 The analytic inputs are the Cauchy potential estimates and the derivative bounds for heat
 convolutions in `TauCeti.Analysis.PDE.HeatKernel.HeatEquation`.
@@ -83,6 +84,18 @@ theorem norm_iteratedFDeriv_heatCauchyPotentialBCF_le {t : ℝ} (ht : 0 < t)
   exact norm_iteratedFDeriv_heatKernel_convolution_le ht
     (ae_of_all _ g.norm_coe_le_norm) m x
 
+/-- The heat convolution of an essentially bounded function at positive time is a bounded uniformly
+continuous function. -/
+theorem exists_uniformContinuous_eq_heatKernel_convolution {t : ℝ} (ht : 0 < t) {g : E → F} {M : ℝ}
+    (hM : ∀ᵐ y, ‖g y‖ ≤ M) :
+    ∃ G : E →ᵇ F, UniformContinuous G ∧ (G : E → F) = heatKernel t ⋆ g := by
+  have hlip := lipschitzWith_heatKernel_convolution ht hM
+  refine ⟨.ofNormedAddCommGroup _ hlip.continuous
+    ((∫ z, ‖iteratedFDeriv ℝ 0 (heatKernel t : E → ℝ) z‖) * M) fun x ↦ ?_,
+    hlip.uniformContinuous, rfl⟩
+  simpa only [norm_iteratedFDeriv_zero] using
+    norm_iteratedFDeriv_heatKernel_convolution_le ht hM 0 x
+
 /-- Heat regularization at positive time is Lipschitz, even for merely bounded continuous data.
 The explicit constant is the `L¹` norm of the kernel's first derivative times the data norm. -/
 theorem lipschitzWith_heatCauchyPotentialBCF {t : ℝ} (ht : 0 < t) (g : E →ᵇ F) :
@@ -90,13 +103,8 @@ theorem lipschitzWith_heatCauchyPotentialBCF {t : ℝ} (ht : 0 < t) (g : E →�
       mul_nonneg (integral_nonneg fun _ => norm_nonneg _) (norm_nonneg _)⟩
       (heatCauchyPotentialBCF t g) := by
   rw [coe_heatCauchyPotentialBCF_of_pos ht]
-  apply lipschitzWith_of_nnNorm_fderiv_le
-    ((contDiff_heatKernel_convolution ht (ae_of_all _ g.norm_coe_le_norm)).differentiable (by simp))
-  intro x
-  have hbound := norm_iteratedFDeriv_heatKernel_convolution_le ht
-    (ae_of_all _ g.norm_coe_le_norm) 1 x
-  rw [norm_iteratedFDeriv_one] at hbound
-  exact_mod_cast hbound
+  exact (lipschitzWith_heatKernel_convolution ht (ae_of_all _ g.norm_coe_le_norm)).weaken
+    (Real.toNNReal_le_iff_le_coe.2 le_rfl)
 
 variable [CompleteSpace F]
 

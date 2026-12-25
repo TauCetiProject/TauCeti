@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Operations
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MixedPoint
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -41,10 +43,13 @@ basis matters only up to isomorphism.
 
 ## Main results
 
+* `TauCeti.WeilDeligneParameter.finite_image_algebraicComp_r_ker`: composition preserves finiteness
+  of the inertia image.
 * `TauCeti.WeilDeligneParameter.exp_smul_algebraicComp_N`: `ρ(exp(tN)) = exp(t dρ(N))`.
 * `TauCeti.WeilDeligneParameter.algebraicComp_algebraicComp`: associativity.
 * `TauCeti.WeilDeligneParameter.IsFrobeniusSemisimple.algebraicComp`: composition preserves
   Frobenius semisimplicity.
+* `TauCeti.WeilDeligneParameter.isGeometric_algebraicComp_r`: composition preserves geometricity.
 * `TauCeti.WeilDeligneParameter.algebraicComp_prod`, `.algebraicComp_tensor`, `.algebraicComp_dual`:
   composition with a direct sum, a tensor product or a dual of representations.
 
@@ -88,6 +93,16 @@ theorem ker_r_le_ker_matrixHom (D : WeilDeligneParameter E W V deg q)
   ext i j
   simp [MonoidHom.mem_ker.1 hw]
 
+omit [SeparatelyContinuousMul W] in
+/-- The matrices of a parameter have finite inertia image if the parameter has. -/
+theorem finite_image_matrixHom_ker (D : WeilDeligneParameter E W V deg q)
+    (b : Module.Basis (Fin n) E V) (hI : (D.r '' (deg.ker : Set W)).Finite) :
+    (D.matrixHom b '' (deg.ker : Set W)).Finite := by
+  refine Set.Finite.of_finite_image ((hI.image (LinearMap.toMatrix b b)).subset ?_)
+    Units.val_injective.injOn
+  rintro _ ⟨_, ⟨w, hw, rfl⟩, rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, (D.coe_matrixHom b w).symm⟩
+
 section Composition
 
 variable (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
@@ -128,6 +143,13 @@ theorem ker_r_le_ker_algebraicComp_r : D.r.ker ≤ (D.algebraicComp b M).r.ker :
   rw [MonoidHom.mem_ker, algebraicComp_r,
     MonoidHom.mem_ker.1 (D.ker_r_le_ker_matrixHom b hw), map_one]
 
+/-- The composite of a parameter with finite inertia image has finite inertia image. -/
+theorem finite_image_algebraicComp_r_ker (hI : (D.r '' (deg.ker : Set W)).Finite) :
+    ((D.algebraicComp b M).r '' (deg.ker : Set W)).Finite := by
+  refine ((D.finite_image_matrixHom_ker b hI).image (matrixAction M)).subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, (algebraicComp_r D b M w).symm⟩
+
 /-- **The monodromy of the composite through exponentials**: `ρ(exp(tN)) = exp(t dρ(N))` for every
 `t` in the coefficient field. -/
 theorem exp_smul_algebraicComp_N [Algebra ℚ E] [Module ℚ V] [Module ℚ M] (t : E) :
@@ -153,6 +175,19 @@ theorem IsFrobeniusSemisimple.algebraicComp [PerfectField E]
       (LinearMap.ext fun v ↦ ?_)).1 (h.isSemisimple hw))
     rw [coe_matrixHom]
     exact (LinearMap.toMatrix_mulVec_repr b b (D.r w) v).symm
+
+/-- **Composition preserves geometricity.** For `q' > 1`, if every eigenvalue of every `r(w)` is a
+Weil `q'`-number of some integer weight, then so is every eigenvalue of every `ρ(r(w))`, for every
+algebraic representation `ρ` of `GLₙ`. -/
+theorem isGeometric_algebraicComp_r [FiniteDimensional E V] [Algebra ℚ E]
+    {D : WeilDeligneParameter E W V deg q} {q' : ℝ} (hq : 1 < q') (h : D.r.IsGeometric q') :
+    (D.algebraicComp b M).r.IsGeometric q' :=
+  Representation.isGeometric_iff.mpr fun w ↦ by
+    rw [algebraicComp_r, matrixAction_apply, Comodule.isMixed_basePointsRepresentation_iff]
+    refine ((isMixedPoint_iff_isMixed_mulVecLin hq).mpr ?_).isMixed_endOfPoint M
+    refine (isMixed_iff_of_charpoly_eq ?_).mpr (h.isMixed w)
+    rw [pointToGeneralLinear_generalLinearToPoint, coe_matrixHom, Matrix.charpoly_mulVecLin,
+      LinearMap.charpoly_toMatrix]
 
 end Composition
 

@@ -63,12 +63,14 @@ theorem IsMIntegralCurveOn.exists_tendsto_neg_mgradient
     (hK : IsCompact K) (hmem : MapsTo γ (Ici 0) K)
     (hfin : (criticalPoints I f ∩ K).Finite) :
     ∃ p ∈ criticalPoints I f ∩ K, Tendsto γ atTop (𝓝 p) := by
-  have hmaps := hγ.mapsTo_maximalIntegralCurve_Ici (contMDiff_neg_mgradient_one hf)
-    (by norm_num : (0 : ℝ) < 1) hmem
+  have hγ' := hγ.mono Ioi_subset_Ici_self
+  have hmaps := hγ'.mapsTo_maximalIntegralCurve_of_Ioi
+    (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos
+    (hmem.mono_left (Ici_subset_Ici.mpr zero_le_one))
   obtain ⟨p, hp, hlim⟩ := exists_tendsto_maximalIntegralCurve_neg_mgradient hK
     (hmaps.mono_left inter_subset_right) hf hfin
-  exact ⟨p, hp, (hγ.tendsto_maximalIntegralCurve_iff
-    (contMDiff_neg_mgradient_one hf) (by norm_num : (0 : ℝ) < 1)).1 hlim⟩
+  exact ⟨p, hp, (hγ'.tendsto_maximalIntegralCurve_iff
+    (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos).1 hlim⟩
 
 /-- The limit of a convergent prescribed forward negative-gradient curve is critical. No
 compact trap is required as an input: the forward image together with its limit is compact. -/
@@ -82,12 +84,14 @@ theorem IsMIntegralCurveOn.mem_criticalPoints_of_tendsto_neg_mgradient
   have hK : IsCompact (insert p (γ '' Ici 0)) := by
     simpa only [image_eq_range] using
       hlim.isCompact_insert_range_of_cocompact hγ.continuousOn.domRestrict
-  have hmaps := hγ.mapsTo_maximalIntegralCurve_Ici (contMDiff_neg_mgradient_one hf)
-    (by norm_num : (0 : ℝ) < 1) (fun t ht ↦ mem_insert_of_mem p (mem_image_of_mem γ ht))
+  have hγ' := hγ.mono Ioi_subset_Ici_self
+  have hmaps := hγ'.mapsTo_maximalIntegralCurve_of_Ioi
+    (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos (fun t ht ↦
+      mem_insert_of_mem p (mem_image_of_mem γ (mem_Ici.mpr (zero_le_one.trans ht))))
   exact mem_criticalPoints_of_mapClusterPt_maximalIntegralCurve_neg_mgradient hK
     (hmaps.mono_left inter_subset_right) hf
-    ((hγ.tendsto_maximalIntegralCurve_iff
-      (contMDiff_neg_mgradient_one hf) (by norm_num : (0 : ℝ) < 1)).2 hconv).mapClusterPt
+    ((hγ'.tendsto_maximalIntegralCurve_iff
+      (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos).2 hconv).mapClusterPt
 
 namespace TauCeti
 
@@ -108,8 +112,9 @@ theorem IsMorse.exists_tendsto_of_isMIntegralCurveOn_neg_mgradient_of_isProperMa
     ∃ p ∈ criticalPoints I f, Tendsto γ atTop (𝓝 p) := by
   have hf2 : ContMDiff I 𝓘(ℝ) 2 f := hf.contMDiff.of_le (by norm_num)
   obtain ⟨p, hp, hlim⟩ := hf.exists_tendsto_maximalIntegralCurve_neg_mgradient hp hbdd (γ 1)
-  exact ⟨p, hp, (hγ.tendsto_maximalIntegralCurve_iff
-    (contMDiff_neg_mgradient_one hf2) (by norm_num : (0 : ℝ) < 1)).1 hlim⟩
+  have hγ' := hγ.mono Ioi_subset_Ici_self
+  exact ⟨p, hp, (hγ'.tendsto_maximalIntegralCurve_iff
+    (fun _ _ ↦ hf2.contMDiffAt.neg_mgradient_one) one_pos).1 hlim⟩
 
 end TauCeti
 
@@ -130,10 +135,11 @@ private theorem eventually_riemannianEDist_neg_mgradient
     (hp : IsManifoldNondegenerateCriticalPoint I f p) (hconv : Tendsto γ atTop (𝓝 p)) :
     ∃ c > 0, ∃ C > 0, ∀ᶠ t in atTop,
       Manifold.riemannianEDist I (γ t) p ≤ ENNReal.ofReal (C * Real.exp (-(c * t))) := by
-  have heq := hγ.eqOn_maximalIntegralCurve_Ici
-    (contMDiff_neg_mgradient_one hf) (b := 1) (by norm_num)
-  have hlim := (hγ.tendsto_maximalIntegralCurve_iff
-    (contMDiff_neg_mgradient_one hf) (by norm_num : (0 : ℝ) < 1)).2 hconv
+  have hγ' := hγ.mono Ioi_subset_Ici_self
+  have heq := hγ'.eqOn_maximalIntegralCurve_Ici_zero
+    (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos
+  have hlim := (hγ'.tendsto_maximalIntegralCurve_iff
+    (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos).2 hconv
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   obtain ⟨c, hc, C, hC, hbound⟩ :=
@@ -145,7 +151,7 @@ private theorem eventually_riemannianEDist_neg_mgradient
   simp only [id_eq] at ht
   have hpoint : maximalIntegralCurve (-mgradient I f) (γ 1) (t - 1) = γ t := by
     simpa only [comp_apply, sub_add_cancel] using
-      heq (x := t - 1) (by simp only [mem_Ioi]; linarith)
+      heq (x := t - 1) (sub_nonneg.mpr ht1)
   rwa [← sub_eq_add_neg, hpoint, exp_neg_mul_sub, mul_one, ← mul_assoc] at ht
 
 /-- A prescribed forward negative-gradient curve converging to a nondegenerate critical point

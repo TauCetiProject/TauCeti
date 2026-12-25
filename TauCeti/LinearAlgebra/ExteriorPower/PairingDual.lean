@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.RingTheory.Finiteness.Projective
+public import TauCeti.LinearAlgebra.ExteriorPower.Localization
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Logic.Function.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Squares
@@ -31,6 +32,10 @@ naturality the pairing of `M` is then a retract of the pairing of `F`, which is 
 In top degree `n = r` for a module of constant rank `r` this is the identification
 `det (M^*) ≃ (det M)^*` of the determinant of the dual with the dual of the determinant.
 
+If `f : M → N` exhibits `N` as an extension of scalars to an `R`-algebra `S`, linear maps
+`⋀ⁿ M → S` over `R` are forms on `⋀ⁿ N` over `S`, so for `N` finite projective they are identified
+with `⋀ⁿ (N^*)` (`IsBaseChange.exteriorPowerDualEquiv`).
+
 Without finiteness, for any projective `M` and any module `P`, the pairings with wedges
 `f₁ ∧ ⋯ ∧ fₙ` of linear forms on `M` still detect zero in `P ⊗ ⋀ⁿ M`
 (`exteriorPower.tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti`). The proof passes
@@ -44,6 +49,8 @@ wedges of basis vectors are such pairings.
 * `exteriorPower.bijective_pairingDual_of_projective`: the pairing is bijective for finite
   projective modules.
 * `exteriorPower.pairingDualEquiv`: the resulting isomorphism `⋀ⁿ (M^*) ≃ₗ[R] (⋀ⁿ M)^*`.
+* `IsBaseChange.exteriorPowerDualEquiv`: the isomorphism `⋀ⁿ (N^*) ≃ₗ[S] (⋀ⁿ M →ₗ[R] S)` for an
+  extension of scalars `N` of `M` to `S`.
 * `exteriorPower.toDualAlternatingEquiv`: two-forms are equivalent to alternating forms on the
   dual of a finite projective module.
 * `exteriorPower.pairingDual_zero`, `exteriorPower.pairingDual_one`: the pairing in degrees zero
@@ -105,7 +112,7 @@ theorem isAlt_toDualBilin (ω : ⋀[R]^2 M) : (toDualBilin ω).IsAlt :=
 /-- `toDualBilin ω` is skew-symmetric. -/
 theorem toDualBilin_swap (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
     toDualBilin ω ψ φ = -toDualBilin ω φ ψ :=
-  ((isAlt_toDualBilin ω).neg φ ψ).symm
+  ((isAlt_toDualBilin ω).neg_eq φ ψ).symm
 
 /-- Naturality of `toDualBilin` under `exteriorPower.map 2 f`. -/
 theorem toDualBilin_map (f : M →ₗ[R] N) (ω : ⋀[R]^2 M) :
@@ -236,3 +243,30 @@ theorem subsingleton_linearMap_of_span_eq_top_of_card_lt {P : Type*} [AddCommMon
   inferInstance
 
 end exteriorPower
+
+namespace IsBaseChange
+
+variable {R S M N : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N] [Module.Finite S N]
+  [Module.Projective S N] {f : M →ₗ[R] N}
+
+/-- If `f : M → N` exhibits the finite projective `S`-module `N` as an extension of scalars of the
+`R`-module `M`, then `Hom_R(⋀ⁿ M, S)` is `⋀ⁿ (N^*)`: a wedge of functionals on `N` acts by the
+determinant pairing after extending scalars. -/
+def exteriorPowerDualEquiv (h : IsBaseChange S f) (n : ℕ) :
+    ⋀[S]^n (Dual S N) ≃ₗ[S] (⋀[R]^n M →ₗ[R] S) :=
+  exteriorPower.pairingDualEquiv S N n ≪≫ₗ (h.exteriorPowerEquiv n).dualMap ≪≫ₗ
+    (LinearMap.liftBaseChangeEquiv S).symm
+
+/-- `IsBaseChange.exteriorPowerDualEquiv` pairs `φ₁ ∧ ⋯ ∧ φₙ` with `v₁ ∧ ⋯ ∧ vₙ` to
+`det (φⱼ (f vᵢ))`. -/
+@[simp]
+theorem exteriorPowerDualEquiv_ιMulti_ιMulti (h : IsBaseChange S f) {n : ℕ}
+    (φ : Fin n → Dual S N) (v : Fin n → M) :
+    h.exteriorPowerDualEquiv n (exteriorPower.ιMulti S n φ) (exteriorPower.ιMulti R n v) =
+      (Matrix.of fun i j ↦ φ j (f (v i))).det := by
+  rw [exteriorPowerDualEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearMap.liftBaseChangeEquiv_symm_apply, LinearEquiv.dualMap_apply,
+    exteriorPowerEquiv_tmul_ιMulti, one_smul, exteriorPower.pairingDualEquiv_ιMulti_ιMulti]
+
+end IsBaseChange

@@ -21,6 +21,8 @@ public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.LocallyFinite
 
 import Mathlib.GroupTheory.GroupAction.Blocks
+import Mathlib.Topology.Connected.Clopen
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.Topology.Clopen
 import TauCeti.Topology.Compactness.Compact
 
@@ -60,6 +62,8 @@ group, with any topology for which the orbit maps are continuous, to be discrete
 * `Continuous.properlyDiscontinuousSMul`: proper discontinuity pulls back along a continuous
   equivariant map; in particular (`SMulMemClass.properlyDiscontinuousSMul`) it is inherited by
   every invariant subset.
+* `SMulMemClass.properlyDiscontinuousSMul_iff`: proper discontinuity on an invariant subset, in
+  terms of the compact sets of the ambient space contained in it.
 * `Function.Injective.properlyDiscontinuousSMul`: proper discontinuity pulls back along an
   injective map of acting types that is compatible with the actions.
 * `MulActionHom.properlyDiscontinuousSMul`: both at once, proper discontinuity pulls back along a
@@ -82,6 +86,8 @@ group, with any topology for which the orbit maps are continuous, to be discrete
   so does the closure of the orbit of `y`.
 * `TauCeti.isClosed_orbit_of_isLocallyClosed_of_forall_mem_closure`: a locally closed orbit is
   closed if its point lies in the closure of the orbit of each point of its closure.
+* `IsClosed.stabilizer` shows that a closed set has a closed stabilizer if inversion
+  and all orbit maps are continuous.
 * `TauCeti.isClosed_stabilizer`: the stabilizer of a point with continuous orbit map in a `T₁`
   space is closed.
 * `TauCeti.isClosed_orbit_of_forall_isOpen_orbit`: if every orbit of a group action is open,
@@ -96,6 +102,9 @@ group, with any topology for which the orbit maps are continuous, to be discrete
   the additive form `TauCeti.specializes_iff_addOrbit_subset_closure_addOrbit`.
 * `TauCeti.finite_stabilizer_of_properlyDiscontinuousSMul`: a properly discontinuous action has
   finite point stabilisers, as an instance rather than as `Set.Finite` of the carrier.
+* `ProperlyDiscontinuousSMul.finite_setOf_smul_mem`: only finitely many scalars of a properly
+  discontinuous action move a given point into a given compact set; if they all do, there are only
+  finitely many scalars (`ProperlyDiscontinuousSMul.finite_of_forall_smul_mem`).
 * `TauCeti.countable_of_properlyDiscontinuousSMul`: a properly discontinuous scalar family on a
   nonempty σ-compact space is countable.
 * `TauCeti.locallyFinite_smul_of_isCompact`: under a properly discontinuous action on a weakly
@@ -115,6 +124,17 @@ namespace TauCeti
 
 open Topology
 open scoped Pointwise
+
+/-- The stabilizer of a closed set is closed if all orbit maps and inversion are continuous. -/
+theorem _root_.IsClosed.stabilizer {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace G] [ContinuousInv G] [TopologicalSpace X] {s : Set X} (hs : IsClosed s)
+    (hc : ∀ x ∈ s, Continuous fun g : G ↦ g • x) :
+    IsClosed (MulAction.stabilizer G s : Set G) := by
+  have h : IsClosed {g : G | Set.MapsTo (g • ·) s s} :=
+    hs.setOfPred_mapsTo hc
+  convert h.inter (h.preimage continuous_inv) using 1
+  ext g
+  exact TauCeti.mem_stabilizer_set_iff_mapsTo
 
 /-- A map equal to the action of a fixed scalar is continuous. -/
 theorem continuous_of_eq_smul {G M : Type*} [TopologicalSpace M] [SMul G M]
@@ -457,6 +477,30 @@ instance SMulMemClass.properlyDiscontinuousSMul {G X S : Type*} [TopologicalSpac
     ProperlyDiscontinuousSMul G s :=
   continuous_subtypeVal.properlyDiscontinuousSMul fun _ _ ↦ rfl
 
+/-- An action is properly discontinuous on an invariant subset `s` exactly when, for all compact
+sets `K` and `L` of the ambient space contained in `s`, only finitely many scalars move `K` to
+meet `L`. -/
+@[to_additive
+/-- An additive action is properly discontinuous on an invariant subset `s` exactly when, for all
+compact sets `K` and `L` of the ambient space contained in `s`, only finitely many elements of the
+acting type move `K` to meet `L`. -/]
+theorem SMulMemClass.properlyDiscontinuousSMul_iff {G X S : Type*} [TopologicalSpace X] [SMul G X]
+    [SetLike S X] [SMulMemClass S G X] (s : S) :
+    ProperlyDiscontinuousSMul G s ↔ ∀ K L : Set X, IsCompact K → IsCompact L →
+      K ⊆ s → L ⊆ s → {g : G | ((g • ·) '' K ∩ L).Nonempty}.Finite := by
+  constructor
+  · intro h K L hK hL hKs hLs
+    have key {A : Set X} (hA : IsCompact A) (hAs : A ⊆ s) : IsCompact ((↑) ⁻¹' A : Set s) :=
+      Topology.IsInducing.subtypeVal.isCompact_preimage' hA fun x hx ↦ ⟨⟨x, hAs hx⟩, rfl⟩
+    refine (h.finite_disjoint_inter_image (key hK hKs) (key hL hLs)).subset ?_
+    rintro g ⟨_, ⟨x, hx, rfl⟩, hgx⟩
+    exact ⟨g • ⟨x, hKs hx⟩, ⟨⟨x, hKs hx⟩, hx, rfl⟩, by rwa [Set.mem_preimage, SetLike.val_smul]⟩
+  · refine fun h ↦ ⟨fun {K L} hK hL ↦ ?_⟩
+    refine (h _ _ (hK.image continuous_subtypeVal) (hL.image continuous_subtypeVal)
+      (Subtype.coe_image_subset _ K) (Subtype.coe_image_subset _ L)).subset ?_
+    rintro g ⟨_, ⟨x, hx, rfl⟩, hgx⟩
+    exact ⟨g • (x : X), ⟨x, ⟨x, hx, rfl⟩, rfl⟩, ⟨g • x, hgx, SetLike.val_smul s g x⟩⟩
+
 namespace TauCeti
 
 open scoped Pointwise in
@@ -500,10 +544,31 @@ instance finite_stabilizer_of_properlyDiscontinuousSMul {G T : Type*} [Group G]
     Finite (MulAction.stabilizer G x) :=
   (ProperlyDiscontinuousSMul.finite_stabilizer x).to_subtype
 
+/-- Under a properly discontinuous action, only finitely many scalars move a given point into a
+given compact set. -/
+@[to_additive
+/-- Under a properly discontinuous additive action, only finitely many elements of the acting type
+move a given point into a given compact set. -/]
+theorem _root_.ProperlyDiscontinuousSMul.finite_setOf_smul_mem {Γ T : Type*} [TopologicalSpace T]
+    [SMul Γ T] [ProperlyDiscontinuousSMul Γ T] {K : Set T} (hK : IsCompact K) (x : T) :
+    {γ : Γ | γ • x ∈ K}.Finite :=
+  (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (isCompact_singleton (x := x)) hK).subset
+    fun γ hγ ↦ ⟨γ • x, Set.mem_image_of_mem _ (Set.mem_singleton x), hγ⟩
+
+/-- A type acting properly discontinuously is finite if some orbit stays in a compact set. -/
+@[to_additive
+/-- A type with a properly discontinuous additive action is finite if some orbit stays in a compact
+set. -/]
+theorem _root_.ProperlyDiscontinuousSMul.finite_of_forall_smul_mem {Γ T : Type*}
+    [TopologicalSpace T] [SMul Γ T] [ProperlyDiscontinuousSMul Γ T] {K : Set T} (hK : IsCompact K)
+    {x : T} (hx : ∀ γ : Γ, γ • x ∈ K) : Finite Γ :=
+  Set.finite_univ_iff.1 <|
+    (ProperlyDiscontinuousSMul.finite_setOf_smul_mem hK x).subset fun γ _ ↦ hx γ
+
 open Set in
 /-- **A properly discontinuous scalar family on a nonempty σ-compact space is countable.**
 Each element carries a chosen point `x₀` into one of countably many compact sets `Kₙ`, and only
-finitely many elements move `{x₀}` into a given `Kₙ`. -/
+finitely many elements move `x₀` into a given `Kₙ`. -/
 @[to_additive
 /-- **A properly discontinuous additive scalar family on a nonempty σ-compact space is
 countable.** -/]
@@ -512,10 +577,10 @@ theorem countable_of_properlyDiscontinuousSMul (G : Type*) {T : Type*} [Topologi
     [Nonempty T] : Countable G := by
   obtain ⟨x₀⟩ := ‹Nonempty T›
   refine countable_univ_iff.mp <| (countable_iUnion fun n ↦
-    (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := G) (isCompact_singleton (x := x₀))
-      (isCompact_compactCovering T n)).countable).mono fun g _ ↦ ?_
+    (ProperlyDiscontinuousSMul.finite_setOf_smul_mem (Γ := G)
+      (isCompact_compactCovering T n) x₀).countable).mono fun g _ ↦ ?_
   obtain ⟨n, hn⟩ := mem_iUnion.mp (iUnion_compactCovering T ▸ mem_univ (g • x₀))
-  exact mem_iUnion.mpr ⟨n, g • x₀, ⟨x₀, mem_singleton x₀, rfl⟩, hn⟩
+  exact mem_iUnion.mpr ⟨n, hn⟩
 
 section LocallyFinite
 

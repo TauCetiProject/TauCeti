@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.CompactDis
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
 import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 
 /-!
 # Continuous cohomology of a compact group is torsion in positive degrees
@@ -58,6 +59,8 @@ Torsion in positive degree keeps the long exact sequence of a short exact sequen
   `TauCeti.ContCohomology.DiscreteShortExact.primaryComponent_right_eq_bot`: the long exact sequence
   of a short exact sequence of discrete modules over a compact group is exact on `p`-primary
   components in positive degrees.
+* `TauCeti.ContCohomology.isAddTorsion_H2`: the explicit `H²(G, B)` is torsion for every discrete
+  module `B` over a compact group `G`.
 
 ## References
 
@@ -274,3 +277,21 @@ theorem primaryComponent_right_eq_bot (S : DiscreteShortExact G A B C) {n : ℕ}
   rw [← hb'x, hb', _root_.map_zero]
 
 end TauCeti.ContCohomology.DiscreteShortExact
+
+/-! ### The explicit model in degree two -/
+
+namespace TauCeti.ContCohomology
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  {B : Type u} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+  [DistribMulAction G B] [ContinuousSMul G B]
+
+variable (G B) in
+/-- **`H²(G, B)` is torsion** for a compact group `G` and a discrete module `B`, in the explicit
+model. The module `B` need not be torsion. -/
+theorem isAddTorsion_H2 : IsAddTorsion (H2 G B) := fun _ ↦
+  ((explicitH2AddEquivContinuousCohomology G B).injective.isOfFinAddOrder_iff
+    (f := (explicitH2AddEquivContinuousCohomology G B).toAddMonoidHom)).1
+      (ContinuousCohomology.isAddTorsion_continuousCohomology 1 _)
+
+end TauCeti.ContCohomology

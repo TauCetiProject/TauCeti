@@ -915,10 +915,17 @@ theorem restrictedExpandComponentDual_mul {c r : σ → ℝ} [∀ i, Fact (0 < r
 theorem norm_restrictedExpandComponentDual_le {c r : σ → ℝ}
     [∀ i, Fact (0 < c i)] [∀ i, Fact (0 < r i)]
     {q : ℕ} (hq : q ≠ 0) (hr : ∀ i, r i ^ q = c i) {E : Submodule K K'} (ν : σ →₀ ℕ)
-    (f : E →ₗ[K] K) {C : ℝ} (hC : 0 ≤ C) (hf : ∀ v : E, ‖f v‖ ≤ C * ‖v‖)
+    (f : E →ₗ[K] K) {C : ℝ} (hf : ∀ v : E, ‖f v‖ ≤ C * ‖v‖)
     (u : restrictedCoeffSubmodule r E) :
     ‖restrictedExpandComponentDual hq hr E ν f hf u‖ ≤
       (C / ν.prod (r · ^ ·)) * ‖u‖ := by
+  obtain hC | hC := lt_or_ge C 0
+  · -- a negative bound forces `E = 0`, hence `u = 0`
+    have hE (v : E) : v = 0 := norm_le_zero_iff.mp <|
+      nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (hf v)) hC
+    have hu : u = 0 := Subtype.ext <| Subtype.ext <| MvPowerSeries.ext fun β ↦ by
+      simpa using congrArg Subtype.val (hE ⟨_, mem_restrictedCoeffSubmodule.mp u.property β⟩)
+    simp [hu]
   calc ‖restrictedExpandComponentDual hq hr E ν f hf u‖
       ≤ C * ‖restrictedExpandComponent hq hr ν u.val‖ := by
         refine norm_le_mul_of_norm_coeff_le fun α ↦ ?_
@@ -938,7 +945,7 @@ theorem exists_linearMap_restrictedCoeffSubmodule_ne_zero {c r : σ → ℝ}
     [∀ i, Fact (0 < c i)] [∀ i, Fact (0 < r i)]
     {q : ℕ} (hq : q ≠ 0) (hr : ∀ i, r i ^ q = c i) {E : Submodule K K'}
     (hsep : ∀ {x : E}, x ≠ 0 → ∃ (f : E →ₗ[K] K) (C : ℝ),
-      0 ≤ C ∧ (∀ v : E, ‖f v‖ ≤ C * ‖v‖) ∧ f x ≠ 0)
+      (∀ v : E, ‖f v‖ ≤ C * ‖v‖) ∧ f x ≠ 0)
     (u₀ : restrictedCoeffSubmodule r E) (hu₀_ne : u₀ ≠ 0) :
     ∃ (π : restrictedCoeffSubmodule r E →ₗ[K] IsRestricted.subring (R := K) c) (C_π : ℝ),
       0 ≤ C_π ∧
@@ -960,11 +967,13 @@ theorem exists_linearMap_restrictedCoeffSubmodule_ne_zero {c r : σ → ℝ}
       mem_restrictedCoeffSubmodule.mp u₀.property _⟩ : E) ≠ 0 := by
     rw [ne_eq, Submodule.mk_eq_zero, ← coeff_restrictedExpandComponent hq hr ν μ u₀.val]
     exact hμ_ne
-  obtain ⟨f, C, hC, hf, hf_ne⟩ := hsep hx_ne
+  obtain ⟨f, C, hf, hf_ne⟩ := hsep hx_ne
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hf _))
+    (norm_pos_iff.mpr hx_ne)
   refine ⟨restrictedExpandComponentDual hq hr E ν f hf, C / ν.prod (r · ^ ·),
     div_nonneg hC (prod_pow_pos ν).le,
     restrictedExpandComponentDual_mul hq hr hν f hf,
-    norm_restrictedExpandComponentDual_le hq hr ν f hC hf, fun h0 ↦ hf_ne ?_⟩
+    norm_restrictedExpandComponentDual_le hq hr ν f hf, fun h0 ↦ hf_ne ?_⟩
   have hcoeff := congrArg (fun t : IsRestricted.subring (R := K) c ↦
     coeff μ (t : _root_.MvPowerSeries σ K)) h0
   simpa only [coeff_restrictedExpandComponentDual, ZeroMemClass.coe_zero, map_zero] using hcoeff

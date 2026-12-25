@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 public import TauCeti.CategoryTheory.Sites.QuotientSheaf
 
 /-!
@@ -22,10 +22,12 @@ pre-relation on a subcanonical site, whose API applies to it directly: the proje
 when `(t, s)` is an equivalence relation (`TauCeti.CategoryTheory.quotientSheaf.kernelPair`;
 Stacks, Lemma 39.20.4 (045Y), together with the injectivity of `R ⟶ U × U`).
 
-Mathlib's type-valued sheafification for the big fppf site of `Scheme.{u}` produces sheaves of
-`Type (u + 1)`, since the site is a large category. The quotient sheaf is therefore a sheaf of
-`Type (u + 1)`, and the representable sheaves are the universe-lifted ones
-`Scheme.fppfTopology.uliftYoneda`.
+The big fppf site of `Scheme.{u}` has cofinal `u`-small covers, so presheaves of `Type u` on it have
+a sheafification although the site is a large category, and the quotient sheaf is a sheaf of
+`Type u`. The representable sheaves appear as `Scheme.fppfTopology.uliftYoneda.{0}`, which is
+isomorphic to `Scheme.fppfTopology.yoneda` by
+`CategoryTheory.GrothendieckTopology.uliftYonedaIsoYoneda`. The underlying presheaf of `U/R`, with
+its projection from `yoneda.obj U`, is `TauCeti.AlgebraicGeometry.Spaces.quotientSpace s t`.
 
 ## Main definitions
 
@@ -52,9 +54,9 @@ variable {R U : Scheme.{u}} (s t : R ⟶ U)
 
 /-- The quotient sheaf `U/R` of a pre-relation `s t : R ⟶ U` of schemes: the fppf sheafification
 of the presheaf quotient `T ↦ U(T)/R(T)` (Stacks, Definition 39.20.1 (02VG)), the instance
-`J := Scheme.fppfTopology` of `TauCeti.CategoryTheory.quotientSheaf`. It is a sheaf of
-`Type (u + 1)`, where Mathlib's sheafification for the big fppf site lands. -/
-noncomputable abbrev quotientSheaf : Sheaf Scheme.fppfTopology.{u} (Type (u + 1)) :=
-  TauCeti.CategoryTheory.quotientSheaf.{u + 1} Scheme.fppfTopology s t
+`J := Scheme.fppfTopology` of `TauCeti.CategoryTheory.quotientSheaf`. It is a sheaf of `Type u`,
+since the big fppf site has cofinal `u`-small covers. -/
+noncomputable abbrev quotientSheaf : Sheaf Scheme.fppfTopology.{u} (Type u) :=
+  TauCeti.CategoryTheory.quotientSheaf.{0} Scheme.fppfTopology s t
 
 end TauCeti.AlgebraicGeometry.Spaces

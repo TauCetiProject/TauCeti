@@ -189,6 +189,12 @@ theorem outerDistortion_le_iff {C : ℝ≥0∞} (hf : IsSobolevMap I J n f)
       (oM.orientationAt x).outerDistortion (oN.orientationAt (f x)) (Df x).toLinearMap ≤ C :=
   weakMFDerivDistortion_le_iff hf hDf
 
+/-- Reversing the orientations of both manifolds does not change the outer distortion. -/
+@[simp]
+theorem outerDistortion_neg_neg :
+    (-oM).outerDistortion (-oN) f = oM.outerDistortion oN f := by
+  simp only [outerDistortion, orientationAt_neg, _root_.Orientation.outerDistortion_neg_neg]
+
 @[simp]
 theorem outerDistortion_const (c : N) : oM.outerDistortion oN (fun _ ↦ c) = 1 := by
   apply le_antisymm _ one_le_outerDistortion

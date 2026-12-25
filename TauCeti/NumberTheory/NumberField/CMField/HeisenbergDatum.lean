@@ -62,6 +62,8 @@ is the datum `ψ_f (½ j α (conj α) · y* x)` on `𝔸_f^n`.
   the skew-adjoint adeles (see `TauCeti.NumberTheory.NumberField.CMField.AddChar`).
 * `TauCeti.isLocallyConstant_finiteHeisenbergDatum`: the finite datum is jointly locally constant.
 * `TauCeti.finiteHeisenbergDatum_smul_smul`: the finite datum in finite coordinates.
+* `TauCeti.adelicSplitEquiv_adelicUncurry`: joining adelic `n′ × n₁` and `n′ × n₂` matrices along
+  `e : n₁ ⊕ n₂ ≃ n` gives the matrix with their columns side by side, reindexed along `e`.
 * `TauCeti.adelicHeisenbergDatum_adelicSplitEquiv`: if `e` carries the signs `s` to `s₁` followed
   by `s₂`, the adelic datum of `s` along the splitting is the product of those of `s₁` and `s₂`.
 * `TauCeti.adelicHeisenbergDatum_adelicMulVec_eq_one`,
@@ -230,6 +232,20 @@ theorem adelicSplitEquiv_symm_apply (x : (n → InfiniteAdeleRing E) × (n → �
     (adelicSplitEquiv E e).symm x =
       ((x.1 ∘ e ∘ Sum.inl, x.2 ∘ e ∘ Sum.inl), (x.1 ∘ e ∘ Sum.inr, x.2 ∘ e ∘ Sum.inr)) :=
   (rfl)
+
+/-- Joining adelic `n′ × n₁` and `n′ × n₂` matrices, read as vectors, along
+`(n′ × n₁) ⊕ (n′ × n₂) ≃ n′ × (n₁ ⊕ n₂) ≃ n′ × n` for `e : n₁ ⊕ n₂ ≃ n` gives the vector of the
+matrix with their columns side by side, reindexed along `e`. -/
+theorem adelicSplitEquiv_adelicUncurry {n' : Type*}
+    (A : Matrix n' n₁ (InfiniteAdeleRing E) × Matrix n' n₁ 𝔸ᶠ[E])
+    (C : Matrix n' n₂ (InfiniteAdeleRing E) × Matrix n' n₂ 𝔸ᶠ[E]) :
+    adelicSplitEquiv E ((Equiv.prodSumDistrib n' n₁ n₂).symm.trans
+        ((Equiv.refl n').prodCongr e))
+        (adelicUncurry E n' n₁ A, adelicUncurry E n' n₂ C) =
+      adelicUncurry E n' n ((fromCols A.1 C.1).submatrix id e.symm,
+        (fromCols A.2 C.2).submatrix id e.symm) := by
+  ext q <;> obtain ⟨i, j⟩ := q <;> obtain ⟨j | j, rfl⟩ := e.surjective j <;>
+    simp [adelicUncurry_apply, Matrix.vec]
 
 end Equiv
 

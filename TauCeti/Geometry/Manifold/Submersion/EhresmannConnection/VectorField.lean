@@ -278,8 +278,7 @@ at `x`. -/
 theorem mdifferentiableAt_horizontalLiftField {x : P} {X : Π b : B, TangentSpace J b}
     (hf : ContMDiffAt I J 2 f x) (hn : 1 ≤ n) (hX : MDiffAt (T% X) (f x)) :
     MDiffAt (T% (hD.horizontalLiftField X)) x := by
-  have := hD.finiteDimensional x
-  have : FiniteDimensional 𝕜 F := (hD.horizontalLift x).symm.finiteDimensional
+  have := hD.finiteDimensional_model x
   have : IsManifold J 1 B := .of_le (by norm_num : (1 : ℕ∞ω) ≤ 2)
   have : IsManifold J (1 + 1) B := by rw [one_add_one_eq_two]; infer_instance
   have : ContMDiffVectorBundle 1 F (TangentSpace J : B → Type _) J :=

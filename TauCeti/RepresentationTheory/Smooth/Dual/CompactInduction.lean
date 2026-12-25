@@ -27,7 +27,7 @@ invertible. The smooth dual of `c-Ind_H^G σ` is `Ind_H^G (σ^∨ ⊗ δ_H / δ_
 ## Main results
 
 * `Representation.smoothDualCompactInductionEquiv_apply`: the function attached to a functional.
-* `Representation.symm_smoothDualCompactInductionEquiv_apply`: the pairing as a sum over the double
+* `Representation.smoothDualCompactInductionEquiv_symm_apply`: the pairing as a sum over the double
   cosets `H \ G / K`.
 * `Representation.smoothDualCompactInductionEquiv_smoothDualMap`: naturality in `σ`.
 
@@ -581,7 +581,7 @@ and a smooth representation `σ` of `H`, the smooth dual of `c-Ind_H^G σ` is th
 of `σ^∨ ⊗ (δ_H / δ_G)`. If `G` is unimodular, the twist is the modular character `δ_H`
 (`TauCeti.HaarMeasureWithValues.relativeModulus_eq_inv`). Its values are computed by
 `smoothDualCompactInductionEquiv_apply`, and the associated pairing by
-`symm_smoothDualCompactInductionEquiv_apply`. -/
+`smoothDualCompactInductionEquiv_symm_apply`. -/
 noncomputable def smoothDualCompactInductionEquiv :
     σ.compactInduction.toRepresentation.smoothDual.Equiv
       ((charTwist (relativeModulus A hU₀ hA hH) σ.smoothDual).coind
@@ -619,7 +619,7 @@ attached to `φ` takes
 at `f` the value `∑_q μ_G(c q K (c q)⁻¹) μ_H(W q)⁻¹ φ(c q)(f(c q))`, for the Haar measures of `G`
 and `H` normalised on `U₀` and `U₀ ∩ H`. This is the finite form of an
 integral over `H \ G`; the invariant functional on `c-Ind_H^G δ_H` itself is not defined here. -/
-theorem symm_smoothDualCompactInductionEquiv_apply {K : OpenSubgroup G}
+theorem smoothDualCompactInductionEquiv_symm_apply {K : OpenSubgroup G}
     (hK : IsCompact (K : Set G)) (hKA : HasUnitProOrder A K)
     {c : DoubleCoset.Quotient (H : Set G) (K : Subgroup G) → G}
     (hc : ∀ q, DoubleCoset.mk H (K : Subgroup G) (c q) = q)

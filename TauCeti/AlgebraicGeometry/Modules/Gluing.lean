@@ -62,6 +62,10 @@ glued module along `g` is the limit of the pushforwards `(ιⱼ ≫ g)_* Mⱼ`
 * `TauCeti.ModulesGlueData.pushforwardπ`, `TauCeti.ModulesGlueData.liftPushforward`: the
   projections from the pushforward of the glued module along `g : colimit F ⟶ Y`, and the morphism
   into it induced by a compatible family.
+* `TauCeti.ModulesGlueData.PushforwardCompatible`, `TauCeti.ModulesGlueData.mapPushforward`: for
+  gluing data `D'` and `D` on diagrams `F'` and `F` and `h : colimit F' ⟶ colimit F`, compatibility
+  of morphisms `h_* (ι'ⱼ)_* M'ⱼ ⟶ (ιⱼ)_* Mⱼ` with the transition morphisms, and the morphism
+  `h_* D'.glued ⟶ D.glued` induced by a compatible family.
 
 ## Main results
 
@@ -854,6 +858,51 @@ theorem bijective_pushforwardπ_app
     {j : J} {W : Y.Opens} (hW : g ⁻¹ᵁ W ≤ (colimit.ι F j).opensRange) :
     Function.Bijective ((D.pushforwardπ g j).app W) :=
   D.bijective_π_app hD hW
+
+variable {F' : J ⥤ Scheme.{u}} [∀ {i j} (f : i ⟶ j), IsOpenImmersion (F'.map f)]
+  [(F' ⋙ Scheme.forget).IsLocallyDirected]
+
+-- Compatibility is a structure rather than an equation repeated in each statement. The kernel then
+-- compares two compatibility statements through their data. In the equation itself the data occur
+-- under `Functor.map` and `≫`, which the kernel unfolds first, and for the gluing data of relative
+-- `Proj` this is expensive even if the two sides differ only in proofs of instance arguments.
+/-- Morphisms `h_* (ι'ⱼ)_* M'ⱼ ⟶ (ιⱼ)_* Mⱼ` between the modules of two gluing data, for
+`h : colimit F' ⟶ colimit F`, are **compatible** if they commute with the transition morphisms. -/
+structure PushforwardCompatible (D' : ModulesGlueData F') (D : ModulesGlueData F)
+    (h : colimit F' ⟶ colimit F)
+    (φ : ∀ j, (pushforward h).obj
+      ((pushforward (colimit.ι F' j)).obj (D'.obj j)) ⟶
+        (pushforward (colimit.ι F j)).obj (D.obj j)) : Prop where
+  /-- The morphisms commute with the transition morphisms. -/
+  comp_transition {i j : J} (f : i ⟶ j) :
+    φ j ≫ D.transition f = (pushforward h).map (D'.transition f) ≫ φ i
+
+variable {D' : ModulesGlueData F'} {D} {h : colimit F' ⟶ colimit F}
+  {φ : ∀ j, (pushforward h).obj
+    ((pushforward (colimit.ι F' j)).obj (D'.obj j)) ⟶
+      (pushforward (colimit.ι F j)).obj (D.obj j)}
+
+/-- The projections of the glued module of `D'` followed by compatible morphisms are compatible
+with the transition morphisms of `D`. -/
+theorem PushforwardCompatible.map_π_comp_comp_transition (hφ : PushforwardCompatible D' D h φ)
+    {i j : J} (f : i ⟶ j) :
+    ((pushforward h).map (D'.π j) ≫ φ j) ≫ D.transition f =
+      (pushforward h).map (D'.π i) ≫ φ i := by
+  rw [Category.assoc, hφ.comp_transition f, ← Category.assoc, ← Functor.map_comp, π_transition]
+
+/-- The morphism from the pushforward along `h : colimit F' ⟶ colimit F` of the glued module of `D'`
+to the glued module of `D` induced by compatible morphisms `h_* (ι'ⱼ)_* M'ⱼ ⟶ (ιⱼ)_* Mⱼ`. -/
+noncomputable def mapPushforward (hφ : PushforwardCompatible D' D h φ) :
+    (pushforward h).obj D'.glued ⟶ D.glued :=
+  D.lift (fun j ↦ (pushforward h).map (D'.π j) ≫ φ j)
+    hφ.map_π_comp_comp_transition
+
+/-- The morphism of glued modules induced by compatible morphisms, followed by the projection to
+`(ιⱼ)_* Mⱼ`, is the projection of the source followed by the morphism at `j`. -/
+@[reassoc (attr := simp)]
+theorem mapPushforward_π (hφ : PushforwardCompatible D' D h φ) (j : J) :
+    mapPushforward hφ ≫ D.π j = (pushforward h).map (D'.π j) ≫ φ j :=
+  D.lift_π _ hφ.map_π_comp_comp_transition j
 
 end Pushforward
 

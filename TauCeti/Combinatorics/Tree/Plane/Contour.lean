@@ -10,6 +10,7 @@ import Mathlib.Algebra.BigOperators.Ring.List
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Algebra.Ring.Nat
+import Mathlib.Data.List.SplitBy
 import TauCeti.Data.List.AppendCons
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Data.List.Chain
@@ -29,7 +30,9 @@ The main results give the defining equations, the two zero endpoints and unit st
 the maximum contour height with `PlaneTree.height`. Read with `List.getD` and the default `0`, two
 successive heights differ by at most one, also past the end
 (`PlaneTree.abs_contour_getD_succ_sub_le_one`). The contour determines an unlabelled plane tree
-(`PlaneTree.contour_injective`). This file contains only the discrete sequence,
+(`PlaneTree.contour_injective`). A forest contour splits into the contours of its trees at the
+steps from `0` to `0` (`PlaneForest.splitBy_contour`), so it determines an unlabelled plane forest
+(`PlaneForest.contour_injective`). This file contains only the discrete sequence,
 not interpolation, address-valued walks, first visits, mirrors or the Dyck bijection.
 
 ## References
@@ -67,6 +70,10 @@ def contour : PlaneTree α → List ℕ
 @[simp] theorem head?_contour (t : PlaneTree α) : t.contour.head? = some 0 := by
   cases t
   simp
+
+/-- The contour has at least the visit of the root. -/
+@[simp] theorem contour_ne_nil (t : PlaneTree α) : t.contour ≠ [] := fun h ↦ by
+  simpa [h] using t.head?_contour
 
 private theorem zero_cons_contour_block (depths rest : List ℕ) :
     0 :: ((depths.map Nat.succ ++ [0]) ++ rest) = (0 :: depths.map Nat.succ) ++ 0 :: rest := by
@@ -251,6 +258,29 @@ theorem contour_eq_flatMap (f : PlaneForest α) :
 @[simp] theorem contour_append (f g : PlaneForest α) :
     contour (f ++ g) = contour f ++ contour g := by
   simp only [contour_eq_flatMap, List.flatMap_append]
+
+/-- **A forest contour splits into the contours of its trees at the steps from `0` to `0`**: these
+are its only steps between equal heights, since the contour of a tree moves by one at each step. -/
+theorem splitBy_contour (f : PlaneForest α) :
+    f.contour.splitBy (· != ·) = f.map PlaneTree.contour := by
+  rw [contour_eq_flatMap, List.flatMap_def]
+  refine List.splitBy_flatten ?_ ?_ ?_
+  · simp
+  · simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+    exact fun t _ ↦ t.isChain_contour.imp fun a b hab ↦ by simp only [bne_iff_ne]; omega
+  · have hhead (t : PlaneTree α) : t.contour.head t.contour_ne_nil = 0 :=
+      List.head_of_mem_head? t.head?_contour
+    have hlast (t : PlaneTree α) : t.contour.getLast t.contour_ne_nil = 0 :=
+      List.getLast_of_mem_getLast? t.getLast?_contour
+    exact (List.isChain_map _).2 <| List.Pairwise.isChain <| List.pairwise_of_forall fun s t ↦
+      ⟨s.contour_ne_nil, t.contour_ne_nil, by rw [hlast, hhead, bne_self_eq_false]⟩
+
+/-- **The forest contour determines an unlabelled plane forest**, that is, a plane forest whose
+labels are in a type with at most one element. -/
+theorem contour_injective [Subsingleton α] :
+    Function.Injective (contour : PlaneForest α → List ℕ) := fun f g h ↦
+  List.map_injective_iff.2 PlaneTree.contour_injective <| by
+    rw [← splitBy_contour, ← splitBy_contour, h]
 
 end PlaneForest
 

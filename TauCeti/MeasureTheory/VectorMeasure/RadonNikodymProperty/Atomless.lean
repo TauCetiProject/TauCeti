@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
-import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
-import TauCeti.MeasureTheory.Measure.Atom
-import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
+import TauCeti.MeasureTheory.Measure.UnitIntervalMap.Separable
 
 /-!
 # The Radon–Nikodým property for atomless measures
@@ -23,15 +21,13 @@ interval `[0, 1]`. This file shows that it gives the Radon–Nikodým property w
 σ-finite measure with null singletons on such a space has no atoms.
 
 A σ-finite measure is equivalent to a finite one, `MeasureTheory.Measure.toFinite`, and equivalent
-σ-finite measures have the same Radon–Nikodým property. For a finite measure, every measurable set
-agrees up to a null set with the preimage of a Borel set under a measure-preserving map into the
-unit interval with a multiple of Lebesgue measure, so the property is transported along that map
-with `TauCeti.HasRNPWith.of_measurePreserving_of_ae_eq_preimage`. A countably generated measurable
-space is pulled back from the Cantor space `ℕ → Bool` along a single measurable map, and the image
-of a measure without atoms has no atoms there (`MeasureTheory.Measure.noAtoms_map_of_comap_eq`),
-so in particular its singletons are null. On the Cantor space, which is standard Borel, a
-probability measure with null singletons is isomorphic modulo null sets to the unit interval
-(`MeasureTheory.Measure.exists_mpModNull_equiv_unitInterval`).
+σ-finite measures have the same Radon–Nikodým property. If the measure is nonzero, its
+normalization is an atomless separable probability measure. It is sent to Lebesgue measure on
+the unit interval by a measure-preserving map whose measurable preimages exhaust the measurable
+sets modulo null sets
+(`MeasureTheory.Measure.exists_measurePreserving_unitInterval_forall_ae_eq_preimage`).
+The property is then transported along that map with
+`TauCeti.HasRNPWith.of_measurePreserving_of_ae_eq_preimage`.
 
 This is the main step in comparing the intrinsic Radon–Nikodým property with the Radon–Nikodým
 property with respect to arbitrary finite measures: a finite measure on a countably generated space
@@ -58,44 +54,21 @@ namespace TauCeti
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
-/-- A real normed space with the Radon–Nikodým property has the Radon–Nikodým property with respect
-to every finite measure with null singletons on a standard Borel space. -/
-private theorem HasRNP.hasRNPWith_of_nullSingletonClass {T : Type*} [MeasurableSpace T]
-    [StandardBorelSpace T] {ν : Measure T} [IsFiniteMeasure ν] [NullSingletonClass ν]
-    (h : HasRNP X) : HasRNPWith X ν := by
-  have hI := hasRNP_iff_volume_unitInterval.1 h
-  rcases eq_zero_or_neZero ν with rfl | hν
-  · exact hasRNPWith_zero
-  -- Normalize `ν` to a probability measure, which is isomorphic to the unit interval.
-  have hc₀ : (ν univ)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (measure_ne_top ν univ)
-  obtain ⟨φ, ψ, hφ, hψ, hψφ, -⟩ := Measure.exists_mpModNull_equiv_unitInterval ((ν univ)⁻¹ • ν)
-  have h₁ : HasRNPWith X ((ν univ)⁻¹ • ν) :=
-    hI.of_measurePreserving_of_ae_eq_preimage hφ fun A hA =>
-      ⟨ψ ⁻¹' A, hψ.measurable hA, Filter.eventuallyEqSet_iff.2 <| hψφ.mono fun x hx => by
-        simp [hx]⟩
-  exact (hasRNPWith_congr_ac (Measure.absolutelyContinuous_smul hc₀)
-    Measure.smul_absolutelyContinuous).2 h₁
-
 /-- **The Radon–Nikodým property for atomless measures.** A real normed space with the
 Radon–Nikodým property has the Radon–Nikodým property with respect to every σ-finite measure
 without atoms on a countably generated measurable space. -/
 theorem HasRNP.hasRNPWith_of_noAtoms {S : Type*} [MeasurableSpace S]
     [MeasurableSpace.CountablyGenerated S] {μ : Measure S} [SigmaFinite μ] [NoAtoms μ]
     (h : HasRNP X) : HasRNPWith X μ := by
-  -- Pull the measurable structure of `S` back from the Cantor space along a single map `q`.
-  obtain ⟨q, hq, hqS⟩ := Set.Countable.exists_measurable_comap_eq_generateFrom
-    (MeasurableSpace.countable_countableGeneratingSet (α := S))
-    fun _ => MeasurableSpace.measurableSet_countableGeneratingSet
-  rw [MeasurableSpace.generateFrom_countableGeneratingSet] at hqS
-  -- The image of `μ` has no atoms, so null singletons, and so does the image of the finite
-  -- measure `μ.toFinite ≪ μ`.
-  have : NoAtoms (μ.map q) := Measure.noAtoms_map_of_comap_eq hqS
-  have : NullSingletonClass (μ.map q) := NoAtoms.nullSingletonClass
-  have : NullSingletonClass (μ.toFinite.map q) :=
-    NullSingletonClass.of_absolutelyContinuous ((toFinite_absolutelyContinuous μ).map hq)
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · exact hasRNPWith_zero
+  have : NoAtoms μ.toFinite := (toFinite_absolutelyContinuous μ).noAtoms
+  obtain ⟨f, hf, hfs⟩ :=
+    Measure.exists_measurePreserving_unitInterval_forall_ae_eq_preimage μ.toFinite
   have hfin : HasRNPWith X μ.toFinite :=
-    (h.hasRNPWith_of_nullSingletonClass (ν := μ.toFinite.map q)).of_measurePreserving_of_comap_eq
-      ⟨hq, rfl⟩ hqS
+    (hasRNP_iff_volume_unitInterval.1 h).of_measurePreserving_of_ae_eq_preimage hf fun s hs ↦ by
+      obtain ⟨t, ht, hts⟩ := hfs s hs
+      exact ⟨t, ht, hts.symm⟩
   exact (hasRNPWith_congr_ac (absolutelyContinuous_toFinite μ)
     (toFinite_absolutelyContinuous μ)).2 hfin
 

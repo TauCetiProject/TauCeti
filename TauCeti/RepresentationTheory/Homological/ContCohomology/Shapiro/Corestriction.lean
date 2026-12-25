@@ -62,26 +62,23 @@ local notation "p" =>
   DiscreteCoind.pullback (ContinuousMonoidHom.subgroupSubtype U) κ hκ
     (AddMonoidHom.id A) hA
 local notation "t" =>
-  DiscreteCoind.relativeTrace U V hVU A hsmul isClosed_closure.isCompact
+  DiscreteCoind.relativeTrace U V A hsmul
 local notation "τ" => DiscreteCoind.trace U (V.subgroupOf U) A
 
 include hsmul in
-omit [TotallyDisconnectedSpace G] in
+omit [CompactSpace G] [TotallyDisconnectedSpace G] in
 private theorem eval_relativeTrace :
     (DiscreteCoind.eval G U A).comp (t).toAddMonoidHom = (τ).toAddMonoidHom.comp p := by
   ext f
   rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, DiscreteCoind.eval_apply]
   -- The bundled action homomorphisms and their additive maps have identical values.
   change (t f) 1 = τ (p f)
-  rw [DiscreteCoind.relativeTrace_apply]
-  congr 1
-  ext u
-  simp only [DiscreteCoind.transEquiv_symm_apply, mul_one, DiscreteCoind.pullback_apply,
-    AddMonoidHom.id_apply, ContinuousMonoidHom.subgroupSubtype_apply]
+  simp only [DiscreteCoind.relativeTrace_apply_eq_sum, DiscreteCoind.trace_apply, mul_one,
+    DiscreteCoind.pullback_apply, AddMonoidHom.id_apply, ContinuousMonoidHom.subgroupSubtype_apply]
 
 /-! ### Degree zero -/
 
-omit [TotallyDisconnectedSpace G] in
+omit [CompactSpace G] [TotallyDisconnectedSpace G] in
 /-- Shapiro turns the relative coinduced trace into degree-zero corestriction inside `U`,
 after transporting the source from `V` to its copy inside `U`. -/
 theorem explicitShapiro0_relativeTrace_corestriction (x : H0 G (DiscreteCoind G V A)) :

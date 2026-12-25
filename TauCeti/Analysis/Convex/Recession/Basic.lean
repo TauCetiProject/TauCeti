@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
@@ -12,8 +13,11 @@ public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Algebra.AsymptoticCone
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import Mathlib.Analysis.Convex.Combination
+import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Linarith
+import TauCeti.Topology.Frontier
 
 /-!
 # Recession cones of sets
@@ -34,9 +38,15 @@ the empty set is the whole space by its universal definition.
 * `PointedCone.recessionCone_coe`: the recession cone of a pointed cone is itself.
 * `PointedCone.mem_iff_forall_linear_nonpos`: a cone cut out by affine inequalities is cut out by
   their linear parts.
+* `Convex.mem_recessionCone_iff_forall_add_mem`: for a convex set, preservation under the single
+  translation by `v` is enough.
 * `Set.isClosed_recessionCone`: closed sets have closed recession cones.
+* `Convex.mem_recessionCone_iff_of_mem`: for a closed convex set, one ray in the direction `v` is
+  enough.
 * `Convex.recessionCone_eq_asymptoticCone`: agreement with asymptotic directions for
   nonempty closed convex sets.
+* `Convex.isOpen_inter_convexHull_frontier`: the part of an open convex set lying in the convex
+  hull of its frontier is open.
 * `AffineMap.eventually_mem_atBot_iff`: the backward-ray eventual-membership criterion.
 
 Adapted from `Mei/Geometry/Convex/Recession.lean` at Mei commit
@@ -170,6 +180,29 @@ theorem recessionCone_setOf_forall_eq (g : ι → (V →ᵃ[R] R))
 
 end Inequalities
 
+section Archimedean
+
+variable {R V : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [Archimedean R]
+  [AddCommGroup V] [Module R V]
+
+/-- A vector is a recession direction of a convex set as soon as the translation by that vector
+preserves the set. No closedness assumption is needed. -/
+theorem _root_.Convex.mem_recessionCone_iff_forall_add_mem {P : Set V} (hP : Convex R P) {v : V} :
+    v ∈ recessionCone R P ↔ ∀ x ∈ P, x + v ∈ P := by
+  refine ⟨fun h x hx ↦ by simpa using mem_recessionCone.1 h x hx 1 zero_le_one, fun h ↦ ?_⟩
+  refine mem_recessionCone.2 fun x hx t ht ↦ ?_
+  have hn (n : ℕ) : x + (n : R) • v ∈ P := by
+    induction n with
+    | zero => simpa using hx
+    | succ n ih => simpa [add_smul, ← add_assoc] using h _ ih
+  -- The point `x + t • v` lies on the segment from `x` to `x + n • v` for a natural `n > t`.
+  obtain ⟨n, hn'⟩ := exists_nat_gt t
+  have hn₀ : (0 : R) < n := ht.trans_lt hn'
+  have h' := hP.add_smul_mem hx (hn n) ⟨div_nonneg ht hn₀.le, (div_le_one hn₀).2 hn'.le⟩
+  rwa [smul_smul, div_mul_cancel₀ t hn₀.ne'] at h'
+
+end Archimedean
+
 section Topology
 
 variable {R V : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
@@ -192,10 +225,19 @@ end Topology
 
 section Asymptotic
 
-open Filter
+open Filter Topology
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
+
+/-- The direction of a ray contained in a set is an asymptotic direction of the set. -/
+theorem _root_.TauCeti.mem_asymptoticCone_of_forall_add_smul_mem {P : Set V} {p v : V}
+    (h : ∀ t : ℝ, 0 ≤ t → p + t • v ∈ P) : v ∈ asymptoticCone ℝ P := by
+  rw [mem_asymptoticCone_iff]
+  refine tendsto_id.atTop_smul_const_tendsto_asymptoticNhds v
+    |>.asymptoticNhds_vadd_const p |>.frequently (Eventually.frequently ?_)
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  simpa [vadd_eq_add, add_comm] using h t ht
 
 /-- For a nonempty closed convex set, recession and asymptotic directions coincide. -/
 theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
@@ -205,16 +247,68 @@ theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
   constructor
   · intro hv
     obtain ⟨p, hp⟩ := hne
-    rw [mem_asymptoticCone_iff]
-    refine tendsto_id.atTop_smul_const_tendsto_asymptoticNhds v
-      |>.asymptoticNhds_vadd_const p |>.frequently (Eventually.frequently ?_)
-    filter_upwards [eventually_ge_atTop 0] with t ht
-    simpa [vadd_eq_add, add_comm] using (mem_recessionCone.mp hv) p hp t ht
+    exact TauCeti.mem_asymptoticCone_of_forall_add_smul_mem (mem_recessionCone.mp hv p hp)
   · intro hv
     rw [SetLike.mem_coe, mem_recessionCone]
     intro p hp t ht
     simpa [vadd_eq_add, add_comm] using
       hconvex.smul_vadd_mem_of_isClosed_of_mem_asymptoticCone hclosed ht hv hp
+
+/-- A vector is a recession direction of a closed convex set as soon as the set contains one ray in
+the direction of that vector. -/
+theorem _root_.Convex.mem_recessionCone_iff_of_mem {P : Set V} (hconvex : Convex ℝ P)
+    (hclosed : IsClosed P) {p v : V} (hp : p ∈ P) :
+    v ∈ recessionCone ℝ P ↔ ∀ t : ℝ, 0 ≤ t → p + t • v ∈ P := by
+  refine ⟨fun h ↦ mem_recessionCone.1 h p hp, fun h ↦ ?_⟩
+  rw [← SetLike.mem_coe, hconvex.recessionCone_eq_asymptoticCone hclosed ⟨p, hp⟩]
+  exact TauCeti.mem_asymptoticCone_of_forall_add_smul_mem h
+
+/-- **The part of an open convex set in the convex hull of its frontier is open**: if `s` is an open
+convex set in a real topological vector space, then `s ∩ convexHull ℝ (frontier s)` is open. -/
+theorem _root_.Convex.isOpen_inter_convexHull_frontier {s : Set V} (hs : Convex ℝ s)
+    (hso : IsOpen s) : IsOpen (s ∩ convexHull ℝ (frontier s)) := by
+  classical
+  -- Write `x` in the intersection as a convex combination of frontier points `ξ j`, the weight of
+  -- `ξ i` being positive, and suppose that some `z ∈ s` near `x` is outside the hull.
+  refine isOpen_iff_mem_nhds.2 fun x ⟨hx, hxP⟩ => ?_
+  obtain ⟨ι, _, w, ξ, hw, hw1, hξ, rfl⟩ := mem_convexHull_iff_exists_fintype.1 hxP
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hw1.trans_ne one_ne_zero)
+  replace hi := (hw i).lt_of_ne' hi
+  set x := ∑ i, w i • ξ i
+  have hcont : Tendsto (fun z => z + (w i)⁻¹ • (x - z)) (𝓝 x) (𝓝 x) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by simp)
+  filter_upwards [hso.mem_nhds hx, hcont (hso.mem_nhds hx)] with z hz hy
+  refine ⟨hz, by_contra fun hzP => ?_⟩
+  -- The ray from `z` away from `ξ j` never leaves `s`, since otherwise `z` would lie between two
+  -- frontier points; so `z - ξ j` is a recession direction of `s`.
+  have hrec (j : ι) : z - ξ j ∈ recessionCone ℝ s := by
+    have hray (t : ℝ) (ht : 0 ≤ t) : z + t • (z - ξ j) ∈ s := by
+      by_contra hout
+      obtain ⟨η, hη, hηf⟩ := (convex_segment (𝕜 := ℝ) z (z + t • (z - ξ j))).isPreconnected
+        |>.inter_frontier_nonempty ⟨z, left_mem_segment ℝ _ _, hz⟩
+          ⟨_, right_mem_segment ℝ _ _, hout⟩
+      rw [segment_eq_image'] at hη
+      obtain ⟨r, hr, rfl⟩ := hη
+      have hr0 : 0 ≤ r * t := mul_nonneg hr.1 ht
+      refine hzP ((convex_convexHull ℝ (frontier s)).segment_subset
+        (subset_convexHull ℝ _ (hξ j)) (subset_convexHull ℝ _ hηf)
+        ⟨r * t / (1 + r * t), 1 / (1 + r * t), by positivity, by positivity,
+          by field_simp; ring, ?_⟩)
+      simp only [add_sub_cancel_left]
+      match_scalars <;> field_simp
+      ring
+    refine mem_recessionCone.2 fun p hp t ht => ?_
+    simpa [vadd_eq_add, add_comm] using hs.smul_vadd_mem_of_mem_nhds_of_mem_asymptoticCone ht
+      (hso.mem_nhds hp) (TauCeti.mem_asymptoticCone_of_forall_add_smul_mem hray)
+  -- Then `ξ i` is the sum of a point of `s` near `x` and of a recession direction, so it is in `s`.
+  have hsum : ∑ j ∈ Finset.univ.erase i, w j • (z - ξ j) ∈ recessionCone ℝ s :=
+    _root_.sum_mem fun j _ => (recessionCone ℝ s).smul_mem (hw j) (hrec j)
+  have hsum_eq : ∑ j ∈ Finset.univ.erase i, w j • (z - ξ j) = z - x - w i • (z - ξ i) := by
+    rw [Finset.sum_erase_eq_sub (Finset.mem_univ i)]
+    simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw1, one_smul, x]
+  have h := mem_recessionCone.1 hsum _ hy (w i)⁻¹ (inv_nonneg.2 hi.le)
+  rw [hsum_eq, smul_sub _ (z - x), inv_smul_smul₀ hi.ne'] at h
+  exact (hso.frontier_eq ▸ hξ i).2 (by convert h using 1; module)
 
 end Asymptotic
 

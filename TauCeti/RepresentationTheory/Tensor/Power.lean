@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Trace
+import TauCeti.LinearAlgebra.TensorSquare
 
 /-!
 # Tensor powers of representations
@@ -39,6 +40,9 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `TauCeti.DiagonalTensorPower.mulPairing`: concatenation `M^{⊗i} × M^{⊗j} → M^{⊗(i + j)}`.
 * `TauCeti.DiagonalTensorPower.snocPairing`: appending a factor, `M^{⊗h} × M → M^{⊗(h + 1)}`.
 * `TauCeti.DiagonalTensorPower.tmulPairing`: the pairing `M × M → M^{⊗2}`, `(x, y) ↦ x ⊗ y`.
+* `TauCeti.DiagonalTensorPower.tmulLift`: the additive map `M^{⊗2} → N` attached to a biadditive
+  map `M × M → N`.
+* `TauCeti.DiagonalTensorPower.map`: the tensor power `M^{⊗h} → N^{⊗h}` of an additive map.
 
 ## Main results
 
@@ -49,10 +53,17 @@ the coefficient pairings along which cup products into tensor powers are taken.
   their values on pure tensors.
 * `TauCeti.DiagonalTensorPower.smul_mulPairing`, `TauCeti.DiagonalTensorPower.smul_snocPairing`,
   `TauCeti.DiagonalTensorPower.smul_tmulPairing`: the pairings are equivariant.
+* `TauCeti.DiagonalTensorPower.eq_tmulLift`, `TauCeti.DiagonalTensorPower.tmulLift_smul`: the lift
+  of a biadditive map to `M^{⊗2}` is unique, and it is equivariant when the map is.
 * `TauCeti.DiagonalTensorPower.mulPairing_oneEquiv`: concatenation with a tensor of length one is
   appending a factor.
 * `TauCeti.DiagonalTensorPower.snocPairing_snocPairing`: appending `x` and then `y` is
   concatenation with `x ⊗ y`.
+* `TauCeti.DiagonalTensorPower.map_id`, `TauCeti.DiagonalTensorPower.map_comp`: tensor powers of
+  maps are functorial.
+* `TauCeti.DiagonalTensorPower.map_smul_of_equivariant`,
+  `TauCeti.DiagonalTensorPower.map_snocPairing`: the tensor power of an equivariant map is
+  equivariant, and tensor powers of maps commute with appending a factor.
 
 ## References
 
@@ -324,6 +335,42 @@ theorem smul_tmulPairing (g : G) (x y : M) :
     tmulPairing G M (g • x) (g • y) = g • tmulPairing G M x y := by
   rw [tmulPairing_apply, tmulPairing_apply, smul_tprod, Matrix.smul_vec2]
 
+section Lift
+
+variable {N : Type*} [AddCommGroup N]
+
+/-- **The lift of a biadditive map to the tensor square**: the additive map `M^{⊗2} → N`,
+`x ⊗ y ↦ f x y`, attached to a biadditive map `f : M × M → N`. -/
+noncomputable def tmulLift (f : M →+ M →+ N) : DiagonalTensorPower G M 2 →+ N :=
+  (TensorProduct.liftAddHom f fun r x y ↦ by simp).comp
+    ((equiv G M 2).symm.trans
+      (tensorProductEquivTensorSquare ℤ M).symm.toAddEquiv).toAddMonoidHom
+
+@[simp]
+theorem tmulLift_tprod (f : M →+ M →+ N) (x : Fin 2 → M) :
+    tmulLift f (tprod x : DiagonalTensorPower G M 2) = f (x 0) (x 1) := by
+  simp [tmulLift]
+
+/-- **Uniqueness of the lift**: an additive map on `M^{⊗2}` sending every `x ⊗ y` to `f x y` is
+`tmulLift f`. -/
+theorem eq_tmulLift {f : M →+ M →+ N} {φ : DiagonalTensorPower G M 2 →+ N}
+    (hφ : ∀ x y, φ (tprod ![x, y]) = f x y) : φ = tmulLift f := by
+  ext x
+  rw [tmulLift_tprod, ← hφ]
+  exact congrArg (φ <| tprod ·) (FinVec.etaExpand_eq x).symm
+
+/-- **The lift of an equivariant biadditive map is equivariant** for the diagonal action. -/
+theorem tmulLift_smul [DistribMulAction G N] {f : M →+ M →+ N}
+    (hf : ∀ (g : G) (x y : M), f (g • x) (g • y) = g • f x y) (g : G)
+    (t : DiagonalTensorPower G M 2) : tmulLift f (g • t) = g • tmulLift f t := by
+  have h : (tmulLift f).comp (DistribSMul.toAddMonoidHom (DiagonalTensorPower G M 2) g) =
+      (DistribSMul.toAddMonoidHom N g).comp (tmulLift f) := by
+    ext x
+    simp [hf]
+  exact DFunLike.congr_fun h t
+
+end Lift
+
 /-- **Appending two factors one at a time is concatenation with their tensor product**:
 `(t ⊗ x) ⊗ y = t ⊗ (x ⊗ y)` in `M^{⊗(h + 2)}`. This is the coefficient identity behind the
 associativity of the corresponding cup products. -/
@@ -341,6 +388,67 @@ theorem snocPairing_snocPairing (t : DiagonalTensorPower G M h) (x y : M) :
   exact DFunLike.congr_fun hmaps t
 
 end Pairings
+
+section Map
+
+variable {H : Type*} [Monoid H] {N : Type*} [AddCommGroup N] [DistribMulAction H N]
+
+variable (G H) in
+/-- **The tensor power of an additive map**, `M^{⊗h} → N^{⊗h}`,
+`x₀ ⊗ ⋯ ⊗ x_{h-1} ↦ f x₀ ⊗ ⋯ ⊗ f x_{h-1}`: the map `PiTensorProduct.map` in every factor. It
+does not involve the actions; it is equivariant when `f` is
+(`TauCeti.DiagonalTensorPower.map_smul_of_equivariant`). -/
+noncomputable def map (f : M →+ N) : DiagonalTensorPower G M h →+ DiagonalTensorPower H N h :=
+  (equiv H N h).toAddMonoidHom.comp <|
+    (PiTensorProduct.map fun _ ↦ f.toIntLinearMap).toAddMonoidHom.comp
+      (equiv G M h).symm.toAddMonoidHom
+
+@[simp]
+theorem map_tprod (f : M →+ N) (x : Fin h → M) :
+    map G H f (tprod x) = tprod fun i ↦ f (x i) := by
+  simp [map]
+
+/-- **The tensor power of an equivariant map is equivariant**: if `f (φ s • x) = ψ s • f x` for
+monoid homomorphisms `φ : S →* G` and `ψ : S →* H`, then the same holds for the tensor power
+`map G H f` of `f`. -/
+theorem map_smul_of_equivariant {S : Type*} [Monoid S] {φ : S →* G} {ψ : S →* H} {f : M →+ N}
+    (hf : ∀ (s : S) (x : M), f (φ s • x) = ψ s • f x) (s : S) (t : DiagonalTensorPower G M h) :
+    map G H f (φ s • t) = ψ s • map G H f t := by
+  have hcomp : (map G H f).comp (DistribSMul.toAddMonoidHom (DiagonalTensorPower G M h) (φ s)) =
+      (DistribSMul.toAddMonoidHom (DiagonalTensorPower H N h) (ψ s)).comp (map G H f) := by
+    ext x
+    simp only [AddMonoidHom.comp_apply, DistribSMul.toAddMonoidHom_apply, smul_tprod, map_tprod]
+    exact congrArg tprod (funext fun i ↦ hf s (x i))
+  exact DFunLike.congr_fun hcomp t
+
+/-- **The tensor power of a map commutes with appending a factor**:
+`f^{⊗(h+1)} (t ⊗ y) = f^{⊗h} t ⊗ f y`. -/
+@[simp]
+theorem map_snocPairing (f : M →+ N) (t : DiagonalTensorPower G M h) (y : M) :
+    map G H f (snocPairing G M h t y) = snocPairing H N h (map G H f t) (f y) := by
+  have hcomp : (map G H f).comp ((snocPairing G M h).flip y) =
+      ((snocPairing H N h).flip (f y)).comp (map G H f) := by
+    ext x
+    simp only [AddMonoidHom.comp_apply, AddMonoidHom.flip_apply, snocPairing_tprod, map_tprod]
+    exact congrArg tprod (Fin.comp_snoc f x y)
+  exact DFunLike.congr_fun hcomp t
+
+/-- The tensor power of the identity is the identity. -/
+@[simp]
+theorem map_id : map G G (AddMonoidHom.id M) = AddMonoidHom.id (DiagonalTensorPower G M h) := by
+  ext x
+  simp
+
+/-- **Tensor powers of maps compose**: `g^{⊗h} ∘ f^{⊗h} = (g ∘ f)^{⊗h}`. -/
+@[simp]
+theorem map_comp {I : Type*} [Monoid I] {P : Type*} [AddCommGroup P] [DistribMulAction I P]
+    (g : N →+ P) (f : M →+ N) :
+    (map H I g).comp (map G H f : DiagonalTensorPower G M h →+ DiagonalTensorPower H N h) =
+      map G I (g.comp f) := by
+  ext x
+  simp
+
+end Map
 
 end DiagonalTensorPower
 

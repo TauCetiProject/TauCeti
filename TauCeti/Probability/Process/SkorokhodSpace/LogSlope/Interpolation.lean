@@ -7,12 +7,17 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 
+import TauCeti.Topology.Order.FiniteFamily
+
 /-!
 # Interpolating time changes on a finite grid
 
 Targets fixing zero and strictly increasing on a finite grid with zero adjoined admit interpolants
 of vanishing log-slope that agree with them on the grid when they converge pointwise to the
 identity. In particular, time changes converging pointwise to the identity admit such interpolants.
+Without monotonicity, targets fixing zero and converging pointwise to the identity on the grid admit
+time changes of vanishing log-slope that eventually agree with them there
+(`Finset.exists_tendsto_logSlope_eventually_eqOn`).
 
 The construction follows the finite grid argument of S. N. Ethier and T. G. Kurtz,
 *Markov Processes: Characterization and Convergence*, Wiley, 1986, Chapter 3, Proposition 5.3
@@ -94,3 +99,32 @@ theorem Finset.exists_tendsto_logSlope_eqOn (F : Finset ℝ≥0)
   exact F.exists_tendsto_logSlope_eqOn_of_strictMonoOn
     (fun i ↦ (r i).strictMono.strictMonoOn _)
     (fun i ↦ by simpa only [← bot_eq_zero'] using (r i).map_bot) hr
+
+/-- If targets eventually fix zero and converge pointwise to the identity on a finite grid, some
+time changes whose log-slopes tend to zero eventually agree with them on the grid. No monotonicity
+is assumed: the targets are eventually strictly increasing on the grid. -/
+theorem Finset.exists_tendsto_logSlope_eventually_eqOn {f : ι → ℝ≥0 → ℝ≥0} (F : Finset ℝ≥0)
+    (hf0 : ∀ᶠ i in l, f i 0 = 0) (hf : ∀ t ∈ F, Tendsto (fun i ↦ f i t) l (𝓝 t)) :
+    ∃ m : ι → ℝ≥0 ≃o ℝ≥0, Tendsto (fun i ↦ (m i).logSlope) l (𝓝 0) ∧
+      ∀ᶠ i in l, EqOn (m i) (f i) F := by
+  classical
+  have hgood : ∀ᶠ i in l, f i 0 = 0 ∧ StrictMonoOn (f i) (insert 0 (F : Set ℝ≥0)) := by
+    refine hf0.and <| strictMonoOn_id.eventually_of_tendsto (F.finite_toSet.insert 0) ?_
+    rintro t (rfl | ht)
+    · exact tendsto_const_nhds.congr' (hf0.mono fun _ hi ↦ hi.symm)
+    · exact hf t ht
+  -- Use the identity at the indices where the targets are not suitable.
+  let g (i : ι) : ℝ≥0 → ℝ≥0 :=
+    if f i 0 = 0 ∧ StrictMonoOn (f i) (insert 0 (F : Set ℝ≥0)) then f i else id
+  have hgf : ∀ᶠ i in l, g i = f i := hgood.mono fun _ hi ↦ ite_eq_left hi
+  obtain ⟨m, hm, hmg⟩ := F.exists_tendsto_logSlope_eqOn_of_strictMonoOn (f := g) (l := l)
+    (fun i ↦ by
+      by_cases hi : f i 0 = 0 ∧ StrictMonoOn (f i) (insert 0 (F : Set ℝ≥0))
+      · simpa only [g, ite_eq_left hi] using hi.2
+      · simpa only [g, ite_eq_right hi] using strictMonoOn_id)
+    (fun i ↦ by
+      by_cases hi : f i 0 = 0 ∧ StrictMonoOn (f i) (insert 0 (F : Set ℝ≥0))
+      · simpa only [g, ite_eq_left hi] using hi.1
+      · simp only [g, ite_eq_right hi, id_eq])
+    fun t ht ↦ (hf t ht).congr' (hgf.mono fun _ hi ↦ (congrFun hi t).symm)
+  exact ⟨m, hm, hgf.mono fun i hi ↦ hi ▸ hmg i⟩

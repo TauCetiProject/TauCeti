@@ -8,8 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
+import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Cauchy
 import TauCeti.Probability.IndependentSeries.LevyOttaviani
 
 /-!

@@ -25,10 +25,16 @@ In `ZMod p` the residues of a suitable interval `a, …, b` form a sum-free set 
 `2p/7` elements, and its preimage is sum-free (`Set.IsSumFree.preimage`) with `Nat.card G / p`
 times as many elements (`AddMonoidHom.natCard_preimage_of_surjective`).
 
+The constant `2/7` cannot be improved: in `ZMod 7` every sum-free set has at most two elements,
+by the Cauchy–Davenport bound `Set.IsSumFree.three_mul_card_le_add_one`, while `{2, 3}` is a
+sum-free set with two elements.
+
 ## Main results
 
 * `TauCeti.exists_isSumFree_two_mul_card_le`: every nontrivial finite abelian group `G` has a
   sum-free subset `A` with `2 * Nat.card G ≤ 7 * #A`.
+* `TauCeti.seven_mul_card_le_two_mul_natCard_zmod_seven`: every sum-free subset `A` of `ZMod 7`
+  has `7 * #A ≤ 2 * Nat.card (ZMod 7)`, so equality holds in the previous bound for `ZMod 7`.
 
 ## References
 
@@ -91,5 +97,21 @@ theorem exists_isSumFree_two_mul_card_le {G : Type*} [AddCommGroup G] [Nontrivia
   calc 2 * Nat.card G * p = 2 * p * Nat.card G := by ring
     _ ≤ 7 * #S * Nat.card G := Nat.mul_le_mul_right _ hSp
     _ = _ := by rw [hAc, ← hk]; ring
+
+/-- The bound of `exists_isSumFree_two_mul_card_le` is attained by `ZMod 7`: every sum-free subset
+`A` of `ZMod 7` has `7 * #A ≤ 2 * Nat.card (ZMod 7)`, that is, at most two elements. -/
+theorem seven_mul_card_le_two_mul_natCard_zmod_seven {A : Finset (ZMod 7)}
+    (hA : (A : Set (ZMod 7)).IsSumFree) : 7 * #A ≤ 2 * Nat.card (ZMod 7) := by
+  have : Fact (Nat.Prime 7) := ⟨Nat.prime_seven⟩
+  have := hA.three_mul_card_le_add_one
+  rw [Nat.card_zmod]
+  omega
+
+/-- `{2, 3}` is a sum-free subset of `ZMod 7` with two elements, attaining the bound of
+`seven_mul_card_le_two_mul_natCard_zmod_seven`. -/
+example : (({2, 3} : Finset (ZMod 7)) : Set (ZMod 7)).IsSumFree ∧
+    7 * #({2, 3} : Finset (ZMod 7)) = 2 * Nat.card (ZMod 7) := by
+  rw [Nat.card_zmod]
+  decide
 
 end TauCeti

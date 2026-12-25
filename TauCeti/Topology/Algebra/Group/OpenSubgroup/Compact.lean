@@ -53,8 +53,8 @@ compact open subgroup.
   exactly when it contains a compact open subgroup.
 * `OpenSubgroup.directedOn_isCompact`: the compact open subgroups are directed under reverse
   inclusion.
-* `OpenSubgroup.isCompact_comap`, `OpenSubgroup.isCompact_comap_subtype`: the preimage of a compact
-  open subgroup under a closed embedding, such as its trace on a closed subgroup, is compact.
+* `OpenSubgroup.isCompact_comap_subtype`: the trace of a compact open subgroup on a closed subgroup
+  is compact.
 * `OpenSubgroup.nhds_one_hasBasis_isCompact_and_le`,
   `OpenSubgroup.exists_isCompact_le_normal_of_mem_nhds_one`: the compact open subgroups inside a
   compact open subgroup `U₀` form a basis at the identity, and can be chosen normal in `U₀`.
@@ -190,22 +190,13 @@ theorem Subgroup.isOpen_iff_exists_isCompact_openSubgroup_le [NonarchimedeanGrou
 
 namespace OpenSubgroup
 
-/-- The preimage of a compact open subgroup under a closed embedding of topological groups is
-compact. -/
-@[to_additive /-- The preimage of a compact open additive subgroup under a closed embedding of
-topological additive groups is compact. -/]
-theorem isCompact_comap {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {U : OpenSubgroup G}
-    (hU : IsCompact (U : Set G)) {f : Γ →* G} (hf : Topology.IsClosedEmbedding f) :
-    IsCompact (U.comap f hf.continuous : Set Γ) :=
-  hf.isCompact_preimage hU
-
 /-- The trace of a compact open subgroup on a closed subgroup is compact. -/
 @[to_additive /-- The trace of a compact open additive subgroup on a closed additive subgroup is
 compact. -/]
 theorem isCompact_comap_subtype {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
     {H : Subgroup G} (hH : IsClosed (H : Set G)) :
     IsCompact (U.comap H.subtype continuous_subtypeVal : Set H) :=
-  isCompact_comap hU (f := H.subtype) hH.isClosedEmbedding_subtypeVal
+  hH.isClosedEmbedding_subtypeVal.isCompact_preimage hU
 
 /-- In a nonarchimedean group (in particular, in any locally profinite group), the compact open
 subgroups contained in a given compact open subgroup `U₀` form a basis of `𝓝 (1 : G)`. -/

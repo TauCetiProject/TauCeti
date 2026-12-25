@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Shrink
+public import TauCeti.Geometry.Manifold.Boundary.Diffeomorph
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import Mathlib.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
 import TauCeti.Geometry.Manifold.Boundary.Collar.DepthMotion
-import TauCeti.Geometry.Manifold.ContMDiff.HalfSpaceExtension
+import TauCeti.Geometry.Manifold.Boundary.Collar.Transport
+import TauCeti.Geometry.Manifold.ContMDiff.HalfSpaceExtension.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Instances.HalfLine
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
@@ -50,6 +53,11 @@ The functions on `∂M × [0, 1)` are extended to `∂M × ℝ` to differentiate
   carries one collar, shrunk by `ε ≤ 1 / 2`, to the other, shrunk by `ε`.
 * `TauCeti.SmoothCollar.exists_diffeotopy_final_apply_eq_of_mem_nhdsSet`: a diffeotopy supported in
   a prescribed neighbourhood of the boundary carries one collar to another near the boundary.
+* `TauCeti.SmoothCollar.exists_diffeomorph_eventually_eq`: the same with a diffeomorphism, stated
+  for germs of collars along the boundary.
+* `TauCeti.SmoothCollar.exists_diffeomorph_trans_eventually_eq`: a diffeomorphism `M ≃ M'` can be
+  corrected near the boundary of `M` so that it carries a given collar of `M` to a given collar of
+  `M'` near the boundary.
 
 ## References
 
@@ -749,6 +757,37 @@ theorem exists_diffeotopy_final_apply_eq_of_mem_nhdsSet (c c' : SmoothCollar n k
     · exact hy (h₂ _ ((hlt p).trans_le (min_le_right _ _)))
   · obtain ⟨s, hs, hd⟩ := exists_scale_eq hε hε1 p (by linarith)
     simpa only [shrink_apply, hs] using hΦ (p.1, s) (by dsimp only; nlinarith)
+
+/-- Two collars of a compact boundary are carried to each other near the boundary by a
+diffeomorphism which fixes the boundary and every point outside a prescribed neighbourhood of it. -/
+theorem exists_diffeomorph_eventually_eq (c c' : SmoothCollar n k M) (hk : 1 ≤ k)
+    {U : Set M} (hU : U ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M)) :
+    ∃ φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M,
+      (∀ x ∈ (𝓡∂ (n + 1)).boundary M, φ x = x) ∧ (∀ x ∉ U, φ x = x) ∧
+      ∀ x, ∀ᶠ p in 𝓝 (x, normalIioOpensZero one_pos), φ (c p) = c' p := by
+  obtain ⟨Φ, hb, hΦU, δ, hδ, hΦ⟩ :=
+    c.exists_diffeotopy_final_apply_eq_of_mem_nhdsSet c' hk hU
+  exact ⟨Φ.final, fun x hx ↦ (Φ.final_apply x).trans (hb 1 x hx),
+    fun x hx ↦ (Φ.final_apply x).trans (hΦU 1 x hx),
+    fun x ↦ mem_of_superset (setOf_normalCoord_lt_mem_nhds one_pos hδ x) hΦ⟩
+
+/-- A diffeomorphism `φ : M ≃ M'` can be corrected near the compact boundary of `M`, by a
+diffeomorphism `α` of `M` fixing the boundary, so that it carries a given collar of `M` to a given
+collar of `M'` near the boundary. -/
+theorem exists_diffeomorph_trans_eventually_eq {M' : Type*} [TopologicalSpace M']
+    [ChartedSpace (EuclideanHalfSpace (n + 1)) M'] (c : SmoothCollar n k M)
+    (c' : SmoothCollar n k M') (φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M') (hk : 1 ≤ k)
+    {U : Set M} (hU : U ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M)) :
+    ∃ α : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M,
+      (∀ x ∈ (𝓡∂ (n + 1)).boundary M, α x = x) ∧ (∀ x ∉ U, α x = x) ∧
+      ∀ x, ∀ᶠ p in 𝓝 (x, normalIioOpensZero one_pos),
+        (α.trans φ) (c p) = c' ((α.trans φ).restrictBoundary p.1, p.2) := by
+  obtain ⟨α, hα, hαU, hαc⟩ := c.exists_diffeomorph_eventually_eq (c'.map φ.symm) hk hU
+  refine ⟨α, hα, hαU, fun x ↦ ?_⟩
+  filter_upwards [hαc x] with p hp
+  simp only [Diffeomorph.coe_trans, comp_apply, hp, map_apply, Diffeomorph.apply_symm_apply,
+    Diffeomorph.restrictBoundary_trans, Diffeomorph.restrictBoundary_apply_eq_self hα,
+    Diffeomorph.symm_symm]
 
 end SmoothCollar
 
