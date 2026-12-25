@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.ExtendedAffine
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
 
@@ -84,6 +85,21 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inl (a : Fin n → Multiplicativ
   ext x i
   simp [add_comm, Equiv.Perm.one_def]
 
+/-- The finite Weyl subgroup of the diagonal root datum corresponds to the permutation factor. -/
+@[simp]
+theorem diagonalExtendedAffineWeylGroupMulEquiv_inr (w : Perm (Fin n)) :
+    diagonalExtendedAffineWeylGroupMulEquiv.{u} n (SemidirectProduct.inr w) =
+      (diagonalRootDatum n).weylGroupToExtendedAffine
+        ((diagonalWeylGroupMulEquivCoordinateWeylGroup n).symm
+          (SplitTorus.coordinatePermMulEquivWeylGroup (Equiv.ulift.symm.permCongrHom w))) := by
+  apply Subtype.ext
+  ext x i
+  obtain ⟨y, rfl⟩ := ((diagonalWeylGroupMulEquivCoordinateWeylGroup n).symm
+    (SplitTorus.coordinatePermMulEquivWeylGroup
+      (Equiv.ulift.symm.permCongrHom w))).val.coweightEquiv.surjective x
+  simp [RootPairing.coweightAffineHom_apply,
+    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply, Equiv.permCongr_apply]
+
 /-- The affine reflection at level `c` for the root indexed by `p = (i, j)` has
 coordinates `(c (e_i - e_j), swap i j)`. Taking level zero gives the finite simple
 reflections for consecutive coordinates. The highest root, from the first to the last
@@ -159,11 +175,13 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv (n : ℕ)
   simp [diagonalRootBase_isPos_iff, diagonalRootDatum_root'_apply, π,
     SplitTorus.coordinatePermRootIndex_coe, Equiv.permCongr_apply]
 
-/-- A translation has length zero exactly when its cocharacter is scalar. -/
-theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inl_eq_zero_iff (n : ℕ)
-    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
-    (a : Fin (n + 1) → Multiplicative ℤ) :
-    (diagonalRootBase n).iwahoriWeylLength
+/-- For any base of the diagonal root datum, a translation has length zero exactly when its
+cocharacter is scalar. -/
+theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inl_eq_zero_iff
+    (b : (diagonalRootDatum.{u} n).Base)
+    [DecidableEq (diagonalRootDatum.{u} n).rationalRootSystem.Component]
+    (a : Fin n → Multiplicative ℤ) :
+    b.iwahoriWeylLength
       (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (SemidirectProduct.inl a)) = 0 ↔
         ∀ i j, a i = a j := by
   rw [diagonalExtendedAffineWeylGroupMulEquiv_inl,

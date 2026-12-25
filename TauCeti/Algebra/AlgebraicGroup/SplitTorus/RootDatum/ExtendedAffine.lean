@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.WeylGroup
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Semidirect
 
 /-!
@@ -80,6 +81,16 @@ theorem coordinateExtendedAffineWeylGroupMulEquiv_inl (a : σ → Multiplicative
   apply Subtype.ext
   ext x i
   simp [add_comm, Equiv.Perm.one_def]
+
+/-- The finite Weyl subgroup corresponds to the permutation factor. -/
+@[simp]
+theorem coordinateExtendedAffineWeylGroupMulEquiv_inr (w : Perm σ) :
+    coordinateExtendedAffineWeylGroupMulEquiv (SemidirectProduct.inr w) =
+      (coordinateRootDatum σ).weylGroupToExtendedAffine (coordinatePermMulEquivWeylGroup w) := by
+  apply Subtype.ext
+  ext x i
+  obtain ⟨y, rfl⟩ := (coordinatePermMulEquivWeylGroup w).val.coweightEquiv.surjective x
+  simp [RootPairing.coweightAffineHom_apply]
 
 /-- The affine reflection at level `c` for the root indexed by `p = (i, j)` has
 coordinates `(c (e_i - e_j), swap i j)`. -/

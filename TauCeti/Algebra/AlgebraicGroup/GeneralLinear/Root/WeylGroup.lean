@@ -148,7 +148,9 @@ private theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_weightMap_appl
       w.val.weightMap x :=
   weylGroupMulEquivOfEq_symm_weightMap_apply _ _ _ w x
 
-private theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply
+/-- Transport from coordinate Weyl elements to diagonal Weyl elements preserves their action on
+cocharacters. -/
+theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply
     (w : (SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))).weylGroup)
     (x : ULift.{u} (Fin n) → ℤ) (a : ULift.{u} (Fin n)) :
     ((diagonalWeylGroupMulEquivCoordinateWeylGroup.{u} n).symm w).val.coweightMap x a =
