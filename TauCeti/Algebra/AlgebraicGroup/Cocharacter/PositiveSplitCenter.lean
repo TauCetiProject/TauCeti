@@ -15,11 +15,18 @@ public import TauCeti.Topology.Algebra.Group.Subgroup
 # Central cocharacters and the positive split centre
 
 A cocharacter factors through the centre if its universal Laurent polynomial
-point is central after arbitrary changes of value algebra. Over the reals
-the values of these cocharacters on positive units generate the connected
-split centre. The sign of a cocharacter `a` is its value `a(-1)`. The discrete
-series condition uses square integrability modulo the positive split centre,
-while the signs of central cocharacters detect the radical character.
+point is central after arbitrary changes of value algebra.
+
+For a real reductive group the values of central cocharacters on positive
+units generate the identity component of the real points of the maximal
+central split torus. The discrete series condition uses square integrability
+modulo this subgroup.
+
+The sign of a cocharacter `a` is its value `a(-1)`. For a real reductive
+group, signs of central cocharacters represent the components of the real
+points of the connected centre. A character of these points is therefore
+determined by its restriction to the identity component and its values on
+the signs.
 -/
 
 public noncomputable section
@@ -121,7 +128,8 @@ theorem IsCentral.pointsHom_mem_positiveSplitCenter (ha : IsCentral a)
     {u : Rˣ} (hu : 0 < (u : R)) : pointsHom R a u ∈ positiveSplitCenter R H :=
   Subgroup.subset_closure ⟨a, ha, u, hu, rfl⟩
 
-/-- Containment in a subgroup can be tested on positive cocharacter values. -/
+/-- A subgroup contains the positive split centre if and only if it contains
+the values of all central cocharacters at positive units. -/
 theorem positiveSplitCenter_le_iff {S : Subgroup (WithConv (H →ₐ[R] R))} :
     positiveSplitCenter R H ≤ S ↔ ∀ a : H →ₐc[R] LaurentPolynomial R, IsCentral a →
       ∀ u : Rˣ, 0 < (u : R) → pointsHom R a u ∈ S := by
