@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.AffineInvariantDistance
 import Mathlib.Analysis.Calculus.Deriv.Star
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.Frobenius
@@ -78,11 +79,8 @@ theorem frobenius_norm_deriv_cfc_log_le (γ : ℝ → Matrix n n 𝕜) {t : ℝ}
   -- The exponential has the same derivative along η and its tangent line at t.
   have hD : deriv (fun u : ℝ ↦ cfc Real.exp (η t + u • deriv η t)) 0 = deriv γ t := by
     have hexp := (exp_analytic (𝕂 := ℝ) (η t)).differentiableAt.hasFDerivAt
-    have hline : HasDerivAt (fun u : ℝ ↦ η t + u • deriv η t) (deriv η t) 0 := by
-      have h := ((hasDerivAt_id' (0 : ℝ)).smul_const (deriv η t)).const_add (η t)
-      rw [one_smul] at h
-      exact h
-    have h₁ := hexp.comp_hasDerivAt_of_eq 0 hline (by simp)
+    have h₁ : HasDerivAt (fun u : ℝ ↦ exp (η t + u • deriv η t)) _ 0 :=
+      hexp.hasLineDerivAt (deriv η t)
     have h₂ := hexp.comp_hasDerivAt t hd.hasDerivAt
     refine ((h₁.congr_of_eventuallyEq (.of_forall fun u ↦
       hexp_eq ((hη t).add (hK.smul (IsSelfAdjoint.all u))))).deriv).trans ?_
