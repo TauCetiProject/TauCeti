@@ -13,8 +13,8 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
-import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 
 /-!
@@ -54,27 +54,6 @@ open scoped Interval Topology
 namespace TauCeti
 
 /-! ### Second antiderivatives of functions that are odd about `0` and `1` -/
-
-/-- An antiderivative of a function that is odd about `c / 2` is even about `c / 2`. -/
-private lemma apply_const_sub_eq_of_hasDerivAt {F F' : ℝ → ℝ} {c : ℝ}
-    (hF : ∀ y, HasDerivAt F (F' y) y) (h : ∀ y, F' (c - y) = -F' y) (y : ℝ) :
-    F (c - y) = F y := by
-  have := is_const_of_hasDerivAt_zero (f := fun y ↦ F (c - y) - F y) (fun y ↦ by
-    convert ((hF (c - y)).comp_const_sub c y).fun_sub (hF y) using 1
-    rw [h]
-    ring) y (c / 2)
-  rwa [sub_half, sub_self, sub_eq_zero] at this
-
-/-- An antiderivative of a function that is even about `c / 2` is odd about `c / 2` if it vanishes
-there. -/
-private lemma apply_const_sub_eq_neg_of_hasDerivAt {F F' : ℝ → ℝ} {c : ℝ}
-    (hF : ∀ y, HasDerivAt F (F' y) y) (h : ∀ y, F' (c - y) = F' y) (h0 : F (c / 2) = 0) (y : ℝ) :
-    F (c - y) = -F y := by
-  have := is_const_of_hasDerivAt_zero (f := fun y ↦ F (c - y) + F y) (fun y ↦ by
-    convert ((hF (c - y)).comp_const_sub c y).fun_add (hF y) using 1
-    rw [h]
-    ring) y (c / 2)
-  rwa [sub_half, h0, add_zero, ← eq_neg_iff_add_eq_zero] at this
 
 /-- A continuous function that is odd about `0` and about `1` has a second antiderivative with the
 same symmetries. -/
