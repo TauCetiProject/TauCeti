@@ -201,6 +201,11 @@ theorem factorialPoly_dvd_factorialPoly {M N : ℕ} (h : M ≤ N) :
   rw [factorialPoly_def, factorialPoly_def]
   exact prod_dvd_prod_of_subset _ _ _ (range_subset_range.mpr h)
 
+variable (R) in
+/-- The factorial polynomials are directed for divisibility. -/
+theorem directed_dvd_factorialPoly : Directed (· ∣ ·) (factorialPoly R) :=
+  directed_of_isDirected_le fun _ _ ↦ factorialPoly_dvd_factorialPoly
+
 /-- The terms `c_n P_n` with `M ≤ n` of a factorial sum add up to a multiple of `P_M`. -/
 theorem factorialPoly_dvd_sum_Ico_mul_factorialPoly (c : ℕ → R[X]) (M N : ℕ) :
     factorialPoly R M ∣ ∑ n ∈ Ico M N, c n * factorialPoly R n :=

@@ -1,0 +1,287 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+public import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
+public import TauCeti.Analysis.SierpinskiGasket.Energy
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
+
+/-!
+# The level forms of the Sierpiński gasket and the `(2/5, 2/5, 1/5)` rule
+
+The level form `E_m(u, v)` is the symmetric bilinear form of the level network `levelNetwork m`
+at the values of `u` and `v` on the vertices `V_m`: `E_m(u, v) = ∑_(x ∈ V_m) u(x) (L_m v)(x)`,
+where `L_m` is the Laplacian of the network. It is the polarisation of the level energy,
+`E_m(f, f) = E_m(f)` (`energyForm_self`), and it equals `(5/3)^m ∑ (u(x) - u(y)) (v(x) - v(y))`
+over the edges `s(x, y)` of level `m`, each edge once (`energyForm_eq_sum_edges`). Since the edges
+of level `m + 1` are the disjoint images of those of level `m` under the three cell maps, it
+satisfies the self-similar identity `E_(m+1)(u, v) = (5/3) ∑ᵢ E_m(u ∘ Fᵢ, v ∘ Fᵢ)`
+(`energyForm_succ`).
+
+The main result is `energyForm_succ_of_rule`: if `v` follows the `(2/5, 2/5, 1/5)` rule from
+level `m` to level `m + 1`, that is, on every cell `F_w` of level `m` the value of `v` at the
+image of the midpoint of the side opposite `pᵢ` is `2/5` of its values at the images of the ends of
+that side plus `1/5` of its value at the image of `pᵢ`, then `E_(m+1)(u, v) = E_m(u, v)` for
+every `u`. At level `0` this is an identity of polynomials in the six values of `u` and the three
+corner values of `v`; the self-similar identity carries it to every level, because `v ∘ Fᵢ`
+follows the rule one level lower.
+
+Reading the identity against the indicator of a vertex (`energyForm_single_left_of_mem`) gives the
+two facts about the Laplacian of a function following the rule
+(`levelNetwork_laplacian_mulVec_succ_of_rule_of_mem`,
+`levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem`):
+
+* at a vertex of `V_m`, the Laplacians of levels `m + 1` and `m` agree: the level-`(m + 1)` sum
+  `∑_(y ∼ x) (v(y) - v(x))` is `3/5` of the level-`m` sum, and the conductances differ by the
+  factor `5/3` (Kigami's Lemma 4.5 for the gasket);
+* at a vertex of `V_(m+1)` outside `V_m`, the Laplacian of level `m + 1` vanishes: the rule solves
+  the harmonic system on each cell.
+
+So harmonicity at a vertex of `V_m` passes from level `m` to level `m + 1`
+(`harmonicAt_levelNetwork_succ_of_rule`), and the new vertices are harmonic
+(`harmonicAt_levelNetwork_succ_of_rule_of_notMem`). These are the two steps showing that a
+function following the rule at every level is harmonic at every level at the vertices outside `V_0`
+(Kigami, Lemma 4.5 and Corollary 6.14). For functions with a Laplacian, the limit of `E_m(u, v)` as
+`m → ∞` is the energy form `E(u, v)` that appears in the Gauss–Green formula, and
+`energyForm_succ_of_rule` is the consistency step of a level-by-level solution of Poisson's
+equation.
+
+## Main definitions
+
+* `TauCeti.SierpinskiGasket.energyForm`: the level form `E_m(u, v)`.
+
+## Main results
+
+* `TauCeti.SierpinskiGasket.energyForm_eq_sum_edges`: `E_m(u, v)` as a sum over the edges.
+* `TauCeti.SierpinskiGasket.energyForm_succ`: the self-similar identity for the level forms.
+* `TauCeti.SierpinskiGasket.energyForm_succ_of_rule`: `E_(m+1)(u, v) = E_m(u, v)` when `v`
+  follows the `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`.
+* `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_mem` and
+  `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem`: the Laplacian
+  of such a function at the old and at the new vertices.
+
+## References
+
+* J. Kigami, *Harmonic calculus on p.c.f. self-similar sets*, Trans. Amer. Math. Soc. 335
+  (1993), 721–755, Lemma 4.5, Definition 6.6, Corollary 6.14 and Example 8.2.
+* R. S. Strichartz, *Analysis on fractals*, Notices Amer. Math. Soc. 46 (1999), 1199–1208,
+  the `(2/5, 1/5)` law on p. 1200.
+-/
+
+public section
+
+noncomputable section
+
+open Finset Matrix
+
+namespace TauCeti.SierpinskiGasket
+
+/-! ### The level forms -/
+
+/-- The level form `E_m(u, v) = ∑_(x ∈ V_m) u(x) (L_m v)(x)`: the bilinear form of the Laplacian
+`L_m` of the level network `levelNetwork m`, at the values of `u` and `v` on the vertices of
+level `m`. -/
+def energyForm (m : ℕ) : LinearMap.BilinForm ℝ (Plane → ℝ) :=
+  (Matrix.toLinearMap₂' ℝ (levelNetwork m).laplacian).compl₁₂
+    (LinearMap.funLeft ℝ ℝ Subtype.val) (LinearMap.funLeft ℝ ℝ Subtype.val)
+
+/-- The level form as the pairing of `u` with the Laplacian of `v` on the vertices of level
+`m`. -/
+theorem energyForm_apply (m : ℕ) (u v : Plane → ℝ) :
+    energyForm m u v =
+      (fun x : vertices m ↦ u x) ⬝ᵥ ((levelNetwork m).laplacian *ᵥ fun x ↦ v x) := by
+  have h (f : Plane → ℝ) : LinearMap.funLeft ℝ ℝ (Subtype.val : ↥(vertices m) → Plane) f =
+      fun x : vertices m ↦ f x := funext fun _ ↦ LinearMap.funLeft_apply ..
+  simp only [energyForm, LinearMap.compl₁₂_apply, Matrix.toLinearMap₂'_apply', h]
+
+/-- **The level form as a sum over edges.** `E_m(u, v)` is `(5/3)^m` times the sum of the
+products `(u(x) - u(y)) (v(x) - v(y))` over the edges `s(x, y)` of level `m`, each edge counted
+once. -/
+theorem energyForm_eq_sum_edges (m : ℕ) (u v : Plane → ℝ) :
+    energyForm m u v = (5 / 3 : ℝ) ^ m *
+      ∑ e ∈ edges m, Sym2.lift ⟨fun x y ↦ (u x - u y) * (v x - v y), fun _ _ ↦ by ring⟩ e := by
+  classical
+  rw [energyForm_apply, levelNetwork_laplacian, Matrix.smul_mulVec, _root_.dotProduct_smul,
+    smul_eq_mul, SimpleGraph.dotProduct_mulVec_lapMatrix, ← map_edgeFinset_levelGraph, sum_map]
+  congr 1
+  refine sum_congr rfl fun e _ ↦ ?_
+  simp only [Function.Embedding.sym2Map_apply, Sym2.lift_map_apply, Function.Embedding.coe_subtype]
+
+/-- The level form is symmetric. -/
+theorem energyForm_comm (m : ℕ) (u v : Plane → ℝ) : energyForm m u v = energyForm m v u := by
+  rw [energyForm_apply, energyForm_apply, (levelNetwork m).isSymm_laplacian.dotProduct_mulVec_comm]
+
+/-- The level form vanishes when its second argument is constant. -/
+@[simp]
+theorem energyForm_const_right (m : ℕ) (u : Plane → ℝ) (c : ℝ) :
+    energyForm m u (fun _ ↦ c) = 0 := by
+  have h : (fun _ : vertices m ↦ c) = c • 1 := funext fun _ ↦ (mul_one c).symm
+  rw [energyForm_apply, h, Matrix.mulVec_smul, ElectricalNetwork.laplacian_mulVec_one, smul_zero,
+    dotProduct_zero]
+
+/-- The level form vanishes when its first argument is constant. -/
+@[simp]
+theorem energyForm_const_left (m : ℕ) (c : ℝ) (v : Plane → ℝ) :
+    energyForm m (fun _ ↦ c) v = 0 := by
+  rw [energyForm_comm, energyForm_const_right]
+
+/-- The level form on the diagonal is the level energy. -/
+@[simp]
+theorem energyForm_self (m : ℕ) (f : Plane → ℝ) : energyForm m f f = energy m f := by
+  rw [energyForm_apply, energy_def, ElectricalNetwork.dirichletEnergy_eq_dotProduct]
+
+/-- The level-`m` form depends only on the values on the vertices of level `m`. -/
+theorem energyForm_congr {m : ℕ} {u u' v v' : Plane → ℝ} (hu : Set.EqOn u u' (vertices m))
+    (hv : Set.EqOn v v' (vertices m)) : energyForm m u v = energyForm m u' v' := by
+  rw [energyForm_apply, energyForm_apply]
+  congr 2
+  · exact funext fun x ↦ hu x.property
+  · exact funext fun x ↦ hv x.property
+
+/-- **The self-similar identity for the level forms.** The level-`(m + 1)` form of `u` and `v` is
+`5/3` times the sum of the level-`m` forms of their restrictions to the three cells of level
+`1`. -/
+theorem energyForm_succ (m : ℕ) (u v : Plane → ℝ) :
+    energyForm (m + 1) u v = 5 / 3 * ∑ i, energyForm m (u ∘ cellMap i) (v ∘ cellMap i) := by
+  simp only [energyForm_eq_sum_edges, sum_edges_succ, mul_sum, pow_succ]
+  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun e _ ↦ ?_
+  induction e using Sym2.ind with
+  | _ x y =>
+    simp only [Sym2.map_mk, Sym2.lift_mk, Function.comp_apply]
+    ring
+
+/-- The level-`0` form is the sum of the products of the differences along the three sides of
+the triangle. -/
+theorem energyForm_zero (u v : Plane → ℝ) :
+    energyForm 0 u v =
+      ∑ i : Fin 3, (u (corner i) - u (corner (i + 1))) * (v (corner i) - v (corner (i + 1))) := by
+  have h := energy_add 0 u v
+  rw [← energyForm_eq_sum_edges, energy_zero, energy_zero, energy_zero] at h
+  simp only [Fin.sum_univ_three, Pi.add_apply] at h ⊢
+  linarith
+
+/-! ### The level form against the indicator of a vertex -/
+
+/-- The level form against the indicator of a vertex `x` of level `m` is the Laplacian of level
+`m` at `x`. -/
+theorem energyForm_single_left_of_mem {m : ℕ} {x : Plane} (hx : x ∈ vertices m)
+    (v : Plane → ℝ) :
+    energyForm m (Pi.single x 1) v = ((levelNetwork m).laplacian *ᵥ fun y ↦ v y) ⟨x, hx⟩ := by
+  have hs : (fun y : vertices m ↦ (Pi.single x 1 : Plane → ℝ) y) = Pi.single ⟨x, hx⟩ 1 :=
+    Function.update_comp_eq_of_injective' (0 : Plane → ℝ) Subtype.val_injective ⟨x, hx⟩ 1
+  rw [energyForm_apply, hs, single_dotProduct, one_mul]
+
+/-- The level form against the indicator of a point outside `V_m` vanishes. -/
+theorem energyForm_single_left_of_notMem {m : ℕ} {x : Plane} (hx : x ∉ vertices m)
+    (v : Plane → ℝ) : energyForm m (Pi.single x 1) v = 0 := by
+  have hs : (fun y : vertices m ↦ (Pi.single x 1 : Plane → ℝ) y) = 0 :=
+    Function.update_comp_eq_of_forall_ne' (0 : Plane → ℝ) 1 fun y h ↦ hx (h ▸ y.property)
+  rw [energyForm_apply, hs, zero_dotProduct]
+
+/-! ### The level forms and the `(2/5, 2/5, 1/5)` rule -/
+
+/-- **The `(2/5, 2/5, 1/5)` rule on one cell preserves the level form.** If `v` follows the rule
+at the three midpoints of the sides of the triangle, then for every `u` the level-`1` form of `u`
+and `v` equals their level-`0` form. -/
+private theorem energyForm_one_of_rule {u v : Plane → ℝ}
+    (hv : ∀ i, v (midpoint ℝ (corner (i + 1)) (corner (i + 2))) =
+      2 / 5 * (v (corner (i + 1)) + v (corner (i + 2))) + 1 / 5 * v (corner i)) :
+    energyForm 1 u v = energyForm 0 u v := by
+  -- Polarise the energy identity on one cell, `sum_energy_zero_comp_cellMap`, applied to `u`,
+  -- `v` and `u + v`; the deviations of `u` and `u + v` from the rule agree, those of `v` vanish.
+  obtain ⟨d, hd⟩ : ∃ d : Fin 3 → ℝ, ∀ i, u (midpoint ℝ (corner (i + 1)) (corner (i + 2))) =
+      2 / 5 * (u (corner (i + 1)) + u (corner (i + 2))) + 1 / 5 * u (corner i) + d i :=
+    ⟨_, fun i ↦ (add_sub_cancel _ _).symm⟩
+  have hu := sum_energy_zero_comp_cellMap u d hd
+  have hv' := sum_energy_zero_comp_cellMap v 0 fun i ↦ by rw [hv i, Pi.zero_apply, add_zero]
+  have huv := sum_energy_zero_comp_cellMap (u + v) d fun i ↦ by
+    simp only [Pi.add_apply]; rw [hd i, hv i]; ring
+  have hc (m : ℕ) (f g : Plane → ℝ) :
+      energy m (f + g) = energy m f + energy m g + 2 * energyForm m f g := by
+    rw [energy_add, energyForm_eq_sum_edges]
+  simp only [Pi.zero_apply, sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+    sum_const_zero, mul_zero, add_zero] at hv'
+  simp only [Pi.add_comp] at huv
+  rw [sum_congr rfl fun i _ ↦ hc 0 (u ∘ cellMap i) (v ∘ cellMap i), sum_add_distrib,
+    sum_add_distrib, ← mul_sum, hc] at huv
+  rw [energyForm_succ]
+  linarith
+
+section Rule
+
+/- Throughout this section `v` follows the `(2/5, 2/5, 1/5)` rule from level `m` to level
+`m + 1`: for every word `w` of length `m` and every corner `pᵢ`, the value of `v` at
+`F_w(midpoint(pᵢ₊₁, pᵢ₊₂))` is `2/5` of the sum of its values at `F_w pᵢ₊₁` and `F_w pᵢ₊₂` plus
+`1/5` of its value at `F_w pᵢ`. -/
+variable {m : ℕ} {v : Plane → ℝ}
+  (hv : ∀ (w : Fin m → Fin 3) (i : Fin 3),
+    v (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) =
+      2 / 5 * (v (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) +
+        v (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2)))) +
+      1 / 5 * v (sierpinskiIFS.wordMap (List.ofFn w) (corner i)))
+include hv
+
+/-- **The rule preserves the level forms.** If `v` follows the `(2/5, 2/5, 1/5)` rule from level
+`m` to level `m + 1`, that is, for every word `w` of length `m` and every corner `pᵢ`, the value of
+`v` at `F_w(midpoint(pᵢ₊₁, pᵢ₊₂))` is `2/5` of the sum of its values at `F_w pᵢ₊₁` and `F_w pᵢ₊₂`
+plus `1/5` of its value at `F_w pᵢ`, then `E_(m+1)(u, v) = E_m(u, v)` for every `u`. -/
+theorem energyForm_succ_of_rule (u : Plane → ℝ) : energyForm (m + 1) u v = energyForm m u v := by
+  induction m generalizing u v with
+  | zero => exact energyForm_one_of_rule fun i ↦ by simpa using hv Fin.elim0 i
+  | succ m ih =>
+    rw [energyForm_succ (m + 1), energyForm_succ m]
+    congr 2
+    refine funext fun i ↦ ih (fun w j ↦ ?_) _
+    simpa [List.ofFn_succ] using hv (Fin.cons i w) j
+
+/-- The left-hand version of `energyForm_succ_of_rule`: if `v` follows the `(2/5, 2/5, 1/5)` rule
+from level `m` to level `m + 1`, then `E_(m+1)(v, u) = E_m(v, u)` for every `u`. -/
+theorem energyForm_succ_of_rule_left (u : Plane → ℝ) :
+    energyForm (m + 1) v u = energyForm m v u := by
+  rw [energyForm_comm, energyForm_succ_of_rule hv, energyForm_comm]
+
+/-- **The rule preserves the Laplacian at the old vertices.** If `v` follows the
+`(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`, then at every vertex `x` of level `m` its
+Laplacians in the level networks of levels `m + 1` and `m` agree. In terms of the level sums, the
+sum `∑_(y ∼ x) (v(y) - v(x))` over the neighbours of level `m + 1` is `3/5` of the sum over the
+neighbours of level `m` (Kigami, Lemma 4.5). -/
+theorem levelNetwork_laplacian_mulVec_succ_of_rule_of_mem {x : Plane} (hx : x ∈ vertices m) :
+    ((levelNetwork (m + 1)).laplacian *ᵥ fun y ↦ v y) ⟨x, vertices_subset_vertices_succ m hx⟩ =
+      ((levelNetwork m).laplacian *ᵥ fun y ↦ v y) ⟨x, hx⟩ := by
+  rw [← energyForm_single_left_of_mem, ← energyForm_single_left_of_mem,
+    energyForm_succ_of_rule hv]
+
+/-- **The rule solves the harmonic system at the new vertices.** If `v` follows the
+`(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`, then its Laplacian in the level network of
+level `m + 1` vanishes at every vertex of level `m + 1` outside `V_m`. -/
+theorem levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem {x : Plane}
+    (hx₁ : x ∈ vertices (m + 1)) (hx : x ∉ vertices m) :
+    ((levelNetwork (m + 1)).laplacian *ᵥ fun y ↦ v y) ⟨x, hx₁⟩ = 0 := by
+  rw [← energyForm_single_left_of_mem hx₁, energyForm_succ_of_rule hv,
+    energyForm_single_left_of_notMem hx]
+
+/-- **Harmonicity passes up a level under the rule.** If `v` follows the `(2/5, 2/5, 1/5)` rule
+from level `m` to level `m + 1` and is harmonic at a vertex `x` of the level network of level `m`,
+then it is harmonic at `x` in the level network of level `m + 1`. -/
+theorem harmonicAt_levelNetwork_succ_of_rule {x : Plane} (hx : x ∈ vertices m)
+    (h : (levelNetwork m).HarmonicAt (fun y ↦ v y) ⟨x, hx⟩) :
+    (levelNetwork (m + 1)).HarmonicAt (fun y ↦ v y) ⟨x, vertices_subset_vertices_succ m hx⟩ := by
+  rw [ElectricalNetwork.harmonicAt_iff_laplacian_mulVec_apply_eq_zero] at h ⊢
+  rw [levelNetwork_laplacian_mulVec_succ_of_rule_of_mem hv hx, h]
+
+/-- **The rule gives harmonicity at the new vertices.** If `v` follows the `(2/5, 2/5, 1/5)` rule
+from level `m` to level `m + 1`, then it is harmonic in the level network of level `m + 1` at
+every vertex of level `m + 1` outside `V_m`. -/
+theorem harmonicAt_levelNetwork_succ_of_rule_of_notMem {x : Plane}
+    (hx₁ : x ∈ vertices (m + 1)) (hx : x ∉ vertices m) :
+    (levelNetwork (m + 1)).HarmonicAt (fun y ↦ v y) ⟨x, hx₁⟩ := by
+  rw [ElectricalNetwork.harmonicAt_iff_laplacian_mulVec_apply_eq_zero]
+  exact levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem hv hx₁ hx
+
+end Rule
+
+end TauCeti.SierpinskiGasket

@@ -13,7 +13,7 @@ public import Mathlib.Probability.Martingale.Basic
 # Products of independent factors of mean one
 
 Let `ℱ` be a filtration indexed by `ℕ` and let each real factor `X s` be `ℱ (s + 1)`-measurable,
-integrable, of mean one, and independent of `ℱ s`. Then the partial products
+of mean one, and independent of `ℱ s`. Then the partial products
 `∏_{s < t} X s` form a martingale: the factor `X t` added at time `t + 1` has conditional
 expectation `E[X t] = 1` given `ℱ t`, and the product up to time `t` can be pulled out of the
 conditional expectation. This is the multiplicative counterpart of the martingale of partial sums
@@ -69,12 +69,17 @@ theorem integrable_prod_range [IsFiniteMeasure μ] (hX : ∀ s, StronglyMeasurab
     exact ((indepFun_prod_range hX hind t).integrable_mul ih (hint t)).congr
       (ae_of_all _ fun ω ↦ by simp [prod_range_succ])
 
-/-- **Product martingale.** If each factor `X s` is `ℱ (s + 1)`-measurable, integrable, of mean
-one and independent of `ℱ s`, the partial products `∏_{s < t} X s` form a martingale. -/
-theorem martingale_prod_range [IsFiniteMeasure μ] (hX : ∀ s, StronglyMeasurable[ℱ (s + 1)] (X s))
-    (hind : ∀ s, Indep (.comap (X s) inferInstance) (ℱ s) μ) (hint : ∀ s, Integrable (X s) μ)
-    (hmean : ∀ s, μ[X s] = 1) :
+/-- **Product martingale.** If each factor `X s` is `ℱ (s + 1)`-measurable, of mean one and
+independent of `ℱ s`, the partial products `∏_{s < t} X s` form a martingale. The factors are
+integrable because their Bochner integrals do not vanish, and independence then forces `μ` to be a
+probability measure. -/
+theorem martingale_prod_range (hX : ∀ s, StronglyMeasurable[ℱ (s + 1)] (X s))
+    (hind : ∀ s, Indep (.comap (X s) inferInstance) (ℱ s) μ) (hmean : ∀ s, μ[X s] = 1) :
     Martingale (fun t ω ↦ ∏ s ∈ range t, X s ω) ℱ μ := by
+  have hint (s : ℕ) : Integrable (X s) μ := integrable_of_integral_eq_one (hmean s)
+  have : IsProbabilityMeasure μ := (hint 0).isProbabilityMeasure_of_indepFun _ _
+    (fun h ↦ (hmean 0).trans_ne one_ne_zero (integral_eq_zero_of_ae h))
+    (indepFun_prod_range hX hind 0).symm
   have hadp := stronglyAdapted_prod_range hX
   refine martingale_nat hadp (integrable_prod_range hX hind hint) fun t ↦ ?_
   have hsucc : (fun ω ↦ ∏ s ∈ range (t + 1), X s ω) = (fun ω ↦ ∏ s ∈ range t, X s ω) * X t := by

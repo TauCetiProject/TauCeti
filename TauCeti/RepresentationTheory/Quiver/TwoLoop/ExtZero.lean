@@ -111,13 +111,6 @@ theorem finrank_hom_gradedXyWordQuotient :
 
 variable [HasExt.{w} (GradedModuleCat.{t} (integerGrade k TwoLoop))]
 
-private def gradedExtZeroHomEquiv (j : ℤ) :
-    GradedExt.{w} (GradedModuleCat.shift (integerGrade k TwoLoop))
-      (gradedXyWordQuotient k) (gradedVertexSimple k TwoLoop vertex) 0 j ≃ₗ[k]
-        (gradedXyWordQuotient k ⟶ (gradedVertexSimple k TwoLoop vertex).shiftObj j) :=
-  (Ext.linearEquiv₀ (R := k)).trans
-    (GradedModuleCat.homShiftPowEquiv (integerGrade k TwoLoop) _ _ j)
-
 /-- The internally graded degree-zero Ext space is `k` in internal degree zero and vanishes
 in every other internal degree. -/
 @[simp]
@@ -125,7 +118,7 @@ theorem finrank_gradedExt_zero (j : ℤ) :
     Module.finrank k (GradedExt.{w} (GradedModuleCat.shift (integerGrade k TwoLoop))
       (gradedXyWordQuotient k) (gradedVertexSimple k TwoLoop vertex) 0 j) =
         if j = 0 then 1 else 0 := by
-  rw [(gradedExtZeroHomEquiv k j).finrank_eq]
+  rw [(GradedModuleCat.gradedExtZeroEquivHom _ _ j).finrank_eq]
   split_ifs with hj
   · subst j
     exact finrank_hom_gradedXyWordQuotient_shiftObj_zero k
@@ -142,7 +135,7 @@ theorem finrank_directSum_gradedExt_zero :
       (GradedModuleCat.shift (integerGrade k TwoLoop))
       (gradedXyWordQuotient k) (gradedVertexSimple k TwoLoop vertex) 0 j) := by
     have := subsingleton_hom_gradedXyWordQuotient_shiftObj k j hj
-    exact (gradedExtZeroHomEquiv k j).injective.subsingleton
+    exact (GradedModuleCat.gradedExtZeroEquivHom _ _ j).injective.subsingleton
   rw [(DirectSum.componentLinearEquiv _ 0 hsub).finrank_eq, finrank_gradedExt_zero]
   simp
 
