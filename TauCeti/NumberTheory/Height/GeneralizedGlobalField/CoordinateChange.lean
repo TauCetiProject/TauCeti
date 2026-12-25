@@ -58,6 +58,7 @@ variable {K : Type*} [Field K] [GeneralizedGlobalField K]
 
 /-- In a finite extension `L` of `K`, with the places extended from `K`, the logarithmic entry
 height of a matrix over `K` is multiplied by `[L : K]`. -/
+@[simp]
 theorem logHeight_map_algebraMap {m n : Type*} [Finite m] [Finite n] (L : Type*) [Field L]
     [Algebra K L] [FiniteDimensional K L] (A : Matrix m n K) :
     (letI := extendAbsValues K L; (A.map (algebraMap K L)).logHeight) =
