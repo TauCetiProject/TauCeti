@@ -216,7 +216,9 @@ theorem mconvolution_map_op_apply [MeasurableMul G] [MeasurableInv G] [μ.IsMulL
   refine integral_congr_ae (.of_forall fun u ↦ ?_)
   simp only [Function.comp_apply, div_eq_mul_inv, mul_inv_rev, inv_inv, ← MulOpposite.op_inv,
     ← MulOpposite.op_mul, MulOpposite.unop_op]
-  rw [mul_assoc, inv_mul_cancel, mul_one, mul_comm]
+  -- The preceding `simp` leaves `(u * y⁻¹) * y` inside `g`; name those factors so the
+  -- rewrites cannot match the scalar product `f _ * g _`.
+  rw [mul_assoc u y⁻¹ y, inv_mul_cancel y, mul_one u, mul_comm (f (y * u⁻¹)) (g u)]
 
 variable [SFinite μ] [SFinite ν]
 
