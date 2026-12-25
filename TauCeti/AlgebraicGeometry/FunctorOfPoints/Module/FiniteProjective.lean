@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.FpqcStack
 public import TauCeti.CategoryTheory.Sites.Descent.ObjectProperty
-import TauCeti.RingTheory.Flat.Descent
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -94,32 +93,13 @@ instance : (finiteProjective.{v} R).IsClosedUnderIsomorphisms where
   isClosedUnderIsomorphisms S :=
     inferInstanceAs (finiteProjectiveModules S.as.unop.unop).IsClosedUnderIsomorphisms
 
-/-- A module is finitely generated projective if its extensions of scalars along a finite family
-`fᵢ : A → Bᵢ` with `A → ∏ Bᵢ` faithfully flat are. -/
-private theorem finite_and_projective_of_extendScalars {ι : Type*} [_root_.Finite ι] {A : Type u}
-    {B : ι → Type u} [CommRing A] [∀ i, CommRing (B i)] {f : ∀ i, A →+* B i}
-    (hf : (RingHom.pi f).FaithfullyFlat) {M : ModuleCat.{u} A}
-    (h : ∀ i, Module.Finite (B i) ((ModuleCat.extendScalars (f i)).obj M) ∧
-      Module.Projective (B i) ((ModuleCat.extendScalars (f i)).obj M)) :
-    Module.Finite A M ∧ Module.Projective A M := by
-  let (i : ι) : Algebra A (B i) := (f i).toAlgebra
-  have := (faithfullyFlat_pi_iff_module f).1 hf
-  -- `algebraMap A (B i)` is `f i` by definition of `RingHom.toAlgebra`.
-  let e (i : ι) := (ModuleCat.extendScalarsAlgebraMapIso (R := A) (S := B i) M).toLinearEquiv
-  have (i : ι) : Module.Finite (B i) (TensorProduct A (B i) M) :=
-    have := (h i).1
-    .equiv (e i)
-  have (i : ι) : Module.Projective (B i) (TensorProduct A (B i) M) :=
-    have := (h i).2
-    .of_equiv (e i)
-  exact Module.finite_and_projective_of_tensorProduct_of_faithfullyFlat_pi (B := B)
-
 /-- **Finite projectivity is local for the fpqc topology.** -/
 instance : (finiteProjective R).IsLocal (fpqcTopology R) where
   prop_of_covering {U M S} hS h := by
     obtain ⟨n, B, f, hf, hSf⟩ := mem_fpqcTopology_iff.1 hS
-    exact finiteProjective_prop_iff.2 <| finite_and_projective_of_extendScalars hf fun i ↦
-      finiteProjective_prop_iff.1 (h _ (hSf i))
+    exact finiteProjective_prop_iff.2 <|
+      ModuleCat.finite_and_projective_of_extendScalars_of_faithfullyFlat_pi hf fun i ↦
+        finiteProjective_prop_iff.1 (h _ (hSf i))
 
 variable {n : ℕ}
 
