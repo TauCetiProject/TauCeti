@@ -80,11 +80,12 @@ theorem cdf_map_cast_binomial_le_of_le_prob (n : ℕ) {p q : I} (hpq : p ≤ q) 
     ((stochasticLE_binomial_of_le_prob n hpq).map (by fun_prop) Nat.mono_cast) x
 
 /-- Adding trials increases a binomial law in the usual stochastic order while keeping the
-success probability fixed: under the product of `Bin(n, p)` and `Bin(k, p)`, the first
-coordinate, of law `Bin(n, p)`, lies below the sum, of law `Bin(n + k, p)`. -/
+success probability fixed. -/
 theorem stochasticLE_binomial_of_le_trials {n m : ℕ} (hnm : n ≤ m) (p : I) :
     StochasticLE Bin(n, p) Bin(m, p) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hnm
+  -- Under the product of `Bin(n, p)` and `Bin(k, p)`, the first coordinate, of law `Bin(n, p)`,
+  -- lies below the sum, of law `Bin(n + k, p)`.
   let P := (binomial n p).prod (binomial k p)
   have hfst : HasLaw Prod.fst Bin(n, p) P := measurePreserving_fst.hasLaw
   have hsnd : HasLaw Prod.snd Bin(k, p) P := measurePreserving_snd.hasLaw

@@ -32,8 +32,8 @@ tail `P(T ≥ k)` of the total progeny of a Galton–Watson process with offspri
 * `SimpleGraph.hasLaw_card_discoveries_binomialRandom`: from a state with a waiting vertex, the
   number of vertices discovered by the current vertex has the law `Bin(n, p)`, where `n` is the
   number of vertices neither processed nor waiting.
-* `SimpleGraph.binomialRandom_setOf_discoveries_eq_inter`: the discoveries of the current vertex
-  are independent of the exploration from the next state.
+* `SimpleGraph.binomialRandom_setOf_discoveries_eq_inter_setOf_forall_waiting_nonempty_eq_mul`:
+  the discoveries of the current vertex are independent of the exploration from the next state.
 * `SimpleGraph.binomialRandom_setOf_forall_waiting_nonempty_succ`: the first-step decomposition
   of the event that the exploration keeps a waiting vertex.
 * `SimpleGraph.binomialRandom_le_componentSize_le_infinitePi_binomial`: the domination of the
@@ -105,10 +105,10 @@ theorem hasLaw_card_discoveries_binomialRandom (p : I) {s : ExplorationState V}
 /-- **Independence at the first step.** From a state `s` with a waiting vertex `w`, the event that
 `w` discovers the set `N` is independent in `G(V, p)` of the event that the exploration from the
 next state `⟨s.processed ∪ s.current, (s.waiting \ s.current) ∪ N⟩` keeps a waiting vertex for
-`j` steps: the first reads the pairs joining `w` to the undiscovered vertices, the second only
-pairs of vertices that are not processed, and `w` is processed in the next state. -/
-theorem binomialRandom_setOf_discoveries_eq_inter (p : I) {s : ExplorationState V}
-    (hd : Disjoint s.processed s.waiting) (hne : s.waiting.Nonempty) (N : Finset V) (j : ℕ) :
+`j` steps. -/
+theorem binomialRandom_setOf_discoveries_eq_inter_setOf_forall_waiting_nonempty_eq_mul
+    (p : I) {s : ExplorationState V} (hd : Disjoint s.processed s.waiting)
+    (hne : s.waiting.Nonempty) (N : Finset V) (j : ℕ) :
     G(V, p) ({G | s.discoveries G = N} ∩ {G | ∀ t < j,
         ((fun s : ExplorationState V ↦ s.step G)^[t]
           ⟨s.processed ∪ s.current, (s.waiting \ s.current) ∪ N⟩).waiting.Nonempty}) =
@@ -130,7 +130,8 @@ theorem binomialRandom_setOf_discoveries_eq_inter (p : I) {s : ExplorationState 
     exact h w (Sym2.mem_mk_left w u) (by simp [hcur])
   refine (Indep_iff _ _ _).1 (indep_blockSigma_of_disjoint
     (iIndepFun_mem_edgeSet_binomialRandom p) measurable_mem_edgeSet_apply hS) _ _
-    (measurableSet_blockSigma_of_determined ?_) (measurableSet_blockSigma_of_determined ?_)
+    (measurableSet_blockSigma_of_determined (Set.toFinite _) ?_)
+    (measurableSet_blockSigma_of_determined (Set.toFinite _) ?_)
   · rintro G G' hGG' hG
     simp only [Set.mem_ofPred_eq] at hG ⊢
     rw [← hG]
@@ -176,7 +177,8 @@ theorem binomialRandom_setOf_forall_waiting_nonempty_succ (p : I)
         exact h t (by omega)
   rw [hunion, measure_iUnion (fun N N' hNN' ↦ ?_) fun N ↦ (Set.toFinite _).measurableSet,
     tsum_fintype]
-  · exact sum_congr rfl fun N _ ↦ binomialRandom_setOf_discoveries_eq_inter p hd hne N j
+  · exact sum_congr rfl fun N _ ↦
+      binomialRandom_setOf_discoveries_eq_inter_setOf_forall_waiting_nonempty_eq_mul p hd hne N j
   · exact Set.disjoint_left.2 fun G hG hG' ↦ hNN' (hG.1.symm.trans hG'.1)
 
 /-- Summing a function of the number of discoveries against the law of the discovered set
