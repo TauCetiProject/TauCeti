@@ -53,13 +53,8 @@ theorem variance_add_comp_div_two {Ω : Type*} [MeasurableSpace Ω] {μ : Measur
     (hf : MemLp f 2 μ) :
     Var[fun x ↦ (f x + f (S x)) / 2; μ] = (Var[f; μ] + cov[f, fun x ↦ f (S x); μ]) / 2 := by
   have hfS : MemLp (fun x ↦ f (S x)) 2 μ := hf.comp_measurePreserving hS
-  have hvar : Var[fun x ↦ f (S x); μ] = Var[f; μ] := by
-    have h := variance_map (X := f) (Y := S) (μ := μ)
-      (by rw [hS.map_eq]; exact hf.aemeasurable) hS.aemeasurable
-    rw [hS.map_eq] at h
-    exact h.symm
   simp only [div_eq_inv_mul]
-  rw [variance_const_mul, variance_fun_add hf hfS, hvar]
+  rw [variance_const_mul, variance_fun_add hf hfS, hS.variance_fun_comp hf.aemeasurable]
   ring
 
 variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]

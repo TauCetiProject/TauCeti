@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.Covariance
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.Chebyshev
 
@@ -49,7 +50,7 @@ functions are truncated to `[-n, n]`, which keeps them monotone.
 
 public section
 
-open MeasureTheory Filter Topology
+open MeasureTheory Filter Topology TauCeti
 
 namespace ProbabilityTheory
 
@@ -129,26 +130,21 @@ end Bounded
 /-! ### Harris's inequality -/
 
 /-- The truncation of `t` to `[-n, n]`. -/
-private noncomputable def clamp (n : ℕ) (t : ℝ) : ℝ := max (-n) (min t n)
+private noncomputable def clamp (n : ℕ) (t : ℝ) : ℝ := max (-n) (min n t)
 
 private theorem monotone_clamp (n : ℕ) : Monotone (clamp n) := fun _ _ h ↦
-  max_le_max le_rfl (min_le_min h le_rfl)
+  max_le_max le_rfl (min_le_min le_rfl h)
 
 private theorem continuous_clamp (n : ℕ) : Continuous (clamp n) :=
-  continuous_const.max (continuous_id.min continuous_const)
+  continuous_const.max (continuous_const.min continuous_id)
 
 private theorem norm_clamp_le (n : ℕ) (t : ℝ) : ‖clamp n t‖ ≤ n :=
-  abs_le.mpr ⟨le_max_left _ _, max_le (by linarith [n.cast_nonneg (α := ℝ)]) (min_le_right _ _)⟩
-
-private theorem norm_clamp_le_norm (n : ℕ) (t : ℝ) : ‖clamp n t‖ ≤ ‖t‖ := by
-  refine abs_le.mpr ⟨le_max_of_le_right (le_min (neg_abs_le t) ?_),
-    max_le ?_ ((min_le_left _ _).trans (le_abs_self t))⟩ <;>
-  linarith [n.cast_nonneg (α := ℝ), norm_nonneg t]
+  (abs_max_min_le _ _).trans_eq n.abs_cast
 
 private theorem tendsto_clamp (t : ℝ) : Tendsto (fun n ↦ clamp n t) atTop (𝓝 t) := by
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop |t|] with n hn
-  rw [clamp, min_eq_left ((le_abs_self t).trans hn), max_eq_right (abs_le.mp hn).1]
+  exact (max_neg_min_eq_self_of_abs_le hn).symm
 
 section Pi
 
@@ -176,13 +172,14 @@ private theorem integral_mul_integral_le_of_bounded (hf : Monotone f) (hg : Mono
   refine le_of_tendsto_of_tendsto' (tendsto_const_nhds.mul
     (tendsto_integral_of_dominated_convergence (fun x ↦ ‖g x‖)
       (fun n ↦ (continuous_clamp n).comp_aestronglyMeasurable hgi.aestronglyMeasurable) hgi.norm
-      (fun n ↦ ae_of_all _ fun x ↦ norm_clamp_le_norm n _) (ae_of_all _ fun x ↦ tendsto_clamp _)))
+      (fun n ↦ ae_of_all _ fun x ↦ abs_max_min_le_abs n.cast_nonneg _)
+      (ae_of_all _ fun x ↦ tendsto_clamp _)))
     (tendsto_integral_of_dominated_convergence (fun x ↦ m * ‖g x‖)
       (fun n ↦ hfm.mul ((continuous_clamp n).comp_aestronglyMeasurable hgi.aestronglyMeasurable))
       (hgi.norm.const_mul _) (fun n ↦ ae_of_all _ fun x ↦ ?_)
       (ae_of_all _ fun x ↦ tendsto_const_nhds.mul (tendsto_clamp _))) fun n ↦ ?_
   · rw [Pi.mul_apply, norm_mul]
-    exact mul_le_mul (hfC x) (norm_clamp_le_norm n _) (norm_nonneg _) m.cast_nonneg
+    exact mul_le_mul (hfC x) (abs_max_min_le_abs n.cast_nonneg _) (norm_nonneg _) m.cast_nonneg
   · exact boundedHarris_pi ν hf ((monotone_clamp n).comp hg) hfm
       ((continuous_clamp n).comp_aestronglyMeasurable hgi.aestronglyMeasurable) (max m n)
       (fun x ↦ (hfC x).trans (le_max_left _ _))
@@ -221,7 +218,7 @@ theorem covariance_nonneg_of_monotone (hf : Monotone f) (hg : Monotone g)
     (ae_of_all _ fun x ↦ (tendsto_clamp _).mul_const _)) fun n ↦ ?_
   · rw [norm_mul, norm_mul]
     gcongr
-    exact norm_clamp_le_norm n _
+    exact abs_max_min_le_abs n.cast_nonneg _
   · have hfn := (continuous_clamp n).comp_aestronglyMeasurable hfm
     have h := integral_mul_integral_le_of_bounded ν ((monotone_clamp n).comp hf) hg hfn hgi n
       fun x ↦ norm_clamp_le n _
