@@ -9,10 +9,12 @@ public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 import TauCeti.Analysis.InnerProductSpace.RankOne
+import TauCeti.Analysis.Normed.Operator.HomogeneousBound
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Compression
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.RankOneSum
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Norming the Schatten gauges by finite-rank operators
@@ -184,19 +186,13 @@ private theorem enorm_trace_comp_le_iSup_mul_schattenGauge (X : F →L[𝕜] E) 
       (_ : schattenGauge q B ≤ 1), ‖(X ∘L B).trace‖ₑ) * schattenGauge q B := by
   rcases eq_or_ne B 0 with rfl | hB0
   · simp
-  set b := schattenGauge q B
-  have hb0 : b ≠ 0 := (schattenGauge_eq_zero_iff q).not.2 hB0
-  have hb : b ≠ ∞ := (schattenGauge_lt_top_of_rank_le q hB).ne
-  have hc : ‖((b.toReal⁻¹ : ℝ) : 𝕜)‖ₑ = b⁻¹ := by
-    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
-      ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos hb0 hb), ENNReal.ofReal_toReal hb]
-  have h := enorm_trace_comp_le_iSup X (p := fun B ↦ schattenGauge q B ≤ 1)
-    (B := ((b.toReal⁻¹ : ℝ) : 𝕜) • B) ⟨k, by
-      rw [← id_comp B, ← smul_comp]
-      exact rank_comp_le_of_rank_le _ hB⟩
-    (by rw [schattenGauge_smul, hc, ENNReal.inv_mul_cancel hb0 hb])
-  rw [comp_smul, trace_smul, eNorm_mul, hc] at h
-  rwa [← ENNReal.div_le_iff hb0 hb, ENNReal.div_eq_inv_mul]
+  refine ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 ((schattenGauge_eq_zero_iff q).not.2 hB0)
+    (schattenGauge_lt_top_of_rank_le q hB).ne fun c hc ↦ ?_
+  rw [← eNorm_mul, ← trace_smul, ← comp_smul]
+  refine enorm_trace_comp_le_iSup X (p := fun B ↦ schattenGauge q B ≤ 1) ⟨k, ?_⟩
+    (by rw [schattenGauge_smul, hc])
+  rw [← id_comp B, ← smul_comp]
+  exact rank_comp_le_of_rank_le _ hB
 
 /-- **The norming operator.** Let `T eᵢ = σᵢ fᵢ` with `(eᵢ)` and `(fᵢ)` orthonormal and `σᵢ > 0`.
 For `p < ∞` and a finite set `s`, the operator `Y = Σ_{i ∈ s} σᵢ^(p - 1) eᵢ ⊗ fᵢ*` has
@@ -209,7 +205,7 @@ private theorem exists_enorm_trace_comp_eq_sum_rpow (hp : p ≠ ∞) {T : F →L
       schattenGauge q Y ≤ (∑ i ∈ s, ‖(σ i : 𝕜)‖ₑ ^ p.toReal) ^ (1 / q.toReal) := by
   have hrpow (i : ι) (r : ℝ) : 0 ≤ σ i ^ r := Real.rpow_nonneg (hσ i).le r
   have hσe (i : ι) : ‖(σ i : 𝕜)‖ₑ ^ p.toReal = ENNReal.ofReal (σ i ^ p.toReal) := by
-    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_pos (hσ i),
+    rw [RCLike.eNorm_ofReal, Real.eNorm_of_nonneg (hσ i).le,
       ENNReal.ofReal_rpow_of_nonneg (hσ i).le ENNReal.toReal_nonneg]
   simp only [hσe]
   set c : ι → 𝕜 := fun i ↦ ((σ i ^ (p.toReal - 1) : ℝ) : 𝕜) with hc
@@ -224,8 +220,7 @@ private theorem exists_enorm_trace_comp_eq_sum_rpow (hp : p ≠ ∞) {T : F →L
       rw [map_smul, hT, inner_smul_right, inner_smul_right, inner_self_eq_norm_sq_to_K, hf.1, hc]
       simp only [RCLike.ofReal_one, one_pow, mul_one, ← RCLike.ofReal_mul]
       rw [← Real.rpow_add_one (hσ i).ne', sub_add_cancel]
-    rw [h, ← ofReal_norm, RCLike.norm_ofReal,
-      abs_of_nonneg (Finset.sum_nonneg fun i _ ↦ hrpow i _),
+    rw [h, RCLike.eNorm_ofReal, Real.eNorm_of_nonneg (Finset.sum_nonneg fun i _ ↦ hrpow i _),
       ENNReal.ofReal_sum_of_nonneg fun i _ ↦ hrpow i _]
   · rcases eq_or_ne q ∞ with rfl | hq
     · obtain rfl : p = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one ∞ p).1 rfl
@@ -235,7 +230,7 @@ private theorem exists_enorm_trace_comp_eq_sum_rpow (hp : p ≠ ∞) {T : F →L
     · have hpq := ENNReal.HolderConjugate.toReal_of_ne_top hp hq
       rw [hf.schattenGauge_sum_smul_rankOne q hq he]
       refine le_of_eq (congrArg (· ^ _) (Finset.sum_congr rfl fun i _ ↦ ?_))
-      rw [hc, ← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg (hrpow i _),
+      rw [hc, RCLike.eNorm_ofReal, Real.eNorm_of_nonneg (hrpow i _),
         ENNReal.ofReal_rpow_of_nonneg (hrpow i _) hpq.symm.nonneg, ← Real.rpow_mul (hσ i).le,
         hpq.sub_one_mul_conj]
 
