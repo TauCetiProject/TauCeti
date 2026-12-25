@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # Bounded variation and quadratic increment sums
@@ -25,8 +26,8 @@ The metric-valued estimate uses only uniform continuity of one path, not continu
 bounded-variation path. On a compact interval, continuous paths are uniformly continuous.
 The real quadratic-sum comparison requires both paths to be uniformly continuous.
 
-The variation bound is Mathlib's `eVariationOn.sum_le_of_monotoneOn_Iic`, converted to real
-values only after finiteness has been established.
+The variation bound is `BoundedVariationOn.sum_dist_le`, the real form of Mathlib's
+`eVariationOn.sum_le_of_monotoneOn_Iic`.
 
 ## References
 
@@ -43,15 +44,6 @@ namespace BoundedVariationOn
 
 variable {α E F : Type*} [LinearOrder α] [PseudoMetricSpace E] [PseudoMetricSpace F]
   {f : α → E} {g : α → F} {s : Set α}
-
-/-- Along a monotone grid in `s`, the increment sizes of `g` add up to at most its variation
-on `s`. -/
-theorem sum_dist_le (hg : BoundedVariationOn g s) {n : ℕ} {u : ℕ → α}
-    (hu : MonotoneOn u (Iic n)) (hus : ∀ i ≤ n, u i ∈ s) :
-    ∑ i ∈ Finset.range n, dist (g (u (i + 1))) (g (u i)) ≤ (eVariationOn g s).toReal := by
-  have hvar := ENNReal.toReal_mono hg (eVariationOn.sum_le_of_monotoneOn_Iic (f := g) hu hus)
-  rw [ENNReal.toReal_sum (fun _ _ ↦ edist_ne_top _ _)] at hvar
-  simpa only [← dist_edist] using hvar
 
 /-- If every increment of `f` has size at most `ε`, the sum of the products of increment
 sizes is at most `ε` times the total variation of `g`. -/

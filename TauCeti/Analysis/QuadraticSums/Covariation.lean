@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.QuadraticSums.BoundedVariation
 import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Jumps
 import TauCeti.Topology.Instances.NNReal
 import TauCeti.Topology.Order.Cadlag.Jumps
@@ -108,8 +109,7 @@ private theorem abs_sum_sub_mul_sub_sub_sum_le (hfv : BoundedVariationOn f (Icc 
   have hvar : ∑ i ∈ Finset.range n, |f (u (i + 1)) - f (u i)| ≤
       (eVariationOn f (Icc s t)).toReal := by
     have hmem (i : ℕ) (hi : i ≤ n) : u i ∈ Icc s t :=
-      ⟨hs ▸ hu (mem_Iic.2 (Nat.zero_le n)) (mem_Iic.2 hi) (Nat.zero_le i),
-        ht ▸ hu (mem_Iic.2 hi) (mem_Iic.2 le_rfl) hi⟩
+      hs ▸ ht ▸ (hu.mono Icc_subset_Iic_self).mapsTo_Icc ⟨Nat.zero_le i, hi⟩
     simpa only [Real.dist_eq] using hfv.sum_dist_le hu hmem
   have hcell (i : ℕ) (hi : i ∈ Finset.range n) :
       |(f (u (i + 1)) - f (u i)) * (g (u (i + 1)) - g (u i)) -
@@ -239,8 +239,7 @@ private theorem eventually_abs_sum_sub_mul_sub_sub_sum_le (hfv : BoundedVariatio
     · exact ((tendsto_order.1 hlim).2 _ (dist_pos.2 hxy)).mono fun _ h _ ↦ h
   filter_upwards [hev] with k ⟨hkδ, hkr, hkJ⟩
   have hmem (i : ℕ) (hi : i ≤ n k) : u k i ∈ Icc s t :=
-    ⟨hs k ▸ hu k (mem_Iic.2 (Nat.zero_le _)) (mem_Iic.2 hi) (Nat.zero_le i),
-      ht k ▸ hu k (mem_Iic.2 hi) (mem_Iic.2 le_rfl) hi⟩
+    hs k ▸ ht k ▸ ((hu k).mono Icc_subset_Iic_self).mapsTo_Icc ⟨Nat.zero_le i, hi⟩
   have hdist (i : ℕ) (hi : i < n k) : dist (u k i) (u k (i + 1)) ≤ mesh k := by
     rw [dist_comm]
     exact hmesh k i hi
