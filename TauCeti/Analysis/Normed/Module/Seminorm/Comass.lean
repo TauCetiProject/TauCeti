@@ -324,10 +324,18 @@ theorem comass_pairedWedge_le (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {φ : V 
   -- Give `V` the norm `ν`. Then both forms are continuous, and the comass is the operator norm.
   let _ : SeminormedAddCommGroup V := ν.toAddGroupSeminorm.toSeminormedAddCommGroup
   let _ : NormedSpace ℝ V := ⟨fun r v ↦ (map_smul_eq_mul ν r v).le⟩
+  -- The norm of this instance is `ν` by construction.
+  have hν : normSeminorm ℝ V = ν := Seminorm.ext fun _ ↦ rfl
+  have hφ' : (φ.mkContinuous a hφ).toAlternatingMap = φ := by
+    ext v
+    rw [ContinuousAlternatingMap.coe_toAlternatingMap, AlternatingMap.coe_mkContinuous]
+  have hψ' : (ψ.mkContinuous b hψ).toAlternatingMap = ψ := by
+    ext v
+    rw [ContinuousAlternatingMap.coe_toAlternatingMap, AlternatingMap.coe_mkContinuous]
   have h := ContinuousAlternatingMap.norm_pairedWedge_le μ (φ.mkContinuous a hφ)
     (ψ.mkContinuous b hψ)
   rwa [← comass_normSeminorm, ← comass_normSeminorm, ← comass_normSeminorm,
-    ContinuousAlternatingMap.pairedWedge_toAlternatingMap_eq_pairedWedge] at h
+    ContinuousAlternatingMap.pairedWedge_toAlternatingMap_eq_pairedWedge, hν, hφ', hψ'] at h
 
 end Wedge
 

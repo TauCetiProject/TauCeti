@@ -12,10 +12,10 @@ public import TauCeti.Geometry.Manifold.ExtChartAt.Image
 # Measurability in a source chart, tested over the charts of the target
 
 Let `f : M → N` be a continuous map of manifolds. The target of the chart of `M` at `x₀` is covered
-by the open sets `TauCeti.chartPreimageDomain I J x₀ y₀ f` of points that `f` maps into the chart
-source at `y₀`, and countably many of them suffice. Hence a map on the chart target that is almost
-everywhere strongly measurable on each of these sets is so on the whole chart target. This is how
-objects along `f` are treated whose coefficients use a chart of `M` and a chart of `N`.
+by the relatively open sets `TauCeti.chartPreimageDomain I J x₀ y₀ f` of points that `f` maps into
+the chart source at `y₀`, and countably many of them suffice. Hence a map on the chart target that
+is almost everywhere strongly measurable on each of these sets is so on the whole chart target. This
+is how objects along `f` are treated whose coefficients use a chart of `M` and a chart of `N`.
 -/
 
 public section
@@ -33,16 +33,19 @@ variable {E H M E' H' N β : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
 /-- A map which is almost everywhere strongly measurable on the part of the chart target at `x₀`
 that the continuous map `f` sends into the chart source at `y₀`, for every `y₀`, is almost
 everywhere strongly measurable on the chart target. -/
-theorem aestronglyMeasurable_extChartAt_target_of_forall_chartPreimageDomain [I.Boundaryless]
+theorem aestronglyMeasurable_extChartAt_target_of_forall_chartPreimageDomain
     [MeasurableSpace E] [SecondCountableTopology E] [TopologicalSpace β]
     [PseudoMetrizableSpace β] {μ : Measure E} (hf : Continuous f) {x₀ : M} {g : E → β}
     (h : ∀ y₀ : N, AEStronglyMeasurable g (μ.restrict (chartPreimageDomain I J x₀ y₀ f))) :
     AEStronglyMeasurable g (μ.restrict (extChartAt I x₀).target) := by
   obtain ⟨t, -, ht, hcover⟩ := countable_cover_nhdsWithin
     (f := fun y ↦ chartPreimageDomain I J x₀ (f ((extChartAt I x₀).symm y)) f)
-    (s := (extChartAt I x₀).target) fun y hy ↦ mem_nhdsWithin_of_mem_nhds <|
-      (isOpen_chartPreimageDomain hf x₀ _).mem_nhds
-        (mem_chartPreimageDomain.2 ⟨hy, mem_extChartAt_source _⟩)
+    (s := (extChartAt I x₀).target) fun y hy ↦ by
+      filter_upwards [self_mem_nhdsWithin,
+        (continuousOn_extChartAt_symm x₀ y hy).preimage_mem_nhdsWithin <|
+          (hf.isOpen_preimage _ (isOpen_extChartAt_source (I := J) _)).mem_nhds
+            (mem_extChartAt_source _)] with z hz hfz
+      exact mem_chartPreimageDomain.2 ⟨hz, hfz⟩
   have := ht.to_subtype
   rw [biUnion_eq_iUnion] at hcover
   exact (AEStronglyMeasurable.iUnion fun y : t ↦ h _).mono_set hcover

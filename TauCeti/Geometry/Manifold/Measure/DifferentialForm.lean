@@ -87,6 +87,18 @@ theorem IsChartMeasurableForm.add (hω : IsChartMeasurableForm I ω)
   rw [RoughForm.inChartAt_add]
   exact (hω x₀).add (hη x₀)
 
+/-- The negative of a chart measurable form is chart measurable. -/
+theorem IsChartMeasurableForm.neg (hω : IsChartMeasurableForm I ω) :
+    IsChartMeasurableForm I (-ω) := fun x₀ ↦ by
+  rw [RoughForm.inChartAt_neg]
+  exact (hω x₀).neg
+
+/-- Differences of chart measurable forms are chart measurable. -/
+theorem IsChartMeasurableForm.sub (hω : IsChartMeasurableForm I ω)
+    (hη : IsChartMeasurableForm I η) : IsChartMeasurableForm I (ω - η) := fun x₀ ↦ by
+  rw [RoughForm.inChartAt_sub]
+  exact (hω x₀).sub (hη x₀)
+
 /-- Real multiples of chart measurable forms are chart measurable. -/
 theorem IsChartMeasurableForm.const_smul (hω : IsChartMeasurableForm I ω) (c : ℝ) :
     IsChartMeasurableForm I (c • ω) := fun x₀ ↦ by
@@ -111,6 +123,17 @@ theorem MemLpLocForm.add (hω : MemLpLocForm I p ω) (hη : MemLpLocForm I p η)
     MemLpLocForm I p (ω + η) := fun x₀ ↦ by
   rw [RoughForm.inChartAt_add]
   exact (hω x₀).add (hη x₀)
+
+/-- The negative of a locally `Lᵖ` form is locally `Lᵖ`. -/
+theorem MemLpLocForm.neg (hω : MemLpLocForm I p ω) : MemLpLocForm I p (-ω) := fun x₀ ↦ by
+  rw [RoughForm.inChartAt_neg]
+  exact (hω x₀).neg
+
+/-- Differences of locally `Lᵖ` forms are locally `Lᵖ`. -/
+theorem MemLpLocForm.sub (hω : MemLpLocForm I p ω) (hη : MemLpLocForm I p η) :
+    MemLpLocForm I p (ω - η) := fun x₀ ↦ by
+  rw [RoughForm.inChartAt_sub]
+  exact (hω x₀).sub (hη x₀)
 
 /-- Real multiples of locally `Lᵖ` forms are locally `Lᵖ`. -/
 theorem MemLpLocForm.const_smul (hω : MemLpLocForm I p ω) (c : ℝ) :
@@ -189,21 +212,12 @@ theorem IsChartMeasurableForm.isChartAEMeasurableMap_comass [SecondCountableTopo
   refine isChartAEMeasurableMap_iff.2 fun x₀ ↦ AEStronglyMeasurable.aemeasurable ?_
   have hT := measurableSet_extChartAt_target (I := I) x₀
   -- The comass is a continuous function of the point and of the coordinate expression.
-  have hcont : ContinuousOn (fun r : E × (E [⋀^Fin k]→L[ℝ] F) ↦
-      (chartNorm ν x₀ ((extChartAt I x₀).symm r.1)).comass r.2.toAlternatingMap)
-      ((extChartAt I x₀).target ×ˢ univ) := by
-    rintro ⟨y, Ω⟩ ⟨hy, -⟩
-    have hg : Tendsto (fun r : E × (E [⋀^Fin k]→L[ℝ] F) ↦ (extChartAt I x₀).symm r.1)
-        (𝓝[(extChartAt I x₀).target ×ˢ univ] (y, Ω)) (𝓝 ((extChartAt I x₀).symm y)) :=
-      ((continuousAt_extChartAt_symm'' hy).comp
-        (f := (Prod.fst : E × (E [⋀^Fin k]→L[ℝ] F) → E)) (x := (y, Ω)) continuousAt_fst).mono_left
-        nhdsWithin_le_nhds
-    exact RoughForm.tendsto_comass_chartNorm hν (extChartAt_symm_mem_chart_source hy) hg
-      (continuousAt_snd.mono_left nhdsWithin_le_nhds)
-  refine (hcont.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk (hω x₀))
-    (ae_restrict_of_forall_mem hT fun y hy ↦ ⟨hy, mem_univ _⟩)).congr
-    (ae_restrict_of_forall_mem hT fun y hy ↦ ?_)
-  exact (RoughForm.comass_extChartAt_symm ω hy).symm
+  refine ((continuousOn_extChartAt_symm x₀).aestronglyMeasurable_comp₂ hT
+    (G := fun x (Ω : E [⋀^Fin k]→L[ℝ] F) ↦ (chartNorm ν x₀ x).comass Ω.toAlternatingMap)
+    (fun y hy Ω ↦ ?_) (hω x₀)).congr
+    (ae_restrict_of_forall_mem hT fun y hy ↦ (RoughForm.comass_extChartAt_symm ω hy).symm)
+  exact RoughForm.tendsto_comass_chartNorm hν (extChartAt_symm_mem_chart_source hy)
+    (continuous_fst.tendsto (_, Ω)) (continuous_snd.tendsto (_, Ω))
 
 /-- **The `Lᵖ` characterization.** For compatible continuous tangent norms, a chart measurable form
 is locally `Lᵖ` exactly when its comass is a locally `Lᵖ` function. -/

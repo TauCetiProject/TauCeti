@@ -43,8 +43,8 @@ its coefficients are continuous.
 
 public section
 
-open Filter MeasureTheory Set TopologicalSpace
-open scoped Manifold Topology
+open MeasureTheory Set TopologicalSpace
+open scoped Manifold
 
 namespace TauCeti
 
@@ -68,24 +68,15 @@ theorem IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivNorm
   -- On the part of the chart target that `f` maps into the chart source at `y₀`, `‖Df‖` is a
   -- continuous function of the point and of the chart expression of `Df`.
   have hΩ := (isOpen_chartPreimageDomain (I := I) (J := J) hf x₀ y₀).measurableSet
-  have hcont : ContinuousOn (fun q : E × (E →L[ℝ] E') ↦
-      (chartNorm ν x₀ ((extChartAt I x₀).symm q.1)).opNorm
-        (chartNorm ν' y₀ (f ((extChartAt I x₀).symm q.1))) q.2.toLinearMap)
-      (chartPreimageDomain I J x₀ y₀ f ×ˢ univ) := by
-    rintro ⟨y, T⟩ ⟨hy, -⟩
-    have hy' := symm_mem_chartAt_source_of_mem_chartPreimageDomain hy
-    have hg : Tendsto (fun q : E × (E →L[ℝ] E') ↦ (extChartAt I x₀).symm q.1)
-        (𝓝[chartPreimageDomain I J x₀ y₀ f ×ˢ univ] (y, T)) (𝓝 ((extChartAt I x₀).symm y)) :=
-      ((continuousAt_extChartAt_symm'' (mem_chartPreimageDomain.1 hy).1).comp
-        (f := (Prod.fst : E × (E →L[ℝ] E') → E)) (x := (y, T)) continuousAt_fst).mono_left
-        nhdsWithin_le_nhds
-    exact tendsto_opNorm_chartNorm hν hν' hy'.1 hy'.2 hg ((hf.tendsto _).comp hg)
-      (continuousAt_snd.mono_left nhdsWithin_le_nhds)
-  refine (hcont.comp_aestronglyMeasurable
-    (aestronglyMeasurable_id.prodMk (isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀))
-    (ae_restrict_of_forall_mem hΩ fun y hy ↦ ⟨hy, mem_univ _⟩)).congr
-    (ae_restrict_of_forall_mem hΩ fun y hy ↦ ?_)
-  exact (mfderivNorm_extChartAt_symm hy).symm
+  refine (((continuousOn_extChartAt_symm x₀).mono fun _ hy ↦
+    (mem_chartPreimageDomain.1 hy).1).aestronglyMeasurable_comp₂ hΩ
+      (G := fun x (T : E →L[ℝ] E') ↦
+        (chartNorm ν x₀ x).opNorm (chartNorm ν' y₀ (f x)) T.toLinearMap)
+      (fun y hy T ↦ ?_) (isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀)).congr
+    (ae_restrict_of_forall_mem hΩ fun y hy ↦ (mfderivNorm_extChartAt_symm hy).symm)
+  have hy' := symm_mem_chartAt_source_of_mem_chartPreimageDomain hy
+  exact tendsto_opNorm_chartNorm hν hν' hy'.1 hy'.2 (continuous_fst.tendsto (_, T))
+    ((hf.comp continuous_fst).tendsto (_, T)) (continuous_snd.tendsto (_, T))
 
 /-- **Measurability for density measures.** For a continuous map `f` and a chart measurable family
 `Df` along `f`, the function `‖Df‖` is almost everywhere strongly measurable for every positive

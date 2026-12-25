@@ -72,15 +72,17 @@ theorem comass_zero : comass ν (0 : RoughForm I M F k) = 0 :=
 @[simp]
 theorem comass_neg (ω : RoughForm I M F k) : comass ν (-ω) = comass ν ω := by
   ext x
-  rw [comass_apply, comass_apply, ← Seminorm.comass_neg (ω := (ω x).toAlternatingMap)]
-  congr 1
+  have h : ((-ω) x).toAlternatingMap = -(ω x).toAlternatingMap := by
+    ext v
+    simp
+  rw [comass_apply, comass_apply, h, Seminorm.comass_neg]
 
 /-- Multiplying a form by a real number `r` multiplies its comass by `|r|`. -/
 @[simp]
 theorem comass_smul (r : ℝ) (ω : RoughForm I M F k) (x : M) :
     comass ν (r • ω) x = |r| * comass ν ω x := by
-  rw [comass_apply, comass_apply, ← Real.norm_eq_abs, ← Seminorm.comass_smul]
-  congr 1
+  rw [comass_apply, comass_apply, Pi.smul_apply, ContinuousAlternatingMap.toAlternatingMap_smul,
+    Seminorm.comass_smul, Real.norm_eq_abs]
 
 /-- The comass of the form of degree zero of a function is the norm of the function. -/
 @[simp]

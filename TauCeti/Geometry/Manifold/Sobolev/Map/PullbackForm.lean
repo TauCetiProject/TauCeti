@@ -9,9 +9,8 @@ public import TauCeti.Geometry.Manifold.Measure.DifferentialForm
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 public import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
-import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
-import TauCeti.Geometry.Manifold.Measure.Chart.PreimageDomain
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Along.Continuity
+import TauCeti.Geometry.Manifold.Measure.Chart.MeasurableMFDeriv.Form
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 import TauCeti.Geometry.Manifold.Sobolev.Map.Submersion
 import TauCeti.MeasureTheory.Function.MemLpLoc.NormPow
@@ -37,8 +36,8 @@ pullback `f^♯ω` is the rough form `TauCeti.RoughForm.pullbackAlong f Df ω` o
 * `TauCeti.IsSobolevMap.memLpLocForm_pullbackAlong`: `f^♯ω` is locally `L^{p/k}`, and
   `TauCeti.IsSobolevMap.memLpLocM_comass_pullbackAlong`: so is its comass, for compatible continuous
   tangent norms. The pointwise estimate `|f^♯ω| ≤ (|ω| ∘ f) ‖Df‖^k` is
-  `TauCeti.RoughForm.comass_pullbackAlong_le`.
-* `TauCeti.IsSmoothForm.pullbackAlong_of_degree_zero`: for `k = 0`, `f^♯ω` is continuous.
+  `TauCeti.RoughForm.comass_pullbackAlong_le`. For `k = 0`, `f^♯ω` is continuous
+  (`TauCeti.IsSmoothForm.pullbackAlong_of_degree_zero`).
 * `TauCeti.HasWeakMFDerivMap.pullbackAlong_comp_ae_eq`: `(g ∘ f)^♯ω = f^♯(g^*ω)` almost everywhere
   for `C¹` maps `g`, and `TauCeti.HasWeakMFDerivMap.pullbackAlong_comp_submersion_ae_eq`:
   `(f ∘ θ)^♯ω = θ^*(f^♯ω)` almost everywhere for `C¹` submersions `θ`.
@@ -68,48 +67,8 @@ variable {E H M E' H' N E'' H'' P F : Type*} [NormedAddCommGroup E] [NormedSpace
   [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → N}
   {Df Df' : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)} {k : ℕ} {p : ℝ≥0∞}
 
-/-- **Degree zero.** The pullback of a continuous form of degree zero along a continuous map is
-continuous, for every family `Df`. -/
-theorem IsSmoothForm.pullbackAlong_of_degree_zero [IsManifold I 1 M] [IsManifold J 1 N]
-    {ω : RoughForm J N F 0} (hω : IsSmoothForm J 0 ω) (hf : Continuous f) :
-    IsSmoothForm I 0 (RoughForm.pullbackAlong f Df ω) := by
-  have h : ω = RoughForm.ofFunction J fun y ↦ ω y 0 := by
-    ext y v
-    rw [RoughForm.ofFunction_apply, Subsingleton.elim v 0]
-  rw [h, RoughForm.pullbackAlong_ofFunction, isSmoothForm_ofFunction_iff, contMDiff_zero_iff]
-  exact (hω.continuous_apply continuous_id fun j ↦ j.elim0).comp hf
-
-variable [IsManifold J 1 N]
-
-/-- The coefficient of `ω` read at the image point, `y ↦ ω.inChartAt y₀ (ψ (f (φ⁻¹ y)))`, is
-continuous on the set where the charts `φ` at `x₀` and `ψ` at `y₀` are used. -/
-private theorem continuousOn_inChartAt_comp {ω : RoughForm J N F k} (hω : IsSmoothForm J 0 ω)
-    (hf : Continuous f) (x₀ : M) (y₀ : N) :
-    ContinuousOn (fun y ↦ ω.inChartAt y₀ (extChartAt J y₀ (f ((extChartAt I x₀).symm y))))
-      (chartPreimageDomain I J x₀ y₀ f) :=
-  (hω.continuousOn_inChartAt y₀).comp
-    ((continuousOn_extChartAt y₀).comp (hf.comp_continuousOn
-      ((continuousOn_extChartAt_symm x₀).mono fun _ hy ↦ (mem_chartPreimageDomain.1 hy).1))
-        fun _ hy ↦ (mem_chartPreimageDomain.1 hy).2)
-    fun _ hy ↦ (extChartAt J y₀).map_source (mem_chartPreimageDomain.1 hy).2
-
-variable [MeasureSpace E] [BorelSpace E]
-
-/-- **Measurability.** The pullback of a continuous form along a chart measurable family `Df` of
-linear maps along a continuous map `f` is chart measurable. -/
-theorem IsChartMeasurableMFDeriv.isChartMeasurableForm_pullbackAlong [SecondCountableTopology E]
-    [I.Boundaryless] (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f)
-    {ω : RoughForm J N F k} (hω : IsSmoothForm J 0 ω) :
-    IsChartMeasurableForm I (RoughForm.pullbackAlong f Df ω) := by
-  refine isChartMeasurableForm_iff.2 fun x₀ ↦
-    aestronglyMeasurable_extChartAt_target_of_forall_chartPreimageDomain hf (J := J) fun y₀ ↦ ?_
-  have hΩ := (isOpen_chartPreimageDomain (I := I) (J := J) hf x₀ y₀).measurableSet
-  exact ((continuous_fst.compContinuousLinearMap continuous_snd).comp_aestronglyMeasurable
-    (((continuousOn_inChartAt_comp hω hf x₀ y₀).aestronglyMeasurable hΩ).prodMk
-      (isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀))).congr
-    (ae_restrict_of_forall_mem hΩ fun y hy ↦ (RoughForm.inChartAt_pullbackAlong ω hy).symm)
-
-variable [FiniteDimensional ℝ E] [(volume : Measure E).IsAddHaarMeasure] [IsManifold I 1 M]
+variable [IsManifold J 1 N] [MeasureSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
+  [(volume : Measure E).IsAddHaarMeasure] [IsManifold I 1 M]
 
 /-- **Independence of the weak differential.** The pullbacks of a form along two weak differentials
 of a continuous map agree almost everywhere. -/
@@ -175,7 +134,7 @@ theorem IsSobolevMap.memLpLocForm_pullbackAlong (hf : IsSobolevMap I J p f)
       (IsManifold.chart_mem_maximalAtlas y₀)).mono_set <| interior_maximal (fun z hz ↦
         ⟨hsub hz, (symm_mem_chartAt_source_of_mem_chartPreimageDomain hz).2⟩) hΩ
   -- The coefficient of `ω` is continuous, hence locally bounded.
-  have hω' := (continuousOn_inChartAt_comp (I := I) hω hc x₀ y₀).norm
+  have hω' := (hω.continuousOn_inChartAt_comp (I := I) hc x₀ y₀).norm
   refine ((hT.norm_pow_div k).continuousOn_smul hω').of_le
     ((isChartMeasurableForm_iff.1 (h.isChartMeasurableForm_pullbackAlong hc hω) x₀).mono_set hsub)
     (ae_restrict_of_forall_mem hΩ.measurableSet fun z hz ↦ ?_)
