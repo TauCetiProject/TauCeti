@@ -19,8 +19,10 @@ nonzero scalar on a vector space) relabels the eigenspaces of `f` by `c`: the `c
 `c • f` is the `μ`-eigenspace of `f`, and likewise for the generalized eigenspaces of every order
 (`Module.End.genEigenspace_smul`), so `c • f` has the eigenvalue `c μ` exactly when `f` has the
 eigenvalue `μ` (`Module.End.hasEigenvalue_smul_iff`). For `c = -1`, the `μ`-eigenspace of `-f` is
-the `-μ`-eigenspace of `f` (`Module.End.eigenspace_neg`). Over a field, for `c ≠ 0`, every
-scalar `μ` is `c (μ / c)`, so the `μ`-eigenspace of `c • f` is the `μ / c`-eigenspace of `f`
+the `-μ`-eigenspace of `f` (`Module.End.eigenspace_neg`), and more generally the generalized
+`μ`-eigenspaces of `c - f` are the generalized `c - μ`-eigenspaces of `f`
+(`Module.End.genEigenspace_algebraMap_sub`). Over a field, for `c ≠ 0`, every scalar `μ` is
+`c (μ / c)`, so the `μ`-eigenspace of `c • f` is the `μ / c`-eigenspace of `f`
 (`Module.End.eigenspace_smul_eq_div`). For example, for `κ / m ≠ 0`, the eigenspaces of the
 acceleration operator `(κ / m) • H` of a spring system are those of its force matrix `H`.
 
@@ -74,6 +76,26 @@ rewrites its left-hand side with `Module.End.genEigenspace_neg`. -/
 theorem eigenspace_neg (f : End R M) (μ : R) : eigenspace (-f) μ = eigenspace f (-μ) := by
   rw [← eigenspace_smul f (isUnit_one.neg.isSMulRegular M) (-μ), neg_one_smul, neg_one_mul,
     neg_neg]
+
+/-- The generalized `μ`-eigenspace of `c - f` is the generalized `c - μ`-eigenspace of `f`. For the
+spectrum this is Mathlib's `spectrum.singleton_sub_eq`. -/
+theorem genEigenspace_algebraMap_sub (f : End R M) (c μ : R) (k : ℕ∞) :
+    (algebraMap R (End R M) c - f).genEigenspace μ k = f.genEigenspace (c - μ) k := by
+  have h : algebraMap R (End R M) c - f - μ • 1 = -(f - (c - μ) • 1) := by
+    rw [Algebra.algebraMap_eq_smul_one, sub_smul]
+    abel
+  have hker (l : ℕ) :
+      LinearMap.ker ((-(f - (c - μ) • 1)) ^ l) = LinearMap.ker ((f - (c - μ) • 1) ^ l) := by
+    obtain hl | hl := l.even_or_odd
+    · rw [hl.neg_pow]
+    · rw [hl.neg_pow, LinearMap.ker_neg]
+  ext x
+  simp only [mem_genEigenspace, h, hker]
+
+/-- The `μ`-eigenspace of `c - f` is the `c - μ`-eigenspace of `f`. -/
+theorem eigenspace_algebraMap_sub (f : End R M) (c μ : R) :
+    eigenspace (algebraMap R (End R M) c - f) μ = eigenspace f (c - μ) :=
+  genEigenspace_algebraMap_sub f c μ 1
 
 end Module.End
 

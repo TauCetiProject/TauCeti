@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-import TauCeti.Analysis.InnerProductSpace.Adjoint.LeftInverse
 import TauCeti.Analysis.InnerProductSpace.SubspaceCorrection.BDDC
-import TauCeti.LinearAlgebra.Eigenspace.ComplementaryIdempotents
+import TauCeti.LinearAlgebra.Eigenspace.Splitting
 
 /-!
 # The BDDC and FETI-DP operators have the same spectrum
@@ -28,9 +27,11 @@ only in the primal constraints, with the energy inner product.
 
 The two methods have corresponding primal constraints and scalings when they share `W` and
 `J E + C B = 1`: a function is the sum of its average and of the correction `C B` of its jumps.
-This file proves that the two preconditioned operators then have the same spectrum and the same
-eigenvalue multiplicities, except possibly at the eigenvalue `1`. Hence a bound `‖E w‖ ≤ c ‖w‖`,
-which bounds the condition number of BDDC by `c²`, does the same for FETI-DP.
+This file proves that the two preconditioned operators then have the same spectrum, except possibly
+for `1`, and that their eigenspaces at every other scalar have the same `finrank`. So the
+multiplicities agree when they are finite; for infinite-dimensional eigenspaces, whose `finrank` is
+`0`, the second statement says nothing. By the first statement, a bound `‖E w‖ ≤ c ‖w‖`, which
+bounds the condition number of BDDC by `c²`, does the same for FETI-DP.
 
 The matrix form, in terms of Schur complements, is in
 `TauCeti.Analysis.Matrix.DualPrimalSubstructuring`.
@@ -38,7 +39,7 @@ The matrix form, in terms of Schur complements, is in
 ## Main results
 
 * `TauCeti.spectrum_fetiDP_sdiff_one`: the spectra agree away from `1`.
-* `TauCeti.finrank_eigenspace_fetiDP`: the multiplicities agree away from `1`.
+* `TauCeti.finrank_eigenspace_fetiDP`: the eigenspaces have the same `finrank` away from `1`.
 * `TauCeti.spectrum_fetiDP_subset`: the FETI-DP spectrum lies in `[1, max 1 c²]`.
 
 ## References
@@ -67,28 +68,29 @@ section Isometry
 variable [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
   {E : W →L[𝕜] H} {J : H →ₗᵢ[𝕜] W}
 
-/-- The splitting `J E + C B = 1` and its adjoint, as identities of linear maps. -/
-private theorem splitting_identities (hJ : Function.LeftInverse E J)
+/-- The identities `E J = 1` and `J E + C B = 1`, and the adjoints of `B C = 1` and
+`J E + C B = 1`, as identities of linear maps. -/
+private theorem splitting_identities (hJ : Function.LeftInverse E J) (hC : Function.LeftInverse B C)
     (h : ∀ w, J (E w) + C (B w) = w) :
     E.toLinearMap ∘ₗ J.toLinearMap = .id ∧
-      J.toContinuousLinearMap.adjoint.toLinearMap ∘ₗ E.adjoint.toLinearMap = .id ∧
+      C.adjoint.toLinearMap ∘ₗ B.adjoint.toLinearMap = .id ∧
       J.toLinearMap ∘ₗ E.toLinearMap + C.toLinearMap ∘ₗ B.toLinearMap = .id ∧
       E.adjoint.toLinearMap ∘ₗ J.toContinuousLinearMap.adjoint.toLinearMap +
         B.adjoint.toLinearMap ∘ₗ C.adjoint.toLinearMap = .id := by
-  have hEJ : E ∘L J.toContinuousLinearMap = .id 𝕜 H := ContinuousLinearMap.ext hJ
+  have hBC : B ∘L C = .id 𝕜 Λ := ContinuousLinearMap.ext hC
   have hsum : J.toContinuousLinearMap ∘L E + C ∘L B = .id 𝕜 W := ContinuousLinearMap.ext h
   refine ⟨LinearMap.ext hJ, ?_, LinearMap.ext h, ?_⟩
-  · simpa [adjoint_comp] using congr($(congrArg adjoint hEJ).toLinearMap)
+  · simpa [adjoint_comp] using congr($(congrArg adjoint hBC).toLinearMap)
   · simpa [adjoint_comp] using congr($(congrArg adjoint hsum).toLinearMap)
 
 /-- The preconditioned BDDC operator in the form to which the comparison of splittings applies. -/
 private theorem bddc_eq_comp (E : W →L[𝕜] H) (J : H →ₗᵢ[𝕜] W) :
     (E ∘L E.adjoint).toLinearMap = (E.toLinearMap ∘ₗ E.adjoint.toLinearMap) ∘ₗ
       (J.toContinuousLinearMap.adjoint.toLinearMap ∘ₗ J.toLinearMap) := by
-  have hJ : J.toContinuousLinearMap.adjoint ∘L J.toContinuousLinearMap = 1 :=
-    (norm_map_iff_adjoint_comp_self _).1 J.norm_map
-  ext u
-  exact congr(E (E.adjoint $(DFunLike.congr_fun hJ u))).symm
+  have hJ : J.toContinuousLinearMap.adjoint.toLinearMap ∘ₗ J.toLinearMap = .id := by
+    rw [← J.toLinearMap_toContinuousLinearMap, ← toLinearMap_comp, J.adjoint_comp_self,
+      toLinearMap_one, Module.End.one_eq_id]
+  rw [hJ, LinearMap.comp_id, toLinearMap_comp]
 
 /-- **BDDC and FETI-DP have the same spectrum** away from `1` (Brenner–Scott, Remark 7.8.20).
 Let `J` embed the continuous functions `H` isometrically into the partially continuous functions
@@ -99,40 +101,24 @@ theorem spectrum_fetiDP_sdiff_one (hJ : Function.LeftInverse E J) (hC : Function
     (h : ∀ w, J (E w) + C (B w) = w) :
     spectrum 𝕜 ((C.adjoint ∘L C) ∘L (B ∘L B.adjoint)) \ {1} =
       spectrum 𝕜 (E ∘L E.adjoint) \ {1} := by
-  obtain ⟨h₁, h₂, h₃, h₄⟩ := splitting_identities hJ h
-  have key := LinearMap.spectrum_comp_sdiff_zero_one_of_splittings h₁ h₂ h₃ h₄
-  have hΛ : (0 : 𝕜) ∉ spectrum 𝕜 ((C.adjoint ∘L C) ∘L (B ∘L B.adjoint)) :=
-    spectrum.zero_notMem 𝕜 ((isUnit_adjoint_comp_self_of_leftInverse hC).mul
-      (isUnit_self_comp_adjoint_of_leftInverse hC))
-  have hH : (0 : 𝕜) ∉ spectrum 𝕜 (E ∘L E.adjoint) :=
-    spectrum.zero_notMem 𝕜
-      (isUnit_self_comp_adjoint_of_leftInverse (J := J.toContinuousLinearMap) hJ)
-  rw [← bddc_eq_comp, ← spectrum_eq] at key
-  rw [← Set.sdiff_singleton_eq_self hΛ, ← Set.sdiff_singleton_eq_self hH, Set.sdiff_sdiff,
-    Set.sdiff_sdiff, ← Set.insert_eq, key, spectrum_eq]
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := splitting_identities hJ hC h
+  rw [spectrum_eq, spectrum_eq, bddc_eq_comp E J]
   simp only [toLinearMap_comp]
+  exact (LinearMap.spectrum_comp_sdiff_one_of_splittings h₁ h₂ h₃ h₄).symm
 
 /-- **BDDC and FETI-DP have the same eigenvalue multiplicities** away from `1`: in the setting of
 `TauCeti.spectrum_fetiDP_sdiff_one`, the eigenspaces of the two preconditioned operators at `μ ≠ 1`
-have the same dimension. -/
+have the same `finrank`. This is the multiplicity of `μ` when it is finite; since `finrank` is `0`
+in infinite dimension, an infinite-dimensional eigenspace is not told apart from a trivial one. -/
 theorem finrank_eigenspace_fetiDP (hJ : Function.LeftInverse E J) (hC : Function.LeftInverse B C)
     (h : ∀ w, J (E w) + C (B w) = w) {μ : 𝕜} (hμ : μ ≠ 1) :
     finrank 𝕜 (eigenspace ((C.adjoint ∘L C) ∘L (B ∘L B.adjoint)).toLinearMap μ) =
       finrank 𝕜 (eigenspace (E ∘L E.adjoint).toLinearMap μ) := by
-  obtain rfl | h₀ := eq_or_ne μ 0
-  · -- Both operators are invertible, so their kernels vanish.
-    have hΛ : Function.Injective ((C.adjoint ∘L C) ∘L (B ∘L B.adjoint)) :=
-      (isUnit_iff_bijective.1 ((isUnit_adjoint_comp_self_of_leftInverse hC).mul
-        (isUnit_self_comp_adjoint_of_leftInverse hC))).injective
-    have hH : Function.Injective (E ∘L E.adjoint) :=
-      (isUnit_iff_bijective.1 (isUnit_self_comp_adjoint_of_leftInverse
-        (J := J.toContinuousLinearMap) hJ)).injective
-    rw [eigenspace_zero, eigenspace_zero, LinearMap.ker_eq_bot.2 hΛ, LinearMap.ker_eq_bot.2 hH,
-      finrank_bot, finrank_bot]
-  · obtain ⟨h₁, h₂, h₃, h₄⟩ := splitting_identities hJ h
-    rw [bddc_eq_comp E J, toLinearMap_comp, toLinearMap_comp, toLinearMap_comp]
-    exact (LinearMap.finrank_eigenspace_comp_of_splittings h₁ h₂ h₃ h₄ (.mk0 μ h₀)
-      (.mk0 _ (sub_ne_zero.2 hμ.symm))).symm
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := splitting_identities hJ hC h
+  rw [bddc_eq_comp E J]
+  simp only [toLinearMap_comp]
+  exact (LinearMap.finrank_eigenspace_comp_of_splittings h₁ h₂ h₃ h₄
+    (sub_ne_zero.2 hμ.symm).isUnit).symm
 
 private theorem spectrum_fetiDP_subset_of_leftInverse [Algebra ℝ (Λ →L[𝕜] Λ)]
     [IsScalarTower ℝ 𝕜 (Λ →L[𝕜] Λ)] (hJ : Function.LeftInverse E J)
@@ -175,7 +161,10 @@ theorem spectrum_fetiDP_subset [SeminormedAddCommGroup H] [NormedSpace 𝕜 H]
   let J₁ : P.range →ₗᵢ[𝕜] W := P.range.subtypeₗᵢ
   have hJ₁ : Function.LeftInverse E₁ J₁ := by
     rintro ⟨_, w, rfl⟩
-    exact Subtype.ext (hP w)
+    refine Subtype.ext ?_
+    rw [Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, coe_rangeRestrict,
+      Set.subtypeVal_rangeFactorization]
+    exact hP w
   have hE₁ (w : W) : ‖E₁ w‖ ≤ c * ‖w‖ := calc
     ‖E₁ w‖ = ‖J (E w)‖ := by
       rw [← Submodule.norm_coe, coe_rangeRestrict, Set.subtypeVal_rangeFactorization, comp_apply]
