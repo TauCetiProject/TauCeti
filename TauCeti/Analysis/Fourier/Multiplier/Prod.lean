@@ -25,12 +25,16 @@ This identifies a multiplier independent of an auxiliary frequency with the orig
 multiplier, including when their norms are infinite. In particular it allows estimates
 obtained by regularization in one extra dimension to return to the original dimension.
 Orthogonal splitting also identifies the bound and norm of a line symbol composed with
-the inner product against a unit vector with those of the original line symbol.
+the inner product against a unit vector with those of the original line symbol. A finite
+randomized family acting on a common input also retains its bound on adjoining unused
+frequencies, at every exponent, with arbitrary a.e. strongly measurable coefficients on
+an s-finite measure space.
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
-  Springer, 2016, §5.5 (dimension reduction for regularized Riesz transforms).
+  Springer, 2016, §5.5 (dimension reduction for regularized Riesz transforms),
+  and proof of Theorem 5.5.10 (randomized estimates).
 -/
 
 public noncomputable section
@@ -69,6 +73,69 @@ theorem isFourierSymbol_prod_fst_iff :
     exact hm.comp_quasiMeasurePreserving
       (volume_preserving_ofLp E D).quasiMeasurePreserving.fst
 
+section Randomized
+
+variable {Ω ι : Type*} [MeasurableSpace Ω] {ν : Measure Ω} [SFinite ν]
+  [Fintype ι] {r : ι → Ω → ℂ}
+
+/-- A randomized family applied to a common input keeps its full-core bound on adjoining
+unused Euclidean frequencies. The bound is independent of the added dimension. -/
+theorem eLpNorm_randomized_fourierInv_prod_fst_le
+    {m : ι → E → X →L[ℂ] Y} (hm : ∀ i, IsFourierSymbol volume (m i))
+    (hr : ∀ i, AEStronglyMeasurable (r i) ν)
+    (h : ∀ (a : E → X), Integrable a → MemLp (𝓕⁻ a) p volume →
+      eLpNorm (fun z : E × Ω ↦ ∑ i, r i z.2 •
+        𝓕⁻ (fun ξ ↦ m i ξ (a ξ)) z.1) p (volume.prod ν) ≤
+          C * eLpNorm (𝓕⁻ a) p volume)
+    {a : WithLp 2 (E × D) → X} (ha : Integrable a)
+    (hap : MemLp (𝓕⁻ a) p volume) :
+    eLpNorm (fun z : WithLp 2 (E × D) × Ω ↦ ∑ i, r i z.2 •
+      𝓕⁻ (fun ξ ↦ m i ξ.fst (a ξ)) z.1) p (volume.prod ν) ≤
+        C * eLpNorm (𝓕⁻ a) p volume := by
+  have hi (i : ι) : Integrable (fun ξ : WithLp 2 (E × D) ↦ m i ξ.fst (a ξ)) :=
+    (isFourierSymbol_prod_fst_iff.mpr (hm i)).integrable_apply ha
+  have hout (i : ι) (x : E) (y : D) :
+      𝓕⁻ (fun ξ : WithLp 2 (E × D) ↦ m i ξ.fst (a ξ)) (toLp 2 (x, y)) =
+        𝓕⁻ (fun ξ ↦ m i ξ (𝓕⁻ (fun η ↦ a (toLp 2 (ξ, η))) y)) x :=
+    Real.fourierInv_prod_fst_apply ha (hi i) x y
+  let F : WithLp 2 (E × D) × Ω → Y := fun z ↦
+    ∑ i, r i z.2 • 𝓕⁻ (fun ξ ↦ m i ξ.fst (a ξ)) z.1
+  have hF : AEStronglyMeasurable F (volume.prod ν) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (hr i).comp_snd.smul (hi i).continuous_fourierInv.aestronglyMeasurable.comp_fst
+  by_cases hp : p = 0
+  · subst p
+    exact (eLpNorm_exponent_zero hF).le.trans zero_le
+  have hP : MeasurePreserving
+      (fun z : D × (E × Ω) ↦ (toLp 2 (z.2.1, z.1), z.2.2))
+      (volume.prod (volume.prod ν)) (volume.prod ν) :=
+    (((volume_preserving_toLp E D).prod (MeasurePreserving.id ν)).comp
+      (Measure.measurePreserving_swap.prod (MeasurePreserving.id ν))).comp
+        ((measurePreserving_prodAssoc volume volume ν).symm MeasurableEquiv.prodAssoc)
+  have hAp := hap.comp_measurePreserving (volume_preserving_toLp E D)
+  have hsec := (hAp.comp_measurePreserving Measure.measurePreserving_swap).ae_memLp_prod_right
+  have hA := ha.comp_toLp_prod
+  have hin (x : E) (y : D) : 𝓕⁻ a (toLp 2 (x, y)) =
+      𝓕⁻ (fun ξ ↦ 𝓕⁻ (fun η ↦ a (toLp 2 (ξ, η))) y) x :=
+    Real.fourierInv_prod_fst_apply (m := fun _ ↦ ContinuousLinearMap.id ℂ X) ha ha x y
+  rw [← eLpNorm_comp_measurePreserving hF hP,
+    eLpNorm_prod_eq_eLpNorm_eLpNorm (hF.comp_measurePreserving hP)]
+  rw [← eLpNorm_comp_measurePreserving ha.continuous_fourierInv.aestronglyMeasurable
+    (volume_preserving_toLp E D), Measure.volume_eq_prod,
+    eLpNorm_prod_eq_eLpNorm_eLpNorm_left
+      (ha.continuous_fourierInv.aestronglyMeasurable.comp_measurePreserving
+        (volume_preserving_toLp E D)),
+    ← eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.mpr hp)]
+  apply eLpNorm_mono_eNorm_ae (hF.comp_measurePreserving hP).eLpNorm_prod_right
+  filter_upwards [hsec] with y hy
+  have hai : Integrable (fun ξ ↦ 𝓕⁻ (fun η ↦ a (toLp 2 (ξ, η))) y) := by
+    simpa only [Real.fourierInv_eq_fourier_neg] using Real.integrable_fourier_snd hA (-y)
+  simpa only [Function.comp_apply, F, hout, hin,
+    eNorm_eq_self] using h _ hai
+      (by simpa only [Function.comp_def, Prod.fst_swap, Prod.snd_swap, hin] using hy)
+
+end Randomized
+
 /-- A Fourier multiplier bound is preserved on adjoining an unused Euclidean frequency
 variable. No operator-norm measurability of the symbol is required. -/
 theorem FourierMultiplierBound.prod_fst (h : FourierMultiplierBound p m C) (hp : p ≠ 0) :
@@ -77,36 +144,21 @@ theorem FourierMultiplierBound.prod_fst (h : FourierMultiplierBound p m C) (hp :
     isFourierSymbol_prod_fst_iff.mpr h.isFourierSymbol
   apply FourierMultiplierBound.of_eLpNorm_le hp hm
   intro a ha hap
-  have hb := hm.integrable_apply ha
-  let A : E × D → X := fun z ↦ a (toLp 2 z)
-  have hA : Integrable A := by
-    simpa only [A, Measure.volume_eq_prod] using ha.comp_toLp_prod
-  have hinput (x : E) (y : D) :
-      𝓕⁻ a (toLp 2 (x, y)) = 𝓕⁻ (fun ξ ↦ 𝓕⁻ (fun η ↦ A (ξ, η)) y) x := by
-    simpa only [Real.fourierInv_eq_fourier_neg, A, Function.comp_def,
-      WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, toLp_ofLp, ← toLp_neg, Prod.neg_mk] using
-      Real.fourier_comp_addEquiv_symm_apply_snd hA (-x) (-y)
-  have hmeasA := ha.continuous_fourierInv.aestronglyMeasurable (μ := volume)
-  have hmeasB := hb.continuous_fourierInv.aestronglyMeasurable (μ := volume)
-  have hAp := hap.comp_measurePreserving (volume_preserving_toLp E D)
-  have hsec := (hAp.comp_measurePreserving Measure.measurePreserving_swap).ae_memLp_prod_right
-  -- Apply the original core estimate on almost every section, then take the outer seminorm.
-  rw [← eLpNorm_comp_measurePreserving hmeasB (volume_preserving_toLp E D),
-    ← eLpNorm_comp_measurePreserving hmeasA (volume_preserving_toLp E D)]
-  rw [Measure.volume_eq_prod]
-  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm_left
-      (hmeasB.comp_measurePreserving (volume_preserving_toLp E D)),
-    eLpNorm_prod_eq_eLpNorm_eLpNorm_left
-      (hmeasA.comp_measurePreserving (volume_preserving_toLp E D)),
-    ← eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.mpr hp)]
-  apply eLpNorm_mono_eNorm_ae
-    (hmeasB.comp_measurePreserving (volume_preserving_toLp E D)).eLpNorm_prod_left
-  filter_upwards [hsec] with y hy
-  have hai : Integrable (fun ξ ↦ 𝓕⁻ (fun η ↦ A (ξ, η)) y) := by
-    simpa only [Real.fourierInv_eq_fourier_neg] using Real.integrable_fourier_snd hA (-y)
-  simp only [Function.comp_def, hinput] at hy ⊢
-  simpa only [Real.fourierInv_prod_fst_apply ha hb, A, eNorm_eq_self] using
-    (h.memLp_and_eLpNorm_le hai hy).2
+  have hle := eLpNorm_randomized_fourierInv_prod_fst_le
+    (ι := Unit) (ν := Measure.dirac ()) (r := fun _ _ ↦ 1)
+    (fun _ ↦ h.isFourierSymbol) (fun _ ↦ aestronglyMeasurable_const)
+    (fun b hb hbp ↦ by
+      simpa only [Fintype.sum_unique, one_smul, Function.comp_def] using
+        (eLpNorm_comp_measurePreserving
+          (h.isFourierSymbol.integrable_apply hb).continuous_fourierInv.aestronglyMeasurable
+          (measurePreserving_fst (μ := volume) (ν := Measure.dirac ()))).trans_le
+            (h.memLp_and_eLpNorm_le hb hbp).2) ha hap
+  simp only [Fintype.sum_unique, one_smul] at hle
+  have he := eLpNorm_comp_measurePreserving (p := p)
+    (hm.integrable_apply ha).continuous_fourierInv.aestronglyMeasurable
+    (measurePreserving_fst (μ := volume) (ν := Measure.dirac ()))
+  simp only [Function.comp_def] at he
+  rwa [he] at hle
 
 private theorem prod_fst_tensor_bound
     (h : FourierMultiplierBound p (fun ξ : WithLp 2 (E × D) ↦ m ξ.fst) C)
