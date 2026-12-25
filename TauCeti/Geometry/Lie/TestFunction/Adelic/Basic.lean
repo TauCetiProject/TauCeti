@@ -106,7 +106,8 @@ theorem finiteSlice_tmul (g : G) (a : LieTestFunction I G) (f : compactlySupport
     finiteSlice I Gf g (a ⊗ₜ[ℂ] f) = a g • f := by
   simp [finiteSlice]
 
-@[simp]
+/-- The archimedean slice of a pure tensor. This is not a `simp` lemma: `archimedeanSlice_apply`
+rewrites the values of a slice to those of `toFunction`. -/
 theorem archimedeanSlice_tmul (h : Gf) (a : LieTestFunction I G) (f : compactlySupported ℂ Gf ℂ) :
     archimedeanSlice I G h (a ⊗ₜ[ℂ] f) = (f : LocallyConstant Gf ℂ) h • a := by
   simp [archimedeanSlice]
@@ -133,7 +134,7 @@ theorem toFunction_tmul (a : LieTestFunction I G) (f : compactlySupported ℂ Gf
 theorem archimedeanSlice_apply (h : Gf) (F : AdelicTestFunction I G Gf) (g : G) :
     archimedeanSlice I G h F g = toFunction I G Gf F (g, h) := by
   induction F using TensorProduct.inductionOn with
-  | tmul a f => simp [mul_comm]
+  | tmul a f => simp [archimedeanSlice_tmul, mul_comm]
   | add F F' h₁ h₂ => simp [h₁, h₂]
 
 /-- An adelic test function is determined by its underlying function on `G × Gf`. -/
