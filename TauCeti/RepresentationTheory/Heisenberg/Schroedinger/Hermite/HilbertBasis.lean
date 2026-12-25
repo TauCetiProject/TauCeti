@@ -14,7 +14,6 @@ import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.HilbertBasis
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
-import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Hermite.Addition
 
 /-!
 # Completeness of the Hermite matrix elements
