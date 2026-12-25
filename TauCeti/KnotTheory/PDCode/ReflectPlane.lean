@@ -14,8 +14,9 @@ public import TauCeti.KnotTheory.PDCode.Planar
 
 A PD-code lists the four half-edges at each crossing counterclockwise (the convention of
 `TauCeti.PDCode`). Reflecting the plane of the diagram in a line reverses this cyclic order while
-keeping which strand passes over, so it is recorded by reading every crossing clockwise: `TauCeti.PDCode.reflectPlane D` has in slot `k` of
-crossing `i` the half-edge in slot `-k` of `D`. The opposite-slot strands, and so the over-pair
+keeping which strand passes over, so it is recorded by reading every crossing clockwise:
+`TauCeti.PDCode.reflectPlane D` has in slot `k` of crossing `i` the half-edge in slot `-k` of `D`.
+The opposite-slot strands, and so the over-pair
 indicator, are unchanged.
 
 This is a different operation from `TauCeti.PDCode.mirror`, which keeps the plane and changes
