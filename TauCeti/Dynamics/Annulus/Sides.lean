@@ -66,12 +66,11 @@ the boundary is the hypothesis that no point of `C` has minimal or maximal heigh
 
 ## Implementation notes
 
-The annulus is embedded in the plane by `(x, y) ↦ exp (j y) · exp (2πix/ℓ)`
-(`TauCeti.polarMap`). If `0` were outside
-the image of `C`, that is, in the unbounded component of its complement, then `z` would have a
-continuous logarithm on the image of `C`; its imaginary part lifts the first coordinate of the curve
-to `ℝ`, and the curve would be null-homotopic. So `0` is inside. The lower side is the preimage of
-the inside with `0` removed, the upper side the preimage of the outside.
+The annulus is embedded in the plane by `(x, y) ↦ exp (j y) · exp (2πix/ℓ)` (`TauCeti.polarMap`). If
+`0` were outside the image of `C`, that is, in the unbounded component of its complement, then `z`
+would have a continuous logarithm on the image of `C`; its imaginary part lifts the first coordinate
+of the curve to `ℝ`, and the curve would be null-homotopic. So `0` is inside. The lower side is the
+preimage of the inside with `0` removed, the upper side the preimage of the outside.
 -/
 
 public section
@@ -388,24 +387,6 @@ theorem isConnected_upperSide (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ 
     (hj : (range j).OrdConnected) (hlow : ∀ z ∈ C, ¬ IsMin z.2) (hup : ∀ z ∈ C, ¬ IsMax z.2) :
     IsConnected (upperSide C) :=
   (hC.sides_aux hℓ hj hlow hup).2.2.2
-
-/-- The image in the plane of the preimage of a bounded set `S` consists of the points of `S`
-outside the disc removed by the lower boundary circle. -/
-private theorem image_preimage_polarMap [OrderBot Y] (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected)
-    {S : Set ℂ} {q : Y} (hq : ∀ z ∈ S, ‖z‖ ≤ Real.exp (j q)) :
-    polarMap ℓ j '' (polarMap ℓ j ⁻¹' S) = S \ Metric.ball 0 (Real.exp (j ⊥)) := by
-  obtain ⟨r, -, hr2, hr, -⟩ := exists_retraction (ℓ := ℓ) hℓ hj (bot_le (a := q))
-  ext w
-  constructor
-  · rintro ⟨p, hp, rfl⟩
-    exact ⟨hp, by simp [norm_polarMap]⟩
-  · rintro ⟨hw, hle⟩
-    rw [mem_ball_zero_iff, not_lt] at hle
-    have hw0 : 0 < ‖w‖ := (Real.exp_pos _).trans_le hle
-    have h := hr w (norm_pos_iff.1 hw0) (by
-      rw [hr2 w (norm_pos_iff.1 hw0), min_eq_left ((Real.log_le_iff_le_exp hw0).2 (hq w hw)),
-        max_eq_right ((Real.le_log_iff_exp_le hw0).2 hle)])
-    exact ⟨r w, by rwa [mem_preimage, h], h⟩
 
 /-- **The lower side is a half-open annulus.** If the annulus has a lower boundary circle, the lower
 side of a rotational invariant curve that does not meet the boundary of the annulus is homeomorphic

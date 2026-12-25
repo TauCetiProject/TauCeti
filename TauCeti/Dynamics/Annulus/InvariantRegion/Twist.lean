@@ -195,7 +195,7 @@ private theorem mapsTo_rightPart [NoMaxOrder Y] : MapsTo F (rightPart U) (rightP
       · exact .inr (.inr ⟨(hFU q).2 hq, h'⟩)
     · exact .inr (.inl ⟨hq, h⟩)
   have hUZ := hU.isPreconnected.subset_left_of_subset_union hZo
-    ((hU.isOpen_diff_rightPart hj).union ((hU.isOpen_diff_leftPart hj).preimage F.continuous))
+    ((hU.isOpen_sdiff_rightPart hj).union ((hU.isOpen_sdiff_leftPart hj).preimage F.continuous))
     (disjoint_left.2 fun q hq h ↦ h.elim (fun h ↦ h.2 hq.1) fun h ↦ h.2 hq.2) hcover
     ⟨p, rightPart_subset hp, hp, hFp⟩
   exact disjoint_left.1 disjoint_rightPart_verticalPart (hUZ (hU.mk_bot_mem 0)).1

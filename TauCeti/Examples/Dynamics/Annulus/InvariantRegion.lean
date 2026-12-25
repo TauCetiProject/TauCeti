@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Dynamics.Annulus.InvariantRegion.BirkhoffFathi
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Order.Hom.OrdConnected
+import TauCeti.Topology.Instances.Real.IcoScale
 import TauCeti.Topology.Order.LocalExtr
 
 /-!
@@ -137,15 +138,8 @@ example : frontier lowRegion = {z | (z.2 : ℝ) = 1} := by
 /-- The whole annulus `AddCircle 1 × [0, 2)` is homeomorphic to `AddCircle 1 × [0, 1)`, by halving
 the heights. -/
 noncomputable def univHomeomorph :
-    (univ : Set (AddCircle (1 : ℝ) × Ico (0 : ℝ) 2)) ≃ₜ AddCircle (1 : ℝ) × Ico (0 : ℝ) 1 where
-  toFun z := (z.val.1, ⟨z.val.2 / 2, by linarith [z.val.2.property.1],
-    by linarith [z.val.2.property.2]⟩)
-  invFun w := ⟨(w.1, ⟨2 * w.2, by linarith [w.2.property.1], by linarith [w.2.property.2]⟩),
-    mem_univ _⟩
-  left_inv z := Subtype.ext (Prod.ext rfl (Subtype.ext (mul_div_cancel₀ _ two_ne_zero)))
-  right_inv w := Prod.ext rfl (Subtype.ext (mul_div_cancel_left₀ _ two_ne_zero))
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
+    (univ : Set (AddCircle (1 : ℝ) × Ico (0 : ℝ) 2)) ≃ₜ AddCircle (1 : ℝ) × Ico (0 : ℝ) 1 :=
+  (Homeomorph.Set.univ _).trans ((Homeomorph.refl _).prodCongr (icoScale two_pos).symm)
 
 /-- Relative compactness cannot be dropped: for the shear, the whole annulus is open, homeomorphic
 to `AddCircle 1 × [0, 1)` and invariant, and all its points are non-wandering, but its frontier is

@@ -142,7 +142,7 @@ strip has separating verticals. Then the right part of the preimage of `U` is em
 theorem rightPart_eq_empty : rightPart (Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U) = ∅ :=
   have hFU := F.apply_mem_preimage_prodMap_coe_iff hd hHU
   eq_empty_of_mapsTo_interior hd hnw hU.isPreconnected hFU rightPart_subset
-    (hU.isOpen_diff_rightPart hj)
+    (hU.isOpen_sdiff_rightPart hj)
     (fun _ ↦ mk_add_mem_rightPart_iff mk_add_mem_preimage_prodMap_coe_iff)
     (hF.mapsTo_rightPart_interior hU hj hFU) (hU.mk_bot_mem 0)
     fun h ↦ (mem_rightPart_iff.1 h).2.1 (hU.mk_bot_mem_verticalPart 0)
@@ -159,7 +159,7 @@ theorem leftPart_eq_empty : leftPart (Prod.map ((↑) : ℝ → AddCircle ℓ) i
     exact (F.annulusHomeomorphOfLift hd).toEquiv.symm_apply_mem_iff_of_forall_apply_mem_iff hHU z
   exact eq_empty_of_mapsTo_interior hd' hnw' hU.isPreconnected
     (F.symm.apply_mem_preimage_prodMap_coe_iff hd' hHU') leftPart_subset
-    (hU.isOpen_diff_leftPart hj)
+    (hU.isOpen_sdiff_leftPart hj)
     (fun _ ↦ mk_add_mem_leftPart_iff mk_add_mem_preimage_prodMap_coe_iff)
     (hF.mapsTo_symm_leftPart_interior hU hj (F.apply_mem_preimage_prodMap_coe_iff hd hHU))
     (hU.mk_bot_mem 0)

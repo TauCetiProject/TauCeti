@@ -314,7 +314,7 @@ theorem mk_add_mem_verticalColumn_iff (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) �
   and_congr (mk_add_mem_verticalPart_iff hUa) (add_left_inj a)
 
 omit [TopologicalSpace Y] [OrderBot Y] in
-private theorem image_add_diff_subset (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U)
+private theorem image_add_sdiff_subset (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U)
     {K : Set (ℝ × Y)} (hKU : K ⊆ U \ verticalColumn U x) :
     (fun q : ℝ × Y ↦ (q.1 + a, q.2)) '' K ⊆ U \ verticalColumn U (x + a) := by
   rintro _ ⟨q, hq, rfl⟩
@@ -323,7 +323,7 @@ private theorem image_add_diff_subset (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) �
 private theorem mk_add_mem_side (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U) {S S' : Set ℝ}
     (hS : ∀ t ∈ S, t + a ∈ S') (hp : p ∈ side U x S) : (p.1 + a, p.2) ∈ side U (x + a) S' := by
   obtain ⟨K, hKU, hK, hpK, t, ht, htK⟩ := hp
-  exact ⟨_, image_add_diff_subset hUa hKU, hK.image _ (by fun_prop),
+  exact ⟨_, image_add_sdiff_subset hUa hKU, hK.image _ (by fun_prop),
     ⟨p, hpK, rfl⟩, t + a, hS t ht, (t, ⊥), htK, rfl⟩
 
 private theorem mk_add_mem_rightPart (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U)
@@ -438,7 +438,7 @@ private theorem mk_mem_verticalPart_of_box {I : Set ℝ} {M : Set Y} (hM : M.Ord
   · exact hB (mk_mem_prod hq.1 (hM.out hq.2 hy ⟨h, hz⟩))
 
 omit [OrderBot Y] in
-private theorem isOpen_diff_verticalColumn (hj : (range j).OrdConnected) (hU : IsOpen U) (x : ℝ) :
+private theorem isOpen_sdiff_verticalColumn (hj : (range j).OrdConnected) (hU : IsOpen U) (x : ℝ) :
     IsOpen (U \ verticalColumn U x) := by
   refine isOpen_iff_mem_nhds.2 fun p ⟨hpU, hp⟩ ↦ ?_
   by_cases hpx : p.1 = x
@@ -492,7 +492,7 @@ theorem mem_rightSide_of_mem_verticalPart (hp : p ∈ verticalPart U) (hx : x < 
 theorem mem_leftSide_or_mem_rightSide (hp : p ∈ U) (hpx : p ∉ verticalColumn U x) :
     p ∈ leftSide U x ∨ p ∈ rightSide U x := by
   -- The two sides and the vertical part form a nonempty relatively clopen subset of `U`.
-  have hD := isOpen_diff_verticalColumn hj hU.isOpen x
+  have hD := isOpen_sdiff_verticalColumn hj hU.isOpen x
   set A := leftSide U x ∪ rightSide U x ∪ verticalPart U
   have hbox : ∀ q ∈ U \ verticalColumn U x, ∃ B ∈ 𝓝 q, IsPreconnected B ∧
       B ⊆ U \ verticalColumn U x := by
@@ -727,7 +727,7 @@ theorem exists_nhds_of_mem_leftPart (hp : p ∈ leftPart U) :
   · simpa using h.2 _ hq (by simpa using hpq)
 
 /-- The part of `U` outside its right part is open: the right part is relatively closed. -/
-theorem isOpen_diff_rightPart : IsOpen (U \ rightPart U) := by
+theorem isOpen_sdiff_rightPart : IsOpen (U \ rightPart U) := by
   refine isOpen_iff_mem_nhds.2 fun p ⟨hpU, hp⟩ ↦ ?_
   have hV := isOpen_verticalPart hj hU.isOpen
   have hVd : verticalPart U ⊆ U \ rightPart U := fun q hq ↦
@@ -745,8 +745,8 @@ theorem isOpen_diff_rightPart : IsOpen (U \ rightPart U) := by
     · exact hLd (h' q hq hpq)
 
 /-- The part of `U` outside its left part is open: the left part is relatively closed. -/
-theorem isOpen_diff_leftPart : IsOpen (U \ leftPart U) := by
-  have h := (hU.preimage_stripReflection.isOpen_diff_rightPart hj).preimage
+theorem isOpen_sdiff_leftPart : IsOpen (U \ leftPart U) := by
+  have h := (hU.preimage_stripReflection.isOpen_sdiff_rightPart hj).preimage
     (stripReflection Y).continuous
   rw [rightPart_preimage_stripReflection, ← preimage_sdiff, ← preimage_comp] at h
   convert h using 1

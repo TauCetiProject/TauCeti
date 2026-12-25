@@ -30,6 +30,9 @@ order-connected range. The annulus `AddCircle ℓ × Y` is mapped to the punctur
   `a ≤ y ≤ b`.
 * `TauCeti.range_polarMap_mem_nhds`: the range is a neighbourhood of the images of the points that
   are not on the boundary of the annulus.
+* `TauCeti.image_preimage_polarMap`: if the annulus has a lower boundary circle, a set in the closed
+  disc of radius `exp (j q)` meets the range in its points outside the open disc bounded by the
+  image of that circle.
 -/
 
 public section
@@ -128,5 +131,24 @@ theorem range_polarMap_mem_nhds [TopologicalSpace Y] [OrderTopology Y] (hℓ : �
     refine ⟨r z, hr z hz ?_⟩
     rw [hr2 z hz, min_eq_left ((Real.log_lt_iff_lt_exp (norm_pos_iff.2 hz)).2 h2).le,
       max_eq_right ((Real.lt_log_iff_exp_lt (norm_pos_iff.2 hz)).2 h1).le]
+
+/-- Let `ℓ ≠ 0`, let `Y` have a least element, and let `S` be a set in the closed disc of radius
+`exp (j q)`. The points of `S` in the range of the polar map are those outside the open disc bounded
+by the image of the lower boundary circle. -/
+theorem image_preimage_polarMap [TopologicalSpace Y] [OrderTopology Y] [OrderBot Y] (hℓ : ℓ ≠ 0)
+    (hj : (range j).OrdConnected) {S : Set ℂ} {q : Y} (hq : ∀ z ∈ S, ‖z‖ ≤ Real.exp (j q)) :
+    polarMap ℓ j '' (polarMap ℓ j ⁻¹' S) = S \ Metric.ball 0 (Real.exp (j ⊥)) := by
+  obtain ⟨r, -, hr2, hr, -⟩ := exists_retraction_polarMap (ℓ := ℓ) hℓ hj (bot_le (a := q))
+  ext w
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    exact ⟨hp, by simp [norm_polarMap]⟩
+  · rintro ⟨hw, hle⟩
+    rw [mem_ball_zero_iff, not_lt] at hle
+    have hw0 : 0 < ‖w‖ := (Real.exp_pos _).trans_le hle
+    have h := hr w (norm_pos_iff.1 hw0) (by
+      rw [hr2 w (norm_pos_iff.1 hw0), min_eq_left ((Real.log_le_iff_le_exp hw0).2 (hq w hw)),
+        max_eq_right ((Real.le_log_iff_exp_le hw0).2 hle)])
+    exact ⟨r w, by rwa [mem_preimage, h], h⟩
 
 end TauCeti
