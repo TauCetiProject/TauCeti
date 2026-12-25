@@ -640,6 +640,20 @@ theorem map_comp {S : Type v} {T : Type w} [CommSemiring S] [CommSemiring T]
     simp only [map_symbol, LinearMap.comp_apply, RingHom.toMonoidHom_comp, Units.map_comp,
       MonoidHom.comp_apply]
 
+/-- If `f : R →+* S` is surjective on units, then `SymbolGroup.map f` is surjective. -/
+theorem map_surjective {S : Type w} [CommSemiring S] {f : R →+* S}
+    (hf : Function.Surjective (Units.map f.toMonoidHom)) : Function.Surjective (map f) := by
+  intro x
+  induction x using induction_on with
+  | symbol a b =>
+    obtain ⟨a, rfl⟩ := hf a
+    obtain ⟨b, rfl⟩ := hf b
+    exact ⟨symbol a b, map_symbol f a b⟩
+  | add x y hx hy =>
+    obtain ⟨x, rfl⟩ := hx
+    obtain ⟨y, rfl⟩ := hy
+    exact ⟨x + y, _root_.map_add _ x y⟩
+
 end SymbolGroup
 
 end SymbolGroup

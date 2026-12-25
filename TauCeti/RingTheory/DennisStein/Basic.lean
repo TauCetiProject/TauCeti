@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Hom.Defs
+public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.GroupTheory.FreeAbelianGroup
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 
@@ -48,10 +49,15 @@ without hypotheses.
 ## Main results
 
 * `TauCeti.DennisSteinGroup.symbol_add_symbol_swap`, `TauCeti.DennisSteinGroup.symbol_add_symbol`
-  and `TauCeti.DennisSteinGroup.symbol_mul_right`: the relations D1–D3.
+  and `TauCeti.DennisSteinGroup.symbol_mul_right`: the relations D1–D3. The forms of D2 and D3 in
+  the first entry are `TauCeti.DennisSteinGroup.symbol_add_symbol_left` and
+  `TauCeti.DennisSteinGroup.symbol_mul_left`.
+* `TauCeti.DennisSteinGroup.symbol_eq_zero_of_isIdempotentElem_left` and
+  `TauCeti.DennisSteinGroup.symbol_eq_zero_of_isIdempotentElem_right`: symbols with an idempotent
+  entry vanish.
 * `TauCeti.DennisSteinGroup.symbol_zero_left`, `TauCeti.DennisSteinGroup.symbol_zero_right`,
   `TauCeti.DennisSteinGroup.symbol_one_left` and `TauCeti.DennisSteinGroup.symbol_one_right`:
-  symbols with an entry `0` or `1` vanish.
+  in particular, symbols with an entry `0` or `1` vanish.
 * `TauCeti.DennisSteinGroup.hom_ext`: additive maps out of `D(A)` are determined by their values
   on admissible symbols.
 
@@ -174,28 +180,51 @@ theorem symbol_mul_right (r s t : A) :
     rw [symbol_eq_zero_of_not_isUnit h, symbol_eq_zero_of_not_isUnit hu₁,
       symbol_eq_zero_of_not_isUnit hu₂, add_zero]
 
-/-- `⟨r, 0⟩ = 0`, by D2 with `s = t = 0`. -/
-@[simp]
-theorem symbol_zero_right (r : A) : symbol r (0 : A) = 0 := by
-  have h : IsUnit (1 - r * 0) := by simp
-  have := symbol_add_symbol h h
-  simpa using this
+/-- D2 in the first entry: `⟨r, t⟩ + ⟨s, t⟩ = ⟨r + s - r * s * t, t⟩` when `(r, t)` and `(s, t)` are
+admissible. -/
+theorem symbol_add_symbol_left {r s t : A} (hr : IsUnit (1 - r * t)) (hs : IsUnit (1 - s * t)) :
+    symbol r t + symbol s t = symbol (r + s - r * s * t) t := by
+  rw [symbol_swap t r, symbol_swap t s, symbol_swap t (r + s - r * s * t), ← neg_add,
+    symbol_add_symbol (by rwa [mul_comm]) (by rwa [mul_comm]), mul_comm (r * s), ← mul_assoc]
 
-/-- `⟨0, s⟩ = 0`, by D1 and `⟨s, 0⟩ = 0`. -/
-@[simp]
-theorem symbol_zero_left (s : A) : symbol (0 : A) s = 0 := by
-  rw [symbol_swap, symbol_zero_right, neg_zero]
+/-- D3 in the first entry: `⟨r * s, t⟩ = ⟨r, s * t⟩ + ⟨s, r * t⟩`. -/
+theorem symbol_mul_left (r s t : A) :
+    symbol (r * s) t = symbol r (s * t) + symbol s (r * t) := by
+  rw [symbol_mul_right r s t, symbol_swap s (r * t), neg_add_cancel_right]
 
-/-- `⟨r, 1⟩ = 0`, by D3 with `s = t = 1`. -/
-@[simp]
-theorem symbol_one_right (r : A) : symbol r (1 : A) = 0 := by
-  have := symbol_mul_right r (1 : A) 1
-  simpa using this
+/-- Symbols with an idempotent second entry vanish. -/
+theorem symbol_eq_zero_of_isIdempotentElem_right (r : A) {e : A} (he : IsIdempotentElem e) :
+    symbol r e = 0 := by
+  have h (r : A) : symbol r e = symbol (r * e) e + symbol (r * e) e := by
+    simpa only [he.eq] using symbol_mul_right r e e
+  have h₀ : symbol (r * e) e = 0 := by
+    simpa only [mul_assoc, he.eq, left_eq_add] using h (r * e)
+  rw [h, h₀, add_zero]
 
-/-- `⟨1, s⟩ = 0`, by D1 and `⟨s, 1⟩ = 0`. -/
+/-- Symbols with an idempotent first entry vanish. -/
+theorem symbol_eq_zero_of_isIdempotentElem_left {e : A} (he : IsIdempotentElem e) (s : A) :
+    symbol e s = 0 := by
+  rw [symbol_swap, symbol_eq_zero_of_isIdempotentElem_right s he, neg_zero]
+
+/-- `⟨r, 0⟩ = 0`, since `0` is idempotent. -/
 @[simp]
-theorem symbol_one_left (s : A) : symbol (1 : A) s = 0 := by
-  rw [symbol_swap, symbol_one_right, neg_zero]
+theorem symbol_zero_right (r : A) : symbol r (0 : A) = 0 :=
+  symbol_eq_zero_of_isIdempotentElem_right r .zero
+
+/-- `⟨0, s⟩ = 0`, since `0` is idempotent. -/
+@[simp]
+theorem symbol_zero_left (s : A) : symbol (0 : A) s = 0 :=
+  symbol_eq_zero_of_isIdempotentElem_left .zero s
+
+/-- `⟨r, 1⟩ = 0`, since `1` is idempotent. -/
+@[simp]
+theorem symbol_one_right (r : A) : symbol r (1 : A) = 0 :=
+  symbol_eq_zero_of_isIdempotentElem_right r .one
+
+/-- `⟨1, s⟩ = 0`, since `1` is idempotent. -/
+@[simp]
+theorem symbol_one_left (s : A) : symbol (1 : A) s = 0 :=
+  symbol_eq_zero_of_isIdempotentElem_left .one s
 
 /-- **Induction principle**: a predicate on `D(A)` that holds for `0` and for every admissible
 symbol, and is preserved by addition and negation, holds everywhere. -/
