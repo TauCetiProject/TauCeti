@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.Probability.PointProcess.Poisson.ComplexMGF
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.MeasureTheory.Integral.Exp.TruncatedIntegrand
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.TruncatedIntegral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.DominatedApproximation
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
