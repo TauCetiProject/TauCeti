@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Cone.BottMap
+public import TauCeti.Analysis.CStarAlgebra.Cone.Bott.Map
 public import TauCeti.Analysis.CStarAlgebra.Cone.MappingCylinder.Basic
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.ExponentialMap.Basic
 import TauCeti.Analysis.CStarAlgebra.Cone.KTheory
