@@ -54,6 +54,8 @@ The quotient map is Mathlib's `Submodule.mkQ`; it is onto with kernel `Q_c`
   `TauCeti.groupHomology.commutatorSpan_empty`: monotonicity, unions and `Q_∅ = 0`.
 * `TauCeti.groupHomology.commutatorSpan_insert_one` and
   `TauCeti.groupHomology.commutatorSpan_inv`: adding `1` or inverting `c` does not change `Q_c`.
+* `TauCeti.groupHomology.commutatorSpan_eq_bot_of_coprime`: `Q_c = 0` when the orders of the
+  elements of `c` are coprime to an annihilator of `H₂(G, k)`.
 * `TauCeti.groupHomology.map_commutatorSpan_le`: `f(c) ⊆ d` gives `f_* Q_c ≤ Q_d`.
 * `TauCeti.groupHomology.ReducedH2.map_id` and `TauCeti.groupHomology.ReducedH2.map_comp`: the
   induced maps are functorial.
@@ -156,6 +158,16 @@ theorem commutatorSpan_inv (c : Set G) : commutatorSpan k c⁻¹ = commutatorSpa
         homologicalCommutator_inv_left h.inv_left]
       exact neg_mem (homologicalCommutator_mem_commutatorSpan (Set.mem_inv.1 hx) h.inv_left)
   exact le_antisymm (key c) (by simpa using key c⁻¹)
+
+/-- `Q_c = 0` when `xᵐ = 1` for every `x ∈ c` and a number `n` coprime to `m` kills `H₂(G, k)`:
+then `m` and `n` both kill every `⟨x, y⟩` with `x ∈ c`. For instance, a set of involutions kills
+nothing in a Schur multiplier of odd order. -/
+theorem commutatorSpan_eq_bot_of_coprime {c : Set G} {m n : ℕ} (hmn : m.Coprime n)
+    (hc : ∀ x ∈ c, x ^ m = 1) (hn : ∀ z : H2 (Rep.trivial k G k), n • z = 0) :
+    commutatorSpan k c = ⊥ :=
+  le_bot_iff.1 <| commutatorSpan_le.2 fun x hx _ h ↦ (Submodule.mem_bot k).2 <|
+    (nsmul_eq_zero_iff_of_coprime hmn).1
+      ⟨nsmul_homologicalCommutator_eq_zero_of_pow_eq_one_left h (hc x hx), hn _⟩
 
 section Map
 
