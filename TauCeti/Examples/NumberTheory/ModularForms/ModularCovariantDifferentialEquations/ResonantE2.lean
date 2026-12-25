@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEqua
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.QExpansion
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 public import TauCeti.Analysis.ODE.Complex.Continuation
+public import TauCeti.Analysis.ODE.Complex.Wronskian
+public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.OrdinaryEquation
 import TauCeti.Analysis.Convex.SimplyConnected
 
 /-!
@@ -42,9 +44,8 @@ upper half-plane. The translation law `Ψ₂(τ + 1) = Ψ₂(τ) + 2πi c Ψ₁(
 both sides are analytic and agree above that height.
 
 The two global solutions form a basis of all holomorphic solutions on the upper half-plane. Their
-Wronskian `W(Ψ₁, Ψ₂) = Ψ₁ Ψ₂' - Ψ₁' Ψ₂` is nonzero at every point, because a vanishing Wronskian
-gives a nontrivial combination with zero initial jet, which vanishes identically by uniqueness for
-the monic equation. Given a holomorphic solution `F` and any base point `τ₀`, the coefficients
+Wronskian `W(Ψ₁, Ψ₂) = Ψ₁ Ψ₂' - Ψ₁' Ψ₂` is nonzero at every point by the native
+Wronskian criterion for independent solutions. Given a holomorphic solution `F` and any base point `τ₀`, the coefficients
 `u = W(F, Ψ₂)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` and `v = W(Ψ₁, F)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` make `u Ψ₁ + v Ψ₂`
 match the value and derivative of `F` at `τ₀`, so `F = u Ψ₁ + v Ψ₂` by the same uniqueness, and
 these are the only such coefficients.
@@ -84,9 +85,6 @@ theorem hasFPowerSeriesOnBall_e :
     TauCeti.EisensteinSeries.analyticAt_cuspFunction_E2_zero fun τ ↦ by
       simpa [Function.Periodic.qParam] using hasSum_formalE2 τ
 
-theorem e_zero : e 0 = 1 := by
-  simp
-
 theorem deriv_e_zero : deriv e 0 = -24 := by
   rw [hasFPowerSeriesOnBall_e.hasFPowerSeriesAt.deriv, FormalMultilinearSeries.ofScalars_apply_eq,
     coeff_succ_formalE2]
@@ -108,23 +106,20 @@ theorem analyticAt_ψ (β : ℂ) {q : ℂ} (hq : ‖q‖ < 1) : AnalyticAt ℂ (
   fun_prop
 
 theorem φ_eq (β : ℂ) {q : ℂ} (hq : q ≠ 0) : φ β q = q * modularOrdinaryFirstCoeff 12 (B₁ β) q := by
-  rw [modularOrdinaryFirstCoeff_apply, secondOrderFirstCoeff_apply,
-    UpperHalfPlane.cuspFunction_const, φ]
-  field_simp
+  rw [mul_modularOrdinaryFirstCoeff hq, UpperHalfPlane.cuspFunction_const, φ]
+  ring
 
 theorem ψ_eq (β : ℂ) {q : ℂ} (hq : q ≠ 0) :
     ψ β q = q ^ 2 * modularOrdinaryZeroCoeff 12 (B₁ β) B₀ q := by
-  rw [modularOrdinaryZeroCoeff_apply, secondOrderZeroCoeff_apply,
-    UpperHalfPlane.cuspFunction_const, UpperHalfPlane.cuspFunction_const, eulerDeriv_apply, ψ]
-  field_simp
-  ring
+  rw [sq_mul_modularOrdinaryZeroCoeff hq, UpperHalfPlane.cuspFunction_const,
+    UpperHalfPlane.cuspFunction_const, eulerDeriv_apply, ψ, smul_eq_mul]
 
 theorem φ_zero (β : ℂ) : φ β 0 = β - 7 / 6 := by
-  rw [φ, e_zero]
+  rw [φ, e, TauCeti.EisensteinSeries.cuspFunction_E2_zero]
   ring
 
 theorem ψ_zero (β : ℂ) : ψ β 0 = 7 / 6 - β := by
-  rw [ψ, e_zero]
+  rw [ψ, e, TauCeti.EisensteinSeries.cuspFunction_E2_zero]
   ring
 
 theorem deriv_ψ_zero (β : ℂ) : deriv (ψ β) 0 = 24 * β - 32 := by
@@ -141,7 +136,7 @@ theorem deriv_ψ_zero (β : ℂ) : deriv (ψ β) 0 = 24 * β - 32 := by
     convert hψ using 1
     funext q
     simp only [ψ, Pi.sub_apply, Pi.add_apply, Pi.pow_apply]
-  rw [hψ'.deriv, e_zero, deriv_e_zero]
+  rw [hψ'.deriv, deriv_e_zero, e, TauCeti.EisensteinSeries.cuspFunction_E2_zero]
   norm_num
   ring
 
@@ -325,16 +320,16 @@ theorem exists_log_coeff : ∃ b : ℕ → ℂ, b 0 = 1 ∧ b 1 = 0 ∧
   exact ⟨b, hb0, hb1, hb, hb'⟩
 
 /-- **An actual resonant logarithmic solution at an integer difference.** For `β = 7 / 6`
-there are coefficients `b` with `b₀ = 1`, convergent on the disc of radius `1 / 2`, such that
+there are coefficients `b` with `b₀ = 1` and `b₁ = 0`, convergent on the disc of radius `1 / 2`, such that
 `τ ↦ ∑ bₛ qˢ + 4 q (∑ aₛ qˢ) log q` solves the Serre equation at every lift of a point of the
 slit disc of radius `1 / 2`. -/
-theorem exists_resonant_log_solution : ∃ b : ℕ → ℂ, b 0 = 1 ∧
+theorem exists_resonant_log_solution : ∃ b : ℕ → ℂ, b 0 = 1 ∧ b 1 = 0 ∧
     (∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ b s * q ^ s) ∧
     ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < 1 / 2 →
       secondOrderSerreOperator 12 (B₁ (7 / 6)) B₀
         (fun τ ↦ logSolution (7 / 6) 0 4 b (Function.Periodic.qParam 1 τ))
         (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0 := by
-  obtain ⟨b, hb0, -, hb, hb'⟩ := exists_log_coeff
+  obtain ⟨b, hb0, hb1, hb, hb'⟩ := exists_log_coeff
   have hlog := regularSingular_log_modular_solution 12 1 0 4 1 (B₁ := B₁ (7 / 6)) (B₀ := B₀)
     (F := fun τ ↦ logSolution (7 / 6) 0 4 b (Function.Periodic.qParam 1 τ)) (r := 1 / 2)
     (fs := fs (7 / 6)) (gs := gs (7 / 6)) (a := a (7 / 6)) (b := b)
@@ -342,7 +337,7 @@ theorem exists_resonant_log_solution : ∃ b : ℕ → ℂ, b 0 = 1 ∧
     (fun _ ↦ modularIndicialPolynomial_one _) (by norm_num)
     (fun s hs ↦ a_rec _ hs (indicialShift_seven_sixths hs)) hb hb'
     fun q hq _ hq1 ↦ cuspFunction_comp_qParam _ (slitPlane_ne_zero hq) hq1
-  exact ⟨b, hb0, hlog.1, fun q hq hq2 ↦ hlog.2.2 q hq hq2 (by linarith)⟩
+  exact ⟨b, hb0, hb1, hlog.1, fun q hq hq2 ↦ hlog.2.2 q hq hq2 (by linarith)⟩
 
 /-! ### The double root: `β = 1 / 6` -/
 
@@ -446,19 +441,14 @@ theorem y_eq_of_abs_re_lt (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) {τ : Uppe
 theorem exists_y₁_ne_zero (β : ℂ) (hs : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ a β s * q ^ s) :
     ∃ τ : UpperHalfPlane, 1 ≤ τ.im ∧ y₁ β τ ≠ 0 := by
   -- The series has positive radius, hence is continuous at `0` with value `a₀ = 1`.
-  set p := FormalMultilinearSeries.ofScalars ℂ (a β)
-  have hbd : ∃ C, ∀ n, ‖p n‖ * ((1 / 3 : NNReal) : ℝ) ^ n ≤ C := by
-    obtain ⟨C, hC⟩ :=
-      ((hs (1 / 3 : ℂ) (by norm_num)).tendsto_cofinite_zero.norm).bddAbove_range_of_cofinite
-    refine ⟨C, fun n ↦ ?_⟩
-    have := hC ⟨n, rfl⟩
-    simpa [p, FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow] using this
-  obtain ⟨C, hC⟩ := hbd
-  have hrad : 0 < p.radius := lt_of_lt_of_le (by norm_num) (p.le_radius_of_bound C hC)
-  have hcont := (p.hasFPowerSeriesOnBall hrad).analyticAt.continuousAt
-  have h0 : p.sum 0 = 1 := by
-    rw [← (p.hasFPowerSeriesOnBall hrad).hasFPowerSeriesAt.coeff_zero (fun _ ↦ 0)]
-    simp [p, a_zero]
+  have hcont : ContinuousAt (fun q : ℂ ↦ ∑' s, a β s * q ^ s) 0 :=
+    TauCeti.continuousAt_tsum_mul_pow_zero (by norm_num : (0 : ℝ) < 1 / 2) (a β)
+      fun q _ hq ↦ hs q hq
+  have h0 : (∑' s, a β s * (0 : ℂ) ^ s) = 1 := by
+    rw [tsum_eq_single 0]
+    · simp [a_zero]
+    · intro n hn
+      simp [zero_pow hn]
   obtain ⟨ε, hε, hball⟩ := Metric.continuousAt_iff.mp hcont 1 (by norm_num)
   -- Take `τ = i T` with `exp (-2πT)` small.
   obtain ⟨T, hT1, hTε⟩ : ∃ T : ℝ, 1 ≤ T ∧ Real.exp (-(2 * π * T)) < min ε (1 / 2) := by
@@ -475,13 +465,10 @@ theorem exists_y₁_ne_zero (β : ℂ) (hs : ∀ q : ℂ, ‖q‖ < 1 / 2 → Su
     congr 1
     simp
   have hq0 : q ≠ 0 := Function.Periodic.qParam_ne_zero _
-  have hsum : p.sum q = ∑' s, a β s * q ^ s := by
-    simp only [p, FormalMultilinearSeries.sum, FormalMultilinearSeries.ofScalars_apply_eq,
-      smul_eq_mul]
   have hclose := hball (x := q) (by
     rw [dist_zero_right, hq]
     exact lt_of_lt_of_le hTε (min_le_left _ _))
-  rw [h0, hsum] at hclose
+  rw [h0] at hclose
   have hne : ∑' s, a β s * q ^ s ≠ 0 := fun h ↦ by
     rw [h, dist_zero_left] at hclose
     norm_num at hclose
@@ -506,15 +493,12 @@ theorem linearIndependent_of_vadd_one {f₁ f₂ : UpperHalfPlane → ℂ} {κ :
   subst hv0
   exact ⟨(mul_eq_zero.mp (by simpa using h0)).resolve_right hτ, rfl⟩
 
-private theorem two_pi_I_ne_zero : (2 * π * I : ℂ) ≠ 0 := by
-  simp [Real.pi_ne_zero, I_ne_zero]
-
 /-- **Independence.** If `c ≠ 0` and `y₁` does not vanish identically, `y₁` and `y₂` are linearly
 independent functions on the upper half-plane. -/
 theorem linearIndependent_y (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) (hc : c ≠ 0)
     (hy : ∃ τ : UpperHalfPlane, y₁ β τ ≠ 0) :
     LinearIndependent ℂ ![y₁ β, y₂ β c n₂ b] :=
-  linearIndependent_of_vadd_one (mul_ne_zero two_pi_I_ne_zero hc)
+  linearIndependent_of_vadd_one (mul_ne_zero Complex.two_pi_I_ne_zero hc)
     (fun τ ↦ (y_vadd_one β c n₂ b τ).1) (fun τ ↦ by rw [(y_vadd_one β c n₂ b τ).2]) hy
 
 /-! ### The Serre equation as a monic equation in `τ` -/
@@ -523,71 +507,35 @@ theorem linearIndependent_y (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) (hc : c 
 def U : TopologicalSpace.Opens ℂ :=
   ⟨UpperHalfPlane.upperHalfPlaneSet, UpperHalfPlane.isOpen_upperHalfPlaneSet⟩
 
-/-- `E₂` as an ambient function of `z ∈ ℂ`. -/
-noncomputable abbrev E : ℂ → ℂ := EisensteinSeries.E2 ∘ UpperHalfPlane.ofComplex
+private theorem U_subset : (U : Set ℂ) ⊆ {z | 0 < z.im} := fun _ hz ↦ hz
 
-theorem differentiableOn_E : DifferentiableOn ℂ E U :=
-  UpperHalfPlane.mdifferentiable_iff.mp E2_mdifferentiable
+private theorem secondOrderSerreOperator_eq_iterate (β : ℂ) (F : UpperHalfPlane → ℂ) :
+    secondOrderSerreOperator 12 (B₁ β) B₀ F =
+      serreIter 12 2 F + ∑ j : Fin 2, ![B₀, B₁ β] j * serreIter 12 j F := by
+  funext τ
+  simp only [secondOrderSerreOperator_apply, Fin.sum_univ_two, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Pi.add_apply, Pi.mul_apply, show (2 : ℕ) = 1 + 1 from rfl]
+  rw [serreIter_succ, serreIter_one]
+  norm_num
 
-theorem analyticOnNhd_E : AnalyticOnNhd ℂ E U :=
-  differentiableOn_E.analyticOnNhd U.isOpen
+private theorem serreCoeff_differentiableOn (β : ℂ) (j : Fin 2) :
+    DifferentiableOn ℂ (![B₀, B₁ β] j ∘ UpperHalfPlane.ofComplex) U := by
+  fin_cases j
+  · exact differentiableOn_const (0 : ℂ)
+  · exact differentiableOn_const β
 
-/-- The coefficient of `y'` in the monic `τ`-form of the Serre equation. -/
-noncomputable def a₁ (β z : ℂ) : ℂ := 2 * π * I * (β - 13 / 6 * E z)
+/-- The ordinary equation associated to the weight-twelve Serre operator. -/
+noncomputable def serreEquation (β : ℂ) : LinearEquation U 2 :=
+  covariantOrdinaryEquation two_pos U_subset 12 ![B₀, B₁ β]
+    (serreCoeff_differentiableOn β)
 
-/-- The coefficient of `y` in the monic `τ`-form of the Serre equation. -/
-noncomputable def a₀ (β z : ℂ) : ℂ :=
-  -(2 * π * I) * deriv E z + (2 * π * I) ^ 2 * (7 / 6) * E z ^ 2 -
-    (2 * π * I) ^ 2 * β * E z
-
-theorem ofComplex_eventuallyEq {G : ℂ → ℂ} {z : ℂ} (hz : z ∈ U) :
-    (fun τ : UpperHalfPlane ↦ G τ) ∘ UpperHalfPlane.ofComplex =ᶠ[nhds z] G := by
-  filter_upwards [U.isOpen.mem_nhds hz] with w hw
-  simp [UpperHalfPlane.ofComplex_apply_of_im_pos (show 0 < w.im from hw)]
-
-/-- **The Serre equation in the variable `τ`.** If `F ∘ ofComplex` agrees near `z` with a
-function `G` analytic at `z`, then `(2πi)²` times the Serre operator applied to `F` at `z` is
-`G'' + a₁ G' + a₀ G`. -/
-theorem sq_mul_secondOrderSerreOperator (β : ℂ) {F : UpperHalfPlane → ℂ} {G : ℂ → ℂ} {z : ℂ}
-    (hz : z ∈ U) (hF : F ∘ UpperHalfPlane.ofComplex =ᶠ[nhds z] G) (hG : AnalyticAt ℂ G z) :
-    (2 * π * I) ^ 2 * secondOrderSerreOperator 12 (B₁ β) B₀ F (UpperHalfPlane.ofComplex z) =
-      deriv (deriv G) z + a₁ β z * deriv G z + a₀ β z * G z := by
-  have hcoe : ∀ w : ℂ, w ∈ U → ((UpperHalfPlane.ofComplex w : UpperHalfPlane) : ℂ) = w :=
-    fun w hw ↦ by simp [UpperHalfPlane.ofComplex_apply_of_im_pos (show (0 : ℝ) < w.im from hw)]
-  -- The first Serre derivative, as an ambient function near `z`.
-  set S : ℂ → ℂ := fun w ↦ (2 * π * I)⁻¹ * deriv G w - 12 * 12⁻¹ * E w * G w
-  have hS : (Derivative.serreDerivative 12 F) ∘ UpperHalfPlane.ofComplex =ᶠ[nhds z] S := by
-    filter_upwards [U.isOpen.mem_nhds hz, hF.eventually_nhds, hF] with w hw hw' hw''
-    simp only [Function.comp_apply, Derivative.serreDerivative_apply,
-      Derivative.normalizedDerivOfComplex, S, E]
-    rw [hcoe w hw, Filter.EventuallyEq.deriv_eq (show _ =ᶠ[nhds w] G from hw')]
-    simp only [Function.comp_apply] at hw''
-    rw [hw'']
-  have hGd : DifferentiableAt ℂ G z := hG.differentiableAt
-  have hG'd : DifferentiableAt ℂ (deriv G) z := hG.deriv.differentiableAt
-  have hEd : DifferentiableAt ℂ E z := (analyticOnNhd_E z hz).differentiableAt
-  have hSd : HasDerivAt S ((2 * π * I)⁻¹ * deriv (deriv G) z -
-      12 * 12⁻¹ * (deriv E z * G z + E z * deriv G z)) z := by
-    have := (hG'd.hasDerivAt.const_mul (2 * π * I)⁻¹).sub
-      ((hEd.hasDerivAt.mul hGd.hasDerivAt).const_mul (12 * 12⁻¹ : ℂ))
-    convert this using 1
-    funext w
-    simp only [S, Pi.mul_apply, Pi.sub_apply]
-    ring
-  have hD : Derivative.normalizedDerivOfComplex
-      (Derivative.serreDerivative 12 F) (UpperHalfPlane.ofComplex z) =
-      (2 * π * I)⁻¹ * ((2 * π * I)⁻¹ * deriv (deriv G) z -
-        12 * 12⁻¹ * (deriv E z * G z + E z * deriv G z)) := by
-    rw [Derivative.normalizedDerivOfComplex, hcoe z hz, hS.deriv_eq, hSd.deriv]
-  have hS0 : Derivative.serreDerivative 12 F (UpperHalfPlane.ofComplex z) = S z := by
-    simpa using hS.self_of_nhds
-  have hF0 : F (UpperHalfPlane.ofComplex z) = G z := by simpa using hF.self_of_nhds
-  rw [secondOrderSerreOperator_apply, Derivative.serreDerivative_apply, hD, hS0, hF0]
-  simp only [S, a₁, a₀, E, Function.comp_apply]
-  field_simp
-  ring
-
-/-! ### Ambient forms of the solutions above height `log 2 / 2π` -/
+private theorem serreEquation_isSolution_iff (β : ℂ) (G : ℂ → ℂ) :
+    (serreEquation β).IsSolution G ↔ AnalyticOnNhd ℂ G U ∧
+      ∀ z ∈ U, secondOrderSerreOperator 12 (B₁ β) B₀ (fun τ ↦ G τ)
+        (UpperHalfPlane.ofComplex z) = 0 := by
+  simpa only [serreEquation, secondOrderSerreOperator_eq_iterate] using
+    isSolution_covariantOrdinaryEquation_iff two_pos U_subset 12
+      ![B₀, B₁ β] (serreCoeff_differentiableOn β) G
 
 /-- The half-plane `Im z > log 2 / 2π`, on which `|exp (2πiz)| < 1 / 2`. -/
 def Hc : Set ℂ := {z | Real.log 2 / (2 * π) < z.im}
@@ -613,25 +561,13 @@ theorem norm_exp_lt_half {z : ℂ} (hz : z ∈ Hc) : ‖Complex.exp (2 * π * I 
 /-- A power series summable on the open disc of radius `1 / 2` is analytic there. -/
 theorem analyticAt_tsum {c : ℕ → ℂ} (hs : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ c s * q ^ s)
     {q : ℂ} (hq : ‖q‖ < 1 / 2) : AnalyticAt ℂ (fun q ↦ ∑' s, c s * q ^ s) q := by
-  set p := FormalMultilinearSeries.ofScalars ℂ c
-  have hrad : ((1 / 2 : NNReal) : ENNReal) ≤ p.radius := by
-    refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
-    have hr' : (r : ℝ) < 1 / 2 := by exact_mod_cast hr
-    obtain ⟨C, hC⟩ :=
-      ((hs (r : ℂ) (by simpa using hr')).tendsto_cofinite_zero.norm).bddAbove_range_of_cofinite
-    exact p.le_radius_of_bound C fun n ↦ by
-      simpa [p, FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow] using hC ⟨n, rfl⟩
-  have hpos : 0 < p.radius := lt_of_lt_of_le (by norm_num) hrad
-  have hsum : p.sum = fun q ↦ ∑' s, c s * q ^ s := by
-    funext q
-    simp only [p, FormalMultilinearSeries.sum, FormalMultilinearSeries.ofScalars_apply_eq,
-      smul_eq_mul]
-  rw [← hsum]
-  refine (p.hasFPowerSeriesOnBall hpos).analyticAt_of_mem ?_
-  rw [Metric.mem_eball, edist_zero_right]
-  refine lt_of_lt_of_le ?_ hrad
-  rw [eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm]
-  simpa using hq
+  have hmem {z : ℂ} : z ∈ Metric.eball (0 : ℂ) ((1 / 2 : NNReal) : ENNReal) ↔
+      ‖z‖ < 1 / 2 := by
+    rw [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm, ENNReal.coe_lt_coe,
+      ← NNReal.coe_lt_coe, coe_nnNorm]
+    norm_num
+  exact (TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow (by norm_num)
+    fun z hz ↦ (hs z (hmem.mp hz)).hasSum).analyticAt_of_mem (hmem.mpr hq)
 
 /-- The ambient form of `y₁`: `z ↦ q ∑ aₛ qˢ` with `q = exp (2πiz)`. -/
 noncomputable def Y₁ (β z : ℂ) : ℂ :=
@@ -675,9 +611,19 @@ theorem Y_add_one (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) (z : ℂ) :
 
 /-! ### The equation on the whole half-plane `Hc` -/
 
-/-- The monic `τ`-form of the Serre operator. -/
+/-- The ordinary expansion of the Serre operator in the variable `τ`. -/
 noncomputable def L (β : ℂ) (G : ℂ → ℂ) (z : ℂ) : ℂ :=
-  deriv (deriv G) z + a₁ β z * deriv G z + a₀ β z * G z
+  ∑ j : Fin 3, covariantOrdinaryCoeff 12 2 ![B₀, B₁ β] j (UpperHalfPlane.ofComplex z) *
+    iteratedDeriv j G z
+
+private theorem L_eq (β : ℂ) {F : UpperHalfPlane → ℂ} {G : ℂ → ℂ} {z : ℂ}
+    (hz : z ∈ U) (hF : F ∘ UpperHalfPlane.ofComplex =ᶠ[nhds z] G) (hG : AnalyticAt ℂ G z) :
+    secondOrderSerreOperator 12 (B₁ β) B₀ F (UpperHalfPlane.ofComplex z) = L β G z := by
+  have han := hG.congr hF.symm
+  have h := serreIter_monic_sum_ofComplex_eq_sum 12 2 ![B₀, B₁ β]
+    (F ∘ UpperHalfPlane.ofComplex) hz han
+  rw [← secondOrderSerreOperator_eq_iterate] at h
+  simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply, hF.iteratedDeriv_eq, L] using h
 
 /-- The strip `|Re z| < 1/2` inside `Hc`. -/
 def strip : Set ℂ := {z | |z.re| < 1 / 2} ∩ Hc
@@ -714,7 +660,7 @@ private theorem exp_mem_slitPlane_of_abs_re_lt {z : ℂ} (hz : |z.re| < 1 / 2) :
 
 /-- **Propagation of the equation.** Let `G` be analytic on `Hc`, and let `F` agree with `G` on the
 strip (through `ofComplex`) and solve the Serre equation at the lifts of the slit disc. Then
-`G'' + a₁ G' + a₀ G = 0` on all of `Hc`. -/
+the ordinary expansion vanishes on all of `Hc`. -/
 theorem L_eq_zero_on_Hc (β : ℂ) {F : UpperHalfPlane → ℂ} {G : ℂ → ℂ}
     (hG : ∀ z ∈ Hc, AnalyticAt ℂ G z)
     (hFG : ∀ z ∈ strip, F (UpperHalfPlane.ofComplex z) = G z)
@@ -729,52 +675,54 @@ theorem L_eq_zero_on_Hc (β : ℂ) {F : UpperHalfPlane → ℂ} {G : ℂ → ℂ
     have hloc : F ∘ UpperHalfPlane.ofComplex =ᶠ[nhds z] G := by
       filter_upwards [isOpen_strip.mem_nhds hz] with w hw
       exact hFG w hw
-    have h := sq_mul_secondOrderSerreOperator β hU hloc (hG z hz.2)
+    have h := L_eq β hU hloc (hG z hz.2)
     rw [← invQParam_exp hz.1, hF _ (exp_mem_slitPlane_of_abs_re_lt hz.1)
-      (norm_exp_lt_half hz.2), mul_zero, invQParam_exp hz.1] at h
+      (norm_exp_lt_half hz.2), invQParam_exp hz.1] at h
     exact h.symm
-  -- The left side is analytic on the connected set `Hc`.
   have han : AnalyticOnNhd ℂ (L β G) Hc := by
     intro z hz
-    have hE := analyticOnNhd_E z (Hc_subset_U hz)
-    have hGz := hG z hz
-    unfold L a₁ a₀
-    fun_prop (disch := assumption)
+    unfold L
+    refine Finset.univ.analyticAt_fun_sum fun j _ ↦ ?_
+    have hj : AnalyticAt ℂ (iteratedDeriv j.val G) z := by
+      induction j.val with
+      | zero => simpa only [iteratedDeriv_zero] using hG z hz
+      | succ n hn => simpa only [iteratedDeriv_succ] using hn.deriv
+    exact ((differentiableOn_covariantOrdinaryCoeff U_subset 12 2
+      ![B₀, B₁ β] (serreCoeff_differentiableOn β) j).analyticOnNhd U.isOpen z
+        (Hc_subset_U hz)).mul hj
   intro z hz
   exact han.eqOn_zero_of_preconnected_of_eventuallyEq_zero convex_Hc.isPreconnected
     I_mem_strip.2 (Filter.eventuallyEq_of_mem (isOpen_strip.mem_nhds I_mem_strip) hstrip) hz
 
 /-! ### Global continuation to the whole upper half-plane -/
 
-theorem differentiableOn_a₁ (β : ℂ) : DifferentiableOn ℂ (a₁ β) U := fun z hz ↦ by
-  have h := (analyticOnNhd_E z hz).differentiableAt
-  have : DifferentiableAt ℂ (a₁ β) z := by
-    unfold a₁
-    fun_prop
-  exact this.differentiableWithinAt
-
-theorem differentiableOn_a₀ (β : ℂ) : DifferentiableOn ℂ (a₀ β) U := fun z hz ↦ by
-  have hE := analyticOnNhd_E z hz
-  have h1 := hE.differentiableAt
-  have h2 := hE.deriv.differentiableAt
-  have : DifferentiableAt ℂ (a₀ β) z := by
-    unfold a₀
-    fun_prop
-  exact this.differentiableWithinAt
-
-/-- The monic `τ`-form of the Serre equation as a native linear equation on the upper
-half-plane. -/
-noncomputable def serreEquation (β : ℂ) : LinearEquation U 2 :=
-  ⟨two_pos, ![HolomorphicFunctions.of U (a₀ β) (differentiableOn_a₀ β),
-    HolomorphicFunctions.of U (a₁ β) (differentiableOn_a₁ β)]⟩
-
-theorem serreEquation_eq {β : ℂ} {y : ℂ → ℂ} {z : ℂ} (hz : z ∈ U) :
+private theorem serreEquation_eq_zero_of_L_eq_zero {β : ℂ} {y : ℂ → ℂ} {z : ℂ}
+    (hz : z ∈ U) (hL : L β y z = 0) :
     iteratedDeriv 2 y z + ∑ j, HolomorphicFunctions.extend ((serreEquation β).coeff j) z *
-      iteratedDeriv j y z = L β y z := by
-  simp only [serreEquation, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-    HolomorphicFunctions.extend_of _ hz, iteratedDeriv_zero, L,
-    iteratedDeriv_succ, Fin.val_zero, Fin.val_one]
-  ring
+      iteratedDeriv j y z = 0 := by
+  let c : ℂ := ((2 * π * I)⁻¹) ^ 2
+  have hc : c ≠ 0 := pow_ne_zero 2 (inv_ne_zero Complex.two_pi_I_ne_zero)
+  apply (mul_eq_zero_iff_left hc).mp
+  rw [mul_add, Finset.mul_sum]
+  have hlead := congrFun (covariantOrdinaryCoeff_leading 12 2 ![B₀, B₁ β])
+    (UpperHalfPlane.ofComplex z)
+  rw [L, Fin.sum_univ_castSucc] at hL
+  simp only [Fin.val_last, hlead, Fin.val_castSucc] at hL
+  have hsum :
+      (∑ j : Fin 2, c * (HolomorphicFunctions.extend ((serreEquation β).coeff j) z *
+        iteratedDeriv j y z)) =
+      ∑ j : Fin 2, covariantOrdinaryCoeff 12 2 ![B₀, B₁ β] j (UpperHalfPlane.ofComplex z) *
+        iteratedDeriv j y z := by
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [HolomorphicFunctions.extend_apply _ ⟨z, hz⟩]
+    change c * (((covariantOrdinaryEquation two_pos U_subset 12
+      ![B₀, B₁ β] (serreCoeff_differentiableOn β)).coeff j).val ⟨z, hz⟩ *
+      iteratedDeriv j y z) = _
+    rw [covariantOrdinaryEquation_coeff_apply]
+    change c * (_ / c * _) = _
+    rw [← mul_assoc, mul_div_cancel₀ _ hc]
+  rw [hsum]
+  exact Eq.trans (add_comm _ _) hL
 
 theorem isSimplyConnected_U : IsSimplyConnected (U : Set ℂ) :=
   (convex_halfSpace_im_gt (0 : ℝ)).isSimplyConnected ⟨I, by simp⟩
@@ -787,7 +735,7 @@ theorem exists_global_solution (β : ℂ) {G : ℂ → ℂ} (hG : ∀ z ∈ Hc, 
   have hnear : (serreEquation β).IsSolutionNear I G := by
     refine LinearEquation.isSolutionNear_iff.mpr ?_
     filter_upwards [isOpen_Hc.mem_nhds I_mem_strip.2] with z hz
-    exact ⟨Hc_subset_U hz, hG z hz, by rw [serreEquation_eq (Hc_subset_U hz)]; exact hL z hz⟩
+    exact ⟨Hc_subset_U hz, hG z hz, serreEquation_eq_zero_of_L_eq_zero (Hc_subset_U hz) (hL z hz)⟩
   obtain ⟨Y, hY, hYG⟩ := hnear.exists_isSolution isSimplyConnected_U
   refine ⟨Y, hY, ?_⟩
   have han : AnalyticOnNhd ℂ (Y - G) Hc := fun z hz ↦
@@ -800,14 +748,8 @@ theorem exists_global_solution (β : ℂ) {G : ℂ → ℂ} (hG : ∀ z ∈ Hc, 
 theorem secondOrderSerreOperator_eq_zero_of_isSolution (β : ℂ) {Y : ℂ → ℂ}
     (hY : (serreEquation β).IsSolution Y) (τ : UpperHalfPlane) :
     secondOrderSerreOperator 12 (B₁ β) B₀ (fun τ ↦ Y τ) τ = 0 := by
-  have hz : (τ : ℂ) ∈ U := τ.im_pos
-  have h := sq_mul_secondOrderSerreOperator β hz (ofComplex_eventuallyEq hz) (hY.analyticOnNhd _ hz)
-  have hL := hY.eq_zero _ hz
-  rw [serreEquation_eq hz] at hL
-  rw [show deriv (deriv Y) τ + a₁ β τ * deriv Y τ + a₀ β τ * Y τ = L β Y τ from rfl, hL,
-    UpperHalfPlane.ofComplex_apply] at h
-  have h2 : (2 * π * I : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 two_pi_I_ne_zero
-  exact (mul_eq_zero.mp h).resolve_left h2
+  simpa only [UpperHalfPlane.ofComplex_apply] using
+    ((serreEquation_isSolution_iff β Y).mp hY).2 τ τ.im_pos
 
 /-- **Global logarithmic solutions, ambient form.** Let `ordinarySolution β` and
 `logSolution β n₂ c b` solve the Serre equation at the lifts of the slit disc of radius `1 / 2`,
@@ -889,15 +831,15 @@ theorem linearIndependent_global {β c : ℂ} (hc : c ≠ 0) {Ψ₁ Ψ₂ : Uppe
     rw [UpperHalfPlane.coe_im, div_lt_iff₀ (by positivity)]
     have h1 : Real.log 2 ≤ 2 - 1 := Real.log_le_sub_one_of_pos two_pos
     nlinarith [Real.two_le_pi]
-  exact linearIndependent_of_vadd_one (mul_ne_zero two_pi_I_ne_zero hc) (fun τ ↦ (htrans τ).1)
+  exact linearIndependent_of_vadd_one (mul_ne_zero Complex.two_pi_I_ne_zero hc) (fun τ ↦ (htrans τ).1)
     (fun τ ↦ by rw [(htrans τ).2, mul_assoc]) ⟨τ, by rw [hagree τ hτHc]; exact hτ⟩
 
 /-! ### Completeness of the solution space -/
 
 /-- The Wronskian at `τ` of two functions on the upper half-plane, with derivatives taken in the
 ambient variable `τ ∈ ℂ`. -/
-noncomputable def wronskian (f g : UpperHalfPlane → ℂ) (τ : UpperHalfPlane) : ℂ :=
-  f τ * deriv (g ∘ UpperHalfPlane.ofComplex) τ - deriv (f ∘ UpperHalfPlane.ofComplex) τ * g τ
+noncomputable abbrev wronskian (f g : UpperHalfPlane → ℂ) (τ : UpperHalfPlane) : ℂ :=
+  derivWronskian ![f ∘ UpperHalfPlane.ofComplex, g ∘ UpperHalfPlane.ofComplex] τ
 
 open scoped Manifold in
 /-- A holomorphic function on the upper half-plane solving the Serre equation at every point
@@ -906,13 +848,10 @@ theorem isSolution_comp_ofComplex (β : ℂ) {F : UpperHalfPlane → ℂ}
     (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) F)
     (hS : ∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ F τ = 0) :
     (serreEquation β).IsSolution (F ∘ UpperHalfPlane.ofComplex) := by
-  have han : AnalyticOnNhd ℂ (F ∘ UpperHalfPlane.ofComplex) U :=
-    (UpperHalfPlane.mdifferentiable_iff.mp hF).analyticOnNhd U.isOpen
-  refine ((serreEquation β).isSolution_iff _).mpr ⟨han, fun z hz ↦ ?_⟩
-  rw [serreEquation_eq hz]
-  have h := sq_mul_secondOrderSerreOperator β hz Filter.EventuallyEq.rfl (han z hz)
-  rw [hS, mul_zero] at h
-  exact h.symm
+  apply (serreEquation_isSolution_iff β _).mpr
+  refine ⟨(UpperHalfPlane.mdifferentiable_iff.mp hF).analyticOnNhd U.isOpen, ?_⟩
+  intro z _
+  simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply] using hS (UpperHalfPlane.ofComplex z)
 
 /-- **Cramer's rule for the monic Serre equation.** If two solutions `G₁`, `G₂` have nonzero
 Wronskian `W` at `z₀`, every solution `Y` equals `u G₁ + v G₂` on the upper half-plane, where
@@ -950,43 +889,33 @@ theorem wronskian_ne_zero (β : ℂ) {G₁ G₂ : ℂ → ℂ}
     (h₁ : (serreEquation β).IsSolution G₁) (h₂ : (serreEquation β).IsSolution G₂)
     (hli : LinearIndependent ℂ ![fun τ : UpperHalfPlane ↦ G₁ τ, fun τ ↦ G₂ τ]) {z₀ : ℂ}
     (hz₀ : z₀ ∈ U) : G₁ z₀ * deriv G₂ z₀ - deriv G₁ z₀ * G₂ z₀ ≠ 0 := by
-  intro hW
-  obtain ⟨w, hw0, hw⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr
-    (show (!![G₁ z₀, G₂ z₀; deriv G₁ z₀, deriv G₂ z₀]).det = 0 by
-      rw [Matrix.det_fin_two_of]; linear_combination hW)
-  have hw₀ : w 0 * G₁ z₀ + w 1 * G₂ z₀ = 0 := by
-    have := congrFun hw 0
-    simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one,
-      Pi.zero_apply] at this
-    linear_combination this
-  have hw₁ : w 0 * deriv G₁ z₀ + w 1 * deriv G₂ z₀ = 0 := by
-    have := congrFun hw 1
-    simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one,
-      Pi.zero_apply] at this
-    linear_combination this
-  have hK : (serreEquation β).IsSolution (fun z ↦ w 0 * G₁ z + w 1 * G₂ z) :=
-    ((h₁.const_smul (w 0)).add (h₂.const_smul (w 1))).congr fun z _ ↦ by simp
-  have hd : HasDerivAt (fun z ↦ w 0 * G₁ z + w 1 * G₂ z)
-      (w 0 * deriv G₁ z₀ + w 1 * deriv G₂ z₀) z₀ :=
-    (((h₁.analyticOnNhd z₀ hz₀).differentiableAt.hasDerivAt.const_mul _).add
-      ((h₂.analyticOnNhd z₀ hz₀).differentiableAt.hasDerivAt.const_mul _))
-  have h0 := hK.eqOn_of_isPreconnected_of_iteratedDeriv_eq
-    (convex_halfSpace_im_gt (0 : ℝ)).isPreconnected (serreEquation β).isSolution_zero hz₀
-    fun j ↦ by
-      fin_cases j
-      · simpa using hw₀
-      · simpa [hd.deriv] using hw₁
-  have hst := LinearIndependent.pair_iff.mp hli (w 0) (w 1) (funext fun τ ↦ by
-    simpa using h0 (show (τ : ℂ) ∈ U from τ.im_pos))
-  exact hw0 (funext fun i ↦ by fin_cases i <;> simp [hst.1, hst.2])
+  have hind : LinearIndependent ℂ ![h₁.toSolutionSpace, h₂.toSolutionSpace] := by
+    rw [LinearIndependent.pair_iff]
+    intro u v huv
+    apply LinearIndependent.pair_iff.mp hli u v
+    funext τ
+    have h := congrArg (fun sol : (serreEquation β).solutionSpace ↦
+      sol.val.val ⟨τ, τ.im_pos⟩) huv
+    simpa [LinearEquation.IsSolution.toSolutionSpace_apply] using h
+  have h := ((serreEquation β).linearIndependent_iff_wronskian_ne_zero
+    (convex_halfSpace_im_gt (0 : ℝ)).isPreconnected hz₀ _ _).mp hind
+  have he₁ := h₁.eqOn_extend_toSolutionSpace.eventuallyEq_of_mem (U.isOpen.mem_nhds hz₀)
+  have he₂ := h₂.eqOn_extend_toSolutionSpace.eventuallyEq_of_mem (U.isOpen.mem_nhds hz₀)
+  simpa only [he₁.eq_of_nhds, he₂.eq_of_nhds, he₁.deriv_eq, he₂.deriv_eq] using h
 
 /-- The Wronskian of the restrictions of two solutions is the ambient Wronskian. -/
 theorem wronskian_eq (G₁ G₂ : ℂ → ℂ) (τ : UpperHalfPlane) :
     wronskian (fun τ ↦ G₁ τ) (fun τ ↦ G₂ τ) τ = G₁ τ * deriv G₂ τ - deriv G₁ τ * G₂ τ := by
   have hz : (τ : ℂ) ∈ U := τ.im_pos
-  rw [wronskian, (ofComplex_eventuallyEq hz).deriv_eq, (ofComplex_eventuallyEq hz).deriv_eq]
+  have heq : ∀ i : Fin 2, (![(fun τ : UpperHalfPlane ↦ G₁ τ) ∘ UpperHalfPlane.ofComplex,
+      (fun τ : UpperHalfPlane ↦ G₂ τ) ∘ UpperHalfPlane.ofComplex] i) =ᶠ[nhds (τ : ℂ)]
+        (![G₁, G₂] i) := by
+    intro i
+    fin_cases i
+    · exact (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hz).fun_comp G₁
+    · exact (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hz).fun_comp G₂
+  rw [wronskian, derivWronskian_eq_of_eventuallyEq heq, derivWronskian_fin_two]
+  rfl
 
 open scoped Manifold in
 /-- **Completeness and uniqueness for a basis of global solutions.** Let `G₁`, `G₂` be solutions
@@ -1020,8 +949,12 @@ theorem wronskian_ne_zero_and_eq_iff (β : ℂ) {G₁ G₂ : ℂ → ℂ}
     have h := hrep (show (τ : ℂ) ∈ U from τ.im_pos)
     have hz : (τ₀ : ℂ) ∈ U := hz₀
     simp only [hFτ] at h
-    rw [h, wronskian, wronskian, (ofComplex_eventuallyEq hz).deriv_eq,
-      (ofComplex_eventuallyEq hz).deriv_eq]
+    have hEq₁ : (fun τ : UpperHalfPlane ↦ G₁ τ) ∘ UpperHalfPlane.ofComplex =ᶠ[nhds (τ₀ : ℂ)] G₁ :=
+      (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hz).fun_comp G₁
+    have hEq₂ : (fun τ : UpperHalfPlane ↦ G₂ τ) ∘ UpperHalfPlane.ofComplex =ᶠ[nhds (τ₀ : ℂ)] G₂ :=
+      (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hz).fun_comp G₂
+    simpa only [wronskian, derivWronskian_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+      hFτ, hEq₁.deriv_eq, hEq₂.deriv_eq, Function.comp_apply, UpperHalfPlane.ofComplex_apply] using h
   intro u v
   constructor
   · intro huv
@@ -1058,6 +991,8 @@ theorem exists_global_log_basis (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) (hc 
     ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
       (∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ Ψ₁ τ = 0) ∧
       (∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ Ψ₂ τ = 0) ∧
+      MDifferentiable 𝓘(ℂ) 𝓘(ℂ) Ψ₁ ∧ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) Ψ₂ ∧
+      (∀ τ : UpperHalfPlane, (τ : ℂ) ∈ Hc → Ψ₁ τ = y₁ β τ ∧ Ψ₂ τ = y₂ β c n₂ b τ) ∧
       LinearIndependent ℂ ![Ψ₁, Ψ₂] ∧
       (∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
         Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 2 * π * I * c * Ψ₁ τ) ∧
@@ -1076,19 +1011,30 @@ theorem exists_global_log_basis (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) (hc 
     exact htr _ τ.im_pos
   have hli := linearIndependent_global (Ψ₁ := fun τ ↦ G₁ τ) (Ψ₂ := fun τ ↦ G₂ τ) hc ha
     (fun τ hτ ↦ (hag τ hτ).1) htr'
+  have holomorphic {G : ℂ → ℂ} (hG : (serreEquation β).IsSolution G) :
+      MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun τ : UpperHalfPlane ↦ G τ) := by
+    apply UpperHalfPlane.mdifferentiable_iff.mpr
+    intro z hz
+    exact ((hG.analyticOnNhd z hz).differentiableAt.congr_of_eventuallyEq
+      ((UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hz).fun_comp G)).differentiableWithinAt
   exact ⟨fun τ ↦ G₁ τ, fun τ ↦ G₂ τ, secondOrderSerreOperator_eq_zero_of_isSolution β hG₁,
-    secondOrderSerreOperator_eq_zero_of_isSolution β hG₂, hli, htr',
+    secondOrderSerreOperator_eq_zero_of_isSolution β hG₂, holomorphic hG₁, holomorphic hG₂,
+    hag, hli, htr',
     wronskian_ne_zero_and_eq_iff β hG₁ hG₂ hli⟩
 
 open scoped Manifold in
 /-- **Global solutions at the integer difference `β = 7 / 6`.** There are linearly independent
-functions `Ψ₁`, `Ψ₂` on the whole upper half-plane solving the Serre equation everywhere, with
-translation matrix `[[1, 8πi], [0, 1]]`. At every `τ₀` their Wronskian is nonzero, and every
+holomorphic functions `Ψ₁`, `Ψ₂` on the whole upper half-plane solving the Serre equation
+everywhere and agreeing near the cusp with the normalized Frobenius pair. The translation matrix `[[1, 8πi], [0, 1]]`. At every `τ₀` their Wronskian is nonzero, and every
 holomorphic solution `F` is `u Ψ₁ + v Ψ₂` exactly for the Cramer coefficients
 `u = W(F, Ψ₂)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` and `v = W(Ψ₁, F)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)`. -/
-theorem exists_global_resonant : ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
+theorem exists_global_resonant : ∃ (b : ℕ → ℂ) (Ψ₁ Ψ₂ : UpperHalfPlane → ℂ),
+    b 0 = 1 ∧ b 1 = 0 ∧
     (∀ τ, secondOrderSerreOperator 12 (B₁ (7 / 6)) B₀ Ψ₁ τ = 0) ∧
     (∀ τ, secondOrderSerreOperator 12 (B₁ (7 / 6)) B₀ Ψ₂ τ = 0) ∧
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) Ψ₁ ∧ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) Ψ₂ ∧
+    (∀ τ : UpperHalfPlane, (τ : ℂ) ∈ Hc →
+      Ψ₁ τ = y₁ (7 / 6) τ ∧ Ψ₂ τ = y₂ (7 / 6) 4 0 b τ) ∧
     LinearIndependent ℂ ![Ψ₁, Ψ₂] ∧
     (∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
       Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 8 * π * I * Ψ₁ τ) ∧
@@ -1098,11 +1044,12 @@ theorem exists_global_resonant : ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
           ((∀ τ, F τ = u * Ψ₁ τ + v * Ψ₂ τ) ↔
             u = wronskian F Ψ₂ τ₀ / wronskian Ψ₁ Ψ₂ τ₀ ∧
               v = wronskian Ψ₁ F τ₀ / wronskian Ψ₁ Ψ₂ τ₀) := by
-  obtain ⟨b, -, hb, hlog⟩ := exists_resonant_log_solution
+  obtain ⟨b, hb0, hb1, hb, hlog⟩ := exists_resonant_log_solution
   obtain ⟨ha, hord⟩ := ordinarySolution_spec (7 / 6) fun n hn ↦ indicialShift_seven_sixths hn
-  obtain ⟨Ψ₁, Ψ₂, h₁, h₂, hli, htr, hcomp⟩ :=
+  obtain ⟨Ψ₁, Ψ₂, h₁, h₂, hh₁, hh₂, hagree, hli, htr, hcomp⟩ :=
     exists_global_log_basis (7 / 6) 4 0 b (by norm_num) ha hb hord (by simpa using hlog)
-  exact ⟨Ψ₁, Ψ₂, h₁, h₂, hli, fun τ ↦ ⟨(htr τ).1, by rw [(htr τ).2]; ring⟩, hcomp⟩
+  exact ⟨b, Ψ₁, Ψ₂, hb0, hb1, h₁, h₂, hh₁, hh₂, hagree, hli,
+    fun τ ↦ ⟨(htr τ).1, by rw [(htr τ).2]; ring⟩, hcomp⟩
 
 open scoped Manifold in
 /-- **Global solutions at the double root `β = 1 / 6`.** There are linearly independent functions
@@ -1110,9 +1057,13 @@ open scoped Manifold in
 matrix `[[1, 2πi], [0, 1]]`. At every `τ₀` their Wronskian is nonzero, and every holomorphic
 solution `F` is `u Ψ₁ + v Ψ₂` exactly for the Cramer coefficients
 `u = W(F, Ψ₂)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` and `v = W(Ψ₁, F)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)`. -/
-theorem exists_global_double : ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
+theorem exists_global_double : ∃ (b : ℕ → ℂ) (Ψ₁ Ψ₂ : UpperHalfPlane → ℂ),
+    b 0 = 0 ∧
     (∀ τ, secondOrderSerreOperator 12 (B₁ (1 / 6)) B₀ Ψ₁ τ = 0) ∧
     (∀ τ, secondOrderSerreOperator 12 (B₁ (1 / 6)) B₀ Ψ₂ τ = 0) ∧
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) Ψ₁ ∧ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) Ψ₂ ∧
+    (∀ τ : UpperHalfPlane, (τ : ℂ) ∈ Hc →
+      Ψ₁ τ = y₁ (1 / 6) τ ∧ Ψ₂ τ = y₂ (1 / 6) 1 1 b τ) ∧
     LinearIndependent ℂ ![Ψ₁, Ψ₂] ∧
     (∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
       Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 2 * π * I * Ψ₁ τ) ∧
@@ -1122,10 +1073,11 @@ theorem exists_global_double : ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
           ((∀ τ, F τ = u * Ψ₁ τ + v * Ψ₂ τ) ↔
             u = wronskian F Ψ₂ τ₀ / wronskian Ψ₁ Ψ₂ τ₀ ∧
               v = wronskian Ψ₁ F τ₀ / wronskian Ψ₁ Ψ₂ τ₀) := by
-  obtain ⟨b, -, hb, hlog⟩ := exists_double_log_solution
+  obtain ⟨b, hnormalize, hb, hlog⟩ := exists_double_log_solution
   obtain ⟨ha, hord⟩ := ordinarySolution_spec (1 / 6) fun n hn ↦ indicialShift_one_sixth hn
-  obtain ⟨Ψ₁, Ψ₂, h₁, h₂, hli, htr, hcomp⟩ :=
+  obtain ⟨Ψ₁, Ψ₂, h₁, h₂, hh₁, hh₂, hagree, hli, htr, hcomp⟩ :=
     exists_global_log_basis (1 / 6) 1 1 b one_ne_zero ha hb hord (by simpa using hlog)
-  exact ⟨Ψ₁, Ψ₂, h₁, h₂, hli, fun τ ↦ ⟨(htr τ).1, by rw [(htr τ).2]; ring⟩, hcomp⟩
+  exact ⟨b, Ψ₁, Ψ₂, hnormalize, h₁, h₂, hh₁, hh₂, hagree, hli,
+    fun τ ↦ ⟨(htr τ).1, by rw [(htr τ).2]; ring⟩, hcomp⟩
 
 end TauCeti.ModularCovariantDifferentialEquations.ResonantE2
