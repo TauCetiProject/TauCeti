@@ -40,10 +40,10 @@ locally modelled on a corner ball.
   collaring theorem (`TauCeti.IsLocallyCollared`) at a corner.
 * **Boundary charts from charts.** For `ι` with `m + 1` elements, the faces of `[0, δ)^ι × T`, with
   `T` open in `N`, embed as an open subset of `ℝ^m × N`
-  (`TauCeti.isOpenEmbedding_cornerFaces`): the projection of `[0, ∞)^ι` along its diagonal maps
-  its boundary homeomorphically onto `ℝ^m` (`TauCeti.orthantBoundaryHomeomorph`). So, for
-  `B` as above and `F` a finite-dimensional normed space, `B` is near its points in `O` a manifold
-  of dimension `|ι| + dim F - 1`
+  (`TauCeti.isOpenEmbedding_euclideanQuadrantBoundaryProj_cornerFaces`): the projection of
+  `[0, ∞)^ι` along its diagonal maps its boundary homeomorphically onto `ℝ^m`
+  (`TauCeti.orthantBoundaryHomeomorph`). So, for `B` as above and `F` a finite-dimensional normed
+  space, `B` is near its points in `O` a manifold of dimension `|ι| + dim F - 1`
   (`IsOpen.exists_openPartialHomeomorph_of_homeomorph_cornerBall`).
 
 Together they produce local collars and charts of a boundary at its corners from an injective
@@ -116,7 +116,8 @@ numbered by `e`, and let `T` be an open subset of a space `N`. The faces of the 
 `[0, δ)^ι × T`, its points with some vanishing coordinate in `ι`, embed as an open subset of
 `ℝ^m × N`: projecting `[0, ∞)^ι` along its diagonal (`TauCeti.euclideanQuadrantBoundaryProj`)
 straightens its boundary. -/
-theorem isOpenEmbedding_cornerFaces (e : ι ≃ Fin (m + 1)) (δ : ℝ) {T : Set N} (hT : IsOpen T) :
+theorem isOpenEmbedding_euclideanQuadrantBoundaryProj_cornerFaces (e : ι ≃ Fin (m + 1)) (δ : ℝ)
+    {T : Set N} (hT : IsOpen T) :
     IsOpenEmbedding fun s : cornerFaces ι δ T ↦
       (euclideanQuadrantBoundaryProj m (WithLp.toLp 2 fun j ↦ s.val.val.1 (e.symm j)),
         s.val.val.2) := by
@@ -153,8 +154,8 @@ theorem _root_.IsOpen.exists_openPartialHomeomorph_of_homeomorph_cornerBall {L F
     ∃ e : OpenPartialHomeomorph B (EuclideanSpace ℝ (Fin d)), b ∈ e.source := by
   have : Nonempty ι := let ⟨i, _⟩ := (hB ⟨b, hb⟩).1 b.property; ⟨i⟩
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_one.2 (Nat.card_pos (α := ι))
-  have hg := isOpenEmbedding_cornerFaces (Finite.equivFinOfCardEq hm) δ
-    (isOpen_ball (x := (0 : F)) (ε := δ))
+  have hg := isOpenEmbedding_euclideanQuadrantBoundaryProj_cornerFaces
+    (Finite.equivFinOfCardEq hm) δ (isOpen_ball (x := (0 : F)) (ε := δ))
   -- The points of `B` in `O` are the faces of the corner ball.
   let φ : (Subtype.val ⁻¹' O : Set B) ≃ₜ cornerFaces ι δ (ball (0 : F) δ) :=
     (Homeomorph.Set.preimageValComm B O).trans

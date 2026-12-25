@@ -524,9 +524,7 @@ theorem nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary (h : hX.IsMorse
     Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
       (hX.morseBrokenTrajectorySpaceBoundary c p r)) := by
   have := hf.finite_criticalPoints.to_subtype
-  let := ChartedSpace.empty (EuclideanSpace ℝ (Fin d))
-    (∅ : Set (hX.morseBrokenTrajectorySpaceBoundary c p r))
-  refine nonempty_chartedSpace_of_isOpen isOpen_empty fun w _ ↦ ?_
+  refine nonempty_chartedSpace_of_forall_exists_mem_source fun w ↦ ?_
   obtain ⟨m, O, δ, χ, hm, hO, hwO, -, hsub, hχ⟩ :=
     h.exists_homeomorph_cornerBall_morseBrokenTrajectorySpace hf hc hdense w.val
   have hB := mem_boundary_iff_exists_eq_zero hc hdense hsub hχ
