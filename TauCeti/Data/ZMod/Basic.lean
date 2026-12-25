@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Set.Card
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Perm.Fin
+import Mathlib.Order.Interval.Set.Nat
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -41,6 +43,8 @@ import TauCeti.Logic.Equiv.Fin.Rotate
   step from the last residue to `0` with the last residue written as a cast from `ℕ`.
 * `ZMod.natCast_fin_val_injective`: distinct elements of `Fin n` have distinct residues.
 * `ZMod.natCast_finRotate`: the cyclic permutation `finRotate n` adds one to the residue.
+* `ZMod.ncard_setOf_val_lt`: for `k ≤ n`, exactly `k` residues have a representative below `k`;
+  they form the arc `0, 1, …, k - 1` of the cycle `ZMod n`.
 -/
 
 public section
@@ -135,5 +139,18 @@ theorem natCast_finRotate {n : ℕ} (i : Fin n) :
   have h := Fin.coe_finRotate_pow 1 i
   rw [pow_one] at h
   rw [h, natCast_mod, Nat.cast_add_one]
+
+/-- For `k ≤ n`, exactly `k` residues modulo `n` have a representative below `k`. -/
+theorem ncard_setOf_val_lt {n k : ℕ} (hk : k ≤ n) : {x : ZMod n | x.val < k}.ncard = k := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · obtain rfl := Nat.le_zero.1 hk
+    simp
+  have : NeZero n := ⟨hn⟩
+  have himage : val '' {x : ZMod n | x.val < k} = Set.Iio k := by
+    ext i
+    refine ⟨fun ⟨_, hx, hxi⟩ ↦ hxi ▸ hx, fun hi ↦ ⟨i, ?_, ?_⟩⟩ <;>
+      simp only [Set.mem_ofPred_eq, val_cast_of_lt (lt_of_lt_of_le (Set.mem_Iio.1 hi) hk)]
+    exact hi
+  rw [← Set.ncard_image_of_injective _ (val_injective n), himage, Set.ncard_Iio_nat]
 
 end ZMod
