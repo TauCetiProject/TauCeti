@@ -26,6 +26,9 @@ Where `log` is continuous within a set, it maps punctured neighbourhoods to punc
 neighbourhoods. This supports identity theorems after lifting an accumulating set to logarithmic
 coordinates, including one-sided approaches to the branch cut.
 
+As `z → ∞`, the real part of `log z` tends to `+∞`, and `log` carries sectors to horizontal strips.
+So a limit in the logarithmic coordinate `ζ = log z` pulls back to one in `z`.
+
 ## Main results
 
 * `Complex.continuousAt_log_iff`: the principal logarithm is continuous exactly on the slit plane.
@@ -46,11 +49,14 @@ coordinates, including one-sided approaches to the branch cut.
   eventually `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
 * `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
   `log` from punctured neighbourhoods to punctured neighbourhoods.
+* `Complex.tendsto_log_cobounded`: `Re (log z) → +∞` as `z → ∞`.
+* `Complex.tendsto_log_cobounded_sector`: as `z → ∞` in the sector `|arg z + θ| ≤ β`, `log z` stays
+  in the strip `|Im ζ + θ| ≤ β` and `Re (log z) → +∞`.
 -/
 
 public section
 
-open Filter Topology
+open Bornology Filter Topology
 open scoped Real
 
 namespace Complex
@@ -173,6 +179,19 @@ theorem tendsto_log_nhdsWithin_inter_compl {z₀ : ℂ} {S : Set ℂ}
     · exact eventually_nhdsWithin_of_eventually_nhds (eventually_ne_nhds hw.symm)
   filter_upwards [hne 0, hne (exp (log z₀))] with z hz0 hz
   exact mem_compl_singleton_iff.2 fun hlog => hz (by rw [← hlog, exp_log hz0])
+
+/-- The real part of `log z` tends to `+∞` as `z → ∞`. -/
+theorem tendsto_log_cobounded : Tendsto log (cobounded ℂ) (comap re atTop) := by
+  rw [← comap_exp_cobounded, tendsto_comap_iff]
+  exact tendsto_id.congr' ((eventually_ne_cobounded 0).mono fun z hz => (exp_log hz).symm)
+
+/-- The logarithm carries the sector `|arg z + θ| ≤ β` at infinity to the strip
+`|Im ζ + θ| ≤ β` as `Re ζ → ∞`. -/
+theorem tendsto_log_cobounded_sector (θ β : ℝ) :
+    Tendsto log (cobounded ℂ ⊓ 𝓟 {z | |arg z + θ| ≤ β})
+      (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β}) := by
+  refine tendsto_log_cobounded.inf (tendsto_principal_principal.2 fun z hz => ?_)
+  rwa [Set.mem_ofPred_eq, log_im]
 
 end Complex
 
