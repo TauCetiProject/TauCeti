@@ -131,6 +131,13 @@ theorem translatedModelCell_eq_vadd {q : ℕ} (x : simplexTangent (Fin q)) (i : 
   ext z
   rw [mem_vadd_set_iff_neg_vadd_mem, mem_translatedModelCell, vadd_eq_add, neg_add_eq_sub]
 
+/-- The model cells are cones: `c • Ω^m_i = Ω^m_i` for `c > 0`. -/
+theorem smul_modelCell {q : ℕ} {c : ℝ} (hc : 0 < c) (i : Fin q) :
+    c • modelCell q i = modelCell q i := by
+  ext z
+  rw [mem_smul_set_iff_inv_smul_mem₀ hc.ne', mem_modelCell, mem_modelCell]
+  simp [mul_lt_mul_iff_right₀ (inv_pos.2 hc)]
+
 @[simp]
 theorem translatedModelCell_zero {q : ℕ} (i : Fin q) :
     translatedModelCell 0 i = modelCell q i := by
