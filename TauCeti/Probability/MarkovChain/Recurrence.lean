@@ -34,7 +34,8 @@ Every state reachable from a recurrent state is recurrent and hits the original 
 almost surely. Consequently a recurrent communicating class is closed. In an irreducible
 chain with a recurrent state, every state is hit almost surely from every initial law, and almost
 every path visits every state infinitely often; countability of the state space follows from
-irreducibility with measurable singletons. These results
+irreducibility with measurable singletons. In an irreducible chain, almost every path
+started at a state that never returns to it leaves every finite set. These results
 supply the state-classification input to coupling arguments.
 
 On a finite nonempty state space some state is recurrent: the chain spends its infinitely many
@@ -450,6 +451,22 @@ theorem IsRecurrent.ae_forall_infinite_setOf_eq [IsIrreducible Measure.count κ]
     Measure.ae_infinite_setOf_eq_of_hittingAfter_ne_top (Measure.dirac w) κ
       ((isRecurrent_iff_isRecurrent x y).mp hx)] with ω hH hω
   exact hω hH
+
+/-- For an irreducible Markov kernel, almost every path started at `x` that never returns to `x`
+leaves every finite set: the hitting time of the complement of every finite set is finite. -/
+theorem ae_forall_hittingAfter_compl_ne_top_of_hittingAfter_one_eq_top
+    [Kernel.IsIrreducible Measure.count κ] (x : S) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, Function.hittingAfter ω {x} 1 = ⊤ →
+      ∀ F : Finset S, Function.hittingAfter ω (F : Set S)ᶜ 0 ≠ ⊤ := by
+  have := Kernel.countable_of_isIrreducible_count (κ := κ)
+  by_cases ha : κ.IsRecurrent x
+  · filter_upwards [ha.ae_hittingAfter_one_ne_top] with ω hω h using absurd h hω
+  have htr (y : S) := Kernel.isTransient_iff_return_probability_lt_one.1
+    ((Kernel.isTransient_iff_isTransient x y).1 (Kernel.isTransient_iff.2 ha))
+  filter_upwards [ae_all_iff.2 fun F : Finset S => Measure.ae_finite_setOf_mem_markovChainLaw
+    (Measure.dirac x) κ F.finite_toSet fun y _ => htr y] with ω hω _ F htop
+  refine Set.infinite_univ ((hω F).subset fun n _ => ?_)
+  simpa using Function.hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n)
 
 section Finite
 
