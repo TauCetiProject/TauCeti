@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.NormalForm.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Calculus.NormalForm.ConstantRank
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Geometry.Manifold.ExtChartAt.Restr
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
@@ -96,22 +97,23 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 variable (I J M N) in
 /-- The local property of being a subimmersion: `f : M → N` reads in the charts `φ` of `M` and `ψ`
 of `N` as a continuous linear map with a generalized inverse. -/
-@[expose]
 def SubimmersionAtProp (f : M → N) (φ : OpenPartialHomeomorph M H)
     (ψ : OpenPartialHomeomorph N G) : Prop :=
   ∃ T : E →L[𝕜] E', T.HasGeneralizedInverse ∧
     EqOn (ψ.extend J ∘ f ∘ (φ.extend I).symm) T (φ.extend I).target
 
-/-- Restricting a chart shrinks the target of its extension: `restr` intersects the target of `φ`
-with a preimage, and `extend` takes the preimage of the target under the inverse of the model. -/
-private theorem extend_restr_target_subset (φ : OpenPartialHomeomorph M H) (U : Set M) :
-    ((φ.restr U).extend I).target ⊆ (φ.extend I).target := by
-  simp; grind
+/-- `f` has the property `TauCeti.SubimmersionAtProp` in the charts `φ` and `ψ` exactly when it
+reads in them as a continuous linear map with a generalized inverse. -/
+theorem subimmersionAtProp_iff {f : M → N} {φ : OpenPartialHomeomorph M H}
+    {ψ : OpenPartialHomeomorph N G} :
+    SubimmersionAtProp I J M N f φ ψ ↔ ∃ T : E →L[𝕜] E', T.HasGeneralizedInverse ∧
+      EqOn (ψ.extend J ∘ f ∘ (φ.extend I).symm) T (φ.extend I).target :=
+  Iff.rfl
 
 /-- Being a subimmersion is a local property. -/
 theorem isLocalSourceTargetProperty_subimmersionAtProp :
     IsLocalSourceTargetProperty (SubimmersionAtProp I J M N) where
-  mono_source _ := fun ⟨T, hT, hf⟩ ↦ ⟨T, hT, hf.mono (extend_restr_target_subset _ _)⟩
+  mono_source {f φ ψ s} _ := fun ⟨T, hT, hf⟩ ↦ ⟨T, hT, hf.mono (φ.extend_restr_target_subset _)⟩
   congr {f g φ ψ} hfg := fun ⟨T, hT, hf⟩ ↦ by
     refine ⟨T, hT, EqOn.trans (fun v hv ↦ ?_) hf⟩
     have hv' : (φ.extend I).symm v ∈ φ.source := by
@@ -126,7 +128,6 @@ atlases of `M` and `N` around `x` and `f x`, with `f` mapping `φ.source` into `
 `f` reads as a continuous linear map with a generalized inverse.
 
 [Diez–Rudolph, the paragraph after Definition 3.2] ask only for a continuous linear map. -/
-@[expose]
 def IsSubimmersionAt (n : WithTop ℕ∞) (f : M → N) (x : M) : Prop :=
   LiftSourceTargetPropertyAt I J n f x (SubimmersionAtProp I J M N)
 
@@ -210,7 +211,8 @@ theorem writtenInCharts (h : IsSubimmersionAt I J n f x) :
   (Classical.choose_spec (LiftSourceTargetPropertyAt.property h)).2
 
 /-- A subimmersion at `x` has the property `TauCeti.SubimmersionAtProp` in charts of the maximal
-atlases around `x` and `f x`, so that the results on `Manifold.LiftSourceTargetPropertyAt` apply. -/
+atlases around `x` and `f x`, so that the results on `Manifold.LiftSourceTargetPropertyAt` apply.
+The property is described by `TauCeti.subimmersionAtProp_iff`. -/
 theorem property (h : IsSubimmersionAt I J n f x) :
     LiftSourceTargetPropertyAt I J n f x (SubimmersionAtProp I J M N) :=
   h
@@ -353,29 +355,20 @@ theorem NormalFormAt.isSubimmersionAt [I.Boundaryless] [J.Boundaryless] [IsManif
     [IsManifold J n N] (h : NormalFormAt I J n f x)
     (hT : h.normalForm.linear.HasGeneralizedInverse) (hs : h.normalForm.singular =ᶠ[𝓝 0] 0) :
     IsSubimmersionAt I J n f x := by
-  obtain ⟨φ, hφ, ψ, hψ, hφe, -, hx, hmaps, heq⟩ := h.exists_maximalAtlas_eqOn
   -- Restrict the chart of `M` to the points whose image has a neighbourhood where `s = 0`.
-  let U : Set M := φ.source ∩ φ.extend I ⁻¹' interior {v | h.normalForm.singular v = 0}
-  have hU : IsOpen U := φ.isOpen_extend_preimage isOpen_interior
-  have h0 : φ.extend I x = 0 := by
-    rw [hφe]
-    exact h.domChart_self
-  have hxU : x ∈ U := ⟨hx, by rw [mem_preimage, h0]; exact mem_interior_iff_mem_nhds.2 hs⟩
-  refine .mk_of_charts hT (φ := φ.restr U) (ψ := ψ) ?_
-    (restr_mem_maximalAtlas _ hφ hU) hψ ?_ fun v hv ↦ ?_
-  · rw [φ.restr_source' U hU]
-    exact ⟨hx, hxU⟩
-  · rw [φ.restr_source' U hU]
-    exact fun y hy ↦ hmaps hy.1
-  · have hvt : v ∈ (φ.extend I).target := extend_restr_target_subset φ U hv
-    have hvU : (φ.extend I).symm v ∈ φ.source ∩ U := by
-      have := ((φ.restr U).extend I).map_target hv
-      rwa [(φ.restr U).extend_source, φ.restr_source' U hU] at this
-    have hsv : h.normalForm.singular v = 0 := by
-      have := interior_subset hvU.2.2
-      rwa [(φ.extend I).right_inv hvt] at this
-    have := heq hvt
-    rwa [h.normalForm.apply_def, hsv, add_zero] at this
+  let U : Set M := h.domChart.source ∩ h.domChart ⁻¹' interior {v | h.normalForm.singular v = 0}
+  have hU : IsOpen U :=
+    h.domChart.toOpenPartialHomeomorph.isOpen_inter_preimage isOpen_interior
+  have hxU : x ∈ U := ⟨h.mem_domChart_source, by
+    rw [mem_preimage, h.domChart_self]
+    exact mem_interior_iff_mem_nhds.2 hs⟩
+  obtain ⟨φ, hφ, ψ, hψ, hφe, -, hx, hmaps, heq⟩ := (h.restr U hU hxU).exists_maximalAtlas_eqOn
+  refine .mk_of_charts hT hx hφ hψ hmaps fun v hv ↦ (heq hv).trans ?_
+  rw [hφe, h.restr_domChart, PartialDiffeomorph.restrOpen_target] at hv
+  have hsv : h.normalForm.singular (h.domChart (h.domChart.toPartialEquiv.symm v)) = 0 :=
+    interior_subset hv.2.2
+  rw [h.domChart.right_inv hv.1] at hsv
+  rw [h.restr_normalForm, h.normalForm.apply_def, hsv, add_zero]
 
 /-- If `f` reads as a continuous linear map `T` in extended charts, it still reads as `T` after the
 charts are centred at a point `x` and at `f x`: the translations cancel since `T` is linear. -/
@@ -475,11 +468,8 @@ theorem ContMDiffOn.isSubimmersionAt_of_eventually_rank_le [CompleteSpace E]
     Module.rank_lt_aleph0_iff.1 (hrx ▸ Module.rank_lt_aleph0 𝕜 _)
   refine h.isSubimmersionAt h.normalForm.linear.hasGeneralizedInverse_of_finiteDimensional_range
     (h.normalForm.eventuallyEq_singular_zero_of_eventually_rank_le hn ?_)
-  have hcont : Tendsto h.domChart.toPartialEquiv.symm (𝓝 (h.domChart x)) (𝓝 x) := by
-    have := (h.domChart.symm.contMDiffOn.continuousOn.continuousAt (h.domChart.open_target.mem_nhds
-      (h.domChart.map_source h.mem_domChart_source))).tendsto
-    rwa [← PartialDiffeomorph.coe_toPartialEquiv_symm,
-      h.domChart.left_inv h.mem_domChart_source] at this
+  have hcont : Tendsto h.domChart.toPartialEquiv.symm (𝓝 (h.domChart x)) (𝓝 x) :=
+    h.domChart.toOpenPartialHomeomorph.tendsto_symm h.mem_domChart_source
   rw [h.domChart_self] at hcont
   filter_upwards [hcont.eventually hr, h.domChart.open_target.mem_nhds h.zero_mem_domChart_target]
     with v hv hvt
