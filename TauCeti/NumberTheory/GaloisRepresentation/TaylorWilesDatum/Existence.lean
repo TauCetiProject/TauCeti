@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.NumberTheory.Chebotarev.Selection
+import TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cohomology
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic

@@ -57,8 +57,9 @@ vacuous, and the remaining conditions say that `Q` consists of places outside `S
 The Frobenius condition is imposed at every arithmetic Frobenius lift at every prime above `v`,
 that is, at every element of `TauCeti.GaloisRep.frobeniusSet {v}`. The characteristic polynomial
 of `ρbar σ` is the same for all of them, since `ρbar` is unramified at `v`
-(`TauCeti.GaloisRep.charpoly_apply_eq_of_mem_frobeniusSet`): two lifts at the same prime differ
-by inertia, and lifts at different primes above `v` are conjugate. A datum with a prescribed
+(`TauCeti.GaloisRep.charpoly_apply_eq_of_mem_frobeniusSet`, in
+`TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification`): two lifts at the same prime
+differ by inertia, and lifts at different primes above `v` are conjugate. A datum with a prescribed
 finite set of places therefore exists as soon as each place satisfies the conditions
 (`TauCeti.GaloisRep.TaylorWilesDatum.exists_places_eq`).
 
@@ -76,8 +77,6 @@ finite set of places therefore exists as soon as each place satisfies the condit
 
 ## Main results
 
-* `TauCeti.GaloisRep.charpoly_apply_eq_of_mem_frobeniusSet`: a representation unramified at `v`
-  has the same characteristic polynomial at all Frobenius lifts at primes above `v`.
 * `TauCeti.GaloisRep.TaylorWilesDatum.exists_places_eq`: a finite set of places outside `S`
   satisfying the conditions above is the set of places of a datum.
 * `TauCeti.GaloisRep.TaylorWilesDatum.natCast_notMem`: for `N ≠ 0`, the places of a datum do not
@@ -122,28 +121,6 @@ open IsDedekindDomain Matrix NumberField Polynomial
 namespace TauCeti.GaloisRep
 
 variable {F : Type*} [Field F] {k : Type*} [Field k]
-
-/-- **Frobenius characteristic polynomials at an unramified place.** If the inertia group at every
-maximal ideal of `O` above `v` lies in the kernel of `ρ : G_F →* GL_n(R)`, then `ρ σ` and `ρ τ`
-have the same characteristic polynomial for any two arithmetic Frobenius lifts `σ, τ` at primes
-above `v`. -/
-theorem charpoly_apply_eq_of_mem_frobeniusSet {n R : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] {ρ : Field.absoluteGaloisGroup F →* GL n R}
-    {v : HeightOneSpectrum (𝓞 F)}
-    (hin : ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
-      Q.under (𝓞 F) = v.asIdeal → inertiaGroup F Q ≤ ρ.ker)
-    {σ τ : Field.absoluteGaloisGroup F} (hσ : σ ∈ frobeniusSet {v}) (hτ : τ ∈ frobeniusSet {v}) :
-    (ρ σ : Matrix n n R).charpoly = (ρ τ : Matrix n n R).charpoly := by
-  obtain ⟨w, hw, Q, hQ, hQw, hσQ⟩ := mem_frobeniusSet.1 hσ
-  obtain ⟨w', hw', Q', hQ', hQ'w', hτQ'⟩ := mem_frobeniusSet.1 hτ
-  rw [Set.mem_singleton_iff] at hw hw'
-  subst hw hw'
-  have := hQ.isPrime
-  have := hQ'.isPrime
-  obtain ⟨g, hg⟩ :=
-    exists_apply_eq_conj_of_inertiaGroup_le_ker hQw hQ'w' (hin Q' hQ' hQ'w') hσQ hτQ'
-  rw [hg, map_mul, map_mul, map_inv, Units.val_mul, Units.val_mul, coe_units_inv,
-    charpoly_units_conj]
 
 /-- A *Taylor–Wiles datum of level `N`* for a rank-two residual representation
 `ρbar : G_F →* GL (Fin 2) k`, relative to a set `S` of finite places of `F` and a natural number
