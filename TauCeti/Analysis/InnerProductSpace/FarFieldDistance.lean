@@ -190,7 +190,7 @@ theorem isBigO_cexp_norm_sub_sub_cexp_mul_rpow (hK : IsBounded K) (k a : ℝ) :
         cexp (I * (k * t : ℝ)) * (cexp (I * (k * (s - t) : ℝ)) - 1) := by
       rw [mul_sub, ← exp_add, mul_one]
       push_cast
-      ring_nf
+      congr 2 <;> ring
     rw [hfac, norm_mul, norm_exp_I_mul_ofReal, one_mul, ← Real.norm_eq_abs, ← norm_mul]
     exact Real.norm_exp_I_mul_ofReal_sub_one_le
   have hphase : (fun p : V × V ↦ cexp (I * k * ‖p.1 - p.2‖) -

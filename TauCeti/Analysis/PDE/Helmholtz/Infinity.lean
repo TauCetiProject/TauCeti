@@ -169,8 +169,9 @@ private theorem leadingTerm_eq (hk : 0 < k) {r : ℝ} (hr : 0 < r) :
     have h : cexp (π / 2 * I) * cexp (I * (k * r - besselIndex V * π / 2 - π / 4)) =
         cexp (I * π * (3 - finrank ℝ V) / 4) * cexp (I * k * r) := by
       rw [← exp_add, ← exp_add, hν]
+      congr 1
       push_cast
-      ring_nf
+      ring
     rwa [exp_pi_div_two_mul_I] at h
   have hreal : (k / (2 * π)) ^ besselIndex V * r ^ (-besselIndex V) *
       (2 / (π * (k * r))) ^ (1 / 2 : ℝ) / 4 =
@@ -191,8 +192,7 @@ private theorem leadingTerm_eq (hk : 0 < k) {r : ℝ} (hr : 0 < r) :
   have h2' : (2 / (π * (k * r)) : ℂ) ^ (1 / 2 : ℂ) =
       (((2 / (π * (k * r))) ^ (1 / 2 : ℝ) : ℝ) : ℂ) := by
     rw [ofReal_cpow (by positivity)]
-    push_cast
-    ring_nf
+    simp only [ofReal_div, ofReal_mul, ofReal_one, ofReal_ofNat]
   rw [hr', h2', farFieldConst_def]
   linear_combination (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ) * ((r ^ (-besselIndex V) : ℝ) : ℂ) *
       (((2 / (π * (k * r))) ^ (1 / 2 : ℝ) : ℝ) : ℂ) / 4 * hexp +
@@ -213,7 +213,9 @@ theorem isBigO_helmholtzKernel_sub (hk : 0 < k) (hK : IsBounded K) :
   · filter_upwards [(tendsto_norm_sub_cobounded_prod hK).eventually_gt_atTop 0] with p hp
     exact (helmholtzKernel_eq_mul_cpow hk.le (norm_pos_iff.1 hp)).symm
   · rw [besselIndex_def]
-    ring_nf
+    dsimp only
+    congr 1
+    ring
 
 /-- **The translated kernel radiates, uniformly**: the Sommerfeld residual
 `∂_r Φ_k(x − y) − ik Φ_k(x − y)`, with `∂_r` the derivative in `x` along `x̂ = x/|x|`, is
@@ -238,7 +240,8 @@ theorem isBigO_radialDeriv_helmholtzKernel_sub_sub (hk : 0 < k) (hK : IsBounded 
     (((tendsto_norm_fst_cobounded_prod K).eventually_gt_atTop 0).mono fun p hp ↦ by
       dsimp only
       rw [← div_eq_mul_inv, ← Real.rpow_sub_one hp.ne']
-      ring_nf)
+      congr 1
+      ring)
   refine (((hB.const_mul_left (-k : ℂ)).add (hAc.const_mul_left (-k : ℂ))).const_mul_left
     (I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ))).congr' ?_ (.of_forall fun p ↦ ?_)
   · filter_upwards [hu.eventually_gt_atTop 0] with p hp
@@ -247,7 +250,9 @@ theorem isBigO_radialDeriv_helmholtzKernel_sub_sub (hk : 0 < k) (hK : IsBounded 
     simp only [Function.comp_apply]
     ring
   · rw [besselIndex_def]
-    ring_nf
+    dsimp only
+    congr 1
+    ring
 
 /-- **The translated kernel is radiating**: for every source point `y`, `x ↦ Φ_k(x − y)` satisfies
 the Sommerfeld radiation condition. -/
@@ -296,20 +301,24 @@ theorem isBigO_helmholtzKernel_sub_sub_farFieldConst_mul (hk : 0 < k)
   have h₃ := (isBigO_cexp_mul_norm_sub_rpow_sub hK k
     (-(((finrank ℝ V : ℝ) - 1) / 2))).const_mul_left (farFieldConst V k)
   have hd : ∀ p : V × V, ‖p.1‖ ^ (-(((finrank ℝ V : ℝ) - 1) / 2) - 1) =
-      ‖p.1‖ ^ (-(((finrank ℝ V : ℝ) + 1) / 2)) := fun p ↦ by ring_nf
+      ‖p.1‖ ^ (-(((finrank ℝ V : ℝ) + 1) / 2)) := fun p ↦ by
+    congr 1
+    ring
   refine (((h₁.trans_eventuallyEq (.of_forall fun p ↦ ?_)).add
     (h₂.trans_eventuallyEq (.of_forall fun p ↦ hd p))).add
       (h₃.trans_eventuallyEq (.of_forall fun p ↦ hd p))).congr' ?_ .rfl
   · dsimp only
     rw [← hd, besselIndex_def]
-    ring_nf
+    congr 1
+    ring
   · filter_upwards [hu.eventually_gt_atTop 0] with p hp
     have hl := leadingTerm_eq (V := V) hk hp
     have hs : cexp (I * k * ‖p.1‖) * cexp (-(I * k * ⟪‖p.1‖⁻¹ • p.1, p.2⟫)) =
         cexp (I * k * ((‖p.1‖ - ⟪‖p.1‖⁻¹ • p.1, p.2⟫ : ℝ) : ℂ)) := by
       rw [← exp_add]
+      congr 1
       push_cast
-      ring_nf
+      ring
     simp only [Function.comp_apply, ofReal_sub] at hs ⊢
     rw [helmholtzKernel_eq_mul_cpow hk.le (norm_pos_iff.1 hp)]
     linear_combination (-1 : ℂ) * hl + farFieldConst V k *
