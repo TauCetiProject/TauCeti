@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Dynamics.Cocycle.Basic
+import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+import TauCeti.Analysis.RCLike.NormSMul
 
 /-!
 # Slow subspaces of a linear cocycle
@@ -174,5 +177,38 @@ theorem mem_slowSubspace_const_iff_of_apply_eq_smul {a : E →L[𝕜] E} {c : �
     linarith
 
 end NormedField
+
+section NormedSpace
+
+open ContinuousLinearMap
+
+variable {Ω 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {T : Ω → Ω} {x : Ω} {A : Ω → E →L[𝕜] E} {t : ℝ}
+
+/-- On a complete slow subspace, the exponential growth bound holds uniformly on the
+unit ball. The generator need not be invertible. -/
+theorem exists_norm_comp_subtypeL_slowSubspace_le [CompleteSpace (slowSubspace A T x t)]
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, ‖cocycle A T n x ∘L (slowSubspace A T x t).subtypeL‖ ≤
+      C * Real.exp (n * (t + ε)) := by
+  let V := slowSubspace A T x t
+  let g := fun n : ℕ ↦
+    (((Real.exp (n * (t + ε)))⁻¹ : ℝ) : 𝕜) • (cocycle A T n x ∘L V.subtypeL)
+  have h (v : V) : ∃ C, ∀ n, ‖g n v‖ ≤ C := by
+    obtain ⟨C, hC⟩ := mem_slowSubspace_iff.mp v.property ε hε
+    refine ⟨C, fun n ↦ ?_⟩
+    simp only [g, smul_apply, comp_apply, Submodule.subtypeL_apply,
+      RCLike.norm_ofReal_smul_of_nonneg (inv_nonneg.mpr (Real.exp_nonneg _)),
+      inv_mul_le_iff₀ (Real.exp_pos _)]
+    exact (hC n).trans_eq (mul_comm _ _)
+  obtain ⟨C, hC⟩ := banach_steinhaus h
+  refine ⟨max C 1, lt_max_of_lt_right zero_lt_one, fun n ↦ ?_⟩
+  have hn := (hC n).trans (le_max_left C 1)
+  dsimp only [g] at hn
+  rw [norm_smul, RCLike.norm_ofReal, abs_inv, abs_of_pos (Real.exp_pos _),
+    inv_mul_le_iff₀ (Real.exp_pos _)] at hn
+  exact hn.trans_eq (mul_comm _ _)
+
+end NormedSpace
 
 end TauCeti
