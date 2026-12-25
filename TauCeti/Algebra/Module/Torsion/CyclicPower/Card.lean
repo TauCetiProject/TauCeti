@@ -17,13 +17,16 @@ Let `f` be a nonzerodivisor of a commutative ring `R` and `Q` the cardinality of
 module `R ⧸ (f ^ a)` has `Q ^ a` elements (`Ideal.natCard_quotient_span_singleton_pow`), and the
 multiples of `f ^ (a - k)` are exactly its elements killed by `f ^ k`, for `k ≤ a`. This file
 deduces that `Q ^ min k a` elements of `R ⧸ (f ^ a)` are killed by `f ^ k`, and that
-`Q ^ ∑ i, min k (e i)` elements of `∏ i, R ⧸ (f ^ e i)` are.
+`Q ^ ∑ i, min k (e i)` elements of `∏ i, R ⧸ (f ^ e i)` are. If all the exponents `e i` are at
+least `m + k`, then these elements are multiples of `f ^ m`.
 
 ## Main results
 
 * `Submodule.natCard_torsionBy_quotient_span_singleton_pow`: the count in `R ⧸ (f ^ a)`.
 * `Submodule.natCard_torsionBy_pi_quotient_span_singleton_pow`: the count in
   `∏ i, R ⧸ (f ^ e i)`.
+* `Submodule.exists_pow_smul_eq_of_mem_torsionBy_pi_quotient_span_singleton_pow`: the elements of
+  `∏ i, R ⧸ (f ^ e i)` killed by `f ^ k` are multiples of `f ^ m` when `m + k ≤ e i` for all `i`.
 -/
 
 public section
@@ -73,5 +76,25 @@ theorem natCard_torsionBy_pi_quotient_span_singleton_pow {ι : Type*} [Fintype �
   rw [torsionBy_pi, ← Finset.prod_pow_eq_pow_sum]
   simp only [← natCard_torsionBy_quotient_span_singleton_pow hf, ← Nat.card_pi]
   exact Nat.card_congr (Equiv.Set.univPi _)
+
+/-- If all the exponents `e i` are at least `m + k`, then every element of `∏ i, R ⧸ (f ^ e i)`
+killed by `f ^ k`, for a nonzerodivisor `f`, is a multiple of `f ^ m`. The index type may be
+infinite. -/
+theorem exists_pow_smul_eq_of_mem_torsionBy_pi_quotient_span_singleton_pow {ι : Type*}
+    (hf : f ∈ nonZeroDivisors R) {m k : ℕ} {e : ι → ℕ} (he : ∀ i, m + k ≤ e i)
+    {b : ∀ i, R ⧸ Ideal.span {f ^ e i}}
+    (hb : b ∈ torsionBy R (∀ i, R ⧸ Ideal.span {f ^ e i}) (f ^ k)) :
+    ∃ c : ∀ i, R ⧸ Ideal.span {f ^ e i}, f ^ m • c = b := by
+  have h (i : ι) : ∃ c, f ^ m • c = b i := by
+    have hbi : f ^ k • b i = 0 := congrFun ((mem_torsionBy_iff _ _).1 hb) i
+    obtain ⟨l, hl⟩ := Nat.exists_eq_add_of_le (he i)
+    rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
+      Ideal.Quotient.mk_mul_eq_zero_iff_dvd (b := f ^ m * f ^ l)
+        (by rw [hl, pow_add, pow_add, mul_left_comm, mul_assoc]) (pow_mem hf k)] at hbi
+    obtain ⟨c, hc⟩ := hbi
+    exact ⟨Ideal.Quotient.mk _ (f ^ l) * c, by
+      rw [hc, map_mul, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, mul_assoc]⟩
+  choose c hc using h
+  exact ⟨c, funext hc⟩
 
 end Submodule

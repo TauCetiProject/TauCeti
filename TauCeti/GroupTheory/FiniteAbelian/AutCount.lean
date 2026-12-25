@@ -12,10 +12,12 @@ public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
 
 import Mathlib.RingTheory.Ideal.Int
 import TauCeti.Algebra.Group.Hom.SurjectionCount
+import TauCeti.Algebra.Module.Equiv.IntLinear
 import TauCeti.Algebra.Module.Torsion.CyclicPower.AutCount
 import TauCeti.Algebra.Module.Torsion.CyclicPower.InjectionCount
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.Data.ZMod.Quotient.Ring
+import TauCeti.LinearAlgebra.LinearMap.InjectionCount
 
 /-!
 # Counting injective homomorphisms and automorphisms of finite abelian `p`-groups
@@ -94,7 +96,7 @@ theorem natCard_injective_pi_zmod [Finite X] (hp : p.Prime) {r : ℕ} (e : Fin r
   have hlin : Nat.card {f : (∀ i, ZMod (p ^ e i)) →+ X // Injective f} =
       Nat.card {φ : (∀ i, ZMod (p ^ e i)) →ₗ[ℤ] X // Injective φ} :=
     Nat.card_congr ((addMonoidHomLequivInt ℤ).toEquiv.subtypeEquiv fun _ ↦ Iff.rfl)
-  rw [hlin, (piZModPowEquiv p e).toIntLinearEquiv.natCard_injective_congr,
+  rw [hlin, (piZModPowEquiv p e).toIntLinearEquiv.natCard_injective_congr (.refl ℤ X),
     natCard_injective_pi_quotient_span_singleton_pow_of_antitone
       (mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.2 hp.ne_zero)) e he]
   simp [he0, Int.card_ideal_quot]
@@ -146,17 +148,12 @@ theorem natCard_addEquiv_toGroup_eq_pow_mul_prod_qPochhammer (hp : p.Prime) {K :
   have hle (i : Fin l.length) : l[i] ≤ A.1 :=
     A.2.le_of_mem_parts ((Multiset.mem_sort _).1 (List.getElem_mem _))
   have := Fact.mk hp
-  have : Finite (ℤ ⧸ Ideal.span {(p : ℤ)}) :=
-    Nat.finite_of_card_ne_zero (by rw [Int.card_ideal_quot]; exact hp.ne_zero)
   -- Transport the automorphisms to the product of the `ℤ ⧸ (p ^ λₖ)`.
   let E := piZModPowEquiv p fun i : Fin l.length ↦ l[i]
   let E' : (toGroup p A ≃+ toGroup p A) ≃
       ((∀ i : Fin l.length, ℤ ⧸ Ideal.span {(p : ℤ) ^ l[i]}) ≃ₗ[ℤ]
         ∀ i : Fin l.length, ℤ ⧸ Ideal.span {(p : ℤ) ^ l[i]}) :=
-    { toFun := fun a ↦ ((E.symm.trans a).trans E).toIntLinearEquiv
-      invFun := fun a ↦ (E.trans a.toAddEquiv).trans E.symm
-      left_inv := fun a ↦ by ext1 x; simp
-      right_inv := fun a ↦ by ext1 x; simp }
+    (AddAut.congr E).toEquiv.trans ((addAutEquivIntLinearEquiv _).toEquiv.trans Additive.toMul)
   have hcard (q : ℕ → Prop) [DecidablePred q] :
       #{i : Fin l.length | q l[i]} = (A.2.parts.filter q).card := by
     have h := List.countP_ofFn (fun i : Fin l.length ↦ l[i]) (fun b ↦ decide (q b))

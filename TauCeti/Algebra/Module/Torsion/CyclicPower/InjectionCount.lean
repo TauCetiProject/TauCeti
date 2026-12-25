@@ -8,12 +8,15 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.FunLike.Fintype
+import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.Algebra.BigOperators.Fin.Antitone
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.CyclicPower.Card
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.Data.Fintype.Sort
 import TauCeti.GroupTheory.Index.Comap
+import TauCeti.LinearAlgebra.LinearMap.InjectionCount
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.Ideal.Quotient.Regular
 
 /-!
@@ -30,8 +33,6 @@ finite abelian `p`-group, in `TauCeti.GroupTheory.FiniteAbelian.AutCount`.
 
 ## Main results
 
-* `LinearEquiv.natCard_injective_congr`: the number of injective linear maps out of a module is
-  invariant under linear equivalences.
 * `TauCeti.injective_iff_of_prod_quotient_span_singleton_pow`: a linear map out of
   `B × R ⧸ (f ^ (m + 1))` is injective exactly when its restriction `g` to `B` is, and the image of
   `(0, f ^ m)` avoids the image under `g` of the elements of `B` killed by `f`.
@@ -62,13 +63,6 @@ and the number of choices of `x` does not depend on `g`. In the opposite order i
 public section
 
 open Finset Function Submodule
-
-/-- The number of injective linear maps out of a module is invariant under linear equivalences. -/
-theorem LinearEquiv.natCard_injective_congr {R M N X : Type*} [Semiring R] [AddCommMonoid M]
-    [AddCommMonoid N] [AddCommMonoid X] [Module R M] [Module R N] [Module R X] (e : M ≃ₗ[R] N) :
-    Nat.card {φ : M →ₗ[R] X // Injective φ} = Nat.card {φ : N →ₗ[R] X // Injective φ} :=
-  Nat.card_congr ((e.arrowCongrAddEquiv (.refl R X)).toEquiv.subtypeEquiv fun φ ↦
-    (EquivLike.injective_comp e.symm φ).symm)
 
 namespace TauCeti
 
@@ -134,7 +128,7 @@ theorem injective_iff_of_prod_quotient_span_singleton_pow (hf : f ∈ nonZeroDiv
       ← Ideal.span_singleton_eq_top] at h2
     exact hmax.ne_top h2
   · have hg0 (b : B) (hb : φ (b, 0) = 0) : b = 0 := (map_eq_zero_iff _ hg).1 hb
-    -- Every kernel element is killed by `f ^ (m + 1)`; descend along the powers of `f`.
+    -- Every kernel element is killed by `f ^ (m + 1)`, and `f` acts regularly on the kernel.
     refine (injective_iff_map_eq_zero φ).2 fun y hy ↦ ?_
     have hpow : f ^ (m + 1) • y = 0 := by
       obtain ⟨b, c⟩ := y
@@ -142,15 +136,10 @@ theorem injective_iff_of_prod_quotient_span_singleton_pow (hf : f ∈ nonZeroDiv
       have h0 : φ (f ^ (m + 1) • (b, c)) = 0 := by rw [map_smul, hy, smul_zero]
       rw [Prod.smul_mk, hc] at h0
       rw [Prod.smul_mk, hc, hg0 _ h0, Prod.mk_zero_zero]
-    suffices ∀ k (y : B × (R ⧸ Ideal.span {f ^ (m + 1)})), φ y = 0 → f ^ k • y = 0 → y = 0 from
-      this _ y hy hpow
-    intro k
-    induction k with
-    | zero => exact fun y _ hy ↦ by simpa using hy
-    | succ k ih =>
-      refine fun y hy hk ↦ eq_zero_of_smul_eq_zero hf hg0 hw hy
-        (ih _ (by rw [map_smul, hy, smul_zero]) ?_)
-      rwa [smul_smul, ← pow_succ]
+    have hreg : IsSMulRegular (LinearMap.ker φ) f :=
+      (isSMulRegular_submodule_iff_right_eq_zero_of_smul _ _).2 fun y hy ↦
+        eq_zero_of_smul_eq_zero hf hg0 hw hy
+    exact (isSMulRegular_submodule_iff_right_eq_zero_of_smul _ _).1 (hreg.pow (m + 1)) y hy hpow
 
 /-- An injective linear map `g : B → X` extends to an injective linear map out of
 `B × R ⧸ (f ^ (m + 1))` in `|X[f ^ (m + 1)]| - |B[f]| * |X[f ^ m]|` ways, provided every element of
@@ -184,7 +173,8 @@ private theorem natCard_fiber_eq [Finite X] (m : ℕ)
 
 /-- **Counting injective linear maps out of `B × R ⧸ (f ^ (m + 1))`.** Let `f` be a nonzerodivisor
 generating a maximal ideal of `R`, and suppose every element of `B` killed by `f` is a multiple of
-`f ^ m` (for instance `B` is a finite sum of modules `R ⧸ (f ^ eᵢ)` with `eᵢ > m`). Then the
+`f ^ m`. For instance `B` is a finite sum of modules `R ⧸ (f ^ eᵢ)` with `eᵢ > m`, by
+`Submodule.exists_pow_smul_eq_of_mem_torsionBy_pi_quotient_span_singleton_pow`. Then the
 injective linear maps from `B × R ⧸ (f ^ (m + 1))` to a finite module `X` number
 `|Inj(B, X)| * (|X[f ^ (m + 1)]| - |B[f]| * |X[f ^ m]|)`. -/
 theorem natCard_injective_prod_quotient_span_singleton_pow [Finite X]
@@ -221,24 +211,6 @@ theorem natCard_injective_prod_quotient_span_singleton_pow [Finite X]
     Finset.sum_congr rfl fun g _ ↦ natCard_fiber_eq m hB g.property,
     Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card]
 
-/-- If all the exponents `e i` are larger than `m`, then every element of `∏ i, R ⧸ (f ^ e i)`
-killed by the nonzerodivisor `f` is a multiple of `f ^ m`. -/
-private theorem exists_pow_smul_eq_of_mem_torsionBy_pi {ι : Type*} (hf : f ∈ nonZeroDivisors R)
-    {m : ℕ} {e : ι → ℕ} (he : ∀ i, m + 1 ≤ e i) {b : ∀ i, R ⧸ Ideal.span {f ^ e i}}
-    (hb : b ∈ torsionBy R (∀ i, R ⧸ Ideal.span {f ^ e i}) f) :
-    ∃ c : ∀ i, R ⧸ Ideal.span {f ^ e i}, f ^ m • c = b := by
-  have h (i : ι) : ∃ c, f ^ m • c = b i := by
-    have hbi : f • b i = 0 := congrFun ((mem_torsionBy_iff _ _).1 hb) i
-    obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (he i)
-    rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
-      Ideal.Quotient.mk_mul_eq_zero_iff_dvd (b := f ^ m * f ^ k)
-        (by rw [hk, add_right_comm, pow_succ', pow_add]) hf] at hbi
-    obtain ⟨c, hc⟩ := hbi
-    exact ⟨Ideal.Quotient.mk _ (f ^ k) * c, by
-      rw [hc, map_mul, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, mul_assoc]⟩
-  choose c hc using h
-  exact ⟨c, funext hc⟩
-
 /-- **Counting injective linear maps out of a sum of cyclic modules, position by position.** Let
 `f` be a nonzerodivisor generating a maximal ideal of `R`, and let `Q` be the cardinality of
 `R ⧸ (f)`. For a finite module `X` and exponents `e₀ ≥ e₁ ≥ ⋯`, the injective linear maps
@@ -257,18 +229,15 @@ theorem natCard_injective_pi_quotient_span_singleton_pow_of_antitone [Finite X]
       rw [Subsingleton.elim x 0, map_zero, map_zero]⟩, ⟨⟨0, injective_of_subsingleton _⟩⟩⟩
   | succ r ih =>
     -- Split off the last cyclic summand, the one of least exponent.
-    let E : (∀ i, R ⧸ Ideal.span {f ^ e i}) ≃ₗ[R]
-        (∀ i : Fin r, R ⧸ Ideal.span {f ^ e i.castSucc}) × (R ⧸ Ideal.span {f ^ e (Fin.last r)}) :=
-      { ((Fin.snocEquiv fun i ↦ R ⧸ Ideal.span {f ^ e i}).symm.trans (Equiv.prodComm _ _)) with
-        map_add' := fun _ _ ↦ rfl
-        map_smul' := fun _ _ ↦ rfl }
     have ih := ih (fun i ↦ e i.castSucc) fun i j hij ↦ he (Fin.castSucc_le_castSucc_iff.2 hij)
-    rw [E.natCard_injective_congr, Finset.prod_filter, Fin.prod_univ_castSucc]
+    rw [(LinearEquiv.piFinSnoc R fun i ↦ R ⧸ Ideal.span {f ^ e i}).natCard_injective_congr
+        (.refl R X),
+      Finset.prod_filter, Fin.prod_univ_castSucc]
     rw [Finset.prod_filter] at ih
     simp only [Fin.val_castSucc, Fin.val_last]
     rw [← ih]
     have hlast (i : Fin r) : e (Fin.last r) ≤ e i.castSucc := he (Fin.le_last _)
-    clear ih he E
+    clear ih he
     generalize e (Fin.last r) = n at hlast ⊢
     cases n with
     | zero =>
@@ -276,7 +245,7 @@ theorem natCard_injective_pi_quotient_span_singleton_pow_of_antitone [Finite X]
         rw [pow_zero, Ideal.span_singleton_one]
         exact Ideal.Quotient.subsingleton_iff.2 rfl
       have := Unique.mk' (R ⧸ Ideal.span {f ^ 0})
-      rw [LinearEquiv.prodUnique.natCard_injective_congr]
+      rw [LinearEquiv.prodUnique.natCard_injective_congr (.refl R X)]
       simp
     | succ m =>
       have hcard : Nat.card (torsionBy R (∀ i : Fin r, R ⧸ Ideal.span {f ^ e i.castSucc}) f) =
@@ -287,7 +256,8 @@ theorem natCard_injective_pi_quotient_span_singleton_pow_of_antitone [Finite X]
         simpa [h1] using h
       rw [natCard_injective_prod_quotient_span_singleton_pow hf, hcard]
       · simp
-      · exact fun b ↦ exists_pow_smul_eq_of_mem_torsionBy_pi hf hlast
+      · exact fun b hb ↦ exists_pow_smul_eq_of_mem_torsionBy_pi_quotient_span_singleton_pow hf hlast
+          (by rwa [pow_one])
 
 /-- **Counting injective linear maps out of a finite sum of cyclic modules.** Let `f` be a
 nonzerodivisor generating a maximal ideal of `R`, let `Q` be the cardinality of `R ⧸ (f)`, let `X`
@@ -310,7 +280,7 @@ theorem natCard_injective_pi_quotient_span_singleton_pow [Finite X] (hf : f ∈ 
     exact Fintype.card_congr (Equiv.subtypeEquivOfSubtype (p := fun i ↦ p (e i)) σ.symm)
   let E : (∀ i, R ⧸ Ideal.span {f ^ e i}) ≃ₗ[R] ∀ i, R ⧸ Ideal.span {f ^ (e ∘ σ.symm) i} :=
     .piCongrLeft' R (fun i ↦ R ⧸ Ideal.span {f ^ e i}) σ
-  rw [E.natCard_injective_congr,
+  rw [E.natCard_injective_congr (.refl R X),
     natCard_injective_pi_quotient_span_singleton_pow_of_antitone hf _ hσ, prod_filter]
   have h := hσ.prod_univ_eq_prod_image fun a k ↦ if a ≠ 0 then
     Nat.card (torsionBy R X (f ^ a)) -

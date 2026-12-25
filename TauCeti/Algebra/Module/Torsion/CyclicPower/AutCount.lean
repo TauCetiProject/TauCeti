@@ -20,8 +20,9 @@ import TauCeti.RingTheory.Ideal.Quotient.Regular
 Let `f` be a nonzerodivisor of a commutative ring `R` generating a maximal ideal with finite residue
 field `R ⧸ (f)`, of cardinality `Q`. Over a principal ideal domain `R`, with `f` irreducible, every
 finite `f`-primary module is a sum `M = ∏ i, R ⧸ (f ^ e i)`. This file counts the automorphisms of
-`M`. For `R = ℤ` they are the automorphisms of a finite abelian `p`-group, and for `R = K[X]` the
-invertible matrices commuting with a given matrix.
+`M`. For `R = ℤ` they are the automorphisms of a finite abelian `p`-group, and for `R = K[X]`, with
+`K` a finite field, the invertible matrices commuting with a given matrix whose characteristic
+polynomial is a power of the irreducible polynomial `f`.
 
 Write `mₖ` for the number of exponents equal to `k`, `hₖ = ∑ i, min k (e i)`, and `λ'ₖ` for the
 number of exponents at least `k`, so that `λ'` is the conjugate of the partition formed by the
@@ -90,20 +91,23 @@ theorem natCard_linearEquiv_pi_quotient_span_singleton_pow (hf : f ∈ nonZeroDi
   omega
 
 /-- **Automorphism count in terms of the conjugate partition.** Let `f` be a nonzerodivisor
-generating a maximal ideal of `R` with `R ⧸ (f)` of finite cardinality `Q`. For a finite family of
-exponents `e i ≤ N`, the module `∏ i, R ⧸ (f ^ e i)` has
+generating a maximal ideal of `R`, and let `Q` be the cardinality of `R ⧸ (f)`. For a finite family
+of exponents `e i ≤ N`, the module `∏ i, R ⧸ (f ^ e i)` has
 `Q ^ (∑_{k = 1}^N λ'ₖ ^ 2) * ∏_{k = 1}^N (Q⁻¹; Q⁻¹)_{mₖ}` automorphisms, where `λ'ₖ` is the number
 of exponents at least `k`, `mₖ` the number of exponents equal to `k`, and
 `(q; q)_m = (1 - q) (1 - q ^ 2) ⋯ (1 - q ^ m)`. The identity holds in every field in which `Q` is
-nonzero. -/
+nonzero; this hypothesis implies that `R ⧸ (f)` is finite, as `Nat.card` of an infinite type is
+`0`. -/
 theorem natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_mul_prod_qPochhammer
-    (hf : f ∈ nonZeroDivisors R) [(Ideal.span {f}).IsMaximal] [Finite (R ⧸ Ideal.span {f})]
+    (hf : f ∈ nonZeroDivisors R) [(Ideal.span {f}).IsMaximal]
     {K : Type*} [Field K] (hK : (Nat.card (R ⧸ Ideal.span {f}) : K) ≠ 0) (e : ι → ℕ) {N : ℕ}
     (hN : ∀ i, e i ≤ N) :
     (Nat.card ((∀ i, R ⧸ Ideal.span {f ^ e i}) ≃ₗ[R] ∀ i, R ⧸ Ideal.span {f ^ e i}) : K) =
       (Nat.card (R ⧸ Ideal.span {f}) : K) ^ (∑ k ∈ range N, #{i | k < e i} ^ 2) *
         ∏ k ∈ range N, qPochhammer (Nat.card (R ⧸ Ideal.span {f}) : K)⁻¹
           (Nat.card (R ⧸ Ideal.span {f}) : K)⁻¹ #{i | e i = k + 1} := by
+  have : Finite (R ⧸ Ideal.span {f}) :=
+    Nat.finite_of_card_ne_zero fun h ↦ hK (by rw [h, Nat.cast_zero])
   rw [natCard_linearEquiv_pi_quotient_span_singleton_pow hf e hN]
   have hQ : 0 < Nat.card (R ⧸ Ideal.span {f}) := Nat.card_pos
   generalize Nat.card (R ⧸ Ideal.span {f}) = Q at hK hQ ⊢
