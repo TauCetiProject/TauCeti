@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.Algebra.Pi
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.EquivariantLift
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.UniversalCover
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.CoveringLift
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantFamily
 import TauCeti.Geometry.Manifold.IsManifold.Pi
 
@@ -117,9 +117,8 @@ private theorem exists_twist (ρ₀ : FundamentalGroup B b₀ →* G) :
   have hp := UniversalCover.isQuotientCoveringMap (x₀ := b₀)
   obtain ⟨T, hT, hTf⟩ := Group.fg_iff.1 (UniversalCover.fg_fundamentalGroup_of_compactSpace b₀)
   set S := hTf.toFinset
-  have hsurj : Surjective (FreeGroup.lift ((↑) : S → FundamentalGroup B b₀)) := by
-    rw [← MonoidHom.range_eq_top, FreeGroup.range_lift_eq_closure]
-    simpa [S] using hT
+  have hsurj : Surjective (FreeGroup.lift ((↑) : S → FundamentalGroup B b₀)) :=
+    FreeGroup.lift_surjective_iff_closure_range_eq_top.2 (by simpa [S] using hT)
   have hR (ρ : FundamentalGroup B b₀ →* G) (γ) :
       FreeGroup.lift (fun s : S ↦ ρ s) (surjInv hsurj γ) = ρ γ := by
     have h : FreeGroup.lift (fun s : S ↦ ρ s) = ρ.comp (FreeGroup.lift (↑)) := by ext; simp
@@ -256,7 +255,9 @@ private theorem tendsto_flatConnectionForms_of_twist
   have := FiniteDimensional.proper_real (EB × EG)
   refine tendsto_subtype_rng.2 <|
     SmoothForm.tendsto_weakWhitney_of_eventually_contMDiffAt (I' := IC) hc fun x₁ ↦ ?_
-  obtain ⟨ψ, h, hev⟩ := exists_localInverse_op_smul_eq (IB := IB) (IG := IG) hs hsp x₁
+  obtain ⟨ψ, h, hev⟩ := exists_localInverse_op_smul_eq (IG := IG)
+    (UniversalCover.proj_surjective (x₀ := b₀)) (UniversalCover.isLocalDiffeomorph_proj b₀)
+    hs hsp x₁
   -- Near `x₁`, the connection with horizontal lift `s · F z` is the pullback of the Maurer–Cartan
   -- form by `y ↦ F_z(ψ (π y))⁻¹ h y`.
   refine ⟨fun z x ↦ mpullback (IB.prod IG) IG

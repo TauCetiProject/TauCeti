@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
-public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
+public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import TauCeti.Topology.Covering.DeckChange
-import Mathlib.Geometry.Manifold.Algebra.SMul
-import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Geometry.Manifold.BumpFunction
-import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ContMDiff.Contraction
 
 /-!
 # Equivariant maps for deformations of a homomorphism
@@ -36,9 +34,9 @@ which `R c` is one. For a group with finite generating set `S`, one takes for `C
 **Construction.** Over the domain of a local inverse `τ` of `p`, every point is `e = γ • τ (p e)`
 for a unique `γ = γ(e)`, and `ρ₀(γ(e)) R_c(γ(e))⁻¹` is a solution. Given a solution `F` over an open
 set, the function `a = ρ₀(γ)⁻¹ F_c R_c(γ)` is invariant under `Γ` and equal to `1` for `c = c₀`, and
-`F_c = ρ₀(γ) a R_c(γ)⁻¹`. Contracting `a` to `1` in a chart of `G`, in a ratio given by a cutoff
-function on `X`, interpolates between the two solutions. Finitely many such steps give a solution
-over `X`.
+`F_c = ρ₀(γ) a R_c(γ)⁻¹`. Contracting `a` to `1` in a chart of `G` (`TauCeti.chartContract`), in a
+ratio given by a cutoff function on `X`, interpolates between the two solutions. Finitely many such
+steps give a solution over `X`.
 
 ## Main results
 
@@ -56,57 +54,8 @@ noncomputable section
 
 open Set Topology Filter Function
 open scoped Manifold ContDiff
-
-/-! ### Contracting to a point in a chart -/
-
-section ChartContract
-
-variable {EG HG G : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
-  {IG : ModelWithCorners ℝ EG HG} [TopologicalSpace G] [ChartedSpace HG G]
-
-variable (IG) in
-/-- The contraction to `g₀` in the preferred chart at `g₀`: the point which divides the segment from
-`g` to `g₀`, read in that chart, in the ratio `t`. -/
-private def chartContract (g₀ : G) (t : ℝ) (g : G) : G :=
-  (extChartAt IG g₀).symm (AffineMap.lineMap (extChartAt IG g₀ g) (extChartAt IG g₀ g₀) t)
-
-variable {g₀ g : G}
-
-private theorem chartContract_zero (hg : g ∈ (extChartAt IG g₀).source) :
-    chartContract IG g₀ 0 g = g := by
-  rw [chartContract, AffineMap.lineMap_apply_zero, (extChartAt IG g₀).left_inv hg]
-
-private theorem chartContract_one : chartContract IG g₀ 1 g = g₀ := by
-  rw [chartContract, AffineMap.lineMap_apply_one, extChartAt_to_inv]
-
-private theorem chartContract_self (t : ℝ) : chartContract IG g₀ t g₀ = g₀ := by
-  rw [chartContract, AffineMap.lineMap_same_apply, extChartAt_to_inv]
-
-/-- The contraction is jointly smooth near every point `(t, g₀)`. -/
-private theorem eventually_contMDiffAt_chartContract [IG.Boundaryless] [IsManifold IG ∞ G] (t : ℝ) :
-    ∀ᶠ q : ℝ × G in 𝓝 (t, g₀),
-      ContMDiffAt (𝓘(ℝ, ℝ).prod IG) IG ∞ (fun q : ℝ × G ↦ chartContract IG g₀ q.1 q.2) q := by
-  set φ := extChartAt IG g₀
-  have hs : ∀ᶠ q : ℝ × G in 𝓝 (t, g₀), q.2 ∈ φ.source :=
-    continuousAt_snd.eventually (extChartAt_source_mem_nhds g₀)
-  have hsm {q : ℝ × G} (hq : q.2 ∈ φ.source) : ContMDiffAt (𝓘(ℝ, ℝ).prod IG) 𝓘(ℝ, EG) ∞
-      (fun q : ℝ × G ↦ AffineMap.lineMap (φ q.2) (φ g₀) q.1) q := by
-    have h1 : ContMDiffAt (𝓘(ℝ, ℝ).prod IG) 𝓘(ℝ, EG) ∞ (fun q : ℝ × G ↦ φ q.2) q :=
-      (contMDiffAt_extChartAt' (by simpa [φ] using hq)).comp q contMDiffAt_snd
-    simp only [AffineMap.lineMap_apply_module]
-    have h2 : ContMDiffAt (𝓘(ℝ, ℝ).prod IG) 𝓘(ℝ, ℝ) ∞ (fun q : ℝ × G ↦ q.1) q := contMDiffAt_fst
-    have h3 : ContMDiffAt (𝓘(ℝ, ℝ).prod IG) 𝓘(ℝ, ℝ) ∞ (fun q : ℝ × G ↦ 1 - q.1) q :=
-      contMDiffAt_const.sub h2
-    exact (ContMDiffAt.smul h3 h1).add (ContMDiffAt.smul h2 contMDiffAt_const)
-  have ht : ∀ᶠ q : ℝ × G in 𝓝 (t, g₀), AffineMap.lineMap (φ q.2) (φ g₀) q.1 ∈ φ.target := by
-    refine (hsm (q := (t, g₀)) (mem_extChartAt_source g₀)).continuousAt.eventually ?_
-    simp only [AffineMap.lineMap_same_apply]
-    exact extChartAt_target_mem_nhds g₀
-  filter_upwards [hs, ht] with q hq hq'
-  exact ((contMDiffOn_extChartAt_symm g₀).contMDiffAt
-    ((isOpen_extChartAt_target g₀).mem_nhds hq')).comp q (hsm hq)
-
-end ChartContract
+open TauCeti (chartContract chartContract_zero chartContract_one chartContract_self
+  eventually_contMDiffAt_chartContract)
 
 namespace IsQuotientCoveringMap
 
@@ -199,14 +148,14 @@ private theorem eventually_contMDiffAt_patch_of_mem_source (h₀ : ∀ γ, R c�
   have heq : ∀ᶠ q in 𝓝 (c₀, e), uncurry (hp.patch IG R ρ₀ F y χ) q =
       ρ₀ γ * chartContract IG 1 (χ (p q.2)) (a q) * (R q.1 γ)⁻¹ := by
     filter_upwards [continuousAt_snd.eventually (hp.eventually_deckChange_apply_eq he),
-      hat.eventually (extChartAt_source_mem_nhds (I := IG) (1 : G))] with q hq hq'
+      hat.eventually (chart_source_mem_nhds HG (1 : G))] with q hq hq'
     simp only [uncurry_def]
     by_cases h : χ (p q.2) = 0
     · rw [hp.patch_of_eq_zero F y q.1 h, h, chartContract_zero hq']
       simp [a, mul_assoc, uncurry_def]
     · simp only [hp.patch_of_ne_zero F y q.1 h, hq, a, uncurry_def, γ]
   filter_upwards [eventually_eventually_nhds.2 heq, ha,
-    hlim.eventually (eventually_contMDiffAt_chartContract (IG := IG) _)] with q hq hqa hq'
+    hlim.eventually (eventually_contMDiffAt_chartContract (I := IG) (n := ∞) _)] with q hq hqa hq'
   have h : ContMDiffAt (IC.prod IE) IG ∞
       (fun q ↦ ρ₀ γ * chartContract IG 1 (χ (p q.2)) (a q) * (R q.1 γ)⁻¹) q :=
     (contMDiffAt_const.mul (hq'.comp q ((hχq q).prodMk hqa))).mul (hRq q).inv

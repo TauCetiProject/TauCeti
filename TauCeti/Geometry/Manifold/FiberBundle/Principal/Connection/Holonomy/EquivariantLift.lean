@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.UniversalCover
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.CoveringLift
 
 /-!
 # Flat connections from equivariant lifts of the universal cover
@@ -25,8 +25,6 @@ the flat connection on the flat bundle of `ρ`, along the bundle map determined 
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.exists_equivariant_map_of_smul_eq`: a map of principal bundles from
-  equivariant lifts of the universal cover.
 * `TauCeti.PrincipalBundle.exists_flatHolonomy_eq`: a flat connection with prescribed horizontal
   lift and holonomy.
 
@@ -60,58 +58,6 @@ variable {B G : Type*}
 
 variable [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] {b₀ : B}
   [PathConnectedSpace B]
-
-omit [IsManifold IB ∞ B] in
-/-- **Bundle maps from equivariant lifts.** Let `s` and `t` be smooth lifts of the covering
-projection of the universal cover to the total spaces of two principal `G`-bundles, with the same
-equivariance `s (γ • e) = s e · ρ(γ)⁻¹` and `t (γ • e) = t e · ρ(γ)⁻¹`. Then there is a smooth map
-between the total spaces, over the identity of the base and commuting with the right actions, which
-carries `s` to `t`. -/
-theorem exists_equivariant_map_of_smul_eq {Q : B → Type*} [TopologicalSpace (TotalSpace G Q)]
-    [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)]
-    [PrincipalBundle G Q] {ρ : FundamentalGroup B b₀ → G}
-    {s : UniversalCover b₀ → ManifoldTotalSpace G P}
-    {t : UniversalCover b₀ → ManifoldTotalSpace G Q}
-    (hs : ContMDiff IB (IB.prod IG) ∞ s) (ht : ContMDiff IB (IB.prod IG) ∞ t)
-    (hsp : ∀ e, ManifoldTotalSpace.proj G P (s e) = e.proj)
-    (htp : ∀ e, ManifoldTotalSpace.proj G Q (t e) = e.proj)
-    (hsρ : ∀ γ e, s (γ • e) = op (ρ γ)⁻¹ • s e) (htρ : ∀ γ e, t (γ • e) = op (ρ γ)⁻¹ • t e) :
-    ∃ Ψ : ManifoldTotalSpace G P → ManifoldTotalSpace G Q,
-      ContMDiff (IB.prod IG) (IB.prod IG) ∞ Ψ ∧
-      (∀ (g : G) x, Ψ (op g • x) = op g • Ψ x) ∧
-      (∀ x, ManifoldTotalSpace.proj G Q (Ψ x) = ManifoldTotalSpace.proj G P x) ∧
-      ∀ e, Ψ (s e) = t e := by
-  have hex (x : ManifoldTotalSpace G P) : ∃ (e : UniversalCover b₀) (g : G), op g • s e = x := by
-    obtain ⟨e, he⟩ := UniversalCover.proj_surjective (x₀ := b₀) (ManifoldTotalSpace.proj G P x)
-    exact ⟨e, exists_op_smul_eq_of_proj_eq ((hsp e).trans he)⟩
-  choose e g heg using hex
-  set Ψ : ManifoldTotalSpace G P → ManifoldTotalSpace G Q := fun x ↦ op (g x) • t (e x)
-  -- The value of `Ψ` at `s a · k` does not depend on the choices.
-  have key (k : G) (a : UniversalCover b₀) : Ψ (op k • s a) = op k • t a := by
-    set x := op k • s a
-    have hx : op (g x) • s (e x) = op k • s a := heg x
-    have hea : (e x).proj = a.proj := by
-      rw [← hsp, ← hsp a, ← ManifoldTotalSpace.proj_smul (op (g x)), hx,
-        ManifoldTotalSpace.proj_smul]
-    obtain ⟨γ, hγ⟩ := (UniversalCover.isQuotientCoveringMap (x₀ := b₀)).apply_eq_iff_mem_orbit.1 hea
-    replace hγ : γ • a = e x := hγ
-    rw [← hγ, hsρ, smul_smul, ← op_mul, op_smul_eq_op_smul_iff] at hx
-    simp only [Ψ]
-    rw [← hγ, htρ, smul_smul, ← op_mul, hx]
-  refine ⟨Ψ, fun x₁ ↦ ?_, fun k x ↦ ?_, fun x ↦ ?_, fun a ↦ ?_⟩
-  · obtain ⟨ψ, h, hev⟩ := exists_localInverse_op_smul_eq (IB := IB) (IG := IG) hs hsp x₁
-    obtain ⟨hh, hψ, -, -⟩ := hev.self_of_nhds
-    have hsm : ContMDiffAt (IB.prod IG) (IB.prod IG) ∞
-        (fun x ↦ op (h x) • t (ψ (ManifoldTotalSpace.proj G P x))) x₁ :=
-      (contMDiff_op_smul (IB := IB) (IG := IG) (P := Q) (n := ∞) _).comp x₁
-        (((ht _).comp x₁ (hψ.comp x₁ (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG x₁))).prodMk hh)
-    refine hsm.congr_of_eventuallyEq ?_
-    filter_upwards [hev] with x hx
-    rw [← key, hx.2.2.2]
-  · conv_lhs => rw [← heg x, smul_smul, ← op_mul, key, op_mul, mul_smul]
-  · simp only [Ψ]
-    rw [ManifoldTotalSpace.proj_smul, htp, ← hsp, ← ManifoldTotalSpace.proj_smul (op (g x)), heg]
-  · simpa using key 1 a
 
 variable [T2Space B] [SigmaCompactSpace B] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
   [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
@@ -148,8 +94,9 @@ theorem exists_flatHolonomy_eq (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = �
       horizontalDistribution A' (ρ.flatBundleLift hcov e) := by
     rw [hlift]
     exact mfderiv_universalCoverLift_mem hA' hF' hq _ _ e v
-  obtain ⟨Ψ, hΨ, hΨg, hΨp, hΨs⟩ := exists_equivariant_map_of_smul_eq hs ht hsp
-    (ρ.proj_flatBundleLift hcov) hsρ (ρ.flatBundleLift_smul hcov)
+  obtain ⟨Ψ, hΨ, hΨg, hΨp, hΨs⟩ := exists_equivariant_map_of_smul_eq hcov
+    (UniversalCover.isLocalDiffeomorph_proj b₀) hs ht hsp (ρ.proj_flatBundleLift hcov) hsρ
+    (ρ.flatBundleLift_smul hcov)
   set A : flatConnectionForms G P IB IG hβ :=
     ⟨_, mpullback_mem_flatConnectionForms hβ hA' hF' hΨ hΨg⟩
   have hA := (mem_flatConnectionForms_iff hβ).1 A.property
