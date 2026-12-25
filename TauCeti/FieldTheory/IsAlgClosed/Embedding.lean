@@ -19,7 +19,8 @@ polynomial ring on `v` to the polynomial ring on `w`, then extend along the alge
 Over a commutative ring `R` acting faithfully on `E` and `Ω`, comparing transcendence degrees
 gives the existence results:
 
-* a domain `E` containing `R` embeds into `Ω` over `R` as soon as `trdeg R E ≤ trdeg R Ω`;
+* a domain `E` containing `R` embeds into `Ω` over `R` as soon as `trdeg R E ≤ trdeg R Ω`, for
+  instance when `E` has finite and `Ω` infinite transcendence degree over `R`;
 * two algebraically closed fields of the same transcendence degree over `R` are isomorphic over
   `R`.
 
@@ -42,6 +43,8 @@ of cardinality at most the continuum.
 * `TauCeti.IsAlgClosed.exists_algHom_injective_of_lift_trdeg_le`,
   `TauCeti.IsAlgClosed.nonempty_algEquiv_of_lift_trdeg_eq`: injective homomorphisms and
   isomorphisms from transcendence degrees over a commutative ring with faithful actions.
+* `TauCeti.IsAlgClosed.exists_algHom_injective_of_trdeg_lt_aleph0`: embedding a domain of finite
+  transcendence degree into an algebraically closed field of infinite transcendence degree.
 * `Transcendental.exists_algHom_apply_eq`, `Transcendental.exists_algEquiv_apply_eq`: the same,
   sending a transcendental element to a prescribed transcendental element.
 * `TauCeti.IsAlgClosed.exists_ringEquiv_extend`: Steinitz extension of injective embeddings of a
@@ -137,6 +140,21 @@ theorem exists_algHom_injective_of_lift_trdeg_le {R : Type*} {E : Type u} {Ω : 
   have hw : AlgebraicIndependent R (((↑) : t → Ω) ∘ f) := ht.1.comp f f.injective
   obtain ⟨φ, hφ, -⟩ := hs.exists_algHom_apply_eq hw
   exact ⟨φ, hφ⟩
+
+/-- A domain `E` of finite transcendence degree over a commutative ring `R` acting faithfully on
+`E` embeds over `R` into every algebraically closed field `Ω` of infinite transcendence degree
+over `R`. -/
+theorem exists_algHom_injective_of_trdeg_lt_aleph0 {R : Type*} {E : Type u} {Ω : Type v}
+    [CommRing R] [CommRing E] [IsDomain E] [Algebra R E] [FaithfulSMul R E]
+    [Field Ω] [Algebra R Ω] [IsAlgClosed Ω]
+    (hE : trdeg R E < ℵ₀) (hΩ : ℵ₀ ≤ trdeg R Ω) :
+    ∃ φ : E →ₐ[R] Ω, Function.Injective φ := by
+  -- `R` acts faithfully on `Ω`, since otherwise `trdeg R Ω = 0`.
+  have : FaithfulSMul R Ω := (faithfulSMul_iff_algebraMap_injective R Ω).2 <| by
+    by_contra h
+    exact (aleph0_pos.trans_le hΩ).ne' (trdeg_eq_zero_of_not_injective h)
+  exact exists_algHom_injective_of_lift_trdeg_le <|
+    (lift_lt_aleph0.2 hE).le.trans (aleph0_le_lift.2 hΩ)
 
 /-- Two algebraically closed fields over a commutative ring `R` acting faithfully on both with the
 same transcendence degree over `R` are isomorphic over `R`. -/
