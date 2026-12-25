@@ -5,9 +5,11 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Composition.CompMap
 public import Mathlib.Probability.Kernel.Invariance
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.MeasureTheory.Measure.GiryMonad
 
 /-!
@@ -29,6 +31,10 @@ measure `π` of a Markov kernel, the chain started from `π` restricted to a mea
 mass at most `t` times the one-step flow out of `A` outside `A` after `t` steps. If the law of a
 measurable map `f` under each transition `η s` is `κ (f s)`, the same holds for all powers of `η`
 and `κ`.
+
+A uniformly bounded space–time harmonic family of a finite kernel, `Λ n y = ∫ Λ (n + 1) dκ(y)`,
+satisfies `Λ n y = ∫ Λ (n + m) dκᵐ(y)` for every `m`
+(`ProbabilityTheory.Kernel.eq_integral_pow_of_eq_integral_succ`).
 
 The powers of a deterministic kernel are the deterministic kernels of the iterates, and a state
 that one step keeps fixed is kept fixed by every power. Restricting
@@ -115,6 +121,23 @@ theorem Invariant.pow_comp {κ : Kernel α α} {ν : Measure α} (hν : κ.Invar
   | succ n ih =>
     simpa only [Nat.add_comm n 1, pow_add, pow_one, ← Measure.comp_assoc, ih]
       using hν.def
+
+/-- Iterating a space–time harmonic family: for a finite kernel `κ` and a family `Λ n` of
+measurable functions with `|Λ n y| ≤ C` for all `n` and `y`, if `Λ n y = ∫ Λ (n + 1) dκ(y)` for
+all `n` and `y`, then `Λ n y = ∫ Λ (n + m) dκᵐ(y)` for all `m`. -/
+theorem eq_integral_pow_of_eq_integral_succ {κ : Kernel α α} [IsFiniteKernel κ]
+    {Λ : ℕ → α → ℝ} (hm : ∀ n, Measurable (Λ n)) {C : ℝ} (hC : ∀ n y, |Λ n y| ≤ C)
+    (hΛ : ∀ n y, Λ n y = ∫ z, Λ (n + 1) z ∂κ y) (m n : ℕ) (y : α) :
+    Λ n y = ∫ z, Λ (n + m) z ∂(κ ^ m) y := by
+  induction m generalizing n y with
+  | zero => rw [pow_zero, one_apply, add_zero, integral_dirac' _ _ (hm n).stronglyMeasurable]
+  | succ m ih =>
+    have hint : Integrable (Λ (n + (m + 1))) ((κ ^ (m + 1)) y) :=
+      .of_bound (hm _).aestronglyMeasurable C (.of_forall fun z => by simpa using hC _ z)
+    -- `κ ^ (m + 1) = κ ^ m ∘ₖ κ`: first one step, then `m` steps.
+    rw [pow_succ, mul_def] at hint ⊢
+    rw [integral_comp hint, hΛ n y]
+    simp_rw [ih (n + 1), add_assoc, add_comm 1 m]
 
 section Limits
 

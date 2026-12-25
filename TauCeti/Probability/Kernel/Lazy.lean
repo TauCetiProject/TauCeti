@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.Matrix.Transition
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -16,6 +17,9 @@ according to `κ`: its row at `x` is `2⁻¹ • (δ_x + κ x)`. Holding in plac
 and, for a reversible chain on a finite state space, moves every eigenvalue `l` of the transition
 matrix to `(1 + l) / 2 ≥ 0`, which is why many mixing bounds are stated for lazy chains.
 
+A Markov kernel is the lazy version of a Markov kernel exactly when it holds every state with
+probability at least `1 / 2`: then it is the lazy version of `2κ - I`.
+
 The lazy kernel of a Markov kernel is Markov, it has the same finite invariant measures as `κ`,
 and it satisfies detailed balance with respect to exactly the same measures as `κ`, since between
 disjoint sets it carries half the flux of `κ`. On a finite state space its real transition matrix
@@ -24,6 +28,8 @@ is `(1 + P) / 2`.
 ## Main declarations
 
 * `ProbabilityTheory.Kernel.lazyKernel`: the lazy version of a kernel.
+* `ProbabilityTheory.Kernel.exists_isMarkovKernel_eq_lazyKernel`: a Markov kernel holding every
+  state with probability at least `1 / 2` is the lazy version of a Markov kernel.
 * `ProbabilityTheory.Kernel.invariant_lazyKernel_iff`: a finite measure is invariant for the lazy
   kernel exactly when it is invariant for `κ`.
 * `ProbabilityTheory.Kernel.isReversible_lazyKernel_iff`: the lazy kernel is reversible for `π`
@@ -84,6 +90,28 @@ theorem inv_two_le_lazyKernel_apply_of_mem (κ : Kernel α α) {x : α} {s : Set
     2⁻¹ ≤ lazyKernel κ x s := by
   rw [lazyKernel_apply_of_mem κ hx]
   exact le_mul_of_one_le_right' le_self_add
+
+/-- A Markov kernel that holds every state with probability at least `1 / 2` is the lazy version
+`(I + η) / 2` of a Markov kernel `η`, namely `η = 2κ - I`. -/
+theorem exists_isMarkovKernel_eq_lazyKernel {κ : Kernel α α} [IsMarkovKernel κ]
+    (hκ : ∀ x, 2⁻¹ ≤ κ x {x}) : ∃ η : Kernel α α, IsMarkovKernel η ∧ κ = lazyKernel η := by
+  have hle (x : α) : Measure.dirac x ≤ (2 : ℝ≥0∞) • κ x := by
+    refine (Measure.dirac_le_iff_one_le_apply_singleton _ x).2 ?_
+    rw [smul_apply, smul_eq_mul]
+    calc (1 : ℝ≥0∞) = 2 * 2⁻¹ := (ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
+      _ ≤ 2 * κ x {x} := by gcongr; exact hκ x
+  let η : Kernel α α :=
+    { toFun := fun x => (2 : ℝ≥0∞) • κ x - Measure.dirac x
+      measurable' := Measure.measurable_of_measurable_coe _ fun s hs => by
+        simp_rw [Measure.sub_apply hs (hle _), smul_apply, smul_eq_mul]
+        exact ((κ.measurable_coe hs).const_mul 2).sub (Kernel.id.measurable_coe hs) }
+  have hη (x : α) : η x = (2 : ℝ≥0∞) • κ x - Measure.dirac x := rfl
+  refine ⟨η, ⟨fun x => ⟨?_⟩⟩, ?_⟩
+  · rw [hη, Measure.sub_apply .univ (hle x), smul_apply, measure_univ, measure_univ,
+      smul_eq_mul, mul_one, ← one_add_one_eq_two, ENNReal.add_sub_cancel_right ENNReal.one_ne_top]
+  · ext x : 1
+    rw [lazyKernel_apply, hη, add_comm, Measure.sub_add_cancel_of_le (hle x), smul_smul,
+      ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_smul]
 
 /-- A finite measure is invariant for the lazy version of `κ` exactly when it is invariant
 for `κ`. -/
