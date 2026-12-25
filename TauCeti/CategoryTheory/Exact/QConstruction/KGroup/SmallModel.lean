@@ -181,6 +181,15 @@ theorem equivOfModel_ofEssentiallySmall (n : ℕ) :
     equivOfModel (SmallExactModel.ofEssentiallySmall.{w} E) n = MulEquiv.refl _ := by
   rw [equivOfModel_def, ExactEquiv.kGroupCompare_self]
 
+/-- The identification with `K₀` of `M` sends the loop class of `X` to the loop class of the image
+of `X` in `M`. -/
+@[simp]
+theorem equivOfModel_loopClass (M : SmallExactModel.{w} E) (X : C) :
+    equivOfModel M 0 ((SmallExactModel.ofEssentiallySmall.{w} E).exactStructure.loopClass
+        ((SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.equiv.functor.obj X)) =
+      M.exactStructure.loopClass (M.exactEquiv.equiv.functor.obj X) := by
+  rw [equivOfModel_def, ExactEquiv.kGroupCompare_loopClass]
+
 /-- **The cocycle law.** The identifications with the K-groups of two small exact models differ by
 the comparison of the models. -/
 @[simp]

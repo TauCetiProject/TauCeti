@@ -108,14 +108,17 @@ theorem kGroupEquiv_symm (h : ExactEquiv E E') (n : ℕ) :
 @[simp]
 theorem kGroupEquiv_refl (E : ExactStructure C) (n : ℕ) :
     (ExactEquiv.refl E).kGroupEquiv n = MulEquiv.refl _ :=
-  MulEquiv.ext fun x ↦
-    (kGroupEquiv_apply _ n x).trans (DFunLike.congr_fun (KGroup.map_id E n) x)
+  MulEquiv.ext fun x ↦ by
+    rw [kGroupEquiv_apply, KGroup.map_eq_of_iso _ IsConflationExact.id (eqToIso (by simp)),
+      KGroup.map_id, MonoidHom.id_apply, MulEquiv.refl_apply]
 
 /-- A composite of exact equivalences induces the composite isomorphism of K-groups. -/
 theorem kGroupEquiv_trans (h : ExactEquiv E E') (h' : ExactEquiv E' E'') (n : ℕ) :
     (h.trans h').kGroupEquiv n = (h.kGroupEquiv n).trans (h'.kGroupEquiv n) :=
-  MulEquiv.ext fun x ↦ (kGroupEquiv_apply _ n x).trans <|
-    DFunLike.congr_fun (KGroup.map_comp h.isConflationExact h'.isConflationExact n) x
+  MulEquiv.ext fun x ↦ by
+    rw [kGroupEquiv_apply, KGroup.map_eq_of_iso _ (h.isConflationExact.comp h'.isConflationExact)
+      (eqToIso (by simp)), KGroup.map_comp, MonoidHom.comp_apply, MulEquiv.trans_apply,
+      kGroupEquiv_apply, kGroupEquiv_apply]
 
 end KGroupEquiv
 
@@ -244,23 +247,30 @@ theorem kGroupMap_def (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁')
 induces the identity of the K-groups. -/
 @[simp]
 theorem kGroupMap_id (e : ExactEquiv E E₁) (n : ℕ) :
-    e.kGroupMap e (IsConflationExact.id (E := E)) n = MonoidHom.id (E₁.KGroup n) :=
-  (KGroup.map_eq_of_iso _ IsConflationExact.id e.equiv.counitIso n).trans (KGroup.map_id E₁ n)
+    e.kGroupMap e (IsConflationExact.id (E := E)) n = MonoidHom.id (E₁.KGroup n) := by
+  rw [kGroupMap_def, KGroup.map_eq_of_iso _ IsConflationExact.id
+    (Functor.isoWhiskerLeft _ (Functor.leftUnitor _) ≪≫ e.equiv.counitIso), KGroup.map_id]
 
 /-- **Functoriality.** The map of a composite of conflation-exact functors is the composite of
 their maps, for every choice of the exact equivalence out of the middle exact category. -/
 theorem kGroupMap_comp (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁') (g : ExactEquiv E'' E₁'')
     (hF : E.IsConflationExact E' F) (hH : E'.IsConflationExact E'' H) (n : ℕ) :
-    e.kGroupMap g (hF.comp hH) n = (f.kGroupMap g hH n).comp (e.kGroupMap f hF n) :=
-  (KGroup.map_eq_of_iso _ _ (Functor.isoWhiskerLeft (e.equiv.inverse ⋙ F)
-      (Functor.isoWhiskerRight f.equiv.unitIso (H ⋙ g.equiv.functor))) n).trans
-    (KGroup.map_comp (e.isConflationExact_conj f hF) (f.isConflationExact_conj g hH) n)
+    e.kGroupMap g (hF.comp hH) n = (f.kGroupMap g hH n).comp (e.kGroupMap f hF n) := by
+  rw [kGroupMap_def, kGroupMap_def, kGroupMap_def, ← KGroup.map_comp]
+  -- Insert the unit of `f` between `F` and `H`; the other isomorphisms only move brackets.
+  exact KGroup.map_eq_of_iso _ _
+    (Functor.isoWhiskerLeft _ (Functor.associator F H _ ≪≫
+        Functor.isoWhiskerLeft F ((Functor.leftUnitor _).symm ≪≫
+          Functor.isoWhiskerRight f.equiv.unitIso _ ≪≫ Functor.associator _ _ _) ≪≫
+        (Functor.associator F _ _).symm) ≪≫
+      (Functor.associator _ _ _).symm) n
 
 /-- **Isomorphic conflation-exact functors induce the same transported map.** -/
 theorem kGroupMap_eq_of_iso (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁')
     (hF : E.IsConflationExact E' F) (hG : E.IsConflationExact E' G) (α : F ≅ G) (n : ℕ) :
-    e.kGroupMap f hF n = e.kGroupMap f hG n :=
-  KGroup.map_eq_of_iso _ _
+    e.kGroupMap f hF n = e.kGroupMap f hG n := by
+  rw [kGroupMap_def, kGroupMap_def]
+  exact KGroup.map_eq_of_iso _ _
     (Functor.isoWhiskerLeft e.equiv.inverse (Functor.isoWhiskerRight α f.equiv.functor)) n
 
 /-- **Commuting squares.** A square of conflation-exact functors that commutes up to a natural
@@ -276,8 +286,9 @@ theorem kGroupMap_square (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁') (f' :
 /-- Along identity exact equivalences, the transported map is the map of K-groups of `F`. -/
 @[simp]
 theorem kGroupMap_refl_refl {F : C₁ ⥤ D₁} [F.Additive] (hF : E₁.IsConflationExact E₁' F) (n : ℕ) :
-    (ExactEquiv.refl E₁).kGroupMap (ExactEquiv.refl E₁') hF n = KGroup.map hF n :=
-  KGroup.map_eq_of_iso _ hF (Iso.refl F) n
+    (ExactEquiv.refl E₁).kGroupMap (ExactEquiv.refl E₁') hF n = KGroup.map hF n := by
+  rw [kGroupMap_def, KGroup.map_eq_of_iso _ hF
+    (eqToIso (by simp [Functor.id_comp, Functor.comp_id]))]
 
 /-- The transported map of `F` sends the loop class of the image of `X` to the loop class of the
 image of `F X`. -/
@@ -285,9 +296,9 @@ image of `F X`. -/
 theorem kGroupMap_loopClass (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁')
     (hF : E.IsConflationExact E' F) (X : C) :
     e.kGroupMap f hF 0 (E₁.loopClass (e.equiv.functor.obj X)) =
-      E₁'.loopClass (f.equiv.functor.obj (F.obj X)) :=
-  (KGroup.map_loopClass _ _).trans
-    (E₁'.loopClass_congr ((F ⋙ f.equiv.functor).mapIso (e.equiv.unitIso.app X).symm))
+      E₁'.loopClass (f.equiv.functor.obj (F.obj X)) := by
+  rw [kGroupMap_def, KGroup.map_loopClass]
+  exact E₁'.loopClass_congr (f.equiv.functor.mapIso (F.mapIso (e.equiv.unitIso.app X).symm))
 
 /-- **Comparison of K-groups.** Two exact categories `E₁` and `E₂` equivalent to the same exact
 category have isomorphic K-groups, through the exact equivalence `e.symm.trans e'`. -/
@@ -298,9 +309,17 @@ noncomputable def kGroupCompare (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂)
 /-- The comparison of K-groups is the transported map of the identity functor. -/
 theorem kGroupCompare_apply (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂) (n : ℕ)
     (x : E₁.KGroup n) :
-    e.kGroupCompare e' n x = e.kGroupMap e' (IsConflationExact.id (E := E)) n x :=
-  DFunLike.congr_fun (KGroup.map_eq_of_iso _ (e.isConflationExact_conj e' IsConflationExact.id)
-    (Functor.isoWhiskerLeft e.equiv.inverse (Functor.leftUnitor e'.equiv.functor).symm) n) x
+    e.kGroupCompare e' n x = e.kGroupMap e' (IsConflationExact.id (E := E)) n x := by
+  rw [kGroupCompare, kGroupEquiv_apply, kGroupMap_def, KGroup.map_eq_of_iso _
+    (e.isConflationExact_conj e' IsConflationExact.id) (eqToIso (by simp [Functor.id_comp]))]
+
+/-- The comparison sends the loop class of the image of `X` in `E₁` to the loop class of the image
+of `X` in `E₂`. -/
+@[simp]
+theorem kGroupCompare_loopClass (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂) (X : C) :
+    e.kGroupCompare e' 0 (E₁.loopClass (e.equiv.functor.obj X)) =
+      E₂.loopClass (e'.equiv.functor.obj X) := by
+  rw [kGroupCompare_apply, kGroupMap_loopClass, Functor.id_obj]
 
 /-- An exact category compared with itself through one exact equivalence. -/
 @[simp]
@@ -342,8 +361,9 @@ by the isomorphism of the exact equivalence. -/
 @[simp]
 theorem kGroupCompare_refl_left (h : ExactEquiv E₁ E₂) (n : ℕ) :
     (ExactEquiv.refl E₁).kGroupCompare h n = h.kGroupEquiv n :=
-  MulEquiv.ext fun x ↦ (kGroupEquiv_apply _ n x).trans <|
-    DFunLike.congr_fun (KGroup.map_eq_of_iso _ h.isConflationExact (Functor.leftUnitor _) n) x
+  MulEquiv.ext fun x ↦ by
+    rw [kGroupCompare, kGroupEquiv_apply, kGroupEquiv_apply,
+      KGroup.map_eq_of_iso _ h.isConflationExact (eqToIso (by simp [Functor.id_comp]))]
 
 /-- **The isomorphism of K-groups transported along exact equivalences.** For exact equivalences
 `e : E ≃ E₁` and `f : E' ≃ E₁'`, an exact equivalence `h : E ≃ E'` induces an isomorphism
@@ -356,17 +376,17 @@ noncomputable def kGroupMapEquiv (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁
 @[simp]
 theorem kGroupMapEquiv_apply (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁') (h : ExactEquiv E E')
     (n : ℕ) (x : E₁.KGroup n) :
-    e.kGroupMapEquiv f h n x = e.kGroupMap f h.isConflationExact n x :=
-  DFunLike.congr_fun (KGroup.map_eq_of_iso _ (e.isConflationExact_conj f h.isConflationExact)
-    (Iso.refl (e.equiv.inverse ⋙ h.equiv.functor ⋙ f.equiv.functor)) n) x
+    e.kGroupMapEquiv f h n x = e.kGroupMap f h.isConflationExact n x := by
+  rw [kGroupMapEquiv, kGroupCompare, kGroupEquiv_apply, kGroupMap_def, KGroup.map_eq_of_iso _
+    (e.isConflationExact_conj f h.isConflationExact) (eqToIso (by simp))]
 
 /-- The transported isomorphism of the identity exact equivalence is the comparison. -/
 @[simp]
 theorem kGroupMapEquiv_refl (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂) (n : ℕ) :
     e.kGroupMapEquiv e' (ExactEquiv.refl E) n = e.kGroupCompare e' n :=
   MulEquiv.ext fun x ↦ by
-    rw [kGroupMapEquiv_apply, kGroupCompare_apply]
-    exact DFunLike.congr_fun (kGroupMap_eq_of_iso e e' _ _ (Iso.refl (𝟭 C)) n) x
+    rw [kGroupMapEquiv_apply, kGroupCompare_apply,
+      kGroupMap_eq_of_iso e e' _ IsConflationExact.id (eqToIso (by simp))]
 
 /-- The transported isomorphism of a composite of exact equivalences is the composite of the
 transported isomorphisms. -/
@@ -375,18 +395,19 @@ theorem kGroupMapEquiv_trans (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁') (
     e.kGroupMapEquiv g (h.trans h') n =
       (e.kGroupMapEquiv f h n).trans (f.kGroupMapEquiv g h' n) :=
   MulEquiv.ext fun x ↦ by
-    rw [MulEquiv.trans_apply, kGroupMapEquiv_apply, kGroupMapEquiv_apply, kGroupMapEquiv_apply]
-    exact DFunLike.congr_fun (kGroupMap_comp e f g h.isConflationExact h'.isConflationExact n) x
+    rw [MulEquiv.trans_apply, kGroupMapEquiv_apply, kGroupMapEquiv_apply, kGroupMapEquiv_apply,
+      kGroupMap_eq_of_iso e g _ (h.isConflationExact.comp h'.isConflationExact)
+        (eqToIso (by simp)), kGroupMap_comp e f g, MonoidHom.comp_apply]
 
 /-- The inverse of the transported isomorphism of `h` is that of the inverse of `h`. -/
 @[simp]
 theorem kGroupMapEquiv_symm (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁') (h : ExactEquiv E E')
     (n : ℕ) : (e.kGroupMapEquiv f h n).symm = f.kGroupMapEquiv e h.symm n :=
   MulEquiv.ext fun x ↦ by
-    rw [MulEquiv.symm_apply_eq, kGroupMapEquiv_apply, kGroupMapEquiv_apply]
-    exact (DFunLike.congr_fun ((kGroupMap_comp f e f _ h.isConflationExact n).symm.trans
-      ((kGroupMap_eq_of_iso f f _ IsConflationExact.id h.equiv.counitIso n).trans
-        (f.kGroupMap_id n))) x).symm
+    rw [MulEquiv.symm_apply_eq, kGroupMapEquiv_apply, kGroupMapEquiv_apply,
+      ← MonoidHom.comp_apply, ← kGroupMap_comp f e f, kGroupMap_eq_of_iso f f _
+        IsConflationExact.id (eqToIso (by simp) ≪≫ h.equiv.counitIso), kGroupMap_id,
+      MonoidHom.id_apply]
 
 /-! #### The Grothendieck group -/
 
