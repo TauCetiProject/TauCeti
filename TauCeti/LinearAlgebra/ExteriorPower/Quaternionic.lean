@@ -78,6 +78,15 @@ theorem IsSymm.exteriorStar_exteriorStar_eq_algebraMap_smul (hH : H.IsSymm)
   rw [hH.exteriorStar_exteriorStar starRingEnd_self_apply vol hkk hkk, hJ]
   norm_num
 
+/-- The first skew-pairing identity on `⋀²`: `b (L x) y = b (L y) x` for `b = i • h`. -/
+private theorem IsSymm.smul_sesqExteriorPower_two_exteriorStar_apply_comm (hH : H.IsSymm)
+    (hkk : 2 + 2 = finrank (QuadraticAlgebra F a b) U) (i : QuadraticAlgebra F a b)
+    (x y : ⋀[QuadraticAlgebra F a b]^2 U) :
+    (i • H.sesqExteriorPower 2) (H.exteriorStar vol hkk x) y =
+      (i • H.sesqExteriorPower 2) (H.exteriorStar vol hkk y) x := by
+  rw [hH.smul_sesqExteriorPower_exteriorStar_apply_comm starRingEnd_self_apply vol hkk i x y,
+    neg_one_sq, one_mul]
+
 variable [Invertible J] {i : QuadraticAlgebra F a b}
 
 /-- **Sesquilinearity of the quaternionic form on `⋀²`, on the right**: `⟨x, y γ⟩ = ⟨x, y⟩ γ`
@@ -93,9 +102,7 @@ theorem IsSymm.skewHermitianForm_exteriorStar_rightAction_right (hH : H.IsSymm)
       skewHermitianForm J (H.exteriorStar vol hkk) (i • H.sesqExteriorPower 2) x y * γ :=
   skewHermitianForm_rightAction_right _
     ((hH.sesqExteriorPower starRingEnd_self_apply 2).smul_apply_eq_neg_star hi)
-    (fun x y ↦ by
-      rw [hH.smul_sesqExteriorPower_exteriorStar_apply_comm starRingEnd_self_apply vol hkk i x y,
-        neg_one_sq, one_mul]) x y γ
+    (hH.smul_sesqExteriorPower_two_exteriorStar_apply_comm hkk i) x y γ
 
 /-- **Sesquilinearity of the quaternionic form on `⋀²`, on the left**: `⟨x β, y⟩ = β* ⟨x, y⟩`
 for the form `⟨x, y⟩ = b x y - j (J⁻¹ b (L x) y)` on `⋀²U`, `b = i • h`, and the right action of
@@ -110,9 +117,7 @@ theorem IsSymm.skewHermitianForm_exteriorStar_rightAction_left (hH : H.IsSymm)
       star β * skewHermitianForm J (H.exteriorStar vol hkk) (i • H.sesqExteriorPower 2) x y :=
   skewHermitianForm_rightAction_left _
     ((hH.sesqExteriorPower starRingEnd_self_apply 2).smul_apply_eq_neg_star hi)
-    (fun x y ↦ by
-      rw [hH.smul_sesqExteriorPower_exteriorStar_apply_comm starRingEnd_self_apply vol hkk i x y,
-        neg_one_sq, one_mul]) x y β
+    (hH.smul_sesqExteriorPower_two_exteriorStar_apply_comm hkk i) x y β
 
 /-- **Skew-Hermitian symmetry of the quaternionic form on `⋀²`**: `⟨y, x⟩ = -⟨x, y⟩*` for the form
 `⟨x, y⟩ = b x y - j (J⁻¹ b (L x) y)` on `⋀²U`, `b = i • h`. -/
@@ -123,9 +128,7 @@ theorem IsSymm.skewHermitianForm_exteriorStar_swap (hH : H.IsSymm)
       -star (skewHermitianForm J (H.exteriorStar vol hkk) (i • H.sesqExteriorPower 2) x y) :=
   skewHermitianForm_swap
     ((hH.sesqExteriorPower starRingEnd_self_apply 2).smul_apply_eq_neg_star hi)
-    (fun x y ↦ by
-      rw [hH.smul_sesqExteriorPower_exteriorStar_apply_comm starRingEnd_self_apply vol hkk i x y,
-        neg_one_sq, one_mul]) x y
+    (hH.smul_sesqExteriorPower_two_exteriorStar_apply_comm hkk i) x y
 
 /-- **Nondegeneracy of the quaternionic form on `⋀²`**: if the volume of `H` is a unit and `i` is
 not a zero divisor, then `⟨x, y⟩ = 0` for all `y` only when `x = 0`, for the form
@@ -140,7 +143,7 @@ theorem IsSymm.forall_skewHermitianForm_exteriorStar_eq_zero_iff (hH : H.IsSymm)
   refine forall_skewHermitianForm_eq_zero_iff (fun x hx ↦ ?_) x
   refine hH.separatingLeft_sesqExteriorPower starRingEnd_self_apply vol hvol (by omega) x
     fun y ↦ ?_
-  exact (mul_right_mem_nonZeroDivisors_eq_zero_iff hi).1
-    (by simpa only [LinearMap.smul_apply, smul_eq_mul, mul_comm] using hx y)
+  exact (mul_left_mem_nonZeroDivisorsLeft_eq_zero_iff hi.1).1
+    (by simpa only [LinearMap.smul_apply, smul_eq_mul] using hx y)
 
 end LinearMap

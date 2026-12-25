@@ -119,11 +119,9 @@ noncomputable def rightAction (L : X →ₛₗ[starRingEnd E] X)
     (hL : ∀ x, L (L x) = algebraMap R E c • x) : ℍ[R,a,b,c]ᵐᵒᵖ →+* AddMonoid.End X :=
   letI : Module R X := Module.compHom X (algebraMap R E)
   haveI : IsScalarTower R E X := .of_algebraMap_smul fun _ _ ↦ rfl
-  { toFun x := ((basisAux L hL).liftHom (unop x)).unop.toAddMonoidHom
-    map_one' := by rw [unop_one, map_one, unop_one]; rfl
-    map_mul' x y := by rw [unop_mul, map_mul, unop_mul]; rfl
-    map_zero' := by rw [unop_zero, map_zero, unop_zero]; rfl
-    map_add' x y := by rw [unop_add, map_add, unop_add]; rfl }
+  (Module.toAddMonoidEnd (Module.End R X) X).comp
+    ((RingEquiv.opOp (Module.End R X)).symm.toRingHom.comp
+      (RingHom.op (basisAux L hL).liftHom.toRingHom))
 
 variable (L : X →ₛₗ[starRingEnd (QuadraticAlgebra R a b)] X)
   (hL : ∀ x, L (L x) = algebraMap R (QuadraticAlgebra R a b) c • x)
@@ -134,6 +132,8 @@ private theorem rightAction_apply_aux (y : ℍ[R,a,b,c]) (x : X) :
     letI : Module R X := Module.compHom X (algebraMap R E)
     haveI : IsScalarTower R E X := .of_algebraMap_smul fun _ _ ↦ rfl
     rightAction L hL (op y) x = ((basisAux L hL).liftHom y).unop x :=
+  -- `rightAction` is a composite of ring homomorphisms, the last of which sends an endomorphism to
+  -- its action `f • x`, which is `f x` by definition (`Module.End.smul_def`).
   rfl
 
 /-- The quadratic subalgebra acts through the `E`-module structure. -/
