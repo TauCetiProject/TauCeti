@@ -28,12 +28,15 @@ variable {A : Type*} [CommRing A]
 def shortRootIndexThree : ShortRootIndex 3 :=
   ⟨0, 1, by decide, by decide⟩
 
+@[simp] theorem shortRootIndexThree_i : shortRootIndexThree.i = 0 := (rfl)
+@[simp] theorem shortRootIndexThree_m : shortRootIndexThree.m = 1 := (rfl)
+
 /-- For `l = 3`, the short root matrix with `h = ½` has rows `(1, a, -a²/2)`, `(0, 1, -a)`,
 `(0, 0, 1)`. -/
 example [Invertible (2 : A)] (a : A) :
     shortRootMatrix shortRootIndexThree ⅟2 a = !![1, a, -(⅟2 * a * a); 0, 1, -a; 0, 0, 1] := by
   rw [shortRootMatrix_eq]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [shortRootIndexThree]
+  fin_cases i <;> fin_cases j <;> simp
 
 end TauCeti.AntidiagonalSpecialOrthogonal

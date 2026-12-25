@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.Quotient
 public import TauCeti.RepresentationTheory.Continuous.KFinite
-public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
-import Mathlib.Topology.Algebra.Group.Quotient
+public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Basic
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
-import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # Integrability of matrix coefficients modulo a subgroup
@@ -24,90 +21,33 @@ split centre and `μ` a Haar measure on the quotient.
 
 For a unitary representation the coefficients are bounded. Consequently
 square-integrability implies temperedness, even when the quotient has infinite
-measure.
+measure. Square-integrability on compact-finite vectors means
+`HasLpMatrixCoefficients` at exponent two. It follows from
+`IsSquareIntegrableMod`, which tests all vectors.
 -/
 
 public section
 
 open MeasureTheory
-open scoped InnerProductSpace ENNReal
+open scoped ENNReal
 
 namespace ContRepresentation
+
+section Coefficients
 
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V]
   [InnerProductSpace 𝕜 V] {π : ContRepresentation 𝕜 G V} {Z : Subgroup G}
 
-/-- A character of norm one through which `Z` acts on the representation.
-In applications `Z` is central. Only scalar action is needed for descent. -/
-structure UnitaryCentralCharacter (π : ContRepresentation 𝕜 G V) (Z : Subgroup G) where
-  /-- The character on the subgroup. -/
-  character : Z →* 𝕜ˣ
-  /-- Its values have norm one. -/
-  norm_eq_one : ∀ z, ‖(character z : 𝕜)‖ = 1
-  /-- Each element of the subgroup acts by the corresponding scalar. -/
-  apply : ∀ z : Z, ∀ v, π (z : G) v = (character z : 𝕜) • v
-
-namespace UnitaryCentralCharacter
-
-variable (χ : π.UnitaryCentralCharacter Z)
-
-/-- With the translated vector in the linear slot, the coefficient transforms
-by the given character under right multiplication. -/
-theorem hasCentralCharacter_inner (v w : V) :
-    TauCeti.HasCentralCharacter Z χ.character (fun g ↦ ⟪w, π g v⟫_𝕜) := by
-  rw [TauCeti.hasCentralCharacter_iff]
-  intro z g
-  have h : π (g * z) v = π g (π z v) := by simp [map_mul]
-  rw [h, χ.apply, map_smul, inner_smul_right]
-
-/-- Absolute value of a matrix coefficient on the quotient. -/
-noncomputable def normMatrixCoeff (v w : V) : G ⧸ Z → ℝ :=
-  (χ.hasCentralCharacter_inner v w).normQuotient χ.norm_eq_one
-
-@[simp]
-theorem normMatrixCoeff_mk (v w : V) (g : G) :
-    χ.normMatrixCoeff v w g = ‖⟪π g v, w⟫_𝕜‖ := by
-  rw [normMatrixCoeff, TauCeti.HasCentralCharacter.normQuotient_mk, norm_inner_symm]
-
-/-- If the orbit map of `v` is continuous, the absolute value of the coefficient
-of `v, w` is continuous on `G ⧸ Z`. -/
-theorem continuous_normMatrixCoeff [TopologicalSpace G] {v : V}
-    (hv : Continuous fun g ↦ π g v) (w : V) :
-    Continuous (χ.normMatrixCoeff v w) := by
-  apply (QuotientGroup.isQuotientMap_mk Z).continuous_iff.mpr
-  simpa only [Function.comp_def, normMatrixCoeff_mk] using (hv.inner continuous_const).norm
-
-/-- For a unitary representation the absolute value of the coefficient of `v, w` on
-`G ⧸ Z` is bounded by `‖v‖ * ‖w‖`. -/
-theorem norm_normMatrixCoeff_le (hπ : π.IsUnitary) (v w : V) (q : G ⧸ Z) :
-    ‖χ.normMatrixCoeff v w q‖ ≤ ‖v‖ * ‖w‖ := by
-  induction q using QuotientGroup.induction_on with
-  | _ g =>
-    rw [normMatrixCoeff_mk, norm_norm]
-    exact hπ.norm_inner_map_le g v w
-
-end UnitaryCentralCharacter
-
-open UnitaryCentralCharacter
-
-variable (π) (χ : π.UnitaryCentralCharacter Z)
+variable (π) (χ : π.HasUnitaryCentralCharacter Z)
   (K : Subgroup G) [MeasurableSpace (G ⧸ Z)] (μ : Measure (G ⧸ Z))
 
 /-- All matrix coefficients of pairs of `K`-finite vectors are in `Lᵖ` modulo `Z`. -/
 def HasLpMatrixCoefficients (p : ℝ≥0∞) : Prop :=
-  ∀ v w, π.IsKFinite K v → π.IsKFinite K w → MemLp (χ.normMatrixCoeff v w) p μ
+  ∀ v w, π.IsKFinite K v → π.IsKFinite K w → MemLp (χ.normCoeffMod v w) p μ
 
 theorem hasLpMatrixCoefficients_iff (p : ℝ≥0∞) :
     π.HasLpMatrixCoefficients χ K μ p ↔
-      ∀ v w, π.IsKFinite K v → π.IsKFinite K w → MemLp (χ.normMatrixCoeff v w) p μ :=
-  Iff.rfl
-
-/-- Square-integrability of the `K`-finite coefficients in the given realization. -/
-def IsSquareIntegrable : Prop :=
-  π.HasLpMatrixCoefficients χ K μ 2
-
-theorem isSquareIntegrable_iff :
-    π.IsSquareIntegrable χ K μ ↔ π.HasLpMatrixCoefficients χ K μ 2 :=
+      ∀ v w, π.IsKFinite K v → π.IsKFinite K w → MemLp (χ.normCoeffMod v w) p μ :=
   Iff.rfl
 
 /-- The temperedness test on the quotient, for every real exponent strictly above two. -/
@@ -128,65 +68,60 @@ theorem HasLpMatrixCoefficients.mono_exponent {p q : ℝ≥0∞}
     π.HasLpMatrixCoefficients χ K μ q := by
   intro v w hv hw
   have hf := h v w hv hw
-  exact hf.of_le_of_le (memLp_top_of_bound hf.aestronglyMeasurable (‖v‖ * ‖w‖)
-    (.of_forall (χ.norm_normMatrixCoeff_le hπ v w))) hp hpq le_top
+  refine hf.of_le_of_le (memLp_top_of_bound hf.aestronglyMeasurable (‖v‖ * ‖w‖)
+    (.of_forall fun x ↦ ?_)) hp hpq le_top
+  rw [Real.norm_of_nonneg (χ.normCoeffMod_nonneg v w x)]
+  exact χ.normCoeffMod_le hπ v w x
 
 /-- For a unitary representation, square-integrability of the `K`-finite coefficients modulo `Z`
 implies temperedness. The quotient may have infinite measure. -/
-theorem IsSquareIntegrable.isTempered (h : π.IsSquareIntegrable χ K μ)
+theorem HasLpMatrixCoefficients.isTempered (h : π.HasLpMatrixCoefficients χ K μ 2)
     (hπ : π.IsUnitary) : π.IsTempered χ K μ := by
   intro ε hε
   apply HasLpMatrixCoefficients.mono_exponent h hπ two_ne_zero
   rw [← ENNReal.ofReal_ofNat 2]
   exact ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right hε.le)
 
-section Equivalence
-
 variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
-  {σ : ContRepresentation 𝕜 G W} (ψ : σ.UnitaryCentralCharacter Z)
-  (e : V ≃ₗᵢ[𝕜] W) (he : ∀ g v, e (π g v) = σ g (e v))
+  {σ : ContRepresentation 𝕜 G W} {ψ : σ.HasUnitaryCentralCharacter Z}
 
-omit [MeasurableSpace (G ⧸ Z)] in
-include he in
-/-- An isometric intertwiner preserves the absolute value of the coefficient on `G ⧸ Z`
-for any witnesses of the scalar actions. -/
-theorem UnitaryCentralCharacter.normMatrixCoeff_congr (v w : V) :
-    ψ.normMatrixCoeff (e v) (e w) = χ.normMatrixCoeff v w := by
-  ext q
-  induction q using QuotientGroup.induction_on with
-  | _ g => rw [normMatrixCoeff_mk, normMatrixCoeff_mk, ← he, e.inner_map_map]
-
-include he in
-/-- A unitary equivalence preserves the quotient integrability conditions
-for all exponents, including the endpoints. -/
-theorem hasLpMatrixCoefficients_congr (p : ℝ≥0∞) :
-    σ.HasLpMatrixCoefficients ψ K μ p ↔ π.HasLpMatrixCoefficients χ K μ p := by
-  let f : Representation.IntertwiningMap (π.restrict K.subtype).toRepresentation
-      (σ.restrict K.subtype).toRepresentation :=
-    ⟨e.toLinearEquiv.toLinearMap, fun g ↦ LinearMap.ext fun v ↦ by
-      simpa only [LinearMap.comp_apply, toRepresentation_apply, restrict_apply_apply,
-        Subgroup.coe_subtype, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
-        using he g v⟩
-  have hf (v : V) : σ.IsKFinite K (e v) ↔ π.IsKFinite K v :=
-    ⟨Representation.IsGFinite.of_injective f e.injective, Representation.IsGFinite.map f⟩
-  unfold HasLpMatrixCoefficients
-  rw [e.surjective.forall]
+/-- An isometric equivalence preserves integrability of the `K`-finite coefficients
+on the quotient for all exponents, including the endpoints. -/
+theorem Equiv.hasLpMatrixCoefficients_iff_of_norm_map (e : π.Equiv σ)
+    (he : ∀ v, ‖e v‖ = ‖v‖) (p : ℝ≥0∞) :
+    π.HasLpMatrixCoefficients χ K μ p ↔ σ.HasLpMatrixCoefficients ψ K μ p := by
+  let T := e.toContIntertwiningMap
+  let f := (T.restrict K.subtype).toIntertwiningMap
+  have hsurj : Function.Surjective T := EquivLike.surjective e
+  have hf (v : V) : σ.IsKFinite K (T v) ↔ π.IsKFinite K v :=
+    ⟨Representation.IsGFinite.of_injective f (EquivLike.injective e),
+      Representation.IsGFinite.map f⟩
+  simp only [hasLpMatrixCoefficients_iff]
+  conv_rhs => rw [hsurj.forall]
   refine forall_congr' fun v ↦ ?_
-  rw [e.surjective.forall]
-  exact forall_congr' fun w ↦ by rw [hf, hf, normMatrixCoeff_congr (χ := χ) ψ e he]
+  conv_rhs => rw [hsurj.forall]
+  exact forall_congr' fun w ↦ by rw [hf, hf, χ.normCoeffMod_map_map T he ψ]
 
-include he in
-/-- Isometrically equivalent realizations have the same square-integrability test modulo `Z`. -/
-theorem isSquareIntegrable_congr :
-    σ.IsSquareIntegrable ψ K μ ↔ π.IsSquareIntegrable χ K μ :=
-  hasLpMatrixCoefficients_congr ψ e he 2
+/-- An isometric equivalence preserves the temperedness test. -/
+theorem Equiv.isTempered_iff_of_norm_map (e : π.Equiv σ) (he : ∀ v, ‖e v‖ = ‖v‖) :
+    π.IsTempered χ K μ ↔ σ.IsTempered ψ K μ := by
+  rw [isTempered_iff, isTempered_iff]
+  exact forall_congr' fun ε ↦ forall_congr' fun _ ↦
+    e.hasLpMatrixCoefficients_iff_of_norm_map he _
 
-include he in
-/-- Isometrically equivalent realizations have the same temperedness test modulo `Z`. -/
-theorem isTempered_congr :
-    σ.IsTempered ψ K μ ↔ π.IsTempered χ K μ := by
-  simp only [isTempered_iff, hasLpMatrixCoefficients_congr (χ := χ) ψ e he]
+end Coefficients
 
-end Equivalence
+section Comparison
+
+variable {G : Type*} [Group G] [MeasurableSpace G] {Z K : Subgroup G} {μ : Measure (G ⧸ Z)}
+
+/-- If all coefficients are square-integrable modulo `Z`, so are the `K`-finite ones. -/
+theorem IsSquareIntegrableMod.hasLpMatrixCoefficients_two {𝕜 V : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] {π : ContRepresentation 𝕜 G V}
+    (h : π.IsSquareIntegrableMod Z μ) (K : Subgroup G) :
+    π.HasLpMatrixCoefficients h.hasUnitaryCentralCharacter K μ 2 :=
+  fun v w _ _ ↦ h.memLp v w
+
+end Comparison
 
 end ContRepresentation

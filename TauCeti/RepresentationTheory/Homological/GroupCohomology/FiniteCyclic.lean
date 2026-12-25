@@ -20,6 +20,7 @@ import TauCeti.RepresentationTheory.Cyclic.Norm
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 import TauCeti.RepresentationTheory.Homological.Resolution
+import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!
@@ -474,11 +475,9 @@ private theorem barToPeriodic_f_zero_comp_π :
     ChainComplex.toSingle₀Equiv_symm_apply_f_zero _ _
   rw [h₀, hπ]
   refine free_ext _ _ _ _ _ fun x => ?_
-  have h : (leftRegularHom (trivial k G k) (1 : k)).hom (MonoidAlgebra.single 1 1) = 1 := by
-    rw [leftRegularHom_hom_single]
-    simp
   exact (congrArg _ (barToPeriodic₀_single k x)).trans
-    (h.trans (TauCeti.Rep.barResolution_π_f_zero_single x 1 1).symm)
+    ((Rep.leftRegularHom_hom_single_one _).trans
+      (TauCeti.Rep.barResolution_π_f_zero_single x 1 1).symm)
 
 end Comparison
 
