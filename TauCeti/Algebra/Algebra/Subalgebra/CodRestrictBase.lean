@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 
-import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
@@ -17,11 +16,6 @@ Let `A` be an `R`-algebra such that `R → A` is injective. An algebra map `S �
 values lie in the image of `R` is the composite of an algebra map `S → R` with `R → A`. An example
 is the counit of a Hopf algebra over the fraction field of `R`, restricted to a form over `R`.
 
-More generally, let `f : S → B` and `e : P → C` be algebra maps over `R`, and let `P` be embedded in
-`B`. Then `e` can be evaluated at the elements of `S` whose image in `B` lies in `P`. An example is
-the specialization at `t = 0` of the elements of `S` whose image in the field of rational functions
-`k(t)` is a polynomial.
-
 ## Main definitions
 
 * `AlgHom.codRestrictBase`: the map `S → R`.
@@ -29,8 +23,6 @@ the specialization at `t = 0` of the elements of `S` whose image in the field of
 ## Main results
 
 * `AlgHom.algebraMap_codRestrictBase`: its composite with `R → A` is the given map.
-* `AlgHom.exists_subalgebra_apply_eq`: evaluation of `e : P → C` on the subalgebra of the elements
-  of `S` whose image in `B` lies in `P`.
 -/
 
 public section
@@ -53,18 +45,5 @@ theorem algebraMap_codRestrictBase (φ : S →ₐ[R] A) (h : ∀ x, φ x ∈ (�
     algebraMap R A (φ.codRestrictBase h x) = φ x := by
   rw [codRestrictBase, comp_apply]
   exact (Algebra.algebraMap_botEquivOfInjective _ _).trans (coe_codRestrict φ _ h x)
-
-omit [FaithfulSMul R A] in
-/-- Let `f : S → A` and `e : P → C` be algebra maps over `R`, and let `i : P → A` be an injective
-one. The elements of `S` whose image in `A` comes from `P` form a subalgebra `S'`, and there is an
-algebra map `S' → C` whose value at `x` is `e p` if `f x = i p`. -/
-theorem exists_subalgebra_apply_eq {P C : Type*} [Semiring P] [Semiring C] [Algebra R P]
-    [Algebra R C] (f : S →ₐ[R] A) {i : P →ₐ[R] A} (hi : Function.Injective i) (e : P →ₐ[R] C) :
-    ∃ (S' : Subalgebra R S) (g : S' →ₐ[R] C), (∀ x, x ∈ S' ↔ f x ∈ i.range) ∧
-      ∀ x p, f x = i p → ∃ hx : x ∈ S', g ⟨x, hx⟩ = e p :=
-  ⟨i.range.comap f,
-    e.comp ((f.comp (i.range.comap f).val).codRestrictOfInjective i hi Subtype.property),
-    fun _ ↦ Subalgebra.mem_comap .., fun _ p hxp ↦ ⟨⟨p, hxp.symm⟩,
-      congrArg e (hi ((codRestrictOfInjective_comp_apply ..).trans hxp))⟩⟩
 
 end AlgHom

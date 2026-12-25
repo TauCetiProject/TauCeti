@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.LocalRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.Dual
-import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
+import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.BigOperators.Ring.SquareZero
 import TauCeti.Algebra.Group.Indicator
 import TauCeti.Data.Matrix.ColumnRowPartitioned

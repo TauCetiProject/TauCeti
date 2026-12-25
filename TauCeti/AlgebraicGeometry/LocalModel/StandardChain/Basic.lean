@@ -78,6 +78,8 @@ of the chain, and that a chain of period one gives the Grassmannian of `O^h`
   transition.
 * `TauCeti.AlgebraicGeometry.existsUnique_mem_standardChainStep`: every basis vector is rescaled
   by exactly one transition of the period.
+* `TauCeti.AlgebraicGeometry.rev_mem_standardChainStep_iff`: in a self-dual chain, the transitions
+  that rescale `e_k` and `e_{h-1-k}` are dual to each other.
 * `TauCeti.AlgebraicGeometry.piScalarRight_baseChange_standardChainTransition`: the base change of
   a transition to `A` is the diagonal matrix of the transition over `A`.
 * `TauCeti.AlgebraicGeometry.prod_ofFn_standardChainTransition`: the transitions around one
@@ -180,6 +182,18 @@ theorem existsUnique_mem_standardChainStep [NeZero r] {a : Fin r → Fin h} (ha 
     · exact (hdisj hij hi hj).elim
     · exact hij
     · exact (hdisj hij hj hi).elim
+
+/-- **Duality of the transitions.** If the duality `j ↦ -j` of lattice indices sends the `i`th
+lattice of the chain to the `(c - i)`th one for every `i`, then the transitions `i` and `c - 1 - i`
+are dual to each other: the first rescales `e_k` exactly when the second rescales `e_{h-1-k}`. -/
+theorem rev_mem_standardChainStep_iff [NeZero r] {a : Fin r → Fin h} {c : Fin r}
+    (hc : ∀ i, a (c - i) = -a i) {i : Fin r} {k : Fin h} :
+    k.rev ∈ standardChainStep a (c - 1 - i) ↔ k ∈ standardChainStep a i := by
+  have : NeZero h := (a i).neZero
+  rw [mem_standardChainStep_iff, mem_standardChainStep_iff, finRotate_apply, finRotate_apply,
+    show c - 1 - i + 1 = c - i by abel, show c - 1 - i = c - (i + 1) by abel, hc, hc]
+  simp only [Fin.lt_def, Fin.le_def, Fin.val_rev, Fin.val_neg, Fin.ext_iff, Fin.val_zero]
+  split_ifs <;> omega
 
 variable {R : Type u} [CommRing R] (π : R)
 

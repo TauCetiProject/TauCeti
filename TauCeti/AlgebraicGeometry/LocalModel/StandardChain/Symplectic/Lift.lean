@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Antidiagonal.Basic
-import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
+import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
 import TauCeti.Data.Fin.Rev
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.Basic
@@ -867,13 +867,8 @@ private theorem exists_step [NeZero r] {a : Fin r → Fin (m + m)} (ha : StrictM
       (congrArg a (by abel)).trans (ha.apply_neg_sub_eq_neg hdual i)⟩
   choose s hs using existsUnique_mem_standardChainStep ha
   have hs' (i k) : k ∈ standardChainStep a i ↔ i = s k := ⟨(hs k).2 i, fun h ↦ h ▸ (hs k).1⟩
-  refine ⟨s, c, hs', fun k ↦ ((hs' _ _).1 ?_).symm, hc⟩
-  have h1 := (hs' _ _).2 (rfl : s k = s k)
-  have : NeZero (m + m) := (a (s k)).neZero
-  rw [mem_standardChainStep_iff, finRotate_apply] at h1 ⊢
-  rw [show c - 1 - s k + 1 = c - s k by abel, show c - 1 - s k = c - (s k + 1) by abel, hc, hc]
-  simp only [Fin.lt_def, Fin.le_def, Fin.val_rev, Fin.val_neg, Fin.ext_iff, Fin.val_zero] at h1 ⊢
-  split_ifs at h1 ⊢ <;> omega
+  exact ⟨s, c, hs', fun k ↦
+    ((hs' _ _).1 ((rev_mem_standardChainStep_iff hc).2 ((hs' _ _).2 rfl))).symm, hc⟩
 
 end SelfDual
 
