@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Hadamard
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
@@ -231,9 +232,7 @@ theorem kreinParam_eq_zero_iff (h : IsAssocScheme rel) (hE : IsPrimitiveIdempote
     have proj (l : Fin (d + 1)) : E l * (E l)ᵀ = E l := by
       rw [hE.transpose_eq_self h l, (hE.complete.idem l).eq]
     rw [conjTranspose_eq_transpose_of_trivial, ← proj i, ← proj j]
-    ext x y
-    simpa only [B, Matrix.mul_apply, transpose_apply, of_apply, hadamard_apply, dotProduct] using
-      Matrix.mul_dotProduct_mul (E i x) (E i y) (E j x) (E j y)
+    exact (Matrix.mul_hadamard_mul (E i) (E i)ᵀ (E j) (E j)ᵀ).symm
   have vanish : E k * B = 0 ↔ kreinParam rel E i j k = 0 := by
     rw [← mul_self_mul_conjTranspose_eq_zero, gram,
       h.mul_comm_of_mem_bmAlgebra (hE.mem_bmAlgebra k)
