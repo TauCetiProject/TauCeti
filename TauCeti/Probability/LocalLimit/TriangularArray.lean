@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LocalLimit.Lattice
+public import TauCeti.Probability.LocalLimit.Lattice.Basic
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.PowerScaling
+import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.MeasureTheory.Integral.GrowingWindow
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
@@ -166,7 +169,6 @@ theorem localLimit_lattice_triangularArray [l.IsCountablyGenerated]
   set m : ι → ℝ := fun i ↦ ∫ x, x ∂(μ i).map (Int.cast : ℤ → ℝ)
   set χ : ι → ℝ → ℂ := fun i t ↦ charFun ((μ i).map (Int.cast : ℤ → ℝ)) t *
     cexp (-(t * m i) * I)
-  have hχ (i : ι) : Continuous (χ i) := by fun_prop
   have hnorm (i : ι) (t : ℝ) : ‖χ i t‖ = ‖charFun ((μ i).map (Int.cast : ℤ → ℝ)) t‖ := by
     simp only [χ, Measure.charFun_mul_exp_neg_eq_charFun_map_add_const,
       Measure.norm_charFun_map_add_const]
@@ -184,11 +186,29 @@ theorem localLimit_lattice_triangularArray [l.IsCountablyGenerated]
   obtain ⟨η, hη, hfar⟩ :=
     hν'.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto_of_le_abs hweak hδ
   simp only [μ', ProbabilityMeasure.coe_mk] at hfar
-  have hcore := tendsto_integral_norm_indicator_Ioc_pow_sub hN
-    (.of_forall fun i ↦ (hχ i).aemeasurable)
-    (integrable_charFun_gaussianReal 0 hv) (.of_forall hlim) hδ hδπ (by positivity)
-    (hsmall₀.mono fun i hi t ht ↦ (hnorm i t).trans_le (hi t (ht.trans hδδ₀))) hη
-    (hfar.mono fun i hi t h₁ h₂ ↦ (hnorm i t).trans_le (hi t h₁ h₂))
+  have hη₀ : 0 ≤ η := by
+    obtain ⟨i, hi⟩ := hfar.exists
+    exact (norm_nonneg _).trans (hi δ (abs_of_pos hδ).ge ((abs_of_pos hδ).trans_le hδπ.le))
+  -- Dominated convergence on the windows `|u| ≤ π √(N i)`, where the part `δ √(N i) < |u|`
+  -- contributes at most `2π √(N i) η ^ N i → 0`.
+  have hcore := (Real.tendsto_sqrt_atTop.comp
+    (tendsto_natCast_atTop_atTop.comp hN)).tendsto_integral_norm_indicator_Ioc_sub
+    (f := fun i u ↦ χ i (u / √(N i)) ^ N i) (e := fun i ↦ η ^ N i) (.of_forall hlim)
+    (integrable_exp_neg_mul_sq (b := V / 8) (by positivity))
+    (hsmall₀.mono fun i hi u hu ↦ by
+      rw [norm_pow]
+      exact Real.norm_comp_div_sqrt_pow_le
+        (fun t ht ↦ (hnorm i t).trans_le (hi t (ht.trans hδδ₀))) hu) pi_pos
+    (by
+      filter_upwards [hfar, hN.eventually_gt_atTop 0] with i hi hn u h₁ h₂
+      have hs : 0 < √(N i : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hn)
+      rw [norm_pow]
+      gcongr
+      refine (hnorm i _).trans_le (hi _ ?_ ?_)
+      · rw [abs_div, abs_of_pos hs, le_div_iff₀ hs]
+        exact h₁.le
+      · rwa [abs_div, abs_of_pos hs, div_le_iff₀ hs])
+    ((tendsto_sqrt_mul_pow_of_lt_one hη₀ hη).comp hN)
   filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε))]
     with i hi k
   have hmi : ∫ j, (j : ℝ) ∂μ i = m i :=

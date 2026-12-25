@@ -52,10 +52,15 @@ Consequently, for the intersection form of `X`:
   (`TauCeti.HomologicalOrientation.pointConfigurationCount_eq_zero_of_lt`), and if moreover the
   number of points is `d(A) / 2`, every candidate of negative square is exceptional and `A` is
   good, the components of a point configuration form a good cycle
-  (`TauCeti.HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass`).
+  (`TauCeti.HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass`). For
+  points off the exceptional candidates, and `κ · c = -1` on these, the bound `2 |pts c| ≤ d(c)` is
+  only needed for the candidates of nonnegative square
+  (`TauCeti.HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_forall_notMem`).
 
 The bounds on virtual dimensions and the exceptional images are the regularity and genericity
-inputs of the count; they remain hypotheses here.
+inputs of the count; they remain hypotheses here. When `X` is oriented by `J` and `κ` is its
+canonical class, the bounds imply that the candidates of negative square are exceptional
+(`TauCeti.EmbeddedPseudoholomorphicCurve.range_mem_exceptionalImages_of_apply_self_neg`).
 
 **The converse, from positive local evaluations.** Read through a tube `Φ : V → X` around an
 embedded curve `C` with an integral Thom class `u`, the intersection number of `C` with an
@@ -191,6 +196,35 @@ theorem isGoodCycle_of_mem_pointConfigurations_of_isGoodClass
   TauCeti.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass (r := Disjoint)
     (fun _ _ _ _ hcd ↦ (o.intersectionForm_embeddedCurveClass_eq_zero_of_disjoint hn h hcd).ge)
     hind hexc hA hl hdim
+
+/-- **Configurations in a good class through points off the exceptional images are good cycles.** On
+a closed oriented four-manifold with a class `κ`, let `x` be a finite family of points missing the
+exceptional candidates, on which `κ · [c] = -1`. Suppose that every candidate `c` of nonnegative
+square contains at most `d(c) / 2` of the points, where `d(c) = c · c - κ · c`, and that every
+candidate of negative square is exceptional. If `A` is good and the number of points is `d(A) / 2`,
+the components of a configuration of pairwise disjoint candidates in class `A` through the points
+form a good cycle. -/
+theorem isGoodCycle_of_mem_pointConfigurations_of_forall_notMem {x : P → X}
+    (hx : ∀ c ∈ s, c ∈ exceptionalImages J (o.intersectionForm hn h) → ∀ p, x p ∉ c)
+    (hpts : ∀ c p, p ∈ pts c → x p ∈ c)
+    (hκ : ∀ c ∈ s, c ∈ exceptionalImages J (o.intersectionForm hn h) →
+      o.intersectionForm hn h κ (embeddedCurveClass J c) = -1)
+    (hind : ∀ c ∈ s,
+      0 ≤ o.intersectionForm hn h (embeddedCurveClass J c) (embeddedCurveClass J c) →
+        2 * ((pts c).card : ℤ) ≤
+          o.intersectionForm hn h (embeddedCurveClass J c) (embeddedCurveClass J c) -
+            o.intersectionForm hn h κ (embeddedCurveClass J c))
+    (hexc : ∀ c ∈ s,
+      o.intersectionForm hn h (embeddedCurveClass J c) (embeddedCurveClass J c) < 0 →
+        c ∈ exceptionalImages J (o.intersectionForm hn h))
+    (hA : IsGoodClass J (o.intersectionForm hn h) A)
+    (hl : l ∈ pointConfigurations Disjoint (embeddedCurveClass J) pts s A)
+    (hdim : o.intersectionForm hn h A A - o.intersectionForm hn h κ A = 2 * Fintype.card P) :
+    IsGoodCycle (o.intersectionForm hn h) κ A (fun c : l.support ↦ embeddedCurveClass J c)
+      (fun c ↦ l c) 0 (fun c ↦ pts c) :=
+  TauCeti.isGoodCycle_of_mem_pointConfigurations_of_forall_notMem (r := Disjoint)
+    (fun _ _ _ _ hcd ↦ (o.intersectionForm_embeddedCurveClass_eq_zero_of_disjoint hn h hcd).ge)
+    hx hpts hκ hind hexc hA hl hdim
 
 end Points
 

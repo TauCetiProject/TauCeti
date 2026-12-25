@@ -11,13 +11,15 @@ public import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 
 /-!
-# Uniform quadratic bounds for compact positive-definite matrix families
+# Uniform quadratic bounds for compact matrix families
 
 For a continuous family `A : X → Matrix ι ι ℝ` of positive-definite matrices, with compact
 parameter space `X` and finite index type `ι`, there are constants `a, b > 0` such that
 `a * ‖ξ‖² ≤ (A x).toQuadraticForm' ξ ≤ b * ‖ξ‖²` for every parameter `x` and vector `ξ`.
 The same constants work across all parameters and vectors, including in dimension zero.
-These uniform ellipticity bounds are used for segment-averaged inverse matrices.
+These uniform ellipticity bounds are used for segment-averaged inverse matrices. The statement for
+positive-definite families is adapted from the
+[KLS formalization](https://github.com/human-ai-mathematics/kls-lean/tree/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Matrix).
 
 For a single matrix, `Matrix.toQuadraticForm'_eq_mul_norm_sq` identifies `A.toQuadraticForm' ξ` on
 a one-dimensional index type with `A default default * ‖ξ‖²`, while
@@ -33,8 +35,9 @@ the identity to a matrix with bounds `λ` and `Λ`, the bounds `min 1 λ` and `m
 `Matrix.toQuadraticForm'_lineMap_le_max_one_mul_norm_sq`); this is the ellipticity of the
 operators `(1 - t) Δ + t L` of the method of continuity.
 
-The statement is adapted from the
-[KLS formalization](https://github.com/human-ai-mathematics/kls-lean/tree/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Matrix).
+For a family of matrices that need not be definite, continuous on a compact set of parameters,
+there is still a common upper bound `ξᵀ A ξ ≤ κ ξᵀ ξ` with `κ ≥ 0`
+(`IsCompact.exists_forall_dotProduct_mulVec_le`).
 -/
 
 public section
@@ -115,6 +118,25 @@ theorem Matrix.trace_le_card_mul_of_toQuadraticForm'_le {ι : Type*} [Fintype ι
     _ ≤ ∑ _i : ι, Lam := Finset.sum_le_sum fun i _ ↦ by
       simpa using hA (EuclideanSpace.single i 1)
     _ = Fintype.card ι * Lam := by simp
+
+/-- A family of real matrices continuous on a compact set of parameters has a common upper quadratic
+bound `ξᵀ A ξ ≤ κ ξᵀ ξ` with `κ ≥ 0`. -/
+theorem IsCompact.exists_forall_dotProduct_mulVec_le {ι X : Type*} [Fintype ι]
+    [TopologicalSpace X] {C : Set X} (hC : IsCompact C) {A : X → Matrix ι ι ℝ}
+    (hA : ContinuousOn A C) :
+    ∃ κ, 0 ≤ κ ∧ ∀ x ∈ C, ∀ ξ : ι → ℝ, ξ ⬝ᵥ (A x *ᵥ ξ) ≤ κ * (ξ ⬝ᵥ ξ) := by
+  classical
+  obtain ⟨κ, hκ⟩ := hC.bddAbove_image (f := fun x ↦ ∑ i, ∑ j, |A x i j|)
+    (continuousOn_finsetSum _ fun i _ ↦ continuousOn_finsetSum _ fun j _ ↦
+      ((continuous_id.matrix_elem i j).comp_continuousOn hA).abs)
+  refine ⟨max κ 0, le_max_right _ _, fun x hx ξ ↦ ?_⟩
+  have h := (A x).toQuadraticForm'_le_sum_abs_mul_sq (WithLp.toLp 2 ξ)
+  have hξ : ‖WithLp.toLp 2 ξ‖ ^ 2 = ξ ⬝ᵥ ξ := by
+    rw [EuclideanSpace.real_norm_sq_eq]
+    simp only [dotProduct, sq]
+  rw [Matrix.toQuadraticForm'_apply, hξ] at h
+  exact h.trans (mul_le_mul_of_nonneg_right
+    ((hκ (Set.mem_image_of_mem _ hx)).trans (le_max_left _ _)) (hξ ▸ sq_nonneg _))
 
 namespace TauCeti
 

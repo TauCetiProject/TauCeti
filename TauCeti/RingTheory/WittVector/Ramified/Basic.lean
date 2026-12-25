@@ -300,6 +300,11 @@ theorem ghostComponent_mk_X (n : ℕ) :
     ghostComponent n (mk X : W (MvPolynomial ℕ O)) = ramifiedWittPolynomial π q n :=
   ramifiedGhost_X π q n
 
+/-- The first ghost component is `x_0 ^ q + π x_1`. -/
+theorem ghostComponent_one (x : W A) :
+    ghostComponent 1 x = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
+  rw [ghostComponent_apply, ramifiedGhost_one]
+
 /-- The zeroth coordinate of a sum is the sum of the zeroth coordinates. -/
 @[simp]
 theorem add_coeff_zero (x y : W A) : (x + y).coeff 0 = x.coeff 0 + y.coeff 0 := by
@@ -385,6 +390,11 @@ theorem map_comp (f : A →ₐ[O] B) (g : B →ₐ[O] D) :
     map (π := π) (g.comp f) = (map g).comp (map f) := by
   ext x n
   simp
+
+/-- A surjective coefficient map induces a surjective map of ramified Witt vectors. -/
+theorem map_surjective {f : A →ₐ[O] B} (hf : Function.Surjective f) :
+    Function.Surjective (map (π := π) f) := fun y ↦
+  ⟨mk fun n ↦ (hf (y.coeff n)).choose, by ext n; simp [(hf (y.coeff n)).choose_spec]⟩
 
 /-- A commuting square of coefficient maps induces a commuting square of ramified Witt vectors. -/
 theorem map_comm {B' : Type*} [CommRing B'] [Algebra O B'] {f : B →ₐ[O] D} {g : A →ₐ[O] B}

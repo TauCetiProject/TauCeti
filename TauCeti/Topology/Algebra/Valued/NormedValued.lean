@@ -56,6 +56,8 @@ this is the completeness input for the ring of integers `𝒪_F` required to mak
   `K` is the localization of `O` at the powers of any `ϖ` with `0 < ‖ϖ‖ < 1`.
 * `Valuation.Integers.radical_span_singleton_eq_of_norm_lt_one`: any two pseudouniformisers,
   nonzero elements of norm less than one, generate ideals with the same radical.
+* `Valuation.Integers.exists_dvd_pow_of_not_isUnit`: every nonzero element divides some power of
+  every nonunit.
 * `Valuation.Integers.isAdicComplete_span_singleton`: if `‖ϖ‖ < 1`, then `O` is
   `ϖ`-adically complete.
 * `Valued.integer.isAdicComplete_maximalIdeal`: if `K` is complete and `𝒪[K]` is a discrete
@@ -185,6 +187,14 @@ theorem radical_span_singleton_eq_of_norm_lt_one
       hv.mem_radical_span_singleton_of_norm_lt_one hϖ hϖ'0)
     (Ideal.radical_le_radical_iff.mpr <| (Ideal.span_singleton_le_iff_mem _).mpr <|
       hv.mem_radical_span_singleton_of_norm_lt_one hϖ' hϖ0)
+
+/-- **Rank one.** In the ring of integers of a nonarchimedean normed field, every nonzero `d`
+divides some power of every nonunit `x`, since `‖x‖ < 1`. -/
+theorem exists_dvd_pow_of_not_isUnit (hv : (NormedField.valuation (K := K)).Integers O) {x d : O}
+    (hx : ¬IsUnit x) (hd : d ≠ 0) : ∃ n, d ∣ x ^ n := by
+  obtain ⟨n, hn⟩ :=
+    hv.mem_radical_span_singleton_of_norm_lt_one (hv.norm_algebraMap_lt_one_iff.mpr hx) hd
+  exact ⟨n, Ideal.mem_span_singleton.mp hn⟩
 
 variable [CompleteSpace K]
 
