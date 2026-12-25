@@ -43,6 +43,8 @@ Along the way we identify the counit with pairing against `1`.
 * `TauCeti.PSHAlgebra.inner_one_left`: the counit is `⟪1, -⟫`.
 * `TauCeti.PSHAlgebra.isPrimitiveElem_basis_iff`: primitivity of a basis element in terms of the
   structure constants.
+* `TauCeti.PSHAlgebra.primitives`: the set of primitive basis elements, and
+  `TauCeti.PSHAlgebra.primitivesLE`: the finite set of those of degree at most `n`.
 * `TauCeti.PSHAlgebra.adjoint_mul_of_isPrimitiveElem`, `TauCeti.PSHAlgebra.derivation`: `p*` is
   a derivation for primitive `p`.
 * `TauCeti.PSHAlgebra.adjoint_basis_basis_mul_of_ne`,
@@ -129,6 +131,13 @@ theorem repr_adjoint_basis (ρ β γ : Ω) :
       P.basis.repr (P.basis ρ * P.basis γ) β := by
   rw [repr_adjoint, inner_basis_left]
 
+/-- A basis element `β` is not killed by `x*` exactly when it occurs in `x * basis γ` for some basis
+element `γ`. -/
+theorem adjoint_apply_basis_ne_zero_iff {x : H} {β : Ω} :
+    P.adjoint x (P.basis β) ≠ 0 ↔ ∃ γ, P.basis.repr (x * P.basis γ) β ≠ 0 := by
+  rw [← map_ne_zero_iff _ P.basis.repr.injective, Finsupp.ne_iff]
+  simp only [zero_apply, repr_adjoint, inner_basis_left]
+
 /-- `ρ*` has nonnegative coordinates on basis elements. -/
 theorem repr_adjoint_basis_nonneg (ρ β γ : Ω) :
     0 ≤ P.basis.repr (P.adjoint (P.basis ρ) (P.basis β)) γ := by
@@ -195,6 +204,37 @@ theorem isPrimitiveElem_basis_iff {ρ : Ω} :
       simp [Finsupp.single_apply, hρ1, eq_comm]
     rw [h α β (P.deg_pos_iff.2 hα) (P.deg_pos_iff.2 hβ)]
     simp [Finsupp.single_apply, hα, hβ, eq_comm]
+
+/-- The set `𝒞` of primitive basis elements of a PSH-algebra. -/
+def primitives : Set Ω :=
+  {ρ | Bialgebra.IsPrimitiveElem ℤ (P.basis ρ)}
+
+@[simp]
+theorem mem_primitives {ρ : Ω} :
+    ρ ∈ P.primitives ↔ Bialgebra.IsPrimitiveElem ℤ (P.basis ρ) :=
+  Iff.rfl
+
+/-- The members of `P.primitives` are primitive elements of `H`. -/
+theorem isPrimitiveElem_basis (ρ : P.primitives) :
+    Bialgebra.IsPrimitiveElem ℤ (P.basis ρ) :=
+  ρ.property
+
+/-- Primitive basis elements have positive degree. -/
+theorem deg_primitives_pos (ρ : P.primitives) : 0 < P.deg ρ :=
+  (P.isPrimitiveElem_basis_iff.1 ρ.property).1
+
+/-- There are finitely many primitive basis elements of degree at most `n`. -/
+theorem finite_setOf_deg_primitives_le (n : ℕ) : {ρ : P.primitives | P.deg ρ ≤ n}.Finite :=
+  ((Set.finite_Iic n).preimage' fun m _ => P.finite_setOf_deg_eq m).preimage
+    Subtype.val_injective.injOn
+
+/-- The finite set of primitive basis elements of degree at most `n`. -/
+noncomputable def primitivesLE (n : ℕ) : Finset P.primitives :=
+  (P.finite_setOf_deg_primitives_le n).toFinset
+
+@[simp]
+theorem mem_primitivesLE {n : ℕ} {ρ : P.primitives} : ρ ∈ P.primitivesLE n ↔ P.deg ρ ≤ n := by
+  simp [primitivesLE]
 
 /-- For a basis element `ρ` of positive degree and a primitive basis element `ρ' ≠ ρ`,
 `ρ* ρ' = 0`. -/
@@ -267,13 +307,10 @@ theorem exists_isPrimitiveElem_adjoint_basis_ne_zero {α : Ω} (hα : 0 < P.deg 
       P.basis.repr (P.basis β * P.basis γ) α ≠ 0 := by
     by_contra! h
     exact hprim (P.isPrimitiveElem_basis_iff.2 ⟨hα, h⟩)
-  have hdeg : P.deg β + P.deg γ = P.deg α := by
-    by_contra hne
-    exact hβγ (P.mul_repr_eq_zero_of_deg_ne hne)
+  have hdeg := P.deg_eq_add_of_repr_mul_ne_zero hβγ
   -- By induction some `ρ*` moves `γ`, so `ρ * δ` contains `γ` for some basis element `δ`.
   obtain ⟨ρ, hρ, hργ⟩ := ih (P.deg γ) (by omega) hγ rfl
-  obtain ⟨δ, hδ⟩ := Finsupp.ne_iff.1 ((map_ne_zero_iff _ P.basis.repr.injective).2 hργ)
-  rw [zero_apply, repr_adjoint_basis] at hδ
+  obtain ⟨δ, hδ⟩ := P.adjoint_apply_basis_ne_zero_iff.1 hργ
   refine ⟨ρ, hρ, fun h0 => ?_⟩
   -- Then `⟪ρ* α, β * δ⟫ = ⟪β* α, ρ * δ⟫ > 0`, since both share `γ` in their supports.
   have hpos : 0 < P.inner (P.adjoint (P.basis β) (P.basis α)) (P.basis ρ * P.basis δ) :=
@@ -293,8 +330,7 @@ theorem exists_isPrimitiveElem_adjoint_ne_zero {x : H} (hx : x ≠ 0)
   rw [zero_apply] at hα
   have hα1 : α ≠ P.one := by rintro rfl; exact hα hone
   obtain ⟨ρ, hρ, hρα⟩ := P.exists_isPrimitiveElem_adjoint_basis_ne_zero (P.deg_pos_iff.2 hα1)
-  obtain ⟨δ, hδ⟩ := Finsupp.ne_iff.1 ((map_ne_zero_iff _ P.basis.repr.injective).2 hρα)
-  rw [zero_apply, repr_adjoint_basis] at hδ
+  obtain ⟨δ, hδ⟩ := P.adjoint_apply_basis_ne_zero_iff.1 hρα
   refine ⟨ρ, hρ, fun h0 => ?_⟩
   -- `⟪ρ* x, δ⟫ = ⟪x, ρ * δ⟫ > 0`, since both `x` and `ρ * δ` contain `α`.
   have hpos : 0 < P.inner x (P.basis ρ * P.basis δ) :=
