@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.Ring.Action.End
 public import TauCeti.RingTheory.LaurentSeries.RamificationIndex
+
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
+import TauCeti.RingTheory.RingHom.Pure
 
 /-!
 # The colimit of a semiring along an action of the positive integers
@@ -42,6 +46,8 @@ endomorphisms is inverted at once.
 * `MonoidHom.PNatColimit.mk_eq_mk_iff`: `mk ψ n x = mk ψ n y` iff `ψ k x = ψ k y` for some `k`.
 * `MonoidHom.PNatColimit.of_bijective_iff`: the map from `R` to the colimit is bijective exactly
   when every `ψ k` is.
+* `MonoidHom.PNatColimit.faithfullyFlat_of_iff`: for a commutative ring `R`, the map from `R` to
+  the colimit is faithfully flat exactly when every `ψ k` is.
 -/
 
 public noncomputable section
@@ -236,6 +242,22 @@ theorem ringEquiv_of (k : ℕ+) (x : R) : ringEquiv ψ k (of ψ x) = of ψ (ψ k
 theorem ringEquiv_symm_of (k : ℕ+) (x : R) : (ringEquiv ψ k).symm (of ψ x) = mk ψ k x := by
   rw [← mk_one, ringEquiv_symm_mk, one_mul]
 
+/-- The images of the stages in the colimit increase along divisibility. -/
+theorem range_mk_subset (m k : ℕ+) : Set.range (mk ψ m) ⊆ Set.range (mk ψ (m * k)) := by
+  rintro _ ⟨x, rfl⟩
+  exact ⟨ψ k x, mk_mul_apply m k x⟩
+
+/-- A finite subset of the colimit lies in the image of a single stage. -/
+theorem exists_subset_range_mk {t : Set ψ.PNatColimit} (ht : t.Finite) :
+    ∃ n, t ⊆ Set.range (mk ψ n) := by
+  induction t, ht using Set.Finite.induction_on with
+  | empty => exact ⟨1, Set.empty_subset _⟩
+  | @insert z t _ _ ih =>
+    obtain ⟨n, hn⟩ := ih
+    obtain ⟨m, x, rfl⟩ := exists_eq_mk z
+    refine ⟨m * n, Set.insert_subset (range_mk_subset m n ⟨x, rfl⟩) (hn.trans ?_)⟩
+    exact mul_comm n m ▸ range_mk_subset n m
+
 /-- `of ψ` is injective exactly when every `ψ k` is. -/
 theorem of_injective_iff : Function.Injective (of ψ) ↔ ∀ k, Function.Injective (ψ k) := by
   refine ⟨fun h k x y hxy ↦ h (of_eq_of_iff.2 ⟨k, hxy⟩), fun h x y hxy ↦ ?_⟩
@@ -255,6 +277,37 @@ theorem of_bijective_iff : Function.Bijective (of ψ) ↔ ∀ k, Function.Biject
   · obtain ⟨n, x, rfl⟩ := exists_eq_mk z
     obtain ⟨y, rfl⟩ := (h n).2 x
     exact ⟨y, (mk_apply n y).symm⟩
+
+/-! ### Faithful flatness -/
+
+section FaithfullyFlat
+
+variable {A : Type*} [CommRing A] {ψ : ℕ+ →* (A →+* A)}
+
+/-- **Faithful flatness of the colimit**: `of ψ` is faithfully flat exactly when every `ψ k` is. -/
+theorem faithfullyFlat_of_iff : (of ψ).FaithfullyFlat ↔ ∀ k, (ψ k).FaithfullyFlat := by
+  refine ⟨fun h k ↦ ?_, fun h ↦ ?_⟩
+  · -- `of ψ ∘ ψ k` is `of ψ` followed by an automorphism of the colimit; cancel `of ψ`.
+    have hc : (of ψ).comp (ψ k) = (ringEquiv ψ k : _ →+* _).comp (of ψ) := by ext; simp
+    exact .of_comp_of_isPure (hc ▸ h.comp (.of_bijective (ringEquiv ψ k).bijective)) h.isPure
+  · -- The colimit is the directed union of its stages, each a copy of `A` over `A` along `ψ n`.
+    have hinj (n : ℕ+) : Function.Injective (mk ψ n) := fun x y hxy ↦ by
+      obtain ⟨k, hk⟩ := mk_eq_mk_iff.1 hxy
+      exact (h k).injective hk
+    refine .of_forall_finite_exists_restrict (σA := Subring A) (σB := Subring ψ.PNatColimit)
+      fun s _ t ht ↦ ?_
+    obtain ⟨n, hn⟩ := exists_subset_range_mk ht
+    have hmem (x : A) (_ : x ∈ (⊤ : Subring A)) : of ψ x ∈ (mk ψ n).range :=
+      RingHom.mem_range.2 ⟨ψ n x, mk_apply n x⟩
+    refine ⟨⊤, (mk ψ n).range, hmem, Set.subset_univ s, by simpa using hn, ?_⟩
+    have hc : (of ψ).restrict (⊤ : Subring A) (mk ψ n).range hmem =
+        ((mk ψ n).rangeRestrict.comp (ψ n)).comp (⊤ : Subring A).subtype :=
+      RingHom.ext fun x ↦ Subtype.ext (mk_apply n x.val).symm
+    rw [hc]
+    exact .comp (.of_bijective Subring.topEquiv.bijective) <| (h n).comp <| .of_bijective
+      ⟨fun x y hxy ↦ hinj n congr(($hxy : ψ.PNatColimit)), RingHom.rangeRestrict_surjective _⟩
+
+end FaithfullyFlat
 
 end PNatColimit
 

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Flat.Rank
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.Expand
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.Data.Finsupp.DivMod
 public import TauCeti.RingTheory.RingHom.Basis
@@ -53,7 +54,8 @@ providing the coefficient congruence for Hazewinkel's functional equation.
   `R[X_i]` over itself along `expand n`, for `0 < n`.
 * `MvPolynomial.coeff_basisExpand_repr`: the coordinate of `f` at `β` in that basis has
   the coefficients of `f` at the exponents `n • d + β`.
-* `TauCeti.MvPolynomial.flat_expand`: `expand n` is flat for `0 < n`.
+* `TauCeti.MvPolynomial.flat_expand`, `TauCeti.MvPolynomial.faithfullyFlat_expand`: `expand n` is
+  faithfully flat for `0 < n`.
 * `TauCeti.MvPolynomial.finitePresentation_expand`: `expand n` is of finite presentation for
   finitely many variables.
 * `TauCeti.MvPolynomial.finrank_expand`: for `0 < n` and finitely many variables, `expand n` has
@@ -293,6 +295,17 @@ variable {σ R : Type*} [CommRing R] {n : ℕ}
 theorem flat_expand (hn : 0 < n) : (expand n : MvPolynomial σ R →ₐ[R] _).toRingHom.Flat :=
   have : NeZero n := ⟨hn.ne'⟩
   RingHom.flat_of_addEquiv _ _ expandRepr_expand_mul
+
+/-- **`MvPolynomial.expand n` is faithfully flat** for `0 < n`: `R[X_i]` is free over `R[X_i]` along
+`X_i ↦ X_i ^ n`, on the nonempty basis `TauCeti.MvPolynomial.basisExpand`. -/
+theorem faithfullyFlat_expand (hn : 0 < n) :
+    (expand n : MvPolynomial σ R →ₐ[R] _).toRingHom.FaithfullyFlat := by
+  cases subsingleton_or_nontrivial R
+  · exact .of_bijective ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+  have : NeZero n := ⟨hn.ne'⟩
+  let := (expand n : MvPolynomial σ R →ₐ[R] _).toRingHom.toAlgebra.toModule
+  have := Module.Free.of_basis (basisExpand σ R n)
+  exact inferInstanceAs (Module.FaithfullyFlat _ _)
 
 /-- `MvPolynomial.expand n` is of finite presentation for finitely many variables. -/
 theorem finitePresentation_expand [Finite σ] (n : ℕ) :

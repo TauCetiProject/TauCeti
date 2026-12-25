@@ -42,6 +42,10 @@ coaction, and is a weaker notion: its Adams operations need not be multiplicativ
 * `TauCeti.ArithmeticLambdaStructure.adams_sub_pow_mem_span`: `ψ_p(a) ≡ a ^ p` modulo `p`.
 * `TauCeti.ArithmeticLambdaStructure.charZero`: a nonzero ring with a `Λ`-structure has
   characteristic zero.
+* `TauCeti.ArithmeticLambdaStructure.adams_eq_zero_of_natCast_mul_eq_zero`: if `n * a = 0`, then
+  `ψ_n(a) = 0`.
+* `TauCeti.ArithmeticLambdaStructure.hasUniqueDiv_of_injective_adams_prime`: if the Adams operations
+  at the primes are injective, then the additive group of the ring is torsion-free.
 * `TauCeti.ArithmeticLambdaStructure.coaction_adams`: `s ∘ ψ_n = F_n ∘ s`.
 * `TauCeti.ArithmeticLambdaStructure.map_adams_of_map_adams_prime`: a map commuting with the Adams
   operations at the primes commutes with all of them.
@@ -163,6 +167,46 @@ theorem adams_sub_pow_mem_span {p : ℕ+} (hp : p.Prime) (a : A) :
     Λ.adams p a - a ^ (p : ℕ) ∈ Ideal.span {(p : A)} := by
   rw [adams_eq_pow_add Λ hp, add_sub_cancel_left]
   exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
+
+/-- **Adams operations kill torsion**: if `n * a = 0`, then `ψ_n(a) = 0`. -/
+theorem adams_eq_zero_of_natCast_mul_eq_zero {n : ℕ+} {a : A} (h : (n : A) * a = 0) :
+    Λ.adams n a = 0 := by
+  have hn : n ∈ Submonoid.closure {p : ℕ+ | p.Prime} := by simp [PNat.closure_setOf_prime]
+  induction hn using Submonoid.closure_induction generalizing a with
+  | mem p hp =>
+    -- the `p`-th coordinate of `p * s(a) = s(p * a) = 0` is `ψ_p(a) - p ^ (p - 1) * a ^ p`
+    have h₂ := coeff_natCast_self_mul hp (Λ.coaction a)
+    rw [← map_natCast Λ.coaction, ← map_mul, h, map_zero, coeff_zero, ghostComponent_coaction,
+      coeff_one_coaction] at h₂
+    obtain ⟨k, hk⟩ : ∃ k, (p : ℕ) = k + 2 := Nat.exists_eq_add_of_le' hp.two_le
+    have hpow : (p : A) ^ ((p : ℕ) - 1) * a ^ (p : ℕ) = 0 := by
+      rw [show (p : ℕ) - 1 = k + 1 by lia, hk, pow_succ, pow_succ' a, ← hk]
+      linear_combination ((p : A) ^ k * a ^ (k + 1)) * h
+    rw [hpow, sub_zero] at h₂
+    exact h₂.symm
+  | one => simpa using h
+  | mul m n _ _ hm hn =>
+    rw [← Λ.adams_adams]
+    refine hm ?_
+    rw [← map_natCast (Λ.adams n), ← map_mul]
+    exact hn (by rw [← mul_assoc, mul_comm (n : A)]; simpa using h)
+
+/-- If the Adams operations at the primes are injective, then the additive group of the ring is
+torsion-free. -/
+theorem hasUniqueDiv_of_injective_adams_prime
+    (h : ∀ p : ℕ+, p.Prime → Function.Injective (Λ.adams p)) : HasUniqueDiv A where
+  nsmul_right_injective n hn := by
+    lift n to ℕ+ using Nat.pos_of_ne_zero hn
+    clear hn
+    have hn : n ∈ Submonoid.closure {p : ℕ+ | p.Prime} := by simp [PNat.closure_setOf_prime]
+    induction hn using Submonoid.closure_induction with
+    | mem p hp =>
+      refine (injective_iff_map_eq_zero (nsmulAddMonoidHom (α := A) (p : ℕ))).2 fun a ha ↦ ?_
+      exact (injective_iff_map_eq_zero _).1 (h p hp) a
+        (Λ.adams_eq_zero_of_natCast_mul_eq_zero (by simpa using ha))
+    | one => exact fun _ _ h ↦ by simpa using h
+    | mul m n _ _ hm hn =>
+      simpa [Function.comp_def, mul_smul] using hm.comp hn
 
 include Λ in
 /-- A nonzero ring with a `Λ`-structure has characteristic zero. -/
