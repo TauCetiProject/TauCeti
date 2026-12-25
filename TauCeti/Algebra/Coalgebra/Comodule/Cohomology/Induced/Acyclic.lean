@@ -79,66 +79,6 @@ theorem cohomologyInducedIsoOfRightAcyclic_hom
       (NatIso.rightDerived (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}) n).hom.app V ≫
       (rightDerivedFixedFunctorIso.{u, w, max v y} R D V n).hom := (rfl)
 
-/-- The inverse of the acyclic composition comparison, followed by the derived functor
-isomorphism, commutes with the maps from degree-zero augmentations. -/
-private theorem acyclicCompIso_zero
-    {A₁ A₂ A₃ : Type*} [Category* A₁] [Category* A₂] [Category* A₃]
-    [Abelian A₁] [Abelian A₂] [Abelian A₃] [EnoughInjectives A₁] [EnoughInjectives A₂]
-    (F : A₁ ⥤ A₂) (G : A₂ ⥤ A₃) (H : A₁ ⥤ A₃)
-    [F.Additive] [G.Additive] [H.Additive] [F.PreservesInjectiveObjects]
-    [PreservesFiniteLimits F] [PreservesFiniteLimits G]
-    (e : F ⋙ G ≅ H) {V : A₁} (hV : F.rightAcyclic V) :
-    G.toRightDerivedZero.app (F.obj V) ≫
-        (F.rightDerivedCompObjIsoOfRightAcyclic G
-          (fun K _ ↦ G.rightAcyclic_of_injective (F.obj K)) hV 0).inv ≫
-        (NatIso.rightDerived e 0).hom.app V = e.hom.app V ≫ H.toRightDerivedZero.app V := by
-  let c := F.rightDerivedCompObjIsoOfRightAcyclic G
-    (fun K _ ↦ G.rightAcyclic_of_injective (F.obj K)) hV 0
-  let I := injectiveResolution V
-  -- Give the image resolution its mapped complex definitionally so the comparison uses identity.
-  let J : InjectiveResolution (F.obj V) :=
-    { cocomplex := (F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex
-      injective m := F.injective_obj_of_injective (I.injective m)
-      ι := F.mapResolutionι I
-      quasiIso := F.quasiIso_mapResolutionι_of_rightAcyclic I hV }
-  let compIso := Functor.mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℕ)
-  let E : (G.mapHomologicalComplex (.up ℕ)).obj J.cocomplex ⟶
-      (H.mapHomologicalComplex (.up ℕ)).obj I.cocomplex :=
-    compIso.hom.app I.cocomplex ≫ (NatTrans.mapHomologicalComplex e.hom (.up ℕ)).app I.cocomplex
-  have hcomp : c.inv ≫ (NatIso.rightDerived e 0).hom.app V ≫
-      (I.isoRightDerivedObj H 0).hom =
-      (J.isoRightDerivedObj G 0).hom ≫ HomologicalComplex.homologyMap E 0 := by
-    have h := F.rightDerivedCompObjIsoOfRightAcyclic_hom_comp_isoRightDerivedObj_hom G
-      (fun K _ ↦ G.rightAcyclic_of_injective (F.obj K)) hV 0 I J (𝟙 _) (Category.comp_id _)
-    have h' : c.hom ≫ (J.isoRightDerivedObj G 0).hom =
-        (I.isoRightDerivedObj (F ⋙ G) 0).hom ≫ HomologicalComplex.homologyMap
-          (compIso.inv.app I.cocomplex) 0 := by
-      rw [Functor.comp_map, CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id] at h
-      exact h.trans (congrArg (_ ≫ ·) (Category.comp_id _))
-    rw [Iso.inv_comp_eq, reassoc_of% h']
-    simp only [E, ← HomologicalComplex.homologyMap_comp, Iso.inv_hom_id_app_assoc]
-    rw [NatIso.rightDerived_hom, ← HomologicalComplex.homologyFunctor_map]
-    simpa only [Category.assoc, Iso.inv_hom_id, Category.comp_id] using
-      congrArg (fun g ↦ g ≫ (I.isoRightDerivedObj H 0).hom) (I.rightDerived_app_eq e.hom 0)
-  have hcycles : J.toRightDerivedZero' G ≫ HomologicalComplex.cyclesMap E 0 =
-      e.hom.app V ≫ I.toRightDerivedZero' H := by
-    apply (cancel_mono (((H.mapHomologicalComplex (.up ℕ)).obj I.cocomplex).iCycles 0)).1
-    simp only [Category.assoc, HomologicalComplex.cyclesMap_i,
-      InjectiveResolution.toRightDerivedZero'_comp_iCycles_assoc,
-      InjectiveResolution.toRightDerivedZero'_comp_iCycles, E, compIso, HomologicalComplex.comp_f,
-      Functor.mapHomologicalComplexCompIso_hom_app_f, Iso.refl_hom, NatTrans.id_app,
-      NatTrans.mapHomologicalComplex_app_f]
-    exact (congrArg (G.map (J.ι.f 0) ≫ ·)
-      (Category.id_comp (e.hom.app (I.cocomplex.X 0)))).trans
-      ((congrArg (fun g ↦ G.map g ≫ e.hom.app (I.cocomplex.X 0))
-        (F.mapResolutionι_f_zero I)).trans (e.hom.naturality (I.ι.f 0)))
-  apply (cancel_mono (I.isoRightDerivedObj H 0).hom).1
-  simp only [Category.assoc]
-  rw [hcomp, J.toRightDerivedZero_eq G, I.toRightDerivedZero_eq H]
-  simp only [HomologicalComplex.isoHomologyπ_hom, Category.assoc, Iso.inv_hom_id_assoc,
-    Iso.inv_hom_id, Category.comp_id]
-  rw [HomologicalComplex.homologyπ_naturality, reassoc_of% hcycles]
-
 /-- In degree zero, the Shapiro map for induction-acyclic coefficients is evaluation at the
 identity under the identifications with invariants. -/
 @[reassoc]
@@ -165,7 +105,8 @@ theorem cohomologyInducedIsoOfRightAcyclic_zero_hom_comp_cohomologyZeroIso_hom
     (fun I _ ↦ fixC.rightAcyclic_of_injective (ind.obj I)) hV 0
   have hzero : fixC.toRightDerivedZero.app (ind.obj V) ≫ c.inv ≫
       (NatIso.rightDerived e 0).hom.app V = e.hom.app V ≫ fixD.toRightDerivedZero.app V :=
-    acyclicCompIso_zero ind fixC fixD e hV
+    ind.toRightDerivedZero_app_comp_rightDerivedCompObjIsoOfRightAcyclic_inv fixC
+      (fun I _ ↦ fixC.rightAcyclic_of_injective (ind.obj I)) e hV
   let a := rightDerivedFixedFunctorIso.{u, v, max w y} R C (ind.obj V) 0
   let b := rightDerivedFixedFunctorIso.{u, w, max v y} R D V 0
   apply (cancel_epi (fixC.toRightDerivedZero.app (ind.obj V) ≫ a.hom)).1
