@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Analysis.Sobolev.ContinuousW1p.Superposition
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Transfer
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContinuousW1p
 import TauCeti.Topology.VectorBundle.Trivialization
@@ -210,10 +211,8 @@ private theorem eventually_contMDiffAt {w : SobolevSection A μ p 1}
     Bundle.TotalSpace.isManifold (IB := 𝓘(ℝ, E)) F V
   have : IsManifold (𝓘(ℝ, E).prod 𝓘(ℝ, G)) 1 (TotalSpace G W) :=
     Bundle.TotalSpace.isManifold (IB := 𝓘(ℝ, E)) G W
-  exact (isOpen_setOfPred_forall_mk_toSection_mem h (U := {z | ContMDiffAt (𝓘(ℝ, E).prod 𝓘(ℝ, F))
-    (𝓘(ℝ, E).prod 𝓘(ℝ, G)) 1 (fun z : TotalSpace F V ↦ TotalSpace.mk' G z.proj (Φ z.proj z.snd)) z})
-      (isOpen_iff_mem_nhds.2 fun _ hz ↦
-        (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hz)).mem_nhds hw
+  exact (isOpen_setOfPred_forall_mk_toSection_mem h
+    (isOpen_setOfPred_contMDiffAt (by simp))).mem_nhds hw
 
 include h in
 private theorem contDiffAt_superposition_joint (n : ℕ∞) {w : SobolevSection A μ p 1}

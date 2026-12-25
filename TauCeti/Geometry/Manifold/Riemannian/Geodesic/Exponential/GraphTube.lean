@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Basic
+import TauCeti.Topology.VectorBundle.Riemannian.Pullback
 
 /-!
 # The exponential map along a smooth map
@@ -63,17 +64,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable {U : Set N} {r : ℝ}
 
-omit [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J ∞ N] [T2Space N]
-  [IsContMDiffRiemannianBundle J ∞ E' (fun y : N ↦ TangentSpace J y)] [TopologicalSpace M] in
-/-- The tube of radius `r` in the pullback bundle is the preimage of the tube in `TN`. -/
-private theorem lift_preimage_setOf_norm_lt (u : M → N) :
-    (Pullback.lift u : TotalSpace E' (u *ᵖ (TangentSpace J : N → Type _)) → TangentBundle J N) ⁻¹'
-        {z | z.proj ∈ U ∧ ‖z.snd‖ < r} =
-      {z | u z.proj ∈ U ∧ ‖(z.snd : TangentSpace J (u z.proj))‖ < r} := by
-  ext z
-  rw [mem_preimage, mem_ofPred_eq, Pullback.lift_proj, Pullback.lift_snd]
-  exact Iff.rfl
-
 /-- **The exponential map along a smooth map.** Let `u : M → N` be smooth and let the tangent balls
 of radius `r` at the points of an open set `U` be normal domains. The map
 `(x, v) ↦ (x, exp_{u x} v)` is a diffeomorphism from the set of the `(x, v)` in the total space of
@@ -96,9 +86,8 @@ def riemannianExpGraphTube {u : C(M, N)} (hu : ContMDiff I J ∞ u) (hU : IsOpen
   open_source := by
     have : IsContinuousRiemannianBundle E' (fun y : N ↦ TangentSpace J y) :=
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := ∞)
-    have ho : IsOpen {z : TangentBundle J N | z.proj ∈ U ∧ ‖z.snd‖ < r} := hU.norm_lt_bundle r
-    have h := ho.preimage (Bundle.Pullback.contMDiff_lift u hu).continuous
-    rwa [lift_preimage_setOf_norm_lt] at h
+    exact (hU.preimage u.continuous).norm_lt_bundle
+      (E := (u : M → N) *ᵖ (TangentSpace J : N → Type _)) r
   open_target := (isOpen_setOf_mem_riemannianExp_image_ball hU
     (fun q hq ↦ (hr q hq).subset_expDomain) fun q hq ↦ (hr q hq).isLocalDiffeomorphOn).preimage
       ((u.continuous.comp continuous_fst).prodMk continuous_snd)
