@@ -434,7 +434,7 @@ private instance isIso_precompUnit (K : CochainComplex C ℤ) (M : DerivedCatego
   obtain ⟨p, _, hp⟩ :=
     exists_quasiIso_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app K
   have h : IsIso ((derivedHomObjIsoOfQuasiIso R _ p).hom.app M) := inferInstance
-  rw [derivedHomObjIsoOfQuasiIso_hom_app] at h
+  rw [derivedHomObjIsoOfQuasiIso_hom_app, ← linearHomComplexHomotopyFunctor_map_app] at h
   rw [precompUnit, ← hp]
   -- `h` writes the K-injective replacement of `M`, an object of the homotopy category, as the class
   -- of its underlying complex. The two are equal by definition, but not syntactically.
@@ -446,6 +446,7 @@ private instance isIso_postcompUnit (K L : CochainComplex C ℤ) [K.IsKProjectiv
   obtain ⟨p, _, hp⟩ :=
     exists_quasiIso_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app L
   have h := (isIso_Qh_map_quotient_map_iff_quasiIso _).2 (quasiIso_linearHomComplexPostcomp R K p)
+  rw [← linearHomComplexHomotopyFunctor_obj_map] at h
   rw [postcompUnit, ← hp]
   -- As above, `h` writes the K-injective replacement of `L` as the class of its underlying complex.
   exact h
@@ -580,9 +581,12 @@ private theorem derivedHomHomologyLinearEquiv_Qh_obj_apply (K L : CochainComplex
         (((homologyQhIso (ModuleCat.{v} R) n).hom.app _).hom z) =
       (HomologicalComplex.homologyMap (linearHomComplexPostcomp R K r) n).hom
         (((homologyQhIso (ModuleCat.{v} R) n).hom.app _).hom w) := by
-    rw [precompUnit, postcompUnit, ← hp, ← hr] at h
+    rw [precompUnit, postcompUnit, ← hp, ← hr, linearHomComplexHomotopyFunctor_obj_map] at h
     -- A term, since `z` is a class in the cohomology of a value of `derivedHom`, which is the class
-    -- of a linear Hom complex only by unfolding; this blocks `rw` with the naturality lemma.
+    -- of a linear Hom complex only by unfolding; this blocks `rw` with the naturality lemma. The
+    -- term also uses `linearHomComplexHomotopyFunctor_map_app R p J`, which holds by definition:
+    -- `rw` with it is blocked, since `h` has the K-injective replacement of `L` in place of the
+    -- class of its underlying complex `J`.
     exact (homologyQhIso_hom_naturality_apply _ n z).symm.trans
       ((congrArg ((homologyQhIso (ModuleCat.{v} R) n).hom.app _).hom h).trans
         (homologyQhIso_hom_naturality_apply _ n w))

@@ -12,6 +12,7 @@ import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.ModuleCat.Exact
+import TauCeti.Algebra.Homology.ModuleCat.Extend
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 
@@ -122,18 +123,8 @@ extended by zero to a complex indexed by `ℤ`, represents a perfect object. -/
 theorem isPerfect_Q_obj_extend_embeddingUpNat {K : CochainComplex (ModuleCat.{v} A) ℕ}
     [∀ i, Module.Finite A (K.X i)] [∀ i, Module.Projective A (K.X i)] {n : ℕ}
     (hK : ∀ i, n < i → IsZero (K.X i)) :
-    IsPerfect A (Q.obj (K.extend ComplexShape.embeddingUpNat)) := by
-  have hX (i : ℤ) : Module.Finite A ((K.extend ComplexShape.embeddingUpNat).X i) ∧
-      Module.Projective A ((K.extend ComplexShape.embeddingUpNat).X i) := by
-    by_cases! hi : ∃ m, ComplexShape.embeddingUpNat.f m = i
-    · obtain ⟨m, hm⟩ := hi
-      let e := (K.extendXIso ComplexShape.embeddingUpNat hm).toLinearEquiv.symm
-      exact ⟨.equiv e, .of_equiv e⟩
-    · have := ModuleCat.subsingleton_of_isZero (K.isZero_extend_X _ i hi)
-      exact ⟨inferInstance, inferInstance⟩
-  have := fun i ↦ (hX i).1
-  have := fun i ↦ (hX i).2
-  exact isPerfect_Q_obj _ ((CochainComplex.bounded_iff _ _).2
+    IsPerfect A (Q.obj (K.extend ComplexShape.embeddingUpNat)) :=
+  isPerfect_Q_obj _ ((CochainComplex.bounded_iff _ _).2
     ⟨0, n, inferInstance, isStrictlyLE_extend_embeddingUpNat hK⟩)
 
 end CochainComplex
