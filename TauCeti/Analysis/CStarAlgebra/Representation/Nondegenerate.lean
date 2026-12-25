@@ -9,9 +9,8 @@ public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
-import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
-import Mathlib.Analysis.InnerProductSpace.StarOrder
-import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
+public import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
+import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.Normed.Module.Multiplier
@@ -48,6 +47,9 @@ with unitary multipliers `U_s` are obtained from nondegenerate representations o
   positive continuous linear functional vanishes at `h`, then `π h` has dense range.
 * `NonUnitalStarAlgHom.isNondegenerate_iff_tendsto`: nondegeneracy means that the representation
   of an eventually norm-bounded left approximate unit converges strongly to the identity.
+* `NonUnitalStarAlgHom.IsNondegenerate.norm_vectorPositiveFunctional`: the vector functional
+  `a ↦ ⟪ξ, π a ξ⟫` of a nondegenerate representation has norm `‖ξ‖ ^ 2`, so a unit vector gives a
+  state.
 * `NonUnitalStarAlgHom.topologicalClosure_span_range_comp_eq`,
   `NonUnitalStarAlgHom.isNondegenerate_iff_dense_span_comp`, and
   `NonUnitalStarAlgHom.IsNondegenerate.dense_range_of_denseRange_mul_left`: nondegeneracy can be
@@ -254,6 +256,22 @@ theorem isNondegenerate_iff_tendsto {l : Filter A} [l.NeBot] {C : ℝ}
   ⟨fun hπ ξ => by simpa using tendsto_multiplierExtension_apply hπ hC hl 1 ξ,
     fun h ξ => mem_closure_of_tendsto (h ξ) <| .of_forall fun e =>
       Submodule.subset_span <| Set.mem_iUnion.2 ⟨e, ξ, rfl⟩⟩
+
+/-- The vector functional of `ξ` for a nondegenerate representation has norm `‖ξ‖ ^ 2`. -/
+theorem IsNondegenerate.norm_vectorPositiveFunctional [PartialOrder A] [StarOrderedRing A]
+    (hπ : π.IsNondegenerate) (ξ : H) :
+    ‖(π.vectorPositiveFunctional ξ : A →L[ℂ] ℂ)‖ = ‖ξ‖ ^ 2 := by
+  have hl := CStarAlgebra.increasingApproximateUnit A
+  have := hl.neBot
+  have hlim : Tendsto (π.vectorPositiveFunctional ξ) (CStarAlgebra.approximateUnit A)
+      (𝓝 ⟪ξ, ξ⟫_ℂ) :=
+    (tendsto_const_nhds.inner
+      ((isNondegenerate_iff_tendsto hl.eventually_norm hl.tendsto_mul_right).1 hπ ξ)).congr
+        fun a ↦ (π.vectorPositiveFunctional_apply ξ a).symm
+  refine Complex.ofReal_injective <|
+    (tendsto_nhds_unique ((π.vectorPositiveFunctional ξ).tendsto_nhds_opNorm hl) hlim).trans ?_
+  rw [inner_self_eq_norm_sq_to_K]
+  norm_cast
 
 /-- A representation is nondegenerate exactly when no nonzero vector is annihilated by every
 operator of the representation. -/

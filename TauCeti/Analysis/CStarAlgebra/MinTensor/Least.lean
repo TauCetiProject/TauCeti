@@ -293,11 +293,10 @@ private theorem norm_spatialTensorHom_le_of_injective {E F : Type*} [NormedAddCo
         ((ρ.vectorPositiveFunctional η : B →L[ℂ] ℂ) : B →ₗ[ℂ] ℂ)) x := by
     induction x using TensorProduct.inductionOn with
     | tmul a b =>
-      rw [NonUnitalStarAlgHom.spatialTensorHom_tmul, mapLCompletion_tmul, Completion.inner_coe,
-        inner_tmul, dualDistrib_apply, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe,
-        PositiveContinuousLinearMap.coe_toContinuousLinearMap,
-        PositiveContinuousLinearMap.coe_toContinuousLinearMap, π.vectorPositiveFunctional_apply,
-        ρ.vectorPositiveFunctional_apply]
+      simp only [ζ, NonUnitalStarAlgHom.spatialTensorHom_tmul, mapLCompletion_tmul,
+        Completion.inner_coe, inner_tmul, dualDistrib_apply, PositiveLinearMap.coe_toLinearMap,
+        PositiveContinuousLinearMap.coe_toPositiveLinearMap,
+        NonUnitalStarAlgHom.vectorPositiveFunctional_apply]
     | add x x' hx hx' => rw [map_add, add_apply, inner_add_right, hx, hx', map_add]
   refine le_of_sq_le_sq ?_ (by positivity)
   calc ‖π.spatialTensorHom ρ z ζ‖ ^ 2 ≤ ‖⟪ζ, π.spatialTensorHom ρ (star z * z) ζ⟫_ℂ‖ := by

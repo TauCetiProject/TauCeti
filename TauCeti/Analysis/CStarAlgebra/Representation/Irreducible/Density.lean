@@ -37,7 +37,7 @@ star algebra on a Hilbert space `H`, a self-adjoint operator `x` on `H` and fini
 theorem IsIrreducible.exists_isSelfAdjoint_forall_norm_sub_apply_lt (hπ : π.IsIrreducible)
     {x : H →L[ℂ] H} (hx : IsSelfAdjoint x) {ι : Type*} [Finite ι] (v : ι → H) {ε : ℝ}
     (hε : 0 < ε) : ∃ c : D, IsSelfAdjoint c ∧ ∀ i, ‖x (v i) - π c (v i)‖ < ε := by
-  have hone : (1 : H →L[ℂ] H) ∈ π.range := ⟨1, hπ.map_one⟩
+  have hone : (1 : H →L[ℂ] H) ∈ π.range := (mem_range π).mpr ⟨1, hπ.map_one⟩
   have hcoe : ((π.range.toStarSubalgebra hone : StarSubalgebra ℂ (H →L[ℂ] H)) :
       Set (H →L[ℂ] H)) = Set.range π := by
     ext T
@@ -49,10 +49,12 @@ theorem IsIrreducible.exists_isSelfAdjoint_forall_norm_sub_apply_lt (hπ : π.Is
     rw [hcoe, hπ.centralizer_range]
     rintro _ ⟨c, rfl⟩
     exact Algebra.commutes c x
-  obtain ⟨_, ⟨a, rfl⟩, ha, -, hlt⟩ :=
+  obtain ⟨T, hT, ha, -, hlt⟩ :=
     StarSubalgebra.exists_isSelfAdjoint_norm_le_forall_norm_sub_apply_lt _ hmem hx v hε
-  have ha' : IsSelfAdjoint (π a) := ha
-  have h : π (ℜ a) = π a := by rw [map_realPart, ha'.coe_realPart]
-  exact ⟨ℜ a, (ℜ a).property, fun i ↦ h ▸ hlt i⟩
+  rw [← SetLike.mem_coe, hcoe] at hT
+  obtain ⟨a, rfl⟩ := hT
+  refine ⟨ℜ a, (ℜ a).property, fun i ↦ ?_⟩
+  rw [map_realPart, ha.coe_realPart]
+  exact hlt i
 
 end NonUnitalStarAlgHom

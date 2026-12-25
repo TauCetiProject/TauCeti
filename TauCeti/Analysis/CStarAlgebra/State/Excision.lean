@@ -65,19 +65,20 @@ private theorem exists_forall_norm_mul_le (h₁ : π 1 = 1) {ξ : H} (hξ : ‖�
   have hb₀ : 0 ≤ b := Finset.sum_nonneg fun i _ ↦ star_mul_self_nonneg (x i)
   obtain ⟨g, hg₀, hg₁, hle, hgb⟩ := TauCeti.exists_one_le_add_inv_smul_and_norm_mul_mul_le hb₀ hδ
   refine ⟨g, hg₀, hg₁, ?_, fun i hi ↦ ?_⟩
-  · have h : 0 ≤ (⟪ξ, π (g + δ⁻¹ • b - 1) ξ⟫_ℂ).re := by
-      rw [← π.vectorPositiveFunctional_apply]
-      exact (Complex.le_def.mp (map_nonneg _ (sub_nonneg.mpr hle))).1
-    have hbξ : (⟪ξ, π b ξ⟫_ℂ).re = ∑ i ∈ s, ‖π (x i) ξ‖ ^ 2 := by
-      simp only [hb, map_sum, sum_apply, inner_sum, Complex.re_sum,
+  · let ω := π.vectorPositiveFunctional ξ
+    have hω₁ : ω 1 = 1 := by
+      simp [ω, h₁, inner_self_eq_norm_sq_to_K, hξ]
+    have hωb : (ω b).re = ∑ i ∈ s, ‖π (x i) ξ‖ ^ 2 := by
+      rw [hb, map_sum, Complex.re_sum]
+      simp only [ω, π.vectorPositiveFunctional_apply,
         TauCeti.norm_sq_apply_eq_re_inner_star_mul (𝕜 := ℂ), RCLike.re_to_complex]
     have hsmul : δ⁻¹ • b = ((δ⁻¹ : ℝ) : ℂ) • b := by
       rw [Complex.coe_smul, NNReal.smul_def, NNReal.coe_inv]
-    rw [hsmul, map_sub, map_add, map_smul, h₁, sub_apply, add_apply, smul_apply,
-      one_apply_eq_self, inner_sub_right, inner_add_right, inner_smul_right,
-      inner_self_eq_norm_sq_to_K, hξ, Complex.sub_re, Complex.add_re, Complex.re_ofReal_mul,
-      hbξ] at h
-    simp only [RCLike.ofReal_one, one_pow, Complex.one_re] at h
+    have h : 0 ≤ (ω (g + δ⁻¹ • b - 1)).re :=
+      (Complex.le_def.mp (map_nonneg ω (sub_nonneg.mpr hle))).1
+    simp only [hsmul, map_sub, map_add, map_smul, smul_eq_mul, hω₁, Complex.sub_re,
+      Complex.add_re, Complex.re_ofReal_mul, hωb, Complex.one_re] at h
+    rw [← π.vectorPositiveFunctional_apply]
     linarith
   · have hg : star g = g := (IsSelfAdjoint.of_nonneg hg₀).star_eq
     rw [sq, ← CStarRing.norm_star_mul_self]

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
-import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 import Mathlib.Analysis.InnerProductSpace.StarOrder
 import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
@@ -17,9 +16,8 @@ import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 
 For a representation `π` of a C⋆-algebra `A` on a Hilbert space `H` and a vector `ξ` of `H`, the
 functional `a ↦ ⟪ξ, π a ξ⟫` is positive (`NonUnitalStarAlgHom.vectorPositiveFunctional`), and its
-norm is at most `‖ξ‖ ^ 2` (`NonUnitalStarAlgHom.norm_vectorPositiveFunctional_le`), with equality
-if `A` is unital and `π 1 = 1`
-(`NonUnitalStarAlgHom.norm_vectorPositiveFunctional_of_map_one`). So a unit vector gives a state.
+norm is at most `‖ξ‖ ^ 2` (`NonUnitalStarAlgHom.norm_vectorPositiveFunctional_le`). Equality holds
+for nondegenerate `π`; see `TauCeti.Analysis.CStarAlgebra.Representation.Nondegenerate`.
 
 ## References
 
@@ -33,8 +31,6 @@ open scoped ComplexOrder InnerProductSpace
 namespace NonUnitalStarAlgHom
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-section NonUnital
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (ξ : H)
@@ -59,17 +55,5 @@ theorem norm_vectorPositiveFunctional_le :
   refine (ContinuousLinearMap.norm_innerPositiveLinearMap_apply_le ξ (π a)).trans ?_
   gcongr
   exact norm_apply_le π a
-
-end NonUnital
-
-/-- The vector functional of `ξ` for a unital representation of a unital C⋆-algebra has norm
-`‖ξ‖ ^ 2`. -/
-theorem norm_vectorPositiveFunctional_of_map_one {A : Type*} [CStarAlgebra A] [PartialOrder A]
-    [StarOrderedRing A] {π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)} (hπ : π 1 = 1) (ξ : H) :
-    ‖(π.vectorPositiveFunctional ξ : A →L[ℂ] ℂ)‖ = ‖ξ‖ ^ 2 := by
-  have h := (π.vectorPositiveFunctional ξ).ofReal_opNorm_eq_map_one
-  rw [vectorPositiveFunctional_apply, hπ, one_apply_eq_self, inner_self_eq_norm_sq_to_K] at h
-  refine Complex.ofReal_injective (h.trans ?_)
-  norm_cast
 
 end NonUnitalStarAlgHom
