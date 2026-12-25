@@ -46,7 +46,9 @@ the twisted coefficient of `H` when `S` is all of them
 At the level of chains, when this holds for all old generators, carrying chains of `H` into `H'`
 (`TauCeti.HeegaardRegionSystem.DomainTransport.twistedChainMap`) intertwines the twisted hat
 differentials on the coefficients of old generators
-(`TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatDifferential_twistedChainMap_apply`).
+(`TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatDifferential_twistedChainMap_apply`), and
+is a chain map when moreover the twisted coefficients from old generators to the other ones vanish
+(`TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatDifferential_twistedChainMap`).
 
 ## Main definitions
 
@@ -71,6 +73,8 @@ differentials on the coefficients of old generators
   the twisted coefficients between old generators.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatDifferential_twistedChainMap_apply`: the
   twisted hat differentials agree on the old generators.
+* `TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatDifferential_twistedChainMap`: the map of
+  twisted chains is a chain map when no twisted coefficient leads out of the old generators.
 
 ## References
 
@@ -439,6 +443,27 @@ theorem twistedHatDifferential_twistedChainMap_apply {y : H.Generator}
   | zero => simp
   | add c d hc hd => simp only [map_add, add_apply, hc, hd]
   | single x a => simp [h]
+
+/-- **The transport of twisted chains commutes with the twisted hat differentials** when the twisted
+coefficients of the new diagram between old generators are the images of those of the old diagram
+and those from old generators to the other ones vanish. -/
+theorem twistedHatDifferential_twistedChainMap
+    (h : ∀ x y, H'.twistedHatCoefficient r' χ' (T.generator x) (T.generator y) =
+      T.twistedRingHom (H.twistedHatCoefficient r χ x y))
+    (h0 : ∀ x, ∀ g ∉ Set.range T.generator,
+      H'.twistedHatCoefficient r' χ' (T.generator x) g = 0)
+    (c : H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
+    H'.twistedHatDifferential r' χ' (T.twistedChainMap c) =
+      T.twistedChainMap (H.twistedHatDifferential r χ c) := by
+  ext g : 1
+  by_cases hg : g ∈ Set.range T.generator
+  · obtain ⟨y, rfl⟩ := hg
+    rw [T.twistedHatDifferential_twistedChainMap_apply (h · y), twistedChainMap_apply_generator]
+  · rw [T.twistedChainMap_apply_of_notMem_range hg]
+    induction c using Finsupp.induction_linear with
+    | zero => simp
+    | add c d hc hd => simp only [map_add, add_apply, hc, hd, add_zero]
+    | single x a => simp [h0 x g hg]
 
 end Differential
 

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
-public import TauCeti.LowDimTopology.Heegaard.Reverse.Beta
+public import TauCeti.LowDimTopology.Heegaard.Reverse.Alpha
 
 /-!
-# The hat differential of the diagram with reversed `β`-curves
+# The hat differential of a diagram with reversed curves
 
 Reversing the orientations of all the `β`-curves of a pointed Heegaard diagram
 (`TauCeti.HeegaardRegionSystem.reverseBeta`) changes neither the generators
@@ -18,13 +18,16 @@ Reversing the orientations of all the `β`-curves of a pointed Heegaard diagram
 (`TauCeti.HeegaardRegionSystem.maslovIndex_reverseBeta`), nor the basepoints. So the domains
 counted by the hat differential of
 `TauCeti.LowDimTopology.Heegaard.HatDifferential` between two generators, and with them the
-coefficients of the hat differential, are the same in the two diagrams.
+coefficients of the hat differential, are the same in the two diagrams. The same holds when the
+orientations of any set of `α`-curves are reversed (`TauCeti.HeegaardRegionSystem.reverseAlpha`).
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.hatDomains_reverseBeta`: the domains counted by the hat
+* `TauCeti.HeegaardRegionSystem.hatDomains_reverseBeta` and
+  `TauCeti.HeegaardRegionSystem.hatDomains_reverseAlpha`: the domains counted by the hat
   differential are unchanged.
-* `TauCeti.HeegaardRegionSystem.hatCoefficient_reverseBeta`: so are the coefficients of the hat
+* `TauCeti.HeegaardRegionSystem.hatCoefficient_reverseBeta` and
+  `TauCeti.HeegaardRegionSystem.hatCoefficient_reverseAlpha`: so are the coefficients of the hat
   differential.
 
 ## References
@@ -65,6 +68,24 @@ theorem hatCoefficient_reverseBeta (χ : Region → ℤ) (x y : H.Generator) :
     H.reverseBeta.hatCoefficient χ (H.reverseBetaGeneratorEquiv x)
       (H.reverseBetaGeneratorEquiv y) = H.hatCoefficient χ x y := by
   rw [hatCoefficient_def, hatCoefficient_def, hatDomains_reverseBeta]
+
+/-- **The hat domains of a diagram with some `α`-curves reversed.** The domains counted by the hat
+differential between two generators are the same in the two diagrams. -/
+@[simp]
+theorem hatDomains_reverseAlpha (s : Finset (Fin n)) (χ : Region → ℤ) (x y : H.Generator) :
+    (H.reverseAlpha s).hatDomains χ (H.reverseAlphaGeneratorEquiv s x)
+      (H.reverseAlphaGeneratorEquiv s y) = H.hatDomains χ x y := by
+  ext D
+  simp only [mem_hatDomains_iff, isDomainBetween_reverseAlpha, maslovIndex_reverseAlpha,
+    reverseAlpha_basepoint]
+
+/-- **The hat differential of a diagram with some `α`-curves reversed.** Its coefficient between
+two generators is the coefficient of the original diagram. -/
+@[simp]
+theorem hatCoefficient_reverseAlpha (s : Finset (Fin n)) (χ : Region → ℤ) (x y : H.Generator) :
+    (H.reverseAlpha s).hatCoefficient χ (H.reverseAlphaGeneratorEquiv s x)
+      (H.reverseAlphaGeneratorEquiv s y) = H.hatCoefficient χ x y := by
+  rw [hatCoefficient_def, hatCoefficient_def, hatDomains_reverseAlpha]
 
 end HeegaardRegionSystem
 
