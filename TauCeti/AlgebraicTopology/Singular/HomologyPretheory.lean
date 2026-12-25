@@ -268,12 +268,13 @@ theorem singularHomologySplittingOfSection_s (n : ℕ)
       ((AlgebraicTopology.singularHomologyFunctor A n).obj R).obj P.fst)
     (hs : s ≫ P.singularHomologyToRelative R n = 𝟙 _)
     [Epi (P.singularHomologyToRelative R (n + 1))] :
-    (P.singularHomologySplittingOfSection n s hs).s = s :=
-  -- `ShortComplex.Splitting.ofIso` conjugates the section by the components of the isomorphism.
-  have := epi_hFstToHₚ (R := R) P (n + 1)
-  (congrArg (_ ≫ ·) ((Category.comp_id _).trans
-    (HomologyPretheory.pairSplittingOfSection_s _ _ _ _ _))).trans
-    ((singularHomologyPretheoryHₚIso R P n).inv_hom_id_assoc s)
+    (P.singularHomologySplittingOfSection n s hs).s = s := by
+  rw [singularHomologySplittingOfSection, ShortComplex.Splitting.ofIso_s,
+    singularHomologyPretheoryPairShortComplexIso_inv_τ₃,
+    singularHomologyPretheoryPairShortComplexIso_hom_τ₂, pairSplittingOfSection_s]
+  -- The groups of the pretheory are those of singular homology only by unfolding the pretheory, so
+  -- the identity laws are applied as terms.
+  exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans (Iso.inv_hom_id_assoc _ s)
 
 variable (R) {P} (r : P.fst ⟶ P.snd) (hr : P.map ≫ r = 𝟙 P.snd)
 
@@ -289,18 +290,25 @@ def singularHomologySplittingOfRetraction (n : ℕ) :
 @[simp]
 theorem singularHomologySplittingOfRetraction_r (n : ℕ) :
     (singularHomologySplittingOfRetraction R r hr n).r =
-      ((AlgebraicTopology.singularHomologyFunctor A n).obj R).map r :=
-  -- `ShortComplex.Splitting.ofIso` conjugates the retraction by the components of the isomorphism.
-  (Category.id_comp _).trans ((Category.comp_id _).trans
-    ((singularHomologyPretheory.{w} R).pairSplittingOfRetraction_r r hr n))
+      ((AlgebraicTopology.singularHomologyFunctor A n).obj R).map r := by
+  rw [singularHomologySplittingOfRetraction, ShortComplex.Splitting.ofIso_r,
+    singularHomologyPretheoryPairShortComplexIso_inv_τ₂,
+    singularHomologyPretheoryPairShortComplexIso_hom_τ₁, pairSplittingOfRetraction_r]
+  -- The groups of the pretheory are those of singular homology only by unfolding the pretheory, so
+  -- the identity laws are applied as terms.
+  exact (Category.id_comp _).trans (Category.comp_id _)
 
 /-- The section given by a retraction is that of the pretheory of singular homology. -/
 theorem singularHomologySplittingOfRetraction_s (n : ℕ) :
     (singularHomologySplittingOfRetraction R r hr n).s =
       (singularHomologyPretheoryHₚIso R P n).inv ≫
-        ((singularHomologyPretheory.{w} R).pairSplittingOfRetraction r hr n).s :=
-  -- `ShortComplex.Splitting.ofIso` conjugates the section by the components of the isomorphism.
-  congrArg (_ ≫ ·) (Category.comp_id _)
+        ((singularHomologyPretheory.{w} R).pairSplittingOfRetraction r hr n).s := by
+  rw [singularHomologySplittingOfRetraction, ShortComplex.Splitting.ofIso_s,
+    singularHomologyPretheoryPairShortComplexIso_inv_τ₃,
+    singularHomologyPretheoryPairShortComplexIso_hom_τ₂]
+  -- The groups of the pretheory are those of singular homology only by unfolding the pretheory, so
+  -- the identity laws are applied as terms.
+  exact congrArg (_ ≫ ·) (Category.comp_id _)
 
 /-- The sections `Hₙ(X, A) ⟶ Hₙ(X)` given by retractions are natural in maps of pairs that commute
 with the retractions. -/

@@ -821,6 +821,36 @@ theorem isIso_singularHomologyMap_of_bijective_toSSet {P Q : TopPair.{w}} (f : P
     (fun n ↦ (Equiv.ofBijective _ (hf (.op (.mk n)))).subtypeEquiv fun σ ↦ (hmem _ σ).not)
     (fun _ _ ↦ rfl) n
 
+/-- The map `Hₙ(X) ⟶ Hₙ(X, A)` from the singular homology of the ambient space of a pair to the
+relative singular homology. It is `TopPair.singularHomologyπ`, with its source written as a value of
+the singular homology functor instead of as the homology of the singular simplicial set. -/
+def singularHomologyToRelative (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj P.fst ⟶ P.singularHomology R n :=
+  P.singularHomologyπ R n
+
+theorem singularHomologyToRelative_eq_singularHomologyπ (n : ℕ) :
+    P.singularHomologyToRelative R n = P.singularHomologyπ R n :=
+  rfl
+
+/-- The map `Hₙ(X) ⟶ Hₙ(X, A)` is natural in maps of pairs. -/
+@[reassoc]
+theorem singularHomologyFunctor_map_comp_singularHomologyToRelative {P P' : TopPair.{w}}
+    (f : P ⟶ P') (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (Hom.fst f) ≫
+        P'.singularHomologyToRelative R n =
+      P.singularHomologyToRelative R n ≫ TopPair.singularHomologyMap f R n :=
+  singularHomologyπ_naturality f R n
+
+@[reassoc (attr := simp)]
+theorem singularHomologyFunctor_map_map_comp_singularHomologyToRelative (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map P.map ≫
+      P.singularHomologyToRelative R n = 0 :=
+  P.homologyMap_comp_singularHomologyπ R n
+
+/-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair. -/
+abbrev singularHomologyShortComplex (n : ℕ) : ShortComplex C :=
+  .mk _ _ (P.singularHomologyFunctor_map_map_comp_singularHomologyToRelative R n)
+
 end Homology
 
 section LongExactSequence
@@ -860,36 +890,6 @@ lemma singularHomology_exact_space (n : ℕ) :
 lemma singularHomology_exact_relative (n m : ℕ) (h : m + 1 = n := by lia) :
     (ShortComplex.mk _ _ (P.singularHomologyπ_comp_singularHomologyδ R n m h)).Exact :=
   (toSSetPair.obj P).homology_exact₃ R n m h
-
-/-- The map `Hₙ(X) ⟶ Hₙ(X, A)` from the singular homology of the ambient space of a pair to the
-relative singular homology. It is `TopPair.singularHomologyπ`, with its source written as a value of
-the singular homology functor instead of as the homology of the singular simplicial set. -/
-def singularHomologyToRelative (n : ℕ) :
-    ((AlgebraicTopology.singularHomologyFunctor A n).obj R).obj P.fst ⟶ P.singularHomology R n :=
-  P.singularHomologyπ R n
-
-theorem singularHomologyToRelative_eq_singularHomologyπ (n : ℕ) :
-    P.singularHomologyToRelative R n = P.singularHomologyπ R n :=
-  rfl
-
-/-- The map `Hₙ(X) ⟶ Hₙ(X, A)` is natural in maps of pairs. -/
-@[reassoc]
-theorem singularHomologyFunctor_map_comp_singularHomologyToRelative {P P' : TopPair.{w}}
-    (f : P ⟶ P') (n : ℕ) :
-    ((AlgebraicTopology.singularHomologyFunctor A n).obj R).map (Hom.fst f) ≫
-        P'.singularHomologyToRelative R n =
-      P.singularHomologyToRelative R n ≫ TopPair.singularHomologyMap f R n :=
-  singularHomologyπ_naturality f R n
-
-@[reassoc (attr := simp)]
-theorem singularHomologyFunctor_map_map_comp_singularHomologyToRelative (n : ℕ) :
-    ((AlgebraicTopology.singularHomologyFunctor A n).obj R).map P.map ≫
-      P.singularHomologyToRelative R n = 0 :=
-  P.homologyMap_comp_singularHomologyπ R n
-
-/-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair. -/
-abbrev singularHomologyShortComplex (n : ℕ) : ShortComplex A :=
-  .mk _ _ (P.singularHomologyFunctor_map_map_comp_singularHomologyToRelative R n)
 
 /-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair is exact. -/
 theorem singularHomologyShortComplex_exact (n : ℕ) :

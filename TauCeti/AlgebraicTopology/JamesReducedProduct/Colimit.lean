@@ -102,15 +102,11 @@ section Homology
 
 variable (N : NeighborhoodDeformation ({x₀} : Set X))
 
-/-- The endpoint of a neighbourhood deformation of the basepoint fixes the basepoint. -/
-private theorem endpoint_basepoint : N.endpoint x₀ = x₀ :=
-  ContinuousMap.HomotopicRel.snd_apply_eq ⟨N.homotopyRel⟩ (ContinuousMap.id_apply x₀)
-
 /-- Every word has a neighbourhood that the endpoint of a neighbourhood deformation of the
 basepoint, applied to every letter, sends into a single stage: the words with at most as many
 letters away from the basepoint. -/
 private theorem iUnion_interior_preimage_filtration :
-    ⋃ r, interior (map N.endpoint (endpoint_basepoint N) ⁻¹' filtration X x₀ r) = univ := by
+    ⋃ r, interior (map N.endpoint N.endpoint_self ⁻¹' filtration X x₀ r) = univ := by
   classical
   let U : Set X := interior (N.endpoint ⁻¹' {x₀})
   have hx₀ : x₀ ∈ U := subset_interior_iff_mem_nhdsSet.2 N.preimage_endpoint_mem_nhdsSet rfl
@@ -140,7 +136,7 @@ include N in
 /-- A compact set of words is deformed into a single stage. -/
 private theorem exists_mapsTo_filtration {K : Set (JamesReducedProduct X x₀)} (hK : IsCompact K)
     (r : ℕ) :
-    ∃ s, r ≤ s ∧ MapsTo (map N.endpoint (endpoint_basepoint N)) K (filtration X x₀ s) := by
+    ∃ s, r ≤ s ∧ MapsTo (map N.endpoint N.endpoint_self) K (filtration X x₀ s) := by
   obtain ⟨s, hs⟩ := hK.elim_directed_cover _ (fun _ ↦ isOpen_interior)
     ((subset_univ K).trans (iUnion_interior_preimage_filtration N).superset)
     (Monotone.directed_le fun _ _ h ↦ interior_mono (preimage_mono (filtration_monotone h)))
@@ -160,7 +156,7 @@ def isColimitSingularHomologyFiltration (hx₀ : Nonempty (NeighborhoodDeformati
   · obtain ⟨N⟩ := hx₀
     obtain ⟨s, -, hs⟩ := exists_mapsTo_filtration N hK 0
     refine ⟨s, ⟨hs.restrict, (map _ _).continuous_toFun.restrict hs⟩, ?_⟩
-    have h : (map N.endpoint (endpoint_basepoint N)).toContinuousMap.Homotopic (.id _) := by
+    have h : (map N.endpoint N.endpoint_self).toContinuousMap.Homotopic (.id _) := by
       have h := (mapHomotopy (ContinuousMap.id_apply x₀) N.homotopyRel).toHomotopy.symm
       rw [map_id] at h
       -- The continuous map underlying the identity homomorphism is the identity by definition.
@@ -170,13 +166,13 @@ def isColimitSingularHomologyFiltration (hx₀ : Nonempty (NeighborhoodDeformati
     obtain ⟨s, hrs, hs⟩ := exists_mapsTo_filtration N hL r
     let e : C(L, filtration X x₀ s) := ⟨hs.restrict, (map _ _).continuous_toFun.restrict hs⟩
     refine ⟨s, homOfLE hrs, e, ?_⟩
-    have h : (filtrationMap N.endpoint (endpoint_basepoint N) s).Homotopic (.id _) := by
+    have h : (filtrationMap N.endpoint N.endpoint_self s).Homotopic (.id _) := by
       simpa only [filtrationMap_id] using ContinuousMap.Homotopic.symm
         ⟨(filtrationMapHomotopy (ContinuousMap.id_apply x₀) N.homotopyRel s).toHomotopy⟩
     let i : C(K, filtration X x₀ s) :=
       (ContinuousMap.inclusion (filtration_monotone hrs)).comp (ContinuousMap.subtypeVal K)
     -- On `K` the map `e` is the restriction of the endpoint to the stage `J_s X`.
-    have he : (filtrationMap N.endpoint (endpoint_basepoint N) s).comp i =
+    have he : (filtrationMap N.endpoint N.endpoint_self s).comp i =
         e.comp ⟨hKL.restrict, (ContinuousMap.subtypeVal _).continuous.restrict hKL⟩ :=
       ContinuousMap.ext fun w ↦ Subtype.ext (coe_filtrationMap N.endpoint _ s (i w))
     exact he ▸ h.comp (.refl i)

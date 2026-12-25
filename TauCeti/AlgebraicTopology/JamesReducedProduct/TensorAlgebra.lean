@@ -93,16 +93,17 @@ variable {X : Type u} {x₀ : X} [TopologicalSpace X] (k : Type u) [CommRing k]
 
 variable (X x₀) in
 /-- Multiplication of words by letters on homology, the map
-`H_*(J_r X; k) ⊗ H_*(X; k) ⟶ H_*(J_(r+1) X; k)` of graded modules: the cross product followed by
-the map `filtrationProdHomologyMap` induced by `(w, x) ↦ w * x`. -/
+`H_*(J_r X; k) ⊗ H_*(X; k) ⟶ H_*(J_(r+1) X; k)` of graded modules: the Künneth map, with the
+identification `k ⊗ k ≅ k` of the coefficients, followed by the map `filtrationProdHomologyMap`
+induced by `(w, x) ↦ w * x`. -/
 def homologyMulLetter (r : ℕ) :
     (gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of (filtration X x₀ r)) ⊗
         (gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of X) ⟶
       (gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of (filtration X x₀ (r + 1))) :=
-  fun n ↦ GradedObject.Monoidal.tensorObjDesc fun p q hpq ↦
-    ModuleCat.ofHom (TensorProduct.lift (TopCat.singularHomologyCrossBilinear k
-      (TopCat.of (filtration X x₀ r)) (TopCat.of X) p q n hpq)) ≫
-        filtrationProdHomologyMap X x₀ (ModuleCat.of k k) r n
+  fun n ↦ TopCat.singularHomologyKunneth (TopCat.of (filtration X x₀ r)) (TopCat.of X)
+      (𝟙_ (ModuleCat.{u} k)) (𝟙_ _) n ≫
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).map (λ_ (𝟙_ _)).hom).app _ ≫
+      filtrationProdHomologyMap X x₀ (𝟙_ (ModuleCat.{u} k)) r n
 
 /-- On classes `a` and `b` of degrees `p` and `q`, multiplication by letters is the image of the
 cross product `a × b` under `(w, x) ↦ w * x`. -/
@@ -116,9 +117,12 @@ theorem ι_homologyMulLetter_tmul (r p q n : ℕ) (hpq : p + q = n)
         (a ⊗ₜ b) =
       filtrationProdHomologyMap X x₀ (ModuleCat.of k k) r n
         (TopCat.singularHomologyCrossBilinear k _ _ p q n hpq a b) := by
-  rw [homologyMulLetter, GradedObject.Monoidal.ι_tensorObjDesc]
-  -- What remains is the value of `TensorProduct.lift` on a pure tensor.
-  rfl
+  have h := ConcreteCategory.congr_hom (TopCat.ι_singularHomologyKunneth_assoc
+    (TopCat.of (filtration X x₀ r)) (TopCat.of X) (𝟙_ (ModuleCat.{u} k)) (𝟙_ _) n p q hpq
+    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).map (λ_ (𝟙_ _)).hom).app _ ≫
+      filtrationProdHomologyMap X x₀ (𝟙_ (ModuleCat.{u} k)) r n)) (a ⊗ₜ b)
+  rw [TopCat.singularHomologyCrossBilinear_apply]
+  exact h
 
 /-- On relative homology, multiplication by letters is the product `filtrationHomologyMul` of the
 homology of the pairs `(J_(r+1) X, J_r X)` and `(X, x₀)`. -/
@@ -143,12 +147,14 @@ theorem homologyMulLetter_comp_singularHomologyToRelative (h : IsClosed ({x₀} 
   have h₃ := ConcreteCategory.congr_hom
     (filtrationProdHomologyMap_comp_singularHomologyToRelative (ModuleCat.of k k) h hx₀ r n)
     (TopCat.singularHomologyCrossBilinear k _ _ p q n hpq a b)
-  refine h₁.trans (h₃.trans (h₂.symm.trans ?_))
-  have h₄ := GradedObject.Monoidal.ι_tensorHom_assoc
+  have h₄ := ConcreteCategory.congr_hom (GradedObject.Monoidal.ι_tensorHom_assoc
     (fun p ↦ (filtrationPair X x₀ r).singularHomologyToRelative (ModuleCat.of k k) p)
     (fun q ↦ (TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomologyToRelative
-      (ModuleCat.of k k) q) p q n hpq (filtrationHomologyMul h hx₀ k r n)
-  exact (ConcreteCategory.congr_hom h₄ (a ⊗ₜ b)).symm
+      (ModuleCat.of k k) q) p q n hpq (filtrationHomologyMul h hx₀ k r n)) (a ⊗ₜ b)
+  rw [ConcreteCategory.comp_apply (_ ⊗ₘ _), ModuleCat.MonoidalCategory.tensorHom_tmul] at h₄
+  -- The two sides of the goal are those of `h₁` and `h₄`: composites of graded maps are formed
+  -- degreewise, and their monoidal product is `GradedObject.Monoidal.tensorHom`, by definition.
+  exact h₁.trans (h₃.trans (h₂.symm.trans h₄.symm))
 
 variable (X x₀) in
 /-- The map `H_*(X, x₀; k)^{⊗ r} ⟶ H_*(J_r X; k)` that multiplies `r` letters. For `r = 0` it is
@@ -199,35 +205,13 @@ theorem homologyMulLetter_naturality (r : ℕ) :
         (gradedSingularHomology (ModuleCat.of k k)).map
           (TopCat.ofHom (filtrationMap f hf (r + 1))) := by
   funext n
-  refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q hpq ↦ ?_
-  refine ModuleCat.hom_ext (TensorProduct.ext' fun a b ↦ ?_)
-  have h₁ := ConcreteCategory.congr_hom (GradedObject.Monoidal.ι_tensorHom_assoc
-    ((gradedSingularHomology (ModuleCat.of k k)).map (TopCat.ofHom (filtrationMap f hf r)))
-    ((gradedSingularHomology (ModuleCat.of k k)).map (TopCat.ofHom f)) p q n hpq
-      (homologyMulLetter Y y₀ k r n)) (a ⊗ₜ b)
-  refine h₁.trans ?_
-  have h₂ := ι_homologyMulLetter_tmul (X := Y) (x₀ := y₀) k r p q n hpq
-    (ContinuousMap.singularHomologyMap k p (filtrationMap f hf r) a)
-    (ContinuousMap.singularHomologyMap k q f b)
-  have h₃ := TopCat.singularHomologyCrossBilinear_naturality k
-    (TopCat.ofHom (filtrationMap f hf r)) (TopCat.ofHom f) p q n hpq a b
-  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
-    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h₂
-  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
-    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
-    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h₃
-  -- What remains unfolds the definitions of the tensor product of linear maps on pure tensors and
-  -- of the monoidal product of `TopCat`, whose morphisms `f ⊗ₘ g` are the maps `f.prodMap g`.
-  refine h₂.trans ?_
-  refine (congrArg _ h₃.symm).trans ?_
-  have h₄ := ConcreteCategory.congr_hom
-    (filtrationProdHomologyMap_naturality (ModuleCat.of k k) f hf r n)
-    (TopCat.singularHomologyCrossBilinear k _ _ p q n hpq a b)
-  -- Elaborated against the goal instead, this equation would unfold the homology modules.
-  have h₅ := congrArg (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj
-    (ModuleCat.of k k)).map (TopCat.ofHom (filtrationMap f hf (r + 1))))
-      (ι_homologyMulLetter_tmul (X := X) (x₀ := x₀) k r p q n hpq a b).symm
-  exact h₄.trans h₅
+  -- In degree `n` the monoidal product of morphisms of graded modules is
+  -- `GradedObject.Monoidal.tensorHom` by definition, and the coefficients `k` are the unit.
+  refine (TopCat.singularHomologyKunneth_naturality_assoc (TopCat.ofHom (filtrationMap f hf r))
+    (TopCat.ofHom f) (𝟙_ (ModuleCat.{u} k)) (𝟙_ _) n _).trans (Eq.trans ?_
+      ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))).symm)
+  refine congrArg (_ ≫ ·) ((NatTrans.naturality_assoc _ _ _).trans (congrArg (_ ≫ ·) ?_))
+  exact filtrationProdHomologyMap_naturality (𝟙_ (ModuleCat.{u} k)) f hf r n
 
 end Naturality
 
@@ -242,9 +226,11 @@ theorem homologyMulLetter_one_tmul (n : ℕ)
         (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of (filtration X x₀ 0))
           ⟨1, one_mem_filtration 0⟩ 1 ⊗ₜ b) =
       letterHomologyMap X x₀ (ModuleCat.of k k) n b := by
-  refine (ι_homologyMulLetter_tmul k 0 0 n n (zero_add n) _ b).trans ?_
-  refine (congrArg _ ((TopCat.singularHomologyCrossBilinear_singularHomology₀Section_left
-    k n _ 1 b).trans (one_smul k _))).trans ?_
+  have h := TopCat.singularHomologyCrossBilinear_singularHomology₀Section_left k n
+    (⟨1, one_mem_filtration 0⟩ : filtration X x₀ 0) 1 b
+  rw [one_smul, ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h
+  refine (ι_homologyMulLetter_tmul k 0 0 n n (zero_add n) _ b).trans ((congrArg _ h).trans ?_)
+  -- By definition `x ↦ (1, x)` is the map to the product of `TopCat` with components `1` and `𝟙`.
   exact ConcreteCategory.congr_hom
     (map_lift_one_comp_filtrationProdHomologyMap (ModuleCat.of k k) n) b
 

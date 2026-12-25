@@ -251,7 +251,7 @@ variable [CategoryWithHomology C]
 /-- **Refining a space to a generated topology does not change its homology**: the identity
 `k(X) ⟶ X` from the refinement of `X` by a family generating every standard simplex induces
 isomorphisms on singular homology. This applies in particular to compact generation. -/
-theorem isIso_singularHomologyFunctor_map_generatedByCounit (X : TopCat.{u}) (n : ℕ) :
+instance isIso_singularHomologyFunctor_map_generatedByCounit (X : TopCat.{u}) (n : ℕ) :
     IsIso (((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
       (TopCat.ofHom (WithGeneratedByTopology.counit G X))) := by
   rw [← GeneratedByTopCat.adjCounit_app_hom]
@@ -266,7 +266,6 @@ def singularHomologyGeneratedByIso (X : TopCat.{u}) (n : ℕ) :
     ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj
         (TopCat.of (WithGeneratedByTopology G X)) ≅
       ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj X :=
-  have := isIso_singularHomologyFunctor_map_generatedByCounit G R X n
   asIso (((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
     (TopCat.ofHom (WithGeneratedByTopology.counit G X)))
 
@@ -427,8 +426,7 @@ theorem singularHomologyMap_comp_singularHomologyGeneratedByIso_inv {Z X : TopCa
 /-- The map on homology induced by a map `φ : k(X) ⟶ Y` out of a refinement is compatible with the
 map it induces on relative homology, when `φ` carries the refinement of `B ⊆ X` into `D ⊆ Y`. -/
 @[reassoc]
-theorem singularHomologyMapOfGeneratedBy_comp_singularHomologyToRelative {A : Type w}
-    [Category.{w'} A] [Limits.HasCoproducts.{u} A] [Abelian A] (R : A) {X Y : TopCat.{u}}
+theorem singularHomologyMapOfGeneratedBy_comp_singularHomologyToRelative {X Y : TopCat.{u}}
     (φ : TopCat.of (WithGeneratedByTopology G X) ⟶ Y) {B : Set X} {D : Set Y}
     (hφ : Set.MapsTo φ (WithGeneratedByTopology.counit G X ⁻¹' B) D) (n : ℕ) :
     TauCeti.singularHomologyMapOfGeneratedBy G R φ n ≫
