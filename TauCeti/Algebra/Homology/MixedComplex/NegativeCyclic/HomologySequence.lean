@@ -45,6 +45,10 @@ surjective onto `HC⁻_{n - 2}(M)` when `HH_{n - 2}(M)` vanishes, and an isomorp
 * `TauCeti.MixedComplex.negativeCyclicHomologyU`: the map `u : HC⁻_n(M) ⟶ HC⁻_{n - 2}(M)`.
 * `TauCeti.MixedComplex.negativeCyclicHomologyB`: the connecting map
   `HH_{n - 1}(M) ⟶ HC⁻_n(M)`.
+* `TauCeti.MixedComplex.fromNegativeCyclicNatTrans`: the projection onto the `u ^ 0`-coefficient,
+  as a natural transformation `CC⁻ ⟶ (-, b)`.
+* `TauCeti.MixedComplex.toNegativeCyclicOfBEqZero`: for `B = 0`, the inclusion of `(M, b)` in
+  `CC⁻(M)`, which splits the projection onto the `u ^ 0`-coefficient.
 
 ## Main results
 
@@ -263,12 +267,56 @@ lemma fromNegativeCyclic_naturality (f : M ⟶ N) :
   simp [fromNegativeCyclic_f, negativeCyclicMap_f_π_assoc,
     HomologicalComplex.XIsoOfEq_hom_naturality]
 
+variable (C) in
+/-- The projection onto the `u ^ 0`-coefficient as a natural transformation from `CC⁻` to the
+forgetful functor. -/
+noncomputable def fromNegativeCyclicNatTrans : negativeCyclicFunctor C ⟶ forget C where
+  app M := M.fromNegativeCyclic
+  naturality _ _ f := fromNegativeCyclic_naturality f
+
+variable (M) in
+@[simp]
+lemma fromNegativeCyclicNatTrans_app :
+    (fromNegativeCyclicNatTrans C).app M = M.fromNegativeCyclic := (rfl)
+
+variable (M) in
+/-- For a mixed complex with `B = 0`, the inclusion of `(M, b)` in `CC⁻(M)` as the
+`u ^ 0`-coefficients. In general the inclusions `negativeCyclicιZero` do not form a chain map. -/
+noncomputable def toNegativeCyclicOfBEqZero (hB : ∀ i j, M.B i j = 0) :
+    M.complex ⟶ M.negativeCyclic where
+  f n := M.negativeCyclicιZero n
+  comm' n m _ := by
+    refine M.negativeCyclic_hom_ext fun i ↦ ?_
+    rcases i with _ | _ | i <;> simp [hB]
+
+variable (M) in
+@[simp]
+lemma toNegativeCyclicOfBEqZero_f (hB : ∀ i j, M.B i j = 0) (n : ℤ) :
+    (M.toNegativeCyclicOfBEqZero hB).f n = M.negativeCyclicιZero n := (rfl)
+
+variable (M) in
+/-- If `B = 0`, the projection of `CC⁻(M)` onto the `u ^ 0`-coefficient is split by the inclusion of
+the `u ^ 0`-coefficients. -/
+@[reassoc (attr := simp)]
+lemma toNegativeCyclicOfBEqZero_fromNegativeCyclic (hB : ∀ i j, M.B i j = 0) :
+    M.toNegativeCyclicOfBEqZero hB ≫ M.fromNegativeCyclic = 𝟙 M.complex := by
+  ext n : 1
+  exact M.negativeCyclicιZero_fromNegativeCyclic_f n
+
 end Preadditive
 
 section Homology
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [CategoryWithHomology C]
   [HasProductsOfShape ℕ C] (M : MixedComplex C)
+
+/-- The transformation `HC⁻_n ⟶ HH_n` induced by `fromNegativeCyclicNatTrans` is, at a mixed
+complex `M`, the map induced by the projection of `CC⁻(M)` onto the `u ^ 0`-coefficient. -/
+lemma whiskerRight_fromNegativeCyclicNatTrans_homologyFunctor_app (n : ℤ) :
+    (Functor.whiskerRight (fromNegativeCyclicNatTrans C)
+      (HomologicalComplex.homologyFunctor C _ n)).app M =
+        HomologicalComplex.homologyMap M.fromNegativeCyclic n :=
+  congrArg (HomologicalComplex.homologyMap · n) (fromNegativeCyclicNatTrans_app M)
 
 /-- The map `u : HC⁻_n(M) ⟶ HC⁻_{n - 2}(M)` induced by multiplication by `u`, through the
 identification of `HC⁻_n(M)` with the homology of `CC⁻(M)[-2]` in degree `n - 2`. -/
