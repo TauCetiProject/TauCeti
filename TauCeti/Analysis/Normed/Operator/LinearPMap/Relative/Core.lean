@@ -19,8 +19,8 @@ and `B` has a bundled relative bound with respect to `A.domRestrict D`, the boun
 on the entire original domain
 of `A`, which is then contained in `B.domain`
 (`LinearPMap.isRelativelyBounded_of_graph_subset_closure`). The constants may have either
-sign; only ring modules over seminormed groups are required, without continuous scalar
-multiplication, completeness of the source or first target, or closedness of `A`.
+sign; only seminormed additive groups that are modules over a ring are required, without
+continuous scalar multiplication, completeness of the source or first target, or closedness of `A`.
 `LinearPMap.HasCore.isRelativelyBounded_of_domRestrict` gives the corresponding core statement.
 
 Suppose that `T` is closed and relatively bounded with respect to `A`, a core
@@ -47,7 +47,7 @@ of `A + V`.
 ## Main results
 
 * `LinearPMap.isRelativelyBounded_of_graph_subset_closure`: extend a bound from a graph-dense
-  restriction to the original domain.
+  partial map to the original domain.
 * `LinearPMap.HasCore.isRelativelyBounded_of_domRestrict`: extend a bound from a core.
 * `LinearPMap.HasCore.transfer_of_isRelativelyBounded`: transfer a core through a graph bound.
 * `LinearPMap.HasCore.add_of_isRelativelyBounded`: cores of `A` are cores of a closed `A + V`.
@@ -67,23 +67,21 @@ variable {R E F : Type*} [Ring R]
   [SeminormedAddCommGroup F] [Module R F]
   {A : E →ₗ.[R] F} {a b : ℝ}
 
-/-- A relative bound on a graph-dense restriction extends to the entire original domain
+/-- A relative bound on a graph-dense partial map extends to the entire original domain
 when the second graph is closed and its target is complete. Constants may have either sign. -/
 theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
     {G : Type*} [SeminormedAddCommGroup G] [Module R G] [CompleteSpace G]
-    {B : E →ₗ.[R] G} {D : Submodule R E}
-    (hD : (A.graph : Set (E × F)) ⊆
-      _root_.closure ((A.domRestrict D).graph : Set (E × F)))
+    {B : E →ₗ.[R] G} {T : E →ₗ.[R] F}
+    (hT : (A.graph : Set (E × F)) ⊆ _root_.closure (T.graph : Set (E × F)))
     (hB : _root_.IsClosed (B.graph : Set (E × G)))
-    (hbound : B.IsRelativelyBounded (A.domRestrict D) a b) :
+    (hbound : B.IsRelativelyBounded T a b) :
     B.IsRelativelyBounded A a b := by
   have hadmit (x : A.domain) : ∃ hx : (x : E) ∈ B.domain,
       ‖B ⟨x, hx⟩‖ ≤ a * ‖(x : E)‖ + b * ‖A x‖ := by
-    let T := A.domRestrict D
     let M := Filter.comap (fun s : T.domain ↦ ((s : E), T s)) (𝓝 ((x : E), A x))
     have : NeBot M := by
       apply comap_neBot_iff_frequently.2
-      exact (mem_closure_iff_frequently.1 (hD (A.mem_graph x))).mono
+      exact (mem_closure_iff_frequently.1 (hT (A.mem_graph x))).mono
         fun p hp ↦ T.mem_graph_iff'.1 hp
     have hlim : Tendsto
         (fun s : T.domain ↦ ((s : E), T s)) M (𝓝 ((x : E), A x)) := tendsto_comap
@@ -120,6 +118,7 @@ theorem HasCore.isRelativelyBounded_of_domRestrict
     (hB : B.IsClosed) (hbound : B.IsRelativelyBounded (A.domRestrict D) a b) :
     B.IsRelativelyBounded A a b :=
   A.isRelativelyBounded_of_graph_subset_closure
+    (T := A.domRestrict D)
     (hD.graph_subset_of_isClosed isClosed_closure subset_closure) hB
     hbound
 
