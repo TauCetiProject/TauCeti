@@ -21,7 +21,9 @@ being a neighborhood of each of its points.
 For such rings this is the openness input of the trivial-valuation proof of Wedhorn's Proposition
 7.51 (see `TauCeti.AlgebraicGeometry.AdicSpace.Spa.Points`), stated here beside the completeness
 input `IsTopologicallyNilpotent.isUnit_one_sub` it consumes, since neither mentions a valuation
-spectrum. They do not apply to a nonzero Tate ring, which has no open maximal ideal.
+spectrum. The two results on maximal ideals in this file do not apply to a nonzero Tate ring, which
+has no open maximal ideal; the geometric series `IsTopologicallyNilpotent.isUnit_one_sub` itself
+does apply to a complete Hausdorff Tate ring.
 
 ## Main results
 

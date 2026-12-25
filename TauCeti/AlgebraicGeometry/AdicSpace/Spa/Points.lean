@@ -18,10 +18,13 @@ and sub-unit on every subring because the trivial valuation never exceeds `1`.
 For complete Hausdorff linearly topologized rings whose topologically nilpotent locus is open,
 every maximal ideal is open, by `Ideal.isOpen_of_isMaximal_of_isOpen_isTopologicallyNilpotent`
 (`TauCeti.Topology.Algebra.Nonarchimedean.MaximalIdeals`). A nonzero Tate ring, complete or not, has
-no open maximal ideal (`TauCeti.Huber.IsTateRing.not_isOpen_of_isMaximal`). For Huber pairs the
-results on maximal ideals, namely Proposition 7.51, Proposition 7.52(2) and Corollary 7.53, are in
-`TauCeti/AlgebraicGeometry/AdicSpace/Spa/Support.lean` and assume only that maximal ideals are
-closed.
+no open maximal ideal (`TauCeti.Huber.IsTateRing.not_isOpen_of_isMaximal`). For Huber pairs,
+`TauCeti/AlgebraicGeometry/AdicSpace/Spa/Support.lean` has Propositions 7.51 and 7.52(2) over a
+henselian pair, and the pointwise criteria for generating the unit ideal and for being a unit
+assuming only that maximal ideals are closed. The covering equivalence of Corollary 7.53, which
+says that a finite set generates the unit ideal exactly when its standard rational family covers
+the spectrum, is in `TauCeti/AlgebraicGeometry/AdicSpace/Spa/RationalSubset/Cover.lean` and
+assumes that the pair is henselian.
 
 ## Main results
 

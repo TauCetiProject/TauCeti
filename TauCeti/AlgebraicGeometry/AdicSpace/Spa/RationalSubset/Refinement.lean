@@ -131,7 +131,8 @@ private theorem span_refinementProducts_eq_top [IsHuberRing A] [IsHenselian A] [
     (hT : ∀ i, Ideal.span (T i : Set A) = ⊤)
     (hcov : spa Aplus ⊆ ⋃ i, rationalSubset Aplus (T i) (s i)) :
     Ideal.span (refinementProducts T s : Set A) = ⊤ := by
-  refine (span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus).mpr fun v hv ↦ ?_
+  refine (span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus
+    hplus.le_powerBoundedSubring).mpr fun v hv ↦ ?_
   let _ := v.toValuativeRel
   obtain ⟨l, hl⟩ := Set.mem_iUnion.mp (hcov hv)
   -- in every other slot, an element of `T i` that `v` does not kill
