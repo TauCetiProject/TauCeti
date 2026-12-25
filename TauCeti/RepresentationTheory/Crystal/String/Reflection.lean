@@ -200,13 +200,13 @@ theorem wt_dotStringReflection (hx : c.ε i x ≠ 0) :
   rw [c.wt_of_f_eq_some (f_stringReflection_eq_some_dotStringReflection hx), wt_stringReflection]
 
 /-- The dot string reflection is defined as raising from `x` when `φᵢ(x) + 1 ≤ εᵢ(x)`. -/
-theorem eIter_eq_some_dotStringReflection (hx : c.ε i x ≠ 0) (h : c.φ i x + 1 ≤ c.ε i x) :
+theorem eIter_eq_some_dotStringReflection (h : c.φ i x + 1 ≤ c.ε i x) :
     c.eIter i (c.ε i x - (c.φ i x + 1)) x = some (c.dotStringReflection i x) := by
   have hr := c.eIter_eq_some_stringReflection i (x := x) (by omega)
   rw [show c.ε i x - c.φ i x = c.ε i x - (c.φ i x + 1) + 1 by omega, c.eIter_succ'] at hr
   obtain ⟨y, hy, he⟩ := Option.bind_eq_some_iff.mp hr
   rw [hy, ← Option.some_inj.mp ((c.e_eq_some_iff.mp he).symm.trans
-    (f_stringReflection_eq_some_dotStringReflection hx))]
+    (f_stringReflection_eq_some_dotStringReflection (by omega)))]
 
 /-- The dot string reflection is defined as lowering from `x` when `εᵢ(x) ≤ φᵢ(x) + 1`. -/
 theorem fIter_eq_some_dotStringReflection (hx : c.ε i x ≠ 0) (h : c.ε i x ≤ c.φ i x + 1) :
@@ -230,7 +230,8 @@ theorem dotStringReflection_dotStringReflection (x : B) :
   have hφ := φ_dotStringReflection_add_one hx
   have hy : c.ε i (c.dotStringReflection i x) ≠ 0 := by omega
   by_cases h : c.ε i x ≤ c.φ i x + 1
-  · have he := eIter_eq_some_dotStringReflection hy (by omega)
+  · have he := eIter_eq_some_dotStringReflection (c := c) (i := i)
+      (x := c.dotStringReflection i x) (by omega)
     rw [show c.ε i (c.dotStringReflection i x) - (c.φ i (c.dotStringReflection i x) + 1) =
       c.φ i x + 1 - c.ε i x by omega] at he
     exact Option.some_inj.mp
@@ -239,6 +240,6 @@ theorem dotStringReflection_dotStringReflection (x : B) :
     rw [show c.φ i (c.dotStringReflection i x) + 1 - c.ε i (c.dotStringReflection i x) =
       c.ε i x - (c.φ i x + 1) by omega] at hf
     exact Option.some_inj.mp (hf.symm.trans
-      (c.fIter_eq_some_iff.mpr (eIter_eq_some_dotStringReflection hx (by omega))))
+      (c.fIter_eq_some_iff.mpr (eIter_eq_some_dotStringReflection (by omega))))
 
 end TauCeti.NormalCrystal

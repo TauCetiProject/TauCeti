@@ -95,7 +95,7 @@ theorem IsStringIndex.dotStringReflection (hκ : c.IsStringIndex κ) (hx : κ x 
     (hε : c.ε i x ≠ 0) : κ (c.dotStringReflection i x) = some i := by
   by_cases h : c.ε i x ≤ c.φ i x + 1
   · exact hκ.eq_of_fIter_eq_some hx (fIter_eq_some_dotStringReflection hε h)
-  · refine hκ.eq_of_eIter_eq_some hx (eIter_eq_some_dotStringReflection hε (by omega)) ?_
+  · refine hκ.eq_of_eIter_eq_some hx (eIter_eq_some_dotStringReflection (by omega)) ?_
     rw [ε_dotStringReflection hε]
     omega
 
