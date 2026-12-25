@@ -9,11 +9,12 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
-import Mathlib.Algebra.Star.Pi
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
-import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.KernelExtension
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Determinant.OrthogonalComplement
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
+import TauCeti.LinearAlgebra.Matrix.OrthogonalComplement
+import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The orthogonal complement of a nonsingular frame
@@ -25,7 +26,10 @@ orthogonal complement of the column space of `P`, form a subspace of dimension `
 the form is again nonsingular
 (`Matrix.exists_injective_mulVec_and_mulVec_eq_zero_iff_and_det_ne_zero`): there is an
 injective `m × (m - k)` matrix `K` whose column space is this complement and whose Gram matrix
-`Kᴴ * G * K` has nonzero determinant.
+`Kᴴ * G * K` has nonzero determinant. The frame `P` completes to an invertible matrix `g`
+(`TauCeti.orbit_submatrix_one`), and `K` is the basis of the complement built from `g` in
+`TauCeti/LinearAlgebra/Matrix/OrthogonalComplement.lean`, whose Gram determinant is given by
+Jacobi's identity (`Matrix.det_transpose_map_mul_mul_eq_map_det_mul_det`).
 
 Through `K`, the representations of a Gram matrix `B` whose columns are orthogonal to `P` are
 the representations of `B` in the complement: multiplication by `K` is a bijection
@@ -66,50 +70,47 @@ theorem exists_injective_mulVec_and_mulVec_eq_zero_iff_and_det_ne_zero [Decidabl
     ∃ K : Matrix m c F,
       Function.Injective K.mulVec ∧ (∀ x, (Pᴴ * G) *ᵥ x = 0 ↔ x ∈ Set.range K.mulVec) ∧
         (Kᴴ * G * K).det ≠ 0 := by
-  set f := (Pᴴ * G).mulVecLin
   have hPdet : IsUnit (Pᴴ * G * P).det := (isUnit_iff_isUnit_det _).1 hP
-  have hu : (Pᴴ * G * P)⁻¹ * (Pᴴ * G * P) = 1 := nonsing_inv_mul _ hPdet
-  -- `x ↦ (Pᴴ * G) *ᵥ x` is onto, with the section `y ↦ P *ᵥ (Pᴴ * G * P)⁻¹ *ᵥ y`
-  have hrange : LinearMap.range f = ⊤ := LinearMap.range_eq_top.2 fun y ↦
-    ⟨P *ᵥ ((Pᴴ * G * P)⁻¹ *ᵥ y), by
-      rw [mulVecLin_apply, mulVec_mulVec, mulVec_mulVec, mul_nonsing_inv _ hPdet, one_mulVec]⟩
-  have hdim : Module.finrank F (LinearMap.ker f) = Fintype.card c := by
-    have h := LinearMap.finrank_range_add_finrank_ker f
-    rw [hrange, finrank_top, Module.finrank_fintype_fun_eq_card,
-      Module.finrank_fintype_fun_eq_card] at h
-    omega
-  -- a left-invertible matrix `y` whose column space is the kernel of `f`, reindexed along `c`
-  obtain ⟨y, l, hl, hy⟩ := (LinearMap.ker f).exists_matrix_mul_eq_one_range_mulVecLin_eq
-  let e : c ≃ Fin (Module.finrank F (LinearMap.ker f)) := Fintype.equivFinOfCardEq hdim.symm
-  let K : Matrix m c F := y.submatrix id e
-  have hK : K.mulVec = y.mulVec ∘ fun z ↦ z ∘ e.symm :=
-    funext fun z ↦ submatrix_mulVec_equiv y z id e
-  have hinj : Function.Injective K.mulVec := by
-    rw [hK]
-    exact (mulVec_injective_of_mul_eq_one hl).comp e.symm.surjective.injective_comp_right
-  have hsurj : Function.Surjective fun z : c → F ↦ z ∘ e.symm := fun w ↦ ⟨w ∘ e, by ext; simp⟩
-  have hmem (x : m → F) : (Pᴴ * G) *ᵥ x = 0 ↔ x ∈ Set.range K.mulVec := by
-    rw [hK, hsurj.range_comp]
-    exact (SetLike.ext_iff.1 hy x).symm.trans LinearMap.mem_range
-  refine ⟨K, hinj, hmem, fun hdet ↦ ?_⟩
-  obtain ⟨z, hz0, hz⟩ := exists_mulVec_eq_zero_iff.2 hdet
-  -- `K *ᵥ z` is orthogonal to the columns of `P` and of `K`, hence to every vector
-  have hPz : (Pᴴ * G) *ᵥ (K *ᵥ z) = 0 := (hmem _).2 ⟨z, rfl⟩
-  have hKz : (Kᴴ * G) *ᵥ (K *ᵥ z) = 0 := by rw [mulVec_mulVec, hz]
-  have horth (u : m → F) : star u ⬝ᵥ G *ᵥ (K *ᵥ z) = 0 := by
-    -- `u` is a combination of the columns of `P` and a vector of the kernel of `f`
-    obtain ⟨_, ⟨a, rfl⟩, w, ⟨-, hw⟩, rfl⟩ :=
-      Submodule.mem_sup.1 ((sup_inf_ker_eq_of_mul_eq_one hu le_top).ge (Submodule.mem_top (x := u)))
-    obtain ⟨z', rfl⟩ := (hmem w).1 hw
-    rw [mulVecLin_apply, star_add, add_dotProduct, ← star_dotProduct_conjTranspose_mul_mulVec P,
-      ← star_dotProduct_conjTranspose_mul_mulVec K, hPz, hKz, dotProduct_zero, dotProduct_zero,
-      add_zero]
-  have hGz : G *ᵥ (K *ᵥ z) = 0 := funext fun i ↦ by
-    simpa using horth (Pi.single i 1)
-  have hKz0 : K *ᵥ z = 0 := by
-    by_contra h
-    exact hG (exists_mulVec_eq_zero_iff.1 ⟨_, h, hGz⟩)
-  exact hz0 (hinj (hKz0.trans (mulVec_zero K).symm))
+  -- `(Pᴴ * G * P)⁻¹ * (Pᴴ * G)` is a left inverse of `P`, so `#k ≤ #m` and `m ≃ k ⊕ c`
+  have hl : (Pᴴ * G * P)⁻¹ * (Pᴴ * G) * P = 1 := by
+    rw [Matrix.mul_assoc]
+    exact nonsing_inv_mul _ hPdet
+  obtain ⟨e⟩ : Nonempty (k ⊕ c ≃ m) := ⟨Fintype.equivOfCardEq <| by
+    have := card_le_card_of_mul_eq_one hl
+    rw [Fintype.card_sum, hc]
+    omega⟩
+  -- `P` is the block of columns `e (k)` of an invertible matrix `g`
+  obtain ⟨g, hgu, rfl⟩ : ∃ g : Matrix m m F, IsUnit g ∧ g.submatrix id (e ∘ Sum.inl) = P := by
+    obtain ⟨g, hg⟩ :
+        P ∈ MulAction.orbit (GL m F) ((1 : Matrix m m F).submatrix id (e ∘ Sum.inl)) := by
+      rw [TauCeti.orbit_submatrix_one (e.injective.comp Sum.inl_injective)]
+      exact ⟨_, hl⟩
+    refine ⟨g, g.isUnit, ?_⟩
+    rw [← hg]
+    dsimp only
+    rw [GeneralLinearGroup.smul_def, ← @Equiv.coe_refl m, mul_submatrix_one]
+    rfl
+  -- `H` is the inverse of the Gram matrix `gᴴ * G * g`
+  have hgdet : IsUnit (gᴴ * G * g).det := by
+    have hg := ((isUnit_iff_isUnit_det g).1 hgu).ne_zero
+    rw [det_mul, det_mul, det_conjTranspose, isUnit_iff_ne_zero]
+    exact mul_ne_zero (mul_ne_zero (star_ne_zero.2 hg) hG) hg
+  set H := (gᴴ * G * g)⁻¹
+  have hH : H * ((g.map (starRingEnd F))ᵀ * G * g) = 1 := by
+    rw [transpose_map_starRingEnd]
+    exact nonsing_inv_mul _ hgdet
+  -- `K = g * H_{·, c}` is the basis of the complement of `P` from `Matrix.OrthogonalComplement`
+  refine ⟨g * H.submatrix id (e ∘ Sum.inr),
+    mulVec_injective_of_mul_eq_one (submatrix_mul_mul_submatrix_eq_one hH e),
+    fun x ↦ ⟨fun hx ↦ ?_, ?_⟩, ?_⟩
+  · exact ⟨_, (eq_mulVec_of_mulVec_eq_zero hH e (by rwa [transpose_map_starRingEnd])).symm⟩
+  · rintro ⟨z, rfl⟩
+    rw [mulVec_mulVec, ← transpose_map_starRingEnd, transpose_map_submatrix_mul_mul_eq_zero hH e,
+      zero_mulVec]
+  · -- Jacobi: `det (Kᴴ * G * K) = star (det H * det (Pᴴ * G * P))`
+    rw [← transpose_map_starRingEnd, det_transpose_map_mul_mul_eq_map_det_mul_det hH e,
+      transpose_map_starRingEnd, starRingEnd_apply, star_ne_zero]
+    exact mul_ne_zero (isUnit_nonsing_inv_det _ hgdet).ne_zero hPdet.ne_zero
 
 end Field
 
