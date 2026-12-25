@@ -96,7 +96,7 @@ theorem exists_holderOnWith_chartIteratedFDeriv_ball (hα : α ≤ 1) {hk : k �
   -- points of a ball around `z₀` in the range. These form a convex set of unique differentiability.
   obtain ⟨r₀, hr₀, hr₀s⟩ := Metric.mem_nhdsWithin_iff.mp
     (I.extendCoordChange_source_mem_nhdsWithin hz₀s)
-  set s : Set E := range I ∩ Metric.ball (z₀ : E) r₀ with hs
+  set s : Set E := range I ∩ Metric.ball (z₀ : E) r₀
   have hsτ : s ⊆ τ.source := fun z hz ↦ hr₀s ⟨hz.2, hz.1⟩
   have hconv : Convex ℝ (range I) := by
     have h := I.convex_range'

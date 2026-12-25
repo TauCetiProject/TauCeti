@@ -167,7 +167,6 @@ theorem contMDiffHolder_iff_maximalAtlas [FiniteDimensional ℝ E] {n : ℕ∞ω
     refine contMDiffHolder_iff.2 fun x ↦ ?_
     obtain ⟨hd, hK⟩ := h _ (chart_mem_maximalAtlas x) _ (chart_mem_maximalAtlas (f x))
     set S := (chartAt H x).extend I '' ((chartAt H x).source ∩ f ⁻¹' (chartAt H' (f x)).source)
-      with hS
     have hxS : extChartAt I x x ∈ S := ⟨x, ⟨mem_chart_source H x, mem_chart_source H' (f x)⟩, rfl⟩
     have hrange : S ⊆ range I := by
       rintro _ ⟨y, -, rfl⟩
