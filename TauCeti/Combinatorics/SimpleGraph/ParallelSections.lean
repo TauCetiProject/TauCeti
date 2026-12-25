@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Equiv.Basic
-public import Mathlib.Algebra.Module.Submodule.Defs
+public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Combinatorics.SimpleGraph.Walk.DartProd
 
@@ -41,6 +41,8 @@ an edge is one of the closed walks.
   vector is computed by transport along any walk from `b`.
 * `SimpleGraph.Preconnected.mem_holonomyInvariants_iff_existsUnique`: a vector is a holonomy
   invariant if and only if it extends to a unique parallel section.
+* `SimpleGraph.Preconnected.parallelSections_eq_bot_iff`: zero is the only parallel section if and
+  only if zero is the only holonomy invariant at `b`.
 -/
 
 public section
@@ -62,6 +64,13 @@ def parallelSections : Submodule R (V → M) where
 @[simp]
 theorem mem_parallelSections_iff {D : V → M} :
     D ∈ parallelSections τ ↔ ∀ d : G.Dart, D d.snd = τ d (D d.fst) := (Iff.rfl)
+
+/-- The condition for a parallel section in terms of adjacent vertices: `D i` is the transport of
+`D j` along the dart `j → i`. -/
+theorem mem_parallelSections_iff_forall_adj {D : V → M} :
+    D ∈ parallelSections τ ↔ ∀ i j (h : G.Adj i j), D i = τ ⟨(j, i), h.symm⟩ (D j) :=
+  mem_parallelSections_iff.trans
+    ⟨fun h i j hij ↦ h ⟨(j, i), hij.symm⟩, fun h d ↦ h _ _ d.adj.symm⟩
 
 variable (τ b) in
 /-- The holonomy invariants at `b` of a transport `τ` on the darts of a graph: the vectors fixed by
@@ -141,6 +150,13 @@ theorem mem_holonomyInvariants_iff_existsUnique (hG : G.Preconnected) {X : M} :
     exact congrArg Subtype.val ((hG.parallelSectionsEquiv τ b).symm_apply_apply ⟨D, hD⟩).symm
   · rintro ⟨D, ⟨rfl, hD⟩, -⟩
     exact apply_mem_holonomyInvariants hD b
+
+/-- On a connected graph, zero is the only parallel section if and only if zero is the only holonomy
+invariant at `b`. -/
+theorem parallelSections_eq_bot_iff (hG : G.Preconnected) (b : V) :
+    parallelSections τ = ⊥ ↔ holonomyInvariants τ b = ⊥ := by
+  rw [← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
+  exact (hG.parallelSectionsEquiv τ b).toEquiv.subsingleton_congr
 
 end Preconnected
 

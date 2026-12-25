@@ -28,8 +28,9 @@ and the anti-parallel fields are the parallel sections (`SimpleGraph.parallelSec
 transports, and on a connected graph evaluation at a vertex `b`
 (`SimpleGraph.Preconnected.parallelSectionsEquiv`) identifies them with the Hermitian matrices fixed
 by the corresponding transport along every closed walk at `b`. The sign makes the parity of closed
-walks matter: for one-dimensional fibres every real constant is parallel, whereas on a connected
-graph nonzero anti-parallel fields exist only if the graph is bipartite.
+walks matter. For one-dimensional fibres, every Hermitian matrix at `b` is fixed by the first
+transport along every closed walk, whereas on a connected graph with one-dimensional fibres nonzero
+anti-parallel fields exist if and only if the graph is bipartite.
 
 ## Main definitions
 
@@ -40,6 +41,10 @@ graph nonzero anti-parallel fields exist only if the graph is bipartite.
 
 ## Main results
 
+* `SimpleGraph.Walk.linkProd_nil`, `SimpleGraph.Walk.linkProd_cons`,
+  `SimpleGraph.Walk.linkProd_toWalk`, `SimpleGraph.Walk.linkProd_append`,
+  `SimpleGraph.Walk.linkProd_concat`: the walk product of the empty walk, of a walk with a first
+  step, of a single step, of a concatenation, and of a walk with a last step.
 * `SimpleGraph.IsLinkFamily.linkProd_mem_unitary`, `SimpleGraph.IsLinkFamily.linkProd_reverse`:
   walk products are unitary, and their behaviour under reversal.
 * `SimpleGraph.IsLinkFamily.coe_dartProd_dartTransport_apply`,
@@ -72,10 +77,47 @@ namespace SimpleGraph
 
 variable {V n : Type*} {G : SimpleGraph V}
 
+namespace Walk
+
+variable {M : Type*} [Monoid M] (A : Matrix V V M)
+
 /-- The walk product of a matrix `A` indexed by the vertices: the product of the entries
 `A v u` along the steps `u → v` of a walk, with the first step on the right. -/
-abbrev Walk.linkProd {M : Type*} [Monoid M] (A : Matrix V V M) {u v : V} (p : G.Walk u v) : M :=
+def linkProd {u v : V} (p : G.Walk u v) : M :=
   p.dartProd fun d ↦ A d.snd d.fst
+
+theorem linkProd_def {u v : V} (p : G.Walk u v) :
+    p.linkProd A = p.dartProd fun d ↦ A d.snd d.fst := (rfl)
+
+/-- The walk product of the empty walk is `1`. -/
+@[simp]
+theorem linkProd_nil {u : V} : (nil : G.Walk u u).linkProd A = 1 := by
+  simp [linkProd_def]
+
+/-- The first step of a walk is the rightmost factor of its walk product. -/
+@[simp]
+theorem linkProd_cons {u v w : V} (h : G.Adj u v) (p : G.Walk v w) :
+    (cons h p).linkProd A = p.linkProd A * A v u := by
+  simp [linkProd_def]
+
+/-- The walk product of a single step `u → v` is `A v u`. -/
+theorem linkProd_toWalk {u v : V} (h : G.Adj u v) : h.toWalk.linkProd A = A v u := by
+  simp
+
+/-- **Concatenation.** The walk product of `p` followed by `q` is the walk product of `q` times the
+walk product of `p`. -/
+@[simp]
+theorem linkProd_append {u v w : V} (p : G.Walk u v) (q : G.Walk v w) :
+    (p.append q).linkProd A = q.linkProd A * p.linkProd A := by
+  simp [linkProd_def]
+
+/-- The last step of a walk is the leftmost factor of its walk product. -/
+@[simp]
+theorem linkProd_concat {u v w : V} (p : G.Walk u v) (h : G.Adj v w) :
+    (p.concat h).linkProd A = A w v * p.linkProd A := by
+  simp [linkProd_def]
+
+end Walk
 
 namespace IsLinkFamily
 
@@ -87,8 +129,9 @@ variable {α : Type*} [Ring α] [StarRing α] {A : Matrix V V (Matrix n n α)}
 
 /-- Walk products of links are unitary. -/
 theorem linkProd_mem_unitary (hA : G.IsLinkFamily A) {u v : V} (p : G.Walk u v) :
-    p.linkProd A ∈ unitary (Matrix n n α) :=
-  Walk.dartProd_mem (fun d ↦ hA.mem_unitary d.adj.symm) p
+    p.linkProd A ∈ unitary (Matrix n n α) := by
+  rw [Walk.linkProd_def]
+  exact Walk.dartProd_mem (fun d ↦ hA.mem_unitary d.adj.symm) p
 
 /-- Reversing a walk takes the adjoint of its walk product, with a sign for each step. -/
 theorem linkProd_reverse (hA : G.IsLinkFamily A) {u v : V} (p : G.Walk u v) :
@@ -120,7 +163,7 @@ theorem coe_dartTransport_apply (hA : G.IsLinkFamily A) (d : G.Dart)
 @[simp]
 theorem dartTransport_symm (hA : G.IsLinkFamily A) (d : G.Dart) :
     hA.dartTransport d.symm = (hA.dartTransport d)⁻¹ :=
-  congrArg LinearIsometryEquiv.toLinearEquiv (hA.transport_symm d.adj.symm).symm
+  LinearEquiv.ext fun X ↦ Subtype.ext <| by simp [dartTransport]
 
 /-- The negated transport of Hermitian matrices along a dart `u → v`,
 `X ↦ -(A v u * X * (A v u)ᴴ)`, as a real-linear equivalence. -/
@@ -138,12 +181,11 @@ theorem dartAntiTransport_apply (hA : G.IsLinkFamily A) (d : G.Dart)
 `SimpleGraph.Walk.dartProd_reverse`, the same holds along walks. -/
 @[simp]
 theorem dartAntiTransport_symm (hA : G.IsLinkFamily A) (d : G.Dart) :
-    hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
-  refine eq_inv_of_mul_eq_one_left (LinearEquiv.ext fun X ↦ Subtype.ext ?_)
-  simpa only [mul_apply_eq_comp, dartAntiTransport_apply, Submodule.coe_neg,
-    coe_dartTransport_apply, Matrix.mul_neg, Matrix.neg_mul, neg_neg, one_apply_eq_self,
-    Dart.symm_toProd, Prod.fst_swap, Prod.snd_swap]
-    using hA.conj_swap_conj d.adj.symm X
+    hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ :=
+  -- The instance search of the generic `map_neg` times out on the Hermitian submodule.
+  LinearEquiv.ext fun X ↦ by
+    simpa [dartAntiTransport, -map_neg] using
+      ((hA.dartTransport d)⁻¹.toLinearMap.map_neg X).symm
 
 /-- Transport along a walk conjugates by its walk product. -/
 @[simp]
@@ -164,26 +206,23 @@ theorem coe_dartProd_dartAntiTransport_apply (hA : G.IsLinkFamily A) {u v : V} (
   induction p generalizing X with
   | nil => simp
   | cons h p ih =>
-    rw [Walk.dartProd_cons, mul_apply_eq_comp, ih, dartAntiTransport_apply, Submodule.coe_neg,
-      coe_dartTransport_apply, Walk.length_cons, pow_succ, mul_neg_one, Units.neg_smul]
-    simp [Matrix.mul_assoc]
+    -- As above, the instance search of `map_neg` times out here.
+    simp [mul_apply_eq_comp, ih, pow_succ, Matrix.mul_assoc, -map_neg]
 
 /-- The parallel sections of the transport are the parallel fields. -/
 theorem mem_parallelSections_dartTransport_iff (hA : G.IsLinkFamily A)
     {D : V → selfAdjoint.submodule ℝ (Matrix n n 𝕜)} :
     D ∈ parallelSections hA.dartTransport ↔
       ∀ i j, G.Adj i j → (D i : Matrix n n 𝕜) = A i j * D j * (A i j)ᴴ := by
-  simp only [mem_parallelSections_iff, Subtype.ext_iff, coe_dartTransport_apply]
-  exact ⟨fun h i j hij ↦ h ⟨(j, i), hij.symm⟩, fun h d ↦ h _ _ d.adj.symm⟩
+  simp only [mem_parallelSections_iff_forall_adj, Subtype.ext_iff, coe_dartTransport_apply]
 
 /-- The parallel sections of the negated transport are the anti-parallel fields. -/
 theorem mem_parallelSections_dartAntiTransport_iff (hA : G.IsLinkFamily A)
     {D : V → selfAdjoint.submodule ℝ (Matrix n n 𝕜)} :
     D ∈ parallelSections hA.dartAntiTransport ↔
       ∀ i j, G.Adj i j → (D i : Matrix n n 𝕜) = -(A i j * D j * (A i j)ᴴ) := by
-  simp only [mem_parallelSections_iff, Subtype.ext_iff, dartAntiTransport_apply,
+  simp only [mem_parallelSections_iff_forall_adj, Subtype.ext_iff, dartAntiTransport_apply,
     Submodule.coe_neg, coe_dartTransport_apply]
-  exact ⟨fun h i j hij ↦ h ⟨(j, i), hij.symm⟩, fun h d ↦ h _ _ d.adj.symm⟩
 
 /-- The holonomy invariants of the transport are the Hermitian matrices fixed under conjugation by
 the walk products of the closed walks. -/
@@ -250,20 +289,15 @@ theorem holonomyInvariants_dartTransport_eq_top (hA : G.IsLinkFamily A) (b : V) 
 of the negated transport at `b` to vanish. -/
 theorem holonomyInvariants_dartAntiTransport_eq_bot (hA : G.IsLinkFamily A) {b : V}
     (p : G.Walk b b) (hp : Odd p.length) : holonomyInvariants hA.dartAntiTransport b = ⊥ := by
-  refine eq_bot_iff.2 fun X hX ↦ ?_
+  refine (Submodule.eq_bot_iff _).2 fun X hX ↦ Subtype.ext (Matrix.ext fun i j ↦ ?_)
   have h := hA.mem_holonomyInvariants_dartAntiTransport_iff.1 hX p
   rw [hA.linkProd_conj_eq_self p X.property, hp.neg_one_pow, Units.neg_smul, one_smul] at h
-  refine (Submodule.mem_bot ℝ).2 (Subtype.ext (Matrix.ext fun i j ↦ ?_))
   exact neg_eq_self.1 (congrFun (congrFun h i) j)
 
 /-- **Anti-parallel fields and bipartite graphs.** For one-dimensional fibres on a connected graph,
 zero is the only anti-parallel Hermitian field if and only if the graph is not bipartite. -/
 theorem parallelSections_dartAntiTransport_eq_bot_iff (hA : G.IsLinkFamily A)
     (hG : G.Connected) : parallelSections hA.dartAntiTransport = ⊥ ↔ ¬G.IsBipartite := by
-  have hbot (b : V) : parallelSections hA.dartAntiTransport = ⊥ ↔
-      holonomyInvariants hA.dartAntiTransport b = ⊥ := by
-    rw [← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
-    exact (hG.preconnected.parallelSectionsEquiv _ b).toEquiv.subsingleton_congr
   rw [isBipartite_iff_forall_walk_even_length]
   refine ⟨fun h heven ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨b⟩ := hG.nonempty
@@ -271,11 +305,12 @@ theorem parallelSections_dartAntiTransport_eq_bot_iff (hA : G.IsLinkFamily A)
         holonomyInvariants hA.dartAntiTransport b :=
       hA.mem_holonomyInvariants_dartAntiTransport_iff.2 fun p ↦ by
         rw [hA.linkProd_conj_eq_self p isHermitian_one, (heven b p).neg_one_pow, one_smul]
-    rw [(hbot b).1 h, Submodule.mem_bot] at h1
+    rw [(hG.preconnected.parallelSections_eq_bot_iff b).1 h, Submodule.mem_bot] at h1
     exact one_ne_zero (congrArg Subtype.val h1)
   · push Not at h
     obtain ⟨b, p, hp⟩ := h
-    exact (hbot b).2 (hA.holonomyInvariants_dartAntiTransport_eq_bot p hp)
+    exact (hG.preconnected.parallelSections_eq_bot_iff b).2
+      (hA.holonomyInvariants_dartAntiTransport_eq_bot p hp)
 
 end Unique
 
