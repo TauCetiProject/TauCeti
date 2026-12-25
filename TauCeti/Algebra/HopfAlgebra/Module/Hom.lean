@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import Mathlib.Algebra.Module.BigOperators
 public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
+public import TauCeti.Algebra.HopfAlgebra.Module.LeftDual
+public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.Algebra.Coalgebra.Basic
 
@@ -24,8 +26,10 @@ coproduct tensor product `M ⊗ -`: an `H`-linear map `M ⊗ X → N` is the sam
 `X → Hom_R(M, N)`. The fixed points of the action, the `f` with `h • f = ε(h) f`, are exactly the
 `H`-linear maps.
 
-This is the internal Hom of the monoidal category of all `H`-modules. For finite-dimensional `M`
-its action is that of `*M ⊗ N`, for the left dual `*M` through `S⁻¹`; the formula
+This is the internal Hom of the monoidal category of all `H`-modules. The map
+`*M ⊗ N → Hom_R(M, N)`, `φ ⊗ n ↦ (m ↦ φ(m) • n)`, from the coproduct tensor product of the left dual
+`*M` through `S⁻¹` with `N`, is `H`-linear, and it is an isomorphism for finite projective `M`; so
+for such `M` the action is that of `*M ⊗ N`. The formula
 `∑ h₁ • f(S(h₂) • m)` is the action of `N ⊗ M*` through the right dual, a different module structure
 on the same space, and is not used.
 
@@ -45,6 +49,9 @@ coproduct and the two commuting actions by pre- and postcomposition. For modules
   `H`-linear.
 * `TauCeti.BialgebraModule.linHomPostcomp`, `TauCeti.BialgebraModule.linHomPrecomp`: post- and
   precomposition with an `H`-linear map.
+* `TauCeti.BialgebraModule.leftDualTensorLinHom` and
+  `TauCeti.BialgebraModule.leftDualTensorLinHomEquiv`: the `H`-linear map `*M ⊗ N → Hom_R(M, N)`,
+  bijective exactly when `dualTensorHom` is, hence an isomorphism for finite projective `M`.
 * `TauCeti.BialgebraModule.tensorLinHomEquiv`: the tensor-Hom adjunction
   `Hom_H(M ⊗ X, N) ≃ Hom_H(X, Hom_R(M, N))`.
 * `TauCeti.BialgebraModule.LinHom.forall_smul_eq_counit_smul_iff`: the fixed points of the action
@@ -53,10 +60,12 @@ coproduct and the two commuting actions by pre- and postcomposition. For modules
 ## References
 
 * Y. Qi, *Hopfological algebra*, Compos. Math. 150 (2014), Lemma 2.3 and Definition 5.1.
-* C. Kassel, *Quantum Groups*, Chapter III, for duals of modules over Hopf algebras.
+* C. Kassel, *Quantum Groups*, Chapter III, for duals of modules over Hopf algebras;
+  Proposition III.5.2 is the analogous isomorphism `V ⊗ U* → Hom(U, V)` for the action through `S`.
 
 The construction follows Mathlib's `Representation.linHom` and the closed structure on `Rep`,
-with the coproduct and the inverse antipode in place of the group inverse.
+with the coproduct and the inverse antipode in place of the group inverse. The comparison with
+`*M ⊗ N` follows Mathlib's `Representation.dualTensorHom_comm` and uses `dualTensorHom`.
 -/
 
 public noncomputable section
@@ -460,5 +469,119 @@ theorem LinHom.forall_smul_eq_counit_smul_iff (f : LinHom R H M N hS) :
           simp [linHomEquiv_smul_apply_eq_sum 𝓡, Finset.sum_smul, mul_smul, hf]
       _ = linHomEquiv R H M N hS (counit (R := R) h • f) m := by
           simp [sum_mul_inverseAntipode_eq_algebraMap_counit]
+
+/-! ### Left duals -/
+
+variable (R H M N hS) in
+/-- The map `φ ⊗ n ↦ (m ↦ φ(m) • n)`, as an `R`-linear map. -/
+private noncomputable def leftDualTensorLinHomAux :
+    Tensor R H (LeftDual R H M hS) N →ₗ[R] LinHom R H M N hS :=
+  (linHomEquiv R H M N hS).symm.toLinearMap ∘ₗ dualTensorHom R M N ∘ₗ
+    (TensorProduct.congr (leftDualEquiv R H M hS) (LinearEquiv.refl R N)).toLinearMap ∘ₗ
+      (tensorEquiv R H (LeftDual R H M hS) N).toLinearMap
+
+private theorem leftDualTensorLinHomAux_tmul (φ : LeftDual R H M hS) (n : N) (m : M) :
+    linHomEquiv R H M N hS (leftDualTensorLinHomAux R H M N hS (tmul R H φ n)) m =
+      leftDualEquiv R H M hS φ m • n := by
+  simp [leftDualTensorLinHomAux, dualTensorHom_apply]
+
+private theorem leftDualTensorLinHomAux_smul (h : H) (x : Tensor R H (LeftDual R H M hS) N) :
+    leftDualTensorLinHomAux R H M N hS (h • x) = h • leftDualTensorLinHomAux R H M N hS x := by
+  induction x using Tensor.inductionOn with
+  | hadd x y hx hy => rw [smul_add, map_add, map_add, hx, hy, smul_add]
+  | htmul φ n =>
+    ext m
+    let 𝓡 := Repr.arbitrary R h
+    -- Both sides are `∑ φ(S⁻¹(h₁) • m) • h₂ • n` for the same representation of `Δ h`.
+    rw [smul_tmul_eq_sum 𝓡, map_sum, linHomEquiv_smul_apply_eq_sum 𝓡, map_sum,
+      LinearMap.sum_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [leftDualTensorLinHomAux_tmul, leftDualTensorLinHomAux_tmul, leftDualEquiv_smul_apply,
+      smul_comm]
+
+variable (R H M N hS) in
+/-- The map `*M ⊗ N → Hom_R(M, N)`, `φ ⊗ n ↦ (m ↦ φ(m) • n)`, from the coproduct tensor product of
+the inverse-antipode contragredient `*M` with `N` to linear maps with Qi's action. It is
+`H`-linear: both actions are computed from the same representation of the coproduct, with the
+first tensor factor acting on `M` through `S⁻¹`. -/
+noncomputable def leftDualTensorLinHom :
+    Tensor R H (LeftDual R H M hS) N →ₗ[H] LinHom R H M N hS where
+  __ := leftDualTensorLinHomAux R H M N hS
+  map_smul' := leftDualTensorLinHomAux_smul
+
+private theorem leftDualTensorLinHom_eq_comp :
+    ⇑(leftDualTensorLinHom R H M N hS) =
+      (linHomEquiv R H M N hS).symm ∘ dualTensorHom R M N ∘
+        ((tensorEquiv R H (LeftDual R H M hS) N).trans
+          (TensorProduct.congr (leftDualEquiv R H M hS) (LinearEquiv.refl R N))) := rfl
+
+/-- The image of `φ ⊗ n` is the linear map `m ↦ φ(m) • n`. -/
+@[simp]
+theorem linHomEquiv_leftDualTensorLinHom_tmul (φ : LeftDual R H M hS) (n : N) (m : M) :
+    linHomEquiv R H M N hS (leftDualTensorLinHom R H M N hS (tmul R H φ n)) m =
+      leftDualEquiv R H M hS φ m • n := by
+  rw [leftDualTensorLinHom_eq_comp]
+  simp [dualTensorHom_apply]
+
+/-- The left-dual tensor comparison commutes with postcomposition in its target. -/
+theorem linHomPostcomp_comp_leftDualTensorLinHom (g : N →ₗ[H] N') :
+    linHomPostcomp M hS g ∘ₗ leftDualTensorLinHom R H M N hS =
+      leftDualTensorLinHom R H M N' hS ∘ₗ tensorMap R H LinearMap.id g := by
+  ext φ n m
+  simp
+
+/-- The map `*M ⊗ N → Hom_R(M, N)` is bijective exactly when Mathlib's `dualTensorHom` is, for
+instance when `M` is finite projective (`dualTensorHom_bijective`), or when `N` is finite projective
+(`dualTensorHom_bijective_of_finite_projective_right`). -/
+theorem leftDualTensorLinHom_bijective_iff :
+    Function.Bijective (leftDualTensorLinHom R H M N hS) ↔
+      Function.Bijective (dualTensorHom R M N) := by
+  rw [leftDualTensorLinHom_eq_comp, EquivLike.comp_bijective, EquivLike.bijective_comp]
+
+variable (R H M N hS) in
+/-- For a finite projective module `M`, Qi's internal Hom `Hom_R(M, N)` is the coproduct tensor
+product `*M ⊗ N` of the inverse-antipode contragredient of `M` with `N`, by
+`φ ⊗ n ↦ (m ↦ φ(m) • n)`. -/
+noncomputable def leftDualTensorLinHomEquiv [Module.Finite R M] [Module.Projective R M] :
+    Tensor R H (LeftDual R H M hS) N ≃ₗ[H] LinHom R H M N hS :=
+  .ofBijective (leftDualTensorLinHom R H M N hS)
+    (leftDualTensorLinHom_bijective_iff.2 dualTensorHom_bijective)
+
+/-- The equivalence has the left-dual tensor comparison as its underlying linear map. -/
+@[simp]
+theorem toLinearMap_leftDualTensorLinHomEquiv [Module.Finite R M] [Module.Projective R M] :
+    (leftDualTensorLinHomEquiv R H M N hS).toLinearMap =
+      leftDualTensorLinHom R H M N hS := by
+  rfl
+
+/-- Applying the equivalence is applying the left-dual tensor comparison. -/
+theorem leftDualTensorLinHomEquiv_apply [Module.Finite R M] [Module.Projective R M]
+    (x : Tensor R H (LeftDual R H M hS) N) :
+    leftDualTensorLinHomEquiv R H M N hS x = leftDualTensorLinHom R H M N hS x := by
+  exact DFunLike.congr_fun toLinearMap_leftDualTensorLinHomEquiv x
+
+/-- The inverse equivalence cancels the left-dual tensor comparison. -/
+@[simp]
+theorem leftDualTensorLinHomEquiv_symm_leftDualTensorLinHom
+    [Module.Finite R M] [Module.Projective R M] (x : Tensor R H (LeftDual R H M hS) N) :
+    (leftDualTensorLinHomEquiv R H M N hS).symm (leftDualTensorLinHom R H M N hS x) = x := by
+  rw [← leftDualTensorLinHomEquiv_apply]
+  exact (leftDualTensorLinHomEquiv R H M N hS).symm_apply_apply x
+
+/-- The left-dual tensor comparison cancels the inverse equivalence. -/
+@[simp]
+theorem leftDualTensorLinHom_leftDualTensorLinHomEquiv_symm
+    [Module.Finite R M] [Module.Projective R M] (f : LinHom R H M N hS) :
+    leftDualTensorLinHom R H M N hS ((leftDualTensorLinHomEquiv R H M N hS).symm f) = f := by
+  rw [← leftDualTensorLinHomEquiv_apply]
+  exact (leftDualTensorLinHomEquiv R H M N hS).apply_symm_apply f
+
+/-- The equivalence sends `φ ⊗ n` to the linear map `m ↦ φ(m) • n`. -/
+@[simp]
+theorem linHomEquiv_leftDualTensorLinHomEquiv_tmul [Module.Finite R M] [Module.Projective R M]
+    (φ : LeftDual R H M hS) (n : N) (m : M) :
+    linHomEquiv R H M N hS (leftDualTensorLinHomEquiv R H M N hS (tmul R H φ n)) m =
+      leftDualEquiv R H M hS φ m • n := by
+  rw [leftDualTensorLinHomEquiv_apply, linHomEquiv_leftDualTensorLinHom_tmul]
 
 end TauCeti.BialgebraModule
