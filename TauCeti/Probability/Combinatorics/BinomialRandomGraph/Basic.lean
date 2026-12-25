@@ -42,6 +42,8 @@ disjoint prescribed set are not.
 * `SimpleGraph.binomialRandom_map_edgeSet` — the edge set of `G(V, p)` is
   `setBer(Sym2.diagSetᶜ, p)`;
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
+* `SimpleGraph.measurableSet_blockSigma_of_determined` — an event determined by the edge
+  indicators of a set of pairs is measurable for the σ-algebra they generate;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
   `p ^ #A * (1 - p) ^ #B`;
 * `SimpleGraph.binomialRandom_map_comap` — restriction along an injection, and
@@ -273,6 +275,18 @@ theorem binomialRandom_map_map_equiv [Countable V] (e : V ≃ W) :
     G(V, p).map (fun G => G.map e.toEmbedding) = G(W, p) := by
   simp_rw [← comap_symm]
   exact binomialRandom_map_comap p e.symm.toEmbedding
+
+/-- An event of graphs on a finite vertex type that is determined by the edge indicators of a set
+`S` of pairs is measurable for the σ-algebra those indicators generate. -/
+theorem measurableSet_blockSigma_of_determined [Finite V] {S : Set (Sym2 V)}
+    {E : Set (SimpleGraph V)}
+    (hE : ∀ G G' : SimpleGraph V, (∀ e ∈ S, e ∈ G.edgeSet ↔ e ∈ G'.edgeSet) → G ∈ E → G' ∈ E) :
+    MeasurableSet[blockSigma (fun (e : Sym2 V) (G : SimpleGraph V) ↦ e ∈ G.edgeSet) S] E := by
+  rw [blockSigma_eq_comap_restrict]
+  refine ⟨(fun G (e : S) ↦ e.val ∈ G.edgeSet) '' E, (Set.to_countable _).measurableSet, ?_⟩
+  ext G
+  refine ⟨fun ⟨G', hG', h⟩ ↦ hE G' G (fun e he ↦ ?_) hG', fun hG ↦ ⟨G, hG, rfl⟩⟩
+  exact iff_of_eq (congrFun h ⟨e, he⟩)
 
 /-- The restriction along `k` only reads the edge indicators of the pairs `s(k x, k y)`. -/
 private theorem measurable_comap_blockSigma {X : Type*} (k : X → W) :
