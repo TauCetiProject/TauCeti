@@ -117,38 +117,34 @@ twist by `τ h⁻¹` is what makes the expression independent of the representat
 translation of the group coordinate recorded by `Representation.Coinvariants.mk_self_apply`. -/
 noncomputable def indProjectionHom :
     IndV φ (ρ.tprod (τ.comp φ)) →ₗ[k] IndV φ ρ ⊗[k] B :=
-  Coinvariants.lift _ (TensorProduct.lift <|
-    (Finsupp.lift _ k H fun h => TensorProduct.map (IndV.mk φ ρ h) (τ h⁻¹)) ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) fun g => by
-    ext h a b
-    simpa using congrArg (· ⊗ₜ[k] τ h⁻¹ b)
-      (Coinvariants.mk_self_apply (tprod ((leftRegular k H).comp φ) ρ) g
-        (MonoidAlgebra.single h 1 ⊗ₜ[k] a))
+  IndV.liftOfFamily φ (fun h => TensorProduct.map (IndV.mk φ ρ h) (τ h⁻¹)) fun g h =>
+    TensorProduct.ext' fun a b => by
+      rw [LinearMap.comp_apply, tprod_apply, TensorProduct.map_tmul, TensorProduct.map_tmul,
+        TensorProduct.map_tmul, IndV.mk_map_mul, inv_self_apply]
+      simp
 
 /-- `TauCeti.indProjectionHom` on generators. This is the only place the definition is unfolded;
 every later proof rewrites with this rule instead. -/
 theorem indProjectionHom_apply_mk (h : H) (a : A) (b : B) :
     indProjectionHom φ ρ τ (IndV.mk φ (ρ.tprod (τ.comp φ)) h (a ⊗ₜ[k] b))
-      = IndV.mk φ ρ h a ⊗ₜ[k] τ h⁻¹ b := by
-  simp [indProjectionHom]
+      = IndV.mk φ ρ h a ⊗ₜ[k] τ h⁻¹ b :=
+  IndV.liftOfFamily_mk ..
 
 /-- The backward map of the projection formula, `⟦h ⊗ₜ a⟧ ⊗ₜ b ↦ ⟦h ⊗ₜ (a ⊗ₜ τ(h) b)⟧`. -/
 noncomputable def indProjectionInv :
     IndV φ ρ ⊗[k] B →ₗ[k] IndV φ (ρ.tprod (τ.comp φ)) :=
-  TensorProduct.lift <| Coinvariants.lift _ (TensorProduct.lift <|
-    (Finsupp.lift _ k H fun h =>
-      ((TensorProduct.mk k A B).compr₂ (IndV.mk φ (ρ.tprod (τ.comp φ)) h)).compl₂ (τ h)) ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) fun g => by
-    ext h a b
-    simpa using Coinvariants.mk_self_apply (tprod ((leftRegular k H).comp φ) (ρ.tprod (τ.comp φ)))
-      g (MonoidAlgebra.single h 1 ⊗ₜ[k] (a ⊗ₜ[k] τ h b))
+  TensorProduct.lift <| IndV.liftOfFamily φ
+    (fun h => ((TensorProduct.mk k A B).compr₂ (IndV.mk φ (ρ.tprod (τ.comp φ)) h)).compl₂ (τ h))
+    fun g h => LinearMap.ext₂ fun a b => by
+      have hab := IndV.mk_map_mul φ (ρ.tprod (τ.comp φ)) g h (ρ g a ⊗ₜ[k] τ (φ g * h) b)
+      simpa using hab
 
 /-- `TauCeti.indProjectionInv` on generators. This is the only place the definition is unfolded;
 every later proof rewrites with this rule instead. -/
 theorem indProjectionInv_apply_mk (h : H) (a : A) (b : B) :
     indProjectionInv φ ρ τ (IndV.mk φ ρ h a ⊗ₜ[k] b)
-      = IndV.mk φ (ρ.tprod (τ.comp φ)) h (a ⊗ₜ[k] τ h b) := by
-  simp [indProjectionInv]
+      = IndV.mk φ (ρ.tprod (τ.comp φ)) h (a ⊗ₜ[k] τ h b) :=
+  (TensorProduct.lift.tmul _ _).trans (LinearMap.congr_fun (IndV.liftOfFamily_mk ..) b)
 
 /-- The projection formula as a `k`-linear equivalence of the underlying modules: the two maps
 above are mutually inverse because `τ h` and `τ h⁻¹` cancel. -/

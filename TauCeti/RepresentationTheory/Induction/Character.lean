@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Simple
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 -- Non-public: Schur's lemma and the scalar character formula are used only inside a proof.
 import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.RepresentationTheory.Induction.InnerConjugation
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Simple.Basic
 
