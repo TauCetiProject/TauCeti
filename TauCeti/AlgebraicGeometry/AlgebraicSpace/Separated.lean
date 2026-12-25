@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
+public import TauCeti.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.AlgebraicGeometry.Descent.Etale
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FiberProduct
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
-import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.CategoryTheory.MorphismProperty.Representable.Diagonal
 
 /-!
