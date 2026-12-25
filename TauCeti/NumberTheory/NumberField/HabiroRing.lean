@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Etale.HabiroRing
 public import TauCeti.NumberTheory.NumberField.Unramified.LocalizationAway
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # The Habiro ring of a number field
@@ -90,14 +91,6 @@ section Rat
 
 variable (R : Type*) [CommRing R] [Algebra (𝓞 ℚ) R]
 
-/-- A localization of the ring of integers of `ℚ` away from an integer is epi over `ℤ`. -/
-theorem isEpi_int_localization_away_rat (Δ : ℤ) [IsLocalization.Away (algebraMap ℤ (𝓞 ℚ) Δ) R] :
-    Algebra.IsEpi ℤ R := by
-  have : Algebra.IsEpi ℤ (𝓞 ℚ) := Algebra.isEpi_of_surjective_algebraMap _ _ fun x ↦
-    ⟨Rat.ringOfIntegersEquiv x, Rat.ringOfIntegersEquiv.injective (by simp)⟩
-  have : Algebra.IsEpi (𝓞 ℚ) R := IsLocalization.isEpi (.powers (algebraMap ℤ (𝓞 ℚ) Δ)) R
-  exact .trans ℤ (𝓞 ℚ) R
-
 variable {R} in
 /-- **The Habiro ring of `ℚ`.** For `R = ℤ[1/Δ]`, the localization of `𝓞 ℚ` away from `Δ`, a family
 belongs to the Habiro ring of `ℚ` with `Δ` inverted exactly when it consists of the Taylor
@@ -108,7 +101,7 @@ theorem mem_habiroRing_rat_iff_exists_taylorAt (hΔ : discr ℚ ∣ Δ)
     f ∈ habiroRing R hΔ ↔ ∃ x : CycloCompletion R {n | 0 < n},
       ∀ m : ℕ+, CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic R R m) x = f m :=
   haveI := etale_localization_away_of_discr_dvd ℚ (𝓞 ℚ) hΔ (R := R)
-  haveI := isEpi_int_localization_away_rat R Δ
+  haveI := Rat.isEpi_int_of_isLocalization (.powers (algebraMap ℤ (𝓞 ℚ) Δ)) R
   mem_arithmeticHabiroRing_iff_exists_taylorAt
 
 /-- **The Habiro ring of `ℚ` is a cyclotomic completion.** For `R = ℤ[1/Δ]`, the localization of
@@ -118,7 +111,7 @@ noncomputable def cycloCompletionEquivHabiroRingRat (hΔ : discr ℚ ∣ Δ)
     [IsLocalization.Away (algebraMap ℤ (𝓞 ℚ) Δ) R] :
     CycloCompletion R {n | 0 < n} ≃+* habiroRing R hΔ :=
   haveI := etale_localization_away_of_discr_dvd ℚ (𝓞 ℚ) hΔ (R := R)
-  haveI := isEpi_int_localization_away_rat R Δ
+  haveI := Rat.isEpi_int_of_isLocalization (.powers (algebraMap ℤ (𝓞 ℚ) Δ)) R
   arithmeticHabiroRing.cycloCompletionEquiv R
 
 variable {R}
@@ -130,7 +123,7 @@ theorem coe_cycloCompletionEquivHabiroRingRat_apply (hΔ : discr ℚ ∣ Δ)
     (cycloCompletionEquivHabiroRingRat R hΔ x : TaylorProduct R) m =
       CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic R R m) x :=
   haveI := etale_localization_away_of_discr_dvd ℚ (𝓞 ℚ) hΔ (R := R)
-  haveI := isEpi_int_localization_away_rat R Δ
+  haveI := Rat.isEpi_int_of_isLocalization (.powers (algebraMap ℤ (𝓞 ℚ) Δ)) R
   congr(($(arithmeticHabiroRing.cycloCompletionEquiv_apply x) : TaylorProduct R) m).trans
     (arithmeticHabiroRing.coe_ofCycloCompletion_apply x m)
 

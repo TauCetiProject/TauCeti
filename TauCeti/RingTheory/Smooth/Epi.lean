@@ -107,6 +107,7 @@ private theorem exists_mem_torsion_smul_eq (a : A) (ha : a ≠ 0) (t : R)
     exact ⟨(↑u⁻¹ : A) • t, Submodule.smul_mem _ _ ht, by simp [smul_smul]⟩
   | h₃ a π ha' hπ ih =>
     obtain ⟨b, hb⟩ := (Submodule.mem_torsion_iff _).mp ht
+    rw [Submonoid.smul_def] at hb
     obtain ⟨s, rfl⟩ := algebraMap_dvd_of_smul_eq_zero hπ (nonZeroDivisors.coe_ne_zero b) hb
     rw [← Algebra.smul_def] at ht ⊢
     have hs : s ∈ Submodule.torsion A R :=
@@ -128,14 +129,14 @@ private theorem isTorsionFree_of_formallySmooth_of_isPrincipalIdealRing :
   rw [Submodule.isTorsionFree_iff_torsion_eq_bot, Submodule.eq_bot_iff]
   intro t ht
   obtain ⟨b, hb⟩ := (Submodule.mem_torsion_iff _).mp (ρ 1).property
+  rw [Submonoid.smul_def] at hb
   obtain ⟨s, -, hs⟩ := exists_mem_torsion_smul_eq (b : A) (nonZeroDivisors.coe_ne_zero b) t ht
   -- As `R` is epi over `A`, the retraction is `R`-linear.
   have h1 : t = t * (ρ 1 : R) := by
     have := linearMap_map_smul (T.subtype ∘ₗ ρ) t 1
-    have h2 : (ρ t : R) = t := congr(($hρ ⟨t, ht⟩ : R))
+    have h2 : (ρ t : R) = t := by simpa using congr(($hρ ⟨t, ht⟩ : R))
     simpa [h2] using this
-  rw [h1, ← hs, smul_mul_assoc, ← mul_smul_comm]
-  exact (congr(s * $hb)).trans (mul_zero s)
+  rw [h1, ← hs, smul_mul_assoc, ← mul_smul_comm, hb, mul_zero]
 
 end PrincipalIdealDomain
 
@@ -163,8 +164,6 @@ theorem isTorsionFree_of_formallySmooth [IsDedekindDomain A] : Module.IsTorsionF
     (map_ne_zero_iff _ (IsLocalization.injective _ P.primeCompl_le_nonZeroDivisors)).mpr
       (nonZeroDivisors.coe_ne_zero a)
   refine (smul_eq_zero_iff_right ha').mp ?_
-  rw [algebraMap_smul]
-  exact (map_smul (IsScalarTower.toAlgHom A R R') (a : A) t).symm.trans (by
-    rw [← Submonoid.smul_def, ha, map_zero])
+  rw [algebraMap_smul, ← map_smul, ← Submonoid.smul_def, ha, map_zero]
 
 end Algebra.IsEpi

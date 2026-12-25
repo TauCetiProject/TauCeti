@@ -458,6 +458,7 @@ theorem multiplicativeCoordinates_apply (x : TaylorProduct R) (m : ℕ+) :
   simp [multiplicativeCoordinates]
 
 /-- The inverse change of variable is `u = -z_m⁻¹ x`, where `z_m⁻¹ = z_m ^ (m - 1)`. -/
+@[simp]
 theorem multiplicativeCoordinates_symm_apply (x : TaylorProduct R) (m : ℕ+) :
     (multiplicativeCoordinates R).symm x m =
       PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) R) ^ ((m : ℕ) - 1)) (x m) := by
