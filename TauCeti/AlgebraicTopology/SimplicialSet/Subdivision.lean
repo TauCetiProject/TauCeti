@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.Subdivision
 public import TauCeti.AlgebraicTopology.SimplicialSet.Colimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Finite
+import Mathlib.Data.Finset.Preimage
 
 /-!
 # The last-vertex map of a simplicial set
@@ -27,6 +28,11 @@ the new vertex of the subdivided interval maps to its last endpoint.
 Subdivision and its iterates preserve finite simplicial sets and every dimension
 bound. Thus repeatedly subdividing a finite simplicial pair retains finite sources
 for the simplexwise extension and approximation arguments.
+
+Every simplex of a subdivision is carried by a chain of faces whose largest face is a whole
+simplex: on a standard simplex by restricting to the largest face of the chain
+(`SSet.exists_last_eq_univ_and_sd_map_eq`), and on an arbitrary simplicial set by a nondegenerate
+simplex (`SSet.exists_last_eq_univ_and_sd_map_yonedaEquiv_symm_eq`).
 
 ## References
 
@@ -75,6 +81,15 @@ lemma Hom.lastVertexOrderHom_map {n m : SimplexCategory} (f : n ⟶ m)
     _ = (s.finset.image g).max' (s.nonempty.image g) := by
       congr 1
     _ = _ := Finset.max'_image g.monotone s.finset (s.nonempty.image g)
+
+/-- The `i`-th vertex of the image of a chain of faces under a simplex operator is the image of its
+`i`-th face. -/
+@[simp]
+lemma sd_map_app_obj {n m k : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌) (c : (sd.obj ⦋n⦌ : SSet.{u}) _⦋k⦌)
+    (i : Fin (k + 1)) :
+    ((sd.map f).app _ c).obj i =
+      NonemptyFiniteChains.map (X := ULift.{u} (Fin (n + 1))) (Y := ULift.{u} (Fin (m + 1)))
+        (c.obj i) (toPartOrd.map f).hom := (rfl)
 
 private lemma sdLastVertexApp_apply (n : SimplexCategory) {d : ℕ}
     (s : (sd.obj n : SSet.{u}) _⦋d⦌) (i : Fin (d + 1)) :
@@ -203,6 +218,9 @@ The recursion is exposed so its object types compute in iterated-map signatures.
 
 @[simp]
 lemma sdIter_zero : sdIter.{u} 0 = 𝟭 SSet := (rfl)
+
+/-- At depth zero, iterated subdivision does not change a map. -/
+lemma sdIter_zero_map {X Y : SSet.{u}} (f : X ⟶ Y) : (sdIter 0).map f = f := (rfl)
 
 @[simp]
 lemma sdIter_succ (r : ℕ) : sdIter.{u} (r + 1) = sdIter r ⋙ sd := (rfl)
@@ -364,6 +382,96 @@ instance finite_sdIter (X : SSet.{u}) (r : ℕ) [X.Finite] :
   induction r with
   | zero => exact inferInstanceAs X.Finite
   | succ r ih => exact inferInstanceAs (sd.obj ((sdIter r).obj X)).Finite
+
+/-- Every chain of faces of `Δ[n]` is the image of a chain of faces of a face of `Δ[n]`, namely
+of the largest face in the chain, whose largest face is the whole face. -/
+lemma exists_last_eq_univ_and_sd_map_eq {n k : ℕ}
+    (c : (SimplexCategory.sd.obj ⦋n⦌ : SSet.{u}) _⦋k⦌) :
+    ∃ (d : ℕ) (f : ⦋d⦌ ⟶ ⦋n⦌) (_ : Mono f)
+      (c' : (SimplexCategory.sd.obj ⦋d⦌ : SSet.{u}) _⦋k⦌),
+      (∀ a : ULift.{u} (Fin (d + 1)), a ∈ (c'.obj (Fin.last k)).finset) ∧
+        (SimplexCategory.sd.map f).app _ c' = c := by
+  classical
+  let F : Fin (k + 1) → Finset (ULift.{u} (Fin (n + 1))) := fun i ↦ (c.obj i).finset
+  have hF : Monotone F := fun i j hij ↦ (c.map (homOfLE hij)).le
+  let S : Finset (Fin (n + 1)) := (F (Fin.last k)).map Equiv.ulift.toEmbedding
+  have hS : S.card = S.card - 1 + 1 :=
+    (Nat.succ_pred_eq_of_pos (Finset.card_pos.2 ((c.obj (Fin.last k)).nonempty.map))).symm
+  let e := S.orderEmbOfFin hS
+  let g : ULift.{u} (Fin (S.card - 1 + 1)) → ULift.{u} (Fin (n + 1)) := fun a ↦ ⟨e a.down⟩
+  have hg : Function.Injective g := fun a b h ↦ ULift.ext (e.injective (congrArg ULift.down h))
+  have hmem (i : Fin (k + 1)) (x : ULift.{u} (Fin (n + 1))) (hx : x ∈ F i) :
+      x ∈ Set.range g := by
+    have hx' : x.down ∈ Set.range e := by
+      rw [Finset.range_orderEmbOfFin S hS]
+      exact Finset.mem_map_equiv.2 (hF (Fin.le_last i) hx)
+    obtain ⟨a, ha⟩ := hx'
+    exact ⟨⟨a⟩, ULift.ext ha⟩
+  let c'' : Fin (k + 1) →o NonemptyFiniteChains (ULift.{u} (Fin (S.card - 1 + 1))) :=
+    { toFun i :=
+        { finset := (F i).preimage g hg.injOn
+          nonempty := by
+            obtain ⟨x, hx⟩ := (c.obj i).nonempty
+            obtain ⟨a, rfl⟩ := hmem i x hx
+            exact ⟨a, Finset.mem_preimage.2 hx⟩
+          comparable a b := le_total a b }
+      monotone' _ _ hij := Finset.monotone_preimage hg (hF hij) }
+  refine ⟨S.card - 1, SimplexCategory.mkHom e.toOrderHom,
+    SimplexCategory.mono_iff_injective.2 e.injective, c''.monotone.functor, ?_, ?_⟩
+  · -- The vertices of the last chain are the preimage finset it is built from.
+    refine fun a ↦ show a ∈ (F (Fin.last k)).preimage g hg.injOn from
+      Finset.mem_preimage.2 ?_
+    exact Finset.mem_map_equiv.1 (Finset.orderEmbOfFin_mem S hS a.down)
+  · apply nerve.ext_of_isThin
+    funext i
+    -- The simplex operator given by `e` acts on lifted vertices as `g`.
+    have h (x) : (∃ a ∈ (F i).preimage g hg.injOn, g a = x) ↔ x ∈ F i := by
+      rw [← Finset.mem_image, Finset.image_preimage, Finset.filter_true_of_mem (hmem i)]
+    refine (SimplexCategory.sd_map_app_obj _ _ i).trans ?_
+    exact NonemptyFiniteChains.ext (Finset.ext fun x ↦
+      (NonemptyFiniteChains.mem_map_iff _ _ x).trans (h x))
+
+/-- Every simplex of the subdivision of a simplicial set is the image of a chain of faces of a
+nondegenerate simplex whose largest face is the whole simplex. -/
+lemma exists_last_eq_univ_and_sd_map_yonedaEquiv_symm_eq (X : SSet.{u}) {k : ℕ}
+    (a : (sd.obj X) _⦋k⦌) :
+    ∃ (s : X.N) (c : (SimplexCategory.sd.obj ⦋s.dim⦌ : SSet.{u}) _⦋k⦌),
+      (∀ a : ULift.{u} (Fin (s.dim + 1)), a ∈ (c.obj (Fin.last k)).finset) ∧
+        (sd.map (yonedaEquiv.symm s.simplex)).app _
+          ((stdSimplex.sdIso.inv.app ⦋s.dim⦌).app _ c) = a := by
+  have ha : a ∈ (⊤ : (sd.obj X).Subcomplex).obj _ := trivial
+  rw [← iSup_range_map_yonedaEquiv_symm_eq_top X sd, Subfunctor.iSup_obj, Set.mem_iUnion] at ha
+  obtain ⟨s, y, rfl⟩ := ha
+  obtain ⟨d, f, _, c, hc, hfc⟩ :=
+    exists_last_eq_univ_and_sd_map_eq ((stdSimplex.sdIso.hom.app ⦋s.dim⦌).app _ y)
+  -- The face carrying the chain degenerates from a nondegenerate simplex `t` along `π`.
+  let x : X _⦋d⦌ := yonedaEquiv (stdSimplex.map f ≫ yonedaEquiv.symm s.simplex)
+  let t := (S.mk x).toN
+  let π : ⦋d⦌ ⟶ ⦋t.dim⦌ := (S.mk x).toNπ
+  have hπ : yonedaEquiv.symm x = stdSimplex.map π ≫ yonedaEquiv.symm t.simplex := by
+    rw [yonedaEquiv_symm_naturality_left, S.map_toNπ_op_apply]
+  have hx : stdSimplex.map f ≫ yonedaEquiv.symm s.simplex =
+      stdSimplex.map π ≫ yonedaEquiv.symm t.simplex :=
+    (yonedaEquiv.symm_apply_apply _).symm.trans hπ
+  refine ⟨t, (SimplexCategory.sd.map π).app _ c, fun b ↦ ?_, ?_⟩
+  · obtain ⟨b', hb'⟩ := SimplexCategory.epi_iff_surjective.1
+      (inferInstance : Epi (S.mk x).toNπ) b.down
+    rw [SimplexCategory.sd_map_app_obj]
+    exact (NonemptyFiniteChains.mem_map_iff _ _ b).2
+      ⟨⟨b'⟩, hc ⟨b'⟩, (SimplexCategory.toPartOrd_map_apply π b').trans (ULift.ext hb')⟩
+  · -- Both composites send a chain of faces to its image in `sd X`, by naturality of `sdIso`.
+    have key {m : ℕ} (g : ⦋d⦌ ⟶ ⦋m⦌) (σ : Δ[m] ⟶ X) :
+        SimplexCategory.sd.map g ≫ stdSimplex.sdIso.inv.app ⦋m⦌ ≫ sd.map σ =
+          stdSimplex.sdIso.inv.app ⦋d⦌ ≫ sd.map (stdSimplex.map g ≫ σ) := by
+      rw [Functor.map_comp, ← Category.assoc, ← Category.assoc]
+      congr 1
+      exact stdSimplex.sdIso.inv.naturality g
+    have h := (key π _).trans ((congrArg (fun φ ↦ _ ≫ sd.map φ) hx.symm).trans (key f _).symm)
+    refine (ConcreteCategory.congr_hom (NatTrans.congr_app h (op ⦋k⦌)) c).trans ?_
+    rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+      ConcreteCategory.comp_apply, hfc]
+    congr 1
+    exact congrArg (fun φ ↦ φ.app (op ⦋k⦌) y) (stdSimplex.sdIso.app ⦋s.dim⦌).hom_inv_id
 
 end SSet
 

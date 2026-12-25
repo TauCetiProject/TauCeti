@@ -33,7 +33,7 @@ flow with the smooth angular velocity profile `TauCeti.lambOseenProfile Γ τ`, 
 function is `s ρ(s) = (Γ / 2π) (1 - exp (-s / (4τ)))`; the removable singularity at the origin is
 filled by `dslope exp 0`. This file proves:
 
-* `Orientation.lambOseenVelocity_apply_of_ne`: the closed formula above away from the origin.
+* `Orientation.lambOseenVelocity_apply`: the closed formula above.
 * `Orientation.isSolenoidalOn_lambOseenVelocity`: `u` is smooth and divergence free.
 * `Orientation.fderiv_lambOseenVelocity_sub_adjoint`: its vorticity tensor is
   `∇u - (∇u)† = Γ K_τ(x) J`, so its scalar vorticity is `ω = Γ K_τ`.
@@ -81,9 +81,12 @@ theorem lambOseenProfile_apply (Γ τ s : ℝ) :
   (rfl)
 
 /-- The circulation function of the Lamb–Oseen profile:
-`s ρ(s) = (Γ / 2π) (1 - exp (-s / (4τ)))`. -/
-theorem mul_lambOseenProfile (Γ : ℝ) {τ : ℝ} (hτ : τ ≠ 0) (s : ℝ) :
+`s ρ(s) = (Γ / 2π) (1 - exp (-s / (4τ)))`. At `τ = 0`, where division by `0` gives `0`, both sides
+vanish. -/
+theorem mul_lambOseenProfile (Γ τ s : ℝ) :
     s * lambOseenProfile Γ τ s = Γ / (2 * π) * (1 - exp (-s / (4 * τ))) := by
+  rcases eq_or_ne τ 0 with rfl | hτ
+  · simp [lambOseenProfile_apply]
   rcases eq_or_ne s 0 with rfl | hs
   · simp
   have hu : -s / (4 * τ) ≠ 0 := div_ne_zero (neg_ne_zero.mpr hs) (by positivity)
@@ -92,9 +95,9 @@ theorem mul_lambOseenProfile (Γ : ℝ) {τ : ℝ} (hτ : τ ≠ 0) (s : ℝ) :
   ring
 
 /-- Away from `s = 0`, the Lamb–Oseen profile is `(Γ / (2π s)) (1 - exp (-s / (4τ)))`. -/
-theorem lambOseenProfile_of_ne (Γ : ℝ) {τ s : ℝ} (hτ : τ ≠ 0) (hs : s ≠ 0) :
+theorem lambOseenProfile_of_ne (Γ τ : ℝ) {s : ℝ} (hs : s ≠ 0) :
     lambOseenProfile Γ τ s = Γ / (2 * π * s) * (1 - exp (-s / (4 * τ))) := by
-  rw [← mul_div_cancel_left₀ (lambOseenProfile Γ τ s) hs, mul_lambOseenProfile Γ hτ s]
+  rw [← mul_div_cancel_left₀ (lambOseenProfile Γ τ s) hs, mul_lambOseenProfile Γ τ s]
   field_simp
 
 theorem contDiff_lambOseenProfile (Γ τ : ℝ) {n : WithTop ℕ∞} :
@@ -104,9 +107,11 @@ theorem contDiff_lambOseenProfile (Γ τ : ℝ) {n : WithTop ℕ∞} :
   exact contDiff_const.mul (h.comp (contDiff_id.neg.div_const _))
 
 /-- The derivative of the Lamb–Oseen circulation function. -/
-private theorem hasDerivAt_mul_lambOseenProfile (Γ : ℝ) {τ : ℝ} (hτ : τ ≠ 0) (s : ℝ) :
+private theorem hasDerivAt_mul_lambOseenProfile (Γ τ s : ℝ) :
     HasDerivAt (fun r ↦ r * lambOseenProfile Γ τ r) (Γ / (8 * π * τ) * exp (-s / (4 * τ))) s := by
-  rw [funext (mul_lambOseenProfile Γ hτ)]
+  rcases eq_or_ne τ 0 with rfl | hτ
+  · simpa [lambOseenProfile_apply] using hasDerivAt_const s (0 : ℝ)
+  rw [funext (mul_lambOseenProfile Γ τ)]
   refine ((((hasDerivAt_id' s).fun_neg.div_const (4 * τ)).exp.const_sub 1).const_mul
     (Γ / (2 * π))).congr_deriv ?_
   field_simp
@@ -114,16 +119,18 @@ private theorem hasDerivAt_mul_lambOseenProfile (Γ : ℝ) {τ : ℝ} (hτ : τ 
 
 /-- The first derivative of the Lamb–Oseen circulation function `B(s) = s ρ(s)`:
 `B'(s) = (Γ / (8πτ)) exp (-s / (4τ))`. Twice this is the vorticity `Γ K_τ`. -/
-theorem deriv_mul_lambOseenProfile (Γ : ℝ) {τ : ℝ} (hτ : τ ≠ 0) (s : ℝ) :
+theorem deriv_mul_lambOseenProfile (Γ τ s : ℝ) :
     deriv (fun r ↦ r * lambOseenProfile Γ τ r) s = Γ / (8 * π * τ) * exp (-s / (4 * τ)) :=
-  (hasDerivAt_mul_lambOseenProfile Γ hτ s).deriv
+  (hasDerivAt_mul_lambOseenProfile Γ τ s).deriv
 
 /-- The second derivative of the Lamb–Oseen circulation function:
 `B''(s) = -(Γ / (32πτ²)) exp (-s / (4τ))`. -/
-theorem deriv_deriv_mul_lambOseenProfile (Γ : ℝ) {τ : ℝ} (hτ : τ ≠ 0) (s : ℝ) :
+theorem deriv_deriv_mul_lambOseenProfile (Γ τ s : ℝ) :
     deriv (deriv fun r ↦ r * lambOseenProfile Γ τ r) s =
       -(Γ / (32 * π * τ ^ 2) * exp (-s / (4 * τ))) := by
-  rw [funext (deriv_mul_lambOseenProfile Γ hτ)]
+  rw [funext (deriv_mul_lambOseenProfile Γ τ)]
+  rcases eq_or_ne τ 0 with rfl | hτ
+  · simp
   refine ((((hasDerivAt_id' s).fun_neg.div_const (4 * τ)).exp.const_mul
     (Γ / (8 * π * τ))).congr_deriv ?_).deriv
   field_simp
@@ -166,12 +173,14 @@ theorem lambOseenVelocity_eq_circularFlow (Γ τ : ℝ) :
     o.lambOseenVelocity Γ τ = o.circularFlow (lambOseenProfile Γ τ) :=
   (rfl)
 
-/-- The closed formula for the Lamb–Oseen velocity away from the origin. -/
-theorem lambOseenVelocity_apply_of_ne (Γ : ℝ) (hτ : τ ≠ 0) (hx : x ≠ 0) :
+/-- The closed formula for the Lamb–Oseen velocity. At the origin both sides vanish. -/
+theorem lambOseenVelocity_apply (Γ τ : ℝ) (x : E) :
     o.lambOseenVelocity Γ τ x =
       (Γ / (2 * π * ‖x‖ ^ 2) * (1 - exp (-‖x‖ ^ 2 / (4 * τ)))) • J x := by
-  rw [lambOseenVelocity_eq_circularFlow, circularFlow_apply,
-    lambOseenProfile_of_ne Γ hτ (by positivity)]
+  rw [lambOseenVelocity_eq_circularFlow, circularFlow_apply]
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  rw [lambOseenProfile_of_ne Γ τ (by positivity)]
 
 @[simp]
 theorem lambOseenVelocity_zero (Γ τ : ℝ) : o.lambOseenVelocity Γ τ (0 : E) = 0 :=
@@ -194,39 +203,39 @@ theorem isSolenoidalOn_lambOseenVelocity [MeasurableSpace E] [BorelSpace E] {μ 
 
 /-- **The vorticity of the Lamb–Oseen vortex is the heat kernel.** The antisymmetric part of its
 derivative is `Du(x) - Du(x)† = Γ K_τ(x) J`, so its scalar vorticity is `ω = Γ K_τ`. -/
-theorem fderiv_lambOseenVelocity_sub_adjoint (Γ : ℝ) (hτ : τ ≠ 0) (x : E) :
+theorem fderiv_lambOseenVelocity_sub_adjoint (Γ τ : ℝ) (x : E) :
     fderiv ℝ (o.lambOseenVelocity Γ τ) x -
         ContinuousLinearMap.adjoint (fderiv ℝ (o.lambOseenVelocity Γ τ) x) =
       (Γ * heatKernel τ x) • (o.rightAngleRotation.toContinuousLinearEquiv : E →L[ℝ] E) := by
   rw [lambOseenVelocity_eq_circularFlow, o.fderiv_circularFlow_sub_adjoint
     ((contDiff_lambOseenProfile Γ τ (n := 1)).differentiable one_ne_zero _),
-    deriv_mul_lambOseenProfile Γ hτ, heatKernel_apply_of_finrank_eq_two Fact.out]
+    deriv_mul_lambOseenProfile, heatKernel_apply_of_finrank_eq_two Fact.out]
   congr 1
   field_simp
   ring
 
 /-- The vector Laplacian of the Lamb–Oseen velocity: `Δu(x) = -(Γ K_τ(x) / (2τ)) J x`. -/
-theorem laplacian_lambOseenVelocity (Γ : ℝ) (hτ : τ ≠ 0) (x : E) :
+theorem laplacian_lambOseenVelocity (Γ τ : ℝ) (x : E) :
     Δ (o.lambOseenVelocity Γ τ) x = -(Γ * heatKernel τ x / (2 * τ)) • J x := by
   rw [lambOseenVelocity_eq_circularFlow,
     o.laplacian_circularFlow (contDiff_lambOseenProfile Γ τ).contDiffAt,
-    deriv_deriv_mul_lambOseenProfile Γ hτ, heatKernel_apply_of_finrank_eq_two Fact.out]
+    deriv_deriv_mul_lambOseenProfile, heatKernel_apply_of_finrank_eq_two Fact.out]
   congr 1
   field_simp
   ring
 
-/-- **The Lamb–Oseen velocity solves the vector heat equation** `∂_τ u = Δu` for `τ > 0`. -/
-theorem hasDerivAt_lambOseenVelocity (Γ : ℝ) (hτ : 0 < τ) (x : E) :
+/-- **The Lamb–Oseen velocity solves the vector heat equation** `∂_τ u = Δu` at every
+`τ ≠ 0`. -/
+theorem hasDerivAt_lambOseenVelocity (Γ : ℝ) (hτ : τ ≠ 0) (x : E) :
     HasDerivAt (fun σ ↦ o.lambOseenVelocity Γ σ x) (Δ (o.lambOseenVelocity Γ τ) x) τ := by
-  rw [o.laplacian_lambOseenVelocity Γ hτ.ne']
+  rw [o.laplacian_lambOseenVelocity]
   rcases eq_or_ne x 0 with rfl | hx
   · simpa using hasDerivAt_const τ (0 : E)
   have hf : HasDerivAt (fun σ ↦ Γ / (2 * π * ‖x‖ ^ 2) * (1 - exp (-‖x‖ ^ 2 / 4 * σ⁻¹)))
       (Γ / (2 * π * ‖x‖ ^ 2) * -(exp (-‖x‖ ^ 2 / 4 * τ⁻¹) * (-‖x‖ ^ 2 / 4 * -(τ ^ 2)⁻¹))) τ :=
-    ((((hasDerivAt_inv hτ.ne').const_mul (-‖x‖ ^ 2 / 4)).exp).const_sub 1).const_mul _
-  refine (hf.smul_const (J x)).congr_of_eventuallyEq ?_ |>.congr_deriv ?_
-  · filter_upwards [lt_mem_nhds hτ] with σ hσ
-    rw [o.lambOseenVelocity_apply_of_ne Γ hσ.ne' hx]
+    ((((hasDerivAt_inv hτ).const_mul (-‖x‖ ^ 2 / 4)).exp).const_sub 1).const_mul _
+  refine (hf.smul_const (J x)).congr_of_eventuallyEq (.of_forall fun σ ↦ ?_) |>.congr_deriv ?_
+  · rw [o.lambOseenVelocity_apply]
     congr 4
     ring
   · rw [heatKernel_apply_of_finrank_eq_two Fact.out]
@@ -242,17 +251,19 @@ theorem fderiv_lambOseenVelocity_apply_self_add_gradient_lambOseenPressure (Γ �
     (contDiff_lambOseenProfile Γ τ (n := 0)).continuous
     ((contDiff_lambOseenProfile Γ τ (n := 1)).differentiable one_ne_zero _)
 
-/-- **The Lamb–Oseen vortex solves the Navier–Stokes equations.** For viscosity `ν > 0`, the
+/-- **The Lamb–Oseen vortex solves the Navier–Stokes equations.** For every viscosity `ν`, the
 velocity `u(x, t) = lambOseenVelocity Γ (νt) x` and the pressure
-`p(x, t) = lambOseenPressure Γ (νt) x` satisfy `∂ₜu = νΔu - (u · ∇) u - ∇p` at every `t > 0`
+`p(x, t) = lambOseenPressure Γ (νt) x` satisfy `∂ₜu = νΔu - (u · ∇) u - ∇p` at every `t ≠ 0`
 and every `x`, and `u` is divergence free (`Orientation.trace_fderiv_lambOseenVelocity`). -/
-theorem hasDerivAt_lambOseenVelocity_mul (Γ : ℝ) {ν t : ℝ} (hν : 0 < ν) (ht : 0 < t) (x : E) :
+theorem hasDerivAt_lambOseenVelocity_mul (Γ ν : ℝ) {t : ℝ} (ht : t ≠ 0) (x : E) :
     HasDerivAt (fun s ↦ o.lambOseenVelocity Γ (ν * s) x)
       (ν • Δ (o.lambOseenVelocity Γ (ν * t)) x -
         fderiv ℝ (o.lambOseenVelocity Γ (ν * t)) x (o.lambOseenVelocity Γ (ν * t) x) -
           ∇ (lambOseenPressure Γ (ν * t)) x) t := by
   rw [sub_sub, o.fderiv_lambOseenVelocity_apply_self_add_gradient_lambOseenPressure, sub_zero]
-  have h := (o.hasDerivAt_lambOseenVelocity Γ (mul_pos hν ht) x).scomp t
+  rcases eq_or_ne ν 0 with rfl | hν
+  · simpa using hasDerivAt_const t (o.lambOseenVelocity Γ 0 x)
+  have h := (o.hasDerivAt_lambOseenVelocity Γ (mul_ne_zero hν ht) x).scomp t
     ((hasDerivAt_id' t).const_mul ν)
   simpa only [Function.comp_def, mul_one] using h
 
@@ -291,7 +302,7 @@ theorem tendsto_norm_mul_norm_lambOseenVelocity (Γ : ℝ) (hτ : 0 < τ) :
   have heq : (fun x : E ↦ ‖x‖ * ‖o.lambOseenVelocity Γ τ x‖) =
       fun x ↦ |Γ / (2 * π) * (1 - exp (-‖x‖ ^ 2 / (4 * τ)))| := by
     funext x
-    rw [lambOseenVelocity_eq_circularFlow, norm_circularFlow, ← mul_lambOseenProfile Γ hτ.ne',
+    rw [lambOseenVelocity_eq_circularFlow, norm_circularFlow, ← mul_lambOseenProfile,
       abs_mul, abs_of_nonneg (sq_nonneg ‖x‖)]
     ring
   have hsq : Tendsto (fun x : E ↦ ‖x‖ ^ 2 / (4 * τ)) (cocompact E) atTop :=
@@ -321,7 +332,7 @@ private theorem inv_one_add_norm_sq_le_mul_norm_lambOseenVelocity_sq (hΓ : Γ �
   have hB : |Γ| / (4 * π) ≤ |‖x‖ ^ 2 * lambOseenProfile Γ τ (‖x‖ ^ 2)| := by
     -- Write the bound as half of the limiting circulation `|Γ| / (2π)`.
     have hhalf : |Γ| / (4 * π) = |Γ| / (2 * π) * (1 / 2) := by field_simp; ring
-    rw [mul_lambOseenProfile Γ hτ.ne', abs_mul, abs_div, abs_of_pos (by positivity : 0 < 2 * π),
+    rw [mul_lambOseenProfile, abs_mul, abs_div, abs_of_pos (by positivity : 0 < 2 * π),
       abs_of_nonneg (by linarith : 0 ≤ 1 - exp (-‖x‖ ^ 2 / (4 * τ))), hhalf]
     gcongr
     linarith

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.Matrix
 public import TauCeti.RingTheory.Connection.Twist
+public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 public import TauCeti.RingTheory.Derivation.PCurvature.RankOne
 

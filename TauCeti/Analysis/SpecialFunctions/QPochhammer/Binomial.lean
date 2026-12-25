@@ -89,8 +89,7 @@ theorem tendsto_gaussianBinomial_add {q : 𝕜} (hq : ‖q‖ < 1) (n : ℕ) :
     simpa using tendsto_finsetProd _ h
   rw [← one_div]
   refine (hprod.div_const (qPochhammer q q n)).congr fun j ↦ ?_
-  rw [← gaussianBinomial_mul_qPochhammer, ← gaussianBinomial_symm q (Nat.le_add_right n j),
-    Nat.add_sub_cancel_left,
+  rw [← gaussianBinomial_mul_qPochhammer, ← gaussianBinomial_symm_add,
     mul_div_cancel_right₀ _ (qPochhammer_ne_zero_of_norm_lt_one hq hq.le n)]
 
 /-- For `‖q‖ > 1` the Gaussian binomials `[n + j, j]_q`, divided by their leading powers
