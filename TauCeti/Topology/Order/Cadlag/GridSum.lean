@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
@@ -32,9 +32,11 @@ small-time behaviour of the law of `X_t`.
 
 ## Main results
 
-* `IsCadlag.exists_pos_norm_sum_sub_finsum_lt`: along every partition of `[a, b]` of mesh smaller
-  than some `δ > 0`, the sum of `f` over the increments is within `η` of the sum of `f` over the
-  jumps.
+* `IsCadlag.finite_Ioc_inter_support_jump`: the sum of `f` over the jumps in `(a, b]` has only
+  finitely many nonzero terms.
+* `IsCadlag.exists_pos_norm_sum_sub_finsum_mem_lt`: along every partition of `[a, b]` of mesh
+  smaller than some `δ > 0`, the sum of `f` over the increments is within `η` of the sum of `f`
+  over the jumps.
 * `IsCadlag.tendsto_sum_grid`: along the uniform grids of `[a, b]` with `n` cells, the sums of `f`
   over the increments converge to the sum of `f` over the jumps.
 -/
@@ -48,88 +50,15 @@ namespace IsCadlag
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {x : ℝ≥0 → E}
 
-/-- Near a time `p`, the increment `x v - x u` of a càdlàg path over a cell `(u, v]` containing `p`
-is close to the jump of `x` at `p`, and the increment over every other cell is close to `0`. -/
-private theorem exists_pos_norm_sub_lt (hx : IsCadlag x) (p : ℝ≥0) {η : ℝ} (hη : 0 < η) :
-    ∃ r > 0, ∀ u v, u ≤ v → dist u p < r → dist v p < r →
-      (p ∈ Ioc u v → ‖x v - x u - (x p - leftLim x p)‖ < η) ∧
-      (p ∉ Ioc u v → ‖x v - x u‖ < η) := by
-  have hl : ∀ᶠ y in 𝓝[<] p, ‖x y - leftLim x p‖ < η / 2 := by
-    simpa only [Metric.mem_ball, dist_eq_norm] using
-      (hx.tendsto_nhdsLT_leftLim p).eventually (Metric.ball_mem_nhds _ (half_pos hη))
-  have hr : ∀ᶠ y in 𝓝[≥] p, ‖x y - x p‖ < η / 2 := by
-    simpa only [Metric.mem_ball, dist_eq_norm] using
-      (continuousWithinAt_Ioi_iff_Ici.1 (hx.isRightContinuous p)).eventually
-        (Metric.ball_mem_nhds _ (half_pos hη))
-  rw [eventually_nhdsWithin_iff] at hl hr
-  obtain ⟨r, hr0, hball⟩ := Metric.eventually_nhds_iff.1 (hl.and hr)
-  refine ⟨r, hr0, fun u v huv hu hv ↦ ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩⟩
-  · -- The cell straddles `p`: compare `x u` with the left limit and `x v` with `x p`.
-    have h₁ := (hball hu).1 hp.1
-    have h₂ := (hball hv).2 hp.2
-    calc ‖x v - x u - (x p - leftLim x p)‖ = ‖(x v - x p) - (x u - leftLim x p)‖ := by
-          congr 1; abel
-      _ ≤ ‖x v - x p‖ + ‖x u - leftLim x p‖ := norm_sub_le _ _
-      _ < η := by linarith
-  · rcases lt_or_ge v p with hvp | hpv
-    · -- Both times lie before `p`: compare with the left limit.
-      have h₁ := (hball hu).1 (huv.trans_lt hvp)
-      have h₂ := (hball hv).1 hvp
-      calc ‖x v - x u‖ = ‖(x v - leftLim x p) - (x u - leftLim x p)‖ := by congr 1; abel
-        _ ≤ ‖x v - leftLim x p‖ + ‖x u - leftLim x p‖ := norm_sub_le _ _
-        _ < η := by linarith
-    · -- Both times lie at or after `p`: compare with `x p`.
-      have hpu : p ≤ u := not_lt.1 fun hup ↦ hp ⟨hup, hpv⟩
-      have h₁ := (hball hu).2 hpu
-      have h₂ := (hball hv).2 hpv
-      calc ‖x v - x u‖ = ‖(x v - x p) - (x u - x p)‖ := by congr 1; abel
-        _ ≤ ‖x v - x p‖ + ‖x u - x p‖ := norm_sub_le _ _
-        _ < η := by linarith
-
-/-- On `[0, T]`, an increment of a càdlàg path over a short enough cell exceeds the largest jump in
-the cell by less than `η`. -/
-private theorem exists_pos_norm_sub_lt_add (hx : IsCadlag x) (T : ℝ≥0) {η : ℝ} (hη : 0 < η) :
-    ∃ δ > 0, ∀ u v, u ≤ v → v ≤ T → v - u < δ → ∀ κ, 0 ≤ κ →
-      (∀ p ∈ Ioc u v, ‖x p - leftLim x p‖ ≤ κ) → ‖x v - x u‖ < κ + η := by
-  choose r hr0 hr using fun p ↦ hx.exists_pos_norm_sub_lt p hη
-  obtain ⟨δ, hδ, hcover⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := 0) (b := T))
-    (fun p ↦ Metric.isOpen_ball (x := p) (ε := r p))
-    (fun p _ ↦ mem_iUnion.2 ⟨p, Metric.mem_ball_self (hr0 p)⟩)
-  refine ⟨δ.toNNReal, Real.toNNReal_pos.2 hδ, fun u v huv hvT hδuv κ hκ hjump ↦ ?_⟩
-  obtain ⟨p, hp⟩ := hcover u ⟨bot_le, huv.trans hvT⟩
-  have hu : dist u p < r p := hp (Metric.mem_ball_self hδ)
-  have hv : dist v p < r p := hp <| by
-    rw [Metric.mem_ball, NNReal.dist_eq, abs_of_nonneg (by simpa using huv), ← NNReal.coe_sub huv]
-    exact (Real.lt_toNNReal_iff_coe_lt).1 hδuv
-  by_cases hpc : p ∈ Ioc u v
-  · have h := (hr p u v huv hu hv).1 hpc
-    have := norm_sub_norm_le (x v - x u) (x p - leftLim x p)
-    linarith [hjump p hpc]
-  · linarith [(hr p u v huv hu hv).2 hpc]
-
-/-- Every point of `(u 0, u n]` lies in exactly one cell `(u i, u (i + 1)]`, `i < n`, of a
-monotone sequence `u`. -/
-private theorem card_filter_mem_Ioc_eq_one {u : ℕ → ℝ≥0} (hu : Monotone u) {n : ℕ} {s : ℝ≥0}
-    (hs : s ∈ Ioc (u 0) (u n)) :
-    ((range n).filter fun i ↦ s ∈ Ioc (u i) (u (i + 1))).card = 1 := by
-  classical
-  have hex : ∃ k, s ≤ u k := ⟨n, hs.2⟩
-  have hk0 : Nat.find hex ≠ 0 := fun h ↦ (not_le.2 hs.1) (h ▸ Nat.find_spec hex)
-  obtain ⟨i, hi⟩ := Nat.exists_eq_succ_of_ne_zero hk0
-  rw [Finset.card_eq_one]
-  refine ⟨i, Finset.eq_singleton_iff_unique_mem.2 ⟨?_, ?_⟩⟩
-  · refine Finset.mem_filter.2 ⟨Finset.mem_range.2 ?_, ?_, ?_⟩
-    · have := Nat.find_min' hex hs.2
-      omega
-    · exact not_le.1 (Nat.find_min hex (by omega))
-    · simpa [hi] using Nat.find_spec hex
-  · intro j hj
-    obtain ⟨-, hj₁, hj₂⟩ := Finset.mem_filter.1 hj
-    have hij : Nat.find hex ≤ j + 1 := Nat.find_min' hex hj₂
-    have hji : j + 1 ≤ Nat.find hex := by
-      by_contra h
-      exact (not_le.2 hj₁) ((Nat.find_spec hex).trans (hu (by omega)))
-    omega
+/-- Let `f` vanish on the open ball of radius `ε > 0`. On a window `(a, b]`, only finitely many
+jumps of a càdlàg path lie outside that ball, so `f` vanishes on the jumps at all but finitely many
+times: the sum `∑ᶠ s ∈ Ioc a b, f (x s - leftLim x s)` over the jumps is a finite sum. -/
+theorem finite_Ioc_inter_support_jump (hx : IsCadlag x) {f : E → F} {ε : ℝ} (hε : 0 < ε)
+    (hf0 : ∀ y, ‖y‖ < ε → f y = 0) (a b : ℝ≥0) :
+    (Ioc a b ∩ support fun s ↦ f (x s - leftLim x s)).Finite := by
+  refine (hx.finite_setOf_dist_leftLim_gt (half_pos hε) b).subset fun s ⟨hs, hfs⟩ ↦ ⟨hs.2, ?_⟩
+  rw [dist_eq_norm']
+  exact (half_lt_self hε).trans_le (not_lt.1 fun hlt ↦ hfs (hf0 _ hlt))
 
 /-- Let `J` contain every jump in `(a, b]` larger than `ε / 2`, and let `(u, v] ⊆ (a, b]` be a cell
 holding at most one point of `J`, over which the increment of `x` is smaller than `ε` as soon as
@@ -147,10 +76,10 @@ private theorem apply_eq_sum_filter {f : E → F} {ε : ℝ} (hf0 : ∀ y, ‖y�
     obtain ⟨hsJ, hs₁, hs₂⟩ := Finset.mem_filter.1 hs
     obtain ⟨htJ, ht₁, ht₂⟩ := Finset.mem_filter.1 ht
     have h := hgap s hsJ t htJ hst
-    have : (u : ℝ) < s := hs₁
-    have : (u : ℝ) < t := ht₁
-    have : (s : ℝ) ≤ v := hs₂
-    have : (t : ℝ) ≤ v := ht₂
+    have : (u : ℝ) < s := NNReal.coe_lt_coe.2 hs₁
+    have : (u : ℝ) < t := NNReal.coe_lt_coe.2 ht₁
+    have : (s : ℝ) ≤ v := NNReal.coe_le_coe.2 hs₂
+    have : (t : ℝ) ≤ v := NNReal.coe_le_coe.2 ht₂
     have hst' : |(s : ℝ) - t| < v - u := abs_sub_lt_iff.2 ⟨by linarith, by linarith⟩
     rw [NNReal.dist_eq] at h
     linarith
@@ -200,13 +129,17 @@ private theorem norm_sum_sub_sum_le {f : E → F} {ε ρ η' : ℝ} (hf0 : ∀ y
   -- Each point of `J` lies in exactly one cell, whose increment is close to its jump.
   have h₂ (s : ℝ≥0) (hs : s ∈ J) : ‖∑ i ∈ range n with s ∈ Ioc (u i) (u (i + 1)),
       f (x (u (i + 1)) - x (u i)) - f (x s - leftLim x s)‖ ≤ η' := by
-    obtain ⟨i, hi⟩ := Finset.card_eq_one.1 (card_filter_mem_Ioc_eq_one hu (n := n) (s := s)
-      (by rw [hu0, hun]; exact ((hmemJ s).1 hs).1))
-    obtain ⟨hin, hsi⟩ := Finset.mem_filter.1 (hi ▸ Finset.mem_singleton_self i)
+    obtain ⟨i, hin, hsi⟩ := TauCeti.exists_lt_mem_Ioc_of_mem_Ioc (τ := u) (n := n) (t := s)
+      (by rw [hu0, hun]; exact ((hmemJ s).1 hs).1)
+    have hi : ((range n).filter fun j ↦ s ∈ Ioc (u j) (u (j + 1))) = {i} := by
+      refine Finset.eq_singleton_iff_unique_mem.2
+        ⟨Finset.mem_filter.2 ⟨Finset.mem_range.2 hin, hsi⟩, fun j hj ↦ by_contra fun hji ↦ ?_⟩
+      obtain ⟨hjn, hsj⟩ := Finset.mem_filter.1 hj
+      exact (hu.monotoneOn _).notMem_Ioc_of_mem_Ioc_of_ne (Finset.mem_range.1 hjn) hin hji hsi hsj
     rw [hi, Finset.sum_singleton]
-    have hm := hmesh' i (Finset.mem_range.1 hin)
-    have : (u i : ℝ) < s := hsi.1
-    have : (s : ℝ) ≤ u (i + 1) := hsi.2
+    have hm := hmesh' i hin
+    have : (u i : ℝ) < s := NNReal.coe_lt_coe.2 hsi.1
+    have : (s : ℝ) ≤ u (i + 1) := NNReal.coe_le_coe.2 hsi.2
     refine (hcont s hs _ (hloc s hs (u i) (u (i + 1)) (hu i.le_succ) ?_ ?_ hsi)).le <;>
       rw [NNReal.dist_eq, abs_sub_lt_iff] <;> constructor <;> linarith
   rw [h₁, ← Finset.sum_sub_distrib]
@@ -216,7 +149,7 @@ private theorem norm_sum_sub_sum_le {f : E → F} {ε ρ η' : ℝ} (hf0 : ∀ y
 ball of radius `ε > 0`. For every `η > 0` there is `δ > 0` such that along every partition
 `a = u 0 ≤ u 1 ≤ ⋯ ≤ u n = b` of mesh smaller than `δ`, the sum of `f` over the increments of `x`
 is within `η` of the sum `∑ᶠ s ∈ (a, b], f (x s - x (s-))` of `f` over the jumps of `x`. -/
-theorem exists_pos_norm_sum_sub_finsum_lt (hx : IsCadlag x) {f : E → F} (hf : Continuous f)
+theorem exists_pos_norm_sum_sub_finsum_mem_lt (hx : IsCadlag x) {f : E → F} (hf : Continuous f)
     {ε : ℝ} (hε : 0 < ε) (hf0 : ∀ y, ‖y‖ < ε → f y = 0) (a b : ℝ≥0) {η : ℝ} (hη : 0 < η) :
     ∃ δ > 0, ∀ (n : ℕ) (u : ℕ → ℝ≥0), Monotone u → u 0 = a → u n = b →
       (∀ i < n, u (i + 1) - u i < δ) →
@@ -283,7 +216,7 @@ theorem tendsto_sum_grid (hx : IsCadlag x) {f : E → F} (hf : Continuous f) {ε
         f (x (a + (i + 1) * ((b - a) / n)) - x (a + i * ((b - a) / n)))) atTop
       (𝓝 (∑ᶠ s ∈ Ioc a b, f (x s - leftLim x s))) := by
   refine Metric.tendsto_nhds.2 fun η hη ↦ ?_
-  obtain ⟨δ, hδ, h⟩ := hx.exists_pos_norm_sum_sub_finsum_lt hf hε hf0 a b hη
+  obtain ⟨δ, hδ, h⟩ := hx.exists_pos_norm_sum_sub_finsum_mem_lt hf hε hf0 a b hη
   filter_upwards [(tendsto_const_div_atTop_nhds_zero_nat (b - a)).eventually (gt_mem_nhds hδ),
     eventually_ge_atTop 1] with n hn hn1
   have hn0 : (n : ℝ≥0) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)

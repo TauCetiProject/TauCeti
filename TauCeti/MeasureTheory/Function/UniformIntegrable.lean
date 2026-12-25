@@ -229,12 +229,10 @@ theorem MeasureTheory.integrable_and_tendsto_integral_of_eLpNorm_le {α E : Type
     Integrable g μ ∧ Tendsto (fun n ↦ ∫ x, f n x ∂μ) atTop (𝓝 (∫ x, g x ∂μ)) := by
   have hui := uniformIntegrable_of_eLpNorm_le hq hC hbound
   have hg := hui.integrable_of_ae_tendsto hfg
-  refine ⟨hg, tendsto_integral_of_L1 g hg.aestronglyMeasurable
-    (Eventually.of_forall fun n ↦ memLp_one_iff_integrable.1 (hui.memLp one_ne_zero n)) ?_⟩
-  refine (tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hui.aestronglyMeasurable
-      (memLp_one_iff_integrable.2 hg) hui.unifIntegrable hfg).congr fun n ↦ ?_
-  rw [eLpNorm_one_eq_lintegral_eNorm ((hui.aestronglyMeasurable n).sub hg.aestronglyMeasurable)]
-  simp only [Pi.sub_apply]
+  exact ⟨hg, tendsto_integral_of_L1' g
+    (Eventually.of_forall fun n ↦ memLp_one_iff_integrable.1 (hui.memLp one_ne_zero n))
+    (tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hui.aestronglyMeasurable
+      (memLp_one_iff_integrable.2 hg) hui.unifIntegrable hfg)⟩
 
 namespace TauCeti
 

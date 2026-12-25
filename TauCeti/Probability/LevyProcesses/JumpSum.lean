@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LevyProcesses.SmallTime
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.Probability.Independence.Integration
+import Mathlib.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Topology.Order.Cadlag.GridSum
@@ -23,8 +25,8 @@ and
 
 So `ν` is the intensity per unit time of the jumps of the paths: this is the compensation formula
 for the jumps of `X` in one time window, tested against a function of the jump. More generally the
-identity holds after multiplying by a bounded random variable `Z` independent of the increments of
-`X` after time `a`, such as a bounded function of the path up to time `a`:
+identity holds after multiplying by a random variable `Z` independent of the increments of `X`
+after time `a`, such as a function of the path up to time `a`:
 `E[Z ∑_{a < s ≤ b} f(ΔX_s)] = E[Z] (b - a) ∫ f dν`.
 
 The proof approximates the sum over the jumps by the sums `S_n = ∑_{i < n} f(X t_{i+1} - X t_i)`
@@ -33,14 +35,17 @@ over the uniform grid `t_i = a + i (b - a) / n`, which converge to it on every c
 so `E S_n = n E f(X ((b - a) / n))`, which tends to `(b - a) ∫ f dν` by the small-time behaviour of
 the law of `X t` (`TauCeti.IsLevyProcessInLaw.tendsto_integral_div`). The same computation for
 `f²` and independence bound `E S_n²`, so the sums are uniformly integrable and their expectations
-converge to the expectation of the limit.
+converge to the expectation of the limit. As an almost sure limit of functions of the increments
+after time `a`, the sum over the jumps is independent of every `Z` independent of these
+increments, which gives the weighted identity.
 
 ## Main results
 
-* `TauCeti.IsLevyProcess.integral_mul_finsum_jump`: `E[Z ∑_{a < s ≤ b} f(ΔX_s)] =
-  E[Z] (b - a) ∫ f dν` for bounded `Z` independent of the increments after time `a`.
-* `TauCeti.IsLevyProcess.integrable_finsum_jump`, `TauCeti.IsLevyProcess.integral_finsum_jump`:
-  the sum over the jumps in `(a, b]` is integrable, with expectation `(b - a) ∫ f dν`.
+* `TauCeti.IsLevyProcess.integrable_finsum_mem_jump`,
+  `TauCeti.IsLevyProcess.integral_finsum_mem_jump`: the sum over the jumps in `(a, b]` is
+  integrable, with expectation `(b - a) ∫ f dν`.
+* `TauCeti.IsLevyProcess.integral_mul_finsum_mem_jump`: `E[Z ∑_{a < s ≤ b} f(ΔX_s)] =
+  E[Z] (b - a) ∫ f dν` for `Z` independent of the increments after time `a`.
 
 ## References
 
@@ -91,48 +96,37 @@ private lemma integral_sum_grid (hX : IsLevyProcessInLaw X P) (g : ℝ →ᵇ �
   simp only [hX.integral_comp_grid g a c, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
 
 /-- The second moment of the sum of `g` over the increments of `X` along the grid `a + i c`,
-`i ≤ n`, is at most `n E g²(X c) + (n E g(X c))²`: the increments are independent. -/
+`i ≤ n`, is at most `n E g²(X c) + (n E g(X c))²`: the increments are independent, so the variance
+of the sum is the sum of the variances (Bienaymé). -/
 private lemma integral_sum_grid_sq_le (hX : IsLevyProcessInLaw X P) (g : ℝ →ᵇ ℝ) (a c : ℝ≥0)
     (n : ℕ) :
     ∫ ω, (∑ i ∈ range n, g (X (a + ((i + 1 : ℕ) : ℝ≥0) * c) ω - X (a + i * c) ω)) ^ 2 ∂P ≤
       n * ∫ ω, (g * g) (X c ω) ∂P + (n * ∫ ω, g (X c ω) ∂P) ^ 2 := by
   have := hX.isProbabilityMeasure
-  set D : ℕ → Ω → ℝ := fun i ω ↦ X (a + ((i + 1 : ℕ) : ℝ≥0) * c) ω - X (a + i * c) ω with hD
+  set D : ℕ → Ω → ℝ := fun i ω ↦ X (a + ((i + 1 : ℕ) : ℝ≥0) * c) ω - X (a + i * c) ω
   have hDm (i : ℕ) : Measurable (D i) := (hX.measurable _).sub (hX.measurable _)
-  set m := ∫ ω, g (X c ω) ∂P
-  set m₂ := ∫ ω, (g * g) (X c ω) ∂P
   have hind := hX.hasIndepIncrements.nat (t := fun i : ℕ ↦ a + i * c)
     fun i j hij ↦ by dsimp only; gcongr
-  have hint (i j : ℕ) : Integrable (fun ω ↦ g (D i ω) * g (D j ω)) P := by
-    exact (hX.integrable_comp g (hDm j)).bdd_mul (hX.integrable_comp g (hDm i)).aestronglyMeasurable
-      (c := ‖g‖) (ae_of_all _ fun _ ↦ g.norm_coe_le_norm _)
-  have hterm (i j : ℕ) : ∫ ω, g (D i ω) * g (D j ω) ∂P ≤ (if i = j then m₂ else 0) + m ^ 2 := by
-    by_cases hij : i = j
-    · subst hij
-      have h := hX.integral_comp_grid (g * g) a c i
-      simp only [FunLike.coe_mul, Pi.mul_apply] at h
-      simp only [hD, h, ↓reduceIte, m₂, FunLike.coe_mul, Pi.mul_apply]
-      nlinarith [sq_nonneg m]
-    · simp only [hij, ↓reduceIte, zero_add]
-      have h := ((hind.indepFun hij).comp g.continuous.measurable
-        g.continuous.measurable).integral_fun_mul_eq_mul_integral
-        (g.continuous.measurable.comp (hDm i)).aestronglyMeasurable
-        (g.continuous.measurable.comp (hDm j)).aestronglyMeasurable
-      refine le_of_eq (h.trans ?_)
-      simp only [comp_apply, hX.integral_comp_grid g a c, m, sq]
-  calc ∫ ω, (∑ i ∈ range n, g (D i ω)) ^ 2 ∂P
-      = ∑ i ∈ range n, ∑ j ∈ range n, ∫ ω, g (D i ω) * g (D j ω) ∂P := by
-        simp_rw [sq, Finset.sum_mul_sum]
-        rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint i j]
-        exact Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ hint i j
-    _ ≤ ∑ i ∈ range n, ∑ j ∈ range n, ((if i = j then m₂ else 0) + m ^ 2) :=
-        Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ hterm i j
-    _ = n * m₂ + (n * m) ^ 2 := by
-        simp only [Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_const,
-          Finset.card_range, nsmul_eq_mul]
-        rw [Finset.sum_ite_of_true fun _ hi ↦ hi]
-        simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-        ring
+  have hL2 (i : ℕ) : MemLp (fun ω ↦ g (D i ω)) 2 P :=
+    .of_bound (g.continuous.measurable.comp (hDm i)).aestronglyMeasurable ‖g‖
+      (ae_of_all _ fun _ ↦ g.norm_coe_le_norm _)
+  have hsum : (fun ω ↦ ∑ i ∈ range n, g (D i ω)) = ∑ i ∈ range n, fun ω ↦ g (D i ω) := by
+    ext ω; simp only [Finset.sum_apply]
+  have hvar : variance (fun ω ↦ ∑ i ∈ range n, g (D i ω)) P ≤ n * ∫ ω, (g * g) (X c ω) ∂P := by
+    rw [hsum, IndepFun.variance_sum (fun i _ ↦ hL2 i) fun i _ j _ hij ↦
+      (hind.indepFun hij).comp g.continuous.measurable g.continuous.measurable]
+    refine (Finset.sum_le_sum fun i _ ↦
+      variance_le_expectation_sq (hL2 i).aestronglyMeasurable).trans_eq ?_
+    have h (i : ℕ) : ∫ ω, (g * g) (D i ω) ∂P = ∫ ω, (g * g) (X c ω) ∂P :=
+      hX.integral_comp_grid (g * g) a c i
+    simp only [FunLike.coe_mul, Pi.mul_apply] at h
+    simp only [Pi.pow_apply, sq, h, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+      FunLike.coe_mul, Pi.mul_apply]
+  have hmean : ∫ ω, ∑ i ∈ range n, g (D i ω) ∂P = n * ∫ ω, g (X c ω) ∂P :=
+    hX.integral_sum_grid g a c n
+  have h := variance_eq_sub (memLp_finsetSum (range n) fun i _ ↦ hL2 i)
+  simp only [Pi.pow_apply, hmean] at h
+  linarith
 
 /-- Along the uniform grids of `[a, b]`, `a < b`, with `n` cells, `n E g(X ((b - a) / n))` tends to
 `(b - a) ∫ g dν` for `g` bounded, continuous and zero near `0`. -/
@@ -189,106 +183,100 @@ private lemma exists_eLpNorm_sum_grid_le (hX : IsLevyProcessInLaw X P)
   rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ sq_nonneg _)]
   exact ENNReal.ofReal_le_ofReal hle
 
-/-- For `Z` independent of the increments of `X` after time `a`, the sum `S` of `g` over the
-increments along the grid `a + i c`, `i ≤ n`, satisfies `E[Z S] = E[Z] n E g(X c)`. -/
-private lemma integral_mul_sum_grid (hX : IsLevyProcessInLaw X P) (g : ℝ →ᵇ ℝ) (a c : ℝ≥0)
-    (n : ℕ) {Z : Ω → ℝ} (hZm : AEStronglyMeasurable Z P)
-    (hZ : IndepFun Z (fun ω (u : Ici a) ↦ X u ω - X a ω) P) :
-    ∫ ω, Z ω * ∑ i ∈ range n, g (X (a + ((i + 1 : ℕ) : ℝ≥0) * c) ω - X (a + i * c) ω) ∂P =
-      (∫ ω, Z ω ∂P) * (n * ∫ ω, g (X c ω) ∂P) := by
-  -- The sum is a function of the increments after time `a`.
-  let Φ : (Ici a → ℝ) → ℝ := fun y ↦ ∑ i ∈ range n,
-    g (y ⟨a + ((i + 1 : ℕ) : ℝ≥0) * c, mem_Ici.2 le_self_add⟩ -
-      y ⟨a + i * c, mem_Ici.2 le_self_add⟩)
-  have hΦ : Measurable Φ := Finset.measurable_sum _ fun i _ ↦
-    g.continuous.measurable.comp ((measurable_pi_apply _).sub (measurable_pi_apply _))
-  have h : IndepFun Z (fun ω ↦ ∑ i ∈ range n,
-      g (X (a + ((i + 1 : ℕ) : ℝ≥0) * c) ω - X (a + i * c) ω)) P := by
-    simpa [Φ, Function.comp_def] using hZ.comp measurable_id hΦ
-  rw [h.integral_fun_mul_eq_mul_integral hZm (Finset.measurable_sum _ fun i _ ↦
-    g.continuous.measurable.comp ((hX.measurable _).sub (hX.measurable _))).aestronglyMeasurable,
-    hX.integral_sum_grid g a c n]
-
 end IsLevyProcessInLaw
 
 namespace IsLevyProcess
 
-/-- The expected sum of `f` over the jumps in `(a, b]`, weighted by `Z`, both as an integrability
-statement and as an identity; the public statements are its two halves. -/
-private lemma integrable_and_integral_mul_finsum_jump (hX : IsLevyProcess X P)
+/-- On almost every path, the sums of `f` over the increments of `X` along the uniform grids of
+`[a, b]` converge to the sum of `f` over the jumps in `(a, b]`. -/
+private lemma ae_tendsto_sum_grid (hX : IsLevyProcess X P) (f : ℝ →ᵇ ℝ)
+    (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0) {a b : ℝ≥0} (hab : a ≤ b) :
+    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ ∑ i ∈ range n,
+      f (X (a + ((i + 1 : ℕ) : ℝ≥0) * ((b - a) / n)) ω - X (a + i * ((b - a) / n)) ω)) atTop
+        (𝓝 (∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s))) := by
+  obtain ⟨ε, hε, hf0⟩ := hf
+  filter_upwards [hX.ae_isCadlag] with ω hω
+  simpa only [Nat.cast_succ] using hω.tendsto_sum_grid f.continuous hε
+    (fun y hy ↦ hf0 y (by rwa [Real.norm_eq_abs] at hy)) hab
+
+/-- The sum of `f` over the jumps in `(a, b]` is integrable with expectation `(b - a) ∫ f dν`; the
+public statements are its two halves. -/
+private lemma integrable_and_integral_finsum_mem_jump (hX : IsLevyProcess X P)
     (hT : HasLevyTriplet (P.map (X 1)) T) (f : ℝ →ᵇ ℝ) (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0)
-    (a b : ℝ≥0) {Z : Ω → ℝ} (hZm : AEStronglyMeasurable Z P) {C : ℝ}
-    (hZb : ∀ᵐ ω ∂P, |Z ω| ≤ C) (hZ : IndepFun Z (fun ω (u : Ici a) ↦ X u ω - X a ω) P) :
-    Integrable (fun ω ↦ Z ω * ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s)) P ∧
-      ∫ ω, Z ω * ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s) ∂P =
-        (∫ ω, Z ω ∂P) * (((b - a : ℝ≥0) : ℝ) * ∫ x, f x ∂T.levyMeasure) := by
+    (a b : ℝ≥0) :
+    Integrable (fun ω ↦ ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s)) P ∧
+      ∫ ω, ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s) ∂P =
+        ((b - a : ℝ≥0) : ℝ) * ∫ x, f x ∂T.levyMeasure := by
   have := hX.isProbabilityMeasure
   rcases le_or_gt b a with hba | hab
   · -- An empty window carries no jumps.
     simp [Ioc_eq_empty (not_lt.2 hba), tsub_eq_zero_of_le hba]
-  -- The sums `S n` of `f` over the increments along the uniform grids converge to the sum over
-  -- the jumps on every càdlàg path.
-  set S : ℕ → Ω → ℝ := fun n ω ↦ ∑ i ∈ range n,
-    f (X (a + ((i + 1 : ℕ) : ℝ≥0) * ((b - a) / n)) ω - X (a + i * ((b - a) / n)) ω) with hS
-  have hSm (n : ℕ) : Measurable (S n) := Finset.measurable_sum _ fun i _ ↦
-    f.continuous.measurable.comp ((hX.measurable _).sub (hX.measurable _))
-  have hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ S n ω) atTop
-      (𝓝 (∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s))) := by
-    obtain ⟨ε, hε, hf0⟩ := hf
-    filter_upwards [hX.ae_isCadlag] with ω hω
-    simpa only [hS, Nat.cast_succ] using hω.tendsto_sum_grid f.continuous hε
-      (fun y hy ↦ hf0 y (by rwa [Real.norm_eq_abs] at hy)) hab.le
-  -- Weighted by the bounded `Z`, the sums stay bounded in `L²`, so their expectations converge.
+  -- The sums of `f` over the increments along the uniform grids converge to the sum over the
+  -- jumps almost surely and stay bounded in `L²`, so their expectations converge.
   obtain ⟨M, hM⟩ := hX.exists_eLpNorm_sum_grid_le hT f hf hab
-  have hZL2 (n : ℕ) : eLpNorm (fun ω ↦ Z ω * S n ω) 2 P ≤
-      ENNReal.ofReal C * ENNReal.ofReal M :=
-    (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hZm.mul (hSm n).aestronglyMeasurable)
-      (hZb.mono fun ω hω ↦ by
-        rw [Pi.mul_apply, norm_mul, Real.norm_eq_abs]
-        exact mul_le_mul_of_nonneg_right hω (norm_nonneg _)) 2).trans (mul_le_mul' le_rfl (hM n))
   obtain ⟨hint, hconv⟩ := integrable_and_tendsto_integral_of_eLpNorm_le ENNReal.one_lt_two
-    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top) hZL2
-    (hlim.mono fun ω hω ↦ hω.const_mul (Z ω))
-  -- `E[Z S_n] = E[Z] n E f(X ((b - a) / n))`, which tends to `E[Z] (b - a) ∫ f dν`.
+    ENNReal.ofReal_ne_top hM (hX.ae_tendsto_sum_grid f hf hab.le)
+  -- Their expectations are `n E f(X ((b - a) / n))`, which tend to `(b - a) ∫ f dν`.
   exact ⟨hint, tendsto_nhds_unique hconv
-    (((hX.tendsto_mul_integral_div hT f hf hab).const_mul (∫ ω, Z ω ∂P)).congr fun n ↦
-      (hX.integral_mul_sum_grid f a _ n hZm hZ).symm)⟩
+    ((hX.tendsto_mul_integral_div hT f hf hab).congr fun n ↦ (hX.integral_sum_grid f a _ n).symm)⟩
+
+/-- The sum `∑_{a < s ≤ b} f(ΔX_s)` of a bounded continuous `f`, zero near `0`, over the jumps of
+a Lévy process in a window is integrable. -/
+theorem integrable_finsum_mem_jump (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (f : ℝ →ᵇ ℝ) (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0)
+    (a b : ℝ≥0) :
+    Integrable (fun ω ↦ ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s)) P :=
+  (hX.integrable_and_integral_finsum_mem_jump hT f hf a b).1
+
+/-- **The jumps of a Lévy process have intensity `ν` per unit time.** For `f` bounded, continuous
+and zero near `0`, `E ∑_{a < s ≤ b} f(ΔX_s) = (b - a) ∫ f dν`, where `ΔX_s = X s - X (s-)` and `ν`
+is the Lévy measure of the triplet of the law of `X 1`. -/
+theorem integral_finsum_mem_jump (hX : IsLevyProcess X P) (hT : HasLevyTriplet (P.map (X 1)) T)
+    (f : ℝ →ᵇ ℝ) (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0) (a b : ℝ≥0) :
+    ∫ ω, ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s) ∂P =
+      ((b - a : ℝ≥0) : ℝ) * ∫ x, f x ∂T.levyMeasure :=
+  (hX.integrable_and_integral_finsum_mem_jump hT f hf a b).2
+
+/-- A random variable `Z` independent of the increments of `X` after time `a` is independent of
+the sum of `f` over the jumps in `(a, b]`: that sum is almost surely the limit of the grid sums,
+which are functions of these increments. -/
+private lemma indepFun_finsum_mem_jump (hX : IsLevyProcess X P) (f : ℝ →ᵇ ℝ)
+    (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0) (a b : ℝ≥0) {Z : Ω → ℝ}
+    (hZ : IndepFun Z (fun ω (u : Ici a) ↦ X u ω - X a ω) P) :
+    IndepFun Z (fun ω ↦ ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s)) P := by
+  have := hX.isProbabilityMeasure
+  rcases le_or_gt b a with hba | hab
+  · simpa [Ioc_eq_empty (not_lt.2 hba)] using indepFun_const_right Z (0 : ℝ)
+  -- The grid sums are functions `Φ n` of the increments after time `a`, and so is their limit.
+  let Φ : ℕ → (Ici a → ℝ) → ℝ := fun n y ↦ ∑ i ∈ range n,
+    f (y ⟨a + ((i + 1 : ℕ) : ℝ≥0) * ((b - a) / n), mem_Ici.2 le_self_add⟩ -
+      y ⟨a + i * ((b - a) / n), mem_Ici.2 le_self_add⟩)
+  have hΦ (n : ℕ) : Measurable (Φ n) := Finset.measurable_sum _ fun i _ ↦
+    f.continuous.measurable.comp ((measurable_pi_apply _).sub (measurable_pi_apply _))
+  have hΨ : Measurable fun y ↦ limUnder atTop fun n ↦ Φ n y :=
+    (StronglyMeasurable.limUnder fun n ↦ (hΦ n).stronglyMeasurable).measurable
+  refine (hZ.comp measurable_id hΨ).congr EventuallyEq.rfl ?_
+  filter_upwards [hX.ae_tendsto_sum_grid f hf hab.le] with ω hω
+  simpa only [comp_apply, Φ, sub_sub_sub_cancel_right] using hω.limUnder_eq
 
 /-- **The compensation formula for the jumps in one window.** Let `X` be a Lévy process whose law
-at time `1` has the triplet `T`, and `f` bounded, continuous and zero near `0`. For a bounded
-random variable `Z` independent of the increments `X u - X a`, `u ≥ a`, of `X` after time `a`,
+at time `1` has the triplet `T`, and `f` bounded, continuous and zero near `0`. For an almost
+everywhere strongly measurable random variable `Z` independent of the increments `X u - X a`,
+`u ≥ a`, of `X` after time `a`,
 
 `E[Z ∑_{a < s ≤ b} f(ΔX_s)] = E[Z] (b - a) ∫ f dν`,
 
 where `ΔX_s = X s - X (s-)` and `ν` is the Lévy measure of `T`. The sum over the jumps is a finite
 sum on every càdlàg path. -/
-theorem integral_mul_finsum_jump (hX : IsLevyProcess X P) (hT : HasLevyTriplet (P.map (X 1)) T)
-    (f : ℝ →ᵇ ℝ) (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0) (a b : ℝ≥0) {Z : Ω → ℝ}
-    (hZm : AEStronglyMeasurable Z P) {C : ℝ} (hZb : ∀ᵐ ω ∂P, |Z ω| ≤ C)
+theorem integral_mul_finsum_mem_jump (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (f : ℝ →ᵇ ℝ) (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0)
+    (a b : ℝ≥0) {Z : Ω → ℝ} (hZm : AEStronglyMeasurable Z P)
     (hZ : IndepFun Z (fun ω (u : Ici a) ↦ X u ω - X a ω) P) :
     ∫ ω, Z ω * ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s) ∂P =
-      (∫ ω, Z ω ∂P) * (((b - a : ℝ≥0) : ℝ) * ∫ x, f x ∂T.levyMeasure) :=
-  (hX.integrable_and_integral_mul_finsum_jump hT f hf a b hZm hZb hZ).2
-
-/-- The sum `∑_{a < s ≤ b} f(ΔX_s)` of a bounded continuous `f`, zero near `0`, over the jumps of
-a Lévy process in a window is integrable. -/
-theorem integrable_finsum_jump (hX : IsLevyProcess X P) (hT : HasLevyTriplet (P.map (X 1)) T)
-    (f : ℝ →ᵇ ℝ) (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0) (a b : ℝ≥0) :
-    Integrable (fun ω ↦ ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s)) P := by
-  have := hX.isProbabilityMeasure
-  simpa using (hX.integrable_and_integral_mul_finsum_jump hT f hf a b aestronglyMeasurable_const
-    (C := 1) (ae_of_all _ fun _ ↦ by simp) (indepFun_const_left 1 _)).1
-
-/-- **The jumps of a Lévy process have intensity `ν` per unit time.** For `f` bounded, continuous
-and zero near `0`, `E ∑_{a < s ≤ b} f(ΔX_s) = (b - a) ∫ f dν`, where `ΔX_s = X s - X (s-)` and `ν`
-is the Lévy measure of the triplet of the law of `X 1`. -/
-theorem integral_finsum_jump (hX : IsLevyProcess X P) (hT : HasLevyTriplet (P.map (X 1)) T)
-    (f : ℝ →ᵇ ℝ) (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0) (a b : ℝ≥0) :
-    ∫ ω, ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s) ∂P =
-      ((b - a : ℝ≥0) : ℝ) * ∫ x, f x ∂T.levyMeasure := by
-  have := hX.isProbabilityMeasure
-  simpa using hX.integral_mul_finsum_jump hT f hf a b aestronglyMeasurable_const (C := 1)
-    (ae_of_all _ fun _ ↦ by simp) (indepFun_const_left 1 _)
+      (∫ ω, Z ω ∂P) * (((b - a : ℝ≥0) : ℝ) * ∫ x, f x ∂T.levyMeasure) := by
+  rw [(hX.indepFun_finsum_mem_jump f hf a b hZ).integral_fun_mul_eq_mul_integral hZm
+    (hX.integrable_finsum_mem_jump hT f hf a b).aestronglyMeasurable,
+    hX.integral_finsum_mem_jump hT f hf a b]
 
 end IsLevyProcess
 
