@@ -28,10 +28,10 @@ normalized gauge (`TauCeti.FusionBasis.exists_fSymbols_eq_smul_reindex`).
 Applied to the models of F-symbols, this classifies them. Over a nontrivial commutative ring, the
 models of `P` and `Q` are related by an `R`-linear monoidal equivalence if and only if
 `Q = g • P.reindex σ` for an isomorphism of fusion rules `σ` and a normalized gauge `g`
-(`TauCeti.FSymbols.Model.exists_monoidal_equivalence_iff`). The relabeling `σ` is the action of the
-equivalence on simple objects. For F-symbols over the same fusion rules, the condition says that
-`Q` lies in the orbit of `P` under the group of relabelings and gauges
-(`TauCeti.FSymbols.Model.exists_monoidal_equivalence_iff_mem_orbit`).
+(`TauCeti.FSymbols.Model.exists_linear_monoidal_equivalence_iff`). The relabeling `σ` is the
+action of the equivalence on simple objects. For F-symbols over the same fusion rules, the
+condition says that `Q` lies in the orbit of `P` under the group of relabelings and gauges
+(`TauCeti.FSymbols.Model.exists_linear_monoidal_equivalence_iff_mem_orbit`).
 
 The equivalences classified here are `R`-linear. Semilinear monoidal equivalences, which can
 relate F-symbols that are not gauge equivalent, such as Galois-conjugate ones, are not covered.
@@ -50,8 +50,8 @@ relate F-symbols that are not gauge equivalent, such as Galois-conjugate ones, a
   (`TauCeti.FSymbols.Model.smulReindexEquivalence_ε`,
   `TauCeti.FSymbols.Model.smulReindexEquivalence_μ`);
   `TauCeti.FSymbols.Model.exists_equivalence_of_eq_smul_reindex` is its existential form.
-* `TauCeti.FSymbols.Model.exists_monoidal_equivalence_iff` and
-  `TauCeti.FSymbols.Model.exists_monoidal_equivalence_iff_mem_orbit`: the classification.
+* `TauCeti.FSymbols.Model.exists_linear_monoidal_equivalence_iff` and
+  `TauCeti.FSymbols.Model.exists_linear_monoidal_equivalence_iff_mem_orbit`: the classification.
 
 ## References
 
@@ -374,7 +374,7 @@ theorem exists_equivalence_of_eq_smul_reindex (σ : N.Equiv N') (g : N'.gaugeGro
 /-- **Classification of models.** Over a nontrivial commutative ring, the models of F-symbols `P`
 and `Q` are related by an `R`-linear monoidal equivalence if and only if `Q = g • P.reindex σ` for
 an isomorphism of fusion rules `σ` and a normalized gauge `g`. -/
-theorem exists_monoidal_equivalence_iff [Nontrivial R] :
+theorem exists_linear_monoidal_equivalence_iff [Nontrivial R] :
     (∃ E : Model P.toPreFSymbols ≌ Model Q.toPreFSymbols,
       E.functor.Linear R ∧ Nonempty E.functor.Monoidal) ↔
       ∃ (σ : N.Equiv N') (g : N'.gaugeGroup R), Q = g • P.reindex σ := by
@@ -386,11 +386,11 @@ theorem exists_monoidal_equivalence_iff [Nontrivial R] :
 models of F-symbols `P` and `Q` for the same fusion rules `N` are related by an `R`-linear
 monoidal equivalence if and only if `Q` lies in the orbit of `P` under the group of relabelings
 and gauges. -/
-theorem exists_monoidal_equivalence_iff_mem_orbit [Nontrivial R] {Q : FSymbols R N} :
+theorem exists_linear_monoidal_equivalence_iff_mem_orbit [Nontrivial R] {Q : FSymbols R N} :
     (∃ E : Model P.toPreFSymbols ≌ Model Q.toPreFSymbols,
       E.functor.Linear R ∧ Nonempty E.functor.Monoidal) ↔
       Q ∈ MulAction.orbit (N.RelabelingGaugeGroup R) P := by
-  rw [exists_monoidal_equivalence_iff, MulAction.mem_orbit_iff]
+  rw [exists_linear_monoidal_equivalence_iff, MulAction.mem_orbit_iff]
   refine ⟨fun ⟨σ, g, h⟩ ↦ ⟨⟨g, σ⟩, h.symm⟩, fun ⟨x, h⟩ ↦ ⟨x.right, x.left, h.symm⟩⟩
 
 end TauCeti.FSymbols.Model
