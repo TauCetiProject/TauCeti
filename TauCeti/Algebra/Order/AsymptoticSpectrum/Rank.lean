@@ -88,6 +88,18 @@ preorder these `s` are bounded by the rank, so the supremum is attained
 noncomputable def abstractSubrank (le : R → R → Prop) (a : R) : ℕ :=
   sSup {s : ℕ | le (Nat.unaryCast s) a}
 
+omit [Mul R] in
+/-- The defining formula of the rank. -/
+theorem abstractRank_def (le : R → R → Prop) (a : R) :
+    abstractRank le a = sInf {r : ℕ | le a (Nat.unaryCast r)} :=
+  (rfl)
+
+omit [Mul R] in
+/-- The defining formula of the subrank. -/
+theorem abstractSubrank_def (le : R → R → Prop) (a : R) :
+    abstractSubrank le a = sSup {s : ℕ | le (Nat.unaryCast s) a} :=
+  (rfl)
+
 section Rank
 
 variable (hP : IsStrassenPreorder le)
@@ -202,28 +214,6 @@ theorem abstractRank_npowRec_le (a : R) (n : ℕ) :
     rw [hP.toClasses_npowRec, Nat.cast_pow]
     exact pow_le_pow_left₀ (hP.zero_le _) (toClasses_le_abstractRank hP a) n
 
-/-- The ranks of the powers of `a` are submultiplicative in the exponent. -/
-private theorem abstractRank_npowRec_add_le (a : R) (m n : ℕ) :
-    abstractRank le (npowRec (m + n) a) ≤
-      abstractRank le (npowRec m a) * abstractRank le (npowRec n a) :=
-  abstractRank_le_of_toClasses_le hP <| by
-    have hm := toClasses_le_abstractRank hP (npowRec m a)
-    have hn := toClasses_le_abstractRank hP (npowRec n a)
-    rw [hP.toClasses_npowRec] at hm hn ⊢
-    rw [pow_add, Nat.cast_mul]
-    exact mul_le_mul hm hn (hP.zero_le _) (Nat.cast_nonneg' _)
-
-/-- The subranks of the powers of `a` are supermultiplicative in the exponent. -/
-private theorem abstractSubrank_npowRec_mul_abstractSubrank_npowRec_le (a : R) (m n : ℕ) :
-    abstractSubrank le (npowRec m a) * abstractSubrank le (npowRec n a) ≤
-      abstractSubrank le (npowRec (m + n) a) :=
-  le_abstractSubrank_of_le_toClasses hP <| by
-    have hm := abstractSubrank_le_toClasses hP (npowRec m a)
-    have hn := abstractSubrank_le_toClasses hP (npowRec n a)
-    rw [hP.toClasses_npowRec] at hm hn ⊢
-    rw [pow_add, Nat.cast_mul]
-    exact mul_le_mul hm hn (Nat.cast_nonneg' _) (hP.zero_le _)
-
 /-- If `1 ≤ a`, every power of `a` has subrank at least `1`. -/
 private theorem one_le_abstractSubrank_npowRec {a : R} (ha : le 1 a) (n : ℕ) :
     1 ≤ abstractSubrank le (npowRec n a) :=
@@ -231,6 +221,12 @@ private theorem one_le_abstractSubrank_npowRec {a : R} (ha : le 1 a) (n : ℕ) :
     rw [← hP.toClasses_le_toClasses, hP.toClasses_one] at ha
     rw [hP.toClasses_npowRec, Nat.cast_one]
     exact one_le_pow₀ ha
+
+/-- A spectral point of a Strassen preorder is nonnegative. -/
+private theorem AsymptoticSpectrum.apply_nonneg {φ : R → ℝ} (hφ : φ ∈ asymptoticSpectrum le)
+    (a : R) : 0 ≤ φ a :=
+  AsymptoticSpectrum.nonneg hφ (hP.zero_add_equiv 0)
+    (hP.toClasses_le_toClasses.1 (by simpa using hP.zero_le _))
 
 /-- A spectral point is at most the rank. -/
 theorem AsymptoticSpectrum.apply_le_abstractRank {φ : R → ℝ} (hφ : φ ∈ asymptoticSpectrum le)
@@ -248,14 +244,13 @@ end Rank
 
 /-! ### Compactness of the asymptotic spectrum -/
 
-/-- The asymptotic spectrum of a Strassen preorder is compact: it is a closed subset of the
-product of the intervals `[0, R(a)]`. -/
+/-- The asymptotic spectrum of a Strassen preorder is compact in the product topology on
+`R → ℝ`. -/
 theorem isCompact_asymptoticSpectrum (hP : IsStrassenPreorder le) :
     IsCompact (asymptoticSpectrum le) :=
   (isCompact_univ_pi fun a => isCompact_Icc (a := (0 : ℝ)) (b := abstractRank le a))
     |>.of_isClosed_subset (isClosed_asymptoticSpectrum le) fun _ hφ a _ =>
-      ⟨(Nat.cast_nonneg _).trans (AsymptoticSpectrum.abstractSubrank_le_apply hP hφ a),
-        AsymptoticSpectrum.apply_le_abstractRank hP hφ a⟩
+      ⟨AsymptoticSpectrum.apply_nonneg hP hφ a, AsymptoticSpectrum.apply_le_abstractRank hP hφ a⟩
 
 /-! ### The asymptotic rank -/
 
@@ -299,12 +294,10 @@ theorem le_asympRank_iff {a : R} {y : ℝ} (hy : 0 ≤ y) :
 
 /-- A spectral point is at most the asymptotic rank. -/
 theorem AsymptoticSpectrum.apply_le_asympRank (hP : IsStrassenPreorder le) {φ : R → ℝ}
-    (hφ : φ ∈ asymptoticSpectrum le) (a : R) : φ a ≤ asympRank le a := by
-  have h0 : 0 ≤ φ a :=
-    (Nat.cast_nonneg _).trans (AsymptoticSpectrum.abstractSubrank_le_apply hP hφ a)
-  refine (le_asympRank_iff h0).2 fun n _ => ?_
-  simpa only [AsymptoticSpectrum.map_npowRec hφ] using
-    AsymptoticSpectrum.apply_le_abstractRank hP hφ (npowRec n a)
+    (hφ : φ ∈ asymptoticSpectrum le) (a : R) : φ a ≤ asympRank le a :=
+  (le_asympRank_iff (AsymptoticSpectrum.apply_nonneg hP hφ a)).2 fun n _ => by
+    simpa only [AsymptoticSpectrum.map_npowRec hφ] using
+      AsymptoticSpectrum.apply_le_abstractRank hP hφ (npowRec n a)
 
 /-- `R(aⁿ)^(1/n)` tends to the asymptotic rank (Fekete's lemma). -/
 theorem tendsto_abstractRank_npowRec_rpow (hP : IsStrassenPreorder le) (a : R) :
@@ -312,7 +305,9 @@ theorem tendsto_abstractRank_npowRec_rpow (hP : IsStrassenPreorder le) (a : R) :
       (𝓝 (asympRank le a)) := by
   have hsub : Submultiplicative fun n => (abstractRank le (npowRec n a) : ℝ) := fun m n => by
     beta_reduce
-    exact_mod_cast abstractRank_npowRec_add_le hP a m n
+    have h : le (npowRec (m + n) a) (npowRec m a * npowRec n a) :=
+      hP.toClasses_le_toClasses.1 (by simp [pow_add])
+    exact_mod_cast (abstractRank_mono hP h).trans (abstractRank_mul_le hP _ _)
   have hnn n : 0 ≤ (abstractRank le (npowRec n a) : ℝ) := Nat.cast_nonneg _
   have hlim := hsub.tendsto_lim hnn
   have heq : hsub.lim = asympRank le a :=
@@ -340,7 +335,8 @@ theorem asympRank_pow_le_asympRank_of_asympLE (hP : IsStrassenPreorder le) {a b 
       rw [pow_zero]
       exact_mod_cast h1
     · exact asympRank_pow_le_abstractRank le a hn
-  -- Take `N`-th roots in `R(a)^(mN) ≤ 2^(g N) R(bᴺ)` and let `N` tend to infinity.
+  -- Take `N`-th roots in `(asympRank a)^(mN) ≤ R(a^(mN)) ≤ 2^(g N) R(bᴺ)` and let `N` tend to
+  -- infinity.
   have hlim : Tendsto (fun N : ℕ => (2 : ℝ) ^ ((g N : ℝ) / N) *
       (abstractRank le (npowRec N b) : ℝ) ^ (N : ℝ)⁻¹) atTop (𝓝 (asympRank le b)) := by
     simpa using ((Real.continuousAt_const_rpow (a := 2) two_ne_zero).tendsto.comp hg).mul
@@ -394,8 +390,7 @@ theorem isGreatest_asympRank (hP : IsStrassenPreorder le) {a : R} (ha : le 1 a) 
       (asympLE_iff_forall_mem_asymptoticSpectrum hP _ _).2 fun φ hφ => by
         rw [AsymptoticSpectrum.map_npowRec hφ,
           AsymptoticSpectrum.map_unaryCast hφ (hP.zero_add_equiv 0)]
-        exact (pow_le_pow_left₀
-          ((Nat.cast_nonneg _).trans (AsymptoticSpectrum.abstractSubrank_le_apply hP hφ a))
+        exact (pow_le_pow_left₀ (AsymptoticSpectrum.apply_nonneg hP hφ a)
           (isMaxOn_iff.1 hmax φ hφ) m).trans (Nat.le_ceil _)
     have hpow : 1 ≤ φ₀ a ^ m := one_le_pow₀ hx1
     calc asympRank le a ^ m ≤ ⌈φ₀ a ^ m⌉₊ := by
@@ -416,6 +411,10 @@ noncomputable def asympSubrank (le : R → R → Prop) (a : R) : ℝ :=
 theorem asympSubrank_def (le : R → R → Prop) (a : R) : asympSubrank le a =
     ⨆ n : ℕ, (abstractSubrank le (npowRec (n + 1) a) : ℝ) ^ ((n + 1 : ℕ) : ℝ)⁻¹ :=
   (rfl)
+
+/-- The asymptotic subrank is nonnegative. -/
+theorem asympSubrank_nonneg (le : R → R → Prop) (a : R) : 0 ≤ asympSubrank le a :=
+  Real.iSup_nonneg fun _ => by positivity
 
 /-- An element of a Strassen preorder is gapped when some power of it is at least `2`, or some
 point of the asymptotic spectrum takes the value `1` at it. -/
@@ -442,6 +441,7 @@ private theorem abstractSubrank_rpow_le_abstractRank (a : R) {n : ℕ} (hn : n �
         Real.rpow_le_rpow (Nat.cast_nonneg _) h (by positivity)
     _ = abstractRank le a := Real.pow_rpow_inv_natCast (Nat.cast_nonneg _) hn
 
+/-- The set of roots `Q(aⁿ)^(1/n)`, `n ≥ 1`, defining the asymptotic subrank is bounded above. -/
 private theorem bddAbove_asympSubrank (a : R) : BddAbove (Set.range fun n : ℕ =>
     (abstractSubrank le (npowRec (n + 1) a) : ℝ) ^ ((n + 1 : ℕ) : ℝ)⁻¹) :=
   ⟨abstractRank le a, by
@@ -453,11 +453,6 @@ theorem abstractSubrank_rpow_le_asympSubrank (a : R) {n : ℕ} (hn : n ≠ 0) :
     (abstractSubrank le (npowRec n a) : ℝ) ^ (n : ℝ)⁻¹ ≤ asympSubrank le a := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   exact le_ciSup (bddAbove_asympSubrank hP a) m
-
-/-- The asymptotic subrank is nonnegative. -/
-theorem asympSubrank_nonneg (a : R) : 0 ≤ asympSubrank le a :=
-  (Real.rpow_nonneg (Nat.cast_nonneg _) _).trans
-    (abstractSubrank_rpow_le_asympSubrank hP a one_ne_zero)
 
 /-- The subrank of the `n`-th power is at most the `n`-th power of the asymptotic subrank. -/
 theorem abstractSubrank_le_asympSubrank_pow (a : R) (n : ℕ) :
@@ -476,7 +471,7 @@ theorem abstractSubrank_le_asympSubrank_pow (a : R) (n : ℕ) :
 theorem asympSubrank_le_iff {a : R} {y : ℝ} :
     asympSubrank le a ≤ y ↔ ∀ n ≠ 0, (abstractSubrank le (npowRec n a) : ℝ) ≤ y ^ n := by
   refine ⟨fun h n _ => (abstractSubrank_le_asympSubrank_pow hP a n).trans
-    (pow_le_pow_left₀ (asympSubrank_nonneg hP a) h n), fun h => ciSup_le fun n => ?_⟩
+    (pow_le_pow_left₀ (asympSubrank_nonneg le a) h n), fun h => ciSup_le fun n => ?_⟩
   have hy : 0 ≤ y := by simpa using (Nat.cast_nonneg _).trans (h 1 one_ne_zero)
   calc (abstractSubrank le (npowRec (n + 1) a) : ℝ) ^ ((n + 1 : ℕ) : ℝ)⁻¹
       ≤ (y ^ (n + 1)) ^ ((n + 1 : ℕ) : ℝ)⁻¹ :=
@@ -523,17 +518,20 @@ theorem tendsto_abstractSubrank_npowRec_rpow {a : R} (ha : le 1 a) :
     (q := fun n => (abstractSubrank le (npowRec n a) : ℝ)) (C := abstractRank le a)
     (fun n => ?_) (fun m n => ?_) fun n => ?_).2
   · exact_mod_cast one_le_abstractSubrank_npowRec hP ha n
-  · exact_mod_cast abstractSubrank_npowRec_mul_abstractSubrank_npowRec_le hP a m n
+  · have h : le (npowRec m a * npowRec n a) (npowRec (m + n) a) :=
+      hP.toClasses_le_toClasses.1 (by simp [pow_add])
+    exact_mod_cast (abstractSubrank_mul_abstractSubrank_le hP _ _).trans (abstractSubrank_mono hP h)
   · exact_mod_cast (abstractSubrank_le_abstractRank hP _).trans (abstractRank_npowRec_le hP a n)
 
 /-- If `2 ≤ aᵏ` and `y ≤ φ a` for every spectral point `φ`, then `⌊yᵐ⌋ ≤ Sᵐ` for every `m`,
-where `S` is the asymptotic subrank of `a`: by duality `⌊yᵐ⌋ ≲ aᵐ`, and the subexponential
-factor `2^(g N)` of `⌊yᵐ⌋ᴺ ≲ a^(mN)` is absorbed by `a^(k g N)`. -/
+where `S` is the asymptotic subrank of `a`. -/
 private theorem floor_pow_le_asympSubrank_pow {a : R} {k : ℕ}
     (hk : le (Nat.unaryCast 2) (npowRec k a)) {y : ℝ} (hy : 0 ≤ y)
     (hmin : ∀ φ ∈ asymptoticSpectrum le, y ≤ φ a) (m : ℕ) :
     (⌊y ^ m⌋₊ : ℝ) ≤ asympSubrank le a ^ m := by
   set S := asympSubrank le a
+  -- By duality `⌊yᵐ⌋ ≲ aᵐ`, that is, `⌊yᵐ⌋ᴺ ≤ 2^(g N) a^(mN)` with `g` sublinear. The factor
+  -- `2^(g N)` is absorbed by `a^(k g N)`, since `2 ≤ aᵏ`.
   have hc : asympLE le (Nat.unaryCast ⌊y ^ m⌋₊) (npowRec m a) :=
     (asympLE_iff_forall_mem_asymptoticSpectrum hP _ _).2 fun φ hφ => by
       rw [AsymptoticSpectrum.map_npowRec hφ,
@@ -555,7 +553,7 @@ private theorem floor_pow_le_asympSubrank_pow {a : R} {k : ℕ}
         _ ≤ (hP.toClasses a ^ k) ^ g N * (hP.toClasses a ^ m) ^ N :=
           mul_le_mul_of_nonneg_right (pow_le_pow_left₀ zero_le_two h2 _) (hP.zero_le _)
         _ = _ := by rw [← pow_mul, ← pow_mul, mul_comm m N]
-  have hS : 0 ≤ S := asympSubrank_nonneg hP a
+  have hS : 0 ≤ S := asympSubrank_nonneg le a
   calc (⌊y ^ m⌋₊ : ℝ) ^ N ≤ abstractSubrank le (npowRec (k * g N + m * N) a) := by
         exact_mod_cast hsub
     _ ≤ S ^ (k * g N + m * N) := abstractSubrank_le_asympSubrank_pow hP a _
@@ -576,11 +574,10 @@ theorem isLeast_asympSubrank {a : R} (ha : le 1 a) (hg : IsGapped le a) :
     exact le_trans (by exact_mod_cast one_le_abstractSubrank_npowRec hP ha 1) h1
   have hle : φ₀ a ≤ asympSubrank le a := by
     rcases hg with ⟨k, hk⟩ | ⟨φ₁, hφ₁, h1⟩
-    · have hy : 0 ≤ φ₀ a :=
-        (Nat.cast_nonneg _).trans (AsymptoticSpectrum.abstractSubrank_le_apply hP hφ₀ a)
-      refine Real.le_of_forall_pow_le_two_pow_mul (f := fun _ => 1)
+    · refine Real.le_of_forall_pow_le_two_pow_mul (f := fun _ => 1)
         (by simpa using tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ)) fun m => ?_
-      have hfl := floor_pow_le_asympSubrank_pow hP hk hy hmin' m
+      have hfl := floor_pow_le_asympSubrank_pow hP hk
+        (AsymptoticSpectrum.apply_nonneg hP hφ₀ a) hmin' m
       have hpow : 1 ≤ asympSubrank le a ^ m := one_le_pow₀ hS1
       calc φ₀ a ^ m ≤ ⌊φ₀ a ^ m⌋₊ + 1 := (Nat.lt_floor_add_one _).le
         _ ≤ 2 ^ 1 * asympSubrank le a ^ m := by linarith
