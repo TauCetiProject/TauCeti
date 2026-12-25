@@ -14,7 +14,9 @@ import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
+import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.ResidueField
 
@@ -26,9 +28,6 @@ regular source. No properness, connectedness, or perfection of the field is assu
 smooth locus the blowup is an isomorphism. Over the singular subscheme its exceptional divisor
 is the branch scheme, which is étale over the field. Regularity lifts from this effective
 Cartier divisor to the ambient blowup. Thus a single finite modification resolves all the nodes.
-
-These results supply the finite regular scheme used to construct the normalization of a nodal
-curve and its normalization exact sequence.
 
 Over a separably closed field the blowup separates the branches point by point: exactly one
 point lies over each smooth point
@@ -51,6 +50,9 @@ incidence data of the dual graph of the curve.
   (`AlgebraicGeometry.Scheme.singularLocusBlowupOver`), is proper over the field.
 * `AlgebraicGeometry.Scheme.natCard_preimage_blowupToBase_singularLocus_eq_two_of_mem_support`:
   over a separably closed field, two points of the blowup lie over each node.
+* `AlgebraicGeometry.Scheme.normalizationIsoBlowupSingularLocus` identifies the normalization
+  in the smooth locus with the blowup over the curve, even for a reducible curve. It sends
+  the smooth locus to its canonical lift through the blowup morphism.
 
 ## References
 
@@ -268,5 +270,68 @@ theorem natCard_preimage_blowupToBase_singularLocus_eq_two_of_mem_support [IsSep
   -- the branch scheme is the inverse image of the singular subscheme in the blowup
   exact (Scheme.natCard_preimage_fst_singleton_of_isPullback (X.isPullback_branchScheme K)
     (X.branchSchemeToBlowup K).isClosedEmbedding.injective z).symm
+
+variable (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)))
+
+/-- The normalization of a nodal curve in its smooth locus is the blowup at the nodes. -/
+def normalizationIsoBlowupSingularLocus :
+    letI := hnodal.syntomic
+    letI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
+    (X ↘ Spec (.of K)).smoothLocus.ι.normalization ≅ (X.singularLocus K).blowup :=
+  letI := hnodal.syntomic
+  letI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
+  let U := (X ↘ Spec (.of K)).smoothLocus
+  let f := (X.singularLocus K).blowupToBase
+  haveI := X.isFinite_blowupToBase_singularLocus hnodal
+  haveI := X.isRegular_blowup_singularLocus hnodal
+  haveI := X.isModification_blowupToBase_singularLocus hnodal
+  haveI := hnodal.geometricallyReduced
+  haveI := Opens.isDominant_ι (X ↘ Spec (.of K)).dense_smoothLocus_of_geometricallyReduced
+  have hU : Set.range U.ι ⊆ f.isoLocus := X.range_smoothLocus_ι_subset_isoLocus_blowupToBase
+  let j := f.liftOfRangeSubsetIsoLocus U.ι hU
+  have hj : U.ι = j ≫ f := (f.liftOfRangeSubsetIsoLocus_comp U.ι hU).symm
+  haveI := j.isIso_normalizationDesc_of_isOpenImmersion f U.ι hj
+  asIso (U.ι.normalizationDesc j f hj)
+
+/-- The normalization comparison lies over the curve. -/
+@[reassoc (attr := simp), simp]
+theorem normalizationIsoBlowupSingularLocus_hom_blowupToBase :
+    letI := hnodal.syntomic
+    letI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
+    (X.normalizationIsoBlowupSingularLocus hnodal).hom ≫ (X.singularLocus K).blowupToBase =
+      (X ↘ Spec (.of K)).smoothLocus.ι.fromNormalization := by
+  simp only [normalizationIsoBlowupSingularLocus, asIso_hom, Hom.normalizationDesc_comp]
+
+/-- The inverse comparison lies over the curve. -/
+@[reassoc (attr := simp), simp]
+theorem normalizationIsoBlowupSingularLocus_inv_fromNormalization :
+    letI := hnodal.syntomic
+    letI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
+    (X.normalizationIsoBlowupSingularLocus hnodal).inv ≫
+      (X ↘ Spec (.of K)).smoothLocus.ι.fromNormalization = (X.singularLocus K).blowupToBase :=
+  (Iso.inv_comp_eq _).mpr (X.normalizationIsoBlowupSingularLocus_hom_blowupToBase hnodal).symm
+
+/-- On the smooth locus the comparison is the unique lift of the inclusion to the blowup. -/
+@[reassoc (attr := simp), simp]
+theorem toNormalization_normalizationIsoBlowupSingularLocus_hom :
+    letI := hnodal.syntomic
+    letI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
+    let U := (X ↘ Spec (.of K)).smoothLocus
+    let f := (X.singularLocus K).blowupToBase
+    U.ι.toNormalization ≫ (X.normalizationIsoBlowupSingularLocus hnodal).hom =
+      f.liftOfRangeSubsetIsoLocus U.ι X.range_smoothLocus_ι_subset_isoLocus_blowupToBase := by
+  simp only [normalizationIsoBlowupSingularLocus, asIso_hom, Hom.toNormalization_normalizationDesc]
+
+/-- The inverse comparison takes the canonical lift of the smooth locus to its map to the
+normalization. -/
+@[reassoc (attr := simp), simp]
+theorem liftOfRangeSubsetIsoLocus_normalizationIsoBlowupSingularLocus_inv :
+    letI := hnodal.syntomic
+    letI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
+    let U := (X ↘ Spec (.of K)).smoothLocus
+    let f := (X.singularLocus K).blowupToBase
+    f.liftOfRangeSubsetIsoLocus U.ι X.range_smoothLocus_ι_subset_isoLocus_blowupToBase ≫
+      (X.normalizationIsoBlowupSingularLocus hnodal).inv = U.ι.toNormalization :=
+  (Iso.comp_inv_eq _).mpr (X.toNormalization_normalizationIsoBlowupSingularLocus_hom hnodal).symm
 
 end AlgebraicGeometry.Scheme
