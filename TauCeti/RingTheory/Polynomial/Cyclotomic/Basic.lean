@@ -44,6 +44,10 @@ Over a nonzero ring, `Polynomial.cyclotomic_eq_one_iff` records that `Φ_n = 1` 
 `n = 0`, and `Polynomial.isUnit_cyclotomic_iff` that `Φ_n` with `n ≠ 0` is a unit only over the
 zero ring. Over a field, an irreducible `Φ_n` is separable also when `n` is zero in the field, as it
 comes from the prime field, which is perfect (`Polynomial.separable_cyclotomic_of_irreducible`).
+For an odd prime `p`, an irreducible `Φ_p` forces `p ≠ 0` in the field
+(`Polynomial.natCast_ne_zero_of_irreducible_cyclotomic`), and the irreducible factors of
+`X ^ p - 1 = Φ_p · (X - 1)` are then `X - 1` and `Φ_p` up to units
+(`Polynomial.associated_X_sub_one_or_cyclotomic_of_dvd_X_pow_sub_one`).
 In characteristic `p`, `Polynomial.cyclotomic_mul_prime_pow_eq_pow_of_dvd` gives
 `Φ_{n p ^ e} = Φ_n ^ (p ^ e)` when `p ∣ n`, complementing Mathlib's
 `Polynomial.cyclotomic_mul_prime_pow_eq` for `p ∤ n`, and for every `n`
@@ -226,6 +230,28 @@ theorem separable_cyclotomic_of_irreducible {K : Type*} [Field K] {n : ℕ}
       ((cyclotomic.monic n _).irreducible_of_irreducible_map _ _ h)).map
   · have : CharZero K := CharP.charP_to_charZero K
     exact h.separable
+
+/-- **An irreducible `Φ_p` for an odd prime `p` forces `p ≠ 0`**: in characteristic `p` one has
+`Φ_p = Φ₁ ^ (p - 1) = (X - 1) ^ (p - 1)`, a proper power since `p - 1 ≠ 1`. -/
+theorem natCast_ne_zero_of_irreducible_cyclotomic {K : Type*} [Field K] {p : ℕ} [hp : Fact p.Prime]
+    (hp2 : p ≠ 2) (h : Irreducible (cyclotomic p K)) : (p : K) ≠ 0 := by
+  intro hpK
+  have : CharP K p := (CharP.charP_iff_prime_eq_zero hp.out).mpr hpK
+  have hpow := cyclotomic_mul_prime_eq_pow_of_not_dvd K (n := 1) (p := p)
+    (Nat.Prime.not_dvd_one hp.out)
+  rw [one_mul] at hpow
+  have := hp.out.two_le
+  exact not_irreducible_pow (by omega) (hpow ▸ h)
+
+/-- **The irreducible factors of `X ^ p - 1` when `Φ_p` is irreducible**: since
+`X ^ p - 1 = Φ_p · (X - 1)`, an irreducible factor is associated to `X - 1` or to `Φ_p`. -/
+theorem associated_X_sub_one_or_cyclotomic_of_dvd_X_pow_sub_one {K : Type*} [Field K] {p : ℕ}
+    [Fact p.Prime] (hΦ : Irreducible (cyclotomic p K)) {q : K[X]} (hq : Irreducible q)
+    (hdvd : q ∣ X ^ p - 1) : Associated q (X - 1) ∨ Associated q (cyclotomic p K) := by
+  rw [← cyclotomic_prime_mul_X_sub_one K p] at hdvd
+  rcases hq.prime.dvd_or_dvd hdvd with h | h
+  · exact Or.inr (hq.associated_of_dvd hΦ h)
+  · exact Or.inl (hq.associated_of_dvd (by simpa using irreducible_X_sub_C (1 : K)) h)
 
 /-- In characteristic `p`, if `p ∣ n` then `Φ_{n p ^ e} = Φ_n ^ (p ^ e)`. This iterates
 `Polynomial.cyclotomic_mul_prime_dvd_eq_pow`. -/

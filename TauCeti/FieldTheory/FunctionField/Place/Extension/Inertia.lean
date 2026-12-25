@@ -93,6 +93,8 @@ order of the decomposition group, and the decomposition field — is in
 * `TauCeti.Place.card_fixingSubgroup_inf_inertiaSubgroup`: for an intermediate field `E` with
   `F' / E` finite Galois, the elements of the inertia group fixing `E` number
   `e(P ∣ P ∩ E) · [κ(P) : κ(P ∩ E)]ᵢ`; here `F' / F` may be infinite.
+* `TauCeti.Place.smul_eq_self_of_isTotallyRamified`: every automorphism of `F' / F` fixes a
+  totally ramified place, which needs no Galois hypothesis.
 * `TauCeti.Place.ramificationIdx_mul_finInsepDegree_restrict_eq_relIndex` and
   `TauCeti.Place.le_inertiaField_iff`: in an intermediate field `E`, the product of the
   ramification index and the inseparable residue degree of `P ∩ E` over `F` is the index of
@@ -761,6 +763,20 @@ theorem ramificationIdx_restrict_eq_relIndex (E : IntermediateField F F') :
     (isSeparable_iff_finInsepDegree_eq_one _ _).1 this, mul_one]
 
 end IntermediateField
+
+section TotallyRamified
+
+variable [Algebra k F] [IsScalarTower k F F'] [FiniteDimensional F F']
+
+/-- **Every automorphism of `F' / F` fixes a totally ramified place**: it preserves the place
+below (`TauCeti.Place.restrict_smul`), over which the totally ramified place is the only one
+(`TauCeti.Place.eq_of_isTotallyRamified`). So the decomposition group of a totally ramified place
+is the whole automorphism group. -/
+theorem smul_eq_self_of_isTotallyRamified {P : Place k F'} (h : IsTotallyRamified F P)
+    (σ : F' ≃ₐ[F] F') : σ • P = P :=
+  eq_of_isTotallyRamified k F h (restrict_smul σ P)
+
+end TotallyRamified
 
 end Place
 

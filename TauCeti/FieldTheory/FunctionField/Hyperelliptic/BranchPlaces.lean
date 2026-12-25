@@ -12,11 +12,9 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Stable
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 -- Proof-only: ramification and different exponents of a radical extension of prime exponent.
 import TauCeti.FieldTheory.FunctionField.Different.Radical
--- Proof-only: `k(x)` has genus zero and exact constants; fibres and relative-degree positivity.
+-- Proof-only: `k(x)` has genus zero and exact constants.
 import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 import TauCeti.FieldTheory.FunctionField.ConstantField
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # The branch places of a hyperelliptic function field
@@ -107,10 +105,9 @@ theorem differentExponent_adjoin_eq_one_iff_one_lt_ramificationIdx (Q : Place k 
 theorem mem_support_different_adjoin_iff (hx : Transcendental k x) (Q : Place k F) :
     Q ∈ (Divisor.different k F hx.isFunctionField_adjoin).support ↔
       1 < Place.ramificationIdx k⟮x⟯ Q := by
-  rw [Divisor.mem_support_different_iff,
-    ← differentExponent_adjoin_eq_one_iff_one_lt_ramificationIdx hdeg Q]
-  have := differentExponent_adjoin_le_one hdeg Q
-  exact ⟨fun h ↦ le_antisymm this (Nat.pos_of_ne_zero h), fun h ↦ by rw [h]; exact one_ne_zero⟩
+  obtain ⟨y, u, _, hy, hgen⟩ := exists_sq_eq_algebraMap_adjoin_simple_eq_top hdeg
+  exact Divisor.mem_support_different_iff_one_lt_ramificationIdx_of_pow_eq_of_prime
+    hx.isFunctionField_adjoin Nat.prime_two hgen hy (by exact_mod_cast (NeZero.ne (2 : k)))
 
 end Radical
 
@@ -141,21 +138,13 @@ theorem card_support_different_adjoin [IsAlgClosed k] :
     (Divisor.different k F hx.isFunctionField_adjoin).support.card = 2 * genus k F + 2 := by
   have hF : IsFunctionField k F := hx.isFunctionField_adjoin.finite_extension
   have hex : IsIntegrallyClosedIn k F := isIntegrallyClosedIn_of_isAlgClosed
-  -- each ramified place contributes its different exponent `1` times its degree `1`
-  have hsummand : ∀ Q ∈ (Divisor.different k F hx.isFunctionField_adjoin).support,
-      (Divisor.different k F hx.isFunctionField_adjoin) Q * (Q.degree : ℤ) = 1 := by
-    intro Q hQ
-    have hcoeff : (Divisor.different k F hx.isFunctionField_adjoin) Q =
-        Place.differentExponent k k⟮x⟯ Q := Divisor.coeff_different _ _ _ Q
-    have hd : Place.differentExponent k k⟮x⟯ Q = 1 := by
-      have := differentExponent_adjoin_le_one hdeg Q
-      have := (Divisor.mem_support_different_iff k F hx.isFunctionField_adjoin).mp hQ
-      omega
-    rw [hcoeff, hd, Q.degree_eq_one_of_isAlgClosed_of_isFunctionField hF]
-    simp
+  -- each ramified place has different exponent `1` and degree `1`
   have h := degree_different_adjoin hex hx hdeg
-  rw [Divisor.degree_apply, Finsupp.sum, Finset.sum_congr rfl hsummand, Finset.sum_const,
-    nsmul_eq_mul, mul_one] at h
+  rw [Divisor.degree_eq_card_support fun Q hQ ↦ ⟨by
+    have := differentExponent_adjoin_le_one hdeg Q
+    have := (Divisor.mem_support_different_iff k F hx.isFunctionField_adjoin).mp hQ
+    rw [Divisor.coeff_different]
+    omega, Q.degree_eq_one_of_isAlgClosed_of_isFunctionField hF⟩] at h
   exact_mod_cast h
 
 end Hurwitz
@@ -181,26 +170,16 @@ theorem mem_branchPlaces_iff {P : Place k k⟮x⟯} :
 
 include hdeg in
 /-- **Restriction is injective on the ramified places**: a place `Q` of `F` that ramifies over
-`k(x)` is the only place of `F` over its restriction, because `e(Q ∣ k(x)) = 2 = [F : k(x)]`
-exhausts the fibre. -/
+`k(x)` is totally ramified, because `e(Q ∣ k(x)) = 2 = [F : k(x)]`, so it is the only place of `F`
+over its restriction. -/
 theorem eq_of_restrict_eq_of_mem_support_different {Q Q' : Place k F}
     (hQ : Q ∈ (Divisor.different k F hx.isFunctionField_adjoin).support)
     (h : Q.restrict k k⟮x⟯ = Q'.restrict k k⟮x⟯) : Q = Q' := by
-  classical
-  by_contra hne
-  have hle := Place.sum_ramificationIdx_mul_relativeDegree_le_finrank k k⟮x⟯ (Q.restrict k k⟮x⟯)
-    {Q, Q'} (by
-      intro P hP
-      rw [Finset.mem_insert, Finset.mem_singleton] at hP
-      rcases hP with rfl | rfl
-      · rfl
-      · exact h.symm)
-  rw [Finset.sum_pair hne, hdeg] at hle
-  have h1 := (mem_support_different_adjoin_iff hdeg hx Q).mp hQ
-  have h2 := Place.ramificationIdx_pos k⟮x⟯ Q'
-  have := Place.one_le_relativeDegree k k⟮x⟯ Q
-  have := Place.one_le_relativeDegree k k⟮x⟯ Q'
-  nlinarith
+  obtain ⟨y, u, _, hy, hgen⟩ := exists_sq_eq_algebraMap_adjoin_simple_eq_top hdeg
+  exact (Place.eq_of_isTotallyRamified k k⟮x⟯
+    (Divisor.isTotallyRamified_of_mem_support_different_of_pow_eq_of_prime
+      hx.isFunctionField_adjoin Nat.prime_two hgen hy
+      (by exact_mod_cast (NeZero.ne (2 : k))) hQ) h.symm).symm
 
 include hdeg in
 /-- **There are `2g + 2` branch places** when `k` is algebraically closed. -/
