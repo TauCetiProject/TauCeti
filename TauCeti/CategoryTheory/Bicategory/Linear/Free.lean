@@ -533,6 +533,10 @@ def strictLift (F : StrictPseudofunctor B C) : StrictPseudofunctor (Linearizatio
 theorem strictLift_toPseudofunctor (F : StrictPseudofunctor B C) :
     (strictLift R F).toPseudofunctor = lift R F.toPseudofunctor := rfl
 
+instance strictLift_locallyLinear (F : StrictPseudofunctor B C) :
+    (strictLift R F).toPrelaxFunctor.LocallyLinear R :=
+  lift_locallyLinear F.toPseudofunctor
+
 /-- The strict linear extension of `F` restricts to `F`. -/
 @[simp]
 theorem embedding_comp_strictLift (F : StrictPseudofunctor B C) :
@@ -554,7 +558,7 @@ bijection from locally `R`-linear strict pseudofunctors on the linearization to 
 pseudofunctors on `B`; its inverse is linear extension. -/
 def strictLiftEquiv : StrictPseudofunctor B C ≃
     {G : StrictPseudofunctor (Linearization R B) C // G.toPrelaxFunctor.LocallyLinear R} where
-  toFun F := ⟨strictLift R F, lift_locallyLinear F.toPseudofunctor⟩
+  toFun F := ⟨strictLift R F, inferInstance⟩
   invFun G := (embedding R).comp G.val
   left_inv F := embedding_comp_strictLift F
   right_inv G := by
