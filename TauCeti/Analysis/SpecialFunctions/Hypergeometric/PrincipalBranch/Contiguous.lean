@@ -17,6 +17,7 @@ parameters. In regularized form they involve no division and remain valid at the
 
 We continue the disk identities of
 `TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous` in the argument.
+We also derive six contiguous relations from the parameter shifts in `PrincipalBranch.Basic`.
 See also Andrews, Askey and Roy, *Special Functions*, §2.5.
 -/
 
@@ -140,5 +141,71 @@ theorem regularizedGaussHypergeometric_contiguous_15_5_18 (a b c z : ℂ) :
     exact ⟨by fun_prop, by fun_prop, by fun_prop⟩
   · intro w hw
     exact regularizedGaussHGFun_contiguous_15_5_18 a b c hw
+
+/-! ### Elimination of the derivative
+
+On the cut plane, the derivative of `𝐅(a, b; c; ·)` is `a b 𝐅(a + 1, b + 1; c + 1; ·)`.
+The following relations express it, after multiplication by `z`, `1 - z` or `z (1 - z)`, through
+`𝐅(a, b; c; z)` and one function with shifted parameters. -/
+
+/-- On the cut plane, the left side is `z` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a, b; c - 1; z)`. -/
+theorem regularizedGaussHypergeometric_contiguous_c_sub_one (a b c z : ℂ) :
+    z * (a * b * 𝐅 (a + 1) (b + 1) (c + 1) z) =
+      𝐅 a b (c - 1) z -
+        (c - 1) * 𝐅 a b c z := by
+  have hc := regularizedGaussHypergeometric_shift_c a b (c - 1) z
+  rw [sub_add_cancel] at hc
+  linear_combination a * regularizedGaussHypergeometric_shift_a a b c z - hc
+
+/-- On the cut plane, the left side is `1 - z` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a + 1, b; c + 1; z)`. -/
+theorem regularizedGaussHypergeometric_contiguous_a_add_one_c_add_one (a b c z : ℂ) :
+    (1 - z) * (a * b * 𝐅 (a + 1) (b + 1) (c + 1) z) =
+      a * 𝐅 a b c z -
+        a * (c - b) * 𝐅 (a + 1) b (c + 1) z := by
+  linear_combination -a * regularizedGaussHypergeometric_shift_a a b c z -
+    a * regularizedGaussHypergeometric_shift_c_right (a + 1) b c z
+
+/-- On the cut plane, the left side is `1 - z` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a, b; c + 1; z)`. -/
+theorem regularizedGaussHypergeometric_contiguous_c_add_one (a b c z : ℂ) :
+    (1 - z) * (a * b * 𝐅 (a + 1) (b + 1) (c + 1) z) =
+      (c - a) * (c - b) * 𝐅 a b (c + 1) z +
+        (a + b - c) * 𝐅 a b c z := by
+  linear_combination regularizedGaussHypergeometric_contiguous_a_add_one_c_add_one a b c z +
+    (c - b) * regularizedGaussHypergeometric_shift_c a b c z
+
+/-- On the cut plane, the left side is `z (1 - z)` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a - 1, b; c - 1; z)`. -/
+theorem regularizedGaussHypergeometric_contiguous_a_sub_one_c_sub_one (a b c z : ℂ) :
+    z * (1 - z) * (a * b * 𝐅 (a + 1) (b + 1) (c + 1) z) =
+      𝐅 (a - 1) b (c - 1) z -
+        (c - 1 - b * z) * 𝐅 a b c z := by
+  have ha := regularizedGaussHypergeometric_shift_a (a - 1) b (c - 1) z
+  have hc := regularizedGaussHypergeometric_shift_c_right a b (c - 1) z
+  simp only [sub_add_cancel] at ha hc
+  linear_combination
+    (1 - z) * regularizedGaussHypergeometric_contiguous_c_sub_one a b c z - ha - z * hc
+
+/-- On the cut plane, the left side is `z (1 - z)` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a - 1, b - 1; c - 1; z)`. -/
+theorem regularizedGaussHypergeometric_contiguous_a_sub_one_b_sub_one_c_sub_one (a b c z : ℂ) :
+    z * (1 - z) * (a * b * 𝐅 (a + 1) (b + 1) (c + 1) z) =
+      𝐅 (a - 1) (b - 1) (c - 1) z -
+        (c - 1 - (a + b - 1) * z) * 𝐅 a b c z := by
+  have hb := regularizedGaussHypergeometric_shift_b (a - 1) (b - 1) (c - 1) z
+  simp only [sub_add_cancel] at hb
+  linear_combination regularizedGaussHypergeometric_contiguous_a_sub_one_c_sub_one a b c z - hb
+
+/-- On the cut plane, the left side is `z (1 - z)` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a - 1, b; c; z)`. -/
+theorem regularizedGaussHypergeometric_contiguous_a_sub_one (a b c z : ℂ) :
+    z * (1 - z) * (a * b * 𝐅 (a + 1) (b + 1) (c + 1) z) =
+      (c - a) * 𝐅 (a - 1) b c z -
+        (c - a - b * z) * 𝐅 a b c z := by
+  have hc := regularizedGaussHypergeometric_shift_c (a - 1) b (c - 1) z
+  simp only [sub_add_cancel] at hc
+  linear_combination regularizedGaussHypergeometric_contiguous_a_sub_one_c_sub_one a b c z + hc
 
 end Complex

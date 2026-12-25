@@ -15,9 +15,6 @@ For a weight `w : 𝕜 → 𝕜`, this file treats the iterates of the first-ord
 `g ↦ (x ↦ w x • (d/dx)(w x • g(x)))`. Classical derivative formulas for hypergeometric functions
 are stated with the weights `w x = x` and `w x = 1 - x`.
 
-The tower proof generalizes the identity-weight argument from
-`TauCeti.Analysis.Calculus.IteratedDeriv.Basic` (PR #53468).
-
 ## Main results
 
 * `TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower`: if the operator sends each member of a
@@ -26,6 +23,7 @@ The tower proof generalizes the identity-weight argument from
 * `TauCeti.weight_smul_deriv_smul_const_smul`: one step of the operator on a constant multiple.
 * `TauCeti.iterate_weight_smul_deriv_smul_const_smul`: the iterates commute with multiplication by
   a constant.
+* `TauCeti.iterate_weight_mul_deriv_mul_const_mul` gives the pointwise field-valued formula.
 -/
 
 public section
@@ -72,5 +70,13 @@ theorem iterate_weight_smul_deriv_smul_const_smul (w : 𝕜 → 𝕜) (c : 𝕜)
     funext x
     simp only [Pi.smul_apply, smul_comm _ c, deriv_fun_const_smul_field]
   exact (h.iterate_left n) g
+
+/-- The iterates of `g ↦ (z ↦ w(z) (d/dz)(w(z) g(z)))` commute with multiplication by a
+constant. -/
+theorem iterate_weight_mul_deriv_mul_const_mul (w : 𝕜 → 𝕜) (C : 𝕜) (g : 𝕜 → 𝕜) (n : ℕ) (z : 𝕜) :
+    (fun g : 𝕜 → 𝕜 ↦ fun z ↦ w z * deriv (fun t ↦ w t * g t) z)^[n] (fun t ↦ C * g t) z =
+      C * (fun g : 𝕜 → 𝕜 ↦ fun z ↦ w z * deriv (fun t ↦ w t * g t) z)^[n] g z := by
+  simpa only [Pi.smul_def, smul_eq_mul] using
+    congrFun (iterate_weight_smul_deriv_smul_const_smul w C g n) z
 
 end TauCeti
