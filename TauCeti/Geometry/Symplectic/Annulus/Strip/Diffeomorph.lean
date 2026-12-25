@@ -13,7 +13,6 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Instances.AddCircle.Annulus
 
 /-!
