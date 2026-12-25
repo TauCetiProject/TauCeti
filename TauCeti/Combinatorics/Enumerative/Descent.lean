@@ -43,6 +43,8 @@ word backwards, with the order of the letters reversed, exchanges the two
 
 * `TauCeti.mem_descentSet`, `TauCeti.mem_descentSet_iff_lt`,
   `TauCeti.mem_descentSet_iff_succ_lt`: membership in the descent set.
+* `TauCeti.descentSet_comp_cast`, `TauCeti.descentSubset_comp_cast`: reindexing along an equality of
+  lengths preserves the descent set.
 * `TauCeti.descentSet_subset_range`, `TauCeti.descentSubset_subset_Icc`: the descent set of a word
   of length `n` lies in `{0, …, n - 2}`, and in `{1, …, n - 1}` with positions counted from `1`.
 * `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
@@ -128,6 +130,13 @@ theorem mem_descentSet_iff_succ_lt {k : ℕ} {u : Fin (k + 1) → L} {i : Fin k}
     (i : ℕ) ∈ descentSet u ↔ u i.succ < u i.castSucc :=
   mem_descentSet_iff_lt (i := i.castSucc) (j := i.succ) (by simp)
 
+/-- Reindexing a word along an equality of lengths does not change its descent set. -/
+@[simp]
+theorem descentSet_comp_cast {m n : ℕ} (h : m = n) (u : Fin n → L) :
+    descentSet (u ∘ Fin.cast h) = descentSet u := by
+  subst h
+  rfl
+
 /-- The descents of a word of length `n` are among the positions `0, …, n - 2`. -/
 theorem descentSet_subset_range {n : ℕ} (u : Fin n → L) :
     descentSet u ⊆ Finset.range (n - 1) := fun i hi => by
@@ -188,6 +197,13 @@ theorem descentSubset_subset_Icc {n : ℕ} (u : Fin n → L) :
 theorem card_descentSubset {n : ℕ} (u : Fin n → L) :
     (descentSubset u).card = (descentSet u).card := by
   rw [descentSubset_def, Finset.card_image_of_injective _ (add_left_injective 1)]
+
+/-- Reindexing a word along an equality of lengths does not change its descent set, with positions
+counted from `1`. -/
+@[simp]
+theorem descentSubset_comp_cast {m n : ℕ} (h : m = n) (u : Fin n → L) :
+    descentSubset (u ∘ Fin.cast h) = descentSubset u := by
+  rw [descentSubset_def, descentSubset_def, descentSet_comp_cast]
 
 /-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a word,
 with positions counted from `1`. -/
