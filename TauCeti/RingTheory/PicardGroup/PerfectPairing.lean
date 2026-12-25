@@ -96,8 +96,8 @@ where `N'` is `N` with its scalars extended along `σ`. -/
 private theorem bijective_iff_bijective_lift_liftEquiv [Module.Invertible R N] :
     Function.Bijective b ↔ Function.Bijective
       (TensorProduct.lift (TensorAlong.liftEquiv.toLinearMap.comp b)) := by
-  rw [bijective_lift_iff, LinearMap.coe_comp]
-  exact (Function.Bijective.of_comp_iff' TensorAlong.liftEquiv.bijective b).symm
+  rw [bijective_lift_iff, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    Function.Bijective.of_comp_iff' TensorAlong.liftEquiv.bijective]
 
 /-- The values of a pairing `b : M → N → P` span the range of the linear map `M ⊗ N' → P` that it
 induces, where `N'` is `N` with its scalars extended along `σ`. -/

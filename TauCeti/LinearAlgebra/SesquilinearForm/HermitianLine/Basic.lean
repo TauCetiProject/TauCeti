@@ -255,8 +255,7 @@ abbrev mapCoeffObj (e : ω ≃ₗ[R] η) (he : ∀ z, e (ι z) = κ (e z)) (X : 
   carrier := X
   form := X.form.compr₂ₛₗ e.toLinearMap
   form_swap x y := by simp [← he, ← X.form_swap]
-  bijective_form :=
-    ((LinearEquiv.refl R X).arrowCongr e (σ₁₁' := starRingEnd R)).bijective.comp X.bijective_form
+  bijective_form := LinearMap.bijective_compr₂ₛₗ_of_equiv X.form e X.bijective_form
 
 -- `mapCoeff` is exposed because the statement of `mapCoeff_map_toLinearEquiv` typechecks only by
 -- unfolding `(mapCoeff e he).obj`.

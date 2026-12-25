@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PicardGroup
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Extension of scalars along a ring homomorphism
@@ -259,13 +260,9 @@ theorem includeRight_apply (m : M) : includeRight f M m = tmul 1 m :=
 
 variable (f M) in
 /-- The tensors `1 ⊗ m` span `B ⊗[A, f] M` over `B`. -/
-theorem span_range_includeRight : Submodule.span B (Set.range (includeRight f M)) = ⊤ := by
-  refine Submodule.eq_top_iff'.2 fun x ↦ ?_
-  induction x using inductionOn with
-  | tmul b m =>
-    rw [← mul_one b, ← smul_tmul']
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨m, includeRight_apply m⟩)
-  | add x y hx hy => exact add_mem hx hy
+theorem span_range_includeRight : Submodule.span B (Set.range (includeRight f M)) = ⊤ :=
+  letI := f.toAlgebra
+  span_one_tmul_eq_top (R := A) (A := B) (X := (_root_.id : M → M)) (by simp)
 
 variable {N : Type*} [AddCommMonoid N] [Module B N]
 
