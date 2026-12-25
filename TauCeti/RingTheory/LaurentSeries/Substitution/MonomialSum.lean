@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.LaurentSeries.Substitution.Lattice
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Schwarzian
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.RingTheory.PowerSeries.Diagonal
 
 /-!
@@ -161,20 +162,10 @@ private theorem two_mul_sum_antidiagonal_eq (F : R⟦X⟧⟦X⟧) (q : ℕ) :
         ((p.1 : R) + 1) * coeff (p.1 + r.1 + 2) (coeff r.2 F) =
       ∑ s ∈ antidiagonal q, ∑ t ∈ antidiagonal s.1,
         ((t.1 : R) + 1) * coeff (s.1 + 2) (coeff s.2 F) := by
-    simp only [Finset.sum_sigma']
-    refine Finset.sum_nbij' (fun x ↦ ⟨(x.1.1 + x.2.1, x.2.2), (x.1.1, x.2.1)⟩)
-      (fun x ↦ ⟨(x.2.1, x.2.2 + x.1.2), (x.2.2, x.1.2)⟩) ?_ ?_ ?_ ?_ ?_ <;>
-      simp only [Finset.mem_sigma, Finset.HasAntidiagonal.mem_antidiagonal, Sigma.forall,
-        Prod.forall]
-    · rintro a b c d ⟨rfl, rfl⟩
-      exact ⟨by ring, trivial⟩
-    · rintro a b c d ⟨rfl, rfl⟩
-      exact ⟨by ring, trivial⟩
-    · rintro a b c d ⟨-, rfl⟩
-      rfl
-    · rintro a b c d ⟨-, rfl⟩
-      rfl
-    · simp
+    rw [← Finset.Nat.sum_antidiagonal_sum_antidiagonal_fst q fun a b c ↦
+      ((a : R) + 1) * coeff (a + b + 2) (coeff c F)]
+    refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun t ht ↦ ?_
+    rw [Finset.HasAntidiagonal.mem_antidiagonal.1 ht]
   have htri (l : ℕ) : 2 * ∑ t ∈ antidiagonal l, ((t.1 : R) + 1) = (l + 1) * (l + 2) := by
     rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
     induction l with

@@ -43,6 +43,9 @@ function is `-1 / m` and whose Hermite–Biehler function is `i E~`.
 * `TauCeti.isPoissonFinite_diracSpectralMeasure_indicator_Icc`,
   `TauCeti.isPoissonFinite_diracDirichletSpectralMeasure_indicator_Icc`: these measures are
   Poisson-finite.
+* `TauCeti.rnDeriv_diracSpectralMeasure_indicator_Icc`,
+  `TauCeti.rnDeriv_diracDirichletSpectralMeasure_indicator_Icc`: their densities with respect to
+  Lebesgue measure.
 
 ## References
 
@@ -179,6 +182,28 @@ theorem diracDirichletSpectralMeasure_indicator_Icc {T : ℝ} (hq : IntegrableOn
     (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet) hT
     (ae_indicator_Icc_eq_zero_of_mem_Ioi q 0 T)]
   simp_rw [diracHermiteBiehlerDirichlet_indicator hT]
+
+/-- For `q` integrable on `[0, T]`, the density of the Neumann spectral measure of the potential
+cut off to `[0, T]` is `1 / |E(T, x)|²` almost everywhere. -/
+theorem rnDeriv_diracSpectralMeasure_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
+    (hT : 0 ≤ T) : (diracSpectralMeasure ((Icc 0 T).indicator q)).rnDeriv volume =ᵐ[volume]
+      fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q T x‖ ^ 2)⁻¹ := by
+  have hc : Continuous fun x : ℝ ↦ diracHermiteBiehler q T x :=
+    (differentiable_diracHermiteBiehler (uIcc_of_le hT ▸ hq)).continuous.comp continuous_ofReal
+  rw [diracSpectralMeasure_indicator_Icc hq hT]
+  exact Measure.rnDeriv_withDensity volume (hc.measurable.norm.pow_const 2).inv.ennreal_ofReal
+
+/-- For `q` integrable on `[0, T]`, the density of the Dirichlet spectral measure of the potential
+cut off to `[0, T]` is `1 / |E~(T, x)|²` almost everywhere. -/
+theorem rnDeriv_diracDirichletSpectralMeasure_indicator_Icc {T : ℝ}
+    (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) :
+    (diracDirichletSpectralMeasure ((Icc 0 T).indicator q)).rnDeriv volume =ᵐ[volume]
+      fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q T x‖ ^ 2)⁻¹ := by
+  have hc : Continuous fun x : ℝ ↦ diracHermiteBiehlerDirichlet q T x :=
+    (differentiable_diracHermiteBiehlerDirichlet (uIcc_of_le hT ▸ hq)).continuous.comp
+      continuous_ofReal
+  rw [diracDirichletSpectralMeasure_indicator_Icc hq hT]
+  exact Measure.rnDeriv_withDensity volume (hc.measurable.norm.pow_const 2).inv.ennreal_ofReal
 
 /-- For a truncated potential, `Im m_T = P[μ_T]`: there is no mass at infinity. -/
 theorem im_diracWeylFunction_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T)

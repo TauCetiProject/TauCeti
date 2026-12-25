@@ -8,13 +8,16 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Subcomodule
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
+import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import TauCeti.RingTheory.OrzechProperty
 
 /-!
-# The dynamic parabolic and Levi in a faithful representation
+# The dynamic parabolic, Levi and unipotent subgroups in a faithful representation
 
 Let `l` be a cocharacter of an affine group `G = Spec H` over a commutative ring `R`, and `V` a
 representation of `G`. The cocharacter grades `V` by weight spaces `Vₙ` and defines the decreasing
@@ -23,21 +26,31 @@ filtration `Fᵃ V = ⨁_{n ≥ a} Vₙ`. Let `g` be a point of `G` with values 
 
 If `V` is faithful, then `g` lies in the dynamic parabolic `P(l)` exactly when it maps every
 `A ⊗ Fᵃ V` into itself, and in the dynamic Levi `Z(l)` exactly when it maps every `A ⊗ Vₙ` into
-itself. In particular the stabilizer of the filtration, and that of the grading, do not depend on
-the faithful representation. Neither smoothness nor reductivity of `G` is needed, and `A` may be
-nonreduced.
+itself. It lies in the dynamic unipotent subgroup `U(l)` exactly when it maps every `A ⊗ Fᵃ V` into
+itself and acts as the identity on the quotients of consecutive steps. This says that `g · x - x`
+lies in `A ⊗ Fᵃ⁺¹ V` for every `x` in `A ⊗ Fᵃ V`. In particular the subgroups cut out by these
+three conditions do not depend on the faithful representation. Neither smoothness nor reductivity of
+`G` is needed, and `A` may be nonreduced.
 
 More generally, suppose only that the matrix coefficients of `V` and their antipode images generate
-the algebra `H`. The criterion for the Levi holds for every such `V`. The one for the parabolic
-holds if the quotients of `A ⊗ V` by the submodules `A ⊗ Fᵃ V` are finitely generated over `A`, for
-instance if `V` is finitely generated. With "onto itself" in place of "into itself" it needs no
-finiteness.
+the algebra `H`. The criteria for the Levi and the unipotent subgroup hold for every such `V`. The
+criterion for the parabolic holds if the quotients of `A ⊗ V` by the submodules `A ⊗ Fᵃ V` are
+finitely generated over `A`, for instance if `V` is finitely generated. With "onto itself" in place
+of "into itself" it needs no finiteness. For all these criteria `R` may be a commutative semiring,
+and so may `A` in the criteria for the Levi and in the one for the parabolic with "onto itself". In
+the others `A` is a ring, because they are stated or proved with quotients of `A ⊗ V` or with the
+difference `g · x - x`.
 
 For a vector `v` of weight `n`, the coefficient of `tʲ` in `l(t) g l(t)⁻¹ · v` is the component of
 `g · v` of weight `n + j`. So if `g` preserves the filtration of `V`, then `l(t) g l(t)⁻¹` takes
 polynomial values on the matrix coefficients of `V`. Applying this to `g⁻¹` as well gives the same
 on their antipode images, hence on all of `H`, and this is membership in `P(l)`. The Levi is the
 intersection of the parabolics of `l` and of its opposite.
+
+If `g` acts as the identity on the quotients of consecutive steps, then it maps every step onto
+itself, because every vector lies in some step. So `g` lies in `P(l)`. Its limit in `Z(l)` acts on
+`Vₙ` as `g` acts on `Fⁿ V ⧸ Fⁿ⁺¹ V`. So the limit acts trivially on `V`, and it is `1` because `V`
+separates points.
 
 ## Main results
 
@@ -52,12 +65,20 @@ intersection of the parabolics of `l` and of its opposite.
 * `TauCeti.Comodule.IsFaithful.mem_parabolic_iff_mapsTo_baseChange_weightFiltration` and
   `TauCeti.Comodule.IsFaithful.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace`: the criteria
   for a faithful representation.
+* `TauCeti.Comodule.IsFaithful.mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration`
+  and
+  `TauCeti.Comodule.IsFaithful.mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace`:
+  the criteria for a base-valued point, on the representation itself.
 * `TauCeti.Comodule.IsFaithful.eq_of_forall_cocharacterWeightSpace_eq` and
   `TauCeti.Comodule.IsFaithful.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq`: in a
   faithful representation, the weight spaces determine the cocharacter, and the weight filtration
   determines the dynamic parabolic.
 * `BialgHom.eq_of_forall_weightFiltration_cocharacter_eq`: in a faithful representation, the weight
   filtration determines a cocharacter of a closed diagonalizable subgroup.
+* `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top`:
+  the criterion for the unipotent subgroup, for a representation as in the first item.
+* `TauCeti.Comodule.IsFaithful.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration`:
+  the same for a faithful representation.
 
 ## References
 
@@ -65,7 +86,8 @@ intersection of the parabolics of `l` and of its opposite.
   pp. 550–551, for the filtrations of all representations of an algebraic group over a field.
 * P. Ziegler, *Graded and filtered fiber functors on Tannakian categories*,
   [arXiv:1111.1981v4](https://arxiv.org/abs/1111.1981v4), proof of Lemma 4.17, for the stabilizer of
-  the filtration in one faithful representation over a field.
+  the filtration in one faithful representation over a field, and for the subgroup of it acting as
+  the identity on the graded pieces.
 * J. S. Milne, *Introduction to Shimura varieties*, §2, *Flag varieties*, pp. 23–24, for the
   stabilizer of a flag as a parabolic subgroup of `GL(V)`.
 -/
@@ -77,9 +99,12 @@ open scoped TensorProduct
 
 namespace BialgHom
 
-variable {R H V A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
-  [AddCommMonoid V] [Module R V] [Comodule R H V] [CommRing A] [Algebra R A]
-  (l : H →ₐc[R] LaurentPolynomial R) {g : WithConv (H →ₐ[R] A)}
+variable {R H V A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V] (l : H →ₐc[R] LaurentPolynomial R)
+
+section Semiring
+
+variable [CommSemiring A] [Algebra R A] {g : WithConv (H →ₐ[R] A)}
 
 /-- If `g` preserves the weight filtration of `V`, then the conjugate `l(T) g l(T)⁻¹` takes values
 in `A[T]` on the algebra generated by the matrix coefficients of `V`. -/
@@ -87,25 +112,10 @@ private theorem matrixCoefficientSubalgebra_le_polynomialSubalgebra
     (hg : ∀ a, Set.MapsTo (Comodule.endOfPoint V g.ofConv)
       ((l.weightFiltration V a).baseChange A) ((l.weightFiltration V a).baseChange A)) :
     Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V) ≤
-      (conjugate A l g).ofConv.polynomialSubalgebra := by
-  let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
-  refine Comodule.matrixCoefficientSubalgebra_le fun φ v ↦ ?_
-  have hv : v ∈ ⨆ n, l.cocharacterWeightSpace V n := by simp
-  induction hv using Submodule.iSup_induction' with
-  | zero => simp
-  | add v w _ _ hv hw => simpa using add_mem hv hw
-  | mem n v hv =>
-    refine AlgHom.mem_polynomialSubalgebra.mpr fun j hj ↦ ?_
-    -- The projection to weight `n + j` vanishes on the filtration step at `n`.
-    have hker : l.weightFiltration V n ≤
-        LinearMap.ker (φ ∘ₗ l.cocharacterWeightProj V (n + j)) := fun w hw ↦ by
-      simp [l.mem_weightFiltration_iff.mp hw (n + j) (by omega)]
-    rw [coeff_conjugate, ← conjugationCoeff_apply,
-      l.conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace φ hv,
-      ← Submodule.liftQ_mkQ _ _ hker]
-    exact Submodule.apply_matrixCoefficient_comp_mkQ_eq_zero_of_endOfPoint_mem_baseChange _ _
-      (hg n (Submodule.tmul_mem_baseChange_of_mem 1
-        (l.cocharacterWeightSpace_le_weightFiltration V le_rfl hv))) _
+      (conjugate A l g).ofConv.polynomialSubalgebra :=
+  Comodule.matrixCoefficientSubalgebra_le fun φ v ↦
+    AlgHom.mem_polynomialSubalgebra.mpr fun _ hj ↦
+      l.coeff_conjugate_matrixCoefficient_eq_zero_of_mapsTo_baseChange_weightFiltration hg φ v hj
 
 /-- **The dynamic parabolic is the stabilizer of the weight filtration.** Let `V` be a
 representation whose matrix coefficients, together with their antipode images, generate the
@@ -151,6 +161,36 @@ theorem mem_levi_iff_map_baseChange_cocharacterWeightSpace_eq
   rw [← parabolic_inf_oppositeCocharacter]
   exact ⟨h l hg, h l.oppositeCocharacter fun a ↦ by simpa using hg (-a)⟩
 
+/-- **The dynamic Levi is the stabilizer of the weight grading.** Let `V` be a representation whose
+matrix coefficients, together with their antipode images, generate the coordinate algebra. A point
+lies in `Z(l)` exactly when it maps the scalar extension of every weight space into itself. No
+finiteness is needed, since `A ⊗ V` is the direct sum of these submodules. -/
+theorem mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace_of_sup_antipode_eq_top
+    (hV : Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V) ⊔
+      (Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V)).map
+        (HopfAlgebra.antipodeAlgHom R H) = ⊤) :
+    g ∈ levi A l ↔ ∀ a, Set.MapsTo (Comodule.endOfPoint V g.ofConv)
+      ((l.cocharacterWeightSpace V a).baseChange A)
+      ((l.cocharacterWeightSpace V a).baseChange A) := by
+  refine ⟨l.mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi V, fun hg ↦
+    (l.mem_levi_iff_map_baseChange_cocharacterWeightSpace_eq hV).mpr ?_⟩
+  -- Both the submodules `A ⊗ Vₙ` and their images under `g` decompose `A ⊗ V`.
+  have h := DirectSum.IsInternal.baseChange (S := A) _ (l.isInternal_cocharacterWeightSpace V)
+  have hmap := h.map_linearEquiv (Comodule.pointsAction V g)
+  rw [Comodule.pointsAction_toLinearMap] at hmap
+  let := h.chooseDecomposition
+  let := hmap.chooseDecomposition
+  exact congrFun (DirectSum.Decomposition.eq_of_subset
+    (fun a ↦ ((l.cocharacterWeightSpace V a).baseChange A).map (Comodule.endOfPoint V g.ofConv))
+    (fun a ↦ (l.cocharacterWeightSpace V a).baseChange A)
+    fun a ↦ by rintro _ ⟨x, hx, rfl⟩; exact hg a hx)
+
+end Semiring
+
+section Ring
+
+variable [CommRing A] [Algebra R A] {g : WithConv (H →ₐ[R] A)}
+
 /-- **The dynamic parabolic is the stabilizer of the weight filtration.** Let `V` be a
 representation whose matrix coefficients, together with their antipode images, generate the
 coordinate algebra, and suppose that the quotients of `A ⊗ V` by the scalar extensions of the
@@ -179,27 +219,40 @@ theorem mem_parabolic_iff_mapsTo_baseChange_weightFiltration_of_finite [Module.F
       ((l.weightFiltration V a).baseChange A) ((l.weightFiltration V a).baseChange A) :=
   l.mem_parabolic_iff_mapsTo_baseChange_weightFiltration_of_finite_quotient hV fun _ ↦ inferInstance
 
-/-- **The dynamic Levi is the stabilizer of the weight grading.** Let `V` be a representation whose
-matrix coefficients, together with their antipode images, generate the coordinate algebra. A point
-lies in `Z(l)` exactly when it maps the scalar extension of every weight space into itself. No
-finiteness is needed, since `A ⊗ V` is the direct sum of these submodules. -/
-theorem mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace_of_sup_antipode_eq_top
+/-- **The dynamic unipotent subgroup is characterized by its action on the graded pieces of one
+representation.** Let `V` be a representation whose matrix coefficients, together with their
+antipode images, generate the coordinate algebra. A point `g` lies in `U(l)` exactly when, for
+every `a`, it maps the scalar extension of the step of the weight filtration of `V` at `a` into
+itself and acts as the identity on its quotient by the step at `a + 1`. No finiteness is needed. -/
+theorem mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top
     (hV : Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V) ⊔
       (Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V)).map
         (HopfAlgebra.antipodeAlgHom R H) = ⊤) :
-    g ∈ levi A l ↔ ∀ a, Set.MapsTo (Comodule.endOfPoint V g.ofConv)
-      ((l.cocharacterWeightSpace V a).baseChange A)
-      ((l.cocharacterWeightSpace V a).baseChange A) := by
-  have hsurj : Function.Surjective (Comodule.endOfPoint V g.ofConv) :=
-    Comodule.pointsAction_toLinearMap (A := A) V g ▸ (Comodule.pointsAction V g).surjective
-  -- The images of the summands `A ⊗ Vₙ` span `A ⊗ V`, since `g` acts surjectively.
-  have htop : ⨆ a, ((l.cocharacterWeightSpace V a).baseChange A).map
-      (Comodule.endOfPoint V g.ofConv) = ⊤ := by
-    simp [← Submodule.map_iSup, ← Submodule.baseChange_iSup, LinearMap.range_eq_top.mpr hsurj]
-  have h := (DirectSum.IsInternal.baseChange (S := A) _
-    (l.isInternal_cocharacterWeightSpace V)).submodule_iSupIndep.le_iff_eq_of_iSup_eq_top htop
-  rw [l.mem_levi_iff_map_baseChange_cocharacterWeightSpace_eq hV, ← funext_iff, ← h]
-  exact forall_congr' fun a ↦ Submodule.map_le_iff_le_comap
+    g ∈ unipotent A l ↔ ∀ (a : ℤ), ∀ x ∈ (l.weightFiltration V a).baseChange A,
+      Comodule.endOfPoint V g.ofConv x - x ∈ (l.weightFiltration V (a + 1)).baseChange A := by
+  refine ⟨fun hg _ _ ↦ l.endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent hg,
+    fun hg ↦ ?_⟩
+  have hp : g ∈ parabolic A l := (l.mem_parabolic_iff_map_baseChange_weightFiltration_eq hV).mpr
+    (l.map_endOfPoint_baseChange_weightFiltration_of_sub_mem hg)
+  refine mem_unipotent_iff.mpr ⟨hp, WithConv.ofConv_injective ?_⟩
+  -- Points are separated by `V`, so it suffices that the limit of `g` acts trivially on `V`.
+  refine Comodule.eq_of_endOfPoint_eq_of_matrixCoefficientSubalgebra_sup_antipode_eq_top _ _ ?_ hV
+  rw [Comodule.endOfPoint_convOne]
+  refine LinearMap.ext_one_tmul fun v ↦ ?_
+  have hv : v ∈ ⨆ n, l.cocharacterWeightSpace V n := by simp
+  induction hv using Submodule.iSup_induction' with
+  | zero => simp
+  | add v w _ _ hv hw => simp only [TensorProduct.tmul_add, map_add, hv, hw]
+  | mem n v hv =>
+    -- The limit of `g` sends `v` to the component of `g · v` of weight `n`, which is `v`.
+    have hx := Submodule.tmul_mem_baseChange_of_mem (1 : A)
+      (l.cocharacterWeightSpace_le_weightFiltration V le_rfl hv)
+    have hgx := l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V hp n hx
+    have h := (l.sub_mem_baseChange_weightFiltration_iff hgx hx).mp (hg n _ hx)
+    rwa [l.baseChange_cocharacterWeightProj_endOfPoint ⟨g, hp⟩ hx, LinearMap.baseChange_tmul,
+      l.cocharacterWeightProj_of_mem hv] at h
+
+end Ring
 
 end BialgHom
 
@@ -222,6 +275,16 @@ theorem mem_parabolic_iff_mapsTo_baseChange_weightFiltration
   exact l.mem_parabolic_iff_mapsTo_baseChange_weightFiltration_of_finite
     hV.matrixCoefficientSubalgebra_sup_antipode_eq_top
 
+/-- A base-valued point lies in `P(l)` exactly when it maps every step of the weight filtration of a
+faithful representation into itself. -/
+theorem mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration
+    (hV : IsFaithful (k := R) (H := H) (V := V)) (l : H →ₐc[R] LaurentPolynomial R)
+    {g : WithConv (H →ₐ[R] R)} :
+    g ∈ parabolic R l ↔ ∀ a, Set.MapsTo (basePointsRepresentation (H := H) V g)
+      (l.weightFiltration V a) (l.weightFiltration V a) := by
+  rw [hV.mem_parabolic_iff_mapsTo_baseChange_weightFiltration l]
+  exact forall_congr' fun a ↦ mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation g _
+
 /-- **The dynamic Levi in a faithful representation.** A point lies in `Z(l)` exactly when it maps
 the scalar extension of every weight space of a faithful representation into itself. -/
 theorem mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace
@@ -232,6 +295,28 @@ theorem mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace
       ((l.cocharacterWeightSpace V a).baseChange A) :=
   l.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace_of_sup_antipode_eq_top
     hV.matrixCoefficientSubalgebra_sup_antipode_eq_top
+
+/-- **The dynamic unipotent subgroup in a faithful representation.** A point `g` lies in `U(l)`
+exactly when, for every `a`, it maps the scalar extension of the step at `a` of the weight
+filtration of a faithful representation into itself and acts as the identity on its quotient by the
+step at `a + 1`. -/
+theorem mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration
+    (hV : IsFaithful (k := R) (H := H) (V := V)) (l : H →ₐc[R] LaurentPolynomial R)
+    {g : WithConv (H →ₐ[R] A)} :
+    g ∈ unipotent A l ↔ ∀ (a : ℤ), ∀ x ∈ (l.weightFiltration V a).baseChange A,
+      endOfPoint V g.ofConv x - x ∈ (l.weightFiltration V (a + 1)).baseChange A :=
+  l.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top
+    hV.matrixCoefficientSubalgebra_sup_antipode_eq_top
+
+/-- A base-valued point lies in `Z(l)` exactly when it maps every weight space of a faithful
+representation into itself. -/
+theorem mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace
+    (hV : IsFaithful (k := R) (H := H) (V := V)) (l : H →ₐc[R] LaurentPolynomial R)
+    {g : WithConv (H →ₐ[R] R)} :
+    g ∈ levi R l ↔ ∀ a, Set.MapsTo (basePointsRepresentation (H := H) V g)
+      (l.cocharacterWeightSpace V a) (l.cocharacterWeightSpace V a) := by
+  rw [hV.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace l]
+  exact forall_congr' fun a ↦ mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation g _
 
 /-- **A cocharacter is determined by its weight spaces in a faithful representation.** -/
 theorem eq_of_forall_cocharacterWeightSpace_eq (hV : IsFaithful (k := R) (H := H) (V := V))
