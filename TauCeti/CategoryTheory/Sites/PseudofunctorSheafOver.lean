@@ -98,6 +98,18 @@ lemma pseudofunctorOver_toDescentData_obj_hom_hom_app {ι : Type*} {S : C} {X : 
     (pseudofunctorOver_mapComp'_hom_app f₂ (f i₂) q hf₂ M W)).trans
       ((M.obj.map_comp _ _).symm.trans (congrArg M.obj.map (Quiver.Hom.unop_inj (by ext; simp))))
 
+/-- The gluing morphisms of the descent datum of the restriction `F.over S` of a sheaf `F` on `C`
+are identities: its restrictions along `f₁` and `f₂` are both `F.over Y`. -/
+@[simp]
+lemma pseudofunctorOver_toDescentData_obj_over_hom (J : GrothendieckTopology C) {ι : Type*}
+    {S : C} {X : ι → C} (f : ∀ i, X i ⟶ S) (F : Sheaf J A) {Y : C} (q : Y ⟶ S) {i₁ i₂ : ι}
+    (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂) (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q) :
+    (((J.pseudofunctorOver A).toDescentData f).obj (F.over S)).hom q f₁ f₂ hf₁ hf₂ =
+      𝟙 (F.over Y) :=
+  ObjectProperty.hom_ext _ (NatTrans.ext (funext fun ⟨W⟩ ↦
+    (pseudofunctorOver_toDescentData_obj_hom_hom_app f (F.over S) q f₁ f₂ hf₁ hf₂ W).trans
+      (F.obj.map_id (op W.left))))
+
 -- Adapted from TauCetiProject/TauCeti #63209.
 /-- To check compatibility of maps from the restrictions of a sheaf to a descent datum,
 it suffices to check the square on each slice object, using restriction along the identity

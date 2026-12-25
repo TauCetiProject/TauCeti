@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Injective
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Basic
 
@@ -73,9 +74,7 @@ theorem restrict_not_surjective_of_cycloAdjIndex_coprime {S T : Set ℕ} (hTS : 
     (by rwa [Ne, Ideal.span_singleton_eq_top]) fun t ht ↦ ?_
   rw [isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex (.inl hk0.ne')]
   -- `N` vanishes modulo `N`, so a Bézout relation of the index with `N` inverts the index.
-  have hN0 : (N : R ⧸ Ideal.span {(N : R)}) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.mk_singleton_self]
-  simpa [hN0, isCoprime_zero_right] using
+  simpa [isCoprime_zero_right] using
     (Nat.isCoprime_iff_coprime.2 (hkT t ht)).map (Int.castRingHom (R ⧸ Ideal.span {(N : R)}))
 
 /-- **Habiro, Proposition 7.4(1).** Restriction from two adjacent orders `m` and `n` to `m` is

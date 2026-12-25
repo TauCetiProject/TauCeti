@@ -38,6 +38,12 @@ well-founded, monotone and stable strict order.
   arguments to their parent.
 * `TauCeti.rel_var_iff_mem_varFinset_and_ne`: this characterizes comparisons from the
   variable if they preserve its occurrence and exclude self-comparison.
+* `TauCeti.IsMonotoneTermRel.apply₁`, `TauCeti.IsMonotoneTermRel.apply₂_left` and
+  `TauCeti.IsMonotoneTermRel.apply₂_right` lift a comparison through a unary symbol
+  or either argument of a binary symbol.
+* `TauCeti.HasSubtermProperty.apply₁`, `TauCeti.HasSubtermProperty.apply₂_left` and
+  `TauCeti.HasSubtermProperty.apply₂_right` compare each argument to its unary or binary
+  application.
 * `TauCeti.IsMonotoneTermRel.func_eq_or_rel`: in a transitive monotone relation, a
   term whose arguments are equal to or below the arguments of a second term with the same head
   symbol is equal to or below the second term.
@@ -151,6 +157,40 @@ theorem IsMonotoneTermRel.func_eq_or_rel [IsTrans (L.Term α) r] (hmono : IsMono
 theorem HasSubtermProperty.rel_func (h : HasSubtermProperty r) {n : ℕ} (f : L.Functions n)
     (ts : Fin n → L.Term α) (i : Fin n) : r (ts i) (func f ts) :=
   h f ts i
+
+/-- The argument of a unary application lies below the application. -/
+theorem HasSubtermProperty.apply₁ (h : HasSubtermProperty r) (g : L.Functions 1)
+    {t : L.Term α} : r t (g.apply₁ t) := by
+  simpa only [Functions.apply₁, Matrix.cons_val_zero] using h.rel_func g ![t] 0
+
+/-- The first argument of a binary application lies below the application. -/
+theorem HasSubtermProperty.apply₂_left (h : HasSubtermProperty r) (f : L.Functions 2)
+    {s t : L.Term α} : r s (f.apply₂ s t) := by
+  simpa only [Functions.apply₂, Matrix.cons_val_zero] using h.rel_func f ![s, t] 0
+
+/-- The second argument of a binary application lies below the application. -/
+theorem HasSubtermProperty.apply₂_right (h : HasSubtermProperty r) (f : L.Functions 2)
+    {s t : L.Term α} : r t (f.apply₂ s t) := by
+  simpa only [Functions.apply₂, Matrix.cons_val_one, Matrix.cons_val_zero] using
+    h.rel_func f ![s, t] 1
+
+/-- Unary function symbols preserve every monotone relation on terms. -/
+theorem IsMonotoneTermRel.apply₁ (h : IsMonotoneTermRel r) (g : L.Functions 1)
+    {s t : L.Term α} (hst : r s t) : r (g.apply₁ s) (g.apply₁ t) := by
+  simpa only [Functions.apply₁, Matrix.vecCons, Fin.update_cons_zero] using
+    h.func_update g ![t] 0 hst
+
+/-- A binary function symbol preserves a monotone relation in its first argument. -/
+theorem IsMonotoneTermRel.apply₂_left (h : IsMonotoneTermRel r) (f : L.Functions 2)
+    (u : L.Term α) {s t : L.Term α} (hst : r s t) : r (f.apply₂ s u) (f.apply₂ t u) := by
+  simpa only [Functions.apply₂, Matrix.vecCons, Fin.update_cons_zero] using
+    h.func_update f ![t, u] 0 hst
+
+/-- A binary function symbol preserves a monotone relation in its second argument. -/
+theorem IsMonotoneTermRel.apply₂_right (h : IsMonotoneTermRel r) (f : L.Functions 2)
+    (u : L.Term α) {s t : L.Term α} (hst : r s t) : r (f.apply₂ u s) (f.apply₂ u t) := by
+  simpa only [Functions.apply₂, Matrix.vecCons, ← Fin.cons_update, Fin.update_cons_zero] using
+    h.func_update f ![u, t] (Fin.succ 0) hst
 
 /-- Inclusion of variable sets has the subterm property. -/
 theorem hasSubtermProperty_varFinset_subset [DecidableEq α] :

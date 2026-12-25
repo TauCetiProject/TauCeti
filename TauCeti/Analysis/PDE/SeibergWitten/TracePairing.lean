@@ -55,9 +55,11 @@ open scoped InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
 
+omit [FiniteDimensional ℂ E] in
 /-- In complex dimension two, `Q₀(ψ)` is the trace-free part of `ψψ*`. -/
 theorem quadraticEnd_eq_traceFreePart (h₂ : Module.finrank ℂ E = 2) (ψ : E) :
     quadraticEnd ψ = traceFreePart ℂ E (rankOne ℂ ψ ψ) := by
+  have := FiniteDimensional.of_finrank_eq_succ h₂
   simp [quadraticEnd_def, traceFreePart_apply, trace_rankOne, h₂, inner_self_eq_norm_sq_to_K]
 
 /-- The trace pairing of `Q₀(ψ)` with an endomorphism `T`:
@@ -74,10 +76,12 @@ theorem trace_quadraticEnd_mul_of_trace_eq_zero {T : E →L[ℂ] E}
     LinearMap.trace ℂ E (quadraticEnd ψ * T) = ⟪ψ, T ψ⟫_ℂ := by
   rw [trace_quadraticEnd_mul, hT, mul_zero, sub_zero]
 
+omit [FiniteDimensional ℂ E] in
 /-- In complex dimension two, the Hilbert–Schmidt square of `Q₀(ψ)` is
 `tr (Q₀(ψ)²) = ‖ψ‖⁴ / 2`. -/
 theorem trace_quadraticEnd_mul_self (h₂ : Module.finrank ℂ E = 2) (ψ : E) :
     LinearMap.trace ℂ E (quadraticEnd ψ * quadraticEnd ψ) = (‖ψ‖ : ℂ) ^ 4 / 2 := by
+  have := FiniteDimensional.of_finrank_eq_succ h₂
   rw [trace_quadraticEnd_mul_of_trace_eq_zero (trace_quadraticEnd h₂ ψ), quadraticEnd_apply_self,
     inner_smul_right, inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal]
   ring
@@ -92,11 +96,13 @@ theorem trace_quadraticEndPolar_mul (ψ φ : E) (T : E →L[ℂ] E) :
 
 variable [CompleteSpace E]
 
+omit [FiniteDimensional ℂ E] in
 /-- In complex dimension two, `Q₀(ψ)` is a trace-free self-adjoint endomorphism. -/
 theorem quadraticEnd_mem_traceFreeSelfAdjoint (h₂ : Module.finrank ℂ E = 2) (ψ : E) :
     quadraticEnd ψ ∈ traceFreeSelfAdjoint E :=
   mem_traceFreeSelfAdjoint.2 ⟨isSelfAdjoint_quadraticEnd ψ, trace_quadraticEnd h₂ ψ⟩
 
+omit [FiniteDimensional ℂ E] in
 /-- In complex dimension two, the polarization `B(ψ, φ)` of `Q₀` is a trace-free self-adjoint
 endomorphism. -/
 theorem quadraticEndPolar_mem_traceFreeSelfAdjoint (h₂ : Module.finrank ℂ E = 2) (ψ φ : E) :
