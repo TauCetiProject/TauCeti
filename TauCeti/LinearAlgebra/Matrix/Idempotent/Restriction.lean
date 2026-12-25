@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -21,48 +22,79 @@ association schemes (Martin–Tanaka, *Commutative association schemes*, Theorem
 
 public section
 
-namespace Matrix.IsIdempotentElem
-
 open Finset LinearMap
 
-variable {X K : Type*} [Fintype X] [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-  {P : Matrix X X K} {Y : Finset X}
+namespace Submodule
+
+variable {X K : Type*} [Ring K] [StrongRankCondition K] (V : Submodule K (X → K)) {Y : Finset X}
+
+/-- A function space determined by its values on a finite set has dimension at most the
+size of that set. -/
+theorem finrank_le_card_of_forall_eq_zero
+    (h : ∀ f ∈ V, (∀ x ∈ Y, f x = 0) → f = 0) : Module.finrank K V ≤ #Y := by
+  let r := (LinearMap.funLeft K K ((↑) : Y → X)).domRestrict V
+  have hr : Function.Injective r := by
+    refine (injective_iff_map_eq_zero r).mpr fun f hf ↦ ?_
+    exact Subtype.ext (h f f.property fun x hx ↦ congrFun hf ⟨x, hx⟩)
+  simpa only [Module.finrank_pi, Fintype.card_coe] using
+    LinearMap.finrank_le_finrank_of_injective hr
+
+open Classical in
+/-- If each point indicator on a finite set extends to a member of a finitely generated
+function space, its dimension is at least the size of that set. -/
+theorem card_le_finrank_of_interpolation [Module.Finite K V]
+    (h : ∀ y ∈ Y, ∃ f ∈ V, ∀ x ∈ Y, f x = if x = y then 1 else 0) :
+    #Y ≤ Module.finrank K V := by
+  classical
+  choose f hf he using fun y : Y ↦ h y y.property
+  let r := (LinearMap.funLeft K K ((↑) : Y → X)).domRestrict V
+  let v : Y → V := fun y ↦ ⟨f y, hf y⟩
+  have hv : r ∘ v = fun y ↦ Pi.single y 1 := by
+    ext y x
+    change f y x = (Pi.single y 1 : Y → K) x
+    simp only [he y x x.property, Pi.single_apply, Subtype.ext_iff]
+  have hi : LinearIndependent K v := by
+    apply LinearIndependent.of_comp r
+    rw [hv]
+    exact Pi.linearIndependent_single_one Y K
+  simpa only [Fintype.card_coe] using hi.fintype_card_le_finrank
+
+end Submodule
+
+namespace Matrix.IsIdempotentElem
+
+variable {X K : Type*} [Fintype X] [CommRing K] {P : Matrix X X K} {Y : Finset X}
+
+/-- The trace counts the dimension of the image over a domain, even when the image
+is not free. -/
+theorem trace_eq_finrank_range [IsDomain K] (hP : IsIdempotentElem P) :
+    P.trace = (Module.finrank K (range P.mulVecLin) : K) := by
+  have h := TauCeti.LinearMap.trace_eq_mul_finrank_range (f := P.mulVecLin) (a := 1) <| by
+    rw [one_smul, Module.End.mul_eq_comp, ← mulVecLin_mul, hP.eq]
+  rwa [trace_mulVecLin_eq, one_mul] at h
 
 /-- If summing squares on `Y` recovers the full sum of squares up to a fixed factor on the
 range of an idempotent matrix, its trace is at most the size of `Y`. -/
-theorem trace_le_card_of_sum_sq (hP : IsIdempotentElem P) {c : K}
+theorem trace_le_card_of_sum_sq [LinearOrder K] [IsStrictOrderedRing K]
+    (hP : IsIdempotentElem P) {c : K}
     (h : ∀ f ∈ range P.mulVecLin, ∑ x, f x ^ 2 = c * ∑ x ∈ Y, f x ^ 2) :
     P.trace ≤ (#Y : K) := by
-  let r : range P.mulVecLin →ₗ[K] (Y → K) :=
-    LinearMap.pi fun x ↦ (LinearMap.proj x.val).comp (range P.mulVecLin).subtype
-  have hr : Function.Injective r := by
-    refine (injective_iff_map_eq_zero r).mpr fun f hf ↦ ?_
-    have hz : ∑ x ∈ Y, f.val x ^ 2 = 0 := by
-      refine sum_eq_zero fun x hx ↦ ?_
-      have he : f.val x = 0 := congrFun hf ⟨x, hx⟩
-      rw [he, zero_pow (by decide : 2 ≠ 0)]
-    have hs := h f.val f.property
-    rw [hz, mul_zero] at hs
-    exact Subtype.ext (funext fun x ↦ (sum_sq_eq_zero_iff _ _).mp hs x (mem_univ x))
-  have hd := LinearMap.finrank_le_finrank_of_injective hr
-  rw [finrank_range_mulVecLin, Module.finrank_pi, Fintype.card_coe] at hd
-  rw [Matrix.IsIdempotentElem.trace_eq_rank hP]
-  exact_mod_cast hd
+  rw [trace_eq_finrank_range hP]
+  apply Nat.cast_le.mpr
+  refine Submodule.finrank_le_card_of_forall_eq_zero _ fun f hf hz ↦ ?_
+  have hs := h f hf
+  rw [sum_eq_zero (s := Y) (fun x hx ↦ by rw [hz x hx, zero_pow (by decide : 2 ≠ 0)]),
+    mul_zero] at hs
+  exact funext fun x ↦ (sum_sq_eq_zero_iff _ _).mp hs x (mem_univ x)
 
 open Classical in
 /-- If each point indicator on `Y` extends to a vector in the range of an idempotent
 matrix, its trace is at least the size of `Y`. -/
-theorem card_le_trace_of_interpolation (hP : IsIdempotentElem P)
+theorem card_le_trace_of_interpolation [PartialOrder K] [IsOrderedRing K] [IsDomain K]
+    (hP : IsIdempotentElem P)
     (h : ∀ y ∈ Y, ∃ f ∈ range P.mulVecLin, ∀ x ∈ Y, f x = if x = y then 1 else 0) :
     (#Y : K) ≤ P.trace := by
-  choose f hf he using fun y : Y ↦ h y y.property
-  have hi : LinearIndependent K (fun y : Y ↦ (⟨f y, hf y⟩ : range P.mulVecLin)) := by
-    refine Fintype.linearIndependent_iff.mpr fun a ha y ↦ ?_
-    have hy := congrArg (fun v : range P.mulVecLin ↦ v.val y) ha
-    simpa [Submodule.coe_sum, Finset.sum_apply, he _ _ y.property, Subtype.ext_iff.symm] using hy
-  have hd := hi.fintype_card_le_finrank
-  rw [Fintype.card_coe, finrank_range_mulVecLin] at hd
-  rw [Matrix.IsIdempotentElem.trace_eq_rank hP]
-  exact_mod_cast hd
+  rw [trace_eq_finrank_range hP]
+  exact Nat.cast_le.mpr (Submodule.card_le_finrank_of_interpolation _ h)
 
 end Matrix.IsIdempotentElem
