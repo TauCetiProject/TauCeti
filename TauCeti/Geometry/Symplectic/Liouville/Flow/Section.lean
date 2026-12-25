@@ -55,6 +55,9 @@ preserves the cooriented contact structures `ker ι^* α` and `ker ι'^* α`
 * `TauCeti.IsLiouvilleSection.comp_transition`, `TauCeti.IsLiouvilleSection.liouvilleGraph`,
   `TauCeti.IsLiouvilleSection.liouvilleGraph_inj`: the sections are the Liouville graphs of the
   smooth positive functions over a given one, and the graph determines the function.
+* `TauCeti.IsLiouvilleSection.trans_transition`,
+  `TauCeti.IsLiouvilleSection.transitionFactor_trans`: the transitions between three sections
+  compose, and their factors multiply.
 * `TauCeti.IsLiouvilleSection.preservesCoorientation_transition`: the transition between two
   sections preserves the cooriented contact structures.
 
@@ -394,6 +397,26 @@ theorem symm_transition : (hσ.transition hσ' h hZ).symm = hσ'.transition hσ 
 theorem transition_self : hσ.transition hσ h hZ = Diffeomorph.refl J S (⊤ : ℕ∞) :=
   Diffeomorph.ext fun s ↦ hσ.projection_apply s
 
+section Composition
+
+variable {E₃ H₃ S₃ : Type*} [NormedAddCommGroup E₃] [NormedSpace ℝ E₃] [TopologicalSpace H₃]
+  {J₃ : ModelWithCorners ℝ E₃ H₃} [TopologicalSpace S₃] [ChartedSpace H₃ S₃] {ι₃ : S₃ → M}
+  [IsManifold J₃ (⊤ : ℕ∞) S₃] [BoundarylessManifold J₃ S₃] (hσ₃ : IsLiouvilleSection J₃ Z ι₃)
+
+/-- The transitions between three sections compose: following the trajectories from the first
+section to the second and then to the third is following them from the first to the third. -/
+@[simp]
+theorem trans_transition :
+    (hσ.transition hσ' h hZ).trans (hσ'.transition hσ₃ h hZ) = hσ.transition hσ₃ h hZ := by
+  refine Diffeomorph.ext fun s ↦ ?_
+  simp only [Diffeomorph.coe_trans, comp_apply, transition_apply]
+  let x : ↥(liouvilleSkeleton Z)ᶜ := ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩
+  exact hσ₃.projection_eq_iff.2 ⟨-hσ'.crossingTime x + hσ₃.crossingTime x, by
+    rw [← h.flowOf_flowOf hZ, hσ₃.flowOf_crossingTime_projection x,
+      hσ'.flowOf_neg_crossingTime h hZ x]⟩
+
+end Composition
+
 /-- The **transition factor** between two sections `ι : S → M` and `ι' : S' → M` of the Liouville
 flow: the positive function `f` on `S` whose Liouville graph `s ↦ ψ_{log f(s)}(ι s)` is the second
 section (`TauCeti.IsLiouvilleSection.comp_transition`). It is the ratio of the contact forms
@@ -414,6 +437,34 @@ include h hZ in
 theorem contMDiff_transitionFactor :
     ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞) (hσ.transitionFactor hσ') :=
   Real.contDiff_exp.contMDiff.comp (hσ'.contMDiff_crossingTime_comp h hZ hσ.contMDiff _).neg
+
+omit [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S] in
+include h hZ in
+/-- The transition factor from a section to itself is `1`. -/
+theorem transitionFactor_self (s : S) : hσ.transitionFactor hσ s = 1 := by
+  rw [transitionFactor, hσ.crossingTime_apply h hZ, neg_zero, Real.exp_zero]
+
+/-- **The transition factors between three sections multiply** along the transition from the first
+section to the second. -/
+theorem transitionFactor_trans {E₃ H₃ S₃ : Type*} [NormedAddCommGroup E₃] [NormedSpace ℝ E₃]
+    [TopologicalSpace H₃] {J₃ : ModelWithCorners ℝ E₃ H₃} [TopologicalSpace S₃]
+    [ChartedSpace H₃ S₃] {ι₃ : S₃ → M} (hσ₃ : IsLiouvilleSection J₃ Z ι₃) (s : S) :
+    hσ.transitionFactor hσ₃ s =
+      hσ.transitionFactor hσ' s * hσ'.transitionFactor hσ₃ (hσ.transition hσ' h hZ s) := by
+  let x : ↥(liouvilleSkeleton Z)ᶜ := ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩
+  have hc : hσ₃.crossingTime ⟨ι' (hσ'.projection x), hσ'.notMem_liouvilleSkeleton _⟩ =
+      -hσ'.crossingTime x + hσ₃.crossingTime x :=
+    ((hσ₃.flowOf_eq_iff h hZ (s := hσ₃.projection x)).1 (by
+      rw [← h.flowOf_flowOf hZ, hσ₃.flowOf_crossingTime_projection x,
+        hσ'.flowOf_neg_crossingTime h hZ x])).1
+  rw [transitionFactor, transitionFactor, transitionFactor, transition_apply, hc, ← Real.exp_add,
+    neg_add_rev, neg_neg, neg_add_cancel_comm_assoc]
+
+/-- The transition factor in the opposite direction is the inverse, along the transition. -/
+theorem transitionFactor_transition (s : S) :
+    hσ'.transitionFactor hσ (hσ.transition hσ' h hZ s) = (hσ.transitionFactor hσ' s)⁻¹ :=
+  eq_inv_of_mul_eq_one_right <| by
+    rw [← hσ.transitionFactor_trans hσ' h hZ hσ, hσ.transitionFactor_self h hZ]
 
 /-- **Every section is a Liouville graph over every other**: along the transition, the second
 section is the Liouville graph of the transition factor over the first. -/

@@ -244,6 +244,14 @@ theorem coe_idDiffeomorph :
     hσ.idealBoundaryDiffeomorph_transition h hZ hσ', id_eq]
   rw [← hσ.idealBoundaryDiffeomorph_apply h hZ, Diffeomorph.apply_symm_apply]
 
+/-- The comparison diffeomorphism from the structure of a section to itself is the identity. -/
+@[simp]
+theorem idDiffeomorph_self :
+    letI := hσ.chartedSpace h hZ
+    hσ.idDiffeomorph h hZ hσ = Diffeomorph.refl J (IdealContactBoundary Z) (⊤ : ℕ∞) := by
+  let := hσ.chartedSpace h hZ
+  exact Diffeomorph.ext fun q ↦ by simp only [coe_idDiffeomorph, Diffeomorph.coe_refl]
+
 /-- The comparison diffeomorphism in the opposite direction is the inverse. -/
 @[simp]
 theorem symm_idDiffeomorph :
@@ -256,6 +264,23 @@ theorem symm_idDiffeomorph :
     (Diffeomorph.apply_symm_apply _ q).trans <| .symm <|
       (congrFun (hσ.coe_idDiffeomorph h hZ hσ') _).trans
         (congrFun (hσ'.coe_idDiffeomorph h hZ hσ) q)
+
+/-- The comparison diffeomorphisms between the structures of three sections compose. -/
+@[simp]
+theorem trans_idDiffeomorph {E₃ H₃ S₃ : Type*} [NormedAddCommGroup E₃] [NormedSpace ℝ E₃]
+    [TopologicalSpace H₃] {J₃ : ModelWithCorners ℝ E₃ H₃} [TopologicalSpace S₃]
+    [ChartedSpace H₃ S₃] {ι₃ : S₃ → M} [IsManifold J₃ (⊤ : ℕ∞) S₃] [BoundarylessManifold J₃ S₃]
+    (hσ₃ : IsLiouvilleSection J₃ Z ι₃) :
+    letI := hσ.chartedSpace h hZ
+    letI := hσ'.chartedSpace h hZ
+    letI := hσ₃.chartedSpace h hZ
+    (hσ.idDiffeomorph h hZ hσ').trans (hσ'.idDiffeomorph h hZ hσ₃) =
+      hσ.idDiffeomorph h hZ hσ₃ := by
+  let := hσ.chartedSpace h hZ
+  let := hσ'.chartedSpace h hZ
+  let := hσ₃.chartedSpace h hZ
+  refine Diffeomorph.ext fun q ↦ ?_
+  simp only [Diffeomorph.coe_trans, comp_apply, coe_idDiffeomorph, id_eq]
 
 /-- **The maximal atlas of the ideal contact boundary does not depend on the section**, for sections
 modelled on the same space. -/
