@@ -47,8 +47,21 @@ def momentum (p : StrongDual ℝ ℂ) : ℂ :=
 
 theorem momentum_eq (p : StrongDual ℝ ℂ) :
     momentum p = ((p 1 : ℂ) - I * (p I : ℂ)) / 2 := by
-  change ((p 1 : ℂ) - I * (p (I • (1 : ℂ)) : ℂ)) / 2 = _
-  rw [smul_eq_mul, mul_one]
+  simp [momentum, StrongDual.extendRCLike_apply]
+
+@[simp]
+theorem momentum_zero : momentum 0 = 0 := by
+  simp [momentum_eq]
+
+theorem momentum_add (p q : StrongDual ℝ ℂ) :
+    momentum (p + q) = momentum p + momentum q := by
+  simp [momentum_eq]
+  ring
+
+theorem momentum_smul (r : ℝ) (p : StrongDual ℝ ℂ) :
+    momentum (r • p) = r • momentum p := by
+  simp [momentum_eq, Complex.real_smul]
+  ring
 
 /-- The real canonical pairing in complex coordinates. -/
 theorem apply_eq_two_mul_re (p : StrongDual ℝ ℂ) (h : ℂ) :
@@ -74,6 +87,18 @@ theorem momentum_injective : Function.Injective momentum := by
   ext h
   rw [apply_eq_two_mul_re, apply_eq_two_mul_re q, hp]
 
+/-- The doubled Riesz covector has the conjugate complex coordinate. -/
+@[simp]
+theorem momentum_two_smul_innerSL (z : ℂ) :
+    momentum (2 • innerSL ℝ z) = conj z := by
+  rw [momentum_eq]
+  apply Complex.ext <;> simp [two_smul, Complex.mul_re, Complex.mul_im]
+
+/-- Every prescribed complex momentum is realized by a real covector. -/
+theorem momentum_surjective : Function.Surjective momentum := by
+  intro π
+  exact ⟨2 • innerSL ℝ (conj π), by simp⟩
+
 /-- The canonical charge density with the coupling constant removed. -/
 def charge (φ π : ℂ) : ℝ := 2 * (φ * π).im
 
@@ -82,19 +107,18 @@ theorem charge_def (φ π : ℂ) : charge φ π = 2 * (φ * π).im :=
 
 theorem charge_eq (φ π : ℂ) :
     (charge φ π : ℂ) = I * (conj φ * conj π - φ * π) := by
-  rw [← map_mul, ← neg_sub, Complex.sub_conj, mul_neg, mul_left_comm I, Complex.I_mul_I,
-    mul_neg_one, neg_neg]
-  rfl
+  rw [charge_def, ← map_mul, ← neg_sub, Complex.sub_conj, mul_neg, mul_left_comm I,
+    Complex.I_mul_I, mul_neg_one, neg_neg]
 
 /-- A covariant derivative in one coordinate direction. The supplied derivative is
 the ordinary derivative, and the potential component is covariant. -/
-def covariant (e a : ℝ) (φ v : ℂ) : ℂ := v + I * e * a * φ
+def covariantDeriv (e a : ℝ) (φ v : ℂ) : ℂ := v + I * e * a * φ
 
-theorem covariant_eq (e a : ℝ) (φ v : ℂ) :
-    covariant e a φ v = v + I * e * a * φ :=
+theorem covariantDeriv_eq (e a : ℝ) (φ v : ℂ) :
+    covariantDeriv e a φ v = v + I * e * a * φ :=
   (rfl)
 
-/-- Scalar velocity at fixed canonical momentum and potential. -/
+/-- The inverse of the scalar Legendre map recovers this velocity at a fixed potential. -/
 def velocity (e a : ℝ) (z : ℂ × StrongDual ℝ ℂ) : ℂ :=
   conj (momentum z.2) - I * e * a * z.1
 
@@ -102,48 +126,53 @@ theorem velocity_apply (e a : ℝ) (φ : ℂ) (p : StrongDual ℝ ℂ) :
     velocity e a (φ, p) = conj (momentum p) - I * e * a * φ :=
   (rfl)
 
-theorem covariant_velocity (e a : ℝ) (φ : ℂ) (p : StrongDual ℝ ℂ) :
-    covariant e a φ (velocity e a (φ, p)) = conj (momentum p) := by
-  rw [covariant_eq, velocity_apply, sub_add_cancel]
+@[simp]
+theorem covariantDeriv_velocity (e a : ℝ) (φ : ℂ) (p : StrongDual ℝ ℂ) :
+    covariantDeriv e a φ (velocity e a (φ, p)) = conj (momentum p) := by
+  rw [covariantDeriv_eq, velocity_apply, sub_add_cancel]
 
 variable {ι : Type*} [Fintype ι] (e m a : ℝ) (A : ι → ℝ) (u : ι → ℂ)
 
 /-- The scalar Lagrangian density at spatial derivatives `u`, with signature
 `(+, −, …, −)`. The arguments of the resulting function are field and velocity. -/
 def lagrangian (x : ℂ × ℂ) : ℝ :=
-  ‖covariant e a x.1 x.2‖ ^ 2 - (∑ i, ‖covariant e (A i) x.1 (u i)‖ ^ 2) -
+  ‖covariantDeriv e a x.1 x.2‖ ^ 2 - (∑ i, ‖covariantDeriv e (A i) x.1 (u i)‖ ^ 2) -
     m ^ 2 * ‖x.1‖ ^ 2
 
 theorem lagrangian_apply (φ v : ℂ) :
     lagrangian e m a A u (φ, v) =
-      ‖covariant e a φ v‖ ^ 2 - (∑ i, ‖covariant e (A i) φ (u i)‖ ^ 2) - m ^ 2 * ‖φ‖ ^ 2 :=
+      ‖covariantDeriv e a φ v‖ ^ 2 - (∑ i, ‖covariantDeriv e (A i) φ (u i)‖ ^ 2) -
+        m ^ 2 * ‖φ‖ ^ 2 :=
   (rfl)
 
 /-- The derivative with respect to the two **real** velocity coordinates. -/
 theorem hasFDerivAt_lagrangian (φ v : ℂ) :
     HasFDerivAt (fun w ↦ lagrangian e m a A u (φ, w))
-      (2 • innerSL ℝ (covariant e a φ v)) v := by
+      (2 • innerSL ℝ (covariantDeriv e a φ v)) v := by
   have hd := ((hasFDerivAt_id (𝕜 := ℝ) v).add_const (I * e * a * φ)).norm_sq
-  simpa [Function.comp_def, lagrangian, covariant] using
-    (hd.sub_const (∑ i, ‖covariant e (A i) φ (u i)‖ ^ 2)).sub_const (m ^ 2 * ‖φ‖ ^ 2)
+  simpa [Function.comp_def, lagrangian, covariantDeriv] using
+    (hd.sub_const (∑ i, ‖covariantDeriv e (A i) φ (u i)‖ ^ 2)).sub_const (m ^ 2 * ‖φ‖ ^ 2)
 
 /-- The complex momentum is the conjugate of the covariant time derivative. -/
 theorem momentum_linearLegendreMap (φ v : ℂ) :
     momentum (linearLegendreMap (lagrangian e m a A u) (φ, v)).2 =
-      conj (covariant e a φ v) := by
-  rw [linearLegendreMap_snd, (hasFDerivAt_lagrangian e m a A u φ v).fderiv, momentum_eq]
-  generalize covariant e a φ v = w
-  apply Complex.ext <;> simp [two_smul, Complex.mul_re, Complex.mul_im]
+      conj (covariantDeriv e a φ v) := by
+  rw [linearLegendreMap_snd, (hasFDerivAt_lagrangian e m a A u φ v).fderiv,
+    momentum_two_smul_innerSL]
 
+/-- Recovering the velocity is a left inverse to the scalar Legendre map at a fixed field. -/
+@[simp]
 theorem velocity_linearLegendreMap (φ v : ℂ) :
     velocity e a (linearLegendreMap (lagrangian e m a A u) (φ, v)) = v := by
-  rw [velocity, momentum_linearLegendreMap, starRingEnd_self_apply, linearLegendreMap_fst]
-  exact add_sub_cancel_right _ _
+  rw [velocity, momentum_linearLegendreMap, starRingEnd_self_apply, linearLegendreMap_fst,
+    covariantDeriv_eq, add_sub_cancel_right]
 
+/-- The recovered velocity returns the prescribed scalar covector under the Legendre map. -/
+@[simp]
 theorem linearLegendreMap_velocity (φ : ℂ) (p : StrongDual ℝ ℂ) :
     linearLegendreMap (lagrangian e m a A u) (φ, velocity e a (φ, p)) = (φ, p) := by
   refine Prod.ext (linearLegendreMap_fst ..) (momentum_injective ?_)
-  rw [momentum_linearLegendreMap, covariant_velocity, starRingEnd_self_apply]
+  rw [momentum_linearLegendreMap, covariantDeriv_velocity, starRingEnd_self_apply]
 
 /-- The Legendre map of the scalar sector is a bijection for every fixed potential. -/
 theorem bijective_linearLegendreMap :
@@ -159,8 +188,8 @@ charge depends on the temporal potential. -/
 theorem legendreHamiltonian_eq (φ : ℂ) (p : StrongDual ℝ ℂ) :
     legendreHamiltonian (lagrangian e m a A u) (velocity e a) (φ, p) =
       ‖momentum p‖ ^ 2 + e * a * charge φ (momentum p) +
-        (∑ i, ‖covariant e (A i) φ (u i)‖ ^ 2) + m ^ 2 * ‖φ‖ ^ 2 := by
-  rw [legendreHamiltonian_apply, lagrangian_apply, covariant_velocity, Complex.norm_conj]
+        (∑ i, ‖covariantDeriv e (A i) φ (u i)‖ ^ 2) + m ^ 2 * ‖φ‖ ^ 2 := by
+  rw [legendreHamiltonian_apply, lagrangian_apply, covariantDeriv_velocity, Complex.norm_conj]
   change p (velocity e a (φ, p)) - _ = _
   rw [apply_eq_two_mul_re, velocity_apply, mul_sub, Complex.mul_conj', Complex.sub_re,
     ← Complex.ofReal_pow, Complex.ofReal_re]

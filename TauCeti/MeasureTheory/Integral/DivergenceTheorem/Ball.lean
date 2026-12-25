@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Analysis.InnerProductSpace.NormPow
@@ -294,5 +295,17 @@ theorem setIntegral_ball_trace_fderiv (c : E) {R : ℝ} (hR : 0 ≤ R) {V : E �
   rw [closedBall_zero, setIntegral_congr_set (sdiff_null_ae_eq_self (measure_singleton c))] at h
   -- The flux through the sphere of radius zero vanishes: the surface measure has barycentre zero.
   simp [h, Measure.integral_inner_coe_toSphere]
+
+/-- For a `C¹` field with integrable divergence, the flux through expanding spheres
+tends to the total divergence, independently of the centre. -/
+theorem tendsto_flux_sphere_of_integrable_trace_fderiv (c : E) {V : E → E}
+    (hV : ContDiff ℝ 1 V)
+    (hi : Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) μ) :
+    Tendsto (fun r : ℝ ↦ r ^ (finrank ℝ E - 1) *
+      ∫ u : sphere (0 : E) 1, ⟪V (c + r • (u : E)), u⟫ ∂μ.toSphere)
+      atTop (𝓝 (∫ x, LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E) ∂μ)) := by
+  have ht := (aecover_ball (μ := μ) (x := c) tendsto_id).integral_tendsto_of_countably_generated hi
+  exact ht.congr' ((eventually_ge_atTop 0).mono fun _ hr ↦
+    setIntegral_ball_trace_fderiv c hr fun _ _ ↦ hV.contDiffAt)
 
 end TauCeti

@@ -10,9 +10,8 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
 import TauCeti.Geometry.Symplectic.Hamiltonian.ScalarElectrodynamics.Interaction
 import TauCeti.Analysis.Calculus.FDeriv.Smul
-import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Calculus.LineDeriv.Divergence
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.Topology.Algebra.Module.Trace
 import Mathlib.Tactic.Ring
 
 /-!
@@ -98,16 +97,6 @@ theorem sliceDensity_add {x : V} (ha : DifferentiableAt ℝ a x)
 
 variable {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
 
-private theorem integral_divergence {W : V → V} (hW : ContDiff ℝ 1 W) (hc : HasCompactSupport W) :
-    Integrable (fun x ↦ LinearMap.trace ℝ V (fderiv ℝ W x : V →ₗ[ℝ] V)) μ ∧
-      ∫ x, LinearMap.trace ℝ V (fderiv ℝ W x : V →ₗ[ℝ] V) ∂μ = 0 := by
-  have hi := (hW.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport
-    (μ := μ) (hc.fderiv (𝕜 := ℝ))
-  simp_rw [← traceCLM_apply]
-  refine ⟨(traceCLM ℝ V).integrable_comp hi, ?_⟩
-  rw [(traceCLM ℝ V).integral_comp_comm hi, integral_fderiv_eq_zero_of_hasCompactSupport hW hc,
-    map_zero]
-
 /-- The integral of the Hamiltonian changes by the Gauss pairing whenever the
 initial density and pairing are integrable and the flux term has compact support.
 In particular the perturbed density is then integrable. -/
@@ -118,7 +107,8 @@ theorem integral_sliceDensity_add (ha : Differentiable ℝ a) (hh : ContDiff ℝ
     Integrable (sliceDensity e m φ A p P (a + h)) μ ∧
       (∫ x, sliceDensity e m φ A p P (a + h) x ∂μ) =
         (∫ x, sliceDensity e m φ A p P a x ∂μ) + ∫ x, h x * gauss e φ p P x ∂μ := by
-  obtain ⟨hd, hz⟩ := integral_divergence (μ := μ) (W := fun x ↦ h x • P x) (hh.smul hP) hc
+  obtain ⟨hd, hz⟩ := integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport
+    (μ := μ) (W := fun x ↦ h x • P x) (hh.smul hP) hc
   have heq (x : V) := sliceDensity_add e m φ A p P (ha x)
     (hh.differentiable one_ne_zero x) (hP.differentiable one_ne_zero x)
   have hf : Integrable (fun x ↦ sliceDensity e m φ A p P a x + h x * gauss e φ p P x) μ :=
@@ -168,14 +158,15 @@ theorem stationary_iff_gauss_eq_zero (ha : Differentiable ℝ a) (hP : ContDiff 
   · intro heq h hh hc
     simpa only [heq, Pi.zero_apply, mul_zero, integral_zero] using hd h hh hc
 
-/-- A ball encloses exactly the flux through its bounding sphere.
-The surface integral is written on the unit sphere. -/
-theorem integral_charge_ball (hP : ContDiff ℝ 1 P) (hg : gauss e φ p P = 0)
-    (c : V) {r : ℝ} (hr : 0 ≤ r) :
+/-- Under Gauss law on a ball, its total charge equals the flux of the electric
+momentum through its bounding sphere, written as an integral on the unit sphere. -/
+theorem integral_charge_ball (c : V) {r : ℝ} (hr : 0 ≤ r)
+    (hP : ∀ x ∈ closedBall c r, ContDiffAt ℝ 1 P x) (hg : ∀ x ∈ ball c r, gauss e φ p P x = 0) :
     ∫ x in ball c r, e * charge (φ x) (momentum (p x)) ∂μ =
       r ^ (finrank ℝ V - 1) * ∫ θ : sphere (0 : V) 1, ⟪P (c + r • (θ : V)), θ⟫ ∂μ.toSphere := by
-  simp_rw [(gauss_eq_zero_iff e φ p P).mp hg]
-  exact setIntegral_ball_trace_fderiv c hr fun x _ ↦ hP.contDiffAt
+  refine Eq.trans ?_ (setIntegral_ball_trace_fderiv (μ := μ) c hr hP)
+  exact setIntegral_congr_fun measurableSet_ball fun x hx ↦
+    sub_eq_zero.mp ((gauss_apply e φ p P x).symm.trans (hg x hx))
 
 /-- The flux at infinity is the total charge. No compact support of the
 electric momentum is assumed. -/
@@ -184,14 +175,8 @@ theorem tendsto_flux (hP : ContDiff ℝ 1 P) (hg : gauss e φ p P = 0)
     Tendsto (fun r : ℝ ↦ r ^ (finrank ℝ V - 1) *
       ∫ θ : sphere (0 : V) 1, ⟪P (c + r • (θ : V)), θ⟫ ∂μ.toSphere) atTop
         (𝓝 (∫ x, e * charge (φ x) (momentum (p x)) ∂μ)) := by
-  have hu : ⋃ r : ℝ, ball c r = Set.univ :=
-    Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr
-      ⟨dist x c + 1, mem_ball.mpr (lt_add_one _)⟩
-  have ht := tendsto_setIntegral_of_monotone (s := fun r : ℝ ↦ ball c r)
-    (fun _ ↦ measurableSet_ball) (fun _ _ h ↦ ball_subset_ball h) hi.integrableOn
-  rw [hu, setIntegral_univ] at ht
-  exact ht.congr' ((eventually_ge_atTop 0).mono fun _ hr ↦
-    integral_charge_ball e φ p P hP hg c hr)
+  simp_rw [(gauss_eq_zero_iff e φ p P).mp hg] at hi ⊢
+  exact tendsto_flux_sphere_of_integrable_trace_fderiv c hP hi
 
 /-- Compact electric data satisfying Gauss law must have zero total charge. -/
 theorem integral_charge_eq_zero (hP : ContDiff ℝ 1 P) (hc : HasCompactSupport P)
@@ -199,6 +184,6 @@ theorem integral_charge_eq_zero (hP : ContDiff ℝ 1 P) (hc : HasCompactSupport 
     Integrable (fun x ↦ e * charge (φ x) (momentum (p x))) μ ∧
       ∫ x, e * charge (φ x) (momentum (p x)) ∂μ = 0 := by
   simp_rw [(gauss_eq_zero_iff e φ p P).mp hg]
-  exact integral_divergence hP hc
+  exact integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport hP hc
 
 end TauCeti.ScalarElectrodynamics

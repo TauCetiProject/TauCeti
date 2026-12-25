@@ -41,9 +41,10 @@ local notation "V" => EuclideanSpace ℝ ι
 local notation "Q" => ℂ × ℝ × V
 
 /-- The scalar part of the real canonical covector. -/
-def scalarPart (p : StrongDual ℝ Q) : StrongDual ℝ ℂ :=
-  p.comp (ContinuousLinearMap.inl ℝ ℂ (ℝ × V))
+def scalarPart : StrongDual ℝ Q →L[ℝ] StrongDual ℝ ℂ :=
+  (ContinuousLinearMap.inl ℝ ℂ (ℝ × V)).precomp ℝ
 
+@[simp]
 theorem scalarPart_apply (p : StrongDual ℝ Q) (h : ℂ) :
     scalarPart p h = p (h, 0, 0) :=
   (rfl)
@@ -51,14 +52,16 @@ theorem scalarPart_apply (p : StrongDual ℝ Q) (h : ℂ) :
 variable [Fintype ι]
 
 /-- The vector representing the spatial part of the Maxwell momentum. -/
-def electricPart (p : StrongDual ℝ Q) : V :=
-  (toDual ℝ V).symm (p.comp ((ContinuousLinearMap.inr ℝ ℂ (ℝ × V)).comp
-    (ContinuousLinearMap.inr ℝ ℝ V)))
+def electricPart : StrongDual ℝ Q →L[ℝ] V :=
+  (toDual ℝ V).symm.toLinearIsometry.toContinuousLinearMap ∘L
+    ((ContinuousLinearMap.inr ℝ ℂ (ℝ × V)).comp (ContinuousLinearMap.inr ℝ ℝ V)).precomp ℝ
 
+@[simp]
 theorem inner_electricPart (p : StrongDual ℝ Q) (h : V) :
     ⟪electricPart p, h⟫ = p (0, 0, h) := by
-  rw [electricPart, toDual_symm_apply]
-  rfl
+  simp only [electricPart, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+    LinearIsometryEquiv.coe_toLinearIsometry, toDual_symm_apply, ContinuousLinearMap.precomp_apply,
+    ContinuousLinearMap.inr_apply]
 
 /-- The three canonical pairings. The coefficient of the middle velocity is
 the momentum conjugate to the temporal potential. -/
@@ -66,6 +69,25 @@ theorem apply_eq_parts (p : StrongDual ℝ Q) (v : Q) :
     p v = scalarPart p v.1 + v.2.1 * p (0, 1, 0) + ⟪electricPart p, v.2.2⟫ := by
   rw [scalarPart_apply, inner_electricPart, ← smul_eq_mul, ← map_smul, ← map_add, ← map_add]
   simp
+
+/-- On the primary constraint surface the scalar and electric parts give independent
+coordinates. Their prescribed values determine a unique covector. -/
+theorem existsUnique_scalarPart_electricPart (p : StrongDual ℝ ℂ) (P : V) :
+    ∃! q : StrongDual ℝ Q, q (0, 1, 0) = 0 ∧ scalarPart q = p ∧ electricPart q = P := by
+  let q := p.coprod ((0 : StrongDual ℝ ℝ).coprod (toDual ℝ V P))
+  have hs : scalarPart q = p := by
+    ext h
+    simp [q]
+  have he : electricPart q = P := by
+    apply ext_inner_right ℝ
+    intro h
+    simp [q]
+  have ht : q (0, 1, 0) = 0 := by simp [q]
+  refine ⟨q, ⟨ht, hs, he⟩, ?_⟩
+  rintro q' ⟨ht', hs', he'⟩
+  apply ContinuousLinearMap.ext
+  intro h
+  rw [apply_eq_parts q', apply_eq_parts q, ht, ht', hs, hs', he, he']
 
 /-- Magnetic energy at a spatial jet `dA i j = ∂ᵢ Aⱼ`. -/
 def magneticEnergy (dA : ι → ι → ℝ) : ℝ :=
@@ -89,7 +111,7 @@ theorem coupledLagrangian_apply (q v : Q) :
   (rfl)
 
 /-- Derivative in an arbitrary joint velocity direction. -/
-theorem coupled_momentum_apply (q v h : Q) :
+theorem linearLegendreMap_coupledLagrangian_snd_apply (q v h : Q) :
     (linearLegendreMap (coupledLagrangian e m u da dA) (q, v)).2 h =
       (linearLegendreMap (lagrangian e m q.2.1 q.2.2 u) (q.1, v.1)).2 h.1 +
         ⟪v.2.2 - da, h.2.2⟫ := by
@@ -105,13 +127,13 @@ theorem coupled_momentum_apply (q v h : Q) :
   ring
 
 /-- The primary constraint holds before imposing any equations of motion. -/
-theorem primary_constraint (q v : Q) :
+theorem linearLegendreMap_coupledLagrangian_snd_apply_temporal_eq_zero (q v : Q) :
     (linearLegendreMap (coupledLagrangian e m u da dA) (q, v)).2 (0, 1, 0) = 0 := by
-  rw [coupled_momentum_apply]
+  rw [linearLegendreMap_coupledLagrangian_snd_apply]
   simp
 
 /-- A full description of each fibre. There is no condition on `v.2.1`. -/
-theorem coupled_momentum_eq_iff (q v : Q) (p : StrongDual ℝ Q) :
+theorem linearLegendreMap_coupledLagrangian_snd_eq_iff (q v : Q) (p : StrongDual ℝ Q) :
     (linearLegendreMap (coupledLagrangian e m u da dA) (q, v)).2 = p ↔
       p (0, 1, 0) = 0 ∧ v.1 = velocity e q.2.1 (q.1, scalarPart p) ∧
         v.2.2 = electricPart p + da := by
@@ -120,21 +142,23 @@ theorem coupled_momentum_eq_iff (q v : Q) (p : StrongDual ℝ Q) :
     have hs : (linearLegendreMap (lagrangian e m q.2.1 q.2.2 u) (q.1, v.1)).2 =
         scalarPart p := by
       ext h
-      rw [scalarPart_apply, ← hp, coupled_momentum_apply]
+      rw [scalarPart_apply, ← hp, linearLegendreMap_coupledLagrangian_snd_apply]
       simp
     have he : v.2.2 - da = electricPart p := by
       apply ext_inner_right ℝ
       intro h
-      rw [inner_electricPart, ← hp, coupled_momentum_apply]
+      rw [inner_electricPart, ← hp, linearLegendreMap_coupledLagrangian_snd_apply]
       simp
-    refine ⟨hp ▸ primary_constraint e m u da dA q v, ?_, sub_eq_iff_eq_add.mp he⟩
+    refine ⟨hp ▸ linearLegendreMap_coupledLagrangian_snd_apply_temporal_eq_zero e m u da dA q v,
+      ?_, sub_eq_iff_eq_add.mp he⟩
     have hq : linearLegendreMap (lagrangian e m q.2.1 q.2.2 u) (q.1, v.1) =
         (q.1, scalarPart p) := Prod.ext (linearLegendreMap_fst ..) hs
     rw [← hq, velocity_linearLegendreMap]
   · rintro ⟨hp, hs, he⟩
     apply ContinuousLinearMap.ext
     intro h
-    rw [coupled_momentum_apply, hs, he, linearLegendreMap_velocity, add_sub_cancel_right,
+    rw [linearLegendreMap_coupledLagrangian_snd_apply, hs, he, linearLegendreMap_velocity,
+      add_sub_cancel_right,
       apply_eq_parts p h, hp, mul_zero, add_zero]
 
 /-- Every covector satisfying the primary constraint occurs at every prescribed
@@ -145,13 +169,16 @@ theorem exists_velocity_iff (q : Q) (p : StrongDual ℝ Q) (r : ℝ) :
       p (0, 1, 0) = 0 := by
   constructor
   · rintro ⟨v, _, hv⟩
-    exact ((coupled_momentum_eq_iff e m u da dA q v p).mp (congrArg Prod.snd hv)).1
+    exact ((linearLegendreMap_coupledLagrangian_snd_eq_iff e m u da dA q v p).mp
+      (congrArg Prod.snd hv)).1
   · intro hp
     exact ⟨(velocity e q.2.1 (q.1, scalarPart p), r, electricPart p + da), rfl,
       Prod.ext (linearLegendreMap_fst ..)
-        ((coupled_momentum_eq_iff e m u da dA q _ p).mpr ⟨hp, rfl, rfl⟩)⟩
+        ((linearLegendreMap_coupledLagrangian_snd_eq_iff e m u da dA q _ p).mpr ⟨hp, rfl, rfl⟩)⟩
 
-theorem not_injective_coupledLegendreMap :
+/-- The coupled Legendre map is singular. Velocities that differ only in the time
+derivative of the temporal potential have the same image. -/
+theorem not_injective_linearLegendreMap_coupledLagrangian :
     ¬Function.Injective (linearLegendreMap (coupledLagrangian e m u da dA)) := by
   intro hinj
   obtain ⟨v, hv, h⟩ := (exists_velocity_iff e m u da dA 0 0 0).mpr rfl
@@ -176,7 +203,7 @@ theorem energy_eq_hamiltonianDensity (q v : Q) (p : StrongDual ℝ Q)
     (hp : (linearLegendreMap (coupledLagrangian e m u da dA) (q, v)).2 = p) :
     p v - coupledLagrangian e m u da dA (q, v) =
       hamiltonianDensity e m u da dA q (scalarPart p) (electricPart p) := by
-  obtain ⟨h₀, hs, he⟩ := (coupled_momentum_eq_iff e m u da dA q v p).mp hp
+  obtain ⟨h₀, hs, he⟩ := (linearLegendreMap_coupledLagrangian_snd_eq_iff e m u da dA q v p).mp hp
   rw [coupledLagrangian_apply, apply_eq_parts, h₀, hs, he, add_sub_cancel_right, inner_add_right,
     real_inner_self_eq_norm_sq, hamiltonianDensity, legendreHamiltonian_apply]
   dsimp only
