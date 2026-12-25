@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.RingTheory.Norm.Character
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Complex norm characters
@@ -31,24 +30,22 @@ As for `normCharacter`, the character is trivial if the norm index does not divi
 def _root_.Continuous.normCharacterComplex (h : Continuous (normCharacter K L)) : Kˣ →ₜ* ℂˣ :=
   ContinuousRep.unitsMapCharacter ℂ ⟨normCharacter K L, h⟩
 
-/-- Evaluation of the complex norm character. -/
-@[simp]
-theorem _root_.Continuous.normCharacterComplex_apply (h : Continuous (normCharacter K L)) (a : Kˣ) :
-    h.normCharacterComplex a = Units.map (Int.castRingHom ℂ).toMonoidHom (normCharacter K L a) :=
-  Units.ext <| by simp [Continuous.normCharacterComplex]
-
 /-- The complex norm character is the norm character followed by the map of signs into `ℂˣ`. -/
 theorem _root_.Continuous.toMonoidHom_normCharacterComplex (h : Continuous (normCharacter K L)) :
     (h.normCharacterComplex : Kˣ →* ℂˣ) =
       (Units.map (Int.castRingHom ℂ).toMonoidHom).comp (normCharacter K L) :=
-  MonoidHom.ext fun a ↦ by
-    rw [MonoidHom.coe_ofClass, h.normCharacterComplex_apply, MonoidHom.comp_apply]
+  ContinuousRep.toMonoidHom_unitsMapCharacter ℂ _
+
+/-- Evaluation of the complex norm character. -/
+@[simp]
+theorem _root_.Continuous.normCharacterComplex_apply (h : Continuous (normCharacter K L)) (a : Kˣ) :
+    h.normCharacterComplex a = Units.map (Int.castRingHom ℂ).toMonoidHom (normCharacter K L a) :=
+  DFunLike.congr_fun h.toMonoidHom_normCharacterComplex a
 
 /-- Reading the signs of the norm character in `ℂˣ` preserves its kernel. -/
 @[simp]
 theorem _root_.Continuous.ker_normCharacterComplex (h : Continuous (normCharacter K L)) :
-    (h.normCharacterComplex : Kˣ →* ℂˣ).ker = (normCharacter K L).ker := by
-  rw [h.toMonoidHom_normCharacterComplex]
-  exact MonoidHom.ker_comp_of_injective _ _ (Units.map_injective Int.cast_injective)
+    (h.normCharacterComplex : Kˣ →* ℂˣ).ker = (normCharacter K L).ker :=
+  ContinuousRep.ker_unitsMapCharacter ℂ (RingHom.injective_int _) _
 
 end TauCeti

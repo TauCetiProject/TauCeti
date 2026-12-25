@@ -228,9 +228,8 @@ theorem ValuativeExtension.of_finite_residueField (K L : Type*) [Field K] [Valua
     have hu : u ^ q - u ∈ 𝓂ᵥ[L] :=
       IsLocalRing.pow_natCard_residueField_sub_self_mem_maximalIdeal u
     have hL : valuation L (algebraMap K L (x ^ q - x)) < 1 := by
-      rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-        Valuation.Integer.not_isUnit_iff_valuation_lt_one] at hu
-      simpa only [u, AddSubgroupClass.coe_sub, Subring.coe_pow, ← map_pow, ← map_sub] using hu
+      simpa only [u, AddSubgroupClass.coe_sub, Subring.coe_pow, ← map_pow, ← map_sub] using
+        (valuation L).mem_maximalIdeal_iff.1 hu
     have hlt : valuation K x < valuation K (x ^ q) := by
       rw [map_pow]
       exact lt_self_pow₀ hgt Finite.one_lt_card
