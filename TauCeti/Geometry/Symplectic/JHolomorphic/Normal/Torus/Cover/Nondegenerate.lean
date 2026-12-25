@@ -114,11 +114,16 @@ private theorem IsNondegenerateOnCovers.of_range_eq {T T' : NormallyFramedTorus 
   obtain ⟨b, rfl⟩ := QuotientAddGroup.mk_surjective b
   intro Λ₁ hΛ₁ h₁ χ
   -- The cover `ℂ ⧸ Λ₁` of `T` corresponds to the cover `ℂ ⧸ Λ₂` of `T'` with `a Λ₂ = Λ₁`.
-  let m : ℂ →+ ℂ := DistribMulAction.toAddEquiv₀ ℂ a ha
-  let Λ₂ : AddSubgroup ℂ := Λ₁.comap m
-  let ε : Λ₂ ≃+ Λ₁ := torusDilationLatticeEquiv Λ₁ Λ₂ ha fun _ ↦ Iff.rfl
-  have hΛ₂ : Λ₂ ≤ T'.lattice := fun z hz ↦ (hΛ z).1 (hΛ₁ hz)
-  have hmap : T'.lattice.map m = T.lattice := AddSubgroup.map_equiv_eq_of_forall_mem_iff _ hΛ
+  let m : ℂ ≃+ ℂ := DistribMulAction.toAddEquiv₀ ℂ a ha
+  -- `m` is multiplication by `a` by definition; Mathlib has no lemma for its values.
+  have hm (z : ℂ) : m z = a * z := rfl
+  let Λ₂ : AddSubgroup ℂ := Λ₁.comap (m : ℂ →+ ℂ)
+  have hmem (z : ℂ) : a * z ∈ Λ₁ ↔ z ∈ Λ₂ := by
+    rw [AddSubgroup.mem_comap, AddMonoidHom.coe_ofClass, hm]
+  let ε : Λ₂ ≃+ Λ₁ := torusDilationLatticeEquiv Λ₁ Λ₂ ha hmem
+  have hΛ₂ : Λ₂ ≤ T'.lattice := fun z hz ↦ (hΛ z).1 (hΛ₁ ((hmem z).2 hz))
+  have hmap : T'.lattice.map (m : ℂ →+ ℂ) = T.lattice :=
+    AddSubgroup.map_equiv_eq_of_forall_mem_iff m fun z ↦ by rw [hm, hΛ]
   have h₂ : Λ₂.relIndex T'.lattice ≠ 0 := by rwa [AddSubgroup.relIndex_comap, hmap]
   have hgc : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun z : ℂ ↦ g z :=
     hg.comp (T'.lattice.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, ℂ)) (n := ∞)).contMDiff
@@ -138,7 +143,7 @@ private theorem IsNondegenerateOnCovers.of_range_eq {T T' : NormallyFramedTorus 
     have h₃ := mem_signTwisted.1 hvχ (ε w) (b + a * z)
     have h₄ : b + a * z + Λ₁.subtype (ε w) = b + a * (z + Λ₂.subtype w) := by
       rw [AddSubgroup.coe_subtype, AddSubgroup.coe_subtype,
-        show (ε w : ℂ) = a * w from coe_torusDilationLatticeEquiv_apply w, mul_add, add_assoc]
+        coe_torusDilationLatticeEquiv_apply, mul_add, add_assoc]
     rw [h₄] at h₃
     rw [Pi.mul_apply, Pi.mul_apply, h₃, Pi.inv_apply, Pi.inv_apply, AddSubgroup.coe_subtype,
       QuotientAddGroup.mk_add_of_mem z (hΛ₂ w.property), AddMonoidHom.comp_apply,
