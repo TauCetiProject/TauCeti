@@ -20,7 +20,7 @@ groups,
 
 with components the maps induced by the evaluations `Π j, R j → R j`. This is the finite form of
 the product formula `TauCeti.AlgebraicK2.prodEquiv` for two rings, from which it follows by
-`TauCeti.bijective_map_evalRingHom`.
+`TauCeti.bijective_pi_map_evalRingHom`.
 
 ## Main definitions
 
@@ -58,7 +58,7 @@ private theorem bijective_pi_map_evalRingHom {J : Type w} [Finite J] (R : J → 
         Pi.evalRingHom R j :=
     RingHom.ext fun x ↦ by simp [e]
   convert (MulEquiv.piCongrRight fun j ↦ mapEquiv (e j)).bijective.comp
-    ((bijective_map_evalRingHom.{w, u} (K := AlgebraicK2) (map ·)
+    ((TauCeti.bijective_pi_map_evalRingHom.{w, u} (K := AlgebraicK2) (map ·)
       (fun A _ x ↦ by rw [map_id, MonoidHom.id_apply]) (fun g f x ↦ (map_map f g x).symm)
       (fun A B _ _ ↦ by simpa only [← prodEquiv_apply] using (prodEquiv A B).bijective)
       fun j ↦ ULift.{w} (R j)).comp

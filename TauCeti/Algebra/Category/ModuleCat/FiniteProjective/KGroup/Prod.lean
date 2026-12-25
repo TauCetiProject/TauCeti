@@ -23,7 +23,7 @@ K_n(R × S) ≃ K_n(R) × K_n(S),        K_n(Π i, R i) ≃ Π i, K_n(R i).
 For two factors this follows from the equivalence of finitely generated projective `R × S`-modules
 with pairs of modules (`TauCeti.FiniteProjectiveModules.prodExactEquiv`) and the product formula for
 the K-groups of exact categories. For a finite family it follows from the case of two factors and
-the vanishing of the K-groups of the zero ring, by `TauCeti.bijective_map_evalRingHom`; the index
+the vanishing of the K-groups of the zero ring, by `TauCeti.bijective_pi_map_evalRingHom`; the index
 type may lie in a smaller universe than the rings.
 
 ## Main definitions
@@ -132,7 +132,7 @@ of the K-groups. -/
 private theorem bijective_pi_map_evalRingHom :
     Function.Bijective fun (x : AlgebraicKGroup (∀ i, R i) n) i ↦ map (Pi.evalRingHom R i) n x := by
   have : Unique (AlgebraicKGroup PUnit.{max w u + 1} n) := ⟨⟨1⟩, fun _ ↦ Subsingleton.elim _ _⟩
-  exact bijective_map_evalRingHom.{w, u} (K := (AlgebraicKGroup · n)) (map · n)
+  exact TauCeti.bijective_pi_map_evalRingHom.{w, u} (K := (AlgebraicKGroup · n)) (map · n)
     (fun A _ x ↦ by rw [map_id, MonoidHom.id_apply]) (fun g f x ↦ (map_map g f n x).symm)
     (fun A B _ _ ↦ by simpa only [← prodEquiv_apply] using (prodEquiv A B n).bijective) R
 
