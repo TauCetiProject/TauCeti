@@ -15,18 +15,19 @@ import TauCeti.Algebra.Polynomial.AlgebraMap
 Let `R` be a commutative ring. A polynomial `f` over `R` is *additive* when
 `f(s + t) = f(s) + f(t)`, that is, when `aeval (C X + Y) f = C f + f.map C` in `R[X][Y]`. For an
 additive `f` the substitution `x ↦ x + f(t)` is an exponential map on `R[x]` over `R`. If `R` is
-a domain, there are no others: the exponential maps on `R[x]` over `R` correspond bijectively to
-the additive polynomials over `R`, through `f ↦ (x ↦ x + f(t))`. So over a domain of
-characteristic zero they are the maps `x ↦ x + c t`, and over a domain of prime characteristic `p`
-the maps `x ↦ x + ∑ⱼ cⱼ t^(pʲ)`.
+reduced, for instance a domain, there are no others: the exponential maps on `R[x]` over `R`
+correspond bijectively to the additive polynomials over `R`, through `f ↦ (x ↦ x + f(t))`. So over
+a domain of characteristic zero they are the maps `x ↦ x + c t`, and over a domain of prime
+characteristic `p` the maps `x ↦ x + ∑ⱼ cⱼ t^(pʲ)`.
 
 An exponential map `φ` on `R[x]` over `R` is the substitution `x ↦ φ x`, so over a ring without
 zero divisors `φ g` has degree `deg g * deg (φ x)` in `t`. Hence only the constants satisfy
 `φ g = g` when `φ` is not trivial, and then the leading coefficient of `φ g` in `t` is
 `lc g * lc (φ x) ^ deg g`.
 
-The hypothesis that `R` is a domain is needed for the classification: `x ↦ x + 2 x t` is an
-exponential map on `(ℤ/4)[x]`, see `TauCeti.RingTheory.ExponentialMap.Examples.Additive`.
+The classification fails over every ring that is not reduced: such a ring has an `e ≠ 0` with
+`e ^ 2 = 0`, and then `x ↦ x + e x t` is an exponential map not of the form `x ↦ x + f(t)`, for
+instance `x ↦ x + 2 x t` on `(ℤ/4)[x]`. See `TauCeti.RingTheory.ExponentialMap.Examples.Additive`.
 
 ## Main definitions
 
@@ -34,23 +35,25 @@ exponential map on `(ℤ/4)[x]`, see `TauCeti.RingTheory.ExponentialMap.Examples
   satisfying the axioms at `x`.
 * `TauCeti.ExponentialMap.ofAdditive`: the exponential map `x ↦ x + f(t)` of an additive
   polynomial `f`.
-* `TauCeti.ExponentialMap.equivAdditive`: over a ring without zero divisors, the bijection
-  `f ↦ (x ↦ x + f(t))` from the additive polynomials to the exponential maps on `R[x]` over `R`.
+* `TauCeti.ExponentialMap.equivAdditivePolynomial`: over a reduced ring, the bijection from the
+  exponential maps on `R[x]` over `R` to the additive polynomials, with inverse
+  `f ↦ (x ↦ x + f(t))`.
 
 ## Main results
 
-* `TauCeti.ExponentialMap.natDegree_apply`, `TauCeti.ExponentialMap.leadingCoeff_apply`: the
-  degree and the leading coefficient in `t` of `φ g`.
+* `TauCeti.ExponentialMap.natDegree_apply`, `TauCeti.ExponentialMap.leadingCoeff_apply`: over a
+  ring without zero divisors, the degree and the leading coefficient in `t` of `φ g`.
 * `TauCeti.ExponentialMap.apply_eq_C_iff_natDegree_eq_zero`: over a ring without zero divisors,
   a nontrivial exponential map on `R[x]` over `R` fixes only the constants.
-* `TauCeti.ExponentialMap.not_monic_ofAdditive`: if the leading coefficient of `f` is not a unit,
-  then `φ g` is not monic in `t` for any `g` not fixed by `φ : x ↦ x + f(t)`.
-* `TauCeti.ExponentialMap.ofAdditive_map_constantCoeff`: over a ring without zero divisors, every
-  exponential map `φ` on `R[x]` over `R` is `x ↦ x + f(t)`, for the additive polynomial `f(t)`
-  that is the value of `φ x` at `x = 0`.
+* `TauCeti.ExponentialMap.not_monic_ofAdditive`: over a ring without zero divisors, if the leading
+  coefficient of `f` is not a unit, then `φ g` is not monic in `t` for any `g` not fixed by
+  `φ : x ↦ x + f(t)`.
+* `TauCeti.ExponentialMap.ofAdditive_map_constantCoeff`: over a reduced ring, every exponential map
+  `φ` on `R[x]` over `R` is `x ↦ x + f(t)`, for the additive polynomial `f(t)` that is the value of
+  `φ x` at `x = 0`.
 * `TauCeti.ExponentialMap.exists_apply_X_eq_of_hasUniqueDiv`,
-  `TauCeti.ExponentialMap.exists_apply_X_eq_of_prime`: the forms in characteristic zero and in
-  prime characteristic.
+  `TauCeti.ExponentialMap.exists_apply_X_eq_of_prime`: over a reduced ring, the forms without
+  additive torsion and in prime characteristic.
 
 ## References
 
@@ -225,29 +228,45 @@ theorem not_monic_ofAdditive [NoZeroDivisors R] {f : R[X]} (hf) (hu : ¬IsUnit f
     ← C_pow, ← C_mul, ← C_1, C_inj] at hmonic
   exact hu ((isUnit_pow_iff hg0).1 (IsUnit.of_mul_eq_one_right _ hmonic))
 
-/-! ### Classification over a domain -/
+/-! ### Classification over a reduced ring -/
 
 section Classification
 
-variable [NoZeroDivisors R] (φ : ExponentialMap R R[X])
+variable [IsReduced R] (φ : ExponentialMap R R[X])
 
-/-- Over a ring without zero divisors, the components of positive index of an exponential map on
-`R[X]` over `R` send the variable to constants. -/
+/-- Over a reduced ring, the components of positive index of an exponential map on `R[X]` over `R`
+send the variable to constants. -/
 theorem natDegree_coeff_X {n : ℕ} (hn : n ≠ 0) : (φ.coeff n X).natDegree = 0 := by
-  -- `φ (Dₙ x)` is the `n`-th Hasse derivative of `φ x`, so its degree is less than that of `φ x`,
-  -- of which it is a multiple.
-  have hle : (φ (φ.coeff n X)).natDegree ≤ (φ X).natDegree - n := by
-    rw [apply_coeff]
+  by_contra h0
+  -- It is enough that the leading coefficient of `Dₙ x` lies in every prime ideal `P`.
+  suffices h : IsNilpotent (φ.coeff n X).leadingCoeff from
+    h0 (by rw [leadingCoeff_eq_zero.1 h.eq_zero, natDegree_zero])
+  refine nilpotent_iff_mem_prime.2 fun P hP ↦ ?_
+  by_contra hlc
+  let q := Ideal.Quotient.mk P
+  let F := (φ X).map (mapRingHom q)
+  -- Modulo `P`, `φ g` is still a substitution, so its degree in `t` is `deg g * deg F`.
+  have hsubst (g : R[X]) : (φ g).map (mapRingHom q) = ((g.map q).map C).comp F := by
+    rw [apply_eq_aeval, aeval_eq_map_algebraMap_comp, map_comp, algebraMap_eq, Polynomial.map_map,
+      Polynomial.map_map, mapRingHom_comp_C]
+  -- `φ (Dₙ x)` is the `n`-th Hasse derivative of `φ x`, so modulo `P` its degree is less than that
+  -- of `φ x`, of which it is a multiple.
+  have hle : ((φ (φ.coeff n X)).map (mapRingHom q)).natDegree ≤ F.natDegree - n := by
+    rw [apply_coeff, ← hasseDeriv_map]
     exact natDegree_hasseDeriv_le _ _
-  rw [natDegree_apply] at hle
-  rcases Nat.eq_zero_or_pos (φ X).natDegree with h | h
-  · rw [coeff_apply, coeff_eq_zero_of_natDegree_lt (by omega), natDegree_zero]
-  · by_contra h0
-    have := Nat.le_mul_of_pos_left (φ X).natDegree (Nat.pos_of_ne_zero h0)
+  have hq : q (φ.coeff n X).leadingCoeff ≠ 0 := by rwa [Ne, Ideal.Quotient.eq_zero_iff_mem]
+  rw [hsubst, natDegree_comp, natDegree_map_eq_of_injective C_injective,
+    natDegree_map_of_leadingCoeff_ne_zero q hq] at hle
+  rcases Nat.eq_zero_or_pos F.natDegree with h | h
+  · have hF : (φ.coeff n X).map q = 0 := by
+      rw [coeff_apply, ← coe_mapRingHom, ← coeff_map]
+      exact coeff_eq_zero_of_natDegree_lt (h.trans_lt (Nat.pos_of_ne_zero hn))
+    exact hq (by rw [leadingCoeff, ← coeff_map, hF, Polynomial.coeff_zero])
+  · have := Nat.le_mul_of_pos_left F.natDegree (Nat.pos_of_ne_zero h0)
     omega
 
-/-- Over a ring without zero divisors, an exponential map on `R[X]` over `R` sends `x` to
-`x + f(t)`, where `f(t)` is the value of `φ x` at `x = 0`. -/
+/-- Over a reduced ring, an exponential map on `R[X]` over `R` sends `x` to `x + f(t)`, where
+`f(t)` is the value of `φ x` at `x = 0`. -/
 theorem apply_X_eq : φ X = C X + ((φ X).map constantCoeff).map C := by
   ext n : 2
   rcases eq_or_ne n 0 with rfl | hn
@@ -256,8 +275,7 @@ theorem apply_X_eq : φ X = C X + ((φ X).map constantCoeff).map C := by
       constantCoeff_apply]
     exact eq_C_of_natDegree_eq_zero (φ.natDegree_coeff_X hn)
 
-/-- Over a ring without zero divisors, the value `f(t)` of `φ x` at `x = 0` is an additive
-polynomial. -/
+/-- Over a reduced ring, the value `f(t)` of `φ x` at `x = 0` is an additive polynomial. -/
 theorem aeval_map_constantCoeff_apply_X :
     aeval (C X + Y : R[X][Y]) ((φ X).map constantCoeff) =
       C ((φ X).map constantCoeff) + ((φ X).map constantCoeff).map C := by
@@ -268,41 +286,42 @@ theorem aeval_map_constantCoeff_apply_X :
     ite_eq_right ha] at h
   simpa [coeff_apply] using (congrArg constantCoeff h).symm
 
-/-- **Every exponential map on `R[X]` over a domain `R` is `x ↦ x + f(t)` for an additive `f`**,
-namely for the value `f(t)` of `φ x` at `x = 0`. -/
+/-- **Every exponential map on `R[X]` over a reduced ring `R` is `x ↦ x + f(t)` for an additive
+`f`**, namely for the value `f(t)` of `φ x` at `x = 0`. -/
 theorem ofAdditive_map_constantCoeff :
     ofAdditive ((φ X).map constantCoeff) φ.aeval_map_constantCoeff_apply_X = φ :=
   ext_X (by rw [ofAdditive_X, ← apply_X_eq])
 
 variable (R) in
-/-- **The exponential maps on `R[X]` over `R` are the additive polynomials over `R`**, if `R` has
-no zero divisors: `f` corresponds to `x ↦ x + f(t)`, and `φ` to the value of `φ x` at `x = 0`. -/
-noncomputable def equivAdditive :
-    {f : R[X] // aeval (C X + Y : R[X][Y]) f = C f + f.map C} ≃ ExponentialMap R R[X] where
-  toFun f := ofAdditive f.val f.property
-  invFun φ := ⟨(φ X).map constantCoeff, φ.aeval_map_constantCoeff_apply_X⟩
-  left_inv f := Subtype.ext (map_constantCoeff_ofAdditive_X f.val f.property)
-  right_inv φ := φ.ofAdditive_map_constantCoeff
+/-- **The exponential maps on `R[X]` over `R` are the additive polynomials over `R`**, if `R` is
+reduced: `φ` corresponds to the value of `φ x` at `x = 0`, and `f` to `x ↦ x + f(t)`. -/
+noncomputable def equivAdditivePolynomial :
+    ExponentialMap R R[X] ≃ {f : R[X] // aeval (C X + Y : R[X][Y]) f = C f + f.map C} where
+  toFun φ := ⟨(φ X).map constantCoeff, φ.aeval_map_constantCoeff_apply_X⟩
+  invFun f := ofAdditive f.val f.property
+  left_inv φ := φ.ofAdditive_map_constantCoeff
+  right_inv f := Subtype.ext (map_constantCoeff_ofAdditive_X f.val f.property)
 
 @[simp]
-theorem equivAdditive_apply (f : {f : R[X] // aeval (C X + Y : R[X][Y]) f = C f + f.map C}) :
-    equivAdditive R f = ofAdditive f.val f.property :=
+theorem coe_equivAdditivePolynomial_apply :
+    (equivAdditivePolynomial R φ : R[X]) = (φ X).map constantCoeff :=
   (rfl)
 
 @[simp]
-theorem coe_equivAdditive_symm_apply :
-    ((equivAdditive R).symm φ : R[X]) = (φ X).map constantCoeff :=
+theorem equivAdditivePolynomial_symm_apply
+    (f : {f : R[X] // aeval (C X + Y : R[X][Y]) f = C f + f.map C}) :
+    (equivAdditivePolynomial R).symm f = ofAdditive f.val f.property :=
   (rfl)
 
-/-- Over a ring without zero divisors and without additive torsion, such as a domain of
-characteristic zero, every exponential map on `R[X]` over `R` is of the form `x ↦ x + c t`. -/
+/-- Over a reduced ring without additive torsion, such as a domain of characteristic zero, every
+exponential map on `R[X]` over `R` is of the form `x ↦ x + c t`. -/
 theorem exists_apply_X_eq_of_hasUniqueDiv [HasUniqueDiv R] : ∃ c : R, φ X = C X + C (C c) * Y := by
   refine ⟨((φ X).map constantCoeff).coeff 1, ?_⟩
   rw [φ.apply_X_eq, aeval_C_X_add_Y_eq_iff_eq_C_mul_X.1 φ.aeval_map_constantCoeff_apply_X]
   simp
 
-/-- Over a ring without zero divisors in which a prime `p` is zero, every exponential map on `R[X]`
-over `R` is of the form `x ↦ x + ∑ⱼ cⱼ t^(pʲ)`. -/
+/-- Over a reduced ring in which a prime `p` is zero, every exponential map on `R[X]` over `R` is
+of the form `x ↦ x + ∑ⱼ cⱼ t^(pʲ)`. -/
 theorem exists_apply_X_eq_of_prime (p : ℕ) [Fact p.Prime] (hp : (p : R) = 0) :
     ∃ f ∈ Submodule.span R (Set.range fun i ↦ (X : R[X]) ^ p ^ i), φ X = C X + f.map C :=
   ⟨_, (aeval_C_X_add_Y_eq_iff_mem_span p hp).1 φ.aeval_map_constantCoeff_apply_X, φ.apply_X_eq⟩
