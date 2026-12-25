@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -54,7 +55,8 @@ convergence with `∫ e^{-u²} du = √π` gives the claim.
 * `TauCeti.mem_saddleCone`, `TauCeti.zero_notMem_saddleCone`, `TauCeti.add_mul_I_mem_saddleCone`:
   membership in the cone; the points `t + iθ` with `t > 0` and `|θ| ≤ t` of the major arc lie in
   it, and its apex `0` does not.
-* `TauCeti.zero_mem_closure_saddleCone`: the positive real axis approaches the apex in the cone.
+* `TauCeti.zero_mem_closure_saddleCone`: the apex `0` lies in the closure of the cone, so limits
+  at `0` within the cone are taken along a nontrivial filter.
 * `TauCeti.tendsto_integral_majorArc`: the normalized major-arc integral tends to `√π c`.
 * `TauCeti.isEquivalent_integral_majorArc`: the Gaussian major arc for `c = 1`.
 
@@ -92,7 +94,7 @@ theorem add_mul_I_mem_saddleCone {t θ : ℝ} (ht : 0 < t) (hθ : |θ| ≤ t) :
     (t + θ * I : ℂ) ∈ saddleCone := by
   simpa using ⟨ht, hθ⟩
 
-/-- The positive real axis approaches the apex within the saddle cone. -/
+/-- The apex `0` lies in the closure of the saddle cone. -/
 theorem zero_mem_closure_saddleCone : (0 : ℂ) ∈ closure saddleCone := by
   have ht : Tendsto ofReal (𝓝[>] (0 : ℝ)) (𝓝 0) := by
     simpa using (continuous_ofReal.tendsto 0).mono_left nhdsWithin_le_nhds
@@ -130,9 +132,8 @@ private theorem norm_majorArcKernel_le {β : ℝ} {h : ℂ → ℂ} {t s u M : �
   -- `‖w^β‖ = ‖w‖^β ≤ 2^|β|`.
   have h1 : ‖w ^ (β : ℂ)‖ ≤ 2 ^ |β| := by
     rw [Complex.norm_cpow_real]
-    exact (Real.rpow_le_rpow_of_exponent_le hw1 (le_abs_self β)).trans
-      (Real.rpow_le_rpow (by positivity) ((v.norm_one_add_mul_I_le).trans (by linarith))
-        (abs_nonneg β))
+    exact Real.rpow_le_rpow_abs (norm_nonneg w) (v.norm_one_add_mul_I_le.trans (by linarith))
+      ((inv_le_one_of_one_le₀ hw1).trans one_le_two) β
   -- `Re(-u²/w) = -u²/(1 + v²) ≤ -u²/2`.
   have h2 : ‖cexp (-(u : ℂ) ^ 2 / w)‖ ≤ Real.exp (-u ^ 2 / 2) := by
     have hu2 : -(u : ℂ) ^ 2 = ((-u ^ 2 : ℝ) : ℂ) := by push_cast; ring
