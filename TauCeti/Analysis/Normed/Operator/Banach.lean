@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Normed.Group.InfiniteSum
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Exact preimages from approximate preimages
@@ -198,16 +200,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 /-- **Continuity through an injective continuous map.** Let `e : E →ₗ[𝕜] G` be a linear map
 between Banach spaces, and let `f : E → X` and `g : G → X` be continuous maps into a Hausdorff
 space with `g` injective and `g ∘ e = f`. Then `e` is continuous: its graph is the closed set of
-pairs `(x, y)` with `g y = f x`, so the closed graph theorem applies. -/
+pairs `(x, y)` with `g y = f x`, so the closed graph theorem applies. This is the case of Banach
+spaces of `LinearMap.continuous_of_injective_comp_eq_of_hasZeroSequenceOfUnits`. -/
 theorem continuous_of_injective_comp_eq (e : E →ₗ[𝕜] G) {f : E → X} {g : G → X}
     (hf : Continuous f) (hg : Continuous g) (hg_inj : Injective g) (h : ∀ x, g (e x) = f x) :
-    Continuous e := by
-  refine e.continuous_of_isClosed_graph ?_
-  have : (e.graph : Set (E × G)) = {q | g q.2 = f q.1} := by
-    ext q
-    simp only [SetLike.mem_coe, mem_graph_iff, mem_ofPred_eq, ← h q.1, hg_inj.eq_iff]
-  rw [this]
-  exact isClosed_eq (hg.comp continuous_snd) (hf.comp continuous_fst)
+    Continuous e :=
+  e.continuous_of_injective_comp_eq_of_hasZeroSequenceOfUnits hf hg hg_inj h
 
 end LinearMap
 

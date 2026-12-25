@@ -61,10 +61,10 @@ Sobolev spaces do not depend continuously on the operator.
 
 * `TauCeti.classicalPseudodifferentialOperators.exists_forall_eq_sum_chartQuantizationCLM`:
   an operator is the sum of the chart quantizations of finitely many of its compression symbols.
-* `TauCeti.classicalPseudodifferentialOperators.instT2Space`,
-  `TauCeti.classicalPseudodifferentialOperators.instFirstCountableTopology` and
+* `TauCeti.classicalPseudodifferentialOperators.instFirstCountableTopology` and
   `TauCeti.classicalPseudodifferentialOperators.instCompleteSpace`: the operators of order `m` form
-  a Fréchet space.
+  a Fréchet space. They are Hausdorff on every manifold modelled on `ℝⁿ`, `n ≠ 0`
+  (`TauCeti.classicalPseudodifferentialOperators.instT2Space`).
 * `TauCeti.classicalPseudodifferentialOperators.continuous_chartSobolevExtension`: the
   extension to Sobolev spaces is continuous for the operator norm.
 * `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_continuous_toChartSobolevSpace`
@@ -144,10 +144,6 @@ private theorem exists_isClosedEmbedding :
   · exact continuous_finsetSum _ fun i _ ↦
       ((e i).chartQuantizationCLM (he i) (φ' i) (ψ' i)).continuous.comp (continuous_apply i)
   · exact continuous_pi fun i ↦ continuous_chartCompressionSymbol (he i) (φ i) (ψ i)
-
-instance instT2Space : T2Space (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
-  let ⟨_, _, _, hS⟩ := exists_isClosedEmbedding n m M
-  hS.isEmbedding.t2Space
 
 instance instFirstCountableTopology :
     FirstCountableTopology (classicalPseudodifferentialOperators (n := n) (M := M) m) :=

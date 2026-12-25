@@ -52,8 +52,9 @@ All declarations are in the namespace `TauCeti.sectionClassicalPseudodifferentia
 
 * `exists_forall_eq_sum_comp_entry_comp`: an operator is a sum of finitely many of its matrix
   entries, tensored with cut-off frames.
-* `instT2Space`, `instFirstCountableTopology` and `instCompleteSpace`: the operators of order `m`
-  form a Fréchet space.
+* `instFirstCountableTopology` and `instCompleteSpace`: the operators of order `m` form a Fréchet
+  space. They are Hausdorff over every manifold modelled on `ℝⁿ`, `n ≠ 0` (`instT2Space`, in
+  `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology`).
 * `continuous_sectionChartSobolevExtension`: the extension to Sobolev spaces is continuous for the
   operator norm.
 * `continuous_of_forall_continuous_toSectionChartSobolevSpace` and
@@ -178,12 +179,6 @@ private theorem exists_isClosedEmbedding :
         (hρ a) (ℓ a) (σ a)).comp (continuous_apply a)
   · exact continuous_pi fun a ↦ continuous_entry (trivializationAt V E (x a)) (θ a) (hθ a) (v a)
       (trivializationAt W F (y a)) (χ a) (hχ a) (ℓ' a)
-
-instance instT2Space :
-    T2Space (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
-      (F := F) m) :=
-  let ⟨_, _, _, hS⟩ := exists_isClosedEmbedding n V E W F m
-  hS.isEmbedding.t2Space
 
 instance instFirstCountableTopology :
     FirstCountableTopology (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
