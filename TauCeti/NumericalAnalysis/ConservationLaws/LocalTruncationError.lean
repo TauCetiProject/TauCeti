@@ -215,7 +215,8 @@ theorem isBigO_hhl_defect (hF : ContDiff ℝ 3 F) (hcons : IsConsistentFlux F f)
         2 * deriv f (u t x) * deriv (deriv f) (u t x) * deriv (u t) x ^ 2 +
           deriv f (u t x) ^ 2 * deriv (deriv (u t)) x :=
       deriv_deriv_time_eq_of_conservationLaw (U := Function.uncurry u)
-        ((hcons.contDiff hF).of_le (by norm_num)) (hu.of_le (by norm_num)) hsol t x
+        (((hcons.contDiff hF).of_le (by norm_num)).differentiable_deriv_two _)
+        (hu.of_le (by norm_num)).contDiffAt (.of_forall fun z ↦ hsol z.1 z.2)
     rw [hd2, hPDE, hC,
       deriv_hhlBeta_comp_mul_deriv (hF.of_le (by norm_num)) hcons (hv.of_le (by norm_num)), ho2,
       hW, hoe]
