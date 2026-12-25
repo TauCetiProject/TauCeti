@@ -34,6 +34,8 @@ the metavariable cannot be applied to an arrow before the definition is unfolded
 
 * `TauCeti.PathAlgebra.rescale`: the algebra endomorphism multiplying each basis path by its
   weight.
+* `TauCeti.PathAlgebra.rescaleEquiv`: the rescaling by a labelling by units, as an algebra
+  automorphism.
 
 ## Main results
 
@@ -168,6 +170,32 @@ theorem rescale_mem_grade {n : ℕ} {x : pathAlgebra k Q} (hx : x ∈ grade k Q 
   exact rescale_mem_gradeBy c _ hx
 
 end Rescale
+
+section RescaleEquiv
+
+variable {k : Type w} {Q : Type u} [CommSemiring k] [Quiver.{v} Q] [Finite Q]
+variable (u : ∀ ⦃a b : Q⦄, (a ⟶ b) → kˣ)
+
+/-- The **rescaling by a labelling by units**, as an algebra automorphism of the path algebra: it
+multiplies each arrow by its label, and its inverse multiplies each arrow by the inverse label. -/
+noncomputable def rescaleEquiv : pathAlgebra k Q ≃ₐ[k] pathAlgebra k Q :=
+  AlgEquiv.ofAlgHom (rescale fun _ _ e => (u e : k)) (rescale fun _ _ e => (((u e)⁻¹ : kˣ) : k))
+    (AlgHom.ext <| rescale_rescale_of_mul_eq_one _ _ fun _ _ e => Units.mul_inv (u e))
+    (AlgHom.ext <| rescale_rescale_of_mul_eq_one _ _ fun _ _ e => Units.inv_mul (u e))
+
+/-- The automorphism attached to a labelling by units is the rescaling by its values. -/
+@[simp]
+theorem rescaleEquiv_apply (x : pathAlgebra k Q) :
+    rescaleEquiv u x = rescale (fun _ _ e => (u e : k)) x :=
+  (rfl)
+
+/-- The inverse of the rescaling by a labelling by units is the rescaling by the inverse labels. -/
+@[simp]
+theorem rescaleEquiv_symm_apply (x : pathAlgebra k Q) :
+    (rescaleEquiv u).symm x = rescale (fun _ _ e => (((u e)⁻¹ : kˣ) : k)) x :=
+  (rfl)
+
+end RescaleEquiv
 
 end PathAlgebra
 

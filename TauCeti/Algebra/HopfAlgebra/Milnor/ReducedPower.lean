@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.Milnor.FiniteChain
+public import TauCeti.Algebra.SteenrodAlgebra.AdemFamily
 public import TauCeti.Algebra.SteenrodAlgebra.AdmissibleSequence
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Data.ZMod.Defs
 import Mathlib.Data.List.Lex
 import Mathlib.Tactic.ComputeDegree
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Dual.Basis
@@ -22,7 +25,9 @@ Let `R` be a commutative ring of exponential characteristic `p`. The functional 
 Hopf algebra `R[ξ₁, ξ₂, …]` is dual to `ξ₁ ^ i` with respect to the monomial basis. For `R = 𝔽_p`
 these functionals are Milnor's description of the reduced powers, and of the Steenrod squares
 `Sq^i` if `p = 2`. This file computes their products for convolution, and proves that the products
-`P^i₁ ⋯ P^iₖ` over admissible sequences form a basis of the graded dual.
+`P^i₁ ⋯ P^iₖ` over admissible sequences are linearly independent and, if `p ≠ 1`, span the graded
+dual. So they form a basis of the graded dual if `p` is a prime. If `R = 𝔽_p`, the functionals `P^i`
+satisfy the Adem relations.
 
 Multiplying a functional on the left by `P^i` amounts to composing it with an operator on
 `R[ξ₁, ξ₂, …]`. These operators are the coefficients of the algebra homomorphism
@@ -40,6 +45,8 @@ the sequences are ordered lexicographically. This is Milnor's argument.
 
 ## Main results
 
+* `TauCeti.MilnorHopfAlgebra.reducedPower_eq_toConv_coord`: `P^i` is a coordinate functional of the
+  monomial basis.
 * `TauCeti.MilnorHopfAlgebra.ofConv_reducedPower_mul`: left multiplication by `P^i` is composition
   with the coefficient of `X ^ i` of `totalPower`.
 * `TauCeti.MilnorHopfAlgebra.ofConv_reducedPower_mul_reducedPower`: the products `P^i P^j`.
@@ -47,7 +54,9 @@ the sequences are ordered lexicographically. This is Milnor's argument.
   `TauCeti.MilnorHopfAlgebra.ofConv_prod_reducedPower_eq_zero_of_lt`: the pairing is unitriangular.
 * `TauCeti.MilnorHopfAlgebra.linearIndependent_prod_reducedPower`: the admissible products are
   linearly independent.
-* `TauCeti.MilnorHopfAlgebra.span_prod_reducedPower`: they span the graded dual.
+* `TauCeti.MilnorHopfAlgebra.span_prod_reducedPower`: they span the graded dual if `p ≠ 1`.
+* `TauCeti.MilnorHopfAlgebra.isAdemFamily_reducedPower_mul_reducedPower`: the Adem relations over
+  `𝔽_p`, for a prime `p`.
 
 ## References
 
@@ -114,6 +123,14 @@ theorem ofConv_reducedPower_prod (i : ℕ) (c : ℕ →₀ ℕ) :
     rw [Finsupp.prod_single_index (by simp), ite_eq_left rfl, coeff_X_pow]
     simp [(Finsupp.single_injective 0).eq_iff, eq_comm]
 
+/-- The reduced power `P^i` is the coordinate functional of `ξ₁ ^ i` for the monomial basis. -/
+theorem reducedPower_eq_toConv_coord (i : ℕ) :
+    reducedPower R p i = WithConv.toConv ((monomialBasis R p).coord (Finsupp.single 0 i)) := by
+  refine WithConv.ofConv_injective ((monomialBasis R p).ext fun c ↦ ?_)
+  rw [monomialBasis_apply, ofConv_reducedPower_prod, ← monomialBasis_apply, WithConv.ofConv_toConv,
+    Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
+
 /-! ### Monomials and degrees -/
 
 /-- For `p > 1` there are finitely many monomials of bounded degree. -/
@@ -122,39 +139,38 @@ private theorem finite_setOf_weight_le {p : ℕ} (hp : 1 < p) (d : ℕ) :
   have hw (s : ℕ) : s < p ^ (s + 1) - 1 := by
     have : s + 1 < p ^ (s + 1) := Nat.lt_pow_self hp
     lia
-  refine ((Set.finite_le_nat d).biUnion fun e _ ↦
-    Finsupp.finite_of_nat_weight_eq_of_finite_le _ (fun s ↦ Nat.ne_zero_of_lt (hw s)) e
-      ((Set.finite_lt_nat e).subset fun s hs ↦ (hw s).trans_le hs)).subset fun c hc ↦ ?_
-  simpa using hc
+  exact Finsupp.finite_of_nat_weight_le_of_finite_le _ (fun s ↦ Nat.ne_zero_of_lt (hw s)) d
+    ((Set.finite_lt_nat d).subset fun s hs ↦ (hw s).trans_le hs)
 
-/-- A polynomial over the Milnor Hopf algebra is homogeneous of degree `d` if `ξₙ` has degree
-`p ^ n - 1` and `X` has degree `p - 1`. -/
-private def IsHomogeneousOfDegree (f : (MilnorHopfAlgebra R p)[X]) (d : ℕ) : Prop :=
-  ∀ i c, ((mvPolynomialEquiv R p).symm (f.coeff i)).coeff c ≠ 0 →
-    c.weight (fun s ↦ p ^ (s + 1) - 1) + (p - 1) * i = d
+variable (R p) in
+/-- The polynomials over the Milnor Hopf algebra which are homogeneous of degree `d`, where `ξₙ` has
+degree `p ^ n - 1` and `X` has degree `p - 1`. The degrees are integers, so that the coefficient of
+`X ^ i` has degree `d - (p - 1) i`. -/
+private noncomputable def homogeneousSubmodule (d : ℤ) : Submodule R (MilnorHopfAlgebra R p)[X] :=
+  ⨅ i : ℕ, (MvPolynomial.weightedHomogeneousSubmodule R (fun s ↦ ((p ^ (s + 1) - 1 : ℕ) : ℤ))
+    (d - (p - 1) * i)).comap ((mvPolynomialEquiv R p).symm.toLinearMap ∘ₗ
+      (lcoeff (MilnorHopfAlgebra R p) i).restrictScalars R)
 
-private theorem IsHomogeneousOfDegree.one :
-    IsHomogeneousOfDegree (1 : (MilnorHopfAlgebra R p)[X]) 0 := by
-  intro i c h
-  rw [Polynomial.coeff_one] at h
-  split_ifs at h with hi
-  · rw [map_one, MvPolynomial.coeff_one] at h
-    obtain rfl : c = 0 := by_contra fun hc ↦ h (ite_eq_right hc)
-    simp [hi]
-  · simp at h
+private theorem mem_homogeneousSubmodule {d : ℤ} {f : (MilnorHopfAlgebra R p)[X]} :
+    f ∈ homogeneousSubmodule R p d ↔ ∀ i : ℕ, ((mvPolynomialEquiv R p).symm
+      (f.coeff i)).IsWeightedHomogeneous (fun s ↦ ((p ^ (s + 1) - 1 : ℕ) : ℤ))
+        (d - (p - 1) * i) := by
+  simp [homogeneousSubmodule]
 
-private theorem IsHomogeneousOfDegree.mul {f g : (MilnorHopfAlgebra R p)[X]} {d e : ℕ}
-    (hf : IsHomogeneousOfDegree f d) (hg : IsHomogeneousOfDegree g e) :
-    IsHomogeneousOfDegree (f * g) (d + e) := by
-  classical
-  intro i c h
-  rw [Polynomial.coeff_mul, map_sum, MvPolynomial.coeff_sum] at h
-  obtain ⟨ij, hij, h⟩ := exists_ne_zero_of_sum_ne_zero h
-  rw [map_mul, MvPolynomial.coeff_mul] at h
-  obtain ⟨ab, hab, h⟩ := exists_ne_zero_of_sum_ne_zero h
-  rw [mem_antidiagonal] at hij hab
-  rw [← hij, ← hab, map_add, ← hf _ _ (left_ne_zero_of_mul h), ← hg _ _ (right_ne_zero_of_mul h)]
-  ring
+private instance : SetLike.GradedMonoid (homogeneousSubmodule R p) where
+  one_mem := mem_homogeneousSubmodule.2 fun i ↦ by
+    rw [Polynomial.coeff_one]
+    split_ifs with hi
+    · simpa [hi] using MvPolynomial.isWeightedHomogeneous_one R _
+    · simpa using MvPolynomial.isWeightedHomogeneous_zero R _ _
+  mul_mem d e f g hf hg := mem_homogeneousSubmodule.2 fun i ↦ by
+    rw [Polynomial.coeff_mul, map_sum]
+    refine .sum _ _ _ fun ij hij ↦ ?_
+    rw [map_mul]
+    convert (mem_homogeneousSubmodule.1 hf ij.1).mul (mem_homogeneousSubmodule.1 hg ij.2) using 1
+    rw [← mem_antidiagonal.1 hij]
+    push_cast
+    ring
 
 section Bialgebra
 
@@ -195,8 +211,8 @@ theorem ofConv_reducedPower_mul (i : ℕ) (φ : ConvolutionDual R (MilnorHopfAlg
     induction w with
     | add v w hv hw => simp only [map_add, coeff_add, hv, hw]
     | tmul x y => simp [Θ, ofConv_reducedPower, coeff_mul_C, Algebra.smul_def]
-  rw [← hΘ]
-  exact (ConvolutionDual.mul_apply_eq_rTensor _ _ _).trans (congrArg φ.ofConv (key _))
+  rw [ConvolutionDual.mul_apply_eq_rTensor, ← comulAlgHom_toLinearMap, AlgHom.toLinearMap_apply,
+    key, ← hΘ, AlgHom.comp_apply]
 
 /-- **Products of two reduced powers**: the value of `P^i P^j` on `x` is the coefficient of
 `X ^ i Y ^ j` in the image of `x` under the homomorphism `ξ₁ ↦ X + Y`, `ξ₂ ↦ X ^ p Y`, `ξₙ ↦ 0` for
@@ -215,6 +231,31 @@ theorem ofConv_reducedPower_mul_reducedPower (i j : ℕ) (x : MilnorHopfAlgebra 
     · simp [toPolynomial]
   rw [ofConv_reducedPower_mul, ofConv_reducedPower, ← h]
   simp
+
+/-- **The reduced powers satisfy the Adem relations** in the dual of the Milnor Hopf algebra over
+`𝔽_p`. -/
+theorem isAdemFamily_reducedPower_mul_reducedPower (p : ℕ) [Fact p.Prime] :
+    IsAdemFamily p fun i j ↦ reducedPower (ZMod p) p i * reducedPower (ZMod p) p j := by
+  refine isAdemFamily_iff.2 fun i j hij ↦ WithConv.ofConv_injective (LinearMap.ext fun x ↦ ?_)
+  -- The products are given by a homomorphism to `𝔽_p[X, Y]` with values in `𝔽_p[X + Y, X ^ p Y]`.
+  let f : MilnorHopfAlgebra (ZMod p) p →ₐ[ZMod p] (ZMod p)[X][X] :=
+    lift fun n ↦ if n = 0 then X + C X else if n = 1 then X ^ p * C X else 0
+  have hf : f x ∈ Algebra.adjoin (ZMod p) {X + C X, X ^ p * C X} := by
+    have hx : f x ∈ f.range := ⟨x, rfl⟩
+    rw [range_lift] at hx
+    refine Algebra.adjoin_le ?_ hx
+    rintro _ ⟨n, rfl⟩
+    dsimp only
+    split_ifs
+    · exact Algebra.subset_adjoin (by simp)
+    · exact Algebra.subset_adjoin (by simp)
+    · exact Subalgebra.zero_mem _
+  have h (i j : ℕ) : (reducedPower (ZMod p) p i * reducedPower (ZMod p) p j).ofConv x =
+      ((f x).coeff i).coeff j := ofConv_reducedPower_mul_reducedPower i j x
+  simp only [WithConv.ofConv_sum, LinearMap.sum_apply, ← Int.cast_smul_eq_zsmul (ZMod p),
+    WithConv.ofConv_smul, LinearMap.smul_apply, h]
+  simpa only [← Int.cast_smul_eq_zsmul (ZMod p)] using
+    isAdemFamily_iff.1 (isAdemFamily_coeff_coeff_of_mem_adjoin hf) i j hij
 
 /-! ### The pairing with admissible products -/
 
@@ -294,66 +335,53 @@ theorem ofConv_prod_reducedPower_eq_zero_of_lt {l l' : List ℕ} (hl : IsAdmissi
 
 variable (R p) in
 /-- **The admissible products of reduced powers are linearly independent.** -/
-theorem linearIndependent_prod_reducedPower [NoZeroDivisors R] :
+theorem linearIndependent_prod_reducedPower :
     LinearIndependent R fun l : {l // IsAdmissibleSequence p l} ↦
       ((l : List ℕ).map (reducedPower R p)).prod := by
-  have := nontrivial_of_expChar R p
-  refine .of_dual_eq_zero_of_not_lt _ (fun l ↦ (LinearMap.applyₗ
+  refine .of_dual_eq_zero_of_not_lt_of_isRightRegular _ (fun l ↦ (LinearMap.applyₗ
     ((admissibleExponent p l).prod fun s k ↦ xi (s + 1) ^ k)) ∘ₗ
       (WithConv.linearEquiv R _).toLinearMap) (fun l ↦ (l : List ℕ)) (fun l l' hne hlt ↦ ?_)
     fun l ↦ ?_
-  · exact ofConv_prod_reducedPower_eq_zero_of_lt l.property
+  · simpa using ofConv_prod_reducedPower_eq_zero_of_lt (R := R) l.property
       (isAdmissibleSequence_iff.1 l'.property).2
       ((not_lt.1 hlt).lt_of_ne fun h ↦ hne (Subtype.ext h))
-  · simpa using ofConv_prod_reducedPower_admissibleExponent (R := R) l.property |>.trans_ne
-      one_ne_zero
+  · simpa [ofConv_prod_reducedPower_admissibleExponent l.property] using
+      (isRegular_one (R := R)).right
 
 /-! ### The graded dual -/
 
-private theorem isHomogeneousOfDegree_totalPower_xi_succ (s : ℕ) :
-    IsHomogeneousOfDegree (totalPower R p (xi (s + 1))) (p ^ (s + 1) - 1) := by
-  intro i c h
+private theorem totalPower_xi_succ_mem_homogeneousSubmodule (s : ℕ) :
+    totalPower R p (xi (s + 1)) ∈ homogeneousSubmodule R p ((p ^ (s + 1) - 1 : ℕ) : ℤ) := by
   have hp : 0 < p := expChar_pos R p
-  rw [totalPower_xi_succ, coeff_add, coeff_C, coeff_C_mul_X_pow] at h
-  by_cases hi : i = p ^ s
-  · have h₁ : 1 ≤ p ^ s := Nat.one_le_pow _ _ hp
-    have h₂ : 1 ≤ p ^ (s + 1) := Nat.one_le_pow _ _ hp
-    rw [ite_eq_right (by lia), ite_eq_left hi, zero_add] at h
-    have hc : c.weight (fun s ↦ p ^ (s + 1) - 1) = p ^ s - 1 := by
+  have hcast (n : ℕ) : ((p ^ n - 1 : ℕ) : ℤ) = p ^ n - 1 := by
+    rw [Nat.cast_sub (Nat.one_le_pow _ _ hp)]
+    simp
+  rw [totalPower_xi_succ]
+  refine Submodule.add_mem _ (mem_homogeneousSubmodule.2 fun i ↦ ?_)
+    (mem_homogeneousSubmodule.2 fun i ↦ ?_)
+  · rw [coeff_C]
+    split_ifs with hi
+    · simpa [hi] using MvPolynomial.isWeightedHomogeneous_X R _ s
+    · simpa using MvPolynomial.isWeightedHomogeneous_zero R _ _
+  · rw [coeff_C_mul_X_pow]
+    split_ifs with hi
+    · have hd : ((p ^ (s + 1) - 1 : ℕ) : ℤ) - (p - 1) * i = ((p ^ s - 1 : ℕ) : ℤ) := by
+        rw [hcast, hcast, hi]
+        push_cast
+        ring
+      rw [hd]
       cases s with
-      | zero =>
-        rw [xi_zero, map_one, MvPolynomial.coeff_one] at h
-        obtain rfl : c = 0 := by_contra fun hc ↦ h (ite_eq_right hc)
-        simp
-      | succ s =>
-        rw [mvPolynomialEquiv_symm_xi_succ, MvPolynomial.coeff_X] at h
-        obtain rfl : c = Finsupp.single s 1 := by_contra fun hc ↦ h (ite_eq_right hc)
-        simp [Finsupp.weight_single]
-    rw [hc, hi]
-    zify [h₁, h₂, hp]
-    ring
-  · rw [ite_eq_right hi, add_zero] at h
-    split_ifs at h with hi
-    · rw [mvPolynomialEquiv_symm_xi_succ, MvPolynomial.coeff_X] at h
-      obtain rfl : c = Finsupp.single s 1 := by_contra fun hc ↦ h (ite_eq_right hc)
-      simp [hi, Finsupp.weight_single]
-    · simp at h
+      | zero => simpa using MvPolynomial.isWeightedHomogeneous_one R _
+      | succ s => simpa using MvPolynomial.isWeightedHomogeneous_X R _ s
+    · simpa using MvPolynomial.isWeightedHomogeneous_zero R _ _
 
-private theorem isHomogeneousOfDegree_totalPower_prod (c : ℕ →₀ ℕ) :
-    IsHomogeneousOfDegree (totalPower R p (c.prod fun s k ↦ xi (s + 1) ^ k))
-      (c.weight fun s ↦ p ^ (s + 1) - 1) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simpa using IsHomogeneousOfDegree.one
-  | add c d hc hd =>
-    rw [Finsupp.prod_add_index' (by simp) fun _ _ _ ↦ pow_add _ _ _, map_mul, map_add]
-    exact hc.mul hd
-  | single s k =>
-    rw [Finsupp.prod_single_index (by simp), map_pow, Finsupp.weight_single]
-    induction k with
-    | zero => simpa using IsHomogeneousOfDegree.one
-    | succ k ih =>
-      rw [pow_succ, succ_nsmul]
-      exact ih.mul (isHomogeneousOfDegree_totalPower_xi_succ s)
+private theorem totalPower_prod_mem_homogeneousSubmodule (c : ℕ →₀ ℕ) :
+    totalPower R p (c.prod fun s k ↦ xi (s + 1) ^ k) ∈
+      homogeneousSubmodule R p (c.weight fun s ↦ ((p ^ (s + 1) - 1 : ℕ) : ℤ)) := by
+  rw [map_finsuppProd, Finsupp.weight_apply]
+  simp only [map_pow]
+  exact SetLike.prod_pow_mem_graded _ _ _ _ fun s _ ↦
+    totalPower_xi_succ_mem_homogeneousSubmodule s
 
 /-- **Products of reduced powers are homogeneous**: `P^i₁ ⋯ P^iₖ` vanishes on the monomials whose
 degree is not `(p - 1) (i₁ + ⋯ + iₖ)`, where `ξₙ` has degree `p ^ n - 1`. -/
@@ -375,8 +403,15 @@ theorem ofConv_prod_reducedPower_eq_zero_of_weight_ne {l : List ℕ} {c : ℕ �
     rw [mem_coe, Finsupp.mem_support_iff, monomialBasis_repr] at hd
     rw [SetLike.mem_coe, LinearMap.mem_ker, monomialBasis_apply]
     refine ih fun hdl ↦ h ?_
-    rw [← isHomogeneousOfDegree_totalPower_prod c i d hd, hdl, List.sum_cons]
-    ring
+    have hw := mem_homogeneousSubmodule.1 (totalPower_prod_mem_homogeneousSubmodule c) i hd
+    have hcast (e : ℕ →₀ ℕ) : e.weight (fun s ↦ ((p ^ (s + 1) - 1 : ℕ) : ℤ)) =
+        (e.weight fun s ↦ p ^ (s + 1) - 1 : ℕ) :=
+      Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) _ e
+    rw [hcast, hcast, hdl] at hw
+    have hp : 1 ≤ p := expChar_pos R p
+    rw [List.sum_cons]
+    zify [hp] at hw ⊢
+    linear_combination -hw
 
 /-- The functionals dual to monomials are combinations of admissible products: this inverts the
 unitriangular matrix of Milnor's pairing in each degree. -/

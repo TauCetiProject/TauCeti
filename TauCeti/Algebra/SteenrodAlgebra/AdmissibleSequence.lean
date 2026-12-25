@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Weight
+public import Mathlib.Data.List.ToFinsupp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -30,8 +31,10 @@ degrees.
 
 ## Main results
 
-* `TauCeti.weight_pow_admissibleExponent`: `∑ rⱼ p ^ (j - 1) = i₁`.
-* `TauCeti.weight_pow_sub_one_admissibleExponent`: `∑ rⱼ (p ^ j - 1) = (p - 1) ∑ iⱼ`.
+* `TauCeti.IsAdmissibleSequence.weight_pow_admissibleExponent`: `∑ rⱼ p ^ (j - 1) = i₁` for
+  admissible sequences.
+* `TauCeti.IsAdmissibleSequence.weight_pow_sub_one_admissibleExponent`:
+  `∑ rⱼ (p ^ j - 1) = (p - 1) ∑ iⱼ` for admissible sequences.
 
 ## References
 
@@ -71,14 +74,12 @@ theorem isAdmissibleSequence_cons {i : ℕ} {l : List ℕ} :
 /-- The exponents `rⱼ = iⱼ - p iⱼ₊₁` of a sequence `i₁, i₂, …`, extended by zero. The value at `s`
 is `r` with index `s + 1`. -/
 noncomputable def admissibleExponent (p : ℕ) (l : List ℕ) : ℕ →₀ ℕ :=
-  onFinset (range l.length) (fun s ↦ l.getD s 0 - p * l.getD (s + 1) 0) fun s hs ↦ by
-    by_contra h
-    rw [mem_range, not_lt] at h
-    exact hs (by simp [List.getElem?_eq_none h])
+  l.toFinsupp - p • l.tail.toFinsupp
 
 @[simp]
 theorem admissibleExponent_apply (l : List ℕ) (s : ℕ) :
-    admissibleExponent p l s = l.getD s 0 - p * l.getD (s + 1) 0 := (rfl)
+    admissibleExponent p l s = l.getD s 0 - p * l.getD (s + 1) 0 := by
+  simp [admissibleExponent, List.getD_eq_getElem?_getD]
 
 @[simp]
 theorem admissibleExponent_nil : admissibleExponent p [] = 0 := by

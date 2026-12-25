@@ -28,10 +28,11 @@ The graded dual is the union of finite subalgebras, the duals of finite quotient
 
 The Adem relations rewrite every product of squares as a sum of admissible ones: if `i < 2 j`, they
 replace `Sq^i Sq^j` by terms `Sq^(i + j - c) Sq^c` with `c < j`, so that the sum of the exponents
-after the first one decreases. The squares of the dual satisfy the Adem relations because
-`(Sq^k Sq^l)(x)` is the coefficient of `X ^ k Y ^ l` in the image of `x` under the homomorphism
-`ξ₁ ↦ X + Y`, `ξ₂ ↦ X ^ 2 Y`, `ξₙ ↦ 0` for `n > 2`, and polynomials in `X + Y` and `X ^ 2 Y` have
-this property by the theorem of Bullett and Macdonald
+after the first one decreases. The squares of the dual satisfy the Adem relations
+(`TauCeti.MilnorHopfAlgebra.isAdemFamily_reducedPower_mul_reducedPower`) because `(Sq^k Sq^l)(x)` is
+the coefficient of `X ^ k Y ^ l` in the image of `x` under the homomorphism `ξ₁ ↦ X + Y`,
+`ξ₂ ↦ X ^ 2 Y`, `ξₙ ↦ 0` for `n > 2`, and the coefficients of a polynomial in `X + Y` and `X ^ 2 Y`
+form an Adem family by the theorem of Bullett and Macdonald
 (`TauCeti.isAdemFamily_coeff_coeff_of_mem_adjoin`). Hence there is a homomorphism from `A` to the
 dual. It takes the admissible products to a basis of the graded dual by
 `TauCeti.MilnorHopfAlgebra.linearIndependent_prod_reducedPower` and
@@ -154,39 +155,12 @@ theorem span_prod_steenrodSq :
 
 /-! ### The homomorphism to the dual of the Milnor Hopf algebra -/
 
-/-- The squares of the dual of the Milnor Hopf algebra satisfy the Adem relations. -/
-theorem isAdemFamily_reducedPower_mul_reducedPower :
-    IsAdemFamily fun i j ↦
-      MilnorHopfAlgebra.reducedPower (ZMod 2) 2 i *
-        MilnorHopfAlgebra.reducedPower (ZMod 2) 2 j := by
-  refine isAdemFamily_iff.2 fun i j hij ↦ WithConv.ofConv_injective (LinearMap.ext fun x ↦ ?_)
-  -- The products are given by a homomorphism to `𝔽₂[X, Y]` with values in `𝔽₂[X + Y, X ^ 2 Y]`.
-  let f : MilnorHopfAlgebra (ZMod 2) 2 →ₐ[ZMod 2] (ZMod 2)[X][X] :=
-    MilnorHopfAlgebra.lift fun n ↦ if n = 0 then X + C X else if n = 1 then X ^ 2 * C X else 0
-  have hf : f x ∈ Algebra.adjoin (ZMod 2) {X + C X, X ^ 2 * C X} := by
-    have hx : f x ∈ f.range := ⟨x, rfl⟩
-    rw [MilnorHopfAlgebra.range_lift] at hx
-    refine Algebra.adjoin_le ?_ hx
-    rintro _ ⟨n, rfl⟩
-    dsimp only
-    split_ifs
-    · exact Algebra.subset_adjoin (by simp)
-    · exact Algebra.subset_adjoin (by simp)
-    · exact Subalgebra.zero_mem _
-  have h (i j : ℕ) : (MilnorHopfAlgebra.reducedPower (ZMod 2) 2 i *
-      MilnorHopfAlgebra.reducedPower (ZMod 2) 2 j).ofConv x = ((f x).coeff i).coeff j :=
-    MilnorHopfAlgebra.ofConv_reducedPower_mul_reducedPower i j x
-  simp only [WithConv.ofConv_sum, LinearMap.sum_apply, ← Nat.cast_smul_eq_nsmul (ZMod 2),
-    WithConv.ofConv_smul, LinearMap.smul_apply, h]
-  simpa only [← Nat.cast_smul_eq_nsmul (ZMod 2)] using
-    isAdemFamily_iff.1 (isAdemFamily_coeff_coeff_of_mem_adjoin hf) i j hij
-
 /-- The homomorphism from the mod 2 Steenrod algebra to the convolution dual of the Milnor Hopf
 algebra `𝔽₂[ξ₁, ξ₂, …]` which sends `Sq^i` to the functional dual to `ξ₁ ^ i`. -/
 noncomputable def toMilnorDual :
     ModTwoSteenrodAlgebra →ₐ[ZMod 2] ConvolutionDual (ZMod 2) (MilnorHopfAlgebra (ZMod 2) 2) :=
   lift (MilnorHopfAlgebra.reducedPower (ZMod 2) 2) MilnorHopfAlgebra.reducedPower_zero
-    isAdemFamily_reducedPower_mul_reducedPower
+    (MilnorHopfAlgebra.isAdemFamily_reducedPower_mul_reducedPower 2)
 
 @[simp]
 theorem toMilnorDual_steenrodSq (i : ℕ) :
