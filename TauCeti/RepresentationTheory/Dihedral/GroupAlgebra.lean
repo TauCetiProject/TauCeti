@@ -185,9 +185,9 @@ variable (R q)
 
 private abbrev matrix (q : ℕ) := CoxeterMatrix.I (2 * q - 2)
 
-local notation "C" => (matrix q).toCoxeterSystem
+local notation "C" => CoxeterMatrix.toCoxeterSystem (matrix q)
 local notation "J" => Bool × Fin q × Bool
-local notation "T" => (C).nilCoxeterT R
+local notation "T" => CoxeterSystem.nilCoxeterT C R
 
 private theorem entry [NeZero q] {i j : Fin 2} (h : i ≠ j) : matrix q i j = 2 * q := by
   rw [matrix, CoxeterMatrix.I_apply_of_ne _ h]
@@ -197,13 +197,7 @@ private theorem entry [NeZero q] {i j : Fin 2} (h : i ≠ j) : matrix q i j = 2 
 private theorem alternating_even {A : Type*} [Monoid A] (f : Fin 2 → A)
     (i j : Fin 2) (n : ℕ) :
     ((alternatingWord i j (2 * n)).map f).prod = (f i * f j) ^ n := by
-  induction n with
-  | zero => simp [alternatingWord]
-  | succ n ih =>
-    rw [Nat.mul_succ, show 2 * n + 2 = 2 * n + 1 + 1 from rfl,
-      alternatingWord_succ, alternatingWord_succ]
-    simp only [List.concat_eq_append, List.map_append, List.prod_append, List.map_singleton,
-      List.prod_singleton, ih, pow_succ, mul_assoc]
+  simp [prod_map_alternatingWord]
 
 private def model [NeZero q] : WordAlgebra R q →ₐ[R] (C).nilCoxeterAlgebra R :=
   WordAlgebra.lift (fun b ↦ T ((C).simple (if b then 1 else 0)))
@@ -223,7 +217,7 @@ private theorem reduced [NeZero q] (j : J) : (C).IsReduced (normal q j) := by
   cases b <;> simp only [normal, Bool.false_eq_true, ↓reduceIte] <;>
     apply (C).isReduced_alternatingWord <;> left <;>
     simp only [entry q zero_ne_one, entry q one_ne_zero] <;>
-    cases a <;> simp only [Bool.toNat] <;> omega
+    cases a <;> simp only [Bool.toNat_false, Bool.toNat_true] <;> omega
 
 private theorem normal_length (j : J) :
     (normal q j).length = 2 * j.2.1.val + j.1.toNat + j.2.2.toNat := by
@@ -242,39 +236,40 @@ private theorem distinct [NeZero q] {m : ℕ} (hm : 0 < m) (hlt : m < 2 * q) :
 private theorem normal_injective [NeZero q] :
     Function.Injective (fun j : J ↦ (C).wordProd (normal q j)) := by
   intro x y h
-  change (C).wordProd (normal q x) = (C).wordProd (normal q y) at h
+  dsimp only at h
   have e := congrArg (C).length h
   rw [(reduced q x).eq, (reduced q y).eq, normal_length, normal_length] at e
   obtain ⟨a, k, b⟩ := x
   obtain ⟨c, l, d⟩ := y
-  change 2 * k.val + a.toNat + b.toNat = 2 * l.val + c.toNat + d.toNat at e
+  dsimp only at e
   simp only [normal] at h
   rw [e] at h
   cases b <;> cases d
-  · cases a <;> cases c <;> simp [Fin.ext_iff, Bool.toNat] at e ⊢ <;> omega
+  · cases a <;> cases c <;> simp [Fin.ext_iff] at e ⊢ <;> omega
   · apply False.elim
     refine distinct q (m := 2 * l.val + c.toNat + true.toNat) ?_ ?_ h.symm
-    all_goals cases a <;> cases c <;> simp only [Bool.toNat] at e ⊢ <;> omega
+    all_goals cases a <;> cases c <;> simp only [Bool.toNat_false, Bool.toNat_true] at e ⊢ <;> omega
   · apply False.elim
     refine distinct q (m := 2 * l.val + c.toNat + false.toNat) ?_ ?_ h
-    all_goals cases a <;> cases c <;> simp only [Bool.toNat] at e ⊢ <;> omega
-  · cases a <;> cases c <;> simp [Fin.ext_iff, Bool.toNat] at e ⊢ <;> omega
+    all_goals cases a <;> cases c <;> simp only [Bool.toNat_false, Bool.toNat_true] at e ⊢ <;> omega
+  · cases a <;> cases c <;> simp [Fin.ext_iff] at e ⊢ <;> omega
 
 private theorem model_word [NeZero q] (j : J) :
     model R q (word R q j) = (C).nilCoxeterBasis R ((C).wordProd (normal q j)) := by
   rw [CoxeterSystem.nilCoxeterBasis_apply, (C).nilCoxeterT_wordProd R (reduced q j)]
   obtain ⟨a, k, b⟩ := j
   cases a <;> cases b <;>
-    simp only [normal, word, model, map_mul, map_one, map_pow, lift_letter,
-      Bool.toNat, Bool.false_eq_true, ↓reduceIte, Nat.add_zero, one_mul, mul_one]
+    simp only [normal, word, model, map_mul, map_pow, lift_letter,
+      Bool.toNat_false, Bool.toNat_true, Bool.false_eq_true, ↓reduceIte, Nat.add_zero,
+      one_mul, mul_one]
   · rw [alternating_even]
   · rw [alternatingWord_succ, List.concat_eq_append, List.map_append, List.prod_append,
       alternating_even]
     simp
-  · rw [alternatingWord_succ' _ _ _, if_pos (even_two_mul _), List.map_cons,
+  · rw [alternatingWord_succ' _ _ _, ite_eq_left (even_two_mul _), List.map_cons,
       List.prod_cons, alternating_even]
   · rw [alternatingWord_succ, List.concat_eq_append, List.map_append, List.prod_append,
-      alternatingWord_succ' _ _ _, if_pos (even_two_mul _), List.map_cons, List.prod_cons,
+      alternatingWord_succ' _ _ _, ite_eq_left (even_two_mul _), List.map_cons, List.prod_cons,
       alternating_even]
     simp
 
