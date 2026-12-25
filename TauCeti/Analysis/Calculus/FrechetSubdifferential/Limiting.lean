@@ -261,8 +261,7 @@ theorem _root_.Filter.EventuallyEq.limitingSubdiff_eq {g : E → EReal} (h : f =
     h.eq_of_nhds, mem_closure_iff_frequently, mem_closure_iff_frequently]
   refine and_congr_right' (and_congr_right' (frequently_congr ?_))
   rw [nhds_prod_eq]
-  filter_upwards [tendsto_fst.eventually h.eventually_nhds] with p hp
-  change f =ᶠ[𝓝 p.1] g at hp
+  filter_upwards [tendsto_fst.eventually h.eventuallyEq_nhds] with p hp
   simp only [hp.eq_of_nhds, hp.regularSubdiff_eq]
 
 /-- The horizon subdifferential depends only on the function near the point. -/
@@ -273,8 +272,7 @@ theorem _root_.Filter.EventuallyEq.horizonSubdiff_eq {g : E → EReal} (h : f =�
     h.eq_of_nhds, mem_closure_iff_frequently, mem_closure_iff_frequently]
   refine and_congr_right' (and_congr_right' (frequently_congr ?_))
   rw [nhds_prod_eq]
-  filter_upwards [tendsto_fst.eventually h.eventually_nhds] with p hp
-  change f =ᶠ[𝓝 p.1] g at hp
+  filter_upwards [tendsto_fst.eventually h.eventuallyEq_nhds] with p hp
   simp only [hp.eq_of_nhds, hp.regularSubdiff_eq]
 
 /-- The limiting subdifferential is closed in the norm topology of the dual. -/
@@ -523,10 +521,10 @@ private theorem comp_mkCLM_mem_limitingSubdiff (hf : ∀ᶠ y in 𝓝 x, f (outC
   have hmk : Tendsto mk (𝓝 (outCLM ℝ E (u n))) (𝓝 (u n)) :=
     continuous_mk.tendsto' _ _ (mk_outCLM ℝ _)
   filter_upwards [hmk.eventually ((mem_regularSubdiff_iff.1 (hv n)).2.2 ε hε)] with y hle
-  convert hle using 5
-  · simp
-  · simp
-  · rw [← norm_mk, mk_sub, mk_outCLM]
+  have hnorm : ‖y - outCLM ℝ E (u n)‖ = ‖mk y - u n‖ := by
+    rw [← norm_mk, mk_sub, mk_outCLM]
+  simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, mkCLM_apply, mk_sub,
+    mk_outCLM, hnorm] using hle
 
 open SeparationQuotient in
 /-- For `f` Lipschitz on a neighbourhood of `x` in a finite-dimensional space, Clarke's generalized
