@@ -15,6 +15,7 @@ public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import Mathlib.RingTheory.Flat.CategoryTheory
 public import TauCeti.RingTheory.Almost.Hom
 public import TauCeti.RingTheory.Almost.Module
+import Mathlib.CategoryTheory.Localization.Bousfield
 
 /-!
 # Almost elements and the left adjoint of almostification
@@ -50,7 +51,7 @@ elements become `N ↦ Hom_V(m~, N)` and `M_!` becomes the inclusion of firm mod
 * `TauCeti.Almost.BasicSetup.IsAlmostIso.bijective_comp_elements`: precomposition with an almost
   isomorphism is bijective on maps into `M_*`. Hence every linear map `m → M_*` is `ε ↦ ε • x` for
   some `x` (`TauCeti.Almost.Module.exists_elements_eq_smul`), and `x = 0` if `m` kills `x`
-  (`TauCeti.Almost.Module.elements_eq_zero`).
+  (`TauCeti.Almost.Module.eq_zero_of_forall_smul_eq_zero`).
 * `TauCeti.Almost.Module.adjShriek`: `shriek` is left adjoint to almostification.
 * `TauCeti.Almost.Module.fullyFaithfulElements` and `TauCeti.Almost.Module.fullyFaithfulShriek`:
   both adjoints are fully faithful, so the counit `(M_*)^a → M` and the unit `M → (M_!)^a` are
@@ -258,16 +259,9 @@ almost isomorphism `g : M ⟶ N` is a bijection from the linear maps `N ⟶ P_*`
 `M ⟶ P_*`. -/
 theorem _root_.TauCeti.Almost.BasicSetup.IsAlmostIso.bijective_comp_elements
     {M N : ModuleCat.{u} V} {g : M ⟶ N} (hg : S.IsAlmostIso g.hom) (P : Module S) :
-    Function.Bijective fun h : N ⟶ (elements S).obj P ↦ g ≫ h := by
-  have := (isIso_toAlmost_map_iff S g).mpr hg
-  have h : (fun h : N ⟶ (elements S).obj P ↦ g ≫ h) = (adjElements S).homEquiv M P ∘
-      ((toAlmost S).map g ≫ ·) ∘ ((adjElements S).homEquiv N P).symm := by
-    ext1 h
-    simp [Adjunction.homEquiv_naturality_left]
-  rw [h]
-  exact ((adjElements S).homEquiv M P).bijective.comp
-    (((asIso ((toAlmost S).map g)).homFromEquiv (Z := P)).symm.bijective.comp
-      ((adjElements S).homEquiv N P).symm.bijective)
+    Function.Bijective fun h : N ⟶ (elements S).obj P ↦ g ≫ h :=
+  (ObjectProperty.isLocal_iff_isIso_map (adjElements S) g).mpr ((isIso_toAlmost_map_iff S g).mpr hg)
+    _ ⟨P, rfl⟩
 
 /-- Every linear map from `m` to the almost elements of `M` is `ε ↦ ε • x` for some almost
 element `x`. -/
@@ -282,7 +276,7 @@ theorem exists_elements_eq_smul (M : Module S) (f : S.ideal →ₗ[V] (elements 
 
 variable {S} in
 /-- An almost element that is killed by `m` is zero. -/
-theorem elements_eq_zero {M : Module S} {x : (elements S).obj M}
+theorem eq_zero_of_forall_smul_eq_zero {M : Module S} {x : (elements S).obj M}
     (hx : ∀ ε ∈ S.ideal, ε • x = 0) : x = 0 := by
   have h := (BasicSetup.IsAlmostIso.bijective_comp_elements S
     (g := ModuleCat.ofHom S.ideal.subtype) S.isAlmostIso_subtype M).1

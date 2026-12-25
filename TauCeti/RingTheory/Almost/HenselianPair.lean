@@ -5,26 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Almost.Algebra
 public import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.Nakayama
+public import TauCeti.RingTheory.Almost.Ideal
+import TauCeti.RingTheory.Almost.Finiteness.Nakayama
+import TauCeti.RingTheory.Henselian.Newton
 
 /-!
 # Tight henselian pairs of almost algebras
 
 Let `S = (V, m)` be a basic setup and `A` an almost `V`-algebra. An ideal of `A` is represented by
-an ideal `I` of the ring `A_*` of almost elements, and two ideals of `A_*` represent the same ideal
-of `A` when they have the same saturation `{x | m • x ⊆ I}`. This file defines tight ideals, the
-Jacobson radical and henselian pairs in these terms, and proves that idempotents lift uniquely along
-a tight henselian pair: this is how decompositions of an almost algebra modulo a tight ideal are
-lifted.
+an ideal `I` of the ring `A_*` of almost elements, up to its saturation
+`TauCeti.Almost.Algebra.idealElements`. This file defines tight ideals, the Jacobson radical and
+henselian pairs in these terms, and proves that idempotents lift uniquely along a tight henselian
+pair: this is how decompositions of an almost algebra modulo a tight ideal are lifted.
 
 ## Main definitions
 
-* `TauCeti.Almost.Algebra.idealElements`: the saturation of an ideal `I` of `A_*`, that is the
-  almost elements `x` with `ε • x ∈ I` for all `ε ∈ m`.
-* `TauCeti.Almost.Algebra.quotient` and `TauCeti.Almost.Algebra.toQuotient`: the almost algebra
-  `A / I` and the projection `A ⟶ A / I`.
 * `TauCeti.Almost.Algebra.IsTight`: some power of `I` lies in `m₀ A` for a finitely generated ideal
   `m₀ ≤ m`.
 * `TauCeti.Almost.Algebra.jacobson`: the Jacobson radical of `A`.
@@ -32,10 +28,11 @@ lifted.
 
 ## Main results
 
-* `TauCeti.Almost.Algebra.elements_map_toQuotient_eq_zero_iff`: the kernel of `A_* → (A / I)_*` is
-  the saturation of `I`.
 * `TauCeti.Almost.Algebra.isHenselianPair_iff`: `(A, I)` is henselian iff the pair of `A_*` and
   `m` times the saturation of `I` is henselian.
+* `TauCeti.Almost.Algebra.isTight_idealElements_iff` and
+  `TauCeti.Almost.Algebra.isHenselianPair_idealElements_iff`: both notions depend only on the
+  saturation of `I`.
 * `TauCeti.Almost.Algebra.IsHenselianPair.bijOn_isIdempotentElem`: if `(A, I)` is a henselian pair
   and `I` is tight, then `A_* → (A / I)_*` is a bijection on idempotents.
 
@@ -175,18 +172,26 @@ private theorem exists_isIdempotentGraph {m : Ideal V} (hm : IsIdempotentElem m)
 private theorem exists_sq_sub_mul_mem {J L : Ideal R} [HenselianRing R J] {d a j : R} (hj : j ∈ J)
     (ha : a * (d - a) + d ^ 5 * j ∈ L) :
     ∃ x, x * (d - x) ∈ L ∧ ∃ i ∈ J, x = a + (2 * a - d) * (d ^ 3 * i) := by
-  have hjac {y : R} (hy : y ∈ J) : IsUnit (1 + y) :=
-    Ideal.isUnit_of_sub_one_mem_jacobson _ (by simpa using HenselianRing.jac (I := J) hy)
-  obtain ⟨u, hu⟩ := (hjac (J.mul_mem_left (4 * d ^ 3) hj)).exists_right_inv
-  obtain ⟨w, hw, hwJ⟩ := HenselianRing.is_henselian (I := J) (X ^ 2 + X + C (d ^ 3 * j * u))
-    (by monicity!) 0 (by simpa using J.mul_mem_right u (J.mul_mem_left (d ^ 3) hj))
-    (by simp [derivative_pow])
-  have hw' : w ^ 2 + w + d ^ 3 * j * u = 0 := by simpa using hw
-  obtain ⟨v, hv⟩ := (hjac (by simpa using hwJ)).exists_right_inv
-  refine ⟨a + (2 * a - d) * w, ?_, -(u * v) * j, J.mul_mem_left _ hj, ?_⟩
-  · convert L.mul_mem_right (1 + 4 * (w ^ 2 + w)) ha using 1
-    linear_combination (-d ^ 2 * (1 + 4 * d ^ 3 * j)) * hw' + d ^ 5 * j * hu
-  · linear_combination (2 * a - d) * (v * hw' - w * hv)
+  obtain ⟨u, hu⟩ : ∃ u, (1 + 4 * d ^ 3 * j) * u = 1 :=
+    (Ideal.isUnit_of_sub_one_mem_jacobson _ (by
+      simpa using HenselianRing.jac (J.mul_mem_left (4 * d ^ 3) hj))).exists_right_inv
+  -- Newton's lemma at `a` for `X ^ 2 - d X + l (1 - 4 c)`, where `l` is the element of `L` in `ha`.
+  set c := d ^ 3 * j * u with hc
+  have hcJ : c ∈ J := J.mul_mem_right u (J.mul_mem_left _ hj)
+  set f : R[X] := X ^ 2 - C d * X + C ((a * (d - a) + d ^ 5 * j) * (1 - 4 * c)) with hf
+  have hf' : f.derivative.eval a = 2 * a - d := by simp [hf, derivative_pow]
+  obtain ⟨s, -, hs⟩ := TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul hcJ (f := f)
+    (a := a) (by
+      rw [hf']
+      simp only [hf, hc, eval_add, eval_sub, eval_mul, eval_pow, eval_X, eval_C]
+      linear_combination -d ^ 5 * j * hu)
+  rw [hf'] at hs
+  refine ⟨a + (2 * a - d) * c * s, ?_, j * u * s, J.mul_mem_right _ (J.mul_mem_right _ hj), ?_⟩
+  · convert L.mul_mem_right (1 - 4 * c) ha using 1
+    simp only [hf, IsRoot.def, eval_add, eval_sub, eval_mul, eval_pow, eval_X, eval_C] at hs
+    linear_combination -hs
+  · rw [hc]
+    ring
 
 /-- Lifting along `R ⧸ L → R ⧸ (δ ^ 5 J + L)`, for `δ ∈ m`. The element `x` with `x * (δ - x) ∈ L`
 and the corrected lifts depend on each other, so this is one proof. -/
@@ -319,40 +324,40 @@ private theorem exists_isIdempotentGraph_bot {m m₀ : Ideal V} (hm : IsIdempote
     _ ≤ _ := Ideal.mul_mono_left ((Ideal.pow_right_mono hn t).trans ht)
 
 /-- Two idempotents that agree almost modulo a tight ideal are equal. -/
-private theorem eq_of_isIdempotentElem_of_sub_mem {m m₀ : Ideal V} (hm : IsIdempotentElem m)
-    (hm₀ : m₀ ≤ m) (hfg : m₀.FG) {J : Ideal R} (hJ : J ≤ Ring.jacobson R) {n : ℕ}
-    (hn : J ^ n ≤ m₀.map (algebraMap V R)) (hsep : ∀ x : R, (∀ ε ∈ m, ε • x = 0) → x = 0)
+private theorem eq_of_isIdempotentElem_of_sub_mem {S : BasicSetup V} {m₀ : Ideal V}
+    (hm₀ : m₀ ≤ S.ideal) (hfg : m₀.FG) {J : Ideal R} (hJ : J ≤ Ring.jacobson R) {n : ℕ}
+    (hn : J ^ n ≤ m₀.map (algebraMap V R)) (hsep : ∀ x : R, (∀ ε ∈ S.ideal, ε • x = 0) → x = 0)
     {e e' : R} (he : IsIdempotentElem e) (he' : IsIdempotentElem e')
-    (h : ∀ ε ∈ m, ε • (e - e') ∈ J) : e = e' := by
+    (h : ∀ ε ∈ S.ideal, ε • (e - e') ∈ J) : e = e' := by
   have h₁ : e * e = e := he
   have h₂ : e' * e' = e' := he'
   have h₃ : (e - e') * (e - e') ^ 2 = e - e' := by
     linear_combination (e + 1 - 3 * e') * h₁ + (3 * e - e' - 1) * h₂
-  -- `g = (e - e') ^ 2` is idempotent, and so is the ideal `m * g`, which lies in `J`.
+  -- `g = (e - e') ^ 2` is idempotent and `m * g` lies in `J`, so the module `R * g` is almost zero.
   set g := (e - e') ^ 2 with hg
   have hgg : g * g = g := by linear_combination (e - e') * h₃
-  set M : Ideal R := m.map (algebraMap V R) * Ideal.span {g} with hM
-  have hMM : IsIdempotentElem M := by
-    rw [IsIdempotentElem, hM, mul_mul_mul_comm, ← Ideal.map_mul, hm.eq,
-      Ideal.span_singleton_mul_span_singleton, hgg]
-  have hMJ : M ≤ J := by
-    rw [hM, Ideal.map, Ideal.span_mul_span, Ideal.span_le]
-    rintro _ ⟨_, ⟨ε, hε, rfl⟩, _, rfl, rfl⟩
-    have h' := J.mul_mem_right (e - e') (h ε hε)
-    rwa [_root_.Algebra.smul_def, mul_assoc, ← sq] at h'
-  have hMn : M ≤ m₀.map (algebraMap V R) :=
-    (hMM.pow_succ_eq n).ge.trans ((Ideal.pow_le_pow_right n.le_succ).trans
-      ((Ideal.pow_right_mono hMJ n).trans hn))
-  set N : Ideal R := m₀.map (algebraMap V R) * Ideal.span {g}
-  have hMN : M ≤ N := hMM.eq.ge.trans (Ideal.mul_mono hMn (hM ▸ Ideal.mul_le_right))
-  have hN : N = ⊥ := by
-    refine Submodule.eq_bot_of_le_smul_of_le_jacobson J N
-      ((hfg.map _).mul (Submodule.fg_span_singleton g)) ?_ hJ
-    exact (Ideal.mul_mono_left (Ideal.map_mono hm₀)).trans
-      (hMM.eq.ge.trans (Ideal.mul_mono hMJ hMN))
+  have hgJ (ε) (hε : ε ∈ S.ideal) : algebraMap V R ε * g ∈ J := by
+    rw [hg, sq, ← mul_assoc, ← _root_.Algebra.smul_def]
+    exact J.mul_mem_right _ (h ε hε)
+  have hz : (S.baseChange R).IsAlmostZero (Ideal.span {g}) := by
+    refine BasicSetup.AlmostFG.isAlmostZero_of_quotient_smul_top (J := J) (n := n)
+      (m₀ := m₀.map (algebraMap V R)) (BasicSetup.almostFG_of_finite _)
+      (Ideal.mul_le_right.trans hJ) ?_ (hfg.map _) (Ideal.mul_le_right.trans hn)
+      (BasicSetup.isAlmostZero_baseChange_iff.mpr fun ε hε x ↦ ?_)
+    · rw [BasicSetup.baseChange_ideal]
+      exact Ideal.map_mono hm₀
+    obtain ⟨⟨x, hx⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp hx
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+    convert Submodule.smul_mem_smul (hgJ ε hε)
+      (Submodule.mem_top (x := (⟨r * g, hx⟩ : Ideal.span {g}))) using 1
+    ext
+    simp only [Submodule.coe_smul, smul_eq_mul]
+    linear_combination (-algebraMap V R ε * r) * hgg
   have hg0 : g = 0 := hsep g fun ε hε ↦ by
-    have := hMN (Ideal.mul_mem_mul (Ideal.mem_map_of_mem _ hε) (Ideal.mem_span_singleton_self g))
-    rwa [hN, Ideal.mem_bot, ← _root_.Algebra.smul_def] at this
+    rw [_root_.Algebra.smul_def]
+    exact congrArg Subtype.val
+      (BasicSetup.isAlmostZero_baseChange_iff.mp hz ε hε ⟨g, Ideal.mem_span_singleton_self g⟩)
   rwa [hg0, mul_zero, eq_comm, sub_eq_zero] at h₃
 
 /-- Idempotents lift along `φ` when every linear map `m → R` is multiplication by an element. -/
@@ -403,92 +408,7 @@ namespace Algebra
 
 variable (A : Algebra S)
 
-/-! ### Ideals, quotients and henselian pairs -/
-
-/-- The **saturation** of an ideal `I` of `A_*`: the almost elements `x` with `ε • x ∈ I` for all
-`ε ∈ m`. These are the almost elements of the ideal of `A` that `I` represents. -/
-noncomputable def idealElements (I : Ideal ((elements S).obj A)) : Ideal ((elements S).obj A) where
-  carrier := {x | ∀ ε ∈ S.ideal, ε • x ∈ I}
-  add_mem' hx hy ε hε := by simpa only [smul_add] using I.add_mem (hx ε hε) (hy ε hε)
-  zero_mem' ε _ := by simp
-  smul_mem' c x hx ε hε := by
-    rw [smul_comm]
-    exact I.smul_mem c (hx ε hε)
-
-variable {S A} {I J : Ideal ((elements S).obj A)}
-
-/-- An almost element `x` lies in the saturation of `I` iff `m • x ⊆ I`. -/
-@[simp]
-theorem mem_idealElements {x : (elements S).obj A} :
-    x ∈ idealElements S A I ↔ ∀ ε ∈ S.ideal, ε • x ∈ I :=
-  Iff.rfl
-
-/-- An ideal lies in its saturation. -/
-theorem le_idealElements : I ≤ idealElements S A I :=
-  fun _ hx _ _ ↦ Submodule.smul_of_tower_mem I _ hx
-
-/-- The product of `m` with the saturation of `I` lies in `I`. -/
-theorem ideal_map_mul_idealElements_le :
-    S.ideal.map (algebraMap V ((elements S).obj A)) * idealElements S A I ≤ I := by
-  rw [Ideal.map, ← Ideal.span_eq (idealElements S A I), Ideal.span_mul_span, Ideal.span_le]
-  rintro _ ⟨_, ⟨ε, hε, rfl⟩, x, hx, rfl⟩
-  simpa [_root_.Algebra.smul_def] using hx ε hε
-
-variable (S A)
-
-/-- The **quotient** `A / I` of an almost algebra by an ideal: the almostification of `A_* ⧸ I`.
-It is reducible because the lemmas on `toAlmost` apply to it. -/
-noncomputable abbrev quotient (I : Ideal ((elements S).obj A)) : Algebra S :=
-  (toAlmost S).obj (CommAlgCat.of V ((elements S).obj A ⧸ I))
-
-/-- The **projection** `A ⟶ A / I`; on almost elements it is `A_* → A_* ⧸ I → (A / I)_*`
-(`elements_map_toQuotient_apply`). -/
-noncomputable def toQuotient (I : Ideal ((elements S).obj A)) : A ⟶ quotient S A I :=
-  (homEquiv S A _).symm (((adj S).unit.app
-    (CommAlgCat.of V ((elements S).obj A ⧸ I))).hom.comp (Ideal.Quotient.mkₐ V I))
-
-variable {S A}
-
-/-- On almost elements, the projection `A ⟶ A / I` is the quotient map `A_* → A_* ⧸ I` followed by
-the unit of the adjunction between almostification and almost elements. -/
-theorem elements_map_toQuotient_apply (x : (elements S).obj A) :
-    (elements S).map (toQuotient S A I) x = ((adj S).unit.app
-      (CommAlgCat.of V ((elements S).obj A ⧸ I))).hom (Ideal.Quotient.mk I x) := by
-  rw [toQuotient, elements_map_homEquiv_symm_apply]
-  -- Both sides are now the value at `x` of the same composite of algebra maps.
-  rfl
-
-/-- `Module.elements_eq_zero` for the module structure that the `V`-algebra `A_*` carries, which
-agrees with that of the module of almost elements only after `elements` is unfolded. -/
-private theorem eq_zero_of_forall_smul_eq_zero {x : (elements S).obj A}
-    (hx : ∀ ε ∈ S.ideal, ε • x = 0) : x = 0 :=
-  Module.elements_eq_zero (M := A.X) hx
-
--- Not a `simp` lemma: `elements_map_apply` rewrites the left-hand side first.
-/-- The kernel of `A_* → (A / I)_*` is the saturation of `I`. -/
-theorem elements_map_toQuotient_eq_zero_iff {x : (elements S).obj A} :
-    (elements S).map (toQuotient S A I) x = 0 ↔ x ∈ idealElements S A I := by
-  have h := (BasicSetup.isAlmostIso_iff.mp
-    (isAlmostIso_adj_unit_app S (CommAlgCat.of V ((elements S).obj A ⧸ I)))).1
-  rw [elements_map_toQuotient_apply, mem_idealElements]
-  refine ⟨fun hx ε hε ↦ ?_, fun hx ↦ eq_zero_of_forall_smul_eq_zero fun ε hε ↦ ?_⟩
-  · have := congrArg Subtype.val (h.smul_eq_zero hε ⟨Ideal.Quotient.mk I x, hx⟩)
-    exact Ideal.Quotient.eq_zero_iff_mem.mp this
-  · rw [← map_smul]
-    exact (congrArg _ (Ideal.Quotient.eq_zero_iff_mem.mpr (hx ε hε))).trans (map_zero _)
-
-/-- For `ε ∈ m`, the multiple `ε • y` of an almost element `y` of `A / I` lifts to `A_*`. -/
-theorem exists_elements_map_toQuotient_eq_smul (y : (elements S).obj (quotient S A I)) {ε : V}
-    (hε : ε ∈ S.ideal) : ∃ x, (elements S).map (toQuotient S A I) x = ε • y := by
-  have h := (BasicSetup.isAlmostIso_iff.mp
-    (isAlmostIso_adj_unit_app S (CommAlgCat.of V ((elements S).obj A ⧸ I)))).2
-  have hy := h.smul_eq_zero hε (Submodule.Quotient.mk y)
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hy
-  obtain ⟨z, hz⟩ := hy
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
-  exact ⟨x, (elements_map_toQuotient_apply x).trans hz⟩
-
-variable (S A)
+/-! ### Tight ideals and henselian pairs -/
 
 /-- An ideal `I` of an almost algebra `A` is **tight** if there are a finitely generated ideal
 `m₀ ≤ m` and `n` with `I ^ n ≤ m₀ A` as ideals of `A`, that is up to saturation (Gabber–Ramero,
@@ -510,18 +430,27 @@ structure IsHenselianPair (I : Ideal ((elements S).obj A)) : Prop where
   henselianRing : HenselianRing ((elements S).obj A)
     (S.ideal.map (algebraMap V ((elements S).obj A)) * idealElements S A I)
 
-variable {S A}
+variable {S A} {I : Ideal ((elements S).obj A)}
 
 /-- An almost element lies in the Jacobson radical of `A` iff `m` multiplies it into the Jacobson
 radical of the ring `A_*`. -/
 theorem mem_jacobson {x : (elements S).obj A} :
     x ∈ jacobson S A ↔ ∀ ε ∈ S.ideal, ε • x ∈ Ideal.jacobson ⊥ :=
-  Iff.rfl
+  mem_idealElements
 
 /-- The definition of a tight ideal. -/
 theorem isTight_iff : IsTight S A I ↔ ∃ m₀ ≤ S.ideal, m₀.FG ∧
     ∃ n : ℕ, I ^ n ≤ idealElements S A (m₀.map (algebraMap V ((elements S).obj A))) :=
   Iff.rfl
+
+/-- An ideal is tight iff its saturation is. -/
+@[simp]
+theorem isTight_idealElements_iff : IsTight S A (idealElements S A I) ↔ IsTight S A I := by
+  refine ⟨fun ⟨m₀, hm₀, hfg, n, hn⟩ ↦ ⟨m₀, hm₀, hfg, n, (Ideal.pow_right_mono
+    le_idealElements n).trans hn⟩, fun ⟨m₀, hm₀, hfg, n, hn⟩ ↦ ⟨m₀, hm₀, hfg, n, ?_⟩⟩
+  calc idealElements S A I ^ n ≤ idealElements S A (I ^ n) := idealElements_pow_le n
+    _ ≤ _ := idealElements_mono hn
+    _ = _ := idealElements_idealElements
 
 /-- If `x` lies in the saturation of `I` and `ε ∈ m`, then `ε • x` lies in `m` times it. -/
 private theorem smul_mem_ideal_map_mul {x : (elements S).obj A} (hx : x ∈ idealElements S A I)
@@ -537,6 +466,13 @@ theorem isHenselianPair_iff : IsHenselianPair S A I ↔ HenselianRing ((elements
   refine ⟨IsHenselianPair.henselianRing, fun h ↦ ⟨fun x hx ↦ mem_jacobson.mpr fun ε hε ↦ ?_, h⟩⟩
   rw [Ideal.jacobson_bot]
   exact h.jac (smul_mem_ideal_map_mul (le_idealElements hx) hε)
+
+/-- The pair of `A` and an ideal is henselian iff the pair of `A` and the saturation of the ideal
+is. -/
+@[simp]
+theorem isHenselianPair_idealElements_iff :
+    IsHenselianPair S A (idealElements S A I) ↔ IsHenselianPair S A I := by
+  rw [isHenselianPair_iff, isHenselianPair_iff, idealElements_idealElements]
 
 /-- **Idempotents lift uniquely along tight henselian pairs** (Gabber–Ramero, Proposition 5.1.17):
 if `(A, I)` is a henselian pair and `I` is tight, then the projection `A ⟶ A / I` induces a
@@ -557,11 +493,11 @@ theorem IsHenselianPair.bijOn_isIdempotentElem (h : IsHenselianPair S A I) (hI :
     exact (Ideal.mul_mono Ideal.mul_le_left ((Ideal.pow_right_mono
       ideal_map_mul_idealElements_le n).trans hn)).trans ideal_map_mul_idealElements_le
   refine ⟨fun e he ↦ IsIdempotentElem.map he φ, fun e he e' he' hee' ↦ ?_, fun e he ↦ ?_⟩
-  · refine eq_of_isIdempotentElem_of_sub_mem S.isIdempotentElem hm₀ hfg HenselianRing.jac hJn
+  · refine eq_of_isIdempotentElem_of_sub_mem hm₀ hfg HenselianRing.jac hJn
       (fun _ ↦ eq_zero_of_forall_smul_eq_zero) he he' (hker _ ?_)
     exact (map_sub φ e e').trans (sub_eq_zero.mpr hee')
   · exact exists_isIdempotentElem_map_eq S.isIdempotentElem hm₀ hfg hJn hφ hker
-      (fun b _ ↦ exists_elements_map_toQuotient_eq_smul b) (Module.exists_elements_eq_smul S A.X)
+      (fun b _ ↦ exists_elements_map_toQuotient_eq_smul b) (exists_elements_eq_smul S A)
       (fun _ ↦ eq_zero_of_forall_smul_eq_zero) (fun _ ↦ eq_zero_of_forall_smul_eq_zero) he
 
 end Algebra
