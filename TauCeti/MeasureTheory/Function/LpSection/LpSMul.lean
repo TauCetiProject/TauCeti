@@ -49,8 +49,8 @@ into `Lᵖ` sections.
 
 ## Main declarations
 
-* `TauCeti.AEStronglyMeasurableSection.smul` (in `LpSection/Measurable.lean`): the product of a
-  measurable scalar function and a measurable section is measurable.
+* `TauCeti.AEStronglyMeasurableSection.smul` (in `LpSection/Measurable/Basic.lean`): the product
+  of a measurable scalar function and a measurable section is measurable.
 * The `Module (Lp 𝕜 ∞ μ) (LpSection 𝕜 F E p μ)` instance, with `TauCeti.LpSection.coeFn_lpSMul`,
   and the `IsScalarTower` and `SMulCommClass` instances relating it to the action of `𝕜`.
 * `TauCeti.LpSection.norm_lpSMul_le`: `‖φ • f‖ ≤ ‖φ‖ ‖f‖`.

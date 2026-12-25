@@ -29,7 +29,9 @@ vector bundle over `𝕜` with such a norm is then continuous
 (`ContinuousWithinAt.inner_bundle_of_continuousFiberNorm`), as it is for Mathlib's continuous
 Riemannian bundles. A continuous Riemannian bundle has a continuous fibre norm, so the real case
 is an instance of this class; so is every trivial bundle, whose fibre is any normed space, in
-particular a complex inner product space. The class passes to pullback bundles.
+particular a complex inner product space. The class passes to pullback bundles, and to a new model
+fibre whose total space maps continuously to the old one along the identity of points
+(`Continuous.continuousFiberNorm`).
 
 This is the continuity hypothesis under which the Gram–Schmidt process is continuous in
 `TauCeti.Topology.VectorBundle.GramSchmidt`, and under which the orthonormal frame bundle over
@@ -104,6 +106,15 @@ the canonical lift of total spaces, which is continuous. -/
 instance [ContinuousFiberNorm F E] {B' : Type*} [TopologicalSpace B'] (f : B' → B) :
     ContinuousFiberNorm F (f *ᵖ E) :=
   ⟨(ContinuousFiberNorm.continuous_norm (F := F) (E := E)).comp (Pullback.continuous_lift F E f)⟩
+
+omit [TopologicalSpace B] [NormedAddCommGroup F] in
+/-- The fibre norm stays continuous on the total space when the model fibre changes, for a
+topology on the new total space for which the identity of points to the old one is continuous. -/
+theorem _root_.Continuous.continuousFiberNorm [ContinuousFiberNorm F E] {F' : Type*}
+    [TopologicalSpace (TotalSpace F' E)]
+    (hc : Continuous fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) :
+    ContinuousFiberNorm F' E :=
+  ⟨(ContinuousFiberNorm.continuous_norm (F := F) (E := E)).comp hc⟩
 
 end TauCeti
 
