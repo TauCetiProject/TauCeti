@@ -222,8 +222,7 @@ theorem modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ} {n 
     n ≡ 1 [MOD ν.offspringSpan] := by
   have : IsProbabilityMeasure ν := by
     by_contra hν
-    simp [bgwLaw_def, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
-      (μ := fun _ : List ℕ ↦ ν) fun hμ ↦ hν (hμ [])] at h
+    simp [bgwLaw_of_not_isProbabilityMeasure hν] at h
   rw [bgwLaw_vertexCount] at h
   exact PlaneTree.modEq_one_of_partitionFunction_ne_zero (fun _ hk ↦ offspringSpan_dvd hk) h
 

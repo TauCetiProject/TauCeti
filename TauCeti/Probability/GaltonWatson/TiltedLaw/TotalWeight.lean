@@ -12,7 +12,6 @@ public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.Analysis.Analytic.ENNRealSeries
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
-import TauCeti.Probability.ProductMeasure
 
 /-!
 # Tilted laws at the fixed points of the generating function
@@ -61,11 +60,9 @@ variable {w : ℕ → ℝ≥0∞} {z : ℝ≥0∞}
 /-- When `∑ w_k z^k` is `0` or `∞`, the tilted law of `w` at `z` is the zero measure, and so is the
 law of its BGW tree. -/
 theorem bgwLaw_tiltedLaw_eq_zero (h : ∑' k, w k * z ^ k = 0 ∨ ∑' k, w k * z ^ k = ∞) :
-    bgwLaw (tiltedLaw w z) = 0 := by
-  have h' : ¬IsProbabilityMeasure (tiltedLaw w z) := by
+    bgwLaw (tiltedLaw w z) = 0 :=
+  bgwLaw_of_not_isProbabilityMeasure <| by
     rwa [isProbabilityMeasure_tiltedLaw_iff, ← not_or, not_not]
-  rw [bgwLaw_def, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
-    fun hν ↦ h' (hν []), Measure.map_zero]
 
 /-- Let `z` be a fixed point of `z ↦ ∑ w_k z^k`. The BGW tree whose offspring law is the tilted law
 of `w` at `z` is the finite tree `t` with probability `w(t) / z` (Janson–Stefánsson, (A.10)). When
