@@ -34,7 +34,7 @@ limit is replaced here by the assumed pointwise agreement with the prescribed li
 
 * `TauCeti.tendsto_laurentSeries_iff_coeff` characterizes convergence by a common lower support
   bound and eventual equality of every coefficient.
-* `TauCeti.hasSum_laurentSeries_coe_monomial`: a power series is the sum of its monomials.
+* `PowerSeries.hasSum_coe_monomial`: a power series is the sum of its monomials.
 * `TauCeti.tendsto_laurentSeries_iff_orderTop_sub` gives the equivalent order formulation.
 * `TauCeti.LaurentSeries.continuous_mapRingHom`: applying a field embedding to the coefficients
   is continuous.
@@ -92,7 +92,7 @@ theorem tendsto_laurentSeries_iff_coeff {ι : Type*} {l : Filter ι}
     simp
 
 /-- A power series is the sum of its monomials for the valuation topology on Laurent series. -/
-theorem hasSum_laurentSeries_coe_monomial (g : K⟦X⟧) :
+theorem _root_.PowerSeries.hasSum_coe_monomial (g : K⟦X⟧) :
     HasSum (fun n ↦ ((PowerSeries.monomial n (PowerSeries.coeff n g) : K⟦X⟧) : K⸨X⸩))
       (g : K⸨X⸩) := by
   refine (tendsto_laurentSeries_iff_coeff _ _).mpr ⟨⟨0, .of_forall fun s z hz ↦ ?_⟩, fun z ↦ ?_⟩

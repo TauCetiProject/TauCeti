@@ -52,7 +52,10 @@ variable (K : Type*) [Field K]
 noncomputable def xAdicRankOne : (Valued.v : Valuation K⸨X⸩ ℤᵐ⁰).RankOne :=
   Valuation.IsRankOneDiscrete.rankOne _ (e := 2) one_lt_two
 
-/-- The `X`-adic normed-field structure on `K⸨X⸩`, with `‖f‖ = 2 ^ (-ord f)`. -/
+/-- The `X`-adic normed-field structure on `K⸨X⸩`, with `‖f‖ = 2 ^ (-ord f)`. Its uniform structure
+is by definition that of the `X`-adic valuation on `K⸨X⸩`. The definition is exposed so that
+convergence statements for the valuation topology, such as `PowerSeries.hasSum_coe_monomial`, apply
+to this norm as they stand. -/
 @[expose, implicit_reducible]
 noncomputable def xAdicNormedField : NormedField K⸨X⸩ :=
   letI := xAdicRankOne K
@@ -145,7 +148,7 @@ theorem xAdicNormedField_evalIntSeries_coe_X :
   rw [evalIntSeries_apply, RingHom.comp_apply]
   have h : HasSum (fun n : ℕ ↦ ((coeff n f : ℤ) : K⸨X⸩) * ((X : K⟦X⟧) : K⸨X⸩) ^ n)
       (HahnSeries.ofPowerSeries ℤ K (PowerSeries.map (Int.castRingHom K) f)) := by
-    convert hasSum_laurentSeries_coe_monomial (PowerSeries.map (Int.castRingHom K) f) using 1
+    convert (PowerSeries.map (Int.castRingHom K) f).hasSum_coe_monomial using 1
     funext n
     simp [monomial_eq_C_mul_X_pow]
   exact h.tsum_eq

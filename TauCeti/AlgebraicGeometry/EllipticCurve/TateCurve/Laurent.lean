@@ -167,7 +167,7 @@ private theorem eq_ofPowerSeries_of_hasSum {c : Kˣ} {F : (Polynomial ℤ)⟦X�
         (PowerSeries.map (Polynomial.aeval (c : K)).toRingHom F)) := by
   let _ := xAdicNormedField K
   refine hF.unique ?_
-  convert hasSum_laurentSeries_coe_monomial
+  convert PowerSeries.hasSum_coe_monomial
     (PowerSeries.rescale ((c : K)⁻¹) (PowerSeries.map (Polynomial.aeval (c : K)).toRingHom F))
     using 1
   funext N
