@@ -93,9 +93,8 @@ theorem fredholmPfaffian_zero_measure {𝕜 : Type*} [RCLike 𝕜]
     (K : E → E → Matrix (Fin 2) (Fin 2) 𝕜) : fredholmPfaffian K (0 : Measure E) = 1 := by
   rw [fredholmPfaffian_eq_sum_range (n := 0) fun k hk ↦ ?_]
   · simp [measureReal_def, Measure.pi_empty_univ]
-  · have : (Measure.pi fun _ : Fin k ↦ (0 : Measure E)) = 0 := by
-      rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
-      simp [hk.ne']
+  · have : (Measure.pi fun _ : Fin k ↦ (0 : Measure E)) = 0 :=
+      Measure.pi_eq_zero_of_eq_zero (k := ⟨0, hk⟩) rfl
     simp [this]
 
 namespace IsPfaffianProjectionKernel

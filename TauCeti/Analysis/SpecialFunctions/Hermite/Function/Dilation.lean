@@ -73,6 +73,7 @@ theorem integrable_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
   · exact ((integrable_hermiteFunction k).comp_mul_left' hc).const_mul _
 
 /-- The dilated Hermite function `φₖ` has the parity of `k`: `φₖ(-x) = (-1)ᵏ φₖ(x)`. -/
+@[simp]
 theorem dilatedHermiteFunction_neg (c : ℝ) (k : ℕ) (x : ℝ) :
     dilatedHermiteFunction c k (-x) = (-1) ^ k * dilatedHermiteFunction c k x := by
   rw [dilatedHermiteFunction_def, dilatedHermiteFunction_def, mul_neg, hermiteFunction_neg]

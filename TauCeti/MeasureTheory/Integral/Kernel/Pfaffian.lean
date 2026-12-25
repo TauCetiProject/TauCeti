@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Kernel
 import Mathlib.Logic.Equiv.Fin.Rotate
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Constructions.Pi.Append
 
