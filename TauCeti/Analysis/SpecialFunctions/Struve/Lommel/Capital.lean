@@ -205,6 +205,19 @@ theorem lommelCapitalS_neg (μ ν z : ℂ) : lommelCapitalS μ (-ν) z = lommelC
     exact hn.symm
   · rfl
 
+/-- If `1/Γ(a) = x_A q_A`, `1/Γ(b) = x_B q_B` and the numerator is `x_A x_B D` with `x_A ≠ 0` and
+`x_B ≠ 0`, then the factors cancel in the formula: `S_{μ,ν}(z) = 2^{μ−1} (q_A q_B)⁻¹ D`. -/
+private theorem lommelCapitalSFormula_eq_of_inv_Gamma {μ ν z xA xB qA qB D : ℂ}
+    (hA : (Gamma ((μ - ν + 1) / 2))⁻¹ = xA * qA) (hB : (Gamma ((μ + ν + 1) / 2))⁻¹ = xB * qB)
+    (hN : lommelNumerator ((μ - ν + 1) / 2) ((μ + ν + 1) / 2) z = xA * xB * D)
+    (hxA : xA ≠ 0) (hxB : xB ≠ 0) :
+    lommelCapitalSFormula μ ν z = 2 ^ (μ - 1) * (qA * qB)⁻¹ * D := by
+  have hGA : Gamma ((μ - ν + 1) / 2) = (xA * qA)⁻¹ := by rw [← hA, inv_inv]
+  have hGB : Gamma ((μ + ν + 1) / 2) = (xB * qB)⁻¹ := by rw [← hB, inv_inv]
+  rw [lommelCapitalSFormula_eq, hGA, hGB, hN]
+  calc _ = 2 ^ (μ - 1) * (qA * qB)⁻¹ * D * ((xA⁻¹ * xA) * (xB⁻¹ * xB)) := by ring
+    _ = _ := by rw [inv_mul_cancel₀ hxA, inv_mul_cancel₀ hxB, mul_one, mul_one]
+
 /-! ### The order of the poles of `Γ(a) Γ(b)` -/
 
 open scoped Classical in
@@ -385,14 +398,12 @@ private theorem exists_lommelCapitalSFormula_eq_mul (ν μ₀ : ℂ) :
       have hnB : ¬∃ n : ℕ, (μ₀ + (1 + ν)) / 2 = -n :=
         fun ⟨n, hn⟩ => h₂ n (by linear_combination 2 * hn)
       simp [mA, mB, hnA, hnB]
-  have hGA : Gamma ((μ - ν + 1) / 2) = ((μ - μ₀) ^ mA * qA μ)⁻¹ := by
-    rw [← ha, inv_inv, show (μ + (1 - ν)) / 2 = (μ - ν + 1) / 2 by ring]
-  have hGB : Gamma ((μ + ν + 1) / 2) = ((μ - μ₀) ^ mB * qB μ)⁻¹ := by
-    rw [← hb, inv_inv, show (μ + (1 + ν)) / 2 = (μ + ν + 1) / 2 by ring]
-  rw [lommelCapitalSFormula_eq, hGA, hGB, hND μ z hz, pow_add]
-  calc _ = 2 ^ (μ - 1) * (qA μ * qB μ)⁻¹ * D (μ, z) *
-        (((μ - μ₀) ^ mA * (μ - μ₀) ^ mB)⁻¹ * ((μ - μ₀) ^ mA * (μ - μ₀) ^ mB)) := by ring
-    _ = _ := by rw [inv_mul_cancel₀ hx, mul_one]
+  have hGA : (Gamma ((μ - ν + 1) / 2))⁻¹ = (μ - μ₀) ^ mA * qA μ := by
+    rw [← ha, show (μ + (1 - ν)) / 2 = (μ - ν + 1) / 2 by ring]
+  have hGB : (Gamma ((μ + ν + 1) / 2))⁻¹ = (μ - μ₀) ^ mB * qB μ := by
+    rw [← hb, show (μ + (1 + ν)) / 2 = (μ + ν + 1) / 2 by ring]
+  exact lommelCapitalSFormula_eq_of_inv_Gamma hGA hGB (by rw [hND μ z hz, pow_add])
+    (left_ne_zero_of_mul hx) (right_ne_zero_of_mul hx)
 
 /-! ### Holomorphy -/
 
@@ -521,17 +532,7 @@ private theorem exists_analyticAt_eq_lommelCapitalSFormula {z : ℂ} (hz : z ≠
     fun n (h : (p.1 - p.2 + 1) / 2 = -n) => h₁ n (by linear_combination 2 * h)))
   have hxB := left_ne_zero_of_mul (hb ▸ inv_ne_zero (Gamma_ne_zero
     fun n (h : (p.1 + p.2 + 1) / 2 = -n) => h₂ n (by linear_combination 2 * h)))
-  have hGA : Gamma (α p) = ((α p - α p₀) ^ (if ∃ n : ℕ, α p₀ = -n then 1 else 0) * qA (α p))⁻¹ :=
-    by rw [← ha, inv_inv]
-  have hGB : Gamma (β p) = ((β p - β p₀) ^ (if ∃ n : ℕ, β p₀ = -n then 1 else 0) * qB (β p))⁻¹ :=
-    by rw [← hb, inv_inv]
-  rw [lommelCapitalSFormula_eq, show (p.1 - p.2 + 1) / 2 = α p from rfl,
-    show (p.1 + p.2 + 1) / 2 = β p from rfl, hGA, hGB, hND]
-  set xA := (α p - α p₀) ^ (if ∃ n : ℕ, α p₀ = -n then 1 else 0)
-  set xB := (β p - β p₀) ^ (if ∃ n : ℕ, β p₀ = -n then 1 else 0)
-  calc _ = 2 ^ (p.1 - 1) * (qA (α p) * qB (β p))⁻¹ * D (α p, β p) * ((xA⁻¹ * xA) * (xB⁻¹ * xB)) :=
-        by ring
-    _ = _ := by rw [inv_mul_cancel₀ hxA, inv_mul_cancel₀ hxB, mul_one, mul_one]
+  exact lommelCapitalSFormula_eq_of_inv_Gamma ha hb (hND _ _) hxA hxB
 
 /-- For `z ≠ 0`, the Lommel function `S_{μ,ν}(z)` is jointly analytic in `(μ, ν)` on all of
 `ℂ × ℂ`: the singularities of the formula DLMF 11.9.5 at the exceptional parameters are removable
