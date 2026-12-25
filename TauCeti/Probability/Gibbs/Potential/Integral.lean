@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Potential.Specification
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Integrals against Gibbs distributions and kernels
@@ -52,12 +53,8 @@ theorem integral_gibbsDistribution (Λ : Finset I) (ω : I → S) (f : (I → S)
     ∫ x, f x ∂Φ.gibbsDistribution Λ ω =
       ∑ x ∈ (Λ.finite_setOf_forall_notMem_eq ω).toFinset,
         (Real.exp (-Φ.hamiltonian Λ x) / Φ.partitionFunction Λ ω) • f x := by
-  have hZ := Φ.partitionFunction_pos Λ ω
-  rw [gibbsDistribution_eq_sum, integral_finsetSum_measure fun x _ ↦
-    (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top]
-  refine sum_congr rfl fun x _ ↦ ?_
-  rw [integral_smul_measure, integral_dirac,
-    ENNReal.toReal_ofReal (div_nonneg (Real.exp_pos _).le hZ.le)]
+  rw [gibbsDistribution_def, integral_finiteBoltzmannMeasure _ fun _ _ ↦ (Real.exp_pos _).le,
+    partitionFunction_def]
 
 /-- **Integrals against the Gibbs distribution as sums over the spins in `Λ`.** The integral of
 `f` under `γ_Λ(· | ω)` is the sum over `ζ : Λ → S` of `f (ζ ω_{Λᶜ})` with the Boltzmann weight
