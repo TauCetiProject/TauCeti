@@ -366,14 +366,8 @@ private lemma exists_koenigs_coordinate_of_norm_lt_one (hg : AnalyticAt ℂ g 0)
     exists_ball_of_norm_deriv_lt_one hg hg0 h0 h1
   obtain ⟨φ, hT⟩ := exists_tendstoUniformlyOn_iterate_div_pow h0 hc0 hc2 hC hmaps hquad hiter
   have h0r : (0 : ℂ) ∈ ball (0 : ℂ) r := mem_ball_self hr
-  have hdF : ∀ n, DifferentiableOn ℂ (fun z => g^[n] z / a ^ n) (ball (0 : ℂ) r) := by
-    intro n z hz
-    refine (DifferentiableAt.div_const ?_ _).differentiableWithinAt
-    induction n generalizing z with
-    | zero => exact differentiableAt_id
-    | succ n ih =>
-      rw [Function.iterate_succ']
-      exact (hgd _ (hmaps.iterate n hz)).comp z (ih z hz)
+  have hdF : ∀ n, DifferentiableOn ℂ (fun z => g^[n] z / a ^ n) (ball (0 : ℂ) r) := fun n =>
+    (DifferentiableOn.iterate (fun z hz => (hgd z hz).differentiableWithinAt) hmaps n).div_const _
   have hloc := hT.tendstoLocallyUniformlyOn
   have hderiv : ∀ n : ℕ, deriv (fun z => g^[n] z / a ^ n) 0 = 1 := by
     intro n
