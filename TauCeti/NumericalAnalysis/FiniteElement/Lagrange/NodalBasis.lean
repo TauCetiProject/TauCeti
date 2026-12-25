@@ -10,10 +10,10 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.BoundaryValues
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.NumericalAnalysis.FiniteElement.CellwiseNorm
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
+import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
 
 /-!
 # The nodal basis of the zero-boundary Lagrange space and its `L²` stability
@@ -152,10 +152,14 @@ theorem exists_norm_value_sq_le_sum_globalNodes (σ : ℝ) (hk : 0 < k) :
   obtain ⟨C, hC, hcell⟩ := exists_norm_value_restrictL_sq_le (d := d) σ hk
   refine ⟨C * ⌊(1 + 2 * σ) ^ d⌋₊, by positivity, fun M hM u v hv huv ↦ ?_⟩
   set s := (M.finite_globalNodes k).toFinset
+  have hsum : ‖W1p.value u‖ ^ 2 =
+      ∑ i, ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ ^ 2 := by
+    simpa using M.norm_rpow_eq_sum_of_ae_eq two_ne_zero ENNReal.ofNat_ne_top (W1p.value u) _
+      fun i ↦ W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) u
   -- Each node lies in boundedly many cells.
   calc ‖W1p.value u‖ ^ 2
       ≤ ∑ i, C * M.meshSize ^ d * ∑ a ∈ s with a ∈ (M.cell i).closedInterior, v a ^ 2 := by
-        rw [M.norm_value_sq_eq_sum_cells]
+        rw [hsum]
         exact Finset.sum_le_sum fun i _ ↦ hcell M hM u v hv huv i
     _ = C * M.meshSize ^ d *
           ∑ a ∈ s, ({i | a ∈ (M.cell i).closedInterior} : Set _).ncard * v a ^ 2 := by
@@ -230,6 +234,10 @@ theorem exists_sum_globalNodes_sq_le_norm_value_sq (σ τ : ℝ) (hk : 0 < k) :
   refine ⟨C, hC, fun M hM hτ u v hv huv ↦ ?_⟩
   set s := (M.finite_globalNodes k).toFinset
   have hh := M.meshSize_nonneg
+  have hsum : ‖W1p.value u‖ ^ 2 =
+      ∑ i, ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ ^ 2 := by
+    simpa using M.norm_rpow_eq_sum_of_ae_eq two_ne_zero ENNReal.ofNat_ne_top (W1p.value u) _
+      fun i ↦ W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) u
   -- Each node lies in at least one cell.
   calc M.meshSize ^ d * ∑ a ∈ s, v a ^ 2
       ≤ M.meshSize ^ d * ∑ a ∈ s, ∑ i with a ∈ (M.cell i).closedInterior, v a ^ 2 := by
@@ -243,7 +251,7 @@ theorem exists_sum_globalNodes_sq_le_norm_value_sq (σ τ : ℝ) (hk : 0 < k) :
         simp only [Finset.sum_filter]
         rw [Finset.sum_comm]
     _ ≤ _ := by
-        rw [M.norm_value_sq_eq_sum_cells, Finset.mul_sum]
+        rw [hsum, Finset.mul_sum]
         exact Finset.sum_le_sum fun i _ ↦ hcell M hM hτ u v hv huv i
 
 end NormEquivalence

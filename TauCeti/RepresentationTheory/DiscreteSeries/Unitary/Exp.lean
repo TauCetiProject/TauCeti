@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
-public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
+public import TauCeti.Analysis.Matrix.Exponential.Unitary.GroupOf
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Polar

@@ -7,15 +7,15 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
 # Global norms on a simplicial mesh from the open cells
 
 The open cells of a simplicial mesh cover its region up to a null set and do not overlap. Hence
-estimates on the cells give estimates on the open mesh domain, with no loss in the constant.
+estimates on the cells give estimates on the open mesh domain, with no loss in the constant. For
+finite `p`, the `p`-th powers of the norms add up over the cells; see
+`TauCeti.SimplicialMesh.norm_rpow_eq_sum_of_ae_eq`.
 
 ## Main results
 
@@ -23,8 +23,6 @@ estimates on the cells give estimates on the open mesh domain, with no loss in t
   every open cell holds on the mesh domain, for every exponent `p`.
 * `TauCeti.SimplicialMesh.norm_gradient_le_mul_seminorm_of_forall_cell`: the case of the gradient of
   a `W^{1,p}` function and a seminorm of a `W^{k,p}` function.
-* `TauCeti.SimplicialMesh.norm_value_sq_eq_sum_cells`: the squared `L²` norm of a Sobolev function
-  is the sum of the squared `L²` norms on the open cells.
 -/
 
 public section
@@ -110,17 +108,5 @@ theorem norm_gradient_le_mul_seminorm_of_forall_cell [Fact (1 ≤ p)] {c : ℝ} 
     simp only [Wkp.seminorm_succ_apply] at h ⊢
     exact M.norm_le_mul_of_forall_cell hu
       (fun i ↦ Wkp.iteratedGradient_toOrderL_restrictL_ae (M.cellOpen_le_domainOpens i) hj w) h
-
-/-- On a mesh of positive dimension, the squared `L²` norm of a Sobolev function is the sum of the
-squared `L²` norms of its restrictions to the open cells. -/
-theorem norm_value_sq_eq_sum_cells (u : W1p volume M.domainOpens 2) :
-    ‖W1p.value u‖ ^ 2 =
-      ∑ i, ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ ^ 2 := by
-  have hint := (Lp.memLp (W1p.value u)).integrable_sq
-  rw [← W1p.integral_value_sq_eq_norm_value_sq]
-  simp only [M.restrict_domainOpens_eq_sum_cellOpen] at hint ⊢
-  rw [integral_sum_measure hint, tsum_fintype]
-  exact Finset.sum_congr rfl fun i _ ↦
-    (L2.norm_sq_eq_integral_sq_of_ae_eq (W1p.value_restrictL_ae _ u)).symm
 
 end TauCeti.SimplicialMesh
