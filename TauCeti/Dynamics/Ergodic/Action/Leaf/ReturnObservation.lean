@@ -31,7 +31,8 @@ variable {X V ι : Type*} [MeasurableSpace X] [Group V] [TopologicalSpace V]
   {a : ℝ} {B : Set X} {q : ℕ} [Finite ι] {f : ι → X → ℝ}
 
 /-- There is a measurable label `p` of finite partition entropy. It determines membership
-in `B` and the coordinates to within `q⁻ᵈ` at return depth `d`. The future labels are
+in `B` and, for points of `B`, the coordinates to within `q⁻ᵈ` at return depth `d`.
+The future labels are
 locally constant along almost every leaf. -/
 theorem exists_return_observation [IsProbabilityMeasure μ]
     (hq : 1 < q) (ha : 0 < a) (ha1 : a < 1) (hB : MeasurableSet B)

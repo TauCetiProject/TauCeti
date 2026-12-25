@@ -81,9 +81,6 @@ theorem haarChar_def : A.haarChar = mulEquivHaarChar A.D := (rfl)
   rw [haarChar_def]
   exact ENNReal.coe_ne_top
 
-theorem one_le_haarChar : 1 ≤ A.haarChar :=
-  TauCeti.one_le_mulEquivHaarChar_of_tendsto_iterate_symm (D := A.D) A.contracting
-
 omit [m.Regular] in
 include A in
 /-- A Haar measure on a group with a contracting automorphism is right invariant. -/

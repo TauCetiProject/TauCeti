@@ -47,10 +47,10 @@ theorem exists_stable_bump (C : SplitCoordinates F.D E ι) (ha : 0 < a) (ha1 : a
   · have hxy : x ∈ L.domain ∧ w • x ∈ L.domain := by
       rcases hpos with hx | hy
       · refine ⟨C.bump_pos_subset L _ hx, ?_⟩
-        simpa only [F.action, hw] using (hstay _ (hv j).1 _ hx).1
+        simpa only [F.ι_smul, hw] using (hstay _ (hv j).1 _ hx).1
       · refine ⟨?_, C.bump_pos_subset L _ hy⟩
         have he := (hstay _ (hv j).1 _ hy).2
-        rwa [← F.action w x, inv_smul_smul] at he
+        rwa [← F.ι_smul w x, inv_smul_smul] at he
     refine (C.bump_sub_le L hr hxy.1 hxy.2).trans_lt ?_
     rw [div_lt_iff₀ hr, mul_comm _ r, ← mul_assoc]
     exact (hv j).2 x hxy.1 hxy.2

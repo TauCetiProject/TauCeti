@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.GeneratorRate
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Restriction
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.ConditionalLabel
 
 /-!
 # Removing exceptional points from future atoms
@@ -52,7 +53,7 @@ theorem ExpandingAction.exists_subordinate_of_restricted_future (hb : Measurable
   refine ⟨η, A.increasing_inter_orbit ?_ he, ?_⟩
   · exact Filter.Eventually.of_forall fun x ↦
       (preimage_futureLabel_comp_symm_singleton A.T.symm b x).trans_subset inter_subset_right
-  rw [A.measureEntropy_eq_partitionEntropyRate_of_support hb hfin hu ho,
+  rw [A.measureEntropy_eq_partitionEntropyRate_of_mem_orbit hb hfin hu ho,
     partitionEntropyRate_eq_conditionalLabelEntropy_futureLabel_comp_symm
       A.T.symm A.preserving_symm hb hfin]
   exact (A.conditionalLabelEntropy_eq_inter_orbit ha he hu ho).symm

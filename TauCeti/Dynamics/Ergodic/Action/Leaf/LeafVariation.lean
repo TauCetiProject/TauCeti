@@ -40,7 +40,7 @@ theorem eventually_mem_and_norm_coord_lift_smul_sub_lt (ha : 0 < a) (ha1 : a < 1
         ‖C.coord (L.lift (A.D.symm^[n] v • x)) - C.coord (L.lift x)‖ < ε * a ^ n := by
   obtain ⟨δ, hδ, hball⟩ := C.exists_coord_ball (inter_mem hU L.U_mem_nhds)
   obtain ⟨M, hM, hmul⟩ := C.exists_norm_coord_mul_sub_le L.isCompact_K
-  have ht := (C.continuous_coord.comp F.closed.continuous).norm.tendsto 1
+  have ht := (C.continuous_coord.comp F.isClosedEmbedding_ι.continuous).norm.tendsto 1
   have hsmall : ∀ᶠ v : V in 𝓝 1, ‖C.coord (F.ι v)‖ < min δ (ε / M) :=
     ht.eventually_lt_const (by simpa using lt_min hδ (div_pos hε hM))
   filter_upwards [hsmall] with v hv
@@ -54,7 +54,7 @@ theorem eventually_mem_and_norm_coord_lift_smul_sub_lt (ha : 0 < a) (ha1 : a < 1
   refine ⟨hmem.1, ?_⟩
   intro x hx hy
   have he : L.lift (A.D.symm^[n] v • x) = F.ι (A.D.symm^[n] v) * L.lift x :=
-    ((eq_div_iff_mul_eq').mp (L.eq_div_lift hx hy hmem.2 (F.action _ _))).symm
+    ((eq_div_iff_mul_eq').mp (L.eq_div_lift hx hy hmem.2 (F.ι_smul _ _))).symm
   rw [he]
   have hb := hmul _ (L.lift_spec hx).1 (F.ι (A.D.symm^[n] v)) 1
   rw [one_mul, C.coord_one, sub_zero] at hb

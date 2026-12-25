@@ -62,11 +62,9 @@ theorem hasNormalizedLeafConditionals_of_leafAverage_eq
   let κ := (factorDisintegration η.label μ).comap η.label η.measurable_label
   let ρ := Measure.leafKernel m η.measurable_label
   have hκ : κ.Invariant μ := η.measurable_label.invariant_factorDisintegration_comap μ
-  have hrow : ⇑ρ = normalizedLeaf m η.label :=
-    funext (Measure.leafKernel_apply m η.measurable_label)
-  have hρ : ρ.Invariant μ := by rwa [Kernel.Invariant, hrow, ← Measure.leafAverage_def]
+  have hρ : ρ.Invariant μ := by rwa [Kernel.Invariant, Measure.bind_leafKernel]
   rw [hasNormalizedLeafConditionals_iff]
-  simp_rw [conditionalMeasure_def, ← hrow]
+  simp_rw [conditionalMeasure_def, ← Measure.coe_leafKernel m η.measurable_label]
   apply Kernel.Invariant.ae_eq hκ hρ
   · simp only [ρ, Measure.leafKernel_apply]
     refine Filter.Eventually.of_forall fun x ↦ ?_

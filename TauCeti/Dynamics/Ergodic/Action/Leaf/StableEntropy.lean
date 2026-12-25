@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Bump
-public import TauCeti.Dynamics.Ergodic.Action.Leaf.TotalEntropy
+import TauCeti.Dynamics.Ergodic.Action.Leaf.Equality
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Coordinates
 import TauCeti.Topology.Algebra.Group.SplitCoordinates.LocalBox
 import TauCeti.Topology.Algebra.GroupAction.Stabilizer
@@ -16,7 +16,8 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 /-!
 # Entropy on a split contracting group
 
-Suppose the contracting transformation is ergodic and no split scale is `-1`.
+Suppose the action is transitive with discrete stabilizers, the contracting
+transformation is ergodic and no split scale is `-1`.
 The full contracting group has an increasing subordinate partition
 whose conditional entropy is the total entropy. The construction uses
 a compact box, an integrable mesh based on returns, and recurrence of
@@ -69,7 +70,8 @@ theorem FullStableAction.contracting_subordinate_entropy (hT : Ergodic A.T.symm 
 
 omit [T2Space G] in
 include C hscale in
-/-- Suppose the contracting transformation is ergodic and no split scale is `-1`.
+/-- Suppose the action is transitive with discrete stabilizers, the contracting
+transformation is ergodic and no split scale is `-1`.
 The log Haar factor of the full stable group bounds the total entropy.
 Equality is equivalent to invariance under this group. -/
 theorem FullStableAction.measureEntropy_le_log_haarChar_and_eq_iff [T2Space V]
@@ -79,7 +81,7 @@ theorem FullStableAction.measureEntropy_le_log_haarChar_and_eq_iff [T2Space V]
       SMulInvariantMeasure V X μ) := by
   obtain ⟨η, hinc, he⟩ := F.contracting_subordinate_entropy C hscale hT
   have (x : X) := discreteTopology_stabilizer_of_continuous_injective
-    F.closed.continuous F.closed.injective F.action x
+    F.isClosedEmbedding_ι.continuous F.isClosedEmbedding_ι.injective F.ι_smul x
   have hf := A.ae_smul_left_injective (Filter.Eventually.of_forall fun x ↦ inferInstance)
   obtain ⟨hle, -, hiff⟩ := leaf_entropy_bound_and_equality A Measure.haar η hf hinc
   rw [← he]

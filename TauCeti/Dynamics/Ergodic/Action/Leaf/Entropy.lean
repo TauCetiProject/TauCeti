@@ -48,7 +48,8 @@ variable [TopologicalSpace X] [SecondCountableTopology X] [BorelSpace X]
   [IsTopologicalGroup V] [T2Space V] [LocallyCompactSpace V] [SecondCountableTopology V]
   [BorelSpace V] [ContinuousSMul V X] [m.IsHaarMeasure]
 
-/-- The conditional entropy is bounded by the logarithm of the Haar modulus.
+/-- Suppose the leaf action is almost everywhere free and the partition is increasing.
+The conditional entropy is bounded by the logarithm of the Haar modulus.
 Equality holds if and only if `SameFineLaw A m η` holds. The conditional measure and
 the normalized Haar leaf measure then give the same distribution of the finer label
 `η.label ∘ A.T` on almost every atom. -/

@@ -36,21 +36,21 @@ variable {X G Y : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X
 
 include hfree
 
-/-- Equality of the fine-label laws makes the average Haar law equal to
+/-- Suppose the leaf action is almost everywhere free and the partition is increasing.
+Equality of the fine-label laws makes the average Haar law equal to
 the original measure. -/
 theorem leafAverage_eq_of_sameFineLaw (hinc : η.Increasing A.T) (he : SameFineLaw A m η) :
     Measure.leafAverage μ m η.label = μ := by
   let κ := Measure.leafKernel m η.measurable_label
-  have hrow : ⇑κ = normalizedLeaf m η.label :=
-    funext (Measure.leafKernel_apply m η.measurable_label)
   have hκ : ∀ᵐ x ∂μ, IsProbabilityMeasure (κ x) := by
-    rw [hrow]
+    rw [Measure.coe_leafKernel]
     exact η.ae_isProbabilityMeasure_normalizedLeaf m hfree
   have hfst : MeasurePreserving Prod.fst (μ ⊗ₘ κ) μ :=
     ⟨measurable_fst, Measure.fst_compProd_of_ae_apply_univ μ κ
       (hκ.mono fun _ hx ↦ isProbabilityMeasure_iff.mp hx)⟩
   have hsnd : MeasurePreserving Prod.snd (μ ⊗ₘ κ) (Measure.leafAverage μ m η.label) :=
-    ⟨measurable_snd, (Measure.snd_compProd μ κ).trans (by rw [hrow, Measure.leafAverage_def])⟩
+    ⟨measurable_snd, (Measure.snd_compProd μ κ).trans
+      (Measure.bind_leafKernel m η.measurable_label μ)⟩
   have hmem : ∀ᵐ p ∂(μ ⊗ₘ κ), η.label p.2 = η.label p.1 := by
     apply (Measure.ae_compProd_iff
       (measurableSet_eq_fun (η.measurable_label.comp measurable_snd)

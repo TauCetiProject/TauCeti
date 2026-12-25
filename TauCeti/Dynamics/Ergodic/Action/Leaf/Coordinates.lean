@@ -56,11 +56,7 @@ theorem FullStableAction.exists_subordinate_of_coordinates (hT : Ergodic A.T.sym
       conditionalLabelEntropy μ (η.label ∘ A.T) η.label = TauCeti.measureEntropy μ A.T.symm := by
   obtain ⟨B, hB, hp, hBsub, hstay⟩ := exists_stable_return_box A ha ha1 hum hu hureg hpos
   have hBL := hBsub.trans hsub
-  have hregB (i : ι) : StableCoordinateOn A a B (f i) := by
-    rw [stableCoordinateOn_iff]
-    intro ε hε
-    filter_upwards [(stableCoordinateOn_iff _ _ _ _).mp (hreg i) ε hε] with v hv
-    exact fun j x hx hy ↦ hv j x (hBL hx) (hBL hy)
+  have hregB (i : ι) : StableCoordinateOn A a B (f i) := (hreg i).mono hBL
   obtain ⟨p, hpm, hfin, hclose, hleaf⟩ := exists_return_observation A hq ha ha1
     hB hstay hm hf hregB
   obtain ⟨e, he⟩ := Countable.exists_injective_nat (MeshLabel q ι)

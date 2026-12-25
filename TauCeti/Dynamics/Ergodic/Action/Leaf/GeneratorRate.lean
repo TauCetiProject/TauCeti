@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Generating
-public import TauCeti.Dynamics.Ergodic.MeasureEntropy.ConditionalLabel
+public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Future
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.TwoSidedGenerator
 
 /-!
@@ -36,7 +36,7 @@ variable [TopologicalSpace X] [T2Space X] [SecondCountableTopology X]
 /-- Suppose the countable label has finite entropy. If equal future labels force points
 of a conull set onto one contracting orbit, the entropy rate of the label equals the
 measure entropy of `A.T.symm`. -/
-theorem ExpandingAction.measureEntropy_eq_partitionEntropyRate_of_support (hb : Measurable b)
+theorem ExpandingAction.measureEntropy_eq_partitionEntropyRate_of_mem_orbit (hb : Measurable b)
     (hfin : TauCeti.countablePartitionEntropy μ b ≠ ∞) {u : Set X} (hu : ∀ᵐ x ∂μ, x ∈ u)
     (ho : ∀ x ∈ u, ∀ y ∈ u,
       futureLabel A.T.symm b y = futureLabel A.T.symm b x → y ∈ orbit V x) :

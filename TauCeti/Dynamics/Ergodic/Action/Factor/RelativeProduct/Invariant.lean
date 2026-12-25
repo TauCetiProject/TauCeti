@@ -29,21 +29,6 @@ variable {X Y : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
   [MeasurableSpace Y] [MeasurableEq Y] {μ : Measure X} [IsFiniteMeasure μ]
   {T : X ≃ᵐ X} {a : X → Y}
 
-/-- The relative self-joining first samples a point and then samples its conditional law. -/
-theorem relativeSelfJoining_eq_compProd (ha : Measurable a) :
-    relativeSelfJoining a μ = μ ⊗ₘ (factorDisintegration a μ).comap a ha := by
-  apply Measure.ext_prod
-  intro s t hs ht
-  let κ := factorDisintegration a μ
-  rw [relativeSelfJoining_def, relativeIndependentJoining_def,
-    Measure.bind_apply (hs.prod ht) (κ ×ₖ κ).aemeasurable,
-    lintegral_map ((κ ×ₖ κ).measurable_coe (hs.prod ht)) ha,
-    compProd_apply_prod_eq_lintegral_of_bind_eq (ha.invariant_factorDisintegration_comap μ).def
-      (ha.ae_ae_factorDisintegration_comap_eq μ) hs ht]
-  apply lintegral_congr
-  intro x
-  rw [Kernel.prod_apply_prod, Kernel.comap_apply, mul_comm]
-
 /-- The relative product over an invariant partition is invariant. -/
 theorem _root_.MeasureTheory.MeasurePreserving.relativeSelfJoining_measurePreserving
     (hT : MeasurePreserving T μ μ) (ha : Measurable a)

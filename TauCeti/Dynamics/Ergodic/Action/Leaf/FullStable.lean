@@ -38,9 +38,9 @@ structure FullStableAction (A : ExpandingAction μ V) (G : Type*) [Group G]
   /-- The inclusion of the contracting subgroup. -/
   ι : V →* G
   /-- This is a closed subgroup. -/
-  closed : Topology.IsClosedEmbedding ι
+  isClosedEmbedding_ι : Topology.IsClosedEmbedding ι
   /-- The two actions agree. -/
-  action : ∀ (v : V) (x : X), ι v • x = v • x
+  ι_smul : ∀ (v : V) (x : X), ι v • x = v • x
   /-- The two automorphisms agree on the subgroup. -/
   map_ι : ∀ v, D (ι v) = ι (A.D.symm v)
   /-- Every contracting element belongs to the subgroup. -/
@@ -60,7 +60,7 @@ theorem iterate_ι (n : ℕ) (v : V) : F.D^[n] (F.ι v) = F.ι (A.D.symm^[n] v) 
 /-- Each element of the subgroup contracts in the ambient group. -/
 theorem contracting (v : V) : Tendsto (fun n ↦ F.D^[n] (F.ι v)) atTop (𝓝 1) := by
   simp_rw [F.iterate_ι]
-  have ht := (F.closed.continuous.tendsto 1).comp (A.contracting v)
+  have ht := (F.isClosedEmbedding_ι.continuous.tendsto 1).comp (A.contracting v)
   rw [map_one] at ht
   exact ht
 
@@ -84,8 +84,8 @@ theorem tracks_of_futureLabel_eq
 
 variable [TopologicalSpace X] {x y : X}
 
-/-- One return fixes a compact bound on the entire observable part of
-the leaf, including points outside the support. -/
+/-- If `x` returns to `B` in the sense of `ReturnsOn`, the elements that preserve the
+future label of `x` lie in a compact subset of `V`. -/
 theorem exists_isCompact_leafSet_subset [IsTopologicalGroup G]
     (hp : ∀ x y, p y = p x → x ∈ B → y ∈ B ∧
       ∀ j < returnDepth A.T.symm B x, F.D^[j] (L.lift y / L.lift x) ∈ L.U)
@@ -100,11 +100,11 @@ theorem exists_isCompact_leafSet_subset [IsTopologicalGroup G]
     have he : ⇑e = ⇑A.D.symm := rfl
     simpa only [Homeomorph.coe_pow, he] using (e ^ i).isClosedEmbedding
   refine ⟨A.D.symm^[k] ⁻¹' (F.ι ⁻¹' C),
-    (hi k).isCompact_preimage (F.closed.isCompact_preimage hC), ?_⟩
+    (hi k).isCompact_preimage (F.isClosedEmbedding_ι.isCompact_preimage hC), ?_⟩
   intro v hv
   have h := F.tracks_of_futureLabel_eq hp (x := x) (y := v • x) (mem_leafSet.mp hv) hk
   have he : F.ι (A.D.symm^[k] v) • A.T.symm^[k] x = A.T.symm^[k] (v • x) := by
-    rw [F.action, iterate_smul_of_equivariant A.equivariant_symm]
+    rw [F.ι_smul, iterate_smul_of_equivariant A.equivariant_symm]
   have hrat := h.eq_div_lift_of_tendsto hB hmem (hx.iterate k).often F.equivariant
     F.D.injective he (F.contracting _)
   have hyn : A.T.symm^[k] (v • x) ∈ B := h.mem_of_mem 0 hmem
@@ -130,7 +130,7 @@ theorem mem_orbit_of_futureLabel_eq
   refine ⟨w, A.T.symm.injective.iterate k ?_⟩
   -- Express membership in the orbit by the action before using equivariance.
   change A.T.symm^[k] (w • x) = A.T.symm^[k] y
-  rw [iterate_smul_of_equivariant A.equivariant_symm, hw, ← F.action, hv]
+  rw [iterate_smul_of_equivariant A.equivariant_symm, hw, ← F.ι_smul, hv]
   have hyk : A.T.symm^[k] y ∈ B := h.mem_of_mem 0 hmem
   exact L.div_lift_smul (hB hmem) (hB hyk)
 
@@ -142,8 +142,10 @@ variable [SecondCountableTopology X] [BorelSpace X] [StandardBorelSpace X] [None
   [IsProbabilityMeasure μ] [MeasurableSpace Z] [Nonempty Z]
   [Countable Z] [MeasurableSingletonClass Z]
 
-/-- A finite-entropy observation with the return estimates yields an
-increasing subordinate partition that computes the total entropy. -/
+/-- Suppose the contracting map is ergodic, the box `B` has positive measure and lies in
+the local domain, and the future atoms contain an identity neighborhood along almost every
+leaf. A finite-entropy observation with the return estimates then gives an increasing
+subordinate partition that computes the total entropy. -/
 theorem exists_subordinate_of_tracking (hT : Ergodic A'.T.symm μ)
     (hm : NullMeasurableSet B μ) (hpos : μ B ≠ 0) (hB : B ⊆ L.domain)
     (hconv : ∀ g : G, (∀ n : ℕ, F'.D^[n] g ∈ L.U) →

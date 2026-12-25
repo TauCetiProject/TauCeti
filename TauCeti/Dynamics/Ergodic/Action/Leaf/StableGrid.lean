@@ -41,6 +41,15 @@ theorem stableCoordinateOn_iff (a : ℝ) (s : Set X) (f : X → ℝ) :
         A.D.symm^[j] v • x ∈ s → |f (A.D.symm^[j] v • x) - f x| < ε * a ^ j := Iff.rfl
 
 variable {A} in
+/-- Stable variation on a set implies stable variation on every subset. -/
+theorem StableCoordinateOn.mono {a : ℝ} {s t : Set X} {g : X → ℝ}
+    (h : StableCoordinateOn A a s g) (hts : t ⊆ s) : StableCoordinateOn A a t g := by
+  rw [stableCoordinateOn_iff] at h ⊢
+  intro ε hε
+  filter_upwards [h ε hε] with v hv
+  exact fun j x hx hy ↦ hv j x (hts hx) (hts hy)
+
+variable {A} in
 /-- Restriction by the indicator of `B` preserves stable variation inside `B`. -/
 theorem StableCoordinateOn.indicator {a : ℝ} {B : Set X} {g : X → ℝ}
     (h : StableCoordinateOn A a B g) : StableCoordinateOn A a B (B.indicator g) := by
@@ -96,8 +105,9 @@ theorem exists_stable_floor_shift (hq : 1 < q) (ha : 0 < a) (ha1 : a < 1)
     (fun i ↦ hcx j (d (A.T.symm^[j] x)) ⟨i.val, by rw [← pow_add]; exact i.isLt⟩)
     ((hv j _ hy hz).trans_le (hmar j))
 
-/-- A function with values in `[0, 1]` and stable leaf variation selects a return box
-of positive measure with stable visits inside the set where the function is positive. -/
+/-- Suppose a `[0, 1]`-valued function has stable leaf variation and equals one on a set of
+positive measure. Then there is a return box of positive measure with stable visits inside
+the set where the function is positive. -/
 theorem exists_stable_return_box (ha : 0 < a) (ha1 : a < 1)
     (hm : Measurable f) (hf : ∀ x, f x ∈ Icc (0 : ℝ) 1)
     (hreg : StableCoordinateOn A a univ f) (hpos : μ {x | f x = 1} ≠ 0) :

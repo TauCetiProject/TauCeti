@@ -41,7 +41,7 @@ include hi ha hfree in
 /-- Suppose `μ` is invariant under `V`. If the larger group acts almost everywhere freely
 and has an increasing subordinate partition, then the measure entropy of `A.T.symm`
 is at least the logarithm of the Haar character of `A.D`. -/
-theorem log_haarChar_le_measureEntropy_of_embedding (hinc : η.Increasing A.T)
+theorem log_haarChar_le_measureEntropy_of_smulInvariantMeasure (hinc : η.Increasing A.T)
     (h : SMulInvariantMeasure V X μ) :
     ENNReal.ofReal (Real.log A.haarChar.toReal) ≤ TauCeti.measureEntropy μ A.T.symm := by
   obtain ⟨ξ, hξ, -, -, -, hiff, -⟩ :=

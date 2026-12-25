@@ -83,39 +83,24 @@ theorem _root_.MeasureTheory.MeasurePreserving.conditionalMeasure_equivariant
     (hT : MeasurePreserving T μ μ) (ha : Measurable a)
     (hi : ∀ x y, a (T y) = a (T x) ↔ a y = a x) :
     ∀ᵐ x ∂μ, (conditionalMeasure μ a x).map T = conditionalMeasure μ a (T x) := by
-  let κ := (factorDisintegration a μ).comap a ha
-  let ρ := (κ.comap T.symm T.symm.measurable).map T
-  have hκ : κ.Invariant μ := ha.invariant_factorDisintegration_comap μ
-  have hr (x : X) : ρ x = (κ (T.symm x)).map T := by
-    simp only [ρ, Kernel.map_apply _ T.measurable, Kernel.comap_apply]
-  have hρ : ρ.Invariant μ := by
-    have hinv := Kernel.Invariant.map_of_map_apply (κ := κ) (η := ρ) (μ := μ) T.measurable
-      (fun x ↦ by rw [hr, T.symm_apply_apply]) hκ
-    rw [hT.map_eq] at hinv
-    exact hinv
-  have hmem := ae_ae_conditionalMeasure_eq ha μ
-  simp only [conditionalMeasure_def] at hmem
-  have he : κ =ᵐ[μ] ρ := by
-    apply Kernel.Invariant.ae_eq hκ hρ
-    · filter_upwards [(MeasurePreserving.symm T hT).quasiMeasurePreserving.ae hmem] with x hx
-      rw [hr]
-      rw [T.measurableEmbedding.ae_map_iff]
-      filter_upwards [hx] with y hy
-      simp only [κ, Kernel.comap_apply]
-      apply congrArg (factorDisintegration a μ)
-      simpa only [T.apply_symm_apply] using (hi (T.symm x) y).mpr hy
-    · filter_upwards [hmem] with x hx
-      filter_upwards [hx] with y hy
-      rw [hr, hr]
-      apply congrArg (Measure.map T)
-      simp only [κ, Kernel.comap_apply]
-      apply congrArg (factorDisintegration a μ)
-      apply (hi _ _).mp
-      simpa only [T.apply_symm_apply] using hy
-    · exact ha.ae_ae_factorDisintegration_comap_eq μ
-  filter_upwards [hT.quasiMeasurePreserving.ae he] with x hx
-  rw [hr, T.symm_apply_apply] at hx
-  simpa only [conditionalMeasure_def, κ, Kernel.comap_apply] using hx.symm
+  have hb := ha.comp T.measurable
+  have hp : MeasurePreserving (a ∘ T) μ (μ.map a) := ⟨hb, by rw [← Measure.map_map ha
+    T.measurable, hT.map_eq]⟩
+  have he := factorDisintegration_map_ae_eq hp T.measurable ha rfl
+  simp only [hT.map_eq] at he
+  have hk := Kernel.Invariant.ae_eq (hb.invariant_factorDisintegration_comap μ)
+    (ha.invariant_factorDisintegration_comap μ)
+    (by
+      filter_upwards [ae_ae_conditionalMeasure_eq ha μ] with x hx
+      exact hx.mono fun y hy ↦ congrArg (factorDisintegration (a ∘ T) μ) ((hi x y).mpr hy))
+    (by
+      filter_upwards [ae_ae_conditionalMeasure_eq hb μ] with x hx
+      exact hx.mono fun y hy ↦ congrArg (factorDisintegration a μ) ((hi x y).mp hy))
+    (hb.ae_ae_factorDisintegration_comap_eq μ)
+  filter_upwards [hp.quasiMeasurePreserving.ae he, hk] with x hx hy
+  simp only [Kernel.comap_apply] at hy
+  simp only [Kernel.map_apply _ T.measurable, hy] at hx
+  exact hx.symm
 
 end
 

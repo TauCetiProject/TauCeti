@@ -54,6 +54,12 @@ noncomputable def leafKernel (ha : Measurable a) : Kernel X X :=
 @[simp] theorem leafKernel_apply (x : X) :
     leafKernel m ha x = normalizedLeaf m a x := (rfl)
 
+theorem coe_leafKernel : ⇑(leafKernel m ha) = normalizedLeaf m a :=
+  funext (leafKernel_apply m ha)
+
+theorem bind_leafKernel (μ : Measure X) : μ.bind (leafKernel m ha) = leafAverage μ m a := by
+  rw [coe_leafKernel, leafAverage_def]
+
 instance : IsFiniteKernel (leafKernel m ha) where
   exists_univ_le := by
     refine ⟨1, ENNReal.one_lt_top, fun x ↦ ?_⟩
