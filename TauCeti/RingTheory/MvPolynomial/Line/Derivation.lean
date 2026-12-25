@@ -20,6 +20,7 @@ polynomial flow at `t` is the Taylor shift `p ↦ p(X + t u)` along the line thr
 ## Main definitions
 
 * `MvPolynomial.lineDerivation u`: the derivative `∑ᵢ uᵢ ∂/∂Xᵢ` in the direction `u`.
+* `MvPolynomial.lineDerivationₗ`: the map `u ↦ ∂_u`, bundled as a linear map.
 
 ## Main results
 
@@ -66,13 +67,24 @@ theorem lineDerivation_apply [Fintype σ] (u : σ → R) (p : MvPolynomial σ R)
 theorem lineDerivation_zero : lineDerivation (0 : σ → R) = 0 :=
   derivation_ext fun i ↦ by simp
 
+/-- The directional derivative `u ↦ ∂_u`, bundled as a linear map in the direction `u`. -/
+noncomputable def lineDerivationₗ :
+    (σ → R) →ₗ[R] Derivation R (MvPolynomial σ R) (MvPolynomial σ R) :=
+  (mkDerivationEquiv R).toLinearMap ∘ₗ (Algebra.linearMap R (MvPolynomial σ R)).compLeft σ
+
+@[simp]
+theorem lineDerivationₗ_apply (u : σ → R) : lineDerivationₗ u = lineDerivation u :=
+  derivation_ext fun i ↦ by simp [lineDerivationₗ, mkDerivationEquiv]
+
+@[simp]
 theorem lineDerivation_add (u v : σ → R) :
     lineDerivation (u + v) = lineDerivation u + lineDerivation v :=
-  derivation_ext fun i ↦ by simp
+  map_add lineDerivationₗ u v
 
+@[simp]
 theorem lineDerivation_smul (c : R) (u : σ → R) :
     lineDerivation (c • u) = c • lineDerivation u :=
-  derivation_ext fun i ↦ by simp [smul_eq_C_mul]
+  map_smul lineDerivationₗ c u
 
 /-- The derivative in the direction of a basis vector is the partial derivative. -/
 @[simp]

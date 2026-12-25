@@ -366,12 +366,12 @@ private theorem comap_waldschmidtGroupTranslate_eq_of_le {I : Ideal 𝔸} {u : F
   rwa [waldschmidtGroupTranslate_waldschmidtGroupTranslate, neg_add_cancel, inv_mul_cancel₀ ha,
     waldschmidtGroupTranslate_zero_one, AlgHom.id_apply] at hx'
 
-/-- The derivative `∂_u` in a direction `u` of the additive coordinates, linear in `u`. -/
-private noncomputable def lineDerivationLinearMap :
-    (Fin (n + 1) → K) →ₗ[K] Derivation K 𝔸 𝔸 where
-  toFun u := lineDerivation (Option.elim · 0 u)
-  map_add' u v := derivation_ext fun i ↦ by cases i <;> simp
-  map_smul' c u := derivation_ext fun i ↦ by cases i <;> simp [smul_eq_C_mul]
+/-- A direction `u` of the additive coordinates, as a direction of all the coordinates with
+`Y`-component `0`. -/
+private def additiveDirectionₗ : (Fin (n + 1) → K) →ₗ[K] (Option (Fin (n + 1)) → K) where
+  toFun u := (Option.elim · 0 u)
+  map_add' u v := funext fun i ↦ by cases i <;> simp
+  map_smul' c u := funext fun i ↦ by cases i <;> simp
 
 /-- **The directions of the stabilizer of an ideal.** The subspace of the directions `u` whose
 derivative `∂_u = ∑ⱼ uⱼ ∂/∂zⱼ` (`MvPolynomial.lineDerivation`) maps the ideal `I` into itself, that
@@ -380,14 +380,16 @@ In characteristic zero these are the `u` whose translation `(u, 1)` maps `I` int
 (`Ideal.mem_waldschmidtStabilizerDirections_iff_le_comap`). -/
 noncomputable def _root_.Ideal.waldschmidtStabilizerDirections (I : Ideal 𝔸) :
     Submodule K (Fin (n + 1) → K) :=
-  ((Derivation.logarithmic K I).restrictScalars K).comap lineDerivationLinearMap
+  ((Derivation.logarithmic K I).restrictScalars K).comap (lineDerivationₗ ∘ₗ additiveDirectionₗ)
 
 /-- Membership in the directions of the stabilizer, by definition: `∂_u` is logarithmic along
 `I`. -/
 theorem _root_.Ideal.mem_waldschmidtStabilizerDirections {I : Ideal 𝔸} {u : Fin (n + 1) → K} :
     u ∈ I.waldschmidtStabilizerDirections ↔
-      lineDerivation (Option.elim · 0 u) ∈ Derivation.logarithmic K I :=
-  Iff.rfl
+      lineDerivation (Option.elim · 0 u) ∈ Derivation.logarithmic K I := by
+  rw [Ideal.waldschmidtStabilizerDirections, Submodule.mem_comap, LinearMap.comp_apply,
+    lineDerivationₗ_apply]
+  rfl
 
 /-- **The torus part of the stabilizer of an ideal.** The subgroup of the units `a` whose
 translation `(0, a)` maps the ideal `I` onto itself. Its elements are the units `a` with
@@ -503,12 +505,9 @@ private theorem natCard_waldschmidtTorusStabilizer_ne_zero {I : Ideal 𝔸} {F :
       rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
       rw [Units.val_pow_eq_pow_val]
       exact waldschmidtGroupTranslate_zero_pow_mem h k hF
-    obtain ⟨m, hm, ham⟩ := hfin.exists_pow_eq_one
-    have hinv : (a : K)⁻¹ = (a : K) ^ (m - 1) := by
-      rw [eq_comm, ← mul_eq_one_iff_eq_inv₀ a.ne_zero, ← pow_succ, Nat.sub_add_cancel hm,
-        ← Units.val_pow_eq_pow_val, ham, Units.val_one]
-    rw [neg_zero, hinv]
-    exact waldschmidtGroupTranslate_zero_pow_mem h _ hx
+    obtain ⟨k, hk⟩ := hfin.mem_powers_iff_mem_zpowers.mpr (inv_mem (Subgroup.mem_zpowers a))
+    rw [neg_zero, ← Units.val_inv_eq_inv_val, ← hk, Units.val_pow_eq_pow_val]
+    exact waldschmidtGroupTranslate_zero_pow_mem h k hx
   have : Finite I.waldschmidtTorusStabilizer := by
     by_contra hT
     have := not_finite_iff_infinite.mp hT
