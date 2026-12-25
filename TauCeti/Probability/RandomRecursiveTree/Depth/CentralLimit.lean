@@ -17,7 +17,6 @@ import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 import TauCeti.Probability.Distributions.PoissonBinomial.CentralLimit
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-import TauCeti.Probability.HasLaw
 
 /-!
 # The central limit theorem for depths in random recursive trees

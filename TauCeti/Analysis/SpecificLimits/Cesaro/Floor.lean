@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FloorStep
 
 /-!
 # Averages of arrays as integrals over macroscopic positions
@@ -36,27 +37,14 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- On `(k, k + 1)` the step function `x ↦ f ⌊x⌋₊` takes the value `f k`. -/
-private theorem eqOn_comp_floor {E : Type*} (f : ℕ → E) (k : ℕ) :
-    EqOn (fun _ ↦ f k) (fun x : ℝ ↦ f ⌊x⌋₊) (Ioo k (k + 1 : ℕ)) := fun x hx ↦ by
-  simp only [(Nat.floor_eq_iff (k.cast_nonneg.trans hx.1.le)).2 ⟨hx.1.le, by simpa using hx.2⟩]
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
 /-- **Averages as integrals.** The average of the first `N` terms of a sequence is the integral
 over `u ∈ [0, 1]` of its term at the position `⌊N u⌋`. -/
 theorem inv_smul_sum_range_eq_integral_floor (f : ℕ → E) {N : ℕ} (hN : N ≠ 0) :
     (N : ℝ)⁻¹ • ∑ j ∈ range N, f j = ∫ u in (0 : ℝ)..1, f ⌊N * u⌋₊ := by
-  have hint (k : ℕ) : IntervalIntegrable (fun x : ℝ ↦ f ⌊x⌋₊) volume k (k + 1 : ℕ) :=
-    (intervalIntegrable_const (c := f k)).congr_uIoo
-      (by simpa only [uIoo_of_le (Nat.cast_le.2 k.le_succ)] using eqOn_comp_floor f k)
-  rw [intervalIntegral.integral_comp_mul_left (fun x : ℝ ↦ f ⌊x⌋₊) (Nat.cast_ne_zero.2 hN),
-    mul_zero, mul_one, ← Nat.cast_zero,
-    ← intervalIntegral.sum_integral_adjacent_intervals (a := fun k : ℕ ↦ (k : ℝ)) fun k _ ↦ hint k]
-  refine congrArg _ (sum_congr rfl fun k _ ↦ ?_)
-  have hk : (k : ℝ) ≤ (k + 1 : ℕ) := Nat.cast_le.2 k.le_succ
-  rw [← intervalIntegral.integral_congr_uIoo (uIoo_of_le hk ▸ eqOn_comp_floor f k)]
-  simp
+  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+  simpa [hN', div_inv_eq_mul, mul_comm] using (intervalIntegral_floor_div f (N : ℝ)⁻¹ N).symm
 
 /-- **Averages of bounded arrays.** Let the rows `f i j`, `j < N i`, be eventually bounded by a
 common constant. If for almost every `u ∈ (0, 1)` the entries at the positions `⌊N i u⌋` tend to
