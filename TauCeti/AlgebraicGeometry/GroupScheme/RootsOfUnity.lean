@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable
+import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Power
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Sections
 
 /-!
 # The group scheme `μ_N` of roots of unity over a base
@@ -19,7 +21,12 @@ induced by multiplication by `a` on the character group `ℤ/Nℤ` (`TauCeti.Gro
 A morphism `f : S' ⟶ S` induces the morphism `μ_{N,S'} ⟶ μ_{N,S}`, which exhibits `μ_{N,S'}` as
 the base change of `μ_{N,S}`: it is the case `M = ℤ/Nℤ` of
 `TauCeti.GroupScheme.diagonalizableBaseChangeMap`. It commutes with the power maps, by
-`TauCeti.GroupScheme.diagonalizableMap_left_diagonalizableBaseChangeMap` and `muPow_def`.
+`TauCeti.GroupScheme.diagonalizableMap_left_diagonalizableBaseChangeMap` and `muPow_def`. Sections
+of `μ_{N,S}` have a base change to sections of `μ_{N,S'}`
+(`TauCeti.GroupScheme.muSectionPullback`).
+
+Over every base, the points of `μ_N` are killed by `N` (`TauCeti.GroupScheme.mu_pow_eq_one`), and
+the power map `[a]` carries a point `x` to `x ^ a` (`TauCeti.GroupScheme.comp_muPow`).
 
 ## Main declarations
 
@@ -27,11 +34,13 @@ the base change of `μ_{N,S}`: it is the case `M = ℤ/Nℤ` of
 * `TauCeti.GroupScheme.muPow S N a`: the power map `[a]` of `μ_{N,S}`, with `muPow_def`,
   `muPow_one`, `muPow_mul` and, for a unit `a`, the automorphism `muPowIso` (`muPowIso_hom`,
   `muPowIso_inv`).
+* `TauCeti.GroupScheme.muSectionPullback N f`: base change of sections of `μ_N` along `f`.
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry MonoidalCategory
+open scoped MonObj
 
 namespace TauCeti.GroupScheme
 
@@ -89,5 +98,69 @@ theorem muPowIso_inv (a : (ZMod N)ˣ) : (muPowIso S N a).inv = muPow S N ↑a⁻
 /-- For a unit `a` of `ℤ/Nℤ`, the power map `[a]` is an isomorphism of schemes. -/
 instance isIso_muPow_left (a : (ZMod N)ˣ) : IsIso (muPow S N a).hom.hom.left :=
   inferInstanceAs <| IsIso ((Grp.forget _ ⋙ Over.forget _).map (muPowIso S N a).hom)
+
+section Points
+
+variable {S S' S'' : Scheme.{u}} {N : ℕ} [NeZero N]
+
+/-! ### Powers of points -/
+
+/-- Every point of `μ_N` is killed by `N`, over every base. -/
+@[simp]
+theorem mu_pow_eq_one {T : Over S} (x : T ⟶ (mu S N).X) : x ^ N = 1 :=
+  diagonalizable_pow_eq_one_of_nsmul_eq_zero (fun m ↦ ULift.ext (by simp)) x
+
+/-- The image of a point of `μ_N` under a homomorphism is killed by `N`. -/
+@[simp]
+theorem mu_comp_pow_eq_one {T H : Over S} [MonObj H] (x : T ⟶ (mu S N).X) (f : (mu S N).X ⟶ H)
+    [IsMonHom f] : (x ≫ f) ^ N = 1 := by
+  rw [← MonObj.pow_comp, mu_pow_eq_one, MonObj.one_comp]
+
+/-- The power map `[a]` of `μ_N` carries a point `x` to `x ^ a`. This is not a `simp` lemma: it
+would rewrite a composite `[a] ≫ [b]` of power maps as a power of `[a]`, against `muPow_mul`. -/
+theorem comp_muPow {T : Over S} (x : T ⟶ (mu S N).X) (a : ZMod N) :
+    x ≫ (muPow S N a).hom.hom = x ^ a.val := by
+  have h : AddMonoidHom.mulLeft (ULift.up a) = a.val • AddMonoidHom.id (ULift.{u} (ZMod N)) :=
+    AddMonoidHom.ext fun m ↦ ULift.ext <| by
+      simp only [AddMonoidHom.coe_mulLeft, ULift.mul_down, AddMonoidHom.smul_apply,
+        AddMonoidHom.id_apply, ULift.smul_down]
+      rw [nsmul_eq_mul, ZMod.natCast_zmod_val]
+  rw [muPow_def, h, comp_diagonalizableMap_nsmul_id]
+
+/-! ### Base change of sections -/
+
+/-- **Base change of sections of `μ_N`** along `f : S' ⟶ S`, as a homomorphism of groups. -/
+noncomputable def muSectionPullback (N : ℕ) [NeZero N] (f : S' ⟶ S) :
+    (𝟙_ (Over S) ⟶ (mu S N).X) →* (𝟙_ (Over S') ⟶ (mu S' N).X) :=
+  Over.sectionsPullback (isPullback_diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f)
+    (mul_left_diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f)
+
+/-- The base change of `ζ` along `f`, followed by `μ_{N,S'} ⟶ μ_{N,S}`, is `f` followed by `ζ`. -/
+@[reassoc (attr := simp)]
+theorem muSectionPullback_left_comp (f : S' ⟶ S) (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) :
+    (muSectionPullback N f ζ).left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f =
+      f ≫ ζ.left :=
+  Over.sectionsPullback_left_comp _ _ ζ
+
+/-- The base change of `ζ` along `f` is the only section of `μ_{N,S'}` whose composite with
+`μ_{N,S'} ⟶ μ_{N,S}` is `f` followed by `ζ`. -/
+theorem eq_muSectionPullback_iff (f : S' ⟶ S) {ζ : 𝟙_ (Over S) ⟶ (mu S N).X}
+    {ξ : 𝟙_ (Over S') ⟶ (mu S' N).X} :
+    ξ = muSectionPullback N f ζ ↔
+      ξ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f = f ≫ ζ.left :=
+  Over.eq_sectionsPullback_iff _ _
+
+/-- Base change of sections of `μ_N` along the identity is the identity. -/
+@[simp]
+theorem muSectionPullback_id (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) : muSectionPullback N (𝟙 S) ζ = ζ := by
+  simp only [muSectionPullback, diagonalizableBaseChangeMap_id, Over.sectionsPullback_id]
+
+/-- Base change of sections of `μ_N` along a composite is iterated base change. -/
+theorem muSectionPullback_comp (f : S' ⟶ S) (f' : S'' ⟶ S') (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) :
+    muSectionPullback N (f' ≫ f) ζ = muSectionPullback N f' (muSectionPullback N f ζ) := by
+  simp only [muSectionPullback, diagonalizableBaseChangeMap_comp]
+  exact Over.sectionsPullback_comp _ _ _ _ ζ
+
+end Points
 
 end TauCeti.GroupScheme

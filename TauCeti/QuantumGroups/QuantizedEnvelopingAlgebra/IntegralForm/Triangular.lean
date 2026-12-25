@@ -131,18 +131,15 @@ private theorem mem_mul_of_mem_integralFormPositive {x : U}
     ((Subalgebra.mem_toSubmodule _).2 hx)
 
 private theorem mul_mem_mul_of_mem_integralFormNegative {x y : U}
-    (hx : x ∈ integralFormNegative D K) (hy : y ∈ 𝒩 * 𝒯 * 𝒫) : x * y ∈ 𝒩 * 𝒯 * 𝒫 := by
-  have h := Submodule.mul_mem_mul ((Subalgebra.mem_toSubmodule _).2 hx) hy
-  rwa [← mul_assoc, ← mul_assoc, (Subalgebra.isIdempotentElem_toSubmodule _).eq] at h
+    (hx : x ∈ integralFormNegative D K) (hy : y ∈ 𝒩 * 𝒯 * 𝒫) : x * y ∈ 𝒩 * 𝒯 * 𝒫 :=
+  Subalgebra.toSubmodule_mul_mul_mul_le _ _ _
+    (Submodule.mul_mem_mul ((Subalgebra.mem_toSubmodule _).2 hx) hy)
 
 private theorem mul_mem_mul_of_mem_integralFormTorus {t y : U} (ht : t ∈ integralFormTorus D K)
-    (hy : y ∈ 𝒩 * 𝒯 * 𝒫) : t * y ∈ 𝒩 * 𝒯 * 𝒫 := by
-  have hle : 𝒯 * (𝒩 * 𝒯 * 𝒫) ≤ 𝒩 * 𝒯 * 𝒫 :=
-    calc 𝒯 * (𝒩 * 𝒯 * 𝒫) = 𝒯 * 𝒩 * 𝒯 * 𝒫 := by simp only [mul_assoc]
-      _ ≤ 𝒩 * 𝒯 * 𝒯 * 𝒫 := mul_le_mul' (mul_le_mul'
-          (toSubmodule_integralFormTorus_mul_integralFormNegative_le D K) le_rfl) le_rfl
-      _ = 𝒩 * 𝒯 * 𝒫 := by rw [mul_assoc 𝒩, (Subalgebra.isIdempotentElem_toSubmodule _).eq]
-  exact hle (Submodule.mul_mem_mul ((Subalgebra.mem_toSubmodule _).2 ht) hy)
+    (hy : y ∈ 𝒩 * 𝒯 * 𝒫) : t * y ∈ 𝒩 * 𝒯 * 𝒫 :=
+  Subalgebra.toSubmodule_mul_mul_mul_le_of_mul_le
+    (toSubmodule_integralFormTorus_mul_integralFormNegative_le D K) _
+      (Submodule.mul_mem_mul ((Subalgebra.mem_toSubmodule _).2 ht) hy)
 
 private theorem quantumDividedPower_e_mul_mem_mul (hv : IsGenericQuantumParameter v) (i : ι)
     (a : ℕ) {x : U} (hx : x ∈ integralFormNegative D K) :
@@ -195,16 +192,6 @@ private theorem quantumDividedPower_e_mul_mem_mul_of_mem (hv : IsGenericQuantumP
       (quantumDividedPower_e_mul_mem_mul hv i a ((Subalgebra.mem_toSubmodule _).1 hn)) hw)
   | add y₁ _ y₂ _ h₁ h₂ => rw [mul_add]; exact add_mem h₁ h₂
 
-/-- A product of three subalgebras of `U_A` is contained in `U_A`. -/
-private theorem mul_mul_le_integralForm {S₁ S₂ S₃ : Subalgebra ℤ[T;T⁻¹] U}
-    (h₁ : S₁ ≤ integralForm D K) (h₂ : S₂ ≤ integralForm D K) (h₃ : S₃ ≤ integralForm D K) :
-    Subalgebra.toSubmodule S₁ * Subalgebra.toSubmodule S₂ * Subalgebra.toSubmodule S₃ ≤
-      Subalgebra.toSubmodule (integralForm D K) := by
-  refine (mul_le_mul' (mul_le_mul' (Subalgebra.toSubmodule.monotone h₁)
-    (Subalgebra.toSubmodule.monotone h₂)) (Subalgebra.toSubmodule.monotone h₃)).trans_eq ?_
-  rw [(Subalgebra.isIdempotentElem_toSubmodule _).eq,
-    (Subalgebra.isIdempotentElem_toSubmodule _).eq]
-
 /-- **Triangular spanning of the integral form**: when `v` is not a root of unity,
 `U_A = U_A^- · U_A^0 · U_A^+` as `ℤ[v, v⁻¹]`-submodules of `U_v`. -/
 theorem toSubmodule_integralForm_eq_mul (hv : IsGenericQuantumParameter v) :
@@ -225,7 +212,7 @@ theorem toSubmodule_integralForm_eq_mul (hv : IsGenericQuantumParameter v) :
       (by rw [← integralForm_def]; exact (Subalgebra.mem_toSubmodule _).1 hx)
       (mem_mul_of_mem_integralFormPositive (one_mem (integralFormPositive D K)))
     rwa [smul_eq_mul, mul_one] at h
-  · exact mul_mul_le_integralForm (integralFormNegative_le_integralForm D K)
+  · exact Subalgebra.mul_mul_le_toSubmodule (integralFormNegative_le_integralForm D K)
       (integralFormTorus_le_integralForm D) (integralFormPositive_le_integralForm D K)
 
 /-! ### The opposite order -/
@@ -247,7 +234,7 @@ theorem toSubmodule_integralForm_eq_positive_mul_torus_mul_negative
     have hx' : ((chevalleyInvolution D v).toAlgHom.restrictScalars ℤ[T;T⁻¹]).toLinearMap
         (chevalleyInvolution D v x) = x := by simp
     rwa [hx'] at h'
-  · exact mul_mul_le_integralForm (integralFormPositive_le_integralForm D K)
+  · exact Subalgebra.mul_mul_le_toSubmodule (integralFormPositive_le_integralForm D K)
       (integralFormTorus_le_integralForm D) (integralFormNegative_le_integralForm D K)
 
 end QuantizedEnvelopingAlgebra

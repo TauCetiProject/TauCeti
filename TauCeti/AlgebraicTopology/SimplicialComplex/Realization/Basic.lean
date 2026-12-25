@@ -539,6 +539,12 @@ theorem Realization.sum_eq_one (K : AbstractSimplicialComplex ι) (x : Realizati
     x.val.sum (fun _ r => r) = 1 :=
   StandardSimplex.sum_eq_one ⟨x.val, mem_convexHull_carrier K x⟩
 
+/-- A complex on an empty vertex type has empty realization: its points would have barycentric
+coordinates summing to one. -/
+instance instIsEmptyRealization [IsEmpty ι] (K : AbstractSimplicialComplex ι) :
+    IsEmpty (Realization K) :=
+  ⟨fun x => by simpa [Subsingleton.elim x.val 0] using Realization.sum_eq_one K x⟩
+
 /-- The barycentric coordinates of a realization point sum to one over every finite set containing
 its support. -/
 theorem Realization.sum_eq_one_of_support_subset (K : AbstractSimplicialComplex ι)

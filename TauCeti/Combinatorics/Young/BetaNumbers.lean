@@ -171,6 +171,16 @@ theorem betaSet_def (μ : YoungDiagram) (r : ℕ) :
 @[simp] theorem card_betaSet (μ : YoungDiagram) (r : ℕ) : (μ.betaSet r).card = r := by
   simp [betaSet, card_image_of_injective _ (μ.strictAnti_betaNumber r).injective]
 
+/-- The beads of the empty diagram fill the first `r` positions. -/
+@[simp] theorem betaSet_bot (r : ℕ) : (⊥ : YoungDiagram).betaSet r = range r := by
+  ext x
+  simp only [mem_betaSet, betaNumber_bot, mem_range]
+  constructor
+  · rintro ⟨i, rfl⟩
+    omega
+  · intro hx
+    exact ⟨⟨r - 1 - x, by omega⟩, by simp only; omega⟩
+
 /-- Sorting the occupied positions in increasing order reads the first `r` rows in reverse. -/
 @[simp] theorem orderEmbOfFin_betaSet (μ : YoungDiagram) (r : ℕ) (i : Fin r) :
     (μ.betaSet r).orderEmbOfFin (card_betaSet μ r) i = μ.betaNumber r i.rev := by

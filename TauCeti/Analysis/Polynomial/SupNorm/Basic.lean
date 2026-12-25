@@ -21,6 +21,8 @@ This file collects elementary properties and product estimates for Mathlib's coe
 * Coefficientwise characterization (`Polynomial.supNorm_le_iff`) and identification with
   `Polynomial.gaussNorm v 1` for any function `v` agreeing with the norm
   (`Polynomial.supNorm_eq_gaussNorm`).
+* Comparison with the Euclidean norm of the coefficient vector
+  (`Polynomial.sq_supNorm_le_sum_sq_norm_coeff`).
 * Invariance under norm-preserving coefficient maps (`Polynomial.supNorm_map`) and polynomial
   reversal (`Polynomial.supNorm_reverse`), and scaling under constant multiplication when the
   coefficient norm is multiplicative (`Polynomial.supNorm_mul_C`).
@@ -89,6 +91,17 @@ theorem supNorm_mul_C [NormMulClass R] (p : R[X]) (a : R) :
     exact mul_le_mul_of_nonneg_right (p.le_supNorm i) (norm_nonneg a)
   · obtain ⟨i, hi⟩ := p.exists_eq_supNorm
     simpa only [coeff_mul_C, norm_mul, ← hi] using (p * C a).le_supNorm i
+
+/-- The square of the coefficient sup norm is at most the sum of the squared coefficient norms,
+the square of the Euclidean norm of the coefficient vector. -/
+theorem sq_supNorm_le_sum_sq_norm_coeff (p : R[X]) :
+    p.supNorm ^ 2 ≤ ∑ i ∈ p.support, ‖p.coeff i‖ ^ 2 := by
+  obtain ⟨i, hi⟩ := p.exists_eq_supNorm
+  rw [hi]
+  by_cases h : i ∈ p.support
+  · exact Finset.single_le_sum (f := fun j ↦ ‖p.coeff j‖ ^ 2) (fun _ _ ↦ by positivity) h
+  · rw [notMem_support_iff.mp h, norm_zero, sq, zero_mul]
+    exact Finset.sum_nonneg fun _ _ ↦ by positivity
 
 end Basic
 
