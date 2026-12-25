@@ -116,6 +116,18 @@ theorem pairingCochain_v {n : ℤ} (f : (J.pairingComplex K L).X n) (p q : ℤ)
     (J.pairingCochain K L n f).v p q hpq = ModuleCat.ofHom (f (-p) (-(-q)) ⟨by omega⟩) :=
   (rfl)
 
+/-- The components of the pairing of a cochain are the components of the cochain, transported along
+`a = -(-a)` and `b = -(-b)`. -/
+@[simp]
+theorem pairingCochain_symm_apply {n : ℤ}
+    (z : Cochain (K.restriction embeddingUpIntDownInt)
+      ((J.formDualComplex L).restriction embeddingUpIntDownInt) (-n)) (a b : ℤ)
+    (h : PLift (a + b + n = 0)) :
+    (J.pairingCochain K L n).symm z a b h =
+      J.formDualMap (L.XIsoOfEq (neg_neg b).symm).hom.hom ∘ₗ
+        (z.v (-a) b (by have := h.down; omega)).hom ∘ₗ (K.XIsoOfEq (neg_neg a).symm).hom.hom :=
+  (rfl)
+
 /-- The differential of the complex of pairings is the differential of the Hom complex. -/
 theorem δ_pairingCochain {n m : ℤ} (hnm : m + 1 = n) (f : (J.pairingComplex K L).X n) :
     δ (-n) (-m) (J.pairingCochain K L n f) =

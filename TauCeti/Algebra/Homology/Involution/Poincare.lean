@@ -9,10 +9,10 @@ public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import TauCeti.Algebra.Homology.Involution.DualityMap
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Category.ModuleCat.Projective
-import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
+import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
 import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
@@ -202,22 +202,8 @@ theorem isNonsingularPairing_homologyπ_iff_quasiIso {a b : ℤ} (hK : ∀ i < a
     IsNonsingularPairing (((J.pairingComplex K L).homologyπ n).hom z) ↔
       QuasiIso (J.dualityMap K L n z) := by
   -- Both `K` and `DL` are bounded below complexes of projective modules, hence K-projective.
-  have key (N : ChainComplex (ModuleCat.{v} R) ℤ) (c : ℤ) (hN : ∀ i < c, IsZero (N.X i))
-      [∀ i, Module.Projective R (N.X i)] :
-      CochainComplex.IsKProjective (N.restriction embeddingUpIntDownInt) := by
-    -- `embeddingUpIntDownInt.f i` is `-i` by definition.
-    have hX (i : ℤ) : (N.restriction embeddingUpIntDownInt).X i = N.X (-i) := rfl
-    have : CochainComplex.IsStrictlyLE (N.restriction embeddingUpIntDownInt) (-c) := by
-      rw [CochainComplex.isStrictlyLE_iff]
-      intro i hi
-      rw [hX]
-      exact hN (-i) (by omega)
-    have (i : ℤ) : Projective ((N.restriction embeddingUpIntDownInt).X i) := by
-      rw [hX]
-      infer_instance
-    exact CochainComplex.isKProjective_of_projective _ (-c)
-  have := key K a hK
-  have := key (J.formDualComplex L) (-b)
+  have := K.isKProjective_restriction_of_projective a hK
+  have := (J.formDualComplex L).isKProjective_restriction_of_projective (-b)
     fun i hi ↦ isZero_formDualComplex_X L (hL (-i) (by omega))
   rw [isNonsingularPairing_homologyπ_iff, CochainComplex.IsKProjective.quasiIso_iff]
 
