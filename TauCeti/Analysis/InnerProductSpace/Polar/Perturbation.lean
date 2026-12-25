@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Sylvester.Basic
 
+import TauCeti.Analysis.InnerProductSpace.FanDominance
 import TauCeti.Analysis.InnerProductSpace.PartialIsometry
 import TauCeti.Analysis.InnerProductSpace.Polar.Norm
 import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
@@ -90,21 +91,6 @@ private theorem operatorAbs_adjoint_comp_polarFactor_sub_sub (A B : E →ₗ[�
     h₁, h₂, polarFactor_operatorAbs_apply, operatorAbs_adjoint_apply_polarFactor_apply]
   abel
 
-/-- The correction term of the Sylvester equation: polar factors are contractions, so the singular
-values of `U_B C† U_A` are at most those of `C`, and `N(U_B C† U_A) ≤ N(C)`. -/
-private theorem map_polarFactor_comp_adjoint_comp_polarFactor_le
-    (N : UnitarilyInvariantSeminorm 𝕜 E F) (A B C : E →ₗ[𝕜] F) :
-    N (B.polarFactor ∘ₗ adjoint C ∘ₗ A.polarFactor) ≤ N C := by
-  refine N.map_le_of_kyFanSum_le fun k ↦ ?_
-  simp only [kyFanSum_def]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  have h₁ := singularValues_comp_le B.polarFactor (adjoint C ∘ₗ A.polarFactor) (c := 1)
-    (by simpa using B.norm_polarFactor_apply_le) i
-  have h₂ := singularValues_comp_le_right (adjoint C) A.polarFactor zero_le_one
-    (by simpa using A.norm_polarFactor_apply_le) i
-  rw [singularValues_adjoint] at h₂
-  linarith
-
 /-- **Li's perturbation bound for the polar factor, product form.** Let `A` and `B` be maps
 between finite-dimensional inner product spaces of the same dimension `n`. For every unitarily
 invariant seminorm `N`, `(σₙ(A) + σₙ(B)) N(U_A - U_B) ≤ 2 N(A - B)`, where `σₙ` is the smallest
@@ -150,7 +136,9 @@ theorem mul_map_polarFactor_sub_le_of_finrank_eq (N : UnitarilyInvariantSeminorm
     ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp] at key
   simp only [coe_toContinuousLinearMap, P, Q] at key
   rw [operatorAbs_adjoint_comp_polarFactor_sub_sub] at key
-  have hcorr := N.map_polarFactor_comp_adjoint_comp_polarFactor_le A B (A - B)
+  -- Polar factors are contractions, so the correction term is at most `N (A - B)`.
+  have hcorr := N.map_comp_adjoint_comp_le B.polarFactor A.polarFactor (A - B) (a := 1) (b := 1)
+    (by simpa using B.norm_polarFactor_apply_le) (by simpa using A.norm_polarFactor_apply_le)
   linarith [map_sub_le_add N (A - B) (B.polarFactor ∘ₗ adjoint (A - B) ∘ₗ A.polarFactor)]
 
 /-- **Li's perturbation bound for the polar factor.** Let `A` and `B` be maps between
@@ -188,15 +176,14 @@ theorem map_polarFactor_sub_eq_of_linearIsometryEquiv (N : UnitarilyInvariantSem
     N ((U : E →ₗ[𝕜] F).polarFactor - (V : E →ₗ[𝕜] F).polarFactor) =
       2 / ((U : E →ₗ[𝕜] F).singularValues (finrank 𝕜 E - 1) +
         (V : E →ₗ[𝕜] F).singularValues (finrank 𝕜 E - 1)) * N ((U : E →ₗ[𝕜] F) - V) := by
-  -- The coercion of an isometric equivalence is, by definition, its underlying isometry's map.
-  have hW (W : E ≃ₗᵢ[𝕜] F) : (W : E →ₗ[𝕜] F) = W.toLinearIsometry.toLinearMap := rfl
-  rw [hW, hW, polarFactor_linearIsometry, polarFactor_linearIsometry]
+  rw [polarFactor_linearIsometryEquiv, polarFactor_linearIsometryEquiv]
   rcases Nat.eq_zero_or_pos (finrank 𝕜 E) with hE | hE
   · -- On the zero space every map vanishes.
     have : Subsingleton E := finrank_zero_iff.mp hE
-    simp [Subsingleton.elim (U.toLinearIsometry.toLinearMap - V.toLinearIsometry.toLinearMap) 0]
-  · rw [LinearIsometry.singularValues_toLinearMap, LinearIsometry.singularValues_toLinearMap,
-      ite_eq_left (by omega)]
+    simp [Subsingleton.elim ((U : E →ₗ[𝕜] F) - V) 0]
+  · have hσ (W : E ≃ₗᵢ[𝕜] F) : (W : E →ₗ[𝕜] F).singularValues (finrank 𝕜 E - 1) = 1 :=
+      (W.toLinearIsometry.singularValues_toLinearMap _).trans (ite_eq_left (by omega))
+    rw [hσ, hσ]
     norm_num
 
 /-- **Li's one-sided perturbation bound for the polar factor.** Let `A` and `B` be maps between
