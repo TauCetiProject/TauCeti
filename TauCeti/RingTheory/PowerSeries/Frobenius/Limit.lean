@@ -20,11 +20,12 @@ import TauCeti.Topology.Algebra.Ring.Compact
 # Coleman's norm limit
 
 Write `Y = 1 + X`, let `φ` substitute `Y ^ p - 1` for `X`, and let `N` be Coleman's norm on
-`R⟦X⟧`, the determinant norm of `R⟦X⟧` as an algebra over itself through `φ`. Suppose that `R` is
-`p`-adically complete, that `p` is a nonzerodivisor, and that `p ∣ r ^ p - r` for every `r : R`, as
-for `R = ℤ_[p]`. Coleman's iteration congruence says that `p ^ (k₁ + 1)` divides
-`N^[k₂] u - N^[k₁] u` for a unit `u` and `k₁ ≤ k₂`. So the iterates `N^[k] u` converge
-`p`-adically, uniformly in the coefficients, to a series `L u`, the **norm limit** of `u`.
+`R⟦X⟧`, the determinant norm of `R⟦X⟧` as an algebra over itself through `φ`. Suppose that `p` is
+a prime, that `R` is `p`-adically complete, that `p` is a nonzerodivisor in `R`, and that
+`p ∣ r ^ p - r` for every `r : R`, as for `R = ℤ_[p]`. Coleman's iteration congruence says that
+`p ^ (k₁ + 1)` divides `N^[k₂] u - N^[k₁] u` for a unit `u` and `k₁ ≤ k₂`. So the iterates
+`N^[k] u` converge `p`-adically, uniformly in the coefficients, to a series `L u`, the
+**norm limit** of `u`.
 
 The norm limit is the unique series with `p ^ (k + 1) ∣ L u - N^[k] u` for every `k`. It is fixed
 by `N`, multiplicative, the identity on norm-fixed units, and a unit with inverse `L u⁻¹`. Hence
@@ -48,13 +49,15 @@ At `p = 2` the sign of the norm survives in the limit: `N (-1) = 1`, so `L (-1) 
   `L u - N^[k] u`.
 * `PowerSeries.frobeniusNormLimit_eq_iff`: this uniform precision characterizes `L u`; uniqueness
   only needs `R` to be `p`-adically Hausdorff (`PowerSeries.frobeniusNormLimit_eq_of_forall_dvd`).
-* `PowerSeries.norm_frobeniusNormLimit`: `N (L u) = L u`.
+* `PowerSeries.norm_frobeniusAlgebra_frobeniusNormLimit`: `N (L u) = L u`.
 * `PowerSeries.frobeniusNormLimit_mul`: `L (u * v) = L u * L v`.
-* `PowerSeries.frobeniusNormLimit_of_norm_eq`: `L u = u` when `N u = u`.
-* `PowerSeries.frobeniusNormLimit_mul_inv`: `L u * L u⁻¹ = 1`.
+* `PowerSeries.frobeniusNormLimit_of_norm_frobeniusAlgebra_eq`: `L u = u` when `N u = u`.
+* `PowerSeries.frobeniusNormLimit_mul_frobeniusNormLimit_inv`: `L u * L u⁻¹ = 1`.
+* `PowerSeries.frobeniusNormLimit_eq_norm_frobeniusAlgebra`: `L u = N u` when `N u` is norm-fixed
+  and `N u ≡ u` modulo `p`; this only needs `R` to be `p`-adically Hausdorff.
 * `PowerSeries.frobeniusNormLimit_neg_one`, `PowerSeries.frobeniusNormLimit_of_coe_eq_one_add_X`:
   `L (-1) = (-1) ^ p` and `L Y = (-1) ^ (p - 1) * Y`.
-* `PowerSeries.tendsto_iterate_norm_frobeniusNormLimit`: `N^[k] u` tends to `L u`
+* `PowerSeries.tendsto_iterate_norm_frobeniusAlgebra_frobeniusNormLimit`: `N^[k] u` tends to `L u`
   coefficientwise.
 * `PowerSeries.continuous_frobeniusNormLimit`: `L` is continuous.
 
@@ -80,9 +83,9 @@ local notation "N" => @Algebra.norm R⟦X⟧ R⟦X⟧ _ _ (frobeniusAlgebra R p)
 open Classical in
 /-- **Coleman's norm limit** of a unit `u` of `R⟦X⟧`: the series `L u` with
 `p ^ (k + 1) ∣ L u - N^[k] u` for every `k`, the `p`-adic limit of the iterated norms `N^[k] u`.
-It exists and is unique when `R` is `p`-adically complete, `p` is a nonzerodivisor, and
-`p ∣ r ^ p - r` for every `r : R` (`PowerSeries.frobeniusNormLimit_eq_iff`). In general the
-definition chooses one such series if there is any, and is `u` if there is none. -/
+It exists and is unique when `p` is prime, `R` is `p`-adically complete, `p` is a nonzerodivisor
+in `R`, and `p ∣ r ^ p - r` for every `r : R` (`PowerSeries.frobeniusNormLimit_eq_iff`). In
+general the definition chooses one such series if there is any, and is `u` if there is none. -/
 noncomputable def frobeniusNormLimit (u : R⟦X⟧ˣ) : R⟦X⟧ :=
   if h : ∃ L : R⟦X⟧, ∀ k, (p : R⟦X⟧) ^ (k + 1) ∣ L - (⇑N)^[k] u then h.choose else u
 
@@ -102,8 +105,8 @@ theorem frobeniusNormLimit_eq_of_forall_dvd [IsHausdorff (Ideal.span {(p : R)}) 
 
 /-- **The norm limit on a norm-fixed unit.** If `R` is `p`-adically Hausdorff and `N u = u`, then
 `L u = u`. -/
-theorem frobeniusNormLimit_of_norm_eq [IsHausdorff (Ideal.span {(p : R)}) R] {u : R⟦X⟧ˣ}
-    (h : N u = u) : frobeniusNormLimit p u = u :=
+theorem frobeniusNormLimit_of_norm_frobeniusAlgebra_eq [IsHausdorff (Ideal.span {(p : R)}) R]
+    {u : R⟦X⟧ˣ} (h : N u = u) : frobeniusNormLimit p u = u :=
   frobeniusNormLimit_eq_of_forall_dvd p fun k ↦ by
     rw [Function.iterate_fixed h, sub_self]
     exact dvd_zero _
@@ -112,7 +115,19 @@ theorem frobeniusNormLimit_of_norm_eq [IsHausdorff (Ideal.span {(p : R)}) R] {u 
 @[simp]
 theorem frobeniusNormLimit_one [IsHausdorff (Ideal.span {(p : R)}) R] :
     frobeniusNormLimit p (1 : R⟦X⟧ˣ) = 1 :=
-  frobeniusNormLimit_of_norm_eq p (by simp)
+  frobeniusNormLimit_of_norm_frobeniusAlgebra_eq p (by simp)
+
+/-- **The norm limit of a unit whose norm is norm-fixed.** If `R` is `p`-adically Hausdorff,
+`N (N u) = N u` and `N u ≡ u` modulo `p`, then `L u = N u`: the iterates `N^[k] u` are constant
+from `k = 1` on. -/
+theorem frobeniusNormLimit_eq_norm_frobeniusAlgebra [IsHausdorff (Ideal.span {(p : R)}) R]
+    {u : R⟦X⟧ˣ} (h : N (N u) = N u) (hu : (p : R⟦X⟧) ∣ N u - u) :
+    frobeniusNormLimit p u = N u :=
+  frobeniusNormLimit_eq_of_forall_dvd p fun
+    | 0 => by simpa using hu
+    | k + 1 => by
+      rw [Function.iterate_succ_apply, Function.iterate_fixed h, sub_self]
+      exact dvd_zero _
 
 section Limit
 
@@ -156,7 +171,7 @@ theorem frobeniusNormLimit_eq_iff {u : R⟦X⟧ˣ} {L : R⟦X⟧} :
 include hp hF in
 /-- **The norm limit is norm-fixed.** `N (L u) = L u`. -/
 @[simp]
-theorem norm_frobeniusNormLimit (u : R⟦X⟧ˣ) :
+theorem norm_frobeniusAlgebra_frobeniusNormLimit (u : R⟦X⟧ˣ) :
     N (frobeniusNormLimit p u) = frobeniusNormLimit p u := by
   -- `N (L u) ≡ N (N^[k] u) = N^[k + 1] u ≡ N^[k] u` modulo `p ^ (k + 1)`.
   refine ((frobeniusNormLimit_eq_iff p hp hF).mpr fun k ↦ ?_).symm
@@ -168,6 +183,7 @@ theorem norm_frobeniusNormLimit (u : R⟦X⟧ˣ) :
 
 include hp hF in
 /-- **The norm limit is multiplicative.** `L (u * v) = L u * L v`. -/
+@[simp]
 theorem frobeniusNormLimit_mul (u v : R⟦X⟧ˣ) :
     frobeniusNormLimit p (u * v) = frobeniusNormLimit p u * frobeniusNormLimit p v := by
   refine (frobeniusNormLimit_eq_iff p hp hF).mpr fun k ↦ ?_
@@ -183,7 +199,7 @@ theorem frobeniusNormLimit_mul (u v : R⟦X⟧ˣ) :
 include hp hF in
 /-- **Invariance under the norm.** The norm limit of `N u` is the norm limit of `u`. -/
 @[simp]
-theorem frobeniusNormLimit_map_norm (u : R⟦X⟧ˣ) :
+theorem frobeniusNormLimit_map_norm_frobeniusAlgebra (u : R⟦X⟧ˣ) :
     frobeniusNormLimit p (Units.map N u) = frobeniusNormLimit p u := by
   refine (frobeniusNormLimit_eq_iff p hp hF).mpr fun k ↦ ?_
   rw [Units.coe_map, ← Function.iterate_succ_apply]
@@ -193,24 +209,25 @@ theorem frobeniusNormLimit_map_norm (u : R⟦X⟧ˣ) :
 include hp hF in
 /-- **Invertibility of the norm limit.** `L u` is a unit, with inverse `L u⁻¹`. -/
 @[simp]
-theorem frobeniusNormLimit_mul_inv (u : R⟦X⟧ˣ) :
+theorem frobeniusNormLimit_mul_frobeniusNormLimit_inv (u : R⟦X⟧ˣ) :
     frobeniusNormLimit p u * frobeniusNormLimit p u⁻¹ = 1 := by
   rw [← frobeniusNormLimit_mul p hp hF, mul_inv_cancel, frobeniusNormLimit_one p]
 
 include hp hF in
 /-- **Invertibility of the norm limit.** `L u⁻¹ * L u = 1`. -/
 @[simp]
-theorem frobeniusNormLimit_inv_mul (u : R⟦X⟧ˣ) :
+theorem frobeniusNormLimit_inv_mul_frobeniusNormLimit (u : R⟦X⟧ˣ) :
     frobeniusNormLimit p u⁻¹ * frobeniusNormLimit p u = 1 := by
-  rw [mul_comm, frobeniusNormLimit_mul_inv p hp hF]
+  rw [mul_comm, frobeniusNormLimit_mul_frobeniusNormLimit_inv p hp hF]
 
 /-- **The norm limit as a retraction onto the norm-fixed units.** The homomorphism sending a unit
 `u` of `R⟦X⟧` to its norm limit, a norm-fixed unit with inverse the norm limit of `u⁻¹`. It is the
 identity on norm-fixed units (`PowerSeries.frobeniusNormLimitHom_coe`). -/
 noncomputable def frobeniusNormLimitHom : R⟦X⟧ˣ →* frobeniusNormFixedUnits R p where
   toFun u := ⟨⟨frobeniusNormLimit p u, frobeniusNormLimit p u⁻¹,
-    frobeniusNormLimit_mul_inv p hp hF u, frobeniusNormLimit_inv_mul p hp hF u⟩,
-    (mem_frobeniusNormFixedUnits p).mpr (norm_frobeniusNormLimit p hp hF u)⟩
+    frobeniusNormLimit_mul_frobeniusNormLimit_inv p hp hF u,
+    frobeniusNormLimit_inv_mul_frobeniusNormLimit p hp hF u⟩,
+    (mem_frobeniusNormFixedUnits p).mpr (norm_frobeniusAlgebra_frobeniusNormLimit p hp hF u)⟩
   map_one' := by ext; simp [frobeniusNormLimit_one p]
   map_mul' u v := by ext; simp [frobeniusNormLimit_mul p hp hF]
 
@@ -226,25 +243,30 @@ theorem coe_frobeniusNormLimitHom (u : R⟦X⟧ˣ) :
 theorem frobeniusNormLimitHom_coe (u : frobeniusNormFixedUnits R p) :
     frobeniusNormLimitHom p hp hF u = u :=
   Subtype.ext <| Units.ext <|
-    frobeniusNormLimit_of_norm_eq p ((mem_frobeniusNormFixedUnits p).mp u.property)
+    frobeniusNormLimit_of_norm_frobeniusAlgebra_eq p ((mem_frobeniusNormFixedUnits p).mp u.property)
 
 /-! ### Values at `-1` and `1 + X` -/
 
-include hp hF in
+include hp in
+/-- Coleman's norm of `-1` is `(-1) ^ p`. -/
+private theorem norm_frobeniusAlgebra_neg_one : N (-1) = (-1) ^ p := by
+  simpa using norm_frobeniusAlgebra_C p hp (-1)
+
+include hp in
 /-- The norm limit of `-1` is `(-1) ^ p`: it is `-1` for odd `p`, where `-1` is norm-fixed, and
 `1` at `p = 2`, where `N (-1) = 1`. -/
+@[simp]
 theorem frobeniusNormLimit_neg_one : frobeniusNormLimit p (-1 : R⟦X⟧ˣ) = (-1) ^ p := by
-  have hN : N (-1) = (-1) ^ p := by
-    simpa using norm_frobeniusAlgebra_C p hp (-1)
-  rw [← frobeniusNormLimit_map_norm p hp hF]
-  refine (frobeniusNormLimit_of_norm_eq p ?_).trans ?_
-  · rw [Units.coe_map, Units.val_neg, Units.val_one, hN, map_pow, hN, ← pow_mul]
-    rcases Nat.even_or_odd p with h | h
-    · rw [(h.mul_right p).neg_one_pow, h.neg_one_pow]
-    · rw [(h.mul h).neg_one_pow, h.neg_one_pow]
-  · simp [hN]
+  -- `N (-1) = (-1) ^ p` is norm-fixed and congruent to `-1` modulo `p`.
+  rw [frobeniusNormLimit_eq_norm_frobeniusAlgebra p] <;>
+    simp only [Units.val_neg, Units.val_one, map_pow, norm_frobeniusAlgebra_neg_one p hp]
+  all_goals rcases (Fact.out : p.Prime).eq_two_or_odd' with rfl | h
+  · norm_num
+  · simp [h.neg_one_pow]
+  · norm_num
+  · simp [h.neg_one_pow]
 
-include hp hF in
+include hp in
 /-- The norm limit of a unit with underlying series `1 + X` is `(-1) ^ (p - 1) * (1 + X)`: it is
 `1 + X` for odd `p` and `-(1 + X)` at `p = 2`. -/
 theorem frobeniusNormLimit_of_coe_eq_one_add_X {u : R⟦X⟧ˣ} (hu : (u : R⟦X⟧) = 1 + X) :
@@ -252,16 +274,28 @@ theorem frobeniusNormLimit_of_coe_eq_one_add_X {u : R⟦X⟧ˣ} (hu : (u : R⟦X
   have hN : N u = (-1) ^ (p - 1) * (1 + X) := by
     rw [hu, norm_frobeniusAlgebra_one_add_X p hp]
   have hs : N ((-1) ^ (p - 1)) = 1 := by
-    have h := norm_frobeniusAlgebra_C p hp ((-1) ^ (p - 1))
-    rw [map_pow, map_neg, map_one, ← pow_mul, mul_comm, (Nat.even_mul_pred_self p).neg_one_pow,
-      map_one] at h
-    exact h
-  rw [← frobeniusNormLimit_map_norm p hp hF]
-  refine (frobeniusNormLimit_of_norm_eq p ?_).trans ?_
-  · rw [Units.coe_map, hN, map_mul, hs, one_mul, ← hu, hN, hu]
-  · rw [Units.coe_map, hN]
+    rw [map_pow, norm_frobeniusAlgebra_neg_one p hp, ← pow_mul,
+      (Nat.even_mul_pred_self p).neg_one_pow]
+  rw [frobeniusNormLimit_eq_norm_frobeniusAlgebra p, hN]
+  · rw [hN, map_mul, hs, one_mul, norm_frobeniusAlgebra_one_add_X p hp]
+  · -- `N u - u = ((-1) ^ (p - 1) - 1) * (1 + X)`, and `p ∣ (-1) ^ (p - 1) - 1`.
+    rw [hN, hu, ← sub_one_mul]
+    refine dvd_mul_of_dvd_left ?_ _
+    rcases (Fact.out : p.Prime).eq_two_or_odd' with rfl | h
+    · norm_num
+    · rw [(Nat.Odd.sub_odd h odd_one).neg_one_pow, sub_self]
+      exact dvd_zero _
 
 /-! ### Convergence and continuity -/
+
+include hp hF in
+/-- The uniform precision of the norm limit, coefficientwise: `p ^ (k + 1)` divides every
+coefficient of `L u - N^[k] u`. -/
+private theorem natCast_pow_succ_dvd_coeff_frobeniusNormLimit_sub_iterate (u : R⟦X⟧ˣ)
+    (k n : ℕ) : (p : R) ^ (k + 1) ∣ coeff n (frobeniusNormLimit p u - (⇑N)^[k] u) := by
+  have h := natCast_pow_succ_dvd_frobeniusNormLimit_sub_iterate p hp hF u k
+  rw [← map_natCast C, ← map_pow, C_dvd_iff_dvd_coeff] at h
+  exact h n
 
 open scoped WithPiTopology
 
@@ -270,7 +304,7 @@ variable [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [T2Space R]
 include hp hF in
 /-- **Convergence to the norm limit.** The iterated norms `N^[k] u` of a unit `u` tend to its norm
 limit `L u` coefficientwise. -/
-theorem tendsto_iterate_norm_frobeniusNormLimit (u : R⟦X⟧ˣ) :
+theorem tendsto_iterate_norm_frobeniusAlgebra_frobeniusNormLimit (u : R⟦X⟧ˣ) :
     Tendsto (fun k ↦ (⇑N)^[k] u) atTop (𝓝 (frobeniusNormLimit p u)) := by
   rw [WithPiTopology.tendsto_iff_coeff_tendsto]
   intro n
@@ -279,10 +313,10 @@ theorem tendsto_iterate_norm_frobeniusNormLimit (u : R⟦X⟧ˣ) :
   obtain ⟨m, hm⟩ := (Ideal.span {(p : R)}).exists_pow_subset_of_mem_nhds_zero
     (Submodule.fg_span_singleton _) hs
   refine mem_atTop_sets.mpr ⟨m, fun k hk ↦ hm ?_⟩
-  have h := dvd_sub_comm.mp (natCast_pow_succ_dvd_frobeniusNormLimit_sub_iterate p hp hF u k)
-  rw [← map_natCast C, ← map_pow, C_dvd_iff_dvd_coeff] at h
+  have h := natCast_pow_succ_dvd_coeff_frobeniusNormLimit_sub_iterate p hp hF u k n
+  rw [map_sub, dvd_sub_comm] at h
   simpa [Ideal.span_singleton_pow, Ideal.mem_span_singleton] using
-    (pow_dvd_pow _ (hk.trans k.le_succ)).trans (h n)
+    (pow_dvd_pow _ (hk.trans k.le_succ)).trans h
 
 include hp hF in
 /-- **Continuity of the norm limit.** The norm limit is continuous from the units of `R⟦X⟧`, with
@@ -306,10 +340,9 @@ theorem continuous_frobeniusNormLimit : Continuous (frobeniusNormLimit p : R⟦X
     rw [sub_self] at h
     exact h hV
   filter_upwards [hnear] with u hu
-  have hdvd (v : R⟦X⟧ˣ) : (p : R) ^ m ∣ coeff n (frobeniusNormLimit p v - (⇑N)^[m] v) := by
-    have h := natCast_pow_succ_dvd_frobeniusNormLimit_sub_iterate p hp hF v m
-    rw [← map_natCast C, ← map_pow, C_dvd_iff_dvd_coeff] at h
-    exact (pow_dvd_pow _ m.le_succ).trans (h n)
+  have hdvd (v : R⟦X⟧ˣ) : (p : R) ^ m ∣ coeff n (frobeniusNormLimit p v - (⇑N)^[m] v) :=
+    (pow_dvd_pow _ m.le_succ).trans
+      (natCast_pow_succ_dvd_coeff_frobeniusNormLimit_sub_iterate p hp hF v m n)
   have hmem : coeff n (frobeniusNormLimit p u - (⇑N)^[m] u) -
       coeff n (frobeniusNormLimit p u₀ - (⇑N)^[m] u₀) ∈ Ideal.span {(p : R)} ^ m := by
     rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
