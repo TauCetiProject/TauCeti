@@ -23,7 +23,7 @@ import TauCeti.SetTheory.Cardinal.Finite
 /-!
 # Orders of the cohomology of a representation modulo a scalar
 
-Let `G` be a locally compact topological group, let `X` be a topological representation of `G` over
+Let `G` be a topological group, let `X` be a topological representation of `G` over
 a commutative ring `R`, and let `r : R`. If
 `0 → X → X → Y → 0`, with first map multiplication by `r`, is topologically short exact, then the
 long exact sequence gives exact sequences
@@ -72,12 +72,12 @@ namespace CategoryTheory.ShortComplex.TopShortExact
 open TauCeti.ContinuousCohomology TopRep
 
 variable {R : Type u} [CommRing R] [TopologicalSpace R]
-  {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {X Y : TopRep.{v} R G} {r : R} {g : X ⟶ Y} {w : (r • 𝟙 X) ≫ g = 0}
   (hS : (ShortComplex.mk (r • 𝟙 X) g w).TopShortExact)
 include hS
 
-/-- **The count along multiplication by `r`.** Let `G` be a locally compact topological group. For a
+/-- **The count along multiplication by `r`.** Let `G` be a topological group. For a
 topologically short exact sequence `0 → X → X → Y → 0` with first map multiplication by `r`,
 `#Hⁿ(G, Y) = #(Hⁿ(G, X)/r) * #Hⁿ⁺¹(G, X)[r]`. If `Hⁿ(G, Y)` is infinite, both sides are `0`. -/
 theorem natCard_continuousCohomology_eq_mul (n : ℕ) :
@@ -101,7 +101,7 @@ theorem natCard_continuousCohomology_eq_mul (n : ℕ) :
       (Iff.trans ?_ (mem_torsionBy_iff r x).symm))
     exact ⟨(hmap (n + 1) x).symm.trans, (hmap (n + 1) x).trans⟩
 
-/-- Let `G` be a locally compact topological group. For a topologically short exact sequence
+/-- Let `G` be a topological group. For a topologically short exact sequence
 `0 → X → X → Y → 0` with first map multiplication by a multiple `r` of the order of `G`,
 `#Hⁿ(G, Y) = #(Hⁿ(G, X)/r) * #Hⁿ⁺¹(G, X)`. -/
 theorem natCard_continuousCohomology_eq_mul_of_natCard_dvd (hr : (Nat.card G : R) ∣ r) (n : ℕ) :
@@ -114,7 +114,7 @@ theorem natCard_continuousCohomology_eq_mul_of_natCard_dvd (hr : (Nat.card G : R
     rw [Nat.cast_smul_eq_nsmul, X.natCard_nsmul_continuousCohomology_eq_zero n x]
   rw [hS.natCard_continuousCohomology_eq_mul n, htop, Nat.card_congr topEquiv.toEquiv]
 
-/-- **The invariants of a lattice modulo `r`.** Let `G` be a locally compact topological
+/-- **The invariants of a lattice modulo `r`.** Let `G` be a topological
 group, and let `X^G` be a finite free `R`-module. For a topologically short exact sequence
 `0 → X → X → Y → 0` with first map multiplication by a multiple `r` of the order of `G`,
 `#Y^G = #(R ⧸ (r)) ^ rank X^G * #H¹(G, X)`. -/

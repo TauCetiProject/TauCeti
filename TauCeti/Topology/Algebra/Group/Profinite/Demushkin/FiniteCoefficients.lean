@@ -27,7 +27,7 @@ compared by counting, and the count needs `H²(G, M)` to be finite for the finit
 
 * `TauCeti.IsDemushkin.finite_continuousCohomology_two`,
   `TauCeti.IsDemushkin.finite_H2`: `H²(G, M)` is finite for every finite discrete `p`-primary
-  `G`-module `M`, on Mathlib's carrier and on the explicit cocycle model.
+  `G`-module `M`, on Mathlib's carrier and, for compact `G`, on the explicit cocycle model.
 
 ## References
 
@@ -45,7 +45,7 @@ open ContCohomology
 universe u
 
 variable {p : ℕ} [Fact p.Prime] {G : Type u} [Group G] [TopologicalSpace G]
-  [IsTopologicalGroup G] [CompactSpace G]
+  [IsTopologicalGroup G]
 
 namespace IsDemushkin
 
@@ -59,6 +59,8 @@ theorem finite_continuousCohomology_two (M : Type u) [AddCommGroup M] [Topologic
     (hM : IsAddPGroup p M) : Finite (continuousCohomology 2 (ofDiscreteModule ℤ G M)) :=
   have := hG.finite_cohomFp_two
   hG.isProP.finite_continuousCohomology_of_finite_cohomFp (n := 2) M hM
+
+variable [CompactSpace G]
 
 /-- **`H²(G, M)` of a Demushkin group is finite for every finite `p`-primary `M`**, on the explicit
 cocycle model. -/

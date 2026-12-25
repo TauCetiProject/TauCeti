@@ -150,7 +150,7 @@ theorem delta_apply (n : ℕ) (z₃ : cocycles (ofDiscreteModule ℤ G C) n)
 omit [CompactSpace G] in
 /-- The data `TauCeti.ContCohomology.DiscreteShortExact.delta_apply` computes the connecting map
 from: a lift `x₂` of the cocycle `z` to `B`, and a cocycle `z₁` on `A` whose image is `d x₂`. -/
-theorem exists_delta_witness [LocallyCompactSpace G] (m : ℕ)
+theorem exists_delta_witness (m : ℕ)
     (z : cocycles (ofDiscreteModule ℤ G C) m) :
     ∃ (x₂ : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X m)
       (z₁ : cocycles (ofDiscreteModule ℤ G A) (m + 1)),
@@ -203,9 +203,9 @@ theorem longExact_exact₁ (n : ℕ) :
 
 omit [CompactSpace G] in
 /-- **Exactness at `Hⁿ(G, B)`**: the image of the coefficient map induced by `A → B` is the
-kernel of the coefficient map induced by `B → C`. No connecting map is involved, so local
-compactness of `G` suffices. -/
-theorem longExact_exact₂ [LocallyCompactSpace G] (n : ℕ) :
+kernel of the coefficient map induced by `B → C`. No connecting map is involved, so `G`
+need not be compact. -/
+theorem longExact_exact₂ (n : ℕ) :
     Function.Exact (M := continuousCohomology n (ofDiscreteModule ℤ G A))
       (N := continuousCohomology n (ofDiscreteModule ℤ G B))
       (P := continuousCohomology n (ofDiscreteModule ℤ G C))
@@ -251,7 +251,7 @@ theorem delta_comp_coeffMap_incl (n : ℕ) :
 omit [CompactSpace G] in
 /-- If `Hⁿ(G, A)` vanishes, the coefficient map `Hⁿ(G, B) → Hⁿ(G, C)` is injective, by exactness
 at `Hⁿ(G, B)`. -/
-theorem coeffMap_proj_injective [LocallyCompactSpace G] {n : ℕ}
+theorem coeffMap_proj_injective {n : ℕ}
     [Subsingleton (continuousCohomology n (ofDiscreteModule ℤ G A))] :
     Function.Injective (α := continuousCohomology n (ofDiscreteModule ℤ G B))
       (β := continuousCohomology n (ofDiscreteModule ℤ G C))
