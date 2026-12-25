@@ -13,7 +13,8 @@ import TauCeti.Analysis.Convex.StrictConvexSpace
 # Four-point inequalities for convex functions
 
 If two points lie between two endpoints and have the same sum as those endpoints, convexity
-bounds the sum of their function values by the sum at the endpoints. For ordered real points
+bounds the sum of their function values by the sum at the endpoints. Strict convexity gives
+a strict bound for interior points. For ordered real points
 `x₁ ≤ x₂` and `y₁ ≤ y₂`, the uncrossed displacements `x₁ - y₁` and `x₂ - y₂` lie between the
 crossed displacements `x₁ - y₂` and `x₂ - y₁` and have the same sum. Thus convex displacement
 costs satisfy the Monge four-point inequality. In particular this holds for `|x - y| ^ p` when
@@ -63,6 +64,26 @@ theorem add_le_add_of_convexOn_of_add_eq {s : Set 𝕜} {f : 𝕜 → β} (hf : 
       f a + f b ≤ (u • f c + v • f d) + (v • f c + u • f d) := add_le_add h₁ h₂
       _ = f c + f d := by
         match_scalars <;> linear_combination huv
+
+omit [IsOrderedAddMonoid β] in
+/-- Strict convexity strictly decreases the sum of values when both endpoints move
+into the open interval between them while preserving their sum. -/
+theorem _root_.StrictConvexOn.add_lt_add_of_add_eq [AddLeftStrictMono β]
+    {s : Set 𝕜} {f : 𝕜 → β} (hf : StrictConvexOn 𝕜 s f)
+    {a b c d : 𝕜} (hc : c ∈ s) (hd : d ∈ s) (hca : c < a) (had : a < d)
+    (hsum : a + b = c + d) : f a + f b < f c + f d := by
+  obtain ⟨u, v, hu, hv, huv, ha⟩ := Ioo_subset_openSegment (show a ∈ Set.Ioo c d from ⟨hca, had⟩)
+  have hb : v • c + u • d = b := by
+    apply add_left_cancel (a := a)
+    rw [hsum, ← ha, add_add_add_comm, ← add_smul, ← add_smul, add_comm v u, huv, one_smul,
+      one_smul]
+  have hcd := (hca.trans had).ne
+  have h₁ := hf.2 hc hd hcd hu hv huv
+  have h₂ := hf.2 hc hd hcd hv hu ((add_comm v u).trans huv)
+  rw [ha] at h₁
+  rw [hb] at h₂
+  exact (add_lt_add h₁ h₂).trans_eq (by
+    rw [add_add_add_comm, ← add_smul, ← add_smul, add_comm v u, huv, one_smul, one_smul])
 
 /-- Convex displacement costs satisfy the Monge four-point inequality on ordered points.
 The convexity domain need only contain the two extreme, crossed displacements. -/

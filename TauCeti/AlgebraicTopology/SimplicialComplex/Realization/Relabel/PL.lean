@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Coordinates
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.FacePoints
 
 /-!

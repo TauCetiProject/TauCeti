@@ -76,10 +76,9 @@ theorem nilpotentPairing_generator_sq (hq : q ≠ 0) (i : I) :
 
 /-- The pairing is nondegenerate when no `qᵢ²` is one. -/
 theorem nilpotentPairing_nondegenerate (hq : q ≠ 0) (hq2 : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1) :
-    (D.nilpotentPairing hq).Nondegenerate := by
-  refine halfNilpotentPairing_nondegenerate _ _ _ _ fun i => (inv_ne_zero ?_).isUnit
-  have hqi : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
-  exact sub_ne_zero.mpr fun h => hq2 i (by rw [sq]; exact (mul_eq_one_iff_eq_inv₀ hqi).mpr h)
+    (D.nilpotentPairing hq).Nondegenerate :=
+  halfNilpotentPairing_nondegenerate _ _ _ _
+    (QuantizedEnvelopingAlgebra.isUnit_inv_pow_symmetrizer_sub_inv hq hq2)
 
 end CartanDatum
 

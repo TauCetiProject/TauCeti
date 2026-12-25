@@ -61,6 +61,8 @@ unitary group, and is not treated here.
 * `Subgroup.mem_linearLieAlgebra_inf_unitarySubgroup_iff`: for any subgroup `G` of the units of a
   complete normed real star algebra, the Lie algebra of the unitary elements of `G` consists of the
   skew-adjoint elements of the Lie algebra of `G`.
+* `Subgroup.sub_star_mem_linearLieAlgebra_inf_unitarySubgroup`: if `x` and `star x` lie in the Lie
+  algebra of `G`, then `x - star x` lies in the Lie algebra of the unitary elements of `G`.
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff_mem_skewAdjoint`:
   **the Lie algebra of the unitary group is the skew-adjoint elements.**
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff_conjTranspose_eq_neg`:
@@ -88,6 +90,17 @@ theorem Subgroup.mem_linearLieAlgebra_inf_unitarySubgroup_iff {R : Type*} [Norme
   rw [← skewAdjoint.mem_iff, ← TauCeti.forall_exp_smul_mem_unitary_iff_mem_skewAdjoint]
   simp only [mem_unitarySubgroup_iff, Units.unitary_eq, Submonoid.mem_comap, Units.coeHom_apply,
     TauCeti.expUnit_coe]
+
+/-- If `x` and `star x` lie in the Lie algebra of a subgroup `G` of `Rˣ`, then `x - star x` lies in
+the Lie algebra of the group of unitary elements of `G`. -/
+theorem Subgroup.sub_star_mem_linearLieAlgebra_inf_unitarySubgroup {R : Type*} [NormedRing R]
+    [NormedAlgebra ℝ R] [FiniteDimensional ℝ R] [StarRing R] [ContinuousStar R] {G : Subgroup Rˣ}
+    {x : R} (hx : x ∈ G.linearLieAlgebra) (hx' : star x ∈ G.linearLieAlgebra) :
+    x - star x ∈ (G ⊓ unitarySubgroup Rˣ).linearLieAlgebra := by
+  have : CompleteSpace R := FiniteDimensional.completeSpace ℝ R
+  refine mem_linearLieAlgebra_inf_unitarySubgroup_iff.2 ⟨?_, by rw [star_sub, star_star, neg_sub]⟩
+  rw [sub_eq_add_neg]
+  exact add_mem_linearLieAlgebra hx (neg_mem_linearLieAlgebra hx')
 
 namespace TauCeti.Lie
 
