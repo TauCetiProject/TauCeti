@@ -415,28 +415,6 @@ theorem mul_coeff_one {n : ℕ} (x y : TruncatedWittVector p (n + 2) A) :
   simp only [← map_mul, WittVector.coeff_truncate, Fin.val_zero, Fin.val_one,
     WittVector.mul_coeff_one]
 
-/-- Over any commutative ring, a length-two Witt vector is invertible precisely when both ghost
-components are units. -/
-theorem isUnit_iff_isUnit_ghostComponents (x : TruncatedWittVector p 2 A) :
-    IsUnit x ↔ IsUnit (x.coeff 0) ∧ IsUnit (ghostComponent 1 x) := by
-  refine ⟨fun hx => ⟨hx.map constantCoeff, hx.map (ghostComponent 1)⟩, ?_⟩
-  rintro ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
-  let y : TruncatedWittVector p 2 A :=
-    mk p ![↑u⁻¹, -x.coeff 1 * (↑u⁻¹ : A) ^ p * ↑v⁻¹]
-  apply isUnit_iff_exists_inv.mpr
-  refine ⟨y, ?_⟩
-  ext i
-  fin_cases i
-  · simp [y, ← hu]
-  · -- The case split produces a constructor index. The rewrite expects the numeral index.
-    change (x * y).coeff 1 = (1 : TruncatedWittVector p 2 A).coeff 1
-    rw [mul_coeff_one, one_coeff_one]
-    simp only [y, coeff_mk, Matrix.cons_val_zero, Matrix.cons_val_one]
-    calc
-      _ = x.coeff 1 * (↑u⁻¹ : A) ^ p *
-          (1 - (x.coeff 0 ^ p + p * x.coeff 1) * ↑v⁻¹) := by ring
-      _ = 0 := by rw [← ghostComponent_one, ← hv]; simp
-
 end TruncatedWittVector
 
 namespace WittVector

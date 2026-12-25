@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.DeltaRing.WittSection
 public import TauCeti.RingTheory.Localization.Jacobson
 import TauCeti.RingTheory.DeltaRing.Frobenius.Jacobson
 import TauCeti.RingTheory.Jacobson.Submonoid
+import TauCeti.RingTheory.WittVector.Truncated.NatCast
 
 /-!
 # The `δ`-structure on a localization
@@ -158,7 +159,7 @@ include h in
 because the ghost components of the image of `s` are `i s` and `i (φ s)`. -/
 private theorem isUnit_map_wittSection (s : S) :
     IsUnit (((TruncatedWittVector.map 2 (algebraMap A B)).comp (wittSection p A)) s) := by
-  rw [isUnit_iff_isUnit_ghostComponents]
+  rw [isUnit_iff_forall_isUnit_ghostComponent, Fin.forall_fin_two]
   refine ⟨by simpa using IsLocalization.map_units B s, ?_⟩
   simpa [ghostComponent_one, frobenius_apply] using h s
 

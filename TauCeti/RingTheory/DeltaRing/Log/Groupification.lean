@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.MonoidLocalization.GrothendieckGroup
 public import TauCeti.RingTheory.DeltaRing.Log.MonoidFrobenius
+import TauCeti.RingTheory.WittVector.Truncated.NatCast
 
 /-!
 # Extending `δ_log` to the group completion
@@ -61,7 +62,7 @@ variable {p : ℕ} [Fact p.Prime] {A M : Type*} [CommRing A] [DeltaRing p A] [Co
 ghost components are `1` and the unit `1 + p * δ_log m`. -/
 theorem isUnit_wittLog (D : DeltaLogStructure p α) (hp : (p : A) ∈ Ring.jacobson A) (m : M) :
     IsUnit (D.wittLog m) :=
-  (isUnit_iff_isUnit_ghostComponents _).mpr
+  (isUnit_iff_forall_isUnit_ghostComponent _).mpr <| Fin.forall_fin_two.mpr
     ⟨by simp, by simpa using D.isUnit_correction hp m⟩
 
 /-- The extension `M^gp →* W₂(A)ˣ` of `w_log : M →* W₂(A)`, `m ↦ (1, δ_log m)`, to the group

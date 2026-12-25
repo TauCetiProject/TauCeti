@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
+public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
-import TauCeti.RingTheory.WittVector.Truncated.Ghost
 import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
+import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 
 /-!
-# Integers invertible in finite Witt rings
+# Units in finite Witt rings via ghost components
 
-An integer which is invertible in `R` is invertible in every `W_n(R)`, and conversely if `n` is
-positive. In particular `W_n(R)` is a `ℤ_(p)`-algebra whenever `R` is one.
+Over any commutative ring `R`, a finite Witt vector `x : W_n(R)` is a unit if and only if all of
+its ghost components are units (`TruncatedWittVector.isUnit_iff_forall_isUnit_ghostComponent`). In
+particular, an integer invertible in `R` is invertible in every `W_n(R)`, and conversely when `n`
+is positive, so `W_n(R)` is a `ℤ_(p)`-algebra whenever `R` is one.
 
 ## References
 
@@ -27,36 +29,48 @@ namespace TruncatedWittVector
 
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
 
-/-- A natural number invertible in `R` is invertible in the finite Witt ring `W_n(R)`. -/
-theorem isUnit_natCast {m : ℕ} (hm : IsUnit (m : R)) (n : ℕ) :
-    IsUnit (m : TruncatedWittVector p n R) := by
+/-- Over any commutative ring, a finite Witt vector is a unit if and only if every ghost component
+is a unit. -/
+theorem isUnit_iff_forall_isUnit_ghostComponent {n : ℕ} (x : TruncatedWittVector p n R) :
+    IsUnit x ↔ ∀ i, IsUnit (ghostComponent i x) := by
+  refine ⟨fun hx i ↦ hx.map (ghostComponent i), fun hx ↦ ?_⟩
   induction n with
   | zero =>
     have : Subsingleton (TruncatedWittVector p 0 R) := ⟨fun _ _ ↦ ext fun i ↦ i.elim0⟩
-    exact isUnit_of_subsingleton _
+    exact isUnit_of_subsingleton x
   | succ n ih =>
-    obtain ⟨u, hu⟩ := hm.exists_right_inv
-    -- The error `1 - m [u]` has zeroth coordinate `0`, so it is a Verschiebung `V w`.
-    have hker : 1 - m * teichmuller p (n + 1) u ∈
+    obtain ⟨u, hu⟩ := (hx 0).exists_right_inv
+    -- The error `1 - x [u]` has zeroth coordinate `0`, so it is a Verschiebung `V w`.
+    have hker : 1 - x * teichmuller p (n + 1) u ∈
         (RingHom.ker (truncate (p := p) (R := R) (Nat.le_add_left 1 n)) :
           Set (TruncatedWittVector p (n + 1) R)) := by
       rw [SetLike.mem_coe, RingHom.mem_ker]
       ext i
       rw [Subsingleton.elim i 0, ← ghostComponent_zero, ← ghostComponent_zero]
+      rw [ghostComponent_zero] at hu
       simp [hu]
     rw [ker_truncate_eq_range_iterateVerschiebung] at hker
     obtain ⟨w, hw⟩ := hker
-    obtain ⟨v, hv⟩ := ih.exists_right_inv
-    -- `V` is additive, so `V w = V (m v w) = m V (v w)`.
-    refine IsUnit.of_mul_eq_one (teichmuller p (n + 1) u + iterateVerschiebung n 1 (v * w)) ?_
-    rw [mul_add, ← nsmul_eq_mul m (iterateVerschiebung n 1 _), ← map_nsmul, nsmul_eq_mul,
-      ← mul_assoc, hv, one_mul, hw]
+    simp only [iterateVerschiebung_succ, iterateVerschiebung_zero, AddMonoidHom.comp_apply,
+      AddMonoidHom.id_apply, Nat.add_zero] at hw
+    -- The ghost components of `F x` are the remaining ghost components of `x`, so `F x` is a unit.
+    have hF : IsUnit (frobenius n x) :=
+      ih (frobenius n x) fun i ↦ by simpa only [ghostComponent_frobenius] using hx i.succ
+    obtain ⟨v, hv⟩ := hF.exists_right_inv
+    refine IsUnit.of_mul_eq_one (teichmuller p (n + 1) u + verschiebung n (w * v)) ?_
+    rw [mul_add, mul_comm x (verschiebung n _), ← verschiebung_mul_frobenius, mul_assoc,
+      mul_comm v, hv, mul_one, hw]
     ring
+
+/-- A natural number invertible in `R` is invertible in the finite Witt ring `W_n(R)`. -/
+theorem isUnit_natCast {m : ℕ} (hm : IsUnit (m : R)) (n : ℕ) :
+    IsUnit (m : TruncatedWittVector p n R) :=
+  (isUnit_iff_forall_isUnit_ghostComponent _).mpr fun _ ↦ by simpa only [map_natCast] using hm
 
 /-- A natural number is invertible in a finite Witt ring of positive length exactly when it is
 invertible in the coefficient ring. -/
 @[simp]
-theorem isUnit_natCast_succ_iff {m n : ℕ} :
+theorem isUnit_natCast_iff {m n : ℕ} :
     IsUnit (m : TruncatedWittVector p (n + 1) R) ↔ IsUnit (m : R) :=
   ⟨fun h ↦ by simpa using h.map (ghostComponent (p := p) (R := R) (0 : Fin (n + 1))),
     fun h ↦ isUnit_natCast h _⟩
