@@ -35,9 +35,10 @@ structural facts about fillings in open sets needed for hole-filling exhaustions
   (`IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty`);
 * in a preconnected, locally compact, locally connected Hausdorff space, the filling of a compact
   set in a set whose difference with it is open is compact (`IsCompact.fillIn`);
-* in a locally compact, locally connected Hausdorff space in which every compact connected
-  component meets each stage `K n`, the stages `fillIn univ (K n)` of a compact exhaustion `K` form
-  a compact exhaustion (`CompactExhaustion.fillIn`).
+* in a locally connected Hausdorff space in which every compact connected component meets each
+  stage `K n`, the stages `fillIn univ (K n)` of a compact exhaustion `K` form a compact
+  exhaustion (`CompactExhaustion.fillIn`); the exhaustion gives every point a compact
+  neighbourhood, so no local compactness hypothesis is needed.
 
 ## Main results
 
@@ -46,9 +47,9 @@ structural facts about fillings in open sets needed for hole-filling exhaustions
 * `IsPreconnected.fillIn`, `IsConnected.fillIn`,
   `IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty` and `IsCompact.fillIn`:
   connectedness and compactness of fillings when `Ω \ K` is open.
-* `CompactExhaustion.fillIn` and `CompactExhaustion.fillIn_apply`: in a locally compact, locally
-  connected Hausdorff space in which every compact connected component meets each stage, filling
-  every stage of a compact exhaustion in the whole space.
+* `CompactExhaustion.fillIn` and `CompactExhaustion.fillIn_apply`: in a locally connected Hausdorff
+  space in which every compact connected component meets each stage, filling every stage of a
+  compact exhaustion in the whole space.
 -/
 
 public section
@@ -156,11 +157,11 @@ end TauCeti
 namespace CompactExhaustion
 
 variable {X : Type*} [TopologicalSpace X] [T2Space X] [LocallyConnectedSpace X]
-  [WeaklyLocallyCompactSpace X]
 
-/-- Fill every stage of a compact exhaustion in the whole space, in a locally compact, locally
-connected Hausdorff space `X` in which every compact connected component meets each stage `K n`
-(`hX`). The resulting stages are `TauCeti.fillIn univ (K n)`, which are compact by
+/-- Fill every stage of a compact exhaustion in the whole space, in a locally connected Hausdorff
+space `X` in which every compact connected component meets each stage `K n` (`hX`). No local
+compactness hypothesis is needed: the exhaustion `K` gives every point a compact neighbourhood.
+The resulting stages are `TauCeti.fillIn univ (K n)`, which are compact by
 `IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty`, each lies in the interior
 of the next by `IsOpen.fillIn_subset_interior_fillIn`, and they still cover the space. The
 hypothesis `hX` on compact connected components is the compactness condition of
@@ -169,8 +170,12 @@ noncomputable def fillIn (K : CompactExhaustion X)
     (hX : ∀ n x, IsCompact (connectedComponent x) → (connectedComponent x ∩ K n).Nonempty) :
     CompactExhaustion X where
   toFun n := TauCeti.fillIn univ (K n)
-  isCompact' n :=
-    (K.isCompact n).fillIn_of_forall_isCompact_connectedComponent_inter_nonempty
+  isCompact' n := by
+    -- Each stage of `K` is a compact neighbourhood of its points, so `X` is weakly locally compact
+    -- and the compactness criterion applies without assuming local compactness of `X`.
+    have : WeaklyLocallyCompactSpace X :=
+      ⟨fun x ↦ (K.exists_mem_nhds x).elim fun n hn ↦ ⟨K n, K.isCompact n, hn⟩⟩
+    exact (K.isCompact n).fillIn_of_forall_isCompact_connectedComponent_inter_nonempty
       (isOpen_univ.sdiff (K.isCompact n).isClosed) fun x _ hx => hX n x hx
   subset_interior_succ' n :=
     (isOpen_univ.sdiff (K.isCompact n).isClosed).fillIn_subset_interior_fillIn

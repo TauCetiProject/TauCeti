@@ -72,7 +72,6 @@ theorem exists_compactExhaustion_fillIn_univ_scalarRegularSublevel [FiniteDimens
       (∀ n, IsConnected (L n) ∧ p ∈ interior (L n) ∧ frontier (L n) ⊆ frontier (K n)) ∧
       (∀ n, ∀ x, x ∉ L n → ¬IsCompact (closure (connectedComponentIn (L n)ᶜ x))) := by
   have := I.locallyPathConnectedSpace_of_chartedSpace M
-  have := Manifold.locallyCompact_of_finiteDimensional I (M := M)
   obtain ⟨K, g, hK⟩ := exists_compactExhaustion_isConnected_scalarRegularSublevel (I := I) p
   have hKconn : ∀ n, IsConnected (K n) := fun n => (hK n).2.2.2.1
   have hp : ∀ n, p ∈ interior (K n) := fun n => (hK n).2.2.1
