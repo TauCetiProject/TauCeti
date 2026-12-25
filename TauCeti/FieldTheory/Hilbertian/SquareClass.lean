@@ -9,8 +9,8 @@ public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.FieldTheory.Hilbertian.Basic
 public import TauCeti.FieldTheory.SquareClassGroup.Basic
 public import TauCeti.Topology.Algebra.Group.Generation.Basic
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Basic
+import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 
 /-!
 # Independent square classes of Hilbertian fields

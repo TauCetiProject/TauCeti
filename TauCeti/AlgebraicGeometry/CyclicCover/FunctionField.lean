@@ -13,7 +13,7 @@ import TauCeti.FieldTheory.FunctionField.Radical.Genus
 -- Proof-only: algebra generators of a domain generate its fraction field.
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 -- Proof-only: `y ^ n - f` is irreducible when `n` is coprime to `deg f`.
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
+import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 
 /-!
 # The function field of a cyclic cover

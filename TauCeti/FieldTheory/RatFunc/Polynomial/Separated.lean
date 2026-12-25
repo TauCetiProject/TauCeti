@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Claude
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Degree
+public import Mathlib.FieldTheory.RatFunc.Basic
 import Mathlib.FieldTheory.RatFunc.IntermediateField
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.FieldTheory.Minpoly.BaseChange
@@ -21,9 +22,15 @@ Let `G` and `H` be polynomials over a field `F`. If their degrees are coprime, t
 allows the fibres of the two maps in an equation `G ∘ A = H ∘ B` to be compared, as in
 Ritt's second theorem. Coprimality is needed, as `Y ^ 2 - X ^ 2 = (Y - X) (Y + X)` shows.
 
-## Main result
+The case `G = Y ^ n` says that `Y ^ n - f` is irreducible over `k[t]` when `n` is coprime to the
+degree of `f`. For `n ≠ 0`, Gauss's lemma then gives irreducibility over `k(t)`.
+
+## Main results
 
 * `Polynomial.irreducible_map_C_sub_C`: `G(Y) - H(X)` is irreducible for coprime degrees.
+* `TauCeti.irreducible_X_pow_sub_C_of_coprime_natDegree` and
+  `TauCeti.irreducible_X_pow_sub_C_algebraMap_ratFunc_of_coprime_natDegree`: `Y ^ n - f` is
+  irreducible over `k[t]` when `n` is coprime to `deg f`, and over `k(t)` if moreover `n ≠ 0`.
 
 ## Implementation notes
 
@@ -101,3 +108,25 @@ theorem irreducible_map_C_sub_C {G H : F[X]} (hcop : Nat.Coprime G.natDegree H.n
     exact hcop
 
 end Polynomial
+
+namespace TauCeti
+
+open Polynomial
+
+/-- **`Y ^ n - f` is irreducible over `k[t]` when `n` is coprime to `deg f`**: the case `G = X ^ n`
+of `Polynomial.irreducible_map_C_sub_C`. -/
+theorem irreducible_X_pow_sub_C_of_coprime_natDegree {k : Type*} [Field k] {n : ℕ} {f : k[X]}
+    (hcop : n.Coprime f.natDegree) : Irreducible (X ^ n - C f : k[X][X]) := by
+  simpa using irreducible_map_C_sub_C (G := X ^ n) (H := f) (by rwa [natDegree_X_pow])
+
+/-- **`Y ^ n - f` is irreducible over `k(t)` when `n` is coprime to `deg f`**: if `n ≠ 0` is
+coprime to the degree of `f ∈ k[t]`, then `Y ^ n - f` is irreducible over `k(t)`. For `n = 0` and
+`f` of degree one it is a unit. -/
+theorem irreducible_X_pow_sub_C_algebraMap_ratFunc_of_coprime_natDegree {k : Type*} [Field k]
+    {n : ℕ} {f : k[X]} (hn : n ≠ 0) (hcop : n.Coprime f.natDegree) :
+    Irreducible (X ^ n - C (algebraMap k[X] (RatFunc k) f)) := by
+  -- by Gauss's lemma, irreducibility over `k[t]` suffices
+  simpa using ((monic_X_pow_sub_C f hn).irreducible_iff_irreducible_map_fraction_map
+    (K := RatFunc k)).mp (irreducible_X_pow_sub_C_of_coprime_natDegree hcop)
+
+end TauCeti
