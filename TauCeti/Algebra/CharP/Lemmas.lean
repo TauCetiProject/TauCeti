@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Algebra.Algebra.Defs
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Choose.Dvd
@@ -88,6 +89,7 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
 * `TauCeti.natCast_dvd_sum_pow_sub_sum_pow`: `p ∣ (∑ i, f i) ^ p - ∑ i, f i ^ p` for a prime `p`.
 * `TauCeti.exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow`: for `π ∣ p` and `m` prime to `p`, if
   `m x` is a `p`-th power modulo `π`, then so is `x`.
+* `TauCeti.natCast_eq_zero_of_algebra`: if `p = 0` in `R`, then `p = 0` in every `R`-algebra.
 -/
 
 public section
@@ -296,5 +298,10 @@ theorem exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow {R : Type*} [CommRing R] {
     ring
   rw [hx]
   exact dvd_sub (h.mul_left _) (dvd_add ((hπ.trans h1).mul_right _) ((hπ.trans h2).mul_right _))
+
+/-- If `p = 0` in `R`, then `p = 0` in every `R`-algebra `A`. -/
+theorem natCast_eq_zero_of_algebra {R : Type*} [CommSemiring R] {p : ℕ} (hp : (p : R) = 0)
+    (A : Type*) [Semiring A] [Algebra R A] : (p : A) = 0 := by
+  rw [← map_natCast (algebraMap R A), hp, map_zero]
 
 end TauCeti
