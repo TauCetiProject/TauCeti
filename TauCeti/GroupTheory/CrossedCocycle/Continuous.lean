@@ -40,6 +40,15 @@ theorem continuous_map {K : Type*} [Group K] [TopologicalSpace K] {β : Γ →* 
   convert hu'.comp hc using 1
   exact funext (map_apply u hu c)
 
+/-- Change of coefficients along an equivariant isomorphism that is a homeomorphism preserves and
+reflects continuity. -/
+theorem continuous_mapEquiv_iff {K : Type*} [Group K] [TopologicalSpace K] {β : Γ →* MulAut K}
+    {e : H ≃* K} (he : ∀ γ x, e (α γ x) = β γ (e x))
+    (h : Continuous e) (h' : Continuous e.symm) :
+    Continuous (mapEquiv e he c) ↔ Continuous c := by
+  rw [funext (mapEquiv_apply e he c)]
+  exact ⟨fun hc ↦ by simpa [Function.comp_def] using h'.comp hc, h.comp⟩
+
 section Gauge
 
 variable [IsTopologicalGroup H]

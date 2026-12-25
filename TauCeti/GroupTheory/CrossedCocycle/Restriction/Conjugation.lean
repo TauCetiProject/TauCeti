@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.CrossedCocycle.Restriction.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.GroupTheory.CrossedCocycle.Continuous
+public import TauCeti.GroupTheory.CrossedCocycle.GaugeClass
 
 /-!
 # Restriction along conjugate homomorphisms
@@ -35,45 +36,26 @@ variable {Γ Δ H : Type*} [Group Γ] [Monoid Δ] [Group H]
 The inverse transports by `α γ⁻¹`. -/
 def conjComapEquiv :
     CrossedCocycle (α.comp ((MulAut.conj γ⁻¹ : Γ →* Γ).comp f)) ≃
-      CrossedCocycle (α.comp f) where
-  toFun c := c.map (α γ : H →* H) fun δ x ↦ by
-    simp only [MonoidHom.comp_apply]
-    simp [map_mul, MulAut.mul_apply]
-  invFun c := c.map (α γ⁻¹ : H →* H) fun δ x ↦ by
-    simp only [MonoidHom.comp_apply]
-    simp [map_mul, MulAut.mul_apply]
-  left_inv c := by
-    ext δ
-    rw [map_apply, map_apply]
-    simp
-  right_inv c := by
-    ext δ
-    rw [map_apply, map_apply]
-    simp
+      CrossedCocycle (α.comp f) :=
+  mapEquiv (α γ) fun δ x ↦ by simp [← MulAut.mul_apply, ← map_mul, mul_assoc]
 
 @[simp]
 theorem conjComapEquiv_apply
     (c : CrossedCocycle (α.comp ((MulAut.conj γ⁻¹ : Γ →* Γ).comp f))) (δ : Δ) :
     conjComapEquiv α f γ c δ = α γ (c δ) :=
-  map_apply _ _ c δ
+  mapEquiv_apply _ _ c δ
 
 @[simp]
 theorem conjComapEquiv_symm_apply (c : CrossedCocycle (α.comp f)) (δ : Δ) :
-    (conjComapEquiv α f γ).symm c δ = α γ⁻¹ (c δ) :=
-  map_apply _ _ c δ
+    (conjComapEquiv α f γ).symm c δ = α γ⁻¹ (c δ) := by
+  rw [conjComapEquiv, mapEquiv_symm_apply, map_inv, MulAut.inv_apply]
 
 /-- Transport carries gauge by `h` to gauge by `α γ h`. -/
 @[simp]
 theorem conjComapEquiv_smul (h : H)
     (c : CrossedCocycle (α.comp ((MulAut.conj γ⁻¹ : Γ →* Γ).comp f))) :
     conjComapEquiv α f γ (h • c) = α γ h • conjComapEquiv α f γ c :=
-  map_smul _ _ h c
-
-/-- The value of a cocycle on an inverse conjugate, transported by the action of the
-conjugating element. -/
-theorem apply_conj (c : CrossedCocycle α) (x : Γ) :
-    α γ (c (γ⁻¹ * x * γ)) = (c γ)⁻¹ * c x * α x (c γ) := by
-  simp [c.apply_mul, c.apply_inv, map_mul, mul_assoc]
+  mapEquiv_smul _ _ h c
 
 /-- Changing a localization by inverse conjugation, then transporting the coefficient action,
 changes the restricted cocycle by gauge with the inverse of its value at the conjugator. -/
@@ -82,7 +64,7 @@ theorem conjComapEquiv_comap (c : CrossedCocycle α) :
       (c γ)⁻¹ • c.comap f := by
   ext δ
   rw [conjComapEquiv_apply, comap_apply, smul_apply]
-  simpa using apply_conj α γ c (f δ)
+  simpa using c.action_apply_inv_mul_mul γ (f δ)
 
 /-- The residual conjugation of the local section is by a point of the coefficient group. -/
 theorem toSemidirectHom_conjComapEquiv_comap (c : CrossedCocycle α) (δ : Δ) :
@@ -101,21 +83,20 @@ namespace GaugeClass
 coefficient group by its given action. -/
 def conjComapEquiv :
     GaugeClass (α.comp ((MulAut.conj γ⁻¹ : Γ →* Γ).comp f)) ≃ GaugeClass (α.comp f) :=
-  MulAction.orbitRelQuotientCongr (α γ) (CrossedCocycle.conjComapEquiv α f γ)
-    (CrossedCocycle.conjComapEquiv_smul α f γ)
+  mapEquiv (α γ) fun δ x ↦ by simp [← MulAut.mul_apply, ← map_mul, mul_assoc]
 
 @[simp]
 theorem conjComapEquiv_mk
     (c : CrossedCocycle (α.comp ((MulAut.conj γ⁻¹ : Γ →* Γ).comp f))) :
     conjComapEquiv α f γ (Quotient.mk'' c) =
       Quotient.mk'' (CrossedCocycle.conjComapEquiv α f γ c) :=
-  MulAction.orbitRelQuotientCongr_mk _ _ _ c
+  mapEquiv_mk _ _ c
 
 @[simp]
 theorem conjComapEquiv_symm_mk (c : CrossedCocycle (α.comp f)) :
     (conjComapEquiv α f γ).symm (Quotient.mk'' c) =
       Quotient.mk'' ((CrossedCocycle.conjComapEquiv α f γ).symm c) :=
-  MulAction.orbitRelQuotientCongr_symm_mk _ _ _ c
+  mapEquiv_symm_mk _ _ c
 
 /-- Restriction of a global gauge class is unchanged by conjugating the localization map and
 transporting the coefficient action. -/
@@ -138,19 +119,17 @@ continuous. No continuity of the action as a function of `Γ` is needed. -/
 theorem continuous_conjComapEquiv [TopologicalSpace Δ]
     {c : CrossedCocycle (α.comp ((MulAut.conj γ⁻¹ : Γ →* Γ).comp f))}
     (hc : Continuous c) (hγ : Continuous (α γ)) :
-    Continuous (conjComapEquiv α f γ c) :=
-  continuous_map _ hc hγ
+    Continuous (conjComapEquiv α f γ c) := by
+  rw [funext (conjComapEquiv_apply α f γ c)]
+  exact hγ.comp hc
 
 /-- If the action of `γ` is a homeomorphism, coefficient transport preserves and reflects
 continuity of local cocycles. -/
 theorem continuous_conjComapEquiv_iff [TopologicalSpace Δ]
     {c : CrossedCocycle (α.comp ((MulAut.conj γ⁻¹ : Γ →* Γ).comp f))}
     (hγ : Continuous (α γ)) (hγinv : Continuous (α γ⁻¹)) :
-    Continuous (conjComapEquiv α f γ c) ↔ Continuous c := by
-  refine ⟨fun hc ↦ ?_, fun hc ↦ continuous_conjComapEquiv α f γ hc hγ⟩
-  have h := hγinv.comp hc
-  simpa only [Function.comp_def, conjComapEquiv_apply, ← MulAut.mul_apply,
-    ← map_mul, inv_mul_cancel, MonoidHom.map_one, MulAut.one_apply] using h
+    Continuous (conjComapEquiv α f γ c) ↔ Continuous c :=
+  continuous_mapEquiv_iff _ hγ (by simpa [map_inv] using hγinv)
 
 end Topology
 
