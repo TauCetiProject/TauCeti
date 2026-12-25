@@ -86,16 +86,12 @@ theorem norm_pullback_of_iso_free {I : Type u} [Finite I]
     (c : LineBundleClass Y) : norm f (pullback f c) = c ^ Nat.card I := by
   have := Fintype.ofFinite I
   obtain ⟨L, rfl⟩ := mk_surjective c
-  have hdet (K : InvertibleSheaf Y) :
-      mk (det ((InvertibleSheaf.toFiniteLocallyFree Y).obj K)) = mk K :=
-    mk_eq_mk_iff.mpr
-      ⟨(SheafOfModules.isInvertible Y).ι.mapIso (InvertibleSheaf.detToFiniteLocallyFreeIso K)⟩
   rw [pullback_mk, norm_mk_eq_div,
     mk_det_of_iso_biproduct _ (pushforwardIsoBiproduct f e L (Iso.refl _)),
     mk_det_of_iso_biproduct _ (pushforwardIsoBiproduct f e (InvertibleSheaf.trivial Y)
       (InvertibleSheaf.trivialObjIsoUnit X ≪≫ (Scheme.Modules.pullbackObjUnitIso f).symm ≪≫
         (Scheme.Modules.pullback f).mapIso (InvertibleSheaf.trivialObjIsoUnit Y).symm))]
-  simp [hdet, mk_trivial, Nat.card_eq_fintype_card]
+  simp [mk_trivial, Nat.card_eq_fintype_card]
 
 section LocalBase
 

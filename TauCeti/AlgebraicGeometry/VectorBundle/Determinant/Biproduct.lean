@@ -23,6 +23,8 @@ finite direct sums (`TauCeti.apply_biproduct_eq_sum`).
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_eq_one_of_isZero`: the zero sheaf has trivial
   determinant;
+* `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_toFiniteLocallyFree`: a line bundle `L`, viewed
+  as a finite locally free sheaf, has determinant class `[L]`;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_biproduct`: for a finite family `F` of finite
   locally free sheaves, `[det (⨁ F)] = ∏ j, [det (F j)]`;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_of_iso_biproduct`: the same for a finite
@@ -53,6 +55,14 @@ theorem mk_det_eq_one_of_isZero {E : FiniteLocallyFreeSheaf X} (hE : IsZero E.ob
   have h : (ShortComplex.mk (𝟙 E.obj) (𝟙 E.obj) (hE.eq_of_src _ _)).ShortExact :=
     ⟨ShortComplex.exact_of_isZero_X₂ _ hE⟩
   simpa using mk_det_of_shortExact h
+
+/-- **The determinant of a line bundle.** The determinant of a line bundle `L`, viewed as a
+finite locally free sheaf, has the class of `L` in the Picard group. -/
+@[simp]
+theorem mk_det_toFiniteLocallyFree (L : InvertibleSheaf X) :
+    mk (det ((InvertibleSheaf.toFiniteLocallyFree X).obj L)) = mk L :=
+  mk_eq_mk_iff.mpr
+    ⟨(SheafOfModules.isInvertible X).ι.mapIso (InvertibleSheaf.detToFiniteLocallyFreeIso L)⟩
 
 /-- **The determinant of a finite direct sum of vector bundles.** For a finite family `F` of
 finite locally free sheaves, `[det (⨁ F)] = ∏ i, [det (F i)]` in the Picard group. -/
