@@ -343,7 +343,7 @@ lemma dualNumberAffineLineHomEquiv_comp {T T' : Type*} [CommRing T] [Algebra A T
     dualNumberAffineLineHomEquiv A T' (h.comp g) =
       (Algebra.TensorProduct.map (AlgHom.id A[ε] A[ε]) h).comp
         (dualNumberAffineLineHomEquiv A T g) := by
-  ext
+  ext : 1
   simp
 
 /-- Along `A → A[ε]`, the Weil restriction of the affine line `𝔸¹ = h_{A[ε][X]}` is the affine
