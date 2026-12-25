@@ -110,6 +110,8 @@ classified by `f : T ⟶ G(k, E)` with the pullback along `f` of the universal q
 * `AlgebraicGeometry.Scheme.Hom.shortExact_grassmannianClassifiedKernel` and
   `AlgebraicGeometry.Scheme.Modules.shortExact_grassmannianUniversalKernel`: the short exact
   sequences of the classified and of the universal kernel and quotient.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.le_rank_grassmannianToBase`: if `E` is finite
+  locally free, its rank below a point of `G(k, E)` is at least `k`.
 
 ## References
 
@@ -755,3 +757,16 @@ theorem grassmannianClassifyingHom_grassmannianUniversalQuotientπ :
   Hom.grassmannianClassifyingHom_grassmannianClassifiedQuotientπ _ _
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+open _root_.AlgebraicGeometry Scheme.Modules
+
+/-- At a point of the Grassmannian of rank `k` quotients of `E`, the rank of `E` is at least `k`. -/
+theorem le_rank_grassmannianToBase {X : Scheme.{u}} (E : FiniteLocallyFreeSheaf X) {k : ℕ}
+    (y : E.obj.grassmannian k) : k ≤ E.rank (E.obj.grassmannianToBase k y) := by
+  have := Hom.rank_le_of_epi (eqToHom (pullback_obj_obj (E.obj.grassmannianToBase k) E) ≫
+    grassmannianUniversalQuotientπ E.obj k) y
+  simpa only [rank_grassmannianUniversalQuotient, rank_pullback_apply] using this
+
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
