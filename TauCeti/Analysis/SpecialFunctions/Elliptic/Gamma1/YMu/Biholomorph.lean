@@ -88,7 +88,7 @@ theorem mdifferentiable_gamma1QuotientHomeomorphYMuPoints_mk :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun z : ℍ ↦ gamma1QuotientHomeomorphYMuPoints hN h ⟦z⟧ := by
   intro z
   -- read on `ℂ` through `UpperHalfPlane.ofComplex`, the family is analytic at `z`
-  have hz := ((contMDiffAt_iff_isAnalyticFamilyAt.mpr
+  have hz := ((contMDiffAt_iff_isAnalyticFamilyAt_of_smoothCurve.mpr
     (isAnalyticFamilyAt_gamma1QuotientHomeomorphYMuPoints hN h z)).mdifferentiableAt
       (by simp)).comp z (UpperHalfPlane.mdifferentiable_coe z)
   exact hz.congr_of_eventuallyEq (.of_forall fun z' ↦ by simp [ofComplex_apply])

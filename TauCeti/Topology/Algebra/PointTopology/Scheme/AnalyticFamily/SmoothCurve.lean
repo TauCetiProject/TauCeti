@@ -37,10 +37,10 @@ points.
 
 * `TauCeti.SchemePointTopology.isManifold_of_smoothCurve`: the `K`-points of a smooth curve form an
   analytic manifold.
-* `TauCeti.SchemePointTopology.contMDiffAt_iff_isAnalyticFamilyAt`: maps into the `K`-points of a
-  smooth curve are analytic exactly when they are analytic families of points.
-* `TauCeti.SchemePointTopology.contMDiff_map`: morphisms of smooth curves are analytic on
-  `K`-points.
+* `TauCeti.SchemePointTopology.contMDiffAt_iff_isAnalyticFamilyAt_of_smoothCurve`: maps into the
+  `K`-points of a smooth curve are analytic exactly when they are analytic families of points.
+* `TauCeti.SchemePointTopology.contMDiff_map_of_smoothCurve`: morphisms of smooth curves are
+  analytic on `K`-points.
 
 ## References
 
@@ -97,8 +97,8 @@ scoped instance isManifold_of_smoothCurve : IsManifold 𝓘(K) ω (Points (R := 
 
 /-- **Analytic families of points are the analytic maps** into the `K`-points of a smooth
 curve. -/
-theorem contMDiffAt_iff_isAnalyticFamilyAt {E : Type*} [NormedAddCommGroup E] [NormedSpace K E]
-    {φ : E → Points (R := K) f} {w : E} :
+theorem contMDiffAt_iff_isAnalyticFamilyAt_of_smoothCurve {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace K E] {φ : E → Points (R := K) f} {w : E} :
     ContMDiffAt 𝓘(K, E) 𝓘(K) ω φ w ↔ IsAnalyticFamilyAt φ w :=
   contMDiffAt_iff_isAnalyticFamilyAt_of_eq_sectionValue
     (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).left)
@@ -110,7 +110,7 @@ variable [SmoothOfRelativeDimension 1 f] [SmoothOfRelativeDimension 1 g]
 
 /-- **Morphisms of smooth curves are analytic on points.** A morphism of schemes over `Spec K`
 between smooth curves acts on `K`-points by an analytic map; over `ℂ` it is holomorphic. -/
-theorem contMDiff_map (φ : X ⟶ Y) (hφ : φ ≫ g = f) :
+theorem contMDiff_map_of_smoothCurve (φ : X ⟶ Y) (hφ : φ ≫ g = f) :
     ContMDiff 𝓘(K) 𝓘(K) ω (map (R := K) φ hφ) :=
   contMDiff_map_of_eq_sectionValue (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).left)
     (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).right)
@@ -125,8 +125,8 @@ noncomputable def pointsDiffeomorph (e : X ≅ Y) (he : e.hom ≫ g = f) :
   invFun := map e.inv (by rw [← he, e.inv_hom_id_assoc])
   left_inv x := by simp
   right_inv x := by simp
-  contMDiff_toFun := contMDiff_map _ _
-  contMDiff_invFun := contMDiff_map _ _
+  contMDiff_toFun := contMDiff_map_of_smoothCurve _ _
+  contMDiff_invFun := contMDiff_map_of_smoothCurve _ _
 
 /-- The diffeomorphism of an isomorphism acts on points by composition. -/
 @[simp]
