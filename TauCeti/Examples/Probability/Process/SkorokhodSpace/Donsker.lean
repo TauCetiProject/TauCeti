@@ -56,11 +56,8 @@ example (hW : IsBrownianReal (fun t (ω : C(ℝ≥0, ℝ)) ↦ ω t) W) :
 /-- If the steps are `0`, the rescaled step paths are almost surely the zero path. -/
 example : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ ↦ Measure.dirac (0 : ℝ), ∀ n : ℕ,
     (stepPath n fun j ↦ (√n)⁻¹ * ∑ i ∈ Finset.range j, ω i) = const 0 := by
-  have h (i : ℕ) : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ ↦ Measure.dirac (0 : ℝ), ω i = 0 :=
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ Measure.dirac (0 : ℝ))
-      i).quasiMeasurePreserving.ae (p := (· = 0)) (by simp [ae_dirac_eq])
-  filter_upwards [ae_all_iff.2 h] with ω hω n
-  simp [hω]
+  rw [Measure.infinitePi_dirac (fun _ : ℕ ↦ (0 : ℝ)), ae_dirac_eq]
+  simp
 
 /-- If the steps are `0`, the limit in Donsker's theorem is the zero path. -/
 example (hW : IsBrownianReal (fun t (ω : C(ℝ≥0, ℝ)) ↦ ω t) W) :

@@ -9,6 +9,7 @@ public import TauCeti.Probability.Martingale.Difference.Finite
 public import Mathlib.Probability.Independence.Integration
 public import TauCeti.Probability.Process.Filtration.Draw
 import Mathlib.Probability.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Martingale.Difference.Series
@@ -101,9 +102,8 @@ theorem integral_sq_sum_range_mul_of_indep {a X : ℕ → Ω → ℝ}
   · have h0 : μ[X j | F j] =ᵐ[μ] 0 := by
       simpa [hzero j, Pi.zero_def] using condExp_indep_eq ((hX j).mono (F.le _)).measurable.comap_le
         (F.le j) (comap_measurable (X j)).stronglyMeasurable (hind j)
-    filter_upwards [condExp_mul_of_stronglyMeasurable_left (ha j) ((hL j).integrable one_le_two)
-      ((hXL j).integrable one_le_two), h0] with ω h h0
-    exact h.trans (by simp [h0])
+    simpa only [smul_eq_mul, Pi.mul_def] using MeasureTheory.condExp_smul_eq_zero_of_condExp_eq_zero
+      (ha j).aestronglyMeasurable ((hL j).integrable one_le_two) ((hXL j).integrable one_le_two) h0
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [mul_pow]
     exact ((hindep j).comp (φ := fun x ↦ x ^ 2) (ψ := fun x ↦ x ^ 2) (by fun_prop)
