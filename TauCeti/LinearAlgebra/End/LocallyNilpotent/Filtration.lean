@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 Let `F : ℕ → Submodule R M` be a sequence of submodules (not necessarily decreasing; no
 monotonicity is assumed) of an `R`-module `M` with `F N = ⊥`, and let `f : ι → Module.End R M`
 be a family of endomorphisms that shifts `F` by one step: `(F k).map (f i) ≤ F (k + 1)` for all
-`i` and `k`.
+`i` and `k < N`.
 
 Every composite of length `d` in `f` shifts `F k` into `F (k + d)`, so `F (N - d) ≤ wordKer f d`
 and in particular `F 0 ≤ wordKer f N` (`Module.End.le_wordKer_of_filtration`).
@@ -50,11 +50,11 @@ namespace Module.End
 variable {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- **Sharp filtration-shift nilpotence bound.** If `F N = ⊥` and every `f i` shifts `F k` into
-`F (k + 1)`, then for every `d ≤ N`, `F d` is annihilated by all composites of length equal to
-the number of strict jumps `j ∈ [d, N)` with `F j ≠ F (j + 1)`. -/
+`F (k + 1)` for all `k < N`, then for every `d ≤ N`, `F d` is annihilated by all composites of
+length equal to the number of strict jumps `j ∈ [d, N)` with `F j ≠ F (j + 1)`. -/
 theorem le_wordKer_of_filtration_card_ne {f : ι → Module.End R M} {F : ℕ → Submodule R M}
     {d N : ℕ} [DecidablePred fun j ↦ F j ≠ F (j + 1)]
-    (hd : d ≤ N) (hN : F N = ⊥) (hshift : ∀ i k, (F k).map (f i) ≤ F (k + 1)) :
+    (hd : d ≤ N) (hN : F N = ⊥) (hshift : ∀ i, ∀ k < N, (F k).map (f i) ≤ F (k + 1)) :
     F d ≤ wordKer f ((Finset.Ico d N).filter fun j ↦ F j ≠ F (j + 1)).card := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hd
   clear hd
@@ -68,22 +68,22 @@ theorem le_wordKer_of_filtration_card_ne {f : ι → Module.End R M} {F : ℕ �
     have htail : F (d + 1) ≤
         wordKer f ((Finset.Ico (d + 1) (d + (m + 1))).filter fun j ↦ F j ≠ F (j + 1)).card := by
       rw [heq]
-      exact ih (heq ▸ hN)
+      exact ih (heq ▸ hN) (heq ▸ hshift)
     rw [← Finset.insert_Ico_add_one_left_eq_Ico hlt, Finset.filter_insert]
     split_ifs with hne
     · rw [Finset.card_insert_of_notMem (by simp)]
       intro x hx
       rw [mem_wordKer_succ]
       intro i
-      exact htail (hshift i d (Submodule.mem_map_of_mem hx))
+      exact htail (hshift i d hlt (Submodule.mem_map_of_mem hx))
     · rw [not_ne_iff] at hne
       rw [hne]
       exact htail
 
-/-- If every `f i` shifts `F k` into `F (k + 1)` and `F N = ⊥`, then `F (N - d) ≤ wordKer f d`
-for every `d : ℕ`. -/
+/-- If every `f i` shifts `F k` into `F (k + 1)` for all `k < N` and `F N = ⊥`, then
+`F (N - d) ≤ wordKer f d` for every `d : ℕ`. -/
 theorem le_wordKer_of_filtration {f : ι → Module.End R M} {F : ℕ → Submodule R M} {N : ℕ}
-    (hN : F N = ⊥) (hshift : ∀ i k, (F k).map (f i) ≤ F (k + 1)) (d : ℕ) :
+    (hN : F N = ⊥) (hshift : ∀ i, ∀ k < N, (F k).map (f i) ≤ F (k + 1)) (d : ℕ) :
     F (N - d) ≤ wordKer f d := by
   classical
   refine (le_wordKer_of_filtration_card_ne (Nat.sub_le N d) hN hshift).trans <|
@@ -92,19 +92,20 @@ theorem le_wordKer_of_filtration {f : ι → Module.End R M} {F : ℕ → Submod
   omega
 
 /-- **Jump-count nilpotence bound.** If `F 0 = ⊤`, `F N = ⊥`, and every `f i` shifts `F k` into
-`F (k + 1)`, then `wordKer f h = ⊤` where `h = #{k ∈ Finset.range N | F k ≠ F (k + 1)}`. -/
+`F (k + 1)` for all `k < N`, then `wordKer f h = ⊤` where
+`h = #{k ∈ Finset.range N | F k ≠ F (k + 1)}`. -/
 theorem wordKer_eq_top_of_filtration_card_ne {f : ι → Module.End R M} {F : ℕ → Submodule R M}
     {N : ℕ} [DecidablePred fun k ↦ F k ≠ F (k + 1)]
-    (h0 : F 0 = ⊤) (hN : F N = ⊥) (hshift : ∀ i k, (F k).map (f i) ≤ F (k + 1)) :
+    (h0 : F 0 = ⊤) (hN : F N = ⊥) (hshift : ∀ i, ∀ k < N, (F k).map (f i) ≤ F (k + 1)) :
     wordKer f ((Finset.range N).filter fun k ↦ F k ≠ F (k + 1)).card = ⊤ :=
   top_le_iff.mp <| by
     simpa only [h0, Nat.Ico_zero_eq_range] using
       le_wordKer_of_filtration_card_ne (Nat.zero_le N) hN hshift
 
-/-- If `F 0 = ⊤`, `F N = ⊥`, and every `f i` shifts `F k` into `F (k + 1)`, then
+/-- If `F 0 = ⊤`, `F N = ⊥`, and every `f i` shifts `F k` into `F (k + 1)` for all `k < N`, then
 `wordKer f N = ⊤`. -/
 theorem wordKer_eq_top_of_filtration {f : ι → Module.End R M} {F : ℕ → Submodule R M} {N : ℕ}
-    (h0 : F 0 = ⊤) (hN : F N = ⊥) (hshift : ∀ i k, (F k).map (f i) ≤ F (k + 1)) :
+    (h0 : F 0 = ⊤) (hN : F N = ⊥) (hshift : ∀ i, ∀ k < N, (F k).map (f i) ≤ F (k + 1)) :
     wordKer f N = ⊤ := by
   classical
   exact top_le_iff.mp <| (wordKer_eq_top_of_filtration_card_ne h0 hN hshift).symm.le.trans <|
