@@ -126,6 +126,28 @@ theorem spin_mul_spin_add_le (x y : ι → Bool) (i j : ι) :
     cases a <;> cases b <;> cases c <;> cases d <;> norm_num
   simpa only [spin_def, Pi.sup_apply, Pi.inf_apply] using key (x i) (x j) (y i) (y j)
 
+/-- Where two configurations differ, the difference of their spins is twice the first spin. -/
+theorem spin_sub_spin_of_ne {x y : ι → Bool} {i : ι} (h : x i ≠ y i) :
+    spin x i - spin y i = 2 * spin x i := by
+  rw [spin_eq_boolSign, spin_eq_boolSign, Bool.eq_not_of_ne h.symm, boolSign_not]
+  ring
+
+/-- If the spin of `x` at `i` has the sign of `c` and `y` differs from `x` at `i`, then moving
+from the spin of `y` to that of `x` increases the product with `c`. -/
+theorem spin_sub_spin_mul_pos {x y : ι → Bool} {i : ι} {c : ℝ} (hc : 0 < spin x i * c)
+    (h : x i ≠ y i) : 0 < (spin x i - spin y i) * c := by
+  rw [spin_sub_spin_of_ne h, mul_assoc]
+  positivity
+
+/-- If the spin of `x` at `i` has the sign of `c` or `c` vanishes, then moving from any spin of
+`y` at `i` to it does not decrease the product with `c`. -/
+theorem spin_sub_spin_mul_nonneg {x y : ι → Bool} {i : ι} {c : ℝ} (hc : 0 ≤ spin x i * c) :
+    0 ≤ (spin x i - spin y i) * c := by
+  by_cases h : x i = y i
+  · rw [spin_eq_boolSign, spin_eq_boolSign, h, sub_self, zero_mul]
+  · rw [spin_sub_spin_of_ne h, mul_assoc]
+    positivity
+
 @[simp]
 theorem bit_of_true {x : ι → Bool} {i : ι} (h : x i = true) : bit x i = 1 := by
   simp [bit_def, h]

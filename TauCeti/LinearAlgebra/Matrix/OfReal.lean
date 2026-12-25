@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.DetDescent
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -50,6 +51,8 @@ some real `s`.
 * `Matrix.conjTranspose_I_smul_one`: the conjugate transpose of `i·1` is `-(i·1)`.
 * `Matrix.I_smul_add_mul_neg_I_smul_add`: if `C Dᵀ = D Cᵀ`, then
   `(C i + D)(-Cᵀ i + Dᵀ) = C Cᵀ + D Dᵀ`.
+* `Matrix.spectrum_map_algebraMap_diagonal`: the complex spectrum of a real diagonal matrix is the
+  set of its diagonal entries.
 * `Matrix.map_ofReal_injective` and `Matrix.map_ofReal_pow` give injectivity and preservation
   of powers for the entrywise coercion.
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
@@ -114,6 +117,11 @@ theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ �
 @[simp] theorem map_ofReal_pow [Fintype n] [DecidableEq n] (M : Matrix n n ℝ) (k : ℕ) :
     (M ^ k).map ((↑) : ℝ → ℂ) = M.map ((↑) : ℝ → ℂ) ^ k :=
   map_pow Complex.ofRealHom.mapMatrix M k
+
+/-- The complex spectrum of a real diagonal matrix is the set of its diagonal entries. -/
+theorem spectrum_map_algebraMap_diagonal [Fintype n] [DecidableEq n] (d : n → ℝ) :
+    spectrum ℂ ((diagonal d).map (algebraMap ℝ ℂ)) = Set.range fun i ↦ (d i : ℂ) := by
+  rw [diagonal_map (map_zero _), spectrum_diagonal, Complex.coe_algebraMap]
 
 /-- Two real matrices are equal if their complex images are equal. -/
 theorem map_ofReal_injective :

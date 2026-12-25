@@ -83,6 +83,12 @@ noncomputable def latticePoint {ι : Type*} (j : ι → ℤ) : EuclideanSpace �
 theorem latticePoint_apply {ι : Type*} (j : ι → ℤ) (i : ι) : latticePoint j i = j i :=
   (rfl)
 
+/-- The coordinate vector of a lattice point is its integer vector cast to `ℝ`. -/
+@[simp]
+theorem ofLp_latticePoint {ι : Type*} (j : ι → ℤ) :
+    WithLp.ofLp (latticePoint j) = fun i ↦ (j i : ℝ) :=
+  (rfl)
+
 theorem latticePoint_sub {ι : Type*} (j j' : ι → ℤ) :
     latticePoint (j - j') = latticePoint j - latticePoint j' := by
   ext i

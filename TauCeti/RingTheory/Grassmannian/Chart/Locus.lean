@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.FittingIdeal.Basic
 public import TauCeti.RingTheory.Grassmannian.Chart.Basic
+public import TauCeti.RingTheory.Grassmannian.Columns
 
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
@@ -56,8 +57,8 @@ and the cokernel at the corresponding family vanishes at `m`.
   family generating `P ⧸ N` generate the unit ideal.
 * `Module.Grassmannian.exists_mem_chart_of_isLocalRing`: over a local ring, a point lies in the
   chart at some `k` members of any family generating its quotient.
-* `Module.Grassmannian.exists_ofRow_eq`: over a local ring, every point of `G(1, A ⊗[R] R^ι; A)` has
-  homogeneous coordinates.
+* `Module.Grassmannian.exists_ofColumns_eq`: over a local ring, every point of
+  `G(k, A ⊗[R] R^ι; A)` is given by the columns of a matrix.
 * `Module.Grassmannian.iSup_chartLocus_tmul_eq_top`: **the charts cover**; for every
   `N ∈ G(k, A ⊗[R] M; A)` the chart loci at all `x : Fin k → M` generate the unit ideal of `A`.
 
@@ -171,23 +172,23 @@ theorem map_mem_chart_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (x : Fin
       (chartLocus N (fun i ↦ (1 : A) ⊗ₜ[R] x i)).map (f : A →+* B) = ⊤ := by
   simpa using map_mem_chart_iff_rTensor f N fun i ↦ (1 : A) ⊗ₜ[R] x i
 
-/-- Over a local ring, every point of the rank-one Grassmannian of a finite free module has
-homogeneous coordinates. -/
-theorem exists_ofRow_eq [IsLocalRing A] {ι : Type*} [Fintype ι] (N : G(1, A ⊗[R] (ι → R); A)) :
-    ∃ (U : ι → A) (hU : Ideal.span (Set.range U) = ⊤), ofRow R U hU = N := by
+/-- Over a local ring, every point of the Grassmannian of a finite free module is given by the
+columns of a matrix. -/
+theorem exists_ofColumns_eq [IsLocalRing A] {ι : Type*} [Fintype ι] (N : G(k, A ⊗[R] (ι → R); A)) :
+    ∃ (U : ι → Fin k → A) (hU : Submodule.span A (Set.range U) = ⊤), ofColumns R U hU = N := by
   classical
   obtain ⟨y, hy⟩ := N.exists_mem_chart_of_isLocalRing ((Pi.basisFun R ι).baseChange A) (by
     rw [Basis.span_eq, sup_top_eq])
-  -- the row of the chart at a basis vector has an entry `1` there
-  let φ : A ⊗[R] (ι → R) →ₗ[A] A := LinearMap.proj 0 ∘ₗ (chartEquiv A _ ⟨N, hy⟩).val
-  have hφ : φ (1 ⊗ₜ Pi.single (y 0) 1) = 1 := by
-    simpa [φ] using congr_fun (chartEquiv_apply_apply_self _ ⟨N, hy⟩ 0) 0
-  refine ⟨fun k ↦ φ (1 ⊗ₜ Pi.single k 1),
-    (Ideal.eq_top_iff_one _).2 (Ideal.subset_span ⟨y 0, hφ⟩), Grassmannian.ext ?_⟩
-  rw [toSubmodule_ofRow, rowForm_fun_apply_tmul_single, ← ker_chartEquiv_apply _ ⟨N, hy⟩]
-  ext x
-  simp only [φ, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.proj_apply, funext_iff,
-    Fin.forall_fin_one, Pi.zero_apply]
+  -- the linear map of the chart is surjective, as it takes the standard basis as values
+  let φ : A ⊗[R] (ι → R) →ₗ[A] Fin k → A := (chartEquiv A _ ⟨N, hy⟩).val
+  have hφ : columnMap R (fun i ↦ φ (1 ⊗ₜ Pi.single i 1)) = φ := columnMap_fun_apply_tmul_single φ
+  refine ⟨fun i ↦ φ (1 ⊗ₜ Pi.single i 1), columnMap_surjective_iff (R := R).1 ?_, ?_⟩
+  · rw [hφ]
+    exact (TauCeti.leftInverse_fintypeLinearCombination
+      (chartEquiv A _ ⟨N, hy⟩).property).surjective
+  · ext : 1
+    rw [toSubmodule_ofColumns, hφ]
+    exact ker_chartEquiv_apply _ ⟨N, hy⟩
 
 /-- **The charts of the Grassmannian cover it.** For every `N ∈ G(k, A ⊗[R] M; A)`, the chart loci
 of `N` at the families `1 ⊗ₜ x`, `x : Fin k → M`, generate the unit ideal of `A`, so the opens

@@ -114,7 +114,8 @@ theorem gibbsLaw_relabelDisorder (e : ι ≃ ι') (ω : Disorder ι) :
       (fun x ↦ -exponent (relabelDisorder e ω) x) ∘ e.arrowCongr (.refl Bool) := by
     funext x
     simp [coe_arrowCongr_refl, Function.comp_assoc]
-  rw [gibbsLaw_def, gibbsLaw_def, h, ← coe_arrowCongr_refl, map_gibbs_comp .of_discrete]
+  simp only [gibbsLaw_def]
+  rw [h, ← coe_arrowCongr_refl, map_gibbs_comp .of_discrete]
 
 /-! ### Invariance of the law of the energy field -/
 
@@ -125,7 +126,7 @@ theorem submatrix_energyCovariance (ξ : Mixture) {φ : (ι' → Bool) → ι �
     (hcard : Fintype.card ι = Fintype.card ι') :
     (energyCovariance ξ ι).submatrix φ φ = energyCovariance ξ ι' := by
   ext x y
-  rw [Matrix.submatrix_apply, energyCovariance_apply, energyCovariance_apply, hφ, hcard]
+  simp only [Matrix.submatrix_apply, energyCovariance_apply, hφ, hcard]
 
 variable [DecidableEq ι] [DecidableEq ι']
 

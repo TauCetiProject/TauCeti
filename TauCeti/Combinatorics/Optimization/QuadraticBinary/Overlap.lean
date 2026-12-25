@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 
@@ -28,6 +29,10 @@ of a configuration with the patterns determine its weight.
   the Gram matrix of the spin vectors.
 * `TauCeti.spinOverlap_comp_equiv`, `TauCeti.spinOverlap_xor`: relabelling the sites, and flipping
   the spins on a fixed set of sites, do not change the overlap.
+* `TauCeti.spin_dotProduct_spin`: the unnormalized overlap `Σ_i σ_i(x) σ_i(y)` is
+  `N - 2 d(x, y)`, with `d` the Hamming distance, and
+  `TauCeti.abs_spin_dotProduct_sub_spin_dotProduct_le`: the unnormalized overlap with a fixed
+  configuration changes by at most `2 d(x, y)` between `x` and `y`.
 -/
 
 noncomputable section
@@ -77,8 +82,7 @@ theorem posSemidef_spinOverlap :
 theorem spinOverlap_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι ≃ ι') (x y : ι' → Bool) :
     spinOverlap (x ∘ e) (y ∘ e) = spinOverlap x y := by
   have h (z : ι' → Bool) : spin (z ∘ e) = spin z ∘ e := funext (spin_comp z e)
-  rw [spinOverlap_def, spinOverlap_def, h, h, comp_equiv_dotProduct_comp_equiv,
-    Fintype.card_congr e]
+  simp only [spinOverlap_def, h, comp_equiv_dotProduct_comp_equiv, Fintype.card_congr e]
 
 /-- Flipping the spins at the sites where `ε` is `true` does not change the overlap. -/
 @[simp]
@@ -88,5 +92,26 @@ theorem spinOverlap_xor (ε x y : ι → Bool) :
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [mul_mul_mul_comm, spin_mul_spin, one_mul]
+
+/-- The dot product of two spin vectors is the number of sites minus twice the Hamming distance
+of the configurations: agreeing sites contribute `1` and disagreeing sites `-1`. -/
+theorem spin_dotProduct_spin (x y : ι → Bool) :
+    spin x ⬝ᵥ spin y = Fintype.card ι - 2 * hammingDist x y := by
+  have h : spin x ⬝ᵥ spin y = ∑ i, spin (fun j ↦ xor (x j) (y j)) i := by
+    simp [dotProduct]
+  rw [h, sum_spin_eq_card_sub_two_mul_card, hammingDist]
+  simp
+
+/-- The dot product of the spins of `z` with those of `x` and with those of `y` differ by at
+most twice the Hamming distance of `x` and `y`: by `TauCeti.spin_dotProduct_spin` this is the
+reverse triangle inequality for the Hamming distance. -/
+theorem abs_spin_dotProduct_sub_spin_dotProduct_le (z x y : ι → Bool) :
+    |spin z ⬝ᵥ spin x - spin z ⬝ᵥ spin y| ≤ 2 * hammingDist x y := by
+  have h := abs_dist_sub_le (Hamming.toHamming x) (Hamming.toHamming y)
+    (Hamming.toHamming z)
+  simp only [Hamming.dist_eq_hammingDist, Hamming.ofHamming_toHamming] at h
+  rw [spin_dotProduct_spin, spin_dotProduct_spin, hammingDist_comm z x, hammingDist_comm z y,
+    sub_sub_sub_cancel_left, ← mul_sub, abs_mul, abs_two, abs_sub_comm]
+  gcongr
 
 end TauCeti

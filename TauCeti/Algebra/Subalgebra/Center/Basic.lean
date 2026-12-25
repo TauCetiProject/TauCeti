@@ -28,6 +28,8 @@ central subalgebra provides. Transport of the center along an algebra equivalenc
   the whole algebra.
 * `Subalgebra.map_center_val` identifies the center of a subalgebra with its intersection
   with its centralizer in the ambient algebra.
+* `Subalgebra.comp_centerCongr_symm_of_forall_apply_eq`: an automorphism fixing the center pointwise
+  preserves every algebra homomorphism out of the center.
 * `TauCeti.bijective_algebraMap_center_of_bijective`: an algebra whose structure map is bijective
   has the same property for its center.
 * `TauCeti.centerPiAlgEquiv` splits the center of a product of algebras as the product of the
@@ -94,6 +96,14 @@ theorem map_center_val (B : Subalgebra R A) :
     (center R B).map B.val = B ⊓ centralizer R (B : Set A) := by
   ext x
   simp [mem_center_iff, mem_centralizer_iff, Subtype.ext_iff, and_comm]
+
+/-- An algebra automorphism which fixes the center pointwise preserves every algebra homomorphism
+out of the center, in particular every central character. -/
+theorem comp_centerCongr_symm_of_forall_apply_eq {B : Type*} [Semiring B] [Algebra R B]
+    {e : A ≃ₐ[R] A} (he : ∀ z : center R A, e z = z) (f : center R A →ₐ[R] B) :
+    f.comp (centerCongr e.symm).toAlgHom = f :=
+  AlgHom.ext fun z ↦ congrArg f <| Subtype.ext <|
+    (centerCongr_symm_apply_coe e z).trans (e.symm_apply_eq.2 (he z).symm)
 
 /-- The center of an algebra acts on the algebra by its inclusion. The scalar action is the one
 every subalgebra already has on the ambient algebra, so Mathlib's scalar-tower instances for

@@ -160,7 +160,7 @@ theorem floorSectionPoint_mem_vecsOfSize_of_isFloorNear {p : ℕ → Aˣ} (hp : 
     congr 1
     ext b
     simp
-  obtain ⟨h_unit, -, h_col⟩ := hp.star.mem_ofSize_of_splitWeylElement Γ.toGramSize F.isUnit_gram
+  obtain ⟨h_unit, -, h_col⟩ := hp.star.mem_ofSize_of_splitWeylElement Γ.toGramSize F.isUnit
     (Nat.succ_le_of_lt a.is_lt) (g := n * ν * y) hη
     (Γ.mem_matsOfSize_of_mem_box (by simpa only [h_star, mul_assoc] using h_box)) hs
     (Γ.mem_matsOfSize_of_mem_box (by rwa [inv_mul_cancel_left])) (a := a) (Nat.lt_succ_self _)

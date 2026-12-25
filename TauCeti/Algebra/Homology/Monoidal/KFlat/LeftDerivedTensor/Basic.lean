@@ -71,6 +71,8 @@ For the canonical bifunctor `TauCeti.derivedTensor C`, the unit `𝟙_ C` placed
 unit on both sides (`TauCeti.derivedTensorLeftUnitor`, `TauCeti.derivedTensorRightUnitor`), and
 the two unitors agree on the unit (`TauCeti.derivedTensor_unitors_equal`, and
 `TauCeti.leftDerivedTensor_unitors_equal` for any left derived tensor bifunctor).
+The Koszul braiding induces `TauCeti.derivedTensorBraiding`, compatible in both directions with
+the universal counit on complexes.
 Modules over a commutative ring and sheaves of modules over a sheaf of commutative rings on a small
 site are the main examples.
 
@@ -847,3 +849,69 @@ theorem derivedTensor_unitors_equal :
 end TauCeti
 
 end Unit
+
+attribute [local instance] GradedObject.hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃
+
+variable {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]
+  [∀ X Y : GradedObject ℤ D, GradedObject.HasTensor X Y]
+  [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
+  [BraidedCategory D] [HasDerivedCategory D]
+  [(CochainComplex.KFlat.localizerMorphism D).IsLeftDerivabilityStructure]
+
+namespace TauCeti
+
+open DerivedCategory CochainComplex.KFlat
+
+variable (D)
+
+-- Lift the interchange with the arguments reversed, since the universal
+-- property supplies maps into the derived tensor product.
+private def derivedTensorBraidingHom : derivedTensor D ⟶ (derivedTensor D).flip :=
+  (flipFunctor _ _ _).map (leftDerived₂Lift (derivedTensor D) (derivedTensorCounit D)
+    (HomologicalComplex.quasiIso D (.up ℤ)) (HomologicalComplex.quasiIso D (.up ℤ))
+    (derivedTensor D).flip
+    ((flipFunctor _ _ _).map (derivedTensorCounit D) ≫
+      whiskerRight ((flipFunctor _ _ _).map
+        (BraidedCategory.curriedBraidingNatIso (CochainComplex D ℤ)).hom)
+        ((whiskeringRight _ _ _).obj Q)))
+
+private lemma derivedTensorBraidingHom_fac (P R : CochainComplex D ℤ) :
+    ((derivedTensorBraidingHom D).app (Q.obj P)).app (Q.obj R) ≫
+      ((derivedTensorCounit D).app R).app P =
+    ((derivedTensorCounit D).app P).app R ≫ Q.map (β_ P R).hom := by
+  simp [derivedTensorBraidingHom]
+
+private instance : IsIso (derivedTensorBraidingHom D) := by
+  rw [(localizerMorphism D).isIso_iff_of_hasLeftResolutions Q]
+  intro P
+  rw [(localizerMorphism D).isIso_iff_of_hasLeftResolutions Q]
+  intro R
+  rw [localizerMorphism_functor, ObjectProperty.ι_obj, ObjectProperty.ι_obj]
+  exact IsIso.of_isIso_fac_right (derivedTensorBraidingHom_fac D P.obj R.obj)
+
+/-- The Koszul braiding lifted through the universal derived tensor counit. -/
+def derivedTensorBraiding : derivedTensor D ≅ (derivedTensor D).flip :=
+  asIso (derivedTensorBraidingHom D)
+
+variable {D}
+
+/-- On complexes the derived braiding intertwines the counits with the Koszul braiding. -/
+@[reassoc (attr := simp)]
+lemma _root_.CochainComplex.derivedTensorBraiding_hom_app_app_comp_counit
+    (P R : CochainComplex D ℤ) :
+    ((derivedTensorBraiding D).hom.app (Q.obj P)).app (Q.obj R) ≫
+      ((derivedTensorCounit D).app R).app P =
+    ((derivedTensorCounit D).app P).app R ≫ Q.map (β_ P R).hom := by
+  simpa only [derivedTensorBraiding, asIso_hom] using derivedTensorBraidingHom_fac D P R
+
+/-- The inverse derived braiding intertwines the counits with the inverse Koszul braiding. -/
+@[reassoc (attr := simp)]
+lemma _root_.CochainComplex.derivedTensorBraiding_inv_app_app_comp_counit
+    (P R : CochainComplex D ℤ) :
+    ((derivedTensorBraiding D).inv.app (Q.obj P)).app (Q.obj R) ≫
+      ((derivedTensorCounit D).app P).app R =
+    ((derivedTensorCounit D).app R).app P ≫ Q.map (β_ P R).inv := by
+  rw [← cancel_epi (((derivedTensorBraiding D).hom.app (Q.obj P)).app (Q.obj R))]
+  simp [← Q.map_comp]
+
+end TauCeti
