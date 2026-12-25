@@ -95,19 +95,15 @@ public theorem isSelfAdjoint : IsSelfAdjoint P := by
   obtain ⟨S, _, _, rfl, _⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
   exact S.toClosedSubmodule.isSelfAdjoint_complexLinearPart_starProjection
 
-/-- Regularization determines the modular unitaries by the Borel phase of the resolvent. -/
-public theorem apply_eq_borelCalculus [IsStarNormal P] (t : ℝ) (v : H) :
-    U t v = P.borelCalculus (P.borelPhase t) v := by
+/-- The regularized identity recovers the Borel phase on the whole Hilbert space. -/
+public theorem hasBorelPhase [IsStarNormal P] : P.HasBorelPhase U := by
   obtain ⟨S, _, _, he, hu⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
   have hd : DenseRange (fun x : H => P (x - P x)) := by
     rw [he]
     exact S.denseRange_complexLinearPart_starProjection_mul_one_sub
+  refine ⟨fun t v => ?_⟩
   exact DFunLike.congr_fun (P.eq_borelCalculus_of_regularized hd
     (U t).toContinuousLinearEquiv.toContinuousLinearMap t (hu t) _ (fun _ _ _ => rfl)) v
-
-/-- The regularized identity recovers the Borel phase on the whole Hilbert space. -/
-public theorem hasBorelPhase [IsStarNormal P] : P.HasBorelPhase U :=
-  ⟨h.apply_eq_borelCalculus⟩
 
 /-- The three identities determine the conjugation, the resolvent and every modular unitary. -/
 public theorem unique {J' : H ≃ₗᵢ⋆[ℂ] H} {P' : H →L[ℂ] H} {U' : ℝ → H ≃ₗᵢ[ℂ] H}

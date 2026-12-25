@@ -68,7 +68,7 @@ public theorem borelCalculus_borelPhase_apply_of_apply_eq_smul (P : H →L[ℂ] 
   rw [borelPhase_apply, hw]
 
 /-- The modular phase fixes the half-eigenspace of a normal operator pointwise. -/
-public theorem borelCalculus_borelPhase_apply_of_eq_sub (P : H →L[ℂ] H) [IsStarNormal P]
+public theorem borelCalculus_borelPhase_apply_eq_self_of_eq_sub (P : H →L[ℂ] H) [IsStarNormal P]
     {Ω : H} (h : P Ω = Ω - P Ω) (t : ℝ) :
     P.borelCalculus (P.borelPhase t) Ω = Ω := by
   have half : P Ω = (2 : ℂ)⁻¹ • Ω := by

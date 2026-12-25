@@ -83,7 +83,7 @@ public theorem apply_of_apply_eq_smul {x : H} {z : ℂ} (hx : P x = z • x) (t 
 
 /-- The half-eigenspace of `P` is fixed pointwise. -/
 public theorem apply_eq_self_of_eq_sub {x : H} (hx : P x = x - P x) (t : ℝ) : U t x = x :=
-  (h.apply_eq_borelCalculus t x).trans (P.borelCalculus_borelPhase_apply_of_eq_sub hx t)
+  (h.apply_eq_borelCalculus t x).trans (P.borelCalculus_borelPhase_apply_eq_self_of_eq_sub hx t)
 
 /-- On the range of `P (1 - P)`, the phase is given by a continuous multiplier. -/
 public theorem regularized (t : ℝ) (x : H) :
