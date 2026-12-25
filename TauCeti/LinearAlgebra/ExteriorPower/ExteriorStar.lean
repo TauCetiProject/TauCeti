@@ -91,8 +91,9 @@ of Ichino–Prasanna, Lemma 5.4, on `⋀²` of a four-dimensional space. They ar
   `h (L x) y = (-1) ^ k * h (L y) x`, and the same for `b = i • h`, for an involutive `σ` and a
   Hermitian `H`.
 * `LinearMap.IsExteriorStar.sesqExteriorPower_apply_comm`,
-  `LinearMap.IsExteriorStar.apply_sesqExteriorPower_apply_apply`: the same on the middle exterior
-  power over an integral domain, with no assumption on `σ`.
+  `LinearMap.IsExteriorStar.apply_sesqExteriorPower_apply_apply`: on the middle exterior power
+  with `k ≠ 0`, `h (L x) y = (-1) ^ k * h (L y) x` and `σ (h (L x) (L y)) = vol(H) * h x y`,
+  over an integral domain, with no assumption on `σ`.
 * `LinearMap.IsExteriorStar.smul_sesqExteriorPower_apply_comm`,
   `LinearMap.IsExteriorStar.apply_smul_sesqExteriorPower_apply_apply`: **the skew-pairing
   identities** (Ichino–Prasanna, Lemma 5.4) for the skew-Hermitian form `i • h` with `σ i = -i`.
