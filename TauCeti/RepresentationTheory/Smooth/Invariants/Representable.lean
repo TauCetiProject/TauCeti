@@ -11,17 +11,21 @@ public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.Invariants
 
 /-!
-# Representability of the invariants of an open subgroup
+# Representability of invariants
 
 Let `U` be an open subgroup of a topological group `G` and `A` a commutative ring. The
 permutation representation `A[G ⧸ U]` is smooth, and it represents the functor `V ↦ V^U` on
 smooth representations of `G`: a morphism `A[G ⧸ U] ⟶ V` is determined by the image of the
-coset `U`, which can be any vector of `V^U`.
+coset `U`, which can be any vector of `V^U`. In the same way, for every topological group `G` the
+trivial representation on `A` represents the functor `V ↦ V^G`.
 
 ## Main definitions
 
 * `TauCeti.SmoothRep.linearCoyonedaObjIsoInvariantsFunctor A U`: the natural `A`-linear isomorphism
   `Hom_G(A[G ⧸ U], V) ≅ V^U`, evaluation at the coset `U`.
+* `TauCeti.SmoothRep.invariantsEquivTrivialHom W`: the `A`-linear equivalence
+  `W^G ≃ₗ[A] Hom_G(A, W)`, natural in `W` by
+  `TauCeti.SmoothRep.invariantsEquivTrivialHom_comp`.
 
 ## References
 
@@ -36,6 +40,58 @@ open CategoryTheory Opposite Representation
 universe u v
 
 namespace TauCeti.SmoothRep
+
+section Trivial
+
+variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+
+/-- **The trivial representation represents the invariants**: an invariant vector `w` of a smooth
+representation `W` corresponds to the morphism `a ↦ a • w` from the trivial representation on `A`.
+The copy `ULift A` of `A` places the trivial representation in the universe of `W`. -/
+noncomputable def invariantsEquivTrivialHom (W : SmoothRep.{max u v} A G) :
+    W.obj.ρ.invariants ≃ₗ[A] (SmoothRep.of (trivial A G (ULift.{v} A)) ⟶ W) where
+  toFun w := ObjectProperty.homMk <| Rep.ofHom
+    ⟨(LinearMap.toSpanSingleton A W.obj w.val) ∘ₗ ULift.moduleEquiv.toLinearMap, fun g ↦ by
+      ext a
+      simpa using congrArg (a.down • ·) (w.property g).symm⟩
+  invFun f := ⟨f.hom.hom ⟨1⟩, fun g ↦
+    (Rep.hom_comm_apply f.hom g (⟨1⟩ : ULift.{v} A)).symm.trans (by simp)⟩
+  map_add' x y := by
+    ext a
+    exact smul_add a.down x.val y.val
+  map_smul' r x := by
+    ext a
+    exact smul_comm a.down r x.val
+  left_inv x := Subtype.ext (one_smul A x.val)
+  right_inv f := by
+    ext a
+    refine (map_smul f.hom.hom a.down (⟨1⟩ : ULift.{v} A)).symm.trans ?_
+    exact congrArg f.hom.hom (ULift.down_injective (mul_one a.down))
+
+/-- The morphism of an invariant vector `w` sends `a` to `a • w`. -/
+@[simp]
+theorem invariantsEquivTrivialHom_hom_hom_apply (W : SmoothRep.{max u v} A G)
+    (w : W.obj.ρ.invariants) (a : ULift.{v} A) :
+    (dsimp% only ((invariantsEquivTrivialHom W w).hom.hom a)) = a.down • w.val :=
+  (rfl)
+
+/-- The invariant vector of a morphism `f` from the trivial representation is `f 1`. -/
+@[simp]
+theorem coe_invariantsEquivTrivialHom_symm_apply (W : SmoothRep.{max u v} A G)
+    (f : SmoothRep.of (trivial A G (ULift.{v} A)) ⟶ W) :
+    ((invariantsEquivTrivialHom W).symm f).val = f.hom.hom (⟨1⟩ : ULift.{v} A) :=
+  (rfl)
+
+/-- The equivalence `W^G ≃ Hom_G(A, W)` is natural in `W`: if `f` sends the invariant vector `w` to
+`w'`, then the morphism of `w` followed by `f` is the morphism of `w'`. -/
+theorem invariantsEquivTrivialHom_comp {W W' : SmoothRep.{max u v} A G}
+    (w : W.obj.ρ.invariants) (f : W ⟶ W') (w' : W'.obj.ρ.invariants)
+    (h : f.hom.hom w.val = w'.val) :
+    invariantsEquivTrivialHom W w ≫ f = invariantsEquivTrivialHom W' w' := by
+  ext a
+  exact (map_smul f.hom.hom a.down w.val).trans (congrArg (a.down • ·) h)
+
+end Trivial
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] (U : OpenSubgroup G)

@@ -52,6 +52,9 @@ on `V`, whose values need not lie in the universe of the morphism groups `Hom(�
   resolution, from `CategoryTheory.ShortComplex.ShortExact.extClass_postcomp_bijective`.
 * `CochainComplex.extMk_add`, `CochainComplex.extMk_zero`, `CochainComplex.extMk_neg` and
   `CochainComplex.extMk_sub`: `extMk` is additive in the cocycle.
+* `CochainComplex.extMk_smul`: `extMk` commutes with scalars in a linear category.
+* `CochainComplex.extMk_comp_ι`: in degree `0`, the class of a morphism `P ⟶ F` followed by the
+  augmentation `F ⟶ K⁰` is the class of the morphism.
 * `CochainComplex.mk₀_comp_extMk`: `extMk` is natural in `P`.
 * `CochainComplex.resolutionExtClass_comp_mk₀` and `CochainComplex.extMk_comp_mk₀`: the class of
   the truncated resolution and `extMk` are natural in morphisms of resolutions.
@@ -236,6 +239,14 @@ lemma extMk_of_deg_zero (f : P ⟶ K.X 0) (hf : f ≫ K.d 0 (0 + 1) = 0) :
     K.extMk ι hι hι' hK f hf = Ext.mk₀ (hι'.lift f hf) :=
   (rfl)
 
+/-- The class of the degree `0` cocycle `f ≫ ι` is the class of `f : P ⟶ F` in `Ext⁰(P, F)`. -/
+@[simp]
+lemma extMk_comp_ι (f : P ⟶ F) (hf : (f ≫ ι) ≫ K.d 0 (0 + 1) = 0) :
+    K.extMk ι hι hι' hK (f ≫ ι) hf = Ext.mk₀ f := by
+  rw [extMk_of_deg_zero]
+  congr 1
+  simp [← cancel_mono ι, hι'.lift_f]
+
 lemma extMk_of_deg_succ {n : ℕ} (f : P ⟶ K.X (n + 1)) (hf : f ≫ K.d (n + 1) (n + 1 + 1) = 0) :
     K.extMk ι hι hι' hK f hf = (Ext.mk₀ (K.liftCycles f (n + 2) (by simp) hf)).comp
       (K.resolutionExtClass ι hι hι' hK n) (zero_add _) :=
@@ -294,6 +305,15 @@ lemma mk₀_comp_extMk {n : ℕ} (f : P ⟶ K.X n) (hf : f ≫ K.d n (n + 1) = 0
       Ext.mk₀_comp_mk₀]
     congr 2
     simp [← cancel_mono (K.iCycles (n + 1))]
+
+/-- The class of a scalar multiple of a cocycle is the multiple of its class. -/
+lemma extMk_smul {S : Type*} [Ring S] [Linear S C] {n : ℕ} (s : S) (f : P ⟶ K.X n)
+    (hf : f ≫ K.d n (n + 1) = 0) :
+    K.extMk ι hι hι' hK (s • f) (by simp [hf]) = s • K.extMk ι hι hι' hK f hf := by
+  rw [← Ext.mk₀_id_comp (K.extMk ι hι hι' hK f hf), ← Ext.smul_comp, ← Ext.mk₀_smul,
+    mk₀_comp_extMk]
+  congr 1
+  simp
 
 include hψ in
 /-- The class of a cocycle is natural in morphisms of resolutions: for a chain map `ψ : K ⟶ K'`

@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Representable
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
+import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Trivial
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
 
@@ -38,6 +39,8 @@ For an open subgroup `U` of `G` and a commutative ring `A`, the permutation repr
 * `TauCeti.SmoothRep.projective_ofMulAction_quotient`,
   `TauCeti.SmoothRep.projective_cIndFunctor_trivial`: `A[G ⧸ U] ≅ c-Ind_U^G A` is projective
   when `U` is compact open of invertible pro-order in `A`.
+* `TauCeti.SmoothRep.projective_trivial`: the trivial representation on `A` is projective when `G`
+  is compact of invertible pro-order in `A`.
 
 ## References
 
@@ -118,5 +121,18 @@ theorem projective_cIndFunctor_trivial (hU : HasUnitProOrder A U) :
   .of_iso (cIndTrivialIso A U).symm (projective_ofMulAction_quotient U hU)
 
 end Permutation
+
+/-- For a compact group `G` of invertible pro-order in `A`, the trivial representation of `G` on `A`
+is a projective smooth representation. The copy `ULift A` of `A` places the module in the universe
+of the smooth representations of `G`. -/
+theorem projective_trivial {A : Type u} [CommRing A] [CompactSpace G] (hG : HasUnitProOrder A G) :
+    Projective (SmoothRep.of (trivial A G (ULift.{v} A)) : SmoothRep.{max u v} A G) where
+  factors {E X} f e he := by
+    obtain ⟨m, hm⟩ := e.hom.hom.invariantsMap_surjective hG ((epi_iff_surjective e).1 he)
+      ((invariantsEquivTrivialHom X).symm f)
+    refine ⟨invariantsEquivTrivialHom E m, ?_⟩
+    rw [invariantsEquivTrivialHom_comp m e ((invariantsEquivTrivialHom X).symm f),
+      LinearEquiv.apply_symm_apply]
+    rw [← hm, IntertwiningMap.coe_invariantsMap_apply]
 
 end TauCeti.SmoothRep
