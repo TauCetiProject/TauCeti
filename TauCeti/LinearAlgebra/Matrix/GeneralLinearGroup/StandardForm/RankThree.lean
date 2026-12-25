@@ -89,8 +89,8 @@ private theorem conj_leftCornerGL_mul {x b c d t : A} (h : x * d - b * c = 1)
   ext i j
   rw [coe_transvectionWeylElement_mul_mul_inv_apply, coe_mul_transvectionUnit_apply,
     Units.val_mul, Matrix.mul_apply, Fin.sum_univ_three]
-  simp only [coe_mul_transvectionUnit_apply, coe_leftCornerGL_fin_two, coe_rightCornerGL_fin_two,
-    ha, ha', hb']
+  simp only [coe_mul_transvectionUnit_apply, coe_leftCornerGL_fin_three,
+    coe_rightCornerGL_fin_three, ha, ha', hb']
   fin_cases i <;> fin_cases j <;> simp [Equiv.swap_apply_def]
   all_goals grind
 
@@ -237,7 +237,7 @@ private theorem standardFormValue_conj_of_isCoprime {g : GL (Fin 3) A}
     ((leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff I _ _ _ _).2
       ⟨Subtype.property _, fun _ ↦ I.zero_mem, h20⟩) (fun i ↦ ?_) ?_
   · rw [coe_mul_transvectionUnit_apply]
-    fin_cases i <;> simp [coe_leftCornerGL_fin_two, ha₀, ha₁]
+    fin_cases i <;> simp [coe_leftCornerGL_fin_three, ha₀, ha₁]
   · rw [standardFormValue_conj_leftCornerGL_mul hrel hconj _ h20,
       standardFormValue_leftCornerGL_mul_transvectionUnit hrel hconj _ h20]
 
@@ -267,7 +267,7 @@ private theorem standardFormValue_conj_of_apply_one_zero {g : GL (Fin 3) A}
     (h := w * leftCornerGL (a : GL (Fin 2) A) 0 * w⁻¹)
     ((MonoidHom.normal_ker _).conj_mem _ hL _) (fun i ↦ ?_) ?_
   · rw [hw, coe_transvectionWeylElement_mul_mul_inv_apply]
-    fin_cases i <;> simp [coe_leftCornerGL_fin_two, ha, hγ₀, hγ₁, h1, Equiv.swap_apply_def]
+    fin_cases i <;> simp [coe_leftCornerGL_fin_three, ha, hγ₀, hγ₁, h1, Equiv.swap_apply_def]
   · -- `w² = diag(1, -1, -1)` conjugates `L(a, 0)` to `L(δ a δ⁻¹, 0)` for `δ = diag(1, -1)`
     have hδ := (MonoidHom.normal_ker _).conj_mem _ a.property
       (GeneralLinearGroup.diagonal (Pi.mulSingle (1 : Fin 2) (-1 : Aˣ)))
