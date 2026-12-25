@@ -48,6 +48,7 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.integral B V X`: the elementary integral `V ●[B] X`.
 * `TauCeti.SimpleProcess.integralEval V X`: the elementary integral `V ●L X` of an
   operator-valued simple process, paired with `X` by evaluation.
+* `TauCeti.SimpleProcess.ofFamily I a b c`: the simple process `∑ i ∈ I, c i 1_{(a i, b i]}`.
 * `TauCeti.SimpleProcess.ofNat`: on `ℕ`, the simple process of a sequence of heights on the
   intervals `(k, k + 1]`.
 
@@ -76,6 +77,8 @@ semimartingales extend.
   `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`, and
   `TauCeti.SimpleProcess.memLp_integral_apply_sub` is the version for increments.
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
+* `TauCeti.SimpleProcess.integral_ofFamily_apply`: the elementary integral of `ofFamily I a b c` is
+  `∑ i ∈ I, B (c i) (X (b i ∧ t) - X (a i ∧ t))`.
 * `TauCeti.SimpleProcess.integral_apply_eq_sum_range`: on `ℕ`, the elementary integral at time `t`
   is `∑_{k < t} B (V (k + 1)) (X (k + 1) - X k)`.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
@@ -96,7 +99,9 @@ The definitions of `SimpleProcess`, of its vector space structure, of `toFun`, `
 `BrownianMotion/StochasticIntegral/SimpleProcess.lean`, by Rémy Degenne and Thomas Zhu. Here the
 integral is written with `min` rather than with a process stopped at a constant time, and the
 heights of `ofNat` are a finite sum of single intervals. The statements and proofs about them
-were written for this file from the mathematics.
+were written for this file from the mathematics. The definition `ofFamily` and the lemmas about it
+are adapted from the file `BrownianMotion/BichtelerDellacherie/Grid.lean` of the same commit, by
+Rémy Degenne.
 
 The same repository has prior formalizations, by Rémy Degenne, of properties of the elementary
 integral: `BrownianMotion/StochasticIntegral/ElementaryIntegralJump.lean` proves the existence of
@@ -350,6 +355,70 @@ theorem exists_norm_coe_le (V : SimpleProcess E 𝓕) : ∃ C, ∀ t ω, ‖V t 
     rw [← nsmul_eq_mul]
     exact Finset.sum_le_card_nsmul _ _ _ fun p _ ↦
       (norm_indicator_le_norm_self _ _).trans (h p ω)
+
+/-! ### The simple process of a finite family of intervals -/
+
+section OfFamily
+
+variable {κ : Type*}
+
+/-- The simple process `∑ i ∈ I, c i 1_{(a i, b i]}` of a finite family of intervals, with value `0`
+at `⊥`, for uniformly bounded heights `c i` known at time `a i`. The heights of overlapping
+intervals add up. -/
+def ofFamily (I : Finset κ) (a b : κ → ι) (c : κ → Ω → E) (hab : ∀ i ∈ I, a i ≤ b i)
+    (hc : ∀ i ∈ I, StronglyMeasurable[𝓕 (a i)] (c i)) (hC : ∃ C, ∀ i ∈ I, ∀ ω, ‖c i ω‖ ≤ C) :
+    SimpleProcess E 𝓕 where
+  valueBot := 0
+  value := ∑ i ∈ I, Finsupp.single (a i, b i) (c i)
+  le_of_mem_support_value p hp := by
+    classical
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 (Finsupp.support_finsetSum_single_subset _ _ _ hp)
+    exact hab i hi
+  stronglyMeasurable_valueBot := stronglyMeasurable_zero
+  stronglyMeasurable_value' p _ := by
+    classical
+    rw [_root_.sum_apply]
+    refine Finset.stronglyMeasurable_sum _ fun i hi ↦ ?_
+    rw [Finsupp.single_apply]
+    split_ifs with h
+    · exact h ▸ hc i hi
+    · exact stronglyMeasurable_zero
+  bounded_valueBot := ⟨0, by simp⟩
+  bounded_value := by
+    classical
+    obtain ⟨C, hC⟩ := hC
+    refine ⟨∑ _i ∈ I, max 0 C, fun p _ ω ↦ ?_⟩
+    rw [_root_.sum_apply, Finset.sum_apply]
+    refine norm_sum_le_of_le _ fun i hi ↦ ?_
+    rw [Finsupp.single_apply]
+    split_ifs
+    · exact (hC i hi ω).trans (le_max_right _ _)
+    · simp
+
+variable {I : Finset κ} {a b : κ → ι} {c : κ → Ω → E} (hab : ∀ i ∈ I, a i ≤ b i)
+  (hc : ∀ i ∈ I, StronglyMeasurable[𝓕 (a i)] (c i)) (hC : ∃ C, ∀ i ∈ I, ∀ ω, ‖c i ω‖ ≤ C)
+
+@[simp] theorem valueBot_ofFamily : (ofFamily I a b c hab hc hC).valueBot = 0 := (rfl)
+
+@[simp] theorem value_ofFamily :
+    (ofFamily I a b c hab hc hC).value = ∑ i ∈ I, Finsupp.single (a i, b i) (c i) := (rfl)
+
+/-- The intervals of `ofFamily I a b c` are among the intervals `(a i, b i]`. -/
+theorem exists_eq_of_mem_support_ofFamily {p : ι × ι}
+    (hp : p ∈ (ofFamily I a b c hab hc hC).value.support) : ∃ i ∈ I, (a i, b i) = p := by
+  classical
+  exact Finset.mem_image.1 (Finsupp.support_finsetSum_single_subset _ _ _ hp)
+
+/-- The process of `ofFamily I a b c` is `∑ i ∈ I, c i 1_{(a i, b i]}`. -/
+theorem ofFamily_apply (t : ι) (ω : Ω) :
+    ofFamily I a b c hab hc hC t ω =
+      ∑ i ∈ I, (Set.Ioc (a i) (b i)).indicator (fun _ ↦ c i ω) t := by
+  simp only [coe_apply, valueBot_ofFamily, Pi.zero_apply, Set.indicator_zero, zero_add]
+  exact Finsupp.sum_finsetSum_single_index (a := fun i ↦ (a i, b i)) (m := c)
+    (g := fun p v ↦ (Set.Ioc p.1 p.2).indicator (fun _ ↦ v ω) t) (fun _ ↦ by simp)
+    fun _ _ _ ↦ congrFun (Set.indicator_add _ _ _) _
+
+end OfFamily
 
 /-! ### Pasting along an event -/
 
@@ -760,6 +829,20 @@ theorem isStronglyPredictable (V : SimpleProcess E 𝓕) : IsStronglyPredictable
       fun _ hA ↦ measurableSet_predictable_singleton_bot_prod hA).add
     (Finset.stronglyMeasurable_sum _ fun q _ ↦
       𝓕.stronglyMeasurable_indicator_Ioc_predictable q.1 q.2 (V.stronglyMeasurable_value q))
+
+/-! ### The integral of the simple process of a finite family of intervals -/
+
+/-- The elementary integral of `ofFamily I a b c` is the sum of the heights `c i` paired with the
+increments of the integrator over `(a i ∧ t, b i ∧ t]`. -/
+theorem integral_ofFamily_apply {κ : Type*} {I : Finset κ} {a b : κ → ι} {c : κ → Ω → E}
+    (hab : ∀ i ∈ I, a i ≤ b i) (hc : ∀ i ∈ I, StronglyMeasurable[𝓕 (a i)] (c i))
+    (hC : ∃ C, ∀ i ∈ I, ∀ ω, ‖c i ω‖ ≤ C) (X : ι → Ω → F) (t : ι) (ω : Ω) :
+    (ofFamily I a b c hab hc hC ●[B] X) t ω =
+      ∑ i ∈ I, B (c i ω) (X (min (b i) t) ω - X (min (a i) t) ω) := by
+  rw [integral_apply]
+  exact Finsupp.sum_finsetSum_single_index (a := fun i ↦ (a i, b i)) (m := c)
+    (g := fun p v ↦ B (v ω) (X (min p.2 t) ω - X (min p.1 t) ω)) (fun _ ↦ by simp)
+    fun _ _ _ ↦ by simp
 
 /-! ### Simple processes on `ℕ` -/
 
