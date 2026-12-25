@@ -316,8 +316,8 @@ theorem iterate_smul_pow {M N : Type*} [Monoid M] [Monoid N] [MulAction M N] [Is
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Function.iterate_succ_apply', ih, smul_pow, smul_smul, ← pow_mul, ← pow_mul, ← pow_succ,
-      geom_sum_succ, ← pow_succ', mul_comm k]
+    simp only [Function.iterate_succ_apply', ih, smul_pow, geom_sum_succ, pow_succ', pow_mul',
+      mul_smul]
 
 /-- If `c` divides `∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a unit, then
 `c * (x ^ m - 1) ∣ x ^ l - 1`. -/

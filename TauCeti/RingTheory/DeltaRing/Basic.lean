@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Algebra.Ring.Regular
 public import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Module.Rat
 import TauCeti.Algebra.Ring.Frobenius.Lift
 
 /-!
@@ -558,12 +559,9 @@ theorem frobenius_sub_pow (x : A) : frobenius p A x - x ^ p = p * delta p x := b
 theorem delta_inv_pow_smul [Algebra ℚ A] (a : ℕ) (x : A) :
     delta p (((p : ℚ) ^ a)⁻¹ • x) =
       ((p : ℚ) ^ (a + 1))⁻¹ • frobenius p A x - ((p : ℚ) ^ (p * a + 1))⁻¹ • x ^ p := by
-  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  have h := frobenius_sub_pow (p := p) (((p : ℚ) ^ a)⁻¹ • x)
-  rw [map_rat_smul, smul_pow, inv_pow, ← pow_mul, mul_comm a, ← nsmul_eq_mul,
-    ← Nat.cast_smul_eq_nsmul ℚ] at h
-  rw [← inv_smul_smul₀ hp0 (delta p _), ← h]
-  match_scalars <;> field_simp <;> ring
+  have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
+  rw [← inv_natCast_smul_natCast_mul hp (delta p _), ← frobenius_sub_pow, map_rat_smul, smul_pow]
+  match_scalars <;> ring
 
 /-- The Frobenius of a `δ`-ring lifts the `p`-th power map modulo `p`. -/
 theorem natCast_dvd_frobenius_sub_pow (x : A) : (p : A) ∣ frobenius p A x - x ^ p :=
@@ -642,7 +640,7 @@ theorem IsDeltaMap.delta_inv_pow_smul_map {B : Type*} [CommRing B] [DeltaRing p 
     rw [← add_one_mul, Nat.sub_add_cancel hp.one_le]
   have h : f (p ^ ((p - 1) * a) * frobenius p A x) =
       (p : ℚ) ^ ((p - 1) * a) • f (frobenius p A x) := by simp [Algebra.smul_def]
-  rw [delta_inv_pow_smul, ← hf.map_frobenius, map_sub, h, map_pow, ha]
+  rw [delta_inv_pow_smul, map_sub, h, map_pow, hf.map_frobenius, ha]
   match_scalars <;> field_simp
   ring
 

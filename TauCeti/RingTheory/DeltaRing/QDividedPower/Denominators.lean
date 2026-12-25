@@ -176,7 +176,7 @@ theorem denominatorSubmodule_mono : Monotone (denominatorSubmodule p q E) := fun
 
 private theorem term_mul (a d a' d' : ℕ) :
     term p q E a d * term p q E a' d' = term p q E (a + a') (d + d') := by
-  rw [term, term, term, smul_mul_smul_comm, ← map_mul, ← pow_add, ← mul_inv, ← pow_add]
+  simp only [term, smul_mul_smul_comm, pow_add, mul_inv, map_mul]
 
 private theorem term_mul_mem {N : Submodule D E} {a d a' d' : ℕ}
     (h : term p q E (a + a') (d + d') ∈ N) : term p q E a d * term p q E a' d' ∈ N := by
@@ -187,10 +187,12 @@ private theorem term_mem_span (hp : p ≠ 0) {a b c d : ℕ} (hab : a ≤ b) (hc
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hab
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hcd
   refine Submodule.mem_span_singleton.2 ⟨(p : D) ^ k * (q - 1) ^ l, ?_⟩
-  -- Enlarge the denominator `p ^ a` to `p ^ k * p ^ a`.
-  rw [term, term, ← Nat.cast_pow p a, ← inv_natCast_mul_smul_nsmul (pow_ne_zero k hp), nsmul_eq_mul,
-    mul_comm (p ^ k), ← pow_add]
-  simp only [Algebra.smul_def, map_mul, map_pow, map_natCast, Nat.cast_pow]
+  -- Enlarge the denominator `p ^ a` to `p ^ (a + k)`.
+  have h : ((p : ℚ) ^ a)⁻¹ = (p : ℚ) ^ k * ((p : ℚ) ^ (a + k))⁻¹ := by
+    have : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp
+    field_simp
+    ring
+  simp only [term, h, Algebra.smul_def, map_mul, map_pow, map_natCast]
   ring
 
 private theorem term_mem_denominatorSubmodule (hp : p ≠ 0) {n i a d : ℕ} (hi : i ∈ Set.Icc 1 n)
@@ -279,9 +281,10 @@ theorem exists_inv_smul_pow_eq_add (hI : I ≤ frobeniusPreimageIdeal p q)
       (p : ℚ)⁻¹ • (algebraMap D E x + s) ^ p = algebraMap D E y + t := by
   obtain ⟨y, hy, w, hw⟩ := exists_pow_eq_natCast_mul_add hI hγ hx
   have h0 : (p : ℚ)⁻¹ • algebraMap D E x ^ p = algebraMap D E y + w • term p q E 1 (p - 1) := by
-    rw [← map_pow, hw, map_add, map_mul, map_natCast, smul_add,
-      inv_natCast_smul_natCast_mul hp.out.ne_zero]
-    simp only [term, Algebra.smul_def, map_mul, pow_one]
+    have h := congrArg (algebraMap D E) hw
+    simp only [map_pow, map_add, map_mul, map_natCast] at h
+    rw [h, smul_add, inv_natCast_smul_natCast_mul hp.out.ne_zero]
+    simp only [term, Algebra.smul_def, map_pow, pow_one]
     ring
   refine ⟨y, hy, w • term p q E 1 (p - 1) + ∑ k ∈ range p, (p : ℚ)⁻¹ •
     (s ^ (k + 1) * algebraMap D E x ^ (p - (k + 1)) * (p.choose (k + 1) : E)), ?_, ?_⟩
@@ -294,8 +297,8 @@ theorem exists_inv_smul_pow_eq_add (hI : I ≤ frobeniusPreimageIdeal p q)
       rcases k.eq_zero_or_pos with rfl | hk0
       · -- The binomial coefficient of the linear term cancels the denominator.
         have h : (p.choose (0 + 1) : D) • (p : ℚ)⁻¹ • s ^ (0 + 1) = s := by
-          rw [zero_add, Nat.choose_one_right, pow_one, Nat.cast_smul_eq_nsmul, smul_comm,
-            inv_natCast_smul_nsmul hp.out.ne_zero]
+          simp only [zero_add, Nat.choose_one_right, pow_one, Nat.cast_smul_eq_nsmul]
+          rw [smul_comm, inv_natCast_smul_nsmul hp.out.ne_zero]
         rw [h]
         exact denominatorSubmodule_mono n.le_succ hs
       · exact Submodule.smul_mem _ _ (inv_smul_pow_mem_denominatorSubmodule (by omega) hk hs)
@@ -304,7 +307,10 @@ theorem exists_inv_smul_pow_eq_add (hI : I ≤ frobeniusPreimageIdeal p q)
     ring
   · have hbin : (algebraMap D E x + s) ^ p = algebraMap D E x ^ p + ∑ k ∈ range p,
         s ^ (k + 1) * algebraMap D E x ^ (p - (k + 1)) * (p.choose (k + 1) : E) := by
-      simp [add_comm (algebraMap D E x), add_pow, sum_range_succ', add_comm (_ ^ p)]
+      have h := add_pow s (algebraMap D E x) p
+      rw [sum_range_succ'] at h
+      simp only [pow_zero, Nat.sub_zero, Nat.choose_zero_right, Nat.cast_one] at h
+      linear_combination h
     rw [hbin, smul_add, h0, smul_sum, add_assoc]
 
 /-- **The expansion of iterated divided powers.** Let `I` be an ideal with `φ (I) ⊆ [p]_q D` and
@@ -409,8 +415,10 @@ theorem inv_pow_multiplicity_smul_pow_mem (hI : I ≤ frobeniusPreimageIdeal p q
       have hz (z : E) : z ^ m = z ^ (m % p) * (z ^ p) ^ (m / p) := by
         rw [← pow_mul, ← pow_add, Nat.mod_add_div]
       convert mul_mem (pow_mem hmem (m % p)) this using 1
-      rw [← h, hv, hz, smul_pow, mul_smul_comm, mul_smul_comm, smul_smul]
-      simp [pow_add, mul_comm]
+      rw [← h, hv, hz, smul_pow]
+      simp only [mul_smul_comm]
+      match_scalars
+      ring
 
 /-- If the integers prime to `p` are units in `D`, then all divided powers `x ^ m / m!` of elements
 `x ∈ I + (q - 1)` lie in `D + ⋃ F_n`. -/
@@ -421,12 +429,13 @@ theorem inv_factorial_smul_pow_mem (hI : I ≤ frobeniusPreimageIdeal p q)
   have hfin : FiniteMultiplicity p m.factorial :=
     Nat.finiteMultiplicity_iff.2 ⟨hp.out.ne_one, m.factorial_pos⟩
   obtain ⟨c, hc, hpc⟩ := hfin.exists_eq_pow_mul_and_not_dvd
-  obtain ⟨v, hv⟩ := (hu c (hp.out.coprime_iff_not_dvd.2 hpc)).exists_left_inv
-  have hc0 : (c : ℚ) ≠ 0 := Nat.cast_ne_zero.2 fun h ↦ hpc (h ▸ dvd_zero p)
+  obtain ⟨v, hv⟩ := (hu c (hp.out.coprime_iff_not_dvd.2 hpc)).exists_right_inv
+  have hc0 : c ≠ 0 := fun h ↦ hpc (h ▸ dvd_zero p)
   -- The inverse `v` of `c` in `D` acts on `E` as the rational number `c⁻¹`.
+  have hcv (w : E) : c • v • w = w := by
+    rw [← Nat.cast_smul_eq_nsmul D, smul_smul, hv, one_smul]
   have hvc (w : E) : v • w = (c : ℚ)⁻¹ • w := by
-    rw [eq_inv_smul_iff₀ hc0, smul_comm, Nat.cast_smul_eq_nsmul, ← Nat.cast_smul_eq_nsmul D,
-      smul_smul, hv, one_smul]
+    rw [← inv_natCast_smul_nsmul hc0 (v • w), hcv]
   have h := inv_pow_multiplicity_smul_pow_mem (E := E) hI hγ m hx
     (zero_mem (denominatorSubmodule p q E 0))
   generalize multiplicity p m.factorial = k at hc h
@@ -480,24 +489,33 @@ theorem exists_gamma_inv_pow_smul_eq (hE : IsDeltaMap p (algebraMap D E)) (hq : 
   have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp.out.ne_zero
   have ha : p * a = (p - 1) * a + a := by
     rw [← add_one_mul, Nat.sub_add_cancel hp.out.one_le]
+  have hδ := hE.delta_inv_pow_smul_map a ((q - 1) ^ (m + 1) * x)
   set r := (p - 1) * a
   set y := (q - 1) ^ t * x ^ p - p ^ r * (qInteger q p ^ m * frobenius p D x) * w
   -- Over the common denominator `p ^ (p a + 1)` this is an identity in `D`.
   have key : qInteger q p * ((q - 1) ^ (m + 1 + 1) * y +
       (p ^ r * frobenius p D ((q - 1) ^ (m + 1) * x) - ((q - 1) ^ (m + 1) * x) ^ p)) =
       p ^ (r + 1) * frobenius p D ((q - 1) ^ (m + 1) * x) := by
-    rw [mul_pow _ x, ← pow_mul, ht, map_mul, map_pow, frobenius_sub_one_of_delta_eq_zero hq,
-      mul_pow]
+    have hφ : frobenius p D ((q - 1) ^ (m + 1) * x) =
+        qInteger q p ^ (m + 1) * (q - 1) ^ (m + 1) * frobenius p D x := by
+      rw [map_mul, map_pow, frobenius_sub_one_of_delta_eq_zero hq, mul_pow]
+    have hpow : ((q - 1) ^ (m + 1) * x) ^ p = (q - 1) ^ (m + 1 + 1 + t) * x ^ p := by
+      rw [mul_pow, ← pow_mul, ht]
+    rw [hφ, hpow]
     linear_combination p ^ r * (qInteger q p ^ (m + 1) * (q - 1) ^ (m + 1)) *
       frobenius p D x * hw
   have h (z : D) : algebraMap D E (p ^ (r + 1) * z) = (p : ℚ) ^ (r + 1) • algebraMap D E z := by
     simp [Algebra.smul_def]
+  have hr : ((p : ℚ) ^ (p * a + 1))⁻¹ * (p : ℚ) ^ (r + 1) = ((p : ℚ) ^ a)⁻¹ := by
+    rw [ha]
+    field_simp
+    ring
+  have key' := congrArg (fun z ↦ ((p : ℚ) ^ (p * a + 1))⁻¹ • algebraMap D E z) key
+  simp only [h, smul_smul, hr, map_mul (algebraMap D E) (qInteger q p), map_add, map_qInteger]
+    at key'
   refine ⟨y, gamma_eq_of_mul_eq hreg ?_⟩
-  rw [hE.delta_inv_pow_smul_map, ← smul_add, ← map_add, mul_smul_comm, ← map_qInteger, ← map_mul,
-    key, h, map_rat_smul, ← hE.map_frobenius, ha]
-  match_scalars
-  field_simp
-  ring
+  rw [hδ, map_rat_smul, ← hE.map_frobenius, ← key']
+  simp only [mul_add, smul_add, mul_smul_comm]
 
 end Rational
 
@@ -564,8 +582,12 @@ theorem exists_uniformDenominator_mul_eq_add {p : ℕ} [hp : Fact p.Prime] {D : 
       ring
   choose! e b h using hterm
   refine ⟨uniformDenominator n * d + ∑ i ∈ Icc 1 m, e i, ∑ i ∈ Icc 1 m, b i, ?_⟩
-  rw [mul_add, mul_sum, sum_congr rfl fun i hi ↦ h i (mem_Icc.1 hi).1, sum_add_distrib, mul_sum,
-    map_add, map_mul, map_natCast, map_sum]
-  ring
+  have hsum : (uniformDenominator n : E) * ∑ i ∈ Icc 1 m, ((p : ℚ) ^ denominatorExponent p i)⁻¹ •
+      algebraMap D E ((q - 1) ^ (p - 2 + i) * y i) =
+        algebraMap D E (∑ i ∈ Icc 1 m, e i) + algebraMap D E ((q - 1) ^ n) * ∑ i ∈ Icc 1 m, b i := by
+    simp only [mul_sum, map_sum]
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun i hi ↦ h i (mem_Icc.1 hi).1
+  rw [mul_add, hsum, map_add, map_mul, map_natCast, add_assoc]
 
 end TauCeti.QCrys

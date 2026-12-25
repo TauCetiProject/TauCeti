@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DeltaRing.Distinguished
 
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.RingTheory.DeltaRing.Quotient
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Polynomial.QInteger
 
@@ -231,15 +232,16 @@ theorem delta_sub_one_sub_mem :
   obtain ⟨c, hc⟩ := exists_qInteger_eq_natCast_mul_add_sub_one_pow p (X : ℤ[X])
   have hG : addCorrection p (X : ℤ[X]) (-1) - addCorrection p 1 (-1) =
       (X - 1) * (1 + (X - 1) * c) := by
-    have hp : (p : ℤ[X]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-    refine mul_left_cancel₀ hp ?_
+    have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
+    refine mul_left_cancel₀ (Nat.cast_ne_zero.2 hp : (p : ℤ[X]) ≠ 0) ?_
     have hX := qInteger_mul_sub_one (X : ℤ[X]) p
+    have h₁ := natCast_mul_addCorrection (p := p) (X : ℤ[X]) (-1)
+    have h₂ : (p : ℤ[X]) * addCorrection p 1 (-1) = 1 + (-1) ^ p := by
+      simp [natCast_mul_addCorrection, hp]
     have hpow : ((X : ℤ[X]) - 1) ^ p = (X - 1) ^ (p - 1) * (X - 1) :=
-      (pow_sub_one_mul (Fact.out : p.Prime).ne_zero _).symm
-    rw [mul_sub, natCast_mul_addCorrection, natCast_mul_addCorrection, ← sub_eq_add_neg,
-      add_neg_cancel, zero_pow (Fact.out : p.Prime).ne_zero, one_pow, hpow]
+      (pow_sub_one_mul hp _).symm
     rw [hc] at hX
-    linear_combination -hX
+    linear_combination h₁ - h₂ - hX - hpow
   rw [Ideal.mem_span_singleton, delta_sub_one_of_delta_eq_zero hq]
   refine ⟨aeval q c, ?_⟩
   have h := congrArg (aeval q) hG
@@ -259,21 +261,19 @@ theorem delta_mem_span_sub_one_pow {n : ℕ} {x : D} (hx : x ∈ Ideal.span {(q 
     delta p x ∈ Ideal.span {(q - 1) ^ n} := by
   rcases eq_or_ne p 0 with hp | hp
   · simp [delta_eq_zero_of_p_eq_zero hp]
-  simp only [Ideal.mem_span_singleton] at hx ⊢
-  have h1 : q - 1 ∣ delta p (q - 1) := Ideal.mem_span_singleton.1 (delta_sub_one_mem hq)
-  have hpow : (q - 1) ^ n ∣ delta p ((q - 1) ^ n) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have ih := ih ((pow_dvd_pow _ n.le_succ).trans hx)
-      rw [pow_succ, delta_mul]
-      exact dvd_add (dvd_add (mul_dvd_mul (dvd_pow_self _ hp) h1)
-        (mul_comm ((q - 1) ^ n) _ ▸ mul_dvd_mul (dvd_pow_self _ hp) ih))
-        (mul_dvd_mul (ih.mul_left _) h1)
-  obtain ⟨c, rfl⟩ := hx
-  rw [delta_mul]
-  exact dvd_add (dvd_add ((dvd_pow_self _ hp).mul_right _) (hpow.mul_left _))
-    ((hpow.mul_left _).mul_right _)
+  refine forall_delta_mem_span_iff.2 (fun s hs ↦ ?_) x hx
+  rw [Set.mem_singleton_iff.1 hs, Ideal.mem_span_singleton]
+  clear hx hs
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.1 (delta_sub_one_mem hq)
+    obtain ⟨b, hb⟩ := ih
+    obtain ⟨u, hu⟩ := dvd_pow_self ((q - 1) ^ n) hp
+    obtain ⟨v, hv⟩ := dvd_pow_self (q - 1) hp
+    refine ⟨u * a + v * b + p * b * a, ?_⟩
+    rw [pow_succ, delta_mul, ha, hb, hu, hv]
+    ring
 
 /-- If `δ q = 0` and `[p]_q` is a nonzerodivisor, then `γ` maps the ideal `((q - 1) ^ n)` into
 `((q - 1) ^ (n + 1))` for `n ≥ 1`. -/
@@ -288,13 +288,11 @@ theorem gamma_mem_span_sub_one_pow (hreg : IsRegular (qInteger q p)) {n : ℕ} (
   have hφ : (q - 1) ^ m ∣ frobenius p D ((q - 1) ^ m * c) := by
     rw [map_mul, map_pow, frobenius_sub_one_of_delta_eq_zero hq, mul_pow]
     exact (dvd_mul_left _ _).mul_right _
-  have h : gamma p q ((q - 1) ^ (m + 1) * c) = frobenius p D ((q - 1) ^ m * c) *
-      gamma p q (q - 1) - delta p ((q - 1) ^ m * c) * (q - 1) ^ p := by
-    rw [pow_succ, mul_right_comm, gamma_mul hreg _ (sub_one_mem_frobeniusPreimageIdeal hq),
-      mul_comm ((q - 1) ^ p)]
-  rw [Ideal.mem_span_singleton, h, add_assoc, pow_add]
-  exact dvd_sub (mul_dvd_mul hφ hγ)
-    (mul_dvd_mul hδ (pow_dvd_pow _ (Fact.out : p.Prime).two_le))
+  have hx : (q - 1) ^ (m + 1) * c = (q - 1) ^ m * c * (q - 1) := by ring
+  have hpow : (q - 1) ^ (m + 1 + 1) = (q - 1) ^ m * (q - 1) ^ 2 := by ring
+  rw [Ideal.mem_span_singleton, hx, gamma_mul hreg _ (sub_one_mem_frobeniusPreimageIdeal hq), hpow]
+  exact dvd_sub (mul_dvd_mul hφ hγ) ((mul_comm _ _).dvd.trans
+    (mul_dvd_mul (pow_dvd_pow _ (Fact.out : p.Prime).two_le) hδ))
 
 omit [Fact p.Prime] in
 /-- If `δ q = 0`, then `δ [n]_q = ∑ k < n, addCorrection p [k]_q (q ^ k)`. -/
