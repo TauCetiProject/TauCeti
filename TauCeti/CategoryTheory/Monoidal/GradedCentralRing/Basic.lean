@@ -302,7 +302,8 @@ lemma algebraMap_apply (R : Type*) [CommSemiring R] [Linear R C] (r : R) :
 /-! ### The grading -/
 
 /-- The grading of the graded central ring: the homogeneous elements of degree `m` are the
-morphisms `𝟙_ C ⟶ φ m`. -/
+morphisms `𝟙_ C ⟶ φ m`. This is an abbreviation for `DirectSum.summand`, so membership is described
+by `DirectSum.mem_summand` and `DirectSum.of_mem_summand`. -/
 abbrev grading (m : M) : Submodule ℤ (GradedCentralRing φ) :=
   DirectSum.summand ℤ (fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) m
 
@@ -339,10 +340,8 @@ lemma coe_gradeZeroRingEquiv (r : End (𝟙_ C)) :
 /-- The scalar of a morphism `f : 𝟙_ C ⟶ φ 0`, as an element of degree zero, is `f` followed by the
 inverse of the unit map. -/
 @[simp]
-lemma gradeZeroRingEquiv_symm_of (f : 𝟙_ C ⟶ φ.obj ⟨0⟩) :
-    (gradeZeroRingEquiv φ).symm
-        ⟨of φ 0 f, DirectSum.of_mem_summand (M := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) 0 f⟩ =
-      .of (f ≫ inv φ.discreteε) := by
+lemma gradeZeroRingEquiv_symm_of (f : 𝟙_ C ⟶ φ.obj ⟨0⟩) (hf : of φ 0 f ∈ grading φ 0) :
+    (gradeZeroRingEquiv φ).symm ⟨of φ 0 f, hf⟩ = .of (f ≫ inv φ.discreteε) := by
   rw [RingEquiv.symm_apply_eq]
   ext1
   simp [scalarRingHom_apply]
