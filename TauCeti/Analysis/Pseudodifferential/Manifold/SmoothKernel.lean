@@ -10,8 +10,8 @@ import TauCeti.Analysis.Pseudodifferential.SmoothKernel
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable.Complex
 import TauCeti.Geometry.Manifold.Measure.CutoffPullback
+import TauCeti.Geometry.Manifold.Measure.SmoothDensity.CutoffPairing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
-import TauCeti.Geometry.Manifold.Sobolev.Pairing
 import TauCeti.Topology.Algebra.Support
 
 /-!

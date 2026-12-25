@@ -107,9 +107,8 @@ theorem isCompactOperator_iff_mem_closure_sectionSmoothingPseudodifferentialOper
     refine ⟨_,
       toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionSmoothingPseudodifferentialOperators
         hA (t i) (ρ i) (hρ i) (b.coord k).toContinuousLinearMap w, fun u ↦ ?_⟩
-    rw [sectionChartReading_apply, SchwartzMap.inner_toLp_toBesselPotentialSpaceCLM_neg,
-      LinearMap.comp_apply, LinearMap.comp_apply, hAu, map_smul, LinearMap.restrictScalars_apply,
-      LinearMap.toSpanSingleton_apply, one_smul]
+    rw [sectionChartReading_apply, SchwartzMap.inner_toLp_toBesselPotentialSpaceCLM_neg]
+    simp [hAu]
   · rintro _ ⟨Q, hQ, rfl⟩
     exact isCompactOperator_sectionChartSobolevExtension_of_mem
       (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
