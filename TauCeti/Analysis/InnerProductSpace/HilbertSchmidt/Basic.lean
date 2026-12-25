@@ -90,12 +90,18 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
   `‖T‖_HS = ‖T‖_F`, and the Hilbert–Schmidt norm is continuous for the operator norm.
 * `ContinuousLinearMap.sq_hilbertSchmidtNorm_sub_adjoint`: for an operator `A` on a
   finite-dimensional space, `‖A - A†‖_HS² = 2 ‖A‖_HS² - 2 Re tr (A²)`.
+* `ContinuousLinearMap.hilbertSchmidtEnergy_two_inv_smul_add_adjoint_le` and
+  `ContinuousLinearMap.hilbertSchmidtNorm_two_inv_smul_add_adjoint_le`: the self-adjoint part
+  `(S + S†) / 2` has at most the energy of `S`, and at most its Hilbert–Schmidt norm when `S` has
+  finite energy.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_ne_top`: an operator with a finite-dimensional source
   has finite energy.
 * `ContinuousLinearMap.hilbertSchmidtNorm_add_le_of_finiteDimensional`,
-  `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_left_of_finiteDimensional` and
-  `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_right_of_finiteDimensional`: the triangle and
-  one-sided ideal inequalities with no finiteness hypothesis, on a finite-dimensional source.
+  `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_left_of_finiteDimensional`,
+  `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_right_of_finiteDimensional` and
+  `ContinuousLinearMap.hilbertSchmidtNorm_two_inv_smul_add_adjoint_le_of_finiteDimensional`: the
+  triangle, one-sided ideal and self-adjoint part inequalities with no finiteness hypothesis, on a
+  finite-dimensional source.
 * `ContinuousLinearMap.sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm`: on a finite-dimensional
   source, `‖T‖_HS² ≤ d ‖T‖²` with `d` the dimension of the source.
 
@@ -231,6 +237,19 @@ theorem hilbertSchmidtEnergy_adjoint (T : E →L[𝕜] F) (b : HilbertBasis ι �
   rw [hilbertSchmidtEnergy_eq_tsum_tsum _ c b, hilbertSchmidtEnergy_eq_tsum_tsum _ b c,
     _root_.tsum_comm]
   simp_rw [adjoint_inner_right, ← ofReal_norm, norm_inner_symm]
+
+/-- The self-adjoint part `(S + S†) / 2` of an operator has at most its Hilbert–Schmidt energy, with
+no finiteness assumption. -/
+theorem hilbertSchmidtEnergy_two_inv_smul_add_adjoint_le (S : E →L[𝕜] E)
+    (b : HilbertBasis ι 𝕜 E) :
+    ((2⁻¹ : 𝕜) • (S + adjoint S)).hilbertSchmidtEnergy b ≤ S.hilbertSchmidtEnergy b := by
+  rw [← ENNReal.rpow_le_rpow_iff (z := 1 / 2) (by positivity), smul_add]
+  refine (rpow_hilbertSchmidtEnergy_add_le _ _ b).trans_eq ?_
+  have h2 : ‖(2⁻¹ : 𝕜)‖ₑ = 2⁻¹ := by simp [← ofReal_norm]
+  rw [hilbertSchmidtEnergy_smul, hilbertSchmidtEnergy_smul, hilbertSchmidtEnergy_adjoint S b b, h2,
+    ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← add_mul, ← ENNReal.rpow_two,
+    ← ENNReal.rpow_mul]
+  norm_num [ENNReal.inv_two_add_inv_two]
 
 end AdjointEnergy
 
@@ -559,6 +578,23 @@ theorem hilbertSchmidtNorm_adjoint (T : E →L[𝕜] F) :
   obtain ⟨_, c, -⟩ := exists_hilbertBasis 𝕜 F
   rw [hilbertSchmidtNorm_eq_sqrt _ c, hilbertSchmidtNorm_eq_sqrt _ b,
     hilbertSchmidtEnergy_adjoint T b c]
+
+/-- The self-adjoint part `(S + S†) / 2` of an operator `S` of finite energy has at most its
+Hilbert–Schmidt norm. -/
+theorem hilbertSchmidtNorm_two_inv_smul_add_adjoint_le (S : E →L[𝕜] E) (b : HilbertBasis ι 𝕜 E)
+    (hS : S.hilbertSchmidtEnergy b ≠ ∞) :
+    ((2⁻¹ : 𝕜) • (S + adjoint S)).hilbertSchmidtNorm ≤ S.hilbertSchmidtNorm := by
+  rw [hilbertSchmidtNorm_eq_sqrt _ b, hilbertSchmidtNorm_eq_sqrt _ b]
+  exact Real.sqrt_le_sqrt
+    (ENNReal.toReal_mono hS (S.hilbertSchmidtEnergy_two_inv_smul_add_adjoint_le b))
+
+/-- The self-adjoint part `(S + S†) / 2` of an operator on a finite-dimensional space has at most
+its Hilbert–Schmidt norm. -/
+theorem hilbertSchmidtNorm_two_inv_smul_add_adjoint_le_of_finiteDimensional [FiniteDimensional 𝕜 E]
+    (S : E →L[𝕜] E) :
+    ((2⁻¹ : 𝕜) • (S + adjoint S)).hilbertSchmidtNorm ≤ S.hilbertSchmidtNorm := by
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
+  exact S.hilbertSchmidtNorm_two_inv_smul_add_adjoint_le b (S.hilbertSchmidtEnergy_ne_top b)
 
 omit [CompleteSpace E] in
 open TauCeti.UnitarilyInvariantSeminorm in
