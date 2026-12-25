@@ -10,7 +10,7 @@ public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Kernel
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Splits
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
