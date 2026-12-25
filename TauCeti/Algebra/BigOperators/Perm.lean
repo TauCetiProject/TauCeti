@@ -7,16 +7,20 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Perm
+public import Mathlib.Data.Fintype.Pi
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
 /-!
-# Products and sums over all permutations evaluated at a point
+# Products and sums over all permutations
 
 For `f : α → M` with `α` finite, the product `∏ σ : Perm α, f (σ a)` over all permutations does
 not depend on the point `a` (`Equiv.Perm.prod_apply_eq_prod_apply`), and the product of these
 products over all points `a` is `(∏ a, f a) ^ |Perm α|` (`Equiv.Perm.prod_prod_apply`). The
 additive versions say that the coordinates of the symmetrization `∑ σ, f ∘ σ` are all equal, with
 sum `|Perm α| • ∑ a, f a`.
+
+A product over all maps `α → α` whose factors are `1` at the maps that are not bijective is the
+product over the permutations of `α` (`Fintype.prod_eq_prod_perm`).
 
 ## Main results
 
@@ -27,6 +31,8 @@ sum `|Perm α| • ∑ a, f a`.
 * `Equiv.Perm.eq_of_forall_apply_mul_eq`, `Equiv.Perm.eq_of_forall_apply_add_eq`: if
   `f (σ a) + f a = c` and `f (τ a) + f a = d` for all `a`, then `c = d`, in a codomain with
   unique roots (`HasUniqueRoots`) or unique division (`HasUniqueDiv`).
+* `Fintype.prod_eq_prod_perm`, `Fintype.sum_eq_sum_perm`: `∏ g : α → α, F g = ∏ σ : Perm α, F σ`
+  if `F g = 1` for every `g` that is not bijective, and the additive version with `F g = 0`.
 -/
 
 public section
@@ -79,3 +85,15 @@ theorem eq_of_forall_apply_mul_eq [Finite α] [Nonempty α] [HasUniqueRoots M] {
   exact pow_left_injective Fintype.card_ne_zero ((key σ c hc).trans (key τ d hd).symm)
 
 end Equiv.Perm
+
+/-- If `F g = 1` for every map `g : α → α` that is not bijective, the product of `F` over all maps
+`α → α` is its product over the permutations of `α`. -/
+@[to_additive /-- If `F g = 0` for every map `g : α → α` that is not bijective, the sum of `F` over
+all maps `α → α` is its sum over the permutations of `α`. -/]
+theorem Fintype.prod_eq_prod_perm {α M : Type*} [Fintype α] [DecidableEq α] [CommMonoid M]
+    (F : (α → α) → M) (hF : ∀ g, ¬Function.Bijective g → F g = 1) :
+    ∏ g, F g = ∏ σ : Equiv.Perm α, F σ :=
+  (Fintype.prod_of_injective (fun σ : Equiv.Perm α ↦ (σ : α → α)) Equiv.coe_fn_injective
+    (fun σ ↦ F σ) F
+    (fun g hg ↦ hF g fun hb ↦ hg ⟨Equiv.ofBijective g hb, Equiv.coe_ofBijective g hb⟩)
+    fun _ ↦ rfl).symm
