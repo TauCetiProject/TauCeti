@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Binomial
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.Module.ZMod
+import Mathlib.Algebra.Polynomial.Bivariate
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.PowerSeries.Binomial
@@ -288,16 +289,13 @@ private theorem isDicksonInvariant_dickson (m q n : ℕ) :
       degreeEval_eq_zero fun k l hkl ↦ ite_eq_right (by lia),
       degreeEval_eq_zero fun k l hkl ↦ ite_eq_right (by lia), mul_zero, mul_zero]
 
-/-- The homomorphism `f(X, Y) ↦ f(x T, y T)`. The value at `(x, y)` of the homogeneous part of
-degree `n` of `f` is the coefficient of `T ^ n`. -/
-private noncomputable def evalMul (x y : (ZMod p)⟦X⟧) :
-    Polynomial (Polynomial (ZMod p)) →ₐ[ZMod p] Polynomial (ZMod p)⟦X⟧ :=
-  Polynomial.eval₂AlgHom (Polynomial.aeval (Polynomial.C y * Polynomial.X))
-    (Polynomial.C x * Polynomial.X) fun _ ↦ Commute.all _ _
-
+/-- The value at `(x, y)` of the homogeneous part of degree `n` of a polynomial `g` is the
+coefficient of `T ^ n` in `g(x T, y T)`. -/
 private theorem degreeEval_coeff_coeff (x y : (ZMod p)⟦X⟧) (n : ℕ)
     (g : Polynomial (Polynomial (ZMod p))) :
-    degreeEval (fun k l ↦ (g.coeff k).coeff l) n x y = (evalMul x y g).coeff n := by
+    degreeEval (fun k l ↦ (g.coeff k).coeff l) n x y =
+      (Polynomial.aevalAeval (Polynomial.C y * Polynomial.X) (Polynomial.C x * Polynomial.X)
+        g).coeff n := by
   induction g using Polynomial.induction_on' with
   | add g₁ g₂ h₁ h₂ =>
     simp only [Polynomial.coeff_add, degreeEval_add, map_add, h₁, h₂]
@@ -306,11 +304,12 @@ private theorem degreeEval_coeff_coeff (x y : (ZMod p)⟦X⟧) (n : ℕ)
     | add g₁ g₂ h₁ h₂ =>
       simp only [map_add, Polynomial.coeff_add, degreeEval_add, h₁, h₂]
     | monomial l a =>
-      have h : evalMul x y (Polynomial.monomial k (Polynomial.monomial l a)) =
+      have h : Polynomial.aevalAeval (Polynomial.C y * Polynomial.X)
+          (Polynomial.C x * Polynomial.X) (Polynomial.monomial k (Polynomial.monomial l a)) =
           Polynomial.C (a • (x ^ k * y ^ l)) * Polynomial.X ^ (k + l) := by
-        simp only [evalMul, Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_monomial,
-          RingHom.coe_coe, Polynomial.aeval_monomial, mul_pow, Algebra.smul_def, map_mul,
-          map_pow, Polynomial.algebraMap_apply]
+        rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, Polynomial.aevalAeval_C,
+          Polynomial.aevalAeval_Y, Polynomial.aeval_monomial]
+        simp only [mul_pow, Algebra.smul_def, map_mul, map_pow, Polynomial.algebraMap_apply]
         ring
       rw [h, Polynomial.coeff_C_mul_X_pow, degreeEval]
       simp only [Polynomial.coeff_monomial]
@@ -439,13 +438,17 @@ theorem isAdemFamily_coeff_coeff_of_mem_adjoin {f : Polynomial (Polynomial (ZMod
   refine isAdemFamily_of_isDicksonInvariant fun n x y x' y' h₁ h₂ ↦ ?_
   rw [degreeEval_coeff_coeff, degreeEval_coeff_coeff]
   refine congrArg (fun g ↦ g.coeff n)
-    (AlgHom.adjoin_le_equalizer (evalMul x y) (evalMul x' y') ?_ hf)
+    (AlgHom.adjoin_le_equalizer
+      (Polynomial.aevalAeval (Polynomial.C y * Polynomial.X) (Polynomial.C x * Polynomial.X))
+      (Polynomial.aevalAeval (Polynomial.C y' * Polynomial.X) (Polynomial.C x' * Polynomial.X))
+      ?_ hf)
   rintro _ (rfl | rfl)
-  · simp [evalMul, ← add_mul, ← map_add, h₁]
+  · rw [map_add, map_add, Polynomial.aevalAeval_X, Polynomial.aevalAeval_Y,
+      Polynomial.aevalAeval_X, Polynomial.aevalAeval_Y, ← add_mul, ← add_mul, ← map_add,
+      ← map_add, h₁]
   · have h := congrArg (fun z ↦ Polynomial.C z * Polynomial.X ^ (p + 1)) h₂
     simp only [map_mul, map_pow] at h
-    simp only [evalMul, map_mul, map_pow, Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_X,
-      Polynomial.eval₂_C, RingHom.coe_coe, Polynomial.aeval_X]
+    simp only [map_mul, map_pow, Polynomial.aevalAeval_X, Polynomial.aevalAeval_Y]
     linear_combination h
 
 private theorem isAdemFamily_dickson (m q : ℕ) : IsAdemFamily p (dickson p m q) :=

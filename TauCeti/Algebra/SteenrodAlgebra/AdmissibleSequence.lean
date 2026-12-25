@@ -9,6 +9,7 @@ public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.List.ToFinsupp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Admissible sequences
@@ -106,9 +107,9 @@ theorem weight_pow_admissibleExponent {l : List ℕ} (hl : IsAdmissibleSequence 
     obtain ⟨-, hi, hl⟩ := isAdmissibleSequence_cons.1 hl
     have h : weight (fun s ↦ p ^ s) ((admissibleExponent p l).mapDomain (· + 1)) =
         p * l.headD 0 := by
-      rw [← ih hl, weight_apply, weight_apply, sum_mapDomain_index_inj (add_left_injective 1),
-        Finsupp.mul_sum]
-      exact sum_congr fun s _ ↦ by simp [pow_succ]; ring
+      rw [Finsupp.weight_mapDomain,
+        show (fun s ↦ p ^ s) ∘ (· + 1) = p • fun s ↦ p ^ s from funext fun s ↦ pow_succ' p s,
+        Finsupp.weight_smul_left, ih hl, smul_eq_mul]
     rw [admissibleExponent_cons, map_add, h, weight_single]
     simpa using Nat.sub_add_cancel hi
 
@@ -122,14 +123,14 @@ theorem weight_pow_sub_one_admissibleExponent {l : List ℕ} (hl : IsAdmissibleS
     -- Shifting the exponents adds `(p - 1) p ^ (s + 1)` to the weight of the exponent at `s`.
     have h : weight (fun s ↦ p ^ (s + 1) - 1) ((admissibleExponent p l).mapDomain (· + 1)) =
         (p - 1) * l.sum + (p - 1) * (p * l.headD 0) := by
-      rw [← ih hl, ← hl.weight_pow_admissibleExponent, weight_apply, weight_apply, weight_apply,
-        sum_mapDomain_index_inj (add_left_injective 1), Finsupp.mul_sum, Finsupp.mul_sum, ← sum_add]
+      rw [Finsupp.weight_mapDomain, ← ih hl, ← hl.weight_pow_admissibleExponent, weight_apply,
+        weight_apply, weight_apply, Finsupp.mul_sum, Finsupp.mul_sum, ← sum_add]
       refine sum_congr fun s _ ↦ ?_
       rcases p.eq_zero_or_pos with rfl | hp
       · simp
       · have h₁ : 1 ≤ p ^ (s + 1) := Nat.one_le_pow _ _ hp
         have h₂ : 1 ≤ p ^ (s + 1 + 1) := Nat.one_le_pow _ _ hp
-        simp only [smul_eq_mul]
+        simp only [smul_eq_mul, Function.comp_apply]
         zify [h₁, h₂, hp]
         ring
     rw [admissibleExponent_cons, map_add, h, weight_single, List.sum_cons, mul_add]
@@ -175,11 +176,9 @@ private theorem exists_isAdmissibleSequence_admissibleExponent_eq (hp : p ≠ 0)
   | zero => exact ⟨[], by simp, by ext s; simp [hn s (Nat.zero_le s)]⟩
   | succ n ih =>
     have hc : c = single 0 (c 0) +
-        (c.comapDomain (· + 1) (add_left_injective 1).injOn).mapDomain (· + 1) := by
-      ext s
-      cases s with
-      | zero => simp [mapDomain_of_notMem_range]
-      | succ s => simp [mapDomain_apply_of_injective (add_left_injective 1)]
+        (c.comapDomain (· + 1) (add_left_injective 1).injOn).mapDomain (· + 1) :=
+      (single_add_erase 0 c).symm.trans
+        (congrArg (single 0 (c 0) + ·) (mapDomain_comapDomain_nat_add_one c).symm)
     obtain ⟨l, hl, hlc⟩ := ih (c.comapDomain (· + 1) (add_left_injective 1).injOn) fun s hs ↦ by
       simpa using hn (s + 1) (by lia)
     by_cases h0 : c 0 + p * l.headD 0 = 0

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.HopfAlgebra.Milnor.ReducedPower
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Basic
+import TauCeti.Algebra.SteenrodAlgebra.AdmissibleSpan
 import Mathlib.Algebra.Field.ZMod
 
 /-!
@@ -26,13 +27,12 @@ The graded dual is the union of finite subalgebras, the duals of finite quotient
 
 ## The proof
 
-The Adem relations rewrite every product of squares as a sum of admissible ones: if `i < 2 j`, they
-replace `Sq^i Sq^j` by terms `Sq^(i + j - c) Sq^c` with `c < j`, so that the sum of the exponents
-after the first one decreases. The squares of the dual satisfy the Adem relations
-(`TauCeti.MilnorHopfAlgebra.isAdemFamily_reducedPower_mul_reducedPower`) because `(Sq^k Sq^l)(x)` is
-the coefficient of `X ^ k Y ^ l` in the image of `x` under the homomorphism `ξ₁ ↦ X + Y`,
-`ξ₂ ↦ X ^ 2 Y`, `ξₙ ↦ 0` for `n > 2`, and the coefficients of a polynomial in `X + Y` and `X ^ 2 Y`
-form an Adem family by the theorem of Bullett and Macdonald
+The Adem relations rewrite every product of squares as a sum of admissible ones
+(`TauCeti.IsAdemFamily.span_prod_eq_toSubmodule_adjoin`). The squares of the dual satisfy the Adem
+relations (`TauCeti.MilnorHopfAlgebra.isAdemFamily_reducedPower_mul_reducedPower`) because
+`(Sq^k Sq^l)(x)` is the coefficient of `X ^ k Y ^ l` in the image of `x` under the homomorphism
+`ξ₁ ↦ X + Y`, `ξ₂ ↦ X ^ 2 Y`, `ξₙ ↦ 0` for `n > 2`, and the coefficients of a polynomial in `X + Y`
+and `X ^ 2 Y` form an Adem family by the theorem of Bullett and Macdonald
 (`TauCeti.isAdemFamily_coeff_coeff_of_mem_adjoin`). Hence there is a homomorphism from `A` to the
 dual. It takes the admissible products to a basis of the graded dual by
 `TauCeti.MilnorHopfAlgebra.linearIndependent_prod_reducedPower` and
@@ -62,96 +62,18 @@ dual. It takes the admissible products to a basis of the graded dual by
 
 public section
 
-open Finset Polynomial
-
 namespace TauCeti
 
 namespace ModTwoSteenrodAlgebra
 
 /-! ### Admissible products span -/
 
-/-- The span of the products over sequences of length `k` and sum `d` with `iⱼ ≥ 2 iⱼ₊₁`, which may
-end with zeros. -/
-private noncomputable def chainSpan (k d : ℕ) : Submodule (ZMod 2) ModTwoSteenrodAlgebra :=
-  Submodule.span (ZMod 2) ((fun l : List ℕ ↦ (l.map steenrodSq).prod) ''
-    {l | l.length = k ∧ l.sum = d ∧ l.IsChain fun i j ↦ 2 * j ≤ i})
-
-/-- If multiplication by a square maps products of length `k` to combinations of products of length
-`k + 1`, it maps their combinations there. -/
-private theorem steenrodSq_mul_mem_chainSpan {k d i e : ℕ}
-    (h : ∀ l : List ℕ, l.length = k → l.sum = d → (l.IsChain fun i j ↦ 2 * j ≤ i) →
-      steenrodSq i * (l.map steenrodSq).prod ∈ chainSpan (k + 1) e)
-    {x : ModTwoSteenrodAlgebra} (hx : x ∈ chainSpan k d) :
-    steenrodSq i * x ∈ chainSpan (k + 1) e := by
-  have hle : chainSpan k d ≤
-      (chainSpan (k + 1) e).comap (LinearMap.mulLeft (ZMod 2) (steenrodSq i)) :=
-    Submodule.span_le.2 <| by
-      rintro _ ⟨l, ⟨h₁, h₂, h₃⟩, rfl⟩
-      exact h l h₁ h₂ h₃
-  exact hle hx
-
-/-- The Adem relations bring every product of squares into admissible form, possibly followed by
-factors `Sq^0`. -/
-private theorem prod_steenrodSq_mem_chainSpan (l : List ℕ) :
-    (l.map steenrodSq).prod ∈ chainSpan l.length l.sum := by
-  obtain ⟨k, hk⟩ : ∃ k, l.length = k := ⟨_, rfl⟩
-  induction k generalizing l with
-  | zero =>
-    obtain rfl := List.length_eq_zero_iff.1 hk
-    exact Submodule.subset_span ⟨[], by simp, rfl⟩
-  | succ k ih =>
-    -- The case that the sequence is `i, i₁, …` with `i₁, …` as required, by induction on the sum
-    -- of `i₁, …`.
-    have key (n : ℕ) : ∀ (i : ℕ) (m : List ℕ), m.length = k → m.sum = n →
-        (m.IsChain fun i j ↦ 2 * j ≤ i) →
-          steenrodSq i * (m.map steenrodSq).prod ∈ chainSpan (k + 1) (i + n) := by
-      induction n using Nat.strong_induction_on with
-      | _ n ihn =>
-        intro i m hmk hmn hm
-        by_cases him : ((i :: m).IsChain fun i j ↦ 2 * j ≤ i)
-        · exact Submodule.subset_span ⟨i :: m, ⟨by simp [hmk], by simp [hmn], him⟩, by simp⟩
-        cases m with
-        | nil => simp at him
-        | cons j m =>
-          have hij : i < 2 * j := by simpa [hm] using him
-          rw [List.length_cons] at hmk
-          rw [List.sum_cons] at hmn
-          rw [List.map_cons, List.prod_cons, ← mul_assoc, steenrodSq_mul_steenrodSq hij, sum_mul]
-          refine Submodule.sum_mem _ fun c hc ↦ ?_
-          rw [mem_range] at hc
-          rw [smul_mul_assoc, mul_assoc]
-          refine Submodule.smul_of_tower_mem _ _ ?_
-          have hx := ih (c :: m) hmk
-          rw [List.length_cons, hmk, List.sum_cons, List.map_cons, List.prod_cons] at hx
-          refine steenrodSq_mul_mem_chainSpan (fun l h₁ h₂ h₃ ↦ ?_) hx
-          have := ihn (c + m.sum) (by lia) (i + j - c) l h₁ h₂ h₃
-          rwa [show i + j - c + (c + m.sum) = i + n by lia] at this
-    cases l with
-    | nil => simp at hk
-    | cons i m =>
-      rw [List.length_cons, Nat.add_right_cancel_iff] at hk
-      have := steenrodSq_mul_mem_chainSpan (key m.sum i) (hk ▸ ih m hk)
-      simpa [hk] using this
-
 /-- **The admissible products span the mod 2 Steenrod algebra.** -/
 theorem span_prod_steenrodSq :
     Submodule.span (ZMod 2) (Set.range fun l : {l // IsAdmissibleSequence 2 l} ↦
       ((l : List ℕ).map steenrodSq).prod) = ⊤ := by
-  have hfilter (l : List ℕ) :
-      ((l.filter (· ≠ 0)).map steenrodSq).prod = (l.map steenrodSq).prod := by
-    induction l with
-    | nil => rfl
-    | cons i l ih => by_cases hi : i = 0 <;> simp_all
-  have : IsTrans ℕ fun i j ↦ 2 * j ≤ i := ⟨fun _ _ _ _ _ ↦ by lia⟩
-  rw [eq_top_iff, ← Algebra.top_toSubmodule, ← adjoin_range_steenrodSq, Algebra.adjoin_eq_span,
-    Submodule.span_le]
-  intro x hx
-  obtain ⟨l, hl, rfl⟩ := Submonoid.exists_list_of_mem_closure hx
-  obtain ⟨l, rfl⟩ : l ∈ Set.range (List.map steenrodSq) := by rwa [Set.range_list_map]
-  refine Submodule.span_le.2 ?_ (prod_steenrodSq_mem_chainSpan l)
-  rintro _ ⟨m, ⟨-, -, hm⟩, rfl⟩
-  exact Submodule.subset_span ⟨⟨m.filter (· ≠ 0), isAdmissibleSequence_iff.2
-    ⟨hm.sublist List.filter_sublist, by simp⟩⟩, hfilter m⟩
+  rw [isAdemFamily_steenrodSq_mul_steenrodSq.span_prod_eq_toSubmodule_adjoin steenrodSq_zero,
+    adjoin_range_steenrodSq, Algebra.top_toSubmodule]
 
 /-! ### The homomorphism to the dual of the Milnor Hopf algebra -/
 
