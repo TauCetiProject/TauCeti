@@ -18,7 +18,8 @@ Mathlib equips `SubMulAction R M` with a complete lattice structure and, for a g
 complements. This file records that the top element, intersections and complements are computed on
 the underlying sets (`SubMulAction.coe_top`, `SubMulAction.coe_inf`, `SubMulAction.coe_compl`), so
 that `p ⊓ qᶜ` is the set difference `p \ q` (`SubMulAction.coe_inf_compl`). An inclusion `p ≤ q` of
-invariant subsets is an equivariant map `p → q` (`SubMulAction.inclusionOfLE`). A map `f : X → Y`
+invariant subsets is an equivariant map `p → q` (`SubMulAction.inclusionOfLE`), which commutes with
+the inclusions into `M` (`SubMulAction.subtype_comp_inclusionOfLE`). A map `f : X → Y`
 that is equivariant on an invariant subset `S` of `X` restricts to an equivariant map `S →[G] Y`
 (`SubMulAction.restrictMulActionHom`).
 
@@ -119,6 +120,13 @@ def inclusionOfLE [SMul R M] {p q : SubMulAction R M} (h : p ≤ q) : p →[R] q
 theorem coe_inclusionOfLE [SMul R M] {p q : SubMulAction R M} (h : p ≤ q) :
     ⇑(inclusionOfLE h) = Set.inclusion h :=
   (rfl)
+
+/-- Including `p` in `q` and then `q` in the ambient type is the inclusion of `p`. -/
+@[to_additive (attr := simp) /-- Including `p` in `q` and then `q` in the ambient type is the
+inclusion of `p`. -/]
+theorem subtype_comp_inclusionOfLE [SMul R M] {p q : SubMulAction R M} (h : p ≤ q) :
+    q.subtype.comp (inclusionOfLE h) = p.subtype :=
+  MulActionHom.ext fun _ ↦ rfl
 
 end Lattice
 
