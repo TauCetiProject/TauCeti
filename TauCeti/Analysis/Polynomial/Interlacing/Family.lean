@@ -37,6 +37,8 @@ the matching polynomial.
 ## Main results
 
 * `TauCeti.sum_partialSum_update`: a partial sum is the sum of its children.
+* `TauCeti.leadingCoeff_partialSum_pos`, `TauCeti.natDegree_partialSum`: partial sums keep positive
+  leading coefficients and, for members of one degree, that degree.
 * `TauCeti.exists_isRoot_le_of_isInterlacingFamily`: some member of an interlacing family with
   positive leading coefficients has every root at most some root of the sum of all members.
 
@@ -120,6 +122,16 @@ theorem leadingCoeff_partialSum_pos {f : (∀ k, S k) → ℝ[X]}
     (hlc : ∀ σ, 0 < (f σ).leadingCoeff) (k : ℕ) (τ : ∀ k, S k) :
     0 < (partialSum f k τ).leadingCoeff :=
   leadingCoeff_sum_pos ⟨τ, by simp⟩ fun σ _ ↦ hlc σ
+
+/-- Every partial sum of a family of polynomials of one degree with positive leading coefficients
+has that degree. -/
+theorem natDegree_partialSum {f : (∀ k, S k) → ℝ[X]} {n : ℕ} (hdeg : ∀ σ, (f σ).natDegree = n)
+    (hlc : ∀ σ, 0 < (f σ).leadingCoeff) (k : ℕ) (τ : ∀ k, S k) :
+    (partialSum f k τ).natDegree = n := by
+  refine natDegree_eq_of_le_of_coeff_ne_zero
+    (natDegree_sum_le_of_forall_le _ _ fun σ _ ↦ (hdeg σ).le) ?_
+  rw [partialSum, finsetSum_coeff]
+  exact (sum_pos (fun σ _ ↦ by simpa [← hdeg σ] using hlc σ) ⟨τ, by simp⟩).ne'
 
 /-- **Interlacing families** (Marcus–Spielman–Srivastava, Theorem 4.4). If the members of an
 interlacing family of real polynomials have positive leading coefficients, then some member has
