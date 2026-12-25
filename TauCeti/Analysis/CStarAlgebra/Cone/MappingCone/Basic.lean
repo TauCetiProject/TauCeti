@@ -30,9 +30,8 @@ universal property and the kernel identification of `TauCeti.CStarPullback`.
   the quotient `C_φ ⧸ ker fstHom ≅ A` are
   `CStarPullback.fstHom_surjective φ CStarCone.evalOne_surjective` and
   `CStarPullback.quotientKerFstHomEquiv φ CStarCone.evalOne_surjective` (with `_mk`).
-* `TauCeti.CStarMappingCone.inl`, `inl_injective`, `exact_inl_sndHom`: the inclusion
-  `J → C_φ`, `a ↦ (ι a, 0)`, for `ι : J → A` with `φ ∘ ι = 0`; when `ι` is the inclusion of the
-  kernel of `φ`, its image is the kernel of `C_φ → CStarCone B`.
+* `TauCeti.CStarMappingCone.map_comp_inl`: naturality of the map `J → C_φ`, `a ↦ (ι a, 0)`, for
+  `ι : J → A` with `φ ∘ ι = 0`. This map is `CStarPullback.inl CStarCone.evalOne ι`.
 * `TauCeti.CStarMappingCone.sectionCLM`, `sectionCP`: the isometric completely positive section
   `a ↦ (a, t ↦ t • φ a)` of the projection, and `sectionCLM_map_mul_eq_iff`: it is multiplicative
   on a pair `(a, b)` exactly when `φ (a * b) = 0`.
@@ -196,41 +195,16 @@ theorem map_comp_inr {ψ : C →⋆ₙₐ[ℂ] D} (α : A →⋆ₙₐ[ℂ] C) (
   refine CStarPullback.ext (by simp) ?_
   simpa using DFunLike.congr_fun (CStarSuspension.toCone_comp_map β).symm g
 
-section Inl
-
-variable {φ} {J : Type*} [NonUnitalCStarAlgebra J] (ι : J →⋆ₙₐ[ℂ] A) (h : φ.comp ι = 0)
-
-/-- The `⋆`-homomorphism `a ↦ (ι a, 0)` into the mapping cone of `φ` given by a `⋆`-homomorphism
-`ι : J →⋆ₙₐ[ℂ] A` with `φ ∘ ι = 0`, for instance the inclusion of the kernel of `φ`. -/
-def inl : J →⋆ₙₐ[ℂ] CStarMappingCone φ :=
-  CStarPullback.lift φ CStarCone.evalOne ι 0 (h.trans (NonUnitalStarAlgHom.ext fun _ ↦ by simp))
-
-@[simp] theorem fst_inl_apply (a : J) : (inl ι h a).fst = ι a := by simp [inl]
-
-@[simp] theorem snd_inl_apply (a : J) : (inl ι h a).snd = 0 := by simp [inl]
-
-@[simp] theorem fstHom_comp_inl : (CStarPullback.fstHom φ CStarCone.evalOne).comp (inl ι h) = ι :=
-  NonUnitalStarAlgHom.ext fun _ ↦ by simp
-
-@[simp] theorem sndHom_comp_inl : (CStarPullback.sndHom φ CStarCone.evalOne).comp (inl ι h) = 0 :=
-  NonUnitalStarAlgHom.ext fun _ ↦ by simp
-
-variable {ι} in
-theorem inl_injective (hι : Function.Injective ι) : Function.Injective (inl ι h) := fun a b hab ↦
-  hι (by simpa using congrArg CStarPullback.fst hab)
-
-variable {ι} in
-/-- If `ι` has image the kernel of `φ`, the image of `inl` is the kernel of the projection of the
-mapping cone onto the cone `CStarCone B`. -/
-theorem exact_inl_sndHom (hι : Function.Exact ι φ) :
-    Function.Exact (inl ι h) (CStarPullback.sndHom φ CStarCone.evalOne) := fun x ↦ by
-  refine ⟨fun hx ↦ ?_, ?_⟩
-  · obtain ⟨a, ha⟩ := (hι x.fst).1 (by rw [x.condition, ← CStarPullback.sndHom_apply, hx, map_zero])
-    exact ⟨a, CStarPullback.ext (by simpa using ha) (by simpa using hx.symm)⟩
-  · rintro ⟨a, rfl⟩
-    simp
-
-end Inl
+/-- Naturality of `CStarPullback.inl` into mapping cones, for commuting squares `ψ ∘ α = β ∘ φ` and
+`α ∘ ι = ι' ∘ γ`. -/
+theorem map_comp_inl {J K : Type*} [NonUnitalNonAssocSemiring J] [Module ℂ J] [StarAddMonoid J]
+    [NonUnitalNonAssocSemiring K] [Module ℂ K] [StarAddMonoid K] {φ : A →⋆ₙₐ[ℂ] B} {ψ : C →⋆ₙₐ[ℂ] D}
+    (α : A →⋆ₙₐ[ℂ] C) (β : B →⋆ₙₐ[ℂ] D) (h : ψ.comp α = β.comp φ) {ι : J →⋆ₙₐ[ℂ] A}
+    {ι' : K →⋆ₙₐ[ℂ] C} (hι : φ.comp ι = 0) (hι' : ψ.comp ι' = 0) {γ : J →⋆ₙₐ[ℂ] K}
+    (hγ : α.comp ι = ι'.comp γ) :
+    (map α β h).comp (CStarPullback.inl CStarCone.evalOne ι hι) =
+      (CStarPullback.inl CStarCone.evalOne ι' hι').comp γ := by
+  rw [map, CStarPullback.map_comp_inl _ _ hι _ _ _ _ _ hι' hγ]
 
 /-- The norm of `(a, t ↦ t • φ a)` in the mapping cone is the norm of `a`. -/
 private theorem norm_mk_linear (a : A) :

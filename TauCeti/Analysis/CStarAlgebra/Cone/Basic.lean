@@ -457,12 +457,6 @@ loops vanishing at `0` and `1`. -/
 noncomputable def toUnitIntervalMap : CStarSuspension A →⋆ₙₐ[ℂ] C(I, A) :=
   CStarCone.toUnitIntervalMap.comp toCone
 
-/-- The path in `C(unitInterval, A)` of an element of the suspension is that of its image in the
-cone. -/
-theorem _root_.TauCeti.CStarCone.toUnitIntervalMap_toCone (f : CStarSuspension A) :
-    CStarCone.toUnitIntervalMap (toCone f) = toUnitIntervalMap f :=
-  (rfl)
-
 @[simp] theorem toUnitIntervalMap_apply_inclusion (f : CStarSuspension A) (x : Ioo (0 : ℝ) 1) :
     toUnitIntervalMap f (Set.inclusion Ioo_subset_Icc_self x) = f x := by
   simpa [toUnitIntervalMap] using
@@ -490,6 +484,13 @@ theorem isometry_toUnitIntervalMap : Isometry (toUnitIntervalMap (A := A)) :=
     ofUnitIntervalMap (toUnitIntervalMap f) (toUnitIntervalMap_apply_zero f)
       (toUnitIntervalMap_apply_one f) = f :=
   toUnitIntervalMap_injective (toUnitIntervalMap_ofUnitIntervalMap _ _ _)
+
+/-- The path in `C(unitInterval, A)` of an element of the suspension is that of its image in the
+cone. -/
+@[simp]
+theorem _root_.TauCeti.CStarCone.toUnitIntervalMap_toCone (f : CStarSuspension A) :
+    CStarCone.toUnitIntervalMap (toCone f) = toUnitIntervalMap f :=
+  (rfl)
 
 /-- The range of `toUnitIntervalMap` is the set of loops vanishing at `0` and `1`. -/
 theorem mem_range_toUnitIntervalMap_iff {g : C(I, A)} :

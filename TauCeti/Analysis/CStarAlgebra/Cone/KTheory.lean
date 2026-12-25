@@ -124,13 +124,12 @@ theorem exists_continuous_units_map_eval_eq {X : Type*} [TopologicalSpace X]
         (W x : Matrix n n (Unitization ℂ (CStarSuspension A))).map
             (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t)) =
           H (x, Set.inclusion Ioo_subset_Icc_self t) := by
-  have hfst {g : GL n (Unitization ℂ A)} (hg : g ∈ unitizationGLFstOne ℂ A n) :
-      (g : Matrix n n (Unitization ℂ A)).map (fun a ↦ a.fst) = 1 := by
-    rw [← coe_unitizationGLFst, mem_unitizationGLFstOne_iff_unitizationGLFst.1 hg, Units.val_one]
   obtain ⟨W, hWc, hW⟩ := exists_continuous_map_eval_eq (Units.continuous_val.comp hH)
-    (fun x ↦ by simp [h0]) (fun x ↦ by simp [h1]) fun p ↦ hfst (hs p)
+    (fun x ↦ by simp [h0]) (fun x ↦ by simp [h1]) fun p ↦
+      map_fst_of_mem_unitizationGLFstOne (hs p)
   obtain ⟨V, hVc, hV⟩ := exists_continuous_map_eval_eq (Units.continuous_val.comp hH.inv)
-    (fun x ↦ by simp [h0]) (fun x ↦ by simp [h1]) fun p ↦ hfst (inv_mem (hs p))
+    (fun x ↦ by simp [h0]) (fun x ↦ by simp [h1]) fun p ↦
+      map_fst_of_mem_unitizationGLFstOne (inv_mem (hs p))
   have : Nonempty (Ioo (0 : ℝ) 1) := nonempty_Ioo_subtype zero_lt_one
   have hWV (x : X) : W x * V x = 1 := ZeroAtInftyContinuousMap.matrix_unitization_ext fun t ↦ by
     rw [Matrix.map_mul, hW, hV]; simp

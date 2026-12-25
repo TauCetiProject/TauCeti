@@ -11,6 +11,7 @@ public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.ExponentialMap.Basi
 import TauCeti.Analysis.CStarAlgebra.Cone.KTheory
 import TauCeti.Analysis.CStarAlgebra.Cone.Orientation
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # The exponential map of the cone extension is the Bott map
@@ -27,14 +28,16 @@ over `(CA)⁺` lifting `e`, so the exponential map sends the class of `e` to the
 `f_e f_p⁻¹`, the loop which defines the Bott map, through loops of invertible matrices based at `1`;
 `e` and `p` need not commute.
 
-By naturality, the exponential map of every extension is determined by the Bott map up to a map
-induced by an inclusion of C⋆-algebras. For a star homomorphism `φ : A → B` with mapping cone
-`C_φ = {(a, f) ∈ A × CB | φ a = f 1}`, the exponential map of the mapping cylinder extension
-`0 → C_φ → Z_φ → B → 0` is the negative of `K₀(B) → K₁(SB) → K₁(C_φ)`, the Bott map followed by the
-map induced by the inclusion of the suspension
+By naturality, the Bott map also computes the exponential map of every extension followed by the map
+on `K₁` induced by the inclusion of the ideal in a mapping cone. This determines the exponential map
+itself only when that induced map is injective, which is not proved here. For a star homomorphism
+`φ : A → B` with mapping cone `C_φ = {(a, f) ∈ A × CB | φ a = f 1}`, the exponential map of the
+mapping cylinder extension `0 → C_φ → Z_φ → B → 0` is the negative of
+`K₀(B) → K₁(SB) → K₁(C_φ)`, the Bott map followed by the map induced by the inclusion of the
+suspension
 (`TauCeti.UnitizationKZero.exponentialMap_ofCone_evalZero`). For an extension `0 → J → A → B → 0`
-with quotient map `π`, the exponential map followed by the map induced by the inclusion
-`J → C_π`, `a ↦ (a, 0)`, is therefore the same homomorphism
+with quotient map `π`, the exponential map followed by the map induced by the inclusion `J → C_π`,
+`a ↦ (a, 0)`, is therefore the same homomorphism
 (`TauCeti.UnitizationKZero.map_inl_comp_exponentialMap`).
 
 ## Main results
@@ -142,16 +145,15 @@ theorem exponentialMap_toCone_evalOne :
     refine congrArg _ (CStarSuspension.stableComponentGroup_mk_eq_mk_of_homotopy hH h0 h1
       (fun t ↦ ?_) fun t ↦ ?_)
     · -- evaluation at `t` on the suspension is evaluation on the cone after the inclusion
-      have hev : (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A
-          (Set.inclusion Ioo_subset_Ioc_self t)).comp CStarSuspension.toCone =
-            (NonUnitalStarAlgHom.id ℂ A).comp
-              (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t) :=
-        NonUnitalStarAlgHom.ext fun f ↦ by simp
-      have h := congrArg (fun M ↦ M.map (Unitization.starMap
-        (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A
-          (Set.inclusion Ioo_subset_Ioc_self t)))) hu
-      simp only [Matrix.map_starMap_exp_smul, coneLift_map_eval, Matrix.map_map,
-        Unitization.starMap_comp_starMap_of_comp_eq hev] at h
+      let ev := ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A
+        (Set.inclusion Ioo_subset_Ioc_self t)
+      have hev : ev.comp CStarSuspension.toCone = (NonUnitalStarAlgHom.id ℂ A).comp
+          (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t) :=
+        NonUnitalStarAlgHom.ext fun f ↦ by simp [ev]
+      have h := congrArg (fun M ↦ M.map (Unitization.starMap ev)) hu
+      beta_reduce at h
+      rw [← exp_smul_map (Unitization.starMap ev) (Unitization.continuous_starMap ev),
+        coneLift_map_eval, Matrix.map_map, Unitization.starMap_comp_starMap_of_comp_eq hev] at h
       simpa [hH0, Unitization.starMap_id] using h
     · simpa [hH1] using he.suspensionBottLoop_map_eval t
 
@@ -185,8 +187,8 @@ theorem exponentialMap_ofCone_evalZero (φ : A →⋆ₙₐ[ℂ] B) :
   have h := exponentialMap_comp_map CStarSuspension.toCone_injective CStarCone.evalOne_surjective
     CStarSuspension.exact_toCone_evalOne (CStarMappingCylinder.ofCone_injective φ)
     (CStarMappingCylinder.evalZero_surjective φ) (CStarMappingCylinder.exact_ofCone_evalZero φ)
-    (CStarMappingCylinder.ofConeSymm_comp_toCone φ) (γ := .id ℂ B)
-    (by rw [CStarMappingCylinder.evalZero_comp_ofConeSymm]; ext; simp)
+    (CStarMappingCylinder.inr_comp_toCone φ) (γ := .id ℂ B)
+    (by rw [CStarMappingCylinder.evalZero_comp_inr]; ext; simp)
   rw [map_id, AddMonoidHom.comp_id, exponentialMap_toCone_evalOne] at h
   rw [h]
   ext x
@@ -200,7 +202,8 @@ theorem map_inl_comp_exponentialMap {J : Type*} [NonUnitalCStarAlgebra J] {ι : 
     {π : A →⋆ₙₐ[ℂ] B} (hι : Function.Injective ι) (hπ : Function.Surjective π)
     (h : Function.Exact ι π) :
     (MonoidHom.toAdditive (UnitizationKOne.map
-        (CStarMappingCone.inl ι (NonUnitalStarAlgHom.ext h.apply_apply_eq_zero)))).comp
+        (CStarPullback.inl CStarCone.evalOne ι
+          (NonUnitalStarAlgHom.ext h.apply_apply_eq_zero)))).comp
           (exponentialMap ι π hι hπ h) =
       -(MonoidHom.toAdditive (UnitizationKOne.map (CStarMappingCone.inr π))).comp bott := by
   rw [← exponentialMap_ofCone_evalZero, ← exponentialMap_comp_map hι hπ h
