@@ -28,17 +28,17 @@ open scoped Manifold Topology
 namespace TauCeti
 
 /-- Ordinary-derivative coefficients of the monic covariant operator. -/
-def covariantOrdinaryCoeff (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ) (m : ℕ) : ℍ → ℂ :=
+def covariantOrdinaryCoeff (k : ℂ) (s : ℕ) (b : Fin s → ℍ → ℂ) (m : ℕ) : ℍ → ℂ :=
   serreOrdinaryCoeff k s m + ∑ j, b j * serreOrdinaryCoeff k j m
 
 /-- Pointwise ordinary coefficients of the monic covariant operator. -/
-theorem covariantOrdinaryCoeff_apply (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ) (m : ℕ) (τ : ℍ) :
+theorem covariantOrdinaryCoeff_apply (k : ℂ) (s : ℕ) (b : Fin s → ℍ → ℂ) (m : ℕ) (τ : ℍ) :
     covariantOrdinaryCoeff k s b m τ =
       serreOrdinaryCoeff k s m τ + ∑ j, b j τ * serreOrdinaryCoeff k j m τ := by
   simp only [covariantOrdinaryCoeff, Pi.add_apply, Finset.sum_apply, Pi.mul_apply]
 
 /-- No ordinary derivative above the covariant operator order occurs. -/
-theorem covariantOrdinaryCoeff_eq_zero (k : ℤ) {s m : ℕ} (b : Fin s → ℍ → ℂ) (h : s < m) :
+theorem covariantOrdinaryCoeff_eq_zero (k : ℂ) {s m : ℕ} (b : Fin s → ℍ → ℂ) (h : s < m) :
     covariantOrdinaryCoeff k s b m = 0 := by
   funext τ
   rw [covariantOrdinaryCoeff_apply, congrFun (serreOrdinaryCoeff_eq_zero k h) τ,
@@ -48,7 +48,7 @@ theorem covariantOrdinaryCoeff_eq_zero (k : ℤ) {s m : ℕ} (b : Fin s → ℍ 
   rw [congrFun (serreOrdinaryCoeff_eq_zero k (lt_trans j.isLt h)) τ, Pi.zero_apply, mul_zero]
 
 /-- Lower covariant iterates cannot alter the leading ordinary derivative. -/
-@[simp] theorem covariantOrdinaryCoeff_leading (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ) :
+@[simp] theorem covariantOrdinaryCoeff_leading (k : ℂ) (s : ℕ) (b : Fin s → ℍ → ℂ) :
     covariantOrdinaryCoeff k s b s =
       fun _ ↦ ((2 * Real.pi * Complex.I)⁻¹ : ℂ) ^ s := by
   funext τ
@@ -60,14 +60,14 @@ theorem covariantOrdinaryCoeff_eq_zero (k : ℤ) {s m : ℕ} (b : Fin s → ℍ 
     add_zero] using congrFun (serreOrdinaryCoeff_self k s) τ
 
 /-- The ordinary leading coefficient is nonzero at every point of `ℍ`. -/
-theorem covariantOrdinaryCoeff_leading_ne_zero (k : ℤ) (s : ℕ)
+theorem covariantOrdinaryCoeff_leading_ne_zero (k : ℂ) (s : ℕ)
     (b : Fin s → ℍ → ℂ) (τ : ℍ) : covariantOrdinaryCoeff k s b s τ ≠ 0 := by
   rw [congrFun (covariantOrdinaryCoeff_leading k s b) τ]
   exact pow_ne_zero _ (inv_ne_zero Complex.two_pi_I_ne_zero)
 
 /-- The covariant operator equals its ordinary-derivative expansion at every
 holomorphic germ; no equation or analyticity outside that germ is assumed. -/
-theorem serreIter_monic_sum_eq_sum_ordinary (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ)
+theorem serreIter_monic_sum_eq_sum_ordinary (k : ℂ) (s : ℕ) (b : Fin s → ℍ → ℂ)
     (f : ℍ → ℂ) (τ : ℍ) (hf : AnalyticAt ℂ (f ∘ ofComplex) (τ : ℂ)) :
     (serreIter k s f + ∑ j, b j * serreIter k j f) τ = ∑ m ∈ Finset.range (s + 1),
       covariantOrdinaryCoeff k s b m τ * iteratedDeriv m (f ∘ ofComplex) (τ : ℂ) := by
@@ -90,7 +90,7 @@ theorem serreIter_monic_sum_eq_sum_ordinary (k : ℤ) (s : ℕ) (b : Fin s → �
 /-- Holomorphic covariant coefficients produce holomorphic ordinary coefficients on any
 open subset of the upper half-plane; no holomorphic extension outside that domain is required. -/
 theorem differentiableOn_covariantOrdinaryCoeff {U : TopologicalSpace.Opens ℂ}
-    (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ)
+    (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℂ) (s : ℕ) (b : Fin s → ℍ → ℂ)
     (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) U) (m : ℕ) :
     DifferentiableOn ℂ (covariantOrdinaryCoeff k s b m ∘ ofComplex) U := by
   have hc (j m : ℕ) : DifferentiableOn ℂ (serreOrdinaryCoeff k j m ∘ ofComplex) U :=
@@ -112,7 +112,7 @@ theorem differentiableOn_covariantOrdinaryCoeff {U : TopologicalSpace.Opens ℂ}
 /-- The ordinary equation is `LinearEquation.ofLeadingNeZero` applied to
 `covariantOrdinaryCoeff k s b`. Its lower coefficients are divided by `(2πi)⁻ˢ`. -/
 def covariantOrdinaryEquation {U : TopologicalSpace.Opens ℂ} {s : ℕ}
-    (hs : 0 < s) (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℤ)
+    (hs : 0 < s) (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℂ)
     (b : Fin s → ℍ → ℂ) (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) U) :
     LinearEquation U s :=
   LinearEquation.ofLeadingNeZero hs
@@ -122,7 +122,7 @@ def covariantOrdinaryEquation {U : TopologicalSpace.Opens ℂ} {s : ℕ}
 
 /-- Normalized lower coefficients of the ordinary equation. -/
 @[simp] theorem covariantOrdinaryEquation_coeff_apply {U : TopologicalSpace.Opens ℂ} {s : ℕ}
-    (hs : 0 < s) (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℤ)
+    (hs : 0 < s) (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℂ)
     (b : Fin s → ℍ → ℂ) (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) U)
     (j : Fin s) (z : U) :
     ((covariantOrdinaryEquation hs hU k b hb).coeff j).val z =
@@ -133,7 +133,7 @@ def covariantOrdinaryEquation {U : TopologicalSpace.Opens ℂ} {s : ℕ}
 
 /-- At a point with positive imaginary part, the ordinary expansion applies to an analytic
 complex germ restricted to the upper half-plane. -/
-theorem serreIter_monic_sum_ofComplex_eq_sum (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ)
+theorem serreIter_monic_sum_ofComplex_eq_sum (k : ℂ) (s : ℕ) (b : Fin s → ℍ → ℂ)
     (y : ℂ → ℂ) {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
     (serreIter k s (fun τ ↦ y τ) + ∑ j, b j * serreIter k j (fun τ ↦ y τ))
       (ofComplex z) =
@@ -151,7 +151,7 @@ theorem serreIter_monic_sum_ofComplex_eq_sum (k : ℤ) (s : ℕ) (b : Fin s → 
 covariant equation `serreIter k s y + ∑ j, b j * serreIter k j y = 0` holds
 at every point of `U`. -/
 theorem isSolution_covariantOrdinaryEquation_iff {U : TopologicalSpace.Opens ℂ} {s : ℕ}
-    (hs : 0 < s) (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℤ)
+    (hs : 0 < s) (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℂ)
     (b : Fin s → ℍ → ℂ) (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) U)
     (y : ℂ → ℂ) : (covariantOrdinaryEquation hs hU k b hb).IsSolution y ↔
       AnalyticOnNhd ℂ y U ∧ ∀ z ∈ U,
@@ -164,7 +164,7 @@ theorem isSolution_covariantOrdinaryEquation_iff {U : TopologicalSpace.Opens ℂ
 
 /-- For an analytic complex germ at a point with positive imaginary part, the coordinate
  equivalence records the covariant jets at that point. -/
-theorem covariantJetEquiv_apply_ofComplex (k : ℤ) (s : ℕ) (y : ℂ → ℂ)
+theorem covariantJetEquiv_apply_ofComplex (k : ℂ) (s : ℕ) (y : ℂ → ℂ)
     {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
     covariantJetEquiv k s (ofComplex z) (fun m ↦ iteratedDeriv m y z) =
       fun (j : Fin s) ↦ serreIter k j (fun τ ↦ y τ) (ofComplex z) := by
