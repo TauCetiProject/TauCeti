@@ -32,9 +32,10 @@ homomorphism lemmas for matrix units `Matrix.single i j c`.
   off-diagonal Hermitian block matrices along matrix units.
 * `Matrix.submodule_eq_top_of_single_one_mem`, `Matrix.mem_of_forall_single_mem`, and
   `LinearMap.apply_eq_sum_sum_smul_single`: generation and expansion criteria from matrix units.
-* `Matrix.singleNonUnitalAlgHom` and `Matrix.singleNonUnitalStarRingHom`: the diagonal corner
-  embedding `x ↦ Matrix.single r r x` as a nonunital algebra homomorphism and as a nonunital
-  `⋆`-ring homomorphism.
+* `Matrix.singleNonUnitalAlgHom`, `Matrix.singleNonUnitalStarRingHom` and
+  `Matrix.singleNonUnitalStarAlgHom`: the diagonal corner embedding `x ↦ Matrix.single r r x` as a
+  nonunital algebra homomorphism, as a nonunital `⋆`-ring homomorphism and as a nonunital
+  `⋆`-algebra homomorphism.
 * `Matrix.map_single_mul_map_single` and `Matrix.star_map_single`: products and adjoints of images
   of matrix units under multiplicative/zero-preserving and `⋆`-preserving maps.
 * `Matrix.sum_single_eq_mul_single_one`, `Matrix.mul_mul_single_one`,
@@ -231,6 +232,21 @@ def singleNonUnitalStarRingHom (r : n) : A →⋆ₙ+* Matrix n n A where
 @[simp] theorem singleNonUnitalStarRingHom_apply (r : n) (x : A) :
     singleNonUnitalStarRingHom A r x = single r r x := (rfl)
 end SingleStarCorner
+
+section SingleStarAlgCorner
+variable (R A : Type*) {n : Type*} [Monoid R] [NonUnitalNonAssocSemiring A] [StarAddMonoid A]
+  [DistribMulAction R A] [Fintype n] [DecidableEq n]
+
+/-- The diagonal corner embedding `x ↦ Matrix.single r r x` as a nonunital star algebra
+homomorphism. -/
+def singleNonUnitalStarAlgHom (r : n) : A →⋆ₙₐ[R] Matrix n n A where
+  __ := singleNonUnitalAlgHom R r
+  map_star' x := (conjTranspose_single r r x).symm
+
+/-- Evaluating `Matrix.singleNonUnitalStarAlgHom` places its input in the `(r, r)` entry. -/
+@[simp] theorem singleNonUnitalStarAlgHom_apply (r : n) (x : A) :
+    singleNonUnitalStarAlgHom R A r x = single r r x := (rfl)
+end SingleStarAlgCorner
 
 /-- The images of matrix units under a multiplicative zero-preserving map multiply like matrix
 units. -/
