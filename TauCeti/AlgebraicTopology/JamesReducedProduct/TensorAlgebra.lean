@@ -95,7 +95,6 @@ variable (X x₀) in
 `H_*(J_r X; k) ⊗ H_*(X; k) ⟶ H_*(J_(r+1) X; k)` of graded modules: the Künneth map, with the
 identification `k ⊗ k ≅ k` of the coefficients, followed by the map `filtrationProdHomologyMap`
 induced by `(w, x) ↦ w * x`. -/
-@[expose]
 def homologyMulLetter (r : ℕ) :
     (gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of (filtration X x₀ r)) ⊗
         (gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of X) ⟶
@@ -104,6 +103,16 @@ def homologyMulLetter (r : ℕ) :
       (𝟙_ (ModuleCat.{u} k)) (𝟙_ _) n ≫
     ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).map (λ_ (𝟙_ _)).hom).app _ ≫
       filtrationProdHomologyMap X x₀ (𝟙_ (ModuleCat.{u} k)) r n
+
+variable (X x₀) in
+/-- In degree `n`, `homologyMulLetter` is the Künneth map followed by the identification
+`k ⊗ k ≅ k` of the coefficients and by `filtrationProdHomologyMap`. -/
+theorem homologyMulLetter_def (r n : ℕ) : homologyMulLetter X x₀ k r n =
+    TopCat.singularHomologyKunneth (TopCat.of (filtration X x₀ r)) (TopCat.of X)
+        (𝟙_ (ModuleCat.{u} k)) (𝟙_ _) n ≫
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).map (λ_ (𝟙_ _)).hom).app _ ≫
+        filtrationProdHomologyMap X x₀ (𝟙_ (ModuleCat.{u} k)) r n :=
+  (rfl)
 
 /-- On classes `a` and `b` of degrees `p` and `q`, multiplication by letters is the image of the
 cross product `a × b` under `(w, x) ↦ w * x`. -/
@@ -121,7 +130,7 @@ theorem ι_homologyMulLetter_tmul (r p q n : ℕ) (hpq : p + q = n)
     (TopCat.of (filtration X x₀ r)) (TopCat.of X) (𝟙_ (ModuleCat.{u} k)) (𝟙_ _) n p q hpq
     (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).map (λ_ (𝟙_ _)).hom).app _ ≫
       filtrationProdHomologyMap X x₀ (𝟙_ (ModuleCat.{u} k)) r n)) (a ⊗ₜ b)
-  rw [homologyMulLetter, TopCat.singularHomologyCrossBilinear_apply]
+  rw [homologyMulLetter_def, TopCat.singularHomologyCrossBilinear_apply]
   -- `h` is the goal with its composites applied one map at a time, and with the coefficients
   -- `ModuleCat.of k k` written as the monoidal unit of `ModuleCat k`, which they are by definition.
   exact h
@@ -211,7 +220,7 @@ theorem homologyMulLetter_naturality (r : ℕ) :
       filtrationProdHomologyMap Y y₀ (𝟙_ (ModuleCat.{u} k)) r n)
   rw [NatTrans.naturality_assoc, filtrationProdHomologyMap_naturality] at h
   rw [GradedObject.categoryOfGradedObjects_comp, GradedObject.categoryOfGradedObjects_comp,
-    homologyMulLetter, homologyMulLetter, Category.assoc, Category.assoc, Functor.pi'_map]
+    homologyMulLetter_def, homologyMulLetter_def, Category.assoc, Category.assoc, Functor.pi'_map]
   -- The coefficients `ModuleCat.of k k` are by definition the unit `𝟙_` of `h`.
   exact h
 
