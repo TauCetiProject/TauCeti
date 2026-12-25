@@ -280,6 +280,23 @@ noncomputable def pointFunctorTensorIso (A D : EquivariantFiniteRankAtlas 𝕜 G
   (FDRep.isContinuous 𝕜 G).isoMk <| E.toLinearEquiv.toFDRepIso fun g x ↦
     Representation.IntertwiningMap.isIntertwining _ _ E.toIntertwiningMap g x
 
+/-- The isomorphism `TauCeti.EquivariantFiniteRankAtlas.pointFunctorTensorIso` reads a vector of
+the fibre of `A ⊗ D` in tensor coordinates (`TauCeti.piTensorEquiv`), as a tensor of vectors of the
+fibres of `A` and `D`. -/
+-- Not `@[simp]`: simp first rewrites the tensor product in the type of the coercion to a function
+-- (`ObjectProperty.tensorObj_obj`, `Action.tensorObj_V`), after which the left-hand side no longer
+-- matches.
+theorem pointFunctorTensorIso_hom_apply (A D : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1})
+    (v : ((pointFunctor 𝕜 G).obj (A ⊗ D)).obj) :
+    (pointFunctorTensorIso A D).hom.hom.hom.hom v =
+      (FDRep.tprodEquiv _ _).symm
+        (((ContFDRep.ofContRepresentationEquiv A.continuous_pointRep).symm.tprod
+          (ContFDRep.ofContRepresentationEquiv D.continuous_pointRep).symm)
+          ((piTensorEquiv 𝕜 _ _).symm
+            (ContFDRep.ofContRepresentationEquiv (A ⊗ D).continuous_pointRep v))) := by
+  simp only [pointFunctorTensorIso]
+  exact LinearEquiv.toFDRepIso_hom_hom_hom _ _ v
+
 omit [CompleteSpace 𝕜] in
 /-- The group acts trivially on the fibre of the tensor unit over a point. -/
 -- Not `@[simp]`: `pointRep_apply` already rewrites the left-hand side.
@@ -297,11 +314,27 @@ point is the trivial representation on `𝕜`. -/
 noncomputable def pointFunctorTensorUnitIso :
     (pointFunctor 𝕜 G).obj (𝟙_ (EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1})) ≅
       𝟙_ (ContFDRep 𝕜 G) :=
-  ContFDRep.ofContRepresentationIso (LinearEquiv.funUnique (Fin 1) 𝕜 𝕜)
-      (fun g v ↦ congrArg (fun w : Fin 1 → 𝕜 ↦ w 0) (pointRep_tensorUnit_apply g v))
-      (continuous_pointRep _) (ContRepresentation.continuous_trivial 𝕜 G 𝕜) ≪≫
-    (FDRep.isContinuous 𝕜 G).isoMk (eqToIso (ContFDRep.ofContRepresentation_obj _ _) ≪≫
-      (FDRep.ofShrinkEquiv (ContRepresentation.trivial 𝕜 G 𝕜).toRepresentation).toFDRepIso)
+  let E := (ContFDRep.ofContRepresentationEquiv
+      (continuous_pointRep (𝟙_ (EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1})))).trans
+    (Representation.Equiv.mk (σ := (ContRepresentation.trivial 𝕜 G 𝕜).toRepresentation)
+      (LinearEquiv.funUnique (Fin 1) 𝕜 𝕜) fun g ↦ LinearMap.ext fun v ↦
+        congrArg (fun w : Fin 1 → 𝕜 ↦ w 0) (pointRep_tensorUnit_apply g v))
+  (FDRep.isContinuous 𝕜 G).isoMk <| E.toLinearEquiv.toFDRepIso fun g x ↦
+    Representation.IntertwiningMap.isIntertwining _ _ E.toIntertwiningMap g x
+
+/-- The isomorphism `TauCeti.EquivariantFiniteRankAtlas.pointFunctorTensorUnitIso` identifies the
+fibre `Fin 1 → 𝕜` of the trivial line bundle with `𝕜` by `LinearEquiv.funUnique`. -/
+-- Not `@[simp]`: simp first rewrites the tensor unit in the type of the coercion to a function
+-- (`ObjectProperty.tensorUnit_obj`, `Action.tensorUnit_V`), after which the left-hand side no
+-- longer matches.
+theorem pointFunctorTensorUnitIso_hom_apply
+    (v : ((pointFunctor 𝕜 G).obj (𝟙_ (EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}))).obj) :
+    (pointFunctorTensorUnitIso.{u} 𝕜 G).hom.hom.hom.hom v =
+      LinearEquiv.funUnique (Fin 1) 𝕜 𝕜
+        (ContFDRep.ofContRepresentationEquiv (continuous_pointRep _) v :
+          (𝟙_ (EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1})).Fiber PUnit.unit) := by
+  simp only [pointFunctorTensorUnitIso, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
+  exact LinearEquiv.toFDRepIso_hom_hom_hom _ _ v
 
 end Tensor
 
@@ -314,21 +347,31 @@ point onto the continuous representation ring `TauCeti.contRepRing 𝕜 G`. -/
 noncomputable def splitK0PointEquiv :
     (SplitK0 (EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) : Type (max u v w)) ≃+*
       contRepRing 𝕜 G :=
-  RingEquiv.ofBijective
-    (SplitK0.mapRingHomOfIso (pointFunctor 𝕜 G) ⟨pointFunctorTensorUnitIso 𝕜 G⟩
-      fun A D ↦ ⟨pointFunctorTensorIso A D⟩) <| by
-    -- As an additive map, this is the isomorphism of split `K₀` induced by the equivalence
-    -- `pointEquivalence`.
-    convert (SplitK0.mapEquiv (pointEquivalence 𝕜 G)).bijective using 1
-    exact funext fun x ↦ DFunLike.congr_fun
-      ((SplitK0.mapRingHomOfIso_toAddMonoidHom (pointFunctor 𝕜 G) _ _).trans
-        (SplitK0.mapEquiv_toAddMonoidHom (pointEquivalence 𝕜 G)).symm) x
+  { SplitK0.mapEquiv (pointEquivalence.{u} 𝕜 G) with
+    map_mul' x y := by
+      -- As an additive map, this is the ring homomorphism induced by the fibre functor, which
+      -- preserves the tensor unit and tensor products.
+      have h : ∀ z, SplitK0.mapEquiv (pointEquivalence.{u} 𝕜 G) z =
+          SplitK0.mapRingHomOfIso (pointFunctor.{u} 𝕜 G) ⟨pointFunctorTensorUnitIso 𝕜 G⟩
+            (fun A D ↦ ⟨pointFunctorTensorIso A D⟩) z := fun z ↦ DFunLike.congr_fun
+        ((SplitK0.mapEquiv_toAddMonoidHom (pointEquivalence.{u} 𝕜 G)).trans
+          (SplitK0.mapRingHomOfIso_toAddMonoidHom (pointFunctor.{u} 𝕜 G) _ _).symm) z
+      simp only [AddEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe, EquivLike.coe_coe]
+      rw [h, h, h, map_mul] }
 
 @[simp]
 theorem splitK0PointEquiv_of (A : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) :
     splitK0PointEquiv 𝕜 G (SplitK0.of A) =
       SplitK0.of (ContFDRep.ofContRepresentation A.pointRep A.continuous_pointRep) :=
-  SplitK0.mapRingHomOfIso_of _ _ _ A
+  SplitK0.mapEquiv_of (pointEquivalence.{u} 𝕜 G) A
+
+/-- The inverse of `TauCeti.EquivariantFiniteRankAtlas.splitK0PointEquiv` takes the class of a
+continuous representation to the class of the corresponding `G`-vector bundle over a point. -/
+@[simp]
+theorem splitK0PointEquiv_symm_of (V : ContFDRep 𝕜 G) :
+    (splitK0PointEquiv.{u} 𝕜 G).symm (SplitK0.of V) =
+      SplitK0.of ((pointEquivalence.{u} 𝕜 G).inverse.obj V) :=
+  SplitK0.mapEquiv_symm_of (pointEquivalence.{u} 𝕜 G) V
 
 end EquivariantFiniteRankAtlas
 

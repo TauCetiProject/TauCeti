@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Point
-public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Pullback
 public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.Restriction
 
 /-!
@@ -150,7 +149,9 @@ variable {A D C : EquivariantFiniteRankAtlas 𝕜 G X}
 theorem toFiniteRankAtlas_res : (A.res hφ).toFiniteRankAtlas = A.toFiniteRankAtlas := (rfl)
 
 /-- The action on the restriction of a `G`-vector bundle is the restricted action. -/
--- Not `@[simp]`, for the same reason as `TauCeti.EquivariantFiniteRankAtlas.pullback_action`.
+-- Not `@[simp]`: after this rewrite the implicit atlas is still `(A.res hφ).toFiniteRankAtlas`,
+-- so neither `FiniteRankAtlas.LinearAction.res_act` nor `FiniteRankAtlas.LinearAction.actCLM_res`
+-- matches at reducible transparency, and simp would block `act_res` and `actCLM_res`.
 theorem res_action : (A.res hφ).action = A.action.res hφ := (rfl)
 
 /-- On every fibre, the action of `h` on the restriction of a `G`-vector bundle is the action of
