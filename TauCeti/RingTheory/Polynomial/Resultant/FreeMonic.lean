@@ -96,7 +96,7 @@ variable (R) in
 /-- `MvPolynomial.vietaAlgHom`, sending `cᵢ` to the coefficient of `Xⁱ` in `∏ j, (X - X j)`, sends
 the free monic polynomial of degree `n` to `∏ j, (X - X j)`. -/
 theorem _root_.MvPolynomial.map_vietaAlgHom_freeMonic (n : ℕ) :
-    (freeMonic R n).map (vietaAlgHom R n).toRingHom =
+    (freeMonic R n).map (vietaAlgHom R n : MvPolynomial (Fin n) R →+* MvPolynomial (Fin n) R) =
       ∏ j : Fin n, (X - C (MvPolynomial.X j : MvPolynomial (Fin n) R)) := by
   nontriviality R
   have hdeg : (∏ j : Fin n, (X - C (MvPolynomial.X j : MvPolynomial (Fin n) R))).natDegree = n := by
