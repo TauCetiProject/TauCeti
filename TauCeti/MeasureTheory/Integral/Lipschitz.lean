@@ -35,6 +35,10 @@ Lipschitz constant of the integral of a dilated function.
 * `LipschitzWith.abs_integral_sub_le`, `LipschitzWith.integral_sub_sq_le`: the forms for a real
   function `φ` and real bounds, `|∫ (φ X - φ S)| ≤ K √a` on a probability space and
   `∫ (φ X - φ Y)² ≤ K² (√a + √b)²`.
+* `LipschitzOnWith.integrable_of_ae_mem`: a function that is Lipschitz on a set of full measure is
+  integrable for a finite measure with finite first moment.
+* `LipschitzOnWith.norm_integral_comp_mul_sub_le`: for `f` Lipschitz on `[0, ∞)` and a measure on
+  that ray, `‖∫ f (t x) - ∫ f (s x)‖ ≤ K (∫ x) |t - s|`.
 -/
 
 public section
@@ -154,23 +158,24 @@ open Set
 
 variable {E : Type*} [NormedAddCommGroup E] {K : ℝ≥0}
 
-/-- A Lipschitz function on a measurable set of full measure is integrable if the measure
-has finite first moment. -/
+/-- A Lipschitz function on a set of full measure is integrable if the measure has finite first
+moment. The set need not be measurable. -/
 theorem integrable_of_ae_mem {X : Type*} [NormedAddCommGroup X] [MeasurableSpace X]
     [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ] {f : X → E} {s : Set X}
-    (hf : LipschitzOnWith K f s) (hs : MeasurableSet s)
-    (hμ : ∀ᵐ x ∂μ, x ∈ s) (hid : Integrable (fun x ↦ x) μ) : Integrable f μ := by
+    (hf : LipschitzOnWith K f s) (hμ : ∀ᵐ x ∂μ, x ∈ s) (hid : Integrable (fun x ↦ x) μ) :
+    Integrable f μ := by
   by_cases h : μ = 0
   · simp [h]
   have : NeZero μ := ⟨h⟩
   obtain ⟨y, hy⟩ := hμ.exists
   have hmeas : AEStronglyMeasurable f μ := by
     obtain ⟨t, ht, hmem⟩ := hid.aestronglyMeasurable.isSeparable_ae_range
-    have hfull : ∀ᵐ x ∂μ, x ∈ s ∩ closure t :=
-      hμ.and (hmem.mono fun _ hx ↦ subset_closure hx)
+    obtain ⟨s', hs'μ, hs', hsub⟩ := hμ.exists_measurable_mem
+    have hfull : ∀ᵐ x ∂μ, x ∈ s' ∩ closure t :=
+      Filter.Eventually.and hs'μ (hmem.mono fun _ hx ↦ subset_closure hx)
     rw [← Measure.restrict_eq_self_of_ae_mem hfull]
-    exact (hf.continuousOn.mono inter_subset_left).aestronglyMeasurable_of_isSeparable
-      (hs.inter isClosed_closure.measurableSet) (ht.closure.mono inter_subset_right)
+    exact (hf.continuousOn.mono (inter_subset_left.trans hsub)).aestronglyMeasurable_of_isSeparable
+      (hs'.inter isClosed_closure.measurableSet) (ht.closure.mono inter_subset_right)
   refine (((hid.sub (integrable_const y)).norm.const_mul (K : ℝ)).add
     (integrable_const ‖f y‖)).mono' hmeas ?_
   filter_upwards [hμ] with x hx
@@ -186,7 +191,7 @@ theorem norm_integral_comp_mul_sub_le [NormedSpace ℝ E] {μ : Measure ℝ} [Is
   have hint (u : ℝ) (hu : 0 ≤ u) : Integrable (fun x ↦ f (u * x)) μ := by
     have huLip := (u • ContinuousLinearMap.id ℝ ℝ).lipschitzWith.lipschitzOnWith (s := Ici 0)
     exact (hf.comp huLip fun _ hx ↦ mul_nonneg hu hx).integrable_of_ae_mem
-      measurableSet_Ici hμ hid
+      hμ hid
   rw [← integral_sub (hint t ht) (hint s hs)]
   calc
     _ ≤ ∫ x, K * |t - s| * x ∂μ := by

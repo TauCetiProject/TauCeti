@@ -52,7 +52,7 @@ theorem norm_integral_gammaMeasure_sub_le {E : Type*} [NormedAddCommGroup E] [No
     simpa only [dist_eq_norm] using hf.dist_le_mul x hx (a / r) (div_pos ha hr)
   have hdom := hY.norm.integrable (by norm_num : (1 : ℝ≥0∞) ≤ 2)
   have hdom' := hdom.const_mul (K : ℝ)
-  have hfInt := hf.integrable_of_ae_mem measurableSet_Ioi hμ (hX.integrable (by norm_num))
+  have hfInt := hf.integrable_of_ae_mem hμ (hX.integrable (by norm_num))
   have hmean : (∫ x, x ∂μ) = a / r := integral_id_gammaMeasure ha hr
   have hvar : (∫ x, ‖x - a / r‖ ^ 2 ∂μ) = a / r ^ 2 := by
     simpa only [id_eq, Real.norm_eq_abs, sq_abs, hmean] using
