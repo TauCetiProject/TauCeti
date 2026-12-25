@@ -18,7 +18,7 @@ Checks for `TauCeti.IsRotationalInvariantCurve`, `TauCeti.lowerSide` and `TauCet
 * The hypotheses of `TauCeti.lowerSide_horizontal` are met by the annulus `AddCircle 1 × ℝ`: there
   the lower side of the horizontal circle `{y = c}` is `{y < c}`.
 * In `AddCircle 1 × [0, 1]`, the hypotheses of
-  `TauCeti.IsRotationalInvariantCurve.nonempty_homeomorph_lowerSide_prod_Ico` are met by
+  `TauCeti.IsRotationalInvariantCurve.nonempty_homeomorph_lowerSide_addCircle_prod_Ico` are met by
   `{y = 1/2}`, whose lower side is `{y < 1/2}`; so this region, with the lower boundary circle, is a
   half-open annulus.
 * A small circle around a point of the annulus is not a rotational invariant curve of any map.
@@ -53,7 +53,7 @@ example : Nonempty ({z : AddCircle (1 : ℝ) × Icc (0 : ℝ) 1 | (z.2 : ℝ) < 
   have hmax : ¬ IsMax c := not_isMax_iff.2 ⟨⟨1, by norm_num⟩, Subtype.mk_lt_mk.2 (by norm_num)⟩
   have hC : IsRotationalInvariantCurve id {z : AddCircle (1 : ℝ) × Icc (0 : ℝ) 1 | z.2 = c} :=
     isRotationalInvariantCurve_horizontal one_ne_zero (image_id _)
-  have h := hC.nonempty_homeomorph_lowerSide_prod_Ico one_ne_zero hj
+  have h := hC.nonempty_homeomorph_lowerSide_addCircle_prod_Ico one_ne_zero hj
     (fun z hz ↦ (mem_ofPred.1 hz).symm ▸ hmin) (fun z hz ↦ (mem_ofPred.1 hz).symm ▸ hmax)
   rwa [lowerSide_horizontal one_ne_zero hj hmin hmax] at h
 

@@ -54,8 +54,8 @@ the boundary is the hypothesis that no point of `C` has minimal or maximal heigh
   `TauCeti.IsRotationalInvariantCurve.isConnected_upperSide`,
   `TauCeti.IsRotationalInvariantCurve.natCard_connectedComponents_compl_eq_two`: both sides are
   connected, and the complement of `C` has exactly two connected components.
-* `TauCeti.IsRotationalInvariantCurve.nonempty_homeomorph_lowerSide_prod_Ico`: if the annulus
-  has a lower boundary circle, the lower side is homeomorphic to the half-open annulus
+* `TauCeti.IsRotationalInvariantCurve.nonempty_homeomorph_lowerSide_addCircle_prod_Ico`: if the
+  annulus has a lower boundary circle, the lower side is homeomorphic to the half-open annulus
   `S¹ × [0, 1)`.
 * `TauCeti.IsRotationalInvariantCurve.image_lowerSide_eq`,
   `TauCeti.IsRotationalInvariantCurve.image_upperSide_eq`: a homeomorphism that preserves `C` and
@@ -488,9 +488,9 @@ private theorem image_preimage_polarMap [OrderBot Y] (hℓ : ℓ ≠ 0) (hj : (r
 /-- **The lower side is a half-open annulus.** If the annulus has a lower boundary circle, the lower
 side of a rotational invariant curve that does not meet the boundary of the annulus is homeomorphic
 to `S¹ × [0, 1)`. -/
-theorem nonempty_homeomorph_lowerSide_prod_Ico [OrderBot Y] (hC : IsRotationalInvariantCurve f C)
-    (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (hlow : ∀ z ∈ C, ¬ IsMin z.2)
-    (hup : ∀ z ∈ C, ¬ IsMax z.2) :
+theorem nonempty_homeomorph_lowerSide_addCircle_prod_Ico [OrderBot Y]
+    (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected)
+    (hlow : ∀ z ∈ C, ¬ IsMin z.2) (hup : ∀ z ∈ C, ¬ IsMax z.2) :
     Nonempty (lowerSide C ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1) := by
   obtain ⟨-, -, q, -, -, hq, -⟩ := hC.exists_heights hlow hup
   have hbot : ∀ c ∈ C, ⊥ < c.2 := fun c hc ↦ bot_lt_iff_ne_bot.2 fun h ↦ hlow c hc (h ▸ isMin_bot)
