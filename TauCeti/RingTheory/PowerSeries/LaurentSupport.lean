@@ -17,9 +17,9 @@ the plethystic exponential (`PowerSeries.exists_map_eq_plethysticExp`):
 
 * **Slope-`m` lower vanishing**: vanishing below `q`-degree `a * m` in `t`-degree `a` is
   satisfied by `1` and preserved under multiplication and powers.
-* **Uniform lower vanishing under positive powers**: for `0 ≤ N`, vanishing of all positive
-  `t`-coefficients below `q`-degree `N` when `constantCoeff = 0` is preserved under all positive
-  powers (`PowerSeries.coeff_coeff_pow_eq_zero_of_lt_of_constantCoeff_eq_zero`).
+* **Uniform lower vanishing under powers**: for `0 ≤ N`, vanishing of all positive
+  `t`-coefficients below `q`-degree `N` when `constantCoeff = 0` is preserved under all powers
+  (`PowerSeries.coeff_coeff_pow_eq_zero_of_lt_of_constantCoeff_eq_zero`).
 * **Product comparison**: if `G₁` satisfies the slope-`m` lower bound (`m ≤ 0`) and `G₂` has
   constant term `1` with positive `t`-coefficients vanishing below `q`-degree `N`, then
   `[q ^ r t ^ k] (G₁ * G₂) = [q ^ r t ^ k] G₁` whenever `r < k * m + N`
@@ -34,7 +34,7 @@ the plethystic exponential (`PowerSeries.exists_map_eq_plethysticExp`):
   powers.
 * `PowerSeries.coeff_coeff_pow_eq_zero_of_lt_of_constantCoeff_eq_zero`: uniform lower vanishing
   below `q`-degree `N` (`0 ≤ N`) on positive `t`-coefficients, when `constantCoeff = 0`, is
-  preserved by positive powers.
+  preserved by powers.
 * `PowerSeries.coeff_coeff_mul_eq_left_of_lt_mul`: multiplying a slope-`m` bounded series `G₁` by a
   series `G₂` with constant term `1` and positive `t`-coefficients vanishing below `N`
   preserves `[q ^ r t ^ k] G₁` whenever `r < k * m + N` and `m ≤ 0`.
@@ -82,15 +82,15 @@ theorem coeff_coeff_pow_eq_zero_of_lt_mul {R : Type*} [Semiring R] {m : ℤ} {G 
   | succ n ih => rw [pow_succ]; exact coeff_coeff_mul_eq_zero_of_lt_mul ih hG
 
 /-- If `G : (R⸨X⸩)⟦X⟧` has zero `t`-constant coefficient and every positive `t`-coefficient
-vanishes below `q`-degree `N ≥ 0`, then every positive `t`-coefficient of `G ^ d` (`1 ≤ d`)
-vanishes below `q`-degree `N`. -/
+vanishes below `q`-degree `N ≥ 0`, then every positive `t`-coefficient of `G ^ d` vanishes
+below `q`-degree `N`. -/
 theorem coeff_coeff_pow_eq_zero_of_lt_of_constantCoeff_eq_zero {R : Type*} [Semiring R]
     {G : (R⸨X⸩)⟦X⟧} {N : ℤ} (hN : 0 ≤ N) (hG0 : constantCoeff G = 0)
     (hG : ∀ a, 1 ≤ a → ∀ s < N, (coeff a G).coeff s = 0) :
-    ∀ d, 1 ≤ d → ∀ a, 1 ≤ a → ∀ s < N, (coeff a (G ^ d)).coeff s = 0 := by
-  intro d hd
+    ∀ d a, 1 ≤ a → ∀ s < N, (coeff a (G ^ d)).coeff s = 0 := by
+  intro d
   induction d with
-  | zero => omega
+  | zero => exact fun a ha s _ ↦ by simp [coeff_one, Nat.ne_of_gt ha]
   | succ d ih =>
     rcases d with _ | d
     · simpa using hG
@@ -105,7 +105,7 @@ theorem coeff_coeff_pow_eq_zero_of_lt_of_constantCoeff_eq_zero {R : Type*} [Semi
         · exact HahnSeries.le_orderTop_iff_forall.mp
             ((add_le_add
               (HahnSeries.le_orderTop_iff_forall.mpr fun _ hi ↦
-                ih (Nat.succ_pos d) x.1 (Nat.pos_of_ne_zero h1) _ (WithTop.coe_lt_coe.mp hi))
+                ih x.1 (Nat.pos_of_ne_zero h1) _ (WithTop.coe_lt_coe.mp hi))
               (HahnSeries.le_orderTop_iff_forall.mpr fun _ hi ↦
                 hG x.2 (Nat.pos_of_ne_zero h2) _ (WithTop.coe_lt_coe.mp hi))).trans
               HahnSeries.orderTop_add_le_mul)
