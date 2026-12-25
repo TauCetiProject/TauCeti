@@ -67,6 +67,10 @@ this is the presentation of `L⁺G` as a proalgebraic group.
   truncation of the coefficients.
 * `TauCeti.HopfAlgebra.ker_jetProjection`: the kernel of the `N`-th projection is the congruence
   subgroup `K_N(R)` of level `(X ^ N)`.
+* `TauCeti.HopfAlgebra.jetProjection_eq_jetProjection_iff`: two loops have the same `N`-jet exactly
+  when they differ by an element of `K_N(R)`.
+* `TauCeti.HopfAlgebra.existsUnique_forall_mul_inv_mem_congruenceSubgroup`: a sequence of loops
+  whose successive quotients lie in the subgroups `K_N(R)` has a unique limit.
 * `TauCeti.HopfAlgebra.positiveLoopJetLimitMulEquiv_naturality`: the isomorphism with the inverse
   limit is natural in `R`.
 * `TauCeti.HopfAlgebra.positiveLoopEvalZero_naturality`: evaluation at `X = 0` is natural in `R`.
@@ -283,6 +287,13 @@ theorem ker_jetProjection (N : ℕ) :
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_one]⟩
   simpa using congrArg (jetPointsMulEquiv k H R N) h
 
+/-- Two loops have the same `N`-jet exactly when they differ by an element of the congruence
+subgroup `K_N(R)`. -/
+theorem jetProjection_eq_jetProjection_iff {N : ℕ} {g g' : WithConv (H →ₐ[k] R⟦X⟧)} :
+    jetProjection k H R N g = jetProjection k H R N g' ↔
+      g * g'⁻¹ ∈ congruenceSubgroup k H (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ N}) := by
+  rw [← ker_jetProjection, MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one]
+
 /-- **Naturality of the projections in `R`.** For `φ : R →ₐ[k] S`, projecting the coefficientwise
 image of a loop is mapping its projection along `φ`. -/
 theorem jetProjection_naturality {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S) {N : ℕ}
@@ -366,6 +377,24 @@ theorem positiveLoopJetLimitMulEquiv_naturality {S : Type*} [CommRing S] [Algebr
             ∀ N, WithConv (jetHopfAlgebra k H N →ₐ[k] R)) N) := by
   rw [positiveLoopJetLimitMulEquiv_apply, positiveLoopJetLimitMulEquiv_apply,
     jetProjection_naturality]
+
+/-- **Convergence of sequences of loops.** Let `g 0, g 1, …` be points of `G(R⟦X⟧)` such that
+`g (N + 1)` and `g N` differ by an element of the congruence subgroup `K_N(R)`. Then exactly one
+point of `G(R⟦X⟧)` differs from every `g N` by an element of `K_N(R)`. For `g N` the partial
+products `u_N ⋯ u_1` with `u_(N + 1) ∈ K_N(R)`, this is the infinite product `⋯ u_2 u_1`. -/
+theorem existsUnique_forall_mul_inv_mem_congruenceSubgroup {g : ℕ → WithConv (H →ₐ[k] R⟦X⟧)}
+    (hg : ∀ N, g (N + 1) * (g N)⁻¹ ∈
+      congruenceSubgroup k H (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ N})) :
+    ∃! p : WithConv (H →ₐ[k] R⟦X⟧), ∀ N, p * (g N)⁻¹ ∈
+      congruenceSubgroup k H (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ N}) := by
+  simp only [← jetProjection_eq_jetProjection_iff] at hg ⊢
+  let c : jetLimit k H R := ⟨fun N ↦ jetProjection k H R N (g N), mem_jetLimit_iff.2 fun N ↦ by
+    rw [mapDomain_jetTruncation_jetProjection, hg]⟩
+  have hc (p : WithConv (H →ₐ[k] R⟦X⟧)) : (∀ N, jetProjection k H R N p =
+      jetProjection k H R N (g N)) ↔ positiveLoopJetLimitMulEquiv k H R p = c := by
+    simp [Subtype.ext_iff, funext_iff, c]
+  simp only [hc]
+  exact (positiveLoopJetLimitMulEquiv k H R).bijective.existsUnique c
 
 end Limit
 

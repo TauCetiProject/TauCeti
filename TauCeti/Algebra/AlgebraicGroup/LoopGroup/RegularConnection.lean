@@ -68,6 +68,8 @@ the equation `g' = g` for `𝔾ₘ` has no solution with `g(0) = 1`.
   trivialisation with prescribed value at `t = 0`.
 * `TauCeti.HopfAlgebra.positiveLoopEvalZero_bijective_of_pointGauge_eq`: over a `ℚ`-algebra, the
   gauge transformations between two connections on the disc are the elements of `G(R)`.
+* `TauCeti.HopfAlgebra.exists_mem_congruenceSubgroup_pointGauge_eq`: over a `ℚ`-algebra, any two
+  connections on the disc are related by a gauge transformation in the congruence subgroup `K_1`.
 * `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_powerSeries`: over a `ℚ`-algebra, any two connections
   on the disc are isomorphic.
 * `TauCeti.HopfAlgebra.existsUnique_mapValue_eq_and_pointGauge_eq`: a gauge transformation over
@@ -211,6 +213,15 @@ theorem positiveLoopEvalZero_bijective_of_pointGauge_eq [Algebra ℚ R]
   obtain ⟨u', hu', hu'₀⟩ := exists_pointGauge_eq_zero_and_positiveLoopEvalZero_eq A' 1
   exact ⟨⟨u'⁻¹ * u, by rw [D.pointGauge_mul, hu, ← hu', D.pointGauge_inv_pointGauge]⟩,
     by simp [hu₀, hu'₀]⟩
+
+/-- Over a `ℚ`-algebra, any connection on the disc is carried to any other one by a gauge
+transformation in the congruence subgroup `K_1`. -/
+theorem exists_mem_congruenceSubgroup_pointGauge_eq [Algebra ℚ R]
+    (A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    ∃ g ∈ congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧)}),
+      (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A = A' := by
+  obtain ⟨⟨g, hg⟩, hg₁⟩ := (positiveLoopEvalZero_bijective_of_pointGauge_eq A A').surjective 1
+  exact ⟨g, by rwa [← ker_positiveLoopEvalZero, MonoidHom.mem_ker], hg⟩
 
 /-- **Any two connections on the formal disc are isomorphic**, over a `ℚ`-algebra `R`. For `k = R`,
 rewriting with `Derivation.restrictScalars_self` gives the statement for `d⁄dX` itself. -/
