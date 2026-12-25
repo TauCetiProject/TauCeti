@@ -24,7 +24,6 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Representation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
 # Algebraic representations of `GLₙ` on invertible matrices and on matrices
