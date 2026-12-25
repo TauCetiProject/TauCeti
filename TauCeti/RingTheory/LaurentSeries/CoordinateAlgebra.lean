@@ -107,6 +107,8 @@ the character of this algebra attached to that oper.
 * `TauCeti.LaurentCoordinateAlgebra.continuous_iff_exists_proj_eq_zero`: an additive map with
   discrete values, for instance a character, is continuous exactly when it kills the kernel of some
   projection.
+* `TauCeti.LaurentCoordinateAlgebra.tendsto_aeval_proj_lift`: the lift is the limit of the polynomial
+  substitutions in the stages.
 * `TauCeti.LaurentCoordinateAlgebra.lift_sub_aeval_proj_mem`: modulo a closed ideal containing the
   prescribed values of low index, the lift is a polynomial substitution in a single stage.
 * `TauCeti.LaurentCoordinateAlgebra.algHom_ext_of_continuous`: continuous homomorphisms are
@@ -609,26 +611,29 @@ def lift (s : ι → ℤ → S) (hs : ∀ U ∈ 𝓝 (0 : S), ∃ N : ℕ, ∀ i
 
 variable {s : ι → ℤ → S} (hs : ∀ U ∈ 𝓝 (0 : S), ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ), s i j ∈ U)
 
-/-- The lift is the limit of the substitutions in the stages. -/
-private theorem tendsto_partialLift_lift (x : LaurentCoordinateAlgebra ι k) :
-    Tendsto (fun N ↦ partialLift s N x) atTop (𝓝 (lift s hs x)) :=
-  (exists_tendsto_partialLift hs x).choose_spec
+/-- The lift is the limit of the substitutions `q_(i,j) ↦ s i j` in the stages. -/
+theorem tendsto_aeval_proj_lift (x : LaurentCoordinateAlgebra ι k) :
+    Tendsto (fun N ↦ aeval (fun p : StageIndex ι N ↦ s p.val.1 p.val.2) (proj N x)) atTop
+      (𝓝 (lift s hs x)) := by
+  -- the value of the lift is by definition the chosen limit
+  simp only [← partialLift_apply]
+  exact (exists_tendsto_partialLift hs x).choose_spec
 
 /-- Modulo a closed ideal containing all `s i j` with `j < -N`, the lift is the substitution
 `q_(i,j) ↦ s i j` in the stage `N`. -/
 theorem lift_sub_aeval_proj_mem {U : Ideal S} (hUc : IsClosed (U : Set S)) {N : ℕ}
     (hU : ∀ i, ∀ j < -(N : ℤ), s i j ∈ U) (x : LaurentCoordinateAlgebra ι k) :
     lift s hs x - aeval (fun p : StageIndex ι N ↦ s p.val.1 p.val.2) (proj N x) ∈ U := by
-  rw [← partialLift_apply]
-  exact hUc.mem_of_tendsto ((tendsto_partialLift_lift hs x).sub_const (partialLift s N x))
-    (eventually_atTop.2 ⟨N, fun _ hM ↦ partialLift_sub_partialLift_mem hU hM x⟩)
+  refine hUc.mem_of_tendsto ((tendsto_aeval_proj_lift hs x).sub_const _)
+    (eventually_atTop.2 ⟨N, fun _ hM ↦ ?_⟩)
+  simpa only [SetLike.mem_coe, partialLift_apply] using partialLift_sub_partialLift_mem hU hM x
 
 /-- The lift sends the coordinate `q_(i,j)` to `s i j`. -/
 @[simp]
 theorem lift_coord (i : ι) (j : ℤ) : lift (k := k) s hs (coord i j) = s i j := by
-  refine tendsto_nhds_unique (tendsto_partialLift_lift hs _)
+  refine tendsto_nhds_unique (tendsto_aeval_proj_lift hs _)
     (tendsto_const_nhds.congr' (eventually_atTop.2 ⟨(-j).toNat, fun N hN ↦ ?_⟩))
-  simp [partialLift_apply, proj_coord_of_le i (show -(N : ℤ) ≤ j by omega)]
+  simp [proj_coord_of_le i (show -(N : ℤ) ≤ j by omega)]
 
 /-- The lift is continuous. -/
 theorem continuous_lift : Continuous (lift (k := k) s hs) := by

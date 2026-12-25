@@ -13,6 +13,7 @@ import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
+import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 
 /-!
 # Symbols in a module induced from a character
@@ -301,19 +302,15 @@ theorem aeval_mem_iff_eq_zero_of_algebraicIndependent
       SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L (d i) (w i)))
     {p : MvPolynomial σ K} :
     ((MvPolynomial.aeval z p : Subalgebra.center K A) : A) ∈ I ↔ p = 0 := by
-  classical
-  refine ⟨fun hp ↦ by_contra fun hp0 ↦ ?_, by rintro rfl; simp⟩
+  refine ⟨fun hp ↦ ?_, by rintro rfl; simp⟩
   -- compare the components of largest weight
-  obtain ⟨α, hα, hmax⟩ := p.support.exists_max_image (Finsupp.weight d)
-    (Finset.ne_empty_iff_nonempty.1 (mt MvPolynomial.support_eq_empty.1 hp0))
-  obtain ⟨v, hv, hsymb⟩ := HasSymbol.aeval (fun i ↦ ⟨w i, hz i, rfl⟩) p hmax
+  obtain ⟨v, hv, hsymb⟩ := HasSymbol.aeval (fun i ↦ ⟨w i, hz i, rfl⟩) p
+    fun _ ↦ MvPolynomial.le_weightedTotalDegree d
   have hvJ := hI v (by simpa using sub_mem hp hv)
   rw [(map_mkQ_pbwSymbol_eq_zero_iff χ v).2 (Submodule.mem_sup_left hvJ), eq_comm,
     ← map_zero (MvPolynomial.aeval (R := K) _)] at hsymb
-  have := congrArg (fun q : MvPolynomial σ K ↦ q.coeff α) (hw hsymb)
-  rw [MvPolynomial.coeff_weightedHomogeneousComponent, ite_eq_left rfl,
-    AddMonoidAlgebra.coeff_zero] at this
-  exact MvPolynomial.mem_support_iff.1 hα this
+  exact (MvPolynomial.weightInitialForm_eq_zero_iff d p).1
+    ((MvPolynomial.weightInitialForm_def d p).trans (hw hsymb))
 
 end Independence
 

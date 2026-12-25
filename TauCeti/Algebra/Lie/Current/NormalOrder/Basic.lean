@@ -248,8 +248,8 @@ theorem limπ_normalOrderedMode (n : ℤ) (x y : L) (N : ℕ) :
   have h := limπ_tsum_normalOrderedSummand (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) 0 n x y N
   rwa [max_eq_left (Nat.cast_nonneg N), ← normalOrderedMode_apply] at h
 
-/-- For `n ≥ 2 N - 1` the mode `:x y:_n` lies in the kernel of the projection `Û → U / I_N`, at every
-level and central value. -/
+/-- For `n ≥ 2 N - 1` the mode `:x y:_n` lies in the kernel of the projection `Û → U / I_N`, at
+every level and central value. -/
 theorem normalOrderedMode_mem_completedOrderLeftIdeal {n : ℤ} {N : ℕ} (h : 2 * (N : ℤ) - 1 ≤ n)
     (x y : L) :
     normalOrderedMode Φ hΦ hΦs a n x y ∈ completedOrderLeftIdeal Φ hΦ hΦs a N := by

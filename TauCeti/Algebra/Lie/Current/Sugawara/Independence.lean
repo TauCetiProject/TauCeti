@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Algebra.Lie.Current.Sugawara.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
 import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Symbol
+import TauCeti.RingTheory.MvPolynomial.Triangular
 import TauCeti.RingTheory.PowerSeries.Hensel
 
 /-!
@@ -87,36 +87,6 @@ open LieAlgebra TauCeti.UniversalEnvelopingAlgebra MvPolynomial
 open LieAlgebra.ofTwoCocycle (centralElement envelopingι envelopingι_apply)
 
 namespace TauCeti.CurrentAlgebra
-
-universe u
-
-/-- A nonzero multiple of the square of a suitable power series has algebraically independent
-coefficients: take a square root of a power series with independent coefficients over an
-algebraically closed field. -/
-private theorem exists_coeff_mul_self_algebraicIndependent (K : Type u) [Field K] [NeZero (2 : K)]
-    {r : K} (hr : r ≠ 0) :
-    ∃ (F : Type u) (_ : Field F) (_ : Algebra K F) (f : PowerSeries F),
-      AlgebraicIndependent K fun p : ℕ ↦ algebraMap K F r * PowerSeries.coeff p (f * f) := by
-  let F := AlgebraicClosure (FractionRing (MvPolynomial ℕ K))
-  let φ : MvPolynomial ℕ K →ₐ[K] F := IsScalarTower.toAlgHom K _ F
-  have hφ : Function.Injective φ :=
-    (FaithfulSMul.algebraMap_injective (FractionRing (MvPolynomial ℕ K)) F).comp
-      (IsFractionRing.injective (MvPolynomial ℕ K) (FractionRing (MvPolynomial ℕ K)))
-  have hr' : algebraMap K F r ≠ 0 := (map_ne_zero _).2 hr
-  let h : PowerSeries F := PowerSeries.mk fun p ↦ (algebraMap K F r)⁻¹ * φ (X p)
-  have h0 : PowerSeries.constantCoeff h ≠ 0 := by
-    simp [h, hr', map_eq_zero_iff φ hφ]
-  have hu : IsUnit h := PowerSeries.isUnit_iff_constantCoeff.2 h0.isUnit
-  have h2 : ((2 : ℕ) : F) ≠ 0 := by
-    rw [Nat.cast_ofNat, ← map_ofNat (algebraMap K F) 2]
-    exact (map_ne_zero _).2 two_ne_zero
-  obtain ⟨f, hf⟩ := PowerSeries.exists_pow_eq_of_isUnit h2 hu
-  refine ⟨F, inferInstance, inferInstance, f, ?_⟩
-  have : (fun p : ℕ ↦ algebraMap K F r * PowerSeries.coeff p (f * f)) = φ ∘ X := by
-    ext p
-    rw [← pow_two, hf, PowerSeries.coeff_mk, mul_inv_cancel_left₀ hr', Function.comp_apply]
-  rw [this]
-  exact (algebraicIndependent_X ℕ K).map' hφ
 
 /-! ### The symbols of the modes -/
 
@@ -215,7 +185,7 @@ private theorem exists_algHom_symbol_sugawaraRepr {F : Type*} [CommRing F] [Alge
       ψ (SymmetricAlgebra.map K (B N).toSubmodule.mkQ
           (pbwSymbol K E 2 (sugawaraRepr Φ hΦ hΦs n N))) =
         algebraMap K F (killingForm K L v v) *
-          PowerSeries.coeff (2 * N - 2 - n).toNat (f * f) := by
+          PowerSeries.coeff (2 * N - 2 - n).toNat (f ^ 2) := by
   obtain ⟨ψ, hψ⟩ := exists_linearMap_mode Φ hΦ hΦs (killingForm K L v)
     (fun m ↦ PowerSeries.coeff ((N : ℤ) - 1 - m).toNat f) N
   refine ⟨SymmetricAlgebra.lift ψ, fun n hn ↦ ?_⟩
@@ -243,7 +213,7 @@ private theorem exists_algHom_symbol_sugawaraRepr {F : Type*} [CommRing F] [Alge
     · simp
   simp only [sugawaraRepr, map_sum]
   rw [Finset.sum_comm, Finset.sum_congr rfl hterm, ← Finset.sum_filter, ← Finset.mul_sum,
-    PowerSeries.coeff_mul]
+    pow_two, PowerSeries.coeff_mul]
   congr 1
   refine Finset.sum_nbij' (fun m ↦ (((N : ℤ) - 1 - m).toNat, ((N : ℤ) - 1 - (n - m)).toNat))
     (fun p ↦ (N : ℤ) - 1 - p.1) ?_ ?_ ?_ ?_ ?_
@@ -273,7 +243,13 @@ private theorem algebraicIndependent_symbol_sugawaraRepr [NeZero (2 : K)] [Nontr
   let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   obtain ⟨v, hv⟩ := LinearMap.BilinForm.exists_bilinForm_self_ne_zero
     (LieAlgebra.IsKilling.killingForm_nondegenerate K L).ne_zero (LieModule.traceForm_isSymm K L L)
-  obtain ⟨F, _, _, f, hf⟩ := exists_coeff_mul_self_algebraicIndependent K hv
+  obtain ⟨F, _, _, f, hf⟩ := PowerSeries.exists_algebraicIndependent_coeff_pow K (n := 2)
+    (by simpa using two_ne_zero (α := K))
+  -- the factor `κ(v, v)` does not affect independence
+  have htri : MvPolynomial.IsTriangular (fun _ _ ↦ False)
+      fun p : ℕ ↦ C (killingForm K L v v) * X p :=
+    MvPolynomial.isTriangular_def.2 fun p ↦ ⟨Units.mk0 _ hv, 0, by simp, by simp⟩
+  replace hf := (htri.algebraicIndependent ⟨fun _ ↦ ⟨_, fun _ h ↦ h.elim⟩⟩).map' hf
   obtain ⟨ψ, hψ⟩ := exists_algHom_symbol_sugawaraRepr Φ hΦ hΦs v f N
   refine .of_comp ψ ?_
   have hinj : Function.Injective fun n : {n : ℤ // n ≤ 2 * N - 2} ↦
@@ -283,7 +259,7 @@ private theorem algebraicIndependent_symbol_sugawaraRepr [NeZero (2 : K)] [Nontr
     simp only at h
     omega
   convert hf.comp _ hinj using 1
-  exact funext fun n ↦ hψ n n.property
+  exact funext fun n ↦ by simp [hψ n n.property]
 
 end Symbol
 
