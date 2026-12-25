@@ -75,7 +75,8 @@ theorem measure_dynEntourage_dist_lt_ball (T : G →+ G) (r : ℝ) (n : ℕ) (x 
       μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0) := by
   rw [T.dynEntourage_dist_lt_ball_eq_preimage_add, measure_preimage_add]
 
-/-- A finite dynamical net packs disjoint equal-measure Bowen balls. -/
+/-- The cardinality of a finite dynamical net times the measure of the Bowen ball at zero of the
+same radius and horizon is at most the total measure of the group. -/
 theorem card_mul_measure_dynEntourage_dist_lt_ball_le (T : G →+ G) (hT : Continuous T)
     {r : ℝ} {n : ℕ} {s : Finset G}
     (hs : IsDynNetIn T univ {p | dist p.1 p.2 < r} n s) :
@@ -126,8 +127,8 @@ theorem coverMincard_dist_lt_two_mul_toENNReal_le_inv_measure_dynEntourage_ball
     (coverMincard_le_netMaxcard T univ n))).trans
       (netMaxcard_dist_lt_toENNReal_le_inv_measure_dynEntourage_ball μ T hT r n)
 
-/-- The Bowen balls centered at the points of a finite dynamical cover have the same measure and
-fill the group. -/
+/-- The total measure of the group is at most the cardinality of a finite dynamical cover times the
+measure of the Bowen ball at zero of the same radius and horizon. -/
 theorem measure_univ_le_card_mul_measure_dynEntourage_dist_lt_ball (T : G →+ G) {r : ℝ} {n : ℕ}
     {s : Finset G} (hs : IsDynCoverOf T univ {p | dist p.1 p.2 < r} n s) :
     μ univ ≤ s.card * μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0) := by

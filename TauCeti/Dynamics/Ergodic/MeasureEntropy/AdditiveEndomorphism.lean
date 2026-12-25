@@ -17,10 +17,10 @@ import TauCeti.InformationTheory.ConditionalLabelEntropy.ExtendedLog
 /-!
 # Haar measure has maximal entropy for additive endomorphisms
 
-Let `T` be a continuous additive endomorphism of a seminormed group `G`, and `μ` a translation
-invariant probability measure on `G`. All Bowen balls of the same radius and horizon have the same
-measure, and the growth rates of the reciprocal measures determine the topological entropy of `T`.
-So the upper local entropy of `μ` is the topological entropy at every point
+Let `T` be a continuous additive endomorphism of a seminormed commutative group `G`, and `μ` a
+translation invariant probability measure on `G`. All Bowen balls of the same radius and horizon
+have the same measure, and the growth rates of the reciprocal measures determine the topological
+entropy of `T`. So the upper local entropy of `μ` is the topological entropy at every point
 (`AddMonoidHom.upperLocalEntropy_eq_coverEntropy`).
 
 If `G` is compact and `T` preserves `μ`, the Brin–Katok formula shows that the measure entropy is
@@ -45,8 +45,8 @@ namespace AddMonoidHom
 variable {G : Type*} [SeminormedAddCommGroup G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [IsAddLeftInvariant μ] [IsProbabilityMeasure μ]
 
-/-- For a continuous additive endomorphism and a translation invariant probability measure, the
-upper local entropy at every point is the topological entropy. -/
+/-- For a continuous additive endomorphism of a seminormed commutative group and a translation
+invariant probability measure, the upper local entropy at every point is the topological entropy. -/
 theorem upperLocalEntropy_eq_coverEntropy (T : G →+ G) (hT : Continuous T) (x : G) :
     (upperLocalEntropy μ T x : EReal) = coverEntropy T univ := by
   have hcont (a : EReal) : ContinuousAt EReal.toENNReal a := EReal.continuous_toENNReal.continuousAt
@@ -65,8 +65,8 @@ theorem upperLocalEntropy_eq_coverEntropy (T : G →+ G) (hT : Continuous T) (x 
 variable [CompactSpace G]
 
 /-- **Haar measure computes the topological entropy.** For a continuous additive endomorphism of a
-compact group that preserves a translation invariant probability measure, the measure entropy is
-the topological entropy. -/
+compact seminormed commutative group that preserves a translation invariant probability measure, the
+measure entropy is the topological entropy. -/
 theorem measureEntropy_eq_coverEntropy (T : G →+ G) (hT : Continuous T)
     (hμ : MeasurePreserving T μ μ) : (measureEntropy μ T : EReal) = coverEntropy T univ := by
   have hconst (x : G) : upperLocalEntropy μ T x = upperLocalEntropy μ T 0 :=
@@ -76,7 +76,8 @@ theorem measureEntropy_eq_coverEntropy (T : G →+ G) (hT : Continuous T)
   simp only [hconst, lintegral_const, measure_univ, mul_one]
 
 /-- **Haar measure has maximal entropy.** A translation invariant probability measure on a compact
-group is a measure of maximal entropy for every continuous additive endomorphism preserving it. -/
+seminormed commutative group is a measure of maximal entropy for every continuous additive
+endomorphism preserving it. -/
 theorem isMeasureOfMaximalEntropy (T : G →+ G) (hT : Continuous T)
     (hμ : MeasurePreserving T μ μ) : IsMeasureOfMaximalEntropy T ⟨μ, inferInstance⟩ :=
   .of_mem_invariantProbabilities (mem_invariantProbabilities.2 hμ)

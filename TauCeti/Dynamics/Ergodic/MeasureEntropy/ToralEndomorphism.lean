@@ -25,10 +25,11 @@ endomorphism of `A` has entropy `s` for the Haar measure `volume` of the torus
 (`TauCeti.coverEntropy_toralEndomorphism`), so `volume` is a measure of maximal entropy
 (`TauCeti.isMeasureOfMaximalEntropy_volume_toralEndomorphism`).
 
-The last statement holds for every continuous additive endomorphism of a compact group that
-preserves a Haar probability measure (`AddMonoidHom.isMeasureOfMaximalEntropy`), and with the
-formula for the topological entropy it gives the measure entropy. For every integer matrix, both
-local entropies of `volume` are equal to `s` at every point of the torus
+The last statement holds for every continuous additive endomorphism of a compact seminormed
+commutative group that preserves a Haar probability measure
+(`AddMonoidHom.isMeasureOfMaximalEntropy`), and with the formula for the topological entropy it
+gives the measure entropy. For every integer matrix, both local entropies of `volume` are equal to
+`s` at every point of the torus
 (`TauCeti.lowerLocalEntropy_toralEndomorphism`, `TauCeti.upperLocalEntropy_toralEndomorphism`).
 
 ## Main results

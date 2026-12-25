@@ -253,9 +253,9 @@ theorem log_inv_det_restrict_le_expGrowthInf_measure_linearBowenBall (μ : Measu
     log_inv_det_le_expGrowthInf_measure_linearBowenBall μ (S.prodEquivOfIsCompl I hSI) _ _
       hstable hexpand hρ
 
-/-- Complementary invariant subspaces give an upper exponential growth bound for real Bowen-ball
-volume, in terms of the determinant of the restriction to the second subspace, which only needs to
-be nonzero. -/
+/-- If `f` preserves two complementary subspaces and its restriction to the second one has nonzero
+determinant, then the exponential upper growth rate of the real Bowen-ball volume of `f` is at most
+the logarithm of the reciprocal absolute value of this determinant. -/
 theorem expGrowthSup_measure_linearBowenBall_le_log_inv_det_restrict (μ : Measure E)
     [μ.IsAddHaarMeasure] (f : End ℝ E) {S I : Submodule ℝ E} (hSI : IsCompl S I)
     (hS : ∀ x ∈ S, f x ∈ S) (hI : ∀ x ∈ I, f x ∈ I) (hdet : LinearMap.det (f.restrict hI) ≠ 0)
