@@ -34,11 +34,16 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # Products and corner extensions of totally nonnegative matrices
 
-Cauchy–Binet makes total nonnegativity stable under multiplication. Adjoining a nonnegative
+Cauchy–Binet makes total nonnegativity stable under multiplication, and a minor of a product is
+positive as soon as one term of its expansion is (`Matrix.det_submatrix_mul_pos`). Increasing the
+last diagonal entry preserves total nonnegativity, since a minor containing this entry grows by a
+multiple of a smaller minor (`Matrix.det_submatrix_add_single_top`). Adjoining a nonnegative
 scalar as a separate first diagonal block also preserves total nonnegativity, as does the lower
 triangular matrix of ones. These operations allow inductive matrix factorizations to certify
 nonnegativity of all minors.
@@ -74,6 +79,22 @@ protected theorem IsTotallyNonneg.submatrix_of_strictAnti {ι κ R : Type*} [Par
     ((hg.comp_strictMono hcols).comp Fin.rev_strictAnti)
 
 variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
+
+/-- A minor of a product `A * B` is positive if the minors of `A` on its rows and those of `B` on
+its columns are nonnegative, and some set of middle indices gives a positive minor of both. -/
+theorem det_submatrix_mul_pos {α β ι R : Type*} [LinearOrder ι] [Fintype ι] [CommRing R]
+    [PartialOrder R] [IsStrictOrderedRing R] {A : Matrix α ι R} {B : Matrix ι β R} {k : ℕ}
+    {rows : Fin k → α} {cols : Fin k → β}
+    (hA : ∀ ⦃mid : Fin k → ι⦄, StrictMono mid → 0 ≤ (A.submatrix rows mid).det)
+    (hB : ∀ ⦃mid : Fin k → ι⦄, StrictMono mid → 0 ≤ (B.submatrix mid cols).det)
+    {mid : Fin k → ι} (hmid : StrictMono mid) (hAmid : 0 < (A.submatrix rows mid).det)
+    (hBmid : 0 < (B.submatrix mid cols).det) : 0 < ((A * B).submatrix rows cols).det := by
+  rw [det_submatrix_mul_eq_sum]
+  refine Finset.sum_pos' (fun T _ ↦ mul_nonneg
+    (hA (Set.powersetCard.ofFinEmbEquiv.symm T).strictMono)
+    (hB (Set.powersetCard.ofFinEmbEquiv.symm T).strictMono))
+    ⟨Set.powersetCard.ofFinEmbEquiv (OrderEmbedding.ofStrictMono mid hmid), Finset.mem_univ _, ?_⟩
+  simpa using mul_pos hAmid hBmid
 
 /-- A product of totally nonnegative matrices is totally nonnegative. -/
 protected theorem IsTotallyNonneg.mul {ι : Type*} [LinearOrder ι] [Fintype ι]
@@ -136,6 +157,48 @@ protected theorem IsTotallyNonneg.cornerBlockSucc {n : ℕ} {A : Matrix (Fin n) 
     · rw [hsub rows cols (hpred hrows hr) (hpred hcols hc')]
       exact hA (fun _ _ h ↦ Fin.pred_lt_pred_iff.mpr (hrows h))
         (fun _ _ h ↦ Fin.pred_lt_pred_iff.mpr (hcols h))
+
+omit [PartialOrder R] [IsOrderedRing R] in
+/-- Adding `c` to the entry of `A` at the greatest row and column index changes a minor that
+contains this entry by `c` times the minor without its last row and column. -/
+theorem det_submatrix_add_single_top {ι : Type*} [PartialOrder ι] [OrderTop ι] [DecidableEq ι]
+    (A : Matrix ι ι R) (c : R) {k : ℕ} {rows cols : Fin (k + 1) → ι} (hrows : StrictMono rows)
+    (hcols : StrictMono cols) (hr : rows (Fin.last k) = ⊤) (hc : cols (Fin.last k) = ⊤) :
+    ((A + single ⊤ ⊤ c).submatrix rows cols).det = (A.submatrix rows cols).det +
+      c * (A.submatrix (rows ∘ Fin.castSucc) (cols ∘ Fin.castSucc)).det := by
+  have h : (A + single ⊤ ⊤ c).submatrix rows cols = A.submatrix rows cols +
+      vecMulVec (Pi.single (Fin.last k) c) (Pi.single (Fin.last k) 1) := by
+    ext i j
+    have hi : (⊤ = rows i) ↔ i = Fin.last k := by rw [← hr, hrows.injective.eq_iff, eq_comm]
+    have hj : (⊤ = cols j) ↔ j = Fin.last k := by rw [← hc, hcols.injective.eq_iff, eq_comm]
+    by_cases h : i = Fin.last k <;>
+      simp [single_apply, vecMulVec_apply, Pi.single_apply, hi, hj, hr, h]
+  rw [h, det_add_vecMulVec]
+  simp [adjugate_last_last_eq_det_submatrix_castSucc]
+
+/-- Increasing the entry of a totally nonnegative matrix at the greatest row and column index
+preserves total nonnegativity. -/
+protected theorem IsTotallyNonneg.add_single_top {ι : Type*} [PartialOrder ι] [OrderTop ι]
+    [DecidableEq ι] {A : Matrix ι ι R} (hA : A.IsTotallyNonneg) {c : R} (hc : 0 ≤ c) :
+    (A + single ⊤ ⊤ c).IsTotallyNonneg := by
+  intro k rows cols hrows hcols
+  cases k with
+  | zero => simp
+  | succ k =>
+    -- Strictly increasing indices reach `⊤` only in the last position.
+    have htop {f : Fin (k + 1) → ι} (hf : StrictMono f) (h : f (Fin.last k) ≠ ⊤) (i) :
+        f i ≠ ⊤ := fun hi ↦ h (top_le_iff.1 (hi ▸ hf.monotone (Fin.le_last i)))
+    by_cases hr : rows (Fin.last k) = ⊤
+    · by_cases hc' : cols (Fin.last k) = ⊤
+      · rw [det_submatrix_add_single_top A c hrows hcols hr hc']
+        exact add_nonneg (hA hrows hcols) (mul_nonneg hc
+          (hA (hrows.comp Fin.strictMono_castSucc) (hcols.comp Fin.strictMono_castSucc)))
+      · convert hA hrows hcols using 2
+        ext i j
+        simp [(htop hcols hc' j).symm]
+    · convert hA hrows hcols using 2
+      ext i j
+      simp [(htop hrows hr i).symm]
 
 /-- The lower triangular matrix with every entry on or below the diagonal equal to one is
 totally nonnegative. -/
