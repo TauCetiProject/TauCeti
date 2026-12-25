@@ -17,7 +17,8 @@ an object `Z = (V, b)` of the centre is `β_ X V` in one direction and `b X` in 
 composite is the identity exactly when `b X` is the inverse of `β_ X V`
 (`CategoryTheory.Center.braidedCentralizer_ofBraided_obj_iff`). Hence `Z` centralizes every lift
 `(ofBraided C).obj X` if and only if its half-braiding is the reverse braiding,
-`b U = (β_ U V)⁻¹` for all `U` (`CategoryTheory.Center.forall_braidedCentralizer_ofBraided_obj_iff`).
+`b U = (β_ U V)⁻¹` for all `U`
+(`CategoryTheory.Center.forall_braidedCentralizer_ofBraided_obj_iff`).
 
 ## Main declarations
 
