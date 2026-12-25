@@ -172,32 +172,20 @@ theorem evalTopAlgHom_bijective_of_precompTopAlgHom_surjective
     (hsep : ∀ a ∉ range f, ∃ s, precompTopAlgHom I X f hf s = 0 ∧
       evalTopAlgHom 𝓘(ℂ, V) V a s ≠ 0) :
     Function.Bijective (evalTopAlgHom I X) := by
-  let ρ := precompTopAlgHom I X f hf
-  have heval (x : X) (s : (holomorphicStructureSheaf 𝓘(ℂ, V) V).obj.obj (op ⊤)) :
-      evalTopAlgHom I X x (ρ s) = evalTopAlgHom 𝓘(ℂ, V) V (f x) s := by
-    rw [show ρ s = precompTop I X f hf s from precompTopAlgHom_apply I X f hf s,
-      evalTopAlgHom_apply, evalTopAlgHom_apply]
-    exact precompTop_apply I X f hf s ⟨x, trivial⟩
-  refine ⟨?_, ?_⟩
-  · intro x y heq
-    apply hinj
-    apply evalTopAlgHom_injective
-    exact AlgHom.ext fun s ↦ (heval x s).symm.trans ((DFunLike.congr_fun heq _).trans (heval y s))
-  · intro φ
-    obtain ⟨a, ha⟩ := evalTopAlgHom_surjective (φ.comp ρ)
+  have hcomp (x : X) : (evalTopAlgHom I X x).comp (precompTopAlgHom I X f hf) =
+      evalTopAlgHom 𝓘(ℂ, V) V (f x) := AlgHom.ext fun s ↦ by
+    rw [AlgHom.comp_apply, precompTopAlgHom_apply]
+    exact RingHom.congr_fun (evalTopAlgHom_toRingHom_comp_precompTop I X f hf x) s
+  refine ⟨fun x y hxy ↦ hinj (evalTopAlgHom_injective ?_), fun φ ↦ ?_⟩
+  · rw [← hcomp x, hxy, hcomp]
+  · obtain ⟨a, ha⟩ := evalTopAlgHom_surjective (φ.comp (precompTopAlgHom I X f hf))
     have hmem : a ∈ range f := by
       by_contra hout
       obtain ⟨s, hs, hne⟩ := hsep a hout
-      apply hne
-      calc
-        evalTopAlgHom 𝓘(ℂ, V) V a s = φ (ρ s) := DFunLike.congr_fun ha s
-        _ = 0 := by rw [show ρ s = 0 from hs, map_zero]
-    obtain ⟨x, hx⟩ := hmem
-    refine ⟨x, AlgHom.ext fun t ↦ ?_⟩
-    obtain ⟨s, rfl⟩ := hres t
-    refine (heval x s).trans ?_
-    rw [hx]
-    exact DFunLike.congr_fun ha s
+      exact hne (by rw [ha, AlgHom.comp_apply, hs, map_zero])
+    obtain ⟨x, rfl⟩ := hmem
+    refine ⟨x, (AlgHom.cancel_right hres).1 ?_⟩
+    rw [hcomp, ha]
 
 section PlanarAndPunctured
 
