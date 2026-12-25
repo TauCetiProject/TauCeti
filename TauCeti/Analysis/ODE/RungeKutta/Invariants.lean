@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearMap
 public import TauCeti.Analysis.ODE.RungeKutta.NonlinearStability
-import Mathlib.Tactic.Module
 
 /-!
 # Linear and quadratic invariants of Runge–Kutta steps
@@ -22,9 +21,11 @@ preserve its quadratic invariants (Cooper's theorem). No uniqueness of the stage
 Lipschitz, continuity or symmetry condition is assumed: the statements hold for every stage
 vector of every field on a real vector space, and the bilinear map need not be symmetric.
 
-Both rest on an algebraic identity. For a bilinear map `B`, initial values `d`, `d'` and slopes
-`v`, `v'`, write `Y i = d + h • ∑ j, A i j • v j` and `Y' i = d' + h • ∑ j, A i j • v' j` for the
-stage values; then `B (d + h • ∑ i, b i • v i) (d' + h • ∑ i, b i • v' i)` equals
+Cooper's theorem rests on the algebraic identity
+`TauCeti.ButcherTableau.bilin_add_smul_sum_eq`. For a bilinear map `B`, initial values `d`, `d'`
+and slopes `v`, `v'`, write `Y i = d + h • ∑ j, A i j • v j` and
+`Y' i = d' + h • ∑ j, A i j • v' j` for the stage values; then
+`B (d + h • ∑ i, b i • v i) (d' + h • ∑ i, b i • v' i)` equals
 
   `B d d' + h • ∑ i, b i • (B (v i) (Y' i) + B (Y i) (v' i)) - h² • ∑ i j, M i j • B (v i) (v' j)`
 
@@ -35,8 +36,6 @@ that enter its symplecticity.
 
 ## Main results
 
-* `TauCeti.ButcherTableau.bilin_add_smul_sum_eq`: the identity above. For the inner product and
-  `(d', v') = (d, v)` it reduces to `TauCeti.ButcherTableau.norm_add_weighted_sum_sq`.
 * `TauCeti.ButcherTableau.map_add_smul_sum_eq_of_isStage`: every Runge–Kutta step preserves
   every linear invariant of the field.
 * `TauCeti.ButcherTableau.bilin_add_smul_sum_eq_of_isStage`: **Cooper's theorem**. If
@@ -70,54 +69,8 @@ theorem algStabMatrix_eq_zero_iff :
     T.algStabMatrix = 0 ↔ ∀ i j, T.b i * T.A i j + T.b j * T.A j i = T.b i * T.b j := by
   simp only [← Matrix.ext_iff, algStabMatrix_apply, Matrix.zero_apply, sub_eq_zero]
 
-variable {M N P : Type*} [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N]
-  [AddCommGroup P] [Module ℝ P]
-
-/-- The value of a bilinear map `B` on two Runge–Kutta updates `d + h • ∑ i, b i • v i` and
-`d' + h • ∑ i, b i • v' i`: it is `B d d'`, plus `h` times the `b`-weighted sum of
-`B (v i) (Y' i) + B (Y i) (v' i)` over the stage values `Y i = d + h • ∑ j, A i j • v j` and
-`Y' i = d' + h • ∑ j, A i j • v' j`, minus `h ^ 2` times the sum of `B (v i) (v' j)` weighted by
-the algebraic-stability matrix. -/
-theorem bilin_add_smul_sum_eq (B : M →ₗ[ℝ] N →ₗ[ℝ] P) (h : ℝ) (d : M) (v : Fin s → M)
-    (d' : N) (v' : Fin s → N) :
-    B (d + h • ∑ i, T.b i • v i) (d' + h • ∑ i, T.b i • v' i) =
-      B d d' + h • ∑ i, T.b i • (B (v i) (d' + h • ∑ j, T.A i j • v' j) +
-        B (d + h • ∑ j, T.A i j • v j) (v' i)) -
-      h ^ 2 • ∑ i, ∑ j, T.algStabMatrix i j • B (v i) (v' j) := by
-  -- Expand every term into the four double sums of `B (v i) (v' j)` with coefficients
-  -- `b i * b j`, `b i * A i j`, `b j * A j i` and `algStabMatrix i j`.
-  have hbb : B (∑ i, T.b i • v i) (∑ i, T.b i • v' i) =
-      ∑ i, ∑ j, (T.b i * T.b j) • B (v i) (v' j) := by
-    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, Finset.smul_sum,
-      smul_smul]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm]
-  have hbA : ∑ i, T.b i • B (v i) (∑ j, T.A i j • v' j) =
-      ∑ i, ∑ j, (T.b i * T.A i j) • B (v i) (v' j) := by
-    simp only [map_sum, map_smul, Finset.smul_sum, smul_smul]
-  have hAb : ∑ i, T.b i • B (∑ j, T.A i j • v j) (v' i) =
-      ∑ i, ∑ j, (T.b j * T.A j i) • B (v i) (v' j) := by
-    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, Finset.smul_sum,
-      smul_smul]
-    exact Finset.sum_comm
-  have hM : ∑ i, ∑ j, T.algStabMatrix i j • B (v i) (v' j) =
-      ∑ i, ∑ j, (T.b i * T.A i j) • B (v i) (v' j) +
-        ∑ i, ∑ j, (T.b j * T.A j i) • B (v i) (v' j) -
-        ∑ i, ∑ j, (T.b i * T.b j) • B (v i) (v' j) := by
-    simp only [algStabMatrix_apply, sub_smul, add_smul, Finset.sum_sub_distrib,
-      Finset.sum_add_distrib]
-  have hd : ∑ i, T.b i • B d (v' i) = B d (∑ i, T.b i • v' i) := by
-    simp only [map_sum, map_smul]
-  have hd' : ∑ i, T.b i • B (v i) d' = B (∑ i, T.b i • v i) d' := by
-    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply]
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_add,
-    Finset.sum_add_distrib]
-  simp_rw [smul_comm (T.b _) h]
-  rw [← Finset.smul_sum, ← Finset.smul_sum, hbb, hbA, hAb, hd, hd', hM]
-  module
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] {T} {f : ℝ → E → E} {t h : ℝ} {y : E}
-  {k : Fin s → E}
+variable {E P : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup P] [Module ℝ P] {T}
+  {f : ℝ → E → E} {t h : ℝ} {y : E} {k : Fin s → E}
 
 /-- **Linear invariants.** Every Runge–Kutta step preserves every linear invariant of the
 field: if `ℓ (f t u) = 0` for all `t` and `u`, then `ℓ` takes the same value at the step

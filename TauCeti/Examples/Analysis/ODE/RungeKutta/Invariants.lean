@@ -23,8 +23,8 @@ and its norm form `TauCeti.ButcherTableau.norm_add_smul_sum_eq_of_isStage` on th
 * The explicit Euler tableau does not, and its step of size `1` from `1` is `1 + I`, of
   modulus `√2`: the condition on the tableau cannot be dropped.
 * An explicit tableau satisfies Cooper's condition only when all its weights vanish, in which
-  case every step is the identity: no explicit Runge–Kutta method of positive order preserves
-  every quadratic invariant.
+  case every step is the identity, so no explicit tableau of positive order satisfies the
+  condition.
 -/
 
 public section
