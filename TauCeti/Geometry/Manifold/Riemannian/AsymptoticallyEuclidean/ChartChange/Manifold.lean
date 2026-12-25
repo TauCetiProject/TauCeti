@@ -170,29 +170,28 @@ theorem eventually_mem_image_of_frequently_mem_image {t₁ t₂ R₁ R₂ : ℝ}
         (h₂.tendsto_cobounded ht₂ (isBounded_def.1 (h₁.isBounded_image_inter_closedBall (R₁ + 1))))
     exact ⟨max R₂ r, le_max_left _ _, fun y hy ↦
       hr (compl_subset_compl.2 (closedBall_subset_closedBall (le_max_right _ _)) hy)⟩
-  -- So the connected set `φ₂ '' {y | ρ < ‖y‖}` is covered by the image of `φ₁`, which is open, and
-  -- the complement of the closed set `φ₁ '' {x | R₁ + 1 ≤ ‖x‖}`, and misses their intersection.
+  -- So the connected set `φ₂ '' {y | ρ < ‖y‖}` contains no limit point of the open set
+  -- `φ₁ '' {x | R₁ + 1 < ‖x‖}` outside that open set.
   have hconn : IsPreconnected (φ₂ '' (closedBall 0 ρ)ᶜ) :=
     ((h₂.mono_radius hρR).isPathConnected_image hn).isConnected.isPreconnected
-  have hsub : φ₁ '' {x | R₁ + 1 ≤ ‖x‖} ⊆ φ₁ '' (closedBall 0 R₁)ᶜ :=
-    image_mono fun x (hx : R₁ + 1 ≤ ‖x‖) ↦ by simpa using (lt_add_one R₁).trans_le hx
-  have hdisj : φ₂ '' (closedBall 0 ρ)ᶜ ∩
-      (φ₁ '' (closedBall 0 R₁)ᶜ ∩ (φ₁ '' {x | R₁ + 1 ≤ ‖x‖})ᶜ) = ∅ := by
-    refine eq_empty_of_forall_notMem ?_
-    rintro _ ⟨⟨y, hy, rfl⟩, ⟨x, hx, hxy⟩, hnot⟩
-    exact hρ y hy ⟨x, ⟨hx, mem_closedBall_zero_iff.2
-      (le_of_not_ge fun hle ↦ hnot ⟨x, hle, hxy⟩)⟩, hxy⟩
-  rcases isPreconnected_iff_subset_of_disjoint.1 hconn _ _ h₁.isOpen_image
-    (h₁.isClosed_image_setOf_le_norm ht₁ (lt_add_one R₁)).isOpen_compl
-    (fun p _ ↦ (em (p ∈ φ₁ '' {x | R₁ + 1 ≤ ‖x‖})).imp (@hsub p) id) hdisj with h | h
-  · exact (hext ρ).mono fun y hy ↦ h (mem_image_of_mem φ₂ hy)
-  · -- The images meet arbitrarily far out, so the connected set is not in that complement.
-    obtain ⟨x, ⟨y, hy, hyx⟩, hx, hxρ⟩ := (hmeet.and_eventually ((hext (R₁ + 1)).and
-      (h₁.tendsto_cobounded ht₁
-        (isBounded_def.1 (h₂.isBounded_image_inter_closedBall ρ))))).exists
-    refine absurd ⟨x, ?_, hyx.symm⟩
-      (h (mem_image_of_mem φ₂ (show y ∈ (closedBall 0 ρ)ᶜ from fun hyρ ↦ hxρ ⟨y, ⟨hy, hyρ⟩, hyx⟩)))
-    exact le_of_lt (by simpa using hx)
+  have hcl : closure (φ₁ '' (closedBall 0 (R₁ + 1))ᶜ) ∩ φ₂ '' (closedBall 0 ρ)ᶜ ⊆
+      φ₁ '' (closedBall 0 (R₁ + 1))ᶜ := by
+    rintro _ ⟨hyc, y, hy, rfl⟩
+    obtain ⟨x, hx, hxy⟩ : φ₂ y ∈ φ₁ '' {x | R₁ + 1 ≤ ‖x‖} :=
+      closure_minimal (image_mono fun x hx ↦ le_of_lt (by simpa using hx))
+        (h₁.isClosed_image_setOf_le_norm ht₁ (lt_add_one R₁)) hyc
+    exact ⟨x, fun hxR ↦ hρ y hy
+      ⟨x, ⟨by simpa using (lt_add_one R₁).trans_le hx, hxR⟩, hxy⟩, hxy⟩
+  -- The two sets meet, since the images of the ends meet arbitrarily far out.
+  obtain ⟨x, ⟨y, hy, hyx⟩, hx, hxρ⟩ := (hmeet.and_eventually ((hext (R₁ + 1)).and
+    (h₁.tendsto_cobounded ht₁
+      (isBounded_def.1 (h₂.isBounded_image_inter_closedBall ρ))))).exists
+  have hsub := hconn.subset_of_closure_inter_subset
+    (h₁.mono_radius (lt_add_one R₁).le).isOpen_image
+    ⟨φ₁ x, ⟨y, fun hyρ ↦ hxρ ⟨y, ⟨hy, hyρ⟩, hyx⟩, hyx⟩, mem_image_of_mem φ₁ hx⟩ hcl
+  exact (hext ρ).mono fun y hy ↦ image_mono
+    (compl_subset_compl.2 (closedBall_subset_closedBall (lt_add_one R₁).le))
+    (hsub (mem_image_of_mem φ₂ hy))
 
 /-- **Parametrizing the same end is a symmetric relation.** For asymptotically Euclidean ends `φ₁`
 and `φ₂` of positive order in dimension `n ≥ 2`, `φ₁ x` lies in the image of `φ₂` for all `x` of
