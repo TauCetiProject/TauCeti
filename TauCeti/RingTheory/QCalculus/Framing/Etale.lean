@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Etale.Coordinates
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 public import TauCeti.RingTheory.QCalculus.Framing.Rational
 import TauCeti.RingTheory.PowerSeries.Ideal
+import TauCeti.RingTheory.QCalculus.Framing.Reduction
 
 /-!
 # Framings of power series rings with étale coordinates
@@ -19,7 +20,10 @@ complex of the `q`-derivatives of a `q`-framing of `R⟦h⟧` with coordinates `
 that there is at most one such `q`-framing, already if `A[T_i] → R` is formally unramified, and that
 it is compatible with every `A`-algebra map `φ : R → S` and every `q`-framing of `S⟦h⟧` with
 coordinates `φ T_i` (`TauCeti.QFraming.map_qDeriv_of_formallyUnramified`): the automorphisms are the
-identity modulo `h`, so they are determined by their values on the coordinates.
+identity modulo `h`, so they are determined by their values on the coordinates. Modulo `h` the
+`q`-derivatives of such a framing are the partial derivatives in the coordinates `T_i`
+(`TauCeti.QFraming.constantCoeff_qDeriv`), as soon as the differentials `d T_i` form a basis of
+`Ω[R⁄A]`.
 
 Over a `ℚ`-algebra `S` with formally étale coordinates that are nonzerodivisors, the `q`-framing
 exists (`TauCeti.QFraming.ofFormallyEtale`), and its `q`-derivatives are `∇_i = u_i ∂_i` for the
@@ -41,6 +45,7 @@ partial derivatives `∂_i` in the coordinates and explicit invertible operators
   `TauCeti.QFraming.map_qDeriv_of_formallyUnramified`: naturality of the automorphisms and of the
   `q`-derivatives.
 * `TauCeti.QFraming.eq_of_formallyUnramified`: uniqueness of the `q`-framing.
+* `TauCeti.QFraming.constantCoeff_qDeriv`: modulo `h`, `∇_i` is the partial derivative `∂_i`.
 * `TauCeti.QFraming.ofFormallyEtale_qDeriv_apply`: `∇_i = u_i ∂_i`.
 * `TauCeti.QFraming.map_qDeriv_ofFormallyEtale`: the `q`-derivatives after mapping to a `ℚ`-algebra.
 
@@ -128,6 +133,48 @@ theorem eq_of_formallyUnramified
     simpa using F.map_gamma_of_formallyUnramified F' hx (.id A R) hF hF' i f
 
 end Unique
+
+section Reduction
+
+variable (F : QFraming ι R⟦X⟧ (1 + X : A⟦X⟧))
+
+/-- **The `q`-derivatives modulo `X` are the partial derivatives.** Let `F` be a `q`-framing of
+`R⟦X⟧`, where `q = 1 + X`, with coordinates `T_i` whose differentials form a basis `b` of
+`Ω[R⁄A]`, for instance formally étale coordinates (`RingHom.FormallyEtale.kaehlerBasis`). Then
+`∇_i f ≡ ∂_i f₀` modulo `X` for every `f ∈ R⟦X⟧` with constant coefficient `f₀`, where `∂_i` is the
+partial derivative in the coordinate `T_i`, the derivation dual to `b i`. -/
+theorem constantCoeff_qDeriv {b : Module.Basis ι R Ω[R⁄A]}
+    (hb : ∀ i, KaehlerDifferential.D A R (x i) = b i) (hF : ∀ i, F.coord i = C (x i)) (i : ι)
+    (f : R⟦X⟧) : constantCoeff (F.qDeriv i f) = b.dualDerivation i (constantCoeff f) := by
+  let J : Ideal A⟦X⟧ := Ideal.span {X}
+  have hq : (1 + X : A⟦X⟧) - 1 ∈ J := by simp [J]
+  have hJ : J.map (algebraMap A⟦X⟧ R⟦X⟧) = Ideal.span {X} := by
+    simp [J, Ideal.map_span]
+  -- The constant coefficient factors through the quotient by `X`.
+  let ψ : (R⟦X⟧ ⧸ J.map (algebraMap A⟦X⟧ R⟦X⟧)) →ₐ[R] R :=
+    ((Ideal.quotientEquivAlgOfEq R hJ).trans (quotientSpanXAlgEquiv R R)).toAlgHom
+  have hψ (g : R⟦X⟧) : ψ (Ideal.Quotient.mk _ g) = constantCoeff g := by simp [ψ]
+  -- The reduction of `∇_i` modulo `X`, as a derivation of `R`.
+  let δ : Derivation A R R :=
+    ψ.toLinearMap.compDer (((F.reducedDeriv J hq i).restrictScalars A).compAlgebraMap R)
+  have hδ (r : R) : δ r = constantCoeff (F.qDeriv i (C r)) := by
+    simp only [δ, Derivation.coe_comp, LinearMap.coe_comp, Function.comp_apply,
+      Derivation.coeFn_coe, Derivation.compAlgebraMap_apply, Derivation.coe_restrictScalars]
+    rw [← Ideal.Quotient.mk_algebraMap, ← C_eq_algebraMap, F.reducedDeriv_mk hq,
+      LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply, hψ]
+  have key : δ = b.dualDerivation i := Derivation.ext_of_kaehlerD_eq_basis hb fun j ↦ by
+    rw [hδ, ← hF]
+    obtain rfl | hij := eq_or_ne j i
+    · rw [qDeriv_coord_self, map_one, Module.Basis.dualDerivation_apply_self_of_kaehlerD_eq hb]
+    · rw [qDeriv_coord_of_ne F hij, map_zero,
+        Module.Basis.pairwise_dualDerivation_apply_eq_zero hb hij.symm]
+  -- `f` and its constant coefficient agree modulo `X`, so their reduced derivatives agree.
+  have hf : Ideal.Quotient.mk (J.map (algebraMap A⟦X⟧ R⟦X⟧)) f =
+      Ideal.Quotient.mk _ (C (constantCoeff f)) := by
+    rw [hJ, mk_span_X_eq_iff, constantCoeff_C]
+  rw [← key, hδ, ← hψ, ← hψ, ← F.reducedDeriv_mk hq, ← F.reducedDeriv_mk hq, hf]
+
+end Reduction
 
 section Rational
 
