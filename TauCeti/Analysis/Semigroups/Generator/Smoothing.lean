@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Semigroups.Generator.Invariance
 public import TauCeti.Analysis.Semigroups.GrowthBound
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Semigroups.Dissipative.Hilbert
 import TauCeti.Analysis.Semigroups.Generator.Closed
 import TauCeti.Analysis.Semigroups.Generator.ExponentialShift
 import TauCeti.Analysis.Semigroups.Generator.OrbitDerivative
@@ -36,19 +35,15 @@ nonnegative, so `-t * g t ≤ φ 0 - φ t ≤ ‖x‖ ^ 2`. If `A` is nonpositiv
 `(x, y) ↦ -⟪S t (A x), y⟫` on the domain is nonnegative, and the Cauchy–Schwarz inequality turns the
 bound of the quadratic form into the bound of the operator. The estimate extends from the dense
 domain to the whole space because `A` is closed. For a general symmetric `A` a rescaled semigroup
-`e ^ (-ω t) S t` is bounded in time, and its generator has the same domain. A bounded symmetric
-semigroup is a contraction semigroup, because `‖S t‖ ^ (2 ^ n) = ‖S (2 ^ n * t)‖`, so its generator
-is nonpositive. The spectral theorem is not used.
+`e ^ (-ω t) S t` is bounded in time, and its generator has the same domain and
+is nonpositive (`TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.inner_generator_le`).
+The spectral theorem is not used.
 
 ## Main results
 
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.antitone_neg_inner_generator_apply`: the energy
   is nonincreasing along orbits in the domain.
-* `TauCeti.Semigroups.StronglyContinuousSemigroup.norm_apply_le_one_of_hasGrowthBound` and
-  `TauCeti.Semigroups.StronglyContinuousSemigroup.inner_generator_nonpos_of_hasGrowthBound`: a
-  symmetric semigroup that is bounded in time is a contraction semigroup, and its generator is
-  nonpositive.
-* `TauCeti.Semigroups.StronglyContinuousSemigroup.apply_mem_domain_of_isFormalAdjoint`: a
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.apply_mem_generator_domain_of_isFormalAdjoint`: a
   semigroup with symmetric generator maps into the domain of its generator at positive times.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.norm_generator_apply_le_div`: the bound `‖x‖ / t`.
 
@@ -75,12 +70,11 @@ variable {S : StronglyContinuousSemigroup H}
 
 variable [CompleteSpace H]
 
-/-- The operators of a symmetric semigroup are nonnegative, being squares. -/
 private theorem inner_realOperator_self_nonneg (hS : S.generator.IsFormalAdjoint S.generator)
     {t : ℝ} (ht : 0 ≤ t) (z : H) : 0 ≤ ⟪S.realOperator t z, z⟫_ℝ := by
   lift t to ℝ≥0 using ht
-  rw [S.realOperator_coe, ← add_halves t, S.map_add_apply, S.inner_apply_eq_inner_apply hS]
-  exact real_inner_self_nonneg
+  rw [S.realOperator_coe]
+  exact S.inner_apply_self_nonneg hS t z
 
 private theorem hasDerivWithinAt_inner_realOperator (x : S.generator.domain) (y : H) {t : ℝ}
     (ht : 0 ≤ t) : HasDerivWithinAt (fun s ↦ ⟪S.realOperator s x, y⟫_ℝ)
@@ -122,7 +116,7 @@ theorem antitone_neg_inner_generator_apply (hS : S.generator.IsFormalAdjoint S.g
   · exact add_nonneg t.coe_nonneg t.coe_nonneg
   · exact add_le_add (NNReal.coe_le_coe.2 hst) (NNReal.coe_le_coe.2 hst)
 
-/-- The bound of the quadratic form of `-S t A`, from the convexity of `s ↦ ⟪S s x, x⟫`. -/
+/-- The quadratic form of `-t S t A` is bounded by `‖x‖ ^ 2`. -/
 private theorem neg_mul_inner_realOperator_generator_le
     (hS : S.generator.IsFormalAdjoint S.generator) (x : S.generator.domain) {t : ℝ} (ht : 0 ≤ t) :
     -(t * ⟪S.realOperator t (S.generator x), (x : H)⟫_ℝ) ≤ ‖(x : H)‖ ^ 2 := by
@@ -218,29 +212,10 @@ private theorem exists_mem_generator_domain_and_norm_le
   refine ⟨hmem, hval ▸ le_of_tendsto_of_tendsto hy.norm (hux.norm.div_const _)
     (.of_forall fun n ↦ norm_apply_generator_le_div hS hneg ht ⟨u n, hu n⟩)⟩
 
-/-- A symmetric semigroup that is bounded in time is a contraction semigroup: since `S t` is
-self-adjoint, `‖S t‖ ^ (2 ^ n) = ‖S (2 ^ n * t)‖` for every `n`. -/
-theorem norm_apply_le_one_of_hasGrowthBound (hS : S.generator.IsFormalAdjoint S.generator) {M : ℝ}
-    (hM : S.HasGrowthBound 0 M) (t : ℝ≥0) : ‖S t‖ ≤ 1 := by
-  by_contra! h
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt M h
-  have hle : ‖S t‖ ^ 2 ^ n ≤ M := by
-    rw [← (S.isSelfAdjoint_iff_isFormalAdjoint_generator.2 hS t).norm_pow_two_pow, ← S.map_nsmul]
-    simpa only [S.realOperator_coe, zero_mul, Real.exp_zero, mul_one] using
-      hM.bound ((2 ^ n • t : ℝ≥0) : ℝ) (NNReal.coe_nonneg _)
-  exact (hn.trans_le (pow_le_pow_right₀ h.le Nat.lt_two_pow_self.le)).not_ge hle
-
-/-- A symmetric semigroup that is bounded in time has a nonpositive generator. -/
-theorem inner_generator_nonpos_of_hasGrowthBound (hS : S.generator.IsFormalAdjoint S.generator)
-    {M : ℝ} (hM : S.HasGrowthBound 0 M) (x : S.generator.domain) :
-    ⟪S.generator x, (x : H)⟫_ℝ ≤ 0 :=
-  ContractionSemigroup.real_inner_generator_nonpos
-    ⟨S, norm_apply_le_one_of_hasGrowthBound hS hM⟩ x
-
 /-- **Smoothing of symmetric semigroups.** If the generator of a strongly continuous semigroup `S`
 on a real Hilbert space is symmetric, then `S t` maps the whole space into the domain of the
 generator for every `t > 0`. -/
-theorem apply_mem_domain_of_isFormalAdjoint (hS : S.generator.IsFormalAdjoint S.generator)
+theorem apply_mem_generator_domain_of_isFormalAdjoint (hS : S.generator.IsFormalAdjoint S.generator)
     {t : ℝ≥0} (ht : 0 < t) (x : H) : S t x ∈ S.generator.domain := by
   obtain ⟨ω, M, hM⟩ := S.existsGrowthBound
   -- The rescaled semigroup `e ^ (-ω t) S t` is symmetric and bounded.
@@ -250,7 +225,7 @@ theorem apply_mem_domain_of_isFormalAdjoint (hS : S.generator.IsFormalAdjoint S.
       exact (IsSelfAdjoint.all _).smul (S.isSelfAdjoint_iff_isFormalAdjoint_generator.2 hS s)
   have hbound : (S.expShift ω).HasGrowthBound 0 M := by simpa using hM.expShift (lambda := ω)
   have h := (exists_mem_generator_domain_and_norm_le hω
-    (inner_generator_nonpos_of_hasGrowthBound hω hbound) ht x).1
+    (fun y ↦ (hbound.inner_generator_le hω y).trans_eq (zero_mul _)) ht x).1
   rw [S.generator_expShift, LinearPMap.subScalar_domain, S.expShift_apply_apply] at h
   exact (Submodule.smul_mem_iff _ (Real.exp_pos _).ne').1 h
 
@@ -260,7 +235,7 @@ strongly continuous semigroup `S` on a real Hilbert space is symmetric and nonpo
 theorem norm_generator_apply_le_div (hS : S.generator.IsFormalAdjoint S.generator)
     (hneg : ∀ x : S.generator.domain, ⟪S.generator x, (x : H)⟫_ℝ ≤ 0) {t : ℝ≥0} (ht : 0 < t)
     (x : H) :
-    ‖S.generator ⟨S t x, apply_mem_domain_of_isFormalAdjoint hS ht x⟩‖ ≤ ‖x‖ / t :=
+    ‖S.generator ⟨S t x, apply_mem_generator_domain_of_isFormalAdjoint hS ht x⟩‖ ≤ ‖x‖ / t :=
   (exists_mem_generator_domain_and_norm_le hS hneg ht x).2
 
 end StronglyContinuousSemigroup

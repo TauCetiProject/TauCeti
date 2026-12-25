@@ -175,12 +175,10 @@ theorem orbit_ball (S : ContractionSemigroup X) (t :
 theorem norm_eq_of_return (S : ContractionSemigroup X)
     {s t : ℝ≥0} (h : s ≤ t) {x : X} (hx : S t x = x) :
     ‖S s x‖ = ‖x‖ := by
-  have hts : (t - s) + s = t := by
-    rw [add_comm, add_tsub_cancel_of_le h]
-  have hsg : S ((t - s) + s) x = S (t - s) (S s x) :=
-    (S.toStronglyContinuousSemigroup).map_add_apply (t - s) s x
+  have hst : S (t - s) (S s x) = S t x :=
+    S.toStronglyContinuousSemigroup.map_tsub_apply_apply h x
   have hge : ‖x‖ ≤ ‖S s x‖ := by
-    calc ‖x‖ = ‖S (t - s) (S s x)‖ := by rw [← hsg, hts, hx]
+    calc ‖x‖ = ‖S (t - s) (S s x)‖ := by rw [hst, hx]
       _ ≤ ‖S s x‖ := S.norm_apply_le (t - s) (S s x)
   exact le_antisymm (S.norm_apply_le s x) hge
 

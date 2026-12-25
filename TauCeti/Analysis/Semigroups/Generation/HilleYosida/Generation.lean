@@ -221,7 +221,7 @@ theorem hilleYosida_generation_iff (A : X →ₗ.[ℝ] X) (M omega : ℝ) :
           ‖LinearPMap.resolvent A lambda ^ n‖ ≤ M / (lambda - omega) ^ n := by
   constructor
   · rintro ⟨S, rfl, hb⟩
-    refine ⟨hb.one_le, (by simpa only [S.generator_domain] using S.dense_domain),
+    refine ⟨hb.one_le, S.dense_generator_domain,
       (fun _ hlambda => S.Ioi_subset_continuousResolventSet_generator hb hlambda), ?_⟩
     · intro n _hn lambda hlambda
       exact S.norm_generator_resolvent_pow_le hb hlambda n
