@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Moduli
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.MinimalArea.Moduli
 public import TauCeti.Geometry.Symplectic.Nonsqueezing.MarkedModuli
 public import TauCeti.Geometry.Symplectic.Nonsqueezing.MinimalArea
 
