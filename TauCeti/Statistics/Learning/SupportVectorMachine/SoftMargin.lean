@@ -403,9 +403,10 @@ theorem IsMarginMultiplier.mul_norm_sq_add_mul_norm_sub_sq_le_softObjective
   obtain ⟨hα₀, -, hαy, hw⟩ := isMarginMultiplier_iff.1 hα
   -- the multiplier-weighted constraint slacks sum to `‖w⋆‖² - ⟪w, w⋆⟫`
   have hlin : ∑ i, α i * (1 - y i * (⟪q.1, x i⟫ + q.2)) = ‖p.1‖ ^ 2 - ⟪q.1, p.1⟫ := by
-    have h := sum_mul_inner_add univ (fun i ↦ α i * y i) x q.1 q.2
-    simp only [mul_assoc] at h
-    simp only [mul_sub, mul_one, sum_sub_distrib, hs, h, ← hw, hαy, mul_zero, add_zero]
+    have h := sum_mul_mul_inner_add_sub_one univ α y x q.1 q.2
+    rw [← hw, hαy, mul_zero, add_zero, hs] at h
+    rw [← neg_sub ⟪q.1, p.1⟫, ← h, ← sum_neg_distrib]
+    exact sum_congr rfl fun i _ ↦ by ring
   -- each hinge value dominates `2 λ m α i` times its slack, since `2 λ m α i ∈ [0, 1]`
   have hkey : 2 * lam * (‖p.1‖ ^ 2 - ⟪q.1, p.1⟫) ≤
       (Fintype.card ι : ℝ)⁻¹ * ∑ i, max 0 (1 - y i * (⟪q.1, x i⟫ + q.2)) := by
@@ -438,21 +439,9 @@ theorem isMinOn_softObjective_iff_isHardMarginSolution (hp : p ∈ hardFeasible 
   have hbound := hα.mul_norm_sq_add_mul_norm_sub_sq_le_softObjective hlam.le hαlam
   have hpval : softObjective x y lam p = lam * ‖p.1‖ ^ 2 := softObjective_eq_mul_norm_sq_iff.2 hp
   have hpsol := (isHardMarginSolution_iff.1 (hα.isHardMarginSolution hp)).2
-  constructor
-  · intro hq
-    have hle : softObjective x y lam q ≤ lam * ‖p.1‖ ^ 2 := hpval ▸ hq (mem_univ p)
-    -- a minimizer has weight vector `w⋆`, and hence value `λ ‖w⋆‖²`, so it is feasible
-    have hqp : q.1 = p.1 := by
-      have h : ‖q.1 - p.1‖ ^ 2 ≤ 0 :=
-        nonpos_of_mul_nonpos_right (by linarith [hbound q]) hlam
-      exact sub_eq_zero.1 (norm_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1
-        (le_antisymm h (sq_nonneg _))))
-    have hq' := hbound q
-    rw [hqp, sub_self, norm_zero] at hq'
-    have hqf : q ∈ hardFeasible x y :=
-      softObjective_eq_mul_norm_sq_iff.1 (by rw [hqp]; linarith)
-    exact isHardMarginSolution_iff.2 ⟨hqf, fun r hr ↦ hqp ▸ hpsol r hr⟩
-  · intro hq
+  -- every hard-margin solution has value `λ ‖w⋆‖²`, which bounds the objective from below
+  have hmin : ∀ q, IsHardMarginSolution x y q → IsMinOn (softObjective x y lam) univ q := by
+    intro q hq
     obtain ⟨hqf, hqmin⟩ := isHardMarginSolution_iff.1 hq
     have hqp : ‖q.1‖ ≤ ‖p.1‖ := hqmin p hp
     refine isMinOn_univ_iff.2 fun r ↦ ?_
@@ -460,6 +449,15 @@ theorem isMinOn_softObjective_iff_isHardMarginSolution (hp : p ∈ hardFeasible 
     calc lam * ‖q.1‖ ^ 2 ≤ lam * ‖p.1‖ ^ 2 := by gcongr
       _ ≤ softObjective x y lam r := by
           linarith [hbound r, mul_nonneg hlam.le (sq_nonneg ‖r.1 - p.1‖)]
+  refine ⟨fun hq ↦ ?_, hmin q⟩
+  -- a minimizer has weight vector `w⋆`, and hence value `λ ‖w⋆‖²`, so it is feasible
+  have hqp : q.1 = p.1 :=
+    fst_eq_of_isMinOn_softObjective hlam hq (hmin p (hα.isHardMarginSolution hp))
+  have hle : softObjective x y lam q ≤ lam * ‖p.1‖ ^ 2 := hpval ▸ hq (mem_univ p)
+  have hq' := mul_norm_sq_le_softObjective x y lam q
+  have hqf : q ∈ hardFeasible x y :=
+    softObjective_eq_mul_norm_sq_iff.1 (by rw [hqp] at hq' ⊢; linarith)
+  exact isHardMarginSolution_iff.2 ⟨hqf, fun r hr ↦ hqp ▸ hpsol r hr⟩
 
 /-- **The soft margin for small regularization.** Let `p = (w⋆, b⋆)` solve the hard-margin
 problem, and let `λ > 0` with `2 λ m ‖w⋆‖² ≤ 1`, `m` the sample size. Then the minimizers of the
