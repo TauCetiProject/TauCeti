@@ -5,30 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.LinearAlgebra.Determinant
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Instances.Matrix
-import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # Endomorphisms positive for a positive bilinear form have positive determinant
 
-Let `W` be a real vector space and `B` a bilinear form on `W` with
-`0 < B x x` for every `x ≠ 0`, for instance an inner product. If an endomorphism `T` satisfies
+Let `W` be a vector space over a linearly ordered field `K` and `B` a bilinear form on `W` with
+`0 < B x x` for every `x ≠ 0`, for instance a real inner product. If an endomorphism `T` satisfies
 `0 < B x (T x)` for every `x ≠ 0`, then `det T > 0`
-(`LinearMap.det_pos_of_forall_pos`). Neither `B` nor `T` need be symmetric: on the segment
-`T_t = (1 - t) • id + t • T`, `0 ≤ t ≤ 1`, every `T_t` is injective, since
-`B x (T_t x) = (1 - t) B x x + t B x (T x) > 0` for `x ≠ 0`, so `det T_t` does not vanish and keeps
-the sign of `det T_0 = 1`. When `W` is infinite-dimensional, `det T = 1` by the convention of
-`LinearMap.det`. In matrix terms, a real square matrix whose symmetric part is positive
-definite has positive determinant.
+(`LinearMap.det_pos_of_forall_pos`). Neither `B` nor `T` need be symmetric. The reason is that a
+square matrix `N` over `K` with `0 < x ⬝ᵥ N *ᵥ x` for every `x ≠ 0` has positive determinant, by
+induction on its size through the Schur complement of its first entry; `T` is compared with the
+identity through the matrices of `B` and of `B x (T y)`. When `W` is infinite-dimensional,
+`det T = 1` by the convention of `LinearMap.det`.
 
 The typical use compares two identifications of a pair of spaces of the same dimension. If
-`β : W × U → ℝ` is bilinear and `e : W ≃ U` and `φ : W → U` are linear with `0 < β x (e x)` and
-`0 < β x (φ x)` for every `x ≠ 0`, then the automorphism `e⁻¹ ∘ φ` of `W` has positive determinant
-(`LinearMap.det_pos_of_forall_pos_of_forall_pos`), so `e` and `φ` carry each orientation of `W` to
+`β : W × U → K` is bilinear and `e : W ≃ U` and `φ : W → U` are linear with `0 < β x (e x)` and
+`0 < β x (φ x)` for every `x ≠ 0`, then the endomorphism `e⁻¹ ∘ φ` of `W` has positive determinant
+(`LinearMap.det_pos_of_forall_pos_of_forall_pos`). When `W` is finite-dimensional, `e⁻¹ ∘ φ` is
+therefore an automorphism, and over `ℝ` this says that `e` and `φ` carry each orientation of `W` to
 the same orientation of `U`. For instance, two isomorphisms from the kernel of an operator onto its
 cokernel, each positive for a pairing of the kernel with the cokernel, induce the same orientation
 of its determinant line.
@@ -37,60 +36,93 @@ of its determinant line.
 
 * `LinearMap.det_pos_of_forall_pos`: `0 < B x x` and `0 < B x (T x)` for `x ≠ 0` give
   `0 < det T`.
-* `LinearMap.det_pos_of_forall_pos_of_forall_pos`: two maps positive for the same pairing differ by
-  an automorphism of positive determinant.
+* `LinearMap.det_pos_of_forall_pos_of_forall_pos`: for two maps positive for the same pairing, the
+  endomorphism comparing them has positive determinant.
 -/
 
 public section
 
-open Module
+open Matrix Module
+
+/-- A square matrix over a linearly ordered field whose quadratic form is positive on nonzero
+vectors, not necessarily symmetric, has positive determinant. -/
+private theorem det_pos_of_forall_dotProduct_mulVec_pos {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] : ∀ {n : ℕ} (N : Matrix (Fin n) (Fin n) K),
+      (∀ x, x ≠ 0 → 0 < x ⬝ᵥ N *ᵥ x) → 0 < N.det
+  | 0, N, _ => by simp
+  | n + 1, N, hN => by
+    have ha : 0 < N 0 0 := by
+      simpa using hN (Pi.single 0 1) (by simp)
+    -- Clear the first column below `N 0 0`; the remaining block is the Schur complement.
+    set M : Matrix (Fin n) (Fin n) K :=
+      of fun i j ↦ N i.succ j.succ - N i.succ 0 / N 0 0 * N 0 j.succ
+    set N' : Matrix (Fin (n + 1)) (Fin (n + 1)) K :=
+      of (Fin.cons (N 0) fun i j ↦ N i.succ j - N i.succ 0 / N 0 0 * N 0 j)
+    have hdet : N.det = N'.det := by
+      refine det_eq_of_forall_row_eq_smul_add_const
+        (Fin.cons 0 fun i ↦ N i.succ 0 / N 0 0) 0 (Fin.cons_zero _ _) fun i j ↦ ?_
+      refine Fin.cases ?_ (fun i ↦ ?_) i <;> simp [N']
+    have hN' : N'.det = N 0 0 * M.det := by
+      rw [det_succ_column_zero, Fin.sum_univ_succ]
+      have h0 (i : Fin n) : N' i.succ 0 = 0 := by simp [N', ha.ne']
+      have hsub : N'.submatrix Fin.succ Fin.succ = M := by
+        ext i j
+        simp [N', M]
+      simp [h0, hsub, show N' 0 0 = N 0 0 by simp [N']]
+    have hM : 0 < M.det := by
+      refine det_pos_of_forall_dotProduct_mulVec_pos M fun y hy ↦ ?_
+      set t : K := -((fun j ↦ N 0 j.succ) ⬝ᵥ y) / N 0 0 with ht
+      have hx : (Fin.cons t y : Fin (n + 1) → K) ≠ 0 := fun h ↦
+        hy <| funext fun i ↦ by simpa using congrFun h i.succ
+      have h0 : (N *ᵥ Fin.cons t y) 0 = 0 := by
+        simp only [mulVec, dotProduct, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, ht]
+        rw [mul_div_cancel₀ _ ha.ne', neg_add_cancel]
+      have hsucc (i : Fin n) : (N *ᵥ Fin.cons t y) i.succ = (M *ᵥ y) i := by
+        have hM' : (M *ᵥ y) i = (∑ j, N i.succ j.succ * y j) -
+            N i.succ 0 / N 0 0 * ∑ j, N 0 j.succ * y j := by
+          simp only [M, mulVec, dotProduct, of_apply, sub_mul, Finset.sum_sub_distrib,
+            Finset.mul_sum, mul_assoc]
+        rw [hM']
+        simp only [mulVec, dotProduct, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, ht]
+        ring
+      have h := hN _ hx
+      simpa only [dotProduct, Fin.sum_univ_succ (n := n), Fin.cons_zero, Fin.cons_succ, h0,
+        mul_zero, zero_add, hsucc] using h
+    rw [hdet, hN']
+    exact mul_pos ha hM
 
 namespace LinearMap
 
-variable {W U : Type*} [AddCommGroup W] [Module ℝ W] [AddCommGroup U] [Module ℝ U]
+variable {K W U : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup W]
+  [Module K W] [AddCommGroup U] [Module K U]
 
 /-- **An endomorphism positive for a positive bilinear form has positive determinant.** If
 `0 < B x x` and `0 < B x (T x)` for every `x ≠ 0`, then `0 < det T`. Neither `B` nor `T` need be
 symmetric, and `W` may be infinite-dimensional, where `det T = 1` by convention. -/
-theorem det_pos_of_forall_pos (B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ) {T : W →ₗ[ℝ] W}
+theorem det_pos_of_forall_pos (B : W →ₗ[K] W →ₗ[K] K) {T : W →ₗ[K] W}
     (hB : ∀ x, x ≠ 0 → 0 < B x x) (hT : ∀ x, x ≠ 0 → 0 < B x (T x)) : 0 < T.det := by
   by_contra hneg
   -- The determinant is `1` unless `W` is finite-dimensional.
-  have : FiniteDimensional ℝ W := finite_of_det_ne_one fun h ↦ hneg (h ▸ one_pos)
-  -- The segment `T_t = (1 - t) • id + t • T` from `id` to `T`.
-  set S : ℝ → W →ₗ[ℝ] W := fun t => (1 - t) • id + t • T
-  -- Every `T_t` with `0 ≤ t ≤ 1` has nonzero determinant.
-  have hS : ∀ t ∈ Set.Icc (0 : ℝ) 1, (S t).det ≠ 0 := by
-    rintro t ⟨ht₀, ht₁⟩ hdet
-    obtain ⟨x, hSx, hx⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-      (bot_lt_ker_of_det_eq_zero hdet).ne'
-    have h0 : B x (S t x) = (1 - t) * B x x + t * B x (T x) := by
-      simp [S]
-    rw [mem_ker.1 hSx, map_zero, eq_comm] at h0
-    rcases ht₀.eq_or_lt with rfl | ht₀
-    · simp only [sub_zero, one_mul, zero_mul, add_zero] at h0
-      exact (hB x hx).ne' h0
-    · nlinarith [hB x hx, hT x hx]
-  -- In a basis, `t ↦ det T_t` is the determinant of a continuous path of matrices.
-  set b := finBasis ℝ W
-  have hcont : Continuous fun t => (S t).det := by
-    simp_rw [← det_toMatrix b]
-    refine Continuous.matrix_det ?_
-    simp only [S, map_add, map_smul, toMatrix_id]
-    fun_prop
-  -- By the intermediate value theorem, `det T_t` has the sign of `det T_0 = 1` on `[0, 1]`.
-  have hS₀ : (S 0).det = 1 := by simp [S]
-  have hS₁ : (S 1).det = T.det := by simp [S]
-  obtain ⟨t, ht, hzero⟩ := intermediate_value_Icc' zero_le_one hcont.continuousOn
-    ⟨hS₁ ▸ not_lt.1 hneg, hS₀ ▸ zero_le_one⟩
-  exact hS t ht hzero
+  have : FiniteDimensional K W := finite_of_det_ne_one fun h ↦ hneg (h ▸ one_pos)
+  set b := finBasis K W
+  have hpos (C : W →ₗ[K] W →ₗ[K] K) (hC : ∀ x, x ≠ 0 → 0 < C x x) :
+      0 < (toMatrix₂ b b C).det := by
+    refine det_pos_of_forall_dotProduct_mulVec_pos _ fun x hx ↦ ?_
+    have h := hC (b.equivFun.symm x) (b.equivFun.symm.map_ne_zero_iff.2 hx)
+    have hr : ⇑(b.repr (b.equivFun.symm x)) = x := b.equivFun.apply_symm_apply x
+    rwa [apply_eq_dotProduct_toMatrix₂_mulVec b b, hr] at h
+  have h := hpos (B.compl₂ T) (by simpa using hT)
+  rw [toMatrix₂_compl₂ b b b, Matrix.det_mul, det_toMatrix] at h
+  exact hneg (pos_of_mul_pos_right h (hpos B hB).le)
 
-/-- **Two maps positive for one pairing induce the same orientation.** For a bilinear pairing `β`
-of `W` with `U`, a linear equivalence `e : W ≃ U` and a linear map `φ : W → U` with
-`0 < β x (e x)` and `0 < β x (φ x)` for every `x ≠ 0`, the automorphism `e⁻¹ ∘ φ` of `W` has
-positive determinant. -/
-theorem det_pos_of_forall_pos_of_forall_pos (β : W →ₗ[ℝ] U →ₗ[ℝ] ℝ) (e : W ≃ₗ[ℝ] U)
-    {φ : W →ₗ[ℝ] U} (he : ∀ x, x ≠ 0 → 0 < β x (e x)) (hφ : ∀ x, x ≠ 0 → 0 < β x (φ x)) :
+/-- **Two maps positive for one pairing compare with positive determinant.** For a bilinear pairing
+`β` of `W` with `U`, a linear equivalence `e : W ≃ U` and a linear map `φ : W → U` with
+`0 < β x (e x)` and `0 < β x (φ x)` for every `x ≠ 0`, the endomorphism `e⁻¹ ∘ φ` of `W` has
+positive determinant. When `W` is finite-dimensional and `K = ℝ`, this says that `e` and `φ` carry
+each orientation of `W` to the same orientation of `U`; when `W` is infinite-dimensional, the
+determinant is `1` by convention. -/
+theorem det_pos_of_forall_pos_of_forall_pos (β : W →ₗ[K] U →ₗ[K] K) (e : W ≃ₗ[K] U)
+    {φ : W →ₗ[K] U} (he : ∀ x, x ≠ 0 → 0 < β x (e x)) (hφ : ∀ x, x ≠ 0 → 0 < β x (φ x)) :
     0 < (e.symm.toLinearMap ∘ₗ φ).det :=
   det_pos_of_forall_pos (β.compl₂ e.toLinearMap) he fun x hx => by
     simpa using hφ x hx
