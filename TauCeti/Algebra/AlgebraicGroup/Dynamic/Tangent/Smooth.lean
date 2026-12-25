@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adjoint
 
 /-!
 # Adjoint weights detect the dynamic subgroups of a smooth connected group
@@ -22,10 +23,12 @@ Levi subgroup `Z(λ)`. This file proves that
 
 Both subgroups are smooth because `G` is, their Lie algebras are the sums of the nonnegative
 weight spaces and the zero weight space, and a smooth closed subgroup of a geometrically connected
-group with the full Lie algebra is the whole group. No hypothesis on the characteristic or on the
-field is needed. In characteristic zero every affine group of finite type is smooth by Cartier's
-theorem (`TauCeti.smoothCommHopfAlgProperty_of_charZero`), so there the smoothness hypothesis is
-automatic.
+group with the full Lie algebra is the whole group. The second statement is the case of a
+cocharacter of the criterion for homomorphisms from diagonalizable groups in
+`TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adjoint`. No hypothesis on the
+characteristic or on the field is needed. In characteristic zero every affine group of finite type
+is smooth by Cartier's theorem (`TauCeti.smoothCommHopfAlgProperty_of_charZero`), so there the
+smoothness hypothesis is automatic.
 
 When `λ` is the cocharacter of a homomorphism `ψ` through a diagonalizable subgroup `D(X) → G`,
 for instance a split maximal torus, the two criteria read: `P(λ) = G` exactly when `⟨χ, ψ⟩ ≥ 0` for
@@ -81,9 +84,8 @@ theorem leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
     (l : H →ₐc[k] LaurentPolynomial k) :
     leviDefiningHopfIdeal l = ⊥ ↔ Derivation.nontrivialAdjointWeights
       ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l) = ∅ := by
-  rw [← lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff]
-  exact ⟨fun h ↦ by rw [h, HopfIdeal.lieSubalgebra_bot],
-    HopfIdeal.eq_bot_of_lieSubalgebra_eq_top hH _⟩
+  rw [leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
+    centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty hH]
 
 variable {X : Type w} [CommGroup X]
 
