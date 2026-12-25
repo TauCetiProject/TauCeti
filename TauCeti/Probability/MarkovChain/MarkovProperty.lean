@@ -50,7 +50,8 @@ This file proves it in the following forms.
   (`MeasureTheory.Measure.markovChainLaw_map_shift_iterate`); from a state `x`, the probability
   that the future path lies in a set `E` is `∫ ℙ_y(E) d(κ ^ n) x`
   (`TauCeti.Probability.markovChainLaw_dirac_preimage_shift_iterate`; the law of that future path
-  is `TauCeti.Probability.markovChainLaw_dirac_map_shift_iterate`). On an event
+  is `TauCeti.Probability.markovChainLaw_dirac_map_shift_iterate`, and the mean of a function of it
+  is `TauCeti.Probability.integral_markovChainLaw_dirac_comp_shift_iterate`). On an event
   `{(X 0, …, X n) ∈ A}` of the history, the future path has the law of the chain started from
   the law of `X n` restricted to that event
   (`MeasureTheory.Measure.markovChainLaw_restrict_map_shift_iterate`).
@@ -175,6 +176,21 @@ theorem lintegral_markovChainLaw_dirac_comp_shift_iterate (n : ℕ) {f : (ℕ �
       ∫⁻ y, ∫⁻ ω, f ω ∂markovChainLaw (Measure.dirac y) κ ∂(κ ^ n) x := by
   rw [← lintegral_map hf (measurable_shift_iterate n), markovChainLaw_dirac_map_shift_iterate,
     Measure.lintegral_bind (Kernel.aemeasurable _) hf.aemeasurable]
+  simp only [Kernel.markovChainKernel_apply]
+
+/-- **The future path from a state, for Bochner integrals.** For the chain started at `x` and a
+function `f` of paths integrable for the law `κ.markovChainKernel ∘ₘ (κ ^ n) x` of the path seen
+from time `n`, the mean of `f` of that path is the mean of `f` for the chain started at the
+time-`n` state, averaged over the `n`-step transition law from `x`. -/
+theorem integral_markovChainLaw_dirac_comp_shift_iterate {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (n : ℕ) (x : α) {f : (ℕ → α) → E}
+    (hf : Integrable f (κ.markovChainKernel ∘ₘ (κ ^ n) x)) :
+    ∫ ω, f ((shift α)^[n] ω) ∂markovChainLaw (Measure.dirac x) κ =
+      ∫ y, ∫ ω, f ω ∂markovChainLaw (Measure.dirac y) κ ∂(κ ^ n) x := by
+  rw [← integral_map (measurable_shift_iterate n).aemeasurable
+      (by rw [markovChainLaw_dirac_map_shift_iterate]; exact hf.1),
+    markovChainLaw_dirac_map_shift_iterate, ← Kernel.comp_apply,
+    Kernel.integral_comp (by rwa [Kernel.comp_apply])]
   simp only [Kernel.markovChainKernel_apply]
 
 /-- **The future path from a state.** For the chain started at `x`, the probability that the path

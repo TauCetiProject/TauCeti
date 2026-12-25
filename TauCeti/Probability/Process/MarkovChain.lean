@@ -223,6 +223,14 @@ theorem _root_.ProbabilityTheory.Kernel.measurable_markovChainLaw_dirac :
   rw [h]
   exact κ.markovChainKernel.measurable
 
+variable {κ} in
+/-- For an event `A` of path space, the probability `x ↦ ℙₓ(A)` that the chain started at `x`
+lies in `A` is measurable. -/
+theorem _root_.ProbabilityTheory.Kernel.measurable_measureReal_markovChainLaw_dirac
+    {A : Set (ℕ → α)} (hA : MeasurableSet A) :
+    Measurable fun x => (markovChainLaw (Measure.dirac x) κ).real A :=
+  (Measure.measurable_coe hA |>.comp κ.measurable_markovChainLaw_dirac).ennreal_toReal
+
 /-- **The chain starts from its initial law.** -/
 @[simp]
 theorem markovChainLaw_map_eval_zero :
