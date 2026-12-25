@@ -29,8 +29,8 @@ variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι] {A : Matr
 
 /-- Off the spectrum, the characteristic polynomial after deleting index `x` equals that
 of `A` times the diagonal entry of the spectral expansion of the resolvent at `x`. -/
-theorem eval_charpoly_submatrix_ne (hA : A.IsHermitian) (x : ι) {t : 𝕜}
-    (ht : t ∉ spectrum 𝕜 A) :
+theorem eval_charpoly_submatrix_ne_eq_mul_sum_eigenspaceProjection (hA : A.IsHermitian)
+    (x : ι) {t : 𝕜} (ht : t ∉ spectrum 𝕜 A) :
     (A.submatrix (Subtype.val : {y // y ≠ x} → ι) Subtype.val).charpoly.eval t =
       A.charpoly.eval t * ∑ μ ∈ Finset.univ.image hA.eigenvalues,
         hA.eigenspaceProjection μ x x / (t - μ) := by

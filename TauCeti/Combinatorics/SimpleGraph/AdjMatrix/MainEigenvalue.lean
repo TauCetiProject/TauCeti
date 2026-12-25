@@ -223,10 +223,9 @@ theorem sum_adjEigenspaceProjection :
 /-- **Spectral decomposition of the powers of the adjacency matrix.** `Aʰ = ∑ θʰ • P_θ`, the sum
 over the distinct eigenvalues `θ`, where `P_θ = adjEigenspaceProjection θ`. -/
 theorem adjMatrix_pow_eq_sum_adjEigenspaceProjection (h : ℕ) :
-    G.adjMatrix ℝ ^ h = ∑ θ ∈ G.adjSpectrum.toFinset, θ ^ h • G.adjEigenspaceProjection θ := by
-  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
-  simp_rw [toEuclideanLin_adjMatrix_pow_apply_eq_sum, map_sum, LinearMap.sum_apply, map_smul,
-    LinearMap.smul_apply, toEuclideanLin_adjEigenspaceProjection, ContinuousLinearMap.coe_coe]
+    G.adjMatrix ℝ ^ h = ∑ θ ∈ G.adjSpectrum.toFinset, θ ^ h • G.adjEigenspaceProjection θ :=
+  (G.isHermitian_adjMatrix ℝ).pow_eq_sum_eigenspaceProjection
+    (fun x ↦ Multiset.mem_toFinset.mpr (G.eigenvalues_mem_adjSpectrum x)) h
 
 /-! ### Main eigenvalues and main angles -/
 

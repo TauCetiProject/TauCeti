@@ -30,7 +30,7 @@ The numbers `(P_θ)_{xx}` are the squares of the angles at `x`; so the character
 The three results below are the specializations to `A` of the corresponding results for
 Hermitian matrices, `Matrix.IsHermitian.smul_one_sub_mul_sum_eigenspaceProjection`,
 `Matrix.IsHermitian.inv_smul_one_sub_eq_sum_eigenspaceProjection` and
-`Matrix.IsHermitian.eval_charpoly_submatrix_ne`.
+`Matrix.IsHermitian.eval_charpoly_submatrix_ne_eq_mul_sum_eigenspaceProjection`.
 
 ## Main results
 
@@ -82,8 +82,8 @@ theorem eval_charpoly_submatrix_compl (x : V) {t : ℝ} (ht : t ∉ G.adjSpectru
     ((G.adjMatrix ℝ).submatrix (Subtype.val : {y // y ≠ x} → V) Subtype.val).charpoly.eval t =
       (G.adjMatrix ℝ).charpoly.eval t *
         ∑ θ ∈ G.adjSpectrum.toFinset, G.adjEigenspaceProjection θ x x / (t - θ) := by
-  have h := (G.isHermitian_adjMatrix ℝ).eval_charpoly_submatrix_ne x
-    (mt G.mem_adjSpectrum_iff.mpr ht)
+  have h := (G.isHermitian_adjMatrix ℝ).eval_charpoly_submatrix_ne_eq_mul_sum_eigenspaceProjection
+    x (mt G.mem_adjSpectrum_iff.mpr ht)
   simp only [RCLike.ofReal_real_eq_id, id_eq, ← adjEigenspaceProjection_def] at h
   rwa [adjSpectrum_toFinset_eq_image_eigenvalues]
 
