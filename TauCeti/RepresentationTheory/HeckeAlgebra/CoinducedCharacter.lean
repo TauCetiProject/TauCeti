@@ -8,8 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Coinduced.Spherical
 public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import Mathlib.Algebra.Algebra.Opposite
-import Mathlib.Algebra.BigOperators.Finprod
-import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.RepresentationTheory.HeckeOperator.Coinduced
 
 /-!
 # The spherical Hecke character of a coinduced representation
@@ -32,44 +31,7 @@ open Subgroup.HeckeFunctionAlgebra
 
 variable {G A : Type*} [Group G] [CommSemiring A] {B K : Subgroup G}
   (σ : Representation A B A) (hBK : ∀ g : G, ∃ b ∈ B, ∃ k ∈ K, g = b * k)
-  (hσ : ∀ b : B, (b : G) ∈ K → σ b 1 = 1)
-
-/-- Under `G = B K`, evaluation at `1` identifies the `K`-fixed line in the coinduction
-of a character trivial on `B ∩ K` with the coefficient ring. -/
-def coindSphericalEquiv :
-    ↥(weightSpace ((σ.coind B.subtype).comp K.subtype) 1) ≃ₗ[A] A :=
-  LinearEquiv.ofBijective ((σ.coindEvalOne B.subtype).toLinearMap.domRestrict _) <| by
-    constructor
-    · intro f g he
-      change σ.coindEvalOne B.subtype f.val = σ.coindEvalOne B.subtype g.val at he
-      rw [coindEvalOne_apply, coindEvalOne_apply] at he
-      exact Subtype.ext (σ.coindV_eq_of_val_one_eq hBK
-        (mem_weightSpace_comp_subgroup_subtype_one_iff.1 f.property)
-        (mem_weightSpace_comp_subgroup_subtype_one_iff.1 g.property) he)
-    · intro a
-      have hfix (b : B) (hb : (b : G) ∈ K) : σ b a = a := by
-        simpa using (map_smul (σ b) a (1 : A)).trans (congrArg (a • ·) (hσ b hb))
-      obtain ⟨f, hf, he⟩ := σ.exists_coindV_le_stabilizer_val_one_eq hfix
-      exact ⟨⟨f, mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun _ hk ↦ hf hk⟩,
-        (σ.coindEvalOne_apply B.subtype f).trans he⟩
-
-@[simp]
-theorem coindSphericalEquiv_apply (f : ↥(weightSpace ((σ.coind B.subtype).comp K.subtype) 1)) :
-    σ.coindSphericalEquiv hBK hσ f = f.val.val 1 :=
-  σ.coindEvalOne_apply B.subtype f.val
-
-@[simp]
-theorem coindSphericalEquiv_symm_apply_one (a : A) :
-    ((σ.coindSphericalEquiv hBK hσ).symm a).val.val 1 = a :=
-  (σ.coindSphericalEquiv_apply hBK hσ _).symm.trans (LinearEquiv.apply_symm_apply _ _)
-
-/-- The spherical vector with prescribed value `a` at `1` takes the value `σ b a` at `b * k`. -/
-theorem coindSphericalEquiv_symm_apply_mul (a : A) (b : B) {k : G} (hk : k ∈ K) :
-    ((σ.coindSphericalEquiv hBK hσ).symm a).val.val (b * k) = σ b a := by
-  rw [σ.coindV_val_mul_of_le_stabilizer
-    (mem_weightSpace_comp_subgroup_subtype_one_iff.1
-      ((σ.coindSphericalEquiv hBK hσ).symm a).property) b hk,
-    coindSphericalEquiv_symm_apply_one]
+  (hσ : ∀ b : B, (b : G) ∈ K → σ b = 1)
 
 /-- The character through which the Hecke algebra at `K` acts on the `K`-fixed line
 in the representation coinduced from `σ`. -/
@@ -100,19 +62,10 @@ vector over the left cosets of `K`. -/
 theorem coindHeckeCharacter_eq_finsum (f : K.HeckeFunctionAlgebra A) :
     σ.coindHeckeCharacter hBK hσ f =
       ∑ᶠ q : G ⧸ K, f q.out * ((σ.coindSphericalEquiv hBK hσ).symm 1).val.val q.out := by
-  let v := ((σ.coindSphericalEquiv hBK hσ).symm 1).val
-  rw [coindHeckeCharacter_apply, coindSphericalEquiv_apply, coe_heckeAction_apply]
-  rw [← σ.coindEvalOne_apply B.subtype]
-  change (σ.coindEvalOne B.subtype).toLinearMap ((σ.coind B.subtype).heckeOp K f v) = _
-  have hfin : Function.HasFiniteSupport (fun q : G ⧸ K ↦
-      f q.out • (σ.coind B.subtype) q.out v) :=
-    Function.HasFiniteSupport.smul_left f.isHeckeFunction.finite_support
-      (fun q ↦ (σ.coind B.subtype) q.out v)
-  rw [heckeOp_def, map_finsum _ hfin]
-  refine finsum_congr fun q ↦ ?_
-  rw [map_smul, smul_eq_mul]
-  change f q.out * σ.coindEvalOne B.subtype (((σ.coind B.subtype) q.out) v) = _
-  rw [coindEvalOne_apply, coe_coind_apply, one_mul]
+  rw [coindHeckeCharacter_apply, coindSphericalEquiv_apply, coe_heckeAction_apply,
+    ← heckeOperator_apply_eq_heckeOp _ f.isHeckeFunction.finite_support,
+    heckeOperator_coind_apply f.isHeckeFunction.finite_support]
+  simp only [one_mul, smul_eq_mul]
 
 /-- The character at the indicator of `K g K` is the sum of the normalized spherical
 vector over any representatives for the cosets `x K` in `K g K`. -/

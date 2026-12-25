@@ -28,18 +28,9 @@ variable {X : Scheme.{u}} [HasDerivedCategory.{w} X.Modules]
 example (U : X.Opens) (E : DerivedCategory X.Modules) :
     IsZero (derivedRestrictExtendByZeroTriangle U ⊥ E).obj₁ ∧
       IsIso (derivedRestrictExtendByZeroTriangle U ⊥ E).mor₂ := by
-  let F := restrictExtendByZero (⊥ : X.Opens)
-  let K := Q.objPreimage E
-  have hK : IsZero ((F.mapHomologicalComplex (.up ℤ)).obj K) := by
-    rw [IsZero.iff_id_eq_zero]
-    apply HomologicalComplex.hom_ext
-    intro n
-    exact ((extendByZero (⊥ : X.Opens)).map_isZero
-      (isZero_restrict_bot (K.X n))).eq_of_src _ _
   have h : IsZero (derivedRestrictExtendByZeroTriangle U ⊥ E).obj₁ := by
     rw [derivedRestrictExtendByZeroTriangle_obj₁, inf_bot_eq]
-    exact (Q.map_isZero hK).of_iso (F.mapDerivedCategory.mapIso
-      (Q.objObjPreimageIso E).symm ≪≫ F.mapDerivedCategoryFactors.app K)
+    exact isZero_derivedRestrictExtendByZero_bot_obj E
   exact ⟨h, (Triangle.distinguished_iff_of_isZero₁ _ h).1
     (derivedRestrictExtendByZeroTriangle_distinguished U ⊥ E)⟩
 
