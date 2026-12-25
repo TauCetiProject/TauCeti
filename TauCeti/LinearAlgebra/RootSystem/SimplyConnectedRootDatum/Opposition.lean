@@ -91,7 +91,13 @@ theorem opposition_opposition (i : Fin t.rank) :
   apply t.simpleIndex_injective ht
   simp only [simpleIndex_opposition, TauCeti.opposition_opposition]
 
+/-- The opposition involution is its own inverse. -/
+@[simp]
+theorem opposition_symm : (t.opposition ht).symm = t.opposition ht :=
+  Function.Involutive.symm_eq_self_of_involutive _ (t.opposition_opposition ht)
+
 /-- **The opposition involution is a symmetry of the Bourbaki-numbered Cartan matrix.** -/
+@[simp]
 theorem opposition_mem_diagramSymmetry : t.opposition ht ∈ t.diagramSymmetry := by
   have := t.isReduced_simplyConnectedRootDatum ht
   have he (i j : (t.simplyConnectedBase ht).support) :

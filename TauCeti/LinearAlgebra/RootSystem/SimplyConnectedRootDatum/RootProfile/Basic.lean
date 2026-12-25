@@ -82,16 +82,14 @@ theorem adjointRootProfile_apply_of_pos {p : ℕ} (P : Fin p → Fin t.rank → 
     t.adjointRootProfile ht (fun i ↦ (a i : ℤ)) m =
       (Finset.univ.filter fun k ↦ ∑ i, P k i * a i = m).card := by
   classical
-  have h := t.weight_adjointRootProfile ht (fun n : ℤ ↦ if n = m then 1 else 0)
-    (fun i ↦ (a i : ℤ))
-  rw [hroots fun c ↦ if ∑ i, c i * (a i : ℤ) = m then 1 else 0] at h
   -- On a negative root the labels take a value at most `0`, so never the positive value `m`.
   have hneg (k : Fin p) : ¬-∑ i, P k i * (a i : ℤ) = m := by
     have : 0 ≤ ∑ i, P k i * (a i : ℤ) :=
       Finset.sum_nonneg fun i _ ↦ mul_nonneg (hP k i) (Int.natCast_nonneg (a i))
     omega
-  simp [hneg, hm.ne, Finsupp.weight_apply, Finset.sum_boole] at h
-  split_ifs at h <;> omega
+  rw [adjointRootProfile_apply, ite_eq_right hm.ne', zero_add, Finset.card_filter,
+    hroots fun c ↦ if ∑ i, c i * (a i : ℤ) = m then 1 else 0, Finset.card_filter]
+  simp [hneg]
 
 /-- The zero diagram has the whole adjoint dimension in degree zero. -/
 @[simp]
