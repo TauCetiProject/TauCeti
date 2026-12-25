@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.RobinsonSchensted
 import TauCeti.Combinatorics.Young.StandardTableau.Order
 public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
+import TauCeti.Data.List.OfFn
 
 /-!
 # Standard tableaux and lattice recording words
@@ -20,7 +21,8 @@ determines a unique standard tableau of shape `μ`.
 
 This identifies the recording words of Robinson–Schensted insertion with standard recording
 tableaux. The bijection uses the existing corner restriction and extension of standard tableaux:
-the final letter specifies the corner occupied by the largest label.
+the final letter specifies the corner occupied by the largest label. The labels of a tableau are the
+positions of the letters of its row word (`TauCeti.StandardYoungTableau.idxOfNth_rowWord`).
 
 ## References
 
@@ -54,6 +56,29 @@ theorem length_rowWord (T : StandardYoungTableau μ) : T.rowWord.length = μ.car
 theorem getElem_rowWord (T : StandardYoungTableau μ) (k : ℕ) (hk : k < T.rowWord.length) :
     T.rowWord[k] = rowIndex T.toTableau ⟨k, by simpa using hk⟩ := by
   simp [rowWord]
+
+/-- The label of the cell `(i, j)` is the position of the `j`-th letter `i` in the row word,
+counting both positions and occurrences from `0`. -/
+@[simp]
+theorem idxOfNth_rowWord (T : StandardYoungTableau μ) (c : ↥μ.cells) :
+    T.rowWord.idxOfNth c.val.1 c.val.2 = T c := by
+  have hrow : rowIndex T.toTableau (T c) = c.val.1 := by
+    rw [← toTableau_apply, rowIndex_apply]
+  have hcol : colIndex T.toTableau (T c) = c.val.2 := by
+    rw [← toTableau_apply, colIndex_apply]
+  have hlt : (T c : ℕ) < T.rowWord.length := by simp
+  have hcount : T.rowWord.countBefore c.val.1 (T c) = c.val.2 := by
+    -- The labels below `T c` in the row of `c` are those in the columns before that of `c`.
+    have hiff (x : Fin μ.card) : (x : ℕ) < T c ∧ rowIndex T.toTableau x = c.val.1 ↔
+        colIndex T.toTableau x < c.val.2 ∧ rowIndex T.toTableau x = c.val.1 :=
+      and_congr_left fun hx => by
+        rw [← Fin.lt_def, T.lt_iff_colIndex_lt (hx.trans hrow.symm), hcol]
+    rw [countBefore_eq_count_take, rowWord_def, count_take_ofFn]
+    simp only [hiff]
+    rw [card_filter_colIndex_lt_and_rowIndex_eq]
+    exact min_eq_right (YoungDiagram.mem_iff_lt_rowLen.mp c.property).le
+  have h := idxOfNth_countBefore_of_lt_length_of_beq (h := hlt) (x := c.val.1) (by simp [hrow])
+  rwa [hcount] at h
 
 /-- Standard tableaux are determined by their row words. -/
 theorem rowWord_injective : Function.Injective (rowWord (μ := μ)) := by
