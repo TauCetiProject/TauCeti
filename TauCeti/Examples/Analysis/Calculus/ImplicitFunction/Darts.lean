@@ -96,10 +96,15 @@ theorem hasDerivAt_trainingLoss (l w : ℝ) :
 theorem gradient_trainingLoss (l w : ℝ) : ∇ (fun v ↦ trainingLoss (l, v)) w = 2 * (w - l) := by
   rw [gradient_eq_deriv', (hasDerivAt_trainingLoss l w).deriv]
 
+/-- The inner iteration is a gradient step of size `ξ` on the training loss in the weight. -/
+theorem innerStep_def (ξ : ℝ) (p : ℝ × ℝ) :
+    innerStep ξ p = gradientStep (fun v ↦ trainingLoss (p.1, v)) ξ p.2 :=
+  (rfl)
+
 /-- The gradient step on the training loss is the affine map `w ↦ (1 - 2 ξ) w + 2 ξ α`. -/
 @[simp]
 theorem innerStep_apply (ξ l w : ℝ) : innerStep ξ (l, w) = (1 - 2 * ξ) * w + 2 * ξ * l := by
-  rw [innerStep, gradientStep_def, gradient_trainingLoss, smul_eq_mul]
+  rw [innerStep_def, gradientStep_def, gradient_trainingLoss, smul_eq_mul]
   ring
 
 /-- The slices of the training loss are `2`-strongly convex. -/
