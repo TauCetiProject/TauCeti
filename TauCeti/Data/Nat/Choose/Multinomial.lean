@@ -178,6 +178,16 @@ namespace Nat
 
 open Finset
 
+/-- Lowering one nonzero part `f i` by `1` lowers the sum of the parts over a finset containing
+`i` by `1`. -/
+theorem sum_sub_pi_single_one {ι : Type*} [DecidableEq ι] {s : Finset ι} {f : ι → ℕ}
+    {i : ι}
+    (his : i ∈ s) (hi : f i ≠ 0) :
+    ∑ j ∈ s, (f - Pi.single i 1 : ι → ℕ) j = ∑ j ∈ s, f j - 1 := by
+  simp only [Pi.sub_apply]
+  rw [Finset.sum_tsub_distrib _ fun j _ =>
+    Pi.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi) j, Finset.sum_pi_single', ite_eq_left his]
+
 /-- **Pascal's rule for multinomial coefficients.** Unless all parts are `0`, a multinomial
 coefficient is the sum of those obtained by lowering one nonzero part by `1`. In terms of words
 with prescribed numbers of occurrences of each letter, this sorts them by their first letter. -/
@@ -194,10 +204,8 @@ theorem multinomial_eq_sum_multinomial_sub_single {ι : Type*} [DecidableEq ι] 
     have hi' : (f - Pi.single i 1 : ι → ℕ) i = f i - 1 := by simp
     have hj' {j : ι} (hj : j ∈ s.erase i) : (f - Pi.single i 1 : ι → ℕ) j = f j := by
       simp [Finset.ne_of_mem_erase hj]
-    have hsum : ∑ j ∈ s, (f - Pi.single i 1 : ι → ℕ) j = ∑ j ∈ s, f j - 1 := by
-      simp only [Pi.sub_apply]
-      rw [Finset.sum_tsub_distrib _ fun j _ =>
-        Pi.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi0) j, Finset.sum_pi_single', ite_eq_left his]
+    have hsum : ∑ j ∈ s, (f - Pi.single i 1 : ι → ℕ) j = ∑ j ∈ s, f j - 1 :=
+      sum_sub_pi_single_one his hi0
     have hprod : ∏ j ∈ s, (f j).factorial =
         f i * ∏ j ∈ s, ((f - Pi.single i 1 : ι → ℕ) j).factorial := by
       rw [← Finset.mul_prod_erase _ _ his, ← Finset.mul_prod_erase _ _ his, ← mul_assoc, hi',

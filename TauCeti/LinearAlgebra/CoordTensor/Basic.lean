@@ -642,7 +642,8 @@ theorem restrictLE_zero_iff {t : CoordTensor F ι} : t.restrictLE 0 ↔ t.coeff 
 /-- With at least one party, the zero tensor is a restriction of every tensor. -/
 theorem zero_restrictLE [Nonempty ι] (t : CoordTensor F ι) :
     (0 : CoordTensor F ι).restrictLE t :=
-  restrictLE_iff.2 ⟨fun _ => 0, funext fun x => (x (Classical.arbitrary ι)).elim0⟩
+  restrictLE_iff.2
+    ⟨fun _ => 0, funext fun x => (Fin.cast (dim_zero _) (x (Classical.arbitrary ι))).elim0⟩
 
 /-- With at least one party, a tensor with a unit coordinate contains the unit tensor `1`. -/
 theorem one_restrictLE_of_isUnit_coeff [Nonempty ι] {t : CoordTensor F ι}

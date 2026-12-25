@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import TauCeti.LinearAlgebra.CoordTensor.Basic
 import Mathlib.Algebra.Order.Sub.Prod
@@ -170,10 +169,7 @@ theorem unaryCast_multinomial_mul_restrictLE_npowRec_sum [Nonempty ι] {p : ℕ}
     · have hσ : σ - Pi.single i 1 + Pi.single i 1 = σ :=
         tsub_add_cancel_of_le (Pi.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi))
       have hs' : ∑ j, (σ - Pi.single i 1 : Fin p → ℕ) j = s := by
-        have := congrArg (fun τ : Fin p → ℕ => ∑ j, τ j) hσ
-        simp only [Pi.add_apply, Finset.sum_add_distrib, Finset.sum_pi_single', Finset.mem_univ,
-          ite_true] at this
-        omega
+        rw [Nat.sum_sub_pi_single_one (Finset.mem_univ i) hi, hs, Nat.add_sub_cancel]
       have hstep := hg i (σ - Pi.single i 1)
       rw [hσ] at hstep
       -- Move the copies past the factor `t i`.

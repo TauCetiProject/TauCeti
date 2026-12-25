@@ -108,7 +108,7 @@ theorem coeff_mmTensor (n : ℕ) (x : ∀ p, Fin ((mmTensor F n).dim p)) :
 /-- `⟨1, 1, 1⟩` is the unit tensor `⟨1⟩`: every party has dimension `1`, with coordinate `1`. -/
 @[simp]
 theorem mmTensor_one : mmTensor F 1 = 1 :=
-  mmRect_one_one_one F
+  (mmTensor_eq_mmRect F 1).trans (mmRect_one_one_one F)
 
 end Defs
 

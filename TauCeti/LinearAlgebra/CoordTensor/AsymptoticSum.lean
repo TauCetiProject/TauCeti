@@ -33,8 +33,10 @@ copies, `f` copies of the `s`-th power of `⟨k, m, n⟩` have rank at most `⌈
 Bini's theorem gives `(k m n) ^ (ω / 3) ≤ ⌈g / f⌉`. In general, the `s`-th power of a direct sum
 contains, for each `σ` with `∑ i, σ i = s`, a multinomial number of disjoint copies of
 `⟨∏ kᵢ ^ σᵢ, ∏ mᵢ ^ σᵢ, ∏ nᵢ ^ σᵢ⟩`. The first step bounds each term of the multinomial expansion
-of `(∑ i, (kᵢ mᵢ nᵢ) ^ (ω / 3)) ^ s` by the rank of the `s`-th power, hence by the `s`-th power of
-the border rank up to a factor polynomial in `s`. The number of terms is also polynomial in `s`,
+of `(∑ i, (kᵢ mᵢ nᵢ) ^ (ω / 3)) ^ s` by twice the rank of the `s`-th power,
+as `f` copies of a tensor containing `1` have rank at least `f`,
+hence by twice the `s`-th power of the border rank up
+to a factor polynomial in `s`. The number of terms is also polynomial in `s`,
 and both factors disappear on taking `s`-th roots.
 
 ## Main results
@@ -220,32 +222,6 @@ theorem sum_rpow_matMulExponent_div_three_le_borderRank {p : ℕ} (k m n : Fin p
         gcongr
     _ = _ := by push_cast; ring
 
-/-- For `f` disjoint copies of `⟨k, m, n⟩`, the asymptotic sum inequality bounds
-`f * (k * m * n) ^ (ω / 3)` by their border rank. -/
-theorem mul_rpow_matMulExponent_div_three_le_borderRank_sum_replicate (f k m n : ℕ) :
-    f * ((k * m * n : ℕ) : ℝ) ^ (matMulExponent F / 3) ≤
-      (List.replicate f (mmRect F k m n)).sum.borderRank := by
-  simpa using sum_rpow_matMulExponent_div_three_le_borderRank F (p := f) (fun _ => k)
-    (fun _ => m) fun _ => n
-
-/-- **Schönhage's `τ`-theorem.** Over a nontrivial commutative semiring, if for some `τ > 0` the
-border rank of the direct sum of the tensors `⟨kᵢ, mᵢ, nᵢ⟩` is at most the sum of the
-`(kᵢ * mᵢ * nᵢ) ^ τ`, and one of these products is at least `2`, then `ω ≤ 3 * τ`. -/
-theorem matMulExponent_le_three_mul_of_borderRank_le {p : ℕ} {k m n : Fin p → ℕ} {τ : ℝ}
-    (hτ : 0 < τ) (hN : ∃ i, 2 ≤ k i * m i * n i)
-    (h : ((List.ofFn fun i => mmRect F (k i) (m i) (n i)).sum.borderRank : ℝ) ≤
-      ∑ i, ((k i * m i * n i : ℕ) : ℝ) ^ τ) :
-    matMulExponent F ≤ 3 * τ := by
-  by_contra! hlt
-  have hlt' : τ < matMulExponent F / 3 := by linarith
-  refine ((sum_rpow_matMulExponent_div_three_le_borderRank F k m n).trans h).not_gt ?_
-  obtain ⟨i₀, hi₀⟩ := hN
-  refine Finset.sum_lt_sum (fun i _ => ?_) ⟨i₀, Finset.mem_univ _, ?_⟩
-  · rcases Nat.eq_zero_or_pos (k i * m i * n i) with h0 | h0
-    · rw [h0, Nat.cast_zero, Real.zero_rpow hτ.ne', Real.zero_rpow (hτ.trans hlt').ne']
-    · exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast h0) hlt'.le
-  · exact Real.rpow_lt_rpow_of_exponent_lt (by exact_mod_cast hi₀) hlt'
-
 /-- The asymptotic sum inequality for two matrix multiplication tensors. -/
 theorem rpow_matMulExponent_div_three_add_rpow_le_borderRank_mmRect_add_mmRect
     (a b c a' b' c' : ℕ) :
@@ -259,6 +235,29 @@ theorem rpow_matMulExponent_div_three_add_rpow_le_borderRank_mmRect_add_mmRect
     ((antisymmRel_restrictLE_add_comm _ _).trans (antisymmRel_restrictLE_zero_add _)).1
 
 end Nontrivial
+
+/-- **Schönhage's `τ`-theorem.** Over a commutative semiring, if for some `τ > 0` the
+border rank of the direct sum of the tensors `⟨kᵢ, mᵢ, nᵢ⟩` is at most the sum of the
+`(kᵢ * mᵢ * nᵢ) ^ τ`, and one of these products is at least `2`, then `ω ≤ 3 * τ`. -/
+theorem matMulExponent_le_three_mul_of_borderRank_le (F : Type*) [CommSemiring F]
+    {p : ℕ} {k m n : Fin p → ℕ} {τ : ℝ}
+    (hτ : 0 < τ) (hN : ∃ i, 2 ≤ k i * m i * n i)
+    (h : ((List.ofFn fun i => mmRect F (k i) (m i) (n i)).sum.borderRank : ℝ) ≤
+      ∑ i, ((k i * m i * n i : ℕ) : ℝ) ^ τ) :
+    matMulExponent F ≤ 3 * τ := by
+  rcases subsingleton_or_nontrivial F with _ | _
+  · -- Over a trivial semiring `ω = 0`.
+    rw [matMulExponent_of_subsingleton]
+    linarith
+  by_contra! hlt
+  have hlt' : τ < matMulExponent F / 3 := by linarith
+  refine ((sum_rpow_matMulExponent_div_three_le_borderRank F k m n).trans h).not_gt ?_
+  obtain ⟨i₀, hi₀⟩ := hN
+  refine Finset.sum_lt_sum (fun i _ => ?_) ⟨i₀, Finset.mem_univ _, ?_⟩
+  · rcases Nat.eq_zero_or_pos (k i * m i * n i) with h0 | h0
+    · rw [h0, Nat.cast_zero, Real.zero_rpow hτ.ne', Real.zero_rpow (hτ.trans hlt').ne']
+    · exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast h0) hlt'.le
+  · exact Real.rpow_lt_rpow_of_exponent_lt (by exact_mod_cast hi₀) hlt'
 
 /-! ### The bound from Schönhage's example -/
 
