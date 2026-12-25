@@ -64,22 +64,22 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   `TauCeti.ModularForm.discriminant_qExpansion_coeff_three`: `τ(2) = -24` and `τ(3) = 252`.
 * `TauCeti.ModularForm.orderTop_laurentQExpansion_discriminant`,
   `TauCeti.ModularForm.laurentQExpansion_discriminant_coeff_self`,
-  `TauCeti.ModularForm.leadingCoeff_laurentQExpansion_discriminant`: at every integral period,
-  the Laurent expansion of `Δ` has the expected order, and at positive periods its leading
-  coefficient is one.
+  `TauCeti.ModularForm.leadingCoeff_laurentQExpansion_discriminant`: at every natural period `w`,
+  the Laurent expansion of `Δ` has order `w`. At positive natural period `N`, its coefficient at
+  `N` is one and equals the leading coefficient.
 * `TauCeti.ModularForm.exists_discriminant_qExpansion_coeff_eq_intCast`: every `q`-coefficient
   of `Δ` is an integer.
-* `TauCeti.ModularForm.qExpansion_natCast_discriminant`: at period `N`, the expansion of `Δ` is
-  its expansion at period `1` in the variable `qᴺ`, so it is `qᴺ + ⋯` with integer coefficients.
+* `TauCeti.ModularForm.qExpansion_natCast_discriminant`: at positive natural period `N`, the expansion
+  of `Δ` is its expansion at period `1` in the variable `qᴺ`, so it is `qᴺ + ⋯` with integer coefficients.
 * `TauCeti.ModularForm.qExpansion_natCast_discriminant_order`,
-  `TauCeti.ModularForm.orderTop_laurentQExpansion_discriminant_pow`: at period `N`, `Δ` has
-  order `N` and `Δᵐ` has order `m N`.
-* `TauCeti.ModularForm.laurentQExpansion_discriminant_zpow_mem_range`: at every positive integer
+  `TauCeti.ModularForm.orderTop_laurentQExpansion_discriminant_pow`: at positive natural period `N`,
+  `Δ` has order `N` and its power `Δᵐ` has order `m N`.
+* `TauCeti.ModularForm.laurentQExpansion_discriminant_zpow_mem_range`: at every positive natural
   period `N`, the Laurent expansion of every integer power of `Δ` has integer coefficients, so it
   has coefficients in every subring of `ℂ`
   (`TauCeti.ModularForm.laurentQExpansion_discriminant_zpow_mem_coeffSubring`).
 * `TauCeti.ModularForm.mapRingHom_laurentQExpansion_discriminant_zpow`: every complex ring
-  endomorphism fixes the Laurent expansion of every integer power of `Δ` at every positive integer
+  endomorphism fixes the Laurent expansion of every integer power of `Δ` at every positive natural
   period `N`.
 * `TauCeti.ModularForm.mem_range_map_of_qExpansion_discriminant_mul_mem`: if `Δ Q` is the image
   of a power series over a ring `R` under `R →+* ℂ`, then so is the power series `Q`.

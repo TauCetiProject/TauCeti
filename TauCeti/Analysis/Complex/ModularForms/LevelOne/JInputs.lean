@@ -337,8 +337,9 @@ expansion of `Δ` is `X` times the cube of the expansion of `E₄`. -/
 theorem qExpansion_qParam_mul_j_mul_qExpansion_discriminant :
     qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * j τ) * qExpansion 1 discriminant =
       PowerSeries.X * qExpansion 1 E₄ ^ 3 := by
-  have hΔ := ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-    one_mem_strictPeriods_SL
+  have hΔ : AnalyticAt ℂ (cuspFunction 1 CuspForm.discriminant) 0 := by
+    simpa only [CuspForm.coe_discriminant, Nat.cast_one] using
+      TauCeti.ModularForm.analyticAt_cuspFunction_natCast_discriminant 1
   have hE := ModularFormClass.analyticAt_cuspFunction_zero (E₄.pow 3) one_pos
     one_mem_strictPeriods_SL
   have hq := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1

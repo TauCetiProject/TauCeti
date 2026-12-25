@@ -302,8 +302,8 @@ private theorem exists_mapRingHom_laurentQExpansion_eta_zpow (σ : ℂ →+* ℂ
   set Δ : ℍ → ℂ := ⇑CuspForm.discriminant
   set d : ℕ+ := ⟨12 * N, Nat.mul_pos (by norm_num) (NeZero.pos N)⟩
   have hΔan : AnalyticAt ℂ (cuspFunction 1 Δ) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero (f := CuspForm.discriminant) one_pos
-      one_mem_strictPeriods_SL
+    by simpa only [Δ, CuspForm.coe_discriminant, Nat.cast_one] using
+      TauCeti.ModularForm.analyticAt_cuspFunction_natCast_discriminant 1
   have hΔper : Function.Periodic ((Δ ^ k) ∘ ofComplex) 1 :=
     TauCeti.ModularForm.periodic_discriminant_comp_ofComplex.comp (· ^ k)
   have hpow : (fun τ : ℍ ↦ η τ ^ (2 * k)) ^ 12 = Δ ^ k := by
