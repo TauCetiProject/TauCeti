@@ -58,6 +58,15 @@ image of `s` under `z ↦ φ'_q(z + (R, 0))`
 (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq`), so it is
 at most the energy of `u` over `S`
 (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le`).
+For a solution `u` on `S` with values in `B`, these facts together say that `u ∘ φ'_q` is, beyond
+the height `max T₀ 0`, a Floer half-cylinder with periodic loops in `B` and at most the energy of
+`u` (`TauCeti.SymplecticForm.floer_comp_positiveEndChart`).
+If structures `J(z, x)` read in `φ'_q` beyond `T₀` are `J_e(t, x)`, then the Floer equation is the
+one for `J_e(t, u ∘ φ'_q)`
+(`TauCeti.SymplecticForm.floer_comp_positiveEndChart_of_forall_positiveEndChart_eq`), and `J_e`
+is as smooth as `J`, and tamed by `ω` on `ℝ × B` if `J` is on `S × B`
+(`TauCeti.Floer.contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq`,
+`TauCeti.SymplecticForm.tames_of_forall_positiveEndChart_eq`).
 If the almost complex structure is cylindrical on the end, `J(φ_q(±s, t)) = J_q(t, u(φ_q(±s, t)))`,
 then in the positive end chart it is `J'_q(t, x) = J_q(±t, x)`
 (`TauCeti.Floer.eq_comp_positiveEndChart`,
@@ -205,16 +214,16 @@ theorem orbitConleyZehnderIndex_positiveEndHamiltonian {q : Puncture}
 /-! ### The ends of a Floer pair of pants as Floer half-cylinders -/
 
 /-- **The ends of a Floer pair of pants are exactly Floer half-cylinders.** Let `K` be equal to
-`H_q(t) dt` beyond `T₀` on each end `q`, and let `u` be differentiable at the image `φ'_q(ζ)` of a
+`H_q(t) dt` beyond `T₀` on the end `q`, and let `u` be differentiable at the image `φ'_q(ζ)` of a
 point `ζ` with `s ≥ T₀` of the positive end chart. Then the map `u ∘ φ'_q` solves the Floer
 equation `∂_s v + J (∂_t v - X_{H'_q}(v)) = 0` of a half-cylinder at `ζ`, for the end Hamiltonian
 `H'_q` of the positive end, exactly when `u` solves the Floer equation `(du - X_K)^{0,1} = 0` for
 the almost complex structure `J` at `φ'_q(ζ)`. -/
 theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
-    {J : AlmostComplexStructure V} {q : Puncture} {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
+    {J : AlmostComplexStructure V} {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1)
     (hu : DifferentiableAt ℝ u (positiveEndChart q ζ)) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
@@ -226,20 +235,20 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff
   -- This is the manifold statement for the constant form.
   rw [← toLinearMap_perturbedMFDeriv_constSmooth, ← toLinearMap_perturbedMFDeriv_constSmooth]
   exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_iff
-    (ω := ω.constSmooth) (hKH q) (hH q) (fun t ↦ (hHd q t).mdifferentiable) hζ
+    (ω := ω.constSmooth) hKH hH (fun t ↦ (hHd t).mdifferentiable) hζ
     hu.mdifferentiableAt
 
 /-- **The ends of a Floer pair of pants solve the Floer equation of a half-cylinder.** Let `K` be
-equal to `H_q(t) dt` beyond `T₀` on each end `q`, and let `u` solve the Floer equation
+equal to `H_q(t) dt` beyond `T₀` on the end `q`, and let `u` solve the Floer equation
 `(du - X_K)^{0,1} = 0` for the almost complex structure `J` at the image `φ'_q(ζ)` of a point `ζ`
 with `s ≥ T₀` of the positive end chart. Then the map `u ∘ φ'_q` solves the Floer equation
 `∂_s v + J (∂_t v - X_{H'_q}(v)) = 0` of a half-cylinder at `ζ`, for the end Hamiltonian `H'_q` of
 the positive end. -/
 theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
-    {J : AlmostComplexStructure V} {q : Puncture} {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
+    {J : AlmostComplexStructure V} {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1)
     (hu : DifferentiableAt ℝ u (positiveEndChart q ζ))
     (hfloer : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
@@ -286,7 +295,7 @@ theorem isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq
   -- The half-cylinder equation of the end is the Floer equation of the pair of pants.
   have hpants := (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff (ω := ω)
     (K := pairOfPantsPerturbation H) (T₀ := 2)
-    (fun _ _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hH hHd
+    (fun _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) (hH q) (hHd q)
     (by linarith) (by rwa [hz'])).1 hcyl
   obtain ⟨hKs, hKt⟩ := hK z hz hzT.le
   rw [comp_apply, hz', ← hJeq ζ hzT.le, hz'] at hpants
@@ -346,7 +355,8 @@ theorem floerOperator_comp_positiveEndChart_eq_zero
           ℝ × ℝ →ₗ[ℝ] V)) :
     ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ = 0 := by
-  have h := isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd hζ hu hfloer
+  have h := isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart (hKH q) (hH q) (hHd q) hζ hu
+    hfloer
   rw [hJq] at h
   exact (ω.floerOperator_eq_zero_iff (fun p y ↦ Jq p.2 y) _ _ _ ζ).2 h
 
@@ -377,7 +387,7 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_cylindrical
   have hmem : positiveEndChart q ζ ∈ thricePuncturedSphereReal :=
     positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hζ)
   rw [← eq_comp_positiveEndChart hJ ((le_max_left _ _).trans hζ.le)]
-  exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd
+  exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart (hKH q) (hH q) (hHd q)
     ((le_max_left _ _).trans hζ.le)
     ((hu _ hmem).differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hmem))
     (hfloer _ hmem)
@@ -517,10 +527,10 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le
 `u ∘ φ'_q` for the end Hamiltonian `H'_q` over the half-cylinder `(a, ∞) × [0, 1]`, for
 `a ≥ max T₀ 0`, is at most the energy of `u` over `S`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
-    (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (q : Puncture) {a : ℝ} (ha₀ : 0 ≤ a)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
+    (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) {a : ℝ} (ha₀ : 0 ≤ a)
     (haT : T₀ ≤ a) :
     ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) ≤
@@ -530,7 +540,114 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le
   -- This is the manifold statement for the constant form.
   simpa only [floerEnergyDensity_constSmooth] using
     SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le (ω := ω.constSmooth)
-      q (hKH q) (hH q) (fun t ↦ (hHd q t).mdifferentiable) hu.mdifferentiableOn ha₀ haT
+      q hKH hH (fun t ↦ (hHd t).mdifferentiable) hu.mdifferentiableOn ha₀ haT
+
+/-- **An end of a Floer pair of pants, read in the positive end chart.** Let `K` be equal to
+`H_q(t) dt` beyond `T₀` on the end `q`, and let `u` be `Cⁿ` on `S` for some `n ≠ 0`, with image in
+`B`, solving the Floer equation `(du - X_K)^{0,1} = 0` for the almost complex structures `J(z)` on
+`S`. Then on the half-cylinder `s > max T₀ 0` of the positive end chart `φ'_q`, `u ∘ φ'_q` is `Cⁿ`,
+has `1`-periodic loops with image in `B`, solves the Floer equation for the end Hamiltonian `H'_q`
+and the structures `J ∘ φ'_q`, and its energy is at most that of `u` over `S`. -/
+theorem floer_comp_positiveEndChart
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
+    {n : WithTop ℕ∞} (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (hn : n ≠ 0) {B : Set V}
+    (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B) {J : ℝ × ℝ → AlmostComplexStructure V}
+    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) :
+    ContDiffOn ℝ n (u ∘ positiveEndChart q) (Ioi (max T₀ 0) ×ˢ univ) ∧
+      (∀ s, max T₀ 0 < s → Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1) ∧
+      (∀ s, max T₀ 0 < s → ∀ t, (u ∘ positiveEndChart q) (s, t) ∈ B) ∧
+      (∀ z ∈ Ioi (max T₀ 0) ×ˢ Icc 0 1,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) ((J ∘ positiveEndChart q) z)
+          (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+            (u ∘ positiveEndChart q) z : ℝ × ℝ →ₗ[ℝ] V)) ∧
+      ∫⁻ z in Ioi (max T₀ 0) ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+          (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) ≤
+        ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) := by
+  have hmem (z : ℝ × ℝ) (hz : max T₀ 0 < z.1) : positiveEndChart q z ∈ thricePuncturedSphereReal :=
+    positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hz)
+  have hud := hu.differentiableOn hn
+  refine ⟨hu.comp (contDiff_positiveEndChart q n).contDiffOn fun z hz ↦ hmem z hz.1,
+    fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one],
+    fun s hs t ↦ huB _ (hmem (s, t) hs), fun z hz ↦ ?_,
+    setLIntegral_floerEnergyDensity_comp_positiveEndChart_le hKH hH hHd hud (le_max_right _ _)
+      (le_max_left _ _)⟩
+  exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd
+    ((le_max_left _ _).trans hz.1.le)
+    ((hud _ (hmem z hz.1)).differentiableAt
+      (isOpen_thricePuncturedSphereReal.mem_nhds (hmem z hz.1)))
+    (hfloer _ (hmem z hz.1))
+
+/-- **An end of a Floer pair of pants for end structures, read in the positive end chart.** In the
+setting of `TauCeti.SymplecticForm.floer_comp_positiveEndChart`, let the almost complex structures
+`J(z, x)` depend on the target point, and suppose that beyond `T₀` their readings in the positive
+end chart `φ'_q` are `J_e(t, x)`. Then on the half-cylinder `s > max T₀ 0`, `u ∘ φ'_q` is `Cⁿ`, has
+`1`-periodic loops with image in `B`, solves the Floer equation for the end Hamiltonian `H'_q` and
+the structures `J_e(t, u ∘ φ'_q)`, and its energy is at most that of `u` over `S`. -/
+theorem floer_comp_positiveEndChart_of_forall_positiveEndChart_eq
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
+    {n : WithTop ℕ∞} (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (hn : n ≠ 0) {B : Set V}
+    (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V))
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    ContDiffOn ℝ n (u ∘ positiveEndChart q) (Ioi (max T₀ 0) ×ˢ univ) ∧
+      (∀ s, max T₀ 0 < s → Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1) ∧
+      (∀ s, max T₀ 0 < s → ∀ t, (u ∘ positiveEndChart q) (s, t) ∈ B) ∧
+      (∀ z ∈ Ioi (max T₀ 0) ×ˢ Icc 0 1,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Je z.2 ((u ∘ positiveEndChart q) z))
+          (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+            (u ∘ positiveEndChart q) z : ℝ × ℝ →ₗ[ℝ] V)) ∧
+      ∫⁻ z in Ioi (max T₀ 0) ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+          (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) ≤
+        ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) := by
+  obtain ⟨hv, hvper, hvB, hvfl, hvE⟩ :=
+    floer_comp_positiveEndChart (J := fun z ↦ J z (u z)) hKH hH hHd hu hn huB hfloer
+  refine ⟨hv, hvper, hvB, fun z hz ↦ ?_, hvE⟩
+  rw [← hJeq z ((le_max_left _ _).trans hz.1.le)]
+  exact hvfl z hz
+
+/-- **End structures read off smooth structures are as smooth.** If the almost complex structures
+`J(z, x)` are `Cⁿ` jointly in `(z, x)` on `S × V`, and beyond `T₀` their readings in the positive
+end chart `φ'_q` are `J_e(t, x)`, then `J_e` is `Cⁿ` jointly in `(t, x)`. This is
+`TauCeti.Floer.contDiff_uncurry_of_forall_positiveEndChart_eq` for almost complex structures. -/
+theorem _root_.TauCeti.Floer.contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {q : Puncture} {n : WithTop ℕ∞}
+    (hJ : ContDiffOn ℝ n (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    ContDiff ℝ n (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) :=
+  contDiff_uncurry_of_forall_positiveEndChart_eq
+    (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+    (Je := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) hJ
+    fun ζ hζ ↦ congrArg (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap) (hJeq ζ hζ)
+
+omit [FiniteDimensional ℝ V] in
+/-- **End structures read off tame structures are tame.** If the almost complex structures `J(z, x)`
+are tamed by `ω` for `z ∈ S` and `x ∈ B`, and beyond `T₀` their readings in the positive end chart
+`φ'_q` are `J_e(t, x)`, then `J_e(t, x)` is tamed by `ω` for every `t` and every `x ∈ B`. -/
+theorem tames_of_forall_positiveEndChart_eq {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V} {B : Set V} {q : Puncture}
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    ∀ t, ∀ x ∈ B, ω.Tames (Je t x) := fun t x hx ↦ by
+  have h := hJt _ (positiveEndChart_mem_thricePuncturedSphereReal (q := q) (z := (max T₀ 1, t))
+    (zero_lt_one.trans_le (le_max_right _ _))) x hx
+  rwa [hJeq (max T₀ 1, t) (le_max_left _ _)] at h
 
 /-- **A cylindrical end of a finite-energy Floer pair of pants is a finite-energy Floer
 half-cylinder.** Let `K` be equal to `H_q(t) dt` beyond `T₀` on each end `q`, and let `u` be `Cⁿ`
@@ -582,20 +699,17 @@ theorem floer_comp_positiveEndChart_of_cylindrical
           (u ∘ positiveEndChart q) z : ℝ × ℝ →ₗ[ℝ] V)) ∧
       ∫⁻ z in Ioi (max T₀ 0) ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) ≠ ⊤ := by
-  have hmem (z : ℝ × ℝ) (hz : max T₀ 0 < z.1) : positiveEndChart q z ∈ thricePuncturedSphereReal :=
-    positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hz)
+  obtain ⟨hv, hvper, hvB, -, hvE⟩ :=
+    floer_comp_positiveEndChart (hKH q) (hH q) (hHd q) hu hn huB hfloer
   -- In the positive end chart the structure is `J'(t, x) = J_q(±t, x)`.
   set g : ℝ × V → ℝ × V := fun p ↦ (q.endSign * p.1, p.2)
   have hg : ContDiff ℝ m g := (contDiff_const.mul contDiff_fst).prodMk contDiff_snd
   exact ⟨hW.preimage hg.continuous, hJq.comp hg.contDiffOn (mapsTo_preimage g W),
-    periodic_comp_endSign_mul hJqper, fun p hp ↦ hBW ⟨mem_univ _, hp.2⟩, fun t ↦ hJqt _,
-    hu.comp (contDiff_positiveEndChart q n).contDiffOn fun z hz ↦ hmem z hz.1,
-    fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one],
-    fun s hs t ↦ huB _ (hmem (s, t) hs),
+    periodic_comp_endSign_mul hJqper, fun p hp ↦ hBW ⟨mem_univ _, hp.2⟩, fun t ↦ hJqt _, hv,
+    hvper, hvB,
     fun z hz ↦ isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_cylindrical hKH hH hHd
       (hu.differentiableOn hn) hfloer hJ hz.1,
-    ne_top_of_le_ne_top hE (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le hKH hH hHd
-      (hu.differentiableOn hn) q (le_max_right _ _) (le_max_left _ _))⟩
+    ne_top_of_le_ne_top hE hvE⟩
 
 /-! ### Asymptotic orbits at the ends -/
 
@@ -605,48 +719,6 @@ variable {u : ℝ × ℝ → V} {J : ℝ × ℝ → AlmostComplexStructure V} {B
 private theorem mapsTo_positiveEndChart (q : Puncture) :
     MapsTo (positiveEndChart q) (Ioi (max T₀ 0) ×ˢ univ) thricePuncturedSphereReal :=
   fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hz.1)
-
-/-- The hypotheses on `u` over `S` give the hypotheses of a finite-energy Floer half-cylinder for
-`u ∘ φ'_q` over `(max T₀ 0, ∞) × [0, 1]`. -/
-private theorem floer_comp_positiveEndChart
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
-    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B)
-    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v))
-    (hJM : ∀ z ∈ thricePuncturedSphereReal, ∀ v, ‖J z v‖ ≤ M * ‖v‖)
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V))
-    (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤) (q : Puncture) :
-    (∀ s, max T₀ 0 < s → ∀ t, (u ∘ positiveEndChart q) (s, t) ∈ B) ∧
-      (∀ z ∈ Ioi (max T₀ 0) ×ˢ Icc 0 1, ∀ v,
-        c * ‖v‖ ^ 2 ≤ ω v ((J ∘ positiveEndChart q) z v)) ∧
-      (∀ z ∈ Ioi (max T₀ 0) ×ˢ Icc 0 1, ∀ v, ‖(J ∘ positiveEndChart q) z v‖ ≤ M * ‖v‖) ∧
-      (∀ z ∈ Ioi (max T₀ 0) ×ˢ Icc 0 1,
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) ((J ∘ positiveEndChart q) z)
-          (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-            (u ∘ positiveEndChart q) z : ℝ × ℝ →ₗ[ℝ] V)) ∧
-      ∫⁻ z in Ioi (max T₀ 0) ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) ≠ ⊤ := by
-  have hHd : ∀ q t, Differentiable ℝ (H q t) := fun q t ↦
-    ((hHs q).differentiable one_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
-  have hud := hu.differentiableOn one_ne_zero
-  have hmem (z : ℝ × ℝ) (hz : z ∈ Ioi (max T₀ 0) ×ˢ Icc 0 1) :
-      positiveEndChart q z ∈ thricePuncturedSphereReal :=
-    mapsTo_positiveEndChart q ⟨hz.1, mem_univ _⟩
-  refine ⟨fun s hs t ↦ huB _ (mapsTo_positiveEndChart q ⟨hs, mem_univ _⟩),
-    fun z hz v ↦ hJc _ (hmem z hz) v, fun z hz v ↦ hJM _ (hmem z hz) v, fun z hz ↦ ?_,
-    ne_top_of_le_ne_top hE (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le hKH hH hHd
-      hud q (le_max_right _ _) (le_max_left _ _))⟩
-  exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd
-    ((le_max_left _ _).trans hz.1.le)
-    ((hud _ (hmem z hz)).differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds (hmem z hz)))
-    (hfloer _ (hmem z hz))
 
 /-- **A finite-energy Floer pair of pants breaks off an orbit at each end.** Let `K` be equal to
 `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic `C¹` Hamiltonians `H_q`, and let `u` be
@@ -673,14 +745,17 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_endChart_of_floer
     ∃ y : ℝ → V, Periodic y 1 ∧ (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H q t) (y t)) t) ∧
       ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
         TendstoUniformly (fun n t ↦ u (endChart q (q.endSign * σ n, t))) y atTop := by
-  obtain ⟨huB', hJc', hJM', hfloer', hE'⟩ :=
-    floer_comp_positiveEndChart hKH hH hHs hu huB hJc hJM hfloer hE q
+  have hHd (q : Puncture) (t : ℝ) : Differentiable ℝ (H q t) :=
+    ((hHs q).differentiable one_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
+  obtain ⟨hv, hvper, hvB, hfloer', hE'⟩ :=
+    floer_comp_positiveEndChart (hKH q) (hH q) (hHd q) hu one_ne_zero huB hfloer
+  have hmem (z : ℝ × ℝ) (hz : z ∈ Ioi (max T₀ 0) ×ˢ Icc 0 1) :=
+    mapsTo_positiveEndChart q ⟨hz.1, mem_univ _⟩
   -- In the positive end chart, the end is a finite-energy Floer half-cylinder.
   obtain ⟨x, hxper, hx, φ, -, hφ, hux⟩ := exists_periodic_hasDerivAt_tendstoUniformly_of_floer
-    (contDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q))
-    (hu.comp (contDiff_positiveEndChart q 1).contDiffOn (mapsTo_positiveEndChart q))
-    (fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one]) hB huB' hc hJc' hJM' hfloer'
-    hE'
+    (contDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q)) hv
+    hvper hB hvB hc (fun z hz v ↦ hJc _ (hmem z hz) v) (fun z hz v ↦ hJM _ (hmem z hz) v) hfloer'
+    (ne_top_of_le_ne_top hE hE')
   refine ⟨fun t ↦ x (q.endSign * t), periodic_comp_endSign_mul hxper,
     hasDerivAt_comp_endSign_mul hx, φ, hφ, ?_⟩
   rw [funext fun n ↦ comp_endChart_eq_comp_positiveEndChart u q (φ n)]
@@ -712,16 +787,20 @@ theorem exists_periodic_hasDerivAt_tendsto_hamiltonianAction_endChart_of_floer
         TendstoUniformly (fun n t ↦ u (endChart q (q.endSign * σ n, t))) y atTop) ∧
       Tendsto (fun s ↦ ω.hamiltonianAction (H q) (fun t ↦ u (endChart q (q.endSign * s, t))))
         atTop (𝓝 (ω.hamiltonianAction (H q) y)) := by
-  obtain ⟨huB', hJc', hJM', hfloer', hE'⟩ :=
-    floer_comp_positiveEndChart hKH hH hHs (hu.of_le one_le_two) huB hJc hJM hfloer hE q
+  have hHd (q : Puncture) (t : ℝ) : Differentiable ℝ (H q t) :=
+    ((hHs q).differentiable one_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
+  obtain ⟨hv, -, hvB, hfloer', hE'⟩ :=
+    floer_comp_positiveEndChart (hKH q) (hH q) (hHd q) hu two_ne_zero huB hfloer
+  have hmem (z : ℝ × ℝ) (hz : z ∈ Ioi (max T₀ 0) ×ˢ Icc 0 1) :=
+    mapsTo_positiveEndChart q ⟨hz.1, mem_univ _⟩
   have hper (s : ℝ) : Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1 := fun t ↦ by
     simp only [comp_apply, positiveEndChart_add_one]
   -- In the positive end chart, the end is a finite-energy Floer half-cylinder.
   obtain ⟨x, hxper, hx, ⟨φ, -, hφ, hux⟩, hA⟩ :=
     exists_periodic_hasDerivAt_tendsto_hamiltonianAction_of_floer
       (contDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q))
-      (hu.comp (contDiff_positiveEndChart q 2).contDiffOn (mapsTo_positiveEndChart q))
-      (fun s _ ↦ hper s) hB huB' hc hJc' hJM' hfloer' hE'
+      hv (fun s _ ↦ hper s) hB hvB hc (fun z hz v ↦ hJc _ (hmem z hz) v)
+      (fun z hz v ↦ hJM _ (hmem z hz) v) hfloer' (ne_top_of_le_ne_top hE hE')
   refine ⟨fun t ↦ x (q.endSign * t), periodic_comp_endSign_mul hxper,
     hasDerivAt_comp_endSign_mul hx, ⟨φ, hφ, ?_⟩, ?_⟩
   · rw [funext fun n ↦ comp_endChart_eq_comp_positiveEndChart u q (φ n)]

@@ -201,13 +201,13 @@ theorem exists_pos_eventually_norm_sub_le_exp_endChart_of_floer
     (hu.comp (contDiff_positiveEndChart q 2).contDiffOn fun z hz ↦ hmem z hz.1)
     (fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one]) hc
     (fun z hz v ↦ hJc z (hab z hz.1) v) (fun z hz v ↦ hJM z (hab z hz.1) v)
-    (fun z hz ↦ isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd
+    (fun z hz ↦ isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart (hKH q) (hH q) (hHd q)
       (haT.trans hz.1.le)
       (((hu.differentiableOn two_ne_zero) _ (hmem z hz.1)).differentiableAt
         (isOpen_thricePuncturedSphereReal.mem_nhds (hmem z hz.1)))
       (hfloer _ (hmem z hz.1)))
-    (ne_top_of_le_ne_top hE (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le hKH hH hHd
-      (hu.differentiableOn two_ne_zero) q ha₀ haT))
+    (ne_top_of_le_ne_top hE (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le (hKH q) (hH q)
+      (hHd q) (hu.differentiableOn two_ne_zero) ha₀ haT))
     (fun z hz ↦ hC z (hab z hz.1))
     (periodic_comp_endSign_mul hyper) (hasDerivAt_comp_endSign_mul_positiveEndHamiltonian hy)
     (fun v hv ↦ eq_zero_of_dysonSeriesLeft_positiveEndHamiltonian_apply_eq_self hL (hHs q) (hH q)

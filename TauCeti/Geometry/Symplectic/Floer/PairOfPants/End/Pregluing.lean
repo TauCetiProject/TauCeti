@@ -672,7 +672,7 @@ theorem isComplexLinearMap_perturbedFDeriv_preglueEnd_self (ω : SymplecticForm 
       z hz).differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
   have hpants := (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff
     (K := pairOfPantsPerturbation H) (T₀ := 2)
-    (fun _ _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hH hHd
+    (fun _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) (hH q) (hHd q)
     (by linarith) hw).1 hcyl
   obtain ⟨hKs, hKt⟩ := hK z hz hR₁
   rw [comp_apply, hz', ← hJeq ζ hR₁, hz'] at hpants

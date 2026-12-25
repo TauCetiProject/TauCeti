@@ -47,6 +47,12 @@ are then also uniformly tame on the end
 a derivative bound nor taming constants have to be assumed for the convergence
 (`exists_periodic_hasDerivAt_tendstoUniformly_endChart_atTop_of_floer_of_cylindrical`).
 
+**Structures depending on the target point.** For structures `J(z, x)` whose reading in the
+positive end chart of one end `r` is, far out, a family `J_r(t, x)` of the same kind, the loops of
+`u` read in that chart converge uniformly to an orbit of the end Hamiltonian `H'_r`, their actions
+converge to its action, and the derivative of `u ∘ φ'_r` is bounded far out
+(`TauCeti.SymplecticForm.exists_tendstoUniformly_comp_positiveEndChart_and_norm_fderiv_le`).
+
 **The energy identity.** Consequently the orbits in the energy identity
 
 `E(u) = A_{H_0}(y_0) + A_{H_1}(y_1) - A_{H_∞}(y_∞) - ∫_S R_K(u)`
@@ -147,14 +153,15 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_endChart_atTop_of_floer
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) ((J ∘ positiveEndChart q) z)
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H' w.2) (u ∘ positiveEndChart q) z :
           ℝ × ℝ →ₗ[ℝ] V) :=
-    isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd (haT.trans hz.1.le)
+    isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart (hKH q) (hH q) (hHd q)
+      (haT.trans hz.1.le)
       (((hu.differentiableOn one_ne_zero) _ (hmem z hz.1)).differentiableAt
         (isOpen_thricePuncturedSphereReal.mem_nhds (hmem z hz.1)))
       (hfloer _ (hmem z hz.1))
   have hfin := lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Ioi.prod measurableSet_Icc) hc
     (fun z hz v ↦ hJc z (hab z hz.1) v) (fun z hz v ↦ hJM z (hab z hz.1) v) hfloer'
-    (ne_top_of_le_ne_top hE (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le hKH hH hHd
-      (hu.differentiableOn one_ne_zero) q ha₀ haT))
+    (ne_top_of_le_ne_top hE (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le (hKH q) (hH q)
+      (hHd q) (hu.differentiableOn one_ne_zero) ha₀ haT))
   obtain ⟨x, hxper, hx, hux⟩ := exists_periodic_hasDerivAt_tendstoUniformly_atTop
     (hu.comp (contDiff_positiveEndChart q 1).contDiffOn fun z hz ↦ hmem z hz.1)
     (fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one]) hB
@@ -375,5 +382,98 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_endChart_atTop_of_floer_of_c
     hc hJc hJM
 
 end InnerProductSpace
+
+section Asymptotics
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+  {J : ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V} {W : Set (ℝ × V)}
+
+/-- **An end of a finite-energy Floer pair of pants, read in the positive end chart.** Let `K` be
+equal to `H_r(t) dt` beyond `T₀` on the end `r`, for a `1`-periodic `C³` Hamiltonian `H_r`, and let
+`u` be `C³` on `S = ℂ ∖ {0, 1}`, with values in a compact set `B`, solving the Floer equation
+`(du - X_K)^{0,1} = 0` for `J(z, u)` on `S` with finite energy. Suppose that beyond `T₀` the
+almost complex structures read in its positive end chart `φ'_r` are `J_r(t, x)`, which are then
+`1`-periodic in `t`, and that these are `C²` on an open set `W ⊇ ℝ × B` and tamed by `ω` on
+`ℝ × B`. Suppose that the suspended Hamiltonian vector field of the end Hamiltonian `H'_r`
+(`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschitz, so that its evolution is defined,
+and that every `1`-periodic orbit in `B` of `H'_r` is nondegenerate. The perturbation, the
+almost complex structures and the orbits at the other two ends are not restricted.
+
+Then along the end `r` the loops `t ↦ u(φ'_r(s, t))` converge uniformly, as `s → ∞`, to a
+`1`-periodic orbit `y` of `H'_r` in `B`, their actions converge to that of `y`, and the derivative
+of `u ∘ φ'_r` is bounded beyond some height. The convergence of the loops read in the end chart
+`φ_r` is
+`TauCeti.SymplecticForm.exists_periodic_hasDerivAt_tendstoUniformly_endChart_atTop_of_floer`. -/
+theorem exists_tendstoUniformly_comp_positiveEndChart_and_norm_fderiv_le
+    {r : Puncture} (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : Periodic (H r) 1) (hHs : ContDiff ℝ 3 (uncurry (H r))) (hW : IsOpen W)
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hB : IsCompact B) (hBW : univ ×ˢ B ⊆ W)
+    (hJet : ∀ t, ∀ x ∈ B, ω.Tames (Je t x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je ζ.2) {L : ℝ≥0}
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
+      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
+        (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) hL 0 1) (y 0))
+    {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 3 u thricePuncturedSphereReal)
+    (huB : MapsTo u thricePuncturedSphereReal B)
+    (hfl : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤) :
+    (∃ y : ℝ → V, Periodic y 1 ∧
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) ∧
+      (∀ t, y t ∈ B) ∧
+      TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) y atTop ∧
+      Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H r)
+        (fun t ↦ (u ∘ positiveEndChart r) (s, t))) atTop
+        (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian H r) y))) ∧
+      ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ‖fderiv ℝ (u ∘ positiveEndChart r) ζ‖ ≤ C := by
+  have hH' := contDiff_uncurry_positiveEndHamiltonian hHs
+  have hH'per := periodic_positiveEndHamiltonian hH
+  have hJeper := periodic_of_forall_positiveEndChart_eq r hJeq
+  have hHd (t : ℝ) : Differentiable ℝ (H r t) :=
+    (hHs.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
+  -- In the positive end chart the end is a finite-energy Floer half-cylinder.
+  obtain ⟨hv, hvper, hvB, hvfl, hvE⟩ := floer_comp_positiveEndChart_of_forall_positiveEndChart_eq
+    hKH hH hHd hu (by norm_num) (fun z hz ↦ huB hz) hfl hJeq
+  replace hvE := ne_top_of_le_ne_top hE hvE
+  set a := max T₀ 0
+  obtain ⟨C, hC⟩ := exists_forall_norm_fderiv_le_of_floer hH' hH'per hW hJe hJeper hB hBW
+    hJet hv hvper hvB hvfl hvE (lt_add_one a)
+  refine ⟨?_, a + 1, C, hC⟩
+  obtain ⟨c, hc, M, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le hB
+    (hJe.continuousOn.mono hBW) hJeper hJet
+  have hsub : Ioi (a + 1) ×ˢ Icc (0 : ℝ) 1 ⊆ Ioi a ×ˢ Icc 0 1 :=
+    prod_mono (Ioi_subset_Ioi (by linarith)) subset_rfl
+  have hv' := hv.mono (prod_mono (Ioi_subset_Ioi (by linarith : a ≤ a + 1)) subset_rfl)
+  have hJc (z : ℝ × ℝ) (hz : z ∈ Ioi (a + 1) ×ˢ Icc (0 : ℝ) 1) :=
+    hcM z.2 _ (hvB z.1 (hsub hz).1 z.2)
+  have hvE' := ne_top_of_le_ne_top hvE (lintegral_mono_set hsub)
+  have hper' (s : ℝ) (hs : a + 1 < s) := hvper s (by linarith)
+  have hB' (s : ℝ) (hs : a + 1 < s) := hvB s (by linarith)
+  -- The loops converge to one orbit, and their actions to that of some orbit; these agree, since
+  -- the loops converge to the latter along a sequence.
+  obtain ⟨y, hyper, hy, hyu⟩ := exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_floer
+    (hH'.of_le (by norm_num)) hH'per (hv'.of_le (by norm_num)) hper' hB hB' hc
+    (fun z hz v ↦ (hJc z hz v).1) (fun z hz v ↦ (hJc z hz v).2) (fun z hz ↦ hvfl z (hsub hz)) hvE'
+    (fun z hz ↦ hC z (le_of_lt hz.1)) hL hnd
+  obtain ⟨y', -, -, ⟨σ, -, hσ, hσy⟩, hA⟩ :=
+    exists_periodic_hasDerivAt_tendsto_hamiltonianAction_of_floer (hH'.of_le (by norm_num)) hH'per
+      (hv'.of_le (by norm_num)) hper' hB hB' hc (fun z hz v ↦ (hJc z hz v).1)
+      (fun z hz v ↦ (hJc z hz v).2) (fun z hz ↦ hvfl z (hsub hz)) hvE'
+  obtain rfl : y = y' := funext fun t ↦
+    tendsto_nhds_unique ((hyu.tendsto_at t).comp hσ) (hσy.tendsto_at t)
+  exact ⟨y, hyper, hy, fun t ↦ hB.isClosed.mem_of_tendsto (hyu.tendsto_at t)
+    ((eventually_gt_atTop a).mono fun s hs ↦ hvB s hs t), hyu, hA⟩
+
+end Asymptotics
 
 end TauCeti.SymplecticForm
