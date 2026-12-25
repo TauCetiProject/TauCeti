@@ -84,6 +84,8 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
   tuples of elements of a finset.
 * `Fintype.sum_embedding_le_sum_of_nonneg`: a sum of nonnegative terms over the injective maps is at
   most the sum over all maps.
+* `Fintype.sum_prod_mul_apply_eq`: summing `(∏ₚ f (t p)) * f (t q)` over all `r`-tuples `t` gives
+  `(∑ᵢ f i ^ 2) (∑ᵢ f i) ^ (r - 1)`.
 * `TauCeti.sum_embedding_prod_le_sum_pow`, `TauCeti.sum_pow_le_sum_embedding_prod_add`: for
   nonnegative weights, `∑ₑ ∏ₚ h (e p) ≤ (∑ᵢ h i) ^ k` over the injective `k`-tuples `e`, with
   error at most `(k.choose 2) (∑ᵢ h i ^ 2) (∑ᵢ h i) ^ (k - 2)`.
@@ -185,6 +187,24 @@ theorem sum_embedding_le_sum_of_nonneg {α β M : Type*} [Fintype α] [Decidable
   calc ∑ σ : α ↪ β, F σ = ∑ t ∈ univ.map ⟨_, DFunLike.coe_injective⟩, F t :=
         (sum_map univ ⟨_, DFunLike.coe_injective⟩ F).symm
     _ ≤ ∑ t, F t := sum_le_univ_sum_of_nonneg hF
+
+/-- Summing `(∏ₚ f (t p)) * f (t q)` over all `r`-tuples `t` gives
+`(∑ᵢ f i ^ 2) (∑ᵢ f i) ^ (r - 1)`: the entry at `q` carries the weight `f i ^ 2`, the others the
+weight `f i`. -/
+theorem sum_prod_mul_apply_eq {ι R : Type*} [Fintype ι] [CommSemiring R] (f : ι → R)
+    {r : ℕ} (q : Fin r) :
+    ∑ t : Fin r → ι, (∏ p, f (t p)) * f (t q) = (∑ i, f i ^ 2) * (∑ i, f i) ^ (r - 1) := by
+  classical
+  have h (t : Fin r → ι) :
+      (∏ p, f (t p)) * f (t q) = ∏ p, f (t p) * if p = q then f (t p) else 1 := by
+    rw [prod_mul_distrib, Fintype.prod_ite_eq']
+  simp_rw [h]
+  rw [← Fintype.prod_sum (fun p i ↦ f i * if p = q then f i else 1),
+    ← mul_prod_erase univ _ (mem_univ q)]
+  simp only [↓reduceIte, ← sq]
+  rw [Finset.prod_congr rfl fun p hp ↦ show (∑ j, f j * if p = q then f j else 1) = ∑ j, f j by
+    simp [ne_of_mem_erase hp], Finset.prod_const, card_erase_of_mem (mem_univ q), Finset.card_univ,
+    Fintype.card_fin]
 
 end Fintype
 
@@ -467,24 +487,6 @@ theorem sum_range_inv_factorial_mul_sum_prod_mul_prod_descFactorial {κ R : Type
     at this
   simp_rw [sum_prod_mul_prod_descFactorial_eq_sum_embedding, this]
 
-/-- Summing `(∏ₚ f (t p)) * f (t q)` over all `r`-tuples `t` gives
-`(∑ᵢ f i ^ 2) (∑ᵢ f i) ^ (r - 1)`: the entry at `q` carries the weight `f i ^ 2`, the others the
-weight `f i`. -/
-private theorem sum_prod_mul_apply_eq {ι R : Type*} [Fintype ι] [CommSemiring R] (f : ι → R)
-    {r : ℕ} (q : Fin r) :
-    ∑ t : Fin r → ι, (∏ p, f (t p)) * f (t q) = (∑ i, f i ^ 2) * (∑ i, f i) ^ (r - 1) := by
-  classical
-  have h (t : Fin r → ι) :
-      (∏ p, f (t p)) * f (t q) = ∏ p, f (t p) * if p = q then f (t p) else 1 := by
-    rw [prod_mul_distrib, Fintype.prod_ite_eq']
-  simp_rw [h]
-  rw [← Fintype.prod_sum (fun p i ↦ f i * if p = q then f i else 1),
-    ← mul_prod_erase univ _ (mem_univ q)]
-  simp only [↓reduceIte, ← sq]
-  rw [prod_congr rfl fun p hp ↦ show (∑ j, f j * if p = q then f j else 1) = ∑ j, f j by
-    simp [ne_of_mem_erase hp], prod_const, card_erase_of_mem (mem_univ q), card_univ,
-    Fintype.card_fin]
-
 section Collision
 
 variable {ι R : Type*} [Fintype ι] [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
@@ -526,7 +528,7 @@ theorem sum_pow_le_sum_embedding_prod_add (hf : ∀ i, 0 ≤ f i) (r : ℕ) :
     -- The last entry repeats the entry at a given position `q` with weight at most
     -- `Q * S ^ (r - 1)`.
     have hq (q : Fin r) : ∑ σ : Fin r ↪ ι, (∏ p, f (σ p)) * f (σ q) ≤ Q * S ^ (r - 1) := by
-      rw [← sum_prod_mul_apply_eq f q]
+      rw [← Fintype.sum_prod_mul_apply_eq f q]
       exact Fintype.sum_embedding_le_sum_of_nonneg fun t : Fin r → ι ↦
         mul_nonneg (prod_nonneg fun p _ ↦ hf (t p)) (hf (t q))
     have hX : ∑ σ : Fin r ↪ ι, ∑ q, (∏ p, f (σ p)) * f (σ q) ≤ r * (Q * S ^ (r - 1)) := by

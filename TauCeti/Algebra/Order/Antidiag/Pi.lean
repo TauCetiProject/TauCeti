@@ -170,7 +170,15 @@ functions. -/
 theorem card_piAntidiag_nat_eq_choose (s : Finset ι) (n : ℕ) :
     #(s.piAntidiag n) = (#s + n - 1).choose n := by
   rw [← card_finsuppAntidiag_nat_eq_choose]
-  simp [finsuppAntidiag]
+  -- Forgetting finite support is a bijection: a function supported in `s` is `Finsupp.onFinset s`.
+  refine (card_nbij (fun f : ι →₀ ℕ ↦ ⇑f) (fun f hf ↦ ?_) DFunLike.coe_injective.injOn
+    fun w hw ↦ ?_).symm
+  · obtain ⟨hsum, hsupp⟩ := mem_finsuppAntidiag.1 hf
+    exact mem_piAntidiag.2 ⟨hsum, fun i hi ↦ hsupp (Finsupp.mem_support_iff.2 hi)⟩
+  · obtain ⟨hsum, hsupp⟩ := mem_piAntidiag.1 (mem_coe.1 hw)
+    refine ⟨Finsupp.onFinset s w hsupp, mem_coe.2 (mem_finsuppAntidiag.2 ⟨?_, ?_⟩), rfl⟩
+    · simpa using hsum
+    · exact Finsupp.support_onFinset_subset
 
 /-- **Compositions with parts at least two.** For nonempty `s` and `2 * #s ≤ n`, the functions
 `w : ι → ℕ` in `piAntidiag s n` with `2 ≤ w e` for every `e ∈ s` number
