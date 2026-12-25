@@ -70,6 +70,10 @@ projection `q` and its universal property among presheafed spaces do not need it
 * `TauCeti.FarguesFontaine.isIso_stalkMap_quotientPresheafedHom`: the stalk maps of `q` are
   isomorphisms.
 * `TauCeti.FarguesFontaine.isSheafy_spaXPreAdicSpace`: the pre-adic space `𝒳` is sheafy.
+* `TauCeti.FarguesFontaine.spaXRingSheaf_eq_sheaf` and
+  `TauCeti.FarguesFontaine.pushforwardSpaYRingSheaf_eq_pushforward_sheaf`: the sheaves of rings
+  `spaXRingSheaf` and `pushforwardSpaYRingSheaf` are the structure sheaf of the pre-adic space `𝒳`
+  and the direct image of that of `𝒴`.
 * `TauCeti.FarguesFontaine.isOpenImmersion_ofRestrict_comp_quotientPreAdicHom`: the window charts
   `V → 𝒳` are open immersions of pre-adic spaces.
 * `TauCeti.FarguesFontaine.exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom`:
@@ -585,6 +589,24 @@ theorem quotientPreAdicHom_base_eq_quotientMap (h : (spaYPresheaf P ϖ).IsSheaf)
 theorem isSheafy_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     PreAdicSpace.isSheafy (spaXPreAdicSpace P hI h) :=
   isSheaf_spaXPresheaf P hI h
+
+variable (P hI) in
+/-- `spaXRingSheaf` is the structure sheaf of the pre-adic space `𝒳`, as a sheaf of commutative
+rings. -/
+theorem spaXRingSheaf_eq_sheaf (h : (spaYPresheaf P ϖ).IsSheaf) :
+    spaXRingSheaf P hI h = (SheafyPreAdicSpace.forgetToRingSheafedSpace.obj
+      ⟨spaXPreAdicSpace P hI h, isSheafy_spaXPreAdicSpace h⟩).sheaf :=
+  -- both sides are `𝒪_𝒳` followed by the forgetful functors to commutative rings
+  (rfl)
+
+variable (P hI) in
+/-- `pushforwardSpaYRingSheaf` is the direct image under `q : 𝒴 → 𝒳` of the structure sheaf of the
+pre-adic space `𝒴`, as a sheaf of commutative rings. -/
+theorem pushforwardSpaYRingSheaf_eq_pushforward_sheaf (h : (spaYPresheaf P ϖ).IsSheaf) :
+    pushforwardSpaYRingSheaf P hI h = (TopCat.Sheaf.pushforward _ (quotientTopHom hI)).obj
+      (SheafyPreAdicSpace.forgetToRingSheafedSpace.obj ⟨spaYPreAdicSpace P hI, h⟩).sheaf :=
+  -- both sides are `q_* 𝒪_𝒴` followed by the forgetful functors to commutative rings
+  (rfl)
 
 /-- **The projection to `𝒳` is Frobenius-invariant** as a morphism of pre-adic spaces. -/
 @[reassoc (attr := simp)]

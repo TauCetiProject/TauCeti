@@ -15,7 +15,9 @@ measure (`TauCeti.integrable_exp_inner_mul_I`), and its conjugate is the kernel 
 frequency (`TauCeti.conj_exp_inner_mul_I`), so a kernel times the conjugate of another is the
 kernel at the difference of the frequencies (`TauCeti.exp_mul_conj_exp_inner`). The
 characteristic function of a measure that is not finite is zero
-(`TauCeti.charFun_of_not_isFiniteMeasure`). The characteristic function is linear in the measure:
+(`TauCeti.charFun_of_not_isFiniteMeasure`). The value at `0` has modulus one exactly for a
+probability measure (`MeasureTheory.Measure.norm_charFun_zero_eq_one_iff`, on an inner product
+space). The characteristic function is linear in the measure:
 it scales with the measure (`TauCeti.charFun_smul_measure`,
 `TauCeti.charFun_smul_nnreal_measure`) and is additive on finite measures
 (`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
@@ -125,6 +127,14 @@ theorem exp_mul_conj_exp_inner {E : Type*} [SeminormedAddCommGroup E] [InnerProd
     (x a b : E) :
     exp ((⟪x, a⟫ : ℂ) * I) * conj (exp ((⟪x, b⟫ : ℂ) * I)) = exp ((⟪x, a - b⟫ : ℂ) * I) := by
   simp [conj_exp_inner_mul_I, ← exp_add, sub_eq_add_neg, inner_add_right, add_mul]
+
+/-- The characteristic function of a measure has modulus one at `0` exactly when the measure is a
+probability measure. -/
+theorem _root_.MeasureTheory.Measure.norm_charFun_zero_eq_one_iff {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] (μ : Measure E) :
+    ‖charFun μ 0‖ = 1 ↔ IsProbabilityMeasure μ := by
+  rw [charFun_zero, norm_real, Real.norm_of_nonneg measureReal_nonneg,
+    isProbabilityMeasure_iff_real]
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}

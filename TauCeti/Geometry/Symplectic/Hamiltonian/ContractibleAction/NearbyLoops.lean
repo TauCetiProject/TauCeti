@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath.Deriv
 import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
@@ -117,6 +118,12 @@ private theorem segmentPoint_eq_add (Φ : M → E') (γ x : ℝ → M) :
     segmentPoint Φ γ x = fun z ↦ Φ (γ z.2) + smoothTransition z.1 • (Φ (x z.2) - Φ (γ z.2)) :=
   funext fun z ↦ by rw [segmentPoint, AffineMap.lineMap_apply_module', add_comm]
 
+omit [TopologicalSpace M] [T2Space M] in
+/-- The straight cylinder is the interpolating cylinder between the loops `Φ ∘ γ` and `Φ ∘ x`. -/
+private theorem segmentPoint_eq_loopInterpolation (Φ : M → E') (γ x : ℝ → M) :
+    segmentPoint Φ γ x = loopInterpolation (fun t ↦ Φ (γ t)) fun t ↦ Φ (x t) :=
+  funext fun z ↦ (loopInterpolation_eq_lineMap (fun t ↦ Φ (γ t)) (fun t ↦ Φ (x t)) z).symm
+
 /-- The derivative in `s` of the straight cylinder `segmentPoint Φ γ x` at `z = (s, t)`: the
 derivative of the profile at `s` times `Φ (x t) - Φ (γ t)`. -/
 private def segmentDerivS (Φ : M → E') (γ x : ℝ → M) (z : ℝ × ℝ) : E' :=
@@ -176,17 +183,12 @@ private theorem mpullback_comp_segmentPoint_apply {φ : RoughForm I M F 2} {Φ :
       (mvfderiv I Φ (y z.2) (Manifold.curveVelocity I y z.2)) z.2 :=
     Manifold.hasDerivAt_comp_curve (hΦ.mdifferentiableAt one_ne_zero)
       (Manifold.hasMFDerivAt_curveVelocity (hy.mdifferentiableAt one_ne_zero))
-  have hp : HasDerivAt smoothTransition (deriv smoothTransition z.1) z.1 :=
-    (smoothTransition.contDiff (n := 1)).differentiable one_ne_zero z.1 |>.hasDerivAt
   have key (A B : E') (hA : HasDerivAt (fun t ↦ Φ (γ t)) A z.2)
       (hB : HasDerivAt (fun t ↦ Φ (x t)) B z.2) : DifferentiableAt ℝ (segmentPoint Φ γ x) z ∧
       fderiv ℝ (segmentPoint Φ γ x) z (1, 0) = segmentDerivS Φ γ x z ∧
       fderiv ℝ (segmentPoint Φ γ x) z (0, 1) = A + smoothTransition z.1 • (B - A) := by
-    rw [segmentPoint_eq_add]
-    have hc : HasFDerivAt
-        (fun z ↦ Φ (γ z.2) + smoothTransition z.1 • (Φ (x z.2) - Φ (γ z.2))) _ z :=
-      (hA.hasFDerivAt.comp z hasFDerivAt_snd).add ((hp.hasFDerivAt.comp z hasFDerivAt_fst).smul
-        ((hB.hasFDerivAt.comp z hasFDerivAt_snd).sub (hA.hasFDerivAt.comp z hasFDerivAt_snd)))
+    have hc := hasFDerivAt_loopInterpolation hA hB
+    rw [segmentPoint_eq_loopInterpolation]
     refine ⟨hc.differentiableAt, ?_⟩
     rw [hc.fderiv]
     constructor <;> simp [segmentDerivS]

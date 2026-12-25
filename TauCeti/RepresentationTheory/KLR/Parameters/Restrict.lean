@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.BraidPolynomial
+public import TauCeti.RepresentationTheory.KLR.Filtered
 
 -- The identity and composition laws compute transport across the restricted datum.
 import all TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
@@ -122,6 +122,14 @@ theorem IsHomogeneous.restrict {P : Parameters A k} (hP : P.IsHomogeneous) (f : 
 /-- Restricting homogeneous parameters preserves their homogeneity instance. -/
 instance [Fact P.IsHomogeneous] (f : J ↪ I) : Fact (P.restrict f).IsHomogeneous :=
   ⟨(Fact.out : P.IsHomogeneous).restrict f⟩
+
+/-- A filtered family remains filtered after restricting colours. -/
+theorem IsFiltered.restrict {P : Parameters A k} (hP : P.IsFiltered) (f : J ↪ I) :
+    (P.restrict f).IsFiltered := by
+  refine (isFiltered_iff _).mpr fun i j h p q hs ↦ ?_
+  rw [restrict_s] at hs
+  simpa only [SymmetrizableDatum.restrict_symmetrizer, Function.comp_apply,
+    Fin.val_cast, edgeDegree_restrict] using (isFiltered_iff _).mp hP _ _ _ _ _ hs
 
 /-- Taking the homogeneous part commutes with restricting colours. -/
 @[simp]

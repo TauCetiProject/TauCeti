@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Convex.Combination
 public import TauCeti.Probability.CentralLimitTheorem.Ratio
 public import TauCeti.Probability.ImportanceSampling.AsymptoticVariance
 public import TauCeti.Probability.ImportanceSampling.Basic
+public import Mathlib.Probability.ProductMeasure
+import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.HasLaw
 
 /-!
@@ -28,6 +30,13 @@ The ratio is the quotient of two importance sampling estimates
 scaled by a constant `0 < c < ∞` (`TauCeti.ae_snisEstimator_smul_left_eq`), so `p` need only be
 known up to a constant. It reproduces constants as soon as one weight is positive
 (`TauCeti.snisEstimator_const`).
+
+For independent samples of law `q`, the estimate from the first `n` samples has the mean
+`∫ ∑_m (w(y m) / ∑_j w(y j)) f(y m) dqⁿ(y)`, an integral against the finite product `qⁿ`
+(`TauCeti.integral_snisEstimator_eq_integral_pi`, and
+`TauCeti.integral_snisEstimator_infinitePi_eq_integral_pi` for the coordinates of the infinite
+product `q^ℕ`). This is the form in which the mean of the estimate is compared with the mean of `f`
+under a law of a sample selected with probability proportional to its weight.
 
 The main result is its consistency, `TauCeti.ae_tendsto_snisEstimator`: for a finite target
 `p ≪ q`, `f ∈ L¹(p)` and pairwise independent samples of law `q`, the estimate converges almost
@@ -158,6 +167,49 @@ theorem ae_tendsto_snisEstimator [IsFiniteMeasure p] [p.HaveLebesgueDecompositio
     rw [inv_mul_eq_div]
     exact (hnum.div hden measureReal_univ_ne_zero).congr fun n ↦
       (snisEstimator_eq_div p q f X n ω).symm
+
+/-! ### The mean over finitely many samples -/
+
+/-- **The mean of the self-normalized estimate over `n` samples.** For independent samples of law
+`q`, the mean of the self-normalized estimate from the first `n` samples is the integral against
+the finite product `qⁿ` of `y ↦ ∑_m (w(y m) / ∑_j w(y j)) f(y m)`, the center of mass of the values
+of `f` at `n` points with weights `w`. -/
+theorem integral_snisEstimator_eq_integral_pi {P : Measure Ω} [IsProbabilityMeasure P]
+    {X : ℕ → Ω → α} (hX : ∀ i, HasLaw (X i) q P) (hindep : iIndepFun X P)
+    (hf : AEStronglyMeasurable f q) (n : ℕ) :
+    ∫ ω, snisEstimator p q f X n ω ∂P =
+      ∫ y, ∑ m, isWeight p q (y m) / (∑ j, isWeight p q (y j)) * f (y m)
+        ∂Measure.pi fun _ : Fin n ↦ q := by
+  have : IsProbabilityMeasure q := (hX 0).isProbabilityMeasure_iff.1 inferInstance
+  -- The first `n` samples have the joint law `qⁿ`.
+  have hlaw : HasLaw (fun ω (i : Fin n) ↦ X i ω) (Measure.pi fun _ : Fin n ↦ q) P :=
+    (hindep.precomp Fin.val_injective).hasLaw_pi fun i ↦ hX i
+  have hw (m : Fin n) : Measurable fun y : Fin n → α ↦
+      isWeight p q (y m) / ∑ j, isWeight p q (y j) := by fun_prop
+  have hg : AEStronglyMeasurable (fun y : Fin n → α ↦
+      ∑ m, isWeight p q (y m) / (∑ j, isWeight p q (y j)) * f (y m))
+      (Measure.pi fun _ : Fin n ↦ q) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun m _ ↦
+      (hw m).aestronglyMeasurable.mul (hf.comp_measurePreserving (measurePreserving_eval _ m))
+  rw [← hlaw.integral_comp hg]
+  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+  rw [Function.comp_apply, snisEstimator_eq_sum_div_sum, Finset.sum_div,
+    ← Fin.sum_univ_eq_sum_range fun i ↦ isWeight p q (X i ω),
+    ← Fin.sum_univ_eq_sum_range fun i ↦
+      f (X i ω) * isWeight p q (X i ω) / ∑ j : Fin n, isWeight p q (X j ω)]
+  simp only [div_mul_eq_mul_div, mul_comm (f _)]
+
+/-- **The mean of the self-normalized estimate from coordinate samples.** For a probability
+measure `q`, the mean over the infinite product `q^ℕ` of the self-normalized estimate from the
+first `n` coordinates is the integral against `qⁿ` of `y ↦ ∑_m (w(y m) / ∑_j w(y j)) f(y m)`. -/
+theorem integral_snisEstimator_infinitePi_eq_integral_pi [IsProbabilityMeasure q]
+    (hf : AEStronglyMeasurable f q) (n : ℕ) :
+    ∫ ω, snisEstimator p q f (fun i ω ↦ ω i) n ω ∂Measure.infinitePi (fun _ : ℕ ↦ q) =
+      ∫ y, ∑ m, isWeight p q (y m) / (∑ j, isWeight p q (y j)) * f (y m)
+        ∂Measure.pi fun _ : Fin n ↦ q :=
+  integral_snisEstimator_eq_integral_pi
+    (fun i ↦ (measurePreserving_eval_infinitePi (fun _ ↦ q) i).hasLaw)
+    (iIndepFun_infinitePi (X := fun _ x ↦ x) fun _ ↦ measurable_id) hf n
 
 /-! ### The central limit theorem -/
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
-public import TauCeti.NumberTheory.LocalField.NormalizedValuation
+public import TauCeti.NumberTheory.LocalField.RamificationIndex
 import TauCeti.NumberTheory.LocalField.Units.ContinuousHom
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -16,6 +16,7 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 For a point `x` of an affine group over a nonarchimedean local field, the normalized
 valuations of `χ(x)` form an integral functional on the character group. A uniformizer
 has value `+1`, written `Multiplicative.ofAdd 1`. The functional vanishes on compact subgroups.
+Extending the field of values scales the functional by the ramification index.
 
 Applied to the torus projection of a Borel point over a splitting field, this is the
 pairing of the valuation cocharacter with every character. Its vanishing on compact
@@ -56,7 +57,8 @@ theorem characterValuation_eq_one_iff (x : WithConv (H →ₐ[k] L)) :
 open scoped TauCeti.PointTopology
 
 /-- A point coming from a compact monoid has valuation zero on every character. -/
-theorem characterValuation_apply_eq_one_of_compactSpace {M : Type*} [Monoid M]
+theorem _root_.ContinuousMonoidHom.characterValuation_apply_eq_one_of_compactSpace
+    {M : Type*} [Monoid M]
     [TopologicalSpace M] [CompactSpace M] (f : M →ₜ* WithConv (H →ₐ[k] L)) (x : M) :
     characterValuation k H L (f x) = 1 := by
   refine MonoidHom.ext fun χ ↦ ?_
@@ -69,7 +71,7 @@ theorem characterValuation_eq_one_of_isCompact {U : Subgroup (WithConv (H →ₐ
     (hU : IsCompact (U : Set (WithConv (H →ₐ[k] L)))) {x : WithConv (H →ₐ[k] L)}
     (hx : x ∈ U) : characterValuation k H L x = 1 := by
   have : CompactSpace U := isCompact_iff_compactSpace.mp hU
-  exact characterValuation_apply_eq_one_of_compactSpace (ContinuousMonoidHom.subgroupSubtype U)
+  exact (ContinuousMonoidHom.subgroupSubtype U).characterValuation_apply_eq_one_of_compactSpace
     ⟨x, hx⟩
 
 /-- A homomorphism of groups acts on the functional by pullback of characters. -/
@@ -80,5 +82,18 @@ theorem characterValuation_mapDomain {H' : Type*} [Semiring H'] [HopfAlgebra k H
   ext χ
   rw [MonoidHom.comp_apply, characterValuation_apply, characterValuation_apply,
     _root_.GroupLike.characterValue_mapDomain]
+
+variable {M : Type*} [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
+  [Algebra k M] [Algebra L M] [ValuativeExtension L M] [IsScalarTower k L M]
+
+/-- On the original characters, extending the field of values raises the multiplicatively
+written functional to the ramification index. -/
+theorem characterValuation_mapValue (x : WithConv (H →ₐ[k] L)) :
+    characterValuation k H M (_root_.AlgHom.mapValue (IsScalarTower.toAlgHom k L M) x) =
+      characterValuation k H L x ^ ramificationIndex L M := by
+  ext χ
+  rw [characterValuation_apply, pow_apply, characterValuation_apply,
+    _root_.GroupLike.characterValue_mapValue]
+  exact normalizedValuation_algebraMap _
 
 end TauCeti
