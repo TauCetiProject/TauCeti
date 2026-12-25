@@ -38,6 +38,10 @@ surjective and preserves `v`, the lattice `g O^n` has Hodge type `μ` exactly wh
 * `TauCeti.ADLV.HasHodgeType.mk_mem_affineDeligneLusztigPoints` and
   `TauCeti.ADLV.hasHodgeType_coefficientLattice_iff`: the lattices `g O^n` of Hodge type `μ` are
   those in the locus of `ϖ^μ`.
+* `TauCeti.ADLV.valuation_det_eq_of_mem_affineDeligneLusztigPoints`: if `σ` preserves `v` and the
+  locus of `b` and `w` is nonempty, then `v(det b) = v(det w)`; for `w = ϖ^μ` this is
+  `v(det b) = (∑ μ_i) v(ϖ)`
+  (`TauCeti.ADLV.valuation_det_eq_sum_smul_of_mem_affineDeligneLusztigPoints`).
 
 ## References
 
@@ -178,6 +182,43 @@ theorem hasHodgeType_coefficientLattice_iff (hσ : ∀ c, v (σ c) = v c)
     exact GeneralLinearGroup.coefficientLattice_mul g k₃
   · rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice]
     exact GeneralLinearGroup.coefficientLattice_mul g k₁
+
+/-- **The determinant on the affine Deligne–Lusztig locus.** Let `σ` preserve `v`. If the locus of
+`b` and `w` has a point, then `v(det b) = v(det w)`. -/
+theorem valuation_det_eq_of_mem_affineDeligneLusztigPoints {w : GL n K}
+    (hσ : ∀ c, v (σ c) = v c)
+    (hg : (g : GL n K ⧸ (GeneralLinearGroup.map (n := n)
+        (algebraMap (AddValuation.toValuation v).integer K)).range) ∈
+      affineDeligneLusztigPoints (GeneralLinearGroup.map σ) _ b w) :
+    v (b : Matrix n n K).det = v (w : Matrix n n K).det := by
+  obtain ⟨P, hP, -⟩ := mem_affineDeligneLusztigPoints_iff.mp hg
+  obtain ⟨_, ⟨k₁, rfl⟩, _, ⟨k₂, rfl⟩, hk⟩ := DoubleCoset.mem_doubleCoset.mp hP
+  rw [MonoidHom.twistedConjugate_apply] at hk
+  -- Take `v ∘ det` in `P⁻¹ b σ(P) = k₁ w k₂`: the contributions of `P` and `σ(P)` cancel.
+  have hdet := congrArg (fun A : GL n K => v (A : Matrix n n K).det) hk
+  -- Matrices over `O` have determinants of valuation zero.
+  have hunit (k : GL n (AddValuation.toValuation v).integer) :
+      v (GeneralLinearGroup.map (algebraMap _ K) k : Matrix n n K).det = 0 := by
+    rw [GeneralLinearGroup.val_map_apply, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+    exact AddValuation.isUnit_integer_toValuation_iff.mp (Matrix.isUnits_det_units k)
+  simp only [Units.val_mul, det_mul, v.map_mul, hunit, zero_add, add_zero] at hdet
+  have hinv : v (P⁻¹ : GL n K).val.det + v (P : Matrix n n K).det = 0 := by
+    rw [← v.map_mul, ← det_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, det_one, v.map_one]
+  have hσP : v (GeneralLinearGroup.map σ P : Matrix n n K).det = v (P : Matrix n n K).det := by
+    rw [GeneralLinearGroup.val_map_apply, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hσ]
+  rwa [hσP, add_right_comm, hinv, zero_add] at hdet
+
+/-- Let `σ` preserve `v`. If the locus of `b` and `ϖ^μ` has a point, then
+`v(det b) = (∑ μ_i) v(ϖ)`. -/
+theorem valuation_det_eq_sum_smul_of_mem_affineDeligneLusztigPoints (hσ : ∀ c, v (σ c) = v c)
+    (hg : (g : GL n K ⧸ (GeneralLinearGroup.map (n := n)
+        (algebraMap (AddValuation.toValuation v).integer K)).range) ∈
+      affineDeligneLusztigPoints (GeneralLinearGroup.map σ) _ b
+        (GeneralLinearGroup.diagonal fun i => ϖ ^ μ i)) :
+    v (b : Matrix n n K).det = (∑ i, μ i) • v (ϖ : K) := by
+  rw [valuation_det_eq_of_mem_affineDeligneLusztigPoints hσ hg,
+    GeneralLinearGroup.coe_diagonal_apply, det_diagonal, AddValuation.map_prod, Finset.sum_smul]
+  simp only [Units.val_pow_eq_pow_val, v.map_pow]
 
 end Locus
 

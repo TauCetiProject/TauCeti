@@ -15,7 +15,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.FinCases
 
 /-!
-# Example: both hypotheses of the stochasticity of propagators are needed
+# Two-state examples for stochasticity of propagators and the forward equation
 
 The propagator `P(s, t)` of continuous rates `Q` is a stochastic matrix when `s ≤ t` and every
 `Q r` with `r ∈ [s, t]` is a Q-matrix (`TauCeti.Probability.propagator_mem_rowStochastic`).
@@ -29,6 +29,10 @@ Constant rates on two states show that neither hypothesis can be dropped.
   `-1`. Their propagator is `P(s, t) = e^(-(t - s)) [[1, t - s], [0, 1]]`, whose entries are
   nonnegative for `s ≤ t`, as for every Metzler rate matrix. Its rows over the time `1` sum to
   `2 e⁻¹` and `e⁻¹`, so `P(0, 1)` is not stochastic.
+
+For the forward equation `p' = p ᵥ* Q`, the maximum absolute row sum of `Q` need not be a Lipschitz
+constant for `p ↦ p ᵥ* Q` in the sup norm. The constant matrix `[[1, 0], [1, 0]]` has operator
+norm `1` and sends the row `(1, 1)` to `(2, 0)`, doubling its sup norm.
 -/
 
 public section
@@ -131,5 +135,15 @@ theorem propagator_leakyRates_zero_one_notMem_rowStochastic :
   rw [propagator_leakyRates_zero_one_mulVec_one] at h₀
   simp only [Matrix.cons_val_zero, Pi.one_apply] at h₀
   linarith [Real.exp_neg_one_lt_half]
+
+/-! ### The operator norm in the forward equation -/
+
+open scoped Matrix.Norms.Operator in
+-- Comparing q with zero rules out ‖Q‖ as a Lipschitz constant for p ↦ p ᵥ* Q in the sup norm.
+example :
+    let Q : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; 1, 0]
+    let q : Fin 2 → ℝ := ![1, 1]
+    ‖Q‖ = 1 ∧ ‖q‖ = 1 ∧ q ᵥ* Q = ![2, 0] ∧ ‖Q‖ * ‖q‖ < ‖q ᵥ* Q‖ := by
+  norm_num [linfty_opNorm_def, Pi.norm_def, Fin.univ_succ]
 
 end TauCeti.Examples.Propagator

@@ -65,6 +65,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `TauCeti.integrable_prod_restrict_of_continuous`: a continuous function on `α × β` vanishing on
   `(α \ K) × D` for compact `K` and `D` is integrable for `μ × ν|_D`, the integrability needed to
   apply Fubini's theorem to a compactly supported integrand over a compact parameter set.
+* `TauCeti.setIntegral_prod_eq_integral_prod_restrict`: the integral over `K ×ˢ D` of a function
+  vanishing on `(α \ K) × D` is its integral for `μ × ν|_D`.
 * `TauCeti.integrable_prod_restrict_Ioi`: a function on `ℝ × ℝ` continuous on a closed half-plane
   `a ≤ t` and vanishing off a compact set is integrable on the open half-plane `a < t`.
 * `TauCeti.integrable_uncurry_mul_of_norm_le`: a kernel `P x y` bounded on `s ×ˢ t`, with
@@ -620,6 +622,24 @@ theorem integrable_prod_restrict_of_continuous [TopologicalSpace α] [Topologica
   refine IntegrableOn.of_forall_sdiff_eq_zero (hG.continuousOn.integrableOn_compact (hK.prod hD))
     (MeasurableSet.univ.prod hD.measurableSet) fun q hq ↦ ?_
   exact hGK q.1 q.2 hq.1.2 fun h ↦ hq.2 ⟨h, hq.1.2⟩
+
+/-- The integral over `K ×ˢ D` of a function on `α × β` that vanishes on `(α \ K) × D` is its
+integral for `μ × ν|_D`. Only `ν` needs to be s-finite. -/
+theorem setIntegral_prod_eq_integral_prod_restrict [SFinite ν] {G : α × β → E} {K : Set α}
+    {D : Set β} (hD : MeasurableSet D) (hGK : ∀ x y, y ∈ D → x ∉ K → G (x, y) = 0) :
+    ∫ p in K ×ˢ D, G p ∂(μ.prod ν) = ∫ p, G p ∂(μ.prod (ν.restrict D)) := by
+  have hprod : μ.prod (ν.restrict D) = (μ.prod ν).restrict (Set.univ ×ˢ D) := by
+    ext s hs
+    rw [Measure.restrict_apply hs, Measure.prod_apply hs,
+      Measure.prod_apply (hs.inter (MeasurableSet.univ.prod hD))]
+    refine lintegral_congr fun x ↦ ?_
+    rw [Measure.restrict_apply (measurable_prodMk_left hs)]
+    congr 1
+    ext y
+    simp
+  rw [hprod, setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (MeasurableSet.univ.prod hD)
+    (Set.prod_mono_left (Set.subset_univ K)) fun p hp ↦
+      hGK p.1 p.2 hp.1.2 fun h ↦ hp.2 ⟨h, hp.1.2⟩]
 
 omit [NormedSpace ℝ E] in
 /-- A function on `ℝ × ℝ` that is continuous on the closed half-plane `a ≤ t` and vanishes off a

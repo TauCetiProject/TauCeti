@@ -124,6 +124,29 @@ theorem energyForm_apply (w v : SobolevH1 I M) :
       (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature⟩).mono
     fun x hx ↦ by dsimp only; rw [scalarCurvatureLp, hx, ContinuousMap.coe_mk]
 
+/-- The Yamabe energy equation solved for the Dirichlet form: if `E_g(w, v) = μ ∫ F dV` for an
+integrable `F`, then `D(w, v) = ∫ aₙ⁻¹ (μ F - Scal_g w v) dV`. -/
+theorem dirichletForm_eq_integral_of_energyForm_eq (hn : 2 < finrank ℝ E) {μ₀ : ℝ}
+    {w v : SobolevH1 I M} {F : M → ℝ} (hF : Integrable F (riemannianVolume I M))
+    (h : energyForm I w v = μ₀ * ∫ x, F x ∂riemannianVolume I M) :
+    SobolevH1.dirichletForm w v =
+      ∫ x, (conformalCoefficient (finrank ℝ E))⁻¹ * (μ₀ * F x -
+        (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
+          SobolevH1.toLp w x * SobolevH1.toLp v x) ∂riemannianVolume I M := by
+  have ha := (conformalCoefficient_pos hn).ne'
+  have hS := (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hS.continuousOn
+  have hSwv : Integrable (fun x ↦
+      (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
+        SobolevH1.toLp w x * SobolevH1.toLp v x) (riemannianVolume I M) := by
+    simpa only [mul_assoc, Pi.mul_apply] using
+      ((Lp.memLp (SobolevH1.toLp w)).integrable_mul (Lp.memLp (SobolevH1.toLp v))).bdd_mul
+        hS.aestronglyMeasurable (.of_forall fun x ↦ hC x (mem_univ x))
+  rw [energyForm_apply] at h
+  rw [integral_const_mul, integral_sub (hF.const_mul _) hSwv, integral_const_mul, ← h]
+  field_simp
+  ring
+
 /-- The weak Yamabe energy form is symmetric. -/
 theorem energyForm_comm (w v : SobolevH1 I M) : energyForm I w v = energyForm I v w := by
   rw [energyForm, add_apply, add_apply, add_apply, add_apply, smul_apply, smul_apply,

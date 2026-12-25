@@ -54,6 +54,7 @@ state the local count `#(L_v ⊓ Z¹) · #H⁰(D_{A_v}, M) = #ℒ_v · #M`: it i
 
 * `TauCeti.GaloisRep.SelmerPlace`: the places carrying a local condition.
 * `TauCeti.GaloisRep.SelmerPlace.localSubgroup`: the local group at such a place.
+* `TauCeti.GaloisRep.conjSelmerPlaces`: the complex conjugations among these places.
 * `TauCeti.GaloisRep.unramifiedSelmerStructure`: the Selmer structure `𝓛 = 𝓛^∅`.
 * `TauCeti.GaloisRep.selmerStructure`: the Selmer structure `𝓛^P`.
 * `TauCeti.GaloisRep.selmerCocycles`: the Selmer cocycles `Z(P)`.
@@ -144,6 +145,16 @@ theorem SelmerPlace.localSubgroup_ofConj (c : Ω ≃ₐ[K] Ω)
   rfl
 
 end localSubgroup
+
+/-- The complex conjugations, as places carrying a local condition, for any set `S` of finite
+places. -/
+def conjSelmerPlaces : Set (SelmerPlace K Ω S) :=
+  {i | ∃ c hc, i = .ofConj c hc}
+
+/-- A place is in `conjSelmerPlaces` exactly when it is a complex conjugation. -/
+theorem mem_conjSelmerPlaces_iff {i : SelmerPlace K Ω S} :
+    i ∈ conjSelmerPlaces ↔ ∃ c hc, i = .ofConj c hc :=
+  Iff.rfl
 
 variable (M : Type*) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [DistribMulAction (Ω ≃ₐ[K] Ω) M] [ContinuousSMul (Ω ≃ₐ[K] Ω) M]

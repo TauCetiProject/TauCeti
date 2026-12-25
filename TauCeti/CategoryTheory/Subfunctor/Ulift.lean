@@ -12,11 +12,12 @@ public import TauCeti.CategoryTheory.Subfunctor.Basic
 # Raising the universe of a subfunctor
 
 A subfunctor `U` of `V : C ⥤ Type s` gives a subfunctor `CategoryTheory.Subfunctor.ulift U` of
-`V ⋙ uliftFunctor`, whose sections are those with `down` in `U`. Raising is monotone
-(`CategoryTheory.Subfunctor.ulift_mono`) and commutes with unions, ranges and preimages
-(`CategoryTheory.Subfunctor.ulift_sup`, `CategoryTheory.Subfunctor.ulift_range`,
-`CategoryTheory.Subfunctor.ulift_preimage`). The functor underlying `U.ulift` is
-`U ⋙ uliftFunctor` (`CategoryTheory.Subfunctor.uliftToFunctorIso`).
+`V ⋙ uliftFunctor`, whose sections are those with `down` in `U`. Raising preserves and reflects
+the order (`CategoryTheory.Subfunctor.ulift_le_ulift_iff`, `CategoryTheory.Subfunctor.ulift_mono`)
+and commutes with intersections, unions, ranges and preimages
+(`CategoryTheory.Subfunctor.ulift_inf`, `CategoryTheory.Subfunctor.ulift_sup`,
+`CategoryTheory.Subfunctor.ulift_range`, `CategoryTheory.Subfunctor.ulift_preimage`). The functor
+underlying `U.ulift` is `U ⋙ uliftFunctor` (`CategoryTheory.Subfunctor.uliftToFunctorIso`).
 -/
 
 public section
@@ -28,6 +29,7 @@ namespace CategoryTheory.Subfunctor
 variable {C : Type u} [Category.{v} C] {V V' : C ⥤ Type s}
 
 /-- The subfunctor `U` of `V`, seen in `V ⋙ uliftFunctor`. -/
+@[expose]
 def ulift (U : Subfunctor V) : Subfunctor (V ⋙ uliftFunctor.{w}) where
   obj c := {x | x.down ∈ U.obj c}
   map f _ hx := U.map f hx
@@ -38,9 +40,19 @@ lemma mem_ulift_obj_iff (U : Subfunctor V) {c : C} (x : ULift.{w} (V.obj c)) :
     x ∈ (U.ulift.{w}).obj c ↔ x.down ∈ U.obj c :=
   (Iff.rfl)
 
+/-- Raising subfunctors preserves and reflects the order. -/
+@[simp]
+lemma ulift_le_ulift_iff {U U' : Subfunctor V} : U.ulift.{w} ≤ U'.ulift.{w} ↔ U ≤ U' :=
+  ⟨fun h c x hx ↦ h c (a := ULift.up x) hx, fun h c _ hx ↦ h c hx⟩
+
 /-- Raising subfunctors is monotone. -/
 lemma ulift_mono {U U' : Subfunctor V} (h : U ≤ U') : U.ulift.{w} ≤ U'.ulift :=
   fun c x hx ↦ (U'.mem_ulift_obj_iff x).2 (h c ((U.mem_ulift_obj_iff x).1 hx))
+
+/-- Raising commutes with intersections of subfunctors. -/
+@[simp]
+lemma ulift_inf (U U' : Subfunctor V) : (U ⊓ U').ulift.{w} = U.ulift ⊓ U'.ulift :=
+  rfl
 
 /-- Raising commutes with unions of subfunctors. -/
 @[simp]

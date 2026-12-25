@@ -98,8 +98,7 @@ theorem ker_baseChangeSubquotientMap (h : q ≤ p ∨ p ≤ q) :
       (q.baseChange A').comap (p.baseChange A').subtype := by
   obtain hqp | hpq := h; swap
   · -- If `p ≤ q`, then `p / q = 0` and the span of `p` lies in that of `q`.
-    have : Subsingleton (p.Subquotient q) :=
-      Quotient.subsingleton_iff.2 (comap_subtype_eq_top.2 hpq)
+    have : Subsingleton (p.Subquotient q) := Subquotient.subsingleton_iff.2 hpq
     rw [comap_subtype_eq_top.2 (baseChange_mono A' hpq)]
     exact LinearMap.ker_eq_top.2 (Subsingleton.elim _ _)
   have hex := lTensor_exact A' (LinearMap.exact_iff.2 (by rw [ker_mkQ, range_inclusion]) :

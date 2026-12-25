@@ -9,6 +9,8 @@ public import TauCeti.MeasureTheory.Measure.Support
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.Topology.MetricSpace.GromovHausdorff
 
+import TauCeti.Topology.MetricSpace.Isometry.Factor
+
 /-!
 # Measured isometries of the whole carrier
 
@@ -24,13 +26,21 @@ not be onto, nor an isometry of the supports as in the Gromov–Prokhorov theory
 `IsometryEquiv.areMeasuredIsometric_map` identifies a measure with its image under an isometric
 bijection. On Borel spaces it is an
 equivalence relation and carries supports (open sets of the source need only be measurable); it
-always carries probability measures and diameters; and for nonempty compact spaces it implies
-equality of Gromov–Hausdorff classes.
+always carries probability measures, measures of full support and diameters; and for nonempty
+compact spaces it implies equality of Gromov–Hausdorff classes. On Borel spaces, point masses are
+identified exactly when an isometric bijection of the carriers matches their atoms
+(`TauCeti.areMeasuredIsometric_dirac_dirac_iff`; again, open sets of the source need only be
+measurable).
+On Borel spaces the relation is preserved by a.e.-measurable surjections that multiply all distances
+by one factor (`TauCeti.AreMeasuredIsometric.map_of_edist_eq_mul`), so the class of the scaled space
+does not depend on the surjection that realizes the scaling. Maps with dense range do not suffice:
+the inclusion of `ℚ` in `ℝ` keeps all distances.
 -/
 
 public section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 universe u v w
 
@@ -66,6 +76,19 @@ theorem _root_.IsometryEquiv.areMeasuredIsometric_map [MetricSpace X] [Measurabl
     (μ : Measure X) : AreMeasuredIsometric μ (μ.map e) :=
   ⟨e, e.continuous.measurable.measurePreserving μ⟩
 
+/-- Two point masses are identified exactly when an isometric bijection of the whole carriers sends
+one atom to the other, when open sets of the source are measurable and the target is a Borel
+space. -/
+@[simp]
+theorem areMeasuredIsometric_dirac_dirac_iff [MetricSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {x : X} {y : Y} :
+    AreMeasuredIsometric (Measure.dirac x) (Measure.dirac y) ↔ ∃ e : X ≃ᵢ Y, e x = y := by
+  rw [areMeasuredIsometric_iff]
+  refine exists_congr fun e ↦ ?_
+  have he : Measurable e := e.continuous.measurable
+  rw [← dirac_eq_dirac_iff, ← Measure.map_dirac' he]
+  exact ⟨MeasurePreserving.map_eq, fun h ↦ ⟨he, h⟩⟩
+
 /-- For Borel spaces the relation is symmetric: the inverse isometry pushes `ν` back to `μ`. -/
 theorem AreMeasuredIsometric.symm [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
     [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X} {ν : Measure Y}
@@ -90,6 +113,37 @@ theorem AreMeasuredIsometric.isProbabilityMeasure [MetricSpace X] [MeasurableSpa
   obtain ⟨e, he⟩ := h
   rw [← he.map_eq]
   infer_instance
+
+/-- If the first of two measured-isometric spaces carries a measure of full support, so does the
+second. For the converse, `TauCeti.AreMeasuredIsometric.symm` needs Borel spaces. -/
+theorem AreMeasuredIsometric.isOpenPosMeasure [MetricSpace X] [MeasurableSpace X] [MetricSpace Y]
+    [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} (h : AreMeasuredIsometric μ ν)
+    [μ.IsOpenPosMeasure] : ν.IsOpenPosMeasure := by
+  obtain ⟨e, he⟩ := h
+  exact ⟨fun U hU hne h0 ↦ (hU.preimage e.continuous).measure_ne_zero μ
+    (hne.preimage e.surjective) (he.quasiMeasurePreserving.preimage_null h0)⟩
+
+/-- **Scaling preserves measured isometry.** If `μ` and `ν` are measured-isometric and the
+a.e.-measurable surjections `g : X → X'` and `h : Y → Y'` multiply all distances by the same factor
+`a`, then the images of `μ` and `ν` are measured-isometric, when the open sets of `X'` are
+measurable and `Y'` is a Borel space. For `μ = ν`, the images of `μ` under any two such surjections
+are thus identified; for `a = 0` their carriers have at most one point. -/
+theorem AreMeasuredIsometric.map_of_edist_eq_mul {X' Y' : Type*} [MetricSpace X]
+    [MeasurableSpace X] [MetricSpace Y] [MeasurableSpace Y] [MetricSpace X'] [MeasurableSpace X']
+    [OpensMeasurableSpace X'] [MetricSpace Y'] [MeasurableSpace Y'] [BorelSpace Y']
+    {μ : Measure X} {ν : Measure Y} (hμν : AreMeasuredIsometric μ ν) {a : ℝ≥0∞} {g : X → X'}
+    {h : Y → Y'} (hg : Function.Surjective g) (hh : Function.Surjective h)
+    (hgm : AEMeasurable g μ) (hhm : AEMeasurable h ν)
+    (hga : ∀ x x', edist (g x) (g x') = a * edist x x')
+    (hha : ∀ y y', edist (h y) (h y') = a * edist y y') :
+    AreMeasuredIsometric (μ.map g) (ν.map h) := by
+  obtain ⟨e, he⟩ := hμν
+  obtain ⟨e', he'⟩ := hg.exists_isometryEquiv_comp_eq (hh.comp e.surjective) fun x x' ↦ by
+    rw [hga, Function.comp_apply, Function.comp_apply, hha, e.edist_eq]
+  have he'm : Measurable e' := e'.continuous.measurable
+  exact ⟨e', he'm, by
+    rw [AEMeasurable.map_map_of_aemeasurable he'm.aemeasurable hgm, he',
+      ← AEMeasurable.map_map_of_aemeasurable (he.map_eq.symm ▸ hhm) he.aemeasurable, he.map_eq]⟩
 
 /-- A measured isometry maps the support of the first measure onto the support of the second,
 when open sets of the source are measurable and the target is a Borel space. -/
