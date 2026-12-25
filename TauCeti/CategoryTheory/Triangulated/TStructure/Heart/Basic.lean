@@ -41,6 +41,8 @@ heart extends to a distinguished triangle even without the octahedral axiom. So 
 objects of `C` which is closed under isomorphisms and under extensions in distinguished triangles is
 closed under extensions in every heart of `t`, for `C` pretriangulated.
 
+The objects of the full subcategory `t.heart.FullSubcategory` are `≤ 0` and `≥ 0` by instances.
+
 ## Main results
 
 * `CategoryTheory.Triangulated.TStructure.heartAbelian`: the abelian structure on a heart, with an
@@ -79,6 +81,10 @@ universe v' u' v u
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] (t : TStructure C)
+
+instance (X : t.heart.FullSubcategory) : t.IsLE X.obj 0 := ((t.mem_heart_iff _).1 X.property).1
+
+instance (X : t.heart.FullSubcategory) : t.IsGE X.obj 0 := ((t.mem_heart_iff _).1 X.property).2
 
 section Extensions
 
