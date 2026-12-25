@@ -230,6 +230,13 @@ def negativeLieSubalgebra : LieSubalgebra R (ofTwoCocycle c) where
 
 variable {Φ hΦ hΦs}
 
+/-- The negative currents are the polynomial currents of order below `0`, embedded with central
+coordinate zero. -/
+theorem negativeLieSubalgebra_toSubmodule :
+    (negativeLieSubalgebra Φ hΦ hΦs).toSubmodule =
+      (truncSubmodule R L 0).map ((ofProdLinearEquiv c).toLinearMap ∘ₗ LinearMap.inl R C Z) :=
+  (rfl)
+
 /-- An element of the residue extension is a negative current exactly when its current
 coordinate is a polynomial current of negative order and its central coordinate vanishes. -/
 theorem mem_negativeLieSubalgebra {x : ofTwoCocycle c} :

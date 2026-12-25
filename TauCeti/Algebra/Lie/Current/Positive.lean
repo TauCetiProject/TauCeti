@@ -69,6 +69,22 @@ theorem orderExtensionLieSubalgebra_antitone :
     Antitone (orderExtensionLieSubalgebra Φ hΦ hΦs) :=
   fun _ _ h _ hu ↦ orderLieSubalgebra_antitone R L h hu
 
+/-- **The polynomial currents of order below `n`**, embedded with central coordinate zero, are a
+complement of the central preimage of the currents of order at least `n`. -/
+theorem isCompl_map_truncSubmodule_orderExtensionLieSubalgebra (n : ℕ) :
+    IsCompl ((truncSubmodule R L n).map ((ofProdLinearEquiv c).toLinearMap ∘ₗ
+        LinearMap.inl R C (TrivialLieModule R C R)))
+      (orderExtensionLieSubalgebra Φ hΦ hΦs n : Submodule R E) := by
+  have h := isCompl_truncSubmodule_orderSubmodule R L n
+  refine ⟨Submodule.disjoint_def.2 ?_, codisjoint_iff.2 (eq_top_iff.2 fun x _ ↦ ?_)⟩
+  · rintro _ ⟨u, hu, rfl⟩ hu'
+    rw [Submodule.disjoint_def.1 h.disjoint u hu (by simpa [coe_ofProdLinearEquiv] using hu'),
+      map_zero]
+  · obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
+    obtain ⟨p, hp, q, hq, rfl⟩ := Submodule.mem_sup.1 (h.sup_eq_top ▸ Submodule.mem_top (x := u))
+    refine Submodule.mem_sup.2 ⟨_, ⟨p, hp, rfl⟩, ofProd c (q, z), by simpa using hq, ?_⟩
+    simp [coe_ofProdLinearEquiv, ← of_add]
+
 /-- The residue cocycle vanishes on every nonnegative-order current subalgebra. -/
 theorem twoCocycleOfBilinear_eq_zero_of_mem_orderLieSubalgebra (n : ℕ)
     (x : C) (hx : x ∈ orderLieSubalgebra R L n)

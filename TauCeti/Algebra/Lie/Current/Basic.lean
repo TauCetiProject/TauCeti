@@ -47,7 +47,8 @@ current whose difference from the original lies in `orderSubmodule R L N`, and i
 The polynomial currents of order below `N`, spanned by the modes `t^m ⊗ x` with `m < N`, form the
 submodule `truncSubmodule R L N`. It is the range of truncation below `N` and a complement of
 `orderSubmodule R L N`, over every commutative ring, and its intersection with
-`orderSubmodule R L P` is spanned by the modes `t^m ⊗ x` with `P ≤ m < N`. The bracket of
+`orderSubmodule R L P` is spanned by the modes `t^m ⊗ x` with `P ≤ m < N`. If `L` has a basis `b`,
+the modes `t^m ⊗ bᵢ` with `m < N` form a basis of `truncSubmodule R L N`. The bracket of
 polynomial currents of orders below `M` and `N` has order below `M + N - 1`; for `N = 0` this
 makes the negative currents `t⁻¹ L[t⁻¹]` a Lie subalgebra.
 
@@ -337,6 +338,59 @@ theorem truncSubmodule_mono : Monotone (truncSubmodule R L) := by
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨m, hm, x, rfl⟩
   exact single_tmul_mem_truncSubmodule R L (hm.trans_le hMN) 1 x
+
+variable {R L} in
+/-- The monomial currents `tᵐ ⊗ bᵢ`, for a basis `b` of the coefficient module, are linearly
+independent. -/
+theorem linearIndependent_single_tmul {ι : Type*} (b : Module.Basis ι R L) :
+    LinearIndependent R fun x : ℤ × ι ↦
+      (HahnSeries.single x.1 (1 : R) ⊗ₜ[R] b x.2 : currentAlgebra R L) := by
+  classical
+  refine linearIndependent_iff.2 fun l hl ↦ Finsupp.ext fun ⟨m, i⟩ ↦ ?_
+  -- The `i`-th coordinate of the `m`-th coefficient reads off the coefficient of `tᵐ ⊗ bᵢ`.
+  have h := congrArg (b.coord i ∘ₗ coeff R L m) hl
+  have hcoeff (x : ℤ × ι) : (b.coord i ∘ₗ coeff R L m)
+      (HahnSeries.single x.1 (1 : R) ⊗ₜ[R] b x.2) = if x = (m, i) then 1 else 0 := by
+    obtain ⟨n, j⟩ := x
+    by_cases hn : n = m
+    · simp [hn, Finsupp.single_apply, eq_comm]
+    · simp [HahnSeries.coeff_single_of_ne (Ne.symm hn), hn]
+  rw [Finsupp.apply_linearCombination, Finsupp.linearCombination_apply] at h
+  simp only [Function.comp_apply, hcoeff] at h
+  simpa using h
+
+variable {R L} in
+/-- The polynomial currents of order below `N` are spanned by the monomial currents `tᵐ ⊗ bᵢ` with
+`m < N`, for a basis `b` of the coefficient module. -/
+theorem truncSubmodule_eq_span_basis {ι : Type*} (b : Module.Basis ι R L) (N : ℤ) :
+    truncSubmodule R L N = Submodule.span R (Set.range fun x : {x : ℤ × ι // x.1 < N} ↦
+      HahnSeries.single x.val.1 (1 : R) ⊗ₜ[R] b x.val.2) := by
+  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨m, hm, x, rfl⟩
+    have hx : x ∈ Submodule.span R (Set.range b) := b.span_eq ▸ Submodule.mem_top
+    refine (Submodule.map_span_le (TensorProduct.mk R R⸨X⸩ L (HahnSeries.single m 1)) _ _).2 ?_
+      (Submodule.mem_map_of_mem hx)
+    rintro _ ⟨i, rfl⟩
+    exact Submodule.subset_span ⟨⟨(m, i), hm⟩, rfl⟩
+  · rintro _ ⟨x, rfl⟩
+    exact single_tmul_mem_truncSubmodule R L x.property 1 (b x.val.2)
+
+variable {R L} in
+/-- **The monomial basis of the polynomial currents of order below `N`**: the currents `tᵐ ⊗ bᵢ`
+with `m < N`, for a basis `b` of the coefficient module. -/
+def truncBasis {ι : Type*} (b : Module.Basis ι R L) (N : ℤ) :
+    Module.Basis {x : ℤ × ι // x.1 < N} R (truncSubmodule R L N) :=
+  (Module.Basis.span ((linearIndependent_single_tmul b).comp _ Subtype.val_injective)).map
+    (LinearEquiv.ofEq _ _ (truncSubmodule_eq_span_basis b N).symm)
+
+variable {R L} in
+/-- The member of index `(m, i)` of the monomial basis is `tᵐ ⊗ bᵢ`. -/
+@[simp]
+theorem coe_truncBasis {ι : Type*} (b : Module.Basis ι R L) (N : ℤ)
+    (x : {x : ℤ × ι // x.1 < N}) :
+    (truncBasis b N x : currentAlgebra R L) =
+      HahnSeries.single x.val.1 (1 : R) ⊗ₜ[R] b x.val.2 := by
+  simp [truncBasis, Module.Basis.span_apply]
 
 end Module
 
