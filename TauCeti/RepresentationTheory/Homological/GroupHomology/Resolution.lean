@@ -42,6 +42,8 @@ the class of `a [h]` goes to the class of `a ⊗ c`. In the singular chains of a
   does not depend on `c`, and depends on `e` only through its augmentation.
 * `Rep.groupHomologyIso_hom_H1π_single`: `groupHomologyIso A 1 P` sends the class of `a [h]` to the
   class of `a ⊗ c`.
+* `groupHomology.projective_inhomogeneousChains_X`: the inhomogeneous chains with coefficients in a
+  representation that is projective over `k` are projective `k`-modules.
 
 ## References
 
@@ -219,3 +221,20 @@ theorem groupHomologyIso_hom_H1π_single
 end LowDegree
 
 end Rep
+
+namespace groupHomology
+
+universe u
+
+variable {k G : Type u} [CommRing k] [Group G]
+
+/-- The inhomogeneous chains with coefficients in a representation that is projective over `k` are
+projective `k`-modules. -/
+instance projective_inhomogeneousChains_X (A : Rep.{u} k G) [Module.Projective k A] (n : ℕ) :
+    Projective ((inhomogeneousChains A).X n) := by
+  -- The `n`-chains are `ModuleCat.of k ((Fin n → G) →₀ A)` by definition of `inhomogeneousChains`;
+  -- `exact` relies on this.
+  have h : Projective (ModuleCat.of k ((Fin n → G) →₀ A)) := inferInstance
+  exact h
+
+end groupHomology
