@@ -111,10 +111,9 @@ theorem counit_restrictMulRight (x : C) :
 @[simp]
 theorem counit_restrictMulLeft (x : C) :
     counit (R := R) (restrictMulLeft f g x) = g.ofConv x := by
+  -- The counit is the unit of the group of points, so this is the identity `g * 1 = g`.
   have h := toConv_comp_leftTranslationAlgEquiv g (1 : WithConv (C →ₐ[R] R))
-  rw [mul_one, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at h
-  rw [restrictMulLeft_apply, CoalgHomClass.counit_comp_apply]
-  simpa using congr(($h).ofConv x)
+  simpa [restrictMulLeft_apply] using congr(($h).ofConv x)
 
 end Definitions
 

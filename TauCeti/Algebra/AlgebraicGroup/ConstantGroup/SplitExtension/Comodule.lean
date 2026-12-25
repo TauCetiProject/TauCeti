@@ -131,22 +131,31 @@ theorem map_restrictMulRight_comul (γ δ : Γ) (x : C) :
       (comul (R := R) x) = comul (f.restrictMulRight (s (γ * δ)) x) := by
   have hcomul (y : C) : comul (R := R) (f y) =
       (f : C →ₐ[R] D).toLinearMap.rTensor D (corestrictCoact f.toCoalgHom y) := by
-    -- This is the statement that `f` is a morphism from the corestriction of `C` to `D`.
-    let : Comodule R D C := Corestrict f.toCoalgHom
-    have hy := LinearMap.congr_fun f.toCoalgHom.toComoduleHom.map_coact y
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, CoalgHom.toComoduleHom_toLinearMap,
-      corestrict_coact, instSelf_coact, ← LinearMap.rTensor_def,
-      BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap] at hy
-    exact hy.symm
+    rw [corestrictCoact_eq_lTensor, ← LinearMap.comp_apply, ← LinearMap.comp_assoc,
+      LinearMap.rTensor_comp_lTensor, BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+      LinearMap.comp_apply, instSelf_coact, ← CoalgHomClass.map_comp_comul_apply f y,
+      AlgHom.toLinearMap_eq_coe]
+    -- The two sides differ only in how `f` is coerced to a linear map.
+    congr 2
   have hL : (f.restrictMulRight (s γ)).toLinearMap =
       (f : C →ₐ[R] D).toLinearMap ∘ₗ basePointsRepresentation (H := C) C (s γ) := by
     ext y
     rw [LinearMap.comp_apply, basePointsRepresentation_regular, AlgHom.toLinearMap_apply,
       BialgHom.restrictMulRight_apply, AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom]
-  rw [map_mul, f.restrictMulRight_mul_apply, f.restrictMulRight_apply,
-    ← basePointsRepresentation_regular, hcomul, h.corestrictCoact_basePointsRepresentation,
-    ← basePointsRepresentation_regular, ← BialgHom.lTensor_restrictMulRight_coact, hL,
-    instSelf_coact, LinearMap.rTensor_map, LinearMap.map_lTensor]
+  calc
+    _ = (f : C →ₐ[R] D).toLinearMap.rTensor D
+          (map (basePointsRepresentation (H := C) C (s γ)) (ρ γ)
+            ((f.restrictMulRight (s δ)).toLinearMap.lTensor C (coact (R := R) (C := C) x))) := by
+      rw [hL, instSelf_coact, LinearMap.rTensor_map, LinearMap.map_lTensor]
+    _ = (f : C →ₐ[R] D).toLinearMap.rTensor D (corestrictCoact f.toCoalgHom
+          (basePointsRepresentation (H := C) C (s γ)
+            (basePointsRepresentation (H := C) C (s δ) x))) := by
+      rw [BialgHom.lTensor_restrictMulRight_coact,
+        ← h.corestrictCoact_basePointsRepresentation]
+    _ = comul (f (basePointsRepresentation (H := C) C (s (γ * δ)) x)) := by
+      rw [← hcomul, map_mul, map_mul, mul_apply_eq_comp]
+    _ = comul (f.restrictMulRight (s (γ * δ)) x) := by
+      rw [basePointsRepresentation_regular, f.restrictMulRight_apply]
 
 end Monoid
 

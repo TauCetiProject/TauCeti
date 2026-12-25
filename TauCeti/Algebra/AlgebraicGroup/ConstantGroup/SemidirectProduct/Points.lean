@@ -134,7 +134,8 @@ theorem semidirectPoint_inr (γ : Γ) :
   rw [h, semidirectPoint, MonoidHom.comp_apply, SemidirectProduct.map_inr]
   simp
 
-/-- The points of the acting factor given by elements of `Γ` are natural in the algebra of values. -/
+/-- The points of the acting factor given by elements of `Γ` are natural in the algebra of
+values. -/
 theorem mapValue_semidirectPoint_inr {B : Type u} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
     (γ : Γ) :
     AlgHom.mapValue φ (semidirectPoint ρ A (SemidirectProduct.inr γ)) =

@@ -217,9 +217,8 @@ theorem weightSpace_smul_ne_bot (γ : Γ) {g : G}
   obtain ⟨m, hm, hm₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hg
   refine Submodule.ne_bot_iff _ |>.mpr
     ⟨_, h.basePointsRepresentation_mem_weightSpace γ hm, fun h₀ ↦ hm₀ ?_⟩
-  rw [← one_apply_eq_self (F := Module.End R M) m,
-    ← map_one (basePointsRepresentation (H := C) M), ← map_one s, ← inv_mul_cancel γ, map_mul,
-    map_mul, mul_apply_eq_comp, h₀, map_zero]
+  exact (Representation.apply_bijective (basePointsRepresentation (H := C) M) (s γ)).1
+    (h₀.trans (map_zero _).symm)
 
 /-- The projection onto weight `γ • g` is conjugate under `γ` to the projection onto weight `g`. -/
 theorem convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation (γ : Γ) (g : G)
@@ -240,12 +239,13 @@ theorem convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation 
       corestrict_coact]
   rw [hp, hp, h.corestrictCoact_basePointsRepresentation, LinearMap.tensorComponent_map, hc]
 
-/-- The linear map `sumConjHom`, which is shown below to be a morphism. -/
+/-- The linear map `sumConjHom`, which is shown below to be a morphism: the norm of the map
+`m ↦ φ (m_g) • u` for the action of `Γ` on linear maps by conjugation. -/
 private noncomputable def sumConj [Fintype Γ] (f : C →ₐc[R] MonoidAlgebra R G)
     (s : Γ →* WithConv (C →ₐ[R] R)) (g : G) (φ : Module.Dual R M) (u : N) : M →ₗ[R] N :=
-  ∑ γ : Γ, (φ ∘ₗ convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g))) ∘ₗ
-    basePointsRepresentation (H := C) M (s γ⁻¹)).smulRight
-      (basePointsRepresentation (H := C) N (s γ) u)
+  (Representation.linHom ((basePointsRepresentation (H := C) M).comp s)
+    ((basePointsRepresentation (H := C) N).comp s)).norm
+      ((φ ∘ₗ convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g)))).smulRight u)
 
 /-- The sum of conjugates commutes with the coactions of `R[G]`: each summand is the morphism
 given by a linear functional and a vector of weight `γ • g`. -/
@@ -255,21 +255,23 @@ private theorem rTensor_sumConj [Fintype Γ] {g : G} (φ : Module.Dual R M) {u :
       corestrictCoact f.toCoalgHom ∘ₗ sumConj f s g φ u := by
   let : Comodule R (MonoidAlgebra R G) M := Corestrict f.toCoalgHom
   let : Comodule R (MonoidAlgebra R G) N := Corestrict f.toCoalgHom
-  rw [sumConj, LinearMap.rTensor_sum]
+  rw [sumConj, Representation.norm, LinearMap.sum_apply, LinearMap.rTensor_sum]
   ext m
   simp only [LinearMap.comp_apply, LinearMap.sum_apply, map_sum]
   refine Finset.sum_congr rfl fun γ _ ↦ ?_
   have hu' := h.basePointsRepresentation_mem_weightSpace γ hu
   rw [DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace] at hu'
   let F := Hom.ofWeightVector (φ ∘ₗ basePointsRepresentation (H := C) M (s γ⁻¹)) hu'
-  have hγ : (φ ∘ₗ convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g))) ∘ₗ
-      basePointsRepresentation (H := C) M (s γ⁻¹)).smulRight
-        (basePointsRepresentation (H := C) N (s γ) u) = F.toLinearMap := by
+  have hγ : Representation.linHom ((basePointsRepresentation (H := C) M).comp s)
+      ((basePointsRepresentation (H := C) N).comp s) γ
+        ((φ ∘ₗ convolutionAction (f.toCoalgHom.convPrecomp
+          (toConv (monoidCoeff R G g)))).smulRight u) = F.toLinearMap := by
     ext m
     have := h.convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation γ⁻¹ (γ • g) m
     rw [inv_smul_smul, DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff M _ (γ • g)]
       at this
-    simp only [LinearMap.smulRight_apply, LinearMap.comp_apply, this]
+    simp only [Representation.linHom_apply, MonoidHom.comp_apply, LinearMap.smulRight_apply,
+      LinearMap.comp_apply, map_smul, this]
     exact (Hom.ofWeightVector_apply (φ ∘ₗ basePointsRepresentation (H := C) M (s γ⁻¹)) hu' m).symm
   rw [hγ]
   exact LinearMap.congr_fun F.map_coact m
@@ -280,19 +282,15 @@ private theorem sumConj_comp_basePointsRepresentation [Fintype Γ] (g : G) (φ :
     (u : N) (δ : Γ) :
     sumConj f s g φ u ∘ₗ basePointsRepresentation (H := C) M (s δ) =
       basePointsRepresentation (H := C) N (s δ) ∘ₗ sumConj f s g φ u := by
+  -- The norm is fixed by conjugation with `δ`.
+  have hδ := Representation.self_norm_apply
+    (Representation.linHom ((basePointsRepresentation (H := C) M).comp s)
+      ((basePointsRepresentation (H := C) N).comp s)) δ
+    ((φ ∘ₗ convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g)))).smulRight u)
+  rw [← sumConj, Representation.linHom_apply] at hδ
   ext m
-  simp only [sumConj, LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.smulRight_apply, map_sum,
-    map_smul]
-  refine Fintype.sum_equiv (Equiv.mulLeft δ⁻¹) _ _ fun γ ↦ ?_
-  have hM : basePointsRepresentation (H := C) M (s γ⁻¹)
-      (basePointsRepresentation (H := C) M (s δ) m) =
-        basePointsRepresentation (H := C) M (s (δ⁻¹ * γ)⁻¹) m := by
-    rw [← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_inv_rev, inv_inv]
-  have hN : basePointsRepresentation (H := C) N (s δ)
-      (basePointsRepresentation (H := C) N (s (δ⁻¹ * γ)) u) =
-        basePointsRepresentation (H := C) N (s γ) u := by
-    rw [← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_inv_cancel_left]
-  rw [Equiv.coe_mulLeft, hM, hN]
+  have hm := LinearMap.congr_fun hδ (basePointsRepresentation (H := C) M (s δ) m)
+  simpa using hm.symm
 
 /-- **Sums of conjugates over `Γ`.** For a linear functional `φ` on `M` and a vector `u` of weight
 `g` in `N`, the sum over `γ` of the conjugates of the map `m ↦ φ (m_g) • u` is a morphism `M → N`.
@@ -310,7 +308,7 @@ theorem sumConjHom_apply [Fintype Γ] {g : G} (φ : Module.Dual R M) {u : N}
         (basePointsRepresentation (H := C) M (s γ⁻¹) m)) •
         basePointsRepresentation (H := C) N (s γ) u := by
   rw [sumConjHom, homOfCommute_apply]
-  simp [sumConj]
+  simp [sumConj, Representation.norm]
 
 /-- If `φ` is `1` at a vector `v` of weight `g` and `0` at `γ • v` for `γ ≠ 1`, then the sum of
 conjugates sends `v` to `u`. -/

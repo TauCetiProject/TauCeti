@@ -39,8 +39,8 @@ finitely generated representation is a quotient of a finite sum of such inductio
 
 ## Main results
 
-The first three are in the namespace `TauCeti.ConstantGroup.IsSplitExtension`, and the last one is in
-the namespace `TauCeti.ConstantGroup`.
+The first three are in the namespace `TauCeti.ConstantGroup.IsSplitExtension`, and the last one is
+in the namespace `TauCeti.ConstantGroup`.
 
 * `nonempty_retract_biproduct`: a representation with a free orbit basis is a retract of a sum of
   representations in which the orbits of vectors of its weights are split off freely.
