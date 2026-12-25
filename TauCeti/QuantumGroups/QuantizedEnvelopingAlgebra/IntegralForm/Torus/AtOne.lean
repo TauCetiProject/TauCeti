@@ -56,6 +56,8 @@ quotient, the step of that proof which separates the `e_y` by signs is not neede
 * `TauCeti.ToralAtOne.map_id`, `TauCeti.ToralAtOne.map_comp`, `TauCeti.ToralAtOne.character_map`:
   functoriality in the lattice.
 * `TauCeti.ToralAtOne.ext_character`: the characters separate the elements, for free `Y`.
+* `TauCeti.ToralAtOne.ofToral_eq_binomial`: the binomial `[e_(d y); c choose m]` in `v^d` and the
+  binomial `[e_y; c choose m]` in `v` have the same image, for every `Y` and every `d > 0`.
 * `TauCeti.ToralAtOne.binomial_add`: the Vandermonde identity for the binomials, for every `Y`
   and every `K` in which `v^s ≠ v^(-s)` for `1 ≤ s ≤ m`.
 
@@ -316,6 +318,48 @@ theorem ext_character [Module.Free ℤ Y] {x y : ToralAtOne K Y R}
     have hb : ⇑(basis K b hR) = monomial K b := Module.Basis.coe_mk _ _
     rw [← hb, Module.Basis.linearCombination_repr]
   rw [hx, map_sub, h, sub_self]
+
+/-! ### Binomials in a power of `v` -/
+
+include hR in
+/-- When `v = 1` in `R`, the binomial `[e_(d y); c choose m]` in the parameter `v^d`, for `d > 0`,
+has the same image as `[e_y; c choose m]` in `v`. The lattice `Y` need not be free. -/
+theorem ofToral_eq_binomial {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (m : ℕ) :
+    ofToral R ⟨_, groupAlgebraEval_nsmul_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
+      (isGenericQuantumParameter_laurentParameter K) d y c m⟩ = binomial K R y c m := by
+  -- For `y = 1` in the lattice `ℤ`, both sides have the same values under all characters.
+  have h₁ : ofToral R
+      ⟨_, groupAlgebraEval_nsmul_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
+        (isGenericQuantumParameter_laurentParameter K) d (1 : ℤ) c m⟩ =
+        binomial K R (1 : ℤ) c m := by
+    refine ext_character hR fun s => ?_
+    have hs : s.integralToralCharacter
+        ⟨_, groupAlgebraEval_nsmul_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
+          (isGenericQuantumParameter_laurentParameter K) d (1 : ℤ) c m⟩ =
+        AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (d : ℤ))
+          (signedLaurentQuantumBinomial (s 1 + c) m) := by
+      refine FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K ?_
+      have hu : Units.map (laurentEval (R := K) (laurentParameterUnit K) : K[T;T⁻¹] →* K)
+          (groupAlgebraUnit K (s (d • 1))) = (laurentParameterUnit K ^ d) ^ s 1 :=
+        Units.ext <| by
+          rw [Units.coe_map, MonoidHom.coe_ofClass, val_groupAlgebraUnit, map_nsmul, nsmul_eq_mul,
+            ← zpow_natCast, ← zpow_mul]
+          exact laurentEval_T _ _
+      rw [AddMonoidHom.algebraMap_integralToralCharacter, ← groupAlgebraEval_map,
+        ← AlgHom.comp_apply, comp_laurentEval, hu, algebraMap_eq_laurentEval_laurentParameter,
+        ← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight, zpow_natCast,
+        ← laurentEval_zpow_toralBinomialPolynomial _ _ _ (by
+          simpa using quantumFactorial_ne_zero
+            ((isGenericQuantumParameter_laurentParameter K).pow hd) m)]
+      simp
+    rw [character_binomial, character_ofToral, hs, algebraMap_eq_laurentEval 1 hR,
+      ← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight, one_zpow,
+      laurentEval_one_signedLaurentQuantumBinomial]
+  have h := congrArg (map K (zmultiplesHom Y y)) h₁
+  rw [map_ofToral, map_binomial] at h
+  refine (congrArg (ofToral R) (Subtype.ext ?_)).trans (h.trans (by simp))
+  rw [AddMonoidHom.coe_integralToralMap, ← groupAlgebraEval_map]
+  simp
 
 /-! ### The Vandermonde identity -/
 
