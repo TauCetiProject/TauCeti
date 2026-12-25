@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Order.Interval.Finset.Fin
 public import TauCeti.Combinatorics.Enumerative.PPartition
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Nat.Count
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Count
 
 /-!
 # The cone of a linear extension
@@ -71,28 +69,8 @@ section Monotone
 
 variable {n : ℕ} (D : Finset ℕ)
 
-/-- `Nat.count (· ∈ D) i` is the number of positions `k ∈ D` before `i`: the forced increases of a
-sequence that increases strictly after each position in `D`, up to position `i`. -/
-private theorem count_mem_eq_card_filter (i : ℕ) : Nat.count (· ∈ D) i = #{k ∈ D | k < i} := by
-  rw [Nat.count_eq_card_filter_range]
-  congr 1
-  ext k
-  simp [and_comm]
-
-/-- The sum of the forced counts over the positions `i < n` is the comajor index of `D`. -/
-private theorem sum_card_filter_lt : ∑ i : Fin n, #{k ∈ D | k < (i : ℕ)} = comaj D n := by
-  simp only [card_filter, comaj_def]
-  rw [sum_comm]
-  refine sum_congr rfl fun k _ => ?_
-  rw [Fin.sum_univ_eq_sum_range (fun i => if k < i then 1 else 0), ← card_filter]
-  have : {i ∈ range n | k < i} = Ioo k n := by
-    ext i
-    simp only [mem_filter, mem_range, mem_Ioo]
-    omega
-  rw [this, Nat.card_Ioo]
-  omega
-
-/-- The sequence with increments `e` beyond the forced increases after the positions in `D`. -/
+/-- The sequence with increments `e` beyond the forced increases after the positions in `D`, of
+which `Nat.count (· ∈ D) i` come before the position `i`. -/
 private def ofIncr (e : Fin n → ℕ) (i : Fin n) : ℕ :=
   Nat.count (· ∈ D) i + ∑ j ∈ Iic i, e j
 
@@ -174,7 +152,7 @@ def monotoneStrictAtEquiv : (Fin n → ℕ) ≃ {f : Fin n → ℕ // Monotone f
 @[simp]
 theorem monotoneStrictAtEquiv_apply (a : Fin n → ℕ) (k : Fin n) :
     (monotoneStrictAtEquiv D a).val k = #{j ∈ D | j < (k : ℕ)} + ∑ i ∈ Iic k, a i := by
-  rw [← count_mem_eq_card_filter]
+  rw [← Nat.count_mem_eq_card_filter_lt]
   rfl
 
 /-- The first increment of a sequence is its first value. -/
@@ -199,7 +177,7 @@ theorem sum_monotoneStrictAtEquiv_apply (a : Fin n → ℕ) :
     ∑ k, (monotoneStrictAtEquiv D a).val k = comaj D n + ∑ i : Fin n, (n - i) * a i := by
   simp only [monotoneStrictAtEquiv_apply, sum_add_distrib]
   congr 1
-  · exact sum_card_filter_lt D
+  · exact sum_card_filter_lt_eq_comaj D n
   · rw [sum_comm' (s' := fun j => Ici j) (t' := univ) fun i j => by simp]
     simp [Fin.card_Ici]
 

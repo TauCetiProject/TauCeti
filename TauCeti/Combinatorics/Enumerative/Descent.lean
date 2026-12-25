@@ -10,7 +10,9 @@ public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Order.OrderDual
 public import TauCeti.Data.Fin.Tuple.Standardize
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Descent sets of words, the major index and the comajor index
@@ -52,6 +54,8 @@ word backwards, with the order of the letters reversed, exchanges the two
 * `TauCeti.maj_le_choose_two`, `TauCeti.maj_descentSet_le_choose_two`: the major index of a
   set of positions in `{0, …, n - 2}`, such as the descent set of a word of length `n`, is at most
   `C(n, 2)`. The comajor index of any set of positions is too (`Finset.comaj_le_choose_two`).
+* `TauCeti.sum_card_filter_lt_eq_comaj`: `comaj(D)` is the sum over the positions `i < n` of the
+  number of elements of `D` below `i`.
 * `TauCeti.maj_add_comaj`: `maj(D) + comaj(D) = n |D|` for positions below `n`.
 * `TauCeti.maj_add_maj_sdiff`, `Finset.comaj_add_comaj_sdiff`: the major indices, and the comajor
   indices, of complementary subsets of `{0, …, n - 2}` add up to `n (n - 1) / 2`. The statement for
@@ -237,6 +241,22 @@ def comaj (D : Finset ℕ) (n : ℕ) : ℕ :=
 /-- The comajor index of `D` in a word of length `n` is `∑_(i ∈ D) (n - 1 - i)`. -/
 theorem comaj_def (D : Finset ℕ) (n : ℕ) : comaj D n = ∑ i ∈ D, (n - 1 - i) := by
   rfl
+
+/-- **The comajor index by double counting**: the numbers of positions of `D` before `i`, summed
+over the positions `i` of a word of length `n`, add up to `comaj D n`, since a position `k` lies
+before `n - 1 - k` others. -/
+theorem sum_card_filter_lt_eq_comaj (D : Finset ℕ) (n : ℕ) :
+    ∑ i : Fin n, (D.filter (· < (i : ℕ))).card = comaj D n := by
+  simp only [Finset.card_filter, comaj_def]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Fin.sum_univ_eq_sum_range (fun i => if k < i then 1 else 0), ← Finset.card_filter]
+  have : (Finset.range n).filter (k < ·) = Finset.Ioo k n := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ioo]
+    omega
+  rw [this, Nat.card_Ioo]
+  omega
 
 /-- The comajor index of a word of length `n` is the sum of `n - s` over its descent positions `s`
 counted from `1`. -/
