@@ -46,7 +46,7 @@ localization depends neither on `A⁺` nor on `ϖ`.
   power-multiplicative on bounded vectors.
 * `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussNorm_le`: every bounded vector is the sum of
   one that is no larger at smaller exponents and one that is no larger at larger exponents.
-* `TauCeti.RamifiedWittVector.bijective_boundedFrobenius`: the Frobenius is bijective if `A` is
+* `TauCeti.RamifiedWittVector.boundedFrobenius_bijective`: the Frobenius is bijective if `A` is
   perfect.
 * `TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`: the bounded vectors are
   `W(A⁺)[1 / [ϖ]]`.
@@ -210,8 +210,8 @@ theorem isPowMul_boundedSeminormIcc (hpow : IsPowMul f) (hc : 0 < c) (hc1 : c �
   simpa [boundedSeminormIcc] using isPowMul_gaussSeminormIcc hpow hπ hc hc1 hr hs
     (Subalgebra.inclusion (boundedSubalgebra_le_gaussSubalgebraIcc _ _ hπ hc hc1 hr hs) x) hn
 
-/-- **Splitting a bounded vector by the size of its coordinates.** Every bounded `x` is a sum
-`u + v` of bounded vectors with `|u|_ρ ≤ |x|_σ` and `|v|_σ ≤ |x|_ρ` for all exponents
+/-- **Splitting a bounded vector into parts for smaller and larger exponents.** Every bounded `x` is
+a sum `u + v` of bounded vectors with `|u|_ρ ≤ |x|_σ` and `|v|_σ ≤ |x|_ρ` for all exponents
 `0 < ρ ≤ σ`. -/
 theorem exists_add_eq_forall_gaussNorm_le (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
     ∃ u v : boundedSubalgebra (π := π) (f := f) hf hO hπ, u + v = x ∧
@@ -254,7 +254,7 @@ theorem boundedFrobenius_boundedTeichmuller (a : A) :
 
 /-- If `A` is perfect and `f` is power-multiplicative, the Frobenius is bijective on bounded
 vectors. -/
-theorem bijective_boundedFrobenius [PerfectRing A q] (hpow : IsPowMul f) :
+theorem boundedFrobenius_bijective [PerfectRing A q] (hpow : IsPowMul f) :
     Function.Bijective (boundedFrobenius (π := π) (f := f) hf hO hπ) := by
   have hq : Function.Bijective fun a : A ↦ a ^ q := PerfectRing.bijective_frobenius
   refine ⟨fun x y h ↦ ?_, fun y ↦ ?_⟩

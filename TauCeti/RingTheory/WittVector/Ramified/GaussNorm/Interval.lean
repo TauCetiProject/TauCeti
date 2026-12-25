@@ -137,12 +137,11 @@ theorem gaussNorm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr :
 
 end Convexity
 
-/-! ### Splitting by the size of the coordinates -/
+/-! ### Splitting into parts for smaller and larger exponents -/
 
-/-- **Splitting a ramified Witt vector by the size of its coordinates.** Every `x` is a sum `u + v`,
-where the terms of the Gauss norm of `u` for an exponent `ρ` are at most those of `x` for any larger
-exponent, and the terms for `v` are at most those of `x` for any smaller exponent. Here `u` has the
-coordinates of `x` with `f(xₙ) ≥ 1`, and `v` has the others.
+/-- **Splitting a ramified Witt vector into parts for smaller and larger exponents.** Every `x` is a
+sum `u + v`, where the terms of the Gauss norm of `u` for an exponent `ρ` are at most those of `x`
+for any larger exponent, and the terms for `v` are at most those of `x` for any smaller exponent.
 
 So a vector that is small on the circle with exponent `s` is the sum of one that is small for all
 exponents at most `s` and one that is small for all exponents at least `s`. -/
@@ -152,6 +151,7 @@ theorem exists_add_eq_forall_gaussTerm_le [Finite (ResidueField O)]
     ∃ u v : W A, u + v = x ∧ ∀ {c ρ σ : ℝ}, 0 ≤ c → 0 < ρ → ρ ≤ σ → ∀ n,
       gaussTerm f c ρ u n ≤ gaussTerm f c σ x n ∧ gaussTerm f c σ v n ≤ gaussTerm f c ρ x n := by
   classical
+  -- `u` has the coordinates of `x` with `f(xₙ) ≥ 1`, and `v` has the others.
   refine ⟨mk fun n ↦ if 1 ≤ f (x.coeff n) then x.coeff n else 0,
     mk fun n ↦ if 1 ≤ f (x.coeff n) then 0 else x.coeff n, ?_, fun {c ρ σ} hc hρ hρσ n ↦ ?_⟩
   · ext n

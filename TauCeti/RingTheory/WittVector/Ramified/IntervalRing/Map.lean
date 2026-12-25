@@ -380,7 +380,7 @@ noncomputable def intervalRingFrobeniusEquiv [PerfectRing A q] :
     refine ⟨h.injective, Set.range_eq_univ.1 ?_⟩
     rw [← h.isClosedEmbedding.isClosed_range.closure_eq]
     exact (denseRange_intervalRingExtend _
-      (bijective_boundedFrobenius _ _ hπ hpow).surjective).closure_range
+      (boundedFrobenius_bijective _ _ hπ hpow).surjective).closure_range
 
 @[simp]
 theorem intervalRingFrobeniusEquiv_apply [PerfectRing A q] (x : IntervalRing hpow hπ hc

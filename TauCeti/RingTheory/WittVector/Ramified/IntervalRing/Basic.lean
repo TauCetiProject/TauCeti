@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
+import TauCeti.RingTheory.Localization.Completion
+
 /-!
 # The ring of functions on a relative period annulus
 
@@ -162,11 +164,11 @@ theorem norm_algebraMap_self_mul (x : L) : ‖algebraMap O L π * x‖ = c * ‖
     (boundedSeminormIcc_algebraMap_self_mul _ _ hπ hpow hc.1 hc.2.le hr hs) x
 
 /-- Multiplication by `πⁿ` multiplies the norm by `cⁿ`. -/
+@[simp]
 theorem norm_algebraMap_self_pow_mul (n : ℕ) (x : L) :
-    ‖algebraMap O L π ^ n * x‖ = c ^ n * ‖x‖ := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ', mul_assoc, norm_algebraMap_self_mul, ih, pow_succ', mul_assoc]
+    ‖algebraMap O L π ^ n * x‖ = c ^ n * ‖x‖ :=
+  RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm L)
+    (norm_algebraMap_self_mul hpow hπ hc hr hs) n x
 
 /-- Every element becomes a bounded vector after multiplication by a power of `π`. -/
 theorem exists_algebraMap_self_pow_mul_eq (x : L) :
@@ -247,6 +249,13 @@ theorem norm_algebraMap_self_mul_intervalRing (x : B) : ‖algebraMap O B π * x
   | ih x => rw [Completion.algebraMap_def, ← Completion.coe_mul, Completion.norm_coe,
       Completion.norm_coe, IntervalLocalization.norm_algebraMap_self_mul]
 
+/-- Multiplication by `πⁿ` multiplies the norm of `B_[r,s]` by `cⁿ`. -/
+@[simp]
+theorem norm_algebraMap_self_pow_mul_intervalRing (n : ℕ) (x : B) :
+    ‖algebraMap O B π ^ n * x‖ = c ^ n * ‖x‖ :=
+  RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B)
+    (norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs) n x
+
 /-- In `B_[r,s]`, the fraction `x / πⁿ` multiplied by `πⁿ` is `x`. -/
 theorem algebraMap_mul_coe_mk'_intervalRing (x : Wᵇ)
     (m : Submonoid.powers (algebraMap O Wᵇ π)) :
@@ -260,9 +269,8 @@ vectors. -/
 theorem intervalRing_ringHom_ext {S : Type*} [Semiring S] [TopologicalSpace S] [T2Space S]
     {g h : B →+* S} (hg : Continuous g) (hh : Continuous h)
     (H : ∀ x, g (algebraMap Wᵇ B x) = h (algebraMap Wᵇ B x)) : g = h :=
-  Completion.ringHom_ext_of_continuous hg hh <|
-    IsLocalization.ringHom_ext (.powers (algebraMap O Wᵇ π)) <| RingHom.ext fun x ↦ by
-      simpa [Completion.algebraMap_def] using H x
+  completion_localization_ringHom_ext_of_continuous (.powers (algebraMap O Wᵇ π)) hg hh <|
+    RingHom.ext fun x ↦ by simpa [Completion.algebraMap_def] using H x
 
 /-- **`π` is a pseudouniformizer of `B_[r,s]`.** -/
 theorem isPseudoUniformizer_algebraMap_self_intervalRing :

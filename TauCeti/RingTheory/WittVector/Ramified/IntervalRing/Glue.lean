@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Group.ControlledClosure
 import Mathlib.Analysis.Normed.Group.HomCompletion
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Topology.MetricSpace.Ultra.Completion
+import TauCeti.Topology.MetricSpace.Ultra.Prod
 
 /-!
 # Gluing functions on two adjacent relative period annuli
@@ -26,14 +27,14 @@ of functions on the two annuli: the sequence
 
 is exact, where the second map is the difference of the two restrictions. So the Čech complex of the
 structure sheaf for this cover is exact in positive degrees. Moreover the first map is isometric for
-the maximum norm on the product, and the second is strict: preimages can be chosen with norm at most
-`(1 + ε) ‖w‖`.
+the maximum norm on the product, and the second is strict: every `w` has a preimage of norm at most
+`‖w‖`.
 
-The argument is the one for Laurent series, with powers of the variable replaced by the size of the
-coordinates. A bounded ramified Witt vector `x` is the sum of the vector `u` of its coordinates with
-`f(xₙ) ≥ 1` and the vector `v` of its other coordinates
-(`TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussNorm_le`). On `[r, s]` the norm of `u`, and
-on `[s, t]` the norm of `v`, is at most the norm of `x` on the circle.
+A bounded ramified Witt vector `x` is a sum `u + v` of bounded vectors such that on `[r, s]` the
+norm of `u`, and on `[s, t]` the norm of `v`, is at most the norm of `x` on the circle
+(`TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussNorm_le`). The idea is the one for Laurent
+series, with powers of the variable replaced by the size of the coordinates: the coordinates of `x`
+with `f(xₙ) ≥ 1` go into `u`, and the others into `v`.
 
 ## Main results
 
@@ -42,7 +43,7 @@ on `[s, t]` the norm of `v`, is at most the norm of `x` on the circle.
 * `TauCeti.RamifiedWittVector.existsUnique_intervalRingRestrict_eq`: functions on the two annuli
   that agree on the circle glue uniquely.
 * `TauCeti.RamifiedWittVector.exists_intervalRingRestrict_sub_eq`: every function on the circle is a
-  difference of functions on the two annuli, with control of the norms.
+  difference of functions on the two annuli of at most the same norm.
 
 ## References
 
@@ -119,15 +120,14 @@ private theorem exists_add_eq_norm_mk'_le (x : Wᵇ)
   · exact max_le (h hc.1.le hc.2.le hr hrs).1 (h hc.1.le hc.2.le hs le_rfl).1
   · exact max_le (h hc.1.le hc.2.le hs le_rfl).2 (h hc.1.le hc.2.le hs hst).2
 
-/-- **Every function on a circle is a difference of functions on the two adjacent annuli**, and
-these can be chosen with norms at most `(1 + ε) ‖w‖`. -/
-theorem exists_intervalRingRestrict_sub_eq {ε : ℝ} (hε : 0 < ε)
-    (w : B[hr.trans_le hrs, hr.trans_le hrs]) :
+/-- **Every function on a circle is a difference of functions on the two adjacent annuli** of at
+most the same norm. -/
+theorem exists_intervalRingRestrict_sub_eq (w : B[hr.trans_le hrs, hr.trans_le hrs]) :
     ∃ (y : B[hr, hr.trans_le hrs])
       (z : B[hr.trans_le hrs, (hr.trans_le hrs).trans_le hst]),
       intervalRingRestrict hpow hπ hc hr _ hrs le_rfl le_rfl y -
           intervalRingRestrict hpow hπ hc _ _ le_rfl le_rfl hst z = w ∧
-        ‖y‖ ≤ (1 + ε) * ‖w‖ ∧ ‖z‖ ≤ (1 + ε) * ‖w‖ := by
+        ‖y‖ ≤ ‖w‖ ∧ ‖z‖ ≤ ‖w‖ := by
   let g₁ := intervalRingRestrict hpow hπ hc hr (hr.trans_le hrs) hrs le_rfl le_rfl
   let g₂ := intervalRingRestrict hpow hπ hc (hr.trans_le hrs) ((hr.trans_le hrs).trans_le hst)
     le_rfl le_rfl hst
@@ -139,25 +139,36 @@ theorem exists_intervalRingRestrict_sub_eq {ε : ℝ} (hε : 0 < ε)
       exact (IsUltrametricDist.norm_sub_le_max _ _).trans <| max_le_max
         (norm_intervalRingRestrict_le ..) (norm_intervalRingRestrict_le ..)
   have hg (y z) : g (y, z) = g₁ y - g₂ z := by simp [g]
-  -- It suffices to lift the dense subring of fractions of bounded vectors.
-  have key := controlled_closure_range_of_complete (f := g)
-    (j := toCompl (G := L[hr.trans_le hrs, hr.trans_le hrs]))
-    norm_toCompl one_pos hε fun x ↦ by
-      obtain ⟨x, m, rfl⟩ :=
-        IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
-      obtain ⟨u, v, rfl, hu, hv⟩ := exists_add_eq_norm_mk'_le hpow hc hr hrs hst x m
-      refine ⟨(IsLocalization.mk' L[hr, hr.trans_le hrs] u m,
-        -(IsLocalization.mk' L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hst] v m :
-          L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hst])), ?_, ?_⟩
-      · rw [IsLocalization.mk'_eq_mul_mk'_one (u + v), map_add, add_mul,
-          ← IsLocalization.mk'_eq_mul_mk'_one, ← IsLocalization.mk'_eq_mul_mk'_one]
-        refine (hg _ _).trans ?_
-        rw [map_neg, sub_neg_eq_add, intervalRingRestrict_coe_mk', intervalRingRestrict_coe_mk',
-          map_add toCompl, toCompl_apply, toCompl_apply]
-      · rw [one_mul, Prod.norm_def, norm_neg, Completion.norm_coe, Completion.norm_coe]
-        exact max_le hu hv
-  obtain ⟨⟨y, z⟩, hyz, hle⟩ := key w (denseRange_toCompl w)
-  exact ⟨y, z, hyz, (le_max_left _ _).trans hle, (le_max_right _ _).trans hle⟩
+  -- Fractions of bounded vectors lift without increasing the norm.
+  have lift (x : L[hr.trans_le hrs, hr.trans_le hrs]) :
+      ∃ p, g p = toCompl x ∧ ‖p‖ ≤ 1 * ‖x‖ := by
+    obtain ⟨x, m, rfl⟩ := IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
+    obtain ⟨u, v, rfl, hu, hv⟩ := exists_add_eq_norm_mk'_le hpow hc hr hrs hst x m
+    refine ⟨(IsLocalization.mk' L[hr, hr.trans_le hrs] u m,
+      -(IsLocalization.mk' L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hst] v m :
+        L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hst])), ?_, ?_⟩
+    · rw [IsLocalization.mk'_eq_mul_mk'_one (u + v), map_add, add_mul,
+        ← IsLocalization.mk'_eq_mul_mk'_one, ← IsLocalization.mk'_eq_mul_mk'_one, hg, map_neg,
+        sub_neg_eq_add, intervalRingRestrict_coe_mk', intervalRingRestrict_coe_mk',
+        map_add toCompl, toCompl_apply, toCompl_apply]
+    · rw [one_mul, Prod.norm_def, norm_neg, Completion.norm_coe, Completion.norm_coe]
+      exact max_le hu hv
+  rcases eq_or_ne w 0 with rfl | hw
+  · exact ⟨0, 0, by simp⟩
+  -- Lift a fraction `x` near `w`, and the small remainder `w - x` with a factor `2` in the norm.
+  obtain ⟨x, hx⟩ := Completion.denseRange_coe.exists_dist_lt w (half_pos (norm_pos_iff.2 hw))
+  rw [dist_eq_norm] at hx
+  obtain ⟨p, hp, hpx⟩ := lift x
+  obtain ⟨p', hp', hpx'⟩ := controlled_closure_range_of_complete norm_toCompl one_pos one_pos lift
+    (w - x) (denseRange_toCompl _)
+  have hxw : ‖x‖ ≤ ‖w‖ := by
+    rw [← Completion.norm_coe]
+    exact IsUltrametricDist.norm_le_of_norm_sub_le le_rfl <|
+      (norm_sub_rev _ _).trans_le (hx.le.trans (half_le_self (norm_nonneg _)))
+  have hle : ‖p + p'‖ ≤ ‖w‖ :=
+    (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (by linarith) (by linarith))
+  refine ⟨(p + p').1, (p + p').2, ?_, (norm_fst_le _).trans hle, (norm_snd_le _).trans hle⟩
+  rw [← hg, Prod.mk.eta, map_add, hp, hp', toCompl_apply, add_sub_cancel]
 
 variable (hpow hr) in
 /-- The distance in an interval ring of two fractions with the same denominator. -/
