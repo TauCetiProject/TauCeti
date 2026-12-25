@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Dagger.Functor
+public import TauCeti.CategoryTheory.Dagger.Biproduct
 public import TauCeti.CategoryTheory.Linear.Karoubi
 
 /-!
@@ -52,6 +52,11 @@ equivalent to `Karoubi C`; see `TauCeti/Analysis/CStarAlgebra/Category/Karoubi.l
 * `TauCeti.DaggerKaroubi.lift`: the extension of a dagger functor to the envelope, with
   `TauCeti.DaggerKaroubi.toDaggerKaroubiCompLiftIso` its unitary comparison with `F` on `C`.
 * `TauCeti.DaggerKaroubi.liftUnique`: the extension is unique up to unitary natural isomorphism.
+
+Finite orthogonal sums use the diagonal idempotent of Mathlib’s
+`CategoryTheory.Idempotents.Karoubi.Biproducts.bicone` on an orthogonal sum of the underlying
+objects. The inverse of `TauCeti.DaggerKaroubi.restrictNatTransEquiv` adapts the retract formula of
+Mathlib’s `CategoryTheory.Idempotents.whiskeringLeftObjToKaroubiFullyFaithful` to projections.
 
 ## References
 
@@ -152,6 +157,53 @@ instance instDaggerLinear {R : Type w} [Semiring R] [Star R] [Linear R C] [Dagge
     ext
     exact dagger_smul r f.hom.f
 
+open Limits Preadditive
+
+/-- Orthogonal sums in the dagger Karoubi envelope are obtained by taking the diagonal
+projection on an orthogonal sum of the underlying objects. -/
+instance [HasFiniteOrthogonalBiproducts C] :
+    HasFiniteOrthogonalBiproducts (DaggerKaroubi C) where
+  out n F := by
+    classical
+    obtain ⟨⟨b, hb⟩, ho⟩ := HasOrthogonalBiproduct.exists_isOrthogonal
+      (F := fun j => (F j).obj.X)
+    let p := ∑ j, b.π j ≫ (F j).obj.p ≫ b.ι j
+    have hπ (j) : p ≫ b.π j = b.π j ≫ (F j).obj.p := by
+      simp [p, sum_comp, b.ι_π, comp_dite]
+    have hι (j) : b.ι j ≫ p = (F j).obj.p ≫ b.ι j := by
+      simp [p, comp_sum, b.ι_π_assoc, dite_comp]
+    have hpp : p ≫ p = p := by
+      refine hb.isLimit.hom_ext fun ⟨j⟩ => ?_
+      simp [hπ, reassoc_of% hπ]
+    have hp : dagger p = p := by
+      refine hb.isLimit.hom_ext fun ⟨j⟩ => ?_
+      simpa only [Bicone.toCone_π_app, hπ, dagger_comp, ho.dagger_ι, dagger_p] using
+        congrArg dagger (hι j)
+    let P : DaggerKaroubi C := ⟨⟨b.pt, p, hpp⟩, hp⟩
+    let π (j) : P ⟶ F j := ObjectProperty.homMk
+      ⟨b.π j ≫ (F j).obj.p, by simp [P, reassoc_of% hπ]⟩
+    let a : Bicone F :=
+      { pt := P
+        π := π
+        ι := fun j => dagger (π j)
+        ι_π := fun j k => by
+          split_ifs with h
+          · subst k
+            ext
+            simp [π, ho.dagger_π]
+          · ext
+            simp [π, ho.dagger_π, bicone_ι_π_ne_assoc b h] }
+    refine ⟨⟨⟨a, isBilimitOfTotal a ?_⟩, (Bicone.isOrthogonal_iff _).2 fun _ => rfl⟩⟩
+    apply (isSelfAdjointKaroubi C).ι.map_injective
+    rw [Functor.map_sum, (isSelfAdjointKaroubi C).ι.map_id]
+    ext
+    simp [a, π, P, p, ho.dagger_π]
+
+/-- In particular the envelope of a category with finite orthogonal sums has finite
+biproducts. -/
+instance [HasFiniteOrthogonalBiproducts C] : HasFiniteBiproducts (DaggerKaroubi C) :=
+  HasFiniteOrthogonalBiproducts.hasFiniteBiproducts _
+
 end Preadditive
 
 end DaggerKaroubi
@@ -217,6 +269,12 @@ theorem comp_ι {P Q : DaggerKaroubi C} (f : P ⟶ Q) :
   ext
   simp
 
+/-- The adjoints of the canonical isometries intertwine the underlying arrows. -/
+@[reassoc]
+theorem dagger_ι_comp {P Q : DaggerKaroubi C} (f : P ⟶ Q) :
+    dagger (ι P) ≫ f = (toDaggerKaroubi C).map f.hom.f ≫ dagger (ι Q) := by
+  simpa using congrArg dagger (comp_ι (dagger f))
+
 /-- The isometry `ι P` is fixed by the projection of `P`. -/
 @[reassoc]
 theorem ι_comp_map_p (P : DaggerKaroubi C) :
@@ -240,6 +298,51 @@ theorem exists_isometry {P : DaggerKaroubi C} (q : P ⟶ P) (hq : dagger q = q) 
 /-- The dagger Karoubi envelope has unitary splittings. -/
 instance : HasUnitarySplittings (DaggerKaroubi C) :=
   ⟨fun _ q hq hqq => exists_isometry q hq hqq⟩
+
+section Restrict
+
+open Functor
+
+variable {D : Type u₂} [Category.{v₂} D] {F G : DaggerKaroubi C ⥤ D}
+
+/-- Restriction to the original category is a bijection on natural transformations
+out of the dagger Karoubi envelope, with no completeness assumption on the target. -/
+def restrictNatTransEquiv (F G : DaggerKaroubi C ⥤ D) :
+    (F ⟶ G) ≃ (toDaggerKaroubi C ⋙ F ⟶ toDaggerKaroubi C ⋙ G) where
+  toFun := whiskerLeft (toDaggerKaroubi C)
+  invFun α :=
+    { app P := F.map (ι P) ≫ α.app P.obj.X ≫ G.map (dagger (ι P))
+      naturality P Q f := by
+        have h := α.naturality f.hom.f
+        simp only [Functor.comp_map] at h
+        rw [Category.assoc, Category.assoc, ← F.map_comp_assoc, comp_ι,
+          F.map_comp_assoc, reassoc_of% h, ← G.map_comp, ← dagger_ι_comp, G.map_comp] }
+  left_inv α := by
+    ext P
+    simp only [whiskerLeft_app, α.naturality_assoc, ← G.map_comp,
+      ι_comp_dagger_ι, G.map_id, Category.comp_id]
+  right_inv α := by
+    ext X
+    have h : ι ((toDaggerKaroubi C).obj X) = 𝟙 ((toDaggerKaroubi C).obj X) := by
+      ext
+      simp
+    simp only [whiskerLeft_app, h, dagger_id,
+      toDaggerKaroubi_obj_obj, Idempotents.toKaroubi_obj_X]
+    -- The middle component has endpoints expressed through the composite functors.
+    erw [F.map_id, G.map_id, Category.id_comp, Category.comp_id]
+
+@[simp]
+theorem restrictNatTransEquiv_apply (α : F ⟶ G) :
+    restrictNatTransEquiv F G α = whiskerLeft (toDaggerKaroubi C) α := (rfl)
+
+/-- The component on a projection range is the compression to that range. -/
+@[simp]
+theorem restrictNatTransEquiv_symm_apply_app
+    (α : toDaggerKaroubi C ⋙ F ⟶ toDaggerKaroubi C ⋙ G) (P : DaggerKaroubi C) :
+    ((restrictNatTransEquiv F G).symm α).app P =
+      F.map (ι P) ≫ α.app P.obj.X ≫ G.map (dagger (ι P)) := (rfl)
+
+end Restrict
 
 end DaggerKaroubi
 
@@ -433,15 +536,14 @@ private theorem isUnitary_liftUnique_app (P : DaggerKaroubi C) :
 
 /-- The natural transformation `G ⟶ lift F` with components
 `G.map (ι P) ≫ α.app X ≫ dagger v`, for `P = (X, p)` with chosen splitting `v`. -/
-private def liftUniqueHom : G ⟶ lift F where
-  app P := G.map (ι P) ≫ α.app P.obj.X ≫ dagger (liftIsometry F P)
-  naturality P Q f := by
-    -- Move `f` past `ι` (`comp_ι`), then past `α` (naturality), where `p ≫ f = f` absorbs `p`.
-    have hn := α.naturality f.hom.f
-    have hG := congrArg G.map (comp_ι f)
-    have hp := congrArg F.map (Karoubi.p_comp f.hom)
-    simp only [Functor.comp_map, Functor.map_comp] at hn hG hp
-    simp [reassoc_of% hG, reassoc_of% hn, reassoc_of% hp]
+private def liftUniqueHom : G ⟶ lift F :=
+  (restrictNatTransEquiv G (lift F)).symm (α ≫ (toDaggerKaroubiCompLiftIso F).inv)
+
+omit [G.PreservesDagger] in
+private theorem liftUniqueHom_app (P : DaggerKaroubi C) :
+    (liftUniqueHom (α := α)).app P =
+      G.map (ι P) ≫ α.app P.obj.X ≫ dagger (liftIsometry F P) := by
+  simp [liftUniqueHom]
 
 include hα in
 /-- **Uniqueness of the extension.** A dagger functor `G : DaggerKaroubi C ⥤ D` whose restriction
@@ -449,19 +551,22 @@ along `toDaggerKaroubi C` is unitarily isomorphic to `F`, through `α` with unit
 unitarily isomorphic to the extension `lift F`. The component at `P = (X, p)` is
 `G.map (ι P) ≫ α.app X ≫ dagger v`, for the chosen splitting `v` of `F.map p`. -/
 def liftUnique : G ≅ lift F :=
-  NatTrans.unitaryIso (liftUniqueHom (α := α)) (isUnitary_liftUnique_app hα)
+  NatTrans.unitaryIso (liftUniqueHom (α := α)) (by
+    intro P
+    rw [liftUniqueHom_app]
+    exact isUnitary_liftUnique_app hα P)
 
 /-- The components of the comparison `G ≅ lift F`. -/
 @[simp] theorem liftUnique_hom_app (P : DaggerKaroubi C) :
     (liftUnique hα).hom.app P =
       G.map (ι P) ≫ α.app P.obj.X ≫ dagger (liftIsometry F P) := by
-  simp [liftUnique, liftUniqueHom]
+  simp [liftUnique, liftUniqueHom_app]
 
 /-- The inverse components of the comparison `G ≅ lift F` are the daggers of its components. -/
 @[simp] theorem liftUnique_inv_app (P : DaggerKaroubi C) :
     (liftUnique hα).inv.app P =
       liftIsometry F P ≫ dagger (α.app P.obj.X) ≫ dagger (G.map (ι P)) := by
-  simp [liftUnique, liftUniqueHom]
+  simp [liftUnique, liftUniqueHom_app]
 
 /-- The components of the comparison `G ≅ lift F` are unitary. -/
 theorem isUnitary_liftUnique_hom_app (P : DaggerKaroubi C) :

@@ -132,9 +132,9 @@ private theorem eqOn_zero_of_forall_inner_eq_inner_integral {s : Set ℝ} [s.Ord
   have hsol : IsWaveSolutionOn (fun τ ↦ Lp.laplacianResolventCLM F one_pos (w τ))
       (fun τ ↦ ∫ r in (0 : ℝ)..τ, Lp.laplacianMulResolventCLM F one_pos (w r))
       (fun τ ↦ Lp.laplacianMulResolventCLM F one_pos (w τ)) 0 (Icc (0 ⊓ t) (0 ⊔ t)) :=
-    ⟨fun τ hτ ↦ (intervalIntegral.hasDerivWithinAt_integral_sub_smul hQ h0I hτ).congr
+    ⟨fun τ hτ ↦ (hQ.hasDerivWithinAt_integral_sub_smul h0I hτ).congr
       (fun σ hσ ↦ hP σ hσ) (hP τ hτ),
-    fun τ hτ ↦ intervalIntegral.hasDerivWithinAt_integral hQ h0I hτ,
+    fun τ hτ ↦ hQ.hasDerivWithinAt_integral h0I hτ,
     fun τ _ ↦ by simpa using Lp.laplacian_laplacianResolventCLM_apply one_pos (w τ)⟩
   have hzero := hsol.eq_zero h0I (by simp [hP 0 h0I]) (by simp) ⟨inf_le_right, le_sup_right⟩
   exact Lp.laplacianResolventCLM_injective one_pos (hzero.trans (map_zero _).symm)
@@ -290,7 +290,7 @@ theorem eqOn_waveDuhamelSolution_iff_inner_toLp_eq {G : ℝ → Lp F 2 (volume :
   · simpa using ((hasDerivWithinAt_const τ s (φ.toLp 2)).inner ℂ (hu τ (hI hτ))).mono hI
   · have hEq : ∀ σ ∈ uIcc 0 t, ⟪φ.toLp 2, v σ⟫ = ⟪φ.toLp 2, v 0⟫ +
         ∫ r in (0 : ℝ)..σ, (⟪(Δ φ).toLp 2, u r⟫ + ⟪φ.toLp 2, G r⟫) := fun σ hσ ↦ h φ σ (hI hσ)
-    have hInt := (intervalIntegral.hasDerivWithinAt_integral hk left_mem_uIcc hτ).const_add
+    have hInt := (hk.hasDerivWithinAt_integral left_mem_uIcc hτ).const_add
       ⟪φ.toLp 2, v 0⟫
     exact hInt.congr hEq (h φ τ (hI hτ))
 

@@ -9,6 +9,9 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 public import TauCeti.Analysis.SpecialFunctions.Log.Pi
 public import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 
 /-!
 # An explicit bound for the real-place gamma term on `[1, 3]`
@@ -24,6 +27,11 @@ At a real point `s` off the poles, `logDeriv Gammaℝ s = ψ(s/2)/2 - (log π)/2
 the positive axis. Hence `‖logDeriv Gammaℝ s‖ ≤ C_Γ`. The interval `[1, 3]` covers both parity
 shifts `σ + κ` with `1 < σ ≤ 2` and `κ ∈ {0, 1}` of the gamma factor of a Dirichlet L-function.
 
+Off the real axis the logarithmic derivative of `Gammaℝ` is unbounded, but on each vertical strip
+`a ≤ Re s ≤ b` with `0 < a` it grows at most like `log (|Im s| + 2)`, by the logarithmic growth
+of digamma on such strips. Along a vertical line `Re s = σ > 0` its product with a function of
+quadratic decay in the height is therefore integrable.
+
 ## Main declarations
 
 * `TauCeti.gammaLogDerivBound`, `TauCeti.gammaLogDerivBound_def`: the constant `C_Γ`.
@@ -38,6 +46,10 @@ shifts `σ + κ` with `1 < σ ≤ 2` and `κ ∈ {0, 1}` of the gamma factor of 
   `[a, b]` with `0 < a` its real part lies between its values at `a` and `b`, and on `(0, 2π)` its
   real part is negative.
 * `Complex.norm_logDeriv_Gammaℝ_ofReal_le`: on `[1, 3]` its norm is at most `C_Γ`.
+* `Complex.exists_norm_logDeriv_Gammaℝ_le_log`: on a vertical strip `a ≤ Re s ≤ b` with `0 < a`,
+  its norm is at most `C log (|Im s| + 2)`.
+* `Complex.integrable_logDeriv_Gammaℝ_add_mul_I_mul`: hence on a line `Re s = σ > 0` its product
+  with a function `H` with `(1 + |y|)² ‖H y‖` bounded almost everywhere is integrable.
 * `Complex.norm_logDeriv_Gammaℝ_one`, `Complex.one_lt_norm_logDeriv_Gammaℝ_one`: the norm at the
   tight end `s = 1` is `(γ + 2 log 2 + log π) / 2`, which exceeds `1`, so the `|log π|` term
   of `C_Γ` cannot be dropped.
@@ -188,6 +200,55 @@ theorem norm_logDeriv_Gammaℝ_three :
   rw [ofReal_ofNat] at h'
   rw [h', norm_real, Real.norm_eq_abs, abs_of_neg h]
   ring
+
+/-- On each vertical strip `a ≤ Re s ≤ b` with `0 < a`, the logarithmic derivative of `Gammaℝ`
+grows at most logarithmically in the height. -/
+theorem exists_norm_logDeriv_Gammaℝ_le_log {a b : ℝ} (ha : 0 < a) :
+    ∃ C : ℝ, 0 < C ∧ ∀ s : ℂ, s.re ∈ Icc a b →
+      ‖logDeriv Gammaℝ s‖ ≤ C * Real.log (|s.im| + 2) := by
+  obtain ⟨Cψ, hCψ, hψ⟩ := exists_norm_digamma_le_log (a := a / 2) (b := b / 2) (by positivity)
+  refine ⟨Cψ / 2 + 1, by positivity, fun s hs ↦ ?_⟩
+  have hpole := ne_neg_two_mul_of_Gammaℝ_ne_zero (Gammaℝ_ne_zero_of_re_pos (ha.trans_le hs.1))
+  have hd := hψ (s / 2) (by
+    simp only [div_ofNat_re, mem_Icc]
+    constructor <;> linarith [hs.1, hs.2])
+  have hlog : Real.log (|(s / 2).im| + 2) ≤ Real.log (|s.im| + 2) :=
+    Real.log_le_log (by positivity) (by
+      simp only [div_ofNat_im, abs_div, abs_two]
+      linarith [abs_nonneg s.im])
+  -- `log π ≤ 2 log 2 ≤ 2 log (|Im s| + 2)`.
+  have hL : Real.log π / 2 ≤ Real.log (|s.im| + 2) := by
+    have h4 : Real.log π ≤ 2 * Real.log 2 := by
+      rw [← Real.log_rpow two_pos]
+      exact Real.log_le_log pi_pos (by norm_num; linarith [pi_le_four])
+    linarith [Real.log_two_le_log_add_two (abs_nonneg s.im)]
+  rw [logDeriv_Gammaℝ hpole]
+  calc ‖Complex.digamma (s / 2) / 2 - (Real.log π : ℂ) / 2‖ ≤
+        ‖Complex.digamma (s / 2)‖ / 2 + Real.log π / 2 := by
+        refine (norm_sub_le _ _).trans_eq ?_
+        rw [norm_div, norm_div, Complex.norm_two, Complex.norm_real,
+          Real.norm_of_nonneg log_pi_pos.le]
+    _ ≤ Cψ * Real.log (|s.im| + 2) / 2 + Real.log (|s.im| + 2) := by
+        gcongr
+        exact hd.trans (mul_le_mul_of_nonneg_left hlog hCψ.le)
+    _ = _ := by ring
+
+/-- Along a vertical line `Re s = σ` with `σ > 0`, the logarithmic derivative of `Gammaℝ` grows at
+most logarithmically in the height, so its product with a function `H` of quadratic decay
+`(1 + |y|)² ‖H y‖ ≤ B` almost everywhere is integrable. -/
+theorem integrable_logDeriv_Gammaℝ_add_mul_I_mul {σ : ℝ} (hσ : 0 < σ) {H : ℝ → ℂ}
+    (hH : MeasureTheory.AEStronglyMeasurable H) {B : ℝ}
+    (hB : ∀ᵐ y, (1 + |y|) ^ 2 * ‖H y‖ ≤ B) :
+    MeasureTheory.Integrable fun y : ℝ ↦ logDeriv Gammaℝ (σ + y * I) * H y := by
+  obtain ⟨C, hC, hΓ⟩ := exists_norm_logDeriv_Gammaℝ_le_log (b := σ) hσ
+  have hc : Continuous fun y : ℝ ↦ logDeriv Gammaℝ (σ + y * I) :=
+    continuousOn_logDeriv_Gammaℝ.comp_continuous (by fun_prop) fun y ↦ by simpa using hσ
+  refine integrable_mul_of_norm_le_one_add_log_of_one_add_abs_sq_mul_norm_le (A := C)
+    hc.aestronglyMeasurable hH (MeasureTheory.ae_of_all _ fun y ↦ ?_) hB
+  have h := hΓ (σ + y * I) (by simp)
+  simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
+    zero_add] at h
+  nlinarith
 
 /-- A constant that used `ψ(1) = -γ` in place of `ψ(1/2)` would be
 `(γ + |ψ(3/2)| + log π) / 2 ≈ 0.87922`, which is below `‖logDeriv Gammaℝ 1‖ ≈ 1.55412`, so it

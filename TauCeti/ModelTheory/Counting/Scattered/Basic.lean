@@ -171,9 +171,10 @@ theorem countable_rankOnIsoClasses_preimage (h : IsIsolatingRank ρ) (hK : BFSca
 theorem mk_isoClasses_eq_aleph_one (h : IsIsolatingRank ρ) (hK : BFScattered K)
     [Uncountable (Quotient ((isoSetoid L ℕ).comap (Subtype.val : K → _)))] :
     #(Quotient ((isoSetoid L ℕ).comap (Subtype.val : K → _))) = ℵ₁ :=
-  mk_eq_aleph_one_of_countable_preimage
+  mk_eq_aleph_one_of_mk_preimage_le
     (rankOnIsoClasses_lt_omega_one h.iso_invariant h.lt_omega_one K)
-    fun α _ => h.countable_rankOnIsoClasses_preimage hK α
+    fun α _ => (le_aleph0_iff_set_countable.2 (h.countable_rankOnIsoClasses_preimage hK α)).trans
+      (aleph0_le_aleph 1)
 
 /-- A scattered set meets countably many isomorphism classes exactly when the isolating rank is
 bounded on it by a countable ordinal. -/

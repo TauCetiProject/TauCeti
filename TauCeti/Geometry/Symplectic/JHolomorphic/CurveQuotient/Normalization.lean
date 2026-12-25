@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.RiemannSurface
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
-import TauCeti.Geometry.Manifold.Connected
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Pseudoholomorphic
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 
@@ -123,7 +123,7 @@ theorem degree_eq_one_of_eq_comp_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
   have hfin : (F.branchValues ∪ F '' criticalValuePreimage I u).Finite :=
     F.finite_branchValues.union ((finite_criticalValuePreimage hu hJu hne).image F)
   have : Nonempty R := let ⟨x₁, _, _⟩ := hne; ⟨F x₁⟩
-  have : Infinite R := infinite_of_nontrivial_model (E := ℂ)
+  have : Infinite R := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := R)
   obtain ⟨y, hy⟩ := hfin.infinite_compl.nonempty
   rw [mem_compl_iff, mem_union, not_or] at hy
   obtain ⟨z₀, rfl⟩ := F.surjective y

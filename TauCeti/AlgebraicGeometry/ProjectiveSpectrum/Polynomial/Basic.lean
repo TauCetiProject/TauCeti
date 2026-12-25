@@ -10,14 +10,16 @@ public import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
 public import TauCeti.RingTheory.MvPolynomial.SymmetricPresentation
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Polynomial projective spectra
 
 The projective spectrum of a polynomial ring with finitely many degree-one variables is
-projective over its coefficient ring. Its graded symmetric-algebra presentation gives the
-closed immersion into the ambient scheme used by `Scheme.IsProjectiveOver`.
+projective over its coefficient ring. Over a domain it is integral as soon as there is a variable.
+Its graded symmetric-algebra presentation gives the closed immersion into the ambient scheme used
+by `Scheme.IsProjectiveOver`.
 
 For a singleton variable type the unique standard chart is the whole scheme, and its
 coefficient morphism is an isomorphism. This supplies the empty finite product of projective
@@ -47,6 +49,15 @@ theorem iSup_basicOpen_X_eq_top :
     ⨆ i : σ, basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) = ⊤ :=
   iSup_basicOpen_eq_top (MvPolynomial.homogeneousSubmodule σ R) MvPolynomial.X
     (MvPolynomial.irrelevant_eq_span_X σ R).le
+
+/-- Polynomial projective space over a domain, with at least one coordinate, is integral. -/
+instance isIntegral_polynomial [IsDomain R] [Nonempty σ] :
+    IsIntegral (Proj (MvPolynomial.homogeneousSubmodule σ R)) := by
+  obtain ⟨j⟩ := ‹Nonempty σ›
+  refine isIntegral_of_isDomain _ fun h ↦ MvPolynomial.X_ne_zero (R := R) j ?_
+  have := HomogeneousIdeal.mem_irrelevant_of_mem (MvPolynomial.homogeneousSubmodule σ R) one_pos
+    (MvPolynomial.X_mem_homogeneousSubmodule (R := R) j)
+  rwa [h, ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_bot, Ideal.mem_bot] at this
 
 section Singleton
 

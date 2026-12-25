@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RankOne
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.Algebra.Coalgebra.Cocommutative
 
@@ -47,6 +49,8 @@ distinguishes tori from general groups of multiplicative type.
 * `TauCeti.rankZeroSplitTorusIso`: the rank-zero split torus is the trivial affine group.
 * `TauCeti.splitTorusCommHopfAlgProperty_trivial`: the trivial affine group is the rank-zero
   split torus.
+* `TauCeti.splitTorusCommHopfAlgProperty_laurentPolynomial`: the multiplicative group is the
+  rank-one split torus.
 
 ## References
 
@@ -231,6 +235,15 @@ theorem splitTorusCommHopfAlgProperty_trivial (k : Type u) [CommRing k] :
     splitTorusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k k) :=
   (splitTorusCommHopfAlgProperty k).prop_of_iso (rankZeroSplitTorusIso k)
     (SplitTorus.splitTorus_coordinateRing k (ULift.{u} (Fin 0)))
+
+/-- The multiplicative group, whose coordinate ring is the ring of Laurent polynomials, is the split
+torus of rank one. -/
+theorem splitTorusCommHopfAlgProperty_laurentPolynomial (k : Type u) [CommRing k] :
+    splitTorusCommHopfAlgProperty k
+      ⟨_root_.CommHopfAlgCat.of k (LaurentPolynomial k),
+        (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ :=
+  (splitTorusCommHopfAlgProperty_iff k _).mpr ⟨1, ⟨ObjectProperty.isoMk _
+    (_root_.CommHopfAlgCat.isoMk (SplitTorus.rankOneBialgEquiv k (ULift.{u} (Fin 1))))⟩⟩
 
 end
 

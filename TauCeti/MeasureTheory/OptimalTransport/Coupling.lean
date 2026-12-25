@@ -60,8 +60,11 @@ separately as a subtype of `MeasureTheory.ProbabilityMeasure (X × Y)`.
   everywhere unit rows and almost everywhere constant columns is a coupling of a finite measure
   and a measure of the same mass;
 * `TauCeti.isCoupling_map_swap_iff` and `TauCeti.isCoupling_map_prodMap_iff` —
-  invariance of the relation under the coordinate swap and under measurable equivalences of the
+  invariance of the relation under the coordinate swap and under measurable embeddings of the
   two factors;
+* `TauCeti.IsCoupling.comap_prodMap` and `TauCeti.IsCoupling.map_comap_prodMap` — a coupling of
+  the images of `μ` and `ν` under measurable embeddings is the pushforward of its pullback, which
+  couples `μ` and `ν`;
 * `TauCeti.isCoupling_map_prodMk_of_aemeasurable` and
   `TauCeti.isCoupling_map_prodMk_of_measurePreserving` — two almost everywhere measurable, in
   particular two measure-preserving, maps out of a common space induce a coupling of their
@@ -361,6 +364,20 @@ protected theorem map (hπ : IsCoupling π μ ν) {f : X → X'} {g : Y → Y'} 
     simp only [Measure.snd, Measure.map_map measurable_snd (hf.prodMap hg),
       Measure.map_map hg measurable_snd, Prod.map_snd']
 
+/-- For a monotone functional of a family of cost integrals, the infimum over couplings of
+the target laws is bounded by the value on any source coupling with the costs pulled back
+along the two measure-preserving maps. The costs need not be measurable. -/
+theorem iInf_le_of_monotone_lintegral_map {ι α : Type*} [CompleteLattice α]
+    {μ' : Measure X'} {ν' : Measure Y'} {f : X → X'} {g : Y → Y'}
+    (hπ : IsCoupling π μ ν) (hf : MeasurePreserving f μ μ') (hg : MeasurePreserving g ν ν')
+    (w : ι → X' × Y' → ℝ≥0∞) {F : (ι → ℝ≥0∞) → α} (hF : Monotone F) :
+    ⨅ γ, ⨅ _ : IsCoupling γ μ' ν', F (fun i ↦ ∫⁻ z, w i z ∂γ) ≤
+      F (fun i ↦ ∫⁻ z, w i (f z.1, g z.2) ∂π) := by
+  have hγ := hπ.map hf.measurable hg.measurable
+  rw [hf.map_eq, hg.map_eq] at hγ
+  refine iInf₂_le_of_le _ hγ (hF fun i ↦ ?_)
+  exact lintegral_map_le (w i) (hf.measurable.prodMap hg.measurable).aemeasurable
+
 /-- Scaling a coupling scales both of its marginals by the same factor. The factor may be any
 scalar acting on measures through `ℝ≥0∞`, such as an `ℝ≥0` or an `ℝ≥0∞`. -/
 protected theorem smul (hπ : IsCoupling π μ ν) {R : Type*} [SMul R ℝ≥0∞]
@@ -569,15 +586,36 @@ theorem isCoupling_map_swap_iff : IsCoupling (π.map Prod.swap) ν μ ↔ IsCoup
   ⟨fun h ↦ ⟨Measure.snd_map_swap.symm.trans h.snd_eq, Measure.fst_map_swap.symm.trans h.fst_eq⟩,
     IsCoupling.swap⟩
 
-/-- The coupling relation is invariant under measurable equivalences of the two factors. -/
+/-- The coupling relation is invariant under measurable embeddings of the two factors. -/
 @[simp]
-theorem isCoupling_map_prodMap_iff (e : X ≃ᵐ X') (f : Y ≃ᵐ Y') :
+theorem isCoupling_map_prodMap_iff {e : X → X'} {f : Y → Y'} (he : MeasurableEmbedding e)
+    (hf : MeasurableEmbedding f) :
     IsCoupling (π.map (Prod.map e f)) (μ.map e) (ν.map f) ↔ IsCoupling π μ ν := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.map e.measurable f.measurable⟩
-  simpa only [Measure.map_map (e.symm.measurable.prodMap f.symm.measurable)
-      (e.measurable.prodMap f.measurable), Prod.map_comp_map, e.symm_comp_self,
-    f.symm_comp_self, Prod.map_id, Measure.map_id, e.map_symm_map, f.map_symm_map] using
-    h.map e.symm.measurable f.symm.measurable
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map he.measurable hf.measurable⟩
+  -- `π` couples its own marginals, whose images are then the marginals of `μ.map e`, `ν.map f`.
+  have h' := (IsCoupling.mk rfl rfl : IsCoupling π π.fst π.snd).map he.measurable hf.measurable
+  exact ⟨he.map_injective (h'.fst_eq.symm.trans h.fst_eq),
+    hf.map_injective (h'.snd_eq.symm.trans h.snd_eq)⟩
+
+/-- A coupling of the images of `μ` and `ν` under measurable embeddings `e` and `f` gives full
+mass to the range of `Prod.map e f`, so it is the pushforward of its pullback. -/
+theorem IsCoupling.map_comap_prodMap {σ : Measure (X' × Y')} {e : X → X'} {f : Y → Y'}
+    (hσ : IsCoupling σ (μ.map e) (ν.map f)) (he : MeasurableEmbedding e)
+    (hf : MeasurableEmbedding f) : (σ.comap (Prod.map e f)).map (Prod.map e f) = σ := by
+  rw [(he.prodMap hf).map_comap, Measure.restrict_eq_self_of_ae_mem]
+  filter_upwards [hσ.measurePreserving_fst.quasiMeasurePreserving.ae
+      (ae_map_mem_range he.measurableSet_range he.measurable.aemeasurable),
+    hσ.measurePreserving_snd.quasiMeasurePreserving.ae
+      (ae_map_mem_range hf.measurableSet_range hf.measurable.aemeasurable)] with w hw1 hw2
+  rw [range_prodMap]
+  exact ⟨hw1, hw2⟩
+
+/-- A coupling of the images of `μ` and `ν` under measurable embeddings `e` and `f` pulls back
+along `Prod.map e f` to a coupling of `μ` and `ν`. -/
+theorem IsCoupling.comap_prodMap {σ : Measure (X' × Y')} {e : X → X'} {f : Y → Y'}
+    (hσ : IsCoupling σ (μ.map e) (ν.map f)) (he : MeasurableEmbedding e)
+    (hf : MeasurableEmbedding f) : IsCoupling (σ.comap (Prod.map e f)) μ ν :=
+  (isCoupling_map_prodMap_iff he hf).1 (by rwa [hσ.map_comap_prodMap he hf])
 
 /-- Two almost everywhere measurable maps `f` and `g` out of a common space `(Ω, γ)`, pushing `γ`
 to `μ` and to `ν`, induce the coupling `(f, g)_# γ` of `μ` and `ν`. -/

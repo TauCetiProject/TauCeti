@@ -20,7 +20,8 @@ one) for a maximum of an objective `f`. One step of the elitist algorithm draws 
 `m : Fin n → Bool` from a fixed law `M`, forms the *offspring* `x ∆ m` by flipping the bits of
 the current string `x` where the mask is `true` (the symmetric difference, which on `Bool` is
 exclusive or), and replaces `x` by its offspring when `f x ≤ f (x ∆ m)`. Offspring of equal
-value are accepted. The successive strings form a Markov chain, whose kernel is
+value are accepted. Either choice preserves every bit where the mask is `false`.
+The successive strings form a Markov chain, whose kernel is
 `TauCeti.elitistKernel`; the runtime of the algorithm is a hitting time of this chain.
 
 The two standard mutation laws are *standard bit mutation* with rate `p`, which flips each bit
@@ -50,6 +51,8 @@ is `i` and only the mask bits before `i` determine whether mutation lowers that 
   when the mask leaves every bit of that prefix unchanged.
 * `TauCeti.oneMax_eq_iff_forall_eq_true` and `TauCeti.leadingOnes_eq_iff_forall_eq_true`: both
   objectives take their largest value `n` exactly at the all-ones string.
+* `TauCeti.elitistStep_apply_of_eq_false`: a bit outside the mask stays unchanged whether the
+  offspring is accepted or rejected.
 * `TauCeti.elitistKernel_apply_of_notMem`: started outside a set `s`, the elitist chain enters
   `s` with the probability of the masks whose offspring is accepted and lies in `s`.
 * `TauCeti.elitistKernel_apply_setOf_lt`: the elitist chain never lowers the objective;
@@ -192,6 +195,13 @@ theorem elitistStep_of_le {f : (Fin n → Bool) → α} {x m : Fin n → Bool}
 theorem elitistStep_of_not_le {f : (Fin n → Bool) → α} {x m : Fin n → Bool}
     (h : ¬f x ≤ f (x ∆ m)) : elitistStep f x m = x := by
   simp [elitistStep, h]
+
+/-- An elitist step preserves every bit that the mask leaves unflipped.
+Doerr uses this observation in the proof of Theorem 1.9.4 (arXiv:1801.06733v6). -/
+@[simp]
+theorem elitistStep_apply_of_eq_false (f : (Fin n → Bool) → α) (x : Fin n → Bool)
+    {m : Fin n → Bool} {i : Fin n} (hm : m i = false) : elitistStep f x m i = x i := by
+  by_cases h : f x ≤ f (x ∆ m) <;> simp [h, hm]
 
 /-- The kernel of the elitist algorithm with objective `f` and mask law `M`: from `x` it moves to
 `elitistStep f x m` for a mask `m` drawn from `M`. -/

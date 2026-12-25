@@ -157,6 +157,25 @@ theorem coe_pluricanonicalRepresentation_apply (n : ℕ) (σ : F ≃ₐ[k] F)
   rw [pluricanonicalRepresentation, Representation.subrepresentation_apply,
     LinearMap.coe_restrict_apply, rationalPluricanonicalRepresentation_apply]
 
+/-- The pluricanonical action preserves the order of a section measured in its local frame,
+while moving the place by the automorphism. -/
+theorem ord_pluricanonicalRepresentation_apply_add_coeff (n : ℕ) (σ : F ≃ₐ[k] F)
+    (P : Place k F) (f : riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω))
+    (hf : (f : F) ≠ 0) :
+    (σ • P).ord (pluricanonicalRepresentation hF hex hmem hω n σ f : F) +
+        (n • weilDifferentialDivisor hF hex hmem hω).coeff (σ • P) =
+      P.ord (f : F) + (n • weilDifferentialDivisor hF hex hmem hω).coeff P := by
+  have hc := congrArg (fun D : Divisor k F ↦ D.coeff (σ • P))
+    (principal_weilDifferentialMultiplier hF hex hmem hω σ)
+  simp only [Divisor.coeff_principal, Units.val_mk0, WeilDivisor.coeff_sub,
+    WeilDivisor.coeff_smul, inv_smul_smul] at hc
+  rw [coe_pluricanonicalRepresentation_apply,
+    (σ • P).ord_mul (pow_ne_zero _ (weilDifferentialMultiplier_ne_zero hF hex hmem hω σ))
+      (by simpa using σ.injective.ne hf), Place.ord_pow, Place.ord_smul_apply]
+  simp only [WeilDivisor.coeff_nsmul]
+  rw [hc]
+  ring
+
 /-- The actions on rational pluricanonical coefficients respect multiplication of forms. -/
 theorem rationalPluricanonicalRepresentation_add_apply_mul (m n : ℕ) (σ : F ≃ₐ[k] F)
     (f g : F) :

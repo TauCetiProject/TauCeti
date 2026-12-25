@@ -35,6 +35,8 @@ every element of `G`.
 * `TauCeti.edgeBoundary_empty`, `TauCeti.edgeBoundary_of_not_summable`,
   `TauCeti.edgeBoundary_eq_tsum_compl_one`: the empty set and non-summable `μ` give `0`, and the
   step `s = 1` contributes `0`.
+* `TauCeti.edgeBoundary_comp_inv`, `TauCeti.expansionConst_comp_inv`: replacing `μ` by its
+  reflection `s ↦ μ s⁻¹` changes neither the edge boundaries nor the expansion constant.
 * `TauCeti.summable_mul_card_smul_finset_sdiff_iff`: for nonempty `K`, the family defining the
   edge boundary is summable exactly when `μ` is.
 * `TauCeti.edgeBoundary_nonneg`, `TauCeti.edgeBoundary_le_tsum_mul_card`: for nonnegative `μ`
@@ -83,6 +85,23 @@ noncomputable def expansionConst (μ : G → ℝ) : ℝ :=
 theorem expansionConst_def (μ : G → ℝ) :
     expansionConst μ = ⨅ K : {K : Finset G // K.Nonempty}, edgeBoundary μ K.val / #K.val :=
   (rfl)
+
+open scoped Classical in
+/-- The edge boundary is unchanged when `μ` is replaced by its reflection `s ↦ μ s⁻¹`, since the
+translates `s⁻¹ • K` and `s • K` have equally many points outside `K`. -/
+@[simp]
+theorem edgeBoundary_comp_inv (μ : G → ℝ) (K : Finset G) :
+    edgeBoundary (fun s ↦ μ s⁻¹) K = edgeBoundary μ K := by
+  have h := (Equiv.inv G).tsum_eq fun s ↦ μ s * #((s⁻¹ • K) \ K)
+  simp only [Equiv.inv_apply, inv_inv] at h
+  rw [edgeBoundary_def, edgeBoundary_def, h]
+  exact tsum_congr fun s ↦ by rw [card_inv_smul_finset_sdiff]
+
+/-- The expansion constant is unchanged when `μ` is replaced by its reflection `s ↦ μ s⁻¹`. -/
+@[simp]
+theorem expansionConst_comp_inv (μ : G → ℝ) :
+    expansionConst (fun s ↦ μ s⁻¹) = expansionConst μ := by
+  simp only [expansionConst_def, edgeBoundary_comp_inv]
 
 /-- The edge boundary of the empty set is `0`. -/
 @[simp]

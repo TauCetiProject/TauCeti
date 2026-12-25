@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.RepresentationTheory.SU2.StandardBasis
 public import TauCeti.Topology.Algebra.Quaternion.Unitary
 public import TauCeti.Topology.Algebra.UnitaryGroup
+import TauCeti.Algebra.Lie.Orthogonal.Killing
 import TauCeti.RepresentationTheory.SU2.NormalSubgroup
 
 /-!
@@ -54,6 +55,8 @@ for the entrywise topology first and then used under the operator-norm instances
 * `TauCeti.SU2.instSimplyConnectedSpace`: `SU(2)` is simply connected.
 * `TauCeti.SU2.not_isLieAbelian_leftInvariantDerivation`: the native Lie algebra of `SU(2)` is not
   abelian.
+* `TauCeti.SU2.isSemisimple_leftInvariantDerivation`: the native Lie algebra of `SU(2)` is
+  semisimple.
 * `TauCeti.SU2.lieExp_smul_torusGenerator`: `exp(s diag(i, -i)) = diag(e^{is}, e^{-is})`.
 * `ContMDiffMonoidMorphism.map_torusExp`: a smooth homomorphism `φ` out of `SU(2)` sends the
   diagonal torus to the one-parameter subgroup of `dφ(diag(i, -i))`.
@@ -187,6 +190,15 @@ vector. -/
 theorem nativeLieEquivSoThree_nativeLieEquiv_symm_suTwoEquiv (x : Fin 3 → ℝ) :
     nativeLieEquivSoThree (nativeLieEquiv.symm (suTwoEquiv x)) = soThreeEquiv ℝ x := by
   rw [nativeLieEquivSoThree_apply, LieEquiv.apply_symm_apply, suTwoLieEquivSoThree_suTwoEquiv]
+
+/-- **The native Lie algebra of `SU(2)` is semisimple**, being isomorphic to `so(3)`
+(`TauCeti.SU2.nativeLieEquivSoThree`). -/
+instance isSemisimple_leftInvariantDerivation :
+    LieAlgebra.IsSemisimple ℝ
+      (LeftInvariantDerivation 𝓘(ℝ, lieAlgebra.toSubmodule) (GLSpecialUnitary (Fin 2) ℂ)) :=
+  have := hasTrivialRadical_so (K := ℝ) (l := Fin 3) (by simp)
+  have := nativeLieEquivSoThree.symm.isKilling
+  inferInstance
 
 /-! ### The generator of the diagonal torus -/
 

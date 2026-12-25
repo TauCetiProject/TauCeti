@@ -786,7 +786,7 @@ section Invertibility
 
 variable (hc ψ hψ) (hPe : IsClassicalElliptic m P)
 
-omit [MeasurableSpace M] [BorelSpace M] in
+omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 include hψ hPe in
 /-- **Powers of an invertible elliptic operator are invertible on the Sobolev scale.** On a compact
 manifold, let `P` be an elliptic classical pseudodifferential operator of order `m` whose extension
@@ -797,6 +797,7 @@ extensions of `P` to `H^{t - j m}(M) → H^{t - (j + 1) m}(M)` for `j < k`, each
 theorem IsClassicalElliptic.chartSobolevExtension_pow_bijective_of_bijective {s : ℝ}
     (hPb : Function.Bijective (chartSobolevExtension hc ψ hc ψ P s (s - m))) (k : ℕ) (t : ℝ) :
     Function.Bijective (chartSobolevExtension hc ψ hc ψ (P ^ k) t (t - k * m)) := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   -- The target order is a variable so that it can be matched after each step.
   suffices key : ∀ (k : ℕ) (t r : ℝ), r = t - k * m →
@@ -818,7 +819,7 @@ theorem IsClassicalElliptic.chartSobolevExtension_pow_bijective_of_bijective {s 
       (pow_mem_classicalPseudodifferentialOperators hP k) hP hψ hψ le_rfl
       (by rw [hr]; push_cast; linarith)]
     exact (ih (t - m) r (by rw [hr]; push_cast; ring)).comp
-      (hPe.chartSobolevExtension_bijective_of_bijective hP hψ hψ hPb t)
+      (hPe.chartSobolevExtension_bijective_of_bijective hψ hψ hPb t)
 
 variable (hμ) (hm : 0 ≤ m)
   (hA : IsSelfAdjoint (chartSobolevRealization hμ hc ψ hψ P hm))
