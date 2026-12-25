@@ -94,10 +94,14 @@ and equals `-r` at time `n`. -/
 theorem hittingAfter_forestWalk_eq_natCast_iff_forestWalk {n : ℕ} :
     Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 = n ↔
       (∀ j < n, -(r : ℤ) < forestWalk x j) ∧ forestWalk x n = -r := by
-  rw [Nat.cast_withTop, Function.hittingAfter_eq_iff]
-  simp only [Nat.zero_le, true_and, Set.mem_singleton_iff, Set.mem_Ico]
-  exact ⟨fun ⟨heq, hne⟩ ↦ ⟨fun j hj ↦ neg_lt_forestWalk fun i hi ↦ hne i (hi.trans_lt hj), heq⟩,
-    fun ⟨hlt, heq⟩ ↦ ⟨heq, fun j hj ↦ (hlt j hj).ne'⟩⟩
+  -- The negated walk goes up by at most one unit at a time.
+  have hneg : Function.hittingAfter (fun i ↦ -forestWalk x i) {(r : ℤ)} 0 =
+      Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 := by
+    simpa only [neg_neg] using congrFun
+      (neg_injective.hittingAfter_singleton (fun i (_ : Unit) ↦ forestWalk x i) (-(r : ℤ)) 0) ()
+  rw [← hneg, Function.hittingAfter_singleton_eq_iff_of_le_succ (by simp)
+    fun i _ ↦ by rw [forestWalk_succ, Order.succ_eq_add_one]; omega]
+  simp only [Nat.zero_le, true_and, Set.mem_Ico, neg_eq_iff_eq_neg, neg_lt, and_comm]
 
 /-- The walk is above `-r` before time `n` exactly when it does not equal `-r` before time `n`. -/
 theorem natCast_le_hittingAfter_forestWalk_iff {n : ℕ} :
