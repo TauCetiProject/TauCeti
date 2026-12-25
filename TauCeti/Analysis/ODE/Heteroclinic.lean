@@ -150,11 +150,11 @@ theorem exists_eq_comp_add_of_isIntegralCurve_of_tendsto {γ δ : ℝ → ℝ}
   -- locally Lipschitz along it.
   have hγ' : IsIntegralCurve (fun t ↦ γ (t + -t₀)) (fun _ ↦ V) := fun t ↦
     (hγ (t + -t₀)).comp_add_const t (-t₀)
-  refine ⟨-t₀, funext fun t ↦ (isPreconnected_univ.ode_eqOn (V := fun p : ℝ × ℝ ↦ V p.2)
-    (fun s _ ↦ ?_) (mem_univ t₀) (by simp [ht₀]) (fun s _ ↦ (hγ' s).hasDerivWithinAt)
-    (fun s _ ↦ (hδ s).hasDerivWithinAt) (mem_univ t)).symm⟩
+  refine ⟨-t₀, funext fun t ↦ ((hγ'.isIntegralCurveOn univ).eqOn_of_lipschitzOnWith
+    (hδ.isIntegralCurveOn univ) isPreconnected_univ (fun s _ ↦ ?_) (mem_univ t₀) (by simp [ht₀])
+    (mem_univ t)).symm⟩
   obtain ⟨K, u, hu, hK⟩ := hV (hγab (s + -t₀))
   rw [isOpen_Ioo.nhdsWithin_eq (hγab _)] at hu
-  exact ⟨K, univ ×ˢ u, prod_mem_nhds univ_mem hu, fun r ↦ hK.mono fun x hx ↦ hx.2⟩
+  exact ⟨K, u, hu, hK⟩
 
 end TauCeti

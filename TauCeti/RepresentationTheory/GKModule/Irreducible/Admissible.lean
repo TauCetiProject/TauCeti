@@ -38,9 +38,9 @@ structure IrreducibleAdmissible (Ad : Representation k K L) [Ad.IsLieAction]
     (ι : GroupLieAlgebra I K →ₗ[ℝ] L) where
   /-- The carrier of the local representation. -/
   V : Type u
-  [add : AddCommGroup V]
+  [addCommGroup : AddCommGroup V]
   [module : Module k V]
-  [lie : LieRingModule L V]
+  [lieRingModule : LieRingModule L V]
   [lieModule : LieModule k L V]
   /-- The compact action and its compatibility with the adjoint action. -/
   rep : GKModule Ad V
@@ -53,8 +53,8 @@ structure IrreducibleAdmissible (Ad : Representation k K L) [Ad.IsLieAction]
 
 namespace IrreducibleAdmissible
 
-attribute [instance] IrreducibleAdmissible.add IrreducibleAdmissible.module
-  IrreducibleAdmissible.lie IrreducibleAdmissible.lieModule
+attribute [instance] IrreducibleAdmissible.addCommGroup IrreducibleAdmissible.module
+  IrreducibleAdmissible.lieRingModule IrreducibleAdmissible.lieModule
 
 variable {Ad : Representation k K L} [Ad.IsLieAction] {ι : GroupLieAlgebra I K →ₗ[ℝ] L}
   (M : IrreducibleAdmissible Ad ι)
