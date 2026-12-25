@@ -112,8 +112,12 @@ private theorem norm_dualDistrib_le_of_forall_mem_extremePoints [PartialOrder A]
       exact mul_le_mul_of_nonneg_left h₂ hd
   have hclosed : IsClosed S :=
     isClosed_le (continuous_dualDistrib_toStrongDual ψ y).norm continuous_const
-  rw [← closure_convexHull_extremePoints_stateSpace] at hφ
-  exact closure_minimal (convexHull_min h hconv) hclosed hφ
+  -- by the Krein–Milman theorem, `S` contains all states
+  have hsub : (stateSpace A).extremePoints ℝ ⊆ S := h
+  have hle : stateSpace A ⊆ S := by
+    rw [← closure_convexHull_extremePoints_stateSpace]
+    exact closure_minimal (convexHull_min hsub hconv) hclosed
+  exact hle hφ
 
 end StateSpace
 
@@ -140,13 +144,14 @@ private theorem norm_apply_compress_tmul_sub_le (Ψ : A ⊗[ℂ] B →⋆ₙₐ[
 
 /-- If the nets `g` and `h` excise `φ` and `ψ`, then the net `g ⊗ h` excises the product functional
 `φ ⊗ ψ` on `A ⊗[ℂ] B`, in the seminorm of any star homomorphism. -/
-private theorem tendsto_compress_sub (Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) (φ : Module.Dual ℂ A)
-    (ψ : Module.Dual ℂ B) {ι : Type*} {l : Filter ι} {g : ι → A} {h : ι → B}
+private theorem tendsto_compress_sub (Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) (φ : WeakDual ℂ A)
+    (ψ : WeakDual ℂ B) {ι : Type*} {l : Filter ι} {g : ι → A} {h : ι → B}
     (hg₁ : ∀ i, ‖g i‖ ≤ 1) (hh₁ : ∀ i, ‖h i‖ ≤ 1)
     (hg : ∀ a, Tendsto (fun i ↦ g i * a * g i - φ a • (g i * g i)) l (𝓝 0))
     (hh : ∀ b, Tendsto (fun i ↦ h i * b * h i - ψ b • (h i * h i)) l (𝓝 0)) (z : A ⊗[ℂ] B) :
-    Tendsto (fun i ↦ Ψ (g i ⊗ₜ h i * z * g i ⊗ₜ h i -
-      dualDistrib ℂ A B (φ ⊗ₜ ψ) z • (g i ⊗ₜ h i * g i ⊗ₜ h i))) l (𝓝 0) := by
+    Tendsto (fun i ↦ Ψ (g i ⊗ₜ h i * z * g i ⊗ₜ h i - dualDistrib ℂ A B
+      ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ (toStrongDual ψ : B →ₗ[ℂ] ℂ)) z •
+        (g i ⊗ₜ h i * g i ⊗ₜ h i))) l (𝓝 0) := by
   induction z using TensorProduct.inductionOn with
   | add x z hx hz =>
     have h := hx.add hz
@@ -157,10 +162,25 @@ private theorem tendsto_compress_sub (Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) (φ
     rw [map_add, add_smul, mul_add, add_mul]
     abel
   | tmul a b =>
-    simp only [dualDistrib_apply]
+    have hω : dualDistrib ℂ A B ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ (toStrongDual ψ : B →ₗ[ℂ] ℂ))
+        (a ⊗ₜ b) = φ a * ψ b := by simp
+    simp only [hω]
     refine squeeze_zero_norm
       (fun i ↦ norm_apply_compress_tmul_sub_le Ψ (hg₁ i) (hh₁ i) a b (φ a) (ψ b)) ?_
     simpa using ((hg a).norm.mul_const ‖b‖).add ((hh b).norm.const_mul ‖φ a‖)
+
+/-- If compression by a contraction `G` replaces `y` by `c • (G * G)` up to an error, then `‖c‖` is
+controlled by `‖Ψ y‖` and the error. -/
+private theorem norm_mul_norm_apply_mul_self_le (Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) {G : A ⊗[ℂ] B}
+    (hG : ‖Ψ G‖ ≤ 1) (y : A ⊗[ℂ] B) (c : ℂ) :
+    ‖c‖ * ‖Ψ (G * G)‖ ≤ ‖Ψ y‖ + ‖Ψ (G * y * G - c • (G * G))‖ := by
+  have hGy : ‖Ψ (G * y * G)‖ ≤ ‖Ψ y‖ := by
+    rw [map_mul, map_mul]
+    simpa using norm_mul_le_of_le (norm_mul_le_of_le hG (le_refl ‖Ψ y‖)) hG
+  rw [← norm_smul, ← map_smul]
+  refine le_trans ?_ (add_le_add_left hGy _)
+  rw [map_sub]
+  exact norm_le_norm_add_norm_sub _ _
 
 section Order
 
@@ -184,39 +204,27 @@ private theorem norm_dualDistrib_le_of_mem_extremePoints {Ψ : A ⊗[ℂ] B →�
   classical
   obtain ⟨g, hg₀, hg₁, hgφ, hg⟩ := exists_tendsto_excision_of_mem_extremePoints_stateSpace hφ
   obtain ⟨h, hh₀, hh₁, hhψ, hh⟩ := exists_tendsto_excision_of_mem_extremePoints_stateSpace hψ
-  let l : Filter ((Finset A × ℕ) × (Finset B × ℕ)) := atTop ×ˢ atTop
-  have hl₁ : Tendsto Prod.fst l atTop := tendsto_fst
-  have hl₂ : Tendsto Prod.snd l atTop := tendsto_snd
-  let G : (Finset A × ℕ) × (Finset B × ℕ) → A ⊗[ℂ] B := fun i ↦ g i.1 ⊗ₜ h i.2
-  let ω : A ⊗[ℂ] B →ₗ[ℂ] ℂ :=
-    dualDistrib ℂ A B ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ (toStrongDual ψ : B →ₗ[ℂ] ℂ))
-  change ‖ω y‖ ≤ ‖Ψ y‖
-  have hexc : Tendsto (fun i ↦ Ψ (G i * y * G i - ω y • (G i * G i))) l (𝓝 0) :=
-    tendsto_compress_sub Ψ _ _ (fun i ↦ hg₁ i.1) (fun i ↦ hh₁ i.2) (fun a ↦ (hg a).comp hl₁)
-      (fun b ↦ (hh b).comp hl₂) y
+  have hl₁ : Tendsto Prod.fst ((atTop : Filter (Finset A × ℕ)) ×ˢ (atTop : Filter (Finset B × ℕ)))
+    atTop := tendsto_fst
+  have hl₂ : Tendsto Prod.snd ((atTop : Filter (Finset A × ℕ)) ×ˢ (atTop : Filter (Finset B × ℕ)))
+    atTop := tendsto_snd
+  have hexc := tendsto_compress_sub Ψ φ ψ (fun i ↦ hg₁ i.1) (fun i ↦ hh₁ i.2)
+    (fun a ↦ (hg a).comp hl₁) (fun b ↦ (hh b).comp hl₂) y
   -- compare norms, and let the net run
   have hnorm (i : (Finset A × ℕ) × (Finset B × ℕ)) :
-      ‖Ψ (G i * G i)‖ = ‖g i.1‖ ^ 2 * ‖h i.2‖ ^ 2 := by
+      ‖Ψ (g i.1 ⊗ₜ h i.2 * g i.1 ⊗ₜ h i.2)‖ = ‖g i.1‖ ^ 2 * ‖h i.2‖ ^ 2 := by
     rw [Algebra.TensorProduct.tmul_mul_tmul, norm_apply_tmul_of_injective hΨ,
       (IsSelfAdjoint.of_nonneg (hg₀ i.1)).norm_mul_self,
       (IsSelfAdjoint.of_nonneg (hh₀ i.2)).norm_mul_self]
-  have hle (i : (Finset A × ℕ) × (Finset B × ℕ)) :
-      ‖ω y‖ * (‖g i.1‖ ^ 2 * ‖h i.2‖ ^ 2) ≤
-        ‖Ψ y‖ + ‖Ψ (G i * y * G i - ω y • (G i * G i))‖ := by
-    have hG : ‖Ψ (G i)‖ ≤ 1 := (Ψ.norm_apply_tmul_le _ _).trans
+  have hG (i : (Finset A × ℕ) × (Finset B × ℕ)) : ‖Ψ (g i.1 ⊗ₜ h i.2)‖ ≤ 1 :=
+    (Ψ.norm_apply_tmul_le _ _).trans
       ((mul_le_of_le_one_left (norm_nonneg _) (hg₁ i.1)).trans (hh₁ i.2))
-    have hGy : ‖Ψ (G i * y * G i)‖ ≤ ‖Ψ y‖ := by
-      rw [map_mul, map_mul]
-      simpa using norm_mul_le_of_le (norm_mul_le_of_le hG (le_refl ‖Ψ y‖)) hG
-    calc ‖ω y‖ * (‖g i.1‖ ^ 2 * ‖h i.2‖ ^ 2) = ‖Ψ (ω y • (G i * G i))‖ := by
-          rw [map_smul, norm_smul, hnorm]
-      _ ≤ ‖Ψ (G i * y * G i)‖ + ‖Ψ (G i * y * G i - ω y • (G i * G i))‖ := by
-          rw [map_sub]
-          exact norm_le_norm_add_norm_sub _ _
-      _ ≤ _ := by gcongr
+  have hle := fun i ↦ norm_mul_norm_apply_mul_self_le Ψ (hG i) y (dualDistrib ℂ A B
+    ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ (toStrongDual ψ : B →ₗ[ℂ] ℂ)) y)
+  simp only [hnorm] at hle
   have hg₂ := (tendsto_norm_of_tendsto_apply hφ.1 hg₁ hgφ).comp hl₁
   have hh₂ := (tendsto_norm_of_tendsto_apply hψ.1 hh₁ hhψ).comp hl₂
-  simpa using le_of_tendsto_of_tendsto' (((hg₂.pow 2).mul (hh₂.pow 2)).const_mul ‖ω y‖)
+  simpa using le_of_tendsto_of_tendsto' (((hg₂.pow 2).mul (hh₂.pow 2)).const_mul _)
     (hexc.norm.const_add ‖Ψ y‖) hle
 
 /-- **Products of states are contractive for every C*-norm.** For an injective star homomorphism

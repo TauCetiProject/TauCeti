@@ -50,6 +50,8 @@ noncomputable def vectorPositiveFunctional : A →P[ℂ] ℂ :=
   .mk₀ ((TauCeti.vectorFunctional ξ ξ).comp ⟨(π : A →ₗ[ℂ] H →L[ℂ] H), map_continuous π⟩)
     fun a ha ↦ by
       obtain ⟨x, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp ha
+      rw [ContinuousLinearMap.comp_apply, TauCeti.vectorFunctional_apply]
+      -- the bundled continuous linear map underlying `π` has the values of `π`
       change 0 ≤ ⟪ξ, π (star x * x) ξ⟫_ℂ
       rw [inner_apply_star_mul_self_apply]
       exact Complex.zero_le_real.mpr (sq_nonneg _)
