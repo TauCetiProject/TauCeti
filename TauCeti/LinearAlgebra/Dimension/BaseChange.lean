@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.IsTensorProduct
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
@@ -32,6 +33,9 @@ and the `Module.Finite` instance on `S ⊗[R] M`); transporting them along
 
 We also record `Submodule.finrank_span_image_comp`: extending scalars of a subspace of `ι → K`
 entrywise along any ring homomorphism `φ : K →+* L` into an integral domain preserves `finrank`.
+
+For a summand `ℳ i` of an internal direct sum `M`, the submodule of `S ⊗[R] M` spanned by `ℳ i` has
+the same `finrank` as `S ⊗[R] ℳ i` (`DirectSum.IsInternal.finrank_baseChange`).
 -/
 
 public section
@@ -94,3 +98,13 @@ theorem finrank_span_image_comp {K L ι : Type*} [Field K] [CommRing L] [IsDomai
   rw [himg, b.span_image (Pi.algebraMap ι K L), finrank_span_eq_card hli, Fintype.card_fin]
 
 end Submodule
+
+open scoped TensorProduct in
+/-- For a summand `ℳ i` of an internal direct sum `M`, the image of `S ⊗[R] ℳ i` in `S ⊗[R] M` has
+the same `Module.finrank` as `S ⊗[R] ℳ i`, including when the ranks are infinite and `finrank` is
+zero. No flatness is needed. -/
+theorem DirectSum.IsInternal.finrank_baseChange {R M ι S : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [DecidableEq ι] {ℳ : ι → Submodule R M} [CommSemiring S]
+    [Algebra R S] (hℳ : DirectSum.IsInternal ℳ) (i : ι) :
+    Module.finrank S ((ℳ i).baseChange S) = Module.finrank S (S ⊗[R] ℳ i) :=
+  (LinearEquiv.ofBijective ((ℳ i).toBaseChange S) (hℳ.toBaseChange_bijective ℳ i)).finrank_eq.symm
