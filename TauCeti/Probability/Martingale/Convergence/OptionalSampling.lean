@@ -146,19 +146,10 @@ theorem stoppedValue'_min_ae_eq_condExp_of_ae_eq_condExp (hX : Martingale X 𝓕
     𝓕.stoppedValue' X (fun ω ↦ min (τ ω) (σ ω)) P =ᵐ[P]
       P[𝓕.stoppedValue' X τ P | hσ.measurableSpace] := by
   simp only [min_comm (τ _)]
-  have hle : (hσ.min hτ).measurableSpace ≤ hτ.measurableSpace :=
-    (hσ.min hτ).measurableSpace_mono hτ fun _ ↦ min_le_right _ _
-  calc 𝓕.stoppedValue' X (fun ω ↦ min (σ ω) (τ ω)) P
-      =ᵐ[P] P[𝓕.limitProcess X P | (hσ.min hτ).measurableSpace] :=
-        (hX.condExp_limitProcess_ae_eq_stoppedValue'_of_ae_eq_condExp hprog hRC hZ _).symm
-    _ =ᵐ[P] P[P[𝓕.limitProcess X P | hτ.measurableSpace] | (hσ.min hτ).measurableSpace] :=
-        (condExp_condExp_of_le hle hτ.measurableSpace_le).symm
-    _ =ᵐ[P] P[𝓕.stoppedValue' X τ P | (hσ.min hτ).measurableSpace] :=
-        condExp_congr_ae
-          (hX.condExp_limitProcess_ae_eq_stoppedValue'_of_ae_eq_condExp hprog hRC hZ hτ)
-    _ =ᵐ[P] P[𝓕.stoppedValue' X τ P | hσ.measurableSpace] :=
-        condExp_min_stopping_time_ae_eq_of_stronglyMeasurable hσ hτ
-          (hprog.stronglyMeasurable_stoppedValue' hτ)
+  have hsamp {ρ : Ω → WithTop ι} (hρ : IsStoppingTime 𝓕 ρ) :=
+    hX.condExp_limitProcess_ae_eq_stoppedValue'_of_ae_eq_condExp hprog hRC hZ hρ
+  exact (hsamp (hσ.min hτ)).symm.trans <|
+    (condExp_condExp_stopping_time_ae_eq hσ hτ).symm.trans (condExp_congr_ae (hsamp hτ))
 
 /-- A strongly progressive closed martingale `X` with almost surely right-continuous paths, stopped
 at a stopping time `τ`, possibly infinite, is closed by its value at `τ`. -/

@@ -52,8 +52,10 @@ on the past of a stopping time `σ`
 conditioning a variable known at `τ` on the past of `σ` or on the past of `min σ τ` gives the same
 result (`MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`). This second identity
 needs no integrability, since both of its sides vanish for a function which is not integrable. It
-reduces optional sampling of a martingale at two stopping times `σ`, `τ` with `τ` bounded to
-sampling at the ordered times `min σ τ ≤ τ`.
+gives the tower property at two stopping times: conditioning on the past of `τ` and then on the past
+of `σ` is conditioning on the past of `min σ τ`
+(`MeasureTheory.condExp_condExp_stopping_time_ae_eq`). This reduces optional sampling of a
+martingale at two stopping times `σ`, `τ` to sampling at each of the times `min σ τ` and `τ`.
 
 Stopping preserves path continuity, right continuity at each time or globally
 (`IsRightContinuous.stoppedProcess`), monotonicity (`Monotone.stoppedProcess`), and the càdlàg
@@ -354,6 +356,17 @@ theorem condExp_min_stopping_time_ae_eq_of_stronglyMeasurable (hσ : IsStoppingT
   refine ae_mono (Measure.restrict_mono_set μ fun ω hω ↦ ?_) hle
   simp only [mem_compl_iff, mem_ofPred_eq, not_le] at hω ⊢
   exact hω.le
+
+/-- **Tower property** at two stopping times, which need not be comparable: conditioning on the past
+of `τ` and then on the past of `σ` is conditioning on the past of `min σ τ`. -/
+theorem condExp_condExp_stopping_time_ae_eq (hσ : IsStoppingTime ℱ σ) (hτ : IsStoppingTime ℱ τ)
+    [SigmaFinite (μ.trim (hσ.min hτ).measurableSpace_le)] :
+    μ[μ[f | hτ.measurableSpace] | hσ.measurableSpace] =ᵐ[μ]
+      μ[f | (hσ.min hτ).measurableSpace] :=
+  have hle := (hσ.min hτ).measurableSpace_mono hτ fun _ ↦ min_le_right _ _
+  have : SigmaFinite (μ.trim hτ.measurableSpace_le) := sigmaFiniteTrim_mono _ hle
+  (condExp_min_stopping_time_ae_eq_of_stronglyMeasurable hσ hτ
+    stronglyMeasurable_condExp).symm.trans (condExp_condExp_of_le hle hτ.measurableSpace_le)
 
 end ConditionalExpectation
 

@@ -250,19 +250,10 @@ theorem stoppedValue_min_ae_eq_condExp' (hM : Martingale M ℱ μ)
     (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ) (hb : ∀ ω, τ ω ≤ t) :
     stoppedValue M (fun ω ↦ min (τ ω) (σ ω)) =ᵐ[μ] μ[stoppedValue M τ | hσ.measurableSpace] := by
   simp only [min_comm (τ _)]
-  have hle : (hσ.min hτ).measurableSpace ≤ hτ.measurableSpace :=
-    (hσ.min hτ).measurableSpace_mono hτ fun _ ↦ min_le_right _ _
-  calc stoppedValue M (fun ω ↦ min (σ ω) (τ ω))
-      =ᵐ[μ] μ[M t | (hσ.min hτ).measurableSpace] :=
-        hM.stoppedValue_ae_eq_condExp_of_le_const' hprog hcont _
-          fun ω ↦ (min_le_right _ _).trans (hb ω)
-    _ =ᵐ[μ] μ[μ[M t | hτ.measurableSpace] | (hσ.min hτ).measurableSpace] :=
-        (condExp_condExp_of_le hle hτ.measurableSpace_le).symm
-    _ =ᵐ[μ] μ[stoppedValue M τ | (hσ.min hτ).measurableSpace] :=
-        condExp_congr_ae (hM.stoppedValue_ae_eq_condExp_of_le_const' hprog hcont hτ hb).symm
-    _ =ᵐ[μ] μ[stoppedValue M τ | hσ.measurableSpace] :=
-        condExp_min_stopping_time_ae_eq_of_stronglyMeasurable hσ hτ
-          (hprog.stronglyMeasurable_stoppedValue hτ)
+  exact (hM.stoppedValue_ae_eq_condExp_of_le_const' hprog hcont (hσ.min hτ)
+      fun ω ↦ (min_le_right _ _).trans (hb ω)).trans <|
+    (condExp_condExp_stopping_time_ae_eq hσ hτ).symm.trans <|
+      condExp_congr_ae (hM.stoppedValue_ae_eq_condExp_of_le_const' hprog hcont hτ hb).symm
 
 /-- Stopping a strongly progressive martingale with almost surely right-continuous paths at any
 stopping time, possibly unbounded or infinite, gives a martingale for the same filtration. -/
