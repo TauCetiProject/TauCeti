@@ -45,7 +45,7 @@ is not isomorphic to the ordinary one by any vertex-fixing isomorphism.
 * `TauCeti.SkewZigzagParameter.exteriorCycle_ratio`: the exterior ratio of two incident edges of
   a cycle graph is one when they agree and minus one otherwise.
 * `TauCeti.SkewZigzagParameter.monodromy_exteriorCycle`: the monodromy of the exterior parameter
-  around a cycle graph on `m ≥ 3` vertices is `(-1) ^ m`.
+  around a cycle graph on `m ≥ 2` vertices is `(-1) ^ m`.
 * `TauCeti.SkewZigzagParameter.isGaugeEquivalent_one_exteriorCycle` and
   `TauCeti.nonempty_algEquiv_zigzagAlgebra_exteriorCycle`: on an even cycle with at least three
   vertices the exterior parameter is gauge trivial, and therefore presents the ordinary zigzag
@@ -100,13 +100,19 @@ theorem exteriorCycle_ratio {i j j' : Fin m} (h : (cycleGraph m).Adj i j)
 variable {k m} [NeZero m]
 
 /-- **The monodromy of the exterior parameter around a cycle graph on `m` vertices is
-`(-1) ^ m`.** Every one of the `m` vertices contributes the sign between its two distinct
-incident edges. -/
-theorem monodromy_exteriorCycle (hm : 3 ≤ m) :
+`(-1) ^ m`.** With at least three vertices, every one of the `m` vertices contributes the sign
+between its two distinct incident edges; with two vertices both signs are one. -/
+theorem monodromy_exteriorCycle (hm : m ≠ 1) :
     monodromy (exteriorCycle k m) (cycleGraph_adj_add_one hm) = (-1 : kˣ) ^ m := by
+  obtain rfl | hm3 : m = 2 ∨ 3 ≤ m := by have := NeZero.ne m; omega
+  · have hratio (i : Fin 2) : (exteriorCycle k 2).ratio (cycleGraph_adj_add_one hm i).symm
+        (cycleGraph_adj_add_one hm (i + 1)) = 1 :=
+      (exteriorCycle_ratio k 2 _ _).trans (ite_eq_left (by fin_cases i <;> rfl))
+    rw [monodromy_def, Finset.prod_congr rfl fun i _ => hratio i, Finset.prod_const_one,
+      neg_one_sq]
   have hratio (i : Fin m) : (exteriorCycle k m).ratio (cycleGraph_adj_add_one hm i).symm
       (cycleGraph_adj_add_one hm (i + 1)) = -1 :=
-    (exteriorCycle_ratio k m _ _).trans (ite_eq_right (add_one_add_one_ne_self hm i).symm)
+    (exteriorCycle_ratio k m _ _).trans (ite_eq_right (add_one_add_one_ne_self hm3 i).symm)
   rw [monodromy_def, Finset.prod_congr rfl fun i _ => hratio i,
     Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
@@ -177,7 +183,7 @@ theorem not_isGaugeEquivalent_one_exteriorCycle (hm : 3 ≤ m) (hodd : Odd m) (h
   intro hgauge
   refine h2 ?_
   have hone : (-1 : kˣ) = 1 := by
-    rw [← hodd.neg_one_pow, ← monodromy_exteriorCycle (k := k) hm]
+    rw [← hodd.neg_one_pow, ← monodromy_exteriorCycle (k := k) (by omega)]
     exact monodromy_eq_one_of_isGaugeEquivalent_one hgauge _
   have := congrArg (Units.val (α := k)) hone
   rw [Units.val_neg, Units.val_one] at this
