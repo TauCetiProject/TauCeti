@@ -154,12 +154,9 @@ theorem sum_norm_sum_apply_add_pow_le (hχ : χ ≠ 1) (S : Finset F) {r : ℕ} 
     rw [Complex.ofReal_sum]
     simp_rw [norm_sum_apply_add_pow_eq hχ]
     exact sum_comm
-  have hle (y : F) : ‖χ y‖ ≤ 1 := by
-    obtain rfl | hy := eq_or_ne y 0
-    · simp
-    · exact (χ.norm_apply_unit (Units.mk0 y hy)).le
   have hD (bc) (_ : bc ∈ D) : ‖T bc‖ ≤ Nat.card F := (norm_sum_le _ _).trans <|
-    (sum_le_card_nsmul _ _ 1 fun _ _ ↦ hle _).trans_eq (by simp [Nat.card_eq_fintype_card])
+    (sum_le_card_nsmul _ _ 1 fun _ _ ↦ χ.norm_apply_le_one _).trans_eq
+      (by simp [Nat.card_eq_fintype_card])
   have hND (bc) (hbc : bc ∈ univ \ D) : ‖T bc‖ ≤ (2 * r - 1) * √(Nat.card F) := by
     have hocc (e : Fin r → S) (v : S) : occCount (fun i ↦ (e i : F)) v = occCount e v := by
       simp only [occCount_def, Subtype.val_inj]

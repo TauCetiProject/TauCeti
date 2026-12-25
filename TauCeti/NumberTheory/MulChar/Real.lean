@@ -53,10 +53,12 @@ theorem norm_apply_unit {F : Type*} [NormedCommRing F] [NormMulClass F] [NormOne
     |>.norm_eq_one
 
 /-- The values of a multiplicative character on a monoid with finitely many units, with values in
-a normed commutative ring with multiplicative norm and `‖1‖ = 1`, have norm at most one: they have
-norm one at units and vanish elsewhere. -/
-theorem norm_apply_le_one {F : Type*} [NormedCommRing F] [NormMulClass F] [NormOneClass F]
+a normed commutative ring with multiplicative norm, have norm at most one: they have norm one at
+units and vanish elsewhere (the zero ring, where `‖1‖ = 0`, is the degenerate case). -/
+theorem norm_apply_le_one {F : Type*} [NormedCommRing F] [NormMulClass F]
     (χ : MulChar R F) (a : R) : ‖χ a‖ ≤ 1 := by
+  nontriviality F
+  have := NormMulClass.toNormOneClass (α := F)
   by_cases ha : IsUnit a
   · rw [← ha.unit_spec, norm_apply_unit]
   · rw [map_nonunit χ ha, norm_zero]
