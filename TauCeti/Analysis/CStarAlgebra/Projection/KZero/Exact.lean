@@ -33,6 +33,8 @@ over `J⁺`, and `x` is the image of `[G] - [0 ⊕ 1]` in `K₀(J)`.
 
 * `TauCeti.UnitizationKZero.range_map_eq_ker_map`: for an extension, `K₀(J) → K₀(A) → K₀(Q)` is
   exact at `K₀(A)`.
+* `TauCeti.UnitizationKZero.map_injective_iff_of_exact`: `K₀(A) → K₀(Q)` is injective exactly when
+  `K₀(J) → K₀(A)` is zero.
 
 ## References
 
@@ -137,6 +139,13 @@ theorem range_map_eq_ker_map {ι : J →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
     exact (mem_iff _).1 x.property
   · rw [coe_map]
     exact hyx
+
+/-- For an extension `0 → J → A → Q → 0`, the homomorphism `K₀(A) → K₀(Q)` is injective exactly when
+`K₀(J) → K₀(A)` is zero. -/
+theorem map_injective_iff_of_exact {ι : J →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] Q} (hι : Function.Injective ι)
+    (hπ : Function.Surjective π) (h : Function.Exact ι π) :
+    Function.Injective (map π) ↔ map ι = 0 := by
+  rw [← AddMonoidHom.ker_eq_bot_iff, ← range_map_eq_ker_map hι hπ h, AddMonoidHom.range_eq_bot_iff]
 
 end UnitizationKZero
 

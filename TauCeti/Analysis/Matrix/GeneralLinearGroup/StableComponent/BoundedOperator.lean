@@ -65,6 +65,6 @@ instance StableComponentGroup.subsingleton_continuousLinearMap :
 unitization. -/
 instance UnitizationKOne.subsingleton_continuousLinearMap :
     Subsingleton (UnitizationKOne ℂ (H →L[ℂ] H)) :=
-  (unitalEquiv ℂ (H →L[ℂ] H)).toEquiv.subsingleton
+  inferInstance
 
 end TauCeti
