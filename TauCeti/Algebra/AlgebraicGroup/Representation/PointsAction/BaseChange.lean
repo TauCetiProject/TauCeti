@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.Algebra.TensorProduct.BaseChange
 
@@ -29,6 +30,8 @@ with `endOfPoint M`.
 * `TauCeti.Comodule.cancelBaseChange_conjRingEquiv_endOfPoint_liftEquiv`: conjugating the
   scalar-extended action of a lifted point across `cancelBaseChange` recovers `endOfPoint M`;
   `TauCeti.Comodule.cancelBaseChange_endOfPoint_liftEquiv` is its pointwise form.
+* `TauCeti.Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff`: a lifted point acts on `1 ⊗ v` by a
+  scalar exactly when the original point acts by it on the image of `v` in `R ⊗[k] M`.
 * `TauCeti.Comodule.cancelBaseChange_comp_endOfPoint_regular_liftEquiv`: `cancelBaseChange`
   intertwines right translation by a lifted point on the regular comodule of `K ⊗[k] H` with right
   translation by the original point on the regular comodule of `H`.
@@ -98,6 +101,21 @@ theorem cancelBaseChange_endOfPoint_liftEquiv
   have h := LinearMap.congr_fun (cancelBaseChange_conjRingEquiv_endOfPoint_liftEquiv (K := K) f)
     (TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R M y)
   rwa [LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.symm_apply_apply] at h
+
+/-- The lifted point acts on `1 ⊗ v` in `R ⊗[K] (K ⊗[k] M)` as multiplication by `c` exactly when
+the original point acts by `c` on the image of `v` in `R ⊗[k] M`. -/
+theorem endOfPoint_liftEquiv_one_tmul_eq_tmul_iff
+    {R : Type y} [CommSemiring R] [Algebra k R] [Algebra K R] [IsScalarTower k K R]
+    (f : H →ₐ[k] R) (c : R) (v : K ⊗[k] M) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    endOfPoint (K ⊗[k] M) (AlgHom.liftEquiv k K H R f) (1 ⊗ₜ v) = c ⊗ₜ v ↔
+      endOfPoint M f ((IsScalarTower.toAlgHom k K R).toLinearMap.rTensor M v) =
+        c • (IsScalarTower.toAlgHom k K R).toLinearMap.rTensor M v := by
+  let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
+  rw [← (TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R M).injective.eq_iff,
+    cancelBaseChange_endOfPoint_liftEquiv,
+    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor,
+    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul]
 
 /-- Cancelling the base change intertwines the actions on the regular comodules: right translation
 by the lifted point on `K ⊗[k] H`, the regular comodule of the base-changed coalgebra, corresponds

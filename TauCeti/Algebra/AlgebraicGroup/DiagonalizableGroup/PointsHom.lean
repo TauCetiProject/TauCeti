@@ -149,13 +149,9 @@ theorem endOfPoint_pointsHomOfBaseChange_rTensor {V : Type*} [AddCommMonoid V] [
       MulEquiv.apply_symm_apply, pointsMulEquiv_symm_apply, BialgHom.mapDomain_apply, ofConv_toConv,
       ofConv_toConv]
   -- Compare the actions on `B ⊗[E] V` and on `B ⊗[L] (L ⊗[E] V)`.
-  have h := Comodule.cancelBaseChange_endOfPoint_liftEquiv (K := L)
-    (pointsHomOfBaseChange ν (IsScalarTower.toAlgHom E L B) z).ofConv (1 ⊗ₜ v)
-  rw [hν, endOfPoint_tmul_of_mem_weightSpace _ ν _ _ hv,
-    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor,
-    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul, one_mul,
-    hφ] at h
-  simpa using h.symm
+  rw [← hφ, ← Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff, hν,
+    endOfPoint_tmul_of_mem_weightSpace _ ν _ _ hv]
+  simp
 
 section Conjugation
 

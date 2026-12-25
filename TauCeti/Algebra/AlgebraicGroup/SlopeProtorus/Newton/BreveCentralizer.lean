@@ -20,11 +20,15 @@ The Newton morphism `ν_b : D → G` is defined over `Breve E` for every `b`
 (`TauCeti.MaxUnramifiedCompletion.newtonHom`). This file specializes the general construction of
 `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Centralizer` to this case. It gives the
 homomorphism `D → J_b` over `E` that descends `ν_b`, on points and with central image, for every
-`b`.
+`b`. It also gives the homomorphism `𝔾ₘ → J_b` that descends a multiple `r ν_b` which is a
+cocharacter `l`. Its value at a uniformizer `π` of `E` is the central element `(r ν_b)(π)` of
+`J_b(E)`.
 
 ## Main definitions
 
 * `TauCeti.MaxUnramifiedCompletion.newtonCentralizerHom A b`: the homomorphism `D(A) → J_b(A)`.
+* `TauCeti.MaxUnramifiedCompletion.cocharacterCentralizerHom A b hl`: the homomorphism
+  `Aˣ → J_b(A)` given by a cocharacter `l = r ν_b`.
 
 ## Main results
 
@@ -35,6 +39,9 @@ homomorphism `D → J_b` over `E` that descends `ν_b`, on points and with centr
 * `TauCeti.MaxUnramifiedCompletion.fixedSubgroupConjEquiv_newtonCentralizerHom`: it is compatible
   with the isomorphism `J_b ≃ J_{g b σ(g)⁻¹}`.
 * `TauCeti.MaxUnramifiedCompletion.newtonCentralizerHom_one`: it is trivial for `b = 1`.
+* The same results for `cocharacterCentralizerHom`, and
+  `TauCeti.MaxUnramifiedCompletion.newtonCentralizerHom_pow`: the comparison of the two
+  homomorphisms if `l = n ν_b`.
 
 ## References
 
@@ -170,6 +177,118 @@ theorem fixedSubgroupConjEquiv_newtonCentralizerHom (g : WithConv (H →ₐ[E] B
 theorem newtonCentralizerHom_one :
     newtonCentralizerHom A (1 : WithConv (H →ₐ[E] Breve E)) = 1 :=
   SlopeProtorus.newtonCentralizerHom_one (L := Breve E) _ _ _
+
+section Cocharacter
+
+open SlopeProtorus (character scale)
+
+variable {b} {r : ℚ} {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
+  (hl : (character (Breve E) 1).comp l = (scale (Breve E) r).comp (newtonHom b))
+
+variable (A) in
+/-- **The homomorphism to the `σ`-centralizer given by a cocharacter `l = r ν_b`**, on points: for
+`b ∈ G(Breve E)` and a cocharacter `l` of `G` over `Breve E` which is a multiple `r ν_b`, this is
+the homomorphism `Aˣ → J_b(A)` which sends `u` to `l(u)`, for a commutative `E`-algebra `A`. -/
+noncomputable def cocharacterCentralizerHom : Aˣ →* J[E, b, A] :=
+  haveI hπ := (IsDiscreteValuationRing.exists_irreducible 𝒪[E]).choose_spec
+  SlopeProtorus.cocharacterCentralizerHom (L := Breve E) A hπ.algebraMap_breve_ne_zero
+    (AlgHomClass.commutes _ _) (isInternal_slopeSpace_semilinearEndOfPoint hπ H b)
+    (newtonHom_eq_of_irreducible b hπ ▸ hl)
+
+/-- The underlying point of `cocharacterCentralizerHom` is the value of `l` at `u`. Here `l` is
+regarded as a homomorphism from the diagonalizable group with character group `ℤ`, and `u` as a
+point of this group. -/
+@[simp]
+theorem coe_cocharacterCentralizerHom_apply (u : Aˣ) :
+    (cocharacterCentralizerHom A hl u : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      DiagonalizableGroup.pointsHomOfBaseChange (L := Breve E)
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv (Breve E) (Breve E) ℤ).toBialgHom.comp l)
+        (includeRight : Breve E →ₐ[E] A ⊗[E] Breve E)
+        (mapValue (includeLeft : A →ₐ[E] A ⊗[E] Breve E) (Cocharacter.pointsHom A
+          (AddMonoidAlgebra.toMultiplicativeBialgEquiv E E ℤ).symm.toBialgHom u)) :=
+  SlopeProtorus.coe_cocharacterCentralizerHom_apply (L := Breve E) _ _ _ _ u
+
+attribute [local instance] Comodule.baseChange in
+/-- For a representation `V` of `G`, the value of `cocharacterCentralizerHom` at `u` acts on the
+image in `(A ⊗[E] Breve E) ⊗[E] V` of a vector of weight `m` for `l` by the scalar `u ^ m`. -/
+theorem endOfPoint_cocharacterCentralizerHom {V : Type*} [AddCommMonoid V] [Module E V]
+    [Comodule E H V] (u : Aˣ) {m : ℤ} {v : Breve E ⊗[E] V}
+    (hv : v ∈ BialgHom.cocharacterWeightSpace (R := Breve E) (H := Breve E ⊗[E] H) l
+      (Breve E ⊗[E] V) m) :
+    Comodule.endOfPoint V
+        (cocharacterCentralizerHom A hl u : WithConv (H →ₐ[E] A ⊗[E] Breve E)).ofConv
+        ((includeRight : Breve E →ₐ[E] A ⊗[E] Breve E).toLinearMap.rTensor V v) =
+      (((u ^ m : Aˣ) : A) ⊗ₜ[E] (1 : Breve E)) •
+        (includeRight : Breve E →ₐ[E] A ⊗[E] Breve E).toLinearMap.rTensor V v :=
+  SlopeProtorus.endOfPoint_cocharacterCentralizerHom (L := Breve E) _ _ _ _ u hv
+
+/-- **The values of the homomorphism `Aˣ → J_b(A)` given by `l = r ν_b` are central.** For `A = E`
+and a uniformizer `π` of `E` this says that `(r ν_b)(π)` is central in `J_b(E)`. -/
+theorem cocharacterCentralizerHom_mem_center (u : Aˣ) :
+    cocharacterCentralizerHom A hl u ∈ Subgroup.center J[E, b, A] :=
+  SlopeProtorus.cocharacterCentralizerHom_mem_center (L := Breve E) _ _ _ _ u
+
+/-- **Naturality in `A`** of the homomorphism `Aˣ → J_b(A)`. -/
+theorem mapValue_map_cocharacterCentralizerHom (f : A →ₐ[E] A') (u : Aˣ) :
+    mapValue (map f (AlgHom.id E (Breve E)))
+        (cocharacterCentralizerHom A hl u : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      cocharacterCentralizerHom A' hl (Units.map f.toMonoidHom u) :=
+  SlopeProtorus.mapValue_map_cocharacterCentralizerHom (L := Breve E) _ _ _ _ f u
+
+/-- Let `B` be a `Breve E`-algebra and let `ψ : A ⊗[E] Breve E → B` be a homomorphism which is the
+structure map on `Breve E`. Then `ψ` carries the value of `cocharacterCentralizerHom` at `u` to the
+value of `l` at the image of `u` in `Bˣ`. So the homomorphism `𝔾ₘ → J_b` descends `l`. -/
+theorem mapValue_cocharacterCentralizerHom {B : Type*} [CommSemiring B] [Algebra E B]
+    [Algebra (Breve E) B] [IsScalarTower E (Breve E) B] (ψ : A ⊗[E] Breve E →ₐ[E] B)
+    (hψ : ψ.comp includeRight = IsScalarTower.toAlgHom E (Breve E) B) (u : Aˣ) :
+    mapValue ψ (cocharacterCentralizerHom A hl u : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      (AlgHom.baseChangePointsMulEquiv (K := Breve E)).symm (Cocharacter.pointsHom B l
+        (Units.map (ψ.comp (includeLeft : A →ₐ[E] A ⊗[E] Breve E)).toMonoidHom u)) :=
+  SlopeProtorus.mapValue_cocharacterCentralizerHom (L := Breve E) _ _ _ _ ψ hψ u
+
+/-- For `b = 1` the homomorphism `𝔾ₘ → J_b` given by `l = r ν_b` is trivial. -/
+@[simp]
+theorem cocharacterCentralizerHom_one
+    (hl : (character (Breve E) 1).comp l =
+      (scale (Breve E) r).comp (newtonHom (1 : WithConv (H →ₐ[E] Breve E)))) :
+    cocharacterCentralizerHom A hl = 1 :=
+  SlopeProtorus.cocharacterCentralizerHom_one (L := Breve E) _ _ _ _
+
+/-- **Functoriality in the group**: a homomorphism `G → G'`, given by a morphism `f` of coordinate
+rings, carries the homomorphism `𝔾ₘ → J_b` given by `l = r ν_b` to the one given by the cocharacter
+`l' = r ν_{b'}`, for the image `b'` of `b` in `G'(Breve E)`. -/
+theorem mapDomain_cocharacterCentralizerHom {H' : Type*} [CommSemiring H'] [HopfAlgebra E H']
+    (f : H' →ₐc[E] H) {l' : Breve E ⊗[E] H' →ₐc[Breve E] LaurentPolynomial (Breve E)}
+    (hl' : (character (Breve E) 1).comp l' =
+      (scale (Breve E) r).comp (newtonHom (BialgHom.mapDomain (A := Breve E) f b))) (u : Aˣ) :
+    BialgHom.mapDomain f
+        (cocharacterCentralizerHom A hl u : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      cocharacterCentralizerHom A hl' u :=
+  SlopeProtorus.mapDomain_cocharacterCentralizerHom (L := Breve E) _ _ _ _ f _ _ u
+
+/-- **Transport under `σ`-conjugation**: the isomorphism `J_b(A) ≃ J_{b'}(A)` given by conjugation
+with `g ∈ G(Breve E)`, for `b' = g b σ(g)⁻¹`, carries the homomorphism `Aˣ → J_b(A)` given by
+`l = r ν_b` to the one given by the cocharacter `l' = r ν_{b'}`. -/
+theorem fixedSubgroupConjEquiv_cocharacterCentralizerHom (g : WithConv (H →ₐ[E] Breve E))
+    {l' : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
+    (hl' : (character (Breve E) 1).comp l' = (scale (Breve E) r).comp
+      (newtonHom (g * b * (mapValue (frobenius E : Breve E →ₐ[E] Breve E) g)⁻¹))) (u : Aˣ) :
+    (frob[E, A].fixedSubgroupConjEquiv (incl[E, A] b) (incl[E, A] g)
+        (cocharacterCentralizerHom A hl u) : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      cocharacterCentralizerHom A hl' u :=
+  SlopeProtorus.fixedSubgroupConjEquiv_cocharacterCentralizerHom (L := Breve E) _ _ _ _ g _ _ u
+
+/-- **Comparison of `ν_b` and `n ν_b` in `J_b`.** Let `l = n ν_b` for a natural number `n`. The
+`n`-th power of the value of `D(A) → J_b(A)` at `z` is the value of `Aˣ → J_b(A)` at `z([1])`, the
+image of `z` under the character of `D` of slope `1`. -/
+theorem newtonCentralizerHom_pow {n : ℕ}
+    (hl : (character (Breve E) 1).comp l = (scale (Breve E) n).comp (newtonHom b))
+    (z : WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A)) :
+    newtonCentralizerHom A b z ^ n = cocharacterCentralizerHom A hl
+      (DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1)) :=
+  SlopeProtorus.newtonCentralizerHom_pow (L := Breve E) _ _ _ _ z
+
+end Cocharacter
 
 end MaxUnramifiedCompletion
 

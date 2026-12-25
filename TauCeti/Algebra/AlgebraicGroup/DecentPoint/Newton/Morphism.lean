@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Centralizer
-public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence
+public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BreveCentralizer
 import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Newton.Slopes
 
 /-!
@@ -30,7 +29,8 @@ the norm `b σ(b) ⋯ σ^(r-1)(b)`.
   the completed maximal unramified extension of a nonarchimedean local field, where `ν_b` exists for
   every `b`.
 * `TauCeti.IsDecentPoint.mapValue_lid_cocharacterCentralizerHom`: the element `(r ν_b)(π)` of
-  `J_b(E)` is the norm of `b`.
+  `J_b(E)` is the norm of `b`. Over the completed maximal unramified extension this is
+  `TauCeti.IsDecentPoint.mapValue_lid_maxUnramifiedCompletion_cocharacterCentralizerHom`.
 
 ## References
 
@@ -68,11 +68,9 @@ theorem character_one_comp_eq (hb : IsDecentPoint σ π b r l) (hσπ : (σ : L 
   have key (i) : (character L 1).comp l (f i) =
       (scale L r).comp (newtonHom π.ne_zero hσπ h) (f i) := by
     obtain ⟨hl, hΦ⟩ := hf i
-    rw [← weightSpace_character_comp _ l one_ne_zero] at hl
-    have hl' := DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace
-      ((character L 1).comp l).toCoalgHom hl Coalgebra.counit
-    rw [Comodule.baseChange_self, Comodule.matrixCoefficient_counit_self,
-      BialgHom.toCoalgHom_apply] at hl'
+    rw [← weightSpace_character_comp _ l one_ne_zero, Comodule.baseChange_self] at hl
+    have hl' := DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace _ hl
+    rw [BialgHom.toCoalgHom_apply] at hl'
     have hslope : f i ∈ (Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) b).slopeSpace (π : L)
         (a i / r) := by
       refine LinearMap.mem_slopeSpace_of_iterate_eq hb.pos (mul_div_cancel₀ _ hr).symm ?_
@@ -141,6 +139,31 @@ theorem character_one_comp_eq_maxUnramifiedCompletion_newtonHom {π : 𝒪[E]} (
     (congrArg (scale (Breve E) r).comp (eq_newtonHom b hπ fun q ↦ ?_))
   rw [← hϖ]
   exact slopeSpace_le_weightSpace_newtonHom H ϖ.ne_zero hσ h q
+
+/-- **The central element `(r ν_b)(π)` of `J_b(E)` is the norm of `b`**, for a decent point
+`b ∈ G(Breve E)` of period `r` for the Frobenius and a uniformizer `π` of `E`: under
+`G(E ⊗[E] Breve E) ≃ G(Breve E)` it is `b σ(b) ⋯ σ^(r-1)(b)`. It is central by
+`TauCeti.MaxUnramifiedCompletion.cocharacterCentralizerHom_mem_center`. -/
+theorem mapValue_lid_maxUnramifiedCompletion_cocharacterCentralizerHom {H : Type*} [CommSemiring H]
+    [HopfAlgebra E H] {π : 𝒪[E]} (hπ : Irreducible π) {π₀ : Eˣ} (hπ₀ : (π₀ : E) = π)
+    {ϖ : (Breve E)ˣ} (hϖ : (ϖ : Breve E) = algebraMap E (Breve E) π)
+    {b : WithConv (H →ₐ[E] Breve E)} {r : ℕ}
+    {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
+    (hb : IsDecentPoint (frobenius E) ϖ b r l) :
+    AlgHom.mapValue (Algebra.TensorProduct.lid E (Breve E) : E ⊗[E] Breve E →ₐ[E] Breve E)
+        (MaxUnramifiedCompletion.cocharacterCentralizerHom E
+          (hb.character_one_comp_eq_maxUnramifiedCompletion_newtonHom hπ hϖ) π₀ :
+            WithConv (H →ₐ[E] E ⊗[E] Breve E)) =
+      (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm r b := by
+  have hσ : ((frobenius E : Breve E →ₐ[E] Breve E)) (ϖ : Breve E) = ϖ := by
+    rw [hϖ]
+    exact AlgHomClass.commutes _ _
+  have h := isInternal_slopeSpace_semilinearEndOfPoint hπ H b
+  rw [← hϖ] at h
+  -- The point given by `l` does not depend on the uniformizer in the construction.
+  rw [MaxUnramifiedCompletion.coe_cocharacterCentralizerHom_apply,
+    ← hb.mapValue_lid_cocharacterCentralizerHom hσ h (hπ₀ ▸ hϖ.symm),
+    SlopeProtorus.coe_cocharacterCentralizerHom_apply]
 
 end MaxUnramifiedCompletion
 

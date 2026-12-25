@@ -15,25 +15,26 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 # Points acting by scalars on slope spaces
 
 Let `G` be an affine group over a commutative ring `E`, let `L` be a field over `E` with an
-`E`-algebra endomorphism `σ`, let `b ∈ G(L)`, and suppose that `L ⊗[E] H`, for the regular
-representation `H` of `G`, is the sum of the slope spaces of `b ∘ (σ ⊗ id)` for some family of
-slopes. Let `B` be a commutative `E`-algebra with an endomorphism `τ` and a homomorphism
-`φ : L → B` which intertwines `σ` and `τ`. The `σ`-centralizer of `b` with values in `B` is the
-group of the points `g ∈ G(B)` with `b τ(g) = g b`.
+`E`-algebra endomorphism `σ`, let `b ∈ G(L)`, let `π ∈ L`, and suppose that `L ⊗[E] H`, for the
+regular representation `H` of `G`, is the sum of the slope spaces of `b ∘ (σ ⊗ id)` with respect to
+`π` for some family of slopes. Let `B` be a commutative `E`-algebra with an endomorphism `τ` and a
+homomorphism `φ : L → B` which intertwines `σ` and `τ`. The `σ`-centralizer of `b` with values in
+`B` is the group of the points `g ∈ G(B)` with `b τ(g) = g b`.
 
 This file is about the points `p ∈ G(B)` which act on the image of each slope space of `L ⊗[E] H` by
-a scalar. Such a point is in the `σ`-centralizer of `b` if `τ` fixes the scalars, since
-`b ∘ (σ ⊗ id)` preserves the slope spaces. It commutes with the whole `σ`-centralizer of `b` if `B`
-is free over `L`, through `φ`, on a basis fixed by `τ`: contraction with a coordinate of this basis
-turns the action of an element of the `σ`-centralizer into a linear endomorphism of `L ⊗[E] H` that
-commutes with `b ∘ (σ ⊗ id)`, and hence preserves the slope spaces.
+a scalar. If `σ π = π` and `τ` fixes the scalars, then such a point is in the `σ`-centralizer of
+`b`, since `b ∘ (σ ⊗ id)` preserves the slope spaces. Whether or not `σ` fixes `π`, it commutes with
+the whole `σ`-centralizer of `b` if `B` is free over `L`, through `φ`, on a basis fixed by `τ`:
+contraction with a coordinate of this basis turns the action of an element of the `σ`-centralizer
+into a linear endomorphism of `L ⊗[E] H` that commutes with `b ∘ (σ ⊗ id)`, and hence preserves the
+slope spaces.
 
 The Newton morphism of `b`, and the cocharacters which are multiples of it, give such points.
 
 ## Main results
 
-* `TauCeti.Comodule.mul_mapValue_eq_mul_of_endOfPoint_slopeSpace`: a point acting by scalars fixed
-  by `τ` is in the `σ`-centralizer of `b`.
+* `TauCeti.Comodule.mul_mapValue_eq_mul_of_endOfPoint_slopeSpace`: if `σ π = π`, a point acting by
+  scalars fixed by `τ` is in the `σ`-centralizer of `b`.
 * `TauCeti.Comodule.commute_of_endOfPoint_slopeSpace`: a point acting by scalars commutes with the
   `σ`-centralizer of `b`.
 
