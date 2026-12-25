@@ -49,7 +49,7 @@ variable {E : S → Type*} [∀ m, CommRing (E m)] (Φ : QFVSystem S R E)
 
 /-- The relation `[d/e]_{q ^ e} V_{m/d}(x) = V_{m/e}(F_{d/e}(x))`, for `x ∈ W_d(R)`, holds in every
 q-FV-system. -/
-theorem qInteger_mul_structureMap {d e m : S} (hd : (d : ℕ) ∈ divisors m)
+theorem qInteger_mul_structureMap_divisorsVerschiebung {d e m : S} (hd : (d : ℕ) ∈ divisors m)
     (he : (e : ℕ) ∈ divisors d) (x : BigWittVector (divisors d) R) :
     qInteger (Φ.q m ^ (e : ℕ)) (d / e) *
         Φ.structureMap m (BigWittVector.divisorsVerschiebung hd x) =
@@ -79,6 +79,7 @@ def system : QFVSystem S R fun m ↦ QWittVector m R where
   frobenius_verschiebung := frobenius_verschiebung
   verschiebung_frobenius := verschiebung_frobenius
 
+@[simp]
 theorem system_restrict (h : T ≤ S) : (system S R).restrict h = system T R :=
   rfl
 
@@ -93,7 +94,7 @@ private def systemHomApp (m : S) : QWittVector m R →+* E m :=
       exact Φ.q_pow_sub_one_mul_verschiebung (d := ⟨d, hdS⟩) hd _)
     (fun d e hd he x ↦ by
       have hdS : d ∈ S := S.mem_of_dvd m.property (mem_divisors.1 hd).1
-      exact Φ.qInteger_mul_structureMap (d := ⟨d, hdS⟩)
+      exact Φ.qInteger_mul_structureMap_divisorsVerschiebung (d := ⟨d, hdS⟩)
         (e := ⟨e, S.mem_of_dvd hdS (mem_divisors.1 he).1⟩) hd he x)
 
 private theorem systemHomApp_ofWitt (m : S) (x : BigWittVector (divisors m) R) :
@@ -125,6 +126,36 @@ instance instUniqueSystemHom : Unique (QFVSystem.Hom (system S R) Φ) where
   uniq g := QFVSystem.Hom.ext <| funext fun m ↦ ringHom_ext
     (RingHom.ext fun x ↦ (g.app_structureMap m x).trans ((systemHom Φ).app_structureMap m x).symm)
     ((g.app_q m).trans ((systemHom Φ).app_q m).symm)
+
+/-! ### Values of a morphism out of `system S R`
+
+`simp` rewrites the fields of `system S R` to the maps between the rings `qW_m(R)`, so the
+compatibilities of a morphism are restated here for these maps. -/
+
+section Hom
+
+variable {Φ} (g : QFVSystem.Hom (system S R) Φ)
+
+@[simp]
+theorem hom_app_ofWitt (m : S) (x : BigWittVector (divisors m) R) :
+    g.app m (ofWitt m R x) = Φ.structureMap m x :=
+  g.app_structureMap m x
+
+@[simp]
+theorem hom_app_q (m : S) : g.app m (q m R) = Φ.q m :=
+  g.app_q m
+
+@[simp]
+theorem hom_app_frobenius {d m : S} (h : (d : ℕ) ∈ divisors m) (x : QWittVector m R) :
+    g.app d (frobenius h x) = Φ.frobenius h (g.app m x) :=
+  g.app_frobenius h x
+
+@[simp]
+theorem hom_app_verschiebung {d m : S} (h : (d : ℕ) ∈ divisors m) (x : QWittVector d R) :
+    g.app m (verschiebung h x) = Φ.verschiebung h (g.app d x) :=
+  g.app_verschiebung h x
+
+end Hom
 
 variable (S) in
 /-- The morphism of q-FV-systems over `R` induced by a ring homomorphism `f : R →+* R'`, where the

@@ -153,14 +153,15 @@ theorem ringHom_ext {B : Type*} [Semiring B] {f g : QWittVector m R →+* B}
   simpa [hq] using congrArg (g (q m R) ^ n * ·) (DFunLike.congr_fun h a)
 
 /-- In `qW_m(R)` the image of `V_{m/d}` is killed by `q ^ d - 1`. -/
-theorem q_pow_sub_one_mul_ofWitt (h : d ∈ divisors m) (x : BigWittVector (divisors d) R) :
+theorem q_pow_sub_one_mul_ofWitt_divisorsVerschiebung (h : d ∈ divisors m)
+    (x : BigWittVector (divisors d) R) :
     (q m R ^ d - 1) * ofWitt m R (BigWittVector.divisorsVerschiebung h x) = 0 := by
   have hz : mk m R ((X ^ d - 1) * C (BigWittVector.divisorsVerschiebung h x)) = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (Or.inl ⟨d, h, x, rfl⟩))
   simpa [mk_X, mk_C] using hz
 
 /-- The defining relation `[d/e]_{q ^ e} V_{m/d}(x) = V_{m/e}(F_{d/e}(x))` of `qW_m(R)`. -/
-theorem qInteger_mul_ofWitt (hd : d ∈ divisors m) (he : e ∈ divisors d)
+theorem qInteger_mul_ofWitt_divisorsVerschiebung (hd : d ∈ divisors m) (he : e ∈ divisors d)
     (x : BigWittVector (divisors d) R) :
     qInteger (q m R ^ e) (d / e) * ofWitt m R (BigWittVector.divisorsVerschiebung hd x) =
       ofWitt m R (BigWittVector.divisorsVerschiebung (mem_divisors_trans he hd)
@@ -219,7 +220,7 @@ theorem q_pow_self : q m R ^ m = 1 := by
   obtain rfl | hm := eq_or_ne m 0
   · exact pow_zero _
   · simpa [sub_eq_zero] using
-      q_pow_sub_one_mul_ofWitt (mem_divisors_self hm) (1 : BigWittVector _ R)
+      q_pow_sub_one_mul_ofWitt_divisorsVerschiebung (mem_divisors_self hm) (1 : BigWittVector _ R)
 
 /-! ### Frobenius -/
 
@@ -233,7 +234,7 @@ def frobenius (h : d ∈ divisors m) : QWittVector m R →+* QWittVector d R :=
       rw [RingHom.comp_apply, BigWittVector.divisorsFrobenius_divisorsVerschiebung_gcd hc h,
         map_mul, hz]
       linear_combination (z * ofWitt d R (m / c.lcm d : ℕ)) *
-        q_pow_sub_one_mul_ofWitt (gcd_mem_divisors_right c h)
+        q_pow_sub_one_mul_ofWitt_divisorsVerschiebung (gcd_mem_divisors_right c h)
           (BigWittVector.divisorsFrobenius (gcd_mem_divisors_left hc d) x))
     (fun c e hc he x ↦ by
       have hed := (mem_divisors.1 he).1
@@ -246,7 +247,8 @@ def frobenius (h : d ∈ divisors m) : QWittVector m R →+* QWittVector d R :=
       simp only [RingHom.comp_apply, BigWittVector.divisorsFrobenius_divisorsVerschiebung_gcd _ h,
         map_mul, map_natCast, hm, Nat.cast_mul, BigWittVector.divisorsFrobenius_divisorsFrobenius]
       rw [mul_left_comm, qInteger_pow_mul_eq_of_pow_gcd_sub_one_mul_eq_zero hed (pos_of_mem h)
-        (q_pow_sub_one_mul_ofWitt _ _), qInteger_mul_ofWitt _ he',
+        (q_pow_sub_one_mul_ofWitt_divisorsVerschiebung _ _),
+        qInteger_mul_ofWitt_divisorsVerschiebung _ he',
         BigWittVector.divisorsFrobenius_divisorsFrobenius]
       ring)
 
@@ -305,7 +307,7 @@ private theorem verschiebungAux_eq_zero (h : d ∈ divisors m)
       · rw [mul_left_comm, ← C_mul, sub_one_mul, map_sub, hpow, verschiebungAux_C,
           ← BigWittVector.divisorsVerschiebung_divisorsFrobenius_mul,
           BigWittVector.divisorsVerschiebung_divisorsVerschiebung, ← sub_one_mul,
-          q_pow_sub_one_mul_ofWitt]
+          q_pow_sub_one_mul_ofWitt_divisorsVerschiebung]
       · rw [mul_sub, mul_left_comm, ← C_mul, ← C_mul, map_sub,
           apply_qInteger_pow_mul _ (verschiebungAux_X_mul h), verschiebungAux_C, verschiebungAux_C,
           ← BigWittVector.divisorsVerschiebung_divisorsFrobenius_mul,
@@ -313,7 +315,7 @@ private theorem verschiebungAux_eq_zero (h : d ∈ divisors m)
           BigWittVector.divisorsVerschiebung_divisorsVerschiebung,
           BigWittVector.divisorsVerschiebung_divisorsVerschiebung,
           ← BigWittVector.divisorsFrobenius_divisorsFrobenius he hc, ← map_mul,
-          qInteger_mul_ofWitt _ he, sub_self]
+          qInteger_mul_ofWitt_divisorsVerschiebung _ he, sub_self]
 
 /-- The Verschiebung `V_{m/d} : qW_d(R) → qW_m(R)`: the additive map with `V(q x) = q V(x)`
 extending the Verschiebung of big Witt vectors. -/
@@ -359,7 +361,7 @@ theorem verschiebung_frobenius (h : d ∈ divisors m) (x : QWittVector m R) :
     verschiebung h (frobenius h x) = qInteger (q m R ^ d) (m / d) * x := by
   induction x using induction_on with
   | q_pow_mul n a =>
-    have := qInteger_mul_ofWitt (mem_divisors_self (mem_divisors.1 h).2) h a
+    have := qInteger_mul_ofWitt_divisorsVerschiebung (mem_divisors_self (mem_divisors.1 h).2) h a
     rw [BigWittVector.divisorsVerschiebung_self] at this
     simp [mul_left_comm, this]
   | add x y hx hy => rw [map_add, map_add, hx, hy, mul_add]
@@ -472,10 +474,11 @@ variable (m) in
 def map (f : R →+* R') : QWittVector m R →+* QWittVector m R' :=
   lift ((ofWitt m R').comp (BigWittVector.map f)) (q m R')
     (fun _ hd x ↦ by
-      rw [RingHom.comp_apply, ← BigWittVector.divisorsVerschiebung_map, q_pow_sub_one_mul_ofWitt])
+      rw [RingHom.comp_apply, ← BigWittVector.divisorsVerschiebung_map,
+        q_pow_sub_one_mul_ofWitt_divisorsVerschiebung])
     (fun _ _ hd he x ↦ by
       simp only [RingHom.comp_apply, ← BigWittVector.divisorsVerschiebung_map,
-        ← BigWittVector.divisorsFrobenius_map, qInteger_mul_ofWitt hd he])
+        ← BigWittVector.divisorsFrobenius_map, qInteger_mul_ofWitt_divisorsVerschiebung hd he])
 
 @[simp]
 theorem map_ofWitt (f : R →+* R') (x : BigWittVector (divisors m) R) :
@@ -543,7 +546,7 @@ def oneEquiv : QWittVector 1 R ≃+* R :=
       obtain rfl : e = 1 := Nat.dvd_one.1 (mem_divisors.1 he).1
       simp))
     ((ofWitt 1 R).comp (BigWittVector.divisorsOneEquiv R).symm)
-    (by ext; simp [-BigWittVector.divisorsOneEquiv_apply])
+    (by ext; simp [-BigWittVector.divisorsOneEquiv_symm_apply])
     (by
       ext
       · simp [-BigWittVector.divisorsOneEquiv_apply]
@@ -562,6 +565,10 @@ theorem oneEquiv_q : oneEquiv R (q 1 R) = 1 :=
 theorem oneEquiv_teichmuller (r : R) : oneEquiv R (teichmuller 1 r) = r := by
   rw [← ofWitt_teichmuller, oneEquiv_ofWitt,
     BigWittVector.coeff_one_teichmuller (mem_divisors_self one_ne_zero)]
+
+@[simp]
+theorem oneEquiv_symm_apply (r : R) : (oneEquiv R).symm r = teichmuller 1 r := by
+  rw [RingEquiv.symm_apply_eq, oneEquiv_teichmuller]
 
 /-- The ring `qW_m(R)` is nonzero for `m ≠ 0` and `R` nonzero. -/
 instance [NeZero m] [Nontrivial R] : Nontrivial (QWittVector m R) :=

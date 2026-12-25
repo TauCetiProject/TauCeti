@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Data.Nat.ModEq
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.BigOperators.ModEq
 import Mathlib.Tactic.Ring
 
 /-!
@@ -281,15 +281,8 @@ theorem sq_geom_sum_dvd_geom_sum_range_mul_sub {R : Type*} [Ring R] (x : R) (m n
 any ring: multiplication by `c` permutes the residues modulo `n`. -/
 theorem pow_sub_one_dvd_geom_sum_pow_sub_of_coprime {R : Type*} [Ring R] (x : R) {n c : ℕ}
     (h : c.Coprime n) : x ^ n - 1 ∣ ∑ i ∈ range n, (x ^ c) ^ i - ∑ i ∈ range n, x ^ i := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have hmaps : Set.MapsTo (fun i ↦ c * i % n) (range n : Set ℕ) (range n : Set ℕ) :=
-    fun i _ ↦ mem_range.mpr (Nat.mod_lt _ hn)
-  have hinj : Set.InjOn (fun i ↦ c * i % n) (range n : Set ℕ) := fun i hi j hj hij ↦
-    (Nat.ModEq.cancel_left_of_coprime h.symm hij).eq_of_lt_of_lt (mem_range.mp hi)
-      (mem_range.mp hj)
   have hperm : ∑ i ∈ range n, x ^ (c * i % n) = ∑ i ∈ range n, x ^ i :=
-    sum_nbij _ hmaps hinj (surjOn_of_injOn_of_card_le _ hmaps hinj le_rfl) fun _ _ ↦ rfl
+    h.sum_range_mul_mod (x ^ ·)
   -- Each `x ^ (c i)` differs from `x ^ (c i % n)` by a multiple of `x ^ n - 1`.
   rw [← hperm, ← sum_sub_distrib]
   refine dvd_sum fun i _ ↦ ?_

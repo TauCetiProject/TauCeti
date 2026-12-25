@@ -134,7 +134,7 @@ theorem natCast_mem_span_qInteger_qInteger_pow [CommRing R] (q : R) (n : ℕ) :
   simp only [← qInteger_eq_sum] at hc
   exact Ideal.mem_span_pair.mpr ⟨-c, 1, by linear_combination hc⟩
 
-/-- Let `e ∣ d`. If `q ^ gcd(d, k) - 1` kills `y`, then
+/-- Let `e ∣ d` and `k ≠ 0`. If `q ^ gcd(d, k) - 1` kills `y`, then
 `[d/e]_{q ^ e} y = (lcm(d, k) / lcm(e, k)) [gcd(d, k) / gcd(e, k)]_{q ^ gcd(e, k)} y`. -/
 theorem qInteger_pow_mul_eq_of_pow_gcd_sub_one_mul_eq_zero [Ring R] {q y : R} {d e k : ℕ}
     (hed : e ∣ d) (hk : 0 < k) (hy : (q ^ d.gcd k - 1) * y = 0) :

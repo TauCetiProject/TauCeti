@@ -85,10 +85,6 @@ private theorem verschiebung_restrict_frobenius_congr {n n' l l' : ℕ} (hn : n 
       verschiebung n' (restrict h' (frobenius l' x)) := by
   subst hn hl; rfl
 
-private theorem restrict_restrict {U : TruncationSet} (hUT : U ≤ T) (hTS : T ≤ S)
-    (x : BigWittVector S R) : restrict hUT (restrict hTS x) = restrict (hUT.trans hTS) x :=
-  DFunLike.congr_fun (restrict_comp_restrict hUT hTS) x
-
 /-- `F_1` is the identity. -/
 @[simp]
 theorem divisorsFrobenius_self (h : m ∈ divisors m) (x : BigWittVector (divisors m) R) :
@@ -206,5 +202,11 @@ def divisorsOneEquiv : BigWittVector (divisors 1) R ≃+* R :=
 theorem divisorsOneEquiv_apply (x : BigWittVector (divisors 1) R) :
     divisorsOneEquiv R x = x.coeff 1 :=
   evalRingHom_ghostMap_one x
+
+@[simp]
+theorem divisorsOneEquiv_symm_apply (r : R) :
+    (divisorsOneEquiv R).symm r = teichmuller (divisors 1) r := by
+  rw [RingEquiv.symm_apply_eq, divisorsOneEquiv_apply,
+    coeff_one_teichmuller (mem_divisors_self one_ne_zero)]
 
 end TauCeti.BigWittVector

@@ -151,6 +151,24 @@ def comap (f : R' →+* R) : QFVSystem S R' E where
   frobenius_verschiebung := Φ.frobenius_verschiebung
   verschiebung_frobenius := Φ.verschiebung_frobenius
 
+@[simp]
+theorem restrict_self : Φ.restrict le_rfl = Φ :=
+  rfl
+
+@[simp]
+theorem restrict_restrict {U : TruncationSet} (hUT : U ≤ T) (hTS : T ≤ S) :
+    (Φ.restrict hTS).restrict hUT = Φ.restrict (hUT.trans hTS) :=
+  rfl
+
+@[simp]
+theorem comap_id : Φ.comap (RingHom.id R) = Φ := by
+  ext <;> simp
+
+@[simp]
+theorem comap_comap {R'' : Type*} [CommRing R''] (f : R' →+* R) (g : R'' →+* R') :
+    (Φ.comap f).comap g = Φ.comap (f.comp g) := by
+  ext <;> simp [BigWittVector.map_map]
+
 /-- A morphism of q-FV-systems over `R`: a family of ring homomorphisms compatible with the
 structure maps, with `q`, and with the Frobenius and Verschiebung maps. -/
 @[ext]
@@ -197,6 +215,11 @@ theorem id_comp (f : Hom Φ Φ') : (Hom.id Φ').comp f = f :=
 @[simp]
 theorem comp_id (f : Hom Φ Φ') : f.comp (Hom.id Φ) = f :=
   Hom.ext (funext fun _ ↦ RingHom.comp_id _)
+
+theorem comp_assoc {E''' : S → Type*} [∀ m, CommRing (E''' m)] {Φ''' : QFVSystem S R E'''}
+    (h : Hom Φ'' Φ''') (g : Hom Φ' Φ'') (f : Hom Φ Φ') :
+    (h.comp g).comp f = h.comp (g.comp f) :=
+  Hom.ext (funext fun _ ↦ RingHom.comp_assoc _ _ _)
 
 end Hom
 
