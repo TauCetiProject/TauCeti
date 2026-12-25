@@ -10,9 +10,8 @@ public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Order.OrderDual
 public import TauCeti.Data.Fin.Tuple.Standardize
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Descent sets of words, the major index and the comajor index
