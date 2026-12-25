@@ -158,7 +158,8 @@ theorem kubotaGLFinThree_conj_of_mem_elementarySubgroup {e : GL (Fin 3) A}
     (x x' : (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker)
     (hx' : (x' : GL (Fin 3) A) = e * x * e⁻¹) :
     hs.kubotaGLFinThree x' = hs.kubotaGLFinThree x :=
-  standardFormValueHom_conj _ _ _ _ (hs.elementarySubgroup_le_conjStabilizer_kubotaGL he) x x' hx'
+  standardFormValueHom_conj_of_mem_conjStabilizer _ _ _ _
+    (hs.elementarySubgroup_le_conjStabilizer_kubotaGL he) x x' hx'
 
 /-- The extension is invariant under conjugation by diagonal matrices. -/
 theorem kubotaGLFinThree_conj_diagonal (d : Fin 3 → Aˣ)
@@ -166,8 +167,9 @@ theorem kubotaGLFinThree_conj_diagonal (d : Fin 3 → Aˣ)
     (hx' : (x' : GL (Fin 3) A) =
       GeneralLinearGroup.diagonal d * x * (GeneralLinearGroup.diagonal d)⁻¹) :
     hs.kubotaGLFinThree x' = hs.kubotaGLFinThree x :=
-  standardFormValueHom_conj _ _ _ _ (diagGL_mem_conjStabilizer hs.kubotaGL_eq_of_mem
-    hs.kubotaGL_conj_elementary hs.kubotaGL_conj_diagonal d) x x' hx'
+  standardFormValueHom_conj_of_mem_conjStabilizer _ _ _ _
+    (diagGL_mem_conjStabilizer hs.kubotaGL_eq_of_mem hs.kubotaGL_conj_elementary
+      hs.kubotaGL_conj_diagonal d) x x' hx'
 
 /-- The extension kills the elementary matrices `eᵢⱼ(c)` of `GL₃(A, I)`. -/
 theorem kubotaGLFinThree_eq_one_of_coe_eq_transvectionUnit {i j : Fin 3} (hij : i ≠ j) {c : A}

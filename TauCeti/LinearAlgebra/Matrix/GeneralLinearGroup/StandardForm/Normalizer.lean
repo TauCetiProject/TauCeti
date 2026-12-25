@@ -74,9 +74,10 @@ lie in `H`, so `H` is the whole group.
   has a standard form and `N` contains the signed cyclic permutation matrix, then `H` is the whole
   group (Lemma 9.2).
 * `Ideal.standardFormValueHom_eq_of_coe_eq_leftCornerGL`,
-  `Ideal.standardFormValueHom_eq_of_coe_eq_rightCornerGL`, `Ideal.standardFormValueHom_conj`: the
-  extended homomorphism takes the value `κ a` at `L(a, y)` and `κ b` at `R(b, p)`, and is invariant
-  under conjugation by the matrices of `N`.
+  `Ideal.standardFormValueHom_eq_of_coe_eq_rightCornerGL`,
+  `Ideal.standardFormValueHom_conj_of_mem_conjStabilizer`: the extended homomorphism takes the value
+  `κ a` at `L(a, y)` and `κ b` at `R(b, p)`, and is invariant under conjugation by the matrices of
+  `N`.
 
 ## References
 
@@ -640,7 +641,7 @@ theorem standardFormValueHom_eq_of_coe_eq_rightCornerGL
 
 /-- The extended homomorphism is invariant under conjugation by the matrices that preserve the
 values of the value function. -/
-theorem standardFormValueHom_conj
+theorem standardFormValueHom_conj_of_mem_conjStabilizer
     (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
       Nonempty (I.StandardForm g))
     (hσ : signedCycleGL n ∈ conjStabilizer (I.standardFormValue κ))
