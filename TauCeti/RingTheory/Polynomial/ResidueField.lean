@@ -50,15 +50,9 @@ theorem adjoin_algebraMap_X_residueField_eq_top :
     IntermediateField.adjoin p.ResidueField {algebraMap A[X] Q.ResidueField X} = ⊤ := by
   set E := IntermediateField.adjoin p.ResidueField {algebraMap A[X] Q.ResidueField X}
   have hmem (f : A[X]) : algebraMap A[X] Q.ResidueField f ∈ E := by
-    induction f using Polynomial.induction_on with
-    | C a =>
-      rw [← Polynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply,
-        IsScalarTower.algebraMap_apply A p.ResidueField]
-      exact E.algebraMap_mem _
-    | add f g hf hg => rw [map_add]; exact add_mem hf hg
-    | monomial n a h =>
-      rw [pow_succ, ← mul_assoc, map_mul]
-      exact mul_mem h (IntermediateField.mem_adjoin_simple_self _ _)
+    rw [← aeval_X_left_apply f, ← aeval_algebraMap_apply,
+      ← aeval_map_algebraMap p.ResidueField]
+    exact Algebra.adjoin_le (IntermediateField.subset_adjoin _ _) (aeval_mem_adjoin_singleton _ _)
   refine eq_top_iff.mpr fun z _ ↦ ?_
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := A[X] ⧸ Q) z
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
