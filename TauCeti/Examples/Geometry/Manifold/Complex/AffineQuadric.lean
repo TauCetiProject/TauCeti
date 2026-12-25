@@ -149,7 +149,8 @@ private theorem affineQuadricHomotopyEquiv_apply
 /-- The homotopy equivalence `TauCeti.affineQuadricHomotopyEquiv` sends a point `z` of the affine
 quadric to the point `x` of the unit sphere with `x i ^ 2 = max (re (z i ^ 2)) 0 / m`, where
 `m = ∑ j, max (re (z j ^ 2)) 0`: it moves each square `z i ^ 2` to its normalised positive real
-part. -/
+part. This determines each coordinate of the image only up to sign; on the real sphere the map is
+the identity (`TauCeti.affineQuadricHomotopyEquiv_apply_symm_apply`). -/
 theorem affineQuadricHomotopyEquiv_apply_sq (z : affineZeroLocus (affineQuadricEquation ℂ ι))
     (i : ι) :
     (affineQuadricHomotopyEquiv ι z : EuclideanSpace ℝ ι) i ^ 2 =
@@ -173,6 +174,18 @@ theorem coe_affineQuadricHomotopyEquiv_symm_apply (x : sphere (0 : EuclideanSpac
     ((affineQuadricHomotopyEquiv ι).symm x : ι → ℂ) i = ((x : EuclideanSpace ℝ ι) i : ℂ) := by
   simp [affineQuadricHomotopyEquiv, ← Homeomorph.symm_toHomotopyEquiv,
     phamSkeletonHomeomorphSphere, quadricHomeomorphFermatFiber, Homeomorph.piCongrLeft_apply]
+
+/-- The homotopy equivalence `TauCeti.affineQuadricHomotopyEquiv` fixes the real sphere: it is a
+retraction of the affine quadric onto the real points included by its homotopy inverse. -/
+@[simp]
+theorem affineQuadricHomotopyEquiv_apply_symm_apply (x : sphere (0 : EuclideanSpace ℝ ι) 1) :
+    affineQuadricHomotopyEquiv ι ((affineQuadricHomotopyEquiv ι).symm x) = x := by
+  have h := phamRetraction_coe _ (fun _ ↦ two_ne_zero) ((phamSkeletonHomeomorphSphere ι).symm x)
+  simp only [affineQuadricHomotopyEquiv, ← Homeomorph.symm_toHomotopyEquiv,
+    ContinuousMap.HomotopyEquiv.symm_trans, ContinuousMap.HomotopyEquiv.trans_apply,
+    Homeomorph.coe_toHomotopyEquiv, fermatFiberHomotopyEquivPhamSkeleton_apply,
+    fermatFiberHomotopyEquivPhamSkeleton_symm_apply, phamInclusion_apply,
+    Homeomorph.apply_symm_apply, h]
 
 /-- **The Betti numbers of the affine quadric.** If `card ι = n + 1`, then over a ring with the
 strong rank condition, with coefficients in a free module `M` of finite rank, the affine quadric
