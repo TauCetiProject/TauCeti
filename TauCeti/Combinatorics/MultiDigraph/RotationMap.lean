@@ -92,8 +92,8 @@ counts. The simp priority is high so that no cast from `ℕ` to `ℕ` is introdu
 @[simp high]
 theorem adjMatrix_nat_ofRotationMap (R : V × P → V × P) :
     (ofRotationMap R).adjMatrix ℕ = adjCount R := by
-  rw [adjMatrix_ofRotationMap]
-  exact Matrix.map_id _
+  ext v w
+  rw [adjMatrix_ofRotationMap, Matrix.map_apply, Nat.cast_id]
 
 /-- The multidigraph of an involutive rotation map has a symmetric adjacency matrix. -/
 theorem isSymm_adjMatrix_ofRotationMap (S : Type*) [NatCast S] {R : V × P → V × P}
