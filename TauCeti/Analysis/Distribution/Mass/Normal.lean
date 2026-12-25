@@ -38,6 +38,8 @@ of the map; the mass bounds of `TauCeti.Analysis.Distribution.Mass.SmulLeft` and
   support in `Ω`, normality is local normality.
 * `Distribution.IsLocallyNormal.comp_extDerivCLM`, `Distribution.IsNormal.comp_extDerivCLM`: the
   boundary of a (locally) normal current is (locally) normal.
+* `Distribution.IsNormal.isNormal_and_isNormal_of_eq_add_comp_extDerivCLM`: in a decomposition
+  `T = R + ∂S` of a normal current into currents of finite mass, `R` and `S` are normal.
 * `Distribution.IsLocallyNormal.comp_monoCLM`, `Distribution.IsLocallyNormal.comp_smulLeftCLM`,
   `Distribution.IsLocallyNormal.comp_pullbackCLM`: restriction, smooth multiples and pushforward,
   with the corresponding statements for `Distribution.IsNormal`.
@@ -207,6 +209,22 @@ theorem IsNormal.comp_extDerivCLM (hT : IsNormal T) : IsNormal (T ∘L extDerivC
   · refine ⟨hT.2, ?_⟩
     rw [comp_assoc, extDerivCLM_comp_extDerivCLM, comp_zero, FunLike.coe_zero, mass_zero]
     exact ENNReal.zero_ne_top
+
+/-- In a decomposition `T = R + ∂S` of a normal current into currents of finite mass, `R` and `S`
+are normal: `∂R = ∂T` since `∂∂S = 0`, and `∂S = T - R`. -/
+theorem IsNormal.isNormal_and_isNormal_of_eq_add_comp_extDerivCLM
+    {T R : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] V} {S : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] V}
+    (hT : IsNormal T) (hR : mass R ≠ ⊤) (hS : mass S ≠ ⊤) (h : T = R + S ∘L extDerivCLM) :
+    IsNormal R ∧ IsNormal S := by
+  refine ⟨?_, isNormal_succ_iff.2 ⟨hS, ?_⟩⟩
+  · cases k with
+    | zero => exact isNormal_finZero_iff.2 hR
+    | succ k =>
+      have hRd : R ∘L extDerivCLM = T ∘L extDerivCLM := by
+        rw [h, add_comp_extDerivCLM_comp_extDerivCLM]
+      exact isNormal_succ_iff.2 ⟨hR, hRd ▸ (isNormal_succ_iff.1 hT).2⟩
+  · have hSd : S ∘L extDerivCLM = T - R := by rw [h]; abel
+    exact hSd ▸ ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hT.mass_ne_top, hR⟩) mass_sub_le
 
 end Boundary
 
