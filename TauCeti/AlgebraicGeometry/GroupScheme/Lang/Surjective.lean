@@ -8,9 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Etale
 public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Fiber
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.AlgebraicGeometry.GroupScheme.Surjective.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
@@ -23,15 +22,10 @@ theorem** says that the Lang map `L = F − id` of `G` is surjective. With the �
 the description of its kernel as the constant group `G(k)`, it makes `L` an étale `G(k)`-torsor,
 the Lang torsor of `G`, finite when `G` is of finite type.
 
-The Lang map is étale (`TauCeti.GroupScheme.etale_langMap`), hence universally open. A universally
-open homomorphism `G ⟶ H` of group schemes locally of finite type over a field, with `H`
-geometrically connected, is surjective (`TauCeti.GroupScheme.surjective_of_universallyOpen`): its
-base change to an algebraic closure `K` is open onto the connected group scheme `H_K`, hence
-surjective (`TauCeti.GroupScheme.surjective_of_isOpen_range`), because its image is an open
-subgroup, which is closed since its translates by the `K`-points of `H_K` cover `H_K`.
-Surjectivity descends from `K` to `k`. The same argument applies to `F ≫ ψ − id` for every
-endomorphism `ψ` of `G`, which is étale as well; for `ψ = F ^ (n - 1)` this is Lang's theorem for
-the `q ^ n`-power Frobenius `F ^ n`.
+This is the commutative case of Lang's theorem for group schemes
+(`TauCeti.GroupScheme.surjective_inv_mul_qPowerFrobeniusOver_comp`): the endomorphism `F ≫ ψ − id`
+is the map `g ↦ g⁻¹ · ψ (F g)`, for every endomorphism `ψ` of `G`. For `ψ = F ^ (n - 1)` this is
+Lang's theorem for the `q ^ n`-power Frobenius `F ^ n`.
 
 With the cartesian square `G ×_{L, G, L} G ≅ ker L × G`
 (`TauCeti.GroupScheme.isPullback_langMap`), this makes `L` a torsor under the constant group
@@ -86,18 +80,15 @@ surjective, where `F` is the `q`-power Frobenius. -/
 theorem surjective_qPowerFrobeniusCommGrpHom_comp_sub_id [LocallyOfFinitePresentation G.X.hom]
     [GeometricallyConnected G.X.hom] (ψ : G ⟶ G) :
     Surjective (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom.left := by
-  have := etale_qPowerFrobeniusCommGrpHom_comp_sub_id k a ha G ψ
-  -- The group scheme `(CommGrp.forget₂Grp _).obj G` has carrier `G.X`, and the image under
-  -- `CommGrp.forget₂Grp _` of an endomorphism `M` of `G` has underlying morphism `M.hom.hom.hom`.
-  have : LocallyOfFiniteType ((CommGrp.forget₂Grp _).obj G).X.hom :=
-    inferInstanceAs (LocallyOfFiniteType G.X.hom)
+  have h := comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom k a ha ψ (𝟙 G.X)
+  rw [Category.id_comp, Category.id_comp, div_eq_inv_mul] at h
+  rw [h]
+  have : LocallyOfFinitePresentation ((CommGrp.forget₂Grp _).obj G).X.hom :=
+    inferInstanceAs (LocallyOfFinitePresentation G.X.hom)
   have : GeometricallyConnected ((CommGrp.forget₂Grp _).obj G).X.hom :=
     inferInstanceAs (GeometricallyConnected G.X.hom)
-  have : UniversallyOpen ((CommGrp.forget₂Grp _).map
-      (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G)).hom.hom.left :=
-    UniversallyOpen.of_flat (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom.left
-  exact surjective_of_universallyOpen
-    ((CommGrp.forget₂Grp _).map (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G))
+  exact surjective_inv_mul_qPowerFrobeniusOver_comp k a ha ((CommGrp.forget₂Grp _).obj G)
+    ((CommGrp.forget₂Grp _).map ψ)
 
 /-- **Lang's theorem** for commutative group schemes. The Lang map `F − id` of a geometrically
 connected commutative group scheme `G` locally of finite presentation over a finite field `k` is

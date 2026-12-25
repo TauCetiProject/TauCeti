@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
+import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
 import TauCeti.AlgebraicGeometry.Frobenius.FixedPoints
 import TauCeti.AlgebraicGeometry.Frobenius.Thickening
@@ -57,55 +58,11 @@ endomorphism `F ≫ ψ − id` of `G` is formally étale, without any finiteness
 theorem formallyEtale_qPowerFrobeniusCommGrpHom_comp_sub_id (ψ : G ⟶ G) :
     AlgebraicGeometry.FormallyEtale
       (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom.left := by
-  rw [AlgebraicGeometry.formallyEtale_iff_existsUnique_lift_quotient]
-  intro B I hI g h w
-  let i := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))
-  let L := (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom
-  let ψ' := ψ.hom.hom.hom
-  have hL {T : Over (Spec (CommRingCat.of k))} (z : T ⟶ G.X) :=
-    comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom k a ha ψ z
-  let T' := Over.mk (h ≫ G.X.hom)
-  let T := Over.mk (i ≫ h ≫ G.X.hom)
-  let j : T ⟶ T' := Over.homMk i
-  let y : T' ⟶ G.X := Over.homMk h
-  let x : T ⟶ G.X := Over.homMk g (by
-    rw [← Over.w L, reassoc_of% w]
-    rfl)
-  have hxy : x ≫ L = j ≫ y := Over.OverMorphism.ext w
-  have hB : (p : Γ(Spec B, ⊤)) = 0 :=
-    natCast_eq_zero_of_hom T'.hom (natCast_spec_eq_zero (p := p) (.of k))
-  have ha0 : 0 < a := by
-    by_contra! h
-    have ha1 : Nat.card k = 1 := by simpa [Nat.eq_zero_of_le_zero h] using ha
-    exact (not_nontrivial_iff_subsingleton.mpr ((Nat.card_eq_one_iff_unique.mp ha1).1))
-      inferInstance
-  -- Frobenius factors through the square-zero closed subscheme. Dividing the image under `ψ` of
-  -- the resulting Frobenius value by the prescribed image under `L` gives the unique lift.
-  obtain ⟨v, hv⟩ := exists_comp_SpecMap_quotient_mk_eq_iterateFrobenius hB I hI ha0
-  have hv' : v ≫ j.left = (qPowerFrobeniusOver k a ha T').left := by
-    rw [qPowerFrobeniusOver_left, qPowerFrobenius_eq_iterated]
-    exact hv
-  let s : T' ⟶ T := Over.homMk v (by
-    rw [← Over.w j, ← Category.assoc, hv', Over.w])
-  have hs : s ≫ j = qPowerFrobeniusOver k a ha T' := Over.OverMorphism.ext hv'
-  have hsj : j ≫ s = qPowerFrobeniusOver k a ha T := by
-    apply (cancel_mono j).mp
-    rw [Category.assoc, hs, comp_qPowerFrobeniusOver]
-  have hlift : j ≫ (s ≫ x ≫ ψ' / y) = x := by
-    rw [GrpObj.comp_div, ← Category.assoc, hsj, ← hxy, hL, div_div_cancel]
-  have hLift (z : T' ⟶ G.X) (hz : j ≫ z = x) : z ≫ L = s ≫ x ≫ ψ' / z := by
-    rw [hL, ← hs, Category.assoc, reassoc_of% hz]
-  refine ⟨(s ≫ x ≫ ψ' / y).left, ⟨congrArg (fun z ↦ z.left) hlift, ?_⟩, ?_⟩
-  · have he : (s ≫ x ≫ ψ' / y) ≫ L = y := by
-      rw [hLift _ hlift, div_div_cancel]
-    exact congrArg (fun z ↦ z.left) he
-  · intro l ⟨hl, hl'⟩
-    let z : T' ⟶ G.X := Over.homMk l (by rw [← Over.w L, reassoc_of% hl']; rfl)
-    have hz : j ≫ z = x := Over.OverMorphism.ext hl
-    have hzy : z ≫ L = y := Over.OverMorphism.ext hl'
-    have he : z = s ≫ x ≫ ψ' / y := by
-      rw [← hzy, hLift z hz, div_div_cancel]
-    exact congrArg (fun z ↦ z.left) he
+  have h := comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom k a ha ψ (𝟙 G.X)
+  rw [Category.id_comp, Category.id_comp, div_eq_inv_mul] at h
+  rw [h]
+  exact formallyEtale_inv_mul_comp_qPowerFrobeniusOver k a ha ((CommGrp.forget₂Grp _).obj G)
+    ((CommGrp.forget₂Grp _).map ψ)
 
 /-- For every endomorphism `ψ` of a commutative group scheme `G` locally of finite presentation
 over a finite field, the endomorphism `F ≫ ψ − id` of `G` is étale, where `F` is the `q`-power
