@@ -98,12 +98,8 @@ lies in the span of the simple roots. -/
 theorem twoParabolicWeylVector_univ : twoParabolicWeylVector P b Set.univ = 0 := by
   rw [twoParabolicWeylVector_def]
   refine Finset.sum_eq_zero fun i hi ↦ absurd hi ?_
-  rw [mem_unipotentRootsFinset, mem_unipotentRoots, not_and, not_not, mem_leviRoots,
-    Set.image_univ, Subtype.range_coe]
-  rcases b.root_mem_or_neg_mem i with h | h
-  · exact fun _ ↦ Submodule.closure_le_toAddSubmonoid_span (R := R) h
-  · exact fun _ ↦ neg_neg (P.root i) ▸
-      neg_mem (Submodule.closure_le_toAddSubmonoid_span (R := R) h)
+  rw [mem_unipotentRootsFinset, unipotentRoots_univ]
+  exact notMem_empty i
 
 variable [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 

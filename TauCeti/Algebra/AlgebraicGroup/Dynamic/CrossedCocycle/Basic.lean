@@ -1,0 +1,190 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
+public import TauCeti.Algebra.Group.End
+public import TauCeti.GroupTheory.CrossedCocycle.Basic
+
+/-!
+# Dynamic limits of crossed cocycles
+
+An action on the points of an affine group that comes from coordinate maps fixing a
+cocharacter preserves its dynamic parabolic. The limit intertwines the restricted and
+ambient actions. For Levi-valued cocycles, parabolic gauge reduces to Levi gauge.
+
+Now let `Γ` act on an affine group `G` through automorphisms of its coordinate algebra, which do not
+need to fix the cocharacter `λ`. The limit of a crossed cocycle `c` along `λ` is the limit of the
+gauge transforms `λ(t) • c` as `t → 0`. It is again a crossed cocycle. If the action fixes `λ`, then
+`c` has a limit along `λ` exactly when it has values in the dynamic parabolic subgroup `P(λ)`, and
+the limit is the projection of `c` to the Levi subgroup `Z(λ)`.
+
+## Main definitions
+
+* `TauCeti.CrossedCocycle.IsCocharacterLimit`: the limit of a crossed cocycle along a cocharacter.
+
+## Main results
+
+* `MonoidHom.limit_restrictMulAut`: the limit intertwines the restricted and ambient actions.
+* `MonoidHom.exists_levi_smul_eq_of_parabolic`: from parabolic gauge to Levi gauge.
+* `TauCeti.CrossedCocycle.exists_isCocharacterLimit`: the limit exists if the limit of each value
+  exists.
+* `TauCeti.CrossedCocycle.isCocharacterLimit_iff_of_comp_eq`: limits along a cocharacter fixed by
+  the action.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  proof of Proposition VIII.3.2, dynamic limit step.
+* B. Conrad, O. Gabber and G. Prasad, *Pseudo-reductive Groups*, §2.1.
+-/
+
+public section
+
+open TauCeti TauCeti.Cocharacter
+
+namespace MonoidHom
+
+variable {R H : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+variable {A : Type*} [CommSemiring A] [Algebra R A]
+variable {l : H →ₐc[R] LaurentPolynomial R}
+
+section Action
+
+variable {Γ : Type*} [MulOne Γ] (α : Γ →* MulAut (WithConv (H →ₐ[R] A)))
+variable (φ : Γ → (H →ₐc[R] H)) (hφ : ∀ γ, l.comp (φ γ) = l)
+variable (hα : ∀ γ x, α γ x = BialgHom.mapDomain (φ γ) x)
+
+include hφ hα
+
+/-- An action fixing the cocharacter preserves its dynamic parabolic. -/
+theorem act_mem_parabolic (γ : Γ) {x : WithConv (H →ₐ[R] A)} (hx : x ∈ parabolic A l) :
+    α γ x ∈ parabolic A l := by
+  rw [hα]
+  simpa only [hφ γ] using BialgHom.mapDomain_mem_parabolic (φ γ) l hx
+
+end Action
+
+variable {Γ : Type*} [Group Γ] (α : Γ →* MulAut (WithConv (H →ₐ[R] A)))
+variable (φ : Γ → (H →ₐc[R] H)) (hφ : ∀ γ, l.comp (φ γ) = l)
+variable (hα : ∀ γ x, α γ x = BialgHom.mapDomain (φ γ) x)
+
+
+/-- The limit intertwines the parabolic action and the ambient action. -/
+theorem limit_restrictMulAut (γ : Γ) (p : parabolic A l) :
+    limit A l (α.restrictMulAut (parabolic A l) (act_mem_parabolic α φ hφ hα) γ p) =
+      α γ (limit A l p) := by
+  rw [hα, BialgHom.mapDomain_limit_of_comp_eq _ (hφ γ)]
+  apply congrArg (limit A l)
+  apply Subtype.ext
+  rw [MonoidHom.restrictMulAut_apply_coe, hα]
+
+/-- Two Levi-valued crossed cocycles related by parabolic gauge are related by Levi gauge. -/
+theorem exists_levi_smul_eq_of_parabolic
+    (c d : CrossedCocycle (α.restrictMulAut (parabolic A l) (act_mem_parabolic α φ hφ hα)))
+    (hc : ∀ γ, (c γ).val ∈ levi A l) (hd : ∀ γ, (d γ).val ∈ levi A l)
+    (p : parabolic A l) (hp : p • c = d) :
+    ∃ q : parabolic A l, q.val ∈ levi A l ∧ q • c = d := by
+  let q : parabolic A l := ⟨limit A l p, levi_le_parabolic (limit_mem_levi p)⟩
+  refine ⟨q, limit_mem_levi p, CrossedCocycle.ext fun γ ↦ Subtype.ext ?_⟩
+  have he := limit_restrictMulAut α φ hφ hα
+  have h := CrossedCocycle.map_smul (limit A l) he p c
+  rw [hp] at h
+  have hγ := DFunLike.congr_fun h.symm γ
+  rw [CrossedCocycle.smul_apply, CrossedCocycle.map_apply, CrossedCocycle.map_apply] at hγ
+  rw [CrossedCocycle.smul_apply, Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_mul,
+    MonoidHom.restrictMulAut_apply_coe]
+  exact (congrArg (fun z ↦ limit A l p * z * (α γ (limit A l p))⁻¹)
+    (limit_of_mem_levi (hc γ)).symm).trans (hγ.trans (limit_of_mem_levi (hd γ)))
+
+end MonoidHom
+
+/-! ### Limits along a cocharacter -/
+
+namespace TauCeti.CrossedCocycle
+
+open WithConv BialgHom TauCeti.CommHopfAlgCat
+
+universe u v
+
+variable {k : Type u} [CommRing k] {Q : Type*} [Monoid Q] {H : _root_.CommHopfAlgCat.{v} k}
+variable {ρ : Q →* CategoryTheory.Aut H} {A : Type*} [CommRing A] [Algebra k A]
+variable {Γ : Type*} [Monoid Γ] {η : Γ →* Q} {l : H →ₐc[k] LaurentPolynomial k}
+variable {c d d' : CrossedCocycle ((pointsAction ρ A).comp η)}
+
+/-- The crossed cocycle `d` is the **limit of `c` along the cocharacter `λ`**: the gauge transforms
+`λ(t) • c`, with the values `λ(t) c(γ) (γ • λ(t))⁻¹`, extend over `t = 0` and are equal to `d`
+there. -/
+def IsCocharacterLimit (l : H →ₐc[k] LaurentPolynomial k)
+    (c d : CrossedCocycle ((pointsAction ρ A).comp η)) : Prop :=
+  ∀ γ, ∃ F : WithConv (H →ₐ[k] Polynomial A),
+    ofPolyPoint A F = genericPoint A l * constPoint A (c γ) *
+      (pointsAction ρ (LaurentPolynomial A) (η γ) (genericPoint A l))⁻¹ ∧
+    evalZeroPoint A F = d γ
+
+theorem isCocharacterLimit_iff :
+    IsCocharacterLimit l c d ↔ ∀ γ, ∃ F : WithConv (H →ₐ[k] Polynomial A),
+      ofPolyPoint A F = genericPoint A l * constPoint A (c γ) *
+        (pointsAction ρ (LaurentPolynomial A) (η γ) (genericPoint A l))⁻¹ ∧
+      evalZeroPoint A F = d γ :=
+  Iff.rfl
+
+/-- The limit along a cocharacter is unique. -/
+theorem IsCocharacterLimit.unique (h : IsCocharacterLimit l c d) (h' : IsCocharacterLimit l c d') :
+    d = d' :=
+  ext fun γ ↦ by
+    obtain ⟨F, hF, hd⟩ := h γ
+    obtain ⟨F', hF', hd'⟩ := h' γ
+    rw [← hd, ← hd', ofPolyPoint_injective A (hF.trans hF'.symm)]
+
+/-- The limit along a cocharacter exists if the limit of each value exists. -/
+theorem exists_isCocharacterLimit (h : ∀ γ, ∃ F : WithConv (H →ₐ[k] Polynomial A),
+    ofPolyPoint A F = genericPoint A l * constPoint A (c γ) *
+      (pointsAction ρ (LaurentPolynomial A) (η γ) (genericPoint A l))⁻¹) :
+    ∃ d, IsCocharacterLimit l c d := by
+  choose F hF using h
+  have hmul (γ δ : Γ) :
+      F (γ * δ) = F γ * pointsAction ρ (Polynomial A) (η γ) (F δ) := by
+    apply ofPolyPoint_injective A
+    have hconst : constPoint A (pointsAction ρ A (η γ) (c δ)) =
+        pointsAction ρ (LaurentPolynomial A) (η γ) (constPoint A (c δ)) := by
+      simpa only [AlgHom.mapValue_apply, constPoint_apply] using
+        mapValue_pointsAction ρ (IsScalarTower.toAlgHom k A (LaurentPolynomial A)) (η γ) (c δ)
+    have hpoly : ofPolyPoint A (pointsAction ρ (Polynomial A) (η γ) (F δ)) =
+        pointsAction ρ (LaurentPolynomial A) (η γ) (ofPolyPoint A (F δ)) := by
+      rw [ofPolyPoint_def, mapValue_pointsAction]
+    rw [map_mul, hpoly, hF, hF, hF, c.apply_mul, map_mul, MonoidHom.comp_apply, hconst]
+    simp [mul_assoc]
+  refine ⟨⟨fun γ ↦ evalZeroPoint A (F γ), fun γ δ ↦ ?_⟩, fun γ ↦ ⟨F γ, hF γ, rfl⟩⟩
+  rw [hmul, map_mul, MonoidHom.comp_apply, evalZeroPoint_def, mapValue_pointsAction]
+
+/-- **Limits along a cocharacter fixed by the action.** Such a limit exists exactly when the values
+of the crossed cocycle are in the dynamic parabolic subgroup `P(λ)`, and then it is the composition
+with the limit homomorphism of `P(λ)`. -/
+theorem isCocharacterLimit_iff_of_comp_eq (hl : ∀ γ, l.comp ((ρ (η γ))⁻¹).asIso.hom.hom = l) :
+    IsCocharacterLimit l c d ↔
+      ∀ γ, ∃ h : c γ ∈ parabolic A l, limit A l ⟨c γ, h⟩ = d γ := by
+  refine forall_congr' fun γ ↦ ?_
+  have h : pointsAction ρ (LaurentPolynomial A) (η γ) (genericPoint A l) = genericPoint A l := by
+    rw [pointsAction_apply, mapDomain_genericPoint, hl]
+  rw [h, ← conjugate_apply]
+  refine ⟨fun ⟨F, hF, hd⟩ ↦ ⟨mem_parabolic_of_eq hF, ?_⟩, fun ⟨hc, hd⟩ ↦
+    ⟨extend A l ⟨c γ, hc⟩, ofPolyPoint_extend _, by rw [← limit_apply, hd]⟩⟩
+  rw [limit_apply, extend_unique hF, hd]
+
+/-- A crossed cocycle with values in the dynamic parabolic subgroup `P(λ)` of a cocharacter fixed by
+the action has a limit along `λ`. -/
+theorem exists_isCocharacterLimit_of_comp_eq
+    (hl : ∀ γ, l.comp ((ρ (η γ))⁻¹).asIso.hom.hom = l) (hc : ∀ γ, c γ ∈ parabolic A l) :
+    ∃ d, IsCocharacterLimit l c d :=
+  exists_isCocharacterLimit fun γ ↦ by
+    rw [pointsAction_apply, mapDomain_genericPoint, hl, ← conjugate_apply]
+    exact mem_parabolic_iff.mp (hc γ)
+
+end TauCeti.CrossedCocycle
+
+end

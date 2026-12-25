@@ -87,6 +87,9 @@ inverting a single non-zero-divisor: its basis over the total ring of fractions 
   `n` whose base change to a nontrivial ring is free has a base change of `Module.finrank` `n`.
 * `TauCeti.Module.exists_rankAtStalk_tensorProduct_eq`: a finite flat module whose rank is
   constant on the primes under a base change acquires constant rank after that base change.
+* `TauCeti.exists_mem_basis_of_isLocalizedModule_of_basis`: a finitely presented module that is
+  free over the localization at a submonoid `S`, for instance over the total ring of fractions,
+  is free, with a basis indexed by the same type, after inverting some element of `S`.
 * `TauCeti.exists_mem_nonZeroDivisors_basis_of_isLocalizedModule`: over a ring whose total ring
   of fractions is semilocal, a finite projective module of constant rank `r` is free of rank `r`
   after inverting some non-zero-divisor.
@@ -470,27 +473,33 @@ open TensorProduct
 
 variable {R : Type*} [CommRing R]
 
-/-- **A projective module of constant rank is free after inverting a non-zero-divisor.** Over a
-ring `R` whose total ring of fractions is semilocal, for instance a Noetherian ring, a finitely
-generated projective module `P` of constant rank `r` becomes free of rank `r` after inverting
-some non-zero-divisor `a`: every localization `M` of `P` at the powers of `a`, over any
-localization `A` of `R` at the powers of `a`, has a basis indexed by `Fin r`. Over the semilocal
-total ring of fractions `P` is free, and its basis spreads out to the localization at a single
-element. -/
-theorem exists_mem_nonZeroDivisors_basis_of_isLocalizedModule
-    [Finite (MaximalSpectrum (FractionRing R))]
-    (P : Type*) [AddCommGroup P] [Module R P] [Module.Finite R P]
-    [Module.Projective R P] {r : ℕ} (hP : ∀ p, Module.rankAtStalk (R := R) P p = r) :
-    ∃ a ∈ nonZeroDivisors R, ∀ (A : Type*) [CommRing A] [Algebra R A] [IsLocalization.Away a A]
+/-- **Spreading out a basis from a localization.** Let `P` be a finitely presented module over a
+ring `R`, `S` a submonoid of `R` and `Rₛ` a localization of `R` at `S`, and suppose `Rₛ ⊗[R] P` is
+free over `Rₛ`, with a basis indexed by `ι`. Then `P` becomes free after inverting a single
+element `a` of `S`: every localization `M` of `P` at the powers of `a`, over any localization `A`
+of `R` at the powers of `a`, has a basis indexed by `ι`. For `S` the non-zero-divisors and `Rₛ`
+the total ring of fractions, a basis over the total ring of fractions spreads out to the
+localization away from a single non-zero-divisor `a`. -/
+theorem exists_mem_basis_of_isLocalizedModule_of_basis (S : Submonoid R)
+    (Rₛ : Type*) [CommRing Rₛ] [Algebra R Rₛ] [IsLocalization S Rₛ]
+    (P : Type*) [AddCommGroup P] [Module R P] [Module.FinitePresentation R P]
+    {ι : Type*} (b : Module.Basis ι Rₛ (Rₛ ⊗[R] P)) :
+    ∃ a ∈ S, ∀ (A : Type*) [CommRing A] [Algebra R A] [IsLocalization.Away a A]
       (M : Type*) [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
-      (f : P →ₗ[R] M) [IsLocalizedModule.Away a f], Nonempty (Module.Basis (Fin r) A M) := by
-  let Q := FractionRing R
-  -- Over the semilocal ring `Q`, the module `Q ⊗ P` of constant rank `r` is `Q^r`.
-  obtain ⟨b⟩ := Module.nonempty_basis_of_flat_of_finrank_eq Q (Q ⊗[R] P) r fun p ↦ by
-    rw [Module.finrank_quotient_tensorProduct_eq_rankAtStalk, Module.rankAtStalk_baseChange, hP]
-  have : Module.FinitePresentation R P := Module.finitePresentation_of_projective R P
+      (f : P →ₗ[R] M) [IsLocalizedModule.Away a f], Nonempty (Module.Basis ι A M) := by
+  -- If `Rₛ` is the zero ring, then `0 ∈ S`, and inverting `0` kills every module.
+  rcases subsingleton_or_nontrivial Rₛ with _ | _
+  · obtain ⟨c, hc⟩ := (IsLocalization.eq_iff_exists S Rₛ).mp
+      (Subsingleton.elim (algebraMap R Rₛ 1) (algebraMap R Rₛ 0))
+    have hc0 : (c : R) = 0 := by simpa using hc
+    refine ⟨0, hc0 ▸ c.property, fun A _ _ _ M _ _ _ _ _ _ ↦ ?_⟩
+    have : Subsingleton A := IsLocalization.subsingleton (M := .powers (0 : R)) ⟨1, pow_one _⟩
+    have : Subsingleton M := Module.subsingleton A M
+    exact ⟨.ofRepr (LinearEquiv.ofSubsingleton _ _)⟩
+  -- Otherwise the basis of the finite `Rₛ`-module `Rₛ ⊗ P` is finite.
+  have : Finite ι := Module.Finite.finite_basis b
   obtain ⟨a, ha, b', -⟩ := Module.FinitePresentation.exists_basis_localizedModule_powers
-    (nonZeroDivisors R) (TensorProduct.mk R Q P 1) Q b
+    S (TensorProduct.mk R Rₛ P 1) Rₛ b
   refine ⟨a, ha, fun A _ _ _ M _ _ _ _ f _ ↦ ?_⟩
   -- Transport the basis `b'` of `L ⊗ P`, for `L` the standard localization, to
   -- `M ≅ A ⊗[L] (L ⊗ P)`.
@@ -503,6 +512,27 @@ theorem exists_mem_nonZeroDivisors_basis_of_isLocalizedModule
     (TensorProduct.isBaseChange L (LocalizedModule.Away a P) A)
   exact ⟨(b'.baseChange A).map (hcomp.equiv.symm.trans
     (IsLocalizedModule.isBaseChange (.powers a) A f).equiv)⟩
+
+/-- **A projective module of constant rank is free after inverting a non-zero-divisor.** Over a
+ring `R` whose total ring of fractions is semilocal, for instance a Noetherian ring, a finitely
+generated projective module `P` of constant rank `r` becomes free of rank `r` after inverting
+some non-zero-divisor `a`: every localization `M` of `P` at the powers of `a`, over any
+localization `A` of `R` at the powers of `a`, has a basis indexed by `Fin r`. Over the semilocal
+total ring of fractions `P` is free, and its basis spreads out to the localization at a single
+element (`TauCeti.exists_mem_basis_of_isLocalizedModule_of_basis`). -/
+theorem exists_mem_nonZeroDivisors_basis_of_isLocalizedModule
+    [Finite (MaximalSpectrum (FractionRing R))]
+    (P : Type*) [AddCommGroup P] [Module R P] [Module.Finite R P]
+    [Module.Projective R P] {r : ℕ} (hP : ∀ p, Module.rankAtStalk (R := R) P p = r) :
+    ∃ a ∈ nonZeroDivisors R, ∀ (A : Type*) [CommRing A] [Algebra R A] [IsLocalization.Away a A]
+      (M : Type*) [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+      (f : P →ₗ[R] M) [IsLocalizedModule.Away a f], Nonempty (Module.Basis (Fin r) A M) := by
+  let Q := FractionRing R
+  -- Over the semilocal ring `Q`, the module `Q ⊗ P` of constant rank `r` is `Q^r`.
+  obtain ⟨b⟩ := Module.nonempty_basis_of_flat_of_finrank_eq Q (Q ⊗[R] P) r fun p ↦ by
+    rw [Module.finrank_quotient_tensorProduct_eq_rankAtStalk, Module.rankAtStalk_baseChange, hP]
+  have : Module.FinitePresentation R P := Module.finitePresentation_of_projective R P
+  exact exists_mem_basis_of_isLocalizedModule_of_basis (nonZeroDivisors R) Q P b
 
 end TauCeti
 

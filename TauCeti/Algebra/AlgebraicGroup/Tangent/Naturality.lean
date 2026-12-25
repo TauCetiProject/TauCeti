@@ -179,6 +179,13 @@ theorem mapValue_comp {D : Type*} [Semiring D] [Algebra R D]
   rw [← mapValueLinear_toLinearMap, AlgHom.comp_toLinearMap, mapValueLinear_comp,
     mapValueLinear_toLinearMap, mapValueLinear_toLinearMap]
 
+/-- Mapping a counit-valued derivation along `phi` and then along `psi` maps it along
+`psi ∘ phi`. -/
+theorem mapValue_mapValue {D : Type*} [Semiring D] [Algebra R D] (psi : C →ₐ[R] D)
+    (phi : B →ₐ[R] C) (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    mapValue psi (mapValue phi d) = mapValue (psi.comp phi) d := by
+  rw [mapValue_comp, LinearMap.comp_apply]
+
 /-- Postcomposition with a homomorphism of coefficient algebras commutes with precomposition along a
 bialgebra morphism: the differential of a group homomorphism is natural in the coefficients. -/
 @[simp]

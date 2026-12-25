@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Span.ScalarTower
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -194,9 +195,7 @@ equals the `B`-span of the image of `s`. -/
 theorem span_rTensor_image_span (f : A →ₐ[R] B) (s : Set (A ⊗[R] M)) :
     span B (f.toLinearMap.rTensor M '' (span A s : Set (A ⊗[R] M))) =
       span B (f.toLinearMap.rTensor M '' s) := by
-  rw [← LinearMap.coe_baseChangeₛₗ_id]
-  exact le_antisymm (span_le.mpr (image_span_subset_span _ s))
-    (span_mono (Set.image_mono subset_span))
+  rw [← LinearMap.coe_baseChangeₛₗ_id, span_image_span]
 
 end ScalarMap
 

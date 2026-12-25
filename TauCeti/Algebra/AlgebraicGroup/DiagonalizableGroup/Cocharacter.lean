@@ -24,13 +24,17 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   point formula `BialgHom.pointsHom_cocharacter`.
 * `BialgHom.cocharacter_id_single`: evaluation of a cocharacter on a group-algebra monomial.
 * `BialgHom.cocharacter_id_comp`: composition with a diagonalizable-group cocharacter.
+* `BialgHom.cocharacter_injective`: distinct cocharacters of a closed subgroup `D(X)` give distinct
+  cocharacters of `G`.
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
-* `BialgHom.pointsHom_cocharacter_mul` and `BialgHom.cocharacter_pow`: products and powers of
-  cocharacters of `D(X)`.
+* `BialgHom.pointsHom_cocharacter_mul`, `BialgHom.cocharacter_pow` and `BialgHom.cocharacter_inv`:
+  products, powers and inverses of cocharacters of `D(X)`.
 * `BialgHom.cocharacterWeightSpace_cocharacter`: the weight spaces of a representation for the
   cocharacter of `ψ` are the sums of its `D(X)`-weight spaces over the characters with a given
   pairing with `ψ`. In particular a vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the
   cocharacter (`BialgHom.weightSpace_le_cocharacterWeightSpace_cocharacter`).
+* `BialgHom.pairing_le_pairing_of_forall_weightFiltration_le`: an inclusion between the weight
+  filtrations of two cocharacters compares their pairings with the weights of the representation.
 
 ## References
 
@@ -165,6 +169,12 @@ theorem cocharacter_pow (ψ : X →* Multiplicative ℤ) (n : ℤ) :
       toAdd_zpow, smul_eq_mul]
     rw [mul_comm]
 
+/-- The inverse of a cocharacter of `D(X)` gives the opposite cocharacter `t ↦ λ(t⁻¹)`. -/
+@[simp]
+theorem cocharacter_inv (ψ : X →* Multiplicative ℤ) :
+    π.cocharacter ψ⁻¹ = (π.cocharacter ψ).oppositeCocharacter := by
+  rw [← zpow_neg_one, cocharacter_pow, powCocharacter_neg_one]
+
 /-- The weight-`n` space of a representation for the cocharacter of `ψ` is the sum of the
 `D(X)`-weight spaces of the characters `χ` with `⟨χ, ψ⟩ = n`. -/
 theorem cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V] [Module R V]
@@ -178,6 +188,19 @@ theorem cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V] [Module
   rw [Set.mem_preimage, Set.mem_singleton_iff, DiagonalizableGroup.pairing_def]
   exact ⟨fun h ↦ by rw [h, toAdd_ofAdd], fun h ↦ by rw [← h, ofAdd_toAdd]⟩
 
+/-- Distinct cocharacters of a closed diagonalizable subgroup `D(X)` of `G` give distinct
+cocharacters of `G`. -/
+theorem cocharacter_injective [Nontrivial R] {π : H →ₐc[R] MonoidAlgebra R X}
+    (hπ : Function.Surjective π) : Function.Injective π.cocharacter := by
+  intro ψ ψ' h
+  ext χ
+  obtain ⟨x, hx⟩ := hπ (MonoidAlgebra.single χ 1)
+  have hsingle (ψ : X →* Multiplicative ℤ) :
+      π.cocharacter ψ x = AddMonoidAlgebra.single (ψ χ).toAdd 1 := by
+    rw [← cocharacter_id_comp, comp_apply, hx, cocharacter_id_single]
+  exact Multiplicative.toAdd.injective (AddMonoidAlgebra.single_left_injective one_ne_zero
+    ((hsingle ψ).symm.trans ((DFunLike.congr_fun h x).trans (hsingle ψ'))))
+
 /-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/
 theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V]
     [Module R V] [Comodule R H V] (ψ : X →* Multiplicative ℤ) (χ : X) :
@@ -186,5 +209,21 @@ theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMo
   rw [cocharacterWeightSpace_cocharacter]
   exact le_iSup₂ (f := fun χ' (_ : DiagonalizableGroup.pairing χ' ψ =
     DiagonalizableGroup.pairing χ ψ) ↦ DiagonalizableGroup.weightSpace V π.toCoalgHom χ') χ rfl
+
+/-- **An inclusion of weight filtrations compares the pairings with the occurring weights.** If the
+weight filtration of `V` for the cocharacter of `ψ` is contained in that for the cocharacter of
+`ψ'`, then `⟨χ, ψ⟩ ≤ ⟨χ, ψ'⟩` for every weight `χ` of `V`. -/
+theorem pairing_le_pairing_of_forall_weightFiltration_le {V : Type*} [AddCommMonoid V]
+    [Module R V] [Comodule R H V] {ψ ψ' : X →* Multiplicative ℤ}
+    (h : ∀ a, (π.cocharacter ψ).weightFiltration V a ≤ (π.cocharacter ψ').weightFiltration V a)
+    {χ : X} (hχ : DiagonalizableGroup.weightSpace V π.toCoalgHom χ ≠ ⊥) :
+    DiagonalizableGroup.pairing χ ψ ≤ DiagonalizableGroup.pairing χ ψ' := by
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hχ
+  have hmem := h _ ((π.cocharacter ψ).cocharacterWeightSpace_le_weightFiltration V le_rfl
+    (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ χ hv))
+  by_contra! hlt
+  rw [mem_weightFiltration_iff] at hmem
+  exact hv0 (((π.cocharacter ψ').cocharacterWeightProj_of_mem
+    (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ' χ hv)).symm.trans (hmem _ hlt))
 
 end BialgHom

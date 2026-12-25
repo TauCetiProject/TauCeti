@@ -112,6 +112,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseDirectCochainCocycle_ν_eq_zero_of_mapsTo`: if `φ` maps `{f₀ ≤ a}` into `{f₁ ≤ b}`, the
   cochain continuation cocycle never runs from the critical points above `b` to the sublevel
   `{f₀ ≤ a}`.
+* `morseDirectCochainParametrizedCocycle_h_eq_zero_of_mapsTo`: the same for the parametrized cochain
+  cocycle.
 * `morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero`: the entry into a critical point of index
   `0` of `f₀` vanishes with the chain of `T`.
 * `barraudCorneaCochainCocycle_m_eq_zero_of_le`: the cochain cocycle runs up `f`.
@@ -707,6 +709,26 @@ theorem morseDirectCochainParametrizedCocycle_h (z : criticalPoints 𝓘(ℝ, E'
   refine (congrFun₂ (ParametrizedCocycle.trans_h _ _) x z).trans ?_
   rw [Pi.add_apply, Pi.add_apply]
   exact (congrArg (_ + ·) (congrFun₂ (ParametrizedCocycle.ofEq_h _) x z)).trans (add_zero _)
+
+/-- **The parametrized cochain cocycle of a map of sublevels.** If `φ` maps `{f₀ ≤ a}` into
+`{f₁ ≤ b}`, the entry of the parametrized cochain cocycle from a critical point `z` of `f₁` with
+`b < f₁ z` to a critical point `x` of `f₀` with `f₀ x ≤ a` vanishes: the homotopy of collapse maps
+does not raise `f₀`, and the parametrized cocycle on the constant homotopy at `φ` vanishes from the
+sublevel `{f₀ ≤ a}` to the points above `b`. -/
+theorem morseDirectCochainParametrizedCocycle_h_eq_zero_of_mapsTo {a b : ℝ}
+    (hab : MapsTo φ {m | f₀ m ≤ a} {m | f₁ m ≤ b}) {z : criticalPoints 𝓘(ℝ, E') f₁}
+    {x : criticalPoints 𝓘(ℝ, E) f₀} (hz : b < f₁ z) (hx : f₀ x ≤ a) :
+    (hX₀.morseDirectCochainParametrizedCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
+      hθ g hg H Tm η).h z x = 0 := by
+  rw [morseDirectCochainParametrizedCocycle_h, ParametrizedCocycle.compLeft_h, Matrix.mul_apply,
+    Finset.sum_eq_zero fun y _ ↦ ?_]
+  · simp
+  rw [Matrix.signTwist_apply, Matrix.of_apply, Matrix.of_apply]
+  rcases lt_or_ge (f₀ x) (f₀ y) with hxy | hyx
+  · rw [barraudCorneaCollapseCocycle_ν_eq_zero_of_value_le _ _ _ _ _ _ _ _ hxy.le
+      fun h ↦ hxy.ne (by rw [h]), smul_zero, zero_mul]
+  · rw [morseParametrizedCocycle_h_eq_zero_of_mapsTo (ψ := θ.comp φ) hX₀ _ hX₁ h₀ h₁ hf₀ hf₁ hc₀
+      hc₁ hdense₀ hdense₁ (fun _ _ ↦ rfl) hθφ hθ η (fun _ ↦ hab) (hyx.trans hx) hz, mul_zero]
 
 /-- **The cochain pullback along `φ` does not depend on the continuation chain system, up to chain
 homotopy.** Two continuation chain systems `T` and `T'` along `φ`, joined by a parametrized chain

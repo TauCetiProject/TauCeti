@@ -42,8 +42,7 @@ lemma tensorHom_globalSectionsSmul (M N : X.Modules) (r s : Γ(X, ⊤)) :
   have h : (M.globalSectionsSmul r ⊗ₘ N.globalSectionsSmul s).app U.unop
       (tmulRight M n m) =
         ((M ⊗ N).globalSectionsSmul (r * s)).app U.unop (tmulRight M n m) := by
-    rw [tensorHom_def, Hom.comp_app, ConcreteCategory.comp_apply,
-      whiskerRight_app_tmulRight, whiskerLeft_app_tmulRight]
+    rw [tensorHom_app_tmulRight]
     rw [globalSectionsSmul_app, globalSectionsSmul_app, globalSectionsSmul_app, smul_apply,
       smul_apply, smul_apply, tmulRight_smul, LinearMap.map_smul, map_mul, mul_smul, smul_comm]
   -- The tensor map of the forgetful functor computes the sectionwise tensor map used by

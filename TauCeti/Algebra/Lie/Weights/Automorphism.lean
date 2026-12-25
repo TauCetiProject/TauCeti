@@ -340,11 +340,11 @@ theorem map : IsSl2System fun α => σ (x ((weightPerm σ hσ).symm α)) where
     rw [hx.eq_zero_of_isZero _ ((weightPerm_symm_isZero_iff σ hσ).mpr hα), map_zero]
 
 /-- A normalising automorphism scales each root vector: the image of `x α` is a nonzero multiple of
-the root vector at the permuted root, because the root spaces are lines. -/
-theorem exists_map_eq_smul {α : Weight K H L} (hα : α.IsNonZero) :
+the root vector at the permuted root, because the root spaces are lines. At a zero weight both
+vectors are zero. -/
+theorem exists_map_eq_smul (α : Weight K H L) :
     ∃ c : K, c ≠ 0 ∧ σ (x α) = c • x (weightPerm σ hσ α) := by
   obtain ⟨c, hc₀, hc⟩ := hx.exists_ne_zero_eq_smul (weightPerm σ hσ α) (hx.map σ hσ)
-    (weightPerm_isNonZero σ hσ hα)
   exact ⟨c, hc₀, by rwa [Equiv.symm_apply_apply] at hc⟩
 
 /-- The scalars by which a normalising automorphism scales the root vectors at `α` and at `-α` are
