@@ -21,15 +21,17 @@ accessible, and so is every stopping time with countable range, since constants 
 particular every stopping time on `ℕ` is accessible, and is totally inaccessible only if it is
 almost surely infinite.
 
-Every stopping time `τ` splits into these two kinds: there is an event `A`, known at `τ`, such that
-the restriction `τ_A`, equal to `τ` on `A` and to `∞` elsewhere, is accessible and `τ_{Aᶜ}` is
-totally inaccessible. The event `A` is unique up to a null set on `{τ < ∞}`. Neither statement
-requires right continuity or completeness of the filtration.
+If `P` is s-finite, every stopping time `τ` splits into these two kinds: there is an event `A`,
+known at `τ`, such that the restriction `τ_A`, equal to `τ` on `A` and to `∞` elsewhere, is
+accessible and `τ_{Aᶜ}` is totally inaccessible. For any measure `P`, such an event `A` is unique up
+to a null set on `{τ < ∞}`. Neither statement requires right continuity or completeness of the
+filtration.
 
-The results on countable families of stopping times are the form in which the decomposition is
-applied to the jumps of a càdlàg process: the jump times are exhausted by countably many stopping
-times, which can then be chosen accessible or totally inaccessible with disjoint graphs, or be
-covered by the disjoint graphs of predictable and of totally inaccessible times.
+The results on countable families of stopping times also assume `P` s-finite. They are the form
+in which the decomposition is applied to the jumps of a càdlàg process: the jump times are exhausted
+by countably many stopping times, which can then be chosen accessible or totally inaccessible with
+disjoint graphs, or be covered by the disjoint graphs of predictable and of totally inaccessible
+times.
 
 ## Main definitions and results
 
@@ -37,17 +39,17 @@ covered by the disjoint graphs of predictable and of totally inaccessible times.
   stopping times.
 * `MeasureTheory.exists_isPredictableTime_pairwise_disjoint_stochGraph`: the graphs of countably
   many predictable times can be made pairwise disjoint without changing their union.
-* `MeasureTheory.IsTotallyInaccessibleTime.measure_snd_image_inter_eq_zero`: the graphs of a totally
-  inaccessible time and of an accessible time meet in an evanescent set.
+* `MeasureTheory.IsTotallyInaccessibleTime.measure_snd_image_stochGraph_inter_stochGraph_eq_zero`:
+  the graphs of a totally inaccessible time and of an accessible time meet in an evanescent set.
 * `MeasureTheory.IsStoppingTime.exists_isAccessibleTime_isTotallyInaccessibleTime` and
-  `MeasureTheory.measure_symmDiff_inter_eq_zero_of_isAccessibleTime`: existence and uniqueness of
-  the decomposition of a stopping time.
-* `MeasureTheory.exists_isAccessibleTime_or_isTotallyInaccessibleTime_iUnion_stochGraph_eq`: the
-  union of the graphs of countably many stopping times is a countable disjoint union of graphs of
-  accessible or totally inaccessible times.
-* `MeasureTheory.exists_isPredictableTime_isTotallyInaccessibleTime_iUnion_stochGraph_subset`: it is
-  also covered by countably many disjoint graphs of predictable times and of totally inaccessible
-  times, the latter contained in it.
+  `MeasureTheory.measure_symmDiff_inter_eq_zero_of_isAccessibleTime`: existence, for an s-finite
+  measure, and uniqueness, for any measure, of the decomposition of a stopping time.
+* `MeasureTheory.exists_isAccessibleTime_or_isTotallyInaccessibleTime_iUnion_stochGraph_eq`: for
+  an s-finite measure, the union of the graphs of countably many stopping times is a countable
+  disjoint union of graphs of accessible or totally inaccessible times.
+* `MeasureTheory.exists_isPredictableTime_isTotallyInaccessibleTime_iUnion_stochGraph_subset`: for
+  an s-finite measure, this union is also covered by countably many disjoint graphs of
+  predictable times and of totally inaccessible times, the latter contained in it.
 
 ## References
 
@@ -129,24 +131,27 @@ namespace IsTotallyInaccessibleTime
 
 /-- The graph of a totally inaccessible time meets the graph of a predictable time in an evanescent
 set. -/
-theorem measure_snd_image_inter_stochGraph_eq_zero (hτ : IsTotallyInaccessibleTime 𝓕 τ P)
-    (hσ : IsPredictableTime 𝓕 σ) : P (Prod.snd '' (stochGraph τ ∩ stochGraph σ)) = 0 := by
+theorem measure_snd_image_stochGraph_inter_stochGraph_eq_zero_of_isPredictableTime
+    (hτ : IsTotallyInaccessibleTime 𝓕 τ P) (hσ : IsPredictableTime 𝓕 σ) :
+    P (Prod.snd '' (stochGraph τ ∩ stochGraph σ)) = 0 := by
   rw [snd_image_stochGraph_inter_stochGraph]
   exact hτ.measure_eq_ne_top_eq_zero σ hσ
 
 /-- The graph of a totally inaccessible time meets the graph of an accessible time in an evanescent
 set. -/
-theorem measure_snd_image_inter_eq_zero (hτ : IsTotallyInaccessibleTime 𝓕 τ P)
-    (hσ : IsAccessibleTime 𝓕 σ) : P (Prod.snd '' (stochGraph τ ∩ stochGraph σ)) = 0 := by
+theorem measure_snd_image_stochGraph_inter_stochGraph_eq_zero
+    (hτ : IsTotallyInaccessibleTime 𝓕 τ P) (hσ : IsAccessibleTime 𝓕 σ) :
+    P (Prod.snd '' (stochGraph τ ∩ stochGraph σ)) = 0 := by
   obtain ⟨ρ, hρ, hσρ⟩ := hσ.exists_stochGraph_subset
   refine measure_mono_null (image_mono (inter_subset_inter_right _ hσρ)) ?_
   rw [inter_iUnion, image_iUnion]
-  exact measure_iUnion_null fun n ↦ hτ.measure_snd_image_inter_stochGraph_eq_zero (hρ n)
+  exact measure_iUnion_null fun n ↦
+    hτ.measure_snd_image_stochGraph_inter_stochGraph_eq_zero_of_isPredictableTime (hρ n)
 
 /-- A stopping time which is both accessible and totally inaccessible is almost surely infinite. -/
 theorem measure_ne_top_eq_zero_of_isAccessibleTime (hτ : IsTotallyInaccessibleTime 𝓕 τ P)
     (hτ' : IsAccessibleTime 𝓕 τ) : P {ω | τ ω ≠ ⊤} = 0 := by
-  simpa using hτ.measure_snd_image_inter_eq_zero hτ'
+  simpa using hτ.measure_snd_image_stochGraph_inter_stochGraph_eq_zero hτ'
 
 /-- A stopping time whose graph is contained in the graph of a totally inaccessible time is totally
 inaccessible. -/
@@ -155,7 +160,7 @@ theorem of_stochGraph_subset (hτ : IsTotallyInaccessibleTime 𝓕 τ P) (hσ : 
   refine ⟨hσ, fun π hπ ↦ ?_⟩
   rw [← snd_image_stochGraph_inter_stochGraph]
   exact measure_mono_null (image_mono (inter_subset_inter_left _ h))
-    (hτ.measure_snd_image_inter_stochGraph_eq_zero hπ)
+    (hτ.measure_snd_image_stochGraph_inter_stochGraph_eq_zero_of_isPredictableTime hπ)
 
 end IsTotallyInaccessibleTime
 
@@ -183,7 +188,8 @@ theorem measure_symmDiff_inter_eq_zero_of_isAccessibleTime {A B : Set Ω}
     P (A ∆ B ∩ {ω | τ ω ≠ ⊤}) = 0 := by
   -- The graphs of `τ_{Bᶜ}` and `τ_A` meet over `(A \ B) ∩ {τ < ∞}`, and symmetrically.
   refine measure_mono_null (fun ω hω ↦ ?_) (measure_union_null
-    (hBc.measure_snd_image_inter_eq_zero hA) (hAc.measure_snd_image_inter_eq_zero hB))
+    (hBc.measure_snd_image_stochGraph_inter_stochGraph_eq_zero hA)
+    (hAc.measure_snd_image_stochGraph_inter_stochGraph_eq_zero hB))
   simp only [snd_image_stochGraph_inter_stochGraph]
   obtain ⟨⟨hωA, hωB⟩ | ⟨hωB, hωA⟩, hω⟩ := hω
   · exact .inl (by simpa [hωA, hωB] using hω)
@@ -254,7 +260,8 @@ theorem exists_isPredictableTime_pairwise_disjoint_stochGraph [Countable κ]
 
 /-- The graph of an accessible time is covered by the pairwise disjoint graphs of a sequence of
 predictable times. -/
-theorem IsAccessibleTime.exists_pairwise_disjoint (hτ : IsAccessibleTime 𝓕 τ) :
+theorem IsAccessibleTime.exists_pairwise_disjoint_stochGraph_subset
+    (hτ : IsAccessibleTime 𝓕 τ) :
     ∃ σ : ℕ → Ω → WithTop ι, (∀ n, IsPredictableTime 𝓕 (σ n)) ∧
       Pairwise (Disjoint on fun n ↦ stochGraph (σ n)) ∧ stochGraph τ ⊆ ⋃ n, stochGraph (σ n) := by
   obtain ⟨σ, hσ, hτσ⟩ := hτ.exists_stochGraph_subset
