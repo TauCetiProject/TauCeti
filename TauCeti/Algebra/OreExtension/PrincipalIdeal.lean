@@ -142,7 +142,7 @@ private theorem mem_coeffIdeal {I : Ideal (OreExtension σ δ)} {n : ℕ} {a : R
     monomialBasis_repr, coeff_def, and_assoc]
 
 /-- If every left ideal of `R` is principal and `σ` sends every nonzero element of `R` to a unit,
-then every left ideal of `R[X; σ, δ]` is principal. This is the converse direction of
+then every left ideal of `R[X; σ, δ]` is principal. This is the sufficiency direction of
 Jategaonkar's Theorem 2.5, which treats zero skew derivation; the skew derivation plays no role. -/
 theorem isPrincipalIdealRing_of_forall_isUnit [IsPrincipalIdealRing R]
     (hσ : ∀ a, a ≠ 0 → IsUnit (σ a)) : IsPrincipalIdealRing (OreExtension σ δ) where

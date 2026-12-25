@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.SkewPolynomial.Basic
 public import TauCeti.Algebra.OreExtension.Degree
 
@@ -38,6 +39,9 @@ the iterate `f^[n]`; installing it locally (for instance with `letI`) for `f = �
 * `TauCeti.OreExtension.coeff_skewPolynomialEquiv`: the isomorphism preserves left coefficients.
 * `TauCeti.OreExtension.skewPolynomialEquiv_C` and `skewPolynomialEquiv_X`: it sends constants
   to constants and the Ore variable to the skew polynomial variable.
+* `TauCeti.OreExtension.coeff_mul`: for zero skew derivation, the coefficients of a product are
+  the twisted convolution `∑_{i + j = n} pᵢ σⁱ(q_j)`, transported from Mathlib's skew monoid
+  algebras.
 * The instance `IsDomain (SkewPolynomial R)` over a division ring, whatever the twist.
 
 ## References
@@ -219,6 +223,33 @@ theorem skewPolynomialAlgEquiv_apply [SMulCommClass (Multiplicative ℕ) k R]
 theorem skewPolynomialAlgEquiv_symm_apply [SMulCommClass (Multiplicative ℕ) k R]
     (p : SkewPolynomial R) :
     (skewPolynomialAlgEquiv hσ).symm p = (skewPolynomialEquiv hσ).symm p := (rfl)
+
+end TauCeti.OreExtension
+
+namespace TauCeti.OreExtension
+
+variable {k R : Type*} [CommSemiring k] [Semiring R] [Algebra k R] {σ : R →ₐ[k] R}
+
+/-- Without a skew derivation, the coefficients of a product are given by the twisted convolution
+`(p * q)ₙ = ∑_{i + j = n} pᵢ σⁱ(q_j)`. This is transported from Mathlib's
+`SkewMonoidAlgebra.coeff_mul_antidiagonal_of_finset` along `skewPolynomialEquiv`. -/
+theorem coeff_mul (p q : OreExtension σ 0) (n : ℕ) :
+    coeff (p * q) n =
+      ∑ x ∈ Finset.antidiagonal n, coeff p x.1 * (σ : R → R)^[x.1] (coeff q x.2) := by
+  let := (σ : R →+* R).powersMulSemiringAction
+  have hσ : ∀ a, (ofAdd 1 : Multiplicative ℕ) • a = σ a := by simp
+  rw [← coeff_skewPolynomialEquiv hσ, map_mul, SkewPolynomial.coeff,
+    SkewMonoidAlgebra.coeff_mul_antidiagonal_of_finset _ _ _
+      ((Finset.antidiagonal n).map (Equiv.prodCongr ofAdd ofAdd).toEmbedding)
+      (by simp [← ofAdd_add]),
+    Finset.sum_map]
+  simp [← SkewPolynomial.coeff.eq_def, RingHom.powersMulSemiringAction_smul]
+
+/-- Without a skew derivation, the coefficient in degree `1` of a product `p * q` is
+`p₀ q₁ + p₁ σ(q₀)`. -/
+theorem mul_coeff_one (p q : OreExtension σ 0) :
+    coeff (p * q) 1 = coeff p 0 * coeff q 1 + coeff p 1 * σ (coeff q 0) := by
+  simp [coeff_mul, Finset.Nat.antidiagonal_succ]
 
 end TauCeti.OreExtension
 
