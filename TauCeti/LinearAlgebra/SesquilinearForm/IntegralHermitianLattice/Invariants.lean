@@ -58,8 +58,8 @@ and local densities of Kudla–Rapoport theory.
 * `TauCeti.IntegralHermitianLattice.type_eq_spanFinrank`: `t(L)` is the minimal number of
   generators of `L^∨ / L`.
 * `TauCeti.IntegralHermitianLattice.isSelfDual_iff_valuation_eq_zero`,
-  `TauCeti.IntegralHermitianLattice.type_eq_zero_iff`: `L` is self-dual exactly when `val(L) = 0`,
-  and exactly when `t(L) = 0`.
+  `TauCeti.IntegralHermitianLattice.isSelfDual_iff_type_eq_zero`: `L` is self-dual exactly when
+  `val(L) = 0`, and exactly when `t(L) = 0`.
 * `TauCeti.IntegralHermitianLattice.isVertex_iff_smul_mem`: `L` is a vertex lattice exactly when
   `π L^∨ ⊆ L`.
 * `TauCeti.IntegralHermitianLattice.fundamentalInvariants_eq_singleton`: a lattice `R e` of rank
@@ -293,13 +293,10 @@ theorem valuation_eq_lengthIndex : (L.valuation : ℤ) = Submodule.lengthIndex L
     valuation_eq_sum_elementaryDivisors]
   by_cases h : IsFiniteLength R L.DiscriminantModule
   · rw [length_eq_sum_elementaryDivisors h, ENat.toNat_natCast]
-  -- A product of modules `R ⧸ 𝔪 ^ eᵢ` has finite length, so `L^∨ / L` has no elementary divisors.
-  have htop : length R L.DiscriminantModule = ⊤ :=
-    by_contra fun hne ↦ h (Module.length_ne_top_iff.1 hne)
-  rw [elementaryDivisors_eq_zero_of_not fun ⟨_, e, _, ⟨f⟩⟩ ↦ h <| Module.length_ne_top_iff.1 <| by
-      rw [f.length_eq, length_pi_quotient_pow_maximalIdeal]
-      exact ENat.natCast_ne_top _,
-    htop, ENat.toNat_top, Multiset.sum_zero]
+  · have htop : length R L.DiscriminantModule = ⊤ :=
+      by_contra fun hne ↦ h (Module.length_ne_top_iff.1 hne)
+    rw [elementaryDivisors_eq_zero_of_not_isFiniteLength h, htop, ENat.toNat_top,
+      Multiset.sum_zero]
 
 variable [IsFractionRing R K] {L}
 
@@ -350,9 +347,9 @@ theorem isSelfDual_iff_elementaryDivisors_eq_zero (hH : H.SeparatingLeft) :
     elementaryDivisors_eq_zero_iff (L.isFiniteLength_discriminantModule hH)]
 
 /-- **Self-duality and the type.** `L` is self-dual exactly when `t(L) = 0`. -/
-theorem type_eq_zero_iff (hH : H.SeparatingLeft) : L.type = 0 ↔ L.IsSelfDual := by
-  rw [type_eq_card_elementaryDivisors, Multiset.card_eq_zero,
-    isSelfDual_iff_elementaryDivisors_eq_zero hH]
+theorem isSelfDual_iff_type_eq_zero (hH : H.SeparatingLeft) : L.IsSelfDual ↔ L.type = 0 := by
+  rw [isSelfDual_iff_elementaryDivisors_eq_zero hH, type_eq_card_elementaryDivisors,
+    Multiset.card_eq_zero]
 
 /-- **Self-duality and the valuation.** `L` is self-dual exactly when `val(L) = 0`. -/
 theorem isSelfDual_iff_valuation_eq_zero (hH : H.SeparatingLeft) :

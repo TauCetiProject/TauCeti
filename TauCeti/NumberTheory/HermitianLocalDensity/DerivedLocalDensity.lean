@@ -27,7 +27,8 @@ local densities of `L`, and `∂Den(L)` is the analytic side of the Kudla–Rapo
 Since the Cho–Yamauchi weight `m_q(a; X)` vanishes at `X = 1` unless `a = 0`, where it is `1`, the
 overlattice formula gives, when `L` has finitely many integral overlattices:
 
-* `D_L(1)` is the number of integral overlattices of type `0`, that is of self-dual ones
+* `D_L(1)` is the number of integral overlattices of type `0`, that is, for a nondegenerate form
+  over a discrete valuation ring with fraction field `K`, of self-dual ones
   (`TauCeti.IntegralHermitianLattice.eval_one_normalizedSiegelPolynomial`);
 * `∂Den(L) = ∑_{L'} m(t(L')) - 2 ∑_{t(L') = 0} length(L' / L)`, where
   `m(a) = -m_q(a; X)'` at `X = 1` is the derivative weight, `0` for `a = 0` and
@@ -51,13 +52,10 @@ hermitian space, whose valuation is odd. In rank one, a lattice `R e` with `H e 
 
 ## Main statements
 
-* `TauCeti.IntegralHermitianLattice.eval_one_normalizedSiegelPolynomial`: `D_L(1)` counts the
-  integral overlattices of type `0`.
 * `TauCeti.IntegralHermitianLattice.derivedLocalDensity_eq_sum`: the overlattice formula for
   `∂Den(L)`.
-* `TauCeti.IntegralHermitianLattice.eval_one_normalizedSiegelPolynomial_of_odd`,
-  `TauCeti.IntegralHermitianLattice.derivedLocalDensity_eq_sum_of_odd`: in odd valuation,
-  `D_L(1) = 0` and `∂Den(L) = ∑_{L'} m(t(L'))`.
+* `TauCeti.IntegralHermitianLattice.derivedLocalDensity_eq_sum_of_odd`: in odd valuation,
+  `∂Den(L) = ∑_{L'} m(t(L'))`.
 * `TauCeti.IntegralHermitianLattice.derivedLocalDensity_of_carrier_eq_span_singleton`: in rank one
   and odd valuation `a`, `∂Den(L) = (a + 1) / 2`.
 * `TauCeti.IntegralHermitianLattice.derivedLocalDensity_map`,
@@ -83,13 +81,6 @@ namespace IntegralHermitianLattice
 
 variable {K V S : Type*} [Field K] [StarRing K] [AddCommGroup V] [Module K V] {R : Subring K}
   {H : V →ₛₗ[starRingEnd K] V →ₗ[K] K} [CommRing S]
-
-/-- The Cho–Yamauchi weight at `X = 1` is `1` for the empty type and `0` otherwise. -/
-private theorem eval_one_choYamauchiWeight (q : S) (a : ℕ) :
-    (choYamauchiWeight q a).eval 1 = if a = 0 then 1 else 0 := by
-  split_ifs with ha
-  · rw [ha, choYamauchiWeight_zero, eval_one]
-  · exact choYamauchiWeight_eval_one q ha
 
 section LocalRing
 
@@ -127,29 +118,6 @@ theorem map_derivedLocalDensity {S' : Type*} [CommRing S'] (L : IntegralHermitia
   rw [derivedLocalDensity_def, derivedLocalDensity_def, map_neg, ← eval_one_map, ← derivative_map,
     map_normalizedSiegelPolynomial]
 
-/-- **The value at `X = 1`.** If `L` has finitely many integral overlattices, `D_L(1)` is the
-number of those of type `0`, that is, for a nondegenerate form over a discrete valuation ring, of
-the self-dual ones (`TauCeti.IntegralHermitianLattice.type_eq_zero_iff`). -/
-theorem eval_one_normalizedSiegelPolynomial (L : IntegralHermitianLattice R H)
-    (hfin : L.overlattices.Finite) (q : S) :
-    (L.normalizedSiegelPolynomial q).eval 1 = #{L' ∈ hfin.toFinset | L'.type = 0} := by
-  rw [normalizedSiegelPolynomial_eq_sum L hfin, eval_finsetSum, natCast_card_filter]
-  simp only [eval_mul, eval_pow, eval_X, one_pow, one_mul, eval_one_choYamauchiWeight]
-
-/-- If no integral overlattice of `L` has type `0`, then `D_L(1) = 0`. -/
-theorem eval_one_normalizedSiegelPolynomial_of_forall_type_ne_zero
-    (L : IntegralHermitianLattice R H) (h : ∀ L' ∈ L.overlattices, L'.type ≠ 0) (q : S) :
-    (L.normalizedSiegelPolynomial q).eval 1 = 0 := by
-  by_cases hfin : L.overlattices.Finite
-  · rw [eval_one_normalizedSiegelPolynomial L hfin, filter_false_of_mem fun L' hL' ↦
-      h L' (hfin.mem_toFinset.1 hL'), card_empty, Nat.cast_zero]
-  rcases subsingleton_or_nontrivial S with hS | hS
-  · exact Subsingleton.elim _ _
-  -- With infinitely many integral overlattices the `finsum` defining `D_L` is `0`, since no
-  -- summand vanishes.
-  rw [normalizedSiegelPolynomial_def, finsum_mem_eq_zero_of_infinite, eval_zero]
-  rwa [Set.inter_eq_left.2 fun L' _ ↦ X_pow_mul_choYamauchiWeight_ne_zero _ _ _]
-
 /-- **The overlattice formula for the derived local density.** If `L` has finitely many integral
 overlattices, then `∂Den(L) = ∑_{L'} m(t(L')) - 2 ∑_{t(L') = 0} length(L' / L)`, where
 `m(a) = -m_q(a; X)'` at `X = 1` is the derivative weight of the type `a`. -/
@@ -163,7 +131,7 @@ theorem derivedLocalDensity_eq_sum (L : IntegralHermitianLattice R H)
     eval_finsetSum, sum_filter, mul_sum, ← sum_neg_distrib, ← sum_sub_distrib]
   refine sum_congr rfl fun L' _ ↦ ?_
   simp only [derivative_mul, derivative_X_pow, eval_add, eval_mul, eval_C, eval_pow, eval_X,
-    one_pow, mul_one, one_mul, eval_one_choYamauchiWeight]
+    one_pow, mul_one, one_mul, choYamauchiWeight_eval_one_eq_ite]
   split_ifs <;> push_cast <;> ring
 
 /-- If no integral overlattice of `L` has type `0` and there are finitely many, then `∂Den(L)` is
@@ -181,30 +149,16 @@ section DiscreteValuationRing
 
 variable [IsDiscreteValuationRing R]
 
-section Odd
-
-variable [IsFractionRing R K]
-
-/-- **The value at `X = 1` in odd valuation.** If `L` has odd valuation for a nondegenerate form,
-then `D_L(1) = 0`: no integral overlattice of `L` is self-dual. -/
-theorem eval_one_normalizedSiegelPolynomial_of_odd {L : IntegralHermitianLattice R H}
-    (hH : H.SeparatingLeft) (hL : Odd L.valuation) (q : S) :
-    (L.normalizedSiegelPolynomial q).eval 1 = 0 :=
-  L.eval_one_normalizedSiegelPolynomial_of_forall_type_ne_zero (fun _ h ↦
-    (type_eq_zero_iff hH).not.2 (not_isSelfDual_of_mem_overlattices hH hL h)) q
-
 /-- **The Cho–Yamauchi formula for the derived local density.** If `L` has odd valuation for a
 nondegenerate form and finitely many integral overlattices, then `∂Den(L) = ∑_{L'} m(t(L'))`, the
 sum over the integral overlattices `L'` of `L` of the derivative weights `m(a) = -m_q(a; X)'` at
 `X = 1` of their types. -/
-theorem derivedLocalDensity_eq_sum_of_odd {L : IntegralHermitianLattice R H}
+theorem derivedLocalDensity_eq_sum_of_odd [IsFractionRing R K] {L : IntegralHermitianLattice R H}
     (hH : H.SeparatingLeft) (hL : Odd L.valuation) (hfin : L.overlattices.Finite) (q : S) :
     L.derivedLocalDensity q =
       ∑ L' ∈ hfin.toFinset, -(derivative (choYamauchiWeight q L'.type)).eval 1 :=
   L.derivedLocalDensity_eq_sum_of_forall_type_ne_zero hfin (fun _ h ↦
-    (type_eq_zero_iff hH).not.2 (not_isSelfDual_of_mem_overlattices hH hL h)) q
-
-end Odd
+    (isSelfDual_iff_type_eq_zero hH).not.1 (not_isSelfDual_of_odd_of_mem_overlattices hH hL h)) q
 
 /-- The negative derivative at `X = 1` of `∑_{i ≤ 2 k + 1} (-X) ^ i` is `k + 1`. -/
 private theorem neg_eval_one_derivative_sum_range_neg_X_pow (k : ℕ) :
@@ -213,9 +167,11 @@ private theorem neg_eval_one_derivative_sum_range_neg_X_pow (k : ℕ) :
   | zero => simp [sum_range_succ]
   | succ k ih =>
     rw [show 2 * (k + 1) + 1 + 1 = 2 * k + 1 + 1 + 1 + 1 by ring, sum_range_succ, sum_range_succ,
-      derivative_add, derivative_add, eval_add, eval_add, neg_add, neg_add, ih]
-    simp [neg_pow (X : S[X]), pow_succ, pow_mul]
-    ring
+      Even.neg_pow ⟨k + 1, by ring⟩, Odd.neg_pow ⟨k + 1, by ring⟩]
+    simp only [derivative_add, derivative_neg, derivative_X_pow, eval_add, eval_neg, eval_mul,
+      eval_C, eval_pow, eval_X, one_pow, mul_one]
+    push_cast
+    linear_combination ih
 
 /-- **Lattices of rank one.** If `L = R e` and `H e e = u ϖ ^ a` for a uniformizer `ϖ`, a unit `u`
 and an odd exponent `a`, then `∂Den(L) = (a + 1) / 2`, the number of integral overlattices

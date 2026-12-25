@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Lattice
-import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # The index of dual lattices
@@ -33,8 +33,6 @@ relation between the valuations of a hermitian lattice and its integral overlatt
 
 ## Main statements
 
-* `LinearMap.dualSubmodule_span_eq_span_dualBasis`: the dual of the span of a basis is the span
-  of a dual basis.
 * `LinearMap.lengthIndex_dualSubmodule`: `idx(M^∨, N^∨) = idx(N, M)` for full lattices over a
   discrete valuation ring.
 -/
@@ -45,56 +43,10 @@ open Module Submodule
 
 namespace LinearMap
 
-variable {R K V : Type*} [CommRing R] [Field K] [Algebra R K]
-  [AddCommGroup V] [Module K V] [Module R V] [IsScalarTower R K V] {σ : K →+* K}
+variable {R K V : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K]
+  [Algebra R K] [IsFractionRing R K] [AddCommGroup V] [Module K V] [Module R V]
+  [IsScalarTower R K V] {σ : K →+* K}
   {B : V →ₛₗ[σ] V →ₗ[K] K} {hσ : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K)}
-
-/-- **The dual of the span of a basis.** For an involution `σ`, a form `B` separating in its first
-variable, a finite basis `b` of `V` and a dual basis `e` for `B`, `B (e i) (b j) = δᵢⱼ`, the dual
-of the `R`-span of `b` is the `R`-span of `e`. -/
-theorem dualSubmodule_span_eq_span_dualBasis (hσ₂ : ∀ a, σ (σ a) = a) (hB : B.SeparatingLeft)
-    {ι : Type*} [Finite ι] [DecidableEq ι] (b : Basis ι K V) {e : ι → V}
-    (he : ∀ i j, B (e i) (b j) = if i = j then 1 else 0) :
-    B.dualSubmodule hσ (span R (Set.range b)) = span R (Set.range e) := by
-  refine le_antisymm (dualSubmodule_span_le_span_dualBasis hσ₂ hB b he) (span_le.2 ?_)
-  rintro _ ⟨i, rfl⟩
-  -- `B (e i)` takes the values `0` and `1` on the vectors `b j`, so it is `R`-valued on their span.
-  have hle : span R (Set.range b) ≤ (1 : Submodule R K).comap ((B (e i)).restrictScalars R) :=
-    span_le.2 <| Set.range_subset_iff.2 fun j ↦ by
-      simp only [SetLike.mem_coe, mem_comap, restrictScalars_apply, he]
-      split_ifs
-      · exact mem_one.2 ⟨1, map_one _⟩
-      · exact zero_mem _
-  exact mem_dualSubmodule.2 fun y hy ↦ hle hy
-
-/-- A dual basis for a basis `b`, `B (e i) (b j) = δᵢⱼ`, is linearly independent over `K`. -/
-private theorem linearIndependent_of_apply_eq_ite {ι : Type*} [Finite ι] [DecidableEq ι]
-    (b : Basis ι K V) {e : ι → V} (he : ∀ i j, B (e i) (b j) = if i = j then 1 else 0) :
-    LinearIndependent K e := by
-  have := Fintype.ofFinite ι
-  refine Fintype.linearIndependent_iff.2 fun g hg j ↦ (map_eq_zero_iff σ σ.injective).1 ?_
-  have h := congrArg (fun x ↦ B x (b j)) hg
-  simpa [map_sum, map_smulₛₗ, he] using h
-
-variable [IsFractionRing R K]
-
-/-- An endomorphism `σ` of `K` with `σ ∘ σ = id` mapping `R` into itself sends a uniformizer `t`
-of `R` to a uniformizer, since it restricts to an automorphism of `R`. -/
-private theorem exists_irreducible_algebraMap_eq
-    (hσ : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K)) (hσ₂ : ∀ a, σ (σ a) = a) {t : R}
-    (ht : Irreducible t) : ∃ t' : R, Irreducible t' ∧ algebraMap R K t' = σ (algebraMap R K t) := by
-  choose f hf using fun r : R ↦ mem_one.1 (hσ r)
-  have hinj := IsFractionRing.injective R K
-  have hff (r : R) : f (f r) = r := hinj (by rw [hf, hf, hσ₂])
-  let φ : R ≃* R :=
-    { toFun := f
-      invFun := f
-      left_inv := hff
-      right_inv := hff
-      map_mul' := fun r s ↦ hinj (by rw [map_mul, hf, hf, hf, map_mul, map_mul]) }
-  exact ⟨f t, ht.map φ, hf t⟩
-
-variable [IsDomain R] [IsDiscreteValuationRing R]
 
 /-- **Duality reverses the index.** Let `R` be a discrete valuation ring with fraction field `K`,
 `σ` a ring endomorphism of `K` with `σ(R) ⊆ R` and `B` an `ε`-hermitian form, separating in its
@@ -113,7 +65,7 @@ theorem lengthIndex_dualSubmodule {ε : ℤˣ} (hB : ∀ v w, B w v = ε • σ 
   classical
   -- Adapted bases: `N` has basis `bᵢ` and `M` has basis `t ^ aᵢ • bᵢ`.
   obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
-  obtain ⟨t', ht', hσt⟩ := exists_irreducible_algebraMap_eq hσ hσ₂ ht
+  obtain ⟨t', ht', hσt⟩ := ht.exists_algebraMap_eq_of_involutive (fun r ↦ mem_one.1 (hσ r)) hσ₂
   obtain ⟨a, b, c, -, hD, hbc⟩ := N.exists_basis_latticeElementaryDivisors M ht (K := K)
   set bK := b.extendOfIsFullLattice K
   set cK := c.extendOfIsFullLattice K
@@ -139,7 +91,7 @@ theorem lengthIndex_dualSubmodule {ε : ℤˣ} (hB : ∀ v w, B w v = ε • σ 
     rw [← c.span_range_extendOfIsFullLattice (K := K)]
     exact (dualSubmodule_span_eq_span_dualBasis hσ₂ hnd cK hf).symm
   have hdiv := latticeElementaryDivisors_eq_of_linearIndependent
-    (linearIndependent_of_apply_eq_ite bK he') hN ht' (fun i ↦ -a i) hM
+    (linearIndependent_of_apply_eq_ite he') hN ht' (fun i ↦ -a i) hM
   rw [← neg_lengthIndex, lengthIndex_eq_sum_latticeElementaryDivisors K, hdiv,
     lengthIndex_eq_sum_latticeElementaryDivisors K, hD, Multiset.sum_map_neg, neg_neg]
 

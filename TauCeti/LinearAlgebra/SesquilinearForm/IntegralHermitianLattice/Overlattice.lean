@@ -50,9 +50,10 @@ integral overlattices of `L` are the lattices `R (ϖ ^ j)⁻¹ e` with `2 j ≤ 
   dimension at most one with finite residue field and fraction field `K`, for instance a discrete
   valuation ring, a lattice for a nondegenerate form has finitely many integral overlattices.
 * `TauCeti.IntegralHermitianLattice.valuation_eq_add_of_mem_overlattices`: over a discrete
-  valuation ring with fraction field `K`, `val(L) = val(L') + 2 length(L' / L)` for an integral
-  overlattice `L'` of `L`; so if `val(L)` is odd, no integral overlattice of `L` is self-dual
-  (`TauCeti.IntegralHermitianLattice.not_isSelfDual_of_mem_overlattices`).
+  valuation ring with fraction field `K` and for a nondegenerate form,
+  `val(L) = val(L') + 2 length(L' / L)` for an integral overlattice `L'` of `L`; so if `val(L)` is
+  odd, no integral overlattice of `L` is self-dual
+  (`TauCeti.IntegralHermitianLattice.not_isSelfDual_of_odd_of_mem_overlattices`).
 * `TauCeti.IntegralHermitianLattice.mem_overlattices_iff_of_carrier_eq_span_singleton`: the
   integral overlattices of a lattice of rank one.
 
@@ -184,16 +185,17 @@ theorem valuation_eq_add_of_mem_overlattices (hH : H.SeparatingLeft) (h : L' ∈
     exact LinearMap.lengthIndex_dualSubmodule (ε := 1) (fun v w ↦ by rw [one_smul, L.isSymm.eq]) hH
       L.carrier L'.carrier
   have hsum := Submodule.lengthIndex_add_lengthIndex K L.dual L'.dual L.carrier
-  rw [← Submodule.lengthIndex_add_lengthIndex K L'.dual L'.carrier L.carrier, hdual,
-    ← valuation_eq_lengthIndex, ← valuation_eq_lengthIndex,
-    Submodule.lengthIndex_of_le hle] at hsum
+  have hsum' := Submodule.lengthIndex_add_lengthIndex K L'.dual L'.carrier L.carrier
+  have hL := L.valuation_eq_lengthIndex
+  have hL' := L'.valuation_eq_lengthIndex
+  have hlen := Submodule.lengthIndex_of_le hle
   omega
 
 /-- **No self-dual overlattice in odd valuation.** If `L` has odd valuation for a nondegenerate
 form, no integral overlattice of `L` is self-dual: a self-dual one would have valuation `0`, and
 `val(L) - val(L')` is even. -/
-theorem not_isSelfDual_of_mem_overlattices (hH : H.SeparatingLeft) (hL : Odd L.valuation)
-    (h : L' ∈ L.overlattices) : ¬L'.IsSelfDual := fun hL' ↦ by
+theorem not_isSelfDual_of_odd_of_mem_overlattices (hH : H.SeparatingLeft)
+    (hL : Odd L.valuation) (h : L' ∈ L.overlattices) : ¬L'.IsSelfDual := fun hL' ↦ by
   rw [valuation_eq_add_of_mem_overlattices hH h, (isSelfDual_iff_valuation_eq_zero hH).1 hL',
     zero_add] at hL
   exact Nat.not_odd_iff_even.2 (even_two_mul _) hL
