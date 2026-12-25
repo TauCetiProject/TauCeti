@@ -373,7 +373,7 @@ variable [Fintype α] (P : Finpartition (univ : Finset α))
 included, is `P` itself. -/
 theorem ofSetoid_sameCycle_formPerm [DecidableRel (SameCycle.setoid P.formPerm)] :
     ofSetoid (SameCycle.setoid P.formPerm) = P :=
-  P.ofSetoid_sameCycle_eq_iff.2 fun x _ => P.sameCycle_formPerm_iff (mem_univ x)
+  ofSetoid_eq_iff.2 fun x _ => P.sameCycle_formPerm_iff (mem_univ x)
 
 /-- The cycle lengths of the permutation of `P`, one for each fixed point included, are the
 sizes of the parts of `P`. -/

@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.GroupTheory.Perm.PrescribedCycles
+import TauCeti.Order.Partition.Finpartition
 import TauCeti.Order.Partition.SameCycle
 
 /-!
@@ -23,8 +24,8 @@ Mathlib's `Equiv.Perm.partition σ`, not the entries of `Equiv.Perm.cycleType σ
 fixed points.
 
 There are `∏ B ∈ P.parts, (#B - 1)!` permutations whose cycles are the blocks of a set partition
-`P` (`Finpartition.natCard_perm_sameCycle_iff`). So the permutation sum is a sum over set
-partitions, with the weight `(m - 1)! f(m)` on a block of size `m`. The exponential generating
+`P` (`Finpartition.natCard_perm_sameCycle_eq_prod_factorial`). So the permutation sum is a sum over
+set partitions, with the weight `(m - 1)! f(m)` on a block of size `m`. The exponential generating
 function of these weights is the series `cycleSeries f = ∑_{m ≥ 1} f(m) Xᵐ / m`, and the
 compositional formula gives
 
@@ -67,7 +68,8 @@ have a length in that set.
   `EnumerativeCombinatorics/ExponentialFormula/PermutationFormula.lean`, from which the partition
   form of the permutation sum and the compositional and exponential formulas are adapted, and
   `EnumerativeCombinatorics/Permutation/CycleIndicator.lean`, whose statement of the generating
-  function of the cycle indicators is followed.
+  function of the cycle indicators is followed, and `EnumerativeCombinatorics/Definitions.lean`,
+  which the definitions `permSum`, `cycleSeries` and `cycleIndicator` follow.
 -/
 
 public section
@@ -126,17 +128,20 @@ theorem permSum_eq_sum_finpartition :
   rw [permSum_def, ← sum_fiberwise univ fun σ : Perm α =>
     Finpartition.ofSetoid (SameCycle.setoid σ)]
   refine sum_congr rfl fun P _ => ?_
+  have hiff (σ : Perm α) : Finpartition.ofSetoid (SameCycle.setoid σ) = P ↔
+      ∀ x y, σ.SameCycle x y ↔ y ∈ P.part x := Finpartition.ofSetoid_eq_iff
   have hcard : #{σ : Perm α | Finpartition.ofSetoid (SameCycle.setoid σ) = P} =
       ∏ B ∈ P.parts, (#B - 1)! := by
-    rw [← P.natCard_perm_sameCycle_iff, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+    rw [← P.natCard_perm_sameCycle_eq_prod_factorial, ← Fintype.card_subtype,
+      ← Nat.card_eq_fintype_card]
     refine Nat.card_congr (Equiv.subtypeEquivRight fun σ => ?_)
-    simp only [P.ofSetoid_sameCycle_eq_iff, P.mem_part_iff_exists, and_comm]
+    simp only [hiff, P.mem_part_iff_exists, and_comm]
   have hterm (σ : Perm α) (hσ : σ ∈ ({σ | Finpartition.ofSetoid (SameCycle.setoid σ) = P} :
       Finset (Perm α))) :
       g (Multiset.card σ.partition.parts) * (σ.partition.parts.map f).prod =
         g #P.parts * ∏ B ∈ P.parts, f #B := by
     rw [← fullCycleType_def, P.fullCycleType_eq_map_card_parts
-      (P.ofSetoid_sameCycle_eq_iff.1 (mem_filter.1 hσ).2), Multiset.card_map, Multiset.map_map,
+      ((hiff σ).1 (mem_filter.1 hσ).2), Multiset.card_map, Multiset.map_map,
       card_val, prod_eq_multiset_prod, Function.comp_def]
   rw [sum_congr rfl hterm, sum_const, hcard, nsmul_eq_mul, prod_mul_distrib, Nat.cast_prod]
   ring
@@ -158,13 +163,19 @@ section CycleSeries
 variable [Semiring R] [Algebra ℚ R] (f : ℕ → R)
 
 /-- The series `∑_{m ≥ 1} f(m) Xᵐ / m`. Its constant coefficient is `0`, whatever `f 0` is, since
-`1 / 0 = 0` in `ℚ`. -/
+`0⁻¹ = 0` in `ℚ`. -/
 noncomputable def cycleSeries : R⟦X⟧ :=
-  PowerSeries.mk fun m => algebraMap ℚ R (1 / m) * f m
+  PowerSeries.mk fun m => (m : ℚ)⁻¹ • f m
+
+/-- The defining formula of the cycle series. It turns `(exp R).subst (cycleSeries f)` into the form
+in which the exponential of a series `∑ sₘ Xᵐ / m` is treated in
+`TauCeti.RingTheory.PowerSeries.Log.Basic`. -/
+theorem cycleSeries_def : cycleSeries f = PowerSeries.mk fun m => (m : ℚ)⁻¹ • f m :=
+  (rfl)
 
 /-- The coefficient of `Xᵐ` in `cycleSeries f` is `f(m) / m`, and `0` for `m = 0`. -/
 @[simp]
-theorem coeff_cycleSeries (m : ℕ) : coeff m (cycleSeries f) = algebraMap ℚ R (1 / m) * f m := by
+theorem coeff_cycleSeries (m : ℕ) : coeff m (cycleSeries f) = (m : ℚ)⁻¹ • f m := by
   rw [cycleSeries, coeff_mk]
 
 /-- The series `cycleSeries f` has constant coefficient `0`, so over a commutative ring it can be
@@ -178,8 +189,8 @@ sequence. -/
 theorem _root_.RingHom.map_cycleSeries {S : Type*} [Semiring S] [Algebra ℚ S] (φ : R →+* S)
     (f : ℕ → R) : map φ (cycleSeries f) = cycleSeries (φ ∘ f) := by
   ext m
-  rw [coeff_map, coeff_cycleSeries, coeff_cycleSeries, map_mul, RingHom.map_rat_algebraMap,
-    Function.comp_apply]
+  rw [coeff_map, coeff_cycleSeries, coeff_cycleSeries, Algebra.smul_def, Algebra.smul_def, map_mul,
+    RingHom.map_rat_algebraMap, Function.comp_apply]
 
 /-- The cycle series of `f` is the exponential generating function of the numbers
 `(m - 1)! f(m)`, `m ≥ 1`, of cyclic arrangements of `m` points weighted by `f(m)`. -/
@@ -188,12 +199,12 @@ theorem egf_factorial_mul_eq_cycleSeries :
   ext m
   rcases m with _ | m
   · simp
-  · have h : (1 / (m + 1)! : ℚ) * m ! = 1 / (m + 1 : ℕ) := by
+  · have h : (1 / (m + 1)! : ℚ) * m ! = ((m + 1 : ℕ) : ℚ)⁻¹ := by
       rw [Nat.factorial_succ]
       push_cast
       field_simp
     rw [coeff_egf, coeff_cycleSeries, ite_eq_right m.succ_ne_zero, Nat.add_sub_cancel, ← mul_assoc,
-      ← map_natCast (algebraMap ℚ R), ← map_mul, h]
+      ← map_natCast (algebraMap ℚ R), ← map_mul, h, Algebra.smul_def]
 
 end CycleSeries
 
@@ -217,7 +228,9 @@ theorem egf_permSum (f g : ℕ → R) :
 
 /-- **The exponential formula for permutations** (Stanley, *Enumerative Combinatorics*, vol. 2,
 Corollary 5.1.9). Weighting each permutation by the product of `t(m)` over its cycle lengths `m`,
-fixed points included, gives the exponential generating function `exp (∑_{m ≥ 1} t(m) Xᵐ / m)`. -/
+fixed points included, gives the exponential generating function `exp (∑_{m ≥ 1} t(m) Xᵐ / m)`.
+Grouping the permutations by cycle type gives the form
+`TauCeti.subst_exp_mk_inv_smul_eq_mk_sum_partition`, a sum over the partitions of `n`. -/
 theorem egf_sum_prod_cycleWeight (t : ℕ → R) :
     egf (fun n => ∑ σ : Perm (Fin n), (σ.partition.parts.map t).prod) =
       (exp R).subst (cycleSeries t) := by

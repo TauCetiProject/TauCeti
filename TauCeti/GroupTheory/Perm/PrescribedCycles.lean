@@ -31,10 +31,10 @@ permutations.
 ## Main results
 
 * `TauCeti.natCard_perm_forall_sameCycle`: the permutations with at most one cycle.
-* `TauCeti.natCard_perm_sameCycle_iff_apply_eq`: the permutations whose cycles are the nonempty
-  fibres of a map.
-* `Finpartition.natCard_perm_sameCycle_iff`: the permutations whose cycles are the parts of a
-  finite partition.
+* `TauCeti.natCard_perm_sameCycle_eq_prod_factorial_fiber`: the permutations whose cycles are
+  the nonempty fibres of a map.
+* `Finpartition.natCard_perm_sameCycle_eq_prod_factorial`: the permutations whose cycles are the
+  parts of a finite partition.
 
 ## References
 
@@ -73,7 +73,8 @@ theorem natCard_perm_forall_sameCycle (α : Type*) [Finite α] :
 /-- The permutations of a finite type `α` whose cycles, fixed points included, are the nonempty
 fibres of `f : α → ι` number `∏ i, (nᵢ - 1)!`, where `nᵢ` is the number of points of the fibre
 over `i`. An empty fibre contributes the factor `(0 - 1)! = 1`. -/
-theorem natCard_perm_sameCycle_iff_apply_eq {α ι : Type*} [Finite α] [Fintype ι] (f : α → ι) :
+theorem natCard_perm_sameCycle_eq_prod_factorial_fiber {α ι : Type*} [Finite α] [Fintype ι]
+    (f : α → ι) :
     Nat.card {σ : Perm α // ∀ x y, σ.SameCycle x y ↔ f x = f y} =
       ∏ i, (Nat.card {a // f a = i} - 1)! := by
   -- Such a permutation preserves the fibres of `f`, and has at most one cycle on each of them.
@@ -101,15 +102,15 @@ end TauCeti
 /-- **The permutations with prescribed cycles** (Stanley, *Enumerative Combinatorics*, vol. 2,
 p. 6). The permutations of a finite type whose cycles, fixed points included, are the parts of `P`
 number `∏ B ∈ P.parts, (#B - 1)!`. -/
-theorem Finpartition.natCard_perm_sameCycle_iff {α : Type*} [Fintype α] [DecidableEq α]
-    (P : Finpartition (univ : Finset α)) :
+theorem Finpartition.natCard_perm_sameCycle_eq_prod_factorial {α : Type*} [Fintype α]
+    [DecidableEq α] (P : Finpartition (univ : Finset α)) :
     Nat.card {σ : Perm α // ∀ x y, σ.SameCycle x y ↔ ∃ B ∈ P.parts, x ∈ B ∧ y ∈ B} =
       ∏ B ∈ P.parts, (#B - 1)! := by
   have h (x y : α) : (∃ B ∈ P.parts, x ∈ B ∧ y ∈ B) ↔
       P.partOf (mem_univ x) = P.partOf (mem_univ y) := by
     rw [← P.mem_part_iff_exists, P.partOf_eq_iff, coe_partOf]
   simp_rw [h]
-  rw [TauCeti.natCard_perm_sameCycle_iff_apply_eq, ← prod_coe_sort P.parts]
+  rw [TauCeti.natCard_perm_sameCycle_eq_prod_factorial_fiber, ← prod_coe_sort P.parts]
   refine prod_congr rfl fun B _ => ?_
   simp_rw [P.partOf_eq_iff]
   rw [Nat.card_eq_fintype_card, Fintype.card_coe]
