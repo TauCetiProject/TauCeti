@@ -267,17 +267,19 @@ of `P` at `x` (`TauCeti.PrincipalBundle.preferredSection`),
 The element `(s^* F_A)(a, b)` of the Lie algebra does not depend on the representation `F`, so this
 compares the curvatures of the bundles associated with different representations of `G`. -/
 theorem curvatureTensor_covariantDerivative_mk [FiniteDimensional ℝ EB] [T2Space B]
-    [CompleteSpace EG] [∀ y, Nonempty (P y)] [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F]
+    [CompleteSpace EG] [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F]
     [ContMDiffVectorBundle ∞ F (AssociatedBundle G P F) IB]
     {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
     (hA : PrincipalBundle.IsConnectionForm A) (x : B) (a b : TangentSpace IB x) (w : F) :
+    haveI := fun y ↦ nonempty_fiber_of_nonempty G P y
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
     (covariantDerivative (F := F) A).curvatureTensor x a b
         (mk G ((trivializationAt G P x).symm x 1) w) =
       mk G ((trivializationAt G P x).symm x 1) (fundamentalLinearMap IG G F
         (mpullback (F := EG) IB (IB.prod IG) (PrincipalBundle.preferredSection G P x)
           (gaugeCurvature β A).val x ![a, b]) w) := by
+  have := fun y ↦ nonempty_fiber_of_nonempty G P y
   have := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
   have : ContMDiffSMul IG 𝓘(ℝ, F) (minSmoothness ℝ 2) G F :=
     ContMDiffSMul.of_le (by rw [minSmoothness_of_isRCLikeNormedField])
