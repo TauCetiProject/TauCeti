@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.CategoryTheory.Dagger.Biproduct
+public import TauCeti.CategoryTheory.Semisimple.Basic
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.Analysis.CStarAlgebra.Category.Order
@@ -40,6 +41,8 @@ direct sums are not assumed to exist.
 * `TauCeti.CStarCategory.exists_isOrthogonalSum`: with unitary splittings, an object with
   finite-dimensional endomorphism algebra is a finite orthogonal sum of objects with scalar
   endomorphisms.
+* `TauCeti.CStarCategory.isSemisimpleObject`: hence, with unitary splittings, such an object is
+  semisimple.
 * `TauCeti.CStarCategory.exists_isOrthogonalSum_sumRec`: with unitary splittings, any finite family
   of isometries with orthogonal ranges into an object with finite-dimensional endomorphism algebra
   is part of such a decomposition.
@@ -160,6 +163,15 @@ theorem exists_isOrthogonalSum [FiniteDimensional ℂ (X ⟶ X)] :
   · exact (comp_comp_dagger_comp_of_isometry hw _ _).trans (hv.comp_dagger_self i)
   · exact (comp_comp_dagger_comp_of_isometry hw _ _).trans (hv.comp_dagger_of_ne hij)
   · rw [hv.sum_dagger_comp_comp, hwp, hwp']
+
+variable (X) in
+/-- In a C*-category with unitary splittings, every object with finite-dimensional endomorphism
+algebra is semisimple. -/
+theorem isSemisimpleObject [FiniteDimensional ℂ (X ⟶ X)] : IsSemisimpleObject X := by
+  obtain ⟨ι, _, s, v, hs, hv⟩ := exists_isOrthogonalSum X
+  have : HasBiproduct s := .mk ⟨_, hv.isBilimitBicone⟩
+  exact .of_iso_biproduct (fun i ↦ simple_of_bijective_algebraMap (hs i))
+    (biproduct.uniqueUpToIso s hv.isBilimitBicone)
 
 /-- **Extending isometries to an orthogonal decomposition.** In a C*-category with unitary
 splittings, let `X` have finite-dimensional endomorphism algebra. Any finite family of isometries
