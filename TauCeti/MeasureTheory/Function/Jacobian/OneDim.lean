@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Monotone
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -48,6 +49,11 @@ a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `
 `s = (c - a t) / b` exchanges `(0, c / a)` and `(0, c / b)` at the cost of the factor `b / a`
 (`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`). These are the radial steps of computing areas
 in polar coordinates.
+
+The substitution `u = c / t` exchanges `(a, b)` and `(c / b, c / a)` on an interval not
+containing `0`, with `du = -c dt / t²`
+(`intervalIntegral.integral_div_sq_smul_comp_const_div`). It needs no assumption on the
+integrand, so it applies to step functions such as summatory functions at `c / t`.
 
 The substitution `t = cos θ` on `[0, 1]` is also provided for functions into any real normed
 space by `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. It is adapted from
@@ -197,6 +203,27 @@ theorem integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (ht : t₁ ≤ t₂)
   rw [integral_of_le hab, integral_Ioc_eq_integral_Ioo, ← himage,
     integral_image_eq_integral_abs_deriv_smul_of_ne_zero (convex_Ioo t₁ t₂)
       (by rwa [isOpen_Ioo.interior_eq]) (by rwa [isOpen_Ioo.interior_eq]) g]
+
+/-- **The substitution `u = c / t`.** On an interval not containing `0`,
+`∫_a^b (c / t²) g(c / t) dt = ∫_{c/b}^{c/a} g(u) du`, for every real `c` and every `g`. Taking
+`a = 1` and `b = c > 0` gives `∫_1^c (c / t²) g(c / t) dt = ∫_1^c g(u) du`. -/
+theorem integral_div_sq_smul_comp_const_div (c : ℝ) (h : (0 : ℝ) ∉ uIcc a b) (g : ℝ → F) :
+    ∫ t in a..b, (c / t ^ 2) • g (c / t) = ∫ u in c / b..c / a, g u := by
+  have hne : ∀ t ∈ Ioo (min a b) (max a b), t ≠ 0 := fun t ht h₀ ↦
+    h (h₀ ▸ Ioo_subset_Icc_self ht)
+  have hcont : ContinuousOn (fun t ↦ c / t) (uIcc a b) :=
+    continuousOn_const.div continuousOn_id fun t ht h₀ ↦ h (h₀ ▸ ht)
+  have hderiv : ∀ t ∈ Ioo (min a b) (max a b), HasDerivAt (fun t ↦ c / t) (-(c / t ^ 2)) t :=
+    fun t ht ↦ by simpa [div_eq_mul_inv] using (hasDerivAt_inv (hne t ht)).const_mul c
+  have key : -∫ t in a..b, (c / t ^ 2) • g (c / t) = ∫ u in c / a..c / b, g u := by
+    rcases le_or_gt 0 c with hc | hc
+    · have h' := integral_deriv_smul_comp_of_deriv_nonpos (g := g) hcont hderiv
+        fun t _ ↦ neg_nonpos.mpr (div_nonneg hc (sq_nonneg t))
+      simpa only [Function.comp_apply, neg_smul, integral_neg] using h'
+    · have h' := integral_deriv_smul_comp_of_deriv_nonneg (g := g) hcont hderiv
+        fun t _ ↦ neg_nonneg.mpr (div_nonpos_of_nonpos_of_nonneg hc.le (sq_nonneg t))
+      simpa only [Function.comp_apply, neg_smul, integral_neg] using h'
+  rw [integral_symm (c / a), ← key, neg_neg]
 
 /-- The substitution `t = cos θ` on `[0, 1]`: `∫₀¹ g(t) dt = ∫₀^{π/2} sin θ g(cos θ) dθ`. -/
 theorem integral_zero_one_eq_integral_sin_smul_comp_cos (g : ℝ → F) :
