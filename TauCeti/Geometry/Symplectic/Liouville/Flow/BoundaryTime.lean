@@ -60,6 +60,8 @@ bounded by a Liouville graph over `∂W`: its boundary is the image of
 
 ## Main results
 
+* `TauCeti.IsLiouvilleDomain.liouvilleBoundaryTime_flowOf_of_mem_frontier`: the point reached from
+  a boundary point by flowing for the time `t` has boundary time `t`.
 * `TauCeti.IsLiouvilleCompletion.flowOf_neg_mem_iff`: off the skeleton, `ψ_{-t}(x) ∈ W` exactly
   when `τ(x) ≤ t`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleBoundaryTime_eq_iff`,
@@ -112,6 +114,20 @@ noncomputable def liouvilleBoundaryTime (x : M) : ℝ :=
 theorem liouvilleBoundaryTime_def (x : M) :
     liouvilleBoundaryTime Z W x = sInf {t : ℝ | flowOf Z (-t) x ∈ W} :=
   (rfl)
+
+/-- **The boundary time of a point reached from the boundary.** If the Liouville field `Z` of a
+Liouville domain `W` is complete, with flow `ψ`, then the boundary time of the point `ψ_t(y)`
+reached from a boundary point `y` is `t`. The manifold need not be a completion of `W`. -/
+theorem IsLiouvilleDomain.liouvilleBoundaryTime_flowOf_of_mem_frontier [IsManifold I (⊤ : ℕ∞) M]
+    [T2Space M] [BoundarylessManifold I M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
+    (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
+    (hc : IsCompleteVectorField Z) (hy : y ∈ frontier W) (t : ℝ) :
+    liouvilleBoundaryTime Z W (flowOf Z t y) = t := by
+  have : {s : ℝ | flowOf Z (-s) (flowOf Z t y) ∈ W} = Ici t := by
+    ext s
+    rw [mem_ofPred_eq, flowOf_flowOf ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc,
+      add_comm, h.flowOf_mem_iff_of_mem_frontier hZ hc hy, mem_Ici, add_neg_nonpos_iff]
+  rw [liouvilleBoundaryTime_def, this, csInf_Ici]
 
 namespace IsLiouvilleCompletion
 
@@ -203,12 +219,6 @@ theorem liouvilleBoundaryTime_of_mem_frontier (hy : y ∈ frontier W) :
   rw [h.liouvilleBoundaryTime_eq_iff hZ (h.notMem_liouvilleSkeleton_of_mem_frontier hZ hy),
     neg_zero, flowOf_zero Z]
   exact hy
-
-/-- The boundary time of the point `ψ_t(y)` reached from a boundary point `y` is `t`. -/
-theorem liouvilleBoundaryTime_flowOf_of_mem_frontier (hy : y ∈ frontier W) (t : ℝ) :
-    liouvilleBoundaryTime Z W (flowOf Z t y) = t := by
-  rw [h.liouvilleBoundaryTime_flowOf hZ (h.notMem_liouvilleSkeleton_of_mem_frontier hZ hy),
-    h.liouvilleBoundaryTime_of_mem_frontier hZ hy, zero_add]
 
 /-- **On the cylindrical end the boundary time is the logarithm of the radial coordinate.** -/
 theorem liouvilleBoundaryTime_eq_log_liouvilleRadialCoordinate (hx : x ∉ interior W) :
@@ -393,7 +403,8 @@ theorem symplectizationPartialDiffeomorph_symm_apply_fst {x : M}
     (y := x) (by rwa [symplectizationPartialDiffeomorph_target])
   simp only [coe_symplectizationPartialDiffeomorph] at hx'
   conv_rhs => rw [← hx']
-  rw [h.liouvilleBoundaryTime_flowOf_of_mem_frontier hZ (hιW ▸ mem_range_self _)]
+  rw [h.liouvilleBoundaryTime_flowOf_of_mem_frontier hZ (h.isCompleteVectorField hZ)
+    (hιW ▸ mem_range_self _)]
 
 /-- **The boundary coordinate of the symplectization.** The inverse of
 `symplectizationPartialDiffeomorph` sends a point `x` off the skeleton to `(τ(x), s)`, where `ι s`
