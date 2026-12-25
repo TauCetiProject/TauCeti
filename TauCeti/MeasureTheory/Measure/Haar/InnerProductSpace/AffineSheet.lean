@@ -13,13 +13,14 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 /-!
 # Horizontal Haar marginals and one-sheet rigidity for plane-invariant measures
 
-A measure invariant under translations along a finite-dimensional plane has Haar horizontal
-marginal on each normal strip where that marginal is finite on compact sets, in particular on
-each bounded strip if the measure is finite on balls. If the normal projection of a point lies
-in the interior of the strip, and arbitrarily small positive-radius balls about that point have
-mass at least the volume of a ball of the same radius in the plane, the marginal dominates the
-volume of the plane. Two separated strips would force global growth at least twice that of the
-plane. The ambient space may be infinite-dimensional.
+Let a measure be invariant under translations along a finite-dimensional plane. On each normal
+strip where its horizontal marginal is finite on compact sets, that marginal is a (possibly zero)
+multiple of the volume of the plane. This applies to each bounded strip if the measure is finite
+on balls. If the normal projection of a point lies in the interior of the strip, and arbitrarily
+small positive-radius balls about that point have mass at least the volume of a ball of the same
+radius in the plane, the marginal dominates the volume of the plane. Two separated strips would
+force global growth at least twice that of the plane. The ambient space may be
+infinite-dimensional.
 -/
 
 public noncomputable section
@@ -114,8 +115,8 @@ theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_of_f
       _ ≤ μ (p ⁻¹' ball (p x) ε ∩ q ⁻¹' D) := measure_mono hsub
       _ = (c : ℝ≥0∞) * volume (ball (p x) ε) := by
         rw [← Measure.restrict_apply (p.continuous.measurable measurableSet_ball),
-          ← Measure.map_apply p.continuous.measurable measurableSet_ball, hc, smul_apply]
-        rfl
+          ← Measure.map_apply p.continuous.measurable measurableSet_ball, hc,
+          Measure.coe_nnreal_smul_apply]
   have hc' : (1 : ℝ≥0∞) ≤ (c : ℝ≥0∞) := by
     have hvol : (1 : ℝ≥0∞) * volume (ball (p x) ε) ≤ (c : ℝ≥0∞) * volume (ball (p x) ε) := by
       simpa only [one_mul] using hv
@@ -123,8 +124,7 @@ theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_of_f
       measure_ball_lt_top.ne).mp hvol
   rw [hc]
   refine Measure.le_iff'.2 fun A ↦ ?_
-  rw [smul_apply]
-  change volume A ≤ (c : ℝ≥0∞) * volume A
+  rw [Measure.coe_nnreal_smul_apply]
   calc
     volume A = 1 * volume A := (one_mul _).symm
     _ ≤ (c : ℝ≥0∞) * volume A := by gcongr
