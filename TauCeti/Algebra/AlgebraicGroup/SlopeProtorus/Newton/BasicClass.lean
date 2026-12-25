@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Central
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TwistedConj
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
 
 /-!
 # Basic classes in Kottwitz's set
@@ -20,8 +20,8 @@ is central, that is, if it factors through the center of `G`. This does not depe
 basic class neither does `ν_b`.
 
 For `G` smooth and geometrically connected, `b` is basic exactly when the isocrystal attached to `b`
-and the adjoint representation has slope `0`. For `G = GL_n` it is basic exactly when the isocrystal
-of rank `n` attached to `b` has only one slope.
+and the adjoint representation has only the slope `0`. For `G = GL_n` it is basic exactly when the
+isocrystal of rank `n` attached to `b` has only one slope.
 
 ## Main definitions
 
@@ -42,8 +42,8 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
 * `isBasic_mk_of_slopeSpace_eq_top`, `isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top`:
   `b` is basic if it has only one slope on a faithful representation, and for `GL_n` this is an
   equivalence for the standard representation.
-* `isBasic_mk_iff_forall_eq_of_hasNewtonSlopes`: the class of an invertible matrix `b` is basic if
-  and only if all Newton slopes of `x ↦ b σ(x)` are equal.
+* `isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes`: the class of an invertible matrix `b` is
+  basic if and only if all Newton slopes of `x ↦ b σ(x)` are equal.
 
 ## References
 
@@ -76,6 +76,7 @@ def IsBasic (x : KottwitzSet E H) : Prop :=
       rw [newtonHom_mul_mul_mapValue_inv, isCentral_comp_pointConjugationBialgEquiv_iff]) x
 
 /-- The class of `b` is basic exactly when `ν_b` is central. -/
+@[simp]
 theorem isBasic_mk_iff {b : WithConv (H →ₐ[E] Breve E)} :
     IsBasic (.mk _ b : KottwitzSet E H) ↔
       IsCentral (E := E) (L := Breve E) (H := H) (newtonHom b) :=
@@ -94,14 +95,13 @@ theorem IsBasic.newtonHom_eq {b b' : WithConv (H →ₐ[E] Breve E)}
     (hb : IsBasic (.mk _ b : KottwitzSet E H))
     (h : (.mk _ b : KottwitzSet E H) = .mk _ b') : newtonHom b = newtonHom b' := by
   obtain ⟨g, rfl⟩ := MonoidHom.TwistedConjClasses.mk_eq_mk_iff.mp h.symm
-  rw [newtonHom_mul_mul_mapValue_inv, (isBasic_mk_iff.mp hb).comp_pointConjugationBialgEquiv]
+  rw [newtonHom_mul_mul_mapValue_inv,
+    (isBasic_mk_iff.mp hb).comp_pointConjugationBialgEquiv_eq_self]
 
 variable (E H) in
 /-- The class of the unit element is basic. -/
-@[simp]
 theorem isBasic_mk_one : IsBasic (.mk _ 1 : KottwitzSet E H) := by
-  rw [isBasic_mk_iff, newtonHom_one]
-  exact isCentral_unitBialgHom_comp_counitBialgHom E (Breve E) H
+  simp
 
 /-- **Every class is basic if `G` is commutative**, for instance if `G` is a torus. -/
 theorem isBasic_of_isCocomm [Coalgebra.IsCocomm E H] (x : KottwitzSet E H) : x.IsBasic := by
@@ -144,7 +144,8 @@ attribute [local instance] Derivation.adjointComodule
 
 /-- **The adjoint criterion for basic classes.** Let `G` be a smooth geometrically connected affine
 group of finite type over `E`. The class of `b` is basic if and only if the isocrystal attached to
-`b` and the adjoint representation `Lie G` has slope `0`. -/
+`b` and the adjoint representation `Lie G` has only the slope `0`, that is, its subspace of slope
+`0` is everything. -/
 theorem isBasic_mk_iff_slopeSpace_adjoint_eq_top
     (hG : geometricallyConnectedCommHopfAlgProperty E G.obj) (hπ : Irreducible π)
     {b : WithConv (G →ₐ[E] Breve E)} :
@@ -186,25 +187,22 @@ theorem isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top (hπ : Irreduci
 /-- **Basic classes of `GL_n` in terms of Newton slopes.** If the `σ`-semilinear map `x ↦ b σ(x)` of
 an invertible matrix `b` over `Breve E` has the Newton slopes `s`, then the class of `b` is basic if
 and only if all these slopes are equal. -/
-theorem isBasic_mk_iff_forall_eq_of_hasNewtonSlopes (hπ : Irreducible π) {ι : Type*} {s : ι → ℚ}
+theorem isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes (hπ : Irreducible π) {ι : Type*}
+    {s : ι → ℚ}
     (hs : (Matrix.mulVecSemilinear (frobenius E : Breve E →+* Breve E)
       (GeneralLinear.pointToGeneralLinear n b : Matrix (Fin n) (Fin n) (Breve E))).HasNewtonSlopes
         (algebraMap E (Breve E) π) s) :
     IsBasic (.mk _ b : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) ↔
       ∃ q, ∀ i, s i = q := by
-  -- The coercions of `frobenius E` to a ring homomorphism, directly and as an algebra homomorphism,
-  -- agree by definition.
-  have hs₁ : (Matrix.mulVecSemilinear ((frobenius E : Breve E →ₐ[E] Breve E) : Breve E →+* Breve E)
-      (GeneralLinear.pointToGeneralLinear n b : Matrix (Fin n) (Fin n) (Breve E))).HasNewtonSlopes
-        (algebraMap E (Breve E) π) s := hs
-  have hs₂ : (Comodule.semilinearEndOfPoint (Fin n → E) (frobenius E : Breve E →ₐ[E] Breve E)
+  rw [← AlgEquiv.toAlgHom_toRingHom] at hs
+  have hs₁ : (Comodule.semilinearEndOfPoint (Fin n → E) (frobenius E : Breve E →ₐ[E] Breve E)
       b).HasNewtonSlopes (algebraMap E (Breve E) π) s := by
-    refine hs₁.of_linearEquiv (TensorProduct.piScalarRight E (Breve E) (Breve E) (Fin n)).symm
+    refine hs.of_linearEquiv (TensorProduct.piScalarRight E (Breve E) (Breve E) (Fin n)).symm
       fun x ↦ ?_
     rw [LinearEquiv.symm_apply_eq, GeneralLinear.piScalarRight_semilinearEndOfPoint,
       LinearEquiv.apply_symm_apply]
   rw [isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top hπ]
-  exact exists_congr fun q ↦ hs₂.slopeSpace_eq_top_iff (frobenius_valuation_eq (E := E))
+  exact exists_congr fun q ↦ hs₁.slopeSpace_eq_top_iff (frobenius_valuation_eq (E := E))
     hπ.algebraMap_breve_ne_zero hπ.valuation_algebraMap_breve_lt_one.ne
 
 end GeneralLinear

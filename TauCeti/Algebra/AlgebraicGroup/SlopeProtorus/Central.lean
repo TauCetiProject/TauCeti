@@ -38,7 +38,7 @@ such a homomorphism `ν`, and it is central exactly when the point is *basic*.
 Centrality is meant scheme-theoretically (`TauCeti.HopfAlgebra.IsCentralPoint`): over every
 commutative `L`-algebra, `ν` maps the points of `D` to points that commute with all points of `G`.
 If `G` is smooth and geometrically connected, then `ν` is central exactly when it acts trivially on
-the adjoint representation, that is, when `L ⊗[E] Lie G` has weight `0`.
+the adjoint representation, that is, when `L ⊗[E] Lie G` has only the weight `0`.
 
 ## Main definitions
 
@@ -50,7 +50,7 @@ the adjoint representation, that is, when `L ⊗[E] Lie G` has weight `0`.
   if it factors through the center of `G`.
 * `TauCeti.SlopeProtorus.isCentral_iff_weightSpace_adjoint_eq_top`: the criterion in terms of the
   adjoint representation.
-* `TauCeti.SlopeProtorus.IsCentral.comp_pointConjugationBialgEquiv`,
+* `TauCeti.SlopeProtorus.IsCentral.comp_pointConjugationBialgEquiv_eq_self`,
   `TauCeti.SlopeProtorus.isCentral_comp_pointConjugationBialgEquiv_iff`: a central homomorphism is
   unchanged by conjugation, and conjugation preserves centrality.
 * `TauCeti.SlopeProtorus.IsCentral.comp_map`, `TauCeti.SlopeProtorus.IsCentral.of_comp_map`: the
@@ -96,23 +96,28 @@ theorem isCentral_iff_isCentralPoint : IsCentral ν ↔
 kills the functions on `G` that vanish on the center. -/
 theorem isCentral_iff_forall_mem_centerDefiningIdeal :
     IsCentral ν ↔ ∀ x ∈ CommHopfAlgCat.centerDefiningIdeal (.of E H), ν (1 ⊗ₜ x) = 0 :=
-  CommHopfAlgCat.isCentralPoint_iff_forall_mem_centerDefiningIdeal _
+  isCentral_iff_isCentralPoint.trans
+    (CommHopfAlgCat.isCentralPoint_iff_forall_mem_centerDefiningIdeal _)
 
 variable (E L H) in
 /-- The trivial homomorphism `D → G_L` is central. -/
 @[simp]
 theorem isCentral_unitBialgHom_comp_counitBialgHom :
     IsCentral ((Bialgebra.unitBialgHom L (CoordinateRing L)).comp
-      (Bialgebra.counitBialgHom L (L ⊗[E] H))) :=
-  HopfAlgebra.isCentralPoint_one
+      (Bialgebra.counitBialgHom L (L ⊗[E] H))) := by
+  have h : toConv ((Bialgebra.unitBialgHom L (CoordinateRing L)).comp
+      (Bialgebra.counitBialgHom L (L ⊗[E] H)) : L ⊗[E] H →ₐ[L] CoordinateRing L) = 1 :=
+    ofConv_injective (AlgHom.ext fun x ↦ by simp [AlgHom.convOne_def, Algebra.ofId_apply])
+  rw [isCentral_iff_isCentralPoint, h]
+  exact HopfAlgebra.isCentralPoint_one
 
 /-- If `G` is commutative, then every homomorphism `D → G_L` is central. -/
 theorem isCentral_of_isCocomm [Coalgebra.IsCocomm E H] (ν : L ⊗[E] H →ₐc[L] CoordinateRing L) :
     IsCentral ν :=
-  HopfAlgebra.isCentralPoint_of_isCocomm _
+  isCentral_iff_isCentralPoint.mpr (HopfAlgebra.isCentralPoint_of_isCocomm _)
 
 /-- **A central homomorphism is unchanged by conjugation** by a point `g` of `G_L`. -/
-theorem IsCentral.comp_pointConjugationBialgEquiv (hν : IsCentral ν)
+theorem IsCentral.comp_pointConjugationBialgEquiv_eq_self (hν : IsCentral ν)
     (g : WithConv (L ⊗[E] H →ₐ[L] L)) :
     ν.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom = ν := by
   refine BialgHom.coe_toAlgHom_injective (toConv_injective ?_)
@@ -120,7 +125,7 @@ theorem IsCentral.comp_pointConjugationBialgEquiv (hν : IsCentral ν)
     (toConv (ν : L ⊗[E] H →ₐ[L] CoordinateRing L))
   rw [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
     ← ((isCentral_iff_isCentralPoint.mp hν).commute _).eq, mul_inv_cancel_right] at hconj
-  exact hconj
+  rwa [BialgHom.comp_toAlgHom]
 
 /-- Conjugation by a point `g` of `G_L` preserves and reflects centrality. -/
 @[simp]
@@ -154,8 +159,9 @@ theorem isCentral_of_weightSpace_eq_top {E L H V : Type u} [Field E] [Field L] [
     (hV : Comodule.IsFaithful (k := E) (H := H) (V := V)) {q : ℚ}
     (hq : DiagonalizableGroup.weightSpace (L ⊗[E] V) ν.toCoalgHom (ofAdd q) = ⊤) :
     IsCentral ν :=
-  HopfAlgebra.isCentralPoint_of_endOfPoint_one_tmul_eq_tmul (hV.baseChange (K := L)) fun x ↦
-    (DiagonalizableGroup.mem_weightSpace_iff_endOfPoint _ _ _ x).mp (hq ▸ Submodule.mem_top)
+  isCentral_iff_isCentralPoint.mpr <|
+    HopfAlgebra.isCentralPoint_of_endOfPoint_one_tmul_eq_tmul (hV.baseChange (K := L)) fun x ↦
+      (DiagonalizableGroup.mem_weightSpace_iff_endOfPoint _ _ _ x).mp (hq ▸ Submodule.mem_top)
 
 section Smooth
 
@@ -166,7 +172,8 @@ attribute [local instance] Derivation.adjointComodule
 
 /-- **The adjoint criterion for centrality.** Let `G` be a smooth geometrically connected affine
 group of finite type over `E`. A homomorphism `ν : D → G_L` is central if and only if the scalar
-extension `L ⊗[E] Lie G` of the adjoint representation has weight `0` for `ν`. -/
+extension `L ⊗[E] Lie G` of the adjoint representation has only the weight `0` for `ν`, that is, its
+subspace of weight `0` is everything. -/
 theorem isCentral_iff_weightSpace_adjoint_eq_top
     (hG : geometricallyConnectedCommHopfAlgProperty E G.obj) :
     IsCentral ν ↔ DiagonalizableGroup.weightSpace
@@ -174,8 +181,9 @@ theorem isCentral_iff_weightSpace_adjoint_eq_top
   let G' := FiniteTypeCommHopfAlgCat.baseChange (K := L) G
   have : Algebra.Smooth L G' := FiniteTypeCommHopfAlgCat.smooth_baseChange_iff.mpr ‹_›
   have hG' : geometricallyConnectedCommHopfAlgProperty L G'.obj := hG.baseChange E L G.obj
-  refine ((BialgHom.isCentralPoint_iff_nontrivialAdjointWeights_eq_empty hG' ν).trans
-    (Derivation.nontrivialAdjointWeights_eq_empty_iff _)).trans ?_
+  refine (isCentral_iff_isCentralPoint.trans <|
+    (BialgHom.isCentralPoint_iff_nontrivialAdjointWeights_eq_empty hG' ν).trans
+      (Derivation.nontrivialAdjointWeights_eq_empty_iff _)).trans ?_
   rw [Derivation.adjointWeightSpace_eq_map_weightSpace (R := E) (S := L) (H := G), ofAdd_zero]
   exact Submodule.map_eq_top_iff
 
@@ -191,8 +199,9 @@ theorem IsCentral.of_comp_map (hG : geometricallyConnectedCommHopfAlgProperty E 
   let G' := FiniteTypeCommHopfAlgCat.baseChange (K := L) G
   have : Algebra.Smooth L G' := FiniteTypeCommHopfAlgCat.smooth_baseChange_iff.mpr ‹_›
   have hG' : geometricallyConnectedCommHopfAlgProperty L G'.obj := hG.baseChange E L G.obj
-  refine BialgHom.isCentralPoint_of_isCentral_kernelHopfIdeal hG'
-    (f := CommHopfAlgCat.baseChangeMap (K := L) f) ?_ hν
+  refine isCentral_iff_isCentralPoint.mpr <|
+    BialgHom.isCentralPoint_of_isCentral_kernelHopfIdeal hG'
+      (f := CommHopfAlgCat.baseChangeMap (K := L) f) ?_ (isCentral_iff_isCentralPoint.mp hν)
   rw [← CommHopfAlgCat.baseChangeHopfIdeal_kernelHopfIdeal]
   exact CommHopfAlgCat.isCentral_baseChangeHopfIdeal hf
 

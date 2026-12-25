@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear
-public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
-import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Twisted conjugacy on the points of `GL_n`
@@ -20,29 +17,17 @@ the invertible `n × n` matrices over `A` (`TauCeti.GeneralLinear.pointsMulEquiv
 `GL_n` are the classes of invertible matrices under `b ∼ g * b * σ(g)⁻¹`, where `σ` acts on the
 entries; and the groupoids of twisted conjugation agree too.
 
-Such a class describes a `σ`-semilinear map up to isomorphism: on the scalar extension of the
-standard representation, a point `b` followed by `σ` on the scalars is the map `x ↦ b σ(x)` of the
-matrix `b`.
-
 ## Main definitions
 
 * `TauCeti.GeneralLinear.twistedConjClassesEquiv n σ`: the bijection on classes.
 * `TauCeti.GeneralLinear.twistedConjGroupoidEquivalence n σ`: the equivalence of groupoids.
-
-## Main results
-
-* `TauCeti.GeneralLinear.piScalarRight_semilinearEndOfPoint`: the semilinear action of a point on
-  the standard representation in terms of its matrix.
 -/
 
 public section
 
-open CategoryTheory WithConv
-open scoped TensorProduct
+open CategoryTheory
 
 namespace TauCeti.GeneralLinear
-
-universe u
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (n : ℕ)
 
@@ -102,21 +87,5 @@ theorem twistedConjGroupoidEquivalence_inverse (σ : A →ₐ[R] A) :
         ((pointsMulEquiv n).symm_comp_eq_comp_symm_iff.2
           (MonoidHom.ext (pointsMulEquiv_mapValue n σ))) :=
   MonoidHom.TwistedConjGroupoid.congr_inverse _ _
-
-attribute [local instance] standardComodule in
-/-- **The semilinear action on the standard representation.** Under `A ⊗[R] Rⁿ ≃ Aⁿ`, the
-`σ`-semilinear endomorphism attached to a point `b` of `GL_n` and the standard representation is the
-map `x ↦ b σ(x)` of the matrix of `b`. -/
-theorem piScalarRight_semilinearEndOfPoint {R : Type u} [CommRing R] [Algebra R A] (σ : A →ₐ[R] A)
-    (b : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) (x : A ⊗[R] (Fin n → R)) :
-    TensorProduct.piScalarRight R A A (Fin n) (Comodule.semilinearEndOfPoint (Fin n → R) σ b x) =
-      Matrix.mulVecSemilinear (σ : A →+* A) (pointToGeneralLinear n b)
-        (TensorProduct.piScalarRight R A A (Fin n) x) := by
-  rw [Comodule.semilinearEndOfPoint_apply]
-  refine (LinearMap.congr_fun (piScalarRight_comp_endOfPoint R n b) _).trans ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.piScalarRight_rTensor A, Matrix.mulVecSemilinear_apply,
-    Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply,
-    AlgHom.coe_toLinearMap, RingHom.coe_coe]
 
 end TauCeti.GeneralLinear

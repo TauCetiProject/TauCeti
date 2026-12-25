@@ -453,8 +453,9 @@ theorem centralizerHopfIdeal_eq_bot_iff_isCentralPoint :
   -- Test both sides on the universal point of `G`.
   have hbot : centralizerHopfIdeal π = ⊥ ↔ (centralizerHopfIdeal π).toIdeal ≤
       RingHom.ker ((toConv (AlgHom.id R H)).ofConv : H →+* H) := by
-    rw [← HopfIdeal.toIdeal_le_toIdeal.trans le_bot_iff, HopfIdeal.bot_toIdeal]
-    exact iff_of_eq (congrArg _ (RingHom.ker_coe_equiv (RingEquiv.refl H)).symm)
+    rw [← HopfIdeal.toIdeal_le_toIdeal.trans le_bot_iff, HopfIdeal.bot_toIdeal,
+      ofConv_toConv, AlgHom.id_toRingHom,
+      (RingHom.injective_iff_ker_eq_bot _).mp Function.injective_id]
   rw [hbot, centralizerHopfIdeal_le_ker_iff_commute_of_injective π (toConv (AlgHom.id R H))
     (Algebra.TensorProduct.comm R H (MonoidAlgebra R X)).toAlgHom
     (Algebra.TensorProduct.comm R H (MonoidAlgebra R X)).injective,
