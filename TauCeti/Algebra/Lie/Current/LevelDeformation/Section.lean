@@ -30,11 +30,12 @@ and an element of `W` whose image is small, in that it lies in the left ideal `I
 currents of order at least `n`, already lies in the corresponding left ideal `J_n` of `U(ĝ)`. So
 the map from `W` to `A_ℏ` is continuous for the topology induced from `Û_a`, and extends to `Û_a`.
 
-**Its properties.** The section is unital and fixes all formal currents. It is not multiplicative;
-the failure to first order in `ℏ` is `TauCeti.CurrentAlgebra.levelProductDefect`. It depends on the
-ordered basis `b`. The estimate `TauCeti.CurrentAlgebra.levelSection_mem_closure` says that it maps
-the kernel of `Û_a → U(ĝ) / (J_n + ℏ U(ĝ))` into the closure of `J_n`, so that it is compatible with
-the projections to `U(ĝ) / (J_n + ℏʳ U(ĝ))` for all `n` and `r` at once.
+**Its properties.** The section is unital and fixes all formal currents. It is not multiplicative
+in general; the failure to first order in `ℏ` is `TauCeti.CurrentAlgebra.levelProductDefect`. It is
+defined through the ordered basis `b`. The estimate
+`TauCeti.CurrentAlgebra.levelSection_mem_closure` says that it maps the kernel of
+`Û_a → U(ĝ) / (J_n + ℏ U(ĝ))` into the closure of `J_n`, so that it is compatible with the
+projections to `U(ĝ) / (J_n + ℏʳ U(ĝ))` for all `n` and `r` at once.
 
 ## Main definitions
 

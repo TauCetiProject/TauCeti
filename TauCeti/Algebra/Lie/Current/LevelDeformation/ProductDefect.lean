@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.Expansion
+public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -13,8 +14,8 @@ import Mathlib.Tactic.NoncommRing
 
 Let `s : Û_a → A_ℏ` be the ordered PBW section of the specialization `π : A_ℏ → Û_a` at `ℏ = 0` of
 the deformation in the level of the completed enveloping algebra at the central value `a`, over a
-field (`TauCeti.CurrentAlgebra.levelSection`). The section is multiplicative modulo `ℏ` only. This
-file studies its **product defect**
+field (`TauCeti.CurrentAlgebra.levelSection`). The section is in general multiplicative only
+modulo `ℏ`. This file studies its **product defect**
 
 `δ(z, w) = (s(z w) - s(z) s(w)) / ℏ mod ℏ`,
 
@@ -39,7 +40,8 @@ antisymmetrization is the residue pairing `Res(u dv)`, the coefficient of `K` in
 * `TauCeti.CurrentAlgebra.exists_levelSection_mul_levelSection_eq`: the product `s(z) s(w)` modulo
   `ℏ²`.
 * `TauCeti.CurrentAlgebra.continuous_levelProductDefect`: joint continuity.
-* `TauCeti.CurrentAlgebra.levelProductDefect_cocycle`: the Hochschild cocycle identity.
+* `TauCeti.CurrentAlgebra.levelProductDefect_mem_hochschildBimoduleCocycles`: the product defect is
+  a Hochschild `2`-cocycle.
 * `TauCeti.CurrentAlgebra.levelProductDefect_envelopingι_sub`: the antisymmetrization on currents.
 * `TauCeti.CurrentAlgebra.completedCenterBracket_eq_levelProductDefect_sub`,
   `TauCeti.CurrentAlgebra.continuous_completedCenterBracket`: the bracket on the center through the
@@ -130,9 +132,15 @@ theorem continuous_levelProductDefect : Continuous fun p : Û × Û ↦ δ p.1 p
   simp only [levelProductDefect_apply]
   fun_prop
 
-/-- **The product defect is a Hochschild `2`-cocycle**, by associativity of `A_ℏ`. -/
-theorem levelProductDefect_cocycle (x y z : Û) :
-    x * δ y z - δ (x * y) z + δ x (y * z) - δ x y * z = 0 := by
+variable (Φ hΦ hΦs a b) in
+/-- **The product defect is a Hochschild `2`-cocycle** of `Û_a` with coefficients in `Û_a`, by
+associativity of `A_ℏ`. -/
+theorem levelProductDefect_mem_hochschildBimoduleCocycles :
+    (MultilinearMap.ofSubsingletonₗ K (RingHom.id K) Û Û (0 : Fin 1) ∘ₗ δ).uncurryLeft ∈
+      hochschildBimoduleCocycles K Û Û 2 := by
+  refine (mem_hochschildBimoduleCocycles_two_iff _).2 fun x y z ↦ ?_
+  suffices h : x * δ y z - δ (x * y) z + δ x (y * z) - δ x y * z = 0 by
+    simpa [LinearMap.uncurryLeft_apply, Fin.tail] using h
   obtain ⟨p, hp⟩ := exists_levelParameter_mul_eq_levelSection_mul_sub (b := b) y z
   obtain ⟨q, hq⟩ := exists_levelParameter_mul_eq_levelSection_mul_sub (b := b) (x * y) z
   obtain ⟨r, hr⟩ := exists_levelParameter_mul_eq_levelSection_mul_sub (b := b) x (y * z)
@@ -140,9 +148,10 @@ theorem levelProductDefect_cocycle (x y z : Û) :
   have hc : ℏ * s x = s x * ℏ :=
     (Subalgebra.mem_center_iff.1 (levelParameter_mem_center Φ hΦ hΦs a) _).symm
   have h : s x * p - q + r - t * s z = 0 := isLeftRegular_levelParameter Φ hΦ hΦs a <| by
-    dsimp only
-    rw [mul_zero, mul_sub, mul_add, mul_sub, ← mul_assoc, hc, mul_assoc, hp, hq, hr, ← mul_assoc ℏ,
-      ht, mul_assoc x y z]
+    have hp' : ℏ * (s x * p) = s x * (s (y * z) - s y * s z) := by
+      rw [← mul_assoc, hc, mul_assoc, hp]
+    have ht' : ℏ * (t * s z) = (s (x * y) - s x * s y) * s z := by rw [← mul_assoc, ht]
+    simp only [mul_sub ℏ, mul_add ℏ, mul_zero, hp', hq, hr, ht', mul_assoc x y z]
     noncomm_ring
   simpa [levelProductDefect_eq_levelSpecialization hp, levelProductDefect_eq_levelSpecialization hq,
     levelProductDefect_eq_levelSpecialization hr, levelProductDefect_eq_levelSpecialization ht]
@@ -158,13 +167,15 @@ theorem levelProductDefect_envelopingι_sub (u v : currentAlgebra K L) :
       algebraMap K Û (residuePairing K L Φ u v) := by
   have h1 : levelCoeff Φ hΦ hΦs a b 1 (1 : Aℏ) = 0 := by
     simpa using levelCoeff_succ_levelSection (b := b) 0 (1 : Û)
+  have hs (w : currentAlgebra K L) : levelCoeff Φ hΦ hΦs a b 1 (toLevelDeformation Φ hΦ hΦs a
+      (UniversalEnvelopingAlgebra.ι K (ofProd c (w, 0)))) = 0 := by
+    rw [← levelSection_envelopingι (b := b), levelCoeff_succ_levelSection]
   have hℏ : levelCoeff Φ hΦ hΦs a b 1 ℏ = 1 := by
     simpa using levelCoeff_succ_levelParameter_mul (b := b) 0 (1 : Aℏ)
   rw [levelProductDefect_apply, levelProductDefect_apply, neg_sub_neg, ← map_sub]
   simp only [levelSection_envelopingι]
-  rw [toLevelDeformation_ι_ofProd_mul_sub_mul, ← levelSection_envelopingι (b := b), map_add,
-    levelCoeff_succ_levelSection, zero_add, map_smul, map_add, hℏ, Algebra.algebraMap_eq_smul_one,
-    map_smul, h1, smul_zero, zero_add, Algebra.algebraMap_eq_smul_one]
+  rw [toLevelDeformation_ι_ofProd_mul_sub_mul]
+  simp only [map_add, map_smul, hs, h1, hℏ, Algebra.algebraMap_eq_smul_one, smul_zero, zero_add]
 
 /-- **The bracket on the center is the antisymmetrized product defect**:
 `{z, w} = δ(w, z) - δ(z, w)`. -/

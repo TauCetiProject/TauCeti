@@ -237,6 +237,7 @@ theorem levelExpansion_apply (x : Aℏ) (j : ℕ) :
   (rfl)
 
 /-- The inverse of the expansion sums the power series. -/
+@[simp]
 theorem levelExpansion_symm_apply (g : ℕ → Û) :
     (levelExpansion Φ hΦ hΦs a b).symm g = ∑' i, ℏ ^ i * s (g i) :=
   (rfl)

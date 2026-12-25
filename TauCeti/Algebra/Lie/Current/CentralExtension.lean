@@ -8,10 +8,6 @@ module
 public import TauCeti.Algebra.Lie.Current.ResidueCocycle
 public import TauCeti.Algebra.Lie.Extension.Basic
 
-public import TauCeti.LinearAlgebra.Finsupp.VectorSpace
-
-import Mathlib.Logic.Equiv.Prod
-
 /-!
 # Maps between residue central extensions
 
@@ -44,9 +40,10 @@ polynomial current of negative order, as a Lie subalgebra of the extension
 Over every commutative ring, `TauCeti.CurrentAlgebra.negativeModeEquiv` identifies these currents
 with `⨁ n : ℕ, L` through `TauCeti.CurrentAlgebra.negativeMode n` at signed mode `-n-1`;
 `TauCeti.CurrentAlgebra.negativeModeCoeff` gives their coordinates.
-A coefficient basis is transported through this equivalence to a basis indexed by label and mode
-(`TauCeti.CurrentAlgebra.negativeModeBasis`), with vector `(i,n)` the mode
-`t^(-n-1) b i`, providing creation-operator labels for ordered PBW bases.
+For a coefficient basis `b`, the monomial basis `TauCeti.CurrentAlgebra.truncBasis` of the
+polynomial currents of negative order gives a basis of the negative currents indexed by label and
+mode (`TauCeti.CurrentAlgebra.negativeModeBasis`), with vector `(i,n)` the mode `t^(-n-1) b i`,
+providing creation-operator labels for ordered PBW bases.
 Over a field the vacuum module is free of rank one over its enveloping algebra
 (`TauCeti.CurrentAlgebra.vacuumPBWEquiv`).
 
@@ -409,8 +406,8 @@ section NegativeBasis
 /-!
 ## A basis of negative currents indexed by label and mode
 
-The canonical direct-sum basis is transported through the coefficient equivalence.
-Its label-first indexing adapts Popov’s negative complement basis at
+The monomial basis `truncBasis` of the polynomial currents of order below `0` is embedded in the
+extension and reindexed. Its label-first indexing adapts Popov’s negative complement basis at
 faedf8eb9e3fe275d3ac09e645aac694e496e965,
 `VOA/Foundations/PBWTheorem/VacuumBasis.lean`. Fedor K. Popov is the formal source;
 Leonardo Rastelli is acknowledged for informal VOA background.
@@ -420,26 +417,38 @@ variable {ι : Type*}
 variable (Φ : LinearMap.BilinForm R L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
 variable (b : Module.Basis ι R L)
 
+/-- The index `(m, i)` of a mode of order `m < 0` corresponds to the label-first index `(i, n)`,
+where `m = -(n+1)`. -/
+private def negativeModeIndexEquiv : {x : ℤ × ι // x.1 < 0} ≃ ι ×ₗ ℕ where
+  toFun x := toLex (x.val.2, (-x.val.1 - 1).toNat)
+  invFun p := ⟨(-((ofLex p).2 : ℤ) - 1, (ofLex p).1), by dsimp only; omega⟩
+  left_inv := by
+    rintro ⟨⟨m, i⟩, hm⟩
+    simp only [ofLex_toLex, Subtype.mk.injEq, Prod.mk.injEq, and_true]
+    dsimp only at hm
+    omega
+  right_inv p := ofLex.injective (Prod.ext (by simp) (by simp))
+
 /-- The negative-current basis with vector `(i, n)` equal to `negativeSingle` at mode
 `-(n+1)` applied to `b i`. The lexicographic index orders the coefficient label first,
 then the natural mode number, for ordered PBW monomials. -/
 def negativeModeBasis :
     Module.Basis (ι ×ₗ ℕ) R (negativeLieSubalgebra Φ hΦ hΦs) :=
-  ((DFinsupp.basis fun _ : ℕ ↦ b).reindex
-    (((Equiv.sigmaEquivProd ℕ ι).trans (Equiv.prodComm ℕ ι)).trans toLex)).map
-    (negativeModeEquiv Φ hΦ hΦs)
+  (((truncBasis b 0).reindex negativeModeIndexEquiv).map
+    (Submodule.equivMapOfInjective ((ofProdLinearEquiv _).toLinearMap ∘ₗ LinearMap.inl R _ _)
+      ((ofProdLinearEquiv _).injective.comp LinearMap.inl_injective) _)).map
+    (LinearEquiv.ofEq _ _ negativeLieSubalgebra_toSubmodule.symm)
 
 /-- The basis vector at label `i` and mode number `n` is the negative mode `-(n+1)` of `b i`. -/
 @[simp]
 theorem negativeModeBasis_apply (p : ι ×ₗ ℕ) :
     negativeModeBasis Φ hΦ hΦs b p =
       negativeSingle Φ hΦ hΦs (m := -((ofLex p).2 : ℤ) - 1) (by omega) (b (ofLex p).1) := by
-  classical
-  rw [negativeModeBasis, Module.Basis.map_apply, Module.Basis.reindex_apply]
-  simp only [Equiv.symm_trans_apply, toLex_symm_eq, Equiv.prodComm_symm,
-    Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
-    Equiv.sigmaEquivProd_symm_apply, DFinsupp.basis_apply]
-  rw [DirectSum.single_eq_lof (R := R), negativeModeEquiv_lof, negativeMode_apply]
+  refine Subtype.ext ?_
+  rw [coe_negativeSingle_apply, negativeModeBasis, Module.Basis.map_apply,
+    LinearEquiv.coe_ofEq_apply, Module.Basis.map_apply, Submodule.coe_equivMapOfInjective_apply,
+    Module.Basis.reindex_apply, coe_truncBasis]
+  simp [negativeModeIndexEquiv, coe_ofProdLinearEquiv]
 
 end NegativeBasis
 
