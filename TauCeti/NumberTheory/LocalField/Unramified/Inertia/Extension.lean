@@ -144,13 +144,6 @@ private theorem forall_absoluteGaloisGroupExtend_apply_iff (τ : Field.absoluteG
       ∀ z : AlgebraicClosure L, z ^ M = z →
         DFunLike.coe (F := Gal(AlgebraicClosure L/L)) τ z = z ^ N := by
   set e := separableClosureRingEquiv K L ι
-  -- On `Lˢ`, the image of `τ` acts through `e` as `τ` does.
-  have key (z : SeparableClosure L) :
-      DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (absoluteGaloisGroupExtend K L ι τ)
-          (e z : AlgebraicClosure K) =
-        (e (absoluteGaloisGroupRestrictEquiv L τ z) : AlgebraicClosure K) :=
-    (coe_absoluteGaloisGroupRestrictEquiv_apply K _ (e z)).symm.trans
-      (congrArg Subtype.val (absoluteGaloisGroupExtend_apply_separableClosureRingEquiv K L ι τ z))
   have hfix (z : SeparableClosure L) : (e z : AlgebraicClosure K) ^ M = e z ↔ z ^ M = z := by
     rw [← SubmonoidClass.coe_pow, ← map_pow, Subtype.coe_inj, e.injective.eq_iff]
   have hact (z : SeparableClosure L) :
@@ -158,7 +151,8 @@ private theorem forall_absoluteGaloisGroupExtend_apply_iff (τ : Field.absoluteG
           (e z : AlgebraicClosure K) = (e z : AlgebraicClosure K) ^ N ↔
         DFunLike.coe (F := Gal(AlgebraicClosure L/L)) τ (z : AlgebraicClosure L) =
           (z : AlgebraicClosure L) ^ N := by
-    rw [key, ← SubmonoidClass.coe_pow, ← map_pow, Subtype.coe_inj, e.injective.eq_iff,
+    rw [absoluteGaloisGroupExtend_apply_coe_separableClosureRingEquiv,
+      ← SubmonoidClass.coe_pow, ← map_pow, Subtype.coe_inj, e.injective.eq_iff,
       ← Subtype.coe_inj, coe_absoluteGaloisGroupRestrictEquiv_apply L τ z, SubmonoidClass.coe_pow]
   refine ⟨fun h z hz ↦ ?_, fun h x hx ↦ ?_⟩
   · set zs : SeparableClosure L := ⟨z, hL z hz⟩
