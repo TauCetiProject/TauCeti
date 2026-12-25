@@ -7,11 +7,17 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.Localization
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
-# Local freeness near a point of an affine open
+# Local freeness at a point and on an affine open
 
 Let `M` be a quasi-coherent sheaf on a scheme `X` and `V` an affine open of `X` whose sections
 `Γ(M, V)` are finitely presented over `Γ(X, V)`. The sheaf `M` is finite locally free on some
@@ -19,6 +25,21 @@ neighbourhood of a point `x` of `V` exactly when the module `Γ(M, V)` is free a
 `Γ(X, V)` corresponding to `x`, that is, when this prime lies in Mathlib's `Module.freeLocus`.
 On a basic open `X.basicOpen a` of `V`, the sheaf `M` is finite locally free exactly when all the
 primes of `Γ(X, V)` avoiding `a` lie in the free locus.
+
+For a module `M` of finite presentation the same criterion can be read on stalks: `M` is finite
+locally free if and only if every stalk of `M` is free. Consequently, on a scheme whose local rings
+are principal ideal domains, submodules of finite locally free sheaves are finite locally free as
+soon as they are of finite presentation.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_restrict_basicOpen_iff` and
+  `AlgebraicGeometry.Scheme.Modules.exists_isFiniteLocallyFree_restrict_iff_mem_freeLocus`: local
+  freeness on basic opens and near a point, in terms of the free locus.
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_free_stalk`: a module of finite
+  presentation is finite locally free if and only if its stalks are free.
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_mono`: submodules of finite locally free
+  sheaves when the local rings are principal ideal domains.
 -/
 
 public section
@@ -29,6 +50,8 @@ open TauCeti.AlgebraicGeometry
 universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
+
+section Affine
 
 variable {X : Scheme.{u}} (M : X.Modules) [M.IsQuasicoherent] {V : X.Opens} (hV : IsAffineOpen V)
   [Module.FinitePresentation Γ(X, V) Γ(M, V)]
@@ -98,5 +121,41 @@ theorem exists_isFiniteLocallyFree_restrict_iff_mem_freeLocus (p : PrimeSpectrum
         Module.isOpen_freeLocus
     exact ⟨X.basicOpen a, (hmem a).mpr hpa,
       (M.isFiniteLocallyFree_restrict_basicOpen_iff hV a).mpr ha⟩
+
+end Affine
+
+variable {X : Scheme.{u}}
+
+/-- **Local freeness on stalks.** A module of finite presentation on a scheme is finite locally free
+if and only if all its stalks are free. -/
+theorem isFiniteLocallyFree_iff_forall_free_stalk (M : X.Modules) [M.IsFinitePresentation] :
+    isFiniteLocallyFree X M ↔ ∀ x : X, Module.Free (X.presheaf.stalk x) (M.presheaf.stalk x) := by
+  refine ⟨fun h x ↦ FiniteLocallyFreeSheaf.free_stalk ⟨M, h⟩ x, fun h ↦ ?_⟩
+  refine M.isFiniteLocallyFree_iff_forall_isAffineOpen.2 fun U hU ↦ ?_
+  have : Module.FinitePresentation Γ(X, U) Γ(M, U) :=
+    finitePresentation_sections_of_isAffineOpen M U hU
+  refine ⟨inferInstance, Module.freeLocus_eq_univ_iff.1 (Set.eq_univ_iff_forall.2 fun p ↦ ?_)⟩
+  -- The prime `p` corresponds to a point `x` of `U`, and `M_x` is the localization of `Γ(M, U)`.
+  let x : U := ⟨hU.fromSpec p, hU.fromSpec_mem p⟩
+  rw [← show hU.primeIdealOf x = p from hU.primeIdealOf_fromSpec p _]
+  let := X.presheaf.algebra_section_stalk x
+  let := M.moduleSectionStalk x
+  let := M.isScalarTower_sectionStalk x
+  have := hU.isLocalization_stalk x
+  have := M.isLocalizedModule_germₗ x hU
+  exact (Module.mem_freeLocus_of_isLocalization _ (X.presheaf.stalk x) _ (M.germₗ x)).2 (h x)
+
+/-- **Subsheaves of vector bundles over principal ideal local rings.** On a scheme whose local rings
+are principal ideal domains, for instance a regular curve, a submodule of finite presentation of a
+finite locally free sheaf is finite locally free. -/
+theorem isFiniteLocallyFree_of_mono
+    [∀ x : X, IsDomain (X.presheaf.stalk x)] [∀ x : X, IsPrincipalIdealRing (X.presheaf.stalk x)]
+    {M E : X.Modules} [M.IsFinitePresentation] (hE : isFiniteLocallyFree X E) (f : M ⟶ E) [Mono f] :
+    isFiniteLocallyFree X M := by
+  refine (isFiniteLocallyFree_iff_forall_free_stalk M).2 fun x ↦ ?_
+  have : Module.Free (X.presheaf.stalk x) (E.presheaf.stalk x) :=
+    FiniteLocallyFreeSheaf.free_stalk ⟨E, hE⟩ x
+  exact Module.Free.of_equiv
+    (LinearEquiv.ofInjective (Hom.stalkₗ f x) (Hom.stalkₗ_injective_of_mono f x)).symm
 
 end AlgebraicGeometry.Scheme.Modules
