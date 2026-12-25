@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.Frobenius.Thickening
 import TauCeti.AlgebraicGeometry.GroupScheme.Surjective.AlgClosed
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Pullback.Over
 
@@ -110,17 +109,6 @@ private theorem exists_comp_pullback_map_qPowerFrobeniusOver_comp_eq
     rw [reassoc_of% htj, ← comp_qPowerFrobeniusOver_assoc, adj.homEquiv_naturality_right,
       Equiv.apply_symm_apply]
 
-/-- A morphism of schemes locally of finite presentation over `S` is étale if it is formally
-étale. -/
-private theorem etale_left_of_formallyEtale {S : Scheme.{u}} {X Y : Over S} (f : X ⟶ Y)
-    [LocallyOfFinitePresentation X.hom] [LocallyOfFinitePresentation Y.hom]
-    [AlgebraicGeometry.FormallyEtale f.left] : Etale f.left := by
-  have : LocallyOfFinitePresentation (f.left ≫ Y.hom) := by
-    rw [Over.w f]
-    infer_instance
-  have := locallyOfFinitePresentation_of_comp f.left Y.hom
-  exact TauCeti.AlgebraicGeometry.etale_of_formallyEtale f.left
-
 variable (G : Grp (Over (Spec (CommRingCat.of k))))
 
 /-- For every morphism `s : S ⟶ Spec k`, every point `c` of the base change `G_S` and every
@@ -186,7 +174,7 @@ theorem etale_inv_mul_mul_pullback_map_qPowerFrobeniusOver_comp
     Etale ((𝟙 ((Over.pullback s).obj G.X))⁻¹ * (toUnit _ ≫ c) *
       (Over.pullback s).map (qPowerFrobeniusOver k a ha G.X ≫ φ)).left := by
   have := formallyEtale_inv_mul_mul_pullback_map_qPowerFrobeniusOver_comp k a ha G φ s c
-  exact etale_left_of_formallyEtale _
+  exact TauCeti.AlgebraicGeometry.etale_left_of_formallyEtale _
 
 /-- The map `g ↦ g⁻¹ · φ (F g)` of a group scheme `G` over a finite field is formally étale, for
 every endomorphism `φ` of the `k`-scheme `G` and without any finiteness assumption. The Lang map is
@@ -210,7 +198,7 @@ field is étale, for every endomorphism `φ` of the `k`-scheme `G`. -/
 theorem etale_inv_mul_qPowerFrobeniusOver_comp [LocallyOfFinitePresentation G.X.hom]
     (φ : G.X ⟶ G.X) : Etale ((𝟙 G.X)⁻¹ * (qPowerFrobeniusOver k a ha G.X ≫ φ)).left := by
   have := formallyEtale_inv_mul_qPowerFrobeniusOver_comp k a ha G φ
-  exact etale_left_of_formallyEtale _
+  exact TauCeti.AlgebraicGeometry.etale_left_of_formallyEtale _
 
 /-- The base change of the Lang map to an algebraically closed field is surjective. -/
 private theorem surjective_pullback_map_inv_mul_qPowerFrobeniusOver_comp

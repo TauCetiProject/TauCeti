@@ -73,8 +73,6 @@ theorem surjective_of_universallyOpen {k : Type u} [Field k]
   have : ConnectedSpace ((Over.pullback s).mapGrp.obj H).X.left :=
     GeometricallyConnected.geometrically_connectedSpace (f := H.X.hom) s _ _
       (IsPullback.of_hasPullback H.X.hom s)
-  have : LocallyOfFiniteType ((Over.pullback s).mapGrp.obj H).X.hom :=
-    inferInstanceAs (LocallyOfFiniteType (pullback.snd H.X.hom s))
   have : Surjective fK := surjective_of_isOpen_range (K := K) φK.hom.hom hopen.isOpen_range
   -- Surjectivity descends along the faithfully flat base change `H_K ⟶ H`.
   exact MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact (P := @Surjective)

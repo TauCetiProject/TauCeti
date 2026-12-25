@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.FormallySmooth
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.UniversalHomeomorphism
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
 /-!
 # Étale and formally étale morphisms of schemes
@@ -27,6 +28,8 @@ by unique infinitesimal lifting along affine first-order thickenings.
   takes its lifts from there.
 * `TauCeti.AlgebraicGeometry.etale_iff_formallyEtale`: a morphism locally of finite presentation
   is étale if and only if it is formally étale.
+* `TauCeti.AlgebraicGeometry.etale_left_of_formallyEtale`: a formally étale morphism between
+  schemes locally of finite presentation over a base is étale.
 
 ## References
 
@@ -65,5 +68,16 @@ theorem etale_of_formallyEtale (f : X ⟶ S) [FormallyEtale f]
 theorem etale_iff_formallyEtale (f : X ⟶ S) [LocallyOfFinitePresentation f] :
     Etale f ↔ FormallyEtale f :=
   ⟨fun _ ↦ inferInstance, fun _ ↦ etale_of_formallyEtale f⟩
+
+/-- A morphism of schemes locally of finite presentation over `S` is étale if it is formally
+étale. -/
+theorem etale_left_of_formallyEtale {S : Scheme.{u}} {X Y : Over S} (f : X ⟶ Y)
+    [LocallyOfFinitePresentation X.hom] [LocallyOfFinitePresentation Y.hom]
+    [FormallyEtale f.left] : Etale f.left := by
+  have : LocallyOfFinitePresentation (f.left ≫ Y.hom) := by
+    rw [Over.w f]
+    infer_instance
+  have := locallyOfFinitePresentation_of_comp f.left Y.hom
+  exact etale_of_formallyEtale f.left
 
 end TauCeti.AlgebraicGeometry
