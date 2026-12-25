@@ -113,8 +113,7 @@ theorem pseudospectrum_toEuclideanCLM_subset_iUnion_ball_conditionNumber
       d i • W (PiLp.single 2 i 1) := by
     intro i
     have hD : diagonal d *ᵥ Pi.single i 1 = d i • Pi.single i (1 : 𝕜) := by
-      ext j
-      by_cases hij : j = i <;> simp [mulVec_diagonal, hij]
+      rw [diagonal_mulVec_single, ← smul_eq_mul, Pi.single_smul]
     have key : A *ᵥ (V *ᵥ Pi.single i 1) = d i • (V *ᵥ Pi.single i 1) := by
       rw [mulVec_mulVec, hAV, ← mulVec_mulVec, hD, mulVec_smul]
     apply WithLp.ofLp_injective
