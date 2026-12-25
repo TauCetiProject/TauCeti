@@ -126,8 +126,8 @@ theorem characterHeight_of_blockDefect_eq (he : blockDefect p e = (Nat.card G).f
     characterHeight p e χ = degreeValuation p χ := by
   rw [characterHeight_def, he, Nat.sub_self, Nat.sub_zero]
 
-/-- **Heights for `e = 1`**: the element `1` of `k[G]`, `G` finite, has full defect, so the height of
-`χ` is the exponent of `p` in `χ(1)`. -/
+/-- **Heights for `e = 1`**: the element `1` of `k[G]`, `G` finite, has full defect, so the height
+of `χ` is the exponent of `p` in `χ(1)`. -/
 @[simp]
 theorem characterHeight_one [Nontrivial k] [Finite G] (p : ℕ) (χ : G → K) :
     characterHeight p (1 : MonoidAlgebra k G) χ = degreeValuation p χ :=
@@ -314,7 +314,8 @@ which `p` is not a unit, an absolutely irreducible character has height zero exa
 linear. -/
 theorem IsBlockIdempotent.characterHeight_character_eq_zero_iff_of_isPGroup [Field K] [CharZero K]
     [hprime : Fact p.Prime] (hb : IsBlockIdempotent b) (hp : ¬IsUnit (p : k)) (hG : IsPGroup p G)
-    {V : Type*} [AddCommGroup V] [Module K V] {ρ : Representation K G V} (hρ : ρ.IsAbsolutelyIrreducible) :
+    {V : Type*} [AddCommGroup V] [Module K V] {ρ : Representation K G V}
+    (hρ : ρ.IsAbsolutelyIrreducible) :
     characterHeight p (b : MonoidAlgebra k G) ρ.character = 0 ↔ Module.finrank K V = 1 := by
   rw [hb.characterHeight_of_isPGroup hp hG, degreeValuation_character]
   obtain ⟨n, hn⟩ := IsPGroup.iff_card.1 hG
