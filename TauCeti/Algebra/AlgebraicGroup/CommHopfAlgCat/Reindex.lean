@@ -28,6 +28,8 @@ for different sets of legs. Fargues and Scholze use it for the fusion of excursi
 
 * `CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_reindex`: on points it sends `(g k)` to
   `(g (f i))`.
+* `CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_symm_reindex_apply`: the value of a reindexed
+  function at the tuple `(g k)` is the value of the function at `(g (f i))`.
 * `CommHopfAlgCat.iteratedTensorProductReindex_id`,
   `CommHopfAlgCat.iteratedTensorProductReindex_comp`: the functoriality in `f`.
 * `CommHopfAlgCat.surjective_iteratedTensorProductReindex`: if `f` is surjective, the morphism is
@@ -105,6 +107,27 @@ theorem iteratedTensorProductPointsMulEquiv_reindex (A : CommAlgCat.{v} R)
   refine (TauCeti.CommHopfAlgCat.pointsFunctor_map_comp_app_apply _ _ A p).symm.trans ?_
   rw [includeFactor_iteratedTensorProductReindex]
   exact (iteratedTensorProductPointsMulEquiv_apply R A H p (f i)).symm
+
+/-- **Reindexing at a tuple of points.** The value of the reindexed function at the tuple `g` is the
+value of the function at the tuple `(g (f i))`. -/
+@[simp]
+theorem iteratedTensorProductPointsMulEquiv_symm_reindex_apply (A : CommAlgCat.{v} R)
+    (H : κ → CommHopfAlgCat.{max u w} R) (f : ι → κ)
+    (g : ∀ k, HopfAlgebra.points (R := R) (H := H k) A)
+    (c : iteratedTensorProduct R fun i ↦ H (f i)) :
+    ((iteratedTensorProductPointsMulEquiv R A H).symm g).ofConv
+        ((iteratedTensorProductReindex R H f).hom c) =
+      ((iteratedTensorProductPointsMulEquiv R A fun i ↦ H (f i)).symm fun i ↦ g (f i)).ofConv
+        c := by
+  let p := (iteratedTensorProductPointsMulEquiv R A H).symm g
+  have h : ((TauCeti.CommHopfAlgCat.pointsFunctor (R := R)).map
+      (iteratedTensorProductReindex R H f).op).app A p =
+      (iteratedTensorProductPointsMulEquiv R A fun i ↦ H (f i)).symm fun i ↦ g (f i) :=
+    (MulEquiv.eq_symm_apply _).mpr <| funext fun i ↦
+      (iteratedTensorProductPointsMulEquiv_reindex R A H f p i).trans
+        (congrFun (MulEquiv.apply_symm_apply _ g) (f i))
+  exact (TauCeti.CommHopfAlgCat.pointsFunctor_map_app_apply_apply
+    (iteratedTensorProductReindex R H f).op A p c).symm.trans (congrArg (fun q ↦ q.ofConv c) h)
 
 /-- **Diagonals are closed.** If `f : ι → κ` is surjective, then the morphism of coordinate Hopf
 algebras is surjective. So `∏ k, G k ⟶ ∏ i, G (f i)` is a closed immersion. -/

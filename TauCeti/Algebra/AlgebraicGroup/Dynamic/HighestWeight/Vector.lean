@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.TensorPr
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight
 import Mathlib.RingTheory.Flat.Domain
 import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Corestrict
+import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Tensor
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
@@ -256,18 +256,10 @@ theorem IsHighestWeightVector.tmul_of_ne_zero {v : V} {w : W} (hv : π.IsHighest
   ne_zero := hvw
   mem_weightSpace := tmul_mem_weightSpace_tensor π hv.mem_weightSpace hw.mem_weightSpace
   lTensor_coact_eq_tmul_one := by
-    let I := (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal
-    let q := Bialgebra.Quotient.mkBialgHom (R := R) I
-    let _ := Comodule.Corestrict (M := V) q.toCoalgHom
-    let _ := Comodule.Corestrict (M := W) q.toCoalgHom
-    have hv' : Comodule.coact v = v ⊗ₜ[R] (1 : H ⧸ I) :=
-      corestrict_coact_eq_tmul_one_iff.mpr hv.lTensor_coact_eq_tmul_one
-    have hw' : Comodule.coact w = w ⊗ₜ[R] (1 : H ⧸ I) :=
-      corestrict_coact_eq_tmul_one_iff.mpr hw.lTensor_coact_eq_tmul_one
-    -- Restriction to `U(l)` commutes with the tensor product.
-    rw [← corestrict_coact_eq_tmul_one_iff, q.corestrict_tensor]
-    simp only [Comodule.tensor_coact, Comodule.tensorCoact_tmul, hv', hw',
-      Comodule.tensorCombine_tmul_tmul, one_mul]
+    have h := LinearMap.tmul_mem_semiInvariants
+      (LinearMap.mem_semiInvariants.mpr hv.lTensor_coact_eq_tmul_one)
+      (LinearMap.mem_semiInvariants.mpr hw.lTensor_coact_eq_tmul_one)
+    rwa [one_mul, LinearMap.mem_semiInvariants] at h
 
 variable [NoZeroDivisors R] [Module.IsTorsionFree R V] [Module.IsTorsionFree R W]
 
