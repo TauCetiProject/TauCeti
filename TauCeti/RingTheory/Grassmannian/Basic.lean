@@ -25,7 +25,7 @@ finite projective module of constant rank `k` is a point of `G(k, M; R)`, a poin
 Grassmannian of a finite module is finitely generated, comparable points are equal, a point of
 the Grassmannian of a finite flat module of constant rank `k + l` is a direct summand of constant
 rank `l`, extreme-dimension characterisations (`G(0, M; R)` has unique point `⊤`, `G(k, M; R)` is
-empty when `M` is finite flat of rank `< k` at some prime, and `G(n, M; R)` has unique point `⊥`
+empty when `M` is finite of rank `< k` at some prime, and `G(n, M; R)` has unique point `⊥`
 when `M` is finite projective of constant rank `n`), field-point dimensions (`finrank_quotient`,
 `finrank_toSubmodule`), and the behaviour of
 `Module.Grassmannian.baseChangeMkQ`, the map underlying base change of points, on pure tensors and
@@ -203,16 +203,23 @@ noncomputable instance uniqueZero : Unique G(0, M; R) where
     (fun p ↦ congrFun (Module.rankAtStalk_eq_zero_of_subsingleton (R := R) (M := Fin 0 → R)) p)
   uniq N := Grassmannian.ext ((toSubmodule_eq_top_zero N).trans (toSubmodule_eq_top_zero _).symm)
 
-/-- If `M` is finite flat over `R` and has rank strictly less than `k` at some prime of `R`, then
-`G(k, M; R)` is empty. -/
-theorem isEmpty_of_rankAtStalk_lt [Module.Finite R M] [Module.Flat R M]
+/-- If `M` is finite over `R` and has rank strictly less than `k` at some prime of `R`, then
+`G(k, M; R)` is empty. Here the rank of `M` at a prime is the `Module.finrank` of the localization,
+which need not be free. -/
+theorem isEmpty_of_rankAtStalk_lt [Module.Finite R M]
     (h : ∃ p, rankAtStalk (R := R) M p < k) : IsEmpty G(k, M; R) := by
   refine ⟨fun N ↦ ?_⟩
   obtain ⟨p, hp⟩ := h
-  have hle := LinearMap.finrank_le_finrank_of_surjective
-    (f := N.toSubmodule.mkQ.baseChange p.asIdeal.ResidueField)
-    (LinearMap.lTensor_surjective _ N.toSubmodule.mkQ_surjective)
-  rw [← Module.rankAtStalk_eq, ← Module.rankAtStalk_eq, N.rankAtStalk_eq] at hle
+  -- The projective quotient `M ⧸ N` embeds in `M` as a direct summand, also after localization.
+  obtain ⟨g, hg⟩ := Module.projective_lifting_property N.toSubmodule.mkQ LinearMap.id
+    N.toSubmodule.mkQ_surjective
+  have hinj : Function.Injective (g.baseChange (Localization.AtPrime p.asIdeal)) :=
+    .of_comp (f := N.toSubmodule.mkQ.baseChange _) <| by
+      rw [← LinearMap.coe_comp, ← LinearMap.baseChange_comp, hg, LinearMap.baseChange_id]
+      exact Function.injective_id
+  have hle := LinearMap.finrank_le_finrank_of_injective hinj
+  rw [← rankAtStalk_eq_finrank_tensorProduct, ← rankAtStalk_eq_finrank_tensorProduct,
+    N.rankAtStalk_eq] at hle
   omega
 
 /-- If `M` is finite flat over `R` of constant rank `n`, then every point of `G(n, M; R)` is the
@@ -283,10 +290,15 @@ theorem finrank_quotient (N : G(k, V; K)) : Module.finrank K (V ⧸ N.toSubmodul
   have h := congrFun (Module.rankAtStalk_eq_finrank_of_free (R := K) (M := V ⧸ N.toSubmodule)) ⊥
   simpa [N.rankAtStalk_eq] using h.symm
 
-/-- Over a field `K`, a point `N ∈ G(k, V; K)` of a finite-dimensional vector space `V` has
-dimension `finrank K V - k`. -/
-theorem finrank_toSubmodule [Module.Finite K V] (N : G(k, V; K)) :
+/-- Over a field `K`, a point `N ∈ G(k, V; K)` has dimension `finrank K V - k`. If `V` is
+infinite-dimensional, then so is `N`, and both sides are zero. -/
+theorem finrank_toSubmodule (N : G(k, V; K)) :
     Module.finrank K N.toSubmodule = Module.finrank K V - k := by
+  by_cases hV : Module.Finite K V
+  swap
+  · have hN : ¬ Module.Finite K N.toSubmodule := fun _ ↦
+      hV (Module.Finite.of_submodule_quotient N.toSubmodule)
+    rw [Module.finrank_of_not_finite hV, Module.finrank_of_not_finite hN, Nat.zero_sub]
   have hsum := N.toSubmodule.finrank_quotient_add_finrank
   rw [N.finrank_quotient] at hsum
   omega
