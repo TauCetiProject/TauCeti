@@ -356,15 +356,16 @@ private theorem exists_comp_eq_of_ker_pow_eq_bot (hρ : IsStrictLift π ρ) {τ 
       (by simp)
   have hmax : maximalIdeal O = Ideal.span {π} := Fact.out
   have hle' : ∀ a ∈ Ideal.span {algebraMap O R π}, τ a = 0 := fun a ha ↦ by simpa using hle ha
-  have hmk (r : R) : Ideal.Quotient.liftₐ _ τ hle' (Ideal.Quotient.mk _ r) = τ r := by
-    rw [← Ideal.Quotient.mkₐ_eq_mk O, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
+  have hmk (r : R) : Ideal.Quotient.liftₐ _ τ hle' (Ideal.Quotient.mk _ r) = τ r :=
+    (Ideal.Quotient.liftₐ_apply ..).trans (Ideal.Quotient.lift_mk ..)
   -- `τ` factors through `R ⧸ π`, and `ψ` lifts to a map `φ : A → R ⧸ π` since `A` is perfect.
   have := hρ.perfectRing
   obtain ⟨φ, hφ, -⟩ := Algebra.FormallyEtale.existsUnique_lift_of_perfectRing
     (B := R ⧸ Ideal.span {algebraMap O R π})
     (by simpa [hmax, Ideal.span_singleton_le_iff_mem] using hρ.algebraMap_eq_zero)
     (by simp [hmax, RingHom.mem_ker, ← Ideal.Quotient.mk_algebraMap])
-    (Ideal.Quotient.liftₐ _ τ hle') (.of_comp (g := Ideal.Quotient.mk _) (by simpa [hmk] using! hτ))
+    (Ideal.Quotient.liftₐ _ τ hle')
+    (by simpa [Function.Surjective] using Ideal.Quotient.lift_surjective_of_surjective _ hle' hτ)
     ⟨n, Ideal.ker_liftₐ_pow_eq_bot hle' (by simp [hn])⟩ ψ
   refine ⟨hρ.lift φ, AlgHom.ext fun s ↦ ?_⟩
   rw [AlgHom.comp_apply, ← hmk, hρ.mk_lift, ← AlgHom.comp_apply, hφ, AlgHom.comp_apply]
@@ -384,12 +385,14 @@ theorem existsUnique_comp_eq (hρ : IsStrictLift π ρ) {τ : R →ₐ[O] B} (h�
   have hJ (n : ℕ) : ∀ a ∈ J ^ (n + 1), τ a = 0 := fun a ha ↦ by
     simpa [J] using Ideal.pow_le_self n.succ_ne_zero ha
   let τ' (n : ℕ) : R ⧸ J ^ (n + 1) →ₐ[O] B := Ideal.Quotient.liftₐ _ τ (hJ n)
-  have hτ' (n : ℕ) (r : R) : τ' n (Ideal.Quotient.mk _ r) = τ r := by
-    rw [← Ideal.Quotient.mkₐ_eq_mk O, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
+  have hτ' (n : ℕ) (r : R) : τ' n (Ideal.Quotient.mk _ r) = τ r :=
+    (Ideal.Quotient.liftₐ_apply ..).trans (Ideal.Quotient.lift_mk ..)
   have hnil (n : ℕ) : RingHom.ker (τ' n : R ⧸ J ^ (n + 1) →+* B) ^ (n + 1) = ⊥ :=
     Ideal.ker_liftₐ_pow_eq_bot (hJ n) le_rfl
-  choose g hg using fun n ↦ hρ.exists_comp_eq_of_ker_pow_eq_bot
-    (τ := τ' n) (.of_comp (g := Ideal.Quotient.mk _) (by simpa [hτ'] using! hτ)) (hnil n) ψ
+  have hsurj (n : ℕ) : Function.Surjective (τ' n) := by
+    simpa [Function.Surjective, τ'] using
+      Ideal.Quotient.lift_surjective_of_surjective _ (hJ n) hτ
+  choose g hg using fun n ↦ hρ.exists_comp_eq_of_ker_pow_eq_bot (hsurj n) (hnil n) ψ
   have hcompat {m n : ℕ} (h : m ≤ n) : (Ideal.Quotient.factorₐ O
       (Ideal.pow_le_pow_right (I := J) (Nat.succ_le_succ h))).comp (g n) = g m := by
     have : IsHausdorff (RingHom.ker (τ' m : R ⧸ J ^ (m + 1) →+* B)) (R ⧸ J ^ (m + 1)) :=

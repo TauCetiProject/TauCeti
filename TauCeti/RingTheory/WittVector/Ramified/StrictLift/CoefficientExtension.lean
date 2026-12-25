@@ -291,39 +291,66 @@ theorem apply_algebraMap_liftAlgebra (hU : IsStrictLift π ρU) (hρ : IsStrictL
   rw [RingHom.algebraMap_toAlgebra]
   simp
 
-/-- The isomorphism `coefficientMapEquiv` exists: it is `coefficientEquiv` for the canonical algebra
-structures. -/
-private theorem exists_algEquiv_tmul (hU : IsStrictLift π ρU) (hρ : IsStrictLift π ρ)
-    (hρ' : IsStrictLift π' ρ') :
+omit [Module.Finite O O'] [Module.Projective O O'] [Algebra O A] [IsScalarTower O O' A] in
+/-- For a `k'`-algebra `A`, the map `U → k' → A` factors through the canonical map `U → O'`. -/
+private theorem isScalarTower_compHom (hU : IsStrictLift π ρU) :
     letI := hU.coefficientAlgebra π'
-    letI := hU.liftAlgebra hρ
-    ∃ e : O' ⊗[U] S ≃ₐ[O'] S', ∀ a s,
-      e (a ⊗ₜ s) = algebraMap O' S' a * hρ.map hρ' (AlgHom.id O A) s := by
+    letI := Algebra.compHom A (ρU : U →+* ResidueField O')
+    IsScalarTower U O' A := by
   let := hU.coefficientAlgebra π'
+  let := Algebra.compHom A (ρU : U →+* ResidueField O')
+  refine .of_algebraMap_eq fun u ↦ ?_
+  rw [IsScalarTower.algebraMap_apply O' (ResidueField O') A, ResidueField.algebraMap_eq,
+    hU.residue_algebraMap_coefficientAlgebra π', Algebra.compHom_algebraMap_apply, RingHom.coe_coe]
+
+omit [IsLocalRing O] [Module.Finite O O'] [Module.Projective O O'] [Finite (ResidueField O)]
+  [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)]
+  [Finite (ResidueField O')] in
+/-- For a `k'`-algebra `A`, the map `U → k' → A` is a map of `O`-algebras. -/
+private theorem isScalarTower_compHom_left :
+    letI := Algebra.compHom A (ρU : U →+* ResidueField O')
+    IsScalarTower O U A := by
+  let := Algebra.compHom A (ρU : U →+* ResidueField O')
+  refine .of_algebraMap_eq fun x ↦ ?_
+  rw [Algebra.compHom_algebraMap_apply, RingHom.coe_coe, ρU.commutes,
+    IsScalarTower.algebraMap_apply O O' (ResidueField O'), ← IsScalarTower.algebraMap_apply O',
+    ← IsScalarTower.algebraMap_apply]
+
+/-- The reduction `ρ : S → A`, as a map of algebras over the strict lift `U`, which acts on `A`
+through its reduction `U → k'`. -/
+private noncomputable def reductionAlgHom (hU : IsStrictLift π ρU) (hρ : IsStrictLift π ρ) :
+    letI := hU.liftAlgebra hρ
+    letI := Algebra.compHom A (ρU : U →+* ResidueField O')
+    S →ₐ[U] A :=
+  letI := hU.liftAlgebra hρ
+  letI := Algebra.compHom A (ρU : U →+* ResidueField O')
+  { (ρ : S →+* A) with
+    commutes' := fun u ↦ by
+      rw [Algebra.compHom_algebraMap_apply]
+      exact hU.apply_algebraMap_liftAlgebra hρ u }
+
+omit [Module.Finite O O'] [Module.Projective O O'] [Finite (ResidueField O')] in
+/-- The map `reductionAlgHom` has the same underlying function as `ρ`, by definition. -/
+private theorem reductionAlgHom_apply (hU : IsStrictLift π ρU) (hρ : IsStrictLift π ρ) (s : S) :
+    letI := hU.liftAlgebra hρ
+    letI := Algebra.compHom A (ρU : U →+* ResidueField O')
+    hU.reductionAlgHom hρ s = ρ s :=
+  rfl
+
+omit [Module.Finite O O'] [Module.Projective O O'] [Finite (ResidueField O')] in
+/-- The map `reductionAlgHom` is a strict lift over `O`, as `ρ` is. -/
+private theorem isStrictLift_reductionAlgHom (hU : IsStrictLift π ρU) (hρ : IsStrictLift π ρ) :
+    letI := hU.liftAlgebra hρ
+    letI := Algebra.compHom A (ρU : U →+* ResidueField O')
+    haveI := hU.isScalarTower_liftAlgebra hρ
+    haveI := isScalarTower_compHom_left (A := A) (ρU := ρU)
+    IsStrictLift π ((hU.reductionAlgHom hρ).restrictScalars O) := by
   let := hU.liftAlgebra hρ
-  have := hU.isScalarTower_coefficientAlgebra π'
+  let := Algebra.compHom A (ρU : U →+* ResidueField O')
   have := hU.isScalarTower_liftAlgebra hρ
-  let : Algebra U A := ((algebraMap O' A).comp (algebraMap U O')).toAlgebra
-  have : IsScalarTower U O' A := .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
-  have : IsScalarTower O U A := .of_algebraMap_eq fun x ↦ by
-    rw [IsScalarTower.algebraMap_apply U O' A, ← IsScalarTower.algebraMap_apply O U O',
-      ← IsScalarTower.algebraMap_apply]
-  -- The reduction of `S` is `U`-linear. The map `ρ₁` has the same underlying function as `ρ`, so
-  -- the two `rfl`s below only unfold its definition.
-  let ρ₁ : S →ₐ[U] A :=
-    { (ρ : S →+* A) with
-      commutes' := fun u ↦ by
-        rw [IsScalarTower.algebraMap_apply U O' A,
-          IsScalarTower.algebraMap_apply O' (ResidueField O') A, ResidueField.algebraMap_eq,
-          hU.residue_algebraMap_coefficientAlgebra π', ← hU.apply_algebraMap_liftAlgebra hρ]
-        rfl }
-  have hρ₁_apply (s : S) : ρ₁ s = ρ s := rfl
-  have hρ₁ : IsStrictLift π (ρ₁.restrictScalars O) := by
-    rwa [show ρ₁.restrictScalars O = ρ from AlgHom.ext hρ₁_apply]
-  have hmap : hρ₁.map hρ' (AlgHom.id O A) = hρ.map hρ' (AlgHom.id O A) :=
-    hρ.eq_map hρ' fun s ↦ by simp [hρ₁_apply]
-  exact ⟨(hU.isStrictLift_toAlgHom_residueField π').coefficientEquiv hρ₁ hρ', fun a s ↦ by
-    rw [coefficientEquiv_tmul, hmap]⟩
+  have := isScalarTower_compHom_left (A := A) (ρU := ρU)
+  rwa [show (hU.reductionAlgHom hρ).restrictScalars O = ρ from
+    AlgHom.ext (hU.reductionAlgHom_apply hρ)]
 
 /-- **The canonical comparison of strict lifts under a finite extension of coefficients.** Let `O'`
 be complete, and finite and projective over `O`. Let `U`, `S` and `S'` be strict lifts of the
@@ -336,7 +363,15 @@ noncomputable def coefficientMapEquiv (hU : IsStrictLift π ρU) (hρ : IsStrict
     letI := hU.coefficientAlgebra π'
     letI := hU.liftAlgebra hρ
     O' ⊗[U] S ≃ₐ[O'] S' :=
-  (hU.exists_algEquiv_tmul hρ hρ').choose
+  letI := hU.coefficientAlgebra π'
+  letI := hU.liftAlgebra hρ
+  letI := Algebra.compHom A (ρU : U →+* ResidueField O')
+  haveI := hU.isScalarTower_coefficientAlgebra π'
+  haveI := hU.isScalarTower_liftAlgebra hρ
+  haveI := hU.isScalarTower_compHom (π' := π') (A := A)
+  haveI := isScalarTower_compHom_left (A := A) (ρU := ρU)
+  (hU.isStrictLift_toAlgHom_residueField π').coefficientEquiv
+    (hU.isStrictLift_reductionAlgHom hρ) hρ'
 
 /-- The canonical comparison isomorphism sends `a ⊗ s` to `a * c s`, where `c` is the canonical map
 `S → S'` of strict lifts. -/
@@ -346,16 +381,11 @@ theorem coefficientMapEquiv_tmul (hU : IsStrictLift π ρU) (hρ : IsStrictLift 
     letI := hU.coefficientAlgebra π'
     letI := hU.liftAlgebra hρ
     hU.coefficientMapEquiv hρ hρ' (a ⊗ₜ s) =
-      algebraMap O' S' a * hρ.map hρ' (AlgHom.id O A) s :=
-  (hU.exists_algEquiv_tmul hρ hρ').choose_spec a s
-
-/-- The canonical comparison isomorphism is compatible with the reductions. -/
-theorem apply_coefficientMapEquiv_tmul (hU : IsStrictLift π ρU) (hρ : IsStrictLift π ρ)
-    (hρ' : IsStrictLift π' ρ') (a : O') (s : S) :
-    letI := hU.coefficientAlgebra π'
-    letI := hU.liftAlgebra hρ
-    ρ' (hU.coefficientMapEquiv hρ hρ' (a ⊗ₜ s)) = algebraMap O' A a * ρ s := by
-  simp
+      algebraMap O' S' a * hρ.map hρ' (AlgHom.id O A) s := by
+  have hmap : (hU.isStrictLift_reductionAlgHom hρ).map hρ' (AlgHom.id O A) =
+      hρ.map hρ' (AlgHom.id O A) :=
+    hρ.eq_map hρ' fun s ↦ by simp [reductionAlgHom_apply]
+  simp only [coefficientMapEquiv, coefficientEquiv_tmul, hmap]
 
 /-- **Frobenius under the canonical comparison.** Let `q` and `q ^ f` be the numbers of elements of
 the residue fields of `O` and `O'`. Under the canonical isomorphism `O' ⊗[U] S ≃ S'`, the Frobenius
