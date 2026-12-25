@@ -109,6 +109,7 @@ theorem transitionEigenvalues_id [MeasurableSingletonClass S] :
 
 /-- The eigenvalues of the lazy chain `(I + P) / 2` are the `(1 + λ) / 2`, for the eigenvalues
 `λ` of `P` in the same order. -/
+@[simp]
 theorem transitionEigenvalues_lazyKernel [MeasurableSingletonClass S] (κ : Kernel S S)
     [IsFiniteKernel κ] :
     (lazyKernel κ).transitionEigenvalues = κ.transitionEigenvalues.map fun x => (1 + x) / 2 := by

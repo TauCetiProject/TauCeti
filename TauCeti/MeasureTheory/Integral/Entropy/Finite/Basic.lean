@@ -19,7 +19,8 @@ for a finite reference measure. Squaring and taking entropy preserves the limit 
 positive approximations to a nonnegative test function. For a probability measure, the
 square of every real observable has nonnegative entropy, and some square has nonzero entropy
 unless the measure is a point mass. On `Bool`, `MeasureTheory.Measure.entropy_bool` writes the
-entropy out in terms of the two masses.
+entropy out in terms of the two masses, and
+`MeasureTheory.Measure.entropy_bool_indicator_false` evaluates it at the indicator of `false`.
 -/
 
 public section
@@ -83,5 +84,12 @@ theorem entropy_bool (π : Measure Bool) [IsFiniteMeasure π] (g : Bool → ℝ)
   rw [entropy_def, integral_fintype Integrable.of_finite, integral_fintype Integrable.of_finite]
   simp only [Fintype.sum_bool, smul_eq_mul]
   ring_nf
+
+/-- Under a finite measure on `Bool` charging `false` with `p`, the indicator of `false` has
+entropy `-p log p`. -/
+theorem entropy_bool_indicator_false (π : Measure Bool) [IsFiniteMeasure π] :
+    π.entropy (fun x => if x then 0 else 1) = -(π.real {false} * Real.log (π.real {false})) := by
+  rw [entropy_bool]
+  simp
 
 end MeasureTheory.Measure

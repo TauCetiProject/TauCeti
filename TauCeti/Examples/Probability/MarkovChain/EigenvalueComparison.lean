@@ -99,7 +99,7 @@ example : (twoStateChain 1 1).transitionEigenvalues = [1, -1] := by
 /-- The Dirichlet form of the uniform redrawing chain is `10/3` times that of the two-state chain
 with `a = 3/10` and `b = 1/10`: `(1/4) (f(false) - f(true))² = (10/3) (3/40) (f(false) - f(true))²`.
 -/
-theorem dirichletForm_half_half_eq (f : Bool → ℝ) :
+theorem dirichletForm_half_half_eq_mul_threeTenths_oneTenth (f : Bool → ℝ) :
     (twoStateChain half half).dirichletForm (twoStateEquilibrium half half) f =
       10 / 3 * (twoStateChain threeTenths oneTenth).dirichletForm
         (twoStateEquilibrium threeTenths oneTenth) f := by
@@ -146,7 +146,7 @@ example :
   Kernel.one_sub_transitionEigenvalues_le (twoStateChain_isReversible_twoStateEquilibrium _ _)
     twoStateEquilibrium_threeTenths_oneTenth_pos
     (twoStateChain_isReversible_twoStateEquilibrium _ _) twoStateEquilibrium_half_half_pos
-    (fun f => (dirichletForm_half_half_eq f).le) (k := 1) (by simp)
+    (fun f => (dirichletForm_half_half_eq_mul_threeTenths_oneTenth f).le) (k := 1) (by simp)
 
 -- At `k = 1` the two sides of the comparison are `1` and `(3/2) (10/3) (2/5) = 2`.
 example :
@@ -270,7 +270,7 @@ theorem transitionEigenvalues_lazyKernel_twoStateChain_threeTenths_oneTenth :
 -- Laziness halves `1 - λ_1`, from `2/5` to `1/5`.
 example :
     (1 : ℝ) - (Kernel.lazyKernel (twoStateChain threeTenths oneTenth)).transitionEigenvalues[1]'(by
-        simp [transitionEigenvalues_lazyKernel_twoStateChain_threeTenths_oneTenth]) = 1 / 5 ∧
+        simp [transitionEigenvalues_twoStateChain_threeTenths_oneTenth]) = 1 / 5 ∧
       ((1 : ℝ) - (twoStateChain threeTenths oneTenth).transitionEigenvalues[1]'(by
         simp [transitionEigenvalues_twoStateChain_threeTenths_oneTenth])) / 2 = 1 / 5 := by
   simp only [transitionEigenvalues_lazyKernel_twoStateChain_threeTenths_oneTenth,

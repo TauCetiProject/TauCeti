@@ -13,7 +13,6 @@ import Mathlib.Tactic.NormNum
 import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
 import TauCeti.MeasureTheory.Integral.Entropy.Finite.Comparison
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
-import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Moments.Variance
 
@@ -92,7 +91,8 @@ theorem logSobolevConstant_half_half_le :
   have h := Kernel.logSobolevConstant_le_of_dirichletForm_le (twoStateChain threeTenths oneTenth)
     (twoStateChain half half) _ _ (twoStateChain_invariant_twoStateEquilibrium _ _)
     (TauCeti.absolutelyContinuous_of_forall_singleton_ne_zero fun x =>
-      (twoStateEquilibrium_half_half_pos x).ne') fun f => (dirichletForm_half_half_eq f).le
+      (twoStateEquilibrium_half_half_pos x).ne') fun f =>
+      (dirichletForm_half_half_eq_mul_threeTenths_oneTenth f).le
   rw [iSup_measureReal_div_threeTenths_oneTenth_half_half,
     logSobolevConstant_twoStateChain_threeTenths_oneTenth] at h
   convert h using 1
@@ -110,25 +110,19 @@ theorem half_lt_one_div_log_three : 1 / 2 < 1 / Real.log 3 := by
 
 /-! ### The comparison of entropies -/
 
-/-- Under a law on `Bool` charging `false` with `p`, the indicator of `false` has entropy
-`-p log p`. -/
-theorem entropy_indicator_false (π : Measure Bool) [IsFiniteMeasure π] :
-    π.entropy (fun x => if x then 0 else 1) = -(π.real {false} * Real.log (π.real {false})) := by
-  rw [Measure.entropy_bool]
-  simp
-
 /-- The indicator of `false` has entropy `(log 2) / 2` under `(1/4, 3/4)`. -/
 theorem entropy_indicator_false_threeTenths_oneTenth :
     (twoStateEquilibrium threeTenths oneTenth).entropy (fun x => if x then 0 else 1) =
       Real.log 2 / 2 := by
-  rw [entropy_indicator_false, twoStateEquilibrium_threeTenths_oneTenth_real_false,
+  rw [Measure.entropy_bool_indicator_false, twoStateEquilibrium_threeTenths_oneTenth_real_false,
     show (1 / 4 : ℝ) = (2 ^ 2)⁻¹ by norm_num, Real.log_inv, Real.log_pow]
   ring
 
 /-- The indicator of `false` has entropy `(log 2) / 2` under the uniform law. -/
 theorem entropy_indicator_false_half_half :
     (twoStateEquilibrium half half).entropy (fun x => if x then 0 else 1) = Real.log 2 / 2 := by
-  rw [entropy_indicator_false, twoStateEquilibrium_half_half_real, one_div, Real.log_inv]
+  rw [Measure.entropy_bool_indicator_false, twoStateEquilibrium_half_half_real, one_div,
+    Real.log_inv]
   ring
 
 -- The comparison of entropies for the indicator of `false`: `(log 2) / 2 ≤ (3/2) (log 2) / 2`.
@@ -234,6 +228,11 @@ theorem dirichletForm_pairRedrawChain (μ : Measure (Fin 3)) (f : Fin 3 → ℝ)
   norm_num
   ring
 
+/-- Under any measure, the indicator of `2` has zero Dirichlet form for `pairRedrawChain`. -/
+theorem dirichletForm_pairRedrawChain_indicator_two (μ : Measure (Fin 3)) :
+    pairRedrawChain.dirichletForm μ (fun i => if i = 2 then 1 else 0) = 0 := by
+  simp [dirichletForm_pairRedrawChain]
+
 /-- The uniform law on `Fin 3` is stationary for `pairRedrawChain`, which is symmetric. -/
 theorem pairRedrawChain_invariant_uniformOn_univ :
     pairRedrawChain.Invariant (uniformOn (Set.univ : Set (Fin 3))) := by
@@ -256,7 +255,7 @@ theorem not_uniformOn_univ_absolutelyContinuous_pairLaw :
 
 /-- The Dirichlet forms of the pair: `E' = (f(0) - f(1))² / 4` under `pairLaw` is `3/2` times
 `E = (f(0) - f(1))² / 6` under the uniform law. -/
-theorem dirichletForm_pairLaw_eq (f : Fin 3 → ℝ) :
+theorem dirichletForm_pairLaw_eq_mul_uniformOn_univ (f : Fin 3 → ℝ) :
     pairRedrawChain.dirichletForm pairLaw f =
       3 / 2 * pairRedrawChain.dirichletForm (uniformOn (Set.univ : Set (Fin 3))) f := by
   simp only [dirichletForm_pairRedrawChain, pairLaw_real, uniformOn_univ_real_singleton,
@@ -294,9 +293,7 @@ theorem logSobolevConstant_pairRedrawChain_uniformOn_univ :
   refine le_antisymm ?_ (Kernel.logSobolevConstant_nonneg _ _)
   have h := Kernel.logSobolevConstant_le_dirichletForm_div_entropy_sq pairRedrawChain
     (uniformOn (Set.univ : Set (Fin 3))) entropy_indicator_two_sq_pos.ne'
-  rwa [dirichletForm_pairRedrawChain, show ((if (0 : Fin 3) = 2 then (1 : ℝ) else 0) -
-    if (1 : Fin 3) = 2 then (1 : ℝ) else 0) = 0 by simp, zero_pow two_ne_zero, mul_zero, zero_div,
-    zero_div] at h
+  rwa [dirichletForm_pairRedrawChain_indicator_two, zero_div] at h
 
 /-- The embedding of `Bool` onto the two states `0` and `1` of `Fin 3`. -/
 def boolToFin : Bool → Fin 3 := fun b => if b then 1 else 0
@@ -313,7 +310,7 @@ theorem entropy_pairLaw (h : Fin 3 → ℝ) :
 
 /-- Under `pairLaw` the Dirichlet form of `pairRedrawChain` at a function on `Fin 3` is that of
 the uniform redrawing chain on `Bool` at its restriction to `{0, 1}`. -/
-theorem dirichletForm_pairLaw (f : Fin 3 → ℝ) :
+theorem dirichletForm_pairLaw_eq_comp_boolToFin (f : Fin 3 → ℝ) :
     pairRedrawChain.dirichletForm pairLaw f =
       (twoStateChain half half).dirichletForm (twoStateEquilibrium half half) (f ∘ boolToFin) := by
   rw [dirichletForm_pairRedrawChain, Kernel.dirichletForm_bool, pairLaw_real, pairLaw_real,
@@ -342,10 +339,8 @@ theorem logSobolevConstant_pairRedrawChain_pairLaw :
       funext fun b => by simp [← hfg]
     have hf : pairLaw.entropy (fun i => f i ^ 2) ≠ 0 := by
       rwa [entropy_pairLaw, hsq]
-    have hsq : (fun i => f i ^ 2) ∘ boolToFin = fun b => g b ^ 2 :=
-      funext fun b => by simp [← hfg]
     have h := pairRedrawChain.logSobolevConstant_le_dirichletForm_div_entropy_sq pairLaw hf
-    rwa [dirichletForm_pairLaw, entropy_pairLaw, hfg, hsq] at h
+    rwa [dirichletForm_pairLaw_eq_comp_boolToFin, entropy_pairLaw, hfg, hsq] at h
   · -- Every function on `Fin 3` satisfies the inequality on `Bool` through its restriction.
     refine pairRedrawChain.le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm pairLaw
       ⟨fun i => if i = 0 then 1 else 0, ?_⟩ fun f => ?_
@@ -354,7 +349,7 @@ theorem logSobolevConstant_pairRedrawChain_pairLaw :
         funext fun b => by cases b <;> simp [boolToFin]
       rw [entropy_pairLaw, hsq, entropy_indicator_false_half_half]
       exact div_ne_zero (Real.log_pos one_lt_two).ne' two_ne_zero
-    · rw [entropy_pairLaw, dirichletForm_pairLaw]
+    · rw [entropy_pairLaw, dirichletForm_pairLaw_eq_comp_boolToFin]
       exact (twoStateChain half half).logSobolevConstant_mul_entropy_sq_le_dirichletForm _
         (f ∘ boolToFin)
 
@@ -362,7 +357,8 @@ theorem logSobolevConstant_pairRedrawChain_pairLaw :
 example : pairRedrawChain.Invariant (uniformOn (Set.univ : Set (Fin 3))) ∧
     ∀ f, pairRedrawChain.dirichletForm pairLaw f ≤
       3 / 2 * pairRedrawChain.dirichletForm (uniformOn (Set.univ : Set (Fin 3))) f :=
-  ⟨pairRedrawChain_invariant_uniformOn_univ, fun f => (dirichletForm_pairLaw_eq f).le⟩
+  ⟨pairRedrawChain_invariant_uniformOn_univ,
+    fun f => (dirichletForm_pairLaw_eq_mul_uniformOn_univ f).le⟩
 
 -- Without absolute continuity the comparison fails: `α' = 1/2`, while the bound vanishes,
 -- since `α = 0`.
@@ -404,8 +400,6 @@ theorem spectralGap_pairRedrawChain_uniformOn_univ :
     norm_num
   refine le_antisymm ?_ Kernel.spectralGap_nonneg
   have h := Kernel.spectralGap_le_dirichletForm_div_variance (κ := pairRedrawChain) hv
-  rwa [dirichletForm_pairRedrawChain, show ((if (0 : Fin 3) = 2 then (1 : ℝ) else 0) -
-    if (1 : Fin 3) = 2 then (1 : ℝ) else 0) = 0 by simp, zero_pow two_ne_zero, mul_zero, zero_div,
-    zero_div] at h
+  rwa [dirichletForm_pairRedrawChain_indicator_two, zero_div] at h
 
 end TauCeti.Examples.LogSobolevComparison
