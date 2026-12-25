@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
+public import TauCeti.Combinatorics.ElectricalNetwork.DirichletProblem
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
@@ -67,6 +67,9 @@ disconnected network, even between two vertices of one component.
 
 ## Main results
 
+* `TauCeti.ElectricalNetwork.existsUnique_eqOn_laplacian_mulVec_eq`: the Dirichlet problem for
+  Poisson's equation, boundary values on `B` and the Laplacian outside `B` determine a unique
+  potential when every vertex can reach `B`.
 * `TauCeti.ElectricalNetwork.isUnit_det_laplacian_submatrix`: a principal submatrix of the
   Laplacian is invertible when every vertex can reach one of the deleted vertices.
 * `TauCeti.ElectricalNetwork.isUnit_det_groundedLaplacian_iff`: the grounded Laplacian is invertible
@@ -165,6 +168,15 @@ theorem harmonicAt_iff_laplacian_mulVec_apply_eq_zero :
     N.HarmonicAt f x ↔ (N.laplacian *ᵥ f) x = 0 := by
   rw [laplacian_mulVec_apply_eq_neg_netInwardCurrent, neg_eq_zero,
     harmonicAt_iff_netInwardCurrent_eq_zero]
+
+/-- **The Dirichlet problem for Poisson's equation.** If every vertex can reach the boundary `B`,
+then for any boundary values `φ` and any `ρ` there is exactly one potential equal to `φ` on `B`
+whose Laplacian agrees with `ρ` at every vertex outside `B`. -/
+theorem existsUnique_eqOn_laplacian_mulVec_eq {B : Set V}
+    (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) (φ ρ : V → ℝ) :
+    ∃! f : V → ℝ, Set.EqOn f φ B ∧ ∀ x ∉ B, (N.laplacian *ᵥ f) x = ρ x := by
+  simpa [laplacian_mulVec_apply_eq_neg_netInwardCurrent, neg_eq_iff_eq_neg] using
+    N.existsUnique_eqOn_netInwardCurrent_eq hB φ (-ρ)
 
 /-- The Laplacian of a network is symmetric. -/
 theorem isSymm_laplacian : N.laplacian.IsSymm :=
