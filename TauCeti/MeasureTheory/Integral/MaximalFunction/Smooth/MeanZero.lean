@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth
-import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Integral.Dilation.BoundedKernel
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Topology.Instances.RealVectorSpace
 
