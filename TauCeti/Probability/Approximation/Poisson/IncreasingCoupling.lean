@@ -40,9 +40,11 @@ Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measur
 
 Write `pᵢ` for the probability that the `i`-th indicator is `true`. Under the coupling `γ` for the
 index `i`, with pairs `(x, y)`, the identity `E[xᵢ g] = pᵢ E[g | xᵢ = true]` gives
-`E[pᵢ f(W + 1) - xᵢ f(W)] = pᵢ E_γ[f(W(x) + 1) - f(W(y))]`. Since `yᵢ = true` and `xⱼ ≤ yⱼ` for
-`j ≠ i`, the difference `W(x) + 1 - W(y)` is at most `xᵢ`, so its absolute value is at most
-`W(y) - W(x) - 1 + 2 xᵢ`. With the Lipschitz constant `D` of `f` each summand is therefore at most
+`E[pᵢ f(W + 1) - xᵢ f(W)] = pᵢ E_γ[f(W(x) + 1) - f(W(y))]`, so the summand is at most
+`D pᵢ E_γ|W(x) + 1 - W(y)|` (`TauCeti.Probability.abs_integral_stein_summand_le_of_isCoupling`,
+shared with the monotone case). Since `yᵢ = true` and `xⱼ ≤ yⱼ` for `j ≠ i`, the difference
+`W(x) + 1 - W(y)` is at most `xᵢ`, so its absolute value is at most `W(y) - W(x) - 1 + 2 xᵢ`.
+With the Lipschitz constant `D` of `f` each summand is therefore at most
 `D (2 pᵢ² - (pᵢ (λ + 1) - E[xᵢ W]))` in absolute value. The terms `pᵢ (λ + 1) - E[xᵢ W]` add up
 to `λ - Var W` (`TauCeti.Probability.sum_measureReal_mul_sub_integral_eq`), and the Chen-Stein
 reduction `TauCeti.Probability.tvDist_le_of_abs_integral_stein_le` turns the bound into the bound
@@ -94,52 +96,30 @@ private theorem abs_integral_stein_summand_le_of_increasing {ξ : Measure (ι �
     |∫ x, (ξ.real {x | x i = true} * f (occurrences x + 1) - (x i).toNat * f (occurrences x)) ∂ξ| ≤
       D * (2 * ξ.real {x | x i = true} ^ 2 - (ξ.real {x | x i = true} * (intensity ξ + 1) -
         ∫ x, ((x i).toNat : ℝ) * occurrences x ∂ξ)) := by
-  have hL : ∫ x, (ξ.real {x | x i = true} * f (occurrences x + 1) -
-      (x i).toNat * f (occurrences x)) ∂ξ = ξ.real {x | x i = true} *
-        (∫ x, f (occurrences x + 1) ∂ξ - ∫ x, f (occurrences x) ∂ξ[|{x | x i = true}]) := by
-    rw [integral_sub .of_finite .of_finite, integral_const_mul,
-      integral_toNat_mul_eq_measureReal_mul_integral_cond, mul_sub]
-  have hR : D * (2 * ξ.real {x | x i = true} ^ 2 - (ξ.real {x | x i = true} * (intensity ξ + 1) -
-      ∫ x, ((x i).toNat : ℝ) * occurrences x ∂ξ)) = ξ.real {x | x i = true} *
-        (D * (∫ x, (occurrences x : ℝ) ∂ξ[|{x | x i = true}] - ∫ x, (occurrences x : ℝ) ∂ξ - 1 +
-          2 * ∫ x, ((x i).toNat : ℝ) ∂ξ)) := by
-    rw [integral_toNat_mul_eq_measureReal_mul_integral_cond ξ i fun x ↦ (occurrences x : ℝ),
-      integral_occurrences ξ, integral_toNat_apply]
-    ring
-  rw [hL, hR, abs_mul, abs_of_nonneg measureReal_nonneg]
   rcases eq_or_ne (ξ {x | x i = true}) 0 with h0 | h0
-  · simp [measureReal_def, h0]
-  refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
+  · have hp : ξ.real {x | x i = true} = 0 := by simp [measureReal_def, h0]
+    simp [hp, integral_neg, integral_toNat_mul_eq_measureReal_mul_integral_cond]
   obtain ⟨γ, hγ, hle⟩ := hc h0
   have := hγ.isProbabilityMeasure
   have hD : 0 ≤ D := by simpa using (abs_nonneg _).trans (hf 1 0)
   have hi : ∀ᵐ z ∂γ, z.2 i = true := hγ.measurePreserving_snd.quasiMeasurePreserving.ae
     (ae_cond_mem (Set.toFinite _).measurableSet)
-  -- Transfer the five means to the coupling `γ`, where the pairs can be compared pointwise.
-  have e₁ : ∫ z, f (occurrences z.1 + 1) ∂γ = ∫ x, f (occurrences x + 1) ∂ξ :=
-    hγ.integral_comp_fst (f := fun x ↦ f (occurrences x + 1)) .of_discrete
-  have e₂ : ∫ z, f (occurrences z.2) ∂γ = ∫ x, f (occurrences x) ∂ξ[|{x | x i = true}] :=
-    hγ.integral_comp_snd (f := fun x ↦ f (occurrences x)) .of_discrete
-  have e₃ : ∫ z, (occurrences z.2 : ℝ) ∂γ = ∫ x, (occurrences x : ℝ) ∂ξ[|{x | x i = true}] :=
-    hγ.integral_comp_snd (f := fun x ↦ (occurrences x : ℝ)) .of_discrete
-  have e₄ : ∫ z, (occurrences z.1 : ℝ) ∂γ = ∫ x, (occurrences x : ℝ) ∂ξ :=
-    hγ.integral_comp_fst (f := fun x ↦ (occurrences x : ℝ)) .of_discrete
-  have e₅ : ∫ z, ((z.1 i).toNat : ℝ) ∂γ = ∫ x, ((x i).toNat : ℝ) ∂ξ :=
-    hγ.integral_comp_fst (f := fun x ↦ ((x i).toNat : ℝ)) .of_discrete
-  have hmean : ∫ z, D * ((occurrences z.2 : ℝ) - occurrences z.1 - 1 + 2 * (z.1 i).toNat) ∂γ =
-      D * (∫ z, (occurrences z.2 : ℝ) ∂γ - ∫ z, (occurrences z.1 : ℝ) ∂γ - 1 +
-        2 * ∫ z, ((z.1 i).toNat : ℝ) ∂γ) := by
-    simp [integral_const_mul, integral_sub, integral_add, Integrable.of_finite]
-  rw [← e₁, ← e₂, ← e₃, ← e₄, ← e₅, ← hmean, ← integral_sub .of_finite .of_finite]
-  refine abs_integral_le_integral_abs.trans (integral_mono_ae .of_finite .of_finite ?_)
-  filter_upwards [hi, hle] with z hzi hz
-  have hcount : ((occurrences z.1 + 1 : ℕ) : ℝ) ≤ occurrences z.2 + (z.1 i).toNat := by
-    exact_mod_cast occurrences_add_one_le_add_toNat hzi hz
-  have habs : |((occurrences z.1 + 1 : ℕ) : ℝ) - occurrences z.2| ≤
-      occurrences z.2 - occurrences z.1 - 1 + 2 * (z.1 i).toNat := by
-    push_cast at hcount ⊢
-    exact abs_le.2 ⟨by linarith, by linarith [(Nat.cast_nonneg _ : (0 : ℝ) ≤ (z.1 i).toNat)]⟩
-  exact (hf _ _).trans (mul_le_mul_of_nonneg_left habs hD)
+  -- Pointwise, `|W(x) + 1 - W(y)| ≤ 2 xᵢ - (W(x) + 1 - W(y))`, and `E_γ[xᵢ] = pᵢ`.
+  have hint : ∫ z, |(occurrences z.1 : ℝ) + 1 - occurrences z.2| ∂γ ≤
+      2 * ξ.real {x | x i = true} - ∫ z, ((occurrences z.1 : ℝ) + 1 - occurrences z.2) ∂γ := by
+    rw [← integral_toNat_apply, ← hγ.integral_comp_fst (f := fun x ↦ ((x i).toNat : ℝ))
+      .of_discrete, ← integral_const_mul, ← integral_sub .of_finite .of_finite]
+    refine integral_mono_ae .of_finite .of_finite ?_
+    filter_upwards [hi, hle] with z hzi hz
+    have hcount : ((occurrences z.1 + 1 : ℕ) : ℝ) ≤ occurrences z.2 + (z.1 i).toNat := by
+      exact_mod_cast occurrences_add_one_le_add_toNat hzi hz
+    push_cast at hcount
+    exact abs_le.2 ⟨by linarith [(Nat.cast_nonneg _ : (0 : ℝ) ≤ (z.1 i).toNat)], by linarith⟩
+  rw [← measureReal_mul_integral_sub_eq_of_isCoupling hγ]
+  refine (abs_integral_stein_summand_le_of_isCoupling hγ hf).trans
+    (mul_le_mul_of_nonneg_left ?_ hD)
+  linarith [mul_le_mul_of_nonneg_left hint (measureReal_nonneg (μ := ξ)
+    (s := {x | x i = true}))]
 
 variable (ξ : Measure (ι → Bool)) [IsProbabilityMeasure ξ]
   (hc : ∀ i, ξ {x | x i = true} ≠ 0 → ∃ γ : Measure ((ι → Bool) × (ι → Bool)),

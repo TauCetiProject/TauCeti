@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Poisson.Basic
@@ -48,6 +49,11 @@ written there.
   indicators, so bounds on the summands `E[pᵢ f(W + 1) - xᵢ f(W)]` add up to a bound on it.
 * `TauCeti.Probability.sum_measureReal_mul_sub_integral_eq`: the terms `pᵢ (λ + 1) - E[xᵢ W]`
   add up to `λ - Var W`.
+* `TauCeti.Probability.abs_integral_stein_summand_le_of_isCoupling`: under any coupling `γ` of `ξ`
+  with `ξ` conditioned on `xᵢ = true`, with pairs `(x, y)`, the summand `E[pᵢ f(W + 1) - xᵢ f(W)]`
+  is at most `D pᵢ E_γ|W(x) + 1 - W(y)|` in absolute value, for `f` with Lipschitz constant `D`.
+* `TauCeti.Probability.measureReal_mul_integral_sub_eq_of_isCoupling`: under such a coupling,
+  `pᵢ E_γ[W(x) + 1 - W(y)] = pᵢ (λ + 1) - E[xᵢ W]`.
 * `TauCeti.Probability.tvDist_le_of_abs_integral_stein_le`: the Chen-Stein reduction, which bounds
   the distance from the Poisson law by bounds on `E[λ f(W + 1) - W f(W)]` for the functions `f`
   that are Lipschitz with the Stein factor as constant.
@@ -212,6 +218,46 @@ theorem sum_measureReal_mul_sub_integral_eq (ξ : Measure (ι → Bool))
     variance_eq_sub .of_discrete]
   simp only [Pi.pow_apply]
   rw [integral_occurrences]
+  ring
+
+/-- **The Chen-Stein bound for one index under a coupling.** Let `pᵢ` be the probability that the
+`i`-th indicator is `true`, and let `γ` be any coupling of `ξ` with `ξ` conditioned on
+`xᵢ = true`, with pairs `(x, y)`. For `f : ℕ → ℝ` with Lipschitz constant `D`, the summand
+`E[pᵢ f(W + 1) - xᵢ f(W)]` is at most `D pᵢ E_γ|W(x) + 1 - W(y)|` in absolute value, where `W` is
+the number of occurrences. -/
+theorem abs_integral_stein_summand_le_of_isCoupling {ξ : Measure (ι → Bool)}
+    [IsProbabilityMeasure ξ] {i : ι} {γ : Measure ((ι → Bool) × (ι → Bool))}
+    (hγ : IsCoupling γ ξ (ξ[|{x | x i = true}])) {f : ℕ → ℝ} {D : ℝ}
+    (hf : ∀ m n : ℕ, |f m - f n| ≤ D * |(m : ℝ) - n|) :
+    |∫ x, (ξ.real {x | x i = true} * f (occurrences x + 1) - (x i).toNat * f (occurrences x)) ∂ξ| ≤
+      D * (ξ.real {x | x i = true} *
+        ∫ z, |(occurrences z.1 : ℝ) + 1 - occurrences z.2| ∂γ) := by
+  have := hγ.isProbabilityMeasure
+  rw [integral_sub .of_finite .of_finite, integral_const_mul,
+    integral_toNat_mul_eq_measureReal_mul_integral_cond, ← mul_sub, abs_mul,
+    abs_of_nonneg measureReal_nonneg, mul_left_comm]
+  refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
+  rw [← hγ.integral_comp_fst (f := fun x ↦ f (occurrences x + 1)) .of_discrete,
+    ← hγ.integral_comp_snd (f := fun x ↦ f (occurrences x)) .of_discrete,
+    ← integral_sub .of_finite .of_finite, ← integral_const_mul]
+  refine abs_integral_le_integral_abs.trans (integral_mono .of_finite .of_finite fun z ↦ ?_)
+  simpa using hf (occurrences z.1 + 1) (occurrences z.2)
+
+/-- Under any coupling `γ` of `ξ` with `ξ` conditioned on `xᵢ = true`, with pairs `(x, y)`,
+`pᵢ E_γ[W(x) + 1 - W(y)] = pᵢ (λ + 1) - E[xᵢ W]`, where `pᵢ` is the probability that the `i`-th
+indicator is `true`, `W` is the number of occurrences and `λ` is the intensity. -/
+theorem measureReal_mul_integral_sub_eq_of_isCoupling {ξ : Measure (ι → Bool)}
+    [IsProbabilityMeasure ξ] {i : ι} {γ : Measure ((ι → Bool) × (ι → Bool))}
+    (hγ : IsCoupling γ ξ (ξ[|{x | x i = true}])) :
+    ξ.real {x | x i = true} * ∫ z, ((occurrences z.1 : ℝ) + 1 - occurrences z.2) ∂γ =
+      ξ.real {x | x i = true} * (intensity ξ + 1) -
+        ∫ x, ((x i).toNat : ℝ) * occurrences x ∂ξ := by
+  have := hγ.isProbabilityMeasure
+  rw [integral_sub .of_finite .of_finite, integral_add .of_finite .of_finite,
+    hγ.integral_comp_fst (f := fun x ↦ (occurrences x : ℝ)) .of_discrete,
+    hγ.integral_comp_snd (f := fun x ↦ (occurrences x : ℝ)) .of_discrete, integral_occurrences,
+    integral_toNat_mul_eq_measureReal_mul_integral_cond ξ i fun x ↦ (occurrences x : ℝ)]
+  simp only [integral_const, probReal_univ, smul_eq_mul, mul_one]
   ring
 
 /-- **The Chen-Stein reduction** for a count of indicators. Let `λ` be the intensity of `ξ` and
