@@ -74,8 +74,8 @@ variable [AddCommGroup V] [Module k V] [Comodule k H V]
 variable {ι : k →+* ℂ} {q : ℝ} {π : H →ₐc[k] MonoidAlgebra k X}
 variable {s : WithConv (H →ₐ[k] k)} {ν : Additive X →+ ℝ}
 
-/-- Some nonzero power `s ^ n` of a point with real part `ν` acts on the weight space of each
-character `x`, in every representation, by a scalar `a x` with `log_q |ι (a x)| = n ν(x)`. -/
+/-- On a representation `V`, some nonzero power `s ^ n` of a point `s` with real part `ν` acts on
+the weight space of each character `x` by a scalar `a x` with `log_q |ι (a x)| = n ν(x)`. -/
 theorem exists_pow_apply_eq_smul (h : HasRealPart ι q π s ν) :
     ∃ n : ℕ, n ≠ 0 ∧ ∃ a : X →* kˣ, (∀ x, logb q ‖ι (a x)‖ = n * ν (.ofMul x)) ∧
       ∀ x, ∀ v ∈ weightSpace V π.toCoalgHom x,
@@ -202,8 +202,9 @@ theorem count_map_logb_norm_roots_charpoly (h : HasRealPart ι q π s ν) (c : �
   have hc : f ⁻¹' {.ofAdd c} = {x : X | ν (.ofMul x) = c} := Set.ext fun x ↦ by simp [f]
   have hcard := b.finrank_diagonalizableGroupWeightSpace_eq_card _ hb' (.ofAdd c)
   rw [hsum, hc] at hcard
-  rw [h.map_logb_norm_roots_charpoly b hb, hcard]
-  simp [f, Multiset.count_map, Fintype.card_subtype, Finset.card_def, eq_comm]
+  rw [h.map_logb_norm_roots_charpoly b hb, hcard, Multiset.count_map]
+  simp only [eq_comm (a := c)]
+  simp [f, Fintype.card_subtype, Finset.card_def]
 
 /-- The number `c` is `log_q |z|` for an eigenvalue `z` of a point with real part `ν` exactly when
 it is the value of `ν` at a weight of the representation. -/

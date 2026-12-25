@@ -126,8 +126,8 @@ theorem mul {ν' : Additive X →+ ℝ} (h : HasRealPart ι q π s ν) (h' : Has
   obtain ⟨m, hm, u, hu, hν'⟩ := h'
   refine ⟨n * m, mul_ne_zero hn hm, t ^ m * u ^ n, ?_, ?_⟩
   · rw [hsf.mul_pow, pow_mul, pow_mul', ht, hu, map_mul, map_pow, map_pow]
-  · rw [charOfPoint_convMul, charOfPoint_convPow, charOfPoint_convPow, realPart_mul, realPart_pow,
-      realPart_pow, ← hν, ← hν', smul_add, mul_smul, mul_smul, smul_comm n m ν]
+  · simp only [charOfPoint_convMul, charOfPoint_convPow, realPart_mul, realPart_pow, ← hν, ← hν']
+    module
 
 /-- **Factors of finite order do not contribute to the real part.** If `f` has finite order and
 commutes with `s`, then every real part of `s` is one of `s * f`. For `s = φ(t)` with `t` fixed by
@@ -146,8 +146,9 @@ theorem map {H' X' : Type*} [Semiring H'] [HopfAlgebra k H'] [Group X']
     HasRealPart ι q π (BialgHom.mapDomain ψ s) (ν.comp f.toAdditive) := by
   obtain ⟨n, hn, t, ht, hν⟩ := h
   refine ⟨n, hn, BialgHom.mapDomain (MonoidAlgebra.mapDomainBialgHom k f) t, ?_, ?_⟩
-  · rw [← map_pow, ht, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-      ← BialgHom.mapDomain_comp, hψ]
+  · have key := congr(BialgHom.mapDomain (A := k) $hψ t)
+    simp only [BialgHom.mapDomain_comp, MonoidHom.comp_apply] at key
+    rw [← map_pow, ht, key]
   · rw [BialgHom.mapDomain_apply, ofConv_toConv, charOfPoint_comp, realPart_comp, ← hν,
       AddMonoidHom.smul_comp]
 
