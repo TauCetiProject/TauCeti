@@ -68,7 +68,6 @@ theorem encard_setOfPred_cube_inter_ball_nonempty_le
   -- Each cube indexed by `S` lies in the ball of radius `ρ + 3 R` about `x`.
   have hcube : ∀ z ∈ S, 𝒟.cube k z ⊆ ball x (ρ + 3 * R) := by
     intro z hz
-    obtain ⟨y, -, hyb⟩ := id hz
     refine (𝒟.cube_subset_ball_of_inter_ball_nonempty hz).trans (ball_subset_ball ?_)
     have hC : 0 < 𝒟.C₀ * 𝒟.δ ^ k := mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)
     linarith
