@@ -128,6 +128,14 @@ def rowGraph (Z : Matrix n n R) : Matrix n (n ⊕ n) R :=
 theorem rowGraph_def (Z : Matrix n n R) : rowGraph Z = fromCols 1 Z :=
   (rfl)
 
+/-- The row graph `(1, Z)` determines `Z`. -/
+theorem rowGraph_injective : Function.Injective (rowGraph : Matrix n n R → Matrix n (n ⊕ n) R) :=
+  fun _ _ h ↦ (fromCols_inj h).2
+
+@[simp]
+theorem rowGraph_inj {Z W : Matrix n n R} : rowGraph Z = rowGraph W ↔ Z = W :=
+  rowGraph_injective.eq_iff
+
 end Semiring
 
 section Ring
@@ -141,6 +149,15 @@ def rowGraphKernel (Z : Matrix n n R) : Matrix (n ⊕ n) n R :=
 
 theorem rowGraphKernel_def (Z : Matrix n n R) : rowGraphKernel Z = fromRows (-Z) 1 :=
   (rfl)
+
+/-- The negative graph `(-Z; 1)` determines `Z`. -/
+theorem rowGraphKernel_injective :
+    Function.Injective (rowGraphKernel : Matrix n n R → Matrix (n ⊕ n) n R) :=
+  fun _ _ h ↦ neg_injective (fromRows_inj h).1
+
+@[simp]
+theorem rowGraphKernel_inj {Z W : Matrix n n R} : rowGraphKernel Z = rowGraphKernel W ↔ Z = W :=
+  rowGraphKernel_injective.eq_iff
 
 end Ring
 
@@ -239,9 +256,17 @@ section Ring
 
 variable [Ring R] [DecidableEq n]
 
+/-- Pairing the row graph of `Z` with the negative graph of `W` gives `Z - W`:
+`(1, Z) (-W; 1) = Z - W`. -/
 @[simp]
-theorem rowGraph_mul_rowGraphKernel (Z : Matrix n n R) : rowGraph Z * rowGraphKernel Z = 0 := by
-  simp [rowGraph_def, rowGraphKernel_def, fromCols_mul_fromRows]
+theorem rowGraph_mul_rowGraphKernel (Z W : Matrix n n R) :
+    rowGraph Z * rowGraphKernel W = Z - W := by
+  simp [rowGraph_def, rowGraphKernel_def, fromCols_mul_fromRows, sub_eq_neg_add]
+
+/-- The negative graph of `Z` lies in the kernel of its row graph: `(1, Z) (-Z; 1) = 0`. -/
+theorem rowGraph_mul_rowGraphKernel_self (Z : Matrix n n R) :
+    rowGraph Z * rowGraphKernel Z = 0 := by
+  simp
 
 @[simp]
 theorem rowGraphKernel_mulVec (Z : Matrix n n R) (y : n → R) :
@@ -283,6 +308,7 @@ variable [CommRing R] [DecidableEq n]
 
 /-- Pairing the negative graph of `Z` with the standard alternating form gives the row graph of
 `Zᵀ`: `(-Z; 1)ᵀ J = (1, Zᵀ)`. -/
+@[simp]
 theorem transpose_rowGraphKernel_mul_J (Z : Matrix n n R) :
     (rowGraphKernel Z)ᵀ * J n R = rowGraph Zᵀ := by
   simp [rowGraphKernel_def, rowGraph_def, J, transpose_fromRows, fromCols_mul_fromBlocks]
@@ -291,8 +317,7 @@ theorem transpose_rowGraphKernel_mul_J (Z : Matrix n n R) :
 `Zᵀ - Z`: for `v = (-Z y, y)` and `w = (-Z y', y')`, `vᵀ J w = yᵀ (Zᵀ - Z) y'`. -/
 theorem transpose_rowGraphKernel_mul_J_mul_rowGraphKernel (Z : Matrix n n R) :
     (rowGraphKernel Z)ᵀ * J n R * rowGraphKernel Z = Zᵀ - Z := by
-  rw [transpose_rowGraphKernel_mul_J, rowGraph_def, rowGraphKernel_def, fromCols_mul_fromRows]
-  simp [sub_eq_add_neg, add_comm]
+  simp
 
 /-- The negative graph `(-Z; 1)` is isotropic for the standard alternating form exactly when `Z`
 is symmetric. -/
@@ -302,6 +327,7 @@ theorem transpose_rowGraphKernel_mul_J_mul_rowGraphKernel_eq_zero_iff {Z : Matri
 
 /-- The standard alternating form restricted to the row space of `(1, Z)` has Gram matrix
 `Z - Zᵀ`. -/
+@[simp]
 theorem rowGraph_mul_J_mul_transpose_rowGraph (Z : Matrix n n R) :
     rowGraph Z * J n R * (rowGraph Z)ᵀ = Z - Zᵀ := by
   simp [rowGraph_def, J, transpose_fromCols, fromCols_mul_fromBlocks, fromCols_mul_fromRows,
