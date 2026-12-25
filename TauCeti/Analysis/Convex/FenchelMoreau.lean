@@ -229,7 +229,7 @@ theorem exists_fenchelConjugate_ne_top (hB : ∀ ℓ : E →L[ℝ] ℝ, ∃ y, �
   by_contra! h
   refine hbot 0 ?_
   rw [← fenchelConjugate_flip_fenchelConjugate_eq hB hf hlsc hbot,
-    show fenchelConjugate B f = ⊤ from funext h, fenchelConjugate_top]
+    (funext h : fenchelConjugate B f = ⊤), fenchelConjugate_top]
 
 /-- **The Fenchel–Moreau theorem, with its converse.** For a pairing `B` that represents every
 continuous linear functional on `E` and makes every functional `x ↦ B x y` continuous, a function

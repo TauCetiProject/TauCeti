@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.NormalCone
 public import TauCeti.Analysis.InnerProductSpace.Continuous
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 import TauCeti.Topology.Algebra.Module.AddSMul
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Support functions
@@ -234,9 +235,8 @@ theorem le_supportFunction_of_lowerSemicontinuousAt [TopologicalSpace F] [Contin
       have hcont : Continuous fun t : ℝ ↦ ((t * r : ℝ) : EReal) :=
         continuous_coe_real_ereal.comp (continuous_id.mul continuous_const)
       simpa using hcont.tendsto 0 |>.mono_left nhdsWithin_le_nhds
-    have hadd := (EReal.continuousAt_add (p := (supportFunction B C y, 0))
-      (Or.inr EReal.zero_ne_bot) (Or.inr EReal.zero_ne_top)).tendsto.comp
-        (tendsto_const_nhds.prodMk_nhds hreal)
+    have hadd := EReal.Tendsto.add (tendsto_const_nhds (x := supportFunction B C y)) hreal
+      (.inr EReal.zero_ne_bot) (.inr EReal.zero_ne_top)
     rwa [add_zero] at hadd
   refine le_of_forall_lt_imp_le_of_dense fun a ha ↦ ge_of_tendsto_of_frequently hlim ?_
   have hnear := (tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) y z).eventually (hG a ha)
