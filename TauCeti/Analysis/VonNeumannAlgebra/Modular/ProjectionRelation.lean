@@ -16,8 +16,11 @@ import TauCeti.Algebra.Group.Semiconj
 
 Let `K` be the closed real orbit of `Ω` under the self-adjoint elements of `M`, and
 `p` and `q` the projections onto `K` and `iK`. Write `R = p + q` and `D = p - q`.
-For each `b` in the commutant, one `a ∈ M` lifts both `D (b Ω)` and `D (b* Ω)`
-to `a Ω` and `a* Ω`, respectively.
+For any complex star subalgebra `M`, the orbit identities are
+`D (a Ω) = (2 - R) (a* Ω)` for `a ∈ M` and `D (b Ω) = R (b* Ω)` for `b` in its centralizer.
+
+For a von Neumann algebra `M` and each `b` in its commutant, one `a ∈ M` lifts both
+`D (b Ω)` and `D (b* Ω)` to `a Ω` and `a* Ω`, respectively.
 
 If `Ω` separates `M` and `z` has nonzero real part, there is a unique `x ∈ M` satisfying
 `D b D = z (2 - R) x R + conj(z) R x (2 - R)`. This is the relation used to recover
@@ -34,14 +37,65 @@ moment theorem `VonNeumannAlgebra.exists_isSelfAdjoint_eq_re_inner` is applied w
   Pacific J. Math. 69 (1977), 187–221, Corollary 4.4 and Lemma 4.5.
 -/
 
-namespace VonNeumannAlgebra
-
-open ComplexConjugate ClosedSubmodule StarSubalgebra
+open ComplexConjugate ClosedSubmodule StarMemClass
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  {M : VonNeumannAlgebra H} {Ω : H}
 
 local notation "Op" => H →L[ℂ] H
+
+public section
+
+namespace StarSubalgebra
+
+variable {M : StarSubalgebra ℂ (H →L[ℂ] H)} {Ω : H}
+
+local notation "KΩ" => M.selfAdjointOrbitClosure Ω
+
+private theorem mem_symplComp_of_mem_centralizer {b : Op}
+    (hb : b ∈ centralizer ℂ (M : Set Op)) (sb : IsSelfAdjoint b) :
+    b Ω ∈ (M.selfAdjointOrbitClosure Ω).symplComp :=
+  M.selfAdjointOrbitClosure_centralizer_le_symplComp Ω
+    (mem_selfAdjointOrbitClosure hb sb)
+
+private theorem starProjection_mulI_apply_centralizer {b : Op}
+    (hb : b ∈ centralizer ℂ (M : Set Op)) (sb : IsSelfAdjoint b) :
+    (KΩ).mulI.toSubmodule.starProjection (b Ω) = 0 :=
+  (Submodule.starProjection_apply_eq_zero_iff _).mpr
+    (((KΩ).mulI.mem_orthogonal_toSubmodule_iff _).mpr (mem_symplComp_of_mem_centralizer hb sb))
+
+/-- On the orbit of any vector under `M`, the projection difference sends `a Ω`
+to the image of `a* Ω` under twice the identity minus the projection sum. -/
+theorem projectionSub_apply_of_mem {a : Op} (ha : a ∈ M) :
+    (KΩ).projectionSub (a Ω) = (2 - (KΩ).projectionSum) (star a Ω) := by
+  refine apply_eq_apply_star_of_eq_on_selfAdjoint_orbit ?_ ha
+  intro c hc sc
+  have h : (KΩ).toSubmodule.starProjection (c Ω) = c Ω :=
+    Submodule.starProjection_eq_self_iff.mpr (mem_selfAdjointOrbitClosure hc sc)
+  rw [projectionSub_apply, sub_apply, projectionSum_apply, h, ContinuousLinearMap.ofNat_apply,
+    two_smul, add_sub_add_left_eq_sub]
+
+/-- On the centralizer orbit of any vector, the projection difference sends `b Ω`
+to the image of `b* Ω` under the projection sum. -/
+theorem projectionSub_apply_of_mem_centralizer {b : Op}
+    (hb : b ∈ centralizer ℂ (M : Set Op)) :
+    (KΩ).projectionSub (b Ω) = (KΩ).projectionSum (star b Ω) := by
+  refine apply_eq_apply_star_of_eq_on_selfAdjoint_orbit ?_ hb
+  intro c hc sc
+  rw [projectionSub_apply, projectionSum_apply, starProjection_mulI_apply_centralizer hc sc,
+    add_zero, sub_zero]
+
+end StarSubalgebra
+
+end
+
+namespace VonNeumannAlgebra
+
+open StarSubalgebra
+
+-- By definition M.commutant.toStarSubalgebra is the centralizer of M.toStarSubalgebra.
+-- The lemma mem_carrier transports membership for both M and its commutant.
+variable {M : VonNeumannAlgebra H} {Ω : H}
+
 local notation "KΩ" => M.selfAdjointOrbitClosure Ω
 
 private theorem starProjection_eq_of_moments
@@ -50,24 +104,12 @@ private theorem starProjection_eq_of_moments
       (inner ℂ (y Ω) (b Ω)).re = (inner ℂ (y Ω) (a Ω)).re) :
     (M.selfAdjointOrbitClosure Ω).toSubmodule.starProjection (b Ω) = a Ω := by
   refine Submodule.eq_starProjection_of_mem_orthogonal
-    (mem_selfAdjointOrbitClosure (M := M.toStarSubalgebra) ha sa) ?_
+    (mem_selfAdjointOrbitClosure (M := M.toStarSubalgebra) (mem_carrier.mpr ha) sa) ?_
   rw [ClosedSubmodule.mem_orthogonal_toSubmodule_iff,
     mem_orthogonal_selfAdjointOrbitClosure_iff]
   intro y hy sy
   rw [inner_sub_right, inner_real_eq_re_inner, inner_real_eq_re_inner]
-  exact sub_eq_zero.mpr (eval y hy sy)
-
-private theorem mem_symplComp_of_mem_commutant {b : Op}
-    (hb : b ∈ M.commutant) (sb : IsSelfAdjoint b) :
-    b Ω ∈ (M.selfAdjointOrbitClosure Ω).symplComp :=
-  M.selfAdjointOrbitClosure_centralizer_le_symplComp Ω
-    (mem_selfAdjointOrbitClosure (M := M.commutant.toStarSubalgebra) hb sb)
-
-private theorem starProjection_mulI_apply_commutant {b : Op}
-    (hb : b ∈ M.commutant) (sb : IsSelfAdjoint b) :
-    (KΩ).mulI.toSubmodule.starProjection (b Ω) = 0 :=
-  (Submodule.starProjection_apply_eq_zero_iff _).mpr
-    (((KΩ).mulI.mem_orthogonal_toSubmodule_iff _).mpr (mem_symplComp_of_mem_commutant hb sb))
+  exact sub_eq_zero.mpr (eval y (mem_carrier.mp hy) sy)
 
 /-- For any vector, a commutant element and its adjoint lift through the projection
 difference to a single algebra element and its adjoint (Rieffel–van Daele, Corollary 4.4). -/
@@ -81,7 +123,8 @@ public theorem exists_projectionSub_apply_eq_of_mem_commutant (M : VonNeumannAlg
     obtain ⟨x, hx, sx, _, eval⟩ := exists_isSelfAdjoint_eq_re_inner M Ω y hy 1 (by simp)
     simp only [one_mul] at eval
     refine ⟨x, hx, sx, ?_⟩
-    rw [projectionSub_apply, starProjection_mulI_apply_commutant hy sy, sub_zero]
+    rw [projectionSub_apply, starProjection_mulI_apply_centralizer
+      (M := M.toStarSubalgebra) (mem_carrier.mpr hy) sy, sub_zero]
     exact starProjection_eq_of_moments hx sx eval
   obtain ⟨a, ha, sa, ea⟩ := one _ (realPart_mem hb) (realPart b).property
   obtain ⟨c, hc, sc, ec⟩ := one _ (imaginaryPart_mem hb) (imaginaryPart b).property
@@ -110,7 +153,8 @@ private theorem separating_form
         star z * inner ℂ (a Ω) (x Ω) + z * inner ℂ (x Ω) (a Ω) := by
     rw [← inner_conj_symm (𝕜 := ℂ) (x Ω) (a Ω)]
     have him := mem_symplComp_selfAdjointOrbitClosure_iff.mp
-      (mem_symplComp_of_mem_commutant (Ω := Ω) hb sb) a ha sa
+      (mem_symplComp_of_mem_centralizer (M := M.toStarSubalgebra) (Ω := Ω)
+        (mem_carrier.mpr hb) sb) a (mem_carrier.mpr ha) sa
     calc
       _ = ((inner ℂ (a Ω) (b Ω)).re : ℂ) :=
         (Complex.conj_eq_iff_re.mp (Complex.conj_eq_iff_im.mpr him)).symm
@@ -132,33 +176,14 @@ private theorem separating_form
     ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_right,
     comm.apply_apply] using e
 
-/-- On the orbit of any vector under `M`, the projection difference sends `a Ω`
-to the image of `a* Ω` under twice the identity minus the projection sum. -/
-public theorem projectionSub_apply_of_mem {a : Op} (ha : a ∈ M) :
-    (KΩ).projectionSub (a Ω) = (2 - (KΩ).projectionSum) (star a Ω) := by
-  refine apply_eq_apply_star_of_eq_on_selfAdjoint_orbit ?_ ha
-  intro c hc sc
-  have h : (KΩ).toSubmodule.starProjection (c Ω) = c Ω :=
-    Submodule.starProjection_eq_self_iff.mpr
-      (mem_selfAdjointOrbitClosure (M := M.toStarSubalgebra) hc sc)
-  rw [projectionSub_apply, sub_apply, projectionSum_apply, h, ContinuousLinearMap.ofNat_apply,
-    two_smul, add_sub_add_left_eq_sub]
-
-/-- On the commutant orbit of any vector, the projection difference sends `b Ω`
-to the image of `b* Ω` under the projection sum. -/
-public theorem projectionSub_apply_of_mem_commutant {b : Op} (hb : b ∈ M.commutant) :
-    (KΩ).projectionSub (b Ω) = (KΩ).projectionSum (star b Ω) := by
-  refine apply_eq_apply_star_of_eq_on_selfAdjoint_orbit ?_ hb
-  intro c hc sc
-  rw [projectionSub_apply, projectionSum_apply, starProjection_mulI_apply_commutant hc sc,
-    add_zero, sub_zero]
-
 /-- On a lifted commutant vector the two projection sums appear on either side of `x`. -/
 private theorem lifted_product {x a b : Op} (hx : x ∈ M) (sx : IsSelfAdjoint x)
     (ha : a ∈ M) (hb : b ∈ M.commutant) (ea : (KΩ).projectionSub (star b Ω) = star a Ω) :
     (KΩ).projectionSub (a (x Ω)) = (2 - (KΩ).projectionSum) (x ((KΩ).projectionSum (b Ω))) := by
-  rw [← mul_apply_eq_comp, projectionSub_apply_of_mem (mul_mem ha hx), star_mul, sx.star_eq,
-    mul_apply_eq_comp, ← ea, projectionSub_apply_of_mem_commutant (star_mem hb), star_star]
+  rw [← mul_apply_eq_comp, projectionSub_apply_of_mem (M := M.toStarSubalgebra)
+    (mem_carrier.mpr (mul_mem ha hx)), star_mul, sx.star_eq, mul_apply_eq_comp, ← ea]
+  rw [projectionSub_apply_of_mem_centralizer (M := M.toStarSubalgebra)
+    (mem_carrier.mpr (star_mem hb)), star_star]
 
 private theorem IsSeparating.projection_relation_of_isSelfAdjoint (hs : M.IsSeparating Ω)
     {b : Op} (hb : b ∈ M.commutant) (sb : IsSelfAdjoint b) (z : ℂ) (hz : 0 < z.re) :
