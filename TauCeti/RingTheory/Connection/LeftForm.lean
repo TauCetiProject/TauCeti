@@ -8,14 +8,15 @@ module
 public import TauCeti.RingTheory.Connection.DeRham
 
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Connections with the forms on the left
 
 `TauCeti.ModuleConnection` writes a connection as `∇ : M → M ⊗ Ω`, with the forms on the right.
 Much of the literature writes `∇ : M → Ω ⊗ M` with `∇ (a m) = da ⊗ m + a ∇ m`, extended to forms
-by `∇ (ξ ⊗ m) = dξ ⊗ m + (-1) ^ n ξ ∧ ∇ m` for `ξ` of degree `n`. Exchanging the tensor factors
-identifies the two conventions, including the sign and the curvature.
+by `∇ (ξ ⊗ m) = dξ ⊗ m + involute ξ ∧ ∇ m` (so `dξ ⊗ m + (-1) ^ n ξ ∧ ∇ m` for `ξ` of degree `n`).
+Exchanging the tensor factors identifies the two conventions, including the sign and the curvature.
 
 ## References
 
@@ -46,6 +47,23 @@ theorem leftForm_smul (c : ModuleConnection d M) (a : A) (m : M) :
     c.leftForm (a • m) = d a ⊗ₜ m + a • c.leftForm m := by
   simp [c.leibniz, add_comm]
 
+/-- A connection written with the forms on the left, as an `R`-linear map `M →ₗ[R] Ω ⊗[A] M`. -/
+def leftFormLinearMap [Module R M] [IsScalarTower R A M] [IsScalarTower R A Ω]
+    (c : ModuleConnection d M) : M →ₗ[R] Ω ⊗[A] M :=
+  (TensorProduct.comm A M Ω).toLinearMap.restrictScalars R ∘ₗ c.toLinearMap
+
+@[simp]
+theorem leftFormLinearMap_apply [Module R M] [IsScalarTower R A M] [IsScalarTower R A Ω]
+    (c : ModuleConnection d M) (m : M) :
+    c.leftFormLinearMap m = c.leftForm m := by
+  simp [leftFormLinearMap]
+
+/-- The left form of a connection is `R`-linear. -/
+theorem leftForm_smul_of_tower [Module R M] [IsScalarTower R A M] [IsScalarTower R A Ω]
+    (c : ModuleConnection d M) (r : R) (m : M) :
+    c.leftForm (r • m) = r • c.leftForm m := by
+  simpa only [leftFormLinearMap_apply] using c.leftFormLinearMap.map_smul r m
+
 /-- Connections are the additive maps `M → Ω ⊗ M` that satisfy the left Leibniz rule. -/
 def equivLeftForm : ModuleConnection d M ≃
     {f : M →+ Ω ⊗[A] M // ∀ (a : A) (m : M), f (a • m) = d a ⊗ₜ m + a • f m} where
@@ -60,24 +78,44 @@ def equivLeftForm : ModuleConnection d M ≃
 @[simp]
 theorem coe_equivLeftForm (c : ModuleConnection d M) : (equivLeftForm c).val = c.leftForm := (rfl)
 
+@[simp]
+theorem equivLeftForm_symm_apply
+    (f : {f : M →+ Ω ⊗[A] M // ∀ (a : A) (m : M), f (a • m) = d a ⊗ₜ m + a • f m}) (m : M) :
+    (equivLeftForm (d := d)).symm f m = TensorProduct.comm A Ω M (f.val m) := (rfl)
+
 end Semiring
 
 variable {R A Ω M : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup Ω] [Module A Ω]
   [Module R Ω] [IsScalarTower R A Ω] [AddCommGroup M] [Module A M] [Module R M]
   [IsScalarTower R A M] {d : Derivation R A Ω} {D : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω}
 
-/-- **The exterior extension with the forms on the left**: for `ξ` of degree `n`,
-`∇ (ξ ⊗ m) = D ξ ⊗ m + (-1) ^ n ξ ∧ ∇ m`. -/
-theorem comm_extDeriv_tmul_of_mem_exteriorPower (c : ModuleConnection d M) (hD : d.IsExtDeriv D)
-    {n : ℕ} {ξ : ExteriorAlgebra A Ω} (hξ : ξ ∈ ⋀[A]^n Ω) (m : M) :
-    TensorProduct.comm A M _ (c.extDeriv hD (m ⊗ₜ ξ)) = D ξ ⊗ₜ m + (-1 : A) ^ n •
-      (LinearMap.mulLeft A ξ ∘ₗ ExteriorAlgebra.ι A).rTensor M (c.leftForm m) := by
+/-- **The exterior extension with the forms on the left**:
+`∇ (ξ ⊗ m) = D ξ ⊗ m + involute ξ ∧ ∇ m`. -/
+theorem comm_extDeriv_tmul (c : ModuleConnection d M) (hD : d.IsExtDeriv D) (m : M)
+    (ξ : ExteriorAlgebra A Ω) :
+    TensorProduct.comm A M _ (c.extDeriv hD (m ⊗ₜ ξ)) = D ξ ⊗ₜ m +
+      (LinearMap.mulLeft A (involute (Q := (0 : QuadraticForm A Ω)) ξ) ∘ₗ
+        ExteriorAlgebra.ι A).rTensor M (c.leftForm m) := by
   rw [extDeriv_tmul, map_add, comm_tmul, add_comm, leftForm_apply]
   congr 1
   induction c m using TensorProduct.inductionOn with
   | tmul x ω =>
-    simp [_root_.ExteriorAlgebra.ι_mul_eq_neg_one_pow_smul_mul hξ, smul_tmul']
-  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
+    simp [_root_.ExteriorAlgebra.ι_mul_eq_involute_mul]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- **The exterior extension with the forms on the left** on homogeneous forms: for `ξ` of degree
+`n`, `∇ (ξ ⊗ m) = D ξ ⊗ m + (-1) ^ n ξ ∧ ∇ m`. -/
+theorem comm_extDeriv_tmul_of_mem_exteriorPower (c : ModuleConnection d M) (hD : d.IsExtDeriv D)
+    {n : ℕ} {ξ : ExteriorAlgebra A Ω} (hξ : ξ ∈ ⋀[A]^n Ω) (m : M) :
+    TensorProduct.comm A M _ (c.extDeriv hD (m ⊗ₜ ξ)) = D ξ ⊗ₜ m + (-1 : A) ^ n •
+      (LinearMap.mulLeft A ξ ∘ₗ ExteriorAlgebra.ι A).rTensor M (c.leftForm m) := by
+  rw [comm_extDeriv_tmul, TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower hξ]
+  congr 1
+  have h : LinearMap.mulLeft A ((-1 : A) ^ n • ξ) ∘ₗ ExteriorAlgebra.ι A =
+      (-1 : A) ^ n • (LinearMap.mulLeft A ξ ∘ₗ ExteriorAlgebra.ι A) := by
+    ext ω
+    simp
+  rw [h, LinearMap.rTensor_smul, LinearMap.smul_apply]
 
 /-- **The curvature with the forms on the left**: `∇ (∇ (ξ ⊗ m)) = ξ ∧ K m`. -/
 theorem comm_extDeriv_extDeriv_tmul (c : ModuleConnection d M) (hD : d.IsExtDeriv D) (m : M)
@@ -88,12 +126,9 @@ theorem comm_extDeriv_extDeriv_tmul (c : ModuleConnection d M) (hD : d.IsExtDeri
   rw [extDeriv_extDeriv_tmul, ← hz]; clear hz
   induction z using TensorProduct.inductionOn with
   | tmul x κ =>
-    have h : (κ : ExteriorAlgebra A Ω) * ξ = ξ * κ := by
-      induction ξ using ExteriorAlgebra.induction with
-      | algebraMap a => exact (Algebra.commutes a _).symm
-      | ι ω => simp [_root_.ExteriorAlgebra.ι_mul_eq_neg_one_pow_smul_mul κ.property ω]
-      | mul x y hx hy => rw [← mul_assoc, hx, mul_assoc, hy, mul_assoc]
-      | add x y hx hy => rw [mul_add, hx, hy, add_mul]
+    have h : (κ : ExteriorAlgebra A Ω) * ξ = ξ * κ :=
+      (Subalgebra.mem_center_iff.1
+        (TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even κ.property even_two) ξ).symm
     simp [h]
   | add x y hx hy => simp only [map_add, hx, hy]
 
