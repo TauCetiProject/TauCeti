@@ -422,6 +422,7 @@ representation. -/
 theorem streamRep_apply (x : TemperleyLieb R δ n) (p : ℕ → Bool) (f : SpinFun R) :
     (fun s ↦ streamRep q hδ n x f (Function.extend Fin.val s p)) =
       (spinRep q hδ x).mulVec fun s ↦ f (Function.extend Fin.val s p) := by
+  -- `Function.extend Fin.val s p : ℕ → Bool` is by definition a `Stream' Bool`.
   induction x using TemperleyLieb.induction generalizing f with
   | e i =>
     ext s
@@ -442,8 +443,9 @@ theorem streamRep_apply (x : TemperleyLieb R δ n) (p : ℕ → Bool) (f : SpinF
     simpa [Algebra.algebraMap_eq_smul_one, Matrix.smul_mulVec] using h
   | add x y hx hy =>
     rw [map_add, map_add, Matrix.add_mulVec, ← hx, ← hy]
-    ext s
-    simp only [LinearMap.add_apply, Pi.add_apply]
+    simp only [LinearMap.add_apply]
+    exact funext fun s ↦ Pi.add_apply (streamRep q hδ n x f) (streamRep q hδ n y f)
+      (Function.extend Fin.val s p)
   | mul x y hx hy =>
     rw [map_mul, map_mul, ← Matrix.mulVec_mulVec, ← hy, ← hx]
     simp only [mul_apply_eq_comp]
