@@ -52,8 +52,8 @@ connected group `G` over a field, the second one gives an equality of groups: th
   `Lie P_G(2ρ^∨)` is the trivial weight space plus the positive root spaces.
 * `BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_toSubmodule`:
   `Lie Z_G(2ρ^∨)` is the trivial weight space.
-* `BialgHom.leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter`: the centralizer of `2ρ^∨` in a
-  smooth connected group over a field is the centralizer of `T`.
+* `BialgHom.leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal`: the
+  centralizer of `2ρ^∨` in a smooth connected group over a field is the centralizer of `T`.
 * `BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pairing` and
   `BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing`: odd weights
   of `2ρ^∨` do not occur when all nontrivial adjoint weights are roots, nor when the roots span the
@@ -254,7 +254,7 @@ variable {k H M : Type u} {ι : Type v} {N : Type x} [Field k] [CommRing H]
 /-- **The centralizer of `2ρ^∨` is the centralizer of the whole torus**, for a smooth connected
 group over a field all of whose nontrivial adjoint weights are roots: the centralizer of `T` is
 smooth, that of `2ρ^∨` is connected, and both have the trivial weight space as Lie algebra. -/
-theorem leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter
+theorem leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal
     (hroots : Derivation.nontrivialAdjointWeights π ⊆
       Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) :
     Cocharacter.leviDefiningHopfIdeal (π.cocharacter (P.twoWeylCocharacter b)) =

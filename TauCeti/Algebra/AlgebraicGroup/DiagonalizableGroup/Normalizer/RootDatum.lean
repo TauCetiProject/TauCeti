@@ -32,7 +32,9 @@ An element `w` of the Weyl group of `T` permutes the roots and normalizes a fini
 the reflections, so it is an automorphism of `P` (`BialgHom.weylGroup_le_range_toMulAut`). After
 multiplying it by an element of the Weyl group of `P`, it preserves the base, and hence fixes the
 cocharacter `2ρ^∨`. A point inducing it therefore centralizes `2ρ^∨`. The centralizer of `2ρ^∨` is
-that of `T` (`BialgHom.leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter`), so `w` is trivial.
+that of `T`
+(`BialgHom.leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal`), so `w` is
+trivial.
 
 ## Main results
 
@@ -127,7 +129,7 @@ theorem eq_one_of_mem_weylGroup_of_twoWeylCocharacter_comp_eq [Finite ι] (b : P
   rw [conjCocharacter_eq_self_iff,
     ← quotientPointsSubgroup_leviDefiningHopfIdeal _ (.of k k),
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
-    leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter b hroots] at hg
+    leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal b hroots] at hg
   rw [← inv_eq_one, ← map_inv]
   exact (normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker π hπ g⁻¹).mpr hg
 
