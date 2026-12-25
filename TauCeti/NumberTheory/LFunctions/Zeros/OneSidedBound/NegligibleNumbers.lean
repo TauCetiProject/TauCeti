@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Nat.Prime.Basic
 
 /-!
-# Negligible numbers against the prime-sum length
+# Negligible numbers against the initial cutoff
 
-Let `D` be admissible data with prime-sum length `x`. A family of reals `e : ℕ → ℝ`, nonnegative
-at every natural number, is **negligible with exponent `C`**
-(`TauCeti.OneSidedBound.AdmissibleData.IsNegligible`) if
-`∑_{ℓ ∈ T} e ℓ · log ℓ ≤ x ^ C` for every finite set `T` of primes. Only the values of `e` at
-primes enter this bound, but nonnegativity is required at every natural number.
+Fix a natural number `x`, the initial cutoff of a one-sided bound. A family of reals `e : ℕ → ℝ`,
+nonnegative at every prime, is **negligible with exponent `C`**
+(`TauCeti.OneSidedBound.IsNegligible`) if `∑_{ℓ ∈ T} e ℓ · log ℓ ≤ x ^ C` for every finite set `T`
+of primes. Only the values of `e` at primes enter this bound.
 
 These numbers measure the per-prime losses that must be dominated by the admissible scales. When
 the denominators of a regular family of twists are distributed over the primes, the local error
@@ -25,18 +26,18 @@ quantifier is what lets several such losses be combined without a convergence hy
 
 ## Main definitions
 
-* `TauCeti.OneSidedBound.AdmissibleData.IsNegligible`: negligible families with a given exponent.
+* `TauCeti.OneSidedBound.IsNegligible`: negligible families with a given exponent.
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.isNegligible_single`: a family supported at a single natural
-  number `ℓ₀` is negligible once its one weighted term fits under `x ^ C`.
-* `TauCeti.OneSidedBound.AdmissibleData.IsNegligible.mono_exponent`: a negligible family stays
-  negligible when the exponent is increased.
-* `TauCeti.OneSidedBound.AdmissibleData.IsNegligible.mono`: a nonnegative family pointwise below (at
-  the primes) a negligible one is negligible with the same exponent.
-* `TauCeti.OneSidedBound.AdmissibleData.IsNegligible.add`: if `e` and `e'` are negligible with
-  exponents `C` and `C'`, then `e + e'` is negligible with exponent `max C C' + 1`.
+* `TauCeti.OneSidedBound.isNegligible_single`: a family supported at a single natural number `ℓ₀` is
+  negligible once its one weighted term fits under `x ^ C`.
+* `TauCeti.OneSidedBound.IsNegligible.mono_exponent`: a negligible family stays negligible when the
+  exponent is increased, provided `0 < x`.
+* `TauCeti.OneSidedBound.IsNegligible.mono`: a family nonnegative at the primes and pointwise below
+  (at the primes) a negligible one is negligible with the same exponent.
+* `TauCeti.OneSidedBound.IsNegligible.add`: if `e` and `e'` are negligible with exponents `C` and
+  `C'`, and `2 ≤ x`, then `e + e'` is negligible with exponent `max C C' + 1`.
 
 ## Attribution
 
@@ -44,38 +45,34 @@ Adapted from `New.Data.IsNegligible` in `src/New/Determinant/Twist/FitTwists.lea
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There the bound
-is `D.x ^ C` for the data's length `D.x`; here it is `x ^ C` for the length parameter `x` of
-`TauCeti.OneSidedBound.AdmissibleData`.
+is `D.x ^ C` for the data's cutoff `D.x`; here it is `x ^ C` for the cutoff parameter `x`, with the
+closure lemmas taking the cutoff inequalities `0 < x`/`2 ≤ x` directly, as hypotheses that
+admissible data discharge via `AdmissibleData.x_pos`/`AdmissibleData.three_pow_eight_le_cutoff`.
 -/
 
 public section
 
 namespace TauCeti.OneSidedBound
 
-variable {P : Parameters} {vacuumBound : NNReal} {x : ℕ}
-
-/-- A family of reals `e : ℕ → ℝ`, nonnegative at every natural number, is **negligible with
-exponent `C`** for the admissible data `D` of prime-sum length `x` if, over every finite set `T` of
-primes, `∑_{ℓ ∈ T} e ℓ · log ℓ ≤ x ^ C`. Only the values of `e` at primes enter the sum bound. -/
-structure AdmissibleData.IsNegligible (D : AdmissibleData P vacuumBound x) (C : ℕ) (e : ℕ → ℝ) :
-    Prop where
-  /-- The numbers `e ℓ` are nonnegative at every natural number `ℓ`. -/
-  nonneg (ℓ : ℕ) : 0 ≤ e ℓ
+/-- A family of reals `e : ℕ → ℝ`, nonnegative at every prime, is **negligible with exponent `C`**
+against the initial cutoff `x` if, over every finite set `T` of primes,
+`∑_{ℓ ∈ T} e ℓ · log ℓ ≤ x ^ C`. Only the values of `e` at primes enter the sum bound. -/
+structure IsNegligible (x C : ℕ) (e : ℕ → ℝ) : Prop where
+  /-- The numbers `e ℓ` are nonnegative at every prime `ℓ`. -/
+  nonneg (ℓ : ℕ) (hℓ : ℓ.Prime) : 0 ≤ e ℓ
   /-- The sum of `e ℓ · log ℓ` over a finite set of primes is at most `x ^ C`. -/
   sum_mul_log_le (T : Finset ℕ) (hT : ∀ ℓ ∈ T, ℓ.Prime) :
     ∑ ℓ ∈ T, e ℓ * Real.log ℓ ≤ (x : ℝ) ^ C
 
-namespace AdmissibleData
-
-variable {D : AdmissibleData P vacuumBound x}
+variable {x : ℕ}
 
 /-- A family supported at a single natural number `ℓ₀`, with value `a ≥ 0` there, is negligible with
 exponent `C` as soon as its only weighted term `a · log ℓ₀` fits under `x ^ C`. When `ℓ₀` is prime
 and `a > 0` this is a nondegenerate negligible family. -/
 theorem isNegligible_single {C ℓ₀ : ℕ} {a : ℝ} (ha : 0 ≤ a)
     (hle : a * Real.log ℓ₀ ≤ (x : ℝ) ^ C) :
-    D.IsNegligible C (fun ℓ ↦ if ℓ = ℓ₀ then a else 0) where
-  nonneg ℓ := by
+    IsNegligible x C (fun ℓ ↦ if ℓ = ℓ₀ then a else 0) where
+  nonneg ℓ _ := by
     split
     · exact ha
     · exact le_refl 0
@@ -93,18 +90,18 @@ theorem isNegligible_single {C ℓ₀ : ℕ} {a : ℝ} (ha : 0 ≤ a)
 
 /-- A negligible family stays negligible when the exponent is increased: raising the power of `x`
 only relaxes the sum bound, since `1 ≤ x`. -/
-theorem IsNegligible.mono_exponent {C C' : ℕ} {e : ℕ → ℝ} (h : D.IsNegligible C e) (hC : C ≤ C') :
-    D.IsNegligible C' e where
+theorem IsNegligible.mono_exponent {C C' : ℕ} {e : ℕ → ℝ} (h : IsNegligible x C e) (hx : 0 < x)
+    (hC : C ≤ C') : IsNegligible x C' e where
   nonneg := h.nonneg
   sum_mul_log_le T hT :=
     (h.sum_mul_log_le T hT).trans
-      (pow_le_pow_right₀ (by exact_mod_cast D.x_pos) hC)
+      (pow_le_pow_right₀ (by exact_mod_cast hx) hC)
 
-/-- A nonnegative family pointwise below a negligible one at the primes is itself negligible, with
-the same exponent. -/
-theorem IsNegligible.mono {C : ℕ} {e e' : ℕ → ℝ} (h : D.IsNegligible C e')
-    (hnonneg : ∀ ℓ, 0 ≤ e ℓ) (hle : ∀ ℓ, ℓ.Prime → e ℓ ≤ e' ℓ) :
-    D.IsNegligible C e where
+/-- A family nonnegative at the primes and pointwise below a negligible one at the primes is itself
+negligible, with the same exponent. -/
+theorem IsNegligible.mono {C : ℕ} {e e' : ℕ → ℝ} (h : IsNegligible x C e')
+    (hnonneg : ∀ ℓ, ℓ.Prime → 0 ≤ e ℓ) (hle : ∀ ℓ, ℓ.Prime → e ℓ ≤ e' ℓ) :
+    IsNegligible x C e where
   nonneg := hnonneg
   sum_mul_log_le T hT :=
     le_trans
@@ -112,17 +109,18 @@ theorem IsNegligible.mono {C : ℕ} {e e' : ℕ → ℝ} (h : D.IsNegligible C e
         mul_le_mul_of_nonneg_right (hle ℓ (hT ℓ hℓ)) (Real.log_natCast_nonneg ℓ))
       (h.sum_mul_log_le T hT)
 
-/-- If `e` and `e'` are negligible with exponents `C` and `C'`, then `e + e'` is negligible with
-exponent `max C C' + 1`. -/
-theorem IsNegligible.add {C C' : ℕ} {e e' : ℕ → ℝ} (h : D.IsNegligible C e)
-    (h' : D.IsNegligible C' e') :
-    D.IsNegligible (max C C' + 1) (fun ℓ ↦ e ℓ + e' ℓ) where
-  nonneg ℓ := add_nonneg (h.nonneg ℓ) (h'.nonneg ℓ)
+/-- If `e` and `e'` are negligible with exponents `C` and `C'`, and `2 ≤ x`, then `e + e'` is
+negligible with exponent `max C C' + 1`. -/
+theorem IsNegligible.add {C C' : ℕ} {e e' : ℕ → ℝ} (h : IsNegligible x C e)
+    (h' : IsNegligible x C' e') (hx : 2 ≤ x) :
+    IsNegligible x (max C C' + 1) (fun ℓ ↦ e ℓ + e' ℓ) where
+  nonneg ℓ hℓ := add_nonneg (h.nonneg ℓ hℓ) (h'.nonneg ℓ hℓ)
   sum_mul_log_le T hT := by
     -- Normalise both families to the common exponent `max C C'`, then use `2 ≤ x`.
-    have hM := h.mono_exponent (le_max_left C C')
-    have hM' := h'.mono_exponent (le_max_right C C')
-    have hx : (2 : ℝ) ≤ x := le_trans (by norm_num) D.ten_pow_twelve_pow_four_le_cutoff
+    have hx₀ : 0 < x := by omega
+    have hM := h.mono_exponent hx₀ (le_max_left C C')
+    have hM' := h'.mono_exponent hx₀ (le_max_right C C')
+    have hxr : (2 : ℝ) ≤ x := by exact_mod_cast hx
     calc ∑ ℓ ∈ T, (e ℓ + e' ℓ) * Real.log ℓ
         = ∑ ℓ ∈ T, (e ℓ * Real.log ℓ + e' ℓ * Real.log ℓ) := by
           refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
@@ -132,9 +130,7 @@ theorem IsNegligible.add {C C' : ℕ} {e e' : ℕ → ℝ} (h : D.IsNegligible C
       _ ≤ (x : ℝ) ^ max C C' + (x : ℝ) ^ max C C' :=
           add_le_add (hM.sum_mul_log_le T hT) (hM'.sum_mul_log_le T hT)
       _ = 2 * (x : ℝ) ^ max C C' := by ring
-      _ ≤ (x : ℝ) * (x : ℝ) ^ max C C' := mul_le_mul_of_nonneg_right hx (by positivity)
+      _ ≤ (x : ℝ) * (x : ℝ) ^ max C C' := mul_le_mul_of_nonneg_right hxr (by positivity)
       _ = (x : ℝ) ^ (max C C' + 1) := by rw [pow_succ]; ring
-
-end AdmissibleData
 
 end TauCeti.OneSidedBound
