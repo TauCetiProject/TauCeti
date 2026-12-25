@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Matching.EdgeCover.Basic
 
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+import Mathlib.SetTheory.Cardinal.Embedding
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.CliqueCoclique
 import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
@@ -22,9 +23,9 @@ import TauCeti.Combinatorics.SimpleGraph.Matching.Konig
 
 This file computes the four numbers `ν(G) = G.matchingNum`, `ρ(G) = G.edgeCoverNum`,
 `α(G) = G.indepNum` and `τ(G) = G.vertexCoverNum` for the standard families of graphs. On a finite
-vertex type, `ρ` is obtained from `ν` by Gallai's identity `ρ = n - ν`
-(`SimpleGraph.edgeCoverNum_eq_natCard_sub_matchingNum`), and one of `α` and `τ` from the other by
-`α + τ = n`.
+vertex type without isolated vertices, `ρ` is obtained from `ν` by Gallai's identity `ρ = n - ν`
+(`SimpleGraph.edgeCoverNum_eq_natCard_sub_matchingNum`), and on any finite vertex type one of `α`
+and `τ` is obtained from the other by `α + τ = n`.
 
 ## Main results
 
@@ -44,8 +45,8 @@ vertex type, `ρ` is obtained from `ν` by Gallai's identity `ρ = n - ν`
 * **Complete bipartite graphs.** `K_(a,b)`, with finite or infinite sides, has `ν = τ = min a b`
   (`SimpleGraph.matchingNum_completeBipartiteGraph`,
   `SimpleGraph.vertexCoverNum_completeBipartiteGraph`), and `ρ = max a b` when both sides are
-  nonempty (`SimpleGraph.edgeCoverNum_completeBipartiteGraph`). The independence number is
-  `SimpleGraph.indepNum_completeBipartiteGraph`.
+  nonempty (`SimpleGraph.edgeCoverNum_completeBipartiteGraph`). For finite sides, the independence
+  number `max a b` is `SimpleGraph.indepNum_completeBipartiteGraph`.
 * **The Petersen graph.** `ν = ρ = 5` and `τ = 6` (`TauCeti.matchingNum_petersenGraph`,
   `TauCeti.edgeCoverNum_petersenGraph`, `TauCeti.vertexCoverNum_petersenGraph`); `α = 4` is
   `TauCeti.indepNum_petersenGraph`.
@@ -229,10 +230,10 @@ private theorem min_le_matchingNum_completeBipartiteGraph :
     min (ENat.card V) (ENat.card W) ≤ (completeBipartiteGraph V W).matchingNum := by
   refine ENat.forall_natCast_le_iff_le.1 fun n hn ↦ ?_
   obtain ⟨hV, hW⟩ := le_min_iff.1 hn
-  obtain ⟨a⟩ : Nonempty (Fin n ↪ V) := by
-    simpa [← Cardinal.lift_mk_le', ← Cardinal.natCast_le_toENat] using hV
-  obtain ⟨b⟩ : Nonempty (Fin n ↪ W) := by
-    simpa [← Cardinal.lift_mk_le', ← Cardinal.natCast_le_toENat] using hW
+  obtain ⟨a, -⟩ := Fin.Embedding.exists_embedding_disjoint_range_of_add_le_ENat_card
+    (s := (∅ : Set V)) (by simpa using hV)
+  obtain ⟨b, -⟩ := Fin.Embedding.exists_embedding_disjoint_range_of_add_le_ENat_card
+    (s := (∅ : Set W)) (by simpa using hW)
   have h := enatCard_le_matchingNum (G := completeBipartiteGraph V W)
     (a := Sum.inl ∘ a) (b := Sum.inr ∘ b)
     ((Sum.inl_injective.comp a.injective).sumElim (Sum.inr_injective.comp b.injective)
@@ -300,13 +301,13 @@ theorem matchingNum_petersenGraph : petersenGraph.matchingNum = 5 := by
 theorem edgeCoverNum_petersenGraph : petersenGraph.edgeCoverNum = 5 := by
   rw [edgeCoverNum_eq_natCard_sub_matchingNum (by decide), matchingNum_petersenGraph,
     Nat.card_eq_fintype_card, petersenGraph_card.1]
-  rfl
+  simp
 
 /-- The Petersen graph has vertex cover number `6`. -/
 @[simp]
 theorem vertexCoverNum_petersenGraph : petersenGraph.vertexCoverNum = 6 := by
   rw [vertexCoverNum_eq_natCard_sub_indepNum, indepNum_petersenGraph, Nat.card_eq_fintype_card,
     petersenGraph_card.1]
-  rfl
+  simp
 
 end TauCeti
