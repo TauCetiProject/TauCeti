@@ -39,6 +39,15 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
   exponent `s`, when each `f_j` with `c_j ≠ 0` has an exponent `e_j = s + m_j` with `m_j` an
   integer and its gauge at `e_j` is meromorphic at the cusp. Its coefficient at `n` is
   `∑ c_j a_j(n - m_j)`, where `a_j` are the coefficients of `f_j` at the exponent `e_j`.
+* `exponentGauge_mul` gauges products at the sum of the exponents; the corresponding
+  Laurent order laws add cusp orders under meromorphy hypotheses.
+
+## References
+
+* Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458v1, §2.2 (p. 6), Eq. (12): an exponent `λ` satisfies `exp (2πiλ) = T`,
+  and `q⁻λ X(τ)` is invariant under translation by one. Here `exponentGauge` removes this
+  factor in one scalar component; the product laws do not assume a modular transformation law.
 -/
 
 public section
@@ -95,7 +104,21 @@ noncomputable def exponentGauge (h : ℝ) (r : ℂ) (f : ℍ → ℂ) (τ : ℍ)
   funext τ
   simp only [exponentGauge_apply, Finset.sum_apply, Finset.mul_sum]
 
-variable {h : ℝ} {r s : ℂ} {t : ℕ+} {d : ℤ} {f : ℍ → ℂ}
+/-- Gauging a product at the sum of two exponents gives the product of the two gauges. -/
+theorem exponentGauge_mul (h : ℝ) (r s : ℂ) (f g : ℍ → ℂ) :
+    exponentGauge h (r + s) (f * g) = exponentGauge h r f * exponentGauge h s g := by
+  funext τ
+  simp only [exponentGauge_apply, Pi.mul_apply, mul_add, add_mul, add_div, neg_add,
+    Complex.exp_add]
+  ring
+
+/-- A factor that is not gauged passes through the gauge. -/
+theorem exponentGauge_mul_left (h : ℝ) (r : ℂ) (g f : ℍ → ℂ) :
+    exponentGauge h r (g * f) = g * exponentGauge h r f := by
+  funext τ
+  simp only [exponentGauge_apply, Pi.mul_apply, mul_left_comm]
+
+variable {h : ℝ} {r s : ℂ} {t : ℕ+} {d : ℤ} {f g : ℍ → ℂ}
 
 /-- The gauge of a holomorphic function is holomorphic. -/
 theorem mdifferentiable_exponentGauge (hf : MDiff f) : MDiff (exponentGauge h r f) := by
@@ -336,5 +359,27 @@ theorem laurentQExpansion_coeff_exponentGauge_sum_smul (hh : 0 < h)
   simp [HahnSeries.coeff_single_mul]
 
 end LinearCombination
+
+/-! ### Products -/
+
+/-- **Cusp orders add.** If the gauges of `f` and `g` with exponents `r` and `s` are meromorphic
+at the cusp, the order of the gauge of `f * g` with exponent `r + s` is the sum of the orders.
+Thus the leading actual exponents `(n + r) / h` add under multiplication. -/
+theorem orderTop_laurentQExpansion_exponentGauge_mul
+    (hf : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0)
+    (hg : MeromorphicAt (cuspFunction h (exponentGauge h s g)) 0) :
+    (laurentQExpansion h (exponentGauge h (r + s) (f * g))).orderTop =
+      (laurentQExpansion h (exponentGauge h r f)).orderTop +
+        (laurentQExpansion h (exponentGauge h s g)).orderTop := by
+  rw [exponentGauge_mul, laurentQExpansion_mul hf hg, HahnSeries.orderTop_mul]
+
+/-- Multiplying by a function `g` meromorphic at the cusp keeps the exponent `r` and adds the
+order of `g` to the order of the gauge of `f`. -/
+theorem orderTop_laurentQExpansion_exponentGauge_mul_left
+    (hg : MeromorphicAt (cuspFunction h g) 0)
+    (hf : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0) :
+    (laurentQExpansion h (exponentGauge h r (g * f))).orderTop =
+      (laurentQExpansion h g).orderTop + (laurentQExpansion h (exponentGauge h r f)).orderTop := by
+  rw [exponentGauge_mul_left, laurentQExpansion_mul hg hf, HahnSeries.orderTop_mul]
 
 end TauCeti.UpperHalfPlane

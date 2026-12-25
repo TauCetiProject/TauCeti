@@ -39,6 +39,7 @@ replaces the weights `d` by `d ∘ e`.
 * `Matrix.transpose_map_starRingEnd`: `(M.map (starRingEnd α))ᵀ = Mᴴ`.
 * `Matrix.conjTranspose_map_intCast`: an integral matrix, viewed as a matrix over a star ring
   such as `ℂ`, has `Xᴴ = Xᵀ`.
+* `Matrix.isHermitian_diagonal_intCast`: a diagonal matrix with integer entries is hermitian.
 * `Matrix.conjTranspose_zero_of_starMul` and `Matrix.conjTranspose_smul_one_of_starMul`:
   conjugate transpose fixes zero and conjugates scalar matrices using
   `TauCeti.star_zero_of_starMul`.
@@ -451,6 +452,13 @@ theorem conjTranspose_mul_mul_mul_conjTranspose_eq_one {n m R : Type*} [Fintype 
     kᴴ * J * (J' * Lᴴ) = 1 := by
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul, hLk,
     conjTranspose_one]
+
+/-- A diagonal matrix with integer entries is hermitian over every star ring. In particular this
+holds for the sign matrix `diagonal fun i ↦ ((ε i : ℤ) : R)` of `ε : n → ℤˣ`. -/
+@[simp]
+theorem isHermitian_diagonal_intCast {n R : Type*} [DecidableEq n] [NonAssocRing R] [StarRing R]
+    (z : n → ℤ) : (diagonal fun i ↦ (z i : R)).IsHermitian :=
+  isHermitian_diagonal_iff.2 fun i ↦ isSelfAdjoint_iff.2 (star_intCast (z i))
 
 /-- The diagonal part `diagonal A.diag` of a hermitian matrix `A` is hermitian. -/
 @[simp]

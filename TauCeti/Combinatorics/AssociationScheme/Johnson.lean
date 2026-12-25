@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.AssociationScheme.Basic
+public import TauCeti.Combinatorics.AssociationScheme.Design
 public import Mathlib.Data.Set.PowersetCard
 public import TauCeti.Combinatorics.SetFamily.InclusionMatrix
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.LinearAlgebra.Matrix.DotProduct
-import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Combinatorics.SetFamily.ConstantWeight
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Equiv
@@ -58,12 +59,17 @@ contain.
   and for `j = 0`.
 * `TauCeti.adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec`: that scalar on
   `U_(j + 1) / U_j` is `eberlein n k i (j + 1)`.
+* `TauCeti.isDesign_johnson_iff`: for `2k ≤ |α|`, `t ≤ k` and primitive idempotents in standard
+  order (the column space of `E_0 + ⋯ + E_j` is `U_j`), a family of `k`-subsets is a Delsarte
+  `t`-design exactly when every `t`-subset lies in the same number of members of the family.
 
 ## References
 
 * C. Godsil, *Association Schemes*, lecture notes, 2010, Example 1.1.1.
 * P. Delsarte, *An algebraic approach to the association schemes of coding theory*, Philips Res.
   Rep. Suppl. 10 (1973), §4.2.
+* W. J. Martin and H. Tanaka, *Commutative association schemes*, European J. Combin. 30 (2009),
+  1497–1525, §5, Example 5.1.
 -/
 
 public section
@@ -736,5 +742,45 @@ theorem adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec [Fintype
   rw [adjMat_johnsonRel_mulVec_pairVec_apply p ha hb, Pi.smul_apply,
     pairVec_apply_eq_one p ha hb, smul_eq_mul, mul_one, Fintype.card_fin] at hB
   exact hB ▸ hc v hv
+
+/-- **Designs in the Johnson scheme.** For `2k ≤ |α|`, `t ≤ k` and the primitive idempotents of
+the Johnson scheme in their standard order, meaning that the column space of `E_0 + ⋯ + E_j` is
+`U_j`, the span of the vectors `T.containsVec k` with `#T = j`, a family `Y` of `k`-subsets of a
+finite type `α` is a Delsarte `t`-design exactly when every `t`-subset lies in the same number of
+members of `Y`. The hypothesis `2 * k ≤ Fintype.card α` makes the Johnson relations an association
+scheme. The hypothesis `t ≤ k` is necessary: for `t > k` no `t`-subset lies in any block, so the
+count condition holds vacuously for every `Y`. -/
+theorem isDesign_johnson_iff {α : Type*} [Fintype α] [DecidableEq α] {k t : ℕ}
+    (hn : 2 * k ≤ Fintype.card α) (ht : t ≤ k)
+    {E : Fin (k + 1) → Matrix (Set.powersetCard α k) (Set.powersetCard α k) ℝ}
+    (hE : IsPrimitiveIdempotents (johnsonRel (α := α) (k := k)) E)
+    (hspan : ∀ j : Fin (k + 1),
+      LinearMap.range (Matrix.toLin' (∑ l ∈ Finset.Iic j, E l)) =
+        Submodule.span ℝ (Set.range fun T : Set.powersetCard α (j : ℕ) =>
+          T.val.containsVec k))
+    (Y : Finset (Set.powersetCard α k)) :
+    IsDesign (johnsonRel (α := α) (k := k)) E t Y ↔
+      ∃ c : ℕ, ∀ T : Finset α, #T = t → #{B ∈ Y | T ⊆ B.val} = c := by
+  classical
+  have hscheme : IsAssocScheme (johnsonRel (α := α) (k := k)) :=
+    isAssocScheme_johnsonRel (α := α) (k := k) hn
+  have hmain := isDesign_iff_forall_sum_eq (d := k) hscheme hE ht Y
+  have hcrit := Finset.card_filter_subset_eq_iff_sum_eq_mul_sum (α := α) (t := t) (k := k)
+    (Y := Y)
+  rw [hmain, ← Matrix.toLin'_apply' (∑ l ∈ Finset.Iic
+    (⟨t, Nat.lt_succ_of_le ht⟩ : Fin (k + 1)), E l), hspan ⟨t, Nat.lt_succ_of_le ht⟩]
+  simp only [Fin.val_mk]
+  rw [← hcrit]
+  have ht_le_card : t ≤ Fintype.card α := by omega
+  constructor
+  · intro h
+    obtain ⟨T₀, -, hT₀⟩ :=
+      Finset.exists_subset_card_eq (s := (Finset.univ : Finset α)) (n := t)
+        (by simpa using ht_le_card)
+    exact ⟨#{B ∈ Y | T₀ ⊆ B.val},
+      fun T hT => h ⟨T, Set.powersetCard.mem_iff.mpr hT⟩
+        ⟨T₀, Set.powersetCard.mem_iff.mpr hT₀⟩⟩
+  · rintro ⟨c, hc⟩ T U
+    rw [hc T.val (Set.powersetCard.card_eq T), hc U.val (Set.powersetCard.card_eq U)]
 
 end TauCeti

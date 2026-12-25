@@ -63,6 +63,9 @@ presentation, so the geometric results about `TauCeti.FiniteSlopeData.slopeMulti
   finite slope of `f.newtonPolygon v` is rational.
 * `Polynomial.exists_isFiniteFace_newtonPolygon`: a nonempty Newton polygon has a finite face
   of every real slope.
+* `Polynomial.exists_isFiniteFace_newtonPolygon_isLeast_isGreatest`: a supporting line of the
+  coefficient heights that meets at least one of them gives a finite face of the same slope, whose
+  endpoints are the least and the greatest contact index.
 * `Polynomial.count_newtonSlopes_of_isFiniteFace`: the multiplicity of a slope `σ` is the
   width of the face of slope `σ`.
 * `Polynomial.left_eq_natTrailingDegree_add_card_filter_newtonSlopes_lt` and
@@ -193,6 +196,28 @@ theorem exists_isFiniteFace_newtonPolygon (hf : f.newtonPolygon v ≠ ⊤) (σ :
     ∃ l u : ℕ, IsFiniteFace (f.newtonPolygon v) σ l u := by
   obtain ⟨d, hd⟩ := (exists_finiteSlopeData_heights_eq_iff f v).2 hf
   exact hd ▸ d.exists_isFiniteFace_heights σ
+
+/-- If a supporting line `c + σ n` of the coefficient heights of `f` meets at least one of them,
+then the Newton polygon has a finite face of slope `σ`, whose endpoints are the least and the
+greatest index at which the line meets the coefficient heights. -/
+theorem exists_isFiniteFace_newtonPolygon_isLeast_isGreatest {f : R[X]} {σ c : ℝ}
+    (hc : IsSupportingLine (fun n => v (f.coeff n)) σ c)
+    (hne : (supportingFace (fun n => v (f.coeff n)) σ c).Nonempty) :
+    ∃ l u, IsFiniteFace (f.newtonPolygon v) σ l u ∧
+      IsLeast (supportingFace (fun n => v (f.coeff n)) σ c) l ∧
+      IsGreatest (supportingFace (fun n => v (f.coeff n)) σ c) u := by
+  have he := f.isLowerConvexEnvelope_newtonPolygon v
+  obtain ⟨n, hn⟩ := hne
+  have htop : f.newtonPolygon v ≠ ⊤ := fun h => by
+    have hn' := he.supportingFace_subset hc hn
+    rw [mem_supportingFace, h] at hn'
+    exact WithTop.top_ne_coe hn'
+  obtain ⟨l, u, hface⟩ := exists_isFiniteFace_newtonPolygon htop σ
+  obtain ⟨d, hd, hl, hu⟩ := he.exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace hface
+  obtain rfl : c = d := EReal.coe_injective <|
+    (supportingValue_eq_coe_of_mem_supportingFace hc hn).symm.trans
+      (supportingValue_eq_coe_of_mem_supportingFace hd hu.1)
+  exact ⟨l, u, hface, hl, hu⟩
 
 /-- The multiplicity of a real slope `σ` among the finite slopes is the width `u - l` of the
 finite face of slope `σ`. The endpoints `l` and `u` are absolute indices, and a singleton face

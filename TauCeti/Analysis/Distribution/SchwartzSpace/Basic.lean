@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Conjneg
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
@@ -238,6 +239,30 @@ theorem integrable_norm_pow_mul_norm_sq (f : 𝓢(E, F)) (k : ℕ) :
     norm_iteratedFDeriv_zero]
   gcongr
   exact f.norm_le_seminorm ℝ x
+
+section SecondMoment
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V]
+  [BorelSpace V] {ν : Measure V} [ν.HasTemperateGrowth]
+
+/-- The directional second moment of `‖f‖²` about `y` is integrable against any measure of
+temperate growth. -/
+theorem integrable_inner_sq_mul_norm_sq (f : 𝓢(V, F)) (v y : V) :
+    Integrable (fun x ↦ ⟪x - y, v⟫_ℝ ^ 2 * ‖f x‖ ^ 2) ν := by
+  have hg : (fun x ↦ ⟪x - y, v⟫_ℝ).HasTemperateGrowth := by
+    simp only [inner_sub_left]; fun_prop
+  simpa [smulLeftCLM_apply_apply hg, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] using
+    (smulLeftCLM F (fun x ↦ ⟪x - y, v⟫_ℝ) f).integrable_norm_pow_mul_norm_sq (μ := ν) 0
+
+/-- The second moment of `‖f‖²` about `y` is the sum of its moments in the directions of an
+orthonormal basis. -/
+theorem sum_integral_inner_sq_mul_norm_sq {ι : Type*} [Fintype ι]
+    (f : 𝓢(V, F)) (b : OrthonormalBasis ι ℝ V) (y : V) :
+    ∑ i, ∫ x, ⟪x - y, b i⟫_ℝ ^ 2 * ‖f x‖ ^ 2 ∂ν = ∫ x, ‖x - y‖ ^ 2 * ‖f x‖ ^ 2 ∂ν := by
+  rw [← integral_finsetSum _ fun i _ ↦ f.integrable_inner_sq_mul_norm_sq (b i) y]
+  simp_rw [← Finset.sum_mul, b.sum_sq_inner_left]
+
+end SecondMoment
 
 omit [BorelSpace E] [SecondCountableTopology E] in
 /-- The squared `L²` norm of a Schwartz function is the integral of its squared pointwise norm. -/

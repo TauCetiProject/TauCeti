@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congr
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.BaseChange
 public import TauCeti.Algebra.Ring.Hom
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Naturality of `O(SO_l^J) ≅ O(SO_l)` in the base ring
@@ -51,14 +52,12 @@ variable (K : Type max u v) [CommRing K] [Algebra R K] [Invertible (2 : K)]
 theorem map_congrUnit (hi : i * i = -1) :
     GeneralLinearGroup.map (algebraMap R K) (congrUnit l hi) =
       congrUnit l (mul_self_map_of_mul_self_eq_neg_one (algebraMap R K) hi) := by
-  have h2 : algebraMap R K ⅟2 = ⅟2 :=
-    (invOf_eq_right_inv (by rw [← map_ofNat (algebraMap R K) 2, ← map_mul, mul_invOf_self,
-      map_one])).symm
   apply Units.ext
   ext p q
   rw [GeneralLinearGroup.map_apply, coe_congrUnit, coe_congrUnit, congrMatrix_apply,
     congrMatrix_apply]
-  simp only [map_add, apply_ite (algebraMap R K), map_mul, map_sub, map_one, map_zero, h2]
+  simp only [map_add, apply_ite (algebraMap R K), map_mul, map_sub, map_one, map_zero,
+    map_invOf_two]
 
 /-- **The identification `O(SO_l^J) ≅ O(SO_l)` is natural in the base ring.** Along the
 base-change isomorphisms of `SO_l^J` and `SO_l`, the scalar extension of the identification over

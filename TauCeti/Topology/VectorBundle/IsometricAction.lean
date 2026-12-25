@@ -32,6 +32,8 @@ those moving sections as `g` and as `g⁻¹` are adjoint to each other
 
 * `TauCeti.IsometricBundleAction`: an action of a group on a vector bundle by fibrewise linear
   isometries covering an action on the base, continuous in charts.
+* `TauCeti.IsometricBundleAction.linearIsometryEquiv`: the fibre maps, as linear isometric
+  equivalences.
 * `TauCeti.IsometricBundleAction.trivial`: the action on a trivial bundle through a representation
   on its fibre.
 
@@ -107,6 +109,39 @@ theorem apply_inv_apply (g : G) (s : ∀ x, E x) (y : M) :
     rintro k rfl
     exact Φ.map_one s y
   exact key _ (mul_inv_cancel g)
+
+/-- The fibre maps `Φ g y : E (g⁻¹ • y) → E y` are surjective: a vector `v` over `y` is the image of
+the vector over `g⁻¹ • y` to which `g⁻¹` moves it. -/
+theorem surjective (g : G) (y : M) : Function.Surjective (Φ g y) := fun v ↦ by
+  classical
+  exact ⟨_, (Φ.apply_inv_apply g (Function.update 0 y v) y).trans (Function.update_self ..)⟩
+
+/-- The fibre map `Φ g y : E (g⁻¹ • y) → E y` as a linear isometric equivalence. Its inverse
+`E y → E (g⁻¹ • y)` is the fibre map by which `g⁻¹` acts, read from the fibre over `y` itself
+rather than from the fibre over `g⁻¹⁻¹ • g⁻¹ • y`. -/
+def linearIsometryEquiv (g : G) (y : M) : E (g⁻¹ • y) ≃ₗᵢ[𝕜] E y :=
+  LinearIsometryEquiv.ofSurjective (Φ g y) (Φ.surjective g y)
+
+@[simp]
+theorem linearIsometryEquiv_apply (g : G) (y : M) (v : E (g⁻¹ • y)) :
+    Φ.linearIsometryEquiv g y v = Φ g y v :=
+  (rfl)
+
+@[simp]
+theorem linearIsometryEquiv_symm_apply_apply (g : G) (y : M) (v : E (g⁻¹ • y)) :
+    (Φ.linearIsometryEquiv g y).symm (Φ g y v) = v :=
+  (Φ.linearIsometryEquiv g y).symm_apply_apply v
+
+@[simp]
+theorem apply_linearIsometryEquiv_symm_apply (g : G) (y : M) (v : E y) :
+    Φ g y ((Φ.linearIsometryEquiv g y).symm v) = v :=
+  (Φ.linearIsometryEquiv g y).apply_symm_apply v
+
+/-- On the values of a section, the inverse of the fibre map of `g` at `y` is the fibre map of
+`g⁻¹` at `g⁻¹ • y`. -/
+theorem linearIsometryEquiv_symm_apply_section (g : G) (s : ∀ x, E x) (y : M) :
+    (Φ.linearIsometryEquiv g y).symm (s y) = Φ g⁻¹ (g⁻¹ • y) (s (g⁻¹⁻¹ • g⁻¹ • y)) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, linearIsometryEquiv_apply, Φ.apply_inv_apply]
 
 /-- The fibre maps of every element are continuous in charts. -/
 theorem isContinuousBundleMap (g : G) :
@@ -249,6 +284,12 @@ theorem inner_apply_eq_inner_apply_of_forall_section {B : ∀ g x, E x → E (u 
     inner 𝕜 (A g x v) w = inner 𝕜 v (B g x w) := by
   rw [← Φ.inner_apply_apply_of_forall_section hu hA g x v (B g x w),
     Φ.apply_apply_eq_of_forall_section hA hB]
+
+/-- The fibre maps of an isometric action on a Hermitian bundle are unitary: the adjoint of
+`Φ g x : E (g⁻¹ • x) → E x` is its inverse. -/
+theorem inner_apply_eq_inner_linearIsometryEquiv_symm (g : G) (x : M) (v : E (g⁻¹ • x)) (w : E x) :
+    inner 𝕜 (Φ g x v) w = inner 𝕜 v ((Φ.linearIsometryEquiv g x).symm w) :=
+  (Φ.linearIsometryEquiv g x).inner_map_eq_flip v w
 
 end Inner
 

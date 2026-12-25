@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.SerreDuality.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
+import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 import TauCeti.AlgebraicGeometry.Curves.Projectivity
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
@@ -61,8 +62,10 @@ private theorem bijective_residueTraceDualityHom_of_isFinitePresentation_of_isAm
       (TauCeti.tensorPow L n).dual.bijective_residueTraceDualityHom _ hk _ _)
     (bijective_cohomologyFunctionalHom_biproduct _ _ fun _ ↦
       (TauCeti.tensorPow L n').dual.bijective_residueTraceDualityHom _ hk _ _).injective
-    (by simpa only [Scheme.Modules.coe_cohomologyMapBaseLinear] using
-      cohomologyMap_one_surjective_of_epi_of_isCurveOver k p)
+    (by
+      simpa only [Scheme.Modules.coe_cohomologyMapBaseLinear] using
+        cohomologyMap_one_surjective_of_epi_of_topologicalKrullDim_le_one
+          (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le p)
 
 /-- For a coherent sheaf on a proper integral curve with exact constants, codimension-one DVR
 stalks, and invertible relative differentials, the residue pairing is bijective. -/

@@ -50,6 +50,8 @@ Steinberg relation, `(a, b) = (π, c)`, whose radical is a unit.
 ## Main results
 
 * `TauCeti.normResidueSymbol_eq_one_of_mem_unitFiltration_zero`: `(u, b) = 1` for units `u, b`.
+* `TauCeti.normResidueSymbol_inv_uniformizer_eq`: `(y⁻¹, π) = (π', y)` for a unit `y` and
+  uniformizers `π, π'`.
 * `TauCeti.coe_normResidueSymbol_uniformizer`: `(π, b) = ω(b) ^ ((q - 1) / n)` for a
   uniformizer `π` and a unit `b`.
 * `TauCeti.coe_normResidueSymbol_of_mem_unitFiltration_zero`:
@@ -112,6 +114,17 @@ theorem normResidueSymbol_eq_one_of_mem_unitFiltration_zero (hp : ¬ ringChar �
   apply (algebraMap K (AlgebraicClosure K)).injective
   rw [OneMemClass.coe_one, Units.val_one, map_one]
   exact mul_eq_right₀ (ne_zero_of_pow_eq_algebraMap hβ) |>.1 hfix
+
+/-- **The tame symbol of a unit against a uniformizer.** If `n` is prime to the residue
+characteristic, `π, π'` are uniformizers and `y` is a unit of `𝒪[K]`, then
+`(y⁻¹, π) = (π', y)`. -/
+theorem normResidueSymbol_inv_uniformizer_eq (hp : ¬ ringChar 𝓀[K] ∣ n) {π π' y : Kˣ}
+    (hπ : IsUniformizer K π) (hπ' : IsUniformizer K π') (hy : y ∈ unitFiltration K 0) :
+    normResidueSymbol K n y⁻¹ π = normResidueSymbol K n π' y := by
+  have h := normResidueSymbol_eq_one_of_mem_unitFiltration_zero hp
+    (mul_inv_mem_unitFiltration_zero ((isUniformizer_def π').1 hπ') ((isUniformizer_def π).1 hπ)) hy
+  rw [normResidueSymbol_swap π y⁻¹, normResidueSymbol_inv_right, inv_inv,
+    ← inv_mul_cancel_right π' π, normResidueSymbol_mul_left, h, one_mul]
 
 /-- **The tame formula at a uniformizer.** If `n` is prime to the residue characteristic, `π` is a
 uniformizer and `b` is a unit of `𝒪[K]`, then `(π, b) = ω(b) ^ ((q - 1) / n)`, where `ω(b)` is the

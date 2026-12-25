@@ -38,7 +38,9 @@ are compact operators (`InnerProductSpace.isCompactOperator_rankOne`,
 `n` of them has rank at most `n` (`InnerProductSpace.rank_sum_rankOne_le`). For orthonormal
 families `(eᵢ)` and `(fᵢ)` the finite partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` are contractions
 (`Orthonormal.norm_sum_rankOne_le_one`), and an operator `T = Σᵢ cᵢ fᵢ ⊗ eᵢ*` sends `eₖ` to `cₖ fₖ`
-(`Orthonormal.apply_eq_of_hasSum_smul_rankOne`).
+(`Orthonormal.apply_eq_of_hasSum_smul_rankOne`). Operators `Σ_{i ∈ s} cᵢ fᵢ ⊗ eᵢ*`
+and `Σ_{i ∈ s} dᵢ eᵢ ⊗ gᵢ*` compose coefficientwise when the middle family `(eᵢ)` is orthonormal
+(`Orthonormal.sum_smul_rankOne_comp_sum_smul_rankOne`).
 
 For orthogonal `x` and `y`, the symmetrized operator `ξ ↦ ⟪y, ξ⟫ x + ⟪x, ξ⟫ y` has operator norm
 `‖x‖ ‖y‖` (`InnerProductSpace.norm_rankOne_add_rankOne_of_inner_eq_zero`); this is the norm of the
@@ -205,6 +207,23 @@ namespace Orthonormal
 
 open InnerProductSpace
 open scoped InnerProductSpace
+
+/-- **Products of diagonal operators.** Sums of rank-one operators through a common orthonormal
+family `(eᵢ)` compose coefficientwise:
+`(Σᵢ cᵢ fᵢ ⊗ eᵢ*) (Σᵢ dᵢ eᵢ ⊗ gᵢ*) = Σᵢ cᵢ dᵢ fᵢ ⊗ gᵢ*` for arbitrary families `(fᵢ)` and `(gᵢ)`.
+For `f = g = e` this is the product of two operators diagonal along `(eᵢ)`. -/
+theorem sum_smul_rankOne_comp_sum_smul_rankOne {𝕜 E F G ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [SeminormedAddCommGroup G] [InnerProductSpace 𝕜 G] {e : ι → E}
+    (he : Orthonormal 𝕜 e) (s : Finset ι) (c d : ι → 𝕜) (f : ι → F) (g : ι → G) :
+    (∑ i ∈ s, c i • rankOne 𝕜 (f i) (e i)) ∘L (∑ i ∈ s, d i • rankOne 𝕜 (e i) (g i)) =
+      ∑ i ∈ s, (c i * d i) • rankOne 𝕜 (f i) (g i) := by
+  ext x
+  simp only [ContinuousLinearMap.comp_apply, _root_.sum_apply, _root_.smul_apply,
+    rankOne_apply, smul_smul]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [he.inner_right_sum _ hi, mul_assoc]
 
 /-- **Partial isometries from orthonormal families are contractions.** For orthonormal families
 `(eᵢ)` and `(fᵢ)` and a finite set `s`, `‖Σ_{i ∈ s} eᵢ ⊗ fᵢ*‖ ≤ 1`, by Bessel's inequality. -/

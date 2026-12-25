@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight.Map
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 
 /-!
 # The category `O` of the quantized enveloping algebra

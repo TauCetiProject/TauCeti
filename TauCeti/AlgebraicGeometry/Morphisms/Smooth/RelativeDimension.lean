@@ -56,6 +56,10 @@ subsets of a Jacobson scheme, so they contain closed points.
   irreducible `k`-scheme of dimension `n` is smooth of relative dimension `n`;
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_of_smoothOfRelativeDimension`: conversely,
   a nonempty scheme smooth of relative dimension `n` over `k` has dimension `n`;
+* `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_sub_of_comp_toField`: a smooth map
+  between schemes smooth of relative dimensions `m` and `n` over a field is smooth of relative
+  dimension `m - n`, and `n ≤ m` if the source is nonempty
+  (`AlgebraicGeometry.Scheme.Hom.relativeDimension_le_of_smooth_comp_toField`);
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_of_smooth_comp_toField`:
   the relative dimension of a smooth map between smooth irreducible schemes over a field
   is the difference of their dimensions;
@@ -247,6 +251,48 @@ theorem relativeDimension_eq_of_comp_locallyQuasiFinite_flat_surjective {m n : �
   have hdimX := f.topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension (f x) (n := n)
   exact_mod_cast hdimY.symm.trans (hdim.trans hdimX)
 
+section CompToField
+
+variable {k : Type u} [Field k] {X Y : Scheme.{u}} (f : X ⟶ Y) [Smooth f]
+  (q : Y ⟶ Spec (.of k)) {m n : ℕ} [SmoothOfRelativeDimension n q]
+  [SmoothOfRelativeDimension m (f ≫ q)]
+
+include q in
+/-- Near every point, a smooth morphism between schemes smooth of relative dimensions `m` and `n`
+over a field is smooth of some relative dimension `d` with `d + n = m`. -/
+private theorem exists_smoothOfRelativeDimension_add_eq (x : X) :
+    ∃ (V : X.Opens) (d : ℕ), x ∈ V ∧ d + n = m ∧ SmoothOfRelativeDimension d (V.ι ≫ f) := by
+  obtain ⟨V, d, hx, hV⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+  have : Nonempty V := ⟨⟨x, hx⟩⟩
+  have h₁ : SmoothOfRelativeDimension (d + n) (V.ι ≫ f ≫ q) := by
+    rw [← Category.assoc]
+    infer_instance
+  have h₂ : SmoothOfRelativeDimension (0 + m) (V.ι ≫ f ≫ q) := inferInstance
+  have h := (topologicalKrullDim_eq_of_smoothOfRelativeDimension (V.ι ≫ f ≫ q)
+    (n := d + n)).symm.trans
+      (topologicalKrullDim_eq_of_smoothOfRelativeDimension (V.ι ≫ f ≫ q) (n := 0 + m))
+  exact ⟨V, d, hx, by rw [zero_add] at h; exact_mod_cast h, hV⟩
+
+include f q in
+/-- If there is a smooth morphism from a nonempty scheme smooth of relative dimension `m` over a
+field to one smooth of relative dimension `n`, then `n ≤ m`. -/
+theorem relativeDimension_le_of_smooth_comp_toField [Nonempty X] : n ≤ m := by
+  obtain ⟨-, d, -, h, -⟩ :=
+    exists_smoothOfRelativeDimension_add_eq f q (m := m) (n := n) (Classical.arbitrary X)
+  omega
+
+include q in
+/-- **The relative dimension of a smooth map between smooth schemes over a field.** A smooth
+morphism from a scheme smooth of relative dimension `m` over a field to one smooth of relative
+dimension `n` is smooth of relative dimension `m - n`. The schemes may have many components. -/
+theorem smoothOfRelativeDimension_sub_of_comp_toField : SmoothOfRelativeDimension (m - n) f :=
+  IsZariskiLocalAtSource.of_forall_exists_ι_comp fun x ↦ by
+    obtain ⟨V, d, hx, h, hV⟩ := exists_smoothOfRelativeDimension_add_eq f q (m := m) (n := n) x
+    obtain rfl : d = m - n := by omega
+    exact ⟨V, hx, hV⟩
+
+end CompToField
+
 /-- **The relative dimension of a smooth map between irreducible varieties.** The relative
 dimension is the difference of the absolute dimensions. The source and target need not be
 separated or quasi-compact. -/
@@ -256,24 +302,10 @@ theorem smoothOfRelativeDimension_of_smooth_comp_toField {k : Type u} [Field k]
     (hX : topologicalKrullDim X = m) (hY : topologicalKrullDim Y = n) :
     n ≤ m ∧ SmoothOfRelativeDimension (m - n) f := by
   have : SmoothOfRelativeDimension n q := smoothOfRelativeDimension_of_topologicalKrullDim_eq q hY
-  have localDim (x : X) :
-      ∃ (V : X.Opens) (d : ℕ), x ∈ V ∧ d + n = m ∧
-        SmoothOfRelativeDimension d (V.ι ≫ f) := by
-    obtain ⟨V, d, hx, hV⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
-    have : Nonempty V := ⟨⟨x, hx⟩⟩
-    have hcomp : SmoothOfRelativeDimension (d + n) ((V.ι ≫ f) ≫ q) := inferInstance
-    have hdim : topologicalKrullDim V = topologicalKrullDim X :=
-      topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType (f ≫ q)
-        V.ι.isOpenEmbedding
-    rw [topologicalKrullDim_eq_of_smoothOfRelativeDimension ((V.ι ≫ f) ≫ q) (n := d + n),
-      hX] at hdim
-    exact ⟨V, d, hx, by exact_mod_cast hdim, hV⟩
-  obtain ⟨x⟩ : Nonempty X := inferInstance
-  obtain ⟨_, d, -, hdim, -⟩ := localDim x
-  refine ⟨by omega, IsZariskiLocalAtSource.of_forall_exists_ι_comp fun y ↦ ?_⟩
-  obtain ⟨V, e, hy, he, hV⟩ := localDim y
-  obtain rfl : e = m - n := by omega
-  exact ⟨V, hy, hV⟩
+  have : SmoothOfRelativeDimension m (f ≫ q) :=
+    smoothOfRelativeDimension_of_topologicalKrullDim_eq (f ≫ q) hX
+  exact ⟨f.relativeDimension_le_of_smooth_comp_toField q,
+    f.smoothOfRelativeDimension_sub_of_comp_toField q⟩
 
 /-- For a closed immersion between schemes smooth over the same base in relative dimensions
 `m` and `n = m + k`, coheight in the ambient scheme exceeds coheight in the closed subscheme

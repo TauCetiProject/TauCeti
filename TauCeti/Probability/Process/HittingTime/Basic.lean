@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.HittingTime
 import Mathlib.Order.Int.ConditionallyCompleteOrder
+import TauCeti.Order.SuccPred.IntermediateValue
 
 /-!
 # Basic properties and composition identities for hitting times
@@ -51,6 +52,9 @@ It is a stopping time once the entrance events after `n` are measurable at their
   visit since the start.
 * `Function.hittingAfter_lt_iff_exists`: a first hit is before a possibly infinite time exactly when
   some hit is.
+* `Function.hittingAfter_singleton_eq_iff_of_le_succ`: a sequence that starts at or below `y` and
+  increases by at most one successor at each step first hits `y` when it is at `y` with all its
+  values since the start below `y`.
 * `MeasureTheory.hittingAfter_comp`: postcomposing the process pulls back the target set.
 * `Set.MapsTo.hittingAfter_comp_le`: monotonicity under `Set.MapsTo`.
 * `Function.Injective.hittingAfter_singleton`: singleton hitting times under injective state
@@ -104,6 +108,21 @@ theorem Function.hittingAfter_lt_iff_exists {ι α : Type*} [ConditionallyComple
   rw [← not_le, le_hittingAfter_iff]
   simp only [not_forall, not_le, exists_prop]
   exact exists_congr fun _ ↦ and_congr_right fun _ ↦ and_comm
+
+/-- A sequence that is at or below `y` at time `t₀` and from then on increases by at most one
+successor at each step first hits `y` after `t₀` at time `t` exactly when `t₀ ≤ t`, it is at `y` at
+time `t`, and it is strictly below `y` at all times from `t₀` up to but excluding `t`. -/
+theorem Function.hittingAfter_singleton_eq_iff_of_le_succ {α : Type*} [LinearOrder α]
+    [SuccOrder α] {f : ℕ → α} {y : α} {t₀ t : ℕ} (h₀ : f t₀ ≤ y)
+    (hstep : ∀ i ≥ t₀, f (i + 1) ≤ Order.succ (f i)) :
+    hittingAfter f {y} t₀ = t ↔ t₀ ≤ t ∧ f t = y ∧ ∀ s ∈ Set.Ico t₀ t, f s < y := by
+  rw [Nat.cast_withTop, hittingAfter_eq_iff]
+  simp only [Set.mem_singleton_iff]
+  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦
+    ⟨fun h s hs ↦ lt_of_not_ge fun hys ↦ ?_, fun h s hs ↦ (h s hs).ne⟩
+  obtain ⟨i, hi, hfi⟩ :=
+    Nat.exists_mem_Icc_eq_of_le_succ hs.1 (fun i hi _ ↦ hstep i hi) h₀ hys
+  exact h i ⟨hi.1, hi.2.trans_lt hs.2⟩ hfi
 
 /-- Moving the start forward no further than the first hit leaves the hitting time unchanged. -/
 theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}

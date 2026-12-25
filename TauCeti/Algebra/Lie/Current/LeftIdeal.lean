@@ -98,6 +98,8 @@ nonzero element of `U(t⁻¹ L[t⁻¹])` never maps into `I₀`
   same intersection as all of them.
 * `TauCeti.CurrentAlgebra.comap_mk_orderLeftIdeal`: the preimage of `I_N` in `U(ĝ)` is
   `J_N + U(ĝ) (ι K - a)`.
+* `TauCeti.CurrentAlgebra.algebraMap_mul_residueProductPairing_mem_orderLeftIdeal`: for `N < 0`
+  the scalars `a Res Φ(u, v)` lie in `I_N`.
 * `TauCeti.CurrentAlgebra.exists_forall_mul_mem_extensionOrderLeftIdeal`,
   `TauCeti.CurrentAlgebra.exists_forall_mul_mem_orderLeftIdeal`: the right-shift estimates
   `∀ b N, ∃ M, J_M b ⊆ J_N` and `∀ b N, ∃ M, I_M b ⊆ I_N`.
@@ -330,6 +332,32 @@ theorem comap_mk_orderLeftIdeal (N : ℤ) :
       UniversalEnvelopingAlgebra R (ofTwoCocycle c) →+* UK), RingHom.coe_coe,
     CentralQuotient.mk_eq_mk_iff a (centralElement_mem_center c), Submodule.mem_span_singleton]
   simp only [sub_zero, smul_eq_mul, eq_comm]
+
+/-- **At negative order the central values of the residue product pairing lie in `I_N`**: for
+`N < 0` and all currents `u` and `v`, the scalar `a Res Φ(u, v)` lies in `I_N`. -/
+theorem algebraMap_mul_residueProductPairing_mem_orderLeftIdeal {N : ℤ} (hN : N < 0) (u v : C) :
+    algebraMap R UK (a * residueProductPairing R L Φ u v) ∈ orderLeftIdeal Φ hΦ hΦs a N := by
+  have hmode (m : ℤ) (hm : -1 ≤ m) (x : L) :
+      envelopingι c a (HahnSeries.single m 1 ⊗ₜ[R] x) ∈ orderLeftIdeal Φ hΦ hΦs a N :=
+    envelopingι_mem_orderLeftIdeal (single_tmul_mem_orderSubmodule R L (by omega) 1 x)
+  -- The commutator of the modes `t⁻¹ ⊗ x` and `t ⊗ y` is `ι(⁅x, y⁆) + a Φ(x, y)`, and all of these
+  -- modes have order at least `-1`.
+  have hform (x y : L) : algebraMap R UK (a * Φ x y) ∈ orderLeftIdeal Φ hΦ hΦs a N := by
+    have h := envelopingι_single_tmul_mul_sub_mul (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a)
+      x y (-1) 1
+    rw [← sub_eq_iff_eq_add'] at h
+    simp only [neg_add_cancel, ite_true, Int.cast_one, mul_one] at h
+    rw [← h]
+    exact sub_mem (sub_mem (Submodule.smul_mem _ _ (hmode 1 (by omega) y))
+      (Submodule.smul_mem _ _ (hmode (-1) le_rfl x))) (hmode 0 (by omega) ⁅x, y⁆)
+  induction u using TensorProduct.inductionOn with
+  | add u u' hu hu' => simpa only [map_add, LinearMap.add_apply, mul_add] using add_mem hu hu'
+  | tmul f x =>
+    induction v using TensorProduct.inductionOn with
+    | add v v' hv hv' => simpa only [map_add, mul_add] using add_mem hv hv'
+    | tmul g y =>
+      rw [residueProductPairing_tmul, mul_left_comm, map_mul]
+      exact Submodule.smul_mem _ _ (hform x y)
 
 variable (Φ hΦ hΦs a) in
 /-- **The right-shift estimate.** For every `b ∈ U(ĝ) / (ι K - a)` and every `N` there is `M` with

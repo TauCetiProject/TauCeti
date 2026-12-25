@@ -16,6 +16,7 @@ import TauCeti.Data.ZMod.Basic
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.LinearAlgebra.Matrix.WeightSupport.Cyclic.Block
 import TauCeti.LinearAlgebra.Matrix.WeightSupport.Cyclic.Lift
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Topology.Sober
@@ -128,15 +129,13 @@ private theorem chainColumn_cyclicBlockMatrix (hs : ∀ i k, k ∈ standardChain
     (hU : ∀ i k, algebraMap O A (standardChainDiag π a i k) • U i k = C i *ᵥ U (finRotate r i) k)
     (i : Fin r) (k : Fin h) :
     chainColumn (cyclicBlockMatrix C) s (fun k p ↦ U p.1 k p.2) i k = U i k := by
-  induction hn : (Grid.cIco i (s k)).card generalizing i with
-  | zero =>
+  induction i using Fin.finRotate_induction (s k) with
+  | self =>
     ext x
-    rw [chainColumn, hn, pow_zero, one_mulVec]
-  | succ n ih =>
-    have hik : i ≠ s k := by rintro rfl; simp at hn
-    have hi := ih _ (Nat.succ_injective ((Grid.card_cIco_finRotate_add_one hik).trans hn))
+    rw [chainColumn, Grid.cIco_self, Finset.card_empty, pow_zero, one_mulVec]
+  | step i hik ih =>
     have h1 := hU i k
-    rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_smul, ← hi,
+    rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_smul, ← ih,
       ← cyclicBlockMatrix_block C i] at h1
     ext x
     rw [h1, mulVec_chainColumn (cyclicBlockMatrix_mem_weightSubmodule C),
@@ -230,24 +229,22 @@ private theorem exists_lift_columns (ha : StrictMono a) {A k : Type u} [CommRing
     exact ⟨R, _, inferInstance, inferInstance, _, _, .of_algebraMap_eq' rfl, f, nofun,
       hf, hker, nofun, nofun⟩
   have : NeZero r := ⟨hr.ne'⟩
-  choose s hs using existsUnique_mem_standardChainStep ha
-  have hs' (i k) : k ∈ standardChainStep a i ↔ i = s k :=
-    ⟨(hs k).2 i, fun h ↦ h ▸ (hs k).1⟩
+  obtain ⟨s, hs⟩ := exists_forall_mem_standardChainStep_iff_eq ha
   choose C hC using hc
   obtain ⟨R, _, _, _, _, f, T, hf, hker, hT, hTr, hfT⟩ :=
     exists_isLocalRing_map_eq_of_pow_eq_smul_one (π := algebraMap O A π) h𝔮
       card_cyclicBlockDegree_eq (cyclicBlockMatrix_mem_weightSubmodule C) (by
         rw [← IsScalarTower.algebraMap_apply]
-        exact cyclicBlockMatrix_pow π hs' hC hU)
+        exact cyclicBlockMatrix_pow π hs hC hU)
   let : Algebra O R := ((algebraMap A R).comp (algebraMap O A)).toAlgebra
   have : IsScalarTower O A R := .of_algebraMap_eq' rfl
   rw [← IsScalarTower.algebraMap_apply] at hTr
   -- lift the columns at the steps that rescale them, and transport them by the powers of `T`
   let y (j : Fin h) (p : Fin r × Fin q) : R := Function.surjInv hf (U p.1 j p.2)
   refine ⟨R, _, inferInstance, inferInstance, _, _, inferInstance, f, chainColumn T s y,
-    hf, hker, fun i j x ↦ ?_, fun i ↦ ⟨_, smul_chainColumn π hs' hT hTr y i⟩⟩
+    hf, hker, fun i j x ↦ ?_, fun i ↦ ⟨_, smul_chainColumn π hs hT hTr y i⟩⟩
   have hy : f ∘ y j = fun p ↦ U p.1 j p.2 := funext fun p ↦ Function.surjInv_eq hf _
-  rw [← chainColumn_cyclicBlockMatrix π hs' hC i j, chainColumn, chainColumn, ← hfT, ← hy,
+  rw [← chainColumn_cyclicBlockMatrix π hs hC i j, chainColumn, chainColumn, ← hfT, ← hy,
     ← AlgHom.mapMatrix_apply, ← map_pow, AlgHom.mapMatrix_apply]
   exact (f : R →+* k).map_mulVec _ _ _
 

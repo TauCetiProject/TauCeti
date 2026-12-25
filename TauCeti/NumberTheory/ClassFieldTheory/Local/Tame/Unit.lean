@@ -29,20 +29,34 @@ Teichmüller representative `ω(u)` (`TauCeti.coe_normResidueSymbol_uniformizer`
 primitive `(q - 1)`-st root of unity, and its residue, which is the residue of `u`, generates
 `𝔽_qˣ`.
 
+The identity `σ α / α = ω(u)` holds for every representative `σ` of the geometric Artin symbol of a
+unit `u`, not only for tame generators. So such a `σ` acts on a `(q - 1)`-st root of a uniformizer
+by a root of unity in `F` that is congruent to `u`, and this is stated as a second result.
+
 ## Main results
 
-* `TauCeti.ClassFieldTheory.exists_zpowers_residue_eq_top_and_geometricArtinMap_eq`: an inertia
-  element whose tame character topologically generates is the geometric Artin symbol of a unit
-  whose residue generates the multiplicative group of the residue field.
+Both are in the namespace `TauCeti.ClassFieldTheory`.
+
+* `exists_zpowers_residue_eq_top_and_geometricArtinMap_eq`: an inertia element whose tame character
+  topologically generates is the geometric Artin symbol of a unit whose residue generates the
+  multiplicative group of the residue field.
+* `exists_rootsOfUnity_mul_inv_mem_unitFiltration_one_of_geometricArtinMap_eq`: a geometric Artin
+  representative of a unit `u` acts on a `(q - 1)`-st root of a uniformizer by the Teichmüller
+  representative of `u`, which is congruent to `u`.
 
 ## Provenance
 
-This is the local counterpart of `New.IsPlaceOver.exists_isTameUnit` and of the predicate
-`New.IsPlaceOver.IsTameUnit` in `grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
+The first result is the local counterpart of `New.IsPlaceOver.exists_isTameUnit` and of the
+predicate `New.IsPlaceOver.IsTameUnit` in `grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The statement there concerns one chosen tame generator;
 here it is proved for every tame generator. The proof goes through the tame formula for the
 norm-residue symbol and the tame character of the local field.
+
+The second result is the local form of `New.IsPlaceOver.valuation_sub_lt_one_iff_of_localArtin_eq`
+in `src/Lib/ClassField/Local/ArtinMap.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -76,6 +90,26 @@ private theorem algebraMap_teichmuller_eq_div (hp : ¬ ringChar 𝓀[F] ∣ Nat.
   rw [← algebraMap_normResidueSymbol u⁻¹ π σ hσ' hα, normResidueSymbol_swap π u⁻¹,
     normResidueSymbol_inv_right, inv_inv, coe_normResidueSymbol_uniformizer hp hπ hu,
     Nat.div_self (Nat.pos_of_ne_zero (NeZero.ne _)), pow_one]
+
+/-- On a `(q - 1)`-st root of a uniformizer, a geometric Artin representative of a unit `u` of the
+valuation ring acts by a root of unity whose quotient by `u` is a principal unit; the root of unity
+is the Teichmüller representative of `u`. -/
+theorem exists_rootsOfUnity_mul_inv_mem_unitFiltration_one_of_geometricArtinMap_eq
+    {u : Fˣ} (hu : u ∈ unitFiltration F 0) {σ : Field.absoluteGaloisGroup F}
+    (hσ : (σ : Field.absoluteGaloisGroupAbelianization F) = geometricArtinMap F u)
+    {π : Fˣ} (hπ : IsUniformizer F π) {α : AlgebraicClosure F}
+    (hα : α ^ (Nat.card 𝓀[F] - 1) = algebraMap F (AlgebraicClosure F) (π : F)) :
+    ∃ ζ : rootsOfUnity (Nat.card 𝓀[F] - 1) F,
+      algebraMap F (AlgebraicClosure F) ((ζ : Fˣ) : F) =
+        DFunLike.coe (F := AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F) σ α / α ∧
+        (ζ : Fˣ) * u⁻¹ ∈ unitFiltration F 1 := by
+  have hp : ¬ ringChar 𝓀[F] ∣ Nat.card 𝓀[F] - 1 := by
+    simpa using isUnit_natCast_iff_not_dvd.mp (isUnit_natCast_natCard_pow_sub_one F one_ne_zero)
+  refine ⟨(unitFiltrationZeroEquivProd F ⟨u, hu⟩).1,
+    algebraMap_teichmuller_eq_div F hp hu hσ hπ hα, ?_⟩
+  -- the principal-unit component is `u ζ⁻¹`, whose inverse is `ζ u⁻¹`
+  have h := inv_mem (unitFiltrationZeroEquivProd F ⟨u, hu⟩).2.property
+  rwa [coe_unitFiltrationZeroEquivProd_apply_snd, mul_inv_rev, inv_inv] at h
 
 /-- **Tame units.** If the tame character of an element `τ` of the inertia subgroup of `G_F`
 topologically generates `ℤ̂^{(p')}(1)`, then `τ` represents the geometric Artin symbol of a unit

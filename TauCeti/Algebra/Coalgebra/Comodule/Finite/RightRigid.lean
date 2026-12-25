@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Coevaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Contraction
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 
 /-!
 # Right rigidity of finite-dimensional comodules

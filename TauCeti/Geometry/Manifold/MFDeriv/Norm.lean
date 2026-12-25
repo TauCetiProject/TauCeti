@@ -28,6 +28,8 @@ modelled on a Banach space.
 * `TauCeti.apply_le_mfderivNorm_mul`, `TauCeti.mfderivNorm_le_bound`: for compatible continuous
   tangent norms (`TauCeti.IsContinuousTangentNorm`), `‖Df x‖` bounds `Df x`, and it is the least
   such constant.
+* `TauCeti.mfderivNorm_le_mul_mfderivNorm`: tangent norms comparable by factors `a` on the source
+  and `b` on the target give values of `‖Df‖` comparable by the factor `a * b`.
 * `TauCeti.mfderivNorm_eq_inCoordinates`, `TauCeti.mfderivNorm_extChartAt_symm`: in charts, `‖Df‖`
   is the operator norm of the chart expression of `Df` for the norms read in the tangent
   trivializations (`TauCeti.chartNorm`).
@@ -237,6 +239,15 @@ theorem apply_le_mfderivNorm_mul (x : M) (v : TangentSpace I x) :
   have hDv : (trivializationAt E' (TangentSpace J) (f x)).symmL ℝ (f x) (T w) = Df x v :=
     (ContinuousLinearMap.symmL_inCoordinates_apply hy (Df x) w).trans (congrArg (Df x) hv)
   simpa only [chartNorm_apply, ContinuousLinearMap.coe_coe, hv, hDv] using hb w
+
+/-- **Comparison.** Let `ν₂` and `ν₂'` be further families of norms on the tangent spaces of `M` and
+`N`. If `ν x ≤ a • ν₂ x` and `ν₂' (f x) ≤ b • ν' (f x)`, then `‖Df x‖` for `ν₂` and `ν₂'` is at most
+`a * b` times `‖Df x‖` for `ν` and `ν'`. Exchanging the two pairs gives the reverse bound. -/
+theorem mfderivNorm_le_mul_mfderivNorm {ν₂ : ∀ x : M, Seminorm ℝ (TangentSpace I x)}
+    {ν₂' : ∀ y : N, Seminorm ℝ (TangentSpace J y)} {a b : ℝ≥0} {x : M} (h : ν x ≤ a • ν₂ x)
+    (h' : ν₂' (f x) ≤ b • ν' (f x)) :
+    mfderivNorm ν₂ ν₂' f Df x ≤ a * b * mfderivNorm ν ν' f Df x :=
+  Seminorm.opNorm_le_mul_opNorm h h' (apply_le_mfderivNorm_mul hν hν' x)
 
 /-- **Continuity for `C¹` maps, at a point.** If `f`, possibly between manifolds with boundary, is
 `C¹` at `x₀`, then the function `x ↦ ‖mfderiv f x‖` is continuous at `x₀`. -/

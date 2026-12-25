@@ -205,6 +205,51 @@ theorem sum_elim_neighborFacet_le {K : Type*} [Field K] [LinearOrder K] [IsStric
     simp only [Option.elim_some]
     exact div_le_div_of_nonneg_left (add_nonneg (hT p) (hT q)) (by norm_num) (by norm_num)
 
+section
+
+open MeasureTheory
+
+local notation "𝔼" => EuclideanSpace ℝ (Fin d)
+local notation "F" => Fin M.numCells → Fin (d + 1) → 𝔼 → ℝ
+local notation "face(" i ", " a ")" =>
+  Affine.Simplex.closedInterior (Affine.Simplex.faceOpposite (M.cell i) a)
+local notation "μF(" i ", " a ")" => Measure.restrict (μHE[d - 1] : Measure 𝔼) face(i, a)
+
+/-- To bound a sum of facet integrals by a sum of local contributions, it suffices
+to dominate the integrand by the local contribution on the boundary and by the
+mean of the two local contributions on the interior. -/
+theorem sum_setIntegral_le_of_neighborFacet {f g : F}
+    (hf : ∀ i a, Integrable (f i a) μF(i, a))
+    (hg : ∀ i a, Integrable (g i a) μF(i, a))
+    (hb : ∀ i a, M.IsBoundaryFacet i a → f i a ≤ᵐ[μF(i, a)] g i a)
+    (hi : ∀ i a j b, M.neighborFacet i a = some (j, b) →
+      ∀ᵐ x ∂μF(i, a), 2 * f i a x ≤ g i a x + g j b x) :
+    ∑ i, ∑ a, ∫ x in face(i, a), f i a x ∂μHE[d - 1] ≤
+      ∑ i, ∑ a, ∫ x in face(i, a), g i a x ∂μHE[d - 1] := by
+  -- Moving half the local contribution to the other side preserves the total.
+  let T := fun (p : Fin M.numCells × Fin (d + 1)) ↦
+    (∫ x in face(p.1, p.2), g p.1 p.2 x ∂μHE[d - 1]) / 2
+  have h := M.sum_elim_neighborFacet_comm fun p _ ↦ T p
+  rw [Fintype.sum_prod_type, Fintype.sum_prod_type] at h
+  rw [← sub_nonpos, ← sub_eq_zero.mpr h.symm]
+  simp only [← Finset.sum_sub_distrib]
+  refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦ ?_
+  cases hn : M.neighborFacet i a with
+  | none =>
+    simpa only [Option.elim_none, sub_zero, sub_nonpos] using
+      integral_mono_ae (hf i a) (hg i a) (hb i a (M.neighborFacet_eq_none_iff.mp hn))
+  | some q =>
+    obtain ⟨j, b⟩ := q
+    have he := M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hn
+    have hj := hg j b
+    rw [he] at hj
+    have hle := integral_mono_ae ((hf i a).const_mul 2) ((hg i a).add hj) (hi i a j b hn)
+    rw [integral_const_mul, integral_add' (hg i a) hj] at hle
+    simp only [Option.elim_some, T, he]
+    linarith only [hle]
+
+end
+
 /-- The cell across the facet of the cell `i` opposite its vertex `a`, or `none` if that facet is
 a boundary facet. -/
 noncomputable def neighbor (i : Fin M.numCells) (a : Fin (d + 1)) : Option (Fin M.numCells) :=

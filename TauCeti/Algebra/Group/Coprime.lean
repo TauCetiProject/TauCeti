@@ -37,6 +37,8 @@ virtual characters induced from `p`-elementary subgroups.
 * `IsCoprime.eq_of_zpow_eq_zpow` and its additive form `IsCoprime.eq_of_zsmul_eq_zsmul`: for
   coprime integers `p` and `q`, elements with the same `p`-th powers and the same `q`-th powers
   are equal.
+* `IsCoprime.mem_of_zpow_mem` and its additive form `IsCoprime.mem_of_zsmul_mem`: a subgroup that
+  contains two powers of `x` with coprime integer exponents contains `x`.
 * `IsCoprime.exists_zpow_zpow_eq_of_zpow_eq_one` and its additive form
   `IsCoprime.exists_zsmul_zsmul_eq_of_zsmul_eq_zero`: an integer `u` coprime to `n` has an inverse
   `v` on the `n`-torsion, the same for every element.
@@ -104,6 +106,18 @@ protected theorem _root_.IsCoprime.eq_of_zpow_eq_zpow {G : Type*} [Group G] {p q
   have key (z : G) : z = (z ^ p) ^ u * (z ^ q) ^ v := by
     rw [← zpow_mul, ← zpow_mul, ← zpow_add, mul_comm p u, mul_comm q v, huv, zpow_one]
   rw [key x, key y, hp, hq]
+
+/-- A subgroup that contains two powers of an element with coprime integer exponents contains the
+element. -/
+@[to_additive
+/-- An additive subgroup that contains two multiples of an element with coprime integer coefficients
+contains the element. -/]
+protected theorem _root_.IsCoprime.mem_of_zpow_mem {G S : Type*} [Group G] [SetLike S G]
+    [SubgroupClass S G] {H : S} {m n : ℤ} (hmn : IsCoprime m n) {x : G} (hm : x ^ m ∈ H)
+    (hn : x ^ n ∈ H) : x ∈ H := by
+  obtain ⟨u, v, huv⟩ := hmn
+  rw [← zpow_one x, ← huv, zpow_add, zpow_mul', zpow_mul']
+  exact mul_mem (zpow_mem hm u) (zpow_mem hn v)
 
 /-- An integer `u` coprime to `n` is invertible on the `n`-torsion of a group: a single integer
 `v`, the Bézout coefficient of `u`, satisfies `(x ^ u) ^ v = x` for every `x` with `x ^ n = 1`. -/

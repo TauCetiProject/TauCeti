@@ -173,7 +173,7 @@ theorem map_frobenius_pow (f : A →ₐ[O] B) (n : ℕ) (x : W A) :
 @[simp]
 theorem coeff_zero_frobenius (x : W A) :
     (frobenius x).coeff 0 = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
-  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_apply, ramifiedGhost_one]
+  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_one]
 
 /-- If `π` maps to `0` in `A`, for instance for a perfect `𝔽_q`-algebra, the Frobenius raises
 every coordinate to its `q`-th power. -/
@@ -182,6 +182,15 @@ theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x :
   obtain ⟨g, hg⟩ := C_dvd_frobeniusPoly_sub_pow (π := π) n
   rw [coeff_frobenius_eq_aeval, sub_eq_iff_eq_add'.1 hg]
   simp [hπ]
+
+/-- On residue algebras each power of Frobenius acts coordinatewise. -/
+theorem coeff_frobenius_pow_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0)
+    (n : ℕ) (x : W A) (i : ℕ) : ((frobenius ^ n) x).coeff i = x.coeff i ^ q ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', AlgHom.mul_apply, coeff_frobenius_of_algebraMap_eq_zero hπ, ih, pow_succ,
+      pow_mul]
 
 /-- Over the universal algebra, `F X - X ^ q` is divisible by `π`. The ghost components of the
 quotient are `(w_{n+1}(X) - w_n(X) ^ q) / π`, which satisfy Dwork's congruences. -/

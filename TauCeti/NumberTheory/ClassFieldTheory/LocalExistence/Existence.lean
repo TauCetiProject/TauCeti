@@ -144,13 +144,9 @@ theorem exists_abelianLayer_localNormSubgroup_eq_of_powerSubgroup_le {n : ℕ} (
   refine exists_abelianLayer_localNormSubgroup_eq_of_normGroup_le (M := E) (le_trans ?_ h)
   -- a norm from `E` to `K` is the norm from `K'` of a norm from `E`, which is an `n`-th power
   have : Module.Free K' E := .of_divisionRing K' E
-  intro x hx
-  obtain ⟨y, hy⟩ := mem_normGroup_iff.1 hx
-  obtain ⟨z, hz⟩ := (mem_powerSubgroup_iff _).1
-    (hE (mem_normGroup_iff.2 ⟨y, (Algebra.coe_normUnits K' y).symm⟩))
-  refine (mem_powerSubgroup_iff _).2 ⟨Algebra.normUnits K z, Units.ext ?_⟩
-  rw [Units.val_pow_eq_pow_val, Algebra.coe_normUnits, ← map_pow, ← Units.val_pow_eq_pow_val, hz,
-    Algebra.coe_normUnits, Algebra.norm_norm (R := K) (S := K') (A := E), hy]
+  rw [← map_normUnits_normGroup K (A := K')]
+  exact Subgroup.map_le_iff_le_comap.2 <|
+    hE.trans (powerSubgroup_le_comap (G := K'ˣ) n (Algebra.normUnits K))
 
 /-- **Local existence in characteristic zero.** For a nonarchimedean local field `K` of
 characteristic zero, in particular a finite extension of `ℚ_p`, every subgroup of finite index of

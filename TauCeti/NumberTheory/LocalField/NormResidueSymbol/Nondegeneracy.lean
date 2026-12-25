@@ -115,7 +115,6 @@ theorem forall_normResidueSymbol_eq_one_iff_right (b : Kˣ) :
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
   obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) b)
     (NeZero.pos n)
-  have : FiniteDimensional K K⟮s⟯ := adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral s)
   have hs' : AdjoinSimple.gen K s ^ n = algebraMap K K⟮s⟯ b := Subtype.ext (by simpa using hs)
   have hgen : K⟮AdjoinSimple.gen K s⟯ = ⊤ := adjoin_adjoinSimple_gen_eq_top s
   exact hζ.mem_powerSubgroup_of_normGroup_eq_top hs'
@@ -401,9 +400,8 @@ theorem normGroup_kummerField_eq_normResidueOrthogonal_of_forall_exists_pow_eq {
   refine le_antisymm (fun a ha ↦ mem_normResidueOrthogonal_iff.2 fun b hb ↦ ?_)
     (normResidueOrthogonal_le_normGroup_kummerField E B)
   obtain ⟨y, hy⟩ := exists_pow_eq_kummerField hroots b hb
-  exact (normResidueSymbol_eq_one_iff_mem_range_normUnits_adjoin a b hy).2
-    (MonoidHom.mem_range.2 (mem_normGroup_iff_exists_normUnits.1
-      (K⟮y⟯.val.normGroup_le_normGroup ha)))
+  exact (normResidueSymbol_eq_one_iff_mem_normGroup_adjoin a b hy).2
+    (K⟮y⟯.val.normGroup_le_normGroup ha)
 
 /-- **The norm group of a Kummer extension.** Inside any separably closed extension `E` of `K`, the
 norm subgroup of the Kummer extension `K(B^{1/n})/K` equals `normResidueOrthogonal K n B`. -/

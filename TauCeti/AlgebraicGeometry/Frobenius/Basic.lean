@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # The absolute Frobenius of a scheme
@@ -73,10 +74,8 @@ theorem natCast_app_eq_zero (hX : (p : Γ(X, ⊤)) = 0) (U : X.Opens) :
 
 /-- If `p` vanishes on `X`, each ring of sections of `X` is zero or of characteristic `p`. -/
 theorem subsingleton_or_charP (hX : (p : Γ(X, ⊤)) = 0) (U : X.Opens) :
-    Subsingleton Γ(X, U) ∨ CharP Γ(X, U) p := by
-  refine (subsingleton_or_nontrivial Γ(X, U)).imp_right fun h ↦ ?_
-  have := h
-  exact (CharP.charP_iff_prime_eq_zero hp.out).2 (natCast_app_eq_zero hX U)
+    Subsingleton Γ(X, U) ∨ CharP Γ(X, U) p :=
+  TauCeti.subsingleton_or_charP_of_natCast_eq_zero hp.out (natCast_app_eq_zero hX U)
 
 variable (X p) in
 /-- The absolute Frobenius of `X` as a morphism of presheafed spaces: the identity on the

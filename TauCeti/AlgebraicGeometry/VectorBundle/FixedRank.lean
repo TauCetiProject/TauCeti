@@ -26,6 +26,7 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
 ## Main declarations
 
 * `FiniteLocallyFreeSheaf.isConstantRank`: the property that the rank is constantly `r`;
+* `FiniteLocallyFreeSheaf.exists_isConstantRank`: on a connected scheme the rank is constant;
 * `FiniteLocallyFreeSheaf.FixedRank X r`: finite locally free sheaves of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.toFixedRank`: on a preconnected scheme, a finite locally free sheaf of
   rank `r` at one point, as a sheaf of fixed rank `r`;
@@ -42,7 +43,11 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
   `s`, of rank `r + s`, with `FixedRank.biprodObjIso` identifying its underlying sheaf with the
   direct sum of the underlying sheaves;
 * `InvertibleSheaf.fixedRankOneEquiv`: the equivalence between invertible sheaves and finite
-  locally free sheaves of fixed rank one.
+  locally free sheaves of fixed rank one;
+* `AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank`: the property that a module is finite
+  locally free of constant rank `n`. It is stable under pullback
+  (`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_pullback`), and in rank one it is
+  invertibility (`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_one`).
 -/
 
 public section
@@ -73,6 +78,13 @@ point. -/
 theorem isConstantRank_iff (E : FiniteLocallyFreeSheaf X) (r : ℕ) :
     isConstantRank X r E ↔ ∀ x, E.rank x = r :=
   Iff.rfl
+
+/-- A finite locally free sheaf on a connected scheme has constant rank. -/
+theorem exists_isConstantRank [PreconnectedSpace X] (E : FiniteLocallyFreeSheaf X) :
+    ∃ r, isConstantRank X r E :=
+  let ⟨r, hr⟩ := E.rank.exists_eq_const
+  ⟨r, (isConstantRank_iff E r).2 fun x ↦ by
+    rw [hr, LocallyConstant.coe_const, Function.const_apply]⟩
 
 /-- Constant rank is preserved by isomorphisms of finite locally free sheaves. -/
 instance (X : Scheme.{u}) (r : ℕ) : (isConstantRank X r).IsClosedUnderIsomorphisms where
@@ -567,6 +579,61 @@ theorem fixedRankOneEquiv_counitIso_hom_app_hom_hom (X : Scheme.{u})
   (rfl)
 
 end InvertibleSheaf
+
+/-- A module over a scheme is a vector bundle of rank `n` if it is finite locally free and its rank
+is `n` at every point. -/
+def _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank (X : Scheme.{u}) (n : ℕ) :
+    ObjectProperty X.Modules :=
+  fun M ↦ ∃ h : Scheme.Modules.isFiniteLocallyFree X M,
+    FiniteLocallyFreeSheaf.isConstantRank X n ⟨M, h⟩
+
+section IsVectorBundleOfRank
+
+variable {n : ℕ}
+
+/-- A module is a vector bundle of rank `n` exactly when it is finite locally free and, as a finite
+locally free sheaf, has constant rank `n`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_iff {M : X.Modules} :
+    Scheme.Modules.isVectorBundleOfRank X n M ↔ ∃ h : Scheme.Modules.isFiniteLocallyFree X M,
+      FiniteLocallyFreeSheaf.isConstantRank X n ⟨M, h⟩ :=
+  Iff.rfl
+
+/-- The module underlying a finite locally free sheaf of fixed rank `n` is a vector bundle of
+rank `n`. -/
+lemma FiniteLocallyFreeSheaf.FixedRank.isVectorBundleOfRank_obj_obj
+    (E : FiniteLocallyFreeSheaf.FixedRank X n) :
+    Scheme.Modules.isVectorBundleOfRank X n E.obj.obj :=
+  Scheme.Modules.isVectorBundleOfRank_iff.2 ⟨E.obj.property, E.property⟩
+
+instance (X : Scheme.{u}) (n : ℕ) :
+    (Scheme.Modules.isVectorBundleOfRank X n).IsClosedUnderIsomorphisms where
+  of_iso {M M'} e hM := by
+    obtain ⟨h, hn⟩ := Scheme.Modules.isVectorBundleOfRank_iff.1 hM
+    have h' := (Scheme.Modules.isFiniteLocallyFree X).prop_of_iso e h
+    exact Scheme.Modules.isVectorBundleOfRank_iff.2 ⟨h',
+      (FiniteLocallyFreeSheaf.isConstantRank X n).prop_of_iso (ObjectProperty.isoMk _ e :
+        (⟨M, h⟩ : FiniteLocallyFreeSheaf X) ≅ ⟨M', h'⟩) hn⟩
+
+/-- The pullback of a vector bundle of rank `n` is a vector bundle of rank `n`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_pullback {Y : Scheme.{u}}
+    (f : X ⟶ Y) {M : Y.Modules} (hM : Scheme.Modules.isVectorBundleOfRank Y n M) :
+    Scheme.Modules.isVectorBundleOfRank X n ((Scheme.Modules.pullback f).obj M) := by
+  obtain ⟨h, hn⟩ := Scheme.Modules.isVectorBundleOfRank_iff.1 hM
+  -- The module underlying `pullbackFixedRank f ⟨M, h⟩ _` is by definition the pullback of `M`.
+  exact (FiniteLocallyFreeSheaf.pullbackFixedRank f ⟨M, h⟩ fun x ↦
+    (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).1 hn (f x)).isVectorBundleOfRank_obj_obj
+
+/-- The vector bundles of rank one are the invertible modules. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_one :
+    Scheme.Modules.isVectorBundleOfRank X 1 = SheafOfModules.isInvertible X := by
+  ext M
+  rw [Scheme.Modules.isVectorBundleOfRank_iff]
+  exact ⟨fun ⟨h, hM⟩ ↦
+      ((FiniteLocallyFreeSheaf.FixedRank.toInvertible X).obj ⟨⟨M, h⟩, hM⟩).property,
+    fun h ↦ ((InvertibleSheaf.toFixedRankOne X).obj ⟨M, h⟩).isVectorBundleOfRank_obj_obj⟩
+
+end IsVectorBundleOfRank
 
 end
 

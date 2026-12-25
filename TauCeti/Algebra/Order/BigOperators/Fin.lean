@@ -58,6 +58,9 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 * `Fin.partialProd_castSucc_mul_le`, `Fin.partialSum_castSucc_add_le`: for entries at least `1`
   (nonnegative entries), the partial product (sum) through the `i`-th entry is at most the full
   product (sum).
+* `Fin.mul_pow_le_last_of_mul_le_succ`, `Fin.add_nsmul_le_last_of_add_le_succ`: if each step of
+  `m : Fin (n + 1) → M` multiplies by (adds) at least `a`, then `m 0 * a ^ n ≤ m (last n)`
+  (`m 0 + n • a ≤ m (last n)`).
 * `Fin.prod_pow_le_prod_of_monotone`: if `c` is nonnegative and monotone on `Fin (D * k)` and
   `s j ≤ D * j`, then `(∏ⱼ c (s j)) ^ D ≤ ∏ᵢ cᵢ`.
 * `Fin.pow_sub_le_prod_of_monotone`: if `c : Fin n → R` is monotone with `1 ≤ cⱼ`, then
@@ -157,6 +160,20 @@ theorem partialProd_castSucc_mul_le {M : Type*} [Monoid M] [Preorder M] [MulLeft
     partialProd f i.castSucc * f i ≤ partialProd f (last n) := by
   rw [← partialProd_succ]
   exact monotone_partialProd hf (le_last _)
+
+/-- If each step of a sequence `m : Fin (n + 1) → M` multiplies it by at least `a`, then its last
+term is at least `m 0 * a ^ n`. -/
+@[to_additive /-- If each step of a sequence `m : Fin (n + 1) → M` adds at least `a` to it, then its
+last term is at least `m 0 + n • a`. -/]
+theorem mul_pow_le_last_of_mul_le_succ {M : Type*} [Monoid M] [Preorder M] [MulRightMono M]
+    {n : ℕ} {m : Fin (n + 1) → M} {a : M} (h : ∀ j : Fin n, m j.castSucc * a ≤ m j.succ) :
+    m 0 * a ^ n ≤ m (last n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have ih' := ih (m := fun i ↦ m i.castSucc) fun j ↦ by simpa using h j.castSucc
+    rw [pow_succ, ← mul_assoc, ← succ_last]
+    exact (mul_le_mul_left ih' a).trans (h (last n))
 
 /-- In a monotone sequence `c : Fin n → R` of terms at least `1`, the `i`-th term raised to the
 power `n - i` is at most the product of the whole sequence: the `n - i` terms from position `i`

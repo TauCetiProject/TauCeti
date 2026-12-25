@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.FixedJumps
+import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Probability.Process.SkorokhodSpace.Separable
 import TauCeti.Topology.Separation.Regular
@@ -82,8 +83,8 @@ variable [PseudoEMetricSpace E] [SecondCountableTopology E] [BorelSpace E]
 paths converge weakly to `Q`, and let the times `s i j` converge to `t j` for every `j`. If
 `Q`-almost every path is continuous at each `t j`, then the joint laws under `P i` of the values at
 the times `s i j` converge to the joint law under `Q` of the values at the times `t j`. -/
-theorem tendsto_map_eval [L.IsCountablyGenerated] {J : Type*} [Countable J] (h : Tendsto P L (𝓝 Q))
-    {t : J → ℝ≥0} {s : ι → J → ℝ≥0} (hs : Tendsto s L (𝓝 t))
+theorem tendsto_map_eval {J : Type*} [Countable J] (h : Tendsto P L (𝓝 Q)) {t : J → ℝ≥0}
+    {s : ι → J → ℝ≥0} (hs : Tendsto s L (𝓝 t))
     (ht : ∀ j, ∀ᵐ x : Cadlag E ∂(Q : Measure (Cadlag E)), ContinuousAt x (t j)) :
     Tendsto (fun i ↦ (P i).map fun x j ↦ x (s i j)) L (𝓝 (Q.map fun x j ↦ x (t j))) := by
   -- Evaluate the pair of a random path and a deterministic vector of times.
@@ -137,8 +138,8 @@ private theorem tendsto_map_eval_of_forall_finset {S : Set ℝ≥0}
 /-- **Finite-dimensional laws identify a weak limit.** If the laws `P i` of càdlàg paths converge
 weakly to `R`, and their finite-dimensional laws at the times of a dense set `S` converge to those
 of `Q`, then `R = Q`. The times in `S` may be fixed jump times of `R`. -/
-theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot] [L.IsCountablyGenerated]
-    (h : Tendsto P L (𝓝 R)) {S : Set ℝ≥0} (hS : Dense S)
+theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot] (h : Tendsto P L (𝓝 R)) {S : Set ℝ≥0}
+    (hS : Dense S)
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S → Tendsto (fun i ↦ (P i).map fun x (t : J) ↦ x t) L
       (𝓝 (Q.map fun x (t : J) ↦ x t))) :
     R = Q := by
@@ -165,39 +166,55 @@ theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot] [L.IsCountablyGenerated]
     hjoint.tendsto_of_forall_tendsto' hfst
   simpa using congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique hlim hsnd)
 
-end Pseudo
-
-section Tight
-
-variable [EMetricSpace E] [SecondCountableTopology E] [BorelSpace E]
-
 /-- **Weak convergence from tightness and finite-dimensional laws**, for laws of càdlàg paths. If
 the laws `P i` form a tight set and their finite-dimensional laws at the times of a dense set `S`
 converge to those of `Q`, then `P i → Q` weakly. -/
-theorem tendsto_of_isTightMeasureSet [L.IsCountablyGenerated]
-    {P : ι → ProbabilityMeasure (Cadlag E)} {Q : ProbabilityMeasure (Cadlag E)}
+theorem tendsto_of_isTightMeasureSet
     (htight : IsTightMeasureSet (range fun i ↦ (P i : Measure (Cadlag E))))
     {S : Set ℝ≥0} (hS : Dense S)
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S → Tendsto (fun i ↦ (P i).map fun x (t : J) ↦ x t) L
       (𝓝 (Q.map fun x (t : J) ↦ x t))) :
     Tendsto P L (𝓝 Q) := by
-  have hK : IsCompact (closure (range P)) := by
-    refine isCompact_closure_of_isTightMeasureSet (htight.subset ?_)
+  -- Prokhorov's theorem needs a separated space: pass to paths in the separation quotient of `E`.
+  borelize (SeparationQuotient E)
+  have : SecondCountableTopology (SeparationQuotient E) :=
+    Topology.IsOpenQuotientMap.secondCountableTopology SeparationQuotient.isOpenQuotientMap_mk
+  have hmk : Continuous (SeparationQuotient.mk : E → SeparationQuotient E) :=
+    SeparationQuotient.continuous_mk
+  let p : Cadlag E → Cadlag (SeparationQuotient E) := map SeparationQuotient.mk
+  have hp : Topology.IsInducing p := SeparationQuotient.isInducing_mk.cadlagMap
+  refine hp.tendsto_probabilityMeasure_map_iff.1 ?_
+  have hK : IsCompact (closure (range fun i ↦ (P i).map p)) := by
+    refine isCompact_closure_of_isTightMeasureSet ((htight.map hp.continuous).subset ?_)
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-    exact mem_range_self i
-  refine tendsto_of_subseq_tendsto fun n hn ↦ ?_
-  obtain ⟨R, -, φ, hφ, hR⟩ := hK.tendsto_subseq fun k ↦ subset_closure (mem_range_self (n k))
-  refine ⟨φ, ?_⟩
-  rwa [← eq_of_tendsto_of_tendsto_map_eval hR hS fun J hJ ↦
-    (hfdd J hJ).comp (hn.comp hφ.tendsto_atTop)]
+    exact ⟨_, mem_range_self i, (ProbabilityMeasure.toMeasure_map ..).symm⟩
+  have hmap (J : Finset ℝ≥0) (μ : ProbabilityMeasure (Cadlag E)) :
+      (μ.map p).map (fun x (t : J) ↦ x t) =
+        (μ.map fun x (t : J) ↦ x t).map fun y t ↦ SeparationQuotient.mk (y t) := by
+    refine ProbabilityMeasure.toMeasure_injective ?_
+    simp only [ProbabilityMeasure.toMeasure_map]
+    rw [Measure.map_map (measurable_finsetRestrict_eval J) hp.continuous.measurable,
+      Measure.map_map (Pi.continuous_postcomp' fun _ ↦ hmk).measurable
+        (measurable_finsetRestrict_eval J)]
+    simp only [comp_def, p, map_apply _ hmk]
+  have hfdd' (J : Finset ℝ≥0) (hJ : ↑J ⊆ S) :
+      Tendsto (fun i ↦ ((P i).map p).map fun x (t : J) ↦ x t) L
+        (𝓝 ((Q.map p).map fun x (t : J) ↦ x t)) := by
+    simpa only [hmap, comp_def] using ((ProbabilityMeasure.continuous_map
+      (Pi.continuous_postcomp' fun _ ↦ hmk)).tendsto _).comp (hfdd J hJ)
+  -- By compactness the image laws converge along every ultrafilter, and the limit is identified.
+  refine (tendsto_iff_ultrafilter ..).2 fun U hU ↦ ?_
+  obtain ⟨R, -, hR⟩ := hK.ultrafilter_le_nhds' (U.map fun i ↦ (P i).map p)
+    (Ultrafilter.mem_map.2 (univ_mem' fun i ↦ subset_closure ⟨i, rfl⟩))
+  rwa [← eq_of_tendsto_of_tendsto_map_eval hR hS fun J hJ ↦ (hfdd' J hJ).mono_left hU]
 
-end Tight
+end Pseudo
 
 section RandomPaths
 
 variable {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)}
   [∀ i, IsProbabilityMeasure (μ i)] {Ω' : Type*} {m' : MeasurableSpace Ω'} {μ' : Measure Ω'}
-  [IsProbabilityMeasure μ'] [L.IsCountablyGenerated]
+  [IsProbabilityMeasure μ']
 
 /-- **Convergence in law gives convergence of finite-dimensional laws.** If random càdlàg paths
 `X i` converge in distribution to `Z`, then so do their values at any finite set of times at which
@@ -216,21 +233,24 @@ theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_eval [PseudoEMetricSpa
 
 /-- **Convergence in law from tightness and finite-dimensional laws.** Random càdlàg paths `X i`
 whose laws are tight, and whose finite-dimensional laws at the times of a dense set `S` converge to
-those of `Z`, converge in distribution to `Z`. -/
-theorem tendstoInDistribution_of_isTight [EMetricSpace E] [SecondCountableTopology E]
+those of `Z`, converge in distribution to `Z`. The convergence `hfdd` contains the almost
+everywhere measurability of the finite-dimensional evaluations, hence that of the random paths. -/
+theorem tendstoInDistribution_of_isTight [PseudoEMetricSpace E] [SecondCountableTopology E]
     [BorelSpace E] {X : ∀ i, Ω i → Cadlag E} {Z : Ω' → Cadlag E}
-    (hX : ∀ i, AEMeasurable (X i) (μ i)) (hZ : AEMeasurable Z μ')
     (htight : IsTightMeasureSet (range fun i ↦ (μ i).map (X i))) {S : Set ℝ≥0} (hS : Dense S)
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S →
       TendstoInDistribution (fun i ω (t : J) ↦ X i ω t) L (fun ω (t : J) ↦ Z ω t) μ μ') :
-    TendstoInDistribution X L Z μ μ' where
-  forall_aemeasurable := hX
-  aemeasurable_limit := hZ
-  tendsto := tendsto_of_isTightMeasureSet htight hS fun J hJ ↦ by
-    have hJm := measurable_finsetRestrict_eval (E := E) J
-    simpa only [Measure.toProbabilityMeasure_map_map hJm.aemeasurable (hX _),
-      Measure.toProbabilityMeasure_map_map hJm.aemeasurable hZ, comp_def] using
-      (hfdd J hJ).tendsto
+    TendstoInDistribution X L Z μ μ' := by
+  have hfdd₁ (t : ℝ≥0) (ht : t ∈ S) := hfdd {t} (by simpa using ht)
+  have hX (i : ι) : AEMeasurable (X i) (μ i) := (aemeasurable_iff_eval_of_dense hS).2 fun t ht ↦
+    aemeasurable_pi_iff.1 ((hfdd₁ t ht).forall_aemeasurable i) ⟨t, by simp⟩
+  have hZ : AEMeasurable Z μ' := (aemeasurable_iff_eval_of_dense hS).2 fun t ht ↦
+    aemeasurable_pi_iff.1 (hfdd₁ t ht).aemeasurable_limit ⟨t, by simp⟩
+  refine ⟨hX, hZ, tendsto_of_isTightMeasureSet htight hS fun J hJ ↦ ?_⟩
+  have hJm := measurable_finsetRestrict_eval (E := E) J
+  simpa only [Measure.toProbabilityMeasure_map_map hJm.aemeasurable (hX _),
+    Measure.toProbabilityMeasure_map_map hJm.aemeasurable hZ, comp_def] using
+    (hfdd J hJ).tendsto
 
 end RandomPaths
 

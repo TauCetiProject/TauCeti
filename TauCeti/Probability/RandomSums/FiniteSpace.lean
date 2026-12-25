@@ -1,0 +1,93 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
+public import TauCeti.Probability.RandomSums.Norm.Sign
+
+/-!
+# Finite coefficient spaces for product laws
+
+`TauCeti.finiteCoefficientSpace` is the range of the existing finite synthesis map into
+`Lᵖ` on a finite product probability space. Its inherited norm is the product-law random-sum
+norm of the coefficients. For sign-symmetric laws with finite nonzero scalar moment and
+`1 ≤ p ≤ ∞`, `TauCeti.finiteCoefficientEquiv`
+identifies this space linearly with all vector tuples. These finite spaces provide domains
+and codomains for diagonal operators on random sums without requiring complete vector spaces.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, §6.3, pp. 26–28, and §8.1.a, pp. 168–170.
+-/
+
+public noncomputable section
+
+open MeasureTheory MeasureTheory.Measure
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  {ι : Type*} [Fintype ι]
+
+/-- The finite coordinate space for a scalar law with finite `p`-moment, equipped with the
+norm inherited from `Lᵖ` on its finite product probability space. Its elements are the sums
+`∑ i, z i • x i` with vector coefficients `x`. -/
+abbrev finiteCoefficientSpace (hν : MemLp id p ν) (ι X : Type*) [Fintype ι]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] :=
+  LinearMap.range (synthesisLp (X := X) fun i : ι ↦
+    hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i))
+
+/-- Synthesis along the independent coordinate functions realizes the product-law norm. -/
+theorem eNorm_synthesisLp_coordinates (hν : MemLp id p ν) (x : ι → X) :
+    ‖synthesisLp (X := X) (fun i : ι ↦
+      hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)) x‖ₑ =
+        lawNorm ν p x := by
+  simp only [enorm_synthesisLp, jointSumNorm_def, lawNorm_def, Function.comp_apply,
+    id_eq, Function.eval]
+
+variable [ν.IsNegInvariant]
+
+/-- Finite tuples identify linearly with the finite coefficient space of a sign-symmetric law
+with finite nonzero scalar moment.
+The target carries the random-sum norm, while the domain here has its usual product norm. -/
+def finiteCoefficientEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0) :
+    (ι → X) ≃ₗ[𝕜] finiteCoefficientSpace hν ι X := by
+  let ha := fun i : ι ↦ hν.comp_measurePreserving
+    (measurePreserving_eval (fun _ : ι ↦ ν) i)
+  have hinj : Function.Injective (synthesisLp (X := X) ha) := by
+    apply LinearMap.ker_eq_bot.mp
+    apply LinearMap.ker_eq_bot'.mpr
+    intro x hx
+    have hz : lawNorm ν p x = 0 := by
+      rw [← eNorm_synthesisLp_coordinates hν, hx, eNorm_zero]
+    exact (lawNorm_eq_zero_iff h0).mp hz
+  exact LinearEquiv.ofInjective (synthesisLp (X := X) ha) hinj
+
+/-- The coefficient equivalence sends a tuple to its finite synthesis. -/
+theorem finiteCoefficientEquiv_apply (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0) (x : ι → X) :
+    finiteCoefficientEquiv (p := p) hν h0 x = (synthesisLp (X := X) fun i : ι ↦
+      hν.comp_measurePreserving
+        (measurePreserving_eval (fun _ : ι ↦ ν) i)).rangeRestrict x := (rfl)
+
+/-- The underlying `Lp` class of a coefficient tuple is its finite synthesis. -/
+@[simp]
+theorem coe_finiteCoefficientEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0)
+    (x : ι → X) :
+    (finiteCoefficientEquiv hν h0 x : Lp X p (Measure.pi fun _ : ι ↦ ν)) =
+      synthesisLp (fun i ↦ hν.comp_measurePreserving
+        (measurePreserving_eval (fun _ : ι ↦ ν) i)) x := (rfl)
+
+/-- The coefficient equivalence realizes the random-sum norm on its target. -/
+theorem eNorm_finiteCoefficientEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0) (x : ι → X) :
+    ‖finiteCoefficientEquiv (p := p) hν h0 x‖ₑ = lawNorm ν p x := by
+  rw [← ofReal_norm, ← Submodule.norm_coe, ofReal_norm, coe_finiteCoefficientEquiv,
+    eNorm_synthesisLp_coordinates hν]
+
+end TauCeti

@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.MahlerBasis
 
 import Mathlib.Topology.Algebra.InfiniteSum.Module
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 
 /-!
 # Mahler's theorem in several variables

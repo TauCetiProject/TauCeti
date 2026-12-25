@@ -833,9 +833,9 @@ theorem fst_ae_eq_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (
     ∀ᵐ z ∂(areaMeasure U ρ),
       ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 = continuousValue p hρ x z := by
   refine ae_comp_eq_of_denseRange (denseRange_toW1p p hρ.isWeight) continuous_subtypeVal
-    (continuousValue p hρ).continuous continuous_fst (φ := id) (fun ξ ↦ ?_) x
+    (continuousValue p hρ).continuous.eval_const continuous_fst (fun ξ ↦ ?_) x
   filter_upwards [coeFn_jetLp p hρ.isWeight ξ] with z hz
-  simp only [coe_toW1p, hz, orthonormalJet_apply, id, coe_continuousValue_toW1p hρ hp hpt]
+  simp only [coe_toW1p, hz, orthonormalJet_apply, coe_continuousValue_toW1p hρ hp hpt]
 
 end Embedding
 

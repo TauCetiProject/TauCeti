@@ -85,6 +85,9 @@ representation is the sign representation `TauCeti.intSignRep`.
 * `MonoidHom.TwistedConjClasses.toCoinvariants_surjective` and
   `MonoidHom.TwistedConjClasses.map_toCoinvariants`: surjectivity for surjective `κ`,
   and naturality of the Kottwitz invariant on classes.
+* `MonoidHom.TwistedConjClasses.toCoinvariants_injective_iff`: for surjective `κ`, the Kottwitz
+  invariant separates the classes exactly when the kernel of `κ` consists of values of the Lang maps
+  of the twisted endomorphisms `x ↦ b * σ x * b⁻¹`.
 
 ## References
 
@@ -430,3 +433,24 @@ theorem twistedConjClassesEquivCoinvariants_symm_mk (a : A) :
   (Equiv.symm_apply_eq _).2 (τ.twistedConjClassesEquivCoinvariants_mk _).symm
 
 end AddEquiv
+
+namespace MonoidHom.TwistedConjClasses
+
+variable {G A : Type*} [Group G] [AddCommGroup A] {σ : G →* G} {τ : A ≃+ A}
+  {κ : G →* Multiplicative A}
+
+/-- **Injectivity of the Kottwitz invariant.** Let `κ : G →* Multiplicative A` be surjective with
+`κ ∘ σ = τ ∘ κ`. The Kottwitz invariant separates the `σ`-conjugacy classes of `G` exactly when,
+for every `b`, each element of the kernel of `κ` is a value of the Lang map of the twisted
+endomorphism `x ↦ b * σ x * b⁻¹`. -/
+theorem toCoinvariants_injective_iff (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd)
+    (hs : Function.Surjective κ) :
+    Function.Injective (toCoinvariants κ hκ) ↔ ∀ b : G,
+      (κ.ker : Set G) ⊆ Set.range (commutatorMap ((MulAut.conj b : G →* G).comp σ)) := by
+  have hκ' : κ.comp σ = (τ.toMultiplicative : Multiplicative A →* Multiplicative A).comp κ :=
+    MonoidHom.ext fun g ↦ Multiplicative.toAdd.injective (by simp [hκ])
+  have h : toCoinvariants κ hκ = τ.twistedConjClassesEquivCoinvariants ∘ map κ hκ' :=
+    (eq_toCoinvariants hκ fun b ↦ by simp).symm
+  rw [h, Equiv.comp_injective, map_injective_iff hκ' hs]
+
+end MonoidHom.TwistedConjClasses

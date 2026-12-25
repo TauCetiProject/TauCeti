@@ -27,6 +27,9 @@ The same holds for `OrderIso.Set.univ : univ ≃o α`, evaluated by `OrderIso.Se
 monotone on `s`: `StrictMonoOn.orderIso_apply_coe` evaluates it to `f`. These two lemmas evaluate
 the forward direction only.
 
+For a predicate `p` that holds above an element `x` of `Subtype p`, the elements of `Subtype p`
+above `x` are all the elements above `x` in the ambient order (`OrderIso.iciSubtype`).
+
 Two subsingleton sets, both empty or both nonempty, are order isomorphic
 (`Set.Subsingleton.nonempty_orderIso`).
 
@@ -62,6 +65,31 @@ theorem Iic_symm_apply_coe (e : α ≃o β) (x : α) (y : Set.Iic (e x)) :
 theorem Set.univ_apply {α : Type*} [Preorder α] (x : (_root_.Set.univ : _root_.Set α)) :
     OrderIso.Set.univ x = x :=
   rfl
+
+section Subtype
+
+variable {γ : Type*} [Preorder γ] {p : γ → Prop}
+
+/-- If `p` holds for every element above an element `x` of `Subtype p`, then the elements of
+`Subtype p` above `x` are all the elements above `x` in the ambient order. -/
+def iciSubtype (x : Subtype p) (h : ∀ y, x.val ≤ y → p y) : Set.Ici x ≃o Set.Ici x.val where
+  toFun y := ⟨y.val.val, y.property⟩
+  invFun y := ⟨⟨y.val, h y.val y.property⟩, y.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+@[simp]
+theorem iciSubtype_apply_coe (x : Subtype p) (h : ∀ y, x.val ≤ y → p y) (y : Set.Ici x) :
+    (iciSubtype x h y : γ) = y.val.val :=
+  (rfl)
+
+@[simp]
+theorem iciSubtype_symm_apply_coe (x : Subtype p) (h : ∀ y, x.val ≤ y → p y)
+    (y : Set.Ici x.val) : (((iciSubtype x h).symm y : Subtype p) : γ) = y :=
+  (rfl)
+
+end Subtype
 
 end OrderIso
 

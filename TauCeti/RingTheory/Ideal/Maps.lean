@@ -55,7 +55,10 @@ An algebra homomorphism induces a linear map `AlgHom.idealMap` between extension
 An algebra equivalence `e` restricts to a linear equivalence `AlgEquiv.idealMapEquiv` from an
 ideal `I` of the source ring onto its image `I.map e`.
 A finitely generated submodule of an extended ideal lies in the image of every coefficient
-subalgebra containing a suitable finite set of coefficients.
+subalgebra containing a suitable finite set of coefficients. If `I A = A`, a finite subset of `A`
+detects membership in the extension of `I` to an algebra `D` with an injective `j : D → L`: an
+element `e` of `D` lies in `I D` once `j e` clears the images of this subset under some algebra map
+`A → L`.
 
 If `t ∈ I` and `r • I ≤ (t)`, then `I` extends to the principal ideal `(f t)` along every ring
 homomorphism `f` for which `f r` is a unit. An ideal extended along a ring homomorphism into a
@@ -341,6 +344,28 @@ theorem exists_finset_le_range_idealMap (I : Ideal R)
     Subtype.ext ?_⟩
   rw [AlgHom.idealMap_apply_coe, map_sum]
   simpa only [map_mul, AlgHom.commutes, Subalgebra.val_apply, b, Subtype.coe_mk] using hc x
+
+/-- If `I A = A`, a finite subset of `A` detects membership in `I D`: an element `e` of `D`
+lies in `I D` once `j e` clears the images of this subset under some algebra map `A → L`.
+Here `j : D → L` is injective. -/
+theorem exists_finset_forall_mem_map_of_map_eq_top {D L : Type*} [Semiring D] [Semiring L]
+    [Algebra R D] [Algebra R L] {I : Ideal R} (h : I.map (algebraMap R A) = ⊤) (j : D →ₐ[R] L)
+    (hj : Function.Injective j) :
+    ∃ s : Finset A, ∀ (β : A →ₐ[R] L) (e : D), (∀ b ∈ s, j e * β b ∈ j.range) →
+      e ∈ I.map (algebraMap R D) := by
+  classical
+  obtain ⟨t, ht, v, hv⟩ :=
+    (mem_map_iff_exists_sum_mul_map (algebraMap R A)).mp ((eq_top_iff_one _).mp h)
+  refine ⟨Finset.univ.image v, fun β e hb ↦ ?_⟩
+  choose w hw using fun i ↦ j.mem_range.mp (hb (v i) (by simp))
+  -- Clearing the equation `∑ vᵢ aᵢ = 1` in `L` writes `e` as a combination of elements of `I`.
+  have hw' : ∑ i : t, w i * algebraMap R D i = e := by
+    apply hj
+    have H := congrArg (j e * β ·) hv
+    simp only [map_sum, map_mul, AlgHom.commutes, map_one, mul_one, Finset.mul_sum] at H
+    simpa only [map_sum, map_mul, hw, AlgHom.commutes, mul_assoc] using H
+  rw [← hw']
+  exact sum_mul_map_mem _ w fun i _ ↦ ht i.property
 
 end AlgebraMap
 

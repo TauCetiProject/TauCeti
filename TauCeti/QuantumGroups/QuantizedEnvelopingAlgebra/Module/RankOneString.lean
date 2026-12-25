@@ -52,6 +52,9 @@ integrable modules behind Lusztig's braid operators on them.
   `[j+r]_(qᵢ)! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul`:
   `Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for such a vector and `n ≤ p`, if `p = ⟨λ, hᵢ⟩` and `[p]! ≠ 0`.
+* `quantumDividedPower_f_smul_quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
+  the vectors `Fᵢ^(n) m`, `n ≤ ⟨λ, hᵢ⟩`, for the same `m`, are eigenvectors of `Fᵢ^(a) Eᵢ^(a)` for
+  `a ≤ n`, with eigenvalues products of Gaussian binomials.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_ne_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul`: for generic parameters, the
   `Fᵢʲ m` with `j ≤ ⟨λ, hᵢ⟩` are nonzero and linearly independent, for a nonzero
@@ -180,6 +183,34 @@ theorem quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul (hm : m ∈ we
     (Units.val_mk0 hq) hm he (r := p - n) (j := n) (by rwa [Nat.add_sub_cancel' hn])
   rw [Nat.add_sub_cancel' hn, hp, ← Nat.cast_sub hn] at h
   simpa using h
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0` and `⟨λ, hᵢ⟩ = b + a + c`, the vector `Fᵢ^(b + a) m` is an
+eigenvector of `Fᵢ^(a) Eᵢ^(a)`, with eigenvalue `[c + a choose a]ᵢ [b + a choose a]ᵢ`. There is no
+assumption on `qᵢ`, but `quantumDividedPower` is `0` when `[n]ᵢ! = 0`, so at a root of unity this
+says nothing about Lusztig's divided powers of such orders. -/
+theorem quantumDividedPower_f_smul_quantumDividedPower_e_smul_quantumDividedPower_f_add_smul
+    (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) {a b c : ℕ} (hp : D.pairing lam (D.coroot i) = b + a + c) :
+    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) a •
+        quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m =
+      (quantumBinomial (q ^ D.symmetrizer i) (c + a) a *
+        quantumBinomial (q ^ D.symmetrizer i) (b + a) a) •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m := by
+  rcases eq_or_ne (quantumFactorial (q ^ D.symmetrizer i) (b + a)) 0 with h0 | h0
+  · -- Here the divided power `Fᵢ^(b + a)` is zero.
+    simp [quantumDividedPower_def _ _ (b + a), h0]
+  rcases Nat.eq_zero_or_pos (b + a) with hab | hab
+  · obtain ⟨rfl, rfl⟩ : b = 0 ∧ a = 0 := by omega
+    simp
+  have hq : q ≠ 0 := ne_zero_pow (D.symmetrizer_pos i).ne'
+    (ne_zero_of_quantumFactorial_ne_zero hab.ne' h0)
+  have hc : D.pairing lam (D.coroot i) - b = ((c + a : ℕ) : ℤ) := by rw [hp]; push_cast; ring
+  rw [quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (Units.val_mk0 hq) hm he h0, hc,
+    signedLaurentQuantumBinomial_natCast, laurentEval_laurentQuantumBinomial,
+    Units.val_pow_eq_pow_val, Units.val_mk0, smul_comm, ← mul_smul,
+    quantumDividedPower_mul_quantumDividedPower _ (by rwa [add_comm]), add_comm a b, smul_assoc,
+    smul_smul]
 
 /-- For generic `qᵢ`, `Eᵢᵃ Fᵢᵃ m ≠ 0` for a nonzero `m ∈ M_λ` with `Eᵢm = 0` and
 `a ≤ ⟨λ, hᵢ⟩`. -/

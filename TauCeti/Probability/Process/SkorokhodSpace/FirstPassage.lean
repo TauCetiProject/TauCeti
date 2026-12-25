@@ -70,8 +70,7 @@ As a function of the level, the passage time is nondecreasing and right-continuo
 * `TauCeti.Cadlag.upperSemicontinuous_firstPassage`,
   `TauCeti.Cadlag.continuousAt_firstPassage`: semicontinuity and continuity for the J1 topology.
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff`: the paths at which it is J1-continuous.
-* `MeasureTheory.TendstoInDistribution.firstPassage`: convergence in law of first-passage times,
-  along a countably generated filter.
+* `MeasureTheory.TendstoInDistribution.firstPassage`: convergence in law of first-passage times.
 
 ## References
 
@@ -315,13 +314,13 @@ namespace MeasureTheory
 
 open TauCeti
 
-/-- If random càdlàg paths converge in law for the J1 topology along a countably generated filter,
-their first-passage times above `a` converge in law, provided that almost surely the limit stays
-strictly below `a`, in the sense of its running supremum, at every time before its passage. -/
+/-- If random càdlàg paths converge in law for the J1 topology, their first-passage times above `a`
+converge in law, provided that almost surely the limit stays strictly below `a`, in the sense of its
+running supremum, at every time before its passage. -/
 theorem TendstoInDistribution.firstPassage {ι Ω' : Type*} {Ω : ι → Type*}
     {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
     {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} [IsProbabilityMeasure μ']
-    {l : Filter ι} [l.IsCountablyGenerated] {X : ∀ i, Ω i → Cadlag ℝ} {Z : Ω' → Cadlag ℝ}
+    {l : Filter ι} {X : ∀ i, Ω i → Cadlag ℝ} {Z : Ω' → Cadlag ℝ}
     (h : TendstoInDistribution X l Z μ μ') {a : ℝ}
     (hZ : ∀ᵐ ω ∂μ', ∀ s : ℝ≥0, (s : ℝ≥0∞) < (Z ω).firstPassage a → (Z ω).runningSup s < a) :
     TendstoInDistribution (fun i ω ↦ (X i ω).firstPassage a) l (fun ω ↦ (Z ω).firstPassage a)

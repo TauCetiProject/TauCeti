@@ -76,6 +76,9 @@ Interval integrals of elementary functions in closed form or as series, continui
   `Jₙ = ∫ x in -1..1, xⁿ √(1 - x²)` satisfy `(n + 4) Jₙ₊₂ = (n + 1) Jₙ`.
 * `TauCeti.integral_exp_mul`: `∫ x in a..b, exp (c x) = (exp (c b) - exp (c a)) / c` for
   `c ≠ 0`, the real counterpart of Mathlib's `integral_exp_mul_complex`.
+* `TauCeti.integral_smul_exp_mul_smul`:
+  `∫ ρ in t..s, a • exp (a * (ρ - t)) • v = (exp (a * (s - t)) - 1) • v` in a complete real
+  normed space, for every real `a`, including `a = 0`.
 * `TauCeti.integral_exp_mul_pos`, `TauCeti.integral_exp_mul_le`: the exponential integral
   `E_λ(T) = ∫₀ᵀ e^{λr} dr` is positive for `T > 0` and at most `T e^{|λ|T}`;
   `TauCeti.hasDerivAt_integral_exp_mul_sub`: `z ↦ E_λ(z - t)` has derivative `1` at `t`.
@@ -528,6 +531,22 @@ theorem integral_exp_mul {a b c : ℝ} (hc : c ≠ 0) :
     ∫ x in a..b, Real.exp (c * x) = (Real.exp (c * b) - Real.exp (c * a)) / c := by
   rw [intervalIntegral.integral_comp_mul_left (f := Real.exp) hc, integral_exp, smul_eq_mul,
     inv_mul_eq_div]
+
+/-- The integral of `ρ ↦ a e^(a (ρ - t)) v` from `t` to `s` is `(e^(a (s - t)) - 1) v`: the
+velocity of the exponential curve `ρ ↦ e^(a (ρ - t)) v` integrates to its increment. Unlike
+`integral_exp_mul`, this holds for every real `a`, including `a = 0`. -/
+theorem integral_smul_exp_mul_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (a t s : ℝ) (v : E) :
+    ∫ ρ in t..s, a • Real.exp (a * (ρ - t)) • v = (Real.exp (a * (s - t)) - 1) • v := by
+  have hderiv (ρ : ℝ) : HasDerivAt (fun ρ ↦ Real.exp (a * (ρ - t)) • v)
+      (a • Real.exp (a * (ρ - t)) • v) ρ := by
+    have := ((((hasDerivAt_id ρ).sub_const t).const_mul a).exp).smul_const v
+    simp only [id_eq, mul_one] at this
+    convert this using 1
+    rw [smul_smul, mul_comm]
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun ρ _ ↦ hderiv ρ)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  simp [sub_smul]
 
 open Set in
 /-- The exponential kernel `u ↦ exp (-k |s - u|)` integrates to

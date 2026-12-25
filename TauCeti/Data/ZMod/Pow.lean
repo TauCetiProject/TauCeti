@@ -22,6 +22,7 @@ distinct residues give distinct powers. Negating a residue inverts the power.
 * `TauCeti.pow_val_mul`: `x ^ (a * b).val = (x ^ a.val) ^ b.val` when `x ^ n = 1`.
 * `TauCeti.pow_val_injective`: `a ↦ x ^ a.val` is injective on `ZMod n` when `x` has order
   `n ≠ 0`.
+* `TauCeti.pow_val_ne_one`: `x ^ a.val ≠ 1` when `x` has order `n ≠ 0` and `a ≠ 0`.
 * `TauCeti.pow_val_natCast`: `x ^ (c : ZMod n).val = x ^ c` when `x ^ n = 1`.
 * `TauCeti.pow_val_neg`: `x ^ (-a).val = (x ^ a.val)⁻¹` when `x ^ n = 1` and `n ≠ 0`.
 * `TauCeti.pow_val_neg_eq_pow_val_pow`: `x ^ (-a).val = (x ^ a.val) ^ k` when `x ^ n = 1` and
@@ -52,6 +53,11 @@ theorem pow_val_injective {M : Type*} [Monoid M] {n : ℕ} [NeZero n] {x : M}
     (hx : orderOf x = n) : Function.Injective fun a : ZMod n => x ^ a.val :=
   fun a b h => ZMod.val_injective _ <|
     pow_injOn_Iio_orderOf (hx ▸ ZMod.val_lt a) (hx ▸ ZMod.val_lt b) h
+
+/-- If `x` has order `n ≠ 0`, then `x ^ a.val ≠ 1` for every nonzero residue `a : ZMod n`. -/
+theorem pow_val_ne_one {M : Type*} [Monoid M] {n : ℕ} [NeZero n] {x : M} (hx : orderOf x = n)
+    {a : ZMod n} (ha : a ≠ 0) : x ^ a.val ≠ 1 := by
+  simpa using (pow_val_injective hx).ne ha
 
 /-- If `x ^ n = 1`, then the power of `x` at the residue of a natural number `c` is `x ^ c`. -/
 theorem pow_val_natCast {M : Type*} [Monoid M] {n : ℕ} {x : M} (hx : x ^ n = 1) (c : ℕ) :

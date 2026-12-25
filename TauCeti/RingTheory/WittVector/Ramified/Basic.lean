@@ -300,6 +300,11 @@ theorem ghostComponent_mk_X (n : ℕ) :
     ghostComponent n (mk X : W (MvPolynomial ℕ O)) = ramifiedWittPolynomial π q n :=
   ramifiedGhost_X π q n
 
+/-- The first ghost component is `x_0 ^ q + π x_1`. -/
+theorem ghostComponent_one (x : W A) :
+    ghostComponent 1 x = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
+  rw [ghostComponent_apply, ramifiedGhost_one]
+
 /-- The zeroth coordinate of a sum is the sum of the zeroth coordinates. -/
 @[simp]
 theorem add_coeff_zero (x y : W A) : (x + y).coeff 0 = x.coeff 0 + y.coeff 0 := by

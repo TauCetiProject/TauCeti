@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.SuccPred
-public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -32,6 +32,7 @@ subdiagonal, first row `q`, and zeros elsewhere.
 * `Matrix.companion_mulVec_apply_zero`, `Matrix.companion_mulVec_apply_succ`: the action on
   column vectors,
   `(x₀, …, xₙ) ↦ (a₀ xₙ, x₀ + a₁ xₙ, …, xₙ₋₁ + aₙ xₙ)`.
+* `Matrix.det_companion_succ`: the determinant is `(-1) ^ n * a₀` in size `n + 1`.
 -/
 
 public section
@@ -130,5 +131,17 @@ theorem companion_mulVec_apply_succ (a x : Fin (n + 1) → R) (i : Fin n) :
   simp [mulVec, dotProduct, Fin.sum_univ_castSucc]
 
 end MulVec
+
+/-- The determinant of a companion matrix of positive size is, up to a sign determined by the size,
+the first entry of its last column. -/
+@[simp]
+theorem det_companion_succ {R : Type*} [CommRing R] {n : ℕ} (a : Fin (n + 1) → R) :
+    (companion a).det = (-1) ^ n * a 0 := by
+  -- the first row has only its last entry, whose minor is the identity matrix
+  have hminor : (companion a).submatrix Fin.succ Fin.castSucc = 1 := by
+    ext i j
+    simp [Matrix.one_apply, eq_comm]
+  rw [det_succ_row_zero, Fin.sum_univ_castSucc]
+  simp [hminor]
 
 end Matrix

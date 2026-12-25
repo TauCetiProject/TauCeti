@@ -50,6 +50,8 @@ it is a Kan complex. For `p = 𝟙 B` there is exactly one functor over `f`, and
 
 * `SSet.ihomObj₀Equiv_ihomCurry_app`: the internal currying isomorphism
   `Fun(K ⊗ C, E) ≅ Fun(C, Fun(K, E))` acts on vertices by currying.
+* `SSet.ihom_ev_app_app_comp_app`: evaluating a composite of simplices of internal homs is
+  successive evaluation.
 * `SSet.ihomOver.homEquiv`: maps `Z ⟶ Fun_B(K, E)` are the maps `K ⊗ Z ⟶ E` over `f`, and
   restriction `SSet.ihomOver.pre` along a map `L ⟶ K` restricts them (`homEquiv_comp_pre_coe`).
 * `SSet.ihomOver.isPullback_pre`: restriction `SSet.ihomOver.pre` along `i : L ⟶ K` is a base
@@ -116,6 +118,13 @@ lemma ihomObjEquiv_map {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (x : ((ihom K).obj 
       K ◁ stdSimplex.map f ≫ ihomObjEquiv K X x := by
   rw [ihomObjEquiv_apply, ihomObjEquiv_apply, ← yonedaEquiv_symm_naturality_left,
     uncurry_natural_left]
+
+/-- The faces of a simplex of `K ⟶[SSet] X` are given by precomposition with the cofaces: this is
+`SSet.ihomObjEquiv_map` for a face operator. -/
+@[simp]
+lemma ihomObjEquiv_δ {n : ℕ} (i : Fin (n + 2)) (x : ((ihom K).obj X) _⦋n + 1⦌) :
+    ihomObjEquiv K X (((ihom K).obj X).δ i x) = K ◁ stdSimplex.δ i ≫ ihomObjEquiv K X x :=
+  ihomObjEquiv_map K (SimplexCategory.δ i) x
 
 /-- Postcomposition with `g : X ⟶ Y` acts on the simplices of the internal homs by
 postcomposition. -/
@@ -257,6 +266,20 @@ lemma curry_braiding_comp_app {Y : SSet.{u}} (v : ((ihom X).obj Y) _⦋0⦌) :
       (ihomObj₀Equiv _ _).symm ((pre (ihomObj₀Equiv X Y v)).app Z) := by
   rw [← (ihomObj₀Equiv X Y).symm_apply_apply v,
     curry_braiding_comp_app_ihomObj₀Equiv_symm, Equiv.apply_symm_apply]
+
+/-- Evaluating the composite of a simplex `s` of `Fun(X, Y)` and a simplex `t` of `Fun(Y, Z)` at a
+simplex `x` of `X` evaluates `s` at `x` and then `t` at the result. -/
+lemma ihom_ev_app_app_comp_app {Y : SSet.{u}} {n : SimplexCategoryᵒᵖ} (x : X.obj n)
+    (s : ((ihom X).obj Y).obj n) (t : ((ihom Y).obj Z).obj n) :
+    ((ihom.ev X).app Z).app n (x, (MonoidalClosed.comp X Y Z).app n (s, t)) =
+      ((ihom.ev Y).app Z).app n (((ihom.ev X).app Y).app n (x, s), t) := by
+  have h : X ◁ MonoidalClosed.comp X Y Z ≫ (ihom.ev X).app Z = compTranspose X Y Z := by
+    rw [MonoidalClosed.comp_eq, whiskerLeft_curry_ihom_ev_app]
+  rw [compTranspose_eq] at h
+  have hx := ConcreteCategory.congr_hom (NatTrans.congr_app h n)
+    ((x, (s, t)) : (X ⊗ ((ihom X).obj Y ⊗ (ihom Y).obj Z)).obj n)
+  -- The associator and the whiskerings of simplicial sets act componentwise.
+  exact hx
 
 /-- Restricting the homotopy defined by a `1`-simplex `s` of `Fun(X, Z)` to an end of the cylinder
 gives the map corresponding to the matching face of `s`. -/

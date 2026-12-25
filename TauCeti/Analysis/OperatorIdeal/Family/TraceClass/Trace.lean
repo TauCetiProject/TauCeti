@@ -53,6 +53,9 @@ map.
 * `ContinuousLinearMap.trace_sum_smul_rankOne_comp` and
   `ContinuousLinearMap.trace_sum_smul_rankOne_self`: for `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ` a finite sum,
   `Tr (h T) = ∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫` and `Tr h = ∑ᵢ cᵢ ‖eᵢ‖²`.
+* `ContinuousLinearMap.hasSum_eigenvalues_trace`: the eigenvalues along a Hilbert eigenbasis
+  sum to the trace. For real eigenvalues, `ContinuousLinearMap.hasSum_eigenvalues_re_trace`
+  gives the corresponding real sum.
 * `ContinuousLinearMap.enorm_trace_le`: `|Tr T| ≤ ∑ₙ aₙ(T)`.
 * `ContinuousLinearMap.trace_comp_comm`: `Tr (A T) = Tr (T A)` for bounded `A`.
 * `ContinuousLinearMap.trace_adjoint_eq_conj_trace`: `Tr T† = conj (Tr T)` (the name
@@ -190,6 +193,21 @@ theorem hasSum_inner_apply_trace {ι : Type*} (b : HilbertBasis ι 𝕜 E)
   rw [hb₀] at h₀
   rw [trace, ite_eq_left hT, h₀.tsum_eq]
   exact b.hasSum_inner_apply_of_hasSum_rankOne huv hTuv
+
+/-- Along any Hilbert eigenbasis of a trace-class operator, the eigenvalues counted
+with multiplicity sum to the trace. -/
+theorem hasSum_eigenvalues_trace {ι : Type*} (b : HilbertBasis ι 𝕜 E) {μ : ι → 𝕜}
+    (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule)
+    (he : ∀ i, T (b i) = μ i • b i) : HasSum μ T.trace := by
+  simpa [he, inner_smul_right, inner_self_eq_norm_sq_to_K, b.orthonormal.norm_eq_one] using
+    hasSum_inner_apply_trace b hT
+
+/-- Along a Hilbert eigenbasis of a trace-class operator with real eigenvalues,
+the eigenvalues counted with multiplicity sum to the real part of its trace. -/
+theorem hasSum_eigenvalues_re_trace {ι : Type*} (b : HilbertBasis ι 𝕜 E) {μ : ι → ℝ}
+    (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule)
+    (he : ∀ i, T (b i) = (μ i : 𝕜) • b i) : HasSum μ (RCLike.re T.trace) := by
+  simpa using RCLike.hasSum_re 𝕜 (hasSum_eigenvalues_trace b hT he)
 
 /-- **The trace as a diagonal sum.** `Tr T = ∑ᵢ ⟪bᵢ, T bᵢ⟫` along any Hilbert basis. -/
 theorem trace_eq_tsum_inner_apply {ι : Type*} (b : HilbertBasis ι 𝕜 E)

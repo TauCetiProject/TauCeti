@@ -153,6 +153,10 @@ theorem snocTopPairing_bil (t : DiagonalTensorPower G M h) (x : M) :
 theorem tmulTopPairing_bil (x y : M) : (tmulTopPairing G M).bil x y = tmulPairing G M x y :=
   ofDiscreteModulePairing_bil_apply _ _ x y
 
+theorem snocTopPairing_def :
+    snocTopPairing G M h = ofDiscreteModulePairing (snocPairing G M h) smul_snocPairing :=
+  (rfl)
+
 theorem tmulTopPairing_def :
     tmulTopPairing G M = ofDiscreteModulePairing (tmulPairing G M) smul_tmulPairing :=
   (rfl)

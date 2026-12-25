@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Norm.Defs
-public import Mathlib.RingTheory.Norm.Transitivity
-public import Mathlib.Algebra.Group.Subgroup.Defs
-public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.GroupTheory.Divisible
+import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.RingTheory.Norm.NonZeroDivisors
+import TauCeti.RingTheory.NormTrace.BaseChange
+import TauCeti.RingTheory.NormTrace.Prod
 
 /-!
 # The norm on unit groups
@@ -28,20 +31,25 @@ finiteness where the value is computed.
 ## Main definitions
 
 * `TauCeti.Algebra.normUnits`: the algebra norm read as a homomorphism `Sˣ →* Rˣ`.
-* `TauCeti.normGroup`: the image of the norm on units in a finite field extension.
+* `TauCeti.normGroup`: the image of the norm on units of an algebra.
 
 ## Main results
 
 * `TauCeti.Algebra.unitsMap_norm_eq_normUnits`: `TauCeti.Algebra.normUnits` is `Units.map` of the
   norm, for passing between the two forms.
-* `TauCeti.Algebra.pow_finrank_mem_range_normUnits`: in a free algebra, the `finrank`-th power of
-  a unit of the base is a norm; `TauCeti.Algebra.range_powMonoidHom_le_range_normUnits` does the
-  same for every `n`-th power with `n` a multiple of the rank.
-* `TauCeti.Algebra.normUnits_comp_normUnits`: the norm on units is transitive in a tower.
-* `TauCeti.Algebra.range_powMonoidHom_le_range_normUnits_baseChange`: powers by the rank of a
-  free algebra are norms after any commutative base change.
-* `AlgHom.normGroup_le_normGroup`: a larger extension has a smaller norm group.
-* `TauCeti.pow_finrank_mem_normGroup`: the `[L : K]`-th power of an element of `Kˣ` is a norm.
+* `TauCeti.mem_normGroup_of_norm_eq` accepts a norm witness that need not be given as a unit.
+* `TauCeti.normGroup_eq_bot_of_not_exists_basis` gives the trivial group if `L` has no finite
+  basis over `K`, in particular if `L/K` is not finite
+  (`TauCeti.normGroup_eq_bot_of_not_module_finite`).
+* `TauCeti.normGroup_eq_top_iff` characterizes the full norm group by surjectivity on units.
+* In a free algebra, powers by the rank are norms (`TauCeti.pow_finrank_mem_normGroup`), also after
+  base change. For any algebra, base change sends norms to norms
+  (`TauCeti.map_normGroup_le_normGroup_baseChange`).
+* `TauCeti.normGroup_eq_top_of_isRootableBy`: the full group for a nonzero finite free algebra when
+  the units of the base are divisible.
+* `TauCeti.map_normUnits_normGroup`: in a tower of free algebras `B/A/R`, the norm from `A` to `R`
+  sends the norm group of `B/A` onto that of `B/R`. Hence
+  `TauCeti.normGroup_le_normGroup_of_isScalarTower`.
 -/
 
 public section
@@ -72,22 +80,6 @@ theorem Algebra.normUnits_unitsMap_algebraMap [Module.Free R S] (a : Rˣ) :
     Algebra.normUnits R (Units.map (algebraMap R S : R →* S) a) = a ^ Module.finrank R S :=
   Units.ext <| by simp
 
-/-- **Powers by the rank are norms.** In a free `R`-algebra `S` the norm of `a ∈ R` is
-`a ^ finrank R S`, so that power of a unit of `R` is the norm of a unit of `S`. -/
-theorem Algebra.pow_finrank_mem_range_normUnits [Module.Free R S] (a : Rˣ) :
-    a ^ Module.finrank R S ∈ (Algebra.normUnits R : Sˣ →* Rˣ).range :=
-  ⟨Units.map (algebraMap R S : R →* S) a, Algebra.normUnits_unitsMap_algebraMap R a⟩
-
-/-- **Powers by a multiple of the rank are norms.** In a free `R`-algebra `S` whose rank divides
-`n`, every `n`-th power of a unit of `R` is the norm of a unit of `S`. -/
-theorem Algebra.range_powMonoidHom_le_range_normUnits [Module.Free R S] {n : ℕ}
-    (hn : Module.finrank R S ∣ n) :
-    (powMonoidHom n : Rˣ →* Rˣ).range ≤ (Algebra.normUnits R : Sˣ →* Rˣ).range := by
-  rintro _ ⟨a, rfl⟩
-  obtain ⟨k, rfl⟩ := hn
-  rw [powMonoidHom_apply, pow_mul']
-  exact Algebra.pow_finrank_mem_range_normUnits R (a ^ k)
-
 /-- **Transitivity of the norm on units.** In a tower `B/A/R` of free algebras, the norm from `B`
 to `R` is the norm from `A` to `R` after the norm from `B` to `A`. -/
 theorem Algebra.normUnits_comp_normUnits {A B : Type*} [CommRing A] [Ring B] [Algebra R A]
@@ -96,79 +88,168 @@ theorem Algebra.normUnits_comp_normUnits {A B : Type*} [CommRing A] [Ring B] [Al
       Algebra.normUnits R :=
   MonoidHom.ext fun y ↦ Units.ext (by simp [Algebra.norm_norm])
 
-section BaseChange
-
-open scoped TensorProduct
-
-variable (S) [Module.Free R S]
-
-/-- **Powers by the rank are norms after base change.** For a free `R`-algebra `S` and any
-commutative `R`-algebra `F`, a `Module.finrank R S`-th power in `Fˣ` is the norm of a unit of
-`F ⊗[R] S`. When `F` is nontrivial, base change preserves the rank. If `S` is not module-finite
-over `R`, the exponent is `0` and the statement is trivial. -/
-theorem Algebra.range_powMonoidHom_le_range_normUnits_baseChange
-    (F : Type*) [CommRing F] [Algebra R F] :
-    (powMonoidHom (Module.finrank R S) : Fˣ →* Fˣ).range ≤
-      (Algebra.normUnits F (S := F ⊗[R] S)).range := by
-  nontriviality F
-  have : Nontrivial R := (algebraMap R F).domain_nontrivial
-  exact Algebra.range_powMonoidHom_le_range_normUnits F (by rw [Module.finrank_baseChange])
-
-end BaseChange
-
 section NormGroup
 
-variable (K L : Type*) [Field K] [Field L] [Algebra K L]
+variable (K L : Type*) [CommRing K] [Ring L] [Algebra K L]
 
-/-- The norm group `N_{L/K}(Lˣ)` of a finite field extension `L/K`: the image in `Kˣ` of the field
-norm on units, `Algebra.normUnits K : Lˣ →* Kˣ`. Finiteness is required because `Algebra.norm K`
-is identically `1` on an infinite extension. -/
-noncomputable def normGroup [_hfin : Module.Finite K L] : Subgroup Kˣ :=
+/-- The image of the norm on units, which is trivial if the algebra is not module-finite. -/
+noncomputable def normGroup : Subgroup Kˣ :=
   (Algebra.normUnits K : Lˣ →* Kˣ).range
 
 /-- The norm group is the range of the norm on units. -/
-theorem normGroup_def [Module.Finite K L] :
+theorem normGroup_def :
     normGroup K L = (Algebra.normUnits K : Lˣ →* Kˣ).range :=
   (rfl)
 
 variable {K L} in
-/-- An element of `Kˣ` lies in the norm group exactly when it is the norm of a unit of `L`. -/
-@[simp]
-theorem mem_normGroup_iff [Module.Finite K L] {x : Kˣ} :
+/-- The norm group is the whole unit group exactly when the norm on units is surjective. -/
+theorem normGroup_eq_top_iff :
+    normGroup K L = ⊤ ↔ Function.Surjective (Algebra.normUnits K : Lˣ →* Kˣ) :=
+  MonoidHom.range_eq_top
+
+variable {K L} in
+/-- The norm group of an algebra with no finite basis is trivial, since the norm is then
+identically one. -/
+theorem normGroup_eq_bot_of_not_exists_basis
+    (h : ¬ ∃ s : Finset L, Nonempty (Module.Basis s K L)) : normGroup K L = ⊥ := by
+  rw [normGroup_def, MonoidHom.range_eq_bot_iff]
+  exact MonoidHom.ext fun x ↦ Units.ext (by simp [Algebra.norm_eq_one_of_not_exists_basis K h])
+
+variable {K L} in
+/-- The norm group of an algebra that is not module-finite is trivial. -/
+theorem normGroup_eq_bot_of_not_module_finite (h : ¬ Module.Finite K L) : normGroup K L = ⊥ :=
+  normGroup_eq_bot_of_not_exists_basis fun ⟨_, ⟨b⟩⟩ ↦ h (.of_basis b)
+
+variable {K L} in
+/-- An element of `Kˣ` lies in the norm group exactly when it is the norm of a unit of `L`. The low
+priority lets `simp` first close evident memberships such as `normUnits_mem_normGroup`. -/
+@[simp low]
+theorem mem_normGroup_iff {x : Kˣ} :
     x ∈ normGroup K L ↔ ∃ y : Lˣ, Algebra.norm K (y : L) = x := by
   simp [normGroup, Units.ext_iff]
 
 variable {K L} in
+/-- A unit represented by the norm already lies in the norm image on units. -/
+theorem mem_normGroup_of_norm_eq {a : Kˣ} {x : L} (hx : Algebra.norm K x = a) :
+    a ∈ normGroup K L := by
+  by_cases h : ∃ s : Finset L, Nonempty (Module.Basis s K L)
+  · obtain ⟨s, ⟨b⟩⟩ := h
+    have := Module.Free.of_basis b
+    have := Module.Finite.of_basis b
+    have hu := (Algebra.isUnit_norm_iff (R := K) (x := x)).mp (by rw [hx]; exact a.isUnit)
+    exact mem_normGroup_iff.mpr ⟨hu.unit, by rw [hu.unit_spec, hx]⟩
+  · rw [Algebra.norm_eq_one_of_not_exists_basis K h] at hx
+    exact Units.val_eq_one.mp hx.symm ▸ Subgroup.one_mem _
+
+/-- **The norm of the split algebra `K × K` is onto**: `(a, 1)` has norm `a`. -/
+@[simp]
+theorem normGroup_prod_self (K : Type*) [CommRing K] : normGroup K (K × K) = ⊤ :=
+  top_unique fun a _ ↦ mem_normGroup_of_norm_eq (x := (a.val, 1)) (by simp [Algebra.norm_prod])
+
+variable {K L} in
 /-- An element of `Kˣ` lies in the norm group exactly when it is `Algebra.normUnits K y` for a
 unit `y` of `L`. -/
-theorem mem_normGroup_iff_exists_normUnits [Module.Finite K L] {x : Kˣ} :
+theorem mem_normGroup_iff_exists_normUnits {x : Kˣ} :
     x ∈ normGroup K L ↔ ∃ y : Lˣ, Algebra.normUnits K y = x :=
   Iff.rfl
 
 /-- The norm of a unit of `L` lies in the norm group `N_{L/K}(Lˣ)`. -/
-theorem normUnits_mem_normGroup [Module.Finite K L] (y : Lˣ) :
+@[simp]
+theorem normUnits_mem_normGroup (y : Lˣ) :
     Algebra.normUnits K y ∈ normGroup K L :=
   ⟨y, rfl⟩
 
-variable {K L} in
-/-- **A larger extension has a smaller norm group.** A `K`-algebra map `f : M →ₐ[K] L` of finite
-extensions makes `L` an extension of `M`, and by transitivity of the norm every norm from `L` is
-a norm from `M`. -/
-theorem _root_.AlgHom.normGroup_le_normGroup {M : Type*} [Field M] [Algebra K M] [Module.Finite K L]
-    [Module.Finite K M] (f : M →ₐ[K] L) : normGroup K L ≤ normGroup K M := by
-  let _ : Algebra M L := f.toRingHom.toAlgebra
-  have : IsScalarTower K M L := .of_algebraMap_eq fun x ↦ (f.commutes x).symm
-  have : Module.Finite M L := .of_restrictScalars_finite K M L
-  rintro _ ⟨y, rfl⟩
-  exact ⟨Algebra.normUnits M y, Units.ext (by simp [Algebra.norm_norm])⟩
-
 variable {K} in
-/-- **Powers to the degree are norms.** The norm of `a ∈ K` from `L` is `a ^ [L : K]`, so
-`a ^ [L : K]` lies in the norm group `N_{L/K}(Lˣ)`. -/
-theorem pow_finrank_mem_normGroup [Module.Finite K L] (a : Kˣ) :
+/-- In a free algebra, the `finrank`-th power of a base unit is the norm of that scalar. -/
+@[simp]
+theorem pow_finrank_mem_normGroup [Module.Free K L] (a : Kˣ) :
     a ^ Module.finrank K L ∈ normGroup K L :=
-  Algebra.pow_finrank_mem_range_normUnits K a
+  ⟨Units.map (algebraMap K L : K →* L) a, Algebra.normUnits_unitsMap_algebraMap K a⟩
+
+variable {K L} in
+/-- If the rank of a free algebra divides `n`, every `n`-th power of a base unit is a norm. -/
+theorem range_powMonoidHom_le_normGroup [Module.Free K L] {n : ℕ} (hn : Module.finrank K L ∣ n) :
+    (powMonoidHom n : Kˣ →* Kˣ).range ≤ normGroup K L := by
+  refine (range_powMonoidHom_le_of_dvd hn).trans ?_
+  rintro _ ⟨a, rfl⟩
+  exact pow_finrank_mem_normGroup L a
+
+/-- A free algebra has full norm group if taking powers by its rank is surjective on units. -/
+theorem normGroup_eq_top_of_surjective_pow_finrank [Module.Free K L]
+    (h : Function.Surjective (fun a : Kˣ ↦ a ^ Module.finrank K L)) : normGroup K L = ⊤ :=
+  top_unique fun a _ ↦ (h a).elim fun x hx ↦ hx ▸ pow_finrank_mem_normGroup L x
+
+variable {K L} in
+/-- Every unit is a norm in a free algebra of rank one. -/
+theorem normGroup_eq_top_of_finrank_eq_one [Module.Free K L] (h : Module.finrank K L = 1) :
+    normGroup K L = ⊤ :=
+  normGroup_eq_top_of_surjective_pow_finrank K L (by simp [h, Function.Surjective])
+
+/-- The identity extension has the whole unit group as its norm group. -/
+@[simp]
+theorem normGroup_self (K : Type*) [CommRing K] : normGroup K K = ⊤ :=
+  top_unique fun a _ ↦ mem_normGroup_of_norm_eq (x := (a : K)) (by simp [Algebra.norm_self])
+
+/-- If the unit group is divisible, every unit is a norm from any nonzero finite free algebra.
+For example, this applies over an algebraically closed field. -/
+@[simp]
+theorem normGroup_eq_top_of_isRootableBy [IsRootableBy Kˣ ℕ] [Nontrivial L] [Module.Free K L]
+    [Module.Finite K L] : normGroup K L = ⊤ := by
+  have : Nontrivial K := (algebraMap K L).domain_nontrivial
+  exact normGroup_eq_top_of_surjective_pow_finrank K L
+    (IsRootableBy.surjective_pow Kˣ ℕ ((Module.finrank_pos_iff_of_free K L).mpr ‹_›).ne')
 
 end NormGroup
+
+/-- **The norm group in a tower.** In a tower of free algebras `B/A/R`, the norms from `B` to `R`
+are exactly the norms from `A` to `R` of the norms from `B` to `A`. -/
+@[simp]
+theorem map_normUnits_normGroup (R : Type*) {A B : Type*} [CommRing R] [CommRing A] [Ring B]
+    [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B] [Module.Free R A]
+    [Module.Free A B] : (normGroup A B).map (Algebra.normUnits R) = normGroup R B := by
+  rw [normGroup_def, normGroup_def, ← MonoidHom.range_comp, Algebra.normUnits_comp_normUnits]
+
+/-- In a tower of free algebras `B/A/R`, every norm from `B` to `R` is a norm from `A` to `R`. -/
+theorem normGroup_le_normGroup_of_isScalarTower {R A B : Type*} [CommRing R] [CommRing A] [Ring B]
+    [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B] [Module.Free R A]
+    [Module.Free A B] : normGroup R B ≤ normGroup R A := by
+  rw [← map_normUnits_normGroup R (A := A), normGroup_def R A]
+  exact Subgroup.map_le_range _ _
+
+/-- For a `K`-algebra map from a field `M` to `L`, every norm from `L` is a norm from `M`. -/
+theorem _root_.AlgHom.normGroup_le_normGroup {K L M : Type*} [Field K] [CommRing L] [Field M]
+    [Algebra K L] [Algebra K M] (f : M →ₐ[K] L) : normGroup K L ≤ normGroup K M := by
+  let _ : Algebra M L := f.toRingHom.toAlgebra
+  exact normGroup_le_normGroup_of_isScalarTower
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable (S)
+
+/-- **Norms base change to norms.** For an `R`-algebra `S` and a commutative `R`-algebra `F`, the
+image in `Fˣ` of the norm of a unit of `S` is the norm of a unit of `F ⊗[R] S`. If `S` has no
+finite basis over `R`, its norm is identically one and only `1` is claimed to be a norm. -/
+theorem map_normGroup_le_normGroup_baseChange (F : Type*) [CommRing F] [Algebra R F] :
+    (normGroup R S).map (Units.map (algebraMap R F).toMonoidHom) ≤ normGroup F (F ⊗[R] S) := by
+  by_cases h : ∃ s : Finset S, Nonempty (Module.Basis s R S)
+  · obtain ⟨s, ⟨b⟩⟩ := h
+    have := Module.Free.of_basis b
+    rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
+    exact mem_normGroup_of_norm_eq (x := 1 ⊗ₜ (y : S)) (by simp [Algebra.norm_baseChange_tmul])
+  · rw [normGroup_eq_bot_of_not_exists_basis h, Subgroup.map_bot]
+    exact bot_le
+
+/-- **Powers by the rank are norms after base change.** For a free `R`-algebra `S`, every
+`Module.finrank R S`-th power of a unit of `F` is the norm of a unit of `F ⊗[R] S`. -/
+theorem range_powMonoidHom_le_normGroup_baseChange [Module.Free R S] (F : Type*) [CommRing F]
+    [Algebra R F] :
+    (powMonoidHom (Module.finrank R S) : Fˣ →* Fˣ).range ≤ normGroup F (F ⊗[R] S) := by
+  nontriviality F
+  have : Nontrivial R := (algebraMap R F).domain_nontrivial
+  exact range_powMonoidHom_le_normGroup (by rw [Module.finrank_baseChange])
+
+end BaseChange
 
 end TauCeti

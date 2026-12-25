@@ -511,6 +511,20 @@ theorem mul_cocharacterTranslation_mul_inv (f : P.extendedAffineWeylGroup) (x : 
       P.cocharacterTranslation (.ofAdd (f.val.linear x)) :=
   Subtype.ext (by simp)
 
+/-- The linear part of a translation is the identity. -/
+theorem linear_cocharacterTranslation (x : Multiplicative N) :
+    (P.cocharacterTranslation x).val.linear = LinearEquiv.refl ℤ N := by
+  rw [coe_cocharacterTranslation, AffineEquiv.linear_constVAdd]
+
+/-- Two elements of `N ⋊ W` with the same linear part differ by the translation by the difference of
+their values at `0`. -/
+theorem cocharacterTranslation_sub_mul_eq_of_linear_eq {f g : P.extendedAffineWeylGroup}
+    (h : f.val.linear = g.val.linear) :
+    P.cocharacterTranslation (.ofAdd (f.val 0 - g.val 0)) * g = f :=
+  Subtype.ext <| by
+    rw [Subgroup.coe_mul, coe_cocharacterTranslation, toAdd_ofAdd, AffineEquiv.mul_def,
+      ← vsub_eq_sub, AffineEquiv.trans_constVAdd_vsub_eq_of_linear_eq h]
+
 /-- The lattice component of an element of `N ⋊ W` is its value at `0`. -/
 @[simp]
 theorem cocharacterSemidirectMulEquiv_symm_apply_left (f : P.extendedAffineWeylGroup) :
