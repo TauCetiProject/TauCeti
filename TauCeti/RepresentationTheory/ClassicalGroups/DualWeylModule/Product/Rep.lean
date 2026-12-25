@@ -67,6 +67,7 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   `TauCeti.DualWeylModule.coe_prodSchurRep_mulSingle`: matrix formulas for `prodSchurRep`.
 * `TauCeti.DualWeylModule.coe_prodSchurRep_eq_submatrix`: full columns of the shapes are powers of
   the determinants.
+* `TauCeti.DualWeylModule.prodSchurRep_scalar`: families of scalar matrices act by scalars.
 * `TauCeti.DualWeylModule.prodSchurRep_map`: base change of `prodSchurRep`.
 * `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar`: the trace of `prodSchurRep μ e g`
   equals `prodSchurChar N μ e g`.
@@ -86,6 +87,10 @@ Adapted from `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.schur_apply_eq_pro
 `prodSchurMatrix_mulVec_coeff_bideterminant_of_col_eq_single` is the multi-place form of
 `New.schur_mulVec_coeff_nablaBasis` in `src/New/OneLift/ComparisonOperator/ExchangeData.lean` of the
 same repository, at revision `72fead1`.
+`prodSchurRep_scalar` is adapted from `New.Variety.weylRep_of_scalar` in
+`src/Lib/Shimura/Transfer/WeightOccurs.lean` of its descendant
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -344,6 +349,24 @@ theorem coe_prodSchurRep_apply [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : 
       (∏ τ : Φ, ((GeneralLinearGroup.det (g τ) ^ e τ : Rˣ) : R)) •
         prodSchurMatrix μ (fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) := by
   simp only [coe_prodSchurRep_eq_kroneckerPi, coe_schurRep_apply, kroneckerPi_smul, prodSchurMatrix]
+
+/-- **Scalar matrices act by scalars.** On the family of scalar matrices `t τ`, `prodSchurRep μ e`
+is the scalar `∏ τ, t τ ^ (N τ * e τ + |μ τ|)`. -/
+theorem prodSchurRep_scalar [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (t : Φ → Rˣ) :
+    prodSchurRep μ e (fun τ ↦ GeneralLinearGroup.scalar (Fin (N τ)) (t τ)) =
+      GeneralLinearGroup.scalar _ (∏ τ, t τ ^ (N τ * e τ + (μ τ).card)) := by
+  have hscalar (τ : Φ) : (GeneralLinearGroup.scalar (Fin (N τ)) (t τ) :
+      Matrix (Fin (N τ)) (Fin (N τ)) R) = (t τ : R) • 1 := by
+    rw [GeneralLinearGroup.coe_scalar, scalar_apply, smul_one_eq_diagonal]
+  apply Units.ext
+  simp only [coe_prodSchurRep_apply, hscalar, prodSchurMatrix_smul, prodSchurMatrix_one,
+    GeneralLinearGroup.det_scalar, Fintype.card_fin, GeneralLinearGroup.coe_scalar, scalar_apply,
+    ← smul_one_eq_diagonal, smul_smul, ← Finset.prod_mul_distrib, Units.coe_prod]
+  congr 1
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  rw [_root_.zpow_add, _root_.zpow_mul, zpow_natCast, zpow_natCast, Units.val_mul,
+    Units.val_pow_eq_pow_val]
 
 /-- **Full columns are powers of the determinant.** If each `ν τ` is `μ τ` with `d τ` columns of the
 full height `N τ` prepended, both with at most `N τ` rows, then `prodSchurRep ν e` is
