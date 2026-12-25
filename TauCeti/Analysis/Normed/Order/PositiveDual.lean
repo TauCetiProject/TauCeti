@@ -26,9 +26,9 @@ is a difference of two positive ones.
 
 * `StrongDual.posPartOn`: the positive part relative to a hereditary additive submonoid.
 * `StrongDual.exists_eq_sub_positive`: positive decomposition of a real continuous functional.
-* `PositiveContinuousLinearMap.exists_le_apply_eq_zero_of_inf_eq_zero`: a positive functional
-  dominates a positive functional that vanishes at `x` and agrees with it on the vectors disjoint
-  from `x`.
+* `PositiveContinuousLinearMap.exists_le_apply_eq_zero_and_forall_apply_eq`: a positive functional
+  dominates a positive functional that vanishes at `x` and agrees with it on every `y` such that
+  `y ⊓ x = 0`.
 
 ## References
 
@@ -252,7 +252,7 @@ end StrongDual
 
 /-- For a positive functional `f` and a vector `x` there is a positive functional `g ≤ f` that
 vanishes at `x` and agrees with `f` on every `y` with `y ⊓ x = 0`. -/
-theorem PositiveContinuousLinearMap.exists_le_apply_eq_zero_of_inf_eq_zero
+theorem PositiveContinuousLinearMap.exists_le_apply_eq_zero_and_forall_apply_eq
     {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
     [NormedSpace ℝ E] (f : E →P[ℝ] ℝ) (x : E) :
     ∃ g : E →P[ℝ] ℝ, (∀ y, 0 ≤ y → g y ≤ f y) ∧ g x = 0 ∧ ∀ y, y ⊓ x = 0 → g y = f y := by
