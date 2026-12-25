@@ -75,7 +75,7 @@ theorem IntertwiningMap.restrictFixed_coinvariantsMap_surjective [TopologicalSpa
   exact LinearMap.restrictFixed_surjective_of_isAddTorsionFree _ _
     (i.coinvariantsMap_comp_toCoinvariantsOfEq I rfl rfl (f' := i.res I.subtype)
       (congrFun (coe_res ..)) φ)
-    (fun _ ↦ isOfFinAddOrder_of_coinvariantsMap_eq_zero (i.res I.subtype) (by rwa [coe_res]))
+    (fun _ ↦ (i.res I.subtype).isOfFinAddOrder_of_coinvariantsMap_eq_zero (by rwa [coe_res]))
     (exact_coinvariantsMap (by rwa [coe_res, hf₁']) (by rwa [hf₁']))
     (coinvariantsMap_surjective (by rwa [hf₁'])) (IsSmooth.mem_periodicPts φ)
 

@@ -87,6 +87,7 @@ variable {μ I} {φ : Γ}
   {x : N} {b : G}
 
 /-- The component coset only depends on the Weyl orbit of the cocharacter. -/
+@[simp]
 theorem componentCoset_weylGroup_smul (w : P.flip.weylGroup) :
     P.componentCoset μ I φ κ (w • x) b = P.componentCoset μ I φ κ x b := by
   rw [componentCoset, hodgeSharp_weylGroup_smul]

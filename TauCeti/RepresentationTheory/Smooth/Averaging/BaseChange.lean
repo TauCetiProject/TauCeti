@@ -26,7 +26,7 @@ map `Representation.coinvariantsAverage` from the coinvariants over `A` to the i
 `B ⊗[A] V`. For `A = ℤ` and `B` a field of characteristic zero, its kernel is the torsion of the
 integral coinvariants (`Representation.coinvariantsAverage_eq_zero_iff`). It follows that
 taking coinvariants of integral smooth representations preserves injections up to torsion
-(`Representation.isOfFinAddOrder_of_coinvariantsMap_eq_zero`).
+(`Representation.IntertwiningMap.isOfFinAddOrder_of_coinvariantsMap_eq_zero`).
 -/
 
 public section
@@ -174,7 +174,7 @@ theorem coinvariantsAverage_eq_zero_iff {F K V : Type*} [Field F] [CharZero F] [
 integral representations of a compact group `K`, with `W` smooth. Then the kernel of `V_K → W_K` is
 torsion. It can be nonzero: for the action of `ℤ/2` on `W = ℤ ⊕ ℤ` which exchanges the coordinates
 and the antidiagonal `V`, all of `V_K = ℤ/2` maps to zero. -/
-theorem isOfFinAddOrder_of_coinvariantsMap_eq_zero {K V W : Type*} [Group K]
+theorem IntertwiningMap.isOfFinAddOrder_of_coinvariantsMap_eq_zero {K V W : Type*} [Group K]
     [TopologicalSpace K] [SeparatelyContinuousMul K] [CompactSpace K] [AddCommGroup V]
     [AddCommGroup W] {σ : Representation ℤ K V} {ρ : Representation ℤ K W} [IsSmooth ρ]
     (f : σ.IntertwiningMap ρ) (hf : Function.Injective f) {c : Coinvariants σ}

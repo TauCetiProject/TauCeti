@@ -183,6 +183,7 @@ noncomputable abbrev fundamentalGroupCoinvariantsRepresentation :
     (P.fundamentalGroupRepresentation_comp μ I.subtype)
 
 /-- The class `x_I` of a cocharacter `x` in `(π₁)_I` is equivariant in `x`. -/
+@[simp]
 theorem fundamentalGroupCoinvariantsRepresentation_hodgeSharp (γ : Γ) (x : N) :
     P.fundamentalGroupCoinvariantsRepresentation μ I γ (P.hodgeSharp (μ.comp I.subtype) x) =
       P.hodgeSharp (μ.comp I.subtype) (P.dualGaloisRepresentation μ γ x) := by

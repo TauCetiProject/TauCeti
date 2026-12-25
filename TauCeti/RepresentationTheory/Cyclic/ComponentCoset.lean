@@ -125,6 +125,7 @@ theorem nonempty_componentCoset_iff {τ : A ≃+ A} :
     ← Coinvariants.mk_eq_iff, toAdd_toCoinvariants_apply, eq_comm]
 
 /-- For `τ = 1`, a component coset is nonempty only for the difference `0`. -/
+@[simp]
 theorem nonempty_componentCoset_id_iff :
     (κ.componentCoset (LinearMap.id : A →ₗ[R] A) m b : Set A).Nonempty ↔ (κ b).toAdd = m := by
   simp [Set.Nonempty, eq_comm (a := (0 : A)), eq_comm (a := m), sub_eq_zero]
