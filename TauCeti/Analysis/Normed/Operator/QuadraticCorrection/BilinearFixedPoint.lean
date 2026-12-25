@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The bilinear fixed-point lemma
@@ -136,11 +137,8 @@ private lemma add_mul_sq_radius {η t : ℝ} (h : 4 * η * t < 1) :
 /-- The radius `ρ = 2 t / (1 + √(1 - 4 η t))` satisfies `2 η ρ = 1 - √(1 - 4 η t)`. -/
 private lemma two_mul_mul_radius {η t : ℝ} (h : 4 * η * t < 1) :
     2 * η * (2 * t / (1 + √(1 - 4 * η * t))) = 1 - √(1 - 4 * η * t) := by
-  have hs := Real.sq_sqrt (by linarith : (0 : ℝ) ≤ 1 - 4 * η * t)
-  have hs0 := Real.sqrt_nonneg (1 - 4 * η * t)
-  generalize √(1 - 4 * η * t) = s at *
-  field_simp
-  linear_combination hs
+  rw [Real.one_sub_sqrt_one_sub_eq_div h.le]
+  ring
 
 section Complete
 

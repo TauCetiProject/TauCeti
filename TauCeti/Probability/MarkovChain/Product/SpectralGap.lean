@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.MarkovChain.Product.CoordinateKernel
+public import TauCeti.Probability.MarkovChain.Product.Coordinate.Kernel
 import TauCeti.Probability.Concentration.EfronStein
 
 /-!

@@ -31,22 +31,23 @@ open scoped ModularForm Manifold
 
 namespace TauCeti
 
-/-- The actual rank-two Serre Wronskian of `E₄³` and `Δ` in weight 12. -/
-theorem modularWronskian_E₄_cube_discriminant :
+-- Check both the actual determinant and its cusp order for the rank-two family.
+example :
     modularWronskian 12 ![(ModularForm.E₄ : ℍ → ℂ) ^ 3, ModularForm.discriminant] =
-      (ModularForm.E₄ : ℍ → ℂ) ^ 2 * ModularForm.E₆ * ModularForm.discriminant := by
-  ext z
-  have hp := congrFun
-    (normalizedDerivOfComplex_pow (ModularForm.E₄ : ℍ → ℂ) 3 ModularForm.E₄.holo') z
-  simp only [Pi.mul_apply, Pi.pow_apply] at hp
-  simp [modularWronskian_apply, Matrix.det_fin_two, serreDerivative_apply, hp,
-    normalizedDerivOfComplex_E₄, ModularForm.normalizedDerivOfComplex_discriminant]
-  ring
-
-/-- The width-one native `q`-expansion of the actual rank-two Wronskian has order one. -/
-theorem qExpansionOrderAtCusp_modularWronskian_E₄_cube_discriminant :
-    qExpansionOrderAtCusp 1 (modularWronskian 12
-      ![(ModularForm.E₄ : ℍ → ℂ) ^ 3, ModularForm.discriminant]) = 1 := by
+        (ModularForm.E₄ : ℍ → ℂ) ^ 2 * ModularForm.E₆ * ModularForm.discriminant ∧
+      qExpansionOrderAtCusp 1 (modularWronskian 12
+        ![(ModularForm.E₄ : ℍ → ℂ) ^ 3, ModularForm.discriminant]) = 1 := by
+  have hW :
+      modularWronskian 12 ![(ModularForm.E₄ : ℍ → ℂ) ^ 3, ModularForm.discriminant] =
+        (ModularForm.E₄ : ℍ → ℂ) ^ 2 * ModularForm.E₆ * ModularForm.discriminant := by
+    ext z
+    have hp := congrFun
+      (normalizedDerivOfComplex_pow (ModularForm.E₄ : ℍ → ℂ) 3 ModularForm.E₄.holo') z
+    simp only [Pi.mul_apply, Pi.pow_apply] at hp
+    simp [modularWronskian_apply, Matrix.det_fin_two, serreDerivative_apply, hp,
+      normalizedDerivOfComplex_E₄, ModularForm.normalizedDerivOfComplex_discriminant]
+    ring
+  refine ⟨hW, ?_⟩
   rw [qExpansionOrderAtCusp_def]
   have h4 := ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₄
     (by norm_num : (0 : ℝ) < 1) one_mem_strictPeriods_SL
@@ -70,7 +71,7 @@ theorem qExpansionOrderAtCusp_modularWronskian_E₄_cube_discriminant :
     apply PowerSeries.order_eq_nat.mpr
     exact ⟨by simp [E_qExpansion_coeff_zero (by norm_num : 3 ≤ 6) (by norm_num)],
       by simp⟩
-  rw [modularWronskian_E₄_cube_discriminant, qExpansion_mul h426 hΔ,
+  rw [hW, qExpansion_mul h426 hΔ,
     qExpansion_mul h42 h6, TauCeti.UpperHalfPlane.qExpansion_pow h4 2, PowerSeries.order_mul,
     PowerSeries.order_mul, PowerSeries.order_pow, ho4, ho6,
     ModularForm.discriminant_qExpansion_order]

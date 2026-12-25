@@ -226,6 +226,21 @@ theorem frameClass_of_equivalence (L : ModalSystem) {W : Type*} {R : W → W →
   | KTB => exact (frameClass_KTB W R).mpr ⟨hR.refl, fun _ _ => hR.symm⟩
   | S5 => exact (frameClass_S5 W R).mpr hR
 
+/-- Pullback along any function preserves the frame conditions of each of the six systems. -/
+theorem frameClass_comap (L : ModalSystem) {W X : Type*} {R : W → W → Prop}
+    (hR : L.frameClass W R) (f : X → W) : L.frameClass X (fun a b => R (f a) (f b)) := by
+  cases L with
+  | K => exact frameClass_K _ _
+  | T => exact (frameClass_T _ _).mpr fun x => (frameClass_T _ _).mp hR (f x)
+  | K4 => exact (frameClass_K4 _ _).mpr fun x y z => (frameClass_K4 _ _).mp hR (f x) (f y) (f z)
+  | S4 =>
+    obtain ⟨hr, ht⟩ := (frameClass_S4 _ _).mp hR
+    exact (frameClass_S4 _ _).mpr ⟨fun x => hr (f x), fun x y z => ht (f x) (f y) (f z)⟩
+  | KTB =>
+    obtain ⟨hr, hs⟩ := (frameClass_KTB _ _).mp hR
+    exact (frameClass_KTB _ _).mpr ⟨fun x => hr (f x), fun x y => hs (f x) (f y)⟩
+  | S5 => exact (frameClass_S5 _ _).mpr (((frameClass_S5 _ _).mp hR).comap f)
+
 /-- The frame class of each classical system is the class of frames convergent for each of its
 Geach parameter tuples. -/
 theorem frameClass_iff_forall_convergent (L : ModalSystem) (R : W → W → Prop) :

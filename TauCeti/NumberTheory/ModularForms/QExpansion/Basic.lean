@@ -394,13 +394,12 @@ theorem UpperHalfPlane.meromorphicAt_cuspFunction_const (c : ℂ) :
     MeromorphicAt (cuspFunction h fun _ : ℍ ↦ c) 0 :=
   cuspFunction_const h c ▸ analyticAt_const.meromorphicAt
 
-/-- At the degenerate period `0` the cusp function is constant off `q = 0`, since
-`Function.Periodic.invQParam 0` vanishes there, so it is meromorphic at `0`. -/
-theorem UpperHalfPlane.meromorphicAt_cuspFunction_zero_period :
-    MeromorphicAt (cuspFunction 0 f) 0 :=
-  (MeromorphicAt.const (f (ofComplex 0)) 0).congr <| eventually_nhdsWithin_of_forall fun q hq ↦ by
-    rw [cuspFunction_of_ne_zero (Set.mem_compl_singleton_iff.mp hq), Function.Periodic.invQParam,
-      Complex.ofReal_zero, zero_div, zero_mul]
+/-- At nonpositive width, the cusp function of any function is meromorphic at `0`
+because its germ is constant. -/
+theorem UpperHalfPlane.meromorphicAt_cuspFunction_of_nonpos (hh : h ≤ 0) :
+    MeromorphicAt (cuspFunction h f) 0 :=
+  (MeromorphicAt.const _ _).congr
+    ((cuspFunction_eventuallyEq_const_of_nonpos hh f).filter_mono nhdsWithin_le_nhds).symm
 
 /-- The cusp function of a finite product is meromorphic at `0` when all the cusp functions of
 the factors are. -/

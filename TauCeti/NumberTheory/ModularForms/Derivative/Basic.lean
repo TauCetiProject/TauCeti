@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Meromorphic.Basic
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 
@@ -19,8 +21,8 @@ At any positive width, the Euler derivative of the canonical cusp function is th
 times the normalized complex derivative. The file also shows that the normalized and Serre
 derivatives preserve analytic germs at positive lifts. Local holomorphy also propagates to
 every changing-weight Serre iterate. The file gives the chain-rule derivative
-of the canonical cusp function, and the additivity of the normalized derivative over finite sums
-of holomorphic functions.
+of the canonical cusp function. Normalized differentiation is additive over finite sums of
+holomorphic functions and preserves the period and meromorphy of periodic cusp germs.
 -/
 
 public section
@@ -105,6 +107,66 @@ theorem mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
     Derivative.normalizedDerivOfComplex,
     _root_.UpperHalfPlane.ofComplex_apply_of_im_pos him]
   field_simp [hq0, Complex.two_pi_I_ne_zero]
+
+/-- The normalized derivative of a periodic function is its cusp Euler derivative,
+scaled by the inverse width. At nondifferentiability points both derivatives take value zero. -/
+theorem normalizedDerivOfComplex_eq_mul_deriv_cuspFunction {h : ℝ} (hh : h ≠ 0) {f : ℍ → ℂ}
+    (hp : Function.Periodic (f ∘ ofComplex) h) (τ : ℍ) :
+    normalizedDerivOfComplex f τ = (h : ℂ)⁻¹ *
+      Function.Periodic.qParam h τ * deriv (cuspFunction h f) (Function.Periodic.qParam h τ) := by
+  simp only [_root_.UpperHalfPlane.cuspFunction]
+  have he : Function.Periodic.cuspFunction h (f ∘ ofComplex) ∘ Function.Periodic.qParam h =
+      f ∘ ofComplex :=
+    funext (Function.Periodic.eq_cuspFunction hh hp)
+  have hq := TauCeti.Periodic.hasDerivAt_qParam h (τ : ℂ)
+  by_cases hf : DifferentiableAt ℂ (f ∘ ofComplex) (τ : ℂ)
+  · have hc := Function.Periodic.differentiableAt_cuspFunction hh hp hf
+    have hd := (hc.hasDerivAt.comp (τ : ℂ) hq).deriv
+    rw [he] at hd
+    rw [normalizedDerivOfComplex, hd]
+    field_simp [Complex.two_pi_I_ne_zero, hh]
+  · have hc : ¬ DifferentiableAt ℂ (Function.Periodic.cuspFunction h (f ∘ ofComplex))
+        (Function.Periodic.qParam h τ) := by
+      intro hc
+      apply hf
+      rw [← he]
+      exact hc.comp (τ : ℂ) hq.differentiableAt
+    rw [normalizedDerivOfComplex, deriv_zero_of_not_differentiableAt hf,
+      deriv_zero_of_not_differentiableAt hc]
+    simp
+
+/-- The normalized derivative preserves the period of any function. -/
+theorem periodic_normalizedDerivOfComplex_comp_ofComplex {h : ℝ} {f : ℍ → ℂ}
+    (hp : Function.Periodic (f ∘ ofComplex) h) :
+    Function.Periodic (normalizedDerivOfComplex f ∘ ofComplex) h := by
+  apply _root_.UpperHalfPlane.periodic_comp_ofComplex
+  intro τ
+  simpa only [normalizedDerivOfComplex, _root_.UpperHalfPlane.coe_vadd, add_comm] using
+    congrArg ((2 * Real.pi * Complex.I)⁻¹ * ·) (hp.deriv (τ : ℂ))
+
+/-- The normalized derivative preserves meromorphy of an ordinary periodic cusp germ. -/
+theorem meromorphicAt_cuspFunction_normalizedDerivOfComplex {h : ℝ} {f : ℍ → ℂ}
+    (hp : Function.Periodic (f ∘ ofComplex) h)
+    (hm : MeromorphicAt (cuspFunction h f) 0) :
+    MeromorphicAt (cuspFunction h (normalizedDerivOfComplex f)) 0 := by
+  rcases le_or_gt h 0 with hh | hh
+  · exact meromorphicAt_cuspFunction_of_nonpos hh
+  rw [funext (normalizedDerivOfComplex_eq_mul_deriv_cuspFunction hh.ne' hp)]
+  have hd : MeromorphicAt (fun q : ℂ ↦ (h : ℂ)⁻¹ * q * deriv (cuspFunction h f) q) 0 :=
+    ((MeromorphicAt.const (h : ℂ)⁻¹ 0).mul analyticAt_id.meromorphicAt).mul hm.deriv
+  exact hd.congr (cuspFunction_comp_qParam_eventuallyEq_nhdsNE hh).symm
+
+/-- Every normalized derivative iterate preserves meromorphy of an ordinary periodic cusp germ. -/
+theorem meromorphicAt_cuspFunction_iterate_normalizedDerivOfComplex {h : ℝ} {f : ℍ → ℂ}
+    (hp : Function.Periodic (f ∘ ofComplex) h)
+    (hm : MeromorphicAt (cuspFunction h f) 0) (j : ℕ) :
+    MeromorphicAt (cuspFunction h (normalizedDerivOfComplex^[j] f)) 0 := by
+  induction j generalizing f with
+  | zero => simpa using hm
+  | succ j ih =>
+    rw [Function.iterate_succ_apply]
+    exact ih (periodic_normalizedDerivOfComplex_comp_ofComplex hp)
+      (meromorphicAt_cuspFunction_normalizedDerivOfComplex hp hm)
 
 /-- The normalized derivative of a finite sum of holomorphic functions is the sum of their
 normalized derivatives. -/
