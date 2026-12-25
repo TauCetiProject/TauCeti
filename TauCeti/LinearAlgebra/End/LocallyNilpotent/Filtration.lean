@@ -25,8 +25,8 @@ start index `d ≤ N`, `F d ≤ wordKer f #{j ∈ Finset.Ico d N | F j ≠ F (j 
 where `h = #{k ∈ Finset.range N | F k ≠ F (k + 1)}`, the algebraic engine behind the
 Deligne–Katz nilpotence bound for the Gauss–Manin connection (Katz, Corollary 7.5), applied to
 the conjugate filtration on `ℋ^m_dR(X/S)` and the `p`-curvature operators `ψ_p(D)` (whose graded
-pieces are `R^a π^{(p)}_* Ω^{m - a}` by Cartier, so nonzero pieces correspond to strict jumps
-`F k ≠ F (k + 1)`).
+pieces are subquotients of `conjE_2^{a, m - a} ≅ R^a π^{(p)}_* Ω^{m - a}` by Cartier, so each
+strict jump `F k ≠ F (k + 1)` forces a nonzero `E_2` term and the jump count is at most `h(m)`).
 
 ## Main results
 
