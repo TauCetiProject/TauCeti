@@ -292,18 +292,19 @@ def timeChangeStable (x : M) : Submodule ℝ (TangentSpace I x) :=
   LinearMap.range ((S.stable x).subtype +
     (S.timeChangeFunctional hΛ hh h0 x).toLinearMap.smulRight (g.generator I x))
 
-/-- Membership in the graph of the time-change functional. -/
-@[simp]
-theorem mem_timeChangeStable {x : M} {w : TangentSpace I x} :
-    w ∈ S.timeChangeStable hΛ hh h0 x ↔ ∃ v : S.stable x,
-      (v : TangentSpace I x) + S.timeChangeFunctional hΛ hh h0 x v • g.generator I x = w :=
-  Iff.rfl
-
 /-- The graph of the time-change functional as the range of `v ↦ v + a_x(v) X(x)`. -/
 theorem timeChangeStable_def (x : M) :
     S.timeChangeStable hΛ hh h0 x = LinearMap.range ((S.stable x).subtype +
       (S.timeChangeFunctional hΛ hh h0 x).toLinearMap.smulRight (g.generator I x)) :=
   (rfl)
+
+/-- Membership in the graph of the time-change functional. -/
+@[simp]
+theorem mem_timeChangeStable {x : M} {w : TangentSpace I x} :
+    w ∈ S.timeChangeStable hΛ hh h0 x ↔ ∃ v : S.stable x,
+      (v : TangentSpace I x) + S.timeChangeFunctional hΛ hh h0 x v • g.generator I x = w := by
+  simp only [timeChangeStable_def, LinearMap.mem_range, LinearMap.add_apply,
+    Submodule.subtype_apply, LinearMap.smulRight_apply, ContinuousLinearMap.coe_coe]
 
 /-- For a constant factor `c ≠ 0` the graph of the time-change functional is `E^s_x`. -/
 @[simp]
@@ -353,7 +354,7 @@ private theorem map_timeChangeStable (hpos : ∀ x, 0 < h x)
         {p : TangentBundle I M | p.snd ∈ S.timeChangeStable hΛ hh h0 p.proj} := by
       rw [key v]
       exact (S.mem_timeChangeStable hΛ hh h0).2 ⟨⟨_, S.mfderiv_mem_stable hx t v.property⟩, rfl⟩
-    exact hmem
+    simpa only [mem_ofPred_eq, tangentMap, ContinuousLinearMap.coe_coe] using hmem
   · intro hy
     have hsurj : ∀ (z : M) (y : TangentSpace I z), z = g t x →
         y ∈ S.timeChangeStable hΛ hh h0 z → ∃ w ∈ S.timeChangeStable hΛ hh h0 x,
@@ -363,7 +364,10 @@ private theorem map_timeChangeStable (hpos : ∀ x, 0 < h x)
       obtain ⟨v, hv, rfl⟩ := (S.map_stable x hx t).symm ▸ hu
       exact ⟨_, (S.mem_timeChangeStable hΛ hh h0).2 ⟨⟨v, hv⟩, rfl⟩, key ⟨v, hv⟩⟩
     obtain ⟨w, hw, hwy⟩ := hsurj _ y horb hy
-    exact ⟨w, hw, TotalSpace.mk_injective _ hwy⟩
+    rw [tangentMap] at hwy
+    refine ⟨w, hw, ?_⟩
+    rw [ContinuousLinearMap.coe_coe]
+    exact TotalSpace.mk_injective _ hwy
 
 /-- The flow `ψ` with generator `h X` contracts the graphs of the time-change functionals
 uniformly. -/

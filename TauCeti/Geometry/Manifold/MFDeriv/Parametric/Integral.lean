@@ -104,6 +104,8 @@ variable [IsManifold I 1 M] {x : M}
 `t ↦ dG_t(v)` is continuous. -/
 theorem continuous_mvfderiv_apply (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) 1 (uncurry G))
     (v : TangentSpace I x) : Continuous fun t ↦ mvfderiv I (G t) x v :=
+  -- `TangentSpace I x` is by definition the model space `E`. The differentials are continuous in
+  -- `t` as elements of `E →L[ℝ] F`, so `ContinuousLinearMap.apply` needs `v` as an element of `E`.
   (ContinuousLinearMap.apply ℝ F (show E from v)).continuous.comp <|
     continuous_iff_continuousAt.2 fun t ↦
       (contMDiffAt_mvfderiv_of_contMDiffAt_uncurry (m := 0) (hG (t, x)) (by simp)).continuousAt
