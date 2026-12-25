@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.JordanChain.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.Prod
 
 /-!
@@ -45,6 +46,8 @@ quotients: for each `r ≥ 0`, `N ^ r (F (c + r)) ⊔ F (c - r - 1) = F (c - r)`
   monodromy filtration centred at `c` is given by the kernel-image formula in degree `a`.
 * `Module.End.IsMonodromyFiltration.isNilpotent`: an endomorphism with a monodromy filtration is
   nilpotent.
+* `Module.End.map_monodromyFiltration_le_of_comp_eq`: linear maps intertwining two endomorphisms
+  respect their monodromy filtrations.
 * `Module.End.monodromyFiltration_prodMap`: the monodromy filtration of a product of
   endomorphisms is the product of their monodromy filtrations.
 * `Module.End.map_pow_monodromyFiltration_sup`: the powers of `N` are surjective on the graded
@@ -56,6 +59,7 @@ quotients: for each `r ≥ 0`, `N ^ r (F (c + r)) ⊔ F (c - r - 1) = F (c - r)`
   filtration `a ↦ monodromyFiltration N (a - c)`.
 * `Module.End.exp_smul_apply_sub_mem_monodromyFiltration`: for a nilpotent `N`, the unipotent
   endomorphism `exp (c N)` acts trivially on the graded pieces of the monodromy filtration.
+* `Module.End.monodromyFiltration_neg`: `N` and `-N` have the same monodromy filtration.
 * `Module.End.monodromyFiltration_conj`, `Module.End.monodromyFiltration_smul` and
   `Module.End.map_monodromyFiltration_of_conj_eq_smul`: transport under conjugation, invariance
   under nonzero scalars, and stability under automorphisms that rescale `N`, such as Frobenius
@@ -207,6 +211,18 @@ theorem monodromyFiltration_zero_eq_bot_of_neg {a : ℤ} (ha : a < 0) :
 theorem monodromyFiltration_zero_eq_top_of_nonneg {a : ℤ} (ha : 0 ≤ a) :
     (0 : Module.End R V).monodromyFiltration a = ⊤ :=
   monodromyFiltration_eq_top_of_le _ (d := 0) (by simp) (by omega)
+
+/-- **Functoriality of the monodromy filtration.** A linear map intertwining `N` with `N'` carries
+each step of the monodromy filtration of `N` into the same step for `N'`. -/
+theorem map_monodromyFiltration_le_of_comp_eq [AddCommMonoid W] [Module R W] {N : Module.End R V}
+    {N' : Module.End R W}
+    {f : V →ₗ[R] W} (hf : f ∘ₗ N = N' ∘ₗ f) (a : ℤ) :
+    (N.monodromyFiltration a).map f ≤ N'.monodromyFiltration a := by
+  rw [map_le_iff_le_comap, monodromyFiltration_le_iff]
+  rintro i j rfl _ ⟨hx, y, rfl⟩
+  refine N'.ker_pow_inf_range_pow_le_monodromyFiltration_of_eq rfl
+    ⟨?_, f y, pow_apply_of_comp_eq hf j y⟩
+  rw [SetLike.mem_coe, LinearMap.mem_ker, pow_apply_of_comp_eq hf, LinearMap.mem_ker.1 hx, map_zero]
 
 /-- The monodromy filtration of a componentwise product of endomorphisms is the product of the
 monodromy filtrations of the factors. -/
@@ -486,6 +502,24 @@ theorem map_monodromyFiltration_of_conj_eq_smul (e : V ≃ₗ[K] V) {c : K} (hc 
   rw [← monodromyFiltration_conj, h, monodromyFiltration_smul N hc]
 
 end Semifield
+
+section Neg
+
+variable [Ring R] [AddCommGroup V] [Module R V] (N : Module.End R V)
+
+/-- An endomorphism and its negative have the same monodromy filtration. -/
+@[simp]
+theorem monodromyFiltration_neg : (-N).monodromyFiltration = N.monodromyFiltration := by
+  have hpow (k : ℕ) : (-N) ^ k = N ^ k ∨ (-N) ^ k = -N ^ k :=
+    (Nat.even_or_odd k).imp (·.neg_pow N) (·.neg_pow N)
+  have hker (k : ℕ) : LinearMap.ker ((-N) ^ k) = LinearMap.ker (N ^ k) := by
+    rcases hpow k with h | h <;> simp [h]
+  have hrange (k : ℕ) : LinearMap.range ((-N) ^ k) = LinearMap.range (N ^ k) := by
+    rcases hpow k with h | h <;> simp [h]
+  funext a
+  simp only [monodromyFiltration_def, hker, hrange]
+
+end Neg
 
 section Exp
 

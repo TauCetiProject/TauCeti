@@ -115,16 +115,12 @@ theorem matrixAction_mul_matrixDifferential_mul (g : Matrix.GeneralLinearGroup (
       matrixDifferential M ((g : Matrix (Fin n) (Fin n) R) * X *
         ((g⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)) := by
   obtain ⟨d, rfl⟩ := tangentMatrix_surjective (R := R) (B := R) n X
-  have hg : counitPointsMulEquiv n ((Bialgebra.CounitAlgebra.pointsMulEquiv R
-      (coordinateHopfAlgebra R n) R).symm (generalLinearToPoint n g)) = g := by
-    ext i j
-    rw [counitPointsMulEquiv_eq_pointsMulEquiv,
-      ← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue,
-      MulEquiv.apply_symm_apply, ← pointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
   rw [matrixAction_apply, matrixAction_apply, matrixDifferential_tangentMatrix,
     generalLinearToPoint_inv,
     basePointsRepresentation_mul_differential_mul, ← matrixDifferential_tangentMatrix,
-    tangentMatrix_adDerivation, hg]
+    tangentMatrix_adDerivation,
+    counitPointsMulEquiv_pointsMulEquiv_symm, ← pointsMulEquiv_symm_apply,
+    MulEquiv.apply_symm_apply]
 
 /-- **An intertwining relation passes to a representation**: if `g X = Y g`, then
 `ρ(g) dρ(X) = dρ(Y) ρ(g)`. -/

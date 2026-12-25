@@ -37,6 +37,9 @@ theirs, and the coefficients of a tensor product are the products of the coeffic
 
 ## Main declarations
 
+* `TauCeti.FGComoduleCat.exists_mono_epi_tensorPow_of_matrixCoefficientSubalgebra_eq_top`: if the
+  coefficients of `X` generate `H`, every finite comodule is a subquotient of a finite direct sum
+  of tensor powers of `X`.
 * `TauCeti.FGComoduleCat.exists_isTensorGenerator`: a finitely generated Hopf algebra has a
   finite comodule tensor-generating its comodules.
 * `TauCeti.FGComoduleCat.finiteType_of_isTensorGenerator`: a tensor generator makes the Hopf
@@ -59,17 +62,17 @@ universe u
 
 variable {K : Type u} [Field K] {H : Type u} [Ring H] [HopfAlgebra K H]
 
-/-- **A finitely generated Hopf algebra has a tensor generator.** If `H` is finitely generated
-over the field `K`, some finite-dimensional comodule tensor-generates `FGComoduleCat K H`;
-tensor words without dual factors already suffice. -/
-theorem exists_isTensorGenerator [Algebra.FiniteType K H] :
-    ∃ X : FGComoduleCat.{u, u, u} K H, IsTensorGenerator X := by
-  obtain ⟨M, hM, htop⟩ :=
-    Comodule.exists_finite_subcomodule_matrixCoefficientSubalgebra_eq_top (k := K) (C := H)
-  -- `hM` is stated for the underlying submodule, whose carrier is that of `M`.
-  have : Module.Finite K M := hM
-  let X : FGComoduleCat.{u, u, u} K H := of (R := K) (C := H) M
-  refine ⟨X, (isTensorGenerator_iff X).2 fun Y ↦ ?_⟩
+/-- **Comodules whose coefficients generate `H` generate all comodules through tensor powers.** If
+the matrix coefficients of a finite comodule `X` generate `H` as a `K`-algebra, then every finite
+comodule is a quotient of a subobject of a finite direct sum of tensor powers of `X`. No dual of
+`X` is needed. -/
+theorem exists_mono_epi_tensorPow_of_matrixCoefficientSubalgebra_eq_top
+    {X : FGComoduleCat.{u, u, u} K H}
+    (hX : Comodule.matrixCoefficientSubalgebra (R := K) (C := H) (M := X) = ⊤)
+    (Y : FGComoduleCat.{u, u, u} K H) :
+    ∃ (ι : Type) (_ : Finite ι) (r : ι → ℕ) (Z : FGComoduleCat.{u, u, u} K H)
+      (i : Z ⟶ ⨁ fun j ↦ tensorPow X (r j)) (p : Z ⟶ Y), Mono i ∧ Epi p := by
+  refine exists_mono_epi_of_matrixCoefficientSubmodule_le_iSup (F := fun r ↦ tensorPow X r) ?_
   -- The coefficients of all tensor powers of `X` span a subalgebra containing those of `X`.
   let T : Submodule K H :=
     ⨆ r : ℕ, Comodule.matrixCoefficientSubmodule (R := K) (C := H) (M := ↥(tensorPow X r))
@@ -85,21 +88,32 @@ theorem exists_isTensorGenerator [Algebra.FiniteType K H] :
     rw [mul_matrixCoefficientSubmodule_tensorPow]
     exact le_iSup (fun r ↦
       Comodule.matrixCoefficientSubmodule (R := K) (C := H) (M := ↥(tensorPow X r))) (q + r)
-  have hT : Comodule.matrixCoefficientSubmodule (R := K) (C := H) (M := Y) ≤ T := by
-    have hadjoin : Algebra.adjoin K (Comodule.matrixCoefficientSet (R := K) (C := H) (M := M)) ≤
-        T.toSubalgebra hone hmul := by
-      refine Algebra.adjoin_le fun c hc ↦ Submodule.mem_iSup_of_mem 1 ?_
-      rw [matrixCoefficientSubmodule_eq_of_iso (ρ_ X)]
-      exact Submodule.subset_span hc
-    intro c _
-    have hc : c ∈ Comodule.matrixCoefficientSubalgebra (R := K) (C := H) (M := M) := by
-      rw [htop]
-      trivial
-    exact hadjoin hc
-  obtain ⟨ι, _, g, Z, i, p, hip⟩ := exists_mono_epi_of_matrixCoefficientSubmodule_le_iSup
-    (M := Y) (F := fun r ↦ tensorPow X r ⊗ tensorPow Xᘁ 0) <|
-    hT.trans <| iSup_mono fun r ↦ (matrixCoefficientSubmodule_eq_of_iso (ρ_ (tensorPow X r))).ge
-  exact ⟨ι, inferInstance, g, fun _ ↦ 0, Z, i, p, hip⟩
+  have hadjoin : Algebra.adjoin K (Comodule.matrixCoefficientSet (R := K) (C := H) (M := X)) ≤
+      T.toSubalgebra hone hmul := by
+    refine Algebra.adjoin_le fun c hc ↦ Submodule.mem_iSup_of_mem 1 ?_
+    rw [matrixCoefficientSubmodule_eq_of_iso (ρ_ X)]
+    exact Submodule.subset_span hc
+  intro c _
+  have hc : c ∈ Comodule.matrixCoefficientSubalgebra (R := K) (C := H) (M := X) := by
+    rw [hX]
+    trivial
+  exact hadjoin hc
+
+/-- **A finitely generated Hopf algebra has a tensor generator.** If `H` is finitely generated
+over the field `K`, some finite-dimensional comodule tensor-generates `FGComoduleCat K H`;
+tensor words without dual factors already suffice. -/
+theorem exists_isTensorGenerator [Algebra.FiniteType K H] :
+    ∃ X : FGComoduleCat.{u, u, u} K H, IsTensorGenerator X := by
+  obtain ⟨M, hM, htop⟩ :=
+    Comodule.exists_finite_subcomodule_matrixCoefficientSubalgebra_eq_top (k := K) (C := H)
+  -- `hM` is stated for the underlying submodule, whose carrier is that of `M`.
+  have : Module.Finite K M := hM
+  let X : FGComoduleCat.{u, u, u} K H := of (R := K) (C := H) M
+  refine ⟨X, (isTensorGenerator_iff X).2 fun Y ↦ ?_⟩
+  obtain ⟨ι, _, r, Z, i, p, _, hp⟩ :=
+    exists_mono_epi_tensorPow_of_matrixCoefficientSubalgebra_eq_top (X := X) htop Y
+  exact ⟨ι, inferInstance, r, fun _ ↦ 0, Z,
+    i ≫ (biproduct.mapIso fun j ↦ (ρ_ (tensorPow X (r j))).symm).hom, p, mono_comp _ _, hp⟩
 
 /-- **A tensor generator makes the Hopf algebra finitely generated.** If a finite-dimensional
 comodule `X` tensor-generates `FGComoduleCat K H` with its dual, then `H` is generated as a
