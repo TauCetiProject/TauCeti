@@ -98,7 +98,7 @@ instance : CompleteSpace (WithProduct p E) :=
 /-- The selected product as a continuous bilinear map in the original norm. -/
 private def mulMap : S₀ →L[ℂ] S₀ →L[ℂ] S₀ :=
   match p with
-  | .pointwise => pointwise
+  | .pointwise => pointwiseMul
   | .convolution => convolution
 
 @[no_expose] instance : Mul (WithProduct p E) :=
@@ -108,8 +108,8 @@ private theorem toSignal_mul (f g : WithProduct p E) :
     toSignal p (f * g) = mulMap p (toSignal p f) (toSignal p g) :=
   (toSignal p).apply_symm_apply _
 
-@[simp] theorem toSignal_mul_pointwise (f g : WithProduct .pointwise E) :
-    toSignal .pointwise (f * g) = pointwise (toSignal .pointwise f) (toSignal .pointwise g) :=
+@[simp] theorem toSignal_mul_pointwiseMul (f g : WithProduct .pointwise E) :
+    toSignal .pointwise (f * g) = pointwiseMul (toSignal .pointwise f) (toSignal .pointwise g) :=
   toSignal_mul _ _ _
 
 @[simp] theorem toSignal_mul_convolution (f g : WithProduct .convolution E) :
@@ -117,8 +117,8 @@ private theorem toSignal_mul (f g : WithProduct p E) :
       convolution (toSignal .convolution f) (toSignal .convolution g) :=
   toSignal_mul _ _ _
 
-@[simp] theorem toSignal_symm_pointwise (f g : S₀) :
-    (toSignal .pointwise).symm (pointwise f g) =
+@[simp] theorem toSignal_symm_pointwiseMul (f g : S₀) :
+    (toSignal .pointwise).symm (pointwiseMul f g) =
       (toSignal .pointwise).symm f * (toSignal .pointwise).symm g := by
   apply (toSignal .pointwise).injective
   simp
@@ -147,13 +147,13 @@ instance : NonUnitalNormedCommRing (WithProduct p E) where
     apply (toSignal p).injective
     simp only [toSignal_mul]
     cases p
-    · exact pointwise_assoc _ _ _
+    · exact pointwiseMul_assoc _ _ _
     · exact convolution_assoc _ _ _
   mul_comm f g := by
     apply (toSignal p).injective
     simp only [toSignal_mul]
     cases p
-    · exact pointwise_comm _ _
+    · exact pointwiseMul_comm _ _
     · exact convolution_comm _ _
   norm_mul_le f g := by
     rw [norm_eq, norm_eq p f, norm_eq p g, toSignal_mul]
@@ -161,7 +161,7 @@ instance : NonUnitalNormedCommRing (WithProduct p E) where
       _ ≤ ‖γ‖ * (‖γ‖ * ‖toSignal p f‖ * ‖toSignal p g‖) := by
         apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
         cases p
-        · exact norm_pointwise_le _ _
+        · exact norm_pointwiseMul_le _ _
         · exact norm_convolution_le _ _
       _ = _ := by ring
 

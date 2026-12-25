@@ -96,4 +96,14 @@ theorem norm_stft_star_star (g f : H) (z : E × E) :
   simp_rw [norm_stft_star_star]
   exact eLpNorm_comp_measurePreserving (continuous_stft g f).norm.aestronglyMeasurable hr
 
+@[simp] theorem integrable_stft_fourier_fourier_iff (g f : H) :
+    Integrable (stft (𝓕 g) (𝓕 f)) ↔ Integrable (stft g f) := by
+  simp only [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
+    eLpNorm_stft_fourier_fourier]
+
+@[simp] theorem integrable_stft_star_star_iff (g f : H) :
+    Integrable (stft (star g) (star f)) ↔ Integrable (stft g f) := by
+  simp only [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
+    eLpNorm_stft_star_star]
+
 end TauCeti.TimeFrequencyAnalysis

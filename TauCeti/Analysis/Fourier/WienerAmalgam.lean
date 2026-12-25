@@ -48,6 +48,22 @@ theorem wienerAmalgamENorm_def [ENorm F] (u : V → F) :
     wienerAmalgamENorm (0 : V → F) = 0 := by
   simp [wienerAmalgamENorm]
 
+/-- The triangle inequality holds even when some cube suprema are infinite. -/
+theorem wienerAmalgamENorm_add_le [TopologicalSpace F] [ESeminormedAddMonoid F]
+    (u v : V → F) :
+    wienerAmalgamENorm (u + v) ≤ wienerAmalgamENorm u + wienerAmalgamENorm v := by
+  rw [wienerAmalgamENorm, wienerAmalgamENorm, wienerAmalgamENorm, ← tsum_add]
+  refine tsum_le_tsum fun k ↦ iSup_le fun t ↦ ?_
+  rw [Pi.add_apply]
+  refine (eNorm_add_le _ _).trans (add_le_add ?_ ?_) <;> exact le_iSup_of_le t le_rfl
+
+/-- The amalgam norm is homogeneous under actions with multiplicative extended norm. -/
+@[simp] theorem wienerAmalgamENorm_const_smul {𝕜 : Type*} [ENorm 𝕜] [ENorm F]
+    [SMul 𝕜 F] [ENormSMulClass 𝕜 F] (c : 𝕜) (u : V → F) :
+    wienerAmalgamENorm (c • u) = ‖c‖ₑ * wienerAmalgamENorm u := by
+  simp only [wienerAmalgamENorm, Pi.smul_apply, eNorm_smul, ← ENNReal.mul_iSup,
+    ENNReal.tsum_mul_left]
+
 /-- The amalgam norm is bounded by `C` exactly when every finite sum of samples,
 with one sample taken independently in each cube, is bounded by `C`. -/
 theorem wienerAmalgamENorm_le_iff [SeminormedAddGroup F] (u : V → F) {C : ℝ} (hC : 0 ≤ C) :
@@ -57,8 +73,8 @@ theorem wienerAmalgamENorm_le_iff [SeminormedAddGroup F] (u : V → F) {C : ℝ}
   let a (k : ι → ℤ) (x : Q) :=
     ENNReal.ofReal ‖u (WithLp.toLp 2 fun i ↦ x.val i + k i)‖
   have he (k : ι → ℤ) : ⨆ x, a k x = ⨆ t : (ι → ℤ) → Q, a k (t k) :=
-    le_antisymm (iSup_le fun x ↦ le_iSup_of_le (fun _ ↦ x) le_rfl)
-      (iSup_le fun t ↦ le_iSup _ (t k))
+    (Function.Surjective.iSup_comp (f := fun t : (ι → ℤ) → Q ↦ t k)
+      (fun x ↦ ⟨fun _ ↦ x, rfl⟩) (a k)).symm
   have hd : ∀ t r : (ι → ℤ) → Q, ∃ v : (ι → ℤ) → Q,
       ∀ k, a k (t k) ≤ a k (v k) ∧ a k (r k) ≤ a k (v k) := by
     refine fun t r ↦ ⟨fun k ↦ if a k (t k) ≤ a k (r k) then r k else t k, fun k ↦ ?_⟩

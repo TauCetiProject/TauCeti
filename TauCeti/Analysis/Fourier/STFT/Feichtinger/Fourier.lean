@@ -45,9 +45,7 @@ theorem norm_stft_unitGaussian_fourier (f : H) (z : E × E) :
 /-- Fourier transformation preserves integrability of the Gaussian coefficient. -/
 @[simp] theorem integrable_stft_unitGaussian_fourier_iff (f : H) :
     Integrable (stft γ (𝓕 f)) ↔ Integrable (stft γ f) := by
-  have h := eLpNorm_stft_fourier_fourier γ f 1
-  rw [fourier_toLp_unitGaussian] at h
-  simp only [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero, h]
+  simpa only [fourier_toLp_unitGaussian] using integrable_stft_fourier_fourier_iff γ f
 
 @[simp] theorem integrable_stft_unitGaussian_fourierInv_iff (f : H) :
     Integrable (stft γ (𝓕⁻ f)) ↔ Integrable (stft γ f) := by
@@ -106,9 +104,7 @@ end FeichtingerAlgebra
 /-- Complex conjugation preserves integrability of the Gaussian coefficient. -/
 @[simp] theorem integrable_stft_unitGaussian_star_iff (f : H) :
     Integrable (stft γ (star f)) ↔ Integrable (stft γ f) := by
-  have h := eLpNorm_stft_star_star γ f 1
-  rw [star_toLp_unitGaussian] at h
-  simp only [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero, h]
+  simpa only [star_toLp_unitGaussian] using integrable_stft_star_star_iff γ f
 
 namespace FeichtingerAlgebra
 

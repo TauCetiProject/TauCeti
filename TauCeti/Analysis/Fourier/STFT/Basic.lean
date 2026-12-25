@@ -213,6 +213,14 @@ theorem stft_eq_fourier (g f : H) (x ω : E) :
   refine integral_congr_ae ((coeFn_shift (x, ω) g).mono fun t ht ↦ ?_)
   simp [ht, RCLike.inner_apply, AddChar.map_neg_eq_inv, Circle.smul_def, mul_comm, mul_assoc]
 
+@[simp] theorem integrable_stft_zero_left (f : H) : Integrable (stft 0 f) := by
+  rw [funext (stft_zero_left f)]
+  exact integrable_zero _ _ _
+
+@[simp] theorem integrable_stft_zero_right (g : H) : Integrable (stft g 0) := by
+  rw [funext (stft_zero_right g)]
+  exact integrable_zero _ _ _
+
 /-- Shifting a signal preserves integrability of its coefficient for any fixed window. -/
 @[simp] theorem integrable_stft_shift_iff (g f : H) (z : E × E) :
     Integrable (stft g (shift z f)) ↔ Integrable (stft g f) := by

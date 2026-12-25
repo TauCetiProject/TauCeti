@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.STFT.Moyal
+public import TauCeti.Analysis.Fourier.STFT.Ambiguity
 public import Mathlib.Analysis.Convolution
-import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Fourier.STFT.Ambiguity
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
@@ -38,35 +36,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 local notation "H" => Lp ℂ 2 (volume : Measure E)
 
-/-- Interchanging signal and window reflects the modulus of the coefficient. -/
-theorem norm_stft_eq_norm_stft_neg (g f : H) (z : E × E) :
-    ‖stft g f z‖ = ‖stft f g (-z)‖ := by
-  rw [← norm_ambiguity, ← norm_ambiguity, ← conj_ambiguity, Complex.norm_conj]
-
-/-- The integral of the modulus is symmetric in signal and window. -/
-theorem integral_norm_stft_comm (g f : H) :
-    (∫ z, ‖stft g f z‖) = ∫ z, ‖stft f g z‖ := by
-  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
-  simp_rw [norm_stft_eq_norm_stft_neg g f]
-  exact integral_neg_eq_self (fun z ↦ ‖stft f g z‖) volume
-
 variable {g f h u : Lp ℂ 2 (volume : Measure E)}
-
-/-- Integrability of a coefficient is symmetric in signal and window. -/
-theorem integrable_stft_comm : Integrable (stft g f) ↔ Integrable (stft f g) := by
-  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
-  rw [← integrable_norm_iff (continuous_stft g f).aestronglyMeasurable,
-    ← integrable_norm_iff (continuous_stft f g).aestronglyMeasurable]
-  simp_rw [norm_stft_eq_norm_stft_neg g f]
-  exact (Measure.measurePreserving_neg volume).integrable_comp
-    (continuous_stft f g).norm.aestronglyMeasurable
-
-@[simp] theorem integrable_stft_zero_left (f : H) : Integrable (stft 0 f) := by
-  rw [show stft 0 f = 0 from funext (stft_zero_left f)]
-  exact integrable_zero _ _ _
-
-@[simp] theorem integrable_stft_zero_right (g : H) : Integrable (stft g 0) :=
-  integrable_stft_comm.mpr (integrable_stft_zero_left g)
 
 /-- The convolution in the change-of-window estimate converges at every point. -/
 theorem convolutionExists_norm_stft (g f h u : H) :
@@ -94,7 +64,8 @@ theorem integrable_stft_of_inner_ne_zero (hgu : ⟪g, u⟫_ℂ ≠ 0)
     simpa only [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _))] using
       norm_inner_mul_norm_stft_le_convolution g f h u z
 
-/-- The integrated change-of-window bound for arbitrary analysis and synthesis windows. -/
+/-- If both `V_g f` and `V_h u` are integrable, then
+`‖⟪g, u⟫‖ ‖V_h f‖₁ ≤ ‖V_g f‖₁ ‖V_h u‖₁`. -/
 theorem norm_inner_mul_integral_norm_stft_le (hgf : Integrable (stft g f))
     (hhu : Integrable (stft h u)) :
     ‖⟪g, u⟫_ℂ‖ * (∫ z, ‖stft h f z‖) ≤ (∫ z, ‖stft g f z‖) * ∫ z, ‖stft h u z‖ := by

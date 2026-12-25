@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Shift
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
+import TauCeti.MeasureTheory.Function.ZeroAtInftyRepresentative
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.Topology.Compactness.SigmaCompact
 
@@ -107,34 +108,37 @@ private theorem norm_representative_le (f : S₀) :
   rw [norm_eq_integral_norm_stft f, ← integral_const_mul]
   exact norm_integral_le_of_norm_le (f.integrable_stft.norm.const_mul _) (norm_atom_le f t)
 
+private def representativeₗ : S₀ →ₗ[ℂ] C₀(E, ℂ) :=
+  zeroAtInftyRepresentativeₗ (μ := volume) (f := fun f : S₀ ↦ ⇑f.toL2)
+    (fun f ↦ ⟨representative f, coeFn_toL2_representative f⟩)
+    (fun f g ↦ by rw [toL2_add]; exact Lp.coeFn_add _ _)
+    (fun c f ↦ by rw [toL2_smul]; exact Lp.coeFn_smul _ _)
+
+private theorem representativeₗ_apply (f : S₀) : representativeₗ f = representative f := by
+  rw [representativeₗ, zeroAtInftyRepresentativeₗ_eq_iff]
+  exact coeFn_toL2_representative f
+
 /-- The unique representative continuous on the whole space and vanishing at infinity. -/
 def repr : S₀ →L[ℂ] C₀(E, ℂ) :=
-  LinearMap.mkContinuous
-    { toFun := representative
-      map_add' := fun f g ↦ by
-        apply DFunLike.coe_injective
-        refine Measure.eq_of_ae_eq (μ := volume) ?_ (map_continuous _) (map_continuous _)
-        refine (coeFn_toL2_representative _).symm.trans ?_
-        rw [toL2_add]
-        exact (Lp.coeFn_add _ _).trans
-          ((coeFn_toL2_representative f).add (coeFn_toL2_representative g))
-      map_smul' := fun c f ↦ by
-        apply DFunLike.coe_injective
-        refine Measure.eq_of_ae_eq (μ := volume) ?_ (map_continuous _) (map_continuous _)
-        refine (coeFn_toL2_representative _).symm.trans ?_
-        rw [toL2_smul, RingHom.id_apply]
-        exact (Lp.coeFn_smul _ _).trans
-          ((coeFn_toL2_representative f).const_smul c) }
-    ‖(G).toZeroAtInfty‖ norm_representative_le
+  representativeₗ.mkContinuous ‖(G).toZeroAtInfty‖ fun f ↦ by
+    rw [representativeₗ_apply]
+    exact norm_representative_le f
+
+private theorem repr_eq_representative (f : S₀) : repr f = representative f := by
+  rw [repr, LinearMap.mkContinuous_apply, representativeₗ_apply]
 
 /-- Gaussian reconstruction evaluates the representative at each point. -/
 theorem repr_apply (f : S₀) (t : E) :
     repr f t = ∫ z, stft γ f.toL2 z *
-      ((Real.fourierChar ⟪t, z.2⟫_ℝ : ℂ) * G (t - z.1)) := (rfl)
+      ((Real.fourierChar ⟪t, z.2⟫_ℝ : ℂ) * G (t - z.1)) := by
+  rw [repr_eq_representative]
+  rfl
 
 /-- The continuous representative agrees with the original signal almost everywhere. -/
-theorem coeFn_toL2 (f : S₀) : ⇑f.toL2 =ᵐ[volume] repr f :=
-  coeFn_toL2_representative f
+theorem coeFn_toL2 (f : S₀) : ⇑f.toL2 =ᵐ[volume] repr f := by
+  rw [repr, LinearMap.mkContinuous_apply, representativeₗ]
+  exact ae_eq_zeroAtInftyRepresentativeₗ (𝕜 := ℂ) (μ := volume)
+    (f := fun u : S₀ ↦ ⇑u.toL2) _ _ _ f
 
 /-- Any continuous function representing the same signal agrees everywhere. -/
 theorem repr_eq_of_ae_eq (f : S₀) {u : E → ℂ} (hu : Continuous u) (h : ⇑f.toL2 =ᵐ[volume] u) :
@@ -163,8 +167,9 @@ theorem repr_injective : Function.Injective (repr (E := E)) := by
   exact (coeFn_toL2 f).trans (h.symm ▸ (coeFn_toL2 g).symm)
 
 /-- Uniform bound for the continuous representative. -/
-theorem norm_repr_le (f : S₀) : ‖repr f‖ ≤ ‖(G).toZeroAtInfty‖ * ‖f‖ :=
-  norm_representative_le f
+theorem norm_repr_le (f : S₀) : ‖repr f‖ ≤ ‖(G).toZeroAtInfty‖ * ‖f‖ := by
+  rw [repr_eq_representative]
+  exact norm_representative_le f
 
 private theorem integral_norm_atom (f : S₀) (z : E × E) :
     (∫ t, ‖atom f z t‖) = ‖stft γ f.toL2 z‖ * ‖(G).toLp 1 volume‖ := by
@@ -183,8 +188,9 @@ private theorem integrable_atom (f : S₀) :
   exact ((G).integrable.norm.comp_sub_right z.1).const_mul _
 
 /-- The continuous representative is absolutely integrable. -/
-theorem integrable_repr (f : S₀) : Integrable (repr f) :=
-  (integrable_atom f).integral_prod_right
+theorem integrable_repr (f : S₀) : Integrable (repr f) := by
+  rw [repr_eq_representative]
+  exact (integrable_atom f).integral_prod_right
 
 /-- In positive dimension no nonzero constant signal lies in Feichtinger's algebra. -/
 theorem repr_ne_const [Nontrivial E] (f : S₀) {c : ℂ} (hc : c ≠ 0) :
@@ -199,7 +205,9 @@ theorem integral_norm_repr_le (f : S₀) :
     (∫ t, ‖repr f t‖) ≤ ‖(G).toLp 1 volume‖ * ‖f‖ := by
   calc
     _ ≤ ∫ t, ∫ z, ‖atom f z t‖ := integral_mono (integrable_repr f).norm
-      (integrable_atom f).integral_norm_prod_right (fun _ ↦ norm_integral_le_integral_norm _)
+      (integrable_atom f).integral_norm_prod_right (fun t ↦ by
+        rw [repr_apply]
+        exact norm_integral_le_integral_norm _)
     _ = _ := by
       rw [← integral_integral_swap (f := fun z t ↦ ‖atom f z t‖) (integrable_atom f).norm]
       simp_rw [integral_norm_atom, integral_mul_const, ← norm_eq_integral_norm_stft f, mul_comm]
@@ -237,6 +245,7 @@ theorem norm_reprL1_le (f : S₀) : ‖reprL1 f‖ ≤ ‖(G).toLp 1 volume‖ *
 /-- The continuous representative of the Gaussian is the normalized Schwartz function. -/
 @[simp] theorem repr_unitGaussian : repr (unitGaussian E) = (G).toZeroAtInfty := by
   apply DFunLike.coe_injective
+  rw [funext (G).toZeroAtInfty_apply]
   apply repr_eq_of_ae_eq _ (G).continuous
   rw [toL2_unitGaussian]
   exact (G).coeFn_toLp two_ne_zero
@@ -245,7 +254,7 @@ theorem norm_reprL1_le (f : S₀) : ‖reprL1 f‖ ≤ ‖(G).toLp 1 volume‖ *
 @[simp] theorem reprL1_unitGaussian : reprL1 (unitGaussian E) = (G).toLp 1 volume := by
   apply Lp.ext
   refine (coeFn_reprL1 _).trans ?_
-  rw [repr_unitGaussian]
+  rw [repr_unitGaussian, funext (G).toZeroAtInfty_apply]
   exact ((G).coeFn_toLp one_ne_zero).symm
 
 /-- Time-frequency shifts vary continuously in the uniform norm. -/

@@ -24,7 +24,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal InnerProductSpace
+open scoped ENNReal InnerProductSpace ComplexConjugate
 
 namespace TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra
 
@@ -62,14 +62,27 @@ theorem norm_analysisL1_le (g : S₀) : ‖analysisL1 g‖ ≤ ‖g‖ :=
   apply norm_le_zero_iff.mp
   simpa using norm_analysisL1_le (0 : S₀)
 
+theorem analysisL1_add (g h : S₀) : analysisL1 (g + h) = analysisL1 g + analysisL1 h := by
+  ext1 f
+  rw [FunLike.coe_add, Pi.add_apply]
+  apply Lp.ext
+  filter_upwards [coeFn_analysisL1 (g + h) f, Lp.coeFn_add (analysisL1 g f) (analysisL1 h f),
+    coeFn_analysisL1 g f, coeFn_analysisL1 h f] with z h₁ h₂ h₃ h₄
+  simp only [h₁, h₂, Pi.add_apply, h₃, h₄, toL2_add, stft_add_left]
+
+/-- Analysis is conjugate-linear in its window. -/
+@[simp] theorem analysisL1_smul (c : ℂ) (g : S₀) :
+    analysisL1 (c • g) = conj c • analysisL1 g := by
+  ext1 f
+  rw [FunLike.coe_smul, Pi.smul_apply]
+  apply Lp.ext
+  filter_upwards [coeFn_analysisL1 (c • g) f, Lp.coeFn_smul (conj c) (analysisL1 g f),
+    coeFn_analysisL1 g f] with z h₁ h₂ h₃
+  simp only [h₁, h₂, Pi.smul_apply, h₃, toL2_smul, stft_smul_left, smul_eq_mul]
+
 @[simp] theorem analysisL1_unitGaussian (f : S₀) : analysisL1 (unitGaussian E) f = toL1 f := by
   apply Lp.ext
   exact (coeFn_analysisL1 _ _).trans (by rw [toL2_unitGaussian]; exact (coeFn_toL1 f).symm)
-
-/-- The shift orbit is essentially bounded in the algebra norm. -/
-theorem memLp_shift (g : S₀) : MemLp (fun z ↦ shift z g) ∞ volume :=
-  memLp_top_of_bound (continuous_shift g).aestronglyMeasurable ‖g‖
-    (ae_of_all _ fun z ↦ ((shift z).norm_map g).le)
 
 /-- Synthesis of L¹ weights by integration in Feichtinger's algebra. -/
 def synthesis (g : S₀) : A →L[ℂ] S₀ := representableOperatorMap ℂ ((memLp_shift g).toLp _)
@@ -91,13 +104,26 @@ theorem synthesis_apply (g : S₀) (a : A) :
     synthesis g a = ∫ z, a z • shift z g :=
   representableOperatorMap_toLp (memLp_shift g) a
 
+/-- The weighted shift orbit is integrable in the Feichtinger norm. -/
+theorem integrable_smul_shift (a : A) (g : S₀) : Integrable fun z ↦ a z • shift z g :=
+  (L1.integrable_coeFn a).smul_of_top_left (memLp_shift g)
+
+theorem synthesis_add (g h : S₀) : synthesis (g + h) = synthesis g + synthesis h := by
+  ext1 a
+  simp only [FunLike.coe_add, Pi.add_apply, synthesis_apply, map_add, smul_add,
+    integral_add (integrable_smul_shift a g) (integrable_smul_shift a h)]
+
+@[simp] theorem synthesis_smul (c : ℂ) (g : S₀) : synthesis (c • g) = c • synthesis g := by
+  ext1 a
+  simp only [FunLike.coe_smul, Pi.smul_apply, synthesis_apply, map_smul,
+    smul_comm _ c, integral_smul]
+
 /-- On L¹ ∩ L² weights the synthesized signal agrees with L² adjoint synthesis. -/
 theorem toL2_synthesis (g : S₀) {a : A} {F : Lp ℂ 2 (volume : Measure (E × E))}
     (ha : ⇑a =ᵐ[volume] ⇑F) :
     (synthesis g a).toL2 = (analysis g.toL2).adjoint F := by
-  have hi : Integrable fun z ↦ a z • shift z g :=
-    (L1.integrable_coeFn a).smul_of_top_left (memLp_shift g)
-  rw [synthesis_apply, ← toL2CLM_apply, ← toL2CLM.integral_comp_comm hi]
+  rw [synthesis_apply, ← toL2CLM_apply,
+    ← toL2CLM.integral_comp_comm (integrable_smul_shift a g)]
   simp only [map_smul, toL2CLM_apply, toL2_shift]
   exact integral_smul_shift_eq_adjoint_analysis _ (L1.integrable_coeFn a) ha.symm
 
@@ -111,8 +137,7 @@ theorem synthesis_analysisL1 (g h f : S₀) :
 
 @[simp] theorem synthesis_analysisL1_self (g f : S₀) :
     synthesis g (analysisL1 g f) = (‖g.toL2‖ ^ 2 : ℂ) • f := by
-  rw [synthesis_analysisL1, inner_self_eq_norm_sq_to_K]
-  rfl
+  rw [synthesis_analysisL1, inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal]
 
 /-- Gaussian synthesis is a left inverse of the isometric coefficient map. -/
 @[simp] theorem synthesis_unitGaussian_toL1 (f : S₀) :
@@ -121,7 +146,7 @@ theorem synthesis_analysisL1 (g h f : S₀) :
   simp
 
 /-- Strong reconstruction from any nonzero analysis window, in the algebra norm. -/
-theorem reconstruction {g : S₀} (hg : g ≠ 0) (f : S₀) :
+theorem eq_inv_smul_integral_stft_smul_shift {g : S₀} (hg : g ≠ 0) (f : S₀) :
     f = (‖g.toL2‖ ^ 2 : ℂ)⁻¹ • (∫ z, stft g.toL2 f.toL2 z • shift z g) := by
   have hn : g.toL2 ≠ 0 := mt toL2_eq_zero.mp hg
   have he : synthesis g (analysisL1 g f) = ∫ z, stft g.toL2 f.toL2 z • shift z g := by
@@ -133,7 +158,8 @@ theorem reconstruction {g : S₀} (hg : g ≠ 0) (f : S₀) :
 theorem dense_span_range_shift (g : S₀) (hg : g ≠ 0) :
     Dense (↑(Submodule.span ℂ (Set.range fun z ↦ shift z g)) : Set S₀) := by
   intro f
-  rw [reconstruction hg f]
+  rw [← Submodule.topologicalClosure_coe, SetLike.mem_coe,
+    eq_inv_smul_integral_stft_smul_shift hg f]
   exact Submodule.smul_mem _ _ (integral_smul_mem_topologicalClosure_span
     (μ := volume) (stft g.toL2 f.toL2) (fun z ↦ shift z g) id)
 

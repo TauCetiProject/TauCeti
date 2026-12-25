@@ -9,6 +9,9 @@ public import TauCeti.Analysis.Fourier.STFT.Moyal
 public import TauCeti.Analysis.Fourier.STFT.PhaseSpace
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Tactic.Module
 
 /-!
@@ -138,6 +141,27 @@ theorem ambiguity_eq_fourier (f g : H) (x ω : E) :
 
 @[simp] theorem norm_ambiguity (f g : H) (z : E × E) : ‖ambiguity f g z‖ = ‖stft g f z‖ := by
   simp [ambiguity_eq_stft]
+
+/-- Interchanging signal and window reflects the modulus of the coefficient. -/
+theorem norm_stft_eq_norm_stft_neg (g f : H) (z : E × E) :
+    ‖stft g f z‖ = ‖stft f g (-z)‖ := by
+  rw [← norm_ambiguity, ← norm_ambiguity, ← conj_ambiguity, Complex.norm_conj]
+
+/-- The integral of the modulus is symmetric in signal and window. -/
+theorem integral_norm_stft_comm (g f : H) :
+    (∫ z, ‖stft g f z‖) = ∫ z, ‖stft f g z‖ := by
+  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
+  simp_rw [norm_stft_eq_norm_stft_neg g f]
+  exact integral_neg_eq_self (fun z ↦ ‖stft f g z‖) volume
+
+/-- Integrability of a coefficient is symmetric in signal and window. -/
+theorem integrable_stft_comm {g f : H} : Integrable (stft g f) ↔ Integrable (stft f g) := by
+  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
+  rw [← integrable_norm_iff (continuous_stft g f).aestronglyMeasurable,
+    ← integrable_norm_iff (continuous_stft f g).aestronglyMeasurable]
+  simp_rw [norm_stft_eq_norm_stft_neg g f]
+  exact (Measure.measurePreserving_neg volume).integrable_comp
+    (continuous_stft f g).norm.aestronglyMeasurable
 
 theorem memLp_ambiguity (f g : H) : MemLp (ambiguity f g) 2 :=
   (memLp_stft g f).mono (continuous_ambiguity f g).aestronglyMeasurable
