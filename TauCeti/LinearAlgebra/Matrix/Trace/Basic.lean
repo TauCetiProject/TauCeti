@@ -60,6 +60,8 @@ the sum of the entries `N a (t a)`.
   homomorphism `f`.
 * `Matrix.sum_trace_prod_update_lie`: the trace of an ordered product is invariant under
   simultaneous infinitesimal conjugation.
+* `Matrix.trace_commutator_mul`: invariance of the trace pairing,
+  `tr ([Z, A] * B) = tr (Z * [A, B])`.
 * `Matrix.trace_mul_mul_one_sub_mul_eq_zero`: if `P` is idempotent and commutes with `D`, then
   `trace (P * X * (1 - P) * D) = 0`.
 * `Matrix.star_trace_mul_of_conjTranspose_eq_neg`: the trace of a product of two skew-Hermitian
@@ -87,6 +89,13 @@ theorem trace_mul_diagonal {R n : Type*} [NonUnitalNonAssocSemiring R] [Fintype 
     [DecidableEq n] (A : Matrix n n R) (d : n → R) :
     (A * diagonal d).trace = ∑ i, A i i * d i := by
   simp only [trace, diag, mul_diagonal]
+
+/-- **Invariance of the trace pairing**: `tr ([Z, A] * B) = tr (Z * [A, B])`. -/
+theorem trace_commutator_mul {R n : Type*} [NonUnitalCommRing R] [Fintype n]
+    (Z A B : Matrix n n R) :
+    ((Z * A - A * Z) * B).trace = (Z * (A * B - B * A)).trace := by
+  rw [Matrix.sub_mul, Matrix.mul_sub, trace_sub, trace_sub, Matrix.mul_assoc, Matrix.mul_assoc,
+    trace_mul_comm A, Matrix.mul_assoc]
 
 variable {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R]
 

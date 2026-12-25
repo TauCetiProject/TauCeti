@@ -79,13 +79,11 @@ instance mono_idealTwistInclusion (hI : I.IsEffectiveCartier) :
 theorem idealTwistInclusion_app_injective (hI : I.IsEffectiveCartier) :
     Function.Injective ((L.idealTwistInclusion hI).app ⊤) := by
   let H := hI.toInvertibleSheaf.tensorProduct L
-  have key (u : Γ(H.obj, ⊤)) : L.obj.unitHomEquivTop (H.obj.unitHomEquivTop.symm u ≫
-      L.idealTwistInclusion hI) = (L.idealTwistInclusion hI).app ⊤ u :=
-    (unitHomEquivTop_comp H.obj _ _).trans (congrArg _ (H.obj.unitHomEquivTop.apply_symm_apply u))
   intro t t' h
   apply H.obj.unitHomEquivTop.symm.injective
   apply (cancel_mono (L.idealTwistInclusion hI)).mp
-  exact L.obj.unitHomEquivTop.injective ((key t).trans (h.trans (key t').symm))
+  exact (unitHomEquivTop_symm_comp (M := H.obj) t _).trans
+    ((congrArg _ h).trans (unitHomEquivTop_symm_comp (M := H.obj) t' _).symm)
 
 /-- Pairing the inclusion `L(-D) ⟶ L` with the dual line bundle factors through the inclusion
 `I ⟶ 𝒪_X`. -/
@@ -145,10 +143,7 @@ theorem exists_idealTwistInclusion_app_eq_iff (hI : I.IsEffectiveCartier) (s : �
     (L.obj.unitHomEquivTop.symm s))
   constructor
   · rintro ⟨t, rfl⟩
-    refine ⟨H.obj.unitHomEquivTop.symm t, L.obj.unitHomEquivTop.injective ?_⟩
-    exact (unitHomEquivTop_comp H.obj _ _).trans
-      ((congrArg _ (H.obj.unitHomEquivTop.apply_symm_apply t)).trans
-        (L.obj.unitHomEquivTop.apply_symm_apply _).symm)
+    exact ⟨H.obj.unitHomEquivTop.symm t, unitHomEquivTop_symm_comp (M := H.obj) t _⟩
   · rintro ⟨g, hg⟩
     refine ⟨H.obj.unitHomEquivTop g, ?_⟩
     exact (unitHomEquivTop_comp H.obj g _).symm.trans

@@ -46,7 +46,9 @@ maximal monotone.
   `prox g η x`, for every function `g`.
 * `TauCeti.existsUnique_prox`: existence and uniqueness of the minimizer.
 * `TauCeti.eq_prox_iff`: the subdifferential characterization.
-* `TauCeti.apply_prox_add_le`: quadratic growth of the penalized function at its minimizer.
+* `TauCeti.apply_prox_add_le`: quadratic growth of the penalized function at its minimizer, and
+  `TauCeti.apply_prox_add_smul_add_le`, its form after a forward step, with the real-valued
+  version `TauCeti.toReal_apply_prox_add_smul_add_le`.
 * `TauCeti.moreauYosidaResolvent_eq_prox`: the Moreau–Yosida resolvent `J_η x` of `g` is
   `{prox g η x}`.
 * `TauCeti.firmlyNonexpansiveOn_prox`, `TauCeti.lipschitzWith_prox`: firm nonexpansiveness.
@@ -235,10 +237,49 @@ theorem apply_prox_add_le (hg : ClosedProperConvex g) (hη : 0 < η) (x u : E) :
       g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal) :=
   add_le_of_inv_smul_sub_mem_subdifferential (inv_smul_sub_prox_mem_subdifferential hg hη x) u
 
+/-- **The proximal inequality after a forward step.** For closed proper convex `g` and `η > 0`,
+let `p = prox g η (x + η • v)` be the proximal point of a forward step from `x` along `v`. Then
+`g p + (‖p - x‖² + ‖u - p‖²) / (2η) + ⟪u - p, v⟫ ≤ g u + ‖u - x‖² / (2η)` for every `u`. This
+is the estimate behind the proximal steps of splitting and primal–dual methods. -/
+theorem apply_prox_add_smul_add_le (hg : ClosedProperConvex g) (hη : 0 < η) (x v u : E) :
+    g (prox g η (x + η • v)) +
+        (((‖prox g η (x + η • v) - x‖ ^ 2 + ‖u - prox g η (x + η • v)‖ ^ 2) / (2 * η) +
+          ⟪u - prox g η (x + η • v), v⟫ : ℝ) : EReal) ≤
+      g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal) := by
+  set p := prox g η (x + η • v)
+  -- Both sides differ from those of `apply_prox_add_le` at `x + η • v` by the same real `c`.
+  set c : ℝ := ‖u - x‖ ^ 2 / (2 * η) - ‖u - (x + η • v)‖ ^ 2 / (2 * η)
+  have h₁ : (‖p - x‖ ^ 2 + ‖u - p‖ ^ 2) / (2 * η) + ⟪u - p, v⟫ =
+      (‖p - (x + η • v)‖ ^ 2 + ‖u - p‖ ^ 2) / (2 * η) + c := by
+    have hp : p - (x + η • v) = (p - x) - η • v := by abel
+    have hu : u - (x + η • v) = (u - x) - η • v := by abel
+    simp only [c, hp, hu, norm_sub_sq_real (p - x), norm_sub_sq_real (u - x),
+      real_inner_smul_right, inner_sub_left]
+    field_simp
+    ring
+  have h₂ : ‖u - x‖ ^ 2 / (2 * η) = ‖u - (x + η • v)‖ ^ 2 / (2 * η) + c := by ring
+  rw [h₁, h₂, EReal.coe_add, EReal.coe_add, ← add_assoc, ← add_assoc]
+  exact add_le_add_left (apply_prox_add_le hg hη (x + η • v) u) _
+
 /-- A closed proper convex function is finite at its proximal points. -/
 theorem apply_prox_ne_top (hg : ClosedProperConvex g) (hη : 0 < η) (x : E) :
     g (prox g η x) ≠ ⊤ :=
   ne_top_of_mem_subdifferential _ (inv_smul_sub_prox_mem_subdifferential hg hη x)
+
+/-- **The proximal inequality after a forward step, between real values.** For closed proper
+convex `g`, `η > 0` and `u` with `g u` finite, the point `p = prox g η (x + η • v)` satisfies
+`(g p).toReal + (‖p - x‖² + ‖u - p‖²) / (2η) + ⟪u - p, v⟫ ≤ (g u).toReal + ‖u - x‖² / (2η)`.
+This is `TauCeti.apply_prox_add_smul_add_le` with both values of `g` finite. -/
+theorem toReal_apply_prox_add_smul_add_le (hg : ClosedProperConvex g) (hη : 0 < η) (x v : E)
+    {u : E} (hu : g u ≠ ⊤) :
+    (g (prox g η (x + η • v))).toReal +
+        ((‖prox g η (x + η • v) - x‖ ^ 2 + ‖u - prox g η (x + η • v)‖ ^ 2) / (2 * η) +
+          ⟪u - prox g η (x + η • v), v⟫) ≤
+      (g u).toReal + ‖u - x‖ ^ 2 / (2 * η) := by
+  have h := apply_prox_add_smul_add_le hg hη x v u
+  rw [← EReal.coe_toReal (apply_prox_ne_top hg hη _) (hg.ne_bot _),
+    ← EReal.coe_toReal hu (hg.ne_bot u)] at h
+  exact_mod_cast h
 
 /-- The fixed points of the proximal map are the minimizers of the function. -/
 theorem prox_eq_self_iff (hg : ClosedProperConvex g) (hη : 0 < η) :
