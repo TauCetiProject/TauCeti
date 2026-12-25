@@ -47,16 +47,6 @@ variable [Preadditive D] [(actionLeft D A).Additive]
 @[simp] theorem actionHomRight_zero (X Y : D) : A ⊴ₗ (0 : X ⟶ Y) = 0 :=
   (actionLeft D A).map_zero X Y
 
-/-- An additive left action preserves natural multiples of morphisms. -/
-@[simp] theorem actionHomRight_nsmul {X Y : D} (n : ℕ) (f : X ⟶ Y) :
-    A ⊴ₗ (n • f) = n • (A ⊴ₗ f) :=
-  (actionLeft D A).map_nsmul
-
-/-- An additive left action preserves integer multiples of morphisms. -/
-@[simp] theorem actionHomRight_zsmul {X Y : D} (n : ℤ) (f : X ⟶ Y) :
-    A ⊴ₗ (n • f) = n • (A ⊴ₗ f) :=
-  (actionLeft D A).map_zsmul
-
 end Preadditive
 
 section Linear
