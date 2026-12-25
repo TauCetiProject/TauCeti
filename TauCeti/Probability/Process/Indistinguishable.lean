@@ -20,7 +20,8 @@ Two stochastic processes on a separable topological index space taking values in
 that are modifications of each other and have almost surely continuous sample paths are
 indistinguishable. Neither finiteness of the measure nor measurability of the processes is needed.
 Indistinguishable processes agree almost everywhere as functions of time and outcome, for any
-measure on the time axis.
+measure on the time axis. A process whose paths almost surely have a given property, such as
+continuity, is indistinguishable from a process all of whose paths have it.
 
 Without continuity, two progressive processes that agree almost surely at every bounded stopping
 time are shown to be indistinguishable when one is trapped between values of the other: almost
@@ -37,11 +38,13 @@ a stopping time by the début theorem.
 * `MeasureTheory.IsStronglyProgressive.indist_of_stoppedValue_ae_eq_of_mem_Icc`: progressive
   processes with `A s ≤ L t ≤ A t` for `s < t` which agree at bounded stopping times are
   indistinguishable.
+* `TauCeti.exists_indist_forall_of_ae`: a process whose paths almost surely satisfy a property which
+  is satisfied by some path is indistinguishable from a process all of whose paths satisfy it.
 
 ## Provenance
 
-The strategy of the last result is adapted from brownian-motion
-(https://github.com/RemyDegenne/brownian-motion), commit
+The strategy of `MeasureTheory.IsStronglyProgressive.indist_of_stoppedValue_ae_eq_of_mem_Icc` is
+adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
 `BrownianMotion/StochasticIntegral/DoobMeyer.lean` by Rémy Degenne, with code by Yongxi Lin,
 Francesco Chotuck and Raphael Coelho, declaration
@@ -66,6 +69,21 @@ theorem indist_of_ae_continuous {ι Ω E : Type*} [TopologicalSpace ι] [Separab
   have hD : ∀ᵐ ω ∂P, ∀ t ∈ D, X t ω = Y t ω := (ae_ball_iff hDc).2 fun t _ ↦ hXY t
   filter_upwards [hX, hY, hD] with ω hXω hYω hDω
   exact fun t ↦ congr_fun (Continuous.ext_on hDd hXω hYω hDω) t
+
+/-- If some path satisfies `p`, for instance a constant path when `p` is the continuity, then a
+process whose paths almost surely satisfy `p` is indistinguishable from a process all of whose
+paths satisfy `p`. -/
+theorem exists_indist_forall_of_ae {ι Ω E : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
+    {p : (ι → E) → Prop} (hp : ∃ f, p f) {X : ι → Ω → E} (hX : ∀ᵐ ω ∂P, p (X · ω)) :
+    ∃ Y : ι → Ω → E, X ≡ᵐ[P] Y ∧ ∀ ω, p (Y · ω) := by
+  classical
+  obtain ⟨f, hf⟩ := hp
+  refine ⟨fun t ω ↦ if p (X · ω) then X t ω else f t, ?_, fun ω ↦ ?_⟩
+  · filter_upwards [hX] with ω hω t
+    simp only [hω, ite_true]
+  · by_cases hω : p (X · ω)
+    · simp only [hω, ite_true]
+    · simpa only [hω, ite_false] using hf
 
 end TauCeti
 
@@ -114,8 +132,7 @@ theorem MeasureTheory.IsStronglyProgressive.indist_of_stoppedValue_ae_eq_of_mem_
   have hne : {s | (s, ω) ∈ J k}.Nonempty := ⟨t, (lt_sub_iff_add_lt'.1 hk :)⟩
   obtain ⟨a, ha, hmin⟩ := hne.exists_isLeast_of_add_le hbdd Nat.one_div_pos_of_nat
     fun s _ t ht hst ↦ (add_le_add_left (hω s t hst).1 _).trans (le_of_lt ht)
-  have hdebut : debut (J k) ω = a :=
-    le_antisymm (debut_le_of_mem ha) (le_debut_iff.2 fun s hs ↦ WithTop.coe_le_coe.2 (hmin hs))
+  have hdebut : debut (J k) ω = a := debut_eq_of_isLeast ⟨ha, hmin⟩
   obtain ⟨m, hm⟩ := (hT.eventually_ge_atTop a).exists
   have hmin' : min (debut (J k) ω) (T m) = a := by
     rw [hdebut, min_eq_left (WithTop.coe_le_coe.2 hm)]

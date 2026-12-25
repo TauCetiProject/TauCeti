@@ -149,6 +149,8 @@ monoid.
 * `Finset.sum_Ioc_sub_sub_one`: the backward differences `x j - x (j - 1)` of `x : ℤ → G` over
   `a < j ≤ b` telescope to `x b - x a`, the integer-indexed counterpart of Mathlib's
   `Finset.sum_Ico_sub`.
+* `Finset.sum_Ico_zsmul_sub_add_one`: summation by parts against the identity of `ℤ`,
+  `∑_{a ≤ i < b} i • (f i - f (i + 1)) = a • f a + ∑_{a < i ≤ b} f i - b • f b`.
 * `Finset.sum_Ioc_ite_forall_Ico_eq_sub`: summing the increments `x j - x (j - 1)` over `(k, n]`
   for as long as a predicate has held since `k` telescopes to `x m - x k`, where `m` is the first
   index at which it fails, or `n`.
@@ -776,6 +778,18 @@ theorem sum_Ioc_sub_sub_one {G : Type*} [AddCommGroup G] (x : ℤ → G) {a b : 
   | succ b hab ih =>
     rw [← insert_Ioc_right_eq_Ioc_add_one hab, sum_insert (by simp), ih, add_sub_cancel_right,
       sub_add_sub_cancel]
+
+/-- **Summation by parts** against the identity function of `ℤ`: for `a ≤ b`,
+`∑_{a ≤ i < b} i • (f i - f (i + 1)) = a • f a + ∑_{a < i ≤ b} f i - b • f b`. -/
+theorem sum_Ico_zsmul_sub_add_one {G : Type*} [AddCommGroup G] (f : ℤ → G) {a b : ℤ}
+    (h : a ≤ b) :
+    ∑ i ∈ Ico a b, i • (f i - f (i + 1)) = a • f a + ∑ i ∈ Ioc a b, f i - b • f b := by
+  induction b, h using Int.leInduction with
+  | base => simp
+  | succ b hb ih =>
+    rw [← insert_Ico_right_eq_Ico_add_one hb, sum_insert (by simp), ih,
+      ← insert_Ioc_right_eq_Ioc_add_one hb, sum_insert (by simp), smul_sub, add_smul, one_smul]
+    abel
 
 /-- Summing the increments of `x` over `(k, n]` for as long as `P` has held at every index from
 `k` on telescopes to `x m - x k`, where `m` is the first index from `k` on at which `P` fails, or

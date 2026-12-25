@@ -15,13 +15,16 @@ import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # Kronecker products of invertible matrices
 
 The Kronecker product gives the homomorphism from a product of general linear groups to the
 one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
-coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`). It
+coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`), where
+`(g, h)` acts as `y ↦ g y hᵀ` on `m × n` matrices
+(`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_smul`). It
 expresses the action on a tensor product in product-basis coordinates: under
 `Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
 (`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
@@ -75,6 +78,17 @@ def kroneckerHom : GL m R × GL n R →* GL (m × n) R :=
 theorem coe_kroneckerHom (g : GL m R × GL n R) :
     (kroneckerHom g : Matrix (m × n) (m × n) R) =
       (g.1 : Matrix m m R) ⊗ₖ (g.2 : Matrix n n R) := (rfl)
+
+/-- The action of `(g, h)` on families indexed by `m × n` is `y ↦ g y hᵀ` on the `m × n`
+matrices. -/
+theorem of_curry_kroneckerHom_smul (g : GL m R) (h : GL n R) (y : m × n → R) :
+    of (Function.curry (kroneckerHom (g, h) • y)) =
+      (g : Matrix m m R) * of (Function.curry y) * (h : Matrix n n R)ᵀ := by
+  rw [Units.smul_def, smul_eq_mulVec, coe_kroneckerHom]
+  -- `y` is `uncurry (of (curry y))` and `of (curry (uncurry Z))` is `Z` by definition
+  -- (`Function.uncurry_curry`, `Function.curry_uncurry`, and `of` is the identity on functions).
+  exact congrArg (fun v ↦ of (Function.curry v))
+    (kronecker_mulVec_uncurry (g : Matrix m m R) (of (Function.curry y)) (h : Matrix n n R))
 
 section Block
 

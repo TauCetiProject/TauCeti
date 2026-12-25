@@ -26,7 +26,10 @@ recovers the square of the splitting character.
 For a CM field `E`, the same restriction with values in `ℂˣ` is an automorphic character of the
 norm-one torus `U(1)`, giving a homomorphism
 `TauCeti.GlobalNumberFields.HeckeCharacter.normOneAutomorphicRestriction` from Hecke characters
-to `normOneAutomorphicCharacters E`. If conjugation inverts `χ`, the base change of its
+to `normOneAutomorphicCharacters E`; it is the circle-valued restriction read through
+`circleNormOneAutomorphicCharacter`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.circleNormOneAutomorphicCharacter_normOneRestriction`).
+If conjugation inverts `χ`, the base change of its
 restriction is `χ ^ 2`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_normOneAutomorphicRestriction`).
 
@@ -109,6 +112,16 @@ theorem normOneAutomorphicRestriction_apply_eq_toUnits (χ : HeckeCharacter E)
     (x : normOneIdeles (maximalRealSubfield E) E) :
     (normOneAutomorphicRestriction χ).val x = Circle.toUnits (χ.normOneRestriction x) :=
   Units.ext (rfl)
+
+/-- On the restriction of a Hecke character to the norm-one ideles,
+`circleNormOneAutomorphicCharacter` is `normOneAutomorphicRestriction`. -/
+@[simp]
+theorem circleNormOneAutomorphicCharacter_normOneRestriction (χ : HeckeCharacter E)
+    (h : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ.normOneRestriction x = 1) :
+    circleNormOneAutomorphicCharacter χ.normOneRestriction h = normOneAutomorphicRestriction χ :=
+  Subtype.ext <| ContinuousMonoidHom.ext fun x ↦ by
+    rw [circleNormOneAutomorphicCharacter_apply, normOneAutomorphicRestriction_apply_eq_toUnits]
 
 variable [IsCMField E]
 

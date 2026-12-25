@@ -11,11 +11,10 @@ public import Mathlib.RingTheory.WittVector.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.RingTheory.WittVector.MapEquiv
-import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.WittVector.Complete
-import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.Basic
-import TauCeti.RingTheory.WittVector.Units
+import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Tensor.Product
 
 /-!
 # Witt vectors of commutative algebras
@@ -132,13 +131,10 @@ variable {p} in
 /-- For a reduced `R`-algebra `S`, the map `W(S) ⊗ (p) → W(S) ⊗ W(R)` over `W(R)` is injective,
 since `p` is a nonzerodivisor of `W(S)`. -/
 theorem injectiveLTensorSubtype_wittVector {S : CommAlgCat.{w} R} [IsReduced S] :
-    (Ideal.span {(p : 𝕎 R)}).injectiveLTensorSubtype ((wittVector p R).obj S) := by
-  rw [Ideal.injectiveLTensorSubtype_iff, LinearMap.lTensor_inj_iff_rTensor_inj]
-  refine IsSMulRegular.span_singleton_subtype_rTensor_injective ?_
-  have hp := WittVector.p_mem_nonZeroDivisors_of_isReduced (p := p) (R := S)
-  refine .of_right_eq_zero_of_smul fun x hx ↦ ?_
-  rw [Algebra.smul_def, map_natCast] at hx
-  exact (mem_nonZeroDivisors_iff.1 hp).1 x hx
+    (Ideal.span {(p : 𝕎 R)}).injectiveLTensorSubtype ((wittVector p R).obj S) :=
+  letI := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
+  Ideal.injectiveLTensorSubtype_iff.2
+    (TauCeti.WittVector.lTensor_subtype_span_p_injective_of_isReduced (S := S))
 
 variable (R)
 
@@ -172,12 +168,8 @@ theorem ker_constantCoeff_eq_map_span {S : CommAlgCat.{w} R} (hS : isPerfectFpAl
     RingHom.ker (WittVector.constantCoeff : 𝕎 S →+* S) =
       (Ideal.span {(p : 𝕎 R)}).map (WittVector.map (algebraMap R S)) := by
   rw [Ideal.map_span, Set.image_singleton, map_natCast]
-  rcases subsingleton_or_nontrivial S with _ | _
-  · have : Subsingleton (𝕎 S) := ⟨fun x y ↦ WittVector.ext fun n ↦ Subsingleton.elim _ _⟩
-    exact Subsingleton.elim _ _
-  · have := hS.1
-    have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hS.2
-    exact WittVector.ker_constantCoeff
+  have := hS.1
+  exact WittVector.ker_constantCoeff_of_natCast_eq_zero hS.2
 
 /-- The value of `wittVectorReductionIso` at a perfect `R`-algebra `S`. -/
 private noncomputable def wittVectorReductionObjIso (S : CommAlgCat.{w} R)

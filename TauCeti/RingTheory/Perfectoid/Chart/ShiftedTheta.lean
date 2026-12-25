@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Perfectoid.Chart.Constants
 public import TauCeti.RingTheory.Perfectoid.Chart.Frobenius
 public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
+
+import TauCeti.RingTheory.WittVector.FiniteField
 
 /-!
 # Shifted Fontaine maps and `φⁿ(E)`-divisibility on a chart
@@ -28,6 +31,17 @@ Frobenius-shifted Fontaine map `θ_n = θ ∘ φ⁻ⁿ : W(A♭) → A`
 * `TauCeti.Perfectoid.Chart.exists_eq_C_mul_of_dvd_fontaineThetaShifted`:
   divisibility of polynomials over `Λ` of degree `< p ^ n * c.e` from `θ_n`-divisibility via
   Weierstrass division (`Chart.existsUnique_frobE_dvd_sub`).
+* `TauCeti.Perfectoid.Chart.fontaineThetaShifted_eq_of_frobE_dvd_sub`: elements of `c.S`
+  congruent modulo `c.frobE n` have the same value under `θ_n`.
+* `TauCeti.Perfectoid.Chart.exists_fontaineThetaShifted_seriesMap_C_eq`,
+  `TauCeti.Perfectoid.Chart.exists_fontaineThetaShifted_eq_sum`: the values of `θ_n` on the
+  constants are values of `θ` on the constants (`TauCeti.Perfectoid.Chart.thetaConst`), and the
+  value `θ_n(s)` of `s ∈ c.S` is a polynomial of degree `< p ^ n * c.e` in `θ_n(z)` with
+  coefficients values of `θ_n` on the constants.
+* `TauCeti.Perfectoid.Chart.exists_fontaineThetaShifted_eq_padicInt`: the `p`-adic integers have
+  preimages in `c.S` under each `θ_n`.
+* `TauCeti.Perfectoid.Chart.isIntegralElem_fontaineThetaShifted`: the values of `θ_n` on `c.S`
+  are integral over `ℤ_p`, acting on `A` through `θ` of the `p`-adic constants.
 
 ## Provenance
 
@@ -132,5 +146,102 @@ theorem exists_eq_C_mul_of_dvd_fontaineThetaShifted [IsDomain (PreTilt A p)] (hp
   have heq : (⟨Q, hQ⟩ : Polynomial.degreeLT _ (p ^ n * c.e)) = ⟨Polynomial.C α * r.val, hQ'⟩ :=
     (c.existsUnique_frobE_dvd_sub hpA n (αS * x)).unique (dvd_sub_comm.mp hx) h_right
   exact ⟨r.val, r.property, congrArg Subtype.val heq⟩
+
+/-- Elements of `c.S` congruent modulo `c.frobE n` have the same value under `θ_n`. -/
+theorem fontaineThetaShifted_eq_of_frobE_dvd_sub {n : ℕ} {s t : c.S} (h : c.frobE n ∣ s - t) :
+    TauCeti.WittVector.fontaineThetaShifted A p n s =
+      TauCeti.WittVector.fontaineThetaShifted A p n t := by
+  obtain ⟨k, hk⟩ := h
+  have h := congrArg (fun x : c.S ↦
+    TauCeti.WittVector.fontaineThetaShifted A p n (x : WittVector p (PreTilt A p))) hk
+  simp only [AddSubgroupClass.coe_sub, MulMemClass.coe_mul, map_sub, map_mul,
+    c.fontaineThetaShifted_frobE, zero_mul] at h
+  exact sub_eq_zero.mp h
+
+/-- The values of `θ_n` on the constants of a chart are values of `θ` on the constants. -/
+theorem exists_fontaineThetaShifted_seriesMap_C_eq (n : ℕ)
+    (a : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) :
+    ∃ b : WittVector p (frobeniusFixedSubring (PreTilt A p) p f),
+      TauCeti.WittVector.fontaineThetaShifted A p n (c.seriesMap (PowerSeries.C a)) =
+        thetaConst p A f b := by
+  let : PerfectRing (frobeniusFixedSubring (PreTilt A p) p f) p :=
+    perfectRing_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
+  obtain ⟨b, rfl⟩ := ((frobenius_bijective p
+    (frobeniusFixedSubring (PreTilt A p) p f)).surjective.iterate n) a
+  refine ⟨b, ?_⟩
+  rw [c.seriesMap_C, Function.Semiconj.iterate_right (map_frobenius _) n b,
+    TauCeti.WittVector.fontaineThetaShifted_iterate_frobenius, thetaConst_apply]
+
+/-- The `p`-adic integers have preimages in the chart ring under each `θ_n`. -/
+theorem exists_fontaineThetaShifted_eq_padicInt (n : ℕ) (a : ℤ_[p]) :
+    ∃ α : c.S, TauCeti.WittVector.fontaineThetaShifted A p n α =
+      fontaineTheta A p (TauCeti.WittVector.padicIntHom p (PreTilt A p) a) := by
+  have hmem : TauCeti.WittVector.padicIntHom p (PreTilt A p) a ∈ c.S := by
+    rw [← TauCeti.WittVector.map_padicIntHom p (frobeniusFixedSubring (PreTilt A p) p f).subtype]
+    exact c.map_subtype_mem_S _
+  refine ⟨c.frobenius^[n] ⟨_, hmem⟩, ?_⟩
+  rw [coe_frobenius_iterate_apply, TauCeti.WittVector.fontaineThetaShifted_iterate_frobenius]
+
+/-- The value `θ_n(s)` of `s ∈ c.S` is a polynomial of degree `< p ^ n * c.e` in `θ_n(z)` with
+coefficients the values of `θ_n` on constants. -/
+theorem exists_fontaineThetaShifted_eq_sum [IsDomain (PreTilt A p)] (hpA : (p : A) ≠ 0) (n : ℕ)
+    (s : c.S) :
+    ∃ w : Fin (p ^ n * c.e) → WittVector p (frobeniusFixedSubring (PreTilt A p) p f),
+      TauCeti.WittVector.fontaineThetaShifted A p n s = ∑ i : Fin (p ^ n * c.e),
+        TauCeti.WittVector.fontaineThetaShifted A p n (c.seriesMap (PowerSeries.C (w i))) *
+          TauCeti.WittVector.fontaineThetaShifted A p n c.z ^ i.val := by
+  obtain ⟨w, hw⟩ := c.exists_frobE_dvd_sub_sum_z_pow hpA n s
+  refine ⟨w, ?_⟩
+  rw [c.fontaineThetaShifted_eq_of_frobE_dvd_sub hw]
+  push_cast
+  simp only [map_sum, map_mul, map_pow, coe_seriesEquiv_apply]
+
+/-- The values of `θ_n` on a chart ring are integral over `ℤ_p`, which acts on `A` through `θ` of
+the `p`-adic constants of `W(A♭)`. -/
+theorem isIntegralElem_fontaineThetaShifted [IsDomain (PreTilt A p)] (hpA : (p : A) ≠ 0) (n : ℕ)
+    (s : c.S) :
+    ((fontaineTheta A p).comp (TauCeti.WittVector.padicIntHom p (PreTilt A p))).IsIntegralElem
+      (TauCeti.WittVector.fontaineThetaShifted A p n s) := by
+  let _ : Algebra ℤ_[p] A :=
+    ((fontaineTheta A p).comp (TauCeti.WittVector.padicIntHom p (PreTilt A p))).toAlgebra
+  let T := integralClosure ℤ_[p] A
+  -- the constants: `W(𝔽_q)` is a finite `ℤ_p`-module, so its image under `θ` is integral
+  have hC (a : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) :
+      TauCeti.WittVector.fontaineThetaShifted A p n (c.seriesMap (PowerSeries.C a)) ∈ T := by
+    obtain ⟨b, hb⟩ := c.exists_fontaineThetaShifted_seriesMap_C_eq n a
+    have _ := finite_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
+    have _ := perfectRing_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
+    let _ : Algebra ℤ_[p] (WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) :=
+      (TauCeti.WittVector.padicIntHom p _).toAlgebra
+    have _ := TauCeti.WittVector.instFinitePadicInt p (frobeniusFixedSubring (PreTilt A p) p f)
+    rw [hb]
+    refine (Algebra.IsIntegral.isIntegral (R := ℤ_[p]) b).map_of_comp_eq (RingHom.id ℤ_[p])
+      (thetaConst p A f) ?_
+    ext x
+    simp only [RingHom.comp_apply, RingHom.id_apply, RingHom.algebraMap_toAlgebra,
+      thetaConst_apply, TauCeti.WittVector.map_padicIntHom]
+  -- `θ_n(z)` is a root of a monic polynomial with coefficients values on the constants
+  have hz : TauCeti.WittVector.fontaineThetaShifted A p n c.z ∈ T := by
+    obtain ⟨w, hw⟩ := c.exists_fontaineThetaShifted_eq_sum hpA n (⟨c.z, c.z_mem_S⟩ ^ (p ^ n * c.e))
+    set x := TauCeti.WittVector.fontaineThetaShifted A p n c.z
+    let P : Polynomial T := Polynomial.X ^ (p ^ n * c.e) -
+      ∑ i : Fin (p ^ n * c.e), Polynomial.C (⟨_, hC (w i)⟩ : T) * Polynomial.X ^ (i : ℕ)
+    have hx : IsIntegral T x := ⟨P, Polynomial.monic_X_pow_sub (Polynomial.degree_sum_fin_lt _),
+      by
+        simp only [Subring.coe_pow, map_pow] at hw
+        rw [← Polynomial.aeval_def]
+        simp only [P, map_sub, map_sum, map_mul, map_pow, Polynomial.aeval_X, Polynomial.aeval_C,
+          sub_eq_zero]
+        exact hw⟩
+    exact isIntegral_trans x hx
+  obtain ⟨w, hw⟩ := c.exists_fontaineThetaShifted_eq_sum hpA n s
+  have : TauCeti.WittVector.fontaineThetaShifted A p n s ∈ T := by
+    rw [hw]
+    exact Subalgebra.sum_mem _ fun i _ ↦ Subalgebra.mul_mem _ (hC (w i)) (Subalgebra.pow_mem _ hz _)
+  -- membership in `integralClosure` is `IsIntegral`, which unfolds to `IsIntegralElem` of
+  -- `algebraMap ℤ_[p] A`, the composite above by `RingHom.algebraMap_toAlgebra`
+  have h : IsIntegral ℤ_[p] (TauCeti.WittVector.fontaineThetaShifted A p n s) :=
+    (mem_integralClosure_iff ℤ_[p] A).mp this
+  rwa [IsIntegral, RingHom.algebraMap_toAlgebra] at h
 
 end TauCeti.Perfectoid.Chart

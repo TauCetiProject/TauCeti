@@ -15,7 +15,9 @@ A finite-dimensional comodule is completely reducible if and only if every monom
 into it splits. Consequently a coalgebra is linearly reductive if and only if every short
 exact sequence of finite-dimensional comodules splits. For coordinate Hopf algebras, this
 identifies the invariant-complement definition of linear reductivity with its categorical
-formulation in the rational representation category.
+formulation in the rational representation category. In particular all monomorphisms of
+finite-dimensional comodules over a linearly reductive coalgebra split
+(`TauCeti.Coalgebra.IsLinearlyReductive.splitMonoCategory`).
 
 No Hopf algebra structure or finite-dimensionality of the coalgebra is required. The monomorphism
 criterion and the middle-term splitting theorem hold more generally for finite comodules over a
@@ -121,6 +123,13 @@ theorem isLinearlyReductive_iff_forall_nonempty_splitting :
     let : Mono f := hf
     obtain ⟨s⟩ := h (ShortComplex.cokernelSequence f) (cokernelSequence_shortExact f)
     exact s.isSplitMono_f
+
+/-- Over a linearly reductive coalgebra, every monomorphism of finite-dimensional comodules splits,
+in every carrier universe. -/
+theorem IsLinearlyReductive.splitMonoCategory (h : IsLinearlyReductive.{u, v, u} k C) :
+    SplitMonoCategory (FGComoduleCat.{u, v, w} k C) :=
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
+  ⟨fun f _ ↦ FGComoduleCat.isSplitMono_of_isCompletelyReducible h.isCompletelyReducible f⟩
 
 end Coalgebra
 

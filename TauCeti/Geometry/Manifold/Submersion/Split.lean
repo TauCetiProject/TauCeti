@@ -20,8 +20,9 @@ import TauCeti.LinearAlgebra.Dimension.Submodule
 `TauCeti.IsDiffSubmersionAt` means that the manifold derivative has a continuous linear right
 inverse. It is meaningful for arbitrary models with corners, without a smoothness hypothesis.
 Over a complete scalar field, for a finite-dimensional target it is equivalent to surjectivity,
-hence to being a regular point. Precomposing with a `C^n` submersion (`n ≠ 0`) with boundaryless
-source preserves and reflects regular points
+hence to being a regular point. Every point of a `C^n` submersion (`n ≠ 0`) is regular, so every
+value is a regular value (`Manifold.IsSubmersion.isRegularValue`). Precomposing with a `C^n`
+submersion (`n ≠ 0`) with boundaryless source preserves and reflects regular points
 (`Manifold.IsSubmersionAt.isRegularPoint_comp_iff`), and precomposing with a surjective one
 preserves and reflects regular values (`Manifold.IsSubmersion.isRegularValue_comp_iff`).
 
@@ -116,6 +117,16 @@ theorem isDiffSubmersionAt_iff_isRegularPoint [CompleteSpace 𝕜] [FiniteDimens
 section Submersion
 
 variable {n : ℕ∞ω}
+
+/-- A point at which a map is a `C^n` submersion, with `n ≠ 0`, is a regular point. -/
+theorem _root_.Manifold.IsSubmersionAt.isRegularPoint (hf : IsSubmersionAt I J n f x)
+    (hn : n ≠ 0) : IsRegularPoint I J f x :=
+  isRegularPoint_iff.2 (hf.surjective_mfderiv hn)
+
+/-- Every value of a `C^n` submersion, with `n ≠ 0`, is a regular value. -/
+theorem _root_.Manifold.IsSubmersion.isRegularValue (hf : IsSubmersion I J n f) (hn : n ≠ 0)
+    (y : N) : IsRegularValue I J f y :=
+  isRegularValue_iff.2 fun x _ ↦ (hf.isSubmersionAt x).isRegularPoint hn
 
 /-- **Regularity descends along a submersion.** Precomposing with a `C^n` submersion at `x`
 (`n ≠ 0`, boundaryless source) preserves and reflects regularity at `x`. Where `g` is not

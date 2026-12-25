@@ -130,9 +130,7 @@ theorem eventually_lt_of_tendsto_of_monotone [ClosedIicTopology ι] [LinearOrder
     (hb : ∀ᶠ n in l, Monotone (b n)) (hf : ContinuousWithinAt f (Ioi t) t)
     (hbf : ∀ d ∈ D, Tendsto (b · d) l (𝓝 (f d))) {c : α} (hc : f t < c) :
     ∀ᶠ n in l, b n t < c := by
-  obtain ⟨d, hdD, hdc, htd⟩ := ((hD.frequently_mem_nhdsGE ht).and_eventually
-    (((continuousWithinAt_Ioi_iff_Ici.1 hf).eventually_lt_const hc).and
-      self_mem_nhdsWithin)).exists
+  obtain ⟨d, hdD, htd, hdc⟩ := hD.exists_mem_Ici_apply_mem ht hf (Iio_mem_nhds hc)
   filter_upwards [hb, (hbf d hdD).eventually_lt_const hdc] with n hn hnd
   exact (hn htd).trans_lt hnd
 
@@ -145,11 +143,9 @@ theorem eventually_gt_of_tendsto_of_monotone [ClosedIicTopology ι] [ClosedIciTo
     (hb : ∀ᶠ n in l, Monotone (b n)) (hf : ContinuousWithinAt f (Ioi s) s)
     (hbf : ∀ d ∈ D, Tendsto (b · d) l (𝓝 (f d))) (hst : s < t) {c : α} (hc : c < f s) :
     ∀ᶠ n in l, c < b n t := by
-  obtain ⟨d, hdD, hdc, hdt⟩ := ((hD.frequently_mem_nhdsGE hs).and_eventually
-    (((continuousWithinAt_Ioi_iff_Ici.1 hf).eventually_const_lt hc).and
-      (mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hst)))).exists
+  obtain ⟨d, hdD, hdt, hdc⟩ := hD.exists_mem_Ico_apply_mem hs hst hf (Ioi_mem_nhds hc)
   filter_upwards [hb, (hbf d hdD).eventually_const_lt hdc] with n hn hnd
-  exact hnd.trans_le (hn (le_of_lt hdt))
+  exact hnd.trans_le (hn hdt.2.le)
 
 /-- Let monotone functions converge to `f` on a dense set, which contains those of the points
 `s < t` that are isolated on the right. If `f` is right-continuous at `s` and at `t`, then the upper
@@ -162,14 +158,12 @@ theorem limsup_mem_Icc_of_tendsto_of_monotone [ClosedIicTopology ι] [ClosedIciT
     (hft : ContinuousWithinAt f (Ioi t) t) (hbf : ∀ d ∈ D, Tendsto (b · d) l (𝓝 (f d)))
     (hst : s < t) : limsup (b · t) l ∈ Icc (f s) (f t) := by
   have hbdd : IsBoundedUnder (· ≤ ·) l (b · t) := by
-    obtain ⟨d, hdD, htd⟩ :=
-      ((hD.frequently_mem_nhdsGE ht).and_eventually self_mem_nhdsWithin).exists
+    obtain ⟨d, hdD, htd, -⟩ := hD.exists_mem_Ici_apply_mem ht hft univ_mem
     exact (hbf d hdD).isBoundedUnder_le.mono_le (hb.mono fun n hn ↦ hn htd)
   have hcob : IsCoboundedUnder (· ≤ ·) l (b · t) := by
-    obtain ⟨d, hdD, hdt⟩ := ((hD.frequently_mem_nhdsGE hs).and_eventually
-      (mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hst))).exists
+    obtain ⟨d, hdD, hdt, -⟩ := hD.exists_mem_Ico_apply_mem hs hst hfs univ_mem
     exact ((hbf d hdD).isBoundedUnder_ge.mono_ge
-      (hb.mono fun n hn ↦ hn (le_of_lt hdt))).isCoboundedUnder_le
+      (hb.mono fun n hn ↦ hn hdt.2.le)).isCoboundedUnder_le
   exact ⟨(le_limsup_iff hcob hbdd).2 fun c hc ↦
       (hD.eventually_gt_of_tendsto_of_monotone hs hb hfs hbf hst hc).frequently,
     (limsup_le_iff hcob hbdd).2 fun c hc ↦

@@ -48,6 +48,8 @@ parametrized form of Joyal's theorem, `SSet.Quasicategory.exists_lift_pre_horn_z
   `p`-coCartesian lift along `p`.
 * `SSet.Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι`: an edge of a full enhanced
   subcategory whose image is `p`-coCartesian is coCartesian for the restriction of `p`.
+* `SSet.Edge.IsCoCartesian.exists_lift_fullEnhancedSubcategory`: a `p`-coCartesian edge between
+  vertices of a full enhanced subcategory is a coCartesian edge of the subcategory.
 * `SSet.Edge.isEquivalence_iff_isCoCartesian`: the edges of a quasicategory which are coCartesian
   over a point are its equivalences.
 * `SSet.prodStdSimplex.exists_lift_unionProd_horn_zero`: lifting along the prism
@@ -135,6 +137,24 @@ lemma IsCoCartesian.of_map_fullEnhancedSubcategory_ι {P : X _⦋0⦌ → Prop} 
     fun y ↦ ⟨⟨y, by simp⟩, rfl⟩
   exact ⟨sq.lift, sq.fac_left, by rw [← Category.assoc, sq.fac_right, hστ]⟩
 
+/-- A `q`-coCartesian edge starting at a vertex of a full enhanced subcategory of `X`, with target
+satisfying the predicate, is the image of an edge of the subcategory which is coCartesian for the
+restriction of `q : X ⟶ S`. The two edges have the same image in `S`. -/
+lemma IsCoCartesian.exists_lift_fullEnhancedSubcategory {P : X _⦋0⦌ → Prop} {q : X ⟶ S}
+    {a : (X.fullEnhancedSubcategory P : SSet) _⦋0⦌} {z : X _⦋0⦌} {f : Edge a.val z}
+    (hf : f.IsCoCartesian q) (hz : P z) :
+    ∃ (b : (X.fullEnhancedSubcategory P : SSet) _⦋0⦌) (g : Edge a b),
+      g.IsCoCartesian ((X.fullEnhancedSubcategory P).ι ≫ q) ∧
+        (g.map ((X.fullEnhancedSubcategory P).ι ≫ q)).edge = (f.map q).edge ∧
+          (g.map (X.fullEnhancedSubcategory P).ι).edge = f.edge := by
+  have hfP : f.edge ∈ (X.fullEnhancedSubcategory P).obj _ :=
+    (f.mem_fullEnhancedSubcategory_obj_iff P).2
+      ⟨(mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 a.property, hz⟩
+  have hι : ((f.toSubcomplex _ hfP).map (X.fullEnhancedSubcategory P).ι).edge = f.edge := by
+    rw [Edge.map_edge, Edge.toSubcomplex_edge, Subfunctor.ι_app, TypeCat.ofHom_apply]
+  refine ⟨⟨z, (mem_fullEnhancedSubcategory_obj_zero_iff _ _).2 hz⟩, f.toSubcomplex _ hfP,
+    .of_map_fullEnhancedSubcategory_ι (hf.of_edge_eq hι.symm), ?_, hι⟩
+  rw [Edge.map_comp, Edge.map_edge, hι, Edge.map_edge]
 
 /-- **An edge of a quasicategory is an equivalence exactly when it is coCartesian over a point**
 (HTT Proposition 2.4.1.5 over a point, in the dual form of Remark 2.4.1.9): for the map `p` to a

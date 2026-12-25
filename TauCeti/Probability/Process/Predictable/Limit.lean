@@ -138,8 +138,7 @@ theorem indist_limsup_of_tendsto_integral_stoppedValue [SFinite P] [ℱ.IsRightC
       with ω h1 h2 h3 s t hst
     exact hE.limsup_mem_Icc_of_tendsto_of_monotone (hEi s) (hEi t) (.of_forall h1) (h2 s) (h2 t) h3
       hst
-  · obtain ⟨d, hdD, hTd⟩ :=
-      ((hD.frequently_mem_nhdsGE (hDi T)).and_eventually self_mem_nhdsWithin).exists
+  · obtain ⟨d, hdD, hTd⟩ := closure_nonempty_iff.1 ⟨T, hD.mem_closure_inter_Ici_iff.2 (hDi T)⟩
     exact hD.limsup_stoppedValue_ae_eq_of_tendsto_integral hDi hB hBmono hA hArc hBA hτ hdD
       (fun ω ↦ (hτT ω).trans (WithTop.coe_le_coe.2 hTd)) (hBint · ⊥) (hBint · d) (hAint ⊥) (hAint d)
       (hlim T τ hτ hτT)

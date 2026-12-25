@@ -36,7 +36,7 @@ derived functor is the cohomology of the complex `Γ_Z(X, I)`. The terms of `I` 
 cohomology in positive degrees (`CategoryTheory.Sheaf.relativeH'.subsingleton_succ_of_isFlasque`),
 and the Ext groups out of `ℤ_{X, X ∖ Z}` are the cohomology of the complex `Hom(ℤ_{X, X ∖ Z}, I)`
 (`CochainComplex.extAddEquivHomologyOfResolution`). Morphisms `ℤ_{X, X ∖ Z} ⟶ N` are the global
-sections of `N` vanishing on `X ∖ Z` (`TauCeti.CategoryTheory.relativeFreeYonedaSheafHomEquiv`),
+sections of `N` vanishing on `X ∖ Z` (`TauCeti.CategoryTheory.FreeSheafSections.relativeHomEquiv`),
 which are the global sections of `H_Z(N)`, naturally in `N`, so the two complexes agree.
 
 ## Main declarations
@@ -99,7 +99,7 @@ variable {Z}
 /-- Morphisms `ℤ_{X, X ∖ Z} ⟶ N` are the global sections of `H_Z(N)`. -/
 private def supportedFreeHomAddEquiv (N : X.Modules) :
     (supportedFreeSheaf Z ⟶ (toSheaf X).obj N) ≃+ Γ((supportedSubsheafFunctor Z).obj N, ⊤) :=
-  (relativeFreeYonedaSheafHomEquiv _ (Z.complInclusion ⊤) ((toSheaf X).obj N)).trans <|
+  ((freeYonedaSheafSections _).relativeHomEquiv (Z.complInclusion ⊤) ((toSheaf X).obj N)).trans <|
     ({ Equiv.subtypeEquivRight fun s ↦ (N.mem_sectionsWithSupport_iff Z (s := s)).symm with
         map_add' := fun _ _ ↦ rfl } :
       (((toSheaf X).obj N).obj.map (Z.complInclusion ⊤).op).hom.ker ≃+
@@ -109,7 +109,7 @@ private def supportedFreeHomAddEquiv (N : X.Modules) :
 private lemma supportedSubsheafι_app_top_supportedFreeHomAddEquiv (N : X.Modules)
     (g : supportedFreeSheaf Z ⟶ (toSheaf X).obj N) :
     ((supportedSubsheafι Z).app N).app ⊤ (supportedFreeHomAddEquiv N g) =
-      (relativeFreeYonedaSheafHomEquiv _ (Z.complInclusion ⊤) _ g :
+      ((freeYonedaSheafSections _).relativeHomEquiv (Z.complInclusion ⊤) _ g :
         ((toSheaf X).obj N).obj.obj (op ⊤)) := by
   rw [← coe_supportedSubsheafGlobalSectionsLinearEquiv_apply]
   simp only [supportedFreeHomAddEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv]
@@ -133,7 +133,7 @@ private lemma supportedFreeHomAddEquiv_comp {N N' : X.Modules} (φ : N ⟶ N')
   rw [h, supportedSubsheafι_app_top_supportedFreeHomAddEquiv,
     supportedSubsheafι_app_top_supportedFreeHomAddEquiv]
   -- `(toSheaf X).map φ` acts on sections as `φ` (`toSheaf_map_hom`, `mapPresheaf_app`).
-  exact relativeFreeYonedaSheafHomEquiv_naturality_right _ _ g ((toSheaf X).map φ)
+  exact (freeYonedaSheafSections _).relativeHomEquiv_naturality_right _ g ((toSheaf X).map φ)
 
 variable (Z)
 
@@ -388,7 +388,8 @@ theorem cohomologyWithSupportRightDerivedAddEquiv_zero_apply (x : M.cohomologyWi
   rw [coe_supportedSubsheafGlobalSectionsLinearEquiv_apply,
     supportedSubsheafι_app_top_supportedFreeHomAddEquiv,
     coe_cohomologyWithSupportZeroLinearEquiv_apply, Sheaf.coe_supportedHZeroEquiv_apply,
-    coe_relativeFreeYonedaSheafHomEquiv_apply, Sheaf.relativeH'.coe_zeroEquiv_apply,
+    FreeSheafSections.coe_relativeHomEquiv_apply,
+    FreeSheafSections.coe_relativeExtZeroEquiv_apply,
     ← Ext.addEquiv₀_symm_apply, AddEquiv.apply_symm_apply]
 
 end AlgebraicGeometry.Scheme.Modules
