@@ -14,7 +14,8 @@ public import Mathlib.Data.Nat.Choose.Basic
 This file records the identity `a - (-x)^{2n+1} = a + x^{2n+1}` in a ring, which turns a product
 of factors `1 - (-q)^{2n+1}` into a product of factors `1 + q^{2n+1}`, and sign cancellations for
 powers of `-1` in a monoid with a distributive negation: an even summand of the exponent can be
-dropped, two equal powers of `-1` cancel (also against a further factor, and, in a division
+dropped (for integer exponents in a division monoid, two exponents with even difference give the
+same power), two equal powers of `-1` cancel (also against a further factor, and, in a division
 monoid, for integer exponents), a power of `-1` in a division monoid is its own inverse,
 `((-1)^n)⁻¹ = (-1)^n`, `(-1)^{m + i} (-1)^m = (-1)^i`, and
 `(-1)^{m + h} = (-1)^{h - m}` for `m ≤ h`, `(-1)^{k l} = (-1)^k` when `k + l` is even, and the
@@ -70,6 +71,11 @@ theorem inv_neg_one_pow {α : Type*} [DivisionMonoid α] [HasDistribNeg α] (n :
 theorem neg_one_zpow_mul_neg_one_zpow {β : Type*} [DivisionMonoid β] [HasDistribNeg β] (k : ℤ) :
     (-1 : β) ^ k * (-1) ^ k = 1 := by
   rw [← (Commute.refl (-1 : β)).mul_zpow, neg_one_mul, neg_neg, one_zpow]
+
+/-- Integer powers of `-1` agree when the difference of the exponents is even. -/
+theorem neg_one_zpow_eq_of_even_sub {β : Type*} [DivisionMonoid β] [HasDistribNeg β] {a b : ℤ}
+    (h : Even (a - b)) : (-1 : β) ^ a = (-1) ^ b := by
+  simp only [neg_one_zpow_eq_ite, Int.even_sub.mp h]
 
 /-- Multiplying `(-1)^{m + i}` by `(-1)^m` leaves `(-1)^i`. -/
 theorem neg_one_pow_add_mul_neg_one_pow (m i : ℕ) : (-1 : α) ^ (m + i) * (-1) ^ m = (-1) ^ i := by

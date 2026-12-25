@@ -42,6 +42,9 @@ computation of its fundamental group and the classification of its finite covers
 * `TauCeti.ThricePuncturedSphere`: the space `ℂ ∖ {0, 1}`.
 * `TauCeti.ThricePuncturedSphere.range_coe`, `TauCeti.ThricePuncturedSphere.isOpenEmbedding_coe`:
   the open embedding into `ℂ`, with range `{0, 1}ᶜ`.
+* `TauCeti.ThricePuncturedSphere.opens`, `TauCeti.ThricePuncturedSphere.opensHomeomorph`: the
+  same subset as a term of `Opens ℂ`, on whose coercion Mathlib puts the manifold structure of an
+  open subset of `ℂ`, and its homeomorphism with `TauCeti.ThricePuncturedSphere`.
 * `TauCeti.ThricePuncturedSphere.toOnePoint`, `isOpenEmbedding_toOnePoint`,
   `range_toOnePoint`: the open embedding into the Riemann sphere, whose range is the complement
   of the three marked points `marked = {0, 1, ∞}`.
@@ -91,6 +94,30 @@ theorem range_coe : range ((↑) : ThricePuncturedSphere → ℂ) = {0, 1}ᶜ :=
 /-- The inclusion of the thrice-punctured sphere into `ℂ` is an open embedding. -/
 theorem isOpenEmbedding_coe : IsOpenEmbedding ((↑) : ThricePuncturedSphere → ℂ) :=
   (isOpen_ne.inter isOpen_ne : IsOpen {z : ℂ | z ≠ 0 ∧ z ≠ 1}).isOpenEmbedding_subtypeVal
+
+/-- The thrice-punctured sphere as a term of `Opens ℂ`. Mathlib's manifold structure on an open
+subset of `ℂ` is an instance on the coercions of such terms, so it applies to `opens` and not to
+the subtype `ThricePuncturedSphere`; `opensHomeomorph` passes between the two. -/
+def opens : TopologicalSpace.Opens ℂ :=
+  ⟨{z | z ≠ 0 ∧ z ≠ 1}, isOpen_ne.inter isOpen_ne⟩
+
+@[simp]
+theorem mem_opens {z : ℂ} : z ∈ opens ↔ z ≠ 0 ∧ z ≠ 1 :=
+  Iff.rfl
+
+/-- The homeomorphism between the open subset `opens` of `ℂ` and the thrice-punctured sphere,
+which is the identity on the underlying complex numbers. -/
+noncomputable def opensHomeomorph : opens ≃ₜ ThricePuncturedSphere :=
+  .setCongr rfl
+
+@[simp]
+theorem coe_opensHomeomorph (z : opens) : (opensHomeomorph z : ℂ) = z :=
+  (rfl)
+
+@[simp]
+theorem coe_opensHomeomorph_symm (z : ThricePuncturedSphere) :
+    (opensHomeomorph.symm z : ℂ) = z :=
+  (rfl)
 
 /-- The thrice-punctured sphere is strongly locally contractible, being an open subset of `ℂ`. In
 particular it is locally path-connected and semilocally simply connected. -/

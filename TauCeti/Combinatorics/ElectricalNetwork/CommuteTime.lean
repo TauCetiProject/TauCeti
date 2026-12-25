@@ -36,10 +36,12 @@ nor Kac's formula.
 
 ## Main results
 
-* `TauCeti.ElectricalNetwork.meanHittingTime_walk_ne_top`: on a preconnected network every mean
-  hitting time `E_x τ_b` is finite.
+* `TauCeti.ElectricalNetwork.meanHittingTime_walk_ne_top_of_forall_reachable`: if every vertex of a
+  finite network can reach a set `B`, every mean hitting time `E_x τ_B` is finite;
+  `TauCeti.ElectricalNetwork.meanHittingTime_walk_ne_top` is the case of one target vertex on a
+  preconnected network.
 * `TauCeti.ElectricalNetwork.sum_cond_mul_toReal_meanHittingTime_sub_eq_weight`: the current of
-  `x ↦ E_x τ_b` leaving a vertex `x ≠ b` is the weight `c x`.
+  `x ↦ E_x τ_B` leaving a vertex `x ∉ B` is the weight `c x`.
 * `TauCeti.ElectricalNetwork.laplacian_mulVec_toReal_meanHittingTime`: on a preconnected network
   the Laplacian of `x ↦ E_x τ_b` is `c - c_G δ_b`.
 * `TauCeti.ElectricalNetwork.toReal_meanHittingTime_add_toReal_meanHittingTime` and
@@ -65,27 +67,36 @@ open scoped ENNReal Matrix
 namespace TauCeti.ElectricalNetwork
 
 variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V]
-  (N : ElectricalNetwork V) {x b : V}
+  (N : ElectricalNetwork V) {x : V} {B : Set V}
+
+omit [Fintype V] in
+/-- On a finite network in which every vertex can reach a set `B`, the walk started at any vertex
+reaches `B` in finite mean time. -/
+theorem meanHittingTime_walk_ne_top_of_forall_reachable [Finite V]
+    (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) (x : V) :
+    N.walk.meanHittingTime (Measure.dirac x) B ≠ ⊤ := by
+  refine Kernel.meanHittingTime_dirac_ne_top (fun y => ?_) x
+  obtain ⟨b, hb, hyb⟩ := hB y
+  obtain ⟨n, hn⟩ := (Kernel.reaches_def y b).1 (N.reaches_walk_of_reachable hyb)
+  exact ⟨n, hn.trans_le (measure_mono (Set.singleton_subset_iff.2 hb))⟩
 
 omit [Fintype V] in
 /-- On a finite preconnected network, in particular on a finite connected one, the walk started at
 any vertex reaches any vertex `b` in finite mean time. -/
 theorem meanHittingTime_walk_ne_top [Finite V] (hN : N.graph.Preconnected) (x b : V) :
-    N.walk.meanHittingTime (Measure.dirac x) {b} ≠ ⊤ := by
-  cases nonempty_fintype V
-  exact Kernel.meanHittingTime_dirac_ne_top
-    (fun y => (Kernel.reaches_def y b).1 (N.reaches_walk_of_reachable (hN y b))) x
+    N.walk.meanHittingTime (Measure.dirac x) {b} ≠ ⊤ :=
+  N.meanHittingTime_walk_ne_top_of_forall_reachable (fun v => ⟨b, rfl, hN v b⟩) x
 
 /-- **First-step analysis for mean hitting times, in electrical form.** If the mean hitting time
-`E_x τ_b` from a vertex `x ≠ b` is finite, the current `∑ y, c x y * (E_x τ_b - E_y τ_b)` that
-`y ↦ E_y τ_b` sends out of `x` is the weight `c x`. -/
-theorem sum_cond_mul_toReal_meanHittingTime_sub_eq_weight (hx : x ≠ b)
-    (hfin : N.walk.meanHittingTime (Measure.dirac x) {b} ≠ ⊤) :
-    ∑ y, N.cond x y * ((N.walk.meanHittingTime (Measure.dirac x) {b}).toReal -
-      (N.walk.meanHittingTime (Measure.dirac y) {b}).toReal) = N.weight x := by
+`E_x τ_B` from a vertex `x ∉ B` is finite, the current `∑ y, c x y * (E_x τ_B - E_y τ_B)` that
+`y ↦ E_y τ_B` sends out of `x` is the weight `c x`. -/
+theorem sum_cond_mul_toReal_meanHittingTime_sub_eq_weight (hx : x ∉ B)
+    (hfin : N.walk.meanHittingTime (Measure.dirac x) B ≠ ⊤) :
+    ∑ y, N.cond x y * ((N.walk.meanHittingTime (Measure.dirac x) B).toReal -
+      (N.walk.meanHittingTime (Measure.dirac y) B).toReal) = N.weight x := by
   rcases (N.weight_nonneg x).eq_or_lt with h0 | hpos
   · simp [N.weight_eq_zero_iff.1 h0.symm, ← h0]
-  have h := Kernel.toReal_meanHittingTime_dirac_of_notMem (Set.mem_singleton_iff.not.2 hx) hfin
+  have h := Kernel.toReal_meanHittingTime_dirac_of_notMem hx hfin
   simp_rw [measureReal_def, N.toReal_walk_apply_singleton hpos, div_mul_eq_mul_div,
     ← Finset.sum_div] at h
   simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← weight_eq_sum]
@@ -104,8 +115,8 @@ theorem laplacian_mulVec_toReal_meanHittingTime (hN : N.graph.Preconnected) (b :
   -- The entries of `c - c_G δ_b` sum to `0`, so it suffices to compute away from `b`.
   refine N.laplacian_mulVec_eq_of_forall_ne b (fun x hx => ?_)
     (by simp [sum_sub_distrib, ← totalWeight_def, ← mul_sum])
-  rw [N.laplacian_mulVec_apply, N.sum_cond_mul_toReal_meanHittingTime_sub_eq_weight hx
-    (N.meanHittingTime_walk_ne_top hN x b)]
+  rw [N.laplacian_mulVec_apply, N.sum_cond_mul_toReal_meanHittingTime_sub_eq_weight
+    (Set.mem_singleton_iff.not.2 hx) (N.meanHittingTime_walk_ne_top hN x b)]
   simp [hx]
 
 /-- **The commute time identity, in `ℝ`.** On a preconnected network, the mean hitting times read

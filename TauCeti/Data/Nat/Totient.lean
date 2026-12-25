@@ -34,6 +34,7 @@ positive powers of any `n > 1` are strictly increasing.
 * `Nat.totient_mul_of_primeFactors_subset`: if `k` introduces no new prime factors into `n`,
   then `φ(nk) = k φ(n)`.
 * `Nat.totient_eq_prod_primeFactors_sub_one`: `φ(n) = ∏_{p ∣ n} (p - 1)` for squarefree `n`.
+* `Nat.cast_totient_eq_prod_primeFactors_sub_one`: the squarefree formula in any commutative ring.
 * `Nat.totient_pow_succ`: `φ(ℓ ^ (m + 1)) = ℓ ^ m φ(ℓ)` for every `ℓ`.
 * `Nat.sum_map_totient_sort_divisors`: the totients of the sorted positive divisors of `n` sum
   to `n`.
@@ -151,6 +152,12 @@ theorem totient_eq_prod_primeFactors_sub_one {n : ℕ} (hn : Squarefree n) :
     n.totient = ∏ p ∈ n.primeFactors, (p - 1) := by
   rw [totient_eq_div_primeFactors_mul, prod_primeFactors_of_squarefree hn,
     Nat.div_self (Nat.pos_of_ne_zero hn.ne_zero), one_mul]
+
+/-- The product formula for the totient of a squarefree number in a commutative ring. -/
+theorem cast_totient_eq_prod_primeFactors_sub_one {R : Type*} [CommRing R] {n : ℕ}
+    (hn : Squarefree n) : (n.totient : R) = ∏ p ∈ n.primeFactors, ((p : R) - 1) := by
+  rw [totient_eq_prod_primeFactors_sub_one hn, Nat.cast_prod]
+  exact Finset.prod_congr rfl fun p hp ↦ Nat.cast_pred (Nat.pos_of_mem_primeFactors hp)
 
 /-- `φ(ℓ ^ (m + 1)) = ℓ ^ m φ(ℓ)` for every `ℓ`, not only for primes as in Mathlib's
 `Nat.totient_prime_pow_succ`. -/

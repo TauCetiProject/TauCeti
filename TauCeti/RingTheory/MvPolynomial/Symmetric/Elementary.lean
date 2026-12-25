@@ -373,6 +373,12 @@ theorem MvPolynomial.esymm_eq_zero_of_card_lt {σ : Type*} [Fintype σ] {R : Typ
   rw [MvPolynomial.esymm_eq_multiset_esymm]
   exact Multiset.esymm_of_card_lt (by simpa using h)
 
+/-- An elementary product vanishes if one of its parts exceeds the alphabet size. -/
+theorem MvPolynomial.esymmPart_eq_zero_of_card_lt {σ R : Type*} [Fintype σ] [CommSemiring R]
+    {n i : ℕ} {μ : n.Partition} (hi : i ∈ μ.parts) (h : Fintype.card σ < i) :
+    MvPolynomial.esymmPart σ R μ = 0 :=
+  Multiset.prod_eq_zero (Multiset.mem_map.mpr ⟨i, hi, MvPolynomial.esymm_eq_zero_of_card_lt h⟩)
+
 /-- The constant coefficient of an elementary symmetric polynomial is `1` in degree zero and
 `0` in positive degree. -/
 @[simp]
@@ -470,6 +476,17 @@ variable {σ R}
 theorem coe_symmetricEsymm (k : ℕ) :
     (symmetricEsymm σ R k : MvPolynomial σ R) = MvPolynomial.esymm σ R k :=
   (rfl)
+
+/-- `e_0 = 1` in the symmetric subalgebra. -/
+@[simp]
+theorem symmetricEsymm_zero : symmetricEsymm σ R 0 = 1 :=
+  Subtype.ext (by simp)
+
+/-- Renaming the variables along a bijection sends `e_k` to `e_k`. -/
+@[simp]
+theorem renameSymmetricSubalgebra_symmetricEsymm {τ : Type*} [Fintype τ] (e : σ ≃ τ) (k : ℕ) :
+    MvPolynomial.renameSymmetricSubalgebra e (symmetricEsymm σ R k) = symmetricEsymm τ R k :=
+  Subtype.ext (by simp [MvPolynomial.rename_esymm])
 
 /-- The elementary symmetric polynomial `e_k` in the symmetric subalgebra vanishes when `k`
 exceeds the number of variables. -/

@@ -8,15 +8,16 @@ module
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.RationalResidue
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.Primary
+import Mathlib.RingTheory.Prime
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.CubicReciprocity
 
 /-!
 # Eisenstein’s supplement to cubic reciprocity
 
-For a primary prime `π = a + b ω` in the Eisenstein integers, the cubic symbol of
+For any primary denominator `π = a + b ω` in the Eisenstein integers, the cubic symbol of
 `1 - ω` is `ω ^ (2 * ((a + 1) / 3))`
-(`IsPrimitiveRoot.powerResidueSymbolIdeal_mk_one_sub_toInteger`). Williams' argument
+(`IsPrimitiveRoot.powerResidueSymbolIdeal_mk_one_sub_toInteger`). For primes, Williams' argument
 applies cubic reciprocity at `a` and `a + b`. It uses the companion formula for the
 symbol of `ω` at any primary denominator
 (`IsPrimitiveRoot.powerResidueSymbolIdeal_span_add_mul_mk_toInteger`).
@@ -31,10 +32,16 @@ proof for nonrational primary primes.
 The rational calculation uses `(1 - ω)² = -3ω`, the triviality of the cubic residue symbol of
 coprime rational integers, and the value of the symbol at a root of unity.
 
+For `d ≡ 1 (mod 3)`,
+`IsPrimitiveRoot.powerResidueSymbolIdeal_mk_toInteger_and_one_add_two_mul_toInteger_of_mod_nine`
+reads the cubic symbols of `ω` and `λ = 1 + 2ω` from the expansion of `d` modulo nine,
+including composite `d`.
+
 ## References
 
 * S. D. Adhikari, *The early reciprocity laws: from Gauss to Eisenstein*, §3,
   Williams' proof of equation (4), pp. 66–67.
+* A. Dunn and M. Radziwiłł, *Bias in cubic Gauss sums: Patterson's conjecture*, (1.5).
 -/
 
 public section
@@ -173,10 +180,7 @@ private theorem cubic_symbol_mul_one_sub {a b : ℤ} :
   rw [← map_mul, ← map_mul, he, map_sub, Ideal.Quotient.mk_singleton_self, zero_sub,
     powerResidueSymbolIdeal_neg (by decide), map_mul, map_mul]
 
-/-- **Eisenstein's supplement to cubic reciprocity.** At a primary prime `π = a + b ζ`,
-the cubic symbol of `1 - ζ` is `ζ ^ (2m)`, where `a = 3m - 1`. The same primitive cube
-root is used for the coordinates and the value. -/
-theorem powerResidueSymbolIdeal_mk_one_sub_toInteger {a b : ℤ}
+private theorem powerResidueSymbolIdeal_mk_one_sub_toInteger_of_prime {a b : ℤ}
     (hπ : IsPrimaryEisenstein ((a : 𝓞 K) + b * hζ.toInteger))
     (hp : Prime ((a : 𝓞 K) + b * hζ.toInteger)) :
     ((powerResidueSymbolIdeal (span {(a : 𝓞 K) + b * hζ.toInteger}) 3
@@ -206,15 +210,107 @@ theorem powerResidueSymbolIdeal_mk_one_sub_toInteger {a b : ℤ}
   unfold Int.ModEq
   omega
 
+-- Use the coordinates of -p to apply Eisenstein's prime supplement.
+private theorem prime_one_sub_coordinates {p : 𝓞 K} (hp : IsOneModThree p) (h : Prime p) :
+    ∃ m n : ℤ, -p = ((3 * m - 1 : ℤ) : 𝓞 K) + ((3 * n : ℤ) : 𝓞 K) * hζ.toInteger ∧
+      (powerResidueSymbolIdeal (span {p}) 3
+        (Ideal.Quotient.mk _ (1 - hζ.toInteger)) : K) = ζ ^ (2 * m) := by
+  obtain ⟨a, b, he⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) (-p)
+  have hπ := isPrimaryEisenstein_neg_iff.mpr hp
+  have hprime := h.neg
+  rw [← he] at hπ hprime
+  obtain ⟨ha, hb⟩ := hζ.isPrimaryEisenstein_add_mul_iff.mp hπ
+  unfold Int.ModEq at ha hb
+  refine ⟨(a + 1) / 3, b / 3, ?_, ?_⟩
+  · rw [show 3 * ((a + 1) / 3) - 1 = a by omega, show 3 * (b / 3) = b by omega, he]
+  · have hs := hζ.powerResidueSymbolIdeal_mk_one_sub_toInteger_of_prime hπ hprime
+    rwa [he, powerResidueSymbolIdeal_span_singleton_neg] at hs
+
+-- Multiplication adds the two coordinates modulo three. Keep exact coordinates
+-- so the induction also works at repeated prime factors.
+private theorem one_sub_coordinates {d : 𝓞 K} (hd : IsOneModThree d) :
+    ∃ m n : ℤ, -d = ((3 * m - 1 : ℤ) : 𝓞 K) + ((3 * n : ℤ) : 𝓞 K) * hζ.toInteger ∧
+      (powerResidueSymbolIdeal (span {d}) 3
+        (Ideal.Quotient.mk _ (1 - hζ.toInteger)) : K) = ζ ^ (2 * m) := by
+  induction hd using IsOneModThree.induction_on_prime with
+  | one => exact ⟨0, 0, by simp, by rw [span_singleton_one, powerResidueSymbolIdeal_top]; simp⟩
+  | mul p y h hp hy ih =>
+    obtain ⟨m, n, ep, sp⟩ := hζ.prime_one_sub_coordinates hp h
+    obtain ⟨r, s, ey, sy⟩ := ih
+    refine ⟨m + r - 3 * (m * r - n * s), n + s - 3 * (m * s + n * r - n * s), ?_, ?_⟩
+    · rw [show -(p * y) = -((-p) * (-y)) by ring, ep, ey]
+      push_cast
+      have hw := IsCyclotomicExtension.Rat.Three.eta_sq hζ
+      rw [IsCyclotomicExtension.Rat.Three.coe_eta] at hw
+      linear_combination -9 * (n : 𝓞 K) * s * hw
+    · rw [← span_singleton_mul_span_singleton,
+        powerResidueSymbolIdeal_mul_right (span_singleton_eq_bot.not.mpr hp.ne_zero)
+          (span_singleton_eq_bot.not.mpr hy.ne_zero)]
+      rw [RingOfIntegers.coe_eq_algebraMap, map_mul]
+      simp only [← RingOfIntegers.coe_eq_algebraMap]
+      rw [sp, sy, ← zpow_add₀ (hζ.ne_zero (by decide))]
+      apply zpow_eq_zpow_of_modEq hζ.pow_eq_one
+      unfold Int.ModEq
+      omega
+
+/-- **Eisenstein's supplement to cubic reciprocity.** At a primary denominator `π = a + b ζ`,
+the cubic symbol of `1 - ζ` is `ζ ^ (2m)`, where `a = 3m - 1`. The same primitive cube
+root is used for the coordinates and the value. -/
+theorem powerResidueSymbolIdeal_mk_one_sub_toInteger {a b : ℤ}
+    (hπ : IsPrimaryEisenstein ((a : 𝓞 K) + b * hζ.toInteger)) :
+    ((powerResidueSymbolIdeal (span {(a : 𝓞 K) + b * hζ.toInteger}) 3
+      (Ideal.Quotient.mk _ (1 - hζ.toInteger)) : 𝓞 K) : K) = ζ ^ (2 * ((a + 1) / 3)) := by
+  obtain ⟨m, n, he, hs⟩ := hζ.one_sub_coordinates (isOneModThree_neg_iff.mpr hπ)
+  rw [neg_neg] at he
+  rw [powerResidueSymbolIdeal_span_singleton_neg] at hs
+  have ha := ((hζ.intCast_add_intCast_mul_toInteger_inj (by decide)).mp he).1
+  rwa [show (a + 1) / 3 = m by omega]
+
 /- The primary prime of norm seven has trivial symbol. -/
 example : ((powerResidueSymbolIdeal
     (span {((-1 : ℤ) : 𝓞 K) + (-3 : ℤ) * hζ.toInteger}) 3
     (Ideal.Quotient.mk _ (1 - hζ.toInteger)) : 𝓞 K) : K) = 1 := by
   rw [hζ.powerResidueSymbolIdeal_mk_one_sub_toInteger
     (by rw [hζ.isPrimaryEisenstein_add_mul_iff]; decide)]
-  · norm_num
-  · apply prime_of_irreducible_absNorm_span
-    rw [absNorm_span_singleton, hζ.norm_intCast_add_intCast_mul_toInteger_of_three]
-    exact (Nat.irreducible_iff_nat_prime 7).mpr (by decide)
+  norm_num
+
+/-- **Cubic supplements modulo nine.** If `d ≡ 1 + aλ² + bλ³` modulo nine, where
+`λ = 1 + 2ζ`, the cubic symbols of `ζ` and `λ` are `ζ ^ a` and `ζ ^ (-b)`.
+The digits may be arbitrary integers and the denominator may be composite. -/
+theorem powerResidueSymbolIdeal_mk_toInteger_and_one_add_two_mul_toInteger_of_mod_nine
+    {d : 𝓞 K} {a b : ℤ}
+    (hd : (9 : 𝓞 K) ∣ d - (1 + a * (1 + 2 * hζ.toInteger) ^ 2 +
+      b * (1 + 2 * hζ.toInteger) ^ 3)) :
+    (powerResidueSymbolIdeal (span {d}) 3 (Ideal.Quotient.mk _ hζ.toInteger) : K) = ζ ^ a ∧
+    (powerResidueSymbolIdeal (span {d}) 3
+      (Ideal.Quotient.mk _ (1 + 2 * hζ.toInteger)) : K) = ζ ^ (-b) := by
+  have h1 := hζ.isOneModThree_iff_exists_mod_nine.mpr ⟨a, b, hd⟩
+  rw [pow_succ _ 2, hζ.one_add_two_mul_toInteger_sq] at hd
+  obtain ⟨x, y, he⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) (-d)
+  have hd' : ((9 : ℤ) : 𝓞 K) ∣ ((3 * (a + b) - 1 - x : ℤ) : 𝓞 K) +
+      ((6 * b - y : ℤ) : 𝓞 K) * hζ.toInteger := by
+    convert hd using 1
+    · norm_num
+    · push_cast at he ⊢
+      linear_combination -he
+  obtain ⟨hm, hn⟩ := (hζ.intCast_dvd_intCast_add_intCast_mul_toInteger_iff (by decide)).mp hd'
+  have hπ := isPrimaryEisenstein_neg_iff.mpr h1
+  rw [← he] at hπ
+  have hz := hζ.powerResidueSymbolIdeal_span_add_mul_mk_toInteger hπ
+  have hs := hζ.powerResidueSymbolIdeal_mk_one_sub_toInteger hπ
+  rw [he, powerResidueSymbolIdeal_span_singleton_neg] at hz hs
+  have ha : ζ ^ ((x + y + 1) / 3) = ζ ^ a := by
+    apply zpow_eq_zpow_of_modEq hζ.pow_eq_one
+    unfold Int.ModEq
+    omega
+  rw [ha] at hz
+  refine ⟨hz, ?_⟩
+  rw [hζ.one_add_two_mul_toInteger_eq, map_mul, map_mul]
+  rw [RingOfIntegers.coe_eq_algebraMap, map_mul]
+  simp only [← RingOfIntegers.coe_eq_algebraMap]
+  rw [hz, hs, ← zpow_add₀ (hζ.ne_zero (by decide))]
+  apply zpow_eq_zpow_of_modEq hζ.pow_eq_one
+  unfold Int.ModEq
+  omega
 
 end IsPrimitiveRoot

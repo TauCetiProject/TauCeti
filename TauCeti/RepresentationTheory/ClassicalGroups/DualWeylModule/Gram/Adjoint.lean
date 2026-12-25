@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Range
@@ -252,8 +252,9 @@ theorem star_dotProduct_prodGramMatrix_mulVec_schurMatrix_conjTranspose
         (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)ᴴ) *ᵥ η)) := by
   have h : (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)))ᴴ * prodGramMatrix R N μ =
       prodGramMatrix R N μ * kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)ᴴ) := by
-    rw [prodGramMatrix_def, conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
-    exact congrArg kroneckerPi (funext fun τ ↦ conjTranspose_schurMatrix_mul_gramMatrix (g τ))
+    rw [prodGramMatrix_def, conjTranspose_kroneckerPi]
+    exact kroneckerPi_mul_kroneckerPi_eq_of_forall fun τ ↦
+      conjTranspose_schurMatrix_mul_gramMatrix (g τ)
   exact Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq h ξ η
 
 end MultiPlace

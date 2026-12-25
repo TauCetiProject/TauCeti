@@ -81,4 +81,20 @@ theorem precomp_comp_eq {a b c : B} (d : B) (r' : a ⟶ b) (s : b ⟶ c) :
   erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   exact (comp_whiskerLeft_heq r' s α).symm
 
+/-- Transported left whiskering by an identity reduces to transport of the original cell. -/
+theorem conj_id_whiskerLeft {D : Type*} [Bicategory D] [Bicategory.Strict D] {x y : D}
+    {f : x ⟶ x} (hf : f = 𝟙 x) {g g' k k' : x ⟶ y} (η : g ⟶ g') (h₁ : k = f ≫ g)
+    (h₂ : f ≫ g' = k') (h₃ : k = g) (h₄ : g' = k') :
+    eqToHom h₁ ≫ f ◁ η ≫ eqToHom h₂ = eqToHom h₃ ≫ η ≫ eqToHom h₄ := by
+  subst hf h₃ h₄
+  simp [Strict.leftUnitor_eqToIso]
+
+/-- Transported right whiskering by an identity reduces to transport of the original cell. -/
+theorem conj_whiskerRight_id {D : Type*} [Bicategory D] [Bicategory.Strict D] {x y : D}
+    {f : y ⟶ y} (hf : f = 𝟙 y) {g g' k k' : x ⟶ y} (η : g ⟶ g') (h₁ : k = g ≫ f)
+    (h₂ : g' ≫ f = k') (h₃ : k = g) (h₄ : g' = k') :
+    eqToHom h₁ ≫ η ▷ f ≫ eqToHom h₂ = eqToHom h₃ ≫ η ≫ eqToHom h₄ := by
+  subst hf h₃ h₄
+  simp [Strict.rightUnitor_eqToIso]
+
 end CategoryTheory.Bicategory

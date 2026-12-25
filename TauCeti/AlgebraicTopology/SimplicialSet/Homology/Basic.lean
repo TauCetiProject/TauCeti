@@ -20,11 +20,12 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 This file records how the coproduct inclusion associated to a simplex behaves under the
 simplicial operators and under a morphism of coefficient objects, and how the degreewise
 components of the chain maps induced by maps of simplicial sets compose with each other and with
-changes of coefficients. It also records that, for modules over a ring, simplicial chain modules
-with semisimple coefficients are semisimple and, over a commutative ring, those with flat
-coefficients are flat. Simplicial chains with projective coefficients are projective, both as
-modules and, for coefficients in any preadditive category with coproducts, as objects of that
-category.
+changes of coefficients. For modules over a ring, it evaluates the boundary of the chain of a
+simplex as the alternating sum of the chains of its faces (`SSet.ιChainComplex_d_apply`), and
+records that simplicial chain modules with semisimple coefficients are semisimple and, over a
+commutative ring, those with flat coefficients are flat. Simplicial chains with projective
+coefficients are projective, both as modules and, for coefficients in any preadditive category with
+coproducts, as objects of that category.
 
 For a module `V` over a ring `k`, the simplicial `n`-chains
 `(X.chainComplex (ModuleCat.of k V)).X n` are the finitely supported functions from the
@@ -111,6 +112,16 @@ lemma chainComplexMap_f_comp_eq_zero_iff {Y : SSet.{w}} (f : X ⟶ Y) (R : C) {n
   · rw [ι_chainComplexMap_f_assoc, h, comp_zero]
 
 end
+
+/-- The boundary of the chain of a simplex `x` with coefficient `a` is the alternating sum of the
+chains of its faces with coefficient `a`. This is `SSet.ιChainComplex_d` evaluated at `a`. -/
+@[simp]
+theorem ιChainComplex_d_apply {k : Type*} [Ring k] [HasCoproducts.{w} (ModuleCat.{v} k)]
+    (X : SSet.{w}) (M : ModuleCat.{v} k) {n : ℕ} (x : X _⦋n + 1⦌) (a : M) :
+    ((X.chainComplex M).d (n + 1) n).hom ((X.ιChainComplex (R := M) x).hom a) =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • (X.ιChainComplex (R := M) (X.δ i x)).hom a := by
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ιChainComplex_d]
+  simp only [ModuleCat.hom_sum, ModuleCat.hom_zsmul, LinearMap.sum_apply, LinearMap.smul_apply]
 
 /-- The simplicial chain modules `Cₙ(X; M) = ⨁ M` with semisimple coefficients `M` are
 semisimple. -/
