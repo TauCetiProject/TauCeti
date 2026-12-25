@@ -398,7 +398,7 @@ inequality
 for the closed balls `B_σ = closedBall c σ`. -/
 theorem measure_closedBall_le_mul_one_add_mul_deriv_add {J : AlmostComplexStructure E}
     (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3) {J' : E → E → E} {g : E → E → ℝ} {δ : E → ℝ}
-    {R κ K A L σ : ℝ} (hκ : 0 ≤ κ) (hK : 0 ≤ K) (hA : 0 ≤ A) (hL : 0 ≤ L)
+    {R κ K A L σ : ℝ} (hκ : 0 ≤ κ) (hK : 0 ≤ K) (hA : 0 ≤ A)
     (hF : ∀ x ∈ ball c R, ContDiffAt ℝ 1 F x) (hdF : ∀ x ∈ ball c R, extDeriv F x = 0)
     (hδ : ContinuousOn δ (ball c R)) (hδ₀ : ∀ x ∈ ball c R, 0 ≤ δ x)
     (hω : ∀ x ∈ ball c R, δ x ≤ F x ![e 0, e 1] + F x ![e 2, e 3] + K)
@@ -411,6 +411,11 @@ theorem measure_closedBall_le_mul_one_add_mul_deriv_add {J : AlmostComplexStruct
         ((μ.withDensity fun x ↦ ENNReal.ofReal (δ x)) (closedBall c s)).toReal) σ +
         K * (1 + 2 * L * R) * (μ.toSphere.real univ / 2 + μ.real (ball (0 : E) 1)) * σ ^ 4 := by
   have hσR : sphere c σ ⊆ ball c R := sphere_subset_closedBall.trans (closedBall_subset_ball hσ.2)
+  -- The bound on `J' x - J` at the point `c + σ e₀` of the sphere shows that `L ≥ 0`.
+  have hL : 0 ≤ L := by
+    have h := (norm_nonneg _).trans (hJ (c + σ • e 0)
+      (by simp [norm_smul, abs_of_pos hσ.1]) (e 0))
+    simpa [norm_smul, abs_of_pos hσ.1, hσ.1] using h
   have hKR : K ≤ K * (1 + 2 * L * R) := by
     nlinarith [mul_nonneg hK (mul_nonneg hL (hσ.1.trans hσ.2).le)]
   -- On the sphere, `δ` bounds the Hermitian part of `F` for the constant structure `J`, at the
@@ -466,7 +471,6 @@ bound the Hermitian part of `G x` for the constant structure `J`,
 theorem measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame {J : AlmostComplexStructure E}
     (h₀ : J (e 0) = e 1) (h₂₃ : J (e 2) = e 3) {G : E → E [⋀^Fin 2]→L[ℝ] ℝ}
     {S : E → E →L[ℝ] E} {δ : E → ℝ} {R κ K A L σ : ℝ} (hκ : 0 ≤ κ) (hK : 0 ≤ K) (hA : 0 ≤ A)
-    (hL : 0 ≤ L)
     (hF : ∀ x ∈ ball c R, ContDiffAt ℝ 1 F x) (hdF : ∀ x ∈ ball c R, extDeriv F x = 0)
     (hδ : ContinuousOn δ (ball c R)) (hδ₀ : ∀ x ∈ ball c R, 0 ≤ δ x)
     (hω : ∀ x ∈ ball c R, δ x ≤ F x ![e 0, e 1] + F x ![e 2, e 3] + K)
@@ -482,6 +486,11 @@ theorem measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame {J : AlmostComp
           (μ.toSphere.real univ / 2 + μ.real (ball (0 : E) 1)) * σ ^ 4 := by
   have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
   have hσR : sphere c σ ⊆ ball c R := sphere_subset_closedBall.trans (closedBall_subset_ball hσ.2)
+  -- The bound on `S x - 1` at the point `c + σ e₀` of the sphere shows that `L ≥ 0`.
+  have hL : 0 ≤ L := by
+    have h := (norm_nonneg _).trans
+      (hS (c + σ • e 0) (by simp [norm_smul, abs_of_pos hσ.1]))
+    simpa [norm_smul, abs_of_pos hσ.1, hσ.1] using h
   have hM : 0 ≤ L * R := mul_nonneg hL (hσ.1.trans hσ.2).le
   have hK₁ : K ≤ K * (1 + L * R) ^ 2 := le_mul_of_one_le_right hK (one_le_pow₀ (by linarith))
   -- On the sphere, `S x` is within `L σ ≤ L R` of the identity.
@@ -492,7 +501,7 @@ theorem measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame {J : AlmostComp
   refine measure_closedBall_le_mul_one_add_mul_deriv_add (μ := μ) h₀ h₂₃
     (J' := fun x v ↦ J ((S x).adjoint (S x v))) (g := fun x v ↦ ‖S x v‖ ^ 2)
     (K := K * (1 + L * R) ^ 2) (A := A * (1 + L * R) ^ 2) (L := (2 + L * R) * L) hκ
-    (by positivity) (by positivity) (by positivity) hF hdF hδ hδ₀
+    (by positivity) (by positivity) hF hdF hδ hδ₀
     (fun x hx ↦ (hω x hx).trans (by linarith)) ?_ ?_ ?_ ?_ hσ
   · -- The frame turns `J' x` into `J`: `S x (J' x v) = J (S x v)`.
     intro x hx v
