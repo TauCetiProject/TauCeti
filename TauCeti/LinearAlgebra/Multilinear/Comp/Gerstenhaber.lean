@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import TauCeti.Data.Nat.SeqBlock
@@ -27,7 +28,12 @@ a multilinear map in `n = p + q - 1` arguments. **Gerstenhaber's composition**
 `f ∘ g = ∑_{i < p} (-1)^{i (q - 1)} f ∘ᵢ g`.
 
 For `N = M` these are the operations of Gerstenhaber on the Hochschild cochains of an algebra with
-coefficients in itself; they do not use the multiplication.
+coefficients in itself; they do not use the multiplication. Their graded commutator is the
+**Gerstenhaber bracket** (`MultilinearMap.gerstenhaberBracket`)
+
+`{f, g} = f ∘ g - (-1)^{(p - 1)(q - 1)} g ∘ f`,
+
+which on maps in one argument is the commutator of linear maps.
 
 The number of arguments of the composition is given by a proof of `p + q = n + 1`. For `p = 0`
 there is no argument to insert into, and the composition is `0`; for `p = q = 0` it has no
@@ -38,8 +44,16 @@ has the same parity and makes sense for `q = 0`.
 
 * `MultilinearMap.compAt`: the partial composition `f ∘ᵢ g`.
 * `MultilinearMap.gerstenhaberComp`: Gerstenhaber's composition `f ∘ g`.
-* `MultilinearMap.compAtₗ`, `MultilinearMap.gerstenhaberCompₗ`: the same as bilinear maps in `f`
-  and `g`, over a commutative semiring.
+* `MultilinearMap.gerstenhaberBracket`: the Gerstenhaber bracket `{f, g}`.
+* `MultilinearMap.compAtₗ`, `MultilinearMap.gerstenhaberCompₗ`,
+  `MultilinearMap.gerstenhaberBracketₗ`: the same as bilinear maps in `f` and `g`, over a
+  commutative semiring.
+
+## Main results
+
+* `MultilinearMap.gerstenhaberBracket_swap`: the bracket is graded antisymmetric.
+* `MultilinearMap.gerstenhaberBracket_ofSubsingleton`: on linear maps the bracket is the Lie bracket
+  of endomorphisms.
 
 ## References
 
@@ -329,5 +343,116 @@ theorem gerstenhaberCompₗ_apply (h : p + q = n + 1) (f : (Fin p → M) →ₘ�
   (rfl)
 
 end GerstenhaberBilinear
+
+section GerstenhaberBracket
+
+variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] {p q n : ℕ}
+
+/-- The **Gerstenhaber bracket** `{f, g} = f ∘ g - (-1)^{(p - 1)(q - 1)} g ∘ f` of multilinear maps
+`f` in `p` arguments and `g` in `q` arguments from `M` to itself, a multilinear map in
+`n = p + q - 1` arguments. Here `∘` is `MultilinearMap.gerstenhaberComp`. The sign is written
+`(-1)^{(p + 1)(q + 1)}`, which has the same parity and makes sense for `p = 0` and `q = 0`. -/
+def gerstenhaberBracket (f : (Fin p → M) →ₘₗ[R] M) (g : (Fin q → M) →ₘₗ[R] M)
+    (h : p + q = n + 1) : (Fin n → M) →ₘₗ[R] M :=
+  f.gerstenhaberComp g h -
+    (-1 : ℤ) ^ ((p + 1) * (q + 1)) • g.gerstenhaberComp f ((Nat.add_comm q p).trans h)
+
+/-- The Gerstenhaber bracket is the graded commutator of Gerstenhaber's composition. -/
+theorem gerstenhaberBracket_def (f : (Fin p → M) →ₘₗ[R] M) (g : (Fin q → M) →ₘₗ[R] M)
+    (h : p + q = n + 1) :
+    f.gerstenhaberBracket g h = f.gerstenhaberComp g h -
+      (-1 : ℤ) ^ ((p + 1) * (q + 1)) • g.gerstenhaberComp f ((Nat.add_comm q p).trans h) :=
+  (rfl)
+
+/-- **Graded antisymmetry** of the Gerstenhaber bracket:
+`{g, f} = -(-1)^{(p - 1)(q - 1)} {f, g}`. -/
+theorem gerstenhaberBracket_swap (f : (Fin p → M) →ₘₗ[R] M) (g : (Fin q → M) →ₘₗ[R] M)
+    (h : p + q = n + 1) :
+    g.gerstenhaberBracket f ((Nat.add_comm q p).trans h) =
+      -((-1 : ℤ) ^ ((p + 1) * (q + 1)) • f.gerstenhaberBracket g h) := by
+  rw [gerstenhaberBracket_def, gerstenhaberBracket_def, Nat.mul_comm (q + 1) (p + 1), smul_sub,
+    smul_smul, pow_mul_pow_eq_one _ (by norm_num), one_smul, neg_sub]
+
+/-- On maps in one argument the Gerstenhaber bracket is the commutator. -/
+@[simp]
+theorem gerstenhaberBracket_one_one_apply (f g : (Fin 1 → M) →ₘₗ[R] M) (a : Fin 1 → M) :
+    f.gerstenhaberBracket g rfl a = f (fun _ ↦ g a) - g (fun _ ↦ f a) := by
+  simp [gerstenhaberBracket_def]
+
+/-- On linear maps, regarded as multilinear maps in one argument, the Gerstenhaber bracket is the
+Lie bracket of endomorphisms. -/
+theorem gerstenhaberBracket_ofSubsingleton (φ ψ : Module.End R M) :
+    (ofSubsingleton (RingHom.id R) M M (0 : Fin 1) φ).gerstenhaberBracket
+        (ofSubsingleton (RingHom.id R) M M (0 : Fin 1) ψ) rfl =
+      ofSubsingleton (RingHom.id R) M M (0 : Fin 1) ⁅φ, ψ⁆ := by
+  ext a
+  simp [LieRing.of_associative_ring_bracket]
+
+variable (f f' : (Fin p → M) →ₘₗ[R] M) (g g' : (Fin q → M) →ₘₗ[R] M) (h : p + q = n + 1)
+
+/-- The Gerstenhaber bracket vanishes when its first argument does. -/
+@[simp]
+theorem gerstenhaberBracket_zero_left :
+    (0 : (Fin p → M) →ₘₗ[R] M).gerstenhaberBracket g h = 0 := by
+  simp [gerstenhaberBracket_def]
+
+/-- The Gerstenhaber bracket vanishes when its second argument does. -/
+@[simp]
+theorem gerstenhaberBracket_zero_right :
+    f.gerstenhaberBracket (0 : (Fin q → M) →ₘₗ[R] M) h = 0 := by
+  simp [gerstenhaberBracket_def]
+
+/-- The Gerstenhaber bracket is additive in its first argument. -/
+@[simp]
+theorem gerstenhaberBracket_add_left :
+    (f + f').gerstenhaberBracket g h = f.gerstenhaberBracket g h + f'.gerstenhaberBracket g h := by
+  simp only [gerstenhaberBracket_def, gerstenhaberComp_add_left, gerstenhaberComp_add_right,
+    smul_add]
+  abel
+
+/-- The Gerstenhaber bracket is additive in its second argument. -/
+@[simp]
+theorem gerstenhaberBracket_add_right :
+    f.gerstenhaberBracket (g + g') h = f.gerstenhaberBracket g h + f.gerstenhaberBracket g' h := by
+  simp only [gerstenhaberBracket_def, gerstenhaberComp_add_left, gerstenhaberComp_add_right,
+    smul_add]
+  abel
+
+end GerstenhaberBracket
+
+section GerstenhaberBracketBilinear
+
+variable {R M : Type*} [CommSemiring R] [AddCommGroup M] [Module R M] {p q n : ℕ}
+
+/-- The Gerstenhaber bracket is `R`-linear in its first argument. -/
+@[simp]
+theorem gerstenhaberBracket_smul_left (c : R) (f : (Fin p → M) →ₘₗ[R] M)
+    (g : (Fin q → M) →ₘₗ[R] M) (h : p + q = n + 1) :
+    (c • f).gerstenhaberBracket g h = c • f.gerstenhaberBracket g h := by
+  simp [gerstenhaberBracket_def, smul_sub, smul_comm c]
+
+/-- The Gerstenhaber bracket is `R`-linear in its second argument. -/
+@[simp]
+theorem gerstenhaberBracket_smul_right (c : R) (f : (Fin p → M) →ₘₗ[R] M)
+    (g : (Fin q → M) →ₘₗ[R] M) (h : p + q = n + 1) :
+    f.gerstenhaberBracket (c • g) h = c • f.gerstenhaberBracket g h := by
+  simp [gerstenhaberBracket_def, smul_sub, smul_comm c]
+
+variable (R M) in
+/-- The Gerstenhaber bracket `{f, g}` as a bilinear map in `f` and `g`. -/
+def gerstenhaberBracketₗ (h : p + q = n + 1) :
+    ((Fin p → M) →ₘₗ[R] M) →ₗ[R] ((Fin q → M) →ₘₗ[R] M) →ₗ[R] ((Fin n → M) →ₘₗ[R] M) :=
+  LinearMap.mk₂ R (fun f g ↦ f.gerstenhaberBracket g h)
+    (fun f f' g ↦ gerstenhaberBracket_add_left f f' g h)
+    (fun c f g ↦ gerstenhaberBracket_smul_left c f g h)
+    (fun f g g' ↦ gerstenhaberBracket_add_right f g g' h)
+    (fun c f g ↦ gerstenhaberBracket_smul_right c f g h)
+
+@[simp]
+theorem gerstenhaberBracketₗ_apply (h : p + q = n + 1) (f : (Fin p → M) →ₘₗ[R] M)
+    (g : (Fin q → M) →ₘₗ[R] M) : gerstenhaberBracketₗ R M h f g = f.gerstenhaberBracket g h :=
+  (rfl)
+
+end GerstenhaberBracketBilinear
 
 end MultilinearMap

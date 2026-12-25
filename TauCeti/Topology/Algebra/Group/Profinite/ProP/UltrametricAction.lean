@@ -13,9 +13,9 @@ import Mathlib.Topology.Separation.Connected
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Group.Ultra.Action
 import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Existence
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Order
+import TauCeti.Topology.Connected.TotallyDisconnected
 
 /-!
 # Pro-`p` groups from wild actions on ultrametric groups
@@ -53,16 +53,6 @@ variable {G : Type*} [Group G] {M : Type*} [NormedAddCommGroup M] [IsUltrametric
   [DistribMulAction G M]
 
 variable [TopologicalSpace G]
-
-omit [IsUltrametricDist M] in
-/-- A topological group with a faithful action whose orbit maps in a totally disconnected space are
-continuous is totally disconnected. -/
-private theorem totallyDisconnectedSpace_of_continuous_smul [TotallyDisconnectedSpace M]
-    [FaithfulSMul G M] (hcont : ∀ x : M, Continuous fun g : G ↦ g • x) :
-    TotallyDisconnectedSpace G :=
-  ⟨fun _ _ ht _ ha _ hb ↦ FaithfulSMul.eq_of_smul_eq_smul fun x : M ↦
-    (ht.image _ (hcont x).continuousOn).subsingleton
-      (Set.mem_image_of_mem _ ha) (Set.mem_image_of_mem _ hb)⟩
 
 variable [IsTopologicalGroup G] [CompactSpace G]
 
@@ -124,7 +114,7 @@ theorem isProP_of_norm_smul_sub_lt [FaithfulSMul G M] {p : ℕ} [Fact p.Prime]
     (hp : ∀ q : ℕ, q.Prime → q ≠ p → ∀ x : M, ‖q • x‖ = ‖x‖)
     (hcont : ∀ x : M, Continuous fun g : G ↦ g • x)
     (hlt : ∀ (g : G) (x : M), x ≠ 0 → ‖g • x - x‖ < ‖x‖) : IsProP p G := by
-  have : TotallyDisconnectedSpace G := totallyDisconnectedSpace_of_continuous_smul hcont
+  have : TotallyDisconnectedSpace G := .of_continuous_smul hcont
   -- For a prime `q ≠ p`, a Sylow pro-`q` subgroup acts trivially, so it is trivial.
   refine isProP_iff_profiniteOrder_apply_eq_zero.mpr fun q hne ↦ ?_
   have : Fact (q : ℕ).Prime := ⟨q.prop⟩
@@ -150,7 +140,7 @@ theorem isProP_of_norm_map_div_self_sub_one_lt_one {p : ℕ} (hp : p.Prime) {C :
   have hsmul (g : G) (x : C) : g • x = ρ g x := rfl
   simp only [← hsmul] at hcont hP
   have : FaithfulSMul G C := ⟨fun {g h} hgh ↦ hρ (RingEquiv.ext hgh)⟩
-  have : TotallyDisconnectedSpace G := totallyDisconnectedSpace_of_continuous_smul hcont
+  have : TotallyDisconnectedSpace G := .of_continuous_smul hcont
   -- Open balls are closed, so the bound extends to the closure of `P`, which is compact.
   rw [← P.isProP_topologicalClosure_iff]
   have hP' (g : G) (hg : g ∈ P.topologicalClosure) (x : C) (hx : x ≠ 0) :
