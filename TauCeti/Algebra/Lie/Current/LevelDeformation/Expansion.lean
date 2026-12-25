@@ -68,18 +68,25 @@ local notation "s" => levelSection Φ hΦ hΦs a b
 
 /-! ### Division by the parameter -/
 
+private theorem mulLeft_levelParameter_injective :
+    Function.Injective (LinearMap.mulLeft K ℏ) := fun x y hxy ↦ by
+  rw [LinearMap.mulLeft_apply, LinearMap.mulLeft_apply] at hxy
+  exact isLeftRegular_levelParameter Φ hΦ hΦs a hxy
+
 /-- Division by `ℏ` with remainder in the image of the section, as a linear map. -/
 private def levelDivisionLinear : Aℏ →ₗ[K] Aℏ :=
   LinearMap.codRestrictOfInjective
     (.id - (s).toLinearMap ∘ₗ (π).toLinearMap) (LinearMap.mulLeft K ℏ)
-    (isLeftRegular_levelParameter Φ hΦ hΦs a) fun x ↦ by
+    (mulLeft_levelParameter_injective Φ hΦ hΦs a) fun x ↦ by
       obtain ⟨q, hq⟩ := levelSpecialization_eq_zero_iff.1
         (show π (x - s (π x)) = 0 by simp)
       exact ⟨q, hq.symm⟩
 
 private theorem levelParameter_mul_levelDivisionLinear (x : Aℏ) :
-    ℏ * levelDivisionLinear Φ hΦ hΦs a b x = x - s (π x) :=
-  LinearMap.codRestrictOfInjective_comp_apply _ (LinearMap.mulLeft K ℏ) _ _ x
+    ℏ * levelDivisionLinear Φ hΦ hΦs a b x = x - s (π x) := by
+  rw [← LinearMap.mulLeft_apply K, levelDivisionLinear,
+    LinearMap.codRestrictOfInjective_comp_apply, LinearMap.sub_apply, LinearMap.id_apply,
+    LinearMap.comp_apply, AlgHom.toLinearMap_apply, ContinuousLinearMap.coe_coe]
 
 /-- The estimate for division by `ℏ`, for the underlying linear map. -/
 private theorem limπ_levelDivisionLinear_eq_zero {n : ℕ} {x : Aℏ}

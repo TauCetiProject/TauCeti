@@ -246,14 +246,19 @@ theorem mk_linearCombination_orderedMonomial_mem_orderLeftIdeal_iff {n : ℕ}
     rw [← J.add_mem_iff_right (hs (v.filter (· ∈ s)) fun α hα ↦ by simp_all), ← map_add,
       Finsupp.filter_add_filter_not]
     exact h
+  have hli : LinearIndepOn K (fun α ↦ cyclicMk J (orderedMonomial Φ hΦ hΦs b α))
+      {α | ∀ x ∈ α.support, (ofLex x).1 < n} := by
+    simpa only [orderedMonomial_def] using
+      (orderCharacter Φ hΦ hΦs a n).linearIndepOn_cyclicMk_pbwMonomial
+        (isCompl_map_truncSubmodule_orderExtensionLieSubalgebra Φ hΦ hΦs n)
+        (truncModeBasis Φ hΦ hΦs b n) J hJ (coe_truncModeBasis Φ hΦ hΦs b n)
   have h0 : v.filter (· ∉ s) = 0 := by
-    refine linearIndepOn_iff.1 ((orderCharacter Φ hΦ hΦs a n).linearIndepOn_cyclicMk_pbwMonomial
-      (isCompl_map_truncSubmodule_orderExtensionLieSubalgebra Φ hΦ hΦs n)
-      (truncModeBasis Φ hΦ hΦs b n) J hJ (coe_truncModeBasis Φ hΦ hΦs b n)) _ ?_ ?_
+    refine linearIndepOn_iff.1 hli _ ?_ ?_
     · rw [Finsupp.mem_supported, Finsupp.support_filter]
       exact fun α hα x hx ↦ not_le.1 fun hn ↦ (Finset.mem_filter.1 hα).2 ⟨x, hx, hn⟩
-    · rw [← (cyclicMk_eq_zero_iff J).2 h']
-      exact (Finsupp.apply_linearCombination K ((cyclicMk J).restrictScalars K) _ _).symm
+    · have h0 := (cyclicMk_eq_zero_iff J).2 h'
+      rw [← LinearMap.restrictScalars_apply K, Finsupp.apply_linearCombination] at h0
+      simpa only [Function.comp_def, LinearMap.restrictScalars_apply] using h0
   intro α hα
   by_contra hαs
   exact Finsupp.mem_support_iff.1 hα
@@ -267,13 +272,17 @@ theorem exists_mem_orderedMonomialSpan_sub_mk_mem_orderLeftIdeal (n : ℕ) (u : 
   let J := (orderLeftIdeal Φ hΦ hΦs a n).comap (mkK : UE →+* UK).toSemilinearMap
   have hu : cyclicMk J u ∈ (orderedMonomialSpan Φ hΦ hΦs b).map
       ((cyclicMk J).restrictScalars K) := by
-    rw [orderedMonomialSpan, Submodule.map_span, ← Set.range_comp]
-    refine Submodule.span_mono (Set.image_subset_range _ _)
-      (((orderCharacter Φ hΦ hΦs a n).span_cyclicMk_pbwMonomial_eq_top
-        (isCompl_map_truncSubmodule_orderExtensionLieSubalgebra Φ hΦ hΦs n)
-        (truncModeBasis Φ hΦ hΦs b n) J
-        (comap_mk_orderLeftIdeal_eq_span_range_ι_sub_algebraMap Φ hΦ hΦs a n)
-        (coe_truncModeBasis Φ hΦ hΦs b n)).ge Submodule.mem_top)
+    have hspan : Submodule.span K ((fun α ↦ cyclicMk J (orderedMonomial Φ hΦ hΦs b α)) ''
+        {α | ∀ x ∈ α.support, (ofLex x).1 < n}) = ⊤ := by
+      simpa only [orderedMonomial_def] using
+        (orderCharacter Φ hΦ hΦs a n).span_cyclicMk_pbwMonomial_eq_top
+          (isCompl_map_truncSubmodule_orderExtensionLieSubalgebra Φ hΦ hΦs n)
+          (truncModeBasis Φ hΦ hΦs b n) J
+          (comap_mk_orderLeftIdeal_eq_span_range_ι_sub_algebraMap Φ hΦ hΦs a n)
+          (coe_truncModeBasis Φ hΦ hΦs b n)
+    rw [orderedMonomialSpan_def, Submodule.map_span, ← Set.range_comp]
+    simp only [Function.comp_def, LinearMap.restrictScalars_apply]
+    exact Submodule.span_mono (Set.image_subset_range _ _) (hspan.ge Submodule.mem_top)
   obtain ⟨w, hw, h⟩ := hu
   refine ⟨w, hw, ?_⟩
   rw [← map_sub]

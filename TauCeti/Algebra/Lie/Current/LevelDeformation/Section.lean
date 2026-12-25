@@ -148,6 +148,9 @@ theorem levelSection_toCompletedEnveloping {w : UE} (hw : w ∈ W) :
       toLevelDeformation Φ hΦ hΦs a w := by
   let := spanUniformSpace Φ hΦ hΦs a b
   have : IsUniformAddGroup W := .comap (spanToCompleted Φ hΦ hΦs a b)
+  rw [← spanToCompleted_apply Φ hΦ hΦs a b ⟨w, hw⟩]
+  unfold levelSection
+  -- What remains is `extend_eq` up to the coercions of the two bundled continuous linear maps.
   exact ContinuousLinearMap.extend_eq _ (e := ⟨spanToCompleted Φ hΦ hΦs a b, _⟩)
     (denseRange_spanToCompleted Φ hΦ hΦs a b) ⟨rfl⟩ ⟨w, hw⟩
 
