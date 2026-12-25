@@ -124,8 +124,7 @@ theorem colimit_rep_eq_zero [IsFiltered J] [HasColimit F]
 
 /-- In a filtered colimit of modules, if the image in the colimit of an element `x` of a stage lies
 in `K • ⊤` for an ideal `K`, then this holds for the image of `x` at some later stage. -/
-theorem exists_map_mem_smul_top_of_isColimit {R : Type*} [CommRing R] {K : Ideal R}
-    {F : J ⥤ _root_.ModuleCat.{v} R} {c : Cocone F} [IsFiltered J]
+theorem exists_map_mem_smul_top_of_isColimit {K : Ideal R} {c : Cocone F} [IsFiltered J]
     [PreservesColimit F (forget (_root_.ModuleCat.{v} R))] (hc : IsColimit c) {j : J}
     (x : F.obj j) (hx : c.ι.app j x ∈ (K • ⊤ : Submodule R c.pt)) :
     ∃ (k : J) (a : j ⟶ k), F.map a x ∈ (K • ⊤ : Submodule R (F.obj k)) := by

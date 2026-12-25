@@ -10,11 +10,12 @@ public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Presentable.IsCardinalFiltered
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.SetTheory.Cardinal.AlephOne
-import Mathlib.CategoryTheory.Filtered.Final
 import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Algebra.Category.Ring.FilteredColimits
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.CategoryTheory.Limits.Types.CardinalFiltered
+import TauCeti.Algebra.Category.AlgCat.FilteredColimits
+import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.FilteredColimits
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -126,9 +127,7 @@ theorem isAdicComplete_map_of_isColimit_of_isCardinalFiltered (hc : IsColimit c)
   have := isFiltered_of_isCardinalFiltered (Under j) (ℵ₁ : Cardinal.{w})
   -- The rings under `B j` form a diagram of `B j`-modules with colimit `c.pt`.
   have hd : IsColimit ((B.obj j).underToModuleCat.mapCocone (c.underPost j)) :=
-    isColimitOfReflects (forget (ModuleCat.{w} (B.obj j)))
-      (isColimitOfPreserves (forget CommRingCat)
-        ((Functor.Final.isColimitWhiskerEquiv (Under.forget j) c).symm hc))
+    isColimitOfPreserves (B.obj j).underToModuleCat (hc.underPost j)
   have (k : Under j) :
       IsAdicComplete (I j) ((Under.post B ⋙ (B.obj j).underToModuleCat).obj k) := by
     let : Algebra (B.obj j) (B.obj k.right) := (B.map k.hom).hom.toAlgebra
