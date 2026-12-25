@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.Jacobian
-public import TauCeti.Probability.Kernel.MetropolisHastings
+public import TauCeti.Probability.Kernel.Metropolis.Hastings
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.MeasureTheory.Function.Jacobian.Involutive
 

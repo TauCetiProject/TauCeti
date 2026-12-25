@@ -12,7 +12,9 @@ public import Mathlib.Probability.Kernel.Invariance
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Convolution
 import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Analysis.Convex.Cocoercive
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Kernel.Basic
+import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.Kernel.Randomization
 
@@ -32,8 +34,9 @@ Langevin diffusion `dX = -∇U(X) dt + √2 dB`, and it is used to sample approx
 measure with density `exp (-U)`; nothing here assumes that `g` is a gradient unless a statement
 says so.
 
-From `x`, the kernel is the law of `x - h • g x + √(2 h) • ξ` (`TauCeti.ulaKernel_apply`); the
-law after one step from `μ` is the convolution of the image of `μ` under the gradient step
+From `x`, the kernel is the law of `x - h • g x + √(2 h) • ξ` (`TauCeti.ulaKernel_apply`); for
+`0 < h` it has a Gaussian density (`TauCeti.ulaKernel_apply_eq_withDensity`). The law
+after one step from `μ` is the convolution of the image of `μ` under the gradient step
 `x ↦ x - h • g x` with the law of `√(2 h) • ξ` (`TauCeti.ulaKernel_comp`). Since convolution with
 a common probability law does not increase a Wasserstein distance, one step of the kernel
 multiplies it by at most any Lipschitz constant of the gradient step
@@ -71,11 +74,13 @@ deterministic; for `h = 0` it is the identity kernel whatever `g` is
 ## Main definitions
 
 * `TauCeti.ulaKernel g h`: the kernel of one step of the unadjusted Langevin algorithm.
+* `TauCeti.ulaDensity g h`: for `0 < h`, its transition density up to a constant factor.
 
 ## Main results
 
 * `TauCeti.ulaKernel_apply`, `TauCeti.isMarkovKernel_ulaKernel`: the law from a point, and the
   Markov property, for a measurable drift.
+* `TauCeti.ulaKernel_apply_eq_withDensity`: the density of the law from a point, for `0 < h`.
 * `TauCeti.ulaKernel_comp`: the law after one step is a convolution.
 * `TauCeti.wassersteinEDist_ulaKernel_le_mul`: one step is Lipschitz for every Wasserstein
   distance, with the Lipschitz constant of the gradient step.
@@ -117,7 +122,9 @@ def ulaKernel (g : E → E) (h : ℝ) : Kernel E E :=
   (Kernel.id ×ₖ Kernel.const E (stdGaussian E)).map
     fun z ↦ z.1 - h • g z.1 + √(2 * h) • z.2
 
-instance isSFiniteKernel_ulaKernel (g : E → E) (h : ℝ) : IsSFiniteKernel (ulaKernel g h) := by
+/-- The unadjusted Langevin kernel is a Markov kernel or the zero kernel, for every drift. -/
+instance isZeroOrMarkovKernel_ulaKernel (g : E → E) (h : ℝ) :
+    IsZeroOrMarkovKernel (ulaKernel g h) := by
   unfold ulaKernel
   infer_instance
 
@@ -126,6 +133,45 @@ standard Gaussian `ξ`. -/
 theorem ulaKernel_apply (hg : Measurable g) (h : ℝ) (x : E) :
     ulaKernel g h x = (stdGaussian E).map fun ξ ↦ x - h • g x + √(2 * h) • ξ :=
   Kernel.map_id_prod_const_apply (stdGaussian E) _ (by fun_prop) x
+
+/-- The Gaussian weight `exp (-‖y - x + h • g x‖² / (4 h))` of a move from `x` to `y` in one step
+of the unadjusted Langevin algorithm. For `0 < h` it is the transition density up to a constant
+factor (`TauCeti.ulaKernel_apply_eq_withDensity`). -/
+def ulaDensity (g : E → E) (h : ℝ) (x y : E) : ℝ≥0∞ :=
+  ENNReal.ofReal (Real.exp (-‖y - x + h • g x‖ ^ 2 / (4 * h)))
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+theorem ulaDensity_def (g : E → E) (h : ℝ) (x y : E) :
+    ulaDensity g h x y = ENNReal.ofReal (Real.exp (-‖y - x + h • g x‖ ^ 2 / (4 * h))) := (rfl)
+
+/-- For a measurable drift the transition density is jointly measurable. -/
+@[fun_prop]
+theorem measurable_ulaDensity (hg : Measurable g) (h : ℝ) :
+    Measurable (Function.uncurry (ulaDensity g h)) := by
+  simp only [Function.uncurry_def, ulaDensity_def]
+  fun_prop
+
+/-- **The transition density of the unadjusted Langevin kernel.** For a measurable drift and a
+positive step size, the law of one step from `x` has density
+`y ↦ exp (-‖y - x + h • g x‖² / (4 h))` against `(4 π h) ^ (-d / 2)` times Lebesgue measure, where
+`d` is the dimension of the space. -/
+theorem ulaKernel_apply_eq_withDensity (hg : Measurable g) (hh : 0 < h) (x : E) :
+    ulaKernel g h x =
+      (ENNReal.ofReal ((4 * Real.pi * h) ^ (-(Module.finrank ℝ E : ℝ) / 2)) •
+          (volume : Measure E)).withDensity (ulaDensity g h x) := by
+  have hmap : (fun ξ : E ↦ x - h • g x + √(2 * h) • ξ) =
+      (· + (x - h • g x)) ∘ (√(2 * h) • ·) := by
+    ext ξ
+    exact add_comm _ _
+  rw [ulaKernel_apply hg, hmap, ← Measure.map_map (by fun_prop) (by fun_prop),
+    Probability.map_smul_stdGaussian_eq_withDensity_norm E (by positivity),
+    Measure.map_add_right_withDensity, withDensity_smul_measure,
+    ← withDensity_smul _ (measurable_ulaDensity hg h).of_uncurry_left]
+  congr 1
+  ext y
+  rw [Pi.smul_apply, smul_eq_mul, ulaDensity_def, ← ENNReal.ofReal_mul (by positivity),
+    Real.sq_sqrt (by positivity), sub_add]
+  ring_nf
 
 /-- For a measurable drift, the unadjusted Langevin kernel is a Markov kernel. -/
 theorem isMarkovKernel_ulaKernel (hg : Measurable g) (h : ℝ) : IsMarkovKernel (ulaKernel g h) :=
@@ -139,6 +185,19 @@ theorem ulaKernel_zero_right (g : E → E) : ulaKernel g 0 = Kernel.id := by
     funext z
     simp
   rw [ulaKernel, hfst, ← Kernel.fst_eq, Kernel.fst_prod]
+
+/-- For a drift that is not measurable and a nonzero step size, the unadjusted Langevin kernel is
+the zero kernel. -/
+theorem ulaKernel_of_not_measurable (hg : ¬ Measurable g) (hh : h ≠ 0) : ulaKernel g h = 0 := by
+  rw [ulaKernel]
+  refine Kernel.map_of_not_measurable _ fun hmap ↦ hg ?_
+  have h₁ : Measurable fun x ↦ x - h • g x := by
+    simpa [Function.comp_def] using hmap.comp (measurable_id.prodMk (measurable_const (a := 0)))
+  have h₂ : g = fun x ↦ h⁻¹ • (x - (x - h • g x)) := by
+    ext x
+    rw [sub_sub_cancel, inv_smul_smul₀ hh]
+  rw [h₂]
+  exact (measurable_id.sub h₁).const_smul _
 
 /-- **The law after one step is a convolution.** For a measurable drift, the law after one step of
 the unadjusted Langevin algorithm from `μ` is the image of `μ` under the gradient step
