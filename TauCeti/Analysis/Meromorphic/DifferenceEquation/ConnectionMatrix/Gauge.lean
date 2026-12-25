@@ -100,15 +100,15 @@ variable (d : BirkhoffEndpointData q A) (B : GL n (RatFunc ℂ))
 /-- On `ℂˣ`, the transported gauge at `0` is `B F₀`. -/
 @[simp] theorem F₀Units_gauge :
     (d.gauge B hB).F₀Units = GeneralLinearGroup.map restrictRatFunc.toRingHom B * d.F₀Units := by
-  rw [F₀Units_def, gauge_F₀, map_mul, map_restrictPlaneToUnits_map_restrictRatFuncPlane,
-    F₀Units_def]
+  rw [F₀Units_def, gauge_F₀, map_mul, F₀Units_def]
+  simp only [AlgHom.toRingHom_eq_coe, map_restrictPlaneToUnits_map_restrictRatFuncPlane]
 
 /-- On `ℂˣ`, the transported gauge at `∞` is `B FInfty`. -/
 @[simp] theorem FInftyUnits_gauge :
     (d.gauge B hB).FInftyUnits =
       GeneralLinearGroup.map restrictRatFunc.toRingHom B * d.FInftyUnits := by
-  rw [FInftyUnits_def, gauge_FInfty, map_mul,
-    map_restrictComplZeroToUnits_map_restrictRatFuncComplZero, FInftyUnits_def]
+  rw [FInftyUnits_def, gauge_FInfty, map_mul, FInftyUnits_def]
+  simp only [AlgHom.toRingHom_eq_coe, map_restrictComplZeroToUnits_map_restrictRatFuncComplZero]
 
 /-- A rational gauge does not change the gluing matrix. -/
 @[simp] theorem gluingMatrix_gauge : (d.gauge B hB).gluingMatrix = d.gluingMatrix := by
@@ -177,7 +177,8 @@ theorem connectionMatrix_eq_iff_exists_gauge (d' : BirkhoffEndpointData q A')
     -- On `ℂˣ` the matrix `B` is `Y'₀ (Y₀ D₀)⁻¹`, a ratio of solutions of `A'` and of `A`.
     have hG : GeneralLinearGroup.map restrictRatFunc.toRingHom B =
         GeneralLinearGroup.map restrictPlaneToUnits.toRingHom G₀ := by
-      rw [← hB₀, map_restrictPlaneToUnits_map_restrictRatFuncPlane]
+      rw [← hB₀]
+      simp only [AlgHom.toRingHom_eq_coe, map_restrictPlaneToUnits_map_restrictRatFuncPlane]
     have hD : GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜)
         (GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) D₀) =
         GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) D₀ :=
@@ -193,7 +194,7 @@ theorem connectionMatrix_eq_iff_exists_gauge (d' : BirkhoffEndpointData q A')
     rw [map_mul, map_mul, hσ]
     simpa only [← mul_assoc, mul_left_inj] using hY'
   · rintro ⟨B, -, rfl, rfl⟩
-    rw [map_restrictPlaneToUnits_map_restrictRatFuncPlane,
+    simp only [AlgHom.toRingHom_eq_coe, map_restrictPlaneToUnits_map_restrictRatFuncPlane,
       map_restrictComplZeroToUnits_map_restrictRatFuncComplZero]
 
 /-- With the same local constant matrices, two endpoint data have the same Birkhoff connection

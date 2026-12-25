@@ -26,7 +26,8 @@ automorphisms `z ↦ q z` (`rescalePlane` and `rescaleComplZero`), the rational 
 (via `toChartGerm`), and restrictions to the punctured plane `ℂˣ`.
 
 Two meromorphic functions on `ℂ` and `ℙ¹ \ {0}` that agree on `ℂˣ` glue to a unique rational
-function (`existsUnique_ratFunc_of_restrict_eq`), and likewise for invertible matrices
+function (`existsUnique_ratFunc_of_restrict_eq`), and likewise for matrices
+(`existsUnique_matrix_ratFunc_of_restrict_eq`) and invertible matrices
 (`existsUnique_GL_ratFunc_of_restrict_eq`).
 -/
 
@@ -347,6 +348,20 @@ theorem existsUnique_ratFunc_of_restrict_eq
   · simpa [G, g] using gluePlaneComplZero_compl h x
   · exact restrictRatFuncPlane.toRingHom.injective (hr₀.trans (ext fun z ↦ by simp [G, g]).symm)
 
+/-- Matrices of meromorphic functions on `ℂ` and on `ℙ¹ \ {0}` whose restrictions to `ℂˣ`
+coincide entrywise glue to a unique matrix of rational functions. -/
+theorem existsUnique_matrix_ratFunc_of_restrict_eq {κ ι : Type*}
+    {G₀ : Matrix κ ι (MeromorphicFunction ℂ)}
+    {GInfty : Matrix κ ι (MeromorphicFunction (complZero ℂ))}
+    (h : G₀.map restrictPlaneToUnits = GInfty.map restrictComplZeroToUnits) :
+    ∃! H : Matrix κ ι (RatFunc ℂ),
+      H.map restrictRatFuncPlane = G₀ ∧ H.map restrictRatFuncComplZero = GInfty := by
+  choose H hH huniq using fun i j ↦
+    existsUnique_ratFunc_of_restrict_eq (congrArg (fun M ↦ M i j) h)
+  exact ⟨Matrix.of H, ⟨Matrix.ext fun i j ↦ (hH i j).1, Matrix.ext fun i j ↦ (hH i j).2⟩,
+    fun H' hH' ↦ Matrix.ext fun i j ↦ huniq i j (H' i j)
+      ⟨congrFun (congrFun hH'.1 i) j, congrFun (congrFun hH'.2 i) j⟩⟩
+
 section InvertibleMatrix
 
 open Matrix (GeneralLinearGroup)
@@ -354,19 +369,21 @@ open Matrix (GeneralLinearGroup)
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- Restricting a rational matrix to `ℂ` and then to `ℂˣ` restricts it to `ℂˣ`. -/
+@[simp]
 theorem map_restrictPlaneToUnits_map_restrictRatFuncPlane (B : GL n (RatFunc ℂ)) :
-    GeneralLinearGroup.map restrictPlaneToUnits.toRingHom
-        (GeneralLinearGroup.map restrictRatFuncPlane.toRingHom B) =
-      GeneralLinearGroup.map restrictRatFunc.toRingHom B := by
+    GeneralLinearGroup.map (restrictPlaneToUnits : MeromorphicFunction ℂ →+* _)
+        (GeneralLinearGroup.map (restrictRatFuncPlane : RatFunc ℂ →+* _) B) =
+      GeneralLinearGroup.map (restrictRatFunc : RatFunc ℂ →+* MeromorphicFunction ℂˣ) B := by
   ext i j
   simp
 
 /-- Restricting a rational matrix to `ℙ¹ \ {0}` and then to `ℂˣ` restricts it to `ℂˣ`. -/
+@[simp]
 theorem map_restrictComplZeroToUnits_map_restrictRatFuncComplZero
     (B : GL n (RatFunc ℂ)) :
-    GeneralLinearGroup.map restrictComplZeroToUnits.toRingHom
-        (GeneralLinearGroup.map restrictRatFuncComplZero.toRingHom B) =
-      GeneralLinearGroup.map restrictRatFunc.toRingHom B := by
+    GeneralLinearGroup.map (restrictComplZeroToUnits : MeromorphicFunction (complZero ℂ) →+* _)
+        (GeneralLinearGroup.map (restrictRatFuncComplZero : RatFunc ℂ →+* _) B) =
+      GeneralLinearGroup.map (restrictRatFunc : RatFunc ℂ →+* MeromorphicFunction ℂˣ) B := by
   ext i j
   simp
 
@@ -378,15 +395,16 @@ theorem existsUnique_GL_ratFunc_of_restrict_eq {G₀ : GL n (MeromorphicFunction
       GeneralLinearGroup.map restrictComplZeroToUnits.toRingHom GInfty) :
     ∃! B : GL n (RatFunc ℂ), GeneralLinearGroup.map restrictRatFuncPlane.toRingHom B = G₀ ∧
       GeneralLinearGroup.map restrictRatFuncComplZero.toRingHom B = GInfty := by
+  obtain ⟨H, ⟨hH, -⟩, -⟩ := existsUnique_matrix_ratFunc_of_restrict_eq
+    (G₀ := (G₀ : Matrix n n _)) (GInfty := (GInfty : Matrix n n _))
+    (Matrix.ext fun i j ↦ by simpa using congrArg (fun g ↦ g i j) h)
   obtain ⟨B, hB⟩ : G₀ ∈ (GeneralLinearGroup.map (n := n) restrictRatFuncPlane.toRingHom).range :=
-    GeneralLinearGroup.mem_range_map_iff.2 fun i j ↦ by
-      obtain ⟨r, hr, -⟩ := existsUnique_ratFunc_of_restrict_eq
-        (f₀ := G₀ i j) (fInfty := GInfty i j) (by simpa using congrArg (fun g ↦ g i j) h)
-      exact ⟨r, hr.1⟩
+    GeneralLinearGroup.mem_range_map_iff.2 fun i j ↦ ⟨H i j, congrFun (congrFun hH i) j⟩
   refine ⟨B, ⟨hB, GeneralLinearGroup.map_injective restrictComplZeroToUnits.toRingHom.injective ?_⟩,
     fun B' hB' ↦ GeneralLinearGroup.map_injective restrictRatFuncPlane.toRingHom.injective
       (hB'.1.trans hB.symm)⟩
-  rw [← h, ← hB, map_restrictPlaneToUnits_map_restrictRatFuncPlane,
+  rw [← h, ← hB]
+  simp only [AlgHom.toRingHom_eq_coe, map_restrictPlaneToUnits_map_restrictRatFuncPlane,
     map_restrictComplZeroToUnits_map_restrictRatFuncComplZero]
 
 end InvertibleMatrix
