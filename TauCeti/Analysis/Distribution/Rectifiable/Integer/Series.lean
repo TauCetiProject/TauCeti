@@ -230,13 +230,20 @@ theorem IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top {T : Cur} {ι : 
 set `K`, with summable masses, converges on every test form to an integer-rectifiable current
 supported in `K`, of mass at most the sum of the masses. -/
 theorem exists_isIntegerRectifiable_hasSum_of_tsum_mass_ne_top {K : Set E} (hK : IsClosed K)
-    (Tn : ℕ → Cur) (hTn : ∀ i, IsIntegerRectifiable (Tn i)) (hTnK : ∀ i, dsupport (Tn i) ⊆ K)
-    (h : ∑' i, mass (Tn i) ≠ ⊤) :
+    {ι : Type*} (Tn : ι → Cur) (hTn : ∀ i, IsIntegerRectifiable (Tn i))
+    (hTnK : ∀ i, dsupport (Tn i) ⊆ K) (h : ∑' i, mass (Tn i) ≠ ⊤) :
     ∃ T : Cur, IsIntegerRectifiable T ∧ mass T ≤ ∑' i, mass (Tn i) ∧ dsupport T ⊆ K ∧
       ∀ φ, HasSum (fun i ↦ Tn i φ) (T φ) := by
   obtain ⟨T, hm, hs⟩ := exists_hasSum_of_tsum_mass_ne_top Tn h
-  refine ⟨T, IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top hTn hs fun _ _ _ ↦
-    ne_top_of_le_ne_top h (tsum_le_tsum fun _ ↦ localMass_le_mass), hm, ?_, hs⟩
+  -- Only the countably many summands of nonzero mass contribute to the sum.
+  set s := Function.support fun i ↦ mass (Tn i)
+  have : Countable s := (Summable.countable_support_ennreal h).to_subtype
+  have hss (φ) : (Function.support fun i ↦ Tn i φ) ⊆ s := fun i hi hm0 ↦
+    hi (by simp [(mass_eq_zero_iff (Tn i)).1 hm0])
+  refine ⟨T, IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top (fun i : s ↦ hTn i)
+    (fun φ ↦ (hasSum_subtype_iff_of_support_subset (hss φ)).2 (hs φ)) fun _ _ _ ↦
+    ne_top_of_le_ne_top h ((tsum_le_tsum fun _ ↦ localMass_le_mass).trans
+      (tsum_comp_le_tsum_of_injective Subtype.coe_injective fun i ↦ mass (Tn i))), hm, ?_, hs⟩
   -- Each summand vanishes on the tests supported off `K`, hence so does the sum.
   refine IsVanishingOn.dsupport_subset (fun φ hφ ↦ ?_) hK
   have h0 : (fun i ↦ Tn i φ) = 0 := funext fun i ↦

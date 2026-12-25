@@ -710,25 +710,29 @@ theorem exists_tendsto_of_mass_le [CompleteSpace V] (S : ℕ → 𝓓^{n}(Ω, F)
 /-- **Series of summable mass.** If continuous linear maps `Sᵢ` on test functions have summable
 masses, then `∑ᵢ Sᵢ φ` converges for every test `φ`, and the sum is a continuous linear map of mass
 at most `∑ᵢ M(Sᵢ)`. -/
-theorem exists_hasSum_of_tsum_mass_ne_top [CompleteSpace V] (S : ℕ → 𝓓^{n}(Ω, F) →L[ℝ] V)
-    (h : ∑' i, mass (S i) ≠ ⊤) :
+theorem exists_hasSum_of_tsum_mass_ne_top [CompleteSpace V] {ι : Type*}
+    (S : ι → 𝓓^{n}(Ω, F) →L[ℝ] V) (h : ∑' i, mass (S i) ≠ ⊤) :
     ∃ S' : 𝓓^{n}(Ω, F) →L[ℝ] V, mass S' ≤ ∑' i, mass (S i) ∧
       ∀ φ, HasSum (fun i => S i φ) (S' φ) := by
   -- Each series `∑ᵢ Sᵢ φ` converges absolutely, by the mass bound.
-  have hs (φ : 𝓓^{n}(Ω, F)) : Summable fun i => S i φ :=
-    Summable.of_norm_bounded ((ENNReal.summable_toReal h).mul_right _) fun i => by
+  have hs (φ : 𝓓^{n}(Ω, F)) : HasSum (fun i => S i φ) (∑' i, S i φ) :=
+    (Summable.of_norm_bounded ((ENNReal.summable_toReal h).mul_right _) fun i => by
       simpa using norm_apply_le_mul_toReal_mul_of_mass_le (S i) (c := 1)
-        (ne_top_of_tsum_ne_top h i) (by simp) φ
-  -- The partial sums have masses bounded by the sum of the masses.
-  have hmass (j : ℕ) : mass (⇑(∑ i ∈ Finset.range j, S i)) ≤ ∑' i, mass (S i) := by
-    rw [FunLike.coe_sum]
-    exact (mass_sum_le _ _).trans (sum_le_tsum _)
-  obtain ⟨S', hS', hlim⟩ := exists_tendsto_of_mass_le (fun j => ∑ i ∈ Finset.range j, S i) h hmass
-    fun φ => by simpa using (hs φ).hasSum.tendsto_sum_nat.cauchySeq
-  refine ⟨S', hS', fun φ => ?_⟩
-  have hφ : S' φ = ∑' i, S i φ :=
-    tendsto_nhds_unique (by simpa using hlim φ) (hs φ).hasSum.tendsto_sum_nat
-  exact hφ ▸ (hs φ).hasSum
+        (ne_top_of_tsum_ne_top h i) (by simp) φ).hasSum
+  -- The finite partial sums converge pointwise and have masses at most `∑ᵢ M(Sᵢ)`.
+  have hlim (φ : 𝓓^{n}(Ω, F)) :
+      Tendsto (fun s : Finset ι => (∑ i ∈ s, S i) φ) atTop (𝓝 (∑' i, S i φ)) := by
+    simp only [sum_apply]
+    exact hs φ
+  let L : 𝓓^{n}(Ω, F) →ₗ[ℝ] V := linearMapOfTendsto (fun φ => ∑' i, S i φ)
+    (fun s : Finset ι => (∑ i ∈ s, S i).toLinearMap) (tendsto_pi_nhds.2 hlim)
+  have hL : mass L ≤ ∑' i, mass (S i) :=
+    (mass_le_liminf (f := L) hlim).trans <| liminf_le_of_frequently_le' <|
+      Frequently.of_forall fun s => by
+        rw [FunLike.coe_sum]
+        exact (mass_sum_le _ _).trans (sum_le_tsum _)
+  exact ⟨⟨L, (hasLocallyFiniteMass_of_mass_ne_top L (ne_top_of_le_ne_top h hL)).continuous⟩,
+    hL, hs⟩
 
 end LocallyFinite
 

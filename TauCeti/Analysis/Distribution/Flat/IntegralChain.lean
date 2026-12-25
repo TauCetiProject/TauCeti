@@ -19,8 +19,8 @@ an **integral flat chain supported in `K`** (`Distribution.integralFlatChainsIn`
 can be chosen of finite mass with supports in `K`, and an **integral flat chain**
 (`Distribution.integralFlatChains`) when this holds for some compact `K ⊆ Ω`. These are additive
 subgroups of the real currents, closed under the boundary since `∂(A + ∂B) = 0 + ∂A`, and they
-contain the locally integral currents, the compactly supported integral currents and the integral
-currents supported in `K` respectively.
+contain the locally integral currents, the integral currents supported in `K` and the compactly
+supported integral currents respectively.
 
 The **integral flat mass with supports in `K`** (`ContinuousLinearMap.integralFlatMass`) is
 
@@ -31,12 +31,12 @@ integral flat mass** (`ContinuousLinearMap.localIntegralFlatMass`) is
 
 `F_W^loc(T) = inf {‖A‖(W) + ‖B‖(W) : T = A + ∂B, A and B integer-rectifiable}`,
 
-with `‖A‖` the mass measure. Both vanish at zero, are symmetric and subadditive, and do not
-increase under the boundary; `F_K` decreases as `K` grows, `F_W^loc` increases with `W`, and
-`F_W^loc ≤ F_K`. A test form `ω` supported in `W` satisfies
-`|T(ω)| ≤ F_W^loc(T) max(sup ‖ω‖, sup ‖dω‖)`, so convergence for the local flat masses on all
-compact subsets of `Ω` implies weak convergence, and `F_K(T) = 0` only for `T = 0`. On an integral
-current, `F_K` is the infimum over decompositions into integral currents
+with `‖A‖` the mass measure; for a compact `W ⊆ Ω` it is finite exactly on the locally integral flat
+chains. Both vanish at zero, are symmetric and subadditive, and do not increase under the boundary;
+`F_K` decreases as `K` grows, `F_W^loc` increases with `W`, and `F_W^loc ≤ F_K`. A test form `ω`
+supported in `W` satisfies `|T(ω)| ≤ F_W^loc(T) max(sup ‖ω‖, sup ‖dω‖)`, so convergence for the
+local flat masses on all compact subsets of `Ω` implies weak convergence, and `F_K(T) = 0` only for
+`T = 0`. On an integral current, `F_K` is the infimum over decompositions into integral currents
 (`Distribution.IsIntegralCurrent.integralFlatMass_eq_iInf`).
 
 For a closed set `K`, the integral flat chains supported in `K` are **complete** for `F_K`
@@ -57,6 +57,8 @@ The masses are extended-valued. The mass and the pointwise form norm are those o
   integral flat mass with supports in `K` and the local integral flat mass on `W`.
 * `ContinuousLinearMap.integralFlatMass_ne_top_iff`: `F_K` is finite exactly on the integral flat
   chains supported in `K`.
+* `ContinuousLinearMap.localIntegralFlatMass_ne_top_iff`: for a compact `W ⊆ Ω`, `F_W^loc` is
+  finite exactly on the locally integral flat chains.
 * `Distribution.IsIntegralCurrent.integralFlatMass_eq_iInf`: on an integral current, `F_K` uses
   decompositions into integral currents.
 * `ContinuousLinearMap.enorm_apply_le_localIntegralFlatMass_mul`,
@@ -233,14 +235,14 @@ theorem comp_extDerivCLM_mem_locallyIntegralFlatChains {T : Cur₁}
     T ∘L extDerivCLM ∈ locallyIntegralFlatChains Ω k := by
   obtain ⟨A, B, hA, -, rfl⟩ := hT
   exact ⟨0, A, isIntegerRectifiable_zero, hA, by
-    rw [add_comp, comp_assoc, extDerivCLM_comp_extDerivCLM, comp_zero, add_zero, zero_add]⟩
+    rw [add_comp_extDerivCLM_comp_extDerivCLM, zero_add]⟩
 
 /-- The boundary of an integral flat chain supported in `K` is one: `∂(A + ∂B) = 0 + ∂A`. -/
 theorem comp_extDerivCLM_mem_integralFlatChainsIn {T : Cur₁} {K : Set V}
     (hT : T ∈ integralFlatChainsIn Ω (k + 1) K) :
     T ∘L extDerivCLM ∈ integralFlatChainsIn Ω k K := by
   obtain ⟨A, B, hA, -, hAm, -, hAK, -, rfl⟩ := hT
-  rw [add_comp, comp_assoc, extDerivCLM_comp_extDerivCLM, comp_zero, add_zero]
+  rw [add_comp_extDerivCLM_comp_extDerivCLM]
   exact hA.comp_extDerivCLM_mem_integralFlatChainsIn hAm hAK
 
 /-- The boundary of an integral flat chain is one. -/
@@ -248,31 +250,6 @@ theorem comp_extDerivCLM_mem_integralFlatChains {T : Cur₁}
     (hT : T ∈ integralFlatChains Ω (k + 1)) : T ∘L extDerivCLM ∈ integralFlatChains Ω k := by
   obtain ⟨K, hK, hKΩ, hT⟩ := hT
   exact ⟨K, hK, hKΩ, comp_extDerivCLM_mem_integralFlatChainsIn hT⟩
-
-/-- In a decomposition `T = A + ∂B` of an integral current into integer-rectifiable currents of
-finite mass, `A` and `B` are integral currents: `∂A = ∂T` and `∂B = T - A`. -/
-theorem IsIntegralCurrent.isIntegralCurrent_and_isIntegralCurrent_of_eq_add_comp_extDerivCLM
-    {T : Cur} (hT : IsIntegralCurrent T) {A : Cur} {B : Cur₁} (hA : IsIntegerRectifiable A)
-    (hB : IsIntegerRectifiable B) (hAm : mass A ≠ ⊤) (hBm : mass B ≠ ⊤)
-    (h : T = A + B ∘L extDerivCLM) : IsIntegralCurrent A ∧ IsIntegralCurrent B := by
-  have hTi := hT.isLocallyIntegral.isIntegerRectifiable
-  have hBd : B ∘L extDerivCLM = T - A := by rw [h]; abel
-  refine ⟨?_, isIntegralCurrent_iff.2 ⟨isLocallyIntegral_succ_iff.2 ⟨hB, ?_⟩,
-    isNormal_succ_iff.2 ⟨hBm, ?_⟩⟩⟩
-  · cases k with
-    | zero => exact isIntegralCurrent_iff.2 ⟨isLocallyIntegral_finZero_iff.2 hA,
-        isNormal_finZero_iff.2 hAm⟩
-    | succ k =>
-      have hAd : A ∘L extDerivCLM = T ∘L extDerivCLM := by
-        rw [h, add_comp, comp_assoc, extDerivCLM_comp_extDerivCLM, comp_zero, add_zero]
-      exact isIntegralCurrent_iff.2
-        ⟨isLocallyIntegral_succ_iff.2
-            ⟨hA, hAd ▸ (isLocallyIntegral_succ_iff.1 hT.isLocallyIntegral).2⟩,
-          isNormal_succ_iff.2 ⟨hAm, hAd ▸ (isNormal_succ_iff.1 hT.isNormal).2⟩⟩
-  · rw [hBd, sub_eq_add_neg]
-    exact hTi.add hA.neg
-  · rw [hBd, FunLike.coe_sub]
-    exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hT.isNormal.mass_ne_top, hAm⟩) mass_sub_le
 
 end Chains
 
@@ -293,11 +270,24 @@ def integralFlatMass (T : Cur) (K : Set V) : ℝ≥0∞ :=
 
 /-- The **local integral flat mass** of a `k`-current `T` on a set `W`: the infimum of
 `‖A‖(W) + ‖B‖(W)` over the decompositions `T = A + ∂B` into integer-rectifiable currents `A` and
-`B` of degrees `k` and `k + 1`, where `‖A‖` is the mass measure. It is infinite off the locally
-integral flat chains (`ContinuousLinearMap.localIntegralFlatMass_of_notMem`). -/
+`B` of degrees `k` and `k + 1`, where `‖A‖` is the mass measure. For a compact `W ⊆ Ω` it is finite
+exactly on the locally integral flat chains
+(`ContinuousLinearMap.localIntegralFlatMass_ne_top_iff`). -/
 def localIntegralFlatMass (T : Cur) (W : Set V) : ℝ≥0∞ :=
   ⨅ (A : Cur) (B : Cur₁) (_ : IsIntegerRectifiable A) (_ : IsIntegerRectifiable B)
     (_ : T = A + B ∘L extDerivCLM), massMeasure A ((↑) ⁻¹' W) + massMeasure B ((↑) ⁻¹' W)
+
+/-- The defining infimum of the integral flat mass with supports in `K`. -/
+theorem integralFlatMass_def (T : Cur) (K : Set V) : T.integralFlatMass K =
+    ⨅ (A : Cur) (B : Cur₁) (_ : IsIntegerRectifiable A) (_ : IsIntegerRectifiable B)
+      (_ : dsupport A ⊆ K) (_ : dsupport B ⊆ K) (_ : T = A + B ∘L extDerivCLM), mass A + mass B :=
+  (rfl)
+
+/-- The defining infimum of the local integral flat mass on `W`. -/
+theorem localIntegralFlatMass_def (T : Cur) (W : Set V) : T.localIntegralFlatMass W =
+    ⨅ (A : Cur) (B : Cur₁) (_ : IsIntegerRectifiable A) (_ : IsIntegerRectifiable B)
+      (_ : T = A + B ∘L extDerivCLM), massMeasure A ((↑) ⁻¹' W) + massMeasure B ((↑) ⁻¹' W) :=
+  (rfl)
 
 variable {T U : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ} {K K' W W' : Set V}
 
@@ -320,7 +310,7 @@ theorem le_integralFlatMass {c : ℝ≥0∞} (h : ∀ (A : Cur) (B : Cur₁), Is
 theorem integralFlatMass_lt_iff {c : ℝ≥0∞} : T.integralFlatMass K < c ↔
     ∃ (A : Cur) (B : Cur₁), IsIntegerRectifiable A ∧ IsIntegerRectifiable B ∧ dsupport A ⊆ K ∧
       dsupport B ⊆ K ∧ T = A + B ∘L extDerivCLM ∧ mass A + mass B < c := by
-  simp only [integralFlatMass, iInf_lt_iff, exists_prop]
+  simp only [integralFlatMass_def, iInf_lt_iff, exists_prop]
 
 /-- **The integral flat mass is finite exactly on the integral flat chains supported in `K`.** -/
 theorem integralFlatMass_ne_top_iff :
@@ -354,26 +344,18 @@ theorem integralFlatMass_neg : (-T).integralFlatMass K = T.integralFlatMass K :=
 /-- **Subadditivity of the integral flat mass.** -/
 theorem integralFlatMass_add_le :
     (T + U).integralFlatMass K ≤ T.integralFlatMass K + U.integralFlatMass K := by
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε hlt ↦ ?_
-  obtain ⟨hT, hU⟩ := ENNReal.add_lt_top.1 hlt
-  have hε2 : (ε / 2 : ℝ≥0∞) ≠ 0 := by simpa using hε.ne'
-  obtain ⟨A, B, hA, hB, hAK, hBK, rfl, hm⟩ := integralFlatMass_lt_iff.1
-    (ENNReal.lt_add_right hT.ne hε2)
-  obtain ⟨A', B', hA', hB', hAK', hBK', rfl, hm'⟩ := integralFlatMass_lt_iff.1
-    (ENNReal.lt_add_right hU.ne hε2)
-  calc _ ≤ mass (A + A') + mass (B + B') := by
-        refine integralFlatMass_le_of_eq_add_comp_extDerivCLM (hA.add hA') (hB.add hB') ?_ ?_
-          (by rw [add_comp]; abel)
-        · rw [FunLike.coe_add]
-          exact (dsupport_add_subset _ _).trans (union_subset hAK hAK')
-        · rw [FunLike.coe_add]
-          exact (dsupport_add_subset _ _).trans (union_subset hBK hBK')
-    _ ≤ (mass A + mass B) + (mass A' + mass B') := by
-        rw [FunLike.coe_add, FunLike.coe_add, add_add_add_comm]
-        exact add_le_add mass_add_le mass_add_le
-    _ ≤ (A + B ∘L extDerivCLM).integralFlatMass K + ε / 2 +
-          ((A' + B' ∘L extDerivCLM).integralFlatMass K + ε / 2) := add_le_add hm.le hm'.le
-    _ = _ := by rw [add_add_add_comm, ENNReal.add_halves]
+  -- Add any two decompositions of `T` and `U`.
+  rw [integralFlatMass_def T, integralFlatMass_def U]
+  simp only [ENNReal.iInf_add, ENNReal.add_iInf, le_iInf_iff]
+  rintro A B hA hB hAK hBK rfl A' B' hA' hB' hAK' hBK' rfl
+  refine (integralFlatMass_le_of_eq_add_comp_extDerivCLM (hA.add hA') (hB.add hB') ?_ ?_
+    (by rw [add_comp]; abel)).trans ?_
+  · rw [FunLike.coe_add]
+    exact (dsupport_add_subset _ _).trans (union_subset hAK hAK')
+  · rw [FunLike.coe_add]
+    exact (dsupport_add_subset _ _).trans (union_subset hBK hBK')
+  · rw [FunLike.coe_add, FunLike.coe_add]
+    exact (add_le_add mass_add_le mass_add_le).trans_eq (by ac_rfl)
 
 theorem integralFlatMass_sub_le :
     (T - U).integralFlatMass K ≤ T.integralFlatMass K + U.integralFlatMass K := by
@@ -399,7 +381,7 @@ theorem integralFlatMass_comp_extDerivCLM_le (T : Cur₁) :
   le_integralFlatMass fun A B hA _ hAK _ hT ↦ by
     refine (integralFlatMass_le_of_eq_add_comp_extDerivCLM (A := (0 : Cur))
       isIntegerRectifiable_zero hA (by simp) hAK ?_).trans ?_
-    · rw [hT, add_comp, comp_assoc, extDerivCLM_comp_extDerivCLM, comp_zero, add_zero, zero_add]
+    · rw [hT, add_comp_extDerivCLM_comp_extDerivCLM, zero_add]
     · simp
 
 /-- Every decomposition bounds the local integral flat mass. -/
@@ -420,12 +402,27 @@ theorem le_localIntegralFlatMass {c : ℝ≥0∞} (h : ∀ (A : Cur) (B : Cur₁
 theorem localIntegralFlatMass_lt_iff {c : ℝ≥0∞} : T.localIntegralFlatMass W < c ↔
     ∃ (A : Cur) (B : Cur₁), IsIntegerRectifiable A ∧ IsIntegerRectifiable B ∧
       T = A + B ∘L extDerivCLM ∧ massMeasure A ((↑) ⁻¹' W) + massMeasure B ((↑) ⁻¹' W) < c := by
-  simp only [localIntegralFlatMass, iInf_lt_iff, exists_prop]
+  simp only [localIntegralFlatMass_def, iInf_lt_iff, exists_prop]
 
 /-- The local integral flat mass is infinite off the locally integral flat chains. -/
 theorem localIntegralFlatMass_of_notMem (hT : T ∉ locallyIntegralFlatChains Ω k) :
     T.localIntegralFlatMass W = ⊤ :=
   top_le_iff.1 <| le_localIntegralFlatMass fun A B hA hB h ↦ (hT ⟨A, B, hA, hB, h⟩).elim
+
+/-- **On a compact subset of `Ω`, the local integral flat mass is finite exactly on the locally
+integral flat chains.** -/
+theorem localIntegralFlatMass_ne_top_iff (hW : IsCompact W) (hWΩ : W ⊆ Ω) :
+    T.localIntegralFlatMass W ≠ ⊤ ↔ T ∈ locallyIntegralFlatChains Ω k := by
+  refine ⟨fun h ↦ by_contra fun hT ↦ h (localIntegralFlatMass_of_notMem hT), ?_⟩
+  rintro ⟨A, B, hA, hB, h⟩
+  -- An integer-rectifiable current has finite mass measure on the compact set `W ⊆ Ω`.
+  have hfin {j : ℕ} {C : 𝓓(Ω, V [⋀^Fin j]→L[ℝ] ℝ) →L[ℝ] ℝ} (hC : IsIntegerRectifiable C) :
+      massMeasure C ((↑) ⁻¹' W) ≠ ⊤ := by
+    obtain ⟨O, hWO, hO⟩ := hC.hasLocallyFiniteMass.exists_open_localMass_ne_top hW hWΩ
+    rw [← massMeasure_preimage_coe hC.hasLocallyFiniteMass O.isOpen] at hO
+    exact ne_top_of_le_ne_top hO (measure_mono (preimage_mono hWO))
+  exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hfin hA, hfin hB⟩)
+    (localIntegralFlatMass_le_of_eq_add_comp_extDerivCLM hA hB h)
 
 @[simp]
 theorem localIntegralFlatMass_zero : (0 : Cur).localIntegralFlatMass W = 0 :=
@@ -443,25 +440,16 @@ theorem localIntegralFlatMass_neg : (-T).localIntegralFlatMass W = T.localIntegr
 /-- **Subadditivity of the local integral flat mass.** -/
 theorem localIntegralFlatMass_add_le :
     (T + U).localIntegralFlatMass W ≤ T.localIntegralFlatMass W + U.localIntegralFlatMass W := by
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε hlt ↦ ?_
-  obtain ⟨hT, hU⟩ := ENNReal.add_lt_top.1 hlt
-  have hε2 : (ε / 2 : ℝ≥0∞) ≠ 0 := by simpa using hε.ne'
-  obtain ⟨A, B, hA, hB, rfl, hm⟩ := localIntegralFlatMass_lt_iff.1
-    (ENNReal.lt_add_right hT.ne hε2)
-  obtain ⟨A', B', hA', hB', rfl, hm'⟩ := localIntegralFlatMass_lt_iff.1
-    (ENNReal.lt_add_right hU.ne hε2)
-  have hAA := massMeasure_add_le hA.hasLocallyFiniteMass hA'.hasLocallyFiniteMass
-  have hBB := massMeasure_add_le hB.hasLocallyFiniteMass hB'.hasLocallyFiniteMass
-  calc _ ≤ massMeasure (A + A') ((↑) ⁻¹' W) + massMeasure (B + B') ((↑) ⁻¹' W) :=
-        localIntegralFlatMass_le_of_eq_add_comp_extDerivCLM (hA.add hA') (hB.add hB')
-          (by rw [add_comp]; abel)
-    _ ≤ (massMeasure A ((↑) ⁻¹' W) + massMeasure B ((↑) ⁻¹' W)) +
-          (massMeasure A' ((↑) ⁻¹' W) + massMeasure B' ((↑) ⁻¹' W)) := by
-        rw [add_add_add_comm]
-        exact add_le_add (hAA _) (hBB _)
-    _ ≤ (A + B ∘L extDerivCLM).localIntegralFlatMass W + ε / 2 +
-          ((A' + B' ∘L extDerivCLM).localIntegralFlatMass W + ε / 2) := add_le_add hm.le hm'.le
-    _ = _ := by rw [add_add_add_comm, ENNReal.add_halves]
+  -- Add any two decompositions of `T` and `U`.
+  rw [localIntegralFlatMass_def T, localIntegralFlatMass_def U]
+  simp only [ENNReal.iInf_add, ENNReal.add_iInf, le_iInf_iff]
+  rintro A B hA hB rfl A' B' hA' hB' rfl
+  refine (localIntegralFlatMass_le_of_eq_add_comp_extDerivCLM (hA.add hA') (hB.add hB')
+    (by rw [add_comp]; abel)).trans ?_
+  refine (add_le_add (massMeasure_add_le hA.hasLocallyFiniteMass hA'.hasLocallyFiniteMass _)
+    (massMeasure_add_le hB.hasLocallyFiniteMass hB'.hasLocallyFiniteMass _)).trans_eq ?_
+  simp only [FunLike.coe_add, Pi.add_apply]
+  ac_rfl
 
 theorem localIntegralFlatMass_sub_le :
     (T - U).localIntegralFlatMass W ≤ T.localIntegralFlatMass W + U.localIntegralFlatMass W := by
@@ -490,7 +478,7 @@ theorem localIntegralFlatMass_comp_extDerivCLM_le (T : Cur₁) :
   le_localIntegralFlatMass fun A B hA _ hT ↦ by
     refine (localIntegralFlatMass_le_of_eq_add_comp_extDerivCLM (A := (0 : Cur))
       isIntegerRectifiable_zero hA ?_).trans ?_
-    · rw [hT, add_comp, comp_assoc, extDerivCLM_comp_extDerivCLM, comp_zero, add_zero, zero_add]
+    · rw [hT, add_comp_extDerivCLM_comp_extDerivCLM, zero_add]
     · simp
 
 /-- **The integral flat mass of an integral current** is the infimum of `M(A) + M(B)` over its
@@ -540,12 +528,9 @@ theorem enorm_apply_le_localIntegralFlatMass_mul {φ : 𝓓(Ω, V [⋀^Fin k]→
   · -- Then `φ = 0`.
     have hφ : φ.toBoundedContinuousFunction = 0 :=
       eNorm_eq_zero.1 (le_antisymm ((le_max_left _ _).trans hc.le) zero_le)
-    have hφ0 : φ = 0 := TestFunction.ext fun x ↦ by
-      simpa [TestFunction.coe_toBoundedContinuousFunction] using
-        DFunLike.congr_fun hφ x
-    simp [hφ0]
+    simp [(TestFunction.toBoundedContinuousFunction_eq_zero φ).1 hφ]
   · have hc' : c ≠ ⊤ := max_ne_top eNorm_ne_top eNorm_ne_top
-    simp only [localIntegralFlatMass, ENNReal.iInf_mul_of_ne hc hc']
+    simp only [localIntegralFlatMass_def, ENNReal.iInf_mul_of_ne hc hc']
     exact le_iInf₂ fun A B ↦ le_iInf₂ fun hA hB ↦ le_iInf fun h ↦ key A B hA hB h
 
 /-- **The test-form bound for the integral flat mass.** Every test form `ω` satisfies
@@ -674,17 +659,14 @@ theorem exists_tendsto_integralFlatMass_sub_of_cauchy (hK : IsClosed K)
     (hcau : ∀ ε > 0, ∃ N, ∀ m ≥ N, ∀ n ≥ N, (T m - T n).integralFlatMass K < ε) :
     ∃ T' ∈ integralFlatChainsIn Ω k K,
       Tendsto (fun i ↦ (T i - T').integralFlatMass K) atTop (𝓝 0) := by
-  -- `F_K(T m - T n) < 2⁻ʲ` for `m, n ≥ N j`; the indices `M j ≥ j` satisfy `N i ≤ M j` for `i ≤ j`.
+  -- `F_K(T m - T n) < 2⁻ʲ` for `m, n ≥ N j`; extract a subsequence `T (M j)` with `M j ≥ N j`.
   choose N hN using fun j : ℕ ↦ hcau (2⁻¹ ^ j) (ENNReal.pow_pos (by simp) j)
-  set M : ℕ → ℕ := fun j ↦ j + ∑ i ∈ Finset.range (j + 1), N i
-  have hNM (j i : ℕ) (hij : i ≤ j) : N i ≤ M j :=
-    (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_range.2 (by omega))).trans
-      le_add_self
+  obtain ⟨M, hM, hNM⟩ := extraction_forall_of_eventually' fun j ↦ ⟨N j, fun _ h ↦ h⟩
   -- The differences `T (M (j + 1)) - T (M j)` form a flat-summable series.
   set U := fun j ↦ T (M (j + 1)) - T (M j)
   have hU : ∑' j, (U j).integralFlatMass K ≠ ⊤ := ne_top_of_le_ne_top
     (by rw [ENNReal.tsum_geometric_two]; exact ENNReal.ofNat_ne_top)
-    (tsum_le_tsum fun j ↦ (hN j _ (hNM _ _ (Nat.le_succ j)) _ (hNM _ _ le_rfl)).le)
+    (tsum_le_tsum fun j ↦ (hN j _ ((hNM j).trans (hM.monotone (Nat.le_succ j))) _ (hNM j)).le)
   obtain ⟨U', hU'mem, -, hlim⟩ := exists_hasSum_tendsto_integralFlatMass_sum_sub hK U hU
   refine ⟨T (M 0) + U', add_mem (hT _) hU'mem, ?_⟩
   have hsum (n : ℕ) : T (M n) - (T (M 0) + U') = ∑ j ∈ Finset.range n, U j - U' := by
@@ -696,7 +678,7 @@ theorem exists_tendsto_integralFlatMass_sub_of_cauchy (hK : IsClosed K)
   obtain ⟨N₀, hN₀⟩ := hcau (ε / 2) hε2
   -- Compare with `T (M n)` for an `n` with `M n ≥ N₀` and `F_K(T (M n) - T') ≤ ε / 2`.
   obtain ⟨n, hn, hMn⟩ := ((ENNReal.tendsto_nhds_zero.1 hlim (ε / 2) hε2).and
-    ((eventually_ge_atTop N₀).mono fun n hn ↦ hn.trans (le_self_add : n ≤ M n))).exists
+    ((eventually_ge_atTop N₀).mono fun n hn ↦ hn.trans (hM.id_le n))).exists
   filter_upwards [eventually_ge_atTop N₀] with i hi
   calc (T i - (T (M 0) + U')).integralFlatMass K
       ≤ (T i - T (M n)).integralFlatMass K + (T (M n) - (T (M 0) + U')).integralFlatMass K := by
