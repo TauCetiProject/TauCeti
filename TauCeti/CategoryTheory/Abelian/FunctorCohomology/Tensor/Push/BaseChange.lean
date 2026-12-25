@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.LinearAlgebra.TensorProduct.Along
@@ -24,6 +25,8 @@ functor isomorphic to `tensorCoeff Φ V` (`CategoryTheory.Functor.scalarExtensio
 `extBaseChange` on `m ⊗ₜ[V] x` agrees with `tensorPush` along `v ↦ v • m`
 (`CategoryTheory.Functor.extBaseChange_tmul_comp_scalarExtensionTensorLeftForgetIso`), yielding:
 
+* `CategoryTheory.Functor.tensorPush_mulLeft`: `tensorPush` along multiplication by `s : V` is the
+  action of `s` on `Ext`.
 * `CategoryTheory.Functor.tmul_eq_zero_of_tensorPush_eq_zero` and
   `CategoryTheory.Functor.one_tmul_eq_zero_of_tensorPush_algebraMap`: injectivity of
   `extBaseChange` transfers vanishing of `tensorPush` to `m ⊗ₜ[V] x = 0` (resp. `1 ⊗ₜ[V] x = 0`).
@@ -46,7 +49,7 @@ public section
 open CategoryTheory Abelian MonoidalCategory TensorProduct TauCeti.Abelian
 open scoped ChangeOfRings
 
-universe t w v u
+universe t w v u v' u'
 
 namespace CategoryTheory.Functor
 
@@ -80,6 +83,25 @@ theorem scalarExtensionForgetIso_hom_app_tmul (Φ : C ⥤ ModuleCat.{w} S) (V : 
   rw [ModuleCat.MonoidalCategory.whiskerRight_apply
       (ModuleCat.restrictScalarsAlgebraMapIso (R := S) (S := V) V).hom (Φ.obj c) v y,
     ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := S) (S := V) V v]
+
+/-- `scalarExtensionForgetIso` is natural in the coefficient functor: for `β : φ ⋙ Φ ⟶ Φ'`,
+extending scalars along `β` corresponds to tensoring `β` with `V`. -/
+theorem whiskerModuleCoeff_extendScalars_comp_scalarExtensionForgetIso {C' : Type u'}
+    [Category.{v'} C'] {φ : C' ⥤ C} {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
+    (V : Type w) [CommRing V] [Algebra S V] (β : φ ⋙ Φ ⟶ Φ') :
+    whiskerModuleCoeff (ModuleCat.extendScalars (algebraMap S V)) β ≫
+        (scalarExtensionForgetIso Φ' V).hom =
+      φ.whiskerLeft (scalarExtensionForgetIso Φ V).hom ≫
+        whiskerModuleCoeff (tensorLeft (ModuleCat.of S V)) β := by
+  let G := Functor.isoWhiskerRight
+    (ModuleCat.extendScalarsCompRestrictScalarsIso (algebraMap S V) ≪≫
+      (curriedTensor (ModuleCat.{w} S)).mapIso
+        (ModuleCat.restrictScalarsAlgebraMapIso (R := S) (S := V) V))
+    (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w})
+  -- The components at `c` are those of `G`, up to identity associators, so the square is the
+  -- naturality of `G` at `β.app c`.
+  refine NatTrans.ext (funext fun c ↦ ?_)
+  exact G.hom.naturality (β.app c)
 
 /-- Natural isomorphism cancelling the intermediate base change `V`:
 `M ⊗[V] (Φ.scalarExtension V) ≅ M ⊗[S] Φ` as abelian-group functors, sending
@@ -158,6 +180,25 @@ theorem extBaseChange_tmul_comp_scalarExtensionTensorLeftForgetIso (N : C ⥤ Ad
   rw [extBaseChange_tmul, tensorPush_apply, Ext.comp_assoc_of_third_deg_zero,
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, Ext.mk₀_comp_mk₀,
     tensorLeftMk_comp_scalarExtensionTensorLeftForgetIso]
+
+/-- Under `scalarExtensionForgetIso`, `tensorPush` along multiplication by `s : V` is the action of
+`s` on `Ext` groups with coefficients in `V`-modules. -/
+theorem tensorPush_mulLeft (N : C ⥤ AddCommGrpCat.{w}) (Φ : C ⥤ ModuleCat.{w} S) {V : Type w}
+    [CommRing V] [Algebra S V] (n : ℕ) (s : V)
+    (x : ExtWithAction (moduleScalarAction (Φ.scalarExtension V)) N n) :
+    tensorPush.{t} N Φ n (LinearMap.mulLeft S s)
+      ((ExtWithAction.toExt _ x).comp (Ext.mk₀ (scalarExtensionForgetIso Φ V).hom) (add_zero n)) =
+    (ExtWithAction.toExt _ (s • x)).comp
+      (Ext.mk₀ (scalarExtensionForgetIso Φ V).hom) (add_zero n) := by
+  -- Both sides are `extBaseChange` of `s ⊗ₜ x = 1 ⊗ₜ (s • x)` with coefficients `V`.
+  have hs : (LinearMap.toSpanSingleton V V s).restrictScalars S = LinearMap.mulLeft S s :=
+    LinearMap.ext fun v ↦ by simp [mul_comm]
+  have h₁ : (LinearMap.toSpanSingleton V V (1 : V)).restrictScalars S = LinearMap.id :=
+    LinearMap.ext fun v ↦ by simp
+  have hst : s ⊗ₜ[V] x = (1 : V) ⊗ₜ[V] (s • x) := by
+    rw [← TensorProduct.smul_tmul, smul_eq_mul, mul_one]
+  rw [← hs, ← extBaseChange_tmul_comp_scalarExtensionTensorLeftForgetIso.{t} N Φ V (M := V) n s x,
+    hst, extBaseChange_tmul_comp_scalarExtensionTensorLeftForgetIso, h₁, tensorPush_id]
 
 /-- If `extBaseChange M N (Φ.scalarExtension V) n` is injective and `tensorPush` along `v ↦ v • m`
 kills the class corresponding to `x`, then `m ⊗ₜ[V] x = 0`. -/

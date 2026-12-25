@@ -393,6 +393,56 @@ theorem pullbackGenericMap_map {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F) :
       ((genericFiber Y).map ((pullback g).map φ)).hom := by
   rw [pullbackGenericMap, Iso.inv_comp_eq, genericFiberPullbackIso_naturality]
 
+/-- Pull back a rational bundle isomorphism along a dominant morphism. -/
+def pullbackGenericIso
+    {E F : FiniteLocallyFreeSheaf X} (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    (genericFiber Y).obj ((pullback g).obj E) ≅ (genericFiber Y).obj ((pullback g).obj F) :=
+  (finiteProjectiveModules Y.functionField).isoMk
+    ((genericFiberPullbackIso g E).symm ≪≫
+      (ModuleCat.extendScalars g.functionFieldMap.hom).mapIso
+        ((finiteProjectiveModules X.functionField).ι.mapIso e) ≪≫
+      genericFiberPullbackIso g F)
+
+variable {E F H : FiniteLocallyFreeSheaf X}
+
+@[simp] theorem pullbackGenericIso_hom_hom
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    (pullbackGenericIso g e).hom.hom = pullbackGenericMap g e.hom := by
+  simp [pullbackGenericIso, pullbackGenericMap_eq]
+
+@[simp] theorem pullbackGenericIso_inv_hom
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    (pullbackGenericIso g e).inv.hom = pullbackGenericMap g e.inv := by
+  simp [pullbackGenericIso, pullbackGenericMap_eq]
+
+@[simp] theorem pullbackGenericIso_refl (E : FiniteLocallyFreeSheaf X) :
+    pullbackGenericIso g (Iso.refl ((genericFiber X).obj E)) = Iso.refl _ := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  simp
+
+@[simp] theorem pullbackGenericIso_trans
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F)
+    (d : (genericFiber X).obj F ≅ (genericFiber X).obj H) :
+    pullbackGenericIso g (e ≪≫ d) = pullbackGenericIso g e ≪≫ pullbackGenericIso g d := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  simp [pullbackGenericMap_comp]
+
+@[simp] theorem pullbackGenericIso_symm
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    pullbackGenericIso g e.symm = (pullbackGenericIso g e).symm := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  simp
+
+@[simp] theorem pullbackGenericIso_mapIso (φ : E ≅ F) :
+    pullbackGenericIso g ((genericFiber X).mapIso φ) =
+      (genericFiber Y).mapIso ((pullback g).mapIso φ) := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  simp
+
 end DominantPullback
 
 /-- Pulling back sections of a finite locally free sheaf `E` from an affine open `U` containing

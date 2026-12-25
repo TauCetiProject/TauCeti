@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgeb
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Subgroup
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Commutator.G2.Basic
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
+import TauCeti.LinearAlgebra.RootSystem.Finite.G2.StructureConstants
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 
 /-!
@@ -62,28 +63,6 @@ noncomputable section
 
 variable {t : DynkinType} {ht : t.Valid}
 
--- The divisions are performed in ℤ, not in the ring of points.
-private theorem three_step_divisions {α β γ δ ε : Fin t.numRoots}
-    (hγ : (t.simplyConnectedRootDatum ht).root γ =
-      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
-    (hδ : (t.simplyConnectedRootDatum ht).root δ =
-      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root γ)
-    (hε : (t.simplyConnectedRootDatum ht).root ε =
-      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root δ) :
-    let N := t.structureConstant ht
-    2 * (N α γ / 2) = N α γ ∧ 3 * (N α δ / 3) = N α δ ∧ 3 * (N δ γ / 3) = N δ γ := by
-  obtain ⟨-, hαγ, hαδ, hδγ⟩ := RootPairing.chainBotCoeff_of_three_le_chainTopCoeff
-    (RootPairing.three_le_chainTopCoeff_of_root_eq_add _ hγ hδ hε) hγ hδ
-  have dvd (p q : Fin t.numRoots) :=
-    chainBotCoeff_add_one_dvd_structureConstant (ht := ht) (α := p) (β := q)
-  have h₂ := dvd α γ
-  have h₃ := dvd α δ
-  have h₃' := dvd δ γ
-  rw [hαγ] at h₂
-  rw [hαδ] at h₃
-  rw [hδγ] at h₃'
-  exact ⟨Int.mul_ediv_cancel' h₂, Int.mul_ediv_cancel' h₃, Int.mul_ediv_cancel' h₃'⟩
-
 /-- The successive divided brackets in a three-step root string, with their integral
 coefficients. These identities retain the factors two and three before scalar extension. -/
 private theorem lie_chevalleySystem_three_step {α β γ δ ε ζ : Fin t.numRoots}
@@ -104,7 +83,8 @@ private theorem lie_chevalleySystem_three_step {α β γ δ ε ζ : Fin t.numRoo
     c • ⁅e α, e γ⁆ = (2 * d) • e δ ∧
       d • ⁅e α, e δ⁆ = (3 * a) • e ε ∧
       (d * c) • ⁅e δ, e γ⁆ = (3 * b) • e ζ := by
-  obtain ⟨hc₂, hc₃, hc₃'⟩ := three_step_divisions hγ hδ hε
+  obtain ⟨hc₂, hc₃, hc₃'⟩ := RootPairing.mul_ediv_cancel_of_triple_chain
+    (natAbs_structureConstant (ht := ht)) hγ hδ hε
   dsimp only
   rw [lie_chevalleySystem_eq_structureConstant_zsmul hδ,
     lie_chevalleySystem_eq_structureConstant_zsmul hε,

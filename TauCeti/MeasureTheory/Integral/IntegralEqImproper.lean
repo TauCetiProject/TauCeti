@@ -21,10 +21,12 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 # Derivatives of improper tail integrals
 
 For an integrable function `f` on `(a, ∞)`, its tail integral `t ↦ ∫ s in Ioi t, f s`
-has strict derivative `-f t` at each `t > a` where `f` is continuous. If `f` is continuous on
-the whole ray, the derivative identity also gives a formula for every higher iterated
-derivative. These results apply to Banach-space-valued integrands and support differential
-closure arguments for improper integrals.
+has strict derivative `-f t` at each `t > a` where `f` is continuous. Likewise, for `f` integrable
+on `(-∞, a]`, the integral `t ↦ ∫ s in Iic t, f s` has strict derivative `f t` at each `t < a` where
+`f` is continuous (`MeasureTheory.IntegrableOn.hasStrictDerivAt_integral_Iic`). If `f` is continuous
+on the whole ray `(a, ∞)`, the derivative identity also gives a formula for every higher iterated
+derivative. These results apply to Banach-space-valued integrands and support differential closure
+arguments for improper integrals.
 
 For a real function `g` integrable on `(x, ∞)`, with tail integral
 `Ψ v = ∫ u in Ioi v, g u`, and `F` differentiable with continuous derivative `f`, the product
@@ -37,7 +39,9 @@ particular the integral of `g * Ψ ^ k` is `Ψ x ^ (k + 1) / (k + 1)`
 `exp (Ψ x) - 1` (`MeasureTheory.IntegrableOn.integral_Ioi_mul_exp_integral_Ioi`).
 If `f` is only integrable on each `(y, ∞)` with `y > a` and continuous on `(a, ∞)`, the tail
 integral still has derivative `-f x` at every `x > a`
-(`MeasureTheory.hasDerivAt_integral_Ioi_of_continuousOn`).
+(`MeasureTheory.hasDerivAt_integral_Ioi_of_continuousOn`). If `f` is of class `C^n` on `ℝ` and
+integrable on every ray `(a, ∞)`, its tail integral is of class `C^(n + 1)`
+(`MeasureTheory.contDiff_integral_Ioi`).
 The tail integral of a function nonnegative on `(a, ∞)` is antitone there
 (`MeasureTheory.antitoneOn_integral_Ioi`). If `f` is continuous from the right at `a` and `f`
 and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
@@ -66,7 +70,9 @@ on the three pieces (`TauCeti.norm_integral_Ioi_le_of_three_pieces`).
 The integrals of a function integrable on a strip `ℝ × T` over the rectangles `[a i, b i] × T`
 converge to its integral over the strip as `a i → -∞` and `b i → ∞`
 (`TauCeti.tendsto_setIntegral_Icc_prod`). Likewise the rectangles `[a, b i] × T` exhaust the
-half-strip `[a, ∞) × T` as `b i → ∞` (`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod`).
+half-strip `[a, ∞) × T` as `b i → ∞` (`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod`),
+and the rectangles `[a i, b] × T` exhaust the half-strip `(-∞, b] × T` as `a i → -∞`
+(`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod`).
 
 If nonnegative functions `f` and `g` satisfy `∫_{φ i} f ≤ ∫_{φ i} g + e i` along an exhaustion `φ`
 with errors `e i → 0`, and `g` is integrable, then `f` is integrable with `∫ f ≤ ∫ g`
@@ -78,6 +84,9 @@ function whose integrals over the truncations are eventually bounded is integrab
 truncations `[a, n] × T` of a half-strip `[a, ∞) × T` are eventually at most `C` is integrable on
 the half-strip with integral at most `C`
 (`TauCeti.integrableOn_Ici_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le`).
+
+The truncations of an integrable function to the sets of an exhaustion along a countably generated
+filter converge to it in `L¹` (`MeasureTheory.AECover.tendsto_integral_norm_indicator_sub`).
 
 The preimages of the balls `closedBall x₀ (r i)` under a continuous map exhaust the space as the
 radii `r i` tend to infinity (`TauCeti.aecover_preimage_closedBall`), so the integrals of an
@@ -193,6 +202,27 @@ point strictly inside the integrable ray. -/
 theorem deriv_integral_Ioi (hint : IntegrableOn f (Ioi a)) (hcont : ContinuousAt f t)
     (ht : a < t) : deriv (fun u ↦ ∫ s in Ioi u, f s) t = -f t :=
   (hint.hasDerivAt_integral_Ioi hcont ht).deriv
+
+/-- At a continuity point strictly inside an integrable ray `(-∞, a]`, the integral over
+`(-∞, u]` is strictly differentiable in `u` with derivative equal to the integrand. -/
+theorem hasStrictDerivAt_integral_Iic (hint : IntegrableOn f (Iic a)) (hcont : ContinuousAt f t)
+    (ht : t < a) : HasStrictDerivAt (fun u ↦ ∫ s in Iic u, f s) (f t) t := by
+  have hfinite : HasStrictDerivAt (fun u ↦ ∫ s in t..u, f s) (f t) t :=
+    integral_hasStrictDerivAt_right IntervalIntegrable.refl
+      (AEStronglyMeasurable.stronglyMeasurableAtFilter_of_mem
+        hint.aestronglyMeasurable (Iic_mem_nhds ht)) hcont
+  have heq : (fun u ↦ (∫ s in Iic t, f s) + ∫ s in t..u, f s) =ᶠ[𝓝 t]
+      (fun u ↦ ∫ s in Iic u, f s) := by
+    filter_upwards [Iic_mem_nhds ht] with u hu
+    rw [← integral_Iic_sub_Iic (hint.mono_set (Iic_subset_Iic.2 ht.le))
+      (hint.mono_set (Iic_subset_Iic.2 hu)), add_sub_cancel]
+  exact (hfinite.const_add (∫ s in Iic t, f s)).congr_of_eventuallyEq heq
+
+/-- At a continuity point strictly inside an integrable ray `(-∞, a]`, the integral over
+`(-∞, u]` has derivative in `u` equal to the integrand. -/
+theorem hasDerivAt_integral_Iic (hint : IntegrableOn f (Iic a)) (hcont : ContinuousAt f t)
+    (ht : t < a) : HasDerivAt (fun u ↦ ∫ s in Iic u, f s) (f t) t :=
+  (hint.hasStrictDerivAt_integral_Iic hcont ht).hasDerivAt
 
 /-- For a continuous integrand on an integrable ray, the derivative of order `n + 1` of its
 tail integral is the negated derivative of order `n` of the integrand at each interior point.
@@ -318,6 +348,20 @@ theorem hasDerivAt_integral_Ioi_of_continuousOn {E : Type*} [NormedAddCommGroup 
     (hx : x ∈ Ioi a) : HasDerivAt (fun t ↦ ∫ s in Ioi t, f s) (-f x) x := by
   obtain ⟨y, hay, hyx⟩ := exists_between (mem_Ioi.1 hx)
   exact (hint y hay).hasDerivAt_integral_Ioi (hcont.continuousAt (isOpen_Ioi.mem_nhds hx)) hyx
+
+/-- If `f` is of class `C^n` and integrable on every ray `(a, ∞)`, its tail integral is of class
+`C^(n + 1)`. -/
+theorem contDiff_integral_Ioi {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+    {n : ℕ∞} (hf : ContDiff ℝ n f) (hint : ∀ a, IntegrableOn f (Ioi a)) :
+    ContDiff ℝ (n + 1) fun t ↦ ∫ s in Ioi t, f s := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simpa [integral_of_not_completeSpace hE] using contDiff_const
+  have hd (t : ℝ) : HasDerivAt (fun t ↦ ∫ s in Ioi t, f s) (-f t) t :=
+    (hint (t - 1)).hasDerivAt_integral_Ioi hf.continuous.continuousAt (sub_one_lt t)
+  refine contDiff_succ_iff_deriv.2 ⟨fun t ↦ (hd t).differentiableAt, by simp, ?_⟩
+  rw [funext fun t ↦ (hd t).deriv]
+  exact hf.neg
 
 /-- If `f` is nonnegative on `(a, ∞)` and integrable on `(x, ∞)` for every `x > a`, then its tail
 integral `x ↦ ∫ v in Ioi x, f v` is antitone on `(a, ∞)`. -/
@@ -516,6 +560,21 @@ theorem integrable_and_integral_le_of_setIntegral_le_add (hφ : AECover μ l φ)
   refine ⟨hfint, le_of_tendsto_of_tendsto (hφ.integral_tendsto_of_countably_generated hfint) ?_ hle⟩
   simpa using (hφ.integral_tendsto_of_countably_generated hgi).add he
 
+omit [l.NeBot] in
+/-- **Truncations converge in `L¹`.** If `φ` covers `μ`-almost everything along a countably
+generated filter `l` and `f` is integrable, then the truncations of `f` to `φ i` converge to `f` in
+`L¹`. -/
+theorem tendsto_integral_norm_indicator_sub {E : Type*} [NormedAddCommGroup E]
+    (hφ : AECover μ l φ) {f : α → E} (hf : Integrable f μ) :
+    Tendsto (fun i ↦ ∫ x, ‖(φ i).indicator f x - f x‖ ∂μ) l (𝓝 0) := by
+  have h (i : ι) : ∫ x, ‖(φ i).indicator f x - f x‖ ∂μ =
+      ∫ x, ‖f x‖ ∂μ - ∫ x in φ i, ‖f x‖ ∂μ := by
+    rw [← setIntegral_compl (hφ.measurableSet i) hf.norm,
+      ← integral_indicator (hφ.measurableSet i).compl]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    by_cases hx : x ∈ φ i <;> simp [hx]
+  simpa [h] using (hφ.integral_tendsto_of_countably_generated hf.norm).const_sub (∫ x, ‖f x‖ ∂μ)
+
 end MeasureTheory.AECover
 
 namespace TauCeti
@@ -554,6 +613,23 @@ theorem tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod {ι β F : Type*} [Mea
   refine (hφ.integral_tendsto_of_countably_generated hf).congr fun i ↦ ?_
   rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
     inter_eq_left.2 (prod_mono Icc_subset_Ici_self subset_rfl)]
+
+/-- **Integrals over a negative half-strip are limits over its truncations.** Let `T` be measurable
+and `f` integrable on the half-strip `(-∞, b] × T`. If `a i → -∞` along a countably generated
+filter, the integrals of `f` over the rectangles `[a i, b] × T` converge to its integral over the
+half-strip. -/
+theorem tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod {ι β F : Type*} [MeasurableSpace β]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure (ℝ × β)} {l : Filter ι}
+    [l.IsCountablyGenerated] {a : ι → ℝ} {b : ℝ} (ha : Tendsto a l atBot) {T : Set β}
+    (hT : MeasurableSet T) {f : ℝ × β → F} (hf : IntegrableOn f (Iic b ×ˢ T) μ) :
+    Tendsto (fun i ↦ ∫ z in Icc (a i) b ×ˢ T, f z ∂μ) l (𝓝 (∫ z in Iic b ×ˢ T, f z ∂μ)) := by
+  have hφ : AECover (μ.restrict (Iic b ×ˢ T)) l fun i ↦ Icc (a i) b ×ˢ T :=
+    aecover_restrict_of_ae_imp (measurableSet_Iic.prod hT) (ae_of_all _ fun z hz ↦
+      (ha.eventually_le_atBot z.1).mono fun _ h ↦ ⟨⟨h, hz.1⟩, hz.2⟩)
+      fun _ ↦ measurableSet_Icc.prod hT
+  refine (hφ.integral_tendsto_of_countably_generated hf).congr fun i ↦ ?_
+  rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
+    inter_eq_left.2 (prod_mono Icc_subset_Iic_self subset_rfl)]
 
 /-- **Integrability over a strip from bounded truncations.** Let `T ⊆ ℝ` be measurable and `f`
 nonnegative on the strip `ℝ × T` and integrable on each truncation `[-n, n] × T`. If the integrals
