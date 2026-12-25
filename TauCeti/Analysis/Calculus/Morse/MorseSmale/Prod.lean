@@ -114,23 +114,32 @@ theorem mem_unstableSet_separatedSum (hfd : Differentiable ℝ f) (hgd : Differe
 end Flow
 
 /-- **A separated sum of functions with compact sublevels has compact sublevels.** -/
-theorem isCompact_sublevel_separatedSum (hfc : Continuous f) (hgc : Continuous g)
-    (hcf : ∀ c, IsCompact {x | f x ≤ c}) (hcg : ∀ c, IsCompact {y | g y ≤ c}) (c : ℝ) :
+theorem isCompact_sublevel_separatedSum (hcf : ∀ c, IsCompact {x | f x ≤ c})
+    (hcg : ∀ c, IsCompact {y | g y ≤ c}) (c : ℝ) :
     IsCompact {z : WithLp 2 (E × F) | separatedSum f g z ≤ c} := by
-  -- Compact sublevels make `f` and `g` bounded below: they exceed `f 0` and `g 0` off a compact.
-  obtain ⟨xf, hxf⟩ := hfc.exists_forall_le' 0
-    (Filter.mem_of_superset (hcf (f 0)).compl_mem_cocompact fun x hx ↦ (not_le.1 hx).le)
-  obtain ⟨xg, hxg⟩ := hgc.exists_forall_le' 0
-    (Filter.mem_of_superset (hcg (g 0)).compl_mem_cocompact fun y hy ↦ (not_le.1 hy).le)
+  -- Compact sublevels are closed, so `f` and `g` are lower semicontinuous, and they attain their
+  -- minima, on the sublevels of `f 0` and `g 0`.
+  have hfc : LowerSemicontinuous f := lowerSemicontinuous_iff_isClosed_preimage.2
+    fun c ↦ (hcf c).isClosed
+  have hgc : LowerSemicontinuous g := lowerSemicontinuous_iff_isClosed_preimage.2
+    fun c ↦ (hcg c).isClosed
+  obtain ⟨xf, -, hxf⟩ := (hfc.lowerSemicontinuousOn _).exists_isMinOn
+    ⟨0, (le_rfl : f 0 ≤ f 0)⟩ (hcf (f 0))
+  obtain ⟨xg, -, hxg⟩ := (hgc.lowerSemicontinuousOn _).exists_isMinOn
+    ⟨0, (le_rfl : g 0 ≤ g 0)⟩ (hcg (g 0))
+  replace hxf (x : E) : f xf ≤ f x := (le_total (f x) (f 0)).elim (fun h ↦ hxf h)
+    (hxf (show f 0 ≤ f 0 from le_rfl)).trans
+  replace hxg (y : F) : g xg ≤ g y := (le_total (g y) (g 0)).elim (fun h ↦ hxg h)
+    (hxg (show g 0 ≤ g 0 from le_rfl)).trans
   set mf := f xf
   set mg := g xg
-  have hcont : Continuous (separatedSum f g) := by
+  have hcont : LowerSemicontinuous (separatedSum f g) := by
     rw [separatedSum_eq_comp]
     exact ((hfc.comp continuous_fst).add (hgc.comp continuous_snd)).comp
       (WithLp.prodContinuousLinearEquiv 2 ℝ E F).continuous
   refine (((hcf (c - mg)).prod (hcg (c - mf))).image
     (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.continuous).of_isClosed_subset
-    (isClosed_le hcont continuous_const) fun z hz ↦ ?_
+    (hcont.isClosed_preimage c) fun z hz ↦ ?_
   rw [mem_ofPred_eq, separatedSum_apply] at hz
   refine ⟨(z.fst, z.snd), mk_mem_prod ?_ ?_, ?_⟩
   · rw [mem_ofPred_eq]
