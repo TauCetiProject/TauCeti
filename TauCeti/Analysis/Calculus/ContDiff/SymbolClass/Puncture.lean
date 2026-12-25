@@ -437,7 +437,7 @@ theorem isPuncturedSymbol_of_iteratedFDeriv_eq_zero {n : ℕ}
       (.of_forall fun y (hy : y = 0) i _ hi ↦ hy ▸ hzero i hi)
     simpa using h.mono nhdsWithin_le_nhds
   · -- Above it, the derivatives are bounded, and `‖z‖ ^ (n - k)` is bounded below near `0`.
-    refine ((hf0 k).iteratedFDeriv_isBigO_one.mono nhdsWithin_le_nhds).trans ?_
+    refine ((hf0 k).isBigO_iteratedFDeriv_one.mono nhdsWithin_le_nhds).trans ?_
     simpa using isBigO_rpow_of_le (E := E) (a := 0) (b := n - k) (by simpa using hnk)
 
 /-- **Homogeneous maps.** On a proper space, a map smooth away from `0` and positively homogeneous
