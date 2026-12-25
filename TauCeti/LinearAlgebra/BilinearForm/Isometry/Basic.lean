@@ -16,9 +16,10 @@ public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 # Isometric endomorphisms of a bilinear form
 
 This file defines the predicate that an endomorphism preserves a bilinear form and provides its
-elementary API, including the bridge to Mathlib's bundled isometric maps and the self-adjointness
-of isometric involutions (`TauCeti.BilinForm.IsIsometry.isSelfAdjoint_of_mul_self_eq_one`). The
-underlying linear equivalence determines an isometric equivalence
+elementary API, including the bridge to Mathlib's bundled isometric maps and the fact that a right
+inverse of an isometry is its adjoint
+(`TauCeti.BilinForm.IsIsometry.isAdjointPair_of_mul_eq_one`). The underlying linear equivalence
+determines an isometric equivalence
 (`LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_injective`).
 It also records that
 scaling two forms by the same regular scalar preserves whether they are isometric
@@ -100,11 +101,12 @@ protected theorem id : IsIsometry B LinearMap.id := fun _ _ => rfl
 protected theorem comp (hf : IsIsometry B f) (hg : IsIsometry B g) : IsIsometry B (f ∘ₗ g) :=
   fun x y => (hf (g x) (g y)).trans (hg x y)
 
-/-- An isometry `f` with `f * f = 1` is self-adjoint: `B (f x) y = B x (f y)`. -/
-theorem isSelfAdjoint_of_mul_self_eq_one (hf : IsIsometry B f) (h : f * f = 1) :
-    B.IsSelfAdjoint f := fun x y ↦ by
-  have hy : f (f y) = y := by simpa using congr($h y)
-  rw [← hf.apply x (f y), hy]
+/-- **A right inverse of an isometry is its adjoint.** If `f` is an isometry of `B` and `f * g = 1`,
+then `B (f x) y = B x (g y)`. In particular an isometry `f` with `f * f = 1` is self-adjoint. -/
+theorem isAdjointPair_of_mul_eq_one (hf : IsIsometry B f) (h : f * g = 1) :
+    LinearMap.IsAdjointPair B B f g := fun x y ↦ by
+  have hy : f (g y) = y := by simpa using congr($h y)
+  rw [← hf.apply x (g y), hy]
 
 end IsIsometry
 

@@ -106,7 +106,7 @@ theorem det_quadraticTwistCharEigenspace (h2 : IsLeftRegular (2 : k)) (hB : B.Is
     (θ : A →* kˣ) (b : Module.Basis (Fin 2) k (δ.charEigenspace θ)) (g : G) :
     LinearMap.det (ρ.quadraticTwistCharEigenspace w hw ε hρw δ hwδ hρδ θ g) = χ g := by
   -- The reflection is self-adjoint, so `[x, y] = B x (w y)` is also `B (w x) y`.
-  have hw' : B.IsSelfAdjoint w := hwB.isSelfAdjoint_of_mul_self_eq_one hw
+  have hw' : B.IsSelfAdjoint w := hwB.isAdjointPair_of_mul_eq_one hw
   have hwB' : B.compl₂ w = B.compLeft w := LinearMap.ext₂ fun x y ↦ (hw' x y).symm
   have halt : BilinForm.IsAlt (B.compl₂ w) := hwB' ▸ (hB.isAlt_compLeft_iff h2).2 hw'
   -- The reflected pairing on `V^θ` is alternating and left-separating.
