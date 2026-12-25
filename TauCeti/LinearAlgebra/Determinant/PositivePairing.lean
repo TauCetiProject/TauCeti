@@ -15,13 +15,14 @@ import Mathlib.Topology.Order.IntermediateValue
 /-!
 # Endomorphisms positive for a positive bilinear form have positive determinant
 
-Let `W` be a finite-dimensional real vector space and `B` a bilinear form on `W` with
+Let `W` be a real vector space and `B` a bilinear form on `W` with
 `0 < B x x` for every `x ≠ 0`, for instance an inner product. If an endomorphism `T` satisfies
 `0 < B x (T x)` for every `x ≠ 0`, then `det T > 0`
 (`LinearMap.det_pos_of_forall_pos`). Neither `B` nor `T` need be symmetric: on the segment
 `T_t = (1 - t) • id + t • T`, `0 ≤ t ≤ 1`, every `T_t` is injective, since
 `B x (T_t x) = (1 - t) B x x + t B x (T x) > 0` for `x ≠ 0`, so `det T_t` does not vanish and keeps
-the sign of `det T_0 = 1`. In matrix terms, a real square matrix whose symmetric part is positive
+the sign of `det T_0 = 1`. When `W` is infinite-dimensional, `det T = 1` by the convention of
+`LinearMap.det`. In matrix terms, a real square matrix whose symmetric part is positive
 definite has positive determinant.
 
 The typical use compares two identifications of a pair of spaces of the same dimension. If
@@ -46,14 +47,16 @@ open Module
 
 namespace LinearMap
 
-variable {W U : Type*} [AddCommGroup W] [Module ℝ W] [FiniteDimensional ℝ W]
-  [AddCommGroup U] [Module ℝ U]
+variable {W U : Type*} [AddCommGroup W] [Module ℝ W] [AddCommGroup U] [Module ℝ U]
 
 /-- **An endomorphism positive for a positive bilinear form has positive determinant.** If
 `0 < B x x` and `0 < B x (T x)` for every `x ≠ 0`, then `0 < det T`. Neither `B` nor `T` need be
-symmetric. -/
+symmetric, and `W` may be infinite-dimensional, where `det T = 1` by convention. -/
 theorem det_pos_of_forall_pos (B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ) {T : W →ₗ[ℝ] W}
     (hB : ∀ x, x ≠ 0 → 0 < B x x) (hT : ∀ x, x ≠ 0 → 0 < B x (T x)) : 0 < T.det := by
+  by_contra hneg
+  -- The determinant is `1` unless `W` is finite-dimensional.
+  have : FiniteDimensional ℝ W := finite_of_det_ne_one fun h ↦ hneg (h ▸ one_pos)
   -- The segment `T_t = (1 - t) • id + t • T` from `id` to `T`.
   set S : ℝ → W →ₗ[ℝ] W := fun t => (1 - t) • id + t • T
   -- Every `T_t` with `0 ≤ t ≤ 1` has nonzero determinant.
@@ -78,7 +81,6 @@ theorem det_pos_of_forall_pos (B : W →ₗ[ℝ] W →ₗ[ℝ] ℝ) {T : W →�
   -- By the intermediate value theorem, `det T_t` has the sign of `det T_0 = 1` on `[0, 1]`.
   have hS₀ : (S 0).det = 1 := by simp [S]
   have hS₁ : (S 1).det = T.det := by simp [S]
-  by_contra hneg
   obtain ⟨t, ht, hzero⟩ := intermediate_value_Icc' zero_le_one hcont.continuousOn
     ⟨hS₁ ▸ not_lt.1 hneg, hS₀ ▸ zero_le_one⟩
   exact hS t ht hzero
