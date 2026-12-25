@@ -11,7 +11,6 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Geometry.Manifold.Riemannian.Basic
 import Mathlib.MeasureTheory.Integral.ExpDecay
-import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
 import TauCeti.Dynamics.Flow.Generator.GlobalFlow
 import TauCeti.Dynamics.Flow.Generator.TimeChange
 import TauCeti.Dynamics.Flow.MFDeriv
@@ -104,6 +103,7 @@ private theorem exists_abs_mvfderiv_inv_comp_flow_le (hΛ : IsFlowHyperbolicSet 
   refine ⟨max A 0, le_max_right _ _, fun x hx t v ↦ ?_⟩
   have hd := mvfderiv_comp_apply x (hq.mdifferentiableAt one_ne_zero (x := g t x))
     (Flow.mdifferentiable_toFun (hΛ.contMDiff.mdifferentiable one_ne_zero) t x) v
+  rw [comp_def, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (fun y ↦ (h y)⁻¹)] at hd
   calc |mvfderiv I (fun y ↦ (h (g t y))⁻¹) x v|
       = ‖mfderiv I 𝓘(ℝ) (fun y ↦ (h y)⁻¹) (g t x) (mfderiv I I (g t) x v)‖ := by
         rw [norm_tangentSpace_vectorSpace, ← Real.norm_eq_abs]
@@ -152,7 +152,8 @@ theorem integrableOn_mvfderiv_inv_comp_flow (hΛ : IsFlowHyperbolicSet I g Λ)
   · obtain ⟨B, -, hB⟩ := S.exists_abs_mvfderiv_inv_comp_flow_le_exp hΛ hh h0
     refine Integrable.mono' (((integrableOn_exp_rate S.rate_pos).const_mul B).mul_const ‖v‖)
       (Manifold.continuous_mvfderiv_apply
-        (Flow.contMDiff_uncurry_inv_comp hΛ.contMDiff hh h0) x v).aestronglyMeasurable ?_
+        (Flow.contMDiff_uncurry_inv_comp hΛ.contMDiff hh h0)
+        BoundarylessManifold.isInteriorPoint v).aestronglyMeasurable ?_
     exact (ae_restrict_iff' measurableSet_Ioi).2
       (.of_forall fun t ht ↦ hB x hx v hv t (le_of_lt ht))
   · have hv0 : v = 0 := by simpa only [S.stable_eq_bot x hx, Submodule.mem_bot] using hv
@@ -190,9 +191,9 @@ private theorem exists_abs_mul_integral_mvfderiv_inv_comp_flow_le (hΛ : IsFlowH
 /-- **The time-change functional.** For a hyperbolic splitting of the flow `g` and a nowhere
 vanishing `C¹` function `h`, this is the continuous linear functional
 `a_x(v) = h(x) ∫₀^∞ d(1/h)(Dg^t v) dt` on the stable subspace `E^s_x`. The integral converges by
-exponential contraction. The stable subspace at `x` of the flow with generator `h X` is the graph
-`{v + a_x(v) X(x) : v ∈ E^s_x}`; its unstable subspace is obtained in the same way from the reversed
-splitting. -/
+exponential contraction. If `h` is positive, the stable subspace at `x` of a `C¹` flow with
+generator `h X` is the graph `{v + a_x(v) X(x) : v ∈ E^s_x}`, and its unstable subspace is obtained
+in the same way from the reversed splitting. -/
 def timeChangeFunctional (hΛ : IsFlowHyperbolicSet I g Λ) (hh : ContMDiff I 𝓘(ℝ) 1 h)
     (h0 : ∀ x, h x ≠ 0) (x : M) : S.stable x →L[ℝ] ℝ :=
   LinearMap.mkContinuousOfExistsBound
@@ -233,27 +234,12 @@ theorem exists_abs_timeChangeFunctional_le :
   obtain ⟨B, hB0, hB⟩ := S.exists_abs_mul_integral_mvfderiv_inv_comp_flow_le hΛ hh h0
   exact ⟨B, hB0, fun x v ↦ hB x v v.property⟩
 
-/-- The time-change functional of a constant factor vanishes: a constant change of time does not
-move the stable subspaces. -/
+/-- The time-change functional of a constant factor `c ≠ 0` vanishes. -/
 @[simp]
 theorem timeChangeFunctional_const {c : ℝ} (hc : c ≠ 0) (x : M) :
     S.timeChangeFunctional (h := fun _ ↦ c) hΛ contMDiff_const (fun _ ↦ hc) x = 0 := by
   ext v
   simp [timeChangeFunctional_apply, mvfderiv_const]
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I 1 M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [BoundarylessManifold I M] in
-/-- The group law of the flow for the integrand of the time-change functional. -/
-private theorem mvfderiv_inv_comp_flow_add
-    (hg : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry g.toFun)) (hh : ContMDiff I 𝓘(ℝ) 1 h)
-    (h0 : ∀ x, h x ≠ 0) (s t : ℝ) (x : M) (v : TangentSpace I x) :
-    mvfderiv I (fun y ↦ (h (g (s + t) y))⁻¹) x v =
-      mvfderiv I (fun y ↦ (h (g s y))⁻¹) (g t x) (mfderiv I I (g t) x v) := by
-  have hq : ContMDiff I 𝓘(ℝ) 1 fun y ↦ (h (g s y))⁻¹ :=
-    (Flow.contMDiff_uncurry_inv_comp hg hh h0).comp (contMDiff_const.prodMk contMDiff_id)
-  simp only [g.map_add]
-  exact mvfderiv_comp_apply x (hq.mdifferentiableAt one_ne_zero (x := g t x))
-    (Flow.mdifferentiable_toFun (hg.mdifferentiable one_ne_zero) t x) v
 
 /-- **The cocycle identity** `∫₀ᵗ d(1/h ∘ g^s)(v) ds + a_(g^t x)(Dg^t v)/h(g^t x) = a_x(v)/h(x)` of
 the time-change functionals. -/
@@ -265,7 +251,10 @@ theorem intervalIntegral_add_timeChangeFunctional {x : M} (hx : x ∈ Λ) (t : �
   set f := fun s ↦ mvfderiv I (fun y ↦ (h (g s y))⁻¹) x (v : TangentSpace I x)
   have hshift (s : ℝ) : f (s + t) =
       mvfderiv I (fun y ↦ (h (g s y))⁻¹) (g t x) (mfderiv I I (g t) x v) :=
-    mvfderiv_inv_comp_flow_add hΛ.contMDiff hh h0 s t x v
+    Flow.mvfderiv_comp_add_apply (f := fun y ↦ (h y)⁻¹)
+      (((Flow.contMDiff_uncurry_inv_comp hΛ.contMDiff hh h0).comp
+        (contMDiff_const.prodMk contMDiff_id)).mdifferentiableAt one_ne_zero)
+      (Flow.mdifferentiable_toFun (hΛ.contMDiff.mdifferentiable one_ne_zero) t x) v
   have hf : IntegrableOn f (Ioi 0) := S.integrableOn_mvfderiv_inv_comp_flow hΛ hh h0 v.property
   have hft : IntegrableOn f (Ioi t) := by
     rw [← zero_add t, ← integrableOn_Ioi_comp_add_right_iff]
@@ -299,7 +288,8 @@ private theorem tangentMap_timeChange
     ⟨mfderiv I I (g t) x v, S.mfderiv_mem_stable hx t v.property⟩
   have hv : tangentMap I I (ψ σ) ⟨x, (v : TangentSpace I x)⟩ =
       ⟨g t x, mfderiv I I (g t) x v - c • ψ.generator I (g t x)⟩ :=
-    Flow.tangentMap_intervalIntegral_inv hΛ.contMDiff hψd hh h0 hgen t x v
+    Flow.tangentMap_intervalIntegral_inv hΛ.contMDiff hψd hh h0 hgen t (x := x)
+      BoundarylessManifold.isInteriorPoint v
   have hX : mfderiv I I (ψ σ) x (g.generator I x) = (h x)⁻¹ • ψ.generator I (ψ σ x) := by
     rw [← Flow.mfderiv_time_generator hψd, ← map_smul, hgen, inv_smul_smul₀ (h0 _)]
   -- Add `a / h(x)` times the generator of `ψ` in the fibres.
@@ -312,8 +302,8 @@ private theorem tangentMap_timeChange
     rw [mul_comm a, ← hco, add_sub_cancel_left, mul_comm, mul_inv_cancel_left₀ (h0 _)]
   rw [sub_add_eq_add_sub, add_sub_assoc, ← sub_smul, hgen, smul_smul, hcoef]
 
-/-- The graph `{v + a_x(v) X(x) : v ∈ E^s_x}` of the time-change functional: the stable subspace at
-`x` of the flow with generator `h X`. -/
+/-- The graph `{v + a_x(v) X(x) : v ∈ E^s_x}` of the time-change functional. If `h` is positive,
+this is the stable subspace at `x` of a `C¹` flow with generator `h X`. -/
 def timeChangeStable (x : M) : Submodule ℝ (TangentSpace I x) :=
   LinearMap.range ((S.stable x).subtype +
     (S.timeChangeFunctional hΛ hh h0 x).toLinearMap.smulRight (g.generator I x))
@@ -331,7 +321,7 @@ theorem timeChangeStable_def (x : M) :
       (S.timeChangeFunctional hΛ hh h0 x).toLinearMap.smulRight (g.generator I x)) :=
   (rfl)
 
-/-- A constant change of time does not move the stable subspaces. -/
+/-- For a constant factor `c ≠ 0` the graph of the time-change functional is `E^s_x`. -/
 @[simp]
 theorem timeChangeStable_const {c : ℝ} (hc : c ≠ 0) (x : M) :
     S.timeChangeStable (h := fun _ ↦ c) hΛ contMDiff_const (fun _ ↦ hc) x = S.stable x := by
@@ -355,35 +345,6 @@ theorem timeChangeStable_eq_bot {x : M} (hx : x ∉ Λ) :
 
 /-! ### Invariance and contraction -/
 
-omit [BoundarylessManifold I M] in
-/-- On the hyperbolic set, the time change `t ↦ ∫₀ᵗ ds / h(g^s x)` by a positive function `h` takes
-every value, and takes nonnegative values `τ` at times `t ≥ 0` with `τ ≤ Q t`, for a uniform
-constant `Q`. -/
-private theorem _root_.TauCeti.IsFlowHyperbolicSet.exists_intervalIntegral_inv_eq
-    (hΛ : IsFlowHyperbolicSet I g Λ) (hh : Continuous h) (hpos : ∀ x, 0 < h x) :
-    ∃ Q, 0 < Q ∧ ∀ x ∈ Λ, ∀ τ : ℝ, ∃ t : ℝ,
-      (∫ s in 0..t, (h (g s x))⁻¹) = τ ∧ (0 ≤ τ → 0 ≤ t ∧ τ ≤ Q * t) := by
-  obtain ⟨b, hb⟩ := hΛ.isCompact.bddAbove_image hh.continuousOn
-  obtain ⟨Q, hQ⟩ := hΛ.isCompact.bddAbove_image (hh.inv₀ fun x ↦ (hpos x).ne').continuousOn
-  refine ⟨max Q 1, by positivity, fun x hx τ ↦ ?_⟩
-  have hw : Continuous fun s ↦ (h (g s x))⁻¹ :=
-    (hh.comp (g.continuous continuous_id continuous_const)).inv₀ fun _ ↦ (hpos _).ne'
-  obtain ⟨e, -, -, he, he', -⟩ := exists_orderIso_contDiff_inverse_intervalIntegral hw
-    (inv_pos.2 (lt_max_of_lt_right one_pos : 0 < max b 1))
-    (fun s ↦ inv_anti₀ (hpos _)
-      ((hb (mem_image_of_mem _ (hΛ.isInvariant s hx))).trans (le_max_left _ _))) 0
-  refine ⟨e τ, he' τ, fun hτ ↦ ?_⟩
-  have he0 : e 0 = 0 := by simpa only [intervalIntegral.integral_same] using he 0
-  have ht : 0 ≤ e τ := he0 ▸ e.monotone hτ
-  refine ⟨ht, ?_⟩
-  calc τ = ∫ s in 0..e τ, (h (g s x))⁻¹ := (he' τ).symm
-    _ ≤ ∫ _ in 0..e τ, max Q 1 :=
-        intervalIntegral.integral_mono_on ht (hw.intervalIntegrable _ _)
-          intervalIntegrable_const fun s _ ↦
-            (hQ (mem_image_of_mem _ (hΛ.isInvariant s hx))).trans (le_max_left _ _)
-    _ = max Q 1 * e τ := by
-        rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_comm]
-
 /-- The derivatives of the flow `ψ` with generator `h X` permute the graphs of the time-change
 functionals. -/
 private theorem map_timeChangeStable (hpos : ∀ x, 0 < h x)
@@ -391,7 +352,8 @@ private theorem map_timeChangeStable (hpos : ∀ x, 0 < h x)
     (hgen : ∀ x, ψ.generator I x = h x • g.generator I x) {x : M} (hx : x ∈ Λ) (τ : ℝ) :
     (S.timeChangeStable hΛ hh h0 x).map (mfderiv I I (ψ τ) x).toLinearMap =
       S.timeChangeStable hΛ hh h0 (ψ τ x) := by
-  obtain ⟨Q, -, hQ⟩ := hΛ.exists_intervalIntegral_inv_eq hh.continuous hpos
+  obtain ⟨Q, -, hQ⟩ := Flow.exists_intervalIntegral_inv_eq hΛ.isCompact hΛ.isInvariant
+    hh.continuous.continuousOn fun x _ ↦ hpos x
   obtain ⟨t, rfl, -⟩ := hQ x hx τ
   have horb := Flow.apply_intervalIntegral_inv (hΛ.contMDiff.mdifferentiable one_ne_zero)
     (hψ.mdifferentiable one_ne_zero) hh.continuous h0 hgen t x
@@ -427,7 +389,8 @@ private theorem exists_norm_timeChangeStable_le [FiniteDimensional ℝ E] (hpos 
     ∃ C r : ℝ, 0 < C ∧ 0 < r ∧ ∀ x ∈ Λ, ∀ τ : ℝ, 0 ≤ τ →
       ∀ w ∈ S.timeChangeStable hΛ hh h0 x,
         ‖mfderiv I I (ψ τ) x w‖ ≤ C * Real.exp (-(r * τ)) * ‖w‖ := by
-  obtain ⟨Q, hQ, hQt⟩ := hΛ.exists_intervalIntegral_inv_eq hh.continuous hpos
+  obtain ⟨Q, hQ, hQt⟩ := Flow.exists_intervalIntegral_inv_eq hΛ.isCompact hΛ.isInvariant
+    hh.continuous.continuousOn fun x _ ↦ hpos x
   obtain ⟨a, b, -, hb⟩ := hΛ.exists_pos_le_norm_generator_le
   obtain ⟨B, hB0, hB⟩ := S.exists_abs_timeChangeFunctional_le hΛ hh h0
   obtain ⟨K, hK, hKv⟩ := S.exists_norm_le_mul_norm_add_add hΛ
@@ -544,15 +507,11 @@ theorem IsFlowHyperbolicSet.of_generator_eq_smul (hΛ : IsFlowHyperbolicSet I g 
     (hgen : ∀ x, ψ.generator I x = h x • g.generator I x) : IsFlowHyperbolicSet I ψ Λ := by
   obtain ⟨S⟩ := hΛ.nonempty_flowHyperbolicSplitting
   obtain ⟨T, -⟩ := S.exists_flowHyperbolicSplitting_of_generator_eq_smul hΛ hh hpos hψ hgen
-  refine T.isFlowHyperbolicSet hψ hΛ.isCompact (fun τ x hx ↦ ?_) fun x hx ↦ ?_
-  · -- A point of the `ψ`-orbit of `x` is on the `g`-orbit of `x`.
-    obtain ⟨Q, -, hQ⟩ := hΛ.exists_intervalIntegral_inv_eq hh.continuous hpos
-    obtain ⟨t, rfl, -⟩ := hQ x hx τ
-    rw [Flow.apply_intervalIntegral_inv (hΛ.contMDiff.mdifferentiable one_ne_zero)
-      (hψ.mdifferentiable one_ne_zero) hh.continuous (fun x ↦ (hpos x).ne') hgen]
-    exact hΛ.isInvariant t hx
-  · rw [hgen]
-    exact smul_ne_zero (hpos x).ne' (hΛ.generator_ne_zero hx)
+  refine T.isFlowHyperbolicSet hψ hΛ.isCompact
+    (hΛ.isInvariant.flow_of_generator_eq_smul (hΛ.contMDiff.mdifferentiable one_ne_zero)
+      (hψ.mdifferentiable one_ne_zero) hh.continuous (fun x ↦ (hpos x).ne') hgen) fun x hx ↦ ?_
+  rw [hgen]
+  exact smul_ne_zero (hpos x).ne' (hΛ.generator_ne_zero hx)
 
 namespace FlowHyperbolicSplitting
 
