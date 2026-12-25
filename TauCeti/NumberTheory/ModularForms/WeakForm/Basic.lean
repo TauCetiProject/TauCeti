@@ -129,6 +129,12 @@ namespace IsWeakForm
 theorem mono (hf : IsWeakForm Γ k f) (h : Γ' ≤ Γ) : IsWeakForm Γ' k f :=
   ⟨hf.mdifferentiable, fun γ hγ ↦ hf.slash_eq γ (h hγ), hf.exists_isBigO_exp⟩
 
+/-- A scalar weak form satisfies the pointwise weight transformation law on its subgroup. -/
+theorem apply_smul (hf : IsWeakForm Γ k f) {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (τ : ℍ) :
+    f (γ • τ) = denom γ τ ^ k * f τ := by
+  rw [ModularGroup.denom_apply]
+  exact (ModularForm.slash_action_eq'_iff k f γ τ).mp (congrFun (hf.slash_eq γ hγ) τ)
+
 /-- A weak form on `Γ'` that is invariant under the weight-`k` slash action of `Γ` is a weak form
 on `Γ`: holomorphy and the growth at the cusps do not depend on the group. -/
 theorem of_slash_eq (hf : IsWeakForm Γ' k f) (h : ∀ γ ∈ Γ, f ∣[k] γ = f) : IsWeakForm Γ k f :=
@@ -410,6 +416,11 @@ theorem _root_.ModularFormClass.isWeakForm {F : Type*} [FunLike F ℍ ℂ]
     exact SlashInvariantFormClass.slash_action_eq f _ (Subgroup.mem_map_of_mem _ hγ)
   exists_isBigO_exp g :=
     ⟨0, (ModularFormClass.bdd_at_infty_slash f g).trans (isBigO_of_le _ fun _ ↦ by simp)⟩
+
+/-- A level-one modular form is a weak form of the same weight on the full modular group. -/
+theorem _root_.ModularForm.isWeakForm_top (f : ModularForm 𝒮ℒ k) : IsWeakForm ⊤ k f :=
+  ModularFormClass.isWeakForm (Γ := ⊤)
+    (f.restrict (𝒢 := (⊤ : Subgroup SL(2, ℤ)).map (mapGL ℝ)) (Subgroup.map_le_range _ _))
 
 /-- On a finite-index subgroup `Γ`, every translate `f ∣[k] g`, `g ∈ SL₂(ℤ)`, of a modular form
 `f` has a cusp function in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, analytic at
