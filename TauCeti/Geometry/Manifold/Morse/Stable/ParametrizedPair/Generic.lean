@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.SpanningFamily
+import TauCeti.Geometry.Manifold.Measure.SubmersiveFamily
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Tangent
@@ -196,7 +197,7 @@ end Generic
 /-- **A homotopy becomes Morse–Smale after a small perturbation with fixed ends, for given
 fields.** Let `f₀` and `f₁` be Morse functions on compact boundaryless manifolds `M` and `M'`, with
 adapted pseudo-gradients `X₀` and `X₁`, let `H : ℝ → M → M'` be a smooth family of maps, and let
-`V` be finitely many complete smooth vector fields on `M'` whose ordered flows
+`V` be finitely many smooth vector fields on `M'` whose ordered flows
 `t ↦ orderedFlowOf V t x` have onto derivatives for all times near `0` and all points `x`. Then for
 times `t` arbitrarily close to `0` the homotopy `(λ, y) ↦ ψ_{λ (1 - λ) t} (H λ y)`, `ψ` the ordered
 flow, is Morse–Smale. Its ends are `H 0` and `H 1`. -/
@@ -206,44 +207,39 @@ theorem frequently_isParametrizedMorseSmaleMap_orderedFlowOf (hX₀ : IsAdaptedP
     {k : ℕ} {V : Fin k → (x : M') → TangentSpace 𝓘(ℝ, E') x}
     (hV : ∀ i, ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E').tangent ∞
       fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E') M'))
-    (hc : ∀ i, IsCompleteVectorField (V i))
     (hsurj : ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ x,
       Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E') (fun t ↦ orderedFlowOf V t x) t)) :
     ∃ᶠ t in 𝓝 (0 : Fin k → ℝ), IsParametrizedMorseSmaleMap hX₀ hX₁
       fun l y ↦ orderedFlowOf V ((l * (1 - l)) • t) (H l y) := by
-  refine frequently_iff.2 fun {U} hU ↦ ?_
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem hU hsurj)
-  -- Reparametrize the times by a smooth map of `ℝᵏ` onto the ball `‖t‖ < ε` with onto derivative.
-  obtain ⟨σ, hσ, hσr, hσs⟩ := exists_contDiff_range_eq_ball_surjective_fderiv (ι := Fin k) hε
-  have hσmem (s : Fin k → ℝ) : σ s ∈ ball (0 : Fin k → ℝ) ε := hσr ▸ mem_range_self s
+  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
+    isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))
   have hψ := contMDiff_orderedFlowOf_uncurry (n := ⊤) le_top hV hc
-  have hΦ : ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod 𝓘(ℝ, Fin k → ℝ)) 𝓘(ℝ, E') ((⊤ : ℕ∞) : ℕ∞ω)
-      fun p : (ℝ × M) × (Fin k → ℝ) ↦
-        orderedFlowOf V ((p.1.1 * (1 - p.1.1)) • σ p.2) (H p.1.1 p.1.2) := by
-    refine hψ.comp (ContMDiff.prodMk ?_ (hH.comp contMDiff_fst))
-    have hβ : ContDiff ℝ ∞ fun q : ℝ × (Fin k → ℝ) ↦ (q.1 * (1 - q.1)) • σ q.2 :=
-      (contDiff_fst.mul (contDiff_const.sub contDiff_fst)).smul
-        ((hσ.of_le le_top).comp contDiff_snd)
-    exact hβ.contMDiff.comp (contMDiff_fst.fst.prodMk_space contMDiff_snd)
-  have hnull := hX₀.isNullSet_setOf_not_isParametrizedMorseSmaleMap hX₁ hf₀ hf₁ hΦ le_top
-    fun l hl x s ↦ ?_
-  · obtain ⟨s, hs⟩ := hnull.dense_compl.nonempty
-    exact ⟨σ s, (hball (hσmem s)).1, not_not.1 hs⟩
-  · -- For `0 < λ < 1` the times `λ (1 - λ) σ s` lie in the ball and move in all directions.
-    have hl0 : 0 < l * (1 - l) := mul_pos hl.1 (sub_pos.2 hl.2)
-    have hl1 : l * (1 - l) ≤ 1 := by nlinarith [hl.1, hl.2]
-    have hmem : (l * (1 - l)) • σ s ∈ ball (0 : Fin k → ℝ) ε := by
-      rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hl0.le]
-      exact (mul_le_of_le_one_left (norm_nonneg _) hl1).trans_lt (mem_ball_zero_iff.1 (hσmem s))
-    have hσd : DifferentiableAt ℝ σ s := hσ.differentiable (by simp) s
-    refine surjective_mfderiv_comp (g := fun t ↦ orderedFlowOf V t (H l x))
-      ((hψ.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiable (by simp) _)
-      (hσd.const_smul (l * (1 - l))).mdifferentiableAt ((hball hmem).2 _) ?_
-    have hd := (hσd.hasFDerivAt.const_smul (l * (1 - l))).hasMFDerivAt.mfderiv
-    intro w
-    obtain ⟨v, hv⟩ := hσs s ((l * (1 - l))⁻¹ • w)
-    refine ⟨v, (DFunLike.congr_fun hd v).trans ?_⟩
-    exact (congrArg ((l * (1 - l)) • ·) hv).trans (smul_inv_smul₀ hl0.ne' w)
+  have hβ : ContDiff ℝ ∞ fun q : ℝ × (Fin k → ℝ) ↦ (q.1 * (1 - q.1)) • q.2 := by fun_prop
+  refine ContMDiff.frequently_nhds_zero_of_forall_isNullSet (U := Ioo 0 1 ×ˢ univ)
+    (P := fun g ↦ IsParametrizedMorseSmaleMap hX₀ hX₁ fun l y ↦ g (l, y))
+    (Φ := fun p : (ℝ × M) × (Fin k → ℝ) ↦
+      orderedFlowOf V ((p.1.1 * (1 - p.1.1)) • p.2) (H p.1.1 p.1.2))
+    (hψ.comp ((hβ.contMDiff.comp (contMDiff_fst.fst.prodMk_space contMDiff_snd)).prodMk
+      (hH.comp contMDiff_fst))) ?_ fun _ hΨ hs ↦
+        hX₀.isNullSet_setOf_not_isParametrizedMorseSmaleMap hX₁ hf₀ hf₁ (n := ⊤) hΨ le_top
+          fun l hl x ↦ hs (l, x) ⟨hl, mem_univ x⟩
+  -- For `0 < λ < 1` and `t` near `0`, the times `λ (1 - λ) t` stay near `0` and move in all
+  -- directions.
+  obtain ⟨ε, hε, hball⟩ := eventually_nhds_iff_ball.1 hsurj
+  filter_upwards [ball_mem_nhds 0 hε] with t ht
+  rintro ⟨l, y⟩ ⟨hl, -⟩
+  have hl0 : 0 < l * (1 - l) := mul_pos hl.1 (sub_pos.2 hl.2)
+  have hl1 : l * (1 - l) ≤ 1 := by nlinarith [hl.1, hl.2]
+  have hmem : (l * (1 - l)) • t ∈ ball (0 : Fin k → ℝ) ε := by
+    rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hl0.le]
+    exact (mul_le_of_le_one_left (norm_nonneg _) hl1).trans_lt (mem_ball_zero_iff.1 ht)
+  have hd : HasFDerivAt (fun s : Fin k → ℝ ↦ (l * (1 - l)) • s)
+      ((l * (1 - l)) • ContinuousLinearMap.id ℝ (Fin k → ℝ)) t :=
+    (hasFDerivAt_id t).const_smul (l * (1 - l))
+  refine surjective_mfderiv_comp (g := fun t ↦ orderedFlowOf V t (H l y))
+    ((hψ.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiable (by simp) _)
+    hd.differentiableAt.mdifferentiableAt (hball _ hmem _) fun w ↦ ⟨(l * (1 - l))⁻¹ • w, ?_⟩
+  exact (DFunLike.congr_fun hd.hasMFDerivAt.mfderiv _).trans (smul_inv_smul₀ hl0.ne' w)
 
 /-- **Every homotopy becomes Morse–Smale after a perturbation with fixed ends.** Let `f₀` and `f₁`
 be Morse functions on compact boundaryless manifolds `M` and `M'`, with adapted pseudo-gradients
@@ -262,7 +258,7 @@ theorem exists_diffeomorph_isParametrizedMorseSmaleMap (hX₀ : IsAdaptedPseudoG
   have hc (i : Fin k) : IsCompleteVectorField (V i) :=
     isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))
   obtain ⟨t, ht⟩ :=
-    (hX₀.frequently_isParametrizedMorseSmaleMap_orderedFlowOf hX₁ hf₀ hf₁ hH hV hc hev).exists
+    (hX₀.frequently_isParametrizedMorseSmaleMap_orderedFlowOf hX₁ hf₀ hf₁ hH hV hev).exists
   refine ⟨fun l ↦ orderedFlowDiffeomorph (n := ⊤) le_top hV hc ((l * (1 - l)) • t), ?_,
     by simp, by simp, by simpa using ht⟩
   have hβ : ContDiff ℝ ∞ fun l : ℝ ↦ (l * (1 - l)) • t := by fun_prop
@@ -290,9 +286,10 @@ theorem exists_diffeomorph_isParametrizedMorseSmalePair {N : Type*} [Topological
   obtain ⟨S, hS, hS0, hS1, hSH⟩ :=
     hX₀.exists_diffeomorph_isParametrizedMorseSmaleMap hY hf₀ hg (H := fun l ↦ H l) hH
   have hG : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞
-      fun p : ℝ × M ↦ (H p.1).trans (S p.1) p.2 := hS.comp (contMDiff_fst.prodMk hH)
-  have hG0 : (H 0).trans (S 0) = H 0 := by rw [hS0]; exact Diffeomorph.ext fun _ ↦ rfl
-  have hG1 : (H 1).trans (S 1) = H 1 := by rw [hS1]; exact Diffeomorph.ext fun _ ↦ rfl
+      fun p : ℝ × M ↦ (H p.1).trans (S p.1) p.2 :=
+    (hS.comp (contMDiff_fst.prodMk hH)).congr fun p ↦ by simp
+  have hG0 : (H 0).trans (S 0) = H 0 := by rw [hS0, Diffeomorph.trans_refl]
+  have hG1 : (H 1).trans (S 1) = H 1 := by rw [hS1, Diffeomorph.trans_refl]
   have hp0 : IsMorseSmalePair hX₀ (hY.mpullback ((H 0).trans (S 0))) := hG0.symm ▸ h0
   have hp1 : IsMorseSmalePair hX₀ (hY.mpullback ((H 1).trans (S 1))) := hG1.symm ▸ h1
   have hd (z : ℝ × M) : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E)

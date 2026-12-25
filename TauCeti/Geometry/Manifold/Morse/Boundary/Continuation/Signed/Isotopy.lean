@@ -141,8 +141,7 @@ theorem nonempty_homotopy_signedContinuationHom_trans_final (Φ : Diffeotopy �
   refine nonempty_homotopy_signedContinuationHom_of_contMDiff h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R
     (H := fun l ↦ Θ₀.trans (Φ.timeSlice (c l))) ?_ ?_ ?_ hΘ₀ hΘ₁
   · exact (hc.comp (contMDiff_fst.prodMk (Θ₀.contMDiff.comp contMDiff_snd))).congr fun p ↦ by simp
-  · rw [hc0]
-    exact Diffeomorph.ext fun _ ↦ rfl
+  · rw [hc0, Diffeomorph.trans_refl]
   · rw [hc1]
 
 end Isotopy
@@ -198,6 +197,7 @@ theorem nonempty_homotopy_signedContinuationHom_continuationTransition
       (continuationTransition C' hVs' a' (a' + l * (b' - a')))) ?_ ?_ ?_ hΘ hΘ'
   · have hτ : ContDiff ℝ ∞ fun l : ℝ ↦ a + (1 - l) * (b - a) := by fun_prop
     have hτ' : ContDiff ℝ ∞ fun l : ℝ ↦ a' + l * (b' - a') := by fun_prop
+    simp only [Diffeomorph.coe_trans, comp_apply]
     exact (contMDiff_continuationTransition C' hVs').comp
       ((contMDiff_const.prodMk (hτ'.contMDiff.comp contMDiff_fst)).prodMk
         ((contMDiff_continuationTransition C hVs).comp
