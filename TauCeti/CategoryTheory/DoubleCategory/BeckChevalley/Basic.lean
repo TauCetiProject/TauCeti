@@ -235,14 +235,12 @@ theorem _root_.CategoryTheory.IsPullback.isBeckChevalley [HasBeckChevalley D]
 /-! ### Inclusions -/
 
 /-- For the square with `p = q = 𝟙 a` and `f = g`, the Beck–Chevalley comparison formed with the
-identity conjoint and companion of `𝟙 a` is the unit `U_a ⟶ f_! ⊙ f^*` of the
-companion–conjoint adjunction, up to the unitor `U_a ⊙ U_a ≅ U_a`. -/
+identity conjoint and companion of `𝟙 a` is the loose composite `U_a ⊙ U_a ⟶ f_! ⊙ f^*` of the
+units of `f_!` and `f^*`. -/
 @[simp]
-theorem rightUnitorInv_comp_beckChevalleyCell_id_id {f : a ⟶ d} (F : Companion f)
-    (G : Conjoint f) :
-    Globular.comp (rightUnitorInv (looseId a))
-        (beckChevalleyCell (p := 𝟙 a) (q := 𝟙 a) rfl (Conjoint.id a) (Companion.id a) F G) =
-      (F.adjunction G).unit := by
+theorem beckChevalleyCell_id_id {f : a ⟶ d} (F : Companion f) (G : Conjoint f) :
+    beckChevalleyCell (p := 𝟙 a) (q := 𝟙 a) rfl (Conjoint.id a) (Companion.id a) F G =
+      hcomp F.unit G.unit := by
   have hF : vcomp (Conjoint.id a).counit F.unit (Category.id_comp _) rfl =
       F.unit.cast rfl (Category.id_comp f).symm := by
     rw [Conjoint.id_counit]
@@ -260,10 +258,20 @@ theorem rightUnitorInv_comp_beckChevalleyCell_id_id {f : a ⟶ d} (F : Companion
   have hc : hcomp (F.unit.cast rfl (Category.id_comp f).symm)
       (G.unit.cast (Category.id_comp f).symm rfl) = hcomp F.unit G.unit := by
     rw [PseudoDoubleCategory.hcomp_cast, Cell.cast_rfl]
-  rw [beckChevalleyCell_def, hF, hG, Companion.adjunction_unit, ← Globular.comp_def]
+  rw [beckChevalleyCell_def, hF, hG]
   -- `(Conjoint.id a).loose` and `(Companion.id a).loose` are `looseId a` by definition, so `hc`
   -- applies to the goal only up to this unfolding.
-  exact congrArg (Globular.comp (rightUnitorInv (looseId a))) hc
+  exact hc
+
+/-- For the square with `p = q = 𝟙 a` and `f = g`, the Beck–Chevalley comparison formed with the
+identity conjoint and companion of `𝟙 a` is the unit `U_a ⟶ f_! ⊙ f^*` of the
+companion–conjoint adjunction, up to the unitor `U_a ⊙ U_a ≅ U_a`. -/
+theorem rightUnitorInv_comp_beckChevalleyCell_id_id {f : a ⟶ d} (F : Companion f)
+    (G : Conjoint f) :
+    Globular.comp (rightUnitorInv (looseId a))
+        (beckChevalleyCell (p := 𝟙 a) (q := 𝟙 a) rfl (Conjoint.id a) (Companion.id a) F G) =
+      (F.adjunction G).unit := by
+  rw [beckChevalleyCell_id_id, Companion.adjunction_unit, Globular.comp_def]
 
 /-- The square with `p = q = 𝟙 a` and `f = g` is Beck–Chevalley iff `f` is an inclusion, provided
 `f` has a companion and a conjoint. -/
