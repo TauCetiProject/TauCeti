@@ -70,19 +70,16 @@ variable [Fact (1 ≤ q)]
 /-- The homogeneous Besov seminorm of `L ∘ u` is at most `‖L‖ ‖u‖`. -/
 private theorem norm_postcomp_le_aux (L : F →L[ℂ] G) (u : HomogeneousBesovSpace F φ s p q) :
     ‖(u.memHomogeneousBesov_toDistr.postcomp L).toHomogeneousBesovSpace‖ ≤ ‖L‖ * ‖u‖ := by
-  set v := (u.memHomogeneousBesov_toDistr.postcomp L).toHomogeneousBesovSpace
-  have hv (j : ℤ) : v.block j = L.compLp (u.block j) := Lp.toTemperedDistribution_injective <| by
-    dsimp only
-    rw [coe_block, MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace,
-      homogeneousLittlewoodPaleyBlock_postcomp_eq_compLp L (u.coe_block j).symm]
-  have hle : ‖v.weightedBlocks‖ ≤ ‖((‖L‖ : ℝ) : ℂ) • u.weightedBlocks‖ := by
-    refine lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ ?_
-    rw [FunLike.coe_smul, Pi.smul_apply, norm_smul, Complex.norm_of_nonneg (norm_nonneg L),
-      norm_weightedBlocks_apply, norm_weightedBlocks_apply, hv, mul_left_comm]
-    gcongr
-    exact L.norm_compLp_le _
-  rwa [norm_smul, Complex.norm_of_nonneg (norm_nonneg L), norm_weightedBlocks,
-    norm_weightedBlocks] at hle
+  obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_homogeneousLittlewoodPaleyBlock_eq
+    (φ := φ) (s := s) (fun j ↦ L.compLp (u.block j)) (‖L‖ • lp.toNorm u.weightedBlocks)
+    (fun j ↦ homogeneousLittlewoodPaleyBlock_postcomp_eq_compLp L (u.coe_block j).symm)
+    fun j ↦ by
+      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.coe_toNorm, norm_weightedBlocks_apply,
+        mul_left_comm]
+      gcongr
+      exact L.norm_compLp_le _
+  rw [norm_smul, norm_norm, lp.norm_toNorm, norm_weightedBlocks] at hvn
+  rwa [← ext (hv.trans (MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace _).symm)]
 
 variable (φ s p q) in
 /-- The bounded operator `\dot B^s_{p,q}(E, F) →L[ℂ] \dot B^s_{p,q}(E, G)` induced by a continuous

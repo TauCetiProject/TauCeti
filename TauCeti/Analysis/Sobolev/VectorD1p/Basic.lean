@@ -101,6 +101,12 @@ def vectorD1pSubmodule :
         (ae_restrict_of_ae (Lp.coeFn_smul c z.snd).symm)
   isClosed' := (isClosed_setOf_hasWeakFDerivOn ⊤).preimage (WithLp.prod_continuous_ofLp 1 _ _)
 
+/-- A pair `(u, D)` lies in `vectorD1pSubmodule` exactly when `D` is the weak derivative of `u`. -/
+@[simp]
+theorem mem_vectorD1pSubmodule_iff {z : WithLp 1 (Lp V q μ × Lp (E →L[ℝ] V) p μ)} :
+    z ∈ vectorD1pSubmodule μ V q p ↔ HasWeakFDerivOn μ ⊤ z.fst z.snd :=
+  (Iff.rfl)
+
 variable (μ V q p) in
 /-- **The homogeneous Sobolev space `D^{1,p}(E; V)`** of the functions `u ∈ L^q(E; V)` with a weak
 derivative `∇u ∈ Lᵖ(E; E →L[ℝ] V)`, with norm `‖u‖_q + ‖∇u‖_p`. For `q` the Sobolev conjugate of
@@ -244,6 +250,18 @@ theorem compVectorD1pL_id :
 theorem compVectorD1pL_zero : (0 : V →L[ℝ] W).compVectorD1pL μ q p = 0 := by
   ext u : 2
   rw [valueL_compVectorD1pL, ContinuousLinearMap.zero_compLp, zero_apply, map_zero]
+
+/-- `L ↦ L ∘ u` is additive in `L`. -/
+theorem compVectorD1pL_add (L M : V →L[ℝ] W) :
+    (L + M).compVectorD1pL μ q p = L.compVectorD1pL μ q p + M.compVectorD1pL μ q p := by
+  ext u : 2
+  simp only [valueL_compVectorD1pL, add_apply, map_add, ContinuousLinearMap.add_compLp]
+
+/-- `L ↦ L ∘ u` is homogeneous in `L`. -/
+theorem compVectorD1pL_smul (c : ℝ) (L : V →L[ℝ] W) :
+    (c • L).compVectorD1pL μ q p = c • L.compVectorD1pL μ q p := by
+  ext u : 2
+  simp only [valueL_compVectorD1pL, smul_apply, map_smul, ContinuousLinearMap.smul_compLp]
 
 @[simp]
 theorem compVectorD1pL_compVectorD1pL {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]

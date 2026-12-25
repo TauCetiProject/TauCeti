@@ -425,9 +425,7 @@ theorem homogeneousLittlewoodPaleyBlock_postcomp {G : Type*} [NormedAddCommGroup
     [NormedSpace ℂ G] (j : ℤ) (L : F →L[ℂ] G) (u : 𝓢'(E, F)) :
     homogeneousLittlewoodPaleyBlock G φ j (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u) =
       PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L (homogeneousLittlewoodPaleyBlock F φ j u) := by
-  ext ψ
-  simp only [homogeneousLittlewoodPaleyBlock_apply, PointwiseConvergenceCLM.postcomp_apply_apply,
-    fourierMultiplierCLM_apply_apply]
+  simp only [homogeneousLittlewoodPaleyBlock_apply, fourierMultiplierCLM_postcomp]
 
 /-- **The homogeneous blocks commute.** For two bump functions `φ` and `φ'`, `Pⱼ P'ₖ u = P'ₖ Pⱼ u`,
 where `P` and `P'` are the homogeneous blocks built from `φ` and `φ'`. -/

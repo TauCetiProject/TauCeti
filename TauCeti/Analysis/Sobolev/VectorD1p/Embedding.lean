@@ -202,27 +202,14 @@ theorem norm_valueL_le_mul_norm_weakFDerivL (hpstar : pstar ≠ ∞)
       SNormLESNormFDerivOfEqConst V μ p.toReal * ‖weakFDerivL μ V pstar p u‖ := by
   refine (denseRange_ofTestFunctionₗ hpstar hexp).induction_on u
     (isClosed_le (by fun_prop) (by fun_prop)) fun φ ↦ ?_
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hpne : p ≠ ∞ := ne_top_of_inv_add_inv_eq_inv hexp
-  have : Nontrivial E := nontrivial_of_inv_add_inv_eq_inv hp0 hexp
-  have hreal : ((pstar.toNNReal : ℝ))⁻¹ = ((p.toNNReal : ℝ))⁻¹ - ((finrank ℝ E : ℝ))⁻¹ := by
-    rw [ENNReal.coe_toNNReal_eq_toReal, ENNReal.coe_toNNReal_eq_toReal, eq_sub_iff_add_eq]
-    exact toReal_inv_add_inv_eq_inv hp0 hexp
-  have hp1 : (1 : ℝ≥0) ≤ p.toNNReal := by
-    rw [← ENNReal.coe_le_coe, ENNReal.coe_one, ENNReal.coe_toNNReal hpne]
-    exact Fact.out
-  have h := eLpNorm_le_eLpNorm_fderiv_of_eq (F := V) μ (φ.contDiff.of_le (by simp))
-    φ.hasCompactSupport hp1 finrank_pos hreal
-  rw [ENNReal.coe_toNNReal hpstar, ENNReal.coe_toNNReal hpne,
-    ENNReal.coe_toNNReal_eq_toReal] at h
-  have hφ := eLpNorm_congr_ae (p := pstar)
-    (TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := pstar) (ν := μ) φ)
+  have h := eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv μ (φ.contDiff.of_le (by simp))
+    φ.hasCompactSupport Fact.out hpstar hexp
   have hDφ := eLpNorm_congr_ae (p := p)
     (TestFunction.coeFn_ambientToLp_fderivCLM (p := p) (ν := μ) (k := ⊤) le_top φ)
-  rw [valueL_ofTestFunctionₗ, weakFDerivL_ofTestFunctionₗ, Lp.norm_def, Lp.norm_def,
-    ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
+  rw [valueL_ofTestFunctionₗ, weakFDerivL_ofTestFunctionₗ, TestFunction.norm_ambientToLp,
+    Lp.norm_def, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
   refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (Lp.eLpNorm_ne_top _)) ?_
-  rwa [hφ, hDφ]
+  rwa [hDφ]
 
 /-- The norm of `D^{1,p}(E; V)` is at most a constant times `‖∇u‖_p`. With
 `TauCeti.VectorD1p.norm_weakFDerivL_le`, the two are equivalent norms. -/

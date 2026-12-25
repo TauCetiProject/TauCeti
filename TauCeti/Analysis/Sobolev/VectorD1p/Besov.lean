@@ -16,6 +16,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Products of vector-valued functions in the energy space `\dot H^1`
@@ -91,12 +92,23 @@ private def scalarBesovL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ�
   (WithLp.complexificationOfRealₗᵢ (D1p0 (volume : Measure E) ⊤ 2)).toContinuousLinearMap.comp
     (ofD1p0 volume hq hexp).symm.toContinuousLinearMap
 
+private theorem scalarBesovL_apply (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
+    (u : VectorD1p (volume : Measure E) ℝ q 2) :
+    scalarBesovL φ hq hexp u =
+      HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo ℂ φ 1
+        (HomogeneousH1.equivHomogeneousSobolevSpace φ (two_lt_of_inv_add_inv_eq_inv_two hq hexp)
+          (WithLp.complexificationOfRealₗᵢ (D1p0 (volume : Measure E) ⊤ 2)
+            ((ofD1p0 volume hq hexp).symm u))) := by
+  simp only [scalarBesovL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    LinearIsometry.coe_toContinuousLinearMap]
+
 private theorem toDistr_scalarBesovL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (u : VectorD1p (volume : Measure E) ℝ q 2) :
     (scalarBesovL φ hq hexp u).toDistr =
       (Complex.ofRealCLM.compLp (valueL volume ℝ q 2 u) : 𝓢'(E, ℂ)) := by
-  refine (HomogeneousSobolevSpace.toDistr_toHomogeneousBesovSpaceTwo _).trans <|
-    (HomogeneousH1.toDistr_equivHomogeneousSobolevSpace φ hq hexp _).trans ?_
+  rw [scalarBesovL_apply, HomogeneousSobolevSpace.toDistr_toHomogeneousBesovSpaceTwo,
+    HomogeneousH1.toDistr_equivHomogeneousSobolevSpace φ hq hexp]
   congr 1
   refine Lp.ext ?_
   filter_upwards [HomogeneousH1.coeFn_sobolevEmbeddingL hexp
@@ -304,9 +316,8 @@ theorem productBesovL_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ V
           Complex.coe_smul, RingHom.id_apply] }
   set e := Module.finBasis ℝ V₁
   have hcoord (k : Fin (finrank ℝ V₁)) : (e.coord k).toContinuousLinearMap =
-      ∑ i, e.coord k (b i) • (b.coord i).toContinuousLinearMap := by
-    ext x
-    simpa using (e.sum_repr_mul_repr b x k).symm
+      ∑ i, e.coord k (b i) • (b.coord i).toContinuousLinearMap :=
+    (b.sum_apply_smul_coord_toContinuousLinearMap (e.coord k).toContinuousLinearMap).symm
   have hb (i : ι) : ∑ k, e.coord k (b i) • e k = b i := by simp
   have key : ∑ k, S (A (e.coord k).toContinuousLinearMap) (D (e k)) =
       ∑ i, S (A (b.coord i).toContinuousLinearMap) (D (b i)) := by

@@ -79,6 +79,9 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   (`TauCeti.exists_holderConjugate_sub_one_mul_eq`). Conversely, every `p < n` has a finite
   Sobolev conjugate (`TauCeti.exists_inv_add_inv_eq_inv_of_lt`).
 
+* `TauCeti.eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv`: Mathlib's
+  Gagliardo--Nirenberg--Sobolev inequality for `C¹` functions of compact support, for exponents in
+  `ℝ≥0∞` with `1/p⋆ + 1/n = 1/p`.
 * `TauCeti.W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction`: the transfer
   principle, from an interpolation inequality on test functions to the same inequality on
   `W^{1,p}_0(Ω)`, and `TauCeti.W1p.eLpNorm_value_le_of_forall_testFunction`, its case of an
@@ -463,6 +466,24 @@ theorem exists_holderConjugate_sub_one_mul_eq {P q N : ℝ} (hP1 : 1 < P) (hq0 :
   · rw [inv_inv]
     linarith
 
+/-- **The Gagliardo--Nirenberg--Sobolev inequality for extended exponents**: Mathlib's
+`MeasureTheory.eLpNorm_le_eLpNorm_fderiv_of_eq` for exponents `1 ≤ p` and `p⋆ ≠ ∞` in `ℝ≥0∞` with
+`1/p⋆ + 1/n = 1/p`. The conditions `p ≠ ∞` and `0 < n` follow from this relation. -/
+theorem eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] (mu : Measure E)
+    [mu.IsAddHaarMeasure] {u : E → F} (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u)
+    {p pstar : ℝ≥0∞} (hp : 1 ≤ p) (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :
+    eLpNorm u pstar mu ≤
+      SNormLESNormFDerivOfEqConst F mu p.toReal * eLpNorm (fderiv ℝ u) p mu := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hreal := toReal_inv_add_inv_eq_inv hp0 hexp
+  lift p to ℝ≥0 using ne_top_of_inv_add_inv_eq_inv hexp
+  lift pstar to ℝ≥0 using hpstar
+  exact eLpNorm_le_eLpNorm_fderiv_of_eq mu hu hc (by exact_mod_cast hp)
+    (Nat.pos_of_ne_zero (ne_zero_of_inv_add_inv_eq_inv hp0 hexp)) (eq_sub_of_add_eq hreal)
+
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {Omega : Opens E} {p : ENNReal} [Fact (1 ≤ p)] {pstar : ENNReal}
@@ -484,34 +505,9 @@ theorem W1p.eLpNorm_value_le_mul_enorm_gradient (hpstar : pstar ≠ ∞)
     {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
     eLpNorm (W1p.value u : E → ℝ) pstar (mu.restrict Omega) ≤
       SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖W1p.gradient u‖ₑ := by
-  have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
-  have hn : 0 < finrank ℝ E := by
-    rcases Nat.eq_zero_or_pos (finrank ℝ E) with h | h
-    · rw [h, Nat.cast_zero, ENNReal.inv_zero, add_top, eq_comm, ENNReal.inv_eq_top] at hexp
-      rw [hexp] at hp1
-      simp at hp1
-    · exact h
-  have hpne : p ≠ ∞ := ne_top_of_inv_add_inv_eq_inv hexp
-  have hpstar0 : pstar ≠ 0 := by
-    intro h
-    rw [h, ENNReal.inv_zero, top_add, eq_comm, ENNReal.inv_eq_top] at hexp
-    rw [hexp] at hp1
-    simp at hp1
-  have hreal : ((pstar.toNNReal : ℝ))⁻¹ = ((p.toNNReal : ℝ))⁻¹ - ((finrank ℝ E : ℝ))⁻¹ := by
-    have htoReal := congrArg ENNReal.toReal hexp
-    rw [ENNReal.toReal_add (ENNReal.inv_ne_top.2 hpstar0)
-      (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 hn.ne'))] at htoReal
-    simp only [ENNReal.toReal_inv, ENNReal.toReal_natCast,
-      ENNReal.coe_toNNReal_eq_toReal] at htoReal ⊢
-    linarith
-  have hp1' : (1 : ℝ≥0) ≤ p.toNNReal := by
-    rw [← ENNReal.coe_le_coe, ENNReal.coe_one, ENNReal.coe_toNNReal hpne]
-    exact hp1
-  refine W1p.eLpNorm_value_le_of_forall_testFunction (fun phi => ?_) hu
-  have hphi := eLpNorm_le_eLpNorm_fderiv_of_eq (F := ℝ) mu (phi.contDiff.of_le (by simp))
-    phi.hasCompactSupport hp1' hn hreal
-  rwa [ENNReal.coe_toNNReal hpstar, ENNReal.coe_toNNReal hpne,
-    ENNReal.coe_toNNReal_eq_toReal] at hphi
+  exact W1p.eLpNorm_value_le_of_forall_testFunction
+    (fun phi ↦ eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv mu (phi.contDiff.of_le (by simp))
+      phi.hasCompactSupport Fact.out hpstar hexp) hu
 
 /-- **The Gagliardo--Nirenberg--Sobolev inequality on `W^{1,p}_0(Ω)` with a dimensional
 constant.** For the Lebesgue measure `volume` of `E`, `1 ≤ p` and the Sobolev conjugate `p⋆ < ∞`
