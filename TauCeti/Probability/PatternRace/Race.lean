@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.Probability.PatternRace.Correlation
 import TauCeti.Data.List.DropRight
+import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Process.StoppedValue
 
@@ -51,6 +52,8 @@ event `{m < τ}` and of the word `o(m)` seen before it.
   some pattern at the time it ends.
 * `TauCeti.Probability.PatternRace.measurableSet_lt_raceTime`: for a countable family, the
   events `{m < raceTime}` are measurable.
+* `TauCeti.Probability.PatternRace.measurable_raceTime`: for a countable family, the length of
+  the race is measurable.
 * `TauCeti.Probability.PatternRace.integral_correlation_stopped`: the fair-game identity
   `E[c(o(min τ n), A j)] = c(h, A j) + E[min τ n]`, for a countable family and a pattern `A j`
   whose letters have positive probability and which is not a suffix of `h`.
@@ -279,6 +282,15 @@ than `m` draws is measurable. -/
 theorem measurableSet_lt_raceTime [Countable ι] (hX : ∀ n, Measurable (X n)) (m : ℕ) :
     MeasurableSet {ω | (m : ℕ∞) < raceTime A h X ω} :=
   blockSigma_le _ (fun i _ ↦ hX i) _ (measurableSet_blockSigma_lt_raceTime m)
+
+/-- For a countable family of patterns and measurable letters, the length of the race is
+measurable. -/
+theorem measurable_raceTime [Countable ι] (hX : ∀ n, Measurable (X n)) :
+    Measurable (raceTime A h X) := by
+  refine measurable_of_Ioi fun a ↦ ?_
+  induction a using ENat.recTopCoe with
+  | top => simp
+  | coe m => exact measurableSet_lt_raceTime hX m
 
 end Measurability
 
