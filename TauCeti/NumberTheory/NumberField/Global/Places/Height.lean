@@ -243,20 +243,6 @@ end Finset
 
 /-! ### Degree-normalized logarithms -/
 
-/-- The logarithm of the degree-normalized absolute value `|x|_v` is the logarithm of the
-normalized absolute value `‖x‖_v` divided by `[K : ℚ]`. -/
-theorem log_normAbs (v : Place K) (x : K) :
-    log (normAbs v x) = log (normalizedAbsValue v x) / Module.finrank ℚ K := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · rw [normAbs_apply, log_rpow (normalizedAbsValue_pos v hx), one_div_mul_eq_div]
-
-/-- At an infinite place `w`, the logarithm of the degree-normalized absolute value is the
-logarithm of `w x` with the weight `mult w / [K : ℚ]`. -/
-theorem log_normAbs_inr (w : InfinitePlace K) (x : K) :
-    log (normAbs (.inr w) x) = w.mult / Module.finrank ℚ K * log (w x) := by
-  rw [log_normAbs, normalizedAbsValue_inr, log_pow, mul_div_right_comm]
-
 /-- **The product formula** in degree-normalized logarithmic form: the logarithms `log |x|_v` of
 the degree-normalized absolute values of an element of a number field sum to zero over all
 places. -/

@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.OfUnits
 
-import TauCeti.NumberTheory.NumberField.Global.Places.Height
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
 /-!
