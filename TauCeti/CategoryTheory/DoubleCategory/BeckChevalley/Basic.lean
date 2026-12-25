@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Inclusion
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
+import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Basic
 
 /-!
 # The internal Beck–Chevalley condition
@@ -35,20 +36,23 @@ Changing the companions and conjoints conjugates `bc` by the canonical globular 
 between them (`TauCeti.beckChevalleyCell_congr`), so whether `bc` is invertible does not depend
 on these choices. The square is *Beck–Chevalley* (`TauCeti.IsBeckChevalley`) when the four
 companions and conjoints exist and `bc` is invertible, and `D` satisfies the *internal
-Beck–Chevalley condition* (`TauCeti.HasBeckChevalley`) when every pullback square of tight
-arrows is Beck–Chevalley.
+Beck–Chevalley condition* (`TauCeti.HasBeckChevalley`) when the comparison of every pullback
+square of tight arrows is invertible, for every choice of companions and conjoints of its sides.
+The condition says nothing about pullback squares whose sides lack companions or conjoints.
 
 For the square with `p = q = 𝟙 a` and `f = g`, the comparison is the unit `U_a ⟶ f_! ⊙ f^*` of
 the companion–conjoint adjunction up to a unitor, so this square is Beck–Chevalley exactly when
 `f` is an inclusion (`TauCeti.isBeckChevalley_id_id_iff_isInclusion`). Since a tight arrow `f` is a
 monomorphism exactly when this square is a pullback, under the internal Beck–Chevalley condition
-every monomorphism is an inclusion (`TauCeti.HasBeckChevalley.isInclusion_of_mono`).
+every monomorphism with a companion and a conjoint is an inclusion
+(`TauCeti.HasBeckChevalley.isInclusion_of_mono`).
 
 ## Main declarations
 
 * `TauCeti.beckChevalleyCell`: the comparison cell `p^* ⊙ q_! ⟶ f_! ⊙ g^*` of a commutative
   square, with its pasting identities `TauCeti.hcomp_unit_unit_vcomp_beckChevalleyCell` and
-  `TauCeti.beckChevalleyCell_vcomp_hcomp_counit_counit`.
+  `TauCeti.beckChevalleyCell_vcomp_hcomp_counit_counit`; the first determines it
+  (`TauCeti.beckChevalleyCell_unique`).
 * `TauCeti.beckChevalleyCell_congr`, `TauCeti.isIsoCell_beckChevalleyCell_iff`: independence of
   the choice of companions and conjoints.
 * `TauCeti.IsBeckChevalley`, `TauCeti.isBeckChevalley_iff`: Beck–Chevalley squares.
@@ -56,7 +60,7 @@ every monomorphism is an inclusion (`TauCeti.HasBeckChevalley.isInclusion_of_mon
 * `TauCeti.isBeckChevalley_id_id_iff_isInclusion`: the square `(𝟙, 𝟙, f, f)` is Beck–Chevalley
   iff `f` is an inclusion.
 * `TauCeti.HasBeckChevalley.isInclusion_of_mono`: under the internal Beck–Chevalley condition
-  every monomorphism is an inclusion.
+  every monomorphism with a companion and a conjoint is an inclusion.
 
 ## References
 
@@ -106,6 +110,7 @@ theorem beckChevalleyCell_def (w : p ≫ f = q ≫ g) (P : Conjoint p) (Q : Comp
 
 /-- Pasting the units of `p^*` and `q_!` above the Beck–Chevalley comparison gives the unit cells
 of `p` and `q` followed by the units of `f_!` and `g^*`. -/
+@[simp]
 theorem hcomp_unit_unit_vcomp_beckChevalleyCell (w : p ≫ f = q ≫ g) (P : Conjoint p)
     (Q : Companion q) (F : Companion f) (G : Conjoint g) :
     vcomp (hcomp P.unit Q.unit) (beckChevalleyCell w P Q F G) (Category.comp_id p)
@@ -117,6 +122,7 @@ theorem hcomp_unit_unit_vcomp_beckChevalleyCell (w : p ≫ f = q ≫ g) (P : Con
 
 /-- Pasting the counits of `f_!` and `g^*` below the Beck–Chevalley comparison gives the counits
 of `p^*` and `q_!` followed by the unit cells of `f` and `g`. -/
+@[simp]
 theorem beckChevalleyCell_vcomp_hcomp_counit_counit (w : p ≫ f = q ≫ g) (P : Conjoint p)
     (Q : Companion q) (F : Companion f) (G : Conjoint g) :
     vcomp (beckChevalleyCell w P Q F G) (hcomp F.counit G.counit) (Category.id_comp f)
@@ -130,6 +136,19 @@ theorem beckChevalleyCell_vcomp_hcomp_counit_counit (w : p ≫ f = q ≫ g) (P :
     PseudoDoubleCategory.vcomp_assoc Q.counit G.unit G.counit (hf₂₃ := Category.comp_id g)
       (hg₂₃ := Category.id_comp g) (hf' := w.symm),
     G.unit_vcomp_counit]
+
+/-- The Beck–Chevalley comparison is the only globular cell `p^* ⊙ q_! ⟶ f_! ⊙ g^*` satisfying
+the unit pasting identity `TauCeti.hcomp_unit_unit_vcomp_beckChevalleyCell`: the loose composite
+of the units of `p^*` and `q_!` is opcartesian. -/
+theorem beckChevalleyCell_unique (w : p ≫ f = q ≫ g) (P : Conjoint p) (Q : Companion q)
+    (F : Companion f) (G : Conjoint g) (α : Globular (P.loose ⊙ Q.loose) (F.loose ⊙ G.loose))
+    (hα : vcomp (hcomp P.unit Q.unit) α (Category.comp_id p) (Category.comp_id q) =
+      hcomp (vcomp (unitCell p) F.unit (Category.comp_id p) rfl)
+        (vcomp (unitCell q) G.unit w.symm (Category.comp_id q))) :
+    α = beckChevalleyCell w P Q F G := by
+  obtain ⟨_, -, h⟩ := (isOpcartesianCell_hcomp_of_extension P Q (Extension.ofConjoint P)
+    (Extension.ofCompanion Q)).universal_property _ (Category.comp_id p) (Category.comp_id q)
+  exact (h α hα).trans (h _ (hcomp_unit_unit_vcomp_beckChevalleyCell w P Q F G)).symm
 
 /-- Changing the conjoints and companions of the four sides of the square conjugates the
 Beck–Chevalley comparison by the canonical globular isomorphisms between them. -/
@@ -195,25 +214,30 @@ theorem IsBeckChevalley.isIsoCell (h : IsBeckChevalley p q f g) (P : Conjoint p)
 /-! ### The internal Beck–Chevalley condition -/
 
 variable (D) in
-/-- A pseudo double category satisfies the *internal Beck–Chevalley condition* when every pullback
-square of tight arrows is Beck–Chevalley (Aleiferi, Definition 5.2.1; Lambert,
-Definition 7.1). -/
+/-- A pseudo double category satisfies the *internal Beck–Chevalley condition* when the
+Beck–Chevalley comparison of every pullback square of tight arrows is invertible, for every choice
+of conjoints and companions of its sides (Aleiferi, Definition 5.2.1; Lambert, Definition 7.1).
+The condition says nothing about pullback squares whose sides lack conjoints or companions; in an
+equipment it says that every pullback square is Beck–Chevalley. -/
 class HasBeckChevalley : Prop where
-  /-- Every pullback square of tight arrows is Beck–Chevalley. -/
-  isBeckChevalley_of_isPullback {a b c d : D} {p : a ⟶ b} {q : a ⟶ c} {f : b ⟶ d}
-    {g : c ⟶ d} : IsPullback p q f g → IsBeckChevalley p q f g
+  /-- The comparison of every pullback square of tight arrows is invertible. -/
+  isIsoCell_beckChevalleyCell {a b c d : D} {p : a ⟶ b} {q : a ⟶ c} {f : b ⟶ d}
+    {g : c ⟶ d} (sq : IsPullback p q f g) (P : Conjoint p) (Q : Companion q) (F : Companion f)
+    (G : Conjoint g) : IsIsoCell (beckChevalleyCell sq.w P Q F G)
 
-/-- Under the internal Beck–Chevalley condition every pullback square of tight arrows is
-Beck–Chevalley. -/
+/-- Under the internal Beck–Chevalley condition every pullback square of tight arrows whose sides
+have conjoints and companions is Beck–Chevalley. -/
 theorem _root_.CategoryTheory.IsPullback.isBeckChevalley [HasBeckChevalley D]
-    (h : IsPullback p q f g) : IsBeckChevalley p q f g :=
-  HasBeckChevalley.isBeckChevalley_of_isPullback h
+    (h : IsPullback p q f g) (P : Conjoint p) (Q : Companion q) (F : Companion f)
+    (G : Conjoint g) : IsBeckChevalley p q f g :=
+  (isBeckChevalley_iff h.w P Q F G).mpr (HasBeckChevalley.isIsoCell_beckChevalleyCell h P Q F G)
 
 /-! ### Inclusions -/
 
 /-- For the square with `p = q = 𝟙 a` and `f = g`, the Beck–Chevalley comparison formed with the
 identity conjoint and companion of `𝟙 a` is the unit `U_a ⟶ f_! ⊙ f^*` of the
 companion–conjoint adjunction, up to the unitor `U_a ⊙ U_a ≅ U_a`. -/
+@[simp]
 theorem rightUnitorInv_comp_beckChevalleyCell_id_id {f : a ⟶ d} (F : Companion f)
     (G : Conjoint f) :
     Globular.comp (rightUnitorInv (looseId a))
@@ -258,10 +282,11 @@ theorem IsBeckChevalley.isInclusion {f : a ⟶ d}
   have ⟨_, _, _, F, G, _⟩ := h
   exact (isBeckChevalley_id_id_iff_isInclusion F G).mp h
 
-/-- Under the internal Beck–Chevalley condition every monomorphism of the tight category is an
-inclusion: the square `(𝟙, 𝟙, f, f)` of a monomorphism `f` is a pullback. -/
-theorem HasBeckChevalley.isInclusion_of_mono [HasBeckChevalley D] (f : b ⟶ d) [Mono f] :
-    IsInclusion f :=
-  (IsKernelPair.id_of_mono f).isBeckChevalley.isInclusion
+/-- Under the internal Beck–Chevalley condition every monomorphism of the tight category with a
+companion and a conjoint is an inclusion: the square `(𝟙, 𝟙, f, f)` of a monomorphism `f` is a
+pullback. -/
+theorem HasBeckChevalley.isInclusion_of_mono [HasBeckChevalley D] {f : b ⟶ d} [Mono f]
+    (F : Companion f) (G : Conjoint f) : IsInclusion f :=
+  ((IsKernelPair.id_of_mono f).isBeckChevalley (Conjoint.id b) (Companion.id b) F G).isInclusion
 
 end TauCeti
