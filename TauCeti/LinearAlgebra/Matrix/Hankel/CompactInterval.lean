@@ -28,8 +28,8 @@ its positivity is necessary. Conversely, *every* measure `μ` representing `m` i
 
 * `TauCeti.Represents.ae_mem_Icc_of_posSemidef`: under the localized condition every representing
   measure is carried by `[a, b]`.
-* `TauCeti.posSemidef_hankel_and_Icc_iff_exists_represents`: the characterization of the moment
-  sequences of measures carried by `[a, b]`, with uniqueness.
+* `TauCeti.posSemidef_hankel_and_localized_iff_exists_unique_represents_Icc`: the
+  characterization of the moment sequences of measures carried by `[a, b]`, with uniqueness.
 
 ## References
 
@@ -102,7 +102,8 @@ theorem Represents.ae_mem_Icc_of_posSemidef {μ : Measure ℝ} (h : Represents �
 `k ↦ (a + b) m (k + 1) - m (k + 2) - a b m k` are positive semidefinite if and only if some measure
 carried by `[a, b]` represents `m`; that measure is then the only measure on `ℝ` representing
 `m`. -/
-theorem posSemidef_hankel_and_Icc_iff_exists_represents (hab : a ≤ b) (m : ℕ → ℝ) :
+theorem posSemidef_hankel_and_localized_iff_exists_unique_represents_Icc (hab : a ≤ b)
+    (m : ℕ → ℝ) :
     ((Matrix.of fun i j : ℕ => m (i + j)).PosSemidef ∧
         (Matrix.of fun i j : ℕ =>
           (a + b) * m (i + j + 1) - m (i + j + 2) - a * b * m (i + j)).PosSemidef) ↔
