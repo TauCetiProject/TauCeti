@@ -195,7 +195,7 @@ theorem facetTorusHom_coe (t : ι → ℝ) :
 /-- The homomorphism `facetTorusHom` is continuous. -/
 theorem continuous_facetTorusHom [TopologicalSpace V] [IsTopologicalAddGroup V]
     [ContinuousSMul ℝ V] : Continuous (facetTorusHom i u p) := by
-  simp only [facetTorusHom, AddMonoidHom.coe_finsetSum, Finset.sum_fn]
+  simp only [facetTorusHom, FunLike.coe_sum, Finset.sum_fn]
   refine continuous_finsetSum _ fun j _ ↦ ?_
   rw [AddMonoidHom.coe_comp]
   refine Continuous.comp ?_ (continuous_apply j)
@@ -305,12 +305,12 @@ theorem mem_ker_facetTorusHom_iff_of_basis (hi : IsIntegralLattice i) {κ : Type
   constructor
   · rintro ⟨n, hn⟩ k
     refine ⟨b.repr n k, ?_⟩
-    rw [← hx, ← hn, map_smul, Finsupp.smul_apply, hrepr]
+    rw [← hx, ← hn, map_smul, smul_apply, hrepr]
     simp [zsmul_eq_mul, mul_comm]
   · intro h
     choose m hm using h
     refine ⟨∑ k, m k • b k, B.ext_elem fun k ↦ ?_⟩
-    rw [hx, ← hm, map_smul, Finsupp.smul_apply, hrepr, b.repr_sum_self]
+    rw [hx, ← hm, map_smul, smul_apply, hrepr, b.repr_sum_self]
     simp [zsmul_eq_mul, mul_comm]
 
 /-- **The kernel torus meets a coordinate subtorus of a lattice basis trivially.** Suppose that

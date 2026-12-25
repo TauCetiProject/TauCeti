@@ -6,16 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+public import Mathlib.Probability.Distributions.Gaussian.Basic
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Probability.BrownianMotion.Bridge.Basic
 public import TauCeti.Probability.BrownianMotion.WienerMeasure
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import TauCeti.MeasureTheory.Measure.ContinuousMap
+import TauCeti.Probability.Distributions.Gaussian.ContinuousMap
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # The standard Brownian bridge on continuous paths
@@ -34,12 +41,17 @@ the asymptotics of empirical processes: it is the Gaussian limit of the uniform 
 and its image under `x ↦ x ∘ F` is the limit law of the empirical process of a law on `ℝ` with
 distribution function `F`.
 
+A random path `b : Ω → C(unitInterval, ℝ)` on any probability space is a Brownian bridge when its
+coordinates form a centred Gaussian process with this covariance (`TauCeti.IsBrownianBridge`).
+The coordinate process of `standardBrownianBridgeMeasure` is a Brownian bridge.
+
 ## Main definitions
 
 * `TauCeti.standardBrownianBridgePath`: the continuous map `ω ↦ (t ↦ ω t - t ω 1)` from paths
   on `ℝ≥0` to paths on `unitInterval`.
 * `TauCeti.standardBrownianBridgeMeasure`: the law of the standard Brownian bridge on
   `C(unitInterval, ℝ)`.
+* `TauCeti.IsBrownianBridge` describes a Brownian bridge as a hypothesis on a random path.
 
 ## Main results
 
@@ -47,6 +59,9 @@ distribution function `F`.
   `standardBrownianBridgePath` has law `standardBrownianBridgeMeasure`.
 * `TauCeti.isGaussianProcess_eval_standardBrownianBridgeMeasure`: the coordinate process is a
   Gaussian process.
+* `TauCeti.isGaussian_standardBrownianBridgeMeasure`,
+  `TauCeti.integral_id_standardBrownianBridgeMeasure`: the law is a Gaussian measure on the Banach
+  space `C(unitInterval, ℝ)`, with mean zero.
 * `TauCeti.integral_eval_standardBrownianBridgeMeasure`,
   `TauCeti.covariance_eval_standardBrownianBridgeMeasure`,
   `TauCeti.hasLaw_eval_standardBrownianBridgeMeasure`: it is centred, with covariance
@@ -59,6 +74,10 @@ distribution function `F`.
   measures on `C(unitInterval, ℝ)`.
 * `TauCeti.map_standardBrownianBridgeMeasure_eq_brownianBridgeMeasure`: viewed on the product
   σ-algebra of all paths on `[0, 1]`, the law is `brownianBridgeMeasure 1`.
+* `TauCeti.exists_isBrownianBridge` proves that a Brownian bridge exists.
+* `TauCeti.IsBrownianBridge.aemeasurable` gives almost everywhere measurability of the random path.
+* `TauCeti.IsBrownianBridge.hasLaw`: every Brownian bridge has law `standardBrownianBridgeMeasure`.
+* `TauCeti.IsBrownianBridge.comp_symm`: the time reversal of a Brownian bridge is a Brownian bridge.
 
 ## References
 
@@ -135,6 +154,22 @@ theorem integral_eval_standardBrownianBridgeMeasure (t : I) :
       (ContinuousMap.measurable_eval t).aestronglyMeasurable]
   simp only [standardBrownianBridgePath_apply]
   exact isPreBrownianReal_eval_wienerMeasure.integral_brownianBridge 1 (toNNReal t)
+
+/-- The standard Brownian bridge law is a Gaussian measure on the Banach space of continuous
+paths. -/
+instance isGaussian_standardBrownianBridgeMeasure : IsGaussian standardBrownianBridgeMeasure := by
+  have h := (isGaussianProcess_eval_standardBrownianBridgeMeasure.hasGaussianLaw_continuousMap
+    (X := fun x : C(I, ℝ) ↦ x)).isGaussian_map
+  rwa [Measure.map_id'] at h
+
+/-- The standard Brownian bridge law has mean zero, as a measure on the Banach space of continuous
+paths. -/
+@[simp]
+theorem integral_id_standardBrownianBridgeMeasure :
+    ∫ x, x ∂standardBrownianBridgeMeasure = 0 := by
+  ext t
+  rw [ContinuousMap.integral_apply IsGaussian.integrable_fun_id]
+  simp
 
 /-- The covariance of the standard Brownian bridge: `cov[x s, x t] = min s t - s t`. -/
 @[simp]
@@ -230,20 +265,88 @@ theorem eq_standardBrownianBridgeMeasure_iff {μ : Measure C(I, ℝ)} :
 of the Brownian bridge on `[0, 1]` on the product σ-algebra of all paths `Set.Iic 1 → ℝ`. -/
 theorem map_standardBrownianBridgeMeasure_eq_brownianBridgeMeasure :
     standardBrownianBridgeMeasure.map
-        (fun x (t : Set.Iic (1 : ℝ≥0)) ↦ x ⟨t, t.val.property, by exact_mod_cast t.property⟩) =
+        (fun x (t : Set.Iic (1 : ℝ≥0)) ↦ x ⟨t, t.val.val_nonneg, by exact_mod_cast t.property⟩) =
       brownianBridgeMeasure 1 := by
   have hR : Measurable fun (x : C(I, ℝ)) (t : Set.Iic (1 : ℝ≥0)) ↦
-      x ⟨t, t.val.property, by exact_mod_cast t.property⟩ :=
+      x ⟨t, t.val.val_nonneg, by exact_mod_cast t.property⟩ :=
     Measurable.of_eval fun _ ↦ ContinuousMap.measurable_eval _
   have hm : AEMeasurable (fun (ω : C(ℝ≥0, ℝ)) (t : Set.Iic (1 : ℝ≥0)) ↦ ω t) wienerMeasure :=
     (Measurable.of_eval fun _ ↦ ContinuousMap.measurable_eval _).aemeasurable
   have hcomp : (fun (x : C(I, ℝ)) (t : Set.Iic (1 : ℝ≥0)) ↦
-        x ⟨t, t.val.property, by exact_mod_cast t.property⟩) ∘ standardBrownianBridgePath =
+        x ⟨t, t.val.val_nonneg, by exact_mod_cast t.property⟩) ∘ standardBrownianBridgePath =
       fun ω (t : Set.Iic (1 : ℝ≥0)) ↦ brownianBridge (fun t (ω : C(ℝ≥0, ℝ)) ↦ ω t) 1 t ω := by
     funext ω t
     simp [toNNReal_mk]
   rw [standardBrownianBridgeMeasure, Measure.map_map hR measurable_standardBrownianBridgePath,
     hcomp]
   exact (isPreBrownianReal_eval_wienerMeasure.hasLaw_brownianBridgeMeasure hm).map_eq
+
+/-! ### Brownian bridges as random paths -/
+
+/-- A random path `b : Ω → C(I, ℝ)` is a **Brownian bridge** on `[0, 1]` under `P` when its
+coordinates form a centred Gaussian process with covariance `min s t - s t`. A Gaussian process
+lives on a probability space, so `IsProbabilityMeasure P` follows
+(`TauCeti.IsBrownianBridge.isProbabilityMeasure`). -/
+abbrev IsBrownianBridge {Ω : Type*} [MeasurableSpace Ω] (b : Ω → C(I, ℝ)) (P : Measure Ω) :
+    Prop :=
+  IsGaussianProcess (fun (t : I) ω ↦ b ω t) P ∧
+    (∀ t : I, ∫ ω, b ω t ∂P = 0) ∧
+    ∀ s t : I, cov[fun ω ↦ b ω s, fun ω ↦ b ω t; P] = min (s : ℝ) t - s * t
+
+/-- **A Brownian bridge exists**: the coordinate process of the standard Brownian bridge law
+`TauCeti.standardBrownianBridgeMeasure`, the image of Wiener measure under
+`ω ↦ (t ↦ ω t - t ω 1)`. -/
+theorem exists_isBrownianBridge :
+    ∃ P : Measure C(I, ℝ), IsBrownianBridge (fun ω : C(I, ℝ) ↦ ω) P :=
+  ⟨standardBrownianBridgeMeasure, isGaussianProcess_eval_standardBrownianBridgeMeasure,
+    integral_eval_standardBrownianBridgeMeasure, covariance_eval_standardBrownianBridgeMeasure⟩
+
+section RandomPaths
+
+variable {Ω : Type*} [MeasurableSpace Ω] {b : Ω → C(I, ℝ)} {P : Measure Ω}
+
+/-- The measure `P` carrying a Brownian bridge is a probability measure. -/
+theorem IsBrownianBridge.isProbabilityMeasure (hb : IsBrownianBridge b P) :
+    IsProbabilityMeasure P :=
+  hb.1.isProbabilityMeasure
+
+/-- A Brownian bridge is an almost everywhere measurable random path: its evaluations are, and
+the Borel σ-algebra of `C(I, ℝ)` is generated by the evaluations at countably many times. -/
+theorem IsBrownianBridge.aemeasurable (hb : IsBrownianBridge b P) : AEMeasurable b P :=
+  ContinuousMap.aemeasurable_iff_eval.2 hb.1.aemeasurable
+
+/-- A Brownian bridge has the standard Brownian bridge law, whatever its probability space. -/
+theorem IsBrownianBridge.hasLaw (hb : IsBrownianBridge b P) :
+    HasLaw b standardBrownianBridgeMeasure P := by
+  refine ⟨hb.aemeasurable, eq_standardBrownianBridgeMeasure_iff.2 fun m s ↦ ?_⟩
+  have hV : Measurable fun x : C(I, ℝ) ↦ WithLp.toLp 2 fun i ↦ x (s i) :=
+    (WithLp.measurable_toLp 2 _).comp (Measurable.of_eval fun i ↦ ContinuousMap.measurable_eval _)
+  rw [AEMeasurable.map_map_of_aemeasurable hV.aemeasurable hb.aemeasurable]
+  simpa only [Function.comp_def, hb.2.1, hb.2.2, ← Pi.zero_def, WithLp.toLp_zero] using
+    hb.1.map_toLp_eq_multivariateGaussian s
+
+/-- The variance of a Brownian bridge at time `t` is `t (1 - t)`. -/
+theorem IsBrownianBridge.variance_eval (hb : IsBrownianBridge b P) (t : I) :
+    Var[fun ω ↦ b ω t; P] = t * (1 - t) :=
+  (hb.hasLaw.variance_comp (ContinuousMap.measurable_eval t).aemeasurable).trans
+    (variance_eval_standardBrownianBridgeMeasure t)
+
+/-- Almost every path of a Brownian bridge starts at `0`. -/
+theorem IsBrownianBridge.ae_eval_zero (hb : IsBrownianBridge b P) : ∀ᵐ ω ∂P, b ω 0 = 0 :=
+  hb.hasLaw.ae ae_eval_zero_standardBrownianBridgeMeasure
+
+/-- Almost every path of a Brownian bridge ends at `0`. -/
+theorem IsBrownianBridge.ae_eval_one (hb : IsBrownianBridge b P) : ∀ᵐ ω ∂P, b ω 1 = 0 :=
+  hb.hasLaw.ae ae_eval_one_standardBrownianBridgeMeasure
+
+/-- The time reversal `t ↦ b (1 - t)` of a Brownian bridge `b` is a Brownian bridge. -/
+theorem IsBrownianBridge.comp_symm (hb : IsBrownianBridge b P) :
+    IsBrownianBridge (fun ω ↦ (b ω).comp ⟨σ, continuous_symm⟩) P := by
+  simp only [IsBrownianBridge, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+  refine ⟨hb.1.comp_right σ, fun t ↦ hb.2.1 (σ t), fun s t ↦ (hb.2.2 (σ s) (σ t)).trans ?_⟩
+  rw [coe_symm_eq, coe_symm_eq, min_sub_sub_left]
+  linarith [min_add_max (s : ℝ) t]
+
+end RandomPaths
 
 end TauCeti

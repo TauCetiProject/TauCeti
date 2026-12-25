@@ -23,7 +23,9 @@ family is a sum of polynomials in `F` applied to its members.
 
 If `B` is free of finite rank `n` over a commutative ring `R`, then `F` is a root of the
 characteristic polynomial of multiplication by `F`, a monic polynomial of degree `n`
-(Cayley–Hamilton), so `R[F]` is spanned over `R` by `1, F, …, F ^ (n - 1)`.
+(Cayley–Hamilton), so `R[F]` is spanned over `R` by `1, F, …, F ^ (n - 1)`. More generally, a
+root `x` of any monic polynomial `p` has all its powers in the span of
+`1, x, …, x ^ (p.natDegree - 1)` (`Polynomial.Monic.aeval_mem_span_pow`).
 
 Over a field `k`, an integral element `x` has `1, x, …, x ^ (n - 1)` as a basis of `k[x]`, with
 `n` the degree of its minimal polynomial. So `x` generates a finite-dimensional `k`-algebra exactly
@@ -37,6 +39,8 @@ finitely generated over `R`.
 
 * `TauCeti.Algebra.mem_span_range_iff_exists_aeval`: `x` lies in the `R[F]`-span of a finite
   family `v` if and only if `x = ∑ i, u i (F) • v i` for some polynomials `u i`.
+* `Polynomial.Monic.aeval_mem_span_pow`: if `x` is a root of a monic polynomial `p`, every
+  polynomial expression in `x` is a combination of the powers `x ^ i` with `i < p.natDegree`.
 * `TauCeti.Algebra.toSubmodule_adjoin_singleton_eq_span_range_pow`: in an algebra free of finite
   rank `n`, the subalgebra `R[F]` is spanned over `R` by the powers `F ^ i` with `i < n`.
 * `TauCeti.Algebra.finrank_adjoin_singleton_eq_natDegree_minpoly`: over a field, `k[x]` has
@@ -47,12 +51,27 @@ finitely generated over `R`.
   `TauCeti.Algebra.aeval_surjective_iff_minpoly_natDegree_eq`: an element of a
   finite-dimensional algebra generates it exactly when the degree of its minimal polynomial is
   the dimension.
+* `TauCeti.Algebra.span_powers_eq_top_of_adjoin_singleton_eq_top`: if `A = R[c]`, the powers of
+  `c` span `A` over `R`.
 * `TauCeti.Algebra.fg_restrictScalars_of_forall_pow_smul_eq_zero`: over `A = R[c]`, a finitely
   generated `A`-submodule whose elements are killed by powers of `c` is finitely generated over
   `R`.
 -/
 
 public section
+
+open Polynomial in
+/-- If `x` is a root of a monic polynomial `p`, every polynomial expression in `x` is a combination
+of the powers `x ^ i` with `i < p.natDegree`. This is the membership form of Mathlib's
+`Submodule.span_range_natDegree_eq_adjoin`, indexed by `Fin p.natDegree`. -/
+theorem Polynomial.Monic.aeval_mem_span_pow {R S : Type*} [CommRing R] [Semiring S] [Algebra R S]
+    {p : R[X]} (hp : p.Monic) {x : S} (hx : aeval x p = 0) (f : R[X]) :
+    aeval x f ∈ Submodule.span R (Set.range fun i : Fin p.natDegree ↦ x ^ (i : ℕ)) := by
+  classical
+  have h : aeval x f ∈ Subalgebra.toSubmodule (Algebra.adjoin R {x}) :=
+    aeval_mem_adjoin_singleton R x
+  rwa [← Submodule.span_range_natDegree_eq_adjoin hp hx, Finset.coe_image, Finset.coe_range,
+    ← Fin.range_val, ← Set.range_comp] at h
 
 namespace TauCeti.Algebra
 
@@ -142,6 +161,17 @@ theorem aeval_surjective_iff_minpoly_natDegree_eq [Module.Finite k A] (x : A) :
 
 end Field
 
+section Powers
+
+/-- If a single element `c` generates `A` as an `R`-algebra, the powers of `c` span `A` as an
+`R`-module. -/
+theorem span_powers_eq_top_of_adjoin_singleton_eq_top {A : Type*} [Semiring A] [Algebra R A]
+    {c : A} (hc : Algebra.adjoin R {c} = ⊤) :
+    Submodule.span R (Submonoid.powers c : Set A) = ⊤ := by
+  rw [Submonoid.powers_eq_closure, ← Algebra.adjoin_eq_span, hc, Algebra.top_toSubmodule]
+
+end Powers
+
 section Torsion
 
 variable {A : Type*} [Semiring A] [Algebra R A] [Module R N] [Module A N] [IsScalarTower R A N]
@@ -158,9 +188,7 @@ theorem fg_restrictScalars_of_forall_pow_smul_eq_zero (hc : Algebra.adjoin R {c}
   obtain ⟨t, rfl⟩ := hK
   choose! k hk using fun y (hy : y ∈ t) ↦ htors y (Submodule.subset_span hy)
   -- the powers of `c` span `R[c] = A` over `R`, so their products with `t` span `K` over `R`
-  have hpow : Submodule.span R (Submonoid.powers c : Set A) = ⊤ := by
-    rw [Submonoid.powers_eq_closure, ← Algebra.adjoin_eq_span, hc, Algebra.top_toSubmodule]
-  rw [← Submodule.span_smul_of_span_eq_top hpow]
+  rw [← Submodule.span_smul_of_span_eq_top (span_powers_eq_top_of_adjoin_singleton_eq_top hc)]
   -- the `cʲ • y` with `y ∈ t` and `j < k y` already span it, as the other `cʲ • y` vanish
   let S : Set N := (fun p : ℕ × N ↦ c ^ p.1 • p.2) '' {p | p.2 ∈ t ∧ p.1 < k p.2}
   have hfin : {p : ℕ × N | p.2 ∈ t ∧ p.1 < k p.2}.Finite :=

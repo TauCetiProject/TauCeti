@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.Algebra.Pi
 public import TauCeti.Algebra.Algebra.Bilinear
-public import TauCeti.LinearAlgebra.End.Centralizer
+public import TauCeti.LinearAlgebra.End.Centralizer.Basic
 public import Mathlib.LinearAlgebra.Pi
 
 /-!

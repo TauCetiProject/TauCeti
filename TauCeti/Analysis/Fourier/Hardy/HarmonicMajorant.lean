@@ -318,7 +318,7 @@ private theorem exists_diskFunction_eq_comp_mul (hF : DifferentiableOn ℂ F (ba
     nlinarith [mem_ball_zero_iff.1 hw, norm_nonneg w]
   rw [diskFunction_hardyBasis_repr_symm]
   refine ((hasSum_taylorCoeff_mul_pow hF hrw).congr_fun fun n ↦ ?_).tsum_eq
-  simp only [a, mul_pow, mul_assoc]
+  simp only [a, lp.coe_mk, mul_pow, mul_assoc]
 
 /-- For `0 < r < 1`, the Taylor coefficients `aₙ` at the origin of a holomorphic function on the
 unit disk with a harmonic majorant `u` of `‖F‖ ^ 2` satisfy `∑ n, ‖aₙ‖ ^ 2 * r ^ (2 * n) ≤ u 0`:

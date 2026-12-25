@@ -9,9 +9,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Mahler's criterion for the adelic unitary group
@@ -23,10 +23,10 @@ the points `g` of height `ht_V(g) ≤ R` lie in `Γ_V C` for one compact set `C`
 
 If a matrix `Y` in a subgroup `H ≤ GL_n(E)` is a bounded rational frame of the moved space
 `V · g`, the Gram matrices `Y* J Y` take finitely many values, so two such points differ by a
-rational isometry in `H`, up to a compact set. The lattice of `V · g` has a basis of vectors of
-length at most a constant times `ht_V(g)`
-(`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_vectorLength_le`), and such a basis is a
-bounded rational frame.
+rational isometry in `H`, up to a compact set. The lattice of `V · g` contains a basis of `E^n`
+over `E` of vectors of length at most a constant times `ht_V(g)`
+(`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_vectorLength_le_mul_height`), and such a
+basis is a bounded rational frame.
 
 ## Main results
 
@@ -34,7 +34,8 @@ bounded rational frame.
   the points `g` with a bounded rational frame from `H` lie in `x⁻¹ (U_J(E) ∩ H) x · C`,
   `C` compact.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_forall_basis_exists_rationalPoints_mul_mem`: the
-  points `g` whose moved lattice has a basis of bounded length lie in `Γ_V C`, `C` compact.
+  points `g` whose moved lattice contains a basis of `E^n` over `E` of bounded length lie in
+  `Γ_V C`, `C` compact.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_setOf_height_le_subset_rationalPoints_mul`:
   Mahler's criterion, for any signs.
 
@@ -89,11 +90,8 @@ theorem exists_isCompact_forall_exists_rationalEmbedding_mul_mem (V : FramedHerm
   let D₂ := (fun c : Matrix ι ι 𝔸ᶠ[E] ↦ cᴴ * c) '' C₂
   let S : Set (Matrix ι ι E) :=
     {A | A.map (algebraMap E (InfiniteAdeleRing E)) ∈ D₁ ∧ A.map (algebraMap E 𝔸ᶠ[E]) ∈ D₂}
-  have hD : IsCompact (D₁ ×ˢ D₂) := (hC₁.image (by fun_prop)).prod (hC₂.image (by fun_prop))
-  have hS : S.Finite :=
-    (GlobalNumberFields.finite_setOf_map_mem_of_isCompact
-      (hD.image (Matrix.prodHomeomorph ι ι _ _).symm.continuous)).subset
-      fun A hA ↦ ⟨(_, _), hA, Matrix.ext fun i j ↦ Prod.ext (by simp) (by simp)⟩
+  have hS : S.Finite := GlobalNumberFields.finite_setOf_map_mem_of_isCompact_prod
+    (hC₁.image (by fun_prop)) (hC₂.image (by fun_prop))
   let K₁ := C₁ * (fun A ↦ ((GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E))
     (rep A : GL ι E)⁻¹ * V.frame.1 : GL ι _) : Matrix ι ι (InfiniteAdeleRing E))) '' S
   let K₂ := C₂ * (fun A ↦ ((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (rep A : GL ι E)⁻¹ *
@@ -144,12 +142,8 @@ theorem exists_isCompact_forall_basis_exists_rationalPoints_mul_mem
         (∀ j, b j ∈ (MulOpposite.op g • V).lattice ∧
           (MulOpposite.op g • V).vectorLength (b j) ≤ r) →
         ∃ γ ∈ V.rationalPoints, γ * g ∈ C := by
-  -- each completion `E_w` is locally compact, so its closed balls are compact
-  have hball (w : InfinitePlace E) : IsCompact (Metric.closedBall (0 : w.Completion) r) := by
-    have : ProperSpace w.Completion := ProperSpace.of_locallyCompactSpace w.Completion
-    exact isCompact_closedBall _ _
   obtain ⟨C, hC, hmem⟩ := V.exists_isCompact_forall_exists_rationalEmbedding_mul_mem
-    (isCompact_univ_pi hball).matrix
+    (isCompact_univ_pi_closedBall E r).matrix
     (FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)).matrix ⊤
   refine ⟨C, hC, fun g b hb ↦ ?_⟩
   set W := MulOpposite.op g • V
@@ -174,20 +168,12 @@ theorem exists_isCompact_setOf_height_le_subset_rationalPoints_mul
     (V : FramedHermitianSpace E s) (R : ℝ) :
     ∃ C : Set (adelicUnitaryGroup E s), IsCompact C ∧
       {g | V.height g ≤ R} ⊆ (V.rationalPoints : Set (adelicUnitaryGroup E s)) * C := by
-  -- `N = |N(𝔇)|` is a positive integer in the different `𝔇`.
-  set N := Ideal.absNorm (differentIdeal ℤ (𝓞 E))
-  have hN : N ≠ 0 := Ideal.absNorm_eq_zero_iff.not.2 differentIdeal_ne_bot
-  set c : ℝ := finrank ℚ E * Fintype.card ι * N / 2
-  obtain ⟨C, hC, hmem⟩ := V.exists_isCompact_forall_basis_exists_rationalPoints_mul_mem (c * R)
+  obtain ⟨K, hK, h_basis⟩ := V.exists_basis_mem_lattice_vectorLength_le_mul_height
+  obtain ⟨C, hC, hmem⟩ := V.exists_isCompact_forall_basis_exists_rationalPoints_mul_mem (K * R)
   refine ⟨C, hC, fun g hg ↦ ?_⟩
-  obtain ⟨b, hb⟩ := (MulOpposite.op g • V).exists_basis_mem_lattice_vectorLength_le hN
-    (Ideal.absNorm_mem _)
-  -- the bound is `c · ht_V(g) ≤ c R`
-  have hbound : finrank ℚ E * Fintype.card ι * N / (2 * (MulOpposite.op g • V).firstMinimum) ≤
-      c * R :=
-    calc _ = c * V.height g := by rw [height_def]; ring
-      _ ≤ c * R := by gcongr; exact hg
-  obtain ⟨γ, hγ, hγg⟩ := hmem g b fun j ↦ ⟨(hb j).1, (hb j).2.trans hbound⟩
+  obtain ⟨b, hb⟩ := h_basis g
+  obtain ⟨γ, hγ, hγg⟩ := hmem g b fun j ↦
+    ⟨(hb j).1, (hb j).2.trans (mul_le_mul_of_nonneg_left hg hK)⟩
   exact ⟨γ⁻¹, inv_mem hγ, γ * g, hγg, inv_mul_cancel_left _ _⟩
 
 end TauCeti.FramedHermitianSpace

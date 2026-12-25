@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Algebra.Algebra.Shrink
 public import Mathlib.RingTheory.Smooth.NoetherianDescent
+public import TauCeti.RingTheory.IsTensorProduct.Pushout
 import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.RingTheory.Etale.Basic
+import TauCeti.RingTheory.Flat.Models
 
 /-!
 # Finite étale algebras have models of finite type
@@ -25,10 +28,17 @@ the equations already hold in `A₁ ⊗[A₀] B₀`: since `B₀` is flat over `
 These models reduce statements about finite étale algebras over arbitrary rings to statements
 over rings of finite type over `R`, for example their descent along directed colimits of rings.
 
+If `A = S ⊗[R] R'` is a base change, the models can be taken over the images in `A` of the rings
+`S ⊗[R] A₁`, for finitely generated subalgebras `A₁` of `R'`. One finite set spans all these models
+as subalgebras of `B`, and every finite subset of `B` lies in one of them.
+
 ## Main results
 
 * `Algebra.Etale.exists_subalgebra_fg_of_finite`: a finite étale `A`-algebra is the base change of
   a finite étale algebra over an `R`-subalgebra of `A` of finite type.
+* `Algebra.Etale.exists_finset_forall_exists_subalgebra_of_isPushout`: a finite étale algebra over
+  `S ⊗[R] R'` is the union of finite étale algebras over the images of `S ⊗[R] A₁`, for finitely
+  generated subalgebras `A₁` of `R'`, that are all spanned by one finite set.
 * `TauCeti.Algebra.exists_etale_finite_algEquiv_tensorProduct_of_factorization`: descent through
   any family of ring maps through which maps from finitely presented rings factor.
 
@@ -94,6 +104,52 @@ theorem exists_subalgebra_fg_of_finite [Etale A B] [Module.Finite A B] :
     hA₀.sup (Subalgebra.fg_adjoin_finset _), inferInstance, inferInstance,
     ⟨e.trans (TensorProduct.cancelBaseChange A₀ A₁ A A B₀).symm⟩⟩
 
+open Algebra.IsPushout in
+/-- Let `S' = S ⊗[R] R'` and let `B` be a finite étale `S'`-algebra. There is a finite subset `u` of
+`B` such that every finite subset of `B` lies in a finite étale algebra `B₁ ⊆ B` over the image of
+`S ⊗[R] A₁` in `S'`, for some finitely generated subalgebra `A₁` of `R'`, that is spanned by `u`. -/
+theorem exists_finset_forall_exists_subalgebra_of_isPushout (R S R' S' B : Type*) [CommRing R]
+    [CommRing S] [CommRing R'] [CommRing S'] [Algebra R S] [Algebra R R'] [Algebra R' S']
+    [Algebra R S'] [Algebra S S'] [IsScalarTower R R' S'] [IsScalarTower R S S']
+    [IsPushout R S R' S'] [CommRing B] [Algebra S' B] [Etale S' B] [Module.Finite S' B] :
+    ∃ u : Finset B, ∀ T : Finset B, ∃ (A₁ : Subalgebra R R')
+      (B₁ : Subalgebra (tensorSubalgebraHom S S' A₁).range B), A₁.FG ∧
+        Etale (tensorSubalgebraHom S S' A₁).range B₁ ∧
+        Module.Finite (tensorSubalgebraHom S S' A₁).range B₁ ∧
+        B₁.toSubmodule = Submodule.span (tensorSubalgebraHom S S' A₁).range (u : Set B) ∧
+        (T : Set B) ⊆ B₁ := by
+  classical
+  obtain ⟨R₀, B₀, _, _, ⟨t, ht⟩, _, _, ⟨e⟩⟩ := exists_subalgebra_fg_of_finite S S' B
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R₀) (M := B₀)
+  set u : Finset B := s.image fun i ↦ e.symm (1 ⊗ₜ i) with hu
+  have hspan (x : B) : x ∈ Submodule.span S' (u : Set B) := by
+    have h : Submodule.span S' (TensorProduct.mk R₀ S' B₀ 1 '' (s : Set B₀)) = ⊤ := by
+      rw [← Submodule.baseChange_span, hs, Submodule.baseChange_top]
+    have hx := Submodule.mem_map_of_mem (f := e.symm.toLinearMap) (h.ge (x := e x) trivial)
+    rw [Submodule.map_span, Set.image_image] at hx
+    simpa [hu] using hx
+  -- `A₁` generates `R₀` and the coefficients of the elements of `T` with respect to `u`
+  choose c _ hc using fun x ↦ Submodule.mem_span_finset.1 (hspan x)
+  refine ⟨u, fun T ↦ ?_⟩
+  obtain ⟨A₁, hA₁, hle⟩ := exists_fg_subset_range_tensorSubalgebraHom R S R'
+    (t ∪ T.biUnion fun x ↦ u.image (c x))
+  have hR₀ : R₀ ≤ (tensorSubalgebraHom S S' A₁).range := by
+    rw [← ht, Algebra.adjoin_le_iff]
+    exact fun x hx ↦ hle (Finset.mem_coe.2 (Finset.mem_union_left _ hx))
+  let : Algebra R₀ (tensorSubalgebraHom S S' A₁).range := (Subalgebra.inclusion hR₀).toAlgebra
+  have : IsScalarTower R₀ (tensorSubalgebraHom S S' A₁).range S' := .of_algebraMap_eq fun _ ↦ rfl
+  obtain ⟨B₁, ⟨e₁⟩, hB₁⟩ :=
+    Module.Flat.exists_subalgebra_toSubmodule_eq_span
+      (A₁ := (tensorSubalgebraHom S S' A₁).range) e hs
+  rw [← Finset.coe_image, ← hu] at hB₁
+  refine ⟨A₁, B₁, hA₁, .of_equiv e₁, .equiv e₁.toLinearEquiv, hB₁, fun x hx ↦ ?_⟩
+  rw [← hc x, SetLike.mem_coe, ← Subalgebra.mem_toSubmodule, hB₁]
+  refine sum_mem fun i hi ↦ Submodule.smul_mem _
+    (⟨c x i, hle (Finset.mem_coe.2 (Finset.mem_union_right _ ?_))⟩ :
+      (tensorSubalgebraHom S S' A₁).range)
+    (Submodule.subset_span hi)
+  exact Finset.mem_biUnion.2 ⟨x, hx, Finset.mem_image_of_mem _ hi⟩
+
 end Algebra.Etale
 
 namespace TauCeti.Algebra
@@ -122,7 +178,7 @@ theorem exists_etale_finite_algEquiv_tensorProduct_of_factorization
   -- Finiteness keeps the stage model small even if the intermediate subring is larger.
   have : Small.{v} (A i ⊗[S₀] B₀) := Module.Finite.small (A i) _
   let e' := Shrink.algEquiv (A i) (A i ⊗[S₀] B₀)
-  exact ⟨i, Shrink.{v} (A i ⊗[S₀] B₀), inferInstance, inferInstance, .of_equiv e'.symm,
+  exact ⟨i, Shrink.{v} (A i ⊗[S₀] B₀), inferInstance, inferInstance, inferInstance,
     .equiv e'.symm.toLinearEquiv,
     ⟨e.trans <| (Algebra.TensorProduct.cancelBaseChange S₀ (A i) S S B₀).symm.trans <|
       Algebra.TensorProduct.congr .refl e'.symm⟩⟩

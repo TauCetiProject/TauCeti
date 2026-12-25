@@ -56,7 +56,7 @@ private theorem sqrt_sum_sq_norm_sum_block_le {φ : ContDiffBump (0 : E)} {s : �
     rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 (ht k), max_eq_left zero_le_one, one_mul] at h
     refine h.trans (mul_le_mul_of_nonneg_left ((le_of_eq ?_).trans (Real.le_norm_self _))
       (by positivity))
-    simp only [hW, lp.toNorm_coe, u.norm_weightedBlocks_apply]
+    simp only [hW, lp.coe_toNorm, u.norm_weightedBlocks_apply]
   refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
   calc ∑ k ∈ Finset.range M, (2 ^ (s * k) * ‖∑ j ∈ t k, u.block j‖) ^ 2
       ≤ ∑ k ∈ Finset.range M, (2 ^ (|s| * L)) ^ 2 * ‖W k‖ ^ 2 := Finset.sum_le_sum fun k _ ↦ by

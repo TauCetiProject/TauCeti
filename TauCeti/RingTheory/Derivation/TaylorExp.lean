@@ -41,12 +41,22 @@ polynomial ring, scaled by `r`, the Taylor exponential is the Taylor shift `p �
 
 * `Derivation.taylorExpPolynomial`: the Taylor expansion `a ↦ ∑ (Dⁿ a / n!) Xⁿ` of a locally
   nilpotent derivation, as an algebra homomorphism into `A[X]`.
+* `Derivation.natDegree_taylorExpPolynomial_le_iff` identifies the natural degree as the least
+  `n` such that `D^[n + 1]` kills the input.
+* `Derivation.natDegree_taylorExpPolynomial_eq_one_iff` characterizes elements of degree one
+  by their first two derivatives. `Derivation.exists_natDegree_taylorExpPolynomial_eq_one`
+  gives such an element for every nonzero locally nilpotent derivation.
 * `Derivation.taylorExp`: the Taylor exponential of a locally nilpotent derivation, as an algebra
   homomorphism.
 * `Derivation.taylorExp_apply_eq_sum`: any iterate killing `a` gives a finite expansion of
   `taylorExp D a`.
 * `Derivation.taylorExp_apply_eq_locallyNilpotentExp`: the Taylor exponential is the exponential
   `Module.End.locallyNilpotentExp` of the underlying linear endomorphism.
+* `Derivation.toLinearMap_taylorExp`: the same identity between linear maps.
+* `Derivation.exists_pow_taylorExp_sub_one_apply_eq_zero`: the Taylor exponential of a locally
+  nilpotent derivation is locally unipotent.
+* `Derivation.taylorExp_congr`: the Taylor exponential does not depend on the proof of local
+  nilpotence.
 * `Derivation.taylorExp_apply_of_apply_eq_zero`: the Taylor exponential fixes the elements killed
   by the derivation.
 * `Derivation.taylorExp_apply_mem`: the Taylor exponential preserves every ideal mapped into
@@ -109,7 +119,7 @@ private theorem coeff_taylorPolynomial (a : A) (n : ℕ) :
     (taylorPolynomial D hD a).coeff n = (n ! : ℚ)⁻¹ • D^[n] a := by
   classical
   simp only [taylorPolynomial, finsetSum_coeff, coeff_monomial_apply]
-  rw [sum_ite_eq']
+  rw [sum_ite_eq]
   split_ifs with h
   · rfl
   · rw [mem_range, not_lt] at h
@@ -162,6 +172,49 @@ theorem support_taylorExpPolynomial_subset_range {a : A} {n : ℕ} (hn : D^[n] a
     smul_zero] at hi
   exact hi rfl
 
+/- The order of an orbit in OpenAI's Lean formalization (openai/math, commit
+25d68c071b4859f800ddbe07a3d51f37830104d2, lean/OAI/Algebra/AffineCancellation/Order.lean,
+lines 18–44) is the statement reference for Taylor degree. We use the coefficient formula
+to handle all degree bounds at once. -/
+
+/-- The Taylor expansion has natural degree at most `n` precisely when the next iterate
+vanishes. This includes the zero polynomial, whose natural degree is zero. -/
+theorem natDegree_taylorExpPolynomial_le_iff (a : A) (n : ℕ) :
+    (D.taylorExpPolynomial hD a).natDegree ≤ n ↔ D^[n + 1] a = 0 := by
+  rw [natDegree_le_iff_coeff_eq_zero]
+  constructor
+  · intro h
+    have hc := h (n + 1) (Nat.lt_succ_self n)
+    rw [coeff_taylorExpPolynomial, smul_eq_zero_iff_right (by positivity)] at hc
+    exact hc
+  · intro hn i hi
+    apply Polynomial.notMem_support_iff.mp
+    exact fun h => (Nat.not_lt_of_ge hi)
+      (mem_range.mp (D.support_taylorExpPolynomial_subset_range hD hn h))
+
+/-- The Taylor expansion has degree one exactly when the first derivative is a nonzero
+element of the kernel of `D`. -/
+theorem natDegree_taylorExpPolynomial_eq_one_iff (a : A) :
+    (D.taylorExpPolynomial hD a).natDegree = 1 ↔ D a ≠ 0 ∧ D (D a) = 0 := by
+  have h : ∀ m : ℕ, m = 1 ↔ ¬m ≤ 0 ∧ m ≤ 1 := by omega
+  rw [h, natDegree_taylorExpPolynomial_le_iff, natDegree_taylorExpPolynomial_le_iff]
+  simp [Function.iterate_succ_apply]
+
+/- Adapted from the last-nonzero-iterate argument of OpenAI's `last_nonzero` and
+`exists_slice` (openai/math, commit 25d68c071b4859f800ddbe07a3d51f37830104d2,
+lean/OAI/Algebra/AffineCancellation/RationalSlice.lean, lines 17–45). Here Mathlib’s natural-number
+lemma selects the last nonzero iterate. -/
+
+/-- A nonzero locally nilpotent derivation admits an element of Taylor degree one. -/
+theorem exists_natDegree_taylorExpPolynomial_eq_one (hne : D ≠ 0) :
+    ∃ a : A, (D.taylorExpPolynomial hD a).natDegree = 1 := by
+  obtain ⟨a, ha⟩ : ∃ a, D a ≠ 0 := DFunLike.ne_iff.mp hne
+  obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun n => D^[n] (D a) = 0) ha (hD (D a))
+  refine ⟨D^[n] a, (D.natDegree_taylorExpPolynomial_eq_one_iff hD _).mpr ?_⟩
+  rw [← Function.iterate_succ_apply' D n a, Function.iterate_succ_apply]
+  exact ⟨hn, (Function.iterate_succ_apply' D n (D a)).symm.trans hn'⟩
+
 /-- Evaluating a Taylor expansion at any point gives a finite sum whenever an iterate
 kills the input. -/
 theorem aeval_taylorExpPolynomial_eq_sum (c : A) {a : A} {n : ℕ} (hn : D^[n] a = 0) :
@@ -195,11 +248,32 @@ the Taylor exponential of `D` is `Module.End.locallyNilpotentExp` of the linear 
 `D`, which is locally nilpotent since its powers are the iterates of `D`. -/
 theorem taylorExp_apply_eq_locallyNilpotentExp (a : A) :
     taylorExp D hD a = Module.End.locallyNilpotentExp D.toLinearMap
-      (fun b ↦ (hD b).imp fun _ hn ↦ by rwa [_root_.pow_apply_eq_iterate, coeFn_coe]) a := by
+      (fun b ↦ D.exists_pow_toLinearMap_apply_eq_zero_iff.2 (hD b)) a := by
   obtain ⟨n, hn⟩ := hD a
   rw [taylorExp_apply_eq_sum D hD hn, Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := n)
     (by rwa [_root_.pow_apply_eq_iterate, coeFn_coe])]
   simp only [_root_.pow_apply_eq_iterate, coeFn_coe]
+
+/-- The linear map underlying the Taylor exponential of a locally nilpotent derivation is the
+exponential of the underlying linear endomorphism. -/
+theorem toLinearMap_taylorExp :
+    (taylorExp D hD).toLinearMap =
+      Module.End.locallyNilpotentExp D.toLinearMap
+        (fun a ↦ D.exists_pow_toLinearMap_apply_eq_zero_iff.2 (hD a)) :=
+  LinearMap.ext fun a ↦ D.taylorExp_apply_eq_locallyNilpotentExp hD a
+
+/-- **The Taylor exponential of a locally nilpotent derivation is locally unipotent.** -/
+theorem exists_pow_taylorExp_sub_one_apply_eq_zero (a : A) :
+    ∃ n : ℕ, (((D.taylorExp hD).toLinearMap - 1) ^ n) a = 0 := by
+  rw [D.toLinearMap_taylorExp hD]
+  exact Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero _ _ a
+
+/-- The Taylor exponential depends only on the derivation, not on the proof of its local
+nilpotence. -/
+theorem taylorExp_congr {D' : Derivation R A A} (hD' : ∀ a, ∃ n, D'^[n] a = 0) (h : D = D') :
+    taylorExp D hD = taylorExp D' hD' := by
+  subst h
+  rfl
 
 /-- **Constants of the derivation are fixed by its Taylor exponential**: if `D` kills `a`, then
 the Taylor exponential of `D` fixes `a`. -/

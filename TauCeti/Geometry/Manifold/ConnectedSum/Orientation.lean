@@ -140,7 +140,7 @@ private theorem map_orientationAt_inl_eq_inr
   -- The two transports of `oP` agree, being derivatives of the same map `P → M # N`. The lemma is
   -- elaborated before its type is matched with the goal, which names `ρ₁ w₀` and `ρ₂ w₀` unfolded.
   exact (map_orientationAt_eq_of_comp_eventuallyEq (isLocalDiffeomorph_inl h₁ h₂ d₁ d₂)
-    (isLocalDiffeomorph_inr h₁ h₂ d₁ d₂) hρ₁ hρ₂ hρ₁d hρ₂d (.of_eq hρ) :)
+    (isLocalDiffeomorph_inr h₁ h₂ d₁ d₂) hρ₁ hρ₂ (.of_eq hρ) :)
 
 /-- **The orientation of the connected sum.** Let `o₁` and `o₂` be orientations of `M` and `N`,
 and let the balls `e₁` and `e₂` induce opposite orientations of `E`: `e₁` preserves and `e₂`

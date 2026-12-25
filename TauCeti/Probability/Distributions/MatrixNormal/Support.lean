@@ -9,19 +9,34 @@ public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.Distributions.MatrixNormal.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 
+import TauCeti.LinearAlgebra.Matrix.PosDef.Kronecker
+import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Support of matrix normal laws
 
-For positive semidefinite row and column covariances, vectorization identifies the support of a
-matrix normal law with the affine range of the Kronecker covariance. This also gives an
-almost-sure carrier for random matrices with that law.
+For positive semidefinite row and column covariances `U` and `V`, the support of the matrix
+normal law with mean `M` is the affine set `{M + U * B * V}` of matrices. Under vectorization this
+is the affine range of the Kronecker covariance `V ⊗ₖ U`, the support of the vectorized Gaussian,
+because `V ⊗ₖ U` maps `vec B` to `vec (U * B * V)`. The law is concentrated on this set for all
+parameters, which gives an almost-sure carrier for random matrices with that law.
 
 If the Kronecker covariance is not positive definite, the matrix normal law is singular with
 respect to product Lebesgue measure on matrix entries. This includes zero and other singular
-covariances; invalid covariance parameters instead give the point mass at the mean.
+covariances; invalid covariance parameters instead give the point mass at the mean. When both
+index types are nonempty, `V ⊗ₖ U` is positive definite for positive semidefinite `U` and `V`
+only if both are, so the law is singular as soon as `U` or `V` is not positive definite.
+
+## Main results
+
+* `TauCeti.Probability.support_matrixNormalMeasure`: the support is `{M + U * B * V}`.
+* `TauCeti.Probability.ae_mem_range_matrixNormalMeasure`: the law is concentrated on
+  `{M + U * B * V}`.
+* `TauCeti.Probability.mutuallySingular_matrixNormalMeasure_volume_of_not_posDef`: singularity
+  when `U` or `V` is not positive definite.
 
 ## References
 
@@ -34,22 +49,28 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped Kronecker
+open scoped Kronecker Matrix
 
 namespace TauCeti.Probability
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
 
-/-- The support of a matrix normal law with positive semidefinite covariances is the inverse
-vectorization of the affine range of its Kronecker covariance. -/
+/-- The support of a matrix normal law with positive semidefinite covariances `U` and `V` is the
+affine set `{M + U * B * V}`, the inverse vectorization of the affine range of its Kronecker
+covariance. -/
 @[simp]
 theorem support_matrixNormalMeasure (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ}
     {V : Matrix κ κ ℝ} (hU : U.PosSemidef) (hV : V.PosSemidef) :
-    (matrixNormalMeasure M U V).support =
-      {X | WithLp.toLp 2 X.vec ∈
-        (AffineSubspace.mk' (WithLp.toLp 2 M.vec)
-          (LinearMap.range (Matrix.toEuclideanLin (V ⊗ₖ U))) :
-            Set (EuclideanSpace ℝ (κ × ι)))} := by
+    (matrixNormalMeasure M U V).support = Set.range fun B : Matrix ι κ ℝ => M + U * B * V := by
+  -- The inverse vectorization of the affine range of `V ⊗ₖ U` is `{M + U * B * V}`.
+  have hset : {X : Matrix ι κ ℝ | WithLp.toLp 2 X.vec ∈
+      (AffineSubspace.mk' (WithLp.toLp 2 M.vec)
+        (LinearMap.range (Matrix.toEuclideanLin (V ⊗ₖ U))) :
+          Set (EuclideanSpace ℝ (κ × ι)))} =
+      Set.range fun B : Matrix ι κ ℝ => M + U * B * V :=
+    Set.ext fun X ↦ by
+      simpa only [Set.mem_ofPred_eq, SetLike.mem_coe, hV.isHermitian.isSymm.eq] using
+        Matrix.toLp_vec_mem_mk'_range_toLpLin_kronecker_iff 2 2 U V M X
   let e : EuclideanSpace ℝ (κ × ι) ≃ₜ Matrix ι κ ℝ :=
     { toFun := fun x ↦ Matrix.of fun i j ↦ x.ofLp (j, i)
       invFun := fun X ↦ WithLp.toLp 2 X.vec
@@ -64,7 +85,7 @@ theorem support_matrixNormalMeasure (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ
   have he : ((matrixVecMeasurableEquiv 2).symm : EuclideanSpace ℝ (κ × ι) →
       Matrix ι κ ℝ) = e :=
     funext fun x ↦ matrixVecMeasurableEquiv_symm_apply 2 x
-  rw [matrixNormalMeasure_of_posSemidef M hU hV]
+  rw [← hset, matrixNormalMeasure_of_posSemidef M hU hV]
   rw [he]
   rw [Measure.support_map_homeomorph,
     support_multivariateGaussian (hV.kronecker hU)]
@@ -72,37 +93,16 @@ theorem support_matrixNormalMeasure (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ
   -- The inverse of `e` is definitionally column-stacking vectorization.
   rfl
 
-/-- A matrix normal law is almost surely in the inverse vectorization of the affine range of its
-Kronecker covariance, including at invalid parameters where the law is the Dirac fallback. -/
-theorem ae_mem_affineRange_matrixNormalMeasure (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ}
-    {V : Matrix κ κ ℝ} :
-    ∀ᵐ X ∂matrixNormalMeasure M U V,
-      WithLp.toLp 2 X.vec ∈
-        (AffineSubspace.mk' (WithLp.toLp 2 M.vec)
-          (LinearMap.range (Matrix.toEuclideanLin (V ⊗ₖ U))) :
-            Set (EuclideanSpace ℝ (κ × ι))) := by
-  let A : Set (EuclideanSpace ℝ (κ × ι)) :=
-    AffineSubspace.mk' (WithLp.toLp 2 M.vec)
-      (LinearMap.range (Matrix.toEuclideanLin (V ⊗ₖ U)))
-  have hA : MeasurableSet A := AffineSubspace.isClosed_of_finiteDimensional _ |>.measurableSet
-  have hp : Measurable fun X : Matrix ι κ ℝ ↦ WithLp.toLp 2 X.vec ∈ A := by
-    simpa only [matrixVecMeasurableEquiv_apply] using measurableSet_setOfPred.mp
-      (hA.preimage (matrixVecMeasurableEquiv 2).measurable)
+/-- A matrix normal law is almost surely in the affine set `{M + U * B * V}`, including at invalid
+parameters where the law is the Dirac fallback. -/
+theorem ae_mem_range_matrixNormalMeasure (M : Matrix ι κ ℝ) (U : Matrix ι ι ℝ)
+    (V : Matrix κ κ ℝ) :
+    ∀ᵐ X ∂matrixNormalMeasure M U V, X ∈ Set.range fun B : Matrix ι κ ℝ => M + U * B * V := by
   by_cases h : U.PosSemidef ∧ V.PosSemidef
-  · have hcarrier : ∀ᵐ X ∂matrixNormalMeasure M U V,
-        (matrixVecMeasurableEquiv 2) X ∈ A := by
-      apply (ae_map_iff (matrixVecMeasurableEquiv 2).measurable.aemeasurable hA).1
-      -- `map_vec_matrixNormalMeasure` is stated for the explicit vectorization function.
-      have he : (matrixVecMeasurableEquiv 2 : Matrix ι κ ℝ → EuclideanSpace ℝ (κ × ι)) =
-          (fun X ↦ WithLp.toLp 2 X.vec) :=
-        funext fun X ↦ matrixVecMeasurableEquiv_apply 2 X
-      rw [he, map_vec_matrixNormalMeasure M h.1 h.2]
-      exact ae_mem_affineRange_multivariateGaussian (h.2.kronecker h.1)
-        (WithLp.toLp 2 M.vec)
-    simpa only [A, matrixVecMeasurableEquiv_apply] using hcarrier
-  · rw [matrixNormalMeasure_of_not_posSemidef M h]
-    apply (ae_dirac_iff (measurableSet_setOfPred.mpr hp)).2
-    exact AffineSubspace.self_mem_mk' _ _
+  · rw [← support_matrixNormalMeasure M h.1 h.2]
+    exact Measure.support_mem_ae
+  · rw [matrixNormalMeasure_of_not_posSemidef M h, ae_dirac_eq]
+    exact Filter.eventually_pure.2 ⟨0, by simp⟩
 
 /-- Invalid row or column covariance parameters give singleton support at the mean. -/
 @[simp]
@@ -137,6 +137,21 @@ theorem mutuallySingular_matrixNormalMeasure_volume (M : Matrix ι κ ℝ)
         (matrixVecMeasurableEquiv 2).symm.injective
     exact mutuallySingular_dirac M volume
 
+/-- A matrix normal law on matrices with nonempty row and column types is singular with respect
+to product Lebesgue measure on its entries as soon as the row or column covariance is not positive
+definite. This includes the point-mass fallback at invalid parameters. -/
+theorem mutuallySingular_matrixNormalMeasure_volume_of_not_posDef [Nonempty ι] [Nonempty κ]
+    (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ} {V : Matrix κ κ ℝ} (h : ¬(U.PosDef ∧ V.PosDef)) :
+    matrixNormalMeasure M U V ⟂ₘ (volume : Measure (Matrix ι κ ℝ)) := by
+  by_cases hpsd : U.PosSemidef ∧ V.PosSemidef
+  · exact mutuallySingular_matrixNormalMeasure_volume M fun hVU ↦
+      h ⟨hVU.of_kronecker_right hpsd.1, hVU.of_kronecker_left hpsd.2⟩
+  -- The fallback `δ_M` is also the matrix normal law with zero row covariance.
+  rw [matrixNormalMeasure_of_not_posSemidef M hpsd, ← matrixNormalMeasure_zero_left M V]
+  refine mutuallySingular_matrixNormalMeasure_volume M fun h0 ↦ ?_
+  rw [Matrix.kronecker_zero] at h0
+  exact h0.isUnit.ne_zero rfl
+
 /-- At a singular Kronecker covariance, the ambient Radon--Nikodym derivative of a matrix normal
 law vanishes almost everywhere. -/
 theorem rnDeriv_matrixNormalMeasure_of_not_posDef (M : Matrix ι κ ℝ)
@@ -154,21 +169,11 @@ variable {ι κ Ω : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [Decidabl
   [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Matrix ι κ ℝ} {M : Matrix ι κ ℝ}
   {U : Matrix ι ι ℝ} {V : Matrix κ κ ℝ}
 
-/-- A random matrix with a matrix normal law lies almost surely in the affine range of its
-Kronecker covariance after vectorization. -/
-theorem HasLaw.ae_mem_affineRange_matrixNormalMeasure
-    (hX : HasLaw X (matrixNormalMeasure M U V) P) :
-    ∀ᵐ ω ∂P, WithLp.toLp 2 (X ω).vec ∈
-      (AffineSubspace.mk' (WithLp.toLp 2 M.vec)
-        (LinearMap.range (Matrix.toEuclideanLin (V ⊗ₖ U))) :
-          Set (EuclideanSpace ℝ (κ × ι))) := by
-  let A : Set (EuclideanSpace ℝ (κ × ι)) :=
-    AffineSubspace.mk' (WithLp.toLp 2 M.vec)
-      (LinearMap.range (Matrix.toEuclideanLin (V ⊗ₖ U)))
-  have hA : MeasurableSet A := AffineSubspace.isClosed_of_finiteDimensional _ |>.measurableSet
-  have hp : Measurable fun Y : Matrix ι κ ℝ ↦ WithLp.toLp 2 Y.vec ∈ A := by
-    simpa only [matrixVecMeasurableEquiv_apply] using measurableSet_setOfPred.mp
-      (hA.preimage (matrixVecMeasurableEquiv 2).measurable)
-  exact (hX.ae_iff hp).2 (TauCeti.Probability.ae_mem_affineRange_matrixNormalMeasure M)
+/-- A random matrix with a matrix normal law lies almost surely in the affine set
+`{M + U * B * V}`. -/
+theorem HasLaw.ae_mem_range_matrixNormalMeasure (hX : HasLaw X (matrixNormalMeasure M U V) P) :
+    ∀ᵐ ω ∂P, X ω ∈ Set.range fun B : Matrix ι κ ℝ => M + U * B * V :=
+  ae_of_ae_map hX.aemeasurable <| hX.map_eq ▸
+    TauCeti.Probability.ae_mem_range_matrixNormalMeasure M U V
 
 end ProbabilityTheory

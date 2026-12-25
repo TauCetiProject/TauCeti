@@ -96,6 +96,12 @@ theorem gaussianKernel_apply (c v : ℝ) (x : EuclideanSpace ℝ ι) :
 instance (c v : ℝ) : IsMarkovKernel (gaussianKernel (ι := ι) c v) :=
   ⟨fun x ↦ by rw [gaussianKernel_apply]; infer_instance⟩
 
+/-- Every Gaussian observation law `gaussianKernel c v x` is Gaussian; for `v ≤ 0` it is a point
+mass. -/
+instance (c v : ℝ) (x : EuclideanSpace ℝ ι) : IsGaussian (gaussianKernel c v x) := by
+  rw [gaussianKernel_apply]
+  infer_instance
+
 /-- **Composition of Gaussian observation kernels.** Observing `N(c • x, v)` and then
 `N(c' • y, v')` is observing `N((c' * c) • x, c' ^ 2 * v + v')`: the first noise is rescaled by
 `c'` and the two independent noises add. Neither variance may be negative, since a negative
@@ -115,7 +121,7 @@ theorem gaussianKernel_comp {c v c' v' : ℝ} (hv : 0 ≤ v) (hv' : 0 ≤ v') :
   have hmap : (gaussianKernel c v x).map (fun y ↦ c' • y) =
       multivariateGaussian (c' • c • x) (c' ^ 2 • v • (1 : Matrix ι ι ℝ)) := by
     simpa only [zero_add, gaussianKernel_apply] using
-      map_add_smul_multivariateGaussian (c • x) hS 0 c'
+      map_add_smul_multivariateGaussian (c • x) (v • 1) 0 c'
   -- Gaussian convolution adds the means and the covariances.
   rw [Kernel.comp_apply, hbind, hmap, multivariateGaussian_conv_multivariateGaussian _ _
     (hS.smul (sq_nonneg c')) (Matrix.PosSemidef.one.smul hv'), gaussianKernel_apply, add_zero,

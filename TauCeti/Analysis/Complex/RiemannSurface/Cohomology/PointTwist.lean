@@ -27,17 +27,21 @@ Here `H⁰` is the space of global holomorphic sections, `Hⁿ` is cover-colimit
 (`TauCeti.holomorphicSectionCechCohomology`), the map to the fibre is evaluation at `p`, and the
 sequence ends because a skyscraper has no positive Čech cohomology. The sequence and its
 dimension consequences are those of any short exact sequence of sheaves ending in a skyscraper
-(`CategoryTheory.ShortComplex.ShortExact.skyscraperConnecting`). Consequently `H¹(V(p))` is
-finite-dimensional exactly when `H¹(V)` is (for `F` finite-dimensional), in which case
-`h¹(V(p)) ≤ h¹(V)` and twisting at a point raises `h⁰ - h¹` by the rank `dim F`.
+(`CategoryTheory.ShortComplex.ShortExact.skyscraperConnecting`). For `F` finite-dimensional, `H¹(V)`
+and `H¹(V(p))` are finite-dimensional
+(`TauCeti.RiemannSurface.finiteDimensional_holomorphicSectionCechCohomology_one`),
+`h¹(V(p)) ≤ h¹(V)`, and twisting at a point raises `h⁰ - h¹` by the rank `dim F`.
 
 Iterating along the staircase `V(p), V(2p), V(3p), …` (`TauCeti.iteratedPointTwistCore`) raises
 `h⁰ - h¹` by `dim F` at every step, while `h⁰ - h¹ ≤ h⁰`. Hence `V((n + 1) p)` has a nonzero
-global holomorphic section as soon as `n ≥ h¹(V)` and `F ≠ 0`. For a holomorphic line bundle `L`,
-where `H¹(L)` is always finite-dimensional
-(`TauCeti.RiemannSurface.finiteDimensional_holomorphicSectionCechCohomology_one`), this is a
-nonzero section of `L` that is holomorphic away from `p` with a pole of finite order at `p`:
-the first step of Riemann–Roch for arbitrary holomorphic line bundles (Forster, §16).
+global holomorphic section as soon as `n ≥ h¹(V)` and `F ≠ 0`. This is a nonzero section of `V` that
+is holomorphic away from `p`, with a possible pole of order at most `n + 1` at `p`; for line bundles
+it is the first step of Riemann–Roch for arbitrary holomorphic line bundles (Forster, §16).
+
+When the model fibre is complete and the initial first cohomology is finite-dimensional,
+the maps on first cohomology eventually become bijective. Consequently, if the dual spaces
+embed compatibly in a common space with trivial intersection, first cohomology eventually
+vanishes (`eventually_subsingleton_one_iteratedPointTwist_of_iInter_range`).
 
 ## Main definitions
 
@@ -51,16 +55,17 @@ the first step of Riemann–Roch for arbitrary holomorphic line bundles (Forster
   `exact_sectionEval_pointTwistConnecting`, `exact_pointTwistConnecting_pointTwistMap` and
   `pointTwistMap_one_surjective` (in `TauCeti.holomorphicSectionCechCohomology`): exactness of the
   six-term sequence.
-* `TauCeti.holomorphicSectionCechCohomology.finiteDimensional_one_pointTwist_iff` and
-  `finrank_one_pointTwist_le` (in `TauCeti.holomorphicSectionCechCohomology`): finiteness of `H¹`
-  does not change under a point twist, and `h¹` does not increase.
+* `TauCeti.holomorphicSectionCechCohomology.finrank_one_pointTwist_le`: `h¹` does not increase under
+  a point twist.
+* `TauCeti.holomorphicSectionCechCohomology.eventually_sectionEval_iteratedPointTwist_surjective`:
+  if `H¹(V)` is finite-dimensional, the global sections of all high twists `V(n p)` take every value
+  at `p`.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_pointTwist_euler_characteristic`:
   `h⁰(V(p)) - h¹(V(p)) = h⁰(V) - h¹(V) + dim F`.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_iteratedPointTwist_euler_characteristic`:
   `h⁰(V((n + 1) p)) - h¹(V((n + 1) p)) = h⁰(V) - h¹(V) + (n + 1) dim F`.
-* `TauCeti.holomorphicSectionCechCohomology.exists_ne_zero_iteratedPointTwist` and
-  `exists_ne_zero_iteratedPointTwist_of_finrank_eq_one` (in
-  `TauCeti.holomorphicSectionCechCohomology`): the staircase reaches a nonzero global section.
+* `TauCeti.holomorphicSectionCechCohomology.exists_ne_zero_iteratedPointTwist`: the staircase
+  reaches a nonzero global section.
 
 ## References
 
@@ -170,32 +175,102 @@ theorem finrank_one_pointTwist_le [CompleteSpace F]
       finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1) :=
   LinearMap.finrank_le_finrank_of_surjective (pointTwistMap_one_surjective F V p)
 
+/-- For a bundle with complete model fibre, finite-dimensionality of `H¹(X, 𝒪(V))`
+implies finite-dimensionality of `H¹(X, 𝒪(V(p)))`. -/
+instance finiteDimensional_one_pointTwist [CompleteSpace F]
+    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] :
+    FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F (pointTwistCore F V p).Fiber 1) :=
+  Module.Finite.of_surjective _ (pointTwistMap_one_surjective F V p)
+
+/-- Along the staircase, the first cohomology `H¹(X, 𝒪(V((n + 1) p)))` stays finite-dimensional
+when `H¹(X, 𝒪(V))` is. -/
+instance finiteDimensional_iteratedPointTwist [CompleteSpace F]
+    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] (n : ℕ) :
+    FiniteDimensional ℂ
+      (holomorphicSectionCechCohomology 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber 1) := by
+  induction n with
+  | zero =>
+    rw [iteratedPointTwistCore_zero]
+    infer_instance
+  | succ n ih =>
+    rw [iteratedPointTwistCore_succ]
+    infer_instance
+
+/-- **Stabilization of first cohomology.** Once the nonincreasing dimensions reach their
+minimum, every further point twist induces an isomorphism on first cohomology. -/
+theorem eventually_bijective_pointTwistMap_one_iteratedPointTwist [CompleteSpace F]
+    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] :
+    ∀ᶠ n in Filter.atTop, Function.Bijective
+      (pointTwistMap F (iteratedPointTwistCore F V p n).Fiber p 1) := by
+  let d (n : ℕ) := finrank ℂ
+    (holomorphicSectionCechCohomology 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber 1)
+  have hd : Antitone d := antitone_nat_of_succ_le fun n ↦ by
+    unfold d
+    rw [iteratedPointTwistCore_succ]
+    exact finrank_one_pointTwist_le F _ p
+  obtain ⟨m, hm⟩ := WellFoundedLT.antitone_chain_condition hd
+  refine Filter.eventually_atTop.2 ⟨m, fun n hn ↦ ?_⟩
+  have he : d n = d (n + 1) := (hm n hn).symm.trans (hm (n + 1) (hn.trans n.le_succ))
+  unfold d at he
+  rw [iteratedPointTwistCore_succ] at he
+  have hs := pointTwistMap_one_surjective F (iteratedPointTwistCore F V p n).Fiber p
+  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank he).2 hs, hs⟩
+
+/-- **Generation at a point of high twists.** If `H¹(X, V)` is finite-dimensional, then for all
+large `n` the global holomorphic sections of `V((n + 2) p)` take every value at `p`. -/
+theorem eventually_sectionEval_iteratedPointTwist_surjective [CompleteSpace F]
+    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] :
+    ∀ᶠ n in Filter.atTop, Function.Surjective
+      (sectionEval 𝓘(ℂ) F (iteratedPointTwistCore F V p (n + 1)).Fiber ⊤ p (Opens.mem_top p)) := by
+  filter_upwards [eventually_bijective_pointTwistMap_one_iteratedPointTwist F V p] with n hn
+  rw [iteratedPointTwistCore_succ]
+  refine fun v ↦ (exact_sectionEval_pointTwistConnecting F _ p v).1 (hn.1 ?_)
+  rw [map_zero]
+  exact (exact_pointTwistConnecting_pointTwistMap F _ p).apply_apply_eq_zero v
+
+/-- **Vanishing criterion for high point twists.** Embed the duals of the first cohomology
+groups compatibly in a common space. If their images have at most one point in common,
+first cohomology eventually vanishes. In the Serre duality picture the common space is the
+space of sections of the canonical bundle tensored with the dual bundle, and the images
+impose successively higher orders of vanishing at `p`. -/
+theorem eventually_subsingleton_one_iteratedPointTwist_of_iInter_range [CompleteSpace F]
+    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] {A : Type*}
+    (ι : ∀ n : ℕ, Dual ℂ
+      (holomorphicSectionCechCohomology 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber 1) ↪ A)
+    (hι : ∀ n, Set.range (ι (n + 1)) = Set.range fun φ ↦
+      ι n ((pointTwistMap F (iteratedPointTwistCore F V p n).Fiber p 1).dualMap φ))
+    (h : (⋂ n, Set.range (ι n)).Subsingleton) :
+    ∀ᶠ n in Filter.atTop, Subsingleton
+      (holomorphicSectionCechCohomology 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber 1) := by
+  have ha : Antitone fun n ↦ Set.range (ι n) := antitone_nat_of_succ_le fun n ↦ by
+    rw [hι]
+    rintro _ ⟨φ, rfl⟩
+    exact ⟨_, rfl⟩
+  obtain ⟨m, hm⟩ := Filter.eventually_atTop.1
+    (eventually_bijective_pointTwistMap_one_iteratedPointTwist F V p)
+  have hs (n : ℕ) (hn : m ≤ n) : Set.range (ι m) ⊆ Set.range (ι n) := by
+    induction n, hn using Nat.le_induction with
+    | base => exact Set.Subset.rfl
+    | succ n hn ih =>
+      refine ih.trans ?_
+      rw [hι]
+      rintro _ ⟨φ, rfl⟩
+      obtain ⟨ψ, rfl⟩ := LinearMap.dualMap_surjective_of_injective (hm n hn).1 φ
+      exact ⟨ψ, rfl⟩
+  have hsub : Set.range (ι m) ⊆ ⋂ n, Set.range (ι n) :=
+    Set.subset_iInter fun n ↦ (le_total m n).elim (hs n) fun hn ↦ ha hn
+  refine Filter.eventually_atTop.2 ⟨m, fun n hn ↦ (Module.subsingleton_dual_iff ℂ).mp ?_⟩
+  have hr : Set.range (ι n) ⊆ ⋂ i, Set.range (ι i) := (ha hn).trans hsub
+  exact ⟨fun x y ↦ (ι n).injective (h (hr ⟨x, rfl⟩) (hr ⟨y, rfl⟩))⟩
+
 /-! ### Dimensions -/
 
 variable [FiniteDimensional ℂ F]
 
-/-- For a finite-rank bundle, `H¹(X, 𝒪(V(p)))` is finite-dimensional exactly when
-`H¹(X, 𝒪(V))` is. -/
-theorem finiteDimensional_one_pointTwist_iff :
-    FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F (pointTwistCore F V p).Fiber 1) ↔
-      FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1) := by
-  classical
-  have := FiniteDimensional.completeSpace ℂ F
-  have := VectorBundle.finiteDimensional ℂ F (pointTwistCore F V p).Fiber p
-  exact (shortExact F V p).finiteDimensional_cechCohomology_one_iff
-
-/-- For a finite-rank bundle with finite-dimensional `H¹(X, 𝒪(V))`, `H¹(X, 𝒪(V(p)))` is
-finite-dimensional. -/
-instance finiteDimensional_one_pointTwist
-    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] :
-    FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F (pointTwistCore F V p).Fiber 1) :=
-  (finiteDimensional_one_pointTwist_iff F V p).mpr inferInstance
-
 /-- **The point-twist step of the Euler characteristic.** On a compact Hausdorff Riemann surface,
-twisting a finite-rank holomorphic bundle with finite-dimensional `H¹` at a point raises `h⁰ - h¹`
-by the rank: `h⁰(V(p)) - h¹(V(p)) = h⁰(V) - h¹(V) + dim F`. -/
-theorem finrank_pointTwist_euler_characteristic
-    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] :
+twisting a finite-rank holomorphic bundle at a point raises `h⁰ - h¹` by the rank:
+`h⁰(V(p)) - h¹(V(p)) = h⁰(V) - h¹(V) + dim F`. -/
+theorem finrank_pointTwist_euler_characteristic :
     (finrank ℂ ((holomorphicSectionSheaf 𝓘(ℂ) F (pointTwistCore F V p).Fiber).obj.obj (op ⊤)) :
         ℤ) - finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F (pointTwistCore F V p).Fiber 1) =
       (finrank ℂ ((holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj (op ⊤)) : ℤ) -
@@ -208,31 +283,17 @@ theorem finrank_pointTwist_euler_characteristic
 
 /-! ### The staircase -/
 
-/-- Along the staircase, the first cohomology `H¹(X, 𝒪(V((n + 1) p)))` stays finite-dimensional
-when `H¹(X, 𝒪(V))` is. -/
-instance finiteDimensional_iteratedPointTwist
-    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] (n : ℕ) :
-    FiniteDimensional ℂ
-      (holomorphicSectionCechCohomology 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber 1) := by
-  induction n with
-  | zero =>
-    rw [iteratedPointTwistCore_zero]
-    infer_instance
-  | succ n ih =>
-    rw [iteratedPointTwistCore_succ]
-    infer_instance
-
-/-- **The Euler characteristic along the staircase.** For a finite-rank holomorphic bundle with
-finite-dimensional `H¹` on a compact Hausdorff Riemann surface,
+/-- **The Euler characteristic along the staircase.** For a finite-rank holomorphic bundle
+on a compact Hausdorff Riemann surface,
 `h⁰(V((n + 1) p)) - h¹(V((n + 1) p)) = h⁰(V) - h¹(V) + (n + 1) dim F`. -/
-theorem finrank_iteratedPointTwist_euler_characteristic
-    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] (n : ℕ) :
+theorem finrank_iteratedPointTwist_euler_characteristic (n : ℕ) :
     (finrank ℂ ((holomorphicSectionSheaf 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber).obj.obj
         (op ⊤)) : ℤ) -
         finrank ℂ
           (holomorphicSectionCechCohomology 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber 1) =
       (finrank ℂ ((holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj (op ⊤)) : ℤ) -
         finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1) + (n + 1) * finrank ℂ F := by
+  have := FiniteDimensional.completeSpace ℂ F
   induction n with
   | zero =>
     rw [iteratedPointTwistCore_zero, finrank_pointTwist_euler_characteristic]
@@ -244,8 +305,7 @@ theorem finrank_iteratedPointTwist_euler_characteristic
 
 /-- **The Riemann–Roch inequality along the staircase.** The global holomorphic sections of
 `V((n + 1) p)` have dimension at least `h⁰(V) - h¹(V) + (n + 1) dim F`. -/
-theorem le_finrank_iteratedPointTwist
-    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] (n : ℕ) :
+theorem le_finrank_iteratedPointTwist (n : ℕ) :
     (finrank ℂ ((holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj (op ⊤)) : ℤ) -
         finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1) + (n + 1) * finrank ℂ F ≤
       finrank ℂ ((holomorphicSectionSheaf 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber).obj.obj
@@ -255,9 +315,8 @@ theorem le_finrank_iteratedPointTwist
 
 /-- **The staircase reaches a nonzero section.** If `F ≠ 0` and `n ≥ h¹(V)`, then `V((n + 1) p)`
 has a nonzero global holomorphic section, that is a nonzero section of `V` holomorphic away from
-`p` with a pole of order at most `n + 1` at `p`. -/
-theorem exists_ne_zero_iteratedPointTwist [Nontrivial F]
-    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] {n : ℕ}
+`p`, with a possible pole of order at most `n + 1` at `p`. -/
+theorem exists_ne_zero_iteratedPointTwist [Nontrivial F] {n : ℕ}
     (hn : finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1) ≤ n) :
     ∃ s : (holomorphicSectionSheaf 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber).obj.obj (op ⊤),
       s ≠ 0 := by
@@ -265,19 +324,5 @@ theorem exists_ne_zero_iteratedPointTwist [Nontrivial F]
   have hF : 0 < finrank ℂ F := finrank_pos
   rw [← Module.finrank_pos_iff_exists_ne_zero (R := ℂ)]
   nlinarith
-
-omit [FiniteDimensional ℂ F] in
-/-- **Some twist of a holomorphic line bundle has a nonzero section.** For a holomorphic line
-bundle `V` on a compact Hausdorff Riemann surface and a point `p`, some twist `V((n + 1) p)` has a
-nonzero global holomorphic section: a nonzero section of `V` that is holomorphic away from `p`,
-with a pole of order at most `n + 1` at `p`. By `exists_ne_zero_iteratedPointTwist`, `n = h¹(V)`
-works. -/
-theorem exists_ne_zero_iteratedPointTwist_of_finrank_eq_one (hF : finrank ℂ F = 1) :
-    ∃ (n : ℕ) (s : (holomorphicSectionSheaf 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber).obj.obj
-      (op ⊤)), s ≠ 0 := by
-  have := Module.finite_of_finrank_eq_succ hF
-  have := RiemannSurface.finiteDimensional_holomorphicSectionCechCohomology_one (V := V) hF
-  have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ hF
-  exact ⟨_, exists_ne_zero_iteratedPointTwist F V p le_rfl⟩
 
 end TauCeti.holomorphicSectionCechCohomology

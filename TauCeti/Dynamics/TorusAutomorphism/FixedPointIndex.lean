@@ -17,8 +17,7 @@ import TauCeti.Topology.Instances.AddCircle.Torus
 
 Let `p > 0` and let an integer matrix `A` act on the torus `Tⁿ = ι → AddCircle p` by
 `x ↦ A • x` (`Matrix.smulVecHom`). This file computes Dold's fixed-point index
-`ContinuousMap.globalFixedPointIndex` of this map and of its iterates, degenerate ones included,
-and identifies the fixed-point index zeta function of `x ↦ A • x` with its Lefschetz zeta function.
+`ContinuousMap.globalFixedPointIndex` of this map and of its iterates, degenerate ones included.
 
 **Degenerate maps.** If `det (1 - A) = 0`, the map induced by `1 - A` is not surjective
 (`Matrix.smulVecHom_addCircle_surjective_iff`); for a point `c` outside its image, the affine map
@@ -34,13 +33,14 @@ index, which is then the signed count of the fixed points
 
 So for every `A ∈ GL(ι, ℤ)` the index of `x ↦ A • x` is `det (1 - A)`
 (`AddCircle.globalFixedPointIndex_generalLinearGroup_smul`), which is its Lefschetz number
-(`Matrix.lefschetzNumber_smulVecHom`). Applied to the iterates, the map of `Aⁿ`, this is the
-Lefschetz–Hopf theorem for every iterate of `x ↦ A • x`
-(`AddCircle.globalFixedPointIndex_iterate_generalLinearGroup_smul_eq_lefschetzNumber`), and the
-fixed-point index zeta function `exp (∑ₙ i(fⁿ) tⁿ / n)` of `x ↦ A • x` is its Lefschetz zeta
-function `exp (∑ₙ det (1 - Aⁿ) tⁿ / n)`
-(`AddCircle.fixedPointIndexZeta_generalLinearGroup_smul_eq_lefschetzZeta`). Since the fixed-point
-index zeta function is a homotopy invariant (`ContinuousMap.fixedPointIndexZeta_eq_of_homotopic`),
+(`Matrix.lefschetzNumber_smulVecHom`), as the Lefschetz–Hopf theorem for compact Euclidean
+neighbourhood retracts (`ContinuousMap.`
+`intCast_globalFixedPointIndex_eq_lefschetzNumber_of_isEuclideanNeighborhoodRetract`) also shows.
+Applied to the iterates, the map of `Aⁿ`, the fixed-point index zeta function
+`exp (∑ₙ i(fⁿ) tⁿ / n)` of `x ↦ A • x` is its Lefschetz zeta function
+`exp (∑ₙ det (1 - Aⁿ) tⁿ / n)` (`ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`). Since the
+fixed-point index zeta function is a homotopy invariant
+(`ContinuousMap.fixedPointIndexZeta_eq_of_homotopic`),
 the same holds for every continuous self-map of the torus homotopic to `x ↦ A • x`. For the
 identity of a torus of positive dimension, all of whose points are degenerate fixed points, it is
 `1` (`AddCircle.fixedPointIndexZeta_id`).
@@ -59,10 +59,6 @@ Hamiltonian perturbation of the identity of the two-torus, for which it is `1`.
 * `AddCircle.globalFixedPointIndex_generalLinearGroup_smul`,
   `AddCircle.globalFixedPointIndex_iterate_generalLinearGroup_smul`: for `A ∈ GL(ι, ℤ)`, the
   fixed-point index of the `n`-th iterate of `x ↦ A • x` is `det (1 - Aⁿ)`.
-* `AddCircle.globalFixedPointIndex_iterate_generalLinearGroup_smul_eq_lefschetzNumber`: the
-  Lefschetz–Hopf theorem for the iterates of a toral automorphism.
-* `AddCircle.fixedPointIndexZeta_generalLinearGroup_smul_eq_lefschetzZeta`: its fixed-point index
-  zeta function is its Lefschetz zeta function.
 * `AddCircle.fixedPointIndexZeta_id`: for the identity of a torus of positive dimension it is `1`.
 
 ## References
@@ -139,34 +135,6 @@ theorem globalFixedPointIndex_iterate_generalLinearGroup_smul (A : GL ι ℤ) (n
       C(ι → AddCircle p, ι → AddCircle p)) = ⟨fun y ↦ (A ^ n) • y, continuous_const_smul _⟩ :=
     ContinuousMap.ext fun y ↦ by simp only [ContinuousMap.coe_mk, smul_iterate]
   rw [h, globalFixedPointIndex_generalLinearGroup_smul, Units.val_pow_eq_pow_val]
-
-/-- **The Lefschetz–Hopf theorem for the iterates of a toral automorphism.** For `A ∈ GL(ι, ℤ)`
-and a field `k` of characteristic zero, the fixed-point index of the `n`-th iterate of the map
-`x ↦ A • x` of the torus `ι → AddCircle p` is its Lefschetz number: both are `det (1 - Aⁿ)`. No
-nondegeneracy is assumed. -/
-theorem globalFixedPointIndex_iterate_generalLinearGroup_smul_eq_lefschetzNumber (k : Type)
-    [Field k] [CharZero k] (A : GL ι ℤ) (n : ℕ) :
-    ((⟨(fun y ↦ A • y)^[n], (continuous_const_smul A).iterate n⟩ :
-        C(ι → AddCircle p, ι → AddCircle p)).globalFixedPointIndex : k) =
-      (⟨(fun y ↦ A • y)^[n], (continuous_const_smul A).iterate n⟩ :
-        C(ι → AddCircle p, ι → AddCircle p)).lefschetzNumber k := by
-  rw [globalFixedPointIndex_iterate_generalLinearGroup_smul,
-    ← finsum_sign_det_id_sub_fixedPointDerivative_iterate_generalLinearGroup_smul p A n,
-    finsum_sign_det_id_sub_fixedPointDerivative_iterate_generalLinearGroup_smul_eq_lefschetzNumber]
-
-/-- **The fixed-point index zeta function of a toral automorphism is its Lefschetz zeta
-function.** For `A ∈ GL(ι, ℤ)` and a field `k` of characteristic zero, the fixed-point index zeta
-function `exp (∑ₙ i(fⁿ) tⁿ / n)` of the map `f(x) = A • x` of the torus `ι → AddCircle p` is its
-Lefschetz zeta function `exp (∑ₙ L(fⁿ) tⁿ / n)`, degenerate iterates included. -/
-theorem fixedPointIndexZeta_generalLinearGroup_smul_eq_lefschetzZeta (k : Type) [Field k]
-    [Algebra ℚ k] (A : GL ι ℤ) :
-    (⟨fun y ↦ A • y, continuous_const_smul A⟩ :
-        C(ι → AddCircle p, ι → AddCircle p)).fixedPointIndexZeta k =
-      (⟨fun y ↦ A • y, continuous_const_smul A⟩ :
-        C(ι → AddCircle p, ι → AddCircle p)).lefschetzZeta k := by
-  have := algebraRat.charZero k
-  simp_rw [ContinuousMap.fixedPointIndexZeta_def, ContinuousMap.lefschetzZeta_def,
-    ContinuousMap.coe_mk, globalFixedPointIndex_iterate_generalLinearGroup_smul_eq_lefschetzNumber]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- **The fixed-point index zeta function of the identity of a torus is `1`.** On a torus

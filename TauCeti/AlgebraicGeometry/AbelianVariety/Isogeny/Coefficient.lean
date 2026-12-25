@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 
 /-!
@@ -19,7 +20,9 @@ an isomorphism with rational coefficients.
 
 In characteristic zero, multiplication by a nonzero integer on a positive-dimensional abelian
 variety is an isogeny, hence nonzero, so the rational endomorphism algebra `End0 A` of such an
-abelian variety is nontrivial (`AbelianVariety.nontrivial_end0`).
+abelian variety is nontrivial (`AbelianVariety.nontrivial_end0`). Conversely, in every
+characteristic the rational endomorphism algebra of an abelian variety of dimension zero is zero
+(`AbelianVariety.subsingleton_end0_of_dim_eq_zero`).
 -/
 
 public section
@@ -39,7 +42,8 @@ theorem IsIsogeny.isIso_coefficientFunctor_map_of_isUnit_finrank (R : Type v) [C
     {f : A ⟶ B} (hf : IsIsogeny f)
     (hu : IsUnit ((Hom.toSchemeHom f).finrank B.zeroPoint : R)) :
     IsIso ((coefficientFunctor R).map f) := by
-  obtain ⟨g, hA, hB⟩ := hf.exists_comp_eq_mulBy_finrank
+  obtain ⟨g, hA, hB⟩ := hf.exists_comp_eq_mulBy_deg
+  rw [deg_eq_finrank hf B.zeroPoint] at hA hB
   exact isIso_coefficientFunctor_map_of_isUnit_of_comp_eq_mulBy_of_comp_eq_mulBy R
     (n := ((Hom.toSchemeHom f).finrank B.zeroPoint : ℤ)) (by simpa only [Int.cast_natCast] using hu)
     hA hB
@@ -86,5 +90,11 @@ theorem nontrivial_end0 [CharZero K] (hA : A.dim ≠ 0) : Nontrivial (End0 A) :=
   obtain ⟨n, hn, hpow⟩ := CoefficientHom.ofHom_eq_ofHom_iff.mp h'
   rw [one_zpow, ← mulBy_eq_zpow] at hpow
   exact mulBy_ne_one hA (Int.cast_ne_zero.mpr hn) hpow
+
+/-- The rational endomorphism algebra of an abelian variety of dimension zero is zero. -/
+theorem subsingleton_end0_of_dim_eq_zero (hA : A.dim = 0) : Subsingleton (End0 A) := by
+  have : Subsingleton (End A) :=
+    ⟨fun x y ↦ End.toHom_injective (((isZero_iff_dim_eq_zero A).mpr hA).eq_of_src _ _)⟩
+  infer_instance
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

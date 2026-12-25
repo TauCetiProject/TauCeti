@@ -305,7 +305,7 @@ private theorem exists_partialDiffeomorph_mpullback_eq_of_isOpen [SigmaCompactSp
   obtain ⟨Φ, hsrcΦ, htgtΦ, hfixΦ, hΦ⟩ := exists_partialDiffeomorph_mpullback_apply_eq_of_opens
     (W := W) hKU φ hsrc hfix
   refine ⟨Φ, hsrcΦ, htgtΦ, hfixΦ, fun x hx ↦ ?_⟩
-  obtain ⟨y, hy, rfl, hΦy⟩ := hΦ x hx
+  obtain ⟨y, hy, rfl, hΦy, -⟩ := hΦ x hx
   rw [hΦy α₁.val, ← coe_mpullback]
   exact (hφ y hy).trans (coe_mpullback_subtype_val_apply α₀ y)
 

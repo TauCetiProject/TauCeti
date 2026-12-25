@@ -154,6 +154,37 @@ theorem reflTransGen_isCriticalArc_comm {i j : n} :
 
 end Defs
 
+section One
+
+variable [AddCommMonoid R] [Preorder R] [DecidableEq n]
+
+/-- The critical arcs of the max-plus identity are exactly its diagonal loops. -/
+@[simp]
+theorem isCriticalArc_mpOne_iff {i j : n} :
+    (mpOne : Matrix n n (WithBot R)).IsCriticalArc i j ↔ i = j := by
+  constructor
+  · intro h
+    by_contra hij
+    exact h.apply_ne_bot (mpOne_apply_of_ne hij)
+  · rintro rfl
+    refine isCriticalArc_iff.mpr ⟨0, fun _ ↦ i, ?_, 0, rfl, rfl⟩
+    rw [isCriticalCycle_iff, cycleWeight_fin_one, mpOne_apply_self]
+    refine ⟨by simp, fun k c ↦ ?_⟩
+    rw [zero_add, one_smul, smul_zero]
+    by_cases hc : (mpOne : Matrix n n (WithBot R)).cycleWeight c = ⊥
+    · exact hc.le.trans bot_le
+    have hd (t : Fin (k + 1)) : c t = c (t + 1) := by
+      by_contra h
+      exact (cycleWeight_ne_bot_iff _ _).mp hc t (mpOne_apply_of_ne h)
+    rw [cycleWeight_def, sum_eq_zero fun t _ ↦ by rw [← hd t, mpOne_apply_self]]
+
+/-- Every index of the max-plus identity is critical. -/
+@[simp]
+theorem isCriticalNode_mpOne (i : n) : (mpOne : Matrix n n (WithBot R)).IsCriticalNode i :=
+  isCriticalNode_iff.mpr ⟨i, isCriticalArc_mpOne_iff.mpr rfl⟩
+
+end One
+
 section Projector
 
 variable [AddCommMonoid R] [LinearOrder R] [Fintype n] [DecidableEq n]
@@ -232,6 +263,13 @@ theorem isCriticalNode_map_add_iff (a : R) {i : n} :
 
 end Translate
 
+/-- A critical arc lies on a finite-weight closed walk, so the matrix has a cycle mean. -/
+theorem IsCriticalArc.cycleMeans_nonempty [Field R] [CharZero R] [LE R]
+    {A : Matrix n n (WithBot R)} {i j : n} (h : A.IsCriticalArc i j) : A.cycleMeans.Nonempty := by
+  obtain ⟨_, _, hc, -⟩ := isCriticalArc_iff.mp h
+  obtain ⟨v, hv⟩ := WithBot.ne_bot_iff_exists.mp hc.1
+  exact ⟨_, A.div_mem_cycleMeans_of_cycleWeight_eq hv.symm⟩
+
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 variable {A : Matrix n n (WithBot R)}
 
@@ -259,6 +297,15 @@ theorem isCriticalCycle_of_cycleWeight_eq_nsmul {μ : R} {k : ℕ} {c : Fin (k +
   rw [hc, WithBot.coe_nsmul, smul_comm (l + 1) (k + 1)]
   exact nsmul_le_nsmul_right ((A.mem_upperBounds_cycleMeans_iff μ).mp hμ l d) _
 
+/-- A max-plus matrix has a critical node exactly when it has a cycle mean. -/
+theorem exists_isCriticalNode_iff_cycleMeans_nonempty [Finite n] :
+    (∃ i, A.IsCriticalNode i) ↔ A.cycleMeans.Nonempty := by
+  have := Fintype.ofFinite n
+  refine ⟨fun ⟨_, _, h⟩ ↦ h.cycleMeans_nonempty, fun h ↦ ?_⟩
+  obtain ⟨μ, hμ, k, c, -, -, hc⟩ := A.exists_isGreatest_cycleMeans h
+  exact ⟨c 0, isCriticalNode_iff_exists_isCriticalCycle.mpr
+    ⟨k, c, isCriticalCycle_of_cycleWeight_eq_nsmul hμ.2 hc, 0, rfl⟩⟩
+
 /-- Every spectral-projector entry of a matrix with irreducible finite-entry pattern is finite. -/
 @[simp]
 theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq n]
@@ -266,15 +313,12 @@ theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq
     A.spectralProjector i j ≠ ⊥ := by
   classical
   have : Nonempty n := ⟨i⟩
-  obtain ⟨μ, hμ, k, c, -, -, hc⟩ := A.exists_isGreatest_cycleMeans
-    (cycleMeans_nonempty_of_isIrreducible hA)
-  have hcrit : A.IsCriticalNode (c 0) :=
-    isCriticalNode_iff_exists_isCriticalCycle.mpr
-      ⟨k, c, isCriticalCycle_of_cycleWeight_eq_nsmul hμ.2 hc, 0, rfl⟩
+  obtain ⟨s, hs⟩ :=
+    exists_isCriticalNode_iff_cycleMeans_nonempty.mpr (cycleMeans_nonempty_of_isIrreducible hA)
   exact ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr
-    ⟨A.kleenePlus_apply_ne_bot_of_isIrreducible hA i (c 0),
-      A.kleenePlus_apply_ne_bot_of_isIrreducible hA (c 0) j⟩)
-    (kleenePlus_add_kleenePlus_le_spectralProjector hcrit i j)
+    ⟨A.kleenePlus_apply_ne_bot_of_isIrreducible hA i s,
+      A.kleenePlus_apply_ne_bot_of_isIrreducible hA s j⟩)
+    (kleenePlus_add_kleenePlus_le_spectralProjector hs i j)
 
 section Normalized
 
@@ -290,6 +334,22 @@ theorem isCriticalCycle_iff_cycleWeight_eq_zero (h0 : IsGreatest A.cycleMeans 0)
     exact isCriticalCycle_of_cycleWeight_eq_nsmul h0.2 (by simpa using hw)
 
 variable [Fintype n] [DecidableEq n]
+
+/-- When all cycle means are nonpositive, an arc is critical if some return walk makes
+the total weight nonnegative. The return may have length zero. -/
+theorem isCriticalArc_of_apply_add_mpPow_nonneg (h0 : 0 ∈ upperBounds A.cycleMeans)
+    {i j : n} {l : ℕ} (h : 0 ≤ A i j + A.mpPow l j i) : A.IsCriticalArc i j := by
+  rw [mpPow_apply, WithBot.add_finset_sup,
+    Finset.le_sup_iff (by simp : (⊥ : WithBot R) < 0)] at h
+  obtain ⟨w, hw, hw'⟩ := h
+  obtain ⟨-, rfl, rfl⟩ := mem_filter.mp hw
+  refine isCriticalArc_iff.mpr ⟨l, w, ?_, Fin.last l, rfl, by rw [Fin.last_add_one]⟩
+  have hw0 : A.cycleWeight w = 0 := by
+    refine le_antisymm (by simpa using (A.mem_upperBounds_cycleMeans_iff 0).mp h0 l w) ?_
+    rwa [cycleWeight_eq_walkWeight, walkWeight_snoc, add_comm]
+  have hmax : IsGreatest A.cycleMeans 0 :=
+    ⟨(A.mem_cycleMeans_iff _).mpr ⟨l, w, by simpa using hw0⟩, h0⟩
+  exact (isCriticalCycle_iff_cycleWeight_eq_zero hmax w).mpr hw0
 
 /-- If the maximum cycle mean is `0`, the diagonal entry of the Kleene plus at `i` is `0` if
 and only if `i` is a critical node. -/
@@ -342,7 +402,7 @@ private theorem apply_add_kleenePlus_eq_of_isCriticalArc (h0 : IsGreatest A.cycl
 
 /-- If the maximum cycle mean is `0`, the weight of a walk of critical arcs is the change of a
 column of the Kleene plus between its ends. -/
-private theorem walkWeight_add_kleenePlus_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans 0)
+theorem walkWeight_add_kleenePlus_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans 0)
     (r : n) {k : ℕ} (p : Fin (k + 1) → n)
     (hp : ∀ t : Fin k, A.IsCriticalArc (p t.castSucc) (p t.succ)) :
     A.walkWeight p + kleenePlus A (p (Fin.last k)) r = kleenePlus A (p 0) r :=

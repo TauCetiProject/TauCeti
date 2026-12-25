@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.RingTheory.Huber.Basic
 public import TauCeti.Topology.Algebra.Group.DenseRange
 
@@ -73,6 +74,8 @@ needs, in addition, an `I`-adically complete ring of definition.
 * `TauCeti.Huber.isOpen_iff_setOf_isTopologicallyNilpotent_coe_subset_of_isRadical`: the same for a
   radical ideal of a subring of a Huber ring, with the subspace topology, and the elements of the
   subring topologically nilpotent in the ambient ring.
+* `TauCeti.Huber.isClosed_setOf_isOpen_asIdeal`: the open primes of a Huber ring form a closed
+  subset of `Spec A`.
 * `TauCeti.Huber.exists_finset_subset_isOpen_span`: every neighbourhood of zero of a Huber ring
   contains a finite set generating an open ideal.
 * `TauCeti.Huber.exists_isOpen_span_forall_sub_mem_of_denseRange`: along a continuous map with
@@ -96,6 +99,9 @@ needs, in addition, an `I`-adically complete ring of definition.
   ideal of definition to an open ideal, and every homomorphism out of a Tate ring into a ring with
   continuous multiplication that is continuous at zero sends bounded sets to bounded sets and
   power-bounded elements to power-bounded elements.
+* `RingHom.powerBoundedSubringMap`: the restriction `A° →+* B°` of a continuous ring homomorphism
+  `A → B` out of a Tate ring, functorial in the homomorphism
+  (`RingHom.powerBoundedSubringMap_id`, `RingHom.powerBoundedSubringMap_comp`).
 
 ## Provenance
 
@@ -576,6 +582,14 @@ theorem isOpen_iff_setOf_isTopologicallyNilpotent_subset_of_isRadical [IsHuberRi
     (ha : a.IsRadical) : IsOpen (a : Set A) ↔ {x : A | IsTopologicallyNilpotent x} ⊆ a := by
   rw [isOpen_iff_span_setOf_isTopologicallyNilpotent_le_radical, ha.radical, Ideal.span_le]
 
+/-- **The open primes of a Huber ring form a closed subset of `Spec A`**: they are the primes
+containing every topologically nilpotent element, the zero locus `V(A°°)`. -/
+theorem isClosed_setOf_isOpen_asIdeal [IsHuberRing A] :
+    IsClosed {𝔭 : PrimeSpectrum A | IsOpen (𝔭.asIdeal : Set A)} := by
+  convert PrimeSpectrum.isClosed_zeroLocus {a : A | IsTopologicallyNilpotent a} using 1
+  ext 𝔭
+  exact isOpen_iff_setOf_isTopologicallyNilpotent_subset_of_isRadical 𝔭.isPrime.isRadical
+
 /-- **A radical ideal of a subring of a Huber ring is open exactly when it contains every element
 that is topologically nilpotent in the ambient ring.** The subring `B` carries the subspace
 topology; it need not be open, nor a Huber ring itself. -/
@@ -761,3 +775,42 @@ theorem IsPowerBounded.map_of_isTateRing {a : A} (ha : IsPowerBounded a) {f : A 
 end BoundedImage
 
 end TauCeti.Huber
+
+namespace RingHom
+
+open TauCeti.Huber
+
+variable {A B C : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
+  [CommRing B] [TopologicalSpace B]
+
+section
+
+variable [NonarchimedeanAddGroup B] [ContinuousMul B]
+
+/-- The restriction `A° →+* B°` of a continuous ring homomorphism `φ : A → B` out of a Tate ring to
+the subrings of power-bounded elements. For isometries of ultrametric fields, which may be trivially
+normed, see `RingHom.powerBoundedRestrict`. -/
+noncomputable def powerBoundedSubringMap (φ : A →+* B) (hφ : Continuous φ) :
+    powerBoundedSubring A →+* powerBoundedSubring B :=
+  φ.restrict _ _ fun _ ha ↦ mem_powerBoundedSubring.mpr <|
+    (mem_powerBoundedSubring.mp ha).map_of_isTateRing hφ.continuousAt
+
+@[simp]
+theorem coe_powerBoundedSubringMap (φ : A →+* B) (hφ : Continuous φ) (a : powerBoundedSubring A) :
+    (φ.powerBoundedSubringMap hφ a : B) = φ a := (rfl)
+
+end
+
+@[simp]
+theorem powerBoundedSubringMap_id :
+    (RingHom.id A).powerBoundedSubringMap continuous_id = RingHom.id (powerBoundedSubring A) :=
+  (rfl)
+
+/-- `RingHom.powerBoundedSubringMap` respects composition. -/
+theorem powerBoundedSubringMap_comp [IsTopologicalRing B] [IsTateRing B] [CommRing C]
+    [TopologicalSpace C] [NonarchimedeanAddGroup C] [ContinuousMul C] (ψ : B →+* C)
+    (hψ : Continuous ψ) (φ : A →+* B) (hφ : Continuous φ) :
+    (ψ.comp φ).powerBoundedSubringMap (hψ.comp hφ) =
+      (ψ.powerBoundedSubringMap hψ).comp (φ.powerBoundedSubringMap hφ) := (rfl)
+
+end RingHom

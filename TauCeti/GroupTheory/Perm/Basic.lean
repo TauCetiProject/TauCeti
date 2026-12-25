@@ -25,14 +25,16 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Card
 transposition, for arbitrary additive commutative groups.
 
 This file records general-purpose facts about permutations: a map intertwining two permutations
-intertwines their integer powers (`Function.Semiconj.perm_zpow_right`), a transposition
-preserves the complement of a set containing neither of its swapped points, an identity between
-transpositions,
-a permutation transporting two points outside a fixed set to another such pair,
-the values of the three-cycle written as a product of two transpositions sharing a point,
-a characterization of permutations with a unique fixed point, functions constant on a permutation
-orbit, the orbit relation of an involution, a positive-power representative of a relation inside a
-periodic orbit, a function whose difference `z ↦ c (σ⁻¹ z) - c z` joins points in the same orbit
+intertwines their integer powers (`Function.Semiconj.perm_zpow_right`), the values of the powers
+with exponents `m + n` and `n + 1` (`Equiv.Perm.zpow_add_apply`, `Equiv.Perm.zpow_add_one_apply`), a
+transposition preserves the complement of a set containing neither of its swapped points, an
+identity between transpositions, a permutation transporting two points outside a fixed set to
+another such pair, the values of the three-cycle written as a product of two transpositions
+sharing a point, a characterization of permutations with a unique fixed point, functions constant
+on a permutation orbit, properties invariant under a permutation
+(`Equiv.Perm.zpow_apply_iff_of_apply_iff`), the orbit relation of an involution, a positive-power
+representative of a relation inside a periodic orbit, a function whose difference
+`z ↦ c (σ⁻¹ z) - c z` joins points in the same orbit
 (`Equiv.Perm.SameCycle.exists_comp_symm_sub_eq`, `Equiv.Perm.exists_comp_symm_sub_eq_sum`), the
 vanishing sum of such a difference over a finite type and summation by parts along a permutation
 (`Equiv.Perm.sum_comp_symm_sub_eq_zero`, `Equiv.Perm.two_mul_sum_comp_symm_sub_mul_self`), the
@@ -42,9 +44,9 @@ transposition of the only two points of a type forming one cycle on each fibre o
 subsingleton, a permutation transported along an injection, the combination of two
 permutations transported along injections with disjoint ranges, a fiber-preserving permutation
 carrying one finite family to another with the same equality pattern
-(`TauCeti.exists_perm_apply_eq_of_eq_iff`), a map whose image of the range of an embedding of a
-finite type contains that range permutes it
-(`Function.Embedding.exists_perm_of_range_subset_image`), the fact that a permutation
+(`TauCeti.exists_perm_apply_eq_of_eq_iff`), so that two finite families have the same kernel
+exactly when a permutation of the target carries one to the other
+(`Setoid.ker_eq_ker_iff_exists_perm_comp_eq`), the fact that a permutation
 is a single cycle on each of its own orbits, the transport of its cycles along an equivalence of
 types, the fact that a permutation agreeing on a set with a single cycle on it is itself a single
 cycle there (`Equiv.Perm.IsCycleOn.congr`), transport of cycle quotients along conjugating
@@ -114,6 +116,23 @@ theorem perm_zpow_right (hg : Function.Semiconj g σ τ) (k : ℤ) :
 
 end Function.Semiconj
 
+namespace Equiv.Perm
+
+variable {α : Type*}
+
+/-- Moving `m + n` steps along a permutation is moving `n` steps and then `m` steps. The order is
+that of `Homeomorph.zpow_add_apply`. -/
+theorem zpow_add_apply (σ : Equiv.Perm α) (m n : ℤ) (x : α) :
+    (σ ^ (m + n)) x = (σ ^ m) ((σ ^ n) x) := by
+  rw [zpow_add, mul_apply]
+
+/-- Moving `n + 1` steps along a permutation is moving `n` steps and then one step. -/
+theorem zpow_add_one_apply (σ : Equiv.Perm α) (n : ℤ) (x : α) :
+    (σ ^ (n + 1)) x = σ ((σ ^ n) x) := by
+  rw [add_comm, zpow_add_apply, zpow_one]
+
+end Equiv.Perm
+
 namespace Equiv.Perm.SameCycle
 
 variable {α : Type*} {β : Sort*} {σ : Equiv.Perm α} {x y : α} {f : α → β}
@@ -127,6 +146,12 @@ theorem apply_eq_of_apply_eq (hσ : σ.SameCycle x y) (hf : ∀ z, f (σ z) = f 
   have hmap := Function.Semiconj.perm_zpow_right (τ := 1) (g := fun z => PLift.up (f z))
     (fun z => congrArg PLift.up (hf z)) k x
   exact congrArg PLift.down (by simpa only [_root_.one_zpow, Equiv.Perm.one_apply] using hmap.symm)
+
+/-- A property that is invariant under `σ` holds at `(σ ^ n) x` exactly when it holds at `x`. -/
+theorem _root_.Equiv.Perm.zpow_apply_iff_of_apply_iff (σ : Equiv.Perm α) {P : α → Prop}
+    (hP : ∀ z, P (σ z) ↔ P z) (n : ℤ) (x : α) : P ((σ ^ n) x) ↔ P x :=
+  have h : σ.SameCycle x ((σ ^ n) x) := ⟨n, _root_.rfl⟩
+  iff_of_eq (h.apply_eq_of_apply_eq fun z ↦ propext (hP z)).symm
 
 /-- Points in the same permutation cycle have the same minimal period. -/
 theorem minimalPeriod_eq (h : σ.SameCycle x y) :
@@ -803,6 +828,19 @@ theorem exists_perm_apply_eq_of_eq_iff {ι β γ : Type*} [Finite ι] (c : β �
   refine ⟨Equiv.ofFiberEquiv τ, Equiv.ofFiberEquiv_map τ, fun i => ?_⟩
   exact (hτ (c (a i)) ⟨⟨a i, i, rfl⟩, rfl⟩).trans (hg i)
 
+/-- Two finite families have the same kernel, that is the same pattern of equal entries, exactly
+when some permutation of the target carries one to the other. -/
+theorem _root_.Setoid.ker_eq_ker_iff_exists_perm_comp_eq {ι β : Type*} [Finite ι] {a b : ι → β} :
+    Setoid.ker a = Setoid.ker b ↔ ∃ σ : Equiv.Perm β, σ ∘ a = b := by
+  constructor
+  · intro h
+    obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ : β ↦ ()) (a := a) (b := b)
+      (fun i j ↦ by rw [← Setoid.ker_def, h, Setoid.ker_def]) fun _ ↦ rfl
+    exact ⟨σ, funext hσ⟩
+  · rintro ⟨σ, rfl⟩
+    ext i j
+    simp [Setoid.ker_def]
+
 /-- A signed permutation sum vanishes if its summand is invariant under a fixed transposition.
 This pairs each ordering with its translate by that odd involution. -/
 theorem sum_sign_smul_eq_zero_of_mul_swap {M : Type*} [AddCommGroup M]
@@ -919,27 +957,6 @@ theorem sum_sign_smul_comp_eq_sum_insertNth_removeNth {α M : Type*} [AddCommGro
 
 end TauCeti
 
-namespace Function.Embedding
-
-/-- If the image under `g` of the range of an embedding `p` of a finite type contains that range,
-then `g` permutes it: `g (p a) = p (π a)` for a permutation `π`. -/
-theorem exists_perm_of_range_subset_image {α ι : Type*} [Finite α] (p : α ↪ ι) (g : ι → ι)
-    (h : Set.range p ⊆ g '' Set.range p) :
-    ∃ π : Equiv.Perm α, ∀ a, g (p a) = p (π a) := by
-  have hτ (a : α) : ∃ b, g (p b) = p a := by
-    obtain ⟨_, ⟨b, rfl⟩, hb⟩ := h ⟨a, rfl⟩
-    exact ⟨b, hb⟩
-  choose τ hτ using hτ
-  have hinj : Function.Injective τ := fun a a' haa' ↦
-    p.injective (by rw [← hτ a, ← hτ a', haa'])
-  set e := Equiv.ofBijective τ (Finite.injective_iff_bijective.1 hinj)
-  refine ⟨e.symm, fun b ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := e.surjective b
-  rw [Equiv.symm_apply_apply]
-  exact hτ a
-
-end Function.Embedding
-
 /-! ### Removing a transposition from an involution -/
 
 namespace Function.Involutive
@@ -960,7 +977,7 @@ theorem swap_mul_apply_eq_self_or (hσ : Function.Involutive σ) (a x : α) :
   · subst hxc
     simp [hσ a]
   refine Or.inr ⟨hxa, hxc, Equiv.swap_apply_of_ne_of_ne ?_ ?_⟩
-  · exact fun h => hxc (by rw [← h, hσ x])
+  · exact fun h => hxc (by rw [← h]; exact (hσ x).symm)
   · exact fun h => hxa (σ.injective h)
 
 /-- Removing a pair `{a, σ a}` from an involution `σ` leaves an involution. -/

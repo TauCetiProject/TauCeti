@@ -40,6 +40,14 @@ domain (`Subgroup.lintegral_quotientVolume`, `Subgroup.integral_quotientVolume`)
 * `Subgroup.quotientVolume_eq_map_restrict`: it is the push-forward of `volume` restricted to any
   fundamental domain of the effective image of `Γ`.
 * `Subgroup.quotientVolume_univ`: its total mass is the covolume of the effective image.
+* `Subgroup.quotientVolume_image_quotientMk_le`: the image in `Γ \ ℍ` of a set of `ℍ` has at most
+  its hyperbolic area; in particular compact sets of `ℍ` have images of finite measure.
+* `Subgroup.instIsOpenPosMeasureQuotientVolume`: nonempty open sets of `Γ \ ℍ` have positive
+  measure, so continuous functions on `Γ \ ℍ` that agree almost everywhere agree.
+* `Subgroup.instSecondCountableTopologyOrbitRelQuotientSL2Z`: `Γ \ ℍ` is second countable.
+* `Subgroup.instIsLocallyFiniteMeasureQuotientVolume`: the measure is locally finite.
+* `Subgroup.ae_quotientMk_iff`: a property holds almost everywhere on `Γ \ ℍ` exactly when its
+  lift holds almost everywhere on `ℍ`.
 * `Subgroup.quotientVolume_univ_eq_withCenter_index_mul`: for `Γ` of finite index, the total mass is
   `[SL(2, ℤ) : ±Γ] · π / 3`, which is `[SL(2, ℤ) : Γ] · π / 3` when `-I ∈ Γ`
   (`Subgroup.quotientVolume_univ_eq_index_mul_of_neg_one_mem`).
@@ -62,7 +70,7 @@ domain (`Subgroup.lintegral_quotientVolume`, `Subgroup.integral_quotientVolume`)
 public section
 
 open MeasureTheory MulAction Set UpperHalfPlane
-open scoped MatrixGroups ENNReal
+open scoped MatrixGroups ENNReal Pointwise
 
 namespace Subgroup
 
@@ -112,6 +120,99 @@ theorem quotientVolume_apply {s : Set ℍ} (hs : IsFundamentalDomain (Γ.map sl2
     {U : Set (orbitRel.Quotient Γ ℍ)} (hU : MeasurableSet U) :
     Γ.quotientVolume U = volume (Quotient.mk (orbitRel Γ ℍ) ⁻¹' U ∩ s) := by
   rw [Γ.quotientVolume_eq_map_restrict hs, measure_map_restrict_apply _ _ hU]
+
+/-- The saturation of a set `K ⊆ ℍ` under `Γ`, the preimage of its image in `Γ \ ℍ`, is the union
+of its translates by the effective image of `Γ`. -/
+theorem preimage_image_quotientMk (K : Set ℍ) :
+    Quotient.mk (orbitRel Γ ℍ) ⁻¹' (Quotient.mk (orbitRel Γ ℍ) '' K) =
+      ⋃ g : Γ.map sl2zToPSL2R, g • K := by
+  ext z
+  simp only [mem_preimage, mem_image, mem_iUnion, mem_smul_set_iff_inv_smul_mem]
+  constructor
+  · rintro ⟨k, hk, hkz⟩
+    obtain ⟨γ, rfl⟩ := Quotient.exact hkz
+    refine ⟨⟨sl2zToPSL2R γ, mem_map_of_mem _ γ.property⟩⁻¹, ?_⟩
+    rwa [inv_inv, Subgroup.smul_def, sl2zToPSL2R_smul]
+  · rintro ⟨g, hg⟩
+    exact ⟨g⁻¹ • z, hg, Γ.quotientMk_smul g⁻¹ z⟩
+
+/-- The image in `Γ \ ℍ` of a measurable set of `ℍ` is measurable. -/
+theorem measurableSet_image_quotientMk {K : Set ℍ} (hK : MeasurableSet K) :
+    MeasurableSet (Quotient.mk (orbitRel Γ ℍ) '' K) := by
+  rw [measurableSet_quotient, Quotient.mk''_eq_mk, preimage_image_quotientMk]
+  exact MeasurableSet.iUnion fun g ↦ hK.const_smul g
+
+/-- **The image of a set of `ℍ` in `Γ \ ℍ` has at most its hyperbolic area**: the quotient map does
+not increase measure. -/
+theorem quotientVolume_image_quotientMk_le (K : Set ℍ) :
+    Γ.quotientVolume (Quotient.mk (orbitRel Γ ℍ) '' K) ≤ volume K := by
+  obtain ⟨s, -, -, hs⟩ := exists_isFundamentalDomain (Γ.map sl2zToPSL2R)
+  set M := toMeasurable volume K
+  have hM : MeasurableSet M := measurableSet_toMeasurable _ _
+  calc Γ.quotientVolume (Quotient.mk (orbitRel Γ ℍ) '' K)
+      ≤ Γ.quotientVolume (Quotient.mk (orbitRel Γ ℍ) '' M) :=
+        measure_mono (image_mono (subset_toMeasurable _ _))
+    _ = volume ((⋃ g : Γ.map sl2zToPSL2R, g • M) ∩ s) := by
+        rw [Γ.quotientVolume_apply hs (Γ.measurableSet_image_quotientMk hM),
+          preimage_image_quotientMk]
+    _ ≤ ∑' g : Γ.map sl2zToPSL2R, volume (g • M ∩ s) := by
+        rw [iUnion_inter]
+        exact measure_iUnion_le _
+    _ = volume K := by rw [← hs.measure_eq_tsum, measure_toMeasurable]
+
+/-- **The hyperbolic measure on `Γ \ ℍ` charges every nonempty open set.** The preimage in `ℍ` of
+a nonempty open set is a nonempty open set invariant under `Γ`, which a fundamental domain meets
+in positive area. -/
+instance instIsOpenPosMeasureQuotientVolume : Measure.IsOpenPosMeasure Γ.quotientVolume := by
+  refine ⟨fun U hU hne ↦ ?_⟩
+  obtain ⟨s, -, -, hs⟩ := exists_isFundamentalDomain (Γ.map sl2zToPSL2R)
+  set V := Quotient.mk (orbitRel Γ ℍ) ⁻¹' U
+  have hV : IsOpen V := hU.preimage continuous_quotient_mk'
+  have hVne : V.Nonempty := Quotient.mk_surjective.nonempty_preimage.mpr hne
+  have hinv (g : Γ.map sl2zToPSL2R) : g • V = V := by
+    ext z
+    rw [mem_smul_set_iff_inv_smul_mem]
+    exact Iff.of_eq (congrArg (· ∈ U) (Γ.quotientMk_smul g⁻¹ z))
+  rw [Γ.quotientVolume_apply hs (measurableSet_quotient.mpr hV.measurableSet)]
+  intro h0
+  refine hV.measure_ne_zero volume hVne ?_
+  rw [hs.measure_eq_tsum V]
+  simp only [hinv]
+  exact tsum_eq_zero_iff.mpr fun _ ↦ h0
+
+/-- The quotient `Γ \ ℍ` is second countable, as an open quotient of `ℍ`. -/
+instance instSecondCountableTopologyOrbitRelQuotientSL2Z :
+    SecondCountableTopology (orbitRel.Quotient Γ ℍ) :=
+  Topology.IsOpenQuotientMap.secondCountableTopology isOpenQuotientMap_quotientMk
+
+/-- The hyperbolic measure on `Γ \ ℍ` is locally finite. -/
+instance instIsLocallyFiniteMeasureQuotientVolume : IsLocallyFiniteMeasure Γ.quotientVolume := by
+  refine ⟨fun x ↦ ?_⟩
+  induction x using Quotient.inductionOn with | _ z =>
+  obtain ⟨U, hU, hUfin⟩ := (volume : Measure ℍ).finiteAt_nhds z
+  exact ⟨_, isOpenQuotientMap_quotientMk.isOpenMap.image_mem_nhds hU,
+    (Γ.quotientVolume_image_quotientMk_le U).trans_lt hUfin⟩
+
+/-- The quotient map `ℍ → Γ \ ℍ` pulls null sets back to null sets. -/
+theorem quasiMeasurePreserving_quotientMk :
+    QuasiMeasurePreserving (Quotient.mk (orbitRel Γ ℍ)) volume Γ.quotientVolume := by
+  obtain ⟨s, -, -, hs⟩ := exists_isFundamentalDomain (Γ.map sl2zToPSL2R)
+  refine ⟨measurable_quotient_mk''.aemeasurable, .mk fun U hU h0 ↦ ?_⟩
+  rw [Measure.map_apply measurable_quotient_mk'' hU]
+  rw [Γ.quotientVolume_apply hs hU] at h0
+  refine hs.measure_zero_of_invariant _ (fun g ↦ ?_) h0
+  rw [← preimage_smul_inv]
+  exact Γ.preimage_smul_preimage_quotientMk U g⁻¹
+
+/-- A property holds at almost every point of `Γ \ ℍ` exactly when it holds at the orbit of almost
+every point of `ℍ`. -/
+theorem ae_quotientMk_iff {p : orbitRel.Quotient Γ ℍ → Prop} :
+    (∀ᵐ z : ℍ, p (Quotient.mk (orbitRel Γ ℍ) z)) ↔ ∀ᵐ x ∂Γ.quotientVolume, p x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Γ.quasiMeasurePreserving_quotientMk.ae h⟩
+  rw [ae_iff] at h ⊢
+  refine measure_mono_null (fun x hx ↦ ?_) (nonpos_iff_eq_zero.mp
+    ((Γ.quotientVolume_image_quotientMk_le _).trans_eq h))
+  induction x using Quotient.inductionOn with | _ z => exact ⟨z, hx, rfl⟩
 
 /-- **The area of `Γ \ ℍ`** is the covolume of the effective image of `Γ` in `PSL(2, ℝ)`. -/
 theorem quotientVolume_univ :

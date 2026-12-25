@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Ray
 public import Mathlib.Order.Interval.Set.ProjIcc
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Order.Interval.Set.Infinite
 
 /-!
 # Affine segments and membership criteria
@@ -54,6 +55,9 @@ The norm bounds along segments, and the criterion that a segment avoids the orig
 triangle inequality, the homogeneity of the norm and the convexity of balls, so they are stated for
 a real seminormed space.
 
+A convex set with at least two points contains a segment, so it is infinite
+(`Convex.infinite_of_nontrivial`).
+
 The affine half-open segment result is also recorded here: in an additive commutative group with a
 module structure over a linear ordered field, it identifies the image of a scalar interval under
 an affine parametrization with a segment whose terminal endpoint is removed.
@@ -69,6 +73,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   from `[0, 1]` does not change its image, in a linear ordered field.
 * `TauCeti.lineMap_div_mem_segment` and `TauCeti.lineMap_div_mem_uIcc` — for `0 ≤ x ≤ y`, the
   affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b` and `uIcc a b`.
+* `Convex.image_homothety_subset` — a homothety of ratio in `[0, 1]` about a point in a
+  convex set maps the set into itself.
 * `TauCeti.segment_zero_left_eq_image`: `[0 -[𝕜] y]` is the image of `[0, 1]` under
   `t ↦ t • y`.
 * `TauCeti.mem_segment_zero_left_iff_sameRay_and_norm_le` —
@@ -204,10 +210,31 @@ end UIcc
 
 end Set
 
+/-- A convex set with at least two points in a vector space over a linearly ordered field is
+infinite. -/
+theorem Convex.infinite_of_nontrivial {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] {s : Set E} (hs : Convex 𝕜 s)
+    (hn : s.Nontrivial) : s.Infinite := by
+  obtain ⟨x, hx, y, hy, hxy⟩ := hn
+  -- The segment between two distinct points is infinite and lies in `s`.
+  refine ((Set.Icc_infinite (zero_lt_one' 𝕜)).image
+    (AffineMap.lineMap_injective 𝕜 hxy).injOn).mono ?_
+  rintro _ ⟨t, ht, rfl⟩
+  exact hs.lineMap_mem hx hy ht
+
 namespace TauCeti
 
 open RealInnerProductSpace Set
 open scoped Convex
+
+/-- The homothetic copy `w + τ (G - w)`, `0 ≤ τ ≤ 1`, of a convex set `G` about a point `w ∈ G`
+lies in `G`. -/
+theorem _root_.Convex.image_homothety_subset {𝕜 E : Type*} [CommRing 𝕜] [PartialOrder 𝕜]
+    [IsOrderedAddMonoid 𝕜] [AddCommGroup E] [Module 𝕜 E] {G : Set E} (hG : Convex 𝕜 G) {w : E}
+    (hw : w ∈ G) {τ : 𝕜} (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ 1) : AffineMap.homothety w τ '' G ⊆ G := by
+  rintro _ ⟨y, hy, rfl⟩
+  rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
+  exact hG.add_smul_sub_mem hw hy ⟨hτ0, hτ1⟩
 
 /-- For `0 ≤ x ≤ y`, the affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b`. -/
 theorem lineMap_div_mem_segment {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]

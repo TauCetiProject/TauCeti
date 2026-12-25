@@ -10,9 +10,11 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Probability.BorelCantelli
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Probability.BrownianMotion.Reflection
+import TauCeti.Probability.BrownianMotion.TimeInversion
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.BorelCantelli
 
 /-!
 # The law of the iterated logarithm for Brownian motion
@@ -36,11 +38,19 @@ affect these limits.
 * `ProbabilityTheory.IsBrownianReal.ae_limsup_div_sqrt_mul_log_log_eq_one` and
   `ProbabilityTheory.IsBrownianReal.ae_liminf_div_sqrt_mul_log_log_eq_neg_one`: the law of the
   iterated logarithm at infinity.
+* `ProbabilityTheory.IsBrownianReal.ae_limsup_sub_div_sqrt_mul_log_log_one_div_eq_one` and
+  `ProbabilityTheory.IsBrownianReal.ae_liminf_sub_div_sqrt_mul_log_log_one_div_eq_neg_one`: the
+  local law of the iterated logarithm. For each fixed time `t`, almost surely the limsup and
+  liminf of `(B (t + h) - B t) / √(2 h log (log (1 / h)))` as `h ↓ 0` are `1` and `-1`. The
+  increment process `h ↦ B (t + h) - B t` is a Brownian motion, and its time inversion
+  `s ↦ s (B (t + 1 / s) - B t)` carries the local ratio at `h` to the ratio at infinity at
+  `s = 1 / h`. The exceptional null set depends on `t`: these statements say nothing about all
+  times simultaneously.
 
 ## References
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
-  Springer, 1991, Theorem 2.9.23.
+  Springer, 1991, Theorem 2.9.23 and Remark 2.9.24.
 * P. Mörters and Y. Peres, *Brownian Motion*, Cambridge University Press, 2010, Theorem 5.1.
 -/
 
@@ -255,46 +265,22 @@ private theorem ae_frequently_mul_le_sub (hB : IsBrownianReal B P) (hBm : ∀ t,
   have hθ' : (1 : ℝ) < θ := by exact_mod_cast hθ
   have hlogθ : 0 < log (θ : ℝ) := log_pos hθ'
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  let E (n : ℕ) : Set Ω := (fun ω ↦ B (θ ^ (n + 1)) ω - B (θ ^ n) ω) ⁻¹'
-    Ici (a * √(2 * (θ : ℝ) ^ (n + 1) * log (log ((θ : ℝ) ^ (n + 1)))))
-  have hEm (n : ℕ) : MeasurableSet (E n) := ((hBm _).sub (hBm _)) measurableSet_Ici
   have hind : iIndepFun (fun n ω ↦ B (θ ^ (n + 1)) ω - B (θ ^ n) ω) P :=
     hB.hasIndepIncrements.nat (pow_right_mono₀ hθ.le)
   have hprob := hB.eventually_ofReal_le_measure_le_sub hθ ha haθ
+  refine hind.ae_frequently_mem_of_not_summable (fun n ↦ ((hBm _).sub (hBm _)).aemeasurable)
+    (s := fun n ↦ Ici (a * √(2 * (θ : ℝ) ^ (n + 1) * log (log ((θ : ℝ) ^ (n + 1))))))
+    (fun _ ↦ measurableSet_Ici) fun h ↦ ?_
   -- These probabilities are not summable, since `∑ 1 / (n + 1)` diverges.
-  have hdiv : ∑' n, P (E n) = ∞ := by
-    by_contra h
-    have hg : Summable fun n : ℕ ↦ 1 / (√(2 * π) * (((n : ℝ) + 1) * log θ)) := by
-      refine (ENNReal.summable_toReal h).of_norm_bounded_eventually_nat ?_
-      filter_upwards [hprob] with n hn
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).1 hn
-    refine not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
-    refine (hg.mul_left (√(2 * π) * log θ)).congr fun n ↦ ?_
-    push_cast
-    field_simp
-  filter_upwards [(prob_compl_eq_zero_iff (MeasurableSet.measurableSet_limsup hEm)).2
-    (measure_limsup_eq_one hEm (hind.iIndepSet_preimage fun _ ↦ measurableSet_Ici) hdiv)
-    |> mem_ae_iff.2] with ω hω
-  exact mem_limsup_iff_frequently_mem.1 hω
-
-/-- At geometric times beyond `exp 1`, the scale grows by at least the factor `√θ` from one time
-to the next. -/
-private theorem sqrt_mul_sqrt_two_mul_log_log_le {θ : ℝ} (hθ : 1 < θ) {n : ℕ}
-    (hn : exp 1 ≤ θ ^ n) :
-    √θ * √(2 * θ ^ n * log (log (θ ^ n))) ≤ √(2 * θ ^ (n + 1) * log (log (θ ^ (n + 1)))) := by
-  have hθ0 : 0 < θ := one_pos.trans hθ
-  have hpos : 0 < θ ^ n := pow_pos hθ0 n
-  have hl : 1 ≤ log (θ ^ n) := by rwa [le_log_iff_exp_le hpos]
-  have hLL : log (log (θ ^ n)) ≤ log (log (θ ^ (n + 1))) :=
-    log_le_log (one_pos.trans_le hl) (log_le_log hpos (pow_le_pow_right₀ hθ.le n.le_succ))
-  rw [← sqrt_mul hθ0.le]
-  refine sqrt_le_sqrt ?_
-  calc θ * (2 * θ ^ n * log (log (θ ^ n))) = 2 * θ ^ (n + 1) * log (log (θ ^ n)) := by
-        rw [pow_succ]
-        ring
-    _ ≤ 2 * θ ^ (n + 1) * log (log (θ ^ (n + 1))) :=
-        mul_le_mul_of_nonneg_left hLL (by positivity)
+  have hg : Summable fun n : ℕ ↦ 1 / (√(2 * π) * (((n : ℝ) + 1) * log θ)) := by
+    refine h.of_norm_bounded_eventually_nat ?_
+    filter_upwards [hprob] with n hn
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).1 hn
+  refine not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
+  refine (hg.mul_left (√(2 * π) * log θ)).congr fun n ↦ ?_
+  push_cast
+  field_simp
 
 /-- **Lower half at a geometric scale.** For a Brownian motion with measurable coordinates,
 `θ > 1` and `0 < a` with `a² < 1 - θ⁻¹`, almost surely
@@ -311,16 +297,17 @@ private theorem ae_frequently_sub_mul_le (hB : IsBrownianReal B P) (hBm : ∀ t,
   have hev : ∀ᶠ n : ℕ in atTop,
       -B (θ ^ n) ω ≤ 2 * √(2 * (θ : ℝ) ^ n * log (log ((θ : ℝ) ^ n))) := by
     simpa using hpow.eventually (hneg 2 one_lt_two)
-  have hge : ∀ᶠ n : ℕ in atTop, exp 1 ≤ (θ : ℝ) ^ n :=
-    (tendsto_pow_atTop_atTop_of_one_lt hθ').eventually_ge_atTop _
   refine ((tendsto_add_atTop_iff_nat 1).2 hpow).frequently ?_
-  refine (hfreq.and_eventually (hev.and hge)).mono fun n ⟨h1, h2, h3⟩ ↦ ?_
-  have hsθ : 0 < √(θ : ℝ) := sqrt_pos.2 (one_pos.trans hθ')
-  have h4 := sqrt_mul_sqrt_two_mul_log_log_le hθ' h3
+  refine (hfreq.and_eventually hev).mono fun n ⟨h1, h2⟩ ↦ ?_
+  -- From `θ ^ n` to `θ ^ (n + 1)` the scale grows by at least the factor `√θ`.
+  have hθ0 : (0 : ℝ) < θ := one_pos.trans hθ'
+  have h4 := TauCeti.sqrt_two_mul_log_log_le_mul_of_le (p := (√(θ : ℝ))⁻¹)
+    (x := (θ : ℝ) ^ n) (y := (θ : ℝ) ^ (n + 1)) (by positivity)
+    (inv_le_one_of_one_le₀ (one_le_sqrt.2 hθ'.le)) (one_le_pow₀ hθ'.le)
+    (le_of_eq (by rw [inv_pow, sq_sqrt hθ0.le, pow_succ]; field_simp))
   have h5 : 2 * √(2 * (θ : ℝ) ^ n * log (log ((θ : ℝ) ^ n))) ≤
       2 / √(θ : ℝ) * √(2 * (θ : ℝ) ^ (n + 1) * log (log ((θ : ℝ) ^ (n + 1)))) := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ hsθ]
-    linarith
+    simpa only [div_eq_mul_inv, mul_assoc] using mul_le_mul_of_nonneg_left h4 zero_le_two
   push_cast
   linarith [h1, h2]
 
@@ -393,5 +380,44 @@ theorem ae_liminf_div_sqrt_mul_log_log_eq_neg_one (hB : IsBrownianReal B P) :
       (isBoundedUnder_of_eventually_ge (hge (-2) (by norm_num))))
     (le_of_forall_lt_imp_le_of_dense fun b hb ↦
       le_liminf_of_le (IsCoboundedUnder.of_frequently_le (hle 0 (by norm_num))) (hge b hb))
+
+/-! ### The local law of the iterated logarithm -/
+
+/-- Near `0` from the right, the local ratio `x h / √(2 h log (log (1 / h)))` of a path `x` is the
+ratio at infinity `s x (1 / s) / √(2 s log (log s))` of its time inversion, read at `s = 1 / h`.
+Both sides vanish when `log (log (1 / h)) ≤ 0`. -/
+private theorem eventuallyEq_div_sqrt_mul_log_log_inv (x : ℝ≥0 → ℝ) :
+    (fun h : ℝ≥0 ↦ x h / √(2 * h * log (log (1 / h)))) =ᶠ[𝓝[>] 0]
+      (fun s : ℝ≥0 ↦ s * x (1 / s) / √(2 * s * log (log s))) ∘ (·⁻¹) := by
+  filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
+  have hh' : (0 : ℝ) < h := NNReal.coe_pos.2 hh
+  have hsq : 2 * (h : ℝ)⁻¹ * log (log (h : ℝ)⁻¹) =
+      (h : ℝ)⁻¹ ^ 2 * (2 * h * log (log (h : ℝ)⁻¹)) := by
+    field_simp
+  simp only [Function.comp_apply, one_div, inv_inv, NNReal.coe_inv]
+  rw [hsq, sqrt_mul (sq_nonneg _), sqrt_sq (inv_nonneg.2 hh'.le),
+    mul_div_mul_left _ _ (inv_ne_zero hh'.ne')]
+
+/-- **The local law of the iterated logarithm, upper limit.** For a fixed time `t`, almost surely
+`limsup_{h ↓ 0} (B (t + h) - B t) / √(2 h log (log (1 / h))) = 1`. The exceptional null set
+depends on `t`. -/
+theorem ae_limsup_sub_div_sqrt_mul_log_log_one_div_eq_one (hB : IsBrownianReal B P)
+    (t : ℝ≥0) :
+    ∀ᵐ ω ∂P, limsup (fun h : ℝ≥0 ↦ (B (t + h) ω - B t ω) / √(2 * h * log (log (1 / h))))
+      (𝓝[>] 0) = 1 := by
+  filter_upwards [(hB.shift t).inv.ae_limsup_div_sqrt_mul_log_log_eq_one] with ω hω
+  rw [limsup_congr (eventuallyEq_div_sqrt_mul_log_log_inv (fun h ↦ B (t + h) ω - B t ω)),
+    limsup_comp, Filter.map_inv, inv_nhdsGT_zero, hω]
+
+/-- **The local law of the iterated logarithm, lower limit.** For a fixed time `t`, almost surely
+`liminf_{h ↓ 0} (B (t + h) - B t) / √(2 h log (log (1 / h))) = -1`. The exceptional null set
+depends on `t`. -/
+theorem ae_liminf_sub_div_sqrt_mul_log_log_one_div_eq_neg_one (hB : IsBrownianReal B P)
+    (t : ℝ≥0) :
+    ∀ᵐ ω ∂P, liminf (fun h : ℝ≥0 ↦ (B (t + h) ω - B t ω) / √(2 * h * log (log (1 / h))))
+      (𝓝[>] 0) = -1 := by
+  filter_upwards [(hB.shift t).inv.ae_liminf_div_sqrt_mul_log_log_eq_neg_one] with ω hω
+  rw [liminf_congr (eventuallyEq_div_sqrt_mul_log_log_inv (fun h ↦ B (t + h) ω - B t ω)),
+    liminf_comp, Filter.map_inv, inv_nhdsGT_zero, hω]
 
 end ProbabilityTheory.IsBrownianReal

@@ -10,9 +10,11 @@ public import TauCeti.LinearAlgebra.Matrix.LeibnizPart
 public import TauCeti.RingTheory.Invariant.Galois
 
 /-!
-# Stickelberger's congruence
+# Discriminants of number fields are squares minus four times integers
 
-The discriminant of a number field is congruent to `0` or `1` modulo `4`.
+The discriminant of a number field, and more generally of any `ℚ`-basis of the field consisting of
+algebraic integers, has the form `s ^ 2 - 4 * p` with `s p : ℤ`. This refines Stickelberger's
+congruence `NumberField.discr_emod_four_eq_zero_or_one` from Mathlib by exhibiting the witnesses.
 
 Let `b` be a `ℚ`-basis of the number field `K` consisting of algebraic integers, and let `M` be the
 matrix of its images under the embeddings of `K` into an algebraic closure `E` of `ℚ`, so that
@@ -20,18 +22,13 @@ matrix of its images under the embeddings of `K` into an algebraic closure `E` o
 the even and the odd permutations gives `disc b = (P + N) ^ 2 - 4 * (P * N)`. An automorphism of
 `E` permutes the embeddings, hence the columns of `M`, and so fixes `P + N` and `P * N`. Both are
 algebraic integers, so both are rational integers, and `disc b` is a square minus four times an
-integer. Taking `b` to be an integral basis gives the congruence for `NumberField.discr K`.
-
-The congruence concerns the absolute discriminant only: the relative discriminant of an extension
-of Dedekind domains is an ideal, and has no residue modulo `4`.
+integer. Taking `b` to be an integral basis gives the same form for `NumberField.discr K`.
 
 ## Main results
 
 * `Module.Basis.exists_discr_eq_sq_sub_four_mul_of_isIntegral`: the discriminant of a
   `ℚ`-basis of algebraic integers has the form `s ^ 2 - 4 * p` with `s p : ℤ`.
 * `TauCeti.NumberField.exists_discr_eq_sq_sub_four_mul`: the same for the discriminant of `K`.
-* `TauCeti.NumberField.discr_emod_four_eq_zero_or_one`: **Stickelberger's congruence**,
-  `NumberField.discr K % 4 = 0 ∨ NumberField.discr K % 4 = 1`.
 
 ## References
 
@@ -101,16 +98,6 @@ theorem exists_discr_eq_sq_sub_four_mul (K : Type*) [Field K] [NumberField K] :
       rw [NumberField.integralBasis_apply]
       exact NumberField.RingOfIntegers.isIntegral_coe _
   exact ⟨s, p, by exact_mod_cast (NumberField.coe_discr K).trans h⟩
-
-/-- **Stickelberger's congruence.** The discriminant of a number field is congruent to `0` or `1`
-modulo `4`. -/
-theorem discr_emod_four_eq_zero_or_one (K : Type*) [Field K] [NumberField K] :
-    NumberField.discr K % 4 = 0 ∨ NumberField.discr K % 4 = 1 := by
-  obtain ⟨s, p, h⟩ := exists_discr_eq_sq_sub_four_mul K
-  have hs := Int.sq_emod_four s
-  rw [h]
-  generalize s ^ 2 = t at hs
-  omega
 
 end TauCeti.NumberField
 

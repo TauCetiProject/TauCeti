@@ -148,9 +148,7 @@ end Preorder
 matrices with entries in the intervals of an interval matrix is compact. -/
 theorem isCompact_matrixBox {ι κ α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
     (J : ι → κ → NonemptyInterval α) : IsCompact (matrixBox J) := by
-  have h : (Matrix.ofHomeomorph.symm : Matrix ι κ α → ι → κ → α) = Matrix.of.symm :=
-    funext Matrix.ofHomeomorph_symm_apply
-  rw [matrixBox_def, ← h]
+  rw [matrixBox_def, ← Matrix.coe_ofHomeomorph_symm]
   exact Matrix.ofHomeomorph.symm.isCompact_preimage.mpr
     (isCompact_univ_pi fun i ↦ isCompact_box (J i))
 

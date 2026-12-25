@@ -489,15 +489,6 @@ variable {r : ℕ} {A : Matrix (Fin r) (Fin r) ℂ}
 
 namespace IsGramSection
 
-omit [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)] in
-/-- The set of `Y` with `Yᴴ A Y ∈ V` is the preimage of `V` under the Gram map. -/
-private theorem preimage_eq_gram (hA : A.IsHermitian) :
-    (fun Y : Matrix (Fin r) (Fin r) ℂ ↦ Yᴴ * A * Y) ⁻¹' ((↑) '' V) = hA.gram ⁻¹' V := by
-  ext Y
-  refine ⟨fun ⟨T, hT, hTY⟩ ↦ ?_, fun h ↦ ⟨_, h, hA.coe_gram Y⟩⟩
-  have : hA.gram Y = T := Subtype.ext ((hA.coe_gram Y).trans hTY.symm)
-  rwa [Set.mem_preimage, this]
-
 /-- Up to a null set, the `Y` with `Yᴴ A Y ∈ V` are the values of the polar map. -/
 private theorem gram_preimage_ae_eq_image (hA : A.IsHermitian) (hA' : IsUnit A)
     (hσ : IsGramSection A V σ) :
@@ -589,7 +580,7 @@ theorem lintegral_eq (hA : A.IsHermitian) (hA' : IsUnit A) (hσ : IsGramSection 
   choose! D hD hDapp using fun Z (hZ : Z ∈ polarDomain A V) ↦ exists_hasFDerivAt_polarMap hσ hZ
   have hdom : MeasurableSet (polarDomain A V) := (isOpen_polarDomain hσ.isOpen).measurableSet
   -- Change variables along the polar map, then split `Z = S + T / 2`.
-  rw [preimage_eq_gram hA, setLIntegral_congr (gram_preimage_ae_eq_image hA hA' hσ),
+  rw [← hA.preimage_gram V, setLIntegral_congr (gram_preimage_ae_eq_image hA hA' hσ),
     lintegral_image_eq_lintegral_abs_det_fderiv_mul_matrix hdom
       (fun Z hZ ↦ (hD Z hZ).hasFDerivWithinAt) (injOn_polarMap hA hA' hσ),
     setLIntegral_congr_fun hdom fun Z hZ ↦ ofReal_abs_det_mul_eq hA hA' hσ hZ (hDapp Z hZ),

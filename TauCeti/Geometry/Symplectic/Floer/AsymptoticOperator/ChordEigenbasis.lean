@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.ODE.BoundaryValue.Eigenbasis
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
-import TauCeti.Geometry.Symplectic.CompatibleMetric
+import TauCeti.Geometry.Symplectic.Lagrangian.CompatibleMetric
 
 /-!
 # The eigenbasis of `J d/dt` at transverse Lagrangian boundary conditions
@@ -64,14 +64,6 @@ theorem exists_hilbertBasis_hasDerivAt_eq_neg_smul (hg : ∀ v w, ω v (J w) = �
         (b i : ℝ → V) =ᵐ[μ₁] e i := by
   set Jc : V →L[ℝ] V := LinearMap.toContinuousLinearMap J.toLinearMap
   have hJJ (v : V) : Jc (Jc v) = -v := J.apply_apply v
-  have hJinv : Jc.IsInvertible := by
-    simpa using J.isInvertible_smul_id_add_smul (a := 0) (b := 1) (by norm_num)
-  have hiso {L : Submodule ℝ V} (hL' : ω.IsLagrangian L) : ∀ u ∈ L, ∀ v ∈ L, ⟪Jc u, v⟫ = 0 :=
-    fun u hu v hv ↦ by
-      rw [LinearMap.coe_toContinuousLinearMap',
-        SymplecticForm.inner_apply_left_eq_of_apply_apply_eq_inner hg]
-      exact SymplecticForm.mem_orthogonal_iff.1
-        (SymplecticForm.isIsotropic_iff_le.1 hL'.isIsotropic hv) u hu
   have hdim : Module.finrank ℝ L₀ + Module.finrank ℝ L₁ = Module.finrank ℝ V := by
     have h₀ := hL₀.two_mul_finrank
     have h₁ := hL₁.two_mul_finrank
@@ -83,8 +75,11 @@ theorem exists_hilbertBasis_hasDerivAt_eq_neg_smul (hg : ∀ v w, ω v (J w) = �
       simp
   obtain ⟨ι, b, x, lam, c, hc, hx⟩ :=
     PathSobolev.exists_hilbertBasis_compLpL_comp_boundaryValueOperator_eq_smul
-      (SymplecticForm.inner_apply_left_eq_neg_of_apply_apply_eq_inner hg) hJinv (hiso hL₀)
-      (hiso hL₁) hSymm (PathSobolev.isInvertible_boundaryValueOperator_zero hL hdim)
+      (SymplecticForm.inner_apply_left_eq_neg_of_apply_apply_eq_inner hg)
+      J.isInvertible_toContinuousLinearMap
+      (hL₀.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
+      (hL₁.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg) hSymm
+      (PathSobolev.isInvertible_boundaryValueOperator_zero hL hdim)
   suffices key : ∀ i, ∃ e : ℝ → V, lam i ≠ 0 ∧ (∀ t, HasDerivAt e ((-lam i) • J (e t)) t) ∧
       e 0 ∈ L₀ ∧ e 1 ∈ L₁ ∧ (b i : ℝ → V) =ᵐ[μ₁] e by
     choose e he using key

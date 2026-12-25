@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Niemeier
-public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Plus
+public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Plus.Basic
 
 /-!
 # Explicit carriers for the `D₁₆ E₈` table lattice

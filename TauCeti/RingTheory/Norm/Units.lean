@@ -32,9 +32,12 @@ finiteness where the value is computed.
 
 ## Main results
 
+* `TauCeti.Algebra.unitsMap_norm_eq_normUnits`: `TauCeti.Algebra.normUnits` is `Units.map` of the
+  norm, for passing between the two forms.
 * `TauCeti.Algebra.pow_finrank_mem_range_normUnits`: in a free algebra, the `finrank`-th power of
   a unit of the base is a norm; `TauCeti.Algebra.range_powMonoidHom_le_range_normUnits` does the
   same for every `n`-th power with `n` a multiple of the rank.
+* `TauCeti.Algebra.normUnits_comp_normUnits`: the norm on units is transitive in a tower.
 * `TauCeti.Algebra.range_powMonoidHom_le_range_normUnits_baseChange`: powers by the rank of a
   free algebra are norms after any commutative base change.
 * `AlgHom.normGroup_le_normGroup`: a larger extension has a smaller norm group.
@@ -51,6 +54,11 @@ variable (R : Type*) [CommRing R] {S : Type*} [Ring S] [Algebra R S]
 is multiplicative; this is `Algebra.norm R` read as a map `Sˣ →* Rˣ`. -/
 noncomputable def Algebra.normUnits : Sˣ →* Rˣ :=
   Units.map (Algebra.norm R : S →* R)
+
+/-- The map induced on units by the norm is `TauCeti.Algebra.normUnits`. -/
+theorem Algebra.unitsMap_norm_eq_normUnits :
+    Units.map (Algebra.norm R : S →* R) = Algebra.normUnits R :=
+  (rfl)
 
 /-- The value underlying `TauCeti.Algebra.normUnits` is the ordinary norm. -/
 @[simp]
@@ -79,6 +87,14 @@ theorem Algebra.range_powMonoidHom_le_range_normUnits [Module.Free R S] {n : ℕ
   obtain ⟨k, rfl⟩ := hn
   rw [powMonoidHom_apply, pow_mul']
   exact Algebra.pow_finrank_mem_range_normUnits R (a ^ k)
+
+/-- **Transitivity of the norm on units.** In a tower `B/A/R` of free algebras, the norm from `B`
+to `R` is the norm from `A` to `R` after the norm from `B` to `A`. -/
+theorem Algebra.normUnits_comp_normUnits {A B : Type*} [CommRing A] [Ring B] [Algebra R A]
+    [Algebra A B] [Algebra R B] [IsScalarTower R A B] [Module.Free R A] [Module.Free A B] :
+    (Algebra.normUnits R : Aˣ →* Rˣ).comp (Algebra.normUnits A : Bˣ →* Aˣ) =
+      Algebra.normUnits R :=
+  MonoidHom.ext fun y ↦ Units.ext (by simp [Algebra.norm_norm])
 
 section BaseChange
 
@@ -109,6 +125,11 @@ norm on units, `Algebra.normUnits K : Lˣ →* Kˣ`. Finiteness is required beca
 is identically `1` on an infinite extension. -/
 noncomputable def normGroup [_hfin : Module.Finite K L] : Subgroup Kˣ :=
   (Algebra.normUnits K : Lˣ →* Kˣ).range
+
+/-- The norm group is the range of the norm on units. -/
+theorem normGroup_def [Module.Finite K L] :
+    normGroup K L = (Algebra.normUnits K : Lˣ →* Kˣ).range :=
+  (rfl)
 
 variable {K L} in
 /-- An element of `Kˣ` lies in the norm group exactly when it is the norm of a unit of `L`. -/

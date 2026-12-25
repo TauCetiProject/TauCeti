@@ -24,6 +24,9 @@ commutativity.
   slice category.
 * `TauCeti.isCommMonObj_of_grp_iso`: commutativity of a group object is preserved by isomorphism.
 * `TauCeti.isCommMonObj_of_mono`: a monoid subobject of a commutative monoid object is commutative.
+* `CategoryTheory.Functor.isCommMonObj_obj_iff_map_braiding_comp_mul_eq`: along a braided monoidal
+  functor `F`, the monoid object `F.obj M` is commutative exactly when `F` identifies the
+  multiplication of `M` with its composite with the braiding.
 * `TauCeti.monObj_eq_of_mono`: a monomorphism admits at most one compatible monoid structure.
 * `TauCeti.commMon_eqToHom_hom_hom`: the underlying morphism of an `eqToHom` between commutative
   monoid objects is an `eqToHom`.
@@ -35,6 +38,8 @@ commutativity.
   is the product of its restrictions along `m ↦ m ⊗ 1` and `n ↦ 1 ⊗ n`.
 * `CategoryTheory.MonObj.braiding_inv_whiskerRight_mul`: in a commutative monoid object, a
   scalar `f a` may multiply on either side.
+* `CategoryTheory.MonObj.mul_assoc_of_tensorHom_comp_eq`: a multiplication descended from a
+  monoid object along a morphism with epimorphic tensor cube is associative.
 * `CategoryTheory.Adjunction.isMonHom_homEquiv_iff`: along a monoidal adjunction `F ⊣ G`, the
   transpose `M ⟶ G N` of a morphism `F M ⟶ N` is a monoid homomorphism exactly when the
   morphism is compatible with the unit and multiplication of `M` transported by the oplax
@@ -111,6 +116,31 @@ theorem commMon_eqToHom_hom_hom
 
 end TauCeti
 
+namespace CategoryTheory.Functor
+
+open MonoidalCategory
+open scoped Obj
+
+universe v₁ v₂ u₁ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCategory C]
+  {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D] [BraidedCategory D]
+
+/-- Along a braided monoidal functor `F`, the image `F.obj M` of a monoid object is commutative
+exactly when `F` does not distinguish the multiplication of `M` from its composite with the
+braiding. So a family of braided monoidal functors which is jointly faithful detects
+commutativity. -/
+theorem isCommMonObj_obj_iff_map_braiding_comp_mul_eq (F : C ⥤ D) [F.Braided] (M : C)
+    [MonObj M] :
+    IsCommMonObj (F.obj M) ↔ F.map ((β_ M M).hom ≫ μ[M]) = F.map μ[M] := by
+  -- The multiplication of `F.obj M` is `μ_F ≫ F.map μ[M]`, and `F` carries the braiding of `M`
+  -- to that of `F.obj M` through the comparison `μ_F`, which is invertible.
+  rw [← cancel_epi (LaxMonoidal.μ F M M), F.map_comp, LaxBraided.braided_assoc,
+    ← Functor.obj.μ_def]
+  exact ⟨fun h ↦ h.mul_comm, fun h ↦ ⟨h⟩⟩
+
+end CategoryTheory.Functor
+
 namespace CategoryTheory.MonObj
 
 open MonoidalCategory
@@ -176,6 +206,22 @@ theorem tensorHom_whisker_one_comp_mul [BraidedCategory C] [MonObj M] [MonObj N]
 theorem braiding_inv_whiskerRight_mul [BraidedCategory C] {A B : C} [MonObj B] [IsCommMonObj B]
     (f : A ⟶ B) : (β_ A B).inv ≫ f ▷ B ≫ μ = B ◁ f ≫ μ := by
   rw [← BraidedCategory.braiding_inv_naturality_right_assoc, IsCommMonObj.mul_comm']
+
+/-- A multiplication `m` on `Q` that is compatible with the multiplication of a monoid object `G`
+along `p : G ⟶ Q`, in the sense that `(p ⊗ₘ p) ≫ m = μ ≫ p`, is associative when `(p ⊗ₘ p) ⊗ₘ p`
+is an epimorphism. -/
+theorem mul_assoc_of_tensorHom_comp_eq {G Q : C} [MonObj G] (p : G ⟶ Q) [Epi ((p ⊗ₘ p) ⊗ₘ p)]
+    {m : Q ⊗ Q ⟶ Q} (hm : (p ⊗ₘ p) ≫ m = μ[G] ≫ p) :
+    m ▷ Q ≫ m = (α_ Q Q Q).hom ≫ Q ◁ m ≫ m := by
+  apply (cancel_epi ((p ⊗ₘ p) ⊗ₘ p)).mp
+  -- both sides descend the corresponding side of the associativity law of `G`
+  have hl : ((p ⊗ₘ p) ⊗ₘ p) ≫ m ▷ Q ≫ m = μ[G] ▷ G ≫ μ[G] ≫ p := by
+    rw [tensorHom_comp_whiskerRight_assoc, hm, ← whiskerRight_comp_tensorHom_assoc, hm]
+  have hr : ((p ⊗ₘ p) ⊗ₘ p) ≫ (α_ Q Q Q).hom ≫ Q ◁ m ≫ m =
+      (α_ G G G).hom ≫ G ◁ μ[G] ≫ μ[G] ≫ p := by
+    rw [associator_naturality_assoc, tensorHom_comp_whiskerLeft_assoc, hm,
+      ← whiskerLeft_comp_tensorHom_assoc, hm]
+  rw [hl, hr, MonObj.mul_assoc_assoc]
 
 end TensorHom
 

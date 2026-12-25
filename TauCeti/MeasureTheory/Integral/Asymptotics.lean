@@ -23,6 +23,12 @@ On a finite-dimensional real normed space of dimension `d`, a locally integrable
 Mathlib's integrability of the Japanese bracket (`integrable_one_add_norm`) with its criterion
 `MeasureTheory.LocallyIntegrable.integrable_of_isBigO_cocompact`.
 
+For a bounded scalar action and `F = O(P)`, the weighted norm `Q * ‖ψ • F‖` is integrable if
+it is almost everywhere strongly measurable and `P * Q * ‖ψ‖` is integrable
+(`Asymptotics.IsBigO.integrable_mul_norm_smul`). On a closed ray, local integrability of
+`‖Q‖ * ‖ψ • F‖` allows the comparison and integrability assumption to hold just at infinity
+(`Asymptotics.IsBigO.integrableOn_mul_norm_smul_atTop`).
+
 On `ℝ`, `MeasureTheory.IntegrableOn.smul_of_continuousOn_of_isBigO_one` multiplies an integrable
 weight on `s ⊆ [a, ∞)` by a function continuous on `[a, ∞)` and bounded at `+∞`.
 
@@ -40,8 +46,11 @@ A locally integrable exponential weight with sufficient logarithmic growth is in
 (`TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth`).
 
 A function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ` on `(a, ∞)`
-whenever `r p < -1` (`ContinuousOn.memLp_Ioi_of_isBigO_rpow`), while for `0 < p < ∞` a function
-bounded below by a positive constant at `+∞` lies in no such `Lᵖ`
+whenever `r p < -1` (`ContinuousOn.memLp_Ioi_of_isBigO_rpow`); if moreover `f` vanishes on
+`(-∞, a)`, then it lies in `Lᵖ(ℝ)` (`ContinuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_rpow`), in
+particular for `r = -1` and `1 < p < ∞`
+(`ContinuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_inv`). On the other hand, for `0 < p < ∞`, a
+function bounded below by a positive constant at `+∞` lies in no such `Lᵖ`
 (`Asymptotics.IsBigO.not_memLp_Ioi`).
 -/
 
@@ -77,6 +86,37 @@ theorem IntegrableOn.smul_of_continuousOn_of_isBigO_one {R E : Type*}
       (ae_restrict_of_forall_mem measurableSet_Ici fun t ht ↦ by simpa using hC t ht))
 
 end MeasureTheory
+
+namespace Asymptotics
+
+open _root_.Filter MeasureTheory Set
+
+variable {α R E : Type*} [MeasurableSpace α] {μ : Measure α}
+  [SeminormedAddGroup R] [SeminormedAddGroup E] [SMulZeroClass R E] [IsBoundedSMul R E]
+  {ψ : α → R} {P Q : α → ℝ} {F : α → E}
+
+/-- Almost everywhere domination `F = O(P)` and integrability of `P * Q * ‖ψ‖` give integrability
+of the weighted norm `Q * ‖ψ • F‖` whenever it is almost everywhere strongly measurable. -/
+theorem IsBigO.integrable_mul_norm_smul (hFP : F =O[ae μ] P)
+    (hm : AEStronglyMeasurable (fun v ↦ Q v * ‖ψ v • F v‖) μ)
+    (hΨ : Integrable (fun v ↦ P v * Q v * ‖ψ v‖) μ) :
+    Integrable (fun v ↦ Q v * ‖ψ v • F v‖) μ := by
+  obtain ⟨C, hC⟩ := (hFP.mul_norm_smul (Q := Q) (ψ := ψ)).bound
+  exact Integrable.mono' (hΨ.norm.const_mul C) hm hC
+
+/-- A locally integrable weighted norm `‖Q‖ * ‖ψ • F‖` on a closed ray is integrable there if
+`F = O(P)` at infinity and `P * Q * ‖ψ‖` is integrable on some tail. -/
+theorem IsBigO.integrableOn_mul_norm_smul_atTop [LinearOrder α] [TopologicalSpace α]
+    [SecondCountableTopology α] [CompactIccSpace α] [IsMeasurablyGenerated (atTop (α := α))]
+    {x : α} (hFP : F =O[atTop] P)
+    (hloc : LocallyIntegrableOn (fun v ↦ ‖Q v‖ * ‖ψ v • F v‖) (Ici x) μ)
+    (hΨ : IntegrableAtFilter (fun v ↦ P v * Q v * ‖ψ v‖) atTop μ) :
+    IntegrableOn (fun v ↦ ‖Q v‖ * ‖ψ v • F v‖) (Ici x) μ := by
+  refine hloc.integrableOn_of_isBigO_atTop ?_ hΨ
+  simpa only [norm_mul, Real.norm_of_nonneg (norm_nonneg _)] using
+    (hFP.mul_norm_smul (Q := Q) (ψ := ψ)).norm_left
+
+end Asymptotics
 
 namespace TauCeti
 
@@ -170,6 +210,31 @@ theorem _root_.ContinuousOn.memLp_Ioi_of_isBigO_rpow {E : Type*} [NormedAddCommG
   · refine (hO.norm_left.rpow ENNReal.toReal_nonneg ?_).congr' (Eventually.of_forall fun _ ↦ rfl) ?_
     · filter_upwards [eventually_ge_atTop 0] with t ht using Real.rpow_nonneg ht r
     · filter_upwards [eventually_ge_atTop 0] with t ht using (Real.rpow_mul ht r _).symm
+
+/-- A function continuous on `[b, ∞)`, vanishing on `(-∞, b)` and `O(t^r)` at `+∞` lies in
+`Lᵖ(ℝ)` whenever `r p < -1`. -/
+theorem _root_.ContinuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_rpow {E : Type*}
+    [NormedAddCommGroup E] {f : ℝ → E} {b r : ℝ} (hc : ContinuousOn f (Ici b))
+    (hb : ∀ t < b, f t = 0) (hO : f =O[atTop] fun t ↦ t ^ r) {p : ℝ≥0∞}
+    (hrp : r * p.toReal < -1) : MemLp f p volume := by
+  have hsupp : (Ici b).indicator f = f :=
+    indicator_eq_self.2 fun t ht ↦ not_lt.1 fun htb ↦ ht (hb t htb)
+  rw [← hsupp, memLp_indicator_iff_restrict measurableSet_Ici.nullMeasurableSet,
+    ← Measure.restrict_congr_set Ioi_ae_eq_Ici]
+  exact hc.memLp_Ioi_of_isBigO_rpow hO hrp
+
+/-- A function continuous on `[b, ∞)`, vanishing on `(-∞, b)` and `O(t⁻¹)` at `+∞` lies in
+`Lᵖ(ℝ)` for `1 < p < ∞`. -/
+theorem _root_.ContinuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_inv {E : Type*}
+    [NormedAddCommGroup E] {f : ℝ → E} {b : ℝ} (hc : ContinuousOn f (Ici b))
+    (hb : ∀ t < b, f t = 0) (hO : f =O[atTop] fun t ↦ t⁻¹) {p : ℝ≥0∞} (hp : 1 < p)
+    (hp' : p ≠ ∞) : MemLp f p volume := by
+  refine hc.memLp_of_forall_lt_eq_zero_of_isBigO_rpow hb (r := -1) ?_ ?_
+  · exact hO.trans_eventuallyEq
+      ((eventually_gt_atTop 0).mono fun t _ ↦ (Real.rpow_neg_one t).symm)
+  · have : 1 < p.toReal := by
+      simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp').2 hp
+    linarith
 
 /-- For `0 < p < ∞`, a function bounded below by a positive constant at `+∞`, in the sense that
 `1 = O(f)`, does not lie in `Lᵖ` on any half-line `(a, ∞)`. -/

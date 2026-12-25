@@ -31,7 +31,8 @@ image of the collapsed locus. Write `[x, s]` for the image of `(x, s)`
 * A continuous map out of the cylinder that is constant on the collapsed locus descends to the
   reduced suspension (`TauCeti.ReducedSuspension.lift`), uniquely
   (`TauCeti.ReducedSuspension.continuousMap_ext`). In particular a based map `f : X → Y` induces
-  the based map `Σf : [x, s] ↦ [f x, s]` (`TauCeti.ReducedSuspension.map`), functorially.
+  the based map `Σf : [x, s] ↦ [f x, s]` (`TauCeti.ReducedSuspension.map`), functorially, and a
+  based homeomorphism induces a homeomorphism (`TauCeti.ReducedSuspension.congr`).
 * A homotopy `F` of based maps relative to the basepoint suspends to the homotopy
   `(t, [x, s]) ↦ [F (t, x), s]` relative to the basepoint
   (`ContinuousMap.HomotopyRel.reducedSuspensionMap`), so pointed-homotopic maps have
@@ -315,6 +316,36 @@ theorem map_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ =
     map (g.comp f) ((congrArg g hf).trans hg) = (map g hg).comp (map f hf) :=
   continuousMap_ext fun p ↦ by simp
 
+/-- The homeomorphism `ΣX ≃ₜ ΣY`, `[x, s] ↦ [e x, s]`, induced by a based homeomorphism
+`e : X ≃ₜ Y`. -/
+def congr (e : X ≃ₜ Y) (he : e x₀ = y₀) :
+    ReducedSuspension X x₀ ≃ₜ ReducedSuspension Y y₀ where
+  toFun := map ⟨e, e.continuous⟩ he
+  invFun := map ⟨e.symm, e.symm.continuous⟩ (e.symm_apply_eq.2 he.symm)
+  left_inv z := by
+    obtain ⟨p, rfl⟩ := mk_surjective z
+    simp
+  right_inv z := by
+    obtain ⟨p, rfl⟩ := mk_surjective z
+    simp
+  continuous_toFun := (map _ _).continuous
+  continuous_invFun := (map _ _).continuous
+
+@[simp]
+theorem congr_mk (e : X ≃ₜ Y) (he : e x₀ = y₀) (p : X × I) :
+    congr e he (mk p) = mk (e p.1, p.2) :=
+  map_mk ⟨e, e.continuous⟩ he p
+
+@[simp]
+theorem congr_symm (e : X ≃ₜ Y) (he : e x₀ = y₀) :
+    (congr e he).symm = congr e.symm (e.symm_apply_eq.2 he.symm) :=
+  (rfl)
+
+@[simp]
+theorem congr_basepoint (e : X ≃ₜ Y) (he : e x₀ = y₀) :
+    congr e he (basepoint : ReducedSuspension X x₀) = basepoint :=
+  map_basepoint ⟨e, e.continuous⟩ he
+
 end Map
 
 /-! ### Reversing the suspension coordinate -/
@@ -444,16 +475,32 @@ namespace TauCeti.ReducedSuspension
 
 variable {X : Type u} [TopologicalSpace X] {x₀ : X} {Y : Type v} [TopologicalSpace Y] {y₀ : Y}
 
-/-- **Reparametrizing meridians.** Let `g : X → Y` send `x₀` to `y₀`, and let `r` be a family of
-self-maps of the interval sending both ends into `{0, 1}`. Maps `ΣX → ΣY` given by
-`[x, s] ↦ [g x, r (0, s)]` and `[x, s] ↦ [g x, r (1, s)]` are homotopic relative to the basepoint,
-through `[x, s] ↦ [g x, r (t, s)]`. -/
-theorem homotopicRel_of_reparam (g : C(X, Y)) (hg : g x₀ = y₀) (r : C(I × I, I))
+/-- **Reparametrizing meridians.** Let `g : X → Y` be a map, and let `r` be a family of self-maps of
+the interval sending both ends into `{0, 1}`. Maps `ΣX → ΣY` given by `[x, s] ↦ [g x, r (0, s)]` and
+`[x, s] ↦ [g x, r (1, s)]` are homotopic relative to the basepoint: through
+`[x, s] ↦ [g x, r (t, s)]` if `g x₀ = y₀`, while otherwise both maps are constant. -/
+theorem homotopicRel_of_reparam (g : C(X, Y)) (r : C(I × I, I))
     (h0 : ∀ t, r (t, 0) = 0 ∨ r (t, 0) = 1) (h1 : ∀ t, r (t, 1) = 0 ∨ r (t, 1) = 1)
     {k₀ k₁ : C(ReducedSuspension X x₀, ReducedSuspension Y y₀)}
     (hk₀ : ∀ p, k₀ (mk p) = mk (g p.1, r (0, p.2)))
     (hk₁ : ∀ p, k₁ (mk p) = mk (g p.1, r (1, p.2))) :
     k₀.HomotopicRel k₁ {basepoint} := by
+  by_cases hg : g x₀ = y₀
+  swap
+  · -- The maps are constant on `{x₀} × I`, so `r (0, ·)` and `r (1, ·)` take values in `{0, 1}`.
+    have hconst {i : I} {k : C(ReducedSuspension X x₀, ReducedSuspension Y y₀)}
+        (hk : ∀ p, k (mk p) = mk (g p.1, r (i, p.2))) (z) : k z = basepoint := by
+      have hb : k basepoint = basepoint := by
+        rw [← mk_basepoint (x₀ := x₀) 0, hk]
+        exact mk_eq_basepoint (Or.inr (h0 i))
+      obtain ⟨p, rfl⟩ := mk_surjective z
+      have h := hk (x₀, p.2)
+      rw [mk_basepoint, hb] at h
+      rw [hk]
+      exact mk_eq_basepoint
+        (Or.inr ((mem_reducedSuspensionLocus.1 (mk_eq_basepoint_iff.1 h.symm)).resolve_left hg))
+    rw [show k₀ = k₁ from ContinuousMap.ext fun z ↦ (hconst hk₀ z).trans (hconst hk₁ z).symm]
+    exact .refl _
   have hlocus (t : I) (p : X × I) (hp : p ∈ reducedSuspensionLocus X x₀) :
       (g p.1, r (t, p.2)) ∈ reducedSuspensionLocus Y y₀ := by
     rcases hp with h | h | h

@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Symmetric
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -454,13 +455,10 @@ theorem _root_.ContDiffOn.hasWeakIteratedLineDerivOn_iteratedFDeriv {u : E → F
     refine h.congr_ae_deriv (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => ?_)
     have hx' := Ω.isOpen.mem_nhds hx
     -- Rotate the directions so that `v 0` is differentiated last.
-    have hrot : Fin.snoc (Fin.tail v) (v 0) = v ∘ finRotate (n + 1) := by
-      rw [Fin.snoc_eq_cons_rotate, Fin.cons_self_tail]
-      rfl
     dsimp only
     rw [← (hu.contDiffAt hx').iteratedFDeriv_comp_perm_of_minSmoothness_le (by simp) v
-        (finRotate (n + 1)), ← hrot, iteratedFDeriv_succ_apply_right, Fin.init_snoc,
-      Fin.snoc_last]
+        (finRotate (n + 1)), Fin.comp_finRotate_eq_snoc, iteratedFDeriv_succ_apply_right,
+      Fin.init_snoc, Fin.snoc_last]
     -- Evaluating at `v 0` commutes with `iteratedFDeriv`; both sides agree up to unfolding
     -- `ContinuousLinearMap.apply` and `ContinuousLinearMap.compContinuousMultilinearMap`.
     exact DFunLike.congr_fun ((ContinuousLinearMap.apply ℝ F (v 0)).iteratedFDeriv_comp_left

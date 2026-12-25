@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Span.Flag
 
 /-!
 # Pivots of a subspace relative to a basis flag and Schubert cells
@@ -49,6 +50,8 @@ construct the Schubert cells or their closures as schemes.
 * `Module.Basis.exists_flag_separating`: over a nontrivial Dedekind-finite semiring, a complete
   flag spanned by subsets of a basis separates any two distinct vectors of that basis.
 * `Module.Basis.finrank_flag`: the flag subspace `F_k` has dimension `k`.
+* `Module.Basis.flag_eq_span_range_castLE`: `F_j` is the span of the first `j` basis vectors,
+  indexed by `Fin j`.
 * `Module.Basis.flag_baseChange`: the flag of a base-changed basis is the base change of the flag.
 * `Module.Basis.finrank_inf_flag`: `dim (W ⊓ F_j)` is the number of pivots of `W` below `j`.
 * `Module.Basis.card_flagPivots`: `W` has `dim W` pivots.
@@ -237,10 +240,15 @@ vectors, has dimension `k`. -/
 @[simp]
 theorem finrank_flag [StrongRankCondition R] (b : Basis (Fin n) R M) (k : Fin (n + 1)) :
     finrank R (b.flag k) = k := by
-  rw [flag, Set.image_eq_range]
-  refine (finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)).trans ?_
-  simp [Fintype.card_subtype, Fin.lt_def, Fin.card_filter_val_lt]
-  omega
+  have h : b.flag k = TauCeti.spanFlag R b k := by
+    simp only [flag, TauCeti.spanFlag_def, Fin.lt_def, Fin.val_castSucc]
+  rw [h, b.linearIndependent.finrank_spanFlag (Nat.lt_succ_iff.1 k.isLt)]
+
+/-- The member `b.flag j` of the flag of a basis `b` indexed by `Fin n` is the span of the first
+`j` basis vectors. -/
+theorem flag_eq_span_range_castLE (b : Basis (Fin n) R M) {j : ℕ} (hj : j ≤ n) :
+    b.flag ⟨j, Nat.lt_succ_of_le hj⟩ = span R (Set.range fun i : Fin j ↦ b (i.castLE hj)) := by
+  simp [flag, Set.range_comp' b, Fin.range_castLE, Fin.lt_def]
 
 /-- If `x` lies in the span of basis vectors `b (e j)` whose indices `e j` are all below `k`, then
 every index in the support of `b.repr x` is below `k`. -/
@@ -380,7 +388,7 @@ theorem existsUnique_flagEchelon (i : Fin n) :
       exact hji Fin.castSucc_lt_succ
   · rw [← sub_eq_zero]
     refine b.eq_zero_of_repr_flagPivots_eq_zero (W.sub_mem hx.1.1 hy.1.1) fun j hj ↦ ?_
-    rw [map_sub, Finsupp.sub_apply, hx.2 j hj, hy.2 j hj, sub_self]
+    rw [map_sub, sub_apply, hx.2 j hj, hy.2 j hj, sub_self]
 
 /-- The span of a family indexed by `S`, whose `s`-th member lies in `b.flag s.succ` and has the
 coordinates of `b s` at the indices in `S`, has pivot set `S`. -/
@@ -476,8 +484,8 @@ theorem repr_echelonRow_of_mem {S : Finset (Fin n)} (a : S.echelonFreeEntries �
   rw [repr_echelonRow, Finsupp.single_apply]
   by_cases hjs : j = s
   · simp [hjs]
-  · rw [ite_eq_right hjs, ite_eq_right (Ne.symm hjs),
-      dite_eq_right fun h ↦ (mem_echelonFreeEntries.mp h).2.2 hj]
+  · rw [ite_eq_right hjs, dite_eq_right fun h ↦ (mem_echelonFreeEntries.mp h).2.2 hj,
+      ite_eq_right hjs]
 
 theorem echelonRow_mem_flag (S : Finset (Fin n)) (a : S.echelonFreeEntries → R) (s : Fin n) :
     b.echelonRow S a s ∈ b.flag s.succ := by

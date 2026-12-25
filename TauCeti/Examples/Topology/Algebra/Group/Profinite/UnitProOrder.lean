@@ -85,8 +85,8 @@ example :
       apply Multiplicative.toAdd.injective
       rw [toAdd_pow, toAdd_one]
       ext n
-      simp only [Finsupp.smul_apply, nsmul_eq_mul, ZMod.natCast_self, zero_mul,
-        Finsupp.coe_zero, Pi.zero_apply]
+      simp only [smul_apply, nsmul_eq_mul, ZMod.natCast_self, zero_mul,
+        FunLike.coe_zero, Pi.zero_apply]
     rw [hv, map_one]
   · rw [hasUnitProOrder_iff_isUnit_card]
     have : Infinite (ℕ →₀ ZMod 2) :=

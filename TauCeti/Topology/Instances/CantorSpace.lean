@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Data.Stream.Init
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import Mathlib.Topology.Baire.BaireMeasurable
 public import Mathlib.Topology.MetricSpace.PiNat
 public import TauCeti.Logic.Equiv.BitFlip
 import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Topology.Baire.Lemmas
 
 /-!
 # Word cylinders and coordinate flips in Cantor space
@@ -48,7 +50,10 @@ the proof that eventual equality `E₀` is generically ergodic.
 ## Main results
 
 * `PiNat.mem_wordCylinder_iff`: a point lies in `wordCylinder w` iff it agrees with `w` on the
-  first `w.length` coordinates.
+  first `w.length` coordinates. `PiNat.mem_wordCylinder_ofFn_iff` is the version for a word given
+  as a function on `Fin n`.
+* `PiNat.wordCylinder_ofFn`: the cylinder of `List.ofFn y` is the set of points `x` with `x i = y i`
+  for all `i : Fin n`.
 * `PiNat.wordCylinder_subset_wordCylinder_iff`: over a nontrivial alphabet, inclusion of word
   cylinders is the reverse of the prefix order on words.
 * `PiNat.disjoint_wordCylinder_iff`: two word cylinders are disjoint iff neither word is a prefix
@@ -56,6 +61,13 @@ the proof that eventual equality `E₀` is generically ergodic.
 * `PiNat.isOpenEmbedding_prependWord`: over a discrete alphabet, `prependWord w` is an open
   embedding onto the clopen set `wordCylinder w`.
 * `PiNat.wordCylinder_reverse_res`: `wordCylinder (res x n).reverse = cylinder x n`.
+* `PiNat.exists_res_eq`: over a nonempty alphabet, every list is `res x L.length` for some `x`.
+* `PiNat.exists_wordCylinder_append_subset_of_mem_nhds`: every neighbourhood of a point of
+  `wordCylinder w` contains the cylinder of an extension of `w`.
+* `BaireMeasurableSet.exists_isMeagre_wordCylinder_sdiff`: a non-meagre set with the Baire
+  property is comeagre in the cylinder of some word.
+* `PiNat.exists_prependWord_append_mem_of_dense`: Miller's Lemma 12. Inside a dense open set of
+  pairs, every pair of words extends to a pair whose product of cylinders lies in the set.
 * `TauCeti.continuous_bitFlip`: flipping one bit is continuous on `ι → Bool`.
 * `PiNat.image_flipAt_wordCylinder`: `flipAt n` maps `wordCylinder w` onto the cylinder of `w`
   with its `n`-th letter negated.
@@ -66,6 +78,8 @@ the proof that eventual equality `E₀` is generically ergodic.
   cylinders indexed by finite sequences in `ℕ → α`.
 * B. D. Miller, "The graph-theoretic approach to descriptive set theory", *Bulletin of Symbolic
   Logic* 18 (2012), 554–575, for the graphs `G_S` and the coordinate flip.
+* B. D. Miller, *Forceless, ineffective, powerless proofs of descriptive dichotomy theorems.
+  Lecture III: the Harrington–Kechris–Louveau theorem* (2009), Lemma 12, p. 7.
 -/
 
 public section
@@ -173,6 +187,20 @@ theorem mem_wordCylinder_iff : y ∈ wordCylinder w ↔ ∀ i (h : i < w.length)
   refine ⟨?_, fun hy => ⟨_, prependWord_eq_self hy⟩⟩
   rintro ⟨x, rfl⟩ i hi
   exact prependWord_apply_of_lt hi
+
+/-- The cylinder of the word `y 0, …, y (n - 1)` is the set of points whose first `n` coordinates
+are given by `y`. For `n = 0` it is the whole space. -/
+@[simp]
+theorem wordCylinder_ofFn {n : ℕ} (y : Fin n → α) :
+    wordCylinder (List.ofFn y) = {x | ∀ i : Fin n, x i = y i} := by
+  ext x
+  simp [mem_wordCylinder_iff, Fin.forall_iff]
+
+/-- A point lies in the cylinder of the word with letters `u 0, …, u (n - 1)` iff its first `n`
+coordinates are given by `u`. -/
+theorem mem_wordCylinder_ofFn_iff {u : Fin n → α} :
+    y ∈ wordCylinder (List.ofFn u) ↔ (fun i : Fin n => y i) = u := by
+  simp only [mem_wordCylinder_iff, List.length_ofFn, List.getElem_ofFn, funext_iff, Fin.forall_iff]
 
 @[simp]
 theorem wordCylinder_nil : wordCylinder ([] : List α) = univ := by
@@ -291,6 +319,12 @@ theorem res_prependWord_length_add (w : List α) (x : ℕ → α) (n : ℕ) :
   | succ n ih => rw [← Nat.add_assoc, res_succ, ih, prependWord_apply_length_add, res_succ,
       List.cons_append]
 
+/-- Every list over a nonempty alphabet is the list `res x L.length` of the first coordinates,
+newest first, of some point `x`. -/
+theorem exists_res_eq [Nonempty α] (L : List α) : ∃ x : ℕ → α, res x L.length = L :=
+  ⟨prependWord L.reverse fun _ => Classical.arbitrary α, by
+    simpa using res_prependWord_length_add L.reverse (fun _ => Classical.arbitrary α) 0⟩
+
 /-- The cylinder of `w` as the intersection of the coordinate conditions it imposes. -/
 theorem wordCylinder_eq_iInter (w : List α) :
     wordCylinder w = ⋂ i, ⋂ (h : i < w.length), (fun y : ℕ → α => y i) ⁻¹' {w[i]} := by
@@ -378,6 +412,77 @@ theorem continuous_of_res_eq_of_dist_le [TopologicalSpace α] [DiscreteTopology 
     filter_upwards [(isOpen_cylinder _ x n).mem_nhds (self_mem_cylinder x n)] with z hz
     exact hF n z x (res_eq_res.2 fun m hm ↦ mem_cylinder_iff.1 hz m hm)
 
+/-! ### Refinement inside neighbourhoods and dense open sets -/
+
+/-- Every neighbourhood `s` of a point `x` of the cylinder of a word `w` contains the cylinder of
+some extension `w ++ a` of `w` that still contains `x`. -/
+theorem exists_wordCylinder_append_subset_of_mem_nhds [TopologicalSpace α]
+    {s : Set (ℕ → α)} (hs : s ∈ 𝓝 x) (hw : x ∈ wordCylinder w) :
+    ∃ a, x ∈ wordCylinder (w ++ a) ∧ wordCylinder (w ++ a) ⊆ s := by
+  -- A box around `x` inside `s` constrains only the coordinates of a finite set `I`, so it
+  -- contains the cylinder of `x` of any length beyond `I`.
+  obtain ⟨u, hus, hu, hx⟩ := mem_nhds_iff.1 hs
+  obtain ⟨I, t, ht, hIu⟩ := isOpen_pi_iff.1 hu x hx
+  set n := I.sup id + 1
+  have hxs : cylinder x n ⊆ s := fun y hy ↦ hus <| hIu fun i hi ↦ by
+    rw [mem_cylinder_iff.1 hy i (Nat.lt_succ_of_le (I.le_sup (f := id) hi))]
+    exact (ht i hi).2
+  have hxL : x ∈ wordCylinder (res x (w.length + n)).reverse := by
+    rw [wordCylinder_reverse_res]
+    exact self_mem_cylinder x _
+  have hpre : w <+: (res x (w.length + n)).reverse := by
+    refine (prefix_or_prefix_of_mem_wordCylinder hw hxL).elim id fun h => ?_
+    rw [h.eq_of_length_le (by simp)]
+  obtain ⟨a, ha⟩ := hpre
+  refine ⟨a, ha ▸ hxL, ?_⟩
+  rw [ha, wordCylinder_reverse_res]
+  exact (cylinder_anti x (Nat.le_add_left n _)).trans hxs
+
+/-- Every neighbourhood of a point `x` contains the cylinder of a word that contains `x`. -/
+theorem exists_wordCylinder_subset_of_mem_nhds [TopologicalSpace α]
+    {s : Set (ℕ → α)} (hs : s ∈ 𝓝 x) : ∃ w, x ∈ wordCylinder w ∧ wordCylinder w ⊆ s := by
+  simpa using exists_wordCylinder_append_subset_of_mem_nhds hs (w := [])
+    (by simp [wordCylinder_nil])
+
+/-- **Miller's Lemma 12.** Inside a dense open set `D` of pairs of points of `ℕ → α`, over a
+discrete alphabet, every pair of words `(p, q)` extends to a pair of words
+`(p ++ a, q ++ b)` whose product of cylinders lies in `D`. -/
+theorem exists_prependWord_append_mem_of_dense [TopologicalSpace α] [DiscreteTopology α]
+    {D : Set ((ℕ → α) × (ℕ → α))} (hDo : IsOpen D) (hDd : Dense D) (p q : List α) :
+    ∃ a b : List α, ∀ y z, (prependWord (p ++ a) y, prependWord (q ++ b) z) ∈ D := by
+  -- Over an empty alphabet there are no points, and any words will do.
+  cases isEmpty_or_nonempty α
+  · exact ⟨[], [], fun y => isEmptyElim (y 0)⟩
+  -- A point of `D` in the product of the cylinders of `p` and `q`, and a product of
+  -- neighbourhoods of it inside `D`.
+  obtain ⟨⟨y₀, z₀⟩, ⟨hy₀, hz₀⟩, hD⟩ := hDd.inter_open_nonempty _
+    ((isOpen_wordCylinder p).prod (isOpen_wordCylinder q))
+    ((wordCylinder_nonempty p).prod (wordCylinder_nonempty q))
+  obtain ⟨u, hu, v, hv, huv⟩ := mem_nhds_prod_iff.1 (hDo.mem_nhds hD)
+  obtain ⟨a, -, ha⟩ := exists_wordCylinder_append_subset_of_mem_nhds hu hy₀
+  obtain ⟨b, -, hb⟩ := exists_wordCylinder_append_subset_of_mem_nhds hv hz₀
+  exact ⟨a, b, fun y z => huv ⟨ha (prependWord_mem_wordCylinder _ y),
+    hb (prependWord_mem_wordCylinder _ z)⟩⟩
+
+/-- **Miller's Lemma 12** for finitely many pairs of words at once: inside a dense open set `D` of
+pairs of points of `ℕ → α`, over a discrete alphabet, a single pair of words `(a, b)` puts the
+product of the cylinders of `p ++ a` and `q ++ b` inside `D` for every pair `(p, q)` of a finite
+set `S`. -/
+theorem exists_forall_prependWord_append_mem_of_dense [TopologicalSpace α] [DiscreteTopology α]
+    {D : Set ((ℕ → α) × (ℕ → α))} (hDo : IsOpen D) (hDd : Dense D) {S : Set (List α × List α)}
+    (hS : S.Finite) :
+    ∃ a b : List α, ∀ r ∈ S, ∀ y z,
+      (prependWord (r.1 ++ a) y, prependWord (r.2 ++ b) z) ∈ D := by
+  induction S, hS using Set.Finite.induction_on with
+  | empty => exact ⟨[], [], by simp⟩
+  | @insert r S _ _ ih =>
+    obtain ⟨a, b, hab⟩ := ih
+    obtain ⟨a', b', hr⟩ := exists_prependWord_append_mem_of_dense hDo hDd (r.1 ++ a) (r.2 ++ b)
+    refine ⟨a ++ a', b ++ b', ?_⟩
+    rintro r' (rfl | hr') y z
+    · simpa using hr y z
+    · simpa using hab r' hr' (prependWord a' y) (prependWord b' z)
+
 /-! ### The coordinate flip of Cantor space -/
 
 /-- The bit flip `TauCeti.bitFlip i` is continuous for the product topology on `ι → Bool`. -/
@@ -445,3 +550,13 @@ theorem image_flipAt_wordCylinder_append_singleton (s : List Bool) (b : Bool) :
   exact congrArg range (funext (flipAt_prependWord_append_singleton s b))
 
 end PiNat
+
+/-- A non-meagre set with the Baire property in `ℕ → α` is comeagre in the cylinder of some word.
+It is comeagre in a nonempty open set, which contains the cylinder of a long enough prefix of any
+of its points. -/
+theorem BaireMeasurableSet.exists_isMeagre_wordCylinder_sdiff {α : Type*} [TopologicalSpace α]
+    {A : Set (ℕ → α)} (hA : BaireMeasurableSet A) (hn : ¬ IsMeagre A) :
+    ∃ w, IsMeagre (PiNat.wordCylinder w \ A) := by
+  obtain ⟨u, hu, ⟨x, hx⟩, huA⟩ := hA.exists_isOpen_nonempty_isMeagre_sdiff hn
+  obtain ⟨w, -, hw⟩ := PiNat.exists_wordCylinder_subset_of_mem_nhds (hu.mem_nhds hx)
+  exact ⟨w, huA.mono (sdiff_subset_sdiff_left hw)⟩

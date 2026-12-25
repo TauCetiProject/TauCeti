@@ -14,14 +14,17 @@ import TauCeti.Topology.VectorBundle.Trivialization
 # Coordinate continuity of regular differential forms
 
 The coordinate expression of a differential form is the fiber coordinate of its section in the
-existing alternating tangent-bundle trivialization. Consequently even `C⁰` section regularity
+preferred alternating tangent-bundle trivialization. Its base set is exactly the chart source
+(`TauCeti.trivializationAt_differentialForm_baseSet`). Consequently even `C⁰` section regularity
 implies coordinate continuity on the extended chart target, including boundary and corner points,
 and hence boundedness of the coordinate expression on a ball around the chart centre
 (`TauCeti.IsSmoothForm.exists_ball_norm_inChartAt_le`).
 The zero set of a regular form is closed, as can be checked in local bundle trivializations. A
 `C⁰` form evaluated on tangent vectors that converge in the tangent bundle converges to the value
 on the limit vectors (`TauCeti.IsSmoothForm.tendsto_apply`), as can likewise be read off in the
-trivialization at the limit point.
+trivialization at the limit point. More generally, converging alternating forms on the tangent
+spaces evaluate continuously on converging tangent vectors
+(`TauCeti.tendsto_continuousAlternatingMap_tangentSpace_apply`).
 -/
 
 public section
@@ -32,6 +35,19 @@ open Bundle Set
 open scoped Manifold Topology
 
 namespace TauCeti
+
+/-- The preferred trivialization of the bundle of alternating forms with fixed coefficients
+is defined on exactly the source of the preferred chart. -/
+theorem trivializationAt_differentialForm_baseSet
+    {𝕜 E H M F ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 1 M] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι] (x : M) :
+    (trivializationAt (E [⋀^ι]→L[𝕜] F)
+      (fun z : M ↦ TangentSpace I z [⋀^ι]→L[𝕜] Trivial M F z) x).baseSet =
+        (chartAt H x).source := by
+  rw [FiberBundle.trivializationAt_continuousAlternatingMap_baseSet,
+    TangentBundle.trivializationAt_baseSet]
+  simp
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
@@ -75,14 +91,8 @@ theorem IsSmoothForm.continuousOn_inChartAt {n : WithTop ℕ∞} {φ : RoughForm
   have hmap : MapsTo (fun x ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) x (φ x))
       (extChartAt I α).source e.source := by
     intro x hx
-    rw [e.mem_source]
-    -- The section projects to x; reduce that projection before using the base-set formula.
-    change x ∈ e.baseSet
-    dsimp only [e]
-    rw [FiberBundle.trivializationAt_continuousAlternatingMap_baseSet,
-      TangentBundle.trivializationAt_baseSet]
-    refine ⟨?_, by simp⟩
-    simpa only [extChartAt_source] using hx
+    apply e.mem_source.2
+    simpa only [e, trivializationAt_differentialForm_baseSet, extChartAt_source] using hx
   have hc : ContinuousOn (fun x ↦ (e ⟨x, φ x⟩).2) (extChartAt I α).source :=
     (e.continuousOn.comp hφ.contMDiff.continuous.continuousOn hmap).snd
   apply (hc.comp (continuousOn_extChartAt_symm α) (extChartAt I α).mapsTo_symm).congr
@@ -129,26 +139,36 @@ theorem IsSmoothForm.isClosed_zeroSet {n : WithTop ℕ∞} {φ : RoughForm I M F
   exact mt (heq y hybase).2 hy
 
 open Filter in
-/-- **Evaluating a continuous form along converging tangent vectors.** If the base points `x i`
-tend to `x₀` and, for each `j`, the tangent vectors `v i j ∈ T_(x i) M` tend to `v₀ j` in the
-tangent bundle, then `φ (x i) (v i)` tends to `φ x₀ v₀` for every `C⁰` form `φ`. -/
-theorem IsSmoothForm.tendsto_apply {φ : RoughForm I M F k} (hφ : IsSmoothForm I 0 φ) {ι : Type*}
-    {l : Filter ι} {x : ι → M} {x₀ : M} {v : (i : ι) → Fin k → TangentSpace I (x i)}
-    {v₀ : Fin k → TangentSpace I x₀} (hx : Tendsto x l (𝓝 x₀))
+/-- **Evaluating converging forms along converging tangent vectors.** Let `ω i` be alternating
+forms on the tangent spaces at the points `x i`, tending to `ω₀` at `x₀` in the bundle of
+alternating forms, and for each `j` let the tangent vectors `v i j ∈ T_(x i) M` tend to `v₀ j` in
+the tangent bundle. Then `ω i (v i)` tends to `ω₀ v₀`. -/
+theorem tendsto_continuousAlternatingMap_tangentSpace_apply {ι : Type*} {l : Filter ι} {x : ι → M}
+    {x₀ : M} {ω : (i : ι) → TangentSpace I (x i) [⋀^Fin k]→L[ℝ] Trivial M F (x i)}
+    {ω₀ : TangentSpace I x₀ [⋀^Fin k]→L[ℝ] Trivial M F x₀}
+    {v : (i : ι) → Fin k → TangentSpace I (x i)} {v₀ : Fin k → TangentSpace I x₀}
+    (hω : Tendsto (fun i ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+      (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) (x i) (ω i)) l
+      (𝓝 (TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) x₀ ω₀)))
     (hv : ∀ j, Tendsto (fun i ↦ (⟨x i, v i j⟩ : TangentBundle I M)) l (𝓝 ⟨x₀, v₀ j⟩)) :
-    Tendsto (fun i ↦ φ (x i) (v i)) l (𝓝 (φ x₀ v₀)) := by
+    Tendsto (fun i ↦ (ω i (v i) : F)) l (𝓝 (ω₀ v₀ : F)) := by
   set T := trivializationAt E (TangentSpace I) x₀
   have hx₀ : x₀ ∈ T.baseSet := FiberBundle.mem_baseSet_trivializationAt E _ x₀
-  -- The coordinate expression `A y` of `φ y` in the trivialization at `x₀` is continuous at `x₀`.
-  set A : M → E [⋀^Fin k]→L[ℝ] F := fun y ↦
-    ContinuousAlternatingMap.inCoordinates E F x₀ y x₀ y (φ y)
-  have hA : ContinuousAt A x₀ :=
-    ((continuousAt_continuousAlternatingMap_bundle
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y))).1
-        (hφ.contMDiff.continuous.continuousAt)).2
-  -- On the base set, `φ y` acts on vectors as `A y` acts on their coordinates.
-  have hφA (y : M) (hy : y ∈ T.baseSet) (w : Fin k → TangentSpace I y) :
-      φ y w = A y fun j ↦ T.continuousLinearMapAt ℝ y (w j) := by
+  -- The coordinate expression `A y η` of a form `η` at `y` in the trivialization at `x₀`.
+  let A : (y : M) → (TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) → E [⋀^Fin k]→L[ℝ] F :=
+    fun y η ↦ ContinuousAlternatingMap.inCoordinates E F x₀ y x₀ y η
+  -- It is continuous on the bundle of alternating forms at the fibre over `x₀`.
+  have hid := (continuousAt_continuousAlternatingMap_bundle (𝕜 := ℝ) (ι := Fin k) (F₁ := E)
+    (E₁ := fun y : M ↦ TangentSpace I y) (F₂ := F) (E₂ := Trivial M F)
+    (x₀ := TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) x₀ ω₀) id).1 continuousAt_id
+  have hx : Tendsto x l (𝓝 x₀) := hid.1.tendsto.comp hω
+  -- Elaborating this composite against the type of `hA` directly times out.
+  have hA' := hid.2.tendsto.comp hω
+  have hA : Tendsto (fun i ↦ A (x i) (ω i)) l (𝓝 (A x₀ ω₀)) := hA'
+  -- On the base set, `η` acts on vectors as `A y η` acts on their coordinates.
+  have hφA (y : M) (hy : y ∈ T.baseSet) (η : TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y)
+      (w : Fin k → TangentSpace I y) :
+      η w = A y η fun j ↦ T.continuousLinearMapAt ℝ y (w j) := by
     simp only [A, ContinuousAlternatingMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
       Trivial.continuousLinearMapAt_trivialization,
       ContinuousAlternatingMap.compContinuousLinearMap_apply,
@@ -161,8 +181,21 @@ theorem IsSmoothForm.tendsto_apply {φ : RoughForm I M F k} (hφ : IsSmoothForm 
       (𝓝 fun j ↦ T.continuousLinearMapAt ℝ x₀ (v₀ j)) :=
     tendsto_pi_nhds.2 fun j ↦ ((T.tendsto_mk_nhds_mk_iff ℝ hx₀).1 (hv j)).2
   rw [hφA x₀ hx₀]
-  refine ((continuous_eval.tendsto _).comp ((hA.tendsto.comp hx).prodMk_nhds hcoord)).congr'
-    ((hx.eventually_mem (T.open_baseSet.mem_nhds hx₀)).mono fun i hi ↦ (hφA (x i) hi (v i)).symm)
+  refine ((continuous_eval.tendsto _).comp (hA.prodMk_nhds hcoord)).congr'
+    ((hx.eventually_mem (T.open_baseSet.mem_nhds hx₀)).mono fun i hi ↦
+      (hφA (x i) hi (ω i) (v i)).symm)
+
+open Filter in
+/-- **Evaluating a continuous form along converging tangent vectors.** If the base points `x i`
+tend to `x₀` and, for each `j`, the tangent vectors `v i j ∈ T_(x i) M` tend to `v₀ j` in the
+tangent bundle, then `φ (x i) (v i)` tends to `φ x₀ v₀` for every `C⁰` form `φ`. -/
+theorem IsSmoothForm.tendsto_apply {φ : RoughForm I M F k} (hφ : IsSmoothForm I 0 φ) {ι : Type*}
+    {l : Filter ι} {x : ι → M} {x₀ : M} {v : (i : ι) → Fin k → TangentSpace I (x i)}
+    {v₀ : Fin k → TangentSpace I x₀} (hx : Tendsto x l (𝓝 x₀))
+    (hv : ∀ j, Tendsto (fun i ↦ (⟨x i, v i j⟩ : TangentBundle I M)) l (𝓝 ⟨x₀, v₀ j⟩)) :
+    Tendsto (fun i ↦ φ (x i) (v i)) l (𝓝 (φ x₀ v₀)) :=
+  tendsto_continuousAlternatingMap_tangentSpace_apply
+    ((hφ.contMDiff.continuous.tendsto x₀).comp hx) hv
 
 /-- **Evaluating a continuous form on continuous families of tangent vectors.** If `f` is continuous
 and, for each `j`, the tangent vectors `v y j ∈ T_(f y) M` depend continuously on `y` in the tangent

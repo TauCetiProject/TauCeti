@@ -43,6 +43,8 @@ expansion `ContDiffAt.isBigO_sub_taylor_two`.
   `bch X Y = X + Y + ½ ⁅X, Y⁆ + O(‖(X, Y)‖ ³)`.
 * `TauCeti.isBigO_sub_bracket_of_coe_eq_lieLocalBCH`: the same for an arbitrary representative
   of `TauCeti.lieLocalBCH I G`.
+* `TauCeti.isBigO_lieLocalBCH_representative_sub_swap_sub_bracket` gives
+  `bch X Y - bch Y X = ⁅X, Y⁆ + O(‖(X, Y)‖³)`.
 
 ## References
 
@@ -255,5 +257,29 @@ theorem isBigO_sub_bracket_of_coe_eq_lieLocalBCH
   rw [lieLocalBCH_def, Germ.coe_eq] at hf
   exact isBigO_lieLocalBCH_representative_sub_bracket.congr' (hf.symm.sub EventuallyEq.rfl)
     EventuallyEq.rfl
+
+omit [T2Space G] [BoundarylessManifold I G] in
+/-- Interchanging the two factors of the local BCH product and subtracting recovers the
+Lie bracket up to a cubic error at the origin. -/
+theorem isBigO_lieLocalBCH_representative_sub_swap_sub_bracket :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
+    (fun p : LeftInvariantDerivation I G × LeftInvariantDerivation I G ↦
+      lieLog (I := I) (lieExp p.1 * lieExp p.2) -
+        lieLog (I := I) (lieExp p.2 * lieExp p.1) - ⁅p.1, p.2⁆)
+      =O[𝓝 (0, 0)] fun p ↦ ‖p‖ ^ 3 := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
+  let 𝔤 := LeftInvariantDerivation I G
+  have h := isBigO_lieLocalBCH_representative_sub_bracket (I := I) (G := G)
+  have ht := (LinearIsometryEquiv.prodComm ℝ 𝔤 𝔤).continuous.tendsto (0, 0)
+  rw [LinearIsometryEquiv.prodComm_apply, Prod.swap_prod_mk] at ht
+  have hs := h.comp_tendsto ht
+  -- Use the isometry to preserve the error bound before expanding the swapped pair.
+  simp only [Function.comp_def, LinearIsometryEquiv.norm_map] at hs
+  simp only [LinearIsometryEquiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap] at hs
+  refine (h.sub hs).congr_left fun p ↦ ?_
+  rw [← lie_skew p.1 p.2]
+  module
 
 end TauCeti

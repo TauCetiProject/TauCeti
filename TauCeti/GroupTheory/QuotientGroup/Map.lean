@@ -30,6 +30,7 @@ rewritable.
 
 * `TauCeti.QuotientGroup.mapOfLE_mk`: the map sends the class of `g` to the class of `g`, which
   is what characterizes it.
+* `TauCeti.QuotientGroup.mapOfLE_eq_map`: the map is `QuotientGroup.map` at the identity of `G`.
 * `TauCeti.QuotientGroup.mapOfLE_refl` and `TauCeti.QuotientGroup.mapOfLE_comp`: the two functor
   laws.
 * `TauCeti.QuotientGroup.mapOfLE_comp_mk'`: composing it with the quotient map of `G` modulo
@@ -51,7 +52,8 @@ surjection, such as `Sylow.mapSurjective`, and `ker_mapOfLE` identifies its kern
 Use `closure_range_quotient_mk_eq_top_of_le` to descend generation by a family from a quotient
 by a normal subgroup to the quotient by a larger normal subgroup.
 To identify `mapOfLE hVU` with another homomorphism out of `G ⧸ V`, compare the two on classes with
-`QuotientGroup.induction_on` and `mapOfLE_mk`.
+`QuotientGroup.induction_on` and `mapOfLE_mk`. To apply a result stated for `QuotientGroup.map`,
+rewrite with `mapOfLE_eq_map`.
 -/
 
 public section
@@ -73,6 +75,12 @@ def mapOfLE [U.Normal] [V.Normal] (hVU : V ≤ U) : G ⧸ V →* G ⧸ U :=
 @[simp]
 theorem mapOfLE_mk [U.Normal] [V.Normal] (hVU : V ≤ U) (g : G) :
     mapOfLE hVU (g : G ⧸ V) = (g : G ⧸ U) :=
+  (rfl)
+
+/-- The quotient homomorphism `G ⧸ V →* G ⧸ U` is, by definition, Mathlib's `QuotientGroup.map`
+at the identity of `G`. Rewrite with it to apply results stated for `QuotientGroup.map`. -/
+theorem mapOfLE_eq_map [U.Normal] [V.Normal] (hVU : V ≤ U) :
+    mapOfLE hVU = _root_.QuotientGroup.map V U (.id G) fun _ hv ↦ hVU hv :=
   (rfl)
 
 /-- The quotient homomorphism for `U ≤ U` is the identity of `G ⧸ U`. -/

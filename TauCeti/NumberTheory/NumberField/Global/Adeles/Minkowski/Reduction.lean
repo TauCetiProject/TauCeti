@@ -49,12 +49,37 @@ power `2_∞ ^ N` makes `a 2_∞ ^ N b` a nonzero element `ξ ∈ K` for some `b
   of adeles with idele norm at least `c > 0` form a compact set.
 * `Matrix.GeneralLinearGroup.isCompact_setOf_mem_and_le_ideleNorm_det`: the same for invertible
   adelic matrices and the idele norm of the determinant.
+* `TauCeti.GlobalNumberFields.exists_ideleNorm_le_of_isCompact`: the idele norm is bounded above on
+  ideles lying in a compact set of adeles.
 * `Matrix.GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow`:
   `|det D(x)|_𝔸 = (2 ^ d) ^ ∑ i, x i`.
+* `Matrix.GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow`: `D(x)⁻¹` is the diagonal matrix with
+  entries `2_∞ ^ (-x i)`.
+* `Matrix.GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow_mem_matrix`: for `x ∈ ℕ^ι` the entries of
+  `D(x)⁻¹` lie in the closed unit box.
 * `Matrix.GeneralLinearGroup.coe_inv_mul_map_mul_inv_diagGL_twoInf_zpow_apply`: the `(i, j)`
   entry of `y⁻¹ Y D(x)⁻¹` is `2_∞ ^ (-x j)` times the `i`-th coordinate of `y⁻¹ Y_j`.
 * `Matrix.GeneralLinearGroup.exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem`:
   reduction theory by dyadic profiles.
+* `Matrix.GeneralLinearGroup.frameLength_prodEquiv_symm_diagGL_sq`: the squared frame length at
+  the adelic matrix with diagonal infinite part `diag d`.
+* `Matrix.GeneralLinearGroup.det_prodEquiv_symm_diagGL`: the determinant of the adelic matrix
+  with infinite part `diag (δ i)_∞` and finite part `a`, for ideles `δ i` with finite part `1`.
+
+## Attribution
+
+`Matrix.GeneralLinearGroup.frameLength_prodEquiv_symm_diagGL_sq` is adapted from
+`New.Filling.frameLength_mkAdelicGL` in `grh/src/New/Spanning/RemainingTerms/SiegelLemma.lean` of
+grh-lean (https://github.com/lsernau/grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC). There the
+infinite part is an arbitrary matrix `r v` at each place of a CM field; here it is diagonal, over
+any number field.
+
+`TauCeti.GlobalNumberFields.exists_ideleNorm_le_of_isCompact` is adapted from
+`New.SiegelWeil.exists_ideleAbs_le_of_isCompact` in
+`grh/src/Lib/SiegelWeil/Formula/LagrangianZeroTerms.lean` of the same repository and commit, and
+`Matrix.GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow_mem_matrix` from a step of
+`New.SiegelWeil.exists_zeroTerm_normalisedTorus_le` there.
 
 ## References
 
@@ -156,6 +181,15 @@ theorem isCompact_setOf_mem_and_le_ideleNorm {C : Set 𝔸[K]} (hC : IsCompact C
   rw [mem_preimage, Units.embedProduct_apply, mem_prod, hainv]
   exact ⟨ha, mem_image_of_mem _ (mul_mem_mul hb (mem_image_of_mem _ hξ))⟩
 
+/-- **The idele norm is bounded on ideles in a compact set of adeles.** For a compact set `C` of
+adeles of a number field, there is `R : ℝ` such that `|a|_𝔸 ≤ R` for every idele `a ∈ C`. -/
+theorem exists_ideleNorm_le_of_isCompact {C : Set 𝔸[K]} (hC : IsCompact C) :
+    ∃ R : ℝ, ∀ a : 𝔸[K]ˣ, (a : 𝔸[K]) ∈ C → ((ideleNorm a : ℝ≥0) : ℝ) ≤ R := by
+  have hcomp := isCompact_setOf_mem_and_le_ideleNorm hC one_pos
+  obtain ⟨R, hR⟩ := (hcomp.image continuous_coe_ideleNorm).bddAbove
+  refine ⟨max R 1, fun a ha ↦ (le_total ((ideleNorm a : ℝ≥0) : ℝ) 1).elim
+    le_max_of_le_right fun hge ↦ le_max_of_le_left (hR ⟨a, ⟨ha, hge⟩, rfl⟩)⟩
+
 end TauCeti.GlobalNumberFields
 
 namespace Matrix.GeneralLinearGroup
@@ -200,6 +234,30 @@ theorem coe_ideleNorm_det_diagGL_twoInf_zpow (x : ι → ℤ) :
       ((2 : ℝ) ^ finrank ℚ K) ^ ∑ i, x i := by
   rw [det_diagGL, Finset.prod_zpow_eq_zpow_sum, coe_ideleNorm_twoInf_zpow]
 
+/-- The inverse of `D(x) = diag(2_∞ ^ x i)` is the diagonal matrix with entries `2_∞ ^ (-x i)`. -/
+theorem coe_inv_diagGL_twoInf_zpow (x : ι → ℤ) :
+    (((GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) =
+      Matrix.diagonal fun i ↦ ((twoInf K ^ (-x i) : 𝔸[K]ˣ) : 𝔸[K]) := by
+  rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply]
+  simp only [Pi.inv_apply, _root_.zpow_neg]
+
+/-- For natural exponents `x`, the inverse of `D(x) = diag(2_∞ ^ x i)` has its entries in the closed
+unit box of adeles: the diagonal ones are `2 ^ (-x i)` at the infinite places and `1` at the finite
+places. -/
+theorem coe_inv_diagGL_twoInf_zpow_mem_matrix (x : ι → ℕ) :
+    (((GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ (x i : ℤ))⁻¹ : GL ι 𝔸[K]) :
+      Matrix ι ι 𝔸[K]) ∈ (closedAdeleBox K 1).matrix := by
+  rw [coe_inv_diagGL_twoInf_zpow]
+  refine (Matrix.diagonal_mem_matrix_iff
+    (mem_closedAdeleBox.2 ⟨fun _ ↦ by simp, zero_mem _⟩)).2 fun i ↦
+    mem_closedAdeleBox.2 ⟨fun w ↦ ?_, ?_⟩
+  · have h := norm_fst_twoInf_zpow_mul_apply (K := K) (-(x i : ℤ)) 1 w
+    rw [mul_one, Prod.fst_one, Pi.one_apply, norm_one, mul_one] at h
+    rw [h, NNReal.coe_one, _root_.zpow_neg, zpow_natCast]
+    exact inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two)
+  · rw [coe_twoInf_zpow]
+    exact one_mem _
+
 /-- The `(i, j)` entry of `y⁻¹ Y D(x)⁻¹`, for `D(x) = diag(2_∞ ^ x i)`, is the `i`-th coordinate
 of `y⁻¹` applied to the column `Y_j`, multiplied by `2_∞ ^ (-x j)`. -/
 theorem coe_inv_mul_map_mul_inv_diagGL_twoInf_zpow_apply (y : GL ι 𝔸[K]) (Y : GL ι K)
@@ -215,14 +273,8 @@ theorem coe_inv_mul_map_mul_inv_diagGL_twoInf_zpow_apply (y : GL ι 𝔸[K]) (Y 
   have hmul : ((y⁻¹ * map (algebraMap K 𝔸[K]) Y : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) i j =
       ((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ (Y : Matrix ι ι K).col j)) i := by
     rw [Units.val_mul, ← col_apply (_ * _), col_mul_eq_mulVec_col, hmapcol]
-  -- `D(x)⁻¹` is the diagonal matrix with entries `2_∞ ^ (-x j)`
-  have hD : (((GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹ : GL ι 𝔸[K]) : Matrix ι ι
-      𝔸[K]) =
-      diagonal fun j ↦ ((twoInf K ^ (-x j) : 𝔸[K]ˣ) : 𝔸[K]) := by
-    rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply]
-    simp only [Pi.inv_apply, _root_.zpow_neg]
   -- the right diagonal factor scales column `j`
-  rw [Units.val_mul, hD, mul_diagonal, hmul, mul_comm]
+  rw [Units.val_mul, coe_inv_diagGL_twoInf_zpow, mul_diagonal, hmul, mul_comm]
 
 /-- **Reduction theory for `GL_n` over the adeles, by dyadic profiles.** For a number field `K`
 and a finite type `ι`, there are a compact set `M ⊆ GL_ι(𝔸_K)` and an integer `c` such that every
@@ -273,5 +325,55 @@ theorem exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem :
       rw [Nat.cast_pow, Nat.cast_ofNat]
       exact hvol.trans' (le_mul_of_one_le_left (by positivity) h1)
     exact (Int.zpow_le_iff_le_log (Nat.one_lt_two_pow finrank_pos.ne') hC).1 h2
+
+/-- At the adelic matrix with infinite part `diag d` and finite part `a`, the squared length of
+`c ∈ K^ι` is `∑ i, ∑ w, w (c i) ^ 2 / ‖(d i) w‖ ^ 2`. -/
+theorem frameLength_prodEquiv_symm_diagGL_sq (d : ι → (InfiniteAdeleRing K)ˣ) (a : GL ι 𝔸ᶠ[K])
+    (c : ι → K) :
+    GeneralLinearGroup.frameLength
+        ((GeneralLinearGroup.prodEquiv ι _ _).symm (GeneralLinearGroup.diagonal d, a) :
+          GL ι 𝔸[K]) c ^ 2 =
+      ∑ i, ∑ w : InfinitePlace K, w (c i) ^ 2 / ‖(d i : InfiniteAdeleRing K) w‖ ^ 2 := by
+  set g : GL ι 𝔸[K] :=
+    (GeneralLinearGroup.prodEquiv ι _ _).symm (GeneralLinearGroup.diagonal d, a)
+  rw [GeneralLinearGroup.frameLength_def, Real.sq_sqrt (by positivity)]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun w _ ↦ ?_
+  have hM : (↑g⁻¹ : Matrix ι ι 𝔸[K]).map (RingHom.fst _ _) =
+      diagonal fun i ↦ (((d i)⁻¹ : (InfiniteAdeleRing K)ˣ) : InfiniteAdeleRing K) := by
+    rw [← GeneralLinearGroup.coe_diagonal_apply, ← Pi.inv_def, map_inv]
+    simp only [g, ← map_inv, Prod.inv_mk, GeneralLinearGroup.val_prodEquiv_symm_apply]
+    -- `(prodRingEquiv _ _).symm` followed by `map (RingHom.fst _ _)` is `Prod.fst` entrywise by
+    -- definition; `apply_symm_apply` does not apply without extra type ascriptions.
+    rfl
+  have hcoord := RingHom.map_mulVec (RingHom.fst _ _) (↑g⁻¹ : Matrix ι ι 𝔸[K])
+    (algebraMap K 𝔸[K] ∘ c) i
+  rw [hM, mulVec_diagonal, RingHom.coe_fst] at hcoord
+  have hinv : (((d i)⁻¹ : (InfiniteAdeleRing K)ˣ) : InfiniteAdeleRing K) w =
+      ((d i : InfiniteAdeleRing K) w)⁻¹ := by
+    exact (Units.coe_map_inv (Pi.evalMonoidHom _ w) (d i)).symm.trans (Units.val_inv_eq_inv_val _)
+  rw [hcoord, Function.comp_apply, Function.comp_apply, AdeleRing.algebraMap_fst_def,
+    InfiniteAdeleRing.mul_apply, InfiniteAdeleRing.algebraMap_apply, hinv, ← div_eq_inv_mul,
+    norm_div, div_pow]
+  exact congrArg (· ^ 2 / _) (AbsoluteValue.Completion.norm_coe _)
+
+/-- The determinant of the adelic matrix with infinite part `diag (δ i)_∞` and finite part `a`,
+for ideles `δ i` with finite part `1`, is `∏ i, δ i` times `det a`. -/
+theorem det_prodEquiv_symm_diagGL (δ : ι → IdeleGroup (𝓞 K) K)
+    (hδ : ∀ i, (δ i : 𝔸[K]).2 = 1) (a : GL ι 𝔸ᶠ[K]) :
+    GeneralLinearGroup.det ((GeneralLinearGroup.prodEquiv ι _ _).symm
+        (GeneralLinearGroup.diagonal fun i ↦
+          (Units.map (MonoidHom.fst _ _) (δ i) : (InfiniteAdeleRing K)ˣ), a) :
+          GL ι 𝔸[K]) =
+      (∏ i, δ i) * IdeleGroup.ofFiniteIdele (𝓞 K) K (GeneralLinearGroup.det a) := by
+  refine Units.ext ?_
+  rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_prodEquiv_symm_apply,
+    det_prodRingEquiv_symm]
+  refine Prod.ext ?_ ?_
+  -- `Units.map (MonoidHom.fst _ _)` is `Prod.fst` on the underlying adeles.
+  · simp only [GeneralLinearGroup.coe_diagonal_apply, Units.coe_map, det_diagonal, Units.val_mul,
+      Units.coe_prod, IdeleGroup.coe_ofFiniteIdele, val_det_apply, Prod.fst_mul, Prod.fst_prod,
+      mul_one]
+    rw [MonoidHom.coe_fst]
+  · simp [Units.coe_prod, Prod.snd_prod, hδ, GeneralLinearGroup.val_det_apply]
 
 end Matrix.GeneralLinearGroup

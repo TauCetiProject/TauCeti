@@ -23,6 +23,7 @@ import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
+import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Moments.Covariance.Basic
@@ -68,6 +69,8 @@ deviation `√Var[X]`.
 * `MeasureTheory.MemLp.integrable_norm_sub_sq_prod`: for `f ∈ L²(μ)` and a finite measure `μ`,
   the function `(x, y) ↦ ‖f x - f y‖²` is integrable for `μ ⊗ μ`.
 * `TauCeti.integral_norm_sub_sq_prod`: the identity above.
+* `MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq`: the variance of the norm
+  as the difference of squared `L²` and `L¹` norms.
 * `MeasureTheory.MemLp.tendsto_integral_norm_sub_integral_sq_cond`: for events `A i` of masses
   tending to one, the variances of `f` under the conditional measures `μ[|A i]` tend to its
   variance.
@@ -94,6 +97,8 @@ deviation `√Var[X]`.
 * `TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one`: on a finite
   probability space with measurable singletons and no atom of full mass, some real function has
   nonzero variance.
+* `MeasureTheory.Measure.variance_bool`: under a probability measure `π` on `Bool`, the variance
+  of `f` is `π {false} π {true} (f false - f true)²`.
 * `TauCeti.integral_eq_zero_of_evariance_ne_top` and `TauCeti.lintegral_enorm_sq_le_evariance`:
   under a measure of infinite mass, a function of finite extended variance has integral `0`, and
   the lower integral of `‖X‖ₑ ^ 2` is at most the extended variance of `X`.
@@ -146,6 +151,19 @@ public section
 
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal RealInnerProductSpace Topology
+
+/-- The variance of the norm of a square-integrable function on a probability space is the
+squared `L²` norm minus the squared `L¹` norm. -/
+theorem MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq
+    {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {f : Ω → E} (hf : MemLp f 2 μ) :
+    ∫ ω, (‖f ω‖ - (eLpNorm f 1 μ).toReal) ^ 2 ∂μ =
+      (eLpNorm f 2 μ).toReal ^ 2 - (eLpNorm f 1 μ).toReal ^ 2 := by
+  have h₁ : (eLpNorm f 1 μ).toReal = ∫ ω, ‖f ω‖ ∂μ := by
+    rw [toReal_eLpNorm, lpNorm_one_eq_integral_norm hf.aestronglyMeasurable]
+  rw [h₁, ← variance_eq_integral hf.norm.aemeasurable, variance_eq_sub hf.norm,
+    ← integral_norm_sq_eq_toReal_eLpNorm_sq hf.aestronglyMeasurable]
+  simp only [Pi.pow_apply]
 
 namespace MeasureTheory.AEStronglyMeasurable
 
@@ -566,6 +584,21 @@ theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace
   linarith
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+variable (π : Measure Bool)
+
+/-- The variance of a function on `Bool` under a probability measure is
+`π {false} π {true} (f false - f true)²`. -/
+theorem variance_bool [IsProbabilityMeasure π] (f : Bool → ℝ) :
+    Var[f; π] = π.real {false} * π.real {true} * (f false - f true) ^ 2 := by
+  rw [TauCeti.variance_fintype, integral_fintype Integrable.of_finite]
+  simp only [Fintype.sum_bool, smul_eq_mul]
+  rw [probReal_singleton_true_eq_one_sub]
+  ring
+
+end MeasureTheory.Measure
 
 namespace MeasureTheory.MeasurePreserving
 

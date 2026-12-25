@@ -166,6 +166,19 @@ theorem quotientMk_map_eq_zero (hM : IsDGRightModule h ℳ dM) (x : M) :
     (Submodule.Quotient.mk (⟨dM x, hM.map_mem_cycles x⟩ : hM.cycles) : hM.Cohomology) = 0 :=
   hM.quotientMk_eq_zero_iff.mpr (hM.map_mem_boundaries x)
 
+/-- A sign `s ∈ ℤˣ` acts on the class of a module cycle `z` as on `z`. -/
+theorem units_smul_quotientMk (hM : IsDGRightModule h ℳ dM) (s : ℤˣ) (z : hM.cycles) :
+    s • (Submodule.Quotient.mk z : hM.Cohomology) =
+      Submodule.Quotient.mk ⟨s • (z : M), hM.mem_cycles.mpr (by
+        rw [Units.smul_def, map_zsmul, hM.mem_cycles.mp z.property, smul_zero])⟩ := by
+  -- A sign is `1` or `-1`. This avoids `Submodule.Quotient.mk_smul` for the `ℤ`-action on the
+  -- submodule of cycles, whose instance search exceeds the instance budget.
+  rcases Int.units_eq_one_or s with rfl | rfl
+  · simp only [one_smul]
+  · rw [Units.neg_smul, one_smul, ← Submodule.Quotient.mk_neg]
+    exact congrArg Submodule.Quotient.mk
+      (Subtype.ext (by simp only [Submodule.coe_neg, Units.neg_smul, one_smul]))
+
 /-- Module cohomology vanishes exactly when the differential is exact, that is, when every
 cycle is a boundary. -/
 theorem subsingleton_cohomology_iff_exact (hM : IsDGRightModule h ℳ dM) :

@@ -92,8 +92,6 @@ theorem exists_ne_zero_isAutomorphySection_compl_singleton (p : Γ.CompactifiedQ
       (∀ y, TauCeti.RiemannSurface.MeromorphicAt
         (automorphyCoeff (U := ⟨{p}ᶜ, isOpen_compl_singleton⟩) hΓ hk hr y) y) ∧
       ∀ τ : ℍ, TauCeti.RiemannSurface.MeromorphicAt r τ := by
-  have := TauCeti.RiemannSurface.finiteDimensional_holomorphicSectionCechCohomology_one
-    (V := (automorphyBundleCore hΓ hk).Fiber) (Module.finrank_self ℂ)
   obtain ⟨s, hs, hp⟩ := TauCeti.RiemannSurface.exists_ne_zero_meromorphicAt_trivializationAt
     (F := ℂ) (V := (automorphyBundleCore hΓ hk).Fiber) p
   have hr := mem_automorphySections_iff.mp (automorphyBundleSectionsEquiv hΓ hk _ s).property

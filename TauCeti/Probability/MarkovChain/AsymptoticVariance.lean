@@ -350,15 +350,10 @@ theorem dirichletForm_fundamentalMatrix_mulVec (hπ : κ.Invariant π) (f : S �
       ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) *
         (κ.fundamentalMatrix π *ᵥ fun y => f y - ∫ z, f z ∂π) x := by
   by_cases hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)
-  · -- `E(u) = ⟨u, u - P u⟩_π` for `u = Z f`, and `u - P u = f₀` by the Poisson equation.
-    have hu (x : S) : (κ.fundamentalMatrix π *ᵥ f) x -
-        (κ.transitionMatrix *ᵥ (κ.fundamentalMatrix π *ᵥ f)) x = f x - ∫ y, f y ∂π := by
-      simpa using congrFun (fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f) x
-    rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, fundamentalMatrix_mulVec_sub_const hA,
-      ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [← hu x]
-    ring
+  · rw [hπ.dirichletForm_eq_sum_of_poisson (f := f) (fun x =>
+        congrFun (fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f) x),
+      integral_fundamentalMatrix_mulVec hπ hA, fundamentalMatrix_mulVec_sub_const hA]
+    exact Finset.sum_congr rfl fun x _ => by rw [sub_zero, mul_right_comm]
   · have h0 : ∫ y, (f y - ∫ z, f z ∂π) ∂π = 0 := by
       simp [integral_sub Integrable.of_finite (integrable_const _)]
     simp [fundamentalMatrix_mulVec_of_not_isUnit hA, h0]
@@ -380,18 +375,11 @@ theorem dirichletForm_fundamentalMatrix_mulVec_le (hπ : κ.Invariant π) (f : S
   by_cases hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)
   swap
   · simpa [fundamentalMatrix_mulVec_of_not_isUnit hA] using hdiv
-  -- With `u = Z f` of mean zero and `a = E(u) = ⟨f₀, u⟩_π`, Cauchy–Schwarz gives
-  -- `a ^ 2 ≤ Var_π f · Var_π u`, and the Poincaré inequality gives `γ Var_π u ≤ a`.
-  have ha := dirichletForm_fundamentalMatrix_mulVec hπ f
-  rw [fundamentalMatrix_mulVec_sub_const hA] at ha
   set u := κ.fundamentalMatrix π *ᵥ f
   set a := κ.dirichletForm π u
-  have hVu : Var[u; π] = ∑ x, π.real {x} * u x ^ 2 := by
-    simp [TauCeti.variance_fintype, u, integral_fundamentalMatrix_mulVec hπ hA]
-  have hCS : a ^ 2 ≤ Var[f; π] * Var[u; π] := by
-    rw [ha, hVu, TauCeti.variance_fintype]
-    exact Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun x _ => by positivity)
-      (fun x _ => by positivity) fun x _ => le_of_eq (by ring)
+  have hCS : a ^ 2 ≤ Var[u; π] * Var[f; π] :=
+    hπ.dirichletForm_sq_le_variance_mul_variance_of_poisson (f := f) (g := u) fun x =>
+      congrFun (fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f) x
   have hP := spectralGap_mul_variance_le_dirichletForm (κ := κ) (π := π) u
   have ha0 : 0 ≤ a := dirichletForm_nonneg κ π u
   rcases (spectralGap_nonneg (κ := κ) (π := π)).eq_or_lt with hγ | hγ
@@ -399,7 +387,7 @@ theorem dirichletForm_fundamentalMatrix_mulVec_le (hπ : κ.Invariant π) (f : S
     have hVu0 : Var[u; π] = 0 := by
       by_contra hne
       exact (hπ.spectralGap_pos hA ⟨u, hne⟩).ne hγ
-    rw [hVu0, mul_zero] at hCS
+    rw [hVu0, zero_mul] at hCS
     rw [← hγ, div_zero]
     nlinarith
   · rw [le_div_iff₀ hγ]

@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.Maps.Basic
+import TauCeti.Data.Set.Function
+import TauCeti.Topology.Homeomorph.Prod
 
 /-!
 # Isotopy and ambient isotopy
@@ -43,6 +45,9 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   `TauCeti.Topology.Homotopy.AmbientIsotopic.Basic`.
 * `TauCeti.AmbientIsotopy Y`: a homotopy of `Y` from the identity whose total
   level-preserving map is a homeomorphism.
+* `TauCeti.AmbientIsotopy.ofContinuousFamily`: the ambient isotopy built from a family of
+  homeomorphisms `F : I → Y ≃ₜ Y` whose forward and inverse evaluations are jointly continuous
+  and whose time-zero slice is the identity.
 * `TauCeti.AmbientIsotopy.toHomotopy`: an ambient isotopy as a homotopy from the identity to
   its final map.
 * `TauCeti.AmbientIsotopy.reparamHomeomorph`: the level-preserving self-homeomorphism
@@ -76,8 +81,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   the points the original fixes at the same time.
 * `TauCeti.AmbientIsotopy.eqOn_id_trans` / `TauCeti.AmbientIsotopy.eqOn_id_symm`: support bounds
   are preserved by composition and inversion.
-* `TauCeti.AmbientIsotopy.mapsTo_final_of_forall_notMem`: an ambient isotopy fixing everything
-  outside `K ⊆ W` at all times maps `W` into itself at the final time.
+* `TauCeti.AmbientIsotopy.mapsTo_final_of_forall_notMem`: an ambient isotopy whose final map
+  fixes everything outside `K ⊆ W` maps `W` into itself at the final time.
 * `TauCeti.Isotopy.isHomeomorph_totalMap_of_compactSpace`: the level-preserving total map of an
   isotopy starting at a homeomorphism onto a compact Hausdorff space, with onto slices, is a
   homeomorphism.
@@ -243,6 +248,10 @@ noncomputable def finalHomeomorph : Y ≃ₜ Y :=
 @[simp]
 theorem finalHomeomorph_apply (y : Y) : Φ.finalHomeomorph y = Φ.final y :=
   (rfl)
+
+/-- The time-one slice is the final homeomorphism. -/
+@[simp]
+theorem homeomorph_one : Φ.homeomorph 1 = Φ.finalHomeomorph := (rfl)
 
 /-- The continuous map underlying the final homeomorphism is the final map. -/
 @[simp]
@@ -427,14 +436,12 @@ theorem symm_final_of_final {φ ψ : Y → Y} (h : ∀ x, Φ.final (φ x) = ψ x
     Φ.symm.final (ψ y) = φ y := by
   rw [← h, symm_final_final]
 
-/-- An ambient isotopy fixing every point outside `K ⊆ W` at all times maps `W` into itself at
-the final time. -/
+/-- An ambient isotopy whose final map fixes every point outside `K ⊆ W` maps `W` into itself
+at the final time. -/
 theorem mapsTo_final_of_forall_notMem {Φ : AmbientIsotopy Y} {K W : Set Y} (hKW : K ⊆ W)
-    (hΦK : ∀ t x, x ∉ K → Φ.toContinuousMap (t, x) = x) : Set.MapsTo Φ.final W W := by
-  have hfix : Set.EqOn Φ.final id Wᶜ := fun x hx ↦ by
-    simpa only [final_apply, id_eq] using hΦK 1 x fun hxK ↦ hx (hKW hxK)
-  simpa only [compl_compl] using
-    ((Set.surjOn_id Wᶜ).congr hfix.symm).mapsTo_compl Φ.isHomeomorph_final.injective
+    (hΦK : ∀ x, x ∉ K → Φ.final x = x) : Set.MapsTo Φ.final W W := by
+  intro x hx
+  exact (Φ.isHomeomorph_final.injective.apply_mem_iff_of_eq_self hΦK hKW x).2 hx
 
 /-- Every time slice of the inverse ambient isotopy is the inverse of the corresponding
 time slice. -/
@@ -472,6 +479,62 @@ theorem reparamHomeomorph_symm_apply {T : Type*} [TopologicalSpace T] (ρ : C(T,
 @[simp]
 theorem finalHomeomorph_symm : Φ.symm.finalHomeomorph = Φ.finalHomeomorph.symm := by
   rw [finalHomeomorph, finalHomeomorph, homeomorph_symm]
+
+/-- A jointly continuous family of homeomorphisms, whose inverse family is jointly continuous
+and whose time-zero slice is the identity, determines an ambient isotopy. -/
+def ofContinuousFamily
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) : AmbientIsotopy Y where
+  toContinuousMap := ⟨fun p => F p.1 p.2, hF⟩
+  isHomeomorph_total' :=
+    -- By prodShear_apply, refl/toEquiv reduce this to (t, y) ↦ (t, F t y).
+    (Homeomorph.prodShear (Homeomorph.refl I) (fun t ↦ (F t).toEquiv) hF hFs).isHomeomorph
+  map_zero_left' y := by
+    simpa using congrArg (fun f : Y ≃ₜ Y => f y) h0
+
+@[simp]
+theorem ofContinuousFamily_apply
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) (t : I) (y : Y) :
+    (ofContinuousFamily F hF hFs h0).toContinuousMap (t, y) = F t y :=
+  (rfl)
+
+/-- Each time slice of `ofContinuousFamily F` is `F t`. -/
+@[simp]
+theorem homeomorph_ofContinuousFamily
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) (t : I) :
+    (ofContinuousFamily F hF hFs h0).homeomorph t = F t := by
+  ext y
+  rw [homeomorph_apply, ofContinuousFamily_apply]
+
+/-- The final homeomorphism of a continuous family is its time-one slice. -/
+@[simp]
+theorem finalHomeomorph_ofContinuousFamily
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) :
+    (ofContinuousFamily F hF hFs h0).finalHomeomorph = F 1 := by
+  rw [finalHomeomorph, homeomorph_ofContinuousFamily]
+
+/-- Inverting the ambient isotopy of a continuous family inverts each homeomorphism. -/
+@[simp]
+theorem symm_ofContinuousFamily
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) :
+    (ofContinuousFamily F hF hFs h0).symm =
+      ofContinuousFamily (fun t ↦ (F t).symm) hFs (by simpa using hF) (by simp [h0]) := by
+  ext ⟨t, y⟩
+  simp only [← homeomorph_apply, homeomorph_symm, homeomorph_ofContinuousFamily]
 
 end AmbientIsotopy
 

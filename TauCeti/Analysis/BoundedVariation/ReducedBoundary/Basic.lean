@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.BoundedVariation.RelativeIsoperimetric
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.MeasureTheory.Covering.Besicovitch
@@ -48,14 +49,18 @@ proves their basic properties.
   (`TauCeti.locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary`), and in
   particular to be null-measurable on `Ω`
   (`TauCeti.nullMeasurableSet_restrict_of_mem_reducedBoundary`), so otherwise `∂*s` is empty
-  (`TauCeti.reducedBoundary_eq_empty_of_not`).
+  (`TauCeti.reducedBoundary_eq_empty_of_not`). In dimension zero there are no unit vectors, so
+  `∂*s` is empty (`TauCeti.reducedBoundary_eq_empty_of_finrank_eq_zero`).
 * Every point of the reduced boundary lies in the support of `|Dχ_s|`
   (`TauCeti.variationMeasure_preimage_closedBall_ne_zero`). Hence `s` has nonzero perimeter and
   positive measure in every small ball around it (`TauCeti.perimeter_ball_ne_zero`,
   `TauCeti.measure_inter_ball_pos`). Its perimeter in a small ball `ball x r` is at most the
   perimeter measure of `closedBall x r`, as for any point of `Ω` when `s` has locally finite
   perimeter (`TauCeti.eventually_perimeter_ball_le_variationMeasure_closedBall`,
-  `TauCeti.eventually_perimeter_ball_le_variationMeasure_closedBall_of_mem_reducedBoundary`), and,
+  `TauCeti.eventually_perimeter_ball_le_variationMeasure_closedBall_of_mem_reducedBoundary`), and
+  it is nonzero when `s` and its complement both charge the ball
+  (`TauCeti.variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`).
+  Moreover,
   when `μ` is an additive Haar measure, the point lies in the topological frontier of `s`
   (`TauCeti.reducedBoundary_subset_frontier`). Then `|Dχ_s|` vanishes off the frontier
   (`TauCeti.variationMeasure_indicator_compl_frontier_eq_zero`).
@@ -65,7 +70,12 @@ proves their basic properties.
   `ν_s` tend to the unit vector `ν_s x`, and for unit vectors `‖a - ν‖² = 2 (1 - ⟪a, ν⟫)`.
 * The reduced boundary and the outer normal only depend on `s` almost everywhere on `Ω`
   (`TauCeti.reducedBoundary_congr_ae`, `TauCeti.outerNormal_congr_ae`); in particular
-  `∂*(s ∩ Ω) = ∂*s` (`TauCeti.reducedBoundary_inter_opens`). When `μ` is an additive
+  `∂*(s ∩ Ω) = ∂*s` (`TauCeti.reducedBoundary_inter_opens`). For `s` of locally finite
+  perimeter in `Ω` and an open `Ω' ⊆ Ω`, the reduced boundary in `Ω'` is the trace on `Ω'` of the
+  reduced boundary in `Ω`, with the same outer normal (`TauCeti.reducedBoundary_eq_inter_of_le`,
+  `TauCeti.outerNormal_eq_of_le`). Hence two such sets that agree almost everywhere on `Ω'` have
+  the same reduced boundary and outer normal on `Ω'` (`TauCeti.reducedBoundary_inter_congr_ae`,
+  `TauCeti.outerNormal_congr_ae_of_le`); this lets one cut a set by balls. When `μ` is an additive
   Haar measure, the complement has the same reduced boundary with the opposite normal
   (`TauCeti.reducedBoundary_compl`, `TauCeti.outerNormal_compl`), and the whole space has empty
   reduced boundary (`TauCeti.reducedBoundary_univ`). The empty set has empty reduced boundary
@@ -190,6 +200,15 @@ theorem reducedBoundary_eq_empty_of_not (h : ¬(LocallyIntegrableOn (s.indicator
   eq_empty_of_forall_notMem fun _ hx =>
     h (locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx)
 
+/-- In dimension zero the reduced boundary is empty, since there are no unit vectors. -/
+theorem reducedBoundary_eq_empty_of_finrank_eq_zero (hn : Module.finrank ℝ E = 0) :
+    reducedBoundary μ Ω s = ∅ := by
+  have := Module.finrank_zero_iff.1 hn
+  refine eq_empty_of_forall_notMem fun x hx => ?_
+  obtain ⟨-, ν, hν, -⟩ := mem_reducedBoundary.1 hx
+  rw [Subsingleton.elim ν 0, norm_zero] at hν
+  exact zero_ne_one hν
+
 /-- A point of the reduced boundary forces `s` to be null-measurable on `Ω`. -/
 theorem nullMeasurableSet_restrict_of_mem_reducedBoundary (hx : x ∈ reducedBoundary μ Ω s) :
     NullMeasurableSet s (μ.restrict Ω) :=
@@ -233,6 +252,22 @@ theorem perimeter_ball_le_variationMeasure_closedBall
       variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) := by
   rw [perimeter_def, ← variationMeasure_preimage_coe hu hfin (U := ⟨ball x r, isOpen_ball⟩) hr]
   exact measure_mono (preimage_mono ball_subset_closedBall)
+
+/-- **The perimeter measure charges a ball that `s` splits.** For a set of locally finite
+perimeter in `Ω` and a ball `ball x r ⊆ Ω` such that both `s ∩ ball x r` and `ball x r \ s` have
+nonzero measure, the perimeter measure of `closedBall x r` is nonzero: by the Poincaré inequality
+`s` has nonzero perimeter in `ball x r`
+(`TauCeti.perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`). -/
+theorem variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
+    [μ.IsAddHaarMeasure] (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞) {r : ℝ}
+    (hr : ball x r ⊆ Ω) (hin : μ (s ∩ ball x r) ≠ 0) (hout : μ (ball x r \ s) ≠ 0) :
+    variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) ≠ 0 := fun h0 =>
+  perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
+    ((aemeasurable_indicator_const_iff (1 : ℝ)).1
+      (hu.mono_set hr).aestronglyMeasurable.aemeasurable) hin hout
+    (nonpos_iff_eq_zero.1 ((perimeter_ball_le_variationMeasure_closedBall hu hfin hr).trans_eq h0))
 
 /-- For a set of locally finite perimeter in `Ω` and a point `x ∈ Ω`, for every small `r > 0`, the
 perimeter of `s` in `ball x r` is at most the perimeter measure of `closedBall x r`. -/
@@ -483,6 +518,75 @@ theorem outerNormal_congr_ae (h : s =ᵐ[μ.restrict Ω] t) :
     outerNormal μ Ω s = outerNormal μ Ω t := by
   ext x
   simp only [outerNormal, setAverage_polarDensity_congr_ae h]
+
+/-- On an open `Ω' ⊆ Ω` and for `s` of locally finite perimeter in `Ω`, the averages defining the
+reduced boundary and the outer normal at `x ∈ Ω'` are eventually the same in `Ω'` and in `Ω`. -/
+private theorem eventuallyEq_setAverage_polarDensity_of_le {Ω' : Opens E}
+    (hloc : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
+    (h : Ω' ≤ Ω) (hx : x ∈ Ω') :
+    (fun r => ⨍ y in ((↑) : Ω' → E) ⁻¹' closedBall x r,
+      polarDensity μ Ω' (s.indicator 1) y ∂variationMeasure μ Ω' (s.indicator 1)) =ᶠ[𝓝[>] 0]
+    fun r => ⨍ y in ((↑) : Ω → E) ⁻¹' closedBall x r,
+      polarDensity μ Ω (s.indicator 1) y ∂variationMeasure μ Ω (s.indicator 1) := by
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 Ω'.isOpen x hx
+  filter_upwards [Ioo_mem_nhdsGT hε] with r hr
+  exact setAverage_polarDensity_of_le hloc hfin h ((closedBall_subset_ball hr.2).trans hball)
+
+/-- **Locality of the reduced boundary in the domain.** If `s` has locally finite perimeter in
+`Ω`, its reduced boundary in an open `Ω' ⊆ Ω` is its reduced boundary in `Ω` intersected with
+`Ω'`. -/
+theorem reducedBoundary_eq_inter_of_le {Ω' : Opens E}
+    (hloc : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
+    (h : Ω' ≤ Ω) :
+    reducedBoundary μ Ω' s = reducedBoundary μ Ω s ∩ Ω' := by
+  ext x
+  refine ⟨fun ⟨hx, ν, hν, hlim⟩ => ⟨⟨h hx, ν, hν, ?_⟩, hx⟩,
+    fun ⟨⟨_, ν, hν, hlim⟩, hx⟩ => ⟨hx, ν, hν, ?_⟩⟩
+  · exact (tendsto_congr' (eventuallyEq_setAverage_polarDensity_of_le hloc hfin h hx)).1 hlim
+  · exact (tendsto_congr' (eventuallyEq_setAverage_polarDensity_of_le hloc hfin h hx)).2 hlim
+
+/-- **Locality of the outer normal in the domain.** If `s` has locally finite perimeter in `Ω`,
+its outer normals in `Ω` and in an open `Ω' ⊆ Ω` agree at every point of `Ω'`. -/
+theorem outerNormal_eq_of_le {Ω' : Opens E}
+    (hloc : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
+    (h : Ω' ≤ Ω) (hx : x ∈ Ω') :
+    outerNormal μ Ω' s x = outerNormal μ Ω s x := by
+  rw [outerNormal, outerNormal, limUnder, limUnder,
+    Filter.map_congr (eventuallyEq_setAverage_polarDensity_of_le hloc hfin h hx)]
+
+/-- If `s` and `t` have locally finite perimeter in `Ω` and agree almost everywhere on an open
+`Ω' ⊆ Ω`, their reduced boundaries in `Ω` agree on `Ω'`. -/
+theorem reducedBoundary_inter_congr_ae {Ω' : Opens E}
+    (hsloc : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hsfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
+    (htloc : LocallyIntegrableOn (t.indicator (1 : E → ℝ)) Ω μ)
+    (htfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (t.indicator 1) ≠ ∞)
+    (h : Ω' ≤ Ω) (hst : s =ᵐ[μ.restrict Ω'] t) :
+    reducedBoundary μ Ω s ∩ Ω' = reducedBoundary μ Ω t ∩ Ω' := by
+  rw [← reducedBoundary_eq_inter_of_le hsloc hsfin h,
+    ← reducedBoundary_eq_inter_of_le htloc htfin h, reducedBoundary_congr_ae hst]
+
+/-- If `s` and `t` have locally finite perimeter in `Ω` and agree almost everywhere on an open
+`Ω' ⊆ Ω`, their outer normals in `Ω` agree at every point of `Ω'`. -/
+theorem outerNormal_congr_ae_of_le {Ω' : Opens E}
+    (hsloc : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hsfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
+    (htloc : LocallyIntegrableOn (t.indicator (1 : E → ℝ)) Ω μ)
+    (htfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (t.indicator 1) ≠ ∞)
+    (h : Ω' ≤ Ω) (hst : s =ᵐ[μ.restrict Ω'] t) (hx : x ∈ Ω') :
+    outerNormal μ Ω s x = outerNormal μ Ω t x := by
+  rw [← outerNormal_eq_of_le hsloc hsfin h hx, ← outerNormal_eq_of_le htloc htfin h hx,
+    outerNormal_congr_ae hst]
 
 /-- Against an additive Haar measure, the averages defining the reduced boundary of `sᶜ` are
 opposite to those of `s`. -/

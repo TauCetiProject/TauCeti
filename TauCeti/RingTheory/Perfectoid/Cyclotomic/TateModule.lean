@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 
 /-!
@@ -155,6 +157,19 @@ theorem coe_tateModuleProj_tateModuleEquiv (x : Additive (tateSubgroup A p)) (n 
       (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x.toMul.val.val).untilt :=
   coe_tateModuleProj_toTateModule x n
 
+/-- Applying a ring homomorphism level by level to a Tate system corresponds to applying
+the induced map of tilts to its tilt unit. -/
+theorem _root_.RingHom.map_tateModuleEquiv {B : Type*} [CommRing B] [Fact ¬IsUnit (p : B)]
+    [IsAdicComplete (span {(p : B)}) B] (f : A →+* B) (x : Additive (tateSubgroup A p)) :
+    TateModule.map (Units.map f.toMonoidHom).toAdditive (tateModuleEquiv A p x) =
+      tateModuleEquiv B p (.ofMul ((PreTilt.map p f x.toMul.val.val).toTateSubgroup
+        (by rw [untilt_natural, mem_tateSubgroup.mp x.toMul.property, map_one]))) := by
+  apply PadicTateTwist.ext_coe_tateModuleProj
+  intro n
+  simp only [MonoidHom.coe_tateModuleProj_map_unitsMap, RingHom.coe_toMonoidHom,
+    coe_tateModuleProj_tateModuleEquiv, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup]
+  rw [← (PreTilt.map p f).map_iterate_frobeniusEquiv_symm p, untilt_natural]
+
 /-- The untilt of the `p ^ n`-th root of the tilt element corresponding to `y` is the `n`-th
 level of `y`. -/
 @[simp]
@@ -182,6 +197,11 @@ variable {ε : PreTilt A p}
 def _root_.PreTilt.IsPrimitiveRootSystem.toTateSubgroup (hε : IsPrimitiveRootSystem ε) :
     Additive (tateSubgroup A p) :=
   .ofMul (ε.toTateSubgroup hε.untilt_eq_one)
+
+/-- The primitive system gives the additive form of the subgroup element defined by its untilt. -/
+theorem _root_.PreTilt.IsPrimitiveRootSystem.toTateSubgroup_def (hε : IsPrimitiveRootSystem ε) :
+    hε.toTateSubgroup = .ofMul (ε.toTateSubgroup hε.untilt_eq_one) :=
+  (rfl)
 
 /-- The tilt element of `hε.toTateSubgroup` is `ε`. -/
 @[simp]
@@ -217,6 +237,18 @@ theorem padicIntEquivTateModule_apply [IsDomain A] (c : ℤ_[p]) :
 theorem padicIntEquivTateModule_one [IsDomain A] :
     padicIntEquivTateModule hε 1 = tateModuleEquiv A p hε.toTateSubgroup := by
   rw [padicIntEquivTateModule_apply, one_smul]
+
+/-- The rank-one basis of the Tate module given by the primitive root system `ε`. -/
+def _root_.PreTilt.IsPrimitiveRootSystem.tateBasis [IsDomain A] :
+    Module.Basis Unit ℤ_[p] (TateModule p (Additive Aˣ)) :=
+  (Module.Basis.singleton Unit ℤ_[p]).map (padicIntEquivTateModule hε)
+
+/-- The unique basis vector is the Tate module element represented by `ε`. -/
+@[simp]
+theorem _root_.PreTilt.IsPrimitiveRootSystem.tateBasis_apply [IsDomain A] (i : Unit) :
+    hε.tateBasis i = tateModuleEquiv A p hε.toTateSubgroup := by
+  rw [IsPrimitiveRootSystem.tateBasis, Module.Basis.map_apply, Module.Basis.singleton_apply,
+    padicIntEquivTateModule_one]
 
 /-- The `n`-th level of the image of `c` under `padicIntEquivTateModule` is the `n`-th level of
 `ε` raised to the residue of `c` modulo `p ^ n`. -/

@@ -9,9 +9,12 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.Data.Fin.StrictAnti
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 import TauCeti.Probability.Independence.InfinitePi
@@ -29,6 +32,8 @@ the weight by this integral, and the measure is volume with this density. If the
 integrable, the Bochner integral is zero, so both the density and measure are zero.
 At collisions, Lean's real-power convention gives zero for every `β ≠ 0`, including negative `β`;
 it does not represent an infinite singularity there.
+The pair interaction is the real power `|det V(x)| ^ β` of the absolute Vandermonde determinant
+(`TauCeti.abs_det_vandermonde_rpow_eq_prod`).
 For one particle the gas is the law on `ℝ` with density proportional to `exp (-(β / 2) V)`.
 For `β = 0` and `n ≠ 0` the weight is the constant `1`, so the partition function and the measure
 are zero.
@@ -80,12 +85,7 @@ theorem betaGasWeight_eq (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (x : Fin n → �
     betaGasWeight n β V x =
       exp (-(β * (n : ℝ) / 2) * ∑ i, V (x i)) *
         |(Matrix.vandermonde x).det| ^ β := by
-  rw [betaGasWeight_def, Matrix.det_vandermonde, Finset.abs_prod,
-    ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
-  congr 1
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [Finset.abs_prod, ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
-  exact Finset.prod_congr rfl fun j _ ↦ by rw [abs_sub_comm]
+  rw [betaGasWeight_def, abs_det_vandermonde_rpow_eq_prod]
 
 /-- The beta-gas weight is nonnegative. -/
 theorem betaGasWeight_nonneg (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
@@ -137,12 +137,8 @@ theorem betaGasWeight_eq_zero_iff (n : ℕ) {β : ℝ} (hβ : β ≠ 0) (V : ℝ
 @[simp] theorem betaGasWeight_comp_perm (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
     (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ) :
     betaGasWeight n β V (x ∘ σ) = betaGasWeight n β V x := by
-  have hV : Matrix.vandermonde (x ∘ σ) = (Matrix.vandermonde x).submatrix σ id := by
-    ext i j
-    simp [Matrix.vandermonde_apply]
-  rw [betaGasWeight_eq, betaGasWeight_eq, hV, Matrix.det_permute, abs_mul]
+  rw [betaGasWeight_eq, betaGasWeight_eq, abs_det_vandermonde_comp_perm]
   simp only [Function.comp_apply, Equiv.sum_comp σ fun i ↦ V (x i)]
-  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
 
 /-- A continuous potential gives a continuous weight when `β` is nonnegative. -/
 @[fun_prop]
@@ -333,18 +329,60 @@ theorem measurePreserving_comp_perm_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ
     (σ : Equiv.Perm (Fin n)) :
     MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (betaGasMeasure n β V)
       (betaGasMeasure n β V) := by
-  let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) := MeasurableEquiv.arrowCongr' σ.symm (.refl ℝ)
-  have he : ⇑e = fun x ↦ x ∘ σ := MeasurableEquiv.coe_arrowCongr'_symm_refl σ
-  have hvol : MeasurePreserving e volume volume :=
-    volume_preserving_arrowCongr' σ.symm (.refl ℝ) (.id volume)
-  have hpdf : (fun x ↦ ENNReal.ofReal (betaGasPDFReal n β V x)) ∘ e =
-      fun x ↦ ENNReal.ofReal (betaGasPDFReal n β V x) := by
-    funext x
+  rw [betaGasMeasure_def]
+  exact measurePreserving_comp_perm_withDensity_pi fun x ↦ by simp
+
+/-- **The particles of the beta gas are exchangeable**: the particles `i` and `j` lie in a set
+`A` with the same probability, since swapping them preserves the gas. -/
+theorem betaGasMeasure_preimage_eval_eq (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (A : Set ℝ) (i j : Fin n) :
+    betaGasMeasure n β V ((fun x ↦ x i) ⁻¹' A) = betaGasMeasure n β V ((fun x ↦ x j) ⁻¹' A) := by
+  let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) :=
+    MeasurableEquiv.arrowCongr' (Equiv.swap j i).symm (.refl ℝ)
+  have he : ⇑e = fun x ↦ x ∘ Equiv.swap j i := MeasurableEquiv.coe_arrowCongr'_symm_refl _
+  have hpre : (fun x : Fin n → ℝ ↦ x i) ⁻¹' A = e ⁻¹' ((fun x ↦ x j) ⁻¹' A) := by
+    ext x
     simp [he]
-  rw [← he]
-  refine ⟨e.measurable, ?_⟩
-  conv_lhs => rw [betaGasMeasure_def, ← hpdf]
-  rw [e.measurableEmbedding.map_withDensity_comp, hvol.map_eq, betaGasMeasure_def]
+  have hmp : MeasurePreserving e (betaGasMeasure n β V) (betaGasMeasure n β V) :=
+    he ▸ measurePreserving_comp_perm_betaGasMeasure n β V (Equiv.swap j i)
+  rw [hpre, hmp.measure_preimage_equiv]
+
+/-- **The particles of the beta gas are identically distributed**, since relabeling the particles
+preserves the gas. -/
+theorem map_eval_betaGasMeasure_eq (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (i j : Fin n) :
+    (betaGasMeasure n β V).map (fun x ↦ x i) = (betaGasMeasure n β V).map (fun x ↦ x j) := by
+  ext A hA
+  rw [Measure.map_apply (measurable_pi_apply i) hA, Measure.map_apply (measurable_pi_apply j) hA,
+    betaGasMeasure_preimage_eval_eq]
+
+/-- **The union bound for the particles of the beta gas, on a symmetric event.** Let `S` be a set
+of configurations that is invariant under relabeling the particles. Some particle lies in `A` while
+the configuration lies in `S` with probability at most `n` times the probability that the
+particle `i` lies in `A` while the configuration lies in `S`, since relabeling the particles
+preserves the gas. -/
+theorem betaGasMeasure_setOf_exists_mem_and_mem_le (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (A : Set ℝ)
+    {S : Set (Fin n → ℝ)} (hS : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), x ∈ S → x ∘ σ ∈ S)
+    (i : Fin n) :
+    betaGasMeasure n β V {x | (∃ j, x j ∈ A) ∧ x ∈ S} ≤
+      n * betaGasMeasure n β V {x | x i ∈ A ∧ x ∈ S} := by
+  -- Relabeling by the transposition of `i` and `j` moves the particle `j` to `i`.
+  have hsub : {x : Fin n → ℝ | (∃ j, x j ∈ A) ∧ x ∈ S} ⊆
+      ⋃ j, (fun x ↦ x ∘ Equiv.swap i j) ⁻¹' {x | x i ∈ A ∧ x ∈ S} := by
+    rintro x ⟨⟨j, hj⟩, hx⟩
+    refine Set.mem_iUnion.2 ⟨j, ?_⟩
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Function.comp_apply, Equiv.swap_apply_left]
+    exact ⟨hj, hS _ x hx⟩
+  refine (measure_mono hsub).trans <| (measure_iUnion_fintype_le _ _).trans <|
+    (Finset.sum_le_sum fun j _ ↦ (measurePreserving_comp_perm_betaGasMeasure n β V
+      (Equiv.swap i j)).measure_preimage_le _).trans_eq ?_
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+
+/-- **The union bound for the particles of the beta gas.** Some particle lies in `A` with
+probability at most `n` times the probability that the particle `i` does, since the particles are
+identically distributed. -/
+theorem betaGasMeasure_setOf_exists_mem_le (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (A : Set ℝ) (i : Fin n) :
+    betaGasMeasure n β V {x | ∃ j, x j ∈ A} ≤ n * betaGasMeasure n β V {x | x i ∈ A} := by
+  simpa using betaGasMeasure_setOf_exists_mem_and_mem_le n β V A (S := Set.univ)
+    (fun _ _ _ ↦ Set.mem_univ _) i
 
 /-- Under the beta-gas measure the particles are almost everywhere at distinct positions, since
 the measure has a density with respect to Lebesgue measure. -/

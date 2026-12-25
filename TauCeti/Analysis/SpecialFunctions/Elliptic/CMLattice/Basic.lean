@@ -46,8 +46,9 @@ All three conditions depend only on the lattice of the period pair
 * `PeriodPair.IsCMPoint.g₂_ne_twelve_mul_weierstrassP_sq`: at a CM point `℘''(t) ≠ 0`, in the
   form `g₂ ≠ 12 ℘(t)²`.
 * `PeriodPair.exists_isCMLattice_smul`: every lattice stable under `ω` has a complex multiple that
-  is the lattice of a CM lattice; in particular CM lattices exist for every `d ≡ 3 mod 4`
-  (`PeriodPair.exists_isCMLattice`).
+  is the lattice of a CM lattice; in particular the period pair of `ω` has such a multiple for
+  every `d ≡ 3 mod 4` (`PeriodPair.exists_isCMLattice_smul_periodPair_cmOmega`), so CM lattices
+  exist (`PeriodPair.exists_isCMLattice`).
 * `PeriodPair.IsCMLattice.pow_four_eq_one`: for `d ≡ 7 mod 8`, if `c Λ_C = Λ_D` for two CM
   lattices `C` and `D`, then `c⁴ = 1`.
 * `PeriodPair.complexOrder_le_leftOrder_of_cmOmega_mul_mem`: a lattice stable under `ω` is a
@@ -86,6 +87,19 @@ order of discriminant `-d` of `ℚ(√-d)` over `ℤ` (`TauCeti.cmOmega_eq_compl
 ring of integers when `d` is squarefree. -/
 def cmOmega (d : ℕ) : ℂ := (1 + (√(d : ℝ) : ℂ) * I) / 2
 
+/-- The complex embedding used for the CM lattice of discriminant `-d`. -/
+noncomputable def cmEmbedding (d : ℕ) : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0 →+* ℂ :=
+  (QuadraticAlgebra.complexEmbedding
+    (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)))).toRingHom
+
+/-- Evaluation of the CM embedding agrees with the standard quadratic embedding.
+Use this explicitly since `Rat.intCast_neg` changes the domain in simp normal form. -/
+theorem cmEmbedding_apply (d : ℕ) (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0) :
+    cmEmbedding d x =
+      QuadraticAlgebra.complexEmbedding
+        (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d))) x :=
+  (rfl)
+
 variable {d : ℕ}
 
 /-- The defining complex expression for `ω`. -/
@@ -98,6 +112,15 @@ theorem cmOmega_def : cmOmega d = (1 + (√(d : ℝ) : ℂ) * I) / 2 := (rfl)
 /-- The imaginary part of `ω` is `√d / 2`. -/
 @[simp] theorem im_cmOmega : (cmOmega d).im = √(d : ℝ) / 2 := by
   simp [cmOmega]
+
+/-- For `d ≠ 0`, `ω` lies in the upper half plane: `0 < (cmOmega d).im`. -/
+theorem im_cmOmega_pos (hd : d ≠ 0) : 0 < (cmOmega d).im := by
+  rw [im_cmOmega]
+  exact half_pos (Real.sqrt_pos.mpr (by exact_mod_cast Nat.pos_of_ne_zero hd))
+
+/-- For `d ≠ 0`, `ω` is not real: `(cmOmega d).im ≠ 0`. -/
+theorem im_cmOmega_ne_zero (hd : d ≠ 0) : (cmOmega d).im ≠ 0 :=
+  (im_cmOmega_pos hd).ne'
 
 /-- `ω + conj(ω) = 1`. -/
 theorem cmOmega_add_conj : cmOmega d + (starRingEnd ℂ) (cmOmega d) = 1 := by
@@ -163,6 +186,27 @@ theorem exists_cmOmega_eq_complexGenerator_add_natCast (hd : Odd d) :
   rw [← sub_add_cancel (cmOmega d) ((d + 1) / 2 : ℕ), ← complexGenerator_eq_cmOmega_sub hd]
   exact add_mem (QuadraticOrder.complexGenerator_mem_complexOrder _ _ _) (natCast_mem _ _)
 
+/-- Every element of `ℚ(√-d)` has, under `cmEmbedding d`, a nonzero integer multiple in any
+subring of `ℂ` containing `ω`: clear denominators in `ℤ[√-d]` and write `√-d = 2 ω - 1`. -/
+theorem exists_intCast_mul_cmEmbedding_mem {A : Subalgebra ℤ ℂ} (hω : cmOmega d ∈ A)
+    (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0) :
+    ∃ n : ℤ, n ≠ 0 ∧ (n : ℂ) * cmEmbedding d x ∈ A := by
+  obtain ⟨n, hn, w, hw⟩ := QuadraticAlgebra.Int.exists_nat_smul_mem (a := -(d : ℤ)) (b := 0) x
+  refine ⟨n, by exact_mod_cast hn.ne', ?_⟩
+  -- Transport `n • x = w` along `cmEmbedding d`, then evaluate the embedding at `w`.
+  have h_map := congrArg (cmEmbedding d) hw
+  rw [map_nsmul, nsmul_eq_mul] at h_map
+  have h_sqrt : -((((-d : ℤ) : ℚ) : ℝ)) = d := by push_cast; ring
+  have h_eq : ((n : ℤ) : ℂ) * cmEmbedding d x =
+      ((w.re - w.im : ℤ) : ℂ) + ((2 * w.im : ℤ) : ℂ) * cmOmega d := by
+    rw [Int.cast_natCast, ← h_map]
+    simp only [cmEmbedding_apply, QuadraticAlgebra.complexEmbedding_apply, h_sqrt, cmOmega_def,
+      QuadraticAlgebra.Int.re_algebraMap, QuadraticAlgebra.Int.im_algebraMap]
+    push_cast
+    ring
+  rw [h_eq]
+  exact add_mem (Subalgebra.intCast_mem _ _) (mul_mem (Subalgebra.intCast_mem _ _) hω)
+
 end TauCeti
 
 namespace PeriodPair
@@ -219,6 +263,11 @@ theorem IsCMPoint.of_lattice_eq {L' : PeriodPair} (h : L.IsCMPoint d t)
   two_mul_mem := hL ▸ h.two_mul_mem
   cmOmega_mul_notMem := hL ▸ h.cmOmega_mul_notMem
   conj_cmOmega_mul_notMem := hL ▸ h.conj_cmOmega_mul_notMem
+
+/-- For a CM point of `L`, `cmOmega d` lies in the multiplier order `L.lattice.leftOrder`. -/
+theorem IsCMPoint.cmOmega_mem_leftOrder (h : L.IsCMPoint d t) :
+    cmOmega d ∈ L.lattice.leftOrder :=
+  Submodule.mem_leftOrder_iff.mpr fun _ hl ↦ h.cmOmega_mul_mem hl
 
 /-- Being a CM lattice depends only on the lattice of the period pair. -/
 theorem IsCMLattice.of_lattice_eq {L' : PeriodPair} (h : L.IsCMLattice d t a₁)
@@ -289,10 +338,7 @@ theorem exists_isIsogeny {b : ℂ}
   obtain ⟨M, hM⟩ := ZLattice.exists_isIsogeny L.lattice (a := b) fun x hx ↦ by
     obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
     exact h.mul_mem hb hl
-  refine ⟨M, hM, ?_⟩
-  have := hM.norm_sq_mul_covolume
-  rw [Complex.sq_norm] at this
-  exact (mul_right_cancel₀ (ZLattice.covolume_pos _ _).ne' this).symm
+  exact ⟨M, hM, hM.degree_eq_normSq⟩
 
 /-- `b t ∉ Λ` for `b = ω` and `b = conj(ω)`. -/
 theorem mul_notMem {b : ℂ} (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
@@ -506,27 +552,31 @@ theorem exists_isCMLattice_smul (hL : ∀ l ∈ L.lattice, cmOmega d * l ∈ L.l
   field_simp
   linear_combination 4 * hc₀
 
-/-- **CM lattices exist** for every `d ≡ 3 mod 4`: the lattice `ℤ ω + ℤ` is stable under `ω`, and
-has a normalised multiple. -/
-theorem exists_isCMLattice (hd : d % 4 = 3) :
-    ∃ (L : PeriodPair) (t a₁ : ℂ), L.IsCMLattice d t a₁ := by
-  have him : 0 < (cmOmega d).im := by
-    rw [im_cmOmega]
-    exact div_pos (Real.sqrt_pos.mpr (by exact_mod_cast (by omega : 0 < d))) two_pos
-  set τ : UpperHalfPlane := ⟨cmOmega d, him⟩
+/-- **The period pair of `ω` has a normalised multiple** for every `d ≡ 3 mod 4`: the lattice
+`ℤ ω + ℤ` is stable under `ω`, so some `c • (ω, 1)` is a CM lattice. -/
+theorem exists_isCMLattice_smul_periodPair_cmOmega (hd : d % 4 = 3) :
+    ∃ (c : ℂˣ) (t a₁ : ℂ),
+      (c • (⟨cmOmega d, im_cmOmega_pos (by omega)⟩ : UpperHalfPlane).periodPair).IsCMLattice
+        d t a₁ := by
   obtain ⟨k, hk⟩ : ∃ k : ℕ, d + 1 = 4 * k := ⟨(d + 1) / 4, by omega⟩
   have hsq : cmOmega d * cmOmega d = cmOmega d - k := by
     rw [← sq, cmOmega_sq]
     have : ((d : ℂ) + 1) = 4 * k := by exact_mod_cast hk
     rw [this]
     ring
-  obtain ⟨c, t, a₁, h⟩ := τ.periodPair.exists_isCMLattice_smul (d := d) fun l hl ↦ by
-    obtain ⟨m, n, rfl⟩ := mem_lattice.mp hl
-    refine mem_lattice.mpr ⟨m + n, -(m * k), ?_⟩
-    simp only [UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.periodPair_ω₂, τ]
-    push_cast
-    linear_combination (-(m : ℂ)) * hsq
-  exact ⟨_, t, a₁, h⟩
+  refine exists_isCMLattice_smul fun l hl ↦ ?_
+  obtain ⟨m, n, rfl⟩ := mem_lattice.mp hl
+  refine mem_lattice.mpr ⟨m + n, -(m * k), ?_⟩
+  simp only [UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.periodPair_ω₂]
+  push_cast
+  linear_combination (-(m : ℂ)) * hsq
+
+/-- **CM lattices exist** for every `d ≡ 3 mod 4`: take the normalised multiple of the period
+pair of `ω` (`PeriodPair.exists_isCMLattice_smul_periodPair_cmOmega`). -/
+theorem exists_isCMLattice (hd : d % 4 = 3) :
+    ∃ (L : PeriodPair) (t a₁ : ℂ), L.IsCMLattice d t a₁ :=
+  let ⟨_, t, a₁, h⟩ := exists_isCMLattice_smul_periodPair_cmOmega hd
+  ⟨_, t, a₁, h⟩
 
 /-- **The scaling of a CM lattice is rigid.** For `d ≡ 7 mod 8`, if `c Λ_C = Λ_D` for CM lattices
 `C = (L, t, a₁)` and `D = (L', t', a₁')`, then `c⁴ = 1`: multiplication by `c` carries the CM point
@@ -650,5 +700,12 @@ theorem leftOrder_lattice_eq_complexOrder_iff (hd : Squarefree d)
   have h4 := TauCeti.Int.not_four_dvd_of_squarefree (Int.squarefree_natCast.mpr hd)
   exact ⟨fun h _ hl ↦ cmOmega_mul_mem_of_leftOrder_eq (by omega) h hl,
     fun hL ↦ leftOrder_eq_complexOrder_of_cmOmega_mul_mem hd hL hn⟩
+
+/-- A ring endomorphism of `ℂ` fixing `cmOmega d` fixes every multiplier of a period lattice closed
+under `cmOmega d`. -/
+theorem map_eq_self_of_cmOmega_mem (hω : cmOmega d ∈ L.lattice.leftOrder) {σ : ℂ →+* ℂ}
+    (hσ : σ (cmOmega d) = cmOmega d) {a : ℂ} (ha : a ∈ L.lattice.leftOrder) : σ a = a := by
+  have hd4 := L.mod_four_eq_three_of_cmOmega_mul_mem (Submodule.mem_leftOrder_iff.mp hω)
+  exact L.map_eq_self_of_mem_leftOrder_lattice hω (im_cmOmega_ne_zero (by omega)) hσ ha
 
 end PeriodPair

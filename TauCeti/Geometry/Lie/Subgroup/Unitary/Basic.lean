@@ -28,9 +28,8 @@ theorem, so it is a Lie group in its own right; that is recorded here too.
 
 Two inputs meet here: the characterization of the exponential lines that stay unitary,
 `TauCeti.forall_exp_smul_mem_unitary_iff_mem_skewAdjoint`, and the algebra-coordinate form of the
-Lie algebra of a closed subgroup of units,
-`TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`, whose closedness
-hypothesis is supplied by `TauCeti.isClosed_unitarySubgroup_units`.
+Lie algebra of a subgroup of units,
+`TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`.
 
 Specialized to `R = Matrix n n 𝕜` with `𝕜 = ℝ` or `ℂ` this is the classical statement that the
 Lie algebra of the unitary matrix group is the skew-Hermitian matrices, `Aᴴ = -A`: over `ℂ` the
@@ -59,6 +58,11 @@ unitary group, and is not treated here.
 
 * `TauCeti.Lie.forall_lieExp_mem_unitarySubgroup_iff_mem_skewAdjoint`: in algebra coordinates, the
   abstract exponential line of `x` stays unitary exactly when `x` is skew-adjoint.
+* `Subgroup.mem_linearLieAlgebra_inf_unitarySubgroup_iff`: for any subgroup `G` of the units of a
+  complete normed real star algebra, the Lie algebra of the unitary elements of `G` consists of the
+  skew-adjoint elements of the Lie algebra of `G`.
+* `Subgroup.sub_star_mem_linearLieAlgebra_inf_unitarySubgroup`: if `x` and `star x` lie in the Lie
+  algebra of `G`, then `x - star x` lies in the Lie algebra of the unitary elements of `G`.
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff_mem_skewAdjoint`:
   **the Lie algebra of the unitary group is the skew-adjoint elements.**
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff_conjTranspose_eq_neg`:
@@ -75,6 +79,28 @@ open Manifold NormedSpace
 open scoped ContDiff Manifold Matrix Matrix.Norms.Operator
 
 noncomputable section
+
+/-- The Lie algebra of the group of unitary elements of a subgroup `G` of `Rˣ` consists of the
+elements `x` of the Lie algebra of `G` with `star x = -x`. The subgroup need not be closed. -/
+theorem Subgroup.mem_linearLieAlgebra_inf_unitarySubgroup_iff {R : Type*} [NormedRing R]
+    [NormedAlgebra ℝ R] [CompleteSpace R] [StarRing R] [ContinuousStar R] {G : Subgroup Rˣ}
+    {x : R} :
+    x ∈ (G ⊓ unitarySubgroup Rˣ).linearLieAlgebra ↔ x ∈ G.linearLieAlgebra ∧ star x = -x := by
+  simp only [mem_linearLieAlgebra_iff, mem_inf, forall_and]
+  rw [← skewAdjoint.mem_iff, ← TauCeti.forall_exp_smul_mem_unitary_iff_mem_skewAdjoint]
+  simp only [mem_unitarySubgroup_iff, Units.unitary_eq, Submonoid.mem_comap, Units.coeHom_apply,
+    TauCeti.expUnit_coe]
+
+/-- If `x` and `star x` lie in the Lie algebra of a subgroup `G` of `Rˣ`, then `x - star x` lies in
+the Lie algebra of the group of unitary elements of `G`. -/
+theorem Subgroup.sub_star_mem_linearLieAlgebra_inf_unitarySubgroup {R : Type*} [NormedRing R]
+    [NormedAlgebra ℝ R] [FiniteDimensional ℝ R] [StarRing R] [ContinuousStar R] {G : Subgroup Rˣ}
+    {x : R} (hx : x ∈ G.linearLieAlgebra) (hx' : star x ∈ G.linearLieAlgebra) :
+    x - star x ∈ (G ⊓ unitarySubgroup Rˣ).linearLieAlgebra := by
+  have : CompleteSpace R := FiniteDimensional.completeSpace ℝ R
+  refine mem_linearLieAlgebra_inf_unitarySubgroup_iff.2 ⟨?_, by rw [star_sub, star_star, neg_sub]⟩
+  rw [sub_eq_add_neg]
+  exact add_mem_linearLieAlgebra hx (neg_mem_linearLieAlgebra hx')
 
 namespace TauCeti.Lie
 
@@ -109,8 +135,7 @@ theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff_mem_skewAdj
         lieSubalgebraOfSubgroup (unitarySubgroup Rˣ) ↔ x ∈ skewAdjoint R :=
   -- Membership in the Lie algebra is the exponential line of `x` staying unitary, which is the
   -- previous theorem once the line is read in algebra coordinates.
-  (unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff
-        (isClosed_unitarySubgroup_units R) x).trans
+  (unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff x).trans
     ((forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff _ x).symm.trans
       (forall_lieExp_mem_unitarySubgroup_iff_mem_skewAdjoint x))
 

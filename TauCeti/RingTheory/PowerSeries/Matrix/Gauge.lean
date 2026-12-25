@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
-public import TauCeti.RingTheory.Derivation.Matrix
+public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 import Mathlib.Algebra.Module.Rat
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Regular formal connections are determined by their fibre at the origin
@@ -40,6 +41,8 @@ existence needs the division by `k + 1`, so a `ℚ`-algebra structure.
 ## Main results
 
 * `PowerSeries.map_coeff_map_derivative`: the coefficients of the entrywise derivative.
+* `PowerSeries.map_coeff_X_pow_smul_map_derivative`: the coefficients of `X^(r+1)` times the
+  entrywise derivative.
 * `PowerSeries.eq_of_map_derivative_eq_mul_sub_mul`: two solutions of `Y' = Y A - B Y` with the
   same constant term are equal, if `R` has unique division by positive integers.
 * `PowerSeries.exists_map_derivative_eq_mul_sub_mul`: over a `ℚ`-algebra, `Y' = Y A - B Y` has a
@@ -71,6 +74,21 @@ theorem map_coeff_map_derivative (M : Matrix m n R⟦X⟧) (k : ℕ) :
     (M.map d⁄dX).map (coeff k) = (k + 1) • M.map (coeff (k + 1)) := by
   ext i j
   simp [coeff_derivative, nsmul_eq_mul, mul_comm]
+
+/-- The `k`-th coefficient matrix of `X^(r+1) M′`, for the entrywise derivative `M′`, is
+`(k - r) Mₖ₋ᵣ` for `k > r` and `0` otherwise. -/
+theorem map_coeff_X_pow_smul_map_derivative (M : Matrix m n R⟦X⟧) (r k : ℕ) :
+    ((X ^ (r + 1) : R⟦X⟧) • M.map d⁄dX).map (coeff k) =
+      if r < k then (k - r) • M.map (coeff (k - r)) else 0 := by
+  -- Write `X^(r+1) M′ = X^r (X M′)` and use the coefficients of `X M′`.
+  ext i j
+  rw [map_apply, Matrix.smul_apply, map_apply, smul_eq_mul, pow_succ, mul_assoc, coeff_X_pow_mul',
+    coeff_X_mul_derivative]
+  split_ifs with h₁ h₂ h₂
+  · simp [nsmul_eq_mul]
+  · simp [le_antisymm h₁ (not_lt.1 h₂)]
+  · exact absurd h₂.le h₁
+  · simp
 
 end CommSemiring
 
@@ -172,11 +190,8 @@ theorem matrixGauge_constantCoeff_bijective [DecidableEq n] (A B : Matrix n n R�
       (Derivation.matrixGauge_eq_iff _ |>.mp hh) ?_
     simpa [GeneralLinearGroup.val_map_apply] using congrArg Units.val hgh
   · obtain ⟨Y, hY, hY₀⟩ := exists_map_derivative_eq_mul_sub_mul A B (g₀ : Matrix n n R)
-    have hunit : IsUnit Y := by
-      rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_constantCoeff, RingHom.map_det,
-        RingHom.mapMatrix_apply, hY₀, ← Matrix.isUnit_iff_isUnit_det]
-      exact g₀.isUnit
-    refine ⟨⟨hunit.unit, Derivation.matrixGauge_eq_iff _ |>.mpr hY⟩, Units.ext ?_⟩
+    refine ⟨⟨glOfMapConstantCoeff Y (hY₀ ▸ g₀.isUnit),
+      Derivation.matrixGauge_eq_iff _ |>.mpr (by simpa using hY)⟩, Units.ext ?_⟩
     simpa [GeneralLinearGroup.val_map_apply] using hY₀
 
 end CommRing

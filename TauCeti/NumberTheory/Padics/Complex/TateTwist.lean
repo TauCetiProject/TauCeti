@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
+import TauCeti.NumberTheory.Padics.PrincipalUnits
 import TauCeti.NumberTheory.Padics.UnitsCharacter
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
@@ -207,13 +208,7 @@ private theorem exists_apply_eq_and_cyclotomicCharacter_zpow_ne_one {i : ℤ} (h
     have := cyclotomicCharacter.spec p γ.toRingEquiv s hs
     rwa [hγ, IsUnit.unit_spec, h1, ZMod.val_one_eq_one_mod, ← pow_eq_pow_mod 1 hs, pow_one] at this
   · rw [hγ] at h
-    have h' := congrArg (fun u : ℤ_[p]ˣ ↦ (u : ℤ_[p])) (pow_natAbs_eq_one.mpr h)
-    simp only [Units.val_pow_eq_pow_val, IsUnit.unit_spec, Units.val_one] at h'
-    have h'' : (1 + p ^ (N + 1)) ^ i.natAbs = 1 := by exact_mod_cast h'
-    have : 1 < p ^ (N + 1) := Nat.one_lt_pow N.succ_ne_zero hp.out.one_lt
-    rcases Nat.pow_eq_one.mp h'' with h | h
-    · omega
-    · exact hi (Int.natAbs_eq_zero.mp h)
+    exact TauCeti.zpow_ne_one_of_coe_eq_one_add_pow (f := N) (by simp) hi h
 
 /-- The key estimate in Tate's argument: if `y` is invariant in `ℂ_p(i)`, `i ≠ 0`, then
 `1 ≤ p ‖1 - y w‖` for every `w ∈ ℚ_p(μ_{p^∞})`. -/

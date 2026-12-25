@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Basic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
+import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.ShellPotential
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Group.Integral
@@ -37,14 +37,10 @@ takes the constant value `R² / (n (n - 2))`. Outside the ball it is the potenti
 is `v(x) = (3 - ‖x‖²) / 6` inside, with the value `1 / 3` on the unit sphere and `1 / (3 ‖x‖)`
 outside; in dimension one it is `-(1 + x²) / 2` on `[-1, 1]`, the integral of `-|x - y| / 2`.
 
-These are **Newton's theorems** on the attraction of spherical shells. For the uniform measure on
-the sphere of radius `s` about the origin, parametrized by the unit sphere with the surface measure
-`μ.toSphere`, the potential at a point `x` outside the sphere is that of the total mass placed at
-the centre (`TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_lt_norm`), and inside the sphere
-it is constant, equal to its value at the centre
-(`TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_norm_lt`). The ball formulas follow by
-integrating over the shells in polar coordinates
-(`TauCeti.setIntegral_ball_zero_eq_integral_Ioo`).
+The ball formulas follow from **Newton's theorems** on the attraction of spherical shells
+(`TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_lt_norm` and
+`TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_norm_lt`) by integrating over the shells in
+polar coordinates (`TauCeti.setIntegral_ball_zero_eq_integral_Ioo`).
 
 Dividing by the volume of the ball gives the averages `⨍_{B(c, R)} Gₙ(x - y) dy` of the kernel with
 pole `x`, which is harmonic on `ℝⁿ ∖ {x}` and, for `n ≥ 3`, a multiple of `‖· - x‖^(2 - n)`. They
@@ -60,15 +56,6 @@ assigned at the pole satisfies the mean-value property for two different radii.
 
 ## The argument
 
-Outside the sphere, `y ↦ Gₙ(x - y)` is harmonic on a neighbourhood of the closed ball of radius
-`s`, and the mean-value property on spheres
-(`InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq`) evaluates its sphere integral. Inside the
-sphere, write `x = ρ η` with `ρ = ‖x‖ < s` and `η` a unit vector. For unit vectors `η` and `θ` the
-distances `‖ρ η - s θ‖` and `‖s η - ρ θ‖` agree, as both squares are `ρ² - 2 ρ s ⟪η, θ⟫ + s²`.
-So the sphere integral of radius `s` of `y ↦ Gₙ(x - y)` is the sphere integral of radius `ρ` of
-`y ↦ Gₙ(s η - y)`, which is harmonic on a neighbourhood of the closed ball of radius `ρ`; the
-mean-value property gives `|S| Gₙ(s η)`, which is also the value at the centre.
-
 For a pole `x` at distance `0 < ρ < R` from the centre `c`, the two ball formulas compare the
 potential `(R² + (n - 2) (R² - ρ²) / 2) / (n (n - 2))` of the ball at `x` with the potential
 `|B(c, R)| Gₙ(x - c) = Rⁿ ρ^(2 - n) / (n (n - 2))` of its mass placed at the centre. With
@@ -80,9 +67,6 @@ give the same conclusion.
 
 ## Main declarations
 
-* `TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_lt_norm`,
-  `TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_norm_lt`: Newton's theorems for a
-  spherical shell, outside and inside.
 * `TauCeti.setIntegral_ball_newtonianKernel_sub_of_le_norm_sub`: outside a ball its Newtonian
   potential is that of a point mass at the centre.
 * `TauCeti.setIntegral_ball_newtonianKernel_sub_of_norm_sub_le`: the Newtonian potential of a ball
@@ -91,8 +75,12 @@ give the same conclusion.
 * `TauCeti.setIntegral_ball_newtonianKernel_sub_lt`,
   `TauCeti.setAverage_ball_newtonianKernel_sub_lt`: the kernel exceeds its averages over the balls
   containing its pole off their centre.
+* `TauCeti.setAverage_ball_newtonianKernel_sub_of_le_norm_sub`: the kernel equals its averages
+  over the balls not containing its pole.
 * `TauCeti.setAverage_ball_newtonianKernel_sub_eq_iff`: the mean-value property holds exactly on
   the balls not containing the pole.
+* `TauCeti.setAverage_ball_newtonianKernel_sub_le`: the kernel dominates its averages over the
+  balls not centred at the pole.
 * `TauCeti.setAverage_ball_newtonianKernel_sub_self`,
   `TauCeti.strictAntiOn_setAverage_ball_newtonianKernel_sub`: the averages over the balls centred
   at the pole.
@@ -113,78 +101,12 @@ open InnerProductSpace Laplacian MeasureTheory Metric Set
 
 variable {n : ℕ}
 
-/-! ### Newton's theorems for a spherical shell -/
-
-section Shell
-
-variable {μ : Measure (EuclideanSpace ℝ (Fin n))} [μ.IsAddHaarMeasure]
-
-/-- **Newton's theorem outside a spherical shell.** For `0 ≤ s < ‖x‖`, the Newtonian potential at
-`x` of the uniform measure on the sphere of radius `s` about the origin, parametrized by the unit
-sphere with the surface measure `μ.toSphere`, is that of its total mass placed at the origin:
-`∫_S Gₙ(x - s θ) dθ = |S| Gₙ(x)`. -/
-theorem integral_toSphere_newtonianKernel_sub_smul_of_lt_norm {x : EuclideanSpace ℝ (Fin n)}
-    {s : ℝ} (hs : 0 ≤ s) (hsx : s < ‖x‖) :
-    ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, newtonianKernel n (x - s • (θ : _))
-        ∂μ.toSphere = μ.toSphere.real univ * newtonianKernel n x := by
-  have hu : HarmonicOnNhd (fun y ↦ newtonianKernel n (y - x)) (closedBall 0 s) := fun y hy ↦
-    harmonicOnNhd_newtonianKernel_sub n x y fun hyx : y = x ↦ by
-      rw [hyx, mem_closedBall_zero_iff] at hy
-      exact hy.not_gt hsx
-  simpa [newtonianKernel_sub_comm n _ x, newtonianKernel_eq_of_norm_eq n (norm_neg x)] using
-    hu.integral_toSphere_eq (μ := μ) (x₀ := 0) hs
-
-/-- **Newton's theorem inside a spherical shell.** For `‖x‖ < s`, the Newtonian potential at `x`
-of the uniform measure on the sphere of radius `s` about the origin, parametrized by the unit
-sphere with the surface measure `μ.toSphere`, does not depend on `x`: it equals its value at the
-centre, `∫_S Gₙ(x - s θ) dθ = ∫_S Gₙ(s θ) dθ`. -/
-theorem integral_toSphere_newtonianKernel_sub_smul_of_norm_lt {x : EuclideanSpace ℝ (Fin n)}
-    {s : ℝ} (hxs : ‖x‖ < s) :
-    ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, newtonianKernel n (x - s • (θ : _))
-        ∂μ.toSphere =
-      ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, newtonianKernel n (s • (θ : _))
-        ∂μ.toSphere := by
-  rcases subsingleton_or_nontrivial (EuclideanSpace ℝ (Fin n)) with hE | hE
-  · have : IsEmpty (sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :=
-      ⟨fun θ ↦ by simpa [Subsingleton.elim (θ : EuclideanSpace ℝ (Fin n)) 0] using
-        norm_eq_of_mem_sphere θ⟩
-    simp [Measure.eq_zero_of_isEmpty]
-  -- Write `x = ρ η` with `ρ = ‖x‖` and `η` a unit vector.
-  obtain ⟨η, hη, hxη⟩ : ∃ η : EuclideanSpace ℝ (Fin n), ‖η‖ = 1 ∧ x = ‖x‖ • η := by
-    rcases eq_or_ne x 0 with rfl | hx
-    · obtain ⟨η, hη⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) zero_le_one
-      exact ⟨η, hη, by simp⟩
-    · exact ⟨‖x‖⁻¹ • x, by simp [norm_smul, hx], by simp [smul_smul, hx]⟩
-  have hs : 0 < s := (norm_nonneg x).trans_lt hxs
-  -- For unit vectors `η` and `θ`, `‖ρ η - s θ‖ = ‖s η - ρ θ‖`.
-  have hswap : ∀ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      newtonianKernel n (x - s • (θ : _)) = newtonianKernel n ((0 + ‖x‖ • (θ : _)) - s • η) := by
-    intro θ
-    have hθ : ‖(θ : EuclideanSpace ℝ (Fin n))‖ = 1 := norm_eq_of_mem_sphere θ
-    refine newtonianKernel_eq_of_norm_eq n ?_
-    rw [zero_add, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_sq_real,
-      norm_sub_sq_real]
-    conv_lhs => rw [hxη]
-    simp only [norm_smul, norm_norm, hη, hθ, real_inner_smul_left, real_inner_smul_right,
-      real_inner_comm η]
-  have hu : HarmonicOnNhd (fun y ↦ newtonianKernel n (y - s • η)) (closedBall 0 ‖x‖) :=
-    fun y hy ↦ harmonicOnNhd_newtonianKernel_sub n (s • η) y fun hyη : y = s • η ↦ by
-      rw [hyη, mem_closedBall_zero_iff, norm_smul, hη, mul_one, Real.norm_of_nonneg hs.le] at hy
-      exact hy.not_gt hxs
-  have hconst : ∀ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      newtonianKernel n (s • (θ : _)) = newtonianKernel n (0 - s • η) := fun θ ↦
-    newtonianKernel_eq_of_norm_eq n <| by
-      rw [zero_sub, norm_neg, norm_smul, norm_smul, hη, norm_eq_of_mem_sphere θ]
-  simp_rw [hswap, hconst, hu.integral_toSphere_eq (μ := μ) (norm_nonneg x), integral_const]
-
-end Shell
-
 /-! ### The Newtonian potential of a ball -/
 
 section Ball
 
 /-- The kernel `y ↦ Gₙ(x - y)` with pole `x` is integrable on every ball. -/
-private theorem integrableOn_ball_newtonianKernel_sub (x c : EuclideanSpace ℝ (Fin n)) (R : ℝ) :
+theorem integrableOn_ball_newtonianKernel_sub (x c : EuclideanSpace ℝ (Fin n)) (R : ℝ) :
     IntegrableOn (fun y ↦ newtonianKernel n (x - y)) (ball c R) :=
   ((locallyIntegrable_newtonianKernel n).comp_sub_left x).integrableOn_isCompact
     (isCompact_closedBall c R) |>.mono_set ball_subset_closedBall
@@ -246,24 +168,11 @@ at its centre. -/
 private theorem pow_mul_integral_toSphere_newtonianKernel_smul (hn : n ≠ 0) {s : ℝ} (hs : 0 < s) :
     s ^ (n - 1) * ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
         newtonianKernel n (s • (θ : _)) ∂volume.toSphere = s / ((n : ℝ) - 2) := by
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  have hsθ : ∀ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      ‖s • (θ : EuclideanSpace ℝ (Fin n))‖ = s := fun θ ↦
-    norm_smul_of_mem_sphere hs.le θ
-  have hω := (volume_real_unitBall_pos n).ne'
-  have hθ : ∀ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, newtonianKernel n (s • (θ : _)) =
-      s ^ 2 / (n * (n - 2)) / (s ^ n * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1)) :=
-    fun θ ↦ by
-      rw [eq_div_iff (mul_ne_zero (pow_ne_zero _ hs.ne') hω), mul_comm]
-      simpa [hsθ θ] using pow_norm_mul_measureReal_ball_mul_newtonianKernel
-        (s • (θ : EuclideanSpace ℝ (Fin n)))
-  have hpow : s ^ n = s ^ (n - 1) * s := by
-    rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hn)]
-  simp_rw [hθ, integral_const, smul_eq_mul, Measure.toSphere_real_apply_univ,
-    finrank_euclideanSpace_fin, hpow]
-  rcases eq_or_ne ((n : ℝ) - 2) 0 with h2 | h2
-  · simp [h2]
-  field_simp
+  have hexp : ((n - 1 : ℕ) : ℝ) + (2 - n) = 1 := by
+    rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.2 hn)]
+    ring
+  rw [integral_toSphere_newtonianKernel_smul hn hs.le, ← mul_div_assoc, ← Real.rpow_natCast,
+    ← Real.rpow_add hs, hexp, Real.rpow_one]
 
 /-- **The Newtonian potential of a ball, inside the ball.** For `n ≠ 2` and a point `x` of the
 closed ball `‖x - c‖ ≤ R`, the Newtonian potential of the ball `B(c, R)` is
@@ -478,6 +387,15 @@ theorem strictAntiOn_setAverage_ball_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n
   exact mul_lt_mul_of_pos_left (newtonianKernel_lt_newtonianKernel_of_norm_lt n hn
     (norm_pos_iff.1 (hv₁ ▸ hR₁)) (by rw [hv₁, hv₂]; exact hR)) hn'
 
+/-- **The mean-value property of the Newtonian kernel off its pole.** For a ball `B(c, R)`,
+`R > 0`, not containing the pole `x` of `y ↦ Gₙ(x - y)`, the average of the kernel over the ball
+is its value at the centre: `⨍_{B(c, R)} Gₙ(x - y) dy = Gₙ(x - c)`. -/
+theorem setAverage_ball_newtonianKernel_sub_of_le_norm_sub {x c : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hR : 0 < R) (hRx : R ≤ ‖x - c‖) :
+    ⨍ y in ball c R, newtonianKernel n (x - y) = newtonianKernel n (x - c) := by
+  rw [setAverage_eq, setIntegral_ball_newtonianKernel_sub_of_le_norm_sub hRx, smul_eq_mul,
+    inv_mul_cancel_left₀ (Metric.measureReal_ball_pos volume c hR).ne']
+
 /-- **The mean-value property of the Newtonian kernel holds exactly off the pole.** For `n = 1` or
 `n ≥ 3` and `R > 0`, the average of `y ↦ Gₙ(x - y)` over the ball `B(c, R)` equals its value
 `Gₙ(x - c)` at the centre if and only if the ball does not contain the pole `x`. At the pole the
@@ -486,7 +404,6 @@ either. -/
 theorem setAverage_ball_newtonianKernel_sub_eq_iff (hn : n ≠ 2) (hn0 : n ≠ 0)
     {x c : EuclideanSpace ℝ (Fin n)} {R : ℝ} (hR : 0 < R) :
     ⨍ y in ball c R, newtonianKernel n (x - y) = newtonianKernel n (x - c) ↔ R ≤ ‖x - c‖ := by
-  have hpos : 0 < volume.real (ball c R) := Metric.measureReal_ball_pos volume c hR
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · by_contra hlt
     rw [not_le] at hlt
@@ -502,8 +419,21 @@ theorem setAverage_ball_newtonianKernel_sub_eq_iff (hn : n ≠ 2) (hn0 : n ≠ 0
       · norm_num at h
       · exact newtonianKernel_ne_zero n hn (norm_pos_iff.1 (hv ▸ hR)) h
     · exact (setAverage_ball_newtonianKernel_sub_lt hn hxc hlt).ne h
-  · rw [setAverage_eq, setIntegral_ball_newtonianKernel_sub_of_le_norm_sub h, smul_eq_mul,
-      inv_mul_cancel_left₀ hpos.ne']
+  · exact setAverage_ball_newtonianKernel_sub_of_le_norm_sub hR h
+
+/-- **The Newtonian kernel dominates its averages over balls not centred at the pole.** For
+`x ≠ c` and `R > 0`, `⨍_{B(c, R)} Gₙ(x - y) dy ≤ Gₙ(x - c)`. For `n ≠ 2` equality holds exactly
+when the ball does not contain the pole (`TauCeti.setAverage_ball_newtonianKernel_sub_eq_iff`);
+for `n = 2` the totalized kernel is zero. This is the super-mean-value inequality of `Gₙ` across
+its pole. -/
+theorem setAverage_ball_newtonianKernel_sub_le {x c : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hxc : x ≠ c) (hR : 0 < R) :
+    ⨍ y in ball c R, newtonianKernel n (x - y) ≤ newtonianKernel n (x - c) := by
+  rcases eq_or_ne n 2 with rfl | hn
+  · simp [newtonianKernel_two]
+  rcases le_or_gt R ‖x - c‖ with h | h
+  · exact (setAverage_ball_newtonianKernel_sub_of_le_norm_sub hR h).le
+  · exact (setAverage_ball_newtonianKernel_sub_lt hn hxc h).le
 
 end Average
 

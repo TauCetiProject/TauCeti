@@ -28,6 +28,8 @@ off the derived length therefore carry a solvability hypothesis, while the bound
 
 ## Main results
 
+* `TauCeti.derivedSeries_succ_le_commutator`: from the first derived subgroup on, the terms of
+  the derived series lie in the commutator subgroup.
 * `TauCeti.derivedLength_le_iff`: for solvable `G`, `derivedLength G ≤ n` exactly when the `n`-th
   derived subgroup is trivial.
 * `TauCeti.derivedLength_eq_zero_iff`: the derived length vanishes exactly for trivial groups and
@@ -35,6 +37,8 @@ off the derived length therefore carry a solvability hypothesis, while the bound
 * `TauCeti.derivedLength_eq_succ_iff`, `TauCeti.derivedLength_eq_one_iff`,
   `TauCeti.derivedLength_eq_two_iff`: the derived length is `1` exactly for nontrivial abelian
   groups, and `2` exactly for nonabelian groups with abelian commutator subgroup.
+* `TauCeti.derivedLength_eq_of_forall_derivedSeries_eq_bot_iff`: groups whose derived series are
+  trivial at the same indices have the same derived length.
 * `MulEquiv.derivedLength_eq`: the derived length is an isomorphism invariant.
 * `TauCeti.derivedLength_le_of_injective`, `Subgroup.derivedLength_le`: subgroups of a solvable
   group have smaller derived length.
@@ -66,10 +70,24 @@ noncomputable def derivedLength : ℕ :=
 
 variable {G}
 
+/-- From the first derived subgroup on, the terms of the derived series of `G` lie in the
+commutator subgroup. -/
+theorem derivedSeries_succ_le_commutator (k : ℕ) :
+    Subgroup.derivedSeries G (k + 1) ≤ commutator G :=
+  (Subgroup.derivedSeries_antitone G (Nat.le_add_left 1 k)).trans_eq
+    (Subgroup.derivedSeries_one G)
+
 /-- If the `n`-th derived subgroup is trivial, then the derived length is at most `n`. -/
 theorem derivedLength_le_of_derivedSeries_eq_bot {n : ℕ}
     (h : Subgroup.derivedSeries G n = ⊥) : derivedLength G ≤ n :=
   Nat.sInf_le h
+
+/-- Two groups whose derived series are trivial at the same indices have the same derived
+length. -/
+theorem derivedLength_eq_of_forall_derivedSeries_eq_bot_iff {G' : Type*} [Group G']
+    (h : ∀ n, Subgroup.derivedSeries G n = ⊥ ↔ Subgroup.derivedSeries G' n = ⊥) :
+    derivedLength G = derivedLength G' :=
+  congrArg sInf (Set.ext h)
 
 /-- Below the derived length, the derived subgroups are nontrivial. -/
 theorem derivedSeries_ne_bot_of_lt_derivedLength {n : ℕ} (h : n < derivedLength G) :
@@ -155,11 +173,10 @@ end TauCeti
 
 /-- Isomorphic groups have the same derived length. -/
 theorem MulEquiv.derivedLength_eq {G G' : Type*} [Group G] [Group G'] (e : G ≃* G') :
-    TauCeti.derivedLength G = TauCeti.derivedLength G' := by
-  refine congrArg sInf (Set.ext fun n ↦ ?_)
-  simp only [Set.mem_ofPred_eq,
-    ← Subgroup.map_derivedSeries_eq (f := e.toMonoidHom) e.surjective n,
-    map_eq_bot_iff_of_injective (f := e.toMonoidHom) _ e.injective]
+    TauCeti.derivedLength G = TauCeti.derivedLength G' :=
+  TauCeti.derivedLength_eq_of_forall_derivedSeries_eq_bot_iff fun n ↦ by
+    rw [← Subgroup.map_derivedSeries_eq (f := e.toMonoidHom) e.surjective n,
+      map_eq_bot_iff_of_injective (f := e.toMonoidHom) _ e.injective]
 
 namespace TauCeti
 

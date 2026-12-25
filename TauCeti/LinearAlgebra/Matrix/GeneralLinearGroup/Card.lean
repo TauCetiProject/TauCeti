@@ -33,7 +33,7 @@ import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Nat.Pow
 -- Non-public: cast the finite-field order product to the coefficient field.
 import TauCeti.Data.Nat.Cast.Basic
--- Non-public: the divisibility result uses extension by the identity.
+-- Non-public: the divisibility results use extension by the identity and block unipotents.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
@@ -79,6 +79,8 @@ unit, together with an arbitrary lower block, so such matrices number
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
 * `TauCeti.natCard_GL`: `|GL n 𝔽_q| = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)`.
+* `TauCeti.natCard_pow_sub_one_dvd_natCard_GL`: `q ^ d - 1` divides `|GL n 𝔽_q|` for
+  `1 ≤ d ≤ |n|`.
 * `TauCeti.natCast_natCard_GL`: the cast form of `natCard_GL` in any commutative ring.
 * `TauCeti.natCard_GL_fin_succ`: `|GLₙ₊₁(𝔽_q)| = |GLₙ(𝔽_q)| · q ^ n · (q ^ (n + 1) - 1)`.
 * `TauCeti.natCard_linearEquiv_eq_natCard_GL`: two `n`-dimensional spaces have `|GLₙ|` linear
@@ -92,6 +94,8 @@ unit, together with an arbitrary lower block, so such matrices number
   divided by the group order is `q^n` times the invertible-matrix density.
 * `TauCeti.natCard_pi_GL_le`: the number of matrix tuples bounds the order of a product of
   general linear groups.
+* `TauCeti.natCard_matrix_dvd_natCard_GL_sum`: the upper block unipotent matrices embed the
+  additive group of `m × k` matrices in `GL (m ⊕ k) R`, so `#M_{m×k}(R)` divides `#GL_{m⊕k}(R)`.
 * `Function.Embedding.natCard_pi_GL_dvd`: enlarging the matrix indices increases the order of
   a product of general linear groups by an integer factor.
 * `Matrix.natCard_isUnit_toRows₁`: the `(ι ⊕ κ) × ι` matrices with invertible top square block
@@ -134,6 +138,17 @@ theorem natCard_GL {n : Type*} [Fintype n] [DecidableEq n] :
           (by simp [Nat.card_units])
       rw [hcard, Nat.card_eq_zero_of_infinite (α := F)]
       simp
+
+/-- For a field `F` with `q` elements and `1 ≤ d ≤ |n|`, `q ^ d - 1` divides `|GL n F|`: it is
+one of the factors of `natCard_GL`. For an infinite field both sides are `0`. -/
+theorem natCard_pow_sub_one_dvd_natCard_GL {n : Type*} [Fintype n] [DecidableEq n] {d : ℕ}
+    (hd : 1 ≤ d) (hdn : d ≤ Fintype.card n) :
+    Nat.card F ^ d - 1 ∣ Nat.card (GL n F) := by
+  rw [natCard_GL]
+  refine Dvd.dvd.mul_left ?_ _
+  have := Finset.dvd_prod_of_mem (fun i ↦ Nat.card F ^ (i + 1) - 1)
+    (Finset.mem_range.2 (show d - 1 < Fintype.card n by omega))
+  rwa [Nat.sub_add_cancel hd] at this
 
 /-- **The order of `GL n` over a finite field, cast into a commutative ring**:
 `(Nat.card (GL n F) : R) = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)` where
@@ -262,6 +277,15 @@ theorem natCard_pi_GL_le {ι n : Type*} [Fintype ι] [Fintype n] [DecidableEq n]
   calc
     _ ≤ Nat.card (∀ i, Matrix n n (R i)) := Nat.card_le_card_of_injective _ (.piMap hf)
     _ = _ := by simp only [Nat.card_pi, Matrix.card_matrix, ← Finset.prod_pow, pow_two]
+
+/-- The number of `m × k` matrices divides the order of `GL (m ⊕ k) R`: the upper block
+unipotent matrices form a subgroup in bijection with them. Both sides are `Nat.card`, which is
+`0` for infinite types. Adapted from Tau Ceti PR #49185 by sqrt-of-2. -/
+theorem natCard_matrix_dvd_natCard_GL_sum (m k R : Type*) [Fintype m] [Fintype k]
+    [DecidableEq m] [DecidableEq k] [Ring R] :
+    Nat.card (Matrix m k R) ∣ Nat.card (GL (m ⊕ k) R) := by
+  rw [← Nat.card_congr (Multiplicative.toAdd (α := Matrix m k R))]
+  exact Subgroup.card_dvd_of_injective _ Matrix.upperBlockGLHom_injective
 
 end TauCeti
 

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.Dual
 public import Mathlib.Analysis.Normed.Operator.Mul
+public import Mathlib.Analysis.Normed.Lp.PiLp
+import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.Analysis.Normed.Lp.MapCLM
 import TauCeti.Analysis.Normed.Operator.Norming
 
@@ -18,14 +20,19 @@ For Hölder conjugate exponents `p` and `q` with `q < ∞`, the continuous dual 
 The pairing is the bilinear series `∑' i, φ i (x i)`, also over complex scalars.
 Neither completeness of the fibres nor countability of the index type is needed.
 
-The equivalence is `lp.strongDualEquiv`, whose forward map is Mathlib's `lp.dualPairing`.
-Evaluate it with `lp.strongDualEquiv_apply`, or with `lp.strongDualEquiv_apply_single` on
-coordinate vectors; recover the representing family of a functional with
+The isometric embedding `lp.strongDualPairing` is built from Mathlib's `lp.dualPairing`
+and also works at `q = ∞`. Evaluate the pairing with `lp.strongDualPairing_apply`, or
+with `lp.strongDualPairing_apply_single` on coordinate vectors. For `q < ∞`, it is the
+equivalence `lp.strongDualEquiv`, evaluated by `lp.strongDualEquiv_apply` and
+`lp.strongDualEquiv_apply_single`. Recover the representing family of a functional with
 `lp.strongDualEquiv_symm_apply`, which restricts it to each summand. A family supported in one
 coordinate `i`, with entry `g`, corresponds to the functional `g ∘ evalᵢ`
 (`lp.strongDualEquiv_lp_single` and `lp.strongDualEquiv_symm_comp_evalCLM`). The norm identity
 `ContinuousLinearMap.norm_rpow_eq_tsum_norm_comp_lp_single_rpow` computes the norm of a
-functional from these restrictions. The coordinate estimates build on the scalar duality
+functional from these restrictions. For a finite family of functionals, a bound on its
+pairings with all vectors bounds its conjugate `PiLp` norm, without norm attainment
+(`PiLp.ofReal_norm_toLp_le_of_enorm_sum_apply_le` and
+`PiLp.norm_toLp_le_of_norm_sum_apply_le`). The coordinate estimates build on the scalar duality
 estimates in `TauCeti.Analysis.Normed.Lp.Dual`.
 
 ## References
@@ -114,14 +121,11 @@ private theorem tsum_apply_single [DecidableEq ι] (a : ∀ i, StrongDual 𝕜 (
   exact tsum_pi_single _ _
 
 variable (𝕜 E p q) in
-/-- The duality between the ℓᵖ sum of continuous duals and the continuous dual of
-the dependent ℓ^q sum, for conjugate exponents with `q < ∞`.
-At `q = 1`, its domain consists of all uniformly bounded families of functionals. -/
-def strongDualEquiv (hq : q ≠ ∞) :
-    lp (fun i ↦ StrongDual 𝕜 (E i)) p ≃ₗᵢ[𝕜] StrongDual 𝕜 (lp E q) := by
+/-- The coordinate evaluation pairing embeds the ℓᵖ sum of continuous duals isometrically
+into the continuous dual of the dependent ℓ^q sum, including both conjugate endpoints. -/
+def strongDualPairing :
+    lp (fun i ↦ StrongDual 𝕜 (E i)) p →ₗᵢ[𝕜] StrongDual 𝕜 (lp E q) := by
   classical
-  -- `hid` and the surjectivity proof below carry their stated types, so that
-  -- `strongDualEquiv_apply` can unfold this definition with `simp`.
   have hid i : ‖ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 (E i))‖ ≤ ((1 : NNReal) : ℝ) := by
     simpa only [NNReal.coe_one] using ContinuousLinearMap.norm_id_le
   let P := dualPairing p q (fun i ↦ ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 (E i))) hid
@@ -136,18 +140,42 @@ def strongDualEquiv (hq : q ≠ ∞) :
       ((P a).norm_le_opNorm_of_forall_eq_comp_lp_single a fun i ↦ (hP a i).symm)
     exact (P.le_opNorm a).trans (mul_le_of_le_one_left (norm_nonneg a)
       (norm_dualPairing _ hid))
-  refine LinearIsometryEquiv.ofSurjective { P.toLinearMap with norm_map' := hnorm }
+  exact { P.toLinearMap with norm_map' := hnorm }
+
+/-- The isometric sequence dual pairing is the series of coordinate evaluations. -/
+theorem strongDualPairing_apply (a : lp (fun i ↦ StrongDual 𝕜 (E i)) p) (x : lp E q) :
+    strongDualPairing 𝕜 E p q a x = ∑' i, a i (x i) := by
+  simp only [strongDualPairing, LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe,
+    dualPairing_apply, ContinuousLinearMap.id_apply]
+
+/-- Pairing with a coordinate vector evaluates its coordinate functional. -/
+@[simp]
+theorem strongDualPairing_apply_single [DecidableEq ι]
+    (a : lp (fun i ↦ StrongDual 𝕜 (E i)) p) (i : ι) (x : E i) :
+    strongDualPairing 𝕜 E p q a (lp.single q i x) = a i x := by
+  rw [strongDualPairing_apply]
+  exact tsum_apply_single (fun j ↦ a j) i x
+
+variable (𝕜 E p q) in
+/-- The duality between the ℓᵖ sum of continuous duals and the continuous dual of
+the dependent ℓ^q sum, for conjugate exponents with `q < ∞`.
+At `q = 1`, its domain consists of all uniformly bounded families of functionals. -/
+def strongDualEquiv (hq : q ≠ ∞) :
+    lp (fun i ↦ StrongDual 𝕜 (E i)) p ≃ₗᵢ[𝕜] StrongDual 𝕜 (lp E q) := by
+  classical
+  refine LinearIsometryEquiv.ofSurjective (strongDualPairing 𝕜 E p q)
     (Function.RightInverse.surjective
       (g := fun f ↦ ⟨fun i ↦ f.comp (singleContinuousLinearMap 𝕜 E q i),
         f.memℓp_comp_lp_single⟩) fun f ↦ ?_)
-  exact ext_continuousLinearMap hq fun i ↦ hP _ i
+  exact ext_continuousLinearMap hq fun i ↦ ContinuousLinearMap.ext fun x ↦ by
+    simp only [lp.coe_mk, ContinuousLinearMap.comp_apply, singleContinuousLinearMap_apply,
+      strongDualPairing_apply_single]
 
 /-- The duality equivalence acts by the bilinear series of coordinate evaluations. -/
 theorem strongDualEquiv_apply (hq : q ≠ ∞)
     (a : lp (fun i ↦ StrongDual 𝕜 (E i)) p) (x : lp E q) :
     strongDualEquiv 𝕜 E p q hq a x = ∑' i, a i (x i) := by
-  simp only [strongDualEquiv, LinearIsometryEquiv.coe_ofSurjective, LinearIsometry.coe_mk,
-    ContinuousLinearMap.coe_coe, dualPairing_apply, ContinuousLinearMap.id_apply]
+  simp only [strongDualEquiv, LinearIsometryEquiv.coe_ofSurjective, strongDualPairing_apply]
 
 /-- For scalar fibres, the dependent duality agrees with scalar sequence duality
 under the coordinatewise multiplication maps. -/
@@ -216,3 +244,39 @@ theorem norm_rpow_eq_tsum_norm_comp_lp_single_rpow (hp : p ≠ ∞) (hq : q ≠ 
   simp only [lp.strongDualEquiv_symm_apply]
 
 end ContinuousLinearMap
+
+namespace PiLp
+
+variable [Fintype ι] {p q : ℝ≥0∞} [p.HolderConjugate q]
+
+/-- A bound on the pairings of a finite family of functionals with every vector bounds the
+family's norm in the conjugate `PiLp` space. The bound may be infinite. -/
+theorem ofReal_norm_toLp_le_of_enorm_sum_apply_le {K : ℝ≥0∞} (f : ∀ i, StrongDual 𝕜 (E i))
+    (h : ∀ x : ∀ i, E i, ‖∑ i, f i (x i)‖ₑ ≤ K * ENNReal.ofReal ‖WithLp.toLp p x‖) :
+    ENNReal.ofReal ‖WithLp.toLp q f‖ ≤ K := by
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
+  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
+  let a : lp (fun i ↦ StrongDual 𝕜 (E i)) q := Equiv.lpPiLp.symm (WithLp.toLp q f)
+  let P := lp.strongDualPairing 𝕜 E q p
+  have ha (i : ι) : a i = f i := congrFun (coe_equiv_lpPiLp_symm _) i
+  have hnorm : ‖P a‖ = ‖WithLp.toLp q f‖ := by
+    rw [P.norm_map, ← equiv_lpPiLp_norm a]
+    exact congrArg norm (Equiv.apply_symm_apply Equiv.lpPiLp _)
+  rw [← hnorm, ofReal_norm]
+  refine (P a).opENorm_le_bound fun x ↦ ?_
+  rw [lp.strongDualPairing_apply, tsum_fintype]
+  simp only [ha]
+  simpa only [← coe_equiv_lpPiLp x, WithLp.toLp_ofLp, equiv_lpPiLp_norm, ofReal_norm] using
+    h x
+
+/-- A nonnegative real bound on the pairings of a finite family of functionals with every
+vector bounds the family's norm in the conjugate `PiLp` space. -/
+theorem norm_toLp_le_of_norm_sum_apply_le {K : ℝ} (hK : 0 ≤ K) (f : ∀ i, StrongDual 𝕜 (E i))
+    (h : ∀ x : ∀ i, E i, ‖∑ i, f i (x i)‖ ≤ K * ‖WithLp.toLp p x‖) :
+    ‖WithLp.toLp q f‖ ≤ K := by
+  rw [← ENNReal.ofReal_le_ofReal_iff hK]
+  refine ofReal_norm_toLp_le_of_enorm_sum_apply_le (p := p) f fun x ↦ ?_
+  rw [← ofReal_norm, ← ENNReal.ofReal_mul hK]
+  exact ENNReal.ofReal_le_ofReal (h x)
+
+end PiLp

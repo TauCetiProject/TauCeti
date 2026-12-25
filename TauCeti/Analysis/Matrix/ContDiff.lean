@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.Matrix.Normed
-import Mathlib.LinearAlgebra.Matrix.Bilinear
+public import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
 # Smooth matrix products
@@ -16,7 +17,9 @@ import Mathlib.LinearAlgebra.Matrix.Bilinear
 The rules for products of smooth matrix and vector families use the usual finite-product norms
 and support smooth paths assembled from elementary matrices. The Frobenius-norm section proves
 smoothness of rectangular matrix multiplication and of the Gram map of a fixed form, as used in
-the smoothness of the frame projector.
+the smoothness of the frame projector. It also shows that the linear functional
+`A ↦ tr (Cᵀ A)` on real matrices has derivative `innerSL ℝ C`, the Frobenius inner product with
+`C` (`Matrix.hasFDerivAt_trace_transpose_mul`).
 -/
 
 public section
@@ -67,9 +70,10 @@ open scoped Matrix.Norms.Frobenius
 /-- Rectangular matrix multiplication is smooth for the Frobenius norm on each matrix space. -/
 theorem Matrix.contDiff_frobenius_mul {𝕜 R : Type*} [NontriviallyNormedField 𝕜]
     [RCLike R] [NormedAlgebra 𝕜 R] {a b c : Type*} [Fintype a] [Fintype b] [Fintype c]
-    {k : ℕ∞ω} : ContDiff 𝕜 k (fun p : Matrix a b R × Matrix b c R ↦ p.1 * p.2) :=
-  ((mulLinearMap (l := a) (m := b) (n := c) (A := R) 𝕜).mkContinuous₂ 1 fun A B ↦
-    by simpa using frobenius_norm_mul A B).isBoundedBilinearMap.contDiff
+    {k : ℕ∞ω} : ContDiff 𝕜 k (fun p : Matrix a b R × Matrix b c R ↦ p.1 * p.2) := by
+  rw [show (fun p : Matrix a b R × Matrix b c R ↦ p.1 * p.2) = fun p ↦ frobeniusMulCLM 𝕜 p.1 p.2
+    from funext fun p ↦ (frobeniusMulCLM_apply 𝕜 p.1 p.2).symm]
+  exact (frobeniusMulCLM 𝕜 (R := R) (l := a) (m := b) (n := c)).isBoundedBilinearMap.contDiff
 
 namespace Matrix
 
@@ -87,6 +91,13 @@ theorem contDiff_frobenius_conjTranspose_mul {p : Type*} [Fintype p] (J : Matrix
 theorem contDiff_frobenius_conjTranspose_mul_mul (J : Matrix n n 𝕜) :
     ContDiff ℝ k (fun Y : Matrix n m 𝕜 ↦ Yᴴ * J * Y) :=
   contDiff_frobenius_mul.comp ((contDiff_frobenius_conjTranspose_mul J).prodMk contDiff_id)
+
+/-- The linear functional `A ↦ tr (Cᵀ A)` on real matrices has derivative the Frobenius inner
+product with `C`. -/
+theorem hasFDerivAt_trace_transpose_mul (C A : Matrix m n ℝ) :
+    HasFDerivAt (fun A : Matrix m n ℝ ↦ trace (Cᵀ * A)) (innerSL ℝ C) A := by
+  simp_rw [← frobenius_real_inner_eq_trace_transpose_mul]
+  exact (innerSL ℝ C).hasFDerivAt
 
 end Matrix
 

@@ -76,6 +76,19 @@ theorem map_trace_le (g : M →ₗ[R] N) :
   rw [← LinearMap.range_comp]
   exact range_le_trace (g.comp f)
 
+variable (R U M) in
+/-- The trace of a source in its own trace is the whole trace submodule. -/
+@[simp]
+theorem trace_trace : trace R U (trace R U M) = ⊤ := by
+  let p := trace R U M
+  apply Submodule.map_injective_of_injective p.subtype_injective
+  rw [Submodule.map_subtype_top]
+  refine le_antisymm (map_trace_le p.subtype) ((trace_le_iff _).2 fun f ↦ ?_)
+  let g := f.codRestrict p fun u ↦ range_le_trace f ⟨u, rfl⟩
+  have hg : p.subtype.comp g = f := f.subtype_comp_codRestrict _ _
+  rw [← hg, LinearMap.range_comp]
+  exact Submodule.map_mono (range_le_trace g)
+
 /-- A quotient of a source has no larger trace than the original source. -/
 theorem trace_le_of_surjective (q : U →ₗ[R] V) (hq : Function.Surjective q) :
     trace R V M ≤ trace R U M := by
@@ -187,6 +200,12 @@ noncomputable def traceFamily : Submodule R M :=
 theorem traceFamily_def :
     traceFamily R P M = ⨆ j, trace R (P j) M := by
   rfl
+
+/-- The trace of a family in its own trace is the whole trace submodule. -/
+@[simp]
+theorem traceFamily_traceFamily : traceFamily R P (traceFamily R P M) = ⊤ := by
+  rw [traceFamily_def R P M, ← trace_directSum_left]
+  rw [traceFamily_def, ← trace_directSum_left, trace_trace]
 
 /-- Each individual trace lies in the trace of the family. -/
 theorem trace_le_traceFamily (j : ι) :

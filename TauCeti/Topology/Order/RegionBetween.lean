@@ -40,9 +40,11 @@ elementary endpoint calculus which glues the cell maps of that construction.
 * `TauCeti.isPreconnected_regionBetween`, `TauCeti.isConnected_regionBetween`: over a preconnected
   (connected) base with continuous, strictly ordered endpoints the open band is preconnected
   (connected), being the image of `s × (0, 1)` under the band map.
-* `OpenPartialHomeomorph.regionBetween`: when the base map is an open partial homeomorphism and
-  the continuous endpoints are strictly ordered, interpolation is an open partial homeomorphism
-  between the open bands. Its inverse uses the inverse base map with the endpoint pairs exchanged.
+* `PartialHomeomorph.regionBetween`: when the base map is a partial homeomorphism and the
+  continuous endpoints are strictly ordered, interpolation is a partial homeomorphism between the
+  open bands. Its inverse uses the inverse base map with the endpoint pairs exchanged.
+  `OpenPartialHomeomorph.regionBetween` is the same map for open partial homeomorphisms, between
+  open bands.
 
 ## References
 
@@ -88,6 +90,14 @@ theorem closedRegionBetween_const (s : Set α) (y₁ y₂ : ℝ) :
     closedRegionBetween (Function.const α y₁) (Function.const α y₂) s = s ×ˢ Icc y₁ y₂ := by
   ext ⟨x, t⟩
   simp
+
+/-- The open region between two constant functions over a set `s` is the prism
+`s ×ˢ Ioo y₁ y₂`. -/
+@[simp]
+theorem regionBetween_const (s : Set α) (y₁ y₂ : ℝ) :
+    regionBetween (Function.const α y₁) (Function.const α y₂) s = s ×ˢ Ioo y₁ y₂ := by
+  ext ⟨x, t⟩
+  simp [regionBetween]
 
 /-- The region between two functions only depends on their values on the base set. -/
 theorem regionBetween_congr {f f' g g' : α → ℝ} {s : Set α} (hf : EqOn f f' s)
@@ -440,16 +450,14 @@ theorem isPreconnected_regionBetween {X : Type*} [TopologicalSpace X] {s : Set X
   -- The band is the image of the band `s × (0, 1)` between the constants `0` and `1` under
   -- fibrewise affine interpolation.
   have hbij := bijOn_regionBetweenMap_regionBetween (g := id) (g' := id)
-    (φ := fun _ ↦ (0 : ℝ)) (φ' := fun _ ↦ 1) (ψ := φ) (ψ' := φ') (s := s) (t := s)
-    ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩ (mapsTo_id s) (mapsTo_id s) (fun _ _ ↦ zero_lt_one) h
+    (φ := Function.const X (0 : ℝ)) (φ' := Function.const X 1) (ψ := φ) (ψ' := φ') (s := s)
+    (t := s) ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩ (mapsTo_id s) (mapsTo_id s)
+    (fun _ _ ↦ zero_lt_one) h
   have hcont := continuousOn_regionBetweenMap (g := id) continuousOn_id continuousOn_const
     continuousOn_const hφ hφ' (mapsTo_id s) fun _ _ h ↦ absurd h zero_ne_one
-  have hprod : regionBetween (fun _ ↦ (0 : ℝ)) (fun _ ↦ 1) s = s ×ˢ Ioo 0 1 := by
-    ext ⟨x, t⟩
-    simp [regionBetween]
   rw [← hbij.image_eq]
   refine IsPreconnected.image ?_ _ (hcont.mono (regionBetween_subset_closedRegionBetween _ _ _))
-  rw [hprod]
+  rw [regionBetween_const]
   exact hs.prod isPreconnected_Ioo
 
 /-- **The open band over a connected base is connected**, when its endpoints are continuous and
@@ -464,19 +472,19 @@ theorem isConnected_regionBetween {X : Type*} [TopologicalSpace X] {s : Set X}
 
 end TauCeti
 
-namespace OpenPartialHomeomorph
+namespace PartialHomeomorph
 
 open TauCeti
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
-/-- Affine interpolation between strictly ordered continuous endpoints lifts an open partial
-homeomorphism of the bases to an open partial homeomorphism of their open bands. -/
-noncomputable def regionBetween (e : OpenPartialHomeomorph X Y) (φ φ' : X → ℝ) (ψ ψ' : Y → ℝ)
+/-- Affine interpolation between strictly ordered continuous endpoints lifts a partial
+homeomorphism of the bases to a partial homeomorphism of their open bands. -/
+noncomputable def regionBetween (e : PartialHomeomorph X Y) (φ φ' : X → ℝ) (ψ ψ' : Y → ℝ)
     (hφ : ContinuousOn φ e.source) (hφ' : ContinuousOn φ' e.source)
     (hψ : ContinuousOn ψ e.target) (hψ' : ContinuousOn ψ' e.target)
     (hφφ' : ∀ x ∈ e.source, φ x < φ' x) (hψψ' : ∀ y ∈ e.target, ψ y < ψ' y) :
-    OpenPartialHomeomorph (X × ℝ) (Y × ℝ) where
+    PartialHomeomorph (X × ℝ) (Y × ℝ) where
   toFun := regionBetweenMap e φ φ' ψ ψ'
   invFun := regionBetweenMap e.symm ψ ψ' φ φ'
   source := _root_.regionBetween φ φ' e.source
@@ -493,6 +501,53 @@ noncomputable def regionBetween (e : OpenPartialHomeomorph X Y) (φ φ' : X → 
   continuousOn_invFun := (continuousOn_regionBetweenMap e.continuousOn_symm hψ hψ' hφ hφ'
     e.symm.mapsTo (fun y hy h ↦ False.elim ((hψψ' y hy).ne h))).mono
       (regionBetween_subset_closedRegionBetween _ _ _)
+
+variable (e : PartialHomeomorph X Y) (φ φ' : X → ℝ) (ψ ψ' : Y → ℝ)
+  (hφ : ContinuousOn φ e.source) (hφ' : ContinuousOn φ' e.source)
+  (hψ : ContinuousOn ψ e.target) (hψ' : ContinuousOn ψ' e.target)
+  (hφφ' : ∀ x ∈ e.source, φ x < φ' x) (hψψ' : ∀ y ∈ e.target, ψ y < ψ' y)
+
+/-- The source of the band partial homeomorphism is the open band over the base source. -/
+@[simp]
+theorem regionBetween_source :
+    (e.regionBetween φ φ' ψ ψ' hφ hφ' hψ hψ' hφφ' hψψ').source =
+      _root_.regionBetween φ φ' e.source := (rfl)
+
+/-- Its target is the open band over the base target. -/
+@[simp]
+theorem regionBetween_target :
+    (e.regionBetween φ φ' ψ ψ' hφ hφ' hψ hψ' hφφ' hψψ').target =
+      _root_.regionBetween ψ ψ' e.target := (rfl)
+
+/-- It acts by the band interpolation map. -/
+@[simp]
+theorem coe_regionBetween :
+    ⇑(e.regionBetween φ φ' ψ ψ' hφ hφ' hψ hψ' hφφ' hψψ') =
+      regionBetweenMap e φ φ' ψ ψ' := (rfl)
+
+/-- Its inverse is the band interpolation map over the inverse base map. -/
+@[simp]
+theorem coe_regionBetween_symm :
+    ⇑(e.regionBetween φ φ' ψ ψ' hφ hφ' hψ hψ' hφφ' hψψ').symm =
+      regionBetweenMap e.symm ψ ψ' φ φ' := (rfl)
+
+end PartialHomeomorph
+
+namespace OpenPartialHomeomorph
+
+open TauCeti
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- Affine interpolation between strictly ordered continuous endpoints lifts an open partial
+homeomorphism of the bases to an open partial homeomorphism of their open bands. It is
+`PartialHomeomorph.regionBetween` together with the openness of the bands. -/
+noncomputable def regionBetween (e : OpenPartialHomeomorph X Y) (φ φ' : X → ℝ) (ψ ψ' : Y → ℝ)
+    (hφ : ContinuousOn φ e.source) (hφ' : ContinuousOn φ' e.source)
+    (hψ : ContinuousOn ψ e.target) (hψ' : ContinuousOn ψ' e.target)
+    (hφφ' : ∀ x ∈ e.source, φ x < φ' x) (hψψ' : ∀ y ∈ e.target, ψ y < ψ' y) :
+    OpenPartialHomeomorph (X × ℝ) (Y × ℝ) where
+  toPartialHomeomorph := e.toPartialHomeomorph.regionBetween φ φ' ψ ψ' hφ hφ' hψ hψ' hφφ' hψψ'
   open_source := isOpen_regionBetween e.open_source hφ hφ'
   open_target := isOpen_regionBetween e.open_target hψ hψ'
 

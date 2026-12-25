@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.Grading
 public import TauCeti.Algebra.Lie.Current.Vacuum.VectorField
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Grading
+public import TauCeti.LinearAlgebra.Eigenspace.Separation
 
 /-!
 # Natural creation-degree grading of affine vacuum modules
@@ -251,10 +252,9 @@ variable [CharZero K]
 degree operator `L₀`, at every level. -/
 theorem vacuumDegreePiece_eq_eigenspace (n : ℕ) :
     vacuumDegreePiece Φ hΦ hΦs a n = (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (n : K) :=
-  congrFun (((vacuumDegreeOperator Φ hΦ hΦs a).eigenspaces_iSupIndep.comp
-    Nat.cast_injective).le_iff_eq_of_iSup_eq_top
-      (isInternal_vacuumDegreePiece Φ hΦ hΦs a).submodule_iSup_eq_top |>.mp
-        (vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a)) n
+  ((vacuumDegreeOperator Φ hΦ hΦs a).genEigenspace_eq_of_iSup_eq_top (n := 1)
+    (vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a)
+    (isInternal_vacuumDegreePiece Φ hΦ hΦs a).submodule_iSup_eq_top Nat.cast_injective n).symm
 
 /-- In characteristic zero, the degree operator `L₀` has no eigenvectors with negative integer
 eigenvalue, at every level. -/

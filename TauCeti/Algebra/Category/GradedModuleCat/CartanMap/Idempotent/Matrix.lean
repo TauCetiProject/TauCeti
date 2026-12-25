@@ -140,11 +140,11 @@ graded Cartan matrix, multiplied by `dim_k End_A(Sᵢ)`, is `dim_k(eᵢ A eⱼ �
 theorem finrank_end_mul_coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive
     (i j : I) (p : ℤ) :
     (Module.finrank k (Module.End A (gradedPositiveMulQuotient 𝒜 (he₀ i))) : ℤ) *
-        (gradedCartanMatrix 𝒜 (gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso)
+        (gradedCartanMatrix 𝒜 (gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso hneg)
           (gradedIdempotentHeadBasisOfPrimitive hneg he he₀ hprim hnoniso) i j).coeff p =
       Module.finrank k ↥(cornerSubmodule k (e i) (e j) ⊓ 𝒜 p) := by
   rw [gradedCartanMatrix_apply, gradedIdempotentProjectiveBasisOfPrimitive_apply he hI hprim
-    hnoniso j, gradedCartanMap_of]
+    hnoniso hneg j, gradedCartanMap_of]
   -- The `eᵢ`-coordinate of `[A eⱼ]` is `dim_k End_A(Sᵢ)` times its `i`th head-basis coordinate.
   have h := congrArg (fun f : LaurentPolynomial ℤ => f.coeff p)
     (gradedIdempotentCoordinate_eq_mul_gradedIdempotentHeadBasisOfPrimitive_repr hneg he he₀ hprim
@@ -152,13 +152,13 @@ theorem finrank_end_mul_coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasis
         (gradedFiniteProjectiveModules_ofIdeal_span_singleton (he.idem j) (hI j))⟩) i)
   rw [gradedIdempotentCoordinate_of, ← LaurentPolynomial.smul_eq_C_mul,
     GradedModuleCat.coeff_smulGradedDimension_ofIdeal_span_singleton (he₀ i) (hI j)] at h
-  simpa only [AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul] using h.symm
+  simpa only [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] using h.symm
 
 /-- Negative coefficients of the Cartan matrix in primitive-idempotent bases vanish over any
 field, not only a splitting field. -/
 theorem coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_of_neg
     (i j : I) {p : ℤ} (hp : p < 0) :
-    (gradedCartanMatrix 𝒜 (gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso)
+    (gradedCartanMatrix 𝒜 (gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso hneg)
       (gradedIdempotentHeadBasisOfPrimitive hneg he he₀ hprim hnoniso) i j).coeff p = 0 := by
   have hd : (Module.finrank k (Module.End A (gradedPositiveMulQuotient 𝒜 (he₀ i))) : ℤ) ≠ 0 := by
     intro hd
@@ -173,7 +173,7 @@ theorem coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_of_n
 even over a nonsplitting field. The division-endomorphism dimensions cancel on both sides. -/
 theorem coeff_zero_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive
     [DecidableEq I] (i j : I) :
-    (gradedCartanMatrix 𝒜 (gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso)
+    (gradedCartanMatrix 𝒜 (gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso hneg)
       (gradedIdempotentHeadBasisOfPrimitive hneg he he₀ hprim hnoniso) i j).coeff 0 =
         if i = j then 1 else 0 := by
   have hd : (Module.finrank k (Module.End A (gradedPositiveMulQuotient 𝒜 (he₀ i))) : ℤ) ≠ 0 := by
@@ -233,7 +233,7 @@ theorem isUnit_det_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive
     (h : ∀ i j, IsGradedEulerAdmissible.{uA} k (GradedModuleCat.shift 𝒜)
       (gradedPositiveMulQuotient 𝒜 (he₀ i)) (gradedPositiveMulQuotient 𝒜 (he₀ j))) :
     IsUnit (gradedCartanMatrix 𝒜
-      (gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso)
+      (gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso hneg)
       (gradedIdempotentHeadBasisOfPrimitive hneg he he₀ hprim hnoniso)).det :=
   isUnit_det_gradedCartanMatrix_of_isGradedEulerAdmissible hneg
     (isExhaustiveGradedSimpleFamily_gradedPositiveMulQuotient_of_isPrimitiveIdempotent hneg he he₀

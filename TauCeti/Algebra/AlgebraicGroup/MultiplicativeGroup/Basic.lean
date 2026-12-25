@@ -27,7 +27,9 @@ The counit is evaluation at `1`; over a commutative ring its kernel is generated
 ## Main declarations
 
 * `TauCeti.MultiplicativeGroup.pointsMulEquiv`: the Laurent evaluation equivalence as a
-  multiplicative equivalence from the convolution group to `Aˣ`.
+  multiplicative equivalence from the convolution group to `Aˣ`; the values of a point at `T` and
+  `T⁻¹` are the unit and its inverse (`TauCeti.MultiplicativeGroup.ofConv_T_one`,
+  `TauCeti.MultiplicativeGroup.ofConv_T_neg_one`).
 * `TauCeti.MultiplicativeGroup.pointsMulEquiv_mapValue`: the points equivalence is natural
   in the value algebra.
 * `TauCeti.MultiplicativeGroup.groupLikeT`: the coordinate `T`, as a group-like element, with
@@ -78,6 +80,16 @@ noncomputable def pointsMulEquiv : WithConv (R[T;T⁻¹] →ₐ[R] A) ≃* Aˣ w
 theorem pointsMulEquiv_apply (f : WithConv (R[T;T⁻¹] →ₐ[R] A)) :
     pointsMulEquiv (R := R) (A := A) f = laurentEvalEquiv.symm f.ofConv :=
   (rfl)
+
+/-- A point `f` of `𝔾ₘ` sends `T` to the unit `pointsMulEquiv f`. -/
+theorem ofConv_T_one (f : WithConv (R[T;T⁻¹] →ₐ[R] A)) :
+    f.ofConv (LaurentPolynomial.T 1) = (pointsMulEquiv f : A) := by
+  rw [pointsMulEquiv_apply, laurentEvalEquiv_symm_apply]
+
+/-- A point `f` of `𝔾ₘ` sends `T⁻¹` to the inverse of the unit `pointsMulEquiv f`. -/
+theorem ofConv_T_neg_one (f : WithConv (R[T;T⁻¹] →ₐ[R] A)) :
+    f.ofConv (LaurentPolynomial.T (-1)) = ((pointsMulEquiv f)⁻¹ : Aˣ) := by
+  rw [pointsMulEquiv_apply, laurentEvalEquiv_symm_apply_inv]
 
 /-- The inverse multiplicative equivalence sends a unit to the corresponding point. -/
 @[simp]

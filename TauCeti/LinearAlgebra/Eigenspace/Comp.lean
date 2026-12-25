@@ -24,6 +24,8 @@ same nonzero eigenvalues with multiplicity.
 * `Module.End.eigenspaceCompEquiv`: the linear equivalence induced by `f` between the
   `μ`-eigenspaces of `g ∘ₗ f` and `f ∘ₗ g`.
 * `Module.End.finrank_eigenspace_comp_comm`: the two eigenspaces have the same dimension.
+* `Module.End.finrank_eigenspace_comp_comp_of_comp_eq_id`: the conjugate `P ∘ₗ A ∘ₗ Q` of `A`
+  by a map `P` with left inverse `Q` has the same eigenvalue multiplicities as `A` at every unit.
 
 ## References
 
@@ -69,5 +71,13 @@ theorem coe_eigenspaceCompEquiv_symm_apply (f : M →ₗ[R] N) (g : N →ₗ[R] 
 theorem finrank_eigenspace_comp_comm (f : M →ₗ[R] N) (g : N →ₗ[R] M) {μ : R} (hμ : IsUnit μ) :
     finrank R (eigenspace (g ∘ₗ f) μ) = finrank R (eigenspace (f ∘ₗ g) μ) :=
   (eigenspaceCompEquiv f g hμ).finrank_eq
+
+/-- **Conjugation preserves the multiplicity of a unit eigenvalue.** If `Q ∘ₗ P = id`, then at a
+unit `μ` the `μ`-eigenspaces of `P ∘ₗ A ∘ₗ Q` and of `A` have the same dimension. For instance,
+`P A P⁻¹` and `A` have the same eigenvalue multiplicities at every unit. -/
+theorem finrank_eigenspace_comp_comp_of_comp_eq_id (A : Module.End R M) {P : M →ₗ[R] N}
+    {Q : N →ₗ[R] M} (hQP : Q ∘ₗ P = LinearMap.id) {μ : R} (hμ : IsUnit μ) :
+    finrank R (eigenspace (P ∘ₗ A ∘ₗ Q) μ) = finrank R (eigenspace A μ) := by
+  rw [← finrank_eigenspace_comp_comm P (A ∘ₗ Q) hμ, LinearMap.comp_assoc, hQP, LinearMap.comp_id]
 
 end Module.End

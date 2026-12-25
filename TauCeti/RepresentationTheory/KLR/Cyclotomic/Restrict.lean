@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
-public import TauCeti.RepresentationTheory.KLR.Restrict
+public import TauCeti.RepresentationTheory.KLR.Restrict.Basic
 import TauCeti.Data.Set.Pi
 
 /-!

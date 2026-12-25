@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Embedding
 
 /-!
 # The completion of a field with a CM type at an infinite place
@@ -51,12 +52,17 @@ namespace TauCeti.CMType
 
 variable {E : Type*} [Field E] (Φ : CMType E)
 
-open scoped Classical in
-/-- The **extension of the embedding of `Φ` above `w` to the completion** `E_w →+* ℂ`: Mathlib's
-extension `extensionEmbedding w` of `w.embedding` when `w.embedding ∈ Φ`, and its complex conjugate
-otherwise. -/
+/-- The **extension of the embedding of `Φ` above `w` to the completion** `E_w →+* ℂ`: the
+extension `extensionEmbeddingOf w (Φ.embedding w)` of `Φ_w`, which is Mathlib's extension
+`extensionEmbedding w` of `w.embedding` when `w.embedding ∈ Φ`, and its complex conjugate
+otherwise (`TauCeti.CMType.completionEmbedding_def`). -/
 def completionEmbedding (w : InfinitePlace E) : w.Completion →+* ℂ :=
-  if w.embedding ∈ Φ then extensionEmbedding w else (starRingEnd ℂ).comp (extensionEmbedding w)
+  extensionEmbeddingOf w (Φ.embedding w)
+
+/-- `completionEmbedding Φ w` is the extension of the embedding `Φ_w` to `E_w`. -/
+theorem completionEmbedding_eq_extensionEmbeddingOf (w : InfinitePlace E) :
+    Φ.completionEmbedding w = extensionEmbeddingOf w (Φ.embedding w) :=
+  (rfl)
 
 open scoped Classical in
 /-- `completionEmbedding Φ w` is `extensionEmbedding w` when `w.embedding ∈ Φ`, and its complex
@@ -64,31 +70,30 @@ conjugate otherwise. -/
 theorem completionEmbedding_def (w : InfinitePlace E) :
     Φ.completionEmbedding w =
       if w.embedding ∈ Φ then extensionEmbedding w
-      else (starRingEnd ℂ).comp (extensionEmbedding w) :=
-  (rfl)
+      else (starRingEnd ℂ).comp (extensionEmbedding w) := by
+  rw [completionEmbedding_eq_extensionEmbeddingOf]
+  by_cases h : w.embedding ∈ Φ
+  · rw [ite_eq_left h, Φ.embedding_of_mem h, extensionEmbeddingOf_embedding]
+  · rw [ite_eq_right h, Φ.embedding_of_notMem h,
+      extensionEmbeddingOf_of_ne w (Φ.ringHom_star_ne_self w.embedding)]
+
+/-- `completionEmbedding Φ w` extends the embedding `Φ_w` of `Φ` above `w`. -/
+@[simp]
+theorem completionEmbedding_algebraMap (w : InfinitePlace E) (x : E) :
+    Φ.completionEmbedding w (algebraMap E w.Completion x) = Φ.embedding w x :=
+  extensionEmbeddingOf_algebraMap (Φ.mk_embedding w) x
 
 /-- `completionEmbedding Φ w` extends `Φ_w`, stated for the coercion `WithAbs w.val → E_w`. -/
 @[simp]
 theorem completionEmbedding_coe (w : InfinitePlace E) (x : WithAbs w.val) :
     Φ.completionEmbedding w x = Φ.embedding w x.ofAbs := by
-  by_cases h : w.embedding ∈ Φ
-  · simp [completionEmbedding, Φ.embedding_of_mem h, h]
-  · simp [completionEmbedding, Φ.embedding_of_notMem h, h]
-
-/-- `completionEmbedding Φ w` extends the embedding `Φ_w` of `Φ` above `w`. -/
-@[simp]
-theorem completionEmbedding_algebraMap (w : InfinitePlace E) (x : E) :
-    Φ.completionEmbedding w (algebraMap E w.Completion x) = Φ.embedding w x := by
-  rw [AbsoluteValue.Completion.algebraMap_def, WithAbs.algebraMap_right_apply,
-    Algebra.algebraMap_self_apply, completionEmbedding_coe, WithAbs.ofAbs_toAbs]
+  rw [← Φ.completionEmbedding_algebraMap, AbsoluteValue.Completion.algebraMap_def,
+    WithAbs.algebraMap_right_apply, Algebra.algebraMap_self_apply, WithAbs.toAbs_ofAbs]
 
 /-- `completionEmbedding Φ w` is an isometry. -/
 theorem isometry_completionEmbedding (w : InfinitePlace E) :
-    Isometry (Φ.completionEmbedding w) := by
-  by_cases h : w.embedding ∈ Φ
-  · simpa [completionEmbedding, h] using isometry_extensionEmbedding w
-  · simpa [completionEmbedding, h] using
-      Complex.isometry_conj.comp (isometry_extensionEmbedding w)
+    Isometry (Φ.completionEmbedding w) :=
+  isometry_extensionEmbeddingOf w (Φ.embedding w)
 
 /-- `completionEmbedding Φ w` preserves the norm. -/
 @[simp]
@@ -108,10 +113,7 @@ since `E` is dense in `E_w`. -/
 theorem eq_completionEmbedding {w : InfinitePlace E} {f : w.Completion →+* ℂ}
     (hf : Continuous f) (h : ∀ x : E, f (algebraMap E w.Completion x) = Φ.embedding w x) :
     f = Φ.completionEmbedding w :=
-  DFunLike.coe_injective <| AbsoluteValue.Completion.ext hf (Φ.continuous_completionEmbedding w)
-    fun x ↦ by
-      rw [completionEmbedding_coe, ← h, AbsoluteValue.Completion.algebraMap_def,
-        WithAbs.algebraMap_right_apply, Algebra.algebraMap_self_apply, WithAbs.toAbs_ofAbs]
+  eq_extensionEmbeddingOf (Φ.mk_embedding w) hf h
 
 /-- `completionEmbedding Φ w` is onto `ℂ`, since the place `w` is complex: a field with a CM type
 is totally complex. -/
@@ -120,8 +122,8 @@ theorem surjective_completionEmbedding (w : InfinitePlace E) :
   have hsurj := surjective_extensionEmbedding_of_isComplex
     ((nonempty_iff_isTotallyComplex.mp ⟨Φ⟩).isComplex w)
   by_cases h : w.embedding ∈ Φ
-  · simpa [completionEmbedding, h] using hsurj
-  · simpa [completionEmbedding, h] using (starRingEnd ℂ).surjective.comp hsurj
+  · simpa [completionEmbedding_def, h] using hsurj
+  · simpa [completionEmbedding_def, h] using (starRingEnd ℂ).surjective.comp hsurj
 
 /-- The **identification of the completion `E_w` with `ℂ`** through the embedding `Φ_w` of `Φ`
 above `w`: the ring isomorphism whose forward map is `completionEmbedding Φ w`. -/
@@ -158,7 +160,7 @@ agree or differ by complex conjugation. -/
 theorem re_completionEmbedding (w : InfinitePlace E) (z : w.Completion) :
     (Φ.completionEmbedding w z).re = (extensionEmbedding w z).re := by
   by_cases h : w.embedding ∈ Φ
-  · simp [completionEmbedding, h]
-  · simp [completionEmbedding, h]
+  · simp [completionEmbedding_def, h]
+  · simp [completionEmbedding_def, h]
 
 end TauCeti.CMType

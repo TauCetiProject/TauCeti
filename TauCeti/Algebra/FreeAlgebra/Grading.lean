@@ -6,19 +6,64 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.FreeAlgebra
+public import TauCeti.LinearAlgebra.FreeAlgebra
 public import TauCeti.RingTheory.GradedAlgebra.Generators
+
+import TauCeti.Algebra.FreeAlgebra.Rescale
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
 
 /-!
 # Gradings of free algebras by generator degrees
 
 An assignment of degrees to the generators of a free algebra gives a grading whose pieces are
-the spans of words of the corresponding total degree. When the degrees count occurrences of
-each generator, every piece is a finite module.
+the spans of words of the corresponding total degree. An element lies in a piece exactly when its
+coefficients on all words of other degrees vanish. Over a commutative semiring satisfying the strong
+rank condition, the `Module.finrank` of a piece is the `Nat.card` of the set of words of its degree;
+both are zero when there are infinitely many such words. When the degrees count occurrences of each
+generator, every piece is a finite module.
 -/
 
 public section
 
 open scoped DirectSum
+
+namespace TauCeti.GradedAlgebra
+
+open FreeAlgebra
+
+variable {R I Γ : Type*} [CommSemiring R] [AddMonoid Γ]
+
+/-- The piece of degree `n` is spanned by the word basis vectors of degree `n`. -/
+private theorem wordSpan_ι_eq_span (deg : I → Γ) (n : Γ) :
+    wordSpan R (ι R) deg n =
+      Submodule.span R (basisFreeMonoid R I '' {w | (w.toList.map deg).sum = n}) := by
+  rw [wordSpan_def]
+  congr 1
+  ext a
+  simp only [Set.mem_ofPred_eq, Set.mem_image, basisFreeMonoid_apply, FreeMonoid.exists]
+
+/-- An element of a free algebra is homogeneous of degree `n` exactly when its coefficients on all
+words of other degrees vanish. -/
+theorem mem_wordSpan_ι_iff {deg : I → Γ} {n : Γ} {f : FreeAlgebra R I} :
+    f ∈ wordSpan R (ι R) deg n ↔
+      ∀ w : FreeMonoid I, (w.toList.map deg).sum ≠ n → (basisFreeMonoid R I).repr f w = 0 := by
+  rw [wordSpan_ι_eq_span, Module.Basis.mem_span_image, Finsupp.support_subset_iff]
+  simp only [Set.mem_ofPred_eq, ne_eq]
+
+/-- Over a commutative semiring satisfying the strong rank condition, the `Module.finrank` of the
+piece of degree `n` of a free algebra is the `Nat.card` of the set of words of degree `n`. Both are
+zero when there are infinitely many words of degree `n`. -/
+theorem finrank_wordSpan_ι {S : Type*} [CommSemiring S] [StrongRankCondition S]
+    (deg : I → Γ) (n : Γ) :
+    Module.finrank S (wordSpan S (ι S) deg n) =
+      Nat.card {l : List I // (l.map deg).sum = n} := by
+  rw [wordSpan_ι_eq_span, (basisFreeMonoid S I).linearIndependent.finrank_span_image,
+    Set.ncard_ofPred]
+  exact Nat.card_congr
+    (FreeMonoid.toListEquiv.subtypeEquiv fun _ => by simp [FreeMonoid.toListEquiv])
+
+end TauCeti.GradedAlgebra
 
 namespace FreeAlgebra
 
@@ -49,5 +94,33 @@ noncomputable instance instGradedAlgebraWordSpan (deg : I → Γ) :
 instance instFiniteWordSpanSingle (ν : I →₀ ℕ) :
     Module.Finite R (wordSpan R (ι R) (fun i : I => Finsupp.single i 1) ν) :=
   finite_wordSpan_single R (ι R) ν
+
+section BraidedCommutation
+
+open TauCeti.BraidedTensorProduct (rightRescaleChar rightRescaleChar_apply)
+open TauCeti.GradedAlgebra
+
+variable {S J A G : Type*} [CommSemiring S] [Semiring A] [Algebra S A] [AddMonoid G]
+  [DecidableEq G] (𝒯 : G → Submodule S (FreeAlgebra S J)) [GradedAlgebra 𝒯] {deg : J → G}
+  (hι : ∀ i, ι S i ∈ 𝒯 (deg i)) (χ : AddChar G (AddChar G S))
+
+include hι in
+/-- Families satisfying a braided commutation relation satisfy it on homogeneous elements of the
+free algebra. -/
+theorem lift_mul_lift_of_mem_grade {a b : J → A}
+    (hab : ∀ i j, b j * a i = χ (deg j) (deg i) • (a i * b j)) {m n : G} {x y : FreeAlgebra S J}
+    (hx : x ∈ 𝒯 m) (hy : y ∈ 𝒯 n) :
+    lift S b y * lift S a x = χ n m • (lift S a x * lift S b y) := by
+  rw [grade_eq_wordSpan 𝒯 (ι S) deg (adjoin_range_ι S J) hι] at hx hy
+  have h₁ (j : J) : b j * lift S a x = χ (deg j) m • (lift S a x * b j) := by
+    rw [TauCeti.mul_lift_eq_lift_diagScale_mul (fun i => χ (deg j) (deg i)) (fun i => hab i j) x,
+      AlgHom.apply_eq_smul_of_mem_wordSpan _ (χ (deg j)) (fun i => diagScale_ι _ i) hx, map_smul,
+      smul_mul_assoc]
+  have h₂ := AlgHom.apply_eq_smul_of_mem_wordSpan (diagScale (fun j => χ (deg j) m))
+    (rightRescaleChar χ m) (fun j => by rw [rightRescaleChar_apply, diagScale_ι]) hy
+  rw [TauCeti.lift_mul_eq_mul_lift_diagScale (fun j => χ (deg j) m) h₁ y, h₂,
+    rightRescaleChar_apply, map_smul, mul_smul_comm]
+
+end BraidedCommutation
 
 end FreeAlgebra

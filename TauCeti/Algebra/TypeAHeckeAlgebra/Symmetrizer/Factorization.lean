@@ -79,8 +79,8 @@ theorem basisTw_repr_parabolicCosetSum (a : R) (w : W) :
   have hrepr (v : W) : (basisTw q cs).repr (Tw q cs v) w = if v = w then 1 else 0 := by
     rw [← coe_basisTw, Module.Basis.repr_self_apply]
   rw [parabolicCosetSum_eq_sum]
-  simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-    Finsupp.smul_apply, hrepr, smul_eq_mul]
+  simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply,
+    smul_apply, hrepr, smul_eq_mul]
   by_cases hw : w ∈ cs.parabolic K ∧ cs.IsMinimalCosetRep J w
   · rw [ite_eq_left hw, Finset.sum_eq_single
       (⟨⟨w, hw.1⟩, hw.2⟩ : {d : cs.parabolic K // cs.IsMinimalCosetRep J (d : W)})]
@@ -102,7 +102,7 @@ theorem parabolicCosetSum_ne_zero [Nontrivial R] (a : R) :
   intro h
   have hc := basisTw_repr_parabolicCosetSum (q := q) cs J K a 1
   exact zero_ne_one <| by
-    simpa only [h, map_zero, Finsupp.zero_apply, Subgroup.one_mem,
+    simpa only [h, map_zero, zero_apply, Subgroup.one_mem,
       cs.isMinimalCosetRep_one J, and_self, ite_true, cs.length_one, pow_zero] using hc
 
 variable [Finite (cs.parabolic J)]

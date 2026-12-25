@@ -146,11 +146,9 @@ theorem weylDenominator_mul_formalCharacter_of_isStringIndex (hκ : c.IsStringIn
         dotAlternatization P b (single (c.wt x) 1) := by
   classical
   have hJ : weylDenominator P b * c.formalCharacter =
-      ∑ x, dotAlternatization P b (single (c.wt x) 1) := calc
-    _ = c.formalCharacter * dotAlternatization P b 1 := by rw [dotAlternatization_one, mul_comm]
-    _ = dotAlternatization P b (c.formalCharacter * 1) :=
-      (dotAlternatization_mul_of_isWeylInvariant P b c.isWeylInvariant_formalCharacter 1).symm
-    _ = _ := by rw [mul_one, formalCharacter_def, map_sum]
+      ∑ x, dotAlternatization P b (single (c.wt x) 1) := by
+    rw [← c.isWeylInvariant_formalCharacter.dotAlternatization_eq_weylDenominator_mul,
+      formalCharacter_def, map_sum]
   rw [hJ, ← sum_filter_add_sum_filter_not univ (fun x ↦ ∀ i, c.e i x = none),
     show (univ.filter fun x ↦ ¬ ∀ i, c.e i x = none) =
       univ.filter (fun x ↦ ∃ i, c.e i x ≠ none) by simp only [not_forall],

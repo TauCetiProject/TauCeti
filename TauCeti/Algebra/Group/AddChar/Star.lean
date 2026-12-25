@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Ring.Invertible
+import TauCeti.Algebra.Star.SelfAdjoint.SelfAdjointPartAddHom
 
 /-!
 # Additive characters invariant under a star operation
@@ -27,6 +28,10 @@ adeles, which makes `ψ (y* S x)` a Heisenberg datum for a skew-hermitian matrix
 * `AddChar.map_sub_star_eq_one`: a star-invariant character is trivial on `b - star b`.
 * `AddChar.map_eq_one_of_mem_skewAdjoint`: a star-invariant character of a module over a
   semiring in which `2` is invertible is trivial on the skew-adjoint elements.
+* `AddChar.map_eq_of_add_star_eq`: for such a character, `ψ a = ψ b` whenever
+  `a + star a = b + star b`.
+* `AddChar.map_invOf_two_smul_add_star`: such a character only sees the self-adjoint part,
+  `ψ (⅟2 • (a + star a)) = ψ a`.
 -/
 
 public section
@@ -55,5 +60,27 @@ theorem map_eq_one_of_mem_skewAdjoint [AddCommGroup A] [StarAddMonoid A] (R : Ty
   have hb : (⅟2 : R) • a - star ((⅟2 : R) • a) = a := by
     rw [hstar, skewAdjoint.mem_iff.1 ha, smul_neg, sub_neg_eq_add, hhalf]
   rw [← hb, map_sub_star_eq_one ψ hψ]
+
+/-- A character invariant under `star` of a module over a semiring in which `2` is invertible takes
+the same value at `a` and `b` whenever `a + star a = b + star b`, since `a - b` is then
+skew-adjoint. -/
+theorem map_eq_of_add_star_eq [AddCommGroup A] [StarAddMonoid A] (R : Type*) [Semiring R]
+    [Invertible (2 : R)] [Module R A] (ψ : AddChar A M) (hψ : ∀ a, ψ (star a) = ψ a) {a b : A}
+    (hab : a + star a = b + star b) : ψ a = ψ b := by
+  have hskew : a - b ∈ skewAdjoint A := by
+    rw [skewAdjoint.mem_iff, star_sub, neg_sub, sub_eq_sub_iff_add_eq_add]
+    exact (add_comm _ _).trans hab
+  calc
+    ψ a = ψ (a - b + b) := by rw [sub_add_cancel]
+    _ = ψ b := by rw [map_add_eq_mul, map_eq_one_of_mem_skewAdjoint R ψ hψ hskew, one_mul]
+
+/-- A character invariant under `star` of a module over a semiring in which `2` is invertible only
+sees the self-adjoint part `⅟2 • (a + star a)` of `a`. -/
+theorem map_invOf_two_smul_add_star [AddCommGroup A] [StarAddMonoid A] (R : Type*) [Semiring R]
+    [Invertible (2 : R)] [Module R A] (ψ : AddChar A M) (hψ : ∀ a, ψ (star a) = ψ a) (a : A) :
+    ψ ((⅟2 : R) • (a + star a)) = ψ a :=
+  map_eq_of_add_star_eq R ψ hψ <| by
+    simpa only [TauCeti.selfAdjointPartAddHom_apply_coe] using
+      TauCeti.selfAdjointPartAddHom_add_star R a
 
 end AddChar

@@ -193,7 +193,9 @@ private theorem IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_resc
   have hint (i : S) : IntegrableOn (fun v ↦ ε i ^ 2 * ρ i (z i + ε i • v)) (ball 0 1) := by
     refine (ContinuousOn.integrableOn_compact (isCompact_closedBall _ _) ?_).mono_set
       ball_subset_closedBall
-    exact continuousOn_floerEnergyDensity_rescale_of_parametric hXs hXt hW hΩ (hu i)
+    exact continuousOn_floerEnergyDensity_rescale_of_parametric
+      (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn)
+      (hW.preimage (by fun_prop)) hΩ ((hu i).of_le (by norm_num))
       fun v hv ↦ ⟨(hSmem i).2.2 v hv, hCDW (hηCD _ (hSmem i).1 v hv)⟩
   have key := hconc (ι := S) (l := l.comap (↑)) (q := fun i ↦ ((p i, z i), ε i))
     (u := fun i v ↦ u i (z i + ε i • v)) (w := fun i ↦ w i) (fun i ↦ (hSmem i).1)
@@ -279,7 +281,9 @@ theorem IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_floerEnergyD
       (μ := volume) (fun v ↦ ε i ^ 2 * ρ i (z i + ε i • v)) 0 w₀ (min r 1)
   -- The rescaled densities are continuous and nonnegative on `closedBall w₀ r`.
   have hcont : ContinuousOn (fun v ↦ ε i ^ 2 * ρ i (z i + ε i • v)) (closedBall w₀ r) :=
-    continuousOn_floerEnergyDensity_rescale_of_parametric hXs hXt hW hΩ (hu i)
+    continuousOn_floerEnergyDensity_rescale_of_parametric
+      (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn)
+      (hW.preimage (by fun_prop)) hΩ ((hu i).of_le (by norm_num))
       fun v hv ↦ ⟨(hin v hv).1, hCDW ⟨hpi, (hin v hv).2⟩⟩
   have hnn : 0 ≤ᵐ[volume.restrict (ball w₀ r)] fun v ↦ ε i ^ 2 * ρ i (z i + ε i • v) :=
     (ae_restrict_iff' measurableSet_ball).2 <| .of_forall fun v hv ↦ mul_nonneg (sq_nonneg _)

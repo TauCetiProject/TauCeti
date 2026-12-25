@@ -11,11 +11,15 @@ import Mathlib.CategoryTheory.Abelian.ShortExact
 import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 
 /-!
-# Group homology in degrees zero and one
+# Group homology in low degrees
 
 Complements to Mathlib's `Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree`, which
 identifies `H₀(G, A)` with the coinvariants of `A`, and `H₁(G, A)` with `Gᵃᵇ ⊗ A` for trivial
 coefficients `A`.
+
+For trivial coefficients this file also reads off from that identification which `1`-chains are
+boundaries, and records that a `2`-cycle supported on the pairs `(1, g)` is a boundary. These are
+chain-level inputs of the low-degree exact sequence of a central extension.
 
 It also records the `H₁` criterion for taking coinvariants to preserve a short exact sequence
 `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`. The general result for `G`-coinvariants follows from the degree-zero
@@ -27,6 +31,8 @@ to the restricted sequence and retains the quotient-group action.
 * `TauCeti.groupHomology.H0IsoOfForallMemZpowers`: if `g` generates `G`, then `H₀(G, A)` is
   `A / (ρ(g) - 𝟙) A`. Unlike Mathlib's `Rep.FiniteCyclicGroup.groupHomologyIso₀`, `G` need not be
   finite.
+* `TauCeti.groupHomology.inhomogeneousChainsToCoinvariants`: the quotient map `A ⟶ A_G`, as a chain
+  map from the inhomogeneous chains of `A` to `A_G` placed in degree `0`.
 
 ## Main results
 
@@ -35,12 +41,20 @@ to the restricted sequence and retains the quotient-group action.
   `Representation.Coinvariants.ker A.ρ`.
 * `TauCeti.groupHomology.H0π_comp_H0IsoOfForallMemZpowers_hom`: `H0IsoOfForallMemZpowers` sends
   the class of `a` to the class of `a`.
+* `TauCeti.groupHomology.homologyMap_inhomogeneousChainsToCoinvariants`: in degree `0`,
+  `inhomogeneousChainsToCoinvariants` induces Mathlib's isomorphism `groupHomology.H0Iso`.
 * `TauCeti.groupHomology.isZero_H1_of_forall_exists_zpow_eq`: if every element of `G` is an
   `m`-th power and `m` kills the trivial coefficients `A`, then `H₁(G, A) = 0`.
 * `TauCeti.groupHomology.shortExact_map_coinvariantsFunctor`: taking `G`-coinvariants preserves
   a short exact sequence when `H₁(G, X₃) = 0`.
 * `TauCeti.groupHomology.shortExact_map_quotientToCoinvariantsFunctor`: taking `S`-coinvariants
   preserves a short exact sequence whose cokernel `X₃` has `H₁(S, X₃) = 0`.
+* `TauCeti.groupHomology.mem_boundaries₁_iff_of_isTrivial`,
+  `TauCeti.groupHomology.mem_boundaries₁_trivial_int_iff`: for trivial coefficients, a `1`-chain
+  `∑ [gᵢ] ⊗ aᵢ` is a boundary exactly when `∑ [gᵢ] ⊗ aᵢ` vanishes in `Gᵃᵇ ⊗ A`; for integer
+  coefficients, exactly when `∑ nᵢ [gᵢ]` vanishes in `Gᵃᵇ`.
+* `TauCeti.groupHomology.mapDomain_one_prod_mem_boundaries₂_iff`: a `2`-chain supported on the
+  pairs `(1, g)` is a boundary exactly when it is a cycle.
 -/
 
 public section
@@ -87,6 +101,40 @@ theorem H0π_comp_H0IsoOfForallMemZpowers_hom {g : G} (hg : ∀ x, x ∈ Subgrou
       congr($(H0π_comp_H0Iso_hom A).hom x)).trans
     (Submodule.quotEquivOfEq_mk _ _ _ x)
 
+section ToCoinvariants
+
+open CategoryTheory HomologicalComplex Rep
+
+/-- The quotient map `A ⟶ A_G`, as a chain map from the inhomogeneous chains of `A` to `A_G` placed
+in degree `0`. -/
+noncomputable def inhomogeneousChainsToCoinvariants :
+    inhomogeneousChains A ⟶
+      (single _ (ComplexShape.down ℕ) 0).obj ((coinvariantsFunctor k G).obj A) :=
+  (ChainComplex.toSingle₀Equiv _ _).symm ⟨(chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A, by
+    rw [← reassoc_of% comp_d₁₀_eq, d₁₀_comp_coinvariantsMk, Limits.comp_zero]⟩
+
+/-- In degree `0`, the chain map `inhomogeneousChainsToCoinvariants` is the quotient map
+`A ⟶ A_G`. -/
+@[simp]
+theorem inhomogeneousChainsToCoinvariants_f_zero :
+    (inhomogeneousChainsToCoinvariants A).f 0 =
+      (chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A := by
+  rw [inhomogeneousChainsToCoinvariants, ChainComplex.toSingle₀Equiv_symm_apply_f_zero]
+
+/-- The map induced by `inhomogeneousChainsToCoinvariants` on homology in degree `0` is the
+canonical isomorphism `H₀(G, A) ≅ A_G`. -/
+@[reassoc (attr := simp)]
+theorem homologyMap_inhomogeneousChainsToCoinvariants :
+    homologyMap (inhomogeneousChainsToCoinvariants A) 0 ≫
+        (singleObjHomologySelfIso (ComplexShape.down ℕ) 0 _).hom = (H0Iso A).hom := by
+  rw [← cancel_epi (π A 0), π_comp_H0Iso_hom, homologyπ_naturality_assoc,
+    homologyπ_singleObjHomologySelfIso_hom, singleObjCyclesSelfIso_hom, cyclesMap_i_assoc,
+    ← cancel_epi (cyclesIso₀ A).inv, cyclesIso₀_inv_comp_iCycles_assoc, Iso.inv_hom_id_assoc,
+    inhomogeneousChainsToCoinvariants_f_zero]
+  simp
+
+end ToCoinvariants
+
 open TensorProduct in
 /-- **First homology of a divisible group.** If every element of `G` is an `m`-th power and
 multiplication by `m` is zero on the trivial representation `A`, then `H₁(G, A) = Gᵃᵇ ⊗ A`
@@ -106,6 +154,71 @@ theorem isZero_H1_of_forall_exists_zpow_eq [A.IsTrivial] (m : ℤ) (hG : ∀ g :
     rw [← ofMul_toMul x, ← hg, map_zpow, ofMul_zpow, TensorProduct.smul_tmul, hA,
       TensorProduct.tmul_zero]
   | add x y hx hy => rw [hx, hy, add_zero]
+
+section Chains
+
+open Finsupp
+
+variable {A}
+
+open TensorProduct in
+/-- For trivial coefficients, a `1`-chain `x = ∑ aᵢ [gᵢ]` is a boundary exactly when
+`∑ [gᵢ] ⊗ aᵢ` vanishes in `Gᵃᵇ ⊗ A`: its class in `H₁(G, A) ≅ Gᵃᵇ ⊗ A` is zero. -/
+theorem mem_boundaries₁_iff_of_isTrivial [A.IsTrivial] (x : G →₀ A) :
+    x ∈ boundaries₁ A ↔
+      x.sum (fun g a ↦ Additive.ofMul (Group.Abelianization.of g) ⊗ₜ[ℤ] a) = 0 := by
+  have key (x : G →₀ A) : H1AddEquivOfIsTrivial A (H1π A ((cycles₁IsoOfIsTrivial A).inv x)) =
+      x.sum (fun g a ↦ Additive.ofMul (Group.Abelianization.of g) ⊗ₜ[ℤ] a) := by
+    induction x using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy =>
+      rw [map_add, map_add, map_add, hx, hy, sum_add_index' (by simp) (fun _ _ _ ↦ tmul_add _ _ _)]
+    | single g a =>
+      rw [sum_single_index (by simp)]
+      exact H1AddEquivOfIsTrivial_single (A := A) g a
+  rw [← key, AddEquivClass.map_eq_zero_iff, H1π_eq_zero_iff, cycles₁IsoOfIsTrivial_inv_apply]
+
+/-- For integer coefficients, a `1`-chain `∑ nᵢ [gᵢ]` is a boundary exactly when `∑ nᵢ [gᵢ]`
+vanishes in the abelianization `Gᵃᵇ`, written additively. -/
+theorem mem_boundaries₁_trivial_int_iff {G : Type} [Group G] (x : G →₀ ℤ) :
+    x ∈ boundaries₁ (Rep.trivial ℤ G ℤ) ↔
+      linearCombination ℤ (fun g ↦ Additive.ofMul (Group.Abelianization.of g)) x = 0 := by
+  rw [mem_boundaries₁_iff_of_isTrivial, ← (TensorProduct.rid ℤ _).toAddEquiv.map_eq_zero_iff,
+    linearCombination_apply, map_finsuppSum]
+  simp
+
+/-- A `2`-chain `∑ aᵢ [1 | gᵢ]`, supported on the pairs `(1, g)`, is a boundary exactly when it
+is a cycle, that is, exactly when `∑ aᵢ = 0`. -/
+theorem mapDomain_one_prod_mem_boundaries₂_iff {y : G →₀ A} :
+    mapDomain (fun g ↦ ((1 : G), g)) y ∈ boundaries₂ A ↔
+      mapDomain (fun g ↦ ((1 : G), g)) y ∈ cycles₂ A := by
+  refine ⟨mem_cycles₂_of_mem_boundaries₂ _, fun hy ↦ ?_⟩
+  -- the boundary of the chain is `(∑ aᵢ) [1]`, and the chain agrees with `(∑ aᵢ) [1 | 1]` up to
+  -- the boundaries `d [1 | 1 | g] = [1 | g] - [1 | 1]`
+  have hd (y : G →₀ A) :
+      d₂₁ A (mapDomain (fun g ↦ ((1 : G), g)) y) = single 1 (y.sum fun _ a ↦ a) := by
+    induction y using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy =>
+      rw [mapDomain_add, map_add, hx, hy, sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl),
+        single_add]
+    | single g a => simpa using d₂₁_single_one_fst g a
+  have hb (y : G →₀ A) : mapDomain (fun g ↦ ((1 : G), g)) y -
+      single (1, 1) (y.sum fun _ a ↦ a) ∈ boundaries₂ A := by
+    induction y using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy =>
+      rw [mapDomain_add, sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), single_add,
+        add_sub_add_comm]
+      exact add_mem hx hy
+    | single g a =>
+      simpa using single_one_fst_sub_single_one_fst_mem_boundaries₂ (A := A) 1 g a
+  have hs : (y.sum fun _ a ↦ a) = 0 := by
+    rw [← single_eq_zero (a := (1 : G)), ← hd]
+    exact LinearMap.mem_ker.1 hy
+  simpa [hs] using hb y
+
+end Chains
 
 open CategoryTheory Limits Rep
 

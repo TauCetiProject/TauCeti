@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Prod
+public import TauCeti.Data.Finset.Sum
 
 /-!
 # Coordinate inclusions of a product over a disjoint union
@@ -19,6 +20,16 @@ inclusion of the first factor of the product, and similarly for `inr`. In the no
 the identification `LinearEquiv.sumArrowLequivProdArrow` of `S ⊕ T → M` with
 `(S → M) × (T → M)` sends `Sum.elim f g` to `(f, g)`.
 
+The finite-set analogue is `LinearEquiv.piFinsetSum`: a product over a finite set `s` of indices in
+`S ⊕ T` is the product of the products over its sets of left and right indices.
+
+## Main definitions
+
+* `LinearEquiv.piFinsetSum`: the splitting `Πₖ∈s A k ≃ (Πₛ∈l A (inl s)) × (Πₜ∈r A (inr t))` for a
+  finite `s ⊆ S ⊕ T` with left indices `l` and right indices `r`.
+* `LinearEquiv.sumUnitArrowEquivProd`: the splitting `(S ⊕ Unit → M) ≃ (S → M) × M` of a function
+  into its restriction to `S` and its value at the extra index.
+
 ## Main results
 
 * `LinearEquiv.sumPiEquivProdPi_symm_comp_inl_comp_single`,
@@ -26,7 +37,8 @@ the identification `LinearEquiv.sumArrowLequivProdArrow` of `S ⊕ T → M` with
   `Πₖ A k` through the two factors of the product.
 * `LinearEquiv.sumArrowLequivProdArrow_apply_sumElim`,
   `LinearEquiv.sumArrowLequivProdArrow_symm_apply`: `LinearEquiv.sumArrowLequivProdArrow` and its
-  inverse in terms of `Sum.elim`.
+  inverse in terms of `Sum.elim`; `LinearEquiv.sumArrowLequivProdArrow_apply`: it restricts a
+  function to `S` and to `T`.
 -/
 
 public section
@@ -82,5 +94,63 @@ theorem sumArrowLequivProdArrow_apply_sumElim (f : S → M) (g : T → M) :
 theorem sumArrowLequivProdArrow_symm_apply (f : S → M) (g : T → M) :
     (sumArrowLequivProdArrow S T R M).symm (f, g) = Sum.elim f g := by
   ext (s | t) <;> simp
+
+/-- The identification of `S ⊕ T → M` with `(S → M) × (T → M)` restricts a function to `S` and
+to `T`. -/
+theorem sumArrowLequivProdArrow_apply (f : S ⊕ T → M) :
+    sumArrowLequivProdArrow S T R M f = (f ∘ Sum.inl, f ∘ Sum.inr) :=
+  Prod.ext (funext (sumArrowLequivProdArrow_apply_fst f))
+    (funext (sumArrowLequivProdArrow_apply_snd f))
+
+variable (R S M) in
+/-- The splitting of a function on `S ⊕ Unit` into its restriction to `S` and its value at the
+extra index. -/
+def sumUnitArrowEquivProd : (S ⊕ Unit → M) ≃ₗ[R] (S → M) × M :=
+  (sumArrowLequivProdArrow S Unit R M).trans ((refl R _).prodCongr (funUnique Unit R M))
+
+/-- `LinearEquiv.sumUnitArrowEquivProd` sends `f` to its restriction to `S` and its value at the
+extra index. -/
+@[simp]
+theorem sumUnitArrowEquivProd_apply (f : S ⊕ Unit → M) :
+    sumUnitArrowEquivProd R S M f = (fun s ↦ f (.inl s), f (.inr ())) :=
+  (rfl)
+
+/-- The inverse of `LinearEquiv.sumUnitArrowEquivProd` extends a function on `S` by the given
+value at the extra index. -/
+@[simp]
+theorem sumUnitArrowEquivProd_symm_apply (p : (S → M) × M) :
+    (sumUnitArrowEquivProd R S M).symm p = Sum.elim p.1 fun _ ↦ p.2 :=
+  (rfl)
+
+end LinearEquiv
+
+namespace LinearEquiv
+
+variable (R : Type*) [Semiring R] {S T : Type*} (A : S ⊕ T → Type*) [∀ k, AddCommMonoid (A k)]
+  [∀ k, Module R (A k)] (s : Finset (S ⊕ T)) (l : Finset S) (r : Finset T)
+
+/-- A product of modules over a finite set `s` of indices in `S ⊕ T` is the product of the
+products over its sets `l` and `r` of left and right indices, such as `s.toLeft` and `s.toRight`.
+This is `Equiv.piFinsetSum` as a linear equivalence, the finite-set analogue of
+`LinearEquiv.sumPiEquivProdPi`. The membership conditions are discharged by `simp` when omitted. -/
+def piFinsetSum (hl : ∀ a, .inl a ∈ s ↔ a ∈ l := by simp)
+    (hr : ∀ b, .inr b ∈ s ↔ b ∈ r := by simp) :
+    (∀ k : s, A k) ≃ₗ[R] (∀ a : l, A (.inl a)) × ∀ b : r, A (.inr b) where
+  __ := Equiv.piFinsetSum A s l r hl hr
+  map_add' _ _ := (rfl)
+  map_smul' _ _ := (rfl)
+
+variable (hl : ∀ a, .inl a ∈ s ↔ a ∈ l) (hr : ∀ b, .inr b ∈ s ↔ b ∈ r)
+
+/-- `LinearEquiv.piFinsetSum` acts as `Equiv.piFinsetSum`. -/
+@[simp]
+theorem coe_piFinsetSum : ⇑(piFinsetSum R A s l r hl hr) = Equiv.piFinsetSum A s l r hl hr :=
+  (rfl)
+
+/-- The inverse of `LinearEquiv.piFinsetSum` acts as the inverse of `Equiv.piFinsetSum`. -/
+@[simp]
+theorem coe_piFinsetSum_symm :
+    ⇑(piFinsetSum R A s l r hl hr).symm = (Equiv.piFinsetSum A s l r hl hr).symm :=
+  (rfl)
 
 end LinearEquiv

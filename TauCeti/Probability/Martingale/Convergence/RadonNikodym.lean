@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.DyadicMartingale
 public import TauCeti.Probability.Martingale.OnCover
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.Trim
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Trim.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.UnifTight
 import TauCeti.MeasureTheory.Function.UniformIntegrable
@@ -131,7 +131,7 @@ theorem exists_ae_eq_condExp_of_hasRNPWith
   have hsm (n : ℕ) : StronglyMeasurable[⨆ n, F n] (f n) :=
     (hf.stronglyAdapted n).mono (le_iSup F n)
   have hf' : Martingale f F' (μ.trim hle) := by
-    refine ⟨hf.stronglyAdapted, fun i j hij => ?_⟩
+    refine ⟨hf.stronglyAdapted, fun {i j} hij => ?_⟩
     refine (condExp_trim_ae_eq_condExp (F'.le i) hle (hsm j) (hf.integrable j)).trans ?_
     exact StronglyMeasurable.ae_eq_trim_of_stronglyMeasurable hle
       (stronglyMeasurable_condExp.mono (F'.le i)) (hsm i) (hf.condExp_ae_eq hij)

@@ -644,6 +644,16 @@ theorem normalizedQuotientTrace_apply (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
     htr.normalizedQuotientTrace hδ n x =
       (δ : ℂ)⁻¹ ^ n * htr.quotientStarPositiveFunctional hδ n x := (rfl)
 
+/-- The linear map underlying the normalized positive trace is the algebraic quotient
+trace scaled by the inverse loop parameter to the power `n`. -/
+theorem toLinearMap_normalizedQuotientTrace (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
+    (hδ : δ ∈ jonesLoopParameters) (n : ℕ) [(htr.traceRadical n).IsStar] :
+    (htr.normalizedQuotientTrace hδ n).toLinearMap =
+      ((δ : ℂ) ^ n)⁻¹ • (tr n).quotientTrace (htr.map_mul_comm n) := by
+  ext x
+  rw [StarPositiveFunctional.toLinearMap_apply, normalizedQuotientTrace_apply,
+    quotientStarPositiveFunctional_apply, LinearMap.smul_apply, smul_eq_mul, inv_pow]
+
 /-- `normalizedQuotientTrace` is a state: it sends `1` to `1`. -/
 @[simp]
 theorem normalizedQuotientTrace_one (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
@@ -678,10 +688,24 @@ theorem normalizedQuotientTrace_quotientStrandIncl (htr : IsMarkovTrace ℂ (δ 
     [(htr.traceRadical (n + 1)).IsStar] (x : htr.Quotient n) :
     htr.normalizedQuotientTrace hδ (n + 1) (htr.quotientStrandIncl n x) =
       htr.normalizedQuotientTrace hδ n x := by
-  have := (isUnit_of_mem_jonesLoopParameters hδ).ne_zero
-  rw [normalizedQuotientTrace_apply, htr.quotientStarPositiveFunctional_quotientStrandIncl,
-    normalizedQuotientTrace_apply, pow_succ]
-  field_simp
+  rw [← StarPositiveFunctional.toLinearMap_apply, ← StarPositiveFunctional.toLinearMap_apply
+    (htr.normalizedQuotientTrace hδ n), toLinearMap_normalizedQuotientTrace,
+    toLinearMap_normalizedQuotientTrace]
+  exact htr.smul_quotientTrace_quotientStrandIncl_of_ne_zero
+    (isUnit_of_mem_jonesLoopParameters hδ).ne_zero n x
+
+/-- The first-strand shift preserves the normalized quotient trace. -/
+@[simp↓]
+theorem normalizedQuotientTrace_quotientShift (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
+    (hδ : δ ∈ jonesLoopParameters) {n : ℕ} [(htr.traceRadical n).IsStar]
+    [(htr.traceRadical (n + 1)).IsStar] (x : htr.Quotient n) :
+    htr.normalizedQuotientTrace hδ (n + 1) (htr.quotientShift n x) =
+      htr.normalizedQuotientTrace hδ n x := by
+  rw [← StarPositiveFunctional.toLinearMap_apply, ← StarPositiveFunctional.toLinearMap_apply
+    (htr.normalizedQuotientTrace hδ n), toLinearMap_normalizedQuotientTrace,
+    toLinearMap_normalizedQuotientTrace]
+  exact htr.smul_quotientTrace_quotientShift_of_ne_zero
+    (isUnit_of_mem_jonesLoopParameters hδ).ne_zero n x
 
 /-- **Cauchy–Schwarz inequality** for a Markov trace at an admissible loop parameter. -/
 theorem norm_map_star_mul_sq_le (htr : IsMarkovTrace ℂ (δ : ℂ) tr)

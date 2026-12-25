@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Mul.AddChar
 public import TauCeti.NumberTheory.Padics.Distribution.Residue
-import TauCeti.NumberTheory.Padics.AddChar
+import TauCeti.NumberTheory.Padics.AddChar.Basic
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!

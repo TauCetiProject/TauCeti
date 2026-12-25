@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Sites.Affine
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
+public import Mathlib.CategoryTheory.Sites.Abelian
+public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 public import TauCeti.CategoryTheory.Sites.CofinalSmallCovers
 public import TauCeti.CategoryTheory.Sites.Precoverage
 
@@ -27,6 +31,13 @@ by a type in `Type u`.
 For the big Zariski, étale and fppf sites of a scheme `S`, and for their slices at every
 `U : Over S`, the instances of `CategoryTheory.GrothendieckTopology.HasCofinalSmallCovers` give
 `HasSheafify` and `WEqualsLocallyBijective` for presheaves with values in `Type u`.
+
+Presheaves of abelian groups in the next universe `AddCommGrpCat.{u + 1}` have a sheafification for
+every topology on `Over S`, by Mathlib's plus construction, whose colimits over covering sieves are
+then small. Since `Over S` is essentially small relative to `Type (u + 1)`, the abelian sheaves
+with these values form a Grothendieck abelian category
+(`CategoryTheory.Sheaf.instIsGrothendieckAbelianAddCommGrpCat`), so they have injective resolutions
+and `Ext` groups in `Type (u + 1)`; this is the coefficient category of cohomology on big sites.
 
 ## Main declarations
 

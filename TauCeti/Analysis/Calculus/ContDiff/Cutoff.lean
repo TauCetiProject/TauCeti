@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
@@ -26,12 +27,15 @@ on a punctured domain is extended across a puncture by a cutoff vanishing near i
 for a map `C^n` only on a set that is not open, on the part of the domain covered by open sets
 where the cutoff vanishes or where the map's domain of smoothness is met
 (`TauCeti.contDiffOn_smul_of_eqOn_zero`), in particular when the cutoff is smooth on an open set
-containing its closed support (`TauCeti.contDiffOn_smul_of_tsupport_subset`). Every derivative
+containing its closed support (`TauCeti.contDiffOn_smul_of_tsupport_subset`). On a space with smooth
+bump functions, a map `C^n` on `W ×ˢ univ` agrees near `x₀ ∈ W` in the first coordinate with a map
+`C^n` on the whole product (`ContDiffOn.exists_contDiff_eqOn_ball_prod_univ`). Every derivative
 within a set vanishes off the closed support of the function
 (`TauCeti.iteratedFDerivWithin_of_notMem_tsupport`). Similarly, if
 `φ` is nonzero and `C^n` at every point of the closed support of a `C^n` function `χ`, then
 `χ / φ` is `C^n` everywhere (`ContDiff.mul_inv_of_forall_notMem_tsupport`).
-A real cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c ≥ 0`
+A real cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c > 0`
+(`TauCeti.pos_of_cutoff_eventuallyEq_zero_of_eqOn_one`), and in particular `c ≥ 0`
 (`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`).
 
 The cutoff perturbation `x ↦ x + χ x • (f x - x)` is `C^n` when `f` is `C^n` near
@@ -103,6 +107,38 @@ theorem contDiffOn_smul_of_tsupport_subset {χ : E → 𝕜} {f : E → F} {t U 
     (fun _ hz ↦ image_eq_zero_of_notMem_tsupport hz) subset_rfl
     fun z _ ↦ (em (z ∈ tsupport χ)).elim (fun h ↦ Or.inr (hχU h)) Or.inl
 
+section BumpCutoff
+
+open Metric
+
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [HasContDiffBump E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+/-- A map `f` on `E × G` which is `C^n` on `W ×ˢ univ`, for an open set `W` of a space with smooth
+bump functions, agrees on `ball x₀ r ×ˢ univ`, for some ball around a given point `x₀` of `W`, with
+a map which is `C^n` on the whole product: multiply `f` by a smooth bump function of the first
+coordinate. -/
+theorem _root_.ContDiffOn.exists_contDiff_eqOn_ball_prod_univ {n : ℕ∞} {f : E × G → F}
+    {W : Set E} (hf : ContDiffOn ℝ n f (W ×ˢ univ)) (hW : IsOpen W) {x₀ : E} (hx₀ : x₀ ∈ W) :
+    ∃ r > 0, ball x₀ r ⊆ W ∧ ∃ g : E × G → F, ContDiff ℝ n g ∧ EqOn g f (ball x₀ r ×ˢ univ) := by
+  obtain ⟨r, hr, hrW⟩ := Metric.isOpen_iff.1 hW x₀ hx₀
+  let χ : ContDiffBump x₀ := ⟨r / 2, 3 * r / 4, by positivity, by linarith⟩
+  have hχW : closedBall x₀ χ.rOut ⊆ W :=
+    (closedBall_subset_ball (by simp only [χ]; linarith)).trans hrW
+  refine ⟨χ.rIn, χ.rIn_pos, ball_subset_closedBall.trans
+    ((closedBall_subset_closedBall χ.rIn_lt_rOut.le).trans hχW), fun z ↦ χ z.1 • f z,
+    contDiffOn_univ.1 (contDiffOn_smul_of_eventuallyEq_zero (g := fun z : E × G ↦ χ z.1)
+      (hW.prod isOpen_univ) (fun z _ ↦ (χ.contDiff.comp contDiff_fst).contDiffAt) hf
+      fun z _ hz ↦ ?_),
+    fun z hz ↦ by simp [χ.one_of_mem_closedBall (ball_subset_closedBall hz.1)]⟩
+  -- Away from `W`, the bump function vanishes on a neighbourhood.
+  have hz' : z.1 ∉ closedBall x₀ χ.rOut := fun h ↦ hz ⟨hχW h, mem_univ _⟩
+  filter_upwards [(isClosed_closedBall.isOpen_compl.preimage continuous_fst).mem_nhds hz']
+    with z' hz''
+  exact Function.notMem_support.1 fun h ↦ hz'' (ball_subset_closedBall (χ.support_eq ▸ h))
+
+end BumpCutoff
+
 /-- Every derivative within a set vanishes off the closed support of the function. -/
 theorem iteratedFDerivWithin_of_notMem_tsupport {f : E → F} {s : Set E} {x : E}
     (hx : x ∉ tsupport f) (m : ℕ) : iteratedFDerivWithin 𝕜 m f s x = 0 := by
@@ -131,6 +167,15 @@ theorem nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one {χ : ℝ → ℝ} {c : �
   have h₁ := hχc (show (0 : ℝ) ∈ Set.Ioi c from not_le.1 h)
   rw [hχ₀.eq_of_nhds] at h₁
   exact zero_ne_one h₁
+
+/-- A cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c > 0`. -/
+theorem pos_of_cutoff_eventuallyEq_zero_of_eqOn_one {χ : ℝ → ℝ} {c : ℝ}
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχc : Set.EqOn χ 1 (Set.Ioi c)) : 0 < c := by
+  refine (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχc).lt_of_ne fun h ↦ ?_
+  subst h
+  obtain ⟨t, ht, ht₀⟩ := ((hχ₀.filter_mono nhdsWithin_le_nhds).and
+    (self_mem_nhdsWithin (s := Set.Ioi (0 : ℝ)))).exists
+  exact zero_ne_one (ht.symm.trans (hχc ht₀))
 
 section Perturbation
 

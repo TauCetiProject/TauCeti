@@ -40,6 +40,10 @@ For the inclusion of a subgroup `N` of a commutative group `B`, the maps twisted
 `N`-periodic maps, that is the lifts of the maps on `B ⧸ N`
 (`TauCeti.comp_quotientMk_mem_signTwisted_zero`, `TauCeti.signTwistedZeroEquivQuotientFun`).
 
+Maps twisted along a subgroup of finite index `d` are periodic under the `2 d`-fold multiples of the
+whole group (`TauCeti.signTwisted_le_signTwisted_zero_of_dvd`), so the maps twisted along all
+sublattices of bounded index are periodic under one common lattice.
+
 The double cover of the torus defined by a nonzero sign character `ι` is `ℂ / ker ι`. When `2` is
 invertible in the scalars, a map on it twisted by the restriction of `χ` is uniquely the sum of a
 map twisted by `χ` and a map twisted by `χ + ι` along all of `Λ`, the two sign characters
@@ -189,6 +193,27 @@ theorem signTwisted_subtype_map_zero {B : Type*} [AddCommGroup B] (j : G →+ B)
   rw [AddMonoidHom.comp_apply, AddSubgroup.coe_subtype, AddMonoidHom.addSubgroupMap_apply_coe,
     AddMonoidHom.domRestrict_apply]
 
+/-- **Twisted maps are periodic under multiples.** For subgroups `H` and `K` of a commutative group
+with `H` of finite relative index `d` in `K`, maps twisted by a sign character of `H` are periodic
+under every subgroup of the `n`-fold multiples of elements of `K`, if `2 d` divides `n`. (For
+relative index `0`, meaning infinite, the divisibility forces `n = 0`.) -/
+theorem signTwisted_le_signTwisted_zero_of_dvd {B : Type*} [AddCommGroup B] {H K Γ : AddSubgroup B}
+    {n : ℕ} (hn : 2 * H.relIndex K ∣ n) (hΓ : ∀ g ∈ Γ, ∃ w ∈ K, n • w = g) (χ : H →+ ZMod 2) :
+    (signTwisted R H.subtype χ : Submodule R (B → E)) ≤ signTwisted R Γ.subtype 0 := by
+  intro v hv
+  refine mem_signTwisted_zero.2 fun ⟨g, hg⟩ z ↦ ?_
+  obtain ⟨w, hw, rfl⟩ := hΓ g hg
+  obtain ⟨k, rfl⟩ := hn
+  let h : H := ⟨k • H.relIndex K • w, H.nsmul_mem (H.nsmul_relIndex_mem hw) k⟩
+  have hh : (2 * H.relIndex K * k) • w = H.subtype (2 • h) := by
+    simp only [h, map_nsmul, AddSubgroup.coe_subtype, smul_smul]
+    congr 1
+    ring
+  have hχ : χ (2 • h) = 0 := by
+    rw [map_nsmul, two_nsmul, CharTwo.add_self_eq_zero]
+  have hvh := mem_signTwisted.1 hv (2 • h) z
+  rwa [← hh, hχ, uzpow_zero, one_smul] at hvh
+
 /-- Restricting the lattice to a subgroup `H` keeps twisted maps twisted, by the restriction of the
 sign character. -/
 theorem signTwisted_le_signTwisted_domRestrict (H : AddSubgroup G) :
@@ -226,7 +251,7 @@ theorem mul_mem_signTwisted {S : Type*} [Ring S] [Module R S] {χ' : G →+ ZMod
     (hf : f ∈ signTwisted R j χ) (hv : v ∈ signTwisted R j χ') :
     f * v ∈ signTwisted R j (χ + χ') := by
   intro g z
-  simp only [Pi.mul_apply, hf g z, hv g z, AddMonoidHom.add_apply, uzpow_add, Units.smul_def,
+  simp only [Pi.mul_apply, hf g z, hv g z, add_apply, uzpow_add, Units.smul_def,
     smul_mul_smul_comm, mul_smul]
 
 /-- **Inverses of twisted maps.** The pointwise inverse of a map twisted by `χ` is twisted by `χ`,
@@ -360,7 +385,7 @@ theorem disjoint_signTwisted_add {ι : G →+ ZMod 2} (hι : ι ≠ 0) :
   obtain ⟨g₀, hg₀⟩ := ι.exists_eq_one_of_ne_zero hι
   funext z
   have h := (h₁ g₀ z).symm.trans (h₂ g₀ z)
-  rw [AddMonoidHom.add_apply, hg₀, neg_one_uzpow_add_one, Units.neg_smul] at h
+  rw [add_apply, hg₀, neg_one_uzpow_add_one, Units.neg_smul] at h
   have := eq_zero_of_eq_neg_of_invertible_two (R := R) h
   rwa [smul_eq_zero_iff_eq] at this
 
@@ -398,7 +423,7 @@ theorem signTwisted_domRestrict_ker_inf_eq_sup {ι : G →+ ZMod 2} {S : Submodu
     have h₂ : v - s • w ∈ signTwisted R j (χ + ι) :=
       mem_signTwisted_of_mem_signTwisted_domRestrict_ker (χ := χ + ι) hg₀
         (by rw [AddMonoidHom.domRestrict_ker_add_self]; exact sub_mem hv hsw) fun z ↦ by
-        rw [AddMonoidHom.add_apply, hg₀, neg_one_uzpow_add_one]
+        rw [add_apply, hg₀, neg_one_uzpow_add_one]
         simp only [Pi.sub_apply, Pi.smul_apply, ← hs, hvw, hww, smul_sub, smul_smul, neg_mul,
           Int.units_mul_self, Units.neg_smul, one_smul, sub_neg_eq_add, neg_add_eq_sub]
     have hv₂ : v = ⅟(2 : R) • (v + s • w) + ⅟(2 : R) • (v - s • w) := by
@@ -442,7 +467,7 @@ theorem signTwisted_zero_domRestrict_ker_domRestrict_ker_inf_eq_bot_iff {ι κ :
     (j := j.domRestrict ι.ker) fun g ↦ hS g
   have hz₀ : (0 : G →+ ZMod 2).domRestrict ι.ker = 0 := by ext; simp
   have hz : (0 : ι.ker →+ ZMod 2).domRestrict (κ.domRestrict ι.ker).ker = 0 := by
-    ext; simp only [AddMonoidHom.domRestrict_apply, AddMonoidHom.zero_apply]
+    ext; simp only [AddMonoidHom.domRestrict_apply, zero_apply]
   rw [zero_add, hz₀] at h₀
   rw [zero_add, hz] at h
   rw [h, h₀, signTwisted_domRestrict_ker_inf_eq_bot_iff hS, and_assoc]

@@ -21,12 +21,10 @@ them as an isomorphism of topological groups
 
 `deepUnitExpLogEquiv : U(K,i) ≃ₜ* Multiplicative (𝓂[K] ^ i)`,
 
-given by `u ↦ log u`, with inverse `x ↦ exp x`. The homomorphism property comes from the
-functional equation `exp (x + y) = exp x * exp y` on `𝓂[K] ^ i`: in a nonarchimedean field the
-Cauchy product of two convergent series converges to the product of their sums, and
-coefficientwise it is the formal identity `PowerSeries.exp_mul_exp_eq_exp_add`. Continuity of the
-exponential comes from its being an isometry of `𝓂[K] ^ i` into `K`, inherited from the isometry
-property of the logarithm (`TauCeti.valuation_log_sub_log`).
+given by `u ↦ log u`, with inverse `x ↦ exp x`. The homomorphism property is the product law
+of the logarithm on the principal units (`TauCeti.log_mul_of_mem_unitFiltration_one`), which
+contain `U(K,i)`. Continuity of the exponential comes from its being an isometry of `𝓂[K] ^ i`
+into `K`, inherited from the isometry property of the logarithm (`TauCeti.valuation_log_sub_log`).
 
 This isomorphism turns multiplication of deep units into addition on `𝓂[K] ^ i`: raising to the
 `n`-th power on `U(K,i)` corresponds to taking the `n`-fold sum on `𝓂[K] ^ i`.
@@ -35,8 +33,6 @@ This isomorphism turns multiplication of deep units into addition on `𝓂[K] ^ 
 
 * `TauCeti.valuation_exp_sub_exp`: the exponential is an isometry on `𝓂[K] ^ i`.
 * `TauCeti.continuous_exp_maximalIdeal_pow`: the exponential is continuous on `𝓂[K] ^ i`.
-* `TauCeti.log_mul_of_mem_unitFiltration`: `log (u * w) = log u + log w` on `U(K,i)`, and
-  `TauCeti.log_inv_of_mem_unitFiltration`: `log u⁻¹ = -log u` there.
 * `TauCeti.deepUnitExpLogEquiv`: the isomorphism of topological groups
   `U(K,i) ≃ₜ* Multiplicative (𝓂[K] ^ i)` given by the logarithm, with the exponential as inverse.
 * `TauCeti.exists_mem_unitFiltration_log_eq_smul`: every element of `K` has a nonzero
@@ -78,27 +74,6 @@ theorem continuous_exp_maximalIdeal_pow (hi : absoluteRamificationIndex K p < (p
     trivial] with y hy
   rwa [valuation_exp_sub_exp hi]
 
-/-- **The logarithm is a homomorphism on deep units.** On `U(K,i)` with `(p - 1) * i > e`,
-`log (u * w) = log u + log w`. -/
-theorem log_mul_of_mem_unitFiltration (hi : absoluteRamificationIndex K p < (p - 1) * i)
-    {u w : Kˣ} (hu : u ∈ unitFiltration K i) (hw : w ∈ unitFiltration K i) :
-    log ((u : K) * w) = log (u : K) + log (w : K) := by
-  obtain ⟨a, ha, hau⟩ := exists_mem_maximalIdeal_pow_eq_log hi hu
-  obtain ⟨b, hb, hbw⟩ := exists_mem_maximalIdeal_pow_eq_log hi hw
-  have hexp := exp_add_of_mem_maximalIdeal_pow hi ⟨a, ha⟩ ⟨b, hb⟩
-  have hlog := log_exp_of_mem_maximalIdeal_pow hi (⟨a, ha⟩ + ⟨b, hb⟩)
-  simp only [hau, hbw, exp_log_of_mem_unitFiltration hi hu,
-    exp_log_of_mem_unitFiltration hi hw] at hexp
-  push_cast at hlog
-  rwa [hau, hbw, hexp] at hlog
-
-/-- On `U(K,i)` with `(p - 1) * i > e`, the logarithm of an inverse is `log u⁻¹ = -log u`. -/
-theorem log_inv_of_mem_unitFiltration (hi : absoluteRamificationIndex K p < (p - 1) * i)
-    {u : Kˣ} (hu : u ∈ unitFiltration K i) : log ((u⁻¹ : Kˣ) : K) = -log (u : K) := by
-  have h := log_mul_of_mem_unitFiltration hi hu (inv_mem hu)
-  rw [← Units.val_mul, mul_inv_cancel, Units.val_one, log_one] at h
-  exact eq_neg_of_add_eq_zero_right h.symm
-
 /-- The logarithm of a deep unit, as an element of `𝓂[K] ^ i`. -/
 private noncomputable def deepUnitLog (hi : absoluteRamificationIndex K p < (p - 1) * i)
     (u : unitFiltration K i) : (𝓂[K] ^ i : Ideal 𝒪[K]) :=
@@ -136,7 +111,9 @@ noncomputable def deepUnitExpLogEquiv (hi : absoluteRamificationIndex K p < (p -
     refine Multiplicative.toAdd.injective (Subtype.ext (Subtype.ext ?_))
     simp only [toAdd_mul, toAdd_ofAdd, Submodule.coe_add, Subring.coe_add, coe_deepUnitLog,
       Subgroup.coe_mul, Units.val_mul]
-    exact log_mul_of_mem_unitFiltration hi u.property w.property
+    have hi1 : 1 ≤ i := Nat.one_le_iff_ne_zero.2 (by rintro rfl; simp at hi)
+    exact log_mul_of_mem_unitFiltration_one p (unitFiltration_antitone hi1 u.property)
+      (unitFiltration_antitone hi1 w.property)
   continuous_toFun := by
     have hi1 : 1 ≤ i := Nat.one_le_iff_ne_zero.2 (by rintro rfl; simp at hi)
     refine continuous_ofAdd.comp (Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _)

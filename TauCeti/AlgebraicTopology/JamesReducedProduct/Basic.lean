@@ -49,7 +49,8 @@ or connectivity hypothesis:
   Hausdorff;
 * the functoriality of `J` in based continuous maps, by continuous monoid homomorphisms that
   preserve the filtration;
-* path-connectedness of `J X` for path-connected `X`.
+* the `T₁` property of `J X` for `T₁` spaces `X`, and path-connectedness of `J X` for
+  path-connected `X`.
 
 ## Main definitions
 
@@ -79,6 +80,8 @@ or connectivity hypothesis:
   at most `r`.
 * `TauCeti.JamesReducedProduct.isClosed_filtration`,
   `TauCeti.JamesReducedProduct.isCompact_filtration`: closedness and compactness of `J_r X`.
+* `TauCeti.JamesReducedProduct.finite_preimage_mk_singleton`: only finitely many words of a given
+  length have a given reduced word, so `J X` is `T₁` when `X` is.
 * `TauCeti.JamesReducedProduct.hom_ext`: monoid homomorphisms out of `J X` agreeing on letters
   are equal.
 * `TauCeti.JamesReducedProduct.mk_insertNth_basepoint`,
@@ -256,10 +259,15 @@ theorem mk_insertNth_basepoint {n : ℕ} (i : Fin (n + 1)) (v : Fin n → X) :
     | succ i => rw [← Fin.cons_self_tail v, Fin.insertNth_succ_cons, mk_cons, mk_cons, ih]
 
 /-- Appending the basepoint to a word does not change its reduced word. -/
-@[simp]
 theorem mk_snoc_basepoint {n : ℕ} (v : Fin n → X) :
     (mk (Fin.snoc v x₀ : Fin (n + 1) → X) : JamesReducedProduct X x₀) = mk v := by
   rw [← Fin.insertNth_last', mk_insertNth_basepoint]
+
+/-- Appending a letter to a word multiplies its reduced word on the right by that letter. -/
+@[simp]
+theorem mk_snoc {n : ℕ} (v : Fin n → X) (x : X) :
+    (mk (Fin.snoc v x : Fin (n + 1) → X) : JamesReducedProduct X x₀) = mk v * letter x := by
+  rw [← Fin.append_right_eq_snoc v fun _ ↦ x, mk_append, mk_fin_one]
 
 /-- Deleting a letter equal to the basepoint from a word does not change its reduced word. -/
 theorem mk_removeNth_of_eq_basepoint {n : ℕ} {v : Fin (n + 1) → X} {i : Fin (n + 1)}
@@ -276,6 +284,17 @@ theorem freeMonoidEquiv_mk_coe {n : ℕ} (v : Fin n → {x : X // x ≠ x₀}) :
     simp only [Function.comp_def] at this
     rw [← Fin.cons_self_tail v, List.ofFn_cons, FreeMonoid.ofList_cons, this, mk_cons, map_mul, ih,
       freeMonoidEquiv_letter_coe]
+
+/-- Right multiplication by letters other than the basepoint is jointly injective: such a letter is
+the last letter of the product. -/
+theorem mul_letter_eq_mul_letter_iff {w w' : JamesReducedProduct X x₀} {x x' : X} (hx : x ≠ x₀)
+    (hx' : x' ≠ x₀) : w * letter x = w' * letter x' ↔ w = w' ∧ x = x' := by
+  refine ⟨fun h ↦ ?_, fun ⟨h, h'⟩ ↦ h ▸ h' ▸ rfl⟩
+  replace h := congrArg (fun w ↦ (freeMonoidEquiv X x₀ w).toList) h
+  simp only [map_mul, letter_of_ne hx, letter_of_ne hx', MulEquiv.apply_symm_apply,
+    FreeMonoid.toList_mul, FreeMonoid.toList_of] at h
+  obtain ⟨h₁, h₂⟩ := List.append_inj' h rfl
+  exact ⟨(freeMonoidEquiv X x₀).injective (FreeMonoid.ext h₁), by simpa using h₂⟩
 
 /-! ### Length -/
 
@@ -325,6 +344,15 @@ theorem length_mk [DecidableEq X] {n : ℕ} (v : Fin n → X) :
     rw [← Fin.cons_self_tail v, mk_cons, length_mul, ih, Fin.card_filter_univ_succ']
     -- The two filtered sets differ only in their decidability instances.
     by_cases h : v 0 = x₀ <;> simp [h, length_letter_of_ne, Fin.tail] <;> congr 1
+
+/-- The reduced word of a word `v` of length `n` has length `n` exactly when no letter of `v` is
+the basepoint. -/
+@[simp]
+theorem length_mk_eq_iff {n : ℕ} {v : Fin n → X} :
+    length (mk v : JamesReducedProduct X x₀) = n ↔ ∀ i, v i ≠ x₀ := by
+  classical
+  rw [length_mk]
+  simpa using (Finset.card_filter_eq_iff (s := Finset.univ) (p := fun i ↦ v i ≠ x₀))
 
 @[simp]
 theorem length_mk_le {n : ℕ} (v : Fin n → X) : length (mk v : JamesReducedProduct X x₀) ≤ n := by
@@ -385,6 +413,19 @@ theorem mk_mem_image_univ_pi {s : Set X} (hs : x₀ ∈ s) {m n : ℕ} (hmn : m 
     obtain ⟨j, hj : v j = u i⟩ := (mem_toList_freeMonoidEquiv_mk v ⟨u i, hi⟩).1
       (hu ▸ (mem_toList_freeMonoidEquiv_mk u ⟨u i, hi⟩).2 ⟨i, rfl⟩)
     exact hj ▸ hv j
+
+/-- The words of length `n` with a given reduced word `w` form a finite subset of `Xⁿ`: their
+letters are the basepoint and the letters of `w`. -/
+theorem finite_preimage_mk_singleton (w : JamesReducedProduct X x₀) (n : ℕ) :
+    (mk ⁻¹' {w} : Set (Fin n → X)).Finite := by
+  let s : Set X := insert x₀ (Subtype.val '' {a | a ∈ (freeMonoidEquiv X x₀ w).toList})
+  refine (Finite.pi fun _ : Fin n => ((List.finite_toSet _).image _).insert x₀ :
+    (univ.pi fun _ : Fin n => s).Finite).subset fun v hv => fun i _ => ?_
+  by_cases hi : v i = x₀
+  · exact hi ▸ mem_insert _ _
+  · rw [mem_preimage, mem_singleton_iff] at hv
+    exact mem_insert_of_mem _
+      ⟨⟨v i, hi⟩, hv ▸ (mem_toList_freeMonoidEquiv_mk v ⟨v i, hi⟩).2 ⟨i, rfl⟩, rfl⟩
 
 /-- For an increasing sequence of sets `A n`, a word of length `m` with letters in `A N` has the
 reduced word of a word of length `max N m` with letters in `A (max N m)` or the basepoint. -/
@@ -570,6 +611,15 @@ theorem mul_mem_filtration {r s : ℕ} {w w' : JamesReducedProduct X x₀}
   rw [mem_filtration_iff, length_mul]
   exact Nat.add_le_add hw hw'
 
+/-- The product of a word of `J_(r + 1) X` and a letter stays in `J_(r + 1) X` exactly when the word
+lies in `J_r X` or the letter is the basepoint. -/
+theorem mul_letter_mem_filtration_iff {r : ℕ} {w : JamesReducedProduct X x₀} {x : X}
+    (hw : w ∈ filtration X x₀ (r + 1)) :
+    w * letter x ∈ filtration X x₀ (r + 1) ↔ w ∈ filtration X x₀ r ∨ x = x₀ := by
+  by_cases hx : x = x₀
+  · simpa [hx] using hw
+  · simp [length_letter_of_ne hx, hx]
+
 /-! ### The topology -/
 
 section Topology
@@ -622,17 +672,20 @@ instance : UCompactlyGeneratedSpace.{u} (JamesReducedProduct X x₀) :=
   uCompactlyGeneratedSpace_of_isOpen fun _ hs => isOpen_iff.2 fun _ S g =>
     hs S ⟨_, continuous_mk g.continuous⟩
 
-/-- The letters of a compactly generated space depend continuously on the point. -/
+/-- The letters of a continuous family of points parametrized by a compactly generated space depend
+continuously on the parameter. -/
 @[fun_prop]
-theorem continuous_letter [CompactlyGeneratedSpace X] :
-    Continuous (letter : X → JamesReducedProduct X x₀) := by
+theorem continuous_letter {Z : Type v} [TopologicalSpace Z] [UCompactlyGeneratedSpace.{u} Z]
+    {g : Z → X} (hg : Continuous g) :
+    Continuous fun z => (letter (g z) : JamesReducedProduct X x₀) := by
   simpa only [mk_fin_one] using
-    continuous_mk (x₀ := x₀) (g := fun (x : X) (_ : Fin 1) => x) (by fun_prop)
+    continuous_mk (x₀ := x₀) (g := fun z (_ : Fin 1) => g z) (by fun_prop)
 
 /-- The letters `X → J X` of a compactly generated space form a topological embedding. -/
 theorem isEmbedding_letter [CompactlyGeneratedSpace X] :
     IsEmbedding (letter : X → JamesReducedProduct X x₀) := by
-  refine ⟨⟨le_antisymm continuous_letter.le_induced fun U hU => ?_⟩, letter_injective⟩
+  refine ⟨⟨le_antisymm (continuous_letter continuous_id).le_induced fun U hU => ?_⟩,
+    letter_injective⟩
   rw [isOpen_induced_iff]
   by_cases h₀ : x₀ ∈ U
   · -- The reduced words all of whose letters lie in `U`.
@@ -772,6 +825,11 @@ theorem isCompact_filtration [CompactSpace X] [T2Space X] (r : ℕ) :
   rw [← range_mk]
   exact isCompact_range (continuous_mk continuous_id)
 
+/-- The James reduced product of a `T₁` space is `T₁`. -/
+instance [T1Space X] : T1Space (JamesReducedProduct X x₀) :=
+  ⟨fun w => isClosed_iff.2 fun n _ g =>
+    (finite_preimage_mk_singleton w n).isClosed.preimage g.continuous⟩
+
 /-- The James reduced product of a path-connected space is path-connected. -/
 instance [PathConnectedSpace X] : PathConnectedSpace (JamesReducedProduct X x₀) := by
   have hjoined (w : JamesReducedProduct X x₀) : Joined 1 w := by
@@ -870,7 +928,8 @@ theorem map_mk (f : C(X, Y)) (hf : f x₀ = y₀) {n : ℕ} (v : Fin n → X) :
 
 @[simp]
 theorem map_id :
-    map (ContinuousMap.id X) rfl = ContinuousMonoidHom.id (JamesReducedProduct X x₀) :=
+    map (ContinuousMap.id X) (ContinuousMap.id_apply x₀) =
+      ContinuousMonoidHom.id (JamesReducedProduct X x₀) :=
   hom_ext fun _ _ => map_letter _ _ _
 
 theorem map_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ = y₀) :
@@ -922,6 +981,31 @@ the word-length filtration. -/
 theorem mapsTo_map_filtration (f : C(X, Y)) (hf : f x₀ = y₀) (r : ℕ) :
     MapsTo (map f hf) (filtration X x₀ r) (filtration Y y₀ r) :=
   fun w hw => (length_map_le f hf w).trans hw
+
+/-- The restriction of the induced James map to the `r`-th stage of the word filtration. -/
+def filtrationMap (f : C(X, Y)) (hf : f x₀ = y₀) (r : ℕ) :
+    C(filtration X x₀ r, filtration Y y₀ r) :=
+  ⟨(mapsTo_map_filtration f hf r).restrict _ _ _,
+    (map f hf).continuous.restrict (mapsTo_map_filtration f hf r)⟩
+
+@[simp]
+theorem coe_filtrationMap (f : C(X, Y)) (hf : f x₀ = y₀) (r : ℕ) (w : filtration X x₀ r) :
+    (filtrationMap f hf r w : JamesReducedProduct Y y₀) = map f hf w :=
+  (rfl)
+
+@[simp]
+theorem filtrationMap_id (r : ℕ) :
+    filtrationMap (ContinuousMap.id X) (ContinuousMap.id_apply x₀) r =
+      ContinuousMap.id (filtration X x₀ r) := by
+  ext w
+  simp
+
+theorem filtrationMap_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ = y₀)
+    (r : ℕ) :
+    filtrationMap (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) r =
+      (filtrationMap g hg r).comp (filtrationMap f hf r) := by
+  ext w
+  simp [map_comp g hg f hf]
 
 end Map
 

@@ -44,6 +44,10 @@ complexification with intersections is needed.
   filtration**, `im f ∩ W'_k = f(W_k)`, rationally.
 * `TauCeti.Hodge.MixedHodgeStructure.Hom.range_inf_WC_eq_map_WC`: the complexification of the
   latter.
+* `TauCeti.Hodge.MixedHodgeStructure.Hom.range_inf_F_inf_WC_eq_map_F_inf_WC`: strictness
+  for the Hodge and complexified weight filtrations simultaneously.
+* `TauCeti.Hodge.MixedHodgeStructure.Hom.F_inf_WC_eq_of_tate_extension`: the intersections
+  below the weight of the quotient in an extension of two Tate structures.
 * `TauCeti.Hodge.MixedHodgeStructure.Hom.invOfBijective`: consequently, a morphism with bijective
   rational map has an inverse morphism.
 
@@ -51,6 +55,12 @@ complexification with intersections is needed.
 
 Deligne, *Théorie de Hodge II*, 1.2.10 and 2.3.5; Peters–Steenbrink, *Mixed Hodge Structures*,
 Theorem 3.13.
+
+The simultaneous strictness statement and the use of a common splitting are motivated by
+`MixedHodgeMorphism.strict_bifiltered_step` and `MixedHodgeMorphism.bifiltered_step_map_eq`
+in `src/CodexAIGCBifilteredStrictness.lean` of
+[Mixed Hodge Structures Lean](https://github.com/lrkwerwulin/mixed-hodge-structures-lean)
+at commit `26eb8821d2fee2b017f89bc845d03c33a8473474`.
 -/
 
 public section
@@ -140,6 +150,36 @@ Only the inclusion `(A ∩ B)_ℂ ≤ A_ℂ ∩ B_ℂ` is used, which is monoton
   rw [hmap, ← f.range_inf_WC_eq_map_WC k, WC_def, ← hrange]
   exact le_inf (rationalToComplexSubmodule_mono h'ℚ h'ℂ inf_le_left)
     (rationalToComplexSubmodule_mono h'ℚ h'ℂ inf_le_right)
+
+/-- **Simultaneous strictness** for the Hodge filtration and the complexified weight
+filtration. A vector in the image lying in both target steps has a single preimage
+lying in both source steps. -/
+@[simp] theorem range_inf_F_inf_WC_eq_map_F_inf_WC (f : Hom source target) (p k : ℤ) :
+    LinearMap.range f.toLinearMap ⊓ (target.F p ⊓ target.WC k) =
+      (source.F p ⊓ source.WC k).map f.toLinearMap := by
+  simpa only [deligneSplittingFamily_apply, ← target.F_inf_WC_eq_iSup_deligneSplitting p k,
+    ← source.F_inf_WC_eq_iSup_deligneSplitting p k] using
+    f.range_inf_iSup_deligneSplittingFamily_eq_map_iSup fun rs ↦ p ≤ rs.1 ∧ rs.1 + rs.2 ≤ k
+
+/-- In an extension of the Tate structure of twist `n` by that of twist `m`, below the
+weight of the quotient the simultaneous step is the image of the subobject when
+both steps contain its line, and zero otherwise. In particular, for `m = 1` and `n = 0`,
+the intersection of `F^{-1}` and `W_{-2,ℂ}` is the image of the Tate line, even without
+a splitting. Only containment of the kernel in the image is needed. -/
+theorem F_inf_WC_eq_of_tate_extension {m n : ℤ} (i : Hom (tateMixed m) target)
+    (q : Hom target (tateMixed n)) (h : LinearMap.ker q.toLinearMap ≤ LinearMap.range i.toLinearMap)
+    (p k : ℤ) (hk : k < -2 * n) :
+    target.F p ⊓ target.WC k =
+      if p ≤ -m ∧ -2 * m ≤ k then LinearMap.range i.toLinearMap else ⊥ := by
+  have hw : target.WC k ≤ LinearMap.range i.toLinearMap := by
+    refine le_trans ?_ h
+    intro x hx
+    rw [LinearMap.mem_ker]
+    simpa only [tateMixed_WC, ite_eq_right (not_le.mpr hk), Submodule.mem_bot] using
+      q.map_mem_WC k hx
+  have hle : target.F p ⊓ target.WC k ≤ LinearMap.range i.toLinearMap := inf_le_right.trans hw
+  rw [← inf_eq_right.mpr hle, i.range_inf_F_inf_WC_eq_map_F_inf_WC]
+  by_cases hp : p ≤ -m <;> by_cases hm : -2 * m ≤ k <;> simp [hp, hm, -neg_mul]
 
 /-! ### Inverses of bijective morphisms -/
 

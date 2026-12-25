@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
+import TauCeti.Algebra.Order.Group.Lattice
 
 /-!
 # Order units and the order-unit norm
@@ -60,6 +61,10 @@ self-adjoint part of a unital C⋆-algebra is treated in `TauCeti.Analysis.CStar
 
 ## Main results
 
+* `TauCeti.norm_le_iff_of_closedBall_eq_Icc`: a symmetric order interval description of the
+  closed unit ball determines the closed balls of all nonnegative radii.
+* `TauCeti.IsOrderUnitNorm.of_closedBall_eq_Icc`: if the closed unit ball is `Icc (-e) e`
+  with `e ≠ 0`, the norm is the order-unit norm of `e`.
 * `TauCeti.IsArchimedeanOrderUnit.orderUnitSeminorm_le_iff`: the interval formula.
 * `TauCeti.IsArchimedeanOrderUnit.orderUnitSeminorm_eq_zero_iff`: definiteness.
 * `TauCeti.IsOrderUnit.orderUnitSeminorm_self`: `‖e‖ = 1` for `e ≠ 0`.
@@ -354,6 +359,31 @@ theorem norm_le_norm_of_le_of_nonneg (h : IsOrderUnitNorm e) (hab : a ≤ b) (ha
     ⟨(neg_nonpos.2 (h.smul_nonneg (norm_nonneg b))).trans ha,
       hab.trans (h.le_norm_smul b)⟩
 
+section Lattice
+
+variable {F : Type*} [NormedAddCommGroup F] [Module ℝ F] [Lattice F]
+  [IsOrderedAddMonoid F] {v x y : F}
+
+/-- An order-unit norm on a lattice-ordered additive group is solid. -/
+theorem hasSolidNorm (h : IsOrderUnitNorm v) : HasSolidNorm F where
+  solid x y hxy :=
+    (h.norm_le_iff (a := x) (norm_nonneg y)).2
+      (TauCeti.abs_le.1 (hxy.trans (TauCeti.abs_le.2
+        ((h.norm_le_iff (norm_nonneg y)).1 le_rfl))))
+
+/-- An order-unit norm takes suprema of nonnegative vectors to maxima of their norms. -/
+theorem norm_sup (h : IsOrderUnitNorm v) (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    ‖x ⊔ y‖ = max ‖x‖ ‖y‖ := by
+  have hm := (norm_nonneg x).trans (le_max_left ‖x‖ ‖y‖)
+  have hx' := (h.norm_le_iff hm).1 (le_max_left ‖x‖ ‖y‖)
+  have hy' := (h.norm_le_iff hm).1 (le_max_right ‖x‖ ‖y‖)
+  exact le_antisymm ((h.norm_le_iff hm).2
+    ⟨hx'.1.trans le_sup_left, sup_le hx'.2 hy'.2⟩)
+    (max_le (h.norm_le_norm_of_le_of_nonneg le_sup_left hx)
+      (h.norm_le_norm_of_le_of_nonneg le_sup_right hy))
+
+end Lattice
+
 /-- The order is recovered from an order-unit norm and its unit: `a` is nonnegative exactly when
 `‖‖a‖ • e - a‖ ≤ ‖a‖`. -/
 theorem nonneg_iff_norm_smul_sub_le (h : IsOrderUnitNorm e) : 0 ≤ a ↔ ‖‖a‖ • e - a‖ ≤ ‖a‖ := by
@@ -512,5 +542,42 @@ end NormedSpace
 end PositiveMap
 
 end IsOrderUnitNorm
+
+end TauCeti
+
+namespace TauCeti
+
+open Metric Set
+open scoped Pointwise
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrder E]
+  [PosSMulMono ℝ E] {e : E}
+
+/-- A closed unit ball that is a symmetric order interval determines every closed ball
+about zero by scaling. -/
+theorem norm_le_iff_of_closedBall_eq_Icc
+    (he : closedBall (0 : E) 1 = Icc (-e) e) {x : E} {r : ℝ} (hr : 0 ≤ r) :
+    ‖x‖ ≤ r ↔ -(r • e) ≤ x ∧ x ≤ r • e := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp [norm_le_zero_iff, le_antisymm_iff, and_comm]
+  rw [← mem_closedBall_zero_iff, ← smul_unitClosedBall_of_nonneg hr.le, he]
+  exact mem_smul_Icc_neg_iff hr
+
+/-- If the closed unit ball is the symmetric interval of a nonzero vector, the norm is the
+order-unit norm of that vector. -/
+theorem IsOrderUnitNorm.of_closedBall_eq_Icc
+    [IsOrderedAddMonoid E]
+    (he : closedBall (0 : E) 1 = Icc (-e) e) (he₀ : e ≠ 0) : IsOrderUnitNorm e := by
+  have hnorm {x : E} {r : ℝ} (hr : 0 ≤ r) :
+      ‖x‖ ≤ r ↔ -(r • e) ≤ x ∧ x ≤ r • e := norm_le_iff_of_closedBall_eq_Icc he hr
+  have hu : IsOrderUnit e :=
+    ⟨fun a ↦ ⟨‖a‖ + 1, by positivity, (hnorm (by positivity)).1 (by linarith)⟩⟩
+  have heLe : ‖e‖ ≤ 1 := (hnorm zero_le_one).2 (by
+    rw [one_smul]
+    exact ⟨(neg_nonpos.2 hu.nonneg).trans hu.nonneg, le_rfl⟩)
+  have h := (hnorm (norm_nonneg e)).1 le_rfl
+  have heGe := (hu.orderUnitSeminorm_self he₀).symm.trans_le
+    (hu.orderUnitSeminorm_le (norm_nonneg e) h.1 h.2)
+  exact ⟨le_antisymm heLe heGe, hnorm⟩
 
 end TauCeti

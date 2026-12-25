@@ -25,6 +25,9 @@ the rational Hilbert–Serre series of a `ℤ`-graded module into its eventual H
   at every integer `z : ℤ`, and multiplying `hilbertPoly (h.map (Int.castRingHom ℚ)) e` by
   `(e - 1)!` produces a polynomial with integer coefficients.
 
+It also records the degree and leading coefficient of `preHilbertPoly F d k` after rescaling the
+variable to `c X`, the binomial factor of multidegree Hilbert–Samuel polynomials along a ray.
+
 ## Main results
 
 * `Polynomial.degree_ascPochhammer_comp_X_sub_C_add_one_le`:
@@ -37,6 +40,14 @@ the rational Hilbert–Serre series of a `ℤ`-graded module into its eventual H
   of `h` takes integer values at every integer.
 * `Polynomial.exists_map_eq_factorial_nsmul_hilbertPoly`: for `h : ℤ[X]`,
   `(e - 1)! • hilbertPoly (h.map (Int.castRingHom ℚ)) e` has integer coefficients and degree `< e`.
+* `Polynomial.hilbertPoly_one_eval_natCast_succ`: in characteristic zero, `hilbertPoly 1 d` takes
+  the value `d.multichoose (n + 1)` at `n + 1`.
+* `Polynomial.degree_hilbertPoly_one_succ`: in characteristic zero, the Hilbert polynomial of
+  the polynomial ring in `d + 1` variables has degree `d`.
+* `Polynomial.leadingCoeff_preHilbertPoly_comp_C_mul_X`: over any field,
+  `(preHilbertPoly F d k)(c X)` has leading coefficient `cᵈ / d!` for `c ≠ 0`.
+* `Polynomial.natDegree_preHilbertPoly_comp_C_mul_X`: in characteristic zero,
+  `(preHilbertPoly F d k)(c X)` has degree `d` for `c ≠ 0`.
 -/
 
 public section
@@ -80,6 +91,18 @@ theorem degree_hilbertPoly_lt (p : F[X]) (d : ℕ) :
     refine (Finset.sup_lt_iff (WithBot.bot_lt_coe (d + 1))).2 fun i _ ↦ ?_
     exact ((degree_smul_le _ _).trans (degree_preHilbertPoly_le F d i)).trans_lt
       (WithBot.coe_lt_coe.mpr (Nat.lt_succ_self d))
+
+/-- Over any field, `(preHilbertPoly F d k)(c X)` has leading coefficient `cᵈ / d!` for nonzero
+`c`; when `d! = 0` in `F`, both sides are zero. -/
+theorem leadingCoeff_preHilbertPoly_comp_C_mul_X (d k : ℕ) {c : F} (hc : c ≠ 0) :
+    ((preHilbertPoly F d k).comp (C c * X)).leadingCoeff = (d.factorial : F)⁻¹ * c ^ d := by
+  have h : (X - C (k : F) + 1).comp (C c * X) = C c * X + C (1 - k : F) := by
+    simp only [add_comp, sub_comp, X_comp, C_comp, one_comp, map_sub, map_one]
+    ring
+  rw [preHilbertPoly, smul_eq_C_mul, mul_comp, C_comp, leadingCoeff_mul, leadingCoeff_C,
+    comp_assoc, h, leadingCoeff_comp (by rw [natDegree_linear hc]; exact one_ne_zero),
+    (monic_ascPochhammer F d).leadingCoeff, one_mul, ascPochhammer_natDegree,
+    leadingCoeff_linear hc]
 
 end Degree
 
@@ -156,5 +179,41 @@ theorem exists_map_eq_factorial_nsmul_hilbertPoly (h : ℤ[X]) (e : ℕ) :
         smul_smul, smul_smul, mul_assoc, hfac, mul_one, coeff_map, smul_eq_C_mul]
 
 end IntEval
+
+section One
+
+variable {F : Type*} [Field F] [CharZero F]
+
+/-- In characteristic zero, the Hilbert polynomial of `1 / (1 - X) ^ d` takes the value
+`d.multichoose (n + 1)` at `n + 1`: the coefficient of `X ^ (n + 1)` in `1 / (1 - X) ^ d` counts the
+monomials of degree `n + 1` in `d` variables. At `0` the value is `0` for `d = 0`, not
+`d.multichoose 0 = 1`. -/
+theorem hilbertPoly_one_eval_natCast_succ (d n : ℕ) :
+    (hilbertPoly (1 : F[X]) d).eval ((n + 1 : ℕ) : F) = d.multichoose (n + 1) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp [hilbertPoly_zero_right]
+  · rw [← coeff_mul_invOneSubPow_eq_hilbertPoly_eval d (by simp), coe_one, one_mul,
+      PowerSeries.invOneSubPow_val_eq_mk_sub_one_add_choose_of_pos _ _ hd, PowerSeries.coeff_mk,
+      Nat.multichoose_eq, Nat.choose_symm_add, Nat.sub_add_comm hd]
+
+/-- The Hilbert polynomial of a polynomial ring in `d + 1` variables has degree `d`. -/
+@[simp]
+theorem degree_hilbertPoly_one_succ (d : ℕ) :
+    (hilbertPoly (1 : F[X]) (d + 1)).degree = d := by
+  have h : hilbertPoly (1 : F[X]) (d + 1) ≠ 0 := by
+    intro hz
+    have he := hilbertPoly_one_eval_natCast_succ (F := F) (d + 1) 0
+    rw [hz, eval_zero, zero_add, Nat.multichoose_one_right] at he
+    exact (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero d)) he.symm
+  rw [degree_eq_natDegree h, natDegree_hilbertPoly_of_ne_zero h,
+    rootMultiplicity_eq_zero (by simp [IsRoot]), Nat.sub_zero, Nat.add_sub_cancel]
+
+/-- In characteristic zero, rescaling the variable of `preHilbertPoly F d k` by a nonzero `c`
+keeps its degree `d`. -/
+theorem natDegree_preHilbertPoly_comp_C_mul_X (d k : ℕ) {c : F} (hc : c ≠ 0) :
+    ((preHilbertPoly F d k).comp (C c * X)).natDegree = d := by
+  rw [natDegree_comp, natDegree_preHilbertPoly, natDegree_C_mul_X _ hc, mul_one]
+
+end One
 
 end Polynomial

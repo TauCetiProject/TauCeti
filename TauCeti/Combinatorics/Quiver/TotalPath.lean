@@ -30,6 +30,8 @@ reversal involutive.
 
 * `TauCeti.Quiver.TotalPath`: the total space `Σ a b, Quiver.Path a b` of paths.
 * `TauCeti.Quiver.TotalPath.mul?`: concatenation when the paths meet, and `none` otherwise.
+* `TauCeti.Quiver.TotalPath.pathsContaining`: paths containing a member of a given set as a
+  contiguous subpath.
 * `TauCeti.Quiver.TotalPath.reverse`: reversal of an indexed path, including its endpoints.
 
 ## Main results
@@ -240,6 +242,20 @@ theorem mul?_assoc (x y z : TotalPath Q) :
     · subst h₂
       rw [mul?_mk, Option.bind_some, mul?_eq_none (by simpa using h₁)]
     · rw [mul?_eq_none (by simpa using h₂), Option.bind_none]
+
+/-- Paths containing an element of `S` as a contiguous subpath. The paths before and after
+the chosen occurrence can both be trivial. -/
+def pathsContaining (S : Set (TotalPath Q)) : Set (TotalPath Q) :=
+  {p | ∃ q ∈ S, ∃ (l : _root_.Quiver.Path p.1 q.1) (r : _root_.Quiver.Path q.2.1 p.2.1),
+    p.2.2 = (l.comp q.2.2).comp r}
+
+/-- Membership in `pathsContaining S` is a factorization with a middle path in `S`. -/
+@[simp]
+theorem mem_pathsContaining_iff {S : Set (TotalPath Q)} {p : TotalPath Q} :
+    p ∈ pathsContaining S ↔
+      ∃ q ∈ S, ∃ (l : _root_.Quiver.Path p.1 q.1) (r : _root_.Quiver.Path q.2.1 p.2.1),
+        p.2.2 = (l.comp q.2.2).comp r :=
+  Iff.rfl
 
 /-- **A path into `j` is determined by its last arrow and the path before it**: two indexed paths
 ending in arrows into `j` agree exactly when their prefixes and their last arrows do. -/

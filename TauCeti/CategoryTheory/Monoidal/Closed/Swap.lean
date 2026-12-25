@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Mates
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 
@@ -22,12 +23,18 @@ For simplicial sets, a map `B ⟶ Fun(Δ[n], X)` is a family of `n`-simplices of
 `B`, and the bijection presents it as a single `n`-simplex of the functor complex `Fun(B, X)`.
 Horn filling in `Fun(B, X)` thus becomes horn filling for families parametrized by `B`.
 
+Internally, the two iterated internal Homs `[B, [A, X]]` and `[A, [B, X]]` are isomorphic,
+naturally in `X` (`MonoidalClosed.ihomCompIhomIso A B`): both functors are right adjoint to
+tensoring with `A` and `B`, in the two orders, and the braiding relates these left adjoints.
+
 ## Main declarations
 
 * `MonoidalClosed.ihomSwapEquiv A B X : (B ⟶ (A ⟶[C] X)) ≃ (A ⟶ (B ⟶[C] X))`, an involution
   in a symmetric monoidal category (`MonoidalClosed.ihomSwapEquiv_symm`).
 * `MonoidalClosed.ihomSwapEquiv_comp_pre_app`, `MonoidalClosed.ihomSwapEquiv_comp`: its
   naturality in the exponent and in the source.
+* `MonoidalClosed.ihomCompIhomIso A B : ihom A ⋙ ihom B ≅ ihom B ⋙ ihom A`, the internal form
+  of the exchange, with components `MonoidalClosed.ihomCompIhomIso_hom_app`.
 -/
 
 public section
@@ -78,6 +85,32 @@ lemma ihomSwapEquiv_comp [Closed A] [Closed B] [Closed B'] (i : B' ⟶ B)
   rw [ihomSwapEquiv_apply, ihomSwapEquiv_apply, uncurry_natural_left,
     ← BraidedCategory.braiding_naturality_left_assoc, curry_pre_app]
 
+/-- In a braided monoidal category, internal Homs out of closed objects `A` and `B` commute:
+`[B, [A, X]] ≅ [A, [B, X]]`, naturally in `X`. Both composites are right adjoints, of tensoring
+with `B` then `A` and of tensoring with `A` then `B`, and this isomorphism is conjugate to the
+isomorphism `B ⊗ (A ⊗ Y) ≅ A ⊗ (B ⊗ Y)` given by the associators and the braiding `β_ B A`. -/
+noncomputable def ihomCompIhomIso (A B : C) [Closed A] [Closed B] :
+    ihom A ⋙ ihom B ≅ ihom B ⋙ ihom A :=
+  conjugateIsoEquiv ((ihom.adjunction B).comp (ihom.adjunction A))
+    ((ihom.adjunction A).comp (ihom.adjunction B))
+    ((tensorLeftTensor B A).symm ≪≫ (tensoringLeft C).mapIso (β_ B A) ≪≫ tensorLeftTensor A B)
+
+/-- The exchange `[B, [A, X]] ⟶ [A, [B, X]]` is the double currying of the map
+`B ⊗ (A ⊗ [B, [A, X]]) ⟶ X` that braids `B` past `A` and then evaluates at `B` and at `A`. -/
+lemma ihomCompIhomIso_hom_app (A B X : C) [Closed A] [Closed B] :
+    (ihomCompIhomIso A B).hom.app X = curry (curry ((α_ B A _).inv ≫ (β_ B A).hom ▷ _ ≫
+      (α_ A B _).hom ≫ A ◁ (ihom.ev B).app _ ≫ (ihom.ev A).app X)) := by
+  rw [eq_curry_iff, eq_curry_iff, uncurry_eq, uncurry_eq, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc]
+  -- Both sides are the transposes along the counits in the defining property of the conjugate.
+  refine Eq.trans ?_ ((conjugateEquiv_counit ((ihom.adjunction B).comp (ihom.adjunction A))
+    ((ihom.adjunction A).comp (ihom.adjunction B))
+    ((tensorLeftTensor B A).symm ≪≫ (tensoringLeft C).mapIso (β_ B A) ≪≫
+      tensorLeftTensor A B).hom X).trans ?_)
+  · simp only [ihomCompIhomIso, conjugateIsoEquiv_apply_hom, Adjunction.comp_counit_app,
+      Functor.comp_map, curriedTensor_obj_map, ihom.ihom_adjunction_counit]
+  · simp
+
 end Braided
 
 section Symmetric
@@ -91,6 +124,13 @@ lemma ihomSwapEquiv_symm (A B X : C) [Closed A] [Closed B] :
   ext g
   rw [ihomSwapEquiv_symm_apply, ihomSwapEquiv_apply,
     ← SymmetricCategory.braiding_swap_eq_inv_braiding]
+
+/-- A lift after swapping the source and exponent gives a lift before swapping. -/
+lemma comp_ihomSwapEquiv_eq_of_comp_pre {A A' B X : C} [Closed A] [Closed A'] [Closed B]
+    (f : A' ⟶ A) {l : B ⟶ (ihom A).obj X} {g : A' ⟶ (ihom B).obj X}
+    (hl : l ≫ (pre f).app X = ihomSwapEquiv _ _ _ g) :
+    f ≫ ihomSwapEquiv _ _ _ l = g := by
+  rw [← ihomSwapEquiv_comp_pre_app, hl, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
 
 end Symmetric
 

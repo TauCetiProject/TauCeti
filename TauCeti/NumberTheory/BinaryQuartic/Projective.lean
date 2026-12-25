@@ -23,7 +23,7 @@ base change. This is the action on binary quartics used in two-descent.
 
 public section
 
-open Matrix
+open Matrix MulAction
 open scoped MatrixGroups
 
 namespace TauCeti.BinaryQuartic
@@ -42,6 +42,38 @@ instance : MulAction (PGL(2, R)) (BinaryQuartic R) :=
   let : MulAction (GL (Fin 2) R) (BinaryQuartic R) :=
     { smul := twistedSMul, one_smul := twistedSMul_one, mul_smul := twistedSMul_mul }
   exact ProjGenLinGroup.mk_smul twistedSMul_scalar g f
+
+/-- Over the integers every invertible matrix has determinant of square one, so its
+projective class acts by ordinary substitution. -/
+theorem mk_smul_eq_smul (g : GL (Fin 2) ℤ) (f : BinaryQuartic ℤ) :
+    ProjGenLinGroup.mk g • f = g • f := by
+  rw [mk_smul, twistedSMul_eq_smul]
+  rw [← Units.val_pow_eq_pow_val, Int.units_sq, Units.val_one]
+
+/-- The projective orbits on integral forms coincide with the ordinary matrix orbits. -/
+theorem orbit_projGenLinGroup_eq (f : BinaryQuartic ℤ) :
+    orbit (PGL(2, ℤ)) f = orbit (GL (Fin 2) ℤ) f := by
+  ext
+  simp only [mem_orbit_iff, ProjGenLinGroup.mk_surjective.exists, mk_smul_eq_smul]
+
+/-- Integral quartics are equivalent under projective changes of variables exactly when
+they are equivalent under ordinary matrix substitution. -/
+theorem orbitRel_projGenLinGroup_eq :
+    orbitRel (PGL(2, ℤ)) (BinaryQuartic ℤ) = orbitRel (GL (Fin 2) ℤ) (BinaryQuartic ℤ) := by
+  ext f g
+  rw [orbitRel_apply, orbitRel_apply, orbit_projGenLinGroup_eq]
+
+/-- Identify each integral matrix orbit with the projective orbit of the same quartic. -/
+def projectiveOrbitEquiv :
+    orbitRel.Quotient (GL (Fin 2) ℤ) (BinaryQuartic ℤ) ≃
+      orbitRel.Quotient (PGL(2, ℤ)) (BinaryQuartic ℤ) :=
+  Quotient.congrRight fun _ _ ↦ by rw [orbitRel_projGenLinGroup_eq]
+
+@[simp] theorem projectiveOrbitEquiv_mk (f : BinaryQuartic ℤ) :
+    projectiveOrbitEquiv ⟦f⟧ = ⟦f⟧ := (rfl)
+
+@[simp] theorem projectiveOrbitEquiv_symm_mk (f : BinaryQuartic ℤ) :
+    projectiveOrbitEquiv.symm ⟦f⟧ = ⟦f⟧ := (rfl)
 
 /-- The coefficient of `x^(4-i) y^i` under the twisted action of `diag(1,u)` is
 scaled by `u^(i-2)`. Multiplying by `u²` writes the formula with natural powers. -/

@@ -74,14 +74,6 @@ theorem shortExact_map_supportedSubmoduleSectionsFunctor_of_isFlasque (W : Opens
       (ModuleCat.{u} R)).obj (op W)) E.f
   · exact (ModuleCat.epi_iff_surjective _).2 (hE.surjective_app_of_isFlasque (op W))
 
-private lemma flasque_cokernel
-    (T : ShortComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)))
-    (hT : T.ShortExact) (h₁ : isFlasque X _ T.X₁) (h₂ : isFlasque X _ T.X₂) :
-    isFlasque X _ T.X₃ :=
-  have : TopCat.Presheaf.IsFlasque T.X₁.obj := isFlasque_iff.mp h₁
-  have : TopCat.Presheaf.IsFlasque T.X₂.obj := isFlasque_iff.mp h₂
-  isFlasque_iff.mpr hT.isFlasque_X₃_of_isFlasque
-
 private lemma supported_exact_on_flasque
     (T : ShortComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)))
     (hT : T.ShortExact) (h₁ : isFlasque X _ T.X₁) (_ : isFlasque X _ T.X₂) :
@@ -89,7 +81,12 @@ private lemma supported_exact_on_flasque
   have : TopCat.Presheaf.IsFlasque T.X₁.obj := isFlasque_iff.mp h₁
   shortExact_map_supportedSubmoduleFunctor_of_isFlasque S hT
 
-private lemma supported_sections_exact_on_flasque (W : Opens X)
+/-- Taking sections on `W` supported in `S` keeps a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0`
+with `F₁` in the class `isFlasque X (ModuleCat R)` short exact. This is
+`shortExact_map_supportedSubmoduleSectionsFunctor_of_isFlasque` in the form required of an adapted
+class by `CategoryTheory.Functor.rightDerivedObjIsoOfResolution`; the hypothesis that `F₂` is
+flasque belongs to that form and is not used. -/
+theorem shortExact_map_supportedSubmoduleSectionsFunctor_of_mem_isFlasque (W : Opens X)
     (T : ShortComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)))
     (hT : T.ShortExact) (h₁ : isFlasque X _ T.X₁) (_ : isFlasque X _ T.X₂) :
     (T.map (supportedSubmoduleSectionsFunctor S W)).ShortExact :=
@@ -108,7 +105,7 @@ theorem quasiIso_map_supportedSubmoduleFunctor_of_isFlasque
     (I : InjectiveResolution F) (φ : K ⟶ I.cocomplex) (hφ : ι ≫ φ = I.ι) :
     QuasiIso (((supportedSubmoduleFunctor S).mapHomologicalComplex _).map φ) :=
   InjectiveResolution.quasiIso_map_of_comp_eq _ (isFlasque X _)
-    (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) flasque_cokernel
+    isFlasque_of_injective isFlasque_X₃_of_shortExact
     (supported_exact_on_flasque S) ι (fun n ↦ isFlasque_iff.mpr (hK n)) I φ hφ
 
 /-- A flasque resolution computes the sheaf-valued right derived supported sections. -/
@@ -117,7 +114,7 @@ noncomputable def rightDerivedSupportedSubmoduleObjIsoOfIsFlasque (n : ℕ) :
       (HomologicalComplex.homologyFunctor _ _ n).obj
         (((supportedSubmoduleFunctor S).mapHomologicalComplex _).obj K) :=
   Functor.rightDerivedObjIsoOfResolution _ (isFlasque X _)
-    (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) flasque_cokernel
+    isFlasque_of_injective isFlasque_X₃_of_shortExact
     (supported_exact_on_flasque S) ι (fun n ↦ isFlasque_iff.mpr (hK n)) n
 
 /-- Characterization of the flasque supported-section comparison through any
@@ -139,8 +136,9 @@ theorem quasiIso_map_supportedSubmoduleSectionsFunctor_of_isFlasque (W : Opens X
     (I : InjectiveResolution F) (φ : K ⟶ I.cocomplex) (hφ : ι ≫ φ = I.ι) :
     QuasiIso (((supportedSubmoduleSectionsFunctor S W).mapHomologicalComplex _).map φ) :=
   InjectiveResolution.quasiIso_map_of_comp_eq _ (isFlasque X _)
-    (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) flasque_cokernel
-    (supported_sections_exact_on_flasque S W) ι (fun n ↦ isFlasque_iff.mpr (hK n)) I φ hφ
+    isFlasque_of_injective isFlasque_X₃_of_shortExact
+    (shortExact_map_supportedSubmoduleSectionsFunctor_of_mem_isFlasque S W) ι
+    (fun n ↦ isFlasque_iff.mpr (hK n)) I φ hφ
 
 /-- A flasque resolution computes the module-valued right derived functor of
 sections on `W` supported in `S`. -/
@@ -150,8 +148,9 @@ noncomputable def rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque
       (HomologicalComplex.homologyFunctor _ _ n).obj
         (((supportedSubmoduleSectionsFunctor S W).mapHomologicalComplex _).obj K) :=
   Functor.rightDerivedObjIsoOfResolution _ (isFlasque X _)
-    (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) flasque_cokernel
-    (supported_sections_exact_on_flasque S W) ι (fun n ↦ isFlasque_iff.mpr (hK n)) n
+    isFlasque_of_injective isFlasque_X₃_of_shortExact
+    (shortExact_map_supportedSubmoduleSectionsFunctor_of_mem_isFlasque S W) ι
+    (fun n ↦ isFlasque_iff.mpr (hK n)) n
 
 /-- Characterization of the module-valued flasque comparison through any
 augmentation-preserving map to any injective resolution. -/
@@ -165,5 +164,22 @@ lemma rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque_hom_comp_homologyM
       (I.isoRightDerivedObj (supportedSubmoduleSectionsFunctor S W) n).hom :=
   Functor.rightDerivedObjIsoOfResolution_hom_comp_homologyMap _ _ _ _ _ ι
     (fun n ↦ isFlasque_iff.mpr (hK n)) n I φ hφ
+
+/-- The module-valued flasque comparison is the computation of the right derived functor by the
+resolution `K` in the adapted class `isFlasque X (ModuleCat R)`
+(`CategoryTheory.Functor.rightDerivedObjIsoOfResolution`), for any choice of the proofs that the
+class is adapted. -/
+lemma rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque_eq_rightDerivedObjIsoOfResolution
+    (W : Opens X) (n : ℕ) (hinj : ∀ Y, Injective Y → isFlasque X (ModuleCat.{u} R) Y)
+    (hP : ∀ T : ShortComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)),
+      T.ShortExact → isFlasque X _ T.X₁ → isFlasque X _ T.X₂ → isFlasque X _ T.X₃)
+    (hF : ∀ T : ShortComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)),
+      T.ShortExact → isFlasque X _ T.X₁ → isFlasque X _ T.X₂ →
+        (T.map (supportedSubmoduleSectionsFunctor S W)).ShortExact)
+    (hK' : ∀ n, isFlasque X _ (K.X n)) :
+    rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque S ι hK W n =
+      Functor.rightDerivedObjIsoOfResolution _ (isFlasque X _) hinj hP hF ι hK' n :=
+  -- the definition, up to the proofs `hinj`, `hP`, `hF` and `hK'`
+  (rfl)
 
 end CategoryTheory.Sheaf

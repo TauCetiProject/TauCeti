@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
+public import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Concatenation of cyclotomic quiver Hecke algebras
@@ -57,6 +58,33 @@ def initialBlockMap (n m : ℕ) (h : n ≤ m) :
   lift (mkAlgHom.comp (blockMap P 0 n m (by omega)))
     (mkAlgHom_blockMap_cyclotomic (by omega))
 
+variable (P Λ) in
+/-- The cyclotomic algebra on `m` strands as a right module over the cyclotomic algebra on
+its initial `n ≤ m` strands. -/
+@[instance_reducible]
+def initialBlockModule (n m : ℕ) (h : n ≤ m) :
+    Module (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ (CyclotomicQuiverHeckeAlgebra P m Λ) :=
+  Module.compHom _ (initialBlockMap P Λ n m h).toRingHom.op
+
+variable (P Λ) in
+/-- In `initialBlockModule`, scalars act by right multiplication by their initial-block
+placement. -/
+@[simp]
+theorem initialBlockModule_smul (n m : ℕ) (h : n ≤ m)
+    (z : (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)
+    (x : CyclotomicQuiverHeckeAlgebra P m Λ) :
+    letI := initialBlockModule P Λ n m h
+    z • x = x * initialBlockMap P Λ n m h z.unop :=
+  (rfl)
+
+variable (P Λ) in
+/-- Initial-block restriction of the right action respects the coefficient-ring scalars. -/
+theorem initialBlockModule_isScalarTower (n m : ℕ) (h : n ≤ m) :
+    letI := initialBlockModule P Λ n m h
+    IsScalarTower k (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ
+      (CyclotomicQuiverHeckeAlgebra P m Λ) :=
+  (AlgHom.op (initialBlockMap P Λ n m h)).isScalarTower_compHom
+
 /-- The initial-block map is induced by the quiver Hecke block map at position zero. -/
 @[simp]
 theorem initialBlockMap_mkAlgHom {n m : ℕ} (h : n ≤ m) (z : QuiverHeckeAlgebra P n) :
@@ -94,6 +122,41 @@ theorem initialBlockMap_initialBlockMap {n m l : ℕ} (h : n ≤ m) (h' : m ≤ 
     initialBlockMap P Λ m l h' (initialBlockMap P Λ n m h z) =
       initialBlockMap P Λ n l (h.trans h') z :=
   AlgHom.congr_fun (initialBlockMap_comp h h') z
+
+variable (P Λ) in
+/-- The cyclotomic quotients on equal numbers of strands are isomorphic, by placing the strands
+in their original positions. -/
+def castAlgEquiv {n m : ℕ} (h : n = m) :
+    CyclotomicQuiverHeckeAlgebra P n Λ ≃ₐ[k] CyclotomicQuiverHeckeAlgebra P m Λ :=
+  AlgEquiv.ofAlgHom (initialBlockMap P Λ n m h.le) (initialBlockMap P Λ m n h.ge)
+    (by rw [initialBlockMap_comp, initialBlockMap_self])
+    (by rw [initialBlockMap_comp, initialBlockMap_self])
+
+/-- The isomorphism `castAlgEquiv` is the initial-block map. -/
+@[simp]
+theorem castAlgEquiv_apply {n m : ℕ} (h : n = m) (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
+    castAlgEquiv P Λ h x = initialBlockMap P Λ n m h.le x :=
+  (rfl)
+
+/-- The inverse of `castAlgEquiv` is the transport in the other direction. -/
+@[simp]
+theorem castAlgEquiv_symm {n m : ℕ} (h : n = m) :
+    (castAlgEquiv P Λ h).symm = castAlgEquiv P Λ h.symm :=
+  (rfl)
+
+/-- Transport along reflexivity is the identity algebra equivalence. -/
+@[simp]
+theorem castAlgEquiv_refl (n : ℕ) :
+    castAlgEquiv P Λ (rfl : n = n) = AlgEquiv.refl := by
+  ext x
+  simp
+
+/-- Successive transports compose to transport along the composite equality. -/
+@[simp]
+theorem castAlgEquiv_trans {n m l : ℕ} (h : n = m) (h' : m = l) :
+    (castAlgEquiv P Λ h).trans (castAlgEquiv P Λ h') = castAlgEquiv P Λ (h.trans h') := by
+  ext x
+  simp
 
 variable (P Λ) in
 /-- The cyclotomic algebra on zero strands is canonically the coefficient ring. -/

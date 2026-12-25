@@ -64,14 +64,6 @@ noncomputable section
 
 variable {k : Type u} [Field k]
 
-private theorem tripledCharacter_injective :
-    Function.Injective (fun a ↦ SplitTorus.weightCharacter (d4TripledWeight a)) := by
-  intro a b h
-  apply d4TripledWeight_injective
-  funext i
-  simpa only [SplitTorus.toAdd_weightCharacter] using
-    congrArg (fun c : Multiplicative (Fin 4 →₀ ℤ) ↦ Multiplicative.toAdd c i) h
-
 private theorem single_reflection_mem
     (I : HopfIdeal k (generatedCoordinateHopfAlgebra k)) (hI : I ≤ definingIdeal k) :
     let q := (CommHopfAlgCat.mkQuotient _ I).hom.comp (generatedCoordinateMap k).hom
@@ -173,7 +165,7 @@ theorem quotient_genericMatrix_eq_zero_of_posRootCone
   have hcoord (r : Fin (n + 1)) :=
     Subcomodule.toSubmodule_eq_span_of_corestrict_eq_ofWeights π.hom.toCoalgHom
       (fun a ↦ SplitTorus.weightCharacter (d4TripledWeight a))
-      tripledCharacter_injective hweights (F r)
+      (SplitTorus.weightCharacter_injective.comp d4TripledWeight_injective) hweights (F r)
   have hbas (r : Fin (n + 1)) : bas.flag r = Submodule.span k
       ((Pi.basisFun k (Fin 24)) '' {a | Pi.single a (1 : k) ∈ bas.flag r}) := by
     simpa only [F, Comodule.flagSubcomodule_toSubmodule, Pi.basisFun_apply,

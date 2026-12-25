@@ -86,31 +86,40 @@ theorem det_eq_detChar [Module.Free A M] (ρ : ContinuousRep Γ A M) :
 /-- On the zero module the determinant character is trivial. -/
 theorem det_of_subsingleton [Subsingleton M] (ρ : ContinuousRep Γ A M) : ρ.det = 1 := by
   ext g
-  rw [coe_det_apply_eq_linearMap_det, MonoidHom.one_apply, Units.val_one,
+  rw [coe_det_apply_eq_linearMap_det, one_apply, Units.val_one,
     Subsingleton.elim (ρ g) LinearMap.id, LinearMap.det_id]
 
 /-- The determinant character of the trivial representation is trivial. -/
 @[simp]
 theorem det_trivial : (trivial Γ A M).det = 1 := by
   ext g
-  rw [coe_det_apply, trivial_apply_eq_id, LinearMap.projectiveDet_id, MonoidHom.one_apply,
+  rw [coe_det_apply, trivial_apply_eq_id, LinearMap.projectiveDet_id, one_apply,
     Units.val_one]
+
+variable {G : Type*} [Monoid G] [TopologicalSpace G]
+
+/-- Isomorphic monoid representations have equal determinants at every element. -/
+theorem Iso.projectiveDet_eq {N : Type*} [AddCommGroup N] [Module A N] [TopologicalSpace N]
+    [Module.Finite A N] [Module.Projective A N] {ρ : ContinuousRep G A M}
+    {σ : ContinuousRep G A N} (e : Iso ρ σ) (g : G) :
+    LinearMap.projectiveDet (ρ g) = LinearMap.projectiveDet (σ g) := by
+  rw [← coe_toRepresentation σ, ← e.toRepresentationEquiv.conj_apply_self g]
+  rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, coe_toRepresentation]
+  exact (LinearMap.projectiveDet_conj _ e.toRepresentationEquiv.toLinearEquiv).symm
 
 /-- **Isomorphic continuous representations have the same determinant character.** -/
 theorem Iso.det_eq {N : Type*} [AddCommGroup N] [Module A N] [TopologicalSpace N]
     [Module.Finite A N] [Module.Projective A N] {ρ : ContinuousRep Γ A M}
     {σ : ContinuousRep Γ A N} (e : Iso ρ σ) : ρ.det = σ.det := by
   ext g
-  rw [coe_det_apply, coe_det_apply, ← coe_toRepresentation σ,
-    ← e.toRepresentationEquiv.conj_apply_self g, LinearEquiv.conj_apply, LinearMap.comp_assoc,
-    LinearMap.projectiveDet_conj, coe_toRepresentation]
+  simp only [coe_det_apply, e.projectiveDet_eq]
 
 section Continuity
 
 variable [TopologicalSpace A] [IsTopologicalRing A] [IsModuleTopology A M]
 
 /-- For the module topology on `M`, the determinant of `ρ g` is continuous in `g`. -/
-theorem continuous_projectiveDet_apply (ρ : ContinuousRep Γ A M) :
+theorem continuous_projectiveDet_apply (ρ : ContinuousRep G A M) :
     Continuous fun g => LinearMap.projectiveDet (ρ g) := by
   classical
   -- Through a splitting `π ∘ σ = id` of `M` off `Aⁿ`, `projectiveDet (ρ g)` is the determinant

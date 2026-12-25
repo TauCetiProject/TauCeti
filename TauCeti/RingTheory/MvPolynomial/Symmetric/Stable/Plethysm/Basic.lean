@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.LambdaRing.Special
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
-import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
 # Plethysm of symmetric functions into λ-rings
@@ -23,7 +22,8 @@ singles out. For general `R` the coefficients of `f` pass through the bracket: `
 `eₙ[g] = λⁿ(g)`, `hₙ[g] = (-1)ⁿ λⁿ(-g)`, `pₙ[g] = ψⁿ(g)` for `n ≠ 0`,
 
 where `ψⁿ` is the Adams operation of `Λ`. The plethysm is natural under morphisms of pre-λ
-structures that are `R`-linear, in particular under all morphisms when `R = ℤ`.
+structures that are `R`-linear, in particular under all morphisms when `R = ℤ`, and the coefficients
+may change along a ring homomorphism `R → R'` at the same time.
 
 Since the total operation `λ_t` turns sums into products, `g ↦ (f ↦ f[g])` is a homomorphism
 from the additive group of `B` to the convolution group of specializations
@@ -55,12 +55,18 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
   `pₙ[g] = ψⁿ(g)`.
 * `TauCeti.SymmetricFunction.plethysm_map_algebraMap`: the coefficients of the outer function
   pass through the bracket.
-* `TauCeti.PreLambdaHom.map_plethysm`, `TauCeti.PreLambdaHom.map_plethysm_int`: naturality.
+* `TauCeti.PreLambdaHom.map_plethysm`, `TauCeti.PreLambdaHom.map_plethysm_int`: naturality;
+  `TauCeti.PreLambdaHom.map_plethysm_eq_plethysm_map` lets the coefficients of the outer function
+  change too.
 * `TauCeti.SymmetricFunction.toConv_plethysm_add`,
   `TauCeti.SymmetricFunction.plethysm_zero_apply`, `TauCeti.SymmetricFunction.plethysm_neg_apply`:
-  `f[g + h] = ∑ f₁[g] f₂[h]`, `f[0] = ε(f)` and `f[-g] = (S f)[g]`.
+  `f[g + h] = ∑ f₁[g] f₂[h]`, `f[0] = ε(f)` and `f[-g] = (S f)[g]`; in particular
+  `TauCeti.SymmetricFunction.plethysm_add_of_stableHsymm`, `hₙ[g + h] = Σ_(i + j = n) hᵢ[g] hⱼ[h]`.
+* `TauCeti.SymmetricFunction.toConv_plethysm_sum`: plethysm turns finite sums into convolution
+  products.
 * `TauCeti.SymmetricFunction.plethysm_sum_of_isLine`: plethysm with a sum of line elements is the
-  evaluation at those elements.
+  evaluation at those elements; `TauCeti.SymmetricFunction.plethysm_sum_of_stableHsymm_of_isLine`
+  computes `hₙ[∑ᵢ lᵢ]` for a family of line elements indexed by any finite type.
 * `TauCeti.SymmetricFunction.plethysm_mul_of_isLine`: `f[t g] = tⁿ f[g]` for `f` of degree `n`
   and a line element `t` of a special λ-ring, in particular
   `TauCeti.SymmetricFunction.plethysm_mul_of_stablePsum_of_isLine`, `pₙ[t g] = tⁿ pₙ[g]`.
@@ -110,6 +116,20 @@ theorem plethysm_esymmAlgHom (g : B) (p : MvPolynomial ℕ R) :
     MvPolynomial.algHom_ext fun r => by simp
   exact DFunLike.congr_fun h p
 
+/-- **The plethysm is natural** in the coefficients and in the λ-ring together: a morphism
+`φ : B → B'` of pre-λ structures that is semilinear over a ring homomorphism `ψ : R → R'` sends
+`f[g]` to `(ψ f)[φ g]`, where `ψ f` is `f` with its coefficients mapped along `ψ`. -/
+theorem _root_.TauCeti.PreLambdaHom.map_plethysm_eq_plethysm_map {R' B' : Type*}
+    [CommRing R'] [CommRing B'] [Algebra R' B'] {Λ' : PreLambdaStructure B'}
+    (φ : PreLambdaHom Λ Λ') (ψ : R →+* R')
+    (h : (algebraMap R' B').comp ψ = (φ : B →+* B').comp (algebraMap R B)) (g : B)
+    (x : SymmetricFunction R) :
+    φ (plethysm R Λ g x) = plethysm R' Λ' (φ g) (map ψ x) := by
+  obtain ⟨p, rfl⟩ := esymmAlgHom_surjective R x
+  rw [map_esymmAlgHom, plethysm_esymmAlgHom, plethysm_esymmAlgHom, ← RingHom.coe_coe φ,
+    map_aeval_eq_aeval_map ψ _ h]
+  simp only [RingHom.coe_coe, φ.map_lambda]
+
 /-- **The coefficients of the outer function pass through the bracket**: for a tower
 `R → R' → B`, the plethysm over `R'` of a symmetric function with coefficients from `R` is its
 plethysm over `R`. -/
@@ -117,8 +137,9 @@ plethysm over `R`. -/
 theorem plethysm_map_algebraMap {R' : Type*} [CommRing R'] [Algebra R R'] [Algebra R' B]
     [IsScalarTower R R' B] (g : B) (x : SymmetricFunction R) :
     plethysm R' Λ g (map (algebraMap R R') x) = plethysm R Λ g x := by
-  obtain ⟨p, rfl⟩ := esymmAlgHom_surjective R x
-  rw [map_esymmAlgHom, plethysm_esymmAlgHom, plethysm_esymmAlgHom, aeval_map_algebraMap]
+  have h := (PreLambdaHom.id Λ).map_plethysm_eq_plethysm_map (algebraMap R R')
+    (RingHom.ext fun r => by simp [← IsScalarTower.algebraMap_apply]) g x
+  simpa only [PreLambdaHom.coe_id, id_eq] using h.symm
 
 /-- **The plethysm of `pₙ` is the Adams operation**: `pₙ[g] = ψⁿ(g)` for `n ≠ 0`. -/
 @[simp]
@@ -136,11 +157,8 @@ theorem _root_.TauCeti.PreLambdaHom.map_plethysm {B' : Type*} [CommRing B'] [Alg
     {Λ' : PreLambdaStructure B'} (φ : PreLambdaHom Λ Λ')
     (hφ : ∀ r : R, φ (algebraMap R B r) = algebraMap R B' r) (g : B) (x : SymmetricFunction R) :
     φ (plethysm R Λ g x) = plethysm R Λ' (φ g) x := by
-  obtain ⟨p, rfl⟩ := esymmAlgHom_surjective R x
-  let φ' : B →ₐ[R] B' := { φ.toRingHom with commutes' := hφ }
-  have hcoe : ⇑φ' = φ := by rw [AlgHom.coe_mk, φ.coe_toRingHom]
-  rw [plethysm_esymmAlgHom, plethysm_esymmAlgHom, ← hcoe, comp_aeval_apply]
-  simp only [hcoe, φ.map_lambda]
+  rw [φ.map_plethysm_eq_plethysm_map (.id R) (RingHom.ext fun r => (hφ r).symm), map_id,
+    RingHom.id_apply]
 
 /-- **The evaluation `ev_g : Λ_ℤ → B` is natural** under every morphism of pre-λ structures. -/
 theorem _root_.TauCeti.PreLambdaHom.map_plethysm_int {B' : Type*} [CommRing B']
@@ -158,12 +176,27 @@ theorem toConv_plethysm_add (g h : B) :
   rw [ofConv_toConv, plethysm_of_stableEsymm, Λ.lambda_add, convMul_apply_of_stableEsymm]
   simp only [plethysm_of_stableEsymm]
 
+/-- **The plethysm of `hₙ` with a sum**: `hₙ[g + h] = Σ_(i + j = n) hᵢ[g] hⱼ[h]`. -/
+theorem plethysm_add_of_stableHsymm (g h : B) (n : ℕ) :
+    plethysm R Λ (g + h) (DirectSum.of _ n (stableHsymm R n)) =
+      ∑ p ∈ antidiagonal n, plethysm R Λ g (DirectSum.of _ p.1 (stableHsymm R p.1)) *
+        plethysm R Λ h (DirectSum.of _ p.2 (stableHsymm R p.2)) := by
+  rw [← ofConv_toConv (plethysm R Λ (g + h)), toConv_plethysm_add, convMul_apply_of_stableHsymm]
+
 /-- The plethysm with `0` is the identity of the convolution group. -/
 @[simp]
 theorem toConv_plethysm_zero : toConv (plethysm R Λ 0) = 1 := by
   have h := toConv_plethysm_add (R := R) (Λ := Λ) 0 0
   rw [add_zero] at h
   exact mul_eq_left.mp h.symm
+
+/-- **Plethysm turns finite sums into convolution products**. -/
+theorem toConv_plethysm_sum {ι : Type*} (s : Finset ι) (g : ι → B) :
+    toConv (plethysm R Λ (∑ i ∈ s, g i)) = ∏ i ∈ s, toConv (plethysm R Λ (g i)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [sum_empty, toConv_plethysm_zero, prod_empty]
+  | insert i s hi ih => rw [sum_insert hi, toConv_plethysm_add, ih, prod_insert hi]
 
 /-- **The plethysm with `0` is the counit**: `f[0] = ε(f)`. -/
 @[simp]
@@ -205,17 +238,21 @@ theorem plethysm_of_isLine {l : B} (hl : Λ.IsLine l) : plethysm R Λ l = eval R
 /-- **Plethysm with a sum of line elements is evaluation**: `f[l₀ + ⋯ + l_(d-1)]` is the value
 of `f` at `(l₀, …, l_(d-1))`. -/
 theorem plethysm_sum_of_isLine {d : ℕ} (l : Fin d → B) (hl : ∀ i, Λ.IsLine (l i)) :
-    plethysm R Λ (∑ i, l i) = eval R l := by
-  refine toConv_injective ?_
-  induction d with
-  | zero =>
-    rw [Fin.sum_univ_zero, toConv_plethysm_zero, Subsingleton.elim l Fin.elim0, toConv_eval_elim0]
-  | succ d ih =>
-    -- `fun k => l k.castSucc` is `Fin.init l` by definition (`Fin.init_def`)
-    have happend : Fin.append (fun k => l k.castSucc) ![l (Fin.last d)] = l :=
-      (Fin.append_right_eq_snoc _ _).trans (Fin.snoc_init_self l)
-    rw [Fin.sum_univ_castSucc, toConv_plethysm_add, ih _ fun i => hl _,
-      plethysm_of_isLine (hl _), toConv_eval_mul_toConv_eval, happend]
+    plethysm R Λ (∑ i, l i) = eval R l :=
+  toConv_injective <| by
+    rw [toConv_eval_eq_prod, toConv_plethysm_sum]
+    exact prod_congr rfl fun i _ => by rw [plethysm_of_isLine (hl i)]
+
+/-- **Plethysm of `hₙ` with a sum of line elements**: for a family `l` of line elements indexed
+by a finite type `ι`, `hₙ[∑ᵢ lᵢ]` is the complete homogeneous symmetric polynomial `hₙ` in the
+variables `ι`, evaluated at `l`. -/
+theorem plethysm_sum_of_stableHsymm_of_isLine {ι : Type*} [Fintype ι] [DecidableEq ι] (l : ι → B)
+    (hl : ∀ i, Λ.IsLine (l i)) (n : ℕ) :
+    plethysm R Λ (∑ i, l i) (DirectSum.of _ n (stableHsymm R n)) = aeval l (hsymm ι R n) := by
+  let e := Fintype.equivFin ι
+  rw [← e.symm.sum_comp, plethysm_sum_of_isLine _ fun i => hl _, eval_apply, specialization_of,
+    coe_stableSymmetricProj_stableHsymm, ← rename_hsymm (R := R) (n := n) (e := e.symm),
+    aeval_rename, Function.comp_def]
 
 /-! ### Adams operations and scaling -/
 
@@ -230,12 +267,10 @@ and a line element `t` of a special λ-ring. Each `λʳ(t g) = tʳ λʳ(g)` carr
 `f` is a polynomial of weighted degree `n` in the `eᵣ`. -/
 theorem plethysm_mul_of_isLine (hΛ : Λ.IsSpecial) {t : B} (ht : Λ.IsLine t) (g : B) {n : ℕ}
     (f : stableSymmetricSubmodule R n) :
-    plethysm R Λ (t * g) (DirectSum.of _ n f) = t ^ n * plethysm R Λ g (DirectSum.of _ n f) := by
-  have hl : (fun r => Λ.lambda (r + 1) (t * g)) = fun r => t ^ (r + 1) * Λ.lambda (r + 1) g :=
-    funext fun r => by rw [mul_comm t, hΛ.lambda_mul_of_isLine ht, mul_comm]
-  rw [← (esymmAlgEquiv R).apply_symm_apply (DirectSum.of _ n f), esymmAlgEquiv_apply,
-    plethysm_esymmAlgHom, plethysm_esymmAlgHom, hl,
-    (isWeightedHomogeneous_esymmAlgEquiv_symm_of R f).aeval_pow_mul]
+    plethysm R Λ (t * g) (DirectSum.of _ n f) = t ^ n * plethysm R Λ g (DirectSum.of _ n f) :=
+  apply_eq_pow_mul_apply_of_stableEsymm (fun r _ => by
+    rw [plethysm_of_stableEsymm, plethysm_of_stableEsymm, mul_comm t,
+      hΛ.lambda_mul_of_isLine ht, mul_comm]) f
 
 /-- `pₙ[t g] = tⁿ pₙ[g]` for a line element `t` of a special λ-ring. -/
 theorem plethysm_mul_of_stablePsum_of_isLine (hΛ : Λ.IsSpecial) {t : B} (ht : Λ.IsLine t)

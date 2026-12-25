@@ -9,14 +9,17 @@ public import TauCeti.RepresentationTheory.CharacterTable.Completeness
 public import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
 -- `FDRep.character_mem_irreducibleCharacters` is stated for a simple object of `FDRep k G`.
 public import TauCeti.RepresentationTheory.Simple.Basic
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.CharacterTable.Complement
 import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.RepresentationTheory.FDRep.Basic
--- Non-public: irreducibility transports along an equivariant linear equivalence, used to move an
--- irreducible representation onto a coordinate space.
+-- Non-public: an irreducible representation is moved onto a coordinate space, and irreducibility
+-- transports along the equivalence.
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible
 -- Non-public: a linear character is the character of its line `Representation.ofLinearCharacter`.
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
 
 /-!
 # The character table of a finite group
@@ -55,6 +58,8 @@ take their familiar Hermitian form, because inversion conjugates character value
 
 ## Main results
 
+* `TauCeti.finite_irreducibleCharacters`: there are finitely many irreducible characters over any
+  field `k`, algebraically closed or not, with `k[G]` semisimple.
 * `TauCeti.card_irreducibleCharacters`: **`G` has as many irreducible characters as conjugacy
   classes**, so the table is square; `TauCeti.character_mem_irreducibleCharacters` is the statement
   that no irreducible character is missing from it, and `MonoidHom.coe_mem_irreducibleCharacters`
@@ -154,16 +159,8 @@ coordinate space. -/
 theorem character_mem_irreducibleCharacters {V : Type w} [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] (σ : Representation k G V) [σ.IsIrreducible] :
     σ.character ∈ irreducibleCharacters k G := by
-  let e : V ≃ₗ[k] (Fin (finrank k V) → k) := (Module.finBasis k V).equivFun
-  -- the representation `σ` transported along `e`
-  let ρ : Representation k G (Fin (finrank k V) → k) :=
-    { toFun g := e.conj (σ g)
-      map_one' := by simp [Module.End.one_eq_id, LinearEquiv.conj_id]
-      map_mul' g h := by simp [Module.End.mul_eq_comp, LinearEquiv.conj_comp] }
-  have he : ∀ g v, e (σ g v) = ρ g (e v) := fun g v => by
-    simp [ρ, LinearEquiv.conj_apply_apply]
-  exact ⟨_, ρ, Representation.isIrreducible_of_linearEquiv e he ‹_›,
-    (_root_.Representation.char_iso (Representation.Equiv.mk e fun g => LinearMap.ext (he g))).symm⟩
+  let φ := σ.transportEquiv (Module.finBasis k V).equivFun
+  exact ⟨_, _, φ.isIrreducible ‹_›, (_root_.Representation.char_iso φ).symm⟩
 
 /-- **The character of a simple object of `FDRep k G` is an irreducible character**, the bundled
 form of `TauCeti.character_mem_irreducibleCharacters`. -/
@@ -216,6 +213,22 @@ theorem exists_monoidHom_eq_of_mem_irreducibleCharacters_of_isMulCommutative [Is
   simp [Representation.character, hα,
     Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative ρ]
 
+variable (k G) in
+/-- **There are finitely many irreducible characters** over any field `k`, algebraically closed or
+not, for which `k[G]` is semisimple: a semisimple ring has finitely many simple modules up to
+isomorphism. -/
+instance finite_irreducibleCharacters [IsSemisimpleRing (MonoidAlgebra k G)] :
+    Finite (irreducibleCharacters k G) := by
+  choose n ρ hρ hχ using fun χ : irreducibleCharacters k G ↦
+    mem_irreducibleCharacters_iff.mp χ.property
+  have (χ : irreducibleCharacters k G) : IsSimpleModule (MonoidAlgebra k G) (ρ χ).asModule :=
+    (_root_.Representation.irreducible_iff_isSimpleModule_asModule _).mp (hρ χ)
+  -- Isomorphic simple modules have the same character.
+  refine finite_of_pairwise_not_linearEquiv (R := MonoidAlgebra k G) (fun χ ↦ (ρ χ).asModule)
+    fun χ ψ h ↦ Subtype.ext ?_
+  obtain ⟨φ⟩ := Representation.nonempty_equiv_iff.mpr h
+  rw [← hχ, ← hχ, _root_.Representation.char_iso φ]
+
 variable [IsAlgClosed k] [Invertible (Nat.card G : k)]
 
 variable (k G)
@@ -238,10 +251,6 @@ theorem nonempty_equiv_conjClasses_irreducibleCharacters :
     have := hσ
     obtain ⟨C, ⟨e⟩⟩ := ClassFunction.exists_nonempty_equiv ρ hind rfl σ
     exact ⟨C, Subtype.ext (_root_.Representation.char_iso e).symm⟩
-
-instance : Finite (irreducibleCharacters k G) :=
-  have := finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
-  Finite.of_equiv _ (nonempty_equiv_conjClasses_irreducibleCharacters k G).some
 
 /-- **A group with invertible order has as many irreducible characters as conjugacy classes.** -/
 theorem card_irreducibleCharacters :

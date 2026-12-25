@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Data.Finset.Insert
 public import Mathlib.Data.Set.Insert
 
@@ -15,9 +16,10 @@ This file defines `Set.IsSumFree` for a type with addition, using the convention
 Green–Ruzsa, *Sum-free sets in abelian groups*, §1: the sum of two elements of the set must
 lie outside it, even when the elements coincide.
 
-`Set.IsSumFree.add_notMem` applies this condition to two members, and `Set.IsSumFree.mono`
-restricts it to subsets. The empty set and singletons are handled by `Set.isSumFree_empty`
-and `Set.isSumFree_singleton_iff`. Mathlib's bounded quantifier instances make the predicate
+`Set.IsSumFree.add_notMem` applies this condition to two members, `Set.IsSumFree.mono`
+restricts it to subsets, and `Set.IsSumFree.preimage` pulls it back along additive maps. The
+empty set and singletons are handled by `Set.isSumFree_empty` and
+`Set.isSumFree_singleton_iff`. Mathlib's bounded quantifier instances make the predicate
 decidable on sets coerced from finsets.
 -/
 
@@ -49,6 +51,12 @@ theorem IsSumFree.add_notMem (hs : IsSumFree s) (hx : x ∈ s) (hy : y ∈ s) : 
 /-- A subset of a sum-free set is sum-free. -/
 theorem IsSumFree.mono (hs : IsSumFree s) (ht : t ⊆ s) : IsSumFree t :=
   fun _ hx _ hy hxy ↦ hs.add_notMem (ht hx) (ht hy) (ht hxy)
+
+/-- The preimage of a sum-free set under an additive map is sum-free. -/
+theorem IsSumFree.preimage {H F : Type*} [Add H] [FunLike F G H] [AddHomClass F G H]
+    {s : Set H} (hs : s.IsSumFree) (f : F) : (f ⁻¹' s).IsSumFree :=
+  isSumFree_iff.mpr fun _ hx _ hy hxy ↦
+    hs.add_notMem hx hy (by rwa [mem_preimage, map_add] at hxy)
 
 /-- The empty set is sum-free (`IsSumFree`). -/
 @[simp] theorem isSumFree_empty : IsSumFree (∅ : Set G) :=

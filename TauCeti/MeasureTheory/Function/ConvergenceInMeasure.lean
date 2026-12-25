@@ -65,8 +65,13 @@ with families converging in measure
 
 * `MeasureTheory.TendstoInMeasure.mutuallySingular`: a family converging in measure under two
   measures to limits that differ almost everywhere makes the measures mutually singular.
+* `MeasureTheory.TendstoInMeasure.eLpNorm_le`: `Lᵖ` bounds pass to limits in measure along a
+  countably generated filter, with measurability required only eventually.
 * `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
   bounded function preserves convergence in measure without measurability or finiteness.
+* `MeasureTheory.TendstoInMeasure.of_norm_le_mul`: a family dominated, eventually in the filter
+  and almost everywhere, by a constant multiple of a real family tending to `0` in measure tends
+  to `0` in measure, without measurability or finiteness.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
   implies convergence in measure for any measure and filter.
 * `MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem`: on a finite measure space, the
@@ -142,7 +147,8 @@ with families converging in measure
 * `MeasureTheory.TendstoInMeasure.add`, `neg`, `sub`, `const_smul`: uniform-group and constant
   scalar operations on arbitrary measure spaces.
 * `MeasureTheory.tendsto_measure_dist_ge_atTop`: distance tightness of almost-everywhere strongly
-  measurable functions on finite measure spaces.
+  measurable functions on finite measure spaces, and its real-measure norm form
+  `MeasureTheory.tendsto_measureReal_norm_ge_atTop`.
 * `MeasureTheory.TendstoInMeasure.smul`, `Filter.Tendsto.smul_tendstoInMeasure`, and
   `MeasureTheory.TendstoInMeasure.mul`: joint bounded scalar multiplication and multiplication on
   finite measure spaces.
@@ -703,6 +709,17 @@ theorem TendstoInMeasure.sub [AddGroup E] [PseudoEMetricSpace E] [IsUniformAddGr
     TendstoInMeasure μ (fun i x ↦ f₁ i x - f₂ i x) l (fun x ↦ g₁ x - g₂ x) :=
   hf₁.uniformContinuous₂_comp uniformContinuous_sub hf₂
 
+/-- **`Lᵖ` bounds pass to limits in measure.** If `f i → g` in measure along a countably generated
+filter and eventually `f i` is a.e. strongly measurable with `Lᵖ` seminorm at most `C`, then the
+`Lᵖ` seminorm of `g` is at most `C`. Mathlib's `eLpNorm_le_of_tendstoInMeasure` asks for the
+measurability of every `f i`. -/
+theorem TendstoInMeasure.eLpNorm_le [SeminormedAddGroup E] [l.NeBot] [l.IsCountablyGenerated]
+    {f : ι → α → E} {g : α → E} {p C : ℝ≥0∞} (hf : TendstoInMeasure μ f l g)
+    (hfm : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ) (hbound : ∀ᶠ i in l, eLpNorm (f i) p μ ≤ C) :
+    eLpNorm g p μ ≤ C := by
+  obtain ⟨n, hn, hP⟩ := exists_seq_forall_of_frequently (hbound.and hfm).frequently
+  exact eLpNorm_le_of_tendstoInMeasure (.of_forall fun k ↦ (hP k).1) (hf.comp hn) fun k ↦ (hP k).2
+
 /-- Pointwise multiplication by a fixed scalar preserves convergence in measure whenever
 constant scalar multiplication is uniformly continuous, on any measure space. -/
 theorem TendstoInMeasure.const_smul [SMul 𝕜 E] [PseudoEMetricSpace E]
@@ -725,6 +742,27 @@ theorem TendstoInMeasure.bdd_smul [SeminormedAddCommGroup 𝕜] [PseudoMetricSpa
         hx.trans ((dist_smul_pair (c x) (f i x) (g x)).trans <| by
           rw [dist_zero_right]
           exact mul_le_mul_of_nonneg_right ((hc x).trans (le_max_left C 1)) dist_nonneg)
+
+/-- A family dominated, eventually in the filter and almost everywhere, by a constant multiple of
+a real family tending to `0` in measure tends to `0` in measure, with no measurability or
+finite-measure assumptions. -/
+theorem TendstoInMeasure.of_norm_le_mul [SeminormedAddCommGroup E] {f : ι → α → E}
+    {g : ι → α → ℝ} {K : ℝ} (hg : TendstoInMeasure μ g l 0)
+    (hle : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖f i x‖ ≤ K * g i x) :
+    TendstoInMeasure μ f l 0 := by
+  rw [tendstoInMeasure_iff_norm] at hg ⊢
+  intro ε hε
+  have hK : 0 < |K| + 1 := by positivity
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (hg (ε / (|K| + 1)) (div_pos hε hK)) (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hle] with i hi
+  refine measure_mono_ae (hi.mono fun x hx hεx ↦ ?_)
+  simp only [Set.mem_ofPred_eq, Pi.zero_apply, sub_zero] at hεx ⊢
+  rw [div_le_iff₀ hK]
+  calc ε ≤ ‖f i x‖ := hεx
+    _ ≤ K * g i x := hx
+    _ ≤ |K| * ‖g i x‖ := by rw [Real.norm_eq_abs, ← abs_mul]; exact le_abs_self _
+    _ ≤ ‖g i x‖ * (|K| + 1) := by nlinarith [norm_nonneg (g i x)]
 
 /-- Finite sums preserve convergence in measure in any uniform additive commutative group and on
 any measure space. -/
@@ -764,6 +802,14 @@ theorem tendsto_measure_dist_ge_atTop [PseudoMetricSpace E] [IsFiniteMeasure μ]
   refine hlim.congr fun r ↦ measure_congr ?_
   filter_upwards [hg.ae_eq_mk] with x hx
   simp [g', hx]
+
+/-- On a finite measure space, the real measure of the upper tail `{x | r ≤ ‖g x‖}` tends to `0`
+as `r → ∞` for every almost-everywhere strongly measurable function `g`. -/
+theorem tendsto_measureReal_norm_ge_atTop [SeminormedAddGroup E] [IsFiniteMeasure μ]
+    {g : α → E} (hg : AEStronglyMeasurable g μ) :
+    Tendsto (fun r : ℝ ↦ μ.real {x | r ≤ ‖g x‖}) atTop (𝓝 0) := by
+  simpa [measureReal_def, Function.comp_def, dist_zero_right] using
+    (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (tendsto_measure_dist_ge_atTop hg 0)
 
 /-- On a finite measure space, let extended nonnegative functions `f i` tend to zero in measure,
 in the sense that their upper tails `{x | ε ≤ f i x}` have measure tending to zero. Then so do

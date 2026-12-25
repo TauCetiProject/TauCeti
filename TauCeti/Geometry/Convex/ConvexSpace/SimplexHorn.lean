@@ -107,6 +107,24 @@ theorem continuous_hornDepth (a : ι) : Continuous (hornDepth a) := by
   classical
   exact Continuous.finset_inf'_apply _ fun i _ => continuous_weights_apply ℝ i
 
+/-- The minimum non-apex weight as a time in the unit interval. -/
+def hornReturnTime (a : ι) : C(StdSimplex ℝ ι, I) where
+  toFun x := ⟨hornDepth a x, hornDepth_nonneg a x, by
+    obtain ⟨i, hi⟩ := exists_ne a
+    exact (hornDepth_le a x hi).trans (x.weights_apply_le_one i)⟩
+  continuous_toFun := (continuous_hornDepth a).subtype_mk _
+
+/-- The real value of the return time is the horn depth. -/
+@[simp]
+lemma coe_hornReturnTime (a : ι) (x : StdSimplex ℝ ι) :
+    (hornReturnTime a x : ℝ) = hornDepth a x := (rfl)
+
+/-- The return time is zero precisely on the horn. -/
+@[simp]
+lemma hornReturnTime_eq_zero_iff {a : ι} {x : StdSimplex ℝ ι} :
+    hornReturnTime a x = 0 ↔ x ∈ horn a :=
+  Subtype.ext_iff.trans hornDepth_eq_zero_iff
+
 /-- Move a fraction `t` of the least non-apex weight to the apex, equally from each of the
 other coordinates. At time one this lands in the horn; points of the horn are stationary. -/
 def hornDeformation (a : ι) (t : I) (x : StdSimplex ℝ ι) : StdSimplex ℝ ι := by
