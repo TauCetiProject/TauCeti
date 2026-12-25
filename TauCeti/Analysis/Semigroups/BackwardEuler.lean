@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Semigroups.Generator.Basic
-public import TauCeti.Analysis.Semigroups.LaxEquivalence
+public import TauCeti.Analysis.Semigroups.LaxEquivalence.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 import TauCeti.Analysis.Semigroups.Generator.IteratedDomain
 import TauCeti.Analysis.Semigroups.Orbit.Algebra
