@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence
-import TauCeti.Algebra.AlgebraicGroup.DecentPoint.NewtonMorphism
 
 /-!
 # The central Newton morphism over the completed maximal unramified extension
@@ -35,8 +33,6 @@ homomorphism `D → J_b` over `E` that descends `ν_b`, on points and with centr
 * `TauCeti.MaxUnramifiedCompletion.fixedSubgroupConjEquiv_newtonCentralizerHom`: it is compatible
   with the isomorphism `J_b ≃ J_{g b σ(g)⁻¹}`.
 * `TauCeti.MaxUnramifiedCompletion.newtonCentralizerHom_one`: it is trivial for `b = 1`.
-* `TauCeti.IsDecentPoint.character_one_comp_eq_newtonHom`: the cocharacter of a decent point of
-  period `r` is `r ν_b`.
 
 ## References
 
@@ -98,7 +94,7 @@ theorem coe_newtonCentralizerHom_apply
     newtonHom_eq_of_irreducible b
       (IsDiscreteValuationRing.exists_irreducible 𝒪[E]).choose_spec]
 
-/-- **The Newton morphism `D → J_b` is central**: its values commute with `J_b(A)`. -/
+/-- **The image of `D(A) → J_b(A)` is central**: the values of `ν_b` commute with `J_b(A)`. -/
 theorem newtonCentralizerHom_mem_center
     (z : WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A)) :
     newtonCentralizerHom A b z ∈ Subgroup.center J[E, b, A] :=
@@ -131,25 +127,5 @@ theorem newtonCentralizerHom_one :
   SlopeProtorus.newtonCentralizerHom_one (L := Breve E) _ _ _
 
 end MaxUnramifiedCompletion
-
-open MaxUnramifiedCompletion
-
-/-- **The cocharacter of a decent point is `r ν_b`.** Let `b ∈ G(Breve E)` be decent of period `r`
-with cocharacter `l`, for the Frobenius and a uniformizer `π` of `E`. Then `r ν_b` is the composite
-of the character `D → 𝔾ₘ` of slope `1` with `l`. -/
-theorem IsDecentPoint.character_one_comp_eq_newtonHom {π : 𝒪[E]} (hπ : Irreducible π)
-    {ϖ : (Breve E)ˣ} (hϖ : (ϖ : Breve E) = algebraMap E (Breve E) π)
-    {b : WithConv (H →ₐ[E] Breve E)} {r : ℕ}
-    {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
-    (hb : IsDecentPoint (frobenius E) ϖ b r l) :
-    (SlopeProtorus.character (Breve E) 1).comp l =
-      (SlopeProtorus.scale (Breve E) r).comp (newtonHom b) := by
-  have hσ : ((frobenius E : Breve E →ₐ[E] Breve E)) (ϖ : Breve E) = ϖ := by
-    rw [hϖ]
-    exact AlgHomClass.commutes _ _
-  have h := isInternal_slopeSpace_semilinearEndOfPoint hπ H b
-  rw [← hϖ] at h
-  rw [hb.character_one_comp_eq hσ h, newtonHom_eq_of_irreducible b hπ]
-  congr 2
 
 end TauCeti

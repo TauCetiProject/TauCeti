@@ -57,13 +57,6 @@ open scoped TensorProduct
 
 namespace TauCeti.DiagonalizableGroup
 
-/-- The value of the point attached to a character at an element of the group algebra. -/
-private theorem point_apply_eq_sum {R A G : Type*} [CommSemiring R] [Group G] [Semiring A]
-    [Algebra R A] (χ : G →* Aˣ) (w : MonoidAlgebra R G) :
-    point χ w = w.coeff.sum fun g a ↦ algebraMap R A a * χ g := by
-  conv_lhs => rw [← MonoidAlgebra.sum_coeff_single w, map_finsuppSum]
-  simp only [point_single, Algebra.smul_def]
-
 variable {E L H X B B' : Type*} [CommSemiring E] [CommSemiring L] [Algebra E L] [Semiring H]
   [Bialgebra E H] [CommGroup X] [CommSemiring B] [Algebra E B] [CommSemiring B'] [Algebra E B']
 
@@ -90,7 +83,7 @@ theorem pointsHomOfBaseChange_apply (φ : L →ₐ[E] B) (z : WithConv (MonoidAl
   -- The structure map of the algebra structure given by `φ` is `φ`.
   have hφ (a : L) : φ a = algebraMap L B a := rfl
   refine (AlgHom.baseChangePointsMulEquiv_symm_apply _ h).trans ?_
-  simp [point_apply_eq_sum, hφ]
+  simp [point_apply, hφ]
 
 /-- For an `L`-algebra `B`, the homomorphism `D(X)(B) → G(B)` is the map induced by `ν` on the
 points of `D(X)_L` and `G_L`. -/
@@ -100,7 +93,7 @@ theorem pointsHomOfBaseChange_toAlgHom [Algebra L B] [IsScalarTower E L B]
       (AlgHom.baseChangePointsMulEquiv (K := L)).symm
         (BialgHom.mapDomain ν ((pointsMulEquiv (R := L)).symm (pointsMulEquiv (R := E) z))) := by
   refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
-  simp [pointsHomOfBaseChange_apply, point_apply_eq_sum]
+  simp [pointsHomOfBaseChange_apply, point_apply]
 
 /-- **Naturality in the value algebra**: `ψ : B → B'` carries the value at `z` of the homomorphism
 for `φ` to the value at `ψ(z)` of the homomorphism for `ψ ∘ φ`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Centralizer
+public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence
 import TauCeti.Algebra.AlgebraicGroup.DecentPoint.NewtonSlopes
 
 /-!
@@ -25,6 +26,8 @@ the norm `b σ(b) ⋯ σ^(r-1)(b)`.
 ## Main results
 
 * `TauCeti.IsDecentPoint.character_one_comp_eq`: `l = r ν_b`.
+* `TauCeti.IsDecentPoint.character_one_comp_eq_newtonHom`: `l = r ν_b` over the completed maximal
+  unramified extension of a nonarchimedean local field, where `ν_b` exists for every `b`.
 * `TauCeti.IsDecentPoint.mapValue_lid_cocharacterCentralizerHom`: the element `(r ν_b)(π)` of
   `J_b(E)` is the norm of `b`.
 
@@ -37,7 +40,7 @@ the norm `b σ(b) ⋯ σ^(r-1)(b)`.
 
 public section
 
-open TensorProduct WithConv TauCeti.SlopeProtorus
+open TensorProduct ValuativeRel WithConv TauCeti.SlopeProtorus
 
 namespace TauCeti.IsDecentPoint
 
@@ -109,5 +112,34 @@ theorem mapValue_lid_cocharacterCentralizerHom (hb : IsDecentPoint σ π b r l)
     hb.twistedNorm_eq, hu]
 
 end HopfAlgebra
+
+section MaxUnramifiedCompletion
+
+open MaxUnramifiedCompletion
+
+variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] {H : Type*} [Semiring H] [HopfAlgebra E H]
+
+/-- **The cocharacter of a decent point is `r ν_b`.** Let `b ∈ G(Breve E)` be decent of period `r`
+with cocharacter `l`, for the Frobenius and a uniformizer `π` of `E`. Then `r ν_b` is the composite
+of the character `D → 𝔾ₘ` of slope `1` with `l`. -/
+theorem character_one_comp_eq_newtonHom {π : 𝒪[E]} (hπ : Irreducible π)
+    {ϖ : (Breve E)ˣ} (hϖ : (ϖ : Breve E) = algebraMap E (Breve E) π)
+    {b : WithConv (H →ₐ[E] Breve E)} {r : ℕ}
+    {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
+    (hb : IsDecentPoint (frobenius E) ϖ b r l) :
+    (character (Breve E) 1).comp l =
+      (scale (Breve E) r).comp (MaxUnramifiedCompletion.newtonHom b) := by
+  have hσ : ((frobenius E : Breve E →ₐ[E] Breve E)) (ϖ : Breve E) = ϖ := by
+    rw [hϖ]
+    exact AlgHomClass.commutes _ _
+  have h := isInternal_slopeSpace_semilinearEndOfPoint hπ H b
+  rw [← hϖ] at h
+  refine (hb.character_one_comp_eq hσ h).trans
+    (congrArg (scale (Breve E) r).comp (eq_newtonHom b hπ fun q ↦ ?_))
+  rw [← hϖ]
+  exact slopeSpace_le_weightSpace_newtonHom H ϖ.ne_zero hσ h q
+
+end MaxUnramifiedCompletion
 
 end TauCeti.IsDecentPoint

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
+import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -72,53 +73,6 @@ theorem eq_of_endOfPoint_rTensor_eq (φ : L →ₐ[E] B) {W : κ → Submodule L
 
 end Ext
 
-section Basis
-
-variable {E L B V ι : Type*} [CommSemiring E] [CommSemiring L] [Algebra E L] [CommSemiring B]
-  [Algebra E B] [Algebra L B] [AddCommMonoid V] [Module E V]
-
-/-- The coordinates for a basis of `B` over `L` fixed by a semilinear map `τ` intertwine `τ` and
-`σ`. -/
-private theorem coord_apply_of_forall_apply_eq {σ : L →ₐ[E] L} {τ : B →ₐ[E] B} (e : Basis ι L B)
-    (he : ∀ j, τ (e j) = e j) (hτ : ∀ a, τ (algebraMap L B a) = algebraMap L B (σ a)) (j : ι)
-    (x : B) : e.coord j (τ x) = σ (e.coord j x) := by
-  classical
-  have h : τ x = ∑ i ∈ (e.repr x).support, σ (e.repr x i) • e i := by
-    conv_lhs => rw [← e.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
-    simp [Algebra.smul_def, hτ, he]
-  rw [h]
-  simp +contextual [Finsupp.single_apply]
-
-/-- An element of `B ⊗[E] V` whose coordinates in `L ⊗[E] V` for a basis of `B` over `L` are in a
-submodule `W` is a combination of images of elements of `W`. -/
-private theorem mem_span_rTensor_of_forall_coord_mem [IsScalarTower E L B] (e : Basis ι L B)
-    {W : Submodule L (L ⊗[E] V)} {y : B ⊗[E] V}
-    (hy : ∀ j, TensorProduct.AlgebraTensorModule.rTensor E V (e.coord j) y ∈ W) :
-    y ∈ Submodule.span B ((IsScalarTower.toAlgHom E L B).toLinearMap.rTensor V '' W) := by
-  classical
-  let κ := TensorProduct.AlgebraTensorModule.cancelBaseChange E L B B V
-  have hκ (a : B) (z : L ⊗[E] V) :
-      κ (a ⊗ₜ z) = a • (IsScalarTower.toAlgHom E L B).toLinearMap.rTensor V z :=
-    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor a z
-  have hcoord (j k : ι) (z : L ⊗[E] V) :
-      TensorProduct.AlgebraTensorModule.rTensor E V (e.coord j) (κ (e k ⊗ₜ z)) =
-        e.repr (e k) j • z := by
-    rw [hκ]
-    induction z with
-    | add x y hx hy => simp only [map_add, smul_add, hx, hy]
-    | tmul l v => simp [TensorProduct.smul_tmul', mul_comm, ← Algebra.smul_def]
-  -- Write `y` as `∑ j, e j ⊗ n j`. Then `n j` is the `j`-th coordinate of `y`.
-  obtain ⟨n, hn⟩ := TensorProduct.eq_repr_basis_left e (κ.symm y)
-  rw [LinearEquiv.eq_symm_apply, map_finsuppSum] at hn
-  have hnj (j : ι) : n j = TensorProduct.AlgebraTensorModule.rTensor E V (e.coord j) y := by
-    simp [← hn, map_finsuppSum, hcoord, Finsupp.single_apply, ite_smul]
-  rw [← hn]
-  refine sum_mem fun j _ ↦ ?_
-  simp only [hκ]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨n j, hnj j ▸ hy j, rfl⟩)
-
-end Basis
-
 section SlopeSpace
 
 variable {E L H B κ : Type*} [CommSemiring E] [Field L] [Algebra E L] [Semiring H]
@@ -171,17 +125,26 @@ theorem commute_of_endOfPoint_slopeSpace [Algebra L B] [IsScalarTower E L B] {ι
     TensorProduct.AlgebraTensorModule.rTensor E H (e.coord j) ∘ₗ
       (endOfPoint H g.ofConv).restrictScalars L ∘ₗ
         TensorProduct.AlgebraTensorModule.rTensor E H (Algebra.linearMap L B)
-  -- As `E`-linear maps, `Algebra.linearMap L B` and `φ` are both the structure map of `B`.
   have hT (j : ι) (x : L ⊗[E] H) : T j x = TensorProduct.AlgebraTensorModule.rTensor E H (e.coord j)
-      (endOfPoint H g.ofConv (φ.toLinearMap.rTensor H x)) := rfl
+      (endOfPoint H g.ofConv (φ.toLinearMap.rTensor H x)) := by
+    simp only [T, φ, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      TensorProduct.AlgebraTensorModule.rTensor_linearMap_apply]
+  -- `τ` is `σ`-semilinear and fixes the basis, so it acts on coordinates by `σ`.
+  let τ' : B →ₛₗ[(σ : L →+* L)] B :=
+    { toFun := τ
+      map_add' := map_add τ
+      map_smul' := fun a x ↦ by simp [Algebra.smul_def, hτ] }
+  have hcoord (j : ι) (x : B) : e.coord j (τ x) = σ (e.coord j x) := by
+    simpa [τ'] using LinearMap.repr_apply_of_forall_apply_eq_smul (Φ := τ') (b := e) (b' := e)
+      (a := fun _ ↦ 1) (fun i ↦ by simp [τ', he]) x j
   have hTΦ (j : ι) (x : L ⊗[E] H) :
       T j (semilinearEndOfPoint H σ b x) = semilinearEndOfPoint H σ b (T j x) := by
     rw [hT, hT, rTensor_semilinearEndOfPoint φ (AlgHom.ext hτ), hgΦ,
-      algebraTensorModule_rTensor_semilinearEndOfPoint _ (coord_apply_of_forall_apply_eq e he hτ j)]
+      algebraTensorModule_rTensor_semilinearEndOfPoint _ (hcoord j)]
   refine eq_of_endOfPoint_rTensor_eq φ hs fun i x hx ↦ ?_
   -- So `g` maps the image of a slope space to combinations of elements of this image, on which `p`
   -- acts by the same scalar.
-  have hspan := mem_span_rTensor_of_forall_coord_mem e
+  have hspan := e.mem_span_rTensor_of_forall_rTensor_coord_mem
     (y := endOfPoint H g.ofConv (φ.toLinearMap.rTensor H x))
     fun j ↦ hT j x ▸ LinearMap.map_mem_slopeSpace (T j) (hTΦ j) hx
   have hscalar : Submodule.span B (φ.toLinearMap.rTensor H ''

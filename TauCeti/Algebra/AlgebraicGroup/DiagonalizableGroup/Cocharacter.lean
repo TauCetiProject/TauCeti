@@ -20,6 +20,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
 
 ## Main declarations
 
+* `TauCeti.DiagonalizableGroup.pointsMulEquiv_pointsHom_toMultiplicativeBialgEquiv_symm`: the point
+  of `D(Multiplicative ℤ)` attached to a unit `u` has the character `n ↦ u ^ n`.
 * `BialgHom.cocharacter`: the cocharacter `𝔾ₘ → D(X) → G` of a cocharacter of `D(X)`, with
   point formula `BialgHom.pointsHom_cocharacter`.
 * `BialgHom.cocharacter_id_single`: evaluation of a cocharacter on a group-algebra monomial.
@@ -44,6 +46,16 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
 public section
 
 open WithConv
+
+/-- The isomorphism from `𝔾ₘ` to the diagonalizable group with character group `ℤ` sends a unit `u`
+to the point with character `n ↦ u ^ n`. -/
+theorem TauCeti.DiagonalizableGroup.pointsMulEquiv_pointsHom_toMultiplicativeBialgEquiv_symm
+    {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] (u : Aˣ) :
+    pointsMulEquiv (R := R) (Cocharacter.pointsHom A
+      (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.toBialgHom u) =
+        zpowersHom Aˣ u := by
+  refine MonoidHom.ext_mint (Units.ext ?_)
+  simp [Cocharacter.pointsHom_apply, BialgHom.mapDomain_apply]
 
 namespace BialgHom
 
@@ -111,9 +123,8 @@ theorem pointsHom_cocharacter (ψ : X →* Multiplicative ℤ) (u : Aˣ) :
   have hG : BialgHom.mapDomain (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.toBialgHom
       (toConv (laurentEval (R := R) u)) =
         (DiagonalizableGroup.pointsMulEquiv (R := R)).symm (zpowersHom Aˣ u) := by
-    apply (DiagonalizableGroup.pointsMulEquiv (R := R) (A := A)).injective
-    refine MonoidHom.ext_mint (Units.ext ?_)
-    simp [BialgHom.mapDomain_apply]
+    rw [MulEquiv.eq_symm_apply, ← Cocharacter.pointsHom_apply,
+      DiagonalizableGroup.pointsMulEquiv_pointsHom_toMultiplicativeBialgEquiv_symm]
   -- The cocharacter `ψ` of `D(X)` acts on points by precomposition with `R[ψ]`.
   have hP : DiagonalizableGroup.cocharPoints ψ
       ((DiagonalizableGroup.pointsMulEquiv (R := R)).symm (zpowersHom Aˣ u)) =
