@@ -13,7 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.SingularValues.Planar
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Data.Fin.Sum
 import TauCeti.LinearAlgebra.Matrix.Triangular
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
 # Diagonals and singular values of triangular matrices
@@ -277,21 +276,6 @@ private theorem singularValues_toEuclideanLin_fin_two {z : 𝕜} {a b d x : ℝ}
     simp only [mul_zero, sub_zero, star_mul', hreal]
     linear_combination (d : 𝕜) ^ 2 * hz + ((‖z‖ : 𝕜) * d + a * b) * h
 
-/-- Replacing the top left block `D` of `[D w; 0 z]` by a matrix `T` with the same singular values
-does not change the singular values of the whole, after a suitable change of the column `w`. -/
-private theorem exists_singularValues_fromBlocks_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {T D : Matrix ι ι 𝕜} (h : (toEuclideanLin T).singularValues = (toEuclideanLin D).singularValues)
-    (w : Matrix ι Unit 𝕜) (z : Matrix Unit Unit 𝕜) :
-    ∃ w' : Matrix ι Unit 𝕜, (toEuclideanLin (fromBlocks T w' 0 z)).singularValues =
-      (toEuclideanLin (fromBlocks D w 0 z)).singularValues := by
-  obtain ⟨U, V, rfl⟩ := (exists_unitary_mul_mul_unitary_iff_singularValues_eq D T).2 h.symm
-  refine ⟨(U : Matrix ι ι 𝕜) * w,
-    ((exists_unitary_mul_mul_unitary_iff_singularValues_eq _ _).1
-      ⟨⟨fromBlocks U 0 0 1, fromBlocks_zero_zero_mem_unitary_iff.2 ⟨U.property, one_mem _⟩⟩,
-        ⟨fromBlocks V 0 0 1, fromBlocks_zero_zero_mem_unitary_iff.2 ⟨V.property, one_mem _⟩⟩,
-        ?_⟩).symm⟩
-  simp [fromBlocks_multiply]
-
 /-- The index `j` and the added index form a pair, separated from the remaining indices. -/
 private def pairSumEquiv {ι : Type*} [DecidableEq ι] (j : ι) :
     Fin 2 ⊕ {i // i ≠ j} ≃ ι ⊕ Unit where
@@ -375,7 +359,8 @@ private theorem exists_isUpperTriangular_singularValues_eq_diagonal {σ : ℕ �
         ih (μ := fun i ↦ μ i.castSucc) hσ' (mergeSeq_nonneg hσ0 hd) hle' heq'
       have hx := singularValues_fromBlocks_mergeSeq σ j hzd
         (Real.sq_sqrt (by linarith : (0 : ℝ) ≤ σ j ^ 2 + σ (j + 1) ^ 2 - _ - d ^ 2))
-      obtain ⟨w, hw⟩ := exists_singularValues_fromBlocks_eq hTσ _ _
+      obtain ⟨w, hw⟩ :=
+        exists_singularValues_toEuclideanLin_fromBlocks_eq (ι' := Unit) (κ' := Unit) hTσ _ _
       refine ⟨(fromBlocks T w 0 _).submatrix (finSumUnitEquiv _).symm (finSumUnitEquiv _).symm,
         fun i k hik ↦ ?_, fun i ↦ ?_,
         (singularValues_toEuclideanLin_submatrix_equiv _ _ _).trans (hw.trans hx)⟩

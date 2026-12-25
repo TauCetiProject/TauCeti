@@ -50,8 +50,11 @@ conjugate transpose (`Matrix.singularValues_toEuclideanLin_conjTranspose`). They
 the Gram matrix `Aᴴ * A` (`Matrix.singularValues_toEuclideanLin_eq_of_conjTranspose_mul_self_eq`),
 so deleting zero rows does not change them, and neither does relabelling the rows and the columns
 (`Matrix.singularValues_toEuclideanLin_submatrix_equiv`). Those of a block diagonal matrix depend
-only on those of its blocks (`Matrix.singularValues_toEuclideanLin_fromBlocks_congr`). The rank is
-the number of nonzero singular values (`Matrix.rank_eq_card_support_singularValues`), the squared
+only on those of its blocks (`Matrix.singularValues_toEuclideanLin_fromBlocks_congr`). In a block
+upper triangular matrix, the top left block can be replaced by any matrix with the same singular
+values if the top right block is adjusted
+(`Matrix.exists_singularValues_toEuclideanLin_fromBlocks_eq`). The rank is the number of nonzero
+singular values (`Matrix.rank_eq_card_support_singularValues`), the squared
 Frobenius norm is the sum of the squared singular values
 (`Matrix.frobenius_norm_sq_eq_sum_sq_singularValues`), and the singular values of a Hermitian
 matrix are the absolute values of its eigenvalues
@@ -260,6 +263,25 @@ theorem singularValues_toEuclideanLin_fromBlocks_congr {ι' κ' : Type*} [Fintyp
   refine (exists_unitary_mul_mul_unitary_iff_singularValues_eq _ _).1
     ⟨⟨fromBlocks U 0 0 U', fromBlocks_zero_zero_mem_unitary_iff.2 ⟨U.property, U'.property⟩⟩,
       ⟨fromBlocks V 0 0 V', fromBlocks_zero_zero_mem_unitary_iff.2 ⟨V.property, V'.property⟩⟩, ?_⟩
+  simp [fromBlocks_multiply]
+
+omit [DecidableEq ι] in
+/-- Replacing the top left block `B` of `[B w; 0 z]` by a matrix `A` with the same singular values
+does not change the singular values of the whole matrix, after a suitable change of the top right
+block `w`. -/
+theorem exists_singularValues_toEuclideanLin_fromBlocks_eq {ι' κ' : Type*} [Fintype ι']
+    [Fintype κ'] [DecidableEq κ'] {A B : Matrix ι κ 𝕜}
+    (h : (toEuclideanLin A).singularValues = (toEuclideanLin B).singularValues)
+    (w : Matrix ι κ' 𝕜) (z : Matrix ι' κ' 𝕜) :
+    ∃ w' : Matrix ι κ' 𝕜, (toEuclideanLin (fromBlocks A w' 0 z)).singularValues =
+      (toEuclideanLin (fromBlocks B w 0 z)).singularValues := by
+  classical
+  obtain ⟨U, V, rfl⟩ := (exists_unitary_mul_mul_unitary_iff_singularValues_eq B A).2 h.symm
+  refine ⟨(U : Matrix ι ι 𝕜) * w,
+    ((exists_unitary_mul_mul_unitary_iff_singularValues_eq _ _).1
+      ⟨⟨fromBlocks U 0 0 1, fromBlocks_zero_zero_mem_unitary_iff.2 ⟨U.property, one_mem _⟩⟩,
+        ⟨fromBlocks V 0 0 1, fromBlocks_zero_zero_mem_unitary_iff.2 ⟨V.property, one_mem _⟩⟩,
+        ?_⟩).symm⟩
   simp [fromBlocks_multiply]
 
 /-- The case `ι = Fin n` of `Matrix.exists_unitary_mul_mul_unitary_eq_self`, where the singular

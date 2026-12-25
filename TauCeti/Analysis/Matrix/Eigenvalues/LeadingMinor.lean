@@ -23,9 +23,9 @@ of any `k` of the `δ i` is at most `α 0 ⋯ α (k - 1)`, and the product of al
 of the eigenvalues. Conversely, all positive `δ` with these properties occur.
 
 Both directions pass through the Cholesky factorization `A = Tᴴ T` with `T` upper triangular: then
-`δ i = ‖Tᵢᵢ‖²` (`Matrix.IsUpperTriangular.re_det_leadingBlock_succ_div`) and `α i = σᵢ(T)²`, so
-Mirsky's lemma is the theorem of Weyl and Horn on the diagonal and the singular values of a
-triangular matrix, squared.
+`δ i = ‖Tᵢᵢ‖²` (`Matrix.IsUpperTriangular.re_det_leadingBlock_conjTranspose_mul_self_succ_div`) and
+`α i = σᵢ(T)²`, so Mirsky's lemma is the theorem of Weyl and Horn on the diagonal and the singular
+values of a triangular matrix, squared.
 
 ## Main results
 
@@ -66,7 +66,8 @@ theorem PosDef.prod_re_det_leadingBlock_succ_div_le_prod_eigenvalues₀
         ∏ i with i.val < #s, hA.isHermitian.eigenvalues₀ i :=
     prod_equiv (finCongr (Fintype.card_fin n).symm) (by simp) (by simp)
   rw [hcast, prod_eigenvalues₀_conjTranspose_mul_self_eq_sq_prod_singularValues T (card_le_univ s),
-    prod_congr rfl fun i _ ↦ hT.re_det_leadingBlock_succ_div fun j _ ↦ (hd j).ne', prod_pow]
+    prod_congr rfl fun i _ ↦
+      hT.re_det_leadingBlock_conjTranspose_mul_self_succ_div fun j _ ↦ (hd j).ne', prod_pow]
   exact pow_le_pow_left₀ (prod_nonneg fun i _ ↦ norm_nonneg _)
     (hT.prod_norm_diag_le_prod_singularValues s) 2
 
@@ -79,7 +80,8 @@ theorem PosDef.prod_re_det_leadingBlock_succ_div_eq_prod_eigenvalues₀
       ∏ i, hA.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm i) := by
   obtain ⟨T, hT, hd, rfl⟩ := hA.exists_isUpperTriangular_conjTranspose_mul_self_eq
   simp only [eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues, Fin.val_cast]
-  rw [prod_congr rfl fun i _ ↦ hT.re_det_leadingBlock_succ_div fun j _ ↦ (hd j).ne', prod_pow,
+  rw [prod_congr rfl fun i _ ↦
+      hT.re_det_leadingBlock_conjTranspose_mul_self_succ_div fun j _ ↦ (hd j).ne', prod_pow,
     prod_pow, hT.prod_norm_diag_eq_prod_singularValues, Fintype.card_fin,
     Fin.prod_univ_eq_prod_range (toEuclideanLin T).singularValues]
 
@@ -122,6 +124,7 @@ theorem exists_posDef_eigenvalues₀_eq_and_re_det_leadingBlock_succ_div_eq {α 
     fun i ↦ ?_, fun i ↦ ?_⟩
   · rw [eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues, Fin.val_cast, hTσ,
       Real.sq_sqrt (hα0 i).le]
-  · rw [hT.re_det_leadingBlock_succ_div fun j _ ↦ hd j, hTd, hnorm, Real.sq_sqrt (hδ i).le]
+  · rw [hT.re_det_leadingBlock_conjTranspose_mul_self_succ_div fun j _ ↦ hd j, hTd, hnorm,
+      Real.sq_sqrt (hδ i).le]
 
 end Matrix

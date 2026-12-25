@@ -33,9 +33,9 @@ Together these give the Cholesky factorization over `ℝ` or `ℂ`: writing `S =
 * `Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_self_eq` — a positive-definite matrix
   is `Bᴴ B` for an upper triangular `B` with positive diagonal (Cholesky factorization).
 * `Matrix.IsUpperTriangular.det_leadingBlock_conjTranspose_mul_self` and
-  `Matrix.IsUpperTriangular.re_det_leadingBlock_succ_div` — for `T` upper triangular, the leading
-  principal minors of `Tᴴ T` are the products of the first `‖Tᵢᵢ‖²`, and the ratios of consecutive
-  ones are the `‖Tᵢᵢ‖²`.
+  `Matrix.IsUpperTriangular.re_det_leadingBlock_conjTranspose_mul_self_succ_div` — for `T` upper
+  triangular, the leading principal minors of `Tᴴ T` are the products of the first `‖Tᵢᵢ‖²`, and the
+  ratios of consecutive ones are the `‖Tᵢᵢ‖²`.
 * `Matrix.PosDef.isLU_ldl` — the LDL decomposition `S = L D Lᴴ` is the LU factorization
   `S = L (D Lᴴ)`.
 -/
@@ -195,8 +195,9 @@ theorem IsUpperTriangular.det_leadingBlock_conjTranspose_mul_self {T : Matrix (F
 
 /-- For `T` upper triangular, the ratio of the leading principal minors of `Tᴴ T` of orders `i + 1`
 and `i` is `‖Tᵢᵢ‖²`, provided the earlier diagonal entries do not vanish. -/
-theorem IsUpperTriangular.re_det_leadingBlock_succ_div {T : Matrix (Fin n) (Fin n) 𝕜}
-    (hT : T.IsUpperTriangular) {i : Fin n} (hd : ∀ j < i, T j j ≠ 0) :
+theorem IsUpperTriangular.re_det_leadingBlock_conjTranspose_mul_self_succ_div
+    {T : Matrix (Fin n) (Fin n) 𝕜} (hT : T.IsUpperTriangular) {i : Fin n}
+    (hd : ∀ j < i, T j j ≠ 0) :
     RCLike.re ((Tᴴ * T).leadingBlock (i + 1) i.isLt).det /
       RCLike.re ((Tᴴ * T).leadingBlock i i.isLt.le).det = ‖T i i‖ ^ 2 := by
   have hlast : Fin.castLE i.isLt (Fin.last i) = i := Fin.ext (Fin.val_last _)
