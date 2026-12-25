@@ -339,15 +339,15 @@ theorem radius_pos_of_X_pow_mul_derivative_eq_mul {k : ℕ} (hf : IsUnit f) (hg 
     (h : X ^ k * d⁄dX f = g * f) : 0 < f.radius := by
   obtain ⟨u, rfl⟩ := hf
   -- `g = Xᵏ e` with `e = f' f⁻¹`, so the coefficients of `e` are shifted coefficients of `g`.
-  set e := d⁄dX (u : R⟦X⟧) * ↑u⁻¹
+  set e := d⁄dX (u : R⟦X⟧) * ↑u⁻¹ with he_def
   have hge : g = X ^ k * e := by
-    rw [← mul_assoc, h, mul_assoc, Units.mul_inv, mul_one]
+    rw [he_def, ← mul_assoc, h, mul_assoc, Units.mul_inv, mul_one]
   have he : 0 < e.radius := by
     obtain ⟨B, C, hB⟩ := radius_pos_iff_exists_norm_coeff_le_mul_pow.mp hg
     refine radius_pos_iff_exists_norm_coeff_le_mul_pow.mpr ⟨B * (C : ℝ) ^ k, C, fun n ↦ ?_⟩
     have := hB (n + k)
     rwa [hge, coeff_X_pow_mul, pow_add, mul_comm ((C : ℝ) ^ n), ← mul_assoc] at this
-  exact radius_pos_of_derivative_eq_mul he (by rw [mul_assoc, Units.inv_mul, mul_one])
+  exact radius_pos_of_derivative_eq_mul he (by rw [he_def, mul_assoc, Units.inv_mul, mul_one])
 
 end Derivative
 
