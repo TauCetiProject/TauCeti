@@ -33,6 +33,7 @@ of blocks is the ordered product of the products of the blocks.
 * `TauCeti.orderedProd_eq_prod_map_filter_finRange`: for indices in `Fin n`, the ordered product
   as a product over a sublist of `List.finRange n`.
 * `TauCeti.orderedProd_eq_prod`: the comparison with `∏ i ∈ A, a i` in a commutative monoid.
+* `TauCeti.orderedProd_map`: reindexing along an order embedding.
 * `TauCeti.orderedProd_union`, `TauCeti.orderedProd_biUnion`: ordered products over unions of
   ordered blocks.
 * `TauCeti.orderedProd_freeMonoid_of`: in the free monoid the ordered product of the letters in `A`
@@ -98,10 +99,20 @@ theorem orderedProd_const (x : M) (A : Finset ι) : orderedProd (fun _ ↦ x) A 
   simp [orderedProd_def]
 
 /-- Monoid homomorphisms commute with ordered products. -/
-@[to_additive /-- Additive monoid homomorphisms commute with ordered sums. -/]
+@[to_additive (attr := simp) /-- Additive monoid homomorphisms commute with ordered sums. -/]
 theorem map_orderedProd {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F) (a : ι → M)
     (A : Finset ι) : f (orderedProd a A) = orderedProd (fun i ↦ f (a i)) A := by
   simp [orderedProd_def, map_list_prod, Function.comp_def]
+
+/-- Reindexing along an order embedding: the ordered product over the image of `A` is the ordered
+product over `A` of the composed family. -/
+@[to_additive (attr := simp) /-- Reindexing along an order embedding: the ordered sum over the image
+of `A` is the ordered sum over `A` of the composed family. -/]
+theorem orderedProd_map (a : ι → M) (f : κ ↪o ι) (A : Finset κ) :
+    orderedProd a (A.map f.toEmbedding) = orderedProd (fun k ↦ a (f k)) A := by
+  have hsort : A.sort.map f = (A.map f.toEmbedding).sort :=
+    (f.strictMono.strictMonoOn _).map_finsetSort
+  simp [orderedProd_def, ← hsort, Function.comp_def]
 
 /-- If every element of `A` is less than every element of `B`, then the ordered product over
 `A ∪ B` is the product of the ordered products over `A` and over `B`. -/
