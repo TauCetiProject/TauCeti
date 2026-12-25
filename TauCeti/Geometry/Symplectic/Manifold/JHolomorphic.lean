@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Varying
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
 
 /-!
@@ -40,11 +41,14 @@ model vector space, so the naming records a difference of setting, not of mathem
 * `TauCeti.IsPseudoholomorphicAt.mfderiv_apply_commute` and
   `TauCeti.IsPseudoholomorphicAt.mfderiv_isComplexLinear`: the manifold derivative of a
   pseudoholomorphic map intertwines the two structures, and their within-set analogues.
-* `TauCeti.IsPseudoholomorphicAt.comp`: pseudoholomorphic maps compose.
+* `TauCeti.IsPseudoholomorphicAt.comp`: pseudoholomorphic maps compose;
+  `TauCeti.IsPseudoholomorphic.contMDiffMap_comp` is the global statement for bundled maps.
 * `TauCeti.IsPseudoholomorphicAt.of_comp`: a map whose composite with a pseudoholomorphic
   immersion is pseudoholomorphic is pseudoholomorphic.
 * `OpenPartialHomeomorph.MDifferentiable.isPseudoholomorphicAt_symm`: the inverse of a
   differentiable open partial homeomorphism that is pseudoholomorphic is pseudoholomorphic.
+* `TauCeti.IsPseudoholomorphic.diffeomorph_symm`: the inverse of a pseudoholomorphic
+  diffeomorphism is pseudoholomorphic.
 * `TauCeti.isPseudoholomorphicAt_neg_neg_iff` and its within-set, setwise, and global analogues:
   reversing both structures changes nothing.
 * `TauCeti.isPseudoholomorphicAt_stdComplexLine_iff`: for a curve out of the standard complex
@@ -479,6 +483,20 @@ theorem IsPseudoholomorphicOn.comp {r : Set M'} (hv : IsPseudoholomorphicOn J K 
 theorem IsPseudoholomorphic.comp (hv : IsPseudoholomorphic J K v)
     (hu : IsPseudoholomorphic j J u) : IsPseudoholomorphic j K (v ∘ u) :=
   fun x ↦ (hv (u x)).comp (hu x)
+
+/-- The composition of pseudoholomorphic maps is pseudoholomorphic, for bundled `C^n` maps. -/
+theorem IsPseudoholomorphic.contMDiffMap_comp {n : WithTop ℕ∞} {g : C^n⟮I', M'; I'', M''⟯}
+    {f : C^n⟮I, M; I', M'⟯} (hg : IsPseudoholomorphic J K g) (hf : IsPseudoholomorphic j J f) :
+    IsPseudoholomorphic j K (g.comp f) :=
+  ContMDiffMap.coe_comp g f ▸ hg.comp hf
+
+/-- The inverse of a pseudoholomorphic diffeomorphism of class `C^n`, `n ≠ 0`, is
+pseudoholomorphic. -/
+theorem IsPseudoholomorphic.diffeomorph_symm {n : WithTop ℕ∞} {Φ : M ≃ₘ^n⟮I, I'⟯ M'}
+    (hΦ : IsPseudoholomorphic j J Φ) (hn : n ≠ 0) : IsPseudoholomorphic J j Φ.symm :=
+  isPseudoholomorphic_iff.2 fun y ↦ by
+    simpa using (Φ.toOpenPartialHomeomorph_mdifferentiable hn).isPseudoholomorphicAt_symm
+      (z := y) (by simp) (by simpa using hΦ.isPseudoholomorphicAt (Φ.symm y))
 
 /-! ### Reversing the structures -/
 
