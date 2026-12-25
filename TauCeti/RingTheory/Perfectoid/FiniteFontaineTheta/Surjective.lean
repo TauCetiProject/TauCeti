@@ -47,7 +47,7 @@ theorem exists_isUnit_verschiebung_eq_finiteFontaineTheta {r : ℕ}
     {ξ : 𝕎 R♭} (hξ : ξ.IsDistinguished) (hθ : fontaineTheta R p ξ = 0) :
     ∃ u : TruncatedWittVector p r R, IsUnit u ∧
       TruncatedWittVector.verschiebung r u = finiteFontaineTheta R p (r + 1) ξ := by
-  obtain ⟨u, hu⟩ := TruncatedWittVector.exists_verschiebung_iff.mpr
+  obtain ⟨u, hu⟩ := TruncatedWittVector.coeff_zero_eq_zero_iff_exists_verschiebung.mp
     ((coeff_zero_finiteFontaineTheta r ξ).trans hθ)
   refine ⟨u, ?_, hu⟩
   cases r with
@@ -82,7 +82,8 @@ theorem surjective_finiteFontaineTheta_of_isDistinguished
       rw [← TruncatedWittVector.constantCoeff_apply, map_sub]
       simp only [TruncatedWittVector.constantCoeff_apply, coeff_zero_finiteFontaineTheta, hx,
         sub_self]
-    obtain ⟨v, hv⟩ := TruncatedWittVector.exists_verschiebung_iff.mpr hw
+    obtain ⟨v, hv⟩ :=
+      TruncatedWittVector.coeff_zero_eq_zero_iff_exists_verschiebung.mp hw
     obtain ⟨u, hu, he⟩ := exists_isUnit_verschiebung_eq_finiteFontaineTheta ih hξ hθ
     obtain ⟨b, rfl⟩ := (hu.dvd : u ∣ v)
     obtain ⟨y, rfl⟩ := ih b

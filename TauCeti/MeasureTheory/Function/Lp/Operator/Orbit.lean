@@ -38,26 +38,47 @@ namespace TauCeti
 
 variable {S 𝕜 X Y Z : Type*} [MeasurableSpace S] {μ : Measure S}
   [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
-  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y]
-  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  {p : ℝ≥0∞}
+
+/-- The linear orbit map of an operator field all of whose orbits belong to Lᵖ.
+Neither completeness nor a restriction on the exponent is required. -/
+noncomputable def orbitLp (A : S → X →L[𝕜] Y)
+    (hA : ∀ x, MemLp (fun s ↦ A s x) p μ) : X →ₗ[𝕜] Lp Y p μ where
+  toFun x := (hA x).toLp (fun s ↦ A s x)
+  map_add' x y := by
+    simpa only [map_add, Pi.add_def] using (hA x).toLp_add (hA y)
+  map_smul' c x := by
+    simpa only [map_smul, Pi.smul_def, RingHom.id_apply] using (hA x).toLp_const_smul c
+
+/-- The linear orbit map sends a vector to the Lᵖ class of its orbit. -/
+@[simp]
+theorem orbitLp_apply (A : S → X →L[𝕜] Y)
+    (hA : ∀ x, MemLp (fun s ↦ A s x) p μ) (x : X) :
+    orbitLp A hA x = (hA x).toLp (fun s ↦ A s x) := by
+  rfl
+
+/-- The representative of the linear orbit map agrees almost everywhere with the orbit. -/
+theorem coeFn_orbitLp (A : S → X →L[𝕜] Y)
+    (hA : ∀ x, MemLp (fun s ↦ A s x) p μ) (x : X) :
+    orbitLp A hA x =ᵐ[μ] fun s ↦ A s x := by
+  rw [orbitLp_apply]
+  exact (hA x).coeFn_toLp
+
+variable [CompleteSpace X] [CompleteSpace Y] [Fact (1 ≤ p)]
 
 /-- The bounded orbit map of an operator field all of whose orbits belong to Lᵖ.
 The measure is arbitrary, and the exponent may be infinity. -/
 noncomputable def orbitLpCLM (A : S → X →L[𝕜] Y)
     (hA : ∀ x, MemLp (fun s ↦ A s x) p μ) : X →L[𝕜] Lp Y p μ := by
-  let T : X →ₗ[𝕜] Lp Y p μ :=
-    { toFun := fun x ↦ (hA x).toLp (fun s ↦ A s x)
-      map_add' := fun x y ↦ by
-        simpa only [map_add, Pi.add_def] using (hA x).toLp_add (hA y)
-      map_smul' := fun c x ↦ by
-        simpa only [map_smul, Pi.smul_def, RingHom.id_apply] using (hA x).toLp_const_smul c }
+  let T := orbitLp A hA
   refine ⟨T, T.continuous_of_seq_closed_graph fun u x y hu hy ↦ ?_⟩
   obtain ⟨n, hn, hlim⟩ := (tendstoInMeasure_of_tendsto_Lp hy).exists_seq_tendsto_ae
   apply Lp.ext
   have hrep : ∀ᵐ s ∂μ, ∀ k, T (u (n k)) s = A s (u (n k)) :=
-    ae_all_iff.2 fun k ↦ (hA (u (n k))).coeFn_toLp
-  have hx : ∀ᵐ s ∂μ, T x s = A s x := (hA x).coeFn_toLp
+    ae_all_iff.2 fun k ↦ coeFn_orbitLp A hA (u (n k))
+  have hx : ∀ᵐ s ∂μ, T x s = A s x := coeFn_orbitLp A hA x
   filter_upwards [hlim, hrep, hx] with s hs hseq hx
   rw [hx]
   have hpoint : Tendsto (fun k ↦ A s (u (n k))) atTop (𝓝 (A s x)) := by

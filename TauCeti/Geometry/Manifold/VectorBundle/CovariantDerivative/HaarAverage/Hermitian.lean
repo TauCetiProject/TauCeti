@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.HaarAverage
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Existence
+import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.Topology.VectorBundle.LinearAction.RestrictScalars
 
 /-!
 # Invariant Hermitian connections by Haar averaging
@@ -43,8 +46,12 @@ invariant Hermitian connections
 (`exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_and_smul_section`, in
 `TauCeti.LinearBundleAction`): a smooth action of a compact Lie group on a smooth vector bundle,
 preserving a smooth fibre metric and an orthogonal complex structure `J`, preserves a smooth
-connection which is metric and for which `J` is parallel. Such connections are the input for an
-invariant connection Laplacian `1 + ∇*∇` on a Hermitian bundle with a compact group action.
+connection which is metric and for which `J` is parallel. For a complex vector bundle, a
+complex-linear action preserving a Hermitian metric, and `J` multiplication by `i`, this is a smooth
+invariant connection which is metric and complex linear
+(`exists_contMDiffCovariantDerivative_isMetricCompatible_and_I_smul_and_smul_section`, in
+`TauCeti.LinearBundleAction`). Such connections are the input for an invariant connection Laplacian
+`1 + ∇*∇` on a Hermitian bundle with a compact group action.
 
 ## The argument
 
@@ -62,6 +69,9 @@ each `g • ∇ - ∇` commutes with `J`, since `g • ∇` and `∇` do, and so
   commutation with an endomorphism field commuting with the action.
 * `exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_and_smul_section`
   (in `TauCeti.LinearBundleAction`): smooth invariant Hermitian connections exist.
+* `exists_contMDiffCovariantDerivative_isMetricCompatible_and_I_smul_and_smul_section`
+  (in `TauCeti.LinearBundleAction`): the same for a complex-linear action on a complex vector bundle
+  preserving a Hermitian metric.
 
 ## References
 
@@ -230,6 +240,60 @@ theorem exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_an
     Φ.isMetricCompatible_averageCovariantDerivative hΦ cov μ hiso hmet,
     fun hσ v ↦ Φ.averageCovariantDerivative_apply_comm hΦ cov μ (hJd _) hΦJ hcomm hσ v,
     fun g _ _ hσ ↦ Φ.averageCovariantDerivative_smul_section hΦ cov μ g hσ⟩
+
+/-- **Smooth invariant complex-linear metric connections exist.** Let a compact Lie group `G` act
+smoothly on a smooth complex vector bundle `E` of finite rank over a σ-compact Hausdorff manifold
+modelled on a finite-dimensional space, by fibrewise complex-linear maps preserving the norms of a
+Hermitian metric whose real part is a smooth Riemannian metric. Then there is a smooth connection
+`∇` on `E` which is metric for the real part of the Hermitian metric, complex linear,
+`∇ (i σ) = i ∇ σ`, and invariant under the action,
+`∇ (g • σ) y = Φ g y ∘ ∇ σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y`, on sections differentiable at the point. -/
+theorem exists_contMDiffCovariantDerivative_isMetricCompatible_and_I_smul_and_smul_section
+    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+    {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+    {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [T2Space B]
+    [SigmaCompactSpace B]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+    {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+    [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [VectorBundle ℂ F E]
+    [ContMDiffVectorBundle ∞ F E IB]
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle IB ∞ F E)
+    {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
+    {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+    {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+    [CompactSpace G] [T2Space G] [MulAction G B] (Φ : LinearBundleAction ℂ F E G)
+    (hΦ : ContMDiff (IG.prod (IB.prod 𝓘(ℝ, F))) (IB.prod 𝓘(ℝ, F)) ∞
+      fun q : G × TotalSpace F E ↦
+        TotalSpace.mk' F (q.1⁻¹ • q.2.proj) ((Φ q.1 q.2.proj).symm q.2.snd))
+    (hnorm : ∀ (g : G) (y : B) (u : E (g⁻¹ • y)), ‖Φ g y u‖ = ‖u‖) :
+    ∃ cov : CovariantDerivative IB F E, CovariantDerivative.ContMDiffCovariantDerivative cov ∞ ∧
+      (letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x); cov.IsMetricCompatible) ∧
+      (∀ {σ : ∀ x, E x} {x : B},
+        MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun z ↦ TotalSpace.mk' F z (σ z)) x →
+        ∀ v : TangentSpace IB x, cov (Complex.I • σ) x v = Complex.I • cov σ x v) ∧
+      ∀ (g : G) {σ : ∀ x, E x} {y : B},
+        MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun z ↦ TotalSpace.mk' F z (σ z)) (g⁻¹ • y) →
+        cov (fun z ↦ Φ g z (σ (g⁻¹ • z))) y =
+          ((Φ g y : E (g⁻¹ • y) →L[ℂ] E y).restrictScalars ℝ) ∘L cov σ (g⁻¹ • y) ∘L
+            mfderiv IB IB (fun z : B ↦ g⁻¹ • z) y := by
+  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+  -- The action preserves the real part of the Hermitian metric, for which `i` is skew-adjoint.
+  have hiso (g : G) (y : B) (u w : E (g⁻¹ • y)) :
+      inner ℝ (Φ.restrictScalars ℝ g y u) (Φ.restrictScalars ℝ g y w) = inner ℝ u w := by
+    simpa using ((LinearMap.norm_map_iff_inner_map_map
+      ((Φ g y : E (g⁻¹ • y) →L[ℂ] E y).restrictScalars ℝ)).1 (hnorm g y)) u w
+  have hskew (y : B) (u w : E y) :
+      inner ℝ ((Complex.smulIEquiv (E y) : E y →L[ℝ] E y) u) w =
+        -inner ℝ u ((Complex.smulIEquiv (E y) : E y →L[ℝ] E y) w) := by
+    simp [real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right]
+  obtain ⟨cov, hcov, hmet, hI, hinv⟩ :=
+    exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_and_smul_section
+      (IB := IB) (IG := IG) (Φ.restrictScalars ℝ) (by simpa using hΦ) hiso
+      (contMDiff_smulIEquiv_bundle (IB := IB) (G := F) (W := E) (n := ∞))
+      (fun y ↦ by ext u; simp [smul_smul]) hskew (fun g y u ↦ by simp)
+  exact ⟨cov, hcov, hmet, fun hσ v ↦ by simpa [Pi.smul_def] using hI hσ v,
+    fun g _ _ hσ ↦ by simpa using hinv g hσ⟩
 
 end LinearBundleAction
 
