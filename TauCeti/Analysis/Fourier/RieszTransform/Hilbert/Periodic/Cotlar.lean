@@ -42,13 +42,14 @@ Suppose a sesquilinear `B` satisfies `‖B x y‖ ≤ ‖x‖ ‖y‖` and `‖x
 `Z`-valued polynomials in `Lᵖ`. Solving the quadratic inequality
 (`Real.le_add_sqrt_sq_add_one_mul_of_sq_le`) gives the bound `h + √(h² + 1)` on mean-zero
 `X`-valued polynomials in `L²ᵖ` (`ContinuousLinearMap.eLpNorm_periodicHilbertSum_two_mul_le`).
-This is Cotlar's doubling recursion. Both conditions hold for the inner product of a Hilbert
-space, with values in `ℂ`, and, by Hölder's inequality for Schatten norms, for `(x, y) ↦ x⋆ y`
-from `S²ᵖ` to `Sᵖ`.
+This is Cotlar's doubling recursion. Since `cot (x / 2) = cot x + √(cot² x + 1)` whenever
+`sin x > 0`, a bound `cot θ` with `0 < θ ≤ π / 2` becomes `cot (θ / 2)`
+(`ContinuousLinearMap.eLpNorm_periodicHilbertSum_two_mul_le_cot_mul`). Both conditions hold for
+the inner product of a Hilbert space, with values in `ℂ`, and, by Hölder's inequality for Schatten
+norms, for `(x, y) ↦ x⋆ y` from `S²ᵖ` to `Sᵖ`.
 
 With the inner product the recursion starts at `L²`, where the transform is an isometry on
-mean-zero polynomials (`TauCeti.eLpNorm_periodicHilbertSum_two_eq`). Since
-`cot (x / 2) = cot x + √(cot² x + 1)` whenever `sin x > 0`, it yields the bound
+mean-zero polynomials (`TauCeti.eLpNorm_periodicHilbertSum_two_eq`), and it yields the bound
 `cot (π / 2ⁿ⁺¹)` on mean-zero polynomials with values in a complex inner product space, in
 `L^{2ⁿ}` (`TauCeti.eLpNorm_periodicHilbertSum_two_pow_le_cot_mul`). Pichorides showed that
 `cot (π / 2p)` is the optimal constant on scalar `Lᵖ` for `p ≥ 2`.
@@ -331,6 +332,35 @@ theorem eLpNorm_periodicHilbertSum_two_mul_le (B : X →L⋆[ℂ] X →L[ℂ] Z)
   push_cast at hq ⊢
   exact Real.le_add_sqrt_sq_add_one_mul_of_sq_le a.coe_nonneg (by linarith)
 
+/-- **Cotlar's doubling recursion with cotangent constants.** Let `B` be a sesquilinear pairing
+with `‖B x y‖ ≤ ‖x‖ ‖y‖` and `‖x‖² ≤ ‖B x x‖`, and let `0 < θ ≤ π / 2`. If the periodic Hilbert
+transform is bounded by `cot θ` on mean-zero `Z`-valued trigonometric polynomials in `Lᵖ`, then
+it is bounded by `cot (θ / 2)` on mean-zero `X`-valued trigonometric polynomials in `L²ᵖ`. -/
+theorem eLpNorm_periodicHilbertSum_two_mul_le_cot_mul (B : X →L⋆[ℂ] X →L[ℂ] Z)
+    (hB : ∀ x y, ‖B x y‖ ≤ ‖x‖ * ‖y‖) (hBsq : ∀ x, ‖x‖ ^ 2 ≤ ‖B x x‖) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {θ : ℝ} (hθ₀ : 0 < θ) (hθ : θ ≤ Real.pi / 2)
+    (hZ : ∀ (s : Finset ℤ) (c : ℤ → Z), c 0 = 0 →
+      eLpNorm (periodicHilbertSum (T := T) s c) p haarAddCircle ≤
+        ENNReal.ofReal (Real.cot θ) *
+          eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n) p haarAddCircle)
+    {s : Finset ℤ} {c : ℤ → X} (hc : c 0 = 0) :
+    eLpNorm (periodicHilbertSum (T := T) s c) (2 * p) haarAddCircle ≤
+      ENNReal.ofReal (Real.cot (θ / 2)) *
+        eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n) (2 * p)
+          haarAddCircle := by
+  have hθπ : θ < Real.pi := hθ.trans_lt (half_lt_self Real.pi_pos)
+  have hcot : 0 ≤ Real.cot θ := le_of_not_gt fun h ↦
+    hθ.not_gt ((Real.cot_neg_iff_of_mem_Ioo ⟨hθ₀, hθπ⟩).1 h)
+  have hstep := B.eLpNorm_periodicHilbertSum_two_mul_le hB hBsq hp (h := (Real.cot θ).toNNReal)
+    (by simpa only [ENNReal.coe_nnreal_eq, Real.coe_toNNReal _ hcot] using hZ) (s := s) hc
+  -- The new constant is the cotangent at half the angle.
+  have hconst : (((Real.cot θ).toNNReal + NNReal.sqrt ((Real.cot θ).toNNReal ^ 2 + 1) : ℝ≥0) :
+      ℝ≥0∞) = ENNReal.ofReal (Real.cot (θ / 2)) := by
+    rw [Real.cot_half_eq_cot_add_sqrt (Real.sin_pos_of_pos_of_lt_pi hθ₀ hθπ),
+      ENNReal.coe_nnreal_eq]
+    simp [Real.coe_toNNReal _ hcot]
+  rwa [hconst] at hstep
+
 end Doubling
 
 end ContinuousLinearMap
@@ -373,7 +403,7 @@ theorem eLpNorm_periodicHilbertSum_two_eq {s : Finset ℤ} {c : ℤ → E} (hc :
 
 /-- One step of Cotlar's recursion for inner product spaces: the scalar bound
 `cot (π / 2ᵐ⁺¹)` in `L^{2ᵐ}` gives the bound `cot (π / 2ᵐ⁺²)` in `L^{2ᵐ⁺¹}`. -/
-private theorem eLpNorm_periodicHilbertSum_two_pow_succ_le {m : ℕ} (hm : 1 ≤ m)
+private theorem eLpNorm_periodicHilbertSum_two_pow_succ_le {m : ℕ}
     (hZ : ∀ (s : Finset ℤ) (c : ℤ → ℂ), c 0 = 0 →
       eLpNorm (periodicHilbertSum (T := T) s c) (2 ^ m) haarAddCircle ≤
         ENNReal.ofReal (Real.cot (Real.pi / 2 ^ (m + 1))) *
@@ -384,29 +414,11 @@ private theorem eLpNorm_periodicHilbertSum_two_pow_succ_le {m : ℕ} (hm : 1 ≤
       ENNReal.ofReal (Real.cot (Real.pi / 2 ^ (m + 2))) *
         eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n) (2 ^ (m + 1))
           haarAddCircle := by
-  have hθ₀ : 0 < Real.pi / 2 ^ (m + 1) := by positivity
-  have hθ : Real.pi / 2 ^ (m + 1) < Real.pi / 2 := by
-    gcongr
-    calc (2 : ℝ) = 2 ^ 1 := (pow_one 2).symm
-      _ < 2 ^ (m + 1) := pow_lt_pow_right₀ one_lt_two (by omega)
-  have hθπ : Real.pi / 2 ^ (m + 1) < Real.pi := hθ.trans (half_lt_self Real.pi_pos)
-  have hcot : 0 ≤ Real.cot (Real.pi / 2 ^ (m + 1)) :=
-    ((Real.cot_pos_iff_of_mem_Ioo ⟨hθ₀, hθπ⟩).2 hθ).le
-  have hstep := (innerSL ℂ (E := E)).eLpNorm_periodicHilbertSum_two_mul_le
+  have hstep := (innerSL ℂ (E := E)).eLpNorm_periodicHilbertSum_two_mul_le_cot_mul
     (fun x y ↦ by simpa using norm_inner_le_norm x y)
     (fun x ↦ by simp [inner_self_eq_norm_sq_to_K]) (p := 2 ^ m) (one_le_pow₀ one_le_two)
-    (h := (Real.cot (Real.pi / 2 ^ (m + 1))).toNNReal)
-    (by simpa only [ENNReal.coe_nnreal_eq, Real.coe_toNNReal _ hcot] using hZ) (s := s) hc
-  -- The new constant is the cotangent at half the angle.
-  have hhalf : Real.pi / 2 ^ (m + 2) = Real.pi / 2 ^ (m + 1) / 2 := by ring
-  have hconst : (((Real.cot (Real.pi / 2 ^ (m + 1))).toNNReal +
-      NNReal.sqrt ((Real.cot (Real.pi / 2 ^ (m + 1))).toNNReal ^ 2 + 1) : ℝ≥0) : ℝ≥0∞) =
-      ENNReal.ofReal (Real.cot (Real.pi / 2 ^ (m + 2))) := by
-    rw [hhalf, Real.cot_half_eq_cot_add_sqrt (Real.sin_pos_of_pos_of_lt_pi hθ₀ hθπ),
-      ENNReal.coe_nnreal_eq]
-    simp [Real.coe_toNNReal _ hcot]
-  rw [← pow_succ', hconst] at hstep
-  exact hstep
+    (by positivity) (by gcongr; exact le_self_pow₀ one_le_two (by omega)) hZ (s := s) hc
+  rwa [← pow_succ', div_div, ← pow_succ] at hstep
 
 /-- The start of Cotlar's recursion: `cot (π / 4) = 1` bounds the transform in `L²`. -/
 private theorem eLpNorm_periodicHilbertSum_two_pow_one_le {s : Finset ℤ} {c : ℤ → E}
@@ -431,7 +443,7 @@ private theorem eLpNorm_periodicHilbertSum_two_pow_le_cot_mul_complex {n : ℕ} 
           haarAddCircle := by
   induction n, hn using Nat.le_induction generalizing s c with
   | base => exact eLpNorm_periodicHilbertSum_two_pow_one_le hc
-  | succ m hm ih => exact eLpNorm_periodicHilbertSum_two_pow_succ_le hm ih hc
+  | succ m _ ih => exact eLpNorm_periodicHilbertSum_two_pow_succ_le ih hc
 
 /-- **Cotlar's dyadic bound.** For `n ≥ 1`, the periodic Hilbert transform of a mean-zero
 trigonometric polynomial with values in a complex inner product space satisfies
@@ -445,7 +457,7 @@ theorem eLpNorm_periodicHilbertSum_two_pow_le_cot_mul {n : ℕ} (hn : 1 ≤ n) {
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rcases eq_or_ne m 0 with rfl | hm
   · exact eLpNorm_periodicHilbertSum_two_pow_one_le hc
-  exact eLpNorm_periodicHilbertSum_two_pow_succ_le (Nat.one_le_iff_ne_zero.2 hm)
+  exact eLpNorm_periodicHilbertSum_two_pow_succ_le
     (fun s c hc ↦ eLpNorm_periodicHilbertSum_two_pow_le_cot_mul_complex
       (Nat.one_le_iff_ne_zero.2 hm) s c hc) hc
 
