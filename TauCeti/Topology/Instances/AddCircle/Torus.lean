@@ -173,6 +173,31 @@ theorem ker_smulVecHom_one_sub_pow_le_mul (A : Matrix ι ι ℤ) (n k : ℕ) :
 
 end PeriodicPoints
 
+section ZeroCriterion
+
+variable {ι κ K : Type*} [Fintype ι] [DivisionRing K] [CharZero K] [TopologicalSpace K]
+  [IsTopologicalAddGroup K] (p : K)
+
+/-- An integer matrix induces the zero map of tori only if it is zero: a nonzero entry `A k i`
+does not kill every point of the circle. -/
+@[simp]
+theorem smulVecHom_addCircle_eq_zero_iff {A : Matrix κ ι ℤ} :
+    A.smulVecHom (AddCircle p) = 0 ↔ A = 0 := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · ext k i
+    by_contra hne
+    obtain ⟨t, ht⟩ := AddCircle.exists_zsmul_ne_zero p hne
+    have hx := congrFun (DFunLike.congr_fun h (Pi.single i t)) k
+    simp only [smulVecHom_apply, Pi.single_apply, smul_ite, smul_zero, Finset.sum_ite_eq',
+      Finset.mem_univ, ↓reduceIte, zero_apply] at hx
+    exact ht hx
+  · subst h
+    ext x k
+    simp
+
+end ZeroCriterion
+
 variable {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℤ) (p : ℝ)
 
 /-- An integer matrix sends the straight loop of `n` to the straight loop of `A *ᵥ n`. -/
@@ -192,24 +217,6 @@ theorem smulVecHom_comp_torusLoop (n : ι → ℤ) :
   simp only [TauCeti.torusLoop_apply, Pi.smul_apply, smul_eq_mul, zsmul_eq_mul]
   congr 1
   ring
-
-/-- An integer matrix induces the zero map of tori only if it is zero: a nonzero entry `A k i`
-does not kill every point of the circle. -/
-@[simp]
-theorem smulVecHom_addCircle_eq_zero_iff {A : Matrix κ ι ℤ} :
-    A.smulVecHom (AddCircle p) = 0 ↔ A = 0 := by
-  classical
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · ext k i
-    by_contra hne
-    obtain ⟨t, ht⟩ := AddCircle.exists_zsmul_ne_zero p hne
-    have hx := congrFun (DFunLike.congr_fun h (Pi.single i t)) k
-    simp only [smulVecHom_apply, Pi.single_apply, smul_ite, smul_zero, Finset.sum_ite_eq',
-      Finset.mem_univ, ↓reduceIte, zero_apply] at hx
-    exact ht hx
-  · subst h
-    ext x k
-    simp
 
 end Matrix
 
