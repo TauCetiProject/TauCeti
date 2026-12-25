@@ -659,10 +659,9 @@ theorem div_le_upperRightDini_of_curve {f T W : ℝ → ℝ} {y₀ T' W' : ℝ} 
   refine (limsup_le_limsup ?_).trans
     ((limsup_comp _ T l).trans_le (limsup_le_limsup_of_le hTl))
   filter_upwards [hlt, hle, hl self_mem_nhdsWithin] with y hy hy' hne
-  have _hsub : 0 < T y - T y₀ := sub_pos.2 hy
   rw [Function.comp_apply, EReal.coe_le_coe_iff, slope_def_field, slope_def_field, slope_def_field,
     div_div_div_cancel_right₀ (sub_ne_zero.2 hne), h₀]
-  gcongr
+  exact div_le_div_of_nonneg_right (sub_le_sub_right hy' _) (sub_pos.2 hy).le
 
 /-- **A curve above a graph bounds a Dini derivative.** Let `y ↦ (T y, W y)` be a plane curve,
 differentiable at `y₀` with derivative `(T', W')`, `T' ≠ 0`, that passes through the graph of `f` at

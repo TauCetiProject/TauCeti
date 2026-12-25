@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Real.DiniDeriv
 public import TauCeti.Dynamics.TwistMap.OpenStrip.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Topology.Order.DenselyOrdered
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Real.MonotoneOfDini
 import TauCeti.Topology.Order.IntermediateValue
@@ -29,10 +30,11 @@ This is the Lipschitz refinement of Birkhoff's graph theorem.
 
 The proof compares the graph with the images of verticals. `F` preserves the part of the strip above
 the graph and the part below it (`TauCeti.IsOpenStripInvariantGraph.lt_snd_apply_iff`), because it
-preserves the ends of the strip. The image under `F` of the vertical through a point `q` of the
-graph goes to the right above `q`, so on the right of `F q` the graph lies below this image, and
-its slope there is at most `∂_yF₂ / ∂_yF₁`. The image under `F⁻¹` of a vertical goes to the right
-below the graph, which gives the lower bound.
+preserves the ends of the strip. The image under `F` of the upward vertical through a point `q` of
+the graph starts at `F q` and goes to the right, above the graph. So on the right of `F q` the graph
+lies below this image, and its slope there is at most `∂_yF₂ / ∂_yF₁`. The image under `F⁻¹` of the
+downward vertical through `q` starts at `F⁻¹ q` and goes to the right, below the graph, which gives
+the lower bound.
 
 ## Main definitions
 
@@ -85,34 +87,6 @@ structure IsOpenStripInvariantGraph (ℓ : ℝ) (J : Set ℝ) (F : ℝ × ℝ �
 
 variable {ℓ : ℝ} {J : Set ℝ} {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)} {ψ : ℝ → ℝ}
 
-namespace IsOpenStripTwistLift
-
-variable (hF : IsOpenStripTwistLift ℓ J F)
-include hF
-
-/-- The inverse of a twist lift on the open strip commutes with the deck translation. -/
-theorem symm_apply_add_period (x : ℝ) {y : ℝ} (hy : y ∈ J) :
-    F.symm (x + ℓ, y) = F.symm (x, y) + (ℓ, 0) := by
-  have hq := hF.mapsTo_symm (mk_mem_prod (mem_univ x) hy)
-  have hs (z : ℝ) : (z, y) ∈ F.target := hF.target_eq ▸ mk_mem_prod (mem_univ z) hy
-  have hq' : F.symm (x, y) + (ℓ, 0) ∈ F.source := by
-    rw [hF.source_eq]
-    exact ⟨mem_univ _, by simpa using hq.2⟩
-  refine F.injOn (F.map_target (hs _)) hq' ?_
-  have h := hF.apply_add_period (F.symm (x, y)).1 _ hq.2
-  rw [Prod.mk.eta, F.right_inv (hs x)] at h
-  rw [F.right_inv (hs _), show F.symm (x, y) + (ℓ, 0) = ((F.symm (x, y)).1 + ℓ, (F.symm (x, y)).2)
-    from Prod.ext rfl (add_zero _), h]
-  simp
-
-/-- `F` is continuous on the strip. -/
-theorem continuousOn : ContinuousOn F (univ ×ˢ J) := hF.source_eq ▸ F.continuousOn
-
-/-- A twist lift on the open strip is injective on the strip. -/
-theorem injOn : InjOn F (univ ×ˢ J) := hF.source_eq ▸ F.injOn
-
-end IsOpenStripTwistLift
-
 namespace IsOpenStripInvariantGraph
 
 variable (h : IsOpenStripInvariantGraph ℓ J F ψ)
@@ -162,12 +136,18 @@ private theorem eq_of_snd_apply_eq {x y : ℝ} (hy : y ∈ J)
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj hp
   rfl
 
-private theorem continuousOn_snd_sub (x : ℝ) :
-    ContinuousOn (fun y ↦ (F (x, y)).2 - ψ (F (x, y)).1) J := by
-  have hc : ContinuousOn (fun y ↦ F (x, y)) J :=
-    hF.continuousOn.comp (by fun_prop) fun y hy ↦ ⟨mem_univ x, hy⟩
-  exact (continuous_snd.comp_continuousOn hc).sub
-    (h.continuous.comp_continuousOn (continuous_fst.comp_continuousOn hc))
+/-- If `F` maps the lower end of a vertical segment of the strip on or below an invariant graph and
+the upper end on or above it, then the segment meets the graph. -/
+private theorem mem_Icc_of_snd_apply_le_of_le_snd_apply {x a b : ℝ} (ha : a ∈ J) (hb : b ∈ J)
+    (hab : a ≤ b) (hFa : (F (x, a)).2 ≤ ψ (F (x, a)).1) (hFb : ψ (F (x, b)).1 ≤ (F (x, b)).2) :
+    ψ x ∈ Icc a b := by
+  have hsub : Icc a b ⊆ J := hF.ordConnected.out ha hb
+  have hc : ContinuousOn (fun y ↦ F (x, y)) (Icc a b) :=
+    hF.continuousOn.comp (by fun_prop) fun y hy ↦ ⟨mem_univ x, hsub hy⟩
+  obtain ⟨z, hz, hFz⟩ := isPreconnected_Icc.intermediate_value₂ (left_mem_Icc.2 hab)
+    (right_mem_Icc.2 hab) (continuous_snd.comp_continuousOn hc)
+    (h.continuous.comp_continuousOn (continuous_fst.comp_continuousOn hc)) hFa hFb
+  exact h.eq_of_snd_apply_eq hF (hsub hz) hFz ▸ hz
 
 /-- A twist lift maps the part of the strip above an invariant graph into itself. -/
 private theorem lt_snd_apply {x y : ℝ} (hy : y ∈ J) (hxy : ψ x < y) :
@@ -180,15 +160,11 @@ private theorem lt_snd_apply {x y : ℝ} (hy : y ∈ J) (hxy : ψ x < y) :
     nonempty_of_mem (inter_mem
       (mem_nhdsWithin_of_mem_nhds (hF.isOpen.mem_nhds (max_rec' (· ∈ J) hd hy)))
       (self_mem_nhdsWithin (s := Ioi (max d y))))
-  have h1 : 0 < (F (x, y')).2 - ψ (F (x, y')).1 :=
-    sub_pos.2 ((hmax (mem_range_self _)).trans_lt
-      (hdy x y' hy' ((le_max_left _ _).trans_lt hyy')))
+  have h1 : ψ (F (x, y')).1 < (F (x, y')).2 :=
+    (hmax (mem_range_self _)).trans_lt (hdy x y' hy' ((le_max_left _ _).trans_lt hyy'))
   by_contra! hle
-  have hyy : y ≤ y' := (le_max_right _ _).trans hyy'.le
-  have hsub : Icc y y' ⊆ J := hF.ordConnected.out hy hy'
-  obtain ⟨z, hz, hz0⟩ := intermediate_value_Icc hyy ((h.continuousOn_snd_sub hF x).mono hsub)
-    ⟨sub_nonpos.2 hle, h1.le⟩
-  exact (hxy.trans_le hz.1).ne' (h.eq_of_snd_apply_eq hF (hsub hz) (sub_eq_zero.1 hz0))
+  exact hxy.not_ge (h.mem_Icc_of_snd_apply_le_of_le_snd_apply hF hy hy'
+    ((le_max_right _ _).trans hyy'.le) hle h1.le).1
 
 /-- A twist lift maps the part of the strip below an invariant graph into itself. -/
 private theorem snd_apply_lt {x y : ℝ} (hy : y ∈ J) (hxy : y < ψ x) :
@@ -201,14 +177,11 @@ private theorem snd_apply_lt {x y : ℝ} (hy : y ∈ J) (hxy : y < ψ x) :
     nonempty_of_mem (inter_mem
       (mem_nhdsWithin_of_mem_nhds (hF.isOpen.mem_nhds (min_rec' (· ∈ J) hd hy)))
       (self_mem_nhdsWithin (s := Iio (min d y))))
-  have h1 : (F (x, y')).2 - ψ (F (x, y')).1 < 0 :=
-    sub_neg.2 ((hdy x y' hy' (hyy'.trans_le (min_le_left _ _))).trans_le (hmin (mem_range_self _)))
+  have h1 : (F (x, y')).2 < ψ (F (x, y')).1 :=
+    (hdy x y' hy' (hyy'.trans_le (min_le_left _ _))).trans_le (hmin (mem_range_self _))
   by_contra! hle
-  have hyy : y' ≤ y := hyy'.le.trans (min_le_right _ _)
-  have hsub : Icc y' y ⊆ J := hF.ordConnected.out hy' hy
-  obtain ⟨z, hz, hz0⟩ := intermediate_value_Icc hyy ((h.continuousOn_snd_sub hF x).mono hsub)
-    ⟨h1.le, sub_nonneg.2 hle⟩
-  exact (hz.2.trans_lt hxy).ne (h.eq_of_snd_apply_eq hF (hsub hz) (sub_eq_zero.1 hz0))
+  exact hxy.not_ge (h.mem_Icc_of_snd_apply_le_of_le_snd_apply hF hy' hy
+    (hyy'.le.trans (min_le_right _ _)) h1.le hle).2
 
 /-- **The part above an invariant graph is invariant.** A point of the strip is above an invariant
 graph exactly when its image is. -/
@@ -228,8 +201,8 @@ theorem snd_apply_lt_iff {x y : ℝ} (hy : y ∈ J) :
   · exact hlt.ne (h.snd_apply x)
   · exact hlt.asymm (h.lt_snd_apply hF hy hlt')
 
-/-- The inverse of a twist lift maps an invariant graph into itself. -/
-theorem symm_apply_eq (x : ℝ) : F.symm (F (x, ψ x)) = (x, ψ x) :=
+/-- On an invariant graph, the inverse of a twist lift undoes `F`: `F⁻¹ (F (x, ψ x)) = (x, ψ x)`. -/
+theorem symm_apply_apply (x : ℝ) : F.symm (F (x, ψ x)) = (x, ψ x) :=
   F.left_inv (hF.source_eq ▸ h.mk_mem_strip x)
 
 /-- An invariant graph of a twist lift is an invariant graph of its inverse. -/
@@ -239,72 +212,38 @@ protected theorem symm : IsOpenStripInvariantGraph ℓ J F.symm ψ where
   mem := h.mem
   snd_apply x := by
     obtain ⟨s, rfl⟩ := h.surjective_fst_apply hF x
-    rw [← h.apply_eq s, h.symm_apply_eq hF s]
+    rw [← h.apply_eq s, h.symm_apply_apply hF s]
 
-/-- Let `(x, w)` be a point of the strip below an invariant graph. Then its preimage lies below the
-graph, and on the right of the preimage of `(x, ψ x)`. -/
-theorem symm_apply_of_lt {x w : ℝ} (hw : w ∈ J) (hxw : w < ψ x) :
-    (F.symm (x, w)).2 < ψ (F.symm (x, w)).1 ∧ (F.symm (x, ψ x)).1 < (F.symm (x, w)).1 := by
-  have hq := hF.mapsTo_symm (mk_mem_prod (mem_univ x) hw)
+/-- The inverse of a twist lift maps the part of the strip below an invariant graph into itself. -/
+theorem snd_symm_apply_lt {x w : ℝ} (hw : w ∈ J) (hxw : w < ψ x) :
+    (F.symm (x, w)).2 < ψ (F.symm (x, w)).1 := by
+  have hp : (x, w) ∈ (univ ×ˢ J : Set (ℝ × ℝ)) := ⟨mem_univ x, hw⟩
+  rw [← h.snd_apply_lt_iff hF (hF.mapsTo_symm hp).2, Prod.mk.eta,
+    F.right_inv (hF.target_eq ▸ hp)]
+  exact hxw
+
+/-- The inverse of a twist lift maps a point `(x, w)` of the strip below an invariant graph to the
+right of the preimage of the point `(x, ψ x)` of the graph. -/
+theorem fst_symm_apply_lt_fst_symm_apply {x w : ℝ} (hw : w ∈ J) (hxw : w < ψ x) :
+    (F.symm (x, ψ x)).1 < (F.symm (x, w)).1 := by
+  have hp : (x, w) ∈ (univ ×ˢ J : Set (ℝ × ℝ)) := ⟨mem_univ x, hw⟩
   have hFq : F ((F.symm (x, w)).1, (F.symm (x, w)).2) = (x, w) :=
-    F.right_inv (hF.target_eq ▸ mk_mem_prod (mem_univ x) hw)
-  have hlt : (F.symm (x, w)).2 < ψ (F.symm (x, w)).1 := by
-    rw [← h.snd_apply_lt_iff hF hq.2, hFq]
-    exact hxw
-  refine ⟨hlt, (h.strictMono_fst_apply hF).lt_iff_lt.1 ?_⟩
+    F.right_inv (hF.target_eq ▸ hp)
   have hx : F ((F.symm (x, ψ x)).1, ψ (F.symm (x, ψ x)).1) = (x, ψ x) := by
     rw [← (h.symm hF).snd_apply x]
     exact F.right_inv (hF.target_eq ▸ h.mk_mem_strip x)
-  have := hF.strictMonoOn_fst (F.symm (x, w)).1 hq.2 (h.mem _) hlt
+  refine (h.strictMono_fst_apply hF).lt_iff_lt.1 ?_
+  have := hF.strictMonoOn_fst (F.symm (x, w)).1 (hF.mapsTo_symm hp).2 (h.mem _)
+    (h.snd_symm_apply_lt hF hw hxw)
   simp only [hFq] at this
   simpa only [hx] using this
 
 end IsOpenStripInvariantGraph
 
-/-- The restriction of a differentiable map of the plane to a vertical. -/
-private theorem hasDerivAt_vertical {G : ℝ × ℝ → ℝ × ℝ} {x y : ℝ}
-    (hG : DifferentiableAt ℝ G (x, y)) :
-    HasDerivAt (fun y ↦ (G (x, y)).1) (fderiv ℝ G (x, y) (0, 1)).1 y ∧
-      HasDerivAt (fun y ↦ (G (x, y)).2) (fderiv ℝ G (x, y) (0, 1)).2 y := by
-  have h : HasDerivAt (fun y ↦ G (x, y)) (fderiv ℝ G (x, y) (0, 1)) y :=
-    hG.hasFDerivAt.comp_hasDerivAt y ((hasDerivAt_const y x).prodMk (hasDerivAt_id y))
-  exact ⟨h.fst, h.snd⟩
-
 namespace IsMonotoneTwistMap
 
 variable (hF : IsMonotoneTwistMap ℓ J F)
 include hF
-
-/-- A monotone twist map is differentiable at the points of the strip. -/
-theorem differentiableAt {p : ℝ × ℝ} (hp : p ∈ (univ ×ˢ J : Set (ℝ × ℝ))) :
-    DifferentiableAt ℝ F p :=
-  (hF.contDiffOn.differentiableOn one_ne_zero).differentiableAt (hF.isOpen_strip.mem_nhds hp)
-
-/-- The inverse of a monotone twist map is differentiable at the points of the strip. -/
-theorem differentiableAt_symm {p : ℝ × ℝ} (hp : p ∈ (univ ×ˢ J : Set (ℝ × ℝ))) :
-    DifferentiableAt ℝ F.symm p :=
-  (hF.contDiffOn_symm.differentiableOn one_ne_zero).differentiableAt (hF.isOpen_strip.mem_nhds hp)
-
-/-- The images of the verticals under the inverse of a monotone twist map are nowhere vertical. -/
-theorem fderiv_symm_fst_ne_zero {p : ℝ × ℝ} (hp : p ∈ (univ ×ˢ J : Set (ℝ × ℝ))) :
-    (fderiv ℝ F.symm p (0, 1)).1 ≠ 0 := by
-  intro h0
-  have hq := hF.mapsTo_symm hp
-  have hinv : F ∘ F.symm =ᶠ[𝓝 p] id := F.eventually_right_inverse (hF.target_eq ▸ hp)
-  have hid : (fderiv ℝ F (F.symm p)).comp (fderiv ℝ F.symm p) = ContinuousLinearMap.id ℝ _ := by
-    rw [← fderiv_comp p (hF.differentiableAt hq) (hF.differentiableAt_symm hp), hinv.fderiv_eq,
-      fderiv_id]
-  have h1 := congrArg (fun L ↦ L (0, 1)) hid
-  set v := fderiv ℝ F.symm p (0, 1)
-  have hv : v = v.2 • ((0, 1) : ℝ × ℝ) := Prod.ext (by simp [h0]) (by simp)
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] at h1
-  change fderiv ℝ F (F.symm p) v = _ at h1
-  rw [hv, map_smul] at h1
-  have h2 : v.2 * (fderiv ℝ F (F.symm p) (0, 1)).1 = 0 := congrArg Prod.fst h1
-  have h3 : v.2 * (fderiv ℝ F (F.symm p) (0, 1)).2 = 1 := congrArg Prod.snd h1
-  rcases mul_eq_zero.1 h2 with h2 | h2
-  · simp [h2] at h3
-  · exact (hF.fderiv_fst_pos _ hq).ne' h2
 
 /-- Along an invariant graph, the slope of the image of the vertical under a monotone twist map is
 continuous and periodic, hence bounded. -/
@@ -344,10 +283,11 @@ image of the vertical through `q`. -/
 theorem lowerRightDini_le (x : ℝ) :
     Real.lowerRightDini ψ (F (x, ψ x)).1 ≤ (verticalImageSlope F (x, ψ x) : EReal) := by
   have hstrip := hF.toIsOpenStripTwistLift
-  obtain ⟨hT, hW⟩ := hasDerivAt_vertical (hF.differentiableAt (h.mk_mem_strip x))
+  have hd := hF.differentiableAt (h.mk_mem_strip x)
   have hJ : ∀ᶠ y in 𝓝[>] (ψ x), y ∈ J :=
     mem_nhdsWithin_of_mem_nhds (hF.isOpen.mem_nhds (h.mem x))
-  exact Real.lowerRightDini_le_div_of_curve (nhdsWithin_mono _ fun y hy ↦ ne_of_gt hy) hT hW
+  exact Real.lowerRightDini_le_div_of_curve (nhdsWithin_mono _ fun y hy ↦ ne_of_gt hy)
+    (hasDerivAt_fst_slice_right hd) (hasDerivAt_snd_slice_right hd)
     (hF.fderiv_fst_pos _ (h.mk_mem_strip x)).ne' (h.snd_apply x).symm
     ((hJ.and self_mem_nhdsWithin).mono fun y hy ↦ hF.strictMonoOn_fst x (h.mem x) hy.1 hy.2)
     ((hJ.and self_mem_nhdsWithin).mono fun y hy ↦ ((h.lt_snd_apply_iff hstrip hy.1).2 hy.2).le)
@@ -358,13 +298,15 @@ the image under the inverse of the vertical through `q`. -/
 theorem le_upperRightDini (x : ℝ) :
     (verticalImageSlope F.symm (x, ψ x) : EReal) ≤ Real.upperRightDini ψ (F.symm (x, ψ x)).1 := by
   have hstrip := hF.toIsOpenStripTwistLift
-  obtain ⟨hT, hW⟩ := hasDerivAt_vertical (hF.differentiableAt_symm (h.mk_mem_strip x))
+  have hd := hF.differentiableAt_symm (h.mk_mem_strip x)
   have hJ : ∀ᶠ y in 𝓝[<] (ψ x), y ∈ J :=
     mem_nhdsWithin_of_mem_nhds (hF.isOpen.mem_nhds (h.mem x))
-  exact Real.div_le_upperRightDini_of_curve (nhdsWithin_mono _ fun y hy ↦ ne_of_lt hy) hT hW
+  exact Real.div_le_upperRightDini_of_curve (nhdsWithin_mono _ fun y hy ↦ ne_of_lt hy)
+    (hasDerivAt_fst_slice_right hd) (hasDerivAt_snd_slice_right hd)
     (hF.fderiv_symm_fst_ne_zero (h.mk_mem_strip x)) ((h.symm hstrip).snd_apply x).symm
-    ((hJ.and self_mem_nhdsWithin).mono fun y hy ↦ (h.symm_apply_of_lt hstrip hy.1 hy.2).2)
-    ((hJ.and self_mem_nhdsWithin).mono fun y hy ↦ (h.symm_apply_of_lt hstrip hy.1 hy.2).1.le)
+    ((hJ.and self_mem_nhdsWithin).mono fun y hy ↦
+      h.fst_symm_apply_lt_fst_symm_apply hstrip hy.1 hy.2)
+    ((hJ.and self_mem_nhdsWithin).mono fun y hy ↦ (h.snd_symm_apply_lt hstrip hy.1 hy.2).le)
 
 /-- **Invariant graphs are Lipschitz, with explicit constant.** An invariant graph of a monotone
 twist map `F` is `K`-Lipschitz as soon as, at its points, the slopes of the images of the verticals
@@ -374,7 +316,7 @@ theorem lipschitzWith_of_forall_le {K : ℝ≥0} (hK : ∀ x, verticalImageSlope
   have hstrip := hF.toIsOpenStripTwistLift
   refine Real.lipschitzWith_of_rightDini h.continuous (fun x ↦ ?_) fun x ↦ ?_
   · have := (EReal.coe_le_coe_iff.2 (hK' (F (x, ψ x)).1)).trans (h.le_upperRightDini hF _)
-    rwa [← h.apply_eq, h.symm_apply_eq hstrip] at this
+    rwa [← h.apply_eq, h.symm_apply_apply hstrip] at this
   · obtain ⟨s, rfl⟩ := h.surjective_fst_apply hstrip x
     exact (h.lowerRightDini_le hF s).trans (EReal.coe_le_coe_iff.2 (hK s))
 
