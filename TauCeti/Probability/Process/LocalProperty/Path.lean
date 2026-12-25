@@ -198,9 +198,7 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] 
 /-- The processes whose every path is right-continuous form a stable class. -/
 theorem isStable_isRightContinuous (𝓕 : Filtration ι mΩ) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, _root_.IsRightContinuous (X · ω) :=
-  isStable_forall_path continuous_const.isRightContinuous fun _ _ _ hf ↦
-    hf.comp_monotone (monotone_id.min monotone_const)
-      (continuous_id.min continuous_const).isRightContinuous
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ω ↦ (hX ω).stopIndicator
 
 /-- The processes whose every path is càdlàg form a stable class. -/
 theorem isStable_isCadlag (𝓕 : Filtration ι mΩ) :
