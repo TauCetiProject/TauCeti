@@ -88,8 +88,7 @@ theorem exists_surjective_of_finite_path_cover_of_pathConnectedSpace {ι : Type*
     let R : Path (f 1) (g 0) := PathConnectedSpace.somePath (f 1) (g 0)
     let h : C(I, X) := (P.trans (R.trans Q)).toContinuousMap
     have hh : range h = range P ∪ range R ∪ range Q := by
-      change range (P.trans (R.trans Q)) = _
-      rw [Path.trans_range, Path.trans_range, union_assoc]
+      simp only [h, Path.coe_toContinuousMap, Path.trans_range, union_assoc]
     have hP : range P = range f := by rw [Path.coe_mk']
     have hQ : range Q = range g := by rw [Path.coe_mk']
     refine ⟨h, ?_, ?_⟩
@@ -116,7 +115,7 @@ theorem exists_surjective_loop_of_finite_path_cover_of_pathConnectedSpace {ι : 
   · rw [← Set.range_eq_univ, Path.coe_toContinuousMap, Path.trans_range, Path.symm_range]
     have hP : range P = range f := by rw [Path.coe_mk']
     rw [hP, Set.union_self, hf.range_eq]
-  · exact (P.trans P.symm).source.trans (P.trans P.symm).target.symm
+  · simp [Path.coe_toContinuousMap]
 
 end PathConnectedCover
 
@@ -202,9 +201,7 @@ theorem LocallyPathCovered.pathConnectedSpace [PreconnectedSpace X] [Nonempty X]
     filter_upwards [hUopen.mem_nhds hxU] with z hz
     have hxz : JoinedIn (range f) x z :=
       (isPathConnected_range f.continuous).joinedIn x (hUf hxU) z (hUf hz)
-    have hzx : JoinedIn (range f) z x :=
-      (isPathConnected_range f.continuous).joinedIn z (hUf hz) x (hUf hxU)
-    exact ⟨⟨hxz.somePath⟩, ⟨hzx.somePath⟩⟩) inferInstance x y⟩
+    exact ⟨hxz.joined, hxz.symm.joined⟩) inferInstance x y⟩
 
 /-- **A compact preconnected nonempty locally path-covered space admits a surjective loop.** -/
 theorem LocallyPathCovered.exists_surjective_loop [CompactSpace X] [PreconnectedSpace X]
