@@ -40,7 +40,10 @@ terminal and the initial objects (`SSet.slice.isLimit_iff_nonempty_isTerminal`,
 `SSet.coslice.isColimit_iff_nonempty_isInitial`). In the nerve of a preorder, a cocone under any
 diagram is a colimit cocone exactly when its cone point is a least upper bound of the vertices of
 the diagram (`SSet.coslice.isColimit_iff_isLUB`), through the identification of the coslice with
-the nerve of the upper bounds (`CategoryTheory.nerve.upperBoundsCosliceIso`). Limit cones and
+the nerve of the upper bounds (`CategoryTheory.nerve.upperBoundsCosliceIso`). Hence a cocone pushed
+forward along a map `g` to the nerve of a preorder is a colimit cocone exactly when `g` sends its
+cone point to a least upper bound of the images of the vertices of the diagram
+(`SSet.coslice.isColimit_map_iff_isLUB`). Limit cones and
 colimit cocones are invariant under isomorphisms of diagrams
 (`SSet.slice.isLimit_map_iff_of_isIso`, `SSet.coslice.isColimit_map_iff_of_isIso`). In a
 terminal simplicial set, such as `Δ[0]`, every cone is a limit cone and every cocone a colimit
@@ -314,6 +317,20 @@ lemma isColimit_iff_isLUB {P : Type u} [Preorder P] (q : K ⟶ nerve P) (c : (co
   generalize nerveEquiv ((nerve.upperBoundsCosliceIso q).inv.app _ c) = b
   exact ⟨fun ⟨hb⟩ ↦ ⟨b.property, fun x hx ↦ (hb.to ⟨x, hx⟩).le⟩, fun hb ↦
     ⟨IsInitial.ofUniqueHom (fun y ↦ homOfLE (hb.2 y.property)) fun _ _ ↦ Subsingleton.elim _ _⟩⟩
+
+/-- Restricting a cocone `c` under `p` along a map `i` and pushing it forward along a map `g` to the
+nerve of a preorder gives a colimit cocone exactly when `g` sends the cone point of `c` to a least
+upper bound of its values on the vertices of the restricted diagram. -/
+lemma isColimit_map_iff_isLUB {L : SSet.{u}} {P : Type u} [Preorder P] {q : L ⟶ nerve P}
+    (i : L ⟶ K) (g : C ⟶ nerve P) (h : i ≫ p ≫ g = q) (c : (coslice p) _⦋0⦌) :
+    IsColimit q ((map i g h).app _ c) ↔
+      IsLUB (Set.range fun l : L _⦋0⦌ ↦ nerveEquiv (g.app _ (p.app _ (i.app _ l))))
+        (nerveEquiv (g.app _ ((π p).app _ c))) := by
+  have hπ := ConcreteCategory.congr_hom (congr_app (map_π i g h) (op ⦋0⦌)) c
+  simp only [comp_app, ConcreteCategory.comp_apply] at hπ
+  subst h
+  rw [isColimit_iff_isLUB, hπ]
+  simp only [comp_app, ConcreteCategory.comp_apply]
 
 /-- A diagram `q` in the nerve of a preorder has a colimit cocone exactly when its vertices have a
 least upper bound. -/

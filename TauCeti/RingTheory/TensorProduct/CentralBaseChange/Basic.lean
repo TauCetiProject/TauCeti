@@ -49,9 +49,10 @@ multiplication of `S ⊗[A] Λ` on itself is still found first. Mathlib's
 `TensorProduct.Algebra.module` builds the same kind of action from commuting `S`- and
 `Λ`-actions, but `S ⊗[A] M` carries no `Λ`-action instance, so the two actions are packaged
 together here as an `S`-algebra map `TauCeti.CentralBaseChange.lsmul` into
-`Module.End S (S ⊗[A] M)`. The action, `TauCeti.CentralBaseChange.includeRight` and
-`TauCeti.CentralBaseChange.finsuppRight` need only commutative semirings `A` and `S`, a semiring
-`Λ`, and an additive commutative monoid `M`.
+`Module.End S (S ⊗[A] M)`. The action, `TauCeti.CentralBaseChange.includeRight`,
+`TauCeti.CentralBaseChange.finsuppRight`, the functoriality in `M` and the comparisons for products
+and finite powers of `Λ` need only commutative semirings `A` and `S`, a semiring `Λ`, and additive
+commutative monoids as modules.
 
 For a right `Λ`-module, `TauCeti.CentralBaseChange.rightModule` extends the action to
 `(S ⊗[A] Λ)ᵐᵒᵖ` using the compatibility of scalar extension with opposite algebras.
@@ -80,6 +81,9 @@ commutation with the extended left action when `M` is a bimodule.
 
 * The instance `Module.Free (S ⊗[A] Λ) (S ⊗[A] (ι → Λ))` for finite `ι`: the base change of a
   finite free `Λ`-module is free.
+* The instance `IsNoetherian (S ⊗[A] Λ) (S ⊗[A] M)` when `S ⊗[A] M` is Noetherian over `S`.
+* `TauCeti.CentralBaseChange.algebraTensorModuleMap_linearMap_smul`: for a tower `A → S → T`, the
+  map `S ⊗[A] M → T ⊗[A] M` is semilinear along `S ⊗[A] Λ → T ⊗[A] Λ`.
 * `TauCeti.CentralBaseChange.isBaseChange_mapHom`: for flat `S` and finitely presented `M`,
   `mapHom` exhibits the `Hom` module over `S ⊗[A] Λ` as the base change of the `Hom` module
   over `Λ`.
@@ -167,6 +171,33 @@ theorem smul_one_tmul_eq_lTensor (u : S ⊗[A] Λ) (m : M) :
 /-- The `S`-action on `S ⊗[A] M` is the action of `S ⊗[A] Λ` through `s ↦ s ⊗ 1`. -/
 instance : IsScalarTower S (S ⊗[A] Λ) (S ⊗[A] M) where
   smul_assoc s t x := by simp only [smul_def, map_smul, LinearMap.smul_apply]
+
+variable (A S Λ M) in
+/-- `TauCeti.CentralBaseChange.lsmul` is the action map of the `S ⊗[A] Λ`-module `S ⊗[A] M`. -/
+theorem algebraLsmul_eq_lsmul :
+    (Algebra.lsmul S S (S ⊗[A] M) : S ⊗[A] Λ →ₐ[S] Module.End S (S ⊗[A] M)) = lsmul A S Λ M := by
+  ext
+  simp [smul_def]
+
+/-- If `S ⊗[A] M` is Noetherian over `S`, it is Noetherian over `S ⊗[A] Λ`. -/
+instance [IsNoetherian S (S ⊗[A] M)] : IsNoetherian (S ⊗[A] Λ) (S ⊗[A] M) :=
+  isNoetherian_of_tower S inferInstance
+
+/-- For a tower `A → S → T`, the map `S ⊗[A] M → T ⊗[A] M` is semilinear along
+`S ⊗[A] Λ → T ⊗[A] Λ`. -/
+theorem algebraTensorModuleMap_linearMap_smul (T : Type*) [CommSemiring T] [Algebra A T]
+    [Algebra S T] [IsScalarTower A S T] (t : S ⊗[A] Λ) (x : S ⊗[A] M) :
+    TensorProduct.AlgebraTensorModule.map (Algebra.linearMap S T)
+        (LinearMap.id (R := A) (M := M)) (t • x) =
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom A S T) (AlgHom.id A Λ) t •
+        TensorProduct.AlgebraTensorModule.map (Algebra.linearMap S T)
+          (LinearMap.id (R := A) (M := M)) x := by
+  induction t using TensorProduct.inductionOn with
+  | tmul s l =>
+    induction x using TensorProduct.inductionOn with
+    | tmul s' m => simp
+    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+  | add t u ht hu => simp only [add_smul, map_add, ht, hu]
 
 variable (Λ) in
 /-- An `S`-submodule comes from an `S ⊗[A] Λ`-submodule iff it is stable under every
@@ -299,16 +330,18 @@ scoped instance actionComm : SMulCommClass (S ⊗[A] Λ) (S ⊗[A] Λ)ᵐᵒᵖ 
 
 end RightAction
 
-variable {A : Type*} [CommRing A] {S : Type*} [CommRing S] [Algebra A S]
-  {Λ : Type*} [Ring Λ] [Algebra A Λ]
-  {M : Type*} [AddCommGroup M] [Module A M] [Module Λ M] [IsScalarTower A Λ M]
+section Map
+
+variable {A : Type*} [CommSemiring A] {S : Type*} [CommSemiring S] [Algebra A S]
+  {Λ : Type*} [Semiring Λ] [Algebra A Λ]
+  {M : Type*} [AddCommMonoid M] [Module A M] [Module Λ M] [IsScalarTower A Λ M]
 
 attribute [local instance low] module
 
 /-- An `S ⊗[A] Λ`-linear map out of `S ⊗[A] M` is determined by its values on the tensors
 `1 ⊗ m`. -/
 @[ext]
-theorem hom_ext {P : Type*} [AddCommGroup P] [Module (S ⊗[A] Λ) P]
+theorem hom_ext {P : Type*} [AddCommMonoid P] [Module (S ⊗[A] Λ) P]
     {f g : S ⊗[A] M →ₗ[S ⊗[A] Λ] P} (h : ∀ m, f ((1 : S) ⊗ₜ m) = g ((1 : S) ⊗ₜ m)) : f = g := by
   ext x
   induction x using TensorProduct.inductionOn with
@@ -317,8 +350,8 @@ theorem hom_ext {P : Type*} [AddCommGroup P] [Module (S ⊗[A] Λ) P]
     rw [hs, map_smul, map_smul, h]
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
-variable {N : Type*} [AddCommGroup N] [Module A N] [Module Λ N] [IsScalarTower A Λ N]
-  {P : Type*} [AddCommGroup P] [Module A P] [Module Λ P] [IsScalarTower A Λ P]
+variable {N : Type*} [AddCommMonoid N] [Module A N] [Module Λ N] [IsScalarTower A Λ N]
+  {P : Type*} [AddCommMonoid P] [Module A P] [Module Λ P] [IsScalarTower A Λ P]
 
 variable (S) in
 /-- The `S ⊗[A] Λ`-linear map `S ⊗[A] M → S ⊗[A] N`, `s ⊗ m ↦ s ⊗ φ m`, induced by a `Λ`-linear
@@ -361,15 +394,6 @@ theorem map_injective [Module.Flat A S] {φ : M →ₗ[Λ] N} (hφ : Function.In
     Function.Injective (map S φ : S ⊗[A] M →ₗ[S ⊗[A] Λ] S ⊗[A] N) := by
   rw [coe_map]
   exact Module.Flat.lTensor_preserves_injective_linearMap (φ.restrictScalars A) hφ
-
-variable (S) in
-/-- `map` preserves exact sequences `M → N → P → 0`, since `S ⊗[A] -` is right exact. -/
-theorem map_exact {φ : M →ₗ[Λ] N} {ψ : N →ₗ[Λ] P} (h : Function.Exact φ ψ)
-    (hψ : Function.Surjective ψ) :
-    Function.Exact (map S φ : S ⊗[A] M →ₗ[S ⊗[A] Λ] S ⊗[A] N)
-      (map S ψ : S ⊗[A] N →ₗ[S ⊗[A] Λ] S ⊗[A] P) := by
-  rw [coe_map, coe_map]
-  exact lTensor_exact S (f := φ.restrictScalars A) (g := ψ.restrictScalars A) h hψ
 
 variable (S) in
 /-- The `S ⊗[A] Λ`-linear equivalence `S ⊗[A] M ≃ S ⊗[A] N`, `s ⊗ m ↦ s ⊗ φ m`, induced by a
@@ -524,6 +548,27 @@ instance {ι : Type*} [Finite ι] : Module.Free (S ⊗[A] Λ) (S ⊗[A] (ι → 
   exact .of_equiv (piRight A S Λ ι).symm
 
 end Free
+
+end Map
+
+section Ring
+
+variable {A : Type*} [CommRing A] {S : Type*} [CommRing S] [Algebra A S]
+  {Λ : Type*} [Ring Λ] [Algebra A Λ]
+  {M : Type*} [AddCommGroup M] [Module A M] [Module Λ M] [IsScalarTower A Λ M]
+  {N : Type*} [AddCommGroup N] [Module A N] [Module Λ N] [IsScalarTower A Λ N]
+  {P : Type*} [AddCommGroup P] [Module A P] [Module Λ P] [IsScalarTower A Λ P]
+
+attribute [local instance low] module
+
+variable (S) in
+/-- `map` preserves exact sequences `M → N → P → 0`, since `S ⊗[A] -` is right exact. -/
+theorem map_exact {φ : M →ₗ[Λ] N} {ψ : N →ₗ[Λ] P} (h : Function.Exact φ ψ)
+    (hψ : Function.Surjective ψ) :
+    Function.Exact (map S φ : S ⊗[A] M →ₗ[S ⊗[A] Λ] S ⊗[A] N)
+      (map S ψ : S ⊗[A] N →ₗ[S ⊗[A] Λ] S ⊗[A] P) := by
+  rw [coe_map, coe_map]
+  exact lTensor_exact S (f := φ.restrictScalars A) (g := ψ.restrictScalars A) h hψ
 
 section Flat
 
@@ -701,5 +746,7 @@ theorem projective_of_forall_projective_of_forall_subsingleton {M : Type v} [Add
   obtain ⟨σ, hσ⟩ := LinearMap.range_eq_top.mp (Submodule.Quotient.subsingleton_iff.mp
     (hS _ (subsingleton_lTensor_cokernel_compRight S hπ))) LinearMap.id
   exact Module.Projective.of_split σ π hσ
+
+end Ring
 
 end TauCeti.CentralBaseChange
