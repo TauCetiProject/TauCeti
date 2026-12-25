@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Invariant.Basic
+import TauCeti.RingTheory.Multiplicity
 
 /-!
 # Group actions on the height-one spectrum
@@ -120,8 +121,7 @@ theorem stabilizer_eq_stabilizer_asIdeal (w : HeightOneSpectrum R) :
 in `I`. -/
 theorem multiplicity_smul (σ : G) (w : HeightOneSpectrum R) (I : Ideal R) :
     multiplicity w.asIdeal (σ • I) = multiplicity (σ⁻¹ • w).asIdeal I := by
-  simpa using multiplicity_map_eq (MulDistribMulAction.toMulEquiv (Ideal R) σ)
-    (a := (σ⁻¹ • w).asIdeal) (b := I)
+  simpa using multiplicity_smul_right σ w.asIdeal I
 
 variable {A : Type*} [CommRing A] [Algebra A R]
 

@@ -84,12 +84,10 @@ theorem IsWeilNumber.multiplicity_add_multiplicity_conjPlace {q w : ℕ} {π : �
     multiplicity v.asIdeal (Ideal.span {π}) +
         multiplicity v.conjPlace.asIdeal (Ideal.span {π}) =
       w * multiplicity v.asIdeal (Ideal.span {(q : 𝓞 K)}) := by
-  have hπ : Ideal.span {π} ≠ 0 := by
-    simpa using h.ne_zero
   have hmul : Ideal.span {π} * complexConj K • Ideal.span {π} = Ideal.span {(q : 𝓞 K)} ^ w := by
     rw [← map_ringOfIntegersComplexConj_eq_smul]
     simp [Ideal.map_span, Ideal.span_singleton_mul_span_singleton, Ideal.span_singleton_pow,
       (isWeilNumber_iff_mul_ringOfIntegersComplexConj_eq.1 h).2]
-  rw [← v.multiplicity_mul_complexConj_smul hπ, hmul, multiplicity_pow v.prime]
+  rw [← v.multiplicity_mul_complexConj_smul (Ideal.span {π}), hmul, multiplicity_pow v.prime]
 
 end TauCeti

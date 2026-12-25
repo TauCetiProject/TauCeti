@@ -474,12 +474,13 @@ theorem multiplicity_complexConj_smul (w : HeightOneSpectrum (𝓞 E)) (I : Idea
     (Algebra.IsQuadraticExtension.algEquiv_mul_self (maximalRealSubfield E) E (complexConj E))
   rw [multiplicity_smul, h, ← conjPlace_eq_smul]
 
-/-- For a nonzero ideal `I`, the multiplicity of `w` in the product of `I` and its complex conjugate
+/-- For an ideal `I`, the multiplicity of `w` in the product of `I` and its complex conjugate
 is the sum of the multiplicities in `I` of `w` and of its conjugate place. -/
-theorem multiplicity_mul_complexConj_smul (w : HeightOneSpectrum (𝓞 E)) {I : Ideal (𝓞 E)}
-    (hI : I ≠ 0) :
+theorem multiplicity_mul_complexConj_smul (w : HeightOneSpectrum (𝓞 E)) (I : Ideal (𝓞 E)) :
     multiplicity w.asIdeal (I * complexConj E • I) =
       multiplicity w.asIdeal I + multiplicity w.conjPlace.asIdeal I := by
+  rcases eq_or_ne I 0 with rfl | hI
+  · simp
   rw [multiplicity_mul w.prime (.of_prime_left w.prime
     (mul_ne_zero hI ((smul_ne_zero_iff_ne _).2 hI))), multiplicity_complexConj_smul]
 
