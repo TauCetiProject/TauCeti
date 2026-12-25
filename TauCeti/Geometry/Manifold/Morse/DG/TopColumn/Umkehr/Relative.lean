@@ -39,7 +39,7 @@ characterizes these classes on the DG Morse complex, as
   the other entries vanish. So `i_! α = 0` exactly when the component of `α` at `z_max` vanishes,
   where `z_max` is the minimum of `f₁` whose stable manifold contains the point. It lies in `W'`
   because `f₁` decreases along the flow
-  (`TauCeti.IsAdaptedPseudoGradient.neg_le_neg_apply_of_mem_stableSet`).
+  (`TauCeti.IsAdaptedPseudoGradient.apply_le_of_mem_stableSet`).
 * **The top column** (Proposition 2.6) and **push-forward along a morphism of coefficients**
   (Corollary 2.13), in their versions for `(W', ∂W')`.
 * **Comparison with the closed manifold.** A class of `M'` lives over the fundamental class of `M'`
@@ -231,8 +231,9 @@ theorem coe_dgMorseSuperlevelMaxComponent_shiftMap_dgMorseSuperlevelComplexUmkeh
       hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax (z := z.val)
       (fun h ↦ hν ((Set.equivOfEq criticalPoints_neg).symm z.val) (neg_le_neg z.property) h hz'),
       MulOpposite.op_zero, zero_smul]
-  · -- `Set.equivOfEq` and its inverse do not move `z_max`.
-    rfl
+  · -- `Set.equivOfEq` and its inverse do not move `z_max` (`Equiv.symm_apply_apply`); the
+    -- coefficients agree by `Equiv.subtypeEquiv_apply`, reading `{z | f₁ z ≤ b}` as a subtype.
+    exact congrArg (_ • ·) (congrArg _ (Equiv.symm_apply_apply _ _))
 
 include hxmax hzmax in
 /-- **Classes with nonzero component at the maximum under the relative Umkehr map.** Under the
@@ -339,20 +340,6 @@ theorem shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff_of_forall_eq
     (dgMorseSuperlevelMaxComponent_shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff hX₀ φ hX₁
       h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax hφ ha hb hν hu α)
 
-/-- A critical point `z` of `f₁` whose stable manifold meets the image of the sublevel `{f₀ ≤ a}`
-under a map `φ : {f₀ ≤ a} → {f₁ ≤ b}` of sublevels lies in the sublevel `{f₁ ≤ b}`, because
-`f₁` decreases along the flow. The levels are those of `-f₀` and `-f₁`, as in the DG Morse complexes
-of the pairs. -/
-theorem neg_le_neg_apply_of_mem_stableSet {M : Type*} {E' : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] {M' : Type*} [TopologicalSpace M']
-    [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M'] [CompactSpace M'] [T2Space M'] {f₀ : M → ℝ}
-    {f₁ : M' → ℝ} {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {φ : M → M'}
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) {a b : ℝ}
-    (hφ : MapsTo φ {m | f₀ m ≤ a} {m | f₁ m ≤ b}) {x : M} (hx : -a ≤ (-f₀) x) {z : M'}
-    (hz : φ x ∈ hX₁.flow.stableSet z) : -b ≤ (-f₁) z :=
-  neg_le_neg ((Flow.le_of_mem_stableSet_of_antitone hz (hX₁.mdifferentiable z).continuousAt
-    (hX₁.antitone_flow _)).trans (hφ (neg_le_neg_iff.1 hx)))
-
 end IsAdaptedPseudoGradient
 
 end Umkehr
@@ -457,7 +444,8 @@ theorem dgMorseSuperlevelMaxComponent_shiftMap_dgMorseSuperlevelComplexUmkehrHom
           (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
           (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 hzmax
-          (hX₁.neg_le_neg_apply_of_mem_stableSet hφ ha hst) k α = 0 := by
+          (neg_le_neg ((hX₁.apply_le_of_mem_stableSet hst).trans (hφ (neg_le_neg_iff.1 ha))))
+          k α = 0 := by
   obtain ⟨⟨u, c, hu, hc⟩, hz⟩ := h.exists_chain_eq_single_and_chain_eq_zero h₀ h₁ hf₀ hf₁ hc₀
     hc₁ T hxmax hT hμ hst
   exact hX₀.dgMorseSuperlevelMaxComponent_shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff
@@ -507,7 +495,8 @@ theorem shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff
           (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
           (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 hzmax
-          (hX₁.neg_le_neg_apply_of_mem_stableSet hφ ha hst) k α = 0 :=
+          (neg_le_neg ((hX₁.apply_le_of_mem_stableSet hst).trans (hφ (neg_le_neg_iff.1 ha))))
+          k α = 0 :=
   (dgMorseSuperlevelMaxComponent_eq_zero_iff_of_forall_eq (hX₀.neg hf₀) hf₀.neg _ _
       (neg_apply_ne_of_forall_criticalPoints_ne hc₀) _ _ hxmax ha hall _).symm.trans
     (h.dgMorseSuperlevelMaxComponent_shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff h₀ h₁
@@ -632,7 +621,8 @@ theorem shiftMap_dgMorseSuperlevelComplexUmkehrHom_homologyMap_eq_zero_iff
           (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
           (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 hzmax
-          (hX₁.neg_le_neg_apply_of_mem_stableSet hφ ha hst) k α) = 0 :=
+          (neg_le_neg ((hX₁.apply_le_of_mem_stableSet hst).trans (hφ (neg_le_neg_iff.1 ha))))
+          k α) = 0 :=
   (h.shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
       hθ₀ hθφ hθ g hg H Tm T 𝓖 hxmax hzmax hφ ha hall hT hμ hst _).trans
     (Submodule.coe_eq_zero.symm.trans (Eq.congr_left

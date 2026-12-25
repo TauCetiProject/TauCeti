@@ -86,6 +86,7 @@ theorem restrictScalarsCohomologyEquiv_topComponentCohomology_shiftMap
   refine (congrArg (fun F : Q → (DGRightModuleCat.restrictScalars f).obj ℳ ↦
     DGRightModuleCat.restrictScalarsEquiv f ℳ (F y))
       (twistedCochainComplexXEquiv_XIsoOfEq_hom_apply _ _ _ _ _)).trans ((hΦ a).trans ?_)
-  exact congrArg (s • ·) rfl
+  -- The action on cycles is the action on their underlying elements.
+  simp only [Submodule.coe_smul, IsDGAlgebra.cycles_op_smul_def]
 
 end TauCeti.TwistingCocycle
