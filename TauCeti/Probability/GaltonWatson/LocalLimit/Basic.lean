@@ -38,6 +38,9 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
 * `MeasureTheory.Measure.hasMaximalSpan_map_natCast_offspringSpan`: for a law charging `0`, the
   greatest common divisor of the charged values is the maximal span of the lattice local limit
   theorem.
+* `MeasureTheory.Measure.localLimit_convolutionPower_offspringSpan_of_infinitePi`: a local limit
+  theorem for the coordinates of `ν^ℕ`, read as integers, with any norming and any limit term, is
+  one for the convolution powers of `ν`.
 * `MeasureTheory.Measure.localLimit_convolutionPower_offspringSpan`: the local limit theorem for
   sums of independent offspring numbers of a law charging `0`.
 * `MeasureTheory.Measure.tendsto_mul_convolutionPower_offspringSpan_of_localLimit`: a local limit
@@ -94,6 +97,28 @@ theorem hasMaximalSpan_map_natCast_offspringSpan (h0 : ν {0} ≠ 0) (hd : ν.of
     refine hh.not_ge (Nat.le_of_dvd (Nat.pos_of_ne_zero hd) (dvd_offspringSpan_iff.2 fun k hk ↦ ?_))
     exact Int.natCast_dvd_natCast.1 ((dvd_sub_left hb).1 (H k ((hatom k).trans_ne hk)))
 
+/-- **From independent integer variables to convolution powers.** Let `ν` be a law on `ℕ` of span
+`d`, and let `ξ₁, ξ₂, …` be the coordinates of the infinite product of copies of `ν`, read as
+integers, the form in which the lattice local limit theorems take them. If, uniformly in `k`,
+`(a n / d) P(ξ₁ + ⋯ + ξₙ = d k) - g n k → 0`, then the same holds with the mass of `d k` under the
+`n`-th convolution power of `ν`. The norming `a` and the limit term `g` are arbitrary. For `d = 0`,
+that is `ν = δ₀`, both statements say that `g n k → 0` uniformly in `k`. -/
+theorem localLimit_convolutionPower_offspringSpan_of_infinitePi (ν : Measure ℕ)
+    [IsProbabilityMeasure ν] {a : ℕ → ℝ} {g : ℕ → ℕ → ℝ}
+    (h : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ,
+      |a n / ν.offspringSpan * (infinitePi fun _ : ℕ ↦ ν).real
+        {ω | ∑ i ∈ Finset.range n, (ω i : ℤ) = ν.offspringSpan * k} - g n k| ≤ ε) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ,
+      |a n / ν.offspringSpan * (ν.convolutionPower n).real {ν.offspringSpan * k} - g n k| ≤ ε := by
+  intro ε hε
+  filter_upwards [h ε hε] with n hn k
+  have hsum := ν.infinitePi_setOf_sum_mem (Finset.range n) (T := {ν.offspringSpan * k})
+    (measurableSet_singleton _).nullMeasurableSet
+  rw [Finset.card_range] at hsum
+  rw [measureReal_def, ← hsum]
+  simpa only [measureReal_def, Set.mem_singleton_iff, ← Nat.cast_mul, ← Nat.cast_sum,
+    Nat.cast_inj] using hn k
+
 /-- **The local limit theorem for sums of offspring numbers.** Let `ν` be a law on `ℕ` charging
 `0`, of span `d`, mean `m` and variance `σ²`. Then, uniformly in `k`, the probability that `n`
 independent numbers of law `ν` add up to `d k` satisfies
@@ -107,34 +132,22 @@ theorem localLimit_convolutionPower_offspringSpan (ν : Measure ℕ) [IsProbabil
       |√(n : ℝ) / ν.offspringSpan * (ν.convolutionPower n).real {ν.offspringSpan * k} -
           gaussianPDFReal 0 (Var[fun k : ℕ ↦ (k : ℝ); ν]).toNNReal
             ((ν.offspringSpan * k - n * ∫ k, (k : ℝ) ∂ν) / √(n : ℝ))| ≤ ε := by
-  intro ε hε
   rcases eq_or_ne ν.offspringSpan 0 with hd | hd
   · have hae : (fun k : ℕ ↦ (k : ℝ)) =ᵐ[ν] 0 := ae_iff_of_countable.2 fun k hk ↦ by
       simpa using offspringSpan_eq_zero_iff.1 hd k hk
-    exact Eventually.of_forall fun n k ↦ by simp [hd, variance_congr hae, hε.le]
-  set d := ν.offspringSpan
+    exact fun ε hε ↦ .of_forall fun n k ↦ by simp [hd, variance_congr hae, hε.le]
   let P : Measure (ℕ → ℕ) := infinitePi fun _ ↦ ν
   have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
   have hcast := hiid.comp (f := (Nat.cast : ℕ → ℤ)) .of_discrete
-  have hspan : (P.map ((Nat.cast : ℕ → ℤ) ∘ fun ω : ℕ → ℕ ↦ ω 0)).HasMaximalSpan 0 d := by
-    rw [hcast.map_eq 0]
-    exact hasMaximalSpan_map_natCast_offspringSpan h0 hd
-  filter_upwards [localLimit_lattice_of_hasMaximalSpan (P := P) (fun i ω ↦ (ω i : ℤ))
-    hcast.iIndepFun (fun i ↦ hcast.identDistrib i 0) hspan ε hε] with n hn k
-  have hsum : P.real {ω | ∑ i ∈ Finset.range n, (ω i : ℤ) = d * (k : ℤ)} =
-      (ν.convolutionPower n).real {d * k} := by
-    have hS := ν.hasLaw_finset_sum_infinitePi_convolutionPower (Finset.range n)
-    rw [Finset.card_range] at hS
-    rw [← Set.ofPred_eq_eq_singleton, ← hS.measureReal_eq .of_discrete]
-    congr 1
-    ext ω
-    simp only [Set.mem_ofPred_eq]
-    norm_cast
   have hvar : Var[fun ω : ℕ → ℕ ↦ (ω 0 : ℝ); P] = Var[fun k : ℕ ↦ (k : ℝ); ν] :=
     (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0).variance_fun_comp .of_discrete
   have hmean : ∫ ω, (ω 0 : ℝ) ∂P = ∫ k, (k : ℝ) ∂ν :=
     (hiid.hasLaw 0).integral_comp (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
-  simpa only [hsum, Int.cast_natCast, hvar, hmean, Int.cast_zero, mul_zero, zero_add] using hn k
+  refine localLimit_convolutionPower_offspringSpan_of_infinitePi ν fun ε hε ↦ ?_
+  filter_upwards [localLimit_lattice_of_hasMaximalSpan (P := P) (fun i ω ↦ (ω i : ℤ))
+    hcast.iIndepFun (fun i ↦ hcast.identDistrib i 0)
+    ((hcast.map_eq 0).symm ▸ hasMaximalSpan_map_natCast_offspringSpan h0 hd) ε hε] with n hn k
+  simpa only [Int.cast_natCast, hvar, hmean, Int.cast_zero, mul_zero, zero_add] using hn k
 
 /-- **From a local limit theorem to the probability of the value `n - 1`.** Let `ν` have span
 `d ≠ 0`, let `a n → ∞`, and suppose that, uniformly in `k`,

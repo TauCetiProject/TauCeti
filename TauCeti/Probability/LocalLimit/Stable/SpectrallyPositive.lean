@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.Probability.LocalLimit.Stable.NormalAttraction
 
 /-!

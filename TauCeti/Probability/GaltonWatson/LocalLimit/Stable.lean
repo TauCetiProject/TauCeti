@@ -9,7 +9,7 @@ public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.Analysis.SpecialFunctions.Pow.NhdsZero
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
 import TauCeti.Probability.Distributions.Stable.NormalAttraction
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
@@ -200,37 +200,26 @@ theorem localLimit_convolutionPower_offspringSpan_of_isLittleO (hα : 1 < α) (h
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ,
       |(n : ℝ) ^ α⁻¹ / ν.offspringSpan * (ν.convolutionPower n).real {ν.offspringSpan * k} -
           stableDensity α c ((ν.offspringSpan * k - n) / (n : ℝ) ^ α⁻¹)| ≤ ε := by
-  intro ε hε
   have := isProbabilityMeasure_of_isLittleO_integral_pow_sub_cpow (by linarith) hν
   have hcrit := offspringMean_eq_one_of_isLittleO_integral_pow_sub_cpow hα hν
   have hd : ν.offspringSpan ≠ 0 :=
     offspringSpan_eq_zero_iff_offspringMean_eq_zero.not.2 (by simp [hcrit])
-  set d := ν.offspringSpan
-  let P : Measure (ℕ → ℕ) := infinitePi fun _ ↦ ν
+  have h0 := apply_singleton_zero_ne_zero_of_isLittleO_integral_pow_sub_cpow hα hc hν
   have hcast := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
     (f := (Nat.cast : ℕ → ℤ)) .of_discrete
-  have hspan : (P.map ((Nat.cast : ℕ → ℤ) ∘ fun ω : ℕ → ℕ ↦ ω 0)).HasMaximalSpan 0 d := by
-    rw [hcast.map_eq 0]
-    exact hasMaximalSpan_map_natCast_offspringSpan
-      (apply_singleton_zero_ne_zero_of_isLittleO_integral_pow_sub_cpow hα hc hν) hd
-  have hlaw : (P.map fun ω : ℕ → ℕ ↦ (((ω 0 : ℕ) : ℤ) - (1 : ℝ) : ℝ)) =
+  have hlaw : ((infinitePi fun _ ↦ ν).map fun ω : ℕ → ℕ ↦ (((ω 0 : ℕ) : ℤ) - (1 : ℝ) : ℝ)) =
       ν.map fun k : ℕ ↦ (k - 1 : ℝ) := by
     have hev := measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0
-    rw [← hev.map_eq, map_map .of_discrete hev.measurable]
-    simp only [Function.comp_def, Function.eval, Int.cast_natCast, P]
+    conv_rhs => rw [← hev.map_eq, map_map .of_discrete hev.measurable]
+    simp only [Function.comp_def, Function.eval, Int.cast_natCast]
   have hφ := hν.charFun_map_natCast_sub_one_sub_cpow
   rw [← hlaw] at hφ
+  refine localLimit_convolutionPower_offspringSpan_of_infinitePi ν fun ε hε ↦ ?_
   filter_upwards [hcast.iIndepFun.localLimit_lattice_of_isLittleO_charFun_sub_cpow
-    (fun i ↦ hcast.identDistrib i 0) hspan hα hc hφ ε hε] with n hn k
-  have hsum : P.real {ω | ∑ i ∈ Finset.range n, (ω i : ℤ) = d * (k : ℤ)} =
-      (ν.convolutionPower n).real {d * k} := by
-    have h := ν.infinitePi_setOf_sum_mem (Finset.range n) (T := {d * k})
-      (measurableSet_singleton _).nullMeasurableSet
-    rw [Finset.card_range] at h
-    rw [measureReal_def, measureReal_def, ← h]
-    simp only [Set.mem_singleton_iff, ← Nat.cast_mul, ← Nat.cast_sum, Nat.cast_inj, P]
-  rw [← hsum]
-  simpa using hn (d * k)
+    (fun i ↦ hcast.identDistrib i 0)
+    ((hcast.map_eq 0).symm ▸ hasMaximalSpan_map_natCast_offspringSpan h0 hd) hα hc hφ ε hε]
+    with n hn k
+  simpa using hn (ν.offspringSpan * k)
 
 /-- **Local probabilities of offspring sums, stable case.** Under the expansion
 `f(w) = w + c (1 - w) ^ α + o(|1 - w| ^ α)` of the generating function of `ν`, with `α > 1` and

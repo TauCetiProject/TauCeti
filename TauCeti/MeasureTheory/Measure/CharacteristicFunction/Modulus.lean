@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
 /-!
@@ -89,17 +90,6 @@ theorem _root_.MeasureTheory.Measure.norm_charFun_map_add_const {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) (c t : E) : ‖charFun (μ.map (· + c)) t‖ = ‖charFun μ t‖ := by
   rw [charFun_map_add_const, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
-
-/-- Centring at `m` multiplies the characteristic function by the phase `exp (-i ⟪m, t⟫)`. -/
-theorem _root_.AEMeasurable.charFun_map_sub_const {Ω E : Type*} [MeasurableSpace Ω]
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {P : Measure Ω} {X : Ω → E} (hX : AEMeasurable X P) (m t : E) :
-    charFun (P.map fun ω ↦ X ω - m) t = cexp (-(⟪m, t⟫ * I)) * charFun (P.map X) t := by
-  have h : (P.map fun ω ↦ X ω - m) = (P.map X).map (· + -m) := by
-    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
-    simp only [Function.comp_def, sub_eq_add_neg]
-  rw [h, charFun_map_add_const, mul_comm]
-  simp
 
 /-- Centring does not change the modulus of the characteristic function. -/
 @[simp]
