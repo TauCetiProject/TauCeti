@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
+public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 
 /-!
 # Trees among combinatorial maps
@@ -31,6 +31,8 @@ A tree has at least one edge here, since a map with no dart has no face.
   and has one vertex more than edges.
 * `TauCeti.CombinatorialMap.isTree_of_edgeCount_lt_ncard_range`: the criterion by a function on the
   darts that is invariant under the rotation.
+* `TauCeti.CombinatorialMap.isTree_transport_iff`: being a tree does not depend on the names of the
+  darts.
 -/
 
 public section
@@ -79,6 +81,13 @@ theorem isTree_of_edgeCount_lt_ncard_range {X : Type*} {f : D → X} (h : M.IsCo
     (Nat.succ_le_of_lt (hcard.trans_le (by
       rw [vertexCount_def]
       exact M.σ.ncard_range_le_orbitCount hf)))⟩
+
+variable (M) in
+/-- Transport along a bijection of the darts preserves trees. -/
+@[simp]
+theorem isTree_transport_iff {D' : Type*} [Finite D'] (e : D ≃ D') :
+    (M.transport e).IsTree ↔ M.IsTree := by
+  simp [isTree_iff]
 
 end CombinatorialMap
 

@@ -69,6 +69,20 @@ open scoped TensorProduct
 
 namespace Representation
 
+/-- Over a period field, surjectivity of the comparison map is equivalent to the
+existence of a fixed basis even without identifying the field of constants. -/
+theorem periodComparison_surjective_iff_exists_basis_of_isField
+    {F G B E V : Type*} [Field F] [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V]
+    [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [CommSemiring E] [Algebra E B]
+    [SMulCommClass F E B] [SMulCommClass G E B] (ρ : Representation F G V) (h : IsField B) :
+    Function.Surjective (ρ.periodComparison B E) ↔
+      ∃ (s : Set (B ⊗[F] V)) (b : Basis s B (B ⊗[F] V)), ∀ i, b i ∈ ρ.periodInvariants B E := by
+  let := h.toField
+  rw [← periodComparisonFilter_surjective_top_iff,
+    periodComparisonFilter_surjective_iff_exists_basis ρ ⊤
+      (fun _ _ hc _ ↦ (isUnit_iff_ne_zero.mpr hc).dvd)]
+  simp only [periodInvariantsFilter_top]
+
 variable {F G B E V : Type*} [Field F] [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V]
   [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [Field E] [Algebra E B]
   [SMulCommClass F E B] [SMulCommClass G E B] (ρ : Representation F G V)

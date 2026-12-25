@@ -165,8 +165,8 @@ theorem isClosed_setOf_exists_P (E : C) :
 stability conditions whose slicings are pairwise at distance less than `1`. -/
 theorem injOn_Z_of_edist_lt_one {S : Set (StabilityCondition v)}
     (hS : ∀ σ ∈ S, ∀ τ ∈ S, edist σ.slicing τ.slicing < 1) : S.InjOn fun σ ↦ σ.Z :=
-  fun σ hσ τ hτ hZ ↦ StabilityCondition.ext (congrArg PreStabilityCondition.slicing
-    (σ.toPreStabilityCondition.eq_of_Z_eq_of_edist_lt_one hZ (hS σ hσ τ hτ))) hZ
+  fun σ hσ τ hτ hZ ↦ toPreStabilityCondition_injective
+    (σ.toPreStabilityCondition.eq_of_Z_eq_of_edist_lt_one hZ (hS σ hσ τ hτ))
 
 /-- **The central charge is locally injective** (Bridgeland, Lemma 6.4): every stability condition
 `σ` has a neighbourhood, the stability conditions whose slicings are at distance less than `1/2`

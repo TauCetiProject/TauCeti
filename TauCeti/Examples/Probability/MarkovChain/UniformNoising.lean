@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.UniformRates
+public import Mathlib.Algebra.Group.Translate
 public import Mathlib.LinearAlgebra.Matrix.Notation
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Tactic.FinCases
@@ -30,12 +32,20 @@ diffusion models learn. They depend on time although `Q` does not:
 * at `s = 0` the rows are `(-7/5, 4/5, 3/5)`, `(5/4, -2, 3/4)` and `(5/3, 4/3, -3)`;
 * at `s = T` the rows are `(-1, 2/3, 1/3)`, `(3/2, -2, 1/2)` and `(3, 2, -5)`.
 
+Keeping the diagonal of `Q` at `s = 0` would give a first row sum of `-3/5` instead of zero.
+
 Without positivity of the masses the reversed rates can be unbounded. Started from the point mass
 at `0`, the law at time `t` is
 `((1 + 2 exp (-3 t)) / 3, (1 - exp (-3 t)) / 3, (1 - exp (-3 t)) / 3)`, which vanishes off `0` at
 `t = 0`. The reversed rate from `1` to `0` at reversed time `s` is
 `(1 + 2 exp (-3 (T - s))) / (1 - exp (-3 (T - s)))`, and it tends to infinity as `s` increases
 to `T` (`TauCeti.Examples.UniformNoising.tendsto_reversedRate_pointMarginal_one_zero`).
+At that endpoint the reversed rates predict zero derivative for the mass at state `1`,
+but its derivative is `-1`. Every mass is positive at positive times. On `[δ, δ + L]` with
+`δ > 0`, the reversed law and stochastic transition matrices solve their forward equations
+in the shifted time coordinate, with reversed time running from `0` to `L`
+(`isQMatrix_reversedRate_and_hasDerivWithinAt_translate_pointMarginal` and
+`reversedTransition_translate_pointMarginal_forward_and_mem_rowStochastic`).
 
 ## References
 
@@ -54,6 +64,16 @@ namespace TauCeti.Examples.UniformNoising
 /-- The uniform rates on three states, `J - 3 • 1`, at every time. -/
 def rates : ℝ → Matrix (Fin 3) (Fin 3) ℝ :=
   fun _ ↦ (1 : ℝ) • uniformRate (Fin 3)
+
+/-- The constant uniform rates form a Q-matrix at every time. -/
+theorem isQMatrix_rates (t : ℝ) : (rates t).IsQMatrix := by
+  simp [rates, isQMatrix_uniformRate]
+
+/-- The uniform rates are continuous in time. -/
+@[fun_prop]
+theorem continuous_rates : Continuous rates := by
+  unfold rates
+  exact continuous_const
 
 /-- The initial law `(1/2, 1/3, 1/6)`. -/
 def initial : Fin 3 → ℝ := ![1 / 2, 1 / 3, 1 / 6]
@@ -95,15 +115,8 @@ theorem marginal_pos {t : ℝ} (ht : 0 ≤ t) (j : Fin 3) : 0 < marginal t j := 
 
 /-- The law solves the forward equation `p' = p ᵥ* Q` at every time. -/
 theorem hasDerivAt_marginal (t : ℝ) : HasDerivAt marginal (marginal t ᵥ* rates t) t := by
-  have hfun : marginal = fun t j ↦ 1 / 3 + Real.exp (-3 * t) * (initial j - 1 / 3) :=
-    funext fun t ↦ funext (marginal_apply t)
-  rw [hasDerivAt_pi]
-  intro j
-  have he : HasDerivAt (fun t ↦ Real.exp (-3 * t)) (Real.exp (-3 * t) * -3) t := by
-    simpa using ((hasDerivAt_id t).const_mul (-3)).exp
-  rw [hfun]
-  refine ((he.mul_const (initial j - 1 / 3)).const_add (1 / 3)).congr_deriv ?_
-  fin_cases j <;> simp [rates, vecMul, dotProduct, Fin.sum_univ_three, initial] <;> ring
+  unfold marginal
+  exact hasDerivAt_vecMul_propagator continuous_rates initial 0 t
 
 /-- **The reversed uniform noising chain.** On `[0, T]` the reversed rates are Q-matrices, and
 the law read backwards, `s ↦ p(T - s)`, solves their forward equation. -/
@@ -140,6 +153,17 @@ theorem reversedRate_horizon :
     simp [TauCeti.Probability.reversedRate_def, marginal_zero, initial, rates,
       Finset.sum_erase_eq_sub, Fin.sum_univ_three] <;> norm_num
 
+-- Keeping the original diagonal at reversed time zero gives a nonzero first row sum.
+example :
+    ∑ j, ((diagonal (marginal horizon))⁻¹ * (rates horizon)ᵀ *
+      diagonal (marginal horizon)) 0 j = -3 / 5 := by
+  have ht : 0 ≤ horizon := by
+    rw [horizon]
+    positivity
+  rw [(rates horizon).sum_inv_diagonal_mul_transpose_mul 0
+    (fun _ i ↦ (marginal_pos ht i).ne'), marginal_horizon]
+  norm_num [rates, vecMul_apply_eq_sum, Fin.sum_univ_three]
+
 /-! ### Started from a point mass -/
 
 /-- The law at time `t` of the chain started at the state `0`. -/
@@ -152,6 +176,27 @@ theorem pointMarginal_apply (t : ℝ) (j : Fin 3) :
   unfold pointMarginal rates
   rw [vecMul_propagator_smul_uniformRate_apply (β := fun _ ↦ 1) continuousOn_const]
   simp
+
+/-- At time zero all the mass is at state `0`. -/
+@[simp]
+theorem pointMarginal_zero : pointMarginal 0 = Pi.single 0 1 := by
+  simp [pointMarginal]
+
+/-- Starting from state `0`, all three states have positive mass at every positive time. -/
+theorem pointMarginal_pos {t : ℝ} (ht : 0 < t) (j : Fin 3) : 0 < pointMarginal t j := by
+  rw [pointMarginal_apply]
+  rcases eq_or_ne j 0 with rfl | hj
+  · rw [Pi.single_eq_same]
+    linarith [Real.exp_pos (-3 * t)]
+  · rw [Pi.single_eq_of_ne hj]
+    have h : Real.exp (-3 * t) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+    linarith
+
+/-- The point-mass solution satisfies the forward equation even at time zero. -/
+theorem hasDerivAt_pointMarginal (t : ℝ) :
+    HasDerivAt pointMarginal (pointMarginal t ᵥ* rates t) t := by
+  unfold pointMarginal
+  exact hasDerivAt_vecMul_propagator continuous_rates (Pi.single 0 1) 0 t
 
 /-- Started at `0`, the reversed rate from `1` to `0` at reversed time `s` is
 `(1 + 2 exp (-3 (T - s))) / (1 - exp (-3 (T - s)))`. -/
@@ -185,5 +230,68 @@ theorem tendsto_reversedRate_pointMarginal_one_zero :
     rw [mem_Ioi, sub_pos, Real.exp_lt_one_iff]
     linarith [mem_Iio.1 hs]
   exact hnum.pos_mul_atTop (by norm_num) (tendsto_inv_nhdsGT_zero.comp hden)
+
+-- At the endpoint division by zero wipes out row 1. The reversed equation predicts
+-- zero velocity at state 1, whereas the mass there has derivative -1.
+example (T : ℝ) :
+    reversedRate rates pointMarginal T T 1 = 0 ∧
+      (pointMarginal 0 ᵥ* reversedRate rates pointMarginal T T) 1 = 0 ∧
+      HasDerivAt (fun s ↦ pointMarginal (T - s) 1) (-1) T := by
+  refine ⟨?_, ?_, ?_⟩
+  · ext j
+    simp [TauCeti.Probability.reversedRate_def, Matrix.reversedRate_def]
+  · simp [TauCeti.Probability.reversedRate_def]
+  · simpa [rates] using
+      hasDerivAt_pi.mp (HasDerivAt.comp_const_sub T T (hasDerivAt_pointMarginal (T - T))) 1
+
+/-! ### Reversal after a positive start time
+
+For an interval `[δ, T]`, take `L = T - δ`. In the new time coordinate the law is
+`translate (-δ) pointMarginal`, whose value at `t` is `pointMarginal (t + δ)`.
+-/
+
+/-- After a positive shift, all three masses are positive from time zero onwards. -/
+theorem translate_pointMarginal_pos {δ : ℝ} (hδ : 0 < δ) :
+    ∀ t ≥ 0, ∀ i, 0 < translate (-δ) pointMarginal t i := by
+  intro t ht
+  rw [translate_apply, sub_neg_eq_add]
+  exact pointMarginal_pos (add_pos_of_nonneg_of_pos ht hδ)
+
+/-- Translating the point-mass solution preserves the forward equation since the rates
+are constant. -/
+theorem hasDerivAt_translate_pointMarginal (a t : ℝ) :
+    HasDerivAt (translate a pointMarginal) (translate a pointMarginal t ᵥ* rates t) t := by
+  rw [funext (translate_apply a pointMarginal)]
+  simpa only [rates] using
+    HasDerivAt.comp_sub_const t a (hasDerivAt_pointMarginal (t - a))
+
+/-- After shifting the start to `δ > 0`, the reversed rates are Q-matrices and the law
+read backwards solves their forward equation on the entire interval `[0, L]`. -/
+theorem isQMatrix_reversedRate_and_hasDerivWithinAt_translate_pointMarginal
+    {δ L s : ℝ} (hδ : 0 < δ) (hs : s ∈ Icc 0 L) :
+    (reversedRate rates (translate (-δ) pointMarginal) L s).IsQMatrix ∧
+      HasDerivWithinAt (fun t ↦ translate (-δ) pointMarginal (L - t))
+        (translate (-δ) pointMarginal (L - s) ᵥ*
+          reversedRate rates (translate (-δ) pointMarginal) L s) (Icc 0 L) s :=
+  TauCeti.Probability.isQMatrix_reversedRate_and_hasDerivWithinAt
+    (fun t _ ↦ isQMatrix_rates t)
+    (fun t ht ↦ translate_pointMarginal_pos hδ t ht.1)
+    (fun t _ ↦ (hasDerivAt_translate_pointMarginal _ t).hasDerivWithinAt) hs
+
+/-- After shifting the start to `δ > 0`, the reversed transitions from any `u ∈ [0, L]`
+are stochastic and solve the forward equation from the identity on `[u, L]`. -/
+theorem reversedTransition_translate_pointMarginal_forward_and_mem_rowStochastic
+    {δ L u : ℝ} (hδ : 0 < δ) (hu : u ∈ Icc 0 L) :
+    reversedTransition rates (translate (-δ) pointMarginal) L u u = 1 ∧
+      (∀ v ∈ Icc u L, ∀ i j,
+        HasDerivWithinAt (fun w ↦ reversedTransition rates (translate (-δ) pointMarginal) L u w i j)
+          ((reversedTransition rates (translate (-δ) pointMarginal) L u v *
+            reversedRate rates (translate (-δ) pointMarginal) L v) i j) (Icc u L) v) ∧
+      ∀ v ∈ Icc u L,
+        reversedTransition rates (translate (-δ) pointMarginal) L u v ∈ rowStochastic ℝ (Fin 3) :=
+  reversedTransition_forward_and_mem_rowStochastic continuous_rates.continuousOn
+    (fun t _ ↦ isQMatrix_rates t)
+    (fun t _ ↦ (hasDerivAt_translate_pointMarginal _ t).hasDerivWithinAt)
+    (fun t ht ↦ translate_pointMarginal_pos hδ t ht.1) hu
 
 end TauCeti.Examples.UniformNoising

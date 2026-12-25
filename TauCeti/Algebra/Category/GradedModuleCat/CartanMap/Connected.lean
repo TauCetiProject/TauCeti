@@ -25,8 +25,8 @@ Consequently the class `[A]` of the regular module is a basis of the Laurent Gro
 `[⨁ⱼ A{dⱼ}] = (∑ⱼ q^{dⱼ}) [A]`, and it is free because the graded Hom-dimension functional of
 the residue field `A / A₊`, `TauCeti.gradedHomShiftCoordinate`, takes the value `1` on it. This is
 the projective basis in which the Betti Poincaré series of graded modules over `A` are read off,
-for algebras that are not finite-dimensional and to which
-`TauCeti.gradedIdempotentProjectiveBasis` does not apply.
+including algebras that are not finite-dimensional. For locally finite algebras this also follows
+from `TauCeti.gradedIdempotentProjectiveBasis`.
 
 ## Main results
 

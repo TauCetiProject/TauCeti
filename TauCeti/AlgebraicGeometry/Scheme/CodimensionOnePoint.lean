@@ -184,6 +184,16 @@ lemma finite_setOfPred_notMem {X : Scheme.{u}} [IrreducibleSpace X]
   rw [hU.closure_eq]
   exact fun h ↦ (Set.nonempty_coe_sort.mp ‹Nonempty U›).ne_empty (compl_eq_top.mp h)
 
+/-- An open condition true at the generic point fails in only finitely many
+codimension-one points. -/
+theorem finite_setOfPred_not_of_isOpen {X : Scheme.{u}} [IrreducibleSpace X]
+    [NoetherianSpace X] {p : X → Prop} (ho : IsOpen {x | p x})
+    (hp : p (genericPoint X)) :
+    {x : CodimensionOnePoint X | ¬ p x}.Finite := by
+  let U : X.Opens := ⟨_, ho⟩
+  have : Nonempty U := ⟨⟨_, hp⟩⟩
+  exact CodimensionOnePoint.finite_setOfPred_notMem U
+
 /-- Pushforward of a codimension-one point along an open immersion. -/
 def mapOfIsOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
     (y : CodimensionOnePoint U) : CodimensionOnePoint X :=

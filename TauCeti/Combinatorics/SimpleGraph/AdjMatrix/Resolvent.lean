@@ -33,6 +33,8 @@ The numbers `(P_θ)_{xx}` are the squares of the angles at `x`; so the character
   `(t I - A) ∑_θ (t - θ)⁻¹ P_θ = I`.
 * `SimpleGraph.inv_scalar_sub_adjMatrix_eq_sum_adjEigenspaceProjection`: off the spectrum,
   `(t I - A)⁻¹ = ∑_θ (t - θ)⁻¹ P_θ`.
+* `SimpleGraph.sum_inv_smul_one_sub_adjMatrix_apply`: off the spectrum, the sum of the entries of
+  `(z I - A)⁻¹` is `n ∑_θ β_θ² / (z - θ)`, with `β_θ` the main angle of `θ`.
 * `SimpleGraph.eval_charpoly_submatrix_compl`: off the spectrum,
   `p_{G - x}(t) = p_G(t) ∑_θ (P_θ)_{xx} / (t - θ)`.
 
@@ -70,6 +72,22 @@ theorem inv_scalar_sub_adjMatrix_eq_sum_adjEigenspaceProjection {t : ℝ}
     (scalar V t - G.adjMatrix ℝ)⁻¹ =
       ∑ θ ∈ G.adjSpectrum.toFinset, (t - θ)⁻¹ • G.adjEigenspaceProjection θ :=
   inv_eq_right_inv (G.scalar_sub_adjMatrix_mul_sum_adjEigenspaceProjection ht)
+
+/-- Off the spectrum, the sum of the entries of the resolvent `(z - A)⁻¹` of the adjacency matrix
+is `n ∑_θ β_θ² / (z - θ)`, the sum over the distinct eigenvalues `θ`, where `β_θ` is the main angle
+of `θ`. -/
+theorem sum_inv_smul_one_sub_adjMatrix_apply {z : ℝ} (hz : z ∉ G.adjSpectrum) :
+    ∑ x, ∑ y, (z • (1 : Matrix V V ℝ) - G.adjMatrix ℝ)⁻¹ x y =
+      Fintype.card V * ∑ θ ∈ G.adjSpectrum.toFinset, G.mainAngle θ ^ 2 / (z - θ) := by
+  have key : ∑ x, ∑ y, (z • (1 : Matrix V V ℝ) - G.adjMatrix ℝ)⁻¹ x y =
+      inner ℝ onesVec (toEuclideanLin (scalar V z - G.adjMatrix ℝ)⁻¹ onesVec) := by
+    simp [toLpLin_apply, mulVec, dotProduct, smul_one_eq_diagonal]
+  rw [key, G.inv_scalar_sub_adjMatrix_eq_sum_adjEigenspaceProjection hz, map_sum,
+    LinearMap.sum_apply, inner_sum, Finset.mul_sum]
+  refine sum_congr rfl fun θ _ ↦ ?_
+  rw [map_smul, LinearMap.smul_apply, toEuclideanLin_adjEigenspaceProjection,
+    ContinuousLinearMap.coe_coe, inner_smul_right, inner_onesVec_starProjection_adjEigenspace]
+  ring
 
 /-- **The characteristic polynomial of a vertex-deleted graph.** For a vertex `x` and a real `t`
 that is not an adjacency eigenvalue, `p_{G - x}(t) = p_G(t) ∑_θ (P_θ)_{xx} / (t - θ)`, the sum over
