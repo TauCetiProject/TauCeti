@@ -200,15 +200,14 @@ theorem _root_.WeierstrassCurve.IsIntegralModularForm.exists_qExpansion_eq_map_s
 
 /-- **An integral modular form with constant coefficient `1`.** In every even weight `k ≠ 2`
 there is an integral modular form in `ℤ[c₄, c₆, Δ]` whose Tate expansion has constant coefficient
-`1`.
-
-The exponents in the proof are those of the private lemma `exists_mem_range_coeff_zero_eq_one` in
-Mathlib's `Mathlib/NumberTheory/ModularForms/LevelOne/GradedRing.lean`, the analogue over `ℂ`. -/
+`1`. -/
 theorem exists_isIntegralModularForm_constantCoeff_specialize_tateCurve_eq_one {k : ℕ}
     (hk : Even k) (h₂ : k ≠ 2) :
     ∃ g ∈ Algebra.adjoin ℤ {Universal.curve.c₄, Universal.curve.c₆, Universal.curve.Δ},
       IsIntegralModularForm k g ∧ constantCoeff (tateCurve.specialize g) = 1 := by
-  -- Take `g = c₄ᵃ (-c₆)ᵇ` with `4 a + 6 b = k`.
+  -- Take `g = c₄ᵃ (-c₆)ᵇ` with `4 a + 6 b = k`. The exponents are those of the private lemma
+  -- `exists_mem_range_coeff_zero_eq_one`, the analogue over `ℂ`, in Mathlib's
+  -- `Mathlib/NumberTheory/ModularForms/LevelOne/GradedRing.lean`.
   obtain ⟨a, b, rfl⟩ : ∃ a b : ℕ, 4 * a + 6 * b = k :=
     ⟨k / 4 - k % 4 / 2, k % 4 / 2, by grind⟩
   refine ⟨Universal.curve.c₄ ^ a * (-Universal.curve.c₆) ^ b,

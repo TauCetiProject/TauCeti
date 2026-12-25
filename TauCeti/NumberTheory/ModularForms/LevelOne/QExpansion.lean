@@ -526,6 +526,7 @@ theorem mem_range_map_of_qExpansion_discriminant_mul_mem {R : Type*} [Ring R] (�
 /-- The `q`-expansion of a level-one cusp form `g` is the `q`-expansion of `Δ` times that of
 `g / Δ`. This is Mathlib's `ModularForm.qExpansion_eq_qExpansion_discriminant_mul` for a form given
 as a cusp form. -/
+@[simp]
 theorem _root_.CuspForm.qExpansion_discriminant_mul_qExpansion_discriminantEquiv {k : ℤ}
     (g : CuspForm 𝒮ℒ k) :
     qExpansion 1 discriminant * qExpansion 1 (CuspForm.discriminantEquiv g) = qExpansion 1 g := by
