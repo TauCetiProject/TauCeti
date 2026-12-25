@@ -45,6 +45,9 @@ Mathlib's `IsModuleTopology.continuous_of_linearMap`.
 * `LinearMap.isQuotientMap_of_isTateRing`: the same map induces the quotient topology.
 * `LinearMap.isStrictMap_of_isClosed_range_of_isTateRing`: a linear map continuous at zero with
   closed range in a completely metrisable target is strict.
+* `Topology.IsStrictMap.eventually_pow_smul_inter_range_subset_image`: for a strict linear map,
+  powers of a topologically nilpotent element carry the bounded parts of the range into the image
+  of a neighbourhood of zero (bounded torsion).
 * `LinearMap.eventually_pow_smul_inter_range_subset_image_of_isTateRing`: under the same closed
   range hypothesis, powers of a topologically nilpotent element carry the bounded parts of the
   range into the image of a neighbourhood of zero (bounded torsion).
@@ -97,6 +100,33 @@ source lemma asks it to be complete, separated and countably uniform.
 public section
 
 open Filter Pointwise Topology
+
+namespace Topology.IsStrictMap
+
+variable {A M N : Type*} [Ring A] [TopologicalSpace A]
+  [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M] [Module A M]
+  [AddCommGroup N] [TopologicalSpace N] [Module A N]
+
+/-- **Bounded torsion for a strict linear map.** Let `f` be a strict linear map, `a` topologically
+nilpotent, `S` a bounded subset of the target and `V` a neighbourhood of zero in the source. Then
+all large powers of `a` carry `S ∩ range f` into `f '' V`. -/
+theorem eventually_pow_smul_inter_range_subset_image {f : M →ₗ[A] N} (hf : IsStrictMap f) {a : A}
+    (ha : IsTopologicallyNilpotent a) {S : Set N} (hS : TauCeti.IsModuleBounded A S)
+    {V : Set M} (hV : V ∈ 𝓝 0) :
+    ∀ᶠ n : ℕ in atTop, a ^ n • (S ∩ (f.range : Set N)) ⊆ f '' V := by
+  have ho := (LinearMap.isStrictMap_iff_isOpenQuotientMap_rangeRestrict.mp hf).isOpenMap
+  have hU := ho.image_mem_nhds hV
+  rw [map_zero, mem_nhds_subtype, ZeroMemClass.coe_zero] at hU
+  obtain ⟨W, hW, hWU⟩ := hU
+  obtain ⟨T, hT, hTS⟩ := TauCeti.isModuleBounded_iff.mp hS W hW
+  filter_upwards [Filter.Tendsto.eventually_mem ha hT] with n hn
+  refine Set.smul_set_subset_iff.mpr fun y ⟨hyS, hy⟩ ↦ ?_
+  have hz : (⟨a ^ n • y, f.range.smul_mem _ hy⟩ : f.range) ∈ Subtype.val ⁻¹' W :=
+    hTS (Set.smul_mem_smul hn hyS)
+  obtain ⟨x, hx, hxy⟩ := hWU hz
+  exact ⟨x, hx, by simpa using congrArg Subtype.val hxy⟩
+
+end Topology.IsStrictMap
 
 namespace LinearMap
 
@@ -155,19 +185,9 @@ theorem eventually_pow_smul_inter_range_subset_image_of_isTateRing
     (hfc : ContinuousAt (f : M → N) 0) (hr : IsClosed (f.range : Set N)) {a : A}
     (ha : IsTopologicallyNilpotent a) {S : Set N} (hS : TauCeti.IsModuleBounded A S)
     {V : Set M} (hV : V ∈ 𝓝 0) :
-    ∀ᶠ n : ℕ in atTop, a ^ n • (S ∩ (f.range : Set N)) ⊆ f '' V := by
-  have ho := (LinearMap.isStrictMap_iff_isOpenQuotientMap_rangeRestrict.mp
-    (f.isStrictMap_of_isClosed_range_of_isTateRing hfc hr)).isOpenMap
-  have hU := ho.image_mem_nhds hV
-  rw [map_zero, mem_nhds_subtype, ZeroMemClass.coe_zero] at hU
-  obtain ⟨W, hW, hWU⟩ := hU
-  obtain ⟨T, hT, hTS⟩ := TauCeti.isModuleBounded_iff.mp hS W hW
-  filter_upwards [Filter.Tendsto.eventually_mem ha hT] with n hn
-  refine Set.smul_set_subset_iff.mpr fun y ⟨hyS, hy⟩ ↦ ?_
-  have hz : (⟨a ^ n • y, f.range.smul_mem _ hy⟩ : f.range) ∈ Subtype.val ⁻¹' W :=
-    hTS (Set.smul_mem_smul hn hyS)
-  obtain ⟨x, hx, hxy⟩ := hWU hz
-  exact ⟨x, hx, by simpa using congrArg Subtype.val hxy⟩
+    ∀ᶠ n : ℕ in atTop, a ^ n • (S ∩ (f.range : Set N)) ⊆ f '' V :=
+  Topology.IsStrictMap.eventually_pow_smul_inter_range_subset_image
+    (f.isStrictMap_of_isClosed_range_of_isTateRing hfc hr) ha hS hV
 
 /-- **Bounded torsion from exactness over a Tate ring.** The exact-pair form of
 `LinearMap.eventually_pow_smul_inter_range_subset_image_of_isTateRing`: if `f` and `g` are exact
