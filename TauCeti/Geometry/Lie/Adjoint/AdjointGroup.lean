@@ -116,9 +116,7 @@ private theorem continuous_rangeRestrict_Ad : Continuous (Ad (I := I) (G := G)).
   continuous_induced_rng.mpr continuous_Ad
 
 /-- **The adjoint representation of a connected Lie group is an open map onto the adjoint group**
-when the Killing form of the Lie algebra is nondegenerate. The adjoint group is then closed in the
-automorphism group, hence locally compact, and the open mapping theorem applies to the σ-compact
-group `G`. -/
+when the Killing form of the Lie algebra is nondegenerate. -/
 theorem isOpenMap_rangeRestrict_Ad [ConnectedSpace G]
     [IsKilling ℝ (LeftInvariantDerivation I G)] :
     IsOpenMap (Ad (I := I) (G := G)).rangeRestrict := by
@@ -138,9 +136,7 @@ theorem isOpenMap_rangeRestrict_Ad [ConnectedSpace G]
 /-! ### Compactness -/
 
 /-- **A connected Lie group whose Killing form is negative definite is compact**, whatever its
-centre. The adjoint group of the Lie algebra is compact, `Ad` maps `G` openly onto it with central
-kernel, and a connected Lie group with perfect, centreless Lie algebra is compact as soon as its
-quotient by a central subgroup is. -/
+centre. -/
 theorem compactSpace_of_killingForm_neg [ConnectedSpace G]
     (h : ∀ X : LeftInvariantDerivation I G, X ≠ 0 →
       killingForm ℝ (LeftInvariantDerivation I G) X X < 0) :
@@ -169,8 +165,7 @@ theorem compactSpace_iff_killingForm_neg [ConnectedSpace G]
     CompactSpace G ↔ ∀ X : LeftInvariantDerivation I G, X ≠ 0 →
       killingForm ℝ (LeftInvariantDerivation I G) X X < 0 := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  exact ⟨fun _ _ ↦
-    LeftInvariantDerivation.killingForm_self_neg_of_center_eq_bot (center_eq_bot ℝ _),
+  exact ⟨fun _ X ↦ X.killingForm_self_neg_of_center_eq_bot (center_eq_bot ℝ _),
     compactSpace_of_killingForm_neg⟩
 
 end TauCeti.Lie

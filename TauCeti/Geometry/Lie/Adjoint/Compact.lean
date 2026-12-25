@@ -158,14 +158,17 @@ theorem _root_.LeftInvariantDerivation.killingForm_self_eq_zero_iff
     exists_posDef_orthogonal_derivedSeries_one_eq_center_of_compactSpace (I := I) (G := G)
   exact B.killingForm_self_eq_zero_iff_of_posDef hsymm hpos hinv X
 
-/-- The Killing form of the Lie algebra of a compact finite-dimensional real smooth Lie group with
-centreless Lie algebra, for instance a semisimple one (`LieAlgebra.center_eq_bot`), is negative
-definite. -/
+omit [FiniteDimensional ℝ E] in
+/-- The Killing form of the Lie algebra of a compact real smooth Lie group with centreless Lie
+algebra, for instance a semisimple one (`LieAlgebra.center_eq_bot`), is negative definite. The
+model space need not be assumed finite-dimensional, since this follows from compactness. -/
 theorem _root_.LeftInvariantDerivation.killingForm_self_neg_of_center_eq_bot
-    (h : center ℝ (LeftInvariantDerivation I G) = ⊥) {X : LeftInvariantDerivation I G}
-    (hX : X ≠ 0) : killingForm ℝ (LeftInvariantDerivation I G) X X < 0 :=
-  X.killingForm_self_nonpos.lt_of_ne fun h0 ↦ hX <| by
-    rwa [LeftInvariantDerivation.killingForm_self_eq_zero_iff, h, LieSubmodule.mem_bot] at h0
+    (X : LeftInvariantDerivation I G) (h : center ℝ (LeftInvariantDerivation I G) = ⊥)
+    (hX : X ≠ 0) : killingForm ℝ (LeftInvariantDerivation I G) X X < 0 := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : FiniteDimensional ℝ E := FiniteDimensional.of_locallyCompact_manifold (𝕜 := ℝ) G I
+  refine X.killingForm_self_nonpos.lt_of_ne fun h0 ↦ hX ?_
+  rwa [LeftInvariantDerivation.killingForm_self_eq_zero_iff, h, LieSubmodule.mem_bot] at h0
 
 /-- The Killing form of the derived algebra of the Lie algebra of a compact
 finite-dimensional real smooth Lie group is strictly negative at every nonzero vector. -/

@@ -209,8 +209,8 @@ theorem groupRealRank_eq_zero_of_compactSpace [CompactSpace G] : groupRealRank I
   have := I.t2Space_of_lieGroup ∞ (G := G)
   have := FiniteDimensional.of_locallyCompact_manifold (𝕜 := ℝ) G I
   by_cases h : IsSemisimple ℝ (LeftInvariantDerivation I G)
-  · exact realRank_eq_zero_of_killingForm_neg fun _ ↦
-      LeftInvariantDerivation.killingForm_self_neg_of_center_eq_bot (center_eq_bot ℝ _)
+  · exact realRank_eq_zero_of_killingForm_neg fun X ↦
+      X.killingForm_self_neg_of_center_eq_bot (center_eq_bot ℝ _)
   · exact groupRealRank_eq_zero_of_not_isSemisimple I G h
 
 /-- **A connected real Lie group with semisimple Lie algebra has real rank `0` exactly when it is
