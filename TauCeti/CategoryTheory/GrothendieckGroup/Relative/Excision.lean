@@ -197,7 +197,8 @@ theorem map_surjective_of_fullyFaithful_patchingFunctor [HasZeroObject C'] [IsId
   obtain ⟨S, Q, ⟨g⟩⟩ := Functor.IsSummandDense.exists_biprod_iso F B
   obtain ⟨S', R, ⟨k⟩⟩ := Functor.IsSummandDense.exists_biprod_iso F (A ⊞ S)
   obtain ⟨x, ⟨f⟩⟩ := exists_tripleMap_iso h (T'.mapBiprod A S ≪≫ biprod.mapIso σ (Iso.refl _) ≪≫
-    (T'.mapBiprod B S).symm ≪≫ T'.mapIso g) ⟨biprod.inl ≫ k.hom, k.inv ≫ biprod.fst, by simp⟩
+    (T'.mapBiprod B S).symm ≪≫ T'.mapIso g)
+      ((BinaryBiproduct.bicone (A ⊞ S) S').retract_left.trans (.ofIso k))
   exact ⟨of x, (map_of F G e x).trans ((of_congr f).trans (of_biprod_refl_trans_mapIso σ S g))⟩
 
 end RelativeK0

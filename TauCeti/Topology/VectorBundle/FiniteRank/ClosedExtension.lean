@@ -56,8 +56,12 @@ theorem FiniteRankBundleCore.full_pullbackFunctor_of_isClosedEmbedding {𝕜 : T
       rw [ContinuousWithinAt, ← hi.isInducing.map_nhds_eq, Filter.tendsto_map'_iff]
       refine hc.congr ?_
       filter_upwards [hU] with z hz
-      have hA : i z ∈ A.core.baseSet (A.core.indexAt (i y)) := (A.indexAt_eq _).symm ▸ hz.1
-      have hD : i z ∈ D.core.baseSet (D.core.indexAt (i y)) := (D.indexAt_eq _).symm ▸ hz.2
+      have hA : i z ∈ A.core.baseSet (A.core.indexAt (i y)) := by
+        rw [A.indexAt_eq]
+        exact mem_baseSet_pullback.1 hz.1
+      have hD : i z ∈ D.core.baseSet (D.core.indexAt (i y)) := by
+        rw [D.indexAt_eq]
+        exact mem_baseSet_pullback.1 hz.2
       rw [inChartCoordinates_pullback, VectorBundleCore.inChartCoordinates_def, ← hσi]
       refine Eq.trans ?_ (A.core.inCoordinates_eq D.core (σ (i z)) hA hD).symm
       rw [A.indexAt_eq (i y), D.indexAt_eq (i y)]

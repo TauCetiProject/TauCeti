@@ -119,6 +119,10 @@ private theorem exists_stratumCoordinateHom_fiberMap_eq [NormalSpace X] {Y : Typ
   have := FiniteRankBundleCore.full_pullbackFunctor_of_isClosedEmbedding (𝕜 := 𝕜) (i := j)
     (hi.restrictPreimage {x | A.rank x = m ∧ D.rank x = n})
   -- The cores of the pullbacks on the strata are the pullbacks along `j` of those of `A` and `D`.
+  -- The stratum cores of `A.pullback i` are pullbacks of those of `A` (`stratumCore_pullback`), and
+  -- an iterated pullback is the pullback along the composite
+  -- (`FiniteRankBundleCore.pullback_comp`). Both hold by `rfl`, so below only the maps are rewritten
+  -- and `g` and `c` are used as they are.
   have hA : (stratumPairFst A D m n).comp j = (i.restrictPreimage {x | A.rank x = m}).comp
       (stratumPairFst (A.pullback i) (D.pullback i) m n) := ContinuousMap.ext fun y ↦
     Subtype.ext <| (congrArg Subtype.val (stratumPairFst_apply A D m n (j y))).trans

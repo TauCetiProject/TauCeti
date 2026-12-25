@@ -113,7 +113,8 @@ is idempotent complete. -/
 instance isIdempotentComplete [CompactSpace X] [NormalSpace X] :
     IsIdempotentComplete (FiniteRankAtlas 𝕜 X) where
   idempotents_split A p hp := by
-    obtain ⟨N, ⟨a⟩⟩ := A.exists_retract_trivial
+    obtain ⟨N, D, ⟨e⟩⟩ := A.exists_biprod_iso_trivial
+    let a := (Limits.BinaryBiproduct.bicone A D).retract_left.trans (.ofIso e)
     obtain ⟨B, i, q, hiq, hqi⟩ := exists_split_trivial (a.r ≫ p ≫ a.i) (by simp [reassoc_of% hp])
     have hi : i ≫ a.r ≫ a.i = i := by
       have : i = i ≫ a.r ≫ p ≫ a.i := by rw [← hqi, reassoc_of% hiq]

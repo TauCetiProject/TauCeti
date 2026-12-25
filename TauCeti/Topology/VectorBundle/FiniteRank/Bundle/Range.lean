@@ -82,6 +82,8 @@ theorem continuous_mk_range_iff {Y : Type*} [TopologicalSpace Y] {b : Y → X} (
     Continuous (fun y ↦ (⟨b y, s y⟩ : TotalSpace Unit (range p hp).Fiber)) ↔
       Continuous fun y ↦ (s y : F) := by
   refine ((range p hp).continuous_mk_iff_rankStrata hb s).trans ?_
+  -- By definition of `range`, its stratum of rank `n` has the topology of `rangeFiberBundle`, for
+  -- which the total space is embedded in the trivial bundle.
   have h (n : ℕ) := (isEmbedding_totalSpace_range (Fin n → 𝕜)
     fun x : {x : X // (range p hp).rank x = n} ↦ p x.val).isInducing.continuous_iff
       (f := fun y : {y : Y // (range p hp).rank (b y) = n} ↦
