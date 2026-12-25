@@ -66,9 +66,9 @@ Galois group of this polynomial over `ℚ` is `S₅`. -/
 theorem notMem_solvableClosure_rat_of_pow_five_sub_self_sub_one_eq_zero {x : AlgebraicClosure ℚ}
     (hx : x ^ 5 - x - 1 = 0) : x ∉ solvableClosure ℚ (AlgebraicClosure ℚ) := fun h ↦ by
   have hlabel := hasGaloisLabel_X_pow_five_sub_X_sub_one
+  rw [solvableClosure_eq_solvableByRad (isSolvablyClosed_of_isSepClosed _)] at h
   have hsol := (hlabel.isSolvable_iff_ne_five_or_lt_three le_rfl).mp <|
-    isSolvable_gal_of_irreducible (solvableClosure_eq_solvableByRad (F := ℚ) ▸ h)
-      hlabel.irreducible (by simpa using hx)
+    isSolvable_gal_of_irreducible h hlabel.irreducible (by simpa using hx)
   simp at hsol
 
 /-- The maximal solvable extension of `ℚ` is not the field of all algebraic numbers. -/

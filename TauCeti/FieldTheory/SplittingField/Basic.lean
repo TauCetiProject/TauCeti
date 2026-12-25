@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import Mathlib.GroupTheory.Solvable
 
@@ -27,6 +28,8 @@ soon as `p.Gal` is. Solvability of `p.Gal` also passes to every extension of the
   determined by their values on the base field and on the roots.
 * `Polynomial.isSolvable_of_isSplittingField`: the automorphism group of a splitting field of `p` is
   solvable when `p.Gal` is.
+* `Polynomial.exists_isSolvable_rootSet_subset`: if a separable polynomial with solvable `p.Gal`
+  splits in `E`, then its roots lie in a finite solvable Galois subextension of `E`.
 * `Polynomial.isSolvable_gal_map`: solvability of `p.Gal` is preserved by extension of the base
   field.
 -/
@@ -75,6 +78,19 @@ theorem isSolvable_of_isSplittingField {F L : Type*} [Field F] [Field L] [Algebr
   Group.isSolvable_of_surjective
     (f := (AlgEquiv.autCongr (IsSplittingField.algEquiv L p)).symm.toMonoidHom)
     (MulEquiv.surjective _)
+
+/-- The roots of a separable polynomial that splits in `E` and has solvable Galois group lie in a
+finite Galois subextension of `E` with solvable Galois group. -/
+theorem exists_isSolvable_rootSet_subset {F E : Type*} [Field F] [Field E] [Algebra F E]
+    {p : F[X]} (hp : p.Separable) (hsol : Group.IsSolvable p.Gal)
+    (hsplits : (p.map (algebraMap F E)).Splits) :
+    ∃ L : FiniteGaloisIntermediateField F E, Group.IsSolvable Gal(L/F) ∧
+      p.rootSet E ⊆ L.toIntermediateField := by
+  let L := IntermediateField.adjoin F (p.rootSet E)
+  have := IntermediateField.adjoin_rootSet_isSplittingField hsplits
+  have : IsGalois F L := .of_separable_splitting_field hp
+  have := IsSplittingField.finiteDimensional L p
+  exact ⟨.mk L, p.isSolvable_of_isSplittingField hsol, IntermediateField.subset_adjoin F _⟩
 
 /-- **Base change preserves solvability of the Galois group.** If `p` has solvable Galois group over
 `F`, then it has solvable Galois group over every extension `K` of `F`: restriction to the roots

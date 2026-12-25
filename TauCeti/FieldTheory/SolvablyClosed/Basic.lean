@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.FieldTheory.SplittingField.Basic
 import Mathlib.FieldTheory.AbelRuffini
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
@@ -147,12 +148,8 @@ theorem isSolvablyClosed_iff_forall_finrank_ne_prime :
       rw [← Finite.one_lt_card_iff_nontrivial, IsGalois.card_aut_eq_finrank]
       have := finrank_pos (R := F) (M := E)
       omega
-    -- The fixed field of a normal subgroup of prime index is a Galois extension of prime degree.
-    obtain ⟨N, _, hp⟩ := Group.IsSolvable.exists_normal_index_prime Gal(E/F)
-    have : IsGalois F (IntermediateField.fixedField N) := IsGalois.of_fixedField_normal_subgroup N
-    refine h (IntermediateField.fixedField N) ?_
-    rwa [IntermediateField.finrank_eq_fixingSubgroup_index,
-      IntermediateField.fixingSubgroup_fixedField]
+    obtain ⟨M, _, hp⟩ := exists_isGalois_intermediateField_finrank_prime F E
+    exact h M hp
 
 /-- **A field is solvably closed exactly when it has no nontrivial finite abelian extension.** It
 is enough to test extensions in the universe of `F`. -/
