@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Basic
-import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
+import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # The augmentation ideal of the mod 2 Steenrod algebra
@@ -60,45 +61,18 @@ theorem steenrodSq_mem_augmentationIdeal {i : ℕ} (hi : i ≠ 0) :
     steenrodSq i ∈ augmentationIdeal := by
   simp [hi]
 
-/-- A Steenrod operation `a` acts on an element of `P` as its augmentation does, up to a sum of
-elements `Sq^i x` with `i > 0` and `x ∈ P`. -/
-private theorem sub_algebraMap_counit_smul_mem_closure {P : Submodule ModTwoSteenrodAlgebra N}
-    (a : ModTwoSteenrodAlgebra) {x : N} (hx : x ∈ P) :
-    (a - algebraMap (ZMod 2) ModTwoSteenrodAlgebra (counit a)) • x ∈
-      AddSubgroup.closure {y | ∃ i ≠ 0, ∃ x ∈ P, steenrodSq i • x = y} := by
-  have ha : a ∈ Algebra.adjoin (ZMod 2) (Set.range steenrodSq) := by simp [adjoin_range_steenrodSq]
-  induction ha using Algebra.adjoin_induction generalizing x with
-  | mem a ha =>
-    obtain ⟨i, rfl⟩ := ha
-    obtain rfl | hi := eq_or_ne i 0
-    · simp
-    · refine AddSubgroup.subset_closure ⟨i, hi, x, hx, ?_⟩
-      simp [hi]
-  | algebraMap c => simp
-  | add a b _ _ ha hb => simpa [sub_smul, add_smul, add_sub_add_comm] using add_mem (ha hx) (hb hx)
-  | mul a b _ _ ha hb =>
-    have h : (a * b - algebraMap (ZMod 2) ModTwoSteenrodAlgebra (counit (a * b))) • x =
-        (a - algebraMap (ZMod 2) ModTwoSteenrodAlgebra (counit a)) • b • x +
-          algebraMap (ZMod 2) ModTwoSteenrodAlgebra (counit a) •
-            (b - algebraMap (ZMod 2) ModTwoSteenrodAlgebra (counit b)) • x := by
-      simp only [map_mul, sub_smul, mul_smul, smul_sub]
-      abel
-    rw [h]
-    refine add_mem (ha (P.smul_mem b hx)) ?_
-    obtain hc | hc : counit a = 0 ∨ counit a = 1 := by generalize counit a = c; decide +revert
-    · simp [hc]
-    · simpa [hc] using hb hx
-
 /-- For the augmentation ideal `I` and a submodule `P`, the elements of `I • P` are the sums of
 elements `Sq^i x` with `i > 0` and `x ∈ P`. -/
 theorem toAddSubgroup_augmentationIdeal_smul (P : Submodule ModTwoSteenrodAlgebra N) :
     (augmentationIdeal • P).toAddSubgroup =
       AddSubgroup.closure {y | ∃ i ≠ 0, ∃ x ∈ P, steenrodSq i • x = y} := by
-  refine le_antisymm (fun y hy ↦ ?_) ((AddSubgroup.closure_le _).2 ?_)
-  · refine Submodule.smul_induction_on hy (fun a ha x hx ↦ ?_) fun _ _ ↦ add_mem
-    simpa [mem_augmentationIdeal_iff.1 ha] using sub_algebraMap_counit_smul_mem_closure a hx
-  · rintro _ ⟨i, hi, x, hx, rfl⟩
-    exact Submodule.smul_mem_smul (steenrodSq_mem_augmentationIdeal hi) hx
+  have hS : Algebra.adjoin (ZMod 2) (steenrodSq '' {i | i ≠ 0}) = ⊤ := by
+    rw [← Algebra.adjoin_insert_one, eq_top_iff, ← adjoin_range_steenrodSq]
+    refine Algebra.adjoin_mono (Set.range_subset_iff.2 fun i ↦ ?_)
+    obtain rfl | hi := eq_or_ne i 0
+    · simp
+    · exact Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi)
+  simpa [augmentationIdeal] using counit.toAddSubgroup_ker_smul hS (by simp +contextual) P
 
 /-- **Induction for the multiples of the augmentation ideal.** For the augmentation ideal `I` and a
 submodule `P`, a property holds for the elements of `I • P` if it is preserved by addition and holds
@@ -127,24 +101,11 @@ theorem eq_bot_of_le_augmentationIdeal_smul (𝒩 : ℤ → AddSubgroup N) [Dire
     (h𝒩 : ∀ (i : ℕ) (e : ℤ), ∀ x ∈ 𝒩 e, steenrodSq i • x ∈ 𝒩 (e + i)) {d₀ : ℤ}
     (hd₀ : ∀ d < d₀, 𝒩 d = ⊥) {P : Submodule ModTwoSteenrodAlgebra N}
     (hP : P ≤ augmentationIdeal • P) : P = ⊥ := by
-  -- By induction on `k`, the elements of `P` have no components in degrees below `d₀ + k`.
-  have key (k : ℕ) : ∀ x ∈ P, ∀ d < d₀ + k, (DirectSum.decompose 𝒩 x d : N) = 0 := by
-    induction k with
-    | zero =>
-      exact fun x _ d hd ↦ AddSubgroup.mem_bot.1 <|
-        (hd₀ d (by simpa using hd)).le (DirectSum.decompose 𝒩 x d).property
-    | succ k ih =>
-      intro x hx
-      refine augmentationIdeal_smul_induction_on (hP hx)
-        (fun y z hy hz d hd ↦ by simp [hy d hd, hz d hd]) fun i hi x hx d hd ↦ ?_
-      obtain ⟨e, rfl⟩ : ∃ e, d = e + i := ⟨d - i, by ring⟩
-      have h := DirectSum.map_decompose_shift 𝒩 𝒩
-        (DistribSMul.toAddMonoidHom N (steenrodSq i)) (· + (i : ℤ)) (add_left_injective _)
-        (h𝒩 i) e x
-      simp only [DistribSMul.toAddMonoidHom_apply] at h
-      rw [← h, ih x hx e (by push_cast at hd; lia), smul_zero]
-  refine (Submodule.eq_bot_iff P).2 fun x hx ↦ (DirectSum.decompose 𝒩).injective ?_
-  ext d
-  simpa using key (d + 1 - d₀).toNat x hx d (by lia)
+  rw [← Submodule.toAddSubgroup_le, toAddSubgroup_augmentationIdeal_smul] at hP
+  rw [← Submodule.toAddSubgroup_inj, Submodule.bot_toAddSubgroup]
+  refine AddSubgroup.eq_bot_of_le_closure_smul 𝒩 (S := steenrodSq '' {i | i ≠ 0}) ?_ hd₀ ?_
+  · rintro _ ⟨i, hi, rfl⟩
+    exact ⟨i, by simpa [Nat.pos_iff_ne_zero] using hi, h𝒩 i⟩
+  · simpa using hP
 
 end TauCeti.ModTwoSteenrodAlgebra

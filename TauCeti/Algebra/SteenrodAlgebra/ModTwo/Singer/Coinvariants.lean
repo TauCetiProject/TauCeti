@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Augmentation
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Basic
 import TauCeti.Algebra.Group.Pow
+import TauCeti.Data.Int.Factorization.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Lift
 import TauCeti.NumberTheory.Padics.Choose.Digit
@@ -70,18 +71,6 @@ variable {M N : Type*} [AddCommGroup M] [Module ModTwoSteenrodAlgebra M] [AddCom
 
 /-! ### Decomposable elements -/
 
-/-- The binomial coefficient `(2^(n + 1) k - 1 choose 2^n)` is odd for every integer `k`. -/
-private theorem odd_choose_two_pow (n : ℕ) (k : ℤ) :
-    Odd (Ring.choose (2 ^ (n + 1) * k - 1) (2 ^ n)) := by
-  have hpow := Nat.one_le_two_pow (n := n)
-  have h : (2 ^ (n + 1) * k - 1 : ℤ) ≡ (2 ^ (n + 1) - 1 : ℕ) [ZMOD (2 : ℕ) ^ (n + 1)] := by
-    refine (Int.modEq_iff_dvd.2 ⟨k - 1, ?_⟩).symm
-    rw [Nat.cast_sub Nat.one_le_two_pow]
-    push_cast
-    ring
-  have hdiv : (2 ^ (n + 1) - 1) / 2 ^ n = 1 := Nat.div_eq_of_lt_le (by lia) (by lia)
-  rw [← ZMod.intCast_eq_one_iff_odd, TauCeti.Ring.intCast_choose_pow_of_modEq h, hdiv, Nat.cast_one]
-
 /-- If `r + 1` is `2^n` times an odd number, then `x^r ⊗ a` is decomposable. -/
 private theorem single_mem_of_add_one_eq (n : ℕ) (m r : ℤ) (hr : r + 1 = 2 ^ n * (2 * m + 1))
     (a : M) :
@@ -98,7 +87,7 @@ private theorem single_mem_of_add_one_eq (n : ℕ) (m r : ℤ) (hr : r + 1 = 2 ^
       rw [show r - 2 ^ n - (0 : ℕ) = 2 ^ (n + 1) * m - 1 by push_cast; rw [pow_succ]; linarith,
         show r - 2 ^ n + (2 ^ n : ℕ) - (0 : ℕ) = r by push_cast; ring, mul_zero, Nat.sub_zero,
         zsmul_eq_self_of_two_nsmul_eq_zero_of_odd (ModTwoSteenrodAlgebra.two_nsmul_eq_zero _)
-          (odd_choose_two_pow n m), steenrodSq_zero, one_smul]
+          (TauCeti.Ring.odd_choose_two_pow_mul_sub_one n m), steenrodSq_zero, one_smul]
     rw [h₀] at hsq
     refine (add_mem_cancel_left (sum_mem fun j hj ↦ zsmul_mem ?_ _)).1 hsq
     -- In the term of index `j + 1`, the exponent plus one is less divisible by `2`.
@@ -117,10 +106,8 @@ private theorem single_mem_of_add_one_eq (n : ℕ) (m r : ℤ) (hr : r + 1 = 2 ^
 /-- The elements `x^r ⊗ a` with `r ≠ -1` of the Singer construction are decomposable. -/
 theorem single_mem_augmentationIdeal_smul_top {r : ℤ} (hr : r ≠ -1) (a : M) :
     single r a ∈ augmentationIdeal • (⊤ : Submodule ModTwoSteenrodAlgebra (SingerModule M)) := by
-  obtain ⟨m, hrm, hm⟩ := (Int.finiteMultiplicity_iff (a := 2) (b := r + 1)).2
-    ⟨by decide, by lia⟩ |>.exists_eq_pow_mul_and_not_dvd
-  obtain ⟨k, rfl⟩ : Odd m := by rwa [← Int.not_even_iff_odd, even_iff_two_dvd]
-  exact single_mem_of_add_one_eq _ k r hrm a
+  obtain ⟨n, _, ⟨k, rfl⟩, h⟩ := Int.exists_eq_two_pow_mul_odd (n := r + 1) (by lia)
+  exact single_mem_of_add_one_eq n k r h a
 
 /-- The elements `x⁻¹ ⊗ Sq^i a` with `i > 0` of the Singer construction are decomposable. -/
 private theorem single_neg_one_steenrodSq_smul_mem {i : ℕ} (hi : i ≠ 0) (a : M) :
@@ -191,6 +178,7 @@ theorem coinvariantsEquiv_symm_mk (a : M) :
 
 /-- Every element of the kernel of the augmentation of the Singer construction is decomposable
 within the kernel. -/
+@[simp]
 theorem augmentationIdeal_smul_ker_augmentation :
     augmentationIdeal • LinearMap.ker (augmentation (M := M)) = LinearMap.ker augmentation := by
   refine le_antisymm Submodule.smul_le_right fun v hv ↦ ?_
