@@ -15,8 +15,8 @@ retraction of the pointing `η`. Dually, a coalgebra for a copointed endofunctor
 structure map which is a section of `ε`. No monad or comonad multiplication is assumed.
 
 The forgetful functors to the base category are `PointedEndofunctor.Algebra.forget` and
-`CopointedEndofunctor.Coalgebra.forget`. The identity structures and integer negation examples at
-the end give concrete objects and a non-identity morphism.
+`CopointedEndofunctor.Coalgebra.forget`. The identity structures at the end of each section give
+concrete objects.
 -/
 
 @[expose] public section
