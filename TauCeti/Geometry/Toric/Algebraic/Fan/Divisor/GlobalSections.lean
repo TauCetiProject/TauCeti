@@ -94,25 +94,6 @@ private theorem toGlobalSections_add (a : Φ.Ray → ℤ) (g h : Φ.divisorSecti
     -- `S_σ(D)~` over the preimage, which are the same abelian group up to unfolding.
     rfl
 
-/-- Constants of the chart ring act on the monomial sections of a cone as scalars of `R`. -/
-private theorem algebraMap_smul_coneDivisorSections {a : Φ.Ray → ℤ} {σ : Φ.cones} (r : R)
-    (x : Φ.coneDivisorSections R σ a) :
-    algebraMap R (affineChartRing R Φ.lattice σ.val) r • x = r • x := by
-  apply Subtype.ext
-  rw [AddSubmonoid.coe_smul_supportedModule]
-  simp [Algebra.smul_def]
-
-/-- Over an open of the chart of `σ`, the section of a monomial section is `R`-linear in it. -/
-private theorem toOpen_smul {a : Φ.Ray → ℤ} {σ : Φ.cones}
-    (U : (affineChart R Φ.lattice σ.val).Opens) (r : R) (x : Φ.coneDivisorSections R σ a) :
-    tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a) U (r • x) =
-      ((affineChart R Φ.lattice σ.val).baseRingToStructurePresheaf R).app (.op U) r •
-        show Γ(tilde (Φ.coneDivisorSectionsModuleCat R σ a), U) from
-          tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a) U x := by
-  rw [← algebraMap_smul_coneDivisorSections,
-    AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_Spec_app_apply]
-  exact (tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a) U).hom.map_smul _ x
-
 private theorem toGlobalSections_smul (a : Φ.Ray → ℤ) (r : R) (g : Φ.divisorSections R a) :
     Φ.toGlobalSections R a (r • g) =
       r • show Γ(Φ.divisorSheaf R a, ⊤) from Φ.toGlobalSections R a g :=
@@ -121,7 +102,7 @@ private theorem toGlobalSections_smul (a : Φ.Ray → ℤ) (r : R) (g : Φ.divis
       Scheme.Modules.base_smul_globalSections_eq_baseRingToStructurePresheaf_smul]
     refine Eq.trans ?_ (Scheme.Modules.Hom.app_smul _ _ _).symm
     rw [π_app_toGlobalSections]
-    exact (Φ.toOpen_smul R (Φ.affineChartι R σ ⁻¹ᵁ ⊤) r _).trans
+    exact (AlgebraicGeometry.tilde.toOpen_smul R _ _ (Φ.affineChartι R σ ⁻¹ᵁ ⊤) r _).trans
       (Scheme.Modules.pushforward_baseRingToStructurePresheaf_smul R (Φ.affineChartι R σ)
         (tilde (Φ.coneDivisorSectionsModuleCat R σ a)) ⊤ r _).symm
 
