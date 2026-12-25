@@ -26,14 +26,14 @@ The basic example is the quotient `U → U ⧸ N` by a normal subgroup, for whic
 invariants under `N`.
 
 The functor is left exact, and it is exact if `ker φ` is compact and has invertible pro-order in
-`A`. If `U` is open and `Q` is discrete, it has a left adjoint, inflation from `Q` to `U` followed by compact
-induction from `U` to `G`. The left adjoint sends the trivial representation of `Q` to the
-permutation representation `A[G ⧸ U]`.
+`A`. If `U` is open and `Q` is discrete, it has a left adjoint, inflation from
+`Q` to `U` followed by compact induction from `U` to `G`. The left adjoint sends the trivial
+representation of `Q` to the permutation representation `A[G ⧸ U]`.
 
-Now let `U' ≤ U` be another subgroup with an open quotient map `φ' : U' → Q'`, and let `f : Q' →* Q` be a
-homomorphism with `f ∘ φ' = φ` on `U'`. Then `ker φ' ≤ ker φ`, and there is an inclusion
-`V^{ker φ} ⊆ V^{ker φ'}`, compatible with `f`. If `U'` is the preimage of a subgroup `S` of `Q` and
-`φ'` is the restriction of `φ`, it is an equality of representations of `S`.
+Now let `U' ≤ U` be another subgroup with an open quotient map `φ' : U' → Q'`, and let
+`f : Q' →* Q` be a homomorphism with `f ∘ φ' = φ` on `U'`. Then `ker φ' ≤ ker φ`, and there is an
+inclusion `V^{ker φ} ⊆ V^{ker φ'}`, compatible with `f`. If `U'` is the preimage of a subgroup `S` of
+`Q` and `φ'` is the restriction of `φ`, it is an equality of representations of `S`.
 
 ## Main definitions
 
@@ -376,8 +376,8 @@ variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   {U : OpenSubgroup G} {Q : Type v₁} [Group Q] [TopologicalSpace Q]
   (φ : (U : Subgroup G) →ₜ* Q) (hφ : IsOpenQuotientMap φ)
 
-/-- If `U` is open, `Q` is discrete, `ker φ` is compact and `V` is admissible, then `V^{ker φ}` is finitely
-generated: `ker φ` is a compact open subgroup of `G`. -/
+/-- If `U` is open, `Q` is discrete, `ker φ` is compact and `V` is admissible, then `V^{ker φ}` is
+finitely generated: `ker φ` is a compact open subgroup of `G`. -/
 theorem moduleFinite_levelInvariantsFunctor_obj [DiscreteTopology Q]
     [CompactSpace (φ : (U : Subgroup G) →* Q).ker] (V : SmoothRep.{w} A G)
     [IsAdmissible V.obj.ρ] : Module.Finite A ((levelInvariantsFunctor A φ hφ).obj V) := by
@@ -398,8 +398,8 @@ variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 
 /-- **The adjunction for the invariants under `ker φ`**, for a discrete quotient `Q` of an open
 subgroup `U`: the functor `levelInvariantsFunctor` is right adjoint to inflation from `Q` to `U`
-followed by compact induction from `U` to `G`. Every representation of `Q` is smooth, so the inverse of the inclusion `ι A Q`
-regards it as a smooth representation. -/
+followed by compact induction from `U` to `G`. Every representation of `Q` is smooth, so the
+inverse of the inclusion `ι A Q` regards it as a smooth representation. -/
 noncomputable def levelInvariantsAdjunction [SeparatelyContinuousMul G] [DiscreteTopology Q] :
     (ι.{max v w} A Q).inv ⋙ resFunctor.{max v w} A φ ⋙ cIndFunctor.{u, v, w} A (U : Subgroup G) ⊣
       levelInvariantsFunctor.{max v w} A φ hφ :=
@@ -411,12 +411,13 @@ that sends `m` to the value of `f` at the function supported on `U` with value `
 isomorphism `counitInv` regards `m` as a vector of the smooth representation attached to `M`. -/
 theorem coe_levelInvariantsAdjunction_homEquiv_apply_hom_apply [SeparatelyContinuousMul G]
     [DiscreteTopology Q] {M : Rep.{max v w} A Q} {V : SmoothRep.{max v w} A G}
-    (f : ((ι.{max v w} A Q).inv ⋙ resFunctor.{max v w} A φ ⋙ cIndFunctor.{u, v, w} A (U : Subgroup G)).obj M ⟶
-      V)
+    (f : ((ι.{max v w} A Q).inv ⋙ resFunctor.{max v w} A φ ⋙
+      cIndFunctor.{u, v, w} A (U : Subgroup G)).obj M ⟶ V)
     (m : M) :
     Subtype.val (((levelInvariantsAdjunction hφ).homEquiv M V f).hom m) =
-      f.hom.hom ((cIndUnit U.isOpen ((resFunctor.{max v w} A φ).obj ((ι.{max v w} A Q).inv.obj M))).hom.hom
-        (((ι.{max v w} A Q).asEquivalence.counitInv.app M).hom m)) := by
+      f.hom.hom ((cIndUnit U.isOpen
+        ((resFunctor.{max v w} A φ).obj ((ι.{max v w} A Q).inv.obj M))).hom.hom
+          (((ι.{max v w} A Q).asEquivalence.counitInv.app M).hom m)) := by
   have h : (levelInvariantsAdjunction hφ).homEquiv M V f =
       (ι.{max v w} A Q).asEquivalence.counitInv.app M ≫ (ι A Q).map
         ((resKerInvariantsAdjunction A φ hφ).homEquiv _ _

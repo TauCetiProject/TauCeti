@@ -126,8 +126,7 @@ private theorem cosetTransfer_single_one_eq_sum [Fintype (Q ⧸ S)]
     (ρ := (ofMulAction A G (G ⧸ (U' : Subgroup G))).comp (U : Subgroup G).subtype) u
     hbij (x := MonoidAlgebra.single ((1 : G) : G ⧸ (U' : Subgroup G)) (1 : A)) hc
   simp only [MonoidHom.comp_apply, Subgroup.subtype_apply] at h
-  rw [← h]
-  simp [relNorm_apply, ofMulAction_single, Subgroup.smul_def]
+  exact cosetTransfer_single_one_eq_relNorm.trans h
 
 /-- The transfer of the coset `U` is the relative norm of the coset `U'`. -/
 private theorem cosetInvariant_comp_map_cosetTransfer_hom_one [SeparatelyContinuousMul G]
