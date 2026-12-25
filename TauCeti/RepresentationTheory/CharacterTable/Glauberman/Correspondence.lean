@@ -33,9 +33,10 @@ finite `Γ`:
   identified with `C_Γ(S)`.
 
 The correspondence `χ ↦ χ*` is a Glauberman family, and every Glauberman family agrees with it on
-`Irr_S(Γ)`. So there is exactly one Glauberman family up to values off the invariant characters,
-and statements about the Glauberman correspondence can be made for an arbitrary family satisfying
-these laws.
+`Irr_S(Γ)`. So any two Glauberman families (in the same universes) agree on `Irr_S(Γ)` for every
+finite solvable `S` acting coprimely on a finite `Γ`; all their other values are unconstrained.
+Statements about the Glauberman correspondence can therefore be made for an arbitrary family
+satisfying these laws.
 
 ## Main definitions
 
@@ -54,7 +55,8 @@ these laws.
   for a normal subgroup `T` followed by the one for `S ⧸ T` acting on `C_Γ(T)`.
 * `TauCeti.glaubermanCorrespondent_eq_cyclicCorrespondent`: for cyclic `S` it is the cyclic
   correspondence.
-* `TauCeti.isGlaubermanFamily_glaubermanCorrespondent`: the correspondence is a Glauberman family.
+* `TauCeti.isGlaubermanFamily_glaubermanCorrespondent` and `TauCeti.exists_isGlaubermanFamily`:
+  the correspondence is a Glauberman family, so a Glauberman family exists.
 * `TauCeti.IsGlaubermanFamily.apply_eq_glaubermanCorrespondent` and
   `TauCeti.IsGlaubermanFamily.apply_eq`: every Glauberman family is the correspondence on
   `Irr_S(Γ)`, so two Glauberman families agree there.
@@ -90,9 +92,9 @@ variable (S) in
 `C = C_Γ(S)` whose Glauberman character `Λ(θ)` along some composition series of `S` is `χ`. When
 `S` is solvable of order coprime to `|Γ|` and `χ` is an `S`-invariant irreducible character over an
 algebraically closed field of characteristic zero, there is exactly one such `θ`, and it does not
-depend on the series (`TauCeti.GroupCompositionSeries.glaubermanCorrespondent_eq_iff`); otherwise
-the value is an arbitrary such `θ`, or `0` if there is none (Glauberman 1968, Corollary 8,
-p. 1479). -/
+depend on the series (Glauberman 1968, Corollary 8, p. 1479;
+`TauCeti.GroupCompositionSeries.glaubermanCorrespondent_eq_iff`). Otherwise the value is an
+arbitrary such `θ`, or `0` if there is none. -/
 noncomputable def glaubermanCorrespondent (χ : Γ → k) : FixedPoints.subgroup S Γ → k :=
   open scoped Classical in
   if h : ∃ θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ),
@@ -285,8 +287,10 @@ theorem restrict_pairing_modEq_of_not_dvd (hS : IsPGroup p S)
   have hmod : (m : ℤ) ≡ ε [ZMOD p] :=
     Int.modEq_iff_dvd.2 ⟨-n, by rw [hn]; ring⟩
   rcases Int.units_eq_one_or ε with rfl | rfl
-  · exact Or.inl hmod
-  · exact Or.inr hmod
+  · rw [Units.val_one] at hmod
+    exact Or.inl hmod
+  · rw [Units.val_neg, Units.val_one] at hmod
+    exact Or.inr hmod
 
 end PGroup
 
@@ -351,7 +355,8 @@ structure IsGlaubermanFamily
     (hcop : (Nat.card Γ).Coprime (Nat.card S)) (T : Subgroup S) [T.Normal] {χ : Γ → k}
     (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
     π Γ T χ ∈ invariantIrreducibleCharacters k (S ⧸ T) (FixedPoints.subgroup T Γ)
-  /-- For a normal subgroup `T` of `S`, `π Γ S` is `π Γ T` followed by `π (C_Γ(T)) (S ⧸ T)`. -/
+  /-- For a normal subgroup `T` of `S` and `χ ∈ Irr_S(Γ)`, `π (C_Γ(T)) (S ⧸ T) (π Γ T χ)` is
+  `π Γ S χ` read through `FixedPoints.subgroupQuotientEquiv`. -/
   apply_apply_quotient {Γ : Type u} {S : Type v} [Group Γ] [Group S] [Finite Γ] [Finite S]
     [MulDistribMulAction S Γ] [Group.IsSolvable S] (hcop : (Nat.card Γ).Coprime (Nat.card S))
     (T : Subgroup S) [T.Normal] {χ : Γ → k} (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
@@ -374,6 +379,13 @@ theorem isGlaubermanFamily_glaubermanCorrespondent :
   mem_invariantIrreducibleCharacters_quotient hcop T :=
     glaubermanCorrespondent_mem_invariantIrreducibleCharacters_quotient hcop T
   apply_apply_quotient hcop T := glaubermanCorrespondent_glaubermanCorrespondent hcop T
+
+/-- **A Glauberman family exists** (Glauberman 1968, Theorem 4, p. 1478, and Corollaries 7–8,
+p. 1479); `TauCeti.isGlaubermanFamily_glaubermanCorrespondent` gives the witness `χ ↦ χ*`. -/
+theorem exists_isGlaubermanFamily :
+    ∃ π : ∀ (Γ : Type u) (S : Type v) [Group Γ] [Group S] [MulDistribMulAction S Γ],
+      (Γ → k) → FixedPoints.subgroup S Γ → k, IsGlaubermanFamily π :=
+  ⟨_, isGlaubermanFamily_glaubermanCorrespondent⟩
 
 variable {π : ∀ (Γ : Type u) (S : Type v) [Group Γ] [Group S] [MulDistribMulAction S Γ],
   (Γ → k) → FixedPoints.subgroup S Γ → k}
@@ -405,8 +417,7 @@ theorem IsGlaubermanFamily.apply_eq_glaubermanCorrespondent (hπ : IsGlaubermanF
   rcases subsingleton_or_nontrivial S with hS | hS
   · -- The trivial group is a `2`-group.
     have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-    exact hπ.apply_eq_glaubermanCorrespondent_of_isPGroup
-      (IsPGroup.of_card (p := 2) (n := 0) (by rw [Nat.card_unique, pow_zero])) hcop hχ
+    exact hπ.apply_eq_glaubermanCorrespondent_of_isPGroup (.of_subsingleton 2 S) hcop hχ
   -- Descend through a normal subgroup `T` of prime index `p`; `S ⧸ T` is a `p`-group.
   obtain ⟨T, hT, hp⟩ := Group.IsSolvable.exists_normal_index_prime S
   have : Fact T.index.Prime := ⟨hp⟩
@@ -419,7 +430,8 @@ theorem IsGlaubermanFamily.apply_eq_glaubermanCorrespondent (hπ : IsGlaubermanF
   have hχT : χ ∈ invariantIrreducibleCharacters k T Γ :=
     mem_invariantIrreducibleCharacters_iff.2
       ⟨invariantIrreducibleCharacters_subset_irreducibleCharacters hχ,
-        fun t g ↦ (mem_invariantIrreducibleCharacters_iff.1 hχ).2 t g⟩
+        fun t g ↦ by
+          simpa [Subgroup.smul_def] using (mem_invariantIrreducibleCharacters_iff.1 hχ).2 t g⟩
   have hν := hπ.mem_invariantIrreducibleCharacters_quotient hcop T hχ
   rw [ih _ hlt hcopT hχT rfl] at hν
   have h := hπ.apply_apply_quotient hcop T hχ
