@@ -34,7 +34,7 @@ solutions, such as the core of a broken configuration, solves the Floer equation
 points, and extends to a solution across them. The limit of rescaled solutions at a bubbling point
 is holomorphic for the smooth structure frozen there off its own bubbling points, and extends across
 them to a smooth holomorphic map; this is the case of zero perturbation and a fixed structure
-(`IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite_zero`, in the
+(`IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_perturbedMFDeriv_zero_of_finite`, in the
 namespace `TauCeti.SmoothTwoForm`).
 
 Each point `z` of `Z` in `U` has a punctured disc `B_R(z) \ {z}` in `U \ Z`, across which the
@@ -207,7 +207,7 @@ for the zero perturbation and a fixed smooth structure `J₀`, tamed by `ω`. Le
 finite set `Z ⊆ U`. Then `v` has the germ, off `Z`, of a map `w` which is smooth and
 `J₀`-holomorphic on `U`, with the area of `v`, and with the area of `v` over small punctured discs
 about the points of `Z`. -/
-theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite_zero
+theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_perturbedMFDeriv_zero_of_finite
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) (hU : IsOpen U)
     {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ U) {v : ℝ × ℝ → M}
