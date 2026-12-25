@@ -53,9 +53,11 @@ norm. At a point where the derivative is differentiable, strong concavity and co
 diagonal second derivative, so that a convex function has nonnegative second derivative in every
 direction; differentiability of the original function is needed only in a neighbourhood, not
 continuity of its second derivative.
-Conversely, a function that is twice differentiable on an open convex set and whose second
-derivative satisfies these bounds is strongly concave or convex there, by the one-dimensional
-second-derivative test along each segment.
+Conversely, a function on a convex set whose derivative within the set has a derivative within the
+set satisfying these bounds is strongly concave or convex there, by the one-dimensional
+second-derivative test along each segment; the set need not be open. In particular, a function that
+is twice differentiable on an open convex set is strongly concave or convex there exactly when its
+second derivative satisfies these bounds.
 
 ## References
 
@@ -96,6 +98,9 @@ second-derivative test along each segment.
 * `StrongConcaveOn.add`, `StrongConcaveOn.smul`: the moduli of a sum add, and a nonnegative
   multiple scales the modulus.
 * `TauCeti.strongConvexOn_sum`: the moduli of a finite sum of strongly convex functions add.
+* `Convex.strongConcaveOn_of_hasFDerivWithinAt`, `Convex.strongConvexOn_of_hasFDerivWithinAt`:
+  second-order sufficient conditions for signed strong concavity and convexity on a convex set,
+  for derivatives within the set.
 * `TauCeti.strongConcaveOn_iff_fderiv_fderiv_self_le`: a function twice differentiable on an open
   convex set is `m`-strongly concave exactly when `D²f(x)(v, v) ≤ -m * ‖v‖ ^ 2` everywhere.
 * `ConvexOn.add_le_of_hasFDerivWithinAt`: a convex function lies above its tangent hyperplanes.
@@ -577,6 +582,64 @@ theorem ConvexOn.fderiv_fderiv_self_nonneg {f : E → ℝ} {U : Set E} (hconv : 
   · simpa using (strongConvexOn_zero.2 hconv).le_fderiv_fderiv_self hx hf hf' v
   · simp [fderiv_zero_of_not_differentiableAt hf']
 
+/-- **A second-order sufficient condition for signed strong concavity.** Let `U` be a convex set,
+and let `f` have derivative `D x` within `U` at every `x ∈ U`, where `D` in turn has derivative
+`B x` within `U`. If `B x v v ≤ -m * ‖v‖ ^ 2` at every `x ∈ U` and in every direction `v`, then `f`
+is `m`-strongly concave on `U`. The set need not be open. -/
+theorem Convex.strongConcaveOn_of_hasFDerivWithinAt {f : E → ℝ} {U : Set E} {m : ℝ}
+    {D : E → StrongDual ℝ E} {B : E → E →L[ℝ] StrongDual ℝ E} (hconv : Convex ℝ U)
+    (hf : ∀ x ∈ U, HasFDerivWithinAt f (D x) U x) (hD : ∀ x ∈ U, HasFDerivWithinAt D (B x) U x)
+    (hB : ∀ x ∈ U, ∀ v, B x v v ≤ -m * ‖v‖ ^ 2) : StrongConcaveOn U m f := by
+  refine ⟨hconv, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  -- Along the line `t ↦ x + t • (y - x)`, the function `f` plus `m * ‖y - x‖ ^ 2 / 2 * t ^ 2`
+  -- has nonpositive second derivative, hence is concave; compare its values at `0`, `1`, `b`.
+  set v := y - x
+  set c := m * ‖v‖ ^ 2
+  let A : ℝ → E := AffineMap.lineMap x y
+  let I : Set ℝ := A ⁻¹' U
+  let g : ℝ → ℝ := fun t ↦ f (A t) + c / 2 * t ^ 2
+  let g' : ℝ → ℝ := fun t ↦ D (A t) v + c * t
+  have hIc : Convex ℝ I := hconv.affine_preimage (AffineMap.lineMap x y)
+  have hAd (t : ℝ) : HasDerivWithinAt A v I t := AffineMap.hasDerivWithinAt_lineMap
+  have hg (t : ℝ) (ht : t ∈ I) : HasDerivWithinAt g (g' t) I t := by
+    have h1 := (hf _ ht).comp_hasDerivWithinAt t (hAd t) (mapsTo_preimage A U)
+    exact (h1.add ((hasDerivAt_pow 2 t).const_mul (c / 2)).hasDerivWithinAt).congr_deriv
+      (by simp only [g']; ring)
+  have hg' (t : ℝ) (ht : t ∈ I) : HasDerivWithinAt g' (B (A t) v v + c) I t := by
+    have h1 := (ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp_hasDerivWithinAt t
+      ((hD _ ht).comp_hasDerivWithinAt t (hAd t) (mapsTo_preimage A U))
+    exact (h1.add ((hasDerivAt_id t).const_mul c).hasDerivWithinAt).congr_deriv (by simp)
+  have hgc : ConcaveOn ℝ I g := by
+    refine concaveOn_of_hasDerivWithinAt2_nonpos hIc
+      (fun t ht ↦ (hg t ht).continuousWithinAt)
+      (fun t ht ↦ (hg t (interior_subset ht)).mono interior_subset)
+      (fun t ht ↦ (hg' t (interior_subset ht)).mono interior_subset) fun t ht ↦ ?_
+    linarith [hB (A t) (interior_subset ht : t ∈ I) v]
+  have h0 : (0 : ℝ) ∈ I := by simpa [I, A] using hx
+  have h1 : (1 : ℝ) ∈ I := by simpa [I, A] using hy
+  have key := hgc.2 h0 h1 ha hb hab
+  have ha' : 1 - b = a := by linarith
+  simp only [g, A, AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one, smul_eq_mul,
+    mul_zero, mul_one, zero_add, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, one_pow,
+    add_zero] at key
+  rw [AffineMap.lineMap_apply_module, ha'] at key
+  rw [norm_sub_rev, smul_eq_mul, smul_eq_mul]
+  linear_combination key + (m * ‖y - x‖ ^ 2 * b / 2) * hab
+
+/-- **A second-order sufficient condition for signed strong convexity.** Let `U` be a convex set,
+and let `f` have derivative `D x` within `U` at every `x ∈ U`, where `D` in turn has derivative
+`B x` within `U`. If `m * ‖v‖ ^ 2 ≤ B x v v` at every `x ∈ U` and in every direction `v`, then `f`
+is `m`-strongly convex on `U`. The set need not be open. -/
+theorem Convex.strongConvexOn_of_hasFDerivWithinAt {f : E → ℝ} {U : Set E} {m : ℝ}
+    {D : E → StrongDual ℝ E} {B : E → E →L[ℝ] StrongDual ℝ E} (hconv : Convex ℝ U)
+    (hf : ∀ x ∈ U, HasFDerivWithinAt f (D x) U x) (hD : ∀ x ∈ U, HasFDerivWithinAt D (B x) U x)
+    (hB : ∀ x ∈ U, ∀ v, m * ‖v‖ ^ 2 ≤ B x v v) : StrongConvexOn U m f := by
+  have h := hconv.strongConcaveOn_of_hasFDerivWithinAt (f := -f) (m := m) (D := -D) (B := -B)
+    (fun x hx ↦ (hf x hx).neg) (fun x hx ↦ (hD x hx).neg) fun x hx v ↦ by
+      simpa only [Pi.neg_apply, neg_apply, neg_mul, neg_le_neg_iff] using
+        hB x hx v
+  simpa only [neg_neg] using h.neg
+
 /-- **The second-order condition for signed strong concavity.** A function that is twice
 differentiable on an open convex set is `m`-strongly concave there exactly when its second
 derivative satisfies `D²f(x)(v, v) ≤ -m * ‖v‖ ^ 2` at every point `x` of the
@@ -587,45 +650,13 @@ theorem TauCeti.strongConcaveOn_iff_fderiv_fderiv_self_le {f : E → ℝ} {U : S
     StrongConcaveOn U m f ↔ ∀ x ∈ U, ∀ v, fderiv ℝ (fderiv ℝ f) x v v ≤ -m * ‖v‖ ^ 2 := by
   have hfx (x : E) (hx : x ∈ U) : DifferentiableAt ℝ f x :=
     hf.differentiableAt (hU.mem_nhds hx)
-  have hd (x : E) (hx : x ∈ U) : ∀ᶠ z in 𝓝 x, DifferentiableAt ℝ f z :=
-    (hU.eventually_mem hx).mono hfx
   have hd' (x : E) (hx : x ∈ U) : DifferentiableAt ℝ (fderiv ℝ f) x :=
     hf'.differentiableAt (hU.mem_nhds hx)
-  refine ⟨fun h x hx v ↦ h.fderiv_fderiv_self_le (hU.mem_nhds hx) (hd x hx) (hd' x hx) v,
-    fun h ↦ ⟨hconv, fun x hx y hy a b ha hb hab ↦ ?_⟩⟩
-  -- Along the line `t ↦ x + t • (y - x)`, the function `f` plus `m * ‖y - x‖ ^ 2 / 2 * t ^ 2`
-  -- has nonpositive second derivative, hence is concave; compare its values at `0`, `1`, `b`.
-  set v := y - x
-  set c := m * ‖v‖ ^ 2
-  let A : ℝ → E := fun t ↦ x + t • v
-  let D : Set ℝ := A ⁻¹' U
-  let g : ℝ → ℝ := fun t ↦ f (A t) + c / 2 * t ^ 2
-  have hA : A = AffineMap.lineMap x y :=
-    funext fun t ↦ by rw [AffineMap.lineMap_apply_module', add_comm]
-  have hDc : Convex ℝ D := by
-    simpa only [D, hA] using hconv.affine_preimage (AffineMap.lineMap x y)
-  have hg' (t : ℝ) (ht : t ∈ D) : HasDerivAt g (deriv g t) t :=
-    (((hfx _ ht).comp t (by fun_prop : DifferentiableAt ℝ A t)).add (by fun_prop)).hasDerivAt
-  have hg'' (t : ℝ) (ht : t ∈ D) :
-      HasDerivAt (deriv g) (fderiv ℝ (fderiv ℝ f) (A t) v v + c) t :=
-    TauCeti.hasDerivAt_deriv_quadratic_add_line (hd _ ht) (hd' _ ht) c
-  have hgc : ConcaveOn ℝ D g := by
-    refine concaveOn_of_hasDerivWithinAt2_nonpos hDc
-      (fun t ht ↦ (hg' t ht).continuousAt.continuousWithinAt)
-      (fun t ht ↦ (hg' t (interior_subset ht)).hasDerivWithinAt)
-      (fun t ht ↦ (hg'' t (interior_subset ht)).hasDerivWithinAt) fun t ht ↦ ?_
-    have := h (A t) (interior_subset ht : t ∈ D) v
-    linarith
-  have h0 : (0 : ℝ) ∈ D := by simpa [D, A] using hx
-  have h1 : (1 : ℝ) ∈ D := by simpa [D, A, v] using hy
-  have key := hgc.2 h0 h1 ha hb hab
-  simp only [g, A, v, smul_eq_mul, mul_zero, mul_one, zero_add, add_zero, zero_smul, one_smul,
-    add_sub_cancel, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, one_pow] at key
-  have ha' : a = 1 - b := by linarith
-  have hAb : x + b • (y - x) = a • x + b • y := by rw [ha']; module
-  rw [hAb] at key
-  rw [norm_sub_rev, smul_eq_mul, smul_eq_mul]
-  linear_combination key + (m * ‖y - x‖ ^ 2 * b / 2) * hab
+  refine ⟨fun h x hx v ↦ h.fderiv_fderiv_self_le (hU.mem_nhds hx)
+    ((hU.eventually_mem hx).mono hfx) (hd' x hx) v, fun h ↦ ?_⟩
+  exact hconv.strongConcaveOn_of_hasFDerivWithinAt
+    (fun x hx ↦ (hfx x hx).hasFDerivAt.hasFDerivWithinAt)
+    (fun x hx ↦ (hd' x hx).hasFDerivAt.hasFDerivWithinAt) h
 
 /-- **The second-order condition for signed strong convexity.** A function that is twice
 differentiable on an open convex set is `m`-strongly convex there exactly when its second

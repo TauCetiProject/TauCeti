@@ -111,6 +111,38 @@ theorem order_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) : order (resca
   rw [← orderTop_laurentSeries, laurentSeries_rescale, LaurentSeries.orderTop_rescale,
     orderTop_laurentSeries]
 
+section
+
+variable (q : 𝕜ˣ) (b : ℤ)
+
+/-- Dilation of germs restricted to a fixed order bound. -/
+def rescaleOrderGE : Module.End 𝕜 (orderGE (0 : 𝕜) b) :=
+  (rescale q).toLinearMap.restrict fun x hx ↦ by
+    simpa only [AlgEquiv.toLinearMap_apply, mem_orderGE, order_rescale] using hx
+
+@[simp]
+theorem rescaleOrderGE_apply (x : orderGE (0 : 𝕜) b) :
+    (rescaleOrderGE q b x).val = rescale q x.val := by rfl
+
+@[simp]
+theorem rescaleOrderGE_one : rescaleOrderGE (1 : 𝕜ˣ) b = 1 := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  rw [rescaleOrderGE_apply, map_one]
+  rfl
+
+theorem rescaleOrderGE_mul (r : 𝕜ˣ) :
+    rescaleOrderGE (q * r) b = rescaleOrderGE q b * rescaleOrderGE r b := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  rw [mul_apply_eq_comp, rescaleOrderGE_apply, rescaleOrderGE_apply,
+    rescaleOrderGE_apply, map_mul]
+  rfl
+
+end
+
 /-- An infinite-order rescaling fixes exactly the constant meromorphic germs at zero. -/
 theorem rescale_eq_self_iff_mem_range_algebraMap {q : 𝕜ˣ} (hq : ¬ IsOfFinOrder q)
     (φ : meromorphicGerms 𝕜 0) :

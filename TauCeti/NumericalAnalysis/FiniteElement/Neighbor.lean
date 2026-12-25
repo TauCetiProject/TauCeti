@@ -30,6 +30,11 @@ each of its two cells. This is the bookkeeping behind the jumps and averages acr
 nonconforming and discontinuous Galerkin methods, and behind the continuity of normal components
 across facets that characterizes the global Raviart–Thomas space.
 
+From any cell, a finite chain of neighbours leads to a boundary facet
+(`TauCeti.SimplicialMesh.exists_reflTransGen_neighbor_isBoundaryFacet`). This allows a boundary
+condition to determine cellwise constants that agree across interior facets, even when the
+mesh domain is disconnected.
+
 Uniqueness of the partner comes from the disjointness of the open cells
 (`TauCeti.SimplicialMesh.disjoint_interior`), not from conformity: two cells other than `i`
 containing the facet would both lie on the side of its hyperplane opposite to `i`, so their open
@@ -243,6 +248,40 @@ theorem faceWeight_pos (i : Fin M.numCells) (a : Fin (d + 1)) : 0 < M.faceWeight
 theorem faceWeight_le_one (i : Fin M.numCells) (a : Fin (d + 1)) : M.faceWeight i a ≤ 1 := by
   rw [faceWeight_def]
   cases M.neighbor i a <;> norm_num
+
+/-- Every cell can reach a cell with a boundary facet by crossing shared facets.
+No connectivity assumption on the mesh or its vertex stars is needed. -/
+theorem exists_reflTransGen_neighbor_isBoundaryFacet (i : Fin M.numCells) :
+    ∃ j a, Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j ∧
+      M.IsBoundaryFacet j a := by
+  classical
+  -- Restrict the mesh to the cells reachable from i, reindexing them by a finite ordinal.
+  let s := {j | Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j}
+  let e := (Fintype.equivFin s).symm
+  let N : SimplicialMesh d := {
+    numCells := Fintype.card s
+    cell := fun k => M.cell (e k)
+    disjoint_interior := fun _ _ h => M.disjoint_interior
+      ((Subtype.val_injective.comp e.injective).ne h)
+    conforming := fun k l => M.conforming (e k) (e l) }
+  have hne : N.domain.Nonempty := by
+    let k := e.symm ⟨i, Relation.ReflTransGen.refl⟩
+    exact ⟨_, N.closedInterior_subset_domain k ((N.cell k).point_mem_closedInterior 0)⟩
+  obtain ⟨x, hx⟩ := nonempty_frontier_iff.2 ⟨hne, N.isCompact_domain.ne_univ⟩
+  obtain ⟨k, a, ha, -⟩ := N.exists_isBoundaryFacet_of_mem_frontier hx
+  -- Any cell across this facet would itself be reachable, contradicting boundary in N.
+  refine ⟨e k, a, (e k).property, ?_⟩
+  rw [isBoundaryFacet_iff]
+  intro j hj hsub
+  have hstep := M.neighbor_eq_some_iff.2 ⟨hj, hsub⟩
+  have hj' : j ∈ s := Relation.ReflTransGen.tail (e k).property ⟨a, hstep⟩
+  obtain ⟨l, hl⟩ := e.surjective ⟨j, hj'⟩
+  have he : (e l).val = j := congrArg Subtype.val hl
+  apply (N.isBoundaryFacet_iff.1 ha) l
+  · rintro rfl
+    exact hj he.symm
+  · rw [← he] at hsub
+    exact hsub
 
 end SimplicialMesh
 

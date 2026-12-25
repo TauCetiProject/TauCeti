@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Homogenize
 public import Mathlib.Algebra.Polynomial.Monic
 import Mathlib.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Homogenize.Basic
 
 /-!
 # The Weil lift of a polynomial
@@ -72,11 +73,8 @@ theorem weilLift_def (q : R) (g : ℕ) (h : R[X]) :
 /-- **The Weil lift is the homogenization** of `h` in degree `g`, evaluated at `(X ^ 2 + q, X)`. -/
 theorem weilLift_eq_aeval_homogenize (q : R) (g : ℕ) (h : R[X]) :
     weilLift q g h = MvPolynomial.aeval ![X ^ 2 + C q, X] (h.homogenize g) := by
-  rw [weilLift_def, homogenize, map_sum, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
-    Fin.prod_univ_two]
-  simp [Polynomial.algebraMap_eq, mul_assoc]
+  rw [weilLift_def, aeval_homogenize_eq_sum, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  exact sum_congr rfl fun i _ ↦ by rw [Polynomial.algebraMap_eq, mul_assoc]
 
 /-- The Weil lift of the zero polynomial is zero. -/
 @[simp]
@@ -203,8 +201,9 @@ theorem coeff_two_mul_weilLift (q : R) (g : ℕ) (h : R[X]) :
 `X`. -/
 private theorem weilLift_eq_mul_X_pow (q : R) {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) :
     weilLift q g h = weilLift q h.natDegree h * X ^ (g - h.natDegree) := by
-  have := weilLift_mul q (h₁ := h) (h₂ := 1) (g₂ := g - h.natDegree) le_rfl (by simp)
-  rwa [mul_one, weilLift_one, Nat.add_sub_cancel' hg] at this
+  rw [weilLift_eq_aeval_homogenize, homogenize_eq_X_pow_mul_homogenize_natDegree hg, map_mul,
+    map_pow, MvPolynomial.aeval_X, ← weilLift_eq_aeval_homogenize, mul_comm]
+  rfl
 
 /-- The Weil lift in degree `g` has degree at most `g + deg h`. -/
 theorem natDegree_weilLift_le (q : R) (g : ℕ) (h : R[X]) :
@@ -258,14 +257,12 @@ of factors, is the product `∏ (X ^ 2 - u X + q)`. -/
 theorem weilLift_multiset_prod_X_sub_C (q : R) (s : Multiset R) :
     weilLift q s.card (s.map fun u ↦ X - C u).prod =
       (s.map fun u ↦ X ^ 2 - C u * X + C q).prod := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons u s ih =>
-    have hs : (s.map fun u ↦ X - C u).prod.natDegree ≤ s.card := by
-      nontriviality R
-      exact (natDegree_multiset_prod_X_sub_C_eq_card s).le
-    rw [Multiset.card_cons, add_comm, Multiset.map_cons, Multiset.prod_cons, Multiset.map_cons,
-      Multiset.prod_cons, weilLift_mul q (natDegree_X_sub_C_le u) hs, weilLift_X_sub_C, ih]
+  rw [weilLift_eq_aeval_homogenize, homogenize_multiset_prod_X_sub_C, map_multiset_prod,
+    Multiset.map_map]
+  refine congrArg _ (Multiset.map_congr rfl fun u _ ↦ ?_)
+  simp only [Function.comp_apply, map_sub, map_mul, MvPolynomial.aeval_X, MvPolynomial.aeval_C,
+    Polynomial.algebraMap_eq, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  ring
 
 end CommRing
 
