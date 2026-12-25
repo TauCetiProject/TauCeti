@@ -10,7 +10,7 @@ public import TauCeti.Probability.Exchangeability.ConditionallyIID.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Isometry
 import TauCeti.MeasureTheory.Constructions.Polish.Limit
-import TauCeti.MeasureTheory.Function.SpecialFunctions.GramMatrix
+import TauCeti.MeasureTheory.Function.SpecialFunctions.GramSchmidt.GramMatrix
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
