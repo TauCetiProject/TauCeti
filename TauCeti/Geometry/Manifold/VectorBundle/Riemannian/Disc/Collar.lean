@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Boundary.SmoothMap
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Instances.HalfLine
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # The radial collar of a closed disc bundle
@@ -167,14 +168,10 @@ variable (r) in
 /-- The closed disc bundle with the zero section removed, an open subset of the disc bundle. -/
 private def puncturedDiscBundle : Opens Dr :=
   ⟨{q | q.val.snd ≠ 0}, by
-    have h : IsOpen {p : TotalSpace F V | ‖p.snd‖ ^ 2 ≠ (0 : ℝ)} :=
-      isOpen_ne_fun (contMDiff_norm_sq_bundle I n F V).continuous continuous_const
-    convert h.preimage (continuous_subtypeVal (p := fun p : TotalSpace F V ↦ ‖p.snd‖ ≤ r p.proj))
-      using 1
-    ext q
-    simp⟩
+    simpa only [preimage, mem_zeroSectionCompl] using
+      (isOpen_zeroSectionCompl F V).preimage continuous_subtypeVal⟩
 
-local notation "Pr" => puncturedDiscBundle (F := F) (V := V) (I := I) (n := n) r
+local notation "Pr" => puncturedDiscBundle (F := F) (V := V) r
 
 omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
