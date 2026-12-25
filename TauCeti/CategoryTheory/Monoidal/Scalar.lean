@@ -81,6 +81,26 @@ theorem comp_scalar_whiskerRight {Y : C} (a : 𝟙_ C ⟶ 𝟙_ C) (e : 𝟙_ C 
     ← whisker_exchange_assoc, ← leftUnitor_inv_naturality_assoc]
   simp
 
+/-- A scalar acting on the left of the first tensor factor moves past any morphism
+from the unit. No rigidity or pivotal structure is needed. -/
+@[reassoc]
+theorem comp_leftScalar_whiskerRight {X Z : C} (a : 𝟙_ C ⟶ 𝟙_ C)
+    (e : 𝟙_ C ⟶ X ⊗ Z) :
+    e ≫ ((λ_ X).inv ≫ a ▷ X ≫ (λ_ X).hom) ▷ Z = a ≫ e := by
+  calc
+    _ = (e ≫ (λ_ (X ⊗ Z)).inv) ≫ a ▷ (X ⊗ Z) ≫ (λ_ (X ⊗ Z)).hom := by monoidal
+    _ = _ := by rw [comp_scalar_whiskerRight_assoc]; simp
+
+/-- A scalar acting on the right of the second tensor factor moves past any morphism
+to the unit. No rigidity or pivotal structure is needed. -/
+@[reassoc]
+theorem whiskerLeft_rightScalar_comp {X Z : C} (a : 𝟙_ C ⟶ 𝟙_ C)
+    (e : Z ⊗ X ⟶ 𝟙_ C) :
+    Z ◁ ((ρ_ X).inv ≫ X ◁ a ≫ (ρ_ X).hom) ≫ e = e ≫ a := by
+  calc
+    _ = (ρ_ (Z ⊗ X)).inv ≫ (Z ⊗ X) ◁ a ≫ ((ρ_ (Z ⊗ X)).hom ≫ e) := by monoidal
+    _ = _ := by rw [whiskerLeft_scalar_comp]; simp
+
 /-- **Scalars commute**: the endomorphisms of the unit form a commutative monoid. -/
 theorem scalar_comm (a b : 𝟙_ C ⟶ 𝟙_ C) : a ≫ b = b ≫ a := by
   rw [← cancel_epi (λ_ (𝟙_ C)).hom, ← leftUnitor_naturality_assoc, unitors_equal,

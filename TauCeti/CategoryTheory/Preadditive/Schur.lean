@@ -38,6 +38,8 @@ endomorphism algebra is `k(t)`.
   compute scalars of composites, sums and multiples;
 * `TauCeti.homPairing`: the composition pairing `(S ⟶ X) × (X ⟶ S) → k` of a simple object `S`,
   with `f ≫ g = homPairing k S X f g • 𝟙 S` by `TauCeti.homPairing_smul_id`.
+* `TauCeti.exists_eq_smul_hom_of_simple` and `TauCeti.exists_eq_smul_inv_of_simple`: morphisms
+  between isomorphic simple objects are scalar multiples of the forward map or inverse map.
 
 ## References
 
@@ -147,5 +149,26 @@ theorem homPairing_comp (f : S ⟶ X) {Y : C} (h : X ⟶ Y) (g : Y ⟶ S) :
   rw [homPairing_apply, homPairing_apply, Category.assoc]
 
 end Pairing
+
+/-- A morphism out of a simple object is a scalar multiple of a fixed isomorphism. -/
+theorem exists_eq_smul_hom_of_simple
+    {C : Type u} [Category.{v} C] [Preadditive C] [HasKernels C]
+    (k : Type w) [Field k] [IsAlgClosed k] [Linear k C]
+    {X Y : C} [Simple X] [FiniteDimensional k (X ⟶ X)]
+    (b : X ≅ Y) (f : X ⟶ Y) : ∃ r : k, f = r • b.hom := by
+  obtain ⟨r, hr⟩ := b.exists_smul_hom_eq_of_surjective
+    (bijective_algebraMap_end_of_simple k X).2 f
+  exact ⟨r, hr.symm⟩
+
+/-- A morphism into a simple object is a scalar multiple of a fixed inverse isomorphism. -/
+theorem exists_eq_smul_inv_of_simple
+    {C : Type u} [Category.{v} C] [Preadditive C] [HasKernels C]
+    (k : Type w) [Field k] [IsAlgClosed k] [Linear k C]
+    {X Y : C} [Simple X] [FiniteDimensional k (X ⟶ X)]
+    (b : X ≅ Y) (f : Y ⟶ X) : ∃ r : k, f = r • b.inv := by
+  let _ : Simple Y := Simple.of_iso b.symm
+  let _ : FiniteDimensional k (Y ⟶ Y) := (Linear.homCongr k b b).finiteDimensional
+  exact exists_eq_smul_hom_of_simple k b.symm f
+
 
 end TauCeti

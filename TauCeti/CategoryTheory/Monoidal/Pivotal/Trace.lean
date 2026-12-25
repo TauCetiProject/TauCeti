@@ -174,22 +174,17 @@ theorem rightTrace_comm {X Y : C} (f : X ⟶ Y) (g : Y ⟶ X) :
 /-- A scalar acting on `Y` from the right factors out of the left trace. -/
 theorem leftTrace_comp_whiskerLeft_scalar {Y : C} (g : Y ⟶ Y) (a : 𝟙_ C ⟶ 𝟙_ C) :
     leftTrace (g ≫ (ρ_ Y).inv ≫ Y ◁ a ≫ (ρ_ Y).hom) = leftTrace g ≫ a := by
-  have h : (Yᘁ : C) ◁ ((ρ_ Y).inv ≫ Y ◁ a ≫ (ρ_ Y).hom) ≫ ε_ Y Yᘁ = ε_ Y Yᘁ ≫ a := by
-    calc _ = (ρ_ ((Yᘁ : C) ⊗ Y)).inv ≫ ((Yᘁ : C) ⊗ Y) ◁ a ≫
-          ((ρ_ ((Yᘁ : C) ⊗ Y)).hom ≫ ε_ Y Yᘁ) := by monoidal
-      _ = _ := by rw [whiskerLeft_scalar_comp]; simp
-  rw [leftTrace_def, leftTrace_def, MonoidalCategory.whiskerLeft_comp, Category.assoc, h]
+  rw [leftTrace_def, leftTrace_def, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc, whiskerLeft_rightScalar_comp]
   simp only [Category.assoc]
 
 /-- A scalar acting on `X` from the left factors out of the right trace. -/
 theorem rightTrace_scalar_whiskerRight_comp {X : C} (a : 𝟙_ C ⟶ 𝟙_ C) (f : X ⟶ X) :
     rightTrace ((λ_ X).inv ≫ a ▷ X ≫ (λ_ X).hom ≫ f) = a ≫ rightTrace f := by
-  have h : η_ X Xᘁ ≫ ((λ_ X).inv ≫ a ▷ X ≫ (λ_ X).hom ≫ f) ▷ (Xᘁ : C) =
-      a ≫ η_ X Xᘁ ≫ f ▷ (Xᘁ : C) := by
-    calc _ = (η_ X Xᘁ ≫ (λ_ (X ⊗ (Xᘁ : C))).inv) ≫ a ▷ (X ⊗ (Xᘁ : C)) ≫
-          (λ_ (X ⊗ (Xᘁ : C))).hom ≫ f ▷ (Xᘁ : C) := by monoidal
-      _ = _ := by rw [comp_scalar_whiskerRight_assoc]; simp
-  rw [rightTrace_def, rightTrace_def, reassoc_of% h]
+  rw [rightTrace_def, rightTrace_def]
+  simpa only [comp_whiskerRight, Category.assoc] using
+    comp_leftScalar_whiskerRight_assoc a (η_ X Xᘁ)
+      (f ▷ Xᘁ ≫ @evaluation C _ _ Xᘁ X (pivotalExactPairing X))
 
 /-- The left trace is invariant under conjugation by an isomorphism. -/
 theorem leftTrace_conj {X Y : C} (i : X ≅ Y) (f : X ⟶ X) :

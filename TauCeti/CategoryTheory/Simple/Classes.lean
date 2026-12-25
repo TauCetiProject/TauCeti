@@ -36,6 +36,8 @@ distinct simple classes hom orthogonal.
   representatives of distinct simple classes are hom orthogonal (Schur's lemma);
 * `TauCeti.SimpleClasses.classOf_eq_iff_exists_ne_zero`: two simple objects have the same class
   exactly when there is a nonzero morphism between them (Schur's lemma);
+* `TauCeti.simpleEndFiniteDimensional`: finite-dimensional endomorphisms for all chosen
+  representatives imply finite-dimensional endomorphisms for every simple object;
 * `TauCeti.SimpleClasses.decompProj`, `TauCeti.SimpleClasses.decompIncl`,
   `TauCeti.SimpleClasses.decompProj_def`, `TauCeti.SimpleClasses.decompIncl_def`,
   `TauCeti.SimpleClasses.decompIncl_comp_decompProj_self`,
@@ -314,5 +316,16 @@ theorem hom_eq_sum_decompProj_comp_decompIncl_comp {D : Type u₁} [Category.{v�
     Category.id_comp]
 
 end SimpleClasses
+
+universe v u w
+
+/-- Finiteness of endomorphisms transports from simple representatives to every simple object. -/
+instance simpleEndFiniteDimensional
+    {C : Type u} [Category.{v} C] [Preadditive C] (k : Type w) [DivisionRing k] [Linear k C]
+    [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
+    (X : C) [Simple X] : FiniteDimensional k (X ⟶ X) :=
+  (CategoryTheory.Linear.homCongr k (SimpleClasses.classOfReprIso X)
+    (SimpleClasses.classOfReprIso X)).finiteDimensional
+
 
 end TauCeti

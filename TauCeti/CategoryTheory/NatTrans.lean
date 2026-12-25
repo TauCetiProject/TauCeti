@@ -8,13 +8,17 @@ module
 public import Mathlib.CategoryTheory.NatIso
 
 /-!
-# Extending natural transformations along object presentations
+# Natural transformations: object presentations and identity comparisons
 
 Given a family of functors that covers the objects of a category up to isomorphism,
 natural transformations specified on the family extend to a single transformation
 if their components are natural for morphisms between objects from different stages.
 When each such morphism lifts to a common stage, ordinary naturality there verifies
 this condition. In particular, this extends compatible component maps in stage recovery.
+
+For a natural isomorphism `e : 𝟭 C ≅ F`, the components of `e` and its inverse at `F.obj X`
+are the images under `F` of their components at `X`; see `CategoryTheory.Iso.hom_app_obj_of_id`
+and `CategoryTheory.Iso.inv_app_obj_of_id`.
 -/
 
 public noncomputable section
@@ -105,3 +109,23 @@ def extendOfObjectPresentations {P Q : C ⥤ A} (u : ∀ i, D i ⥤ C)
   exact Category.comp_id _
 
 end TauCeti
+
+namespace CategoryTheory.Iso
+
+/-- A natural isomorphism from the identity commutes with its endofunctor on components. -/
+theorem hom_app_obj_of_id
+    {C : Type*} [Category* C] {F : C ⥤ C} (e : 𝟭 C ≅ F) (X : C) :
+    e.hom.app (F.obj X) = F.map (e.hom.app X) := by
+  exact (cancel_epi (e.hom.app X)).1 (e.hom.naturality (e.hom.app X))
+
+/-- The inverse component of an identity comparison also commutes with its endofunctor. -/
+theorem inv_app_obj_of_id
+    {C : Type*} [Category* C] {F : C ⥤ C} (e : 𝟭 C ≅ F) (X : C) :
+    e.inv.app (F.obj X) = F.map (e.inv.app X) := by
+  apply (cancel_epi (e.hom.app (F.obj X))).1
+  rw [Iso.hom_inv_id_app, Iso.hom_app_obj_of_id, ← F.map_comp,
+    Iso.hom_inv_id_app, F.map_id]
+  -- Only the identity functor's object aliases remain in the two identity morphisms.
+  rfl
+
+end CategoryTheory.Iso
