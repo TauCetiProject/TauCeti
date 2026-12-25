@@ -160,6 +160,11 @@ variable {v} {T U : CoordTensor R ι}
 theorem entrySize_of_coeff_eq_zero (hT : T.coeff = 0) : T.entrySize v = ⊥ := by
   simp [entrySize, hT]
 
+/-- The entry size of the tensor `0` is `⊥`. -/
+@[simp]
+theorem entrySize_zero : (0 : CoordTensor R ι).entrySize v = ⊥ :=
+  entrySize_of_coeff_eq_zero (funext coeff_zero)
+
 /-- The entry size of a nonzero tensor is `log₂` of the largest absolute value of an entry. -/
 theorem entrySize_of_coeff_ne_zero (hT : T.coeff ≠ 0) :
     T.entrySize v = ((Real.logb 2 (⨆ x, v (T.coeff x)) : ℝ) : WithBot ℝ) := by
@@ -201,8 +206,16 @@ theorem entrySize_le_iff {b : WithBot ℝ} :
   · obtain ⟨x, hx, -, hxs⟩ := exists_entrySize_eq (v := v) hT
     exact hxs ▸ h x hx
 
+/-- The entry size of the unit tensor is `0`. -/
+@[simp]
+theorem entrySize_one [Nontrivial R] : (1 : CoordTensor R ι).entrySize v = 0 := by
+  obtain ⟨x, -, -, hx⟩ := exists_entrySize_eq (v := v) (T := (1 : CoordTensor R ι)) fun h => by
+    simpa using congrFun h fun _ => 0
+  simpa using hx
+
 /-- The entry size is additive under the Kronecker product: the largest absolute value of an
 entry of `T * U` is the product of those of `T` and `U`. -/
+@[simp]
 theorem entrySize_mul (T U : CoordTensor R ι) :
     (T * U).entrySize v = T.entrySize v + U.entrySize v := by
   have key : ⨆ z, v ((T * U).coeff z) = (⨆ x, v (T.coeff x)) * ⨆ y, v (U.coeff y) := by
@@ -217,10 +230,11 @@ theorem entrySize_mul (T U : CoordTensor R ι) :
   by_cases hU : U.coeff = 0
   · have : (T * U).coeff = 0 := funext fun z => by simp [coeff_mul, hU]
     simp [entrySize_of_coeff_eq_zero this, entrySize_of_coeff_eq_zero hU]
-  have hT' := AbsoluteValue.iSup_apply_pos_iff (v := v).mpr hT
-  have hU' := AbsoluteValue.iSup_apply_pos_iff (v := v).mpr hU
-  have hTU : (T * U).coeff ≠ 0 :=
-    AbsoluteValue.iSup_apply_pos_iff.mp (key ▸ mul_pos hT' hU')
+  obtain ⟨x, hx, hxT⟩ := v.exists_ne_zero_and_apply_eq_iSup hT
+  obtain ⟨y, hy, hyU⟩ := v.exists_ne_zero_and_apply_eq_iSup hU
+  have hT' : 0 < ⨆ x, v (T.coeff x) := hxT ▸ v.pos hx
+  have hU' : 0 < ⨆ y, v (U.coeff y) := hyU ▸ v.pos hy
+  have hTU : (T * U).coeff ≠ 0 := fun h => (mul_pos hT' hU').ne (by rw [← key, h]; simp)
   rw [entrySize_of_coeff_ne_zero hTU, entrySize_of_coeff_ne_zero hT, entrySize_of_coeff_ne_zero hU,
     key, Real.logb_mul hT'.ne' hU'.ne', WithBot.coe_add]
 
@@ -234,9 +248,10 @@ theorem entrySize_smul (T : CoordTensor R ι) {c : R} (hc : c ≠ 0) :
   have key : ⨆ x, v ((⟨T.dim, c • T.coeff⟩ : CoordTensor R ι).coeff x) =
       v c * ⨆ x, v (T.coeff x) := by
     simp [Real.mul_iSup_of_nonneg (v.nonneg c)]
-  have hT' := AbsoluteValue.iSup_apply_pos_iff (v := v).mpr hT
-  have hcT : (⟨T.dim, c • T.coeff⟩ : CoordTensor R ι).coeff ≠ 0 :=
-    AbsoluteValue.iSup_apply_pos_iff.mp (key ▸ mul_pos (v.pos hc) hT')
+  obtain ⟨x, hx, hxT⟩ := v.exists_ne_zero_and_apply_eq_iSup hT
+  have hT' : 0 < ⨆ x, v (T.coeff x) := hxT ▸ v.pos hx
+  have hcT : (⟨T.dim, c • T.coeff⟩ : CoordTensor R ι).coeff ≠ 0 := fun h =>
+    (mul_pos (v.pos hc) hT').ne (by rw [← key, h]; simp)
   rw [entrySize_of_coeff_ne_zero hcT, entrySize_of_coeff_ne_zero hT, key,
     Real.logb_mul (v.pos hc).ne' hT'.ne', WithBot.coe_add]
 

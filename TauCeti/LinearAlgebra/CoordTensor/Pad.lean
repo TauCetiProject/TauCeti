@@ -29,6 +29,8 @@ that are unchanged by padding.
 * `TauCeti.CoordTensor.coeff_pad`: the coordinates of `pad h T` are those of `T`, read through
   `padEquiv`.
 * `TauCeti.CoordTensor.coeff_pad_eq_zero_iff`: padding does not change whether a tensor is zero.
+* `TauCeti.CoordTensor.pad_one`, `TauCeti.CoordTensor.pad_mul`: padding preserves the unit tensor
+  and Kronecker products.
 * `TauCeti.CoordTensor.pad_refl`, `TauCeti.CoordTensor.pad_pad`: padding to the same set does
   nothing, and padding twice is padding once.
 -/
@@ -105,6 +107,20 @@ theorem coeff_pad (x : ∀ s, Fin ((pad h T).dim s)) :
 theorem coeff_pad_eq_zero_iff [Zero F] : (pad h T).coeff = 0 ↔ T.coeff = 0 := by
   simp only [funext_iff, Pi.zero_apply, coeff_pad]
   exact ⟨fun hx y => by simpa using hx ((padEquiv h T).symm y), fun hy x => hy _⟩
+
+/-- Padding the unit tensor gives the unit tensor. -/
+@[simp]
+theorem pad_one [One F] : pad h (1 : CoordTensor F S) = 1 := by
+  refine CoordTensor.ext (funext fun s => ?_) fun x => by simp
+  by_cases hs : (s : X) ∈ S <;> simp [hs]
+
+/-- Padding is multiplicative for the Kronecker product. -/
+@[simp]
+theorem pad_mul [Mul F] (T U : CoordTensor F S) : pad h (T * U) = pad h T * pad h U := by
+  refine CoordTensor.ext (funext fun s => ?_) fun x => ?_
+  · by_cases hs : (s : X) ∈ S <;> simp [hs]
+  · simp only [coeff_pad, coeff_mul]
+    congr 2 <;> funext s <;> ext <;> simp
 
 /-- Padding to the same set does nothing. -/
 @[simp]

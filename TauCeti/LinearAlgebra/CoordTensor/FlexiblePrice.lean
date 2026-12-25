@@ -50,7 +50,7 @@ through the product formula.
   `Σ_s log₂ max_i v(u_s(i))`.
 * `TauCeti.IsFlexiblePrice.apply_eq_entrySize`: a tensor with all legs at one site has the value
   `e_v(T)`.
-* `TauCeti.IsFlexiblePrice.mono_of_restrictLE`, `TauCeti.IsFlexiblePrice.map_smul_of_trivial`,
+* `TauCeti.IsFlexiblePrice.mono_of_trivial`, `TauCeti.IsFlexiblePrice.map_smul_of_trivial`,
   `TauCeti.IsFlexiblePrice.nonneg_of_trivial`, `TauCeti.IsFlexiblePrice.apply_eq_zero_of_trivial`:
   the case of the trivial absolute value.
 
@@ -190,7 +190,7 @@ variable [DecidableEq K]
 
 omit hF in
 /-- For the trivial absolute value, a flexible price is monotone under all restrictions. -/
-theorem mono_of_restrictLE (hF : IsFlexiblePrice AbsoluteValue.trivial F) {S : Finset X}
+theorem mono_of_trivial (hF : IsFlexiblePrice AbsoluteValue.trivial F) {S : Finset X}
     {U T : CoordTensor K S} (h : U.restrictLE T) : F S U ≤ F S T :=
   hF.mono S U T (isIntegralRestriction_trivial_iff.mpr h)
 
