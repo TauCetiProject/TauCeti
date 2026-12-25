@@ -29,8 +29,8 @@ For an `𝒪_Y`-module `M` whose pullback along `f` is finite locally free, for 
 is finite locally free over an open, the pullback of `⋀ⁿ M` is finite locally free of rank
 `(rank f^* M).choose n`
 (`AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower`,
-`AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower`); so the top exterior power of a
-pullback of constant rank `k` has rank one
+`AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_apply`); so the top exterior power
+of a pullback of constant rank `k` has rank one
 (`AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_eq_one`).
 
 ## References
@@ -131,7 +131,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_ext
 /-- The rank of the pullback of `⋀ⁿ M` along `f` at `x` is `r.choose n`, for `r` the rank of the
 pullback of `M` at `x`. -/
 @[simp]
-theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower
+theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_apply
     (f : X ⟶ Y) (M : Y.Modules) (n : ℕ)
     (hM : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj M)) (x : X) :
     rank ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower f M n hM⟩ x =
@@ -146,7 +146,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_eq_o
     (hM : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj M))
     (hk : ∀ x, rank ⟨_, hM⟩ x = k) (x : X) :
     rank ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower f M k hM⟩ x = 1 := by
-  rw [Scheme.Modules.rank_pullback_exteriorPower f M k hM, hk, Nat.choose_self]
+  rw [Scheme.Modules.rank_pullback_exteriorPower_apply f M k hM, hk, Nat.choose_self]
 
 end
 

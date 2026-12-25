@@ -50,8 +50,8 @@ quotients of `⋀ʳ F`.
   `AlgebraicGeometry.Scheme.Modules.toNashModification_nashModificationPluckerIso_hom`: the
   isomorphism is the restriction of the Plücker morphism, lies over `X`, and is the identity of `U`
   over `U`.
-* `AlgebraicGeometry.Scheme.Modules.nashModificationPluckerQuotientIso_hom`: the compatibility
-  with the projections onto the universal quotients.
+* `Scheme.Modules.exteriorPowerFiniteLocallyFree_nashModificationPluckerQuotientIso_hom`:
+  the compatibility with the projections onto the universal quotients.
 
 ## References
 
@@ -150,6 +150,16 @@ theorem toNashModification_nashModificationPluckerIso_hom :
     nashModificationPluckerIso_hom_nashModificationι, Scheme.Hom.toImage_imageι_assoc,
     Scheme.Hom.toImage_imageι, nashModificationSection_grassmannianPlucker]
 
+/-- Over `U`, the inverse of `N(X, F, r, U) ≅ N(X, ⋀ʳ F, 1, U)` is the identity of `U`. -/
+@[reassoc (attr := simp)]
+theorem toNashModification_nashModificationPluckerIso_inv :
+    toNashModification ((exteriorPower r).obj F) 1 U
+        (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
+        (rank_pullback_exteriorPower_eq_one U.ι F hF hr) ≫
+        (nashModificationPluckerIso F r U hF hr).inv =
+      toNashModification F r U hF hr := by
+  rw [Iso.comp_inv_eq, toNashModification_nashModificationPluckerIso_hom]
+
 /-! ### Compatibility with the universal quotients -/
 
 /-- The top exterior power of the universal rank-`r` quotient of the pullback of `F` to
@@ -159,6 +169,13 @@ private abbrev nashModificationExteriorPowerQuotientπ :
       ((FiniteLocallyFreeSheaf.exteriorPower _ r).obj (nashModificationQuotient F r U hF hr)).obj :=
   (F.pullbackExteriorPowerIso (nashModificationToBase F r U hF hr) r).hom ≫
     (nashModificationQuotientπ F r U hF hr).exteriorPowerFiniteLocallyFree r
+
+/-- The inclusion of `N(X, F, r, U)` into `G(r, F)` followed by the Plücker morphism lies over
+`X`. -/
+private theorem nashModificationι_grassmannianPlucker_grassmannianToBase :
+    (nashModificationι F r U hF hr ≫ grassmannianPlucker F r) ≫
+      grassmannianToBase ((exteriorPower r).obj F) 1 = nashModificationToBase F r U hF hr := by
+  rw [Category.assoc, grassmannianPlucker_toBase, nashModificationι_grassmannianToBase]
 
 /-- The top exterior power of the universal quotient is classified by the inclusion of
 `N(X, F, r, U)` into `G(r, F)` followed by the Plücker morphism. -/
@@ -171,88 +188,37 @@ private theorem nashModificationι_grassmannianPlucker_eq_exteriorPower :
       (rank_nashModificationQuotient F r U hF hr),
     grassmannianClassifyingHom_nashModificationQuotientπ]
 
-/-- The pullback along `N(X, F, r, U) ≅ N(X, ⋀ʳ F, 1, U)` of the universal rank-one quotient of
-the pullback of `⋀ʳ F` to `N(X, ⋀ʳ F, 1, U)`. -/
-private abbrev nashModificationPluckerPullbackQuotientπ :
-    (pullback (nashModificationToBase F r U hF hr)).obj ((exteriorPower r).obj F) ⟶
-      ((FiniteLocallyFreeSheaf.pullback (nashModificationPluckerIso F r U hF hr).hom).obj
-        (nashModificationQuotient ((exteriorPower r).obj F) 1 U
-          (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
-          (rank_pullback_exteriorPower_eq_one U.ι F hF hr))).obj :=
-  (pullbackCongr (nashModificationPluckerIso_hom_nashModificationToBase F r U hF hr).symm).hom.app
-      ((exteriorPower r).obj F) ≫
-    (pullbackComp (nashModificationPluckerIso F r U hF hr).hom
-      (nashModificationToBase ((exteriorPower r).obj F) 1 U _ _)).inv.app
-      ((exteriorPower r).obj F) ≫
-    (pullback (nashModificationPluckerIso F r U hF hr).hom).map
-      (nashModificationQuotientπ ((exteriorPower r).obj F) 1 U
-        (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
-        (rank_pullback_exteriorPower_eq_one U.ι F hF hr)) ≫
-    ((FiniteLocallyFreeSheaf.pullbackCompιIso _).app _).inv
-
-private instance : Epi (nashModificationPluckerPullbackQuotientπ F r U hF hr) := by
-  have : (pullback (nashModificationPluckerIso F r U hF hr).hom).IsLeftAdjoint :=
-    (pullbackPushforwardAdjunction _).isLeftAdjoint
-  infer_instance
-
-/-- The pulled-back universal rank-one quotient is classified by the inclusion of `N(X, F, r, U)`
-into `G(r, F)` followed by the Plücker morphism. -/
-private theorem nashModificationι_grassmannianPlucker_eq_pullback :
-    nashModificationι F r U hF hr ≫ grassmannianPlucker F r =
-      (nashModificationPluckerPullbackQuotientπ F r U hF hr).grassmannianClassifyingHom
-        (fun _ ↦ by simp) := by
-  rw [← nashModificationPluckerIso_hom_nashModificationι,
-    ← grassmannianClassifyingHom_nashModificationQuotientπ]
-  exact Hom.comp_grassmannianClassifyingHom _ _ _
-    (nashModificationPluckerIso_hom_nashModificationToBase F r U hF hr) _ _
-    ((FiniteLocallyFreeSheaf.pullbackCompιIso _).app _).symm (by simp)
-
 /-- **The Plücker form on the universal quotients.** Under the isomorphism
 `N(X, F, r, U) ≅ N(X, ⋀ʳ F, 1, U)`, the universal rank-one quotient of the pullback of `⋀ʳ F` on
 `N(X, ⋀ʳ F, 1, U)` pulls back to the top exterior power `⋀ʳ L` of the universal rank-`r` quotient
 `L` of the pullback of `F` on `N(X, F, r, U)`. The isomorphism respects the projections
-(`nashModificationPluckerQuotientIso_hom`). -/
+(`exteriorPowerFiniteLocallyFree_nashModificationPluckerQuotientIso_hom`). -/
 def nashModificationPluckerQuotientIso :
     ((FiniteLocallyFreeSheaf.exteriorPower _ r).obj (nashModificationQuotient F r U hF hr)).obj ≅
       (pullback (nashModificationPluckerIso F r U hF hr).hom).obj
         (nashModificationQuotient ((exteriorPower r).obj F) 1 U
           (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
           (rank_pullback_exteriorPower_eq_one U.ι F hF hr)).obj :=
-  have hf : (nashModificationι F r U hF hr ≫ grassmannianPlucker F r) ≫
-      grassmannianToBase ((exteriorPower r).obj F) 1 = nashModificationToBase F r U hF hr := by
-    rw [Category.assoc, grassmannianPlucker_toBase, nashModificationι_grassmannianToBase]
   ((nashModificationExteriorPowerQuotientπ F r U hF hr).grassmannianClassifiedQuotientIsoOfEq _ _
-      hf (nashModificationι_grassmannianPlucker_eq_exteriorPower F r U hF hr)).symm ≪≫
-    (nashModificationPluckerPullbackQuotientπ F r U hF hr).grassmannianClassifiedQuotientIsoOfEq _
-      _ hf (nashModificationι_grassmannianPlucker_eq_pullback F r U hF hr) ≪≫
-    (FiniteLocallyFreeSheaf.pullbackCompιIso _).app _
-
-/-- `nashModificationPluckerQuotientIso_hom`, stated with the projection onto the top exterior power
-of the universal quotient on `N(X, F, r, U)` that defines the isomorphism. -/
-private theorem nashModificationExteriorPowerQuotientπ_nashModificationPluckerQuotientIso_hom :
-    nashModificationExteriorPowerQuotientπ F r U hF hr ≫
-        (nashModificationPluckerQuotientIso F r U hF hr).hom =
-      (pullbackCongr
-          (nashModificationPluckerIso_hom_nashModificationToBase F r U hF hr).symm).hom.app
-          ((exteriorPower r).obj F) ≫
-        (pullbackComp (nashModificationPluckerIso F r U hF hr).hom
-          (nashModificationToBase ((exteriorPower r).obj F) 1 U _ _)).inv.app
-          ((exteriorPower r).obj F) ≫
-        (pullback (nashModificationPluckerIso F r U hF hr).hom).map
-          (nashModificationQuotientπ ((exteriorPower r).obj F) 1 U
-            (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
-            (rank_pullback_exteriorPower_eq_one U.ι F hF hr)) := by
-  rw [nashModificationPluckerQuotientIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    ← Category.assoc, (Iso.comp_inv_eq _).mpr
-      (Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom ..).symm,
-    Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom_assoc]
-  simp
+      (nashModificationι_grassmannianPlucker_grassmannianToBase F r U hF hr)
+      (nashModificationι_grassmannianPlucker_eq_exteriorPower F r U hF hr)).symm ≪≫
+    Scheme.Hom.grassmannianClassifiedQuotientPullbackIso
+      (nashModificationPluckerIso F r U hF hr).hom
+      (nashModificationPluckerIso_hom_nashModificationToBase F r U hF hr)
+      (nashModificationι ((exteriorPower r).obj F) 1 U _ _)
+      (nashModificationι_grassmannianToBase _ _ _ _ _)
+      (nashModificationι_grassmannianPlucker_grassmannianToBase F r U hF hr)
+      (nashModificationPluckerIso_hom_nashModificationι F r U hF hr) ≪≫
+    (pullback (nashModificationPluckerIso F r U hF hr).hom).mapIso
+      ((nashModificationQuotientπ _ _ _ _ _).grassmannianClassifiedQuotientIsoOfEq
+        (rank_nashModificationQuotient _ _ _ _ _) _ _
+        (grassmannianClassifyingHom_nashModificationQuotientπ _ _ _ _ _).symm)
 
 /-- Under `nashModificationPluckerQuotientIso`, the top exterior power of the projection onto the
 universal quotient on `N(X, F, r, U)`, read through `π_N^* ⋀ʳ F ≅ ⋀ʳ π_N^* F`, is the pullback of
 the projection onto the universal quotient on `N(X, ⋀ʳ F, 1, U)`. -/
 @[reassoc (attr := simp)]
-theorem nashModificationPluckerQuotientIso_hom :
+theorem exteriorPowerFiniteLocallyFree_nashModificationPluckerQuotientIso_hom :
     (pullbackExteriorPowerComparison (nashModificationToBase F r U hF hr) r).app F ≫
         (nashModificationQuotientπ F r U hF hr).exteriorPowerFiniteLocallyFree r ≫
         (nashModificationPluckerQuotientIso F r U hF hr).hom =
@@ -266,8 +232,17 @@ theorem nashModificationPluckerQuotientIso_hom :
           (nashModificationQuotientπ ((exteriorPower r).obj F) 1 U
             (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
             (rank_pullback_exteriorPower_eq_one U.ι F hF hr)) := by
-  rw [← pullbackExteriorPowerIso_hom, ← Category.assoc]
-  exact nashModificationExteriorPowerQuotientπ_nashModificationPluckerQuotientIso_hom F r U hF hr
+  have h := (Iso.comp_inv_eq _).mpr
+    (Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom
+      (nashModificationExteriorPowerQuotientπ F r U hF hr) _ _
+      (nashModificationι_grassmannianPlucker_grassmannianToBase F r U hF hr)
+      (nashModificationι_grassmannianPlucker_eq_exteriorPower F r U hF hr)).symm
+  rw [← pullbackExteriorPowerIso_hom]
+  refine ((reassoc_of% h) _).trans ?_
+  rw [Iso.trans_hom,
+    Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPullbackIso_hom_assoc,
+    Functor.mapIso_hom, ← Functor.map_comp,
+    Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom]
 
 end
 
