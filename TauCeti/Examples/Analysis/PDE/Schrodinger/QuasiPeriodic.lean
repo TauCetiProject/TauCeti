@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Schrodinger.QuasiPeriodic
 public import Mathlib.MeasureTheory.Function.EssSup
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+import TauCeti.MeasureTheory.Measure.OpenPos
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 
@@ -29,7 +30,7 @@ public section
 
 noncomputable section
 
-open BoundedContinuousFunction Complex Filter MeasureTheory Set
+open BoundedContinuousFunction Complex MeasureTheory Set
 open scoped ComplexConjugate RealInnerProductSpace
 
 namespace TauCeti.Examples.QuasiPeriodic
@@ -104,6 +105,7 @@ theorem exists_potential_lt {a : ℝ} (ha : -2 < a) : ∃ x, potential x < a := 
     (isOpen_lt (by fun_prop : Continuous fun z ↦ Real.cos (z + √2 * Real.pi))
       (continuous_const (y := a + 1)))
     ⟨Real.pi - √2 * Real.pi, by simp only [mem_ofPred_eq, sub_add_cancel, Real.cos_pi]; linarith⟩
+  rw [mem_ofPred_eq] at hza
   obtain ⟨m, n, rfl⟩ := AddSubgroup.mem_closure_pair.1 hz
   refine ⟨Real.pi + m * (2 * Real.pi), ?_⟩
   have h : √2 * (Real.pi + m * (2 * Real.pi)) =
@@ -111,7 +113,7 @@ theorem exists_potential_lt {a : ℝ} (ha : -2 < a) : ∃ x, potential x < a := 
     simp only [zsmul_eq_mul]
     ring
   rw [potential_apply, Real.cos_add_int_mul_two_pi, Real.cos_pi, h, Real.cos_sub_int_mul_two_pi]
-  linarith [show _ < a + 1 from hza]
+  linarith
 
 /-- The essential infimum of the potential is `-2`. -/
 theorem essInf_potential : essInf potential volume = -2 := by
@@ -120,11 +122,8 @@ theorem essInf_potential : essInf potential volume = -2 := by
   refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun a ha ↦ ?_)
     (le_essInf_of_ae_le _ (.of_forall neg_two_le_potential) hV'.isCoboundedUnder_ge)
   obtain ⟨x, hx⟩ := exists_potential_lt ha
-  have ho : IsOpen {x | potential x < a} :=
-    isOpen_lt (continuous_quasiPeriodicPotential _ _) continuous_const
-  rw [essInf]
-  refine liminf_le_of_frequently_le (frequently_ae_iff.2 fun h ↦ ?_) hV
-  exact (ho.measure_pos volume ⟨x, hx⟩).ne' (measure_mono_null (fun y (hy : _ < a) ↦ hy.le) h)
+  exact ((continuous_const.ae_le_iff_le volume (continuous_quasiPeriodicPotential _ _)).1
+    (ae_essInf_le hV) x).trans hx.le
 
 /-- The spectrum of `-d²/dx² + cos x + cos (√2 x)` lies in `[-2, ∞)`. -/
 theorem realSpectrum_subset_Ici :

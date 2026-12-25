@@ -94,15 +94,17 @@ theorem ofReal_quasiPeriodicPotential (ω : ι → E) {c : (ι → ℤ) →₀ �
 
 /-- A quasi-periodic potential is bounded by the sum of the norms of its coefficients. -/
 theorem abs_quasiPeriodicPotential_le (ω : ι → E) (c : (ι → ℤ) →₀ ℂ) (x : E) :
-    |quasiPeriodicPotential ω c x| ≤ ∑ n ∈ c.support, ‖c n‖ :=
-  (abs_re_le_norm _).trans <|
+    |quasiPeriodicPotential ω c x| ≤ ∑ n ∈ c.support, ‖c n‖ := by
+  rw [quasiPeriodicPotential_apply]
+  exact (abs_re_le_norm _).trans <|
     (norm_coe_le_norm _ x).trans (norm_linearCombination_innerProbChar_le _ c)
 
 /-- **Quasi-periodic potentials are smooth**, and in fact analytic. -/
 @[fun_prop]
 theorem contDiff_quasiPeriodicPotential (ω : ι → E) (c : (ι → ℤ) →₀ ℂ) {m : WithTop ℕ∞} :
-    ContDiff ℝ m (quasiPeriodicPotential ω c) :=
-  reCLM.contDiff.comp (contDiff_linearCombination_innerProbChar _ c)
+    ContDiff ℝ m (quasiPeriodicPotential ω c) := by
+  simp only [funext (quasiPeriodicPotential_apply ω c), ← reCLM_apply]
+  exact reCLM.contDiff.fun_comp (contDiff_linearCombination_innerProbChar _ c)
 
 @[fun_prop]
 theorem continuous_quasiPeriodicPotential (ω : ι → E) (c : (ι → ℤ) →₀ ℂ) :

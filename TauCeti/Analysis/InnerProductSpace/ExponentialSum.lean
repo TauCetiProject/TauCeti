@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Bochner.CharFun.Basic
 
 /-!
 # Exponential sums on an inner product space
@@ -54,6 +55,7 @@ theorem linearCombination_innerProbChar_apply (θ : ι → E) (c : ι →₀ ℂ
 /-- An exponential sum is bounded by the sum of the norms of its coefficients. -/
 theorem norm_linearCombination_innerProbChar_le (θ : ι → E) (c : ι →₀ ℂ) :
     ‖Finsupp.linearCombination ℂ (fun n ↦ innerProbChar (θ n)) c‖ ≤ ∑ n ∈ c.support, ‖c n‖ := by
+  rw [Finsupp.linearCombination_apply, Finsupp.sum]
   refine norm_sum_le_of_le _ fun n _ ↦ (norm_smul_le _ _).trans ?_
   refine mul_le_of_le_one_right (norm_nonneg _) ((norm_le zero_le_one).2 fun x ↦ ?_)
   rw [innerProbChar_apply, norm_exp_ofReal_mul_I]
@@ -68,7 +70,7 @@ theorem conj_linearCombination_innerProbChar [InvolutiveNeg ι] {θ : ι → E} 
   refine sum_nbij' (-·) (-·) ?_ ?_ (fun n _ ↦ neg_neg n) (fun n _ ↦ neg_neg n) fun n _ ↦ ?_
   · simp [hc]
   · simp [hc]
-  · simp [hc, hθ, ← exp_conj]
+  · rw [map_mul, conj_exp_inner_mul_I, hc, hθ]
 
 end Seminormed
 
