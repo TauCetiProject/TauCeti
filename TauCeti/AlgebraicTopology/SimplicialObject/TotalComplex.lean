@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.Algebra.Homology.TotalComplex.Basic
 import Mathlib.AlgebraicTopology.ExtraDegeneracy
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation
 
 /-!
@@ -59,8 +60,8 @@ lemma alternatingFaceMapComplex_obj_d_f {C : Type*} [Category* C] [Preadditive C
     {c : ComplexShape ι} (Y : SimplicialObject (HomologicalComplex C c)) (p : ℕ) (q : ι) :
     (((alternatingFaceMapComplex (HomologicalComplex C c)).obj Y).d (p + 1) p).f q =
       ∑ i : Fin (p + 2), (-1 : ℤ) ^ (i : ℕ) • (Y.δ i).f q := by
-  rw [alternatingFaceMapComplex_obj_d, AlternatingFaceMapComplex.objD,
-    ← HomologicalComplex.Hom.fAddMonoidHom_apply, map_sum]
+  rw [alternatingFaceMapComplex_obj_d, AlternatingFaceMapComplex.objD, HomologicalComplex.sum_f]
+  -- the component of an integer multiple is the integer multiple of the component, by definition
   exact Finset.sum_congr rfl fun i _ ↦ rfl
 
 /-- An isomorphism between the bicomplex of a simplicial chain complex `Y`, with columns `Y _⦋s⦌`,
@@ -76,6 +77,10 @@ def alternatingFaceMapComplexIsoFlip {C : Type*} [Category* C] [Preadditive C]
       (∑ i : Fin (s + 2), (-1 : ℤ) ^ (i : ℕ) • (Y.δ i).f t) ≫ (e s t).hom) :
     (alternatingFaceMapComplex (ChainComplex C ℕ)).obj Y ≅
       HomologicalComplex₂.flip ((alternatingFaceMapComplex (ChainComplex C ℕ)).obj Z) :=
+  -- The differentials of the flipped bicomplex are the components of the faces of `Z` only by
+  -- unfolding `flip`, so `rw` does not find the left-hand side of
+  -- `alternatingFaceMapComplex_obj_d_f` in the goals. The two compatibilities are `hY` and `hZ`
+  -- composed with this lemma, which agrees with the goals by definition.
   HomologicalComplex.Hom.isoOfComponents
     (fun s ↦ HomologicalComplex.Hom.isoOfComponents (fun t ↦ e s t) (by
       rintro _ t rfl
@@ -99,7 +104,9 @@ lemma alternatingFaceMapComplexIsoFlip_inv_f_f {C : Type*} [Category* C] [Preadd
     ((alternatingFaceMapComplexIsoFlip Y Z e hY hZ).inv.f s).f t = (e s t).inv :=
   (rfl)
 
-variable {C : Type*} [Category* C] [Abelian C] {E : ChainComplex C ℕ}
+section Preadditive
+
+variable {C : Type*} [Category* C] [Preadditive C] [HasFiniteCoproducts C] {E : ChainComplex C ℕ}
   {Y : SimplicialObject (ChainComplex C ℕ)}
 
 /-- For a morphism `φ` from the constant simplicial object at a chain complex `E` to a simplicial
@@ -114,12 +121,18 @@ def constTotalι (φ : (SimplicialObject.const _).obj E ⟶ Y) :
 
 /-- In degree `n`, the map to the total complex is the component of `φ` in simplicial degree `0`
 followed by the inclusion of the summand of bidegree `(n, 0)`. -/
+@[simp]
 lemma constTotalι_f (φ : (SimplicialObject.const _).obj E ⟶ Y) (n : ℕ) :
     (constTotalι φ).f n = (φ.app (op ⦋0⦌)).f n ≫
       HomologicalComplex₂.ιTotal
         (HomologicalComplex₂.flip ((alternatingFaceMapComplex (ChainComplex C ℕ)).obj Y))
-        (ComplexShape.down ℕ) n 0 n (add_zero n) :=
-  congrArg ((φ.app (op ⦋0⦌)).f n ≫ ·) (HomologicalComplex₂.rowZeroι_f _ n)
+        (ComplexShape.down ℕ) n 0 n (add_zero n) := by
+  rw [constTotalι, HomologicalComplex.comp_f, HomologicalComplex₂.rowZeroι_f]
+
+end Preadditive
+
+variable {C : Type*} [Category* C] [Abelian C] {E : ChainComplex C ℕ}
+  {Y : SimplicialObject (ChainComplex C ℕ)}
 
 /-- For the constant simplicial object at `E`, the inclusion of the row `0` in the total complex is
 a quasi-isomorphism: it is a section of the augmentation by the identity of `E`, and the augmented
@@ -133,10 +146,15 @@ private lemma quasiIso_rowZeroι_const (E : ChainComplex C ℕ) :
   let K : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ) := L.flip
   let e : HomotopyEquiv L ((ChainComplex.single₀ (ChainComplex C ℕ)).obj E) :=
     (SimplicialObject.Augmented.ExtraDegeneracy.const E).homotopyEquiv
+  -- `K.flip` is `L` by definition, and its column `0` is the term of the constant simplicial object
+  -- at `⦋0⦌`, which is `E` by definition; so the augmentation is the identity of `E`. These
+  -- identifications only hold by unfolding `flip` and `Functor.const`, so `ε` and `hε` below are
+  -- stated through them as terms rather than by rewriting.
   let ε : K.flip.X 0 ⟶ E := 𝟙 E
   have hL : L.d 1 0 = 0 := by
     rw [alternatingFaceMapComplex_obj_d]
     simp [AlternatingFaceMapComplex.objD, Fin.sum_univ_two, SimplicialObject.δ]
+  -- the differential of `K.flip` from the column `1` to the column `0` is that of `L`
   have hε : K.flip.d 1 0 ≫ ε = 0 := (Category.comp_id _).trans hL
   have h : QuasiIso (K.totalRowAugmentation ε hε) := by
     rw [HomologicalComplex₂.quasiIso_totalRowAugmentation_iff]
@@ -145,7 +163,8 @@ private lemma quasiIso_rowZeroι_const (E : ChainComplex C ℕ) :
     exact ((HomologicalComplex.eval C (ComplexShape.down ℕ) q).mapHomotopyEquiv e).quasiIso_hom
   have h' : K.rowZeroι ≫ K.totalRowAugmentation ε hε = 𝟙 E := by
     ext n
-    exact (congrArg (· ≫ _) (K.rowZeroι_f n)).trans (K.ιTotal_totalRowAugmentation_f_zero ε hε n)
+    rw [HomologicalComplex.comp_f, K.rowZeroι_f]
+    exact K.ιTotal_totalRowAugmentation_f_zero ε hε n
   have : QuasiIso (K.rowZeroι ≫ K.totalRowAugmentation ε hε) := by
     rw [h']
     exact (inferInstance : QuasiIso (𝟙 E))
@@ -157,10 +176,16 @@ quasi-isomorphism in every simplicial degree, then the map from `E` to the total
 quasi-isomorphism. -/
 theorem quasiIso_constTotalι (φ : (SimplicialObject.const _).obj E ⟶ Y)
     (h : ∀ n : ℕ, QuasiIso (φ.app (op ⦋n⦌))) : QuasiIso (constTotalι φ) := by
+  -- the map of flipped bicomplexes induced by `φ`: its map of rows `n` is `φ.app (op ⦋n⦌)`, by the
+  -- definitions of `flip` and of the alternating face map complex of a morphism
   let ψ := (HomologicalComplex₂.flipFunctor C (ComplexShape.down ℕ) (ComplexShape.down ℕ)).map
     ((alternatingFaceMapComplex (ChainComplex C ℕ)).map φ)
+  -- the hypothesis `h` is therefore, by definition, that the maps of rows of `ψ` are
+  -- quasi-isomorphisms
   have hψ : QuasiIso (HomologicalComplex₂.total.map ψ (ComplexShape.down ℕ)) :=
     HomologicalComplex₂.quasiIso_total_map_of_rows ψ h
+  -- the map of rows `0` of `ψ` is `φ.app (op ⦋0⦌)`, so `rowZeroι_naturality` is the factorization
+  -- of `constTotalι φ` up to unfolding its definition
   have hφ : constTotalι φ =
       HomologicalComplex₂.rowZeroι _ ≫ HomologicalComplex₂.total.map ψ (ComplexShape.down ℕ) :=
     HomologicalComplex₂.rowZeroι_naturality ψ

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
+public import TauCeti.AlgebraicTopology.Cohomology.Opposite
 public import TauCeti.AlgebraicTopology.SimplicialObject.TotalComplex
 public import TauCeti.AlgebraicTopology.Singular.Fibration.FiberwiseSimplices
 
@@ -31,12 +31,12 @@ computes the cohomology of `E` too.
 
 The total complexes of first-quadrant bicomplexes and their spectral sequences are developed for
 homological differentials, so the double complex takes its values in the opposite of the category of
-modules, and is obtained from the simplicial space by the covariant functor sending a space to the
-opposite of its singular cochain complex.
+modules, and is obtained from the simplicial space by the covariant functor
+`TauCeti.singularCochainComplexOpFunctor` sending a space to the opposite of its singular cochain
+complex.
 
 ## Main definitions and results
 
-* `TopCat.singularCochainComplexOp`: the opposite of the singular cochain complex, as a functor.
 * `TopCat.Hom.simplexLiftsDoubleComplex`: the double complex, with columns the opposites of the
   singular cochain complexes of the terms of the simplicial space of lifts.
 * `TopCat.Hom.simplexLiftsDoubleComplexIso`: the description of its rows.
@@ -62,68 +62,10 @@ open scoped Simplicial
 
 universe w v u
 
-namespace TopCat
+namespace TopCat.Hom
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
   (R : C) (k : Type*) [Ring k] [Linear k C] (M : C)
-
-/-- The functor sending a space to the opposite of its singular cochain complex, a chain complex in
-the opposite of the category of modules. -/
-@[expose, simps]
-def singularCochainComplexOp : TopCat.{w} ⥤ ChainComplex (ModuleCat.{v} k)ᵒᵖ ℕ where
-  obj X := (X.singularCochainComplex R k M).op
-  map f := (HomologicalComplex.opFunctor _ (ComplexShape.up ℕ)).map (singularCochainComplexMap f).op
-
-/-- The functor sending a set `S` to the opposite of the module of cochains on `S`, that is, of
-morphisms to `M` from the coproduct of copies of `R` indexed by `S`. -/
-abbrev cochainsOp : Type w ⥤ (ModuleCat.{v} k)ᵒᵖ :=
-  sigmaConst.obj R ⋙ ((linearYoneda k C).obj M).rightOp
-
-/-- In degree `n`, the map of opposite singular cochain complexes induced by a continuous map is the
-map of cochains induced by the map of sets of singular `n`-simplices. -/
-lemma singularCochainComplexOp_map_f {X Y : TopCat.{w}} (f : X ⟶ Y) (n : ℕ) :
-    ((singularCochainComplexOp R k M).map f).f n =
-      (cochainsOp R k M).map ((toSSet.map f).app (op ⦋n⦌)) :=
-  (rfl)
-
-/-- The differential of the opposite singular cochain complex is the alternating sum of the maps of
-cochains induced by the faces. -/
-lemma singularCochainComplexOp_obj_d (X : TopCat.{w}) (n : ℕ) :
-    ((singularCochainComplexOp R k M).obj X).d (n + 1) n =
-      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • (cochainsOp R k M).map ((toSSet.obj X).δ i) := by
-  -- the differential is by definition the one induced by that of the singular chain complex
-  refine (congrArg ((linearYoneda k C).obj M).rightOp.map
-    (alternatingFaceMapComplex_obj_d _ n)).trans ?_
-  rw [AlternatingFaceMapComplex.objD, Functor.map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ Functor.map_zsmul _
-
-/-- The homology of the opposite singular cochain complex is the opposite of singular cohomology,
-naturally in the space. -/
-def singularCochainComplexOpHomologyIso (n : ℕ) :
-    singularCochainComplexOp R k M ⋙
-        HomologicalComplex.homologyFunctor (ModuleCat.{v} k)ᵒᵖ (ComplexShape.down ℕ) n ≅
-      (singularCohomologyFunctor R k M n).rightOp :=
-  NatIso.ofComponents (fun X ↦ (X.singularCochainComplex R k M).homologyOp n)
-    fun f ↦ HomologicalComplex.homologyOp_hom_naturality (singularCochainComplexMap f) n
-
-@[simp]
-lemma singularCochainComplexOpHomologyIso_hom_app (X : TopCat.{w}) (n : ℕ) :
-    (singularCochainComplexOpHomologyIso R k M n).hom.app X =
-      ((X.singularCochainComplex R k M).homologyOp n).hom :=
-  (rfl)
-
-/-- A homotopy equivalence induces a quasi-isomorphism of opposite singular cochain complexes. -/
-lemma quasiIso_singularCochainComplexOp_map {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y]
-    (e : ContinuousMap.HomotopyEquiv X Y) :
-    QuasiIso ((singularCochainComplexOp R k M).map (ofHom e.toFun)) := by
-  have (n : ℕ) : IsIso (HomologicalComplex.homologyMap
-      (singularCochainComplexMap (R := R) (k := k) (M := M) (ofHom e.toFun)) n) :=
-    e.isIso_singularCohomologyMap R k M n
-  have : QuasiIso (singularCochainComplexMap (R := R) (k := k) (M := M) (ofHom e.toFun)) :=
-    (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ n).2 (this n)
-  exact (HomologicalComplex.quasiIso_opFunctor_map_iff _).2 this
-
-namespace Hom
 
 variable {E B : TopCat.{w}} (p : E ⟶ B)
 
@@ -134,7 +76,7 @@ sum of the maps induced by the faces. -/
 @[expose]
 def simplexLiftsDoubleComplex :
     HomologicalComplex₂ (ModuleCat.{v} k)ᵒᵖ (ComplexShape.down ℕ) (ComplexShape.down ℕ) :=
-  (alternatingFaceMapComplex _).obj (p.simplexLifts ⋙ singularCochainComplexOp R k M)
+  (alternatingFaceMapComplex _).obj (p.simplexLifts ⋙ singularCochainComplexOpFunctor R k M)
 
 /-- The column in degree `s` of Dress's double complex is the opposite of the singular cochain
 complex of the space of lifts of singular `s`-simplices. -/
@@ -143,6 +85,17 @@ lemma simplexLiftsDoubleComplex_X (s : ℕ) :
     (p.simplexLiftsDoubleComplex R k M).X s =
       ((p.simplexLifts _⦋s⦌).singularCochainComplex R k M).op :=
   (rfl)
+
+/-- The vertical differential of Dress's double complex, that of the column in degree `s`, is the
+alternating sum of the maps of cochains induced by the faces of the singular simplices of the space
+of lifts of singular `s`-simplices. -/
+lemma simplexLiftsDoubleComplex_X_d (s t : ℕ) :
+    ((p.simplexLiftsDoubleComplex R k M).X s).d (t + 1) t =
+      ∑ i : Fin (t + 2), (-1 : ℤ) ^ (i : ℕ) •
+        (cochainsOp R k M).map ((toSSet.obj (p.simplexLifts _⦋s⦌)).δ i) :=
+  -- the column is the opposite singular cochain complex by `simplexLiftsDoubleComplex_X`, but `rw`
+  -- cannot replace it inside `HomologicalComplex.d`, whose type depends on the complex
+  TopCat.singularCochainComplex_op_d R k M _ t
 
 /-- The horizontal differential of Dress's double complex is the alternating sum of the maps of
 cochains induced by the faces of the simplicial space of lifts. -/
@@ -168,18 +121,24 @@ the fibres of `p`, compatibly with the simplicial structure. -/
 def simplexLiftsDoubleComplexIso :
     p.simplexLiftsDoubleComplex R k M ≅
       HomologicalComplex₂.flip ((alternatingFaceMapComplex _).obj
-        (p.fiberwiseSimplices ⋙ singularCochainComplexOp R k M)) :=
+        (p.fiberwiseSimplices ⋙ singularCochainComplexOpFunctor R k M)) :=
   SimplicialObject.alternatingFaceMapComplexIsoFlip _ _
     (fun s t ↦ (cochainsOp R k M).mapIso
       (p.simplexLiftsEquivFiberwiseSimplices (op ⦋s⦌) (op ⦋t⦌)).toIso)
+    -- The terms and the faces of the composite simplicial objects are complexes and maps of
+    -- cochains only after unfolding `Functor.comp` and `singularCochainComplexOpFunctor`, and the
+    -- isomorphisms `e s t` are typed by these unfolded terms, so `rw` cannot rewrite the
+    -- differentials (the motive is not type correct). The two squares are therefore the squares
+    -- `cochainsOp_map_comp_sum` with the differentials given by
+    -- `TopCat.singularCochainComplex_op_d`, which agree with the goals by definition.
     (fun s t ↦ (cochainsOp_map_comp_sum R k M _ _
         (fun i ↦ (toSSet.map (p.fiberwiseSimplices.δ i)).app (op ⦋s⦌))
         (fun i ↦ (toSSet.obj (p.simplexLifts _⦋s⦌)).δ i) fun i ↦ by
           ext σ
           exact (p.simplexLiftsEquivFiberwiseSimplices_map _ _ σ).symm).trans
-      (congrArg (· ≫ _) (singularCochainComplexOp_obj_d R k M (p.simplexLifts _⦋s⦌) t)).symm)
+      (congrArg (· ≫ _) (TopCat.singularCochainComplex_op_d R k M (p.simplexLifts _⦋s⦌) t)).symm)
     (fun s t ↦ (congrArg (_ ≫ ·)
-        (singularCochainComplexOp_obj_d R k M (p.fiberwiseSimplices _⦋t⦌) s)).trans
+        (TopCat.singularCochainComplex_op_d R k M (p.fiberwiseSimplices _⦋t⦌) s)).trans
       (cochainsOp_map_comp_sum R k M _ _
         (fun i ↦ (toSSet.obj (p.fiberwiseSimplices _⦋t⦌)).δ i)
         (fun i ↦ (toSSet.map (p.simplexLifts.δ i)).app (op ⦋t⦌)) fun i ↦ by
@@ -206,17 +165,22 @@ lemma simplexLiftsDoubleComplexIso_inv_f_f (s t : ℕ) :
 space of simplices in the fibres of `p` as the constant simplices. -/
 def singularCochainComplexOpConstFiberwiseSimplices :
     (SimplicialObject.const _).obj (E.singularCochainComplex R k M).op ⟶
-      p.fiberwiseSimplices ⋙ singularCochainComplexOp R k M where
-  app n := (singularCochainComplexOp R k M).map (p.constFiberwiseSimplices.app n)
+      p.fiberwiseSimplices ⋙ singularCochainComplexOpFunctor R k M where
+  app n := (singularCochainComplexOpFunctor R k M).map (p.constFiberwiseSimplices.app n)
+  -- The goal is typed by the terms of the constant simplicial object and of the composite functor,
+  -- which are the opposite singular cochain complexes only by unfolding `Functor.const` and
+  -- `Functor.comp`, so `rw [← Functor.map_comp]` finds no type-correct motive. The square is the
+  -- image under the functor of `fiberwiseConst_comp_fiberwisePrecomp`, after removing the identity
+  -- structure map of the constant simplicial object with `Category.id_comp`.
   naturality _ _ _ := (Category.id_comp _).trans <|
-    (congrArg (singularCochainComplexOp R k M).map
+    (congrArg (singularCochainComplexOpFunctor R k M).map
       (p.fiberwiseConst_comp_fiberwisePrecomp _).symm).trans
-      ((singularCochainComplexOp R k M).map_comp _ _)
+      ((singularCochainComplexOpFunctor R k M).map_comp _ _)
 
 @[simp]
 lemma singularCochainComplexOpConstFiberwiseSimplices_app (n : SimplexCategoryᵒᵖ) :
     (p.singularCochainComplexOpConstFiberwiseSimplices R k M).app n =
-      (singularCochainComplexOp R k M).map (p.constFiberwiseSimplices.app n) :=
+      (singularCochainComplexOpFunctor R k M).map (p.constFiberwiseSimplices.app n) :=
   (rfl)
 
 /-- The map from the opposite of the singular cochain complex of `E` to the total complex of Dress's
@@ -231,6 +195,7 @@ def simplexLiftsTotalι :
 /-- In degree `n`, the map to the total complex is the map of cochains induced by the map sending a
 singular `n`-simplex `σ` of `E` to the singular `0`-simplex at `σ`, a lift of the `n`-simplex
 `p ∘ σ` of `B`, followed by the inclusion of the summand of bidegree `(n, 0)`. -/
+@[simp]
 lemma simplexLiftsTotalι_f (n : ℕ) :
     (p.simplexLiftsTotalι R k M).f n =
       (cochainsOp R k M).map (↾(p.constLift (s := op ⦋n⦌))) ≫
@@ -242,7 +207,7 @@ lemma simplexLiftsTotalι_f (n : ℕ) :
     exact (Equiv.symm_apply_eq _).2 (p.simplexLiftsEquivFiberwiseSimplices_constLift σ).symm
   rw [simplexLiftsTotalι, HomologicalComplex.comp_f, SimplicialObject.constTotalι_f,
     Category.assoc, HomologicalComplex₂.ιTotal_map, simplexLiftsDoubleComplexIso_inv_f_f,
-    singularCochainComplexOpConstFiberwiseSimplices_app, singularCochainComplexOp_map_f, ← h,
+    singularCochainComplexOpConstFiberwiseSimplices_app, singularCochainComplexOpFunctor_map_f, ← h,
     Functor.map_comp]
   -- the terms of the complexes are values of `cochainsOp` by definition, so the associativity is
   -- applied as a term
@@ -255,7 +220,7 @@ instance quasiIso_simplexLiftsTotalι : QuasiIso (p.simplexLiftsTotalι R k M) :
   have h : QuasiIso
       (SimplicialObject.constTotalι (p.singularCochainComplexOpConstFiberwiseSimplices R k M)) :=
     SimplicialObject.quasiIso_constTotalι _ fun n ↦ by
-      have := quasiIso_singularCochainComplexOp_map R k M
+      have := ContinuousMap.HomotopyEquiv.quasiIso_singularCochainComplexOpFunctor_map R k M
         (p.fiberwiseConstHomotopyEquiv (SimplexCategory.toTopInitialVertex.{w} ⦋n⦌))
       rwa [fiberwiseConstHomotopyEquiv_toFun] at this
   have : IsIso (HomologicalComplex₂.total.map (p.simplexLiftsDoubleComplexIso R k M).inv
@@ -286,9 +251,8 @@ map induced by `TopCat.Hom.simplexLiftsTotalι`. -/
 lemma homologyMap_simplexLiftsTotalι_comp_simplexLiftsTotalHomologyIso_hom (n : ℕ) :
     HomologicalComplex.homologyMap (p.simplexLiftsTotalι R k M) n ≫
         (p.simplexLiftsTotalHomologyIso R k M n).hom =
-      ((E.singularCochainComplex R k M).homologyOp n).hom :=
-  IsIso.hom_inv_id_assoc (HomologicalComplex.homologyMap (p.simplexLiftsTotalι R k M) n) _
+      ((E.singularCochainComplex R k M).homologyOp n).hom := by
+  rw [simplexLiftsTotalHomologyIso, Iso.trans_hom, Iso.symm_hom, asIso_inv,
+    IsIso.hom_inv_id_assoc]
 
-end Hom
-
-end TopCat
+end TopCat.Hom

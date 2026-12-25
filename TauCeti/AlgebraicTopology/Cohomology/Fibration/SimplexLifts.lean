@@ -64,7 +64,7 @@ noncomputable section
 
 open CategoryTheory Limits AlgebraicTopology Opposite TauCeti.LocalCoefficientSystem
 
-universe w w' u
+universe w w' v u
 
 /-! ### The cohomology of the simplicial space of lifts -/
 
@@ -74,14 +74,21 @@ attribute [local implicit_reducible] TauCeti.singularCohomologyFunctor
 
 namespace TopCat.Hom
 
-variable {E B : TopCat.{u}} (p : E ⟶ B)
-  {A : Type w} [Ring A] (R : ModuleCat.{u} A) (k : Type w') [Ring k]
-  [Linear k (ModuleCat.{u} A)] (M : ModuleCat.{u} A) (q : ℕ)
+section General
+
+variable {E B : TopCat.{u}} (p : E ⟶ B) {C : Type*} [Category.{v} C] [HasCoproducts.{u} C]
+  [Abelian C] (R : C) (k : Type*) [Ring k] [Linear k C] (M : C) (q : ℕ)
 
 /-- The cohomology in degree `q` of the simplicial space of lifts of singular simplices along
 `p : E ⟶ B`, as a cosimplicial module. -/
-abbrev simplexLiftsCohomology : CosimplicialObject (ModuleCat.{u} k) :=
+abbrev simplexLiftsCohomology : CosimplicialObject (ModuleCat.{v} k) :=
   p.simplexLifts.rightOp ⋙ TauCeti.singularCohomologyFunctor R k M q
+
+end General
+
+variable {E B : TopCat.{u}} (p : E ⟶ B)
+  {A : Type w} [Ring A] (R : ModuleCat.{u} A) (k : Type w') [Ring k]
+  [Linear k (ModuleCat.{u} A)] (M : ModuleCat.{u} A) (q : ℕ)
 
 /-- In each degree, the cohomology of the simplicial space of lifts is the product, over the
 singular simplices `σ` of the base, of the cohomology of the spaces of lifts of `σ`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.SimplexLifts
 public import TauCeti.Topology.MappingSpace.Fiberwise
+import TauCeti.Topology.CompactOpen
 
 /-!
 # The simplicial space of simplices in the fibres of a map
@@ -36,9 +37,9 @@ simplicial spaces have the same bisimplicial set of singular simplices: that of 
 * `TopCat.Hom.constFiberwiseSimplices`: the inclusion of `E` as the constant simplices.
 * `TopCat.Hom.simplexLiftsEquivFiberwiseSimplices`: the exchange of the two variables, with its
   naturality `TopCat.Hom.simplexLiftsEquivFiberwiseSimplices_map_map`.
-* `TopCat.Hom.constLift`: a singular simplex of `E`, as a singular `0`-simplex of the simplicial
-  space of lifts. The exchange of variables sends it to the simplex of constant maps
-  (`TopCat.Hom.simplexLiftsEquivFiberwiseSimplices_constLift`).
+* `TopCat.Hom.simplexLiftsEquivFiberwiseSimplices_constLift`: the exchange of variables sends the
+  singular `0`-simplex `TopCat.Hom.constLift σ` of the space of lifts to the simplex of constant
+  maps.
 
 ## References
 
@@ -85,11 +86,6 @@ private def underlyingLift (s : SimplexCategoryᵒᵖ) :
     C(p.simplexLiftsObj s, C(SimplexCategory.toTop.{u}.obj s.unop, E)) :=
   ⟨fun x ↦ x.2.val, continuous_sigma fun _ ↦ continuous_subtypeVal⟩
 
-/-- The exchange of the variables of a map `X → C(Y, Z)`. -/
-private def exchange {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
-    [LocallyCompactSpace Y] (f : C(X, C(Y, Z))) : C(Y, C(X, Z)) :=
-  (f.uncurry.comp ContinuousMap.prodSwap).curry
-
 /-- A singular `t`-simplex of the space of lifts consists of lifts of a single simplex of the base,
 since `Δᵗ` is connected. So its values at a point `y` of `Δˢ` lie in a single fibre. -/
 private lemma apply_simplexMap_simplexLifts {s t : SimplexCategoryᵒᵖ}
@@ -110,12 +106,12 @@ def simplexLiftsEquivFiberwiseSimplices (s t : SimplexCategoryᵒᵖ) :
     (TopCat.toSSet.obj (p.simplexLifts.obj s)).obj t ≃
       (TopCat.toSSet.obj (p.fiberwiseSimplices.obj t)).obj s where
   toFun σ :=
-    let w := exchange ((p.underlyingLift s).comp (TopCat.simplexMap σ))
+    let w := ((p.underlyingLift s).comp (TopCat.simplexMap σ)).currySwap
     ULift.up (TopCat.ofHom ⟨fun y ↦ ⟨w y, fun x x' ↦
       p.apply_simplexMap_simplexLifts (TopCat.simplexMap σ) x x' y⟩, w.continuous.subtype_mk _⟩)
   invFun τ :=
     let v := SimplexCategory.toTopInitialVertex.{u} t.unop
-    let w := exchange ⟨fun y ↦ (TopCat.simplexMap τ y).val,
+    let w := ContinuousMap.currySwap ⟨fun y ↦ (TopCat.simplexMap τ y).val,
       continuous_subtypeVal.comp (TopCat.simplexMap τ).continuous⟩
     -- the simplex of the base which is lifted, read off at the initial vertex of `Δᵗ`
     let b : (TopCat.toSSet.obj B).obj s := ULift.up (TopCat.ofHom (p.hom.comp (w v)))
@@ -134,6 +130,17 @@ lemma simplexLiftsEquivFiberwiseSimplices_apply {s t : SimplexCategoryᵒᵖ}
       (show C(SimplexCategory.toTop.{u}.obj s.unop, E) from (TopCat.simplexMap σ x).2.val) y :=
   (rfl)
 
+/-- The simplex obtained by the inverse of the exchange of variables takes the same values in
+`E`. -/
+@[simp]
+lemma simplexLiftsEquivFiberwiseSimplices_symm_apply {s t : SimplexCategoryᵒᵖ}
+    (τ : (TopCat.toSSet.obj (p.fiberwiseSimplices.obj t)).obj s)
+    (x : SimplexCategory.toTop.{u}.obj t.unop) (y : SimplexCategory.toTop.{u}.obj s.unop) :
+    dsimp% (show C(SimplexCategory.toTop.{u}.obj s.unop, E) from
+        (TopCat.simplexMap ((p.simplexLiftsEquivFiberwiseSimplices s t).symm τ) x).2.val) y =
+      (TopCat.simplexMap τ y).val x :=
+  (rfl)
+
 /-- **Naturality of the exchange of variables** in both simplicial directions. -/
 lemma simplexLiftsEquivFiberwiseSimplices_map_map {s s' t t' : SimplexCategoryᵒᵖ} (α : s ⟶ s')
     (β : t ⟶ t') (σ : (TopCat.toSSet.obj (p.simplexLifts.obj s)).obj t) :
@@ -142,11 +149,20 @@ lemma simplexLiftsEquivFiberwiseSimplices_map_map {s s' t t' : SimplexCategory�
       (TopCat.toSSet.map (p.fiberwiseSimplices.map β)).app s'
         ((TopCat.toSSet.obj (p.fiberwiseSimplices.obj t)).map α
           (p.simplexLiftsEquivFiberwiseSimplices s t σ)) := by
+  -- Both sides are compared at the points `y` of `Δˢ'` and `x` of `Δᵗ'`. Singular simplices of a
+  -- space are evaluated through `TopCat.simplexMap`, and evaluating a reindexed singular simplex
+  -- is evaluating the simplex at the reindexed point by definition of `TopCat.toSSet`; the steps
+  -- below only use this unfolding. The points of the spaces of lifts and of the fibrewise maps
+  -- are terms of `TopCat` objects, which are mapping spaces only after unfolding, so the function
+  -- coercion `F` of `DFunLike.congr_fun` must be given to see them as continuous maps.
   refine TopCat.simplexMap_injective (ContinuousMap.ext fun y ↦ Subtype.ext
     (ContinuousMap.ext fun x ↦ ?_))
+  -- the exchange of variables keeps the values in `E`
   refine (p.simplexLiftsEquivFiberwiseSimplices_apply _ x y).trans ?_
+  -- the structure map of the space of lifts precomposes a lift with the reindexing of `Δˢ`
   refine (DFunLike.congr_fun (F := C(SimplexCategory.toTop.{u}.obj s'.unop, E))
     (p.coe_simplexLiftsMap_apply α _) y).trans ?_
+  -- the structure map of the fibrewise simplices precomposes a map with the reindexing of `Δᵗ`
   exact (DFunLike.congr_fun (F := C(SimplexCategory.toTop.{u}.obj t'.unop, E))
     (p.coe_fiberwisePrecomp_apply (SimplexCategory.toTop.map β.unop)
       (TopCat.simplexMap ((TopCat.toSSet.obj (p.fiberwiseSimplices.obj t)).map α
@@ -173,19 +189,6 @@ lemma simplexLiftsEquivFiberwiseSimplices_map (s : SimplexCategoryᵒᵖ) {t t' 
     p.simplexLiftsEquivFiberwiseSimplices_map_map (𝟙 s) β σ
 
 /-! ### Constant lifts -/
-
-/-- A singular simplex `σ` of `E` is a lift of the singular simplex `p ∘ σ` of `B`, that is, a point
-of the simplicial space of lifts. This is the corresponding singular `0`-simplex. -/
-def constLift {s : SimplexCategoryᵒᵖ} (σ : (TopCat.toSSet.obj E).obj s) :
-    (TopCat.toSSet.obj (p.simplexLifts.obj s)).obj (op ⦋0⦌) :=
-  ULift.up (TopCat.ofHom (ContinuousMap.const _
-    ⟨(TopCat.toSSet.map p).app s σ, ⟨TopCat.simplexMap σ, rfl⟩⟩))
-
-@[simp]
-lemma coe_simplexMap_constLift {s : SimplexCategoryᵒᵖ} (σ : (TopCat.toSSet.obj E).obj s)
-    (x : SimplexCategory.toTop.{u}.obj ⦋0⦌) :
-    dsimp% (TopCat.simplexMap (p.constLift σ) x).2.val = TopCat.simplexMap σ :=
-  (rfl)
 
 /-- The exchange of variables sends the constant lift given by a singular simplex `σ` of `E` to the
 composite of `σ` with the inclusion of `E` as the constant simplices. -/

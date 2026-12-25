@@ -120,13 +120,6 @@ lemma dressSpectralSequenceAbutmentIso_hom (n : ℕ) :
         (p.simplexLiftsTotalHomologyIso R k M n).hom :=
   (rfl)
 
-end General
-
-section SecondPage
-
-variable {E B : TopCat.{u}} (p : E ⟶ B) {A : Type w} [Ring A] (R : ModuleCat.{u} A) (k : Type w')
-  [Ring k] [Linear k (ModuleCat.{u} A)] (M : ModuleCat.{u} A)
-
 /-- The complex of the homology groups `H_q` of the columns of Dress's double complex is the
 alternating face map complex of the opposite of the cosimplicial module
 `s ↦ H^q(simplexLifts p s; M)`. -/
@@ -135,10 +128,11 @@ def simplexLiftsDoubleComplexColumnHomologyIso (q : ℕ) :
         (ComplexShape.down ℕ)).obj (p.simplexLiftsDoubleComplex R k M) ≅
       (alternatingFaceMapComplex _).obj (p.simplexLiftsCohomology R k M q).op :=
   (alternatingFaceMapComplexCompMapHomologicalComplexIso
-      (HomologicalComplex.homologyFunctor (ModuleCat.{u} k)ᵒᵖ (ComplexShape.down ℕ) q)).app
-      (p.simplexLifts ⋙ singularCochainComplexOp R k M) ≪≫
+      (HomologicalComplex.homologyFunctor (ModuleCat.{v} k)ᵒᵖ (ComplexShape.down ℕ) q)).app
+      (p.simplexLifts ⋙ TauCeti.singularCochainComplexOpFunctor R k M) ≪≫
     (alternatingFaceMapComplex _).mapIso
-      (Functor.isoWhiskerLeft p.simplexLifts (singularCochainComplexOpHomologyIso R k M q))
+      (Functor.isoWhiskerLeft p.simplexLifts
+        (TauCeti.singularCochainComplexOpFunctorHomologyIso R k M q))
 
 /-- In degree `s`, the identification of the homology of the columns of Dress's double complex is
 that of the homology of an opposite complex. -/
@@ -146,7 +140,15 @@ that of the homology of an opposite complex. -/
 lemma simplexLiftsDoubleComplexColumnHomologyIso_hom_f (q s : ℕ) :
     (p.simplexLiftsDoubleComplexColumnHomologyIso R k M q).hom.f s =
       (((p.simplexLifts _⦋s⦌).singularCochainComplex R k M).homologyOp q).hom :=
-  (Category.id_comp _).trans (singularCochainComplexOpHomologyIso_hom_app R k M _ q)
+  -- The composite isomorphism is typed by the unfolded columns of the double complex, so neither
+  -- `rw [Iso.trans_hom]` nor `simp` can split its component (the motive is not type correct).
+  -- By definition the component is the identity
+  -- (`alternatingFaceMapComplexCompMapHomologicalComplexIso_hom_app_f`) followed by the component
+  -- of the whiskered homology isomorphism, which
+  -- `singularCochainComplexOpFunctorHomologyIso_hom_app` computes; the identity is removed by
+  -- `Category.id_comp` as a term.
+  (Category.id_comp _).trans
+    (TauCeti.singularCochainComplexOpFunctorHomologyIso_hom_app R k M _ q)
 
 /-- **The second page of Dress's spectral sequence.** The object at `(-q - 2s, s)` of the page `3`,
 the classical `E₂^{s,q}`, is the opposite of the cohomology in degree `s` of the cosimplicial module
@@ -168,7 +170,7 @@ lemma dressSpectralSequenceSecondPageXIso_hom (s q : ℕ) :
         (alternatingFaceMapComplexOpHomologyIso (p.simplexLiftsCohomology R k M q) s).hom :=
   (rfl)
 
-end SecondPage
+end General
 
 end TopCat.Hom
 
