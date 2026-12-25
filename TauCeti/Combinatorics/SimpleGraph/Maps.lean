@@ -85,6 +85,9 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   with exactly one edge each are isomorphic;
 * `SimpleGraph.nonempty_iso_of_edgeSet_eq_pair` — any two graphs on the same vertex type whose
   edges are two distinct edges at a common vertex are isomorphic;
+* `SimpleGraph.induce_spanningCoe_sup_eq_left` — adding a graph to one spanned by a graph on `s` and
+  restricting back to `s` recovers the graph exactly when no edge is added inside `s`;
+  `SimpleGraph.induce_spanningCoe_sup_of_disjoint` is the case of graphs on disjoint vertex sets;
 * `SimpleGraph.neighborSet_spanningCoe_sup_edge`, `SimpleGraph.induce_spanningCoe_sup_edge` —
   adding an edge `ℓu` to a graph spanned by a graph on a set `s` not containing `ℓ` makes `u` the
   only neighbour of `ℓ`, and restricting back to `s` recovers the graph;
@@ -557,6 +560,22 @@ theorem nonempty_iso_of_edgeSet_eq_pair {a b c a' b' c' : V} (hbc : b ≠ c) (hb
 
 end FewEdges
 
+/-- Adding a graph `K` to a graph `G` spanned by a graph on `s` and restricting back to `s` recovers
+`G` exactly when `K` adds no new edge inside `s`. -/
+theorem induce_spanningCoe_sup_eq_left {s : Set V} (G : SimpleGraph s) (K : SimpleGraph V) :
+    (G.spanningCoe ⊔ K).induce s = G ↔ K.induce s ≤ G := by
+  have h : (G.spanningCoe ⊔ K).induce s = G ⊔ K.induce s := by
+    ext x y
+    rw [induce_adj, sup_adj, sup_adj, ← induce_adj, induce_spanningCoe, induce_adj]
+  rw [h, sup_eq_left]
+
+/-- Inducing on the first vertex set recovers the first summand of a union
+of graphs on disjoint sets of vertices. -/
+theorem induce_spanningCoe_sup_of_disjoint {s t : Set V} (G : SimpleGraph s)
+    (H : SimpleGraph t) (h : Disjoint s t) : (G.spanningCoe ⊔ H.spanningCoe).induce s = G :=
+  (induce_spanningCoe_sup_eq_left G _).2 fun x _ ha ↦
+    (Set.disjoint_left.mp h x.property (Subgraph.mem_of_adj_spanningCoe H ha)).elim
+
 /-! ### Adding a vertex of degree one to a graph spanned by a graph on a set -/
 
 section Leaf
@@ -576,13 +595,9 @@ theorem neighborSet_spanningCoe_sup_edge (T : SimpleGraph s) (hℓ : ℓ ∉ s) 
 restricting back to `s`, gives back the graph. -/
 theorem induce_spanningCoe_sup_edge (T : SimpleGraph s) (hℓ : ℓ ∉ s) :
     (T.spanningCoe ⊔ edge ℓ u).induce s = T := by
-  ext a b
-  simp only [comap_adj, Function.Embedding.coe_subtype, sup_adj, edge_adj]
-  have hT : T.spanningCoe.Adj a b ↔ T.Adj a b := (Embedding.spanningCoe T).map_adj_iff
-  rw [hT]
-  have ha : (a : V) ≠ ℓ := fun h => hℓ (h ▸ a.property)
-  have hb : (b : V) ≠ ℓ := fun h => hℓ (h ▸ b.property)
-  grind
+  refine (induce_spanningCoe_sup_eq_left T _).2 fun a b hab ↦ ?_
+  rw [induce_adj, edge_adj] at hab
+  grind [a.property, b.property]
 
 /-- Deleting a vertex `ℓ` whose only neighbour is `u` and adding it back as a leaf at `u`
 recovers the graph. -/

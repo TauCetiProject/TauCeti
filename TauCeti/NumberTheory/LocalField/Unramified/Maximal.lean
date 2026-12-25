@@ -9,10 +9,12 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.GaloisGroups.Stabilizer
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Basic
@@ -72,6 +74,8 @@ Frobenius corresponding to `1`.
 * `TauCeti.coe_maximalUnramifiedFrobenius_apply_of_mem`,
   `TauCeti.coe_maximalUnramifiedFrobenius_zpow_apply_of_mem`: it and its integral powers restrict
   to the arithmetic Frobenius of each `K_f` and its powers.
+* `TauCeti.unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self`: the Frobenius of `K_f`
+  raises the roots of the polynomials `X^{q^g} − X` in `K_f` to the `q`-th power.
 * `TauCeti.unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv`,
   `TauCeti.coe_unramifiedExtensionFrobenius_apply`: the Frobenius of `K_f` is
   `TauCeti.frobeniusAlgEquiv` for every compatible structure of local field, and it is the
@@ -85,6 +89,9 @@ Frobenius corresponding to `1`.
   `TauCeti.X_pow_sub_C_irreducible_maximalUnramifiedExtension`: a uniformizer `π` of `K` has no
   nontrivial root in `K^{ur}`: for every `m ≠ 0`, `X ^ m − π` is irreducible over each `K_f` when
   `Ω` is separably closed, and over `K^{ur}` when `Ω` is algebraically closed.
+* `TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer`: in an
+  algebraic closure `Ω` of `K`, two `m`-th roots of a uniformizer of `K` are conjugate over
+  `K^{ur}`.
 
 ## References
 
@@ -373,6 +380,21 @@ def unramifiedExtensionFrobenius (f : ℕ) :
   haveI : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
   frobeniusAlgEquiv (K := K) (L := unramifiedExtension K Ω f)
 
+variable {K Ω} in
+/-- **The equation of Frobenius on `K_f`.** Arithmetic Frobenius raises every root of
+`X^{q^g} − X` in `K_f`, for `g ≠ 0`, to the `q`-th power, where `q` is the cardinality of the
+residue field of `K`. -/
+theorem unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self {f g : ℕ} (hg : g ≠ 0)
+    {x : unramifiedExtension K Ω f} (hx : x ^ Nat.card 𝓀[K] ^ g = x) :
+    unramifiedExtensionFrobenius K Ω f x = x ^ Nat.card 𝓀[K] := by
+  let L := unramifiedExtension K Ω f
+  let _ := finiteIntermediateFieldValuativeRel K Ω L
+  let _ := finiteIntermediateFieldTopology K Ω L
+  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω L
+  have := finiteIntermediateField_valuativeExtension K Ω L
+  have : IsUnramified K L := isUnramified_unramifiedExtension
+  exact frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self (K := K) (L := L) hg hx
+
 /-- The arithmetic Frobenius of the unramified extension of degree `n!`, as a `K`-embedding into
 `Ω`. -/
 private def frobeniusFactorial (n : ℕ) : unramifiedExtension K Ω n.factorial →ₐ[K] Ω :=
@@ -382,14 +404,8 @@ private def frobeniusFactorial (n : ℕ) : unramifiedExtension K Ω n.factorial 
 private theorem frobeniusFactorial_apply {n g : ℕ} (hg : g ≠ 0)
     (x : unramifiedExtension K Ω n.factorial) (hx : (x : Ω) ^ Nat.card 𝓀[K] ^ g = x) :
     frobeniusFactorial K Ω n x = (x : Ω) ^ Nat.card 𝓀[K] := by
-  let L := unramifiedExtension K Ω n.factorial
-  let _ := finiteIntermediateFieldValuativeRel K Ω L
-  let _ := finiteIntermediateFieldTopology K Ω L
-  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω L
-  have := finiteIntermediateField_valuativeExtension K Ω L
-  have : IsUnramified K L := isUnramified_unramifiedExtension
-  have h := frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self (K := K) (L := L) hg
-    (x := x) (Subtype.ext (by rw [SubmonoidClass.coe_pow, hx]))
+  have h := unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self hg (x := x)
+    (Subtype.ext (by rw [SubmonoidClass.coe_pow, hx]))
   exact (congrArg Subtype.val h).trans (SubmonoidClass.coe_pow x _)
 
 /-- The `K`-embedding of `K^{ur}` into `Ω` extending the Frobenius of every `K_{n!}`. -/
@@ -712,5 +728,29 @@ theorem X_pow_sub_C_irreducible_maximalUnramifiedExtension {π : Kˣ} (hπ : IsU
   exact minpoly.irreducible hint
 
 end IsAlgClosed
+
+variable {K Ω} in
+/-- Let `π` be a uniformizer of `K`, and let `Ω` be an algebraic closure of `K`. Two `m`-th roots of
+`π` in `Ω` are conjugate under `Gal(Ω / K^{ur})`. -/
+theorem exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer
+    [IsAlgClosure K Ω] {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ} {x y : Ω}
+    (hx : x ^ m = algebraMap K Ω π) (hy : y ^ m = algebraMap K Ω π) :
+    ∃ g : Ω ≃ₐ[maximalUnramifiedExtension K Ω] Ω, g x = y := by
+  have hm := Algebra.ne_zero_of_pow_eq_algebraMap_of_injective (algebraMap K Ω).injective
+    hπ.ne_one hx
+  set E := maximalUnramifiedExtension K Ω
+  have : IsAlgClosed Ω := IsAlgClosure.isAlgClosed K
+  have : Normal K Ω := IsAlgClosure.normal K Ω
+  have : Normal E Ω := Normal.tower_top_of_normal K E Ω
+  have hirr := X_pow_sub_C_irreducible_maximalUnramifiedExtension (Ω := Ω) hπ hm
+  have hroot {z : Ω} (hz : z ^ m = algebraMap K Ω π) :
+      z ∈ (X ^ m - C (algebraMap K E π)).rootSet Ω := by
+    rw [mem_rootSet_of_ne hirr.ne_zero, map_sub, map_pow, aeval_X, aeval_C,
+      ← IsScalarTower.algebraMap_apply, hz, sub_self]
+  have hyx : (y : Ω) ∈ MulAction.orbit (Ω ≃ₐ[E] Ω) x := by
+    rw [← coe_rootSet_eq_orbit_of_irreducible hirr (hroot hx)]
+    exact hroot hy
+  obtain ⟨g, hg⟩ := hyx
+  exact ⟨g, hg⟩
 
 end TauCeti
