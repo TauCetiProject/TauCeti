@@ -20,7 +20,7 @@ The real supporting value is continuous on the interior of this slope domain.
 For the empty sequence, the real supporting value is the constant zero function.
 Consequently, if `c` has finitely many finite heights, an additive relation
 `supportingValue c τ = supportingValue a τ + supportingValue b τ` holding at every slope `τ > t`
-also holds at `t` (`TauCeti.supportingValue_add_of_forall_lt`).
+also holds at `t` (`TauCeti.supportingValue_eq_add_of_forall_lt`).
 
 For a nonempty finite point set, the supporting value is the minimum of finitely many
 real affine functions on the whole slope line. For a convex height sequence, a finite
@@ -129,7 +129,7 @@ theorem continuous_supportingValue_toReal_of_finite
 `a` and `b` at every slope greater than `t`, then they are also at `t`. Some finiteness is
 needed: for `a = c` the constant sequence `0` and `b` the single point `(0, 5)`, the relation
 holds beyond `0`, where both sides are `⊥`, but not at `0`, where they are `0` and `5`. -/
-theorem supportingValue_add_of_forall_lt {b c : ℕ → WithTop ℝ} (hc : {n | c n ≠ ⊤}.Finite)
+theorem supportingValue_eq_add_of_forall_lt {b c : ℕ → WithTop ℝ} (hc : {n | c n ≠ ⊤}.Finite)
     {t : ℝ} (hadd : ∀ τ, t < τ → supportingValue c τ = supportingValue a τ + supportingValue b τ) :
     supportingValue c t = supportingValue a t + supportingValue b t := by
   have hanti {x : ℕ → WithTop ℝ} {σ τ : ℝ} (hστ : σ ≤ τ) (hx : supportingValue x τ ≠ ⊥) :
