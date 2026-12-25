@@ -43,6 +43,8 @@ measure-preserving isometries that send root to root.
   when a measure-preserving isometry of one whole carrier onto the other sends root to root.
 * `TauCeti.dist_toRootedGHPSpace`: the distance of two classes is the rooted
   Gromov–Hausdorff–Prokhorov distance of the spaces.
+* `TauCeti.tendsto_toRootedGHPSpace_iff_tendsto_rootedGHPEDist`: convergence of classes is
+  convergence to `0` of the rooted Gromov–Hausdorff–Prokhorov distances of the spaces.
 * `TauCeti.RootedGHPSpace.forgetRoot_toRootedGHPSpace`: the class of `(X, x₀, μ)` is sent to the
   unrooted class of `(X, μ)`.
 * `TauCeti.RootedGHPSpace.toGHSpace_forgetRoot_eq_iff`: the rooted classes with carrier isometric to
@@ -61,7 +63,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory TopologicalSpace
+open MeasureTheory TopologicalSpace Filter Topology
 
 universe u v
 
@@ -251,6 +253,17 @@ theorem edist_toRootedGHPSpace (x₀ : X) (μ : ProbabilityMeasure X) (y₀ : Y)
       rootedGHPEDist (μ : Measure X) (ν : Measure Y) x₀ y₀ := by
   rw [edist_dist, dist_toRootedGHPSpace,
     ofReal_rootedGHPDist (rootedGHPEDist_ne_top (by simp) _ _)]
+
+/-- Classes `toRootedGHPSpace (X i) (x i) (μ i)` converge to the class of `(Y, y, ν)` exactly when
+the rooted Gromov–Hausdorff–Prokhorov distance of `(X i, x i, μ i)` and `(Y, y, ν)` tends to
+`0`. -/
+theorem tendsto_toRootedGHPSpace_iff_tendsto_rootedGHPEDist {ι : Type*} {l : Filter ι}
+    {X : ι → Type*} [∀ i, MetricSpace (X i)] [∀ i, CompactSpace (X i)]
+    [∀ i, MeasurableSpace (X i)] [∀ i, BorelSpace (X i)] {x : ∀ i, X i}
+    {μ : ∀ i, ProbabilityMeasure (X i)} {y : Y} {ν : ProbabilityMeasure Y} :
+    Tendsto (fun i ↦ toRootedGHPSpace (X i) (x i) (μ i)) l (𝓝 (toRootedGHPSpace Y y ν)) ↔
+      Tendsto (fun i ↦ rootedGHPEDist (μ i : Measure (X i)) (ν : Measure Y) (x i) y) l (𝓝 0) := by
+  simp only [tendsto_iff_edist_tendsto_0, edist_toRootedGHPSpace]
 
 end Presentation
 
