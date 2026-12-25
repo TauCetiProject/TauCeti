@@ -16,11 +16,11 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
-import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Tail
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
 import TauCeti.Probability.Distributions.Relations
+import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
 # The expected maximum of independent Gaussians
@@ -72,9 +72,12 @@ To prove it, write `(g, g') = √2 (Re z, Im z)` for a standard circular Gaussia
 `g g' = Im (z²)`. Since `(Re w)² + (Im w)² = |w|²` for `w = z²`, one of `|Re (z²)|` and
 `|Im (z²)|` exceeds `t` as soon as `|z|² > √2 t`, an event of probability `exp (-√2 t)`.
 Multiplying `z` by `exp (iπ/4)` preserves its law and exchanges these two parts, so each exceeds
-`t` with probability at least half of `exp (-√2 t)`. The tail bound gives
-`P(maxᵢ |gᵢ g'ᵢ| ≤ t) ≤ exp (-N exp (-√2 t) / 2)` by independence, and Markov's inequality at
-`t = log N / √2` gives the expectation bound.
+`t` with probability at least half of `exp (-√2 t)`. This exponential lower tail, with rate `√2`
+and constant `1 / 2`, feeds the general iid-maximum bounds
+`ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_le_exp_of_tail`, which gives
+`P(maxᵢ |gᵢ g'ᵢ| ≤ t) ≤ exp (-N exp (-√2 t) / 2)`, and
+`ProbabilityTheory.iIndepFun.log_card_div_mul_one_sub_exp_le_integral_max_of_tail`, which is
+Markov's inequality at `t = log N / √2` and gives `log N / √2 * (1 - exp (-1/2))`.
 
 ## References
 
@@ -331,21 +334,13 @@ private theorem exp_neg_sqrt_two_mul_div_two_le_measureReal_abs_im_sq_gt {t : �
   let A : Set ℂ := {z | t < |(z ^ 2).im|}
   have hA : MeasurableSet A := measurableSet_lt measurable_const (by fun_prop)
   -- Rotating by `u = exp (iπ/4)`, with `u² = i`, exchanges the real and imaginary parts of `z²`.
-  -- The rotation invariance of the scalar law is read off from that of the one-dimensional
-  -- proper complex Gaussian, whose coordinate it is.
   set u : ℂ := Complex.exp (↑(π / 4) * Complex.I)
   have hu2 : u ^ 2 = Complex.I := by
     rw [← Complex.exp_natCast_mul, show ((2 : ℕ) : ℂ) * (↑(π / 4) * Complex.I) =
       π / 2 * Complex.I by push_cast; ring, Complex.exp_pi_div_two_mul_I]
-  have hrot : ν.map (u * ·) = ν := by
-    have h := properComplexGaussianMeasure_centered_rotation (1 : Matrix Unit Unit ℂ)
+  have hrot : ν.map (u * ·) = ν :=
+    Measure.isStandardGaussianLaw_properComplexGaussianScalar.map_const_mul
       (Complex.norm_exp_ofReal_mul_I (π / 4))
-    have hcomm : (u * ·) ∘ (fun z : Unit → ℂ ↦ z ()) = (fun z ↦ z ()) ∘ (u • ·) := by
-      funext z
-      simp
-    rw [show ν = _ from properComplexGaussianScalar_def, ← Pi.zero_def,
-      Measure.map_map (by fun_prop) (by fun_prop), hcomm,
-      ← Measure.map_map (by fun_prop) (by fun_prop), h]
   have hre : ν.real {z | t < |(z ^ 2).re|} = ν.real A := by
     conv_rhs => rw [← hrot]
     rw [map_measureReal_apply (by fun_prop) hA]
@@ -385,7 +380,9 @@ theorem exp_neg_sqrt_two_mul_div_two_le_measureReal_abs_mul_gt_gaussianReal {t :
     rw [← (measurePreserving_finTwoArrow (gaussianReal 0 1)).map_eq,
       ← map_finTwo_sqrt_two_re_im_properComplexGaussianScalar,
       Measure.map_map (by fun_prop) (by fun_prop)]
-    rfl
+    -- `finTwoArrow` sends the vector `![a, b]` to the pair `(a, b)`.
+    simp only [MeasurableEquiv.finTwoArrow, MeasurableEquiv.piFinTwo, MeasurableEquiv.coe_mk,
+      piFinTwoEquiv_apply, Function.comp_def, Matrix.cons_val_zero, Matrix.cons_val_one]
   have hs2 : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
   rw [← hlaw, map_measureReal_apply (by fun_prop)
     (measurableSet_lt measurable_const (by fun_prop))]
@@ -404,6 +401,15 @@ open TauCeti.Probability
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
   {P : Measure Ω} {Z : ι → Ω → ℝ × ℝ}
 
+/-- The law of the modulus of a product of two independent standard Gaussians exceeds each
+`s ≥ 0` with probability at least `exp (-√2 s) / 2`. -/
+private theorem exp_neg_sqrt_two_mul_div_two_le_measureReal_Ioi_map_abs_mul {s : ℝ}
+    (hs : 0 ≤ s) :
+    1 / 2 * rexp (-(√2 * s)) ≤ (((gaussianReal 0 1).prod (gaussianReal 0 1)).map
+      (fun x : ℝ × ℝ ↦ |x.1 * x.2|)).real (Ioi s) := by
+  rw [one_div_mul_eq_div, map_measureReal_apply (by fun_prop) measurableSet_Ioi]
+  exact exp_neg_sqrt_two_mul_div_two_le_measureReal_abs_mul_gt_gaussianReal hs
+
 /-- The maximum of `N` independent moduli of products of two independent standard Gaussians is
 at most `t` with probability at most `exp (-N exp (-√2 t) / 2)`. -/
 theorem measureReal_sup'_abs_mul_le_le_exp_gaussianReal (hindep : iIndepFun Z P)
@@ -411,27 +417,12 @@ theorem measureReal_sup'_abs_mul_le_le_exp_gaussianReal (hindep : iIndepFun Z P)
     P.real {ω | Finset.univ.sup' Finset.univ_nonempty
       (fun i ↦ |(Z i ω).1 * (Z i ω).2|) ≤ t} ≤
       rexp (-(Fintype.card ι * rexp (-(√2 * t)) / 2)) := by
-  rcases lt_or_ge t 0 with ht | ht
-  · -- A maximum of absolute values is nonnegative, so it is never at most a negative `t`.
-    have hempty : {ω | Finset.univ.sup' Finset.univ_nonempty
-        (fun i ↦ |(Z i ω).1 * (Z i ω).2|) ≤ t} = ∅ :=
-      eq_empty_of_forall_notMem fun ω hω ↦ (((abs_nonneg _).trans
-        (Finset.le_sup' (fun i ↦ |(Z i ω).1 * (Z i ω).2|)
-          (Finset.mem_univ (Classical.arbitrary ι)))).trans hω).not_gt ht
-    rw [hempty, measureReal_empty]
-    positivity
-  let ν := ((gaussianReal 0 1).prod (gaussianReal 0 1)).map (fun x : ℝ × ℝ ↦ |x.1 * x.2|)
-  have hmap : HasLaw (fun x : ℝ × ℝ ↦ |x.1 * x.2|) ν
-      ((gaussianReal 0 1).prod (gaussianReal 0 1)) := hasLaw_map (by fun_prop)
-  have htail : rexp (-(√2 * t)) / 2 ≤ ν.real (Ioi t) := by
-    rw [map_measureReal_apply (by fun_prop) measurableSet_Ioi]
-    exact exp_neg_sqrt_two_mul_div_two_le_measureReal_abs_mul_gt_gaussianReal ht
-  calc _ ≤ rexp (-(Fintype.card ι * ν.real (Ioi t))) :=
-        (hindep.comp (fun _ x ↦ |x.1 * x.2|) (fun _ ↦ by fun_prop))
-          |>.measureReal_setOf_max_le_iid_le_exp (fun i ↦ hmap.fun_comp (hlaw i)) t
-    _ ≤ _ := by
-        rw [mul_div_assoc]
-        gcongr
+  refine ((hindep.comp (fun _ x ↦ |x.1 * x.2|) (fun _ ↦ by fun_prop))
+    |>.measureReal_setOf_max_le_le_exp_of_tail
+      (fun i ↦ (hasLaw_map (X := fun x : ℝ × ℝ ↦ |x.1 * x.2|) (by fun_prop)).fun_comp (hlaw i))
+      (fun _ _ ↦ abs_nonneg _)
+      (fun _ ↦ exp_neg_sqrt_two_mul_div_two_le_measureReal_Ioi_map_abs_mul) t).trans_eq ?_
+  ring_nf
 
 /-- **Maxima of products of real Gaussians.** The expected largest modulus of `N` independent
 products of two independent standard real Gaussians is at least `log N / (2e)`. -/
@@ -440,31 +431,10 @@ theorem log_card_div_le_integral_sup'_abs_mul_gaussianReal (hindep : iIndepFun Z
     Real.log (Fintype.card ι) / (2 * rexp 1) ≤
       ∫ ω, Finset.univ.sup' Finset.univ_nonempty
         (fun i ↦ |(Z i ω).1 * (Z i ω).2|) ∂P := by
-  have : IsProbabilityMeasure P := (hlaw (Classical.arbitrary ι)).isProbabilityMeasure
-  let t := Real.log (Fintype.card ι) / √2
-  let M := fun ω ↦ Finset.univ.sup' Finset.univ_nonempty
-    (fun i ↦ |(Z i ω).1 * (Z i ω).2|)
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
-  have hlog : 0 ≤ Real.log (Fintype.card ι) :=
-    Real.log_nonneg (by exact_mod_cast Fintype.card_pos)
-  have hs2 : 0 < √2 := by positivity
-  have ht : 0 ≤ t := div_nonneg hlog hs2.le
-  have hsmall : P.real {ω | M ω ≤ t} ≤ rexp (-(1 / 2)) := by
-    have hc : (Fintype.card ι : ℝ) * rexp (-(√2 * t)) / 2 = 1 / 2 := by
-      rw [show √2 * t = Real.log (Fintype.card ι) by simp only [t]; field_simp, Real.exp_neg,
-        Real.exp_log hN, mul_inv_cancel₀ hN.ne']
-    simpa only [hc] using hindep.measureReal_sup'_abs_mul_le_le_exp_gaussianReal hlaw t
   have hi := ((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable le_rfl).abs
   have hpair : Integrable (fun x : ℝ × ℝ ↦ |x.1 * x.2|)
       ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
     simpa only [abs_mul, id_eq] using hi.mul_prod hi
-  have hint : Integrable M P := integrable_finset_sup' (s := Finset.univ)
-    (f := fun i ω ↦ |(Z i ω).1 * (Z i ω).2|) Finset.univ_nonempty
-    (fun i _ ↦ (hlaw i).integrable_fun_comp hpair)
-  have hM0 : ∀ ω, 0 ≤ M ω := fun ω ↦
-    (abs_nonneg ((Z (Classical.arbitrary ι) ω).1 * (Z (Classical.arbitrary ι) ω).2)).trans
-      (Finset.le_sup' (fun i ↦ |(Z i ω).1 * (Z i ω).2|)
-        (Finset.mem_univ (Classical.arbitrary ι)))
   -- `exp (-1/2) ≤ 2/3`, `√2 ≤ 3/2` and `e ≥ 9/4` give `√2 / (2e) ≤ 1/3 ≤ 1 - exp (-1/2)`.
   have he : √2 / (2 * rexp 1) ≤ 1 - rexp (-(1 / 2)) := by
     have h1 : 3 / 2 ≤ rexp (1 / 2) := by linarith [Real.add_one_le_exp (1 / 2 : ℝ)]
@@ -479,12 +449,12 @@ theorem log_card_div_le_integral_sup'_abs_mul_gaussianReal (hindep : iIndepFun Z
       rw [div_le_iff₀ (by positivity)]
       nlinarith [Real.exp_one_gt_d9]
     linarith
-  calc _ = t * (√2 / (2 * rexp 1)) := by
-        simp only [t]
-        field_simp
-    _ ≤ t * (1 - rexp (-(1 / 2))) := mul_le_mul_of_nonneg_left he ht
-    _ ≤ ∫ ω, M ω ∂P :=
-      TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le (.of_forall hM0) hint ht
-        hsmall
+  calc _ = Real.log (Fintype.card ι) / √2 * (√2 / (2 * rexp 1)) := by field_simp
+    _ ≤ Real.log (Fintype.card ι) / √2 * (1 - rexp (-(1 / 2))) := by gcongr
+    _ ≤ _ := (hindep.comp (fun _ x ↦ |x.1 * x.2|) (fun _ ↦ by fun_prop))
+      |>.log_card_div_mul_one_sub_exp_le_integral_max_of_tail
+        (fun i ↦ (hasLaw_map (X := fun x : ℝ × ℝ ↦ |x.1 * x.2|) (by fun_prop)).fun_comp (hlaw i))
+        (fun _ _ ↦ abs_nonneg _) ((integrable_map_measure (by fun_prop) (by fun_prop)).2 hpair)
+        (by positivity) (fun _ ↦ exp_neg_sqrt_two_mul_div_two_le_measureReal_Ioi_map_abs_mul)
 
 end ProbabilityTheory.iIndepFun
