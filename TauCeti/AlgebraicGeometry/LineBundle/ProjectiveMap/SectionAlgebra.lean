@@ -271,46 +271,12 @@ theorem toRelativeProjSectionAlgebraTwistIso_hom
         (Scheme.Modules.pullbackCompIsoId (projectiveBundle.rankOne_inv_projection L)).hom.app _ :=
   Scheme.Modules.pullbackObjIsoOfEqComp_hom ..
 
-/-- For morphisms `g : Y₁ ⟶ Y₂` and `c : Y₂ ⟶ Y₃`, the composite of `(g ≫ c)^* M ≅ g^* c^* M` with
-`g^* α` and `β` sends the pullback along `g ≫ c` of a section `s` of `M` to `β` of the pullback
-along `g` of `α` of the pullback of `s` along `c`. -/
-private theorem pullbackComp_symm_trans_hom_app_pullbackSectionsLE {Y₁ Y₂ Y₃ : Scheme.{u}}
-    (g : Y₁ ⟶ Y₂) (c : Y₂ ⟶ Y₃) {M : Y₃.Modules} {N : Y₂.Modules} {P : Y₁.Modules}
-    (α : (Scheme.Modules.pullback c).obj M ≅ N) (β : (Scheme.Modules.pullback g).obj N ≅ P)
-    (W : Y₃.Opens) (V' : Y₂.Opens) (hV' : V' ≤ c ⁻¹ᵁ W) (V : Y₁.Opens) (hV : V ≤ g ⁻¹ᵁ V')
-    (s : Γ(M, W)) {y : Γ(N, V')} (hy : α.hom.app V' (c.pullbackSectionsLE M W V' hV' s) = y) :
-    ((((Scheme.Modules.pullbackComp g c).app M).symm ≪≫ (Scheme.Modules.pullback g).mapIso α ≪≫
-        β).hom).app V ((g ≫ c).pullbackSectionsLE M W V (hV.trans (g.preimage_mono hV')) s) =
-      β.hom.app V (g.pullbackSectionsLE N V' V hV y) := by
-  simp only [Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom,
-    Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-  rw [Scheme.Hom.pullbackSectionsLE_comp c M W g V' hV' hV,
-    Scheme.Hom.pullbackSectionsLE_naturality, hy]
-
 /-- The composite `α ≪≫ β` of isomorphisms of modules sends a section `z` to `β` of its image
 under `α`. -/
 private theorem trans_hom_app_of_eq {Y : Scheme.{u}} {M N P : Y.Modules} (α : M ≅ N) (β : N ≅ P)
     (W : Y.Opens) {z : Γ(M, W)} {z' : Γ(N, W)} (hz : α.hom.app W z = z') :
     (α ≪≫ β).hom.app W z = β.hom.app W z' := by
   rw [Iso.trans_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, hz]
-
-/-- For `a = g ≫ c`, the isomorphism `Scheme.Modules.pullbackObjIsoOfEqComp h α β` sends the
-pullback along `a` of a section `s` of `M` to `β` of the pullback along `g` of `α` of the pullback
-of `s` along `c`, on opens `V ≤ g⁻¹ V'` and `V' ≤ c⁻¹ W`. -/
-private theorem pullbackObjIsoOfEqComp_hom_app_pullbackSectionsLE {Y₁ Y₂ Y₃ : Scheme.{u}}
-    {g : Y₁ ⟶ Y₂} {c : Y₂ ⟶ Y₃} {a : Y₁ ⟶ Y₃} (h : a = g ≫ c) {M : Y₃.Modules} {N : Y₂.Modules}
-    {P : Y₁.Modules} (α : (Scheme.Modules.pullback c).obj M ≅ N)
-    (β : (Scheme.Modules.pullback g).obj N ≅ P)
-    (W : Y₃.Opens) (V' : Y₂.Opens) (hV' : V' ≤ c ⁻¹ᵁ W) (V : Y₁.Opens) (hV : V ≤ g ⁻¹ᵁ V')
-    (s : Γ(M, W)) :
-    (Scheme.Modules.pullbackObjIsoOfEqComp h α β).hom.app V
-        (a.pullbackSectionsLE M W V (h ▸ hV.trans (g.preimage_mono hV')) s) =
-      β.hom.app V
-        (g.pullbackSectionsLE N V' V hV (α.hom.app V' (c.pullbackSectionsLE M W V' hV' s))) := by
-  simp only [Scheme.Modules.pullbackObjIsoOfEqComp_hom, Scheme.Modules.Hom.comp_app,
-    ConcreteCategory.comp_apply]
-  rw [Scheme.Hom.pullbackSectionsLE_congr _ _ _ _ _ h,
-    Scheme.Hom.pullbackSectionsLE_comp c M W g V' hV' hV, Scheme.Hom.pullbackSectionsLE_naturality]
 
 /-- The counit `g^* g_* N ⟶ N` sends the pullback of a section `z` of `g_* N` over `W`, restricted
 to `V ≤ g⁻¹ W`, to the restriction of `z` to `V`. Here `g_* N` and `g^* g_* N` may be presented
@@ -325,24 +291,7 @@ private theorem counit_app_pullbackSectionsLE_eqToHom {Y₁ Y₂ : Scheme.{u}} (
       N.presheaf.map (homOfLE hV).op z := by
   subst e e'
   simp only [eqToHom_refl, Category.id_comp, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply]
-  rw [← Adjunction.homEquiv_symm_id]
-  exact Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_symm_app_pullbackSectionsLE
-    _ _ _ _ _ _
-
-/-- For a section `r` of `π`, the identification `r^* π^* M ≅ M` sends the pullback along `r` of
-the pullback along `π` of a section `x` of `M` over `V` back to `x`. -/
-private theorem pullbackCompIsoId_hom_app_pullbackSectionsLE {Y : Scheme.{u}} {r : X ⟶ Y}
-    {π : Y ⟶ X} (h : r ≫ π = 𝟙 X) (M : X.Modules) (V : X.Opens) (x : Γ(M, V))
-    {y : Γ((Scheme.Modules.pullback π).obj M, π ⁻¹ᵁ V)} (hy : y = π.pullbackSections M V x) :
-    ((Scheme.Modules.pullbackCompIsoId h).hom.app M).app V
-        (r.pullbackSectionsLE _ (π ⁻¹ᵁ V) V
-          (by rw [← Scheme.Hom.comp_preimage, h]; exact le_rfl) y) = x := by
-  rw [hy, Scheme.Modules.pullbackCompIsoId_hom_app, Scheme.Modules.Hom.comp_app,
-    Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    ← Scheme.Hom.pullbackSectionsLE_self π M V, Scheme.Hom.pullbackSectionsLE_comp_hom,
-    Scheme.Hom.pullbackSectionsLE_congr _ _ _ _ _ h]
-  exact (congrArg _ (Scheme.Hom.pullbackSectionsLE_self (𝟙 X) M V x)).trans
-    (Scheme.Hom.pullbackSections_id M V x)
+  exact Scheme.Modules.pullbackPushforwardAdjunction_counit_app_app_pullbackSectionsLE g N W V hV z
 
 /-- The morphism to the relative `Proj` of the section algebra pulls the preimage of an open `U`
 of `S` back to the preimage of `U` under `f`. -/
@@ -417,39 +366,16 @@ private theorem sectionAlgebraCounit_one_app_pullbackSectionsLE (U : S.Opens) (V
   exact (counit_app_pullbackSectionsLE_eqToHom f _ _ _ _ _ hVf _).trans
     (Scheme.Modules.Hom.naturality_apply _ _ _).symm
 
-open MonoidalCategory in
-/-- On the projective bundle `π : P(L) ⟶ X` of `L`, the inverse of `π^* (L^{⊗ 1}) ≅ 𝒪(1)` sends
-the section `e / 1` of `𝒪(1)` attached to a section `e` of `L` over `V` to the pullback of
-`e`, read in `L ⊗ 𝒪_X` through the right unitor. -/
-private theorem pullbackTensorZPowIsoTwistingSheaf_one_inv_app_relativeProjToTwistingSheaf
-    (V : X.Opens) (e : Γ(L.obj, V)) :
-    ((ObjectProperty.ι _).mapIso (projectiveBundle.pullbackTensorZPowIsoTwistingSheaf L 1).symm ≪≫
-        eqToIso (InvertibleSheaf.pullback_obj_obj (projectiveBundle.projection X L.obj)
-          (L.tensorZPow 1))).hom.app (projectiveBundle.projection X L.obj ⁻¹ᵁ V)
-      ((((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.relativeProjToTwistingSheaf
-        Nat.cast_one).app V
-          ((gradedSymmetricAlgebraXOneIso ((toQuasicoherent X).obj L)).inv.app V e)) =
-      (projectiveBundle.projection X L.obj).pullbackSections _ V ((ρ_ L).inv.hom.app V e) := by
-  -- `e / 1` is the tautological quotient of `π^* e`, and `π^* (L^{⊗ 1}) ≅ 𝒪(1)` is the pullback
-  -- of the right unitor followed by that quotient
-  refine (congrArg _
-    (projectiveBundle.universalQuotient_app_pullbackSections X L.obj V e).symm).trans ?_
-  refine Eq.trans ?_ (Scheme.Hom.pullbackSections_naturality _ _ _ (ρ_ L).inv.hom _)
-  change (Scheme.Modules.Hom.app (projectiveBundle.universalQuotient X L.obj ≫ _) _) _ = _
-  refine congrArg (fun φ ↦ (Scheme.Modules.Hom.app φ _) _) ?_
-  have hu : projectiveBundle.universalQuotient X L.obj ≫
-      (projectiveBundle.universalQuotientIso L).inv.hom =
-        eqToHom (pullback_obj_obj (projectiveBundle.projection X L.obj) L).symm := by
-    rw [← cancel_epi (eqToHom (InvertibleSheaf.pullback_obj_obj _ L)), ← Category.assoc,
-      ← projectiveBundle.universalQuotientIso_hom_hom, ← ObjectProperty.FullSubcategory.comp_hom,
-      Iso.hom_inv_id, eqToHom_trans, eqToHom_refl]
-    rfl
-  rw [projectiveBundle.pullbackTensorZPowIsoTwistingSheaf_one]
-  simp only [Iso.trans_symm, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_inv, Iso.symm_hom,
-    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.ι_map, reassoc_of% hu,
-    InvertibleSheaf.pullback_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  -- the remaining transport is between two presentations of the same module
-  exact Category.comp_id _
+/-- The last two factors of `toRelativeProjSectionAlgebra` are the projection
+`π : Proj_X(Sym L) ⟶ X` followed by the morphism itself, since `π ≫ (rankOne L).inv = 𝟙`. -/
+private theorem relativeProjMap_comp_relativeProjPullbackHom
+    (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) :
+    CommMon.relativeProjMap (sectionAlgebraCounit L f).hom
+          (irrelevant_le_map_sectionAlgebraCounit L f hL) ≫
+        GradedQuasicoherentAlgebra.relativeProjPullbackHom ((sectionAlgebra f).obj L) f =
+      projectiveBundle.projection X L.obj ≫ toRelativeProjSectionAlgebra L f hL := by
+  rw [toRelativeProjSectionAlgebra_def, ← projectiveBundle.rankOne_hom]
+  exact (Iso.hom_inv_id_assoc _ _).symm
 
 open MonoidalCategory GradedQuasicoherentAlgebra in
 /-- `toRelativeProjSectionAlgebraTwistIso_one_hom_app_pullbackSections` over an affine open `U`
@@ -483,41 +409,39 @@ private theorem toRelativeProjSectionAlgebraTwistIso_one_hom_app_of_isAffineOpen
           (irrelevant_le_map_sectionAlgebraCounit L f hL) ≫
         relativeProjPullbackHom ((sectionAlgebra f).obj L) f) ⁻¹ᵁ
           (((sectionAlgebra f).obj L).obj.relativeProjToBase ⁻¹ᵁ U.toOpens) := by
-    -- the last two factors are `π ≫ φ`, as `π ≫ (rankOne L).inv = 𝟙`
-    have hmh : CommMon.relativeProjMap (sectionAlgebraCounit L f).hom
-          (irrelevant_le_map_sectionAlgebraCounit L f hL) ≫
-        relativeProjPullbackHom ((sectionAlgebra f).obj L) f =
-          projectiveBundle.projection X L.obj ≫ toRelativeProjSectionAlgebra L f hL := by
-      rw [toRelativeProjSectionAlgebra_def, ← projectiveBundle.rankOne_hom]
-      exact (Iso.hom_inv_id_assoc _ _).symm
-    rw [hmh]
+    rw [relativeProjMap_comp_relativeProjPullbackHom L f hL]
     exact (projectiveBundle.projection X L.obj).preimage_mono hVW
   have hr : V ≤
       (projectiveBundle.rankOne L).inv ⁻¹ᵁ projectiveBundle.projection X L.obj ⁻¹ᵁ V := by
     rw [← Scheme.Hom.comp_preimage, projectiveBundle.rankOne_inv_projection]
     exact le_rfl
   -- split off the first factor `(rankOne L).inv` and the final identification `r^* π^* ≅ 𝟭`
-  refine (pullbackObjIsoOfEqComp_hom_app_pullbackSectionsLE _ _ _ _
+  refine (Scheme.Modules.pullbackObjIsoOfEqComp_hom_app_pullbackSectionsLE _ _ _ _
     (projectiveBundle.projection X L.obj ⁻¹ᵁ V) hπ V hr _).trans ?_
-  refine (pullbackCompIsoId_hom_app_pullbackSectionsLE _ _ V
-    ((ρ_ L).inv.hom.app V (L.obj.presheaf.map (homOfLE hVf).op t)) ?_).trans ?_
+  refine (congrArg (fun y ↦ ((Scheme.Modules.pullbackCompIsoId
+    (projectiveBundle.rankOne_inv_projection L)).hom.app _).app V
+      ((projectiveBundle.rankOne L).inv.pullbackSectionsLE _ _ V hr y)) ?_).trans
+    ((Scheme.Modules.pullbackCompIsoId_hom_app_pullbackSectionsLE _ (L.tensorZPow 1).obj V
+      ((ρ_ L).inv.hom.app V (L.obj.presheaf.map (homOfLE hVf).op t))).trans ?_)
   swap
   · rw [Scheme.Modules.Hom.naturality_apply]
     exact ConcreteCategory.congr_hom ((L.tensorZPow 1).obj.presheaf.map_comp _ _) _
   -- base change of twisting sheaves: `h^* (s / 1)` is `f^* s / 1`
-  refine (pullbackComp_symm_trans_hom_app_pullbackSectionsLE _ _ _ _ _
+  refine ((Scheme.Modules.pullbackComp_symm_trans_hom_app_pullbackSectionsLE _ _ _ _ _
     (((GradedQuasicoherentAlgebra.pullback f).obj
       ((sectionAlgebra f).obj L)).obj.relativeProjToBase ⁻¹ᵁ V)
     (relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage _ f hVf) _
-    (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage _ _ V).ge _
-    (relativeProjPullbackTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf
-      _ f 1 Nat.cast_one (V := ⟨V, hV⟩) (U := U) hVf _)).trans ?_
+    (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage _ _ V).ge _).trans
+      (congrArg _ (congrArg _
+        (relativeProjPullbackTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf
+          _ f 1 Nat.cast_one (V := ⟨V, hV⟩) (U := U) hVf _)))).trans ?_
   -- the counit sends `f^* s / 1` to `counit (f^* s) / 1`, and `counit (f^* s)` restricts `t`
   refine (trans_hom_app_of_eq _ _ _ (relativeProjTwistingSheafMap_counit_app_pullbackSectionsLE
     L f hL V _)).trans ?_
   rw [sectionAlgebraCounit_one_app_pullbackSectionsLE]
   -- the tautological quotient of the projective bundle `Proj_X(Sym L) ≅ X`
-  exact pullbackTensorZPowIsoTwistingSheaf_one_inv_app_relativeProjToTwistingSheaf L V _
+  exact projectiveBundle.pullbackTensorZPowIsoTwistingSheaf_one_inv_app_relativeProjToTwistingSheaf
+    L V _
 
 open MonoidalCategory GradedQuasicoherentAlgebra in
 /-- **In degree one, the twist isomorphism sends tautological sections to sections of `L`.** Let
