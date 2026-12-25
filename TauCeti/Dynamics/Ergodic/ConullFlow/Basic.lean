@@ -18,8 +18,8 @@ measurable action of `ℝ` that preserves the restriction of `μ`.
 
 Extending each time-`t` map by the identity off the carrier gives `Φ.timeMap t : X → X`. These maps
 are jointly measurable in `(t, x)`, preserve `μ`, and satisfy the group law at every point of `X`.
-So they form a measurable flow on all of `X`, `Φ.toAddAction`, which is isomorphic mod 0 to the flow
-on the carrier.
+So they form a measurable flow on all of `X`, `Φ.toAddAction`. If the carrier is nonempty, which is
+automatic for `μ ≠ 0`, the extended flow is isomorphic mod 0 to the flow on the carrier.
 
 Neither the σ-finiteness of `μ` nor regularity of the measurable space `X` is needed here.
 
@@ -40,8 +40,8 @@ Neither the σ-finiteness of `μ` nor regularity of the measurable space `X` is 
 * `TauCeti.ConullFlow.measurable_uncurry_timeMap`: joint measurability.
 * `TauCeti.ConullFlow.measurePreserving_timeMap`: the extended maps preserve `μ`.
 * `TauCeti.ConullFlow.ext`: a conull flow is determined by its carrier and its time-`t` maps.
-* `TauCeti.ConullFlow.isIsomorphismModNullVAdd_subtypeVal`: the inclusion of the carrier is an
-  isomorphism mod 0 from the flow on the carrier to the extended flow.
+* `TauCeti.ConullFlow.isIsomorphismModNullVAdd_subtypeVal`: the inclusion of a nonempty carrier is
+  an isomorphism mod 0 from the flow on the carrier to the extended flow.
 -/
 
 public section

@@ -23,17 +23,20 @@ import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 The ergodic theory of a flow defined almost everywhere does not depend on the conull set on which it
 is defined, nor on changes on null sets. Two instances of this are proved here.
 
-* The time-`t` map of a conull flow `Φ`, extended by the identity, is isomorphic mod 0 to the
-  time-`t` map on the carrier (`TauCeti.ConullFlow.isIsomorphicModNull_vadd_timeMap`). So the two
-  are ergodic, mixing or weakly mixing together and have the same entropy.
+* The time-`t` map of a conull flow `Φ` with nonempty carrier, extended by the identity, is
+  isomorphic mod 0 to the time-`t` map on the carrier
+  (`TauCeti.ConullFlow.isIsomorphicModNull_vadd_timeMap`). The carrier is nonempty whenever `μ ≠ 0`.
+  For every `μ`, the two maps are ergodic together, are mixing together and have the same entropy;
+  for s-finite `μ` they are also weakly mixing together.
 * Let `Φ` and `Ψ` be conull flows on `(X, μ)` whose time-`t` maps agree almost everywhere; the
   exceptional set may depend on `t`. For instance `Ψ` may be the restriction of `Φ` to an invariant
   conull set (`TauCeti.ConullFlow.timeMap_restrict_ae_eq`). Then the time-`t` maps of `Φ` and `Ψ`
-  are ergodic, mixing or weakly mixing together, and have the same entropy, eigenfunctions, Koopman
-  operators and spectral measures. If the maps agree almost everywhere for every `t`, then the flows
-  on the two carriers are isomorphic mod 0
-  (`TauCeti.ConullFlow.isIsomorphicModNullVAdd_carrier_of_forall_ae_eq`), so they are ergodic
-  together.
+  are ergodic together, are mixing together, and have the same entropy, eigenfunctions, Koopman
+  operators and spectral measures; for s-finite `μ` they are also weakly mixing together. If the
+  maps agree almost everywhere for every `t`, then the flows on the two carriers are ergodic
+  together (`TauCeti.ConullFlow.ergodicVAdd_carrier_iff_of_forall_ae_eq`), and they are isomorphic
+  mod 0 if both carriers are nonempty
+  (`TauCeti.ConullFlow.isIsomorphicModNullVAdd_carrier_of_forall_ae_eq`).
 
 ## Main results
 
@@ -63,8 +66,8 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X} (Φ Ψ : ConullFlow μ
 
 /-! ### The carrier and the extension -/
 
-/-- The time-`t` map on the carrier of a conull flow is isomorphic mod 0 to its extension by the
-identity. -/
+/-- The time-`t` map on a nonempty carrier of a conull flow is isomorphic mod 0 to its extension by
+the identity. -/
 theorem isIsomorphicModNull_vadd_timeMap [Nonempty Φ.carrier] (t : ℝ) :
     IsIsomorphicModNull (t +ᵥ · : Φ.carrier → Φ.carrier) (μ.comap (↑)) (Φ.timeMap t) μ := by
   let := Φ.toAddAction
@@ -96,8 +99,8 @@ theorem isMixingOfOrder_vadd_iff_isMixingOfOrder_timeMap (t : ℝ) {k : ℕ} :
   · exact (Φ.isIsomorphicModNull_vadd_timeMap t).isMixingOfOrder_iff (measurable_const_vadd t)
       (Φ.measurable_timeMap t)
 
-/-- The time-`t` map on the carrier of a conull flow is weakly mixing exactly when its extension by
-the identity is. -/
+/-- For s-finite `μ`, the time-`t` map on the carrier of a conull flow is weakly mixing exactly when
+its extension by the identity is. -/
 theorem weakMixingSMul_vadd_iff_weakMixingSMul_timeMap [SFinite μ] (t : ℝ) :
     WeakMixingSMul (IterateMulAct (t +ᵥ · : Φ.carrier → Φ.carrier)) Φ.carrier (μ.comap (↑)) ↔
       WeakMixingSMul (IterateMulAct (Φ.timeMap t)) X μ := by
@@ -152,7 +155,8 @@ theorem isMixingOfOrder_timeMap_congr {k : ℕ} :
   (isIsomorphicModNull_timeMap_congr h).isMixingOfOrder_iff (Φ.measurable_timeMap t)
     (Ψ.measurable_timeMap t)
 
-/-- Weak mixing of the time-`t` map does not depend on the carrier or on changes on null sets. -/
+/-- For s-finite `μ`, weak mixing of the time-`t` map does not depend on the carrier or on changes
+on null sets. -/
 theorem weakMixingSMul_timeMap_congr [SFinite μ] :
     WeakMixingSMul (IterateMulAct (Φ.timeMap t)) X μ ↔
       WeakMixingSMul (IterateMulAct (Ψ.timeMap t)) X μ :=
@@ -194,7 +198,8 @@ theorem spectralMeasure_timeMap_congr (f : Lp ℂ 2 μ) :
 omit h
 
 /-- If the time-`t` maps of two conull flows agree almost everywhere for every `t`, the exceptional
-set depending on `t`, then the flows on the two carriers are isomorphic mod 0. -/
+set depending on `t`, and both carriers are nonempty, then the flows on the two carriers are
+isomorphic mod 0. -/
 theorem isIsomorphicModNullVAdd_carrier_of_forall_ae_eq [Nonempty Φ.carrier]
     [Nonempty Ψ.carrier] (h : ∀ t, Φ.timeMap t =ᵐ[μ] Ψ.timeMap t) :
     IsIsomorphicModNullVAdd ℝ (μ.comap ((↑) : Φ.carrier → X))
