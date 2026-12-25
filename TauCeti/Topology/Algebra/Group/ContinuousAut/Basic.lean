@@ -66,6 +66,8 @@ outer Galois action on a profinite fundamental group.
   is commutative (`range_conj_eq_bot_iff`).
 * `TauCeti.ContinuousAut.ker_conjNormal`: the kernel of conjugation on a normal subgroup `N` is
   the centralizer of `N`.
+* `TauCeti.ContinuousAut.continuous_mulAut_conjNormal`: the abstract automorphism
+  `MulAut.conjNormal g` of a normal subgroup is continuous.
 * `TauCeti.ContinuousAut.conjNormal_coe`: conjugation by an element of `N` is the inner
   automorphism of `N` by that element.
 * `TauCeti.ContinuousAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`, so the range of
@@ -297,6 +299,12 @@ theorem conjNormal_inv_apply (g : G) (n : N) : ((conjNormal g)⁻¹ n : G) = g�
 theorem toMulAut_conjNormal (g : G) :
     toMulAut (conjNormal g : ContinuousAut N) = MulAut.conjNormal g :=
   (rfl)
+
+/-- Conjugation by `g` on a normal subgroup is continuous, as the abstract automorphism
+`MulAut.conjNormal g`. -/
+theorem continuous_mulAut_conjNormal (g : G) : Continuous (MulAut.conjNormal g : MulAut N) := by
+  rw [← toMulAut_conjNormal, coe_toMulAut]
+  exact map_continuous _
 
 /-- Conjugation by an element of `N` is the inner automorphism of `N` by that element. -/
 @[simp]
