@@ -140,13 +140,16 @@ theorem multilinearPolynomial_eq_zero_iff {α : Perm (Fin d) → R} :
 theorem totalDegree_multilinearPolynomial {α : Perm (Fin d) → R} (hα : α ≠ 0) :
     (multilinearPolynomial α).totalDegree = d := by
   obtain ⟨σ, hσ⟩ := Function.ne_iff.1 hα
-  refine le_antisymm (totalDegree_finsetSum_le fun τ _ => ?_) ?_
-  · by_cases hτ : α τ = 0
+  have hle : (multilinearPolynomial α).totalDegree ≤ d := by
+    rw [multilinearPolynomial_def]
+    refine totalDegree_finsetSum_le fun τ _ => ?_
+    by_cases hτ : α τ = 0
     · simp [hτ]
     · simpa [List.map_ofFn, Function.comp_def] using
         (totalDegree_smul_prod_map_ι hτ (List.ofFn τ)).le
-  · simpa using le_totalDegree
-      ((basisFreeMonoid_repr_multilinearPolynomial α σ).trans_ne hσ)
+  refine le_antisymm hle ?_
+  simpa using le_totalDegree
+    ((basisFreeMonoid_repr_multilinearPolynomial α σ).trans_ne hσ)
 
 variable {A : Type*} [Semiring A] [Algebra R A]
 
