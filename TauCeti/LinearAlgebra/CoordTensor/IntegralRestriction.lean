@@ -38,6 +38,9 @@ prices are monotone.
 * `TauCeti.CoordTensor.IsIntegralRestriction.refl`,
   `TauCeti.CoordTensor.IsIntegralRestriction.trans`: integral restriction is reflexive, and
   transitive for a nonarchimedean absolute value.
+* `TauCeti.CoordTensor.IsIntegralRestriction.add`,
+  `TauCeti.CoordTensor.IsIntegralRestriction.mul`: integral restriction is compatible with the
+  direct sum and the Kronecker product.
 * `TauCeti.CoordTensor.isIntegralRestriction_trivial_iff`: for the trivial absolute value,
   integral restrictions are all restrictions.
 * `TauCeti.CoordTensor.isIntegralRestriction_of_coeff_eq`: reading the coordinates of `T` through
@@ -49,12 +52,16 @@ prices are monotone.
 * `TauCeti.CoordTensor.entrySize_mul`, `TauCeti.CoordTensor.entrySize_smul`,
   `TauCeti.CoordTensor.entrySize_pad`, `TauCeti.CoordTensor.IsIntegralRestriction.entrySize_le`:
   the laws of a flexible price for the entry size.
+* `TauCeti.CoordTensor.entrySize_add`: with at least one party, the entry size of a direct sum is
+  the maximum of the entry sizes.
 
 ## References
 
 * OpenAI, *Adelic comparison for tensors and Hodge filtrations*, December 11, 2026 edition, in the
   repository [openai/math](https://github.com/openai/math); not peer reviewed. The laws of the
-  entry size are the rules of Theorem A.1 (1)–(2), p. 6, which uses natural logarithms.
+  entry size under Kronecker products, scaling and integral restrictions are among the rules that
+  Theorem A.1 (1)–(2), p. 6, states for its price functionals; the direct-sum rule there is a
+  different one. That paper uses natural logarithms.
 -/
 
 public section
@@ -97,6 +104,7 @@ theorem isIntegralRestriction_of_coeff_eq [Nontrivial R] (v : AbsoluteValue R �
   split_ifs <;> simp
 
 /-- Every tensor is an integral restriction of itself. -/
+@[refl]
 theorem IsIntegralRestriction.refl [Nontrivial R] (v : AbsoluteValue R ℝ) (T : CoordTensor R ι) :
     IsIntegralRestriction v T T :=
   isIntegralRestriction_of_coeff_eq v (fun _ i => i) fun _ => rfl
@@ -111,8 +119,35 @@ theorem IsIntegralRestriction.trans (hv : IsNonarchimedean v)
   simpa only [mul_apply'] using
     v.apply_dotProduct_le_one_of_isNonarchimedean hv (hA₁ p i) fun k => hB₁ p k j
 
+/-- Integral restriction is compatible with the direct sum. -/
+theorem IsIntegralRestriction.add {U' : CoordTensor R ι} (h : IsIntegralRestriction v U T)
+    (h' : IsIntegralRestriction v U' T') : IsIntegralRestriction v (U + U') (T + T') := by
+  obtain ⟨A, hA₁, hA₂⟩ := h
+  obtain ⟨A', hA₁', hA₂'⟩ := h'
+  refine ⟨_, fun p i j => ?_, coeff_add_eq_kroneckerPi_mulVec hA₂ hA₂'⟩
+  rw [reindex_apply, submatrix_apply]
+  rcases finSumFinEquiv.symm i with i | i <;> rcases finSumFinEquiv.symm j with j | j <;>
+    simp [hA₁, hA₁']
+
+/-- Integral restriction is compatible with the Kronecker product. -/
+theorem IsIntegralRestriction.mul {U' : CoordTensor R ι} (h : IsIntegralRestriction v U T)
+    (h' : IsIntegralRestriction v U' T') : IsIntegralRestriction v (U * U') (T * T') := by
+  obtain ⟨A, hA₁, hA₂⟩ := h
+  obtain ⟨A', hA₁', hA₂'⟩ := h'
+  refine ⟨_, fun p i j => ?_, coeff_mul_eq_kroneckerPi_mulVec hA₂ hA₂'⟩
+  rw [reindex_apply, submatrix_apply, kroneckerMap_apply, map_mul]
+  exact (mul_le_of_le_one_right (v.nonneg _) (hA₁' _ _ _)).trans (hA₁ _ _ _)
+
+/-- The integral restrictions of `0` are the zero tensors. -/
+@[simp]
+theorem isIntegralRestriction_zero_iff : IsIntegralRestriction v U 0 ↔ U.coeff = 0 :=
+  ⟨fun h => restrictLE_zero_iff.mp h.restrictLE, fun h => ⟨fun _ => 0, by simp, by
+    rw [h, funext coeff_zero]
+    exact (mulVec_zero _).symm⟩⟩
+
 /-- For the trivial absolute value, `O_v` is the whole ring, so integral restrictions are all
 restrictions. -/
+@[simp]
 theorem isIntegralRestriction_trivial_iff [DecidablePred fun x : R => x = 0] [NoZeroDivisors R] :
     IsIntegralRestriction AbsoluteValue.trivial U T ↔ U.restrictLE T := by
   refine ⟨IsIntegralRestriction.restrictLE, fun h => ?_⟩
@@ -241,6 +276,32 @@ theorem entrySize_mul (T U : CoordTensor R ι) :
   have hTU : (T * U).coeff ≠ 0 := fun h => (mul_pos hT' hU').ne (by rw [← key, h]; simp)
   rw [entrySize_of_coeff_ne_zero hTU, entrySize_of_coeff_ne_zero hT, entrySize_of_coeff_ne_zero hU,
     key, Real.logb_mul hT'.ne' hU'.ne', WithBot.coe_add]
+
+omit [Finite ι] in
+/-- With at least one party, the entry size of a direct sum is the maximum of the entry sizes. With
+no party, the two scalars are added. -/
+@[simp]
+theorem entrySize_add [Fintype ι] [Nonempty ι] (T U : CoordTensor R ι) :
+    (T + U).entrySize v = max (T.entrySize v) (U.entrySize v) := by
+  have p₀ : ι := Classical.arbitrary ι
+  refine le_antisymm (entrySize_le_iff.mpr fun x hx => ?_)
+    (max_le (entrySize_le_iff.mpr fun x hx => ?_) (entrySize_le_iff.mpr fun x hx => ?_))
+  · rw [coeff_add] at hx ⊢
+    by_cases hT : ∀ p, (x p : ℕ) < T.dim p
+    · have hU : ¬ ∀ p, T.dim p ≤ (x p : ℕ) := fun h => (hT p₀).not_ge (h p₀)
+      simp only [hT, hU, implies_true, dite_true, dite_false, add_zero] at hx ⊢
+      exact le_max_of_le_left (logb_abv_coeff_le_entrySize hx)
+    · by_cases hU : ∀ p, T.dim p ≤ (x p : ℕ)
+      · simp only [hT, hU, implies_true, dite_true, dite_false, zero_add] at hx ⊢
+        exact le_max_of_le_right (logb_abv_coeff_le_entrySize hx)
+      · simp [hT, hU] at hx
+  · have hU : ¬ ∀ p, T.dim p ≤ (x p : ℕ) := fun h => (x p₀).isLt.not_ge (h p₀)
+    have h : (T + U).coeff (fun p => Fin.castAdd (U.dim p) (x p)) = T.coeff x := by
+      simp [coeff_add, hU]
+    exact h ▸ logb_abv_coeff_le_entrySize (h ▸ hx)
+  · have h : (T + U).coeff (fun p => Fin.natAdd (T.dim p) (x p)) = U.coeff x := by
+      simp [coeff_add]
+    exact h ▸ logb_abv_coeff_le_entrySize (h ▸ hx)
 
 /-- Scaling by `c ≠ 0` adds `log₂ v(c)` to the entry size. -/
 theorem entrySize_smul (T : CoordTensor R ι) {c : R} (hc : c ≠ 0) :
