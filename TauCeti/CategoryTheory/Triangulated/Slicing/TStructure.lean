@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Group.Pointwise.Interval
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Interval
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
-public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
