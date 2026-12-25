@@ -45,7 +45,9 @@ where this derivative always exists, for the canonical one.
 * `AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv`: the increment
   `‖γ b - γ a‖` of such a curve is at most `∫_a^b ‖γ'‖`;
   `AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv_of_mem` bounds the difference of
-  any two of its values on `[a, b]` in the same way.
+  any two of its values on `[a, b]` in the same way, and
+  `AbsolutelyContinuousOnInterval.abs_le_integral_abs_deriv_of_eq_zero` is the bound
+  `|f x| ≤ ∫_a^x |f'|` for a real function with `f a = 0`.
 * `AbsolutelyContinuousOnInterval.abs_sq_sub_sq_le_integral`: the oscillation of the square of an
   absolutely continuous real function `f` with square integrable derivative on `[a, b]` is at most
   `∫_a^b (ε⁻¹ f² + ε f'²)`.
@@ -76,7 +78,9 @@ where this derivative always exists, for the canonical one.
 * `IntervalIntegrable.integral_mul_pow_integral`, `IntervalIntegrable.integral_mul_rpow_integral`:
   for a real `g` with primitive `G` based at `c`,
   `∫ s in c..d, g s * G s ^ k = G d ^ (k + 1) / (k + 1)`, also for real exponents `k ≥ 0`;
-  `IntervalIntegrable.abs_integral_mul_abs_pow_integral` is its form with `|G|` for nonnegative `g`.
+  `IntervalIntegrable.abs_integral_mul_abs_pow_integral` is its form with `|G|` for nonnegative `g`;
+  `IntervalIntegrable.lintegral_ofReal_integral_mul_eq` is the case `k = 1` for nonnegative `g`, as
+  a lower integral.
 * `TauCeti.abs_integral_norm_mul_abs_pow`: with `Λ s = ∫ r in t₀..s, ‖M r‖`,
   `|∫ s in t₀..t, ‖M s‖ * |Λ s| ^ n| = |Λ t| ^ (n + 1) / (n + 1)`, and
   `TauCeti.norm_integral_le_abs_integral_norm_pow_div_factorial_mul`, the resulting inductive step
@@ -249,6 +253,15 @@ theorem norm_sub_le_integral_norm_deriv_sub [FiniteDimensional ℝ F] {p : ℝ �
   exact (intervalIntegral.norm_integral_le_integral_norm ht.1).trans
     (intervalIntegral.integral_mono_interval le_rfl ht.1 ht.2
       (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) (hpI.sub hγI).norm)
+
+/-- `|f x| ≤ ∫ₐˣ |f'|` on `[a, b]` for a real function `f` absolutely continuous on `[a, b]` with
+`f a = 0`. -/
+theorem abs_le_integral_abs_deriv_of_eq_zero {f : ℝ → ℝ}
+    (hf : AbsolutelyContinuousOnInterval f a b) (hfa : f a = 0) {x : ℝ} (hx : x ∈ Icc a b) :
+    |f x| ≤ ∫ t in a..x, |deriv f t| := by
+  simpa only [hfa, sub_zero, Real.norm_eq_abs] using
+    (hf.mono (uIcc_subset_uIcc left_mem_uIcc (Icc_subset_uIcc hx))).norm_sub_le_integral_norm_deriv
+      hx.1
 
 /-- The derivative of a finite-dimensional AC curve is integrable on the ordered half-open
 parameter interval. -/
@@ -512,6 +525,26 @@ theorem IntervalIntegrable.integral_mul_pow_integral {g : ℝ → ℝ} {c d : �
   rw [← Nat.cast_one, ← Nat.cast_add] at h
   simp only [Real.rpow_natCast] at h
   rwa [Nat.cast_add, Nat.cast_one] at h
+
+/-- The lower integral of a nonnegative function times its primitive is half the square
+of its integral. -/
+theorem IntervalIntegrable.lintegral_ofReal_integral_mul_eq {a b : ℝ} {g : ℝ → ℝ}
+    (hg : IntervalIntegrable g volume a b) (hab : a ≤ b)
+    (hn : 0 ≤ᵐ[volume.restrict (Ioc a b)] g) :
+    ∫⁻ x in Ioc a b, ENNReal.ofReal ((∫ t in a..x, g t) * g x) =
+      ENNReal.ofReal ((∫ t in a..b, g t) ^ 2 / 2) := by
+  have hHH : ∫ x in a..b, (∫ t in a..x, g t) * g x = (∫ t in a..b, g t) ^ 2 / 2 := by
+    have h := hg.integral_mul_pow_integral 1
+    norm_num only [pow_one] at h
+    simp_rw [mul_comm _ (g _), h]
+  have hHi : IntervalIntegrable (fun x ↦ (∫ t in a..x, g t) * g x) volume a b :=
+    hg.continuousOn_mul (hg.absolutelyContinuousOnInterval_intervalIntegral
+      left_mem_uIcc).continuousOn
+  rw [← hHH, intervalIntegral.integral_of_le hab, ofReal_integral_eq_lintegral_ofReal hHi.1]
+  filter_upwards [ae_restrict_mem measurableSet_Ioc, hn] with x hx hnx
+  rw [intervalIntegral.integral_of_le hx.1.le]
+  exact mul_nonneg (integral_nonneg_of_ae
+    (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hx.2) hn)) hnx
 
 /-- For `g` interval integrable and almost everywhere nonnegative between `c` and `d`, with
 primitive `G s = ∫ u in c..s, g u`, the integral of `g * |G| ^ k` over `c..d` has absolute value

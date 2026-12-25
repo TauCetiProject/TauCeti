@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # The Cauchy–Schwarz inequality for real integrals
@@ -39,6 +40,10 @@ first-moment bound `|∫ g dμ| ≤ √(∫ g² dμ)` for `g`
 with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_sq`). Its
 consequence for absolute moments is `∫ ‖f‖ᵏ dμ ≤ √(∫ ‖f‖²ᵏ dμ)` for `f` with `‖f‖²ᵏ` integrable
 (`MeasureTheory.Integrable.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul`).
+
+With a weight `w > 0`, `(∫ v)² ≤ (∫ w v²) (∫ w⁻¹)`
+(`MeasureTheory.AEStronglyMeasurable.integrable_and_sq_integral_le_weighted`), with equality exactly
+when `w v` is almost everywhere constant (`MeasureTheory.sq_integral_eq_weighted_iff`).
 -/
 
 public section
@@ -116,23 +121,34 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_and_sq_integral_le_
     using sq_integral_mul_le_integral_sq_mul_integral_sq hf₂ hg₂
 
 /-- Equality in weighted Cauchy–Schwarz holds exactly when the product of the weight
-and the integrand is almost everywhere constant, with value `(∫ v) / (∫ w⁻¹)`. -/
-theorem _root_.MeasureTheory.AEStronglyMeasurable.sq_integral_eq_weighted_iff
-    {α : Type*} [MeasurableSpace α] {μ : Measure α} {v w : α → ℝ}
-    (hv : AEStronglyMeasurable v μ) (hpos : ∀ᵐ x ∂μ, 0 < w x)
+and the integrand is almost everywhere constant, with value `(∫ v) / (∫ w⁻¹)`. If `v` is not
+almost everywhere strongly measurable, both sides are false. -/
+theorem _root_.MeasureTheory.sq_integral_eq_weighted_iff
+    {α : Type*} [MeasurableSpace α] {μ : Measure α} {v w : α → ℝ} (hpos : ∀ᵐ x ∂μ, 0 < w x)
     (hE : Integrable (fun x ↦ w x * v x ^ 2) μ) (hinv : Integrable (fun x ↦ (w x)⁻¹) μ) :
     (∫ x, v x ∂μ) ^ 2 = (∫ x, w x * v x ^ 2 ∂μ) * (∫ x, (w x)⁻¹ ∂μ) ↔
       ∀ᵐ x ∂μ, w x * v x = (∫ t, v t ∂μ) / ∫ t, (w t)⁻¹ ∂μ := by
   by_cases hμ : μ = 0
   · simp [hμ]
   have hL : (∫ x, (w x)⁻¹ ∂μ) ≠ 0 := by
-    intro hz
-    have ha := (integral_eq_zero_iff_of_nonneg_ae
-      (hpos.mono fun _ hx ↦ (inv_pos.mpr hx).le) hinv).mp hz
-    have hfalse : ∀ᵐ _ ∂μ, False :=
-      (hpos.and ha).mono fun _ hx ↦ (inv_pos.mpr hx.1).ne' hx.2
-    rw [Filter.eventually_false_iff_eq_bot, ae_eq_bot] at hfalse
-    exact hμ hfalse
+    have h := setIntegral_pos_of_ae_pos (s := Set.univ) (by simpa using hμ) hinv.integrableOn
+      (by simpa using hpos)
+    rw [Measure.restrict_univ] at h
+    exact h.ne'
+  by_cases hv : AEStronglyMeasurable v μ
+  swap
+  · -- Then `∫ v = 0`, so each side would give `v = 0` almost everywhere.
+    have hv0 : ¬ ∀ᵐ x ∂μ, v x = 0 := fun h ↦ hv <|
+      (aestronglyMeasurable_const (b := (0 : ℝ))).congr (h.mono fun _ hx ↦ hx.symm)
+    rw [integral_non_aestronglyMeasurable hv, zero_pow two_ne_zero, zero_div]
+    refine iff_of_false (fun h ↦ hv0 ?_) fun h ↦ hv0 ?_
+    · have hE0 := (integral_eq_zero_iff_of_nonneg_ae
+        (hpos.mono fun _ hx ↦ mul_nonneg hx.le (sq_nonneg _)) hE).1
+          ((mul_eq_zero.1 h.symm).resolve_right hL)
+      filter_upwards [hpos, hE0] with x hx hx0
+      exact pow_eq_zero_iff two_ne_zero |>.1 ((mul_eq_zero.1 hx0).resolve_left hx.ne')
+    · filter_upwards [hpos, h] with x hx hx0
+      exact (mul_eq_zero.1 hx0).resolve_left hx.ne'
   have hi := (hv.integrable_and_sq_integral_le_weighted hpos hE hinv).1
   let k := (∫ x, v x ∂μ) / ∫ x, (w x)⁻¹ ∂μ
   have hexp : (fun x ↦ (w x * v x - k) ^ 2 / w x) =ᵐ[μ]

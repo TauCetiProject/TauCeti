@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Inequalities.Opial.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Integral.MeanInequalities
@@ -76,10 +76,9 @@ private theorem ofReal_sq_integral_abs_deriv_div_two_le (hab : a ≤ b)
   rw [ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat]
   gcongr
   have hH : ENNReal.ofReal (∫ t in a..b, |deriv f t|) = ∫⁻ x in Ioc a b, ‖deriv f x‖ₑ := by
-    rw [intervalIntegral.integral_of_le hab, ofReal_integral_eq_lintegral_ofReal
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1 hf.intervalIntegrable_deriv.abs)
-      (Eventually.of_forall fun x ↦ abs_nonneg _)]
-    simp only [Real.eNorm_eq_ofReal_abs]
+    rw [intervalIntegral.integral_of_le hab]
+    simpa only [Real.norm_eq_abs] using
+      ofReal_integral_norm_eq_lintegral_eNorm hf.intervalIntegrable_deriv.1
   rw [ENNReal.ofReal_pow (intervalIntegral.integral_nonneg hab fun t _ ↦ abs_nonneg _), hH]
   refine sq_lintegral_le hpm.inv.ennreal_ofReal
     (hpm.ennreal_ofReal.mul (by fun_prop)) (hp.mono fun x hx ↦ ?_)
@@ -151,7 +150,7 @@ private theorem integrableOn_mul_sq_deriv_and_sq_eq_of_eq (hab : a < b)
 /- Equality in the weighted Cauchy–Schwarz step: `p |f'|` is almost everywhere equal to the
 constant `(∫ₐᵇ |f'|) / (∫ₐᵇ 1 / p)` on `(a, b]`. -/
 private theorem ae_mul_abs_deriv_eq_of_eq (hab : a < b)
-    (hf : AbsolutelyContinuousOnInterval f a b) (hp : ∀ᵐ x ∂volume.restrict (Ioc a b), 0 < p x)
+    (hp : ∀ᵐ x ∂volume.restrict (Ioc a b), 0 < p x)
     (hpi : IntervalIntegrable (fun x ↦ (p x)⁻¹) volume a b)
     (heq : ENNReal.ofReal ((∫ t in a..b, |deriv f t|) ^ 2 / 2) =
       (∫⁻ x in Ioc a b, ENNReal.ofReal (p x)⁻¹) *
@@ -160,8 +159,7 @@ private theorem ae_mul_abs_deriv_eq_of_eq (hab : a < b)
       p x * |deriv f x| = (∫ t in a..b, |deriv f t|) / ∫ t in a..b, (p t)⁻¹ := by
   obtain ⟨hBi, hHLB⟩ := integrableOn_mul_sq_deriv_and_sq_eq_of_eq hab hp hpi heq
   rw [intervalIntegral.integral_of_le hab.le, intervalIntegral.integral_of_le hab.le] at hHLB ⊢
-  have hv := hf.intervalIntegrable_deriv.abs.1.aestronglyMeasurable
-  apply (hv.sq_integral_eq_weighted_iff hp (by simp only [sq_abs]; exact hBi) hpi.1).mp
+  apply (sq_integral_eq_weighted_iff hp (by simp only [sq_abs]; exact hBi) hpi.1).mp
   simpa only [sq_abs, mul_comm] using hHLB
 
 /- If `p |f'| = k` almost everywhere on `(a, b]`, then `∫ₐˣ |f'| = k ∫ₐˣ 1 / p` on `[a, b]`. -/
@@ -179,7 +177,7 @@ private theorem integral_inv_nonneg (hm : MonotoneOn (fun x ↦ ∫ t in a..x, (
     (y : ℝ) (hy : y ∈ Icc a b) : 0 ≤ ∫ t in a..y, (p t)⁻¹ := by
   simpa using hm (left_mem_Icc.2 (hy.1.trans hy.2)) hy hy.1
 
-/- Equality in `opial_beesack` forces `|f x| = k ∫ₐˣ 1 / p` on `[a, b]` for some `k ≥ 0`: equality
+/- Equality in `opial_beesack` forces `|f x| = k ∫ₐˣ 1 / p` on `[a, b]` for some `k`: equality
 in the Cauchy–Schwarz step makes `p |f'|` a.e. equal to `k`, and equality in the first step then
 gives `|f| = ∫ₐˣ |f'| = k ∫ₐˣ 1 / p` a.e., hence everywhere by continuity. -/
 private theorem exists_abs_eq_mul_of_opial_beesack_eq (hf : AbsolutelyContinuousOnInterval f a b)
@@ -188,14 +186,14 @@ private theorem exists_abs_eq_mul_of_opial_beesack_eq (hf : AbsolutelyContinuous
     (heq : ∫⁻ x in Ioc a b, ‖f x * deriv f x‖ₑ =
       (∫⁻ x in Ioc a b, ENNReal.ofReal (p x)⁻¹) *
         (∫⁻ x in Ioc a b, ENNReal.ofReal (p x) * ‖deriv f x‖ₑ ^ 2) / 2) :
-    ∃ k, 0 ≤ k ∧ ∀ x ∈ Icc a b, |f x| = k * ∫ t in a..x, (p t)⁻¹ := by
+    ∃ k : ℝ, ∀ x ∈ Icc a b, |f x| = k * ∫ t in a..x, (p t)⁻¹ := by
   rcases le_or_gt b a with hab | hab
-  · exact ⟨0, le_rfl, fun x hx ↦ by
+  · exact ⟨0, fun x hx ↦ by
       rw [le_antisymm (hx.2.trans hab) hx.1, hfa, abs_zero, zero_mul]⟩
   have hpm := aemeasurable_inv_iff.mp hpi.1.aemeasurable
   have hLM := lintegral_enorm_mul_deriv_le hf hfa
   have hMR := le_antisymm (ofReal_sq_integral_abs_deriv_div_two_le hab.le hf hp hpm) (heq ▸ hLM)
-  have hu := ae_mul_abs_deriv_eq_of_eq hab hf hp hpi hMR
+  have hu := ae_mul_abs_deriv_eq_of_eq hab hp hpi hMR
   have hPm := TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg
     (hp.mono fun _ hx ↦ (inv_pos.2 hx).le) hpi
   have hk0 : 0 ≤ (∫ t in a..b, |deriv f t|) / ∫ t in a..b, (p t)⁻¹ :=
@@ -203,7 +201,7 @@ private theorem exists_abs_eq_mul_of_opial_beesack_eq (hf : AbsolutelyContinuous
       (integral_inv_nonneg hPm b (right_mem_Icc.2 hab.le))
   set k := (∫ t in a..b, |deriv f t|) / ∫ t in a..b, (p t)⁻¹
   have hH (x : ℝ) (hx : x ∈ Icc a b) := integral_abs_deriv_eq_mul hp hu hx
-  refine ⟨k, hk0, fun x hx ↦ ?_⟩
+  refine ⟨k, fun x hx ↦ ?_⟩
   rcases hk0.eq_or_lt with hk | hk
   · have h := (abs_le_integral_abs_deriv_of_eq_zero hf hfa hx).trans_eq (hH x hx)
     rw [← hk, zero_mul] at h ⊢
@@ -291,15 +289,10 @@ theorem opial_beesack_eq_iff (hf : AbsolutelyContinuousOnInterval f a b) (hfa : 
           (∫⁻ x in Ioc a b, ENNReal.ofReal (p x) * ‖deriv f x‖ₑ ^ 2) / 2 ↔
       ∃ c : ℝ, ∀ x ∈ Icc a b, f x = c * ∫ t in a..x, (p t)⁻¹ := by
   refine ⟨fun heq ↦ ?_, fun ⟨c, hc⟩ ↦ opial_beesack_eq_of_eq_mul hp hpi hc⟩
-  obtain ⟨k, hk, habs⟩ := exists_abs_eq_mul_of_opial_beesack_eq hf hfa hp hpi heq
-  have hfc : ContinuousOn f (Icc a b) := hf.continuousOn.mono Icc_subset_uIcc
+  obtain ⟨k, habs⟩ := exists_abs_eq_mul_of_opial_beesack_eq hf hfa hp hpi heq
   have hPm := TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg
     (hp.mono fun _ hx ↦ (inv_pos.2 hx).le) hpi
-  have hm : MonotoneOn (fun x ↦ |f x|) (Icc a b) := fun x hx y hy hxy ↦ by
-    simp only [habs x hx, habs y hy]
-    exact mul_le_mul_of_nonneg_left (hPm hx hy hxy) hk
-  rcases hfc.nonneg_or_nonpos_of_monotoneOn_abs isPreconnected_Icc hm with h | h
-  · exact ⟨k, fun x hx ↦ by rw [← habs x hx, abs_of_nonneg (h x hx)]⟩
-  · exact ⟨-k, fun x hx ↦ by rw [neg_mul, ← habs x hx, abs_of_nonpos (h x hx), neg_neg]⟩
+  exact ((hf.continuousOn.mono Icc_subset_uIcc).forall_eq_mul_or_forall_eq_neg_mul_of_abs_eq_mul
+    isPreconnected_Icc hPm habs).elim (fun h ↦ ⟨k, h⟩) fun h ↦ ⟨-k, h⟩
 
 end AbsolutelyContinuousOnInterval
