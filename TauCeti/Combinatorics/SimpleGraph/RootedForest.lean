@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import Mathlib.Data.Finset.Preimage
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeSide
 import TauCeti.Combinatorics.SimpleGraph.Finite
@@ -44,6 +45,10 @@ the first edge of the path of `T` from `v` to `x`. Moving the root of `T` from `
 edge `s(r, r')` of `G` (`SimpleGraph.treeStep`) replaces the first edge of the path from `r'` to
 `r` by `s(r, r')`, and gives again a spanning tree; this is the step of the rooted-tree chain of a
 random walk.
+
+Deleting a vertex of a spanning tree together with its edges leaves a forest rooted at the former
+neighbours of that vertex, and every forest rooted at a set of neighbours of the vertex arises from
+exactly one such tree. This is stated for graphs on `Option V`, with `none` the deleted vertex.
 
 ## Main definitions
 
@@ -84,6 +89,12 @@ random walk.
   of a spanning tree from `r` to `r'` replaces the first edge of the path from `r'` to `r` by
   `s(r, r')`, and gives a spanning tree when `s(r, r')` is an edge; it changes nothing when
   `s(r, r')` is already in the tree (`SimpleGraph.treeStep_of_mk_mem`).
+* `SimpleGraph.bijOn_preimage_some_rootedForests`: deleting `none` is a bijection from the spanning
+  trees of a graph on `Option V` in which the neighbours of `none` are the vertices of `R` onto the
+  forests rooted at `R` of the induced graph on `V`;
+  `SimpleGraph.bijOn_preimage_some_rootedForests_top` is the case of the complete graph.
+* `SimpleGraph.numSpanningTrees_eq_sum_card_rootedForests`: the number of spanning trees of a graph
+  on `Option V` as a sum of numbers of rooted forests over the sets of neighbours of `none`.
 * `SimpleGraph.IsTree.numSpanningTrees_eq_one`: a tree has exactly one spanning tree.
 * `SimpleGraph.Iso.numSpanningTrees_eq`, `SimpleGraph.numSpanningTrees_mono`: the number of
   spanning trees is an isomorphism invariant, and it does not decrease when edges are added.
@@ -93,6 +104,9 @@ random walk.
 * R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer, 2014, Chapter 4.
 * R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
   §4.4, the forward procedure (4.20), p. 117.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, Cambridge University Press, 1999, §5.3,
+  equation (5.42), p. 25: there are as many rooted forests on `n` vertices as trees on `n + 1`
+  vertices.
 -/
 
 public section
@@ -595,6 +609,188 @@ theorem treeStep_mem_spanningTrees {T : Finset (Sym2 V)} (hT : T ∈ G.spanningT
     (adj_of_mk_mem_spanningTrees hT hw).ne hrw.symm h
 
 end Reroot
+
+section VertexDeletion
+
+variable {H : SimpleGraph (Option V)} {T : Finset (Sym2 (Option V))} {R : Finset V}
+
+/-- Let the edges of `T` at the vertex `none` be those joining it to the vertices of `R`, and let
+`F` consist of the edges of `T` between vertices of `V`. Then a vertex `v` is joined to `none` in
+the spanning subgraph of `T` exactly when it is joined to some vertex of `R` in that of `F`. -/
+private theorem reachable_some_none_iff {F : Finset (Sym2 V)}
+    (hF : ∀ a b, s(a, b) ∈ F ↔ s(some a, some b) ∈ T) (hT : ∀ v, s(none, some v) ∈ T ↔ v ∈ R)
+    (v : V) :
+    (fromEdgeSet (T : Set (Sym2 (Option V)))).Reachable (some v) none ↔
+      ∃ r ∈ R, (fromEdgeSet (F : Set (Sym2 V))).Reachable v r := by
+  have hadj (a b : V) : (fromEdgeSet (F : Set (Sym2 V))).Adj a b ↔
+      (fromEdgeSet (T : Set (Sym2 (Option V)))).Adj (some a) (some b) := by simp [hF]
+  constructor
+  · -- Follow a walk from `v` until it first enters `none`, which it does from a vertex of `R`.
+    rintro ⟨p⟩
+    generalize hx : some v = x at p
+    generalize hy : (none : Option V) = y at p
+    induction p generalizing v with
+    | nil => simp [← hy] at hx
+    | @cons _ u _ hvu _ ih =>
+      subst hx
+      cases u with
+      | none =>
+        rw [fromEdgeSet_adj, mem_coe, Sym2.eq_swap] at hvu
+        exact ⟨v, (hT v).1 hvu.1, .rfl⟩
+      | some u =>
+        obtain ⟨r, hr, hur⟩ := ih u rfl hy
+        exact ⟨r, hr, ((hadj v u).2 hvu).reachable.trans hur⟩
+  · rintro ⟨r, hr, hvr⟩
+    have hr' : (fromEdgeSet (T : Set (Sym2 (Option V)))).Adj none (some r) :=
+      (fromEdgeSet_adj _).2 ⟨(hT r).2 hr, by simp⟩
+    exact (hvr.map ⟨some, (hadj _ _).1⟩).trans hr'.symm.reachable
+
+/-- If the edges of `T` at the vertex `none` are those joining it to the vertices of `R`, then `T`
+has `#R` more edges than remain after deleting the edges at `none`. -/
+private theorem card_preimage_some_add_card (hnone : s(none, none) ∉ T)
+    (hT : ∀ v, s(none, some v) ∈ T ↔ v ∈ R) :
+    #(T.preimage (Sym2.map some) (Sym2.map.injective (Option.some_injective V)).injOn) + #R =
+      #T := by
+  classical
+  have hinj : Function.Injective fun v : V => s(none, some v) := fun u v huv => by
+    simpa using huv
+  have hR : {e ∈ T | e ∉ Set.range (Sym2.map some)} = R.image fun v => s(none, some v) := by
+    ext e
+    induction e using Sym2.ind with | _ a b
+    -- The edges `s(none, some v)` are not in the range, and the edges `s(some a, some b)` are.
+    have hrange (a b : V) : s(some a, some b) ∈ Set.range (Sym2.map (some : V → Option V)) :=
+      ⟨s(a, b), Sym2.map_mk _ _ _⟩
+    have hrange' (v : V) : s(none, some v) ∉ Set.range (Sym2.map (some : V → Option V)) := by
+      rintro ⟨e, he⟩
+      have := Sym2.mem_mk_left none (some v)
+      simp [← he, Sym2.mem_map] at this
+    cases a <;> cases b <;>
+      simp [hnone, hT, hrange, hrange', Sym2.eq_swap (a := some _) (b := none), -Set.mem_range]
+  rw [card_preimage, ← card_filter_add_card_filter_not (s := T) (· ∈ Set.range (Sym2.map some)),
+    hR, card_image_of_injective R hinj]
+
+variable [Fintype H.edgeSet] [Fintype (H.comap some).edgeSet]
+
+/-- **Deleting a vertex of a spanning tree.** Let `T` be a set of edges of a graph `H` on
+`Option V` whose edges at the vertex `none` are those joining it to the vertices of `R`. Then `T` is
+a spanning tree of `H` exactly when deleting `none` and its edges leaves a forest rooted at `R` of
+the graph that `H` induces on `V`. -/
+theorem mem_spanningTrees_iff_preimage_some_mem_rootedForests (hTH : T ⊆ H.edgeFinset)
+    (hT : ∀ v, s(none, some v) ∈ T ↔ v ∈ R) :
+    T ∈ H.spanningTrees ↔
+      T.preimage (Sym2.map some) (Sym2.map.injective (Option.some_injective V)).injOn ∈
+        (H.comap some).rootedForests R := by
+  have hF : T.preimage (Sym2.map some) (Sym2.map.injective (Option.some_injective V)).injOn ⊆
+      (H.comap some).edgeFinset := fun e => by
+    induction e using Sym2.ind with | _ a b
+    simpa using @hTH s(some a, some b)
+  have hnone : s(none, none) ∉ T := fun h => by simpa using hTH h
+  -- Both sides say that `T` joins every vertex to `none`, so both make `V` finite.
+  have hreach : (∀ v, ∃ r ∈ R, (fromEdgeSet ((T.preimage (Sym2.map some)
+      (Sym2.map.injective (Option.some_injective V)).injOn : Finset (Sym2 V)) :
+        Set (Sym2 V))).Reachable v r) ↔
+      ∀ x, (fromEdgeSet (T : Set (Sym2 (Option V)))).Reachable x none := by
+    rw [Option.forall, and_iff_right .rfl]
+    exact forall_congr' fun v => (reachable_some_none_iff (fun _ _ => by simp) hT v).symm
+  cases finite_or_infinite V with
+  | inl h =>
+    have := Fintype.ofFinite V
+    rw [← rootedForests_singleton none, mem_rootedForests_iff_card, mem_rootedForests_iff_card,
+      hreach, ← card_preimage_some_add_card hnone hT, card_singleton, Fintype.card_option]
+    simp [hTH, hF]
+  | inr h =>
+    have hinf : ¬ ∀ x, (fromEdgeSet (T : Set (Sym2 (Option V)))).Reachable x none := fun hx => by
+      have hconn : (fromEdgeSet (T : Set (Sym2 (Option V)))).Connected :=
+        (connected_iff_exists_forall_reachable _).2 ⟨none, fun x => (hx x).symm⟩
+      have := hconn.preconnected.finite_edgeSet_iff_finite.1
+        (T.finite_toSet.subset (by simp [edgeSet_fromEdgeSet, Set.sdiff_subset]))
+      exact not_finite (Option V)
+    refine iff_of_false (fun h => hinf fun x => ?_) fun h => hinf (hreach.1 fun v => ?_)
+    · exact (mem_spanningTrees.1 h).2.connected.preconnected x none
+    · exact ((mem_rootedForests.1 h).2.2 v).exists
+
+/-- **Spanning trees by the neighbours of a vertex.** Let `H` be a graph on `Option V` and `R` a set
+of neighbours of the vertex `none`. Deleting `none` and its edges is a bijection from the spanning
+trees of `H` in which the neighbours of `none` are exactly the vertices of `R` onto the forests
+rooted at `R` of the graph that `H` induces on `V`. -/
+theorem bijOn_preimage_some_rootedForests (hR : ∀ r ∈ R, H.Adj none (some r)) :
+    Set.BijOn (fun T : Finset (Sym2 (Option V)) =>
+        T.preimage (Sym2.map some) (Sym2.map.injective (Option.some_injective V)).injOn)
+      {T | T ∈ H.spanningTrees ∧ ∀ v, s(none, some v) ∈ T ↔ v ∈ R}
+      ((H.comap some).rootedForests R : Set (Finset (Sym2 V))) := by
+  classical
+  refine ⟨fun T ⟨hT, hTR⟩ => (mem_spanningTrees_iff_preimage_some_mem_rootedForests
+    (mem_spanningTrees.1 hT).1 hTR).1 hT, fun T ⟨hT, hTR⟩ T' ⟨hT', hTR'⟩ h => ?_, fun F hF => ?_⟩
+  · -- The two trees have the same edges at `none` and the same edges between vertices of `V`.
+    have hnone {S : Finset (Sym2 (Option V))} (hS : S ∈ H.spanningTrees) : s(none, none) ∉ S :=
+      fun h => by simpa using (mem_spanningTrees.1 hS).1 h
+    ext e
+    induction e using Sym2.ind with | _ a b
+    cases a with
+    | none => cases b <;> simp [hnone hT, hnone hT', hTR, hTR']
+    | some a =>
+      cases b with
+      | none => rw [Sym2.eq_swap, hTR, hTR']
+      | some b => simpa using Finset.ext_iff.1 h s(a, b)
+  · -- Join `none` to every root of `F`.
+    let T := F.image (Sym2.map some) ∪ R.image fun v => s(none, some v)
+    have hTR (v : V) : s(none, some v) ∈ T ↔ v ∈ R := by simp [T, Sym2.exists]
+    have hTF : T.preimage (Sym2.map some)
+        (Sym2.map.injective (Option.some_injective V)).injOn = F := by
+      ext e
+      have he : Sym2.map some e ∉ R.image fun v => s(none, some v) := by
+        induction e using Sym2.ind with | _ a b
+        simp
+      rw [mem_preimage, mem_union, or_iff_left he,
+        (Sym2.map.injective (Option.some_injective V)).mem_finset_image]
+    have hTH : T ⊆ H.edgeFinset := by
+      refine union_subset (image_subset_iff.2 fun e he => ?_) (image_subset_iff.2 fun r hr => ?_)
+      · have := (mem_rootedForests.1 hF).1 he
+        induction e using Sym2.ind with | _ a b
+        simpa using this
+      · simpa using hR r hr
+    refine ⟨T, ⟨?_, hTR⟩, hTF⟩
+    rw [mem_spanningTrees_iff_preimage_some_mem_rootedForests hTH hTR, hTF]
+    exact hF
+
+/-- **Rooted forests of the complete graph as trees with one more vertex.** Deleting the vertex
+`none` and its edges is a bijection from the trees on `Option V` in which the neighbours of `none`
+are exactly the vertices of `R` onto the forests on `V` rooted at `R`. -/
+theorem bijOn_preimage_some_rootedForests_top [Fintype (⊤ : SimpleGraph V).edgeSet]
+    [Fintype (⊤ : SimpleGraph (Option V)).edgeSet] (R : Finset V) :
+    Set.BijOn (fun T : Finset (Sym2 (Option V)) =>
+        T.preimage (Sym2.map some) (Sym2.map.injective (Option.some_injective V)).injOn)
+      {T | T ∈ (⊤ : SimpleGraph (Option V)).spanningTrees ∧ ∀ v, s(none, some v) ∈ T ↔ v ∈ R}
+      ((⊤ : SimpleGraph V).rootedForests R : Set (Finset (Sym2 V))) := by
+  have htop : (⊤ : SimpleGraph (Option V)).comap some = ⊤ := comap_top (Option.some_injective V)
+  have : Fintype ((⊤ : SimpleGraph (Option V)).comap some).edgeSet := by rwa [htop]
+  have h := bijOn_preimage_some_rootedForests (H := ⊤) (R := R) (by simp)
+  convert h using 3
+  exact htop.symm
+
+variable (H) in
+/-- **Spanning trees and rooted forests.** The spanning trees of a graph `H` on `Option V` are
+counted by the set `R` of neighbours of the vertex `none`: they are as many as the forests rooted at
+`R`, over all sets `R` of neighbours of `none` in `H`, of the graph that `H` induces on `V`. -/
+theorem numSpanningTrees_eq_sum_card_rootedForests [Fintype V] [DecidablePred (H.Adj none)] :
+    H.numSpanningTrees =
+      ∑ R ∈ ({v | H.Adj none (some v)} : Finset V).powerset, #((H.comap some).rootedForests R) := by
+  classical
+  rw [numSpanningTrees_def, card_eq_sum_card_fiberwise
+    (f := fun T => ({v | s(none, some v) ∈ T} : Finset V))]
+  · refine sum_congr rfl fun R hR => ?_
+    have h := bijOn_preimage_some_rootedForests (H := H) (R := R) fun r hr => by
+      simpa using mem_powerset.1 hR hr
+    have hfib : ({T ∈ H.spanningTrees | ({v | s(none, some v) ∈ T} : Finset V) = R} :
+        Set (Finset (Sym2 (Option V)))) =
+          {T | T ∈ H.spanningTrees ∧ ∀ v, s(none, some v) ∈ T ↔ v ∈ R} := by
+      simp [Finset.ext_iff]
+    rw [← Set.ncard_coe_finset, ← Set.ncard_coe_finset, coe_filter, hfib, h.ncard_eq]
+  · intro T hT
+    refine mem_powerset.2 fun v hv => ?_
+    simpa using (mem_spanningTrees.1 hT).1 (mem_filter.1 hv).2
+
+end VertexDeletion
 
 /-- A tree is its own only spanning tree. -/
 theorem IsTree.spanningTrees_eq (hG : G.IsTree) : G.spanningTrees = {G.edgeFinset} := by
