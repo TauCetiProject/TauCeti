@@ -82,12 +82,14 @@ theorem isFiltered_extend_singularCochainComplexMap (H : TopCat.Homotopy g₀ g�
       (TopPair.ofSubsetMap_fst _ _) K.fst H (TopPair.ofSubsetHomotopy_fst_apply H (hH q))
     -- Both sides are precomposition with a component of a chain homotopy and a quotient map.
     ext x
+    -- `TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply` rewrites a ConcreteCategory.hom
+    -- application, whereas ext exposes ModuleCat.Hom.hom' here. Composing the equalities as terms
+    -- lets unification unfold the quotient precompositions.
     refine (H.singularCochainComplexMap_hom_apply R k M a b _).trans <|
       Eq.trans ?_ (congrArg (((TopPair.ofSubset (X q)).singularChainComplexπ R).f b ≫ ·)
         (K.singularCochainComplexMap_hom_apply R k M a b x)).symm
     rw [← hK]
-    exact (Category.assoc _ _ _).symm.trans <|
-      (congrArg (· ≫ x) (K.singularChainComplexMap_hom R b a).symm).trans (Category.assoc _ _ _)
+    exact (Category.assoc _ _ _).symm.trans (K.singularChainComplexMap_hom_assoc R b a x).symm
   refine ⟨(TauCeti.singularCochainFiltrationIso R k M X' (q + s)).hom.f i ≫
     ((K.singularCochainComplexMap R k M).extend ComplexShape.embeddingUpNat).hom i j ≫
       (TauCeti.singularCochainFiltrationIso R k M X q).inv.f j, ?_⟩
