@@ -48,6 +48,8 @@ root of unity.
 * `AddChar.exists_compAddChar_zmodChar_eq`: along an injective ring homomorphism `σ : A →+* B`
   whose image contains a primitive `p`-th root of unity, every `ψ : AddChar (ZMod p) B` is `σ`
   composed with a character `AddChar.zmodChar p` with values in `A`.
+* `AddChar.exists_ne_one_compAddChar_eq`: in the same situation, a nontrivial `ψ` is `σ` composed
+  with a nontrivial character with values in `A`.
 * `AddChar.IsPrimitive.ne_one`: a primitive additive character on a nontrivial ring is
   nontrivial.
 * `AddChar.IsPrimitive.mulShift_eq_one_iff`: the shift of a primitive character by `a` is
@@ -169,7 +171,7 @@ theorem orderOf_toMonoidHom_zmodChar {C : Type*} [CommMonoid C] {n : ℕ} [NeZer
   refine orderOf_eq_orderOf_iff.mpr fun m ↦ ⟨fun h ↦ ?_, fun h ↦ MonoidHom.ext fun x ↦ ?_⟩
   · have := congr($h (Multiplicative.ofAdd 1))
     simpa [zmodChar_apply, TauCeti.pow_val_one hζ, ← pow_mul] using this
-  · simp only [MonoidHom.pow_apply, toMonoidHom_apply, zmodChar_apply, MonoidHom.one_apply]
+  · simp only [pow_apply, toMonoidHom_apply, zmodChar_apply, one_apply]
     rw [← pow_mul, pow_mul', h, one_pow]
 
 /-- Along an injective ring homomorphism `σ : A → B` whose image contains a primitive `p`-th root
@@ -190,6 +192,16 @@ theorem exists_compAddChar_zmodChar_eq {p : ℕ} [NeZero p] {A B : Type*} [CommR
     simpa only [nsmul_one, ZMod.natCast_zmod_val] using ψ.map_nsmul_eq_pow x.val 1
   simp only [MonoidHom.coe_compAddChar, Function.comp_apply, AddChar.zmodChar_apply,
     RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, map_pow, hσζ₀, hx]
+
+/-- Along an injective ring homomorphism `σ : A → B` whose image contains a primitive `p`-th root
+of unity, every nontrivial additive character of `ZMod p` with values in `B` comes from a nontrivial
+one with values in `A`. -/
+theorem exists_ne_one_compAddChar_eq {p : ℕ} [NeZero p] {A B : Type*} [CommRing A]
+    [CommRing B] [IsDomain B] {σ : A →+* B} (hσ : Function.Injective σ) {ζ : A}
+    (hζ : IsPrimitiveRoot (σ ζ) p) {ψ : AddChar (ZMod p) B} (hψ : ψ ≠ 1) :
+    ∃ ψ₀ : AddChar (ZMod p) A, ψ₀ ≠ 1 ∧ σ.toMonoidHom.compAddChar ψ₀ = ψ := by
+  obtain ⟨ζ₀, hζ₀, -, rfl⟩ := exists_compAddChar_zmodChar_eq hσ hζ ψ
+  exact ⟨_, fun h ↦ hψ (by rw [h]; ext; simp), rfl⟩
 
 variable {R R' : Type*} [CommRing R] [Nontrivial R] [CommMonoid R']
 

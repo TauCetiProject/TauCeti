@@ -223,7 +223,7 @@ theorem IsPositiveCurrent.hasLocallyFiniteMass [FiniteDimensional ℝ E]
   obtain ⟨χ, hχ1, hχ01⟩ := TestFunction.exists_eventually_eq_one (n := n) hK hKΩ
   obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
     (A := fun x ↦ ContinuousLinearMap.toSpanSingleton ℝ (θ x))
-    ((ContinuousLinearMap.toSpanSingletonLIE ℝ _).contDiff.comp hθ) inter_subset_right χ
+    ((ContinuousLinearMap.toSpanSingletonLIE ℝ _).contDiff.comp hθ).contDiffOn inter_subset_right χ
   have hψx (x : E) : ψ x = χ x • θ x := by
     simp [hψ, ContinuousLinearMap.toSpanSingleton_apply]
   refine ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hT.localMass_le (θ := ψ) hc₀

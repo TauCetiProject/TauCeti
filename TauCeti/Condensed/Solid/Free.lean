@@ -324,7 +324,7 @@ private noncomputable def isLimitHomCone : IsLimit (homCone R S T) where
       map_add' m₁ m₂ := by
         ext f : 1
         obtain ⟨j, φ, rfl⟩ := S.exists_structuredArrow_comap_eq f
-        simp only [AddMonoidHom.add_apply, homConeLiftAux_apply, homConeLiftFun_comap, map_add]
+        simp only [add_apply, homConeLiftAux_apply, homConeLiftFun_comap, map_add]
         exact DFunLike.congr_fun (map_add (locallyConstantFinsuppEquiv R _ T) _ _) φ
       map_smul' r m := by
         ext f : 1

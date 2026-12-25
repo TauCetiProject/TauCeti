@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 /-!
 # Automorphisms and rescalings of rigidified line bundles
@@ -153,9 +154,7 @@ pulled back from `T`, as when `p_* 𝒪_Y = 𝒪_T`, then a line bundle rigidifi
 automorphisms other than the identity. -/
 lemma autSubgroup_eq_bot_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T)
     (hp : Function.Surjective p.appTop) : P.autSubgroup = ⊥ := by
-  have hsp (a : Γ(T, ⊤)) : s.appTop (p.appTop a) = a := by
-    rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, h, Scheme.Hom.id_appTop,
-      CommRingCat.id_apply]
+  have hsp := Scheme.Hom.leftInverse_appTop_of_comp_eq_id h
   refine P.autSubgroup_eq_bot_iff.mpr (Units.map_injective fun a b hab ↦ ?_)
   obtain ⟨a, rfl⟩ := hp a
   obtain ⟨b, rfl⟩ := hp b
@@ -167,16 +166,12 @@ lemma autSubgroup_eq_bot_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T)
 that preserve the rigidifications are equal. -/
 theorem rigidifiedIso_eq_of_autSubgroup_eq_bot (hP : P.autSubgroup = ⊥)
     {Q : RigidifiedLineBundle s} (i i' : RigidifiedIso P Q) : i = i' := by
-  apply RigidifiedIso.ext
   let a : Aut P.lineBundle.obj := Aut.of (i.trans i'.symm).iso
   have ha : a ∈ P.autSubgroup := (P.mem_autSubgroup_iff _).2 (i.trans i'.symm).comm
   rw [hP, Subgroup.mem_bot] at ha
-  have hcomp : (i.trans i'.symm).iso = Iso.refl _ := congrArg Aut.asIso ha
-  rw [RigidifiedIso.trans_iso, RigidifiedIso.symm_iso] at hcomp
-  apply Iso.ext
-  have hh := congrArg (fun e : P.lineBundle.obj ≅ P.lineBundle.obj ↦ e.hom ≫ i'.iso.hom) hcomp
-  simpa only [Iso.trans_hom, Iso.symm_hom, Category.assoc, i'.iso.inv_hom_id,
-    Category.comp_id, Iso.refl_hom, Category.id_comp] using hh
+  have hcomp : i.trans i'.symm = RigidifiedIso.refl P :=
+    RigidifiedIso.ext ((congrArg Aut.asIso ha).trans (RigidifiedIso.refl_iso P).symm)
+  simpa [RigidifiedIso.trans_assoc] using congrArg (·.trans i') hcomp
 
 end Automorphisms
 
@@ -341,12 +336,9 @@ lemma toLineBundleClass_injective_iff :
 /-- If `s` is a section of a morphism `p : Y ⟶ T`, then forgetting the rigidification is injective
 on classes: every global unit of `T` is the pullback along `s` of its pullback along `p`. -/
 lemma toLineBundleClass_injective_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T) :
-    Function.Injective (toLineBundleClass : RigidifiedLineBundleClass s → LineBundleClass Y) := by
-  refine toLineBundleClass_injective_iff.mpr fun v ↦
-    ⟨Units.map (p.appTop.hom : Γ(T, ⊤) →* Γ(Y, ⊤)) v, Units.ext ?_⟩
-  simp only [Units.coe_map, MonoidHom.coe_ofClass]
-  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, h, Scheme.Hom.id_appTop,
-    CommRingCat.id_apply]
+    Function.Injective (toLineBundleClass : RigidifiedLineBundleClass s → LineBundleClass Y) :=
+  toLineBundleClass_injective_iff.mpr
+    (Scheme.Hom.leftInverse_unitsMap_appTop_of_comp_eq_id h).surjective
 
 /-- A line-bundle class is the class of a rigidified line bundle exactly when its pullback along
 `s` is trivial. -/

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Instances.Matrix.Prod
 
@@ -27,6 +27,7 @@ forward matrix, so only `g` itself matters.
 ## Main definitions
 
 * `TauCeti.adelicUnitaryGroup.toAdeleMatrix E s`: the adelic matrix `G(s) →* M_n(𝔸)`.
+* `TauCeti.adelicUnitaryGroup.toAdeleGL E s`: the same map with values in `GL_n(𝔸)`.
 * `TauCeti.adelicUnitaryGroup.archMatrixAt w`: the complex matrix homomorphism `G(s) →* M_n(ℂ)` at
   an infinite place `w`.
 * `TauCeti.adelicUnitaryGroup.toMatrixProd E s`: the pair `(g_∞, g_f)` of the matrices of the two
@@ -62,16 +63,31 @@ namespace TauCeti
 variable (E : Type*) [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι]
 
+/-- The element of `GL_n(𝔸)` with the components of `g ∈ G(s)`. -/
+def adelicUnitaryGroup.toAdeleGL (s : ι → ℤˣ) : adelicUnitaryGroup E s →* GL ι 𝔸[E] :=
+  (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm.toMonoidHom.comp
+    (adelicUnitaryGroup E s).subtype
+
 /-- The **adelic matrix** of an element `g = (g_∞, g_f)` of the adelic unitary group `G(s)`: the
 matrix in `M_n(𝔸)`, `𝔸 = E_∞ × 𝔸_f`, whose entry `(i, j)` is the adele `(g_∞ i j, g_f i j)`, that
 is the underlying matrix of the element of `GL_n(𝔸)` with components `g_∞` and `g_f`
 (`TauCeti.prodEquivGL`). It is multiplicative, and a closed embedding
 (`isClosedEmbedding_toAdeleMatrix`). -/
 def adelicUnitaryGroup.toAdeleMatrix (s : ι → ℤˣ) : adelicUnitaryGroup E s →* Matrix ι ι 𝔸[E] :=
-  ((Units.coeHom _).comp (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm.toMonoidHom).comp
-    (adelicUnitaryGroup E s).subtype
+  (Units.coeHom _).comp (toAdeleGL E s)
 
 variable {E}
+
+/-- `toAdeleGL` is the inverse of the splitting of `GL_n(𝔸)`, restricted to `G(s)`. -/
+theorem adelicUnitaryGroup.toAdeleGL_apply {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
+    toAdeleGL E s g = (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm g :=
+  (rfl)
+
+/-- The matrix of `toAdeleGL g` is the adelic matrix of `g`. -/
+@[simp]
+theorem adelicUnitaryGroup.coe_toAdeleGL {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
+    (toAdeleGL E s g : Matrix ι ι 𝔸[E]) = toAdeleMatrix E s g :=
+  (rfl)
 
 /-- The archimedean component of the entry `(i, j)` of the adelic matrix of `g` is `g_∞ i j`. -/
 @[simp]
@@ -79,7 +95,8 @@ theorem adelicUnitaryGroup.fst_toAdeleMatrix_apply {s : ι → ℤˣ} (g : adeli
     (i j : ι) :
     (adelicUnitaryGroup.toAdeleMatrix E s g i j).1 =
       ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)) i j := by
-  simp [adelicUnitaryGroup.toAdeleMatrix, coe_prodEquivGL_symm_apply]
+  simp [adelicUnitaryGroup.toAdeleMatrix, adelicUnitaryGroup.toAdeleGL,
+    coe_prodEquivGL_symm_apply]
 
 /-- The finite component of the entry `(i, j)` of the adelic matrix of `g` is `g_f i j`. -/
 @[simp]
@@ -87,7 +104,8 @@ theorem adelicUnitaryGroup.snd_toAdeleMatrix_apply {s : ι → ℤˣ} (g : adeli
     (i j : ι) :
     (adelicUnitaryGroup.toAdeleMatrix E s g i j).2 =
       ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E]) i j := by
-  simp [adelicUnitaryGroup.toAdeleMatrix, coe_prodEquivGL_symm_apply]
+  simp [adelicUnitaryGroup.toAdeleMatrix, adelicUnitaryGroup.toAdeleGL,
+    coe_prodEquivGL_symm_apply]
 
 /-- The complex matrix of an element of `adelicUnitaryGroup E s` at an infinite place `w`,
 bundled as a multiplicative homomorphism. -/

@@ -10,9 +10,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GenusZero.Basic
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
-public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.TwistingSheaf.Basic
 
 /-!
 # Line bundles on the projective line
@@ -78,6 +78,10 @@ theorem lineBundleClass_twistingSheaf_eq_zpow (m : ℤ) :
   Proj.lineBundleClass_twistingSheaf_eq_zpow
     (fun i : ULift.{u} (Fin 2) ↦ coord R i.down) (fun i ↦ coord_mem R i.down)
     (by simpa only [iSup_ulift] using iSup_basicOpen_coord_eq_top R) m
+
+/-- The degree-zero twisting sheaf represents the identity in the Picard group. -/
+@[simp] theorem twistingSheafClass_zero : twistingSheafClass R 0 = 1 := by
+  rw [twistingSheafClass_eq_mk, lineBundleClass_twistingSheaf_eq_zpow, zpow_zero]
 
 end TwistingClass
 

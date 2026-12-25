@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Pseudodifferential.Composition.Leibniz
 import TauCeti.Analysis.Pseudodifferential.Sobolev
+import TauCeti.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 
 /-!
@@ -165,11 +166,6 @@ between the pointwise composition (`t = 0`) and the composition symbol (`t = 1`)
 private def scaledSharp (t : ℝ) (x ξ : CoordinateSpace n) : V →L[ℂ] U :=
   ∫ η, sharpIntegrand a b (t * (2 * π)) (x, ξ) η
 
-/-- The frequency shifts `2π t η` of the family with `|t| ≤ 2` are at most `4π ‖η‖`. -/
-private theorem abs_mul_two_pi_le {t : ℝ} (ht : |t| ≤ 2) : |t * (2 * π)| ≤ 4 * π := by
-  rw [abs_mul, abs_of_pos Real.two_pi_pos]
-  nlinarith [Real.pi_pos]
-
 /-- At `t = 1` the family is the composition symbol. -/
 private theorem scaledSharp_one (hb : b.HasCompactSpatialSupport) (x ξ : CoordinateSpace n) :
     scaledSharp a b 1 x ξ = (a.sharp b hb).coefficient (x, ξ) := by
@@ -249,12 +245,12 @@ private theorem hasDerivAt_scaledSharp (hb : b.HasCompactSpatialSupport) {t₀ :
     HasDerivAt (fun t ↦ scaledSharp a b t x ξ)
       (∑ j, (-Complex.I) • scaledSharp (frequencyDeriv j a) (spatialDeriv j b) t₀ x ξ) t₀ := by
   choose C _ hC using fun j ↦ (hb.spatialDeriv j).exists_norm_sharpIntegrand_le
-    ((frequencyDeriv j a).exists_bound_coefficient {x} isCompact_singleton) ((n : ℝ) + 1)
-    (R := 4 * π) (by linarith [Real.two_le_pi])
+    ((frequencyDeriv j a).exists_norm_coefficient_le {x} isCompact_singleton) ((n : ℝ) + 1)
+    (4 * π)
   have hball : ∀ t ∈ Metric.ball t₀ 1, |t * (2 * π)| ≤ 4 * π := fun t ht ↦ by
     rw [Metric.mem_ball, Real.dist_eq] at ht
     have := abs_sub_abs_le_abs_sub t t₀
-    exact abs_mul_two_pi_le (by linarith)
+    exact abs_mul_two_pi_le_mul_pi_iff.2 (by linarith)
   set F' : ℝ → CoordinateSpace n → V →L[ℂ] U := fun t η ↦
     ∑ j, (-Complex.I) •
       sharpIntegrand (frequencyDeriv j a) (spatialDeriv j b) (t * (2 * π)) (x, ξ) η
@@ -401,7 +397,7 @@ private theorem exists_norm_remainderAt_le [CompleteSpace W] [CompleteSpace U] {
     refine ⟨C, hC0, fun i t ht x hx ξ ↦ ?_⟩
     have ht2 : |t| ≤ 2 := abs_le.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
     rw [remainderAt_zero_eq_integral, Nat.cast_zero, sub_zero]
-    exact hC i _ (abs_mul_two_pi_le ht2) x hx ξ
+    exact hC i _ (abs_mul_two_pi_le_mul_pi_iff.2 (by linarith)) x hx ξ
   | succ N ih =>
     intro m m' a ha b hb
     choose C hC0 hC using fun j ↦ ih (hPfrequency ha j) (hQspatial hb j)
@@ -535,7 +531,7 @@ private theorem exists_norm_integral_sharpIntegrand_le_unit {K : Set (Coordinate
     {c : Unit → Symbol n V W m} (hc : (c ()).HasCompactSpatialSupport) :
     ∃ C, 0 ≤ C ∧ ∀ i, ∀ s : ℝ, |s| ≤ 4 * π → ∀ x ∈ K, ∀ ξ,
       ‖∫ η, sharpIntegrand a (c i) s (x, ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) :=
-  (hc.exists_norm_integral_sharpIntegrand_le ha (by linarith [Real.two_le_pi])).imp
+  (hc.exists_norm_integral_sharpIntegrand_le (ha.imp fun _ ↦ And.right) (4 * π)).imp
     fun _ hC ↦ ⟨hC.1, fun _ ↦ hC.2⟩
 
 variable [CompleteSpace W] [CompleteSpace U]
@@ -692,12 +688,13 @@ private theorem exists_norm_remainderAt_zero_le_seminorm (K L : Compacts (Coordi
           ‖remainderAt a b 0 τ x ξ‖ ≤ C * (∑ i ∈ s, Symbol.seminorm L i.1 i.2 a) *
             (∑ i ∈ t, Symbol.seminorm K i.1 i.2 b) * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - (0 : ℕ)) / 2) := by
   obtain ⟨t, C, hC0, hC⟩ := exists_norm_integral_sharpIntegrand_le_seminorm (U := U) (V := V)
-    (W := W) (m := m) (m' := m') K L (R := 4 * π) (by linarith [Real.two_le_pi])
+    (W := W) (m := m) (m' := m') K L (4 * π)
   refine ⟨{([], [])}, t.image fun γ ↦ (γ, []), C, hC0, fun a b hbK τ hτ x hx ξ ↦ ?_⟩
   rw [Finset.sum_singleton, Finset.sum_image fun _ _ _ _ h ↦ congrArg Prod.fst h,
     remainderAt_zero_eq_integral, Nat.cast_zero, sub_zero]
-  exact hC a b hbK _ (abs_mul_two_pi_le (abs_le.2 ⟨by linarith [hτ.1], by linarith [hτ.2]⟩))
-    x hx ξ
+  exact hC a b hbK _ (abs_mul_two_pi_le_mul_pi_iff.2 (by
+    rw [abs_of_nonneg hτ.1]
+    linarith [hτ.2])) x hx ξ
 
 /-- The inductive step of `exists_norm_remainderAt_le_seminorm`: the derivative in `t` of the
 remainder with `N + 1` terms is `-i ∑ⱼ` the remainders with `N` terms of `(∂_{ξⱼ} a, ∂_{xⱼ} b)`, so

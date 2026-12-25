@@ -35,6 +35,7 @@ the choice.
   `TauCeti.Geometry.Manifold.Morse.DG.Circle.PathLoop`), and through a collapse of the lower
   half-circle it is `t⁻¹ r₊ + r₋` (`..._circleCos_eq_single_inv_add_single_one`): `t⁻¹ r - r` for
   opposite coefficients `r` and `-r` (`..._circleCos_eq_single_inv_sub_single`), and `1 + t⁻¹`
+  for both coefficients `1` (`..._circleCos_eq_single_add_single_inv_of_eq_one`), as happens
   modulo two. So the second entry is the first multiplied on the right by the unit `t⁻¹`
   (`..._circleCos_eq_mul_single_inv`): a gauge transformation by `t⁻¹` at the minimum. The two
   entries agree only when `r₊ = r₋ = 0` (`..._circleCos_eq_iff`), since `t` has infinite order:
@@ -303,24 +304,25 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_inv_s
     hdense hc S hθ hθ' harc, hS₁, hS₂, single_neg, ← sub_eq_add_neg]
 
 /-- **Through a collapse of the lower half-circle, the Barraud–Cornea cocycle of the cosine is
-`1 + t⁻¹` modulo two.** Over a ring of characteristic two, when `S` gives both trajectories from
-the maximum to the minimum the coefficient `1`, the image in `R[π₁(S¹, 0)]` of the entry of the
-Barraud–Cornea cocycle at `(0, π)` is `1 + t⁻¹`, for every self-map `θ` homotopic to the identity
-relative to `0` and sending the lower half-circle to `0`, with `t` the class of the loop once
-around the circle. -/
-theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_add_single_inv_of_charTwo
-    [CharP R 2] (hθ : ∀ x : criticalPoints 𝓘(ℝ) circleCos, θ x = 0)
+`1 + t⁻¹` for coefficients `1`.** When `S` gives both trajectories from the maximum to the minimum
+the coefficient `1`, as the fundamental chains of the two-point trajectory space do modulo two, the
+image in `R[π₁(S¹, 0)]` of the entry of the Barraud–Cornea cocycle at `(0, π)` is `1 + t⁻¹`, for
+every self-map `θ` homotopic to the identity relative to `0` and sending the lower half-circle to
+`0`, with `t` the class of the loop once around the circle. -/
+theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_add_single_inv_of_eq_one
+    (hθ : ∀ x : criticalPoints 𝓘(ℝ) circleCos, θ x = 0)
     (hθ' : θ.HomotopicRel (ContinuousMap.id _) {0})
     (harc : ∀ φ ∈ Icc (-π) 0, θ (φ : AddCircle (2 * π)) = 0)
-    (hS : ∀ w, NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0) w
-      = 1) :
+    (hS₁ : NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0)
+      (hX.circleCosTrajectory c 1) = 1)
+    (hS₂ : NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0)
+      (hX.circleCosTrajectory c (-1)) = 1) :
     loopChainToGroupAlgebra (AddCircle (2 * π)) 0 R
         ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m circleCosMaxCrit
           circleCosMinCrit) =
       single 1 1 + single (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop)⁻¹ 1 := by
-  rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_inv_sub_single hdense hc
-      S hθ hθ' harc (hS _) ((hS _).trans CharTwo.neg_one_eq_one.symm), sub_eq_add_neg,
-    ← single_neg, CharTwo.neg_eq, add_comm]
+  rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_inv_add_single_one
+    hdense hc S hθ hθ' harc, hS₁, hS₂, add_comm]
 
 /-- **Changing the tree multiplies the Barraud–Cornea cocycle of the cosine by a unit.** Let `θ₀`
 and `θ₁` be self-maps of the circle homotopic to the identity relative to `0`, the first sending

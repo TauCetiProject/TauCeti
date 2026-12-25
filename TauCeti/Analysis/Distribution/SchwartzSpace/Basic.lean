@@ -35,6 +35,8 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `SchwartzMap.norm_le_add_seminorm_mul_inv_one_add_norm_pow`: `‖f x‖` is bounded by the sum of its
   `(0, 0)` and `(k, 0)` seminorms times `(1 + ‖x‖ ^ k)⁻¹`.
 * `SchwartzMap.integrable_norm_pow_mul_norm_sq`: `‖x‖ ^ k ‖f x‖²` is integrable.
+* `SchwartzMap.integrable_smul_of_integrable_weighted`: `φ x • g x` is integrable if
+  `(1 + ‖x‖²)⁻ᵏ • g x` is integrable for some natural number `k`.
 * `SchwartzMap.integrable_inner`: `⟪f x, g x⟫` is integrable.
 * `SchwartzMap.integrable_mul`: `f x * g x` is integrable for Schwartz functions with values in a
   normed ring.
@@ -173,6 +175,22 @@ theorem exists_ball_eq_and_norm_sub_le {f : 𝓢(E, F)} {a : F} (hf : ∀ᶠ x i
   exact (norm_sub_le _ _).trans (add_le_add_left (f.norm_le_seminorm ℝ x) _)
 
 end Weight
+
+/-- A Schwartz function times a function integrable with weight `(1 + ‖x‖²)⁻ᵏ` is integrable. -/
+theorem integrable_smul_of_integrable_weighted {E F 𝕜 : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+    {μ : Measure E} {g : E → F} {k : ℕ}
+    (φ : 𝓢(E, 𝕜)) (hg : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ) :
+    Integrable (fun x ↦ φ x • g x) μ := by
+  obtain ⟨C, hC⟩ := φ.exists_one_add_norm_sq_rpow_mul_norm_le (2 * k)
+  have h := hg.bdd_smul (φ := fun x ↦ (1 + ‖x‖ ^ 2) ^ k • φ x) C
+    (by fun_prop) (.of_forall fun x ↦ by
+      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+      simpa only [mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0), Real.rpow_natCast] using hC x)
+  refine h.congr (.of_forall fun x ↦ ?_)
+  simp only [Pi.smul_apply', smul_assoc]
+  rw [smul_comm (φ x), smul_inv_smul₀ (by positivity)]
 
 section SmulLeftPow
 

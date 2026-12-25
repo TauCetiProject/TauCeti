@@ -18,6 +18,8 @@ the denominator of a rational number off its valuation.
 
 * `padicValRat.eq_zero_iff`: a nonzero rational number has `p`-adic valuation zero
   exactly when `p` divides neither its numerator nor its denominator.
+* `padicValRat.finite_setOf_ne_zero`: a rational number has nonzero `p`-adic valuation at only
+  finitely many primes `p`.
 * `padicValRat.prime_pow_eq_zero`: a power of a prime `q` has valuation zero at every prime
   `p ≠ q`.
 * `padicValRat.eq_zero_of_add_eq_one_of_pos` and `padicValRat.eq_of_add_eq_one_of_neg`: if
@@ -46,6 +48,21 @@ theorem eq_zero_iff {p : ℕ} [hp : Fact p.Prime] {q : ℚ} (hq : q ≠ 0) :
   simp only [Nat.padicValNat_def] at hden ⊢
   rw [padicValRat_def, ← hnum, ← hden]
   rcases Rat.num_or_den_zero_padicVal q hp.out with h | h <;> simp [h, hp.out.ne_one, hq]
+
+/-- A rational number has nonzero `p`-adic valuation at only finitely many primes `p`: such a
+prime divides its numerator or its denominator. -/
+theorem finite_setOf_ne_zero (q : ℚ) : {p : Nat.Primes | padicValRat p q ≠ 0}.Finite := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  refine (((q.num.natAbs * q.den).primeFactors.finite_toSet).preimage
+    Subtype.val_injective.injOn).subset fun p hv ↦ ?_
+  have hn : q.num.natAbs * q.den ≠ 0 :=
+    mul_ne_zero (Int.natAbs_ne_zero.mpr (Rat.num_ne_zero.mpr hq)) q.den_ne_zero
+  refine Nat.mem_primeFactors.mpr ⟨p.prop, ?_, hn⟩
+  by_contra hdvd
+  have : Fact (p : ℕ).Prime := ⟨p.prop⟩
+  exact hv ((eq_zero_iff hq).mpr ⟨fun h ↦ hdvd (dvd_mul_of_dvd_left h _),
+    fun h ↦ hdvd (dvd_mul_of_dvd_right h _)⟩)
 
 /-- A power of a prime `q` has `p`-adic valuation zero at every prime `p ≠ q`. -/
 theorem prime_pow_eq_zero {p q : ℕ} [Fact p.Prime] (hq : q.Prime) (hpq : p ≠ q) (m : ℕ) :

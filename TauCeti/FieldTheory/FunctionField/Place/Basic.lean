@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Integral
 public import Mathlib.RingTheory.Valuation.IsTrivialOn
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 public import TauCeti.RingTheory.Valuation.IsTrivialOn
+import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Surjective
@@ -57,6 +58,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   Mathlib's uniformizers as the elements of order one — Stichtenoth's prime elements — and
   `TauCeti.Place.exists_eq_zpow_mul_unit` writing every nonzero `f : F` as `t ^ (ord_P f)` times
   a unit of `𝒪_P`.
+* `TauCeti.Place.natCard_residueField`: over `q` constants, a residue field finite over the
+  constants has `q ^ deg P` elements.
 * `TauCeti.Place.ord_add_eq_min_of_ord_ne`: the strict triangle inequality (Stichtenoth,
   Lemma 1.1.11), together with the finite-sum estimates
   `TauCeti.Place.sum_ne_zero_of_forall_ord_lt`, `TauCeti.Place.ord_sum_eq_of_forall_lt`,
@@ -68,7 +71,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   `algebraicClosure k F` is contained in `𝒪_P`
   (`TauCeti.Place.mem_integers_of_mem_algebraicClosure`).
 * `TauCeti.Place.eq_of_valuation_sub_lt_one`: a function agrees with at most one constant to first
-  order at a place.
+  order at a place. If that constant is nonzero, the function is a unit there
+  (`TauCeti.Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one`).
 * `TauCeti.Place.integers_injective`: a place is determined by its valuation ring
   (Stichtenoth, Theorem 1.1.13), and `TauCeti.Place.eq_of_integers_le`: the valuation ring of a
   place is a maximal proper subring of `F`, so a place whose valuation ring contains that of
@@ -84,7 +88,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   those whose residue field is exhausted by the constants, equivalently those at which every
   integral function agrees with a constant to first order;
   `TauCeti.Place.residueFieldEquivOfDegreeEqOne` identifies the residue field of such a place
-  with `k`.
+  with `k`, and `TauCeti.Place.exists_eq_map_algebraMap_of_degree_eq_one` writes each of its units
+  as a constant.
 
 ## Implementation notes
 
@@ -248,6 +253,12 @@ theorem ord_zpow_eq_zero {P : Place k F} {f : Fˣ} (hf : P.ord (f : F) = 0) (n :
     P.ord ((f ^ n : Fˣ) : F) = 0 := by
   rw [← P.ordAddMonoidHom_apply] at hf ⊢
   rw [ofMul_zpow, map_zsmul, hf, smul_zero]
+
+/-- A finite product of order-zero units has order zero. -/
+theorem ord_prod_eq_zero {ι : Type*} {P : Place k F} {s : Finset ι} {f : ι → Fˣ}
+    (h : ∀ i ∈ s, P.ord (f i) = 0) : P.ord ((∏ i ∈ s, f i : Fˣ) : F) = 0 := by
+  rw [Units.coe_prod, ord_prod _ _ (fun i _ ↦ (f i).ne_zero)]
+  exact Finset.sum_eq_zero h
 
 /-- **A quotient of order-zero units has order zero.** -/
 theorem ord_div_eq_zero {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0)
@@ -422,6 +433,14 @@ theorem eq_of_valuation_sub_lt_one {f : F} {a b : k} (ha : P.valuation (f - alge
   rw [sub_sub_sub_cancel_left, ← _root_.map_sub, P.isTrivialOn.eq_one _ (sub_ne_zero.mpr hne)] at h
   exact lt_irrefl _ h
 
+/-- **A function with a nonzero constant value is a unit at `P`**: if `f - c` vanishes at `P` for a
+constant `c ∈ kˣ`, then `f` has order zero at `P`. -/
+theorem ord_eq_zero_of_valuation_sub_algebraMap_lt_one {f : F} (c : kˣ)
+    (h : P.valuation (f - algebraMap k F c) < 1) : P.ord f = 0 := by
+  have hc : P.valuation (algebraMap k F c) = 1 := P.isTrivialOn.eq_one _ c.ne_zero
+  have hf : P.valuation f = 1 := (P.valuation.map_eq_of_sub_lt (hc.symm ▸ h)).trans hc
+  rw [ord_def, hf, WithZero.log_one, neg_zero]
+
 /-- A place of `F / k` is trivial on a subfield `R` precisely when its valuation ring contains the
 image of `R`. -/
 theorem isTrivialOn_iff_integers_comap_eq_top {R : Type*} [Field R] [Algebra R F] :
@@ -472,6 +491,14 @@ theorem exists_isUniformizer : ∃ t : F, P.valuation.IsUniformizer t :=
 theorem irreducible_of_isUniformizer {t : P.integers}
     (ht : P.valuation.IsUniformizer (t : F)) : Irreducible t :=
   (P.valuation.irreducible_iff_isUniformizer t).2 ht
+
+/-- A uniformizer in the field lifts to an irreducible element of the place's valuation ring. -/
+theorem exists_irreducible_algebraMap_eq_mk0_of_isUniformizer {t : F}
+    (ht : P.valuation.IsUniformizer t) :
+    ∃ ϖ : P.integers, Irreducible ϖ ∧ algebraMap P.integers F ϖ = Units.mk0 t ht.ne_zero := by
+  let ϖ : P.integers := ⟨t, P.mem_integers_iff.mpr ht.val_lt_one.le⟩
+  exact ⟨ϖ, P.irreducible_of_isUniformizer ht, by
+    rw [ValuationSubring.algebraMap_apply, Units.val_mk0]⟩
 
 theorem isUnit_iff_valuation_eq_one {x : P.integers} : IsUnit x ↔ P.valuation (x : F) = 1 :=
   Valuation.Integers.isUnit_iff_valuation_eq_one (Valuation.valuationSubring.integers P.valuation)
@@ -727,6 +754,12 @@ theorem one_le_degree [Module.Finite k P.ResidueField] : 1 ≤ P.degree := by
   rw [degree_eq_finrank]
   exact Module.finrank_pos
 
+/-- The residue field at a place of degree `d` has `q ^ d` elements, where `q` is the number of
+constants. For an infinite constant field both sides are `0`, as `d` is positive. -/
+theorem natCard_residueField [Module.Finite k P.ResidueField] :
+    Nat.card P.ResidueField = Nat.card k ^ P.degree := by
+  rw [Module.natCard_eq_pow_finrank (K := k), degree_eq_finrank]
+
 /-- A place has degree one exactly when every residue is the residue of a constant: the
 **rational** places (Stichtenoth, Definition 1.1.14). -/
 theorem degree_eq_one_iff_algebraMap_surjective :
@@ -774,6 +807,15 @@ noncomputable def residueFieldEquivOfDegreeEqOne (h : P.degree = 1) : k ≃ₐ[k
 theorem residueFieldEquivOfDegreeEqOne_apply (h : P.degree = 1) (c : k) :
     residueFieldEquivOfDegreeEqOne P h c = algebraMap k P.ResidueField c :=
   AlgEquiv.ofBijective_apply _ _ _
+
+/-- **At a place of degree one every residue is a constant**: a unit of the residue field is the
+image of a constant `c ∈ kˣ`. -/
+theorem exists_eq_map_algebraMap_of_degree_eq_one {P : Place k F} (hP : P.degree = 1)
+    (u : P.ResidueFieldˣ) :
+    ∃ c : kˣ, u = Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c := by
+  refine ⟨Units.map ((P.residueFieldEquivOfDegreeEqOne hP).symm : _ →* k) u, ?_⟩
+  ext
+  simp [← P.residueFieldEquivOfDegreeEqOne_apply hP]
 
 /-- A place `P` is rational if its degree is one (Stichtenoth, Definition 1.1.14). -/
 def IsRational : Prop := P.degree = 1

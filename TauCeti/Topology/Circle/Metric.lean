@@ -47,9 +47,11 @@ circle.
   inverse-Lipschitz on any set of angles of width at most `π`, and
   `TauCeti.exists_abs_sub_lt_and_circleMap_eq_of_mem_sphere_of_dist_lt` — a point of the circle
   closer than the radius to the point at angle `θ` lies at an angle within `π / 2` of `θ`.
-* `TauCeti.preimage_circleMap_ball_inter_Icc` — for `0 < r ≤ 2ρ`, the angles within half a turn
-  of `φ` that `circleMap c ρ` sends into the ball of radius `r` about its point at `φ` form the
-  open interval of half-width `2 arcsin (r / (2ρ))` about `φ`.
+* `TauCeti.one_sub_add_abs_le_mul_norm_one_sub_circleMap` — off the circle: for `r ≥ 0` and
+  `|θ| ≤ π`, the distance from `1` to `r e^{iθ}` is at least `(1 - r + |θ|) / (1 + π)`.
+* `TauCeti.preimage_circleMap_ball_inter_Icc` — for `0 ≤ ρ` and `r ≤ 2ρ`, the angles within half
+  a turn of `φ` that `circleMap c ρ` sends into the ball of radius `r` about its point at `φ` form
+  the open interval of half-width `2 arcsin (r / (2ρ))` about `φ`, which is empty for `r ≤ 0`.
 * `TauCeti.exists_mem_Ioo_circleMap_eq_and_abs_sub_lt_of_mem_ball_circleMap_image_Ioo` — the
   inverse comparison on an arc that does not wrap: a point of the arc close enough to a fixed
   point of it is the image of a
@@ -265,6 +267,33 @@ theorem abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap (ζ : ℂ) (ρ : ℝ) {
     _ ≤ 2 * |ρ| * (π / 2 * Real.sin (|θ - θ'| / 2)) := by gcongr
     _ = π / 2 * (2 * |ρ| * Real.sin (|θ - θ'| / 2)) := by ring
 
+/-- For `r ≥ 0` and `|θ| ≤ π`, the distance from `1` to `r e^{iθ}` dominates `1 - r + |θ|` up to
+the factor `1 + π`. -/
+theorem one_sub_add_abs_le_mul_norm_one_sub_circleMap {r θ : ℝ} (hr : 0 ≤ r) (hθ : |θ| ≤ π) :
+    1 - r + |θ| ≤ (1 + π) * ‖1 - circleMap 0 r θ‖ := by
+  have hnorm : ‖circleMap 0 r θ‖ = r := by rw [norm_circleMap_zero, abs_of_nonneg hr]
+  -- The radial part, and the same bound for the distance from `r e^{iθ}` to `e^{iθ}`.
+  have habs : |1 - r| ≤ ‖1 - circleMap 0 r θ‖ := by
+    simpa only [norm_one, hnorm] using abs_norm_sub_norm_le (1 : ℂ) (circleMap 0 r θ)
+  have hradial : dist (circleMap 0 r θ) (circleMap 0 1 θ) = |1 - r| := by
+    rw [dist_comm, dist_eq_norm, circleMap_zero, circleMap_zero, ← sub_mul, norm_mul,
+      Complex.norm_exp_ofReal_mul_I, mul_one, ← Complex.ofReal_sub, Complex.norm_real,
+      Real.norm_eq_abs]
+  -- The angular part: the arc `|θ|` is at most `π / 2` times the chord from `1` to `e^{iθ}`.
+  have harc : |θ| ≤ π / 2 * dist (circleMap 0 1 θ) 1 := by
+    simpa [circleMap_zero] using
+      abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap 0 1 (θ := θ) (θ' := 0) (by simpa using hθ)
+  have hchord : dist (circleMap 0 1 θ) 1 ≤ 2 * ‖1 - circleMap 0 r θ‖ := by
+    have := dist_triangle_left (circleMap 0 1 θ) 1 (circleMap 0 r θ)
+    rw [hradial, dist_comm, dist_comm (circleMap 0 r θ), dist_eq_norm (1 : ℂ) (circleMap 0 r θ)]
+      at this
+    rw [dist_comm]
+    linarith
+  calc 1 - r + |θ|
+      ≤ ‖1 - circleMap 0 r θ‖ + π / 2 * (2 * ‖1 - circleMap 0 r θ‖) :=
+        add_le_add ((le_abs_self _).trans habs) (harc.trans (by gcongr))
+    _ = (1 + π) * ‖1 - circleMap 0 r θ‖ := by ring
+
 /-- **The circle chart is inverse-Lipschitz within half a turn.** On a set of angles any two of
 which are at most half a turn apart, `circleMap ζ ρ` with `ρ ≠ 0` is inverse-Lipschitz with
 constant `π / (2 |ρ|)` (`TauCeti.abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap`). -/
@@ -283,8 +312,9 @@ an angle `φ` with `|φ - θ| < π / 2`: the chord at angle `π / 2` is `√2 ρ
 turn the chord grows with the angle
 (`TauCeti.dist_circleMap_le_dist_circleMap_of_abs_sub_le`). -/
 theorem exists_abs_sub_lt_and_circleMap_eq_of_mem_sphere_of_dist_lt (ζ : ℂ) {ρ θ : ℝ}
-    (hρ : 0 < ρ) {z : ℂ} (hz : z ∈ sphere ζ ρ) (hd : dist z (circleMap ζ ρ θ) < ρ) :
+    {z : ℂ} (hz : z ∈ sphere ζ ρ) (hd : dist z (circleMap ζ ρ θ) < ρ) :
     ∃ φ, |φ - θ| < π / 2 ∧ circleMap ζ ρ φ = z := by
+  have hρ : 0 < ρ := dist_nonneg.trans_lt hd
   have hz' : z ∈ circleMap ζ ρ '' Ioc (θ - π) (θ - π + 2 * π) := by
     rw [(periodic_circleMap ζ ρ).image_Ioc Real.two_pi_pos]
     refine ⟨(z - ζ).arg, ?_⟩
@@ -367,14 +397,21 @@ theorem ordConnected_inter_setOf_dist_circleMap_lt (ζ : ℂ) (ρ : ℝ) {s : Se
     · rw [abs_le]
       exact ⟨by linarith [(hsub hy.1).1], by linarith [(hsub hy.1).2]⟩
 
-/-- **The angles of a short arc.** For `0 < ρ` and `0 < r ≤ 2ρ`, the angles `θ` within half a turn
+/-- **The angles of a short arc.** For `0 ≤ ρ` and `r ≤ 2ρ`, the angles `θ` within half a turn
 of `φ` whose point of `circleMap c ρ` lies within distance `r` of the point at `φ` form the open
-interval `(φ - 2 arcsin (r / (2ρ)), φ + 2 arcsin (r / (2ρ)))`. By the chord formula
+interval `(φ - 2 arcsin (r / (2ρ)), φ + 2 arcsin (r / (2ρ)))`, which is empty for `r ≤ 0`. By the
+chord formula
 `TauCeti.dist_circleMap_eq_two_mul_sin_abs`, the condition reads `sin (|θ - φ| / 2) < r / (2ρ)`. -/
-theorem preimage_circleMap_ball_inter_Icc (c : ℂ) {ρ r : ℝ} (hρ : 0 < ρ) (hr : 0 < r)
+theorem preimage_circleMap_ball_inter_Icc (c : ℂ) {ρ r : ℝ} (hρ : 0 ≤ ρ)
     (hr2 : r ≤ 2 * ρ) (φ : ℝ) :
     circleMap c ρ ⁻¹' ball (circleMap c ρ φ) r ∩ Icc (φ - π) (φ + π) =
       Ioo (φ - 2 * Real.arcsin (r / (2 * ρ))) (φ + 2 * Real.arcsin (r / (2 * ρ))) := by
+  rcases le_or_gt r 0 with hr | hr
+  · -- Both sides are empty.
+    have harc : Real.arcsin (r / (2 * ρ)) ≤ 0 :=
+      Real.arcsin_nonpos.2 (div_nonpos_of_nonpos_of_nonneg hr (by positivity))
+    rw [ball_eq_empty.2 hr, preimage_empty, empty_inter, Ioo_eq_empty (by linarith)]
+  replace hρ : 0 < ρ := by linarith
   have hs : r / (2 * ρ) ∈ Icc (-1 : ℝ) 1 :=
     ⟨by linarith [div_pos hr (by linarith : (0 : ℝ) < 2 * ρ)], (div_le_one (by linarith)).2 hr2⟩
   have ha : Real.arcsin (r / (2 * ρ)) ≤ π / 2 := Real.arcsin_le_pi_div_two _

@@ -138,17 +138,10 @@ private theorem contMDiffOn_and_isComplexLinearMap_pantsContinuation_of_tendstoL
           (fun z x ↦ pairOfPantsContinuationPerturbation G H L₀ (equivRealProdCLM.symm z) x
             Complex.I)
           v y).toLinearMap := by
-  classical
   have hω := h₀.isNondegenerate
-  -- The structures of the family are defined at the points of `S`; extend them by `J₀`.
-  let Jf : ℝ × ℝ → SmoothAlmostComplexStructure I M := fun z ↦
-    if hz : z ∈ thricePuncturedSphereReal then
-      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀ ⟨equivRealProdCLM.symm z, hz⟩
-    else J₀
-  have hJf {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
-      Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀
-        ⟨equivRealProdCLM.symm z, hz⟩ :=
-    dite_eq_left hz
+  -- The structures of the family are defined at the points of `S`; extend them off `S`.
+  obtain ⟨Jf, hJf, hJfC, hJft, -⟩ :=
+    h₀.exists_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s L₀
   -- The components of the perturbation are `C²` jointly in the domain point of `S` and the target
   -- point, so their Hamiltonian vector fields are `C¹` in every chart.
   have hX (c : ℂ) (α : M) :=
@@ -156,20 +149,16 @@ private theorem contMDiffOn_and_isComplexLinearMap_pantsContinuation_of_tendstoL
       (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) L₀ c α
   obtain ⟨hvC1, hdconv, hvfl⟩ := hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
     (J := fun z ↦ (Jf z).almostComplexStructureAt) (K := univ) hΩ isCompact_univ
-    (fun α _ ↦ ((h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex
-      J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s L₀ (fun _ hz ↦ hJf hz) α).mono
-        (prod_mono hΩS subset_rfl)).of_le one_le_two)
+    (fun α _ ↦ ((hJfC α).mono (prod_mono hΩS subset_rfl)).of_le one_le_two)
     (fun α _ ↦ (hX 1 α).mono (prod_mono hΩS subset_rfl))
     (fun α _ ↦ (hX Complex.I α).mono (prod_mono hΩS subset_rfl))
     he.continuousOn he_inj.injOn
-    (fun z hz x ↦ hω.tames_iff.1 (by
-      rw [hJf (hΩS hz)]
-      exact h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) x)
-    hw (fun _ ↦ mapsTo_univ _ _) (fun n z hz ↦ by rw [hJf (hΩS hz)]; exact hfl n z hz)
+    (fun z hz x ↦ hω.tames_iff.1 (hJft z (hΩS hz)) x)
+    hw (fun _ ↦ mapsTo_univ _ _) (fun n z hz ↦ by rw [hJf _ (hΩS hz)]; exact hfl n z hz)
     hbd hv (mapsTo_univ _ _) hconv hpt
   refine ⟨hvC1, fun α ↦ hdconv α (mem_univ α), fun y hy ↦ ?_⟩
   have h := hvfl y hy
-  rwa [hJf (hΩS hy)] at h
+  rwa [hJf _ (hΩS hy)] at h
 
 /-- **Solutions of the continuation family in a closed manifold converge in `C¹` on the pair of
 pants, uniformly along the long necks.** Under the hypotheses of
@@ -430,14 +419,14 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_endShift_off_finset_p
       (w := fun n ↦ u (φ n) ∘ realChart (q.endShift (L (φ n) q - c)))
       (fun n ↦ (hu (φ n)).comp (q.contDiff_realChart_endShift _).contMDiff.contMDiffOn
         fun w hw ↦ hχS _ (hΩD hw.1))
-      (fun n w hw ↦ by
-        have h := hfl (φ n) _ (hχS (φ n) (hΩD hw.1))
-        rw [pairOfPantsContinuationAlmostComplex_realChart_endShift h₀ J₁ J₂ hJ₁ hJ₂ (hcL (φ n))
-          (hDq w (hΩD hw.1)) (hΩS hw)] at h
-        exact σ.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuation hG hH
-          (fun r ↦ (hGs r).of_le (by norm_num)) (fun r ↦ (hHs r).of_le (by norm_num)) (hcL (φ n))
-          (hDq w (hΩD hw.1)) (((hu (φ n)).contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-            (hχS (φ n) (hΩD hw.1)))).mdifferentiableAt (by simp)) h)
+      (fun n w hw ↦
+        isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuationAlmostComplex
+          h₀ J₁ J₂ hJ₁ hJ₂ hG hH (fun r ↦ (hGs r).of_le (by norm_num))
+          (fun r ↦ (hHs r).of_le (by norm_num)) (hcL (φ n)) (hDq w (hΩD hw.1)) (hΩS hw)
+          (hχS (φ n) (hΩD hw.1))
+          (((hu (φ n)).contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+            (hχS (φ n) (hΩD hw.1)))).mdifferentiableAt (by simp))
+          (hfl (φ n) _ (hχS (φ n) (hΩD hw.1))))
       hbd hv hconv hpt
   exact ⟨φ, hφ, Z, hZ, hcard, hconc, hbd, v, hvC1, hconv, hpt, hdconv, fun y _ hy ↦ hvfl y hy⟩
 

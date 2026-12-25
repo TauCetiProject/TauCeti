@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Divisor.Conorm
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Basic
+import TauCeti.FieldTheory.FunctionField.RiemannRoch.Principal
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.Algebraic.LinearIndependent
@@ -35,10 +36,18 @@ Multiplying a basis of `L(A)` by an `F`-linearly independent family of `r` funct
 gives `r ℓ(A) ≤ [k' : k] ℓ(Con A + C)`
 (`TauCeti.Divisor.card_mul_dim_le_finrank_mul_dim_conorm_add`).
 
-## Reference
+A `k`-subspace `V` of the Riemann–Roch space of an effective divisor `D` of `F` that lies in an
+intermediate field `E` with exact constants `k` bounds the index of `E`:
+`[F : E] · (dim V - 1) ≤ deg D` (`TauCeti.Divisor.finrank_mul_finrank_sub_one_le_degree`). The
+pole divisors in `E` of a basis of `V` have a supremum `A` with `Con A ≤ D` and `V ⊆ L_E(A)`, and
+`[F : E] · deg A = deg (Con A)`.
 
-H. Stichtenoth, *Algebraic Function Fields and Codes*, second edition, Section III.6,
-Theorem 3.6.3(d).
+## References
+
+* H. Stichtenoth, *Algebraic Function Fields and Codes*, second edition, Section III.6,
+  Theorem 3.6.3(d).
+* H. Stichtenoth, *Algebraic Function Fields and Codes*, second edition, Corollary 3.1.14 (the
+  degree of a conorm) and Proposition 1.4.9 (the bound `ℓ(A) ≤ deg A + 1`).
 -/
 
 public section
@@ -233,5 +242,98 @@ theorem Divisor.card_mul_dim_le_finrank_mul_dim_conorm_add [FiniteDimensional k 
   rw [Fintype.card_prod, Fintype.card_fin, ← Module.finrank_mul_finrank k k' V] at hcard
   rw [Divisor.dim_def, Divisor.dim_def, mul_comm]
   exact hcard
+
+section Subfield
+
+variable {E : IntermediateField k F}
+
+/-- For an effective divisor `D` of `F` and finitely many elements of an intermediate field `E`
+lying in `L(D)`, there is an effective divisor `A` of `E` whose conorm is at most `D` and whose
+Riemann–Roch space contains all of them. -/
+private theorem Divisor.exists_conorm_le_and_mem_riemannRochSpace (hF : IsFunctionField k F)
+    (hE : IsFunctionField k E) [FiniteDimensional E F] {D : Divisor k F} (hD : 0 ≤ D)
+    (s : Finset E) (hs : ∀ g ∈ s, (g : F) ∈ riemannRochSpace D) :
+    ∃ A : Divisor k E, 0 ≤ A ∧ Divisor.conorm k F A ≤ D ∧ ∀ g ∈ s, g ∈ riemannRochSpace A := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact ⟨0, le_rfl, by simpa using hD, by simp⟩
+  | insert g s _ ih =>
+    obtain ⟨A, hA0, hAD, hAs⟩ := ih fun g' hg' ↦ hs g' (Finset.mem_insert_of_mem hg')
+    have hgD := hs g (Finset.mem_insert_self g s)
+    rcases eq_or_ne g 0 with rfl | hg0
+    · refine ⟨A, hA0, hAD, fun g' hg' ↦ ?_⟩
+      rcases Finset.mem_insert.mp hg' with rfl | hg'
+      · exact zero_mem _
+      · exact hAs g' hg'
+    -- Enlarge `A` by the pole divisor `(g)_∞` of `g`, whose conorm is `(g)_∞` in `F`.
+    set u : Eˣ := Units.mk0 g hg0
+    have hu : ((Units.map (algebraMap E F : E →* F) u : Fˣ) : F) = (g : F) := by
+      simp [u]
+    have hBD : Divisor.conorm k F (Divisor.poles hE u) ≤ D := by
+      rw [Divisor.conorm_poles k F hE hF]
+      exact (poles_le_iff_mem_riemannRochSpace hF hD _).mpr (hu ▸ hgD)
+    have hgB : g ∈ riemannRochSpace (Divisor.poles hE u) := by
+      simpa [u] using mem_riemannRochSpace_poles hE u
+    refine ⟨A ⊔ Divisor.poles hE u, hA0.trans le_sup_left, ?_, fun g' hg' ↦ ?_⟩
+    · refine WeilDivisor.le_iff.mpr fun P ↦ ?_
+      have hA := WeilDivisor.coeff_le_coeff hAD P
+      have hB := WeilDivisor.coeff_le_coeff hBD P
+      rw [Divisor.coeff_conorm] at hA hB ⊢
+      rw [WeilDivisor.coeff_sup, mul_max_of_nonneg _ _ (Int.natCast_nonneg _)]
+      exact max_le hA hB
+    · rcases Finset.mem_insert.mp hg' with rfl | hg'
+      · exact riemannRochSpace_mono le_sup_right hgB
+      · exact riemannRochSpace_mono le_sup_left (hAs g' hg')
+
+/-- **A linear system inside a subfield bounds the index of the subfield.** If an intermediate
+field `E` of `F / k`, with exact constant field `k`, contains a `k`-subspace `V` of the
+Riemann–Roch space of an effective divisor `D`, then `[F : E] · (dim V - 1) ≤ deg D`.
+
+When `F / E` is infinite, `[F : E]` is `0` and the bound holds trivially. Exactness is needed
+only in `E`, not in `F`: for instance `E = k(t)` inside `F = K(t)` with `K / k` finite. -/
+theorem Divisor.finrank_mul_finrank_sub_one_le_degree (hF : IsFunctionField k F)
+    (hexE : IsIntegrallyClosedIn k E) {D : Divisor k F} (hD : 0 ≤ D) {V : Submodule k F}
+    (hVD : V ≤ riemannRochSpace D) (hVE : ∀ v ∈ V, v ∈ E) :
+    (Module.finrank E F : ℤ) * (Module.finrank k V - 1) ≤ Divisor.degree D := by
+  have hdeg0 := Divisor.degree_nonneg hD
+  by_cases hfin : FiniteDimensional E F
+  swap
+  · simpa [Module.finrank_of_not_finite hfin] using hdeg0
+  have : Algebra.IsAlgebraic E F := Algebra.IsAlgebraic.of_finite E F
+  have hE : IsFunctionField k E := hF.of_isAlgebraic_top
+  have := finiteDimensional_riemannRochSpace hF D
+  have : FiniteDimensional k V := Submodule.finiteDimensional_of_le hVD
+  -- A divisor `A` of `E` whose conorm is at most `D` and whose space contains a basis of `V`.
+  classical
+  let b := Module.finBasis k V
+  obtain ⟨A, hA0, hAD, hAb⟩ := Divisor.exists_conorm_le_and_mem_riemannRochSpace hF hE hD
+    (Finset.univ.image fun i ↦ (⟨b i, hVE _ (b i).property⟩ : E))
+    (by
+      simp only [Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index]
+      rintro _ i rfl
+      exact hVD (b i).property)
+  -- The basis of `V` gives linearly independent sections of `L_E(A)`.
+  let c : Fin (Module.finrank k V) → riemannRochSpace A := fun i ↦
+    ⟨⟨b i, hVE _ (b i).property⟩, hAb _ (Finset.mem_image_of_mem _ (Finset.mem_univ i))⟩
+  have hc : LinearIndependent k c :=
+    LinearIndependent.of_comp (E.val.toLinearMap ∘ₗ (riemannRochSpace A).subtype)
+      (b.linearIndependent.map' V.subtype V.ker_subtype)
+  have := finiteDimensional_riemannRochSpace hE A
+  have hdimV : Module.finrank k V ≤ Divisor.dim A := by
+    rw [Divisor.dim_def]
+    simpa using hc.fintype_card_le_finrank
+  have hdimA := Divisor.dim_le_degree_posPart_add_one hE hexE A
+  rw [posPart_eq_self.mpr hA0] at hdimA
+  have hcon : Divisor.degree (Divisor.conorm k F A) = Module.finrank E F * Divisor.degree A :=
+    Divisor.degree_conorm_of_finrank_eq_one k F hE (Module.finrank_self k) A
+  have hdeg := Divisor.degree_le_of_le hAD
+  rw [hcon] at hdeg
+  have hVA : (Module.finrank k V : ℤ) - 1 ≤ Divisor.degree A := by
+    have : (Module.finrank k V : ℤ) ≤ Divisor.dim A := by exact_mod_cast hdimV
+    omega
+  -- `[F : E] (dim V - 1) ≤ [F : E] deg A = deg (Con A) ≤ deg D`.
+  exact (mul_le_mul_of_nonneg_left hVA (Int.natCast_nonneg _)).trans hdeg
+
+end Subfield
 
 end TauCeti

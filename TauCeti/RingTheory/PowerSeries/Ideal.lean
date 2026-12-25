@@ -21,6 +21,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: Krull's principal ideal theorem, and noetherianity of `R⟦X⟧` for noetherian `R`.
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.PowerSeries.Ideal
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
@@ -61,6 +62,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   `PowerSeries.quotientSpanXAlgEquiv`: the constant coefficient, as an `A`-algebra homomorphism
   `S⟦X⟧ →ₐ[A] S`, has kernel `(X)`, giving the `A`-algebra isomorphism `S⟦X⟧ ⧸ (X) ≃ₐ[A] S`.
   Through it, `S⟦X⟧ ⧸ (X)` has characteristic `p` and is perfect when `S` is.
+* `PowerSeries.constantCoeffAlgHomOfX`: the constant coefficient `A⟦X⟧ → A` as a `k⟦X⟧`-algebra
+  map, when `X` acts by zero on `A`.
 * `PowerSeries.quotientSpanXAlgEquiv_comp_mk`, `Polynomial.map_mk_span_X_eq_X_pow_iff`: the
   constant coefficient is reduction modulo `(X)` followed by this isomorphism, so a polynomial over
   `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
@@ -68,8 +71,13 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   `S⟦X⟧ ⧸ (X)` exactly when it is left-regular in `S`.
 * `PowerSeries.rank_quotSMulTop_X_eq_rank_quotient`: through this isomorphism, the `S`-rank of
   `M ⧸ X M` for an `S⟦X⟧`-module `M` is its rank over `S⟦X⟧ ⧸ (X)`.
+* `PowerSeries.quotSMulTopXPiEquiv`: the constant coefficients identify the reduction
+  `R⟦X⟧ ^ ι ⧸ X R⟦X⟧ ^ ι` with `R ^ ι`.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
-* `PowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
+* `PowerSeries.isLocalHom_constantCoeff` and `PowerSeries.isLocalHom_algebraMap`: the constant
+  coefficient and the inclusion of the constant series are local homomorphisms.
+* `AlgHom.isLocalHom_powerSeries`: an `R`-algebra homomorphism from a local `R`-algebra to `R⟦X⟧`
+  is local.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
 * `PowerSeries.ker_map_of_ker_eq_span_singleton`: `ker (map f) = (C u)` when `ker f = (u)`.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
@@ -86,6 +94,10 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   after mapping along a ring homomorphism whose kernel contains `J * J`.
 * `PowerSeries.iInf_span_X_pow_eq_bot`, `PowerSeries.eq_of_forall_mk_span_X_pow_eq`: the ideals
   `(X ^ n)` intersect in `0`, so a series is determined by its images in all `R⟦X⟧ ⧸ (X ^ n)`.
+* `PowerSeries.span_X_pow_pow_le`, `PowerSeries.span_X_pow_le_comap_mapAlgHom`: the powers of
+  `(X ^ N)`, and its image under a change of coefficients, are contained in ideals `(X ^ M)`.
+* `PowerSeries.isNilpotent_map_mk_span_X_pow`: for `N ≠ 0` the ideal `(X ^ N)` is nilpotent modulo
+  every `(X ^ M)`.
 -/
 
 public section
@@ -121,6 +133,32 @@ noncomputable def quotientSpanXAlgEquiv (A S : Type*) [CommSemiring A] [Ring S] 
   (Ideal.quotientEquivAlgOfEq A ker_constantCoeffAlgHom.symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective (f := (constantCoeffAlgHom A : S⟦X⟧ →ₐ[A] S))
       fun s ↦ (constantCoeff_surj s).imp fun f ↦ (constantCoeffAlgHom_apply f).trans)
+
+section AlgebraOfX
+
+variable {k A : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A] [Algebra k⟦X⟧ A]
+  [IsScalarTower k k⟦X⟧ A]
+
+/-- If `X` acts by zero on a `k⟦X⟧`-algebra `A`, every power series acts through its constant
+coefficient. -/
+theorem algebraMap_eq_algebraMap_constantCoeff (hX : algebraMap k⟦X⟧ A X = 0) (f : k⟦X⟧) :
+    algebraMap k⟦X⟧ A f = algebraMap k A (constantCoeff f) := by
+  conv_lhs => rw [eq_X_mul_shift_add_const f]
+  simp [hX, IsScalarTower.algebraMap_apply k k⟦X⟧ A]
+
+/-- The constant coefficient `A⟦X⟧ → A` as a `k⟦X⟧`-algebra map, for a `k⟦X⟧`-algebra `A` on which
+`X` acts by zero. -/
+def constantCoeffAlgHomOfX (hX : algebraMap k⟦X⟧ A X = 0) : A⟦X⟧ →ₐ[k⟦X⟧] A where
+  toRingHom := constantCoeff
+  commutes' f := by
+    simp [algebraMap_apply'', algebraMap_eq_algebraMap_constantCoeff hX]
+
+@[simp]
+theorem constantCoeffAlgHomOfX_apply (hX : algebraMap k⟦X⟧ A X = 0) (f : A⟦X⟧) :
+    constantCoeffAlgHomOfX hX f = constantCoeff f :=
+  (rfl)
+
+end AlgebraOfX
 
 section Ring
 
@@ -167,20 +205,93 @@ theorem _root_.Polynomial.map_mk_span_X_eq_X_pow_iff {S : Type*} [CommRing S]
       (quotientSpanXAlgEquiv S S).injective).eq_iff,
     Polynomial.map_pow, Polynomial.map_X]
 
+section Coinvariants
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- The identity on coinvariants is semilinear for the identification of the coefficients
+with the power series ring modulo `X`. -/
+noncomputable def quotSMulTopXSemilinearEquiv (R M : Type*) [CommRing R] [AddCommGroup M]
+    [Module R⟦X⟧ M] [Module R M] [IsScalarTower R R⟦X⟧ M] :
+    let Q := R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)}
+    let e := (quotientSpanXAlgEquiv R R).symm.toRingEquiv
+    QuotSMulTop (X : R⟦X⟧) M ≃ₛₗ[(e : R →+* Q)] QuotSMulTop (X : R⟦X⟧) M := by
+  intro Q e
+  refine { AddEquiv.refl _ with map_smul' := fun a m ↦ ?_ }
+  -- The underlying map is `AddEquiv.refl`, so both applications reduce to the identity.
+  change a • m = e.toRingHom a • m
+  rw [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv (quotientSpanXAlgEquiv R R).symm,
+    quotientSpanXAlgEquiv_symm_apply]
+  rw [Module.IsTorsionBy.mk_smul (Module.isTorsionBy_quotient_element_smul M (X : R⟦X⟧)),
+    ← algebraMap_eq, algebraMap_smul]
+
+variable {S M : Type*} [CommRing S] [AddCommGroup M] [Module S⟦X⟧ M] [Module S M]
+  [IsScalarTower S S⟦X⟧ M]
+
+@[simp]
+theorem quotSMulTopXSemilinearEquiv_apply (m : QuotSMulTop (X : S⟦X⟧) M) :
+    quotSMulTopXSemilinearEquiv S M m = m := (rfl)
+
+@[simp]
+theorem quotSMulTopXSemilinearEquiv_symm_apply (m : QuotSMulTop (X : S⟦X⟧) M) :
+    (quotSMulTopXSemilinearEquiv S M).symm m = m := (rfl)
+
 /-- Through `S⟦X⟧ ⧸ (X) ≃ S`, the `S`-rank of `M ⧸ X M` is its rank over `S⟦X⟧ ⧸ (X)`. -/
-theorem rank_quotSMulTop_X_eq_rank_quotient {S M : Type*} [CommRing S] [AddCommGroup M]
-    [Module S⟦X⟧ M] [Module S M] [IsScalarTower S S⟦X⟧ M] :
+theorem rank_quotSMulTop_X_eq_rank_quotient :
     Module.rank S (QuotSMulTop (X : S⟦X⟧) M) =
       Module.rank (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)})
         (M ⧸ Ideal.span {(X : S⟦X⟧)} • (⊤ : Submodule S⟦X⟧ M)) := by
   rw [(QuotSMulTop.quotSpanSingletonSMulTopEquiv (X : S⟦X⟧) M).rank_eq]
-  refine rank_eq_of_equiv_equiv (quotientSpanXAlgEquiv S S).symm (.refl _)
-    (quotientSpanXAlgEquiv S S).symm.bijective fun a m ↦ ?_
-  induction m using Submodule.Quotient.induction_on with
-  | H m =>
-    rw [quotientSpanXAlgEquiv_symm_apply, AddEquiv.refl_apply, AddEquiv.refl_apply,
-      QuotSMulTop.mk_smul_mk, ← Submodule.Quotient.mk_smul, ← algebraMap_smul S⟦X⟧ a m,
-      algebraMap_eq]
+  let e := (quotientSpanXAlgEquiv S S).symm.toRingEquiv
+  let E := quotSMulTopXSemilinearEquiv S M
+  exact rank_eq_of_equiv_equiv e E.toAddEquiv e.bijective E.map_smulₛₗ
+
+section Pi
+
+variable {ι : Type*}
+
+open scoped Pointwise in
+/-- A family of power series lies in `X • S⟦X⟧ ^ ι` exactly when all its constant coefficients
+vanish. -/
+theorem mem_X_smul_top_pi_iff {v : ι → S⟦X⟧} :
+    v ∈ (X : S⟦X⟧) • (⊤ : Submodule S⟦X⟧ (ι → S⟦X⟧)) ↔ ∀ i, constantCoeff (v i) = 0 := by
+  rw [Submodule.mem_smul_pointwise_iff_exists]
+  constructor
+  · rintro ⟨w, -, rfl⟩ i
+    simp
+  · intro h
+    choose w hw using fun i ↦ X_dvd_iff.mpr (h i)
+    exact ⟨w, trivial, funext fun i ↦ (hw i).symm⟩
+
+variable (S ι) in
+/-- The reduction `S⟦X⟧ ^ ι ⧸ X S⟦X⟧ ^ ι` is `S ^ ι`, by taking constant coefficients. -/
+noncomputable def quotSMulTopXPiEquiv : QuotSMulTop (X : S⟦X⟧) (ι → S⟦X⟧) ≃ₗ[S] (ι → S) :=
+  let φ : (ι → S⟦X⟧) →ₗ[S] (ι → S) := LinearMap.pi fun i ↦ coeff 0 ∘ₗ LinearMap.proj i
+  have hφ : Function.Surjective φ := fun v ↦ ⟨fun i ↦ C (v i), funext fun i ↦ by simp [φ]⟩
+  (Submodule.Quotient.restrictScalarsEquiv S _).symm ≪≫ₗ
+    Submodule.quotEquivOfEq _ (LinearMap.ker φ)
+      (by ext v; simp [φ, mem_X_smul_top_pi_iff, funext_iff]) ≪≫ₗ
+    φ.quotKerEquivOfSurjective hφ
+
+/-- `PowerSeries.quotSMulTopXPiEquiv` sends the class of a family of power series to its constant
+coefficients. -/
+@[simp]
+theorem quotSMulTopXPiEquiv_mk (v : ι → S⟦X⟧) :
+    quotSMulTopXPiEquiv S ι (Submodule.Quotient.mk v) = fun i ↦ constantCoeff (v i) := by
+  simp only [quotSMulTopXPiEquiv, LinearEquiv.trans_apply,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.quotEquivOfEq_mk]
+  exact (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ v).trans (funext fun i ↦ by simp)
+
+/-- The inverse of `PowerSeries.quotSMulTopXPiEquiv` sends `v` to the class of the family of
+constant power series `C (v i)`. -/
+@[simp]
+theorem quotSMulTopXPiEquiv_symm_apply (v : ι → S) :
+    (quotSMulTopXPiEquiv S ι).symm v = Submodule.Quotient.mk fun i ↦ C (v i) := by
+  simp [LinearEquiv.symm_apply_eq]
+
+end Pi
+
+end Coinvariants
 
 /-- Over a nontrivial noetherian ring `R`, the ideal `(X)` of `R⟦X⟧` has height one. -/
 theorem height_span_X [CommRing R] [Nontrivial R] [IsNoetherianRing R] :
@@ -189,6 +300,11 @@ theorem height_span_X [CommRing R] [Nontrivial R] [IsNoetherianRing R] :
   Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
     (mem_nonZeroDivisors_iff_left.mpr fun _ h ↦ X_mul_cancel (h.trans (mul_zero X).symm))
     fun h ↦ by simpa using isUnit_constantCoeff _ h
+
+/-- Reduction modulo `X` makes the power series ring finite over its coefficients. -/
+instance finite_quotient_span_X (R : Type*) [CommRing R] :
+    Module.Finite R (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)}) :=
+  Module.Finite.equiv (quotientSpanXAlgEquiv R R).symm.toLinearEquiv
 
 section CharP
 
@@ -210,6 +326,20 @@ end CharP
 constant coefficient is. -/
 instance isLocalHom_constantCoeff [Ring R] : IsLocalHom (constantCoeff (R := R)) :=
   ⟨fun _ ↦ isUnit_iff_constantCoeff.mpr⟩
+
+/-- The inclusion of the constant series is a local homomorphism, since the constant coefficient is
+a left inverse of it. -/
+instance isLocalHom_algebraMap [CommSemiring R] : IsLocalHom (algebraMap R R⟦X⟧) :=
+  isLocalHom_of_leftInverse (constantCoeff (R := R)) fun r ↦ by simp [algebraMap_eq]
+
+/-- An `R`-algebra homomorphism from a local `R`-algebra to `R⟦X⟧` is local, since the constant
+coefficient makes it a surjection onto `R`. -/
+instance _root_.AlgHom.isLocalHom_powerSeries {A : Type*} [CommRing R] [CommRing A]
+    [IsLocalRing A] [Algebra R A] (φ : A →ₐ[R] R⟦X⟧) : IsLocalHom φ := by
+  have : Nontrivial R := (algebraMap R A).domain_nontrivial
+  let s : A →ₐ[R] R := (constantCoeffAlgHom R).comp φ
+  have : IsLocalHom (s : A →+* R) := .of_surjective _ s.augmentation_surjective
+  exact ⟨fun a ha ↦ isUnit_of_map_unit (s : A →+* R) a (by simpa [s] using ha.map constantCoeff)⟩
 
 end ConstantCoeff
 
@@ -327,6 +457,31 @@ theorem eq_of_forall_mk_span_X_pow_eq [CommRing R] {p q : R⟦X⟧}
   have hmem : p - q ∈ ⨅ n : ℕ, Ideal.span {(X : R⟦X⟧) ^ n} :=
     Ideal.mem_iInf.2 fun n => Ideal.Quotient.eq.1 (h n)
   rwa [iInf_span_X_pow_eq_bot, Submodule.mem_bot, sub_eq_zero] at hmem
+
+/-- For `N ≠ 0` the powers of the ideal `(X ^ N)` are eventually contained in every `(X ^ M)`:
+`(X ^ N) ^ M ≤ (X ^ M)`. -/
+theorem span_X_pow_pow_le [CommSemiring R] {N : ℕ} (hN : N ≠ 0) (M : ℕ) :
+    Ideal.span {(X : R⟦X⟧) ^ N} ^ M ≤ Ideal.span {(X : R⟦X⟧) ^ M} := by
+  rw [Ideal.span_singleton_pow, ← pow_mul]
+  exact Ideal.span_singleton_le_span_singleton.2
+    (pow_dvd_pow X (Nat.le_mul_of_pos_left M (Nat.pos_of_ne_zero hN)))
+
+/-- For `N ≠ 0` the image of the ideal `(X ^ N)` in `R⟦X⟧ ⧸ (X ^ M)` is nilpotent. -/
+theorem isNilpotent_map_mk_span_X_pow [CommRing R] {N : ℕ} (hN : N ≠ 0) (M : ℕ) :
+    IsNilpotent ((Ideal.span {(X : R⟦X⟧) ^ N}).map
+      (Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ M}))) :=
+  ⟨M, by
+    rw [← Ideal.map_pow, Ideal.zero_eq_bot, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
+    exact span_X_pow_pow_le hN M⟩
+
+/-- For `N ≤ N'`, a change of coefficients `f : R → S` carries the ideal `(X ^ N')` of `R⟦X⟧` into
+the ideal `(X ^ N)` of `S⟦X⟧`. -/
+theorem span_X_pow_le_comap_mapAlgHom {A S : Type*} [CommSemiring A] [CommSemiring R]
+    [CommSemiring S] [Algebra A R] [Algebra A S] (f : R →ₐ[A] S) {N N' : ℕ} (h : N ≤ N') :
+    Ideal.span {(X : R⟦X⟧) ^ N'} ≤ (Ideal.span {(X : S⟦X⟧) ^ N}).comap (mapAlgHom f) := by
+  rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, map_pow, mapAlgHom_apply,
+    map_X]
+  exact Ideal.mem_span_singleton.2 (pow_dvd_pow X h)
 
 end XPow
 

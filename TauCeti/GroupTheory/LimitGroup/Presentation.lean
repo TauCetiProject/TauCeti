@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.PresentedGroup
 public import TauCeti.GroupTheory.LimitGroup.ResiduallyFree
 public import TauCeti.ModelTheory.Algebra.Group.ExistentialUniversal
+import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
 # Triviality of words in a presented residually free group
@@ -73,10 +74,9 @@ theorem IsResiduallyFree.lift_eq_one_of_realize_noSolutionSentence
     (hw : FreeGroup (Fin 2) ⊨ group.noSolutionSentence S {w}) : FreeGroup.lift X w = 1 := by
   by_contra hne
   obtain ⟨φ, hφ⟩ := isResiduallyFree_iff_fin_two.1 h _ hne
-  have hφX (u) : φ (FreeGroup.lift X u) = FreeGroup.lift (φ ∘ X) u :=
-    FreeGroup.lift_unique (φ.comp (FreeGroup.lift X)) (by simp)
-  exact hφ <| (hφX w).trans <| (group.realize_noSolutionSentence_singleton S w).1 hw _
-    fun s hs => by rw [← hφX, hS s hs, map_one]
+  exact hφ <| (FreeGroup.hom_map_lift φ X w).trans <|
+    (group.realize_noSolutionSentence_singleton S w).1 hw _
+      fun s hs => by rw [← FreeGroup.hom_map_lift, hS s hs, map_one]
 
 /-- **Triviality of a word as a universal sentence.** Let `X` be a tuple of a residually free
 group `G` whose relations are exactly the consequences of a finite set `S` of words, that

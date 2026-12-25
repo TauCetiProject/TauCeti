@@ -24,6 +24,9 @@ This file collects reusable trace facts for field extensions.
 
 ## Main results
 
+* `TauCeti.Algebra.trace_eq_finrank_mul_normalizedTrace`: in a finite field extension of
+  characteristic zero, the trace is the degree times the normalized trace.
+
 * `NumberField.trace_eq_zero_of_sq_ratCast`: the number-field
   specialization saying that `x² ∈ ℚ`, `x ∉ ℚ` implies `Tr x = 0`.
 * `TauCeti.Algebra.trace_eq_zero_of_sq_algebraMap_of_not_mem_range`: the corresponding
@@ -119,6 +122,14 @@ end IntermediateField
 namespace TauCeti
 
 namespace Algebra
+
+/-- The trace in a finite extension of characteristic-zero fields is its degree times
+its normalized trace. -/
+theorem trace_eq_finrank_mul_normalizedTrace (K L : Type*) [Field K] [Field L]
+    [Algebra K L] [FiniteDimensional K L] [CharZero K] (x : L) :
+    Algebra.trace K L x = (finrank K L : K) * Algebra.normalizedTrace K L x := by
+  rw [Algebra.normalizedTrace_eq_of_finiteDimensional_apply, smul_eq_mul, ← mul_assoc,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr finrank_pos.ne'), one_mul]
 
 /-- In a field extension, an element outside the base field whose square lies in the
 base field has trace zero (in an infinite-dimensional extension, every trace is zero). -/

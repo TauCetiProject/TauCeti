@@ -343,6 +343,18 @@ theorem compress_zero : he.compress 0 = 0 :=
 theorem compress_add (x y : A) : he.compress (x + y) = he.compress x + he.compress y :=
   Subtype.ext <| by simp [mul_add, add_mul]
 
+/-- For `x` commuting with `e`, the compression `e x e` commutes with an element `z` of the corner
+`eAe` exactly when `x` commutes with `z` in `A`. -/
+theorem commute_compress_iff {x : A} (hx : Commute e x) {z : he.Corner} :
+    Commute (he.compress x) z ↔ Commute x z.val := by
+  have h₁ : e * x * z.val = x * z.val := by rw [hx.eq, mul_assoc, he.mul_corner_val]
+  have h₂ : z.val * (e * x) = z.val * x := by rw [← mul_assoc, he.corner_val_mul]
+  refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext ?_⟩
+  · have h' := congrArg Subtype.val h.eq
+    rwa [Corner.val_mul, Corner.val_mul, he.val_compress_of_commute hx, h₁, h₂] at h'
+  · rw [Corner.val_mul, Corner.val_mul, he.val_compress_of_commute hx, h₁, h₂]
+    exact h.eq
+
 end NonUnitalSemiring
 
 @[simp]

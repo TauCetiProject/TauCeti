@@ -55,11 +55,11 @@ variable (C : Type u) [Category.{v} C] [Abelian C] [EssentiallySmall.{w} C]
 the condition on nonzero charges is vacuous. -/
 def zero : WeakStabilityFunction.{w} C where
   centralCharge := 0
-  arg_pos _ h := absurd (AddMonoidHom.zero_apply _) h
+  arg_pos _ h := absurd (zero_apply _) h
 
 /-- **`Z = 0`: the zero-charge subcategory is everything.** -/
 theorem zeroCharge_zero : (zero C).zeroCharge = ⊤ :=
-  eq_top_iff.2 fun _ _ ↦ (zero C).zeroCharge_def.2 (AddMonoidHom.zero_apply _)
+  eq_top_iff.2 fun _ _ ↦ (zero C).zeroCharge_def.2 (zero_apply _)
 
 /-- **`Z = 0`: every nonzero object is semistable, of slope `+∞`.** -/
 theorem isSemistable_zero {X : C} (hX : ¬ IsZero X) :
@@ -218,7 +218,8 @@ theorem isStable_polynomial : (rank k).IsStable (polynomialModule k) where
       have : Nontrivial Y :=
         not_subsingleton_iff_nontrivial.1 (mt FGModuleCat.isZero_iff_subsingleton.2 hY)
       have : Module.IsTorsionFree k[X] Y :=
-        (FGModuleCat.injective_of_mono i).moduleIsTorsionFree i.hom.hom (map_smul _)
+        ((FGModuleCat.mono_iff_injective i).1 inferInstance).moduleIsTorsionFree
+          i.hom.hom (map_smul _)
       exact Module.finrank_pos.ne'
     have h := finrank_eq_add_of_eq k (AbelianK0.of_eq_add_of_cokernel i)
     rw [finrank_polynomialModule] at h

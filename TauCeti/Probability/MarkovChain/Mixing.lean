@@ -54,6 +54,8 @@ of `ℕ∞`, with value `⊤` if there is no such time.
 * `Kernel.mixingTime`: the mixing time `t_mix(ε)`.
 * `Kernel.mixingTime_eq_of_map_apply`: conjugating a kernel by a measurable equivalence does not
   change the mixing time with respect to the transported reference measure.
+* `Kernel.mixingTime_le_ceil_log_sub_log_div`: if `d(t) ≤ C exp (-r t)` for every `t`, then
+  `t_mix(ε) ≤ ⌈(log C - log ε) / r⌉₊`.
 * `Kernel.mixingTime_le_iff`: for a Markov kernel on a finite space with measurable
   singletons, `t_mix(ε) ≤ t` exactly when `κ.tvToStationary π t ≤ ε`.
 * `Kernel.tvBetweenStarts_mul_le` and `Kernel.tvToStationary_mul_le`: the bounds
@@ -315,6 +317,21 @@ is at most `t`. -/
 theorem mixingTime_le_of_tvToStationary_le (h : κ.tvToStationary π t ≤ ε) :
     κ.mixingTime π ε ≤ t :=
   iInf₂_le t h
+
+/-- **Mixing time from an exponential bound.** If `d(t) ≤ C exp (-r t)` for every `t`, with `0 < r`,
+then for `0 < ε` the mixing time is at most `⌈(log C - log ε) / r⌉₊`. -/
+theorem mixingTime_le_ceil_log_sub_log_div {C r : ℝ} (hr : 0 < r) (hε : 0 < ε)
+    (h : ∀ s : ℕ, κ.tvToStationary π s ≤ C * Real.exp (-(r * s))) :
+    κ.mixingTime π ε ≤ ⌈(Real.log C - Real.log ε) / r⌉₊ := by
+  refine mixingTime_le_of_tvToStationary_le ((h _).trans ?_)
+  set t := ⌈(Real.log C - Real.log ε) / r⌉₊
+  rcases le_or_gt C 0 with hC | hC
+  · exact (mul_nonpos_of_nonpos_of_nonneg hC (Real.exp_pos _).le).trans hε.le
+  -- After `t` steps, `exp (-r t) ≤ ε / C`.
+  have ht : Real.log C - Real.log ε ≤ r * t := (div_le_iff₀' hr).1 (Nat.le_ceil _)
+  calc C * Real.exp (-(r * t)) ≤ C * Real.exp (-(Real.log C - Real.log ε)) := by gcongr
+    _ = ε := by
+      rw [neg_sub, Real.exp_sub, Real.exp_log hε, Real.exp_log hC, mul_div_cancel₀ _ hC.ne']
 
 /-- The mixing time is `⊤` exactly when the distance to the reference measure stays above
 `ε` at all times. -/

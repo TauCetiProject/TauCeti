@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Covering.Quotient
+public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
@@ -121,6 +122,15 @@ theorem eventually_deckChange_eq (h : x ∈ (hp.isLocalHomeomorph.localInverseAt
   rw [hp.map_smul, hp.isLocalHomeomorph.apply_localInverseAt_of_mem h₁,
     hp.isLocalHomeomorph.apply_localInverseAt_of_mem h₂]
 
+/-- Any function of the deck transformation between two local sections is continuous on the
+intersection of their domains, where that deck transformation is locally constant. -/
+theorem continuousOn_comp_deckChange {Y : Type*} [TopologicalSpace Y] (f : G → Y) (e e' : E) :
+    ContinuousOn (fun x ↦ f (hp.deckChange e e' x))
+      ((hp.isLocalHomeomorph.localInverseAt e).source ∩
+        (hp.isLocalHomeomorph.localInverseAt e').source) :=
+  fun _ hx ↦ (continuousAt_const.congr ((hp.eventually_deckChange_eq hx).mono
+    fun _ h ↦ by rw [h])).continuousWithinAt
+
 /-- Reversing the source and target lifts inverts the deck transformation. -/
 theorem deckChange_symm (e e' : E) (x : X) :
     hp.deckChange e' e x = (hp.deckChange e e' x)⁻¹ := by
@@ -187,5 +197,15 @@ theorem deckChange_localInverseAt_left
   rw [hp.deckChange_symm, hp.deckChange_localInverseAt_right he, ← hp.deckChange_symm]
 
 end DeckChange
+
+/-- In a path-connected total space, every deck change is the inverse of the deck element
+detected by some loop based at `x` with initial lift `τ`. -/
+theorem exists_deckChange_eq_inv_unop_fundamentalGroupToMulOpposite [PathConnectedSpace E]
+    (e e' : E) (x : X) (τ : p ⁻¹' {x}) :
+    ∃ γ : FundamentalGroup X x,
+      hp.deckChange e e' x = (hp.fundamentalGroupToMulOpposite τ γ).unop⁻¹ := by
+  obtain ⟨γ, hγ⟩ := hp.fundamentalGroupToMulOpposite_surjective
+    τ (MulOpposite.op (hp.deckChange e e' x)⁻¹)
+  exact ⟨γ, by rw [hγ, MulOpposite.unop_op, inv_inv]⟩
 
 end IsQuotientCoveringMap

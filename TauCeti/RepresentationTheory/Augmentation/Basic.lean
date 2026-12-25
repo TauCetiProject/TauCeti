@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Rep.OfMulAction
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
 # The augmentation subrepresentation of a free-module action
@@ -25,7 +26,9 @@ representation on `k`: every coordinate of a vector in the line is its scalar co
 
 Over a ring, the coefficient sum is a morphism from the permutation representation to the
 trivial representation. When `X` is nonempty its kernel inclusion gives the short exact sequence
-`0 → ker(sum) → k[X] → k → 0`, whether or not it splits equivariantly.
+`0 → ker(sum) → k[X] → k → 0`, whether or not it splits equivariantly. Over a commutative ring
+and for a group action, multiplying by the coefficient sum gives the constant cochains
+`M ⟶ Homₖ(k[X], M)` of any representation `M`.
 
 The augmentation subrepresentation is free over any ring. For finite `X` over a ring satisfying
 the strong rank condition, it has rank `|X| - 1`.
@@ -46,6 +49,7 @@ These constructions underlie the standard representation of the symmetric group.
 * `TauCeti.permutationAugmentation`: the coefficient sum as a representation morphism.
 * `TauCeti.permutationAugmentationSequence_shortExact`: the augmentation sequence is short exact
   when the permutation set is nonempty.
+* `TauCeti.constCochain`: the constant cochains `M ⟶ Homₖ(k[X], M)`, `m ↦ (x ↦ ε(x) • m)`.
 * `TauCeti.permutationSum` and `TauCeti.invariantLine`: the sum of the standard basis and its span.
 * `TauCeti.invariantLineEquivTrivial`: the invariant line as the trivial representation on `k`.
 * `TauCeti.isCompl_invariantLine_augmentationSubrepresentation_iff`: the two subrepresentations
@@ -121,13 +125,11 @@ theorem mem_augmentationSubrepresentation_iff {v : MonoidAlgebra k X} :
     v ∈ augmentationSubrepresentation k G X ↔ (MonoidAlgebra.basis X k).sumCoords v = 0 :=
   Iff.rfl
 
-/-- For finite `X`, the coordinates of a vector of the augmentation subrepresentation sum to
-zero. -/
-theorem sum_coeff_eq_zero_of_mem_augmentationSubrepresentation [Fintype X]
-    {v : MonoidAlgebra k X} (hv : v ∈ augmentationSubrepresentation k G X) :
-    ∑ x, v.coeff x = 0 := by
-  simpa [Module.Basis.coe_sumCoords, Finsupp.sum_fintype] using
-    mem_augmentationSubrepresentation_iff.mp hv
+/-- For finite `X`, a vector lies in the augmentation subrepresentation exactly when its
+coordinates sum to zero. -/
+theorem mem_augmentationSubrepresentation_iff_sum_coeff [Fintype X] {v : MonoidAlgebra k X} :
+    v ∈ augmentationSubrepresentation k G X ↔ ∑ x, v.coeff x = 0 := by
+  simp
 
 end Subrep
 
@@ -311,6 +313,39 @@ theorem permutationAugmentationSequence_shortExact [Nonempty X] :
   simpa only [Subrepresentation.coe_subtype, Set.mem_range, Submodule.coe_subtype] using h
 
 end Sequence
+
+/-! ### Constant cochains -/
+
+section ConstCochain
+
+universe u
+
+variable (k : Type u) [CommRing k] {G : Type u} [Group G] (X : Type u) [MulAction G X]
+
+/-- The constant cochains `M ⟶ Homₖ(k[X], M)`: the identification `M ≅ Homₖ(k, M)` followed by
+precomposition with the augmentation `ε : k[X] ⟶ k`. It sends `m` to `x ↦ ε(x) • m`; on basis
+vectors, `m` goes to the cochain with value `m` at every point. -/
+noncomputable def constCochain (M : Rep.{u} k G) :
+    M ⟶ (Rep.ihom (Rep.ofMulAction k G X)).obj M :=
+  MonoidalClosed.unitNatIso.hom.app M ≫
+    (MonoidalClosed.pre (permutationAugmentation k G X)).app M
+
+/-- The constant cochains are the `k`-dual of the augmentation, with `Homₖ(k, M) ≅ M`. -/
+theorem constCochain_def (M : Rep.{u} k G) :
+    constCochain k X M = MonoidalClosed.unitNatIso.hom.app M ≫
+      (MonoidalClosed.pre (permutationAugmentation k G X)).app M :=
+  (rfl)
+
+@[simp]
+theorem constCochain_hom_apply (M : Rep.{u} k G) (m : M) (x : MonoidAlgebra k X) :
+    DFunLike.coe (F := MonoidAlgebra k X →ₗ[k] M) ((constCochain k X M).hom m) x =
+      (MonoidAlgebra.basis X k).sumCoords x • m :=
+  (Rep.pre_app_hom_apply (permutationAugmentation k G X) M
+    ((MonoidalClosed.unitNatIso.hom.app M).hom m) x).trans <|
+    (Rep.unitNatIso_hom_app_hom_apply M m _).trans <|
+      congrArg (· • m) (permutationAugmentation_apply k G X x)
+
+end ConstCochain
 
 /-! ### The invariant line -/
 
@@ -569,8 +604,7 @@ noncomputable def ofMulActionEquivProdAugmentation (h : IsUnit (Fintype.card X :
       haveI : IsEmpty X := not_nonempty_iff.mp hX
       haveI : Subsingleton k := subsingleton_of_zero_eq_one
         (isUnit_zero_iff.mp (by simpa using h))
-      exact Representation.Equiv.mk (LinearEquiv.ofSubsingleton _ _)
-        fun _ => Subsingleton.elim _ _
+      exact .ofSubsingleton _ _
 
 /-- The splitting adds a multiple of the sum of the standard basis to a vector of the augmentation
 subrepresentation. -/

@@ -318,7 +318,7 @@ theorem normSq_nonneg : 0 ≤ normSq x :=
 /-- **The norm is definite**: only `0` has norm zero. -/
 @[simp]
 theorem normSq_eq_zero : normSq x = 0 ↔ x = 0 := by
-  rw [normSq_def, add_eq_zero_iff_of_nonneg Quaternion.normSq_nonneg Quaternion.normSq_nonneg,
+  rw [normSq_def, add_eq_zero_iff_of_nonneg_left Quaternion.normSq_nonneg Quaternion.normSq_nonneg,
     Quaternion.normSq_eq_zero, Quaternion.normSq_eq_zero, CayleyDickson.ext_iff, zero_fst,
     zero_snd]
 

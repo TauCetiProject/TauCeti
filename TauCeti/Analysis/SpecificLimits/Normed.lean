@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Data.PNat.Basic
+import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
@@ -36,6 +37,12 @@ bounds the limiting error by `limsup ‖xᵢ - x₀‖ ≤ c / (1 - q)`.
 For convergent weighted series, `norm_sub_sum_Icc_smul_le_of_tendsto` uses the finite Abel
 inequality `norm_sum_Ioc_smul_le` to bound the tail after `K` terms by `2 B w (K + 1)`.
 
+An integer-indexed sequence tending to zero along the cofinite filter vanishes at the start of
+any arithmetic progression with nonzero step along which its norms are nondecreasing
+(`TauCeti.eq_zero_of_tendsto_cofinite_of_norm_le_step`). It vanishes along an arithmetic-step
+subsequence if each norm is bounded by a geometrically decaying multiple of a later norm
+(`TauCeti.eq_zero_of_tendsto_cofinite_of_contracting_step`).
+
 In a normed division ring, a geometric series indexed by positive integers sums to `r / (1 - r)`
 for `‖r‖ < 1`.
 
@@ -43,7 +50,8 @@ Over a normed field, the evaluations below specialize Mathlib's binomial geometr
 formula to linear and quadratic coefficients, without requiring completeness or an ultrametric
 norm; the affine case `∑ (a k + b) xᵏ` holds more generally in a normed division ring. A power
 series with coefficients `a, b, c, c, …` sums to `a + b z + c z² / (1 - z)`
-(`TauCeti.hasSum_mul_pow_of_eq_add_two`).
+(`TauCeti.hasSum_mul_pow_of_eq_add_two`), and a sequence `b, a, a r, a r², …` sums to
+`b + a / (1 - r)` (`TauCeti.hasSum_of_succ_eq_geometric`).
 Finite products of geometric series converge unconditionally over all exponent vectors,
 giving the product Cauchy kernel expansion. Over a complete normed field, the Lambert series
 `∑_{n ≥ 1} f(qⁿw)` is the power series `∑_{k ≥ 1} c(k - 1) qᵏ wᵏ / (1 - qᵏ)` in `w` for every
@@ -75,6 +83,55 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 public section
 
 namespace TauCeti
+
+open Filter Topology in
+/-- A sequence tending to zero along the cofinite filter vanishes at the start of an arithmetic
+progression with nonzero step along which its norms are nondecreasing. -/
+lemma eq_zero_of_tendsto_cofinite_of_norm_le_step {E : Type*} [NormedAddCommGroup E]
+    {a : ℤ → E} (ha : Tendsto a cofinite (𝓝 0)) {n s : ℤ} (hs : s ≠ 0)
+    (hle : ∀ k : ℕ, ‖a (n + (k : ℤ) * s)‖ ≤ ‖a (n + ((k : ℤ) + 1) * s)‖) : a n = 0 := by
+  have hmono : Monotone (fun k : ℕ ↦ ‖a (n + (k : ℤ) * s)‖) :=
+    monotone_nat_of_le_succ fun k ↦ by simpa only [Nat.cast_succ] using hle k
+  have hinj : Function.Injective (fun k : ℕ ↦ n + (k : ℤ) * s) := fun _ _ hij ↦ by
+    exact_mod_cast mul_right_cancel₀ hs (add_left_cancel hij)
+  have hlim : Tendsto (fun k : ℕ ↦ ‖a (n + (k : ℤ) * s)‖) atTop (𝓝 0) := by
+    rw [← Nat.cofinite_eq_atTop]
+    exact tendsto_norm_zero.comp (ha.comp hinj.tendsto_cofinite)
+  have hnorm := hmono.ge_of_tendsto hlim 0
+  exact norm_eq_zero.mp (le_antisymm (by simpa using hnorm) (norm_nonneg _))
+
+open Filter Topology in
+/-- A sequence tending to zero along the cofinite filter vanishes along an arithmetic-step
+subsequence if each norm is bounded by the norm a step later times a geometrically decaying
+factor. -/
+lemma eq_zero_of_tendsto_cofinite_of_contracting_step {E : Type*} [NormedAddCommGroup E]
+    {a : ℤ → E} (ha : Tendsto a cofinite (𝓝 0)) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
+    {C : ℝ} {d : ℕ} {s : ℤ} (hs : s ≠ 0) {f : ℕ → ℤ}
+    (hf_step : ∀ k, f (k + d) = f k + s)
+    (hbound : ∀ k, ‖a (f k)‖ ≤ (r ^ k * C) * ‖a (f (k + d))‖) : ∀ k, a (f k) = 0 := by
+  have hd : 0 < d := by
+    by_contra! h
+    have hz : d = 0 := Nat.eq_zero_of_le_zero h
+    exact hs (by simpa [hz, eq_comm] using hf_step 0)
+  have hpow : Tendsto (fun k : ℕ ↦ r ^ k * C) atTop (𝓝 0) := by
+    simpa only [zero_mul] using (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).mul_const C
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (hpow.eventually (ge_mem_nhds zero_lt_one))
+  have hf_iter (k j : ℕ) : f (k + j * d) = f k + (j : ℤ) * s := by
+    simpa only [AddConstMap.coe_mk, Nat.nsmul_eq_mul, Int.nsmul_eq_mul] using
+      AddConstMapClass.map_add_nsmul (⟨f, hf_step⟩ :
+      AddConstMap ℕ ℤ d s) k j
+  have htail k (hk : N ≤ k) : a (f k) = 0 :=
+    eq_zero_of_tendsto_cofinite_of_norm_le_step ha hs fun j ↦ by
+      have h1 := hbound (k + j * d)
+      rw [hf_iter k j, show k + j * d + d = k + (j + 1) * d by ring, hf_iter k (j + 1)] at h1
+      exact h1.trans <| (mul_le_mul_of_nonneg_right (hN _ (by omega)) (norm_nonneg _)).trans
+        (one_mul _).le
+  intro k; by_contra hne; generalize hm : N - k = m0
+  induction m0 using Nat.strong_induction_on generalizing k with
+  | _ _ ih =>
+    by_cases hk : N ≤ k; · exact hne (htail k hk)
+    exact ih (N - (k + d)) (by omega) (k + d) (fun hz ↦ hne <| norm_eq_zero.mp <| le_antisymm
+      (by simpa [hz] using hbound k) (norm_nonneg _)) rfl
 
 /-- An eventual error recursion `‖xᵢ₊₁ - x₀‖ ≤ q ‖xᵢ - x₀‖ + c` with `0 ≤ q < 1` has
 `limsup ‖xᵢ - x₀‖ ≤ c / (1 - q)`.
@@ -338,6 +395,15 @@ theorem hasSum_mul_pow_of_eq_add_two {D : Type*} [NormedDivisionRing D] {u : ℕ
     rw [hu, mul_assoc, ← pow_add, add_comm]
   · simp only [Finset.sum_range_succ, Finset.sum_range_zero, div_eq_mul_inv]
     noncomm_ring
+
+/-- A sequence `b, a, a r, a r², …` with `‖r‖ < 1` sums to `b + a (1 - r)⁻¹`, in any normed
+division ring. -/
+theorem hasSum_of_succ_eq_geometric {D : Type*} [NormedDivisionRing D] {f : ℕ → D} {a b r : D}
+    (hr : ‖r‖ < 1) (h0 : f 0 = b) (h : ∀ e, f (e + 1) = a * r ^ e) :
+    HasSum f (b + a * (1 - r)⁻¹) := by
+  have htail : HasSum (fun e ↦ f (e + 1)) (a * (1 - r)⁻¹) := by
+    simpa only [h] using (hasSum_geometric_of_norm_lt_one hr).mul_left a
+  simpa only [h0] using htail.zero_add
 
 /-- The geometric series with coefficient and exponent both shifted by one. -/
 theorem tsum_natCast_succ_mul_pow_succ (r : K) (hr : ‖r‖ < 1) :

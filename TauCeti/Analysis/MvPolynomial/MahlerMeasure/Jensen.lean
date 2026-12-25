@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MvPolynomial.MahlerMeasure
-import TauCeti.Analysis.Polynomial.MahlerMeasure
 import TauCeti.Analysis.Polynomial.MahlerMeasure.Circle
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -17,16 +16,21 @@ import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 Let `τ` be finite and let `P ∈ ℂ[x_none, xᵢ : i ∈ τ]`, regarded through
 `MvPolynomial.optionEquivLeft` as a polynomial in `x_none` with coefficients in `ℂ[xᵢ : i ∈ τ]`.
 By Fubini's theorem, the logarithmic Mahler measure `m(P)` is the integral over `t ∈ [0,1]^τ` of the
-one-variable logarithmic Mahler measure of the slice of `P` at `xᵢ = e^{2πi tᵢ}`. By Jensen's
-formula, the slice has logarithmic Mahler measure at least `log ‖c(e^{2πi t})‖`, where `c` is the
-leading coefficient of `P` in `x_none`, at every `t` where `c` does not vanish, hence at almost
-every `t` when `P ≠ 0`. Therefore `m(c) ≤ m(P)`.
+one-variable logarithmic Mahler measure of the slice of `P` at `xᵢ = e^{2πi tᵢ}`.
+
+Let `d` be the degree of `P` in `x_none`, and let `P_j` be a nonzero coefficient of `x_none ^ j` in
+`P`. The one-variable bound for the coefficients of the slice gives
+`‖P_j(e^{2πi t})‖ ≤ (d choose j) M(slice at t)`; taking logarithms and integrating,
+`m(P_j) ≤ log (d choose j) + m(P)`. In particular `m(c) ≤ m(P)` for the leading coefficient `c` of
+`P` in `x_none`.
 
 ## Main results
 
 * `MvPolynomial.integrableOn_logMahlerMeasure_map_eval_torusPoint`: the logarithmic Mahler measure
   of the slice at `e^{2πi t}` is an integrable function of `t ∈ [0,1]^τ`.
 * `MvPolynomial.logMahlerMeasure_eq_integral_logMahlerMeasure`: its integral is `m(P)`.
+* `MvPolynomial.logMahlerMeasure_coeff_optionEquivLeft_le`: `m(P_j) ≤ log (d choose j) + m(P)` for a
+  nonzero coefficient `P_j` of `x_none ^ j` in `P`, `d` the degree of `P` in `x_none`.
 * `MvPolynomial.logMahlerMeasure_leadingCoeff_le`: `m(c) ≤ m(P)` for the leading coefficient `c` of
   `P` in `x_none`.
 
@@ -103,6 +107,46 @@ theorem logMahlerMeasure_eq_integral_logMahlerMeasure (P : MvPolynomial (Option 
   rw [← integral_prod _ (integrable_log_norm_eval_slice P)]
   simp only [← eval_torusPoint_piOptionEquivProd_symm, Prod.mk.eta]
 
+/-- **The coefficient bound, one variable at a time**: for `P ∈ ℂ[x_none, xᵢ : i ∈ τ]` of degree `d`
+in `x_none` and a nonzero coefficient `P_j ∈ ℂ[xᵢ : i ∈ τ]` of `x_none ^ j` in `P`,
+`m(P_j) ≤ log (d choose j) + m(P)`. -/
+theorem logMahlerMeasure_coeff_optionEquivLeft_le {P : MvPolynomial (Option τ) ℂ} {j : ℕ}
+    (hj : (optionEquivLeft ℂ τ P).coeff j ≠ 0) :
+    logMahlerMeasure ((optionEquivLeft ℂ τ P).coeff j) ≤
+      Real.log ((P.degreeOf none).choose j) + logMahlerMeasure P := by
+  have hchoose : 0 < (P.degreeOf none).choose j := Nat.choose_pos <| by
+    rw [← natDegree_optionEquivLeft]
+    exact Polynomial.le_natDegree_of_ne_zero hj
+  set K := Set.univ.pi fun _ : τ ↦ Set.Icc (0 : ℝ) 1
+  have : IsProbabilityMeasure (volume.restrict K) := ⟨by simp [K, Real.volume_Icc_pi]⟩
+  have hint := integrableOn_logMahlerMeasure_map_eval_torusPoint P
+  calc logMahlerMeasure ((optionEquivLeft ℂ τ P).coeff j)
+      ≤ ∫ t in K, (Real.log ((P.degreeOf none).choose j) +
+          ((optionEquivLeft ℂ τ P).map (eval (torusPoint t))).logMahlerMeasure) := by
+        rw [logMahlerMeasure_def]
+        refine integral_mono_ae (integrableOn_log_norm_eval_torusPoint _)
+          ((integrable_const _).add hint) (ae_restrict_of_ae ?_)
+        filter_upwards [measure_eq_zero_iff_ae_notMem.mp (volume_setOf_eval_torusPoint_eq_zero hj)]
+          with t ht
+        -- Mathlib's bound for the coefficient of `x_none ^ j` of the slice at `t`.
+        set q := (optionEquivLeft ℂ τ P).map (eval (torusPoint t))
+        have hqj : q.coeff j = eval (torusPoint t) ((optionEquivLeft ℂ τ P).coeff j) :=
+          Polynomial.coeff_map _ _
+        have hq : q ≠ 0 := fun h ↦ ht (by rw [← hqj, h, Polynomial.coeff_zero])
+        have hle : ‖q.coeff j‖ ≤ (P.degreeOf none).choose j * q.mahlerMeasure :=
+          (q.norm_coeff_le_choose_mul_mahlerMeasure j).trans <| by
+            gcongr
+            · exact q.mahlerMeasure_nonneg
+            · exact natDegree_optionEquivLeft ℂ P ▸ Polynomial.natDegree_map_le
+        have hpos : 0 < ‖q.coeff j‖ := norm_pos_iff.2 (hqj ▸ ht)
+        rw [← hqj, Polynomial.logMahlerMeasure_eq_log_MahlerMeasure,
+          ← Real.log_mul (by exact_mod_cast hchoose.ne')
+            (Polynomial.mahlerMeasure_pos_of_ne_zero hq).ne']
+        exact Real.log_le_log hpos hle
+    _ = _ := by
+        rw [integral_add (integrable_const _) hint, integral_const, probReal_univ, one_smul,
+          logMahlerMeasure_eq_integral_logMahlerMeasure]
+
 /-- **The leading coefficient bound** (compare Brunault–Zudilin, (8.5), p. 101, for irreducible
 `P`): the logarithmic Mahler measure of the leading coefficient of `P ∈ ℂ[x_none, xᵢ : i ∈ τ]` in
 `x_none` is at most `m(P)`. For `P = 0` both sides are `0`. -/
@@ -110,15 +154,12 @@ theorem logMahlerMeasure_leadingCoeff_le (P : MvPolynomial (Option τ) ℂ) :
     logMahlerMeasure (optionEquivLeft ℂ τ P).leadingCoeff ≤ logMahlerMeasure P := by
   rcases eq_or_ne P 0 with rfl | hP
   · simp
-  have hc : (optionEquivLeft ℂ τ P).leadingCoeff ≠ 0 :=
-    Polynomial.leadingCoeff_ne_zero.mpr
-      ((map_ne_zero_iff _ (optionEquivLeft ℂ τ).injective).mpr hP)
-  rw [logMahlerMeasure_eq_integral_logMahlerMeasure, logMahlerMeasure_def]
-  refine integral_mono_ae (integrableOn_log_norm_eval_torusPoint _)
-    (integrableOn_logMahlerMeasure_map_eval_torusPoint P) (ae_restrict_of_ae ?_)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.mp (volume_setOf_eval_torusPoint_eq_zero hc)]
-    with t ht
-  rw [← Polynomial.leadingCoeff_map_of_leadingCoeff_ne_zero (eval (torusPoint t)) ht]
-  exact Polynomial.log_norm_leadingCoeff_le_logMahlerMeasure _
+  have h := logMahlerMeasure_coeff_optionEquivLeft_le (P := P)
+    (j := (optionEquivLeft ℂ τ P).natDegree) (by
+      rw [Polynomial.coeff_natDegree]
+      exact Polynomial.leadingCoeff_ne_zero.mpr
+        ((map_ne_zero_iff _ (optionEquivLeft ℂ τ).injective).mpr hP))
+  rw [Polynomial.coeff_natDegree] at h
+  simpa [natDegree_optionEquivLeft] using h
 
 end MvPolynomial

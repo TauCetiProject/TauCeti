@@ -107,6 +107,8 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
 * `TauCeti.laverage_const_mul`: a finite constant factor comes out of the lower average.
 * `TauCeti.setLAverage_add_const`: a constant term comes out of the lower average over a set of
   finite nonzero measure.
+* `TauCeti.setLAverage_ne_zero_of_ae_pos`: the lower average of an a.e. positive measurable
+  function over a set of finite nonzero measure is nonzero.
 * `TauCeti.laverage_enorm_add_le`: the lower average of the extended norm is subadditive.
 * `TauCeti.laverage_rpow_enorm_rpow_inv_eq`: `(⨍ ‖f‖ ^ p) ^ (1/p)` is the `Lᵖ` seminorm divided by
   the `p`-th root of the total mass.
@@ -345,6 +347,16 @@ section LAverage
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
+/-- If a function takes values in a closed interval almost everywhere for a finite
+nonzero measure, its average belongs to that interval. -/
+theorem laverage_mem_Icc
+    [IsFiniteMeasure μ] [NeZero μ] {g : X → ℝ≥0∞} {a b : ℝ≥0∞}
+    (h : ∀ᵐ x ∂μ, g x ∈ Set.Icc a b) : (⨍⁻ x, g x ∂μ) ∈ Set.Icc a b := by
+  constructor
+  · exact (laverage_const (μ := μ) a).symm.trans_le
+      (laverage_mono_ae (h.mono fun _ hx ↦ hx.1))
+  · exact (laverage_mono_ae (h.mono fun _ hx ↦ hx.2)).trans_eq (laverage_const (μ := μ) b)
+
 /-- A finite constant factor comes out of the lower average, as it does out of the average
 (`MeasureTheory.average_const_mul`). -/
 theorem laverage_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : X → ℝ≥0∞) :
@@ -368,6 +380,16 @@ theorem setLAverage_add_const {s : Set X} (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞)
     (c : ℝ≥0∞) : ⨍⁻ x in s, (f x + c) ∂μ = ⨍⁻ x in s, f x ∂μ + c := by
   rw [setLAverage_eq, setLAverage_eq, lintegral_add_right _ measurable_const, setLIntegral_const,
     ENNReal.add_div, ENNReal.mul_div_cancel_right hs0 hs]
+
+/-- The lower average of an a.e. positive measurable function over a set of finite nonzero measure
+is nonzero. -/
+theorem setLAverage_ne_zero_of_ae_pos {s : Set X} {f : X → ℝ≥0∞}
+    (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞) (hf : AEMeasurable f (μ.restrict s))
+    (hpos : ∀ᵐ x ∂(μ.restrict s), 0 < f x) : ⨍⁻ x in s, f x ∂μ ≠ 0 := by
+  rw [setLAverage_eq, ENNReal.div_ne_zero]
+  refine ⟨?_, hs⟩
+  have hlt := lintegral_strict_mono (Measure.restrict_eq_zero.not.mpr hs0) hf (by simp) hpos
+  simpa using hlt.ne'
 
 /-- The lower average of the extended norm is subadditive. Only the norm of the first summand need
 be measurable. -/

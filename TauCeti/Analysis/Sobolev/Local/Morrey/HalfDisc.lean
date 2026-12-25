@@ -18,9 +18,11 @@ Let `Ω ⊆ ℂ` be open and let `U = Ω ∩ {0 ≤ im}` be the corresponding re
 the closed upper half-plane. The local Sobolev class `TauCeti.MemWkpLoc p U k` tests weak
 derivatives on the interior `Ω ∩ {0 < im}` and imposes `Lᵖ` bounds on compact subsets of `U`,
 which may reach the real axis. This file proves Morrey's embedding up to the real axis: for
-`2 < p ≤ ∞` and a finite-dimensional codomain, a map in `MemWkpLoc p U 1` has a representative
-that is continuous on `U` and Hölder continuous with exponent `1 - 2 / p` on compact subsets
-of `U`, with the local Morrey inequality across the axis.
+`2 < p ≤ ∞` and a real normed codomain (a Banach space, since weak derivatives force
+completeness), a map in `MemWkpLoc p U 1` has a representative that is continuous on `U` and
+Hölder continuous with exponent `1 - 2 / p` on compact subsets of `U`, with the local Morrey
+inequality across the axis. Such a map is locally bounded up to the axis, and `W^{k+1,p}` embeds in
+`W^{k,∞}` up to the axis.
 
 The representative is `TauCeti.halfPlanePreciseRepresentative u`, the precise representative of
 the even reflection `TauCeti.planarReflection (higherReflectionCoeff 1) u` of `u` across the real
@@ -136,8 +138,6 @@ theorem MemWkpLoc.ae_eq_halfPlanePreciseRepresentative [CompleteSpace F] (hp : 1
     (hV.memLpLoc.ae_eq_preciseRepresentative hp), ae_restrict_mem hU] with z hz hzU
   rw [halfPlanePreciseRepresentative_def, ← hz, planarReflection_of_nonneg _ _ hzU.2]
 
-variable [FiniteDimensional ℝ F]
-
 /-- **Continuity up to the real axis.** For `2 < p`, the representative
 `TauCeti.halfPlanePreciseRepresentative u` of `u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) 1` is continuous on
 `Ω ∩ {0 ≤ im}`. -/
@@ -154,6 +154,7 @@ agrees almost everywhere with the continuous representative
 theorem MemWkpLoc.memLpLoc_top_inter_setOf_im_nonneg (hp : 2 < p)
     (hu : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) 1 u) :
     MemLpLoc ⊤ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) u :=
+  have := hu.completeSpace
   (hu.continuousOn_halfPlanePreciseRepresentative hp).memLpLoc.congr_ae
     (hu.ae_eq_halfPlanePreciseRepresentative (one_le_two.trans hp.le)).symm
 
@@ -299,7 +300,6 @@ section Higher
 
 variable {k : ℕ} {g g₁ g₂ : ℂ → F}
 
-omit [FiniteDimensional ℝ F] in
 /-- **Representatives up to the real axis are unique, with their derivatives.** If `g₁` and `g₂`
 are `Cᵏ` on open sets containing `Ω ∩ {0 ≤ im}` and agree almost everywhere on `Ω ∩ {0 ≤ im}`, then
 their derivatives of every order `i ≤ k` agree at every point of `Ω ∩ {0 ≤ im}`, including the

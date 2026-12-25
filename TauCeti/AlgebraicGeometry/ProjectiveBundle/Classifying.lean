@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Map
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Factorization
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 
 /-!
 # Classifying maps of invertible quotients
@@ -94,12 +96,23 @@ tautological quotient `π^* L ≅ 𝒪(1)` of `P(L)`, and then the identificatio
 `(π^{-1})^* π^* L ≅ L`. -/
 def sectionOfQuotientTwistIso :
     (pullback (sectionOfQuotient L q)).obj (twistingSheaf T F.obj 1).obj ≅ L.obj :=
-  (pullbackCongr (sectionOfQuotient_def L q)).app _ ≪≫
-  (pullbackComp (rankOne L).inv (mapOfEpi (G := ⟨L.obj, inferInstance⟩) q)).symm.app _ ≪≫
-    (pullback (rankOne L).inv).mapIso
-      (mapOfEpiTwistingSheafIso (G := ⟨L.obj, inferInstance⟩) q 1 ≪≫
-        (asIso (universalQuotient T L.obj)).symm) ≪≫
-    (pullbackCompIsoId (rankOne_inv_projection L)).app L.obj
+  pullbackObjIsoOfEqComp (sectionOfQuotient_def L q)
+    (mapOfEpiTwistingSheafIso (G := ⟨L.obj, inferInstance⟩) q 1 ≪≫
+      (asIso (universalQuotient T L.obj)).symm)
+    ((pullbackCompIsoId (rankOne_inv_projection L)).app L.obj)
+
+/-- Pullback along a quotient section identifies every twist with the corresponding
+power of the quotient line bundle in the Picard group. -/
+@[simp]
+theorem pullback_sectionOfQuotient_twistingSheaf (m : ℤ) :
+    LineBundleClass.mk ((InvertibleSheaf.pullback (sectionOfQuotient L q)).obj
+      (twistingSheaf T F.obj m)) = LineBundleClass.mk L ^ m := by
+  rw [← LineBundleClass.pullback_mk,
+    lineBundleClass_twistingSheaf_eq_zpow T F.obj m,
+    LineBundleClass.pullback_zpow, LineBundleClass.pullback_mk]
+  congr 1
+  rw [LineBundleClass.mk_eq_mk_iff]
+  exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫ sectionOfQuotientTwistIso L q⟩
 
 /-- The identification `sectionOfQuotientTwistIso` as a composite. -/
 theorem sectionOfQuotientTwistIso_hom :
@@ -109,7 +122,7 @@ theorem sectionOfQuotientTwistIso_hom :
         (pullback (rankOne L).inv).map (mapOfEpiTwistingSheafHom (G := ⟨L.obj, inferInstance⟩) q 1 ≫
           inv (universalQuotient T L.obj)) ≫
         (pullbackCompIsoId (rankOne_inv_projection L)).hom.app L.obj := by
-  simp [sectionOfQuotientTwistIso]
+  simp [sectionOfQuotientTwistIso, pullbackObjIsoOfEqComp_hom]
 
 /-- **The section attached to an invertible quotient classifies it.** Pulling back the tautological
 quotient `π^* F ⟶ 𝒪(1)` along the section of `P(F)` attached to `q : F ⟶ L` gives `q`, up to the

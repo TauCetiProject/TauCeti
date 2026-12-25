@@ -57,6 +57,8 @@ matrix to its scalar part, whose class comes from `π₀GL_∞(ℂ)`, which is t
 
 * `TauCeti.UnitizationKOne`: `K₁(A) = ker(π₀GL_∞(A⁺) → π₀GL_∞(𝕜))`.
 * `TauCeti.UnitizationKOne.map`: functoriality for star homomorphisms of C⋆-algebras.
+* `TauCeti.UnitizationKOne.mapEquiv`: the isomorphism `K₁(A) ≃* K₁(B)` induced by a star
+  isomorphism.
 
 ## Main results
 
@@ -329,6 +331,27 @@ theorem map_comp (ψ : B →⋆ₙₐ[ℂ] C) (φ : A →⋆ₙₐ[ℂ] B) :
     RingHom.ext fun x ↦ by simp [Unitization.starMap_comp]
   simp_rw [h]
 
+/-- A star isomorphism induces an isomorphism of `K₁`-groups. -/
+def mapEquiv (e : A ≃⋆ₐ[ℂ] B) : UnitizationKOne ℂ A ≃* UnitizationKOne ℂ B :=
+  MonoidHom.toMulEquiv (map e.toNonUnitalStarAlgHom) (map e.symm.toNonUnitalStarAlgHom)
+    (by rw [← map_comp, ← map_id]; congr 1; ext; simp)
+    (by rw [← map_comp, ← map_id]; congr 1; ext; simp)
+
+@[simp]
+theorem mapEquiv_apply (e : A ≃⋆ₐ[ℂ] B) (x : UnitizationKOne ℂ A) :
+    mapEquiv e x = map e.toNonUnitalStarAlgHom x :=
+  (rfl)
+
+@[simp]
+theorem mapEquiv_symm_apply (e : A ≃⋆ₐ[ℂ] B) (x : UnitizationKOne ℂ B) :
+    (mapEquiv e).symm x = map e.symm.toNonUnitalStarAlgHom x :=
+  (rfl)
+
+/-- The homomorphism of `K₁`-groups induced by a star isomorphism is bijective. -/
+theorem map_starAlgEquiv_bijective (e : A ≃⋆ₐ[ℂ] B) :
+    Function.Bijective (map e.toNonUnitalStarAlgHom) :=
+  (mapEquiv e).bijective
+
 /-- **Homotopy invariance of `K₁`.** A point-norm continuous path `t ↦ φₜ`, `t ∈ [0, 1]`, of star
 homomorphisms `A → B` induces the same map `K₁(A) → K₁(B)` at `t = 0` and `t = 1`. -/
 theorem map_eq_of_continuous {φ : unitInterval → A →⋆ₙₐ[ℂ] B}
@@ -352,7 +375,7 @@ theorem map_eq_of_continuous {φ : unitInterval → A →⋆ₙₐ[ℂ] B}
 theorem map_zero_eq_one : map (0 : A →⋆ₙₐ[ℂ] B) = 1 := by
   ext x
   obtain ⟨n, u, hu⟩ := StableComponentGroup.exists_mk (x : StableComponentGroup (Unitization ℂ A))
-  rw [coe_map, ← hu, StableComponentGroup.map_mk, MonoidHom.one_apply, OneMemClass.coe_one]
+  rw [coe_map, ← hu, StableComponentGroup.map_mk, one_apply, OneMemClass.coe_one]
   have h : Units.map ((Unitization.starMap (0 : A →⋆ₙₐ[ℂ] B) :
       Unitization ℂ A →+* Unitization ℂ B).mapMatrix (m := Fin n)).toMonoidHom u =
         unitizationGLInl ℂ B (Fin n) (unitizationGLFst ℂ A (Fin n) u) := by
