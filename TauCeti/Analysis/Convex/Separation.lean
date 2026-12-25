@@ -71,8 +71,8 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 * `Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`: at every point `x` outside the
   interior of a nonempty convex set `C` in a finite-dimensional real Hausdorff topological vector
   space, some nonzero continuous linear functional `l` has `l c ≤ l x` for all `c ∈ C`.
-* `TauCeti.exists_affine_le_of_strictConvex_closure`: continuous data on the frontier of a
-  bounded open convex set with strictly convex closure are approached from below at each
+* `TauCeti.exists_affine_le_of_strictConvex_closure`: lower semicontinuous data on the frontier of
+  a bounded open convex set with strictly convex closure are approached from below at each
   frontier point by continuous affine functions.
 * `TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub`: finitely many points of a
   set `A` in a finite-dimensional real inner product space surround an interior point `t` of the
@@ -134,14 +134,15 @@ theorem Convex.subset_of_forall_exists_inner_le {E : Type*} [NormedAddCommGroup 
     mul_le_mul_iff_of_pos_left (by simpa using hw), ← hfw, ← hfw] at hax
   exact (hf a ha).not_ge hax
 
-/-- At a frontier point `z` of a bounded open convex set with strictly convex closure, continuous
-boundary data are approached from below by affine functions: for `c < g z` some affine function is
-at most `g` on the frontier and larger than `c` at `z` (proof of Gutiérrez, Theorem 1.6.2;
-Hartenstine 2006, Theorem 2.1). -/
+/-- At a frontier point `z` of a bounded open convex set with strictly convex closure, lower
+semicontinuous boundary data are approached from below by affine functions: for `c < g z` some
+affine function is at most `g` on the frontier and larger than `c` at `z` (for continuous data,
+proof of Gutiérrez, Theorem 1.6.2; Hartenstine 2006, Theorem 2.1). -/
 theorem TauCeti.exists_affine_le_of_strictConvex_closure {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [ProperSpace E] {Ω : Set E} {g : E → ℝ} (hΩ : IsOpen Ω)
     (hb : Bornology.IsBounded Ω) (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω))
-    (hg : ContinuousOn g (frontier Ω)) {z : E} (hz : z ∈ frontier Ω) {c : ℝ} (hc : c < g z) :
+    (hg : LowerSemicontinuousOn g (frontier Ω)) {z : E} (hz : z ∈ frontier Ω) {c : ℝ}
+    (hc : c < g z) :
     ∃ (f : StrongDual ℝ E) (b : ℝ), (∀ y ∈ frontier Ω, f y + b ≤ g y) ∧ c < f z + b := by
   have hzΩ : z ∉ Ω := fun h => hz.2 (hΩ.interior_eq.symm ▸ h)
   obtain ⟨f, hf⟩ := geometric_hahn_banach_open_point hΩc hΩ hzΩ
@@ -159,11 +160,11 @@ theorem TauCeti.exists_affine_le_of_strictConvex_closure {E : Type*} [NormedAddC
     norm_num at h
   obtain ⟨c', hcc', hc'⟩ := exists_between hc
   -- Off a neighbourhood of `z` where `g > c'`, a large multiple of `f - f z` lies below `g`.
-  obtain ⟨N, hN, hNg⟩ := mem_nhdsWithin.1 ((hg z hz).eventually_const_lt hc')
+  obtain ⟨N, hN, hNg⟩ := mem_nhdsWithin.1 (hg z hz c' hc')
   have hK : IsCompact (frontier Ω \ N) := hb.isCompact_frontier.diff hN
   obtain ⟨η, hη, hηK⟩ := hK.exists_forall_le' (f := fun y => f z - f y) (by fun_prop)
     fun y hy => sub_pos.2 (hlt y hy.1 fun h => hy.2 (h ▸ hNg.1))
-  obtain ⟨m, hm⟩ := hb.isCompact_frontier.bddBelow_image hg
+  obtain ⟨m, hm⟩ := hg.bddBelow_of_isCompact hb.isCompact_frontier
   have hC : 0 ≤ |c' - m| / η := by positivity
   refine ⟨(|c' - m| / η) • f, c' - |c' - m| / η * f z, fun y hy => ?_, by simpa using hcc'⟩
   simp only [smul_apply, smul_eq_mul]

@@ -91,7 +91,7 @@ theorem continuousOn_of_continuousOn_frontier {E : Type*} [NormedAddCommGroup E]
     simpa only [hKf] using hfr z hzf
   refine tendsto_order.2 ⟨hlsc z hzf, fun c hc ↦ ?_⟩
   have h := TauCeti.eventually_forall_convexOn_lt (M := f p) hf.1 (mem_interior_iff_mem_nhds.1 hp)
-    hzf (hfr z hzf) hc
+    hzf (hfr z hzf).upperSemicontinuousWithinAt hc
   rw [hK.closure_eq] at h
   exact h.mono fun x hx ↦ hx f hf le_rfl fun _ _ ↦ le_rfl
 

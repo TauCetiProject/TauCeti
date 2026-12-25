@@ -375,7 +375,8 @@ private theorem exists_convexOn_continuousOn_eqOn_frontier_of_innerProductSpace 
   have hgb : BddAbove (g '' frontier Ω) := hb.isCompact_frontier.bddAbove_image hg
   have h (z : E) (hz : z ∈ frontier Ω) (c : ℝ) (hc : c < g z) :
       ∃ w ∈ dirichletSubsolutions Measure.addHaar 0 g Ω, c < w z := by
-    obtain ⟨f, b, hf, hcf⟩ := exists_affine_le_of_strictConvex_closure hΩ hb hΩc hΩs hg hz hc
+    obtain ⟨f, b, hf, hcf⟩ := exists_affine_le_of_strictConvex_closure hΩ hb hΩc hΩs
+      hg.lowerSemicontinuousOn hz hc
     exact ⟨fun y => f y + b, (mem_dirichletSubsolutions _ _ _).2
       ⟨(f.toLinearMap.convexOn hΩc.closure).add_const b, by fun_prop, hf, Measure.zero_le _⟩, hcf⟩
   exact ⟨dirichletSubsolutionEnvelope Measure.addHaar 0 g Ω,

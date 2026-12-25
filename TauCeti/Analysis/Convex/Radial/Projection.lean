@@ -45,9 +45,9 @@ integrable in the centre `p`, and the average over the centre is controlled by
 
 Along the ray from `p` through `x`, a function convex on the closure of `K` lies below the chord
 between its values at `p` and at `ψ x`. Hence, near a frontier point `z` where the frontier bound
-`b` is continuous along the frontier, the convex functions with a given upper bound at `p` and the
-upper bound `b` on the frontier are uniformly bounded above by any constant greater than `b z`
-(`TauCeti.eventually_forall_convexOn_lt`).
+`b` is upper semicontinuous along the frontier, the convex functions with a given upper bound at
+`p` and the upper bound `b` on the frontier are uniformly bounded above by any constant greater
+than `b z` (`TauCeti.eventually_forall_convexOn_lt`).
 
 ## Main declarations
 
@@ -291,24 +291,26 @@ private theorem tendsto_frontierRadialProjection (hK : Convex ℝ K) (hp : K ∈
       gauge_smul_of_nonneg (inv_nonneg.2 hx.le), smul_eq_mul, inv_mul_cancel₀ hx.ne']
 
 /-- **A uniform upper bound near the frontier for convex functions.** Let `K` be a convex
-neighbourhood of `p`, and let `g` be continuous along the frontier of `K` at a frontier point `z`.
-For every `c > g z`, all functions convex on the closure of `K`, at most `M` at `p` and at most `g`
-on the frontier are less than `c` on a common neighbourhood of `z` in the closure of `K`. -/
+neighbourhood of `p`, and let `g` be upper semicontinuous along the frontier of `K` at a frontier
+point `z`. For every `c > g z`, all functions convex on the closure of `K`, at most `M` at `p` and
+at most `g` on the frontier are less than `c` on a common neighbourhood of `z` in the closure of
+`K`. -/
 theorem eventually_forall_convexOn_lt {g : E → ℝ} {z : E} {M c : ℝ} (hK : Convex ℝ K)
-    (hp : K ∈ 𝓝 p) (hz : z ∈ frontier K) (hg : ContinuousWithinAt g (frontier K) z)
+    (hp : K ∈ 𝓝 p) (hz : z ∈ frontier K) (hg : UpperSemicontinuousWithinAt g (frontier K) z)
     (hc : g z < c) :
     ∀ᶠ x in 𝓝[closure K] z, ∀ w : E → ℝ, ConvexOn ℝ (closure K) w → w p ≤ M →
       (∀ y ∈ frontier K, w y ≤ g y) → w x < c := by
   obtain ⟨hgauge, hproj⟩ := tendsto_frontierRadialProjection hK hp hz
-  have hlim : Tendsto (fun x ↦ gauge ((p + ·) ⁻¹' K) (x - p) *
-      g (frontierRadialProjection K p x) + (1 - gauge ((p + ·) ⁻¹' K) (x - p)) * M)
-      (𝓝 z) (𝓝 (g z)) := by
-    simpa using (hgauge.mul (hg.tendsto.comp hproj)).add
+  obtain ⟨c', hzc', hc'⟩ := exists_between hc
+  have hlim : Tendsto (fun x ↦ gauge ((p + ·) ⁻¹' K) (x - p) * c' +
+      (1 - gauge ((p + ·) ⁻¹' K) (x - p)) * M) (𝓝 z) (𝓝 c') := by
+    simpa using (hgauge.mul_const c').add
       (((tendsto_const_nhds (x := (1 : ℝ))).sub hgauge).mul_const M)
-  filter_upwards [nhdsWithin_le_nhds (hlim.eventually_lt_const hc),
+  filter_upwards [nhdsWithin_le_nhds (hlim.eventually_lt_const hc'),
+    nhdsWithin_le_nhds (hproj.eventually (hg c' hzc')),
     nhdsWithin_le_nhds (hgauge.eventually_const_lt one_pos),
     nhdsWithin_le_nhds (tendsto_nhdsWithin_iff.1 hproj).2, self_mem_nhdsWithin]
-    with x hx ht0 hxf hxK w hw hwp hwg
+    with x hx hxg ht0 hxf hxK w hw hwp hwg
   set t := gauge ((p + ·) ⁻¹' K) (x - p) with ht
   have ht1 : t ≤ 1 := (gauge_preimage_add_sub_le_one_iff_mem_closure hK hp).2 hxK
   have hcomb : t • frontierRadialProjection K p x + (1 - t) • p = x := by
@@ -319,6 +321,6 @@ theorem eventually_forall_convexOn_lt {g : E → ℝ} {z : E} {M c : ℝ} (hK : 
   rw [hcomb, smul_eq_mul, smul_eq_mul] at h
   refine h.trans_lt (lt_of_le_of_lt ?_ hx)
   gcongr
-  exact hwg _ hxf
+  exact (hwg _ hxf).trans hxg.le
 
 end TauCeti
