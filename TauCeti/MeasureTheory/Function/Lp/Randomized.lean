@@ -60,13 +60,10 @@ theorem eLpNorm_sum_smul_apply_le_of_denseRange
     filter_upwards [coeFn_synthesisLp hr (fun i ↦ T i x)] with ω hω
     rw [hω]
     exact Lp.eNorm_sum_smul_eq_eLpNorm (fun i ↦ T i x) Finset.univ (fun i ↦ r i ω)
-  have hreal (x : E) : ‖S x‖ₑ ≤ C * ‖x‖ₑ ↔ ‖S x‖ ≤ C * ‖x‖ := by
-    simp only [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_mul C.coe_nonneg,
-      ENNReal.ofReal_le_ofReal_iff (mul_nonneg C.coe_nonneg (norm_nonneg x))]
-  rw [← hnorm, hreal]
-  refine he.induction_on f (isClosed_le hS.norm (continuous_const.mul continuous_norm)) ?_
-  intro a
-  exact (hreal (e a)).mp ((hnorm (e a)).symm ▸ h a)
+  rw [← hnorm]
+  refine he.induction_on f (isClosed_le hS.eNorm
+    ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp continuous_eNorm)) fun a ↦ ?_
+  rw [hnorm]
+  exact h a
 
 end TauCeti
