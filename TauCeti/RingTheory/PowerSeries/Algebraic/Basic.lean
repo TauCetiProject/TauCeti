@@ -25,8 +25,9 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 A power series `g` over a commutative ring `R` is *algebraic* if `P(X, g) = 0` for some nonzero
 polynomial `P` with coefficients in `R[X]`, in Mathlib's terms `IsAlgebraic R[X] g`. Over a domain,
 the algebraic series form a subalgebra, Mathlib's `Subalgebra.algebraicClosure R[X] R⟦X⟧`. This file
-shows that they are also preserved by rescaling, inversion, substitution and differentiation, and
-that algebraicity does not change when the coefficients are extended.
+shows that they contain the rational series, that they are also preserved by rescaling, inversion,
+substitution and differentiation, and that algebraicity does not change when the coefficients are
+extended.
 
 The usual argument for the derivative differentiates `P(X, g) = 0` to `P_X(X, g) + P_Y(X, g) g' = 0`
 and takes `P` of least degree, so that `P_Y(X, g) ≠ 0` in characteristic `0`. Here the
@@ -35,6 +36,8 @@ power of a smaller one.
 
 ## Main results
 
+* `PowerSeries.isAlgebraic_of_mul_eq`: a rational series, `f * Q = P` for polynomials `P` and
+  `Q ≠ 0`, is algebraic, over any commutative ring.
 * `PowerSeries.isAlgebraic_map_algebraMap_iff`: for a nontrivial torsion-free algebra `S` over a
   domain `R`, a series over `R` is algebraic over `S[X]` if and only if it is algebraic over `R[X]`.
 * `PowerSeries.isAlgebraic_rescale`: `g(a X)` is algebraic if `g` is, over any commutative ring.
@@ -46,7 +49,8 @@ power of a smaller one.
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, 2nd ed., Cambridge University Press, 2024,
-  Definition 6.1.1, (6.12) and the proof of Theorem 6.3.3.
+  Definition 6.1.1 and the algebraicity of rational series, p. 174, (6.12) and the proof of
+  Theorem 6.3.3.
 * M. Kauers and P. Paule, *The Concrete Tetrahedron*, Springer, 2011, Theorem 6.3.
 
 Adapted in part from B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>),
@@ -61,6 +65,16 @@ open scoped Polynomial
 namespace PowerSeries
 
 variable {R : Type*} [CommRing R]
+
+/-- A rational series is algebraic: if `f * Q = P` for polynomials `P` and `Q ≠ 0` over a
+commutative ring, then `f` is algebraic, since it is a root of the nonzero polynomial `Q Y - P`.
+The constant coefficient of `Q` may be zero. -/
+theorem isAlgebraic_of_mul_eq {f : R⟦X⟧} {P Q : R[X]} (hQ : Q ≠ 0) (h : f * (Q : R⟦X⟧) = P) :
+    IsAlgebraic R[X] f := by
+  refine ⟨Polynomial.C Q * Polynomial.X - Polynomial.C P, fun h0 ↦ hQ ?_, ?_⟩
+  · simpa [Polynomial.coeff_C] using congrArg (fun p : R[X][X] ↦ p.coeff 1) h0
+  · rw [map_sub, map_mul, Polynomial.aeval_C, Polynomial.aeval_X, Polynomial.aeval_C,
+      algebraMap_polynomial_powerSeries, algebraMap_polynomial_powerSeries, ← h, mul_comm, sub_self]
 
 /-! ### Coefficient rings -/
 
