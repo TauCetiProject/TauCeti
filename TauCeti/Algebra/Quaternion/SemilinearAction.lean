@@ -368,8 +368,8 @@ theorem nonempty_basis_rightModule (hσ : starRingEnd (QuadraticAlgebra K a b) �
   obtain ⟨φ⟩ := IsSimpleRing.nonempty_linearEquiv_of_finrank_eq (R := ℍ[K,a,b,c]ᵐᵒᵖ) K
     (M := X) (N := Fin r → ℍ[K,a,b,c]ᵐᵒᵖ) (by
       rw [← finrank_mul_finrank K (QuadraticAlgebra K a b) X, hr, QuadraticAlgebra.finrank_eq_two,
-        finrank_pi_fintype, ← (opLinearEquiv K).finrank_eq, QuaternionAlgebra.finrank_eq_four]
-      simp
+        finrank_pi_fintype, ← (opLinearEquiv K).finrank_eq, QuaternionAlgebra.finrank_eq_four,
+        Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
       ring)
   exact ⟨.ofEquivFun φ⟩
 
