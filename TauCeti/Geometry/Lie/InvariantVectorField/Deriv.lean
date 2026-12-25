@@ -379,25 +379,14 @@ theorem invariantDeriv_comp_inv [CompleteSpace E] :
   have hR := contMDiff_mulRightInvariantVectorField_infty (I := I) (G := G)
   have hi : MDifferentiable I I (fun x : G ↦ x⁻¹) :=
     (contMDiff_inv I ∞).mdifferentiable (by simp)
-  have hneg (X : GroupLieAlgebra I G) (x : G) :
-      mfderiv I I (fun x : G ↦ x⁻¹) x (mulInvariantVectorField X x) =
-        mulRightInvariantVectorField (-X) x⁻¹ := by
+  have h₁ := frameDerivWord_comp (V := mulInvariantVectorField) hR (-·) hf hi (fun X x ↦ by
     rw [GroupLieAlgebra.mfderiv_inv_mulInvariantVectorField, mulRightInvariantVectorField_neg,
-      Pi.neg_apply]
-  have hneg' (X : GroupLieAlgebra I G) (x : G) :
-      mfderiv I I (fun x : G ↦ x⁻¹) x (mulRightInvariantVectorField X x) =
-        mulInvariantVectorField (-X) x⁻¹ := by
-    -- Apply the derivative of inversion at `x` to `hneg (-X) x⁻¹`: inversion is an involution.
-    have h := hneg (-X) x⁻¹
-    rw [neg_neg, inv_inv] at h
-    have hid : (fun x : G ↦ x⁻¹) ∘ (fun x : G ↦ x⁻¹) = id := funext inv_inv
-    have hc := mfderiv_comp_apply_of_eq x⁻¹ (hi x) (hi x⁻¹) (inv_inv x)
-      (mulInvariantVectorField (-X) x⁻¹)
-    rw [hid, mfderiv_id] at hc
-    exact (congrArg _ h.symm).trans hc.symm
-  have h₁ := frameDerivWord_comp hR (-·) hf hi hneg v
-  have h₂ := frameDerivWord_comp contMDiff_mulInvariantVectorField_infty (-·)
-    (hf.frameDerivWord hR (v.map (-·))) hi hneg' w
+      Pi.neg_apply]) v
+  have h₂ := frameDerivWord_comp (V := mulRightInvariantVectorField)
+    contMDiff_mulInvariantVectorField_infty (-·) (hf.frameDerivWord hR (v.map (-·))) hi
+    (fun X x ↦ by
+      rw [GroupLieAlgebra.mfderiv_inv_mulRightInvariantVectorField, mulInvariantVectorField_neg,
+        Pi.neg_apply]) w
   rw [show (fun x ↦ f x⁻¹) = f ∘ (·⁻¹) from rfl, invariantDeriv_def, h₁, h₂,
     ← invariantDeriv_eq_frameDerivWord_frameDerivWord hf]
   exact funext fun x ↦ comp_apply

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.Algebra.Ring.Real
@@ -35,6 +35,8 @@ Growth conditions that allow every exponent see a height only up to polynomial e
 
 * `TauCeti.GroupHeight G`: heights on a topological group `G`.
 * `TauCeti.GroupHeight.ofMonoidHom`: the height of a continuous homomorphism into a normed ring.
+* `TauCeti.GroupHeight.rapidlyDecreasing`: the space of functions which decrease faster than every
+  power of a height.
 * `TauCeti.GroupHeight.PolyLE`: polynomial domination of heights.
 -/
 
@@ -135,6 +137,41 @@ def ofMonoidHom [ContinuousInv G] {R : Type*} [NormedRing R] (ρ : G →* R) (h�
 theorem ofMonoidHom_apply [ContinuousInv G] {R : Type*} [NormedRing R] (ρ : G →* R)
     (hρ : Continuous ρ) (x : G) : ofMonoidHom ρ hρ x = 1 + ‖ρ x‖ + ‖ρ x⁻¹‖ :=
   (rfl)
+
+/-! ### Rapidly decreasing functions -/
+
+section RapidlyDecreasing
+
+/-- The triangle inequality for a norm weighted by a power of a height. -/
+theorem pow_mul_norm_add_le {F : Type*} [SeminormedAddGroup F] (r : ℕ) (x : G) (a b : F) :
+    H x ^ r * ‖a + b‖ ≤ H x ^ r * ‖a‖ + H x ^ r * ‖b‖ := by
+  rw [← mul_add]
+  exact mul_le_mul_of_nonneg_left (norm_add_le a b) (pow_nonneg (H.nonneg x) r)
+
+variable (𝕜 F : Type*) [NormedField 𝕜] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The functions `f : G → F` which are **rapidly decreasing** relative to the height `H`: the
+function `H x ^ r * ‖f x‖` is bounded for every `r`. -/
+def rapidlyDecreasing : Submodule 𝕜 (G → F) where
+  carrier := {f | ∀ r : ℕ, ∃ C : ℝ, ∀ x, H x ^ r * ‖f x‖ ≤ C}
+  add_mem' {f f'} hf hf' r := by
+    obtain ⟨C, hC⟩ := hf r
+    obtain ⟨C', hC'⟩ := hf' r
+    exact ⟨C + C', fun x ↦ (H.pow_mul_norm_add_le r x _ _).trans (add_le_add (hC x) (hC' x))⟩
+  zero_mem' r := ⟨0, fun x ↦ by simp⟩
+  smul_mem' c f hf r := by
+    obtain ⟨C, hC⟩ := hf r
+    refine ⟨‖c‖ * C, fun x ↦ ?_⟩
+    rw [Pi.smul_apply, norm_smul, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left (hC x) (norm_nonneg c)
+
+variable {𝕜 F H}
+
+theorem mem_rapidlyDecreasing {f : G → F} :
+    f ∈ H.rapidlyDecreasing 𝕜 F ↔ ∀ r : ℕ, ∃ C : ℝ, ∀ x, H x ^ r * ‖f x‖ ≤ C :=
+  Iff.rfl
+
+end RapidlyDecreasing
 
 /-! ### Polynomial domination -/
 

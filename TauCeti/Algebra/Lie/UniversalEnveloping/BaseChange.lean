@@ -41,6 +41,9 @@ transport Hochschild's central `p`-polynomials along a field extension.
   on the target through `algebraMap R A`.
 * `UniversalEnvelopingAlgebra.baseChangeRingHom_mem_center`: central elements map to
   central elements.
+* `UniversalEnvelopingAlgebra.commute_of_forall_commute_ι_tmul`: an element commutes with the image
+  of an algebra homomorphism out of `U_A(A ⊗[R] L)` if it commutes with the images of the
+  `ι (a ⊗ x)`.
 -/
 
 public section
@@ -164,5 +167,16 @@ theorem baseChangeRingHom_mem_center {u : UniversalEnvelopingAlgebra R L}
     rw [hax, map_smul, lie_smul, ← baseChangeRingHom_ι, LieRing.of_associative_ring_bracket,
       (hx.map (baseChangeRingHom R A L)).eq, sub_self, smul_zero]
   | add s t hs ht => rw [map_add, lie_add, hs, ht, add_zero]
+
+/-- An element commutes with the image of an algebra homomorphism `ρ` out of `U_A(A ⊗[R] L)` if it
+commutes with the images of the generators `ι (a ⊗ x)`. -/
+theorem commute_of_forall_commute_ι_tmul {B : Type*} [Semiring B] [Algebra A B]
+    (ρ : UniversalEnvelopingAlgebra A (A ⊗[R] L) →ₐ[A] B) {b : B}
+    (h : ∀ (a : A) (x : L), Commute (ρ (ι A (a ⊗ₜ[R] x))) b)
+    (u : UniversalEnvelopingAlgebra A (A ⊗[R] L)) : Commute (ρ u) b := by
+  refine TauCeti.UniversalEnvelopingAlgebra.commute_of_forall_commute_ι ρ (fun t ↦ ?_) u
+  induction t using TensorProduct.inductionOn with
+  | tmul a x => exact h a x
+  | add s t hs ht => rw [map_add, map_add]; exact hs.add_left ht
 
 end UniversalEnvelopingAlgebra

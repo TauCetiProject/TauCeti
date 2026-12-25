@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Geometry.Lie.InvariantVectorField.Smooth
-import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
+import TauCeti.Algebra.Lie.UniversalEnveloping.BaseChange
 
 /-!
 # The complexified enveloping algebra acting on complex smooth functions of a Lie group
@@ -120,29 +120,12 @@ theorem rightEnvelopingAction_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
   rw [rightEnvelopingAction, UniversalEnvelopingAlgebra.lift_ι_apply, LieHom.liftBaseChange_tmul,
     rightDerivLieHom_apply]
 
-/-- An operator commutes with the action of `U(ℂ ⊗ 𝔤)` by an algebra homomorphism `ρ` if it commutes
-with the action of the generators `c ⊗ X`. -/
-private theorem commute_of_forall_commute_ι_tmul
-    (ρ : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
-      Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) {T : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
-    (h : ∀ (c : ℂ) (X : GroupLieAlgebra I G),
-      Commute (ρ (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X))) T)
-    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) : Commute (ρ u) T := by
-  induction u using TauCeti.UniversalEnvelopingAlgebra.induction_ι with
-  | ι x =>
-    induction x with
-    | tmul c X => exact h c X
-    | add x y hx hy => simpa only [map_add] using hx.add_left hy
-  | algebraMap c => rw [AlgHom.commutes]; exact Algebra.commutes c T
-  | add u v hu hv => simpa only [map_add] using hu.add_left hv
-  | mul u v hu hv => simpa only [map_mul] using hu.mul_left hv
-
 /-- **The left and right actions of `U(ℂ ⊗ 𝔤)` commute.** -/
 theorem commute_leftEnvelopingAction_rightEnvelopingAction
     (u u' : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     Commute (leftEnvelopingAction I G u) (rightEnvelopingAction I G u') := by
-  refine commute_of_forall_commute_ι_tmul _ (fun c X ↦ ?_) u
-  refine (commute_of_forall_commute_ι_tmul _ (fun d Y ↦ ?_) u').symm
+  refine UniversalEnvelopingAlgebra.commute_of_forall_commute_ι_tmul _ (fun c X ↦ ?_) u
+  refine (UniversalEnvelopingAlgebra.commute_of_forall_commute_ι_tmul _ (fun d Y ↦ ?_) u').symm
   rw [leftEnvelopingAction_ι_tmul, rightEnvelopingAction_ι_tmul]
   have h : Commute (smoothRightDeriv Y) (smoothLeftDeriv (I := I) (G := G) X) :=
     LinearMap.ext fun f ↦ (smoothLeftDeriv_smoothRightDeriv X Y f).symm

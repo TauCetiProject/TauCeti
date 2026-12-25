@@ -35,8 +35,6 @@ define the same functions and the same topology.
 * `TauCeti.LieSchwartzFunction I H`: the space of Schwartz functions, with its topology.
 * `TauCeti.LieSchwartzFunction.toContMDiffMap`: the underlying smooth function, a linear map.
 * `TauCeti.LieSchwartzFunction.seminorm r w v`: the seminorm `f ↦ sup_g H g ^ r * ‖L_w R_v f g‖`.
-* `TauCeti.LieSchwartzFunction.codRestrict`: a semilinear map into the smooth functions with
-  Schwartz values, as a semilinear map into the Schwartz functions.
 * `TauCeti.LieSchwartzFunction.mkCLM`: a semilinear map into the smooth functions, all of whose
   Schwartz seminorms are bounded by continuous seminorms, as a continuous semilinear map into the
   Schwartz functions.
@@ -76,28 +74,23 @@ variable (I H) in
 functions: `H g ^ r * ‖L_w R_v f g‖` is bounded for every `r` and all words `w`, `v` in the Lie
 algebra. -/
 def schwartzSubmodule : Submodule ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ where
-  carrier := {f | ∀ (r : ℕ) (w v : List (GroupLieAlgebra I G)),
-    ∃ C : ℝ, ∀ g, H g ^ r * ‖invariantDeriv w v f g‖ ≤ C}
-  add_mem' {f f'} hf hf' r w v := by
-    obtain ⟨C, hC⟩ := hf r w v
-    obtain ⟨C', hC'⟩ := hf' r w v
-    refine ⟨C + C', fun g ↦ ?_⟩
+  carrier := {f | ∀ w v : List (GroupLieAlgebra I G),
+    invariantDeriv w v f ∈ H.rapidlyDecreasing ℂ ℂ}
+  add_mem' {f f'} hf hf' w v := by
     rw [ContMDiffMap.coe_add, invariantDeriv_add f.contMDiff w v f'.contMDiff]
-    refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (pow_nonneg (H.nonneg g) r)).trans ?_
-    rw [mul_add]
-    exact add_le_add (hC g) (hC' g)
-  zero_mem' r w v := ⟨0, fun g ↦ by rw [ContMDiffMap.coe_zero, invariantDeriv_zero]; simp⟩
-  smul_mem' c f hf r w v := by
-    obtain ⟨C, hC⟩ := hf r w v
-    refine ⟨‖c‖ * C, fun g ↦ ?_⟩
-    rw [ContMDiffMap.coe_complex_smul, invariantDeriv_const_smul f.contMDiff, Pi.smul_apply,
-      norm_smul, mul_left_comm]
-    exact mul_le_mul_of_nonneg_left (hC g) (norm_nonneg c)
+    exact add_mem (hf w v) (hf' w v)
+  zero_mem' w v := by
+    rw [ContMDiffMap.coe_zero, invariantDeriv_zero]
+    exact zero_mem _
+  smul_mem' c f hf w v := by
+    rw [ContMDiffMap.coe_complex_smul, invariantDeriv_const_smul f.contMDiff]
+    exact Submodule.smul_mem _ c (hf w v)
 
 theorem mem_schwartzSubmodule {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} :
     f ∈ schwartzSubmodule I H ↔ ∀ (r : ℕ) (w v : List (GroupLieAlgebra I G)),
       ∃ C : ℝ, ∀ g, H g ^ r * ‖invariantDeriv w v f g‖ ≤ C :=
-  Iff.rfl
+  ⟨fun h r w v ↦ GroupHeight.mem_rapidlyDecreasing.1 (h w v) r,
+    fun h w v ↦ GroupHeight.mem_rapidlyDecreasing.2 fun r ↦ h r w v⟩
 
 variable (I H) in
 /-- The space of **Schwartz functions** on the Lie group `G` relative to the height `H`. It is a
@@ -188,7 +181,7 @@ instance instIsSMulApplyComplex : IsSMulApply ℂ (LieSchwartzFunction I H) wher
 /-- For a Schwartz function `f`, the functions `H g ^ r * ‖L_w R_v f g‖` are bounded. -/
 theorem bddAbove_range (r : ℕ) (w v : List (GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
     BddAbove (range fun g ↦ H g ^ r * ‖invariantDeriv w v f g‖) := by
-  obtain ⟨C, hC⟩ := toContMDiffMap_mem f r w v
+  obtain ⟨C, hC⟩ := mem_schwartzSubmodule.1 (toContMDiffMap_mem f) r w v
   exact ⟨C, forall_mem_range.2 hC⟩
 
 /-- The **Schwartz seminorm** `f ↦ sup_g H g ^ r * ‖L_w R_v f g‖` of an exponent `r` and two words
@@ -198,12 +191,8 @@ def seminorm (r : ℕ) (w v : List (GroupLieAlgebra I G)) :
   .of (fun f ↦ ⨆ g, H g ^ r * ‖invariantDeriv w v f g‖)
     (fun f f' ↦ ciSup_le fun g ↦ by
       rw [FunLike.coe_add, invariantDeriv_add f.contMDiff w v f'.contMDiff, Pi.add_apply]
-      calc H g ^ r * ‖invariantDeriv w v f g + invariantDeriv w v f' g‖
-          ≤ H g ^ r * ‖invariantDeriv w v f g‖ + H g ^ r * ‖invariantDeriv w v f' g‖ := by
-            rw [← mul_add]
-            exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (pow_nonneg (H.nonneg g) r)
-        _ ≤ _ := add_le_add (le_ciSup (bddAbove_range r w v f) g)
-            (le_ciSup (bddAbove_range r w v f') g))
+      exact (H.pow_mul_norm_add_le r g _ _).trans
+        (add_le_add (le_ciSup (bddAbove_range r w v f) g) (le_ciSup (bddAbove_range r w v f') g)))
     (fun c f ↦ by
       rw [Real.mul_iSup_of_nonneg (norm_nonneg c)]
       refine iSup_congr fun g ↦ ?_
@@ -297,29 +286,6 @@ section MkCLM
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
   {σ : ℂ →+* ℂ} [RingHomIsometric σ]
 
-omit [TopologicalSpace V] [IsTopologicalAddGroup V] [RingHomIsometric σ] in
-/-- A semilinear map into the smooth functions with values in `schwartzSubmodule I H`, as a
-semilinear map into the Schwartz functions. -/
-def codRestrict (T : V →ₛₗ[σ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
-    (hT : ∀ f, T f ∈ schwartzSubmodule I H) : V →ₛₗ[σ] LieSchwartzFunction I H where
-  toFun f := ofContMDiffMap (T f) (hT f)
-  map_add' f f' := toContMDiffMap_injective <| by simp only [map_add, toContMDiffMap_ofContMDiffMap]
-  map_smul' c f := toContMDiffMap_injective <| by
-    simp only [map_smulₛₗ, toContMDiffMap_ofContMDiffMap, RingHom.id_apply]
-
-omit [TopologicalSpace V] [IsTopologicalAddGroup V] [RingHomIsometric σ] in
-@[simp]
-theorem toContMDiffMap_codRestrict (T : V →ₛₗ[σ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
-    (hT : ∀ f, T f ∈ schwartzSubmodule I H) (f : V) :
-    toContMDiffMap I H (codRestrict T hT f) = T f :=
-  (rfl)
-
-omit [TopologicalSpace V] [IsTopologicalAddGroup V] [RingHomIsometric σ] in
-@[simp]
-theorem coe_codRestrict (T : V →ₛₗ[σ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
-    (hT : ∀ f, T f ∈ schwartzSubmodule I H) (f : V) : ⇑(codRestrict T hT f) = T f :=
-  (rfl)
-
 /-- **Construction of continuous maps into Schwartz functions.** A semilinear map `T` from a
 topological vector space into the smooth functions, such that each function
 `H g ^ r * ‖L_w R_v (T f) g‖` is bounded by a continuous seminorm of `f`, takes values in the
@@ -328,7 +294,8 @@ def mkCLM (T : V →ₛₗ[σ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
     (hT : ∀ (r : ℕ) (w v : List (GroupLieAlgebra I G)), ∃ q : Seminorm ℂ V, Continuous q ∧
       ∀ f g, H g ^ r * ‖invariantDeriv w v (T f) g‖ ≤ q f) :
     V →SL[σ] LieSchwartzFunction I H where
-  toLinearMap := codRestrict T fun f ↦ mem_schwartzSubmodule.2 fun r w v ↦
+  -- `LieSchwartzFunction I H` is by definition `schwartzSubmodule I H`.
+  toLinearMap := T.codRestrict (schwartzSubmodule I H) fun f ↦ mem_schwartzSubmodule.2 fun r w v ↦
     let ⟨q, _, hq⟩ := hT r w v
     ⟨q f, hq f⟩
   cont := by

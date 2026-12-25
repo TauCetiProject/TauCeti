@@ -51,6 +51,8 @@ compare the two fields in the infinitesimal adjoint calculation.
 * `rightInvariantDerivative`: right-invariant differentiation bundled as a smooth scalar function.
 * `GroupLieAlgebra.mfderiv_inv_mulInvariantVectorField`: inversion carries the left-invariant
   field of `v` to minus its right-invariant field, `d(inv)_g (v^L g) = -v^R g⁻¹`.
+* `GroupLieAlgebra.mfderiv_inv_mulRightInvariantVectorField`: inversion carries the right-invariant
+  field of `v` to minus its left-invariant field, `d(inv)_g (v^R g) = -v^L g⁻¹`.
 * `GroupLieAlgebra.contMDiffAt_mulRightInvariantVectorField`,
   `GroupLieAlgebra.mdifferentiableAt_mulRightInvariantVectorField`: on a Lie group,
   right-invariant fields are `C^(minSmoothness 𝕜 2)`, hence differentiable.
@@ -381,6 +383,24 @@ theorem mfderiv_inv_mulInvariantVectorField (v : GroupLieAlgebra I G) (g : G) :
   -- The two negations live in the tangent spaces at `1 * g⁻¹` and at `g⁻¹`, which are both the
   -- model space `E` with its negation.
   rfl
+
+/-- Inversion carries the right-invariant vector field of `v` to minus its left-invariant vector
+field: `d(inv)_g (v^R g) = -v^L g⁻¹`. -/
+theorem mfderiv_inv_mulRightInvariantVectorField (v : GroupLieAlgebra I G) (g : G) :
+    mfderiv I I (fun h : G => h⁻¹) g (mulRightInvariantVectorField v g) =
+      -mulInvariantVectorField v g⁻¹ := by
+  have hinv (h : G) : MDifferentiableAt I I (fun k : G => k⁻¹) h :=
+    (contMDiff_inv I 1).mdifferentiableAt one_ne_zero
+  -- Apply the derivative of inversion at `g` to the formula for the left-invariant field of `-v`
+  -- at `g⁻¹`: inversion is an involution.
+  have h := mfderiv_inv_mulInvariantVectorField (-v) g⁻¹
+  rw [mulRightInvariantVectorField_neg, Pi.neg_apply, neg_neg, inv_inv] at h
+  have hid : (fun k : G => k⁻¹) ∘ (fun k : G => k⁻¹) = id := funext inv_inv
+  have hc := mfderiv_comp_apply_of_eq g⁻¹ (hinv g) (hinv g⁻¹) (inv_inv g)
+    (mulInvariantVectorField (-v) g⁻¹)
+  rw [hid, mfderiv_id] at hc
+  rw [← Pi.neg_apply, ← mulInvariantVectorField_neg]
+  exact (congrArg _ h.symm).trans hc.symm
 
 end GroupLieAlgebra
 

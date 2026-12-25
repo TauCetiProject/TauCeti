@@ -111,7 +111,8 @@ private theorem smoothRightDeriv_f (X : GroupLieAlgebra 𝓘(ℝ, ℝ) ℝˣ) (k
       ring
     rw [mvfderiv_eq_fderiv, ← mul_deriv_F k t.ne_zero]
     exact (fderiv_eq_smul_deriv (𝕜 := ℝ) (f := F k) (x := (t : ℝ)) _).trans (hr _ _ _)
-  have hf : ⇑(f k) = Complex.ofRealCLM ∘ (F k ∘ Units.val) := rfl
+  have hf : ⇑(f k) = Complex.ofRealCLM ∘ (F k ∘ Units.val) :=
+    funext fun t ↦ by simp [f_apply]
   rw [coe_smoothRightDeriv, frameDeriv_apply, hf, ContinuousLinearMap.mvfderiv_comp_apply _ h₁,
     mvfderiv_comp_apply t hF.mdifferentiableAt hval, hv, hd]
   simp only [ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_add, ContMDiffMap.coe_sub,
@@ -161,37 +162,25 @@ private theorem exists_bound (k : ℤ) (r : ℕ) : ∃ C : ℝ, ∀ t : ℝˣ, h
 private theorem f_mem (k : ℤ) : f k ∈ schwartzSubmodule 𝓘(ℝ, ℝ) height := by
   have hR (X : GroupLieAlgebra 𝓘(ℝ, ℝ) ℝˣ) (φ) (hφ : φ ∈ Submodule.span ℂ (range f)) :
       smoothRightDeriv X φ ∈ Submodule.span ℂ (range f) := by
+    refine (Submodule.map_span_le _ _ _).2 (forall_mem_range.2 fun k ↦ ?_)
+      (Submodule.mem_map_of_mem hφ)
+    obtain ⟨c, hc⟩ := smoothRightDeriv_f X k
+    have h (k : ℤ) (z : ℂ) : z • f k ∈ Submodule.span ℂ (range f) :=
+      Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self k))
+    rw [hc]
+    exact Submodule.smul_mem _ _ (add_mem (sub_mem (h _ _) (h _ _)) (h _ _))
+  have hb (φ) (hφ : φ ∈ Submodule.span ℂ (range f)) : ⇑φ ∈ height.rapidlyDecreasing ℂ ℂ := by
     induction hφ using Submodule.span_induction with
     | mem φ hφ =>
       obtain ⟨k, rfl⟩ := hφ
-      obtain ⟨c, hc⟩ := smoothRightDeriv_f X k
-      have h (k : ℤ) (z : ℂ) : z • f k ∈ Submodule.span ℂ (range f) :=
-        Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self k))
-      rw [hc]
-      exact Submodule.smul_mem _ _ (add_mem (sub_mem (h _ _) (h _ _)) (h _ _))
-    | zero => simp
-    | add φ ψ _ _ hφ hψ => simpa using add_mem hφ hψ
-    | smul c φ _ hφ => simpa using Submodule.smul_mem _ c hφ
-  refine subset_schwartzSubmodule (S := Submodule.span ℂ (range f))
-    (fun X φ hφ ↦ by rw [smoothLeftDeriv_eq]; exact hR X φ hφ) hR (fun φ hφ r ↦ ?_)
+      exact GroupHeight.mem_rapidlyDecreasing.2 (exists_bound k)
+    | zero => rw [ContMDiffMap.coe_zero]; exact zero_mem _
+    | add φ ψ _ _ hφ hψ => rw [ContMDiffMap.coe_add]; exact add_mem hφ hψ
+    | smul c φ _ hφ => rw [ContMDiffMap.coe_complex_smul]; exact Submodule.smul_mem _ c hφ
+  exact subset_schwartzSubmodule (S := Submodule.span ℂ (range f))
+    (fun X φ hφ ↦ by rw [smoothLeftDeriv_eq]; exact hR X φ hφ) hR
+    (fun φ hφ ↦ GroupHeight.mem_rapidlyDecreasing.1 (hb φ hφ))
     (Submodule.subset_span (mem_range_self k))
-  induction hφ using Submodule.span_induction with
-  | mem φ hφ =>
-    obtain ⟨k, rfl⟩ := hφ
-    exact exists_bound k r
-  | zero => exact ⟨0, fun t ↦ by simp⟩
-  | add φ ψ _ _ hφ hψ =>
-    obtain ⟨A, hA⟩ := hφ
-    obtain ⟨B, hB⟩ := hψ
-    refine ⟨A + B, fun t ↦ ?_⟩
-    refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (pow_nonneg (height.nonneg t) r)).trans ?_
-    rw [mul_add]
-    exact add_le_add (hA t) (hB t)
-  | smul c φ _ hφ =>
-    obtain ⟨A, hA⟩ := hφ
-    refine ⟨‖c‖ * A, fun t ↦ ?_⟩
-    rw [ContMDiffMap.complex_smul_apply, norm_mul, mul_left_comm]
-    exact mul_le_mul_of_nonneg_left (hA t) (norm_nonneg c)
 
 /-- **The Gaussian `t ↦ exp (-π (t² + t⁻²))`** as a Schwartz function on `ℝˣ`. -/
 def gaussian : LieSchwartzFunction 𝓘(ℝ, ℝ) height :=

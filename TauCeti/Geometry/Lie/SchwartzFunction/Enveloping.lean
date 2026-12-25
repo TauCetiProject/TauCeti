@@ -57,116 +57,95 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
+-- As for `Module.End` in `TauCeti.Geometry.Lie.EnvelopingAlgebra.Complex`.
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 namespace LieSchwartzFunction
 
-/-- An algebra homomorphism `ρ` from `U(ℂ ⊗ 𝔤)` to the operators on smooth functions acts by
-continuous operators on Schwartz functions if the elements of `𝔤` do. -/
-private theorem exists_clm_of_ι
-    (ρ : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
-      Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
-    (hρ : ∀ (c : ℂ) (X : GroupLieAlgebra I G),
-      ∃ T : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H, ∀ f,
-        toContMDiffMap I H (T f) =
-          ρ (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) (toContMDiffMap I H f))
-    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
-    ∃ T : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H, ∀ f,
-      toContMDiffMap I H (T f) = ρ u (toContMDiffMap I H f) := by
-  induction u using TauCeti.UniversalEnvelopingAlgebra.induction_ι with
-  | ι x =>
-    induction x with
-    | tmul c X => exact hρ c X
-    | add x y hx hy =>
-      obtain ⟨S, hS⟩ := hx
-      obtain ⟨T, hT⟩ := hy
-      exact ⟨S + T, fun f ↦ by simp only [map_add, add_apply, LinearMap.add_apply, hS, hT]⟩
-  | algebraMap c => exact ⟨c • .id ℂ _, fun f ↦ by simp [Module.algebraMap_end_apply]⟩
-  | add a b ha hb =>
-    obtain ⟨S, hS⟩ := ha
-    obtain ⟨T, hT⟩ := hb
-    exact ⟨S + T, fun f ↦ by simp only [map_add, add_apply, LinearMap.add_apply, hS, hT]⟩
-  | mul a b ha hb =>
-    obtain ⟨S, hS⟩ := ha
-    obtain ⟨T, hT⟩ := hb
-    exact ⟨S.comp T, fun f ↦ by
-      rw [ContinuousLinearMap.comp_apply, hS, hT, map_mul, mul_apply_eq_comp]⟩
+variable (I H) in
+/-- Left differentiation `X ↦ -L_X` of Schwartz functions, as a homomorphism of Lie algebras. -/
+private def leftDerivLieHom :
+    GroupLieAlgebra I G →ₗ⁅ℝ⁆ (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) where
+  toFun X := -leftDeriv X
+  map_add' X Y := by rw [leftDeriv_add, neg_add]
+  map_smul' c X := by rw [leftDeriv_smul, RingHom.id_apply, smul_neg, Complex.coe_smul]
+  map_lie' {X Y} := ContinuousLinearMap.ext fun f ↦ by
+    simp [LieRing.of_associative_ring_bracket, leftDeriv_lie]
 
-section Restrict
-
-variable
-    {ρ : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
-      Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
-    (h : ∀ u, ∃ T : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H, ∀ f,
-      toContMDiffMap I H (T f) = ρ u (toContMDiffMap I H f))
-
-/-- The linear map underlying `restrictHom`. -/
-private def restrictLinearMap :
-    UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₗ[ℂ]
-      (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) where
-  toFun u := (h u).choose
-  map_add' a b := ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
-    rw [(h _).choose_spec, map_add, LinearMap.add_apply, add_apply, map_add,
-      (h a).choose_spec, (h b).choose_spec]
-  map_smul' c a := ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
-    rw [(h _).choose_spec, map_smul, LinearMap.smul_apply, RingHom.id_apply, smul_apply,
-      map_smul, (h a).choose_spec]
-
-private theorem toContMDiffMap_restrictLinearMap
-    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
-    toContMDiffMap I H (restrictLinearMap h u f) = ρ u (toContMDiffMap I H f) :=
-  (h u).choose_spec f
-
-/-- The homomorphism to continuous operators on Schwartz functions determined by a homomorphism
-`ρ` to operators on smooth functions which preserves Schwartz functions and is continuous there. -/
-private def restrictHom :
-    UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
-      (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) :=
-  .ofLinearMap (restrictLinearMap h)
-    (ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
-      rw [toContMDiffMap_restrictLinearMap, map_one, one_apply_eq_self, one_apply_eq_self])
-    fun a b ↦ ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
-      rw [toContMDiffMap_restrictLinearMap, map_mul, mul_apply_eq_comp, mul_apply_eq_comp,
-        toContMDiffMap_restrictLinearMap, toContMDiffMap_restrictLinearMap]
-
-private theorem toContMDiffMap_restrictHom
-    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
-    toContMDiffMap I H (restrictHom h u f) = ρ u (toContMDiffMap I H f) := by
-  rw [restrictHom, AlgHom.ofLinearMap_apply, toContMDiffMap_restrictLinearMap]
-
-end Restrict
+variable (I H) in
+/-- Right differentiation `X ↦ R_X` of Schwartz functions, as a homomorphism of Lie algebras. -/
+private def rightDerivLieHom :
+    GroupLieAlgebra I G →ₗ⁅ℝ⁆ (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) where
+  toFun X := rightDeriv X
+  map_add' := rightDeriv_add
+  map_smul' c X := by rw [rightDeriv_smul, RingHom.id_apply, Complex.coe_smul]
+  map_lie' {X Y} := ContinuousLinearMap.ext fun f ↦ by
+    simp [LieRing.of_associative_ring_bracket, rightDeriv_lie]
 
 variable (I H) in
 /-- **The left action of `U(ℂ ⊗ 𝔤)` on Schwartz functions** by continuous linear maps, the
 restriction of `TauCeti.leftEnvelopingAction`. -/
 def leftEnveloping : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
     (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) :=
-  restrictHom <| exists_clm_of_ι (leftEnvelopingAction I G) fun c X ↦
-    ⟨-(c • leftDeriv X), fun f ↦ by
-      rw [leftEnvelopingAction_ι_tmul, neg_apply, smul_apply, map_neg, map_smul,
-        toContMDiffMap_leftDeriv, LinearMap.neg_apply, LinearMap.smul_apply]⟩
+  UniversalEnvelopingAlgebra.lift ℂ ((leftDerivLieHom I H).liftBaseChange ℂ)
 
 variable (I H) in
 /-- **The right action of `U(ℂ ⊗ 𝔤)` on Schwartz functions** by continuous linear maps, the
 restriction of `TauCeti.rightEnvelopingAction`. -/
 def rightEnveloping : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
     (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) :=
-  restrictHom <| exists_clm_of_ι (rightEnvelopingAction I G) fun c X ↦
-    ⟨c • rightDeriv X, fun f ↦ by
-      rw [rightEnvelopingAction_ι_tmul, smul_apply, map_smul, toContMDiffMap_rightDeriv,
-        LinearMap.smul_apply]⟩
+  UniversalEnvelopingAlgebra.lift ℂ ((rightDerivLieHom I H).liftBaseChange ℂ)
+
+/-- The left action of a generator `c ⊗ X` on Schwartz functions is `-c L_X`. -/
+theorem leftEnveloping_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
+    leftEnveloping I H (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) = -(c • leftDeriv X) := by
+  rw [leftEnveloping, UniversalEnvelopingAlgebra.lift_ι_apply, LieHom.liftBaseChange_tmul,
+    ← smul_neg]
+  -- `leftDerivLieHom I H X` is `-leftDeriv X` by definition.
+  rfl
+
+/-- The right action of a generator `c ⊗ X` on Schwartz functions is `c R_X`. -/
+theorem rightEnveloping_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
+    rightEnveloping I H (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) = c • rightDeriv X := by
+  rw [rightEnveloping, UniversalEnvelopingAlgebra.lift_ι_apply, LieHom.liftBaseChange_tmul]
+  -- `rightDerivLieHom I H X` is `rightDeriv X` by definition.
+  rfl
+
+/-- An action `σ` of `U(ℂ ⊗ 𝔤)` on Schwartz functions is the restriction of an action `ρ` on smooth
+functions if this holds for the generators. -/
+private theorem toContMDiffMap_of_ι_tmul
+    {σ : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
+      (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H)}
+    {ρ : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
+      Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
+    (h : ∀ c X f, toContMDiffMap I H (σ (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) f) =
+      ρ (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) (toContMDiffMap I H f))
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
+    toContMDiffMap I H (σ u f) = ρ u (toContMDiffMap I H f) := by
+  induction u using TauCeti.UniversalEnvelopingAlgebra.induction_ι generalizing f with
+  | ι x =>
+    induction x with
+    | tmul c X => exact h c X f
+    | add x y hx hy => simp only [map_add, add_apply, LinearMap.add_apply, hx, hy]
+  | algebraMap c => simp [Algebra.algebraMap_eq_smul_one]
+  | add a b ha hb => simp only [map_add, add_apply, LinearMap.add_apply, ha, hb]
+  | mul a b ha hb => simp only [map_mul, mul_apply_eq_comp, ha, hb]
 
 @[simp]
 theorem toContMDiffMap_leftEnveloping
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
     toContMDiffMap I H (leftEnveloping I H u f) =
       leftEnvelopingAction I G u (toContMDiffMap I H f) :=
-  toContMDiffMap_restrictHom _ u f
+  toContMDiffMap_of_ι_tmul (fun c X f ↦ by
+    rw [leftEnveloping_ι_tmul, leftEnvelopingAction_ι_tmul]; simp) u f
 
 @[simp]
 theorem toContMDiffMap_rightEnveloping
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
     toContMDiffMap I H (rightEnveloping I H u f) =
       rightEnvelopingAction I G u (toContMDiffMap I H f) :=
-  toContMDiffMap_restrictHom _ u f
+  toContMDiffMap_of_ι_tmul (fun c X f ↦ by
+    rw [rightEnveloping_ι_tmul, rightEnvelopingAction_ι_tmul]; simp) u f
 
 @[simp]
 theorem coe_leftEnveloping
@@ -179,20 +158,6 @@ theorem coe_rightEnveloping
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
     ⇑(rightEnveloping I H u f) = rightEnvelopingAction I G u (toContMDiffMap I H f) := by
   rw [← coe_toContMDiffMap, toContMDiffMap_rightEnveloping]
-
-/-- The left action of a generator `c ⊗ X` on Schwartz functions is `-c L_X`. -/
-theorem leftEnveloping_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
-    leftEnveloping I H (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) = -(c • leftDeriv X) :=
-  ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
-    rw [toContMDiffMap_leftEnveloping, leftEnvelopingAction_ι_tmul]
-    simp
-
-/-- The right action of a generator `c ⊗ X` on Schwartz functions is `c R_X`. -/
-theorem rightEnveloping_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
-    rightEnveloping I H (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) = c • rightDeriv X :=
-  ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
-    rw [toContMDiffMap_rightEnveloping, rightEnvelopingAction_ι_tmul]
-    simp
 
 /-- **The left and right actions of `U(ℂ ⊗ 𝔤)` on Schwartz functions commute.** -/
 theorem commute_leftEnveloping_rightEnveloping

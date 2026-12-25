@@ -102,23 +102,31 @@ private theorem toContMDiffMapₗ_mem (a : LieTestFunction I G) :
     (ofFixedSupport H a.hasCompactSupport.isCompact (FixedSupport.mk a subset_rfl))
   rwa [ofFixedSupport, toContMDiffMap_mkCLM, LinearMap.comp_apply, FixedSupport.inclusion_mk] at h
 
-variable (H) in
-private theorem codRestrict_toContMDiffMapₗ_apply (a : LieTestFunction I G) (g : G) :
-    codRestrict toContMDiffMapₗ (toContMDiffMapₗ_mem H) a g = a g := by
-  rw [coe_codRestrict, toContMDiffMapₗ_apply, LieTestFunction.coe_toContMDiffMap]
+variable (I H) in
+/-- The linear map underlying `ofTestFunction`. -/
+private def ofTestFunctionₗ : LieTestFunction I G →ₗ[ℂ] LieSchwartzFunction I H where
+  toFun a := ofContMDiffMap (toContMDiffMapₗ a) (toContMDiffMapₗ_mem H a)
+  map_add' a b := toContMDiffMap_injective <| by simp only [map_add, toContMDiffMap_ofContMDiffMap]
+  map_smul' c a := toContMDiffMap_injective <| by
+    simp only [map_smul, toContMDiffMap_ofContMDiffMap, RingHom.id_apply]
+
+private theorem ofTestFunctionₗ_apply (a : LieTestFunction I G) (g : G) :
+    ofTestFunctionₗ I H a g = a g := by
+  rw [ofTestFunctionₗ, LinearMap.coe_mk, AddHom.coe_mk, coe_ofContMDiffMap, toContMDiffMapₗ_apply,
+    LieTestFunction.coe_toContMDiffMap]
 
 variable (I H) in
 /-- **Test functions are Schwartz functions**: the inclusion of the test functions, with their LF
 topology, into the Schwartz functions is a continuous linear map. -/
 def ofTestFunction : LieTestFunction I G →L[ℂ] LieSchwartzFunction I H where
-  toLinearMap := codRestrict toContMDiffMapₗ (toContMDiffMapₗ_mem H)
+  toLinearMap := ofTestFunctionₗ I H
   cont := (LieTestFunction.continuous_iff_continuous_comp _).2 fun C ↦
     (ofFixedSupport H C.isCompact).continuous.congr fun a ↦ ext fun g ↦
-      (ofFixedSupport_apply _ a g).trans (codRestrict_toContMDiffMapₗ_apply H _ g).symm
+      (ofFixedSupport_apply _ a g).trans (ofTestFunctionₗ_apply _ g).symm
 
 @[simp]
 theorem ofTestFunction_apply (a : LieTestFunction I G) (g : G) : ofTestFunction I H a g = a g :=
-  codRestrict_toContMDiffMapₗ_apply H a g
+  ofTestFunctionₗ_apply a g
 
 theorem ofTestFunction_injective : Injective (ofTestFunction I H) := fun a b h ↦
   LieTestFunction.ext fun g ↦ by simpa using congrArg (fun f : LieSchwartzFunction I H ↦ f g) h

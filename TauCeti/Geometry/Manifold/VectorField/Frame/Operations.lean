@@ -21,6 +21,7 @@ operations on the function `f`.
   `V j` to `V' (σ j)`, then `L_{V, w} (f ∘ φ) = (L_{V', σ w} f) ∘ φ`.
 * `TauCeti.frameDeriv_zero`, `TauCeti.frameDerivWord_zero`: derivatives of the zero function.
 * `TauCeti.frameDeriv_add`, `TauCeti.frameDerivWord_add`: derivatives of a sum.
+* `TauCeti.frameDeriv_sub`, `TauCeti.frameDerivWord_sub`: derivatives of a difference.
 * `TauCeti.frameDeriv_clm_comp`, `TauCeti.frameDerivWord_clm_comp`: derivatives commute with
   postcomposition with a continuous linear map.
 * `TauCeti.frameDeriv_const_smul`: derivatives commute with multiplication by a constant.
@@ -98,6 +99,14 @@ theorem frameDeriv_add (V : ι → Π x : M, TangentSpace I x) (j : ι) {f g : M
   rw [Pi.add_apply, frameDeriv_apply, frameDeriv_apply, frameDeriv_apply,
     mvfderiv_add (hf x) (hg x), add_apply]
 
+/-- The derivative of a difference of differentiable functions along a vector field. -/
+theorem frameDeriv_sub (V : ι → Π x : M, TangentSpace I x) (j : ι) {f g : M → F}
+    (hf : MDifferentiable I 𝓘(𝕜, F) f) (hg : MDifferentiable I 𝓘(𝕜, F) g) :
+    frameDeriv I V j (f - g) = frameDeriv I V j f - frameDeriv I V j g := by
+  funext x
+  rw [Pi.sub_apply, frameDeriv_apply, frameDeriv_apply, frameDeriv_apply,
+    mvfderiv_sub (hf x) (hg x), sub_apply]
+
 /-- The derivative along a vector field commutes with postcomposition with a continuous linear
 map. -/
 theorem frameDeriv_clm_comp (V : ι → Π x : M, TangentSpace I x) (j : ι) (L : F →L[𝕜] F')
@@ -125,6 +134,18 @@ theorem frameDerivWord_add
   | cons j w ih =>
     simp only [frameDerivWord_cons, ih]
     exact frameDeriv_add V j ((hf.frameDerivWord hV w).mdifferentiable (by simp))
+      ((hg.frameDerivWord hV w).mdifferentiable (by simp))
+
+/-- Iterated derivatives of a difference of smooth functions along smooth vector fields. -/
+theorem frameDerivWord_sub
+    (hV : ∀ j, ContMDiff I I.tangent ∞ (fun x ↦ (V j x : TangentBundle I M))) (w : List ι)
+    {f g : M → F} (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) (hg : ContMDiff I 𝓘(𝕜, F) ∞ g) :
+    frameDerivWord I V w (f - g) = frameDerivWord I V w f - frameDerivWord I V w g := by
+  induction w with
+  | nil => simp
+  | cons j w ih =>
+    simp only [frameDerivWord_cons, ih]
+    exact frameDeriv_sub V j ((hf.frameDerivWord hV w).mdifferentiable (by simp))
       ((hg.frameDerivWord hV w).mdifferentiable (by simp))
 
 /-- Iterated derivatives along smooth vector fields commute with postcomposition with a continuous

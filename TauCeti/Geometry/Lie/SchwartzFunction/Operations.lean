@@ -170,16 +170,14 @@ theorem _root_.TauCeti.subset_schwartzSubmodule {S : Set C^∞⟮I, G; 𝓘(ℝ,
     (hL : ∀ X, ∀ f ∈ S, smoothLeftDeriv X f ∈ S) (hR : ∀ X, ∀ f ∈ S, smoothRightDeriv X f ∈ S)
     (hb : ∀ f ∈ S, ∀ r : ℕ, ∃ C : ℝ, ∀ g, H g ^ r * ‖f g‖ ≤ C) :
     S ⊆ schwartzSubmodule I H := fun f hf ↦ by
-  have hv (v : List (GroupLieAlgebra I G)) :
-      ∃ f' ∈ S, ⇑f' = frameDerivWord I mulInvariantVectorField v f := by
-    induction v with
-    | nil => exact ⟨f, hf, by simp⟩
-    | cons X v ih =>
-      obtain ⟨f', hf', h⟩ := ih
-      exact ⟨_, hR X f' hf', by rw [coe_smoothRightDeriv, h, frameDerivWord_cons]⟩
   have hwv (w v : List (GroupLieAlgebra I G)) : ∃ f' ∈ S, ⇑f' = invariantDeriv w v f := by
     induction w with
-    | nil => simpa [invariantDeriv_def] using hv v
+    | nil =>
+      induction v with
+      | nil => exact ⟨f, hf, by simp⟩
+      | cons X v ih =>
+        obtain ⟨f', hf', h⟩ := ih
+        exact ⟨_, hR X f' hf', by simp [h, invariantDeriv_def]⟩
     | cons X w ih =>
       obtain ⟨f', hf', h⟩ := ih
       exact ⟨_, hL X f' hf', by rw [coe_smoothLeftDeriv, h, invariantDeriv_cons_left]⟩
@@ -219,9 +217,7 @@ theorem seminorm_leftDeriv (r : ℕ) (w v : List (GroupLieAlgebra I G)) (X : Gro
 /-- Left and right differentiation of Schwartz functions commute. -/
 theorem leftDeriv_rightDeriv (X Y : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
     leftDeriv X (rightDeriv Y f) = rightDeriv Y (leftDeriv X f) :=
-  DFunLike.coe_injective <| by
-    simpa only [coe_leftDeriv, coe_rightDeriv] using
-      frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y f.contMDiff
+  toContMDiffMap_injective <| by simp [smoothLeftDeriv_smoothRightDeriv]
 
 /-- Left differentiation is additive in the Lie algebra element. -/
 theorem leftDeriv_add (X Y : GroupLieAlgebra I G) :

@@ -22,6 +22,8 @@ assumption on this map is needed.
 * `Submodule.ι_mem_of_mem_lieSpan` and
   `TauCeti.UniversalEnvelopingAlgebra.mem_center_iff_forall_lie_ι` describe how Lie
   generation interacts with left ideals and how to test centrality on generators.
+* `TauCeti.UniversalEnvelopingAlgebra.commute_of_forall_commute_ι`: an element commutes with the
+  image of an algebra homomorphism out of `U(L)` if it commutes with the images of the generators.
 * `TauCeti.UniversalEnvelopingAlgebra.lie_map_ι` transports bracket relations through
   non-unital ring homomorphisms. Commuting pairs only require a multiplicative map.
 * `TauCeti.UniversalEnvelopingAlgebra.representation` extends the action on a Lie module
@@ -119,6 +121,16 @@ theorem ι_mem_center_of_mem_center {y : L} (hy : y ∈ LieAlgebra.center R L) :
       neg_zero, map_zero]
 
 /-! ## Images of Lie generators -/
+
+/-- An element commutes with the image of an algebra homomorphism `ρ` out of `U(L)` if it commutes
+with the images of the Lie generators. -/
+theorem commute_of_forall_commute_ι {A : Type*} [Semiring A] [Algebra R A] (ρ : U →ₐ[R] A) {a : A}
+    (h : ∀ x : L, Commute (ρ (ι R x)) a) (u : U) : Commute (ρ u) a := by
+  induction u using induction_ι with
+  | ι x => exact h x
+  | algebraMap r => rw [AlgHom.commutes]; exact Algebra.commutes r a
+  | add u v hu hv => rw [map_add]; exact hu.add_left hv
+  | mul u v hu hv => rw [map_mul]; exact hu.mul_left hv
 
 /-- A multiplicative map preserves commutation of the images of Lie-commuting elements. -/
 theorem commute_of_lie_eq_zero {B : Type*} [Mul B] {F : Type*} [FunLike F U B]

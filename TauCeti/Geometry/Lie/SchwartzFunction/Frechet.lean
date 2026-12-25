@@ -101,9 +101,7 @@ private theorem exists_seminorm_le_basis_step
     Finset.sum_nonneg fun i _ ↦ by positivity, fun r f ↦ ?_⟩
   rw [hp, hT, Finset.sum_mul]
   refine (Finset.map_sum_le_sum (seminorm r w v) _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  have hx : seminorm r w v (x i • T' i f) = ‖x i‖ * seminorm r w v (T' i f) := by
-    rw [← Complex.coe_smul, map_smul_eq_mul, Complex.norm_real]
-  rw [hx, mul_assoc, mul_assoc]
+  rw [← Complex.coe_smul, map_smul_eq_mul, Complex.norm_real, mul_assoc, mul_assoc]
   refine mul_le_mul_of_nonneg_left ((hs r _).trans (mul_le_mul_of_nonneg_left ?_ hC))
     (norm_nonneg _)
   rw [← nsmul_eq_mul]
@@ -206,38 +204,28 @@ private theorem exists_isSmoothLimit [I.Boundaryless] (hu : CauchySeq u) :
   refine ⟨h, hh, fun g ↦ by simpa using hpt [] g, fun X g ↦ ?_⟩
   simp only [frameDeriv_mulRightInvariantVectorField_eq_sum_basis b X, Finset.sum_apply,
     Pi.smul_apply]
-  exact tendsto_finsetSum _ fun i _ ↦ (by simpa [frameDeriv_apply] using hpt [i] g :
-    Tendsto (fun n ↦ frameDeriv I mulRightInvariantVectorField (b i) (u n) g) atTop
-      (𝓝 (frameDeriv I mulRightInvariantVectorField (b i) h g))).const_smul _
+  exact tendsto_finsetSum _ fun i _ ↦ .const_smul (by simpa [frameDeriv_apply] using hpt [i] g) _
 
-/-- The left derivatives of a Cauchy sequence have the left derivative of the limit as their smooth
-limit. -/
-private theorem IsSmoothLimit.leftDeriv [CompleteSpace E] [I.Boundaryless] (hu : CauchySeq u)
-    (hh : IsSmoothLimit u h) (X : GroupLieAlgebra I G) :
-    IsSmoothLimit (fun n ↦ leftDeriv X (u n)) (frameDeriv I mulRightInvariantVectorField X h) := by
-  obtain ⟨h', hh'⟩ := exists_isSmoothLimit
-    ((LieSchwartzFunction.leftDeriv (H := H) X).uniformContinuous.comp_cauchySeq hu)
-  have e : frameDeriv I mulRightInvariantVectorField X h = h' := funext fun g ↦
-    tendsto_nhds_unique (by simpa only [comp_apply, coe_leftDeriv] using hh.tendsto_leftDeriv X g)
-      (hh'.tendsto g)
+/-- If a continuous operator `T` on Schwartz functions is given by an operator `D` on functions, and
+`D (u n)` converges pointwise to `D h` for a Cauchy sequence `u`, then `D h` is the smooth limit of
+`T (u n)`. -/
+private theorem isSmoothLimit_of_tendsto [I.Boundaryless] (hu : CauchySeq u)
+    (T : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) {D : (G → ℂ) → G → ℂ}
+    (hT : ∀ f, ⇑(T f) = D f) (hD : ∀ g, Tendsto (fun n ↦ D (u n) g) atTop (𝓝 (D h g))) :
+    IsSmoothLimit (fun n ↦ T (u n)) (D h) := by
+  obtain ⟨h', hh'⟩ := exists_isSmoothLimit (T.uniformContinuous.comp_cauchySeq hu)
+  have e : D h = h' := funext fun g ↦
+    tendsto_nhds_unique (hD g) (by simpa only [comp_apply, hT] using hh'.tendsto g)
   exact e ▸ hh'
 
 /-- The right derivatives of a Cauchy sequence have the right derivative of the limit as their
 smooth limit, since a right derivative at `g` is a left derivative at `g`. -/
 private theorem IsSmoothLimit.rightDeriv [I.Boundaryless] (hu : CauchySeq u)
     (hh : IsSmoothLimit u h) (X : GroupLieAlgebra I G) :
-    IsSmoothLimit (fun n ↦ rightDeriv X (u n)) (frameDeriv I mulInvariantVectorField X h) := by
-  obtain ⟨h', hh'⟩ := exists_isSmoothLimit
-    ((LieSchwartzFunction.rightDeriv (H := H) X).uniformContinuous.comp_cauchySeq hu)
-  have hg (f : G → ℂ) (g : G) : frameDeriv I mulInvariantVectorField X f g =
-      frameDeriv I mulRightInvariantVectorField (adjointContinuousLinearMap (I := I) g X) f g := by
-    rw [frameDeriv_apply, frameDeriv_apply,
-      mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint]
-  have e : frameDeriv I mulInvariantVectorField X h = h' := funext fun g ↦ by
-    refine tendsto_nhds_unique ?_ (hh'.tendsto g)
-    simpa only [comp_apply, coe_rightDeriv, hg] using
-      hh.tendsto_leftDeriv (adjointContinuousLinearMap (I := I) g X) g
-  exact e ▸ hh'
+    IsSmoothLimit (fun n ↦ rightDeriv X (u n)) (frameDeriv I mulInvariantVectorField X h) :=
+  isSmoothLimit_of_tendsto hu _ (coe_rightDeriv X) fun g ↦ by
+    simpa only [frameDeriv_apply, mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint]
+      using hh.tendsto_leftDeriv (adjointContinuousLinearMap (I := I) g X) g
 
 /-- All iterated invariant derivatives of a Cauchy sequence converge pointwise to those of its
 smooth limit. -/
@@ -257,7 +245,7 @@ private theorem IsSmoothLimit.tendsto_invariantDeriv [CompleteSpace E] [I.Bounda
       invariantDeriv_frameDeriv_mulRightInvariantVectorField (u _).contMDiff,
       invariantDeriv_frameDeriv_mulRightInvariantVectorField hh.contMDiff] using
       ih ((LieSchwartzFunction.leftDeriv (H := H) X).uniformContinuous.comp_cauchySeq hu)
-        (hh.leftDeriv hu X)
+        (isSmoothLimit_of_tendsto hu _ (coe_leftDeriv X) (hh.tendsto_leftDeriv X))
 
 end Complete
 
