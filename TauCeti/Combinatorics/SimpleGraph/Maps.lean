@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.Hom
 public import Mathlib.Algebra.Order.Group.End
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Combinatorics.SimpleGraph.Operations
 import Mathlib.Algebra.Group.Action.Basic
@@ -56,6 +57,10 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
 * `SimpleGraph.comap_compl`: pulling back along an injective map commutes with complements;
 * `SimpleGraph.compl_comap_compl_adj`: adjacency in `(Gᶜ.comap f)ᶜ`, the graph that replaces
   each vertex of `G` by a clique on its fibre;
+* `SimpleGraph.isIsolated_comap_equiv_iff`: pulling back along a bijection permutes the isolated
+  vertices;
+* `SimpleGraph.deleteIncidenceSet_comap_equiv`: erasing the edges at a vertex commutes with
+  pulling back along a bijection;
 * `SimpleGraph.restrictFin_adj` — two labels are joined in a window exactly when they are joined
   in the graph;
 * `SimpleGraph.comap_restrictFin_castLE` — a window of a longer window is the shorter window;
@@ -143,6 +148,21 @@ form. -/
 theorem compl_comap_compl_adj (G : SimpleGraph W) {f : V → W} {a b : V} :
     (Gᶜ.comap f)ᶜ.Adj a b ↔ a ≠ b ∧ (f a = f b ∨ G.Adj (f a) (f b)) := by
   simp only [compl_adj, comap_adj, not_and_not_right, imp_iff_not_or, not_not]
+
+/-- A vertex of the pullback of `G` along a bijection `e` is isolated exactly when its image is
+isolated in `G`. -/
+@[simp]
+theorem isIsolated_comap_equiv_iff (G : SimpleGraph W) (e : V ≃ W) {v : V} :
+    (G.comap e).IsIsolated v ↔ G.IsIsolated (e v) := by
+  simp only [IsIsolated, comap_adj]
+  exact ⟨fun h w hw ↦ h (e.symm w) (by simpa using hw), fun h w ↦ h (e w)⟩
+
+/-- Erasing the edges at `v` commutes with pulling back along a bijection `e`, which carries `v` to
+`e v`. -/
+theorem deleteIncidenceSet_comap_equiv (G : SimpleGraph W) (e : V ≃ W) (v : V) :
+    (G.comap e).deleteIncidenceSet v = (G.deleteIncidenceSet (e v)).comap e := by
+  ext a b
+  simp [deleteIncidenceSet_adj, e.injective.ne_iff]
 
 /-- The window of a graph on `ℕ` spanned by the first `n` labels. -/
 def restrictFin (G : SimpleGraph ℕ) (n : ℕ) : SimpleGraph (Fin n) :=

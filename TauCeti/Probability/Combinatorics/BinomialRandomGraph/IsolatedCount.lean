@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Combinatorics.SimpleGraph.IsolatedCount
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ExtensionWitness
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -35,6 +36,8 @@ this is the coupling that bounds the distance of `W` from the normal and Poisson
 * `SimpleGraph.binomialRandom_restrict_setOf_isIsolated`: restricted to the event that `v` is
   isolated, `G(V, p)` is the probability of that event times the law of `G.deleteIncidenceSet v`;
 * `SimpleGraph.binomialRandom_cond_setOf_isIsolated`: the conditional form;
+* `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq`: a vertex of `G(V, p)` has a prescribed
+  set `S` of neighbours with probability `p ^ #S * (1 - p) ^ (|V| - 1 - #S)`;
 * `SimpleGraph.binomialRandom_real_setOf_isIsolated`: a vertex of `G(V, p)` is isolated with
   probability `(1 - p) ^ (|V| - 1)`;
 * `SimpleGraph.integral_isolatedCount`: the mean number of isolated vertices is
@@ -126,34 +129,33 @@ section Fintype
 
 variable [Fintype V]
 
+/-- **The law of a neighbourhood.** A vertex `w` of `G(V, p)` has exactly the neighbours `S`, a
+set of vertices other than `w`, with probability `p ^ #S * (1 - p) ^ (|V| - 1 - #S)`: the pairs
+joining `w` to `S` are edges and the other pairs containing `w` are not. -/
+theorem binomialRandom_real_setOf_neighborSet_eq {w : V} {S : Finset V} (hw : w ∉ S) :
+    G(V, p).real {G | G.neighborSet w = S} =
+      p ^ #S * (1 - p : ℝ) ^ (Fintype.card V - 1 - #S) := by
+  classical
+  have hS : S ⊆ Finset.univ.erase w :=
+    fun u hu ↦ Finset.mem_erase.2 ⟨fun h ↦ hw (h ▸ hu), Finset.mem_univ u⟩
+  -- Having the neighbours `S` is witnessing the extension request `(S, V \ ({w} ∪ S))`.
+  have hset : {G : SimpleGraph V | G.neighborSet w = S} =
+      {G | G.IsExtensionWitness S (Finset.univ.erase w \ S) w} := by
+    ext G
+    simp only [Set.mem_ofPred_eq, isExtensionWitness_def, Set.ext_iff, mem_neighborSet,
+      Finset.mem_coe, Finset.mem_sdiff, Finset.mem_erase, Finset.mem_univ, and_true,
+      not_true_eq_false, ne_eq, false_and, not_false_eq_true, true_and]
+    refine ⟨fun h ↦ ⟨fun u hu ↦ (h u).2 hu, fun u hu hwu ↦ hu.2 ((h u).1 hwu)⟩,
+      fun ⟨h₁, h₂⟩ u ↦ ⟨fun hwu ↦ by_contra fun hu ↦ h₂ u ⟨(G.ne_of_adj hwu).symm, hu⟩ hwu, h₁ u⟩⟩
+  rw [hset, binomialRandom_real_setOf_isExtensionWitness (p := p) Finset.disjoint_sdiff hw
+    (by simp), coe_witnessProbability, Finset.card_sdiff_of_subset hS,
+    Finset.card_erase_of_mem (Finset.mem_univ w), Finset.card_univ]
+
 /-- A vertex of `G(V, p)` is isolated with probability `(1 - p) ^ (|V| - 1)`. -/
 theorem binomialRandom_real_setOf_isIsolated (v : V) :
     G(V, p).real {G | G.IsIsolated v} = (1 - p : ℝ) ^ (Fintype.card V - 1) := by
-  classical
-  set B : Finset (Sym2 V) := (Finset.univ.erase v).image fun w ↦ s(v, w)
-  have hB : (B : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by
-    intro e he
-    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 he)
-    simpa [eq_comm] using (Finset.mem_erase.1 hw).1
-  have hcard : #B = Fintype.card V - 1 := by
-    rw [Finset.card_image_of_injective _ fun _ _ h ↦ Sym2.congr_right.1 h,
-      Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ]
-  have hset : {G : SimpleGraph V | G.IsIsolated v} =
-      {G | ((∅ : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ G.edgeSet ∧
-        Disjoint (B : Set (Sym2 V)) G.edgeSet} := by
-    ext G
-    simp only [Set.mem_ofPred_eq, Finset.coe_empty, Set.empty_subset, true_and, IsIsolated,
-      Set.disjoint_left, Finset.mem_coe]
-    constructor
-    · intro h e he
-      obtain ⟨w, -, rfl⟩ := Finset.mem_image.1 he
-      exact h w
-    · intro h w hw
-      refine h (Finset.mem_image.2 ⟨w, Finset.mem_erase.2 ⟨?_, Finset.mem_univ w⟩, rfl⟩) hw
-      rintro rfl
-      exact G.irrefl hw
-  rw [hset, binomialRandom_real_setOf_subset_and_disjoint_edgeSet p (by simp) hB
-    (Finset.disjoint_empty_left B), hcard, Finset.card_empty, pow_zero, one_mul]
+  have h := binomialRandom_real_setOf_neighborSet_eq p (Finset.notMem_empty v)
+  simpa using h
 
 /-- The expectation of a function of `G(V, p)` over the event that `v` is isolated is the
 probability of that event times the expectation of the function of the graph with the edges at `v`
@@ -167,22 +169,13 @@ theorem integral_indicator_setOf_isIsolated (v : V) (g : SimpleGraph V → ℝ) 
       (measurable_of_finite g).aestronglyMeasurable,
     ← measureReal_def, binomialRandom_real_setOf_isIsolated, smul_eq_mul]
 
-omit [Fintype V] in
-/-- Relabelling the vertices along a bijection preserves the law of `G(V, p)`, so it preserves
-expectations. -/
-private theorem integral_comp_comap_equiv [Finite V] (e : V ≃ V) (g : SimpleGraph V → ℝ) :
-    ∫ G, g (G.comap e) ∂G(V, p) = ∫ G, g G ∂G(V, p) := by
-  conv_rhs => rw [← binomialRandom_map_comap p e.toEmbedding]
-  rw [integral_map (measurable_comap _).aemeasurable (measurable_of_finite g).aestronglyMeasurable]
-  simp
-
 /-- The law of the number of isolated vertices after erasing the edges at a vertex does not
 depend on the vertex. -/
 private theorem integral_isolatedCount_deleteIncidenceSet_eq (f : ℕ → ℝ) (v w : V) :
     ∫ G, f (G.deleteIncidenceSet w).isolatedCount ∂G(V, p) =
       ∫ G, f (G.deleteIncidenceSet v).isolatedCount ∂G(V, p) := by
   classical
-  rw [← integral_comp_comap_equiv p (Equiv.swap v w)]
+  rw [← integral_comp_comap_binomialRandom p (Equiv.swap v w).toEmbedding]
   simp [deleteIncidenceSet_comap_equiv]
 
 /-- The mean number of isolated vertices of `G(V, p)` is `|V| (1 - p) ^ (|V| - 1)`. -/
@@ -218,38 +211,9 @@ theorem integral_isolatedCount_mul (f : ℕ → ℝ) (v : V) :
 `p (1 - p) ^ (|V| - 2)`. -/
 theorem binomialRandom_real_setOf_neighborSet_eq_singleton {v w : V} (hwv : w ≠ v) :
     G(V, p).real {G | G.neighborSet w = {v}} = p * (1 - p : ℝ) ^ (Fintype.card V - 2) := by
-  classical
-  set B : Finset (Sym2 V) := ((Finset.univ.erase w).erase v).image fun u ↦ s(w, u)
-  have hA : (({s(w, v)} : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by simpa using hwv
-  have hB : (B : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by
-    intro e he
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 he)
-    simpa [eq_comm] using (Finset.mem_erase.1 (Finset.mem_erase.1 hu).2).1
-  have hAB : Disjoint {s(w, v)} B := by
-    refine Finset.disjoint_singleton_left.2 fun h ↦ ?_
-    obtain ⟨u, hu, huv⟩ := Finset.mem_image.1 h
-    exact (Finset.mem_erase.1 hu).1 (Sym2.congr_right.1 huv)
-  have hcard : #B = Fintype.card V - 2 := by
-    rw [Finset.card_image_of_injective _ fun _ _ h ↦ Sym2.congr_right.1 h,
-      Finset.card_erase_of_mem (Finset.mem_erase.2 ⟨hwv.symm, Finset.mem_univ v⟩),
-      Finset.card_erase_of_mem (Finset.mem_univ w), Finset.card_univ, Nat.sub_sub]
-  have hset : {G : SimpleGraph V | G.neighborSet w = {v}} =
-      {G | (({s(w, v)} : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ G.edgeSet ∧
-        Disjoint (B : Set (Sym2 V)) G.edgeSet} := by
-    ext G
-    simp only [Set.mem_ofPred_eq, Finset.coe_singleton, Set.singleton_subset_iff, mem_edgeSet,
-      Set.disjoint_left, Finset.mem_coe, Set.ext_iff, mem_neighborSet, Set.mem_singleton_iff]
-    constructor
-    · intro h
-      refine ⟨(h v).2 rfl, fun e he ↦ ?_⟩
-      obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 he
-      exact fun hwu ↦ (Finset.mem_erase.1 hu).1 ((h u).1 hwu)
-    · rintro ⟨hv, hB⟩ u
-      refine ⟨fun hwu ↦ by_contra fun huv ↦ hB (Finset.mem_image.2 ⟨u, Finset.mem_erase.2
-        ⟨huv, Finset.mem_erase.2 ⟨fun huw ↦ G.irrefl (huw ▸ hwu), Finset.mem_univ u⟩⟩, rfl⟩) hwu,
-        fun huv ↦ huv ▸ hv⟩
-  rw [hset, binomialRandom_real_setOf_subset_and_disjoint_edgeSet p hA hB hAB, hcard,
-    Finset.card_singleton, pow_one]
+  have h := binomialRandom_real_setOf_neighborSet_eq p (S := {v})
+    (Finset.notMem_singleton.2 hwv)
+  rwa [Finset.coe_singleton, Finset.card_singleton, pow_one, Nat.sub_sub] at h
 
 /-- **The difference of the size-bias coupling.** For the number `W` of isolated vertices of
 `G(V, p)` and the number `Wˢ` of isolated vertices of the graph with the edges at `v` erased,
@@ -286,9 +250,7 @@ theorem integral_abs_isolatedCount_add_one_sub (v : V) :
       (Finset.mem_erase.1 hw).1,
     Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ,
     nsmul_eq_mul, Nat.cast_sub (Fintype.card_pos_iff.2 ⟨v⟩)]
-  have hv : {G : SimpleGraph V | G.neighborSet v = {v}} = ∅ :=
-    Set.eq_empty_of_forall_notMem fun G ↦ G.neighborSet_ne_singleton_self v
-  simp [hv, mul_assoc]
+  simp [mul_assoc]
 
 end Fintype
 

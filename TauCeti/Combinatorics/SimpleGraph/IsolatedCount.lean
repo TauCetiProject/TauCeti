@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Notation.Indicator
-public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
-public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import TauCeti.Combinatorics.SimpleGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.DeleteEdges
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
@@ -18,11 +19,10 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 vertices adjacent to no vertex (Mathlib's `SimpleGraph.IsIsolated`). It is the count whose law
 under the binomial random graph is approximated by normal and Poisson laws.
 
-Erasing the edges at a vertex `v` (Mathlib's `SimpleGraph.deleteIncidenceSet`) makes `v` isolated,
-isolates the vertices whose only neighbour is `v`, and changes nothing when `v` is already
-isolated. This is the operation of the size-bias coupling
-of the count. Pulling a graph back along a bijection of the vertices permutes its isolated
-vertices, so it preserves the count.
+Erasing the edges at a vertex `v` (Mathlib's `SimpleGraph.deleteIncidenceSet`) makes `v` isolated
+and isolates the vertices whose only neighbour is `v`, so it adds them to the count. This is the
+operation of the size-bias coupling of the count. Pulling a graph back along a bijection of the
+vertices permutes its isolated vertices, so it preserves the count.
 
 ## Main results
 
@@ -30,8 +30,8 @@ vertices, so it preserves the count.
   satisfying `SimpleGraph.IsIsolated`, for any decidability instance;
 * `SimpleGraph.isolatedCount_eq_sum_indicator`: the count is the sum over the vertices of the
   indicator that the vertex is isolated;
-* `SimpleGraph.IsIsolated.deleteIncidenceSet_eq`: erasing the edges at an isolated vertex changes
-  nothing;
+* `SimpleGraph.isolatedCount_eq_zero_iff`, `SimpleGraph.isolatedCount_bot`: the count vanishes
+  exactly when no vertex is isolated, and every vertex of the empty graph is isolated;
 * `SimpleGraph.isolatedCount_deleteIncidenceSet_add_indicator`: erasing the edges at `v` adds `v`
   and the vertices whose only neighbour is `v` to the isolated vertices;
 * `SimpleGraph.isolatedCount_comap_equiv`: pulling back along a bijection preserves the count.
@@ -43,69 +43,7 @@ open Finset
 
 namespace SimpleGraph
 
-variable {V W : Type*}
-
-section IsIsolated
-
-/-- Erasing the edges at `v` makes `v` isolated. -/
-@[simp]
-theorem isIsolated_deleteIncidenceSet_self (G : SimpleGraph V) (v : V) :
-    (G.deleteIncidenceSet v).IsIsolated v :=
-  fun _ h ↦ (deleteIncidenceSet_adj.1 h).2.1 rfl
-
-/-- Erasing the edges at an isolated vertex changes nothing. -/
-theorem IsIsolated.deleteIncidenceSet_eq {G : SimpleGraph V} {v : V} (h : G.IsIsolated v) :
-    G.deleteIncidenceSet v = G := by
-  ext a b
-  rw [deleteIncidenceSet_adj]
-  refine ⟨fun hab ↦ hab.1, fun hab ↦ ⟨hab, ?_, ?_⟩⟩
-  · rintro rfl
-    exact h b hab
-  · rintro rfl
-    exact h a hab.symm
-
-/-- After erasing the edges at `v`, a vertex `w ≠ v` is isolated exactly when it was isolated or
-its only neighbour was `v`. -/
-theorem isIsolated_deleteIncidenceSet_iff {G : SimpleGraph V} {v w : V} (hw : w ≠ v) :
-    (G.deleteIncidenceSet v).IsIsolated w ↔ G.IsIsolated w ∨ G.neighborSet w = {v} := by
-  simp only [IsIsolated, deleteIncidenceSet_adj, Set.ext_iff, mem_neighborSet,
-    Set.mem_singleton_iff, not_and]
-  constructor
-  · intro h
-    by_cases hwv : G.Adj w v
-    · exact .inr fun u ↦ ⟨fun hu ↦ by_contra fun huv ↦ h u hu hw huv, fun huv ↦ huv ▸ hwv⟩
-    · exact .inl fun u hu ↦ h u hu hw fun huv ↦ hwv (huv ▸ hu)
-  · rintro (h | h) u hu - huv
-    · exact h u hu
-    · exact huv ((h u).1 hu)
-
-/-- No vertex has an isolated vertex as its only neighbour. -/
-theorem IsIsolated.neighborSet_ne_singleton {G : SimpleGraph V} {v : V} (h : G.IsIsolated v)
-    (w : V) : G.neighborSet w ≠ {v} := fun hw ↦
-  h w ((G.mem_neighborSet w v).1 (by rw [hw]; exact Set.mem_singleton v)).symm
-
-/-- No vertex is its own only neighbour. -/
-theorem neighborSet_ne_singleton_self (G : SimpleGraph V) (v : V) : G.neighborSet v ≠ {v} :=
-  fun h ↦ G.notMem_neighborSet_self (h ▸ Set.mem_singleton v)
-
-/-- A vertex of the pullback of `G` along a bijection `e` is isolated exactly when its image is
-isolated in `G`. -/
-@[simp]
-theorem isIsolated_comap_equiv_iff (G : SimpleGraph W) (e : V ≃ W) {v : V} :
-    (G.comap e).IsIsolated v ↔ G.IsIsolated (e v) := by
-  simp only [IsIsolated, comap_adj]
-  exact ⟨fun h w hw ↦ h (e.symm w) (by simpa using hw), fun h w ↦ h (e w)⟩
-
-/-- Erasing the edges at `v` commutes with pulling back along a bijection `e`, which carries `v` to
-`e v`. -/
-theorem deleteIncidenceSet_comap_equiv (G : SimpleGraph W) (e : V ≃ W) (v : V) :
-    (G.comap e).deleteIncidenceSet v = (G.deleteIncidenceSet (e v)).comap e := by
-  ext a b
-  simp [deleteIncidenceSet_adj, e.injective.ne_iff]
-
-end IsIsolated
-
-variable [Fintype V]
+variable {V W : Type*} [Fintype V]
 
 /-- The number of isolated vertices of a finite graph. -/
 noncomputable def isolatedCount (G : SimpleGraph V) : ℕ := by
@@ -127,6 +65,18 @@ theorem isolatedCount_eq_sum_indicator (G : SimpleGraph V) {R : Type*} [AddCommM
   classical
   rw [isolatedCount_eq_card_filter_isIsolated, card_filter, Nat.cast_sum]
   exact sum_congr rfl fun v _ ↦ by by_cases h : G.IsIsolated v <;> simp [h]
+
+/-- A finite graph has no isolated vertex exactly when its number of isolated vertices is zero. -/
+theorem isolatedCount_eq_zero_iff {G : SimpleGraph V} :
+    G.isolatedCount = 0 ↔ ∀ v, ¬ G.IsIsolated v := by
+  classical
+  simp [isolatedCount_eq_card_filter_isIsolated, filter_eq_empty_iff]
+
+/-- Every vertex of the empty graph is isolated. -/
+@[simp]
+theorem isolatedCount_bot : (⊥ : SimpleGraph V).isolatedCount = Fintype.card V := by
+  classical
+  simp [isolatedCount_eq_card_filter_isIsolated]
 
 /-- **Erasing the edges at a vertex.** Erasing the edges at `v` makes `v` isolated and isolates the
 vertices whose only neighbour is `v`, and it isolates no other vertex:
