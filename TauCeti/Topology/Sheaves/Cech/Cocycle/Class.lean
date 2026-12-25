@@ -44,6 +44,8 @@ have the same class in `H¹(X, P)`
 
 ## Main results
 
+* `TauCeti.Topology.CechOne.toCechCohomology_toHomology_cocyclesMap₁`: restricting a cocycle to a
+  finer cover does not change its class in the Čech cohomology of `X`.
 * `TauCeti.Topology.CechOne.exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero`: a cocycle
   whose class in the Čech cohomology of `X` vanishes is a coboundary on some refinement.
 * `TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff`: for a sheaf, the class of a
@@ -79,6 +81,18 @@ universe v u r
 namespace TauCeti.Topology.CechOne
 
 variable {X : TopCat.{u}} {R : Type r} [Ring R]
+
+/-- **Restriction to a finer cover preserves the class.** The restriction of a one-cocycle `c` of a
+presheaf of modules along a refinement of open covers has the same class as `c` in the degree one
+Čech cohomology of `X`. -/
+theorem toCechCohomology_toHomology_cocyclesMap₁ {P : (Opens X)ᵒᵖ ⥤ ModuleCat.{max u v} R}
+    {ι κ : Type u} {U : ι → Opens X} {V : κ → Opens X}
+    (φ : FormalCoproduct.mk κ V ⟶ FormalCoproduct.mk ι U) (hU : IsOpenCover U)
+    (hV : IsOpenCover V) (c : cocycles₁ P U) :
+    (toCechCohomology (ModuleCat.{max u v} R) 1 V hV).app P (toHomology P V (cocyclesMap₁ φ c)) =
+      (toCechCohomology (ModuleCat.{max u v} R) 1 U hU).app P (toHomology P U c) := by
+  rw [toHomology_cocyclesMap₁, ← ConcreteCategory.comp_apply,
+    homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ _ hU hV]
 
 /-- **A cocycle whose Čech class vanishes is a coboundary on a refinement.** If the class of a
 one-cocycle `c` of a presheaf of modules `P` for an open cover `U` of `X` vanishes in the degree
@@ -166,9 +180,7 @@ theorem exists_forall_toCechCohomology_toHomology_eq {P : (Opens X)ᵒᵖ ⥤ Mo
   choose W c hc using fun k ↦ exists_toCechCohomology_toHomology_eq (x k)
   obtain ⟨V, hV⟩ := Finite.exists_le W
   refine ⟨V, fun k ↦ cocyclesMap₁ (hV k).some (c k), fun k ↦ ?_⟩
-  rw [toHomology_cocyclesMap₁, ← ConcreteCategory.comp_apply,
-    homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ _ (W k).isOpenCover V.isOpenCover,
-    hc]
+  rw [toCechCohomology_toHomology_cocyclesMap₁ _ (W k).isOpenCover, hc]
 
 /-- **Comparing cocycles on two covers.** Let `c` and `c'` be one-cocycles of a presheaf of modules
 `P` for open covers `U` and `V` of `X`. If their restrictions to the cover by the pairwise
@@ -184,12 +196,9 @@ theorem toCechCohomology_toHomology_eq_of_toHomology_inf_eq
         FormalCoproduct.mk _ (fun p : ι × κ ↦ U p.1 ⊓ V p.2) ⟶ FormalCoproduct.mk κ V) c')) :
     (toCechCohomology (ModuleCat.{max u v} R) 1 U hU).app P (toHomology P U c) =
       (toCechCohomology (ModuleCat.{max u v} R) 1 V hV).app P (toHomology P V c') := by
-  rw [← homologyMap_cechComplexMap_comp_toCechCohomology_app _ _
-      ⟨Prod.fst, fun _ ↦ homOfLE inf_le_left⟩ hU (hU.inf hV),
-    ← homologyMap_cechComplexMap_comp_toCechCohomology_app _ _
-      ⟨Prod.snd, fun _ ↦ homOfLE inf_le_right⟩ hV (hU.inf hV),
-    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ← toHomology_cocyclesMap₁,
-    ← toHomology_cocyclesMap₁, h]
+  rw [← toCechCohomology_toHomology_cocyclesMap₁ ⟨Prod.fst, fun _ ↦ homOfLE inf_le_left⟩ hU
+      (hU.inf hV), ← toCechCohomology_toHomology_cocyclesMap₁
+      ⟨Prod.snd, fun _ ↦ homOfLE inf_le_right⟩ hV (hU.inf hV), h]
 
 /-- **A morphism bijective off isolated points is onto on degree one cohomology.** Let `α : P ⟶ Q`
 be a morphism of presheaves of modules which is bijective on the sections over every open subset
