@@ -19,7 +19,10 @@ complex of the `q`-derivatives of a `q`-framing of `R⟦h⟧` with coordinates `
 that there is at most one such `q`-framing, already if `A[T_i] → R` is formally unramified, and that
 it is compatible with every `A`-algebra map `φ : R → S` and every `q`-framing of `S⟦h⟧` with
 coordinates `φ T_i` (`TauCeti.QFraming.map_qDeriv_of_formallyUnramified`): the automorphisms are the
-identity modulo `h`, so they are determined by their values on the coordinates.
+identity modulo `h`, so they are determined by their values on the coordinates. Modulo `h` the
+`q`-derivatives of such a framing are the partial derivatives in the coordinates `T_i`
+(`TauCeti.QFraming.constantCoeff_qDeriv_C`), as soon as the differentials `d T_i` form a basis of
+`Ω[R⁄A]`.
 
 Over a `ℚ`-algebra `S` with formally étale coordinates that are nonzerodivisors, the `q`-framing
 exists (`TauCeti.QFraming.ofFormallyEtale`), and its `q`-derivatives are `∇_i = u_i ∂_i` for the
@@ -41,6 +44,7 @@ partial derivatives `∂_i` in the coordinates and explicit invertible operators
   `TauCeti.QFraming.map_qDeriv_of_formallyUnramified`: naturality of the automorphisms and of the
   `q`-derivatives.
 * `TauCeti.QFraming.eq_of_formallyUnramified`: uniqueness of the `q`-framing.
+* `TauCeti.QFraming.constantCoeff_qDeriv_C`: modulo `h`, `∇_i` is the partial derivative `∂_i`.
 * `TauCeti.QFraming.ofFormallyEtale_qDeriv_apply`: `∇_i = u_i ∂_i`.
 * `TauCeti.QFraming.map_qDeriv_ofFormallyEtale`: the `q`-derivatives after mapping to a `ℚ`-algebra.
 
@@ -128,6 +132,45 @@ theorem eq_of_formallyUnramified
     simpa using F.map_gamma_of_formallyUnramified F' hx (.id A R) hF hF' i f
 
 end Unique
+
+section Reduction
+
+variable (F : QFraming ι R⟦X⟧ (1 + X : A⟦X⟧))
+
+/-- **The `q`-derivatives modulo `X` are the partial derivatives.** Let `F` be a `q`-framing of
+`R⟦X⟧`, where `q = 1 + X`, with coordinates `T_i` whose differentials form a basis `b` of
+`Ω[R⁄A]`, for instance formally étale coordinates (`RingHom.FormallyEtale.kaehlerBasis`). Then
+`∇_i f ≡ ∂_i f` modulo `X` for `f ∈ R`, where `∂_i` is the partial derivative in the coordinate
+`T_i`, the derivation dual to `b i`. -/
+theorem constantCoeff_qDeriv_C {b : Module.Basis ι R Ω[R⁄A]}
+    (hb : ∀ i, KaehlerDifferential.D A R (x i) = b i) (hF : ∀ i, F.coord i = C (x i)) (i : ι)
+    (f : R) : constantCoeff (F.qDeriv i (C f)) = b.dualDerivation i f := by
+  -- `f ↦ ∇_i f mod X` is a derivation of `R`, since `γ_i` is the identity modulo `X`.
+  let δ : Derivation A R R :=
+    { toFun f := constantCoeff (F.qDeriv i (C f))
+      map_add' f g := by simp
+      map_smul' a f := by
+        rw [← C_smul_C, map_smul, Algebra.smul_def, algebraMap_C, map_mul, constantCoeff_C,
+          RingHom.id_apply, ← Algebra.smul_def]
+      map_one_eq_zero' := by simp [qDeriv_one]
+      leibniz' f g := by
+        -- Unfold the coercion of the structure being built to its `toFun`.
+        change constantCoeff (F.qDeriv i (C (f * g))) =
+          f * constantCoeff (F.qDeriv i (C g)) + g * constantCoeff (F.qDeriv i (C f))
+        rw [map_mul, qDeriv_mul, map_add, map_mul, map_mul, constantCoeff_gamma, constantCoeff_C,
+          constantCoeff_C]
+        ring }
+  have hδ : δ = b.dualDerivation i := Derivation.ext_of_kaehlerD_eq_basis hb fun j ↦ by
+    -- `δ` is a local definition; unfold its value at `T_j`.
+    change constantCoeff (F.qDeriv i (C (x j))) = _
+    rw [← hF]
+    obtain rfl | hij := eq_or_ne j i
+    · rw [qDeriv_coord_self, map_one, Module.Basis.dualDerivation_apply_self_of_kaehlerD_eq hb]
+    · rw [qDeriv_coord_of_ne F hij, map_zero,
+        Module.Basis.pairwise_dualDerivation_apply_eq_zero hb hij.symm]
+  exact DFunLike.congr_fun hδ f
+
+end Reduction
 
 section Rational
 
