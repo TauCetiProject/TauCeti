@@ -10,8 +10,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.TensorGeneration
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Tensor generation for extensions of a finite group by a diagonalizable group
@@ -128,7 +128,8 @@ theorem exists_surjective_of_isFreeOrbitBasis (V : FGComoduleCat.{u, v, x} R C) 
   refine ⟨Nat.card (Fin k × t), fun i ↦ (e i).2, fun i ↦ hfin.mem_toFinset.mp (e i).2.property,
     fun E b hb ↦ ?_⟩
   let p : E ⟶ V := ofHom <| h.orbitHom hb (fun i ↦ weightProj R G V' (e i).2 (x (e i).1)) fun i ↦
-    weightProj_mem_weightSpace (R := R) (G := G) (V := (corestrict f.toCoalgHom).obj V) _ _
+    (DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace V f.toCoalgHom _).ge
+      (weightProj_mem_weightSpace (R := R) (G := G) (V := (corestrict f.toCoalgHom).obj V) _ _)
   refine ⟨p, (LinearMap.range_eq_top (f := p.hom.toLinearMap)).mp (top_unique ?_)⟩
   rw [← hx, Submodule.span_le]
   rintro - ⟨j, rfl⟩
@@ -158,13 +159,12 @@ theorem exists_hasSplitOrbitWeight_tensorPow {U : FGComoduleCat.{u, v, u} R C} {
     ∃ n, HasSplitOrbitWeight f s (tensorPow U n : FGComoduleCat.{u, v, u} R C) g := by
   obtain ⟨n, hn⟩ := exists_hasSplitWeight_tensorPow hS (g := g₀⁻¹ * g) (hS' ▸ Submonoid.mem_top _)
   let e := (corestrict.{u, v, max u w, u} f.toCoalgHom).mapTensorPowIso U n
-  obtain ⟨w, hw, ψ, hψ⟩ := hasSplitWeight_iff.mp <|
-    hn.of_leftInverse e.inv.hom e.hom.hom.toLinearMap fun x ↦ by
-      have := ConcreteCategory.congr_hom e.inv_hom_id x
-      rwa [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] at this
+  have hw := hn.of_leftInverse e.inv.hom e.hom.hom.toLinearMap fun x ↦ by
+    have := ConcreteCategory.congr_hom e.inv_hom_id x
+    rwa [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] at this
   refine ⟨n + 1, ?_⟩
   rw [tensorPow_succ, ← mul_inv_cancel_left g₀ g]
-  exact hg₀.tensor ⟨w, hw, ψ, hψ⟩
+  exact hg₀.tensor hw
 
 include h in
 /-- **A criterion for tensor generation.** Let `U` be a finitely generated representation of `L`,
@@ -200,11 +200,16 @@ theorem exists_isLeftResolution_tensorPowRetractHull (U : FGComoduleCat.{u, v, u
   refine ⟨E, ⟨(isProjective_iff E).mpr (inferInstanceAs (Module.Projective R (Fin n × Γ → R))),
     (tensorPowRetractHull_iff U E).mpr ⟨Fin n, inferInstance, a,
       h.nonempty_retract_biproduct hb _ ha⟩, ?_⟩, p, hp⟩
-  have hmem (p) : b p ∈ restrictedWeightSpace f.toCoalgHom E (p.2 • wt p.1) :=
-    h.isFreeOrbitBasis_mem hb p
-  exact Module.Basis.hasWeightsIn (V := (corestrict f.toCoalgHom).obj E) b hmem fun q ↦
-    h.restrictedWeightSpace_smul_ne_bot (M := V) q.2
-      (Comodule.hasWeightsIn_iff_subset.mp hXT (hwt q.1))
+  -- The comodule underlying `(corestrict f.toCoalgHom).obj X` is `Corestrict f.toCoalgHom`.
+  have hw (X : FGComoduleCat.{u, v, u} R C) (g : G) :
+      DiagonalizableGroup.weightSpace X f.toCoalgHom g =
+        weightSpace R G ((corestrict f.toCoalgHom).obj X) g :=
+    DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace X f.toCoalgHom g
+  refine Module.Basis.hasWeightsIn (V := (corestrict f.toCoalgHom).obj E) b
+    (fun q ↦ (hw E _).le (h.isFreeOrbitBasis_mem hb q)) fun q ↦ ?_
+  have hq := hasWeightsIn_iff_subset.mp hXT (hwt q.1)
+  rw [Set.mem_ofPred_eq, ← hw] at hq ⊢
+  exact h.weightSpace_smul_ne_bot q.2 hq
 
 end Resolution
 
@@ -241,14 +246,14 @@ theorem monoidAlgebraBaseChange [Finite Γ] [MulAction Γ G]
 variable {M : Type*} [AddCommGroup M] [Module R M] [Comodule R C M]
 
 /-- Base change preserves weight vectors. -/
-theorem tmul_mem_restrictedWeightSpace {g : G} {m : M}
-    (hm : m ∈ restrictedWeightSpace f.toCoalgHom M g) (a : A) :
+theorem tmul_mem_weightSpace_baseChange {g : G} {m : M}
+    (hm : m ∈ DiagonalizableGroup.weightSpace M f.toCoalgHom g) (a : A) :
     letI := Comodule.baseChange (R := R) (H := C) (M := M) A
-    a ⊗ₜ m ∈ restrictedWeightSpace (baseChangeRestriction f A).toCoalgHom (A ⊗[R] M) g := by
-  let := Comodule.baseChange (R := R) (H := C) (M := M) A
-  rw [mem_restrictedWeightSpace, baseChangeRestriction, corestrictCoact_baseChange_tmul,
-    mem_restrictedWeightSpace.mp hm]
-  simp
+    a ⊗ₜ m ∈
+      DiagonalizableGroup.weightSpace (A ⊗[R] M) (baseChangeRestriction f A).toCoalgHom g := by
+  rw [DiagonalizableGroup.weightSpace_baseChange M f.toCoalgHom _ fun c x ↦ by
+    simp [baseChangeRestriction]]
+  exact Submodule.tmul_mem_baseChange_of_mem a hm
 
 /-- Base change preserves split free orbits. -/
 theorem _root_.TauCeti.ConstantGroup.HasSplitOrbitWeight.baseChange {g : G}
@@ -257,7 +262,7 @@ theorem _root_.TauCeti.ConstantGroup.HasSplitOrbitWeight.baseChange {g : G}
     HasSplitOrbitWeight (baseChangeRestriction f A) (baseChangePoints s A) (A ⊗[R] M) g := by
   let := Comodule.baseChange (R := R) (H := C) (M := M) A
   obtain ⟨v, hv, φ, hφ, hφ'⟩ := hasSplitOrbitWeight_iff.mp hM
-  refine hasSplitOrbitWeight_iff.mpr ⟨1 ⊗ₜ v, tmul_mem_restrictedWeightSpace A hv 1,
+  refine hasSplitOrbitWeight_iff.mpr ⟨1 ⊗ₜ v, tmul_mem_weightSpace_baseChange A hv 1,
     φ.baseChange A, by simp [hφ], fun γ hγ ↦ ?_⟩
   have hσ : basePointsRepresentation (H := A ⊗[R] C) (A ⊗[R] M) (baseChangePoints s A γ)
       (1 ⊗ₜ v) = 1 ⊗ₜ basePointsRepresentation (H := C) M (s γ) v :=
@@ -305,7 +310,7 @@ theorem exists_forall_exists_isLeftResolution [IsMulFG G] :
       (wt i) := (hb.hasSplitOrbitWeight i).baseChange A
   exact (h.monoidAlgebraBaseChange A).exists_isLeftResolution_tensorPowRetractHull
     ((FGComoduleCat.baseChange R C A).obj (of (Fin (n + 1) × Γ → R))) (S := Set.range wt)
-    (Set.forall_mem_range.mpr fun i ↦ hasSplitWeight_iff.mpr (hU i).exists_eq_one) hwt' (hU 0) V hV
+    (Set.forall_mem_range.mpr fun i ↦ (hU i).hasSplitWeight) hwt' (hU 0) V hV
 
 end Existence
 

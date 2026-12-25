@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 
 /-!
 # Representations of a split extension of a finite group
@@ -34,8 +34,6 @@ On the side of coordinate rings, the restriction of a `C`-comodule to `N` is giv
 
 * `TauCeti.ConstantGroup.IsSplitExtension.corestrictCoact_basePointsRepresentation`: the relation
   between the two actions on a `C`-comodule.
-* `TauCeti.ConstantGroup.corestrictCoact_baseChange_tmul`: restriction to `N` commutes with base
-  change.
 
 ## References
 
@@ -77,22 +75,6 @@ theorem lTensor_restrictMulLeft_coact (m : M) :
   rw [corestrictCoact_apply, toLinearMap_restrictMulLeft, LinearMap.lTensor_comp_apply,
     ← rTensor_coactComponent_coact, h]
   exact LinearMap.lTensor_rTensor_comm _ _ _
-
-/-- The restriction to `N` of the base change of a comodule is the base change of its restriction.
--/
-theorem corestrictCoact_baseChange_tmul {A D' : Type*} [CommSemiring A] [Algebra R A]
-    [CommSemiring D'] [Bialgebra A D'] (e : A ⊗[R] D ≃ₐc[A] D') (a : A) (m : M) :
-    letI := Comodule.baseChange (R := R) (H := C) (M := M) A
-    corestrictCoact (e.toBialgHom.comp
-        (Bialgebra.TensorProduct.map (BialgHom.id A A) f)).toCoalgHom (a ⊗ₜ[R] m) =
-      (e.toLinearEquiv.toLinearMap.lTensor (A ⊗[R] M))
-        (AlgebraTensorModule.distribBaseChange R A M D
-          (a ⊗ₜ corestrictCoact f.toCoalgHom m)) := by
-  let := Comodule.baseChange (R := R) (H := C) (M := M) A
-  rw [corestrictCoact_apply, corestrictCoact_apply, baseChange_coact, baseChangeCoact_tmul]
-  induction coact (R := R) (C := C) m with
-  | add x y hx hy => simp only [map_add, tmul_add, hx, hy]
-  | tmul n x => simp
 
 end Restriction
 
