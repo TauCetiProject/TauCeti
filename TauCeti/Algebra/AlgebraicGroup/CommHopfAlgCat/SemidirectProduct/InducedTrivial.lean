@@ -71,8 +71,10 @@ def coordinateRightHomInducedTrivial :
   Comodule.pullbackToInducedTrivial A.coordinateRightHom.hom A.coordinateInl.hom fun x ↦
     A.one_tmul_mem_inducedTrivial_coordinateInl_iff.mpr ⟨x, rfl⟩
 
--- Not a `simp` lemma: `simp` rewrites the carrier of `coordinateHopfAlgebra` to a tensor product.
+-- The lemma fires before the subterms of its left-hand side are simplified: `simp` would otherwise
+-- first rewrite the carrier of `coordinateHopfAlgebra` to a tensor product.
 /-- The morphism `O(Q) → O(L/N)` sends `x` to `1 ⊗ x`. -/
+@[simp↓]
 theorem coe_coordinateRightHomInducedTrivial_apply (x : K) :
     (A.coordinateRightHomInducedTrivial x : k ⊗[k] A.coordinateHopfAlgebra) =
       1 ⊗ₜ[k] A.coordinateRightHom.hom x :=
@@ -93,8 +95,9 @@ def coordinateRightHomInducedTrivialEquiv :
   Comodule.pullbackEquivInducedTrivial A.coordinateRightHom_injective
     fun _ ↦ A.one_tmul_mem_inducedTrivial_coordinateInl_iff
 
--- Not a `simp` lemma, for the same reason as `coe_coordinateRightHomInducedTrivial_apply`.
+-- The lemma fires early for the same reason as `coe_coordinateRightHomInducedTrivial_apply`.
 /-- The isomorphism of algebras is the morphism of comodules `coordinateRightHomInducedTrivial`. -/
+@[simp↓]
 theorem coe_coordinateRightHomInducedTrivialEquiv_apply (x : K) :
     (A.coordinateRightHomInducedTrivialEquiv x : k ⊗[k] A.coordinateHopfAlgebra) =
       A.coordinateRightHomInducedTrivial x :=

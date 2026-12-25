@@ -27,6 +27,11 @@ algebra-valued points.
   the two factor inclusions.
 * `TauCeti.GrpObj.Action.coordinateRightHom`: the coordinate morphism representing the projection
   to the acting factor.
+* `TauCeti.GrpObj.Action.coordinateInl_apply` and `coordinateInr_apply`: the two factor inclusions
+  on the tensor product; `coordinateInl_surjective` and `coordinateInr_surjective`: they are closed
+  immersions.
+* `TauCeti.GrpObj.Action.coordinateRightHom_comp_coordinateInr`: the inclusion of the acting factor
+  is a section of the projection.
 * `TauCeti.GrpObj.Action.map_coordinateInl_coordinateInr_comul`: the two factor inclusions and the
   comultiplication give the tensor decomposition of the coordinate algebra.
 * `TauCeti.GrpObj.Action.ofConv_pointMulEquiv_symm`: the point with given components.
@@ -40,7 +45,8 @@ algebra-valued points.
   (`TauCeti.GrpObj.Action.coordinateMap_id`,
   `TauCeti.GrpObj.Action.coordinateMap_comp_coordinateMap`) and compatible with the factor
   inclusions (`TauCeti.GrpObj.Action.coordinateMap_comp_coordinateInl`,
-  `TauCeti.GrpObj.Action.coordinateMap_comp_coordinateInr`).
+  `TauCeti.GrpObj.Action.coordinateMap_comp_coordinateInr`) and with the projections to the acting
+  factors (`TauCeti.GrpObj.Action.coordinateRightHom_comp_coordinateMap`).
 
 ## See also
 
@@ -263,9 +269,11 @@ theorem coordinateRightHom_apply
   -- By definition, `coordinateAlgEquiv` is the identity on elements.
   exact h'
 
--- Not a `simp` lemma: `simp` rewrites the carrier of `coordinateHopfAlgebra` to a tensor product.
+-- The lemma fires before the subterms of its left-hand side are simplified: `simp` would otherwise
+-- first rewrite the carrier of `coordinateHopfAlgebra` to a tensor product.
 /-- The inclusion of the acting factor followed by the projection is the identity, on coordinate
 algebras. -/
+@[simp↓]
 theorem coordinateInr_coordinateRightHom
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) (x : K) :
     A.coordinateInr.hom (A.coordinateRightHom.hom x) = x := by
@@ -279,9 +287,11 @@ theorem coordinateInr_coordinateRightHom
   -- Composites and identities of commutative algebras are by definition those of functions.
   exact h'
 
--- Not a `simp` lemma: `simp` rewrites the carrier of `coordinateHopfAlgebra` to a tensor product.
+-- The lemma fires before the subterms of its left-hand side are simplified: `simp` would otherwise
+-- first rewrite the carrier of `coordinateHopfAlgebra` to a tensor product.
 /-- The inclusion of the normal factor followed by the projection is trivial, on coordinate
 algebras. -/
+@[simp↓]
 theorem coordinateInl_coordinateRightHom
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) (x : K) :
     A.coordinateInl.hom (A.coordinateRightHom.hom x) =
@@ -295,6 +305,15 @@ theorem coordinateInl_coordinateRightHom
   rw [unop_comp, CommHopfAlgCat.Hom.grpObjMap_unop, CommHopfAlgCat.Hom.grpObjMap_unop] at h'
   -- The unit of the group of morphisms is by definition the counit followed by the unit map.
   exact h'
+
+/-- On coordinate Hopf algebras, the projection to the acting factor followed by the inclusion of
+that factor is the identity. -/
+@[reassoc (attr := simp)]
+theorem coordinateRightHom_comp_coordinateInr
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) :
+    A.coordinateRightHom ≫ A.coordinateInr = 𝟙 K := by
+  ext x
+  exact A.coordinateInr_coordinateRightHom x
 
 /-- The point of the semidirect product given by `coordinateAlgEquiv` has the inclusion of the left
 tensor factor as its component in the normal factor. -/
@@ -400,6 +419,39 @@ theorem coordinateInl_surjective
   ⟨A.coordinateAlgEquiv.symm (h ⊗ₜ 1), by
     rw [coordinateInl_apply, AlgEquiv.apply_symm_apply, Algebra.TensorProduct.map_tmul, map_one,
       Algebra.TensorProduct.rid_tmul, one_smul, AlgHom.id_apply]⟩
+
+/-- On coordinate algebras, the inclusion of the acting factor is evaluation of the left tensor
+factor at the identity. -/
+theorem coordinateInr_apply
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    (c : A.coordinateHopfAlgebra) :
+    A.coordinateInr.hom c = Algebra.TensorProduct.lid k K
+      (Algebra.TensorProduct.map (Bialgebra.counitAlgHom k H) (AlgHom.id k K)
+        (A.coordinateAlgEquiv c)) := by
+  have hcounit (t : A.coordinateHopfAlgebra ⊗[k] A.coordinateHopfAlgebra) :
+      Algebra.TensorProduct.map (Bialgebra.counitAlgHom k H) (AlgHom.id k K)
+        (Algebra.TensorProduct.map (A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H)
+          (A.coordinateInr.hom : A.coordinateHopfAlgebra →ₐ[k] K) t) =
+      (A.coordinateInr.hom : A.coordinateHopfAlgebra →ₐ[k] K).toLinearMap.lTensor k
+        (Coalgebra.counit.rTensor A.coordinateHopfAlgebra t) := by
+    induction t with
+    | add s t hs ht => simp only [map_add, hs, ht]
+    | tmul a b =>
+      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, LinearMap.rTensor_tmul,
+        LinearMap.lTensor_tmul, AlgHom.id_apply, Bialgebra.counitAlgHom_apply]
+      exact congrArg (· ⊗ₜ[k] _) (CoalgHomClass.counit_comp_apply A.coordinateInl.hom a)
+  rw [← A.map_coordinateInl_coordinateInr_comul, hcounit, Bialgebra.comulAlgHom_apply,
+    Coalgebra.rTensor_counit_comul, LinearMap.lTensor_tmul, Algebra.TensorProduct.lid_tmul,
+    one_smul]
+  -- What remains is the coercion of the bialgebra morphism to a linear map.
+  rfl
+
+/-- On coordinate algebras, the inclusion of the acting factor is surjective: it is a closed
+immersion. -/
+theorem coordinateInr_surjective
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) :
+    Function.Surjective A.coordinateInr.hom :=
+  Function.LeftInverse.surjective A.coordinateInr_coordinateRightHom
 
 /-- On coordinate algebras, the projection to the acting factor is injective. -/
 theorem coordinateRightHom_injective
@@ -521,6 +573,17 @@ theorem coordinateMap_comp_coordinateMap {H'' K'' : _root_.CommHopfAlgCat.{u} k}
   rw [CommHopfAlgCat.Hom.grpObjMap_comp, grpObjMap_coordinateMap, grpObjMap_coordinateMap,
     grpObjMap_coordinateMap, map_hom_hom, map_hom_hom, map_hom_hom]
   simp
+
+/-- The induced coordinate morphism is compatible with the projections to the acting factors. -/
+@[reassoc (attr := simp)]
+theorem coordinateRightHom_comp_coordinateMap
+    (h : A'.hom ≫ CommHopfAlgCat.Hom.grpObjMap f =
+      (CommHopfAlgCat.Hom.grpObjMap e ⊗ₘ CommHopfAlgCat.Hom.grpObjMap f) ≫ A.hom) :
+    A.coordinateRightHom ≫ coordinateMap h = e ≫ A'.coordinateRightHom := by
+  apply CommHopfAlgCat.Hom.grpObjMap_injective
+  rw [CommHopfAlgCat.Hom.grpObjMap_comp, CommHopfAlgCat.Hom.grpObjMap_comp,
+    grpObjMap_coordinateMap, grpObjMap_coordinateRightHom, grpObjMap_coordinateRightHom,
+    ← Grp.comp_hom_hom, map_comp_rightHom, Grp.comp_hom_hom, Grp.ofHom_hom_hom]
 
 /-- The induced coordinate morphism is compatible with the inclusions of the normal factors. -/
 @[reassoc (attr := simp)]

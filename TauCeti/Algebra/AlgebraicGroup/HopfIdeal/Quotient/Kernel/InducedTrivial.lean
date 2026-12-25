@@ -14,8 +14,9 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.InducedTrivial
 
 Let `G → Q` be a morphism of affine groups with kernel `N`, and assume that the functions on `G`
 invariant under `N` are the functions pulled back from `Q`. This holds when `G → Q` is faithfully
-flat, and when it has a section. Then the comodule `O(G/N)` induced from the trivial comodule of
-`N` is the regular comodule `O(Q)`.
+flat, and when it has a section. Then the elements of the comodule `O(G/N)` induced from the
+trivial comodule of `N` are the functions pulled back from `Q`. If moreover `O(Q) → O(G)` is
+injective, as in the two cases above, `O(G/N)` is the regular comodule `O(Q)`.
 
 `TauCeti.HopfIdeal.coinvariants` consists of the functions with `f (g n) = f g`, and the induced
 comodule of the functions with `f (n g) = f g`. The antipode exchanges the two conditions, by
