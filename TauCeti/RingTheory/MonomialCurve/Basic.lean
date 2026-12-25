@@ -47,15 +47,15 @@ extensions therefore takes the same value on `R[S]` and on `R[X]`.
 * `Polynomial.conductor_toSubring_semigroupSubalgebra`: the conductor of `R[S]` in `R[X]` is
   `(X ^ c)`.
 * `Polynomial.isPullback_semigroupSubalgebra`: the conductor square is a pullback square.
-* `Polynomial.finite_semigroupSubalgebra_quotient`: the quotients of `R[S]` by `(X ^ n)` are finite
-  over `R`.
+* `Polynomial.finite_semigroupSubalgebra_quotient`: the quotients of `R[S]` by
+  `(X ^ n) ∩ R[S]` are finite over `R`.
 
 ## References
 
 * L. Hesselholt, T. Nikolaus, *Algebraic K-theory of planar cuspidal curves*,
   [arXiv:1903.08295](https://arxiv.org/abs/1903.08295), §1.
-* L. Hesselholt, *On the K-theory of planar cuspidal curves and a new family of polytopes*,
-  [arXiv:1307.4591](https://arxiv.org/abs/1307.4591), §1.
+* L. Hesselholt, *On the K-theory of planar cuspical curves and a new family of polytopes*,
+  Contemp. Math. 620 (2014), 145–182, [arXiv:1303.6060](https://arxiv.org/abs/1303.6060), §1.
 -/
 
 public section

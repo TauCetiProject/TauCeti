@@ -40,15 +40,16 @@ For `(a, b) = (2, 3)`, where `R[X ^ 2, X ^ 3] / c = R`, see also `TauCeti.cuspSq
   is `(X ^ ((a - 1) (b - 1)))`.
 * `Polynomial.isPullback_adjoin_X_pow_pair`: the normalization square of the cusp is a pullback
   square.
-* `Polynomial.finite_adjoin_X_pow_pair_quotient`: the quotients of `R[X ^ a, X ^ b]` by `(X ^ n)`
-  are finite over `R`.
+* `Polynomial.finite_adjoin_X_pow_pair_quotient`: the quotients of `R[X ^ a, X ^ b]` by
+  `(X ^ n) ∩ R[X ^ a, X ^ b]` are finite over `R`.
 
 ## References
 
 * L. Hesselholt, T. Nikolaus, *Algebraic K-theory of planar cuspidal curves*,
   [arXiv:1903.08295](https://arxiv.org/abs/1903.08295), §1.
-* L. Hesselholt, *On the K-theory of planar cuspidal curves and a new family of polytopes*,
-  [arXiv:1307.4591](https://arxiv.org/abs/1307.4591), Remark 1.5 and Theorem 4.1.
+* L. Hesselholt, *On the K-theory of planar cuspical curves and a new family of polytopes*,
+  Contemp. Math. 620 (2014), 145–182, [arXiv:1303.6060](https://arxiv.org/abs/1303.6060),
+  Remark 1.5 and Theorem 4.1.
 -/
 
 public section
