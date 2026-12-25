@@ -76,6 +76,9 @@ norms that build adapted metrics on hyperbolic sets.
 nonnegative weights is nonnegative, even when the weights sum to zero. The proof of the
 weighted Hardy inequality uses this bound.
 
+`Finset.sum_div_card_mem_Icc` shows that the mean of finitely many numbers in `[0, 1]` lies in
+`[0, 1]`, even when there are none.
+
 `TauCeti.forall_pos_or_exists_eq_zero_of_prod_range_nonneg`: in a linearly ordered semiring, if
 every partial product `∏ k < n, f k` of a sequence is nonnegative, then either every term is
 positive or some term vanishes. The first nonpositive term cannot be negative, since the partial
@@ -255,6 +258,15 @@ theorem sum_mul_div_sum_nonneg {ι K : Type*} [DivisionSemiring K] [LinearOrder 
     [IsStrictOrderedRing K] {s : Finset ι} {w a : ι → K} (hw : ∀ i ∈ s, 0 ≤ w i)
     (ha : ∀ i ∈ s, 0 ≤ a i) : 0 ≤ (∑ i ∈ s, w i * a i) / ∑ i ∈ s, w i :=
   div_nonneg (sum_nonneg fun i hi ↦ mul_nonneg (hw i hi) (ha i hi)) (sum_nonneg hw)
+
+/-- The mean of finitely many numbers in `[0, 1]` lies in `[0, 1]`, including for the empty family,
+whose mean is `0`. -/
+theorem sum_div_card_mem_Icc {ι K : Type*} [DivisionSemiring K] [LinearOrder K]
+    [IsStrictOrderedRing K] (s : Finset ι) {a : ι → K} (ha : ∀ i ∈ s, a i ∈ Set.Icc 0 1) :
+    (∑ i ∈ s, a i) / #s ∈ Set.Icc 0 1 :=
+  ⟨div_nonneg (sum_nonneg fun i hi ↦ (ha i hi).1) (Nat.cast_nonneg _),
+    div_le_one_of_le₀ (by simpa using sum_le_card_nsmul s a 1 fun i hi ↦ (ha i hi).2)
+      (Nat.cast_nonneg _)⟩
 
 /-- **A `2 × 2` Cauchy–Binet inequality.** If for all `i, j ∈ s` the `2 × 2` minors
 `u₁ i * u₂ j - u₁ j * u₂ i` and `v₁ i * v₂ j - v₁ j * v₂ i` have a nonnegative product, then the
