@@ -24,8 +24,6 @@ commutative monoid with one, the count being cast from `ℕ`.
 * `Finsupp.card_toMultiset_eq_degree`: `card (toMultiset e) = e.degree`.
 * `Finsupp.prod_map_toMultiset`, `Finsupp.sum_map_toMultiset`: the product and the sum of mapped
   multiset entries count their multiplicities.
-* `Finsupp.sum_map_single_one_toList_toMultiset`: the unit steps along the list of the multiset of
-  `e` sum to `e`.
 * `Finsupp.toMultiset_add_single_one`: `toMultiset (e + single a 1) = a ::ₘ toMultiset e`.
 * `Finsupp.induction_add_single_one`: induction on exponent vectors by unit steps.
 * `Finsupp.toMultiset_sum_single_one`: `toMultiset (∑ i ∈ s, single (p i) 1) = s.val.map p`.
@@ -52,8 +50,6 @@ zero these counts determine a constant list.
   `|ν|`.
 * `List.sum_map_single_one_eq_single_iff`: a list has the letter counts of `m` copies of `i`
   exactly when it is `m` copies of `i`.
-* `List.exists_map_eq_of_sum_map_single_one_eq_mapDomain`: a list with the letter counts
-  `ν.mapDomain f` is the image under `f` of a list with the letter counts `ν`.
 -/
 
 public section
@@ -78,12 +74,6 @@ theorem prod_map_toMultiset {α M : Type*} [CommMonoid M] (s : α →₀ ℕ) (f
     (s.toMultiset.map f).prod = s.prod fun a n ↦ f a ^ n := by
   classical
   simp only [Finset.prod_multiset_map_count, toFinset_toMultiset, count_toMultiset, Finsupp.prod]
-
-/-- The list of the multiset of an exponent vector has that vector as its letter counts. -/
-theorem sum_map_single_one_toList_toMultiset {α : Type*} (e : α →₀ ℕ) :
-    (e.toMultiset.toList.map fun a ↦ single a 1).sum = e := by
-  rw [← Multiset.sum_coe, ← Multiset.map_coe, Multiset.coe_toList, sum_map_toMultiset]
-  simp
 
 /-- Adding one unit step at `a` to an exponent vector conses `a` onto its multiset. -/
 theorem toMultiset_add_single_one {α : Type*} (e : α →₀ ℕ) (a : α) :
@@ -242,25 +232,5 @@ theorem length_eq_degree_of_sum_map_single_one {ν : α →₀ ℕ} {l : List α
     (hl : (l.map fun k => Finsupp.single k 1).sum = ν) : l.length = ν.degree := by
   subst hl
   simp [map_list_sum, map_map, Function.comp_def, Finsupp.degree_single]
-
-/-- A list with the letter counts `ν.mapDomain f` is the image under `f` of a list with the letter
-counts `ν`. The map `f` need not be injective. -/
-theorem exists_map_eq_of_sum_map_single_one_eq_mapDomain {β : Type*} {f : α → β} {l : List β}
-    {ν : α →₀ ℕ} (hl : (l.map fun k => Finsupp.single k 1).sum = ν.mapDomain f) :
-    ∃ l' : List α, l'.map f = l ∧ (l'.map fun k => Finsupp.single k 1).sum = ν := by
-  classical
-  have hu := ν.sum_map_single_one_toList_toMultiset
-  -- The lists `l` and `u.map f` have the same letter counts, so they are permutations.
-  have hperm : l ~ ν.toMultiset.toList.map f := perm_iff_count.2 fun b => by
-    have h : (l.map fun k => Finsupp.single k 1).sum =
-        ((ν.toMultiset.toList.map f).map fun k => Finsupp.single k 1).sum := by
-      rw [hl]
-      nth_rw 1 [← hu]
-      rw [← Finsupp.mapDomain.addMonoidHom_apply, map_list_sum, map_map, map_map]
-      simp [Function.comp_def]
-    simpa only [sum_map_single_one_apply, Nat.cast_id] using DFunLike.congr_fun h b
-  obtain ⟨l', rfl, hl'⟩ : Relation.Comp (· = map f ·) (· ~ ·) l ν.toMultiset.toList := by
-    rwa [eq_map_comp_perm]
-  exact ⟨l', rfl, (hl'.map _).sum_eq.trans hu⟩
 
 end List

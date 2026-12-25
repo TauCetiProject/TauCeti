@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Rename
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.RingTheory.GradedAlgebra.Reindex
 
 /-!
 # The half algebra of a set of simple roots

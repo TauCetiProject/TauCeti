@@ -54,8 +54,6 @@ algebra is graded as soon as it sends each generator into the piece of the gener
 * `TauCeti.GradedAlgebra.finite_wordSpan_single`, `wordSpan_single_zero`: for the multidegree
   grading `deg i = Finsupp.single i 1`, each word span is finitely generated, and degree `0` gives
   `R ∙ 1`.
-* `TauCeti.GradedAlgebra.wordSpan_comp_single`: for the multidegree grading, the word spans of a
-  reindexed family `e ∘ f` are those of `e` in the degrees `β.mapDomain f`.
 * `TauCeti.GradedAlgebra.grade_eq_wordSpan`: a homogeneous generating family spans each graded piece
   by `wordSpan`, i.e., words of that total degree.
 * `TauCeti.GradedAlgebra.grade_le_of_adjoin_eq_top` and
@@ -371,21 +369,6 @@ theorem wordSpan_single_one (e : I → A) (i : I) :
     have h := (List.sum_map_single_one_eq_single_iff (R := ℕ) (m := 1)).mp (by simpa using hl)
     simp [h]
   · exact mem_wordSpan_self e (fun j => Finsupp.single j (1 : ℕ)) i
-
-/-- Reindexing the generators along a map `f`, injective or not, identifies the multidegree word
-span of `e ∘ f` in degree `β` with that of `e` in degree `β.mapDomain f`. -/
-theorem wordSpan_comp_single {I' : Type*} (f : I' → I) (e : I → A) (β : I' →₀ ℕ) :
-    wordSpan R (e ∘ f) (fun i => Finsupp.single i 1) β =
-      wordSpan R e (fun i => Finsupp.single i 1) (β.mapDomain f) := by
-  refine le_antisymm ((wordSpan_le_iff _ _).2 fun w hw => ?_)
-    ((wordSpan_le_iff _ _).2 fun w hw => ?_)
-  · rw [← List.map_map]
-    refine prod_mem_wordSpan_of_eq ?_
-    rw [← hw, ← Finsupp.mapDomain.addMonoidHom_apply, map_list_sum, List.map_map, List.map_map]
-    simp [Function.comp_def]
-  · obtain ⟨w, rfl, hw'⟩ := List.exists_map_eq_of_sum_map_single_one_eq_mapDomain hw
-    rw [List.map_map]
-    exact prod_mem_wordSpan_of_eq hw'
 
 end Multidegree
 
