@@ -7,10 +7,16 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Quasilinear
+import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Calculus.TangentCone.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Topology.MetricSpace.Lipschitz
+import TauCeti.Analysis.Calculus.LineDeriv.FundamentalDomain
 
 /-!
 # Lens functions and periodised moving cones
@@ -20,7 +26,7 @@ a *lens*, the region `{φ > 0}` of a slab `[t₁, t₂] × E` cut out by a funct
 conormal `-dφ` is a causal covector for the solution. Solutions periodic under a group `Λ` of
 spatial translations are handled through `Λ`-periodic `φ`, and the energy is integrated over a
 fundamental domain, which needs `{φ > 0}` to be relatively compact modulo `Λ`. Such a `φ` is a
-*lens function* (`TauCeti.IsLensFunction`).
+*lens function* (`TauCeti.IsLensFunction`), and the region is its lens (`TauCeti.lens`).
 
 The basic lens functions are the *periodised moving cones*
 
@@ -32,6 +38,12 @@ where `‖y‖_{E/Λ} = inf_{ℓ ∈ Λ} ‖y - ℓ‖` is the quotient norm, so
 
 The main results are:
 
+* `TauCeti.IsLensFunction.exists_isCompact_mapsTo` and
+  `TauCeti.IsLensFunction.exists_norm_fderivWithin_le`: a function that is periodic on the lens and
+  continuous on its closure takes the lens into a compact set, and its first derivatives are bounded
+  on the lens if it is `C¹` near that closure;
+* `TauCeti.IsLensFunction.exists_lipschitzOnWith_mul`: the product of a nonnegative lens function
+  and a real function periodic on the lens and `C¹` near its closure is Lipschitz on the slab;
 * `TauCeti.isLensFunction_periodizedMovingCone`: a periodised moving cone is a lens function on
   every slab of a proper space;
 * `TauCeti.periodizedMovingCone_pos_iff`: its positive set at time `t` is the union of the
@@ -128,6 +140,215 @@ protected theorem min (hφ : IsLensFunction Λ t₁ t₂ φ)
 end IsLensFunction
 
 end Lens
+
+/-! ### The lens of a function -/
+
+section LensSet
+
+open Function
+open scoped Pointwise
+
+variable [NormedAddCommGroup E] {Λ : AddSubgroup E} {s₁ s₂ t₁ t₂ : ℝ} {φ : ℝ × E → ℝ}
+
+/-- The *lens* of a function `φ` on the slab `[t₁, t₂] × E`: the set of points of the slab at which
+`φ` is positive. -/
+@[expose] def lens (t₁ t₂ : ℝ) (φ : ℝ × E → ℝ) : Set (ℝ × E) := {q | q.1 ∈ Icc t₁ t₂ ∧ 0 < φ q}
+
+omit [NormedAddCommGroup E] in
+/-- A point is in the lens of `φ` when it lies in the slab and `φ` is positive there. -/
+@[simp]
+theorem mem_lens {q : ℝ × E} : q ∈ lens t₁ t₂ φ ↔ q.1 ∈ Icc t₁ t₂ ∧ 0 < φ q := Iff.rfl
+
+omit [NormedAddCommGroup E] in
+/-- Lenses on a shorter time interval are smaller. -/
+theorem lens_mono (h : Icc s₁ s₂ ⊆ Icc t₁ t₂) : lens s₁ s₂ φ ⊆ lens t₁ t₂ φ :=
+  fun _ hq ↦ ⟨h hq.1, hq.2⟩
+
+/-- The closure of a lens stays in the slab. -/
+theorem closure_lens_subset : closure (lens t₁ t₂ φ) ⊆ Icc t₁ t₂ ×ˢ univ :=
+  closure_minimal (fun _ hq ↦ ⟨hq.1, mem_univ _⟩) (isClosed_Icc.prod isClosed_univ)
+
+omit [NormedAddCommGroup E] in
+/-- The positive part of a function has the same lens. -/
+@[simp]
+theorem lens_max_zero : lens t₁ t₂ (fun q ↦ max (φ q) 0) = lens t₁ t₂ φ := by
+  ext q
+  simp
+
+/-- Near a point of the slab off the closure of its lens, a nonnegative function vanishes. -/
+theorem eventuallyEq_zero_of_notMem_closure_lens (hφ : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ φ (t, x))
+    {q : ℝ × E} (hq : q ∉ closure (lens t₁ t₂ φ)) : φ =ᶠ[𝓝[Icc t₁ t₂ ×ˢ univ] q] 0 := by
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds (isClosed_closure.isOpen_compl.mem_nhds hq)] with p hp hpc
+  exact le_antisymm (not_lt.1 fun h ↦ hpc (subset_closure ⟨hp.1, h⟩)) (hφ p.1 hp.1 p.2)
+
+namespace IsLensFunction
+
+/-- The restriction of a lens function to a shorter time interval is a lens function. -/
+protected theorem mono (hφ : IsLensFunction Λ t₁ t₂ φ) (h : Icc s₁ s₂ ⊆ Icc t₁ t₂) :
+    IsLensFunction Λ s₁ s₂ φ where
+  exists_lipschitzOnWith :=
+    hφ.exists_lipschitzOnWith.imp fun _ hC ↦ hC.mono (prod_mono_left h)
+  periodic ℓ hℓ t ht x := hφ.periodic ℓ hℓ t (h ht) x
+  exists_isCompact := hφ.exists_isCompact.imp fun _ hK ↦ ⟨hK.1, fun t ht x ↦ hK.2 t (h ht) x⟩
+
+/-- The positive part of a lens function is a lens function, with the same lens. -/
+theorem max_zero (hφ : IsLensFunction Λ t₁ t₂ φ) :
+    IsLensFunction Λ t₁ t₂ fun q ↦ max (φ q) 0 where
+  exists_lipschitzOnWith := by
+    obtain ⟨C, hC⟩ := hφ.exists_lipschitzOnWith
+    refine ⟨C, ?_⟩
+    rw [lipschitzOnWith_iff_restrict] at hC ⊢
+    exact hC.max_const 0
+  periodic ℓ hℓ t ht x := by rw [hφ.periodic ℓ hℓ t ht x]
+  exists_isCompact := hφ.exists_isCompact.imp fun _ hK ↦
+    ⟨hK.1, fun t ht x hx ↦ hK.2 t ht x (by simpa using hx)⟩
+
+/-- A lens function is continuous on its slab. -/
+theorem continuousOn (hφ : IsLensFunction Λ t₁ t₂ φ) : ContinuousOn φ (Icc t₁ t₂ ×ˢ univ) :=
+  hφ.exists_lipschitzOnWith.choose_spec.continuousOn
+
+/-- The lens of a lens function is invariant under the periods. -/
+theorem add_mem_lens (hφ : IsLensFunction Λ t₁ t₂ φ) {ℓ : E} (hℓ : ℓ ∈ Λ) {q : ℝ × E}
+    (hq : q ∈ lens t₁ t₂ φ) : (q.1, q.2 + ℓ) ∈ lens t₁ t₂ φ :=
+  ⟨hq.1, by rw [hφ.periodic ℓ hℓ q.1 hq.1]; exact hq.2⟩
+
+/-- The lens of a lens function is relatively open in the slab. -/
+theorem eventually_mem_lens (hφ : IsLensFunction Λ t₁ t₂ φ) {q : ℝ × E}
+    (hq : q ∈ lens t₁ t₂ φ) : ∀ᶠ p in 𝓝[Icc t₁ t₂ ×ˢ univ] q, p ∈ lens t₁ t₂ φ := by
+  filter_upwards [self_mem_nhdsWithin,
+    (hφ.continuousOn q ⟨hq.1, mem_univ _⟩).eventually (lt_mem_nhds hq.2)] with p hp hpos
+  exact ⟨hp.1, hpos⟩
+
+/-- Every point of the lens of a lens function is a translate, by a period, of a point of the lens
+lying in a fixed compact subset of the closure of the lens. -/
+theorem exists_isCompact_subset_closure (hφ : IsLensFunction Λ t₁ t₂ φ) :
+    ∃ K ⊆ closure (lens t₁ t₂ φ), IsCompact K ∧
+      ∀ q ∈ lens t₁ t₂ φ, ∃ ℓ ∈ Λ, (q.1, q.2 - ℓ) ∈ K ∩ lens t₁ t₂ φ := by
+  obtain ⟨K, hK, hφK⟩ := hφ.exists_isCompact
+  refine ⟨K ∩ closure (lens t₁ t₂ φ), inter_subset_right, hK.inter_right isClosed_closure,
+    fun q hq ↦ ?_⟩
+  obtain ⟨ℓ, hℓ, hqK⟩ := hφK q.1 hq.1 q.2 hq.2
+  have hmem : (q.1, q.2 - ℓ) ∈ lens t₁ t₂ φ := by
+    simpa [sub_eq_add_neg] using hφ.add_mem_lens (Λ.neg_mem hℓ) hq
+  exact ⟨ℓ, hℓ, ⟨hqK, subset_closure hmem⟩, hmem⟩
+
+/-- A function continuous on the closure of the lens of a lens function and periodic on the lens
+maps the lens into a compact subset of the image of that closure. -/
+theorem exists_isCompact_mapsTo {X : Type*} [TopologicalSpace X] (hφ : IsLensFunction Λ t₁ t₂ φ)
+    {g : ℝ × E → X} (hg : ContinuousOn g (closure (lens t₁ t₂ φ)))
+    (hper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, g (q.1, q.2 + ℓ) = g q) :
+    ∃ K ⊆ g '' closure (lens t₁ t₂ φ), IsCompact K ∧ MapsTo g (lens t₁ t₂ φ) K := by
+  obtain ⟨K, hKL, hK, hφK⟩ := hφ.exists_isCompact_subset_closure
+  refine ⟨g '' K, image_mono hKL, hK.image_of_continuousOn (hg.mono hKL), fun q hq ↦ ?_⟩
+  obtain ⟨ℓ, hℓ, hqK, hq'⟩ := hφK q hq
+  exact ⟨_, hqK, by simpa using (hper ℓ hℓ _ hq').symm⟩
+
+/-- A function continuous on the closure of the lens of a lens function and periodic on the lens is
+bounded on the lens. -/
+theorem exists_norm_le {V : Type*} [NormedAddCommGroup V] (hφ : IsLensFunction Λ t₁ t₂ φ)
+    {g : ℝ × E → V} (hg : ContinuousOn g (closure (lens t₁ t₂ φ)))
+    (hper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, g (q.1, q.2 + ℓ) = g q) :
+    ∃ M, 0 ≤ M ∧ ∀ q ∈ lens t₁ t₂ φ, ‖g q‖ ≤ M := by
+  obtain ⟨K, -, hK, hgK⟩ := hφ.exists_isCompact_mapsTo hg hper
+  obtain ⟨M, hM⟩ := hK.isBounded.exists_norm_le
+  exact ⟨max M 0, le_max_right _ _, fun q hq ↦ (hM _ (hgK hq)).trans (le_max_left _ _)⟩
+
+/-- There is a compact set of `E` whose translates by the periods contain, at every time, the
+support of a nonnegative lens function. -/
+theorem exists_isCompact_support_subset (hφ : IsLensFunction Λ t₁ t₂ φ)
+    (hφ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ φ (t, x)) :
+    ∃ K : Set E, IsCompact K ∧
+      ∀ t ∈ Icc t₁ t₂, support (fun x ↦ φ (t, x)) ⊆ (Λ : Set E) + K := by
+  obtain ⟨K, hK, hφK⟩ := hφ.exists_isCompact
+  refine ⟨Prod.snd '' K, hK.image continuous_snd, fun t ht x hx ↦ ?_⟩
+  obtain ⟨ℓ, hℓ, hk⟩ := hφK t ht x ((hφ0 t ht x).lt_of_ne' hx)
+  exact ⟨ℓ, hℓ, x - ℓ, ⟨_, hk, rfl⟩, by simp⟩
+
+/-- The product of a nonnegative lens function and a function periodic on its lens is periodic on
+the slab. -/
+theorem mul_periodic (hφ : IsLensFunction Λ t₁ t₂ φ) (hφ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ φ (t, x))
+    {p : ℝ × E → ℝ} (hper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, p (q.1, q.2 + ℓ) = p q) :
+    ∀ ℓ ∈ Λ, ∀ t ∈ Icc t₁ t₂, ∀ x, φ (t, x + ℓ) * p (t, x + ℓ) = φ (t, x) * p (t, x) := by
+  intro ℓ hℓ t ht x
+  rw [hφ.periodic ℓ hℓ t ht x]
+  rcases (hφ0 t ht x).eq_or_lt with h | h
+  · rw [← h, zero_mul, zero_mul]
+  · rw [hper ℓ hℓ (t, x) ⟨ht, h⟩]
+
+section Deriv
+
+variable [NormedSpace ℝ E] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {g : ℝ × E → V}
+
+/-- The derivative within the slab of a function which is periodic on a lens is periodic on that
+lens. -/
+theorem fderivWithin_add_eq (hφ : IsLensFunction Λ t₁ t₂ φ)
+    (hper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, g (q.1, q.2 + ℓ) = g q) :
+    ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, fderivWithin ℝ g (Icc t₁ t₂ ×ˢ univ) (q.1, q.2 + ℓ) =
+      fderivWithin ℝ g (Icc t₁ t₂ ×ˢ univ) q := by
+  intro ℓ hℓ q hq
+  have hslab : ((0 : ℝ), ℓ) +ᵥ (Icc t₁ t₂ ×ˢ (univ : Set E)) = Icc t₁ t₂ ×ˢ univ := by
+    ext p
+    simp [mem_vadd_set_iff_neg_vadd_mem]
+  have hshift (p : ℝ × E) : (p.1, p.2 + ℓ) = p + (0, ℓ) := by simp [Prod.ext_iff]
+  have heq : (fun p ↦ g (p + (0, ℓ))) =ᶠ[𝓝[Icc t₁ t₂ ×ˢ univ] q] g := by
+    filter_upwards [hφ.eventually_mem_lens hq] with p hp
+    rw [← hshift, hper ℓ hℓ p hp]
+  rw [← heq.fderivWithin_eq (by rw [← hshift, hper ℓ hℓ q hq]), fderivWithin_comp_add_right,
+    hslab, hshift]
+
+/-- If a function is `C¹` within the slab at the points of the closure of a lens, its derivative
+within the slab is continuous on that closure. -/
+theorem _root_.TauCeti.continuousOn_fderivWithin_closure_lens (h : t₁ < t₂)
+    (hg : ∀ q ∈ closure (lens t₁ t₂ φ), ContDiffWithinAt ℝ 1 g (Icc t₁ t₂ ×ˢ univ) q) :
+    ContinuousOn (fderivWithin ℝ g (Icc t₁ t₂ ×ˢ univ)) (closure (lens t₁ t₂ φ)) :=
+  fun q hq ↦ (((hg q hq).fderivWithin_right (m := 0)
+    ((uniqueDiffOn_Icc h).prod uniqueDiffOn_univ) le_rfl
+    (closure_lens_subset hq)).continuousWithinAt).mono closure_lens_subset
+
+/-- If `g` is `C¹` within the slab at the points of the closure of the lens of a lens function, and
+periodic on the lens, its first derivatives are bounded on the lens. -/
+theorem exists_norm_fderivWithin_le (hφ : IsLensFunction Λ t₁ t₂ φ) (h : t₁ < t₂)
+    (hg : ∀ q ∈ closure (lens t₁ t₂ φ), ContDiffWithinAt ℝ 1 g (Icc t₁ t₂ ×ˢ univ) q)
+    (hper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, g (q.1, q.2 + ℓ) = g q) :
+    ∃ M, 0 ≤ M ∧ ∀ q ∈ lens t₁ t₂ φ, ‖fderivWithin ℝ g (Icc t₁ t₂ ×ˢ univ) q‖ ≤ M :=
+  hφ.exists_norm_le (continuousOn_fderivWithin_closure_lens h hg) (hφ.fderivWithin_add_eq hper)
+
+/-- The product of a nonnegative lens function `φ` and a real function `p` which is periodic on the
+lens and `C¹` within the slab at the points of the closure of the lens is Lipschitz on the slab.
+Nothing is assumed of `p` away from the closure of the lens, where the product vanishes. -/
+theorem exists_lipschitzOnWith_mul [ProperSpace E] (hφ : IsLensFunction Λ t₁ t₂ φ)
+    (hφ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ φ (t, x)) {p : ℝ × E → ℝ}
+    (hp : ∀ q ∈ closure (lens t₁ t₂ φ), ContDiffWithinAt ℝ 1 p (Icc t₁ t₂ ×ˢ univ) q)
+    (hper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, p (q.1, q.2 + ℓ) = p q) :
+    ∃ C, LipschitzOnWith C (fun q ↦ φ q * p q) (Icc t₁ t₂ ×ˢ univ) := by
+  obtain ⟨K, hK, hφK⟩ := hφ.exists_isCompact_support_subset hφ0
+  refine LocallyLipschitzOn.exists_lipschitzOnWith_of_periodic (Λ := Λ) (fun q hq ↦ ?_)
+    (fun ℓ hℓ t ht x ↦ hφ.mul_periodic hφ0 hper ℓ hℓ t ht x) hK
+    fun t ht x hx ↦ hφK t ht (left_ne_zero_of_mul hx)
+  by_cases hqL : q ∈ closure (lens t₁ t₂ φ)
+  · -- Near the closure of the lens both factors are Lipschitz, and multiplication is locally so.
+    obtain ⟨C, hC⟩ := hφ.exists_lipschitzOnWith
+    obtain ⟨D, u, hu, hD⟩ := (hp q hqL).exists_lipschitzOnWith
+      ((convex_Icc t₁ t₂).prod convex_univ)
+    obtain ⟨B, v, hv, hB⟩ := (contDiff_mul (𝕜 := ℝ) (𝔸 := ℝ) (n := 1)).locallyLipschitz
+      (φ q, p q)
+    have hpair : ContinuousWithinAt (fun r ↦ (φ r, p r)) (Icc t₁ t₂ ×ˢ univ) q :=
+      (hφ.continuousOn q hq).prodMk (hp q hqL).continuousWithinAt
+    exact ⟨_, (Icc t₁ t₂ ×ˢ univ) ∩ (u ∩ (fun r ↦ (φ r, p r)) ⁻¹' v),
+      inter_mem self_mem_nhdsWithin (inter_mem hu (hpair hv)),
+      hB.comp ((hC.mono inter_subset_left).prodMk
+        (hD.mono (inter_subset_right.trans inter_subset_left))) fun r hr ↦ hr.2.2⟩
+  · refine ⟨0, _, eventuallyEq_zero_of_notMem_closure_lens hφ0 hqL,
+      LipschitzOnWith.of_dist_le_mul fun r hr s hs ↦ ?_⟩
+    simp only [mem_ofPred_eq, Pi.zero_apply] at hr hs
+    simp [hr, hs]
+
+end Deriv
+
+end IsLensFunction
+
+end LensSet
 
 /-! ### Periodised moving cones -/
 

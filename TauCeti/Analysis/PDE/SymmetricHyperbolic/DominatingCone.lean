@@ -34,6 +34,8 @@ bounded, so a single round cone with any prescribed centre dominates at all of t
   dominates at every state.
 * `TauCeti.QuasilinearSystem.continuousOn_dominatingSpeed`: the speed is continuous on the
   admissible states.
+* `TauCeti.QuasilinearSystem.exists_forall_mul_dotProduct_self_le_of_isCompact`: on a compact set
+  of admissible states the time coefficient is bounded below by a positive constant.
 * `TauCeti.QuasilinearSystem.exists_continuousOn_dominates`: a continuous dominating cone map
   exists.
 * `TauCeti.QuasilinearSystem.exists_forall_dominates_of_isCompact`: maximal speed, a single cone
@@ -85,18 +87,37 @@ theorem one_le_dominatingSpeed (U : EuclideanSpace ℝ (Fin N)) : 1 ≤ Q.domina
 theorem dominatingSpeed_pos (U : EuclideanSpace ℝ (Fin N)) : 0 < Q.dominatingSpeed U :=
   zero_lt_one.trans_le (Q.one_le_dominatingSpeed U)
 
+/-- The trace of the inverse time coefficient depends continuously on the state in the admissible
+region. -/
+theorem continuousOn_trace_inv_timeCoefficient :
+    ContinuousOn (fun V ↦ (Q.timeCoefficient V)⁻¹.trace) Q.domain := by
+  intro U hU
+  have hA : ContinuousAt Q.timeCoefficient U :=
+    Q.continuousOn_timeCoefficient.continuousAt (Q.isOpen_domain.mem_nhds hU)
+  exact ((continuous_id.matrix_trace.continuousAt).comp
+    (hA.matrix_inv (Q.posDef_timeCoefficient U hU).det_pos.ne')).continuousWithinAt
+
+/-- On a compact set of admissible states the time coefficient is bounded below by a positive
+constant. -/
+theorem exists_forall_mul_dotProduct_self_le_of_isCompact {K : Set (EuclideanSpace ℝ (Fin N))}
+    (hK : IsCompact K) (hKQ : K ⊆ Q.domain) :
+    ∃ c, 0 < c ∧ ∀ U ∈ K, ∀ ξ : Fin N → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ Q.timeCoefficient U *ᵥ ξ := by
+  obtain ⟨B, hB⟩ := hK.bddAbove_image (Q.continuousOn_trace_inv_timeCoefficient.mono hKQ)
+  have hB1 : 0 < max B 1 := lt_max_of_lt_right one_pos
+  refine ⟨(max B 1)⁻¹, inv_pos.2 hB1, fun U hU ξ ↦ ?_⟩
+  have hA := Q.posDef_timeCoefficient U (hKQ hU)
+  have hq : 0 ≤ ξ ⬝ᵥ Q.timeCoefficient U *ᵥ ξ := by
+    simpa only [star_trivial] using hA.posSemidef.dotProduct_mulVec_nonneg ξ
+  rw [inv_mul_le_iff₀ hB1, mul_comm]
+  exact (hA.dotProduct_self_le_dotProduct_mulVec_mul_trace_inv ξ).trans
+    (mul_le_mul_of_nonneg_left ((hB (mem_image_of_mem _ hU)).trans (le_max_left B 1)) hq)
+
 /-- The dominating speed depends continuously on the state in the admissible region. -/
 theorem continuousOn_dominatingSpeed : ContinuousOn Q.dominatingSpeed Q.domain := by
-  have hinv : ContinuousOn (fun V ↦ (Q.timeCoefficient V)⁻¹.trace) Q.domain := by
-    intro U hU
-    have hA : ContinuousAt Q.timeCoefficient U :=
-      Q.continuousOn_timeCoefficient.continuousAt (Q.isOpen_domain.mem_nhds hU)
-    exact ((continuous_id.matrix_trace.continuousAt).comp
-      (hA.matrix_inv (Q.posDef_timeCoefficient U hU).det_pos.ne')).continuousWithinAt
   have hspace : ContinuousOn (fun V ↦ ∑ i, ‖Q.spaceCoefficient i V‖) Q.domain :=
     continuousOn_finsetSum _ fun i _ ↦
       continuous_norm.comp_continuousOn (Q.continuousOn_spaceCoefficient i)
-  exact continuousOn_const.add (hinv.mul hspace)
+  exact continuousOn_const.add (Q.continuousOn_trace_inv_timeCoefficient.mul hspace)
 
 /-- The round cone centred at zero with speed `dominatingSpeed` dominates the system at every
 state. Outside the admissible region the symbol vanishes, so domination there is trivial. -/
