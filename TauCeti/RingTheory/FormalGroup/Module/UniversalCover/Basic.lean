@@ -88,7 +88,8 @@ def universalCover :
 theorem universalCover_eq_inverseLimit :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule S
-    ρ.universalCover a S = (algebraMap A (Module.End A (F.TopNilpotentPoint S)) a).inverseLimit :=
+    ρ.universalCover a S =
+      (algebraMap A (Module.End A (F.TopNilpotentPoint S)) a).inverseLimit :=
   (rfl)
 
 variable {a S}
@@ -100,7 +101,8 @@ theorem mem_universalCover {x : ℕ → F.TopNilpotentPoint S} :
     x ∈ ρ.universalCover a S ↔ ∀ n, a • x (n + 1) = x n := by
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
-  simp only [universalCover_eq_inverseLimit, Module.End.mem_inverseLimit, Module.algebraMap_end_apply]
+  simp only [universalCover_eq_inverseLimit, Module.End.mem_inverseLimit,
+    Module.algebraMap_end_apply]
 
 variable {ρ}
 
