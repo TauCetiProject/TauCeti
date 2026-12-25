@@ -39,6 +39,8 @@ This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.notMem_range_trivialSection_of_supp_eq` : a continuous point with
+  the support of an analytic point is not a trivial valuation.
 * `TauCeti.ValuationSpectrum.isAnalyticPoint_of_isTateRing` : over a Tate ring every point of
   `Spv A` (and hence `Spa(A, A⁺)`) is analytic.
 * `TauCeti.ValuationSpectrum.spaAnalytic_eq_spa_of_isTateRing` : **Wedhorn Remark 7.40(3)**,
@@ -234,6 +236,16 @@ theorem IsContinuous.supp_eq_of_specializes [IsHuberRing A] {x x' : Spv A} (hx :
         ⟨x'.toValuativeRel.vle_trans ha (@ValuativeRel.zero_vle A _ x'.toValuativeRel _), htn⟩))).1
     rw [← valuation_le_iff, map_pow] at hle
     exact hle.not_gt hn
+
+omit [IsTopologicalRing A] in
+/-- A continuous point with the support of an analytic point is not a trivial valuation. -/
+theorem notMem_range_trivialSection_of_supp_eq
+    {z v : Spv A} (hz : z.IsContinuous) (hv : v.IsAnalyticPoint) (hsupp : z.supp = v.supp) :
+    z ∉ Set.range trivialSection := by
+  rintro ⟨p, rfl⟩
+  have hopen := (isContinuous_trivialSection_iff p).mp hz
+  rw [← supp_trivialSection p, hsupp] at hopen
+  exact (isAnalyticPoint_def _).mp hv hopen
 
 /-- An analytic point supplies an element of an ideal of definition which is outside its
 support. Unlike an arbitrary element of the extended ideal, this witness is topologically

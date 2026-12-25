@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Points
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.DenseRange
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Rational.Basic
 
 /-!
 # Adic spectra of completed tensor products as subspaces
@@ -16,10 +17,9 @@ Let `(B, B⁺)` and `(C, C⁺)` be Huber pairs over `A`, along adic structure ma
 elements of `C` which are fractions `a / s` with `a s : A` and `s` a unit of `C` are dense in `C`.
 Then the left projection embeds the adic spectrum of `(B, B⁺) ⊗̂_A (C, C⁺)` into
 `Spa (B, B⁺)`. The example is the completed residue field of a point `x` of `Spa A`; over a Tate
-ring, when `x` has rank at most one, the image is the fibre over `x`.
-
-Over a Tate ring the image of the projection consists of the points of `Spa (B, B⁺)` whose
-restriction to `A` is the restriction of a point of `Spa (C, C⁺)`.
+ring, when `x` has rank at most one, the image is the fibre over `x`. The image of the projection
+over a Tate ring is computed in
+`TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Points`.
 
 ## References
 
@@ -117,46 +117,16 @@ theorem isEmbedding_spaComap_completedTensor_inl (S : Pair B) (T : Pair C)
   choose! b hb using hb
   refine isOpen_induced_iff.mpr
     ⟨_, isOpen_val_preimage_rationalSubset S.plus (G.image b) (b p), ?_⟩
-  ext z
-  have hu : z.val.valuation (CompletedTensor.inl A B C m) ≠ 0 :=
-    ((isUnit_inl m).map z.val.valuation).ne_zero
-  have hle (x y : Localization (denominators A B C)) (hx : x ∈ insert p G)
-      (hy : y ∈ insert p G) :
-      z.val.toValuativeRel.vle (CompletedTensor.inl A B C (b x))
-          (CompletedTensor.inl A B C (b y)) ↔
-        z.val.toValuativeRel.vle (fractionHom A B C x) (fractionHom A B C y) := by
-    rw [hb x hx, hb y hy, ← valuation_le_iff, ← valuation_le_iff, map_mul, map_mul]
-    exact mul_le_mul_iff_of_pos_left (pos_iff_ne_zero.mpr hu)
-  have hne : z.val.toValuativeRel.vle (CompletedTensor.inl A B C (b p)) 0 ↔
-      z.val.toValuativeRel.vle (fractionHom A B C p) 0 := by
-    rw [hb p (Finset.mem_insert_self _ _), ← valuation_le_iff, ← valuation_le_iff, map_mul,
-      map_zero, nonpos_iff_eq_zero, nonpos_iff_eq_zero, mul_eq_zero, or_iff_right hu]
-  have hres (x y : B) : ((Pair.completedTensor.inl A S T).spaComap z).val.toValuativeRel.vle x y ↔
-      z.val.toValuativeRel.vle (CompletedTensor.inl A B C x) (CompletedTensor.inl A B C y) := by
-    rw [Pair.Hom.spaComap_val, Pair.completedTensor.toRingHom_inl, comap_vle]
-  rw [Set.mem_preimage, Set.mem_preimage, Set.mem_preimage, ← heq, mem_rationalSubset_iff,
-    mem_rationalSubset_iff]
-  simp only [hres, map_zero, z.property, ((Pair.completedTensor.inl A S T).spaComap z).property,
-    true_and, Finset.forall_mem_image]
-  exact and_congr (forall₂_congr fun g hg ↦
-      hle g p (Finset.mem_insert_of_mem hg) (Finset.mem_insert_self _ _)) (not_congr hne)
-
-/-- **The image of the adic spectrum of a completed tensor product over a Tate ring**: it is the
-set of points of `Spa (B, B⁺)` whose restriction to `A` comes from a point of `Spa (C, C⁺)`. -/
-theorem range_spaComap_completedTensor_inl [IsTateRing A] (S : Pair B) (T : Pair C) :
-    Set.range (Pair.completedTensor.inl A S T).spaComap =
-      {y | comap (algebraMap A B) y.val ∈
-        Set.range fun x : spa T.plus ↦ comap (algebraMap A C) x.val} := by
-  ext y
-  constructor
-  · rintro ⟨z, rfl⟩
-    refine ⟨(Pair.completedTensor.inr A S T).spaComap z, ?_⟩
-    simp only [Pair.Hom.spaComap_val, Pair.completedTensor.toRingHom_inl,
-      Pair.completedTensor.toRingHom_inr, comap_comap, CompletedTensor.inl_comp_algebraMap]
-  · rintro ⟨x, hx⟩
-    obtain ⟨z, hz, -⟩ := exists_spaPoint_completedTensor A S T y x hx.symm
-    refine ⟨z, Subtype.ext ?_⟩
-    rw [Pair.Hom.spaComap_val, Pair.completedTensor.toRingHom_inl, hz]
+  have h (g) (hg : g ∈ insert p G) :
+      CompletedTensor.inl A B C (b g) = fractionHom A B C g * CompletedTensor.inl A B C m :=
+    (hb g hg).trans (mul_comm _ _)
+  have hG : (G.image b).image (CompletedTensor.inl A B C) =
+      (G.image (fractionHom A B C)).image (· * CompletedTensor.inl A B C m) := by
+    rw [Finset.image_image, Finset.image_image]
+    exact Finset.image_congr fun g hg ↦ h g (Finset.mem_insert_of_mem hg)
+  rw [Pair.completedTensor.inl_spaComap_preimage_rationalSubset S T (G.image b) (b p), ← heq,
+    ← rationalSubset_image_mul_right _ (G.image (fractionHom A B C)) (fractionHom A B C p)
+      (CompletedTensor.inl A B C m) (isUnit_inl m), hG, h p (Finset.mem_insert_self _ _)]
 
 end TauCeti.ValuationSpectrum
 

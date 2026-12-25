@@ -39,15 +39,6 @@ open Huber
 
 variable {A : Type*} [CommRing A]
 
-/-- A continuous point with the support of an analytic point is not a trivial valuation. -/
-private theorem notMem_range_trivialSection_of_supp_eq [TopologicalSpace A]
-    {z v : Spv A} (hz : z.IsContinuous) (hv : v.IsAnalyticPoint) (hsupp : z.supp = v.supp) :
-    z ∉ Set.range trivialSection := by
-  rintro ⟨p, rfl⟩
-  have hopen := (isContinuous_trivialSection_iff p).mp hz
-  rw [← supp_trivialSection p, hsupp] at hopen
-  exact (isAnalyticPoint_def _).mp hv hopen
-
 /-- The completed residue field of an analytic point is Tate. -/
 theorem IsAnalyticPoint.isTateRing_residueFieldCompletion
     [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] {v : Spv A}
