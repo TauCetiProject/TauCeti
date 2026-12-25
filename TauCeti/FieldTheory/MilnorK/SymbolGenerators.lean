@@ -241,8 +241,8 @@ theorem exists_finset_forall_map_mem_span_symbol_cons (pb : PowerBasis F E) {n :
 degree prime to `p` and a field `E'` of degree `p` over `F'` containing `E`, that is
 `E' = E ⊗[F] F'`, such that the image of `x` in `K_{n+1}ᴹ(E')` is an integer combination of symbols
 `{y, x₁, …, xₙ}` with `y ∈ E'ˣ` and every `xᵢ` the image of a unit of `F'`. -/
-theorem exists_coprime_finrank_map_mem_span_symbol_cons {F E : Type u} [Field F] [Field E]
-    [Algebra F E] (hp : (Module.finrank F E).Prime) {n : ℕ} {x : MilnorK E}
+theorem exists_coprime_finrank_map_mem_span_symbol_cons {F : Type u} {E : Type*} [Field F]
+    [Field E] [Algebra F E] (hp : (Module.finrank F E).Prime) {n : ℕ} {x : MilnorK E}
     (hx : x ∈ degree E (n + 1)) :
     ∃ (F' E' : Type u) (_ : Field F') (_ : Field E') (_ : Algebra F F') (_ : Algebra F' E')
       (_ : Algebra E E') (_ : Algebra F E') (_ : IsScalarTower F F' E') (_ : IsScalarTower F E E'),
@@ -251,10 +251,10 @@ theorem exists_coprime_finrank_map_mem_span_symbol_cons {F E : Type u} [Field F]
       map (algebraMap E E') x ∈ Submodule.span ℤ (Set.image2 (fun y l ↦ symbol (y :: l)) Set.univ
         {l : List E'ˣ | l.length = n ∧
           ∀ u ∈ l, u ∈ (Units.map (algebraMap F' E' : F' →* E')).range}) := by
-  obtain ⟨pb⟩ := Field.nonempty_powerBasis_of_finrank_prime hp
+  obtain ⟨pb⟩ := TauCeti.Field.nonempty_powerBasis_of_finrank_prime hp
   obtain ⟨T, hT, hTx⟩ := exists_finset_forall_map_mem_span_symbol_cons pb hx
   obtain ⟨F', _, _, _, hcop, hsplit⟩ :=
-    Polynomial.exists_coprime_finrank_forall_splits hp T (by simpa [pb.finrank] using hT)
+    TauCeti.Polynomial.exists_coprime_finrank_forall_splits hp T (by simpa [pb.finrank] using hT)
   -- The minimal polynomial `π` of the generator stays irreducible over `F'`, and `E' = F'[t]/(π)`.
   have hπ : Irreducible ((minpoly F pb.gen).map (algebraMap F F')) :=
     (minpoly.irreducible pb.isIntegral_gen).map_of_coprime_finrank
@@ -278,7 +278,8 @@ theorem exists_coprime_finrank_map_mem_span_symbol_cons {F E : Type u} [Field F]
 theorem degree_succ_eq_span_symbol_cons_of_finrank_eq_two (hE : Module.finrank F E = 2) (n : ℕ) :
     degree E (n + 1) = Submodule.span ℤ (Set.image2 (fun y l ↦ symbol (y :: l)) Set.univ
       {l : List Eˣ | l.length = n ∧ ∀ u ∈ l, u ∈ (Units.map (algebraMap F E : F →* E)).range}) := by
-  obtain ⟨pb⟩ := Field.nonempty_powerBasis_of_finrank_prime (F := F) (E := E) (hE ▸ Nat.prime_two)
+  obtain ⟨pb⟩ :=
+    TauCeti.Field.nonempty_powerBasis_of_finrank_prime (F := F) (E := E) (hE ▸ Nat.prime_two)
   refine degree_succ_eq_span_symbol_cons_of_splits pb
     (fun f hf ↦ Splits.of_natDegree_le_one ?_) n
   rw [← pb.finrank, hE] at hf

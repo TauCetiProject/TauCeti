@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 public import TauCeti.RingTheory.MilnorK.Grading
 public import TauCeti.RingTheory.MilnorK.Residue
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
+import TauCeti.RingTheory.Valuation.FiniteExtension
 
 /-!
 # Residues of Milnor K-theory along a ramified extension
@@ -44,6 +46,9 @@ When `w` is trivial on `F`, which is not a valuation extension with positive ram
   `∂_w(res_{E/F} x · {y}) = ord_w y · ι(λ_t x) - ι(∂_v x) {∂_w{y, t}}` for `y ∈ Eˣ`.
 * `Valuation.milnorResidue_map_of_comap_eq`: `∂_w ∘ φ_* = ρ_* ∘ ∂_v` for a homomorphism `φ` of
   valued fields inducing `ρ` on residue fields.
+* `Valuation.milnorResidue_map_algEquiv`: `∂_w(σ x) = τ(∂_w x)` for an automorphism `σ` of `E / F`
+  and the automorphism `τ` of `k_w / k_v` that it induces, if the valuation ring of `w` is the
+  integral closure of that of `v`.
 * `Valuation.milnorResidue_map_of_forall_ord_eq_zero`: if `ord_w` vanishes on the image of
   `Fˣ`, then `∂_w(res_{E/F} x) = 0`.
 
@@ -172,14 +177,38 @@ theorem milnorResidue_map_of_comap_eq (φ : F →+* E) (v : Valuation F ℤᵐ�
     (hρ : ∀ (a : v.valuationSubring) (b : w.valuationSubring), (b : E) = φ a →
       ρ (IsLocalRing.residue _ a) = IsLocalRing.residue _ b) (x : MilnorK F) :
     w.milnorResidue s hs (MilnorK.map φ x) = MilnorK.map ρ (v.milnorResidue t ht x) := by
-  -- Regard `E` as an `F`-algebra through `φ`, so that `algebraMap F E` is `φ` by definition.
+  -- Regard `E` as an `F`-algebra through `φ`, so that `algebraMap F E` is `φ` by definition; the
+  -- two `rfl`s below use only this.
   let := φ.toAlgebra
   have : v.HasExtension w := ⟨by rw [← hφ]; rfl⟩
   have hρ' : algebraMap _ _ = ρ := RingHom.ext fun a ↦ by
     obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective a
-    exact (hρ a (algebraMap _ _ a) rfl).symm
+    rw [IsLocalRing.ResidueField.algebraMap_residue]
+    exact (hρ a (algebraMap _ _ a) (HasExtension.coe_algebraMap_valuationSubring_eq v w a)).symm
   rw [← hρ', ← one_zsmul (MilnorK.map (algebraMap _ _) _)]
   exact v.milnorResidue_map_algebraMap w t ht s hs (fun r ↦ by rw [one_mul, ← hφ, ord_comap]; rfl) x
+
+/-- **Residues are equivariant under automorphisms.** Let `w` extend `v` along an algebraic
+extension `E / F`, and suppose that the valuation ring of `w` is the integral closure of that of `v`
+in `E`. Then `∂_w(σ x) = τ(∂_w x)` for every `F`-automorphism `σ` of `E` and every class `x` of
+`K_*ᴹ(E)`, where `τ` is the automorphism of the residue field of `w` induced by the restriction of
+`σ` to the valuation ring. -/
+theorem milnorResidue_map_algEquiv [Algebra F E] [Algebra.IsAlgebraic F E] (v : Valuation F ℤᵐ⁰)
+    (w : Valuation E ℤᵐ⁰) [v.HasExtension w]
+    [IsIntegralClosure w.valuationSubring v.valuationSubring E] (s : Eˣ) (hs : w.ord (s : E) = 1)
+    (σ : E ≃ₐ[F] E) (x : MilnorK E) :
+    w.milnorResidue s hs (MilnorK.map (σ : E →+* E) x) =
+      MilnorK.map (IsLocalRing.ResidueField.mapAlgEquiv'
+          (galRestrict v.valuationSubring F E w.valuationSubring σ) :
+        IsLocalRing.ResidueField w.valuationSubring →+*
+          IsLocalRing.ResidueField w.valuationSubring) (w.milnorResidue s hs x) := by
+  have : Algebra.IsIntegral v.valuationSubring w.valuationSubring :=
+    IsIntegralClosure.isIntegral_algebra _ E
+  refine milnorResidue_map_of_comap_eq _ w w (HasExtension.comap_algEquiv_eq v w σ) s hs s hs _
+    (fun a b hab ↦ ?_) x
+  obtain rfl : b = galRestrict v.valuationSubring F E w.valuationSubring σ a :=
+    Subtype.ext (hab.trans (algebraMap_galRestrict_apply v.valuationSubring σ a).symm)
+  exact IsLocalRing.ResidueField.mapAlgEquiv'_residue _ a
 
 /-- **Residues of classes from a subfield on which the valuation is trivial.** If `φ : F → E` is a
 ring homomorphism and `ord_w` vanishes on `φ(Fˣ)`, then the residue at `w` of the image of every

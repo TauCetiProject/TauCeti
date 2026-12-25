@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Normal.Defs
 public import TauCeti.RingTheory.MilnorK.Transfer.Residue.Basic
+public import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
@@ -16,8 +17,7 @@ import TauCeti.RingTheory.LocalRing.ResidueField.Instances
 import TauCeti.RingTheory.MilnorK.Ramification
 import TauCeti.RingTheory.Valuation.Discrete.Extension
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
-import TauCeti.RingTheory.Valuation.FiniteExtension
-import TauCeti.RingTheory.Valuation.Ramification.InitialIndex
+import TauCeti.RingTheory.Valuation.Ramification.FundamentalEquality
 
 /-!
 # The residue square for transfers of normal extensions of prime degree
@@ -35,10 +35,11 @@ tower transfers `TauCeti.MilnorK.towerTransfer` for arbitrary generating lists o
 Let `δ = ∂_v ∘ N_{E/F} - N_{l/k} ∘ ∂_w`. The proof shows that `δ(x)` is killed by a power of `p` and
 by an integer prime to `p`.
 
-* *The `p`-part.* This works for every finite normal extension `E / F`, of degree `m`. On the image
-  of `K_{n+1}ᴹ(F)` both composites are multiplication by `m = e f` after `∂_v`, so `δ` vanishes
-  there. An automorphism `σ` of `E / F` preserves `w` and induces an automorphism of `l / k`, and a
-  tower transfer is invariant under automorphisms up to torsion killed by the degree, so
+* *The `p`-part.* This works for every finite normal extension `E / F`, of degree `m`, such that the
+  valuation ring of `w` is a finite module over that of `v`. On the image of
+  `K_{n+1}ᴹ(F)` both composites are multiplication by `m = e f` after `∂_v`, so `δ` vanishes there.
+  An automorphism `σ` of `E / F` preserves `w` and induces an automorphism of `l / k`, and a tower
+  transfer is invariant under automorphisms up to torsion killed by the degree, so
   `m δ(σ x) = m δ(x)`. Since the image of `N_{E/F}(x)` in `K_{n+1}ᴹ(E)` is `[E : F]_i Σ_σ σ x`, it
   follows that `m² δ(x) = 0`
   (`Valuation.finrank_sq_nsmul_degreeMilnorResidue_towerTransfer`).
@@ -49,13 +50,16 @@ by an integer prime to `p`.
   `r · δ(x)` vanishes in the Milnor K-theory of the residue field `k'` of `F'`, and
   `d δ(x) = [k' : k] r δ(x) = 0`.
 
-Completeness enters through the uniqueness of the extension of `v`: in general the left-hand side is
-a sum over all the extensions of `v` to `E`.
+Completeness enters through the uniqueness of the extension of `v` and the finiteness of the
+valuation ring of `w` over that of `v`. If `F` is not complete, but the integral closure of the
+valuation ring of `v` in `E` is a finite module over it, the formula becomes
+`∂_v ∘ N_{E/F} = Σ_w N_{k_w/k} ∘ ∂_w`, a sum over all the extensions `w` of `v` to `E`.
 
 ## Main results
 
 * `Valuation.finrank_sq_nsmul_degreeMilnorResidue_towerTransfer`: for a finite normal extension
-  `E / F`, the square commutes after multiplication by `[E : F] ^ 2`.
+  `E / F` such that the valuation ring of `w` is a finite module over that of `v`, the square
+  commutes after multiplication by `[E : F] ^ 2`.
 * `Valuation.degreeMilnorResidue_towerTransfer_of_finrank_prime`: the square commutes for a normal
   extension of prime degree of a complete field.
 
@@ -81,36 +85,7 @@ namespace Valuation
 section Torsion
 
 variable {F E : Type u} [Field F] [Field E] [Algebra F E] (v : Valuation F ℤᵐ⁰)
-  (w : Valuation E ℤᵐ⁰) [v.HasExtension w] [Module.Finite v.valuationSubring w.valuationSubring]
-
-include v in
-/-- An `F`-automorphism `σ` of `E` preserves `w`, and the induced automorphism `τ` of the residue
-field of `w` satisfies `∂_w(σ x) = τ(∂_w x)`. -/
-private theorem exists_algEquiv_degreeMilnorResidue_degreeMap (s : Eˣ) (hs : w.ord (s : E) = 1)
-    (σ : E ≃ₐ[F] E) :
-    ∃ τ : ResidueField w.valuationSubring ≃ₐ[ResidueField v.valuationSubring]
-        ResidueField w.valuationSubring, ∀ {n : ℕ} (x : degree E (n + 1)),
-      w.degreeMilnorResidue s hs n (degreeMap (σ : E →+* E) (n + 1) x) =
-        degreeMap (τ : ResidueField w.valuationSubring →+* ResidueField w.valuationSubring) n
-          (w.degreeMilnorResidue s hs n x) := by
-  have : Module.Finite F E := moduleFinite_of_moduleFinite_valuationSubring v w
-  -- The valuation ring of `w` is the integral closure of that of `v`, so `σ` restricts to it.
-  have : IsIntegralClosure w.valuationSubring v.valuationSubring E :=
-    HasExtension.isIntegralClosure_valuationSubring v w
-  let σ₀ := galRestrict v.valuationSubring F E w.valuationSubring σ
-  have hσ₀ (a : w.valuationSubring) : ((σ₀ a : w.valuationSubring) : E) = σ a :=
-    algebraMap_galRestrict_apply v.valuationSubring σ a
-  have hw := w.surjective_iff_exists_ord_eq_one.2 ⟨s, hs⟩
-  have hσ : w.comap (σ : E →+* E) = w :=
-    eq_of_isEquiv_of_surjective (hw.comp σ.surjective) hw
-      (HasExtension.isEquiv_comap_algEquiv v w σ)
-  refine ⟨ResidueField.mapAlgEquiv' σ₀, fun x ↦ Subtype.ext ?_⟩
-  rw [coe_degreeMilnorResidue_apply, coe_degreeMap, coe_degreeMap, coe_degreeMilnorResidue_apply]
-  refine milnorResidue_map_of_comap_eq _ w w hσ s hs s hs _ (fun a b hab ↦ ?_) _
-  obtain rfl : b = σ₀ a := Subtype.ext (hab.trans (hσ₀ a).symm)
-  exact ResidueField.mapAlgEquiv'_residue σ₀ a
-
-variable [FiniteDimensional F E]
+  (w : Valuation E ℤᵐ⁰) [v.HasExtension w] [FiniteDimensional F E]
   (t : Fˣ) (ht : v.ord (t : F) = 1) (s : Eˣ) (hs : w.ord (s : E) = 1)
   {l : List E} (h : IntermediateField.adjoin F {b | b ∈ l} = ⊤)
   {l' : List (ResidueField w.valuationSubring)}
@@ -129,14 +104,21 @@ private theorem residueDefect_apply {n : ℕ} (x : degree E (n + 1)) :
         towerTransfer h' n (w.degreeMilnorResidue s hs n x) :=
   rfl -- by definition of `residueDefect`, through the applications of linear maps
 
+variable [Module.Finite v.valuationSubring w.valuationSubring]
+
 /-- For a normal extension, the defect of `σ x` agrees with that of `x` up to `[E : F]`-torsion. -/
 private theorem finrank_nsmul_residueDefect_degreeMap_algEquiv [Normal F E] (σ : E ≃ₐ[F] E) {n : ℕ}
     (x : degree E (n + 1)) :
     finrank F E • residueDefect v w t ht s hs h h' n (degreeMap (σ : E →+* E) (n + 1) x) =
       finrank F E • residueDefect v w t ht s hs h h' n x := by
-  obtain ⟨τ, hτ⟩ := exists_algEquiv_degreeMilnorResidue_degreeMap v w s hs σ
   have : IsIntegralClosure w.valuationSubring v.valuationSubring E :=
-    HasExtension.isIntegralClosure_valuationSubring v w
+    IsIntegralClosure.of_isIntegrallyClosed _ _ _
+  -- `σ` induces an automorphism `τ` of `l / k`, and `∂_w(σ x) = τ(∂_w x)`.
+  let τ := ResidueField.mapAlgEquiv' (galRestrict v.valuationSubring F E w.valuationSubring σ)
+  have hτ : w.degreeMilnorResidue s hs n (degreeMap (σ : E →+* E) (n + 1) x) =
+      degreeMap (τ : ResidueField w.valuationSubring →+* _) n (w.degreeMilnorResidue s hs n x) :=
+    Subtype.ext (by simpa only [coe_degreeMilnorResidue_apply, coe_degreeMap] using
+      milnorResidue_map_algEquiv v w s hs σ x)
   have : Normal (ResidueField v.valuationSubring) (ResidueField w.valuationSubring) :=
     IsLocalRing.normal_residueField F E
   rw [residueDefect_apply, residueDefect_apply, smul_sub, smul_sub,
@@ -163,9 +145,9 @@ theorem finrank_sq_nsmul_degreeMilnorResidue_towerTransfer [Normal F E] {n : ℕ
   rw [degreeMap_algebraMap_towerTransfer_of_splits h (fun y ↦ Normal.splits inferInstance y),
     map_nsmul, map_sum] at h0
   have hσ (σ : E →ₐ[F] E) : finrank F E • residueDefect v w t ht s hs h h' n
-      (degreeMap (σ : E →+* E) (n + 1) x) = finrank F E • residueDefect v w t ht s hs h h' n x :=
-    finrank_nsmul_residueDefect_degreeMap_algEquiv v w t ht s hs h h'
-      (algEquivEquivAlgHom F E |>.symm σ) x
+      (degreeMap (σ : E →+* E) (n + 1) x) = finrank F E • residueDefect v w t ht s hs h h' n x := by
+    have hσ' : ((AlgEquiv.ofBijective σ σ.bijective : E ≃ₐ[F] E) : E →+* E) = σ := by ext; simp
+    rw [← hσ', finrank_nsmul_residueDefect_degreeMap_algEquiv]
   have hcard : Fintype.card (E →ₐ[F] E) * Field.finInsepDegree F E = finrank F E := by
     rw [← Field.finSepDegree_mul_finInsepDegree, ← Nat.card_eq_fintype_card,
       Field.finSepDegree_eq_of_adjoin_splits F E E (IntermediateField.adjoin_univ F E)
@@ -191,7 +173,6 @@ variable {F E F' E' : Type u} [Field F] [Field E] [Field F'] [Field E'] [Algebra
   [Module.Finite v.valuationSubring w.valuationSubring]
   [Module.Finite v.valuationSubring v'.valuationSubring]
   [Module.Finite v'.valuationSubring w'.valuationSubring]
-  [Module.Finite w.valuationSubring w'.valuationSubring]
   [FiniteDimensional F E] [FiniteDimensional F' E']
   (t : Fˣ) (ht : v.ord (t : F) = 1) (s : Eˣ) (hs : w.ord (s : E) = 1)
   (t' : F'ˣ) (ht' : v'.ord (t' : F') = 1) (s' : E'ˣ) (hs' : w'.ord (s' : E') = 1)
@@ -231,13 +212,13 @@ private theorem finrank_nsmul_residueDefect_eq_zero (hcop : (finrank F E).Coprim
   -- Both transfers and both residues commute with restriction, the residues up to the common factor
   -- `e(F'/F) = e(E'/E)`.
   have key := hx h₁ h₁'
-  rw [residueDefect_apply, ← degreeMap_algebraMap_towerTransfer h h₁ hE,
+  rw [residueDefect_apply, ← degreeMap_algebraMap_towerTransfer_of_finrank_eq h h₁ hE,
     v.degreeMilnorResidue_degreeMap_algebraMap v' t ht t' ht'
       (ord_algebraMap_of_surjective v v' hv hv'),
     w.degreeMilnorResidue_degreeMap_algebraMap w' s hs s' hs'
       (ord_algebraMap_of_surjective w w' hw hw'),
-    hr, map_zsmul, ← degreeMap_algebraMap_towerTransfer h' h₁' hf, ← smul_sub, ← _root_.map_sub,
-    ← residueDefect_apply v w t ht s hs h h', natCast_zsmul, ← map_nsmul] at key
+    hr, map_zsmul, ← degreeMap_algebraMap_towerTransfer_of_finrank_eq h' h₁' hf, ← smul_sub,
+    ← _root_.map_sub, ← residueDefect_apply v w t ht s hs h h', natCast_zsmul, ← map_nsmul] at key
   rw [← hF, mul_comm, mul_smul]
   exact finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero key
 
@@ -248,8 +229,8 @@ end Coprime
 section PrimeDegree
 
 variable {F E : Type u} [Field F] [Field E] [Algebra F E] (v : Valuation F ℤᵐ⁰)
-  (w : Valuation E ℤᵐ⁰) [v.HasExtension w] [Module.Finite v.valuationSubring w.valuationSubring]
-  [FiniteDimensional F E] [IsAdicComplete (maximalIdeal v.valuationSubring) v.valuationSubring]
+  (w : Valuation E ℤᵐ⁰) [v.HasExtension w] [FiniteDimensional F E]
+  [IsAdicComplete (maximalIdeal v.valuationSubring) v.valuationSubring]
   (t : Fˣ) (ht : v.ord (t : F) = 1) (s : Eˣ) (hs : w.ord (s : E) = 1)
   {l : List E} (h : IntermediateField.adjoin F {b | b ∈ l} = ⊤)
   {l' : List (ResidueField w.valuationSubring)}
@@ -257,7 +238,8 @@ variable {F E : Type u} [Field F] [Field E] [Algebra F E] (v : Valuation F ℤ�
 
 /-- For an extension of prime degree of a complete field, the defect of the residue square is killed
 by an integer prime to the degree. -/
-private theorem exists_coprime_nsmul_residueDefect_eq_zero (hp : (finrank F E).Prime) {n : ℕ}
+private theorem exists_coprime_nsmul_residueDefect_eq_zero
+    [Module.Finite v.valuationSubring w.valuationSubring] (hp : (finrank F E).Prime) {n : ℕ}
     (x : degree E (n + 1)) :
     ∃ d : ℕ, (finrank F E).Coprime d ∧ d • residueDefect v w t ht s hs h h' n x = 0 := by
   have hv := v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩
@@ -272,14 +254,13 @@ private theorem exists_coprime_nsmul_residueDefect_eq_zero (hp : (finrank F E).P
     eq_normalizedExtension_of_isEquiv v E hv hw HasExtension.val_isEquiv_comap.symm
   have : IsScalarTower v.valuationSubring (v.normalizedExtension F' hv).valuationSubring
       (v.normalizedExtension E' hv).valuationSubring :=
-    .of_algebraMap_eq fun a ↦ Subtype.ext (IsScalarTower.algebraMap_apply F F' E' a)
+    .of_algebraMap_eq fun a ↦ Subtype.ext (by
+      simpa using IsScalarTower.algebraMap_apply F F' E' (a : F))
   have : IsScalarTower v.valuationSubring (v.normalizedExtension E hv).valuationSubring
       (v.normalizedExtension E' hv).valuationSubring :=
-    .of_algebraMap_eq fun a ↦ Subtype.ext (IsScalarTower.algebraMap_apply F E E' a)
+    .of_algebraMap_eq fun a ↦ Subtype.ext (by
+      simpa using IsScalarTower.algebraMap_apply F E E' (a : F))
   have : Module.Finite (v.normalizedExtension F' hv).valuationSubring
-      (v.normalizedExtension E' hv).valuationSubring :=
-    .of_restrictScalars_finite v.valuationSubring _ _
-  have : Module.Finite (v.normalizedExtension E hv).valuationSubring
       (v.normalizedExtension E' hv).valuationSubring :=
     .of_restrictScalars_finite v.valuationSubring _ _
   obtain ⟨t', ht'⟩ :=
@@ -296,17 +277,23 @@ private theorem exists_coprime_nsmul_residueDefect_eq_zero (hp : (finrank F E).P
 Corollary III.7.6.3). Let `F` be complete for the normalized discrete valuation `v`, let `E / F` be
 normal of prime degree, and let `w` be the normalized extension of `v` to `E`. Then
 `∂_v(N_{E/F} x) = N_{l/k}(∂_w x)` in `K_nᴹ(k)` for every `x ∈ K_{n+1}ᴹ(E)`, where `l / k` is the
-extension of residue fields and the transfers are taken along any generating lists. -/
+extension of residue fields and the transfers are taken along any generating lists. The valuation
+ring of `w` is a finite module over that of `v`, since `F` is complete. -/
 theorem degreeMilnorResidue_towerTransfer_of_finrank_prime [Normal F E]
     (hp : (finrank F E).Prime) {n : ℕ} (x : degree E (n + 1)) :
     v.degreeMilnorResidue t ht n (towerTransfer h (n + 1) x) =
       towerTransfer h' n (w.degreeMilnorResidue s hs n x) := by
+  have : Module.Finite v.valuationSubring w.valuationSubring := by
+    have hv := v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩
+    have hw := w.surjective_iff_exists_ord_eq_one.2 ⟨s, hs⟩
+    obtain rfl : w = v.normalizedExtension E hv :=
+      eq_normalizedExtension_of_isEquiv v E hv hw HasExtension.val_isEquiv_comap.symm
+    exact moduleFinite_valuationSubring_normalizedExtension v E hv
   obtain ⟨d, hd, hdx⟩ := exists_coprime_nsmul_residueDefect_eq_zero v w t ht s hs h h' hp x
   have hsq := finrank_sq_nsmul_degreeMilnorResidue_towerTransfer v w t ht s hs h h' x
   rw [← sub_eq_zero, ← smul_sub, ← residueDefect_apply] at hsq
   rw [← sub_eq_zero, ← residueDefect_apply v w t ht s hs h h']
-  have := Nat.dvd_gcd (addOrderOf_dvd_of_nsmul_eq_zero hsq) (addOrderOf_dvd_of_nsmul_eq_zero hdx)
-  rwa [(hd.pow_left 2).gcd_eq_one, Nat.dvd_one, AddMonoid.addOrderOf_eq_one_iff] at this
+  exact (nsmul_eq_zero_iff_of_coprime (hd.pow_left 2)).1 ⟨hsq, hdx⟩
 
 end PrimeDegree
 

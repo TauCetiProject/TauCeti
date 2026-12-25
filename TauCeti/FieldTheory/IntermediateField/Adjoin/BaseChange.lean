@@ -22,7 +22,8 @@ if a surjective `K₁`-algebra homomorphism `K₁ ⊗[K] L →ₐ[K₁] E` restr
 `1 ⊗ l` and `s` generates `K₁` over `K`, then the image of `s` generates `E` over `L`
 (`TauCeti.IntermediateField.adjoin_image_eq_top_of_surjective_tensorProduct`).
 
-It follows that `[E : L] ≤ [K₁ : K]`
+If `K₁ / K` is finite and the image of some `s ⊆ K₁` generates `E` over `L`, then
+`[E : L] ≤ [K₁ : K]`
 (`TauCeti.IntermediateField.finrank_le_of_adjoin_image_eq_top`). When the two degrees agree and are
 prime to `[L : K]`, the image of any set of generators of `K₁ / K` generates `E / L`
 (`TauCeti.IntermediateField.adjoin_image_eq_top_of_coprime_finrank`).
@@ -81,20 +82,15 @@ theorem finrank_le_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field 
     [IsScalarTower K K₁ E] [IsScalarTower K L E] [FiniteDimensional K K₁] {s : Set K₁}
     (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
     Module.finrank L E ≤ Module.finrank K K₁ := by
-  have hs (x : K₁) : IsAlgebraic L (algebraMap K₁ E x) :=
-    ((IsIntegral.of_finite K x).algebraMap.tower_top (A := L)).isAlgebraic
-  -- Multiplication `L ⊗[K] K₁ → E` is `L`-linear, and surjective.
-  let φ : L ⊗[K] K₁ →ₐ[L] E := Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId L E)
-    (IsScalarTower.toAlgHom K K₁ E)
-  have hφ : Function.Surjective φ := fun y ↦ by
-    obtain ⟨z, rfl⟩ :=
-      surjective_productLeftAlgHom_of_adjoin_image_eq_top K (fun x _ ↦ hs x) hgen y
-    refine ⟨Algebra.TensorProduct.comm K K₁ L z, ?_⟩
-    induction z using TensorProduct.inductionOn with
-    | tmul x l => simp [φ, mul_comm]
-    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-  rw [← Module.finrank_baseChange (R := L) (S := K) (M' := K₁)]
-  exact LinearMap.finrank_le_finrank_of_surjective (f := φ.toLinearMap) hφ
+  -- `E` is generated over `L` by the image `C` of `K₁`, which is an intermediate field of `E / K`.
+  let e := (IsScalarTower.toAlgHom K K₁ E).equivFieldRange
+  let C := (IsScalarTower.toAlgHom K K₁ E).fieldRange
+  have : FiniteDimensional K C := .of_surjective e.toLinearMap e.surjective
+  have hC : adjoin L (C : Set E) = ⊤ :=
+    top_unique (hgen ▸ adjoin.mono L _ _ (by rintro _ ⟨x, -, rfl⟩; exact ⟨x, rfl⟩))
+  have h := adjoin_rank_le_of_isAlgebraic_right L C
+  rw [hC, rank_top', ← Module.finrank_eq_rank K C, ← e.toLinearEquiv.finrank_eq] at h
+  exact Module.finrank_le_of_rank_le h
 
 /-- If `φ : K₁ ⊗[K] L →ₐ[K₁] E` is a surjective `K₁`-algebra homomorphism sending `1 ⊗ l` to
 `algebraMap L E l`, and `s` generates `K₁` over `K`, then the image of `s` generates `E` over

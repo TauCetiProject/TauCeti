@@ -12,7 +12,7 @@ import TauCeti.RingTheory.MilnorK.Ramification
 import TauCeti.RingTheory.Valuation.Discrete.Extension
 import TauCeti.RingTheory.Valuation.Discrete.Norm
 import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Norm
-import TauCeti.RingTheory.Valuation.Ramification.InitialIndex
+import TauCeti.RingTheory.Valuation.Ramification.FundamentalEquality
 
 /-!
 # Residues of transfers of symbols with one entry outside the base field

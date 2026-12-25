@@ -89,13 +89,18 @@ theorem IsLocalRing.normal_residueField {A B : Type*} (K L : Type*) [CommRing A]
       ((minpoly A b).map (_root_.IsLocalRing.residue A)) = 0 := by
     have : aeval (algebraMap B (_root_.IsLocalRing.ResidueField B) b) (minpoly A b) = 0 := by
       rw [aeval_algebraMap_apply, minpoly.aeval, map_zero]
-    rwa [← aeval_map_algebraMap (_root_.IsLocalRing.ResidueField A)] at this
+    rwa [← aeval_map_algebraMap (_root_.IsLocalRing.ResidueField A),
+      _root_.IsLocalRing.ResidueField.algebraMap_eq,
+      _root_.IsLocalRing.ResidueField.algebraMap_eq] at this
   have hmonic := (minpoly.monic hb).map (_root_.IsLocalRing.residue A)
   refine ⟨⟨_, hmonic, by rwa [aeval_def] at hroot⟩, ?_⟩
   refine Splits.of_dvd ?_ (hmonic.map _).ne_zero (Polynomial.map_dvd _ (minpoly.dvd _ _ hroot))
   have h := hs.map (_root_.IsLocalRing.residue B)
-  rw [Polynomial.map_map] at h ⊢
-  exact h
+  have hcomp : (algebraMap (_root_.IsLocalRing.ResidueField A)
+      (_root_.IsLocalRing.ResidueField B)).comp (_root_.IsLocalRing.residue A) =
+      (_root_.IsLocalRing.residue B).comp (algebraMap A B) :=
+    RingHom.ext fun a ↦ _root_.IsLocalRing.ResidueField.algebraMap_residue a
+  rwa [Polynomial.map_map, hcomp, ← Polynomial.map_map]
 
 end TauCeti
 

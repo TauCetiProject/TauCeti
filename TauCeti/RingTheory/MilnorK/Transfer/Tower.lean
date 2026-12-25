@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.PurelyInseparable.Tower
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
@@ -34,7 +35,7 @@ up to torsion.
 
 * `N_l` commutes with a base change `F' / F` such that `E' = E ⊗[F] F'` is a field, for the
   generating list of `E' / F'` given by the image of `l`
-  (`TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer`).
+  (`TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_finrank_eq`).
 
 * `N_l` is multiplication by `[E : F]` on the image of `K_nᴹ(F)`, in particular in degree zero; it
   satisfies the projection formula; and in degree one it is the field norm.
@@ -69,8 +70,9 @@ The tower transfer is defined by recursion on the list, the base field changing 
 * `TauCeti.MilnorK.coe_towerTransfer_map_algebraMap_mul`: the projection formula
   `N_l(res x · y) = x · N_l(y)`; `TauCeti.MilnorK.coe_towerTransfer_map_algebraMap_mul_ofUnit` is
   the case `N_l(res x · {u}) = x · {N(u)}` of a class of degree one.
-* `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer`: `res_{F'/F} ∘ N_l = N_{l'} ∘ res_{E'/E}` if
-  `[E' : F'] = [E : F]` and the image `l'` of `l` generates `E' / F'`.
+* `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_finrank_eq`:
+  `res_{F'/F} ∘ N_l = N_{l'} ∘ res_{E'/E}` if `[E' : F'] = [E : F]` and the image `l'`
+  of `l` generates `E' / F'`.
 * `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`:
   `res_{M/F} ∘ N_l = [E : F]_i · Σ_σ σ_*` if the minimal polynomials over `F` of the elements of `E`
   split over `M`.
@@ -261,9 +263,9 @@ be a field extension, and let `E' / F'` be a finite extension containing `E`, ge
 by the image of the list `l` that generates `E / F`. If `[E' : F'] = [E : F]`, that is, if
 `E' = E ⊗[F] F'`, then `res_{F'/F} ∘ N_l = N_{l'} ∘ res_{E'/E}`, where `l'` is the image of `l` in
 `E'`. -/
-theorem degreeMap_algebraMap_towerTransfer {F' E' : Type v} [Field F'] [Field E'] [Algebra F F']
-    [Algebra F' E'] [Algebra E E'] [Algebra F E'] [IsScalarTower F F' E'] [IsScalarTower F E E']
-    [FiniteDimensional F' E'] (h : adjoin F {b | b ∈ l} = ⊤)
+theorem degreeMap_algebraMap_towerTransfer_of_finrank_eq {F' E' : Type v} [Field F'] [Field E']
+    [Algebra F F'] [Algebra F' E'] [Algebra E E'] [Algebra F E'] [IsScalarTower F F' E']
+    [IsScalarTower F E E'] [FiniteDimensional F' E'] (h : adjoin F {b | b ∈ l} = ⊤)
     (h' : adjoin F' {b | b ∈ l.map (algebraMap E E')} = ⊤) (hd : finrank F' E' = finrank F E)
     {n : ℕ} (x : degree E n) :
     degreeMap (algebraMap F F') n (towerTransfer h n x) =
@@ -294,20 +296,19 @@ theorem degreeMap_algebraMap_towerTransfer {F' E' : Type v} [Field F'] [Field E'
         (s := {b | b ∈ l}) (by simpa [Set.image] using hl')
     have ha : IsIntegral F a := .of_finite F a
     have ha' : IsIntegral F' (algebraMap E E' a) := .of_finite F' _
-    have hdvd : minpoly F' (algebraMap E E' a) ∣ (minpoly F a).map (algebraMap F F') :=
-      minpoly.dvd _ _ (by
-        rw [aeval_map_algebraMap, aeval_algebraMap_apply, minpoly.aeval, map_zero])
+    have hroot : aeval (algebraMap E E' a) ((minpoly F a).map (algebraMap F F')) = 0 := by
+      rw [aeval_map_algebraMap, aeval_algebraMap_apply, minpoly.aeval, map_zero]
     have hmonic := (minpoly.monic ha).map (algebraMap F F')
     have h₂ : finrank F' F'⟮algebraMap E E' a⟯ ≤ finrank F F⟮a⟯ := by
-      rw [adjoin.finrank ha, adjoin.finrank ha', ← natDegree_map (algebraMap F F')]
-      exact natDegree_le_of_dvd hdvd hmonic.ne_zero
+      rw [adjoin.finrank ha, ← natDegree_map (algebraMap F F')]
+      exact TauCeti.IntermediateField.finrank_adjoin_simple_le_natDegree hmonic.ne_zero hroot
     have hmul : finrank F' F'⟮algebraMap E E' a⟯ * finrank F'⟮algebraMap E E' a⟯ E' =
         finrank F F⟮a⟯ * finrank F⟮a⟯ E := by
       rw [finrank_mul_finrank, finrank_mul_finrank, hd]
     obtain ⟨hd₂, hd₁⟩ := (mul_eq_mul_iff_eq_and_eq_of_pos h₂ h₁ finrank_pos finrank_pos).1 hmul
-    have hmin : minpoly F' (algebraMap E E' a) = (minpoly F a).map (algebraMap F F') := by
-      refine (eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic ha') hmonic hdvd ?_).symm
-      rw [natDegree_map, ← adjoin.finrank ha, ← adjoin.finrank ha', hd₂]
+    have hmin : minpoly F' (algebraMap E E' a) = (minpoly F a).map (algebraMap F F') :=
+      TauCeti.IntermediateField.minpoly_eq_of_natDegree_le_finrank_adjoin_simple hmonic hroot
+        (by rw [natDegree_map, ← adjoin.finrank ha, hd₂])
     rw [towerTransfer_cons h hl, towerTransfer_cons h' hl', ← ih hl hl' hd₁,
       degreeMap_algebraMap_simpleTransfer_of_minpoly_eq_map ha ha' hmin (ψ : F⟮a⟯ →+* _)
         (ψ.comp_algebraMap.trans (IsScalarTower.algebraMap_eq F F' _))
