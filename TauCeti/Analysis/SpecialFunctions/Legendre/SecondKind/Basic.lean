@@ -40,6 +40,8 @@ used for automorphic Green kernels.
 
 * `Complex.legendreQ ν t` — Heine's integral `Q_ν(t)`, the Legendre function of the second kind,
   with `Complex.legendreQ_def` unfolding it.
+* `Complex.legendreQ_eq_zero_of_le_one` — `Q_ν(t) = 0` for `-1 ≤ t ≤ 1` and every `ν`,
+  with `Complex.legendreQ_one_right` giving the case `t = 1`.
 * `Complex.integrableOn_legendreQ_integrand` — the defining integral converges for `-1 < re ν`
   and `1 < t`.
 * `Complex.hasDerivAt_legendreQ`, `Complex.analyticOnNhd_legendreQ` — `ν ↦ Q_ν(t)` is
@@ -72,10 +74,10 @@ for every natural number `n` in terms of `Q₀(t) = ½ log((t + 1) / (t - 1))`.
 
 ## Implementation notes
 
-The definition is intended for `1 < t` and `-1 < re ν`, where the integral converges absolutely,
-and every theorem assumes these conditions (the degree is fixed in `legendreQ_zero` and
-`legendreQ_one`). Outside this range `legendreQ` is either the junk value `0` of a non-integrable
-Bochner integral or an integral without the classical meaning.
+The definition is intended for `1 < t` and `-1 < re ν`, where the integral converges absolutely.
+Outside this range `legendreQ` is either the junk value `0` of a non-integrable Bochner integral
+or an integral without the classical meaning. In particular, for `-1 ≤ t ≤ 1` the real square
+root vanishes, so the integrand is constant and its integral over `(0, ∞)` is `0` by convention.
 
 The hypergeometric form follows from Euler's integral `Complex.eulerIntegral` for
 `₂F₁(s, s; 2s; z)` under the substitution `x = eᵘ / (eᵘ + (t - 1) / √(t² - 1))`, which carries
