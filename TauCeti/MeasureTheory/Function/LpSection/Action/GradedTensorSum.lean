@@ -46,6 +46,8 @@ even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q` is compared with classical approxi
 
 ## Main results
 
+* `HilbertBasis.withLpProdCongr_completedTensorProdEquiv`: the unitaries onto the `L²` sections of
+  the even and odd bundles are equivariant.
 * `HilbertBasis.isEquivariant_lpSectionExternalProductBlock`: `K` commutes with the actions of
   `G × H`.
 * `HilbertBasis.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock`:
@@ -129,7 +131,7 @@ variable {Fa : Type*} [NormedAddCommGroup Fa] [NormedSpace 𝕜 Fa] [FiniteDimen
 /-- The unitaries `L²(V) ⊗̂ L²(W) ≃ L²(V ⊠ W)` on the two summands `L²(Va) ⊗̂ L²(Wa)` and
 `L²(Vb) ⊗̂ L²(Wb)` carry the external tensor products of the representations to the representations
 of `G × H`. -/
-private theorem withLpProdCongr_completedTensorProdEquiv (Φa : IsometricBundleAction 𝕜 Fa Va G)
+theorem withLpProdCongr_completedTensorProdEquiv (Φa : IsometricBundleAction 𝕜 Fa Va G)
     (Ψa : IsometricBundleAction 𝕜 Fa' Wa H) (Φb : IsometricBundleAction 𝕜 Fb Vb G)
     (Ψb : IsometricBundleAction 𝕜 Fb' Wb H) (g : G × H)
     (x : WithLp 2 (Completion (LpSection 𝕜 Fa Va 2 μ ⊗[𝕜] LpSection 𝕜 Fa' Wa 2 ν) ×

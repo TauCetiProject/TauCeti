@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex
 public import TauCeti.RepresentationTheory.Continuous.GraphSpace
+public import TauCeti.RepresentationTheory.Continuous.GraphSpace.Cokernel
 public import TauCeti.RepresentationTheory.Continuous.HermitianDilation
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 
 /-!
 # The equivariant index of closed operators on a common domain
@@ -44,8 +44,7 @@ For any closed densely defined equivariant operator `f`, Fredholm on its graph s
 equivariant index is the class of the kernel of `f` minus the class of the kernel of its adjoint
 (`LinearPMap.equivariantIndex_graphSndIntertwiningMap`): the kernel of `f.graphSnd` is that of
 `f` through the first projection (`LinearPMap.kerRepresentationGraphSndEquiv`), and its cokernel
-is the orthogonal complement of the range of `f`, which is `ker f†`
-(`LinearPMap.orthogonal_range_eq_ker_adjoint`).
+is `ker f†` (`LinearPMap.cokerRepresentationGraphSndEquiv`).
 
 ## References
 
@@ -196,24 +195,13 @@ theorem equivariantIndex_graphSndIntertwiningMap (hf : f.IsEquivariant π ρ) (h
           (hf.continuous_kerRepresentation hπ)) -
         SplitK0.of (ContFDRep.ofContRepresentation (hf.adjoint hd hπu hρu).kerRepresentation
           ((hf.adjoint hd hπu hρu).continuous_kerRepresentation hρ)) := by
-  have := hcl.completeSpace_graphSpace
-  have hGu := isUnitary_graphSpaceRepresentation hf hπu hρu
-  set T := graphSndIntertwiningMap hf
-  have : CompleteSpace T.toContinuousLinearMap.range := hF.isClosed_range.completeSpace_coe
-  -- The kernel of the adjoint of `f.graphSnd` is the orthogonal complement of the range of `f`.
-  have hker : (T.adjoint hGu hρu).toContinuousLinearMap.ker = f†.ker := by
-    rw [ContIntertwiningMap.toContinuousLinearMap_adjoint,
-      toContinuousLinearMap_graphSndIntertwiningMap, ← ContinuousLinearMap.orthogonal_range,
-      range_graphSnd, orthogonal_range_eq_ker_adjoint hd]
+  have hR : _root_.IsClosed (LinearMap.range f.toFun : Set F) := by
+    simpa only [toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd] using
+      hF.isClosed_range
   let e := kerRepresentationGraphSndEquiv hf
-  let e' := T.cokerEquivKerAdjoint hGu hρu
-  refine T.equivariantIndex_eq_sub_of_linearEquiv hF _ hρ _ _ _ _
+  let e' := cokerRepresentationGraphSndEquiv hf hcl hd hπu hρu hR
+  exact (graphSndIntertwiningMap hf).equivariantIndex_eq_sub_of_linearEquiv hF _ hρ _ _ _ _
     e.toContinuousLinearEquiv.toLinearEquiv e.toContIntertwiningMap.isIntertwining
-    (e'.toContinuousLinearEquiv.toLinearEquiv.trans (LinearEquiv.ofEq _ _ hker))
-    fun g v ↦ Subtype.ext ?_
-  have h := congrArg Subtype.val (e'.toContIntertwiningMap.isIntertwining g v)
-  simp only [ContRepresentation.Equiv.coe_toContIntertwiningMap,
-    ContIntertwiningMap.coe_kerRepresentation_apply] at h
-  simpa [ContRepresentation.Equiv.toContinuousLinearEquiv_apply] using h
+    e'.toContinuousLinearEquiv.toLinearEquiv e'.toContIntertwiningMap.isIntertwining
 
 end LinearPMap
