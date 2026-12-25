@@ -832,18 +832,12 @@ lemma braiding_hom_app_point (a b : Fin 2) :
     (β_ Δ[1] Δ[1]).hom.app _ (point.{u} a b) = point b a := by
   rw [point_def, point_def, Functor.Monoidal.braiding_hom_app_apply]
 
-/-- The face of `Δ[1]` opposite to the vertex `a.rev` is the vertex `a`. -/
-lemma yonedaEquiv_δ_rev (a : Fin 2) :
-    yonedaEquiv (stdSimplex.δ.{u} a.rev) = stdSimplex.obj₀Equiv.symm a := by
-  ext i
-  fin_cases i
-  fin_cases a <;> rfl
-
 /-- The vertex `(a, b)` of a square is its value at the point `(a, b)`. -/
 lemma app_point (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) :
     τ.app _ (point a b) = vertex τ a b := by
   rw [vertex_def, yonedaEquiv_comp]
-  exact congrArg (τ.app _) (Prod.ext (yonedaEquiv_δ_rev a).symm (yonedaEquiv_δ_rev b).symm)
+  exact congrArg (τ.app _) (Prod.ext (stdSimplex.yonedaEquiv_δ_rev a).symm
+    (stdSimplex.yonedaEquiv_δ_rev b).symm)
 
 /-- The point `(a, b)` is the pair of the faces of `Δ[1]` opposite to the other vertices. -/
 lemma yonedaEquiv_lift_δ_rev (a b : Fin 2) :
@@ -1124,8 +1118,8 @@ lemma homMk_comp_homMk_eq_of_edge_eq (τ : Δ[1] ⊗ Δ[1] ⟶ C) {x y z w : C _
       HomotopyCategory.homMk f' ≫ HomotopyCategory.homMk g' := by
   -- Transport the commutative square of the edge `ι` of `Δ[1]` with itself along `τ`.
   let v (a : Fin 2) : (Δ[1] : SSet.{u}) _⦋0⦌ := stdSimplex.const 1 a _
-  have hv (a : Fin 2) : yonedaEquiv (stdSimplex.δ a.rev) = v a := by
-    rw [← stdSimplex.const_const_eq_δ_rev, yonedaEquiv_const]
+  have hv (a : Fin 2) : yonedaEquiv (stdSimplex.δ a.rev) = v a :=
+    (stdSimplex.yonedaEquiv_δ_rev a).trans (stdSimplex.obj₀Equiv_symm_apply _)
   let ι : (Δ[1] : SSet.{u}).Edge (v 0) (v 1) := Edge.mk (yonedaEquiv (𝟙 _))
     (by rw [← stdSimplex.yonedaEquiv_δ_comp, Category.comp_id]; exact hv 0)
     (by rw [← stdSimplex.yonedaEquiv_δ_comp, Category.comp_id]; exact hv 1)

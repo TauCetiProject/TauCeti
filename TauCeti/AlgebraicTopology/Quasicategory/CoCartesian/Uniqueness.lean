@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
 public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.Product
 import TauCeti.AlgebraicTopology.Quasicategory.Fiber
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Component
 
 /-!
 # Uniqueness of coCartesian lifts, and uniqueness and naturality of coCartesian transports
@@ -207,15 +208,12 @@ private lemma isEquivalence_of_lift {K : SSet.{u}} {f : K ⟶ X}
       yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ K ◁ stdSimplex.δ j ≫ l) := by
     rw [← stdSimplex.yonedaEquiv_δ_comp, comp_lift_assoc, comp_const, Category.comp_id,
       lift_whiskerLeft_assoc, Category.id_comp]
-  -- The edge at `x` of a homotopy ending in the fiber, with its endpoints: it is the evaluation at
-  -- `x` of the edge of `Fun(K, X)` given by the homotopy.
+  -- The component at `x` of a homotopy ending in the fiber, as an edge ending at a vertex of `X_t`.
   let F {k : K ⟶ (fiber p t : SSet)} (U : Homotopy f (k ≫ (fiber p t).ι)) :
-      Edge (f.app _ x) (k.app _ x).val :=
-    (((ihomEdgeEquiv _ _).symm U).map (evalAt x X)).ofEq
-      (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x _)
+      Edge (f.app _ x) (k.app _ x).val := U.component x
   have hF {k : K ⟶ (fiber p t : SSet)} (U : Homotopy f (k ≫ (fiber p t).ι)) :
       (F U).edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ U.h) :=
-    ihomEdgeEquiv_symm_map_evalAt_edge K U x
+    U.component_edge x
   have hl₂x : X.δ 2 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) =
       yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) := by rw [hface, hl₂]
   have hl₁x : X.δ 1 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) =

@@ -48,6 +48,9 @@ and avoid exposing the definitional equality of the objects being transported.
 * `CategoryTheory.Functor.eqToHom_conjugate_map_conjugate`: transporting a morphism along object
   equalities, applying a functor, and transporting along equalities of the images agrees with
   applying the functor and transporting directly along the composed equalities.
+* `CategoryTheory.Functor.eqToHom_conjugate_map_square`: conjugating every edge preserves and
+  reflects commutativity of a square with one edge in the image of a functor, where that edge is
+  conjugated before applying the functor.
 * `CategoryTheory.Functor.map_comp_eqToHom_of_isThin`: on a thin category, the images under a
   functor of two morphisms between equal endpoints agree up to the transports along those
   equalities.
@@ -287,6 +290,20 @@ theorem eqToHom_conjugate_map_conjugate {C D : Type*} [Category* C] [Category* D
       eqToHom (hA.trans (congrArg F.obj hX)) ≫ F.map f ≫
         eqToHom (hB.trans (congrArg F.obj hY)).symm := by
   subst hX hY hA hB
+  simp
+
+/-- **Conjugating a square with one edge in the image of a functor by object equalities leaves it
+commuting**, and nothing else becomes commuting that way. The edge `F.map f` is transported before
+applying `F`, that is, `f` is conjugated in the source of `F`. -/
+theorem eqToHom_conjugate_map_square {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
+    {X X' Y Y' : C} {Z Z' W W' : D} (hX : X = X') (hY : Y = Y') (hZ : Z = Z') (hW : W = W')
+    (f : X' ⟶ Y') (g : F.obj Y' ⟶ Z') (f' : F.obj X' ⟶ W') (g' : W' ⟶ Z') :
+    F.map (eqToHom hX ≫ f ≫ eqToHom hY.symm) ≫
+        eqToHom (congrArg F.obj hY) ≫ g ≫ eqToHom hZ.symm =
+      (eqToHom (congrArg F.obj hX) ≫ f' ≫ eqToHom hW.symm) ≫
+        eqToHom hW ≫ g' ≫ eqToHom hZ.symm ↔
+      F.map f ≫ g = f' ≫ g' := by
+  subst hX hY hZ hW
   simp
 
 /-- On a thin category, such as a preorder, the images under a functor `F` of two morphisms

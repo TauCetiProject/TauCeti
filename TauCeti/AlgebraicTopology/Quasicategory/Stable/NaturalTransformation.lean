@@ -53,20 +53,6 @@ variable {C : SSet.{u}}
 
 /-! ### Natural transformations and the suspension -/
 
-/-- If the edges of a square, one of which is the image under `F` of `f`, are transported along
-object equalities, with `f` transported before applying `F`, then the resulting square commutes
-when the original one does. -/
-private lemma eqToHom_conjugate_map_square {D E : Type*} [Category* D] [Category* E] (F : D ⥤ E)
-    {X X' Y Y' : D} {Z Z' W W' : E} (hX : X = X') (hY : Y = Y') (hZ : Z = Z') (hW : W = W')
-    {f : X' ⟶ Y'} {g : F.obj Y' ⟶ Z'} {f' : F.obj X' ⟶ W'} {g' : W' ⟶ Z'}
-    (h : F.map f ≫ g = f' ≫ g') :
-    F.map (eqToHom hX ≫ f ≫ eqToHom hY.symm) ≫
-        eqToHom (congrArg F.obj hY) ≫ g ≫ eqToHom hZ.symm =
-      (eqToHom (congrArg F.obj hX) ≫ f' ≫ eqToHom hW.symm) ≫
-        eqToHom hW ≫ g' ≫ eqToHom hZ.symm := by
-  subst hX hY hZ hW
-  simpa using h
-
 namespace HomotopyCategory
 
 variable [Quasicategory C] [IsStable C] {o : C _⦋0⦌} (ho : C.IsZeroVertex o)
@@ -103,9 +89,9 @@ theorem suspension_map_comp_suspensionIsoOfIsPushoutSquare_hom {τ τ' : Δ[1] �
     ((isInitialVertex_toUnder_iff h').2 hτ') hφ
   rw [suspensionIsoOfIsPushoutSquare_def, suspensionIsoOfIsPushoutSquare_def]
   simp only [Iso.trans_hom, eqToIso.hom]
-  exact eqToHom_conjugate_map_square (suspension ho) (congrArg mk (π_toSlice h).symm)
+  exact ((suspension ho).eqToHom_conjugate_map_square (congrArg mk (π_toSlice h).symm)
     (congrArg mk (π_toSlice h').symm) (congrArg mk (π_toUnder h').symm)
-    (congrArg mk (π_toUnder h).symm) key
+    (congrArg mk (π_toUnder h).symm) _ _ _ _).2 key
 
 end HomotopyCategory
 
@@ -117,57 +103,18 @@ variable {x y x' y' o : C _⦋0⦌} {f : C.Edge x y} {f' : C.Edge x' y'} {σ σ'
 
 /-- **Natural transformations of edges extend to cofibre squares**: a natural transformation `K`
 from `f` to `f'` extends to a natural transformation from a cofibre square of `f` to any square, for
-instance a cofibre square, on `f'` with the same zero vertex `o`. The component of the extension at
-`o` is the degenerate edge. -/
+instance a cofibre square, on `f'` whose vertex at `(0, 1)` is terminal. The component of the
+extension at `(0, 1)` can be any given edge `b`; when the two squares have the same zero vertex, it
+can be the degenerate edge. -/
 theorem exists_homotopy [Quasicategory C] (hs : IsCofiberSquare f σ)
-    (hf' : (edgeFst σ' 0).edge = f'.edge) (h₀ : vertex σ 0 1 = o) (h₀' : vertex σ' 0 1 = o)
+    (ho : C.IsTerminalVertex (vertex σ' 0 1)) (hf' : (edgeFst σ' 0).edge = f'.edge)
+    (b : C.Edge (vertex σ 0 1) (vertex σ' 0 1))
     (K : Homotopy (yonedaEquiv.symm f.edge) (yonedaEquiv.symm f'.edge)) :
     ∃ H : Homotopy σ σ', lift (𝟙 Δ[1]) (const (stdSimplex.const 1 0 _)) ▷ Δ[1] ≫ H.h = K.h ∧
-      (H.vertexComponent 0 1).edge = (Edge.id o).edge :=
-  hs.isPushoutSquare.exists_homotopy_of_isTerminalVertex
-    (h₀ ▸ hs.isZeroVertex.isTerminalVertex) hs.edgeFst_zero_edge hf' h₀ h₀' K
+      (H.vertexComponent 0 1).edge = b.edge :=
+  hs.isPushoutSquare.exists_homotopy_of_isTerminalVertex ho hs.edgeFst_zero_edge hf' b K
 
 variable [Quasicategory C] [IsStable C] {τ τ' : Δ[1] ⊗ Δ[1] ⟶ C}
-
-omit [IsStable C] in
-/-- Natural transformations `H` and `T` of the left squares and of the transposed right squares of
-two rectangles, which agree on the common side, give a natural transformation of the outer
-squares. -/
-private lemma exists_homotopy_outer {p p' : Δ[2] ⊗ Δ[1] ⟶ C} (hp₁ : rectangle.face 2 ≫ p = σ)
-    (hp₂ : rectangle.face 0 ≫ p = (β_ _ _).hom ≫ τ) (hp₁' : rectangle.face 2 ≫ p' = σ')
-    (hp₂' : rectangle.face 0 ≫ p' = (β_ _ _).hom ≫ τ') (H : Homotopy σ σ') (T : Homotopy τ τ')
-    (h : lift (𝟙 Δ[1]) (const (stdSimplex.const 1 0 _)) ▷ Δ[1] ≫ T.h =
-      lift (const (stdSimplex.const 1 1 _)) (𝟙 Δ[1]) ▷ Δ[1] ≫ H.h) :
-    ∃ O : Homotopy (rectangle.face 1 ≫ p) (rectangle.face 1 ≫ p'),
-      (O.vertexComponent 0 0).edge = (H.vertexComponent 0 0).edge ∧
-        (O.vertexComponent 1 1).edge = (T.vertexComponent 1 1).edge := by
-  let H₂ : Homotopy (rectangle.face 2 ≫ p) (rectangle.face 2 ≫ p') :=
-    .mk' H.h (H.h₀.trans hp₁.symm) (H.h₁.trans hp₁'.symm)
-  let H₀ : Homotopy (rectangle.face 0 ≫ p) (rectangle.face 0 ≫ p') :=
-    .mk' (T.precomp (β_ _ _).hom).h ((T.precomp _).h₀.trans hp₂.symm)
-      ((T.precomp _).h₁.trans hp₂'.symm)
-  have hc : stdSimplex.δ 0 ▷ Δ[1] ▷ Δ[1] ≫ H₂.h = stdSimplex.δ 1 ▷ Δ[1] ▷ Δ[1] ≫ H₀.h := by
-    have d₀ : stdSimplex.δ 0 ▷ Δ[1] =
-        snd _ _ ≫ lift (const (stdSimplex.const.{u} 1 1 _)) (𝟙 Δ[1]) :=
-      (tensorHom_id _ _).symm.trans (δ_rev_tensorHom_id 1)
-    have d₁ : stdSimplex.δ 1 ▷ Δ[1] ≫ (β_ _ _).hom =
-        snd _ _ ≫ lift (𝟙 Δ[1]) (const (stdSimplex.const.{u} 1 0 _)) := by
-      rw [← lift_braiding_hom, ← Category.assoc]
-      exact congrArg (· ≫ _) ((tensorHom_id _ _).symm.trans (δ_rev_tensorHom_id 0))
-    rw [Homotopy.mk'_h, Homotopy.mk'_h, Homotopy.precomp_h, ← comp_whiskerRight_assoc, d₀, d₁,
-      comp_whiskerRight_assoc, comp_whiskerRight_assoc, h]
-  obtain ⟨R, hR₂, hR₀⟩ := rectangle.exists_homotopy H₂ H₀ hc
-  let O := R.precomp (rectangle.face 1)
-  refine ⟨O, ?_, ?_⟩
-  · rw [O.vertexComponent_edge, H.vertexComponent_edge,
-      ← R.component_edge_eq_of_whiskerRight_comp O _ (R.precomp_h _).symm rfl,
-      R.component_edge_eq_of_whiskerRight_comp H₂ _ hR₂ (rectangle.face_one_app_point_zero 0).symm,
-      Homotopy.component_edge, Homotopy.component_edge, Homotopy.mk'_h]
-  · rw [O.vertexComponent_edge, T.vertexComponent_edge,
-      ← R.component_edge_eq_of_whiskerRight_comp O _ (R.precomp_h _).symm rfl,
-      R.component_edge_eq_of_whiskerRight_comp H₀ _ hR₀ (rectangle.face_one_app_point_one 1).symm]
-    exact (T.component_edge_eq_of_whiskerRight_comp H₀ (β_ _ _).hom (T.precomp_h _).symm
-      (braiding_hom_app_point 1 1)).symm
 
 /-- **The comparison of the second cofibre with the suspension is natural.** Let `H` be a natural
 transformation between cofibre squares of `f` and `f'`, and `T` a natural transformation between
@@ -190,7 +137,7 @@ theorem suspension_map_comp_suspensionIsoOfAdjacentCofiberSquares_hom (hs : IsCo
         (hs'.suspensionIsoOfAdjacentCofiberSquares ht' ho h₀' h₁' p' hp₁' hp₂').hom =
       (hs.suspensionIsoOfAdjacentCofiberSquares ht ho h₀ h₁ p hp₁ hp₂).hom ≫
         homMk (T.vertexComponent 1 1) := by
-  obtain ⟨O, hO₀, hO₁⟩ := exists_homotopy_outer hp₁ hp₂ hp₁' hp₂' H T h
+  obtain ⟨O, hO₀, hO₁⟩ := rectangle.exists_homotopy_outer hp₁ hp₂ hp₁' hp₂' H T h
   have key := suspension_map_comp_suspensionIsoOfIsPushoutSquare_hom ho
     (rectangle.corners_face_one hp₁ hp₂ h₀ h₁) (rectangle.corners_face_one hp₁' hp₂' h₀' h₁')
     (hs.isPushoutSquare_outer ht hp₁ hp₂) (hs'.isPushoutSquare_outer ht' hp₁' hp₂') O
@@ -212,9 +159,9 @@ theorem suspension_map_comp_suspensionIsoOfAdjacentCofiberSquares_hom (hs : IsCo
       (congrArg HomotopyCategory.mk hz')
   rw [e₀, e₁, suspensionIsoOfAdjacentCofiberSquares_def, suspensionIsoOfAdjacentCofiberSquares_def]
   simp only [Iso.trans_hom, eqToIso.hom]
-  exact eqToHom_conjugate_map_square (suspension ho) (congrArg HomotopyCategory.mk hx.symm)
+  exact ((suspension ho).eqToHom_conjugate_map_square (congrArg HomotopyCategory.mk hx.symm)
     (congrArg HomotopyCategory.mk hx'.symm) (congrArg HomotopyCategory.mk hz'.symm)
-    (congrArg HomotopyCategory.mk hz.symm) key
+    (congrArg HomotopyCategory.mk hz.symm) _ _ _ _).2 key
 
 end IsCofiberSquare
 

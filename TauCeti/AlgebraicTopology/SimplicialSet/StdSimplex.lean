@@ -59,6 +59,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.stdSimplex.σ_app_apply`, `SSet.stdSimplex.const_comp_σ`: the degeneracy
   `σ i : Δ[n + 1] ⟶ Δ[n]` on the vertices of a simplex and on constant maps.
 * `SSet.stdSimplex.const_comp_δ`: the face `δ k : Δ[n] ⟶ Δ[n + 1]` on constant maps.
+* `SSet.stdSimplex.const_const_eq_δ_rev`, `SSet.stdSimplex.yonedaEquiv_δ_rev`: the vertex `a` of
+  `Δ[1]` is the face opposite to the other vertex `a.rev`.
 * `SSet.stdSimplex.hom_ext_σ`: maps to `Δ[n + 1]` are determined by their composites with any two
   different degeneracies.
 * `SSet.stdSimplex.edge_edge_apply_zero`, `SSet.stdSimplex.edge_edge_apply_one`: the endpoints of an
@@ -381,6 +383,11 @@ lemma const_const_eq_δ_rev (a : Fin 2) :
     (SSet.const (stdSimplex.const 1 a _) : (Δ[0] : SSet.{u}) ⟶ Δ[1]) = stdSimplex.δ a.rev := by
   refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ ?_)
   fin_cases a <;> fin_cases t <;> rfl
+
+/-- The face of `Δ[1]` opposite to the vertex `a.rev` is the vertex `a`. -/
+lemma yonedaEquiv_δ_rev (a : Fin 2) :
+    yonedaEquiv (stdSimplex.δ.{u} a.rev) = stdSimplex.obj₀Equiv.symm a := by
+  rw [← const_const_eq_δ_rev, yonedaEquiv_const, stdSimplex.obj₀Equiv_symm_apply]
 
 /-- Maps to `Δ[n + 1]` are equal when their composites with two different degeneracies
 `Δ[n + 1] ⟶ Δ[n]` are: no two vertices are identified by both. -/

@@ -104,8 +104,8 @@ private lemma homMk_vertexComponent_comp_toCofiber_comp_inv {τ' : Δ[1] ⊗ Δ[
       lift (const (stdSimplex.const 1 1 _)) (𝟙 Δ[1]) ≫ σ = yonedaEquiv.symm hs.toCofiber.edge := by
     rw [hs.toCofiber_edge, edgeSnd_edge, Equiv.symm_apply_apply]
   let K := H.precomp (lift (const (stdSimplex.const 1 1 _)) (𝟙 Δ[1]))
-  obtain ⟨T, hT, -⟩ := ht.exists_homotopy ht'.edgeFst_zero_edge h₁ h₁'
-    (.mk' K.h (K.h₀.trans (he hs)) (K.h₁.trans (he hs')))
+  obtain ⟨T, hT, -⟩ := ht.exists_homotopy ht'.isZeroVertex.isTerminalVertex ht'.edgeFst_zero_edge
+    ((Edge.id o).ofEq h₁.symm h₁'.symm) (.mk' K.h (K.h₀.trans (he hs)) (K.h₁.trans (he hs')))
   rw [Homotopy.mk'_h, Homotopy.precomp_h] at hT
   have key := suspension_map_comp_suspensionIsoOfAdjacentCofiberSquares_hom hs hs' ht ht' ho
     h₀ h₁ h₀' h₁' p p' hp₁ hp₂ hp₁' hp₂' H T hT
@@ -263,10 +263,11 @@ theorem exists_triangle_hom (hs : IsCofiberSquare f σ) (hs' : IsCofiberSquare f
   obtain ⟨a, rfl⟩ := homMk_surjective a
   obtain ⟨b, rfl⟩ := homMk_surjective b
   obtain ⟨K, hK₀, hK₁⟩ := Edge.exists_homotopy h
-  obtain ⟨H, hH, -⟩ := hs.exists_homotopy hs'.edgeFst_zero_edge h₀ h₀' K
+  obtain ⟨H, hH, -⟩ := hs.exists_homotopy hs'.isZeroVertex.isTerminalVertex hs'.edgeFst_zero_edge
+    ((Edge.id _).ofEq h₀.symm h₀'.symm) K
   have key (i : Fin 2) : (H.vertexComponent i 0).edge =
       (K.component (yonedaEquiv (stdSimplex.δ i.rev))).edge := by
-    rw [H.vertexComponent_edge, yonedaEquiv_δ_rev]
+    rw [H.vertexComponent_edge, stdSimplex.yonedaEquiv_δ_rev]
     exact H.component_edge_eq_of_whiskerRight_comp K _ hH (lift_id_const_app_vertex i 0)
   refine ⟨hs.triangleMap hs' h₀ h₀' H, (hs.triangleMap_hom₁ ..).trans ?_,
     (hs.triangleMap_hom₂ ..).trans ?_⟩
