@@ -45,6 +45,8 @@ Suppose that `p` is surjective, flat and quasi-compact. This file proves convers
   descent of relative representability.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_restrict_iff`: descent of
   properties of the representing morphisms.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid.restrict`: restrictions of rigid problems are
+  rigid.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_restrict_iff`: descent of rigidity.
 
 ## References
@@ -208,37 +210,40 @@ theorem RelRepData.hasProperty_restrict_iff [Surjective p] [Flat p] [QuasiCompac
     ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
     (h (X.pullback p))
 
+/-- The restriction of a rigid moduli problem is rigid. -/
+theorem IsRigid.restrict (hP : P.IsRigid) : (P.restrict p).IsRigid := by
+  refine (isRigid_iff _).2 fun X σ hσ α hα ↦ ?_
+  have hσ' : (EllObj.map p).map σ = 𝟙 _ := (isRigid_iff _).1 hP _ hσ α hα
+  have h := congrArg EllObj.Hom.total hσ'
+  rw [EllObj.map_map_total, EllObj.id_total] at h
+  -- `h` is typed with the curve of `(EllObj.map p).obj X`, which is that of `X` by definition
+  exact EllObj.hom_ext h
+
 /-- **Descent of rigidity.** For `p : B' ⟶ B` surjective and flat, a moduli problem
 over `Ell/B` is rigid exactly when its restriction to `Ell/B'` is. -/
 theorem isRigid_restrict_iff [Surjective p] [Flat p] : (P.restrict p).IsRigid ↔ P.IsRigid := by
-  rw [isRigid_iff, isRigid_iff]
-  refine ⟨fun h X σ hσ α hα ↦ ?_, fun h X σ hσ α hα ↦ ?_⟩
-  · -- base change `σ` to an arrow `σ'` over the identity, which fixes the pull-back of `α`
-    let q := X.pullbackHom p
-    have hq : 𝟙 _ ≫ q.base = (q ≫ σ).base := by simp [hσ]
-    let σ' : X.pullback p ⟶ X.pullback p :=
-      EllObj.homOfMap (EllObj.Hom.lift q (q ≫ σ) (𝟙 _) hq)
-        (by rw [EllObj.Hom.lift_base]; exact Category.id_comp _)
-    have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ := by
-      rw [EllObj.map_map_homOfMap, EllObj.Hom.lift_comp]
-    -- the identity in `lift_base` is typed over the base of `(EllObj.map p).obj (X.pullback p)`,
-    -- which is that of `X.pullback p` by definition (`EllObj.map_obj_base`)
-    have hb : σ'.base = 𝟙 _ :=
-      (EllObj.homOfMap_base _ _).trans (EllObj.Hom.lift_base q (q ≫ σ) (𝟙 _) hq)
-    have h1 : σ' = 𝟙 _ := h σ' hb (P.map q.op α) <| by
-      rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, ← Functor.map_comp_apply,
-        ← op_comp, hσ', op_comp, Functor.map_comp_apply, hα]
-    rw [h1, CategoryTheory.Functor.map_id, Category.id_comp] at hσ'
-    have : Surjective q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
-    have : Flat q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
-    have : Epi q.total := Flat.epi_of_flat_of_surjective _
-    refine EllObj.hom_ext ((cancel_epi q.total).1 ?_)
-    rw [← EllObj.comp_total, ← hσ', EllObj.id_total, Category.comp_id]
-  · have hσ' : (EllObj.map p).map σ = 𝟙 _ := h _ hσ α hα
-    have h := congrArg EllObj.Hom.total hσ'
-    rw [EllObj.map_map_total, EllObj.id_total] at h
-    -- `h` is typed with the curve of `(EllObj.map p).obj X`, which is that of `X` by definition
-    exact EllObj.hom_ext h
+  refine ⟨fun h ↦ (isRigid_iff _).2 fun X σ hσ α hα ↦ ?_, fun h ↦ h.restrict p⟩
+  -- base change `σ` to an arrow `σ'` over the identity, which fixes the pull-back of `α`
+  let q := X.pullbackHom p
+  have hq : 𝟙 _ ≫ q.base = (q ≫ σ).base := by simp [hσ]
+  let σ' : X.pullback p ⟶ X.pullback p :=
+    EllObj.homOfMap (EllObj.Hom.lift q (q ≫ σ) (𝟙 _) hq)
+      (by rw [EllObj.Hom.lift_base]; exact Category.id_comp _)
+  have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ := by
+    rw [EllObj.map_map_homOfMap, EllObj.Hom.lift_comp]
+  -- the identity in `lift_base` is typed over the base of `(EllObj.map p).obj (X.pullback p)`,
+  -- which is that of `X.pullback p` by definition (`EllObj.map_obj_base`)
+  have hb : σ'.base = 𝟙 _ :=
+    (EllObj.homOfMap_base _ _).trans (EllObj.Hom.lift_base q (q ≫ σ) (𝟙 _) hq)
+  have h1 : σ' = 𝟙 _ := (isRigid_iff _).1 h σ' hb (P.map q.op α) <| by
+    rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, ← Functor.map_comp_apply,
+      ← op_comp, hσ', op_comp, Functor.map_comp_apply, hα]
+  rw [h1, CategoryTheory.Functor.map_id, Category.id_comp] at hσ'
+  have : Surjective q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
+  have : Flat q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
+  have : Epi q.total := Flat.epi_of_flat_of_surjective _
+  refine EllObj.hom_ext ((cancel_epi q.total).1 ?_)
+  rw [← EllObj.comp_total, ← hσ', EllObj.id_total, Category.comp_id]
 
 end ModuliProblem
 
