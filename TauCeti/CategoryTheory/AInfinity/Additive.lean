@@ -48,7 +48,7 @@ open GradedLinearQuiver
 
 namespace GradedLinearQuiver.AdditiveEnlargement
 
-open DirectSum.Block
+open DirectSum.Block hiding inclusion
 
 noncomputable section
 
@@ -129,7 +129,7 @@ private theorem extract_embed (X Y : AdditiveEnlargement.{u, w, z} R C) (i j : C
         · have e : ((U, k), (W, l)) ≠ ((X, i), (Y, j)) :=
             fun he ↦ h (congrArg
                 (fun p : Slot.{u, w, z} R C × Slot.{u, w, z} R C ↦ (p.1.1, p.2.1)) he)
-          simp [extract, homProjection_homInclusion_of_ne h, restrict_extend_ne R space e]
+          simp [extract, homProjection_homInclusion_of_ne h, restrict_extend_of_ne R space e]
 
 private theorem embed_injective :
     Function.Injective (embed : TotalHom R (AdditiveEnlargement.{u, w, z} R C) →ₗ[R]
@@ -209,7 +209,7 @@ private theorem ambient_path {n : ℕ}
   by_cases h : ∀ k : Fin n, j k.succ = i k.castSucc
   · obtain ⟨b, hb⟩ := (A.isPathCompatible_m _).mem_range_homInclusion_of_chain
       i j a h rfl rfl
-    obtain ⟨g, hg⟩ := prod_extend R space (fun k ↦ (X k.rev.castSucc, i k))
+    obtain ⟨g, hg⟩ := exists_prod_extend_eq_extend R space (fun k ↦ (X k.rev.castSucc, i k))
       (fun k ↦ (X k.rev.succ, j k)) f
       (p := (X 0, i (Fin.last n))) (q := (X (Fin.last (n + 1)), j 0)) (by simp) (by simp)
     refine ⟨inclusion _ _ (i (Fin.last n)) (j 0) (g ⊗ₜ[R] b), ?_⟩
@@ -226,7 +226,7 @@ private theorem ambient_zero {n : ℕ} (s t : Fin n → AdditiveEnlargement.{u, 
     (hij : j.val = i.val + 1) (hne : t j ≠ s i) :
     (ambientAlgebra A).m n (fun k ↦ embed (homInclusion _ _ (x k))) = 0 := by
   refine (Submodule.mem_bot R).mp (on_elementary A s t x ⊥ fun p q f a ↦ ?_)
-  rw [prod_extend_zero R space (fun k ↦ (s k, p k)) (fun k ↦ (t k, q k)) f i j hij
+  rw [prod_extend_eq_zero_of_ne R space (fun k ↦ (s k, p k)) (fun k ↦ (t k, q k)) f i j hij
     (fun e ↦ hne (congrArg Prod.fst e)), TensorProduct.tmul_zero]
   exact Submodule.zero_mem _
 
@@ -265,7 +265,8 @@ end GradedLinearQuiver.AdditiveEnlargement
 
 namespace AInfinityCategory
 
-open GradedLinearQuiver.AdditiveEnlargement DirectSum.Block
+open GradedLinearQuiver.AdditiveEnlargement
+open DirectSum.Block hiding inclusion
 
 variable {R : Type w} [CommRing R] {C : Type u} [GradedLinearQuiver.{u, v, w} R C]
   (A : AInfinityCategory R C)
@@ -290,7 +291,8 @@ theorem additiveEnlargement_m_homInclusion_inclusion_tmul {n : ℕ}
   apply embed_injective
   rw [AInfinityCategory.additiveEnlargement, AInfinityAlgebra.map_m_comap]
   rw [ambient_m_inclusion, embed_inclusion]
-  rw [prod_extend_compose R space (fun k ↦ (X k, i k)) f, homInclusion_homProjection_of_mem_range]
+  rw [prod_extend_eq_extend_compFin R space (fun k ↦ (X k, i k)) f,
+    homInclusion_homProjection_of_mem_range]
   exact (A.isPathCompatible_m _).mem_range_homInclusion_of_chain
     (fun k ↦ i k.succ) (fun k ↦ i k.castSucc) a (fun _ ↦ rfl) rfl rfl
 

@@ -258,6 +258,7 @@ theorem compFin_zero (X : Fin 1 → Type*)
     compFin X f = LinearMap.id := (rfl)
 
 /-- Peel off the leftmost factor of a nonempty composite. -/
+@[simp]
 theorem compFin_succ {n : ℕ} (X : Fin (n + 2) → Type*)
     [∀ i, AddCommMonoid (X i)] [∀ i, Module R (X i)]
     (f : ∀ i : Fin (n + 1), X i.succ →ₗ[R] X i.castSucc) :

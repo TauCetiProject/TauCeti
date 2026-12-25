@@ -28,65 +28,80 @@ variable (R : Type*) [CommSemiring R] {ι : Type*} (M : ι → Type*)
   [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
 
 /-- Include one summand in the direct sum. -/
-def inj (p : ι) : M p →ₗ[R] (⨁ i, M i) :=
+def inclusion (p : ι) : M p →ₗ[R] (⨁ i, M i) :=
   letI := Classical.decEq ι
   DirectSum.lof R _ M p
 
-/-- Project the direct sum onto a summand. -/
-def pr (p : ι) : (⨁ i, M i) →ₗ[R] M p :=
-  DirectSum.component R _ M p
+/-- The canonical inclusion agrees with Mathlib's inclusion for any decidable equality. -/
+theorem inclusion_eq_lof [d : DecidableEq ι] (p : ι) :
+    inclusion R M p = DirectSum.lof R ι M p := by
+  -- The inclusion chooses classical decidable equality, which is unique.
+  cases Subsingleton.elim d (Classical.decEq ι)
+  rfl
 
 /-- Projection retracts the corresponding inclusion. -/
 @[simp]
-theorem pr_inj (p : ι) (x : M p) : pr R M p (inj R M p x) = x := by
+theorem component_inclusion (p : ι) (x : M p) :
+    DirectSum.component R ι M p (inclusion R M p x) = x := by
   classical
-  simp [pr, inj]
+  simp [inclusion_eq_lof]
 
 /-- Projection kills all other summands. -/
 @[simp]
-theorem pr_inj_ne {p q : ι} (h : p ≠ q) (x : M p) :
-    pr R M q (inj R M p x) = 0 := by
+theorem component_inclusion_of_ne {p q : ι} (h : p ≠ q) (x : M p) :
+    DirectSum.component R ι M q (inclusion R M p x) = 0 := by
   classical
-  simp [pr, inj, DirectSum.component.of, h]
+  simp [inclusion_eq_lof, DirectSum.component.of, h]
 
 /-- Extend a map between two summands by zero on the other summands. -/
 def extend (p q : ι) :
     (M p →ₗ[R] M q) →ₗ[R] Module.End R (⨁ i, M i) where
-  toFun f := inj R M q ∘ₗ f ∘ₗ pr R M p
+  toFun f := inclusion R M q ∘ₗ f ∘ₗ DirectSum.component R ι M p
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
 /-- Read the block from summand `p` to summand `q` of an endomorphism. -/
 def restrict (p q : ι) :
     (Module.End R (⨁ i, M i)) →ₗ[R] (M p →ₗ[R] M q) where
-  toFun f := pr R M q ∘ₗ f ∘ₗ inj R M p
+  toFun f := DirectSum.component R ι M q ∘ₗ f ∘ₗ inclusion R M p
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
+
+/-- An extended block reads only the source coordinate and writes to the target. -/
+@[simp]
+theorem extend_apply (p q : ι) (f : M p →ₗ[R] M q) (x : ⨁ i, M i) :
+    extend R M p q f x = inclusion R M q (f (DirectSum.component R ι M p x)) := (rfl)
+
+/-- Evaluate a block by including the input and projecting the output. -/
+@[simp]
+theorem restrict_apply (p q : ι) (f : Module.End R (⨁ i, M i)) (x : M p) :
+    restrict R M p q f x = DirectSum.component R ι M q (f (inclusion R M p x)) := (rfl)
 
 /-- Reading the extended block recovers the original map. -/
 @[simp]
 theorem restrict_extend (p q : ι) (f : M p →ₗ[R] M q) :
     restrict R M p q (extend R M p q f) = f := by
   ext x
-  simp [restrict, extend]
+  simp
 
 /-- Every other block of an extension is zero. -/
 @[simp]
-theorem restrict_extend_ne {p q p' q' : ι} (h : (p, q) ≠ (p', q'))
+theorem restrict_extend_of_ne {p q p' q' : ι} (h : (p, q) ≠ (p', q'))
     (f : M p →ₗ[R] M q) : restrict R M p' q' (extend R M p q f) = 0 := by
   ext x
   by_cases hp : p' = p
   · subst p'
     have hq : q ≠ q' := fun e ↦ h (by rw [e])
-    simp [restrict, extend, hq]
-  · simp [restrict, extend, hp]
+    simp [hq]
+  · simp [hp]
 
 /-- Multiplication of blocks inserts the intermediate projection and inclusion. -/
 theorem extend_mul_extend {p q q' r : ι}
     (g : M q' →ₗ[R] M r) (f : M p →ₗ[R] M q) :
-    extend R M q' r g * extend R M p q f = extend R M p r (g ∘ₗ pr R M q' ∘ₗ inj R M q ∘ₗ f) := by
+    extend R M q' r g * extend R M p q f =
+      extend R M p r (g ∘ₗ DirectSum.component R ι M q' ∘ₗ inclusion R M q ∘ₗ f) := by
   ext
-  simp [extend]
+  simp
 
 /-- When the intermediate indices agree, multiplication composes the block maps. -/
 @[simp]
@@ -104,13 +119,13 @@ theorem extend_mul_extend_of_ne {p q q' r : ι}
     (h : q ≠ q') (g : M q' →ₗ[R] M r) (f : M p →ₗ[R] M q) :
     extend R M q' r g * extend R M p q f = 0 := by
   rw [extend_mul_extend R M]
-  have hz : g ∘ₗ pr R M q' ∘ₗ inj R M q ∘ₗ f = 0 := by
+  have hz : g ∘ₗ DirectSum.component R ι M q' ∘ₗ inclusion R M q ∘ₗ f = 0 := by
     ext
     simp [h]
   rw [hz, map_zero]
 
 /-- A nonempty product of blocks is supported on its two outer indices. -/
-theorem prod_extend {n : ℕ} (s t : Fin (n + 1) → ι)
+theorem exists_prod_extend_eq_extend {n : ℕ} (s t : Fin (n + 1) → ι)
     (f : ∀ i, M (s i) →ₗ[R] M (t i)) {p q : ι}
     (hs : s (Fin.last n) = p) (ht : t 0 = q) :
     ∃ g, (List.ofFn fun i ↦ extend R M (s i) (t i) (f i)).prod =
@@ -120,12 +135,13 @@ theorem prod_extend {n : ℕ} (s t : Fin (n + 1) → ι)
   | zero => exact ⟨f 0, by simp [List.ofFn_succ]⟩
   | succ n ih =>
     obtain ⟨g, hg⟩ := ih (fun i ↦ s i.succ) (fun i ↦ t i.succ) (fun i ↦ f i.succ)
-    refine ⟨f 0 ∘ₗ pr R M (s 0) ∘ₗ inj R M (t (Fin.succ 0)) ∘ₗ g, ?_⟩
+    refine ⟨f 0 ∘ₗ DirectSum.component R ι M (s 0) ∘ₗ
+      inclusion R M (t (Fin.succ 0)) ∘ₗ g, ?_⟩
     rw [List.ofFn_succ, List.prod_cons, hg, extend_mul_extend R M]
     simp only [Fin.succ_last]
 
 /-- A mismatch at any adjacent pair makes the product zero. -/
-theorem prod_extend_zero {n : ℕ} (s t : Fin n → ι)
+theorem prod_extend_eq_zero_of_ne {n : ℕ} (s t : Fin n → ι)
     (f : ∀ i, M (s i) →ₗ[R] M (t i))
     (i j : Fin n) (hij : j.val = i.val + 1) (hne : t j ≠ s i) :
     (List.ofFn fun k ↦ extend R M (s k) (t k) (f k)).prod = 0 := by
@@ -133,7 +149,7 @@ theorem prod_extend_zero {n : ℕ} (s t : Fin n → ι)
     mul_zero, zero_mul]
 
 /-- A composable string of blocks multiplies to the block of the composite. -/
-theorem prod_extend_compose {n : ℕ} (X : Fin (n + 2) → ι)
+theorem prod_extend_eq_extend_compFin {n : ℕ} (X : Fin (n + 2) → ι)
     (f : ∀ i : Fin (n + 1), M (X i.succ) →ₗ[R] M (X i.castSucc)) :
     (List.ofFn fun i ↦ extend R M (X i.succ) (X i.castSucc) (f i)).prod =
       extend R M (X (Fin.last (n + 1))) (X 0)
