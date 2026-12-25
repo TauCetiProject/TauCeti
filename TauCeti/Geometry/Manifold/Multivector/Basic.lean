@@ -84,6 +84,17 @@ theorem apply_degreeOneEquiv_apply (P : MultivectorField I M 1) (x : M)
     α (degreeOneEquiv I M P x) = P x ![α] := by
   simp [degreeOneEquiv, Matrix.vec_single_eq_const]
 
+/-- On a manifold of dimension less than `k`, every multivector field of degree `k` vanishes: any
+`k` covectors at a point are linearly dependent. -/
+theorem eq_zero_of_finrank_lt {k : ℕ} (P : MultivectorField I M k)
+    (hk : Module.finrank ℝ E < k) : P = 0 := by
+  ext x v
+  refine (P x).toAlternatingMap.map_linearDependent v fun hv ↦ ?_
+  have := hv.fintype_card_le_finrank
+  rw [Fintype.card_fin, LinearMap.toContinuousLinearMap.symm.finrank_eq,
+    Subspace.dual_finrank_eq] at this
+  exact absurd hk (not_lt.2 this)
+
 end MultivectorField
 
 end TauCeti
