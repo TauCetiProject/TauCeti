@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.MilnorK.FinitelyGenerated
 public import TauCeti.FieldTheory.PExtension.Basic
 public import TauCeti.RingTheory.MilnorK.Grading
 
+import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.RingTheory.CompositionSeries.Finrank
 import TauCeti.RingTheory.MilnorK.Transfer
 
@@ -222,19 +223,10 @@ private theorem isOfFinAddOrder_of_degreeMap_algebraMap_eq_zero_of_fg {E : Inter
     exact degreeMap_algebraMap_injective_of_algHom (botEquiv F L).toAlgHom n
       (hx.trans (map_zero _).symm)
   · intro K a ih x hx
-    -- The field `K⟮a⟯.restrictScalars F` is `K⟮a⟯`, read as an extension of `F`: both are
-    -- subfields of `L` with the same carrier (`mem_restrictScalars` is `Iff.rfl`) and the same
-    -- operations, so the identity on elements is a `K`-algebra map.
-    let φ : K⟮a⟯.restrictScalars F →ₐ[K] K⟮a⟯ :=
-      { toFun y := ⟨y, y.property⟩
-        map_one' := rfl
-        map_mul' _ _ := rfl
-        map_zero' := rfl
-        map_add' _ _ := rfl
-        commutes' _ := rfl }
     have hy : degreeMap (algebraMap K K⟮a⟯) n (degreeMap (algebraMap F K) n x) = 0 := by
-      rw [← φ.comp_algebraMap, ← degreeMap_degreeMap, degreeMap_algebraMap_degreeMap_algebraMap,
-        hx, map_zero]
+      rw [degreeMap_algebraMap_degreeMap_algebraMap,
+        ← (restrictScalarsAlgEquiv F K⟮a⟯).toAlgHom.comp_algebraMap, ← degreeMap_degreeMap, hx,
+        map_zero]
     obtain ⟨m, hm, hmx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1
       (isOfFinAddOrder_of_degreeMap_algebraMap_adjoin_simple_eq_zero a hy)
     exact (ih (x := m • x) (by rw [map_nsmul, hmx])).of_nsmul hm.ne'
