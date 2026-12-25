@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
 public import TauCeti.RingTheory.Grassmannian.Isotropic
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.BaseChange
+import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 
 /-!
 # Orthogonality conditions on transition schemes
@@ -44,6 +45,8 @@ each other under the perfect pairing `Λ × Λ^∨ → R`.
   which the pairing conditions hold.
 * `TauCeti.AlgebraicGeometry.pairingSchemeι`: its closed immersion into the transition scheme.
 * `TauCeti.AlgebraicGeometry.pairingSchemeπ`: the projection to the Grassmannian of a step.
+* `TauCeti.AlgebraicGeometry.pairingSchemeIsotropicProjection`: the projection to the isotropic
+  Grassmannian of a step, for a form that vanishes on that step of every point.
 
 ## Main results
 
@@ -289,6 +292,52 @@ theorem pairingSchemeHomEquiv_apply_of_comp (f : A →ₐ[R] B)
   apply toSchemeHom_injective
   rw [toSchemeHom_pairingSchemeHomEquiv_apply, toSchemeHom_map,
     toSchemeHom_pairingSchemeHomEquiv_apply, ← Category.assoc, h]
+
+/-- **The projection to an isotropic Grassmannian.** If the `i`th submodule of every affine point of
+the pairing scheme is isotropic for a bilinear form `ω'`, then the projection to the `i`th
+Grassmannian factors through the isotropic Grassmannian of `ω'`, as a morphism over the base. It is
+determined by its values on affine points. -/
+noncomputable def pairingSchemeIsotropicProjection (i : Fin n) (ω' : LinearMap.BilinForm R M)
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A]
+      (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+        pairingScheme R M q s t α u v ω),
+      ((pairingSchemeHomEquiv g).val i).toSubmodule ≤
+        (ω'.baseChange A).orthogonal ((pairingSchemeHomEquiv g).val i).toSubmodule) :
+    pairingScheme R M q s t α u v ω ⟶
+      Over.mk ((schemeIsotropicLocus (q i) ω').subschemeι ≫ toSpec R M (q i)) :=
+  Over.homMk
+    (Scheme.homOfAffinePointsOver (pairingScheme R M q s t α u v ω).hom
+      (fun A _ _ g hg ↦ (schemeIsotropicLocusHomEquiv (q i) ω' A ⟨_, h A (Over.homMk g hg)⟩).val)
+      fun _ _ _ _ _ _ _ _ _ _ ↦ by
+        rw [← cancel_mono (schemeIsotropicLocus (q i) ω').subschemeι, Category.assoc,
+          schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
+          schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
+          toSchemeHom_pairingSchemeHomEquiv_apply, toSchemeHom_pairingSchemeHomEquiv_apply]
+        simp only [Over.homMk_left, Category.assoc])
+    (Scheme.hom_ext_of_forall_spec_over (pairingScheme R M q s t α u v ω).hom
+      fun A _ _ g hg ↦ by
+        rw [Scheme.comp_homOfAffinePointsOver_assoc _ _ _ g hg, hg]
+        exact (schemeIsotropicLocusHomEquiv (q i) ω' A _).property)
+
+/-- The projection to the isotropic Grassmannian, followed by the inclusion into the Grassmannian,
+is the projection of the pairing scheme to its `i`th Grassmannian. -/
+@[reassoc (attr := simp)]
+theorem pairingSchemeIsotropicProjection_left_comp_subschemeι (i : Fin n)
+    (ω' : LinearMap.BilinForm R M)
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A]
+      (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+        pairingScheme R M q s t α u v ω),
+      ((pairingSchemeHomEquiv g).val i).toSubmodule ≤
+        (ω'.baseChange A).orthogonal ((pairingSchemeHomEquiv g).val i).toSubmodule) :
+    (pairingSchemeIsotropicProjection i ω' h).left ≫ (schemeIsotropicLocus (q i) ω').subschemeι =
+      pairingSchemeπ R M q s t α u v ω i :=
+  Scheme.hom_ext_of_forall_spec_over (pairingScheme R M q s t α u v ω).hom
+    fun _ _ _ g hg ↦ by
+      simp only [pairingSchemeIsotropicProjection, Over.homMk_left]
+      rw [Scheme.comp_homOfAffinePointsOver_assoc _ _ _ g hg,
+        schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
+        toSchemeHom_pairingSchemeHomEquiv_apply]
+      simp only [Over.homMk_left]
 
 /-- **Pairing conditions that always hold.** If, over every `R`-algebra `A`, every family of
 points compatible with the transitions satisfies all the pairing conditions, then forgetting them

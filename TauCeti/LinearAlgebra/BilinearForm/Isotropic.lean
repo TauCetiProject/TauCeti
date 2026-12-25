@@ -111,14 +111,13 @@ theorem IsAlt.le_orthogonal_of_rankAtStalk_le_one (hB : B.IsAlt) {U : Submodule 
   let L := Localization.AtPrime J
   have : Module.Free L (L ⊗[R] U) := Module.free_of_flat_of_isLocalRing
   have hr : finrank L (L ⊗[R] U) ≤ 1 :=
-    (rankAtStalk_eq_finrank_tensorProduct (R := R) (M := U) ⟨J, hJ.isPrime⟩) ▸ hU _
+    (rankAtStalk_eq_finrank_tensorProduct (R := R) (M := U) ⟨J, hJ.isPrime⟩).symm.trans_le (hU _)
   obtain ⟨v, hv⟩ := finrank_le_one_iff.mp hr
-  obtain ⟨c, hc⟩ := hv ((1 : L) ⊗ₜ ⟨x, hx⟩)
-  obtain ⟨d, hd⟩ := hv ((1 : L) ⊗ₜ ⟨y, hy⟩)
   have hB' : ((B.restrict U).baseChange L).IsAlt :=
     IsAlt.baseChange fun z ↦ by rw [restrict_apply, LinearMap.domRestrict_apply, hB]
-  rw [show B x y = B.restrict U ⟨x, hx⟩ ⟨y, hy⟩ by simp, ← baseChange_one_tmul_one_tmul, ← hc,
-    ← hd, map_smul, map_smul, LinearMap.smul_apply, hB'.self_eq_zero, smul_zero, smul_zero]
+  rw [show B x y = B.restrict U ⟨x, hx⟩ ⟨y, hy⟩ by simp, ← baseChange_one_tmul_one_tmul]
+  exact mem_orthogonal_iff.mp (hB'.span_singleton_le_orthogonal v
+    (Submodule.mem_span_singleton.mpr (hv _))) _ (Submodule.mem_span_singleton.mpr (hv _))
 
 /-- Every isotropic submodule of an alternating form lies in a self-orthogonal submodule. A
 maximal isotropic submodule containing it, which exists by Zorn's lemma, is self-orthogonal. No

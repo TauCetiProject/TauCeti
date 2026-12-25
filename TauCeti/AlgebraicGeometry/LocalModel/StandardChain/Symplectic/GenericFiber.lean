@@ -266,32 +266,6 @@ theorem standardChain_toBilin'_JAntidiag_apply_eq_zero_of_le_orthogonal
   refine (IsUnit.mul_right_eq_zero ?_).mp hpair.symm
   split_ifs <;> simp [hπ]
 
-/-- The factorization of the projection to the first lattice through the isotropic Grassmannian,
-determined by its values on affine points. -/
-private noncomputable def firstSummandLift (ha : StrictMono a) (hdual : ∃ j, a j = -a 0) :
-    (standardSymplecticChainScheme R π m a).left ⟶
-      (schemeIsotropicLocus m (standardLatticeForm R π m (a 0))).subscheme :=
-  Scheme.homOfAffinePointsOver (standardSymplecticChainScheme R π m a).hom
-    (fun _ _ _ g hg ↦ (schemeIsotropicLocusHomEquiv m (standardLatticeForm R π m (a 0)) _
-      ⟨_, standardSymplecticChain_le_orthogonal ha hdual (Over.homMk g hg)⟩).val)
-    fun _ _ _ _ _ _ _ _ _ _ ↦ by
-      rw [← cancel_mono (schemeIsotropicLocus m (standardLatticeForm R π m (a 0))).subschemeι,
-        Category.assoc, schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
-        schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
-        toSchemeHom_pairingSchemeHomEquiv_apply, toSchemeHom_pairingSchemeHomEquiv_apply]
-      simp only [Over.homMk_left, Category.assoc]
-
-private theorem firstSummandLift_subschemeι (ha : StrictMono a) (hdual : ∃ j, a j = -a 0) :
-    firstSummandLift (R := R) (π := π) ha hdual ≫
-        (schemeIsotropicLocus m (standardLatticeForm R π m (a 0))).subschemeι =
-      pairingSchemeπ R _ _ _ _ _ _ _ _ 0 :=
-  Scheme.hom_ext_of_forall_spec_over (standardSymplecticChainScheme R π m a).hom
-    fun _ _ _ g hg ↦ by
-      rw [firstSummandLift, Scheme.comp_homOfAffinePointsOver_assoc _ _ _ g hg,
-        schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
-        toSchemeHom_pairingSchemeHomEquiv_apply]
-      simp only [Over.homMk_left]
-
 /-- **The projection to the first lattice.** For a strictly increasing chain containing the dual of
 its first lattice, the projection of the symplectic incidence scheme to the Grassmannian of the
 first lattice `Λ_{a 0}` factors through the isotropic Grassmannian of `Λ_{a 0}`. This is a
@@ -299,8 +273,8 @@ morphism over the base ring, defined without inverting `π`. -/
 noncomputable def standardSymplecticChainProjection (ha : StrictMono a)
     (hdual : ∃ j, a j = -a 0) :
     standardSymplecticChainScheme R π m a ⟶ standardIsotropicGrassmannian R π m (a 0) :=
-  Over.homMk (firstSummandLift ha hdual) <| (Category.assoc _ _ _).symm.trans <| by
-    rw [firstSummandLift_subschemeι, pairingSchemeπ_toSpec]
+  pairingSchemeIsotropicProjection 0 (standardLatticeForm R π m (a 0))
+    fun _ _ _ g ↦ standardSymplecticChain_le_orthogonal ha hdual g
 
 /-- The projection to the isotropic Grassmannian, followed by the inclusion into the Grassmannian,
 is the projection of the pairing scheme to its first Grassmannian. -/
@@ -309,8 +283,9 @@ theorem standardSymplecticChainProjection_left_comp_subschemeι (ha : StrictMono
     (hdual : ∃ j, a j = -a 0) :
     (standardSymplecticChainProjection (R := R) (π := π) ha hdual).left ≫
         (schemeIsotropicLocus m (standardLatticeForm R π m (a 0))).subschemeι =
-      pairingSchemeπ R _ _ _ _ _ _ _ _ 0 :=
-  firstSummandLift_subschemeι ha hdual
+      pairingSchemeπ R _ _ _ _ _ _ _ _ 0 := by
+  simp only [standardSymplecticChainProjection,
+    pairingSchemeIsotropicProjection_left_comp_subschemeι]
 
 /-- Postcomposition with the projection to the isotropic Grassmannian of the first lattice is a
 bijection on affine points wherever the period parameter is invertible. -/

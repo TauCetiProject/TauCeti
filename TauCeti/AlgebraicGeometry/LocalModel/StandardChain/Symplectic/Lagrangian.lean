@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Basic
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Symplectic.Basic
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.BaseChange
 import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Smooth
 import TauCeti.AlgebraicGeometry.Grassmannian.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
@@ -78,32 +77,6 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {R : Type u} [CommRing R] {π : R} {m r : ℕ} {a : Fin r → Fin (m + m)}
 
-/-- The factorization of the projection to a lattice fixed by the duality through the Lagrangian
-Grassmannian, determined by its values on affine points. -/
-private noncomputable def selfDualSummandLift {i : Fin r} (hi : a i = -a i) :
-    (standardSymplecticChainScheme R π m a).left ⟶
-      (schemeIsotropicLocus m (toBilin' (JAntidiag m R))).subscheme :=
-  Scheme.homOfAffinePointsOver (standardSymplecticChainScheme R π m a).hom
-    (fun _ _ _ g hg ↦ (schemeIsotropicLocusHomEquiv m (toBilin' (JAntidiag m R)) _
-      ⟨_, (standardSymplecticChain_toSubmodule_eq_orthogonal_self (Over.homMk g hg) hi).le⟩).val)
-    fun _ _ _ _ _ _ _ _ _ _ ↦ by
-      rw [← cancel_mono (schemeIsotropicLocus m (toBilin' (JAntidiag m R))).subschemeι,
-        Category.assoc, schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
-        schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
-        toSchemeHom_pairingSchemeHomEquiv_apply, toSchemeHom_pairingSchemeHomEquiv_apply]
-      simp only [Over.homMk_left, Category.assoc]
-
-private theorem selfDualSummandLift_subschemeι {i : Fin r} (hi : a i = -a i) :
-    selfDualSummandLift (R := R) (π := π) hi ≫
-        (schemeIsotropicLocus m (toBilin' (JAntidiag m R))).subschemeι =
-      pairingSchemeπ R _ _ _ _ _ _ _ _ i :=
-  Scheme.hom_ext_of_forall_spec_over (standardSymplecticChainScheme R π m a).hom
-    fun _ _ _ g hg ↦ by
-      rw [selfDualSummandLift, Scheme.comp_homOfAffinePointsOver_assoc _ _ _ g hg,
-        schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
-        toSchemeHom_pairingSchemeHomEquiv_apply]
-      simp only [Over.homMk_left]
-
 variable (π) in
 /-- **The projection to a self-dual lattice.** For an index `i` with `a i = -a i`, that is, for the
 lattice `Λ₀` or `Λ_m` of the chain, the projection of the symplectic incidence scheme to the `i`th
@@ -113,8 +86,8 @@ noncomputable def standardSymplecticChainLagrangianProjection {i : Fin r} (hi : 
     standardSymplecticChainScheme R π m a ⟶
       Over.mk ((schemeIsotropicLocus m (toBilin' (JAntidiag m R))).subschemeι ≫
         toSpec R (Fin (m + m) → R) m) :=
-  Over.homMk (selfDualSummandLift hi) <| (Category.assoc _ _ _).symm.trans <| by
-    rw [selfDualSummandLift_subschemeι, pairingSchemeπ_toSpec]
+  pairingSchemeIsotropicProjection i (toBilin' (JAntidiag m R))
+    fun _ _ _ g ↦ (standardSymplecticChain_toSubmodule_eq_orthogonal_self g hi).le
 
 /-- The projection to the Lagrangian Grassmannian, followed by the inclusion into the Grassmannian,
 is the projection of the pairing scheme to its `i`th Grassmannian. -/
@@ -123,8 +96,9 @@ theorem standardSymplecticChainLagrangianProjection_left_comp_subschemeι {i : F
     (hi : a i = -a i) :
     (standardSymplecticChainLagrangianProjection π hi).left ≫
         (schemeIsotropicLocus m (toBilin' (JAntidiag m R))).subschemeι =
-      pairingSchemeπ R _ _ _ _ _ _ _ _ i :=
-  selfDualSummandLift_subschemeι hi
+      pairingSchemeπ R _ _ _ _ _ _ _ _ i := by
+  simp only [standardSymplecticChainLagrangianProjection,
+    pairingSchemeIsotropicProjection_left_comp_subschemeι]
 
 /-- On an affine point, the projection to the Lagrangian Grassmannian classifies the `i`th summand
 of the family of the point. -/
