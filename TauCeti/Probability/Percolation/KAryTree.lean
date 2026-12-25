@@ -14,6 +14,7 @@ import Mathlib.Data.Set.Finite.List
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.MeasureTheory.MeasurableSpace.SetTrace
 import TauCeti.MeasureTheory.MeasurableSpace.SimpleGraph
+import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
@@ -205,15 +206,10 @@ private theorem setBernoulli_eq_tsum_level (S : Set (Set (List (Fin b) × Fin b)
   have hfib (A : Finset (List (Fin b))) :
       a ⁻¹' {A} = {ω | {w | w.length = n ∧ IsOpenWord ω w} = ↑A} :=
     ext fun ω ↦ by simp [a, ← Finset.coe_inj]
-  have hmeas (A : Finset (List (Fin b))) : MeasurableSet (a ⁻¹' {A}) := by
-    rw [hfib]
-    exact measurableSet_of_inter_mem_iff (finite_below b n) fun ω ↦ by
-      simp only [mem_ofPred_eq, level_inter_below]
-  rw [← Measure.restrict_apply_univ, ← preimage_univ (f := a),
-    ← tsum_measure_preimage_singleton countable_univ fun A _ ↦ hmeas A,
-    tsum_univ (f := fun A ↦ setBer(univ, p).restrict S (a ⁻¹' {A}))]
-  refine tsum_congr fun A ↦ ?_
-  rw [Measure.restrict_apply (hmeas A), hfib, inter_comm, ofPred_and, ofPred_mem_eq]
+  have ha : Measurable a := measurable_of_inter_eq (finite_below b n) fun ω ↦ by
+    simp only [a, level_inter_below]
+  rw [← tsum_measure_inter_preimage_singleton ha S]
+  exact tsum_congr fun A ↦ by rw [hfib, ofPred_and, ofPred_mem_eq]
 
 /-- The transition of the generation sizes: given the sizes of the generations up to `n`, the
 size of generation `n + 1` has law `Bin(w_n * b, p)`, where `w_n` is the size of generation `n`. -/
