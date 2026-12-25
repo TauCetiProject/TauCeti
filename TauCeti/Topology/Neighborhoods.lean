@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Continuous
 public import Mathlib.Topology.Neighborhoods
+public import Mathlib.Topology.Order
 import Mathlib.Order.Filter.Finite
 
 /-!
@@ -28,6 +29,9 @@ exactly `u t`, for neighbourhoods `Nv` and `Nw` of the limits of `u t` and `Φ t
 holds with open neighbourhoods eventually containing `u t` and `Φ t (u t)`
 (`TauCeti.exists_isOpen_eventually_eq_of_eventually_eq_singleton`).
 
+The open sets of the topology `TopologicalSpace.mkOfNhds n` are the sets that belong to `n a` for
+each of their points `a` (`TopologicalSpace.isOpen_mkOfNhds_iff`).
+
 ## Main results
 
 * `Set.exists_isOpen_superset_le_encard`: a set whose points have neighbourhoods of index at most
@@ -36,6 +40,7 @@ holds with open neighbourhoods eventually containing `u t` and `Φ t (u t)`
   of neighbourhoods under finitely many maps continuous at `w` is a neighbourhood of `w`.
 * `TauCeti.exists_isOpen_eventually_eq_of_eventually_eq_singleton`: an eventual singleton
   characterisation within neighbourhoods holds within open neighbourhoods.
+* `TopologicalSpace.isOpen_mkOfNhds_iff`: the open sets of a topology defined by filters.
 -/
 
 public section
@@ -63,6 +68,13 @@ theorem Set.exists_isOpen_superset_le_encard (K : Set α)
         _ ≤ 1 + s.encard := add_le_add ((hmono interior_subset).trans hνV) hU
         _ = (insert a s).encard := by rw [encard_insert_of_notMem ha, add_comm]
   · exact ⟨univ, isOpen_univ, subset_univ K, by simp [hK.encard_eq]⟩
+
+/-- A set is open for the topology defined by a family of filters `n` if and only if it belongs to
+`n a` for each of its points `a`. The filters `n a` need not be the neighbourhood filters of this
+topology; for that see `TopologicalSpace.nhds_mkOfNhds`. -/
+theorem TopologicalSpace.isOpen_mkOfNhds_iff {β : Type*} {n : β → Filter β} {s : Set β} :
+    IsOpen[.mkOfNhds n] s ↔ ∀ a ∈ s, s ∈ n a :=
+  isOpen_mk
 
 namespace TauCeti
 

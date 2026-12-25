@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.GroupTheory.Coxeter.StrongExchange
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Action
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.Vector
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 
 /-!
@@ -33,7 +34,6 @@ would be a weight, but it is not in `λ - Q⁺`, by the sign criterion for the W
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_weightAction_ne_bot_iff`: if all `qᵢ`
   are generic, the weights of an integrable module are stable under the Weyl group.
-
 * `TauCeti.QuantizedEnvelopingAlgebra.extremalMonomial_smul_ne_zero`: for `λ` dominant and all `qᵢ`
   generic, the extremal vector of a nonzero `u ∈ M_λ` for a reduced word is nonzero, if the `Eᵢ` act
   locally nilpotently on `M`.
@@ -247,12 +247,9 @@ theorem IsIntegrable.f_smul_eq_zero_of_isLeftDescent {w : D.weylGroup} {i : ι}
 /-- If `λ` is a weight and all weights of `M` lie in `λ - Q⁺`, then `λ` is dominant. -/
 theorem IsIntegrable.isDominant_of_weightSpace_ne_bot (h : weightSpace D q M lam ≠ ⊥) :
     D.IsDominant lam := by
-  refine D.isDominant_iff.mpr fun i => not_lt.mp fun hp => ?_
   obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-  have he : e D q i • x = 0 := hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt
-    (D.weylCoxeterSystem.not_isLeftDescent_one i) (by simpa using hx)
-  exact hx0 (eq_zero_of_e_smul_eq_zero_of_pairing_neg i (hgen i) hx he
-    (hM.exists_pow_f_smul_eq_zero i x) (by rwa [← D.coweight_def]))
+  exact hM.isDominant hgen hx (fun i => hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt
+    (D.weylCoxeterSystem.not_isLeftDescent_one i) (by simpa using hx)) hx0
 
 include hu
 

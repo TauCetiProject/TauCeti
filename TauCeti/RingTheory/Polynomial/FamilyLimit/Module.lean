@@ -371,6 +371,12 @@ instance : IsTopologicalAddGroup (PolyFamilyLimitModule g N) := by
     fun _ ↦ discreteTopology_bot _
   exact inferInstance
 
+/-- Addition on `PolyFamilyLimitModule g N` is continuous. Instance search does not find this from
+the topological additive group, whose addition it would have to unify with that of a submodule. -/
+instance : ContinuousAdd (PolyFamilyLimitModule g N) :=
+  have h : IsTopologicalAddGroup (PolyFamilyLimitModule g N) := inferInstance
+  h.toContinuousAdd
+
 /-- `PolyFamilyLimitModule g N` is Hausdorff: its topology is induced by the inclusion into the
 product of the discrete quotients `N/(g i)N`. -/
 instance : T2Space (PolyFamilyLimitModule g N) := by

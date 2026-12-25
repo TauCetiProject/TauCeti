@@ -50,6 +50,8 @@ integrable modules behind Lusztig's braid operators on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
   `Eᵢ^(r) Fᵢ^(j+r) m = [⟨λ, hᵢ⟩ - j choose r]_(qᵢ) Fᵢ^(j) m` for `m ∈ M_λ` with `Eᵢm = 0`, when
   `[j+r]_(qᵢ)! ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul`:
+  `Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for such a vector and `n ≤ p`, if `p = ⟨λ, hᵢ⟩` and `[p]! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_ne_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul`: for generic parameters, the
   `Fᵢʲ m` with `j ≤ ⟨λ, hᵢ⟩` are nonzero and linearly independent, for a nonzero
@@ -167,6 +169,23 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {u : Kˣ} (hu 
   simp only [zero_add, Nat.sub_self, quantumDividedPower_zero, mul_one, Nat.add_sub_cancel,
     mul_smul, hc]
   rw [toralBinomial_smul_of_k_smul D _ hk, h, smul_comm]
+
+/-- If `m` has weight `λ`, `Eᵢ m = 0`, `p = ⟨λ, hᵢ⟩` and `[p]_(qᵢ)! ≠ 0`, then
+`Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for `n ≤ p`. In particular `Eᵢ^(p) Fᵢ^(p) m = m`. -/
+theorem quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) {p : ℕ} (hp : D.pairing lam (D.coroot i) = p)
+    (h0 : quantumFactorial (q ^ D.symmetrizer i) p ≠ 0) {n : ℕ} (hn : n ≤ p) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (p - n) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) p • m =
+      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • m := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp [Nat.le_zero.1 hn]
+  have hq : q ≠ 0 :=
+    ne_zero_pow (D.symmetrizer_pos i).ne' (ne_zero_of_quantumFactorial_ne_zero hp0 h0)
+  have h := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (q := q)
+    (Units.val_mk0 hq) hm he (r := p - n) (j := n) (by rwa [Nat.add_sub_cancel' hn])
+  rw [Nat.add_sub_cancel' hn, hp, ← Nat.cast_sub hn] at h
+  simpa using h
 
 /-- For generic `qᵢ`, `Eᵢᵃ Fᵢᵃ m ≠ 0` for a nonzero `m ∈ M_λ` with `Eᵢm = 0` and
 `a ≤ ⟨λ, hᵢ⟩`. -/
