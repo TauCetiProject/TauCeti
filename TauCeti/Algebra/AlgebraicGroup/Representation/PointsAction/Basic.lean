@@ -47,6 +47,9 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 * `TauCeti.Comodule.basePointsRepresentation` and
   `TauCeti.Comodule.basePointsRepresentation_apply_eq_tensorComponent`: the action of base-valued
   points on the original comodule, computed by contracting the coefficient leg of the coaction.
+* `TauCeti.Comodule.lid_endOfPoint` and `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_iff`:
+  the canonical equivalence `R ⊗[R] M ≃ M` intertwines the two actions of a base-valued point, so
+  one acts unipotently exactly when the other does.
 * `TauCeti.Comodule.basePointsRepresentation_eq_convolutionAction`: the same action, read in the
   convolution algebra of linear functionals on `H`.
 * `TauCeti.Comodule.basePointsRepresentation_apply_of_mem_weightSpace`: base-valued points act on
@@ -131,6 +134,15 @@ theorem basePointsRepresentation_apply (g : WithConv (H →ₐ[R] R)) (m : M) :
     (pointsRepresentation (R := R) (H := H) (A := R) M g) m = _
   rw [LinearEquiv.conj_apply_apply, pointsRepresentation_apply]
   simp
+
+/-- The canonical map `R ⊗ M ≃ M` carries the scalar-extension action of a base-valued point to its
+action on the original comodule. -/
+theorem lid_endOfPoint (g : WithConv (H →ₐ[R] R)) (z : R ⊗[R] M) :
+    TensorProduct.lid R M (endOfPoint M g.ofConv z) =
+      basePointsRepresentation (H := H) M g (TensorProduct.lid R M z) := by
+  obtain ⟨m, rfl⟩ := (TensorProduct.lid R M).symm.surjective z
+  rw [TensorProduct.lid_symm_apply, ← basePointsRepresentation_apply, TensorProduct.lid_tmul,
+    one_smul]
 
 /-- A base-valued point acts on `m` by contracting the right factor of `coact m` via
 `LinearMap.tensorComponent`. -/
@@ -238,6 +250,25 @@ end Corestrict
 
 end BasePointsRepresentation
 
+section BasePointsUnipotent
+
+variable {R : Type u} {H : Type v} {M : Type w}
+variable [CommRing R] [Semiring H] [HopfAlgebra R H]
+variable [AddCommGroup M] [Module R M] [Comodule R H M]
+
+/-- A base-valued point acts unipotently on the scalar extension `R ⊗ M` exactly when it acts
+unipotently on `M`. -/
+theorem isNilpotent_endOfPoint_sub_one_iff (g : WithConv (H →ₐ[R] R)) :
+    IsNilpotent (endOfPoint M g.ofConv - 1) ↔
+      IsNilpotent (basePointsRepresentation (H := H) M g - 1) := by
+  let e := (TensorProduct.lid R M).conjRingEquiv
+  have h : basePointsRepresentation (H := H) M g = e (endOfPoint M g.ofConv) :=
+    LinearMap.ext fun m ↦ by
+      rw [LinearEquiv.conjRingEquiv_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
+  rw [h, ← map_one e, ← map_sub e, IsNilpotent.map_iff e.injective]
+
+end BasePointsUnipotent
+
 section BasePointsFixed
 
 variable {R : Type u} {H : Type v} {M : Type w}
@@ -274,12 +305,7 @@ as its action on the original comodule `M`. -/
 theorem hasEigenvalue_endOfPoint_iff_basePointsRepresentation (g : WithConv (H →ₐ[R] R)) (z : R) :
     Module.End.HasEigenvalue (endOfPoint M g.ofConv) z ↔
       (basePointsRepresentation (H := H) M g).HasEigenvalue z := by
-  refine hasEigenvalue_iff_of_intertwine (e := TensorProduct.lid R M) (fun x ↦ ?_) z
-  induction x using TensorProduct.inductionOn with
-  | tmul a m =>
-    rw [endOfPoint_tmul, endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-    simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  exact hasEigenvalue_iff_of_intertwine (e := TensorProduct.lid R M) (lid_endOfPoint g) z
 
 end BasePointsEigenvector
 
