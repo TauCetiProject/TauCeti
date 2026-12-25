@@ -348,7 +348,7 @@ private theorem retraction_sumToInd
         dite_eq_right hj, zero_hom, IntertwiningMap.coe_zero, Pi.zero_apply]
   exact LinearMap.congr_fun h x
 
-private theorem bijective_sumToInd
+private theorem sumToInd_bijective
     (hr : Function.Bijective fun i ↦ DoubleCoset.mk f.range H (r i)) (A : Rep.{w} k H) :
     Function.Bijective (sumToInd f r A).hom := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ DFinsupp.ext fun i ↦ ?_, ?_⟩
@@ -375,7 +375,7 @@ restriction of `Ind_H^G A` along `f` is the direct sum of the representations
 noncomputable def mackeyComapDecomposition
     (hr : Function.Bijective fun i ↦ DoubleCoset.mk f.range H (r i)) (A : Rep.{w} k H) :
     res f (ind H.subtype A) ≅ mackeyComapDirectSum f r A :=
-  haveI := (ConcreteCategory.isIso_iff_bijective (sumToInd f r A)).mpr (bijective_sumToInd f hr A)
+  haveI := (ConcreteCategory.isIso_iff_bijective (sumToInd f r A)).mpr (sumToInd_bijective f hr A)
   (asIso (sumToInd f r A)).symm
 
 private theorem mackeyComapDecomposition_inv

@@ -185,15 +185,6 @@ noncomputable def mackeySummandNatIso (s : G) :
       (resMap (K.subtype.mackeyComapToH s H) f) fun a ↦ by
         rw [resMap_hom_apply, resMap_hom_apply]
 
-/-- `Rep.mackeySummandEquiv` is natural in the representation of `H`. -/
-theorem mackeySummandEquiv_map (s : G) {A B : Rep.{w} k H} (f : A ⟶ B)
-    (x : mackeySummand H K s A) :
-    mackeySummandEquiv H K s B (((mackeySummandFunctor H K s).map f).hom x) =
-      ((mackeyComapSummandFunctor k H K.subtype s).map f).hom (mackeySummandEquiv H K s A x) :=
-  -- The naturality square at `x`: a composite in `Rep` is evaluated by `Rep.hom_comp`, and the
-  -- components are the maps underlying `mackeySummandEquiv`, both by definition.
-  congr($((mackeySummandNatIso H K s).hom.naturality f).hom x)
-
 /-- The components of `Rep.mackeySummandNatIso` are given by `Rep.mackeySummandEquiv`. -/
 @[simp]
 theorem mackeySummandNatIso_app (s : G) (A : Rep.{w} k H) :
@@ -243,11 +234,11 @@ variable (A : Rep.{w} k H)
 variable (H K) in
 /-- The chosen representatives of the double cosets `K \ G / H` represent the double cosets of the
 range of the inclusion of `K`. -/
-private theorem bijective_mk_range_subtype_out :
+private theorem mk_range_subtype_out_bijective :
     Function.Bijective fun D : DoubleCoset.Quotient (K : Set G) (H : Set G) ↦
       DoubleCoset.mk K.subtype.range H D.out := by
   rw [K.range_subtype]
-  exact DoubleCoset.bijective_mk_out K H
+  exact DoubleCoset.mk_out_bijective K H
 
 /-- The direct sum of `Rep.mackeySummandNatIso` over a family of elements of `G`. The family is
 generic, so that elaboration does not have to see through `DoubleCoset.Quotient`. -/
@@ -291,7 +282,7 @@ On generators, `⟦h s⁻¹ u ⊗ₜ a⟧ ↦ ⟦u ⊗ₜ h⁻¹ a⟧` in the su
 (`Rep.mackeyDecompositionNatIso`). -/
 noncomputable def mackeyDecomposition :
     res K.subtype (ind H.subtype A) ≅ mackeyDirectSum H K A :=
-  mackeyComapDecomposition K.subtype (bijective_mk_range_subtype_out H K) A ≪≫
+  mackeyComapDecomposition K.subtype (mk_range_subtype_out_bijective H K) A ≪≫
     ((directSumMackeySummandNatIso _).app A).symm
 
 /-- The inverse of the Mackey decomposition on generators: `⟦u ⊗ₜ a⟧ ↦ ⟦s⁻¹ u ⊗ₜ a⟧` from the
@@ -307,7 +298,7 @@ theorem mackeyDecomposition_inv_hom_apply_lof
       IndV.mk H.subtype A.ρ (D.out⁻¹ * u) a := by
   rw [mackeyDecomposition, Iso.trans_inv, Iso.symm_inv]
   exact directSumMackeySummandNatIso_hom_comp_inv_hom_apply_lof A
-    (bijective_mk_range_subtype_out H K) D u a
+    (mk_range_subtype_out_bijective H K) D u a
 
 /-- The Mackey decomposition on generators: `⟦h s⁻¹ u ⊗ₜ a⟧ ↦ ⟦u ⊗ₜ h⁻¹ a⟧` in the summand of the
 double coset `D`, where `s = D.out`, `h ∈ H` and `u ∈ K`.  Every element of `G` can be written in
@@ -332,7 +323,7 @@ variable (H K) in
 noncomputable def mackeyDecompositionNatIso :
     indFunctor k H.subtype ⋙ resFunctor K.subtype ≅
       mackeyDirectSumFunctor H K :=
-  mackeyComapDecompositionNatIso k K.subtype (bijective_mk_range_subtype_out H K) ≪≫
+  mackeyComapDecompositionNatIso k K.subtype (mk_range_subtype_out_bijective H K) ≪≫
     (directSumMackeySummandNatIso _).symm
 
 /-- The components of `Rep.mackeyDecompositionNatIso` are the Mackey decompositions. -/
