@@ -161,37 +161,19 @@ def cocharacterEquiv : Y ≃ₗ[ℤ] Module.Dual ℤ (ULift.{u} (Fin r) →₀ �
     P.toLinearMap x (M.cocharacterEquiv.symm f) = f (M.characterEquiv x) := by
   simpa using M.cocharacterEquiv_apply (M.cocharacterEquiv.symm f) (M.characterEquiv x) |>.symm
 
-/-- Every Weyl element is realized by inverse conjugation by a point, with
-the specified action on all the torus characters. -/
-theorem exists_mem_normalizerPoints_weightMap_eq (w : P.weylGroup) :
-    ∃ g ∈ BialgHom.normalizerPoints T.coordinateMap.hom T.surjective,
-      T.coordinateMap.hom.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
-        (MonoidAlgebra.domCongr R R (M.weylGroupEquiv.symm w).val).toAlgHom.comp
-          T.coordinateMap.hom.toAlgHom ∧
-      ∀ x, M.characterEquiv (w.val.weightMap x) =
-        Multiplicative.toAdd ((M.weylGroupEquiv.symm w).val (.ofAdd (M.characterEquiv x))) := by
-  let v := M.weylGroupEquiv.symm w
-  obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff _ T.surjective).mp v.property
-  refine ⟨g, BialgHom.mem_normalizerPoints_of_comp_eq _ T.surjective g v.val hg, hg, fun x ↦ ?_⟩
-  rw [M.weylGroupEquiv_symm_apply]
-  rfl
-
-/-- The reflection attached to a root is the action of an actual
-normalizer element, with exponent given by the specified coroot. -/
-theorem exists_mem_normalizerPoints_reflection (i : ι) :
-    let w := RootPairing.weylGroup.ofIdx P i
-    ∃ g ∈ BialgHom.normalizerPoints T.coordinateMap.hom T.surjective,
-      T.coordinateMap.hom.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
-        (MonoidAlgebra.domCongr R R (M.weylGroupEquiv.symm w).val).toAlgHom.comp
-          T.coordinateMap.hom.toAlgHom ∧
-      ∀ x, M.characterEquiv (x - P.toLinearMap x (P.coroot i) • P.root i) =
-        Multiplicative.toAdd ((M.weylGroupEquiv.symm w).val (.ofAdd (M.characterEquiv x))) := by
-  obtain ⟨g, hg, h, _⟩ := M.exists_mem_normalizerPoints_weightMap_eq
-    (RootPairing.weylGroup.ofIdx P i)
-  refine ⟨g, hg, h, fun x ↦ ?_⟩
-  rw [M.weylGroupEquiv_symm_apply, RootPairing.weylGroup.ofIdx_smul,
-    RootPairing.Equiv.reflection_smul, P.reflection_apply]
-  rfl
+/-- Each root reflection on the character lattice comes from a single
+normalizer point acting on all characters through inverse conjugation. -/
+theorem exists_normalizerCharacterHom_apply_eq_reflection (i : ι) :
+    ∃ g, ∀ x, BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective g
+        (.ofAdd (M.characterEquiv x)) =
+      Multiplicative.ofAdd (M.characterEquiv (P.reflection i x)) := by
+  obtain ⟨g, hg⟩ :=
+    (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ T.surjective).mp
+      (M.weylGroupEquiv.symm (RootPairing.weylGroup.ofIdx P i)).property
+  refine ⟨g, fun x ↦ ?_⟩
+  rw [hg, M.weylGroupEquiv_symm_apply, RootPairing.weylGroup.ofIdx_smul]
+  exact congrArg (fun y ↦ Multiplicative.ofAdd (M.characterEquiv y))
+    (RootPairing.Equiv.reflection_smul P i x)
 
 end RootModel
 
