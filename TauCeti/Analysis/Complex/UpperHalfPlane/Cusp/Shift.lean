@@ -36,7 +36,7 @@ open Filter Function Set Asymptotics
 open Complex hiding exp
 open Complex.HadamardThreeLines (verticalClosedStrip)
 open TauCeti.Complex.HadamardThreeLines
-open TauCeti.Periodic (norm_qParam_mul qParam_add)
+open TauCeti.Periodic (norm_qParam_mul qParam_add qParam_intCast_add_mul)
 
 namespace TauCeti.UpperHalfPlane
 
@@ -160,10 +160,7 @@ private theorem exists_eventuallyEq_complexShiftCuspPullback {g : ℂ → ℂ}
   refine ⟨u, hu0, hu.meromorphicTrailingCoeffAt_of_ne_zero_of_eq_nhdsNE hu0 hgu,
     hu.continuousAt.tendsto.comp (hq.mono_right nhdsWithin_le_nhds), ?_⟩
   filter_upwards [hq.eventually hgu] with τ hτ
-  rw [complexShiftCuspPullback_apply, hτ, sub_zero, smul_eq_mul]
-  simp only [Periodic.qParam, ← Complex.exp_intCast_mul, ← mul_assoc, ← Complex.exp_add]
-  congr 2
-  ring
+  rw [complexShiftCuspPullback_apply, hτ, sub_zero, smul_eq_mul, qParam_intCast_add_mul, mul_assoc]
 
 /-- **Boundedness criterion.** A germ of finite order `n₀` has bounded shifted pullback inside
 the strip exactly when `0 ≤ Re (n₀ + r)`. -/
