@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.IsotropicVectors
 import TauCeti.LinearAlgebra.QuadraticForm.SepClosed
 import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.MvPolynomial.HasseDeriv.Taylor
 import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
@@ -109,6 +110,7 @@ noncomputable def secondFundamentalForm (P : MvPolynomial σ R) (p : σ → R) :
   ((hessian pderiv P).map (eval p)).toQuadraticForm'.restrict (tangentSpace P p)
 
 /-- The second fundamental form at `v` is `v ⬝ᵥ H *ᵥ v`, for `H` the Hessian matrix at `p`. -/
+@[simp]
 theorem secondFundamentalForm_apply (P : MvPolynomial σ R) (p : σ → R) (v : tangentSpace P p) :
     secondFundamentalForm P p v =
       (v : σ → R) ⬝ᵥ ((hessian pderiv P).map (eval p)).mulVec v := by
@@ -206,13 +208,6 @@ theorem finrank_tangentSpace_add_one (hp : ∃ i, eval p (pderiv i P) ≠ 0) :
   intro h
   exact hi (by simpa using LinearMap.congr_fun h (Pi.single i 1))
 
-/-- A tangent vector lies in the line spanned by a tangent vector `v` in the tangent space exactly
-when it does so in the ambient space. -/
-private theorem mk_mem_span_singleton {u : σ → K} {v : tangentSpace P p}
-    (hu : u ∈ tangentSpace P p) :
-    (⟨u, hu⟩ : tangentSpace P p) ∈ K ∙ v ↔ u ∈ K ∙ (v : σ → K) := by
-  simp [Submodule.mem_span_singleton, Subtype.ext_iff]
-
 variable [DecidableEq σ]
 
 /-- Over an infinite field, the direction of a line through `p` that is contained in the zero set of
@@ -235,7 +230,7 @@ theorem exists_forall_isAsymptotic_imp_mem_span_singleton_or (hII : secondFundam
   obtain ⟨v, w, h⟩ := QuadraticMap.exists_forall_apply_eq_zero_imp_mem_span_singleton_or
     (by have := finrank_tangentSpace_add_one hp; omega) hII
   refine ⟨v, w, fun u hu ↦ ?_⟩
-  simpa only [mk_mem_span_singleton] using h _ hu.secondFundamentalForm_eq_zero
+  simpa only [Submodule.mk_mem_span_singleton_iff] using h _ hu.secondFundamentalForm_eq_zero
 
 /-- In three variables, at a point where the gradient is nonzero and the second fundamental form is
 nonzero and degenerate, the asymptotic vectors are the nonzero vectors of exactly one line. -/
@@ -245,9 +240,9 @@ theorem exists_forall_isAsymptotic_iff_mem_span_singleton (hII : secondFundament
   obtain ⟨v, hv, h⟩ := QuadraticMap.exists_forall_apply_eq_zero_iff_mem_span_singleton
     (by have := finrank_tangentSpace_add_one hp; omega) hII hrad
   refine ⟨v, by simpa using hv, fun u ↦ ⟨fun hu ↦ ⟨hu.ne_zero, ?_⟩, fun ⟨hu0, hu⟩ ↦ ?_⟩⟩
-  · exact (mk_mem_span_singleton _).1 ((h _).1 hu.secondFundamentalForm_eq_zero)
+  · exact (Submodule.mk_mem_span_singleton_iff _).1 ((h _).1 hu.secondFundamentalForm_eq_zero)
   · have huT := (Submodule.span_singleton_le_iff_mem _ _).2 v.property hu
-    exact ⟨hu0, huT, (h _).2 ((mk_mem_span_singleton huT).2 hu)⟩
+    exact ⟨hu0, huT, (h _).2 ((Submodule.mk_mem_span_singleton_iff huT).2 hu)⟩
 
 /-- In three variables, at a point where the gradient is nonzero and the second fundamental form is
 nondegenerate and isotropic, the asymptotic vectors are the nonzero vectors of exactly two distinct
@@ -266,11 +261,11 @@ theorem exists_forall_isAsymptotic_iff_mem_span_singleton_or
   · convert hvw.map' _ (tangentSpace P p).ker_subtype using 1
     ext i : 1
     fin_cases i <;> rfl
-  · simpa only [mk_mem_span_singleton] using (h _).1 hu.secondFundamentalForm_eq_zero
+  · simpa only [Submodule.mk_mem_span_singleton_iff] using (h _).1 hu.secondFundamentalForm_eq_zero
   · have huT : u ∈ tangentSpace P p := hu.elim
       (fun hu ↦ (Submodule.span_singleton_le_iff_mem _ _).2 v.property hu)
       (fun hu ↦ (Submodule.span_singleton_le_iff_mem _ _).2 w.property hu)
-    exact ⟨hu0, huT, (h _).2 (by simpa only [mk_mem_span_singleton] using hu)⟩
+    exact ⟨hu0, huT, (h _).2 (by simpa only [Submodule.mk_mem_span_singleton_iff] using hu)⟩
 
 /-- In three variables over a separably closed field of characteristic other than two, at a
 point where the gradient is nonzero and the second fundamental form is nondegenerate, the
