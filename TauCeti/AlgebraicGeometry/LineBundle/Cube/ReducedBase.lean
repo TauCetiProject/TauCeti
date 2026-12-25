@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Geometrically.Integral.Over
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
+import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 
 /-!
@@ -95,11 +96,6 @@ theorem cubeClass_eq_one_of_isReduced [IsReduced S] [IsLocallyNoetherian S] {G :
     div_one, pullback_one]
   -- On a geometric fibre the cube class is the cube class of the fibre, which is trivial by the
   -- theorem of the cube over a field.
-  let H := (Over.pullback s).obj G
-  -- The structure map of `H` is `pullback.snd G.hom s`, but instance search does not unfold it.
-  have : IsProper H.hom := inferInstanceAs (IsProper (pullback.snd G.hom s))
-  have : GeometricallyIntegral H.hom :=
-    inferInstanceAs (GeometricallyIntegral (pullback.snd G.hom s))
   exact (cubeClass_pullback_fst_eq_one_iff s c).1 (cubeClass_eq_one _)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
