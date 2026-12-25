@@ -11,8 +11,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Interior estimates for functionals on bundle tests
