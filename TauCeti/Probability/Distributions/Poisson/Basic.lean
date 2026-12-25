@@ -143,6 +143,29 @@ theorem hasSum_descFactorial_poissonMeasure (r : ℝ≥0) (n : ℕ) :
     ring
   · rw [mul_left_comm, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
 
+/-- The first moment of a Poisson law about `c`: `∑ j, (j - c) Po(r){j} = r - c`. -/
+theorem hasSum_sub_mul_poissonMeasure_real (r : ℝ≥0) (c : ℝ) :
+    HasSum (fun j : ℕ ↦ ((j : ℝ) - c) * Po(r).real {j}) (r - c) := by
+  have h₀ := hasSum_one_poissonMeasure r
+  have h₁ := hasSum_descFactorial_poissonMeasure r 1
+  convert h₁.sub (h₀.mul_left c) using 1
+  · funext j
+    rw [poissonMeasure_real_singleton, Nat.descFactorial_one]
+    ring
+  · ring
+
+/-- The second moment of a Poisson law about `c`: `∑ j, (j - c)² Po(r){j} = r + (r - c)²`. -/
+theorem hasSum_sub_sq_mul_poissonMeasure_real (r : ℝ≥0) (c : ℝ) :
+    HasSum (fun j : ℕ ↦ ((j : ℝ) - c) ^ 2 * Po(r).real {j}) (r + (r - c) ^ 2) := by
+  have h₀ := hasSum_one_poissonMeasure r
+  have h₁ := hasSum_descFactorial_poissonMeasure r 1
+  have h₂ := hasSum_descFactorial_poissonMeasure r 2
+  convert (h₂.add (h₁.mul_left (1 - 2 * c))).add (h₀.mul_left (c ^ 2)) using 1
+  · funext j
+    rw [poissonMeasure_real_singleton, Nat.descFactorial_one, Nat.cast_descFactorial_two]
+    ring
+  · ring
+
 /-- The lower integral of a nonnegative observable against a Poisson law is the weighted sum of its
 values, whenever that sum converges. -/
 theorem lintegral_ofReal_poissonMeasure {f : ℕ → ℝ} (hf : 0 ≤ f) (r : ℝ≥0) {a : ℝ}

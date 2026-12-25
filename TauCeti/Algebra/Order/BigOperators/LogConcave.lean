@@ -7,32 +7,39 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Second moments of log-concave sequences
 
 Let `w 0, …, w (n - 1)` be nonnegative and log-concave, in the form
 `w a * w (b + 1) ≤ w (a + 1) * w b` for `a ≤ b`. Read as the weights of a random variable `Y`
-with values in `{0, …, n - 1}`, the second moment of `Y + 1` is at most twice the square of its
-mean, `E[(Y + 1) (Y + 2)] ≤ 2 (E[Y + 1])²`
-(`TauCeti.sum_mul_sum_range_add_one_mul_add_two_le`), and so is the second moment of `Y + 1/2`
+with values in `{0, …, n - 1}`, the rising factorial moment `E[(Y + 1) (Y + 2)]`, which dominates
+the second moment `E[(Y + 1)²]`, is at most twice the square of the mean of `Y + 1`,
+`E[(Y + 1) (Y + 2)] ≤ 2 (E[Y + 1])²` (`TauCeti.sum_mul_sum_range_add_one_mul_add_two_le`), and the
+second moment of `Y + 1/2` is at most twice the square of its mean
 (`TauCeti.sum_mul_sum_range_add_half_sq_le`). This is the discrete counterpart of the fact that a
 log-concave density on `[0, ∞)` has coefficient of variation at most `1`, with equality for the
 exponential law. Geometric weights show that the constant `2` cannot be lowered in either form:
 for weights `qᵏ` on all of `ℕ` the first is an equality.
 
 The proof follows the continuous one. The tails `T u = ∑_{u ≤ k < n} w k` are again log-concave
-and decrease, so `T (i + j) T 0 ≤ T i T j`. Summing over the pairs `(i, j)` with `i + j < n`
-gives `T 0 ∑_u (u + 1) T u ≤ (∑_u T u)²`, and the sums of the tails are the first two moments of
-`Y + 1`.
+and decrease (`TauCeti.sum_Ico_mul_sum_Ico_add_two_le_sq`), so `T (i + j) T 0 ≤ T i T j`
+(`TauCeti.sum_Ico_add_mul_sum_range_le`). Summing over the pairs `(i, j)` with `i + j < n` gives
+`T 0 ∑_u (u + 1) T u ≤ (∑_u T u)²`. Up to the normalisation `T 0 = ∑ w`, the sums `∑_u T u` and
+`∑_u (u + 1) T u` are `E[Y + 1]` and `E[(Y + 1) (Y + 2)] / 2`.
 
 ## Main statements
 
+* `TauCeti.sum_Ico_mul_sum_Ico_add_two_le_sq`: the tails of a nonnegative log-concave sequence
+  are log-concave.
+* `TauCeti.sum_Ico_add_mul_sum_range_le`: the tails satisfy `T (i + j) T 0 ≤ T i T j`.
 * `TauCeti.sum_mul_sum_range_add_one_mul_add_two_le`:
   `(∑ w) (∑ (k + 1) (k + 2) w k) ≤ 2 (∑ (k + 1) w k)²`.
 * `TauCeti.sum_mul_sum_range_add_half_sq_le`: `(∑ w) (∑ (k + 1/2)² w k) ≤ 2 (∑ (k + 1/2) w k)²`.
@@ -50,7 +57,9 @@ namespace TauCeti
 
 open Finset
 
-variable {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] {w : ℕ → R} {n : ℕ}
+section CommRing
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {w : ℕ → R} {n : ℕ}
 
 /-- The tail `∑_{u ≤ k < n} w k` of a finite sequence. -/
 private def tailSum (w : ℕ → R) (n u : ℕ) : R := ∑ k ∈ Ico u n, w k
@@ -153,6 +162,24 @@ private theorem tailSum_add_mul_le (hw : ∀ k < n, 0 ≤ w k)
       rw [this, zero_mul]
       positivity
 
+/-- **The tails of a log-concave sequence are log-concave.** For nonnegative weights
+`w 0, …, w (n - 1)` with `w a * w (b + 1) ≤ w (a + 1) * w b` whenever `a ≤ b` and `b + 1 < n`, the
+tails `T u = ∑_{u ≤ k < n} w k` satisfy `T b T (b + 2) ≤ T (b + 1)²`. -/
+theorem sum_Ico_mul_sum_Ico_add_two_le_sq (hw : ∀ k < n, 0 ≤ w k)
+    (hlc : ∀ a b, a ≤ b → b + 1 < n → w a * w (b + 1) ≤ w (a + 1) * w b) (b : ℕ) :
+    (∑ k ∈ Ico b n, w k) * ∑ k ∈ Ico (b + 2) n, w k ≤ (∑ k ∈ Ico (b + 1) n, w k) ^ 2 :=
+  tailSum_mul_tailSum_le hw hlc b
+
+/-- **Log-concave sequences are new better than used.** For nonnegative weights
+`w 0, …, w (n - 1)` with `w a * w (b + 1) ≤ w (a + 1) * w b` whenever `a ≤ b` and `b + 1 < n`, the
+tails `T u = ∑_{u ≤ k < n} w k` satisfy `T (i + j) T 0 ≤ T i T j`. -/
+theorem sum_Ico_add_mul_sum_range_le (hw : ∀ k < n, 0 ≤ w k)
+    (hlc : ∀ a b, a ≤ b → b + 1 < n → w a * w (b + 1) ≤ w (a + 1) * w b) (i j : ℕ) :
+    (∑ k ∈ Ico (i + j) n, w k) * ∑ k ∈ range n, w k ≤
+      (∑ k ∈ Ico i n, w k) * ∑ k ∈ Ico j n, w k := by
+  rw [range_eq_Ico]
+  exact tailSum_add_mul_le hw hlc i j
+
 /-- Summing `T (i + j) T 0 ≤ T i T j` over the pairs with `i + j < n`. -/
 private theorem tailSum_zero_mul_sum_le (hw : ∀ k < n, 0 ≤ w k)
     (hlc : ∀ a b, a ≤ b → b + 1 < n → w a * w (b + 1) ≤ w (a + 1) * w b) :
@@ -191,24 +218,20 @@ private theorem sum_tailSum (w : ℕ → R) (n : ℕ) :
   push_cast
   ring
 
-/-- `∑_{i ≤ k} (i + 1) = (k + 1) (k + 2) / 2`. -/
-private theorem sum_range_succ_cast_add_one (k : ℕ) :
-    ∑ i ∈ range (k + 1), ((i : R) + 1) = ((k : R) + 1) * ((k : R) + 2) / 2 := by
-  induction k with
-  | zero => norm_num
-  | succ k ih =>
-    rw [sum_range_succ, ih]
-    push_cast
-    ring
-
-/-- The weighted sum of the tails is half the second factorial moment of `Y + 2`. -/
-private theorem sum_add_one_mul_tailSum (w : ℕ → R) (n : ℕ) :
-    ∑ u ∈ range n, ((u : R) + 1) * tailSum w n u =
-      ∑ k ∈ range n, ((k : R) + 1) * ((k : R) + 2) / 2 * w k := by
+omit [LinearOrder R] [IsStrictOrderedRing R] in
+/-- Twice the weighted sum of the tails is the second factorial moment of `Y + 2`. -/
+private theorem two_mul_sum_add_one_mul_tailSum (w : ℕ → R) (n : ℕ) :
+    2 * ∑ u ∈ range n, ((u : R) + 1) * tailSum w n u =
+      ∑ k ∈ range n, ((k : R) + 1) * ((k : R) + 2) * w k := by
   simp only [tailSum, mul_sum, range_eq_Ico]
   rw [sum_Ico_Ico_comm]
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [← sum_mul, ← range_eq_Ico, sum_range_succ_cast_add_one]
+  rw [← mul_sum, ← sum_mul, ← range_eq_Ico]
+  -- Gauss's sum `2 ∑_{i ≤ k} (i + 1) = (k + 1) (k + 2)`.
+  have h := sum_range_natCast_mul_two (R := R) (k + 2)
+  rw [sum_range_succ'] at h
+  push_cast at h
+  linear_combination h * w k
 
 /-- **Second moments of log-concave sequences.** For nonnegative weights `w 0, …, w (n - 1)` with
 `w a * w (b + 1) ≤ w (a + 1) * w b` whenever `a ≤ b` and `b + 1 < n`,
@@ -219,15 +242,17 @@ theorem sum_mul_sum_range_add_one_mul_add_two_le (hw : ∀ k < n, 0 ≤ w k)
     (∑ k ∈ range n, w k) * ∑ k ∈ range n, ((k : R) + 1) * ((k : R) + 2) * w k ≤
       2 * (∑ k ∈ range n, ((k : R) + 1) * w k) ^ 2 := by
   have h := tailSum_zero_mul_sum_le hw hlc
-  rw [sum_add_one_mul_tailSum, sum_tailSum] at h
+  rw [sum_tailSum] at h
   have h0 : tailSum w n 0 = ∑ k ∈ range n, w k := by rw [tailSum, range_eq_Ico]
   rw [h0] at h
-  have h2 : ∑ k ∈ range n, ((k : R) + 1) * ((k : R) + 2) * w k =
-      2 * ∑ k ∈ range n, ((k : R) + 1) * ((k : R) + 2) / 2 * w k := by
-    rw [mul_sum]
-    exact sum_congr rfl fun k _ ↦ by ring
-  rw [h2]
-  linarith
+  rw [← two_mul_sum_add_one_mul_tailSum]
+  linear_combination 2 * h
+
+end CommRing
+
+section Field
+
+variable {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] {w : ℕ → R} {n : ℕ}
 
 /-- **Second moments of log-concave sequences, centred at half-integers.** For nonnegative weights
 `w 0, …, w (n - 1)` with `w a * w (b + 1) ≤ w (a + 1) * w b` whenever `a ≤ b` and `b + 1 < n`,
@@ -256,5 +281,7 @@ theorem sum_mul_sum_range_add_half_sq_le (hw : ∀ k < n, 0 ≤ w k)
   rw [e₁, e₂] at h
   rw [e₃, e₄]
   nlinarith
+
+end Field
 
 end TauCeti

@@ -41,7 +41,6 @@ At the middle of the law `F G` is about `1/4` and `p` about `(2π r)^(-1/2)`, so
 
 ## Main statements
 
-* `TauCeti.Probability.poissonMeasure_real_singleton_mul_le`: the Poisson masses are log-concave.
 * `TauCeti.Probability.poissonMeasure_real_Iic_mul_Ioi_le_mul`: `F G ≤ r p`.
 * `TauCeti.Probability.poissonMeasure_real_Iic_mul_Ioi_le_sqrt_mul`: `F G ≤ √r p`.
 
@@ -59,64 +58,11 @@ open scoped NNReal Nat
 
 namespace TauCeti.Probability
 
-/-- The Poisson masses are log-concave: `Po(r){a} Po(r){b + 1} ≤ Po(r){a + 1} Po(r){b}` for
-`a ≤ b`. -/
-theorem poissonMeasure_real_singleton_mul_le (r : ℝ≥0) {a b : ℕ} (hab : a ≤ b) :
-    Po(r).real {a} * Po(r).real {b + 1} ≤ Po(r).real {a + 1} * Po(r).real {b} := by
-  have ha := add_one_mul_poissonMeasure_real_singleton_add_one r a
-  have hb := add_one_mul_poissonMeasure_real_singleton_add_one r b
-  have hrab : 0 ≤ (r : ℝ) * Po(r).real {a} * Po(r).real {b} := by positivity
-  have hab' : (a : ℝ) ≤ b := Nat.cast_le.2 hab
-  refine le_of_mul_le_mul_left ?_ (by positivity : 0 < ((a : ℝ) + 1) * ((b : ℝ) + 1))
-  calc ((a : ℝ) + 1) * ((b : ℝ) + 1) * (Po(r).real {a} * Po(r).real {b + 1})
-      = ((a : ℝ) + 1) * Po(r).real {a} * (((b : ℝ) + 1) * Po(r).real {b + 1}) := by ring
-    _ = ((a : ℝ) + 1) * Po(r).real {a} * (r * Po(r).real {b}) := by rw [hb]
-    _ ≤ ((b : ℝ) + 1) * Po(r).real {b} * (r * Po(r).real {a}) := by nlinarith
-    _ = ((b : ℝ) + 1) * Po(r).real {b} * (((a : ℝ) + 1) * Po(r).real {a + 1}) := by rw [ha]
-    _ = ((a : ℝ) + 1) * ((b : ℝ) + 1) * (Po(r).real {a + 1} * Po(r).real {b}) := by ring
-
-/-- The cumulative mass as a finite sum of point masses. -/
-private theorem poissonMeasure_real_Iic_eq_sum (r : ℝ≥0) (m : ℕ) :
-    Po(r).real (Iic m) = ∑ j ∈ Finset.range (m + 1), Po(r).real {j} :=
-  (poissonMeasure_real_Iic r m).trans (sum_range_poissonMeasure_real_singleton r m).symm
-
-/-- The first moment identity on `{0, …, m}`: `∑_{j ≤ m} (r - j) Po(r){j} = r Po(r){m}`. -/
-private theorem sum_range_sub_mul_poissonMeasure_real (r : ℝ≥0) (m : ℕ) :
-    ∑ j ∈ Finset.range (m + 1), ((r : ℝ) - j) * Po(r).real {j} = r * Po(r).real {m} := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Finset.sum_range_succ, ih]
-    have h := add_one_mul_poissonMeasure_real_singleton_add_one r m
-    push_cast
-    linarith
-
-/-- The first moment of `Po(r)` about `c`. -/
-private theorem hasSum_sub_mul_poissonMeasure_real (r : ℝ≥0) (c : ℝ) :
-    HasSum (fun j : ℕ ↦ ((j : ℝ) - c) * Po(r).real {j}) (r - c) := by
-  have h₀ := hasSum_one_poissonMeasure r
-  have h₁ := hasSum_descFactorial_poissonMeasure r 1
-  convert h₁.sub (h₀.mul_left c) using 1
-  · funext j
-    rw [poissonMeasure_real_singleton, Nat.descFactorial_one]
-    ring
-  · ring
-
-/-- The second moment of `Po(r)` about `c`. -/
-private theorem hasSum_sub_sq_mul_poissonMeasure_real (r : ℝ≥0) (c : ℝ) :
-    HasSum (fun j : ℕ ↦ ((j : ℝ) - c) ^ 2 * Po(r).real {j}) (r + (r - c) ^ 2) := by
-  have h₀ := hasSum_one_poissonMeasure r
-  have h₁ := hasSum_descFactorial_poissonMeasure r 1
-  have h₂ := hasSum_descFactorial_poissonMeasure r 2
-  convert (h₂.add (h₁.mul_left (1 - 2 * c))).add (h₀.mul_left (c ^ 2)) using 1
-  · funext j
-    rw [poissonMeasure_real_singleton, Nat.descFactorial_one, Nat.cast_descFactorial_two]
-    ring
-  · ring
-
 /-- The algebra of the two bounds. Here `F` and `G` are the masses below and above `m + 1/2`,
-`V` and `U` the mean distances to `m + 1/2` on either side, and `B` and `C` the mean square
-distances; `hB` and `hC` bound the two conditional variances, and `P = r Po(r){m}`. -/
+`V` and `U` the first and `B` and `C` the second partial moments of the distance to `m + 1/2`
+below and above it, not divided by the masses `F` and `G` (the conditional mean distances are
+`V / F` and `U / G`). Thus `hB` and `hC` say that each conditional second moment is at most twice
+the squared conditional mean, and `P = r Po(r){m}`. -/
 private theorem isoperimetric_of_moments {r F G U V B C P : ℝ} (hF : 0 ≤ F) (hG : 0 ≤ G)
     (hFG : F + G = 1) (hU : G / 2 ≤ U) (hV : F / 2 ≤ V) (hBC : B + C = r + (U - V) ^ 2)
     (hB : F * B ≤ 2 * V ^ 2) (hC : G * C ≤ 2 * U ^ 2) (hP : F * U + G * V = P) :
@@ -219,7 +165,8 @@ private theorem poissonMeasure_real_Iic_mul_Ioi_aux (r : ℝ≥0) (m : ℕ) :
       rw [hF, hV, Finset.sum_mul, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun j _ ↦ by ring
     linarith
-  have hIic : Po(r).real (Iic m) = F := poissonMeasure_real_Iic_eq_sum r m
+  have hIic : Po(r).real (Iic m) = F :=
+    (poissonMeasure_real_Iic r m).trans (sum_range_poissonMeasure_real_singleton r m).symm
   have hIoi : Po(r).real (Ioi m) = 1 - F := by
     rw [← compl_Iic, probReal_compl_eq_one_sub measurableSet_Iic, hIic]
   rw [hIic, hIoi]
