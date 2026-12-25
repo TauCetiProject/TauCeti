@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.LinearAlgebra.TensorProduct.Along
-import Mathlib.RingTheory.IsTensorProduct
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -22,7 +22,8 @@ universal property and functoriality for arbitrary target modules `N`.
 Working over `TauCeti.TensorAlong` keeps `σ.toAlgebra` local so that `S = R` with a non-identity
 endomorphism `σ` (such as Frobenius) does not compete with `Algebra.id`. This is the semilinear
 analogue of Mathlib's `IsBaseChange` (`Mathlib.RingTheory.IsTensorProduct`, Andrew Yang), whose
-API it follows; `of_lift_unique` reduces to `IsBaseChange.of_lift_unique`.
+API it follows; `LinearMap.isSemilinearBaseChange_iff_isBaseChange` identifies the two when
+`σ = algebraMap R S`, and `of_lift_unique` reduces to `IsBaseChange.of_lift_unique` through it.
 
 ## Main definitions
 
@@ -35,7 +36,8 @@ API it follows; `of_lift_unique` reduces to `IsBaseChange.of_lift_unique`.
 
 ## Main results
 
-* `LinearMap.isSemilinearBaseChange_iff`: characterization via bijectivity of `TensorAlong.lift`.
+* `LinearMap.isSemilinearBaseChange_iff_isBaseChange`: equivalence with Mathlib's `IsBaseChange`
+  when `σ = algebraMap R S`.
 * `LinearMap.IsSemilinearBaseChange.of_lift_unique`: universal-property constructor.
 * `TauCeti.TensorAlong.isSemilinearBaseChange_includeRight`: the canonical base change
   `m ↦ 1 ⊗ m` into `TauCeti.TensorAlong σ M`.
@@ -64,9 +66,31 @@ bijective. -/
 def IsSemilinearBaseChange (f : M →ₛₗ[σ] N) : Prop :=
   Function.Bijective (TauCeti.TensorAlong.lift f)
 
+/-- Unfolding of `LinearMap.IsSemilinearBaseChange`. -/
 theorem isSemilinearBaseChange_iff (f : M →ₛₗ[σ] N) :
     f.IsSemilinearBaseChange ↔ Function.Bijective (TauCeti.TensorAlong.lift f) :=
   Iff.rfl
+
+/-- When `S` is an `R`-algebra and `N` is an `S`-module with compatible `R`-action, an
+`algebraMap R S`-semilinear map `f : M →ₛₗ[algebraMap R S] N` exhibits `N` as a semilinear base
+change of `M` if and only if the underlying `R`-linear map `fR : M →ₗ[R] N` satisfies Mathlib's
+`IsBaseChange S`. -/
+theorem isSemilinearBaseChange_iff_isBaseChange [Algebra R S] [Module R N] [IsScalarTower R S N]
+    {f : M →ₛₗ[algebraMap R S] N} {fR : M →ₗ[R] N} (h : ∀ m, f m = fR m) :
+    f.IsSemilinearBaseChange ↔ IsBaseChange S fR := by
+  have heq : ⇑(TauCeti.TensorAlong.lift f) ∘ ⇑(TauCeti.TensorAlong.algebraMapEquiv R S M) =
+      ⇑(fR.liftBaseChange S) := by
+    funext x
+    induction x with
+    | tmul s m =>
+      rw [Function.comp_apply, TauCeti.TensorAlong.algebraMapEquiv_tmul,
+        TauCeti.TensorAlong.lift_tmul, LinearMap.liftBaseChange_tmul, h]
+    | add x y hx hy =>
+      simp only [map_add, Function.comp_apply] at hx hy ⊢
+      rw [hx, hy]
+  rw [isSemilinearBaseChange_iff,
+    ← (TauCeti.TensorAlong.algebraMapEquiv R S M).bijective.of_comp_iff, heq,
+    IsBaseChange.iff_liftBaseChange_bijective]
 
 namespace IsSemilinearBaseChange
 
@@ -98,27 +122,15 @@ theorem of_lift_unique
   have _ : IsScalarTower R S N := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   let fR : M →ₗ[R] N :=
     { toFun := f, map_add' := f.map_add, map_smul' := fun r m ↦ f.map_smulₛₗ r m }
-  have hbc : IsBaseChange S fR := IsBaseChange.of_lift_unique fR fun Q _ _ _ _ g ↦ by
+  rw [isSemilinearBaseChange_iff_isBaseChange (S := S) (f := f) (fR := fR) fun _ ↦ rfl]
+  exact IsBaseChange.of_lift_unique fR fun Q _ _ _ _ g ↦ by
     let gσ : M →ₛₗ[σ] Q :=
       { toFun := g, map_add' := g.map_add,
-        map_smul' := fun r m ↦ by rw [g.map_smul, ← algebraMap_smul S]; rfl }
+        map_smul' := fun r m ↦ by
+          rw [g.map_smul, ← algebraMap_smul S, RingHom.algebraMap_toAlgebra] }
     obtain ⟨g', hg', huniq⟩ := hlift Q gσ
-    refine ⟨g', LinearMap.ext fun m ↦ LinearMap.congr_fun hg' m,
+    exact ⟨g', LinearMap.ext fun m ↦ LinearMap.congr_fun hg' m,
       fun h hh ↦ huniq h (LinearMap.ext fun m ↦ LinearMap.congr_fun hh m)⟩
-  have heq : ⇑(TauCeti.TensorAlong.lift f) ∘ ⇑(TauCeti.TensorAlong.algebraMapEquiv R S M) =
-      ⇑(fR.liftBaseChange S) := by
-    funext x
-    induction x with
-    | tmul s m =>
-      rw [Function.comp_apply, TauCeti.TensorAlong.algebraMapEquiv_tmul,
-        TauCeti.TensorAlong.lift_tmul, LinearMap.liftBaseChange_tmul]
-      rfl
-    | add x y hx hy =>
-      simp only [map_add, Function.comp_apply] at hx hy ⊢
-      rw [hx, hy]
-  rw [isSemilinearBaseChange_iff,
-    ← (TauCeti.TensorAlong.algebraMapEquiv R S M).bijective.of_comp_iff, heq]
-  exact hbc.liftBaseChange_bijective
 
 /-- The `S`-linear map out of the base change `N` of `M` induced by a `σ`-semilinear map out of
 `M`. -/
@@ -126,7 +138,7 @@ noncomputable def lift (h : f.IsSemilinearBaseChange) (g : M →ₛₗ[σ] P) : 
   (TauCeti.TensorAlong.lift g).comp h.equiv.symm.toLinearMap
 
 @[simp]
-theorem lift_apply (h : f.IsSemilinearBaseChange) (g : M →ₛₗ[σ] P) (m : M) :
+theorem lift_eq (h : f.IsSemilinearBaseChange) (g : M →ₛₗ[σ] P) (m : M) :
     h.lift g (f m) = g m := by
   simp [lift]
 
@@ -153,9 +165,9 @@ noncomputable def map (h : f₁.IsSemilinearBaseChange) (f₂ : M₂ →ₛₗ[�
   h.lift (f₂.comp g)
 
 @[simp]
-theorem map_apply (h : f₁.IsSemilinearBaseChange) (f₂ : M₂ →ₛₗ[σ] N₂) (g : M₁ →ₗ[R] M₂) (m : M₁) :
+theorem map_eq (h : f₁.IsSemilinearBaseChange) (f₂ : M₂ →ₛₗ[σ] N₂) (g : M₁ →ₗ[R] M₂) (m : M₁) :
     h.map f₂ g (f₁ m) = f₂ (g m) :=
-  h.lift_apply _ m
+  h.lift_eq _ m
 
 /-- The base change of the identity is the identity. -/
 @[simp]
