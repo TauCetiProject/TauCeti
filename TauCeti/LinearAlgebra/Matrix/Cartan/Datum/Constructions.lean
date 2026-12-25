@@ -22,6 +22,7 @@ lattice, paired with `Y` by evaluation:
 * `TauCeti.CartanDatum.rankOne α h`: the rank-one datum with a single root `α ∈ Hom(Y, ℤ)` and
   coroot `h ∈ Y` with `α h = 2`, on an arbitrary reflexive lattice `Y`. It records the simply
   connected and adjoint forms of `A₁`, and `GL₂` with its central direction.
+* `TauCeti.CartanDatum.slTwo`: the rank-one datum of `SL₂`, on `Y = ℤ`.
 * `TauCeti.CartanDatum.typeB₂`: the simply connected datum of type `B₂`, with symmetrizer `(1, 2)`.
 * `TauCeti.CartanDatum.typeAffineA₁`: a datum of affine type `A₁⁽¹⁾`, on a coweight lattice of rank
   `3`.
@@ -150,6 +151,12 @@ lemma coreflection_rankOne_apply (i : Unit) (y : Y) :
     (rankOne α h hα).coreflection i y = y - α y • h := by
   simp [coreflection_apply]
 
+/-- The **Cartan datum of `SL₂`**: the coweight lattice is `ℤ` with coroot `1`, the weight lattice
+is its dual, and the simple root is twice the generator of the weight lattice. This is an
+abbreviation for a `rankOne` datum, so the lemmas and constructions for `rankOne` apply to it. -/
+abbrev slTwo : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
+  rankOne (2 • LinearMap.id) 1 (by simp)
+
 end RankOne
 
 /-! ### Two data of rank two -/
@@ -254,8 +261,7 @@ example :
     (rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).coreflection () 1 = -1 ∧
       (∃ y : ℤ, (rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).pairing
         ((rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).root ()) y = 1) ∧
-      ¬ ∃ y : ℤ, (rankOne (2 • LinearMap.id : Dual ℤ ℤ) 1 rfl).pairing
-        ((rankOne (2 • LinearMap.id : Dual ℤ ℤ) 1 rfl).root ()) y = 1 := by
+      ¬ ∃ y : ℤ, slTwo.pairing (slTwo.root ()) y = 1 := by
   refine ⟨by simp [coreflection_rankOne_apply], ⟨1, by simp⟩, ?_⟩
   rintro ⟨y, hy⟩
   simp at hy
