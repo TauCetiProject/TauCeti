@@ -55,7 +55,7 @@ equivalence:
 The composite `ε ∘ s` is the identity when `1` is a strict unit of `M`.
 
 The section and the homotopy are not strictly unital. The quotient which repairs this is in
-`TauCeti.Algebra.Homology.AInfinity.Module.Right.BarResolution.Normalized`.
+`TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.BarResolution.Normalized`.
 
 ## Main definitions
 
@@ -514,7 +514,7 @@ private theorem relation_extend
     relation (Mm.barResolution hd) 0 (extend φ) k =
       extend (relation Mm 0 φ) k + compMap φ (extend Mm.act) k := by
   refine MultilinearMap.ext fun c => hom_ext fun n a m => ?_
-  obtain ⟨b, rfl, rfl⟩ := exists_eq_seqBlock_of_adjacent a c
+  obtain ⟨b, rfl, rfl⟩ := exists_eq_seqBlock_and_eq_seqBlock a c
   have hE := extend_gen_seqBlock (relation Mm 0 φ) b 0 (n + 1) (by omega) k m
   rw [zero_add] at hE
   have hC : compMap φ (extend Mm.act) k (seqBlock b (n + 1) k)
@@ -634,14 +634,11 @@ private theorem relation_barHomotopy (n : ℕ) :
     relation (Mm.barResolution hd) (Mm.barResolution hd) (extend sectionMap) n =
       ((Mm.barSection hd).comp (Mm.barAugmentation hd)).map n +
         (UngradedAInfinityRightModuleHom.id (Mm.barResolution hd)).map n := by
-  have hcomp : ((Mm.barSection hd).comp (Mm.barAugmentation hd)).map n =
-      compMap sectionMap (extend Mm.act) n :=
-    MultilinearMap.ext fun a => LinearMap.ext fun m => by
-      rw [comp_map_apply, compMap_apply, barSection_map, barAugmentation_map]
-  rw [hcomp, relation_eq_relation_zero_add, relation_extend, add_right_comm, add_comm]
+  rw [UngradedAInfinityRightModuleHom.comp_map, barSection_map, barAugmentation_map,
+    relation_eq_relation_zero_add, relation_extend, add_right_comm, add_comm]
   congr 1
   refine MultilinearMap.ext fun c => hom_ext fun p a m => ?_
-  obtain ⟨b, rfl, rfl⟩ := exists_eq_seqBlock_of_adjacent a c
+  obtain ⟨b, rfl, rfl⟩ := exists_eq_seqBlock_and_eq_seqBlock a c
   have hE (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A)
       (M →ₗ[R] UngradedBarCarrier R A M)) (n : ℕ) :=
     extend_gen_seqBlock φ b 0 (p + 1) (by omega) n m

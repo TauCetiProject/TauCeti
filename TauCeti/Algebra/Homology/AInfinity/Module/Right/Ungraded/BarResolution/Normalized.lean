@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
-public import TauCeti.Algebra.Homology.AInfinity.Module.Right.BarResolution.Basic
+public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.BarResolution.Basic
 import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.StrictUnit
 
 /-!
@@ -46,7 +46,7 @@ homotopy.
 * `TauCeti.UngradedAInfinityRightModule.isUngradedDGRightModule_normalizedBarDifferential`: the
   normalized bar resolution is a differential right module.
 * `TauCeti.UngradedAInfinityRightModule.normalizedBarAugmentation_comp_normalizedBarSection`: the
-  section is a section of the augmentation when `1` lies in the span of the units and acts as the
+  section is a section of the augmentation when `1` is a strict unit of `M` and acts as the
   identity.
 * `TauCeti.UngradedAInfinityRightModule.isStrictlyUnital_normalizedBarSection`,
   `TauCeti.UngradedAInfinityRightModule.isStrictlyUnital_normalizedBarAugmentation` and
@@ -385,14 +385,15 @@ theorem isStrictlyUnital_normalizedBarAugmentation :
         hMm.act_eq_zero (by omega) (i := Fin.natAdd (p + 1) i) (s := s)
           (by rw [Fin.append_right, h]), LinearMap.zero_apply, LinearMap.zero_apply]
 
-/-- **The augmentation retracts the section** when `1` lies in the span of the units, for example
-when these are idempotents with sum `1`, and acts on `M` as the identity. -/
+/-- **The augmentation retracts the section** when `1` is a strict unit of `M` and acts on `M` as
+the identity. The first condition holds when `1` lies in the span of the units `ι s`, for example
+when these are idempotents with sum `1`
+(`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.of_forall_mem_span`). -/
 theorem normalizedBarAugmentation_comp_normalizedBarSection
-    (hspan : (1 : A) ∈ Submodule.span R (Set.range ι)) (hone : ∀ m, Mm.act 1 (fun _ => 1) m = m) :
+    (hu : Mm.IsStrictlyUnital fun _ : Unit => (1 : A)) (hone : ∀ m, Mm.act 1 (fun _ => 1) m = m) :
     (normalizedBarAugmentation hd hMm).comp (Mm.normalizedBarSection ι hd) =
       UngradedAInfinityRightModuleHom.id Mm := by
-  rw [← Mm.barAugmentation_comp_barSection hd
-    (hMm.of_forall_mem_span fun _ : Unit => hspan) hone]
+  rw [← Mm.barAugmentation_comp_barSection hd hu hone]
   refine UngradedAInfinityRightModuleHom.ext <| funext fun n => MultilinearMap.ext fun a =>
     LinearMap.ext fun m => ?_
   simp only [comp_map_apply, normalizedBarSection_map_apply, normalizedBarAugmentation_map_mk,

@@ -40,7 +40,7 @@ product (`TauCeti.seqContract_eq_replaceBlock`).
 ## Main results
 
 * `TauCeti.exists_eq_seqBlock`: every tuple is the initial block of a sequence.
-* `TauCeti.append_seqBlock` and `TauCeti.exists_eq_seqBlock_of_adjacent`: two consecutive blocks
+* `TauCeti.append_seqBlock` and `TauCeti.exists_eq_seqBlock_and_eq_seqBlock`: two consecutive blocks
   append to one block, and any two tuples are consecutive blocks of one sequence.
 * `TauCeti.seqBlock_update` and `TauCeti.seqContract_seqContract`: updating an entry inside a block,
   and contracting twice.
@@ -82,7 +82,7 @@ theorem append_seqBlock (b : ℕ → X) (i j k : ℕ) :
   refine Fin.addCases (fun l => ?_) (fun l => ?_) l <;> simp [Nat.add_assoc]
 
 /-- Any two tuples are adjacent blocks of one sequence. -/
-theorem exists_eq_seqBlock_of_adjacent [Nonempty X] {p q : ℕ} (a : Fin p → X) (c : Fin q → X) :
+theorem exists_eq_seqBlock_and_eq_seqBlock [Nonempty X] {p q : ℕ} (a : Fin p → X) (c : Fin q → X) :
     ∃ b : ℕ → X, a = seqBlock b 0 p ∧ c = seqBlock b p q := by
   obtain ⟨b, hb⟩ := exists_eq_seqBlock (Fin.append a c)
   exact ⟨b, funext fun l => by simpa using congrFun hb (Fin.castAdd q l),

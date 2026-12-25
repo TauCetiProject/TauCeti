@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.AInfinity.Module.Right.BarResolution.Normalized
+public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.BarResolution.Normalized
 public import TauCeti.LowDimTopology.Bordered.BalancedTensor
 public import TauCeti.LowDimTopology.Bordered.TypeA.Invariance
 
@@ -32,8 +32,10 @@ morphisms and homotopies, so `M ⊠ N` and `B M ⊠ N` have isomorphic homologie
 `P ⊗_A (A ⊠ N)` (`TauCeti.TypeDStructure.typeABoxTensorEquivBalancedTensor`). The isomorphism is
 induced by an explicit chain map, `φ ↦ ∑ₓ (T_s φ) x ⊗ (1 ⊗ x)` for the section `s : M → B M`.
 
-Besides the strict unitality of `M`, the comparison uses that `1` lies in the linear span of the
-idempotents, for example that finitely many idempotents have sum `1`, and that `m₂(m, 1) = m`.
+Besides the strict unitality of `M` for the idempotents, the comparison uses that `1` is a strict
+unit of `M` and that `m₂(m, 1) = m`. The former holds when `1` lies in the linear span of the
+idempotents (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.of_forall_mem_span`), for
+example when finitely many idempotents have sum `1`.
 
 ## Main definitions
 
@@ -188,11 +190,12 @@ theorem typeABoxTensorToBarTensor_comp_typeABoxTensorDifferential :
 variable (N) in
 /-- **The box tensor product computes the bar tensor product.** Let `M` be a strictly unital type
 `A` module and `N` a bounded type `D` structure, over a ring of characteristic two, with idempotent
-cycles whose span contains `1`, and suppose that `m₂(m, 1) = m`. Then the homology of `M ⊠ N` is
-that of the tensor product over `A` of the normalized bar resolution of `M` with the induced module
-`A ⊠ N`. -/
+cycles `ι s`, and suppose that `1` is also a strict unit of `M`, with `m₂(m, 1) = m`. Then the
+homology of `M ⊠ N` is that of the tensor product over `A` of the normalized bar resolution of `M`
+with the induced module `A ⊠ N`. When `1` lies in the span of the `ι s`, it is a strict unit by
+`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.of_forall_mem_span`. -/
 noncomputable def typeABoxTensorHomologyEquivBarTensor
-    (hspan : (1 : A) ∈ Submodule.span R (Set.range ι)) (hone : ∀ m, Mm.act 1 (fun _ => 1) m = m) :
+    (hu : Mm.IsStrictlyUnital fun _ : Unit => (1 : A)) (hone : ∀ m, Mm.act 1 (fun _ => 1) m = m) :
     (N.typeABoxTensorDifferential hMm hι).homology
         (typeABoxTensorDifferential_comp_self_eq_zero_of_isBounded hMm hι hN) ≃ₗ[R]
       (N.barTensorDifferential Mm hd hι).homology (barTensorDifferential_comp_self hd hι) :=
@@ -201,7 +204,7 @@ noncomputable def typeABoxTensorHomologyEquivBarTensor
       (Mm.isStrictlyUnital_normalizedBarSection hd)
       (UngradedAInfinityRightModule.isStrictlyUnital_normalizedBarAugmentation hd hMm)
       (H := .ofEq (UngradedAInfinityRightModule.normalizedBarAugmentation_comp_normalizedBarSection
-        hd hMm hspan hone))
+        hd hMm hu hone))
       (UngradedAInfinityRightModuleHom.Homotopy.isStrictlyUnital_iff.mpr fun _ _ _ _ _ => by
         simp)
       (H' := UngradedAInfinityRightModule.normalizedBarHomotopy hd hMm)
@@ -213,8 +216,8 @@ noncomputable def typeABoxTensorHomologyEquivBarTensor
 /-- The isomorphism of homologies is the map induced by the comparison map
 `TauCeti.TypeDStructure.typeABoxTensorToBarTensor`. -/
 theorem coe_typeABoxTensorHomologyEquivBarTensor
-    (hspan : (1 : A) ∈ Submodule.span R (Set.range ι)) (hone : ∀ m, Mm.act 1 (fun _ => 1) m = m) :
-    ⇑(N.typeABoxTensorHomologyEquivBarTensor hd hidem hι hMm hN hspan hone) =
+    (hu : Mm.IsStrictlyUnital fun _ : Unit => (1 : A)) (hone : ∀ m, Mm.act 1 (fun _ => 1) m = m) :
+    ⇑(N.typeABoxTensorHomologyEquivBarTensor hd hidem hι hMm hN hu hone) =
       LinearMap.homologyMap (N.typeABoxTensorToBarTensor hd hidem hι hMm) _ _
         (typeABoxTensorToBarTensor_comp_typeABoxTensorDifferential hd hidem hι hMm hN) := by
   funext c
