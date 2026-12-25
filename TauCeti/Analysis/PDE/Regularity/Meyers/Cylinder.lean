@@ -13,6 +13,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.LinearSurjection
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
 import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Integral.NormRpow.CompSurjective
 
 /-!
 # Meyers' example along a codimension-two subspace
@@ -75,7 +76,7 @@ exhibits `a ∇u` as `μ` times the rotated gradient of the stream function `R_{
 `∫ ⟨a ∇u, ∇φ⟩` vanishes because the mixed derivatives of the test function `φ` commute.
 Integrability near the singular subspace is transferred to and from the plane along `P`
 (`MeasureTheory.LocallyIntegrableOn.comp_surjective`,
-`MeasureTheory.IntegrableOn.exists_mem_nhds_integrableOn_of_comp_surjective`), where `‖y‖ ^ s` is
+`MeasureTheory.IntegrableOn.neg_finrank_lt_of_norm_rpow_comp_surjective`), where `‖y‖ ^ s` is
 integrable near the origin exactly for `s > -2` (`TauCeti.integrableOn_norm_rpow_ball_iff`).
 
 ## References
@@ -660,11 +661,7 @@ theorem toReal_mul_one_sub_lt_two_of_memLp_gradient_cylindricalMeyersSolution (h
     rw [norm_cylGrad hx]
     exact Real.rpow_le_rpow (by positivity) (mul_rpow_le_norm_gradient_meyersSolution hμ0 hμ1.le hx)
       hpr.le
-  obtain ⟨t, ht, hgt⟩ := hpow.exists_mem_nhds_integrableOn_of_comp_surjective (ν := volume) hs'
-    proj_surjective
-  rw [map_zero] at ht
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 ht
-  have := (integrableOn_norm_rpow_ball_iff hr).1 (hgt.mono_set hball)
+  have := hpow.neg_finrank_lt_of_norm_rpow_comp_surjective hs' proj_surjective (map_zero _)
   rw [finrank_euclideanSpace_fin] at this
   push_cast at this
   nlinarith

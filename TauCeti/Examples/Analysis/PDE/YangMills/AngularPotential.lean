@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
 import TauCeti.Analysis.Distribution.TestFunction.CubicalGrid
 import TauCeti.MeasureTheory.Function.MemLpLoc
-import TauCeti.MeasureTheory.Integral.NormRpow
-import TauCeti.MeasureTheory.Measure.Haar.Disintegration
+import TauCeti.MeasureTheory.Integral.NormRpow.CompSurjective
 
 /-!
 # The flat potential `X dθ` is not a rough potential near its axis
@@ -133,33 +132,20 @@ theorem hasCurvatureOn_angularPotential :
 sides are `0`. -/
 theorem norm_angularPotential (x : EuclideanSpace ℝ (Fin 3)) :
     ‖angularPotential X x‖ = ‖X‖ / √(x 0 ^ 2 + x 1 ^ 2) := by
-  set ρ := √(x 0 ^ 2 + x 1 ^ 2)
-  have hρsq : ρ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := Real.sq_sqrt (by positivity)
-  have hρ0 : 0 ≤ ρ := Real.sqrt_nonneg _
-  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_) ?_
-  · have hv : |x 0 * v 1 - x 1 * v 0| ≤ ρ * ‖v‖ := by
-      refine abs_le_of_sq_le_sq ?_ (by positivity)
-      rw [mul_pow, hρsq, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-      nlinarith [sq_nonneg (x 0 * v 0 + x 1 * v 1), mul_nonneg (sq_nonneg (x 0)) (sq_nonneg (v 2)),
-        mul_nonneg (sq_nonneg (x 1)) (sq_nonneg (v 2))]
-    rw [angularPotential_apply, norm_smul, Real.norm_eq_abs, abs_mul, ← hρsq, abs_inv, abs_sq]
-    calc (ρ ^ 2)⁻¹ * |x 0 * v 1 - x 1 * v 0| * ‖X‖ ≤ (ρ ^ 2)⁻¹ * (ρ * ‖v‖) * ‖X‖ := by gcongr
-      _ = ‖X‖ / ρ * ‖v‖ := by
-        rcases hρ0.eq_or_lt with h | h
-        · simp [← h]
-        · field_simp
-  · rcases hρ0.eq_or_lt with h | h
-    · simp [← h]
-    -- The unnormalised angular direction `v` has length `ρ` and `X dθ` takes the value `X` on it.
-    let v : EuclideanSpace ℝ (Fin 3) := !₂[-x 1, x 0, 0]
-    have hv : ‖v‖ = ρ := by
-      rw [← sq_eq_sq₀ (norm_nonneg _) hρ0, hρsq]
-      simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three, v, add_comm]
-    have hX : angularPotential X x v = X := by
-      have : x 0 * v 1 - x 1 * v 0 = ρ ^ 2 := by simp [v, hρsq]; ring
-      rw [angularPotential_apply, this, ← hρsq, inv_mul_cancel₀ (by positivity), one_smul]
-    rw [div_le_iff₀ h, ← hv]
-    simpa only [hX] using (angularPotential X x).le_opNorm v
+  -- `X dθ` is `ρ⁻²` times the rank-one map `v ↦ ⟪w, v⟫ X`, where `w = (-x₁, x₀, 0)` has length `ρ`.
+  let w : EuclideanSpace ℝ (Fin 3) := !₂[-x 1, x 0, 0]
+  have hw : ‖w‖ = √(x 0 ^ 2 + x 1 ^ 2) := by
+    simp [EuclideanSpace.norm_eq, Fin.sum_univ_three, w, add_comm]
+  have hA : angularPotential X x =
+      (x 0 ^ 2 + x 1 ^ 2)⁻¹ • InnerProductSpace.rankOne ℝ X w := by
+    ext1 v
+    rw [angularPotential_apply, smul_apply, InnerProductSpace.rankOne_apply, smul_smul]
+    congr 2
+    simp [PiLp.inner_apply, Fin.sum_univ_three, w]
+    ring
+  have hρ : 0 ≤ x 0 ^ 2 + x 1 ^ 2 := by positivity
+  rw [hA, norm_smul, InnerProductSpace.norm_rankOne, hw, norm_inv, Real.norm_of_nonneg hρ,
+    mul_left_comm, inv_mul_eq_div, Real.sqrt_div_self, ← div_eq_mul_inv]
 
 /-- The projection `x ↦ (x₀, x₁)` of `ℝ³` along the axis. -/
 private abbrev axisProj : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
@@ -192,11 +178,8 @@ theorem not_memLpLoc_angularPotential (hX : X ≠ 0) {U : Opens (EuclideanSpace 
       Real.div_rpow (norm_nonneg _) (norm_nonneg _), Real.rpow_neg (norm_nonneg _),
       Real.rpow_neg (norm_nonneg _), div_eq_mul_inv, inv_mul_cancel_left₀ hX0]
   -- So `‖y‖⁻³` would be integrable near the origin of the plane.
-  obtain ⟨t, ht, hgt⟩ := hpow.exists_mem_nhds_integrableOn_of_comp_surjective (ν := volume)
-    (Metric.closedBall_mem_nhds p hr) (coordProj_surjective _)
-  rw [hPp] at ht
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 ht
-  have := (integrableOn_norm_rpow_ball_iff hδ).1 (hgt.mono_set hball)
+  have := hpow.neg_finrank_lt_of_norm_rpow_comp_surjective (Metric.closedBall_mem_nhds p hr)
+    (coordProj_surjective _) hPp
   rw [finrank_euclideanSpace_fin] at this
   norm_num at this
 
