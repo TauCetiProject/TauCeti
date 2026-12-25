@@ -253,11 +253,13 @@ theorem nonempty_addEquiv_toGroup_columnClass_iff {p : ℕ} (hp : p.Prime) {G : 
     fun x ↦ e.injective (by rw [map_nsmul, hcol, map_zero])⟩, fun ⟨hcard, hkill⟩ ↦ ?_⟩
   -- Both groups are elementary abelian of order `p ^ r`.
   obtain ⟨e⟩ := nonempty_mulEquiv_of_exponent_dvd_of_natCard_eq_pow (G := Multiplicative G) hp
-    (Monoid.exponent_dvd_of_forall_pow_eq_one fun x ↦ congrArg Multiplicative.ofAdd (hkill x.toAdd))
+    (Monoid.exponent_dvd_of_forall_pow_eq_one fun x ↦ by
+      rw [← ofAdd_toAdd x, ← ofAdd_nsmul, hkill, ofAdd_zero])
     ((Nat.card_congr Multiplicative.toAdd).trans hcard)
   obtain ⟨f⟩ := nonempty_mulEquiv_of_exponent_dvd_of_natCard_eq_pow
     (G := Multiplicative (toGroup p (columnClass r))) hp
-    (Monoid.exponent_dvd_of_forall_pow_eq_one fun x ↦ congrArg Multiplicative.ofAdd (hcol x.toAdd))
+    (Monoid.exponent_dvd_of_forall_pow_eq_one fun x ↦ by
+      rw [← ofAdd_toAdd x, ← ofAdd_nsmul, hcol, ofAdd_zero])
     ((Nat.card_congr Multiplicative.toAdd).trans (card_toGroup p _))
   exact ⟨AddEquiv.toMultiplicative.symm (e.trans f.symm)⟩
 
