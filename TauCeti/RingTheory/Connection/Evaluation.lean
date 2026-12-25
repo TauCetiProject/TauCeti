@@ -81,18 +81,16 @@ theorem evalDerivation_addLinearMap (c : ModuleConnection (KaehlerDifferential.D
     (θ : M →ₗ[A] M ⊗[A] Ω[A⁄R]) (D : Derivation R A A) :
     (c.addLinearMap θ).evalDerivation D = c.evalDerivation D +
       (LinearMap.tensorComponent D.liftKaehlerDifferential ∘ₗ θ).restrictScalars R := by
-  ext m
-  simp [evalDerivation_eq_contract, contract_apply]
+  rw [evalDerivation_eq_contract, contract_addLinearMap, evalDerivation_eq_contract]
 
-/-- The covariant derivative of `rankOne (KaehlerDifferential.D R A) ω` along a derivation `D` is
-`D + mulLeft (ω D)`. -/
+/-- The covariant derivative of `(KaehlerDifferential.D R A).rankOneConnection ω` along a derivation
+`D` is `D + mulLeft (ω D)`. -/
 @[simp]
-theorem evalDerivation_rankOne (ω : Ω[A⁄R]) (D : Derivation R A A) :
-    (rankOne (KaehlerDifferential.D R A) ω).evalDerivation D =
+theorem evalDerivation_rankOneConnection (ω : Ω[A⁄R]) (D : Derivation R A A) :
+    ((KaehlerDifferential.D R A).rankOneConnection ω).evalDerivation D =
       D.toLinearMap + LinearMap.mulLeft R (D.liftKaehlerDifferential ω) := by
-  rw [rankOne_eq_addLinearMap, evalDerivation_addLinearMap, evalDerivation_moduleConnection]
-  ext a
-  simp [LinearMap.tensorComponent_def, mul_comm]
+  rw [evalDerivation_eq_contract, contract_rankOneConnection,
+    Derivation.liftKaehlerDifferential_comp]
 
 variable [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
 

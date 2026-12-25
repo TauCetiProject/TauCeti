@@ -140,22 +140,24 @@ theorem addLinearMap_add (c : ModuleConnection d M) (θ₁ θ₂ : M →ₗ[A] M
 
 /-- The **rank-one connection** on `A` determined by a one-form `ω : Ω` for a derivation `d`:
 `a ↦ 1 ⊗ da + a ⊗ ω`, obtained by twisting `d.moduleConnection` by `a ↦ a ⊗ ω`. -/
-def rankOne (d : Derivation R A Ω) (ω : Ω) : ModuleConnection d A :=
+def _root_.Derivation.rankOneConnection (d : Derivation R A Ω) (ω : Ω) : ModuleConnection d A :=
   d.moduleConnection.addLinearMap ((TensorProduct.mk A A Ω).flip ω)
 
-/-- `rankOne d ω` is the twist of `d.moduleConnection` by `a ↦ a ⊗ ω`. -/
-theorem rankOne_eq_addLinearMap (d : Derivation R A Ω) (ω : Ω) :
-    rankOne d ω = d.moduleConnection.addLinearMap ((TensorProduct.mk A A Ω).flip ω) := (rfl)
+/-- `d.rankOneConnection ω` is the twist of `d.moduleConnection` by `a ↦ a ⊗ ω`. -/
+theorem _root_.Derivation.rankOneConnection_eq_addLinearMap (d : Derivation R A Ω) (ω : Ω) :
+    d.rankOneConnection ω =
+      d.moduleConnection.addLinearMap ((TensorProduct.mk A A Ω).flip ω) := (rfl)
 
 @[simp]
-theorem rankOne_apply (d : Derivation R A Ω) (ω : Ω) (a : A) :
-    rankOne d ω a = (1 : A) ⊗ₜ[A] d a + a ⊗ₜ[A] ω := by
-  simp [rankOne_eq_addLinearMap]
+theorem _root_.Derivation.rankOneConnection_apply (d : Derivation R A Ω) (ω : Ω) (a : A) :
+    d.rankOneConnection ω a = (1 : A) ⊗ₜ[A] d a + a ⊗ₜ[A] ω := by
+  simp [Derivation.rankOneConnection_eq_addLinearMap]
 
 /-- The rank-one connection attached to the zero one-form is `d.moduleConnection`. -/
 @[simp]
-theorem rankOne_zero (d : Derivation R A Ω) : rankOne d (0 : Ω) = d.moduleConnection := by
-  simp [rankOne_eq_addLinearMap]
+theorem _root_.Derivation.rankOneConnection_zero (d : Derivation R A Ω) :
+    d.rankOneConnection (0 : Ω) = d.moduleConnection := by
+  simp [Derivation.rankOneConnection_eq_addLinearMap]
 
 section Difference
 
@@ -197,9 +199,10 @@ theorem difference_addLinearMap (c : ModuleConnection d M') (θ : M' →ₗ[A] M
 
 /-- The difference of two rank-one connections is twisting by the difference of their forms. -/
 @[simp]
-theorem difference_rankOne {A' Ω' : Type*} [CommRing A'] [Algebra R A'] [AddCommGroup Ω']
+theorem difference_rankOneConnection {A' Ω' : Type*} [CommRing A'] [Algebra R A'] [AddCommGroup Ω']
     [Module A' Ω'] [Module R Ω'] (d : Derivation R A' Ω') (ω₁ ω₂ : Ω') :
-    (rankOne d ω₁).difference (rankOne d ω₂) = (TensorProduct.mk A' A' Ω').flip (ω₁ - ω₂) := by
+    (d.rankOneConnection ω₁).difference (d.rankOneConnection ω₂) =
+      (TensorProduct.mk A' A' Ω').flip (ω₁ - ω₂) := by
   ext
   simp
 

@@ -39,8 +39,9 @@ In rank one, the connection on `A` acts along `D` as `D + ω(D)` with `ω(D) = �
 * `TauCeti.ModuleConnection.pCurvature_eq_mulLeft`: the `p`-curvature of a connection on `A`
   is multiplication by `ω(D) ^ p + D^[p - 1] (ω(D)) - ω(D^[p])` (Jacobson's identity,
   Katz 1972, (7.1.2.3)).
-* `TauCeti.ModuleConnection.pCurvature_rankOne_apply`: the specialization to `rankOne`.
-* `TauCeti.ModuleConnection.pCurvature_rankOne_neg_logDeriv`: a global logarithmic form
+* `TauCeti.ModuleConnection.pCurvature_rankOneConnection_apply`: the specialization to
+  `Derivation.rankOneConnection`.
+* `TauCeti.ModuleConnection.pCurvature_rankOneConnection_neg_logDeriv`: a global logarithmic form
   `-logDeriv u` has vanishing `p`-curvature (the easy direction of Katz 1972, Corollary 7.1.3).
 
 ## References
@@ -149,30 +150,31 @@ theorem pCurvature_eq_mulLeft (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivati
   ext b
   simp
 
-/-- In prime characteristic `p`, the `p`-curvature of `rankOne (KaehlerDifferential.D R A) ω`
-along `D` is multiplication by `(ω D) ^ p + D^[p - 1] (ω D) - ω (D^[p])`, specializing
-`ModuleConnection.pCurvature_eq_mulLeft` (the Jacobson-type explicit formula, Katz 1972,
-(7.1.2.3)). -/
-theorem pCurvature_rankOne_apply (p : ℕ) [Fact p.Prime] [CharP A p]
+/-- In prime characteristic `p`, the `p`-curvature of
+`(KaehlerDifferential.D R A).rankOneConnection ω` along `D` is multiplication by
+`(ω D) ^ p + D^[p - 1] (ω D) - ω (D^[p])`, specializing `ModuleConnection.pCurvature_eq_mulLeft`
+(the Jacobson-type explicit formula, Katz 1972, (7.1.2.3)). -/
+theorem pCurvature_rankOneConnection_apply (p : ℕ) [Fact p.Prime] [CharP A p]
     (ω : Ω[A⁄R]) (D : Derivation R A A) (a : A) :
-    (rankOne (KaehlerDifferential.D R A) ω).pCurvature p D a =
+    ((KaehlerDifferential.D R A).rankOneConnection ω).pCurvature p D a =
       (D.liftKaehlerDifferential ω ^ p + D^[p - 1] (D.liftKaehlerDifferential ω) -
         (D.pPow p).liftKaehlerDifferential ω) * a := by
   rw [pCurvature_eq_mulLeft]
-  simp only [evalDerivation_rankOne, LinearMap.mulLeft_apply, LinearMap.add_apply,
+  simp only [evalDerivation_rankOneConnection, LinearMap.mulLeft_apply, LinearMap.add_apply,
     Derivation.coeFn_coe, Derivation.map_one_eq_zero, zero_add, mul_one]
 
-/-- For a unit `u : Aˣ`, the logarithmic rank-one connection `rankOne (-(D.logDeriv (.ofMul u)))`
-annihilates `u` and therefore has vanishing `p`-curvature (the global logarithmic-form direction of
-Katz 1972, Corollary 7.1.3). -/
-theorem pCurvature_rankOne_neg_logDeriv (p : ℕ) [ExpChar A p] (u : Aˣ)
+/-- For a unit `u : Aˣ`, the logarithmic rank-one connection
+`(KaehlerDifferential.D R A).rankOneConnection (-(KaehlerDifferential.D R A).logDeriv (.ofMul u))`
+(with one-form `-du/u`) annihilates `u` and therefore has vanishing `p`-curvature along every
+derivation `D` (the global logarithmic-form direction of Katz 1972, Corollary 7.1.3). -/
+theorem pCurvature_rankOneConnection_neg_logDeriv (p : ℕ) [ExpChar A p] (u : Aˣ)
     (D : Derivation R A A) :
-    (rankOne (KaehlerDifferential.D R A)
+    ((KaehlerDifferential.D R A).rankOneConnection
       (-(KaehlerDifferential.D R A).logDeriv (.ofMul u))).pCurvature p D = 0 := by
   refine pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero _ p
     u.isUnit.mem_nonZeroDivisors ?_ D
-  rw [rankOne_apply, TensorProduct.tmul_neg, Derivation.logDeriv_apply, ← TensorProduct.smul_tmul,
-    smul_eq_mul, Units.inv_mul, add_neg_cancel]
+  rw [Derivation.rankOneConnection_apply, TensorProduct.tmul_neg, Derivation.logDeriv_apply,
+    ← TensorProduct.smul_tmul, smul_eq_mul, Units.inv_mul, add_neg_cancel]
 
 end RankOne
 
