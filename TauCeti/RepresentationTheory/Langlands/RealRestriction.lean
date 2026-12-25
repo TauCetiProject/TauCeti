@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.SemidirectProduct
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Pair
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Basic
@@ -12,57 +14,95 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Basic
 /-!
 # Algebraic restriction of a real Weil homomorphism
 
-In the application to the Galois form of an L-group, the dual group has
-coordinate algebra H and ι includes its complex points in the L-group.
-The restriction to ℂˣ is algebraic if it extends to the complexification
-of the Deligne torus. An extension f gives a pair of commuting cocharacters.
-The first is evaluated at z and the second at the conjugate of z.
+Use the semidirect product model of the Galois form of an L-group. The
+commutative Hopf algebra `H` represents its dual group over the base `k`.
+A morphism from the complexification of the Deligne torus to the complex
+dual group extends the restriction to ℂˣ if its values at `(z, star z)`
+agree with the Weil homomorphism under the canonical inclusion. In
+particular, the values of the restriction lie in the dual group.
 
-See LanglandsParametersAndPacketsDictionary §3.4 and Buzzard–Gee,
-Definition 2.3.1 (arXiv:1009.0785).
+See K. Buzzard and T. Gee, *The conjectural connections between automorphic
+representations and Galois representations*, Definition 2.3.1 (arXiv:1009.0785).
 -/
 
 public section
 
+noncomputable section
+
 open TauCeti.ClassFieldTheory WeilGroupReal TauCeti.Cocharacter
 open TauCeti.Bialgebra.TensorProduct
-open scoped TensorProduct
+open scoped SemidirectProduct TensorProduct
 
 namespace TauCeti.Langlands
 
-variable {H G : Type*} [Semiring H] [_root_.Bialgebra ℂ H] [Monoid G]
-  (f : H →ₐc[ℂ] LaurentPolynomial ℂ ⊗[ℂ] LaurentPolynomial ℂ)
-  (ι : WithConv (H →ₐ[ℂ] ℂ) →* G) (r : WeilGroupReal →* G)
+variable {k H Γ : Type*} [CommRing k] [Algebra k ℂ] [CommRing H] [HopfAlgebra k H]
+  [Group Γ] (μ : Γ →* MulAut (WithConv (H →ₐ[k] ℂ)))
 
-/-- The morphism f of complex algebraic monoids extends the restriction
-of r to the identity component of the real Weil group. -/
+/-- View a complex point of the base-changed dual group in the semidirect product
+by forgetting the base change and including the first factor. -/
+def complexDualInclusion :
+    WithConv (ℂ ⊗[k] H →ₐ[ℂ] ℂ) →* WithConv (H →ₐ[k] ℂ) ⋊[μ] Γ :=
+  SemidirectProduct.inl.comp
+    (AlgHom.baseChangePointsMulEquiv (k := k) (K := ℂ) (A := H) (R := ℂ)).symm.toMonoidHom
+
+@[simp]
+theorem complexDualInclusion_left (x) :
+    (complexDualInclusion μ x).left =
+      (AlgHom.baseChangePointsMulEquiv (k := k) (K := ℂ) (A := H) (R := ℂ)).symm x := by
+  rfl
+
+@[simp] theorem complexDualInclusion_right (x) : (complexDualInclusion μ x).right = 1 := by
+  rfl
+
+theorem complexDualInclusion_injective : Function.Injective (complexDualInclusion μ) := by
+  intro x y h
+  apply (AlgHom.baseChangePointsMulEquiv (k := k) (K := ℂ) (A := H) (R := ℂ)).symm.injective
+  simpa only [complexDualInclusion_left] using congrArg SemidirectProduct.left h
+
+variable {μ} (f : ℂ ⊗[k] H →ₐc[ℂ] LaurentPolynomial ℂ ⊗[ℂ] LaurentPolynomial ℂ)
+  (r : WeilGroupReal →* WithConv (H →ₐ[k] ℂ) ⋊[μ] Γ)
+
+/-- The algebraic group morphism represented by `f` extends the restriction
+of `r` to the identity component of the real Weil group. -/
 def ExtendsRealRestriction : Prop :=
-  ∀ z : ℂˣ, r (includeComplex z) = ι (pairPointsHom ℂ f (z, star z))
+  ∀ z : ℂˣ, r (includeComplex z) = complexDualInclusion μ (pairPointsHom ℂ f (z, star z))
 
-/-- The same condition in terms of the two integral exponents of f. -/
+theorem extendsRealRestriction_def :
+    ExtendsRealRestriction f r ↔ ∀ z : ℂˣ,
+      r (includeComplex z) = complexDualInclusion μ (pairPointsHom ℂ f (z, star z)) :=
+  Iff.rfl
+
+/-- The same condition in terms of the two integral exponents of `f`. -/
 theorem extendsRealRestriction_iff :
-    ExtendsRealRestriction f ι r ↔ ∀ z : ℂˣ, r (includeComplex z) =
-      ι (pointsHom ℂ (projectLeft.comp f) z) * ι (pointsHom ℂ (projectRight.comp f) (star z)) := by
-  simp only [ExtendsRealRestriction, pairPointsHom_eq_mul, map_mul]
+    ExtendsRealRestriction f r ↔ ∀ z : ℂˣ, r (includeComplex z) =
+      complexDualInclusion μ (pointsHom ℂ (projectLeft.comp f) z) *
+        complexDualInclusion μ (pointsHom ℂ (projectRight.comp f) (star z)) := by
+  simp only [extendsRealRestriction_def, pairPointsHom_eq_mul, map_mul]
 
-variable {f ι r}
+variable {f r}
+
+theorem ExtendsRealRestriction.apply_includeComplex (h : ExtendsRealRestriction f r) (z : ℂˣ) :
+    r (includeComplex z) = complexDualInclusion μ (pairPointsHom ℂ f (z, star z)) :=
+  h z
 
 /-- Evaluate the restriction at a real point of the Deligne torus. -/
-theorem ExtendsRealRestriction.realPoint (h : ExtendsRealRestriction f ι r)
-    (x : WithConv (DeligneTorus.S →ₐ[ℝ] ℝ)) :
+theorem ExtendsRealRestriction.apply_includeComplex_realPointsMulEquiv
+    (h : ExtendsRealRestriction f r) (x : WithConv (DeligneTorus.S →ₐ[ℝ] ℝ)) :
     r (includeComplex (DeligneTorus.realPointsMulEquiv x)) =
-      ι (pairPointsHom ℂ f
+      complexDualInclusion μ (pairPointsHom ℂ f
         (DeligneTorus.complexSplitting ℂ ((Algebra.ofId ℝ ℂ).mapValue x))) := by
   rw [DeligneTorus.complexSplitting_real]
   exact h _
 
-/-- Transport to another parameter through compatible homomorphisms of the
-ambient groups and of the dual groups. -/
-theorem ExtendsRealRestriction.map (h : ExtendsRealRestriction f ι r)
-    {H' G' : Type*} [Semiring H'] [_root_.Bialgebra ℂ H'] [Monoid G']
-    (q : G →* G') (g : H' →ₐc[ℂ] H) (ι' : WithConv (H' →ₐ[ℂ] ℂ) →* G')
-    (hq : ∀ x, q (ι x) = ι' (g.mapDomain x)) :
-    ExtendsRealRestriction (f.comp g) ι' (q.comp r) := by
+/-- Transport through a homomorphism that acts on the dual groups by the
+algebraic group morphism represented by `g`. -/
+theorem ExtendsRealRestriction.map (h : ExtendsRealRestriction f r)
+    {H' Γ' : Type*} [CommRing H'] [HopfAlgebra k H'] [Group Γ']
+    {μ' : Γ' →* MulAut (WithConv (H' →ₐ[k] ℂ))}
+    (q : WithConv (H →ₐ[k] ℂ) ⋊[μ] Γ →* WithConv (H' →ₐ[k] ℂ) ⋊[μ'] Γ')
+    (g : ℂ ⊗[k] H' →ₐc[ℂ] ℂ ⊗[k] H)
+    (hq : ∀ x, q (complexDualInclusion μ x) = complexDualInclusion μ' (g.mapDomain x)) :
+    ExtendsRealRestriction (f.comp g) (q.comp r) := by
   intro z
   rw [MonoidHom.comp_apply, h z, pairPointsHom_comp, hq]
 

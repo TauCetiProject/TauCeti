@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Bialgebra.TensorProduct
 public import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.Group.Prod
 
 /-!
 # Products of convolution monoids of algebra maps
@@ -150,6 +151,48 @@ theorem mapDomain_projectRight (g : WithConv (H₂ →ₐ[R] A)) :
   apply Algebra.TensorProduct.ext'
   intro x y
   simp [AlgHom.convOne_apply, Algebra.smul_def]
+
+section
+
+variable {H : Type*} [Semiring H] [_root_.Bialgebra R H] (f : H →ₐc[R] H₁ ⊗[R] H₂)
+  (x : WithConv (H₁ →ₐ[R] A)) (y : WithConv (H₂ →ₐ[R] A))
+
+/-- Restricting a morphism out of a product to the first factor evaluates it at
+the identity in the second factor. -/
+theorem mapDomain_projectLeft_comp :
+    (projectLeft.comp f).mapDomain x = f.mapDomain (pointsMulEquiv.symm (x, 1)) := by
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [BialgHom.mapDomain_apply _ x, mapDomain_projectLeft]
+
+/-- Restricting a morphism out of a product to the second factor evaluates it at
+the identity in the first factor. -/
+theorem mapDomain_projectRight_comp :
+    (projectRight.comp f).mapDomain y = f.mapDomain (pointsMulEquiv.symm (1, y)) := by
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [BialgHom.mapDomain_apply _ y, mapDomain_projectRight]
+
+/-- The two restrictions to the coordinate factors have commuting values. -/
+theorem commute_mapDomain_projectLeft_projectRight :
+    Commute ((projectLeft.comp f).mapDomain x) ((projectRight.comp f).mapDomain y) := by
+  rw [mapDomain_projectLeft_comp, mapDomain_projectRight_comp]
+  let e := pointsMulEquiv (R := R) (H₁ := H₁) (H₂ := H₂) (A := A)
+  simpa only [e, MulEquiv.coe_toMonoidHom] using
+    (e.symm.toMonoidHom.commute_apply_mk_one_apply_one_mk x y).map f.mapDomain
+
+/-- A morphism out of a product is the pointwise product of its restrictions to
+the two factors. -/
+theorem mapDomain_pointsMulEquiv_symm_eq_mul :
+    f.mapDomain (pointsMulEquiv.symm (x, y)) =
+      (projectLeft.comp f).mapDomain x * (projectRight.comp f).mapDomain y := by
+  rw [mapDomain_projectLeft_comp, mapDomain_projectRight_comp]
+  let e := pointsMulEquiv (R := R) (H₁ := H₁) (H₂ := H₂) (A := A)
+  rw [← map_mul]
+  apply congrArg f.mapDomain
+  let g : WithConv (H₁ →ₐ[R] A) × WithConv (H₂ →ₐ[R] A) →*
+      WithConv ((H₁ ⊗[R] H₂) →ₐ[R] A) := e.symm.toMonoidHom
+  simpa only [g, e, MulEquiv.coe_toMonoidHom] using (g.apply_mk_one_mul_apply_one_mk x y).symm
+
+end
 
 variable {B : Type*} [CommSemiring B] [Algebra R B]
 

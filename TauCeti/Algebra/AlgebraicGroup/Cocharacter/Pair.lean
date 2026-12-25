@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.Product
-import TauCeti.Algebra.Group.Prod
 
 /-!
 # The two cocharacters of a map from a split two-dimensional torus
@@ -37,12 +36,40 @@ def pairPointsMulEquiv :
   (MulEquiv.prodCongr MultiplicativeGroup.pointsMulEquiv.symm
     MultiplicativeGroup.pointsMulEquiv.symm).trans AffineGroup.Product.pointsMulEquiv.symm
 
+private theorem pairPointsMulEquiv_eq (x y : Aˣ) :
+    pairPointsMulEquiv (R := R) A (x, y) =
+      AffineGroup.Product.pointsMulEquiv.symm
+        ((MultiplicativeGroup.pointsMulEquiv (R := R)).symm x,
+          (MultiplicativeGroup.pointsMulEquiv (R := R)).symm y) := rfl
+
+@[simp]
 theorem pairPointsMulEquiv_apply (x y : Aˣ) :
     (pairPointsMulEquiv (R := R) A (x, y)).ofConv =
       Algebra.TensorProduct.productMap (laurentEval (R := R) x) (laurentEval (R := R) y) := by
-  simp only [pairPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.prodCongr_apply,
+  simp only [pairPointsMulEquiv_eq,
     AffineGroup.Product.pointsMulEquiv_symm_apply, MultiplicativeGroup.pointsMulEquiv_symm_apply,
     ofConv_toConv]
+
+/-- The two units are recovered from a point by restricting to the two coordinate rings. -/
+@[simp]
+theorem pairPointsMulEquiv_symm_apply
+    (p : WithConv ((LaurentPolynomial R ⊗[R] LaurentPolynomial R) →ₐ[R] A)) :
+    (pairPointsMulEquiv A).symm p =
+      (MultiplicativeGroup.pointsMulEquiv (BialgHom.mapDomain includeLeft p),
+        MultiplicativeGroup.pointsMulEquiv (BialgHom.mapDomain includeRight p)) := by
+  change (MultiplicativeGroup.pointsMulEquiv (AffineGroup.Product.pointsMulEquiv p).1,
+    MultiplicativeGroup.pointsMulEquiv (AffineGroup.Product.pointsMulEquiv p).2) = _
+  rw [AffineGroup.Product.pointsMulEquiv_apply]
+
+variable {B : Type*} [CommSemiring B] [Algebra R B]
+
+/-- Extending values on split torus points applies the map of units in each factor. -/
+theorem mapValue_pairPointsMulEquiv (φ : A →ₐ[R] B) (x y : Aˣ) :
+    AlgHom.mapValue φ (pairPointsMulEquiv (R := R) A (x, y)) =
+      pairPointsMulEquiv B (Units.map (φ : A →* B) x, Units.map (φ : A →* B) y) := by
+  simp only [pairPointsMulEquiv_eq,
+    AffineGroup.Product.mapValue_pointsMulEquiv_symm_apply,
+    MultiplicativeGroup.mapValue_pointsMulEquiv_symm_apply]
 
 variable (A) in
 /-- The action on points of a morphism out of 𝔾ₘ × 𝔾ₘ. -/
@@ -66,35 +93,45 @@ theorem pairPointsHom_comp {K : Type*} [Semiring K] [_root_.Bialgebra R K]
   rw [pairPointsHom, pairPointsHom, BialgHom.mapDomain_comp]
   rfl
 
+/-- Evaluation of a morphism out of the split two-dimensional torus is natural
+in the algebra of values. -/
+theorem mapValue_pairPointsHom (φ : A →ₐ[R] B) (x y : Aˣ) :
+    AlgHom.mapValue φ (pairPointsHom A f (x, y)) =
+      pairPointsHom B f (Units.map (φ : A →* B) x, Units.map (φ : A →* B) y) := by
+  simp only [pairPointsHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ← BialgHom.mapDomain_mapValue_apply, mapValue_pairPointsMulEquiv]
+
+/-- The cocharacter obtained by restricting to the first axis takes `x` to the image
+of `(x, 1)`. -/
 theorem pointsHom_projectLeft_comp (x : Aˣ) :
     pointsHom A (projectLeft.comp f) x = pairPointsHom A f (x, 1) := by
   simp only [pointsHom_apply, pairPointsHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    BialgHom.mapDomain_comp, pairPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.prodCongr_apply,
-    map_one, MultiplicativeGroup.pointsMulEquiv_symm_apply]
-  apply congrArg f.mapDomain
-  rw [BialgHom.mapDomain_apply]
-  exact AffineGroup.Product.mapDomain_projectLeft _
+    pairPointsMulEquiv_eq, map_one,
+    MultiplicativeGroup.pointsMulEquiv_symm_apply]
+  exact AffineGroup.Product.mapDomain_projectLeft_comp f _
 
+/-- The cocharacter obtained by restricting to the second axis takes `y` to the image
+of `(1, y)`. -/
 theorem pointsHom_projectRight_comp (y : Aˣ) :
     pointsHom A (projectRight.comp f) y = pairPointsHom A f (1, y) := by
   simp only [pointsHom_apply, pairPointsHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    BialgHom.mapDomain_comp, pairPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.prodCongr_apply,
-    map_one, MultiplicativeGroup.pointsMulEquiv_symm_apply]
-  apply congrArg f.mapDomain
-  rw [BialgHom.mapDomain_apply]
-  exact AffineGroup.Product.mapDomain_projectRight _
+    pairPointsMulEquiv_eq, map_one,
+    MultiplicativeGroup.pointsMulEquiv_symm_apply]
+  exact AffineGroup.Product.mapDomain_projectRight_comp f _
 
 /-- The two restrictions commute even when the target monoid is noncommutative. -/
-theorem commute_pointsHom_project (x y : Aˣ) :
+theorem commute_pointsHom_projectLeft_projectRight (x y : Aˣ) :
     Commute (pointsHom A (projectLeft.comp f) x) (pointsHom A (projectRight.comp f) y) := by
-  rw [pointsHom_projectLeft_comp, pointsHom_projectRight_comp]
-  exact (Commute.all _ _).map (pairPointsHom A f)
+  simp only [pointsHom_apply]
+  exact AffineGroup.Product.commute_mapDomain_projectLeft_projectRight f _ _
 
 /-- Reconstruct the image of a point from the two cocharacters. -/
 theorem pairPointsHom_eq_mul (x y : Aˣ) :
     pairPointsHom A f (x, y) =
       pointsHom A (projectLeft.comp f) x * pointsHom A (projectRight.comp f) y := by
-  rw [pointsHom_projectLeft_comp, pointsHom_projectRight_comp, ← map_mul]
-  simp
+  simp only [pointsHom_apply, pairPointsHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    pairPointsMulEquiv_eq,
+    MultiplicativeGroup.pointsMulEquiv_symm_apply]
+  exact AffineGroup.Product.mapDomain_pointsMulEquiv_symm_eq_mul f _ _
 
 end TauCeti.Cocharacter

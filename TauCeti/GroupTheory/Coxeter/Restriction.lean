@@ -36,6 +36,13 @@ of the Coxeter matrix (`CoxeterSystem.orderOf_simple_mul_simple`).
 The homomorphism `CoxeterSystem.parabolicHom`, with its action on words and its functoriality, is
 defined in `TauCeti/GroupTheory/Coxeter/Basic.lean`.
 
+A left descent of `w` is a letter of every word for `w`, so `w` has finitely many left descents,
+even when `B` is infinite. They form the finset `CoxeterSystem.leftDescents`.
+
+## Main definitions
+
+* `CoxeterSystem.leftDescents`: the finite set of the left descents of an element.
+
 ## Main results
 
 * `CoxeterSystem.simple_mem_parabolic_iff`: a simple reflection lies in the standard parabolic
@@ -86,6 +93,42 @@ theorem isMinimalCosetRep_of_mem_parabolic_of_disjoint (cs : CoxeterSystem M W) 
     {u : W} (hu : u ∈ cs.parabolic I) (hIJ : Disjoint I J) : cs.IsMinimalCosetRep J u := by
   refine cs.isMinimalCosetRep_iff.mpr fun j hj hd ↦ Set.disjoint_left.mp hIJ ?_ hj
   exact cs.mem_of_isLeftDescent_of_mem_parabolic (inv_mem hu) (cs.isLeftDescent_inv_iff.mpr hd)
+
+/-! ### Left descent sets -/
+
+/-- An element of a Coxeter group has finitely many left descents: they are among the letters of any
+word for it. -/
+theorem finite_setOf_isLeftDescent (cs : CoxeterSystem M W) (w : W) :
+    {i | cs.IsLeftDescent w i}.Finite := by
+  obtain ⟨ω, rfl⟩ := cs.wordProd_surjective w
+  exact ω.finite_toSet.subset fun i hi ↦
+    cs.mem_of_isLeftDescent_of_mem_parabolic (cs.wordProd_mem_parabolic fun _ h ↦ h) hi
+
+/-- **The left descent set** of `w`: the indices `i` with `ℓ (s i * w) < ℓ w`. -/
+noncomputable def leftDescents (cs : CoxeterSystem M W) (w : W) : Finset B :=
+  (cs.finite_setOf_isLeftDescent w).toFinset
+
+/-- An index lies in the left descent set of `w` exactly when it is a left descent of `w`. -/
+@[simp]
+theorem mem_leftDescents {cs : CoxeterSystem M W} {w : W} {i : B} :
+    i ∈ cs.leftDescents w ↔ cs.IsLeftDescent w i := by
+  rw [leftDescents, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+
+/-- The identity has no left descents. -/
+@[simp]
+theorem leftDescents_one (cs : CoxeterSystem M W) : cs.leftDescents 1 = ∅ :=
+  Finset.eq_empty_of_forall_notMem fun i hi ↦ cs.not_isLeftDescent_one i (mem_leftDescents.mp hi)
+
+/-- The only left descent of a simple reflection is its own index. -/
+@[simp]
+theorem leftDescents_simple (cs : CoxeterSystem M W) (i : B) :
+    cs.leftDescents (cs.simple i) = {i} := by
+  ext j
+  -- `s j * s i` is shorter than `s i` exactly when it is the identity.
+  rw [mem_leftDescents, IsLeftDescent, length_simple, Nat.lt_one_iff, length_eq_zero_iff,
+    mul_eq_one_iff_eq_inv, inv_simple, cs.simple_injective.eq_iff, Finset.mem_singleton]
+
+/-! ### The homomorphism onto a standard parabolic subgroup -/
 
 variable (cs : CoxeterSystem M W) (cs' : CoxeterSystem M' W') {f : B → B'}
 
