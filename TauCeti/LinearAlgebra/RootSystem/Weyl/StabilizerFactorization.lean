@@ -124,6 +124,7 @@ theorem transport_smul_dominantWeight (F : b.StabilizerFactorization w x c) :
   smul_inv_smul _ _
 
 /-- The factor `z` fixes the weight `x`. -/
+@[simp]
 theorem right_smul (F : b.StabilizerFactorization w x c) : F.right • x = x :=
   P.parabolic_wallIndices_le_stabilizer b x F.right_mem
 

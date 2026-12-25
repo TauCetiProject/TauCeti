@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Shrunken
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.StabilizerFactorization
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.DoubleFlat
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.BasedAut
-import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Face
 
 /-!
@@ -124,6 +123,7 @@ theorem weight_parabolicFactorization_one : (b.parabolicFactorization σ x 1 lam
     add_zero]
 
 /-- For `y = 1` and dominant `λ` there is no correction: `γ` is `λ`. -/
+@[simp]
 theorem dominantWeight_parabolicFactorization_one {lam : N}
     (hdom : lam ∈ dominantChamber P.flip b.flip) :
     (b.parabolicFactorization σ x 1 lam).dominantWeight = lam := by
@@ -163,6 +163,7 @@ theorem dominantWeight_parabolicFactorization_mem_coweightLattice {lam : N}
 /-- **The coweights `γ` and `λ` have the same image in the coinvariants of `P^∨ / Q^∨`** under every
 action `μ` of a monoid `Γ` such that `σ` is the action of an element of `Γ`. For the
 `σ`-coinvariants take the inclusion of `Subgroup.zpowers σ`. -/
+@[simp]
 theorem coweightCoinvariantsMk_dominantWeight_parabolicFactorization
     {Γ : Type*} [Monoid Γ] {μ : Γ →* P.Aut} (hσ : (σ : P.Aut) ∈ MonoidHom.mrange μ) {lam : N}
     (hlam : lam ∈ P.coweightLattice) :
@@ -345,15 +346,11 @@ theorem length_add_length_parabolicFactorization {lam : N}
           ((b.parabolicFactorization σ x y lam).left *
             (b.parabolicFactorization σ x y lam).transport)) =
       (weylCoxeterSystem P b).length (b.conjWeylGroup σ⁻¹ y * x) := by
-  have hlen (g : P.flip.weylGroup) : (weylCoxeterSystem P b).length (P.weylGroupFlipEquiv.symm g) =
-      (weylCoxeterSystem P.flip b.flip).length g := by
-    obtain ⟨w, rfl⟩ := P.weylGroupFlipEquiv.surjective g
-    rw [MulEquiv.symm_apply_apply, length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq,
-      inversions_weylGroupFlipEquiv]
-  rw [hlen, hlen, (b.parabolicFactorization σ x y lam).length_add_length
-    (sub_fundamentalCoweightSum_leftDescents_mem_dominantChamber hlam hdom hy)
-    ((coweightEquiv_apply_mem_dominantChamber_flip_iff σ.property).mpr
-      (b.fundamentalCoweightSum_mem_dominantChamber _)), ← hlen, MulEquiv.symm_apply_apply]
+  simpa only [← length_weylGroupFlipEquiv P b, MulEquiv.apply_symm_apply] using
+    (b.parabolicFactorization σ x y lam).length_add_length
+      (sub_fundamentalCoweightSum_leftDescents_mem_dominantChamber hlam hdom hy)
+      ((coweightEquiv_apply_mem_dominantChamber_flip_iff σ.property).mpr
+        (b.fundamentalCoweightSum_mem_dominantChamber _))
 
 end CommRing
 

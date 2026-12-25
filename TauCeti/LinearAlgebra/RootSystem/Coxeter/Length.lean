@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.GroupTheory.Coxeter.Length
+public import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
 
 /-!
 # Length and descents in the marked Weyl presentation
@@ -19,7 +21,8 @@ This file gives the generator and word equations in the reverse direction and id
 abstract presentation length with the number of positive roots sent negative. Reduced words
 and right descents are preserved and reflected; in particular a right descent is detected
 by the sign of the image of the corresponding positive simple root, and a left descent by the sign
-of its image under the inverse. The length function
+of its image under the inverse. The length is the same for the root pairing and for its flip
+(`RootPairing.length_weylGroupFlipEquiv`). The length function
 also agrees with that of any other Coxeter system with the same marked simple reflections,
 even if its Coxeter matrix is presented differently.
 
@@ -162,5 +165,14 @@ theorem length_eq_ncard_inversions_of_simple_eq {C : CoxeterMatrix b.support}
   exact (cs.length_eq_of_simple_eq (weylCoxeterSystem P b)
     (by simpa only [weylCoxeterSystem_simple] using hcs) w).trans
     (length_weylCoxeterSystem_eq P b w)
+
+-- Not `@[simp]`: `length_weylCoxeterSystem_eq` and `inversions_weylGroupFlipEquiv` are `@[simp]`,
+-- so `simp` already proves it by counting inversions on both sides.
+/-- **The Coxeter length is the same for the roots and for the coroots**: the isomorphism from the
+Weyl group of `P` to that of `P.flip` preserves length. -/
+theorem length_weylGroupFlipEquiv [P.flip.IsReduced] (w : P.weylGroup) :
+    (weylCoxeterSystem P.flip b.flip).length (P.weylGroupFlipEquiv w) =
+      (weylCoxeterSystem P b).length w := by
+  rw [length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq, inversions_weylGroupFlipEquiv]
 
 end RootPairing
