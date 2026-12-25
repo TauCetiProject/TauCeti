@@ -10,9 +10,11 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.LocalEntropy
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.ShannonMcMillanBreiman
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.ShannonMcMillanBreiman.ENNReal
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.SmallPartitions
+import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.InformationTheory.Hamming.AtomNeighborhood
 import TauCeti.MeasureTheory.Measure.SmallPartition
 import TauCeti.Probability.Ergodic.PointwiseErgodic
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # The Brin–Katok local entropy formula
@@ -78,10 +80,9 @@ theorem ae_limsup_atomInformation_bowenBall_le_informationRate (hT : MeasurePres
   filter_upwards [ae_tendsto_atomInformation_div_informationRate hT ha] with x hx
   rw [← hx.limsup_eq]
   refine limsup_le_limsup (.of_forall fun n ↦
-    ENNReal.div_le_div_right (atomInformation_antitone (measure_mono fun y hy ↦ fun k hk ↦ ?_)) _)
-  have h := congrFun (mem_singleton_iff.1 hy) ⟨k, hk⟩
-  simp only [iteratedPartitionLabel_apply] at h
-  exact hε _ _ h.symm
+    ENNReal.div_le_div_right (atomInformation_antitone (measure_mono ?_)) _)
+  rw [← ball_dynEntourage_eq_setOf_forall_dist_lt]
+  exact preimage_iteratedPartitionLabel_subset_ball_dynEntourage T hε n x
 
 omit [MeasurableSpace X] [Finite ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 /-- The itineraries of `x` and of a point of the Bowen ball `B_n(x, η)` differ in at most as many
@@ -213,9 +214,7 @@ private theorem exists_seq_between (hT : MeasurePreserving T ν ν) :
     hT.tendsto_partitionEntropyRate_of_diam_le ha tendsto_one_div_add_atTop_nhds_zero_nat
       fun k i ↦ (hdiam k i).le
   have hsmall (k : ℕ) (x y : X) (hxy : a k x = a k y) : dist x y < 1 / ((k : ℝ) + 1) :=
-    (Metric.dist_le_diam_of_mem (isCompact_univ.isBounded.subset (subset_univ _))
-      (Set.mem_preimage.2 (Set.mem_singleton_iff.2 hxy)) (Set.mem_preimage.2 rfl)).trans_lt
-      (hdiam k _)
+    Metric.dist_lt_of_forall_diam_preimage_singleton_lt (hdiam k) hxy
   set g : ℕ → X → ℝ≥0∞ := fun k x ↦ ENNReal.ofReal (informationRate ν T (a k) x)
   have hlow : ∀ᵐ x ∂ν, ∀ k, g k x ≤ lowerLocalEntropy ν T x :=
     ae_all_iff.2 fun k ↦ ae_informationRate_le_lowerLocalEntropy hT (ha k) (hnull k)

@@ -12,6 +12,7 @@ public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Topology.UniformSpace.DiscreteUniformity
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 import TauCeti.Dynamics.SymbolicDynamics.Shift
+import TauCeti.Dynamics.TopologicalEntropy.Separated
 
 /-!
 # Pressure of one-coordinate potentials on the one-sided full shift
@@ -91,10 +92,9 @@ private lemma pressureNetSum_agreeOn_Iio_le (f : α → ℝ) (c n : ℕ) :
       refine agreeOn_window_subset_dynEntourage_shift hwin n ?_
       simp only [Nat.cast_id, add_zero, image_id', mem_agreeOn, mem_Iio]
       exact fun i hi ↦ congrFun hxy ⟨i, hi⟩
-    have hyy : (y, y) ∈ dynEntourage (shift (1 : ℕ)) (agreeOn (Iio c)) n :=
-      mem_dynEntourage.2 fun _ _ ↦ mem_agreeOn.2 fun _ _ ↦ rfl
-    exact Set.disjoint_left.mp (hs.2 hx hy hne) (SetRel.mem_ball.mpr (SetRel.mem_inv.mpr hxy'))
-      (SetRel.mem_ball.mpr (SetRel.mem_inv.mpr hyy))
+    have : (agreeOn (Iio c) : SetRel (ℕ → α) (ℕ → α)).IsRefl :=
+      ⟨fun _ ↦ mem_agreeOn.2 fun _ _ ↦ rfl⟩
+    exact hs.isSeparated hx hy hne hxy'
   calc ∑ x ∈ s, ENNReal.ofReal (Real.exp (birkhoffSum (shift (1 : ℕ)) (fun y ↦ f (y 0)) n x))
       = ∑ x ∈ s, ∏ k : Fin n, ENNReal.ofReal (Real.exp (f (r x (Fin.castAdd c k)))) :=
         Finset.sum_congr rfl fun x _ ↦ by

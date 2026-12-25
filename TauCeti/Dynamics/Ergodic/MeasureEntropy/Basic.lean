@@ -32,6 +32,8 @@ of the partitions `T^[-k] a`, `k < n`. At `n = 0` it is the unique empty tuple.
   entropy as the itinerary.
 * `TauCeti.measurable_iteratedPartitionLabel`: itineraries of a measurable label under a
   measurable map are measurable.
+* `TauCeti.preimage_iteratedPartitionLabel_subset_ball_dynEntourage`: if points with the same label
+  are `U`-related, the atoms of the itineraries lie in dynamical balls for `U`.
 * `TauCeti.countablePartitionEntropy_iteratedPartitionLabel_add_le`: for a measure-preserving map
   under a probability (or zero) measure the itinerary entropies are subadditive,
   `H(join_{m+n} a) ≤ H(join_m a) + H(join_n a)`.
@@ -103,6 +105,16 @@ theorem iteratedPartitionLabel_succ_preimage_singleton (T : X → X) (a : X → 
   ext y
   simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff,
     iteratedPartitionLabel_succ, Fin.cons_inj]
+
+/-- If points with the same label are `U`-related, then the atom of `x` in the partition by
+length-`n` itineraries lies in the dynamical ball of `x` for `U`. For `U = {p | dist p.1 p.2 < ε}`
+this ball is the Bowen ball `B_n(x, ε)`. -/
+theorem preimage_iteratedPartitionLabel_subset_ball_dynEntourage (T : X → X) {a : X → ι}
+    {U : SetRel X X} (hU : ∀ x y, a x = a y → (x, y) ∈ U) (n : ℕ) (x : X) :
+    iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x} ⊆
+      (Dynamics.dynEntourage T U n).ball x :=
+  fun _ hy ↦ Dynamics.mem_ball_dynEntourage.2 fun k hk ↦
+    hU _ _ (by simpa only [iteratedPartitionLabel_apply] using congrFun hy ⟨k, hk⟩)
 
 /-- Under the identity every itinerary repeats the label. -/
 theorem iteratedPartitionLabel_id (a : X → ι) (n : ℕ) :
