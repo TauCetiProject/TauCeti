@@ -28,7 +28,8 @@ with coefficients `F_ij = F (eᵢ ∧ eⱼ)`, in the normalisation used for Yang
 `Orientation.vectorFormInner_vectorFormHodgeStar_fin_four` of `⟨F, ⋆G⟩`, is that this density is
 `⟨F, ⋆F⟩` (`Orientation.wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar`),
 hence `|F⁺|² - |F⁻|²`, and that its absolute value is at most `|F|²`, with equality exactly when
-`F⁺ = 0` or `F⁻ = 0`. For a compact matrix structure group, `Ad(g)` preserves the pairing of
+`F⁺ = 0` or `F⁻ = 0`. The bound does not refer to an orientation and holds in every orthonormal
+frame. For a compact matrix structure group, `Ad(g)` preserves the pairing of
 forms (`TauCeti.CompactMatrixStructureGroup.vectorFormInner_matrixAdjointRepresentation_comp`).
 
 The examples at the end fix the normalisation. For a nonzero `X`, the form
@@ -150,15 +151,16 @@ theorem wedgeDensity_eq_sub {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
   rw [o.wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar hkl he hB,
     o.vectorFormInner_vectorFormHodgeStar_right_eq_sub even_two hkl]
 
-/-- **The pointwise Bogomol'nyi inequality in a positive frame**: for a symmetric positive
-semidefinite `B` and a positively oriented orthonormal basis in dimension four,
-`|⋆⟨F ∧ F⟩| ≤ |F|²`. -/
+omit [Fact (finrank ℝ E = 4)] he in
+/-- **The pointwise Bogomol'nyi inequality in a frame**: for a symmetric positive semidefinite `B`
+and an orthonormal basis indexed by `Fin 4`, of either orientation, `|⋆⟨F ∧ F⟩| ≤ |F|²`. -/
 theorem abs_wedgeDensity_le {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
     (hB' : B.IsNonneg) (F : ⋀[ℝ]^2 E →ₗ[ℝ] V) :
     |B.wedgeDensity e F| ≤ vectorFormInner B 2 F F := by
-  have hkl : 2 + 2 = finrank ℝ E := by rw [(Fact.out : finrank ℝ E = 4)]
-  rw [o.wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar hkl he hB]
-  exact o.abs_vectorFormInner_vectorFormHodgeStar_le even_two hkl hB' F
+  have hE : finrank ℝ E = 4 := finrank_eq_card_basis e.toBasis
+  have : Fact (finrank ℝ E = 4) := ⟨hE⟩
+  rw [wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar hE.symm rfl hB]
+  exact abs_vectorFormInner_vectorFormHodgeStar_le _ even_two hE.symm hB' F
 
 /-- **The equality case of the Bogomol'nyi inequality in a positive frame**: for a symmetric
 positive definite `B`, `|⋆⟨F ∧ F⟩| = |F|²` exactly when `F⁺ = 0` or `F⁻ = 0`. -/
