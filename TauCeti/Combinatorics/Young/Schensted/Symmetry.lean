@@ -141,6 +141,10 @@ private theorem forall_mem_flatten_growth_lt (w : List (Fin n)) (i : ℕ) (k : F
     ∀ z ∈ (growth w i k).flatten, z < k := fun _ hz =>
   Fin.lt_def.mpr (mem_flatten_growth_iff.mp hz).2
 
+private theorem forall_notMem_getD_growth (w : List (Fin n)) (i : ℕ) (k : Fin n) (s : ℕ) :
+    ∀ r < s, k ∉ (growth w i k).getD r [] := fun _ _ hk =>
+  lt_irrefl k (forall_mem_flatten_growth_lt w i k k (mem_flatten_of_mem_getD hk))
+
 private theorem forall_mem_headD_growth_le (w : List (Fin n)) (i : ℕ) (k : Fin n) :
     ∀ z ∈ (growth w i k).headD [], z ≤ k := fun z hz =>
   (forall_mem_flatten_growth_lt w i k z (by cases h : growth w i k <;> simp_all)).le
@@ -158,7 +162,7 @@ private theorem growth_succ (w : List (Fin n)) (hw : w.Nodup) (i : ℕ) (k : Fin
     · have htake : w.take (i + 1) = w.take i ++ [w[i]] := by simp
       have hnot : w[i] ∉ w.take i := fun h =>
         disjoint_take_drop hw le_rfl h (mem_drop_iff_getElem.mpr ⟨0, by simpa, by simp⟩)
-      have hA := forall_mem_flatten_growth_lt w i k
+      have hA := fun z hz => (forall_mem_flatten_growth_lt w i k z hz).le
       rw [growth_succ_left w hi, growth_succ_left w hi, htake]
       simp only [mem_append, mem_singleton]
       rcases lt_trichotomy (w[i] : ℕ) k with hlt | heq | hgt
@@ -169,7 +173,7 @@ private theorem growth_succ (w : List (Fin n)) (hw : w.Nodup) (i : ℕ) (k : Fin
         refine ⟨if rowInsertIndex w[i] (growth w i k) = s then s + 1 else s, ?_, ?_⟩
         · exact le_length_rowInsert _ hs
         · rw [heq]
-          exact rowInsert_appendToRow (Fin.lt_def.mpr hlt) hA
+          exact rowInsert_appendToRow (Fin.lt_def.mpr hlt) hA (forall_notMem_getD_growth w i k s)
       · have hk : w[i] = k := Fin.ext heq
         simp only [heq, lt_irrefl, show (k : ℕ) < k + 1 by omega, ↓reduceIte]
         rw [hk] at hnot ⊢
@@ -250,7 +254,7 @@ private theorem growthRule_hLabel_vLabel (w : List (Fin n)) (hw : w.Nodup) {i : 
       growthRule (w[i] = k) (hLabel w i k) (vLabel w i k) := by
   have hnot : w[i] ∉ w.take i := fun h =>
     disjoint_take_drop hw le_rfl h (mem_drop_iff_getElem.mpr ⟨0, by simpa, by simp⟩)
-  have hA := forall_mem_flatten_growth_lt w i k
+  have hA := fun z hz => (forall_mem_flatten_growth_lt w i k z hz).le
   have htake : w.take (i + 1) = w.take i ++ [w[i]] := by simp
   obtain ⟨G₁, G₂⟩ := growth_succ w hw i k
   rw [hLabel_eq w hi, hLabel_eq w hi]
@@ -268,11 +272,11 @@ private theorem growthRule_hLabel_vLabel (w : List (Fin n)) (hw : w.Nodup) {i : 
           appendToRow k (if rowInsertIndex w[i] (growth w i k) = s then s + 1 else s)
             (growth w (i + 1) k) := by
         simp only [growth_succ_left w hi, hlt, hlt', ↓reduceIte, hB]
-        exact rowInsert_appendToRow (Fin.lt_def.mpr hlt) hA
+        exact rowInsert_appendToRow (Fin.lt_def.mpr hlt) hA (forall_notMem_getD_growth w i k s)
       rw [vLabel_eq_some hs hB, vLabel_eq_some (by
           simp only [growth_succ_left w hi, hlt, ↓reduceIte]
           exact le_length_rowInsert _ hs) hB', hB,
-        rowInsertIndex_appendToRow (Fin.lt_def.mpr hlt) hA hs]
+        rowInsertIndex_appendToRow (Fin.lt_def.mpr hlt) hA (forall_notMem_getD_growth w i k s) hs]
       simp only [growthRule, Bool.false_eq_true, ↓reduceIte]
       split_ifs <;> simp_all
     · rw [vLabel_eq_none hk, vLabel_eq_none (by rwa [hk']), G₁ hk]
@@ -422,15 +426,12 @@ private theorem robinsonSchenstedKnuth_ofFn_snd {n : ℕ} (σ : Equiv.Perm (Fin 
   have htop : ((ofFn fun k => (k, σ k)).map Prod.fst).Nodup := by
     rw [map_ofFn]
     exact nodup_ofFn.mpr fun _ _ h => h
-  have hsorted : ((ofFn fun k => (k, σ k)).map toLex).SortedLE := by
-    rw [map_ofFn, sortedLE_ofFn_iff]
-    exact StrictMono.monotone fun i j hij => Prod.Lex.toLex_lt_toLex.mpr (.inl hij)
   have hQ := nodup_flatten.mp ((flatten_robinsonSchenstedKnuth_snd_perm _).nodup_iff.mpr htop)
   have hP := nodup_flatten.mp
     ((flatten_robinsonSchensted_fst_perm _).nodup_iff.mpr (nodup_ofFn.mpr σ⁻¹.injective))
   -- Neither tableau has repeated entries, so it suffices that each label `k` lies in the same row
   -- of both, which is `Equiv.Perm.findIdx?_robinsonSchensted_ofFn_eq_some`.
-  have hQt := isTableauRows_robinsonSchenstedKnuth_snd hsorted
+  have hQt := isTableauRows_robinsonSchenstedKnuth_snd (sortedLE_map_toLex_ofFn_prodMk σ)
   have hPt := isTableauRows_robinsonSchensted_fst (ofFn ⇑σ⁻¹)
   refine eq_of_forall_mem_getD hQt.nil_notMem hPt.nil_notMem hQt.sortedLE hPt.sortedLE
     hQ.1 hP.1 fun i k => ?_

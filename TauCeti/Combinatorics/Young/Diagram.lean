@@ -8,15 +8,14 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Order.Interval.Finset.Nat
 
 /-!
@@ -61,7 +60,8 @@ positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of 
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
 (`YoungDiagram.card_filter_colLen_eq_rowLen_sub`); in particular its columns all have even length
 exactly when its rows come in equal pairs, `μ_(2i+1) = μ_(2i)`
-(`YoungDiagram.forall_even_colLen_iff`).
+(`YoungDiagram.forall_even_colLen_iff`), and its number of columns of odd length is the alternating
+sum of its row lengths (`YoungDiagram.card_filter_odd_colLen_eq_sum`).
 
 Rows also describe prepending full columns.  If `μ` and `ν` have at most `N` rows and
 `ν.rowLen i = μ.rowLen i + d` for every `i < N`, then `ν` is `μ` with `d` columns of the full
@@ -466,6 +466,22 @@ theorem forall_even_colLen_iff {μ : YoungDiagram} :
     -- A column of positive height starts in the first row.
     have hj : j < μ.rowLen 0 := mem_iff_lt_rowLen.mp (mem_iff_lt_colLen.mpr (by omega))
     exact absurd hi ((hodd i).mp (h i) ⟨j, hj⟩)
+
+open Finset in
+/-- **The number of columns of odd length is the alternating sum of the row lengths**,
+`μ₀ - μ₁ + μ₂ - ⋯`. The ranges of columns and of rows are any ranges containing all of them. -/
+theorem card_filter_odd_colLen_eq_sum {R : Type*} [Ring R] (μ : YoungDiagram) {K N : ℕ}
+    (hK : μ.rowLen 0 ≤ K) (hN : μ.colLen 0 ≤ N) :
+    (#{j ∈ range K | Odd (μ.colLen j)} : R) =
+      ∑ i ∈ range N, (-1) ^ i * (μ.rowLen i : R) := by
+  -- Both sides are the sum of `(-1) ^ i` over the cells `(i, j)`, read by columns and by rows.
+  calc (#{j ∈ range K | Odd (μ.colLen j)} : R)
+      = ∑ c ∈ μ.transpose.cells, (-1) ^ c.2 := by
+        rw [μ.transpose.sum_cells_eq_sum_range (N := K) (by simpa using hK)]
+        simp [neg_one_geom_sum, card_filter, ← Nat.not_even_iff_odd, ite_not]
+    _ = ∑ i ∈ range N, (-1) ^ i * (μ.rowLen i : R) := by
+        rw [sum_cells_transpose, μ.sum_cells_eq_sum_range hN]
+        simp [Nat.cast_comm]
 
 /-- A Young diagram has finitely many sub-diagrams, each being determined by its set of cells. -/
 theorem finite_Iic (μ : YoungDiagram) : (Set.Iic μ).Finite := by
