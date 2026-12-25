@@ -52,6 +52,7 @@ is `∞`, and every cusp of `Γ₁(2)` is `∞` or `0`. Every cusp of `Γ₁(4)`
 * `TauCeti.cuspOrbitOfSL2Z_Gamma1_four_eq_of_intCast_eq_two`,
   `TauCeti.mul_neg_T_mul_inv_mem_Gamma1_four`: the cusps of `Γ₁(4)` with `c ≡ 2` modulo `4` form
   one irregular cusp.
+* `TauCeti.mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0_four`: `Γ₀(4) = ±Γ₁(4)`.
 
 ## References
 
@@ -484,5 +485,17 @@ theorem mul_neg_T_mul_inv_mem_Gamma1_four {γ : SL(2, ℤ)} (hγ : ((γ 1 0 : �
     subst hγ
     revert a b d
     decide
+
+/-- **`Γ₀(4) = ±Γ₁(4)`**: every element of `Γ₀(4)` lies in `Γ₁(4)` up to sign, since its diagonal
+entries are units modulo `4`, that is, `±1`, with product `1`. -/
+theorem mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0_four {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) :
+    γ ∈ Gamma1 4 ∨ -γ ∈ Gamma1 4 := by
+  have hc : ((γ 1 0 : ℤ) : ZMod 4) = 0 := Gamma0_mem.mp hγ
+  have hdet := intCast_fin_two_mul_sub_mul_eq_one (R := ZMod 4) γ
+  rw [hc, mul_zero, sub_zero] at hdet
+  simp only [Gamma1_mem, coe_neg, Matrix.neg_apply, Int.cast_neg, hc, neg_zero, and_true]
+  generalize ((γ 0 0 : ℤ) : ZMod 4) = a, ((γ 1 1 : ℤ) : ZMod 4) = d at hdet ⊢
+  revert a d
+  decide
 
 end TauCeti
