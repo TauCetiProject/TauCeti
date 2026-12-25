@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.End
 public import TauCeti.AlgebraicTopology.Cellular.LocalDegree
-public import TauCeti.Topology.CWComplex.Classical.Sphere.Map
 public import TauCeti.Topology.CWComplex.Classical.Sphere.MappingCone
 
 /-!

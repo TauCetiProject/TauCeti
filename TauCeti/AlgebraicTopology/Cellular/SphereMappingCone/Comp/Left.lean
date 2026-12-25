@@ -53,11 +53,13 @@ noncomputable section
 
 open CategoryTheory Limits MonoidalCategory Metric Set Topology Topology.RelCWComplex
 
+universe u
+
 namespace TauCeti
 
 section Cellular
 
-variable {ι : Type} [Fintype ι] {n k : ℕ} (h : Fintype.card ι = n + 1 + 1) (hk : n + 1 ≤ k)
+variable {ι : Type u} [Fintype ι] {n k : ℕ} (h : Fintype.card ι = n + 1 + 1) (hk : n + 1 ≤ k)
   (f : C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1, sphere (0 : EuclideanSpace ℝ ι) 1))
 
 /-- **The inclusion of `Sⁿ⁺¹` into `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` is cellular**: it carries the characteristic map
@@ -75,7 +77,7 @@ theorem isCellular_sphereMappingConeIncl :
 
 /-- On cellular chains, the inclusion of `Sⁿ⁺¹` into `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` sends the basis vector of a
 cell of `Sⁿ⁺¹` to the basis vector of the corresponding cell of the complex. -/
-theorem cellularChainGroupMap_sphereMappingConeIncl_cellularChainBasis (R : Type) [Ring R]
+theorem cellularChainGroupMap_sphereMappingConeIncl_cellularChainBasis (R : Type u) [Ring R]
     {m : ℕ} (i : letI := sphereCWComplex h; cell (sphere (0 : EuclideanSpace ℝ ι) 1) m) :
     letI := sphereCWComplex h
     letI := sphereMappingConeCWComplex h hk f
@@ -137,7 +139,7 @@ theorem isCellular_sphereMappingConeCompLeftMap (hg : g (spherePolePoint h) = sp
 
 /-- On cellular chains, `TauCeti.sphereMappingConeCompLeftMap f g`, for `g` fixing the pole, sends
 the basis vector of the `(k + 1)`-cell to the basis vector of the `(k + 1)`-cell. -/
-theorem cellularChainGroupMap_sphereMappingConeCompLeftMap_sphereMappingConeTopCell (R : Type)
+theorem cellularChainGroupMap_sphereMappingConeCompLeftMap_sphereMappingConeTopCell (R : Type u)
     [Ring R] (hg : g (spherePolePoint h) = spherePolePoint h) :
     letI := sphereMappingConeCWComplex h hk f
     letI := sphereMappingConeCWComplex h hk (g.comp f)
@@ -155,17 +157,17 @@ end Cellular
 
 section Homology
 
-variable {ι : Type} [Fintype ι] {n k : ℕ} (h : Fintype.card ι = n + 1 + 1) (hk : n + 1 < k)
-  (R : Type) [Ring R]
+variable {ι : Type u} [Fintype ι] {n k : ℕ} (h : Fintype.card ι = n + 1 + 1) (hk : n + 1 < k)
+  (R : Type u) [Ring R]
 
 /-- The class of `r` times the `(n + 1)`-cell of `Sⁿ⁺¹` is carried, by the inclusion of `Sⁿ⁺¹` into
 `Sⁿ⁺¹ ∪_f Dᵏ⁺¹`, to the class corresponding to `r` in `H_{n+1}(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; R) ≅ R`, for every
 `f`. -/
 private lemma exists_map_sphereMappingConeIncl_eq (r : R) :
-    ∃ x : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) (n + 1)).obj
+    ∃ x : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (n + 1)).obj
         (ModuleCat.of R R)).obj (TopCat.of (sphere (0 : EuclideanSpace ℝ ι) 1)),
       ∀ f : C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1, sphere (0 : EuclideanSpace ℝ ι) 1),
-        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) (n + 1)).obj
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (n + 1)).obj
             (ModuleCat.of R R)).map (TopCat.ofHom (sphereMappingConeIncl f)) x =
           (sphereMappingConeSingularHomologySphereLinearEquiv h R hk f).symm r := by
   let _ := sphereCWComplex h
@@ -192,14 +194,14 @@ by the degree of `g`**: it sends the class corresponding to `r` in
 `H_{n+1}(Sⁿ⁺¹ ∪_{g ∘ f} Dᵏ⁺¹; R) ≅ R`, when `g` has degree `b`. -/
 theorem map_sphereMappingConeCompLeftMap_sphereMappingConeSingularHomologySphereLinearEquiv_symm
     {b : ℤ}
-    (hg : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) (n + 1)).obj
+    (hg : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (n + 1)).obj
       (ModuleCat.of R R)).map (TopCat.ofHom g) = b • 𝟙 _) (r : R) :
-    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) (n + 1)).obj
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (n + 1)).obj
         (ModuleCat.of R R)).map (TopCat.ofHom (sphereMappingConeCompLeftMap f g))
         ((sphereMappingConeSingularHomologySphereLinearEquiv h R hk f).symm r) =
       (sphereMappingConeSingularHomologySphereLinearEquiv h R hk (g.comp f)).symm (b • r) := by
   obtain ⟨x, hx⟩ := exists_map_sphereMappingConeIncl_eq h hk R r
-  have hgx : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) (n + 1)).obj
+  have hgx : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (n + 1)).obj
       (ModuleCat.of R R)).map (TopCat.ofHom g) x = b • x := by
     rw [hg]
     exact LinearMap.congr_fun (ModuleCat.hom_zsmul b (𝟙 _)) x
@@ -213,7 +215,7 @@ theorem map_sphereMappingConeCompLeftMap_sphereMappingConeSingularHomologySphere
 `H_{k+1}(Sⁿ⁺¹ ∪_{g ∘ f} Dᵏ⁺¹; R) ≅ R`. -/
 theorem map_sphereMappingConeCompLeftMap_sphereMappingConeSingularHomologyTopCellLinearEquiv_symm
     (hg : g (spherePolePoint h) = spherePolePoint h) (r : R) :
-    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) (k + 1)).obj
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (k + 1)).obj
         (ModuleCat.of R R)).map (TopCat.ofHom (sphereMappingConeCompLeftMap f g))
         ((sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f).symm r) =
       (sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk (g.comp f)).symm r := by
@@ -236,22 +238,22 @@ end Homology
 
 section Cohomology
 
-variable {ι : Type} [Fintype ι] {n k : ℕ} (h : Fintype.card ι = n + 1 + 1) (hk : n + 1 < k)
+variable {ι : Type u} [Fintype ι] {n k : ℕ} (h : Fintype.card ι = n + 1 + 1) (hk : n + 1 < k)
   (f : C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1, sphere (0 : EuclideanSpace ℝ ι) 1))
   (g : C(sphere (0 : EuclideanSpace ℝ ι) 1, sphere (0 : EuclideanSpace ℝ ι) 1))
-  (R : Type) [CommRing R]
+  (R : Type u) [CommRing R]
 
 /-- `TauCeti.sphereMappingConeCompLeftMap f g` pulls the generator of
 `Hⁿ⁺¹(Sⁿ⁺¹ ∪_{g ∘ f} Dᵏ⁺¹; R)` back to `b` times the generator of `Hⁿ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; R)`, when
 `g` has degree `b`. -/
 theorem singularCohomologyMap_sphereMappingConeCompLeftMap_sphereMappingConeSphereClass {b : ℤ}
-    (hg : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) (n + 1)).obj
+    (hg : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (n + 1)).obj
       (ModuleCat.of R R)).map (TopCat.ofHom g) = b • 𝟙 _) :
     TopCat.singularCohomologyMap (TopCat.ofHom (sphereMappingConeCompLeftMap f g)) (n + 1)
         (sphereMappingConeSphereClass h hk (g.comp f) R) =
       b • sphereMappingConeSphereClass h hk f R := by
   apply (sphereMappingConeSingularCohomologySphereLinearEquiv h hk f R
-    (𝟙_ (ModuleCat.{0} R))).injective
+    (𝟙_ (ModuleCat.{u} R))).injective
   rw [map_zsmul,
     sphereMappingConeSingularCohomologySphereLinearEquiv_sphereMappingConeSphereClass,
     sphereMappingConeSingularCohomologySphereLinearEquiv_apply,
@@ -269,7 +271,7 @@ theorem singularCohomologyMap_sphereMappingConeCompLeftMap_sphereMappingConeTopC
         (sphereMappingConeTopCellClass h hk (g.comp f) R) =
       sphereMappingConeTopCellClass h hk f R := by
   apply (sphereMappingConeSingularCohomologyTopCellLinearEquiv h hk f R
-    (𝟙_ (ModuleCat.{0} R))).injective
+    (𝟙_ (ModuleCat.{u} R))).injective
   rw [sphereMappingConeSingularCohomologyTopCellLinearEquiv_sphereMappingConeTopCellClass,
     sphereMappingConeSingularCohomologyTopCellLinearEquiv_apply,
     TopCat.singularKronecker_naturality, ConcreteCategory.comp_apply,

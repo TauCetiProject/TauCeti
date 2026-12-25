@@ -56,7 +56,7 @@ the Hopf fibration `S³ → S²` this is the complex projective plane.
 * `TauCeti.sphereMappingConeCompMap f g`: the map from the space attached along `f ∘ g` to the one
   attached along `f`, the identity on the sphere and the cone over `g` on the ball.
 * `TauCeti.sphereMappingConeIncl f`: the inclusion `a ↦ (a, 0)` of the sphere.
-* `TauCeti.sphereMappingConeCompLeftMap f g`: for a self-map `g` of the sphere `S(F)`, the map
+* `TauCeti.sphereMappingConeCompLeftMap f g`: for a map `g : S(F) → S(G)` of spheres, the map
   from the space attached along `f` to the one attached along `g ∘ f`, which is `g` on the sphere
   and the identity on the ball.
 * `TauCeti.sphereMappingConeTopCellMap f`: the characteristic map of the `(k + 1)`-cell.
@@ -215,7 +215,8 @@ theorem coe_sphereMappingConeIncl_apply (a : sphere (0 : F) 1) :
     (sphereMappingConeIncl f a : F × E) = ((a : F), 0) :=
   (rfl)
 
-variable (g : C(sphere (0 : F) 1, sphere (0 : F) 1))
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  (g : C(sphere (0 : F) 1, sphere (0 : G) 1))
 
 /-- The cone over `g` carries the disk attached along `f` to the disk attached along `g ∘ f`. -/
 theorem sphereMappingConeDiskMap_comp_left (x : E) :
@@ -225,7 +226,7 @@ theorem sphereMappingConeDiskMap_comp_left (x : E) :
   rw [sphereMappingConeDiskMap_fst, sphereMappingConeDiskMap_fst, ContinuousMap.coe_sphereCone]
   exact sphereCone_sphereCone _ f x
 
-/-- The map `Sⁿ ∪_f Dᵏ⁺¹ → Sⁿ ∪_{g ∘ f} Dᵏ⁺¹`, `(p, e) ↦ (C g p, e)`, which is `g` on `Sⁿ`
+/-- The map `S(F) ∪_f D(E) → S(G) ∪_{g ∘ f} D(E)`, `(p, e) ↦ (C g p, e)`, which is `g` on `S(F)`
 (`TauCeti.sphereMappingConeCompLeftMap_comp_sphereMappingConeIncl`) and carries the attached disk
 identically onto the attached disk (`TauCeti.sphereMappingConeDiskMap_comp_left`). -/
 def sphereMappingConeCompLeftMap : C(sphereMappingCone f, sphereMappingCone (g.comp f)) where
@@ -242,7 +243,7 @@ def sphereMappingConeCompLeftMap : C(sphereMappingCone f, sphereMappingCone (g.c
 and keeps the second. -/
 @[simp]
 theorem coe_sphereMappingConeCompLeftMap_apply (p : sphereMappingCone f) :
-    (sphereMappingConeCompLeftMap f g p : F × E) = (g.sphereCone (p : F × E).1, (p : F × E).2) :=
+    (sphereMappingConeCompLeftMap f g p : G × E) = (g.sphereCone (p : F × E).1, (p : F × E).2) :=
   (rfl)
 
 /-- On the sphere, `TauCeti.sphereMappingConeCompLeftMap f g` is `g`: it sends `(a, 0)` to

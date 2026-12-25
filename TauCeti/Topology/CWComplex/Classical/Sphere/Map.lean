@@ -22,7 +22,6 @@ the complexes `Sⁿ ∪_f Dᵏ⁺¹` of `TauCeti.sphereMappingCone`.
 
 ## Main results
 
-* `TauCeti.skeletonLT_sphereCWComplex_eq_sphere`: for `n < m`, `skeletonLT m` is all of `Sⁿ`.
 * `TauCeti.isCellular_sphereCWComplex_iff`: for `n ≠ 0`, a self-map of `Sⁿ` is cellular if and
   only if it fixes the pole.
 
@@ -43,15 +42,6 @@ universe u
 namespace TauCeti
 
 variable {ι : Type u} [Fintype ι] {n : ℕ} (h : Fintype.card ι = n + 1)
-
-/-- For `n < m`, `skeletonLT m` of the CW structure on `Sⁿ`, the union of the cells of dimension
-less than `m`, is all of `Sⁿ`: there is no cell of dimension greater than `n`. -/
-theorem skeletonLT_sphereCWComplex_eq_sphere {m : ℕ} (hm : n < m) :
-    letI := sphereCWComplex h
-    (skeletonLT (sphere (0 : EuclideanSpace ℝ ι) 1) (m : ℕ∞) : Set (EuclideanSpace ℝ ι)) =
-      sphere (0 : EuclideanSpace ℝ ι) 1 :=
-  letI := sphereCWComplex h
-  skeletonLT_eq_complex_of_isEmpty_cell _ m fun _ hl ↦ isEmpty_cell_sphereCWComplex h (by omega)
 
 /-- **A self-map of `Sⁿ` is cellular exactly when it fixes the pole**, for `n ≠ 0`: the skeleta
 `skeletonLT m` of `TauCeti.sphereCWComplex h` are the pole for `1 ≤ m ≤ n` and all of `Sⁿ` for
