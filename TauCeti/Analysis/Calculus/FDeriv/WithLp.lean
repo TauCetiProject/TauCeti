@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.InnerProductSpace.ProdL2
@@ -74,6 +75,7 @@ derivative of the graph parametrization `x ↦ (x, φ x)` of `φ : V → W` is t
 * `HasFDerivWithinAt.graph`, `HasFDerivAt.graph`, `DifferentiableAt.fderiv_graph`: the
   derivative of the graph parametrization `x ↦ (x, φ x)` is the linear graph
   `ContinuousLinearMap.graphL` of the derivative.
+* `ContDiffOn.graph`: the graph parametrization of a map that is `Cⁿ` on a set is `Cⁿ` on it.
 -/
 
 public section
@@ -228,6 +230,12 @@ theorem gradient_eq_toLp {f : WithLp 2 (ℝ × ℝ) → ℝ} {a b : ℝ} {x : Wi
 end Separated
 
 section Graph
+
+/-- The graph parametrization `y ↦ (y, φ y)` into `WithLp p (E × F)` of a map that is `Cⁿ` on a
+set is `Cⁿ` on this set. -/
+theorem _root_.ContDiffOn.graph {n : WithTop ℕ∞} {φ : E → F} {s : Set E}
+    (hφ : ContDiffOn 𝕜 n φ s) : ContDiffOn 𝕜 n (fun y ↦ WithLp.toLp p (y, φ y)) s :=
+  WithLp.contDiff_toLp.comp_contDiffOn (contDiffOn_id.prodMk hφ)
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
   [NormedSpace ℝ W]
