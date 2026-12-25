@@ -25,7 +25,9 @@ d/dz [z² (2 𝒞_ν(az) 𝒟_ν(az) − 𝒞_{ν−1}(az) 𝒟_{ν+1}(az) − �
 
 Both are proved once for functions satisfying first-order recurrences with a sign parameter `σ`,
 so that they apply to `J_ν`, `Y_ν` and the Hankel functions (`σ = 1`) and to the modified Bessel
-functions (`σ = −1`), and then stated for `J_ν` on the slit plane.
+functions `I_ν` and `e^{νπi} K_ν` (`σ = −1`), and then stated for `J_ν` on the slit plane. The
+factor `e^{νπi}` makes the signs of `K` alternate with the order: for `𝒞_ν = K_ν` itself, take
+`−K_{ν+1}` and `−K_{ν−1}` as the functions of orders `ν + 1` and `ν − 1`.
 
 For `Re ν > −1`, and for negative integers `ν` (where `J_ν = (−1)^ν J_{−ν}`), the primitives for
 `J_ν` vanish at `0`, and integration over `[0, x]` gives, for all complex `a`, `b` and all real `x`,
@@ -310,7 +312,8 @@ private theorem tendsto_pow_mul_besselJ_add_mul_besselJ_add_nhdsGT_zero {ν : �
 /-! ### Lommel's integrals over `[0, x]` -/
 
 /-- **Lommel's first integral** (DLMF 10.22.4 over `[0, x]`): for `Re ν > −1` or `ν` a negative
-integer (that is, `Γ(ν + 1) = 0`), all complex `a`, `b` and all real `x`,
+integer (that is, `Γ(ν + 1) = 0` in Mathlib's convention for poles), all complex `a`, `b` and all
+real `x`,
 `(a² − b²) ∫₀ˣ t J_ν(at) J_ν(bt) dt = x (a J_{ν+1}(ax) J_ν(bx) − b J_ν(ax) J_{ν+1}(bx))`. -/
 theorem sq_sub_sq_mul_integral_mul_besselJ_mul_besselJ {ν : ℂ}
     (hν : -1 < ν.re ∨ Gamma (ν + 1) = 0) (a b : ℂ) (x : ℝ) :
@@ -349,7 +352,8 @@ theorem sq_sub_sq_mul_integral_mul_besselJ_mul_besselJ {ν : ℂ}
   · exact key a b hx
 
 /-- **Lommel's second integral** (DLMF 10.22.5 over `[0, x]`): for `Re ν > −1` or `ν` a negative
-integer (that is, `Γ(ν + 1) = 0`), every complex `a` and every real `x`,
+integer (that is, `Γ(ν + 1) = 0` in Mathlib's convention for poles), every complex `a` and every
+real `x`,
 `∫₀ˣ t J_ν(at)² dt = (x²/2) (J_ν(ax)² − J_{ν−1}(ax) J_{ν+1}(ax))`. -/
 theorem integral_mul_besselJ_sq {ν : ℂ} (hν : -1 < ν.re ∨ Gamma (ν + 1) = 0) (a : ℂ) (x : ℝ) :
     ∫ t in (0 : ℝ)..x, (t : ℂ) * besselJ ν (a * t) ^ 2 =
@@ -441,9 +445,9 @@ theorem integral_mul_besselJ_mul_besselJ_eq_zero {ν a b : ℂ} {x : ℝ}
       (not_intervalIntegrable_mul_besselJ_mul_besselJ hx hν hΓ ha0 hb0)
 
 /-- **Normalization at a zero** (DLMF 10.22.37 for equal zeros): for `Re ν > −1`, or `ν` a negative
-integer (that is, `Γ(ν + 1) = 0`) with `a ≠ 0` when `ν = −1`, if `ax` is a zero of `J_ν`, real or
-complex, then `∫₀ˣ t J_ν(at)² dt = x² J_{ν+1}(ax)² / 2`. The case `ν = −1`, `a = 0` is an
-exception: there the two sides are `0` and `x² / 2`. -/
+integer (that is, `Γ(ν + 1) = 0` in Mathlib's convention for poles) with `a ≠ 0` when `ν = −1`, if
+`ax` is a zero of `J_ν`, real or complex, then `∫₀ˣ t J_ν(at)² dt = x² J_{ν+1}(ax)² / 2`.
+The case `ν = −1`, `a = 0` is an exception: there the two sides are `0` and `x² / 2`. -/
 theorem integral_mul_besselJ_sq_of_besselJ_eq_zero {ν a : ℂ} {x : ℝ}
     (hν : -1 < ν.re ∨ Gamma (ν + 1) = 0 ∧ (ν = -1 → a ≠ 0)) (ha : besselJ ν (a * x) = 0) :
     ∫ t in (0 : ℝ)..x, (t : ℂ) * besselJ ν (a * t) ^ 2 =
