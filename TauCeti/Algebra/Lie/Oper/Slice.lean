@@ -22,7 +22,7 @@ import TauCeti.LinearAlgebra.TensorProduct.ZSMul
 Let `(h, e, f)` be an `sl₂` triple in a Lie algebra `𝔤` over a field `K`, and suppose that `𝔤` is
 the direct sum of the eigenspaces of `ad ρ`, for `ρ = h / 2`, at the integers. This forces `K` to
 have characteristic zero. For the principal triple of a split semisimple Lie algebra the hypothesis
-holds, with `ρ = ρ^∨` (`IsSl2Triple.isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip`). For
+holds, with `ρ = ρ^∨` (`TauCeti.isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip`). For
 the comparison with normal forms `𝔤` is assumed to be finite-dimensional. Over a commutative
 differential `K`-algebra `(B, δ)`, the connections `δ + f + q` with `q ∈ B ⊗ ker (ad e)` are the
 Drinfeld–Sokolov normal forms (`IsSl2Triple.normalForm`); for the principal triple they are the

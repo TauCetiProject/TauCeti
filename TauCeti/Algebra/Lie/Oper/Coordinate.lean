@@ -15,7 +15,7 @@ Let `(h, e, f)` be an `sl₂` triple in a finite-dimensional Lie algebra `𝔤` 
 characteristic zero, and suppose that `𝔤` is the direct sum of the eigenspaces of `ad ρ`, for
 `ρ = h / 2`, at the integers. For the principal triple of a split semisimple Lie algebra, where `ρ`
 is the half sum `ρ^∨` of the positive coroots, this is
-`IsSl2Triple.isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip`. Let `R` be a commutative
+`TauCeti.isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip`. Let `R` be a commutative
 `K`-algebra. This file concerns the connections in Drinfeld–Sokolov normal form
 
 `d/dX + f + q`, with `q ∈ R((X)) ⊗ ker (ad e)`,
