@@ -11,7 +11,7 @@ import TauCeti.Analysis.Complex.Angle
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Orientation
-import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle
+import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle.Between
 
 /-!
 # Angles at a vertex of `ℍ ∪ ∂ℍ`

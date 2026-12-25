@@ -14,7 +14,8 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
 # Affine maps of the upper half-plane: dilations and moving `I` to a given point
 
 The dilation `Matrix.SpecialLinearGroup.dilation s` acts on `ℍ` as `z ↦ exp s * z`
-(`TauCeti.UpperHalfPlane.coe_dilation_smul`). For `P : ℍ`, the affine map
+(`TauCeti.UpperHalfPlane.coe_dilation_smul`) and adds `s` to the log norm
+(`TauCeti.UpperHalfPlane.log_norm_dilation_smul`). For `P : ℍ`, the affine map
 `UpperHalfPlane.toPoint P : z ↦ P.im * z + P.re` is the element of `PSL(2, ℝ)` given by a dilation
 followed by a real translation; it sends `I` to `P` (`UpperHalfPlane.toPoint_smul_I`). This file
 records its action, the action of its inverse, and its derivative.
@@ -25,6 +26,14 @@ For `μ ≠ 1` its powers act by `z ↦ x₀ + μ ^ k * (z - x₀)` with `x₀ =
 (`TauCeti.UpperHalfPlane.coe_pow_smul_eq_of_coe_smul_eq`). For `0 < μ < 1`, the `k`-th power sends
 the point at real part `u` and height `μ⁻¹ ^ k` to a point converging to the point at height `1`
 above the fixed point `x₀` (`TauCeti.UpperHalfPlane.tendsto_pow_smul_of_coe_smul_eq`).
+
+## References
+
+* The authors of `lean-low-dimensional-topology` give the corresponding formula
+  `verticalAxisProjectionCoordinate_logDilation`. Their matrix parameter `s` shifts the
+  projection coordinate by `2 * s`. Tau Ceti's arclength parameter `t` shifts it by `t`.
+  [VerticalAxisProjection.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Hyperbolic/Metric/VerticalAxisProjection.lean#L68-L82),
+  [Apache License, Version 2.0](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE).
 -/
 
 public section
@@ -57,6 +66,13 @@ theorem coe_dilation_smul (s : ℝ) (z : ℍ) : ((dilation s • z : ℍ) : ℂ)
   rw [div_eq_iff hne, h2, Real.exp_neg]
   push_cast
   field_simp
+
+/-- Dilation shifts the signed arclength coordinate of the imaginary-axis projection. -/
+@[simp]
+theorem log_norm_dilation_smul (t : ℝ) (z : ℍ) :
+    Real.log ‖((dilation t • z : ℍ) : ℂ)‖ = t + Real.log ‖(z : ℂ)‖ := by
+  rw [coe_dilation_smul, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos t).le,
+    Real.log_mul (Real.exp_ne_zero _) (norm_ne_zero_iff.mpr z.ne_zero), Real.log_exp]
 
 /-- **Elements fixing `∞` are affine.** An element of `PSL(2, ℝ)` fixing the ideal point `∞` acts
 on `ℍ` as `z ↦ μ * z + c` for some real `μ > 0` and `c`: the class of `!![a, b; 0, a⁻¹]` acts by

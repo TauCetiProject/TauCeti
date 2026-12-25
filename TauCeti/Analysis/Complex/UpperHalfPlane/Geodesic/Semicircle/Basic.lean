@@ -82,6 +82,7 @@ theorem abs_sub_div_two_lt_abs_add_div_two_iff_mul_pos (e₀ e₁ : ℝ) :
   rw [h, mul_pos_iff_of_pos_left (by norm_num : (0 : ℝ) < 4)]
 
 /-- Dilation multiplies the center and radius of a semicircle by its scale factor. -/
+@[simp]
 theorem dilation_smul_semicircle (t c r : ℝ) :
     dilation t • semicircle c r = semicircle (Real.exp t * c) (Real.exp t * r) := by
   have hmem (z : ℍ) :

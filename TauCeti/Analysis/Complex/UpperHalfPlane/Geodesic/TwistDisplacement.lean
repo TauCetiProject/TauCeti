@@ -9,7 +9,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle.Basic
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.ImaginaryAxisProjection
-import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Affine.LogNorm
+import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Affine
 
 /-!
 # Twist displacement with a cuff on the imaginary axis
