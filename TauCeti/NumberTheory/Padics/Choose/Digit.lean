@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.MahlerBasis
 
 import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.Binomial
 
 /-!
 # Binomial coefficients of a `p`-adic integer modulo `p`
@@ -32,6 +33,7 @@ integers.
 
 * `PadicInt.toZMod_choose_pow`: `binom(x, p ^ k) ≡ ⌊n / p ^ k⌋` modulo `p` if `x ≡ n` modulo
   `p ^ (k + 1)`.
+* `TauCeti.Ring.intCast_choose_pow_of_modEq`: the same congruence for an integer `x`.
 * `PadicInt.forall_toZMod_choose_pow_eq_iff`: `x` is determined by the residues modulo `p` of the
   numbers `binom(x, p ^ k)`.
 * `PadicInt.toZMod_comp_evalChooseRing_injective`: distinct `p`-adic integers give distinct
@@ -123,3 +125,14 @@ theorem toZMod_comp_evalChooseRing_injective :
   exact RingHom.congr_fun h _
 
 end PadicInt
+
+/-- **Lucas' theorem for an integer.** If `x ≡ n` modulo `p ^ (k + 1)` for a natural number `n`,
+then the binomial coefficient `binom(x, p ^ k)` of the possibly negative integer `x` is congruent to
+`⌊n / p ^ k⌋` modulo `p`. -/
+theorem TauCeti.Ring.intCast_choose_pow_of_modEq {p : ℕ} [Fact p.Prime] {x : ℤ} {n k : ℕ}
+    (h : x ≡ n [ZMOD (p : ℤ) ^ (k + 1)]) :
+    ((Ring.choose x (p ^ k) : ℤ) : ZMod p) = ((n / p ^ k : ℕ) : ZMod p) := by
+  obtain ⟨c, hc⟩ := h.symm.dvd
+  rw [← PadicInt.toZMod_choose_pow (x := x) (n := n) (Ideal.mem_span_singleton.2 ⟨c, ?_⟩),
+    TauCeti.Ring.choose_intCast, map_intCast]
+  exact_mod_cast congrArg (Int.cast : ℤ → ℤ_[p]) hc
