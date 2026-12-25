@@ -410,15 +410,13 @@ private theorem norm_log_sub_logTaylor_neg_mem_Icc (p : ℕ) {z : ℂ} (hz : ‖
   have hrc : log (1 - z) - logTaylor (p + 1) (-z) = r + c := by
     simp only [r, c, ← sub_eq_add_neg]
     ring
-  set P := ‖z‖ ^ (p + 1)
+  set P := ‖z‖ ^ (p + 1) with hP_def
   have hP0 : 0 ≤ P := by positivity
   have hP : P ≤ 1 / 4 :=
     (pow_le_of_le_one (norm_nonneg _) (hz.trans (by norm_num)) (by omega)).trans hz
   have hc : ‖c‖ = P / (p + 1) := by
-    simp only [c, logTaylor_succ, Pi.add_apply, add_sub_cancel_left, norm_div, norm_mul,
-      norm_pow, norm_neg, norm_one, one_pow, one_mul, norm_natCast]
-    push_cast
-    rfl
+    have hcast : ‖(p : ℂ) + 1‖ = p + 1 := by exact_mod_cast norm_natCast (p + 1)
+    simp [c, hP_def, logTaylor_succ, hcast]
   have hr : ‖r‖ ≤ P / (3 * (p + 1)) := by
     have h := norm_log_sub_logTaylor_le (p + 1) (z := -z) (by rw [norm_neg]; linarith)
     rw [norm_neg] at h
