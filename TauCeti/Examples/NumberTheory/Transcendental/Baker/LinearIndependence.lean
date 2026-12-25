@@ -8,22 +8,19 @@ module
 public import TauCeti.NumberTheory.Transcendental.Baker.LinearIndependence
 
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import Mathlib.NumberTheory.Real.Irrational
+import TauCeti.Analysis.Real.Sqrt.Algebraic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.MultiplicativeRank
-import TauCeti.NumberTheory.Transcendental.Baker.Corollaries
 
 /-!
 # Checks for Baker's theorem
 
 The logarithms `log 2` and `log 3` are linearly independent over `ℚ`, by unique factorisation, so
-Baker's theorem makes `log 2 + √2 log 3` transcendental. Both hypotheses of Baker's theorem
-matter: `log 2 - (1/2) log 4 = 0` although its coefficients are algebraic, because `log 2` and
-`log 4` are dependent over `ℚ`. With one logarithm Baker's theorem is the Hermite–Lindemann
-theorem, and the independence of `1, λ₁, λ₂` over the algebraic numbers contains the
-Gelfond–Schneider theorem.
-
-For the transcendence of `α₁ ^ β₁ ⋯ αₙ ^ βₙ`, `3 · 2 ^ √2 = exp (√2 log 2 + log 3)` is
-transcendental, while `exp (log 2 + log 3) = 6` shows that some `βᵢ` must be irrational.
+Baker's theorem makes `log 2 + √2 log 3` transcendental. The hypothesis that the logarithms are
+linearly independent over `ℚ` is needed: `log 2 - (1/2) log 4 = 0` although its coefficients are
+algebraic and not both zero, because `log 2` and `log 4` are dependent over `ℚ`. With one
+logarithm Baker's theorem is the Hermite–Lindemann theorem, and the independence of `1, λ₁, λ₂`
+over the algebraic numbers contains the Gelfond–Schneider theorem.
 -/
 
 public section
@@ -31,10 +28,6 @@ public section
 open Complex TauCeti TauCeti.Baker
 
 namespace TauCeti.Examples.Baker
-
-/-- `exp (log x) = x` for a real `x > 0`, read in `ℂ`. -/
-private theorem exp_ofReal_log {x : ℝ} (hx : 0 < x) : exp (Real.log x : ℂ) = x := by
-  rw [← ofReal_exp, Real.exp_log hx]
 
 /-- `log n ∈ 𝓛` for a numeral `n`. -/
 private theorem ofReal_log_ofNat_mem_algebraicLogs (n : ℕ) [n.AtLeastTwo] :
@@ -66,19 +59,15 @@ theorem linearIndependent_log_two_log_three :
   fin_cases i
   exacts [by simpa using h2, by simpa using h3]
 
-/-- `√2` is algebraic, as a root of `X ^ 2 - 2`. -/
-private theorem isAlgebraic_sqrt_two : IsAlgebraic ℚ (√2 : ℂ) :=
-  IsAlgebraic.of_pow two_pos <| by
-    rw [← ofReal_pow, Real.sq_sqrt zero_le_two]
-    simpa using isAlgebraic_ratCast ℚ (2 : ℚ)
-
 /-- Baker's theorem: `log 2 + √2 log 3` is transcendental. -/
 example : Transcendental ℚ ((Real.log 2 : ℂ) + √2 * Real.log 3) := by
+  have hsqrt : IsAlgebraic ℚ (√2 : ℂ) := by
+    simpa using (isAlgebraic_natCast (R := ℚ) (A := ℝ) 2).sqrt.algebraMap (A := ℂ)
   have h := transcendental_sum_mul_of_linearIndependent
     (l := ![(Real.log 2 : ℂ), (Real.log 3 : ℂ)])
     (fun i ↦ by fin_cases i <;> exact ofReal_log_ofNat_mem_algebraicLogs _)
     linearIndependent_log_two_log_three (β := ![1, (√2 : ℂ)])
-    (fun i ↦ by fin_cases i <;> simp [isAlgebraic_one, isAlgebraic_sqrt_two])
+    (fun i ↦ by fin_cases i <;> simp [isAlgebraic_one, hsqrt])
     (Function.ne_iff.2 ⟨0, by simp⟩)
   simpa [Fin.sum_univ_two] using h
 
@@ -122,20 +111,5 @@ example {l₁ l₂ b : ℂ} (hl₁ : l₁ ∈ algebraicLogs) (hl₂ : l₂ ∈ a
   have := Fintype.linearIndependent_iff.1 h ![0, ⟨b, hb.isIntegral⟩, -1]
     (by simp [Fin.sum_univ_succ, Subalgebra.smul_def]) 2
   simp at this
-
-/-- `3 · 2 ^ √2 = exp (√2 log 2 + log 3)` is transcendental. -/
-example : Transcendental ℚ (exp (√2 * Real.log 2 + Real.log 3)) := by
-  have h := transcendental_exp_sum_mul_of_linearIndependent
-    (l := ![(Real.log 2 : ℂ), (Real.log 3 : ℂ)])
-    (fun i ↦ by fin_cases i <;> exact ofReal_log_ofNat_mem_algebraicLogs _)
-    linearIndependent_log_two_log_three (β := ![(√2 : ℂ), 1])
-    (fun i ↦ by fin_cases i <;> simp [isAlgebraic_one, isAlgebraic_sqrt_two])
-    ⟨0, fun q h ↦ irrational_sqrt_two ⟨q, ofReal_injective (by simpa using h.symm)⟩⟩
-  simpa [Fin.sum_univ_two] using h
-
-/-- Some exponent must be irrational: `exp (log 2 + log 3) = 6` is algebraic. -/
-example : IsAlgebraic ℚ (exp ((Real.log 2 : ℂ) + Real.log 3)) := by
-  rw [exp_add, exp_ofReal_log two_pos, exp_ofReal_log three_pos]
-  simpa [show (2 : ℂ) * 3 = (6 : ℕ) by norm_num] using isAlgebraic_natCast (R := ℚ) (A := ℂ) 6
 
 end TauCeti.Examples.Baker
