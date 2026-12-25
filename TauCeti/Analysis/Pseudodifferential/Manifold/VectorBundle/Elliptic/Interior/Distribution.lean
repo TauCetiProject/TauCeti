@@ -124,7 +124,7 @@ private theorem exists_isCompact_localization_eq
             (u g : ℂ) + Complex.I * (u g' : ℂ) := by
   obtain ⟨K, hK, hPK⟩ :=
     exists_isCompact_forall_tsupport_densityTranspose_sectionPseudodifferentialCLM_subset hP
-      C₀.isCompact_support
+      C₀.isCompact_tsupport
   refine ⟨K, hK, fun v f ↦ ?_⟩
   obtain ⟨g, g', hg, hg', h⟩ := C₀.exists_localization_apply v f
   exact ⟨_, _, hPK g hg, hPK g' hg', fun u ↦ by
@@ -162,18 +162,6 @@ private theorem exists_isCompact_forall_estimate
       (N := (C₀.localization v) ∘ₗ
         (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM.toLinearMap)
       (hloc v) hR jX hjY hjX hY⟩
-
-omit [NeZero n] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
-  [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] in
-/-- The action on distributional sections does not depend on the order assigned to `P`. -/
-private theorem extendBundleDistributionCLM_eq_of_mem {m' : ℝ}
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hP' : P ∈ sectionClassicalPseudodifferentialOperators m') :
-    (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM =
-      (sectionPseudodifferentialCLM P hP').extendBundleDistributionCLM := by
-  congr 1
-  exact ContinuousLinearMap.ext fun t ↦ BundleTest.ext fun x ↦ by
-    simp [sectionPseudodifferentialCLM_apply]
 
 /-- The interior elliptic estimate between Banach spaces of tempered distributions: `X` for `P u`,
 `X'` for the lower-order term and `Y` for `u`. It needs that operators of order `-m` map functionals
@@ -226,7 +214,7 @@ private theorem exists_isCompact_forall_elliptic_estimate
     jY hjY hjX hjX' v hY ⟨N, hY'⟩ ↦ ?_⟩
   obtain ⟨c, hc, h⟩ := hKQ C b (subset_union_left.trans hKC) hR jX hjY hjX v (hY Q hQ)
   obtain ⟨c', _, h'⟩ := hKS C' b' (subset_union_right.trans hKC') hR' jX' hjY hjX' v
-    fun u hu ↦ extendBundleDistributionCLM_eq_of_mem hS (hQN N).2 ▸ hY' _ _ u hu
+    fun u hu ↦ BundleTest.sectionPseudodifferentialCLM_eq_of_mem hS (hQN N).2 ▸ hY' _ _ u hu
   refine ⟨max c c', le_max_of_le_left hc, fun u a a' ha ha' ↦ ?_⟩
   -- `u = Q (P u) - (Q ∘ P - 1) u`.
   obtain ⟨y, hy, hyc⟩ := h _ a ha
