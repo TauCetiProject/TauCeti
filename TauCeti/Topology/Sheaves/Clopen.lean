@@ -9,12 +9,9 @@ public import Mathlib.Topology.Sheaves.SheafCondition.Sites
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.InducedTopology
 public import Mathlib.Topology.InductiveDimension.Classes
 public import Mathlib.Topology.Sets.Closeds
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-import Mathlib.Topology.Separation.Regular
 import TauCeti.CategoryTheory.Sites.FiniteGluing
 import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.CategoryTheory.Limits.Types.Products
-import TauCeti.CategoryTheory.Thin
 
 /-!
 # Sheaves on a profinite space are functors on its clopens
