@@ -10,7 +10,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
-# Markov's inequality for a natural power
+# Markov's inequality for a natural power and at a point
 
 For any measure and any real function `Y` whose `k`-th power is integrable and almost everywhere
 nonnegative, the set where `Y` is at least `c > 0` has extended measure at most
@@ -31,6 +31,8 @@ all `n`, then `|f| ≤ c` almost everywhere.
   `|f| ≤ c` almost everywhere.
 * `TauCeti.measure_lt_abs_eq_zero_of_integral_pow_le`: `μ {c < |f|} = 0` when `0 ≤ c`, the even
   powers of `f` are integrable and `∫ f ^ (2n) ≤ M c ^ (2n)` for all `n`.
+* `TauCeti.measureReal_singleton_mul_le_integral`: `μ {x} g(x) ≤ ∫ g dμ` for an integrable `g` that
+  is nonnegative almost everywhere.
 
 ## References
 
@@ -45,6 +47,16 @@ open MeasureTheory
 namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- **Markov's inequality at a point.** For any measure, if `g` is integrable and nonnegative almost
+everywhere, then `μ {x} g(x) ≤ ∫ g dμ` for every point `x`, where `μ {x}` is the real mass. -/
+theorem measureReal_singleton_mul_le_integral {g : Ω → ℝ} (hg : 0 ≤ᵐ[μ] g) (hgi : Integrable g μ)
+    (x : Ω) : μ.real {x} * g x ≤ ∫ y, g y ∂μ := by
+  rcases le_or_gt (g x) 0 with hx | hx
+  · exact (mul_nonpos_of_nonneg_of_nonpos measureReal_nonneg hx).trans (integral_nonneg_of_ae hg)
+  · rw [mul_comm]
+    exact (mul_le_mul_of_nonneg_left (measureReal_mono (by simp) (hgi.measure_ge_lt_top hx).ne)
+      hx.le).trans (mul_meas_ge_le_integral_of_nonneg hg hgi _)
 
 /-- **Markov's inequality for a natural power.** For any measure, if `Y ^ k` is integrable and
 almost everywhere nonnegative and `0 < c`, the set where `Y` is at least `c` has measure at most
