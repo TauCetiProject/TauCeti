@@ -434,6 +434,14 @@ theorem restrict_domainOpens :
   exact (M.cell i).convex_closedInterior.addHaar_frontier volume
 
 omit [NeZero d] in
+/-- A function is integrable on the mesh region iff it is integrable on every closed cell. -/
+@[simp]
+theorem integrableOn_domain_iff {F : Type*} [NormedAddCommGroup F]
+    {f : EuclideanSpace ℝ (Fin d) → F} {μ : Measure (EuclideanSpace ℝ (Fin d))} :
+    IntegrableOn f M.domain μ ↔ ∀ i, IntegrableOn f (M.cell i).closedInterior μ := by
+  rw [domain_eq_iUnion, integrableOn_finite_iUnion]
+
+omit [NeZero d] in
 /-- An almost-everywhere statement on the mesh domain is equivalent to the corresponding
 statements on all closed cells. -/
 theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
