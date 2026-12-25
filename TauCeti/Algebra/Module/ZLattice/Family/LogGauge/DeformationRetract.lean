@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.Family.Fibration
 public import TauCeti.Algebra.Module.ZLattice.Family.LogGauge.CentralFiber
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.Homotopy.Quotient
 
 /-!
@@ -45,9 +46,10 @@ fundamental groups (`ContinuousMap.HomotopyEquiv.fundamentalGroup_map_bijective`
   `TauCeti.logTranslationQuotientCentralInclusion_comp_retraction_homotopicRel`: these maps
   exhibit the multiple fibre as a strong deformation retract of `Q`.
 * `TauCeti.logTranslationQuotientHomotopyEquiv`: the homotopy equivalence `Q ≃ₕ E / L'`.
-* `TauCeti.torusFamilyLogMultipleFiberHomotopyEquiv`: the homotopy equivalence `T₀ / C_m ≃ₕ Q`
-  given by the inclusion of the orbit space of the central fibre, with homotopy inverse
-  `[[z, v]] ↦ [[T v]]` (`TauCeti.torusFamilyLogMultipleFiberHomotopyEquiv_symm_mk`).
+* `TauCeti.torusFamilyLogMultipleFiberInclusionHomotopyEquiv`: the homotopy equivalence
+  `T₀ / C_m ≃ₕ Q` given by the inclusion of the orbit space of the central fibre, with homotopy
+  inverse `[[z, v]] ↦ [[T v]]`
+  (`TauCeti.torusFamilyLogMultipleFiberInclusionHomotopyEquiv_symm_mk`).
 
 ## References
 
@@ -328,8 +330,8 @@ theorem logTranslationQuotientHomotopyEquiv_invFun :
 
 /-- **The inclusion of the multiple fibre is a homotopy equivalence.** The homotopy equivalence
 `T₀ / C_m ≃ₕ Q` from the orbit space of the central fibre `T₀ = E / P₀ Λ`. Its underlying map is the
-inclusion `[[v]] ↦ [[0, v]]`, by `TauCeti.coe_torusFamilyLogMultipleFiberHomotopyEquiv`. -/
-noncomputable def torusFamilyLogMultipleFiberHomotopyEquiv :
+inclusion `[[v]] ↦ [[0, v]]`, by `TauCeti.coe_torusFamilyLogMultipleFiberInclusionHomotopyEquiv`. -/
+noncomputable def torusFamilyLogMultipleFiberInclusionHomotopyEquiv :
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
     letI := logTranslationFiberMulAction P l hu₀
@@ -347,11 +349,11 @@ noncomputable def torusFamilyLogMultipleFiberHomotopyEquiv :
 /-- The homotopy equivalence `T₀ / C_m ≃ₕ Q` is the map of orbit spaces induced by the equivariant
 inclusion `TauCeti.torusFamilyFiberMulActionHom` of the central fibre in the family. -/
 @[simp]
-theorem coe_torusFamilyLogMultipleFiberHomotopyEquiv :
+theorem coe_torusFamilyLogMultipleFiberInclusionHomotopyEquiv :
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
     letI := logTranslationFiberMulAction P l hu₀
-    ⇑(torusFamilyLogMultipleFiberHomotopyEquiv P l hcont hinj hu₀).toFun =
+    ⇑(torusFamilyLogMultipleFiberInclusionHomotopyEquiv P l hcont hinj hu₀).toFun =
       MulActionHom.orbitRelQuotientMap
         (torusFamilyFiberMulActionHom (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
           (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
@@ -364,7 +366,7 @@ theorem coe_torusFamilyLogMultipleFiberHomotopyEquiv :
   funext x
   induction x using Quotient.inductionOn with | h x =>
   induction x using Quotient.inductionOn with | h v =>
-  rw [torusFamilyLogMultipleFiberHomotopyEquiv, HomotopyEquiv.trans_apply,
+  rw [torusFamilyLogMultipleFiberInclusionHomotopyEquiv, HomotopyEquiv.trans_apply,
     Homeomorph.coe_toHomotopyEquiv, Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph_mk,
     ← HomotopyEquiv.coe_invFun, logTranslationQuotientHomotopyEquiv_invFun,
     logTranslationQuotientCentralInclusion_mk]
@@ -372,26 +374,25 @@ theorem coe_torusFamilyLogMultipleFiberHomotopyEquiv :
     (congrArg _ ((congrFun (coe_torusFamilyFiberMulActionHom _ _ _ _ _ _ _ _ _ _) _).trans
       (torusFamilyFiberMap_mk _ _ _)))).symm
 
-/-- The homotopy inverse of `TauCeti.torusFamilyLogMultipleFiberHomotopyEquiv` sends `[[z, v]]` to
-`[[T v]]`, for the period parallel transport `T` from `z ^ m` to the centre. -/
+/-- The homotopy inverse of `TauCeti.torusFamilyLogMultipleFiberInclusionHomotopyEquiv` sends
+`[[z, v]]` to `[[T v]]`, for the period parallel transport `T` from `z ^ m` to the centre. -/
 @[simp]
-theorem torusFamilyLogMultipleFiberHomotopyEquiv_symm_mk (z : rootsOfUnityBall m r) (v : E) :
+theorem torusFamilyLogMultipleFiberInclusionHomotopyEquiv_symm_mk
+    (z : rootsOfUnityBall m r) (v : E) :
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
     letI := logTranslationFiberMulAction P l hu₀
-    (torusFamilyLogMultipleFiberHomotopyEquiv P l hcont hinj hu₀).symm
+    (torusFamilyLogMultipleFiberInclusionHomotopyEquiv P l hcont hinj hu₀).symm
         (Quotient.mk _ (Quotient.mk _ (z, v))) =
       Quotient.mk _ (Quotient.mk _ (torusFamilyParallelTransport P hinj
         (rootsOfUnityBall.powMap m r z) (rootsOfUnityBall.powMap m r u₀) v)) := by
   let _ := periodAddAction (powPullbackPeriod m r P)
   let _ := logTranslationMulAction P l
   let _ := logTranslationFiberMulAction P l hu₀
-  -- Mathlib has no lemma `e.symm.symm = e` for homotopy equivalences; it holds by definition.
-  have h : (logTranslationQuotientHomotopyEquiv P l hcont hinj hu₀).symm.symm =
-      logTranslationQuotientHomotopyEquiv P l hcont hinj hu₀ := rfl
-  rw [torusFamilyLogMultipleFiberHomotopyEquiv, HomotopyEquiv.trans_symm_apply, h,
-    logTranslationQuotientHomotopyEquiv_toFun, logTranslationQuotientRetraction_mk,
-    ← Homeomorph.symm_toHomotopyEquiv, Homeomorph.coe_toHomotopyEquiv,
+  rw [torusFamilyLogMultipleFiberInclusionHomotopyEquiv, HomotopyEquiv.trans_symm_apply,
+    HomotopyEquiv.symm_symm, logTranslationQuotientHomotopyEquiv_toFun,
+    logTranslationQuotientRetraction_mk, ← Homeomorph.symm_toHomotopyEquiv,
+    Homeomorph.coe_toHomotopyEquiv,
     Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph_symm_mk]
 
 end Retraction
