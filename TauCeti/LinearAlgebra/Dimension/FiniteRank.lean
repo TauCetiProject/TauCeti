@@ -87,8 +87,10 @@ theorem _root_.AddSubgroup.hasFiniteRank_iff_exists_isAddFG_le_divisionHull
       AddSubgroup.map_divisionHull_le Γ.subtype Δ
   · rintro ⟨Δ, hΔΓ, hΔ, h⟩
     exact ⟨Δ.addSubgroupOf Γ, (isAddFG_congr (AddSubgroup.addSubgroupOfEquivOfLe hΔΓ)).2 hΔ,
-      (AddSubgroup.comap_divisionHull Γ.subtype Δ).symm.trans
-        (AddSubgroup.addSubgroupOf_eq_top.mpr h)⟩
+      by
+        rw [← AddSubgroup.comap_subtype, ← AddSubgroup.comap_divisionHull,
+          AddSubgroup.comap_subtype, AddSubgroup.addSubgroupOf_eq_top]
+        exact h⟩
 
 namespace HasFiniteRank
 
