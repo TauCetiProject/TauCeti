@@ -19,6 +19,9 @@ that know the next return or require nonnegativity at null states.
 In the trinomial market with returns `(1, 0, -1)` the call `(1, 0, 0)` has the superhedging
 prices `[1/2, ∞)`; with returns `1` and `2` on two states every real number is a superhedging
 price of every claim.
+If the trinomial call can also be exercised initially for `c`, its American superhedging
+prices are `[max c (1/2), ∞)`. In particular, the initial rewards `3/5` and `2/5` give
+`[3/5, ∞)` and `[1/2, ∞)`, respectively.
 
 ## References
 
@@ -114,6 +117,37 @@ theorem superhedgingPrices_trinomial_call {P : Measure (Fin 3)}
     refine mem_superhedgingPrices_iff.2
       ⟨fun _ _ _ ↦ 1 / 2, fun _ ↦ stronglyMeasurable_const, .of_forall fun ω ↦ ?_⟩
     fin_cases ω <;> simp [gains_one] <;> linarith
+
+/-- Allowing the trinomial call to be exercised initially for `c` raises its least
+superhedging capital from `1/2` to `max c (1/2)`. This includes the American claim with
+initial reward `3/5` and the incomplete-market example with initial reward `2/5` in
+DiscreteTimeFinance §5.1 and §5.2. Only the outer states need to be charged. -/
+theorem americanSuperhedgingPrices_trinomial_call {P : Measure (Fin 3)}
+    {ℱ : Filtration ℕ (inferInstance : MeasurableSpace (Fin 3))} (hℱ : ℱ 0 = ⊥)
+    (hP₀ : P {0} ≠ 0) (hP₂ : P {2} ≠ 0) (c : ℝ) :
+    americanSuperhedgingPrices P ℱ (fun t (ω : Fin 3) (_ : Fin 1) ↦
+      if t = 0 then (1 : ℝ) else 1 + ![1, 0, -1] ω) 1
+      (fun t ω ↦ if t = 0 then c else if ω = 0 then 1 else 0) =
+      Set.Ici (max c (1 / 2)) := by
+  ext a
+  change a ∈ americanSuperhedgingPrices P ℱ _ 1 _ ↔ max c (1 / 2) ≤ a
+  constructor
+  · intro ha
+    have he := americanSuperhedgingPrices_subset_superhedgingPrices ha
+    simp only [Nat.one_ne_zero, ite_false] at he
+    rw [superhedgingPrices_trinomial_call hℱ hP₀ hP₂] at he
+    obtain ⟨H, _, hZ⟩ := mem_americanSuperhedgingPrices_iff.1 ha
+    have h0 := (ae_iff_of_countable.mp (hZ 0 (by omega))) 0 hP₀
+    exact max_le (by simpa using h0) he
+  · intro ha
+    have hc := (le_max_left c (1 / 2)).trans ha
+    have hhalf := (le_max_right c (1 / 2)).trans ha
+    refine mem_americanSuperhedgingPrices_iff.2
+      ⟨fun _ _ _ ↦ 1 / 2, fun _ ↦ stronglyMeasurable_const, fun t ht ↦ ?_⟩
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp ht with rfl | rfl
+    · exact .of_forall fun ω ↦ by simpa using hc
+    · exact .of_forall fun ω ↦ by
+        fin_cases ω <;> simp [gains_one] <;> linarith
 
 /-- With returns `1` and `2` the long position is an arbitrage, and every real number is a
 superhedging price of every claim. -/
