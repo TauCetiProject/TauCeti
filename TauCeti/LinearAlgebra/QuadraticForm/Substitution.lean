@@ -27,11 +27,14 @@ of `K` is a value of `Q` over `E`.
 
 ## Main results
 
-* `QuadraticForm.represents_eval_of_isFractionRing`: **the substitution principle** for a
-  polynomial value `h ∈ K[T]` of `Q` over a model of `K(T)`: `Q` represents `h(x)` for every `x`.
+* `QuadraticForm.represents_aeval_of_isFractionRing`: **the substitution principle** for a
+  polynomial value `h ∈ K[T]` of `Q` over a model of `K(T)`: for every field extension `E` of `K`
+  and every `x ∈ Eⁿ`, `Q` represents `h(x)` over `E`.
+* `QuadraticForm.represents_eval_of_isFractionRing`: the case `E = K`: `Q` represents `h(x)` for
+  every `x ∈ Kⁿ`.
 * `QuadraticForm.represents_eval_div_eval_of_isFractionRing`: the substitution principle for a
-  rational value `g / k`: `Q` represents `g(x) / k(x)` for every `x`, and this is a value of `Q`
-  whenever `k(x) ≠ 0`.
+  rational value `g / k`: `Q` represents `g(x) / k(x)` for every `x`; when `k(x) ≠ 0` this is the
+  value of `g / k` at `x`, and otherwise it is `0`.
 * `QuadraticForm.represents_extendScalars_of_isFractionRing`: if the generic value `ψ(T)` is a
   value of `Q` over `K(T)`, then `Q` represents every value of `ψ` over every field extension.
 
@@ -59,6 +62,21 @@ namespace QuadraticForm
 
 variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- A value `h ∈ A` of `Q` over a model `L` of the fraction field of `A` maps, along any injective
+`K`-algebra map `f : A → F` into a field, to a value of `Q` over `F`. -/
+private theorem exists_extendScalars_eq_of_injective {A : Type*} [CommRing A] [Algebra K A]
+    (Q : QuadraticForm K (ι → K)) (L : Type*) [CommRing L] [Algebra K L] [Algebra A L]
+    [IsScalarTower K A L] [IsFractionRing A L] {F : Type*} [Field F] [Algebra K F]
+    {f : A →ₐ[K] F} (hf : Function.Injective f) {h : A}
+    (hv : ∃ v : ι → L, extendScalars L Q v = algebraMap A L h) :
+    ∃ w : ι → F, extendScalars F Q w = f h := by
+  obtain ⟨v, hv⟩ := hv
+  let φ : L →ₐ[K] F := IsLocalization.liftAlgHom (M := nonZeroDivisors A)
+    fun y ↦ IsFractionRing.isUnit_map_of_injective hf y
+  refine ⟨φ ∘ v, ?_⟩
+  rw [← map_extendScalars, hv, IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq]
+  rfl
+
 /-- The base case of the substitution principle: with no variables, a value of `Q` over a model of
 the fraction field of `K[∅] = K` is a value of `Q`. -/
 private theorem represents_eval_of_isFractionRing_zero (Q : QuadraticForm K (ι → K))
@@ -67,18 +85,13 @@ private theorem represents_eval_of_isFractionRing_zero (Q : QuadraticForm K (ι 
     {h : MvPolynomial (Fin 0) K}
     (hv : ∃ v : ι → L, extendScalars L Q v = algebraMap (MvPolynomial (Fin 0) K) L h)
     (x : Fin 0 → K) : Q.Represents (MvPolynomial.eval x h) := by
-  obtain ⟨v, hv⟩ := hv
   have hx : MvPolynomial.aeval x = (MvPolynomial.isEmptyAlgEquiv K (Fin 0)).toAlgHom :=
     MvPolynomial.algHom_ext finZeroElim
   have hinj : Function.Injective (MvPolynomial.aeval (R := K) x) := by
     rw [hx]
     exact (MvPolynomial.isEmptyAlgEquiv K (Fin 0)).injective
-  let φ : L →ₐ[K] K := IsLocalization.liftAlgHom (M := nonZeroDivisors (MvPolynomial (Fin 0) K))
-    fun y ↦ IsFractionRing.isUnit_map_of_injective hinj y
-  refine (represents_iff Q _).2 ⟨φ ∘ v, ?_⟩
-  rw [← extendScalars_self Q, ← map_extendScalars, hv, IsLocalization.liftAlgHom_apply,
-    IsLocalization.lift_eq, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    MvPolynomial.aeval_eq_eval]
+  obtain ⟨w, hw⟩ := exists_extendScalars_eq_of_injective Q L hinj hv
+  exact (represents_iff Q _).2 ⟨w, by rwa [extendScalars_self, MvPolynomial.aeval_eq_eval] at hw⟩
 
 /-- The inductive step of the substitution principle: if `h ∈ K[t₀, …, tₙ]` is a value of `Q` over
 a model of `K(t₀, …, tₙ)`, then for every `c ∈ K`, `h(c, t₁, …, tₙ)` is a value of `Q` over
@@ -93,7 +106,6 @@ private theorem exists_extendScalars_eq_eval_finSuccEquiv {n : ℕ} (Q : Quadrat
       extendScalars (FractionRing (MvPolynomial (Fin n) K)) Q v =
         algebraMap (MvPolynomial (Fin n) K) (FractionRing (MvPolynomial (Fin n) K))
           ((MvPolynomial.finSuccEquiv K n h).eval (MvPolynomial.C c)) := by
-  obtain ⟨v, hv⟩ := hv
   set A := MvPolynomial (Fin n) K
   set K' := FractionRing A
   let ψ : MvPolynomial (Fin (n + 1)) K →ₐ[K] RatFunc K' :=
@@ -103,16 +115,11 @@ private theorem exists_extendScalars_eq_eval_finSuccEquiv {n : ℕ} (Q : Quadrat
     (IsFractionRing.injective K'[X] (RatFunc K')).comp
       ((map_injective _ (IsFractionRing.injective A K')).comp
         (MvPolynomial.finSuccEquiv K n).injective)
-  let φ : L →ₐ[K] RatFunc K' :=
-    IsLocalization.liftAlgHom (M := nonZeroDivisors (MvPolynomial (Fin (n + 1)) K))
-      fun y ↦ IsFractionRing.isUnit_map_of_injective hψ y
   set Q' := extendScalars K' Q
   obtain ⟨w, hw⟩ := exists_extendScalars_polynomial_eq Q'
-    (h := (MvPolynomial.finSuccEquiv K n h).map (algebraMap A K')) ⟨φ ∘ v, by
-      rw [extendScalars_extendScalars, ← map_extendScalars, hv, IsLocalization.liftAlgHom_apply,
-        IsLocalization.lift_eq, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply,
-        AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', coe_mapAlgHom, IsScalarTower.coe_toAlgHom,
-        AlgEquiv.coe_toAlgHom]⟩
+    (h := (MvPolynomial.finSuccEquiv K n h).map (algebraMap A K')) (by
+      rw [extendScalars_extendScalars]
+      exact exists_extendScalars_eq_of_injective Q L hψ hv)
   refine ⟨aeval (algebraMap K K' c) ∘ w, ?_⟩
   rw [← extendScalars_self Q', ← map_extendScalars, hw, coe_aeval_eq_eval, eval_map,
     IsScalarTower.algebraMap_apply K A K', MvPolynomial.algebraMap_eq, eval₂_hom]
@@ -124,9 +131,7 @@ private theorem represents_eval_of_represents_eval_finSuccEquiv {n : ℕ}
     (hx : Q.Represents (MvPolynomial.eval (Fin.tail x)
       ((MvPolynomial.finSuccEquiv K n h).eval (MvPolynomial.C (x 0))))) :
     Q.Represents (MvPolynomial.eval x h) := by
-  have hcases : (Fin.cases (x 0) (Fin.tail x) : Fin (n + 1) → K) = x := by
-    funext i
-    cases i using Fin.cases <;> simp [Fin.tail]
+  have hcases : (Fin.cases (x 0) (Fin.tail x) : Fin (n + 1) → K) = x := Fin.cons_self_tail x
   rwa [MvPolynomial.eval_polynomial_eval_finSuccEquiv, MvPolynomial.eval_C, hcases] at hx
 
 /-- The substitution principle for the model `FractionRing K[t₁, …, tₙ]` of `K(t₁, …, tₙ)`. -/
@@ -141,20 +146,40 @@ private theorem represents_eval_of_fractionRing (Q : QuadraticForm K (ι → K))
       (represents_eval_of_fractionRing Q (exists_extendScalars_eq_eval_finSuccEquiv Q _ hv _) _)
 
 /-- **The substitution principle** (Elman--Karpenko--Merkurjev, Corollary 17.7), for an arbitrary
+quadratic form `Q` over a field, in every characteristic, at points over any field extension: if a
+polynomial `h ∈ K[t₁, …, tₙ]` is a value of `Q` over a model `L` of the rational function field
+`K(t₁, …, tₙ)`, then for every field extension `E` of `K` and every `x ∈ Eⁿ`, `h(x)` is a value of
+`Q` over `E`. -/
+theorem represents_aeval_of_isFractionRing {n : ℕ} (Q : QuadraticForm K (ι → K))
+    (L : Type*) [CommRing L] [Algebra K L] [Algebra (MvPolynomial (Fin n) K) L]
+    [IsScalarTower K (MvPolynomial (Fin n) K) L] [IsFractionRing (MvPolynomial (Fin n) K) L]
+    {h : MvPolynomial (Fin n) K}
+    (hv : ∃ v : ι → L, extendScalars L Q v = algebraMap (MvPolynomial (Fin n) K) L h)
+    (E : Type*) [Field E] [Algebra K E] (x : Fin n → E) :
+    (extendScalars E Q).Represents (MvPolynomial.aeval x h) := by
+  set R := MvPolynomial (Fin n) E
+  let f : MvPolynomial (Fin n) K →ₐ[K] FractionRing R :=
+    (IsScalarTower.toAlgHom K R (FractionRing R)).comp (MvPolynomial.mapAlgHom (Algebra.ofId K E))
+  have hf : Function.Injective f :=
+    (IsFractionRing.injective R (FractionRing R)).comp
+      (MvPolynomial.map_injective _ (algebraMap K E).injective)
+  obtain ⟨w, hw⟩ := exists_extendScalars_eq_of_injective Q L hf hv
+  have key := represents_eval_of_fractionRing (extendScalars E Q)
+    (h := MvPolynomial.map (algebraMap K E) h) ⟨w, by rw [extendScalars_extendScalars, hw]; rfl⟩ x
+  rwa [MvPolynomial.eval_map, ← MvPolynomial.aeval_def] at key
+
+/-- **The substitution principle** (Elman--Karpenko--Merkurjev, Corollary 17.7), for an arbitrary
 quadratic form `Q` over a field, in every characteristic: if a polynomial `h ∈ K[t₁, …, tₙ]` is a
 value of `Q` over a model `L` of the rational function field `K(t₁, …, tₙ)`, then `h(x)` is a value
-of `Q` for every `x ∈ Kⁿ`. -/
+of `Q` for every `x ∈ Kⁿ`. This is `represents_aeval_of_isFractionRing` with `E = K`. -/
 theorem represents_eval_of_isFractionRing {n : ℕ} (Q : QuadraticForm K (ι → K))
     (L : Type*) [CommRing L] [Algebra K L] [Algebra (MvPolynomial (Fin n) K) L]
     [IsScalarTower K (MvPolynomial (Fin n) K) L] [IsFractionRing (MvPolynomial (Fin n) K) L]
     {h : MvPolynomial (Fin n) K}
     (hv : ∃ v : ι → L, extendScalars L Q v = algebraMap (MvPolynomial (Fin n) K) L h)
     (x : Fin n → K) : Q.Represents (MvPolynomial.eval x h) := by
-  cases n with
-  | zero => exact represents_eval_of_isFractionRing_zero Q L hv x
-  | succ n =>
-    exact represents_eval_of_represents_eval_finSuccEquiv
-      (represents_eval_of_fractionRing Q (exists_extendScalars_eq_eval_finSuccEquiv Q L hv _) _)
+  simpa only [extendScalars_self, MvPolynomial.aeval_eq_eval] using
+    represents_aeval_of_isFractionRing Q L hv K x
 
 /-- **The substitution principle for rational values** (Elman--Karpenko--Merkurjev,
 Corollary 17.7): if `g / k`, with `g, k ∈ K[t₁, …, tₙ]`, is a value of `Q` over a model `L` of the
@@ -171,17 +196,18 @@ theorem represents_eval_div_eval_of_isFractionRing {n : ℕ} (Q : QuadraticForm 
   rcases eq_or_ne (MvPolynomial.eval x k) 0 with hk | hk
   · rw [hk, div_zero]
     exact represents_zero Q
-  obtain ⟨v, hv⟩ := hv
   have hk' : algebraMap (MvPolynomial (Fin n) K) L k ≠ 0 := by
     rw [Ne, IsFractionRing.to_map_eq_zero_iff]
     rintro rfl
     exact hk (map_zero _)
-  obtain ⟨w, hw⟩ := (represents_iff _ _).1 <| represents_eval_of_isFractionRing Q L (h := g * k)
-    ⟨algebraMap (MvPolynomial (Fin n) K) L k • v, by
-      rw [QuadraticMap.map_smul, hv, smul_eq_mul, map_mul]
-      field_simp⟩ x
-  refine (represents_iff _ _).2 ⟨(MvPolynomial.eval x k)⁻¹ • w, ?_⟩
-  rw [QuadraticMap.map_smul, hw, map_mul, smul_eq_mul]
+  have hgk := represents_eval_of_isFractionRing Q L (h := g * k) ((represents_iff _ _).1 (by
+    convert ((represents_iff _ _).2 hv).smul_mul_self
+      (algebraMap (MvPolynomial (Fin n) K) L k) using 1
+    rw [smul_eq_mul, map_mul]
+    field_simp)) x
+  rw [← represents_mul_sq_iff Q _ (Units.mk0 _ hk), Units.val_mk0]
+  convert hgk using 1
+  rw [map_mul]
   field_simp
 
 /-- **Generic values give all values** (Elman--Karpenko--Merkurjev, Theorem 17.12, the implication
@@ -196,23 +222,8 @@ theorem represents_extendScalars_of_isFractionRing {m : ℕ} {Q : QuadraticForm 
       (extendScalars (MvPolynomial (Fin m) K) ψ MvPolynomial.X))
     (E : Type*) [Field E] [Algebra K E] (y : Fin m → E) :
     (extendScalars E Q).Represents (extendScalars E ψ y) := by
-  obtain ⟨v, hv⟩ := hψ
-  set R := MvPolynomial (Fin m) E
-  let f : MvPolynomial (Fin m) K →ₐ[K] R := MvPolynomial.mapAlgHom (Algebra.ofId K E)
-  have hf : Function.Injective ((IsScalarTower.toAlgHom K R (FractionRing R)).comp f) :=
-    (IsFractionRing.injective R (FractionRing R)).comp
-      (MvPolynomial.map_injective _ (algebraMap K E).injective)
-  let φ : L →ₐ[K] FractionRing R :=
-    IsLocalization.liftAlgHom (M := nonZeroDivisors (MvPolynomial (Fin m) K))
-      fun y ↦ IsFractionRing.isUnit_map_of_injective hf y
-  have hfX : f ∘ MvPolynomial.X = MvPolynomial.X := funext fun i ↦ MvPolynomial.map_X _ i
-  have key := represents_eval_of_isFractionRing (extendScalars E Q) (FractionRing R)
-    (h := extendScalars R (extendScalars E ψ) MvPolynomial.X) ⟨φ ∘ v, by
-      rw [extendScalars_extendScalars, ← map_extendScalars, hv, IsLocalization.liftAlgHom_apply,
-        IsLocalization.lift_eq, extendScalars_extendScalars, AlgHom.toRingHom_eq_coe,
-        RingHom.coe_coe, AlgHom.comp_apply, map_extendScalars _ _ f, hfX,
-        IsScalarTower.coe_toAlgHom']⟩ y
-  have hyX : MvPolynomial.aeval (R := E) y ∘ MvPolynomial.X = y := funext (MvPolynomial.aeval_X y)
-  rwa [← MvPolynomial.aeval_eq_eval, map_extendScalars, extendScalars_self, hyX] at key
+  have key := represents_aeval_of_isFractionRing Q L hψ E y
+  have hyX : MvPolynomial.aeval (R := K) y ∘ MvPolynomial.X = y := funext (MvPolynomial.aeval_X y)
+  rwa [map_extendScalars, hyX] at key
 
 end QuadraticForm
