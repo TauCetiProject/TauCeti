@@ -44,6 +44,8 @@ subgroup `μ_n` of the target with the subgroup `μ_{pn}` of the source, which i
 
 * `CommHopfAlgCat.Hom.map_comap_eq_of_le_kernelHopfIdeal`: a closed subgroup containing the
   kernel is the inverse image of its image.
+* `CommHopfAlgCat.Hom.comap_map_eq`: the image of the inverse image of a closed subgroup of the
+  target is its intersection with the image.
 * `CommHopfAlgCat.Hom.comap_map_eq_of_ker_le`: a closed subgroup of the image is the image of its
   inverse image.
 * `CommHopfAlgCat.Hom.hopfIdealOrderIso`: the correspondence as an order isomorphism.
@@ -53,8 +55,9 @@ subgroup `μ_n` of the target with the subgroup `μ_{pn}` of the source, which i
   matches normal subgroups.
 * `CommHopfAlgCat.Hom.coinvariants_map`: the functions invariant under the inverse image of a
   normal closed subgroup are the pullbacks of the functions invariant under that subgroup.
-* `CommHopfAlgCat.Hom.coinvariantsMap` and `CommHopfAlgCat.Hom.isIso_coinvariantsMap`: the
-  homomorphism `G ⧸ φ⁻¹(M) → Q ⧸ M`, an isomorphism when `φ` is a quotient map.
+* `CommHopfAlgCat.Hom.coinvariantsMap_surjective` and `CommHopfAlgCat.Hom.isIso_coinvariantsMap`:
+  the homomorphism `G ⧸ φ⁻¹(M) → Q ⧸ M` induced by `φ` is a closed immersion, and an isomorphism
+  when `φ` is a quotient map.
 
 ## References
 
@@ -115,37 +118,52 @@ theorem map_comap_eq_of_le_kernelHopfIdeal (f : H ⟶ K) {I : HopfIdeal k K}
   have hy' := (mem_quotientPointsSubgroup_iff K I _ _).mp hmem y hy
   rwa [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, ← map_zero i] at hy'
 
+/-- **The image of an inverse image.** Let `f : H ⟶ K` be the coordinate morphism of a
+homomorphism `φ` of affine groups over a field and let the Hopf ideal `J` of `H` cut out a closed
+subgroup `M` of the target. The scheme-theoretic image of the inverse image of `M` is the
+intersection of `M` with the scheme-theoretic image of `φ`: the inverse image along `f` of the
+extension `J.map f.hom` is the join of `J` with the kernel of `f`. -/
+theorem comap_map_eq (f : H ⟶ K) (J : HopfIdeal k H) :
+    (J.map f.hom).comap f.hom = J ⊔ HopfIdeal.ker f.hom := by
+  have hcomp : (imageι f).hom.comp (mkImage f).hom = f.hom := by
+    rw [← CommHopfAlgCat.hom_comp, mkImage_comp_imageι]
+  have hmap := HopfIdeal.map_map J (mkImage f).hom (imageι f).hom
+  simp only [hcomp] at hmap
+  -- Extension along the faithfully flat factor `imageι f` reflects membership, which reduces the
+  -- claim to the quotient morphism `mkImage f` by the kernel of `f`.
+  have hker : HopfIdeal.kerOfSurjective (mkImage f).hom (mkImage_surjective f) =
+      HopfIdeal.ker f.hom := by
+    simp only [hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom]
+  ext x
+  rw [HopfIdeal.mem_comap, ← hmap, ← imageι_mkImage_apply,
+    HopfIdeal.mem_map_iff_of_faithfullyFlat _ (faithfullyFlat_imageι f),
+    ← HopfIdeal.mem_comapOfSurjective (hf := mkImage_surjective f),
+    HopfIdeal.comapOfSurjective_map, hker]
+
 /-- **A closed subgroup of the image is the image of its inverse image.** Let `f : H ⟶ K` be the
 coordinate morphism of a homomorphism `φ` of affine groups over a field and let `J` be a Hopf ideal
 of `H` containing the kernel of `f`, so that `J` cuts out a closed subgroup of the scheme-theoretic
 image of `φ`. Then `J` is the inverse image of its extension `J.map f.hom` along `f`. -/
 theorem comap_map_eq_of_ker_le (f : H ⟶ K) {J : HopfIdeal k H}
     (hJ : HopfIdeal.ker f.hom ≤ J) : (J.map f.hom).comap f.hom = J := by
-  refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦
-    HopfIdeal.mem_comap.mpr (HopfIdeal.mem_map_of_mem f.hom hx)
-  have hcomp : (imageι f).hom.comp (mkImage f).hom = f.hom := by
-    rw [← CommHopfAlgCat.hom_comp, mkImage_comp_imageι]
-  have hmap := HopfIdeal.map_map J (mkImage f).hom (imageι f).hom
-  simp only [hcomp] at hmap
-  have hx' : (imageι f).hom ((mkImage f).hom x) ∈
-      (J.map (mkImage f).hom).map (imageι f).hom := by
-    rw [hmap, imageι_mkImage_apply]
-    exact HopfIdeal.mem_comap.mp hx
-  rw [HopfIdeal.mem_map_iff_of_faithfullyFlat _ (faithfullyFlat_imageι f),
-    HopfIdeal.mem_map_iff_of_surjective (mkImage_surjective f)] at hx'
-  obtain ⟨y, hy, hxy⟩ := hx'
-  have hker : x - y ∈ J := hJ <| (HopfIdeal.mem_ker f.hom).mpr <| by
-    rw [map_sub, sub_eq_zero, ← imageι_mkImage_apply, ← imageι_mkImage_apply f y, hxy]
-  simpa only [sub_add_cancel] using add_mem hker hy
+  rw [comap_map_eq, sup_eq_left.mpr hJ]
+
+/-- Closed subgroups of the target of a homomorphism of affine groups over a field are compared
+through their inverse images: the extension of `J₁` along `f` is contained in the extension of
+`J₂` exactly when `J₁` is contained in the join of `J₂` with the kernel of `f`. Geometrically, the
+inverse image of the first subgroup contains that of the second exactly when the first subgroup
+contains the intersection of the second with the scheme-theoretic image. -/
+theorem map_le_map_iff (f : H ⟶ K) {J₁ J₂ : HopfIdeal k H} :
+    J₁.map f.hom ≤ J₂.map f.hom ↔ J₁ ≤ J₂ ⊔ HopfIdeal.ker f.hom := by
+  rw [← comap_map_eq, HopfIdeal.map_le_iff]
+  exact ⟨fun h x hx ↦ HopfIdeal.mem_comap.mpr (h hx), fun h x hx ↦ HopfIdeal.mem_comap.mp (h hx)⟩
 
 /-- Closed subgroups of the image of a homomorphism of affine groups over a field are compared by
 their inverse images: extension along `f` reflects containment in a Hopf ideal containing the
 kernel of `f`. -/
 theorem map_le_map_iff_of_ker_le (f : H ⟶ K) {J₁ J₂ : HopfIdeal k H}
     (hJ₂ : HopfIdeal.ker f.hom ≤ J₂) : J₁.map f.hom ≤ J₂.map f.hom ↔ J₁ ≤ J₂ := by
-  refine ⟨fun h x hx ↦ ?_, fun h ↦ HopfIdeal.map_mono f.hom h⟩
-  rw [← f.comap_map_eq_of_ker_le hJ₂]
-  exact HopfIdeal.mem_comap.mpr (h (HopfIdeal.mem_map_of_mem f.hom hx))
+  rw [map_le_map_iff, sup_eq_left.mpr hJ₂]
 
 /-- A closed subgroup of the target of a quotient map of affine groups over a field is the image
 of its inverse image: along an injective coordinate morphism `f`, every Hopf ideal `J` is the
@@ -236,39 +254,12 @@ theorem coinvariants_map (f : H ⟶ K) {J : HopfIdeal k H} (hJ : J.IsNormal) :
     coinvariants_kernelHopfIdeal]
   rw [CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, AlgHom.range_comp, range_hopfSubalgebraι]
 
-/-- The coordinate morphism of the homomorphism `G ⧸ φ⁻¹(M) → Q ⧸ M` induced by a homomorphism
-`φ : G → Q` of affine groups over a field and a normal closed subgroup `M` of `Q`: the restriction
-of the coordinate morphism `f` of `φ` to the coinvariants of the Hopf ideal `J` cutting out `M`. -/
-noncomputable def coinvariantsMap (f : H ⟶ K) {J : HopfIdeal k H} (hJ : J.IsNormal) :
-    coinvariants hJ ⟶ coinvariants (hJ.map f.hom) :=
-  liftCoinvariants (hJ.map f.hom) (coinvariantsι hJ ≫ f)
-    (by rw [kernelHopfIdeal_comp, kernelHopfIdeal_coinvariantsι])
-
-/-- The homomorphism `G ⧸ φ⁻¹(M) → Q ⧸ M` commutes with the projections from `G` and from `Q`. -/
-@[reassoc (attr := simp)]
-theorem coinvariantsMap_comp_coinvariantsι (f : H ⟶ K) {J : HopfIdeal k H} (hJ : J.IsNormal) :
-    f.coinvariantsMap hJ ≫ coinvariantsι (hJ.map f.hom) = coinvariantsι hJ ≫ f :=
-  liftCoinvariants_comp_coinvariantsι _ _ _
-
-/-- The coordinate morphism of `G ⧸ φ⁻¹(M) → Q ⧸ M` acts on invariant functions as `f`. -/
-@[simp]
-theorem coe_coinvariantsMap_apply (f : H ⟶ K) {J : HopfIdeal k H} (hJ : J.IsNormal)
-    (x : coinvariants hJ) : ((f.coinvariantsMap hJ).hom x : K) = f.hom x :=
-  coe_liftCoinvariants_apply _ _ _ x
-
 /-- The homomorphism `G ⧸ φ⁻¹(M) → Q ⧸ M` induced by a homomorphism `φ : G → Q` of affine groups
 over a field is a closed immersion: its coordinate morphism is surjective. -/
 theorem coinvariantsMap_surjective (f : H ⟶ K) {J : HopfIdeal k H} (hJ : J.IsNormal) :
     Function.Surjective (f.coinvariantsMap hJ).hom := fun y ↦ by
   obtain ⟨x, hx, hxy⟩ := (f.coinvariants_map hJ).le y.property
   exact ⟨⟨x, hx⟩, Subtype.ext ((f.coe_coinvariantsMap_apply hJ _).trans hxy)⟩
-
-/-- For a quotient map `φ : G → Q` of affine groups over a field, the coordinate morphism of
-`G ⧸ φ⁻¹(M) → Q ⧸ M` is injective. -/
-theorem coinvariantsMap_injective (f : H ⟶ K) (hf : Function.Injective f.hom)
-    {J : HopfIdeal k H} (hJ : J.IsNormal) : Function.Injective (f.coinvariantsMap hJ).hom :=
-  fun x y hxy ↦ Subtype.ext <| hf <| by
-    rw [← f.coe_coinvariantsMap_apply hJ, ← f.coe_coinvariantsMap_apply hJ, hxy]
 
 /-- **The quotient by the inverse image of a normal subgroup.** For a quotient map `φ : G → Q`
 of affine groups over a field and a normal closed subgroup `M` of `Q`, the homomorphism

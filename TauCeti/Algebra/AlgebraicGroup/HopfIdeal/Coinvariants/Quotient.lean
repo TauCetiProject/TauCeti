@@ -50,6 +50,8 @@ that equality holds exactly when `N` is the kernel of some homomorphism out of `
   projection.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_iff_exists_kernelHopfIdeal_eq`: `N` is
   the kernel of the projection exactly when it is the kernel of some homomorphism out of `G`.
+* `CommHopfAlgCat.Hom.coinvariantsMap`: the homomorphism `G ⧸ φ⁻¹(M) → Q ⧸ M` induced by a
+  homomorphism `φ : G → Q` and a normal closed subgroup `M` of `Q`.
 
 ## References
 
@@ -232,6 +234,42 @@ theorem kernelHopfIdeal_coinvariantsι_eq_iff_exists_kernelHopfIdeal_eq (hI : I.
       ∃ (K : _root_.CommHopfAlgCat.{v} R) (f : K ⟶ H), kernelHopfIdeal f = I :=
   ⟨fun h ↦ ⟨_, _, h⟩,
     fun ⟨_, f, hf⟩ ↦ kernelHopfIdeal_coinvariantsι_eq_of_kernelHopfIdeal_eq hI f hf⟩
+
+section Map
+
+variable (f : H ⟶ K) [Module.Flat R K] [Module.Flat R (I.map f.hom).coinvariants]
+  [Module.Flat R (K ⧸ Subalgebra.toSubmodule (I.map f.hom).coinvariants)]
+
+/-- The coordinate morphism of the homomorphism `G ⧸ φ⁻¹(M) → Q ⧸ M` induced by a homomorphism
+`φ : G → Q` of affine groups and a normal closed subgroup `M` of `Q`: the restriction of the
+coordinate morphism `f` of `φ` to the coinvariants of the Hopf ideal `I` cutting out `M`. Its
+target is the coinvariants of `I.map f.hom`, which cuts out the inverse image `φ⁻¹(M)`. -/
+noncomputable def _root_.CommHopfAlgCat.Hom.coinvariantsMap (hI : I.IsNormal) :
+    coinvariants hI ⟶ coinvariants (hI.map f.hom) :=
+  liftCoinvariants (hI.map f.hom) (coinvariantsι hI ≫ f)
+    ((kernelHopfIdeal_comp _ _).trans_le
+      (HopfIdeal.map_mono f.hom (kernelHopfIdeal_coinvariantsι_le hI)))
+
+/-- The homomorphism `G ⧸ φ⁻¹(M) → Q ⧸ M` commutes with the projections from `G` and from `Q`. -/
+@[reassoc (attr := simp)]
+theorem _root_.CommHopfAlgCat.Hom.coinvariantsMap_comp_coinvariantsι (hI : I.IsNormal) :
+    f.coinvariantsMap hI ≫ coinvariantsι (hI.map f.hom) = coinvariantsι hI ≫ f :=
+  liftCoinvariants_comp_coinvariantsι _ _ _
+
+/-- The coordinate morphism of `G ⧸ φ⁻¹(M) → Q ⧸ M` acts on invariant functions as `f`. -/
+@[simp]
+theorem _root_.CommHopfAlgCat.Hom.coe_coinvariantsMap_apply (hI : I.IsNormal)
+    (x : coinvariants hI) : ((f.coinvariantsMap hI).hom x : K) = f.hom x :=
+  coe_liftCoinvariants_apply _ _ _ x
+
+/-- If the coordinate morphism `f` of a homomorphism `φ : G → Q` of affine groups is injective,
+then so is the coordinate morphism of `G ⧸ φ⁻¹(M) → Q ⧸ M`. -/
+theorem _root_.CommHopfAlgCat.Hom.coinvariantsMap_injective (hf : Function.Injective f.hom)
+    (hI : I.IsNormal) : Function.Injective (f.coinvariantsMap hI).hom :=
+  fun x y hxy ↦ Subtype.ext <| hf <| by
+    rw [← f.coe_coinvariantsMap_apply hI, ← f.coe_coinvariantsMap_apply hI, hxy]
+
+end Map
 
 end CommHopfAlgCat
 
