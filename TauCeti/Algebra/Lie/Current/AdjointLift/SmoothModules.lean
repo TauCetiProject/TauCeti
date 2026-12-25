@@ -21,23 +21,23 @@ the currents of order at least `N`. So they act on the category of smooth `U`-mo
 `M ↦ T_g M`, where `x ∈ U` acts on `T_g M` as `g⁻¹ · x` acts on `M`
 (`TauCeti.CurrentAlgebra.loopSmoothModulesMonoidalLeftAction`).
 
-A general loop does not preserve `I_N`, but a positive loop `g ∈ G(R⟦t⟧)` does. Conjugation by `g`
-therefore induces isomorphisms `T_g Q_N ≅ Q_N` for `Q_N = U / I_N`, sending the class of `x` to the
-class of `g · x`. They are strictly compatible with products, so `Q_N` is an equivariant object of
-the action of the positive loops
+A general loop does not preserve `I_N`, but a positive loop `g ∈ G(R⟦t⟧)` preserving `Φ` does.
+Conjugation by `g` therefore induces isomorphisms `T_g Q_N ≅ Q_N` for `Q_N = U / I_N`, sending the
+class of `x` to the class of `g · x`. They are strictly compatible with products, so `Q_N` is an
+equivariant object of the action of the positive loops preserving `Φ`
 (`TauCeti.CurrentAlgebra.positiveLoopOrderQuotientEquivariantObject`), and so is every direct sum
 of the `Q_N` (`TauCeti.CurrentAlgebra.positiveLoopDirectSumOrderQuotientEquivariantObject`).
 
 Two consequences concern the congruence subgroups `K_n = ker (G(R⟦t⟧) → G(R⟦t⟧ / tⁿ))`.
 
-* The object underlying an equivariant object of the positive loops is fixed up to isomorphism by
-  the twist by every positive loop, in the action of all loops
+* The object underlying an equivariant object of the positive loops preserving `Φ` is fixed up to
+  isomorphism by the twist by each of these loops, in the action of all loops preserving `Φ`
   (`TauCeti.CurrentAlgebra.nonempty_loop_twist_iso_of_positiveLoop`). In particular it is congruence
   invariant (`TauCeti.CurrentAlgebra.congruenceInvariant_loopCongruenceSubgroup`).
 * Each vector of `Q_N`, or of a direct sum of the `Q_N`, is fixed by the isomorphisms of all
-  `g ∈ K_n` for some `n` depending on the vector
-  (`TauCeti.CurrentAlgebra.exists_forall_positiveLoopOrderQuotient_iso_hom_twistElem_eq`,
-  `TauCeti.CurrentAlgebra.exists_forall_positiveLoopDirectSumOrderQuotient_iso_hom_twistElem_eq`).
+  `g ∈ K_n` preserving `Φ`, for some `n` depending on the vector
+  (`exists_forall_positiveLoopOrderQuotientEquivariantObject_iso_hom_twistElem_eq`,
+  `exists_forall_positiveLoopDirectSumOrderQuotientEquivariantObject_iso_hom_twistElem_eq`).
 
 ## Main definitions
 
@@ -102,7 +102,7 @@ theorem exists_orderLeftIdeal_le_comap_loopEnvelopingAut_symm (g : loopFormStabi
   rw [← AlgEquiv.aut_inv, ← map_inv]
   exact exists_forall_loopEnvelopingAut_mem_orderLeftIdeal hΦ hΦs a g⁻¹ N
 
-/-- **The loop group acts on smooth modules**: a loop `g` preserving `Φ` twists a smooth `U`-module
+/-- **The loops preserving `Φ` act on smooth modules**: such a loop `g` twists a smooth `U`-module
 by restricting its scalars along the action of `g⁻¹` on `U`
 (`TauCeti.CurrentAlgebra.loopEnvelopingAut`). -/
 -- Exposed so that the action is definitionally the restriction of the twisting action on all
@@ -133,8 +133,8 @@ lemma loopSmoothModulesMonoidalLeftAction_actionHomRight_hom
       ((loopEnvelopingAut hΦ hΦs a g.as).symm : UK →+* UK)).map f.hom :=
   (rfl)
 
-/-- **The positive loops act on smooth modules**, by restricting the twisting action of the loop
-group along `TauCeti.CurrentAlgebra.positiveLoopHom`. -/
+/-- **The positive loops preserving `Φ` act on smooth modules**, by restricting the twisting action
+of the loops preserving `Φ` along `TauCeti.CurrentAlgebra.positiveLoopHom`. -/
 -- Exposed so that the action is definitionally the restriction of the twisting action on all
 -- `U`-modules, as the statements about twisted modules require.
 @[expose, instance_reducible]
@@ -166,8 +166,8 @@ lemma positiveLoopSmoothModulesMonoidalLeftAction_actionHomRight_hom
 
 /-! ### The equivariant objects -/
 
-/-- **The congruence quotients are equivariant for the positive loops**: `Q_N = U / I_N` is an
-equivariant object of the twisting action of the positive loops preserving `Φ` on smooth
+/-- **The congruence quotients are equivariant for the positive loops preserving `Φ`**:
+`Q_N = U / I_N` is an equivariant object of the twisting action of these loops on smooth
 `U`-modules, for every integer `N`. -/
 -- Exposed so that the underlying module is definitionally `U / I_N`.
 @[expose]
@@ -202,8 +202,8 @@ theorem positiveLoopOrderQuotientEquivariantObject_iso_hom_twistElem_mk (N : ℤ
       (positiveLoopHom R H Φ g)) N
     (fun g _ hx ↦ loopEnvelopingAut_positiveLoopHom_mem_orderLeftIdeal g hx) g x
 
-/-- **Direct sums of congruence quotients are equivariant for the positive loops**, with the
-isomorphisms of `TauCeti.CurrentAlgebra.positiveLoopOrderQuotientEquivariantObject` on the
+/-- **Direct sums of congruence quotients are equivariant for the positive loops preserving `Φ`**,
+with the isomorphisms of `TauCeti.CurrentAlgebra.positiveLoopOrderQuotientEquivariantObject` on the
 summands. -/
 -- Exposed so that the underlying module is definitionally the direct sum.
 @[expose]
@@ -243,9 +243,9 @@ theorem positiveLoopDirectSumOrderQuotientEquivariantObject_iso_hom_twistElem_lo
 
 /-! ### Congruence subgroups -/
 
-/-- **Equivariance for the positive loops gives invariance under all positive loops**: in the
-twisting action of the loop group, the smooth module underlying an equivariant object of the
-positive loops is isomorphic to its twist by every positive loop. -/
+/-- **Equivariance for the positive loops preserving `Φ` gives invariance under all of them**: in
+the twisting action of all loops preserving `Φ`, the smooth module underlying an equivariant object
+of the positive loops preserving `Φ` is isomorphic to its twist by each of these positive loops. -/
 theorem nonempty_loop_twist_iso_of_positiveLoop :
     letI := positiveLoopSmoothModulesMonoidalLeftAction.{v} hΦ hΦs a
     ∀ (X : EquivariantObject (positiveLoopFormStabilizer R H Φ)
@@ -257,9 +257,9 @@ theorem nonempty_loop_twist_iso_of_positiveLoop :
   -- The twist by `g` and the twist by the loop it defines are the same module.
   fun X g ↦ ⟨X.iso ⟨g⟩⟩
 
-/-- **Equivariance for the positive loops gives congruence invariance for the loop group.** The
-smooth module underlying an equivariant object of the positive loops is fixed up to isomorphism by
-the twists by the loops from a congruence subgroup of `G(R⟦t⟧)`. -/
+/-- **Equivariance for the positive loops preserving `Φ` gives congruence invariance.** The smooth
+module underlying an equivariant object of the positive loops preserving `Φ` is fixed up to
+isomorphism by the twists by the loops preserving `Φ` from a congruence subgroup of `G(R⟦t⟧)`. -/
 theorem congruenceInvariant_loopCongruenceSubgroup :
     letI := positiveLoopSmoothModulesMonoidalLeftAction.{v} hΦ hΦs a
     ∀ X : EquivariantObject (positiveLoopFormStabilizer R H Φ)
@@ -274,7 +274,7 @@ theorem congruenceInvariant_loopCongruenceSubgroup :
 
 /-- **Each vector of `U / I_N` is fixed by a congruence subgroup**: for some `n` the isomorphisms
 from the twists by all `g ∈ K_n` preserving `Φ` fix the vector. -/
-theorem exists_forall_positiveLoopOrderQuotient_iso_hom_twistElem_eq (N : ℤ)
+theorem exists_forall_positiveLoopOrderQuotientEquivariantObject_iso_hom_twistElem_eq (N : ℤ)
     (q : UK ⧸ orderLeftIdeal Φ hΦ hΦs a N) :
     letI := positiveLoopSmoothModulesMonoidalLeftAction hΦ hΦs a
     ∃ n : ℕ, ∀ g : positiveLoopFormStabilizer R H Φ,
@@ -287,9 +287,10 @@ theorem exists_forall_positiveLoopOrderQuotient_iso_hom_twistElem_eq (N : ℤ)
   exact (positiveLoopOrderQuotientEquivariantObject_iso_hom_twistElem_mk hΦ hΦs a N ⟨g⟩ x).trans
     ((Submodule.Quotient.eq _).2 (hn g hg))
 
-/-- **Each vector of a direct sum of the `U / I_(N i)` is fixed by a congruence subgroup.** -/
-theorem exists_forall_positiveLoopDirectSumOrderQuotient_iso_hom_twistElem_eq {κ : Type t}
-    (N : κ → ℤ) (q : ⨁ i, UK ⧸ orderLeftIdeal Φ hΦ hΦs a (N i)) :
+/-- **Each vector of a direct sum of the `U / I_(N i)` is fixed by a congruence subgroup**: for some
+`n` the isomorphisms from the twists by all `g ∈ K_n` preserving `Φ` fix the vector. -/
+theorem exists_forall_positiveLoopDirectSumOrderQuotientEquivariantObject_iso_hom_twistElem_eq
+    {κ : Type t} (N : κ → ℤ) (q : ⨁ i, UK ⧸ orderLeftIdeal Φ hΦ hΦs a (N i)) :
     letI := positiveLoopSmoothModulesMonoidalLeftAction hΦ hΦs a
     ∃ n : ℕ, ∀ g : positiveLoopFormStabilizer R H Φ,
       (g : WithConv (H →ₐ[R] R⟦X⟧)) ∈ congruenceSubgroup R H (Ideal.span {(X : R⟦X⟧) ^ n}) →
