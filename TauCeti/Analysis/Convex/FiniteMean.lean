@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Tactic.Field
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
 
 /-!
@@ -191,10 +192,8 @@ theorem sum_sub_finiteMean (z : ι → E) : ∑ i, (z i - finiteMean R z) = 0 :=
 member `z i` is replaced by its deviation from the mean of the group `{j | g j = g i}`. -/
 theorem finiteMean_sub_finiteMean_fiber {κ : Type*} [DecidableEq κ] (g : ι → κ) (z : ι → E) :
     finiteMean R (fun i ↦ z i - finiteMean R fun j : {j // g j = g i} ↦ z j) = 0 := by
-  rw [finiteMean_eq_inv_smul_sum,
-    ← sum_fiberwise_of_maps_to (t := univ.image g) fun i _ ↦ mem_image_of_mem g (mem_univ i)]
+  rw [finiteMean_eq_inv_smul_sum, sum_eq_sum_image_fiber g]
   refine smul_eq_zero_of_right _ (sum_eq_zero fun k _ ↦ ?_)
-  rw [sum_subtype _ (p := fun i ↦ g i = k) (by simp)]
   calc ∑ i : {i // g i = k}, (z i - finiteMean R fun j : {j // g j = g i} ↦ z j)
       = ∑ i : {i // g i = k}, (z i - finiteMean R fun j : {j // g j = k} ↦ z j) :=
         sum_congr rfl fun i _ ↦ by rw [i.property]
