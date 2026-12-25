@@ -72,6 +72,33 @@ theorem mem_nontrivialAdjointWeights_iff (χ : Multiplicative (ULift.{u} (Fin r)
       ∃ i, Multiplicative.ofAdd (M.characterEquiv (P.root i)) = χ := by
   rw [← M.range_root_eq, Set.mem_range]
 
+/-- A root of the model is a nontrivial adjoint weight of the torus. -/
+-- Apply before `Derivation.mem_nontrivialAdjointWeights` expands this into two tests.
+@[simp↓] theorem root_mem_nontrivialAdjointWeights (i : ι) :
+    Multiplicative.ofAdd (M.characterEquiv (P.root i)) ∈
+      Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
+  (M.mem_nontrivialAdjointWeights_iff _).mpr ⟨i, rfl⟩
+
+/-- Test simplicity of a specified root using the support of the base. -/
+@[simp] theorem isSimpleRoot_root_iff (i : ι) :
+    T.IsSimpleRoot B (M.characterEquiv (P.root i)) ↔ i ∈ b.support :=
+  (M.mem_support_iff_isSimpleRoot i).symm
+
+/-- A normalizer action on characters computes the Weyl action on weights. -/
+@[simp] theorem characterEquiv_weylGroupEquiv_smul
+    (w : BialgHom.weylGroup T.coordinateMap.hom T.surjective) (x : X) :
+    M.characterEquiv (M.weylGroupEquiv w • x) =
+      Multiplicative.toAdd (w.val (.ofAdd (M.characterEquiv x))) :=
+  M.weylGroupEquiv_apply w x
+
+/-- The action on characters corresponding to a Weyl element of the root datum. -/
+@[simp] theorem weylGroupEquiv_symm_apply (w : P.weylGroup) (x : X) :
+    (M.weylGroupEquiv.symm w).val (.ofAdd (M.characterEquiv x)) =
+      .ofAdd (M.characterEquiv (w • x)) := by
+  have h := M.characterEquiv_weylGroupEquiv_smul (M.weylGroupEquiv.symm w) x
+  rw [MulEquiv.apply_symm_apply] at h
+  exact congrArg Multiplicative.ofAdd h.symm
+
 /-- The simple roots relative to the given subgroup are exactly the characters
 indexed by the support of the base. -/
 theorem isSimpleRoot_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
@@ -106,7 +133,7 @@ theorem isSimpleRoot_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
 
 include M in
 /-- The set indexing the roots of a datum with a root model is finite. -/
-theorem finite : Finite ι := by
+theorem finite_index : Finite ι := by
   have hf := Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom
   rw [← M.range_root_eq] at hf
   exact (Set.finite_range_iff (Multiplicative.ofAdd.injective.comp
@@ -138,33 +165,33 @@ def cocharacterEquiv : Y ≃ₗ[ℤ] Module.Dual ℤ (ULift.{u} (Fin r) →₀ �
 the specified action on all the torus characters. -/
 theorem exists_mem_normalizerPoints_weightMap_eq (w : P.weylGroup) :
     ∃ g ∈ BialgHom.normalizerPoints T.coordinateMap.hom T.surjective,
-      ∃ v : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)),
       T.coordinateMap.hom.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
-        (MonoidAlgebra.domCongr R R v).toAlgHom.comp T.coordinateMap.hom.toAlgHom ∧
+        (MonoidAlgebra.domCongr R R (M.weylGroupEquiv.symm w).val).toAlgHom.comp
+          T.coordinateMap.hom.toAlgHom ∧
       ∀ x, M.characterEquiv (w.val.weightMap x) =
-        Multiplicative.toAdd (v (.ofAdd (M.characterEquiv x))) := by
+        Multiplicative.toAdd ((M.weylGroupEquiv.symm w).val (.ofAdd (M.characterEquiv x))) := by
   let v := M.weylGroupEquiv.symm w
   obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff _ T.surjective).mp v.property
-  refine ⟨g, BialgHom.mem_normalizerPoints_of_comp_eq _ T.surjective g v.val hg,
-    v.val, hg, fun x ↦ ?_⟩
-  have h := M.weylGroupEquiv_apply (M.weylGroupEquiv.symm w) x
-  rw [MulEquiv.apply_symm_apply] at h
-  exact h
+  refine ⟨g, BialgHom.mem_normalizerPoints_of_comp_eq _ T.surjective g v.val hg, hg, fun x ↦ ?_⟩
+  rw [M.weylGroupEquiv_symm_apply]
+  rfl
 
 /-- The reflection attached to a root is the action of an actual
 normalizer element, with exponent given by the specified coroot. -/
 theorem exists_mem_normalizerPoints_reflection (i : ι) :
+    let w := RootPairing.weylGroup.ofIdx P i
     ∃ g ∈ BialgHom.normalizerPoints T.coordinateMap.hom T.surjective,
-      ∃ v : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)),
       T.coordinateMap.hom.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
-        (MonoidAlgebra.domCongr R R v).toAlgHom.comp T.coordinateMap.hom.toAlgHom ∧
+        (MonoidAlgebra.domCongr R R (M.weylGroupEquiv.symm w).val).toAlgHom.comp
+          T.coordinateMap.hom.toAlgHom ∧
       ∀ x, M.characterEquiv (x - P.toLinearMap x (P.coroot i) • P.root i) =
-        Multiplicative.toAdd (v (.ofAdd (M.characterEquiv x))) := by
-  obtain ⟨g, hg, v, h, h'⟩ := M.exists_mem_normalizerPoints_weightMap_eq
-    ⟨RootPairing.Equiv.reflection P i, P.reflection_mem_weylGroup i⟩
-  refine ⟨g, hg, v, h, fun x ↦ ?_⟩
-  simpa only [← RootPairing.Equiv.weightEquiv_apply, RootPairing.Equiv.reflection_weightEquiv,
-    P.reflection_apply, RootPairing.coroot', LinearMap.flip_apply] using h' x
+        Multiplicative.toAdd ((M.weylGroupEquiv.symm w).val (.ofAdd (M.characterEquiv x))) := by
+  obtain ⟨g, hg, h, _⟩ := M.exists_mem_normalizerPoints_weightMap_eq
+    (RootPairing.weylGroup.ofIdx P i)
+  refine ⟨g, hg, h, fun x ↦ ?_⟩
+  rw [M.weylGroupEquiv_symm_apply, RootPairing.weylGroup.ofIdx_smul,
+    RootPairing.Equiv.reflection_smul, P.reflection_apply]
+  rfl
 
 end RootModel
 
