@@ -78,7 +78,7 @@ polar factor in operator norm and captures at least `17/25` of the nuclear semin
 * `TauCeti.operatorAbs_oddStep_iterate`, `TauCeti.polarFactor_oddStep_iterate`: the modulus of
   the iterates, and the invariance of the polar factor.
 * `TauCeti.ker_oddStep_iterate`, `TauCeti.not_injective_oddStep_iterate`: the iterates keep the
-  kernel when `p^[k]` is positive at the nonzero singular values, and lose injectivity when
+  kernel when `p^[k]` does not vanish at the nonzero singular values, and lose injectivity when
   `p^[k]` vanishes at a singular value.
 * `TauCeti.singularValues_oddStep_iterate`: the singular values of the `k`-th iterate are the
   values `|p^[k](σᵢ)|`, sorted in decreasing order.
@@ -95,8 +95,9 @@ polar factor in operator norm and captures at least `17/25` of the nuclear semin
 * `LinearMap.polarFactor_oddStep_cubicCoeffs_iterate`,
   `LinearMap.ker_oddStep_cubicCoeffs_iterate`: below `√3`, the cubic Newton–Schulz iterates keep
   the polar factor and the kernel.
-* `LinearMap.not_injective_oddStep_cubicCoeffs_of_singularValues_eq_sqrt_three`: the bound `√3`
-  is sharp, because a singular value `√3` makes one cubic step lose injectivity.
+* `LinearMap.not_injective_oddStep_cubicCoeffs_iterate_of_singularValues_eq_sqrt_three`: the
+  bound `√3` is sharp, because a singular value `√3` makes every cubic iterate after at least one
+  step lose injectivity.
 * `LinearMap.opNorm_oddStep_cubicCoeffs_iterate_le_one`: if every singular value is at most `2`,
   every cubic Newton–Schulz iterate after at least one step has operator norm at most `1`.
 * `TauCeti.tendsto_oddStep_iterate_frobenius_inv_smul`,
@@ -279,12 +280,15 @@ theorem polarFactor_oddStep_iterate {n : ℕ} (c : Fin n → ℝ) (k : ℕ) (X :
   obtain ⟨i, rfl⟩ := X.exists_singularValues_eq_of_hasEigenvalue_operatorAbs hμ
   exact h i hμ0
 
-/-- If the scalar iterate `p^[k]` is positive at every nonzero singular value of `X`, for
+/-- If the scalar iterate `p^[k]` does not vanish at any nonzero singular value of `X`, for
 `p = oddScalar c`, then the `k`-th odd polynomial iterate of `X` has the same kernel as `X`. -/
 theorem ker_oddStep_iterate {n : ℕ} (c : Fin n → ℝ) (k : ℕ) (X : E →ₗ[𝕜] F)
-    (h : ∀ i, X.singularValues i ≠ 0 → 0 < (oddScalar c)^[k] (X.singularValues i)) :
+    (h : ∀ i, X.singularValues i ≠ 0 → (oddScalar c)^[k] (X.singularValues i) ≠ 0) :
     ker ((oddStep c)^[k] X) = ker X := by
-  rw [← ker_polarFactor, polarFactor_oddStep_iterate c k X h, ker_polarFactor]
+  rw [oddStep_iterate_eq_polarFactor_comp_cfc]
+  refine X.ker_polarFactor_comp_cfc fun μ hμ hμ0 ↦ ?_
+  obtain ⟨i, rfl⟩ := X.exists_singularValues_eq_of_hasEigenvalue_operatorAbs hμ
+  exact h i hμ0
 
 /-- If the scalar iterate `p^[k]` vanishes at a singular value `σᵢ` of `X` with `i < dim E`, for
 `p = oddScalar c`, then the `k`-th odd polynomial iterate of `X` is not injective: it kills the
@@ -392,20 +396,22 @@ theorem _root_.LinearMap.ker_oddStep_cubicCoeffs_iterate (X : E →ₗ[𝕜] F)
     (h : ∀ i, X.singularValues i < √3) (k : ℕ) :
     ker ((oddStep cubicCoeffs)^[k] X) = ker X :=
   ker_oddStep_iterate _ k X fun i hi ↦
-    cubic_iterate_pos ⟨(X.singularValues_pos_iff_ne_zero i).2 hi, h i⟩ k
+    (cubic_iterate_pos ⟨(X.singularValues_pos_iff_ne_zero i).2 hi, h i⟩ k).ne'
 
-/-- If `X` has the singular value `√3`, the cubic Newton–Schulz step of `X` is not injective: it
-kills the corresponding right singular vectors, because the cubic map sends `√3` to `0`. So the
-bound `√3` of `LinearMap.ker_oddStep_cubicCoeffs_iterate` is sharp. -/
-theorem _root_.LinearMap.not_injective_oddStep_cubicCoeffs_of_singularValues_eq_sqrt_three
-    (X : E →ₗ[𝕜] F) {i : ℕ} (hi : X.singularValues i = √3) :
-    ¬ Function.Injective (oddStep cubicCoeffs X) := by
+/-- If `X` has the singular value `√3`, no cubic Newton–Schulz iterate `(oddStep cubicCoeffs)^[k] X`
+with `k ≥ 1` is injective: it kills the corresponding right singular vectors, because the cubic
+map sends `√3` to its fixed point `0`. So the bound `√3` of
+`LinearMap.ker_oddStep_cubicCoeffs_iterate` is sharp. -/
+theorem _root_.LinearMap.not_injective_oddStep_cubicCoeffs_iterate_of_singularValues_eq_sqrt_three
+    (X : E →ₗ[𝕜] F) {i : ℕ} (hi : X.singularValues i = √3) {k : ℕ} (hk : k ≠ 0) :
+    ¬ Function.Injective ((oddStep cubicCoeffs)^[k] X) := by
   have hlt : i < Module.finrank 𝕜 E := by
     by_contra h
     rw [X.singularValues_of_finrank_le (not_lt.1 h)] at hi
     exact (Real.sqrt_pos.2 three_pos).ne hi
-  exact not_injective_oddStep_iterate cubicCoeffs 1 X (i := ⟨i, hlt⟩)
-    (by simpa [hi] using oddScalar_cubicCoeffs_sqrt_three)
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  exact not_injective_oddStep_iterate cubicCoeffs _ X (i := ⟨i, hlt⟩)
+    (hi ▸ cubic_iterate_succ_sqrt_three j)
 
 /-- If every singular value of `X` is at most `2`, every cubic Newton–Schulz iterate
 `(oddStep cubicCoeffs)^[k] X` with `k ≥ 1` has operator norm at most `1`. -/

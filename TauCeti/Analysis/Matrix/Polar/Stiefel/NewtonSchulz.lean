@@ -28,7 +28,8 @@ scalar map `g(t) = (3t - t³)/2`, which sends `[1, √3]` into `[0, 1]`. Hence:
 
 * the Gram matrix of `Ψ^[k] (X + Z)` is the function `t ↦ (g^[k](√t))²` of `1 + Zᵀ Z`;
 * if `‖Z‖_op < √2`, every iterate has the polar factor `R` and full column rank, and the bound is
-  sharp: if `‖Z‖_op = √2`, then `Ψ (X + Z)` loses rank, because `g(√3) = 0`;
+  sharp: if `‖Z‖_op = √2`, then every iterate after at least one step loses rank, because
+  `g(√3) = 0` and `g(0) = 0`;
 * if `‖Z‖_op ≤ √3`, every iterate after at least one step has operator norm at most `1`, because
   the singular values of `X + Z` are then at most `2` and `g` sends `[-2, 2]` into `[-1, 1]`;
 * the errors are `‖Ψ^[k] (X + Z) - R‖_F² = ∑ᵢ (g^[k](tᵢ) - 1)²` and
@@ -129,18 +130,18 @@ theorem newtonSchulz_iterate_add_mulVec_injective_of_tangent
 
 /-- The bound `‖Z‖_op < √2` of `Matrix.polarFactor_newtonSchulz_iterate_add_of_tangent` and
 `Matrix.newtonSchulz_iterate_add_mulVec_injective_of_tangent` is sharp: if `‖Z‖_op = √2`, then
-`X + Z` has the singular value `√3`, which the cubic map `g` sends to `0`, and one Newton–Schulz
-step of `X + Z` loses rank. -/
-theorem not_newtonSchulz_add_mulVec_injective_of_tangent_of_opNorm_eq_sqrt_two
+`X + Z` has the singular value `√3`, which the cubic map `g` sends to its fixed point `0`, and
+every Newton–Schulz iterate of `X + Z` after at least one step loses rank. -/
+theorem not_newtonSchulz_iterate_add_mulVec_injective_of_tangent_of_opNorm_eq_sqrt_two
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
-    (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ = √2) :
-    ¬ Function.Injective (newtonSchulz (X + Z)).mulVec := by
+    (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ = √2) {k : ℕ} (hk : k ≠ 0) :
+    ¬ Function.Injective (newtonSchulz^[k] (X + Z)).mulVec := by
   rw [LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero] at hZ2
   have hcard : 0 < Fintype.card n := by
     by_contra h
     rw [LinearMap.singularValues_of_finrank_le _ (by simpa using h)] at hZ2
     exact (Real.sqrt_pos.2 two_pos).ne hZ2
-  refine not_newtonSchulz_mulVec_injective_of_singularValues_eq_sqrt_three (i := 0) ?_
+  refine not_newtonSchulz_iterate_mulVec_injective_of_singularValues_eq_sqrt_three (i := 0) ?_ hk
   rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hcard, hZ2, Real.sq_sqrt zero_le_two]
   norm_num
 

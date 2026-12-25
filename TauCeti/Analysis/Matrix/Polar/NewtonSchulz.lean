@@ -58,8 +58,9 @@ factor is a question about the scalar orbits of the singular values, which
   positive at the nonzero singular values.
 * `Matrix.polarFactor_newtonSchulz_iterate`, `Matrix.newtonSchulz_iterate_mulVec_injective_iff`:
   below operator norm `√3`, the Newton–Schulz iterates keep the polar factor and the column rank.
-* `Matrix.not_newtonSchulz_mulVec_injective_of_singularValues_eq_sqrt_three`: the bound `√3` is
-  sharp, because a singular value `√3` makes one Newton–Schulz step lose column rank.
+* `Matrix.not_newtonSchulz_iterate_mulVec_injective_of_singularValues_eq_sqrt_three`: the bound
+  `√3` is sharp, because a singular value `√3` makes every Newton–Schulz iterate after at least
+  one step lose column rank.
 * `Matrix.opNorm_newtonSchulz_iterate_le_one`: at operator norm at most `2`, every Newton–Schulz
   iterate after at least one step has operator norm at most `1`.
 
@@ -215,13 +216,15 @@ theorem newtonSchulz_iterate_mulVec_injective_iff {A : Matrix m n ℝ}
       (fun i ↦ ((toEuclideanLin A).singularValues_le_opNorm i).trans_lt hA) k]
 
 /-- If a real matrix `A` has the singular value `√3`, for instance if its operator norm is `√3`,
-then one Newton–Schulz step of `A` does not have full column rank. So the bound `√3` of
-`Matrix.newtonSchulz_iterate_mulVec_injective_iff` is sharp. -/
-theorem not_newtonSchulz_mulVec_injective_of_singularValues_eq_sqrt_three {A : Matrix m n ℝ}
-    {i : ℕ} (hi : (toEuclideanLin A).singularValues i = √3) :
-    ¬ Function.Injective (newtonSchulz A).mulVec := by
-  rw [← injective_toEuclideanLin_iff, ← oddStep_cubicCoeffs, toEuclideanLin_oddStep]
-  exact (toEuclideanLin A).not_injective_oddStep_cubicCoeffs_of_singularValues_eq_sqrt_three hi
+then no Newton–Schulz iterate of `A` after at least one step has full column rank. So the bound
+`√3` of `Matrix.newtonSchulz_iterate_mulVec_injective_iff` is sharp. -/
+theorem not_newtonSchulz_iterate_mulVec_injective_of_singularValues_eq_sqrt_three
+    {A : Matrix m n ℝ} {i : ℕ} (hi : (toEuclideanLin A).singularValues i = √3) {k : ℕ}
+    (hk : k ≠ 0) :
+    ¬ Function.Injective (newtonSchulz^[k] A).mulVec := by
+  rw [← injective_toEuclideanLin_iff, ← oddStep_cubicCoeffs, toEuclideanLin_oddStep_iterate]
+  exact (toEuclideanLin A).not_injective_oddStep_cubicCoeffs_iterate_of_singularValues_eq_sqrt_three
+    hi hk
 
 /-- If the operator norm of a real matrix `A` is at most `2`, then every Newton–Schulz iterate
 of `A` after at least one step has operator norm at most `1`. -/
