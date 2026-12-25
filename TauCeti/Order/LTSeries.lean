@@ -39,6 +39,9 @@ series as a strictly increasing chain in the order dual.
 * `LTSeries.map_apply`: evaluating `p.map f` at index `i` gives `f (p i)`.
 * `RelSeries.finite_covBy`: instance: a finite preorder has finitely many saturated chains.
 * `LTSeries.sum_toList_eq_sum_cons`: the recursion for sums over the chains from `a` to `b`.
+* `RelSeries.apply_head_add_length_nsmul_le`, `LTSeries.apply_head_add_length_nsmul_le`: a function
+  which grows by at least `c` from each term to the next grows by at least `n • c` along a series of
+  length `n`.
 -/
 
 public section
@@ -88,6 +91,20 @@ theorem apply_eq_of_eq {p q : RelSeries r} (h : p = q) {m : ℕ} (hp : m < p.len
     (hq : m < q.length + 1) : p ⟨m, hp⟩ = q ⟨m, hq⟩ := by
   subst h
   rfl
+
+/-- A function `f` with `f a + c ≤ f b` whenever `a` is related to `b` satisfies
+`f x₀ + n • c ≤ f xₙ` for every series `x₀, x₁, …, xₙ` of the relation. -/
+theorem apply_head_add_length_nsmul_le {G : Type*} [AddMonoid G] [Preorder G] [AddRightMono G]
+    {f : α → G} {c : G} (p : RelSeries r) (hf : ∀ ⦃a b⦄, (a, b) ∈ r → f a + c ≤ f b) :
+    f p.head + p.length • c ≤ f p.last := by
+  suffices h : ∀ i : Fin (p.length + 1), f p.head + (i : ℕ) • c ≤ f (p i) from h (Fin.last _)
+  intro i
+  induction i using Fin.induction with
+  | zero => simp [RelSeries.head]
+  | succ i ih =>
+    rw [Fin.val_succ, succ_nsmul, ← add_assoc]
+    rw [Fin.val_castSucc] at ih
+    exact (add_le_add_left ih c).trans (hf (p.step i))
 
 /-- A finite preorder has only finitely many saturated chains: forgetting that the steps
 are covers embeds them into the finite type `LTSeries α`. -/
@@ -158,6 +175,13 @@ theorem dual_dual (p : LTSeries α) : p.dual.dual = p :=
   RelSeries.ext rfl (funext fun i ↦ congrArg p (Fin.rev_rev i))
 
 end Dual
+
+/-- A function `f` with `f a + c ≤ f b` for all `a < b` satisfies `f k₀ + n • c ≤ f kₙ` for every
+strictly increasing chain `k₀ < k₁ < ⋯ < kₙ`. -/
+theorem apply_head_add_length_nsmul_le {α G : Type*} [Preorder α] [AddMonoid G] [Preorder G]
+    [AddRightMono G] {f : α → G} {c : G} (p : LTSeries α) (hf : ∀ ⦃a b⦄, a < b → f a + c ≤ f b) :
+    f p.head + p.length • c ≤ f p.last :=
+  RelSeries.apply_head_add_length_nsmul_le p fun _ _ h ↦ hf (by simpa using h)
 
 variable {α : Type*} [Preorder α] [Fintype α] [DecidableLT α] [DecidableEq α]
   {M : Type*} [AddCommMonoid M]
