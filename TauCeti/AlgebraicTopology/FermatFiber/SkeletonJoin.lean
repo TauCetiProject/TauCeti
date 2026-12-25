@@ -14,7 +14,6 @@ import Mathlib.Analysis.Complex.Order
 import TauCeti.Data.Finsupp.Sigma
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.Complex.Polar
-import TauCeti.Topology.Homotopy.DeformationRetract
 
 /-!
 # The Pham skeleton of a Fermat fibre is a finite join
@@ -386,9 +385,7 @@ the groups of roots of unity; its homotopy inverse is the inverse homeomorphism 
 inclusion of the skeleton. -/
 noncomputable def fermatFiberHomotopyEquivJoin (hk : ∀ i, k i ≠ 0) :
     fermatFiber k ≃ₕ (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization :=
-  (ContinuousMap.HomotopyEquiv.ofDeformationRetraction (phamInclusion k) (phamRetraction k hk)
-      (fun s => by simp)
-      (HomotopicRel.homotopic ⟨phamHomotopy k hk⟩).symm).symm.trans
+  (fermatFiberHomotopyEquivPhamSkeleton k hk).trans
     (phamSkeletonHomeomorphJoin k hk).toHomotopyEquiv
 
 /-- The homotopy equivalence of the Fermat fibre with the join retracts a point onto the Pham
@@ -398,7 +395,7 @@ theorem fermatFiberHomotopyEquivJoin_apply (hk : ∀ i, k i ≠ 0) (z : fermatFi
     fermatFiberHomotopyEquivJoin k hk z =
       phamSkeletonHomeomorphJoin k hk (phamRetraction k hk z) := by
   rw [fermatFiberHomotopyEquivJoin, HomotopyEquiv.trans_apply, Homeomorph.coe_toHomotopyEquiv,
-    HomotopyEquiv.ofDeformationRetraction_symm_apply]
+    fermatFiberHomotopyEquivPhamSkeleton_apply]
 
 /-- The homotopy inverse of the homotopy equivalence of the Fermat fibre with the join sends a
 join point to its point of the Pham skeleton, read in the Fermat fibre. -/
@@ -408,8 +405,8 @@ theorem fermatFiberHomotopyEquivJoin_symm_apply (hk : ∀ i, k i ≠ 0)
     (fermatFiberHomotopyEquivJoin k hk).symm x =
       phamInclusion k ((phamSkeletonHomeomorphJoin k hk).symm x) := by
   rw [fermatFiberHomotopyEquivJoin, HomotopyEquiv.symm_trans, HomotopyEquiv.trans_apply,
-    ← Homeomorph.symm_toHomotopyEquiv, Homeomorph.coe_toHomotopyEquiv]
-  exact HomotopyEquiv.ofDeformationRetraction_apply _ _ _ _ _
+    ← Homeomorph.symm_toHomotopyEquiv, Homeomorph.coe_toHomotopyEquiv,
+    fermatFiberHomotopyEquivPhamSkeleton_symm_apply]
 
 /-- The homotopy equivalence of the Fermat fibre with the join is equivariant: multiplying the
 coordinates by roots of unity `uᵢ` corresponds to the relabelling `⟨i, ζ⟩ ↦ ⟨i, uᵢ ζ⟩` of the
