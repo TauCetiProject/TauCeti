@@ -24,7 +24,7 @@ For `r ≥ 0`, a point `x` lies in `K + r • [0, v]` exactly when `x - α • v
 intersection `s • v + K`. A general segment is a translate of one starting at `0`:
 `K + t • [u, v] = t • u + (K + t • [0, v - u])`. The identities for `[0, v]` are stated over a
 linear ordered field: over `ℤ` a segment has no interior points, and they fail. The translation
-identity holds over any ordered ring.
+identity holds over any partially ordered semiring.
 
 For the ball, write each vector in a basis `b` of `E`. Its coordinates are bounded by the operator
 norm `c` of the coordinate map, so the closed unit ball lies in the zonotope
@@ -49,11 +49,21 @@ open Metric Module Set
 open scoped Pointwise
 
 /-- `K + t • [u, v]` is the translate by `t • u` of `K + t • [0, v - u]`. -/
-theorem Set.add_smul_segment_eq_vadd {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddRightMono 𝕜]
+theorem Set.add_smul_segment_eq_vadd {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
     [AddCommGroup E] [Module 𝕜 E] (K : Set E) (t : 𝕜) (u v : E) :
     K + t • segment 𝕜 u v = (t • u) +ᵥ (K + t • segment 𝕜 0 (v - u)) := by
+  -- With `a + b = 1`, `a • u + b • v = u + b • (v - u)`.
+  have key {a b : 𝕜} (hab : a + b = 1) : a • u + b • v = u + b • (v - u) := by
+    calc a • u + b • v = (a + b) • u + b • v - b • u := by rw [add_smul]; abel
+      _ = u + b • (v - u) := by rw [hab, one_smul, smul_sub]; abel
   have h : segment 𝕜 u v = u +ᵥ segment 𝕜 0 (v - u) := by
-    rw [vadd_segment, vadd_eq_add, vadd_eq_add, add_zero, add_sub_cancel]
+    ext x
+    simp only [mem_vadd_set, segment, mem_ofPred_eq, smul_zero, zero_add, vadd_eq_add]
+    constructor
+    · rintro ⟨a, b, ha, hb, hab, rfl⟩
+      exact ⟨_, ⟨a, b, ha, hb, hab, rfl⟩, (key hab).symm⟩
+    · rintro ⟨_, ⟨a, b, ha, hb, hab, rfl⟩, rfl⟩
+      exact ⟨a, b, ha, hb, hab, key hab⟩
   rw [h, ← add_vadd_comm]
   congr 1
   simp only [← image_vadd, vadd_eq_add, ← singleton_add, smul_add, smul_set_singleton]
