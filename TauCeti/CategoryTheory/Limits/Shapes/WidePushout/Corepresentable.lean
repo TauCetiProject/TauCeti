@@ -199,10 +199,8 @@ recovers the `j`-th projection of `e`. -/
 noncomputable def fiberPowerUliftCoyonedaMapCorepresentableBy :
     (fiberPower (uliftCoyoneda.{w'}.map φ.op) J).CorepresentableBy
       (widePushout B (fun _ : J ↦ X) (fun _ ↦ φ)) :=
-  (Functor.corepresentableByUliftFunctorEquiv.{w'}.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op X))).fiberPower
-    (Functor.corepresentableByUliftFunctorEquiv.{w'}.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op B)))
+  (Functor.CorepresentableBy.uliftCoyoneda.{w'} (Opposite.op X)).fiberPower
+    (Functor.CorepresentableBy.uliftCoyoneda.{w'} (Opposite.op B))
     (Functor.CorepresentableBy.uliftCoyoneda_map_app_homEquiv φ) J
 
 /-- The `j`-th component of the corepresenting section of `g` for `uliftCoyoneda.map φ.op` is
@@ -212,11 +210,11 @@ noncomputable def fiberPowerUliftCoyonedaMapCorepresentableBy :
     (Multiequalizer.ι (fiberPowerIndex (uliftCoyoneda.{w'}.map φ.op) J) j).app A
         ((fiberPowerUliftCoyonedaMapCorepresentableBy.{u, v, w, w'} φ J).homEquiv g) =
       ULift.up (ULift.up (WidePushout.ι (fun _ : J ↦ φ) j ≫ g)) :=
-  (Functor.corepresentableByUliftFunctorEquiv.{w'}.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op X))).multiequalizer_ι_fiberPower_homEquiv
-    (Functor.corepresentableByUliftFunctorEquiv.{w'}.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op B)))
-    (Functor.CorepresentableBy.uliftCoyoneda_map_app_homEquiv φ) J g j
+  ((Functor.CorepresentableBy.uliftCoyoneda.{w'}
+      (Opposite.op X)).multiequalizer_ι_fiberPower_homEquiv
+    (Functor.CorepresentableBy.uliftCoyoneda.{w'} (Opposite.op B))
+    (Functor.CorepresentableBy.uliftCoyoneda_map_app_homEquiv φ) J g j).trans
+    (congrArg ULift.up (Functor.CorepresentableBy.uliftCoyoneda_homEquiv_apply _ _))
 
 /-- Composing `WidePushout.ι _ j` with the inverse of
 `fiberPowerUliftCoyonedaMapCorepresentableBy` recovers the unlifted `j`-th projection of `e`. -/
@@ -227,11 +225,10 @@ theorem ι_fiberPowerUliftCoyonedaMapCorepresentableBy_homEquiv_symm {A : C}
       (fiberPowerUliftCoyonedaMapCorepresentableBy.{u, v, w, w'} φ J).homEquiv.symm e =
         ((Multiequalizer.ι (fiberPowerIndex (uliftCoyoneda.{w'}.map φ.op) J) j).app A
           e).down.down :=
-  (Functor.corepresentableByUliftFunctorEquiv.{w'}.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op X))).ι_fiberPower_homEquiv_symm
-    (Functor.corepresentableByUliftFunctorEquiv.{w'}.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op B)))
-    (Functor.CorepresentableBy.uliftCoyoneda_map_app_homEquiv φ) J e j
+  ((Functor.CorepresentableBy.uliftCoyoneda.{w'} (Opposite.op X)).ι_fiberPower_homEquiv_symm
+    (Functor.CorepresentableBy.uliftCoyoneda.{w'} (Opposite.op B))
+    (Functor.CorepresentableBy.uliftCoyoneda_map_app_homEquiv φ) J e j).trans
+    (Functor.CorepresentableBy.uliftCoyoneda_homEquiv_symm_apply _ _)
 
 end ConstantCopies
 
@@ -259,11 +256,9 @@ theorem fiberPowerUliftCoyonedaMapCorepresentableBy_homEquiv_widePushoutReindex_
         (widePushoutReindex φ σ ≫ g) =
       (fiberPower.reindex (uliftCoyoneda.{w'}.map φ.op) σ).app A
         ((fiberPowerUliftCoyonedaMapCorepresentableBy.{u, v, w, w'} φ J).homEquiv g) :=
-  (Functor.corepresentableByUliftFunctorEquiv.{w'}.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op X)))
+  (Functor.CorepresentableBy.uliftCoyoneda.{w'} (Opposite.op X))
     |>.fiberPower_homEquiv_widePushoutReindex_comp
-    (Functor.corepresentableByUliftFunctorEquiv.{w'}.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op B)))
+    (Functor.CorepresentableBy.uliftCoyoneda.{w'} (Opposite.op B))
     (Functor.CorepresentableBy.uliftCoyoneda_map_app_homEquiv φ) σ g
 
 end ReindexCompat

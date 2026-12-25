@@ -48,8 +48,9 @@ namespace BorelPair
 
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k} (P : BorelPair H)
 
-/-- The chosen torus as an object of the category of tori. -/
-abbrev torusObject : TorusCommHopfAlgCat k :=
+/-- The chosen torus as an object of the category of tori. Keeping it as a definition
+lets instance search recover the torus from its geometric cocharacter lattice. -/
+@[expose] def torusObj : TorusCommHopfAlgCat k :=
   ⟨FiniteTypeCommHopfAlgCat.quotient H P.torus, P.isMaximalTorus.torus⟩
 
 /-- A retraction from the Borel to its torus, in the contravariant description. -/
@@ -60,33 +61,24 @@ variable (A : Type*) [CommSemiring A] [Algebra k A]
 
 /-- The inclusion of the torus in the Borel on points. -/
 abbrev torusInclusion :
-    WithConv (P.torusObject.obj →ₐ[k] A) →*
+    WithConv (P.torusObj.obj →ₐ[k] A) →*
       WithConv (CommHopfAlgCat.quotient H.obj P.borel →ₐ[k] A) :=
   (CommHopfAlgCat.quotientMapOfLe H.obj P.borel_le_torus).hom.mapDomain
 
 /-- The projection on points given a torus projection. -/
-abbrev project (p : P.TorusProjection) :
+abbrev torusProjection (p : P.TorusProjection) :
     WithConv (CommHopfAlgCat.quotient H.obj P.borel →ₐ[k] A) →*
-      WithConv (P.torusObject.obj →ₐ[k] A) :=
+      WithConv (P.torusObj.obj →ₐ[k] A) :=
   p.section_.hom.mapDomain
 
 /-- Projection to the torus is left inverse to inclusion on all points. -/
-theorem project_torusInclusion (p : P.TorusProjection) (t : WithConv (P.torusObject.obj →ₐ[k] A)) :
-    P.project A p (P.torusInclusion A t) = t := by
-  unfold project torusInclusion
-  ext x
-  simp only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply]
-  exact congrArg t.ofConv (congrArg (fun f ↦ f.hom x) p.id)
-
-/-- Inclusion of the torus followed by the inclusion of the Borel is the original
-inclusion of the torus in the ambient group. -/
-theorem mapDomain_torusInclusion (t : WithConv (P.torusObject.obj →ₐ[k] A)) :
-    (CommHopfAlgCat.mkQuotient H.obj P.borel).hom.mapDomain (P.torusInclusion A t) =
-      (CommHopfAlgCat.mkQuotient H.obj P.torus).hom.mapDomain t := by
-  ext x
-  simp only [torusInclusion, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply]
-  exact congrArg t.ofConv (congrArg (fun f ↦ f.hom x)
-    (CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe H.obj P.borel_le_torus))
+theorem torusProjection_torusInclusion (p : P.TorusProjection)
+    (t : WithConv (P.torusObj.obj →ₐ[k] A)) :
+    P.torusProjection A p (P.torusInclusion A t) = t := by
+  unfold torusProjection torusInclusion
+  unfold torusObj at t ⊢
+  rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
+    p.id, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply]
 
 end BorelPair
 
