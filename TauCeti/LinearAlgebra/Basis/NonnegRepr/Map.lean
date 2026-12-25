@@ -21,6 +21,10 @@ the basis vectors, and in an algebra whose basis has nonnegative structure const
 two such elements is again one. If `R` is strictly ordered, no cancellation occurs in such a
 product: every basis vector occurring in a product of basis vectors of the factors occurs in it.
 
+Over `ℤ` an element with nonnegative coordinates is a finite sum of basis vectors, each repeated as
+often as its coordinate says. A property that passes to finite sums therefore holds for all such
+elements as soon as it holds for the basis vectors.
+
 ## Main results
 
 * `Module.Basis.repr_self_nonneg`: the basis vectors themselves have nonnegative coordinates.
@@ -30,6 +34,8 @@ product: every basis vector occurring in a product of basis vectors of the facto
   coordinates, then so have the products of any elements with nonnegative coordinates.
 * `Module.Basis.repr_mul_ne_zero`: under the same hypothesis, a basis vector occurring in
   `b i * b j` occurs in `x * y` whenever `b i` occurs in `x` and `b j` occurs in `y`.
+* `Module.Basis.eq_sum_sigma_range_of_repr_nonneg`: an element with nonnegative coordinates in a
+  basis over `ℤ` is a finite sum of basis vectors.
 -/
 
 public section
@@ -84,5 +90,16 @@ theorem repr_mul_ne_zero {R A : Type*} [Semiring R] [PartialOrder R] [IsStrictOr
     ⟨i, Finsupp.mem_support_iff.2 hi, Finset.sum_pos' (fun j _ => hnn i j)
       ⟨j, Finsupp.mem_support_iff.2 hj, mul_pos ((hx i).lt_of_ne' hi)
         (mul_pos ((hy j).lt_of_ne' hj) ((h i j k).lt_of_ne' hk))⟩⟩).ne'
+
+/-- **An element with nonnegative integer coordinates is a sum of basis vectors**, the vector `b i`
+being repeated `b.repr x i` times. -/
+theorem eq_sum_sigma_range_of_repr_nonneg [AddCommMonoid M] [Module ℤ M] (b : Basis ι ℤ M) {x : M}
+    (hx : ∀ i, 0 ≤ b.repr x i) :
+    x = ∑ p ∈ (b.repr x).support.sigma fun i => Finset.range (b.repr x i).toNat, b p.1 := by
+  conv_lhs => rw [← b.linearCombination_repr x]
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_sigma]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Finset.sum_const, Finset.card_range]
+  rw [← Nat.cast_smul_eq_nsmul ℤ, Int.toNat_of_nonneg (hx i)]
 
 end Module.Basis
