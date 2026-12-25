@@ -12,7 +12,6 @@ public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Gaussian
-import TauCeti.Probability.Distributions.Gaussian.Conditional.BayesUpdate
 import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.OrnsteinUhlenbeck.RelativeEntropy
 
@@ -37,25 +36,6 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The Ornstein–Uhlenbeck kernels keep isotropic Gaussian laws Gaussian: the mean is multiplied by
-`e^(-t)`, and the variance `v` moves to `e^(-2t) v + (1 - e^(-2t))`. -/
-theorem multivariateGaussian_bind_ouKernel [DecidableEq ι] {t : ℝ} (ht : 0 ≤ t)
-    (m : EuclideanSpace ℝ ι) {v : ℝ} (hv : 0 ≤ v) :
-    (multivariateGaussian m (v • 1)).bind (ouKernel t) =
-      multivariateGaussian (Real.exp (-t) • m)
-        ((Real.exp (-2 * t) * v + (1 - Real.exp (-2 * t))) • 1) := by
-  have h1 : Real.exp (-2 * t) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
-  have he : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
-    rw [← Real.exp_natCast_mul]
-    push_cast
-    ring_nf
-  have h := congrArg (fun κ ↦ κ m) (gaussianKernel_comp (ι := ι) (c := 1) (v := v)
-    (c' := √(Real.exp (-2 * t))) hv (sub_nonneg.2 h1))
-  simp only [Kernel.comp_apply, gaussianKernel_apply, one_smul, mul_one,
-    Real.sqrt_exp_neg_two_mul, he] at h
-  rw [ouKernel_eq_noiseKernel, noiseKernel_eq_gaussianKernel, Real.sqrt_exp_neg_two_mul]
-  exact h
-
 /-- **The decay rate is attained**: for a translate of the standard Gaussian law the relative
 entropy at time `t ≥ 0` is exactly `e^(-2t)` times the initial one. -/
 example [DecidableEq ι] {t : ℝ} (ht : 0 ≤ t) (m : EuclideanSpace ℝ ι) :
@@ -66,7 +46,7 @@ example [DecidableEq ι] {t : ℝ} (ht : 0 ≤ t) (m : EuclideanSpace ℝ ι) :
       (stdGaussian (EuclideanSpace ℝ ι)) = ENNReal.ofReal (‖a‖ ^ 2 / 2) := by
     simpa [multivariateGaussian_zero_one] using
       klDiv_multivariateGaussian_smul_one a 0 zero_lt_one zero_lt_one
-  have h := multivariateGaussian_bind_ouKernel ht m zero_le_one
+  have h := multivariateGaussian_smul_one_bind_ouKernel ht m zero_le_one
   rw [mul_one, add_sub_cancel, one_smul] at h
   rw [h, hK, hK, ← ENNReal.ofReal_mul (Real.exp_pos _).le, norm_smul,
     Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_natCast_mul]

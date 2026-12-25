@@ -16,9 +16,11 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.InformationTheory.KullbackLeibler.SmoothVariational
 import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.InformationTheory.KullbackLeibler.Variational
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 import TauCeti.Probability.Concentration.Poincare.RelativeEntropy
+import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.OrnsteinUhlenbeck.Commutation
 import TauCeti.Probability.OrnsteinUhlenbeck.DirichletForm
 
@@ -45,12 +47,14 @@ Donsker–Varadhan formula over smooth compactly supported functions, the decay 
 for such `f`. Here `G_t = e^(2t) P_t f` solves `∂ₜ G = 2 G + L G`, where `L` is the generator.
 After an integration by parts, the derivative of the left side is nonpositive exactly by the
 logarithmic Sobolev inequality for the tilt of `γ` by `G_t`. All the functions involved are
-bounded and smooth, so no regularization of `μ` is needed.
+bounded and smooth, so no regularization of `μ` is needed. Conversely, the decay applied to the tilt
+of `γ` by `G_t` gives the inequality for every bounded measurable `f`.
 
 ## Main statements
 
-* `TauCeti.Probability.exp_mul_log_integral_exp_ouSemigroup_le`: the inequality for functions.
 * `TauCeti.Probability.klDiv_bind_ouKernel_le`: decay of relative entropy.
+* `TauCeti.Probability.exp_mul_log_integral_exp_ouSemigroup_le`: the inequality for functions, for
+  every bounded measurable `f`.
 
 ## References
 
@@ -71,14 +75,6 @@ variable {ι : Type*} [Fintype ι]
 
 local notation "γ" => stdGaussian (EuclideanSpace ℝ ι)
 
-/-- A function bounded by `C` has its average against every Ornstein–Uhlenbeck kernel bounded by
-`C`. -/
-private theorem abs_ouSemigroup_le {f : EuclideanSpace ℝ ι → ℝ} {C : ℝ} (hC : ∀ x, |f x| ≤ C)
-    (t : ℝ) (x : EuclideanSpace ℝ ι) : |ouSemigroup t f x| ≤ C := by
-  rw [ouSemigroup_def]
-  simpa using norm_integral_le_of_norm_le_const (μ := ouKernel t x)
-    (ae_of_all _ fun y ↦ (Real.norm_eq_abs (f y)).trans_le (hC y))
-
 /-- The logarithmic Sobolev inequality for the tilt of the Gaussian law by `G`, in real form. -/
 private theorem integral_mul_exp_sub_log_le {G : EuclideanSpace ℝ ι → ℝ} (hG : ContDiff ℝ 1 G)
     {C D : ℝ} (hC : ∀ x, |G x| ≤ C) (hD : ∀ x, ‖∇ G x‖ ≤ D) :
@@ -86,32 +82,23 @@ private theorem integral_mul_exp_sub_log_le {G : EuclideanSpace ℝ ι → ℝ} 
         2 * (∫ x, Real.exp (G x) ∂γ) * Real.log (∫ x, Real.exp (G x) ∂γ) ≤
       ∫ x, Real.exp (G x) * ‖∇ G x‖ ^ 2 ∂γ := by
   have hexp : Integrable (fun x ↦ Real.exp (G x)) γ :=
-    .of_mem_Icc 0 (Real.exp C) hG.continuous.measurable.exp.aemeasurable (ae_of_all _ fun x ↦
-      ⟨(Real.exp_pos _).le, Real.exp_le_exp.2 (le_of_abs_le (hC x))⟩)
-  set Z := ∫ x, Real.exp (G x) ∂γ
+    integrable_exp_of_ae_abs_le hG.continuous.aemeasurable (ae_of_all _ hC)
+  set Z := ∫ x, Real.exp (G x) ∂γ with hZdef
   have hZ : 0 < Z := integral_exp_pos hexp
   have := isProbabilityMeasure_tilted hexp
   have hGi : Integrable G (Measure.tilted γ G) :=
     .of_mem_Icc (-C) C hG.continuous.aemeasurable (ae_of_all _ fun x ↦ abs_le.1 (hC x))
   have hgc : Continuous (∇ G) :=
     (InnerProductSpace.toDual ℝ _).symm.continuous.comp (hG.continuous_fderiv one_ne_zero)
-  have hgi : Integrable (fun x ↦ ‖∇ G x‖ ^ 2) (Measure.tilted γ G) :=
-    .of_mem_Icc 0 (D ^ 2) (hgc.norm.pow 2).aemeasurable (ae_of_all _ fun x ↦
-      ⟨sq_nonneg _, pow_le_pow_left₀ (norm_nonneg _) (hD x) 2⟩)
+  have hgm : MemLp (∇ G) 2 (Measure.tilted γ G) :=
+    .of_bound hgc.aestronglyMeasurable D (ae_of_all _ hD)
   -- The relative entropy of the tilt is at least the variational objective at `G`.
   have h1 := (ofReal_integral_sub_log_integral_exp_le_klDiv hGi hexp).trans
     ((logSobolevInequality_stdGaussian _).klDiv_tilted_le hG hexp)
-  have h2 : ∫⁻ x, ‖∇ G x‖ₑ ^ 2 ∂Measure.tilted γ G =
-      ENNReal.ofReal (∫ x, ‖∇ G x‖ ^ 2 ∂Measure.tilted γ G) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hgi (ae_of_all _ fun x ↦ sq_nonneg _)]
-    exact lintegral_congr fun x ↦ by
-      rw [← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
-  rw [h2, ← ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_le_ofReal_iff
-    (mul_nonneg (by norm_num) (integral_nonneg fun _ ↦ sq_nonneg _)), integral_tilted,
-    integral_tilted] at h1
-  simp only [smul_eq_mul, div_mul_eq_mul_div, integral_div] at h1
-  change _ / Z - Real.log Z ≤ 1 * (_ / Z) / 2 at h1
-  rw [one_mul] at h1
+  rw [← hgm.ofReal_integral_norm_sq_eq_lintegral_enorm, ← ENNReal.ofReal_mul (by norm_num),
+    ENNReal.ofReal_le_ofReal_iff (mul_nonneg (by norm_num) (integral_nonneg fun _ ↦ sq_nonneg _)),
+    integral_tilted, integral_tilted] at h1
+  simp only [smul_eq_mul, div_mul_eq_mul_div, integral_div, ← hZdef, one_mul] at h1
   have h3 := mul_le_mul_of_nonneg_left h1 hZ.le
   have h4 (a : ℝ) : Z * (a / Z) = a := mul_div_cancel₀ a hZ.ne'
   rw [mul_sub, h4, ← mul_div_assoc, h4] at h3
@@ -162,27 +149,17 @@ private theorem exists_bounds_of_hasCompactSupport {f : EuclideanSpace ℝ ι �
     rw [ouGenerator_eq_laplacian_sub_fderiv, laplacian_of_notMem_tsupport hx,
       fderiv_of_notMem_tsupport ℝ hx]
     simp
-  obtain ⟨C₀, hC₀⟩ := hf.continuous.norm.bddAbove_range_of_hasCompactSupport hfc.norm
-  obtain ⟨C₁, hC₁⟩ := (hf.continuous_fderiv two_ne_zero).norm.bddAbove_range_of_hasCompactSupport
-    (hfc.fderiv ℝ).norm
-  obtain ⟨C₂, hC₂⟩ := (hf.continuous_iteratedFDeriv
-    le_rfl).norm.bddAbove_range_of_hasCompactSupport (hfc.iteratedFDeriv 2).norm
-  obtain ⟨C₃, hC₃⟩ := hf.continuous_ouGenerator.norm.bddAbove_range_of_hasCompactSupport hLc.norm
+  obtain ⟨C₀, hC₀⟩ := hfc.exists_bound_of_continuous hf.continuous
+  obtain ⟨C₁, hC₁⟩ :=
+    (hfc.fderiv ℝ).exists_bound_of_continuous (hf.continuous_fderiv two_ne_zero)
+  obtain ⟨C₂, hC₂⟩ :=
+    (hfc.iteratedFDeriv 2).exists_bound_of_continuous (hf.continuous_iteratedFDeriv le_rfl)
+  obtain ⟨C₃, hC₃⟩ := hLc.exists_bound_of_continuous hf.continuous_ouGenerator
   refine ⟨max (max C₀ C₁) (max C₂ C₃), fun x ↦ ⟨?_, ?_, ?_, ?_⟩⟩
-  · exact (hC₀ (mem_range_self x)).trans ((le_max_left _ _).trans (le_max_left _ _))
-  · exact (hC₁ (mem_range_self x)).trans ((le_max_right _ _).trans (le_max_left _ _))
-  · exact (hC₂ (mem_range_self x)).trans ((le_max_left _ _).trans (le_max_right _ _))
-  · exact (hC₃ (mem_range_self x)).trans ((le_max_right _ _).trans (le_max_right _ _))
-
-/-- The Ornstein–Uhlenbeck semigroup maps bounded continuous functions to continuous functions. -/
-private theorem continuous_ouSemigroup_of_abs_le {f : EuclideanSpace ℝ ι → ℝ} (hf : Continuous f)
-    {C : ℝ} (hC : ∀ x, |f x| ≤ C) (s : ℝ) : Continuous (ouSemigroup s f) := by
-  rw [funext (ouSemigroup_def s f)]
-  simp only [integral_ouKernel_eq_integral_stdGaussian]
-  exact continuous_of_dominated (bound := fun _ ↦ C)
-    (fun x ↦ (hf.comp (by fun_prop)).aestronglyMeasurable)
-    (fun x ↦ ae_of_all _ fun z ↦ hC _) (integrable_const _)
-    (ae_of_all _ fun z ↦ hf.comp (by fun_prop))
+  · exact (hC₀ x).trans ((le_max_left _ _).trans (le_max_left _ _))
+  · exact (hC₁ x).trans ((le_max_right _ _).trans (le_max_left _ _))
+  · exact (hC₂ x).trans ((le_max_left _ _).trans (le_max_right _ _))
+  · exact (hC₃ x).trans ((le_max_right _ _).trans (le_max_right _ _))
 
 /-- The solution `e^(2s) P_s f` of `∂ₛ G = 2 G + L G` with initial value `f`. -/
 private noncomputable def growingFlow (f : EuclideanSpace ℝ ι → ℝ) (s : ℝ)
@@ -211,7 +188,7 @@ private theorem norm_exp_growingFlow_le (hC : ∀ x, |f x| ≤ C) {s T : ℝ} (h
 
 private theorem continuous_growingFlow (hf : Continuous f) (hC : ∀ x, |f x| ≤ C) (s : ℝ) :
     Continuous (growingFlow f s) :=
-  continuous_const.mul (continuous_ouSemigroup_of_abs_le hf hC s)
+  continuous_const.mul (continuous_ouSemigroup hf hC s)
 
 private theorem integrable_exp_growingFlow (hf : Continuous f) (hC : ∀ x, |f x| ≤ C) (s : ℝ) :
     Integrable (fun x ↦ Real.exp (growingFlow f s x)) γ :=
@@ -307,12 +284,11 @@ private theorem integral_exp_growingFlow_mul_le (hf : ContDiff ℝ 2 f) (hC : �
 
 end Bounded
 
-/-- **The exponential form of the entropy decay, for functions.** For a compactly supported `C²`
-function `f` and `t ≥ 0`, with `γ` the standard Gaussian law,
-`e^(-2t) log ∫ exp (e^(2t) P_t f) dγ ≤ log ∫ e^f dγ`. Equivalently the norm of `exp (P_t f)` in
-`L^q(γ)`, for `q = e^(2t)`, is at most the norm of `e^f` in `L¹(γ)`. -/
-theorem exp_mul_log_integral_exp_ouSemigroup_le {f : EuclideanSpace ℝ ι → ℝ}
-    (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) {t : ℝ} (ht : 0 ≤ t) :
+/-- The exponential form of the entropy decay for a compactly supported `C²` function, by
+differentiation in time. This is `exp_mul_log_integral_exp_ouSemigroup_le` for such functions. -/
+private theorem exp_mul_log_integral_exp_ouSemigroup_le_of_hasCompactSupport
+    {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) {t : ℝ}
+    (ht : 0 ≤ t) :
     Real.exp (-2 * t) *
         Real.log (∫ x, Real.exp (Real.exp (2 * t) * ouSemigroup t f x) ∂γ) ≤
       Real.log (∫ x, Real.exp (f x) ∂γ) := by
@@ -340,6 +316,20 @@ theorem exp_mul_log_integral_exp_ouSemigroup_le {f : EuclideanSpace ℝ ι → �
       linarith
   simpa [partitionFlow, growingFlow] using hanti self_mem_Ici ht ht
 
+/-- For a bounded measurable function, integrating against the law at time `t` is integrating its
+image under the semigroup against the initial law. -/
+private theorem integral_bind_ouKernel {f : EuclideanSpace ℝ ι → ℝ} (hf : Measurable f) {C : ℝ}
+    (hC : ∀ x, |f x| ≤ C) (t : ℝ) (μ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure μ] :
+    ∫ x, f x ∂μ.bind (ouKernel t) = ∫ x, ouSemigroup t f x ∂μ := by
+  simp only [ouSemigroup_def]
+  exact Measure.integral_bind (ouKernel t).measurable.aemeasurable
+    (.of_bound hf.aestronglyMeasurable C (ae_of_all _ hC))
+
+private theorem measurable_exp_mul_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Measurable f)
+    (t : ℝ) : Measurable fun x ↦ Real.exp (2 * t) * ouSemigroup t f x := by
+  simp only [ouSemigroup_def]
+  exact hf.stronglyMeasurable.integral_kernel.measurable.const_mul _
+
 /-- **Decay of relative entropy along the Ornstein–Uhlenbeck semigroup.** For every probability law
 `μ` and `t ≥ 0`, the relative entropy with respect to the standard Gaussian law of the law at time
 `t` is at most `e^(-2t)` times that of `μ`. -/
@@ -348,35 +338,63 @@ theorem klDiv_bind_ouKernel_le {t : ℝ} (ht : 0 ≤ t) (μ : Measure (Euclidean
     klDiv (μ.bind (ouKernel t)) γ ≤ ENNReal.ofReal (Real.exp (-2 * t)) * klDiv μ γ := by
   rw [klDiv_eq_iSup_contDiff_hasCompactSupport_integral_sub_log_integral_exp (μ.bind (ouKernel t))]
   refine iSup₂_le fun f hf ↦ iSup_le fun hfc ↦ ?_
-  obtain ⟨C, hC⟩ : ∃ C, ∀ x, |f x| ≤ C := by
-    obtain ⟨C, hC⟩ := hf.continuous.norm.bddAbove_range_of_hasCompactSupport hfc.norm
-    exact ⟨C, fun x ↦ hC (mem_range_self x)⟩
-  have hm : Measurable (ouSemigroup t f) := by
-    simp only [funext (ouSemigroup_def t f)]
-    exact (hf.continuous.stronglyMeasurable.integral_kernel).measurable
-  have hbd (x) : |Real.exp (2 * t) * ouSemigroup t f x| ≤ Real.exp (2 * t) * C := by
-    rw [abs_mul, abs_of_pos (Real.exp_pos _)]
-    exact mul_le_mul_of_nonneg_left (abs_ouSemigroup_le hC t x) (Real.exp_pos _).le
-  have hG : Measurable fun x ↦ Real.exp (2 * t) * ouSemigroup t f x := hm.const_mul _
-  have hbind : ∫ x, f x ∂μ.bind (ouKernel t) = ∫ x, ouSemigroup t f x ∂μ := by
-    simp only [ouSemigroup_def]
-    exact Measure.integral_bind (ouKernel t).measurable.aemeasurable
-      (.of_bound hf.continuous.aestronglyMeasurable C (ae_of_all _ hC))
+  obtain ⟨C, hC⟩ := hfc.exists_bound_of_continuous hf.continuous
+  have hfm := hf.continuous.measurable
+  have hG := measurable_exp_mul_ouSemigroup hfm t
   have he : Real.exp (-2 * t) * Real.exp (2 * t) = 1 := by
     rw [← Real.exp_add]; simp
   calc ENNReal.ofReal (∫ x, f x ∂μ.bind (ouKernel t) - Real.log (∫ x, Real.exp (f x) ∂γ))
       ≤ ENNReal.ofReal (Real.exp (-2 * t) * (∫ x, Real.exp (2 * t) * ouSemigroup t f x ∂μ -
           Real.log (∫ x, Real.exp (Real.exp (2 * t) * ouSemigroup t f x) ∂γ))) := by
         refine ENNReal.ofReal_le_ofReal ?_
-        rw [hbind, integral_const_mul, mul_sub, ← mul_assoc, he, one_mul]
+        rw [integral_bind_ouKernel hfm hC, integral_const_mul, mul_sub, ← mul_assoc, he, one_mul]
         exact sub_le_sub_left
-          (exp_mul_log_integral_exp_ouSemigroup_le (contDiff_infty.1 hf 2) hfc ht) _
+          (exp_mul_log_integral_exp_ouSemigroup_le_of_hasCompactSupport (contDiff_infty.1 hf 2)
+            hfc ht) _
     _ ≤ _ := by
         rw [ENNReal.ofReal_mul (Real.exp_pos _).le]
         gcongr
         exact ofReal_integral_sub_log_integral_exp_le_klDiv
-          (.of_mem_Icc _ _ hG.aemeasurable (ae_of_all _ fun x ↦ abs_le.1 (hbd x)))
-          (.of_mem_Icc 0 _ hG.exp.aemeasurable (ae_of_all _ fun x ↦
-            ⟨(Real.exp_pos _).le, Real.exp_le_exp.2 (le_of_abs_le (hbd x))⟩))
+          (.of_bound hG.aestronglyMeasurable _ (ae_of_all _ (abs_growingFlow_le hC le_rfl)))
+          (integrable_exp_of_ae_abs_le hG.aemeasurable
+            (ae_of_all _ (abs_growingFlow_le hC le_rfl)))
+
+/-- **The exponential form of the entropy decay, for functions.** For a bounded measurable function
+`f` and `t ≥ 0`, with `γ` the standard Gaussian law,
+`e^(-2t) log ∫ exp (e^(2t) P_t f) dγ ≤ log ∫ e^f dγ`. Equivalently the norm of `exp (P_t f)` in
+`L^q(γ)`, for `q = e^(2t)`, is at most the norm of `e^f` in `L¹(γ)`. -/
+theorem exp_mul_log_integral_exp_ouSemigroup_le {f : EuclideanSpace ℝ ι → ℝ} (hf : Measurable f)
+    {C : ℝ} (hC : ∀ x, |f x| ≤ C) {t : ℝ} (ht : 0 ≤ t) :
+    Real.exp (-2 * t) *
+        Real.log (∫ x, Real.exp (Real.exp (2 * t) * ouSemigroup t f x) ∂γ) ≤
+      Real.log (∫ x, Real.exp (f x) ∂γ) := by
+  have hGm := measurable_exp_mul_ouSemigroup hf t
+  have hGC := abs_growingFlow_le hC (le_refl t)
+  set G := fun x ↦ Real.exp (2 * t) * ouSemigroup t f x with hGdef
+  have hexp : Integrable (fun x ↦ Real.exp (G x)) γ :=
+    integrable_exp_of_ae_abs_le hGm.aemeasurable (ae_of_all _ hGC)
+  have := isProbabilityMeasure_tilted hexp
+  -- The tilt `ν` of `γ` by `G` is optimal in the variational formula: its relative entropy is
+  -- `∫ G dν - log ∫ e^G dγ`.
+  have hGi : Integrable G (Measure.tilted γ G) :=
+    .of_bound hGm.aestronglyMeasurable _ (ae_of_all _ hGC)
+  have htop := klDiv_tilted_left_ne_top hGi
+  have hν := toReal_klDiv_tilted_right hGi hexp htop
+  rw [klDiv_self, ENNReal.toReal_zero] at hν
+  -- Test the decay of the relative entropy of `ν` with `f`.
+  have h := (ofReal_integral_sub_log_integral_exp_le_klDiv
+    (.of_bound hf.aestronglyMeasurable C (ae_of_all _ hC))
+    (integrable_exp_of_ae_abs_le hf.aemeasurable (ae_of_all _ hC))).trans
+    (klDiv_bind_ouKernel_le ht (Measure.tilted γ G))
+  rw [← ENNReal.ofReal_toReal htop, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
+    ENNReal.ofReal_le_ofReal_iff (mul_nonneg (Real.exp_pos _).le ENNReal.toReal_nonneg),
+    integral_bind_ouKernel hf hC] at h
+  have hG : Real.exp (-2 * t) * ∫ x, G x ∂Measure.tilted γ G =
+      ∫ x, ouSemigroup t f x ∂Measure.tilted γ G := by
+    rw [hGdef, integral_const_mul, ← mul_assoc, ← Real.exp_add]
+    simp
+  have hν' := congrArg (Real.exp (-2 * t) * ·) hν
+  simp only [mul_zero, mul_add, mul_sub, hG] at hν'
+  linarith
 
 end TauCeti.Probability
