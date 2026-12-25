@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.ExtendedAffine
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
 
+import TauCeti.GroupTheory.Perm.PermCongr
+
 /-!
 # Coordinates on the extended affine Weyl group of GL
 
@@ -36,35 +38,20 @@ universe u
 
 variable {n : ℕ}
 
-/-- Relabel the coordinates `Fin n` by the universe-lifted coordinates of `diagonalRootDatum`. -/
-private def liftCoordinates (n : ℕ) :
-    PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n) ≃*
-      PermutationWreathProduct (Multiplicative ℤ) (Perm (ULift.{u} (Fin n))) (ULift.{u} (Fin n)) :=
-  SemidirectProduct.congr (MulEquiv.arrowCongr Equiv.ulift.symm (.refl _))
-    Equiv.ulift.symm.permCongrHom (fun _ ↦ rfl)
-
 /-- The extended affine Weyl group of the diagonal root datum of `GL_n`, in the coordinates
 `ℤ^n ⋊ S_n`. The symmetric group permutes the coordinates of the full cocharacter lattice. -/
 noncomputable def diagonalExtendedAffineWeylGroupMulEquiv (n : ℕ) :
     PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n) ≃*
       (diagonalRootDatum.{u} n).extendedAffineWeylGroup :=
-  ((liftCoordinates n).trans SplitTorus.coordinateExtendedAffineWeylGroupMulEquiv).trans
+  ((WreathProduct.congr (D := Multiplicative ℤ) Equiv.ulift.symm).trans
+    SplitTorus.coordinateExtendedAffineWeylGroupMulEquiv).trans
     (MulEquiv.subgroupCongr (by rw [diagonalRootDatum_eq_coordinateRootDatum]))
 
 private theorem coe_diagonalExtendedAffineWeylGroupMulEquiv
     (g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) :
     (diagonalExtendedAffineWeylGroupMulEquiv.{u} n g).val =
-      (SplitTorus.coordinateExtendedAffineWeylGroupMulEquiv (liftCoordinates.{u} n g)).val :=
-  rfl
-
-private theorem liftCoordinates_left_apply
-    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n))
-    (i : ULift.{u} (Fin n)) : (liftCoordinates n g).left i = g.left i.down :=
-  rfl
-
-private theorem liftCoordinates_right_symm_apply
-    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n))
-    (i : ULift.{u} (Fin n)) : (liftCoordinates n g).right.symm i = .up (g.right.symm i.down) :=
+      (SplitTorus.coordinateExtendedAffineWeylGroupMulEquiv
+        (WreathProduct.congr (Equiv.ulift.{u}.symm) g)).val :=
   rfl
 
 /-- In affine Weyl coordinates, the action on cocharacters is permutation followed by
@@ -76,8 +63,9 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_apply_apply
     (diagonalExtendedAffineWeylGroupMulEquiv n g).val x i =
       x (.up (g.right.symm i.down)) + (g.left i.down).toAdd := by
   rw [coe_diagonalExtendedAffineWeylGroupMulEquiv,
-    SplitTorus.coordinateExtendedAffineWeylGroupMulEquiv_apply_apply, liftCoordinates_left_apply,
-    liftCoordinates_right_symm_apply]
+    SplitTorus.coordinateExtendedAffineWeylGroupMulEquiv_apply_apply, WreathProduct.congr_left,
+    WreathProduct.congr_right, Equiv.symm_permCongr_apply, Equiv.symm_symm]
+  rfl
 
 /-- The translation coordinate of an affine automorphism is its value at the origin. -/
 @[simp]
@@ -111,8 +99,10 @@ theorem coe_diagonalExtendedAffineWeylGroupMulEquiv_eq_affineCoreflection
   congr 2
   refine SemidirectProduct.ext ?_ ?_
   · funext i
-    rw [liftCoordinates_left_apply, diagonalCoroot_eq_coordinateCoroot]
-  · exact Equiv.symm_trans_swap_trans _ _ Equiv.ulift.symm
+    rw [WreathProduct.congr_left, diagonalCoroot_eq_coordinateCoroot]
+    rfl
+  · rw [WreathProduct.congr_right]
+    exact Equiv.symm_trans_swap_trans _ _ Equiv.ulift.symm
 
 /-- The inverse coordinate equivalence sends an affine reflection to its translation and swap. -/
 @[simp]
@@ -136,7 +126,8 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_linear_apply
       x (.up (g.right.symm i.down)) := by
   rw [coe_diagonalExtendedAffineWeylGroupMulEquiv,
     SplitTorus.coordinateExtendedAffineWeylGroupMulEquiv_linear_apply,
-    liftCoordinates_right_symm_apply]
+    WreathProduct.congr_right, Equiv.symm_permCongr_apply, Equiv.symm_symm]
+  rfl
 
 /-- The permutation coordinate of an affine automorphism gives the reindexing of its
 linear part. -/
