@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Endpoint
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Kernel
@@ -232,18 +233,12 @@ theorem intervalIntegrable_finiteHankelTransform_integrand (hν : 0 ≤ ν.re) (
   have hid : IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ ((↑) : ℝ → ℂ)) :=
     (continuous_ofReal.norm.tendsto 0 |>.mono_left nhdsWithin_le_nhds).isBoundedUnder_le
   have h := (hb.isBigO_one ℝ).mul ((isBoundedUnder_besselJ_mul hν k).isBigO_one ℝ)
-  have hbdd := (Asymptotics.isBigO_one_iff ℝ).mp
-    ((h.mul (hid.isBigO_one ℝ)).congr_right fun _ ↦ by simp)
-  -- Near `0` the integrand is bounded, and away from `0` it is continuous on a compact interval.
-  rcases ha.eq_or_lt with rfl | ha
-  · simp
-  obtain ⟨s, hs, hint⟩ := Measure.FiniteAtFilter.integrableAtFilter (μ := volume)
-    ⟨_, Ioc_mem_nhdsGT ha, hcont.aestronglyMeasurable measurableSet_Ioc⟩
-    (volume.finiteAt_nhdsWithin 0 (Ioi 0)) hbdd
-  obtain ⟨b, hb0, hbs⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 hs
-  have hsub : Icc b a ⊆ Ioc 0 a := Icc_subset_Ioc hb0 le_rfl
-  exact ((hint.mono_set hbs).union (hcont.mono hsub).integrableOn_Icc).mono_set
-    Ioc_subset_Ioc_union_Icc
+  have hO : (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) =O[𝓝[>] 0] fun _ ↦ (1 : ℝ) :=
+    (h.mul (hid.isBigO_one ℝ)).congr_right fun _ ↦ by simp
+  obtain ⟨C, hC⟩ := Asymptotics.isBigO_principal.1
+    (hO.isBigO_principal_Ioc_of_continuousOn hcont continuousOn_const (by simp))
+  exact .of_bound measure_Ioc_lt_top (hcont.aestronglyMeasurable measurableSet_Ioc) _
+    (ae_restrict_of_forall_mem measurableSet_Ioc hC)
 
 /-! ### The rule for the Bessel operator -/
 
