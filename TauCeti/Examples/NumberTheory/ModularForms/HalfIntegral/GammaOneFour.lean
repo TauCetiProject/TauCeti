@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.HalfIntegral.LevelFour
 # Checks for forms of half-integral weight on `Γ₁(4)`
 
 These checks use `TauCeti.HalfIntegralForm.finrank_Gamma1_four`, which transfers the dimension
-formula from `Γ₀(4)` through the general restriction equivalence.
+formula from `Γ₀(4)` through the level-four restriction equivalence.
 
 * Every form of weight `1/2` on `Γ₁(4)` is a multiple of `θ`: the space has dimension `1` and
   `θ ≠ 0`.

@@ -14,8 +14,8 @@ In half-integral weight the central element `-I` acts trivially, so a form on `�
 `Γ.adjoinNegOne` with the same underlying function. More generally, restriction is a linear
 equivalence when `Γ' ≤ Γ ≤ Γ'.adjoinNegOne`. These equivalences preserve cusp forms.
 
-The general restriction equivalence is the provider for the comparison between forms on
-`Γ₀(4)` and `Γ₁(4)` in `TauCeti.NumberTheory.ModularForms.HalfIntegral.LevelFour`.
+The extension equivalence identifies the cusp subspaces on `Γ` and `Γ.adjoinNegOne`
+(`TauCeti.HalfIntegralForm.map_cuspSpace_adjoinNegOneEquiv`).
 
 ## Main definitions
 

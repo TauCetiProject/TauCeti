@@ -153,7 +153,9 @@ infrastructure independent of the diamond operators.
   `CongruenceSubgroup.gamma0TwistOfUnit_apply_one_one`.
 * `CongruenceSubgroup.neg_one_mem_Gamma0` and
   `CongruenceSubgroup.Gamma0Map_toHomUnits_negOne`: `-I ∈ Γ₀(N)`, with lower-right entry the
-  unit `-1`; `CongruenceSubgroup.Gamma0.negOne` packages `-I` as an element of `Γ₀(N)`, with the
+  unit `-1`; `CongruenceSubgroup.Gamma0_le_adjoinNegOne_Gamma1` shows that
+  `Γ₀(N) ≤ ±Γ₁(N)` when every unit modulo `N` is `±1`;
+  `CongruenceSubgroup.Gamma0.negOne` packages `-I` as an element of `Γ₀(N)`, with the
   simp lemmas `CongruenceSubgroup.Gamma0.coe_negOne`, `CongruenceSubgroup.Gamma0.negOne_inv` and
   `CongruenceSubgroup.Gamma0Map_negOne`;
   `CongruenceSubgroup.neg_one_mem_Gamma1_iff`: `-I ∈ Γ₁(N) ↔ N ∣ 2`, so
@@ -734,6 +736,22 @@ theorem Gamma0Map_negOne : Gamma0Map N (Gamma0.negOne N) = -1 := by
 theorem Gamma0Map_toHomUnits_negOne :
     (Gamma0Map N).toHomUnits (Gamma0.negOne N) = -1 :=
   Units.ext (by simp)
+
+/-- If every unit modulo `N` is `±1`, every element of `Γ₀(N)` or its negative lies
+in `Γ₁(N)`. -/
+theorem Gamma0_le_adjoinNegOne_Gamma1 (hN : ∀ u : (ZMod N)ˣ, u = 1 ∨ u = -1) :
+    Gamma0 N ≤ (Gamma1 N).adjoinNegOne := by
+  intro γ hγ
+  apply Subgroup.mem_adjoinNegOne_iff.mpr
+  rcases hN ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩) with h | h
+  · exact Or.inl ((mem_Gamma1_iff_toHomUnits_eq_one ⟨γ, hγ⟩).mpr h)
+  · apply Or.inr
+    have h' : (Gamma0Map N).toHomUnits (Gamma0.negOne N * ⟨γ, hγ⟩) = 1 := by
+      rw [map_mul, Gamma0Map_toHomUnits_negOne, h, neg_one_mul, neg_neg]
+    have hneg : ((Gamma0.negOne N * ⟨γ, hγ⟩ : Gamma0 N) : SL(2, ℤ)) = -γ := by
+      rw [Subgroup.coe_mul, Gamma0.coe_negOne, neg_one_mul]
+    rw [← hneg]
+    exact (mem_Gamma1_iff_toHomUnits_eq_one (Gamma0.negOne N * ⟨γ, hγ⟩)).mpr h'
 
 /-- `-I` lies in `Γ₁(N)` exactly when `N ∣ 2`, i.e. for `N ∈ {1, 2}`. This is the degenerate
 range in which `Γ₁(N)` contains `-I`, so that all odd-weight forms for it vanish. -/
