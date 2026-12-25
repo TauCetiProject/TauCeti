@@ -202,6 +202,12 @@ theorem rowGraph_mul (Z : Matrix n n R) (γ : Matrix (n ⊕ n) (n ⊕ n) R) :
     ⟨_, _, _, _, (fromBlocks_toBlocks γ).symm⟩
   simp [rowGraph_def, fromCols_mul_fromBlocks]
 
+/-- The frame equation `(1, Z) γ = F (1, W)` determines `F` as the factor of automorphy `J_γ(Z)`
+and `W` through the numerator: it holds exactly when `F = J_γ(Z)` and `F W = B + Z D`. -/
+theorem rowGraph_mul_eq_mul_rowGraph_iff {Z W F : Matrix n n R} {γ : Matrix (n ⊕ n) (n ⊕ n) R} :
+    rowGraph Z * γ = F * rowGraph W ↔ F = rowGraphFactor γ Z ∧ F * W = rowGraphNum γ Z := by
+  rw [rowGraph_mul, rowGraph_def W, mul_fromCols, Matrix.mul_one, fromCols_ext_iff, eq_comm,
+    eq_comm (a := rowGraphNum γ Z)]
 
 @[simp]
 theorem rowGraph_mulVec_sumElim (Z : Matrix n n R) (u w : n → R) :
@@ -245,12 +251,10 @@ theorem transpose_rowGraphNum (γ : Matrix (n ⊕ n) (n ⊕ n) R) (Z : Matrix n 
     ⟨_, _, _, _, (fromBlocks_toBlocks γ).symm⟩
   simp [fromBlocks_transpose, add_comm]
 
-/-- Transposing and conjugating by the block swap reverses products. -/
-private theorem transpose_mul_submatrix_swap (γ γ' : Matrix (n ⊕ n) (n ⊕ n) R) :
-    (γ * γ')ᵀ.submatrix Sum.swap Sum.swap =
-      γ'ᵀ.submatrix Sum.swap Sum.swap * γᵀ.submatrix Sum.swap Sum.swap := by
-  rw [transpose_mul]
-  exact (submatrix_mul_equiv _ _ _ (Equiv.sumComm n n) _).symm
+/-- The row graph `(1, Z)` is surjective on column vectors: it is a quotient frame. -/
+theorem mulVecLin_rowGraph_surjective [DecidableEq n] (Z : Matrix n n R) :
+    Function.Surjective (rowGraph Z).mulVecLin :=
+  fun u ↦ ⟨Sum.elim u 0, by simp⟩
 
 end CommSemiring
 
@@ -301,11 +305,6 @@ theorem ker_mulVecLin_rowGraph (Z : Matrix n n R) :
     obtain rfl : y = w := funext fun i ↦ congrFun hy (Sum.inr i)
     simp
 
-/-- The row graph `(1, Z)` is surjective on column vectors: it is a quotient frame. -/
-theorem mulVecLin_rowGraph_surjective (Z : Matrix n n R) :
-    Function.Surjective (rowGraph Z).mulVecLin :=
-  fun u ↦ ⟨Sum.elim u 0, by simp⟩
-
 /-- The **right fractional action** `Z · γ = (A + Z C)⁻¹ (B + Z D)` of a block matrix
 `γ = (A B; C D)` on square matrices, with Mathlib's matrix inverse (which is `0` when `A + Z C` is
 singular). -/
@@ -336,6 +335,30 @@ theorem rowGraph_mul_eq_rowGraphFactor_mul (h : IsUnit (rowGraphFactor γ Z).det
   rw [rowGraph_mul, rowGraph_def (rowGraphAction γ Z), mul_fromCols, Matrix.mul_one,
     rowGraphFactor_mul_rowGraphAction h]
 
+/-- **Uniqueness of the action**: when the factor of automorphy `J_γ(Z)` is invertible, `Z · γ` is
+the only `W` with `J_γ(Z) W = B + Z D`. -/
+theorem rowGraphAction_eq_iff (h : IsUnit (rowGraphFactor γ Z).det) {W : Matrix n n R} :
+    rowGraphAction γ Z = W ↔ rowGraphFactor γ Z * W = rowGraphNum γ Z := by
+  constructor
+  · rintro rfl
+    exact rowGraphFactor_mul_rowGraphAction h
+  · intro hW
+    rw [rowGraphAction_def, ← hW, nonsing_inv_mul_cancel_left _ _ h]
+
+/-- **Uniqueness of the action in frame form**: if `(1, Z) γ = F (1, W)` with `F` invertible, then
+`W = Z · γ` (and `F = J_γ(Z)`, `Matrix.rowGraph_mul_eq_mul_rowGraph_iff`). -/
+theorem rowGraphAction_eq_of_rowGraph_mul_eq {F W : Matrix n n R} (hF : IsUnit F.det)
+    (h : rowGraph Z * γ = F * rowGraph W) : rowGraphAction γ Z = W := by
+  obtain ⟨rfl, hW⟩ := rowGraph_mul_eq_mul_rowGraph_iff.mp h
+  exact (rowGraphAction_eq_iff hF).mpr hW
+
+/-- The upper-right block of `γ`, eliminated through the action: `B = J_γ(Z) (Z · γ) - Z D`,
+whenever `J_γ(Z)` is invertible. -/
+theorem toBlocks₁₂_eq_rowGraphFactor_mul_rowGraphAction_sub
+    (h : IsUnit (rowGraphFactor γ Z).det) :
+    γ.toBlocks₁₂ = rowGraphFactor γ Z * rowGraphAction γ Z - Z * γ.toBlocks₂₂ :=
+  eq_sub_of_add_eq (rowGraphFactor_mul_rowGraphAction h).symm
+
 variable (γ Z) in
 /-- The transpose of the right fractional action is the fractional linear map
 `Matrix.blockFractionalLinear`, at `Zᵀ`, of the transpose of `γ` conjugated by the block swap. -/
@@ -350,8 +373,8 @@ theorem rowGraphFactor_mul_of_isUnit (h : IsUnit (rowGraphFactor γ Z).det) :
     rowGraphFactor (γ * γ') Z = rowGraphFactor γ Z * rowGraphFactor γ' (rowGraphAction γ Z) := by
   rw [← det_transpose, transpose_rowGraphFactor] at h
   rw [← transpose_inj, transpose_mul, transpose_rowGraphFactor, transpose_rowGraphFactor,
-    transpose_rowGraphFactor, transpose_rowGraphAction, transpose_mul_submatrix_swap,
-    blockDenom_mul_of_isUnit h]
+    transpose_rowGraphFactor, transpose_rowGraphAction, transpose_mul,
+    submatrix_mul _ _ _ _ _ Sum.swap_bijective, blockDenom_mul_of_isUnit h]
 
 /-- **The cocycle relation for the numerator**, `B_{γ γ'} + Z D_{γ γ'} = J_γ(Z) (B' + (Z · γ) D')`,
 whenever `J_γ(Z)` is invertible. -/
@@ -359,8 +382,8 @@ theorem rowGraphNum_mul_of_isUnit (h : IsUnit (rowGraphFactor γ Z).det) :
     rowGraphNum (γ * γ') Z = rowGraphFactor γ Z * rowGraphNum γ' (rowGraphAction γ Z) := by
   rw [← det_transpose, transpose_rowGraphFactor] at h
   rw [← transpose_inj, transpose_mul, transpose_rowGraphNum, transpose_rowGraphFactor,
-    transpose_rowGraphNum, transpose_rowGraphAction, transpose_mul_submatrix_swap,
-    blockNum_mul_of_isUnit h]
+    transpose_rowGraphNum, transpose_rowGraphAction, transpose_mul,
+    submatrix_mul _ _ _ _ _ Sum.swap_bijective, blockNum_mul_of_isUnit h]
 
 /-- **Compatibility with products**, `Z · (γ γ') = (Z · γ) · γ'`, whenever `J_γ(Z)` is invertible:
 the right fractional action is a right action. -/
@@ -368,7 +391,8 @@ theorem rowGraphAction_mul_of_isUnit (h : IsUnit (rowGraphFactor γ Z).det) :
     rowGraphAction (γ * γ') Z = rowGraphAction γ' (rowGraphAction γ Z) := by
   rw [← det_transpose, transpose_rowGraphFactor] at h
   rw [← transpose_inj, transpose_rowGraphAction, transpose_rowGraphAction,
-    transpose_rowGraphAction, transpose_mul_submatrix_swap, blockFractionalLinear_mul_of_isUnit h]
+    transpose_rowGraphAction, transpose_mul, submatrix_mul _ _ _ _ _ Sum.swap_bijective,
+    blockFractionalLinear_mul_of_isUnit h]
 
 /-- When `J_γ(Z)` is invertible, `J_{γ γ'}(Z)` is invertible exactly when `J_{γ'}(Z · γ)` is. -/
 theorem isUnit_det_rowGraphFactor_mul_iff (h : IsUnit (rowGraphFactor γ Z).det) :
@@ -382,12 +406,9 @@ into that of `Z`, by the matrix `D - C (Z · γ)` in the coordinates `y` of `(-Z
 theorem mul_rowGraphKernel_rowGraphAction (h : IsUnit (rowGraphFactor γ Z).det) :
     γ * rowGraphKernel (rowGraphAction γ Z) =
       rowGraphKernel Z * (γ.toBlocks₂₂ - γ.toBlocks₂₁ * rowGraphAction γ Z) := by
-  have hF := rowGraphFactor_mul_rowGraphAction h
-  rw [rowGraphFactor_def, rowGraphNum_def] at hF
+  have hB := toBlocks₁₂_eq_rowGraphFactor_mul_rowGraphAction_sub h
+  rw [rowGraphFactor_def] at hB
   set Z' := rowGraphAction γ Z
-  -- `B = (A + Z C) Z' - Z D` eliminates the upper-right block.
-  have hB : γ.toBlocks₁₂ = (γ.toBlocks₁₁ + Z * γ.toBlocks₂₁) * Z' - Z * γ.toBlocks₂₂ :=
-    eq_sub_of_add_eq hF.symm
   conv_lhs => rw [← fromBlocks_toBlocks γ]
   rw [rowGraphKernel_def, rowGraphKernel_def, fromBlocks_mul_fromRows, fromRows_mul, hB]
   congr 1
@@ -404,12 +425,8 @@ theorem rowGraphAction_sub_rowGraphAction {Z₀ : Matrix n n R} (h : IsUnit (row
     rowGraphAction γ Z - rowGraphAction γ Z₀ =
       (rowGraphFactor γ Z)⁻¹ * (Z - Z₀) *
         (γ.toBlocks₂₂ - γ.toBlocks₂₁ * rowGraphAction γ Z₀) := by
-  have hF₀ := rowGraphFactor_mul_rowGraphAction h₀
-  rw [rowGraphFactor_def, rowGraphNum_def] at hF₀
-  -- `B = (A + Z₀ C) (Z₀ · γ) - Z₀ D` eliminates the upper-right block.
-  have hB : γ.toBlocks₁₂ =
-      (γ.toBlocks₁₁ + Z₀ * γ.toBlocks₂₁) * rowGraphAction γ Z₀ - Z₀ * γ.toBlocks₂₂ :=
-    eq_sub_of_add_eq hF₀.symm
+  have hB := toBlocks₁₂_eq_rowGraphFactor_mul_rowGraphAction_sub h₀
+  rw [rowGraphFactor_def] at hB
   calc rowGraphAction γ Z - rowGraphAction γ Z₀
       = (rowGraphFactor γ Z)⁻¹ * (rowGraphNum γ Z - rowGraphFactor γ Z * rowGraphAction γ Z₀) := by
         rw [Matrix.mul_sub, nonsing_inv_mul_cancel_left _ _ h, rowGraphAction_def γ Z]
@@ -457,12 +474,12 @@ theorem transpose_sub_mul_rowGraphAction_mul_rowGraphFactor (hZ : Z.IsSymm) {c :
     (γ.toBlocks₂₂ - γ.toBlocks₂₁ * rowGraphAction γ Z)ᵀ * rowGraphFactor γ Z = c • 1 := by
   -- Pair the negative graph of `Z · γ` with the rows of `(1, Z) γ = J_γ(Z) (1, Z · γ)` in two
   -- ways, and compare the first blocks.
-  have key : c • rowGraph (rowGraphAction γ Z)ᵀ =
+  have key : (c • 1 : Matrix n n R) * rowGraph (rowGraphAction γ Z)ᵀ =
       (γ.toBlocks₂₂ - γ.toBlocks₂₁ * rowGraphAction γ Z)ᵀ * rowGraphFactor γ Z *
         rowGraph (rowGraphAction γ Z) := by
-    calc c • rowGraph (rowGraphAction γ Z)ᵀ
+    calc (c • 1 : Matrix n n R) * rowGraph (rowGraphAction γ Z)ᵀ
         = (rowGraphKernel (rowGraphAction γ Z))ᵀ * (γᵀ * J n R * γ) := by
-          rw [hγ, Matrix.mul_smul, transpose_rowGraphKernel_mul_J]
+          rw [hγ, Matrix.mul_smul, transpose_rowGraphKernel_mul_J, Matrix.smul_mul, Matrix.one_mul]
       _ = (γ * rowGraphKernel (rowGraphAction γ Z))ᵀ * J n R * γ := by
           rw [transpose_mul]
           simp only [Matrix.mul_assoc]
@@ -473,8 +490,9 @@ theorem transpose_sub_mul_rowGraphAction_mul_rowGraphFactor (hZ : Z.IsSymm) {c :
       _ = _ := by
           rw [transpose_rowGraphKernel_mul_J, hZ.eq, Matrix.mul_assoc,
             rowGraph_mul_eq_rowGraphFactor_mul h, Matrix.mul_assoc]
-  ext i j
-  simpa [rowGraph_def] using (congrFun₂ key i (Sum.inl j)).symm
+  rw [rowGraph_def, rowGraph_def, mul_fromCols, mul_fromCols, Matrix.mul_one,
+    Matrix.mul_one] at key
+  exact ((fromCols_ext_iff _ _ _ _).mp key).1.symm
 
 end CommRing
 
