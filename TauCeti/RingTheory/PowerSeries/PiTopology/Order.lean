@@ -31,12 +31,12 @@ units: if one factor is `0`, the family is multipliable whatever the others are.
 
 * `PowerSeries.tendsto_order_nhds_top_iff`: the orders of a family of power series tend to `⊤`
   along a filter if and only if every coefficient is eventually zero.
-* `PowerSeries.summable_of_tendsto_order_cofinite`,
-  `PowerSeries.multipliable_one_add_of_tendsto_order_cofinite`: if the orders of the `f i` tend to
-  `⊤`, then the family `f i` is summable and the family `1 + f i` is multipliable, for every
-  topology on the coefficients.
-* `PowerSeries.summable_prod_of_tendsto_order_cofinite`: under the same hypothesis, the products of
-  the `f i` over all finite sets of indices form a summable family.
+* `PowerSeries.WithPiTopology.summable_of_tendsto_order_cofinite_nhds_top`,
+  `PowerSeries.WithPiTopology.multipliable_one_add_of_tendsto_order_cofinite_nhds_top`: if the
+  orders of the `f i` tend to `⊤`, then the family `f i` is summable and the family `1 + f i` is
+  multipliable, for every topology on the coefficients.
+* `PowerSeries.WithPiTopology.summable_prod_of_tendsto_order_cofinite_nhds_top`: under the same
+  hypothesis, the products of the `f i` over all finite sets of indices form a summable family.
 * `PowerSeries.summable_iff_tendsto_order_cofinite`, `PowerSeries.summable_iff_tendsto_order`: a
   family, respectively a sequence, of power series is summable if and only if its orders tend
   to `⊤`.
@@ -61,7 +61,8 @@ units: if one factor is `0`, the family is multipliable whatever the others are.
   vanishing coefficients to orders in `PowerSeries.tendsto_order_nhds_top_iff` is adapted from the
   first of these, and the necessity for products follows the idea of the second: compare two
   finite products that differ by one factor.
-* The proof of `PowerSeries.summable_prod_of_tendsto_order_cofinite` is adapted from Mathlib's
+* The proof of `PowerSeries.WithPiTopology.summable_prod_of_tendsto_order_cofinite_nhds_top` is
+  adapted from Mathlib's
   `PowerSeries.WithPiTopology.summable_prod_of_tendsto_order_atTop_nhds_top`.
 -/
 
@@ -88,8 +89,9 @@ theorem tendsto_order_nhds_top_iff [Semiring R] {f : ι → R⟦X⟧} {l : Filte
 
 /-- A family of power series whose orders tend to `⊤` along the cofinite filter is summable
 coefficientwise, for every topology on the coefficients. -/
-theorem summable_of_tendsto_order_cofinite [Semiring R] [TopologicalSpace R] {f : ι → R⟦X⟧}
-    (h : Tendsto (fun i ↦ (f i).order) cofinite (𝓝 ⊤)) : Summable f :=
+theorem WithPiTopology.summable_of_tendsto_order_cofinite_nhds_top [Semiring R]
+    [TopologicalSpace R] {f : ι → R⟦X⟧} (h : Tendsto (fun i ↦ (f i).order) cofinite (𝓝 ⊤)) :
+    Summable f :=
   (WithPiTopology.summable_iff_summable_coeff R).2 fun n ↦
     summable_of_hasFiniteSupport (eventually_cofinite.1 (tendsto_order_nhds_top_iff.1 h n))
 
@@ -98,7 +100,8 @@ power series is summable coefficientwise if and only if its orders tend to `⊤`
 filter. -/
 theorem summable_iff_tendsto_order_cofinite [Ring R] [TopologicalSpace R] [DiscreteTopology R]
     {f : ι → R⟦X⟧} : Summable f ↔ Tendsto (fun i ↦ (f i).order) cofinite (𝓝 ⊤) := by
-  refine ⟨fun h ↦ tendsto_order_nhds_top_iff.2 fun n ↦ ?_, summable_of_tendsto_order_cofinite⟩
+  refine ⟨fun h ↦ tendsto_order_nhds_top_iff.2 fun n ↦ ?_,
+    WithPiTopology.summable_of_tendsto_order_cofinite_nhds_top⟩
   exact eventually_cofinite.2 <| Summable.hasFiniteSupport_of_discreteTopology _ <|
     (WithPiTopology.summable_iff_summable_coeff R).1 h n
 
@@ -116,7 +119,7 @@ variable [CommSemiring R] [TopologicalSpace R] {f : ι → R⟦X⟧}
 /-- If the orders of the power series `f i` tend to `⊤` along the cofinite filter, then the family
 of the products `∏ i ∈ s, f i`, indexed by the finite sets `s`, is summable coefficientwise, for
 every topology on the coefficients. -/
-theorem summable_prod_of_tendsto_order_cofinite
+theorem WithPiTopology.summable_prod_of_tendsto_order_cofinite_nhds_top
     (h : Tendsto (fun i ↦ (f i).order) cofinite (𝓝 ⊤)) : Summable (∏ i ∈ ·, f i) := by
   refine (WithPiTopology.summable_iff_summable_coeff R).2 fun n ↦ summable_of_hasFiniteSupport ?_
   have hfin := eventually_cofinite.1 (ENat.tendsto_nhds_top_iff_natCast_lt.1 h n)
@@ -129,9 +132,10 @@ theorem summable_prod_of_tendsto_order_cofinite
 
 /-- If the orders of the power series `f i` tend to `⊤` along the cofinite filter, then the family
 `1 + f i` is multipliable coefficientwise, for every topology on the coefficients. -/
-theorem multipliable_one_add_of_tendsto_order_cofinite
+theorem WithPiTopology.multipliable_one_add_of_tendsto_order_cofinite_nhds_top
     (h : Tendsto (fun i ↦ (f i).order) cofinite (𝓝 ⊤)) : Multipliable (fun i ↦ 1 + f i) :=
-  multipliable_one_add_of_summable_prod (summable_prod_of_tendsto_order_cofinite h)
+  multipliable_one_add_of_summable_prod <|
+    WithPiTopology.summable_prod_of_tendsto_order_cofinite_nhds_top h
 
 end CommSemiring
 
@@ -146,7 +150,7 @@ theorem multipliable_one_add_iff_tendsto_order_cofinite {f : ι → R⟦X⟧}
     (hf : ∀ i, IsUnit (1 + f i)) :
     Multipliable (fun i ↦ 1 + f i) ↔ Tendsto (fun i ↦ (f i).order) cofinite (𝓝 ⊤) := by
   classical
-  refine ⟨fun ⟨P, hP⟩ ↦ ?_, multipliable_one_add_of_tendsto_order_cofinite⟩
+  refine ⟨fun ⟨P, hP⟩ ↦ ?_, WithPiTopology.multipliable_one_add_of_tendsto_order_cofinite_nhds_top⟩
   rw [HasProd, WithPiTopology.tendsto_iff_coeff_tendsto] at hP
   simp only [SummationFilter.unconditional_filter, nhds_discrete, tendsto_pure] at hP
   refine tendsto_order_nhds_top_iff.2 fun n ↦ ?_
