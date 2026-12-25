@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Pi
-import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The characteristic polynomial of a coordinatewise endomorphism

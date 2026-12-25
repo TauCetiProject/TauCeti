@@ -97,6 +97,8 @@ theorem differential_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H)
     Derivation.mapValue_ofId_eq_pointInCounitAlgebra]
 
 /-- The image of `W` fixes the image of the differential. -/
+-- Match the adjoint action before `Derivation.adDerivationLieEquiv_apply` unfolds it.
+@[simp↓]
 theorem adDerivationLieEquiv_weil_differential (ψ : ArthurHom W H) (w : W)
     (A : SpecialLinear.sl (Fin 2) k) :
     Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.weil w))
@@ -176,12 +178,16 @@ theorem neutral_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) :
   ψ.differential_smul g _
 
 /-- The image of `W` fixes `N_ψ`. -/
+-- Match the adjoint action before `Derivation.adDerivationLieEquiv_apply` unfolds it.
+@[simp↓]
 theorem adDerivationLieEquiv_weil_nilpotent (ψ : ArthurHom W H) (w : W) :
     Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.weil w)) ψ.nilpotent =
       ψ.nilpotent :=
   ψ.adDerivationLieEquiv_weil_differential w _
 
 /-- The image of `W` fixes the neutral element. -/
+-- Match the adjoint action before `Derivation.adDerivationLieEquiv_apply` unfolds it.
+@[simp↓]
 theorem adDerivationLieEquiv_weil_neutral (ψ : ArthurHom W H) (w : W) :
     Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.weil w)) ψ.neutral =
       ψ.neutral :=

@@ -10,11 +10,11 @@ public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Data.Multiset.Replicate
 import TauCeti.LinearAlgebra.Charpoly.DirectSum
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.NumberTheory.WeilNumber.Twist
-import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Weights of the Langlands homomorphism of an Arthur homomorphism

@@ -221,6 +221,8 @@ theorem derivationComp_derivationComp_eq_self_of_comp_eq_id (φ : A' →ₐc[R] 
   rw [← LinearMap.comp_apply, ← derivationComp_comp, h, derivationComp_id, LinearMap.id_apply]
 
 /-- The differential of the trivial homomorphism is zero. -/
+-- Match the trivial homomorphism before `derivationComp_comp` splits it into its two factors.
+@[simp↓]
 theorem derivationComp_unitBialgHom_comp_counitBialgHom :
     derivationComp (B := B)
       ((Bialgebra.unitBialgHom R A).comp (Bialgebra.counitBialgHom R A')) = 0 := by

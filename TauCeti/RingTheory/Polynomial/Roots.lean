@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Polynomial.Vieta
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Separable
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
@@ -65,8 +64,6 @@ constant coefficient of `X ^ m - s`.
   nonzero is the union of the root sets of the factors.
 * `Polynomial.roots_prod_toFinset`: the distinct roots of a finite product of nonzero polynomials
   are those of the factors together.
-* `Polynomial.aroots_prod`: the roots in `E`, with multiplicity, of a finite product of polynomials
-  whose base changes to `E` are nonzero are those of the factors together.
 * `Polynomial.aroots_prod_toFinset`: the distinct roots of a finite product of polynomials whose
   base changes to `E` are nonzero are those of the factors together.
 * `Polynomial.exists_mem_aroots_of_degree_pos`: a polynomial of positive degree has a root in
@@ -171,14 +168,6 @@ theorem roots_prod_toFinset [IsDomain F] [DecidableEq F]
     (s.prod f).roots.toFinset = s.biUnion fun k ↦ (f k).roots.toFinset := by
   classical
   rw [roots_prod _ _ (Finset.prod_ne_zero_iff.mpr hf), Finset.bind_toFinset, s.val_toFinset]
-
-/-- The roots in `E` of a finite product of polynomials are those of the factors together, with
-multiplicity, provided no factor vanishes after base change to `E`. -/
-theorem aroots_prod {ι : Type*} (s : Finset ι) (f : ι → F[X])
-    (hf : ∀ k ∈ s, (f k).map (algebraMap F E) ≠ 0) :
-    (∏ k ∈ s, f k).aroots E = ∑ k ∈ s, (f k).aroots E := by
-  simpa only [aroots_def, Polynomial.map_prod, Multiset.sum_map_singleton] using
-    sum_map_roots_prod s (fun k ↦ (f k).map (algebraMap F E)) hf fun a ↦ ({a} : Multiset E)
 
 /-- The distinct roots in `E` of a finite product of polynomials are those of the factors together,
 provided no factor vanishes after base change to `E`. -/

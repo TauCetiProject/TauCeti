@@ -317,6 +317,7 @@ theorem sl2Points_ofWeil : (ofWeil φ).sl2Points = 1 := by
   simp
 
 /-- Conjugating the Arthur homomorphism of `φ` conjugates `φ`. -/
+@[simp]
 theorem smul_ofWeil (g : WithConv (H →ₐ[k] k)) :
     g • ofWeil φ = ofWeil ((MulAut.conj g).toMonoidHom.comp φ) :=
   ArthurHom.ext (MonoidHom.ext fun w ↦ by simp)
@@ -367,6 +368,7 @@ theorem sl2Points_ofSl2 (x : SL(2, k)) : (ofSl2 W s).sl2Points x =
   rw [sl2Points_apply, sl2_ofSl2]
 
 /-- Conjugating the Arthur homomorphism of `s` conjugates `s`. -/
+@[simp]
 theorem smul_ofSl2 (g : WithConv (H →ₐ[k] k)) : g • ofSl2 W s = ofSl2 W (g • s) :=
   ArthurHom.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
 
