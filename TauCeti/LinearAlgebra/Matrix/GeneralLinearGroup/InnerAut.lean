@@ -49,6 +49,8 @@ fppf quotient of `GLₙ` by its center.
   invertible scalar.
 * `Matrix.GeneralLinearGroup.trace_innerAut`, `Matrix.GeneralLinearGroup.map_innerAut_apply`:
   conjugation preserves the trace and commutes with entrywise ring homomorphisms.
+* `Matrix.GeneralLinearGroup.coe_conj_comp_map_comp_apply`: the matrices of the homomorphism
+  `x ↦ g f(ρ x) g⁻¹`.
 * `Matrix.GeneralLinearGroup.mem_map_innerAut_iff`: `x ∈ g Λ g⁻¹` iff `g⁻¹ x g ∈ Λ`, for instance
   for `Λ = M_n(S)`.
 * `Matrix.GeneralLinearGroup.units_toSubmonoid_map_innerAut`: the unit group of `g Λ g⁻¹` is
@@ -130,6 +132,12 @@ theorem trace_innerAut [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
     (innerAut g x).trace = x.trace := by
   rw [innerAut_apply, trace_units_conj]
 
+/-- Applying a ring homomorphism `f` to the entries of a matrix and conjugating by an invertible
+matrix turns the trace into its image under `f`. -/
+theorem trace_innerAut_map {S : Type*} [Semiring R] [CommSemiring S] (f : R →+* S) (g : GL n S)
+    (x : Matrix n n R) : (innerAut g (x.map f)).trace = f x.trace := by
+  rw [trace_innerAut, ← AddMonoidHom.map_trace]
+
 /-- An element lies in the conjugate `g Λ g⁻¹` of a subalgebra `Λ` of the matrix algebra exactly
 when its conjugate `g⁻¹ x g` lies in `Λ`. -/
 theorem mem_map_innerAut_iff {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
@@ -176,6 +184,15 @@ theorem map_innerAut_apply {S : Type*} [CommRing S] (f : R →+* S) (g : GL n R)
     (x : Matrix n n R) : (innerAut g x).map f = innerAut (map f g) (x.map f) := by
   rw [innerAut_apply, innerAut_apply, Matrix.map_mul, Matrix.map_mul, ← map_inv, val_map_apply,
     val_map_apply]
+
+/-- The matrix at `x` of the homomorphism `x ↦ g f(ρ x) g⁻¹` obtained from `ρ : G →* GL n R` by
+applying a ring homomorphism `f` and conjugating by `g` is the conjugate by `g` of `f(ρ x)`. -/
+theorem coe_conj_comp_map_comp_apply {S G : Type*} [CommRing S] [Monoid G] (ρ : G →* GL n R)
+    (f : R →+* S) (g : GL n S) (x : G) :
+    (((MulAut.conj g).toMonoidHom.comp ((map f).comp ρ)) x : Matrix n n S) =
+      innerAut g ((ρ x : Matrix n n R).map f) := by
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, Units.val_mul,
+    innerAut_apply, val_map_apply]
 
 /-- **An inner automorphism of a matrix algebra is trivial exactly when the conjugating matrix is
 central**, that is, an invertible scalar matrix. -/

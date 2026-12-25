@@ -201,9 +201,15 @@ of `H` is all of `𝔰𝔩₂(𝔽_ℓ)`. -/
 private theorem layer_eq_ker_trace (hℓ2 : ℓ ≠ 2) {H : Subgroup SL(2, ℤ_[ℓ])}
     (hmap : H.map (SpecialLinearGroup.map (toZMod (p := ℓ))) = ⊤) (h0 : layer H 0 ≠ ⊥) (k : ℕ) :
     layer H k = LinearMap.ker (traceLinearMap (Fin 2) (ZMod ℓ) (ZMod ℓ)) := by
+  have hconj {M M' : Matrix (Fin 2) (Fin 2) (ZMod ℓ)} (hM : M.det = 1) (hM' : M.adjugate = M') :
+      ∀ X ∈ layer H 0, M * X * M' ∈ layer H 0 := fun X hX ↦ by
+    have hinv : ((⟨M, hM⟩⁻¹ : SL(2, ZMod ℓ)) : Matrix (Fin 2) (Fin 2) (ZMod ℓ)) = M' :=
+      (SpecialLinearGroup.coe_inv _).trans hM'
+    simpa only [hinv] using conj_mem_layer hmap 0 ⟨M, hM⟩ X hX
   have h0 := eq_ker_traceLinearMap_of_conj_mem
     (Ring.two_ne_zero (by rwa [ZMod.ringChar_zmod_n])) (layer_le_ker_trace H 0) h0
-    (conj_mem_layer hmap 0)
+    (hconj (by simp) (by simp [adjugate_fin_two_of]))
+    (hconj (by simp) (by simp [adjugate_fin_two_of]))
   refine le_antisymm (layer_le_ker_trace H k) ?_
   rw [← h0]
   induction k with
