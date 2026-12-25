@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Etale.Torsor.Tower.Basic
 
 import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
 import TauCeti.Algebra.Colimit.FinitePresentation
+import TauCeti.RingTheory.Etale.Torsor.Splitting
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Colimit
 
 /-!
