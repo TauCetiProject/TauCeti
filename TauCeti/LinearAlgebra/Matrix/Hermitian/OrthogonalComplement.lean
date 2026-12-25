@@ -88,8 +88,8 @@ theorem exists_injective_mulVec_and_mulVec_eq_zero_iff_and_det_ne_zero [Decidabl
     refine ⟨g, g.isUnit, ?_⟩
     rw [← hg]
     dsimp only
-    rw [GeneralLinearGroup.smul_def, ← @Equiv.coe_refl m, mul_submatrix_one]
-    rfl
+    rw [GeneralLinearGroup.smul_def, ← @Equiv.coe_refl m, mul_submatrix_one, Equiv.refl_symm,
+      Equiv.coe_refl, Function.id_comp]
   -- `H` is the inverse of the Gram matrix `gᴴ * G * g`
   have hgdet : IsUnit (gᴴ * G * g).det := by
     have hg := ((isUnit_iff_isUnit_det g).1 hgu).ne_zero
