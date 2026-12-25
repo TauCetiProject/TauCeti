@@ -126,11 +126,7 @@ private theorem exists_isLUB_tendsto_of_monotone {ι : Type*} [Preorder ι] [IsD
   have hbd : Bornology.IsBounded (f '' Ici i₀) := by
     refine isBounded_iff_forall_norm_le.mpr ⟨‖f i₀‖ + ‖B - f i₀‖, ?_⟩
     rintro _ ⟨i, hi, rfl⟩
-    calc ‖f i‖ = ‖f i₀ + (f i - f i₀)‖ := by rw [add_sub_cancel]
-      _ ≤ ‖f i₀‖ + ‖f i - f i₀‖ := norm_add_le _ _
-      _ ≤ _ := by
-        gcongr
-        exact norm_le_norm_of_nonneg_of_le (sub_nonneg.mpr (hf hi)) (sub_le_sub_right (hB i) _)
+    exact norm_le_norm_add_norm_sub_of_le_of_le (hf hi) (hB i)
   have hmem : y ∈ closure ((fun (g : E →L[𝕜] E) => (g : E → E)) '' (f '' Ici i₀)) :=
     mem_closure_of_tendsto (tendsto_pi_nhds.mpr hy)
       ((eventually_ge_atTop i₀).mono fun i hi => mem_image_of_mem _ (mem_image_of_mem _ hi))
