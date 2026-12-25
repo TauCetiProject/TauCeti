@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Quasiregular.Dilatation.ACL
-import TauCeti.Analysis.Calculus.ACL.Algebra
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Examples.Analysis.Matrix.SpectralGradient
 

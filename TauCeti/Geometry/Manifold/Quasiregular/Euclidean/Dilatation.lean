@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Quasiregular.Dilatation.Basic
 public import TauCeti.Geometry.Manifold.Quasiregular.Euclidean
 public import TauCeti.Geometry.Manifold.Quasiregular.InnerDistortion
 import TauCeti.Geometry.Manifold.Measure.EuclideanOpens
+import TauCeti.Geometry.Manifold.Riemannian.Restriction.MinimalStretch
 import TauCeti.Geometry.Manifold.Sobolev.Map.Euclidean
 
 /-!
@@ -30,12 +31,9 @@ Rickman and Väisälä a map is `K`-quasiregular when `K(f) ≤ K`.
 
 ## Main results
 
-* `TauCeti.isQuasiregularMap_opens_iff`: quasiregular maps, without a constant.
 * `TauCeti.Manifold.Orientation.outerDistortion_opens`,
   `TauCeti.Manifold.Orientation.innerDistortion_opens`,
   `TauCeti.Manifold.Orientation.maximalDistortion_opens`: agreement of the distortions.
-* `TauCeti.Manifold.minimalStretch_tangentSpace_open_vectorSpace`: the minimal stretch for the flat
-  metrics on the tangent spaces is the minimal stretch in `E`.
 
 ## References
 
@@ -50,40 +48,7 @@ open scoped ENNReal Manifold TauCeti
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- For the flat Riemannian metrics of an open subset `Ω` of `E` and of `F`, the minimal stretch of
-a map between tangent spaces is its minimal stretch as a map `E →ₗ[ℝ] F`. -/
-theorem Manifold.minimalStretch_tangentSpace_open_vectorSpace {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {Ω : Opens E} (x : Ω) (y : F)
-    (A : E →ₗ[ℝ] F) :
-    LinearMap.minimalStretch (E := TangentSpace 𝓘(ℝ, E) x) (F := TangentSpace 𝓘(ℝ, F) y) A =
-      A.minimalStretch := by
-  let eE : TangentSpace 𝓘(ℝ, E) x ≃ₗᵢ[ℝ] E :=
-    (tangentSpaceOpenLinearIsometryEquiv Ω x).trans (fromTangentSpaceₗᵢ (x : E))
-  let eF : TangentSpace 𝓘(ℝ, F) y ≃ₗᵢ[ℝ] F := fromTangentSpaceₗᵢ y
-  -- Both isometries are the identity on vectors, so `eF ∘ A` and `A ∘ eE` are the same map.
-  have hE (v : TangentSpace 𝓘(ℝ, E) x) : eE v = v := by
-    simp only [eE, LinearIsometryEquiv.trans_apply, coe_tangentSpaceOpenLinearIsometryEquiv,
-      tangentSpaceOpenEquiv_apply]
-    exact fromTangentSpaceₗᵢ_apply (x : E) v
-  have hF (v : TangentSpace 𝓘(ℝ, F) y) : eF v = v := fromTangentSpaceₗᵢ_apply y v
-  have h : (eF : TangentSpace 𝓘(ℝ, F) y →ₗ[ℝ] F) ∘ₗ A =
-      A ∘ₗ (eE : TangentSpace 𝓘(ℝ, E) x →ₗ[ℝ] E) :=
-    LinearMap.ext fun v ↦ (hF (A v)).trans (congrArg A (hE v)).symm
-  exact (LinearMap.minimalStretch_linearIsometryEquiv_comp (E := TangentSpace 𝓘(ℝ, E) x) eF
-    A).symm.trans ((congrArg _ h).trans (LinearMap.minimalStretch_comp_linearIsometryEquiv A eE))
-
-variable [MeasurableSpace E] [BorelSpace E] {n : ℕ} [NeZero n] {Ω : Opens E} {f : E → E}
-
-/-- For the flat metric and one constant orientation of `E` on both sides, the restriction of `f` to
-the open submanifold `Ω` is quasiregular as a map of oriented Riemannian manifolds exactly when `f`
-is Euclidean `K`-quasiregular on `Ω` for some `K`. -/
-theorem isQuasiregularMap_opens_iff (o : Orientation ℝ E (Fin n))
-    (hn : Fintype.card (Fin n) = finrank ℝ E) :
-    IsQuasiregularMap ((Manifold.Orientation.model (I := 𝓘(ℝ, E)) o hn).restrict Ω)
-        (Manifold.Orientation.model (I := 𝓘(ℝ, E)) o hn) (f ∘ ((↑) : Ω → E)) ↔
-      ∃ K, IsQuasiregularOn K Ω f :=
-  isQuasiregularMap_iff.trans (exists_congr fun _ ↦ isKQuasiregularMap_opens_iff o hn)
+  [MeasurableSpace E] [BorelSpace E] {n : ℕ} [NeZero n] {Ω : Opens E} {f : E → E}
 
 namespace Manifold.Orientation
 

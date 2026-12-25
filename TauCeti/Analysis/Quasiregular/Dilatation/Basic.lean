@@ -15,10 +15,10 @@ import TauCeti.Topology.Instances.ENNReal.OfRealBiInf
 Let `E` be a real inner product space of finite dimension `n`, `Ω ⊆ E` open and `f : E → E`. For a
 map `f` that is quasiregular on `Ω` (`TauCeti.IsQuasiregularOn`), with weak derivative `Du`,
 
-* the *outer dilatation* `K_O(f)` as the least `K ≥ 1` with `‖Du‖ⁿ ≤ K det Du` almost everywhere;
-* the *inner dilatation* `K_I(f)` as the least `K ≥ 1` with `det Du ≤ K ℓ(Du)ⁿ` almost everywhere,
+* the *outer dilatation* `K_O(f)` is the least `K ≥ 1` with `‖Du‖ⁿ ≤ K det Du` almost everywhere;
+* the *inner dilatation* `K_I(f)` is the least `K ≥ 1` with `det Du ≤ K ℓ(Du)ⁿ` almost everywhere,
   where `ℓ` is the minimal stretch (`LinearMap.minimalStretch`);
-* the *maximal dilatation* `K(f)` as the larger of the two;
+* the *maximal dilatation* `K(f)` is the larger of the two;
 
 and all three are `∞` for a map that is not quasiregular. We define them as infima in `[0, ∞]` of
 the admissible constants, the infimum of the empty set being `∞`, and prove that a finite infimum is
