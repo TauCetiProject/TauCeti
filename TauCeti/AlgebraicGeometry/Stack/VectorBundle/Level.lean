@@ -39,12 +39,19 @@ Weil restriction, and of the morphism forgetting the level structure, is not tre
 * `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.mk`,
   `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.trivialization`: a point over `T` is a vector
   bundle on `T ×_B X` with a trivialization of its restriction to `T ×_B N`;
+* `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.isoMk`,
+  `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.exists_map_eq_iff`: morphisms of bundles with
+  level structure are morphisms of bundles compatible with the trivializations;
 * `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.forget`,
   `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.restrict`: forget the level structure, or
   restrict it along `N' ⟶ N`;
+* `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.trivialization_map_obj`,
+  `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.trivialization_restrict`: the trivializations of
+  a base change along `T' ⟶ T`, and of a restriction along `N' ⟶ N`, are pullbacks;
 * `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.levelGroupMulEquiv`: the group acting on level
   structures over `T` is `GL_n(Γ(T ×_B N, 𝒪))`, compatibly with base change
-  (`TauCeti.AlgebraicGeometry.vectorBundleLevelStack.mappingConstAutMap_levelGroupMulEquiv`);
+  (`TauCeti.AlgebraicGeometry.vectorBundleLevelStack.mappingConstAutMap_levelGroupMulEquiv`), and
+  `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.trivialization_smul` computes the action;
 * `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.existsUnique_smul_iso`: the action is simply
   transitive on the level structures of a fixed bundle;
 * `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.isLocallyEssSurj_forget`: for `N` finite over
@@ -54,8 +61,10 @@ Weil restriction, and of the morphism forgetting the level structure, is not tre
 
 ## References
 
-* Yakov Varshavsky, *Moduli spaces of principal F-bundles*, Selecta Math. 10 (2004), 131–166, for
-  level structures on bundles along a finite subscheme of a curve.
+* Vincent Lafforgue, *Chtoucas pour les groupes réductifs et paramétrisation de Langlands globale*,
+  J. Amer. Math. Soc. 31 (2018), §1, (1.1), p. 41 and §2, Definition 2.1, p. 52 (page numbers of
+  [arXiv:1209.5352v10](https://arxiv.org/abs/1209.5352v10)), for bundles with a trivialization along
+  a finite subscheme of a curve, and the action of the Weil restriction on the trivializations.
 -/
 
 public section
@@ -159,6 +168,28 @@ noncomputable def framingEquiv (E : (vectorBundleStack n X).obj (.mk (op T))) :
         left_inv _ := Iso.ext rfl
         right_inv _ := rfl }
 
+/-- The trivialization corresponding to a framing `φ` is `φ`, read on sheaves through the
+identifications of the restriction of `E` and of the trivial bundle. -/
+@[simp]
+lemma framingEquiv_apply (E : (vectorBundleStack n X).obj (.mk (op T)))
+    (φ : ((Pseudofunctor.mappingRestrict (Descent.vectorBundlePseudofunctor n).core i).app
+      (.mk (op T))).toFunctor.obj E ≅ trivialBundle n N T) :
+    framingEquiv i E φ = (((vectorBundleStack.mappingRestrictObjEquivIso n i T).app E).symm ≪≫
+      (vectorBundleStack.objEquiv n N T).functor.mapIso φ ≪≫
+        objEquivTrivialBundleIso n N T).hom.iso :=
+  (rfl)
+
+/-- The framing corresponding to a trivialization `φ` of the restriction of `E`. -/
+@[simp]
+lemma framingEquiv_symm_apply (E : (vectorBundleStack n X).obj (.mk (op T)))
+    (φ : (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).obj
+      ((vectorBundleStack.objEquiv n X T).functor.obj E).of ≅
+        FixedRank.free (pullback T.hom N.hom) n) :
+    (framingEquiv i E).symm φ = (vectorBundleStack.objEquiv n N T).fullyFaithfulFunctor.preimageIso
+      ((vectorBundleStack.mappingRestrictObjEquivIso n i T).app E ≪≫ Core.isoMk φ ≪≫
+        (objEquivTrivialBundleIso n N T).symm) :=
+  (rfl)
+
 -- Exposed so that the bundle underlying `mk E φ` is `E` by definition, which the statement of
 -- `trivialization_mk` uses.
 /-- The vector bundle `E` on `T ×_B X` with the level structure given by a trivialization `φ` of its
@@ -178,6 +209,11 @@ noncomputable def trivialization (x : (vectorBundleLevelStack n i).obj (.mk (op 
         (((forget n i).app (.mk (op T))).toFunctor.obj x)).of ≅
           FixedRank.free (pullback T.hom N.hom) n :=
   framingEquiv i _ (Pseudofunctor.framedMapping.framing x)
+
+/-- The trivialization of a point is the one corresponding to its framing. -/
+lemma trivialization_eq (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
+    trivialization x = framingEquiv i _ (Pseudofunctor.framedMapping.framing x) :=
+  (rfl)
 
 /-- The bundle underlying `mk E φ` is `E`. -/
 @[simp]
@@ -204,30 +240,155 @@ lemma mk_trivialization (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
   (congrArg (Pseudofunctor.framedMapping.mk _) ((framingEquiv i _).symm_apply_apply _)).trans
     (Pseudofunctor.framedMapping.mk_framing x)
 
+/-- A morphism `a` between the underlying bundles is a morphism of bundles with level structure if
+and only if its restriction to `T ×_B N` is compatible with the trivializations. -/
+lemma exists_map_eq_iff {x y : (vectorBundleLevelStack n i).obj (.mk (op T))}
+    (a : ((forget n i).app (.mk (op T))).toFunctor.obj x ⟶
+      ((forget n i).app (.mk (op T))).toFunctor.obj y) :
+    (∃ f : x ⟶ y, ((forget n i).app (.mk (op T))).toFunctor.map f = a) ↔
+      (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).map
+        ((vectorBundleStack.objEquiv n X T).functor.map a).iso.hom ≫ (trivialization y).hom =
+          (trivialization x).hom := by
+  let F := (vectorBundleStack.objEquiv n N T).functor
+  let r := vectorBundleStack.mappingRestrictObjEquivIso n i T
+  let θ := objEquivTrivialBundleIso n N T
+  rw [Pseudofunctor.framedMapping.exists_map_eq_iff, ← F.map_injective.eq_iff, F.map_comp,
+    ← cancel_mono θ.hom, ← cancel_epi (r.inv.app _), trivialization_eq, trivialization_eq,
+    framingEquiv_apply, framingEquiv_apply]
+  have hr : r.inv.app (((forget n i).app (.mk (op T))).toFunctor.obj x) ≫
+      F.map (((Pseudofunctor.mappingRestrict (Descent.vectorBundlePseudofunctor n).core i).app
+        (.mk (op T))).toFunctor.map a) =
+      (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).core.map
+        ((vectorBundleStack.objEquiv n X T).functor.map a) ≫ r.inv.app _ :=
+    (r.inv.naturality a).symm
+  rw [Category.assoc, reassoc_of% hr]
+  exact Core.hom_ext_iff
+
+/-- An isomorphism of bundles with level structure, from an isomorphism of the underlying bundles
+whose restriction to `T ×_B N` is compatible with the trivializations. -/
+noncomputable def isoMk {x y : (vectorBundleLevelStack n i).obj (.mk (op T))}
+    (a : ((forget n i).app (.mk (op T))).toFunctor.obj x ≅
+      ((forget n i).app (.mk (op T))).toFunctor.obj y)
+    (h : (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).map
+      ((vectorBundleStack.objEquiv n X T).functor.map a.hom).iso.hom ≫ (trivialization y).hom =
+        (trivialization x).hom) :
+    x ≅ y :=
+  Pseudofunctor.framedMapping.isoMk a
+    ((Pseudofunctor.framedMapping.exists_map_eq_iff a.hom).1 ((exists_map_eq_iff a.hom).2 h))
+
+/-- The isomorphism of bundles underlying `isoMk a h` is `a`. -/
+@[simp]
+lemma forget_app_mapIso_isoMk {x y : (vectorBundleLevelStack n i).obj (.mk (op T))}
+    (a : ((forget n i).app (.mk (op T))).toFunctor.obj x ≅
+      ((forget n i).app (.mk (op T))).toFunctor.obj y)
+    (h : (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).map
+      ((vectorBundleStack.objEquiv n X T).functor.map a.hom).iso.hom ≫ (trivialization y).hom =
+        (trivialization x).hom) :
+    ((forget n i).app (.mk (op T))).toFunctor.mapIso (isoMk a h) = a :=
+  Pseudofunctor.framedMapping.framedMappingForget_app_mapIso_isoMk _ _
+
+/-- The trivialization of a point is its framing followed by the identification
+`Descent.mapFreeVectorBundleIso` of the pullback of the trivial bundle along `T ×_B N ⟶ N`, read on
+sheaves through the fibre equivalences of the pseudofunctor of vector bundles. -/
+lemma trivialization_hom (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
+    (trivialization x).hom =
+      ((Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n
+          (((Over.fiberProduct B).map i).app T)).inv.app
+            (((forget n i).app (.mk (op T))).toFunctor.obj x) ≫
+        (Descent.vectorBundlePseudofunctorEquiv n _).functor.core.map
+          ((Pseudofunctor.framedMapping.framing x).hom ≫
+            (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T)).hom)).iso.hom := by
+  -- Both comparisons of the restriction of the bundle are the same equality of objects.
+  have h : (vectorBundleStack.mappingRestrictObjEquivIso n i T).inv.app
+      (((forget n i).app (.mk (op T))).toFunctor.obj x) =
+        (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n
+          (((Over.fiberProduct B).map i).app T)).inv.app _ :=
+    (vectorBundleStack.mappingRestrictObjEquivIso_inv_app n i T _).trans
+      (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_inv_app n _ _).symm
+  rw [trivialization_eq, framingEquiv_apply]
+  -- The equivalence `vectorBundleStack.objEquiv n N T` is by definition the core of the fibre
+  -- equivalence `Descent.vectorBundlePseudofunctorEquiv` over `T ×_B N`.
+  exact (congrArg (fun f ↦ ((vectorBundleStack.mappingRestrictObjEquivIso n i T).inv.app _ ≫
+    f).iso.hom) (Functor.map_comp (vectorBundleStack.objEquiv n N T).functor _ _).symm).trans
+      (congrArg (fun f ↦ (CoreHom.iso f).hom) (congrArg (· ≫ _) h))
+
+/-- **Base change of level structures.** The trivialization of the base change of a point `x` along
+`g : T' ⟶ T` is the pullback of the trivialization of `x` along `T' ×_B N ⟶ T ×_B N`, through the
+identifications of the pullbacks of the underlying bundle and of the free sheaf. -/
+@[simp]
+theorem trivialization_map_obj {T' : Over B} (g : T' ⟶ T)
+    (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
+    (trivialization (((vectorBundleLevelStack n i).map g.op.toLoc).toFunctor.obj x)).hom =
+      (FixedRank.pullback (((Over.fiberProduct B).map i).app T')).map
+          ((vectorBundleStack.mapObjEquivIso n X g).hom.app
+            (((forget n i).app (.mk (op T))).toFunctor.obj x)).iso.hom ≫
+        (FixedRank.pullbackComp (((Over.fiberProduct B).map i).app T')
+          (((Over.fiberProduct B).obj X).map g)).hom.app _ ≫
+        eqToHom (congrArg (fun p ↦ (FixedRank.pullback p).obj ((vectorBundleStack.objEquiv n X
+          T).functor.obj (((forget n i).app (.mk (op T))).toFunctor.obj x)).of)
+            (((Over.fiberProduct B).map i).naturality g).symm) ≫
+        (FixedRank.pullbackComp (((Over.fiberProduct B).obj N).map g)
+          (((Over.fiberProduct B).map i).app T)).inv.app _ ≫
+        (FixedRank.pullback (((Over.fiberProduct B).obj N).map g)).map (trivialization x).hom ≫
+        (FixedRank.pullbackFreeIso n (((Over.fiberProduct B).obj N).map g)).hom := by
+  have h := Pseudofunctor.framedMapping.framing_map_obj_hom_comp g.op.toLoc x
+    (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T)).hom
+    (Descent.mapFreeVectorBundleIso n (((Over.fiberProduct B).obj N).map g)).hom
+    (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T')).hom (by
+      rw [Pseudofunctor.mappingConstIso_hom]
+      exact Descent.mapFreeVectorBundleIso_comp n _ _ _
+        (Over.fiberProduct_obj_map_comp_fiberProductSnd N g))
+  rw [Pseudofunctor.mappingRestrict_naturality] at h
+  have h' := Descent.vectorBundlePseudofunctorEquiv_map_isoMapOfCommSq_comp_iso_hom n
+    (((Over.fiberProduct B).map i).app T') (((Over.fiberProduct B).obj X).map g)
+    (((Over.fiberProduct B).obj N).map g) (((Over.fiberProduct B).map i).app T)
+    (((Over.fiberProduct B).map i).naturality g).symm
+    (CommSq.mk ((NatTrans.op ((Over.fiberProduct B).map i)).naturality g.op)).toLoc _ _
+    (trivialization_hom x)
+  rw [Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_hom_app] at h'
+  rw [vectorBundleStack.mapObjEquivIso_hom_app]
+  refine (trivialization_hom (((vectorBundleLevelStack n i).map g.op.toLoc).toFunctor.obj x)).trans
+    (Eq.trans ?_ h')
+  exact congrArg (fun f ↦ ((Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n
+    (((Over.fiberProduct B).map i).app T')).inv.app _ ≫
+      (Descent.vectorBundlePseudofunctorEquiv n _).functor.core.map f).iso.hom) h
+
+/-- **Restriction of level structures.** The trivialization of the restriction of `x` along
+`j : N' ⟶ N` is the pullback of the trivialization of `x` along `T ×_B N' ⟶ T ×_B N`, through the
+identifications of the pullbacks of the underlying bundle and of the free sheaf. -/
+@[simp]
+theorem trivialization_restrict {N' : Over B} (j : N' ⟶ N) (k : N' ⟶ X) (h : j ≫ i = k)
+    (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
+    (trivialization (((restrict n i j k h).app (.mk (op T))).toFunctor.obj x)).hom =
+      eqToHom (congrArg (fun p ↦ (FixedRank.pullback p).obj ((vectorBundleStack.objEquiv n X
+          T).functor.obj (((forget n i).app (.mk (op T))).toFunctor.obj x)).of)
+            (by rw [← h, Functor.map_comp, NatTrans.comp_app])) ≫
+        (FixedRank.pullbackComp (((Over.fiberProduct B).map j).app T)
+          (((Over.fiberProduct B).map i).app T)).inv.app _ ≫
+        (FixedRank.pullback (((Over.fiberProduct B).map j).app T)).map (trivialization x).hom ≫
+        (FixedRank.pullbackFreeIso n (((Over.fiberProduct B).map j).app T)).hom := by
+  have h' := Pseudofunctor.framing_framedMappingRestrict_hom_comp _ i j k h
+    (Descent.mapFreeVectorBundleIso n j.left) x
+    (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T)).hom
+    (Descent.mapFreeVectorBundleIso n (((Over.fiberProduct B).map j).app T)).hom
+    (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N' T)).hom (by
+      rw [Pseudofunctor.mappingConstRestrictIso_hom]
+      exact (Category.assoc _ _ _).trans
+        (Descent.isoMapOfCommSq_hom_comp_mapFreeVectorBundleIso n _ _ _ _
+          (Over.fiberProduct_map_app_comp_fiberProductSnd j T) _))
+  rw [Pseudofunctor.mappingRestrictComp_hom_as_app] at h'
+  refine (trivialization_hom (((restrict n i j k h).app (.mk (op T))).toFunctor.obj x)).trans
+    (Eq.trans ?_ (Descent.vectorBundlePseudofunctorEquiv_map_mapComp'_comp_iso_hom n
+      (((Over.fiberProduct B).map j).app T) (((Over.fiberProduct B).map i).app T)
+      (((Over.fiberProduct B).map k).app T) (by rw [← h, Functor.map_comp, NatTrans.comp_app]) _ _
+      (trivialization_hom x)))
+  exact congrArg (fun f ↦ ((Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n
+    (((Over.fiberProduct B).map k).app T)).inv.app _ ≫
+      (Descent.vectorBundlePseudofunctorEquiv n _).functor.core.map f).iso.hom) h'
+
 end Trivialization
 
 section LevelGroup
-
-/-- Conjugation is compatible with functors: the image of `m ≪≫ a ≪≫ m.symm` under `G`, transported
-along `c`, is the conjugate by `m'` of an automorphism `a'` corresponding to `G.map a.hom`. -/
-private lemma conj_mapIso_conj {C D : Type*} [Category* C] [Category* D] (G : C ⥤ D) {x y : C}
-    {x' y' : D} (c : x' ≅ G.obj x) (m : x ≅ y) (k : G.obj y ≅ y') (m' : x' ≅ y') (a : y ≅ y)
-    (a' : y' ≅ y') (h₁ : c.hom ≫ G.map m.hom ≫ k.hom = m'.hom)
-    (h₂ : G.map a.hom ≫ k.hom = k.hom ≫ a'.hom) :
-    c ≪≫ G.mapIso (m ≪≫ a ≪≫ m.symm) ≪≫ c.symm = m' ≪≫ a' ≪≫ m'.symm := by
-  obtain rfl : m' = c ≪≫ G.mapIso m ≪≫ k := Iso.ext h₁.symm
-  have h : G.map a.hom = k.hom ≫ a'.hom ≫ k.inv := by
-    rw [← Category.assoc, ← h₂, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  ext1
-  simp [h]
-
-private lemma mapIso_trans_conj_trans {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
-    {x y z : C} {w : D} (r : F.obj x ≅ w) (φ : x ≅ y) (m : y ≅ z) (a : z ≅ z) :
-    r.symm ≪≫ F.mapIso (φ ≪≫ m ≪≫ a ≪≫ m.symm) ≪≫ F.mapIso m =
-      (r.symm ≪≫ F.mapIso φ ≪≫ F.mapIso m) ≪≫ F.mapIso a := by
-  ext1
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Category.assoc, ← Functor.map_comp,
-    Iso.inv_hom_id, Category.comp_id]
 
 variable (N) in
 /-- **The level group.** The automorphism group of the trivial bundle on `T ×_B N`, which acts on
@@ -239,6 +400,14 @@ noncomputable def levelGroupMulEquiv (T : Over B) :
     (Aut.autMulEquivOfIso (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T)).symm)
 
 variable {T : Over B}
+
+/-- The automorphism of the pullback of the trivial bundle given by a matrix `A` is the conjugate of
+the automorphism of `𝒪^n` given by `A`. -/
+lemma levelGroupMulEquiv_apply (A : Matrix.GeneralLinearGroup (Fin n) Γ(pullback T.hom N.hom, ⊤)) :
+    levelGroupMulEquiv n N T A =
+      Aut.autMulEquivOfIso (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T)).symm
+        (Descent.autFreeVectorBundleMulEquiv n (pullback T.hom N.hom) A) :=
+  (rfl)
 
 /-- The automorphism of the pullback of the trivial bundle given by a matrix `A` is the
 automorphism of `𝒪^n` given by `A`, up to the identification of the pullback of `𝒪^n`. -/
@@ -260,9 +429,12 @@ theorem mappingConstAutMap_levelGroupMulEquiv {T' : Over B} (g : T' ⟶ T)
         (Descent.freeVectorBundle n N.left) g.op.toLoc (levelGroupMulEquiv n N T A) =
       levelGroupMulEquiv n N T'
         (A.map (((Over.fiberProduct B).obj N).map g).appTop.hom) := by
-  refine Aut.ext ((Pseudofunctor.mappingConstAutMap_apply_asIso _ _ _ _ _).trans ?_)
-  refine conj_mapIso_conj ((vectorBundleStack n N).map g.op.toLoc).toFunctor _ _
-    (Descent.mapFreeVectorBundleIso n (((Over.fiberProduct B).obj N).map g)) _ _ _ ?_
+  refine (congrArg _ (levelGroupMulEquiv_apply n A)).trans
+    (Eq.trans ?_ (levelGroupMulEquiv_apply n _).symm)
+  refine Pseudofunctor.mappingConstAutMap_autMulEquivOfIso _ _ _ g.op.toLoc
+    (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T))
+    (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T'))
+    (Descent.mapFreeVectorBundleIso n (((Over.fiberProduct B).obj N).map g)) ?_ _ _
     (Descent.map_autFreeVectorBundleMulEquiv n _ A)
   rw [Pseudofunctor.mappingConstIso_hom]
   exact Descent.mapFreeVectorBundleIso_comp n _ _ _
@@ -271,23 +443,47 @@ theorem mappingConstAutMap_levelGroupMulEquiv {T' : Over B} (g : T' ⟶ T)
 variable {n i}
 
 /-- **The action on level structures.** An invertible matrix `A` of functions on `T ×_B N` composes
-the trivialization with the automorphism of `𝒪^n` given by `A`. -/
+the trivialization with the automorphism of the free sheaf corresponding to `A`. -/
+@[simp]
+theorem trivialization_smul (A : Matrix.GeneralLinearGroup (Fin n) Γ(pullback T.hom N.hom, ⊤))
+    (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
+    trivialization (levelGroupMulEquiv n N T A • x) = trivialization x ≪≫
+      ((vectorBundleStack.objEquiv n N T).functor.map
+        (Descent.autFreeVectorBundleMulEquiv n (pullback T.hom N.hom) A).asIso.hom).iso := by
+  have h : (Pseudofunctor.framedMapping.framing (levelGroupMulEquiv n N T A • x)).hom ≫
+      (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T)).hom =
+        ((Pseudofunctor.framedMapping.framing x).hom ≫
+          (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T)).hom) ≫
+            (Descent.autFreeVectorBundleMulEquiv n (pullback T.hom N.hom) A).asIso.hom := by
+    rw [levelGroupMulEquiv_apply]
+    exact Pseudofunctor.framedMapping.framing_autMulEquivOfIso_smul_hom_comp
+      (F := (Descent.vectorBundlePseudofunctor n).core) (i := i)
+      (G := Descent.freeVectorBundle n N.left) (T := .mk (op T))
+      (W := Descent.freeVectorBundle n (pullback T.hom N.hom))
+      (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T))
+      (Descent.autFreeVectorBundleMulEquiv n (pullback T.hom N.hom) A) x
+  refine Iso.ext ((trivialization_hom (levelGroupMulEquiv n N T A • x)).trans ?_)
+  refine Eq.trans ?_ (congrArg (· ≫ ((vectorBundleStack.objEquiv n N T).functor.map
+    (Descent.autFreeVectorBundleMulEquiv n (pullback T.hom N.hom) A).asIso.hom).iso.hom)
+      (trivialization_hom x).symm)
+  -- The equivalence `vectorBundleStack.objEquiv n N T` is by definition the core of `F` below. What
+  -- is left is `h` under `F`, and associativity.
+  let F := (Descent.vectorBundlePseudofunctorEquiv n (pullback T.hom N.hom)).functor.core
+  let c := (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n
+    (((Over.fiberProduct B).map i).app T)).inv.app (((forget n i).app (.mk (op T))).toFunctor.obj x)
+  exact congrArg (fun f ↦ (CoreHom.iso f).hom) ((congrArg (fun f ↦ c ≫ F.map f) h).trans
+    ((congrArg (c ≫ ·) (F.map_comp _ _)).trans (Category.assoc c _ _).symm))
+
+/-- The action of `trivialization_smul` on underlying modules: `A` composes the trivialization with
+the endomorphism of `𝒪^n` with matrix `A`. -/
 theorem trivialization_smul_hom_hom_hom
     (A : Matrix.GeneralLinearGroup (Fin n) Γ(pullback T.hom N.hom, ⊤))
     (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
     (trivialization (levelGroupMulEquiv n N T A • x)).hom.hom.hom =
       (trivialization x).hom.hom.hom ≫
         (freeMatrixHom (A.val.submatrix ULift.down ULift.down)).hom := by
-  let F := (vectorBundleStack.objEquiv n N T).functor
-  let a := (Descent.autFreeVectorBundleMulEquiv n (pullback T.hom N.hom) A).asIso
-  have h : trivialization (levelGroupMulEquiv n N T A • x) =
-      trivialization x ≪≫ (F.map a.hom).iso :=
-    congrArg (fun f ↦ f.hom.iso) (mapIso_trans_conj_trans F
-      ((vectorBundleStack.mappingRestrictObjEquivIso n i T).app _)
-      (Pseudofunctor.framedMapping.framing x)
-      (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T)) a)
-  rw [h, ← Descent.autFreeVectorBundleMulEquiv_apply_asIso_hom_iso_hom_hom_hom]
-  exact congrArg (_ ≫ ·) (vectorBundleStack.objEquiv_functor_map_iso_hom_hom_hom n N T a.hom)
+  rw [trivialization_smul, ← Descent.autFreeVectorBundleMulEquiv_apply_asIso_hom_iso_hom_hom_hom]
+  exact congrArg (_ ≫ ·) (vectorBundleStack.objEquiv_functor_map_iso_hom_hom_hom n N T _)
 
 /-- **Level structures on a fixed bundle are simply transitively permuted by the level group.** For
 bundles with level structure `x` and `y` over `T` and an isomorphism `a` between the underlying
@@ -330,8 +526,7 @@ theorem isLocallyEssSurj_forget [IsFinite N.hom] {J : GrothendieckTopology Schem
     have hr : Set.range q ⊆ Set.range (pullback.fst T.hom N.hom ⁻¹ᵁ W x).ι := by
       rw [Scheme.Opens.range_ι]
       rintro _ ⟨z, rfl⟩
-      change pullback.fst T.hom N.hom (q z) ∈ W x
-      rw [← Scheme.Hom.comp_apply, hq]
+      rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, hq]
       exact ((pullback.fst V.hom N.hom ≫ a) z).property
     have h : Nonempty ((FixedRank.pullback q).obj
         ((vectorBundleStack.objEquiv n N T).functor.obj F).of ≅ FixedRank.free _ n) := by

@@ -572,27 +572,12 @@ variable (s : ∀ X, K.obj X)
     (e (f ≫ g)).hom ≫ (K.mapComp f g).hom.toNatTrans.app (s X) =
       (e g).hom ≫ (K.map g).toFunctor.map (e f).hom)
 
-/-- The naturality isomorphism of `terminal.point` at `f`, with components `e f`. -/
-abbrev pointNaturality {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) :
-    (terminal (C := C)).map f ≫ ((Functor.const _).obj (s Y)).toCatHom ≅
-      ((Functor.const _).obj (s X)).toCatHom ≫ K.map f :=
-  Cat.Hom.isoMk (NatIso.ofComponents (F := (Functor.const _).obj (s Y))
-    (G := (Functor.const (terminal.obj X)).obj (s X) ⋙ (K.map f).toFunctor) fun _ ↦ e f)
-
 /-- The strong transformation from the terminal pseudofunctor to `K` given by an object `s X` of
 each fiber and isomorphisms of `s Y` with the pullback of `s X`, compatible with the unit and
 composition comparisons of `K`. -/
-def point : terminal ⟶ K where
-  app X := ((Functor.const _).obj (s X)).toCatHom
-  naturality f := pointNaturality s e f
-  naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete terminal K
-    (fun X ↦ ((Functor.const _).obj (s X)).toCatHom) (pointNaturality s e) η
-  naturality_id X :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _ fun _ ↦
-      e_id X
-  naturality_comp f g :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun _ ↦
-      (e_comp f g).trans (Category.id_comp _).symm
+def point : terminal ⟶ K :=
+  .ofComponents (fun X ↦ (Functor.const _).obj (s X)) (fun f ↦ NatIso.ofComponents fun _ ↦ e f)
+    (fun X _ ↦ e_id X) (fun f g _ ↦ (e_comp f g).trans (Category.id_comp _).symm)
 
 /-- Over `X`, `terminal.point` is the constant functor at `s X`. -/
 @[simp]

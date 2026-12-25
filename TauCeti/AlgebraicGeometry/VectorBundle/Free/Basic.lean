@@ -331,6 +331,7 @@ lemma pullbackObjFreeIso_inv_comp {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
       ι S i ≫ (e h).inv = (pullbackObjUnitIso h).inv ≫ (Scheme.Modules.pullback h).map (ι T i) :=
     ιFree_pullbackObjFreeIso_inv h i
   refine free_obj_hom_ext fun i ↦ ?_
+  -- The goal in terms of `e` and `ι`, which are Mathlib's morphisms by definition.
   change ι X i ≫ (e f).inv ≫ (Scheme.Modules.pullback f).map (e g).inv ≫ _ = ι X i ≫ (e (f ≫ g)).inv
   rw [reassoc_of% hι f i, ← Functor.map_comp_assoc, hι g i, hι (f ≫ g) i, Functor.map_comp_assoc,
     ← pullbackObjUnitIso_inv_comp]
@@ -346,6 +347,9 @@ lemma pullbackObjFreeIso_comp {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) (I 
           (SheafOfModules.pullbackObjFreeIso g.toRingCatSheafHom I).hom ≫
         (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I).hom =
       (SheafOfModules.pullbackObjFreeIso (f ≫ g).toRingCatSheafHom I).hom := by
+  -- Mathlib's `pullbackObjFreeIso`, stated in the categories `S.Modules` as in
+  -- `pullbackObjFreeIso_inv_comp`. The two statements agree by definition, and `change` passes to
+  -- the one in terms of `e`, where the lemmas on isomorphisms of `X.Modules` apply.
   let e {S T : Scheme.{u}} (h : S ⟶ T) :
       (Scheme.Modules.pullback h).obj (free T I).obj ≅ (free S I).obj :=
     SheafOfModules.pullbackObjFreeIso h.toRingCatSheafHom I

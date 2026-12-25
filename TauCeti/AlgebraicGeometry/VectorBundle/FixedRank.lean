@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
-import TauCeti.AlgebraicGeometry.Modules.Sections
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Finite locally free sheaves of fixed rank
@@ -232,38 +232,40 @@ theorem pullbackComp_inv_app_hom {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
 /-- On the empty scheme every sheaf of modules is zero, so there is exactly one morphism between any
 two finite locally free sheaves of fixed rank `r`. -/
 instance uniqueHomOfIsEmpty [IsEmpty X] (E F : FixedRank X r) : Unique (E ⟶ F) :=
-  have h : Limits.IsZero F.obj.obj := (Scheme.Modules.isZero_iff_subsingleton_sections _).2 fun U ↦
-    have : IsEmpty U := Function.isEmpty Subtype.val
-    Module.subsingleton Γ(X, U) _
+  -- `by` keeps this proof out of the exposed body, so that its import can stay private.
+  have h : Limits.IsZero F.obj.obj := by exact Scheme.Modules.isZero_of_isEmpty _
   { default := ObjectProperty.homMk (ObjectProperty.homMk (h.from_ _))
     uniq _ := ObjectProperty.hom_ext _ (ObjectProperty.hom_ext _ (h.eq_of_tgt _ _)) }
 
 variable (r) in
 /-- The pullback of the standard free sheaf of rank `r` is the standard free sheaf of rank `r`. On
-underlying finite locally free sheaves it is `FiniteLocallyFreeSheaf.pullbackFreeIso`. -/
+underlying modules it is Mathlib's `SheafOfModules.pullbackObjFreeIso`. -/
 def pullbackFreeIso {Y : Scheme.{u}} (f : X ⟶ Y) : (pullback f).obj (free Y r) ≅ free X r :=
-  ObjectProperty.isoMk _ (eqToIso (by rw [pullback_obj_obj, free_obj]) ≪≫
-    FiniteLocallyFreeSheaf.pullbackFreeIso f _ ≪≫ eqToIso (free_obj X r).symm)
+  -- `FiniteLocallyFreeSheaf.pullbackFreeIso` is the same isomorphism, but its body is not exposed,
+  -- so the lemmas below could not be proved from it.
+  ObjectProperty.isoMk _ (ObjectProperty.isoMk _
+    (eqToIso (by rw [pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj]; rfl) ≪≫
+      SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom (ULift.{u} (Fin r))))
 
 variable (r) in
-/-- On underlying finite locally free sheaves, `pullbackFreeIso r f` is
-`FiniteLocallyFreeSheaf.pullbackFreeIso`. -/
+/-- On underlying modules, `pullbackFreeIso r f` is Mathlib's identification of the pullback of a
+free sheaf. -/
 @[simp]
-theorem pullbackFreeIso_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
-    (pullbackFreeIso r f).hom.hom =
-      eqToHom (by rw [pullback_obj_obj, free_obj]) ≫
-        (FiniteLocallyFreeSheaf.pullbackFreeIso f _).hom ≫ eqToHom (free_obj X r).symm :=
+theorem pullbackFreeIso_hom_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
+    (pullbackFreeIso r f).hom.hom.hom =
+      eqToHom (by rw [pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj]; rfl) ≫
+        (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom (ULift.{u} (Fin r))).hom :=
   (rfl)
 
 variable (r) in
-/-- On underlying finite locally free sheaves, the inverse of `pullbackFreeIso r f` is the inverse
-of `FiniteLocallyFreeSheaf.pullbackFreeIso`. -/
+/-- On underlying modules, the inverse of `pullbackFreeIso r f` is the inverse of Mathlib's
+identification of the pullback of a free sheaf. -/
 @[simp]
-theorem pullbackFreeIso_inv_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
-    (pullbackFreeIso r f).inv.hom =
-      eqToHom (free_obj X r) ≫ (FiniteLocallyFreeSheaf.pullbackFreeIso f _).inv ≫
-        eqToHom (by rw [pullback_obj_obj, free_obj]) :=
-  (Category.assoc _ _ _)
+theorem pullbackFreeIso_inv_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
+    (pullbackFreeIso r f).inv.hom.hom =
+      (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom (ULift.{u} (Fin r))).inv ≫
+        eqToHom (by rw [pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj]; rfl) :=
+  (rfl)
 
 /-- If the pullback of `E` along `g` is trivial, then so is its pullback along any `f ≫ g`. -/
 theorem nonempty_pullback_comp_iso_free {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # The trivial vector bundle as a point of the stack of vector bundles
@@ -21,7 +22,9 @@ group of this point over `X` is `GL_n(Γ(X, 𝒪_X))`, compatibly with pullback.
 * `TauCeti.AlgebraicGeometry.Descent.freeVectorBundle n X`: the free sheaf of rank `n` on `X`, as an
   object of the stack over `X`;
 * `TauCeti.AlgebraicGeometry.Descent.mapFreeVectorBundleIso n f`: its pullback along `f`, with
-  `TauCeti.AlgebraicGeometry.Descent.mapFreeVectorBundleIso_comp` for a composite;
+  `TauCeti.AlgebraicGeometry.Descent.mapFreeVectorBundleIso_comp` for a composite. On sheaves it
+  is `FixedRank.pullbackFreeIso`
+  (`vectorBundlePseudofunctorEquiv_map_map_comp_mapFreeVectorBundleIso`);
 * `TauCeti.AlgebraicGeometry.Descent.autFreeVectorBundleMulEquiv n X`: its automorphism group, with
   `TauCeti.AlgebraicGeometry.Descent.map_autFreeVectorBundleMulEquiv` for pullback.
 -/
@@ -92,6 +95,162 @@ theorem mapFreeVectorBundleIso_comp (f : X ⟶ Y) (g : Y ⟶ Z) (h : X ⟶ Z) (h
   refine Core.hom_ext (ObjectProperty.hom_ext _ (ObjectProperty.hom_ext _ ?_))
   -- On underlying modules this is the compatibility of the pullbacks of `𝒪^n`.
   exact pullbackObjFreeIso_comp f g (ULift.{u} (Fin n))
+
+/-- The identifications of the pullbacks of free sheaves are compatible with the isomorphism that
+the pseudofunctor assigns to a commutative square `f ≫ g = f' ≫ g'`. -/
+theorem isoMapOfCommSq_hom_comp_mapFreeVectorBundleIso {Y' : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (f' : X ⟶ Y') (g' : Y' ⟶ Z) (h : f ≫ g = f' ≫ g')
+    (sq : CommSq g.op.toLoc g'.op.toLoc f.op.toLoc f'.op.toLoc) :
+    ((vectorBundlePseudofunctor n).core.isoMapOfCommSq sq).hom.toNatTrans.app
+        (freeVectorBundle n Z) ≫
+      ((vectorBundlePseudofunctor n).core.map f'.op.toLoc).toFunctor.map
+        (mapFreeVectorBundleIso n g').hom ≫ (mapFreeVectorBundleIso n f').hom =
+      ((vectorBundlePseudofunctor n).core.map f.op.toLoc).toFunctor.map
+        (mapFreeVectorBundleIso n g).hom ≫ (mapFreeVectorBundleIso n f).hom := by
+  rw [Pseudofunctor.isoMapOfCommSq_eq _ sq (f' ≫ g').op.toLoc (by rw [← h]; rfl), Iso.trans_hom,
+    Cat.Hom₂.comp_app, Category.assoc, mapFreeVectorBundleIso_comp n f' g' (f' ≫ g') rfl,
+    ← mapFreeVectorBundleIso_comp n f g (f' ≫ g') h, Iso.symm_hom,
+    Cat.Hom.inv_hom_id_toNatTrans_app_assoc]
+
+/-- **Pullback of trivializations.** Let `φ : E ⟶ 𝒪_Y^n` be a trivialization of a point `E` of the
+stack over `Y`. Under the fibre equivalences, its pullback along `f`, followed by the identification
+of the pullback of `𝒪_Y^n` with `𝒪_X^n`, is the pullback of the corresponding trivialization of
+sheaves. -/
+theorem vectorBundlePseudofunctorEquiv_map_map_comp_mapFreeVectorBundleIso (f : X ⟶ Y)
+    {E : (vectorBundlePseudofunctor n).core.obj (.mk (op Y))} (φ : E ⟶ freeVectorBundle n Y) :
+    (vectorBundlePseudofunctorEquiv n X).functor.core.map
+        (((vectorBundlePseudofunctor n).core.map f.op.toLoc).toFunctor.map φ ≫
+          (mapFreeVectorBundleIso n f).hom) =
+      (vectorBundlePseudofunctorCoreEquivPullbackIso n f).hom.app E ≫
+        (FixedRank.pullback f).core.map ((vectorBundlePseudofunctorEquiv n Y).functor.core.map φ) ≫
+          (Core.isoMk (FixedRank.pullbackFreeIso n f)).hom := by
+  have h : (vectorBundlePseudofunctorEquivPullbackIso n f).hom.app (freeVectorBundle n Y).of ≫
+      (FixedRank.pullbackFreeIso n f).hom =
+        (vectorBundlePseudofunctorEquiv n X).functor.map
+          (mapFreeVectorBundleIso n f).hom.iso.hom := by
+    refine ObjectProperty.hom_ext _ (ObjectProperty.hom_ext _ ?_)
+    have h₁ : ((vectorBundlePseudofunctorEquivPullbackIso n f).hom.app
+        (freeVectorBundle n Y).of).hom.hom = eqToHom (congrArg (·.obj.obj)
+          (vectorBundlePseudofunctorEquiv_functor_obj_map_obj n f _)) := by
+      rw [vectorBundlePseudofunctorEquivPullbackIso_hom_app, ObjectProperty.eqToHom_hom,
+        ObjectProperty.eqToHom_hom]
+    -- Both identifications of modules are equalities, whose composite is an identity.
+    exact (congrArg₂ (· ≫ ·) h₁ (FixedRank.pullbackFreeIso_hom_hom_hom n f)).trans
+      ((eqToHom_trans_assoc _ _ _).trans (eqToHom_self_comp _ _))
+  have h' : (vectorBundlePseudofunctorCoreEquivPullbackIso n f).hom.app (freeVectorBundle n Y) ≫
+      (Core.isoMk (FixedRank.pullbackFreeIso n f)).hom =
+        (vectorBundlePseudofunctorEquiv n X).functor.core.map (mapFreeVectorBundleIso n f).hom :=
+    Core.hom_ext ((congrArg (· ≫ _)
+      (vectorBundlePseudofunctorCoreEquivPullbackIso_hom_app_iso_hom n f _)).trans h)
+  rw [Functor.map_comp, ← h']
+  exact (vectorBundlePseudofunctorCoreEquivPullbackIso n f).hom.naturality_assoc φ _
+
+/-- **Trivializations and composites.** Let `t` be a trivialization of the pullback of `E` along
+`g`, corresponding to the trivialization `τ` of sheaves, and let `f ≫ g = h`. Under the fibre
+equivalences, the trivialization of `h^* E` induced by `t` is the pullback of `τ` along `f`, through
+the composition comparison `h^* = (f ≫ g)^* ≅ f^* g^*`. -/
+theorem vectorBundlePseudofunctorEquiv_map_mapComp'_comp_iso_hom (f : X ⟶ Y) (g : Y ⟶ Z)
+    (h : X ⟶ Z) (hh : f ≫ g = h) (E : (vectorBundlePseudofunctor n).core.obj (.mk (op Z)))
+    (t : ((vectorBundlePseudofunctor n).core.map g.op.toLoc).toFunctor.obj E ⟶
+      freeVectorBundle n Y)
+    {τ : (FixedRank.pullback g).obj ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of) ⟶
+      FixedRank.free Y n}
+    (hτ : τ = ((vectorBundlePseudofunctorCoreEquivPullbackIso n g).inv.app E ≫
+      (vectorBundlePseudofunctorEquiv n Y).functor.core.map t).iso.hom) :
+    ((vectorBundlePseudofunctorCoreEquivPullbackIso n h).inv.app E ≫
+      (vectorBundlePseudofunctorEquiv n X).functor.core.map
+        (((vectorBundlePseudofunctor n).core.mapComp' g.op.toLoc f.op.toLoc h.op.toLoc
+          (by rw [← hh]; rfl)).hom.toNatTrans.app E ≫
+            ((vectorBundlePseudofunctor n).core.map f.op.toLoc).toFunctor.map t ≫
+              (mapFreeVectorBundleIso n f).hom)).iso.hom =
+      eqToHom (congrArg (fun p ↦ (FixedRank.pullback p).obj
+          ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of)) hh.symm) ≫
+        (FixedRank.pullbackComp f g).inv.app
+          ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of) ≫
+        (FixedRank.pullback f).map τ ≫ (FixedRank.pullbackFreeIso n f).hom := by
+  subst hτ
+  have h₁ := vectorBundlePseudofunctorCoreEquivPullbackIso_comp' n f g h hh E
+  -- `FixedRank.pullbackFreeIso n f`, as a morphism between images under the fibre equivalences.
+  obtain ⟨ρ, hρ, h₂⟩ : ∃ ρ : (FixedRank.pullback f).core.obj
+      ((vectorBundlePseudofunctorEquiv n Y).functor.core.obj (freeVectorBundle n Y)) ⟶
+        (vectorBundlePseudofunctorEquiv n X).functor.core.obj (freeVectorBundle n X),
+      ρ.iso.hom = (FixedRank.pullbackFreeIso n f).hom ∧
+        (vectorBundlePseudofunctorEquiv n X).functor.core.map
+            (((vectorBundlePseudofunctor n).core.map f.op.toLoc).toFunctor.map t ≫
+              (mapFreeVectorBundleIso n f).hom) =
+          (vectorBundlePseudofunctorCoreEquivPullbackIso n f).hom.app _ ≫
+            (FixedRank.pullback f).core.map
+              ((vectorBundlePseudofunctorEquiv n Y).functor.core.map t) ≫ ρ :=
+    ⟨(Core.isoMk (FixedRank.pullbackFreeIso n f)).hom, rfl,
+      vectorBundlePseudofunctorEquiv_map_map_comp_mapFreeVectorBundleIso n f t⟩
+  rw [← hρ, Functor.map_comp, h₂, ← Iso.hom_inv_id_app_assoc
+    (vectorBundlePseudofunctorCoreEquivPullbackIso n g) E
+      ((vectorBundlePseudofunctorEquiv n Y).functor.core.map t),
+    Functor.map_comp, Category.assoc, reassoc_of% h₁, Iso.inv_hom_id_app_assoc,
+    Iso.hom_inv_id_app_assoc]
+  have hc : (((Functor.coreComp _ _).symm ≪≫ (FixedRank.pullbackComp f g).core).inv.app
+      ((vectorBundlePseudofunctorEquiv n Z).functor.core.obj E)).iso.hom =
+        (FixedRank.pullbackComp f g).inv.app
+          ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of) := by simp
+  simp only [coreCategory_comp_iso, Iso.trans_hom, Core.eqToHom_iso, eqToIso.hom, hc,
+    Functor.core_map_iso_hom]
+  -- The two sides differ in the spelling of the objects of the core, which agree by definition.
+  rfl
+
+/-- **Trivializations and commutative squares.** Let `f ≫ g = f' ≫ g'`, and let `t` be a
+trivialization of the pullback of `E` along `g'`, corresponding to the trivialization `τ` of
+sheaves. Under the fibre equivalences, the trivialization of `f^* g^* E` induced by `t` is the
+pullback of `τ` along `f'`, through the composition comparisons
+`f^* g^* ≅ (f ≫ g)^* = (f' ≫ g')^* ≅ f'^* g'^*`. -/
+theorem vectorBundlePseudofunctorEquiv_map_isoMapOfCommSq_comp_iso_hom {Y' : Scheme.{u}}
+    (f : X ⟶ Y) (g : Y ⟶ Z) (f' : X ⟶ Y') (g' : Y' ⟶ Z) (h : f ≫ g = f' ≫ g')
+    (sq : CommSq g.op.toLoc g'.op.toLoc f.op.toLoc f'.op.toLoc)
+    (E : (vectorBundlePseudofunctor n).core.obj (.mk (op Z)))
+    (t : ((vectorBundlePseudofunctor n).core.map g'.op.toLoc).toFunctor.obj E ⟶
+      freeVectorBundle n Y')
+    {τ : (FixedRank.pullback g').obj ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of) ⟶
+      FixedRank.free Y' n}
+    (hτ : τ = ((vectorBundlePseudofunctorCoreEquivPullbackIso n g').inv.app E ≫
+      (vectorBundlePseudofunctorEquiv n Y').functor.core.map t).iso.hom) :
+    ((vectorBundlePseudofunctorCoreEquivPullbackIso n f).inv.app _ ≫
+      (vectorBundlePseudofunctorEquiv n X).functor.core.map
+        (((vectorBundlePseudofunctor n).core.isoMapOfCommSq sq).hom.toNatTrans.app E ≫
+          ((vectorBundlePseudofunctor n).core.map f'.op.toLoc).toFunctor.map t ≫
+            (mapFreeVectorBundleIso n f').hom)).iso.hom =
+      (FixedRank.pullback f).map
+          ((vectorBundlePseudofunctorCoreEquivPullbackIso n g).hom.app E).iso.hom ≫
+        (FixedRank.pullbackComp f g).hom.app
+          ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of) ≫
+        eqToHom (congrArg (fun p ↦ (FixedRank.pullback p).obj
+          ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of)) h) ≫
+        (FixedRank.pullbackComp f' g').inv.app
+          ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of) ≫
+        (FixedRank.pullback f').map τ ≫ (FixedRank.pullbackFreeIso n f').hom := by
+  let c := (vectorBundlePseudofunctor n).core.mapComp' g.op.toLoc f.op.toLoc (f ≫ g).op.toLoc rfl
+  have h₁ : (vectorBundlePseudofunctorCoreEquivPullbackIso n f).inv.app _ ≫
+      (vectorBundlePseudofunctorEquiv n X).functor.core.map (c.inv.toNatTrans.app E) =
+        (FixedRank.pullback f).core.map
+            ((vectorBundlePseudofunctorCoreEquivPullbackIso n g).hom.app E) ≫
+          ((Functor.coreComp _ _).symm ≪≫ (FixedRank.pullbackComp f g).core).hom.app _ ≫
+            (vectorBundlePseudofunctorCoreEquivPullbackIso n (f ≫ g)).inv.app E := by
+    have h₂ := vectorBundlePseudofunctorCoreEquivPullbackIso_comp' n f g (f ≫ g) rfl E
+    rw [eqToHom_refl, Category.id_comp] at h₂
+    rw [← cancel_epi ((vectorBundlePseudofunctorCoreEquivPullbackIso n f).hom.app _),
+      ← cancel_epi ((vectorBundlePseudofunctorEquiv n X).functor.core.map (c.hom.toNatTrans.app E)),
+      Iso.hom_inv_id_app_assoc, ← Functor.map_comp, Cat.Hom.hom_inv_id_toNatTrans_app,
+      CategoryTheory.Functor.map_id, reassoc_of% h₂, Iso.inv_hom_id_app_assoc, Iso.hom_inv_id_app]
+    rfl
+  have h₃ := vectorBundlePseudofunctorEquiv_map_mapComp'_comp_iso_hom n f' g' (f ≫ g) h.symm E t hτ
+  rw [Pseudofunctor.isoMapOfCommSq_eq _ sq (f ≫ g).op.toLoc rfl, Iso.trans_hom, Iso.symm_hom,
+    Cat.Hom₂.comp_app, Category.assoc, Functor.map_comp, reassoc_of% h₁]
+  have hc : (((Functor.coreComp _ _).symm ≪≫ (FixedRank.pullbackComp f g).core).hom.app
+      ((vectorBundlePseudofunctorEquiv n Z).functor.core.obj E)).iso.hom =
+        (FixedRank.pullbackComp f g).hom.app
+          ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of) := by simp
+  rw [coreCategory_comp_iso, Iso.trans_hom, coreCategory_comp_iso,
+    Iso.trans_hom, h₃, hc, Functor.core_map_iso_hom]
+  -- As above, only the spelling of the objects of the core differs.
+  rfl
 
 /-- The automorphism group of the free sheaf of rank `n` on `X`, as an object of the stack of vector
 bundles, is `GL_n(Γ(X, 𝒪_X))`. -/
