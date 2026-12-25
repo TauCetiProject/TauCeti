@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.ElectricalNetwork.Complete
 public import TauCeti.Combinatorics.ElectricalNetwork.EdgeResistance
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.Flow
 
@@ -15,9 +16,8 @@ Two checks of `TauCeti.ElectricalNetwork.inv_add_inv_le_effResistance`,
 `(c(x) + c(x, y))⁻¹ + (c(y) + c(x, y))⁻¹ ≤ R(x ↔ y)` on a preconnected network.
 
 * The bound is an equality on every complete graph with unit conductances and no loops: on `n`
-  vertices every weight is `n - 1`, and two distinct vertices have `R(x ↔ y) = 2 / n`, read off
-  the potential equal to `1` at `x`, `0` at `y` and `1 / 2` elsewhere through
-  `TauCeti.ElectricalNetwork.effResistance_eq_div`. For `n = 2` this is a single unit edge,
+  vertices every weight is `n - 1`, and two distinct vertices have `R(x ↔ y) = 2 / n`
+  (`SimpleGraph.effResistance_unitNetwork_top`). For `n = 2` this is a single unit edge,
   `1 / 2 + 1 / 2 = 1`, and for `n = 4` it is `1 / 4 + 1 / 4 = 1 / 2`.
 * Preconnectedness is needed: on a unit edge `0 — 1` together with an isolated vertex `2`
   (`TauCeti.Examples.ElectricalNetworkFlow.unitEdgeAndPoint`), the resistance `R(0 ↔ 1)` is the
@@ -65,35 +65,10 @@ theorem weight_complete (x : V) : (complete V).weight x = Fintype.card V - 1 := 
 `2 / n`. -/
 theorem effResistance_complete {x y : V} (hxy : x ≠ y) :
     (complete V).effResistance x y = 2 / Fintype.card V := by
-  set W : V → ℝ := fun u => if u = x then 1 else if u = y then 0 else 1 / 2
-  -- At a vertex `u` other than `x` and `y`, the currents to `x` and to `y` cancel.
-  have hW (u : V) (hu : u ∉ ({x, y} : Set V)) : (complete V).HarmonicAt W u := by
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hu
-    have h (w : V) : (complete V).cond u w * (W w - W u) =
-        (1 / 2 * if w = x then 1 else 0) - 1 / 2 * if w = y then 1 else 0 := by
-      by_cases hwx : w = x
-      · simp [W, complete_cond, hwx, hxy, hu.1, hu.2]
-        norm_num
-      · by_cases hwy : w = y
-        · simp [W, complete_cond, hwy, hxy.symm, hu.1, hu.2]
-        · by_cases hwu : u = w
-          · simp [hwu, hwx, hwy]
-          · simp [W, complete_cond, hwx, hwy, hwu, hu.1, hu.2]
-    simp [harmonicAt_def, h, sum_sub_distrib]
-  -- The current out of `x` is `1` towards `y` and `1 / 2` towards each of the other vertices.
-  have hcur (w : V) : (complete V).cond x w * (W x - W w) =
-      (1 / 2 * (1 - if w = x then 1 else 0)) + 1 / 2 * if w = y then 1 else 0 := by
-    by_cases hwx : w = x
-    · simp [W, complete_cond, hwx, hxy]
-    · by_cases hwy : w = y
-      · simp [W, complete_cond, hwy, hxy, hxy.symm]
-        norm_num
-      · simp [W, complete_cond, hwx, hwy, Ne.symm hwx]
-        norm_num
-  rw [(complete V).effResistance_eq_div preconnected_complete hW (by simp [W, hxy.symm])]
-  simp only [hcur, sum_add_distrib, ← mul_sum, sum_sub_distrib]
-  simp [W, hxy.symm]
-  ring
+  have h : complete V = (⊤ : SimpleGraph V).unitNetwork := by
+    ext u v
+    simp [complete_cond, ite_not]
+  rw [h, SimpleGraph.effResistance_unitNetwork_top hxy]
 
 /-- **The lower bound is sharp on complete graphs**: for two distinct vertices of the complete
 graph with unit conductances, `(c(x) + c(x, y))⁻¹ + (c(y) + c(x, y))⁻¹ = R(x ↔ y)`, both sides

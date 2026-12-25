@@ -18,8 +18,7 @@ The level-`m` energy of a function `f` on the plane is the Dirichlet energy of t
 (`energy_eq_sum_edges`). It depends only on the values on `V_m`, is a nonnegative quadratic form
 (`energy_smul`, `energy_add`), and vanishes exactly at the functions constant on `V_m`, because
 the level graph is connected. At level `0` it is the sum of the squared differences along the
-three sides of the triangle (`energy_zero`), and so is the Dirichlet energy of a potential on the
-vertices of the level-`0` network (`dirichletEnergy_levelNetwork_zero`).
+three sides of the triangle (`energy_zero`).
 
 The renormalisation factor `5/3` comes from the computation on one cell. Let `g` be a function on
 the plane, write `qᵢ` for the midpoint of the side opposite the corner `pᵢ`, and `dᵢ` for the
@@ -156,21 +155,6 @@ theorem energy_zero (f : Plane → ℝ) :
     simp
   rw [energy_eq_sum_edges, he, sum_image mk_corner_corner_add_one_injective.injOn]
   simp
-
-/-- The Dirichlet energy of a potential on the level-`0` network is the sum of its squared
-differences along the three sides of the triangle. -/
-theorem dirichletEnergy_levelNetwork_zero (u : ↥(vertices 0) → ℝ) :
-    (levelNetwork 0).dirichletEnergy u =
-      ∑ i : Fin 3, (u ⟨corner i, corner_mem_vertices 0 i⟩ -
-        u ⟨corner (i + 1), corner_mem_vertices 0 (i + 1)⟩) ^ 2 := by
-  classical
-  -- Extend `u` by `0` off the vertices, and use the level energy of the extension.
-  have h := energy_zero fun x ↦ if hx : x ∈ vertices 0 then u ⟨x, hx⟩ else 0
-  simp only [corner_mem_vertices, dite_true] at h
-  rw [← h, energy_def]
-  congr 1
-  funext x
-  simp [x.property]
 
 /-! ### The energy on one cell and the `(2/5, 2/5, 1/5)` rule -/
 

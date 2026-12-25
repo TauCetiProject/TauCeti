@@ -5,18 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SierpinskiGasket.Energy
+public import TauCeti.Analysis.SierpinskiGasket.Network
+public import TauCeti.Combinatorics.ElectricalNetwork.Complete
 
 /-!
 # Effective resistance on the level networks of the Sierpiński gasket
 
 The level-`0` network `levelNetwork 0` is the triangle on the corners `p₀, p₁, p₂` with unit
-conductances, so its Dirichlet energy is the sum of the squared differences along the three sides
-(`dirichletEnergy_levelNetwork_zero`, in `TauCeti.Analysis.SierpinskiGasket.Energy`). A potential
-equal to `1` at `pᵢ` and `0` at `pⱼ`, with value `t` at the third corner, has energy
-`1 + t^2 + (1 - t)^2 ≥ 3/2`, with equality at `t = 1/2`. By Dirichlet's principle the effective
-conductance between two corners is `3/2`, so the effective resistance between them is `2/3`
-(`effResistance_levelNetwork_zero_corner`).
+conductances, the complete graph on three vertices. On the complete graph on `n` vertices with
+unit conductances two distinct vertices have effective resistance `2/n`
+(`SimpleGraph.effResistance_unitNetwork_top`), so the effective resistance between two corners
+is `2/3` (`effResistance_levelNetwork_zero_corner`).
 
 The conductance factor `(5/3)^m` of `levelNetwork m` is the one for which the least level-`(m+1)`
 energy of an extension of a function on `V_m` is its level-`m` energy, so `2/3` is the effective
@@ -41,36 +40,25 @@ noncomputable section
 
 namespace TauCeti.SierpinskiGasket
 
-/-- Values `1` and `0` at two corners of the triangle and `t` at the third give squared
-differences along the sides summing to `1 + t ^ 2 + (1 - t) ^ 2 ≥ 3 / 2`. -/
-private theorem three_div_two_le_sum_sq_sub {c : Fin 3 → ℝ} {i j : Fin 3} (hij : i ≠ j)
-    (hi : c i = 1) (hj : c j = 0) : 3 / 2 ≤ ∑ l : Fin 3, (c l - c (l + 1)) ^ 2 := by
-  fin_cases i <;> fin_cases j <;> simp_all [Fin.sum_univ_three] <;>
-    nlinarith [sq_nonneg (2 * c 0 - 1), sq_nonneg (2 * c 1 - 1), sq_nonneg (2 * c 2 - 1)]
-
 /-- **The effective resistance between two corners of the level-`0` network** is `2/3`. -/
 theorem effResistance_levelNetwork_zero_corner {i j : Fin 3} (hij : i ≠ j) :
     (levelNetwork 0).effResistance ⟨corner i, corner_mem_vertices 0 i⟩
       ⟨corner j, corner_mem_vertices 0 j⟩ = 2 / 3 := by
   classical
-  set a : ↥(vertices 0) := ⟨corner i, corner_mem_vertices 0 i⟩
-  set z : ↥(vertices 0) := ⟨corner j, corner_mem_vertices 0 j⟩
-  have ha : a ≠ z := by
-    fin_cases i <;> fin_cases j <;> simp_all [a, z]
-  -- The least energy of a potential equal to `1` at `a` and `0` at `z` is `3/2`.
-  have hmin : IsLeast ((levelNetwork 0).dirichletEnergy '' {f | f a = 1 ∧ f z = 0}) (3 / 2) := by
-    refine ⟨⟨fun x ↦ if x = a then 1 else if x = z then 0 else 1 / 2, ⟨by simp, by simp [ha.symm]⟩,
-      ?_⟩, ?_⟩
-    · rw [dirichletEnergy_levelNetwork_zero]
-      fin_cases i <;> fin_cases j <;> simp_all [a, z, Fin.sum_univ_three] <;> norm_num
-    · rintro _ ⟨f, ⟨hfa, hfz⟩, rfl⟩
-      rw [dirichletEnergy_levelNetwork_zero]
-      exact three_div_two_le_sum_sq_sub (c := fun l ↦ f ⟨corner l, corner_mem_vertices 0 l⟩) hij
-        hfa hfz
-  have h := ((levelNetwork 0).isLeast_dirichletEnergy (connected_levelNetwork 0).preconnected
-    ha).unique hmin
-  rw [inv_eq_iff_eq_inv] at h
-  rw [h]
+  -- The three corners are different: their first coordinates are `0`, `1` and `1/2`.
+  have hc : Function.Injective corner := fun k l h ↦ by
+    have h0 := congrArg (· 0) h
+    fin_cases k <;> fin_cases l <;> norm_num [corner_apply_zero] at h0 <;> rfl
+  -- The level-`0` network is the complete graph on the three corners with unit conductances.
+  have hN : levelNetwork 0 = (⊤ : SimpleGraph ↥(vertices 0)).unitNetwork := by
+    ext ⟨x, hx⟩ ⟨y, hy⟩
+    obtain ⟨k, rfl⟩ := mem_vertices_zero.1 hx
+    obtain ⟨l, rfl⟩ := mem_vertices_zero.1 hy
+    fin_cases k <;> fin_cases l <;> simp [Fin.exists_fin_succ]
+  have hcard : Fintype.card ↥(vertices 0) = 3 := by
+    rw [Fintype.card_coe, show vertices 0 = Finset.univ.image corner by ext; simp,
+      Finset.card_image_of_injective _ hc, Finset.card_univ, Fintype.card_fin]
+  rw [hN, SimpleGraph.effResistance_unitNetwork_top (by simpa using hc.ne hij), hcard]
   norm_num
 
 end TauCeti.SierpinskiGasket
