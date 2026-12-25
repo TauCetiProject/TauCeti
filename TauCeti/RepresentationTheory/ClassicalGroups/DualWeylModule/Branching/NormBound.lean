@@ -11,7 +11,7 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highest.Coefficient
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Gram
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
 
 /-!
 # Gram operator norm bound for equivariant branching matrices

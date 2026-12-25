@@ -52,7 +52,8 @@ sequence, compatible maps out of its members glue to a map out of the simplicial
   holds for the inclusion of the range of `i ≫ f` into the range of `f`.
 * `SSet.Subcomplex.preimage_eq_subfunctor_preimage`: the preimage of a subcomplex is its preimage
   as a subfunctor.
-
+* `SSet.Subcomplex.image_injective`: subcomplexes with the same image under a monomorphism are
+  equal.
 * `SSet.Subcomplex.not_nonempty_bot`: the empty subcomplex `⊥` is not nonempty.
 * `SSet.Subcomplex.hom_ext_of_iSup_eq_top`, `SSet.Subcomplex.exists_ι_comp_eq_of_iSup_eq_top`:
   maps out of a simplicial set covered by subcomplexes, respectively by an increasing sequence of
@@ -176,6 +177,11 @@ lemma morphismProperty_iff_homOfLE_of_range_eq (W : MorphismProperty SSet.{u}) [
   refine W.arrow_mk_iso_iff (Arrow.isoMk (asIso (toRange (i ≫ f))) (asIso (toRange f)) ?_)
   rw [← cancel_mono (range f).ι]
   simp
+
+/-- Subcomplexes with the same image under a monomorphism are equal. -/
+lemma image_injective (f : X ⟶ Y) [Mono f] :
+    Function.Injective fun A : X.Subcomplex ↦ A.image f :=
+  Function.LeftInverse.injective (g := fun B ↦ B.preimage f) fun A ↦ A.preimage_image f
 
 /-- The preimage of a subcomplex along a morphism of simplicial sets is its preimage as a
 subfunctor. -/
