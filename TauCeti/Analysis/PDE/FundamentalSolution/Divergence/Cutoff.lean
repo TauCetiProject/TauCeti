@@ -18,10 +18,10 @@ real inner product space, `μ` an additive Haar measure. To use `G(· - x)` in a
 for `C¹` fields one removes its singularity by a factor `1 - χ`, where `χ` is a `C¹` function equal
 to `1` near `x`. The field `(1 - χ) G(· - x)` is `C¹`, and its divergence is `-Dχ(y) G(y - x)`.
 
-For a cut-off `χ y = η((y - x) / r)` at scale `r`, the homogeneity of `G` turns the integral of this
-divergence over a set `s` into the integral of `Dη · G` over the blow-up `(s - x) / r`. If `η` is
-even, the integral of `Dη · G` over a half-space through the origin is `-η 0 / 2`, half its integral
-over the whole space.
+For a cut-off `χ y = η((y - x) / r)` at scale `r`, the homogeneity of `G` turns the integral of
+`Dχ(y) G(y - x)` over a set `s` into the integral of `Dη · G` over the blow-up `(s - x) / r`. If `η`
+is even, the integral of `Dη · G` over a half-space through the origin is `-η 0 / 2`, half its
+integral over the whole space.
 
 ## Main results
 
