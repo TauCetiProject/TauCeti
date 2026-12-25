@@ -22,6 +22,11 @@ The proof is a height descent along simple-orbit block reflections
 global coroot, reflection, and Cartan formulas valid in every orbit-sum realization
 (`OrbitSumRealization`), such as the general fold `RootPairing.orbitSumRealization`.
 
+The descent carries a positive root fixed by `σ` to a simple root fixed by `σ`
+(`RootPairing.exists_weylGroup_comm_and_mem_support_of_isPos_of_indexEquiv_eq`). Consequently
+every root fixed by `σ` has pairing `-1` with some root fixed by `σ` as soon as every simple root
+fixed by `σ` has (`RootPairing.exists_indexEquiv_eq_and_pairing_eq_neg_one`).
+
 ## References
 
 * J. R. Stembridge, *Folding by automorphisms*, note of 20 August 2008, Claims 1 and 4, pp. 1–3.
@@ -357,6 +362,47 @@ theorem exists_weylGroup_comm_and_mem_support_of_isPos {r : ι} (hr : b.IsPos r)
           P.simpleOrbitWeyl_comm_aut b σ horth hi, mul_assoc]
       · rw [map_mul, Equiv.Perm.mul_apply, hw'i₀, ← Equiv.Perm.mul_apply, ← map_mul,
           P.simpleOrbitWeyl_mul_self b σ horth hi, map_one, Equiv.Perm.one_apply]
+
+/-- **Height descent of a fixed root.** When `P` is a simply laced root system over a linearly
+ordered field and `σ` permutes `b.support` with pairwise-orthogonal simple orbits, every
+`b`-positive root `r` fixed by `σ` is the image of some `i ∈ b.support` fixed by `σ` under
+`w : P.weylGroup` commuting with `σ`. -/
+theorem exists_weylGroup_comm_and_mem_support_of_isPos_of_indexEquiv_eq {r : ι} (hr : b.IsPos r)
+    (hfix : σ.indexEquiv r = r) :
+    ∃ w : P.weylGroup, (w : P.Aut) * σ = σ * (w : P.Aut) ∧
+      ∃ i ∈ b.support, σ.indexEquiv i = i ∧ P.weylGroupToPerm w i = r := by
+  obtain ⟨w, hw, i, hi, rfl⟩ :=
+    P.exists_weylGroup_comm_and_mem_support_of_isPos b σ hsl hσ horth hr
+  refine ⟨w, hw, i, hi, ?_, rfl⟩
+  -- `w` commutes with `σ` on the roots and is injective on them.
+  have h : σ.indexEquiv (P.weylGroupToPerm w i) = P.weylGroupToPerm w (σ.indexEquiv i) :=
+    Equiv.indexEquiv_comm_of_commute (Commute.symm hw) i
+  exact ((P.weylGroupToPerm w).injective (hfix.symm.trans h)).symm
+
+/-- **Fixed roots have fixed partners.** When `P` is a simply laced root system over a linearly
+ordered field and `σ` permutes `b.support` with pairwise-orthogonal simple orbits, if every
+`i ∈ b.support` fixed by `σ` has pairing `-1` with some root fixed by `σ`, then every root fixed
+by `σ` has pairing `-1` with some root fixed by `σ`. -/
+theorem exists_indexEquiv_eq_and_pairing_eq_neg_one
+    (hnode : ∀ i ∈ b.support, σ.indexEquiv i = i → ∃ j, σ.indexEquiv j = j ∧ P.pairing i j = -1)
+    {r : ι} (hr : σ.indexEquiv r = r) : ∃ j, σ.indexEquiv j = j ∧ P.pairing r j = -1 := by
+  have hpos_case {s : ι} (hs : b.IsPos s) (hfix : σ.indexEquiv s = s) :
+      ∃ j, σ.indexEquiv j = j ∧ P.pairing s j = -1 := by
+    obtain ⟨w, hw, i, hi, hfixi, rfl⟩ :=
+      P.exists_weylGroup_comm_and_mem_support_of_isPos_of_indexEquiv_eq b σ hsl hσ horth hs hfix
+    obtain ⟨j, hj, hpair⟩ := hnode i hi hfixi
+    -- `w` commutes with `σ` on the roots and preserves the pairing.
+    refine ⟨P.weylGroupToPerm w j, ?_, (w : P.Aut).toHom.pairing.trans hpair⟩
+    exact (Equiv.indexEquiv_comm_of_commute (Commute.symm hw) j).trans
+      (congrArg (P.weylGroupToPerm w) hj)
+  rcases Base.IsPos.or_neg b r with hpos | hneg
+  · exact hpos_case hpos hr
+  · -- The opposite root is positive and fixed, and the opposite of its partner is a partner.
+    rw [indexNeg_neg] at hneg
+    obtain ⟨j, hj, h⟩ := hpos_case hneg (indexEquiv_reflectionPerm_eq_self hr hr)
+    refine ⟨P.reflectionPerm j j, indexEquiv_reflectionPerm_eq_self hj hj, ?_⟩
+    rw [pairing_reflectionPerm_self_left] at h
+    rw [pairing_reflectionPerm_self_right, h]
 
 /-- **Stembridge's Claim 4.** When `P` is a simply laced root system over a linearly ordered field
 and `σ` permutes `b.support` with pairwise-orthogonal simple orbits, **every** `σ`-orbit

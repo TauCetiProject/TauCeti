@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism
-import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Orthogonal
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Orbit
 
@@ -38,6 +37,14 @@ chain reversal the middle node is fixed and its neighbours are exchanged, and th
 roots fixed by `ρ`, namely `α₂` and `α₁ + α₂ + α₃`, are orthogonal: neither is a sum of two fixed
 roots.
 
+The first three results below are the cases, for the pinned datum and the automorphism induced by
+`σ`, of general statements:
+`RootPairing.exists_weylGroup_comm_and_mem_support_of_isPos_of_indexEquiv_eq` and
+`RootPairing.exists_indexEquiv_eq_and_pairing_eq_neg_one`, for an automorphism of a simply laced
+root system over a linearly ordered field that permutes the simple roots with pairwise orthogonal
+simple orbits, and `RootPairing.exists_indexEquiv_eq_and_root_eq_add_of_pairing_eq_neg_one`, for
+an automorphism of any root pairing.
+
 ## Main results
 
 * `TauCeti.DynkinType.exists_weylGroup_comm_and_weylGroupToPerm_simpleIndex_eq_of_isPos`: in a
@@ -66,18 +73,9 @@ namespace TauCeti.DynkinType
 variable {t : DynkinType} (ht : t.Valid) {σ : Equiv.Perm (Fin t.rank)}
   (hσ : σ ∈ t.diagramSymmetry)
 
-/-- The reflection of a root fixed by `ρ` in a root fixed by `ρ` is fixed by `ρ`. -/
-private theorem diagramRootPerm_reflectionPerm_eq_self {α β : Fin t.numRoots}
-    (hα : t.diagramRootPerm ht hσ α = α) (hβ : t.diagramRootPerm ht hσ β = β) :
-    t.diagramRootPerm ht hσ ((t.simplyConnectedRootDatum ht).reflectionPerm α β) =
-      (t.simplyConnectedRootDatum ht).reflectionPerm α β := by
-  simpa only [diagramAut_indexEquiv, hα, hβ] using
-    (t.diagramAut ht hσ).toHom.indexEquiv_reflectionPerm α β
-
 /-- **A node joined to a fixed node.** If the node `i` is joined by a simple bond of the
 Dynkin diagram to a node `j` fixed by the diagram symmetry `σ`, then the simple root of `i` has
-Cartan pairing `-1` with a root fixed by the permutation of the roots induced by `σ`, namely the
-simple root of `j`. -/
+Cartan pairing `-1` with a root fixed by the permutation of the roots induced by `σ`. -/
 theorem exists_diagramRootPerm_eq_and_pairing_simpleIndex_eq_neg_one {i j : Fin t.rank}
     (hj : σ j = j) (h : t.cartanMatrix i j = -1) :
     ∃ β, t.diagramRootPerm ht hσ β = β ∧
@@ -88,21 +86,15 @@ variable {γ β : Fin t.numRoots}
 
 /-- **A fixed root at Cartan pairing `-1` with a fixed root is a sum of two fixed roots.** Let
 `ρ` be the permutation of the roots induced by a diagram symmetry, and let `γ` and `β` be roots
-fixed by `ρ` with `⟨γ, β^∨⟩ = -1`. Then `γ` is the sum of the roots `s_β γ = γ + β` and `-β`, both
-of which are fixed by `ρ`. -/
+fixed by `ρ` with `⟨γ, β^∨⟩ = -1`. Then `γ` is the sum of two roots fixed by `ρ`. -/
 theorem exists_diagramRootPerm_eq_and_root_eq_add_of_pairing_eq_neg_one
     (hγ : t.diagramRootPerm ht hσ γ = γ) (hβ : t.diagramRootPerm ht hσ β = β)
     (h : (t.simplyConnectedRootDatum ht).pairing γ β = -1) :
     ∃ α β' : Fin t.numRoots, t.diagramRootPerm ht hσ α = α ∧ t.diagramRootPerm ht hσ β' = β' ∧
       (t.simplyConnectedRootDatum ht).root γ =
         (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β' := by
-  refine ⟨(t.simplyConnectedRootDatum ht).reflectionPerm β γ,
-    (t.simplyConnectedRootDatum ht).reflectionPerm β β, ?_, ?_, ?_⟩
-  · exact diagramRootPerm_reflectionPerm_eq_self ht hσ hβ hγ
-  · exact diagramRootPerm_reflectionPerm_eq_self ht hσ hβ hβ
-  · rw [RootPairing.root_reflectionPerm, RootPairing.root_reflectionPerm,
-      RootPairing.reflection_apply_root, RootPairing.reflection_apply_self, h]
-    module
+  rw [← diagramAut_indexEquiv] at hγ hβ ⊢
+  exact RootPairing.exists_indexEquiv_eq_and_root_eq_add_of_pairing_eq_neg_one hγ hβ h
 
 section NonAdjacentCycles
 
@@ -121,45 +113,16 @@ theorem exists_weylGroup_comm_and_weylGroupToPerm_simpleIndex_eq_of_isPos
       (w : (t.rationalRootSystem ht).Aut) * rationalDiagramAut ht hσ =
         rationalDiagramAut ht hσ * (w : (t.rationalRootSystem ht).Aut) ∧
       ∃ a, σ a = a ∧ (t.rationalRootSystem ht).weylGroupToPerm w (t.simpleIndex ht a) = γ := by
-  obtain ⟨w, hw, i, hi, rfl⟩ :=
-    (t.rationalRootSystem ht).exists_weylGroup_comm_and_mem_support_of_isPos (t.rationalBase ht)
-      (rationalDiagramAut ht hσ)
+  rw [← rationalDiagramAut_indexEquiv] at hγ
+  obtain ⟨w, hw, i, hi, hfix, rfl⟩ :=
+    (t.rationalRootSystem ht).exists_weylGroup_comm_and_mem_support_of_isPos_of_indexEquiv_eq
+      (t.rationalBase ht) (rationalDiagramAut ht hσ)
       (((hasCartanType_rationalRootSystem t ht).isSimplyLaced_iff_of_valid ht).mpr hs)
       (fun _ => rationalDiagramAut_indexEquiv_mem_support ht hσ)
-      (fun _ hi _ => pairing_rationalRootSystem_eq_zero_of_mem_orbitIndices ht hσ horth hi) hpos
+      (fun _ hi _ => pairing_rationalRootSystem_eq_zero_of_mem_orbitIndices ht hσ horth hi) hpos hγ
   obtain ⟨a, rfl⟩ := exists_simpleIndex_eq_of_mem_support hi
-  refine ⟨w, hw, a, ?_, rfl⟩
-  -- The Weyl group element commutes with `ρ`, so the simple root is fixed by `ρ`.
-  have h := RootPairing.Equiv.indexEquiv_comm_of_commute (Commute.symm hw) (t.simpleIndex ht a)
-  rw [rationalDiagramAut_indexEquiv, ← RootPairing.weylGroupToPerm_apply, hγ,
-    diagramRootPerm_simpleIndex, RootPairing.weylGroupToPerm_apply] at h
-  exact (t.simpleIndex_injective ht
-    ((w : (t.rationalRootSystem ht).Aut).indexEquiv.injective h)).symm
-
-variable (hnode : ∀ i, σ i = i → ∃ β, t.diagramRootPerm ht hσ β = β ∧
-    (t.simplyConnectedRootDatum ht).pairing (t.simpleIndex ht i) β = -1)
-include hnode
-
-/-- The positive case of `exists_diagramRootPerm_eq_and_pairing_eq_neg_one`: a Weyl group element
-commuting with `σ` carries a partner of a simple root fixed by `ρ` to a partner of its image. -/
-private theorem exists_diagramRootPerm_eq_and_pairing_eq_neg_one_of_isPos
-    (hpos : (t.rationalBase ht).IsPos γ) (hγ : t.diagramRootPerm ht hσ γ = γ) :
-    ∃ β, t.diagramRootPerm ht hσ β = β ∧ (t.simplyConnectedRootDatum ht).pairing γ β = -1 := by
-  obtain ⟨w, hw, a, ha, rfl⟩ :=
-    exists_weylGroup_comm_and_weylGroupToPerm_simpleIndex_eq_of_isPos ht hσ hs horth hpos hγ
-  obtain ⟨β, hβ, hpair⟩ := hnode a ha
-  refine ⟨(t.rationalRootSystem ht).weylGroupToPerm w β, ?_, ?_⟩
-  · -- The Weyl group element commutes with `ρ` on the roots.
-    simpa only [rationalDiagramAut_indexEquiv, RootPairing.weylGroupToPerm_apply, hβ] using
-      RootPairing.Equiv.indexEquiv_comm_of_commute (Commute.symm hw) β
-  -- The Weyl group element preserves the Cartan pairing.
-  have h : (t.rationalRootSystem ht).pairing
-      ((t.rationalRootSystem ht).weylGroupToPerm w (t.simpleIndex ht a))
-      ((t.rationalRootSystem ht).weylGroupToPerm w β) =
-        (t.rationalRootSystem ht).pairing (t.simpleIndex ht a) β :=
-    (w : (t.rationalRootSystem ht).Aut).toHom.pairing
-  rw [pairing_rationalRootSystem, pairing_rationalRootSystem, hpair] at h
-  exact_mod_cast h
+  rw [rationalDiagramAut_indexEquiv, diagramRootPerm_simpleIndex] at hfix
+  exact ⟨w, hw, a, t.simpleIndex_injective ht hfix, rfl⟩
 
 /-- **Roots fixed by a diagram symmetry have fixed partners.** Let `σ` be a symmetry of the
 Dynkin diagram of a simply laced type whose node cycles are pairwise non-adjacent, and `ρ` the
@@ -167,20 +130,27 @@ permutation of the roots it induces. If the simple root of every node fixed by `
 pairing `-1` with some root fixed by `ρ`, then every root fixed by `ρ` has Cartan pairing `-1`
 with some root fixed by `ρ`. -/
 theorem exists_diagramRootPerm_eq_and_pairing_eq_neg_one
+    (hnode : ∀ i, σ i = i → ∃ β, t.diagramRootPerm ht hσ β = β ∧
+      (t.simplyConnectedRootDatum ht).pairing (t.simpleIndex ht i) β = -1)
     (hγ : t.diagramRootPerm ht hσ γ = γ) :
     ∃ β, t.diagramRootPerm ht hσ β = β ∧ (t.simplyConnectedRootDatum ht).pairing γ β = -1 := by
-  by_cases hpos : (t.rationalBase ht).IsPos γ
-  · exact exists_diagramRootPerm_eq_and_pairing_eq_neg_one_of_isPos ht hσ hs horth hnode hpos hγ
-  · -- The opposite root is positive and fixed, and the opposite of its partner is a partner.
-    have hneg : (t.rationalBase ht).IsPos ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ) := by
-      rw [← reflectionPerm_rationalRootSystem]
-      exact (RootPairing.Base.IsPos.or_neg (t.rationalBase ht) γ).resolve_left hpos
-    obtain ⟨β, hβ, h⟩ := exists_diagramRootPerm_eq_and_pairing_eq_neg_one_of_isPos ht hσ hs horth
-      hnode hneg (diagramRootPerm_reflectionPerm_eq_self ht hσ hγ hγ)
-    refine ⟨(t.simplyConnectedRootDatum ht).reflectionPerm β β,
-      diagramRootPerm_reflectionPerm_eq_self ht hσ hβ hβ, ?_⟩
-    rw [RootPairing.pairing_reflectionPerm_self_left] at h
-    rw [RootPairing.pairing_reflectionPerm_self_right, h]
+  rw [← rationalDiagramAut_indexEquiv] at hγ
+  obtain ⟨β, hβ, h⟩ :=
+    (t.rationalRootSystem ht).exists_indexEquiv_eq_and_pairing_eq_neg_one
+      (t.rationalBase ht) (rationalDiagramAut ht hσ)
+      (((hasCartanType_rationalRootSystem t ht).isSimplyLaced_iff_of_valid ht).mpr hs)
+      (fun _ => rationalDiagramAut_indexEquiv_mem_support ht hσ)
+      (fun _ hi _ => pairing_rationalRootSystem_eq_zero_of_mem_orbitIndices ht hσ horth hi)
+      (fun i hi hfix => by
+        -- A simple root fixed by `ρ` is the simple root of a node fixed by `σ`.
+        obtain ⟨a, rfl⟩ := exists_simpleIndex_eq_of_mem_support hi
+        rw [rationalDiagramAut_indexEquiv, diagramRootPerm_simpleIndex] at hfix
+        obtain ⟨β, hβ, h⟩ := hnode a (t.simpleIndex_injective ht hfix)
+        exact ⟨β, by rw [rationalDiagramAut_indexEquiv, hβ],
+          by rw [pairing_rationalRootSystem, h, Int.cast_neg, Int.cast_one]⟩) hγ
+  rw [rationalDiagramAut_indexEquiv] at hβ
+  rw [pairing_rationalRootSystem] at h
+  exact ⟨β, hβ, mod_cast h⟩
 
 end NonAdjacentCycles
 

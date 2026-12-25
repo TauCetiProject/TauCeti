@@ -12,6 +12,7 @@ import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
 # Distinct root-orbit sums of a root-pairing automorphism
@@ -63,6 +64,10 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
   in the orbit of the opposite root.
 * `RootPairing.orbitSum_reflectionPerm_self`: the orbit sum of a negated root is the negated
   orbit sum.
+* `RootPairing.indexEquiv_reflectionPerm_eq_self` and
+  `RootPairing.exists_indexEquiv_eq_and_root_eq_add_of_pairing_eq_neg_one`: the reflection of a
+  root fixed by `σ` in a root fixed by `σ` is fixed by `σ`, and a root fixed by `σ` whose pairing
+  with a root fixed by `σ` is `-1` is the sum of two roots fixed by `σ`.
 * `RootPairing.orbitSum_autFlip`: for the automorphism `RootPairing.Equiv.autFlip P σ` of the
   flipped pairing, the orbit sums are the sums of the coroots of the root orbits of `σ`.
 * `RootPairing.mem_support_iff_of_mem_orbitIndices`: for an automorphism permuting the simple roots
@@ -352,6 +357,33 @@ theorem orbitSum_reflectionPerm_self :
     (fun j _ ↦ hneg j) fun j _ ↦ ?_
   · simpa only [hneg i] using reflectionPerm_self_mem_orbitIndices hj
   · rw [root_reflectionPerm, reflection_apply_self, neg_neg]
+
+/-! ### Fixed roots -/
+
+section FixedRoots
+
+variable {P σ i}
+
+omit [Finite ι] in
+/-- The reflection of a root fixed by `σ` in a root fixed by `σ` is fixed by `σ`. -/
+theorem indexEquiv_reflectionPerm_eq_self (hi : σ.indexEquiv i = i) (hj : σ.indexEquiv j = j) :
+    σ.indexEquiv (P.reflectionPerm i j) = P.reflectionPerm i j := by
+  rw [σ.toHom.indexEquiv_reflectionPerm, hi, hj]
+
+omit [Finite ι] in
+/-- **A fixed root at pairing `-1` with a fixed root is a sum of two fixed roots.** If the roots
+`i` and `j` are fixed by `σ` and `P.pairing i j = -1`, then the root `i` is the sum of two roots
+fixed by `σ`. -/
+theorem exists_indexEquiv_eq_and_root_eq_add_of_pairing_eq_neg_one (hi : σ.indexEquiv i = i)
+    (hj : σ.indexEquiv j = j) (h : P.pairing i j = -1) :
+    ∃ k l, σ.indexEquiv k = k ∧ σ.indexEquiv l = l ∧ P.root i = P.root k + P.root l := by
+  -- The summands are the reflection of the root `i` in the root `j` and the opposite of `j`.
+  refine ⟨P.reflectionPerm j i, P.reflectionPerm j j, indexEquiv_reflectionPerm_eq_self hj hi,
+    indexEquiv_reflectionPerm_eq_self hj hj, ?_⟩
+  rw [root_reflectionPerm_of_pairing_eq_neg_one h, root_reflectionPerm, reflection_apply_self,
+    add_neg_cancel_right]
+
+end FixedRoots
 
 /-! ### Orbit sums and a base -/
 
