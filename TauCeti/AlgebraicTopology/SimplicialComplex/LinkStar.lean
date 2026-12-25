@@ -137,13 +137,6 @@ theorem mem_link_nonempty {ρ : Finset ι} :
     ρ ∈ link K σ ↔ ρ.Nonempty ∧ Disjoint ρ σ ∧ ρ ∪ σ ∈ K :=
   Iff.rfl
 
-/-- A singleton `{w}` belongs to the link of the vertex `v` exactly when `w ≠ v` and the edge
-`{v, w}` is a face. -/
-theorem singleton_mem_link_singleton_iff {v w : ι} :
-    ({w} : Finset ι) ∈ link K {v} ↔ w ≠ v ∧ ({v, w} : Finset ι) ∈ K := by
-  rw [mem_link_nonempty, Finset.disjoint_singleton, union_comm, ← insert_eq]
-  exact ⟨fun h => h.2, fun h => ⟨singleton_nonempty w, h⟩⟩
-
 /-- A fresh vertex of a complex is absent from every vertex link. -/
 theorem notMem_link_of_notMem (hv : ({v} : Finset ι) ∉ K) {w : ι} :
     ({v} : Finset ι) ∉ link K {w} := by

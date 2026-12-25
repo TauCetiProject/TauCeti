@@ -52,19 +52,23 @@ bound on the dimension is needed: with a single neighbour `w`, every face throug
 theorem isCombinatorialBall_link_singleton_zero_iff :
     IsCombinatorialBall (link K {v}) 0 ↔
       {w | w ≠ v ∧ ({v, w} : Finset ι) ∈ K}.ncard = 1 := by
+  have hlink (u : ι) :
+      ({u} : Finset ι) ∈ link K {v} ↔ u ≠ v ∧ ({v, u} : Finset ι) ∈ K := by
+    simp only [mem_link_nonempty, singleton_nonempty, true_and, disjoint_singleton,
+      singleton_union, pair_comm v]
   rw [isCombinatorialBall_zero_iff, Set.ncard_eq_one]
   refine exists_congr fun a => ⟨fun h => Set.ext fun u => ?_, fun h => ?_⟩
-  · rw [Set.mem_ofPred_eq, ← singleton_mem_link_singleton_iff, h, singleton_mem_simplex,
+  · rw [Set.mem_ofPred_eq, ← hlink u, h, singleton_mem_simplex,
       mem_singleton, Set.mem_singleton_iff]
   · have hN {u : ι} : (u ≠ v ∧ ({v, u} : Finset ι) ∈ K) ↔ u = a := by
       rw [← Set.mem_singleton_iff, ← h, Set.mem_ofPred_eq]
     ext ρ
     rw [mem_faces, mem_faces, mem_simplex]
     refine ⟨fun hρ => ⟨(mem_link_nonempty.mp hρ).1, fun u hu => mem_singleton.mpr
-      (hN.mp (singleton_mem_link_singleton_iff.mp (singleton_mem_of_mem hρ hu)))⟩,
+      (hN.mp ((hlink u).mp (singleton_mem_of_mem hρ hu)))⟩,
       fun ⟨hne, hsub⟩ => ?_⟩
     rw [hne.subset_singleton_iff.mp hsub]
-    exact singleton_mem_link_singleton_iff.mpr (hN.mpr rfl)
+    exact (hlink a).mpr (hN.mpr rfl)
 
 /-- In a precomplex of dimension at most one, the link of `v` is a combinatorial `0`-sphere
 exactly when `v` has exactly two neighbours. -/
@@ -81,8 +85,9 @@ theorem isCombinatorialSphere_link_singleton_zero_iff (hK : dimension K ≤ 1) :
   have hlink : dimension (link K {v}) ≤ 0 := by
     simpa using dimension_link_le (σ := {v}) (n := 1) hK
   rw [eq_iff_of_dimension_le_zero hlink hbd]
-  simp only [singleton_mem_link_singleton_iff, hmem, singleton_inj, Set.ext_iff,
-    Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+  simp only [mem_link_nonempty, singleton_nonempty, true_and, disjoint_singleton,
+    singleton_union, pair_comm v, hmem, singleton_inj, Set.ext_iff, Set.mem_ofPred_eq,
+    Set.mem_insert_iff, Set.mem_singleton_iff]
 
 /-- **Combinatorial one-manifolds by valence.** A precomplex is a combinatorial `1`-manifold if
 and only if it has dimension at most one and every vertex `v` has exactly one or exactly two
