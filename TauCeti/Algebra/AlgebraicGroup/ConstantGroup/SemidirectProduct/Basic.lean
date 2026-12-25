@@ -163,6 +163,13 @@ def action (ρ : Γ →* Aut H) :
       CommHopfAlgCat.grpObj_mul_unop_hom, unop_hom_lift_comp,
       unop_hom_lift_comp]
 
+/-- A semidirect product with a finite constant group is of finite type when its
+normal factor is. Instance search for the concrete action does not find
+`GrpObj.Action.coordinateHopfAlgebra_finiteType` directly. -/
+instance finiteType_action_coordinateHopfAlgebra (ρ : Γ →* Aut H) [Algebra.FiniteType R H] :
+    Algebra.FiniteType R (action ρ).coordinateHopfAlgebra :=
+  GrpObj.Action.coordinateHopfAlgebra_finiteType (action ρ)
+
 /-- The action morphism is dual to the coaction on coordinate rings. -/
 @[simp]
 theorem action_hom (ρ : Γ →* Aut H) :
