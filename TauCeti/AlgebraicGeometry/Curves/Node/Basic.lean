@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.RingTheory.Node.Basic
 import Mathlib.AlgebraicGeometry.Fiber
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.RingTheory.Node.BaseChange
 import TauCeti.RingTheory.Node.Flat
 
@@ -34,6 +35,8 @@ is pure of dimension one (`TauCeti.NodeAlgebra.isPureDimensional_primeSpectrum`)
 
 * `TauCeti.NodeAlgebra.flat_spec`: the local model of a node is flat.
 * `TauCeti.NodeAlgebra.fiberIso`: its fibres are spectra of node algebras over residue fields.
+* `TauCeti.NodeAlgebra.baseChangeIso`: its base change to an `R`-algebra `S` is the local model over
+  `S` of the image of `a`.
 * `TauCeti.NodeAlgebra.pureRelativeDimension_spec`: it has pure relative dimension one.
 
 ## References
@@ -46,7 +49,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory AlgebraicGeometry TauCeti.AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry TauCeti.AlgebraicGeometry
 
 namespace TauCeti
 
@@ -67,6 +70,57 @@ def fiberIso (p : PrimeSpectrum R) :
       Spec (.of (NodeAlgebra p.asIdeal.ResidueField (algebraMap R _ a))) :=
   Arrow.leftFunc.mapIso (Spec.fiberToSpecResidueFieldIso R (NodeAlgebra R a) p) ≪≫
     Scheme.Spec.mapIso (baseChange a).toRingEquiv.toCommRingCatIso.symm.op
+
+section BaseChange
+
+variable (S : Type u) [CommRing S] [Algebra R S]
+
+/-- The base change to `S` of the local model `xy = a` over `R` is the local model over `S` of the
+image of `a`. -/
+def baseChangeIso :
+    pullback (Spec.map (CommRingCat.ofHom (algebraMap R (NodeAlgebra R a))))
+        (Spec.map (CommRingCat.ofHom (algebraMap R S))) ≅
+      Spec (.of (NodeAlgebra S (algebraMap R S a))) :=
+  (Over.forget _).mapIso (pullbackSpecIsoOfAlgEquiv R (NodeAlgebra R a) S _ (baseChange a))
+
+/-- `baseChangeIso` is compatible with the projections to the local model over `R`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeIso_hom_fst :
+    (baseChangeIso a S).hom ≫ Spec.map (CommRingCat.ofHom (mapRingHom (algebraMap R S) rfl)) =
+      pullback.fst _ _ := by
+  have h : (baseChange a).symm.toRingHom.comp (mapRingHom (algebraMap R S) rfl) =
+      (Algebra.TensorProduct.includeRight : NodeAlgebra R a →ₐ[R] _).toRingHom := by
+    ext x
+    exact (baseChange a).symm_apply_eq.mpr (by simp)
+  simp only [baseChangeIso, Functor.mapIso_hom, Over.forget_map, pullbackSpecIsoOfAlgEquiv_hom_left,
+    Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, h]
+  simp
+
+/-- `baseChangeIso` is an isomorphism over `Spec S`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeIso_hom_snd :
+    (baseChangeIso a S).hom ≫
+        Spec.map (CommRingCat.ofHom (algebraMap S (NodeAlgebra S (algebraMap R S a)))) =
+      pullback.snd _ _ :=
+  Over.w (pullbackSpecIsoOfAlgEquiv R (NodeAlgebra R a) S _ (baseChange a)).hom
+
+/-- Under `baseChangeIso`, the projection to the local model over `R` is given by the map of node
+algebras induced by `R → S`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeIso_inv_fst :
+    (baseChangeIso a S).inv ≫ pullback.fst _ _ =
+      Spec.map (CommRingCat.ofHom (mapRingHom (algebraMap R S) rfl)) := by
+  rw [← baseChangeIso_hom_fst, Iso.inv_hom_id_assoc]
+
+/-- Under `baseChangeIso`, the projection to `Spec S` is the structure morphism of the local model
+over `S`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeIso_inv_snd :
+    (baseChangeIso a S).inv ≫ pullback.snd _ _ =
+      Spec.map (CommRingCat.ofHom (algebraMap S (NodeAlgebra S (algebraMap R S a)))) := by
+  rw [← baseChangeIso_hom_snd, Iso.inv_hom_id_assoc]
+
+end BaseChange
 
 /-- The underlying homeomorphism of `fiberIso`. -/
 private def fiberHomeomorph (p : PrimeSpectrum R) :

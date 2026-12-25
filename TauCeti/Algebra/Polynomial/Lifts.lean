@@ -14,6 +14,7 @@ import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.Algebra.Polynomial.Monic
 
 /-!
 # Lifting polynomials along ring maps
@@ -26,6 +27,10 @@ algebraicity or Galois hypothesis on `B` over `A`.
 Lifts also exist modulo an ideal: if `φ : D →+* O` is surjective modulo an ideal `I`, every monic
 polynomial over `O` is congruent modulo `I` to the image of a monic polynomial over `D` of the same
 degree.
+
+Monic `n`-th roots descend along ring maps when `n` is a unit of the source: if `q` is monic and
+`q ^ n` lifts along `f`, then so does `q`. The proof corrects a monic lift of `q`, one coefficient
+at a time from the top, starting from `X ^ g`.
 
 Integral lifts also control denominators of divided derivatives: if the rescaled translate
 `P(x + L X)` of a rational polynomial lifts to `ℤ[X]`, then its coefficients
@@ -40,6 +45,8 @@ subring of a field of characteristic zero.
   every `σ ∈ S` lifts along `f`.
 * `Polynomial.Monic.exists_monic_map_sub_mem_map_C`: monic lifts of the same degree modulo an
   ideal.
+* `Polynomial.Monic.mem_lifts_of_pow_mem_lifts`: monic `n`-th roots descend along ring maps when
+  `n` is a unit of the source.
 * `Polynomial.pow_mul_eval_hasseDeriv_mem_range_intCast_of_comp_mem_lifts`: if `P(x + L X)` has
   integral coefficients, then `L ^ m (1 / m!) P⁽ᵐ⁾(x)` is an integer.
 * `Subring.pow_mul_eval_hasseDeriv_map_mem`: transfer a rational Hasse-derivative denominator
@@ -99,6 +106,65 @@ theorem Monic.exists_monic_map_sub_mem_map_C {T : O[X]} (hT : T.Monic) (φ : D �
   simpa [Ideal.Quotient.eq] using congr(($hψ).coeff k)
 
 end Ideal
+
+section PowLifts
+
+variable {R S : Type*} [Ring R] [CommRing S] {f : R →+* S}
+
+/-- **Monic `n`-th roots descend along ring maps.** Let `f : R →+* S` and let `n` be a unit of `R`.
+If `q` is a monic polynomial over `S` whose `n`-th power has coefficients in the image of `f`,
+then so has `q`. -/
+theorem Monic.mem_lifts_of_pow_mem_lifts {n : ℕ} (hn : IsUnit (n : R)) {q : S[X]} (hq : q.Monic)
+    (hqn : q ^ n ∈ lifts f) : q ∈ lifts f := by
+  nontriviality S
+  -- Lift `q` from the top down: starting from `X ^ g`, a monic lift `r` of the same degree as `q`
+  -- is corrected by `c X ^ d`, where `c` and `d` are the leading coefficient and the degree of
+  -- `q - r`. The coefficient `n c` of `q ^ n - r ^ n` lies in the image of `f`, hence so does `c`.
+  have key (d : ℕ) : ∀ r : S[X], r.Monic → r ∈ lifts f → r.natDegree = q.natDegree →
+      (q - r).natDegree = d → q ∈ lifts f := by
+    induction d using Nat.strong_induction_on with
+    | _ d ih =>
+    intro r hr hrl hrq hd
+    by_cases hqr : q - r = 0
+    · rwa [sub_eq_zero.1 hqr]
+    set c := (q - r).leadingCoeff with hc
+    have hc0 : c ≠ 0 := leadingCoeff_ne_zero.2 hqr
+    -- The leading coefficient `c` of `q - r` lies in the image of `f`.
+    have hcf : c ∈ Set.range f := by
+      have hsub : q ^ n - r ^ n ∈ lifts f := by
+        rw [lifts_iff_liftsRing] at hqn hrl ⊢
+        exact sub_mem hqn (pow_mem hrl n)
+      obtain ⟨a, ha⟩ := (lifts_iff_coeff_lifts _).1 hsub ((n - 1) * q.natDegree + d)
+      rw [← hd, hq.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub hr hrq.symm n] at ha
+      obtain ⟨u, hu⟩ := hn
+      refine ⟨↑u⁻¹ * a, ?_⟩
+      rw [map_mul, ha, ← mul_assoc, ← map_natCast f n, ← hu, ← map_mul, Units.inv_mul, map_one,
+        one_mul]
+    -- `q - r` has degree less than `q`, so adding `c X ^ d` to `r` keeps it monic.
+    have hdeg : (q - r).degree < r.degree := by
+      have hqr' : q.degree = r.degree := by
+        rw [degree_eq_natDegree hq.ne_zero, degree_eq_natDegree hr.ne_zero, hrq]
+      exact (degree_sub_lt_left hqr' hq.ne_zero
+        (by rw [hq.leadingCoeff, hr.leadingCoeff])).trans_eq hqr'
+    have hmono : (C c * X ^ d).degree < r.degree := by
+      rwa [degree_C_mul_X_pow d hc0, ← hd, ← degree_eq_natDegree hqr]
+    have hr' : (r + C c * X ^ d).Monic := hr.add_of_left hmono
+    have hrl' : r + C c * X ^ d ∈ lifts f :=
+      add_mem hrl (mul_mem (C'_mem_lifts hcf) (X_pow_mem_lifts f d))
+    have hrq' : (r + C c * X ^ d).natDegree = q.natDegree := by
+      rw [natDegree_add_eq_left_of_degree_lt hmono, hrq]
+    by_cases hqr' : q - (r + C c * X ^ d) = 0
+    · rwa [sub_eq_zero.1 hqr']
+    refine ih _ ?_ _ hr' hrl' hrq' rfl
+    have hlt : (q - (r + C c * X ^ d)).degree < (q - r).degree := by
+      rw [← sub_sub]
+      refine degree_sub_lt_left ?_ hqr ?_
+      · rw [degree_C_mul_X_pow d hc0, degree_eq_natDegree hqr, hd]
+      · rw [leadingCoeff_C_mul_X_pow]
+    exact (natDegree_lt_natDegree hqr' hlt).trans_eq hd
+  exact key _ (X ^ q.natDegree) (monic_X_pow _) (X_pow_mem_lifts f _) (natDegree_X_pow _) rfl
+
+end PowLifts
 
 /-- **Denominators of divided derivatives from an integral rescaled translate.** If the
 polynomial `P(x + L X)` has integral coefficients, then for every `m` the number

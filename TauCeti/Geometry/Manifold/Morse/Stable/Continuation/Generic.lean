@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Measure
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Tangent
 import TauCeti.Geometry.Manifold.Sard.Transversality.Basic
 
@@ -46,12 +48,16 @@ to `ι_b`, and its slices are transverse to `ι_b` for almost every `s`; the nee
 (`HasMFDerivAt.range_le_span_mtangentConeAt_range`), so transversality of the slice
 `Φ (·, s) ∘ ι_a` to `ι_b` gives the Morse–Smale condition at the points of
 `W^u_{X₀}(a) ∩ Φ (·, s)⁻¹ W^s_{X₁}(b)`. There are finitely many pairs of critical points, and a
-finite union of null sets is null.
+finite union of null sets is null. The step for one stable manifold only uses that `ι_a` is a
+`C^n` map from a finite-dimensional manifold, and is stated for any such map
+(`TauCeti.IsAdaptedPseudoGradient.isNullSet_setOf_exists_not_transverse_stableSet`).
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `isNullSet_setOf_exists_not_transverse_stableSet`: almost every map of such a family carries the
+  range of a given `C^n` map transversally to a given stable manifold.
 * `isNullSet_setOf_not_isMorseSmaleMap`: for a family of maps whose derivative in the parameter is
   onto, almost every map of the family is Morse–Smale.
 * `isNullSet_setOf_not_isMorseSmalePair_mpullback`: for such a family of diffeomorphisms `Ψ s`,
@@ -89,61 +95,66 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsAdaptedPseudoGradient
 
-/-- For critical points `a` of `f₀` and `b` of `f₁`, the parameters `s` for which `Φ (·, s)` fails
-the Morse–Smale condition at some point of `W^u_{X₀}(a) ∩ Φ (·, s)⁻¹ W^s_{X₁}(b)` form a null
-set. -/
-private theorem isNullSet_setOf_exists_sup_ne_top (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) {Φ : M × S → M'}
-    (hΦ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E') n Φ) (hn : finrank ℝ E + 1 ≤ n)
-    (hsurj : ∀ x s, Surjective (mfderiv IS 𝓘(ℝ, E') (fun s ↦ Φ (x, s)) s)) {a : M} {b : M'}
-    (ha : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ a = 0) (hb : mfderiv 𝓘(ℝ, E') 𝓘(ℝ) f₁ b = 0) :
-    IsNullSet IS {s | ∃ y ∈ hX₀.flow.unstableSet a ∩ (fun x ↦ Φ (x, s)) ⁻¹' hX₁.flow.stableSet b,
-      ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y)).map
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **Almost every map in a submersive family is transverse along a submanifold to a stable
+manifold.** Let `ι : N → M` be a `C^n` map from a Lindelöf manifold without boundary, for instance
+the inclusion of an embedded submanifold, and let `Φ : M × S → M'` be a `C^n` family of maps over a
+boundaryless finite-dimensional manifold `S`, with `n ≥ dim N - ind b + 1`, whose derivative in the
+parameter is onto at the points `ι u` that it sends into `W^s_{X₁}(b)`. Then the parameters `s` for
+which the derivative of `Φ (·, s)` at some point `y` of `ι(N) ∩ Φ (·, s)⁻¹ W^s_{X₁}(b)` carries
+the tangent space of `ι(N)` onto a subspace not spanning the tangent space of `M'` together with
+that of `W^s_{X₁}(b)` form a null set of `S`. -/
+theorem isNullSet_setOf_exists_not_transverse_stableSet {L : Type*} [NormedAddCommGroup L]
+    [NormedSpace ℝ L] [FiniteDimensional ℝ L] {N : Type*} [TopologicalSpace N] [ChartedSpace L N]
+    [IsManifold 𝓘(ℝ, L) n N] [LindelofSpace N] (hX₁ : IsAdaptedPseudoGradient f₁ X₁) {ι : N → M}
+    (hι : ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, E) n ι) {Φ : M × S → M'}
+    (hΦ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E') n Φ) (b : M')
+    (hn : ((finrank ℝ L - manifoldMorseIndex 𝓘(ℝ, E') f₁ b + 1 : ℕ) : ℕ∞) ≤ n)
+    (hsurj : ∀ u s, Φ (ι u, s) ∈ hX₁.flow.stableSet b →
+      Surjective (mfderiv IS 𝓘(ℝ, E') (fun s ↦ Φ (ι u, s)) s)) :
+    IsNullSet IS {s | ∃ y ∈ range ι ∩ (fun x ↦ Φ (x, s)) ⁻¹' hX₁.flow.stableSet b,
+      ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (range ι) y)).map
           ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') (fun x ↦ Φ (x, s)) y).toLinearMap : E →ₗ[ℝ] E') :
             Submodule ℝ E') ⊔
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ (y, s))) ≠ ⊤} := by
-  obtain ⟨La, -, ιa, hιa, hra, -, -⟩ := hX₀.exists_isSmoothEmbedding_unstableSet hf₀ ha
-  obtain ⟨Lb, -, ιb, hιb, hrb, -, -⟩ := hX₁.exists_isSmoothEmbedding_stableSet hb
+  -- Only critical points `b` have a nonempty stable manifold.
+  by_cases hb : mfderiv 𝓘(ℝ, E') 𝓘(ℝ) f₁ b = 0
+  swap
+  · refine isNullSet_empty.mono ?_
+    rintro s ⟨y, ⟨-, hyb⟩, -⟩
+    exact (hb (hX₁.mfderiv_eq_zero_of_mem_stableSet hyb)).elim
+  obtain ⟨Lb, hdim, ιb, hιb, hrb, -, -⟩ := hX₁.exists_isSmoothEmbedding_stableSet hb
   have hle : ((n : ℕ∞) : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
   have hn1 : (n : ℕ∞ω) ≠ 0 := by
     have : n ≠ 0 := ne_of_gt (lt_of_lt_of_le (by simp) hn)
     exact_mod_cast this
   have : IsManifold 𝓘(ℝ, E') n M' := IsManifold.of_le hle
-  -- The family `F (u, s) = Φ (ι_a u, s)` on `La × S`.
-  have hF : ContMDiff (𝓘(ℝ, La).prod IS) 𝓘(ℝ, E') n fun p : La × S ↦ Φ (ιa p.1, p.2) :=
-    hΦ.comp ((hιa.contMDiff.of_le hle).prodMap contMDiff_id)
-  -- The derivative of `F (u, ·)` is that of `Φ (ι_a u, ·)`, which is onto, so `F` is a submersion.
-  have hFsurj (p : La × S) : (mfderiv (𝓘(ℝ, La).prod IS) 𝓘(ℝ, E')
-      (fun p : La × S ↦ Φ (ιa p.1, p.2)) p).range = ⊤ := by
+  -- The family `F (u, s) = Φ (ι u, s)` on `N × S`.
+  have hF : ContMDiff (𝓘(ℝ, L).prod IS) 𝓘(ℝ, E') n fun p : N × S ↦ Φ (ι p.1, p.2) :=
+    hΦ.comp (hι.prodMap contMDiff_id)
+  -- The derivative of `F (u, ·)` is that of `Φ (ι u, ·)`, which is onto where `F` meets
+  -- `W^s_{X₁}(b)`, so `F` is a submersion there.
+  have hFsurj (p : N × S) (hp : Φ (ι p.1, p.2) ∈ hX₁.flow.stableSet b) :
+      (mfderiv (𝓘(ℝ, L).prod IS) 𝓘(ℝ, E') (fun p : N × S ↦ Φ (ι p.1, p.2)) p).range = ⊤ := by
     refine eq_top_iff.2 fun v _ ↦ ?_
-    obtain ⟨w, rfl⟩ := hsurj (ιa p.1) p.2 v
-    have h := mfderiv_comp p.2 ((hF p).mdifferentiableAt hn1)
-      (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
-    simp only [Function.comp_def, id_eq, mfderiv_prod_right] at h
-    rw [h]
-    exact ⟨_, rfl⟩
-  have hk : ((finrank ℝ La + finrank ℝ Lb - finrank ℝ E' + 1 : ℕ) : ℕ∞ω) ≤ n := by
-    have h₁ := Submodule.finrank_le La
-    have h₂ := Submodule.finrank_le Lb
-    refine le_trans ?_ (show ((finrank ℝ E + 1 : ℕ) : ℕ∞ω) ≤ n by exact_mod_cast hn)
-    exact_mod_cast (by omega : finrank ℝ La + finrank ℝ Lb - finrank ℝ E' + 1 ≤ finrank ℝ E + 1)
+    obtain ⟨w, rfl⟩ := hsurj p.1 p.2 hp v
+    exact ⟨(0, w), ((hF p).mdifferentiableAt hn1).mfderiv_uncurry_apply_zero_mk
+      (f := fun u s ↦ Φ (ι u, s)) w⟩
+  -- `dim W^s_{X₁}(b) = dim M' - ind b`, so the regularity needed is `dim N - ind b + 1`.
+  have hk : ((finrank ℝ L + finrank ℝ Lb - finrank ℝ E' + 1 : ℕ) : ℕ∞ω) ≤ n :=
+    WithTop.coe_le_coe.2 (le_trans (Nat.cast_le.2 (by omega)) hn)
   refine (hF.isNullSet_setOf_exists_not_transverse (hιb.contMDiff.of_le hle)
-    hιb.isEmbedding hk fun p _ ↦ by rw [hFsurj, top_sup_eq]).mono ?_
-  rintro s ⟨y, ⟨hya, hyb⟩, hne⟩
-  obtain ⟨u, rfl⟩ : y ∈ range ιa := hra ▸ hya
-  obtain ⟨z, hz⟩ : Φ (ιa u, s) ∈ range ιb := hrb ▸ hyb
+    hιb.isEmbedding hk fun p hp ↦ by
+      rw [hFsurj p.1 (hrb ▸ hp ▸ mem_range_self p.2), top_sup_eq]).mono ?_
+  rintro s ⟨y, ⟨⟨u, rfl⟩, hyb⟩, hne⟩
+  obtain ⟨z, hz⟩ : Φ (ι u, s) ∈ range ιb := hrb ▸ hyb
   refine ⟨(u, z), hz.symm, fun htop ↦ hne (eq_top_iff.2 (htop.symm.le.trans (sup_le_sup ?_ ?_)))⟩
-  · -- The slice `Φ (·, s) ∘ ι_a` has derivative `dΦ (·, s) ∘ dι_a`, whose range lies in the image
-    -- of the tangent space of `W^u_{X₀}(a)`.
-    have hcomp := mfderiv_comp u (((hΦ.comp (contMDiff_id.prodMk (contMDiff_const (c := s)))) (ιa u)
-      ).mdifferentiableAt hn1) ((hιa.contMDiff u).mdifferentiableAt (by simp))
-    simp only [Function.comp_def, id_eq] at hcomp
-    dsimp only
-    rw [hcomp, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp]
-    refine Submodule.map_mono ?_
-    rw [← hra]
-    exact ((hιa.contMDiff u).mdifferentiableAt (by simp)).hasMFDerivAt
-      |>.range_le_span_mtangentConeAt_range
+  · -- The slice `Φ (·, s) ∘ ι` has derivative `dΦ (·, s) ∘ dι`, whose range lies in the image of
+    -- the tangent space of the range of `ι`.
+    exact (range_mfderiv_comp (g := fun x ↦ Φ (x, s))
+      (((hΦ.comp (contMDiff_id.prodMk (contMDiff_const (c := s)))) (ι u)).mdifferentiableAt hn1)
+      ((hι u).mdifferentiableAt hn1)).le.trans (Submodule.map_mono
+        ((hι u).mdifferentiableAt hn1).hasMFDerivAt.range_le_span_mtangentConeAt_range)
   · -- The range of `dι_b` lies in the tangent space of `W^s_{X₁}(b)`.
     rintro _ ⟨v, rfl⟩
     have h := ((hιb.contMDiff z).mdifferentiableAt (by simp)).hasMFDerivAt
@@ -164,9 +175,22 @@ theorem isNullSet_setOf_not_isMorseSmaleMap (hX₀ : IsAdaptedPseudoGradient f�
     IsNullSet IS {s | ¬ IsMorseSmaleMap hX₀ hX₁ fun x ↦ Φ (x, s)} := by
   -- A failure of the condition happens at a pair of critical points, of which there are finitely
   -- many.
-  refine (IsNullSet.biUnion (hf₀.finite_setOf_mfderiv_eq_zero.prod
-    hf₁.finite_setOf_mfderiv_eq_zero).countable fun p hp ↦
-      isNullSet_setOf_exists_sup_ne_top hX₀ hX₁ hf₀ hΦ hn hsurj hp.1 hp.2).mono fun s hs ↦ ?_
+  refine (IsNullSet.biUnion (s := fun p : M × M' ↦ {s | ∃ y ∈ hX₀.flow.unstableSet p.1 ∩
+      (fun x ↦ Φ (x, s)) ⁻¹' hX₁.flow.stableSet p.2,
+        ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet p.1) y)).map
+            ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') (fun x ↦ Φ (x, s)) y).toLinearMap : E →ₗ[ℝ] E') :
+              Submodule ℝ E') ⊔
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet p.2) (Φ (y, s))) ≠ ⊤})
+    (hf₀.finite_setOf_mfderiv_eq_zero.prod hf₁.finite_setOf_mfderiv_eq_zero).countable
+      fun p hp ↦ ?_).mono fun s hs ↦ ?_
+  · -- The unstable manifold `W^u_{X₀}(a)` is the range of a smooth embedding of a vector space.
+    obtain ⟨La, -, ιa, hιa, hra, -, -⟩ := hX₀.exists_isSmoothEmbedding_unstableSet hf₀ hp.1
+    rw [← hra]
+    exact hX₁.isNullSet_setOf_exists_not_transverse_stableSet
+      (hιa.contMDiff.of_le (by exact_mod_cast le_top)) hΦ p.2
+      (le_trans (Nat.cast_le.2 (Nat.add_le_add_right
+        ((Nat.sub_le _ _).trans (Submodule.finrank_le La)) 1)) (by exact_mod_cast hn))
+      (fun u s _ ↦ hsurj (ιa u) s)
   simp only [mem_ofPred_eq, isMorseSmaleMap_iff, not_forall] at hs
   obtain ⟨a, b, y, hy, hne⟩ := hs
   exact mem_biUnion (x := (a, b))
