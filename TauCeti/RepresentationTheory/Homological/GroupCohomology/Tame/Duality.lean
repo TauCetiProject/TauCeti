@@ -82,17 +82,11 @@ theorem dualityMap_apply (x : M × M) :
 theorem bijective_dualityMap (hF : Function.Bijective F) (hτ : Function.Bijective τ)
     (hS : Function.Bijective (∑ i ∈ Finset.range q, τ ^ i : End k M)) :
     Function.Bijective (dualityMap q F τ) := by
-  have hS' : Function.Bijective fun m ↦ ∑ i ∈ Finset.range q, τ ((τ ^ i) m) := by
-    simpa [Function.comp_def] using hτ.comp hS
-  constructor
-  · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-    rw [dualityMap_apply, Prod.mk_eq_zero, neg_eq_zero, map_eq_zero_iff F hF.1] at hx
-    obtain ⟨h₁, h₂⟩ := hx
-    exact Prod.ext h₂ (hS'.1 (by simpa [h₂] using h₁))
-  · rintro ⟨a, b⟩
-    obtain ⟨x, hx⟩ := hF.2 (-b)
-    obtain ⟨y, hy⟩ := hS'.2 (a - ∑ i ∈ Finset.range q, ∑ j ∈ Finset.range i, τ ((τ ^ j) x))
-    exact ⟨(x, y), by simp [hx, hy]⟩
+  have hS' : Function.Bijective (τ * ∑ i ∈ Finset.range q, τ ^ i : End k M) := hτ.comp hS
+  convert (((LinearEquiv.ofBijective F hF).skewProd (LinearEquiv.ofBijective _ hS')
+    (∑ i ∈ Finset.range q, τ * ∑ j ∈ Finset.range i, τ ^ j)).trans
+      (LinearEquiv.skewSwap k M M).symm).bijective using 1
+  ext x <;> simp [add_comm]
 
 /-- A linear map that commutes with `F` and `τ` commutes with `dualityMap`. -/
 theorem map_dualityMap {N : Type*} [AddCommGroup N] [Module k N] {F' τ' : End k N} (f : M →ₗ[k] N)

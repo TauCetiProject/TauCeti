@@ -194,6 +194,8 @@ theorem tameComplexMap_comp {B' : Rep.{w} k Γ} (ψ : B ⟶ B') :
 
 variable (k) in
 /-- The tame complex as a functor of the representation. -/
+-- Expose the body: `simps` proves its lemmas by `rfl`, and they are exported, so without `expose`
+-- they do not compile.
 @[expose, simps]
 def tameComplexFunctor : Rep.{w} k Γ ⥤ CochainComplex (ModuleCat.{w} k) ℕ where
   obj A := tameComplex h A
@@ -281,8 +283,8 @@ def linearYonedaObjIsoTameComplex :
     rw [tameComplex_d]
     exact linearYonedaObjXIso_comm e A n)
 
--- The next three lemmas are not `simp` lemmas: `ChainComplex.linearYonedaObj_X` rewrites the terms of
--- `Hom(P, A)` in their left sides, so these are not in simp normal form.
+-- The next three lemmas are not `simp` lemmas: `ChainComplex.linearYonedaObj_X` rewrites the terms
+-- of `Hom(P, A)` in their left sides, so these are not in simp normal form.
 /-- In degree zero, the identification `Hom(P, A) ≅ tameComplex A` is evaluation at `1`. -/
 theorem linearYonedaObjIsoTameComplex_hom_f_zero_apply (g : Rep.leftRegular k Γ ⟶ A) :
     ((linearYonedaObjIsoTameComplex e A).hom.f 0).hom g = g.hom (.single 1 1) :=
