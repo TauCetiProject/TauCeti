@@ -25,43 +25,28 @@ fixed by `φ ^ m ∘ s` for every Weil pair `(s, m)`, on which `g` near `1` acts
 So the line of `ν` is potentially `B_max`-admissible, and on its potential periods every
 `B_max`-linear Frobenius at a Weil pair `(s, m)` is multiplication by `ν s`.
 
-The existence of the linear Frobenius and the inertia criterion for `B_max`-admissibility are
-stated as the hypotheses `LinearFrobInput` and `InertiaCriterionInput`. Under them, the line of
-`ν` is `B_max`-admissible and `X - ν s` kills `s` at every Weil pair `(s, m)`.
-
-## Main definitions
-
-* `TauCeti.GaloisRep.LinearFrobInput`: every potentially `B_max`-admissible representation has a
-  linear Frobenius at every Weil pair.
-* `TauCeti.GaloisRep.InertiaCriterionInput`: a potentially `B_max`-admissible representation
-  whose linear Frobenius at every element of inertia is the identity is `B_max`-admissible.
-
 ## Main results
 
 * `TauCeti.GaloisRep.exists_bMax_period_of_character`: the `B_max` period of `ν`.
 * `TauCeti.GaloisRep.isPotentiallyMaxAdmissible_ofLinearCharacter`: the line of `ν` is
   potentially `B_max`-admissible.
-* `TauCeti.GaloisRep.isKilledBy_X_sub_C_ofLinearCharacter`,
-  `TauCeti.GaloisRep.isMaxAdmissible_ofLinearCharacter`: under the hypotheses above, `X - ν s`
-  kills `s` at every Weil pair and the line of `ν` is `B_max`-admissible.
+* `TauCeti.GaloisRep.IsLinearFrob.eq_baseChange_lsmul_ofLinearCharacter`: a linear Frobenius at
+  a Weil pair `(s, m)` on the line of `ν` is multiplication by `ν s`.
 
 ## Provenance
 
 Adapted from `New.Period.exists_period_of_character`,
-`New.Period.IsPotentiallyCrystalline.of_unramified_char` and
+`New.Period.IsPotentiallyCrystalline.of_unramified_char` and the period computation in
 `New.Period.isKilledBy_X_sub_C_of_unramified_char` in `src/Lib/PadicHodge/Characters.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
-`LinearFrobInput` and `InertiaCriterionInput` are the statements of `New.Period.linearFrob_apply`
-and `New.Period.IsPotentiallyCrystalline.isCrystalline_of_inertia_fixes` in
-`src/Lib/PadicHodge/Crystalline/Regularity.lean` there.
 -/
 
 public section
 
 noncomputable section
 
-open TauCeti.Perfectoid TauCeti.PadicComplexInt TensorProduct Topology Filter Polynomial
+open TauCeti.Perfectoid TauCeti.PadicComplexInt TensorProduct Topology Filter
 
 namespace TauCeti.GaloisRep
 
@@ -225,47 +210,9 @@ theorem isPotentiallyMaxAdmissible_ofLinearCharacter (hj : IsOpenEmbedding j) (h
 
 end Character
 
-variable (ℓ) in
-/-- **Existence of the linear Frobenius** (`ShortGRH/CrystallineRepresentationsAndKisinModules`
-3.7). For every open embedding `j : Γ → Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`, every potentially `B_max`-admissible
-representation `ρ` of `Γ` over `ℤ_ℓ` has a linear Frobenius at every Weil pair `(j s, m)`. This is
-`New.Period.linearFrob_apply` of the source (see Provenance); the Tau Ceti proof of 3.7 will
-discharge it. -/
-def LinearFrobInput : Prop :=
-  ∀ (Γ V : Type) [Group Γ] [TopologicalSpace Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
-    (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (ρ : Representation ℤ_[ℓ] Γ V) (s : Γ)
-    (m : ℕ), IsOpenEmbedding j → IsPotentiallyMaxAdmissible j ρ → IsWeilPair ℓ (j s) m →
-      ∃ β, IsLinearFrob j ρ s m β
-
-variable (ℓ) in
-/-- **The inertia criterion** (`ShortGRH/CrystallineRepresentationsAndKisinModules` 3.5 and 3.7).
-For every open embedding `j : Γ → Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`, a potentially `B_max`-admissible
-representation `ρ` of `Γ` over `ℤ_ℓ` whose linear Frobenius at every element `s` of inertia is the
-identity is `B_max`-admissible. This is
-`New.Period.IsPotentiallyCrystalline.isCrystalline_of_inertia_fixes` of the source (see
-Provenance); the Tau Ceti proof of 3.5 and 3.7 will discharge it. -/
-def InertiaCriterionInput : Prop :=
-  ∀ (Γ V : Type) [Group Γ] [TopologicalSpace Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
-    (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (ρ : Representation ℤ_[ℓ] Γ V),
-    IsOpenEmbedding j → IsPotentiallyMaxAdmissible j ρ →
-      (∀ s, IsWeilPair ℓ (j s) 0 → IsLinearFrob j ρ s 0 1) → IsMaxAdmissible j ρ
-
-/-- The coefficient action on `B_max ⊗ ℚ_ℓᵃˡᵍ` is the base change of multiplication. -/
-theorem baseChangeToModuleEnd_eq_baseChangeHom_comp_lsmul :
-    baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) (PadicAlgCl ℓ) (PadicAlgCl ℓ) =
-      ((Module.End.baseChangeHom ℤ_[ℓ] (BMax ℓ) (PadicAlgCl ℓ)).comp
-        (Algebra.lsmul ℤ_[ℓ] ℤ_[ℓ] (PadicAlgCl ℓ))).toRingHom := by
-  refine RingHom.ext fun a ↦ LinearMap.ext fun x ↦ ?_
-  induction x using TensorProduct.inductionOn with
-  | tmul b v =>
-    rw [baseChangeToModuleEnd_apply, LinearMap.baseChange_tmul, DistribSMul.toLinearMap_apply]
-    -- The right side is `b ⊗ (a • v)`: `lsmul` and `baseChangeHom` unfold to it.
-    rfl
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-
 section CharacterFrob
 
-variable {Γ : Type} [Group Γ] [TopologicalSpace Γ]
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
   {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ν : Γ →* (PadicAlgCl ℓ)ˣ}
 
 /-- A linear Frobenius of `(s, m)` on the line of a character trivial on inertia near `1` is
@@ -285,43 +232,6 @@ theorem IsLinearFrob.eq_baseChange_lsmul_ofLinearCharacter (hj : IsOpenEmbedding
     (fun x ↦ by rw [Representation.restrictScalars_apply, Representation.ofLinearCharacter_apply,
       smul_eq_mul]) hz (hweil _ m hs)
     fun x ↦ isLinearFrob_iff.1 hβ _ (one_tmul_mul_mem_potentialPeriods hj hnear x)
-
-/-- **Frobenius on the line of a character trivial on inertia near `1`** (assuming CRKM 3.7): for
-every Weil pair `(j s, m)`, `X - ν s` kills `(s, m)`. -/
-theorem isKilledBy_X_sub_C_ofLinearCharacter (hLF : LinearFrobInput ℓ) (hj : IsOpenEmbedding j)
-    (hν : Continuous ν)
-    (hν_inertia : ∀ᶠ g : Γ in 𝓝 1,
-      (PadicAlgCl.integerValuationSubring ℓ).IsFrob
-        (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) 1 (j g)⁻¹ → ν g = 1)
-    {s : Γ} {m : ℕ} (hs : IsWeilPair ℓ (j s) m) :
-    IsKilledBy j ((Representation.ofLinearCharacter ν).restrictScalars ℤ_[ℓ]) s m
-      (X - C ((ν s : (PadicAlgCl ℓ)ˣ) : PadicAlgCl ℓ)) := by
-  have hpot := isPotentiallyMaxAdmissible_ofLinearCharacter hj hν hν_inertia
-  obtain ⟨β, hβ⟩ := hLF Γ (PadicAlgCl ℓ) j _ s m hj hpot hs
-  obtain ⟨z, hz, hweil, hnear⟩ := exists_bMax_period_of_character hj hν hν_inertia
-  refine hβ.isKilledBy hpot ?_
-  rw [baseChangeToModuleEnd_eq_baseChangeHom_comp_lsmul]
-  exact (Algebra.TensorProduct.eval₂_X_sub_C_eq_zero_of_unit_period
-    (φ := frobGal ℓ m (j s)) (fun x ↦ by rw [Representation.restrictScalars_apply,
-      Representation.ofLinearCharacter_apply, smul_eq_mul]) hz (hweil _ m hs)
-    fun x ↦ isLinearFrob_iff.1 hβ _ (one_tmul_mul_mem_potentialPeriods hj hnear x))
-
-/-- **Characters trivial on inertia are `B_max`-admissible** (assuming CRKM 3.5 and 3.7). -/
-theorem isMaxAdmissible_ofLinearCharacter (hLF : LinearFrobInput ℓ)
-    (hIC : InertiaCriterionInput ℓ) (hj : IsOpenEmbedding j) (hν : Continuous ν)
-    (hν_inertia : ∀ g : Γ,
-      (PadicAlgCl.integerValuationSubring ℓ).IsFrob
-        (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) 1 (j g)⁻¹ → ν g = 1) :
-    IsMaxAdmissible j ((Representation.ofLinearCharacter ν).restrictScalars ℤ_[ℓ]) := by
-  have hν' : ∀ᶠ g : Γ in 𝓝 1, (PadicAlgCl.integerValuationSubring ℓ).IsFrob
-      (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) 1 (j g)⁻¹ → ν g = 1 := .of_forall hν_inertia
-  have hpot := isPotentiallyMaxAdmissible_ofLinearCharacter hj hν hν'
-  refine hIC Γ (PadicAlgCl ℓ) j _ hj hpot fun s hs ↦ ?_
-  obtain ⟨β, hβ⟩ := hLF Γ (PadicAlgCl ℓ) j _ s 0 hj hpot hs
-  have h := hβ.eq_baseChange_lsmul_ofLinearCharacter hj hν hν' hs
-  rw [hν_inertia s (by simpa using isWeilPair_iff.1 hs), Units.val_one, map_one,
-    LinearMap.baseChange_one] at h
-  exact h ▸ hβ
 
 end CharacterFrob
 
