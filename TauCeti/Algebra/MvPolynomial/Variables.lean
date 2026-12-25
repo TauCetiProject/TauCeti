@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.Algebra.MvPolynomial.Supported
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import TauCeti.Data.Finsupp.Filter
+import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
 /-!
 # Variables of products and renamings of multivariate polynomials
@@ -44,6 +46,8 @@ recursion along the variable order.
   coefficients along a well-founded variable order is bijective.
 * `Polynomial.vars_toMvPolynomial_subset`: a one-variable polynomial placed in the coordinate `i`
   involves at most the variable `i`.
+* `Polynomial.range_toMvPolynomial`: the polynomials involving at most the variable `i` are the
+  one-variable polynomials placed in the coordinate `i`.
 -/
 
 public section
@@ -160,5 +164,12 @@ theorem vars_toMvPolynomial_subset (p : R[X]) (i : σ) : (p.toMvPolynomial i).va
   classical
   rw [toMvPolynomial_eq_rename_comp, AlgHom.comp_apply]
   exact (MvPolynomial.vars_rename _ _).trans (image_subset_iff.2 fun _ _ ↦ mem_singleton_self i)
+
+/-- The polynomials involving at most the variable `i` are the one-variable polynomials placed in
+the coordinate `i`. -/
+theorem range_toMvPolynomial (i : σ) :
+    (toMvPolynomial (R := R) i).range = MvPolynomial.supported R {i} := by
+  rw [← Algebra.map_top, ← adjoin_X, AlgHom.map_adjoin_singleton, toMvPolynomial_X,
+    MvPolynomial.supported_eq_adjoin_X, Set.image_singleton]
 
 end Polynomial

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
+import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 /-!
 # Coefficient vectors under variable embeddings
@@ -13,8 +14,8 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 The embedding `Polynomial.toMvPolynomial i` reindexes the native coefficient vector
 by sending an exponent `n` to the multivariate exponent `Finsupp.single i n`.
 This description lets coefficient constructions commute with placement in one coordinate.
-In particular, the partial degree of the placed polynomial in `Xᵢ` is its natural degree, and its
-exponents are the `Finsupp.single i n` with `n` an exponent of `p`
+In particular, the partial degree in `Xᵢ` and the total degree of the placed polynomial are its
+natural degree, and its exponents are the `Finsupp.single i n` with `n` an exponent of `p`
 (`Polynomial.mem_support_toMvPolynomial`). The rewrite `Polynomial.aeval_X_eq_toMvPolynomial`
 turns evaluation at a variable `Xᵢ` into this placement.
 -/
@@ -74,5 +75,43 @@ theorem support_toMvPolynomial (p : Polynomial R) (i : σ) :
 theorem mem_support_toMvPolynomial {p : Polynomial R} {i : σ} {c : σ →₀ ℕ} :
     c ∈ (p.toMvPolynomial i).support ↔ ∃ e ∈ p.support, Finsupp.single i e = c := by
   simp only [support_toMvPolynomial, Finset.mem_map, Function.Embedding.coeFn_mk]
+
+/-- Placement in the coordinate `Xᵢ` turns the natural degree into the total degree. -/
+@[simp]
+theorem totalDegree_toMvPolynomial (p : Polynomial R) (i : σ) :
+    (p.toMvPolynomial i).totalDegree = p.natDegree := by
+  refine le_antisymm (Finset.sup_le fun s hs ↦ ?_)
+    ((degreeOf_toMvPolynomial p i).symm.trans_le (MvPolynomial.degreeOf_le_totalDegree _ _))
+  obtain ⟨e, he, rfl⟩ := mem_support_toMvPolynomial.1 hs
+  simpa using le_natDegree_of_mem_supp e he
+
+/-- For `i ≠ j` and `c ≠ 0`, the total degree of `c Xᵢ + p(Xⱼ)` is the larger of `1` and the degree
+of `p`. -/
+theorem totalDegree_C_mul_X_add_toMvPolynomial {i j : σ} (hij : i ≠ j) {c : R} (hc : c ≠ 0)
+    (p : Polynomial R) :
+    (MvPolynomial.C c * MvPolynomial.X i + p.toMvPolynomial j).totalDegree =
+      max 1 p.natDegree := by
+  classical
+  refine le_antisymm ((MvPolynomial.totalDegree_add _ _).trans (max_le_max
+    (MvPolynomial.isHomogeneous_C_mul_X c i).totalDegree_le
+      (totalDegree_toMvPolynomial p j).le)) (max_le ?_ ?_)
+  · have hs : Finsupp.single i 1 ∈
+        (MvPolynomial.C c * MvPolynomial.X i + p.toMvPolynomial j).support := by
+      have : (p.toMvPolynomial j).coeff (Finsupp.single i 1) = 0 := by
+        rw [← MvPolynomial.notMem_support_iff, mem_support_toMvPolynomial]
+        rintro ⟨e, -, he⟩
+        simp [Finsupp.single_eq_single_iff, hij.symm] at he
+      simpa [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C_mul, this] using hc
+    simpa using MvPolynomial.le_totalDegree hs
+  · obtain hn | hn := eq_or_ne p.natDegree 0
+    · simp [hn]
+    have hs : Finsupp.single j p.natDegree ∈
+        (MvPolynomial.C c * MvPolynomial.X i + p.toMvPolynomial j).support := by
+      have h0 : p ≠ 0 := by rintro rfl; simp at hn
+      have : (MvPolynomial.X i : MvPolynomial σ R).coeff (Finsupp.single j p.natDegree) = 0 := by
+        rw [MvPolynomial.coeff_X, ite_eq_right]
+        simp [Finsupp.single_eq_single_iff, hij.symm]
+      simpa [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C_mul, this] using h0
+    simpa using MvPolynomial.le_totalDegree hs
 
 end Polynomial
