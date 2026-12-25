@@ -174,18 +174,15 @@ theorem facetTrace_contDiffSMul_ae (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ
       (μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior]
       fun x => ψ x * K.facetTrace hF hp i u x := by
   let := nontrivial_of_finrank_eq_succ hF
-  refine W1p.apply_contDiffSMul_ae_of_denseRange
-    (W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain
-      (E := EuclideanSpace ℝ (Fin n)) hp
-      (by simpa only [coe_cellOpen] using K.isLipschitzDomain_interior_closedInterior hF)
-      (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior))
-    (fun _ _ hf hu => K.facetTrace_ae_eq_of_continuousOn hF hp i hf hu) ?_ hψ hM hψM hgM u
-  refine (ae_restrict_mem (K.faceOpposite i).isClosed_closedInterior.measurableSet).mono
-    fun x hx => ?_
-  have h := K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior
-    (K.affineSpan_eq_top hF) i hx
-  rw [coe_cellOpen]
-  exact frontier_subset_closure h
+  -- Transport the corresponding statement for the trace on the frontier of the open cell.
+  filter_upwards [K.coeFn_facetTrace hF hp i (W1p.contDiffSMul ψ hψ hM hψM hgM u),
+    K.coeFn_facetTrace hF hp i u,
+    ae_mono (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i)
+      (W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae (E := EuclideanSpace ℝ (Fin n)) hp
+        (by simpa only [coe_cellOpen] using K.isLipschitzDomain_interior_closedInterior hF)
+        (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior) hψ hM hψM hgM u)]
+    with x h₁ h₂ h₃
+  rw [h₁, h₃, h₂]
 
 /-- The facet traces of the restrictions of a function of `W^{1,p}(ℝⁿ⁺¹)` to two simplices with a
 common closed facet agree on that facet. -/

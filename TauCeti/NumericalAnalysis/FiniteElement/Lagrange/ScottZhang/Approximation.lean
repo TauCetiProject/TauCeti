@@ -45,9 +45,10 @@ by its values at the Lagrange nodes of `K`. At such a node `a`:
   `L_a u - q_{K_a}(a) = L_a (u - q_{K_a})` is bounded by the error of `q_{K_a}` on `K_a`;
 * two cells `K'` and `K''` containing `a` and sharing a facet `F` give
   `q_K'(a) - q_K''(a) = ∫_F g (q_K' - u) + ∫_F g (u - q_K'')` for a polynomial weight `g` that
-  reproduces evaluation at `a`, since the traces of `u` on `F` from the two cells agree
-  (`Affine.Simplex.facetTrace_restrictL_ae_eq_facetTrace_restrictL`). The scaled trace bound
-  controls both integrals by the errors of `q_K'` and `q_K''`;
+  reproduces evaluation at `a`, since the traces of `u` on `F` from the two cells agree almost
+  everywhere on the whole of `F`
+  (`TauCeti.SimplicialMesh.facetTrace_restrictL_ae_eq_of_closedInterior_faceOpposite_eq`). The
+  scaled trace bound controls both integrals by the errors of `q_K'` and `q_K''`;
 * since the star of `a` is connected through shared facets, `q_{K_a}(a) - q_K(a)` is bounded by
   summing these comparisons along a path in the star, which visits every cell at most once
   (`SimpleGraph.Walk.IsPath.abs_sub_add_add_le_two_nsmul_sum`).
@@ -133,6 +134,39 @@ private theorem exists_abs_setIntegral_mul_facetTrace_sub_le (hp : p ≠ ⊤) (k
   rw [hsub, cellErr, ← mul_assoc]
   exact hfacet (M.cell i) hσ m ha hg hmom _
 
+/-- **Traces of a Sobolev function from two cells sharing a facet agree.** If the closed facets
+of the cells `j` and `j'` opposite `l` and `l'` are both the intersection of the two cells, then
+the facet traces of the restrictions of `u ∈ W^{1,p}` of the mesh region to the two cells agree
+almost everywhere on the whole common facet, for `1 ≤ p < ∞`. -/
+theorem facetTrace_restrictL_ae_eq_of_closedInterior_faceOpposite_eq (hp : p ≠ ⊤)
+    {M : SimplicialMesh (n + 1)} {j j' : Fin M.numCells} {l l' : Fin (n + 2)}
+    (hl : ((M.cell j).faceOpposite l).closedInterior =
+      (M.cell j).closedInterior ∩ (M.cell j').closedInterior)
+    (hl' : ((M.cell j').faceOpposite l').closedInterior =
+      (M.cell j').closedInterior ∩ (M.cell j).closedInterior)
+    (u : W1p volume M.domainOpens p) :
+    (M.cell j).facetTrace finrank_euclideanSpace_fin hp l
+        (W1p.restrictL (M.cellOpen_le_domainOpens j) u) =ᵐ[(μHE[n] : Measure _).restrict
+          ((M.cell j).closedInterior ∩ (M.cell j').closedInterior)]
+      (M.cell j').facetTrace finrank_euclideanSpace_fin hp l'
+        (W1p.restrictL (M.cellOpen_le_domainOpens j') u) := by
+  rw [← hl]
+  have htr := (M.cell j).facetTrace_restrictL_ae_eq_facetTrace_restrictL (M.cell j')
+    finrank_euclideanSpace_fin hp (by rw [hl, hl', inter_comm]) (M.cellOpen_le_domainOpens j)
+    (M.cellOpen_le_domainOpens j') u
+  -- The common facet lies in the open region up to a null set.
+  have hnull := SharesFacet.euclideanHausdorffMeasure_inter_diff_eq_zero
+    (M.sharesFacet_of_closedInterior_faceOpposite_eq hl)
+  rw [Nat.add_sub_cancel, ← hl] at hnull
+  have hae : ∀ᵐ x ∂(μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+      ((M.cell j).faceOpposite l).closedInterior, x ∈ M.domainOpens := by
+    rw [ae_restrict_iff' ((M.cell j).faceOpposite l).isClosed_closedInterior.measurableSet]
+    exact (measure_eq_zero_iff_ae_notMem.1 hnull).mono fun x hx hxS ↦ by
+      by_contra h
+      exact hx ⟨hxS, h⟩
+  filter_upwards [hae, (ae_restrict_iff' M.domainOpens.isOpen.measurableSet).1 htr] with x hx h
+  exact h hx
+
 /-- **Comparison across a shared facet.** If the cells `j` and `j'` share a facet and `P`, `P'`
 are represented by polynomials `q`, `q'` of degree at most `k`, then at every common point `a`,
 `|q a - q' a|` is at most `C` times the sum of the errors of `P` on `j` and of `P'` on `j'`. -/
@@ -159,34 +193,20 @@ private theorem exists_abs_sub_le_of_sharesFacet (hp : p ≠ ⊤) (k : ℕ) (σ 
       haS
   have h₁ := hmoment M l hσ haS hg hmom u P hq hP
   have h₂ := hmoment M l' hσ' (hS ▸ haS) hg (hS ▸ hmom) u P' hq' hP'
-  -- The traces of `u` from the two cells agree on the facet, which lies in the open region up to
-  -- a null set.
-  have htr := (M.cell j).facetTrace_restrictL_ae_eq_facetTrace_restrictL (M.cell j')
-    finrank_euclideanSpace_fin hp hS (M.cellOpen_le_domainOpens j) (M.cellOpen_le_domainOpens j') u
-  have hnull := hjj'.euclideanHausdorffMeasure_inter_diff_eq_zero
-  rw [Nat.add_sub_cancel, ← hl] at hnull
-  have hae : ∀ᵐ x ∂(μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict S,
-      x ∈ M.domainOpens := by
-    rw [ae_restrict_iff' ((M.cell j).faceOpposite l).isClosed_closedInterior.measurableSet]
-    exact (measure_eq_zero_iff_ae_notMem.1 hnull).mono fun x hx hxS ↦ by
-      by_contra h
-      exact hx ⟨hxS, h⟩
   have heq : (∫ x in S, g x * (M.cell j).facetTrace finrank_euclideanSpace_fin hp l
         (W1p.restrictL (M.cellOpen_le_domainOpens j) u) x ∂μHE[n]) =
       ∫ x in ((M.cell j').faceOpposite l').closedInterior,
         g x * (M.cell j').facetTrace finrank_euclideanSpace_fin hp l'
           (W1p.restrictL (M.cellOpen_le_domainOpens j') u) x ∂μHE[n] := by
-    have hSS : S =ᵐ[(μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1))))]
-        ((M.cell j').faceOpposite l').closedInterior := by rw [hS]
-    rw [← setIntegral_congr_set hSS]
-    refine integral_congr_ae ?_
-    filter_upwards [hae, (ae_restrict_iff' M.domainOpens.isOpen.measurableSet).1 htr]
-      with x hx h
-    rw [h hx]
+    have htr := facetTrace_restrictL_ae_eq_of_closedInterior_faceOpposite_eq hp hl hl' u
+    rw [← hl] at htr
+    rw [← setIntegral_congr_set (by rw [hS] : S =ᵐ[(μHE[n] : Measure _)]
+      ((M.cell j').faceOpposite l').closedInterior)]
+    exact integral_congr_ae (htr.mono fun x hx ↦ by simp only [hx])
   rw [← heq] at h₂
   set T := ∫ x in S, g x * (M.cell j).facetTrace finrank_euclideanSpace_fin hp l
     (W1p.restrictL (M.cellOpen_le_domainOpens j) u) x ∂μHE[n]
-  calc |q a - q' a| = |(T - q' a) - (T - q a)| := by ring_nf
+  calc |q a - q' a| = |(T - q' a) - (T - q a)| := by rw [sub_sub_sub_cancel_left]
     _ ≤ |T - q' a| + |T - q a| := abs_sub _ _
     _ ≤ C * cellErr M p j' (u - P') + C * cellErr M p j (u - P) := add_le_add h₂ h₁
     _ = _ := by ring
