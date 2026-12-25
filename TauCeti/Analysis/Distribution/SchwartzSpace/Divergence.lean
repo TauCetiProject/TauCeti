@@ -1,0 +1,137 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
+public import Mathlib.LinearAlgebra.Trace
+public import TauCeti.Analysis.Calculus.Gradient
+public import TauCeti.MeasureTheory.Function.L2Space
+public import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.Calculus.FDeriv.Smul
+import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Topology.Algebra.Module.Trace
+
+/-!
+# Gradient and divergence on real Schwartz space
+
+These are continuous linear operators on Schwartz space. Integrating by parts
+against a scalar function of temperate growth requires no cutoff, since the
+product of that function with a Schwartz vector field is itself Schwartz.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory InnerProductSpace Filter Topology
+open scoped RealInnerProductSpace Gradient LineDeriv
+
+namespace SchwartzMap
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+section Normed
+
+variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+variable (E) in
+/-- Divergence, as a continuous map of Schwartz spaces. -/
+def divergenceCLM : 𝓢(E, E) →L[ℝ] 𝓢(E, ℝ) :=
+  (postcompCLM (TauCeti.traceCLM ℝ E)).comp (fderivCLM ℝ E E)
+
+theorem divergenceCLM_apply (v : 𝓢(E, E)) (x : E) :
+    divergenceCLM E v x = LinearMap.trace ℝ E (fderiv ℝ v x : E →ₗ[ℝ] E) := by
+  rw [divergenceCLM, ContinuousLinearMap.comp_apply, postcompCLM_apply,
+    fderivCLM_apply, TauCeti.traceCLM_apply]
+
+theorem divergenceCLM_smulLeftCLM_apply {a : E → ℝ} (ha : a.HasTemperateGrowth)
+    (v : 𝓢(E, E)) (x : E) :
+    divergenceCLM E (smulLeftCLM E a v) x =
+      a x * divergenceCLM E v x + fderiv ℝ a x (v x) := by
+  rw [divergenceCLM_apply, smulLeftCLM_apply ha, divergenceCLM_apply]
+  exact TauCeti.trace_fderiv_smul (ha.1.differentiable (by simp) x) v.differentiableAt
+
+variable [MeasurableSpace E] [BorelSpace E] (V : 𝓢(E, E))
+
+theorem integrable_trace_fderiv {μ : Measure E} [μ.HasTemperateGrowth] :
+    Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) μ := by
+  simp_rw [← divergenceCLM_apply]
+  exact (divergenceCLM E V).integrable
+
+/-- The integral of a Schwartz divergence vanishes for every additive Haar measure.
+It suffices to integrate the derivative against each fixed direction before taking its trace. -/
+theorem integral_trace_fderiv_eq_zero (μ : Measure E) [μ.IsAddHaarMeasure] :
+    ∫ x, LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E) ∂μ = 0 := by
+  have hi : Integrable (fderiv ℝ V) μ := (fderivCLM ℝ E E V).integrable
+  have hz : ∫ x, fderiv ℝ V x ∂μ = 0 := by
+    ext v
+    rw [ContinuousLinearMap.integral_apply hi v, FunLike.coe_zero, Pi.zero_apply]
+    apply TauCeti.integral_fderiv_apply_eq_zero_of_integrable (fun _ ↦ V.differentiableAt)
+      V.integrable
+    exact (∂_{v} V).integrable
+  simp_rw [← TauCeti.traceCLM_apply]
+  rw [(TauCeti.traceCLM ℝ E).integral_comp_comm hi, hz, map_zero]
+
+end Normed
+
+variable [InnerProductSpace ℝ E]
+
+variable (E) [CompleteSpace E] in
+/-- Gradient, as a continuous map of real Schwartz spaces. -/
+def gradientCLM : 𝓢(E, ℝ) →L[ℝ] 𝓢(E, E) :=
+  (postcompCLM (toDual ℝ E).symm.toContinuousLinearEquiv.toContinuousLinearMap).comp
+    (fderivCLM ℝ E ℝ)
+
+theorem gradientCLM_apply [CompleteSpace E] (a : 𝓢(E, ℝ)) (x : E) :
+    gradientCLM E a x = ∇ a x := by
+  rw [gradientCLM, ContinuousLinearMap.comp_apply, postcompCLM_apply,
+    fderivCLM_apply, TauCeti.gradient_eq_toDual_symm_comp_fderiv]
+  rfl
+
+variable [FiniteDimensional ℝ E]
+
+/-- A constant Schwartz function on a nontrivial real inner product space is zero. -/
+theorem gradientCLM_eq_zero_iff [Nontrivial E] {a : 𝓢(E, ℝ)} :
+    gradientCLM E a = 0 ↔ a = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
+  have hd (x : E) : fderiv ℝ a x = 0 := by
+    rw [← TauCeti.gradient_eq_zero_iff, ← gradientCLM_apply, h, zero_apply]
+  have hc := is_const_of_fderiv_eq_zero (fun _ ↦ a.differentiableAt) hd
+  refine SchwartzMap.ext fun x ↦ ?_
+  have ht : Tendsto a (cocompact E) (𝓝 (a x)) :=
+    tendsto_const_nhds.congr' (.of_forall fun y ↦ (hc y x).symm)
+  exact tendsto_nhds_unique ht a.tendsto_cocompact
+
+variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+
+theorem integral_mul_divergenceCLM_eq_neg_integral_inner_gradient
+    {a : E → ℝ} (ha : a.HasTemperateGrowth) (v : 𝓢(E, E)) :
+    ∫ x, a x * divergenceCLM E v x ∂μ = -∫ x, ⟪∇ a x, v x⟫ ∂μ := by
+  have h₁ : Integrable (fun x ↦ a x * divergenceCLM E v x) μ := by
+    simpa only [smulLeftCLM_apply ha, smul_eq_mul] using
+      (smulLeftCLM ℝ a (divergenceCLM E v)).integrable (μ := μ)
+  have h₂ : Integrable (fun x ↦ fderiv ℝ a x (v x)) μ := by
+    simpa only [bilinLeftCLM_apply, ContinuousLinearMap.apply_apply] using
+      (bilinLeftCLM (ContinuousLinearMap.apply ℝ ℝ) ha.fderiv v).integrable (μ := μ)
+  have h := (smulLeftCLM E a v).integral_trace_fderiv_eq_zero μ
+  simp_rw [← divergenceCLM_apply, divergenceCLM_smulLeftCLM_apply ha] at h
+  rw [integral_add h₁ h₂] at h
+  simp only [inner_gradient_left]
+  exact eq_neg_of_add_eq_zero_left h
+
+/-- The divergence and negative gradient are adjoint on real Schwartz data. -/
+theorem inner_toLp_divergenceCLM (a : 𝓢(E, ℝ)) (v : 𝓢(E, E)) :
+    ⟪a.toLp 2 μ, (divergenceCLM E v).toLp 2 μ⟫ =
+      -⟪(gradientCLM E a).toLp 2 μ, v.toLp 2 μ⟫ := by
+  rw [a.toLp_of_ne_zero two_ne_zero,
+    L2.toLp_inner_of_ae_eq _ ((divergenceCLM E v).coeFn_toLp two_ne_zero μ),
+    (gradientCLM E a).toLp_of_ne_zero two_ne_zero,
+    L2.toLp_inner_of_ae_eq _ (v.coeFn_toLp two_ne_zero μ)]
+  simp only [Real.inner_apply, gradientCLM_apply]
+  exact integral_mul_divergenceCLM_eq_neg_integral_inner_gradient μ a.hasTemperateGrowth v
+
+end SchwartzMap
