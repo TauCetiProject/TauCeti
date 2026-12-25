@@ -30,17 +30,21 @@ weight `λ`:
 * `Fᵢ^(n) v_λ = 0` for `n > ⟨λ, hᵢ⟩`.
 
 This module is `integralWeylModule D λ`. It is the case `K = ℚ(v)` of a construction relative to a
-field `K` with a ring map `A → K`: `presentedWeylModule D K λ` is the quotient, by the same
-relations, of the subalgebra `integralForm D K` of the quantized enveloping algebra over `K`. This
-**relative quotient** is `W_A(λ)` only if the image of `v` in `K` is generic: when that image is a
-root of unity, a vanishing `[n]_v!` makes some toral binomials zero in the algebra over `K`, and the
-relative quotient is zero for every `λ` (`subsingleton_presentedWeylModule`). It is not the
-specialization of `W_A(λ)` at a root of unity, which is a base change of `W_A(λ)`.
+field `K` with a ring map `A → K`: the **relative quotient** `W_K(λ)`, which is
+`presentedWeylModule D K λ`, is the quotient, by the same relations, of the subalgebra
+`integralForm D K` of the quantized enveloping algebra over `K`. So `W_A(λ) = W_K(λ)` for
+`K = ℚ(v)`. When the image of `v` in `K` is a root of unity, a vanishing `[n]_v!` makes some toral
+binomials zero in the algebra over `K`, and `W_K(λ)` is zero for every `λ`
+(`subsingleton_presentedWeylModule`). It is then not the specialization of `W_A(λ)`, which is a base
+change of `W_A(λ)`.
 
-The map `U_A⁻ → W_A(λ)`, `x ↦ x v_λ`, is surjective, relative to every `K`. The main result is that
+In statements about `W_K(λ)`, the symbols `U_A`, `U_A⁻`, `U_A⁰` and `U_A⁺` stand for
+`integralForm D K` and its negative, toral and positive parts, relative to the same `K`.
+
+The map `U_A⁻ → W_K(λ)`, `x ↦ x v_λ`, is surjective, for every `K`. The main result is that
 its kernel is `Σᵢ Σ_(n > ⟨λ, hᵢ⟩) U_A⁻ Fᵢ^(n)`, **when the image of `v` in `K` is not a root of
 unity**, and so over `ℚ(v)`. This holds for every Cartan datum and every `λ`; when `λ` is not
-dominant the kernel contains `1` and `W_A(λ) = 0`.
+dominant the kernel contains `1` and `W_K(λ) = 0`.
 
 Let `m` be the highest vector of the Verma module over `K`. The point of the proof is that the image
 of the kernel in the Verma module, the set of the `x m` for `x` in the kernel, is stable under
@@ -60,8 +64,8 @@ highest vector, is not treated here.
   vector of `M` which satisfies the relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylRelations D K lam`: the relations of `v_λ`;
   `TauCeti.QuantizedEnvelopingAlgebra.forall_mem_presentedWeylRelations_iff` lists them.
-* `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModule D K lam`: the quotient by them
-  relative to `K`.
+* `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModule D K lam`: the relative quotient
+  `W_K(λ)` by them.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylHighestVector D K lam`: the generator `v_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModuleLift`: its universal property.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylKernel D K lam`: the `A`-submodule
@@ -70,8 +74,8 @@ highest vector, is not treated here.
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModule_hom_ext`: `U_A`-linear maps out of
-  `W_A(λ)` which agree on `v_λ` are equal.
-* `TauCeti.QuantizedEnvelopingAlgebra.exists_smul_presentedWeylHighestVector_eq`: `W_A(λ)` is
+  `W_K(λ)` which agree on `v_λ` are equal.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_smul_presentedWeylHighestVector_eq`: `W_K(λ)` is
   `U_A⁻ v_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.subsingleton_presentedWeylModule`: relative to a field in
   which the image of `v` is a root of unity, the quotient is zero.
@@ -79,7 +83,7 @@ highest vector, is not treated here.
 When the image of `v` in `K` is not a root of unity:
 
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_presentedWeylHighestVector_eq_zero_iff`: the kernel.
-* `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModuleEquiv`: `W_A(λ)` as a quotient of `U_A⁻`,
+* `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModuleEquiv`: `W_K(λ)` as a quotient of `U_A⁻`,
   and `TauCeti.QuantizedEnvelopingAlgebra.integralWeylModuleEquiv`: the case of `ℚ(v)`, which has no
   hypothesis.
 
@@ -179,8 +183,8 @@ theorem forall_mem_presentedWeylRelations_iff {P : integralForm D K → Prop} :
   exact ⟨fun h i n hn => h _ ⟨i, n, hn, rfl⟩, fun h x ⟨i, n, hn, hx⟩ => hx ▸ h i n hn⟩
 
 /-- The module over `integralForm D K` with a generator `v_λ` and the relations
-`presentedWeylRelations D K lam` of a highest-weight vector of weight `λ`. This is a quotient
-**relative to `K`**: for `K = ℚ(v)` it is the Weyl module `W_A(λ)`, called
+`presentedWeylRelations D K lam` of a highest-weight vector of weight `λ`. This is the **relative
+quotient** `W_K(λ)`: for `K = ℚ(v)` it is the Weyl module `W_A(λ)`, called
 `integralWeylModule D lam`, and when the image of `v` in `K` is a root of unity it is zero
 (`subsingleton_presentedWeylModule`). -/
 abbrev presentedWeylModule : Type _ :=
@@ -191,7 +195,7 @@ generators and relations. `R ⊗_A W_A(λ)` is its base change to a commutative 
 instance to a field in which the image of `v` is a root of unity. -/
 abbrev integralWeylModule (lam : X) : Type _ := presentedWeylModule D (FractionRing ℤ[T;T⁻¹]) lam
 
-/-- The generator `v_λ` of `W_A(λ)`, the class of `1`. -/
+/-- The generator `v_λ` of `W_K(λ)`, the class of `1`. -/
 noncomputable def presentedWeylHighestVector : presentedWeylModule D K lam :=
   Submodule.Quotient.mk 1
 
@@ -199,7 +203,7 @@ local notation "vl" => presentedWeylHighestVector D K lam
 
 variable {D K lam}
 
-/-- The class of `x ∈ U_A` in `W_A(λ)` is `x v_λ`. -/
+/-- The class of `x ∈ U_A` in `W_K(λ)` is `x v_λ`. -/
 @[simp]
 theorem mk_eq_smul_presentedWeylHighestVector (x : 𝒰) :
     (Submodule.Quotient.mk x : presentedWeylModule D K lam) = x • vl :=
@@ -252,15 +256,15 @@ theorem quantumDividedPower_f_smul_presentedWeylHighestVector {i : ι} {n : ℕ}
     Submodule.subset_span <| mem_presentedWeylRelations_iff.mpr
       (.inr (.inr (.inr (.inr ⟨i, n, h, rfl⟩))))
 
-/-- **`W_A(λ)` relative to `K` is zero when the image of `v` in `K` is a root of unity**, for every
-`λ`. If `[n]_v! = 0`, then `[K_y; c choose n] = 0` in the quantized enveloping algebra over `K`,
-because division by zero gives zero, and for `⟨λ, y⟩ + c = n` this element acts on `v_λ` by
-`[n choose n] = 1`. -/
+/-- **`W_K(λ)` is zero when the image of `v` in `K` is a root of unity**, for every `λ`. So it is
+then not the specialization of the Weyl module `W_A(λ)`, which is a base change of `W_A(λ)`. -/
 theorem subsingleton_presentedWeylModule (hv : ¬ IsGenericQuantumParameter v) :
     Subsingleton (presentedWeylModule D K lam) := by
   rw [← forall_quantumFactorial_ne_zero_iff] at hv
   push Not at hv
   obtain ⟨n, hn⟩ := hv
+  -- As `[n]_v! = 0`, division by zero gives `[K_0; n choose n] = 0` in the algebra over `K`, but
+  -- this element acts on `v_λ` by `[n choose n] = 1`.
   have h := toralBinomial_smul_presentedWeylHighestVector (D := D) (K := K) (lam := lam) 0 n n
   have h0 : (⟨_, toralBinomial_mem_integralForm 0 n n⟩ : 𝒰) = 0 :=
     Subtype.ext (toralBinomial_eq_zero_of_quantumFactorial_eq_zero D v hn 0 n)
@@ -277,8 +281,8 @@ section Lift
 variable {M : Type*} [AddCommGroup M] [Module ℤ[T;T⁻¹] M] [Module (integralForm D K) M]
   [IsScalarTower ℤ[T;T⁻¹] (integralForm D K) M]
 
-/-- **The universal property of `W_A(λ)`**: a vector `m` of a `U_A`-module which satisfies the
-relations of a highest-weight vector of weight `λ` defines the `U_A`-linear map `W_A(λ) → M`,
+/-- **The universal property of `W_K(λ)`**: a vector `m` of a `U_A`-module which satisfies the
+relations of a highest-weight vector of weight `λ` defines the `U_A`-linear map `W_K(λ) → M`,
 `x v_λ ↦ x m`. -/
 noncomputable def presentedWeylModuleLift (m : M)
     (hk : ∀ y, (⟨_, k_mem_integralForm y⟩ : 𝒰) • m = (T (D.pairing lam y) : ℤ[T;T⁻¹]) • m)
@@ -331,7 +335,7 @@ noncomputable abbrev integralWeylModuleLift {M : Type*} [AddCommGroup M] [Module
   presentedWeylModuleLift m hk ht hs he hf
 
 omit [Module ℤ[T;T⁻¹] M] [IsScalarTower ℤ[T;T⁻¹] (integralForm D K) M] in
-/-- Two `U_A`-linear maps out of `W_A(λ)` that agree on `v_λ` are equal. -/
+/-- Two `U_A`-linear maps out of `W_K(λ)` that agree on `v_λ` are equal. -/
 @[ext high]
 theorem presentedWeylModule_hom_ext {g g' : presentedWeylModule D K lam →ₗ[𝒰] M}
     (h : g vl = g' vl) : g = g' := by
@@ -341,7 +345,7 @@ theorem presentedWeylModule_hom_ext {g g' : presentedWeylModule D K lam →ₗ[�
 
 end Lift
 
-/-! ### `W_A(λ)` is generated over the negative part -/
+/-! ### `W_K(λ)` is generated over the negative part -/
 
 /-- If the elements of `s ⊆ U_A` act on `v_λ` by scalars, so does the subalgebra they generate. -/
 private theorem exists_smul_eq_of_mem_adjoin {s : Set U}
@@ -389,7 +393,7 @@ private theorem exists_smul_eq_of_mem_torus_mul_positive {x : U}
       rw [zero_smul, quantumDividedPower_e_succ_smul_presentedWeylHighestVector]⟩
 
 variable (D K lam) in
-/-- The `A`-linear map `U_A⁻ → W_A(λ)`, `x ↦ x v_λ`. -/
+/-- The `A`-linear map `U_A⁻ → W_K(λ)`, `x ↦ x v_λ`. -/
 private noncomputable def negativeToPresentedWeylModule :
     integralFormNegative D K →ₗ[ℤ[T;T⁻¹]] presentedWeylModule D K lam :=
   ((LinearMap.toSpanSingleton 𝒰 (presentedWeylModule D K lam) vl).restrictScalars ℤ[T;T⁻¹]).comp
@@ -403,7 +407,7 @@ private theorem negativeToPresentedWeylModule_apply (x : integralFormNegative D 
   -- `Subalgebra.inclusion` is the inclusion on elements, by definition.
   rfl
 
-/-- **`W_A(λ) = U_A⁻ v_λ`**, for every field `K` over `ℤ[v, v⁻¹]`. When the image of `v` in `K` is a
+/-- **`W_K(λ) = U_A⁻ v_λ`**, for every field `K` over `ℤ[v, v⁻¹]`. When the image of `v` in `K` is a
 root of unity both sides are zero. -/
 theorem exists_smul_presentedWeylHighestVector_eq (w : presentedWeylModule D K lam) :
     ∃ (x : U) (hx : x ∈ integralFormNegative D K),
@@ -436,7 +440,7 @@ theorem exists_smul_presentedWeylHighestVector_eq (w : presentedWeylModule D K l
 
 variable (D K lam) in
 /-- The `A`-submodule `Σᵢ Σ_(n > ⟨λ, hᵢ⟩) U_A⁻ Fᵢ^(n)` of the quantized enveloping algebra. When the
-image of `v` in `K` is not a root of unity, it is the kernel of `U_A⁻ → W_A(λ)`, `x ↦ x v_λ`: see
+image of `v` in `K` is not a root of unity, it is the kernel of `U_A⁻ → W_K(λ)`, `x ↦ x v_λ`: see
 `smul_presentedWeylHighestVector_eq_zero_iff`. -/
 noncomputable def presentedWeylKernel : Submodule ℤ[T;T⁻¹] U :=
   ⨆ (i : ι) (n : ℕ) (_ : D.coweight lam i < n),
@@ -467,7 +471,7 @@ theorem presentedWeylKernel_le_iff {P : Submodule ℤ[T;T⁻¹] U} :
 theorem presentedWeylKernel_le_integralFormNegative :
     presentedWeylKernel D K lam ≤ Subalgebra.toSubmodule (integralFormNegative D K) :=
   presentedWeylKernel_le_iff.mpr fun _ hy i n _ =>
-    Subalgebra.mul_mem _ hy (integralFormNegative_le_iff.mp le_rfl i n)
+    Subalgebra.mul_mem _ hy (quantumDividedPower_f_mem_integralFormNegative i n)
 
 /-! ### The action on the vectors `Fᵢ^(n) m` of a highest-weight module over the field -/
 
@@ -531,17 +535,12 @@ private theorem smul_mem_singularSpan (hm : m ∈ weightSpace D v M lam) (he : �
   refine (Submodule.map_span_le _ _ _).mpr ?_
   rintro _ ⟨i, n, hn, rfl⟩
   rw [Algebra.lsmul_apply]
-  have hw := mem_weightSpace.mp
-    (quantumDividedPower_f_smul_mem_weightSpace hm i n (v ^ D.symmetrizer i))
+  have hw := quantumDividedPower_f_smul_mem_weightSpace hm i n (v ^ D.symmetrizer i)
   have hF : dF[i, n] • m ∈ singularSpan D K lam m := Submodule.subset_span ⟨i, n, hn, rfl⟩
-  rcases hg with (⟨y, rfl⟩ | ⟨⟨y, c, r⟩, rfl⟩) | ⟨⟨j, a⟩, rfl⟩
-  · rw [hw y, ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
-    exact Submodule.smul_mem _ _ hF
-  · dsimp only
-    by_cases hr : quantumFactorial v r = 0
-    · rw [toralBinomial_eq_zero_of_quantumFactorial_eq_zero D v hr, zero_smul]
-      exact zero_mem _
-    rw [toralBinomial_smul_of_k_smul_zpow D (hw y) c hr, algebraMap_smul]
+  rcases hg with hg | ⟨⟨j, a⟩, rfl⟩
+  · obtain ⟨b, hb⟩ := exists_smul_eq_of_mem_integralFormTorus hw
+      (integralFormTorus_def D K ▸ Algebra.subset_adjoin hg)
+    rw [hb, algebraMap_smul]
     exact Submodule.smul_mem _ _ hF
   · exact quantumDividedPower_e_smul_quantumDividedPower_f_smul_mem_singularSpan hm he j a hn
 
@@ -595,7 +594,7 @@ private theorem smul_mem_map_presentedWeylKernel (hv : IsGenericQuantumParameter
     (mul_mem hu (integralFormNegative_le_integralForm D K hy))
     (Submodule.subset_span ⟨i, n, hn, rfl⟩)
 
-/-- An element of the left ideal of relations of `W_A(λ)` acts on `m` as an element of
+/-- An element of the left ideal of relations of `W_K(λ)` acts on `m` as an element of
 `presentedWeylKernel D K lam`. -/
 private theorem smul_mem_map_presentedWeylKernel_of_mem_span (hv : IsGenericQuantumParameter v)
     (hm : m ∈ weightSpace D v M lam) (he : ∀ i, e D v i • m = 0) {x : 𝒰}
@@ -613,8 +612,8 @@ private theorem smul_mem_map_presentedWeylKernel_of_mem_span (hv : IsGenericQuan
       ⟨fun y => hsub ?_, fun y c n => hsub ?_, fun i n => hsub ?_,
         fun i r => h0 (quantumDividedPower_e_succ_smul_eq_zero (he i) r _), fun i n hn => ?_⟩
     · rw [mem_weightSpace.mp hm, ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
-    · rw [toralBinomial_smul_of_k_smul_zpow D (mem_weightSpace.mp hm y) c
-        (quantumFactorial_ne_zero hv n), algebraMap_smul]
+    · rw [toralBinomial_smul_of_mem_weightSpace hm y c (quantumFactorial_ne_zero hv n),
+        algebraMap_smul]
     · dsimp only
       rw [simpleToralBinomial_def, toralBinomial_simpleTorus_smul_eq_algebraMap_laurentEval_smul hm
           i 0 (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n), add_zero,
@@ -637,7 +636,7 @@ end HighestWeight
 
 /-! ### The kernel theorem -/
 
-/-- **The kernel of `U_A⁻ → W_A(λ)`**: for `x ∈ U_A⁻`, `x v_λ = 0` exactly when `x` is in
+/-- **The kernel of `U_A⁻ → W_K(λ)`**: for `x ∈ U_A⁻`, `x v_λ = 0` exactly when `x` is in
 `Σᵢ Σ_(n > ⟨λ, hᵢ⟩) U_A⁻ Fᵢ^(n)`, when `v` is not a root of unity in `K`. -/
 theorem smul_presentedWeylHighestVector_eq_zero_iff (hv : IsGenericQuantumParameter v) {x : U}
     (hx : x ∈ integralFormNegative D K) :
@@ -682,9 +681,9 @@ private theorem negativeToPresentedWeylModule_surjective :
   obtain ⟨x, hx, h⟩ := exists_smul_presentedWeylHighestVector_eq w
   exact ⟨⟨x, hx⟩, (negativeToPresentedWeylModule_apply _).trans h⟩
 
-/-- **`W_A(λ)` as a quotient of `U_A⁻`**, when `v` is not a root of unity in `K`: the `A`-linear
+/-- **`W_K(λ)` as a quotient of `U_A⁻`**, when `v` is not a root of unity in `K`: the `A`-linear
 equivalence
-`U_A⁻ / Σᵢ Σ_(n > ⟨λ, hᵢ⟩) U_A⁻ Fᵢ^(n) ≃ W_A(λ)` sending the class of `x` to `x v_λ`. -/
+`U_A⁻ / Σᵢ Σ_(n > ⟨λ, hᵢ⟩) U_A⁻ Fᵢ^(n) ≃ W_K(λ)` sending the class of `x` to `x v_λ`. -/
 noncomputable def presentedWeylModuleEquiv (hv : IsGenericQuantumParameter v) :
     (integralFormNegative D K ⧸
       (presentedWeylKernel D K lam).comap (integralFormNegative D K).val.toLinearMap)
