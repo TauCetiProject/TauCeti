@@ -9,7 +9,10 @@ public import TauCeti.Algebra.Module.Projective.RestrictScalars
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 
 /-!
-# Projectivity over central idempotent corners
+# Projectivity of and over idempotent corners
+
+An idempotent corner of a projective nonunital algebra is projective over the scalar semiring,
+since compression retracts its inclusion into the ambient algebra.
 
 For a central idempotent `e` of a semiring `R`, compression is a surjective homomorphism
 `R → eRe`. The regular module of `eRe`, restricted along compression, is an `R`-linear retract
@@ -27,6 +30,13 @@ ring is projective over it (`IsIdempotentElem.projective_corner`), being a retra
 public section
 
 namespace IsIdempotentElem
+
+/-- An idempotent corner of a projective nonunital algebra is projective over its scalars. -/
+instance projective_corner {R A : Type*} [Semiring R] [NonUnitalSemiring A] [Module R A]
+    [SMulCommClass R A A] [IsScalarTower R A A] {e : A} (he : IsIdempotentElem e)
+    [Module.Projective R A] : Module.Projective R he.Corner :=
+  .of_split he.cornerValLinearMap he.compressLinearMap
+    he.compressLinearMap_comp_cornerValLinearMap
 
 variable {R : Type*} [Semiring R] {e : R} (he : IsIdempotentElem e) (hc : IsMulCentral e)
 
