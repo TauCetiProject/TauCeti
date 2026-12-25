@@ -51,11 +51,16 @@ theorem exists_eq_expand_of_pow_eq_expand {n : ℕ} (hn : (n : R) ≠ 0) {B G : 
     have := congrArg (fun p ↦ p.coeff k) hE
     simpa [hi, hQB, coeff_X_pow_mul'] using this.symm
   have hQ0 : Q.coeff 0 = B.coeff 0 := by simpa using hQB 0
-  -- compare the coefficients of `X ^ k` in `B ^ n - Q ^ n = (B - Q) (∑ B ^ i Q ^ (n - 1 - i))`
-  have key := congrArg (fun p ↦ p.coeff k) ((Commute.all B Q).mul_geom_sum₂ n)
-  rw [hE, mul_assoc, coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self, mul_coeff_zero, h, hQ,
-    ← map_pow, ← map_sub, coeff_expand hn0, ite_eq_right hkn, ← hQ, finsetSum_coeff] at key
-  refine mul_ne_zero hE0 ?_ key
+  -- compare the coefficients of `X ^ k` in `(B - Q) (∑ B ^ i Q ^ (n - 1 - i)) = B ^ n - Q ^ n`
+  set S := ∑ i ∈ Finset.range n, B ^ i * Q ^ (n - 1 - i)
+  have hleft : ((B - Q) * S).coeff k = E.coeff 0 * S.coeff 0 := by
+    rw [hE, mul_assoc, ← mul_coeff_zero]
+    simpa using coeff_X_pow_mul (E * S) k 0
+  have hright : (B ^ n - Q ^ n).coeff k = 0 := by
+    have : B ^ n - Q ^ n = expand R n (G - contract n B ^ n) := by rw [map_sub, map_pow, h, hQ]
+    rw [this, coeff_expand hn0, ite_eq_right hkn]
+  rw [(Commute.all B Q).mul_geom_sum₂ n, hright] at hleft
+  refine mul_ne_zero hE0 ?_ hleft.symm
   have (i : ℕ) (hi : i ∈ Finset.range n) :
       (B ^ i * Q ^ (n - 1 - i)).coeff 0 = B.coeff 0 ^ (n - 1) := by
     rw [coeff_zero_eq_eval_zero] at hQ0 ⊢
@@ -63,7 +68,7 @@ theorem exists_eq_expand_of_pow_eq_expand {n : ℕ} (hn : (n : R) ≠ 0) {B G : 
     congr 1
     have := Finset.mem_range.mp hi
     omega
-  rw [Finset.sum_congr rfl this, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  rw [finsetSum_coeff, Finset.sum_congr rfl this, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   exact mul_ne_zero hn (pow_ne_zero _ hB)
 
 /-- **The equation `G ∘ X ^ n = X ^ n ∘ B`**, for `n` nonzero in the domain `R`: its solutions are

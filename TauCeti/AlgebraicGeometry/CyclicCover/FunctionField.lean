@@ -125,7 +125,7 @@ theorem isIntegrallyClosedIn_fractionRing :
     IsIntegrallyClosedIn K (FractionRing (CoordinateRing K n f)) := by
   -- The statement needs no domain hypothesis: coprimality makes `y ^ n - f` irreducible.
   have : IsDomain (CoordinateRing K n f) := AdjoinRoot.isDomain_of_prime
-    (irreducible_X_pow_sub_C_of_coprime_natDegree (NeZero.ne n) hc).prime
+    (irreducible_X_pow_sub_C_of_coprime_natDegree hc).prime
   exact isIntegrallyClosedIn_of_pow_eq_of_coprime hc adjoin_root_eq_top algebraMap_root_pow
 
 /-- **The genus of the cyclic cover `y ^ n = f(x)` is `(n - 1) (deg f - 1) / 2`** when `f` is

@@ -16,9 +16,9 @@ import TauCeti.RingTheory.Polynomial.Primitive
 /-!
 # Irreducibility of `G(Y) - H(X)` for coprime degrees
 
-Let `G` and `H` be nonconstant polynomials over a field `F`. If their degrees are coprime, then the
-curve `G(y) = H(x)` is irreducible: the polynomial `G(Y) - H(X)` is irreducible in `F[X][Y]`. This
-is what allows the fibres of the two maps in an equation `G ∘ A = H ∘ B` to be compared, as in
+Let `G` and `H` be polynomials over a field `F`. If their degrees are coprime, then the curve
+`G(y) = H(x)` is irreducible: the polynomial `G(Y) - H(X)` is irreducible in `F[X][Y]`. This is what
+allows the fibres of the two maps in an equation `G ∘ A = H ∘ B` to be compared, as in
 Ritt's second theorem. Coprimality is needed, as `Y ^ 2 - X ^ 2 = (Y - X) (Y + X)` shows.
 
 ## Main result
@@ -29,7 +29,8 @@ Ritt's second theorem. Coprimality is needed, as `Y ^ 2 - X ^ 2 = (Y - X) (Y + X
 
 The source compares the terms of top weight of two factors of `G(Y) - H(X)`. The proof here is by
 degrees of fields: with `t = H(X)`, the polynomial `G(Y) - t` is irreducible of degree `deg G` over
-`F(t)`, and stays so over `F(X)`, whose degree over `F(t)` is `deg H`.
+`F(t)`, and stays so over `F(X)`, whose degree over `F(t)` is `deg H`. If `G` or `H` is constant,
+then coprimality makes the other one linear, and this case is immediate.
 
 ## References
 
@@ -66,11 +67,18 @@ private theorem irreducible_map_sub_C_gen {G H : F[X]} (hG : 0 < G.natDegree)
   exact congrArg₂ (fun f c ↦ G.map f - C c) (RingHom.ext fun x ↦ (e.commutes x).symm)
     (Subtype.ext (by simp [e]))
 
-/-- **`G(Y) - H(X)` is irreducible for coprime degrees**: for nonconstant polynomials `G` and `H`
-of coprime degrees over a field, `G(Y) - H(X)` is irreducible in `F[X][Y]` (Schinzel, §1.4,
-Lemma 3). -/
-theorem irreducible_map_C_sub_C {G H : F[X]} (hG : 0 < G.natDegree) (hH : 0 < H.natDegree)
-    (hcop : Nat.Coprime G.natDegree H.natDegree) : Irreducible (G.map C - C H) := by
+/-- **`G(Y) - H(X)` is irreducible for coprime degrees**: for polynomials `G` and `H` of coprime
+degrees over a field, `G(Y) - H(X)` is irreducible in `F[X][Y]` (Schinzel, §1.4, Lemma 3, for
+nonconstant `G` and `H`). -/
+theorem irreducible_map_C_sub_C {G H : F[X]} (hcop : Nat.Coprime G.natDegree H.natDegree) :
+    Irreducible (G.map C - C H) := by
+  rcases Nat.eq_zero_or_pos G.natDegree with hG | hG
+  · -- if `G` is constant, then `H` is linear, and `G - H(X)` is a prime of `F[X]`
+    rw [hG, Nat.coprime_zero_left] at hcop
+    obtain ⟨c, rfl⟩ := natDegree_eq_zero.mp hG
+    rw [map_C, ← C_sub]
+    refine (prime_C_iff.mpr (prime_of_natDegree_eq_one ?_)).irreducible
+    rw [natDegree_sub, natDegree_sub_C, hcop]
   have hlt : (C H : F[X][X]).natDegree < (G.map C).natDegree := by
     rwa [natDegree_C, natDegree_map]
   -- the leading coefficient is a unit, so it suffices to prove irreducibility over `F(X)`
@@ -79,6 +87,12 @@ theorem irreducible_map_C_sub_C {G H : F[X]} (hG : 0 < G.natDegree) (hH : 0 < H.
     rw [leadingCoeff_sub_of_degree_lt (degree_lt_degree hlt), leadingCoeff_map]
     exact isUnit_C.mpr (leadingCoeff_ne_zero.mpr (by rintro rfl; simp at hG)).isUnit
   refine hprim.irreducible_of_irreducible_map_of_injective (RatFunc.algebraMap_injective F) ?_
+  rcases Nat.eq_zero_or_pos H.natDegree with hH | hH
+  · -- if `H` is constant, then `G` is linear
+    rw [hH, Nat.coprime_zero_right] at hcop
+    refine irreducible_of_natDegree_eq_one ?_
+    rw [natDegree_map_eq_of_injective (RatFunc.algebraMap_injective F), natDegree_sub_C,
+      natDegree_map, hcop]
   -- `F(X)` has degree `deg H` over `F(H)`
   have h := (irreducible_map_sub_C_gen hG hH).map_of_coprime_finrank (k' := RatFunc F) ?_
   · convert h using 1

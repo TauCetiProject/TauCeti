@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.SpecificDegree
 import TauCeti.FieldTheory.FunctionField.Different.Radical
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 import TauCeti.FieldTheory.Kummer.Extension
+import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 import TauCeti.RingTheory.Polynomial.Monic.Factorization
 
 /-!
@@ -23,16 +24,17 @@ since `t` has order one at the place `t = 0`. So `k(t)[Y] / (Y ^ n - t)` is a fi
 `k(t)` of degree `n`, and it is separable when `n` is invertible in `k`. It is the function field
 of the source of the power map `u ↦ u ^ n` of the projective line.
 
-The same valuative argument at the place at infinity, where a polynomial `f` has order
-`-deg f`, shows that `Y ^ n - f` is irreducible over `k[t]` when `n ≠ 0` is coprime to `deg f`:
-it is irreducible over `k(t)`, and Gauss's lemma descends irreducibility to `k[t]`.
+More generally, `Y ^ n - f` is irreducible over `k[t]` when `n` is coprime to the degree of the
+polynomial `f`, as a case of the irreducibility of `G(Y) - H(t)` for coprime degrees
+(`Polynomial.irreducible_map_C_sub_C`). For `n ≠ 0`, Gauss's lemma then gives irreducibility over
+`k(t)`.
 
 ## Main results
 
 * `TauCeti.irreducible_X_pow_sub_C_X`: `Y ^ n - t` is irreducible over `k(t)`.
-* `TauCeti.irreducible_X_pow_sub_C_algebraMap_ratFunc_of_coprime_natDegree` and
-  `TauCeti.irreducible_X_pow_sub_C_of_coprime_natDegree`: `Y ^ n - f` is irreducible over `k(t)`
-  and over `k[t]` when `n ≠ 0` is coprime to `deg f`.
+* `TauCeti.irreducible_X_pow_sub_C_of_coprime_natDegree` and
+  `TauCeti.irreducible_X_pow_sub_C_algebraMap_ratFunc_of_coprime_natDegree`: `Y ^ n - f` is
+  irreducible over `k[t]` when `n` is coprime to `deg f`, and over `k(t)` if moreover `n ≠ 0`.
 * `TauCeti.finrank_adjoinRoot_X_pow_sub_C_X`: `k(t)[Y] / (Y ^ n - t)` has degree `n` over `k(t)`.
 * `TauCeti.isSeparable_adjoinRoot_X_pow_sub_C_X`: it is separable over `k(t)` when `n` is
   invertible in `k`.
@@ -61,24 +63,21 @@ open Polynomial
 
 namespace TauCeti
 
+/-- **`Y ^ n - f` is irreducible over `k[t]` when `n` is coprime to `deg f`**: the case `G = X ^ n`
+of `Polynomial.irreducible_map_C_sub_C`. -/
+theorem irreducible_X_pow_sub_C_of_coprime_natDegree {k : Type*} [Field k] {n : ℕ} {f : k[X]}
+    (hcop : n.Coprime f.natDegree) : Irreducible (X ^ n - C f : k[X][X]) := by
+  simpa using irreducible_map_C_sub_C (G := X ^ n) (H := f) (by rwa [natDegree_X_pow])
+
 /-- **`Y ^ n - f` is irreducible over `k(t)` when `n` is coprime to `deg f`**: if `n ≠ 0` is
-coprime to the degree of `f ∈ k[t]`, then `Y ^ n - f` is irreducible over `k(t)`, because `f` has
-order `-deg f` at the place at infinity. -/
+coprime to the degree of `f ∈ k[t]`, then `Y ^ n - f` is irreducible over `k(t)`. For `n = 0` and
+`f` of degree one it is a unit. -/
 theorem irreducible_X_pow_sub_C_algebraMap_ratFunc_of_coprime_natDegree {k : Type*} [Field k]
     {n : ℕ} {f : k[X]} (hn : n ≠ 0) (hcop : n.Coprime f.natDegree) :
     Irreducible (X ^ n - C (algebraMap k[X] (RatFunc k) f)) := by
-  refine (Place.infty k).valuation.X_pow_sub_C_irreducible_of_gcd_ord_eq_one hn ?_
-  rw [Place.ord_valuation]
-  exact Place.gcd_ord_infty_algebraMap_eq_one_of_coprime hcop
-
-/-- **`Y ^ n - f` is irreducible over `k[t]` when `n` is coprime to `deg f`**: if `n ≠ 0` is
-coprime to the degree of `f ∈ k[t]`, then `Y ^ n - f` is irreducible over `k[t]`. -/
-theorem irreducible_X_pow_sub_C_of_coprime_natDegree {k : Type*} [Field k] {n : ℕ} {f : k[X]}
-    (hn : n ≠ 0) (hcop : n.Coprime f.natDegree) : Irreducible (X ^ n - C f : k[X][X]) := by
-  -- by Gauss's lemma it suffices to work over `k(t)`
-  rw [(monic_X_pow_sub_C f hn).irreducible_iff_irreducible_map_fraction_map (K := RatFunc k),
-    Polynomial.map_sub, Polynomial.map_pow, map_X, map_C]
-  exact irreducible_X_pow_sub_C_algebraMap_ratFunc_of_coprime_natDegree hn hcop
+  -- by Gauss's lemma, irreducibility over `k[t]` suffices
+  simpa using ((monic_X_pow_sub_C f hn).irreducible_iff_irreducible_map_fraction_map
+    (K := RatFunc k)).mp (irreducible_X_pow_sub_C_of_coprime_natDegree hcop)
 
 variable (k : Type*) [Field k] (n : ℕ) [NeZero n]
 

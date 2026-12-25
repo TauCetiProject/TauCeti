@@ -17,7 +17,8 @@ import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 
 The first normal form is illustrated for `m = 3`, `n = 2` and, with degrees that are not coprime,
 for `m = 4`, `n = 2`; the second for `m = 3`, `n = 2`. A quadruple of the right degrees that does
-not solve `G ∘ A = H ∘ B` is not in normal form. Two further examples show that the hypotheses of
+not solve `G ∘ A = H ∘ B` is not in normal form. The polynomial `Y ^ 3 - X ^ 2` is irreducible by
+`Polynomial.irreducible_map_C_sub_C`. Two further examples show that the hypotheses of
 `Polynomial.irreducible_map_C_sub_C` (coprime degrees) and of
 `Polynomial.exists_eq_X_pow_mul_of_comp_X_pow_eq` (`n` nonzero in the ring) are needed.
 -/
@@ -53,6 +54,10 @@ example : IsRittSolution 3 2 (X ^ 3 - 3 * X : ℚ[X]) (X ^ 2 - 2) (X ^ 2 - 2) (X
 example : ¬IsRittSolution 3 2 (X ^ 3 : ℚ[X]) (X ^ 2 + X) (X ^ 2) (X ^ 3 + X) := fun h ↦ by
   have := congrArg (eval 1) h.comp_eq
   norm_num at this
+
+/-- `Y ^ 3 - X ^ 2` is irreducible over `ℚ[X]`, as the degrees `3` and `2` are coprime. -/
+example : Irreducible ((X ^ 3 : ℚ[X]).map C - C (X ^ 2)) :=
+  irreducible_map_C_sub_C (by rw [natDegree_X_pow, natDegree_X_pow]; decide)
 
 /-- Coprimality is needed for the irreducibility of `G(Y) - H(X)`:
 `Y ^ 2 - X ^ 2 = (Y - X) (Y + X)`. -/

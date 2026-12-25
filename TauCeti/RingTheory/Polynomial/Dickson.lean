@@ -5,13 +5,14 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import Mathlib.RingTheory.Polynomial.Dickson
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Data.Nat.Choose.Pascal
 
 /-!
-# Evaluating Dickson polynomials
+# Values and top coefficients of Dickson polynomials
 
 Dickson polynomials of the first kind express the power sums of two elements with prescribed
 product: if `x * y = a`, then `(dickson 1 a n).eval (x + y) = x ^ n + y ^ n`.
@@ -30,6 +31,12 @@ on homogeneous polynomials of degree `n`.
   `(dickson 1 a n).eval (x + y) = x ^ n + y ^ n`.
 * `Polynomial.natDegree_dickson_le`, `Polynomial.coeff_dickson_self`: `dickson k a n` has degree
   at most `n`, and for `n ≠ 0` its coefficient of `X ^ n` is `1`.
+* `Polynomial.natDegree_dickson`, `Polynomial.isMonicOfDegree_dickson`: over a nontrivial ring
+  `dickson k a n` has degree `n`, and for `n ≠ 0` it is monic.
+* `Polynomial.nextCoeff_dickson`, `Polynomial.coeff_dickson_add_two`: for every kind `k`, the
+  coefficient below the leading one vanishes, and the coefficient of `X ^ n` in
+  `dickson k a (n + 2)` is `(k - n - 3) a`. For the first kind this is `-(n + 2) a`, which
+  determines `a` when `n + 2` is invertible.
 * `Polynomial.dickson_two_eval_add`: if `x * y = a`, then
   `(dickson 2 a n).eval (x + y) = ∑ i ∈ range (n + 1), x ^ i * y ^ (n - i)`.
 * `Polynomial.dickson_two_eval_add_mul_sub`: if `x * y = a`, then
@@ -38,7 +45,8 @@ on homogeneous polynomials of degree `n`.
 * `Polynomial.dickson_two_sq_eval_two_mul`: `(dickson 2 (x ^ 2) n).eval (2 * x) = (n + 1) * x ^ n`,
   the repeated-root case `t² = 4 a`, where the quotient formula says nothing.
 * `Polynomial.dickson_sq_mul_eval_mul`: for every kind `k`,
-  `(dickson k (s ^ 2 * a) n).eval (s * t) = s ^ n * (dickson k a n).eval t`.
+  `(dickson k (s ^ 2 * a) n).eval (s * t) = s ^ n * (dickson k a n).eval t`; as an identity of
+  polynomials this is `Polynomial.dickson_sq_mul_comp_C_mul_X`.
 * `Polynomial.dickson_two_sq_eval_mul`:
   `(dickson 2 (s ^ 2) n).eval (s * t) = s ^ n * (Chebyshev.S R n).eval t`, the division-free form
   of `P_k(t, s²) = s ^ (k - 2) * U_{k-2}(t / (2 s))`.
@@ -114,6 +122,58 @@ theorem coeff_dickson_self (k : ℕ) (a : R) {n : ℕ} (hn : n ≠ 0) : (dickson
       coeff_eq_zero_of_natDegree_lt ((natDegree_dickson_le k a n).trans_lt (by omega)), mul_zero,
       sub_zero]
 
+/-- For every kind `k`, the Dickson polynomial of index `n` has degree `n`. -/
+@[simp]
+theorem natDegree_dickson [Nontrivial R] (k : ℕ) (a : R) (n : ℕ) :
+    (dickson k a n).natDegree = n := by
+  refine (natDegree_dickson_le k a n).antisymm ?_
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact Nat.zero_le _
+  · exact le_natDegree_of_ne_zero (by rw [coeff_dickson_self k a hn]; exact one_ne_zero)
+
+/-- For every kind `k`, the Dickson polynomial of index `n ≠ 0` is monic of degree `n`. -/
+theorem isMonicOfDegree_dickson [Nontrivial R] (k : ℕ) (a : R) {n : ℕ} (hn : n ≠ 0) :
+    IsMonicOfDegree (dickson k a n) n :=
+  ⟨natDegree_dickson k a n, by
+    rw [Monic, leadingCoeff, natDegree_dickson, coeff_dickson_self k a hn]⟩
+
+/-- For every kind `k`, the coefficient of `X ^ n` in the Dickson polynomial of index `n + 1` is
+`0`. -/
+@[simp]
+theorem coeff_dickson_add_one (k : ℕ) (a : R) (n : ℕ) : (dickson k a (n + 1)).coeff n = 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [dickson_add_two, coeff_sub, coeff_X_mul, ih, coeff_C_mul,
+      coeff_eq_zero_of_natDegree_lt ((natDegree_dickson_le k a n).trans_lt n.lt_succ_self),
+      mul_zero, sub_zero]
+
+/-- For every kind `k`, the coefficient below the leading one vanishes in the Dickson polynomials
+of positive index. At index `0` it vanishes too, since the polynomial is constant. -/
+@[simp]
+theorem nextCoeff_dickson (k : ℕ) (a : R) (n : ℕ) : (dickson k a n).nextCoeff = 0 := by
+  nontriviality R
+  rcases n with _ | n
+  · rw [nextCoeff, natDegree_dickson, ite_eq_left rfl]
+  · rw [nextCoeff_of_natDegree_pos (by simp), natDegree_dickson, Nat.succ_sub_one,
+      coeff_dickson_add_one]
+
+/-- For every kind `k`, the coefficient of `X ^ n` in the Dickson polynomial of index `n + 2` is
+`(k - n - 3) a`. For the first kind it is `-(n + 2) a`. -/
+theorem coeff_dickson_add_two (k : ℕ) (a : R) (n : ℕ) :
+    (dickson k a (n + 2)).coeff n = (k - n - 3) * a := by
+  induction n with
+  | zero =>
+    rw [dickson_two, coeff_sub, coeff_X_pow, coeff_C_mul,
+      show (3 - k : R[X]) = C (3 - k : R) by simp [C_ofNat], coeff_C_zero]
+    simp
+    ring
+  | succ n ih =>
+    rw [dickson_add_two, coeff_sub, coeff_X_mul, ih, coeff_C_mul,
+      coeff_dickson_self k a n.succ_ne_zero]
+    push_cast
+    ring
+
 /-- **The Dickson polynomial of the second kind at `x + y` is the complete homogeneous symmetric
 polynomial in `x` and `y`**, when its parameter is `x * y`.
 
@@ -174,6 +234,14 @@ theorem dickson_sq_mul_eval_mul (k : ℕ) (s t a : R) (n : ℕ) :
   | more n ih₀ ih₁ =>
     simp only [dickson_add_two, eval_sub, eval_mul, eval_X, eval_C, ih₀, ih₁]
     ring
+
+/-- **The Dickson polynomials are homogeneous**, as an identity of polynomials: for every kind `k`,
+`D_n(s X, s² a) = s ^ n D_n(X, a)`. See `Polynomial.dickson_sq_mul_eval_mul` for the values. -/
+@[simp]
+theorem dickson_sq_mul_comp_C_mul_X (k : ℕ) (s a : R) (n : ℕ) :
+    (dickson k (s ^ 2 * a) n).comp (C s * X) = C (s ^ n) * dickson k a n := by
+  have h := dickson_sq_mul_eval_mul k (C s) X (C a) n
+  rwa [← C_pow, ← C_mul, ← map_dickson, ← map_dickson, eval_map, eval_map, eval₂_C_X, ← C_pow] at h
 
 /-- **The Dickson polynomials have the parity of their index**, for every kind `k`: negating the
 argument multiplies the value by `(-1) ^ n`. For even `n` the values at `t` and `-t` agree

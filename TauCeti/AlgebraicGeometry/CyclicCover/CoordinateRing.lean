@@ -151,7 +151,7 @@ theorem isDedekindDomain_coordinateRing_of_coprime (hn : (n : K) ≠ 0) (hf : f.
     (hcop : n.Coprime f.natDegree) :
     IsDedekindDomain (CoordinateRing K n f) :=
   isDedekindDomain_coordinateRing hn hf
-    (irreducible_X_pow_sub_C_of_coprime_natDegree (fun h ↦ hn (by rw [h, Nat.cast_zero])) hcop)
+    (irreducible_X_pow_sub_C_of_coprime_natDegree hcop)
 
 section ReduceModY
 
