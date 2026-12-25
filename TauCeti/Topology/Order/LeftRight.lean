@@ -405,14 +405,12 @@ theorem TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem (ι : T
 nonempty interval `[s, t)`. Such a set contains every point which has a successor. -/
 theorem TopologicalSpace.exists_countable_forall_lt_exists_mem_Ico (ι : Type*)
     [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] :
-    ∃ D : Set ι, D.Countable ∧ ∀ s t, s < t → ∃ d ∈ D, d ∈ Ico s t := by
-  obtain ⟨D, hDc, hD⟩ := exists_countable_dense ι
-  refine ⟨D ∪ {s | ∃ t, s ⋖ t}, hDc.union countable_setOfPred_covBy_right, fun s t hst ↦ ?_⟩
-  by_cases hcov : s ⋖ t
-  · exact ⟨s, Or.inr ⟨t, hcov⟩, le_rfl, hst⟩
-  · obtain ⟨d, hdD, hd⟩ := hD.exists_mem_open isOpen_Ioo
-      ((not_covBy_iff_exists_mem_Ioo hst).1 hcov)
-    exact ⟨d, Or.inl hdD, Ioo_subset_Ico_self hd⟩
+    ∃ D : Set ι, D.Countable ∧ ∀ s t, s < t → ∃ d ∈ D, d ∈ Ico s t :=
+  let ⟨D, hDc, hD, hiso⟩ := exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
+  ⟨D, hDc, fun s _ hst ↦
+    let ⟨d, hdD, hd, _⟩ := hD.exists_mem_Ico_apply_mem (f := id) (hiso s) hst
+      continuousWithinAt_id Filter.univ_mem
+    ⟨d, hdD, hd⟩⟩
 
 end OpenTarget
 
