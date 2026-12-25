@@ -65,9 +65,7 @@ private lemma hasDerivAt_landen_defect {w : ℂ} (hw : 1 - w ∈ slitPlane) :
   -- Landen's involution keeps `w` in the domain: `1 - w / (w - 1) = (1 - w)⁻¹`.
   have hinv : 1 - w / (w - 1) = (1 - w)⁻¹ := by
     rw [← neg_sub 1 w, div_neg, sub_neg_eq_add, TauCeti.one_add_div_one_sub hw1']
-  have hu : 1 - w / (w - 1) ∈ slitPlane := by
-    rw [hinv]
-    exact Complex.inv_mem_slitPlane_iff.mpr hw
+  have hu := Complex.one_sub_div_sub_one_mem_slitPlane hw
   have hD : ∀ z : ℂ, 1 - z ∈ slitPlane → HasDerivAt (polylog 2) (deriv (polylog 2) z) z :=
     fun z hz ↦ (differentiableAt_polylog 2 hz).hasDerivAt
   -- Off `0`, Euler's recursion `z Li₂'(z) = Li₁(z)` gives `Li₂'(z) = -Log(1 - z) / z`.

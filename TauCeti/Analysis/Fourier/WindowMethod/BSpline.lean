@@ -53,7 +53,10 @@ that `s(x)` is a sum of at most `2m + 1` terms.
 * `TauCeti.fourierCoeffOn_periodize_bsplineWindow_ne_zero`: they do not vanish for `|k| < n'`.
 * `TauCeti.tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le`: the bound of the aliasing
   ratios `∑_{r ≠ 0} ‖c_{k + rn'}‖ / ‖cₖ‖` for `|k| < n'`.
-* `TauCeti.norm_sub_nfftAdjointApprox_bsplineWindow_le` gives the adjoint error bound on a band.
+* `TauCeti.tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le_of_abs_le`: the resulting bound
+  `4 (n / (n' - n))^{2m}`, uniform over the frequencies `|k| ≤ n`, for `n < n'`.
+* `TauCeti.norm_sub_nfftAdjointApprox_bsplineWindow_le`: the error bound of the adjoint window
+  method, uniform over the frequencies `|k| ≤ n`, for `n < n'`.
 * `TauCeti.norm_sub_nfftApprox_bsplineWindow_le`: the error bound of the window method.
 * `TauCeti.card_filter_periodize_bsplineWindow_ne_zero_le`: locality of the window.
 
@@ -257,6 +260,24 @@ theorem tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le {n' m : ℕ} (hm
     _ ≤ A * 4 := mul_le_mul_of_nonneg_left hpi ((even_two_mul m).pow_nonneg _)
     _ = 4 * (|(k : ℝ)| / (n' - |(k : ℝ)|)) ^ (2 * m) := by rw [mul_comm, hA]
 
+/-- **The aliasing ratios of the B-spline window on a band.** For `m ≥ 1`, `n < n'` and
+`|k| ≤ n`, the ratios `‖c_{k + rn'}‖ / ‖cₖ‖` of the Fourier coefficients of the periodized B-spline
+window sum, over `r ≠ 0`, to at most `4 (n / (n' - n))^{2m}`, uniformly in `k`. -/
+theorem tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le_of_abs_le {n n' m : ℕ}
+    (hn : n < n') (hm : 1 ≤ m) {k : ℤ} (hk : |k| ≤ n) :
+    (∑' r : ℤ, if r = 0 then 0 else
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos
+          (periodize (2 * π) fun x ↦ (bsplineWindow n' m x : ℂ)) (k + r * n')‖ /
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos
+          (periodize (2 * π) fun x ↦ (bsplineWindow n' m x : ℂ)) k‖) ≤
+      4 * ((n : ℝ) / (n' - n)) ^ (2 * m) := by
+  have hk' : |(k : ℝ)| ≤ n := by exact_mod_cast hk
+  have hnn : (0 : ℝ) < n' - n := sub_pos.2 (by exact_mod_cast hn)
+  refine (tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hm
+    (hk.trans_lt (by exact_mod_cast hn))).trans ?_
+  gcongr
+  exact div_nonneg (abs_nonneg _) (by linarith)
+
 /-- **Error of the window method with the B-spline window.** For `n < n'` and `m ≥ 1`, the
 approximation `s` of the window method with the periodized B-spline window
 `φ(x) = M_{2m}(n' x / (2π))` differs from the trigonometric polynomial
@@ -271,7 +292,6 @@ theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n') (hm : 
   rcases Nat.eq_zero_or_pos n with rfl | hn0
   · simp [bandTrigPoly_def]
   have hn' : n' ≠ 0 := by omega
-  have hnn : (0 : ℝ) < n' - n := sub_pos.2 (by exact_mod_cast hn)
   -- every frequency of the band satisfies `|k| ≤ n`, hence `|k| < n'`
   have hband {k : ℤ} (hk : k ∈ band n) : |k| ≤ n := by
     rw [mem_band] at hk
@@ -284,18 +304,31 @@ theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n') (hm : 
       ((hband hk).trans_lt (by omega))) fh x).trans ?_
   rw [Finset.mul_sum]
   refine Finset.sum_le_sum fun k hk ↦ ?_
-  have hk : |k| ≤ n := hband hk
-  have hk' : |(k : ℝ)| ≤ n := by exact_mod_cast hk
   rw [mul_comm (‖fh k‖)]
   gcongr
-  refine (tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hm
-    (hk.trans_lt (by omega))).trans ?_
-  gcongr
-  exact div_nonneg (abs_nonneg _) (by linarith)
+  exact tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le_of_abs_le hn hm (hband hk)
 
 section
 
 variable {ι : Type*} [Fintype ι]
+
+/-- **Error of the adjoint window method with the B-spline window.** For `n < n'`, `m ≥ 1` and a
+frequency `k` with `|k| ≤ n`, in particular for every `k` in the band `-n ≤ k < n`, the adjoint
+window method with the periodized B-spline window `φ(x) = M_{2m}(n' x / (2π))` differs from
+`∑ⱼ fⱼ e^{ikxⱼ}` by at most `4 (n / (n' - n))^{2m} ∑ⱼ ‖fⱼ‖`. In terms of the oversampling factor
+`σ = n' / (2n)` the bound is `4 / (2σ - 1)^{2m} ∑ⱼ ‖fⱼ‖`. -/
+theorem norm_sub_nfftAdjointApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n') (hm : 1 ≤ m)
+    {k : ℤ} (hk : |k| ≤ n) (x : ι → ℝ) (f : ι → ℂ) :
+    ‖(∑ j, f j * cexp (k * x j * I)) -
+        nfftAdjointApprox n' (periodize (2 * π) fun y ↦ (bsplineWindow n' m y : ℂ)) x f k‖ ≤
+      4 * ((n : ℝ) / (n' - n)) ^ (2 * m) * ∑ j, ‖f j‖ := by
+  have hn' : n' ≠ 0 := by omega
+  refine (norm_sub_nfftAdjointApprox_le (by omega)
+    (continuous_periodize_bsplineWindow hn' hm).continuousOn (periodic_periodize _ _)
+    (summable_norm_fourierCoeffOn_periodize_bsplineWindow hn' hm)
+    (fourierCoeffOn_periodize_bsplineWindow_ne_zero hm (hk.trans_lt (by omega))) x f).trans ?_
+  gcongr
+  exact tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le_of_abs_le hn hm hk
 
 /-- **Error of the adjoint window method with the B-spline window, at one frequency.** For `m ≥ 1`
 and `|k| < n'`, the adjoint window method with the periodized B-spline window differs from
@@ -305,33 +338,9 @@ theorem norm_sub_nfftAdjointApprox_bsplineWindow_le_of_abs_lt {n' m : ℕ} (hm :
     ‖(∑ j, f j * cexp (k * x j * I)) -
         nfftAdjointApprox n' (periodize (2 * π) fun y ↦ (bsplineWindow n' m y : ℂ)) x f k‖ ≤
       4 * (|(k : ℝ)| / (n' - |(k : ℝ)|)) ^ (2 * m) * ∑ j, ‖f j‖ := by
-  have hn' : 0 < n' := by exact_mod_cast (abs_nonneg k).trans_lt hk
-  refine (norm_sub_nfftAdjointApprox_le hn'
-    (continuous_periodize_bsplineWindow hn'.ne' hm).continuousOn (periodic_periodize _ _)
-    (summable_norm_fourierCoeffOn_periodize_bsplineWindow hn'.ne' hm)
-    (fourierCoeffOn_periodize_bsplineWindow_ne_zero hm hk) x f).trans ?_
-  gcongr
-  exact tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hm hk
-
-/-- **Error of the adjoint window method with the B-spline window.** For `n < n'`, `m ≥ 1` and `k`
-in the band `-n ≤ k < n`, the adjoint window method with the periodized B-spline window
-`φ(x) = M_{2m}(n' x / (2π))` differs from `∑ⱼ fⱼ e^{ikxⱼ}` by at most
-`4 (n / (n' - n))^{2m} ∑ⱼ ‖fⱼ‖`. -/
-theorem norm_sub_nfftAdjointApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n') (hm : 1 ≤ m)
-    {k : ℤ} (hk : k ∈ band n) (x : ι → ℝ) (f : ι → ℂ) :
-    ‖(∑ j, f j * cexp (k * x j * I)) -
-        nfftAdjointApprox n' (periodize (2 * π) fun y ↦ (bsplineWindow n' m y : ℂ)) x f k‖ ≤
-      4 * ((n : ℝ) / (n' - n)) ^ (2 * m) * ∑ j, ‖f j‖ := by
-  have hkn : |k| ≤ n := by
-    rw [mem_band] at hk
-    rw [abs_le]
-    omega
-  have hkn' : |(k : ℝ)| ≤ n := by exact_mod_cast hkn
-  have hnn : (0 : ℝ) < n' - n := sub_pos.2 (by exact_mod_cast hn)
-  refine (norm_sub_nfftAdjointApprox_bsplineWindow_le_of_abs_lt hm
-    (hkn.trans_lt (by omega)) x f).trans ?_
-  gcongr
-  exact div_nonneg (abs_nonneg _) (by linarith)
+  simpa only [Nat.cast_natAbs, Int.cast_abs] using
+    norm_sub_nfftAdjointApprox_bsplineWindow_le (n := k.natAbs) (by zify; exact hk) hm
+      (Int.natCast_natAbs k).ge x f
 
 end
 

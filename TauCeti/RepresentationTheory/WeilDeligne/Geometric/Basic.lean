@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import Mathlib.RepresentationTheory.Intertwining
 
 import TauCeti.Algebra.Group.Hom.Powers
+import TauCeti.NumberTheory.WeilNumber.Power
 import TauCeti.RepresentationTheory.Charpoly
 
 /-!
@@ -37,7 +38,9 @@ choice of the Frobenius lift, and geometricity may be tested on a single element
 generates the degrees, such as one Frobenius lift
 (`Representation.isGeometric_iff_isMixed_apply`). This applies to the Weil action of a raw
 Weil–Deligne parameter `D` of a local field, whose inertia image is finite because the inertia group
-is compact (`TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`).
+is compact (`TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`). The common
+power also shows that the weight decomposition of `V` under a Frobenius lift does not depend on the
+lift, so it is stable under `W`.
 
 ## Main definitions
 
@@ -61,6 +64,10 @@ is compact (`TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`).
 * `Representation.isGeometric_iff_isMixed_apply`: if `ρ` has finite image on the kernel of `d`, it
   is geometric exactly when `ρ(Φ)` is mixed for one element `Φ` for which `d Φ` generates the image
   of `d`.
+* `Representation.weightPart_apply_eq_of_finite_image_ker`,
+  `Representation.weightPart_apply_le_comap_of_finite_image_ker`: if `ρ` has finite image on the
+  kernel of `d`, elements with the same image under `d` have the same weight parts, and, for `d`
+  with commutative target, these are stable under `ρ`.
 
 ## References
 
@@ -246,6 +253,32 @@ theorem isGeometric_iff_isMixed_apply [Group N] {d : W →* N}
     Subgroup.mem_zpowers_iff.mp (hΦ ▸ MonoidHom.mem_range.mpr ⟨w, rfl⟩)
   rw [isMixed_apply_iff_of_finite_image_ker hd (w' := Φ ^ k) (by rw [map_zpow, hk])]
   exact h.apply_zpow k
+
+/-- **The weight decomposition is independent of the Frobenius lift.** If the image under `ρ` of the
+kernel of a homomorphism `d` is finite, two elements with the same image under `d` have the same
+weight parts, because they act on `V` with a common nonzero power. -/
+theorem weightPart_apply_eq_of_finite_image_ker [MulOneClass N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) {w w' : W} (h : d w = d w') (k : ℤ) :
+    weightPart q k (ρ w) = weightPart q k (ρ w') := by
+  obtain ⟨n, hn, hpow⟩ := ρ.exists_pow_eq_pow_of_finite_image_ker d hd h
+  by_cases hq : 0 ≤ q
+  · rw [← weightPart_pow hn hq, hpow, weightPart_pow hn hq]
+  · -- For `q < 0` there are no Weil `q`-numbers, so the weight parts vanish.
+    have hbot (F : End E V) : weightPart q k F = ⊥ :=
+      weightPart_eq_bot_iff.2 fun _ _ hα ↦ hq (zero_le_one.trans hα.one_lt.le)
+    rw [hbot, hbot]
+
+/-- If the image under `ρ` of the kernel of a homomorphism `d` to a commutative monoid is finite,
+as for the degree of a Weil group, the weight parts of every `ρ(x)` are stable under `ρ`. -/
+theorem weightPart_apply_le_comap_of_finite_image_ker [CommMonoid N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) (x y : W) (k : ℤ) :
+    weightPart q k (ρ x) ≤ (weightPart q k (ρ x)).comap (ρ y) := by
+  -- `ρ(y)` carries the weight parts of `ρ(x)` to those of `ρ(y x y⁻¹)`, and `d (y x y⁻¹) = d x`.
+  rw [← Submodule.map_le_iff_le_comap]
+  refine ((ρ y).map_weightPart_le (G := ρ (y * x * y⁻¹)) ?_).trans_eq
+    (weightPart_apply_eq_of_finite_image_ker hd ?_ k)
+  · simp [← Module.End.mul_eq_comp, ← map_mul]
+  · rw [map_mul, map_mul, mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
 
 end Degree
 

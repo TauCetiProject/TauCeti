@@ -15,8 +15,11 @@ import TauCeti.Data.Finsupp.Interval
 Over a commutative semiring, finitely many standard monomials force a pure power of each
 variable to occur as a leading monomial. For finitely many variables the converse holds too.
 These are `MonomialOrder.exists_degree_eq_single_of_finite_standardMonomials` and
-`MonomialOrder.finite_standardMonomials_of_forall_exists_degree_eq_single`. The exponent
-may be zero, as for the unit ideal over a nontrivial semiring.
+`MonomialOrder.finite_standardMonomials_of_forall_exists_degree_eq_single`, combined in
+`MonomialOrder.finite_standardMonomials_iff_forall_exists_degree_eq_single`. The exponent
+may be zero, as for the unit ideal over a nontrivial semiring. Finiteness of the variables is
+needed only for the converse: for `σ = ℕ` over a nontrivial semiring, the ideal of the squares of
+the variables has every `X i ^ 2` as a leading monomial and infinitely many standard monomials.
 
 Using `MonomialOrder.IsGroebnerBasis.basisQuotient`,
 `MonomialOrder.IsGroebnerBasis.finite_quotient_iff` characterizes module-finite quotients for ideals
@@ -63,6 +66,15 @@ theorem finite_standardMonomials_of_forall_exists_degree_eq_single [Finite σ]
   · exact Set.finite_coe_iff.mp (Finite.of_equiv _ (Finsupp.boundedEquivPiFin n).symm)
   have hi := mem_standardMonomials_iff.mp hc _ (hp i) (hp₀ i)
   rwa [hd, Finsupp.single_le_iff, not_le] at hi
+
+/-- **Pure powers as leading monomials.** For finitely many variables, an ideal has finitely many
+standard monomials if and only if, for every variable `i`, some pure power `X i ^ n` is the
+leading monomial of a nonzero member of the ideal. -/
+theorem finite_standardMonomials_iff_forall_exists_degree_eq_single [Finite σ] :
+    (m.standardMonomials I).Finite ↔
+      ∀ i, ∃ n, ∃ p ∈ I, p ≠ 0 ∧ m.degree p = Finsupp.single i n :=
+  ⟨m.exists_degree_eq_single_of_finite_standardMonomials,
+    m.finite_standardMonomials_of_forall_exists_degree_eq_single⟩
 
 end CommSemiring
 

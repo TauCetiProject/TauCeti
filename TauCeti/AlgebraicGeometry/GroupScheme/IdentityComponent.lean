@@ -19,7 +19,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # The identity component of a group scheme

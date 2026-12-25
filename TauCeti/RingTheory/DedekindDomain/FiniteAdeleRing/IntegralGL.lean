@@ -53,6 +53,8 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 * `IsDedekindDomain.FiniteAdeleRing.isOpenEmbedding_integralGL`: it is an open embedding.
 * `IsDedekindDomain.FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff`: a matrix of `GL_n(Ô)`
   carries a vector to an integral vector exactly when the vector is integral.
+* `IsDedekindDomain.FiniteAdeleRing.forall_mul_mem_integralAdeles_iff`: multiplying a rectangular
+  matrix on the right by a matrix of `GL_n(Ô)` keeps it integral, and only then.
 * `IsDedekindDomain.FiniteAdeleRing.comap_piIntegralAdeles_eq_of_mem_range_integralGL`: a matrix
   of `GL_n(Ô)` carries the integral vectors `Ôⁱ` onto themselves.
 * `IsDedekindDomain.FiniteAdeleRing.mem_range_mapGL_of_det_eq_one`: a matrix in `GL_n(K)` of
@@ -206,6 +208,15 @@ theorem forall_mulVec_mem_integralAdeles_iff {g : GL ι 𝔸ᶠ[R, K]}
     (∀ i, ((g : Matrix ι ι 𝔸ᶠ[R, K]) *ᵥ v) i ∈ integralAdeles R K) ↔
       ∀ i, v i ∈ integralAdeles R K :=
   Matrix.GeneralLinearGroup.forall_mulVec_mem_iff hg
+
+/-- **Integral matrices preserve integral matrices, on the right.** For `g ∈ GL_n(Ô)` and a
+rectangular matrix `M`, the product `M g` is integral exactly when `M` is. -/
+theorem forall_mul_mem_integralAdeles_iff {g : GL ι 𝔸ᶠ[R, K]} (hg : g ∈ (integralGL K ι).range)
+    {m : Type*} {M : Matrix m ι 𝔸ᶠ[R, K]} :
+    (∀ i j, (M * (g : Matrix ι ι 𝔸ᶠ[R, K])) i j ∈ integralAdeles R K) ↔
+      ∀ i j, M i j ∈ integralAdeles R K := by
+  rw [integralGL_def] at hg
+  exact Matrix.GeneralLinearGroup.forall_mul_mem_iff hg
 
 /-- **Integral matrices preserve the lattice `Ôⁱ`.** For `g ∈ GL_n(Ô)`, the preimage of the
 integral vectors `Ôⁱ` (`piIntegralAdeles R K ι`) under `g` is `Ôⁱ` itself: a vector is integral

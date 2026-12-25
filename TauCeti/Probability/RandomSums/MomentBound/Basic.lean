@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.Probability.RandomSums.Norm
 
 /-!
 # Moment multipliers for random sums
@@ -29,8 +30,9 @@ finite index type. Larger multipliers are admissible as well (`TauCeti.MomentBou
 A nonzero normed space contains an isometric copy of the scalar field, so its admissible
 multipliers are admissible for scalar-valued sums, in which the fixed vectors are replaced by
 scalars and the coefficient measure stays `ν` (`TauCeti.MomentBound.scalar`). For inner-product
-spaces the converse holds as well, see
-`TauCeti.Probability.RandomSums.MomentBound.InnerProduct`.
+spaces the converse holds as well, see `TauCeti.Probability.RandomSums.MomentBound.InnerProduct`.
+In particular an admissible multiplier bounds the moment ratio `‖z‖_q / ‖z‖_p` of a single
+coefficient `z` with law `ν` (`TauCeti.MomentBound.eLpNorm_id_le`).
 
 ## References
 
@@ -137,5 +139,16 @@ theorem MomentBound.scalar {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 
         simp_rw [smul_smul, ← Finset.sum_smul, norm_smul, hu, mul_one, smul_eq_mul])
   rw [heq, heq]
   exact h n fun i ↦ c i • u
+
+/-- A moment multiplier admissible on a nonzero normed space bounds the moment ratio of a single
+coefficient: if `z` has law `ν`, then `‖z‖_q ≤ K * ‖z‖_p`. This is the test with one coefficient
+and one unit vector. -/
+theorem MomentBound.eLpNorm_id_le {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [Nontrivial E] {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) :
+    eLpNorm (id : 𝕜 → 𝕜) q ν ≤ K * eLpNorm (id : 𝕜 → 𝕜) p ν := by
+  have h₁ := h.scalar 1 fun _ ↦ 1
+  rw [← Measure.lawNorm_def, ← Measure.lawNorm_def, Measure.lawNorm_of_subsingleton 0,
+    Measure.lawNorm_of_subsingleton 0] at h₁
+  simpa using h₁
 
 end TauCeti

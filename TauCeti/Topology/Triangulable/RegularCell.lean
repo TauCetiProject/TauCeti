@@ -13,7 +13,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OrderComplex
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OrderComplex.Basic
 import TauCeti.Topology.Triangulable.Vertices
 
 /-!
