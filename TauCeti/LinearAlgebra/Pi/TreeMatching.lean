@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Matching conditions along a tree of components
@@ -162,10 +163,8 @@ theorem finrank_ker_treeMatching_add_sum_finrank [Fintype ι] [∀ a, FiniteDime
     (hchild : ∀ i, Surjective (evChild i)) :
     finrank R (ker (treeMatching parent evChild evParent)) + ∑ i, finrank R (E i) =
       ∑ a, finrank R (X a) := by
-  have (i : ι) : FiniteDimensional R (E i) := .of_surjective (evChild i) (hchild i)
-  rw [← Module.finrank_pi_fintype, ← Module.finrank_pi_fintype,
-    ← (treeMatching parent evChild evParent).finrank_range_add_finrank_ker,
-    range_eq_top.2 (treeMatching_surjective hwf hchild), finrank_top, add_comm]
+  rw [add_comm, sum_finrank_add_finrank_ker_of_surjective _ (treeMatching_surjective hwf hchild),
+    finrank_pi_fintype]
 
 end DivisionRing
 
