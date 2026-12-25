@@ -21,8 +21,8 @@ import TauCeti.MeasureTheory.Measure.SmallPartition
 
 Let `T` be a measurable map and `φ` a potential with a finite Gibbs measure `μ`. The Gibbs lower
 bound for the masses of Bowen balls bounds the pressure sums of `φ` from above, so the topological
-pressure `P` of `φ` is finite. On a compact metric space, if `T` and `φ` are continuous and `μ` is an
-invariant probability, the Gibbs upper bound gives `μ` the entropy of an equilibrium state: every
+pressure `P` of `φ` is finite. On a compact metric space, if `T` and `φ` are continuous and `μ` is
+an invariant probability, the Gibbs upper bound gives `μ` the entropy of an equilibrium state: every
 atom of the length-`n` itinerary through a partition into small sets lies in a Bowen ball, so its
 information is at least `n P - S_n φ - log K`. Integrating and dividing by `n` gives
 `h_μ(T) ≥ P - ∫ φ dμ`.

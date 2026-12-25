@@ -235,8 +235,8 @@ private theorem exists_mem_cover_shadow {δ ρ η K M : ℝ} (hδρ : δ ≤ ρ)
 
 omit [PseudoMetricSpace X] in
 /-- Let `y` map a finite set `Q` to `X` so that `y q ∈ A (g q)`, and suppose that the values of `y`,
-`g` and `g'` together determine `q ∈ Q`, where `g, g' ≤ τ`. Then the sum of a nonnegative weight over
-the points `y q` is at most `τ + 1` times its sum over the sets `A 0, …, A τ`. -/
+`g` and `g'` together determine `q ∈ Q`, where `g, g' ≤ τ`. Then the sum of a nonnegative weight
+over the points `y q` is at most `τ + 1` times its sum over the sets `A 0, …, A τ`. -/
 private theorem sum_comp_le_mul_sum_range {ι : Type*} {Q : Finset ι} {y : ι → X} {g g' : ι → ℕ}
     {τ : ℕ} (hg : ∀ q, g q ≤ τ) (hg' : ∀ q, g' q ≤ τ)
     (hinj : ∀ q ∈ Q, ∀ q' ∈ Q, g q = g q' → g' q = g' q' → y q = y q' → q = q')
