@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gamma
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -360,15 +361,15 @@ theorem isStandardGaussianLaw_iff_eq_properComplexGaussianScalar {ν : Measure �
   ⟨fun h ↦ h.unique isStandardGaussianLaw_properComplexGaussianScalar,
     fun h ↦ h ▸ isStandardGaussianLaw_properComplexGaussianScalar⟩
 
-omit [BorelSpace 𝕜] in
-/-- A measurable ring equivalence preserving real parts, norms and the norm of `I` sends
-standard Gaussian laws to standard Gaussian laws. -/
+/-- A ring equivalence preserving real parts sends standard Gaussian laws to standard
+Gaussian laws. -/
 theorem IsStandardGaussianLaw.map_ringEquiv
     {𝕜' : Type*} [RCLike 𝕜'] [MeasurableSpace 𝕜'] [BorelSpace 𝕜']
     {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) (e : 𝕜 ≃+* 𝕜')
-    (he : Measurable e) (hre : ∀ z, RCLike.re (e z) = RCLike.re z)
-    (hn : ∀ z, ‖e z‖₊ = ‖z‖₊) (hI : ‖(RCLike.I : 𝕜')‖₊ = ‖(RCLike.I : 𝕜)‖₊) :
+    (hre : ∀ z, RCLike.re (e z) = RCLike.re z) :
     IsStandardGaussianLaw (ν.map e) := by
+  have hn := e.toRingHom.norm_map_of_re hre
+  have he := (AddMonoidHomClass.isometry_of_norm e hn).continuous.measurable
   intro a
   rw [Measure.map_map (by fun_prop) he]
   have hproj : (fun z : 𝕜' ↦ RCLike.re (a * z)) ∘ e =
@@ -376,9 +377,8 @@ theorem IsStandardGaussianLaw.map_ringEquiv
     funext z
     rw [Function.comp_apply, ← hre, e.map_mul, e.apply_symm_apply]
   rw [hproj, isStandardGaussianLaw_iff.mp hν]
-  have ha := hn (e.symm a)
-  rw [e.apply_symm_apply] at ha
-  rw [← ha, hI]
+  have ha : ‖a‖₊ = ‖e.symm a‖₊ := NNReal.eq (by simpa using hn (e.symm a))
+  rw [← ha, e.nnNorm_I_eq_of_re hre]
 
 /-- The canonical identification with `ℂ` sends a standard Gaussian law on a complex
 `RCLike` field to the circular complex Gaussian law with second absolute moment one. -/
@@ -387,51 +387,19 @@ theorem IsStandardGaussianLaw.map_complexLinearIsometryEquiv {ν : Measure 𝕜}
     ν.map (RCLike.complexLinearIsometryEquiv h) = properComplexGaussianScalar := by
   -- Mathlib builds the linear isometry from the ring equivalence with the same function.
   have he : (RCLike.complexLinearIsometryEquiv h : 𝕜 → ℂ) = RCLike.complexRingEquiv h := rfl
-  have hI : (RCLike.I : 𝕜) ≠ 0 := fun h0 ↦ by simp [h0] at h
   rw [he]
-  refine isStandardGaussianLaw_iff_eq_properComplexGaussianScalar.mp
-    (hν.map_ringEquiv (RCLike.complexRingEquiv h) ?_ ?_ ?_ ?_)
-  · rw [← he]
-    exact (RCLike.complexLinearIsometryEquiv h).continuous.measurable
-  · intro z
-    simp
-  · intro z
-    rw [← he]
-    exact (RCLike.complexLinearIsometryEquiv h).nnNorm_map z
-  · exact NNReal.eq (by simp [RCLike.norm_I_of_ne_zero hI])
+  exact isStandardGaussianLaw_iff_eq_properComplexGaussianScalar.mp
+    (hν.map_ringEquiv (RCLike.complexRingEquiv h) (by intro z; simp))
 
 /-- A standard Gaussian coefficient law exists over every real or complex scalar field. -/
 theorem exists_isStandardGaussianLaw : ∃ ν : Measure 𝕜, IsStandardGaussianLaw ν := by
   rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | h
-  · -- The inverse linear isometry and ring equivalence have the same underlying function.
-    have he : ((RCLike.realLinearIsometryEquiv h).symm : ℝ → 𝕜) =
-        (RCLike.realRingEquiv h).symm := rfl
-    refine ⟨(gaussianReal 0 1).map (RCLike.realRingEquiv h).symm,
+  · exact ⟨(gaussianReal 0 1).map (RCLike.realRingEquiv h).symm,
       isStandardGaussianLaw_gaussianReal.map_ringEquiv (RCLike.realRingEquiv h).symm
-        ?_ ?_ ?_ ?_⟩
-    · rw [← he]
-      exact (RCLike.realLinearIsometryEquiv h).symm.continuous.measurable
-    · intro z
-      simp
-    · intro z
-      rw [← he]
-      exact (RCLike.realLinearIsometryEquiv h).symm.nnNorm_map z
-    · simp [h]
-  · -- The inverse linear isometry and ring equivalence have the same underlying function.
-    have he : ((RCLike.complexLinearIsometryEquiv h).symm : ℂ → 𝕜) =
-        (RCLike.complexRingEquiv h).symm := rfl
-    have hI : (RCLike.I : 𝕜) ≠ 0 := fun h0 ↦ by simp [h0] at h
-    refine ⟨properComplexGaussianScalar.map (RCLike.complexRingEquiv h).symm,
+        (by intro z; simp)⟩
+  · exact ⟨properComplexGaussianScalar.map (RCLike.complexRingEquiv h).symm,
       isStandardGaussianLaw_properComplexGaussianScalar.map_ringEquiv
-        (RCLike.complexRingEquiv h).symm ?_ ?_ ?_ ?_⟩
-    · rw [← he]
-      exact (RCLike.complexLinearIsometryEquiv h).symm.continuous.measurable
-    · intro z
-      simp
-    · intro z
-      rw [← he]
-      exact (RCLike.complexLinearIsometryEquiv h).symm.nnNorm_map z
-    · exact NNReal.eq (by simp [RCLike.norm_I_of_ne_zero hI])
+        (RCLike.complexRingEquiv h).symm (by intro z; simp)⟩
 
 /-- **The squared modulus of a standard Gaussian law** is the gamma law whose shape and rate both
 equal `(1 + ‖I‖) / 2`: the chi-squared law with one degree of freedom over `ℝ`, and the

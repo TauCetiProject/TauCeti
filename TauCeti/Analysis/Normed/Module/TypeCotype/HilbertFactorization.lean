@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Module.GaussianSum.Comparison
 import TauCeti.Analysis.Normed.Module.GaussianSum.ComplexCovariance
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Probability.RandomSums.Realization
 import TauCeti.Data.ENNReal.Mul
@@ -134,28 +135,17 @@ theorem factorsThroughHilbert_of_gaussian_type_two_of_cotype_two
   have := hg.isProbabilityMeasure
   refine factorsThroughHilbert_of_covariance T (hg.memLp_id (by simp)) ?_ hX hY
   rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | h
-  · -- The linear isometry and ring equivalence have the same underlying function.
-    have he : (RCLike.realLinearIsometryEquiv h : 𝕜 → ℝ) = RCLike.realRingEquiv h := rfl
-    have hn (z : 𝕜) : ‖RCLike.realRingEquiv h z‖ = ‖z‖ := by
-      rw [← he]
-      exact (RCLike.realLinearIsometryEquiv h).norm_map z
-    have hre : g.map (RCLike.realRingEquiv h) = gaussianReal 0 1 := by
-      have he : (RCLike.realRingEquiv h : 𝕜 → ℝ) = RCLike.re := by ext z; simp
-      rw [he]
-      simpa [h] using isStandardGaussianLaw_iff.mp hg 1
-    apply lawNorm_le_of_covariance_scalarEquiv (RCLike.realRingEquiv h)
-      hn hre
+  · have hn := (RCLike.realRingEquiv h).toRingHom.norm_map_of_re (by intro z; simp)
+    have hre := isStandardGaussianLaw_iff_eq_gaussianReal.mp
+      (hg.map_ringEquiv (RCLike.realRingEquiv h) (by intro z; simp))
+    apply lawNorm_le_of_covariance_scalarEquiv (RCLike.realRingEquiv h) hn hre
     intro _ k l x y hxy
     rw [lawNorm_gaussianReal_two, lawNorm_gaussianReal_two]
     exact ENNReal.ofReal_le_ofReal (gaussianSecondMoment_le_of_weakTwo_le y x
       (by simpa only [← Real.norm_eq_abs] using hxy))
-  · -- The linear isometry and ring equivalence have the same underlying function.
-    have he : (RCLike.complexLinearIsometryEquiv h : 𝕜 → ℂ) = RCLike.complexRingEquiv h := rfl
-    have hn (z : 𝕜) : ‖RCLike.complexRingEquiv h z‖ = ‖z‖ := by
-      rw [← he]
-      exact (RCLike.complexLinearIsometryEquiv h).norm_map z
-    have hmap := hg.map_complexLinearIsometryEquiv h
-    rw [he] at hmap
+  · have hn := (RCLike.complexRingEquiv h).toRingHom.norm_map_of_re (by intro z; simp)
+    have hmap := isStandardGaussianLaw_iff_eq_properComplexGaussianScalar.mp
+      (hg.map_ringEquiv (RCLike.complexRingEquiv h) (by intro z; simp))
     apply lawNorm_le_of_covariance_scalarEquiv (RCLike.complexRingEquiv h) hn hmap
     intro _ k l x y hxy
     simpa only [lawNorm_def] using eLpNorm_complexGaussianSum_le_of_weakTwo_le y x hxy 2
