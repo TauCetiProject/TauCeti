@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ein
 public import TauCeti.Analysis.SpecialFunctions.SineIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import TauCeti.Analysis.Complex.HalfPlaneUnbounded
+import TauCeti.Analysis.Complex.HalfPlane.Unbounded
 import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
