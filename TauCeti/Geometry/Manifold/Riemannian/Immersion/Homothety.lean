@@ -76,9 +76,39 @@ theorem orthogonalNormalSpace_const_smul {f : M → F} {x : M} {c : ℝ} (hc : c
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold I 2 M]
 
-/-- The case of `TauCeti.immersionSecondFundamentalFormAt_const_smul` where `f` is `C²` at `x`. -/
+/-- The second fundamental form of a constant map vanishes. The map is given by an equation because
+the type of the form depends on it, so that a map cannot be rewritten to a constant one inside the
+form. -/
+private theorem immersionSecondFundamentalFormAt_eq_zero_of_eq_const {f : M → F} {a : F}
+    (h : f = fun _ ↦ a) (x : M) (v w : TangentSpace I x) :
+    immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w = 0 := by
+  subst h
+  let V : Π y : M, TangentSpace I y := FiberBundle.extend E v
+  let W : Π y : M, TangentSpace I y := FiberBundle.extend E w
+  have hV : MDiffAt (T% V) x := FiberBundle.mdifferentiableAt_extend I E v
+  have hW : MDiffAt (T% W) x := FiberBundle.mdifferentiableAt_extend I E w
+  have hVx : V x = v := FiberBundle.extend_apply_self E v
+  have hWx : W x = w := FiberBundle.extend_apply_self E w
+  -- The field `y ↦ df_y (W y)`, as an `F`-valued map, is zero.
+  set U : M → F := fun y ↦ mfderiv I 𝓘(ℝ, F) (fun _ : M ↦ a) y (W y)
+  have hU : U = fun _ ↦ 0 := funext fun y ↦
+    DFunLike.congr_fun (mfderiv_const (I := I) (I' := 𝓘(ℝ, F)) (c := a) (x := y)) (W y)
+  have hdU : mfderiv I 𝓘(ℝ, F) U x = 0 := by
+    rw [hU]
+    exact mfderiv_const
+  have hUx : MDifferentiableAt I 𝓘(ℝ, F) U x := hU ▸ mdifferentiableAt_const
+  rw [← hVx, ← hWx, immersionSecondFundamentalFormAt_apply contMDiffAt_const hV hW,
+    immersionSecondFundamentalForm_model_space mdifferentiableAt_const hUx]
+  -- As in the next proof, `change` restates the goal with the `F`-valued map `U`.
+  change (orthogonalNormalSpace I 𝓘(ℝ, F) (fun _ : M ↦ a) x).starProjection
+    (mfderiv I 𝓘(ℝ, F) U x (V x)) = 0
+  rw [hdU]
+  exact map_zero _
+
+/-- The case of `TauCeti.immersionSecondFundamentalFormAt_const_smul` where `f` is `C²` at `x` and
+`c ≠ 0`. -/
 private theorem immersionSecondFundamentalFormAt_const_smul_of_contMDiffAt {f : M → F} {x : M}
-    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x) (c : ℝ) (v w : TangentSpace I x) :
+    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x) {c : ℝ} (hc : c ≠ 0) (v w : TangentSpace I x) :
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) (fun y ↦ c • f y) x v
         w =
       c • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w := by
@@ -118,9 +148,6 @@ private theorem immersionSecondFundamentalFormAt_const_smul_of_contMDiffAt {f : 
       (mfderiv I 𝓘(ℝ, F) U₁ x (V x)) =
     c • (orthogonalNormalSpace I 𝓘(ℝ, F) f x).starProjection (mfderiv I 𝓘(ℝ, F) U₂ x (V x))
   rw [hD]
-  rcases eq_or_ne c 0 with rfl | hc
-  · -- Both sides are zero multiples.
-    exact (map_smul _ (0 : ℝ) _).trans ((zero_smul _ _).trans (zero_smul _ _).symm)
   simp only [orthogonalNormalSpace_const_smul hc]
   exact map_smul _ c _
 
@@ -131,16 +158,13 @@ theorem immersionSecondFundamentalFormAt_const_smul (f : M → F) (x : M) (c : �
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) (fun y ↦ c • f y) x v
         w =
       c • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w := by
-  by_cases hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x
-  · exact immersionSecondFundamentalFormAt_const_smul_of_contMDiffAt hf c v w
+  -- The two sides lie in the tangent spaces of `F` at `c • f x` and `f x`. Both are `F` by
+  -- definition, but not syntactically, so the zero cases are closed by `exact`.
   rcases eq_or_ne c 0 with rfl | hc
-  · -- `0 • f` is also the multiple `0 • 0` of a `C²` map, so its form vanishes.
-    have h0 (h : M → F) (hh : h = fun _ ↦ (0 : ℝ) • (0 : F)) :
-        (immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) h x v w : F) = 0 := by
-      subst hh
-      exact (immersionSecondFundamentalFormAt_const_smul_of_contMDiffAt contMDiffAt_const 0 v
-        w).trans (zero_smul _ _)
-    exact (h0 _ (by simp)).trans (zero_smul _ _).symm
+  · exact (immersionSecondFundamentalFormAt_eq_zero_of_eq_const (a := 0)
+      (funext fun y ↦ zero_smul ℝ (f y)) x v w).trans (zero_smul ℝ _).symm
+  by_cases hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x
+  · exact immersionSecondFundamentalFormAt_const_smul_of_contMDiffAt hf hc v w
   · -- Both forms vanish, as `c • f` is not `C²` either.
     rw [immersionSecondFundamentalFormAt_of_not_contMDiffAt hf,
       immersionSecondFundamentalFormAt_of_not_contMDiffAt
