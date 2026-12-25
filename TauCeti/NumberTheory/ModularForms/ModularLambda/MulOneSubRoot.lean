@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
+import TauCeti.RingTheory.PowerSeries.Binomial.Integrality
+import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
 /-!
@@ -47,6 +49,8 @@ bounded denominators is decided in
   coefficients exactly when `n ∣ 24`.
 * `TauCeti.ModularForm.pow_eq_expand_iff_eq_modularLambdaMulOneSubRoot`: `y_n` is the unique series
   with leading term `t` whose `n`-th power is `h(t ^ n)`.
+* `TauCeti.ModularForm.modularLambdaMulOneSubRoot_mul_pow`: the branches are compatible,
+  `y_(m k)(t) ^ k = y_m(t ^ k)`.
 * `TauCeti.ModularForm.forall_coeff_modularLambdaMulOneSubRoot_mem_range_iff`: `y_n` has integral
   coefficients exactly when `n ∣ 24`.
 
@@ -127,9 +131,8 @@ theorem modularLambdaMulOneSubUnit_pow (n : ℕ) [NeZero n] :
     modularLambdaMulOneSubUnit n ^ n =
       map (Int.castRingHom ℚ) ((modularLambdaCoordinate.unitsEquiv : ℤ⟦X⟧) *
         (1 - 16 * modularLambdaCoordinate.toPowerSeries)) := by
-  have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
-  rw [modularLambdaMulOneSubUnit_def, pow_binomialPow constantCoeff_map_unitsEquiv_mul,
-    nsmul_eq_mul, mul_inv_cancel₀ hn, binomialPow_one constantCoeff_map_unitsEquiv_mul]
+  rw [modularLambdaMulOneSubUnit_def]
+  exact pow_binomialPow_of_nsmul_eq_one constantCoeff_map_unitsEquiv_mul (by simp [NeZero.ne n])
 
 /-- The defining identity of the root in the form `q w_n ^ n = x (1 - 16 x)`. -/
 theorem X_mul_modularLambdaMulOneSubUnit_pow (n : ℕ) [NeZero n] :
@@ -145,12 +148,9 @@ theorem X_mul_pow_eq_iff_eq_modularLambdaMulOneSubUnit (n : ℕ) [NeZero n] {u :
     X * u ^ n = map (Int.castRingHom ℚ) (modularLambdaCoordinate.toPowerSeries *
         (1 - 16 * modularLambdaCoordinate.toPowerSeries)) ↔
       u = modularLambdaMulOneSubUnit n := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ X_mul_modularLambdaMulOneSubUnit_pow n⟩
-  have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
-  rw [← X_mul_map_unitsEquiv_mul] at h
-  have h' := mul_left_cancel₀ X_ne_zero h
-  rw [modularLambdaMulOneSubUnit_def, ← h', binomialPow_pow hu]
-  simp [hn, binomialPow_one hu]
+  rw [← X_mul_map_unitsEquiv_mul, X_mul_inj, modularLambdaMulOneSubUnit_def]
+  exact pow_eq_iff_eq_binomialPow_of_nsmul_eq_one constantCoeff_map_unitsEquiv_mul hu
+    (by simp [NeZero.ne n])
 
 /-- At `n = 1` the root is the unit `h / q` itself. -/
 @[simp]
@@ -163,10 +163,8 @@ theorem modularLambdaMulOneSubUnit_one :
 /-- **Compatibility of the roots**: `w_(m k) ^ k = w_m`. -/
 theorem modularLambdaMulOneSubUnit_mul_pow (m k : ℕ) [NeZero k] :
     modularLambdaMulOneSubUnit (m * k) ^ k = modularLambdaMulOneSubUnit m := by
-  have hk : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne k)
   rw [modularLambdaMulOneSubUnit_def, modularLambdaMulOneSubUnit_def,
-    pow_binomialPow constantCoeff_map_unitsEquiv_mul, nsmul_eq_mul, Nat.cast_mul, mul_inv,
-    mul_comm (k : ℚ), mul_assoc, inv_mul_cancel₀ hk, mul_one]
+    binomialPow_inv_natCast_mul_pow constantCoeff_map_unitsEquiv_mul m (NeZero.ne k)]
 
 /-- The linear coefficient of `w_n = (h / q) ^ (1 / n)` is `-24 / n`. -/
 @[simp]
@@ -183,23 +181,20 @@ coefficients exactly when `n ∣ 24`. For `n ∣ 24` it is `P ^ (24 / n)` with `
 quotient `E(q) E(q⁴) / E(q²)²`; otherwise its linear coefficient `-24 / n` is not an integer. -/
 theorem forall_coeff_modularLambdaMulOneSubUnit_mem_range_iff (n : ℕ) [NeZero n] :
     (∀ k, coeff k (modularLambdaMulOneSubUnit n) ∈ (Int.castRingHom ℚ).range) ↔ n ∣ 24 := by
-  have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
-  refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
-  · obtain ⟨a, ha⟩ := h 1
-    rw [coeff_one_modularLambdaMulOneSubUnit, eq_div_iff hn, eq_intCast] at ha
-    have h24 : a * n = -24 := by exact_mod_cast ha
-    exact Int.natCast_dvd_natCast.mp ⟨-a, by push_cast; linarith⟩
-  · -- `h / q = P ^ 24` for the integral Euler quotient `P`, which has constant coefficient `1`
-    obtain ⟨P, hP₀, hP⟩ : ∃ P : ℤ⟦X⟧, constantCoeff P = 1 ∧
-        (modularLambdaCoordinate.unitsEquiv : ℤ⟦X⟧) *
-          (1 - 16 * modularLambdaCoordinate.toPowerSeries) = P ^ 24 :=
-      ⟨_, by simp [constantCoeff_invOfUnit], val_unitsEquiv_mul_one_sub_sixteen_mul⟩
-    -- the integral series `P ^ k` is the root `w_n`
-    have hroot : map (Int.castRingHom ℚ) (P ^ k) = modularLambdaMulOneSubUnit n := by
-      refine (X_mul_pow_eq_iff_eq_modularLambdaMulOneSubUnit n (by simp [hP₀])).mp ?_
-      rw [← map_pow, ← pow_mul, mul_comm k n, ← hk, ← hP, X_mul_map_unitsEquiv_mul]
-    rw [← mem_map_range, ← hroot]
-    exact RingHom.mem_range_self _ _
+  -- `h / q = P ^ 24` for the integral Euler quotient `P = 1 - q + ⋯`
+  obtain ⟨P, hP₀, hP⟩ : ∃ P : ℤ⟦X⟧, constantCoeff P = 1 ∧
+      (modularLambdaCoordinate.unitsEquiv : ℤ⟦X⟧) *
+        (1 - 16 * modularLambdaCoordinate.toPowerSeries) = P ^ 24 :=
+    ⟨_, by simp [constantCoeff_invOfUnit], val_unitsEquiv_mul_one_sub_sixteen_mul⟩
+  have hP₁ : coeff 1 P = -1 := by
+    have h := congrArg (coeff 1) hP
+    rw [coeff_one_pow, hP₀, coeff_one_mul] at h
+    simp [FormalCoordinate.coeff_val_unitsEquiv, FormalCoordinate.constantCoeff_val_unitsEquiv,
+      map_ofNat] at h
+    linarith
+  rw [modularLambdaMulOneSubUnit_def, hP]
+  exact forall_coeff_binomialPow_inv_mem_range_iff_dvd hP₀
+    (by rw [hP₁]; exact isCoprime_one_right.neg_right) (NeZero.ne n) 24
 
 /-! ### The branch of `h ^ (1 / n)` -/
 
@@ -234,8 +229,7 @@ theorem modularLambdaMulOneSubRoot_pow (n : ℕ) [NeZero n] :
     modularLambdaMulOneSubRoot n ^ n =
       expand n (NeZero.ne n) (map (Int.castRingHom ℚ) (modularLambdaCoordinate.toPowerSeries *
         (1 - 16 * modularLambdaCoordinate.toPowerSeries))) := by
-  rw [← X_mul_modularLambdaMulOneSubUnit_pow n, map_mul, expand_X, map_pow,
-    modularLambdaMulOneSubRoot_def, mul_pow]
+  rw [modularLambdaMulOneSubRoot_def, X_mul_expand_pow, X_mul_modularLambdaMulOneSubUnit_pow]
 
 /-- **Uniqueness of the branch**: among the series `y` with leading term `t`, the branch `y_n` is
 the only one with `y ^ n = h(t ^ n)`. -/
@@ -245,24 +239,9 @@ theorem pow_eq_expand_iff_eq_modularLambdaMulOneSubRoot (n : ℕ) [NeZero n] {y 
         (modularLambdaCoordinate.toPowerSeries *
           (1 - 16 * modularLambdaCoordinate.toPowerSeries))) ↔
       y = modularLambdaMulOneSubRoot n := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ modularLambdaMulOneSubRoot_pow n⟩
-  have hy₀ : constantCoeff y = 0 := by
-    have h0 := congrArg constantCoeff h
-    rw [map_pow, constantCoeff_expand, constantCoeff_map, map_mul,
-      FormalCoordinate.constantCoeff_toPowerSeries, zero_mul, map_zero] at h0
-    exact pow_eq_zero_iff (NeZero.ne n) |>.mp h0
-  -- write `y = t u` with `u(0) = 1`, and compare `u ^ n` with `h(t ^ n) / t ^ n = w_n(t ^ n) ^ n`
-  set u : ℚ⟦X⟧ := mk fun k ↦ coeff (k + 1) y
-  have hyu : y = X * u := by simpa [hy₀] using eq_X_mul_shift_add_const y
-  have hu : constantCoeff u = 1 := by simp [u, hy₁]
-  rw [← X_mul_modularLambdaMulOneSubUnit_pow n, map_mul, expand_X, map_pow, hyu, mul_pow] at h
-  have hpow := mul_left_cancel₀ (pow_ne_zero n X_ne_zero) h
-  rw [← binomialPow_natCast (R := ℚ) hu,
-    ← binomialPow_natCast (R := ℚ) (by simp : constantCoeff (expand n (NeZero.ne n)
-      (modularLambdaMulOneSubUnit n)) = 1)] at hpow
-  have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
-  have hinj := (binomialPow_left_inj hu (by simp) (Units.mk0 (n : ℚ) hn)).mp hpow
-  rw [hyu, hinj, modularLambdaMulOneSubRoot_def]
+  rw [← X_mul_map_unitsEquiv_mul, modularLambdaMulOneSubRoot_def, modularLambdaMulOneSubUnit_def]
+  exact pow_eq_expand_X_mul_iff_of_nsmul_eq_one constantCoeff_map_unitsEquiv_mul hy₁ (NeZero.ne n)
+    (by simp [NeZero.ne n])
 
 /-- At `n = 1` the branch is `h = x (1 - 16 x)` itself. -/
 @[simp]
@@ -272,24 +251,26 @@ theorem modularLambdaMulOneSubRoot_one :
         (1 - 16 * modularLambdaCoordinate.toPowerSeries)) := by
   simpa [modularLambdaMulOneSubRoot_def] using X_mul_modularLambdaMulOneSubUnit_pow 1
 
+/-- **Compatibility of the branches**: `y_(m k)(t) ^ k = y_m(t ^ k)`. Both sides have leading term
+`t ^ k` and `m`-th power `h(t ^ (m k))`. -/
+theorem modularLambdaMulOneSubRoot_mul_pow (m k : ℕ) [NeZero m] [NeZero k] :
+    modularLambdaMulOneSubRoot (m * k) ^ k =
+      expand k (NeZero.ne k) (modularLambdaMulOneSubRoot m) := by
+  rw [modularLambdaMulOneSubRoot_def, modularLambdaMulOneSubRoot_def,
+    X_mul_expand_mul_pow m k (NeZero.ne m) (NeZero.ne k), modularLambdaMulOneSubUnit_mul_pow]
+
 /-- The coefficient of `t ^ (n + 1)` in the branch `y_n` is `-24 / n`. -/
 theorem coeff_succ_modularLambdaMulOneSubRoot (n : ℕ) [NeZero n] :
     coeff (n + 1) (modularLambdaMulOneSubRoot n) = -24 / n := by
-  rw [modularLambdaMulOneSubRoot_def, coeff_succ_X_mul]
-  simpa using coeff_expand_mul (p := n) (hp := NeZero.ne n) (φ := modularLambdaMulOneSubUnit n) 1
+  rw [modularLambdaMulOneSubRoot_def, coeff_succ_X_mul_expand, coeff_one_modularLambdaMulOneSubUnit]
 
 /-- **Integrality of the branch**: for `n ≥ 1`, the branch `y_n` of `h ^ (1 / n)` has integral
 coefficients exactly when `n ∣ 24`, the integrality of `y_n(t) = t w_n(t ^ n)` being that of
 `w_n`. -/
 theorem forall_coeff_modularLambdaMulOneSubRoot_mem_range_iff (n : ℕ) [NeZero n] :
     (∀ k, coeff k (modularLambdaMulOneSubRoot n) ∈ (Int.castRingHom ℚ).range) ↔ n ∣ 24 := by
-  rw [← forall_coeff_modularLambdaMulOneSubUnit_mem_range_iff,
-    ← forall_coeff_expand_mem_iff (NeZero.ne n) (φ := modularLambdaMulOneSubUnit n)]
-  refine ⟨fun h k ↦ ?_, fun h k ↦ ?_⟩
-  · simpa [modularLambdaMulOneSubRoot_def, coeff_succ_X_mul] using h (k + 1)
-  · rcases k with _ | k
-    · simp
-    · rw [modularLambdaMulOneSubRoot_def, coeff_succ_X_mul]
-      exact h k
+  rw [modularLambdaMulOneSubRoot_def, forall_coeff_X_mul_mem_iff,
+    forall_coeff_expand_mem_iff (NeZero.ne n),
+    forall_coeff_modularLambdaMulOneSubUnit_mem_range_iff]
 
 end TauCeti.ModularForm

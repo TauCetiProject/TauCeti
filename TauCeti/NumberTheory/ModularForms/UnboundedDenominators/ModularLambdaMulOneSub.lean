@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.ModularLambda.MulOneSubRoot
 public import TauCeti.RingTheory.HahnSeries.BoundedDenominators
 
 /-!
-# The root test for `λ (1 - λ) / 16`
+# Bounded denominators of the roots of `λ (1 - λ) / 16`
 
 The modular function `h = λ (1 - λ) / 16 = q ∏_{m odd} (1 + q^m)⁻²⁴` in the nome
 `q = exp (π i τ)` is a nowhere-vanishing weak modular function on the theta group `⟨Γ(2), S⟩`
@@ -59,7 +59,7 @@ theorem hasBoundedDenominators_modularLambdaMulOneSubUnit_iff (n : ℕ) [NeZero 
   rw [HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map (NeZero.ne n)
     (modularLambdaMulOneSubUnit_pow n), forall_coeff_modularLambdaMulOneSubUnit_mem_range_iff]
 
-/-- **The root test for `λ (1 - λ) / 16`**: for `n ≥ 1`, the branch `y_n` of `h ^ (1 / n)` with
+/-- **Bounded denominators of the branch of `h ^ (1 / n)`**: for `n ≥ 1`, the branch `y_n` with
 leading term `t = q ^ (1 / n)`, where `h = λ (1 - λ) / 16`, has bounded denominators exactly when
 `n ∣ 24`. Since `y_n ^ n = h(t ^ n)` is integral, bounded denominators force `y_n` to be
 integral. -/
