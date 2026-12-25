@@ -7,10 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
 public import TauCeti.NumberTheory.ModularForms.VectorValued.SturmBound
-import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!
 # Bounded weak forms with a congruence kernel and their Sturm key
@@ -71,65 +67,28 @@ namespace TauCeti.PrincipalPartsOfVectorValuedModularForms
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {n : ℕ}
 
-/-! ### Exponents and components on a congruence kernel -/
+/-! ### Components on a congruence kernel -/
+
+/-- `T ^ n` lies in `Γ(n)`. -/
+private theorem T_pow_mem_Gamma : ModularGroup.T ^ n ∈ Γ(n) := by
+  simpa using ModularGroup_T_pow_mem_Gamma n n dvd_rfl
 
 /-- If `Γ(n)` acts trivially, so does `T ^ n`. -/
 private theorem map_T_pow_eq_one (hker : ∀ γ ∈ Γ(n), ρ γ = 1) : ρ (ModularGroup.T ^ n) = 1 :=
-  hker _ (by simpa using ModularGroup_T_pow_mem_Gamma n n dvd_rfl)
-
-/-- `Δᵐ` is a weak form of weight `12 m` on every subgroup. -/
-private theorem isWeakForm_discriminant_pow (Γ : Subgroup SL(2, ℤ)) (m : ℕ) :
-    IsWeakForm Γ (12 * m) (ModularForm.discriminant ^ m) := by
-  rw [mul_comm]
-  exact (isWeakForm_discriminant.pow m).mono le_top
-
-/-- If `ρ(T) ^ n = 1`, then `n` times every exponent is an integer. -/
-theorem IsExponent.exists_natCast_mul_eq_intCast {η : ι → ℂ} (hη : IsExponent ρ η)
-    (hT : ρ (ModularGroup.T ^ n) = 1) (j : ι) : ∃ L : ℤ, (n : ℂ) * η j = L := by
-  have h := congrArg (fun g : GL ι ℂ ↦ (g : Matrix ι ι ℂ) j j) hT
-  simp only [map_pow, Units.val_pow_eq_pow_val, isExponent_iff.mp hη,
-    diagonal_pow, diagonal_apply_eq, Pi.pow_apply, Units.val_one, one_apply_eq,
-    Complex.exp_two_pi_mul_I_mul_pow, mul_assoc (2 * π * I)] at h
-  exact Complex.exp_two_pi_mul_I_mul_eq_one_iff.mp h
+  hker _ T_pow_mem_Gamma
 
 namespace IsVectorWeakForm
 
 variable {F : ℍ → ι → ℂ}
 
-/-- If `ρ(T) ^ n = 1`, every component of a weak form has period `n`. -/
-theorem periodic_apply (hF : IsVectorWeakForm k ρ F) (hT : ρ (ModularGroup.T ^ n) = 1) (j : ι) :
-    Periodic ((fun τ ↦ F τ j) ∘ ofComplex) ((n : ℝ) : ℂ) := by
-  rw [periodic_comp_ofComplex_iff]
-  intro τ
-  have h := congrFun (hF.slash_eq (ModularGroup.T ^ (n : ℤ)) j) τ
-  rw [ModularForm.slash_T_zpow_apply, zpow_natCast, hT] at h
-  simpa using h
-
-open scoped _root_.ModularForm in
-/-- If `ρ(T) ^ n = 1` for some `n ≠ 0`, every translate `F_j ∣[k] g` of a component of a weak form
-is `O(exp (C · Im τ))` at `i∞` for some real `C`. -/
-theorem exists_isBigO_slash_apply [NeZero n] (hF : IsVectorWeakForm k ρ F)
-    (hT : ρ (ModularGroup.T ^ n) = 1) (j : ι) (g : SL(2, ℤ)) :
-    ∃ C : ℝ, ((fun τ ↦ F τ j) ∣[k] g) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  have hl (l : ι) : ∃ C : ℝ, (fun τ ↦ F τ l) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-    obtain ⟨A, B, h⟩ := hF.exists_bound l 0 n 1 one_pos
-    exact ⟨B, isBigO_exp_of_periodic_of_strip_bound (Nat.cast_pos.mpr (NeZero.pos n))
-      (hF.periodic_apply hT l) fun τ h0 h1 hC ↦ h τ h0 h1 hC⟩
-  choose C hC using hl
-  refine ⟨∑ l, |C l|, ?_⟩
-  rw [hF.slash_eq g j]
-  simp only [mulVec, dotProduct]
-  refine IsBigO.fun_sum fun l _ ↦ ((isBigO_exp_mul_im_of_le ?_ (hC l)).const_mul_left _)
-  exact (le_abs_self _).trans (Finset.single_le_sum (fun l _ ↦ abs_nonneg (C l))
-    (Finset.mem_univ l))
-
-/-- If `Γ(n)` acts trivially, `n ≠ 0`, every component of a weak form of weight `k` is a scalar
-weak form of weight `k` on `Γ(n)`. -/
-theorem isWeakForm_apply [NeZero n] (hF : IsVectorWeakForm k ρ F)
-    (hker : ∀ γ ∈ Γ(n), ρ γ = 1) (j : ι) : IsWeakForm Γ(n) k fun τ ↦ F τ j :=
+/-- If a subgroup `H` acts trivially and contains `T ^ n` for some `n ≠ 0`, every component of a
+weak form of weight `k` is a scalar weak form of weight `k` on `H`. -/
+theorem isWeakForm_apply [NeZero n] {H : Subgroup SL(2, ℤ)} (hF : IsVectorWeakForm k ρ F)
+    (hTH : ModularGroup.T ^ n ∈ H) (hker : ∀ γ ∈ H, ρ γ = 1) (j : ι) :
+    IsWeakForm H k fun τ ↦ F τ j :=
   VectorValuedModularForm.isWeakForm_apply (Γ := ⊤) (ρ.comp (⊤ : Subgroup SL(2, ℤ)).subtype)
     le_top (fun _ hγ ↦ hker _ hγ) hF.mdifferentiable (fun γ τ l ↦ congrFun (hF.slash_eq γ l) τ)
-    (hF.exists_isBigO_slash_apply (map_T_pow_eq_one hker)) j
+    (hF.exists_isBigO_slash_apply (hker _ hTH)) j
 
 open scoped _root_.ModularForm in
 /-- The translates of `Δᵐ F_j` are linear combinations of the `Δᵐ F_l`:
@@ -149,20 +108,20 @@ end IsVectorWeakForm
 
 variable {η : ι → ℂ} {hη : IsExponent ρ η} {N : ι → ℕ}
 
-/-- If `Γ(n)` acts trivially, `n ≠ 0`, and `N j ≤ m + Re η_j`, the Laurent expansion in
+/-- If `ρ(T) ^ n = 1`, `n ≠ 0`, and `N j ≤ m + Re η_j`, the Laurent expansion in
 `q_n = exp (2πi τ / n)` of the component `F_j` of a member `F` of `W_N` has no coefficient
 below `-m n`. -/
-theorem le_orderTop_laurentQExpansion_apply [NeZero n] (hker : ∀ γ ∈ Γ(n), ρ γ = 1) {m : ℕ}
-    (hm : ∀ j, (N j : ℝ) ≤ m + (η j).re) {F : vectorWeakForms k ρ}
-    (hF : F ∈ boundedWeakForms k ρ η hη N) (j : ι) :
+theorem le_orderTop_laurentQExpansion_apply [NeZero n] (hT : ρ (ModularGroup.T ^ n) = 1) {m : ℕ}
+    {F : vectorWeakForms k ρ} (hF : F ∈ boundedWeakForms k ρ η hη N) (j : ι)
+    (hm : (N j : ℝ) ≤ m + (η j).re) :
     ((-(m * n : ℤ) : ℤ) : WithTop ℤ) ≤
       (laurentQExpansion n fun τ ↦ (F : ℍ → ι → ℂ) τ j).orderTop := by
   have hFw : IsVectorWeakForm k ρ F := mem_vectorWeakForms_iff.mp F.property
-  obtain ⟨L, hL⟩ := hη.exists_natCast_mul_eq_intCast (map_T_pow_eq_one hker) j
+  obtain ⟨L, hL⟩ := hη.exists_natCast_mul_eq_intCast hT j
   -- the integral form `n N_j ≤ m n + L` of the clearing condition, where `L = n η_j`
   have hNL : (n : ℤ) * N j ≤ m * n + L := by
     have hre : (n : ℝ) * (η j).re = L := by simpa using congrArg Complex.re hL
-    have := mul_le_mul_of_nonneg_left (hm j) (Nat.cast_nonneg (α := ℝ) n)
+    have := mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg (α := ℝ) n)
     exact_mod_cast (show ((n : ℤ) * N j : ℝ) ≤ m * n + L by push_cast; nlinarith)
   obtain ⟨t, rfl⟩ : ∃ t : ℕ+, (t : ℕ) = n := ⟨⟨n, NeZero.pos n⟩, rfl⟩
   have hp := hFw.periodic_gaugeComponent hη j
@@ -184,24 +143,33 @@ theorem le_orderTop_laurentQExpansion_apply [NeZero n] (hker : ∀ γ ∈ Γ(n),
     nlinarith [show (0 : ℤ) < (t : ℕ) by exact_mod_cast t.pos]
   · rfl
 
-/-- If `Γ(n)` acts trivially, `n ≠ 0`, and `N j ≤ m + Re η_j`, then `Δᵐ F_j` is bounded at `i∞`
-for every member `F` of `W_N`. -/
+/-- If `ρ(T) ^ n = 1`, `n ≠ 0`, and `N j ≤ m + Re η_j`, then `Δᵐ F_j` is bounded at `i∞` for
+every member `F` of `W_N`. -/
 theorem isBoundedAtImInfty_apply_mul_discriminant_pow [NeZero n]
-    (hker : ∀ γ ∈ Γ(n), ρ γ = 1) {m : ℕ} (hm : ∀ j, (N j : ℝ) ≤ m + (η j).re)
-    {F : vectorWeakForms k ρ} (hF : F ∈ boundedWeakForms k ρ η hη N) (j : ι) :
+    (hT : ρ (ModularGroup.T ^ n) = 1) {m : ℕ} {F : vectorWeakForms k ρ}
+    (hF : F ∈ boundedWeakForms k ρ η hη N) (j : ι) (hm : (N j : ℝ) ≤ m + (η j).re) :
     IsBoundedAtImInfty ((fun τ ↦ (F : ℍ → ι → ℂ) τ j) * ModularForm.discriminant ^ m) := by
-  have hf := (mem_vectorWeakForms_iff.mp F.property).isWeakForm_apply hker j
-  have hΔm := isWeakForm_discriminant_pow Γ(n) m
-  have hfΔ := hf.mul hΔm
-  refine (tendsto_laurentQExpansion_coeff_zero (Nat.cast_pos.mpr (NeZero.pos n))
-    hfΔ.periodic_level hfΔ.meromorphicAt_cuspFunction_level ?_).isBigO_one ℝ
-  rw [laurentQExpansion_mul hf.meromorphicAt_cuspFunction_level
-    hΔm.meromorphicAt_cuspFunction_level, HahnSeries.orderTop_mul,
+  -- `F_j` and `Δᵐ` are weak forms on the subgroup generated by `T ^ n`, both of period `n`
+  have hker (γ) (hγ : γ ∈ Subgroup.zpowers (ModularGroup.T ^ n)) : ρ γ = 1 := by
+    obtain ⟨i, rfl⟩ := Subgroup.mem_zpowers_iff.mp hγ
+    rw [map_zpow, hT, _root_.one_zpow]
+  have hf := (mem_vectorWeakForms_iff.mp F.property).isWeakForm_apply
+    (Subgroup.mem_zpowers _) hker j
+  have hΔm := isWeakForm_discriminant_pow (Subgroup.zpowers (ModularGroup.T ^ n)) m
+  have hfper := (mem_vectorWeakForms_iff.mp F.property).periodic_apply hT j
+  have hΔper := (isWeakForm_discriminant_pow Γ(n) m).periodic_level
+  have hper : Periodic (((fun τ ↦ (F : ℍ → ι → ℂ) τ j) * ModularForm.discriminant ^ m) ∘
+      ofComplex) ((n : ℝ) : ℂ) := by
+    simpa only [Pi.mul_comp] using hfper.mul hΔper
+  refine (tendsto_laurentQExpansion_coeff_zero (Nat.cast_pos.mpr (NeZero.pos n)) hper
+    ((hf.mul hΔm).meromorphicAt_cuspFunction hper) ?_).isBigO_one ℝ
+  rw [laurentQExpansion_mul (hf.meromorphicAt_cuspFunction hfper)
+    (hΔm.meromorphicAt_cuspFunction hΔper), HahnSeries.orderTop_mul,
     ModularForm.orderTop_laurentQExpansion_discriminant_pow]
   calc (0 : WithTop ℤ) = ((-(m * n : ℤ) : ℤ) : WithTop ℤ) + (m * n : WithTop ℤ) := by
         have h : ((m : WithTop ℤ) * n) = (((m : ℤ) * n : ℤ) : WithTop ℤ) := by norm_cast
         rw [h, ← WithTop.coe_add, neg_add_cancel, WithTop.coe_zero]
-    _ ≤ _ := add_le_add_left (le_orderTop_laurentQExpansion_apply hker hm hF j) _
+    _ ≤ _ := add_le_add_left (le_orderTop_laurentQExpansion_apply hT hF j hm) _
 
 /-- If `Γ(n)` acts trivially, `n ≠ 0`, and `N j ≤ m + Re η_j`, then for every member `F` of
 `W_N`, `Δᵐ F_j` is the function of a modular form of weight `k + 12 m` on `Γ(n)`. -/
@@ -212,10 +180,11 @@ theorem exists_modularForm_coe_eq_apply_mul_discriminant_pow [NeZero n]
       ⇑P = (fun τ ↦ (F : ℍ → ι → ℂ) τ j) * ModularForm.discriminant ^ m := by
   have hΔm := isWeakForm_discriminant_pow Γ(n) m
   have hFw : IsVectorWeakForm k ρ F := mem_vectorWeakForms_iff.mp F.property
-  refine exists_modularForm_coe_eq_iff.mpr ⟨(hFw.isWeakForm_apply hker j).mul hΔm, fun g ↦ ?_⟩
+  refine exists_modularForm_coe_eq_iff.mpr
+    ⟨(hFw.isWeakForm_apply T_pow_mem_Gamma hker j).mul hΔm, fun g ↦ ?_⟩
   rw [hFw.slash_apply_mul_discriminant_pow m j g]
-  exact Submodule.sum_mem (boundedFilterSubmodule ℂ atImInfty) fun l _ ↦
-    Submodule.smul_mem _ _ (isBoundedAtImInfty_apply_mul_discriminant_pow hker hm hF l)
+  exact Submodule.sum_mem (boundedFilterSubmodule ℂ atImInfty) fun l _ ↦ Submodule.smul_mem _ _
+    (isBoundedAtImInfty_apply_mul_discriminant_pow (map_T_pow_eq_one hker) hF l (hm l))
 
 /-! ### The Sturm key -/
 
@@ -263,6 +232,7 @@ def sturmKey [NeZero n] (hker : ∀ γ ∈ Γ(n), ρ γ = 1) (m : ℕ)
   LinearMap.pi fun j ↦ ModularForm.sturmCoeffsₗ (k + 12 * m) ∘ₗ clearedForm k hη hker m hm j
 
 /-- The Sturm key records the Laurent coefficients of `Δᵐ F_j` in `q_n = exp (2πi τ / n)`. -/
+@[simp]
 theorem sturmKey_apply [NeZero n] (hker : ∀ γ ∈ Γ(n), ρ γ = 1) {m : ℕ}
     (hm : ∀ j, (N j : ℝ) ≤ m + (η j).re) (F : boundedWeakForms k ρ η hη N) (j : ι)
     (i : Fin (ModularForm.sturmLength (Γ(n) : Subgroup (GL (Fin 2) ℝ)) (k + 12 * m))) :
@@ -302,14 +272,9 @@ theorem finrank_boundedWeakForms_le [NeZero n] (hker : ∀ γ ∈ Γ(n), ρ γ =
 `N`. -/
 theorem finiteDimensional_boundedWeakForms [NeZero n] (hker : ∀ γ ∈ Γ(n), ρ γ = 1)
     (N : ι → ℕ) : FiniteDimensional ℂ (boundedWeakForms k ρ η hη N) := by
-  set m := ∑ j, ⌈(N j : ℝ) - (η j).re⌉₊
+  obtain ⟨m, hm'⟩ := Finite.exists_le fun j ↦ ⌈(N j : ℝ) - (η j).re⌉₊
   have hm (j : ι) : (N j : ℝ) ≤ m + (η j).re := by
-    have h1 := Nat.le_ceil ((N j : ℝ) - (η j).re)
-    have h2 : ⌈(N j : ℝ) - (η j).re⌉₊ ≤ m :=
-      Finset.single_le_sum (f := fun j ↦ ⌈(N j : ℝ) - (η j).re⌉₊) (fun _ _ ↦ Nat.zero_le _)
-        (Finset.mem_univ j)
-    have h3 : (⌈(N j : ℝ) - (η j).re⌉₊ : ℝ) ≤ m := by exact_mod_cast h2
-    linarith
+    linarith [Nat.ceil_le.mp (hm' j)]
   exact Module.Finite.of_injective _ (sturmKey_injective (k := k) hker hm)
 
 /-- **Finite kernel.** If `Γ(n)` acts trivially, `n ≠ 0`, the kernel `M^(η + 1)` of the
