@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Filtered.Basic
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 public import TauCeti.CategoryTheory.Monoidal.Mod.OfMap
 public import TauCeti.CategoryTheory.MorphismProperty.Limits
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 
 /-!
 # Spreading out actions and torsors along cofiltered limits
@@ -387,8 +388,7 @@ private theorem exists_isCompat_isIso_leftSMul {i : I} (M X : Over (D.obj i)) [M
   -- Over the cone point, `(m, x) ↦ (m • x, x)` is an isomorphism, as it is for the given action.
   have : IsIso ((Over.pullback (c.π.app j)).map (ModObj.leftSMul
       ((Over.pullback (D.map g)).obj M) ((Over.pullback (D.map g)).obj X))) := by
-    rw [ModObj.leftSMul, Functor.map_lift_snd, isIso_comp_left_iff, isIso_comp_right_iff,
-      ← Functor.modObjObj_smul]
+    rw [ModObj.leftSMul, Functor.map_lift_smul_snd, isIso_comp_left_iff, isIso_comp_right_iff]
     exact (TauCeti.isIso_leftSMul_iff_of_tensorHom_comp_smul eM eX hA).mpr hiso
   obtain ⟨k, h, hh⟩ := hc.exists_isIso_map_leftSMul
     ((Over.pullback (D.map g)).obj M) ((Over.pullback (D.map g)).obj X)
@@ -428,9 +428,6 @@ theorem exists_isTorsor_overPullback {i : I} (G : Grp (Over (D.obj i))) (X : Ove
   -- `exists_isCompat_isIso_leftSMul` and the torsor lemmas look it up; this is the same object as
   -- `((Over.pullback _).mapGrp.obj G).X` by `Functor.mapGrp_obj_X`.
   let _ : ModObj ((Over.pullback (c.π.app i)).obj G.X) ((Over.pullback (c.π.app i)).obj X) := ‹_›
-  have : Flat ((Over.pullback (c.π.app i)).mapGrp.obj G).X.hom := by
-    simpa only [Functor.mapGrp_obj_X, Over.pullback_obj_hom] using
-      (inferInstanceAs (Flat (pullback.snd G.X.hom (c.π.app i))))
   have : Flat (pullback.snd X.hom (c.π.app i)) := by
     simpa only [Over.pullback_obj_hom] using TauCeti.GroupScheme.flat_of_isTorsor hX
   have : Surjective (pullback.snd X.hom (c.π.app i)) := by
