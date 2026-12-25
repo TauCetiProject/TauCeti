@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.GradedModule.DirectSum
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient
 
 /-!
@@ -12,9 +14,10 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weig
 
 Let `R` be a commutative `ℤ[v, v⁻¹]`-algebra and `U_R` the specialization of Lusztig's integral
 form. A grading of a `U_R`-module `M` by `X` is a *weight grading* if the elements of degree `ν`
-have weight `ν`. The weight spaces are independent, so then degree `ν` consists of all
-vectors of weight `ν`, and `M` has at most one weight grading. Elements of `U_R` of degree `ν` raise
-the degree by `ν`, and `U_R`-linear maps preserve the degrees.
+have weight `ν`. The weight spaces are independent, so then degree `ν` consists of all vectors of
+weight `ν`, and `M` has at most one weight grading. Elements of `U_R` of degree `ν` raise the degree
+by `ν`, and `U_R`-linear maps preserve the degrees. A direct sum of modules with weight gradings has
+a weight grading.
 
 Over a field, the weight gradings are the gradings that satisfy the weight laws, that is, the type-1
 gradings.
@@ -28,10 +31,14 @@ gradings.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsWeightGrading.piece_eq`: degree `ν` consists of the vectors
   of weight `ν`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsWeightGrading.unique`: there is at most one weight grading.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsWeightGrading.directSum`: the grading of a direct sum of
+  modules with weight gradings is a weight grading.
 * `TauCeti.QuantizedEnvelopingAlgebra.isWeightGrading_iff_satisfiesWeightLaws`: the comparison with
   the weight laws over a field.
 * `TauCeti.QuantizedEnvelopingAlgebra.isWeightGrading_weightQuotientGrading`: the grading of
   `U_R 1_μ` is a weight grading.
+* `TauCeti.QuantizedEnvelopingAlgebra.satisfiesWeightLaws_weightQuotientGrading`: over a field,
+  `U_k 1_μ` is type-1.
 
 ## References
 
@@ -40,7 +47,7 @@ gradings.
 
 public section
 
-open LaurentPolynomial TensorProduct
+open DirectSum LaurentPolynomial
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
@@ -86,6 +93,19 @@ theorem map_mem_piece {M' : Type*} [AddCommGroup M'] [Module R M']
   rw [hG'.piece_eq]
   exact g.map_mem_toralWeightSpace (hG.piece_le ν hm)
 
+/-- The grading of a direct sum of modules with weight gradings is a weight grading. -/
+theorem directSum {κ : Type*} {N : κ → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)]
+    [∀ i, Module (IntegralFormBaseChange D R) (N i)]
+    [∀ i, IsScalarTower R (IntegralFormBaseChange D R) (N i)] {G : ∀ i, InternalGrading R (N i) X}
+    (hG : ∀ i, IsWeightGrading D (G i)) : IsWeightGrading D (InternalGrading.directSum G) where
+  piece_le ν x hx := by
+    rw [InternalGrading.directSum_piece, InternalGrading.mem_directSumPiece_iff] at hx
+    have h (i : κ) := mem_toralWeightSpace.1 ((hG i).piece_le ν (hx i))
+    refine mem_toralWeightSpace.2
+      ⟨fun y => DFinsupp.ext fun i => ?_, fun y c n => DFinsupp.ext fun i => ?_⟩
+    · rw [DirectSum.smul_apply, DirectSum.smul_apply, (h i).1]
+    · rw [DirectSum.smul_apply, DirectSum.smul_apply, (h i).2]
+
 end IsWeightGrading
 
 /-- Over a field, a grading is a weight grading exactly when it satisfies the weight laws. -/
@@ -109,5 +129,11 @@ theorem isWeightGrading_iff_satisfiesWeightLaws {k : Type*} [Field k] [Algebra �
 theorem isWeightGrading_weightQuotientGrading (μ : X) :
     IsWeightGrading D (weightQuotientGrading D R μ) :=
   ⟨weightQuotientGrading_piece_le_toralWeightSpace μ⟩
+
+/-- **`U_k 1_μ` is type-1** for its grading, over a field `k`. -/
+theorem satisfiesWeightLaws_weightQuotientGrading {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k]
+    (μ : X) :
+    SatisfiesWeightLaws D (WeightQuotient D k μ) (weightQuotientGrading D k μ).piece :=
+  isWeightGrading_iff_satisfiesWeightLaws.1 (isWeightGrading_weightQuotientGrading μ)
 
 end TauCeti.QuantizedEnvelopingAlgebra
