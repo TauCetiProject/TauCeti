@@ -17,6 +17,8 @@ matroid on `(i : ι) × α i` in which a set is independent when its fibre over 
 independent in `M i`. When `ι` is finite, the rank of a set in this sum is the sum of the ranks of
 its fibres. The same holds for `Matroid.sum' M`, the sum of a family `M : ι → Matroid α` of
 matroids on one type, viewed as a matroid on `ι × α`.
+The rank in the internal direct sum `Matroid.disjointSigma M` of matroids with disjoint ground sets
+is again the sum of the ranks.
 Matroid union arguments use this to compute ranks in the sum of a family of matroids.
 
 For a binary sum `M.sum N`, Mathlib's `Matroid.sum_isBasis_iff` describes bases by their
@@ -31,6 +33,9 @@ both preimages are flats. If both ground sets are finite, so is the ground set o
 * `Matroid.eRank_sigma`: the rank of that sum.
 * `Matroid.eRk_sum'`, `Matroid.eRank_sum'`: the same for the sum of finitely many matroids on one
   type.
+* `Matroid.eRk_disjointSigma`, `Matroid.eRank_disjointSigma`: the same for the internal direct sum
+  `Matroid.disjointSigma M` of finitely many matroids on one type with disjoint ground sets.
+* `Matroid.disjointSigma_finite`: an internal direct sum of finitely many finite matroids is finite.
 * `Matroid.sum_finite`: the binary sum of finite matroids is finite.
 * `Matroid.sum_isBasis'_iff`: bases split in a binary sum.
 * `Matroid.eRk_sum`, `Matroid.eRank_sum`: subset ranks and total ranks add in a binary sum.
@@ -99,6 +104,42 @@ lemma eRk_sum' [Fintype ι] (M : ι → Matroid α) (X : Set (ι × α)) :
 lemma eRank_sum' [Fintype ι] (M : ι → Matroid α) :
     (Matroid.sum' M).eRank = ∑ i, (M i).eRank := by
   rw [Matroid.sum', mapEquiv_eq_map, eRank_map, eRank_sigma]
+
+/-- The rank of a set `X` in the internal direct sum of finitely many matroids `M i` with disjoint
+ground sets is the sum over `i` of the rank of `X` in `M i`. -/
+@[simp]
+lemma eRk_disjointSigma [Fintype ι] (M : ι → Matroid α)
+    (h : Pairwise (Disjoint on fun i ↦ (M i).E)) (X : Set α) :
+    (Matroid.disjointSigma M h).eRk X = ∑ i, (M i).eRk X := by
+  obtain ⟨I, hI⟩ := (Matroid.disjointSigma M h).exists_isBasis
+    (X ∩ (Matroid.disjointSigma M h).E)
+  rw [← eRk_inter_ground, hI.eRk_eq_encard]
+  obtain ⟨hIi, -, -⟩ := disjointSigma_isBasis_iff.1 hI
+  have hIE : I = ⋃ i, I ∩ (M i).E := by
+    rw [← inter_iUnion, ← disjointSigma_ground_eq (h := h),
+      inter_eq_self_of_subset_left hI.indep.subset_ground]
+  rw [hIE, encard_iUnion_of_finite
+    fun i j hij ↦ (h hij).mono inter_subset_right inter_subset_right, finsum_eq_sum_of_fintype]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hX : X ∩ (Matroid.disjointSigma M h).E ∩ (M i).E = X ∩ (M i).E := by
+    rw [inter_assoc, disjointSigma_ground_eq, inter_eq_self_of_subset_right (subset_iUnion _ i)]
+  rw [← (hIi i).eRk_eq_encard, hX, eRk_inter_ground]
+
+/-- The rank of the internal direct sum of finitely many matroids with disjoint ground sets is the
+sum of their ranks. -/
+@[simp]
+lemma eRank_disjointSigma [Fintype ι] (M : ι → Matroid α)
+    (h : Pairwise (Disjoint on fun i ↦ (M i).E)) :
+    (Matroid.disjointSigma M h).eRank = ∑ i, (M i).eRank := by
+  rw [← eRk_univ_eq, eRk_disjointSigma]
+  simp
+
+/-- The internal direct sum of finitely many finite matroids is finite. -/
+instance disjointSigma_finite [Finite ι] (M : ι → Matroid α) [∀ i, (M i).Finite]
+    (h : Pairwise (Disjoint on fun i ↦ (M i).E)) : (Matroid.disjointSigma M h).Finite where
+  ground_finite := by
+    rw [disjointSigma_ground_eq]
+    exact finite_iUnion fun i ↦ (M i).ground_finite
 
 variable {β : Type*} {M : Matroid α} {N : Matroid β} {I X : Set (α ⊕ β)}
 

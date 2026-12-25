@@ -39,6 +39,7 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
 * `PowerSeries.toMvPowerSeries_expand`: embedding in one coordinate commutes with expansion.
 * `PowerSeries.expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one`: the geometric series `∑ aⁿ Xᵖⁿ`
   inverts `1 - a Xᵖ`.
+* `PowerSeries.expand_mk_ite_pow`: `∑_{n ≥ 1} aⁿ Xᵖⁿ = a Xᵖ / (1 - a Xᵖ)`.
 * `PowerSeries.mk_sum_antidiagonal_pow_mul_sum_filter_le`: the series with coefficients
   `∑_(k + m = n) yᵏ ∑_(i + j = m, i ≤ k) hᵢ aⱼ` is `(∑ yᵏ Xᵏ) (∑ hᵢ yⁱ X²ⁱ) (∑ aⱼ Xʲ)`.
 * `PowerSeries.coeff_prod_expand`: the `n`-th coefficient of `∏ c ∈ s, f c (X ^ m c)` is the sum
@@ -152,6 +153,20 @@ theorem expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one (p : ℕ) (hp : p ≠ 0) (a
     expand p hp (mk fun n ↦ a ^ n) * (1 - C a * X ^ p) = 1 := by
   simpa [expand_C] using congrArg (expand p hp)
     (TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one a)
+
+/-- **The geometric series in `a Xᵖ` without its constant term**: `∑_{n ≥ 1} aⁿ Xᵖⁿ` is the quotient
+`a Xᵖ / (1 - a Xᵖ)`, where the inverse of the denominator, whose constant term is `1`, is taken in
+the ring of power series. -/
+theorem expand_mk_ite_pow (p : ℕ) (hp : p ≠ 0) (a : R) :
+    expand p hp (mk fun n ↦ if n = 0 then 0 else a ^ n) =
+      C a * X ^ p * invOfUnit (1 - C a * X ^ p) 1 := by
+  have hinv : expand p hp (mk fun n ↦ a ^ n) = invOfUnit (1 - C a * X ^ p) 1 :=
+    left_inv_eq_right_inv (expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one p hp a)
+      (mul_invOfUnit _ _ (by simp [hp]))
+  have hmk : (mk fun n ↦ if n = 0 then 0 else a ^ n) = C a * X * mk fun n ↦ a ^ n := by
+    ext n
+    cases n <;> simp [mul_assoc, pow_succ']
+  rw [hmk, map_mul, map_mul, hinv, expand_C, expand_X]
 
 /-- **A truncated convolution as a product of power series**: for sequences `h` and `a`,
 `∑ₙ (∑_(k + m = n) yᵏ ∑_(i + j = m, i ≤ k) hᵢ aⱼ) Xⁿ` is the product of `∑ₖ yᵏ Xᵏ`,
