@@ -93,6 +93,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 
 * `TauCeti.toBlocks₁₁_mem_unitaryGroup_of_mem_gradedBesselGroup`: the `X`-block of an element of
   the Bessel group is unitary.
+* `TauCeti.gradedBesselGroup_eq_top`: when the string is empty (`s = 0`) the Bessel group is the
+  whole unitary group.
 * `TauCeti.gradedBesselProj_gradedBesselInclusion`: the projection is the identity on `U(X)`.
 * `TauCeti.gradedBesselProj_surjective`: the projection is surjective.
 * `TauCeti.ker_gradedBesselProj`: its kernel is `U`, when `N` is not a zero divisor.
@@ -437,6 +439,12 @@ theorem mem_gradedBesselGroup_iff {g : unitaryGroupOf (gradedGram X s N)} :
   refine ⟨fun h i b hb hib ↦ h i _ ⟨rfl, hb, hib⟩, fun h i k ⟨hk, hk0, hik⟩ ↦ ?_⟩
   obtain ⟨b, rfl⟩ := Sum.isRight_iff.mp hk
   exact h i b hk0 hik
+
+/-- **When the string is empty the graded Bessel group is everything.** With `s = 0` there is no
+string vector `e_b`, so the Bessel condition is vacuous. -/
+theorem gradedBesselGroup_eq_top (hs : s = 0) : gradedBesselGroup X s N = ⊤ :=
+  (Subgroup.eq_top_iff' _).mpr fun _ ↦
+    mem_gradedBesselGroup_iff.mpr fun _ b _ _ ↦ (Fin.cast hs b).elim0
 
 /-- The graded Bessel subgroup is closed: its prescribed matrix entries are closed conditions. -/
 theorem isClosed_gradedBesselGroup [TopologicalSpace R] [T2Space R] :
