@@ -15,6 +15,7 @@ import Mathlib.RingTheory.AdicCompletion.Functoriality
 import TauCeti.Algebra.Ring.Units
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.LocalRing.Monogenic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
@@ -210,14 +211,11 @@ theorem span_pow_eq_top {π : A} (hπ : Irreducible π) :
     IsHausdorff.map_algebraMap_iff.mp (IsHausdorff.of_isDomain _ (ne_top_of_le_ne_top
       (maximalIdeal.isMaximal A).ne_top
       (Ideal.map_le_iff_le_comap.mpr fun x hx => map_nonunit (algebraMap R A) x hx)))
-  have hresR : Function.Surjective (algebraMap R (ResidueField A)) := by
-    rw [IsScalarTower.algebraMap_eq R (ResidueField R) (ResidueField A), RingHom.coe_comp]
-    exact hres.comp residue_surjective
   have hsurj : Function.Surjective (Fintype.linearCombination R fun i : Fin e => π ^ (i : ℕ)) := by
     refine surjective_of_mkQ_comp_surjective (I := maximalIdeal R) fun x => ?_
     obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-    obtain ⟨y, hy, hxy⟩ := IsLocalRing.exists_mem_span_pow_sub_mem (I := ⊥) hresR
-      (by rw [bot_sup_eq, hπ.maximalIdeal_eq]) e x
+    obtain ⟨y, hy, hxy⟩ := IsLocalRing.exists_mem_span_pow_sub_mem (I := ⊥)
+      (surjective_algebraMap_residueField_iff.1 hres) (by rw [bot_sup_eq, hπ.maximalIdeal_eq]) e x
     rw [← Fintype.range_linearCombination] at hy
     obtain ⟨r, rfl⟩ := hy
     refine ⟨r, ?_⟩

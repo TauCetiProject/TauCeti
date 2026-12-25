@@ -20,7 +20,6 @@ import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Sup
-import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Finite
 import TauCeti.RingTheory.LocalRing.FixedPoints.ResidueField
@@ -649,10 +648,8 @@ theorem isAdicComplete_maximalIdeal (R A G : Type*) [CommRing R] [IsLocalRing R]
     [Algebra.IsInvariant R A G] (hR : (maximalIdeal R).FG) :
     IsAdicComplete (maximalIdeal R) R := by
   have := Algebra.IsInvariant.isIntegral R A G
-  have hle := Ideal.map_comap_le (f := algebraMap R A) (K := maximalIdeal A)
-  rw [Ideal.comap_eq_maximalIdeal_of_isIntegral] at hle
   have : IsAdicComplete (maximalIdeal R) A := (IsAdicComplete.map_algebraMap_iff _ A).1 <|
-    .of_fg_le (I := maximalIdeal A) (hR.map _) hle
+    .of_fg_le (I := maximalIdeal A) (hR.map _) (map_maximalIdeal_le _)
   exact isAdicComplete (A := A) G hR
 
 end Complete

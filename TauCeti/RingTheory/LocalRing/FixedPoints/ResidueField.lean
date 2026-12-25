@@ -11,7 +11,9 @@ public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.LocalRing.FixedPoints.Basic
 import Mathlib.RingTheory.Invariant.Basic
+import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 
 /-!
@@ -28,7 +30,10 @@ characteristic zero it is automatically separable
 If a finite group acts trivially on a perfect residue field, then every residue class contains an
 invariant (`algebraMap_residueField_surjective_of_perfectField`). Perfectness cannot be dropped: on
 `k⟦y⟧` with `k = 𝔽_p(t)`, the automorphism `t ↦ t + y`, `y ↦ y` has order `p` and acts trivially on
-the residue field `k`, but the residues of its invariants form the subfield `𝔽_p(t ^ p)`.
+the residue field `k`, but the residues of its invariants form the subfield `𝔽_p(t ^ p)`. If the
+ring is Noetherian, it follows that an element of the group that acts trivially on the residue field
+and fixes generators of the maximal ideal acts trivially on the ring
+(`smul_eq_self_of_span_range_eq_maximalIdeal`).
 -/
 
 public section
@@ -134,6 +139,46 @@ theorem algebraMap_residueField_surjective_of_perfectField (R A G : Type*) [Comm
     _ = c := by
       rw [hb]
       field_simp
+
+/-- Let `g` be an element of a finite group acting on a Noetherian local ring `A` with perfect
+residue field. If `g` acts trivially on the residue field and fixes a family generating the maximal
+ideal, then `g` acts trivially on `A`. -/
+theorem smul_eq_self_of_span_range_eq_maximalIdeal {A G ι : Type*} [CommRing A] [IsLocalRing A]
+    [IsNoetherianRing A] [PerfectField (ResidueField A)] [Group G] [Finite G]
+    [MulSemiringAction G A] {x : ι → A} (hx : Ideal.span (Set.range x) = maximalIdeal A) {g : G}
+    (hg : ∀ a : A, residue A (g • a) = residue A a) (hfix : ∀ i, g • x i = x i) (a : A) :
+    g • a = a := by
+  let J := Ideal.span (Set.range fun a : A ↦ g • a - a)
+  have hJ (a : A) : g • a - a ∈ J := Ideal.subset_span ⟨a, rfl⟩
+  -- As `g` fixes the `x i`, it moves the elements of the maximal ideal `𝔪` by elements of `𝔪 J`.
+  have hm {b : A} (hb : b ∈ maximalIdeal A) : g • b - b ∈ maximalIdeal A * J := by
+    rw [← hx] at hb
+    induction hb using Submodule.span_induction with
+    | mem _ h => obtain ⟨i, rfl⟩ := h; simp [hfix i]
+    | zero => simp
+    | add b c _ _ hb hc => rw [smul_add, add_sub_add_comm]; exact add_mem hb hc
+    | smul c b hb' hb =>
+      rw [← Ideal.span, hx] at hb'
+      have : g • (c • b) - c • b = b * (g • c - c) + g • c * (g • b - b) := by
+        rw [smul_eq_mul, smul_mul']
+        ring
+      rw [this]
+      exact add_mem (Ideal.mul_mem_mul hb' (hJ c)) (Ideal.mul_mem_left _ _ hb)
+  -- Every element of `A` is the sum of an invariant and an element of `𝔪`, so `J ≤ 𝔪 J`.
+  have hle : J ≤ maximalIdeal A * J := by
+    refine Ideal.span_le.2 ?_
+    rintro _ ⟨a, rfl⟩
+    have hG (h : Subgroup.zpowers g) (a : A) : residue A (h • a) = residue A a := by
+      have hg' : g ∈ (maximalIdeal A).inertia G := fun a ↦ Ideal.Quotient.eq.1 (hg a)
+      exact Ideal.Quotient.eq.2 (Subgroup.zpowers_le.2 hg' h.property a)
+    obtain ⟨r, hr⟩ := algebraMap_residueField_surjective_of_perfectField
+      (FixedPoints.subring A (Subgroup.zpowers g)) A _ hG (residue A a)
+    have hgr : g • (r : A) = r := r.property ⟨g, Subgroup.mem_zpowers g⟩
+    have hb : a - r ∈ maximalIdeal A := Ideal.Quotient.eq.1 hr.symm
+    simpa [smul_sub, hgr] using hm hb
+  have hbot : J = ⊥ := Submodule.eq_bot_of_le_smul_of_le_jacobson _ _
+    (IsNoetherian.noetherian J) hle (ringJacobson_eq_maximalIdeal A).ge
+  exact sub_eq_zero.1 ((Submodule.mem_bot A).1 (hbot ▸ hJ a))
 
 end Perfect
 

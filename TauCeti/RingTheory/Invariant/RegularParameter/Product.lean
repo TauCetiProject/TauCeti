@@ -32,14 +32,20 @@ treated, then the next factor acts on the invariants of `K`, still faithfully, t
 residue field and moving only one of the parameters found so far, so the theorem for a group moving
 one parameter applies.
 
+Regularity and completeness of the ring of invariants and freeness of `A` do not need the action to
+be faithful: dividing each `H i` by the kernel of its action on `A` gives a product acting
+faithfully with the same invariants, because an element that fixes all parameters and acts trivially
+on the residue field acts trivially on `A`.
+
 ## Main results
 
 * `TauCeti.Algebra.IsInvariant.isRegularLocalRing_of_pi`: the ring of invariants is regular.
 * `TauCeti.Algebra.IsInvariant.isAdicComplete_of_pi`: the ring of invariants is complete.
 * `TauCeti.Algebra.IsInvariant.span_range_eq_maximalIdeal_of_pi`: the norms of the parameters
   generate its maximal ideal.
-* `TauCeti.Algebra.IsInvariant.free_of_pi`: `A` is free over it. Its rank, the product of
-  the orders of the `H i`, is given by Mathlib's `IsGaloisGroup.card_eq_finrank'`.
+* `TauCeti.Algebra.IsInvariant.free_of_pi`: `A` is free over it. For a faithful action its
+  rank, the product of the orders of the `H i`, is given by Mathlib's
+  `IsGaloisGroup.card_eq_finrank'`.
 
 ## References
 
@@ -154,11 +160,10 @@ private theorem mem_supportedOn {s : Finset ι} {g : ∀ i, H i} :
   simp [supportedOn, Subgroup.mem_pi]
 
 variable [IsRegularLocalRing A] [IsAdicComplete (maximalIdeal A) A] [PerfectField (ResidueField A)]
-  [FaithfulSMul (∀ i, H i) A]
 
 /-- The invariants of the factors in `s` have as parameters the norms of the `x j` with `j ∈ s` and
 the other `x j`. -/
-private theorem hasParameters_supportedOn [∀ i, Fintype (H i)]
+private theorem hasParameters_supportedOn [FaithfulSMul (∀ i, H i) A] [∀ i, Fintype (H i)]
     (hG : ∀ (g : ∀ i, H i) (a : A), residue A (g • a) = residue A a)
     (hx : span (Set.range x) = maximalIdeal A)
     (hfix : ∀ i j, j ≠ i → ∀ h : H i, (Pi.mulSingle i h : ∀ i, H i) • x j = x j) (s : Finset ι) :
@@ -201,7 +206,7 @@ variable {R : Type*} [CommRing R] [Algebra R A] [FaithfulSMul R A] [SMulCommClas
   [Algebra.IsInvariant R A (∀ i, H i)]
 
 /-- The invariants of the whole product have as parameters the norms of the `x j`. -/
-private theorem hasParameters_of_pi [∀ i, Fintype (H i)]
+private theorem hasParameters_of_pi [FaithfulSMul (∀ i, H i) A] [∀ i, Fintype (H i)]
     (hG : ∀ (g : ∀ i, H i) (a : A), residue A (g • a) = residue A a)
     (hx : span (Set.range x) = maximalIdeal A)
     (hfix : ∀ i j, j ≠ i → ∀ h : H i, (Pi.mulSingle i h : ∀ i, H i) • x j = x j) :
@@ -213,17 +218,45 @@ private theorem hasParameters_of_pi [∀ i, Fintype (H i)]
   simpa using (hasParameters_supportedOn hG hx hfix Finset.univ).of_ringEquiv
     (ringEquivFixedPoints R A _) (coe_ringEquivFixedPoints_apply R A _)
 
-/-- **Katz–Mazur 7.5.3, regularity.** Let a finite product of finite groups `H i` act faithfully on
-a complete regular local ring `A` with perfect residue field, trivially on the residue field. If the
-family `x` generates the maximal ideal, for instance if it is a regular system of parameters, and
-`H i` fixes `x j` for all `j ≠ i`, then the ring of invariants is a regular local ring. -/
+/-- **Katz–Mazur 7.5.3, regularity.** Let a finite product of finite groups `H i` act on a complete
+regular local ring `A` with perfect residue field, trivially on the residue field. If the family `x`
+generates the maximal ideal, for instance if it is a regular system of parameters, and `H i` fixes
+`x j` for all `j ≠ i`, then the ring of invariants is a regular local ring. The action need not be
+faithful. -/
 theorem isRegularLocalRing_of_pi [∀ i, Finite (H i)]
     (hG : ∀ (g : ∀ i, H i) (a : A), residue A (g • a) = residue A a)
     (hx : span (Set.range x) = maximalIdeal A)
     (hfix : ∀ i j, j ≠ i → ∀ h : H i, (Pi.mulSingle i h : ∀ i, H i) • x j = x j) :
-    IsRegularLocalRing R :=
-  have (i : ι) : Fintype (H i) := .ofFinite _
-  (hasParameters_of_pi hG hx hfix).1
+    IsRegularLocalRing R := by
+  -- Divide each factor by the kernel `K i` of its action. The product of the quotients acts on `A`
+  -- with the same invariants.
+  let ρ := MulSemiringAction.toRingAut (∀ i, H i) A
+  let K (i : ι) : Subgroup (H i) := (ρ.comp (MonoidHom.mulSingle H i)).ker
+  let q : (∀ i, H i) →* ∀ i, H i ⧸ K i := MonoidHom.piMap fun i ↦ QuotientGroup.mk' (K i)
+  have hq : Function.Surjective q := .piMap fun i ↦ QuotientGroup.mk'_surjective (K i)
+  have hq₁ (g : ∀ i, H i) : q g = 1 ↔ ∀ i, ρ (Pi.mulSingle i (g i)) = 1 :=
+    funext_iff.trans <| forall_congr' fun i ↦ QuotientGroup.eq_one_iff (N := K i) (g i)
+  have hker : q.ker ≤ ρ.ker := fun g hg ↦ Subgroup.pi_mem_of_mulSingle_mem g ((hq₁ g).1 hg)
+  let _ : MulSemiringAction (∀ i, H i ⧸ K i) A := .compHom A (q.liftOfSurjective hq ⟨ρ, hker⟩)
+  have hsmul (g : ∀ i, H i) (a : A) : q g • a = g • a := DFunLike.congr_fun
+    (q.liftOfRightInverse_comp_apply _ (Function.rightInverse_surjInv hq) ⟨ρ, hker⟩ g) a
+  have : SMulCommClass (∀ i, H i ⧸ K i) R A := ⟨hq.forall.2 fun g r a ↦ by
+    simpa only [hsmul] using smul_comm g r a⟩
+  have : Algebra.IsInvariant R A (∀ i, H i ⧸ K i) := ⟨fun a ha ↦
+    Algebra.IsInvariant.isInvariant (G := ∀ i, H i) a fun g ↦ (hsmul g a).symm.trans (ha _)⟩
+  -- It acts faithfully: if `g` acts trivially, then its component at `i` fixes all the `x j`.
+  have : FaithfulSMul (∀ i, H i ⧸ K i) A := by
+    refine (faithfulSMul_iff (G := ∀ i, H i ⧸ K i)).2 <| hq.forall.2 fun g hg ↦ (hq₁ g).2 fun i ↦
+      RingEquiv.ext <| smul_eq_self_of_span_range_eq_maximalIdeal hx (hG _) fun j ↦ ?_
+    obtain rfl | hj := eq_or_ne j i
+    · rw [← Pi.smul_eq_mulSingle_smul fun i hi ↦ hfix i j hi.symm, ← hsmul, hg]
+    · exact hfix i j hj _
+  have (i : ι) : Fintype (H i ⧸ K i) := .ofFinite _
+  refine (hasParameters_of_pi (hq.forall.2 fun g a ↦ by rw [hsmul, hG]) hx fun i j hj ↦
+    (QuotientGroup.mk'_surjective (K i)).forall.2 fun h ↦ ?_).1
+  have hs : q (Pi.mulSingle i h) = Pi.mulSingle i (QuotientGroup.mk' (K i) h) :=
+    funext fun j ↦ Pi.apply_mulSingle (fun i ↦ QuotientGroup.mk' (K i)) (fun _ ↦ map_one _) i h j
+  rw [← hs, hsmul, hfix i j hj]
 
 /-- **Katz–Mazur 7.5.3, completeness.** In the situation of `isRegularLocalRing_of_pi`, the ring of
 invariants is complete. -/
@@ -235,12 +268,14 @@ theorem isAdicComplete_of_pi [∀ i, Finite (H i)] [IsLocalRing R]
   have : IsRegularLocalRing R := isRegularLocalRing_of_pi hG hx hfix
   isAdicComplete_maximalIdeal R A (∀ i, H i) (IsNoetherian.noetherian _)
 
-/-- **Katz–Mazur 7.5.3, parameters.** In the situation of `isRegularLocalRing_of_pi`, the maximal
-ideal of the ring of invariants is generated by the norms `∏ h : H i, h • x i`. These come from
-the ring of invariants, as `z` does here, by `Pi.smul_prod_mulSingle_smul`. The ring of
-invariants has the same dimension as `A` by `TauCeti.ringKrullDim_eq_of_isIntegral_of_faithfulSMul`,
-so if `x` is a regular system of parameters of `A`, then `z` is one of the ring of invariants. -/
-theorem span_range_eq_maximalIdeal_of_pi [∀ i, Fintype (H i)] [IsLocalRing R] {z : ι → R}
+/-- **Katz–Mazur 7.5.3, parameters.** In the situation of `isRegularLocalRing_of_pi`, if the action
+is faithful, the maximal ideal of the ring of invariants is generated by the norms
+`∏ h : H i, h • x i`. These come from the ring of invariants, as `z` does here, by
+`Pi.smul_prod_mulSingle_smul`. The ring of invariants has the same dimension as `A` by
+`TauCeti.ringKrullDim_eq_of_isIntegral_of_faithfulSMul`, so if `x` is a regular system of parameters
+of `A`, then `z` is one of the ring of invariants. -/
+theorem span_range_eq_maximalIdeal_of_pi [FaithfulSMul (∀ i, H i) A] [∀ i, Fintype (H i)]
+    [IsLocalRing R] {z : ι → R}
     (hG : ∀ (g : ∀ i, H i) (a : A), residue A (g • a) = residue A a)
     (hx : span (Set.range x) = maximalIdeal A)
     (hfix : ∀ i j, j ≠ i → ∀ h : H i, (Pi.mulSingle i h : ∀ i, H i) • x j = x j)
@@ -249,8 +284,8 @@ theorem span_range_eq_maximalIdeal_of_pi [∀ i, Fintype (H i)] [IsLocalRing R] 
   (hasParameters_of_pi hG hx hfix).2 z hz
 
 /-- **Katz–Mazur 7.5.3, freeness.** In the situation of `isRegularLocalRing_of_pi`, the ring `A` is
-free over the ring of invariants. By `IsGaloisGroup.card_eq_finrank'` and `Nat.card_pi`, its rank is
-the product of the orders of the `H i`. -/
+free over the ring of invariants. If the action is faithful, its rank is the product of the orders
+of the `H i`, by `IsGaloisGroup.card_eq_finrank'` and `Nat.card_pi`. -/
 theorem free_of_pi [∀ i, Finite (H i)]
     (hG : ∀ (g : ∀ i, H i) (a : A), residue A (g • a) = residue A a)
     (hx : span (Set.range x) = maximalIdeal A)
