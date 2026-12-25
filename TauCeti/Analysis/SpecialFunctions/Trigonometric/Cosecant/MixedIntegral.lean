@@ -9,11 +9,13 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
@@ -78,24 +80,6 @@ theorem continuousOn_inv_sin_sq_mul_inv_sin_sub_sq (a : ℝ) :
   have h₂ : ContinuousOn (fun x ↦ (sin (x - a) ^ 2)⁻¹) s :=
     (hs.pow 2).continuousOn.fun_inv₀ (fun _ hx ↦ pow_ne_zero _ hx.2)
   exact h₁.fun_mul h₂
-
-/-- The logarithm of the squared cosecant is convex between the poles at `0` and `π`,
-because `log ∘ sin` is concave there. -/
-private theorem convexOn_log_inv_sin_sq_Ioo :
-    ConvexOn ℝ (Ioo 0 π) (fun x ↦ log (sin x ^ 2)⁻¹) := by
-  have hsin := strictConcaveOn_sin_Icc.concaveOn.subset Ioo_subset_Icc_self (convex_Ioo 0 π)
-  have himg : sin '' Ioo 0 π ⊆ Ioi 0 := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact sin_pos_of_pos_of_lt_pi hx.1 hx.2
-  have hconv : Convex ℝ (sin '' Ioo 0 π) :=
-    (isPreconnected_Ioo.image sin continuous_sin.continuousOn).convex
-  have hlog : ConcaveOn ℝ (Ioo 0 π) (log ∘ sin) :=
-    (strictConcaveOn_log_Ioi.concaveOn.subset himg hconv).comp hsin
-      (strictMonoOn_log.monotoneOn.mono himg)
-  refine (hlog.neg.smul (by norm_num : (0 : ℝ) ≤ 2)).congr fun x _ ↦ ?_
-  simp only [Function.comp_apply, Pi.neg_apply, smul_eq_mul, log_inv, log_pow]
-  push_cast
-  ring
 
 /-- On a convex set between poles of both factors, the mixed squared-cosecant kernel is
 log-convex, hence convex. The second factor is written with a shift `c` that differs from `a`
@@ -243,12 +227,7 @@ theorem integral_inv_sin_pi_mul_sq_mul_inv_sin_pi_mul_sub_sq_add_integral_le {a 
       by simpa only [mul_sub, mul_one] using mul_lt_mul_of_pos_left hr.2 pi_pos⟩
   have hcot {r : ℝ} (hr : 0 < r) (hr' : r < min a (1 - a)) : cot (π * r) ≤ (π * r)⁻¹ := by
     obtain ⟨h₁, h₂⟩ := lt_min_iff.mp hr'
-    have hpos : 0 < π * r := mul_pos pi_pos hr
-    have hhalf : π * r < π / 2 := calc
-      π * r < π * (1 / 2) := mul_lt_mul_of_pos_left (by linarith) pi_pos
-      _ = π / 2 := by ring
-    rw [← tan_inv_eq_cot]
-    exact inv_anti₀ hpos (le_tan hpos.le hhalf)
+    exact cot_le_inv (mul_pos pi_pos hr).le (by nlinarith [pi_pos])
   let f (x : ℝ) := (sin x ^ 2)⁻¹ * (sin (x - π * a) ^ 2)⁻¹
   have hsubst (l u : ℝ) :
       (∫ x in l..u, (sin (π * x) ^ 2)⁻¹ * (sin (π * (x - a)) ^ 2)⁻¹) =

@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.Cosecant
 import TauCeti.Analysis.Matrix.Eigenvalues.WeightedSkewAdjoint
 import TauCeti.Analysis.Normed.Group.AddCircle.Cosecant.Weighted
 import TauCeti.Analysis.Normed.Group.AddCircle.Hilbert
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Addition
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 
 /-!
@@ -118,12 +119,6 @@ private theorem sin_pi_mul_sub_ne_zero {x δ : ι → ℝ} (hδ : ∀ i, 0 < δ 
     rw [hx, UnitAddCircle.norm_eq, round_intCast, sub_self, abs_zero]
   linarith [hδ i, hsep i j hij]
 
-/-- A spacing is at most `1 / 2` as soon as there is another point. -/
-private theorem le_half_of_ne {x δ : ι → ℝ}
-    (hsep : ∀ i j, i ≠ j → δ i ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖) {i j : ι} (hij : i ≠ j) :
-    δ i ≤ 1 / 2 :=
-  (hsep i j hij).trans <| (AddCircle.norm_le_half_period 1 one_ne_zero).trans_eq (by norm_num)
-
 /-- The polynomial core of `diag_add_two_mul_fourth_le`, in terms of `q = a cot a`: if
 `q ≤ 1 - a² / 3` then `4 π² q + 32 a² q + (32 / 3) q³ ≤ (7 / 4) π⁴ - 8 π² - 32`. For `q ≥ 0`,
 bound `q³` by `q` and then `q` by `1 - a² / 3`; the result is a quadratic in `a²`. -/
@@ -200,22 +195,9 @@ private theorem sum_mul_sum_inv_sin_sq_mul_le [Fintype ι] {x δ : ι → ℝ}
       exact sum_erase_div_sin_sq_le_cot (Finset.mem_univ i) (hδ i) (by linarith [hδ₂ i])
         fun j _ k _ hjk ↦ hsep j k hjk
 
-/-- The ordered mixed sum is twice its half with the weight of the first index. -/
-private theorem sum_sum_add_mul_inv_sin_sq_mul_eq [Fintype ι] (x δ w : ι → ℝ) :
-    ∑ r, ∑ i, (δ r + δ i) * ((Real.sin (π * x r - π * x i))⁻¹ ^ 2 * (w i * w r)) =
-      2 * ∑ r, ∑ i, δ r * ((Real.sin (π * x r - π * x i))⁻¹ ^ 2 * (w i * w r)) := by
-  have hsymm (r i : ι) : (Real.sin (π * x i - π * x r))⁻¹ ^ 2 =
-      (Real.sin (π * x r - π * x i))⁻¹ ^ 2 := by
-    rw [← neg_sub, Real.sin_neg, inv_neg, neg_sq]
-  simp only [add_mul, Finset.sum_add_distrib]
-  rw [Finset.sum_comm
-    (f := fun r i ↦ δ i * ((Real.sin (π * x r - π * x i))⁻¹ ^ 2 * (w i * w r)))]
-  simp only [hsymm, mul_comm (w _) (w _)]
-  ring
-
 private theorem inv_sin_pi_mul_sub_sq_eq (x : ι → ℝ) (a b : ι) :
     (Real.sin (π * x a - π * x b))⁻¹ ^ 2 = (Real.sin (π * (x b - x a)) ^ 2)⁻¹ := by
-  rw [← neg_sub, ← mul_sub, Real.sin_neg, inv_neg, neg_sq, inv_pow]
+  rw [mul_sub, ← inv_pow, Real.inv_sin_sub_eq_neg_inv_sin_sub (π * x a), neg_sq]
 
 /-- The diagonal terms of the expanded square: the fourth-power row sum. -/
 private theorem sum_mul_inv_sin_sq_mul_self_le [Fintype ι] {x δ : ι → ℝ} (hδ : ∀ i, 0 < δ i)
@@ -243,12 +225,9 @@ private theorem sum_mul_inv_sin_sq_mul_inv_sin_sq_le [Fintype ι] {x δ : ι →
   rw [Finset.sum_erase _ (by simp), Finset.sum_erase _ (by simp)] at hmix
   have hcot (j k : ι) (hjk : j ≠ k) :
       2 / π * Real.cot (π * δ j / 2) ≤ 4 / π ^ 2 * (δ j)⁻¹ := by
-    have hj := hδ j
-    have h := Real.cot_le_inv (by positivity : 0 ≤ π * δ j / 2)
-      (by nlinarith [Real.pi_pos, le_half_of_ne hsep hjk])
-    calc
-      _ ≤ 2 / π * (π * δ j / 2)⁻¹ := by gcongr
-      _ = _ := by field_simp; ring
+    have hd := le_half_of_mem_erase (Finset.mem_univ j)
+      (Finset.mem_erase.mpr ⟨hjk.symm, Finset.mem_univ k⟩) fun j _ k _ h ↦ hsep j k h
+    simpa only [mul_inv, div_eq_mul_inv, mul_assoc] using two_div_pi_mul_cot_le (hδ j) (by linarith)
   rw [← mul_sub, inv_pow]
   refine le_of_eq_of_le (Finset.sum_congr rfl fun i _ ↦ ?_) (hmix.trans ?_)
   · rw [inv_sin_pi_mul_sub_sq_eq, inv_sin_pi_mul_sub_sq_eq, div_eq_mul_inv, mul_inv]
@@ -287,20 +266,6 @@ private theorem mul_sum_mul_inv_sin_sq_mul_inv_sin_sq_le [Fintype ι] [Decidable
         exact sum_mul_inv_sin_sq_mul_inv_sin_sq_le hδ hsep hrm
       _ = _ := by field_simp
 
-/-- Cauchy–Schwarz with weights: if `∑ wᵢ² / δᵢ = 1` then `(∑ wᵢ bᵢ)² ≤ ∑ δᵢ bᵢ²`. -/
-private theorem sq_sum_mul_le [Fintype ι] {δ w : ι → ℝ} (hδ : ∀ i, 0 < δ i)
-    (hw : ∑ i, w i ^ 2 / δ i = 1) (b : ι → ℝ) :
-    (∑ i, w i * b i) ^ 2 ≤ ∑ i, δ i * b i ^ 2 := by
-  have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i ↦ w i / Real.sqrt (δ i))
-    (fun i ↦ Real.sqrt (δ i) * b i)
-  have hs (i : ι) : Real.sqrt (δ i) ≠ 0 := (Real.sqrt_pos.mpr (hδ i)).ne'
-  have hs2 (i : ι) : Real.sqrt (δ i) ^ 2 = δ i := Real.sq_sqrt (hδ i).le
-  have e₁ (i : ι) : w i / Real.sqrt (δ i) * (Real.sqrt (δ i) * b i) = w i * b i := by
-    field_simp [hs i]
-  have e₂ (i : ι) : (w i / Real.sqrt (δ i)) ^ 2 = w i ^ 2 / δ i := by rw [div_pow, hs2]
-  have e₃ (i : ι) : (Real.sqrt (δ i) * b i) ^ 2 = δ i * b i ^ 2 := by rw [mul_pow, hs2]
-  simpa only [e₁, e₂, e₃, hw, one_mul] using h
-
 /-- The quadratic inequality for the mixed sum `U = ∑ᵣ ∑ᵢ δᵣ cᵣᵢ wᵢ wᵣ` with `∑ wᵢ² / δᵢ = 1`:
 Cauchy–Schwarz on `U = ∑ᵢ wᵢ ∑ᵣ δᵣ cᵣᵢ wᵣ`, then the square expanded and bounded term by term,
 gives `U² ≤ W + (8 / π²) U` with `W` the fourth-power diagonal. -/
@@ -313,7 +278,7 @@ private theorem sq_sum_sum_le [Fintype ι] {x δ : ι → ℝ} (hδ : ∀ i, 0 <
           (2 / π * (Real.cot (π * δ r / 2) + Real.cot (π * δ r / 2) ^ 3 / 3)) +
         8 / π ^ 2 * ∑ r, ∑ i, δ r * ((Real.sin (π * x r - π * x i))⁻¹ ^ 2 * (w i * w r)) := by
   classical
-  have hE := sum_sum_add_mul_inv_sin_sq_mul_eq x δ w
+  have hE := sum_sum_add_mul_inv_sin_sq_mul_eq (fun i ↦ π * x i) δ w
   set c : ι → ι → ℝ := fun r i ↦ (Real.sin (π * x r - π * x i))⁻¹ ^ 2
   set U := ∑ r, ∑ i, δ r * (c r i * (w i * w r))
   set F : ι → ℝ := fun r ↦ 2 / π * (Real.cot (π * δ r / 2) + Real.cot (π * δ r / 2) ^ 3 / 3)
@@ -338,8 +303,12 @@ private theorem sq_sum_sum_le [Fintype ι] {x δ : ι → ℝ} (hδ : ∀ i, 0 <
     exact Finset.sum_congr rfl fun m _ ↦ by ring
   calc
     U ^ 2 ≤ ∑ i, δ i * (∑ r, δ r * c r i * w r) ^ 2 := by
+      -- Cauchy–Schwarz with the weights `wᵢ² / δᵢ`, which sum to `1`.
       rw [hU]
-      exact sq_sum_mul_le hδ hv _
+      simpa only [hv, one_mul] using Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul Finset.univ
+        (fun i _ ↦ div_nonneg (sq_nonneg (w i)) (hδ i).le)
+        (fun i _ ↦ mul_nonneg (hδ i).le (sq_nonneg (∑ r, δ r * c r i * w r)))
+        fun i _ ↦ le_of_eq (by field_simp [(hδ i).ne'])
     _ = ∑ r, ∑ m, δ r * w r * (δ m * w m) * ∑ i, δ i * (c r i * c m i) := hexp
     _ ≤ ∑ r, ∑ m, ((if r = m then δ r ^ 2 * w r ^ 2 * F r else 0) +
         4 / π ^ 2 * ((δ m + δ r) * (c r m * (w m * w r)))) :=
@@ -363,14 +332,16 @@ private theorem sum_mul_norm_sum_inv_sin_mul_sq_le_nine_div_four [Fintype ι]
       Finset.sum_eq_zero fun j _ ↦ by simp [Subsingleton.elim i j]
     simp only [h0, norm_zero]
     norm_num
+  classical
   have hδ₂ (i : ι) : δ i ≤ 1 / 2 := by
     obtain ⟨k, hk⟩ := exists_ne i
-    exact le_half_of_ne hsep hk.symm
+    exact le_half_of_mem_erase (Finset.mem_univ i) (Finset.mem_erase.mpr ⟨hk, Finset.mem_univ k⟩)
+      fun j _ k _ h ↦ hsep j k h
   have h₁ := sum_mul_norm_sum_inv_sin_mul_sq_le (x := fun i ↦ π * x i)
     (fun i j hij ↦ sin_pi_mul_sub_ne_zero hδ hsep hij) heig (fun r ↦ (hδ r).le)
   beta_reduce at h₁
   set w : ι → ℝ := fun i ↦ ‖v i‖
-  rw [sum_sum_add_mul_inv_sin_sq_mul_eq x δ w] at h₁
+  rw [sum_sum_add_mul_inv_sin_sq_mul_eq (fun i ↦ π * x i) δ w] at h₁
   set U := ∑ r, ∑ i, δ r * ((Real.sin (π * x r - π * x i))⁻¹ ^ 2 * (w i * w r))
   set F : ι → ℝ := fun r ↦ 2 / π * (Real.cot (π * δ r / 2) + Real.cot (π * δ r / 2) ^ 3 / 3)
   set W := ∑ r, δ r ^ 2 * w r ^ 2 * F r

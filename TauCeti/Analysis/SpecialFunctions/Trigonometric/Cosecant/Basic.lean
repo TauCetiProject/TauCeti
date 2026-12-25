@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -24,8 +25,9 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 The sum of `1 / sin (π k / q)` over the nonzero frequencies `1 ≤ k < q` is bounded
 by `(2q / π) log (4q / π)`. The leading constant `2 / π` is used in explicit
-Pólya–Vinogradov bounds for character interval sums. For the squared and fourth powers of
-cosecant we give convexity and integral formulas.
+Pólya–Vinogradov bounds for character interval sums. Every natural power of cosecant is convex
+between the poles, and the squared cosecant is log-convex there; for its squared and fourth
+powers we give integral formulas.
 
 The midpoint integral comparison is from C. Pomerance, *Remarks on the Pólya–Vinogradov
 inequality*, Integers 11 (2011), 531–542, proof of Lemma 4. Here the symmetric integral is
@@ -80,12 +82,35 @@ private theorem intervalIntegrable_inv_sin_of_mem_Ioo {a b : ℝ}
     IntervalIntegrable (fun x ↦ (sin x)⁻¹) volume a b :=
   (continuousOn_inv_sin_Ioo.mono (ordConnected_Ioo.uIcc_subset ha hb)).intervalIntegrable
 
-/-- The squared cosecant is convex between `0` and `π`. -/
-theorem convexOn_inv_sin_sq_Ioo : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x ^ 2)⁻¹) := by
+/-- Every natural power of cosecant is convex between `0` and `π`. -/
+theorem convexOn_inv_sin_pow_Ioo (n : ℕ) : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x ^ n)⁻¹) := by
   convert convexOn_inv_sin_Ioo.pow
-    (fun x hx ↦ inv_nonneg.mpr (sin_pos_of_pos_of_lt_pi hx.1 hx.2).le) 2 using 1
+    (fun x hx ↦ inv_nonneg.mpr (sin_pos_of_pos_of_lt_pi hx.1 hx.2).le) n using 1
   ext x
   simp only [Pi.pow_apply, inv_pow]
+
+/-- The logarithm of the squared cosecant is convex between the poles at `0` and `π`,
+because `log ∘ sin` is concave there. -/
+theorem convexOn_log_inv_sin_sq_Ioo : ConvexOn ℝ (Ioo 0 π) (fun x ↦ log (sin x ^ 2)⁻¹) := by
+  have hsin := strictConcaveOn_sin_Icc.concaveOn.subset Ioo_subset_Icc_self (convex_Ioo 0 π)
+  have himg : sin '' Ioo 0 π ⊆ Ioi 0 := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact sin_pos_of_pos_of_lt_pi hx.1 hx.2
+  have hconv : Convex ℝ (sin '' Ioo 0 π) :=
+    (isPreconnected_Ioo.image sin continuous_sin.continuousOn).convex
+  have hlog : ConcaveOn ℝ (Ioo 0 π) (log ∘ sin) :=
+    (strictConcaveOn_log_Ioi.concaveOn.subset himg hconv).comp hsin
+      (strictMonoOn_log.monotoneOn.mono himg)
+  refine (hlog.neg.smul (by norm_num : (0 : ℝ) ≤ 2)).congr fun x _ ↦ ?_
+  simp only [Function.comp_apply, Pi.neg_apply, smul_eq_mul, log_inv, log_pow]
+  push_cast
+  ring
+
+/-- Squares of `sin (π t)` are `1`-periodic, so they may be evaluated at fractional parts. -/
+theorem sin_pi_mul_fract_sq (t : ℝ) : sin (π * Int.fract t) ^ 2 = sin (π * t) ^ 2 := by
+  have hper : Function.Periodic (fun t ↦ sin (π * t) ^ 2) 1 :=
+    fun t ↦ by simp only [mul_add, mul_one, sin_add_pi, neg_sq]
+  exact hper.apply_fract t
 
 /-- Integrating squared cosecant away from the poles gives a difference of cotangents. -/
 theorem integral_inv_sin_sq {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠ 0) :
@@ -99,13 +124,6 @@ theorem integral_inv_sin_sq {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠ 0) :
     exact mod_cast (Complex.hasDerivAt_cot (by exact_mod_cast h x hx)).real_of_complex
   simpa only [neg_div, neg_neg, one_div] using hcot.fun_neg
 
-/-- The fourth power of cosecant is convex between `0` and `π`. -/
-theorem convexOn_inv_sin_pow_four_Ioo : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x ^ 4)⁻¹) := by
-  convert convexOn_inv_sin_Ioo.pow
-    (fun x hx ↦ inv_nonneg.mpr (sin_pos_of_pos_of_lt_pi hx.1 hx.2).le) 4 using 1
-  ext x
-  simp only [Pi.pow_apply, inv_pow]
-
 /-- Integrating the fourth power of cosecant away from the poles: `-cot x - cot x ^ 3 / 3` is
 an antiderivative. -/
 theorem integral_inv_sin_pow_four {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠ 0) :
@@ -118,10 +136,15 @@ theorem integral_inv_sin_pow_four {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠
   have hs := h x hx
   have hcot := hasDerivAt_cot hs
   refine (hcot.add ((hcot.pow 3).div_const 3)).neg.congr_deriv ?_
-  rw [cot_eq_cos_div_sin]
-  norm_num
-  field_simp
-  exact cos_sq_add_sin_sq x
+  -- The derivative is `(1 + cot² x) / sin² x`, and `1 + cot² x = 1 / sin² x`.
+  have hcs : 1 + cot x ^ 2 = (sin x ^ 2)⁻¹ := by
+    rw [cot_eq_cos_div_sin]
+    field_simp
+    linear_combination sin_sq_add_cos_sq x
+  rw [Nat.cast_ofNat, show 3 - 1 = 2 from rfl]
+  calc
+    _ = (1 + cot x ^ 2) * (sin x ^ 2)⁻¹ := by ring
+    _ = _ := by rw [hcs, ← mul_inv, ← pow_add]
 
 private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
     (π / q) * (∑ k ∈ Finset.Ico 1 q, (sin (π * k / q))⁻¹) ≤
