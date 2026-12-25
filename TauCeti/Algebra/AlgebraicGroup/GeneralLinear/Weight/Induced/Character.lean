@@ -57,14 +57,13 @@ private theorem torusCoaction_X (i j : Fin n) :
       coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (X (i, j))) ⊗ₜ[R]
         MonoidAlgebra.of R G (entryCharacter j) := by
   classical
-  simp only [torusCoaction, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
-    coordinateHopfAlgebra_comul_X, map_sum, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-    BialgHom.coe_toAlgHom, MonoidAlgebra.of_apply]
-  rw [Finset.sum_eq_single j]
-  · rw [diagonalTorusCoordinateMap_X, ite_eq_left rfl, entryCharacter]
-  · intro k _ hk
-    rw [diagonalTorusCoordinateMap_X, ite_eq_right hk, TensorProduct.tmul_zero]
-  · simp
+  rw [torusCoaction, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
+    map_comul_coordinateRingMap, aeval_X]
+  simp only [AlgHom.coe_id, Matrix.map_id, BialgHom.coe_toAlgHom]
+  rw [map_genericMatrix_diagonalTorusCoordinateMap, Matrix.diagonal_map (map_zero _),
+    Matrix.mul_diagonal, Matrix.map_apply, genericMatrix_apply,
+    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply,
+    Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul, MonoidAlgebra.of_apply, entryCharacter]
 
 private theorem transpose_bideterminant_mem_rightWeightSubcomodule {μ : YoungDiagram}
     (hμ : μ.colLen 0 ≤ n) (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin n) :
@@ -92,8 +91,13 @@ private theorem transpose_bideterminant_mem_rightWeightSubcomodule {μ : YoungDi
     rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
   have heval : aeval (R := R) x =
       (Algebra.TensorProduct.includeLeft (R := R) (B := K)).comp transposePolynomial := by
-    ext i
-    simp only [aeval_X, AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply, x]
+    apply AlgHom.ext
+    intro q
+    simpa only [Matrix.map_apply, genericMatrix_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+      Algebra.TensorProduct.includeLeft_apply, x, transposePolynomial] using
+      aeval_map_genericMatrix R n
+        ((Algebra.TensorProduct.includeLeft (R := R) (B := K)).comp
+          (transposeCoordinateAlgEquiv R n).toAlgHom) q
   let bideterminant := DualWeylModule.bideterminant R μ hμ T
   have hbaseChange : MvPolynomial.map (algebraMap R A) bideterminant =
       DualWeylModule.bideterminant A μ hμ T :=
