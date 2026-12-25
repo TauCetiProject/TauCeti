@@ -24,6 +24,9 @@ infinite case, where `[k' : k] = 0` forces `deg P = 1`) implies:
 
 * `Polynomial.isIntegral_tower_top_of_aeval_eq_zero`: a root in `K` of a nonzero polynomial over
   `k` is integral over any intermediate field `k'`.
+* `Polynomial.isIntegral_of_aeval_eq_zero`: a root of a nonzero polynomial over a field integral
+  over `ℤ`, such as a finite field, is integral over every commutative ring acting on the algebra
+  containing the root.
 * `Polynomial.irreducible_minpoly_of_aeval_eq_zero`: the minimal polynomial over `k'` of a root in
   `K` of a nonzero polynomial over `k` is irreducible.
 * `Irreducible.map_eq_minpoly_of_coprime_finrank`: for monic irreducible `P ∈ k[X]` with
@@ -45,6 +48,13 @@ theorem isIntegral_tower_top_of_aeval_eq_zero {k k' K : Type*} [Field k] [Field 
     {P : k[X]} (hP : P ≠ 0) {x : K} (hx : aeval x P = 0) :
     IsIntegral k' x :=
   (IsAlgebraic.tower_top k' ⟨P, hP, hx⟩).isIntegral
+
+/-- A root of a nonzero polynomial over a field `k` that is integral over `ℤ`, such as a finite
+field, is integral over every commutative ring acting on the algebra containing the root. -/
+theorem isIntegral_of_aeval_eq_zero {k K : Type*} [Field k] [Algebra.IsIntegral ℤ k] [Ring K]
+    [Algebra k K] {P : k[X]} (hP : P ≠ 0) (R : Type*) [CommRing R] [Algebra R K] {x : K}
+    (hx : aeval x P = 0) : IsIntegral R x :=
+  (isIntegral_trans (R := ℤ) (A := k) x (IsAlgebraic.isIntegral ⟨P, hP, hx⟩)).tower_top
 
 /-- The minimal polynomial over `k'` of a root in a domain `K` of a nonzero polynomial over `k`
 is irreducible. -/
