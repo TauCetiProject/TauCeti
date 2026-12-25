@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.DeformationRetract
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Localization.FixedLocus
-import TauCeti.GroupTheory.GroupAction.FixedPoints
 
 /-!
 # The localization theorem for smooth torus actions on compact manifolds
@@ -45,8 +44,8 @@ The topological form of the theorem
 namespace `TauCeti.ComplexProjectiveSpace`) holds for a compact Hausdorff space whose fixed locus is
 an equivariant deformation retract of an invariant open neighbourhood. For a smooth action of a
 compact Lie group such a neighbourhood is supplied by the normal exponential of an invariant metric
-(`TauCeti.exists_deformation_fixedPoints_subset_of_compactSpace`): its retraction is automatically
-constant on orbits, and its deformation commutes with `K`, hence with `T`.
+(`TauCeti.exists_subMulAction_homotopy_fixedPoints_of_compactSpace`): its retraction is constant on
+orbits, and its deformation commutes with `K`, hence with `T`.
 
 ## Main results
 
@@ -143,65 +142,14 @@ exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul
   -- A compact manifold is second countable.
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H N
-  -- The fixed set of `K` is the fixed set of `T`, and it is an equivariant deformation retract
-  -- of an invariant open `W`.
-  have hKT := TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq φ hφ
-  obtain ⟨W, hWo, -, hWinv, hFW, r, hr, D, hD⟩ :=
-    TauCeti.exists_deformation_fixedPoints_subset_of_compactSpace (N := N) (K := K) I IK
-      isOpen_univ (Set.subset_univ _)
-  -- Read `W` as a sub-`T`-action, and the retraction and its inclusion as `T`-maps.
-  let V : SubMulAction (ι → sphere (0 : ℂ) 1) N :=
-    { carrier := W
-      smul_mem' t x hx := by rw [hφ]; exact (hWinv _ x).mpr hx }
-  have hFV (x : N) (hx : x ∈ fixedPoints (ι → sphere (0 : ℂ) 1) N) : x ∈ W := hFW (hfix hx)
-  let i : SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N →[ι → sphere (0 : ℂ) 1] V :=
-    SubMulAction.inclusionOfLE fun x hx ↦ hFV x (SubMulAction.mem_fixedPoints.mp hx)
-  have hi_apply (x : SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N) : (i x : N) = x := by
-    simp only [i, SubMulAction.coe_inclusionOfLE]
-  let r' : V →[ι → sphere (0 : ℂ) 1] SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N :=
-    { toFun v := ⟨r ⟨v, v.property⟩,
-        SubMulAction.mem_fixedPoints.mpr (hKT (r ⟨v, v.property⟩).property)⟩
-      map_smul' t v := by
-        -- The retraction is constant on `K`-orbits, by the equivariance of the deformation at
-        -- time `0`.
-        have h0 := hD 0 (φ t) ⟨v, v.property⟩ (by rw [← hφ]; exact (t • v).property)
-        simp only [D.apply_zero, ContinuousMap.comp_apply, ContinuousMap.inclusion_apply_coe] at h0
-        rw [SubMulAction.fixedPoints.smul_eq_self]
-        refine Subtype.ext ?_
-        simp only [SubMulAction.val_smul, hφ]
-        exact h0.trans ((r ⟨v, v.property⟩).property (φ t)) }
-  have hr'_apply (v : V) : (r' v : N) = r ⟨v, v.property⟩ := rfl
-  have hi : Continuous i := by
-    simpa only [i, SubMulAction.coe_inclusionOfLE] using continuous_inclusion _
-  have hr' : Continuous r' :=
-    (r.continuous.comp (continuous_subtypeVal.subtype_mk _)).subtypeVal.subtype_mk _
-  -- The deformation, read on `V`.
-  let D' : ContinuousMap.Homotopy ⟨i ∘ r', hi.comp hr'⟩ (ContinuousMap.id V) :=
-    { toFun p := ⟨D (p.1, ⟨p.2, p.2.property⟩), (D (p.1, ⟨p.2, p.2.property⟩)).property⟩
-      continuous_toFun := (continuous_subtypeVal.comp (D.continuous.comp (continuous_fst.prodMk
-        ((continuous_subtypeVal.comp continuous_snd).subtype_mk _)))).subtype_mk _
-      map_zero_left v := Subtype.ext (by
-        simp only [D.apply_zero, ContinuousMap.comp_apply, ContinuousMap.inclusion_apply_coe,
-          ContinuousMap.coe_mk, Function.comp_apply, hi_apply, hr'_apply])
-      map_one_left v := Subtype.ext (by simp only [D.apply_one, ContinuousMap.id_apply]) }
-  have hD'_apply (p : unitInterval × V) : (D' p : N) = D (p.1, ⟨p.2, p.2.property⟩) := rfl
-  have hD' (s : unitInterval) (t : ι → sphere (0 : ℂ) 1) (v : V) :
-      D' (s, t • v) = t • D' (s, v) := Subtype.ext <| by
-    have hw : φ t • (v : N) ∈ W := by rw [← hφ]; exact (t • v).property
-    simpa only [SubMulAction.val_smul, hD'_apply, hφ] using hD s (φ t) ⟨v, v.property⟩ hw
-  -- `r'` is a left inverse of `i`, since `r` retracts `W` onto the fixed set of `K`.
-  have hri (b : SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N) : r' (i b) = b := by
-    have hb : (b : N) ∈ fixedPoints K N := hfix (SubMulAction.mem_fixedPoints.mp b.property)
-    have e : (⟨i b, (i b).property⟩ : W) = ContinuousMap.inclusion hFW ⟨b, hb⟩ :=
-      Subtype.ext (by simp only [ContinuousMap.inclusion_apply_coe, hi_apply])
-    exact Subtype.ext (by rw [hr'_apply, e, hr])
-  -- The topological theorem for `F = N^T`, whose inclusion `V.subtype.comp i` into `N` is
-  -- `(SubMulAction.fixedPoints _ _).subtype`.
-  have hsub : V.subtype.comp i = (SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N).subtype :=
-    MulActionHom.ext hi_apply
+  -- The fixed locus is an equivariant deformation retract of an invariant open `V`.
+  obtain ⟨V, hFV, r, hr, hV, hri, D, hD⟩ :=
+    TauCeti.exists_subMulAction_homotopy_fixedPoints_of_compactSpace I IK (N := N) φ hφ hfix
+  -- The topological theorem for `F = N^T`, whose inclusion into `N` factors through `V`.
   obtain ⟨l, hl, h⟩ :=
-    exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul V hWo hFV
-      SubMulAction.fixedPoints.smul_eq_self i r' hi hr' hri D' hD'
-  exact ⟨l, hl, by simpa only [hsub] using h⟩
+    exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul V hV
+      (fun x hx ↦ hFV (SubMulAction.mem_fixedPoints.mpr hx)) SubMulAction.fixedPoints.smul_eq_self
+      (SubMulAction.inclusionOfLE hFV) r (SubMulAction.continuous_inclusionOfLE hFV) hr hri D hD
+  exact ⟨l, hl, by simpa only [SubMulAction.subtype_comp_inclusionOfLE] using h⟩
 
 end TauCeti.ComplexProjectiveSpace
