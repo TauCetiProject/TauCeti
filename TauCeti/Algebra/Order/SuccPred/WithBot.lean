@@ -23,6 +23,7 @@ crystals.
 ## Main results
 
 * `WithBot.le_of_lt_add_one`: `c < a + 1 → c ≤ a`.
+* `WithBot.add_one_le_of_lt`: `a < c → a + 1 ≤ c`.
 * `WithBot.lt_add_one`: `a < a + 1` for `a ≠ ⊥`.
 -/
 
@@ -40,6 +41,15 @@ theorem le_of_lt_add_one {a c : WithBot α} (h : c < a + 1) : c ≤ a := by
     induction c with
     | bot => exact bot_le
     | coe c => exact coe_le_coe.2 (Order.le_of_lt_add_one (by exact_mod_cast h))
+
+/-- In `WithBot α`, with `α` a `SuccAddOrder`, `a < c` implies `a + 1 ≤ c`. -/
+theorem add_one_le_of_lt {a c : WithBot α} (h : a < c) : a + 1 ≤ c := by
+  induction a with
+  | bot => simp
+  | coe a =>
+    induction c with
+    | bot => exact absurd h not_lt_bot
+    | coe c => exact_mod_cast Order.add_one_le_of_lt (coe_lt_coe.1 h)
 
 /-- In `WithBot α`, with `α` a `SuccAddOrder` without maximal elements, every finite element is
 strictly below its successor. -/

@@ -46,6 +46,11 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.list`: lists in a seminormal crystal form a seminormal
   crystal.
 
+* `TauCeti.KashiwaraCrystal.list_wt_append`, `TauCeti.KashiwaraCrystal.IsSeminormal.list_ε_append`,
+  `TauCeti.KashiwaraCrystal.IsSeminormal.list_φ_append`,
+  `TauCeti.KashiwaraCrystal.IsSeminormal.list_f_append`: a concatenation `l ++ l'` behaves as
+  `l ⊗ l'` in a seminormal crystal.
+
 ## References
 
 * M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.
@@ -169,6 +174,12 @@ theorem list_f_cons :
     c.list_ε_eq_vector i l rfl]
   split_ifs <;> simp only [Option.map_map, Function.comp_def, List.consEquiv_apply]
 
+/-- The powers of `fᵢ` act on `x :: l` as on `x ⊗ l`. -/
+theorem iterate_list_f_cons (n : ℕ) : Option.iterate (c.list.f i) n (x :: l) =
+    (Option.iterate ((c.tensor c.list).f i) n (x, l)).map fun y => y.1 :: y.2 :=
+  Option.iterate_apply_eq_map (ψ := fun y : B × List B => y.1 :: y.2)
+    (fun y => c.list_f_cons i y.1 y.2) n (x, l)
+
 /-- The map `x ⊗ l ↦ x :: l`, as a morphism of crystals. It is a strict embedding. -/
 def Hom.listCons : Hom (c.tensor c.list) c.list where
   toFun x := some (x.1 :: x.2)
@@ -214,6 +225,57 @@ private theorem isSeminormal_vector {c : KashiwaraCrystal D B} (hc : c.IsSeminor
 theorem IsSeminormal.list {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) :
     c.list.IsSeminormal :=
   (IsSeminormal.sigma (isSeminormal_vector hc)).transport _
+
+section Append
+
+variable {c : KashiwaraCrystal D B} (i : ι) (l l' : List B)
+
+/-- The weight of a concatenation is the sum of the weights. -/
+@[simp]
+theorem list_wt_append : c.list.wt (l ++ l') = c.list.wt l + c.list.wt l' := by
+  simp [list_wt]
+
+variable (hc : c.IsSeminormal)
+include hc
+
+/-- In a seminormal crystal, `εᵢ` of a concatenation `l ++ l'` is that of `l ⊗ l'`. -/
+theorem IsSeminormal.list_ε_append :
+    c.list.ε i (l ++ l') = (c.list.tensor c.list).ε i (l, l') := by
+  induction l with
+  | nil => simp [hc.list.zero_le_ε i l']
+  | cons x l ih =>
+    have h := congrArg (fun C => C.ε i ((x, l), l')) (tensor_assoc c c.list c.list)
+    simp only [transport_ε, Equiv.symm_symm, Equiv.prodAssoc_apply] at h
+    rw [List.cons_append, list_ε_cons, tensor_ε, ih, ← tensor_ε (c := c) (x := (x, l, l')), ← h]
+    simp only [tensor_ε, list_ε_cons, list_wt_cons, tensor_wt]
+
+/-- In a seminormal crystal, `φᵢ` of a concatenation `l ++ l'` is that of `l ⊗ l'`. -/
+theorem IsSeminormal.list_φ_append :
+    c.list.φ i (l ++ l') = (c.list.tensor c.list).φ i (l, l') := by
+  rw [c.list.φ_eq_ε_add, (c.list.tensor c.list).φ_eq_ε_add, hc.list_ε_append, list_wt_append,
+    tensor_wt]
+
+/-- In a seminormal crystal, the lowering operators act on a concatenation `l ++ l'` as on
+`l ⊗ l'`. -/
+theorem IsSeminormal.list_f_append :
+    c.list.f i (l ++ l') = ((c.list.tensor c.list).f i (l, l')).map fun y => y.1 ++ y.2 := by
+  induction l with
+  | nil =>
+    rw [tensor_f_of_le (by simpa using hc.list.zero_le_ε i l'), Option.map_map]
+    simp [Function.comp_def]
+  | cons x l ih =>
+    have hf : (c.list.tensor c.list).f i (x :: l, l') =
+        (((c.tensor c.list).tensor c.list).f i ((x, l), l')).map fun y =>
+          (y.1.1 :: y.1.2, y.2) := by
+      rw [tensor_f, tensor_f, list_φ_cons, list_f_cons]
+      split_ifs <;> simp [Option.map_map, Function.comp_def]
+    rw [hf, tensor_assoc c c.list c.list, List.cons_append, list_f_cons, tensor_f,
+      hc.list_ε_append, ih]
+    simp only [transport_f, Equiv.symm_symm, Equiv.prodAssoc_apply]
+    rw [tensor_f (c := c) (d := c.list.tensor c.list)]
+    split_ifs <;> simp [Option.map_map, Function.comp_def]
+
+end Append
 
 section Singleton
 
