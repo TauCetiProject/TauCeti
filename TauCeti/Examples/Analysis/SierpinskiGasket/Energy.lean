@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SierpinskiGasket.Barycentric
-public import TauCeti.Analysis.SierpinskiGasket.Energy
+public import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Analysis.Convex.Midpoint.Basic
-import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 
 /-!
 # The level energies of the Sierpiński gasket at levels `0` and `1`, and on affine functions
@@ -27,10 +26,10 @@ midpoints `qᵢ = midpoint(pᵢ₊₁, pᵢ₊₂)`.
 * *Corner values `(1, 0, 0)`.* A function with these corner values has `E₀ = 2`
   (`energy_zero_eq_two`). Among such functions the least value of the unrenormalised level-`1`
   energy `∑ᵢ E₀(g ∘ Fᵢ)` is `6/5 = (3/5) · 2` (`isLeast_sum_energy_zero_comp_cellMap`). It is
-  attained by `minimizer`, the quadratic interpolant of the values `1, 0, 0` at the corners and
-  `1/5, 2/5, 2/5` at `q₀, q₁, q₂` (the `(2/5, 2/5, 1/5)` rule), and `E₁ = 2` exactly when `g` takes
-  these values at the midpoints (`energy_one_eq_two_iff`). The renormalisation factor is forced:
-  `c` times the least value equals `E₀ = 2` only for `c = 5/3`
+  attained by the library's rule extension `ruleExtension 0 (cornerBasis.coord 0)`, which takes the
+  values `1/5, 2/5, 2/5` at `q₀, q₁, q₂` (the `(2/5, 2/5, 1/5)` rule), and `E₁ = 2` exactly when
+  `g` takes these values at the midpoints (`energy_one_eq_two_iff`). The renormalisation factor
+  is forced: `c` times the least value equals `E₀ = 2` only for `c = 5/3`
   (`isLeast_mul_sum_energy_zero_comp_cellMap_iff`).
 * *Linear interpolation is the wrong rule.* The corners form an affine basis `cornerBasis` of the
   plane. Its barycentric coordinate `cornerBasis.coord 0` has corner values `(1, 0, 0)` and takes
@@ -113,53 +112,37 @@ theorem energy_zero_eq_two {g : Plane → ℝ} (h₀ : g (corner 0) = 1) (h₁ :
     show (2 : Fin 3) + 1 = 0 from rfl, h₀, h₁, h₂]
   norm_num
 
-/-- The quadratic interpolant of the values `1, 0, 0` at the corners `p₀, p₁, p₂` and
-`1/5, 2/5, 2/5` at the side midpoints `q₀, q₁, q₂`, written in the barycentric coordinates
-`λᵢ = cornerBasis.coord i` as `λ₀ (2 λ₀ - 1) + (8/5) λ₀ λ₁ + (8/5) λ₀ λ₂ + (4/5) λ₁ λ₂`
-(`minimizer_def`). -/
-def minimizer (x : Plane) : ℝ :=
-  cornerBasis.coord 0 x * (2 * cornerBasis.coord 0 x - 1) +
-    8 / 5 * cornerBasis.coord 0 x * cornerBasis.coord 1 x +
-    8 / 5 * cornerBasis.coord 0 x * cornerBasis.coord 2 x +
-    4 / 5 * cornerBasis.coord 1 x * cornerBasis.coord 2 x
+/-- The `(2/5, 2/5, 1/5)` rule extension `ruleExtension 0 (cornerBasis.coord 0)` of the
+barycentric coordinate `cornerBasis.coord 0` has corner values `(1, 0, 0)`; at the side midpoints
+`q₀, q₁, q₂` it takes the values `1/5, 2/5, 2/5` (`ruleExtension_wordMap_midpoint`). -/
+theorem ruleExtension_coord_cornerBasis_zero_corner (j : Fin 3) :
+    ruleExtension 0 (cornerBasis.coord 0) (corner j) = if j = 0 then 1 else 0 := by
+  rw [eqOn_ruleExtension 0 _ (corner_mem_vertices 0 j), coord_cornerBasis_corner]
+  exact if_congr eq_comm rfl rfl
 
-/-- The formula for `minimizer` in the barycentric coordinates `λᵢ = cornerBasis.coord i`. -/
-theorem minimizer_def (x : Plane) :
-    minimizer x = cornerBasis.coord 0 x * (2 * cornerBasis.coord 0 x - 1) +
-      8 / 5 * cornerBasis.coord 0 x * cornerBasis.coord 1 x +
-      8 / 5 * cornerBasis.coord 0 x * cornerBasis.coord 2 x +
-      4 / 5 * cornerBasis.coord 1 x * cornerBasis.coord 2 x := by
-  rfl
+/-- The level-`1` energy of the rule extension of `cornerBasis.coord 0` is `2`, its level-`0`
+energy. -/
+theorem energy_one_ruleExtension_coord_cornerBasis_zero :
+    energy 1 (ruleExtension 0 (cornerBasis.coord 0)) = 2 := by
+  rw [energy_succ_ruleExtension, energy_zero_eq_two] <;>
+    simp [coord_cornerBasis_corner, -corner_zero, -corner_one, -corner_two]
 
-/-- The corner values of `minimizer` are `(1, 0, 0)`. -/
-@[simp]
-theorem minimizer_corner (j : Fin 3) : minimizer (corner j) = if j = 0 then 1 else 0 := by
-  fin_cases j <;> norm_num [minimizer_def, coord_cornerBasis_corner, -corner_zero, -corner_one,
-    -corner_two]
-
-/-- `minimizer` follows the `(2/5, 2/5, 1/5)` rule at the three side midpoints. -/
-theorem minimizer_midpoint (i : Fin 3) :
-    minimizer (midpoint ℝ (corner (i + 1)) (corner (i + 2))) =
-      2 / 5 * (minimizer (corner (i + 1)) + minimizer (corner (i + 2))) +
-        1 / 5 * minimizer (corner i) := by
-  fin_cases i <;>
-    simp only [minimizer_def, AffineMap.map_midpoint, midpoint_eq_add_div_two,
-      coord_cornerBasis_corner] <;> norm_num
-
-/-- The unrenormalised level-`1` energy of `minimizer` is `6/5`. -/
-theorem sum_energy_zero_comp_cellMap_minimizer :
-    ∑ i, energy 0 (minimizer ∘ cellMap i) = 6 / 5 := by
-  rw [(sum_energy_zero_comp_cellMap_eq_iff minimizer).2 minimizer_midpoint,
-    energy_zero_eq_two (minimizer_corner 0) (minimizer_corner 1) (minimizer_corner 2)]
-  norm_num
+/-- The unrenormalised level-`1` energy of the rule extension of `cornerBasis.coord 0` is
+`6/5`. -/
+theorem sum_energy_zero_comp_cellMap_ruleExtension_coord_cornerBasis_zero :
+    ∑ i, energy 0 (ruleExtension 0 (cornerBasis.coord 0) ∘ cellMap i) = 6 / 5 := by
+  have h := energy_succ 0 (ruleExtension 0 (cornerBasis.coord 0))
+  rw [energy_one_ruleExtension_coord_cornerBasis_zero] at h
+  linarith
 
 /-- **The unrenormalised level-`1` minimum.** Among the functions with corner values
 `(1, 0, 0)`, the least value of `∑ᵢ E₀(g ∘ Fᵢ)` is `6/5 = (3/5) E₀`. -/
 theorem isLeast_sum_energy_zero_comp_cellMap :
     IsLeast {s | ∃ g : Plane → ℝ, g (corner 0) = 1 ∧ g (corner 1) = 0 ∧ g (corner 2) = 0 ∧
       ∑ i, energy 0 (g ∘ cellMap i) = s} (6 / 5) := by
-  refine ⟨⟨minimizer, minimizer_corner 0, minimizer_corner 1, minimizer_corner 2,
-    sum_energy_zero_comp_cellMap_minimizer⟩, ?_⟩
+  refine ⟨⟨ruleExtension 0 (cornerBasis.coord 0), ruleExtension_coord_cornerBasis_zero_corner 0,
+    ruleExtension_coord_cornerBasis_zero_corner 1, ruleExtension_coord_cornerBasis_zero_corner 2,
+    sum_energy_zero_comp_cellMap_ruleExtension_coord_cornerBasis_zero⟩, ?_⟩
   rintro s ⟨g, h₀, h₁, h₂, rfl⟩
   have h := mul_energy_zero_le_sum_energy_zero_comp_cellMap g
   rw [energy_zero_eq_two h₀ h₁ h₂] at h
@@ -187,11 +170,6 @@ theorem isLeast_mul_sum_energy_zero_comp_cellMap_iff {c : ℝ} :
   · rintro rfl
     convert hl (by norm_num) using 1
     norm_num
-
-/-- The level-`1` energy of `minimizer` is `2`, its level-`0` energy. -/
-theorem energy_one_minimizer : energy 1 minimizer = 2 := by
-  rw [energy_succ, sum_energy_zero_comp_cellMap_minimizer]
-  norm_num
 
 /-- **Level-`1` energy `2` forces the rule values.** A function with corner values `(1, 0, 0)`
 has `E₁ = 2` exactly when it takes the values `1/5, 2/5, 2/5` at the side midpoints
