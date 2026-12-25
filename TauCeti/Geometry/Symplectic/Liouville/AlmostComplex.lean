@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Liouville.AlmostComplex.Radial
-public import TauCeti.Geometry.Symplectic.Liouville.RadialHamiltonian
+public import TauCeti.Geometry.Symplectic.Liouville.CylindricalEnd
 
 /-!
 # Almost complex structures of contact type on a Liouville completion

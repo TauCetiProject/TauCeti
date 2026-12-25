@@ -23,9 +23,10 @@ function of `Z` on an open set `U`: it is smooth on `U` and `dρ(Z) = ρ` there.
 radial coordinate of the cylindrical end of a Liouville completion
 (`TauCeti.liouvilleRadialCoordinate`) and that of a collar of the boundary of a Liouville domain
 inside a larger symplectic manifold (`TauCeti.IsLiouvilleDomain.exists_collarRadialFunction`). An
-almost complex structure `J` is of **contact type** at a point of `U` when `dρ ∘ J = -α` there. For
-such `J` the function `ρ ∘ u` is subharmonic along `J`-holomorphic curves `u`, which is the source
-of the maximum principles that confine the solutions of Floer's equation.
+almost complex structure `J` is of **contact type** at a point of `U` when `dρ ∘ J = -α` there.
+When moreover `dα = ω` and `J` is `ω`-tame, the function `ρ ∘ u` is subharmonic along
+`J`-holomorphic curves `u`, which is the source of the maximum principles that confine the solutions
+of Floer's equation.
 
 This file shows that a compatible `J₀` can be changed inside `U` to a compatible structure of
 contact type. For a smooth function `χ` with support in `U`, there is a smooth compatible `J` which
