@@ -60,6 +60,7 @@ The two directions of the characterization are proved for arbitrary unitary repr
   coefficients of unit vectors of irreducible unitary representations are extreme.
 * `Matrix.PosSemidef.mem_extremePoints_positiveTypeOne_iff`: a normalized continuous function of
   positive type is extreme exactly when its GNS representation is topologically irreducible.
+* `TauCeti.one_mem_extremePoints_positiveTypeOne`: the constant function `1` is pure.
 
 ## References
 
@@ -285,3 +286,20 @@ theorem mem_extremePoints_positiveTypeOne_iff
     rwa [heq] at this
 
 end Matrix.PosSemidef
+
+namespace TauCeti
+
+variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- The constant function `1` is a pure function of positive type: it is the coefficient of a unit
+vector of the trivial representation of `G` on `ℂ`, which is topologically irreducible. -/
+theorem one_mem_extremePoints_positiveTypeOne :
+    (1 : G → ℂ) ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G) := by
+  have heq : (fun g ↦ ⟪(1 : ℂ), ContRepresentation.trivial ℂ G ℂ g 1⟫_ℂ) = 1 := by
+    ext g
+    simp
+  exact heq ▸ ContRepresentation.IsTopologicallyIrreducible.mem_extremePoints_positiveTypeOne
+    ContRepresentation.isTopologicallyIrreducible_trivial_self ContRepresentation.isUnitary_trivial
+    (by simp) (by simpa using continuous_const)
+
+end TauCeti
