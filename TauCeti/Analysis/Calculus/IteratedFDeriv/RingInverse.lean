@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Operator.Bilinear
 
 /-!
@@ -137,16 +138,13 @@ theorem norm_iteratedFDeriv_ringInverse_add_le (m : ℕ) (a : R) (Λ : E →L[�
     (hx : IsUnit (a + Λ x)) :
     ‖iteratedFDeriv 𝕜 m (fun y ↦ Ring.inverse (a + Λ y)) x‖ ≤
       m ! * ‖Λ‖ ^ m * ‖Ring.inverse (a + Λ x)‖ ^ (m + 1) := by
-  -- The family is `r ↦ (a + r)⁻¹`, smooth on the open set where `a + r` is a unit, after `Λ`.
+  -- The family is `r ↦ (a + r)⁻¹`, smooth at the unit `a + Λ x`, after `Λ`.
   set f : R → R := fun r ↦ Ring.inverse (a + r)
-  set U : Set R := {r | IsUnit (a + r)}
-  have hU : IsOpen U := Units.isOpen.preimage (continuous_const_add a)
-  have hf : ContDiffOn 𝕜 ⊤ f U := fun r hr ↦
-    (ContDiffAt.inverse (contDiffAt_const.add contDiffAt_id) hr).contDiffWithinAt
-  have hD := Λ.iteratedFDerivWithin_comp_right hf hU.uniqueDiffOn
-    (hU.preimage Λ.continuous).uniqueDiffOn hx (i := m) (by exact_mod_cast le_top)
-  rw [iteratedFDerivWithin_of_isOpen m (hU.preimage Λ.continuous) hx,
-    iteratedFDerivWithin_of_isOpen m hU hx, iteratedFDeriv_comp_add_left] at hD
+  have hf : ContDiffAt 𝕜 m f (Λ.toContinuousAffineMap x) :=
+    ContDiffAt.inverse (contDiffAt_const.add contDiffAt_id) hx
+  have hD := Λ.toContinuousAffineMap.iteratedFDeriv_comp_right hf le_rfl
+  rw [ContinuousLinearMap.toContinuousAffineMap_contLinear,
+    ContinuousLinearMap.coe_toContinuousAffineMap, iteratedFDeriv_comp_add_left] at hD
   obtain ⟨u, hu⟩ := hx
   have hinv := norm_iteratedFDeriv_ringInverse_le (𝕜 := 𝕜) m u
   rw [← Ring.inverse_unit, hu] at hinv

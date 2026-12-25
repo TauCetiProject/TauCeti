@@ -703,15 +703,13 @@ theorem isOrthogonalKerProjection_sobolevGaugeFixedOperator (hx : ContDiff ℝ 1
   exact ContinuousLinearMap.isOrthogonalKerProjection_orthogonalKerProjection
     sobolevFieldValues_injective _
 
-/-- **The values of the kernel projection of `L_x`** at a `C¹` vortex `x` with `|α| → 1` and
-`∇₁ α → 0` at infinity and with `L∞` class `a`: the `L²` values of the projection of `u` onto the
-kernel of `L_x` are the orthogonal projection of the values of `u` onto the values of the
-kernel. -/
-theorem sobolevFieldValues_orthogonalKerProjection (hx : ContDiff ℝ 1 x)
-    (hsol : ∀ z, equation x z = 0)
-    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
-    (hcov : Tendsto (fun z ↦ covariantDerivative x z 1) (cocompact ℂ) (𝓝 0))
-    (hax : a =ᵐ[μ⊤] x)
+/-- **The values of the kernel projection of `L_a`** at an `L∞` coefficient `a` at which `L_a`
+has a finite-dimensional kernel, for instance the class of a vortex
+(`TauCeti.Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator`): the `L²` values of the
+projection of `u` onto the kernel of `L_a` are the orthogonal projection of the values of `u` onto
+the values of the kernel. -/
+theorem sobolevFieldValues_orthogonalKerProjection
+    [FiniteDimensional ℝ (sobolevGaugeFixedOperator a).ker]
     [((sobolevGaugeFixedOperator a).ker.map
       sobolevFieldValues.toLinearMap).HasOrthogonalProjection]
     (u : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) :
@@ -719,8 +717,8 @@ theorem sobolevFieldValues_orthogonalKerProjection (hx : ContDiff ℝ 1 x)
         (sobolevGaugeFixedOperator a) u) =
       ((sobolevGaugeFixedOperator a).ker.map sobolevFieldValues.toLinearMap).starProjection
         (sobolevFieldValues u) :=
-  (isOrthogonalKerProjection_sobolevGaugeFixedOperator hx hsol hlim hcov
-    hax).map_apply_eq_starProjection u
+  (ContinuousLinearMap.isOrthogonalKerProjection_orthogonalKerProjection
+    sobolevFieldValues_injective _).map_apply_eq_starProjection u
 
 /-- **The range of `L_x : H¹ → L²` is closed** at a `C¹` vortex `x` with `|α| → 1` and
 `∇₁ α → 0` at infinity and with `L∞` class `a`. -/

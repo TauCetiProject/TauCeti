@@ -173,6 +173,67 @@ theorem sobolevNormalModelCompressedInverse_def (ξ : ℂ) :
 
 variable {a} {x : ℂ → EuclideanSpace ℝ (Fin 4)}
 
+/-- **The model commutes with the slow projections**: `T_ξ (u - π u, v) = (f₁, f₂ - Π f₂)` for
+`f = T_ξ (u, v)`, at every frequency, whenever `a` is the class of a continuous field and `L_a` has
+a finite-dimensional kernel. -/
+theorem sobolevFrequencyNormalModel_sobolevNormalModelFastProjection (hx : Continuous x)
+    (hax : a =ᵐ[μ⊤] x) [FiniteDimensional ℝ (Vortex.sobolevGaugeFixedOperator a).ker]
+    [((Vortex.sobolevGaugeFixedOperator a).ker.map
+      Vortex.sobolevFieldValues.toLinearMap).HasOrthogonalProjection]
+    (ξ : ℂ) (y : H¹ × H¹) :
+    sobolevFrequencyNormalModel a ξ (sobolevNormalModelFastProjection a y) =
+      WithLp.toLp 2 ((sobolevFrequencyNormalModel a ξ y).fst,
+        (sobolevFrequencyNormalModel a ξ y).snd - ((Vortex.sobolevGaugeFixedOperator a).ker.map
+          Vortex.sobolevFieldValues.toLinearMap).starProjection
+            (sobolevFrequencyNormalModel a ξ y).snd) := by
+  have hπ := (ContinuousLinearMap.isOrthogonalKerProjection_orthogonalKerProjection
+    Vortex.sobolevFieldValues_injective (Vortex.sobolevGaugeFixedOperator a)).mem_ker y.1
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hπ
+  have h₁ : (sobolevFrequencyNormalModel a ξ (sobolevNormalModelFastProjection a y)).fst =
+      (sobolevFrequencyNormalModel a ξ y).fst := by
+    rw [fst_sobolevFrequencyNormalModel, fst_sobolevFrequencyNormalModel,
+      sobolevNormalModelFastProjection_apply, map_sub, hπ, sub_zero]
+  have h₂ : (sobolevFrequencyNormalModel a ξ (sobolevNormalModelFastProjection a y)).snd =
+      (sobolevFrequencyNormalModel a ξ y).snd - ((Vortex.sobolevGaugeFixedOperator a).ker.map
+        Vortex.sobolevFieldValues.toLinearMap).starProjection
+          (sobolevFrequencyNormalModel a ξ y).snd := by
+    rw [starProjection_snd_sobolevFrequencyNormalModel ξ hx hax,
+      snd_sobolevFrequencyNormalModel, snd_sobolevFrequencyNormalModel,
+      sobolevNormalModelFastProjection_apply, map_sub, map_sub,
+      Vortex.sobolevFieldValues_orthogonalKerProjection, add_sub_assoc]
+  refine (WithLp.ext_iff _).2 (Prod.ext ?_ ?_)
+  · simp only [WithLp.ofLp_fst, h₁]
+  · simp only [WithLp.ofLp_snd, h₂]
+
+/-- **The projection onto the fast complement is smooth in the coefficient**: at an `L∞` class `a`
+at which `L_a` is onto with a finite-dimensional kernel, such as the class of a vortex,
+`b ↦ sobolevNormalModelFastProjection b` is smooth in operator norm. -/
+theorem contDiffAt_sobolevNormalModelFastProjection {n : WithTop ℕ∞}
+    [FiniteDimensional ℝ (Vortex.sobolevGaugeFixedOperator a).ker]
+    (hsurj : Function.Surjective (Vortex.sobolevGaugeFixedOperator a)) :
+    ContDiffAt ℝ n (sobolevNormalModelFastProjection :
+      Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤ → H¹ × H¹ →L[ℝ] H¹ × H¹) a :=
+  contDiffAt_const.sub (contDiffAt_const.clm_comp
+    ((Vortex.contDiffAt_orthogonalKerProjection_sobolevGaugeFixedOperator hsurj).clm_comp
+      contDiffAt_const))
+
+/-- **The stabilized model is smooth in the coefficient and the frequency.** At an `L∞` class `a`
+at which `L_a` is onto with a finite-dimensional kernel, such as the class of a vortex, and at every
+frequency `ξ`, zero included, the stabilized model is a smooth function of the class and the
+frequency, in operator norm. -/
+theorem contDiffAt_stabilizedSobolevNormalModel {n : WithTop ℕ∞}
+    [FiniteDimensional ℝ (Vortex.sobolevGaugeFixedOperator a).ker]
+    (hsurj : Function.Surjective (Vortex.sobolevGaugeFixedOperator a)) (ξ : ℂ) :
+    ContDiffAt ℝ n (fun p : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤ × ℂ ↦
+      stabilizedSobolevNormalModel p.1 p.2) (a, ξ) := by
+  have hE := (contDiffAt_sobolevNormalModelFastProjection (n := n) hsurj).comp (a, ξ)
+    contDiffAt_fst
+  have hπ := (Vortex.contDiffAt_orthogonalKerProjection_sobolevGaugeFixedOperator (n := n)
+    hsurj).comp (a, ξ) contDiffAt_fst
+  exact (contDiff_sobolevFrequencyNormalModel.contDiffAt.clm_comp hE).add
+    (contDiffAt_const.clm_comp (contDiffAt_const.clm_comp (contDiffAt_const.clm_comp
+      (hπ.clm_comp contDiffAt_const))))
+
 section Vortex
 
 variable (hx : ContDiff ℝ 1 x) (hsol : ∀ z, Vortex.equation x z = 0)
@@ -233,44 +294,15 @@ private theorem exists_sobolevFrequencyNormalModel_eq
   · -- At frequency zero the solution is the complementary inverse.
     exact ⟨_, sobolevNormalModelComplementaryInverse_spec hx hsol hlim hcov hax f⟩
   · -- At a nonzero frequency it is the inverse, whose slow part is `b_P(ξ⁻¹) Π (f₂ - Π f₂) = 0`.
+    have := Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
     refine ⟨(sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ).symm _,
       Vortex.sobolevFieldValues_injective ?_,
       sobolevFrequencyNormalModel_sobolevFrequencyNormalModelEquiv_symm_apply ξ hx hsol hlim hcov
         hax hξ _⟩
-    rw [Vortex.sobolevFieldValues_orthogonalKerProjection hx hsol hlim hcov hax,
+    rw [Vortex.sobolevFieldValues_orthogonalKerProjection,
       starProjection_fst_sobolevFrequencyNormalModelEquiv_symm hx hsol hlim hcov hax hξ,
       WithLp.toLp_snd, map_sub, Submodule.starProjection_starProjection_apply, sub_self, map_zero,
       map_zero]
-
-/-- **The model commutes with the slow projections**: `T_ξ (u - π u, v) = (f₁, f₂ - Π f₂)` for
-`f = T_ξ (u, v)`, at every frequency. -/
-theorem sobolevFrequencyNormalModel_sobolevNormalModelFastProjection
-    [((Vortex.sobolevGaugeFixedOperator a).ker.map
-      Vortex.sobolevFieldValues.toLinearMap).HasOrthogonalProjection]
-    (ξ : ℂ) (y : H¹ × H¹) :
-    sobolevFrequencyNormalModel a ξ (sobolevNormalModelFastProjection a y) =
-      WithLp.toLp 2 ((sobolevFrequencyNormalModel a ξ y).fst,
-        (sobolevFrequencyNormalModel a ξ y).snd - ((Vortex.sobolevGaugeFixedOperator a).ker.map
-          Vortex.sobolevFieldValues.toLinearMap).starProjection
-            (sobolevFrequencyNormalModel a ξ y).snd) := by
-  have hπ := (Vortex.isOrthogonalKerProjection_sobolevGaugeFixedOperator hx hsol hlim hcov
-    hax).mem_ker y.1
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hπ
-  have h₁ : (sobolevFrequencyNormalModel a ξ (sobolevNormalModelFastProjection a y)).fst =
-      (sobolevFrequencyNormalModel a ξ y).fst := by
-    rw [fst_sobolevFrequencyNormalModel, fst_sobolevFrequencyNormalModel,
-      sobolevNormalModelFastProjection_apply, map_sub, hπ, sub_zero]
-  have h₂ : (sobolevFrequencyNormalModel a ξ (sobolevNormalModelFastProjection a y)).snd =
-      (sobolevFrequencyNormalModel a ξ y).snd - ((Vortex.sobolevGaugeFixedOperator a).ker.map
-        Vortex.sobolevFieldValues.toLinearMap).starProjection
-          (sobolevFrequencyNormalModel a ξ y).snd := by
-    rw [starProjection_snd_sobolevFrequencyNormalModel ξ hx.continuous hax,
-      snd_sobolevFrequencyNormalModel, snd_sobolevFrequencyNormalModel,
-      sobolevNormalModelFastProjection_apply, map_sub, map_sub,
-      Vortex.sobolevFieldValues_orthogonalKerProjection hx hsol hlim hcov hax, add_sub_assoc]
-  refine (WithLp.ext_iff _).2 (Prod.ext ?_ ?_)
-  · simp only [WithLp.ofLp_fst, h₁]
-  · simp only [WithLp.ofLp_snd, h₂]
 
 /-- The stabilized model is onto: for `y` in the fast complement with `T_ξ y = (f₁, f₂ - Π f₂)`
 and `k` in the kernel of `L_x` with values `Π f₂`, it maps `w = y + (k, 0)` to `f`, and the fast
@@ -307,8 +339,8 @@ theorem isInvertible_stabilizedSobolevNormalModel (ξ : ℂ) :
   have hinj : Function.Injective (stabilizedSobolevNormalModel a ξ) := by
     refine (injective_iff_map_eq_zero _).2 fun y hy ↦ ?_
     rw [stabilizedSobolevNormalModel_apply,
-      sobolevFrequencyNormalModel_sobolevNormalModelFastProjection hx hsol hlim hcov hax,
-      Vortex.sobolevFieldValues_orthogonalKerProjection hx hsol hlim hcov hax] at hy
+      sobolevFrequencyNormalModel_sobolevNormalModelFastProjection hx.continuous hax,
+      Vortex.sobolevFieldValues_orthogonalKerProjection] at hy
     -- The slow component of the equation is `Π u = 0`.
     set K := (Vortex.sobolevGaugeFixedOperator a).ker.map Vortex.sobolevFieldValues.toLinearMap
     have hu : K.starProjection (Vortex.sobolevFieldValues y.1) = 0 := by
@@ -317,8 +349,8 @@ theorem isInvertible_stabilizedSobolevNormalModel (ξ : ℂ) :
     have hπu : ContinuousLinearMap.orthogonalKerProjection Vortex.sobolevFieldValues
         (Vortex.sobolevGaugeFixedOperator a) y.1 = 0 :=
       Vortex.sobolevFieldValues_injective (by
-        rw [Vortex.sobolevFieldValues_orthogonalKerProjection hx hsol hlim hcov hax, hu, map_zero])
-    rw [← sobolevFrequencyNormalModel_sobolevNormalModelFastProjection hx hsol hlim hcov hax,
+        rw [Vortex.sobolevFieldValues_orthogonalKerProjection, hu, map_zero])
+    rw [← sobolevFrequencyNormalModel_sobolevNormalModelFastProjection hx.continuous hax,
       sobolevNormalModelFastProjection_apply, hπu, sub_zero, hu, Prod.mk_zero_zero,
       WithLp.toLp_zero, add_zero] at hy
     exact eq_of_sobolevFrequencyNormalModel_eq hx hsol hlim hcov hax (ξ := ξ) hπu (by simp)
@@ -383,7 +415,7 @@ theorem sobolevNormalModelCompressedInverse_sobolevFrequencyNormalModel (ξ : �
   have := Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
   exact (sobolevNormalModelCompressedInverse_eq_iff hx hsol hlim hcov hax).2
     ⟨orthogonalKerProjection_fst_sobolevNormalModelFastProjection a y,
-      sobolevFrequencyNormalModel_sobolevNormalModelFastProjection hx hsol hlim hcov hax ξ y⟩
+      sobolevFrequencyNormalModel_sobolevNormalModelFastProjection hx.continuous hax ξ y⟩
 
 /-- **The compressed inverse vanishes on the slow cokernel**: `G_ξ f` only depends on
 `(f₁, f₂ - Π f₂)`. -/
@@ -598,41 +630,17 @@ theorem norm_iteratedFDeriv_sobolevPairValues_comp_sobolevNormalModelCompressedI
   exact (norm_iteratedFDeriv_sobolevPairValues_comp_sobolevNormalModelCompressedInverse_le hx hsol
     hlim hcov hax k ξ).trans (by gcongr)
 
-/-- **The projection onto the fast complement is smooth in the vortex**: at the `L∞` class `a` of a
-vortex, `b ↦ sobolevNormalModelFastProjection b` is smooth in operator norm. -/
-theorem contDiffAt_sobolevNormalModelFastProjection {n : WithTop ℕ∞} :
-    ContDiffAt ℝ n (sobolevNormalModelFastProjection :
-      Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤ → H¹ × H¹ →L[ℝ] H¹ × H¹) a := by
-  have := Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
-  exact contDiffAt_const.sub (contDiffAt_const.clm_comp
-    ((Vortex.contDiffAt_orthogonalKerProjection_sobolevGaugeFixedOperator
-      (Vortex.sobolevGaugeFixedOperator_surjective hx hsol hlim hax)).clm_comp contDiffAt_const))
-
-/-- **The stabilized model is smooth in the vortex and the frequency.** At the `L∞` class `a` of a
-vortex and at every frequency `ξ`, zero included, the stabilized model is a smooth function of the
-class and the frequency, in operator norm. -/
-theorem contDiffAt_stabilizedSobolevNormalModel {n : WithTop ℕ∞} (ξ : ℂ) :
-    ContDiffAt ℝ n (fun p : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤ × ℂ ↦
-      stabilizedSobolevNormalModel p.1 p.2) (a, ξ) := by
-  have hE := (contDiffAt_sobolevNormalModelFastProjection hx hsol hlim hcov hax (n := n)).comp
-    (a, ξ) contDiffAt_fst
-  have := Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
-  have hπ := (Vortex.contDiffAt_orthogonalKerProjection_sobolevGaugeFixedOperator (n := n)
-    (Vortex.sobolevGaugeFixedOperator_surjective hx hsol hlim hax)).comp (a, ξ) contDiffAt_fst
-  exact (contDiff_sobolevFrequencyNormalModel.contDiffAt.clm_comp hE).add
-    (contDiffAt_const.clm_comp (contDiffAt_const.clm_comp (contDiffAt_const.clm_comp
-      (hπ.clm_comp contDiffAt_const))))
-
 /-- **The compressed inverse is smooth in the vortex and the frequency.** At the `L∞` class `a` of
 a vortex and at every frequency `ξ`, zero included, `(a, ξ) ↦ G_ξ` is smooth in operator norm. -/
 theorem contDiffAt_sobolevNormalModelCompressedInverse {n : WithTop ℕ∞} (ξ : ℂ) :
     ContDiffAt ℝ n (fun p : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤ × ℂ ↦
       sobolevNormalModelCompressedInverse p.1 p.2) (a, ξ) := by
+  have := Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
+  have hsurj := Vortex.sobolevGaugeFixedOperator_surjective hx hsol hlim hax
   simp only [sobolevNormalModelCompressedInverse_def]
-  exact ((contDiffAt_sobolevNormalModelFastProjection hx hsol hlim hcov hax).comp (a, ξ)
-    contDiffAt_fst).clm_comp
-      ((contDiffAt_stabilizedSobolevNormalModel hx hsol hlim hcov hax ξ).clm_inverse
-        (isInvertible_stabilizedSobolevNormalModel hx hsol hlim hcov hax ξ))
+  exact ((contDiffAt_sobolevNormalModelFastProjection hsurj).comp (a, ξ) contDiffAt_fst).clm_comp
+    ((contDiffAt_stabilizedSobolevNormalModel hsurj ξ).clm_inverse
+      (isInvertible_stabilizedSobolevNormalModel hx hsol hlim hcov hax ξ))
 
 end Vortex
 
