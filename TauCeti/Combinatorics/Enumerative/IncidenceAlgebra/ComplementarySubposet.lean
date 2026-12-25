@@ -14,11 +14,12 @@ import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 # Möbius functions of complementary subposets of an Eulerian poset
 
 A poset `P` graded by `ℕ` is *Eulerian* (`TauCeti.IsEulerian`) when `μ(s, t) = (-1)^(ρ(t) - ρ(s))`
-for all `s ≤ t`, where `ρ` is the grade. Let `P` be a finite bounded Eulerian poset of rank `n ≥ 1`, let `Q` be a subset
-of `P` that contains `⊥` and `⊤`, and let `Q' = (P \ Q) ∪ {⊥, ⊤}`, both with the induced order.
-This file proves that `μ_Q(⊥, ⊤) = (-1)^(n + 1) μ_{Q'}(⊥, ⊤)`
-(`TauCeti.IsEulerian.mu_subposet_compl`). It is the source of the symmetry `β(S) = β([n - 1] \ S)` of the flag
-h-vector of an Eulerian poset, where `Q` consists of `⊥`, `⊤` and the elements with grade in `S`.
+for all `s ≤ t`, where `ρ` is the grade. Let `P` be a finite bounded Eulerian poset of rank
+`n ≥ 1`, let `Q` be a subset of `P` that contains `⊥` and `⊤`, and let `Q' = (P \ Q) ∪ {⊥, ⊤}`,
+both with the induced order. This file proves that `μ_Q(⊥, ⊤) = (-1)^(n + 1) μ_{Q'}(⊥, ⊤)`
+(`TauCeti.IsEulerian.mu_subposet_compl`). It is the source of the symmetry
+`β(S) = β([n - 1] \ S)` of the flag h-vector of an Eulerian poset, where `Q` consists of `⊥`, `⊤`
+and the elements with grade in `S`.
 
 The theorem is a statement about the interval `[⊥, ⊤]`, and it is first proved for an arbitrary
 interval `[a, b]` with `a ≠ b` in a locally finite graded poset
