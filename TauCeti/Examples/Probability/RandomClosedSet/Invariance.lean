@@ -55,6 +55,7 @@ representatives of `θ`. -/
 def shiftedLattice (θ : UnitAddCircle) : Closeds ℝ :=
   ({θ} : Closeds UnitAddCircle).preimage (AddCircle.continuous_mk' 1)
 
+@[simp]
 theorem mem_shiftedLattice_iff {θ : UnitAddCircle} {x : ℝ} :
     x ∈ shiftedLattice θ ↔ (x : UnitAddCircle) = θ :=
   Iff.rfl
@@ -64,8 +65,7 @@ theorem measurable_shiftedLattice : Measurable shiftedLattice := by
   have : {θ : UnitAddCircle | Disjoint (shiftedLattice θ : Set ℝ) C} =
       ((fun x : ℝ ↦ (x : UnitAddCircle)) '' C)ᶜ := by
     ext θ
-    simp only [mem_ofPred_eq, mem_compl_iff, mem_image, not_exists, not_and, disjoint_right,
-      SetLike.mem_coe, mem_shiftedLattice_iff]
+    simp [disjoint_right]
   rw [this]
   exact (hC.image (AddCircle.continuous_mk' 1)).isClosed.measurableSet.compl
 
@@ -73,11 +73,10 @@ theorem measurable_shiftedLattice : Measurable shiftedLattice := by
 `θ + x`, and the uniform law on the circle is translation invariant. -/
 theorem isStationary_shiftedLattice :
     IsStationary (volume : Measure UnitAddCircle) shiftedLattice := by
-  refine isStationary_of_measurePreserving measurable_shiftedLattice
+  refine isStationary_of_measurePreserving measurable_shiftedLattice.aemeasurable
     (fun x ↦ measurePreserving_add_right volume (x : UnitAddCircle)) fun x ↦ .of_forall fun θ ↦ ?_
   ext y
-  simp only [Closeds.coe_preimage, SetLike.mem_coe, mem_preimage, mem_shiftedLattice_iff,
-    AddCircle.coe_sub, sub_eq_iff_eq_add]
+  simp [sub_eq_iff_eq_add]
 
 /-- The shifted lattice is never empty and never the whole line. -/
 example (θ : UnitAddCircle) :
@@ -102,7 +101,7 @@ example (θ : UnitAddCircle) :
 /-- In a nontrivial σ-compact normed space a random point is not stationary, since it is nonempty
 and bounded. -/
 example {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [SigmaCompactSpace E] [Nontrivial E]
-    [IsProbabilityMeasure P] {ξ : Ω → E} (hξ : Measurable fun ω ↦ ({ξ ω} : Closeds E)) :
+    [IsProbabilityMeasure P] {ξ : Ω → E} (hξ : AEMeasurable (fun ω ↦ ({ξ ω} : Closeds E)) P) :
     ¬ IsStationary P fun ω ↦ ({ξ ω} : Closeds E) := by
   intro hs
   obtain ⟨ω, hω⟩ := (hs.ae_eq_empty_or_not_isBounded hξ).exists

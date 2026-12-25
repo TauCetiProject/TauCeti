@@ -79,7 +79,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {d : ℕ} {P : Measure Ω} [IsProbabi
 /-- **The Boolean model is stationary**: the law of its closed union set is translation
 invariant. -/
 theorem isStationary (h : IsBooleanModel P κ X G γ Q) : IsStationary P (booleanClosed κ X G) := by
-  refine (isStationary_iff_capacity h.measurable_booleanClosed).2 fun x C hC ↦ ?_
+  refine (isStationary_iff_capacity h.measurable_booleanClosed.aemeasurable).2 fun x C hC ↦ ?_
   rw [h.capacity_eq hC, h.capacity_eq (hC.image (continuous_add_const x))]
   -- `K - (C + x)` is a translate of `K - C`.
   have hvol (K : NonemptyCompacts (EuclideanSpace ℝ (Fin d))) :
@@ -93,7 +93,7 @@ theorem isStationary (h : IsBooleanModel P κ X G γ Q) : IsStationary P (boolea
 is invariant under linear isometries. -/
 theorem isIsotropic (h : IsBooleanModel P κ X G γ Q) (hQ : IsIsotropicGrainLaw Q) :
     IsIsotropic P (booleanClosed κ X G) := by
-  refine (isIsotropic_iff_capacity h.measurable_booleanClosed).2 fun f C hC ↦ ?_
+  refine (isIsotropic_iff_capacity h.measurable_booleanClosed.aemeasurable).2 fun f C hC ↦ ?_
   have hfC : IsCompact (f '' C) := hC.image f.continuous
   have : BorelSpace (NonemptyCompacts (EuclideanSpace ℝ (Fin d))) := borelSpace_nonemptyCompacts _
   have hmeas : Measurable fun K : NonemptyCompacts (EuclideanSpace ℝ (Fin d)) ↦
