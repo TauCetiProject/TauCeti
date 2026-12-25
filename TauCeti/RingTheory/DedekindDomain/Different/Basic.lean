@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.IntegralClosure.IntegralRestrict
+import TauCeti.RingTheory.Trace.RingHom
 
 /-!
 # The different ideal
@@ -511,8 +512,8 @@ module.** -/
 theorem mem_traceDual_one_iff_of_equiv (z : L₁) :
     z ∈ Submodule.traceDual A₁ K₁ (1 : Submodule B₁ L₁) ↔
       eL z ∈ Submodule.traceDual A₂ K₂ (1 : Submodule B₂ L₂) := by
-  have htr (u : L₁) : eK (Algebra.trace K₁ L₁ u) = Algebra.trace K₂ L₂ (eL u) := by
-    rw [Algebra.trace_eq_of_equiv_equiv eK eL hKL, RingEquiv.apply_symm_apply]
+  have htr (u : L₁) : eK (Algebra.trace K₁ L₁ u) = Algebra.trace K₂ L₂ (eL u) :=
+    (Algebra.trace_apply_of_equiv_equiv eK eL hKL u).symm
   have hrange (t : K₁) : t ∈ (algebraMap A₁ K₁).range ↔ eK t ∈ (algebraMap A₂ K₂).range :=
     ⟨fun ⟨a, ha⟩ ↦ ⟨eA a, by rw [← ha, hAK]⟩,
       fun ⟨a, ha⟩ ↦ ⟨eA.symm a, eK.injective (by rw [hAK, eA.apply_symm_apply, ha])⟩⟩
