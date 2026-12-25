@@ -201,7 +201,9 @@ attribute [local simp] G X GX
 /-- Expansion of an element in the ordered basis `1, g, x, gx`. -/
 lemma eq_sum_basis (p : SweedlerH4 K) :
     p = p.c₁ • 1 + p.cg • G + p.cx • X + p.cgx • GX := by
-  simp
+  calc
+    p = ∑ i, (basis (K := K)).repr p i • basis i := ((basis (K := K)).sum_repr p).symm
+    _ = _ := by simp [Fin.sum_univ_succ]
 
 @[simp] lemma G_mul_G : (G : SweedlerH4 K) * G = 1 := by ext <;> simp
 @[simp] lemma G_mul_X : (G : SweedlerH4 K) * X = GX := by ext <;> simp
@@ -382,18 +384,16 @@ noncomputable instance : Bialgebra K (SweedlerH4 K) := by
         zero_tmul, smul_add]
       module)
 
-/-- **Sweedler's four-dimensional Hopf algebra.** -/
-@[expose] noncomputable def antipodeLinearMap : SweedlerH4 K →ₗ[K] SweedlerH4 K :=
-  { toFun := fun p ↦ ⟨p.c₁, p.cg, p.cgx, -p.cx⟩
-    map_add' := fun p q ↦ by ext <;> simp [add_comm]
-    map_smul' := fun r p ↦ by ext <;> simp }
-
+/-- The Hopf algebra structure on Sweedler's four-dimensional algebra. -/
 noncomputable instance : HopfAlgebra K (SweedlerH4 K) := by
-  let S := antipodeLinearMap (K := K)
-  have hS1 : S (1 : SweedlerH4 K) = 1 := by ext <;> simp [S, antipodeLinearMap]
-  have hSG : S (G : SweedlerH4 K) = G := by ext <;> simp [S, antipodeLinearMap]
-  have hSX : S (X : SweedlerH4 K) = -GX := by ext <;> simp [S, antipodeLinearMap]
-  have hSGX : S (GX : SweedlerH4 K) = X := by ext <;> simp [S, antipodeLinearMap]
+  let S : SweedlerH4 K →ₗ[K] SweedlerH4 K :=
+    { toFun := fun p ↦ ⟨p.c₁, p.cg, p.cgx, -p.cx⟩
+      map_add' := fun p q ↦ by ext <;> simp [add_comm]
+      map_smul' := fun r p ↦ by ext <;> simp }
+  have hS1 : S (1 : SweedlerH4 K) = 1 := by ext <;> simp [S]
+  have hSG : S (G : SweedlerH4 K) = G := by ext <;> simp [S]
+  have hSX : S (X : SweedlerH4 K) = -GX := by ext <;> simp [S]
+  have hSGX : S (GX : SweedlerH4 K) = X := by ext <;> simp [S]
   exact
     { antipode := S
       mul_antipode_rTensor_comul := by
@@ -408,15 +408,19 @@ noncomputable instance : HopfAlgebra K (SweedlerH4 K) := by
 
 /-! ### The structure maps -/
 
+/-- The antipode of `H₄` in coordinates. -/
+lemma antipode_apply (p : SweedlerH4 K) :
+    HopfAlgebra.antipode K p = ⟨p.c₁, p.cg, p.cgx, -p.cx⟩ := by rfl
+
 @[simp] lemma antipode_G : HopfAlgebra.antipode K (G : SweedlerH4 K) = G := by
-  change antipodeLinearMap (K := K) G = G
-  ext <;> simp [antipodeLinearMap]
+  rw [antipode_apply]
+  ext <;> simp
 @[simp] lemma antipode_X : HopfAlgebra.antipode K (X : SweedlerH4 K) = -GX := by
-  change antipodeLinearMap (K := K) X = -GX
-  ext <;> simp [antipodeLinearMap]
+  rw [antipode_apply]
+  ext <;> simp
 @[simp] lemma antipode_GX : HopfAlgebra.antipode K (GX : SweedlerH4 K) = X := by
-  change antipodeLinearMap (K := K) GX = X
-  ext <;> simp [antipodeLinearMap]
+  rw [antipode_apply]
+  ext <;> simp
 
 /-- The comultiplication of `H₄` in coordinates. -/
 lemma comul_apply (p : SweedlerH4 K) :
@@ -435,10 +439,6 @@ lemma comul_apply (p : SweedlerH4 K) :
 lemma counit_apply (p : SweedlerH4 K) : Coalgebra.counit (R := K) p = p.c₁ + p.cg := by
   rw [eq_sum_basis p]
   simp
-
-/-- The antipode of `H₄` in coordinates. -/
-lemma antipode_apply (p : SweedlerH4 K) :
-    HopfAlgebra.antipode K p = ⟨p.c₁, p.cg, p.cgx, -p.cx⟩ := by rfl
 
 /-- The square of the antipode negates the `x` and `gx` coordinates. -/
 @[simp] lemma antipode_antipode_apply (p : SweedlerH4 K) :
