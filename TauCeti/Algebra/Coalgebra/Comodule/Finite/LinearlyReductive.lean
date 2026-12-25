@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Splitting
 
 /-!
@@ -17,7 +18,10 @@ exact sequence of finite-dimensional comodules splits. For coordinate Hopf algeb
 identifies the invariant-complement definition of linear reductivity with its categorical
 formulation in the rational representation category. In particular all monomorphisms of
 finite-dimensional comodules over a linearly reductive coalgebra split
-(`TauCeti.Coalgebra.IsLinearlyReductive.splitMonoCategory`).
+(`TauCeti.Coalgebra.IsLinearlyReductive.splitMonoCategory`). So a finite-dimensional comodule is a
+direct summand of a finite direct sum of members of a family exactly when its matrix coefficients
+lie in the span of theirs
+(`TauCeti.Coalgebra.IsLinearlyReductive.matrixCoefficientSubmodule_le_iSup_iff_exists_retract`).
 
 No Hopf algebra structure or finite-dimensionality of the coalgebra is required. The monomorphism
 criterion and the middle-term splitting theorem hold more generally for finite comodules over a
@@ -130,6 +134,28 @@ theorem IsLinearlyReductive.splitMonoCategory (h : IsLinearlyReductive.{u, v, u}
     SplitMonoCategory (FGComoduleCat.{u, v, w} k C) :=
   let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
   ⟨fun f _ ↦ FGComoduleCat.isSplitMono_of_isCompletelyReducible h.isCompletelyReducible f⟩
+
+/-- **Direct summands are detected by matrix coefficients.** Over a linearly reductive coalgebra,
+the matrix coefficients of a finite-dimensional comodule `M` lie in the span of those of a family
+`F` if and only if `M` is a direct summand of a finite direct sum of members of `F`, with
+repetitions allowed. -/
+theorem IsLinearlyReductive.matrixCoefficientSubmodule_le_iSup_iff_exists_retract
+    {C : Type v} [AddCommGroup C] [Module k C] [Coalgebra k C]
+    (h : IsLinearlyReductive.{u, v, u} k C) {κ : Type} {M : FGComoduleCat.{u, v, w} k C}
+    {F : κ → FGComoduleCat.{u, v, w} k C} :
+    Comodule.matrixCoefficientSubmodule (R := k) (C := C) (M := M) ≤
+        ⨆ i, Comodule.matrixCoefficientSubmodule (R := k) (C := C) (M := F i) ↔
+      ∃ (ι : Type) (_ : Finite ι) (g : ι → κ), Nonempty (Retract M (⨁ fun j ↦ F (g j))) := by
+  rw [FGComoduleCat.matrixCoefficientSubmodule_le_iSup_iff_exists_mono_epi]
+  constructor
+  · rintro ⟨ι, hι, g, Z, i, p, _, _⟩
+    have : IsSplitMono i :=
+      FGComoduleCat.isSplitMono_of_isCompletelyReducible h.isCompletelyReducible i
+    have : IsSplitEpi p := (FGComoduleCat.incl.isSplitEpi_iff p).mp
+      (ComoduleCat.isSplitEpi_of_isLinearlyReductive h (FGComoduleCat.incl.map p))
+    exact ⟨ι, hι, g, ⟨{ i := section_ p ≫ i, r := retraction i ≫ p, retract := by simp }⟩⟩
+  · rintro ⟨ι, hι, g, ⟨r⟩⟩
+    exact ⟨ι, hι, g, M, r.i, 𝟙 M, inferInstance, inferInstance⟩
 
 end Coalgebra
 

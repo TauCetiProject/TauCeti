@@ -70,35 +70,16 @@ theorem exists_isTensorGenerator [Algebra.FiniteType K H] :
   have : Module.Finite K M := hM
   let X : FGComoduleCat.{u, u, u} K H := of (R := K) (C := H) M
   refine ⟨X, (isTensorGenerator_iff X).2 fun Y ↦ ?_⟩
-  -- The coefficients of all tensor powers of `X` span a subalgebra containing those of `X`.
-  let T : Submodule K H :=
-    ⨆ r : ℕ, Comodule.matrixCoefficientSubmodule (R := K) (C := H) (M := ↥(tensorPow X r))
-  have hone : (1 : H) ∈ T := Submodule.mem_iSup_of_mem 0 <| by
-    rw [tensorPow_zero, matrixCoefficientSubmodule_tensorUnit]
-    exact Submodule.mem_span_singleton_self 1
-  have hmul (x y : H) (hx : x ∈ T) (hy : y ∈ T) : x * y ∈ T := by
-    refine (?_ : T * T ≤ T) (Submodule.mul_mem_mul hx hy)
-    rw [Submodule.iSup_mul]
-    refine iSup_le fun r ↦ ?_
-    rw [Submodule.mul_iSup]
-    refine iSup_le fun q ↦ ?_
-    rw [mul_matrixCoefficientSubmodule_tensorPow]
-    exact le_iSup (fun r ↦
-      Comodule.matrixCoefficientSubmodule (R := K) (C := H) (M := ↥(tensorPow X r))) (q + r)
-  have hT : Comodule.matrixCoefficientSubmodule (R := K) (C := H) (M := Y) ≤ T := by
-    have hadjoin : Algebra.adjoin K (Comodule.matrixCoefficientSet (R := K) (C := H) (M := M)) ≤
-        T.toSubalgebra hone hmul := by
-      refine Algebra.adjoin_le fun c hc ↦ Submodule.mem_iSup_of_mem 1 ?_
-      rw [matrixCoefficientSubmodule_eq_of_iso (ρ_ X)]
-      exact Submodule.subset_span hc
-    intro c _
-    have hc : c ∈ Comodule.matrixCoefficientSubalgebra (R := K) (C := H) (M := M) := by
-      rw [htop]
-      trivial
-    exact hadjoin hc
+  -- The coefficients of `X` generate `H`, so the coefficients of its tensor powers span `H`.
+  have hT : ⨆ r : ℕ, Comodule.matrixCoefficientSubmodule (R := K) (C := H) (M := ↥(tensorPow X r)) =
+      ⊤ := by
+    rw [iSup_matrixCoefficientSubmodule_tensorPow, Algebra.toSubmodule_eq_top]
+    -- The carrier of `X` is `M`, by definition.
+    exact htop
   obtain ⟨ι, _, g, Z, i, p, hip⟩ := exists_mono_epi_of_matrixCoefficientSubmodule_le_iSup
     (M := Y) (F := fun r ↦ tensorPow X r ⊗ tensorPow Xᘁ 0) <|
-    hT.trans <| iSup_mono fun r ↦ (matrixCoefficientSubmodule_eq_of_iso (ρ_ (tensorPow X r))).ge
+    (le_top.trans_eq hT.symm).trans <| iSup_mono fun r ↦
+      (matrixCoefficientSubmodule_eq_of_iso (ρ_ (tensorPow X r))).ge
   exact ⟨ι, inferInstance, g, fun _ ↦ 0, Z, i, p, hip⟩
 
 /-- **A tensor generator makes the Hopf algebra finitely generated.** If a finite-dimensional
