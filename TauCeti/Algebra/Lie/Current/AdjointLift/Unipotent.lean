@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Basic
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 import TauCeti.Algebra.Lie.Basic
-import TauCeti.Algebra.Lie.Current.CentralExtension
 import TauCeti.Algebra.Lie.Current.Perfect
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.LinearAlgebra.End.Exp
@@ -135,8 +134,9 @@ theorem loopLift_eq_expAd [LieAlgebra ℚ (LieAlgebra.ofTwoCocycle (twoCocycleOf
     (hx : IsNilpotent (ad R C x))
     (hg : ∀ u, loopAdjoint R H g u = IsNilpotent.exp (ad R C x) u) :
     loopLift hΦ hΦs g = expAd (ofProd _ (x, 0))
-      (isNilpotent_ad_ofProd hΦ hΦs hx).exists_pow_apply_eq_zero := by
-  have hnil := isNilpotent_ad_ofProd hΦ hΦs hx
+      ((ofTwoCocycle.isNilpotent_ad_ofProd_iff _).2 hx).exists_pow_apply_eq_zero := by
+  have hnil := (ofTwoCocycle.isNilpotent_ad_ofProd_iff
+    (twoCocycleOfBilinear R 𝔤 Φ hΦ hΦs) (m := 0)).2 hx
   refine LieEquiv.ext fun v ↦ LieHom.congr_fun (lieHom_eq_of_comp_eq_of_ker_le_center
     (f := (loopLift hΦ hΦs g).toLieHom) (g := (expAd _ hnil.exists_pow_apply_eq_zero).toLieHom)
     hperfect _ (ofTwoCocycle.ker_proj_le_center _) (LieHom.ext fun v ↦ ?_) ?_) v

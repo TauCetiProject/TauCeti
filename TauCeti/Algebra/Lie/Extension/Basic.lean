@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Algebra.Lie.Extension
 public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Extensions built from 2-cocycles
@@ -25,7 +26,8 @@ and comparisons with extensions whose kernels are themselves abelian Lie algebra
   equivalence, so that finiteness transfers to `LieAlgebra.ofTwoCocycle c`;
 * `LieAlgebra.ofTwoCocycle.proj`: the projection onto `L` as a surjective Lie algebra
   homomorphism, whose kernel `0 × M` is an abelian ideal, central for trivial coefficients
-  (`LieAlgebra.ofTwoCocycle.ker_proj_le_center`);
+  (`LieAlgebra.ofTwoCocycle.ker_proj_le_center`), so that `(x, m)` is ad-nilpotent exactly when
+  `x` is (`LieAlgebra.ofTwoCocycle.isNilpotent_ad_ofProd_iff`);
 * `LieAlgebra.ofTwoCocycle.map` and `LieAlgebra.ofTwoCocycle.mapEquiv`: for trivial coefficients,
   the morphisms and isomorphisms of central extensions `(x, m) ↦ (φ x, e m)` induced by a map `φ`
   of the quotients and a linear map `e` of the kernels carrying one cocycle to the other;
@@ -120,6 +122,14 @@ lemma ker_proj_le_center [LieModule.IsTrivial L M] : (proj c).ker ≤ center R (
     simp only [bracket_ofTwoCocycle, (mem_ker_proj c).1 hx, lie_zero, trivial_lie_zero, map_zero,
       sub_zero, add_zero]
     exact of_zero c
+
+/-- For trivial coefficients, an element `(x, m)` of the extension is ad-nilpotent if and only if
+its projection `x` is. -/
+@[simp]
+lemma isNilpotent_ad_ofProd_iff [LieModule.IsTrivial L M] {x : L} {m : M} :
+    IsNilpotent (ad R (ofTwoCocycle c) (ofProd c (x, m))) ↔ IsNilpotent (ad R L x) :=
+  ⟨fun h ↦ by simpa using (proj c).isNilpotent_ad_of_surjective (proj_surjective c) h,
+    fun h ↦ (proj c).isNilpotent_ad_of_ker_le_center (ker_proj_le_center c) (by simpa using h)⟩
 
 /-- The zero-coefficient Lie section over a subalgebra on which the cocycle vanishes.
 No triviality assumption on the coefficient action is needed. -/

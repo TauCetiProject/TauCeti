@@ -97,7 +97,7 @@ theorem loopCompletedEnvelopingAut_apply_eq_self_of_commute (a : R)
     (fun v ↦ ?_) (ρ := (loopCompletedEnvelopingAut hΦ hΦs a g).toAlgHom)
     (continuous_loopCompletedEnvelopingAut g)
     (loopCompletedEnvelopingAut_toCompletedEnveloping hΦ hΦs a g) hz
-  rw [← expAd_apply _ (isNilpotent_ad_ofProd hΦ hΦs hx'),
+  rw [← expAd_apply _ ((ofTwoCocycle.isNilpotent_ad_ofProd_iff _).2 hx'),
     ← loopLift_eq_expAd hΦ hΦs hperfect hx' hg']
   exact loopEnvelopingAut_ι ..
 
