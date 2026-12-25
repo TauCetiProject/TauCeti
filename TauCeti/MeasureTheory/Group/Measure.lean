@@ -128,6 +128,8 @@ compact.
   `μ`, so `μ(H ∩ K) = [K : H ∩ K]⁻¹` when `μ(K) = 1`.
 * `Subgroup.isOpen_of_haar_pos_ne_top`, `AddSubgroup.isOpen_of_addHaar_pos_ne_top`: a measurable
   subgroup of positive finite Haar measure in a locally compact group is open (Steinhaus).
+* `Subgroup.measure_eq_zero_of_ne_top`, `AddSubgroup.measure_eq_zero_of_ne_top`: in a preconnected
+  locally compact group, a proper measurable subgroup of finite Haar measure is null.
 * `Measure.isMulLeftInvariant_volume_prod`, `Measure.isAddLeftInvariant_volume_prod`,
   `Measure.isMulRightInvariant_volume_prod`, `Measure.isAddRightInvariant_volume_prod`: the
   instances for the `volume` of a product of invariant measure spaces.
@@ -792,6 +794,22 @@ theorem Subgroup.isOpen_of_haar_pos_ne_top {G : Type*} [Group G] [TopologicalSpa
     (Measure.div_mem_nhds_one_of_haar_pos_ne_top μ H hH hpos hfin) ?_)
   rintro _ ⟨x, hx, y, hy, rfl⟩
   exact H.div_mem hx hy
+
+/-- **Proper subgroups of a connected group are Haar null.** In a preconnected locally compact
+group, a proper measurable subgroup of finite Haar measure is null: otherwise it is open by
+Steinhaus' theorem, hence clopen, hence everything. -/
+@[to_additive /-- **Proper additive subgroups of a connected group are Haar null.** In a
+preconnected locally compact additive group, a proper measurable additive subgroup of finite Haar
+measure is null: otherwise it is open by Steinhaus' theorem, hence clopen, hence everything. -/]
+theorem Subgroup.measure_eq_zero_of_ne_top {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [PreconnectedSpace G] [MeasurableSpace G]
+    [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure] [μ.InnerRegularCompactLTTop]
+    {H : Subgroup G} (hH : MeasurableSet (H : Set G)) (hfin : μ H ≠ ∞) (hne : H ≠ ⊤) :
+    μ H = 0 := by
+  by_contra hpos
+  have hHo := H.isOpen_of_haar_pos_ne_top μ hH (pos_iff_ne_zero.2 hpos) hfin
+  refine hne (H.coe_eq_univ.1 ?_)
+  exact IsClopen.eq_univ ⟨H.isClosed_of_isOpen hHo, hHo⟩ ⟨1, H.one_mem⟩
 
 namespace MeasureTheory
 
