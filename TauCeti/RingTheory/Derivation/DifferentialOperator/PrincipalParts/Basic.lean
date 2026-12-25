@@ -347,7 +347,7 @@ theorem span_range_jet (m : ℕ) :
 /-- To prove an additive statement about principal parts, it suffices to prove it for the multiples
 `a • jet R A M m x` of jets. -/
 @[elab_as_elim]
-theorem inductionOn {m : ℕ} {motive : PrincipalParts R A M m → Prop}
+theorem induction_on {m : ℕ} {motive : PrincipalParts R A M m → Prop}
     (z : PrincipalParts R A M m) (smul_jet : ∀ (a : A) (x : M), motive (a • jet R A M m x))
     (add : ∀ y z, motive y → motive z → motive (y + z)) : motive z := by
   obtain ⟨z, rfl⟩ := mkQ_surjective R A M m z

@@ -106,7 +106,7 @@ the connection itself. -/
 theorem toRetraction_apply (c : ModuleConnection (KaehlerDifferential.D R A) M)
     (z : PrincipalParts R A M 1) :
     c.toRetraction z = toTensorKaehler R A M z + c (counit R A M 1 z) := by
-  induction z using PrincipalParts.inductionOn with
+  induction z using PrincipalParts.induction_on with
   | smul_jet a m => simp
   | add y z hy hz => simp only [map_add, hy, hz]; abel
 
@@ -138,6 +138,17 @@ theorem ofRetraction_apply (ρ : PrincipalParts R A M 1 →ₗ[A] M ⊗[A] Ω[A�
     (hρ : ρ ∘ₗ ofTensorKaehler R A M = LinearMap.id) (m : M) :
     ofRetraction ρ hρ m = ρ (jet R A M 1 m) := (rfl)
 
+@[simp]
+theorem ofRetraction_toRetraction (c : ModuleConnection (KaehlerDifferential.D R A) M) :
+    ofRetraction c.toRetraction c.toRetraction_comp_ofTensorKaehler = c := by
+  ext m
+  simp
+
+@[simp]
+theorem toRetraction_ofRetraction (ρ : PrincipalParts R A M 1 →ₗ[A] M ⊗[A] Ω[A⁄R])
+    (hρ : ρ ∘ₗ ofTensorKaehler R A M = LinearMap.id) : (ofRetraction ρ hρ).toRetraction = ρ :=
+  PrincipalParts.hom_ext fun m ↦ by simp
+
 variable (R A M) in
 /-- Connections on `M` are the first-order operators `M → M ⊗[A] Ω[A⁄R]` whose symbol is the
 identity, that is, the `A`-linear retractions of the inclusion of the Atiyah sequence. -/
@@ -146,8 +157,8 @@ def equivRetraction : ModuleConnection (KaehlerDifferential.D R A) M ≃
       ρ ∘ₗ ofTensorKaehler R A M = LinearMap.id} where
   toFun c := ⟨c.toRetraction, c.toRetraction_comp_ofTensorKaehler⟩
   invFun ρ := ofRetraction ρ.val ρ.property
-  left_inv c := by ext m; simp
-  right_inv ρ := Subtype.ext (PrincipalParts.hom_ext fun m ↦ by simp)
+  left_inv := ofRetraction_toRetraction
+  right_inv ρ := Subtype.ext (toRetraction_ofRetraction ρ.val ρ.property)
 
 @[simp]
 theorem coe_equivRetraction_apply (c : ModuleConnection (KaehlerDifferential.D R A) M) :
@@ -213,6 +224,18 @@ theorem ofTensorKaehler_ofSection (σ : M →ₗ[A] PrincipalParts R A M 1)
   rw [ofSection_apply, map_neg, ← h]
   simp
 
+@[simp]
+theorem ofSection_toSection (c : ModuleConnection (KaehlerDifferential.D R A) M) :
+    ofSection c.toSection c.counit_comp_toSection = c := by
+  ext m
+  simp
+
+@[simp]
+theorem toSection_ofSection (σ : M →ₗ[A] PrincipalParts R A M 1)
+    (hσ : counit R A M 1 ∘ₗ σ = LinearMap.id) : (ofSection σ hσ).toSection = σ := by
+  ext m
+  rw [toSection_apply, ofTensorKaehler_ofSection, sub_sub_cancel]
+
 variable (R A M) in
 /-- **The splitting criterion.** Connections on `M` are the `A`-linear splittings of the jet
 projection `P¹(M) → M` of the Atiyah sequence. The connection `∇` and the section `σ` determine each
@@ -221,10 +244,8 @@ def equivSection : ModuleConnection (KaehlerDifferential.D R A) M ≃
     {σ : M →ₗ[A] PrincipalParts R A M 1 // counit R A M 1 ∘ₗ σ = LinearMap.id} where
   toFun c := ⟨c.toSection, c.counit_comp_toSection⟩
   invFun σ := ofSection σ.val σ.property
-  left_inv c := by ext m; simp
-  right_inv σ := by
-    refine Subtype.ext (LinearMap.ext fun m ↦ ?_)
-    rw [toSection_apply, ofTensorKaehler_ofSection, sub_sub_cancel]
+  left_inv := ofSection_toSection
+  right_inv σ := Subtype.ext (toSection_ofSection σ.val σ.property)
 
 @[simp]
 theorem coe_equivSection_apply (c : ModuleConnection (KaehlerDifferential.D R A) M) :
@@ -234,6 +255,16 @@ theorem coe_equivSection_apply (c : ModuleConnection (KaehlerDifferential.D R A)
 theorem equivSection_symm_apply
     (σ : {σ : M →ₗ[A] PrincipalParts R A M 1 // counit R A M 1 ∘ₗ σ = LinearMap.id}) :
     (equivSection R A M).symm σ = ofSection σ.val σ.property := (rfl)
+
+/-- The retraction attached to a connection vanishes on the image of the section attached to it. -/
+@[simp]
+theorem toRetraction_toSection (c : ModuleConnection (KaehlerDifferential.D R A) M) (m : M) :
+    c.toRetraction (c.toSection m) = 0 := by
+  simp [toRetraction_apply]
+
+theorem toRetraction_comp_toSection (c : ModuleConnection (KaehlerDifferential.D R A) M) :
+    c.toRetraction ∘ₗ c.toSection = 0 :=
+  LinearMap.ext c.toRetraction_toSection
 
 /-- The splitting of `P¹(M)` attached to a connection: the section and the retraction are the two
 complementary projections. -/
@@ -249,7 +280,7 @@ theorem range_toSection (c : ModuleConnection (KaehlerDifferential.D R A) M) :
     LinearMap.range c.toSection = LinearMap.ker c.toRetraction := by
   refine le_antisymm ?_ fun z hz ↦ ⟨counit R A M 1 z, ?_⟩
   · rintro _ ⟨m, rfl⟩
-    simp [toRetraction_apply]
+    simp
   · simpa [LinearMap.mem_ker.1 hz] using c.toSection_counit_add_ofTensorKaehler_toRetraction z
 
 /-- An `A`-linear map is horizontal exactly when it intertwines the two sections of the jet
@@ -257,10 +288,8 @@ projections. -/
 theorem isHorizontal_iff_map_comp_toSection {c : ModuleConnection (KaehlerDifferential.D R A) M}
     {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N} :
     c.IsHorizontal c' f ↔ map R f 1 ∘ₗ c.toSection = c'.toSection ∘ₗ f := by
-  rw [isHorizontal_iff, LinearMap.ext_iff]
-  refine forall_congr' fun m ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, toSection_apply, toSection_apply, map_sub,
-    map_ofTensorKaehler, map_jet, sub_right_inj, ofTensorKaehler_injective.eq_iff, eq_comm]
+  simp [isHorizontal_iff, LinearMap.ext_iff, toSection_apply, ofTensorKaehler_injective.eq_iff,
+    eq_comm]
 
 /-- The section attached to the connection `d` on `A` is `a ↦ a • jet 1 1`. -/
 theorem toSection_moduleConnection (a : A) :

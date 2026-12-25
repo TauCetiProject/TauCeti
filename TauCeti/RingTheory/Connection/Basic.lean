@@ -229,8 +229,7 @@ theorem IsHorizontal.mapForms {c : ModuleConnection d M} {c' : ModuleConnection 
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (φ : Ω →ₗ[A] Ω') (hφ : ∀ a, φ (d a) = d' a) :
     (c.mapForms φ hφ).IsHorizontal (c'.mapForms φ hφ) f := by
   intro m
-  rw [mapForms_apply, mapForms_apply, hf, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
-    LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
+  simp [hf m, ← LinearMap.comp_apply]
 
 end MapForms
 

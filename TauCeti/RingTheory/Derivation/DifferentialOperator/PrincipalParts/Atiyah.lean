@@ -160,7 +160,7 @@ value map. -/
 theorem toTensorKaehler_smul (a : A) (z : PrincipalParts R A M 1) :
     toTensorKaehler R A M (a • z) =
       a • toTensorKaehler R A M z - counit R A M 1 z ⊗ₜ[A] KaehlerDifferential.D R A a := by
-  induction z using inductionOn with
+  induction z using induction_on with
   | smul_jet b x =>
     simp only [smul_smul, toTensorKaehler_smul_jet, Derivation.leibniz, TensorProduct.tmul_add,
       TensorProduct.tmul_smul, map_smul, counit_jet, ← TensorProduct.smul_tmul']
@@ -180,12 +180,14 @@ theorem toTensorKaehler_ofTensorKaehler (t : M ⊗[A] Ω[A⁄R]) :
 /-- Every first-order principal part is the jet of its value plus an `M`-valued one-form. -/
 theorem jet_counit_add_ofTensorKaehler_toTensorKaehler (z : PrincipalParts R A M 1) :
     jet R A M 1 (counit R A M 1 z) + ofTensorKaehler R A M (toTensorKaehler R A M z) = z := by
-  induction z using inductionOn with
+  induction z using induction_on with
   | smul_jet a x => simp
   | add y z hy hz =>
     simp only [map_add]
     rw [add_add_add_comm, hy, hz]
 
+/-- **The Atiyah sequence is exact on the left**: the inclusion of the `M`-valued one-forms into
+`P¹(M)` is injective for every `A`-module `M`, since `toTensorKaehler` is a retraction of it. -/
 theorem ofTensorKaehler_injective : Function.Injective (ofTensorKaehler R A M) :=
   Function.LeftInverse.injective toTensorKaehler_ofTensorKaehler
 
@@ -211,8 +213,7 @@ which is the identification of `Ω[A⁄R]` with `I / I²` for the diagonal ideal
 theorem selfEquiv_ofTensorKaehler_one_tmul_D (a : A) :
     selfEquiv R A 1 (ofTensorKaehler R A A (1 ⊗ₜ[A] KaehlerDifferential.D R A a)) =
       Ideal.Quotient.mk _ (1 ⊗ₜ[R] a - a ⊗ₜ[R] 1) := by
-  rw [ofTensorKaehler_tmul_D, ← mkQ_tmul, map_sub, selfEquiv_mkQ, selfEquiv_jet, smul_eq_mul,
-    mul_one, map_sub]
+  simp [← mkQ_tmul]
 
 /-- For `M = A` the inclusion of the Atiyah sequence is the inclusion of the first summand in the
 canonical splitting `P¹(A) ≃ Ω[A⁄R] × A`. -/
@@ -240,8 +241,8 @@ theorem mapAlgebra_ofTensorKaehler_tmul {B M_B : Type*} [CommRing B] [Algebra R 
   induction ω using KaehlerDifferential.inductionOn generalizing x with
   | D a => simp [algebraMap_smul]
   | smul a ω ih =>
-    rw [← TensorProduct.smul_tmul, ih, map_smul, map_smul, ← algebraMap_smul B a (fM x),
-      ← algebraMap_smul B a (KaehlerDifferential.map R R A B ω), TensorProduct.smul_tmul]
+    rw [← TensorProduct.smul_tmul, ih]
+    simp [TensorProduct.smul_tmul]
   | add ω η hω hη => simp only [TensorProduct.tmul_add, map_add, hω, hη]
 
 /-- The inclusion of the one-forms is natural in the module. -/
@@ -257,7 +258,7 @@ theorem map_ofTensorKaehler (φ : M →ₗ[A] M') (t : M ⊗[A] Ω[A⁄R]) :
 @[simp]
 theorem toTensorKaehler_map (φ : M →ₗ[A] M') (z : PrincipalParts R A M 1) :
     toTensorKaehler R A M' (map R φ 1 z) = φ.rTensor Ω[A⁄R] (toTensorKaehler R A M z) := by
-  induction z using inductionOn with
+  induction z using induction_on with
   | smul_jet a x => simp
   | add y z hy hz => simp only [map_add, hy, hz]
 
