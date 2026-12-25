@@ -21,7 +21,10 @@ morphisms `M ⟶ x_* T` of sheaves of modules correspond to `R_x`-linear maps `M
 
 * `TauCeti.SheafOfModules.skyscraper`: the skyscraper sheaf of modules at `x` with value `T`;
 * `TauCeti.SheafOfModules.skyscraperHomEquiv`: `(M_x →ₗ[R_x] T) ≃ (M ⟶ x_* T)`, natural in `M`
-  (`TauCeti.SheafOfModules.skyscraperHomEquiv_naturality_left`).
+  (`TauCeti.SheafOfModules.skyscraperHomEquiv_naturality_left`);
+* `TauCeti.SheafOfModules.skyscraperStalkEquiv`: the stalk of `x_* T` at `x` is `T`,
+  computed on germs by `TauCeti.SheafOfModules.skyscraperStalkEquiv_germ`, with inverse computed by
+  `TauCeti.SheafOfModules.skyscraperStalkEquiv_symm_apply`.
 -/
 
 public section
@@ -106,6 +109,31 @@ lemma skyscraperHomEquiv_naturality_left {M' : _root_.SheafOfModules.{u} (ringCa
       β ≫ skyscraperHomEquiv x T M g :=
   _root_.SheafOfModules.Hom.ext
     (PresheafOfModules.skyscraperHomEquiv_naturality_left (S := R.obj) x T M.val β.val g)
+
+variable (R) in
+/-- The stalk at `x` of the skyscraper sheaf `x_* T` is `T`. -/
+def skyscraperStalkEquiv :
+    ↑(TopCat.Presheaf.stalk (skyscraper R x T).val.presheaf x)
+      ≃ₗ[↑(TopCat.Presheaf.stalk R.obj x)] T :=
+  PresheafOfModules.skyscraperStalkEquiv (S := R.obj) x T
+
+/-- The identification of the stalk at `x` of the skyscraper sheaf `x_* T` with `T` sends the germ
+of a section to its value at `x`. -/
+@[simp]
+lemma skyscraperStalkEquiv_germ (U : Opens X) (hx : x ∈ U)
+    (m : (skyscraper R x T).val.obj (op U)) :
+    dsimp% only [sheafCompose_obj_obj, _root_.PresheafOfModules.presheaf_obj_coe,
+      Functor.comp_obj, CommRingCat.forgetToRingCat_obj, skyscraper_val]
+    (skyscraperStalkEquiv R x T
+      (TopCat.Presheaf.germ (skyscraper R x T).val.presheaf U x hx m) = m ⟨hx⟩) :=
+  (PresheafOfModules.skyscraperStalkEquiv_germ (S := R.obj) x T U hx m :)
+
+/-- For every open `U ∋ x`, the inverse identification of `T` with the stalk at `x` of the
+skyscraper sheaf `x_* T` sends `t` to the germ of the section over `U` with value `t`. -/
+lemma skyscraperStalkEquiv_symm_apply (U : Opens X) (hx : x ∈ U) (t : T) :
+    (skyscraperStalkEquiv R x T).symm t =
+      TopCat.Presheaf.germ (skyscraper R x T).val.presheaf U x hx (fun _ ↦ t) :=
+  PresheafOfModules.skyscraperStalkEquiv_symm_apply (S := R.obj) x T U hx t
 
 end SheafOfModules
 

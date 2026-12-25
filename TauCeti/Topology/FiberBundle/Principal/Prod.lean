@@ -8,8 +8,8 @@ module
 public import TauCeti.Topology.FiberBundle.Principal.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
 public import TauCeti.Topology.FiberBundle.Principal.Extension
+public import TauCeti.Topology.FiberBundle.Prod
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Topology.FiberBundle.Constructions
 
 /-!
 # The fibre product of principal bundles
@@ -58,6 +58,9 @@ along it, so it induces `[(p, q), h] ↦ q • h`.
 * `TauCeti.PrincipalBundle.FiberProd.continuous_iff`: a map into the total space is continuous
   exactly when its two components are.
 * `TauCeti.PrincipalBundle.FiberProd.division_mk`: the division map is componentwise.
+* `TauCeti.PrincipalBundle.FiberProd.baseSet_trivializationAt` and
+  `TauCeti.PrincipalBundle.FiberProd.coordChange_trivializationAt`: the preferred trivializations
+  have the intersections of base sets and the pairs of transition functions of the factors.
 * `TauCeti.PrincipalBundle.FiberProd.division_mk_eq_prod_division`,
   `TauCeti.PrincipalBundle.FiberProd.mk_eq_mk_iff_division_mem_ker` and
   `TauCeti.PrincipalBundle.FiberProd.mk_surjective_of_surjective`: for maps `φ : R → P` and
@@ -237,6 +240,29 @@ noncomputable instance instFiberBundle [One G] [One H] : FiberBundle (G × H) (F
   letI : ∀ b, Zero (P b) := zeroFromOne (G := G)
   letI : ∀ b, Zero (Q b) := zeroFromOne (G := H)
   FiberBundle.prod G P H Q
+
+/-- The base set of the preferred trivialization of the fibre product at `b` is the intersection
+of the base sets of the preferred trivializations of `P` and `Q` at `b`. -/
+@[simp]
+theorem baseSet_trivializationAt [One G] [One H] (b : B) :
+    (trivializationAt (G × H) (FiberProd P Q) b).baseSet =
+      (trivializationAt G P b).baseSet ∩ (trivializationAt H Q b).baseSet :=
+  rfl
+
+variable {G H} in
+/-- On overlaps of preferred charts, the transition function of the fibre product is the pair of
+the transition functions of `P` and `Q`. -/
+theorem coordChange_trivializationAt [One G] [One H] {b b' x : B}
+    (hP : x ∈ (trivializationAt G P b).baseSet) (hQ : x ∈ (trivializationAt H Q b).baseSet)
+    (v : G × H) :
+    (trivializationAt (G × H) (FiberProd P Q) b).coordChange
+        (trivializationAt (G × H) (FiberProd P Q) b') x v =
+      ((trivializationAt G P b).coordChange (trivializationAt G P b') x v.1,
+        (trivializationAt H Q b).coordChange (trivializationAt H Q b') x v.2) :=
+  letI : ∀ b, Zero (P b) := zeroFromOne (G := G)
+  letI : ∀ b, Zero (Q b) := zeroFromOne (G := H)
+  Trivialization.coordChange_prod _ _ _ _ hP hQ v
+
 variable [Group G] [Group H] [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
 
 /-- **The fibre product of principal bundles is principal**: for a principal `G`-bundle `P` and a

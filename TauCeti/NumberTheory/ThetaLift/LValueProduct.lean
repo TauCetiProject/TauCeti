@@ -54,7 +54,7 @@ theorem lValueProd_def (χ : Grossencharacter K 𝔪) (S : Finset (HeightOneSpec
 theorem lValueProd_pos_iff (χ : Grossencharacter K 𝔪) (S : Finset (HeightOneSpectrum (𝓞 K)))
     (n : ℕ) : 0 < χ.lValueProd S n ↔ ∀ j ∈ Icc 1 n, χ.lFunctionC (j : ℂ) ≠ 0 := by
   have hS : 0 < ∏ v ∈ S, (v.asIdeal.absNorm : ℝ) :=
-    prod_pos fun v _ ↦ by exact_mod_cast v.one_lt_absNorm.pos
+    prod_pos fun v _ ↦ by exact_mod_cast (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).pos
   have hL : 0 ≤ ∏ j ∈ Icc 1 n, ‖χ.lFunctionC (j : ℂ)‖ ^ 2 :=
     prod_nonneg fun _ _ ↦ sq_nonneg _
   rw [lValueProd_def, mul_pos_iff_of_pos_left (pow_pos hS _), lt_iff_le_and_ne']

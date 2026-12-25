@@ -36,10 +36,11 @@ namespace TauCeti.ElectricalNetwork
 variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V]
   {N : ElectricalNetwork V} {a z : V}
 
-/-- Every vertex is positive recurrent, even in a disconnected network. Vertices of
-weight zero are absorbing. -/
-theorem isPositiveRecurrent_walk (N : ElectricalNetwork V) (a : V) :
+omit [Fintype V] in
+/-- On a finite network every vertex is positive recurrent, even in a disconnected network. -/
+theorem isPositiveRecurrent_walk [Finite V] (N : ElectricalNetwork V) (a : V) :
     N.walk.IsPositiveRecurrent a := by
+  cases nonempty_fintype V
   rcases (N.weight_nonneg a).lt_or_eq with h | h
   · have ht := h.trans_le (N.weight_le_totalWeight a)
     have := N.isProbabilityMeasure_stationaryMeasure ht

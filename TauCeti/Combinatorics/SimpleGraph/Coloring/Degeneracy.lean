@@ -21,7 +21,9 @@ of a colouring that is already proper on a finite set `t` to a further finite se
 it succeeds when every nonempty `r ⊆ s` has a vertex whose neighbours in `r`, together with the
 colours on its neighbours in `t`, number fewer than the colours. For a preconnected graph whose
 degrees are at most `k`, it colours with `k` colours every finite set of vertices that misses a
-vertex (`SimpleGraph.Preconnected.exists_coloring_on_of_notMem`).
+vertex (`SimpleGraph.Preconnected.exists_coloring_on_of_notMem`). Conversely, a graph that is not
+`k`-colourable contains a nonempty finite set of vertices of minimum inner degree at least `k`
+(`SimpleGraph.exists_nonempty_forall_le_card_filter_adj_of_not_colorable`).
 
 See Bondy–Murty, *Graph Theory with Applications*, Exercise 8.1.5 and Corollary 8.1.2,
 and Diestel, *Graph Theory*, Proposition 5.2.2.
@@ -110,6 +112,23 @@ theorem colorable_succ_of_forall_exists_card_le
   have hf := (Classical.choose_spec hex).2
   exact Coloring.mk (fun v ↦ f v) fun {v w} hvw ↦
     hf (by simp) (by simp) (H.coe_adj_sub v w hvw)
+
+variable {G} in
+/-- A graph that is not `k`-colourable contains a nonempty finite set of vertices in which every
+vertex has at least `k` neighbours. This is the contrapositive of
+`SimpleGraph.colorable_succ_of_forall_exists_card_le`; for `k = 0` any singleton works. -/
+theorem exists_nonempty_forall_le_card_filter_adj_of_not_colorable (h : ¬G.Colorable k) :
+    ∃ s : Finset V, s.Nonempty ∧ ∀ v ∈ s, k ≤ #{w ∈ s | G.Adj v w} := by
+  cases k with
+  | zero =>
+    obtain ⟨v⟩ : Nonempty V := by
+      by_contra hV
+      exact h (G.colorable_zero_iff.2 (not_nonempty_iff.1 hV))
+    exact ⟨{v}, singleton_nonempty v, fun _ _ ↦ Nat.zero_le _⟩
+  | succ k =>
+    by_contra! hs
+    exact h (colorable_succ_of_forall_exists_card_le fun s hs' ↦
+      (hs s hs').imp fun _ ⟨hv, hlt⟩ ↦ ⟨hv, Nat.le_of_lt_succ hlt⟩)
 
 /-- A finite simple graph is colourable with one more colour than its maximum degree. -/
 theorem colorable_maxDegree_add_one [Fintype V] : G.Colorable (G.maxDegree + 1) :=

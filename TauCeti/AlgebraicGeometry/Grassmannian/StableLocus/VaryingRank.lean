@@ -477,7 +477,7 @@ theorem stableQuotientToScheme_toSubmodule (r : Fin (d + 1))
         Sigma.ι (fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme) r := by
   have h := specMap_comp_stableQuotientToScheme_of_ker d t P.val.toSubmodule hd P.property r P
     (ker_baseChangeMkQ_self _).symm
-  rwa [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id, Category.id_comp] at h
+  rwa [Spec.map_algebraMap_self, Category.id_comp] at h
 
 /-- The classifying morphism of a stable kernel commutes with arbitrary base change. -/
 theorem stableQuotientToScheme_ker_baseChangeMkQ {B : Type u} [CommRing B] [Algebra R B]

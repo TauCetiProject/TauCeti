@@ -123,7 +123,7 @@ theorem padicUnitsPrincipalPartPow_add (a b : ℤ_[p]) :
     padicUnitsPrincipalPartPow p (a + b) =
       padicUnitsPrincipalPartPow p a * padicUnitsPrincipalPartPow p b :=
   MonoidHom.ext fun x ↦ (padicIntUnitsEquivZModUnitsProd p).injective <| by
-    simp only [padicIntUnitsEquivZModUnitsProd_padicUnitsPrincipalPartPow, MonoidHom.mul_apply,
+    simp only [padicIntUnitsEquivZModUnitsProd_padicUnitsPrincipalPartPow, mul_apply,
       map_mul, Prod.mk_mul_mk, mul_one, add_mul, ofAdd_add]
 
 /-- `⟨⟨x⟩ ^ b⟩ ^ a = ⟨x⟩ ^ (a b)`. -/
@@ -137,7 +137,7 @@ theorem padicUnitsPrincipalPartPow_comp (a b : ℤ_[p]) :
 theorem padicUnitsPrincipalPartPow_intCast (k : ℤ) :
     padicUnitsPrincipalPartPow p k = padicUnitsPrincipalPartPow p 1 ^ k :=
   MonoidHom.ext fun x ↦ (padicIntUnitsEquivZModUnitsProd p).injective <| by
-    simp only [padicIntUnitsEquivZModUnitsProd_padicUnitsPrincipalPartPow, MonoidHom.zpow_apply,
+    simp only [padicIntUnitsEquivZModUnitsProd_padicUnitsPrincipalPartPow, pow_apply,
       map_zpow, Prod.pow_mk, one_zpow, one_mul, ofAdd_toAdd, Prod.mk.injEq, true_and]
     rw [← ofAdd_toAdd (_ ^ k), toAdd_zpow, zsmul_eq_mul]
 

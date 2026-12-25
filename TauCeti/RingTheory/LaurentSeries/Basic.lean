@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LaurentSeries
+public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import TauCeti.RingTheory.HahnSeries.Map
 public import TauCeti.RingTheory.HahnSeries.Multiplication
 public import TauCeti.RingTheory.HahnSeries.PowerSeries
 public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.Basic
+
+import Mathlib.RingTheory.Localization.Away.Basic
 
 /-!
 # The algebra action, derivatives, and residues of `φⁿ dφ` for Laurent series
@@ -56,6 +59,11 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
 
 ## Main results
 
+* `PowerSeries.isUnit_coe_iff_exists_dvd_X_pow` detects Laurent units among power series.
+* `PowerSeries.dvd_X_pow_mul_iff_neg_le_order` and
+  `PowerSeries.neg_le_order_iff_dvd_X_pow_of_mul_eq_one`
+  turn a bound on the pole of a fraction or inverse into divisibility in power series.
+
 * `TauCeti.LaurentSeries.coeff_algebraMap_mul`: multiplication by a constant of the algebra
   structure acts coefficientwise.
 * `TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff`: the Laurent series coming from power series
@@ -75,6 +83,8 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   scalar towers from the coefficientwise action to the algebra action.
 * `TauCeti.LaurentSeries.valuation_eq_exp_neg_order`: a nonzero Laurent series `f` has valuation
   `exp (-ord f)`; `TauCeti.LaurentSeries.valuation_coe` gives the same for a nonzero power series.
+* `TauCeti.LaurentSeries.ordFrac_eq_exp_order`: the order of vanishing of a nonzero Laurent series
+  along `K⟦X⟧` is its order.
 * `TauCeti.LaurentSeries.valuation_mapRingHom`: applying a field embedding to the coefficients
   preserves the valuation.
 * `TauCeti.LaurentSeries.isRankOneDiscrete_valued` and
@@ -170,6 +180,11 @@ theorem algebraMap_eq_C_comp (R A : Type*) [CommSemiring R] [CommSemiring A] [Al
   ext r : 1
   rw [RingHom.comp_apply, HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply,
     HahnSeries.ofPowerSeries_C]
+
+/-- The coefficient field or ring embeds into its Laurent series as constant series. -/
+theorem algebraMap_eq_C (R : Type*) [CommSemiring R] :
+    algebraMap R R⸨X⸩ = HahnSeries.C := by
+  rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
 
 /-- Multiplying a Laurent series by a constant of the `R`-algebra structure on `R⸨X⸩` multiplies
 each coefficient by that constant. -/
@@ -380,6 +395,13 @@ theorem valuation_eq_exp_neg_order {f : K⸨X⸩} (hf : f ≠ 0) : Valued.v f = 
   rw [map_mul, valuation_coe_of_isUnit (isUnit_powerSeriesPart hf), mul_one,
     _root_.LaurentSeries.valuation_single_zpow]
 
+/-- The order of vanishing of a nonzero Laurent series `f` along `K⟦X⟧` is `exp (ord f)`. -/
+theorem ordFrac_eq_exp_order {f : K⸨X⸩} (hf : f ≠ 0) : Ring.ordFrac K⟦X⟧ f = exp f.order := by
+  have h : IsDiscreteValuationRing.maximalIdeal K⟦X⟧ = idealX K :=
+    IsDedekindDomain.HeightOneSpectrum.ext maximalIdeal_eq_span_X
+  rw [Ring.ordFrac_eq_valuation_inv, h, ← _root_.LaurentSeries.valuation_def,
+    valuation_eq_exp_neg_order hf, exp_neg, inv_inv]
+
 /-- A nonzero power series `g` has valuation `exp (-ord g)` in `K⸨X⸩`. -/
 theorem valuation_coe {g : K⟦X⟧} (hg : g ≠ 0) :
     Valued.v (g : K⸨X⸩) = exp (-(g.order.toNat : ℤ)) := by
@@ -494,6 +516,51 @@ instance laurentSeries_isScalarTower_algebra {R M : Type*} [CommSemiring R] [SMu
   rw [Algebra.smul_def, laurentSeries_algebraMap_mul_eq_smul, smul_assoc]
 
 end TauCeti
+
+namespace PowerSeries
+
+open HahnSeries
+
+variable {R : Type*} [CommRing R]
+
+/-- A power series becomes a Laurent unit exactly when it divides a power of `X`. -/
+theorem isUnit_coe_iff_exists_dvd_X_pow (f : R⟦X⟧) :
+    IsUnit (f : R⸨X⸩) ↔ ∃ n : ℕ, f ∣ X ^ n := by
+  rw [← _root_.LaurentSeries.coe_algebraMap]
+  exact IsLocalization.Away.algebraMap_isUnit_iff X
+
+/-- If `f` is left regular in Laurent series and `f * y = g`, then `y` has a pole of
+order at most `n` exactly when `f` divides `X ^ n * g`. -/
+theorem dvd_X_pow_mul_iff_neg_le_order
+    {f g : R⟦X⟧} {y : R⸨X⸩}
+    (hf : IsLeftRegular (f : R⸨X⸩)) (hy : (f : R⸨X⸩) * y = ↑g) (n : ℕ) :
+    f ∣ X ^ n * g ↔ -(n : ℤ) ≤ y.order := by
+  have he : f ∣ X ^ n * g ↔
+      ofPowerSeries ℤ R (X ^ n) * y ∈ Set.range (ofPowerSeries ℤ R) := by
+    constructor
+    · rintro ⟨z, hz⟩
+      refine ⟨z, hf ?_⟩
+      dsimp only
+      rw [mul_left_comm, hy, ← map_mul, ← map_mul, hz]
+    · rintro ⟨z, hz⟩
+      refine ⟨z, ofPowerSeries_injective (Γ := ℤ) ?_⟩
+      rw [map_mul, map_mul, hz, mul_left_comm, hy]
+  rw [he, TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order,
+    ofPowerSeries_X_pow]
+  by_cases h : y = 0
+  · simp [h]
+  rw [order_single_mul_of_isRegular isRegular_one h]
+  omega
+
+/-- The inverse of a power series `f` has pole order at most `n` exactly when
+`f` divides `X ^ n`. -/
+theorem neg_le_order_iff_dvd_X_pow_of_mul_eq_one {f : R⟦X⟧} {y : R⸨X⸩}
+    (hy : (f : R⸨X⸩) * y = 1) (n : ℕ) :
+    -(n : ℤ) ≤ y.order ↔ f ∣ X ^ n := by
+  have hu := isUnit_iff_exists_inv.mpr ⟨y, hy⟩
+  rw [← dvd_X_pow_mul_iff_neg_le_order hu.isRegular.left (g := 1) (by simpa using hy), mul_one]
+
+end PowerSeries
 
 namespace PowerSeries
 

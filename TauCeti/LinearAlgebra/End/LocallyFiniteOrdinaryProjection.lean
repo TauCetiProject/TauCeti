@@ -10,6 +10,8 @@ public import TauCeti.Dynamics.PeriodicPts.Finite
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
 public import TauCeti.LinearAlgebra.End.Profinite.OrdinaryProjection
 public import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # The ordinary projector of a locally finite endomorphism
@@ -29,6 +31,14 @@ kernel consists of the vectors on which `T` is topologically nilpotent. These tw
 characterise `e` among all idempotents, without any assumption that it commutes with `T` or is a
 limit of powers of `T`. No single power of `T` need equal `e`: the quotients `M ⧸ I ^ n • ⊤` may be
 infinite, and even when they are finite the exponent needed grows with `n`.
+
+Since `e` is natural for equivariant maps, taking ordinary parts is exact: along an exact sequence
+`N → M → P` of complete modules with locally finite endomorphisms, the ordinary vectors of `M`
+killed by `M → P` are the image of `N_ord`, and a surjection `M → P` maps `M_ord` onto `P_ord`.
+So taking ordinary parts commutes with quotients: for a `T`-stable submodule `Q` such that
+`M ⧸ Q` is `I`-adically complete, the ordinary part of `M ⧸ Q` is `M_ord ⧸ (Q ∩ M_ord)`. In
+particular, reducing modulo an ideal `J` identifies `M_ord ⧸ J • M_ord` with the ordinary part of
+`M ⧸ J • ⊤`.
 
 ## Main definitions
 
@@ -61,11 +71,24 @@ infinite, and even when they are finite the exponent needed grows with `n`.
 * `Module.End.IsLocallyFinite.ordinaryProjection_eq_ordinaryProjection_ofIsAdicComplete`: when the
   quotients `M ⧸ I ^ n • ⊤` are finite, `e` is the ordinary projector of the finite quotient
   system `(I ^ n • ⊤)ₙ`.
+* `Module.End.IsLocallyFinite.map_range_ordinaryProjection_le`,
+  `Module.End.IsLocallyFinite.map_ker_ordinaryProjection_le`: an equivariant map sends ordinary
+  and non-ordinary parts into ordinary and non-ordinary parts.
+* `Module.End.IsLocallyFinite.map_range_ordinaryProjection_of_exact`,
+  `Module.End.IsLocallyFinite.map_ker_ordinaryProjection_of_exact`: exactness of ordinary and
+  non-ordinary parts along an exact sequence `N → M → P`.
+* `Module.End.IsLocallyFinite.map_range_ordinaryProjection_of_surjective`,
+  `Module.End.IsLocallyFinite.map_ker_ordinaryProjection_of_surjective`: a surjection maps the
+  ordinary and non-ordinary parts onto those of its target.
+* `Module.End.IsLocallyFinite.ordinaryQuotEquiv`: for a `T`-stable submodule `Q`,
+  `M_ord ⧸ (Q ∩ M_ord)` is the ordinary part of `M ⧸ Q`.
+* `Module.End.IsLocallyFinite.ordinaryQuotSMulTopEquiv`: `M_ord ⧸ J • M_ord` is the ordinary part
+  of `M ⧸ J • ⊤`.
 
 ## References
 
 * V. Pilloni, *Higher coherent cohomology and p-adic modular forms of singular weights*,
-  Duke Math. J. 169 (2020), §2.1, Lemma 2.1.3.
+  Duke Math. J. 169 (2020), §2.1, Lemmas 2.1.3–2.1.4.
 * G. Boxer, F. Calegari, T. Gee, V. Pilloni, *Abelian surfaces over totally real fields are
   potentially modular*, Publ. Math. IHÉS 134 (2021), §2.11, Lemma 2.11.4.
 * H. Hida, *Iwasawa modules attached to congruences of cusp forms*, Ann. Sci. ÉNS (4) 19 (1986),
@@ -414,6 +437,141 @@ theorem ordinaryProjection_eq_ordinaryProjection_ofIsAdicComplete
   have := h.ordinaryProjection_apply_sModEq_pow_factorial hm x
   rw [FiniteQuotientSystem.ofIsAdicComplete_submodule] at this
   exact SModEq.sub_mem.1 this.symm
+
+/-! ### Exactness of ordinary parts -/
+
+section Exactness
+
+variable {P : Type*} [AddCommGroup P] [Module R P]
+
+/-- A linear map intertwining two locally finite endomorphisms sends the ordinary part into the
+ordinary part. -/
+theorem map_range_ordinaryProjection_le [IsAdicComplete I N] {T' : Module.End R N}
+    (hT' : T'.IsLocallyFinite I) {f : M →ₗ[R] N} (hf : T' ∘ₗ f = f ∘ₗ T) :
+    (LinearMap.range hT.ordinaryProjection).map f ≤ LinearMap.range hT'.ordinaryProjection :=
+  Submodule.map_le_iff_le_comap.2 (LinearMap.range_le_comap_range_of_comp_eq
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT' hf).symm)
+
+/-- A linear map intertwining two locally finite endomorphisms sends the non-ordinary part into
+the non-ordinary part. -/
+theorem map_ker_ordinaryProjection_le [IsAdicComplete I N] {T' : Module.End R N}
+    (hT' : T'.IsLocallyFinite I) {f : M →ₗ[R] N} (hf : T' ∘ₗ f = f ∘ₗ T) :
+    (LinearMap.ker hT.ordinaryProjection).map f ≤ LinearMap.ker hT'.ordinaryProjection :=
+  Submodule.map_le_iff_le_comap.2 fun _ ↦ LinearMap.map_mem_ker_of_comp_eq f
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT' hf).symm
+
+/-- **Exactness of locally finite ordinary parts.** Let `N → M → P` be exact, with `f : N → M`
+intertwining locally finite endomorphisms `T'` of `N` and `T` of `M`. The ordinary vectors of `M`
+killed by `g` are exactly the images of the ordinary vectors of `N`. In particular, for `N` the
+kernel of `g`, the kernel of the map `M_ord → P` induced by `g` is `N_ord`. -/
+theorem map_range_ordinaryProjection_of_exact [IsAdicComplete I N] {T' : Module.End R N}
+    (hT' : T'.IsLocallyFinite I) {f : N →ₗ[R] M} {g : M →ₗ[R] P} (hfg : Function.Exact f g)
+    (hf : T ∘ₗ f = f ∘ₗ T') :
+    (LinearMap.range hT'.ordinaryProjection).map f =
+      LinearMap.ker g ⊓ LinearMap.range hT.ordinaryProjection :=
+  LinearMap.IsIdempotentElem.map_range_of_exact (isIdempotentElem_ordinaryProjection hT) hfg
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection hT' hT hf)
+
+/-- **Exactness of locally finite non-ordinary parts.** Let `N → M → P` be exact, with
+`f : N → M` intertwining locally finite endomorphisms `T'` of `N` and `T` of `M`. The
+non-ordinary vectors of `M` killed by `g` are exactly the images of the non-ordinary vectors of
+`N`. -/
+theorem map_ker_ordinaryProjection_of_exact [IsAdicComplete I N] {T' : Module.End R N}
+    (hT' : T'.IsLocallyFinite I) {f : N →ₗ[R] M} {g : M →ₗ[R] P} (hfg : Function.Exact f g)
+    (hf : T ∘ₗ f = f ∘ₗ T') :
+    (LinearMap.ker hT'.ordinaryProjection).map f =
+      LinearMap.ker g ⊓ LinearMap.ker hT.ordinaryProjection :=
+  LinearMap.IsIdempotentElem.map_ker_of_exact (isIdempotentElem_ordinaryProjection hT') hfg
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection hT' hT hf)
+
+/-- **Ordinary parts of cokernels.** A surjection `g : M → P` intertwining locally finite
+endomorphisms `T` of `M` and `T''` of the `I`-adically complete module `P` maps the ordinary part
+of `M` onto the ordinary part of `P`. The endomorphism `T''` is automatically locally finite
+(`Module.End.IsLocallyFinite.of_surjective`); together with
+`Module.End.IsLocallyFinite.map_range_ordinaryProjection_of_exact` this says that the ordinary
+part of the cokernel of `f : N → M` is the cokernel of `N_ord → M_ord`. -/
+theorem map_range_ordinaryProjection_of_surjective [IsAdicComplete I P] {T'' : Module.End R P}
+    (hT'' : T''.IsLocallyFinite I) {g : M →ₗ[R] P} (hg : Function.Surjective g)
+    (hgT : T'' ∘ₗ g = g ∘ₗ T) :
+    (LinearMap.range hT.ordinaryProjection).map g = LinearMap.range hT''.ordinaryProjection :=
+  LinearMap.map_range_eq_range_of_comp_eq _ hg
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT'' hgT)
+
+/-- **Non-ordinary parts of cokernels.** A surjection `g : M → P` intertwining locally finite
+endomorphisms `T` of `M` and `T''` of the `I`-adically complete module `P` maps the non-ordinary
+part of `M` onto the non-ordinary part of `P`. -/
+theorem map_ker_ordinaryProjection_of_surjective [IsAdicComplete I P] {T'' : Module.End R P}
+    (hT'' : T''.IsLocallyFinite I) {g : M →ₗ[R] P} (hg : Function.Surjective g)
+    (hgT : T'' ∘ₗ g = g ∘ₗ T) :
+    (LinearMap.ker hT.ordinaryProjection).map g = LinearMap.ker hT''.ordinaryProjection :=
+  LinearMap.IsIdempotentElem.map_ker_of_surjective (isIdempotentElem_ordinaryProjection hT) hg
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT'' hgT)
+
+end Exactness
+
+/-! ### Ordinary parts of quotients -/
+
+section Reduction
+
+variable (Q : Submodule R M) (hQ : Q ≤ Q.comap T) [IsAdicComplete I (M ⧸ Q)]
+  (hTQ : Module.End.IsLocallyFinite (Q.mapQ Q T hQ) I)
+
+/-- **Ordinary part of a quotient.** For a `T`-stable submodule `Q` of `M` such that `M ⧸ Q` is
+`I`-adically complete, reduction modulo `Q` identifies `M_ord ⧸ (Q ∩ M_ord)` with the ordinary part
+of `M ⧸ Q` for the endomorphism induced by `T`. That endomorphism is automatically locally finite
+(`Module.End.IsLocallyFinite.of_surjective`). If moreover `Q` is `I`-adically complete and `T`
+restricts to a locally finite endomorphism of `Q`, then
+`Module.End.IsLocallyFinite.map_range_ordinaryProjection_of_exact` identifies `Q ∩ M_ord` with the
+image of `Q_ord`, so the ordinary part of `M ⧸ Q` is the cokernel of `Q_ord → M_ord`. -/
+noncomputable def ordinaryQuotEquiv :
+    (LinearMap.range hT.ordinaryProjection ⧸
+        Q.comap (LinearMap.range hT.ordinaryProjection).subtype) ≃ₗ[R]
+      LinearMap.range hTQ.ordinaryProjection :=
+  (Submodule.quotEquivOfEq _ _ (by rw [Submodule.ker_mkQ])).trans
+    (LinearMap.quotEquivOfComp Q.mkQ_surjective
+      (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hTQ (Q.mapQ_mkQ Q T)))
+
+/-- The equivalence `Module.End.IsLocallyFinite.ordinaryQuotEquiv` sends the class of an ordinary
+vector `x` to the class of `x` modulo `Q`. -/
+@[simp]
+theorem coe_ordinaryQuotEquiv_mk (x : LinearMap.range hT.ordinaryProjection) :
+    (hT.ordinaryQuotEquiv Q hQ hTQ (Submodule.Quotient.mk x) : M ⧸ Q) =
+      Submodule.Quotient.mk (x : M) := by
+  rw [ordinaryQuotEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.coe_quotEquivOfComp_mk, Submodule.mkQ_apply]
+
+end Reduction
+
+/-! ### Reduction of the ordinary part modulo an ideal -/
+
+section SMulTop
+
+variable (J : Ideal R) [IsAdicComplete I (M ⧸ (J • ⊤ : Submodule R M))]
+  (hTJ : Module.End.IsLocallyFinite ((J • ⊤ : Submodule R M).mapQ (J • ⊤) T
+    (Submodule.smul_top_le_comap_smul_top J T)) I)
+
+/-- **Reduction of the ordinary part modulo an ideal.** For an ideal `J` such that `M ⧸ J • ⊤` is
+`I`-adically complete, reduction modulo `J` identifies `M_ord ⧸ J • M_ord` with the ordinary part
+of `M ⧸ J • ⊤` for the endomorphism induced by `T`. This is
+`LinearMap.IsIdempotentElem.quotSMulTopEquiv` for the ordinary projector: the ordinary part of
+`M ⧸ Q` for `Q = J • ⊤` (`Module.End.IsLocallyFinite.ordinaryQuotEquiv`), with
+`J • M ∩ M_ord = J • M_ord` for the direct summand `M_ord`. -/
+noncomputable def ordinaryQuotSMulTopEquiv :
+    (LinearMap.range hT.ordinaryProjection ⧸
+        (J • ⊤ : Submodule R (LinearMap.range hT.ordinaryProjection))) ≃ₗ[R]
+      LinearMap.range hTJ.ordinaryProjection :=
+  LinearMap.IsIdempotentElem.quotSMulTopEquiv (isIdempotentElem_ordinaryProjection hT)
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hTJ (Submodule.mapQ_mkQ _ _ _))
+
+/-- The equivalence `Module.End.IsLocallyFinite.ordinaryQuotSMulTopEquiv` sends the class of an
+ordinary vector `x` to the class of `x` modulo `J • ⊤`. -/
+@[simp]
+theorem coe_ordinaryQuotSMulTopEquiv_mk (x : LinearMap.range hT.ordinaryProjection) :
+    (hT.ordinaryQuotSMulTopEquiv J hTJ (Submodule.Quotient.mk x) : M ⧸ (J • ⊤ : Submodule R M)) =
+      Submodule.Quotient.mk (x : M) :=
+  LinearMap.IsIdempotentElem.coe_quotSMulTopEquiv_mk _ _ x
+
+end SMulTop
 
 end Orbit
 

@@ -768,7 +768,7 @@ theorem norm_iteratedFDeriv_slice_le (a : Amplitude n V W m) {k : ℕ}
   have hsmooth : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) :=
     a.contDiff_coefficient.comp (by fun_prop)
   rw [Finset.sum_mul]
-  refine (norm_iteratedFDeriv_le_sum_coordinateDeriv (hsmooth.of_le (by simp)) y).trans
+  refine (norm_iteratedFDeriv_le_sum_coordinateDeriv (hsmooth.of_le (by simp)).contDiffAt).trans
     (Finset.sum_le_sum fun r _ ↦ ?_)
   rw [coordinateDeriv_slice_snd]
   exact hC r

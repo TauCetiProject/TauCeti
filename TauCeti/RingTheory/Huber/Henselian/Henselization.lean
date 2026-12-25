@@ -13,6 +13,9 @@ public import TauCeti.RingTheory.Huber.Adic
 public import TauCeti.RingTheory.Huber.Henselian.Independence
 public import TauCeti.RingTheory.Huber.TensorProduct.Topology
 import TauCeti.RingTheory.Henselian.CommonIdeal
+import TauCeti.RingTheory.Henselian.Radical
+import TauCeti.RingTheory.Huber.TensorProduct.UniversalProperty
+import TauCeti.RingTheory.IntegralOrder.LeftOrder
 
 /-!
 # The henselization of a Huber ring
@@ -45,6 +48,10 @@ that of schemes.
   `Aʰ` formed by the image of `A₀ʰ` and the ideal generated there by `I`.
 * `TauCeti.Huber.PairOfDefinition.Henselization.ringOfDefinitionEquiv P`: the ring of definition
   of `Aʰ` is isomorphic to `A₀ʰ`, by an isomorphism carrying `I A₀ʰ` onto the ideal of definition.
+* `TauCeti.Huber.PairOfDefinition.Henselization.lift P φ hφ`: the continuous map `Aʰ → B`
+  extending a continuous map `φ : A → B` to a henselian Huber ring.
+* `TauCeti.Huber.PairOfDefinition.Henselization.algEquiv P P'`: the henselizations along two
+  pairs of definition are isomorphic `A`-algebras.
 
 ## Main results
 
@@ -55,6 +62,24 @@ that of schemes.
 * `TauCeti.Huber.PairOfDefinition.Henselization.isHomeomorph_algebraMap_iff`: the canonical map
   `A → Aʰ` is an isomorphism of topological rings if and only if `A` is henselian. In particular
   a complete Hausdorff Huber ring, or a discrete ring, is its own henselization.
+* `TauCeti.Huber.PairOfDefinition.Henselization.existsUnique_continuous_ringHom`: the universal
+  property. Every continuous map from `A` to a henselian Huber ring extends uniquely to a
+  continuous map from `Aʰ`. Uniqueness is
+  `TauCeti.Huber.PairOfDefinition.Henselization.ringHom_ext`. The lift of `A → Aʰ` is the
+  identity (`TauCeti.Huber.PairOfDefinition.Henselization.lift_self`), and lifts commute with
+  post-composition by continuous maps (`TauCeti.Huber.PairOfDefinition.Henselization.comp_lift`).
+* `TauCeti.Huber.PairOfDefinition.Henselization.isHomeomorph_algEquiv`: hence, up to a unique
+  isomorphism of topological `A`-algebras, `Aʰ` does not depend on the pair of definition.
+
+## Implementation notes
+
+A continuous map `φ : A → B` to a henselian Huber ring need not map `A₀` into a bounded subring
+of `B`, so `A₀ʰ → B` cannot be obtained by mapping the pair `(A₀, I)` into a henselian datum of
+`B`. Instead, for a pair of definition `(B₀, J)` of `B` and `m` with `φ(Iᵐ) ⊆ J`, the subring of
+`B` which stabilises the `B₀`-span `Z` of `φ(Iᵐ) φ(Iᵐ)` contains `φ(A₀)`, and is henselian along
+`Z`, because `Z ⊆ J` is also an ideal of `B₀`. Its radical contains `φ(I)`, so the universal
+property of the henselization of a pair applies. Uniqueness uses the same subring, built from
+the two maps to be compared.
 
 ## References
 
@@ -69,7 +94,7 @@ public section
 
 open TensorProduct Topology Filter
 
-universe u
+universe u v
 
 namespace TauCeti.Huber.PairOfDefinition
 
@@ -126,7 +151,7 @@ private theorem algebraMap_henselization_apply (c : A₀ʰ) :
   rfl
 
 /-- The two maps `A → Aʰ` and `A₀ʰ → Aʰ` agree on `A₀`. -/
-private theorem algebraMap_algebraMap (a : P.ringOfDefinition) :
+theorem algebraMap_algebraMap (a : P.ringOfDefinition) :
     algebraMap A₀ʰ P.Henselization (algebraMap P.ringOfDefinition A₀ʰ a) =
       algebraMap A P.Henselization a := by
   rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply P.ringOfDefinition A,
@@ -228,6 +253,12 @@ instance isAdicHom_algebraMap : IsAdicHom (algebraMap A P.Henselization) :=
 /-- The canonical map `A → Aʰ` is continuous. -/
 theorem continuous_algebraMap : Continuous (algebraMap A P.Henselization) :=
   (isAdicHom_algebraMap P).continuous
+
+/-- The map `A₀ʰ → Aʰ` is continuous for the `I A₀ʰ`-adic topology on `A₀ʰ`. -/
+private theorem continuous_algebraMap_henselization :
+    Continuous (algebraMap A₀ʰ P.Henselization) :=
+  have h : IsAdicHom (algebraMap A₀ʰ P.Henselization) := (datum P).isAdicHom_includeRight
+  h.continuous
 
 /-! ### The ring of definition -/
 
@@ -379,6 +410,317 @@ theorem isHomeomorph_algebraMap_iff [IsHuberRing A] :
       AlgEquiv.commutes _ a
     exact isHomeomorph_iff_exists_inverse.mpr ⟨continuous_algebraMap P, _, hl,
       fun x ↦ (algEquivOfIsHenselian P).injective (hl _), continuous_algEquivOfIsHenselian P⟩
+
+/-! ### The universal property -/
+
+section Lift
+
+variable {B : Type v} [CommRing B]
+
+/-! #### Henselian subrings cut out by a small submodule -/
+
+/-- The `B₀`-span of the products `f₁ x * f₂ y` with `x, y ∈ K`. -/
+private def productSpan (B₀ : Subring B) {C : Type*} [CommRing C] (f₁ f₂ : C →+* B)
+    (K : Ideal C) : Submodule B₀ B :=
+  Submodule.span B₀ (Set.image2 (fun x y ↦ f₁ x * f₂ y) K K)
+
+section ProductSpan
+
+variable {B₀ : Subring B} {C : Type*} [CommRing C] {f₁ f₂ : C →+* B} {K : Ideal C}
+
+private theorem mul_mem_productSpan {x y : C} (hx : x ∈ K) (hy : y ∈ K) :
+    f₁ x * f₂ y ∈ productSpan B₀ f₁ f₂ K :=
+  Submodule.subset_span (Set.mem_image2_of_mem hx hy)
+
+private theorem left_mem_leftOrder (c : C) :
+    f₁ c ∈ (productSpan B₀ f₁ f₂ K).leftOrder :=
+  Submodule.mem_leftOrder_span_iff.mpr <| Set.forall_mem_image2.mpr fun x hx y hy ↦ by
+    simpa [productSpan, mul_assoc] using
+      mul_mem_productSpan (B₀ := B₀) (f₁ := f₁) (f₂ := f₂) (K.mul_mem_left c hx) hy
+
+private theorem right_mem_leftOrder (c : C) :
+    f₂ c ∈ (productSpan B₀ f₁ f₂ K).leftOrder :=
+  Submodule.mem_leftOrder_span_iff.mpr <| Set.forall_mem_image2.mpr fun x hx y hy ↦ by
+    simpa [productSpan, mul_left_comm] using
+      mul_mem_productSpan (B₀ := B₀) (f₁ := f₁) (f₂ := f₂) hx (K.mul_mem_left c hy)
+
+/-- If `f₁` and `f₂` map `K` into the ideal of definition `J` of a pair of definition `Q`, then
+`productSpan` lies in `J`. -/
+private theorem mem_idealImage_of_mem_productSpan [TopologicalSpace B] (Q : PairOfDefinition B)
+    {f₁ f₂ : C →+* B} (h₁ : ∀ x ∈ K, f₁ x ∈ Q.idealImage 1) (h₂ : ∀ x ∈ K, f₂ x ∈ Q.idealImage 1)
+    {z : B} (hz : z ∈ productSpan Q.ringOfDefinition f₁ f₂ K) : z ∈ Q.idealImage 1 := by
+  induction hz using Submodule.span_induction with
+  | mem z hz =>
+    obtain ⟨x, hx, y, hy, rfl⟩ := hz
+    exact Q.idealImage_anti (by norm_num) (Q.mul_mem_idealImage_add (h₁ x hx) (h₂ y hy))
+  | zero => exact zero_mem _
+  | add z w _ _ hz hw => exact add_mem hz hw
+  | smul c z _ hz => simpa [Subring.smul_def] using Q.mul_mem_idealImage c.property hz
+
+/-- If `f₁` and `f₂` map `K` into the ideal of definition `J` of a pair of definition `(B₀, J)`
+along which `B₀` is henselian, then the left order of `Z = productSpan B₀ f₁ f₂ K` is henselian
+along `Z`: the ideal `Z` of the left order is also an ideal of `B₀` contained in `J`. -/
+private theorem henselianRing_leftOrderIdeal [TopologicalSpace B] (Q : PairOfDefinition B)
+    [HenselianRing Q.ringOfDefinition Q.idealOfDefinition] {f₁ f₂ : C →+* B}
+    (h₁ : ∀ x ∈ K, f₁ x ∈ Q.idealImage 1) (h₂ : ∀ x ∈ K, f₂ x ∈ Q.idealImage 1) :
+    HenselianRing (productSpan Q.ringOfDefinition f₁ f₂ K).leftOrder
+      (productSpan Q.ringOfDefinition f₁ f₂ K).leftOrderIdeal :=
+  RingHom.henselianRing_of_surjOn (I := Q.idealOfDefinition)
+    (algebraMap Q.ringOfDefinition (productSpan Q.ringOfDefinition f₁ f₂ K).leftOrder)
+    fun t ht ↦ by
+      obtain ⟨j, hj, hjt⟩ := (Q.mem_idealImage 1).mp
+        (mem_idealImage_of_mem_productSpan Q h₁ h₂ (Submodule.mem_leftOrderIdeal.mp ht))
+      exact ⟨j, by simpa using hj, Subtype.ext hjt⟩
+
+end ProductSpan
+
+/-- If `f` maps `L` into the `k`-th neighbourhood `Jᵏ` of zero of `B`, then so does the ideal of
+the left order of `productSpan B₀ f f K` generated by `f (K K L)`: its generators `t f(a z)` with
+`a ∈ K K` and `z ∈ L` are `(t f(a)) f(z)` with `t f(a) ∈ productSpan B₀ f f K ⊆ B₀`. -/
+private theorem mem_idealImage_of_mem_map [TopologicalSpace B] (Q : PairOfDefinition B)
+    {C : Type*} [CommRing C] {f : C →+* B} {K L : Ideal C} {k : ℕ}
+    (hZ : ∀ z ∈ productSpan Q.ringOfDefinition f f K, z ∈ Q.ringOfDefinition)
+    (hL : ∀ w ∈ L, f w ∈ Q.idealImage k)
+    {t : (productSpan Q.ringOfDefinition f f K).leftOrder}
+    (ht : t ∈ (K * K * L).map (f.codRestrict _ left_mem_leftOrder)) :
+    (t : B) ∈ Q.idealImage k := by
+  suffices ∀ s : (productSpan Q.ringOfDefinition f f K).leftOrder, ((s * t : _) : B) ∈
+      Q.idealImage k by simpa using this 1
+  induction ht using Submodule.span_induction with
+  | mem t ht =>
+    obtain ⟨w, hw, rfl⟩ := ht
+    intro s
+    refine Submodule.mul_induction_on hw (fun a ha z hz ↦ ?_) fun x y hx hy ↦ ?_
+    · have hfa : f a ∈ productSpan Q.ringOfDefinition f f K :=
+        Submodule.mul_induction_on ha (fun x hx y hy ↦ by simpa using mul_mem_productSpan hx hy)
+          fun x y hx hy ↦ by simpa using add_mem hx hy
+      simpa [mul_assoc] using
+        Q.mul_mem_idealImage (hZ _ (Submodule.mem_leftOrder_iff.mp s.property _ hfa)) (hL z hz)
+    · simpa [mul_add] using add_mem hx hy
+  | zero => simp
+  | add t t' _ _ ht ht' => exact fun s ↦ by simpa [mul_add] using add_mem (ht s) (ht' s)
+  | smul c t _ ht => exact fun s ↦ by simpa [mul_assoc] using ht (s * c)
+
+variable [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] [IsHenselian B]
+
+omit [IsTopologicalRing A] in
+/-- **The lift on `A₀ʰ`.** For a continuous map `φ : A → B` to a henselian Huber ring, the
+restriction of `φ` to `A₀` extends to a map `A₀ʰ → B`, continuous for the `I A₀ʰ`-adic topology.
+See the implementation notes in the module docstring. -/
+private theorem exists_continuous_ringHom_henselization {φ : A →+* B} (hφ : Continuous φ) :
+    ∃ g : A₀ʰ →+* B, g.comp (algebraMap P.ringOfDefinition A₀ʰ) =
+      φ.comp P.ringOfDefinition.subtype ∧ Continuous g := by
+  obtain ⟨Q⟩ := IsHuberRing.nonempty_pairOfDefinition (A := B)
+  have := Q.henselianRing_iff_isHenselian.mpr ‹_›
+  set f := φ.comp P.ringOfDefinition.subtype
+  have hf : Continuous f := hφ.comp continuous_subtypeVal
+  obtain ⟨m, hm⟩ := Q.exists_pow_mem_idealImage_of_continuous P.isAdic_idealOfDefinition hf 1
+  set Z := productSpan Q.ringOfDefinition f f (P.idealOfDefinition ^ m)
+  have := henselianRing_leftOrderIdeal Q hm hm
+  let f₀ : P.ringOfDefinition →+* Z.leftOrder := f.codRestrict _ left_mem_leftOrder
+  let _ : Algebra P.ringOfDefinition Z.leftOrder := f₀.toAlgebra
+  -- `I` maps into the radical of `Z`, since `f(i)²ᵐ = f(iᵐ) f(iᵐ)`.
+  have hI : P.idealOfDefinition.map (algebraMap _ Z.leftOrder) ≤
+      Z.leftOrderIdeal.radical :=
+    Ideal.map_le_iff_le_comap.mpr fun i hi ↦ ⟨m + m, by
+      simpa [pow_add, f₀, RingHom.algebraMap_toAlgebra] using
+        mul_mem_productSpan (B₀ := Q.ringOfDefinition) (f₁ := f) (f₂ := f)
+          (Ideal.pow_mem_pow hi m) (Ideal.pow_mem_pow hi m)⟩
+  let g₀ := TauCeti.Henselization.lift (J := Z.leftOrderIdeal.radical) hI
+  refine ⟨Z.leftOrder.subtype.comp g₀.toRingHom, RingHom.ext fun c ↦ ?_, ?_⟩
+  · exact congrArg Subtype.val (g₀.commutes c)
+  -- Continuity: `g₀ ((I A₀ʰ)ᵐ⁺ᵐ⁺ʳ)` lies in the ideal of `T` generated by `f(Iᵐ⁺ᵐ⁺ʳ)`, whose
+  -- elements `t f(w) = (t f(a)) f(z)` with `a ∈ Iᵐ Iᵐ`, `z ∈ Iʳ` lie in `Jᵏ` once `f(Iʳ) ⊆ Jᵏ`.
+  refine continuous_of_continuousAt_zero _ ?_
+  rw [ContinuousAt, map_zero]
+  refine ((isAdic_extended _ P.idealOfDefinition).hasBasis_nhds_zero.tendsto_iff
+    Q.hasBasis_nhds_zero).mpr fun k _ ↦ ?_
+  obtain ⟨r, hr⟩ := Q.exists_pow_mem_idealImage_of_continuous P.isAdic_idealOfDefinition hf k
+  refine ⟨m + m + r, trivial, fun y hy ↦ ?_⟩
+  have hy' :
+      g₀ y ∈ (P.idealOfDefinition ^ (m + m + r)).map (algebraMap _ Z.leftOrder) := by
+    have := Ideal.mem_map_of_mem (g₀ : A₀ʰ →+* Z.leftOrder) hy
+    rwa [Ideal.map_pow, TauCeti.Henselization.map_extended, ← Ideal.map_pow] at this
+  rw [pow_add, pow_add] at hy'
+  exact mem_idealImage_of_mem_map Q (fun z hz ↦ Q.idealImage_le_ringOfDefinition 1
+    (mem_idealImage_of_mem_productSpan Q hm hm hz)) hr hy'
+
+/-- **Uniqueness in the universal property of the henselization.** Two continuous maps from `Aʰ`
+to a henselian Huber ring which agree on `A` are equal. -/
+theorem ringHom_ext {ψ₁ ψ₂ : P.Henselization →+* B} (h₁ : Continuous ψ₁) (h₂ : Continuous ψ₂)
+    (h : ψ₁.comp (algebraMap A P.Henselization) = ψ₂.comp (algebraMap A P.Henselization)) :
+    ψ₁ = ψ₂ := by
+  refine Algebra.TensorProduct.ringHom_ext (f := ψ₁) (g := ψ₂) h ?_
+  obtain ⟨Q⟩ := IsHuberRing.nonempty_pairOfDefinition (A := B)
+  have := Q.henselianRing_iff_isHenselian.mpr ‹_›
+  set f₁ := ψ₁.comp (algebraMap A₀ʰ P.Henselization)
+  set f₂ := ψ₂.comp (algebraMap A₀ʰ P.Henselization)
+  have hc := continuous_algebraMap_henselization P
+  obtain ⟨n₁, hn₁⟩ :=
+    Q.exists_pow_mem_idealImage_of_continuous (isAdic_extended _ P.idealOfDefinition) (g := f₁)
+      (h₁.comp hc) 1
+  obtain ⟨n₂, hn₂⟩ :=
+    Q.exists_pow_mem_idealImage_of_continuous (isAdic_extended _ P.idealOfDefinition) (g := f₂)
+      (h₂.comp hc) 1
+  set n := max n₁ n₂
+  set Z :=
+    productSpan Q.ringOfDefinition f₁ f₂ (TauCeti.Henselization.extended P.idealOfDefinition ^ n)
+  have := henselianRing_leftOrderIdeal Q
+    (fun x hx ↦ hn₁ x (Ideal.pow_le_pow_right (le_max_left _ _) hx))
+    (fun x hx ↦ hn₂ x (Ideal.pow_le_pow_right (le_max_right _ _) hx))
+  -- `f₁` and `f₂` agree on `A₀`.
+  have hA₀ (a : P.ringOfDefinition) :
+      f₁ (algebraMap P.ringOfDefinition A₀ʰ a) = f₂ (algebraMap P.ringOfDefinition A₀ʰ a) := by
+    simpa [f₁, f₂, algebraMap_algebraMap] using RingHom.congr_fun h a
+  let g₁ : A₀ʰ →+* Z.leftOrder := f₁.codRestrict _ left_mem_leftOrder
+  let g₂ : A₀ʰ →+* Z.leftOrder := f₂.codRestrict _ right_mem_leftOrder
+  -- The image of `I` lies in the radical of `Z`, since `f₁(i)²ⁿ = f₁(iⁿ) f₂(iⁿ)`.
+  have hI : P.idealOfDefinition.map (g₁.comp (algebraMap _ A₀ʰ)) ≤
+      Ring.jacobson Z.leftOrder := by
+    refine le_trans (b := Z.leftOrderIdeal.radical) ?_ HenselianRing.jac
+    refine Ideal.map_le_iff_le_comap.mpr fun i hi ↦ ⟨n + n, ?_⟩
+    have hin : algebraMap P.ringOfDefinition A₀ʰ i ^ n ∈
+        TauCeti.Henselization.extended P.idealOfDefinition ^ n :=
+      Ideal.pow_mem_pow (Ideal.mem_map_of_mem _ hi) n
+    have := mul_mem_productSpan (B₀ := Q.ringOfDefinition) (f₁ := f₁) (f₂ := f₂) hin hin
+    rw [map_pow, map_pow, ← hA₀, ← pow_add] at this
+    simpa [g₁] using this
+  have hg := TauCeti.Henselization.ringHom_ext_of_map_le_jacobson (g₁ := g₁) (g₂ := g₂)
+    (RingHom.ext fun a ↦ Subtype.ext (hA₀ a)) hI
+  exact RingHom.ext fun c ↦ congrArg Subtype.val (RingHom.congr_fun hg c)
+
+/-- **The universal property of the henselization.** The continuous map `Aʰ → B` extending a
+continuous map `φ : A → B` to a henselian Huber ring. It is the unique such map
+(`TauCeti.Huber.PairOfDefinition.Henselization.existsUnique_continuous_ringHom`). -/
+noncomputable def lift (φ : A →+* B) (hφ : Continuous φ) : P.Henselization →+* B :=
+  letI : Algebra P.ringOfDefinition B := (φ.comp P.ringOfDefinition.subtype).toAlgebra
+  (Algebra.pushoutDesc P.Henselization { φ with commutes' := fun _ ↦ rfl }
+    { (exists_continuous_ringHom_henselization P hφ).choose with
+      commutes' := fun a ↦
+        RingHom.congr_fun (exists_continuous_ringHom_henselization P hφ).choose_spec.1 a }
+    fun _ _ ↦ mul_comm _ _).toRingHom
+
+variable {φ : A →+* B} (hφ : Continuous φ)
+
+omit [IsTopologicalRing A] in
+/-- `lift` extends `φ`. -/
+@[simp]
+theorem lift_algebraMap (a : A) : lift P φ hφ (algebraMap A P.Henselization a) = φ a := by
+  let : Algebra P.ringOfDefinition B := (φ.comp P.ringOfDefinition.subtype).toAlgebra
+  simp only [lift, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.pushoutDesc_left]
+  -- `simp` and `rw` cannot use `AlgHom.coe_mk` here: the `CommSemiring` instance on `A₀` in the
+  -- `AlgHom` and the one in the local `Algebra` instance agree only up to unfolding.
+  exact congrFun (AlgHom.coe_mk ..) a
+
+omit [IsTopologicalRing A] in
+/-- `lift` extends `φ`. -/
+@[simp]
+theorem lift_comp_algebraMap : (lift P φ hφ).comp (algebraMap A P.Henselization) = φ :=
+  RingHom.ext (lift_algebraMap P hφ)
+
+omit [IsTopologicalRing A] in
+/-- On `A₀ʰ`, `lift` is the extension of `φ` given by the henselization of `(A₀, I)`. -/
+private theorem lift_comp_algebraMap_henselization :
+    (lift P φ hφ).comp (algebraMap A₀ʰ P.Henselization) =
+      (exists_continuous_ringHom_henselization P hφ).choose := by
+  let : Algebra P.ringOfDefinition B := (φ.comp P.ringOfDefinition.subtype).toAlgebra
+  ext c
+  simp only [lift, RingHom.coe_comp, Function.comp_apply, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe, Algebra.pushoutDesc_right, AlgHom.coe_mk]
+
+/-- `lift` is continuous. -/
+theorem continuous_lift : Continuous (lift P φ hφ) := by
+  refine (datum P).continuous _ ?_ ?_
+  · exact (lift_comp_algebraMap P hφ).symm ▸ hφ
+  · exact (lift_comp_algebraMap_henselization P hφ).symm ▸
+      (exists_continuous_ringHom_henselization P hφ).choose_spec.2
+
+/-- Every continuous map `Aʰ → B` extending `φ` is `lift`. -/
+theorem eq_lift {ψ : P.Henselization →+* B} (hψ : Continuous ψ)
+    (h : ψ.comp (algebraMap A P.Henselization) = φ) : ψ = lift P φ hφ :=
+  ringHom_ext P hψ (continuous_lift P hφ) (h.trans (lift_comp_algebraMap P hφ).symm)
+
+/-- **The universal property of the henselization of a Huber ring.** Every continuous map
+`φ : A → B` to a henselian Huber ring extends uniquely to a continuous map `Aʰ → B`. -/
+theorem existsUnique_continuous_ringHom (hφ : Continuous φ) :
+    ∃! ψ : P.Henselization →+* B, Continuous ψ ∧ ψ.comp (algebraMap A P.Henselization) = φ :=
+  ⟨lift P φ hφ, ⟨continuous_lift P hφ, lift_comp_algebraMap P hφ⟩,
+    fun _ ⟨hψ, h⟩ ↦ eq_lift P hφ hψ h⟩
+
+/-- `lift` commutes with post-composition by a continuous map of henselian Huber rings. -/
+theorem comp_lift {B' : Type*} [CommRing B'] [TopologicalSpace B'] [IsTopologicalRing B']
+    [IsHuberRing B'] [IsHenselian B'] {g : B →+* B'} (hg : Continuous g) :
+    g.comp (lift P φ hφ) = lift P (g.comp φ) (hg.comp hφ) :=
+  eq_lift P (hg.comp hφ) (hg.comp (continuous_lift P hφ)) (by
+    rw [RingHom.comp_assoc, lift_comp_algebraMap])
+
+/-- The lift of `A → Aʰ` along `P` is the identity. -/
+@[simp]
+theorem lift_self :
+    lift P (algebraMap A P.Henselization) (continuous_algebraMap P) = RingHom.id _ :=
+  (eq_lift P (continuous_algebraMap P) continuous_id (RingHom.id_comp _)).symm
+
+end Lift
+
+/-! ### Independence of the pair of definition -/
+
+section PairOfDefinition
+
+variable (P' : PairOfDefinition A)
+
+/-- **The henselization does not depend on the pair of definition.** The henselizations of `A`
+along two pairs of definition `P` and `P'` are isomorphic `A`-algebras. The isomorphism is the
+unique continuous map extending `A → A'ʰ` (`TauCeti.Huber.PairOfDefinition.Henselization.lift`),
+and it is a homeomorphism
+(`TauCeti.Huber.PairOfDefinition.Henselization.isHomeomorph_algEquiv`). -/
+noncomputable def algEquiv : P.Henselization ≃ₐ[A] P'.Henselization :=
+  AlgEquiv.ofCommutes (RingEquiv.ofRingHom
+    (lift P (algebraMap A P'.Henselization) (continuous_algebraMap P'))
+    (lift P' (algebraMap A P.Henselization) (continuous_algebraMap P))
+    (by simp [comp_lift P' _ (continuous_lift P (continuous_algebraMap P'))])
+    (by simp [comp_lift P _ (continuous_lift P' (continuous_algebraMap P))]))
+    (lift_algebraMap P (continuous_algebraMap P'))
+
+/-- The isomorphism between the henselizations along two pairs of definition is `lift`. -/
+theorem coe_algEquiv :
+    ⇑(algEquiv P P') = lift P (algebraMap A P'.Henselization) (continuous_algebraMap P') :=
+  -- By definition: `AlgEquiv.ofCommutes` and `RingEquiv.ofRingHom` keep the underlying function.
+  -- The other lemmas about `algEquiv` are derived from this one rather than by unfolding.
+  (rfl)
+
+/-- The isomorphism from `Aʰ` along `P` to itself is the identity. -/
+@[simp]
+theorem algEquiv_self : algEquiv P P = AlgEquiv.refl := by
+  ext x
+  simp [coe_algEquiv]
+
+/-- The isomorphisms between the henselizations along pairs of definition are compatible with
+composition. -/
+@[simp]
+theorem algEquiv_trans (P'' : PairOfDefinition A) :
+    (algEquiv P P').trans (algEquiv P' P'') = algEquiv P P'' := by
+  ext x
+  simpa [coe_algEquiv] using RingHom.congr_fun
+    (comp_lift P (continuous_algebraMap P') (continuous_lift P' (continuous_algebraMap P''))) x
+
+/-- The inverse of the isomorphism from `Aʰ` along `P` to `Aʰ` along `P'` is the isomorphism
+in the other direction. -/
+@[simp]
+theorem algEquiv_symm : (algEquiv P P').symm = algEquiv P' P :=
+  AlgEquiv.ext fun x ↦ (algEquiv P P').symm_apply_eq.mpr <| by
+    rw [← AlgEquiv.trans_apply, algEquiv_trans, algEquiv_self, AlgEquiv.coe_refl, id_eq]
+
+/-- The isomorphism between the henselizations along two pairs of definition is a
+homeomorphism. -/
+theorem isHomeomorph_algEquiv : IsHomeomorph (algEquiv P P') := by
+  refine isHomeomorph_iff_exists_inverse.mpr ⟨?_, (algEquiv P P').symm,
+    (algEquiv P P').symm_apply_apply, (algEquiv P P').apply_symm_apply, ?_⟩
+  · rw [coe_algEquiv]
+    exact continuous_lift P (continuous_algebraMap P')
+  · rw [algEquiv_symm, coe_algEquiv]
+    exact continuous_lift P' (continuous_algebraMap P)
+
+end PairOfDefinition
 
 end Henselization
 

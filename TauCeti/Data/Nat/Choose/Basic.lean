@@ -39,6 +39,8 @@ the summation index. The weighted sum is again a single binomial coefficient,
 * `Nat.mul_add_succ_self_div_two_eq_succ_choose_two_add`:
   `p * (q + (p + 1)) / 2 = C(p + 1, 2) + p * q / 2`.
 * `Nat.add_choose_two`: the second binomial coefficient of a sum, with its cross term.
+* `Nat.mul_sub_le_choose_two`: the product `k * (n - k)` of two complementary parts of `n` is
+  at most `n.choose 2`.
 * `Nat.add_three_choose_three`: `C(n + 3, 3) = C(n + 1, 3) + (n + 1)²`.
 * `Nat.two_mul_choose_two_add_mul`: `2 C(a, 2) + ab = a(a + b - 1)`, and its form
   `Nat.two_mul_choose_two_add_mul_sub`: `2 C(i, 2) + i (n - i) = (n - 1) i` for `i ≤ n`.
@@ -119,6 +121,15 @@ theorem add_choose_two (m n : ℕ) : (m + n).choose 2 = m.choose 2 + n.choose 2 
       have h2 : (n + 1).choose 2 = n.choose 1 + n.choose 2 := choose_succ_succ n 1
       rw [h1, h2, ih, choose_one_right, choose_one_right]
       ring
+
+/-- Splitting `n` into two parts `k` and `n - k` gives a product at most `n.choose 2`. -/
+theorem mul_sub_le_choose_two (k n : ℕ) : k * (n - k) ≤ n.choose 2 := by
+  rcases le_or_gt k n with hk | hk
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+    rw [Nat.add_sub_cancel_left, Nat.add_choose_two]
+    exact Nat.le_add_left _ _
+  · rw [Nat.sub_eq_zero_of_le (by omega), mul_zero]
+    exact Nat.zero_le _
 
 /-- `C(r + 1, 2) = C(r, 2) + r`. -/
 theorem succ_choose_two (r : ℕ) : (r + 1).choose 2 = r.choose 2 + r := by

@@ -44,6 +44,8 @@ dividends of `v`.
   unanimity games of the nonempty coalitions.
 * `TauCeti.dividend_unanimity`, `TauCeti.dividend_finsetSum`: the dividends of a unanimity game
   and of an additive set function.
+* `TauCeti.dividend_fun_inter`: the dividends of `T ↦ v (T ∩ U)` are those of `v` at the
+  coalitions contained in `U`, and `0` elsewhere.
 * `TauCeti.isSubmodular_neg_unanimity`: a unanimity game is convex.
 * `TauCeti.isSubmodular_neg_of_dividend_nonneg`: a set function whose dividends are nonnegative
   on the coalitions of at least two players is convex.
@@ -238,6 +240,16 @@ theorem dividend_finsetSum (a : ι → ℝ) (T : Finset ι) :
 theorem dividend_finsetSum_singleton (a : ι → ℝ) (i : ι) :
     dividend (fun S ↦ ∑ j ∈ S, a j) {i} = a i := by
   rw [dividend_finsetSum, ite_eq_left (card_singleton i), sum_singleton]
+
+/-- The dividends of the set function `T ↦ v (T ∩ U)`, in which only the players of `U` count:
+those of `v` at the coalitions contained in `U`, and `0` at every other coalition. -/
+theorem dividend_fun_inter [DecidableEq ι] (v : Finset ι → ℝ) (U S : Finset ι) :
+    dividend (fun T ↦ v (T ∩ U)) S = if S ⊆ U then dividend v S else 0 := by
+  have h : (fun S ↦ if S ⊆ U then dividend v S else 0) = dividend (fun T ↦ v (T ∩ U)) :=
+    eq_dividend_iff_sum_powerset_eq.mpr fun T ↦ by
+      rw [← sum_filter, ← sum_powerset_dividend v (T ∩ U)]
+      exact sum_congr (by ext R; simp [subset_inter_iff]) fun _ _ ↦ rfl
+  exact (congrFun h S).symm
 
 /-- A combination of the unanimity games of the subcoalitions of `U`, at a subcoalition `T` of
 `U`, is the sum of the coefficients of the subcoalitions of `T`. -/

@@ -32,6 +32,8 @@ creation–annihilation anticommutator.
 * `TauCeti.ExteriorAlgebra.degreeScaling_ι`, `ExteriorAlgebra.degreeScaling_involute` and
   `ExteriorAlgebra.degreeScaling_contractLeft`: its interaction with the generators, the
   grade involution and contraction.
+* `ExteriorAlgebra.map_neg_id`: the map induced by `-id`, the scaling by `-1`, is the grade
+  involution.
 -/
 
 public section
@@ -112,6 +114,12 @@ end TauCeti.ExteriorAlgebra
 namespace ExteriorAlgebra
 
 open TauCeti.ExteriorAlgebra
+
+/-- The exterior-algebra map induced by `m ↦ -m` is the grade involution. -/
+@[simp]
+theorem map_neg_id :
+    ExteriorAlgebra.map (-LinearMap.id : M →ₗ[R] M) = involute (Q := (0 : QuadraticForm R M)) :=
+  CliffordAlgebra.hom_ext (LinearMap.ext fun m ↦ by simp [CliffordAlgebra.involute_ι])
 
 /-- The degree scaling commutes with the grade involution. -/
 @[simp]
