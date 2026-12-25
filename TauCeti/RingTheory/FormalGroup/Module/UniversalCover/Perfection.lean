@@ -142,7 +142,9 @@ theorem coe_universalCoverHomeomorphTopNilpotentPerfection_mapUniversalCover (hf
     (ρ.universalCoverHomeomorphTopNilpotentPerfection h' hf (ρ.mapUniversalCover a ψ x) :
       Perfection T' p) =
       Perfection.map p (ψ : T →+* T') (ρ.universalCoverHomeomorphTopNilpotentPerfection h hf x) :=
-  ext_coeffMonoidHom_mul hf fun n ↦ by simp [coeffMonoidHom_eq_coeff]
+  ext_coeffMonoidHom_mul hf fun n ↦ by
+    simp only [coeffMonoidHom_eq_coeff, coeff_map, RingHom.coe_coe, coe_mapUniversalCover,
+      coeff_universalCoverHomeomorphTopNilpotentPerfection, TopNilpotentPoint.val_map]
 
 end FormalModule
 

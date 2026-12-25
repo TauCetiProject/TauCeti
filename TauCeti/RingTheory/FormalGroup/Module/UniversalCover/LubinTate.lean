@@ -156,7 +156,12 @@ theorem coe_universalCoverHomeomorphTopNilpotentPerfection_mapUniversalCover
       Perfection.map p (β : T →+* T')
         (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs x) :=
   ext_coeffMonoidHom_mul (ne_zero_of_natCard_eq_pow hq) fun n ↦ by
-    simpa [coeffMonoidHom_eq_coeff] using DFunLike.congr_fun hαβ _
+    simp only [coeffMonoidHom_eq_coeff, coeff_map, RingHom.coe_coe,
+      coeff_universalCoverHomeomorphTopNilpotentPerfection, FormalModule.coe_mapUniversalCover,
+      TopNilpotentPoint.val_map]
+    -- Both sides are now images in `T'` of the `n`-th coordinate of `x`.
+    simpa only [ContinuousAlgHom.comp_apply] using
+      DFunLike.congr_fun hαβ ((x : ℕ → (hg.formalGroup hπ).TopNilpotentPoint S) n).val
 
 end IsLubinTateSeries
 
