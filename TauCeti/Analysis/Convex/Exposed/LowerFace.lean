@@ -29,9 +29,12 @@ dimension is less than the number of coordinates (`TauCeti.finrank_vectorSpan_lo
 ## Main definitions
 
 * `TauCeti.lowerFace ν S`: the points of `S` at which `y ↦ ∑ᵢ νᵢ yᵢ` is least.
+* `TauCeti.negWeight ν`: the continuous linear functional `y ↦ -∑ᵢ νᵢ yᵢ`.
 
 ## Main results
 
+* `TauCeti.lowerFace_eq_toExposed`: the lower face is the exposed subset cut out by
+  `TauCeti.negWeight ν`.
 * `TauCeti.isExposed_lowerFace`: the lower face is an exposed subset.
 * `Convex.lowerFace`: the lower face of a convex set is convex.
 * `TauCeti.lowerFace_add`, `TauCeti.lowerFace_finsetSum`: lower faces of Minkowski sums.
@@ -70,15 +73,19 @@ theorem mem_lowerFace :
 theorem lowerFace_subset : lowerFace ν S ⊆ S :=
   fun _ hy ↦ hy.1
 
-/-- The negated weight functional `y ↦ -∑ᵢ νᵢ yᵢ`, whose maximizers are the lower face. -/
-private noncomputable def negWeight (ν : K → ℤ) : StrongDual ℝ (K → ℝ) :=
+/-- The negated weight functional `y ↦ -∑ᵢ νᵢ yᵢ` on `K → ℝ`, whose maximizers on a set are its
+lower face (`TauCeti.lowerFace_eq_toExposed`). -/
+noncomputable def negWeight (ν : K → ℤ) : StrongDual ℝ (K → ℝ) :=
   -∑ i, (ν i : ℝ) • ContinuousLinearMap.proj i
 
-private theorem negWeight_apply (ν : K → ℤ) (y : K → ℝ) :
+@[simp]
+theorem negWeight_apply (ν : K → ℤ) (y : K → ℝ) :
     negWeight ν y = -∑ i, (ν i : ℝ) * y i := by
   simp [negWeight]
 
-private theorem lowerFace_eq_toExposed (ν : K → ℤ) (S : Set (K → ℝ)) :
+/-- The lower face for `ν` is the exposed subset cut out by the negated weight functional
+`TauCeti.negWeight ν`, so the `ContinuousLinearMap.toExposed` API applies to lower faces. -/
+theorem lowerFace_eq_toExposed (ν : K → ℤ) (S : Set (K → ℝ)) :
     lowerFace ν S = (negWeight ν).toExposed S := by
   ext y
   simp [lowerFace, ContinuousLinearMap.toExposed, negWeight_apply]
