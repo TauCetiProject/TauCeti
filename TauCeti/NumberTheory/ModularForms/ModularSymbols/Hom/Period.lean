@@ -121,15 +121,23 @@ def rawPeriodSymbol : degreeZero ℤ →+ homogeneousSubmodule (Fin 2) ℂ w :=
   (((2 * π * I : ℂ) • binaryFormRep ℂ w (op !![0, 1; -1, 0])) ∘ₗ
     binaryFormDual ℂ w).toAddMonoidHom.comp (periodFunctional f hk)
 
+/-- `ψ_f(D)` is `2πi` times the binary form attached to the period functional of `D`, with the
+variables rotated by `P(X, Y) ↦ P(Y, -X)`. -/
+private theorem rawPeriodSymbol_apply (D : degreeZero ℤ) :
+    rawPeriodSymbol f hk D = (2 * π * I : ℂ) •
+      binaryFormRep ℂ w (op !![0, 1; -1, 0]) (binaryFormDual ℂ w (periodFunctional f hk D)) :=
+  rfl
+
 /-- The value of `ψ_f(D)` at `(x, y)` is `2πi` times the period functional of `D` at
 `(xX + yY)ʷ`. -/
 private theorem eval_rawPeriodSymbol (D : degreeZero ℤ) (v : Fin 2 → ℂ) :
     eval v (rawPeriodSymbol f hk D : MvPolynomial (Fin 2) ℂ) =
       2 * π * I * periodFunctional f hk D (linearFormPow ℂ w (v 1) (-v 0)) := by
-  simp [rawPeriodSymbol, eval_linearSubst]
+  simp [rawPeriodSymbol_apply, eval_linearSubst]
 
 /-- **The values of the period symbol.** The value of `ψ_f({b} - {a})` at `(x, y)` is
 `2πi ∫_a^b f(z) (zx + y)ʷ dz`. -/
+@[simp]
 theorem eval_rawPeriodSymbol_divisor (a b : OnePoint ℚ) (v : Fin 2 → ℂ) :
     eval v (rawPeriodSymbol f hk (divisor ℤ a b) : MvPolynomial (Fin 2) ℂ) =
       2 * π * I * cuspIntegral (fun z ↦ f z * ((z : ℂ) * v 0 + v 1) ^ w) a b := by
@@ -200,13 +208,13 @@ theorem binaryFormDetPairing_rawPeriodSymbol (h : ∀ j ≤ w, IsUnit (w.choose 
     binaryFormDetPairing ℂ w h (rawPeriodSymbol f hk D)
         (mapHomogeneousSubmodule (algebraMap ℤ ℂ) w Q) =
       2 * π * I * rawPairing ℤ f hk (D ⊗ₜ binaryFormRep ℤ w (op !![0, -1; 1, 0]) Q) := by
-  have hJ : adjugate !![(0 : ℤ), -1; 1, 0] = !![0, 1; -1, 0] := by
-    simp [adjugate_fin_two_of]
-  rw [rawPeriodSymbol, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply,
-    LinearMap.smul_apply, _root_.map_smul, LinearMap.smul_apply, ← hJ,
-    ← binaryFormAdjugateRep_apply, binaryFormDetPairing_binaryFormAdjugateRep,
-    binaryFormDetPairing_binaryFormDual, ← mapHomogeneousSubmodule_binaryFormRep,
-    periodFunctional_mapHomogeneousSubmodule, smul_eq_mul]
+  -- The rotation `P(X, Y) ↦ P(Y, -X)` is the adjugate action of `!![0, -1; 1, 0]`.
+  have hJ : binaryFormRep ℂ w (op !![0, 1; -1, 0]) = binaryFormAdjugateRep ℂ w !![0, -1; 1, 0] := by
+    ext P : 1
+    simp [binaryFormAdjugateRep_apply, adjugate_fin_two_of]
+  rw [rawPeriodSymbol_apply, hJ, _root_.map_smul, LinearMap.smul_apply,
+    binaryFormDetPairing_binaryFormAdjugateRep, binaryFormDetPairing_binaryFormDual,
+    ← mapHomogeneousSubmodule_binaryFormRep, periodFunctional_mapHomogeneousSubmodule, smul_eq_mul]
 
 end Raw
 
