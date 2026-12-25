@@ -23,11 +23,11 @@ The Plücker morphism sends `σ_U`, the morphism `U ⟶ G(r, F)` classifying the
 `F|_U`, to the morphism `U ⟶ G(1, ⋀ʳ F)` classifying the identity quotient of `⋀ʳ F|_U`, as both lie
 over the inclusion of `U` (`AlgebraicGeometry.Scheme.Modules.eq_nashModificationSection`). A
 closed immersion carries the scheme-theoretic image of `σ_U` isomorphically onto the
-scheme-theoretic image of its composite with `σ_U`, which gives the isomorphism
-`N(X, F, r, U) ≅ N(X, ⋀ʳ F, 1, U)` over `X`. No hypothesis on `X`, `F` or `U` beyond those of the
-construction is needed. Under this isomorphism the rank-one quotient of the pullback of `⋀ʳ F` on
-`N(X, ⋀ʳ F, 1, U)` is the top exterior power `⋀ʳ L` of the rank-`r` quotient `L` of the pullback of
-`F` on `N(X, F, r, U)`.
+scheme-theoretic image of its composite with `σ_U` (`AlgebraicGeometry.Scheme.Hom.imageCompIso`),
+which gives the isomorphism `N(X, F, r, U) ≅ N(X, ⋀ʳ F, 1, U)` over `X`. No hypothesis on `X`, `F`
+or `U` beyond those of the construction is needed. Under this isomorphism the rank-one quotient of
+the pullback of `⋀ʳ F` on `N(X, ⋀ʳ F, 1, U)` is the top exterior power `⋀ʳ L` of the rank-`r`
+quotient `L` of the pullback of `F` on `N(X, F, r, U)`.
 
 So every Nash modification is the Nash modification of a sheaf that is invertible over the open;
 in particular `N(X, F, r, U)` is a closed subscheme of `G(1, ⋀ʳ F)`, the scheme of rank-one
@@ -46,6 +46,7 @@ quotients of `⋀ʳ F`.
 * `AlgebraicGeometry.Scheme.Modules.nashModificationSection_grassmannianPlucker`: the Plücker
   morphism sends `σ_U` for `F` to `σ_U` for `⋀ʳ F`.
 * `AlgebraicGeometry.Scheme.Modules.nashModificationPluckerIso_hom_nashModificationι`,
+  `Scheme.Modules.nashModificationPluckerIso_inv_nashModificationι_grassmannianPlucker`,
   `AlgebraicGeometry.Scheme.Modules.nashModificationPluckerIso_hom_nashModificationToBase` and
   `AlgebraicGeometry.Scheme.Modules.toNashModification_nashModificationPluckerIso_hom`: the
   isomorphism is the restriction of the Plücker morphism, lies over `X`, and is the identity of `U`
@@ -85,27 +86,18 @@ theorem nashModificationSection_grassmannianPlucker :
         (rank_pullback_exteriorPower_eq_one U.ι F hF hr) :=
   eq_nashModificationSection _ _ _ _ _ _ (by simp [grassmannianPlucker_toBase])
 
-/-- The Nash modification `N(X, F, r, U)` followed by the Plücker morphism and the Nash
-modification `N(X, ⋀ʳ F, 1, U)` are closed subschemes of `G(1, ⋀ʳ F)` with the same ideal. -/
-private theorem ker_nashModificationι_exteriorPower :
-    (nashModificationι ((exteriorPower r).obj F) 1 U
-        (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
-        (rank_pullback_exteriorPower_eq_one U.ι F hF hr)).ker =
-      (nashModificationι F r U hF hr ≫ grassmannianPlucker F r).ker := by
-  rw [Scheme.Hom.ker_imageι_comp, nashModificationSection_grassmannianPlucker,
-    Scheme.IdealSheafData.ker_subschemeι]
-
 /-- **The Plücker form of the Nash modification.** The Nash modification `N(X, F, r, U)` of `F` is
 isomorphic over `X` to the Nash modification `N(X, ⋀ʳ F, 1, U)` of the top exterior power of `F`,
 which is invertible over `U`. The isomorphism is the restriction of the Plücker closed immersion
-`G(r, F) ⟶ G(1, ⋀ʳ F)` (`nashModificationPluckerIso_hom_nashModificationι`). -/
+`G(r, F) ⟶ G(1, ⋀ʳ F)` (`nashModificationPluckerIso_hom_nashModificationι`); it is an instance of
+`Scheme.Hom.imageCompIso`. -/
 def nashModificationPluckerIso :
     nashModification F r U hF hr ≅
       nashModification ((exteriorPower r).obj F) 1 U
         (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
         (rank_pullback_exteriorPower_eq_one U.ι F hF hr) :=
-  have := IsClosedImmersion.isIso_lift _ _ (ker_nashModificationι_exteriorPower F r U hF hr)
-  asIso (IsClosedImmersion.lift _ _ (ker_nashModificationι_exteriorPower F r U hF hr).le)
+  (nashModificationSection F r U hF hr).imageCompIso (grassmannianPlucker F r) _
+    (nashModificationSection_grassmannianPlucker F r U hF hr)
 
 /-- The isomorphism `N(X, F, r, U) ≅ N(X, ⋀ʳ F, 1, U)` is the restriction of the Plücker
 morphism. -/
@@ -116,7 +108,18 @@ theorem nashModificationPluckerIso_hom_nashModificationι :
           (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
           (rank_pullback_exteriorPower_eq_one U.ι F hF hr) =
       nashModificationι F r U hF hr ≫ grassmannianPlucker F r :=
-  IsClosedImmersion.lift_fac _ _ _
+  Scheme.Hom.imageCompIso_hom_imageι _ _ _ _
+
+/-- The inverse of `N(X, F, r, U) ≅ N(X, ⋀ʳ F, 1, U)` followed by the Plücker morphism is the
+inclusion of `N(X, ⋀ʳ F, 1, U)` into `G(1, ⋀ʳ F)`. -/
+@[reassoc (attr := simp)]
+theorem nashModificationPluckerIso_inv_nashModificationι_grassmannianPlucker :
+    (nashModificationPluckerIso F r U hF hr).inv ≫ nashModificationι F r U hF hr ≫
+        grassmannianPlucker F r =
+      nashModificationι ((exteriorPower r).obj F) 1 U
+        (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
+        (rank_pullback_exteriorPower_eq_one U.ι F hF hr) :=
+  Scheme.Hom.imageCompIso_inv_imageι_comp _ _ _ _
 
 /-- The isomorphism `N(X, F, r, U) ≅ N(X, ⋀ʳ F, 1, U)` lies over `X`. -/
 @[reassoc (attr := simp)]
@@ -145,10 +148,8 @@ theorem toNashModification_nashModificationPluckerIso_hom :
     toNashModification F r U hF hr ≫ (nashModificationPluckerIso F r U hF hr).hom =
       toNashModification ((exteriorPower r).obj F) 1 U
         (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
-        (rank_pullback_exteriorPower_eq_one U.ι F hF hr) := by
-  rw [← cancel_mono (nashModificationι _ _ _ _ _), Category.assoc,
-    nashModificationPluckerIso_hom_nashModificationι, Scheme.Hom.toImage_imageι_assoc,
-    Scheme.Hom.toImage_imageι, nashModificationSection_grassmannianPlucker]
+        (rank_pullback_exteriorPower_eq_one U.ι F hF hr) :=
+  Scheme.Hom.toImage_imageCompIso_hom _ _ _ _
 
 /-- Over `U`, the inverse of `N(X, F, r, U) ≅ N(X, ⋀ʳ F, 1, U)` is the identity of `U`. -/
 @[reassoc (attr := simp)]
@@ -157,8 +158,8 @@ theorem toNashModification_nashModificationPluckerIso_inv :
         (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
         (rank_pullback_exteriorPower_eq_one U.ι F hF hr) ≫
         (nashModificationPluckerIso F r U hF hr).inv =
-      toNashModification F r U hF hr := by
-  rw [Iso.comp_inv_eq, toNashModification_nashModificationPluckerIso_hom]
+      toNashModification F r U hF hr :=
+  Scheme.Hom.toImage_imageCompIso_inv _ _ _ _
 
 /-! ### Compatibility with the universal quotients -/
 
