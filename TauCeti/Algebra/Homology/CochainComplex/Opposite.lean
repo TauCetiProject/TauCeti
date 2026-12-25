@@ -68,4 +68,19 @@ noncomputable def opEquivalenceSingleIso [HasZeroObject C] (n : ℤ) (X : C) :
   · intro i j _
     simp [opEquivalence, ChainComplex.cochainComplexEquivalence]
 
+variable (C) in
+/-- The homology in degree `n` of the opposite of a cochain complex is the opposite of its homology
+in degree `-n`, naturally in the complex. -/
+noncomputable def opEquivalenceCompHomologyFunctorIso [CategoryWithHomology C] (n : ℤ) :
+    (opEquivalence C).functor ⋙ homologyFunctor Cᵒᵖ (ComplexShape.up ℤ) n ≅
+      (homologyFunctor C (ComplexShape.up ℤ) (-n)).op :=
+  -- The three-term complex of the opposite complex at `n` is the opposite of the one at `-n`.
+  Functor.isoWhiskerLeft _
+      (homologyFunctorIso' Cᵒᵖ (ComplexShape.up ℤ) (n - 1) n (n + 1) (by simp) (by simp)) ≪≫
+    Functor.isoWhiskerLeft
+      (shortComplexFunctor' C (ComplexShape.up ℤ) (-(n + 1)) (-n) (-(n - 1))).op
+      (ShortComplex.homologyFunctorOpNatIso C).symm ≪≫
+    NatIso.op (homologyFunctorIso' C (ComplexShape.up ℤ) (-(n + 1)) (-n) (-(n - 1))
+      (by simp; omega) (by simp; omega))
+
 end CochainComplex

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.CochainComplexOpposite
-public import Mathlib.Algebra.Homology.DerivedCategory.Basic
+public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.CategoryTheory.Abelian.Opposite
 
 import Mathlib.CategoryTheory.Localization.LocalizerMorphism
@@ -17,7 +17,8 @@ import TauCeti.Algebra.Homology.CochainComplex.Opposite
 
 Reversing the direction of morphisms and the degrees of cochain complexes descends to an
 equivalence from the opposite derived category to the derived category of the opposite category.
-A single complex supported in degree `n` goes to a single complex supported in degree `-n`.
+A single complex supported in degree `n` goes to a single complex supported in degree `-n`, and the
+homology in degree `n` of the image of a complex is the opposite of its homology in degree `-n`.
 -/
 
 public section
@@ -62,5 +63,18 @@ noncomputable def opEquivalenceSingleIso (n : ℤ) (X : C) :
     (opEquivalence C).functor.obj (op ((singleFunctor C n).obj X)) ≅
       (singleFunctor Cᵒᵖ (-n)).obj (op X) :=
   (opEquivalenceCompQIso C).app _ ≪≫ Q.mapIso (CochainComplex.opEquivalenceSingleIso n X)
+
+/-- The homology in degree `n` of the image of a complex in the derived category of the opposite
+category is the opposite of its homology in degree `-n`. -/
+noncomputable def opEquivalenceCompHomologyFunctorIso (n : ℤ) :
+    (opEquivalence C).functor ⋙ homologyFunctor Cᵒᵖ n ≅ (homologyFunctor C (-n)).op :=
+  Localization.liftNatIso (Q (C := C)).op (quasiIso C (ComplexShape.up ℤ)).op
+    (Q.op ⋙ (opEquivalence C).functor ⋙ homologyFunctor Cᵒᵖ n)
+    (Q.op ⋙ (homologyFunctor C (-n)).op) _ _
+    ((Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight (opEquivalenceCompQIso C) _ ≪≫ Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft _ (homologyFunctorFactors Cᵒᵖ n) ≪≫
+      CochainComplex.opEquivalenceCompHomologyFunctorIso C n ≪≫
+      NatIso.op (homologyFunctorFactors C (-n)))
 
 end DerivedCategory
