@@ -491,7 +491,7 @@ private theorem exists_linearIsometryEquiv (hθ : θ ≤ 1) :
   have hb : ∀ (k : κ) (s : ℝ≥0),
       A.negPow hA h s (b k) = ((lam k ^ (-(s : ℝ)) : ℝ) : ℂ) • b k := fun k s ↦ by
     obtain ⟨hk, hAk⟩ := hbA k
-    exact negPow_apply_of_apply_eq_smul hpos s ⟨b k, hk⟩ (hlam k) hAk
+    exact negPow_apply_of_apply_eq_smul hpos s ⟨b k, hk⟩ hAk
   set T := toComplexMethod hA h hpos hker hb θ hθ hlam
   have hT := sumSpaceEmbed_toSum_toComplexMethod hA h hpos hker hb θ hθ hlam
   have hnorm : ∀ y, ‖T y‖ = ‖y‖ := fun y ↦ by
