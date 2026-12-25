@@ -95,6 +95,7 @@ lemma toSheafPullbackComparison_id (M : X.Modules) :
 
 /-- **Pullback on cohomology along the identity.** Pulling back a class along `𝟙 X` is applying
 the canonical isomorphism `M ≅ (𝟙 X)^* M` to it. -/
+@[simp]
 theorem cohomologyPullback_id_apply (M : X.Modules) (n : ℕ) (x : Cohomology M n) :
     (𝟙 X : X ⟶ X).cohomologyPullback M n x =
       cohomologyMap ((Scheme.Modules.pullbackId X).inv.app M) n x := by

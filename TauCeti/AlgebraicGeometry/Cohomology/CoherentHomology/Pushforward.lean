@@ -182,6 +182,7 @@ section Id
 
 /-- `ihomDifferentialFormsPullbackHom` along the identity is the canonical identification
 `(𝟙 Y)^* ≅ 𝟭`. -/
+@[simp]
 theorem ihomDifferentialFormsPullbackHom_id (F : Y.Modules) :
     ihomDifferentialFormsPullbackHom O d (𝟙 Y) F =
       (Scheme.Modules.pullbackId Y).hom.app
@@ -192,6 +193,7 @@ theorem ihomDifferentialFormsPullbackHom_id (F : Y.Modules) :
 
 /-- `dualCoefficientPullbackHom` along the identity is the canonical identification
 `(𝟙 Y)^* ≅ 𝟭`. -/
+@[simp]
 theorem dualCoefficientPullbackHom_id (F : Y.Modules) (a : O) :
     dualCoefficientPullbackHom d (𝟙 Y) F a =
       (Scheme.Modules.pullbackId Y).hom.app
@@ -207,6 +209,7 @@ theorem dualCoefficientPullbackHom_id (F : Y.Modules) (a : O) :
 
 /-- `dualCoefficientPullback` along the identity is the map induced by the canonical isomorphism
 `(𝟙 Y)^* F ≅ F`. -/
+@[simp]
 theorem dualCoefficientPullback_id_apply (F : Y.Modules) (a : O) (i : ℕ) (x) :
     dualCoefficientPullback d (𝟙 Y) F a i x =
       dualCoefficientMap d ((Scheme.Modules.pullbackId Y).hom.app F) a i x := by
@@ -344,6 +347,7 @@ theorem pushforward_comp_map {F G : Y'.Modules} (g : Y ⟶ Y') [g.IsOver (Spec (
 
 /-- **Pushforward along the identity** is the map induced by the canonical isomorphism
 `(𝟙 Y)^* F ≅ F`. -/
+@[simp]
 theorem pushforward_id (F : Y.Modules) (a : O) (i : ℕ) :
     pushforward d K (𝟙 Y) F a i = map K d ((Scheme.Modules.pullbackId Y).hom.app F) a i := by
   ext l x
