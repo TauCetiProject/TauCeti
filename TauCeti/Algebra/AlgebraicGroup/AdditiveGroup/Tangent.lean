@@ -179,10 +179,9 @@ theorem leftInvariantDerivation_ι (x : M) :
     Bialgebra.leftInvariantDerivation d (SymmetricAlgebra.ι R M x) =
       algebraMap R _
         (Bialgebra.CounitAlgebra.algEquivSelf R _ R (d (SymmetricAlgebra.ι R M x))) := by
-  rw [Bialgebra.leftInvariantDerivation_apply, SymmetricAlgebra.comul_ι, map_add,
-    LinearMap.tensorComponent_tmul, LinearMap.tensorComponent_tmul, LinearMap.comp_apply,
-    LinearMap.comp_apply, Derivation.coeFn_coe, Derivation.map_one_eq_zero, map_zero, zero_smul,
-    zero_add, Algebra.algebraMap_eq_smul_one, AlgEquiv.toLinearMap_apply]
+  -- Unfolding `algEquivSelf` would leave a scalar in the counit-coefficient synonym.
+  simp [Bialgebra.leftInvariantDerivation_apply, Algebra.algebraMap_eq_smul_one,
+    -Bialgebra.CounitAlgebra.algEquivSelf_apply]
 
 end InvariantDerivation
 

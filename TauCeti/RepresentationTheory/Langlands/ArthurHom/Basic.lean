@@ -302,6 +302,7 @@ theorem weil_ofWeil : (ofWeil φ).weil = φ :=
   (rfl)
 
 /-- The Arthur homomorphism of `φ` is trivial on `SL₂`. -/
+@[simp]
 theorem sl2_ofWeil : (ofWeil φ).sl2 =
     CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H)) :=
   (rfl)
@@ -326,13 +327,13 @@ theorem smul_ofWeil (g : WithConv (H →ₐ[k] k)) :
 theorem map_ofWeil (f : H' ⟶ H) :
     (ofWeil φ).map f = ofWeil ((BialgHom.mapDomain f.hom).comp φ) := by
   refine ArthurHom.ext (by simp) (CommHopfAlgCat.hom_ext <| BialgHom.ext fun x ↦ ?_)
-  simp [sl2_ofWeil]
+  simp
 
 /-- Restriction along `f : W' → W` of the Arthur homomorphism of `φ`. -/
 @[simp]
 theorem ofWeil_comp {W' : Type*} [Monoid W'] (f : W' →* W) :
     (ofWeil φ).comp f = ofWeil (φ.comp f) :=
-  ArthurHom.ext (by simp) (by simp [sl2_ofWeil])
+  ArthurHom.ext (by simp) (by simp)
 
 end OfWeil
 

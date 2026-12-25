@@ -11,9 +11,10 @@ public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Data.Multiset.Replicate
-import TauCeti.LinearAlgebra.Charpoly.Pi
+import TauCeti.LinearAlgebra.Charpoly.DirectSum
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.NumberTheory.WeilNumber.Twist
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Weights of the Langlands homomorphism of an Arthur homomorphism
@@ -127,23 +128,16 @@ private theorem map_aroots_charpoly_basePointsRepresentation_langlandsHom {Ω : 
     ((Comodule.basePointsRepresentation (R := k) (H := H) V
       (ψ.langlandsHom χ w)).charpoly.aroots Ω).map f =
       ∑ᶠ i, Multiset.replicate (finrank k (ψ.cocharacter.cocharacterWeightSpace V i)) (c i) := by
-  rw [charpoly_basePointsRepresentation_langlandsHom, aroots_def, Polynomial.map_prod,
-    roots_prod _ _ (Finset.prod_ne_zero_iff.2 fun i _ ↦
-      ((LinearMap.charpoly_monic _).map _).ne_zero),
-    Multiset.map_bind, Multiset.bind, Multiset.join, Finset.sum_map_val,
-    finsum_eq_sum_of_support_subset]
+  rw [charpoly_basePointsRepresentation_langlandsHom,
+    aroots_prod _ _ fun i _ ↦ ((LinearMap.charpoly_monic _).map _).ne_zero,
+    ← Multiset.coe_mapAddMonoidHom, map_sum, finsum_eq_sum_of_support_subset]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Multiset.map_congr rfl (h i), Multiset.map_const', LinearMap.card_aroots_charpoly]
+    rw [Multiset.coe_mapAddMonoidHom, Multiset.map_congr rfl (h i), Multiset.map_const',
+      LinearMap.card_aroots_charpoly]
   · intro i hi
     have hb : ψ.cocharacter.cocharacterWeightSpace V i ≠ ⊥ := fun hb ↦ hi <| by
       simp only [Submodule.finrank_eq_zero.mpr hb, Multiset.replicate_zero]
     simpa using hb
-
-/-- Only finitely many weight spaces of the cocharacter of `ψ` have nonzero dimension. -/
-private theorem finite_support_finrank_cocharacterWeightSpace :
-    (Function.support fun i ↦ finrank k (ψ.cocharacter.cocharacterWeightSpace V i)).Finite :=
-  (ψ.cocharacter.finite_setOf_cocharacterWeightSpace_ne_bot V).subset fun _ hi hb ↦
-    hi (Submodule.finrank_eq_zero.mpr hb)
 
 section Iota
 
@@ -185,7 +179,7 @@ theorem count_map_iotaWeight_aroots_charpoly_langlandsHom
       finrank k (ψ.cocharacter.cocharacterWeightSpace V i) := by
   rw [ψ.map_iotaWeight_aroots_charpoly_langlandsHom χ w V hχ hw]
   exact Multiset.count_finsum_replicate Int.cast_injective
-    (ψ.finite_support_finrank_cocharacterWeightSpace V) i
+    (ψ.cocharacter.finite_support_finrank_cocharacterWeightSpace V) i
 
 end Iota
 
@@ -237,7 +231,7 @@ theorem finrank_weightPart_basePointsRepresentation_langlandsHom (hχ : IsWeilNu
   rw [← count_weightMultiset (ψ.isMixed_basePointsRepresentation_langlandsHom χ w V hχ hw),
     ψ.weightMultiset_basePointsRepresentation_langlandsHom χ w V hχ hw]
   exact Multiset.count_finsum_replicate Function.injective_id
-    (ψ.finite_support_finrank_cocharacterWeightSpace V) i
+    (ψ.cocharacter.finite_support_finrank_cocharacterWeightSpace V) i
 
 end Arithmetic
 

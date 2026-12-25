@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.GeometricSemisimplePoint
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Semisimple
-import TauCeti.LinearAlgebra.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 
 /-!
 # Points of diagonalizable groups are semisimple
@@ -27,7 +27,7 @@ As a consequence, over a perfect field `K`, the multiplicative Jordan decomposit
 `g` of a diagonalizable group is trivial: `g_s = g` and `g_u = 1`.
 
 Moreover the product of a semisimple point of an affine group and a commuting point that comes from
-a diagonalizable group is semisimple, over any field.
+a monoid algebra, for instance from a diagonalizable group, is semisimple, over any field.
 
 The result applies immediately to split tori and the roots-of-unity groups `μ_n`. Using the generic
 object property
@@ -39,7 +39,8 @@ for diagonalizable groups, which likewise applies directly to split tori.
 * `TauCeti.DiagonalizableGroup.isSemisimplePoint`: every point of a diagonalizable group is a
   semisimple point.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.mul_mapDomain_monoidAlgebra`: multiplication by a commuting
-  point that comes from a diagonalizable group preserves semisimple points.
+  point that comes from a monoid algebra, for instance from a diagonalizable group, preserves
+  semisimple points.
 * `TauCeti.DiagonalizableGroup.semisimplePart_eq_self` and
   `TauCeti.DiagonalizableGroup.unipotentPart_eq_one`: the Jordan factors of a point of a
   diagonalizable group are the point itself and the identity.
@@ -98,13 +99,13 @@ end JordanDecomposition
 
 end DiagonalizableGroup
 
-/-- The product of a semisimple point and a commuting point that is the image of a point of a
-diagonalizable group is semisimple. Unlike `TauCeti.HopfAlgebra.IsSemisimplePoint.mul_of_commute`
-this does not need a perfect field, because the second factor is diagonalizable in every
-representation. -/
+/-- The product of a semisimple point and a commuting point that is the image of a point of a monoid
+algebra `R[G]`, for instance of a diagonalizable group, is semisimple. Unlike
+`TauCeti.HopfAlgebra.IsSemisimplePoint.mul_of_commute` this does not need a perfect field, because
+the second factor is diagonalizable in every representation. -/
 theorem HopfAlgebra.IsSemisimplePoint.mul_mapDomain_monoidAlgebra {R : Type u} {H : Type v}
     {K : Type x} {G : Type*} [CommSemiring R] [Semiring H] [_root_.HopfAlgebra R H] [Field K]
-    [Algebra R K] [CommGroup G] {g : WithConv (H →ₐ[R] K)} (hg : IsSemisimplePoint g)
+    [Algebra R K] [Monoid G] {g : WithConv (H →ₐ[R] K)} (hg : IsSemisimplePoint g)
     (l : H →ₐc[R] MonoidAlgebra R G) (t : WithConv (MonoidAlgebra R G →ₐ[R] K))
     (h : Commute g (BialgHom.mapDomain l t)) :
     IsSemisimplePoint (g * BialgHom.mapDomain l t) := by

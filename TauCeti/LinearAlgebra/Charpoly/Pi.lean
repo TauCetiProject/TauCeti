@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
-public import Mathlib.Algebra.DirectSum.LinearMap
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The characteristic polynomial of a coordinatewise endomorphism
@@ -25,19 +25,10 @@ factors to finitely many. In particular, multiplication by an element of a finit
 algebras acts coordinatewise, so its characteristic polynomial is the product of those of
 multiplication by the coordinates.
 
-Likewise, if an endomorphism preserves every summand of an internal direct sum decomposition, then
-its characteristic polynomial is the product of those of its restrictions to the summands. The
-statements and proofs for direct sums are adapted from `LinearMap.trace_eq_sum_trace_restrict` and
-`LinearMap.trace_eq_sum_trace_restrict'` in Mathlib's `Mathlib.Algebra.DirectSum.LinearMap`, by
-Oliver Nash.
-
 ## Main results
 
 * `LinearMap.charpoly_piMap`: the characteristic polynomial of `LinearMap.piMap f` is
   `∏ i, (f i).charpoly`.
-* `LinearMap.charpoly_eq_prod_charpoly_restrict`,
-  `LinearMap.charpoly_eq_prod_charpoly_restrict'`: the characteristic polynomial along a direct sum
-  decomposition.
 * `LinearMap.aroots_charpoly_piMap`: its roots are those of the `(f i).charpoly` together.
 * `Algebra.charpoly_lmul_pi`: the characteristic polynomial of multiplication by `x` on
   `∀ i, A i` is `∏ i, (Algebra.lmul R (A i) (x i)).charpoly`.
@@ -67,40 +58,8 @@ together, with multiplicity. -/
 theorem aroots_charpoly_piMap (S : Type*) [CommRing S] [IsDomain S] [Algebra R S]
     (f : ∀ i, Module.End R (M i)) :
     (piMap f).charpoly.aroots S = ∑ i, (f i).charpoly.aroots S := by
-  rw [charpoly_piMap, Polynomial.aroots_def, Polynomial.map_prod, Polynomial.roots_prod _ _
-    (Finset.prod_ne_zero_iff.mpr fun i _ ↦ ((f i).charpoly_monic.map _).ne_zero)]
-  -- A finite sum of multisets is by definition the `Multiset.bind` over the index set.
-  rfl
-
-end LinearMap
-
-namespace LinearMap
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
-  [Module.Finite R M] {ι : Type*} [DecidableEq ι] {N : ι → Submodule R M}
-  [∀ i, Module.Free R (N i)] [∀ i, Module.Finite R (N i)]
-
-/-- **The characteristic polynomial along a direct sum decomposition.** If an endomorphism
-preserves every summand of a finite internal direct sum decomposition, then its characteristic
-polynomial is the product of the characteristic polynomials of its restrictions. -/
-theorem charpoly_eq_prod_charpoly_restrict [Fintype ι] (h : DirectSum.IsInternal N)
-    {f : Module.End R M} (hf : ∀ i, Set.MapsTo f (N i) (N i)) :
-    f.charpoly = ∏ i, (f.restrict (hf i)).charpoly := by
-  let b (i : ι) := Module.Free.chooseBasis R (N i)
-  rw [← charpoly_toMatrix f (h.collectedBasis b),
-    toMatrix_directSum_collectedBasis_eq_blockDiagonal' h h b b hf,
-    Matrix.charpoly_blockDiagonal']
-  simp only [charpoly_toMatrix]
-
-/-- The characteristic polynomial along a direct sum decomposition with finitely many nonzero
-summands, as a product over the nonzero summands. -/
-theorem charpoly_eq_prod_charpoly_restrict' (h : DirectSum.IsInternal N)
-    (hN : {i | N i ≠ ⊥}.Finite) {f : Module.End R M} (hf : ∀ i, Set.MapsTo f (N i) (N i)) :
-    f.charpoly = ∏ i ∈ hN.toFinset, (f.restrict (hf i)).charpoly := by
-  let _ : Fintype {i // N i ≠ ⊥} := hN.fintype
-  rw [← Finset.prod_coe_sort,
-    charpoly_eq_prod_charpoly_restrict (DirectSum.isInternal_ne_bot_iff.mpr h) (hf ·)]
-  exact Fintype.prod_equiv hN.subtypeEquivToFinset _ _ fun i ↦ rfl
+  rw [charpoly_piMap,
+    Polynomial.aroots_prod _ _ fun i _ ↦ ((f i).charpoly_monic.map _).ne_zero]
 
 end LinearMap
 

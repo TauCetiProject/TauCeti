@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.Data.Multiset.Product
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Mixed endomorphisms and their weight multisets
@@ -393,9 +394,8 @@ theorem sum_weightMultiset_eq_map_aroots_prod_charpoly (Ω : Type*) [Field Ω] [
     [∀ i, Module K (U i)] [∀ i, FiniteDimensional K (U i)] (G : ∀ i, End K (U i)) (s : Finset ι) :
     ∑ i ∈ s, weightMultiset q (G i) =
       ((∏ i ∈ s, (G i).charpoly).aroots Ω).map (weilWeight q) := by
-  rw [aroots_def, Polynomial.map_prod, roots_prod _ _ (Finset.prod_ne_zero_iff.2 fun i _ ↦
-    ((G i).charpoly_monic.map _).ne_zero), Multiset.map_bind, Multiset.bind, Multiset.join,
-    Finset.sum_map_val]
+  rw [aroots_prod _ _ fun i _ ↦ ((G i).charpoly_monic.map _).ne_zero,
+    ← Multiset.coe_mapAddMonoidHom, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ weightMultiset_eq_map_aroots Ω
 
 /-- The weight multiset along a short exact sequence, which need not split, is the sum of the

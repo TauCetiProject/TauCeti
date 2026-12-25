@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
 
@@ -21,10 +20,6 @@ Over a field this gives a characterisation in terms of local finiteness
 are the locally finite endomorphisms which are semisimple on every finite-dimensional stable
 subspace.
 
-The local criterion also shows that the product of a semisimple endomorphism and a commuting
-endomorphism whose eigenspaces span is semisimple. Unlike `Module.End.IsSemisimple.mul_of_commute`
-this needs neither a perfect field nor finite dimension.
-
 `LinearEquiv.isSemisimple_iff` transports semisimplicity between two endomorphisms intertwined by
 a linear equivalence. Each direction needs less: semisimplicity passes forward along a surjective
 intertwiner, and for the other direction an injection is enough: an endomorphism that
@@ -39,8 +34,6 @@ internal direct sum of its kernel and its range.
 
 * `Module.End.isSemisimple_of_iSup_eq_top`: an endomorphism is semisimple if it is semisimple on
   each of a family of invariant submodules that span.
-* `Module.End.IsSemisimple.mul_of_commute_of_iSup_eigenspace_eq_top`: the product of a semisimple
-  endomorphism and a commuting diagonalizable one is semisimple.
 * `Module.End.isSemisimple_of_forall_exists_isSemisimple_restrict`: an endomorphism is semisimple
   if every vector lies in an invariant submodule on which it is semisimple.
 * `Module.End.IsSemisimple.of_injective`: semisimplicity passes to an endomorphism that
@@ -116,23 +109,6 @@ theorem isSemisimple_of_forall_exists_isSemisimple_restrict {f : End R M}
   choose p hp hv hs using h
   exact isSemisimple_of_iSup_eq_top p hp hs
     (eq_top_iff.2 fun v _ ↦ Submodule.mem_iSup_of_mem v (hv v))
-
-/-- The product of a semisimple endomorphism and a commuting endomorphism whose eigenspaces span is
-semisimple, over any field and in any dimension. -/
-theorem IsSemisimple.mul_of_commute_of_iSup_eigenspace_eq_top {K V : Type*} [Field K]
-    [AddCommGroup V] [Module K V] {f g : End K V} (hf : f.IsSemisimple) (h : Commute f g)
-    (hg : ⨆ μ, g.eigenspace μ = ⊤) : (f * g).IsSemisimple := by
-  -- On the `μ`-eigenspace of `g` the product is `μ • f`.
-  have hm (μ : K) : g.eigenspace μ ∈ f.invtSubmodule :=
-    fun v hv ↦ mapsTo_genEigenspace_of_comm h.symm μ 1 hv
-  have hr (μ : K) (v : V) (hv : v ∈ g.eigenspace μ) : (f * g) v = μ • f v := by
-    rw [mul_apply_eq_comp, mem_eigenspace_iff.mp hv, map_smul]
-  have hfg (μ : K) : g.eigenspace μ ∈ (f * g).invtSubmodule := fun v hv ↦ by
-    rw [Submodule.mem_comap, hr μ v hv]
-    exact Submodule.smul_mem _ _ (hm μ hv)
-  refine isSemisimple_of_iSup_eq_top _ hfg (fun μ ↦ ?_) hg
-  convert IsSemisimple_smul μ (hf.restrict (hm μ)) using 1
-  exact LinearMap.ext fun v ↦ Subtype.ext (hr μ v v.property)
 
 /-- The kernel and the range of a semisimple endomorphism are complementary submodules. No
 finiteness assumption is needed. -/
