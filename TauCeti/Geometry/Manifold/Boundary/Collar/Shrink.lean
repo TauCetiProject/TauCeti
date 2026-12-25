@@ -73,8 +73,8 @@ uniqueness of collars that allows replacing a collar by a thinner one.
   depth `1 / 2`, fixing the zero slice and the depths from `3 / 4` on.
 * `TauCeti.EuclideanHalfSpace.exists_contMDiffMap_forall_depth_le_mem`: over a σ-compact base, a
   neighbourhood of the zero slice contains the points of depth at most a positive smooth function.
-* `TauCeti.SmoothCollar.exists_range_shrinkBy_subset`: a collar of a σ-compact boundary can be shrunk
-  into a prescribed neighbourhood of the boundary.
+* `TauCeti.SmoothCollar.exists_range_shrinkBy_subset`: a collar of a σ-compact boundary can be
+  shrunk into a prescribed neighbourhood of the boundary.
 * `TauCeti.SmoothCollar.isClosed_image_shrinkBy_depth_le`: the parts of depth at most `a < 1` of a
   collar shrunk into a closed subset of the image of the original collar are closed.
 * `TauCeti.SmoothCollar.exists_diffeotopy_extend`: a diffeotopy of `∂M × [0, 1)` fixing the zero
@@ -372,7 +372,8 @@ theorem isClosed_image_shrinkBy_depth_le {V : Set M} (hV : IsClosed V) (hVc : V 
     IsClosed (c.shrinkBy hεs hε hε1 '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ a}) := by
   -- In the coordinates of `c`, this is the closed set of points `(x, t)` with `t ≤ ε x a`.
   obtain ⟨C, hC, hCc⟩ := c.isOpenEmbedding.isInducing.isClosed_iff.1
-    (isClosed_le continuous_normalCoord_snd ((hεs.continuous.comp continuous_fst).mul (continuous_const (y := a))))
+    (isClosed_le continuous_normalCoord_snd ((hεs.continuous.comp continuous_fst).mul
+      (continuous_const (y := a))))
   have hmem (p) : c p ∈ C ↔ (p.2 : EuclideanHalfSpace 1).val 0 ≤ ε p.1 * a :=
     Set.ext_iff.1 hCc p
   convert hC.inter hV using 1

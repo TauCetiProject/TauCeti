@@ -86,9 +86,9 @@ private theorem deriv_solution_pos {r h T : ℝ → ℝ} {r' h' T' g : ℝ} (hT 
   refine pos_of_mul_pos_right (a := r' - g * h') (hh0.trans_eq ?_) hcoef.le
   linarith
 
-/-- The equation `r (x, t) = g h (x, t)` has for `|g| ≤ 1` a unique solution `t = T (x, g)`, which is
-a `C^k` function of `(x, g)`, if `r` increases in `t` at a rate of at least `m x > 0` and `h` changes
-in `t` at a rate of at most `m x / 4`. -/
+/-- The equation `r (x, t) = g h (x, t)` has for `|g| ≤ 1` a unique solution `t = T (x, g)`, which
+is a `C^k` function of `(x, g)`, if `r` increases in `t` at a rate of at least `m x > 0` and `h`
+changes in `t` at a rate of at most `m x / 4`. -/
 private theorem exists_contMDiff_solution [CompleteSpace E] [IsManifold I ∞ B]
     [BoundarylessManifold I B] {r h : B × ℝ → ℝ} {m : B → ℝ} (hk : 1 ≤ k)
     (hr : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k r) (hh : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k h)
@@ -148,7 +148,8 @@ theorem exists_contMDiff_depth_solution [CompleteSpace E] [IsManifold I ∞ B]
     (hr (x, t)).hasDerivAt_deriv_slice_snd hk0
   have hhq (x t) : HasDerivAt (fun t ↦ h (q (x, t))) (deriv (fun t ↦ h (q (x, t))) t) t ∧
       |deriv (fun t ↦ h (q (x, t))) t| ≤ m x / 4 := by
-    have hd : HasDerivAt (fun t ↦ h (q (x, t))) (deriv h (q (x, t)) * deriv (fun t ↦ q (x, t)) t) t :=
+    have hd : HasDerivAt (fun t ↦ h (q (x, t)))
+        (deriv h (q (x, t)) * deriv (fun t ↦ q (x, t)) t) t :=
       ((hh.differentiable (by simp) _).hasDerivAt).comp t
         ((hq (x, t)).hasDerivAt_deriv_slice_snd hk0)
     refine ⟨hd.differentiableAt.hasDerivAt, ?_⟩
@@ -184,8 +185,9 @@ on `B`, below a given positive continuous function `η`, such that for `|t| ≤ 
 `F` in `t` is larger than `δ x`, that of `Q` is at most `(δ x)⁻¹`, and `Q (x, t)` is within distance
 `1` of `Q (x, 0)`. -/
 private theorem exists_contMDiffMap_forall_abs_le_deriv [FiniteDimensional ℝ E]
-    [I.Boundaryless] [IsManifold I ∞ B] [T2Space B] [SigmaCompactSpace B] {F Q : B × ℝ → ℝ} {η : B → ℝ}
-    (hF : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) 1 F) (hQ : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) 1 Q)
+    [I.Boundaryless] [IsManifold I ∞ B] [T2Space B] [SigmaCompactSpace B]
+    {F Q : B × ℝ → ℝ} {η : B → ℝ} (hF : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) 1 F)
+    (hQ : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) 1 Q)
     (hFd : ∀ x, 0 < deriv (fun t ↦ F (x, t)) 0) (hη : Continuous η) (hη0 : ∀ x, 0 < η x) :
     ∃ δ : C^∞⟮I, B; 𝓘(ℝ), ℝ⟯, (∀ x, 0 < δ x) ∧ (∀ x, δ x < η x) ∧ ∀ x t, |t| ≤ δ x →
       δ x < deriv (fun t ↦ F (x, t)) t ∧ |deriv (fun t ↦ Q (x, t)) t| * δ x ≤ 1 ∧

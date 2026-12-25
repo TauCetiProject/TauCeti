@@ -696,8 +696,8 @@ private theorem exists_forall_depth_le_exists_apply_eq (e c' : SmoothCollar n k 
 
 /-- **Matching the depths of two collars.** Let the image of `e` lie in that of `c'`. There are
 positive functions `δ` and `θ` on the boundary and an increasing change of depth `T` such that, for
-every `0 ≤ t < 1`, the points `e (x, δ x T (x, t))` and the points `c' (y, θ y t)` sweep out the same
-subset of `M`. -/
+every `0 ≤ t < 1`, the points `e (x, δ x T (x, t))` and the points `c' (y, θ y t)` sweep out the
+same subset of `M`. -/
 private theorem exists_depth_matching (e c' : SmoothCollar n k M) (hk : 1 ≤ k)
     (hmem : ∀ p, e p ∈ c'.opensRange) :
     ∃ (δ θ : ↥((𝓡∂ (n + 1)).boundary M) → ℝ) (T : ↥((𝓡∂ (n + 1)).boundary M) × ℝ → ℝ),
@@ -958,7 +958,8 @@ theorem exists_diffeomorph_eventually_eq_of_sigmaCompactSpace (c c' : SmoothColl
   obtain ⟨ε, hεs, hε, hε1, Φ, hb, hΦU, hΦ⟩ := c.exists_diffeotopy_final_comp_shrinkBy_eq c' hk hU
   refine ⟨Φ.final, fun x hx ↦ (Φ.final_apply x).trans (hb 1 x hx),
     fun x hx ↦ (Φ.final_apply x).trans (hΦU 1 x hx), fun x ↦ ?_⟩
-  filter_upwards [(isOpen_lt continuous_normalCoord_snd (hεs.continuous.comp continuous_fst)).mem_nhds
+  filter_upwards [(isOpen_lt continuous_normalCoord_snd
+    (hεs.continuous.comp continuous_fst)).mem_nhds
     (show (x, normalIioOpensZero one_pos) ∈ _ by simpa using hε x)] with p hp
   -- Both collars are read through the same point of `∂M × [0, 1)`.
   obtain ⟨s, hs⟩ : p.2 ∈ range (normalIioOpensScale (hε p.1) (hε1 p.1)) := by
