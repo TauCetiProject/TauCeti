@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.Choquet.Order
 import Mathlib.Analysis.LocallyConvex.WeakDual
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # Maximal measures and extreme points
@@ -25,8 +26,8 @@ representing measures are proved, into the geometric one.
 
 * `TauCeti.isChoquetMaximal_iff_measure_notMem_extremePoints_eq_zero`: a finite measure on `K` is
   maximal in the Choquet order iff it is carried by the extreme points of `K`.
-* `IsCompact.eq_dirac_of_mem_extremePoints`: the only probability measure on `K` whose barycenter is
-  an extreme point `x` is the Dirac measure at `x`.
+* `IsCompact.eq_dirac_of_mem_extremePoints`: the only regular probability measure on `K` whose
+  barycenter is an extreme point `x` is the Dirac measure at `x`. Here `K` need not be metrizable.
 * `TauCeti.isChoquetMaximal_dirac_iff`: the Dirac measure at `x` is maximal iff `x` is extreme.
 
 ## References
@@ -114,19 +115,15 @@ private theorem measure_le_apply_eq_zero [SeparatingDual ℝ V] (hK : IsCompact 
       integral_mono (hind.add (integrable_const (ψ b))) hψint hle
   linarith [hψ a ha b hb]
 
-/-- If the barycenter of a probability measure `μ` on a compact metrizable convex set `K` is an
+/-- If the barycenter of a regular probability measure `μ` on a compact convex set `K` is an
 extreme point `x` of `K`, then `μ` is the Dirac measure at `x`. The barycenter is expressed by
 `∫ φ dμ = φ x` for all continuous linear functionals `φ`, which are assumed to separate points. -/
-theorem _root_.IsCompact.eq_dirac_of_mem_extremePoints [SeparatingDual ℝ V] [MetrizableSpace K]
-    (hK : IsCompact K) (hKc : Convex ℝ K) [IsProbabilityMeasure μ] {x : K}
+theorem _root_.IsCompact.eq_dirac_of_mem_extremePoints [SeparatingDual ℝ V] (hK : IsCompact K)
+    (hKc : Convex ℝ K) [IsProbabilityMeasure μ] [μ.Regular] {x : K}
     (hx : x.val ∈ K.extremePoints ℝ) (hμ : ∀ φ : StrongDual ℝ V, ∫ y : K, φ y ∂μ = φ x) :
     μ = Measure.dirac x := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  let := metrizableSpaceMetric K
-  -- The complement of `x` is covered by countably many null sets `{y | φ x < φ y}`.
-  obtain ⟨T, hT, hTU⟩ := isOpen_iUnion_countable
-    (fun φ : StrongDual ℝ V ↦ {y : K | φ x < φ y})
-    fun φ ↦ isOpen_lt continuous_const (by fun_prop)
+  have : T2Space V := SeparatingDual.t2Space (R := ℝ)
+  -- The complement of `x` is covered by the open null sets `{y | φ x < φ y}`.
   have hnull : ∀ φ : StrongDual ℝ V, μ {y : K | φ x < φ y} = 0 := fun φ ↦ by
     have hsub : {y : K | φ x < φ y} ⊆ ⋃ n : ℕ, {y : K | φ x + 1 / ((n : ℝ) + 1) ≤ φ y} :=
       fun y hy ↦ by
@@ -134,22 +131,28 @@ theorem _root_.IsCompact.eq_dirac_of_mem_extremePoints [SeparatingDual ℝ V] [M
         exact mem_iUnion.2 ⟨n, (lt_sub_iff_add_lt'.1 hn).le⟩
     exact measure_mono_null hsub (measure_iUnion_null fun n ↦
       measure_le_apply_eq_zero hK hKc hx hμ φ (lt_add_of_pos_right _ Nat.one_div_pos_of_nat))
-  have hcompl : μ {y | ¬y = x} = 0 := by
-    refine measure_mono_null (fun y hy ↦ ?_)
-      ((measure_biUnion_null_iff hT).2 fun φ _ ↦ hnull φ)
-    rw [hTU]
-    obtain ⟨φ, hφ⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ) (Subtype.coe_ne_coe.2 hy)
+  have hopen : ∀ φ : StrongDual ℝ V, IsOpen {y : K | φ x < φ y} := fun φ ↦
+    isOpen_lt continuous_const (by fun_prop)
+  -- So every compact subset of it is null, and by regularity it is null itself.
+  have hcompl : μ {x}ᶜ = 0 := by
+    rw [isOpen_compl_singleton.measure_eq_iSup_isCompact]
+    simp only [ENNReal.iSup_eq_zero]
+    refine fun C hCx hC ↦ hC.measure_zero_of_nhdsWithin fun y hy ↦ ?_
+    obtain ⟨φ, hφ⟩ :=
+      SeparatingDual.exists_separating_of_ne (R := ℝ) (Subtype.coe_ne_coe.2 (hCx hy))
     rcases hφ.lt_or_gt with h | h
-    · exact mem_iUnion.2 ⟨-φ, by simpa using h⟩
-    · exact mem_iUnion.2 ⟨φ, h⟩
-  have hae : id =ᵐ[μ] fun _ ↦ x := (ae_iff.2 hcompl).mono fun _ hy ↦ hy
-  rw [← Measure.map_id (μ := μ), Measure.map_congr hae, Measure.map_const, measure_univ, one_smul]
+    · exact ⟨_, mem_nhdsWithin_of_mem_nhds ((hopen (-φ)).mem_nhds (by simpa using h)), hnull (-φ)⟩
+    · exact ⟨_, mem_nhdsWithin_of_mem_nhds ((hopen φ).mem_nhds h), hnull φ⟩
+  exact Measure.eq_dirac_of_measure_singleton_eq_one
+    ((prob_compl_eq_zero_iff (measurableSet_singleton x)).1 hcompl)
 
 /-- The Dirac measure at an extreme point of a compact metrizable convex set is maximal in the
-Choquet order. -/
+Choquet order, if the continuous linear functionals separate the points of `V`. -/
 private theorem isChoquetMaximal_dirac [SeparatingDual ℝ V] [MetrizableSpace K]
     (hK : IsCompact K) (hKc : Convex ℝ K) {x : K} (hx : x.val ∈ K.extremePoints ℝ) :
     IsChoquetMaximal (Measure.dirac x) := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  let := metrizableSpaceMetric K
   refine isChoquetMaximal_iff.2 fun ν _ hν ↦ ?_
   have : IsProbabilityMeasure ν := isProbabilityMeasure_iff_real.2 <| by
     simpa using (hν.measureReal_univ_eq hKc).symm
@@ -157,8 +160,9 @@ private theorem isChoquetMaximal_dirac [SeparatingDual ℝ V] [MetrizableSpace K
     simpa using (hν.integral_strongDual_eq hKc φ).symm
   exact hdirac ▸ .refl ν
 
-/-- A finite measure on a compact metrizable set `K` that is maximal in the Choquet order is carried
-by the extreme points of `K`. -/
+/-- A finite measure on a compact metrizable convex set `K` that is maximal in the Choquet order is
+carried by the extreme points of `K`, if the continuous linear functionals separate the points
+of `V`. -/
 private theorem IsChoquetMaximal.measure_notMem_extremePoints_eq_zero [SeparatingDual ℝ V]
     [MetrizableSpace K] [IsFiniteMeasure μ] (hμ : IsChoquetMaximal μ) (hK : IsCompact K)
     (hKc : Convex ℝ K) : μ {y : K | y.val ∉ K.extremePoints ℝ} = 0 := by
@@ -216,7 +220,8 @@ theorem isChoquetMaximal_iff_measure_notMem_extremePoints_eq_zero [SeparatingDua
     f hf hfc ε hε
 
 /-- The Dirac measure at a point `x` of a compact metrizable convex set `K` is maximal in the
-Choquet order iff `x` is an extreme point of `K`. -/
+Choquet order iff `x` is an extreme point of `K`, if the continuous linear functionals separate the
+points of `V`. -/
 theorem isChoquetMaximal_dirac_iff [SeparatingDual ℝ V] [MetrizableSpace K] (hK : IsCompact K)
     (hKc : Convex ℝ K) {x : K} :
     IsChoquetMaximal (Measure.dirac x) ↔ x.val ∈ K.extremePoints ℝ := by

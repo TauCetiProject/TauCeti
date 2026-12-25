@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
-import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Analysis.Convex.Cone.Extension
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
+import TauCeti.Probability.Moments.LaplaceDeterminacy.Compact
 
 /-!
 # The Choquet order
@@ -34,18 +34,16 @@ metrizability of `K`.
 ## Main results
 
 * `TauCeti.ChoquetLE.integral_strongDual_eq` and `TauCeti.ChoquetLE.measureReal_univ_eq`:
-  comparable measures have the same integrals of continuous linear functionals and the same mass.
-* `TauCeti.ChoquetLE.antisymm`: the relation is antisymmetric on the finite Borel measures of a
-  compact metrizable convex set, if the continuous linear functionals separate the points of `V`.
+  comparable finite measures have the same integrals of continuous linear functionals and the same
+  mass.
+* `TauCeti.ChoquetLE.antisymm`: the relation is antisymmetric on the regular Borel measures of a
+  compact convex set, if the continuous linear functionals separate the points of `V`.
 * `IsCompact.exists_choquetLE_isGLB_integral`: for continuous `f`, some measure above `μ` gives `f`
   the infimum of `∫ g dμ` over the continuous concave `g ≥ f`.
 * `TauCeti.isChoquetMaximal_iff_exists_concaveOn`: Mokobodzki's criterion.
 * `TauCeti.isChoquetMaximal_iff_ae_exists_concaveOn_lt`: the pointwise form of the criterion for
   second countable `K`. Here `μ` is maximal iff every continuous convex function is `μ`-almost
   everywhere the pointwise infimum of its continuous concave majorants.
-* `IsCompact.ext_of_forall_integral_exp_strongDual_eq`: finite Borel measures on a compact
-  metrizable set are determined by the integrals of `exp ∘ φ` for continuous linear functionals `φ`,
-  if these separate the points of `V`.
 
 ## References
 
@@ -109,7 +107,8 @@ theorem integral_strongDual_eq (h : ChoquetLE μ ν) (hK : Convex ℝ K) (φ : S
   (h φ (φ.toLinearMap.convexOn hK) φ.continuous.continuousOn).antisymm
     (h.integral_le_of_concaveOn (φ.toLinearMap.concaveOn hK) φ.continuous.continuousOn)
 
-/-- Measures comparable in the Choquet order of a convex set have the same total mass. -/
+/-- Finite measures comparable in the Choquet order of a convex set have the same total mass. The
+equality is of `Measure.real`, which is `0` for infinite mass. -/
 theorem measureReal_univ_eq (h : ChoquetLE μ ν) (hK : Convex ℝ K) :
     μ.real univ = ν.real univ := by
   have hle := h (fun _ ↦ 1) (convexOn_const 1 hK) continuousOn_const
@@ -119,53 +118,10 @@ theorem measureReal_univ_eq (h : ChoquetLE μ ν) (hK : Convex ℝ K) :
 
 end ChoquetLE
 
-/-- Finite Borel measures on a compact metrizable set `K` are equal if they give the same integral
-to `exp ∘ φ` for every continuous linear functional `φ`, and these functionals separate the points
-of `V`. -/
-theorem _root_.IsCompact.ext_of_forall_integral_exp_strongDual_eq [SeparatingDual ℝ V]
-    [TopologicalSpace.MetrizableSpace K] [BorelSpace K] (hK : IsCompact K)
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (h : ∀ φ : StrongDual ℝ V, ∫ y : K, Real.exp (φ y) ∂μ = ∫ y : K, Real.exp (φ y) ∂ν) :
-    μ = ν := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  let := TopologicalSpace.metrizableSpaceMetric K
-  -- The functions `exp ∘ φ` form a multiplicative submonoid `M` of `C(K, ℝ)`.
-  let e : StrongDual ℝ V → C(K, ℝ) := fun φ ↦ ⟨fun y ↦ Real.exp (φ y), by fun_prop⟩
-  let M : Submonoid C(K, ℝ) :=
-    { carrier := range e
-      one_mem' := ⟨0, by ext y; simp [e]⟩
-      mul_mem' := by
-        rintro _ _ ⟨φ, rfl⟩ ⟨ψ, rfl⟩
-        exact ⟨φ + ψ, by ext y; simp [e, Real.exp_add]⟩ }
-  -- The algebra `M` generates is its linear span, and it is dense by Stone–Weierstrass.
-  let A : Subalgebra ℝ C(K, ℝ) := Algebra.adjoin ℝ M
-  have hdense : Dense (A : Set C(K, ℝ)) := by
-    have hsep : A.SeparatesPoints := fun x y hxy ↦ by
-      obtain ⟨φ, hφ⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ) (Subtype.coe_ne_coe.2 hxy)
-      exact ⟨e φ, ⟨e φ, Algebra.subset_adjoin ⟨φ, rfl⟩, rfl⟩, fun h ↦ hφ (Real.exp_injective h)⟩
-    rw [dense_iff_closure_eq, ← Subalgebra.topologicalClosure_coe,
-      ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints A hsep, Algebra.coe_top]
-  have hA : ∀ f ∈ A, ∫ y, f y ∂μ = ∫ y, f y ∂ν := fun f hf ↦ by
-    rw [← Subalgebra.mem_toSubmodule, Algebra.adjoin_eq_span, Submonoid.closure_eq] at hf
-    induction hf using Submodule.span_induction with
-    | mem f hf =>
-      obtain ⟨φ, rfl⟩ := hf
-      exact h φ
-    | zero => simp
-    | add f g _ _ hf hg =>
-      simp only [add_apply]
-      rw [integral_add (f.integrable μ) (g.integrable μ),
-        integral_add (f.integrable ν) (g.integrable ν), hf, hg]
-    | smul c f _ hf => simp only [smul_apply, integral_smul, hf]
-  have hall : (fun f : C(K, ℝ) ↦ ∫ y, f y ∂μ) = fun f ↦ ∫ y, f y ∂ν :=
-    continuous_integral_continuousMap.ext_on hdense continuous_integral_continuousMap hA
-  exact ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ congrFun hall f.toContinuousMap
-
-/-- The Choquet order is antisymmetric on finite Borel measures on a compact metrizable convex set,
-if the continuous linear functionals separate the points of `V`. -/
-theorem ChoquetLE.antisymm [SeparatingDual ℝ V] [TopologicalSpace.MetrizableSpace K] [BorelSpace K]
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (h : ChoquetLE μ ν) (h' : ChoquetLE ν μ)
-    (hK : IsCompact K) (hKc : Convex ℝ K) : μ = ν :=
+/-- The Choquet order is antisymmetric on regular Borel measures on a compact convex set, if the
+continuous linear functionals separate the points of `V`. -/
+theorem ChoquetLE.antisymm [SeparatingDual ℝ V] [BorelSpace K] [μ.Regular] [ν.Regular]
+    (h : ChoquetLE μ ν) (h' : ChoquetLE ν μ) (hK : IsCompact K) (hKc : Convex ℝ K) : μ = ν :=
   hK.ext_of_forall_integral_exp_strongDual_eq fun φ ↦ by
     have hφ : ConvexOn ℝ K fun y ↦ Real.exp (φ y) :=
       (convexOn_exp.comp_linearMap φ.toLinearMap).subset (subset_univ K) hKc
@@ -173,20 +129,16 @@ theorem ChoquetLE.antisymm [SeparatingDual ℝ V] [TopologicalSpace.MetrizableSp
     exact (h _ hφ hφc).antisymm (h' _ hφ hφc)
 
 /-- On a compact metrizable convex set, a finite Borel measure is maximal in the Choquet order iff
-no other finite measure is above it. -/
+no other finite measure is above it, if the continuous linear functionals separate the points of
+`V`. -/
 theorem isChoquetMaximal_iff_forall_eq [SeparatingDual ℝ V] [TopologicalSpace.MetrizableSpace K]
     [BorelSpace K] [IsFiniteMeasure μ] (hK : IsCompact K) (hKc : Convex ℝ K) :
-    IsChoquetMaximal μ ↔ ∀ ν : Measure K, IsFiniteMeasure ν → ChoquetLE μ ν → ν = μ :=
-  ⟨fun h ν _ hν ↦ (h ν ‹_› hν).antisymm hν hK hKc, fun h ν _ hν ↦ h ν ‹_› hν ▸ .refl ν⟩
+    IsChoquetMaximal μ ↔ ∀ ν : Measure K, IsFiniteMeasure ν → ChoquetLE μ ν → ν = μ := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  let := TopologicalSpace.metrizableSpaceMetric K
+  exact ⟨fun h ν _ hν ↦ (h ν ‹_› hν).antisymm hν hK hKc, fun h ν _ hν ↦ h ν ‹_› hν ▸ .refl ν⟩
 
 section Mokobodzki
-
-omit [AddCommGroup V] [Module ℝ V] in
-/-- A continuous function on a compact set `K` is integrable for every finite measure on `K`. -/
-private theorem integrable_of_continuousOn [OpensMeasurableSpace K] (hK : IsCompact K)
-    [IsFiniteMeasure μ] {f : V → ℝ} (hf : ContinuousOn f K) : Integrable (fun y : K ↦ f y) μ := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  exact hf.domRestrict.integrable_of_compactSpace
 
 /-- For a finite measure `μ` on a compact convex set `K` and `f ∈ C(K, ℝ)`, some linear functional
 `L` on `C(K, ℝ)` is bounded above at every `h` by `∫ g dμ` for all continuous concave majorants `g`
@@ -199,7 +151,7 @@ private theorem exists_linearMap_le_integral_concaveOn [CompactSpace K] [OpensMe
       IsGLB {r | ∃ g : V → ℝ, ConcaveOn ℝ K g ∧ ContinuousOn g K ∧ (∀ y : K, f y ≤ g y) ∧
         ∫ y : K, g y ∂μ = r} (L f) := by
   have hint {g : V → ℝ} (hg : ContinuousOn g K) : Integrable (fun y : K ↦ g y) μ :=
-    integrable_of_continuousOn (isCompact_iff_compactSpace.2 ‹_›) hg
+    hg.integrable_subtype_of_isCompact (isCompact_iff_compactSpace.2 ‹_›)
   -- `S h` is the set of integrals of continuous concave majorants of `h`, and `N h` its infimum.
   let S : C(K, ℝ) → Set ℝ := fun h ↦ {r | ∃ g : V → ℝ, ConcaveOn ℝ K g ∧ ContinuousOn g K ∧
     (∀ y : K, h y ≤ g y) ∧ ∫ y : K, g y ∂μ = r}
@@ -277,14 +229,14 @@ theorem isChoquetMaximal_iff_exists_concaveOn [T2Space K] [BorelSpace K] (hK : I
   · refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
     obtain ⟨g, hg, hgc, hfg, hgε⟩ := h f hf hfc ε hε
     calc ∫ y : K, f y ∂ν ≤ ∫ y : K, g y ∂ν :=
-          integral_mono (integrable_of_continuousOn hK hfc) (integrable_of_continuousOn hK hgc)
-            fun y ↦ hfg y y.property
+          integral_mono (hfc.integrable_subtype_of_isCompact hK)
+            (hgc.integrable_subtype_of_isCompact hK) fun y ↦ hfg y y.property
       _ ≤ ∫ y : K, g y ∂μ := hν.integral_le_of_concaveOn hg hgc
       _ < ∫ y : K, f y ∂μ + ε := hgε
 
-/-- If `μ` is maximal in the Choquet order of a compact Hausdorff set `K`, then `μ`-almost
-everywhere a continuous convex function on `K` is the pointwise infimum of its continuous concave
-majorants. -/
+/-- If a finite measure `μ` is maximal in the Choquet order of a compact Hausdorff set `K`, then
+`μ`-almost everywhere a continuous convex function on `K` is the pointwise infimum of its continuous
+concave majorants. -/
 theorem IsChoquetMaximal.ae_exists_concaveOn_lt [T2Space K] [BorelSpace K] [IsFiniteMeasure μ]
     (hμ : IsChoquetMaximal μ) (hK : IsCompact K) {f : V → ℝ} (hf : ConvexOn ℝ K f)
     (hfc : ContinuousOn f K) :
@@ -293,7 +245,7 @@ theorem IsChoquetMaximal.ae_exists_concaveOn_lt [T2Space K] [BorelSpace K] [IsFi
   choose g hg hgc hfg hgε using fun n : ℕ ↦ (isChoquetMaximal_iff_exists_concaveOn hK).1 hμ f hf hfc
     (1 / ((n : ℝ) + 1)) Nat.one_div_pos_of_nat
   have hint {h : V → ℝ} (hh : ContinuousOn h K) : Integrable (fun y : K ↦ h y) μ :=
-    integrable_of_continuousOn hK hh
+    hh.integrable_subtype_of_isCompact hK
   -- The excesses `u n = g n - f ≥ 0` have integrals tending to `0`, so their infimum is `0` a.e.
   let u : ℕ → K → ℝ≥0∞ := fun n y ↦ ENNReal.ofReal (g n y - f y)
   have hu_meas : ∀ n, Measurable (u n) := fun n ↦
@@ -315,7 +267,7 @@ theorem IsChoquetMaximal.ae_exists_concaveOn_lt [T2Space K] [BorelSpace K] [IsFi
 
 /-- Let `f` be continuous on a compact set `K` and `g 0, g 1, …` continuous concave majorants of `f`
 on `K`, such that for almost every `y` some `g k y` is less than `f y + δ`. Then for every `ε > 0`,
-the minimum `v` of finitely many of them has `∫ v dμ < ∫ f dμ + δ * μ(K) + ε`. -/
+some continuous concave majorant `v` of `f` on `K` has `∫ v dμ < ∫ f dμ + δ * μ(K) + ε`. -/
 private theorem exists_concaveOn_integral_lt_add [OpensMeasurableSpace K] [IsFiniteMeasure μ]
     (hK : IsCompact K) {f : V → ℝ} (hfc : ContinuousOn f K) {g : ℕ → V → ℝ}
     (hg : ∀ n, ConcaveOn ℝ K (g n)) (hgc : ∀ n, ContinuousOn (g n) K)
@@ -325,7 +277,7 @@ private theorem exists_concaveOn_integral_lt_add [OpensMeasurableSpace K] [IsFin
       ∫ y : K, v y ∂μ < ∫ y : K, f y ∂μ + δ * μ.real univ + ε := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have hint {h : V → ℝ} (hh : ContinuousOn h K) : Integrable (fun y : K ↦ h y) μ :=
-    integrable_of_continuousOn hK hh
+    hh.integrable_subtype_of_isCompact hK
   -- `v n` is the minimum of `g 0, …, g n`, and `w n` is the excess of `v n` over `f + δ`.
   let v : ℕ → V → ℝ := fun n ↦ (Finset.range (n + 1)).inf' Finset.nonempty_range_add_one g
   have hv : ∀ n, ConcaveOn ℝ K (v n) ∧ ContinuousOn (v n) K ∧ ∀ y ∈ K, f y ≤ v n y := fun n ↦
