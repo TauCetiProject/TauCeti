@@ -192,8 +192,9 @@ private theorem IsPerspective.exists_line (h : IsPappianPlane P L)
   · exact H.exists_line_of_notMem h hB hC'
 
 /-- **Hessenberg's theorem**: a projective plane in which Pappus' theorem holds is Desarguesian.
-More generally this holds in every incidence structure in which two distinct points lie on exactly
-one line and two distinct lines meet in exactly one point. -/
+More generally this holds in every nondegenerate incidence structure (`Configuration.Nondegenerate`)
+in which two distinct points lie on a line (`Configuration.HasLines`) and two distinct lines meet in
+a point (`Configuration.HasPoints`), without assuming four points in general position. -/
 theorem IsPappianPlane.isDesarguesianPlane (h : IsPappianPlane P L) :
     IsDesarguesianPlane P L := by
   simp only [isDesarguesianPlane_def, planeCollinear_def, Set.mem_insert_iff,
