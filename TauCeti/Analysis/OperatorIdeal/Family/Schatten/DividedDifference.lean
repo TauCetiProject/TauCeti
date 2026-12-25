@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
-import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Integral
+import TauCeti.Analysis.OperatorIdeal.Integral
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 
 /-!
@@ -42,7 +42,7 @@ the point `w = log |d| - log L - log |e|` is nonpositive, so Fourier inversion g
 Blockwise, the integrand is the odd imaginary power of order `2πr` for the labels `a', b'` applied
 after the one of order `-2πr` for the labels `a, b`
 (`ContinuousLinearMap.sum_sum_smul_comp_sum_sum_smul_comp_comp_comp`), and Minkowski's inequality
-in `S_p` (`TauCeti.schattenGauge_sum_integral_smul_le`) gives the bound with
+in `S_p` (`TauCeti.OperatorGauge.map_sum_integral_smul_le`) gives the bound with
 `c = ∫ ‖𝓕ψ(r)‖ (1 + 2π|r|)² dr`, which is finite because `𝓕ψ` is a Schwartz function.
 
 ## References
@@ -189,11 +189,11 @@ private theorem schattenGauge_sum_sum_div_smul_comp_comp_le_lintegral
   rw [hsum, schattenGauge_smul, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hLpos.le]
   gcongr
   -- Minkowski's inequality, over the index set `s ×ˢ t` of the blocks.
-  have hmink := schattenGauge_sum_integral_smul_le p (s := s ×ˢ t)
+  have hmink := (schattenOperatorGauge p K H).map_sum_integral_smul_le (s := s ×ˢ t)
     (X := fun k ↦ P k.1 ∘L A ∘L Q k.2) (fun k _ ↦ (schattenGauge_comp_comp_le p _ _ _).trans_lt
       (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hA) eNorm_lt_top))
     (f := fun r k ↦ c r k.1 k.2) fun k _ ↦ integrable_fourier_mul_oddExp ψ L _ _
-  simp only [Finset.sum_product] at hmink
+  simp only [schattenOperatorGauge_apply, Finset.sum_product] at hmink
   refine hmink.trans (lintegral_mono fun r ↦ ?_)
   -- Pull out the scalar `𝓕ψ(r) L ^ (-2πir)`, of modulus `‖𝓕ψ(r)‖`.
   have hfac : ∑ i ∈ s, ∑ j ∈ t, c r i j • P i ∘L A ∘L Q j =
