@@ -29,6 +29,8 @@ on each vector unchanged.
   `ContRepresentation.map_ofAdd_neg_mul_map_ofAdd`,
   `ContRepresentation.map_ofAdd_mul_map_ofAdd_neg`: multiplication, commutativity, and inverse
   cancellation for representations of `Multiplicative M`.
+* `ContRepresentation.Equiv.map_toLinearEquiv_refl`: the identity equivalence of a representation
+  maps every submodule to itself.
 
 ## References
 
@@ -122,5 +124,13 @@ theorem map_ofAdd_mul_map_ofAdd_neg [AddGroup M]
   rw [map_ofAdd_mul_map_ofAdd, add_neg_cancel, ofAdd_zero, map_one]
 
 end Multiplicative
+
+/-- The identity equivalence of a representation maps every submodule to itself. -/
+theorem Equiv.map_toLinearEquiv_refl {R G V : Type*} [Ring R] [Monoid G] [AddCommGroup V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V] {ρ : ContRepresentation R G V}
+    (p : Submodule R V) :
+    p.map ((Equiv.refl ρ).toLinearEquiv : V →ₗ[R] V) = p :=
+  -- The identity equivalence is `ContinuousLinearEquiv.refl`, whose linear map is `LinearMap.id`.
+  Submodule.map_id p
 
 end ContRepresentation

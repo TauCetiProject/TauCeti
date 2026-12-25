@@ -30,8 +30,9 @@ Mathlib's exponential tilt of the counting measure by `-β U` (`TauCeti.gibbs_eq
 probability measure as soon as `S` is nonempty, and every point has positive mass
 (`TauCeti.gibbs_real_singleton_pos`); for every σ-algebra, each set that contains a point has
 positive mass (`TauCeti.gibbs_pos_of_mem`). At `β = 0` it is the uniform law
-(`TauCeti.gibbs_zero_right`), and it does not change when a constant is added to the energy
-(`TauCeti.gibbs_add_const`). Relabelling the points along a measurable bijection `e` carries the
+(`TauCeti.gibbs_zero_right`), it does not change when a constant is added to the energy
+(`TauCeti.gibbs_add_const`), and changing the sign of `β` amounts to changing the sign of `U`
+(`TauCeti.gibbs_neg_right`). Relabelling the points along a measurable bijection `e` carries the
 Gibbs law of `U ∘ e` to the Gibbs law of `U` (`TauCeti.map_gibbs_comp`).
 
 As a function of `β`, the mass of a point `x` is differentiable, with derivative
@@ -101,6 +102,11 @@ theorem map_gibbs_comp {S' : Type*} [MeasurableSpace S'] [Finite S'] {e : S ≃ 
     (he : Measurable e) (U : S' → ℝ) (β : ℝ) : (gibbs (U ∘ e) β).map e = gibbs U β := by
   rw [gibbs_def, gibbs_def]
   exact map_finiteBoltzmannMeasure_of_bijOn _ _ he (Set.bijOn_univ.2 e.bijective) fun _ _ ↦ (rfl)
+
+/-- **Reversing the sign of the inverse temperature reverses the sign of the energy**: the Gibbs
+law of `U` at `-β` is the Gibbs law of `-U` at `β`. -/
+theorem gibbs_neg_right (U : S → ℝ) (β : ℝ) : gibbs U (-β) = gibbs (fun x ↦ -U x) β := by
+  simp_rw [gibbs_def, neg_mul, mul_neg]
 
 end Finite
 
