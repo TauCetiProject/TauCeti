@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.CohenMacaulay.AlgebraModification
 import TauCeti.RingTheory.Regular.RegularSequence
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.Ideal.CompatibleRoots
+import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.RingTheory.Localization.Away.Basic
 
 /-!
@@ -27,8 +28,9 @@ killed by compatible roots whose ideal survives modulo the maximal ideal.
 The extension may start from a map that already has denominators on finitely many elements.
 This handles double sequences: a sequence over `R` followed by a sequence over an
 `R`-algebra `S`. Suppose `D` maps to an `S`-algebra `D'` sending the roots on `D` to divisors
-of the roots on `D'`. Then the denominators produced over `D` stay roots of those on `D'`,
-and no double sequence is bad.
+of the roots on `D'`. Then the images in `D'` of the denominators produced over `D` divide
+powers of the roots on `D'`, so they can be absorbed there, and no double sequence is bad when the
+roots kill the colon quotients on both sides and the root ideal on `D'` survives.
 
 This is the evaluation argument of M. Hochster, *Big Cohen–Macaulay algebras in dimension
 three via Heitmann's theorem*, Lemma 5.1, applied to algebra modifications as in
@@ -148,35 +150,6 @@ theorem exists_pow_mul_mem_range (hf : IsModificationSequence xs f) (s : Finset 
     rw [he, map_mul, mul_assoc]
     exact Subalgebra.mul_mem _ (j.mem_range_self _) H
 
-/-- If `I B = B`, a finite subset of `B` detects membership in `I D`: an element `e` of `D`
-lies in `I D` once `j e` clears the images of this subset under some algebra map `B → L`.
-Here `j : D → L` is injective. -/
-private theorem exists_finset_forall_mem_map {A B D L : Type*} [CommRing A] [CommRing B]
-    [CommRing D] [CommRing L] [Algebra A B] [Algebra A D] [Algebra A L] {I : Ideal A}
-    (h : I.map (algebraMap A B) = ⊤) (j : D →ₐ[A] L) (hj : Function.Injective j) :
-    ∃ s : Finset B, ∀ (β : B →ₐ[A] L) (e : D), (∀ b ∈ s, j e * β b ∈ j.range) →
-      e ∈ I.map (algebraMap A D) := by
-  classical
-  -- Extract a finite equation for 1, without assuming that I is finitely generated.
-  rw [Ideal.map, Ideal.span_eq_top_iff_finite] at h
-  obtain ⟨s, hs, hs'⟩ := h
-  choose a ha he using fun i : s ↦ hs i.property
-  have hone : (1 : B) ∈ Ideal.span (Set.range (Subtype.val : (↑s : Set B) → B)) := by
-    rw [Subtype.range_coe, hs']
-    exact Submodule.mem_top
-  obtain ⟨v, hv⟩ := Ideal.mem_span_range_iff_exists_fun.mp hone
-  refine ⟨Finset.univ.image v, fun β e hb ↦ ?_⟩
-  choose w hw using fun i ↦ j.mem_range.mp (hb (v i) (by simp))
-  -- Clearing the equation in `L` writes `e` as a combination of elements of `I`.
-  have hw' : ∑ i, w i * algebraMap A D (a i) = e := by
-    apply hj
-    simp only [map_sum, map_mul, hw, AlgHom.commutes, mul_assoc, ← Finset.mul_sum]
-    have H := congrArg β hv
-    simp only [map_sum, map_mul, map_one] at H
-    simpa only [← he, AlgHom.commutes, mul_one] using congrArg (j e * ·) H
-  rw [← hw']
-  exact Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ (ha i))
-
 /-- **No bad sequence from almost regularity.** Suppose a compatible sequence of roots
 of a nonzerodivisor kills all the successive colon quotients on `D`, and the root ideal
 survives modulo `I D`. Then `I` stays proper after any sequence of modifications starting
@@ -194,7 +167,7 @@ theorem map_ne_top_of_compatible_roots (hf : IsModificationSequence xs f) (α : 
   let L := Localization.Away (r 0)
   let j := IsScalarTower.toAlgHom R D L
   have hj : Function.Injective j := IsLocalization.injective L (Submonoid.powers_le.mpr hreg)
-  obtain ⟨s, hs⟩ := exists_finset_forall_mem_map hbad j hj
+  obtain ⟨s, hs⟩ := Ideal.exists_finset_forall_mem_map_of_map_eq_top hbad j hj
   obtain ⟨_, N, hN⟩ := hf.exists_pow_mul_mem_range (D := D) (L := L) s
   apply hI
   intro x hx
@@ -276,7 +249,7 @@ theorem map_ne_top_tensorProduct_of_compatible_roots (hf : IsModificationSequenc
     (isUnit_of_dvd_unit (map_dvd (IsScalarTower.toAlgHom R D' L') (hdvd 0))
       (IsLocalization.Away.algebraMap_isUnit (r' 0)))
   have hδL (d : D) : δL (j d) = j' (δ d) := by simp [δL, j, j']
-  obtain ⟨s, hs⟩ := exists_finset_forall_mem_map hbad j' hj'
+  obtain ⟨s, hs⟩ := Ideal.exists_finset_forall_mem_map_of_map_eq_top hbad j' hj'
   obtain ⟨s₀, N', hN'⟩ := hg.exists_pow_mul_mem_range (D := D') (L := L') s
   -- Write each element of `s₀` as a sum of pure tensors and collect their factors in `T'`.
   choose P hP using fun y : S ⊗[R] T' ↦ TensorProduct.exists_finset y
