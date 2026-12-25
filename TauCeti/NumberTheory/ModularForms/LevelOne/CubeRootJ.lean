@@ -413,12 +413,8 @@ theorem hasSum_cubeRootJCoeff_qParam_three (τ : ℍ) :
 `q₃⁻¹`. -/
 theorem tendsto_qParam_three_mul_cubeRootJ_atImInfty :
     Tendsto (fun τ : ℍ ↦ qParam 3 τ * cubeRootJ τ) atImInfty (𝓝 1) := by
-  have hP : Tendsto (fun τ : ℍ ↦ TauCeti.partitionGenFun (qParam 1 τ)) atImInfty (𝓝 1) := by
-    have hc : ContinuousAt TauCeti.partitionGenFun 0 :=
-      (TauCeti.differentiableOn_partitionGenFun.differentiableAt
-        (Metric.ball_mem_nhds 0 one_pos)).continuousAt
-    have h := hc.tendsto.comp (qParam_tendsto_atImInfty one_pos)
-    rwa [TauCeti.partitionGenFun_zero] at h
+  have hP : Tendsto (fun τ : ℍ ↦ TauCeti.partitionGenFun (qParam 1 τ)) atImInfty (𝓝 1) :=
+    TauCeti.tendsto_partitionGenFun_zero.comp (qParam_tendsto_atImInfty one_pos)
   have h := (EisensteinSeries.tendsto_E_atImInfty (k := 4)).mul (hP.pow 8)
   rw [one_pow, mul_one] at h
   refine h.congr fun τ ↦ ?_
