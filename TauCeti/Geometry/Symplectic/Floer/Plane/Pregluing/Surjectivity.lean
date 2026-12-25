@@ -98,7 +98,7 @@ parameter: their coefficient fields are bounded by the bounds on `J`, on the der
 `G'`, and on `ρ^(-1/2) ∂t w_R`. -/
 private theorem exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueEnd_apply_le
     (ω : SymplecticForm V) {x X : ℝ → V} (hx : ∀ t, HasDerivAt x (X t) t) (hxp : Periodic x 1)
-    {u v : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
+    {u v : ℝ × ℝ → V} (hu : Differentiable ℝ u) (hv : Differentiable ℝ v)
     (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {B C κ : ℝ} (hκ : 0 < κ)
     (huB : ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
     (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
@@ -109,10 +109,7 @@ private theorem exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueE
         C * exp (-(κ * s)))
     (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
     (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
-    (hJc : Continuous (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap))
-    (hJ'c : Continuous (uncurry J')) (hG'c : Continuous (uncurry G'))
-    {CJ : ℝ} {K L : ℝ≥0}
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V} {CJ : ℝ} {K L : ℝ≥0}
     (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
     (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
     (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
@@ -126,16 +123,13 @@ private theorem exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueE
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd x u v R) y‖ ≤
         b * ‖y‖ := by
   obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx
-    hxp (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux
-    hvx
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+    hxp hu hv hvp hκ.le huB hvB hux hdux hvx
   refine ⟨1 + max CJ 0 + (K * max B' 0 + L), by positivity, ?_⟩
-  filter_upwards [hB', eventually_ge_atTop 1] with R hBR hR1 y
-  exact ω.norm_floerConformalW1pOperator_apply_le isWeight_cylindricalWeight hJc.continuousOn
-    hJ'c.continuousOn hG'c.continuousOn
-    (contDiff_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
-      (hv.of_le (by norm_num)) hvp hR1).continuous.aestronglyMeasurable
-    (fun z y ↦ (hJC z y).trans (le_max_left _ _)) hJ hJ'K hG hG'K hKs hKt
+  filter_upwards [hB'] with R hBR y
+  exact ω.norm_floerConformalW1pOperator_apply_le
+    (ae_of_all _ fun z ↦ (hJC z _).trans (le_max_left _ _)) (ae_of_all _ fun z ↦ hJ z _)
+    (ae_of_all _ fun z ↦ hJ'K z _) (ae_of_all _ fun z ↦ hG z _) (ae_of_all _ fun z ↦ hG'K z _)
+    (ae_of_all _ fun z ↦ hKs z _) (ae_of_all _ fun z ↦ hKt z _)
     (ae_of_all _ fun z ↦ (hBR z).trans (le_max_left _ _)) y
 
 /-- **Floer planes converging to a broken plane are glued solutions.** Let `2 < p < ∞`. Under the
@@ -261,8 +255,8 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
       hvx hdvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
   -- The operators `D_{w_R}` are bounded uniformly in `R`.
   obtain ⟨b, hb0, hb⟩ := exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueEnd_apply_le
-    ω hx hxp (hu.of_le one_le_two) (hv.of_le one_le_two) hvp hκ huB hvB hux hdux hvx p hJc hJ'c
-    hG'c hJC hJ hJ'K hG hG'K hKs hKt
+    ω hx hxp (hu.differentiable two_ne_zero) (hv.differentiable two_ne_zero) hvp hκ huB hvB hux
+    hdux hvx p hJC hJ hJ'K hG hG'K hKs hKt
   have hx2 : ContDiff ℝ 2 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hHs hx
   have hR1 : ∀ᶠ k in l, 1 ≤ R k := hR.eventually (eventually_ge_atTop 1)
   refine ⟨δ, hδ, fun ε hε ↦ ?_⟩

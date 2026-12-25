@@ -312,14 +312,19 @@ theorem coeFn_jetOperator_smul {μ : Measure (ℝ × ℝ)} {b : ℝ × ℝ → �
   rw [h₁, h₂, smul_apply]
 
 /-- An almost everywhere bound `‖M z‖ ≤ C` on the coefficient field bounds the first-order
-operator by `C`. -/
+operator by `C`. The field need not be measurable: if it is not, the operator is `0`. -/
 theorem norm_jetOperator_apply_le {μ : Measure (ℝ × ℝ)} {M : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM : MemLp M ∞ μ) {C : ℝ} (hC : ∀ᵐ z ∂μ, ‖M z‖ ≤ C) (f : Lp (V × V × V) p μ) :
-    ‖jetOperator p μ M f‖ ≤ C * ‖f‖ :=
-  Lp.norm_le_mul_norm_of_ae_le_mul (by
-    filter_upwards [coeFn_jetOperator hM f, hC] with z h₁ h₂
+    {C : ℝ} (hC : ∀ᵐ z ∂μ, ‖M z‖ ≤ C) (f : Lp (V × V × V) p μ) :
+    ‖jetOperator p μ M f‖ ≤ C * ‖f‖ := by
+  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+  by_cases hM : MemLp M ∞ μ
+  · filter_upwards [coeFn_jetOperator hM f, hC] with z h₁ h₂
     rw [h₁]
-    exact ((M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right h₂ (norm_nonneg _)))
+    exact ((M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right h₂ (norm_nonneg _))
+  · rw [jetOperator_of_not_memLp hM, zero_apply]
+    filter_upwards [Lp.coeFn_zero W p μ, hC] with z h₁ h₂
+    rw [h₁, Pi.zero_apply, norm_zero]
+    exact mul_nonneg ((norm_nonneg _).trans h₂) (norm_nonneg _)
 
 /-- A coefficient field bounded by `C`, acting on values only, `M z (0, a, b) = 0`, and vanishing
 off a measurable set `s` gives a first-order operator controlled by `C` times the `Lᵖ` norm of the
@@ -502,7 +507,7 @@ theorem isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le {μ : Mea
       add_sub_cancel_left ((jetOperator p μ G₀).comp S.subtypeL)]
     refine ContinuousLinearMap.opNorm_le_bound _ hε fun x ↦ ?_
     rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe x]
-    exact norm_jetOperator_apply_le hP hPb _
+    exact norm_jetOperator_apply_le hPb _
   set D := (jetOperator p μ G₀).comp S.subtypeL
   set M := ‖D.inverse‖
   have hM : 0 ≤ M := ContinuousLinearMap.opNorm_nonneg _

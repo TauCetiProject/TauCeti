@@ -1410,7 +1410,7 @@ theorem eventually_norm_floerSobolevOperator_preglue_le_of_eventually_eq (ω : S
           lpNorm (ω.floerJetCoeff Jv Ksv Ktv v) ∞ stripMeasure + 1 := by
   filter_upwards [ω.eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq (q := q)
     hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hdu hdv hgu hgv hMu hMv one_pos] with R hR
-  obtain ⟨hG, hGB⟩ := memLp_uncurry_gluedCoeff hMu hMv R
+  obtain ⟨-, hGB⟩ := memLp_uncurry_gluedCoeff hMu hMv R
   set Cu := ω.floerJetCoeff Ju Ksu Ktu u
   set Cv := ω.floerJetCoeff Jv Ksv Ktv v
   set G := (jetOperator q stripMeasure (Function.uncurry (gluedCoeff (Function.curry Cu)
@@ -1420,7 +1420,7 @@ theorem eventually_norm_floerSobolevOperator_preglue_le_of_eventually_eq (ω : S
   -- The operator of the glued coefficient field is bounded by the bound on its coefficients.
   have hGn : ‖G‖ ≤ lpNorm Cu ∞ stripMeasure + lpNorm Cv ∞ stripMeasure :=
     (opNorm_comp_le _ _).trans <| (mul_le_mul (opNorm_le_bound _ hB
-      (norm_jetOperator_apply_le hG hGB)) (Submodule.norm_subtypeL_le _) (by positivity)
+      (norm_jetOperator_apply_le hGB)) (Submodule.norm_subtypeL_le _) (by positivity)
       hB).trans_eq (mul_one _)
   exact (norm_le_norm_add_norm_sub' _ G).trans (add_le_add hGn hR)
 

@@ -764,14 +764,10 @@ it: their coefficient fields are bounded by the bounds on `J_R`, on the derivati
 private theorem eventually_norm_floerConformalW1pOperator_apply_le (ω : SymplecticForm V)
     {U : ℝ → Set (ℝ × ℝ)} {ρ : ℝ → ℝ × ℝ → ℝ} (hρ : ∀ R, IsWeight (U R) (ρ R))
     {J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ → ℝ × ℝ → V → ℝ}
-    {w : ℝ → ℝ × ℝ → V} {B' : ℝ} (hw : ∀ᶠ R in atTop, ContinuousOn (w R) (U R))
+    {w : ℝ → ℝ × ℝ → V} {B' : ℝ}
     (hwB : ∀ᶠ R in atTop, ∀ z ∈ U R, ‖(√(ρ R z))⁻¹ • fderiv ℝ (w R) z (0, 1)‖ ≤ B')
     (p : ℝ≥0∞) [Fact (1 ≤ p)]
     {J' : ℝ → ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → ℝ × ℝ → V → V →L[ℝ] V}
-    (hJc : ∀ᶠ R in atTop, ContinuousOn
-      (uncurry fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (U R ×ˢ univ))
-    (hJ'c : ∀ᶠ R in atTop, ContinuousOn (uncurry (J' R)) (U R ×ˢ univ))
-    (hG'c : ∀ᶠ R in atTop, ContinuousOn (uncurry (G' R)) (U R ×ˢ univ))
     {CJ : ℝ} {K L : ℝ≥0}
     (hJC : ∀ᶠ R in atTop, ∀ z y, ‖(J R z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
     (hJ : ∀ᶠ R in atTop, ∀ z y,
@@ -786,13 +782,13 @@ private theorem eventually_norm_floerConformalW1pOperator_apply_le (ω : Symplec
       ‖ω.floerConformalW1pOperator (U R) (ρ R) p
         (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) (w R) y‖ ≤
         (1 + max CJ 0 + (K * max B' 0 + L)) * ‖y‖ := by
-  filter_upwards [hw, hwB, hJc, hJ'c, hG'c, hJC, hJ, hJ'K, hG, hG'K, hKs, hKt]
-    with R hwR hBR hJcR hJ'cR hG'cR hJCR hJR hJ'KR hGR hG'KR hKsR hKtR y
+  filter_upwards [hwB, hJC, hJ, hJ'K, hG, hG'K, hKs, hKt]
+    with R hBR hJCR hJR hJ'KR hGR hG'KR hKsR hKtR y
   have hS := ae_areaMeasure_mem (ρ := ρ R) (hρ R).isOpen.measurableSet
-  exact ω.norm_floerConformalW1pOperator_apply_le (hρ R) hJcR hJ'cR hG'cR
-    ((hwR.aestronglyMeasurable (hρ R).isOpen.measurableSet).mono_ac
-      areaMeasure_absolutelyContinuous)
-    (fun z y ↦ (hJCR z y).trans (le_max_left _ _)) hJR hJ'KR hGR hG'KR hKsR hKtR
+  exact ω.norm_floerConformalW1pOperator_apply_le
+    (ae_of_all _ fun z ↦ (hJCR z _).trans (le_max_left _ _)) (ae_of_all _ fun z ↦ hJR z _)
+    (ae_of_all _ fun z ↦ hJ'KR z _) (ae_of_all _ fun z ↦ hGR z _) (ae_of_all _ fun z ↦ hG'KR z _)
+    (ae_of_all _ fun z ↦ hKsR z _) (ae_of_all _ fun z ↦ hKtR z _)
     (hS.mono fun z hz ↦ (hBR z hz).trans (le_max_left _ _)) y
 
 /-- **Solutions converging to a family of approximate solutions on a family of domains are
@@ -915,8 +911,8 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
     ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq_of_forall
       hρ hU hκ hp hpt hE hwc hwB hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
   -- The operators `D_{w_R}` are bounded uniformly in `R`, by `b`.
-  have hb := ω.eventually_norm_floerConformalW1pOperator_apply_le (fun R ↦ (hρ R).isWeight) hwc
-    hwB p hJc hJ'c hG'c hJC hJ hJ'K hG hG'K hKs hKt
+  have hb := ω.eventually_norm_floerConformalW1pOperator_apply_le (fun R ↦ (hρ R).isWeight) hwB p
+    hJC hJ hJ'K hG hG'K hKs hKt
   set b := 1 + max CJ 0 + (K * max B' 0 + L)
   have hb0 : 0 ≤ b := by positivity
   refine ⟨r, hr, fun ε hε ↦ ?_⟩

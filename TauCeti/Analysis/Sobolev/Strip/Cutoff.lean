@@ -142,8 +142,7 @@ theorem norm_cutoffL_apply_le {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : 
     ‖cutoffL p hβ hβB hβ'B x‖ ≤ (B + B) * ‖x‖ := by
   have hb : ∀ᵐ z ∂stripMeasure, ‖cutoffCoeff V β z‖ ≤ B + B :=
     ae_of_all _ fun z ↦ (norm_cutoffCoeff_le β z).trans (add_le_add (hβB _) (hβ'B _))
-  have h := norm_jetOperator_apply_le (memLp_cutoffCoeff (hβ.of_le one_le_two) hβB hβ'B) hb
-    (x : Lp (V × V × V) p stripMeasure)
+  have h := norm_jetOperator_apply_le hb (x : Lp (V × V × V) p stripMeasure)
   rw [← Submodule.norm_coe, coe_cutoffL, ← Submodule.norm_coe x]
   exact h
 

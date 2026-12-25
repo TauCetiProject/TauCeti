@@ -879,38 +879,32 @@ theorem floerConformalW1pOperator_toW1p_ae_eq (ω : SymplecticForm V) (hρ : IsW
 variable {ω : SymplecticForm V} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
   {w : ℝ × ℝ → V} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
 
-/-- **A bound on the linearized Floer operator of a conformal metric.** Let `ρ` be a weight on
-`U`, let `J` be bounded by `C`, and let `J'`, `G'` be derivatives in `y` of `J` and of the
-zeroth-order term `ρ^(-1/2) G` in the orthonormal frame, bounded by `K` and `L`, with `J`, `J'`,
-`G'` continuous in `(z, y)` on `U × V` and the Hamiltonian vector fields differentiable. Along an
-almost everywhere strongly measurable map `w` with `ρ^(-1/2) ∂t w` essentially bounded by `B`,
-the realization `D_w : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt)` of the linearized Floer operator has norm
-at most `1 + C + (K B + L)`. The bound depends on `w` only through `B`, so it is uniform over
-families of maps, such as pre-glued maps, with a common bound on `ρ^(-1/2) ∂t w`. -/
-theorem norm_floerConformalW1pOperator_apply_le (hρ : IsWeight U ρ)
-    (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
-    (hJ'c : ContinuousOn (uncurry J') (U ×ˢ Set.univ))
-    (hG'c : ContinuousOn (uncurry G') (U ×ˢ Set.univ))
-    (hw : AEStronglyMeasurable w (areaMeasure U ρ)) {B C : ℝ} {K L : ℝ≥0}
-    (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
-    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
-    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
-    (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
-    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
+/-- **A bound on the linearized Floer operator of a conformal metric.** Along a map `w`, that is at
+the points `(z, w z)` for almost every `z`, let `J` be bounded by `C`, let `J'`, `G'` be derivatives
+in `y` of `J` and of the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame, bounded by `K` and
+`L`, let the Hamiltonian vector fields be differentiable, and let `ρ^(-1/2) ∂t w` be bounded by `B`.
+Then the realization `D_w : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt)` of the linearized Floer operator has
+norm at most `1 + C + (K B + L)`. The bound depends on `w` only through `C`, `K`, `L` and `B`, so it
+is uniform over families of maps, such as pre-glued maps, with common bounds. -/
+theorem norm_floerConformalW1pOperator_apply_le {B C : ℝ} {K L : ℝ≥0}
+    (hJC : ∀ᵐ z ∂areaMeasure U ρ, ‖J z (w z)‖ ≤ C)
+    (hJ : ∀ᵐ z ∂areaMeasure U ρ, HasFDerivAt (J z) (J' z (w z)) (w z))
+    (hJ'K : ∀ᵐ z ∂areaMeasure U ρ, ‖J' z (w z)‖ ≤ K)
+    (hG : ∀ᵐ z ∂areaMeasure U ρ,
+      HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z (w z)) (w z))
+    (hG'K : ∀ᵐ z ∂areaMeasure U ρ, ‖G' z (w z)‖ ≤ L)
+    (hKs : ∀ᵐ z ∂areaMeasure U ρ, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
+    (hKt : ∀ᵐ z ∂areaMeasure U ρ, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hwB : ∀ᵐ z ∂areaMeasure U ρ, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (y : W1p V U ρ p) :
     ‖ω.floerConformalW1pOperator U ρ p J Ks Kt w y‖ ≤ (1 + C + (K * B + L)) * ‖y‖ := by
-  have hM := ω.memLp_top_floerConformalJetCoeff (ae_areaMeasure_mem hρ.isOpen.measurableSet)
-    hJc hJ'c hG'c hρ.aemeasurable hw hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _)
-    (fun z ↦ hKs z _) (fun z ↦ hKt z _) hwB
-  -- At every point the coefficient field is `(J, J'(·) (ρ^(-1/2) ∂t w) + G')`.
+  -- Almost everywhere the coefficient field is `(J, J'(·) (ρ^(-1/2) ∂t w) + G')`.
   have hcoeff : ∀ᵐ z ∂areaMeasure U ρ,
       ‖ω.floerConformalJetCoeff ρ J Ks Kt w z‖ ≤ 1 + C + (K * B + L) := by
-    filter_upwards [hwB] with z hz
-    rw [ω.floerConformalJetCoeff_eq_firstOrderJetCoeff (hJ z _) (hG z _) (hKs z _) (hKt z _)]
-    exact norm_firstOrderJetCoeff_flip_add_le (hJC z _) (hJ'K z _) (hG'K z _) hz
+    filter_upwards [hJC, hJ, hJ'K, hG, hG'K, hKs, hKt, hwB] with z h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
+    rw [ω.floerConformalJetCoeff_eq_firstOrderJetCoeff h₂ h₄ h₆ h₇]
+    exact norm_firstOrderJetCoeff_flip_add_le h₁ h₃ h₅ h₈
   rw [floerConformalW1pOperator_def, ContinuousLinearMap.comp_apply]
-  exact norm_jetOperator_apply_le hM hcoeff _
+  exact norm_jetOperator_apply_le hcoeff _
 
 /-- **The linearization of the conformal Floer coefficients is the linearized Floer operator.**
 Let `2 < p < ∞` and let `ρ` have bounded geometry on `U`. Let `ρ^(-1/2) ∂t w` be bounded, let `J`
