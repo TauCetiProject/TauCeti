@@ -51,8 +51,8 @@ and `F` receives an epimorphism from a finite direct sum `⨁_{Fin k} K`
 * `AlgebraicGeometry.Scheme.Modules.exists_generatingSections_tensor_of_isAmple` and
   `AlgebraicGeometry.Scheme.Modules.exists_epi_biproduct_of_isAmple`: finite global generation and
   negative-twist biproduct presentations for any representative of `L^{⊗n}` and `L^{⊗(-n)}`.
-* `AlgebraicGeometry.Scheme.Modules.exists_epi_biproduct_tensorPow_dual_of_isAmple`:
-  a negative-twist presentation by copies of the dual of a tensor power.
+* `AlgebraicGeometry.Scheme.Modules.eventually_exists_epi_biproduct_tensorPow_dual_of_isAmple`:
+  a negative-twist presentation by copies of the dual of every high tensor power.
 
 ## References
 
@@ -238,15 +238,16 @@ theorem exists_epi_biproduct_of_isAmple
       K.obj.biproductConstIsoTensorFree (R := X.sheaf) σ.I
   exact ⟨k, (eFree.hom ≫ (K.obj ◁ π)) ≫ eF.hom, inferInstance⟩
 
-/-- A finite-type quasi-coherent sheaf is a quotient of a finite sum of copies of the
-dual of a tensor power of any ample line bundle. -/
-theorem exists_epi_biproduct_tensorPow_dual_of_isAmple (F : X.Modules) [F.IsQuasicoherent]
-    [F.IsFiniteType] (L : InvertibleSheaf X) (hL : (LineBundleClass.mk L).IsAmple) :
-    ∃ (n m : ℕ) (p : (⨁ fun _ : Fin m ↦ (TauCeti.tensorPow L n).dual.obj) ⟶ F), Epi p := by
-  obtain ⟨n, hn⟩ := F.exists_epi_biproduct_of_isAmple L hL
-  obtain ⟨m, p, hp⟩ := hn n le_rfl (TauCeti.tensorPow L n).dual (by
-    rw [← LineBundleClass.inv_mk, LineBundleClass.mk_tensorPow])
-  exact ⟨n, m, p, hp⟩
+/-- For every sufficiently large `n`, a finite-type quasi-coherent sheaf is a quotient of a finite
+sum of copies of the dual of the `n`-th tensor power of an ample line bundle. -/
+theorem eventually_exists_epi_biproduct_tensorPow_dual_of_isAmple (F : X.Modules)
+    [F.IsQuasicoherent] [F.IsFiniteType] (L : InvertibleSheaf X)
+    (hL : (LineBundleClass.mk L).IsAmple) :
+    ∀ᶠ n in Filter.atTop,
+      ∃ (m : ℕ) (p : (⨁ fun _ : Fin m ↦ (TauCeti.tensorPow L n).dual.obj) ⟶ F), Epi p := by
+  obtain ⟨n₀, hn₀⟩ := F.exists_epi_biproduct_of_isAmple L hL
+  exact Filter.eventually_atTop.mpr ⟨n₀, fun n hn ↦ hn₀ n hn (TauCeti.tensorPow L n).dual (by
+    rw [← LineBundleClass.inv_mk, LineBundleClass.mk_tensorPow])⟩
 
 end
 
