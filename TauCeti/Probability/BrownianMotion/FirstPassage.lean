@@ -24,11 +24,12 @@ and transports convergence in law to `Z` for the J1 topology through the first o
 
 The first-passage time is not a continuous functional on the Skorokhod space. It is continuous at a
 continuous path exactly when the path exceeds the level immediately after it first reaches it
-(`Continuous.cadlag_continuousAt_firstPassage_iff`). Brownian motion almost surely does, so the
-mapping theorem applies: if random càdlàg paths converge in law to `σ B` along a countably generated
-filter, then their first-passage times above `a` converge in law to that of `σ B`. The case
-`σ = a = 0` is excluded: the limit is then the zero path, at which the first-passage time above `0`
-is not continuous. For `σ ≠ 0` and `a > 0` the limit has the Lévy law of scale `(a / σ) ^ 2`.
+(`TauCeti.Cadlag.continuousAt_firstPassage_iff_eq_hittingAfter_Ici`). Brownian motion almost surely
+does, so the mapping theorem applies: if random càdlàg paths converge in law to `σ B` along a
+countably generated filter, then their first-passage times above `a` converge in law to that of
+`σ B`. The case `σ = a = 0` is excluded: the limit is then the zero path, at which the first-passage
+time above `0` is not continuous. For `σ ≠ 0` and `a > 0` the limit has the Lévy law of scale
+`(a / σ) ^ 2`.
 
 The corresponding statement for the running supremum at time `t` needs no crossing property and is
 `MeasureTheory.TendstoInDistribution.cadlag_runningSup_apply`; here the limit has the law of
@@ -79,7 +80,8 @@ theorem ae_continuousAt_firstPassage (hB : IsBrownianReal B P) (h : σ ≠ 0 ∨
   filter_upwards [hB.hittingAfter_const_mul_Ioi_ae_eq_Ici h, hB.cont, hZ] with ω hω hc hZω
   have hZω' : ⇑(Z ω) = fun t ↦ σ * B t ω := funext hZω
   have hcont : Continuous (Z ω) := by rw [hZω']; fun_prop
-  rw [hcont.cadlag_continuousAt_firstPassage_iff, Cadlag.firstPassage_def, hZω', hω]
+  rw [Cadlag.continuousAt_firstPassage_iff_eq_hittingAfter_Ici fun _ ↦
+    hcont.continuousWithinAt.leftLim_eq.le, Cadlag.firstPassage_def, hZω', hω]
 
 /-- For `σ ≠ 0` and `a ≥ 0`, the first-passage time of `σ B` above `a` is almost surely the hitting
 time of the point `a / σ` by `B`. -/

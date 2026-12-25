@@ -70,8 +70,8 @@ As a function of the level, the passage time is nondecreasing and right-continuo
 * `TauCeti.Cadlag.upperSemicontinuous_firstPassage`,
   `TauCeti.Cadlag.continuousAt_firstPassage`: semicontinuity and continuity for the J1 topology.
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff`: the paths at which it is J1-continuous.
-* `Continuous.cadlag_continuousAt_firstPassage_iff`: the continuous paths among them are those that
-  pass strictly above the level as soon as they reach it.
+* `TauCeti.Cadlag.continuousAt_firstPassage_iff_eq_hittingAfter_Ici`: the paths without negative
+  jumps among them are those that pass strictly above the level as soon as they reach it.
 * `MeasureTheory.TendstoInDistribution.firstPassage`: convergence in law of first-passage times,
   along a countably generated filter.
 
@@ -311,13 +311,15 @@ theorem continuousAt_firstPassage_iff :
   have hpass : firstPassage a (y c) ≤ u := firstPassage_le_of_lt_apply (sub_lt_iff_lt_add.1 hu)
   exact hpass.trans (ENNReal.coe_le_coe.2 hus)
 
-/-- At a continuous path, the first-passage time above `a` is J1-continuous exactly when the path
-exceeds `a` immediately after it first reaches `a`: the hitting times of `(a, ∞)` and `[a, ∞)`
-agree. Both times are infinite when the path stays strictly below `a`. -/
-theorem _root_.Continuous.cadlag_continuousAt_firstPassage_iff (hx : Continuous x) :
+/-- At a path without negative jumps, for instance a continuous path, the first-passage time above
+`a` is J1-continuous exactly when the hitting times of `(a, ∞)` and `[a, ∞)` agree: the path exceeds
+`a` at the time it first reaches `a`, or immediately after. Both times are infinite when the path
+stays strictly below `a`. -/
+theorem continuousAt_firstPassage_iff_eq_hittingAfter_Ici
+    (hx : ∀ u : ℝ≥0, Function.leftLim x u ≤ x u) :
     ContinuousAt (firstPassage a) x ↔
       firstPassage a x = Function.hittingAfter (fun t ↦ x t) (Ici a) 0 := by
-  simp only [continuousAt_firstPassage_iff, runningSup_lt_iff_of_continuous _ hx]
+  simp only [continuousAt_firstPassage_iff, runningSup_lt_iff hx]
   have hle : (Function.hittingAfter (fun t ↦ x t) (Ici a) 0 : ℝ≥0∞) ≤ firstPassage a x :=
     Function.hittingAfter_set_antitone _ _ Ioi_subset_Ici_self
   refine ⟨fun h ↦ hle.antisymm' (Function.le_hittingAfter fun s _ hs ↦ ?_), fun h s hs u hu ↦ ?_⟩
