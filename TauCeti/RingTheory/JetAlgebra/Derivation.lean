@@ -282,6 +282,7 @@ def currentInvariants (ρ : L →ₗ⁅R⁆ Derivation R A A) : Subalgebra R (Ar
 
 variable {ρ : L →ₗ⁅R⁆ Derivation R A A}
 
+@[simp]
 theorem mem_currentInvariants {G : ArcAlgebra R A} :
     G ∈ currentInvariants ρ ↔ ∀ u : R⟦X⟧ ⊗[R] L, currentAction ρ u G = 0 := by
   simp [currentInvariants, Algebra.mem_iInf]

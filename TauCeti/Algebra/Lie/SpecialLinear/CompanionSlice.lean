@@ -47,8 +47,7 @@ public section
 
 noncomputable section
 
-open Finset LieAlgebra.SpecialLinear
-open Matrix hiding tracePairing tracePairing_apply
+open Finset LieAlgebra.SpecialLinear Matrix
 open scoped Polynomial
 
 namespace TauCeti

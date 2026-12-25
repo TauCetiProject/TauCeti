@@ -31,7 +31,7 @@ variable (R : Type*) {n B : Type*} [Fintype n] [CommSemiring R] [Semiring B] [Al
 
 /-- The **trace pairing** `(Y, x) ↦ Tr (Y x)` of matrices `Y` over an `R`-algebra `B` with matrices
 `x` over `R`. -/
-def tracePairing : Matrix n n B →ₗ[B] Matrix n n R →ₗ[R] B where
+protected def tracePairing : Matrix n n B →ₗ[B] Matrix n n R →ₗ[R] B where
   toFun Y :=
     { toFun x := (Y * x.map (algebraMap R B)).trace
       map_add' x y := by simp [Matrix.map_add, mul_add]
@@ -44,8 +44,8 @@ def tracePairing : Matrix n n B →ₗ[B] Matrix n n R →ₗ[R] B where
   map_smul' b Y := by ext x; simp
 
 @[simp]
-theorem tracePairing_apply (Y : Matrix n n B) (x : Matrix n n R) :
-    tracePairing R Y x = (Y * x.map (algebraMap R B)).trace := (rfl)
+protected theorem tracePairing_apply (Y : Matrix n n B) (x : Matrix n n R) :
+    Matrix.tracePairing R Y x = (Y * x.map (algebraMap R B)).trace := (rfl)
 
 end Matrix
 

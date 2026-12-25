@@ -10,8 +10,8 @@ public import TauCeti.RingTheory.JetAlgebra.Derivation
 public import TauCeti.RingTheory.JetAlgebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
-import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.JetAlgebra.Truncation
+import TauCeti.RingTheory.MvPolynomial.Ideal.Derivative
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -83,62 +83,6 @@ namespace TauCeti
 namespace ArcAlgebra
 
 open HasseSchmidtAlgebra
-
-/-! ### Differential induction -/
-
-section Induction
-
-variable {R C : Type*} [CommRing R] [CommRing C] [Algebra R C]
-
-/-- The elements of `C` that stay in the ideal `I` after applying at most `m` derivations. -/
-private def iterKernel (I : Ideal C) : ℕ → Submodule R C
-  | 0 => I.restrictScalars R
-  | m + 1 => iterKernel I m ⊓ ⨅ E : Derivation R C C, (iterKernel I m).comap E.toLinearMap
-
-private theorem mem_iterKernel_zero {I : Ideal C} {H : C} :
-    H ∈ iterKernel (R := R) I 0 ↔ H ∈ I := by
-  simp [iterKernel]
-
-private theorem mem_iterKernel_succ {I : Ideal C} {m : ℕ} {H : C} :
-    H ∈ iterKernel (R := R) I (m + 1) ↔
-      H ∈ iterKernel (R := R) I m ∧ ∀ E : Derivation R C C, E H ∈ iterKernel (R := R) I m := by
-  simp [iterKernel]
-
-/-- Let `𝒟` be a set of derivations such that, for `H` in an ideal `I`, the elements `D H ∈ I` for
-`D ∈ 𝒟` control the derivatives of `H` in all directions modulo `I`. Then the same holds for higher
-derivatives. -/
-private theorem derivation_mem_iterKernel {I : Ideal C} {𝒟 : Set (Derivation R C C)}
-    (hI : ∀ H ∈ I, (∀ D ∈ 𝒟, D H ∈ I) → ∀ E : Derivation R C C, E H ∈ I) (m : ℕ) :
-    ∀ H ∈ iterKernel (R := R) I m, (∀ D ∈ 𝒟, D H ∈ iterKernel (R := R) I m) →
-      ∀ E : Derivation R C C, E H ∈ iterKernel (R := R) I m := by
-  induction m with
-  | zero => simpa only [mem_iterKernel_zero] using hI
-  | succ m ih =>
-    intro H hH hD E
-    rw [mem_iterKernel_succ] at hH ⊢
-    refine ⟨hH.2 E, ih (E H) (hH.2 E) fun D hDm ↦ ?_⟩
-    -- `D (E H) = E (D H) + ⁅D, E⁆ H`
-    rw [← sub_add_cancel (D (E H)) (E (D H)), ← Derivation.commutator_apply]
-    exact add_mem (hH.2 _) ((mem_iterKernel_succ.1 (hD D hDm)).2 E)
-
-/-- In a polynomial ring over a ring with unique division by positive integers, an element of an
-ideal `I` all of whose iterated derivatives lie in `I` is zero, if `I` contains no nonzero constant.
--/
-private theorem eq_zero_of_forall_mem_iterKernel {σ : Type*} [HasUniqueDiv R]
-    (e : C ≃ₐ[R] MvPolynomial σ R) {I : Ideal C} (hI : ∀ r, algebraMap R C r ∈ I → r = 0) {H : C}
-    (hH : ∀ m, H ∈ iterKernel (R := R) I m) : H = 0 := by
-  have h : e H = 0 := MvPolynomial.eq_zero_of_mem_of_forall_pderiv_mem
-    (S := {P | ∀ m, e.symm P ∈ iterKernel (R := R) I m})
-    (fun P hP i m ↦ by
-      simpa using (mem_iterKernel_succ.1 (hP (m + 1))).2
-        ((MvPolynomial.pderiv i).conjAlgEquiv e.symm))
-    (fun r hr ↦ hI r (by
-      have := mem_iterKernel_zero.1 (hr 0)
-      rwa [← MvPolynomial.algebraMap_eq, e.symm.commutes] at this))
-    (by simpa using hH)
-  simpa using h
-
-end Induction
 
 /-! ### Restriction to the arcs of a slice -/
 
@@ -287,16 +231,9 @@ theorem eq_zero_of_mem_currentInvariants_of_map_eq_zero [HasUniqueDiv R] [Module
         (ArcAlgebra R (SymmetricAlgebra R M))) : E H ∈ I :=
     hmem.2 <| derivation_mem_ker_map hs (hmem.1 hH)
       (fun n x ↦ hmem.1 (hDH _ (Set.mem_range_self (n, x)))) E
-  refine eq_zero_of_forall_mem_iterKernel (I := I)
-    (symmetricAlgebraEquiv (Module.Free.chooseBasis R M)) (fun r hr ↦ ?_) fun m ↦ ?_
-  · have := congrArg (constantJet R B ⊤) (hmem.1 hr)
-    simpa using this
-  · induction m with
-    | zero => exact mem_iterKernel_zero.2 (hmem.2 hsG)
-    | succ m ih =>
-      exact mem_iterKernel_succ.2 ⟨ih, derivation_mem_iterKernel hI m G ih fun D hDm ↦ by
-        rw [hD D hDm]
-        exact zero_mem _⟩
+  refine Ideal.eq_zero_of_mem_of_forall_derivation_mem
+    (symmetricAlgebraEquiv (Module.Free.chooseBasis R M)) (fun r hr ↦ ?_) hI (hmem.2 hsG) hD
+  simpa using congrArg (constantJet R B ⊤) (hmem.1 hr)
 
 /-- **Generators of the invariants on arcs.** Let `M` be a free `R`-module, let the slice
 `s : S(M) → B` be generically transversal to the orbits of `L`, where `R` acts faithfully on `B` and
@@ -356,11 +293,6 @@ section Polynomial
 
 variable {ι : Type*} {P : ι → SymmetricAlgebra R M}
 
-/-- A polynomial in invariants is invariant. -/
-private theorem action_aeval_eq_zero (hP : ∀ x i, ρ x (P i) = 0) (x : L) (Q : MvPolynomial ι R) :
-    ρ x (MvPolynomial.aeval P Q) = 0 := by
-  simp [(ρ x).map_aeval_eq_sum_of_vars_subset P subset_rfl, hP]
-
 variable [HasUniqueDiv R] [Module.Free R M] (hs : IsGenericallyTransversal ρ s)
 
 include hs in
@@ -372,7 +304,7 @@ invariants of the formal currents. -/
 theorem currentInvariants_eq_adjoin [FaithfulSMul R B] (hP : ∀ x i, ρ x (P i) = 0)
     (hsP : Function.Surjective (s.comp (MvPolynomial.aeval P))) : currentInvariants ρ =
       Algebra.adjoin R (Set.range fun p : ι × ℕ ↦ jetCoord R ⊤ (P p.1) p.2) := by
-  rw [currentInvariants_eq_range_map hs (action_aeval_eq_zero hP) hsP, range_map_aeval]
+  rw [currentInvariants_eq_range_map hs (fun x ↦ (ρ x).map_aeval_eq_zero (hP x)) hsP, range_map_aeval]
 
 variable (P) in
 /-- **The invariants on arcs are a polynomial ring.** Let `M` be a free `R`-module, let the slice
@@ -384,7 +316,7 @@ def mvPolynomialEquivCurrentInvariants (hP : ∀ x i, ρ x (P i) = 0)
     (hsP : Function.Bijective (s.comp (MvPolynomial.aeval P))) :
     MvPolynomial (ι × ℕ) R ≃ₐ[R] currentInvariants ρ :=
   (mvPolynomialEquiv R ι).symm.trans <|
-    currentInvariantsEquiv hs (MvPolynomial.aeval P) (action_aeval_eq_zero hP) hsP
+    currentInvariantsEquiv hs (MvPolynomial.aeval P) (fun x ↦ (ρ x).map_aeval_eq_zero (hP x)) hsP
 
 variable (hP : ∀ x i, ρ x (P i) = 0) (hsP : Function.Bijective (s.comp (MvPolynomial.aeval P)))
 

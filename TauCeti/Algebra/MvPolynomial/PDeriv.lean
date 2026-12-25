@@ -80,6 +80,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   arbitrary derivation `D`.
 * `Derivation.map_aeval_eq_sum_of_vars_subset`: the same chain rule in arbitrarily many variables,
   summed over a finite set containing the variables of `q`.
+* `Derivation.map_aeval_eq_zero`: a derivation that vanishes on a family of elements vanishes on the
+  polynomials in them.
 * `MvPolynomial.vars_pderiv_subset`: partial differentiation introduces no new variables.
 * `MvPolynomial.hasFiniteSupport_pderiv`: only finitely many partial derivatives of a polynomial
   are nonzero.
@@ -190,6 +192,11 @@ theorem map_aeval_eq_sum_of_vars_subset (D : Derivation R A M) (x : σ → A) {q
   rw [aeval_rename, map_aeval_eq_sum, ← Finset.sum_coe_sort s]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [pderiv_rename Subtype.val_injective, aeval_rename, Function.comp_apply]
+
+/-- A derivation that vanishes on a family of elements vanishes on the polynomials in them. -/
+theorem map_aeval_eq_zero (D : Derivation R A M) {x : σ → A} (hx : ∀ i, D (x i) = 0)
+    (q : MvPolynomial σ k) : D (aeval x q) = 0 := by
+  simp [D.map_aeval_eq_sum_of_vars_subset x subset_rfl, hx]
 
 end Derivation
 

@@ -38,8 +38,7 @@ public section
 
 noncomputable section
 
-open LieAlgebra.SpecialLinear
-open Matrix hiding tracePairing tracePairing_apply
+open LieAlgebra.SpecialLinear Matrix
 
 namespace TauCeti
 
