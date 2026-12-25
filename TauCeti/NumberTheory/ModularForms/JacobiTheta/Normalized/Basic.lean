@@ -12,11 +12,13 @@ public import TauCeti.NumberTheory.ModularForms.JacobiTheta.Sections
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Smoothed.Basic
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.DerivativeFormula
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
-import TauCeti.NumberTheory.ModularForms.SiegelFunction.Sigma
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.Transform
 
 /-!
@@ -257,14 +259,12 @@ theorem normalizedJacobiTheta_smul (γ : SL(2, ℤ)) (τ : ℍ) (z : ℂ) :
   have hs₁ : (s 1 : ℂ) = r 0 * γ 0 1 + r 1 * γ 1 1 := by
     simp [hs, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
   have hden : denom γ τ = γ 1 0 * τ + γ 1 1 := ModularGroup.denom_apply γ τ
-  have hdet : (γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 : ℂ) = 1 := by
-    exact_mod_cast (Matrix.det_fin_two (γ : Matrix (Fin 2) (Fin 2) ℤ)).symm.trans γ.det_coe
+  have hdet := Matrix.SpecialLinearGroup.intCast_fin_two_mul_sub_mul_eq_one (R := ℂ) γ
   -- the coordinates `s = r γ` of `z` with respect to `τ`
   have hz : z = s 0 * τ + s 1 := by
     have h := (div_eq_iff hD).1 hr
     have hτ' : (↑(γ • τ) : ℂ) * denom γ τ = γ 0 0 * τ + γ 0 1 := by
-      rw [coe_specialLinearGroup_apply, hden]
-      simpa using div_mul_cancel₀ _ (hden ▸ hD)
+      rw [coe_specialLinearGroup_int_apply, hden, div_mul_cancel₀ _ (hden ▸ hD)]
     rw [hs₀, hs₁]
     linear_combination h + r 0 * hτ' + r 1 * hden
   have h := ModularForm.siegelFunction_smul_eq_etaMultiplier_sq_mul γ r τ
@@ -289,9 +289,8 @@ theorem normalizedJacobiTheta_neg_one_div (τ z : ℂ) :
   · have h := normalizedJacobiTheta_smul ModularGroup.S ⟨τ, hτ⟩ z
     rw [ModularGroup.denom_S, ModularForm.etaMultiplier_S_sq, modular_S_smul] at h
     simpa [ModularGroup.coe_S, neg_div, inv_neg] using h
-  · have hτ' : (-1 / τ).im ≤ 0 := by
-      rw [neg_div, one_div, neg_im, inv_im, neg_div, neg_neg]
-      exact div_nonpos_of_nonpos_of_nonneg hτ (normSq_nonneg τ)
+  · have hτ' : (-1 / τ).im ≤ 0 :=
+      not_lt.1 fun h ↦ hτ.not_gt (by simpa using im_neg_one_div_pos h)
     rw [normalizedJacobiTheta_undef hτ', normalizedJacobiTheta_undef hτ, mul_zero]
 
 /-! ### Powers of `Θ` -/

@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.RingTheory.QCalculus.FormalProduct
 public import TauCeti.RingTheory.QCalculus.FormalProgression
 import TauCeti.Analysis.Complex.Taylor.Basic
+import TauCeti.Analysis.Complex.Taylor.InfiniteProd
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 
 /-!
@@ -19,9 +20,9 @@ import TauCeti.Analysis.SpecialFunctions.QPochhammer
 The finite q-Pochhammer product `(a; q)_n` of analytic functions is analytic, and its Taylor series
 is the finite q-Pochhammer product of their Taylor series. On the unit disc the infinite products
 `(z^r; z^d)_∞` are locally uniform limits of their finite products, so their Taylor series at `0`
-are the coefficientwise limits of those of `(z^r; z^d)_N`: the formal residue products. In the same
-way the Taylor series at `0` of `(a z; z)_∞ = ∏_{n ≥ 1} (1 - a zⁿ)`, for a constant `a`, is the
-formal product `TauCeti.formalQPochhammerTail a`.
+are the coefficientwise limits of those of `(z^r; z^d)_N`: the formal residue products. The
+Taylor series at `0` of `(a z; z)_∞ = ∏_{n ≥ 1} (1 - a zⁿ)`, for a constant `a`, is the formal
+product `TauCeti.formalQPochhammerTail a`.
 
 ## Main results
 
@@ -118,31 +119,19 @@ theorem taylorSeries_prod_tprod_one_sub_pow_mul_pow (s : Finset ℕ) (d : ℕ+) 
   rw [h, ← prod_formalQPochhammerResidueProduct_singleton]
   exact prod_congr rfl fun r _ ↦ taylorSeries_tprod_one_sub_pow_mul_pow r d
 
-/-- The product `(a z; z)_∞ = ∏_{n ≥ 1} (1 - a zⁿ)` is holomorphic on the unit disc. -/
-theorem differentiableOn_tprod_one_sub_mul_pow_succ (a : ℂ) :
-    DifferentiableOn ℂ (fun z : ℂ ↦ ∏' n : ℕ, (1 - a * z ^ (n + 1))) (ball 0 1) := by
-  simpa only [pow_succ', mul_assoc] using
-    differentiableOn_tprod_one_sub_mul_pow (a := fun z ↦ a * z) (q := fun z ↦ z) isOpen_ball
-      (by fun_prop) (by fun_prop) fun _ hz ↦ mem_ball_zero_iff.mp hz
-
 /-- The Taylor series at `0` of the holomorphic function `(a z; z)_∞ = ∏_{n ≥ 1} (1 - a zⁿ)` on the
 unit disc is the formal product `∏_{n ≥ 1} (1 - a Xⁿ)`. -/
 theorem taylorSeries_tprod_one_sub_mul_pow_succ (a : ℂ) :
     taylorSeries (fun z : ℂ ↦ ∏' n : ℕ, (1 - a * z ^ (n + 1))) 0 = formalQPochhammerTail a := by
-  have ha : AnalyticAt ℂ (fun z ↦ a * z) 0 := by fun_prop
-  have hid : AnalyticAt ℂ (fun z : ℂ ↦ z) 0 := analyticAt_id
-  have hT : taylorSeries (fun z ↦ a * z) 0 = C a * X := by
-    simpa [Pi.mul_def] using
-      taylorSeries_mul (analyticAt_const (v := a)) hid
-  have h := tendstoLocallyUniformlyOn_qPochhammer (a := fun z ↦ a * z) (q := fun z ↦ z)
-    isOpen_ball (by fun_prop) (by fun_prop) fun _ hz ↦ mem_ball_zero_iff.mp hz
-  simp only [mul_assoc, ← pow_succ'] at h
-  refine h.taylorSeries_eq_of_eventually_coeff_eq
-    (.of_forall fun N z _ ↦ (AnalyticAt.qPochhammer (by fun_prop) (by fun_prop)
-      N).differentiableAt.differentiableWithinAt) isOpen_ball (mem_ball_self one_pos) fun k ↦ ?_
-  filter_upwards [eventually_ge_atTop k] with N hN
-  rw [taylorSeries_qPochhammer ha hid, hT, taylorSeries_id,
-    coeff_formalQPochhammerTail_of_le a hN]
+  have h := analyticAt_tprod_one_sub_mul_pow (c := fun _ ↦ a) (e := (· + 1)) (fun _ ↦ le_rfl)
+    Nat.le_succ
+  ext k
+  rw [h.coeff_taylorSeries_eq_iteratedDeriv_div,
+    iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_eq_coeff_prod (c := fun _ ↦ a)
+      (e := (· + 1)) (fun _ ↦ le_rfl) Nat.le_succ,
+    coeff_formalQPochhammerTail_of_le a k.le_succ, ← Polynomial.coeff_coe,
+    ← Polynomial.coeToPowerSeries.ringHom_apply, map_prod]
+  simp [qPochhammer_def, pow_succ', mul_assoc]
 
 end Disc
 

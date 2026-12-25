@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.JacobiTheta.Normalized.Basic
 public import TauCeti.RingTheory.QCalculus.FormalProduct
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.Taylor.FormalIdentity
+import TauCeti.Analysis.Complex.Taylor.InfiniteProd
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Taylor
 import TauCeti.NumberTheory.ModularForms.DedekindEta.QExpansion
 
@@ -91,16 +92,17 @@ private noncomputable def discFunction (ζ : ℂˣ) (x : ℂ) : ℂ :=
     ((∏' n : ℕ, (1 - (ζ : ℂ) * x ^ (n + 1))) * ∏' n : ℕ, (1 - ((ζ⁻¹ : ℂˣ) : ℂ) * x ^ (n + 1))) ^ 12
 
 private theorem differentiableOn_discFunction (ζ : ℂˣ) :
-    DifferentiableOn ℂ (discFunction ζ) (ball 0 1) :=
-  (differentiableOn_id.mul_const _).mul
-    (((differentiableOn_tprod_one_sub_mul_pow_succ _).mul
-      (differentiableOn_tprod_one_sub_mul_pow_succ _)).pow 12)
+    DifferentiableOn ℂ (discFunction ζ) (ball 0 1) := by
+  have hP (a : ℂ) : DifferentiableOn ℂ (fun x : ℂ ↦ ∏' n : ℕ, (1 - a * x ^ (n + 1))) (ball 0 1) :=
+    (analyticOnNhd_tprod_one_sub_mul_pow (c := fun _ ↦ a) (e := (· + 1)) (fun _ ↦ le_rfl)
+      Nat.le_succ).differentiableOn
+  exact (differentiableOn_id.mul_const _).mul (((hP _).mul (hP _)).pow 12)
 
 private theorem taylorSeries_discFunction (ζ : ℂˣ) :
     taylorSeries (discFunction ζ) 0 =
       PowerSeries.map (eval₂ (Int.castRingHom ℂ) ζ) normalizedJacobiThetaPowTwelveSeries := by
   have hP (a : ℂ) : AnalyticAt ℂ (fun x : ℂ ↦ ∏' n : ℕ, (1 - a * x ^ (n + 1))) 0 :=
-    (differentiableOn_tprod_one_sub_mul_pow_succ a).analyticAt (ball_mem_nhds 0 one_pos)
+    analyticAt_tprod_one_sub_mul_pow (c := fun _ ↦ a) (e := (· + 1)) (fun _ ↦ le_rfl) Nat.le_succ
   have hid : AnalyticAt ℂ (fun x : ℂ ↦ x) 0 := analyticAt_id
   rw [map_eval₂_normalizedJacobiThetaPowTwelveSeries,
     ← taylorSeries_tprod_one_sub_mul_pow_succ, ← taylorSeries_tprod_one_sub_mul_pow_succ,
