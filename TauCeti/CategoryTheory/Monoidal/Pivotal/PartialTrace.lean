@@ -227,12 +227,17 @@ private theorem tensorRight_comp_tensorLeft_map {X Y U V : C} (f : U ⟶ V) :
 /-- A resolution after whiskering on both sides suffices for the diagonal expansion. -/
 private theorem leftPartialTrace_eq_sum_of_whiskered_resolution {ι : Type*} {X Y Z : C}
     {W : ι → C} (s : Finset ι) (p : ∀ i, X ⟶ W i) (j : ∀ i, W i ⟶ X)
-    (hs : ∑ i ∈ s, (Xᘁ ◁ (p i ▷ Y)) ≫ (Xᘁ ◁ (j i ▷ Y)) = 𝟙 (Xᘁ ⊗ (X ⊗ Y)))
+    (hs : ∑ i ∈ s, (tensorRight Y ⋙ tensorLeft Xᘁ).map (p i) ≫
+      (tensorRight Y ⋙ tensorLeft Xᘁ).map (j i) = 𝟙 ((tensorRight Y ⋙ tensorLeft Xᘁ).obj X))
     (h : X ⊗ Y ⟶ X ⊗ Z) :
     leftPartialTrace h = ∑ i ∈ s, leftPartialTrace (j i ▷ Y ≫ h ≫ p i ▷ Z) := by
+  have hwhiskered : ∑ i ∈ s, (Xᘁ ◁ (p i ▷ Y)) ≫ (Xᘁ ◁ (j i ▷ Y)) =
+      𝟙 (Xᘁ ⊗ (X ⊗ Y)) := by
+    simpa only [tensorRight_comp_tensorLeft_map, Functor.comp_obj, tensorLeft, tensorRight,
+      Functor.flip_obj_obj, curriedTensor_obj_obj] using hs
   calc
     leftPartialTrace h = ∑ i ∈ s, leftPartialTrace ((p i ≫ j i) ▷ Y ≫ h) := by
-      rw [leftPartialTrace_def, ← Category.id_comp (Xᘁ ◁ h), ← hs]
+      rw [leftPartialTrace_def, ← Category.id_comp (Xᘁ ◁ h), ← hwhiskered]
       simp only [leftPartialTrace_def, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
         Category.assoc, Preadditive.sum_comp, Preadditive.comp_sum]
     _ = _ := by
@@ -251,10 +256,8 @@ theorem leftPartialTrace_eq_sum_of_sum_comp_eq_id {ι : Type*} {X Y Z : C} {W : 
     leftPartialTrace h = ∑ i ∈ s, leftPartialTrace (j i ▷ Y ≫ h ≫ p i ▷ Z) := by
   apply leftPartialTrace_eq_sum_of_whiskered_resolution s p j _ h
   have hmap := congrArg ((tensorRight Y ⋙ tensorLeft Xᘁ).map : (X ⟶ X) → _) hs
-  simp only [(tensorRight Y ⋙ tensorLeft Xᘁ).map_sum, Functor.map_comp,
-    (tensorRight Y ⋙ tensorLeft Xᘁ).map_id] at hmap
-  simpa only [tensorRight_comp_tensorLeft_map, Functor.comp_obj, tensorLeft, tensorRight,
-    Functor.flip_obj_obj, curriedTensor_obj_obj] using hmap
+  simpa only [Functor.map_sum, Functor.map_comp,
+    (tensorRight Y ⋙ tensorLeft Xᘁ).map_id] using hmap
 
 /-- The left partial trace over a binary biproduct is the sum of the left partial traces of its
 two diagonal components, using the binary biproduct's resolution of the identity. -/
@@ -283,13 +286,11 @@ theorem leftPartialTrace_biprod {X₁ X₂ Y Z : C} [HasBinaryBiproduct X₁ X�
   have htotal := IsBilimit.binary_total
     (isBinaryBilimitOfPreserves (tensorRight Y ⋙ tensorLeft Bᘁ)
       (BinaryBiproduct.isBilimit X₁ X₂))
-  have hs : ∑ b, (Bᘁ : C) ◁ (p b ▷ Y) ≫ (Bᘁ : C) ◁ (j b ▷ Y) =
-      𝟙 ((Bᘁ : C) ⊗ (B ⊗ Y)) := by
-    simpa only [tensorRight_comp_tensorLeft_map, Fintype.sum_bool, p_true, p_false,
-      j_true, j_false, Functor.mapBinaryBicone_pt,
-      Functor.mapBinaryBicone_fst, Functor.mapBinaryBicone_snd,
-      Functor.mapBinaryBicone_inl, Functor.mapBinaryBicone_inr, Functor.comp_obj,
-      tensorLeft, tensorRight, Functor.flip_obj_obj, curriedTensor_obj_obj] using htotal
+  have hs : ∑ b, (tensorRight Y ⋙ tensorLeft Bᘁ).map (p b) ≫
+      (tensorRight Y ⋙ tensorLeft Bᘁ).map (j b) = 𝟙 ((tensorRight Y ⋙ tensorLeft Bᘁ).obj B) := by
+    simpa only [Fintype.sum_bool, p_true, p_false, j_true, j_false,
+      Functor.mapBinaryBicone_pt, Functor.mapBinaryBicone_fst, Functor.mapBinaryBicone_snd,
+      Functor.mapBinaryBicone_inl, Functor.mapBinaryBicone_inr] using htotal
   simpa only [Fintype.sum_bool, p_true, p_false, j_true, j_false] using
     leftPartialTrace_eq_sum_of_whiskered_resolution Finset.univ p j hs h
 
