@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 public import TauCeti.RingTheory.OreLocalization.Ring
+import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.RingTheory.OreLocalization.OreSet
 
 /-!
@@ -59,25 +60,21 @@ theorem frozen_monomial_mul_mul_inv_mem_clusterAlgebra (s : Seed c row u B)
     {S : Set {i : I // i ∉ Set.range row}} {b : I →₀ ℤ} (hb : ∀ k, b (row k) = 0) {x : B}
     (hx : x ∈ s.clusterAlgebra S) :
     (s.chart.monomial b : B) * x * ((s.chart.monomial b)⁻¹ : Bˣ) ∈ s.clusterAlgebra S := by
-  rw [← adjoin_clusterMonomials_eq_clusterAlgebra] at hx
-  induction hx using Algebra.adjoin_induction with
-  | mem x hx =>
-    obtain ⟨t, ht, a, hmut, hfrozen, rfl⟩ := mem_clusterMonomials_iff.mp hx
-    rw [ht.frozen_monomial_mul_monomial_mul_inv_eq_smul hb]
+  -- Conjugation by a unit is an `R`-algebra homomorphism, so it is enough to treat cluster monomials.
+  have hconj (y : B) :
+      MulSemiringAction.toAlgHom R B (ConjAct.toConjAct (s.chart.monomial b)) y =
+        (s.chart.monomial b : B) * y * ((s.chart.monomial b)⁻¹ : Bˣ) := by
+    simp [ConjAct.units_smul_def]
+  have hle : s.clusterAlgebra S ≤ (s.clusterAlgebra S).comap
+      (MulSemiringAction.toAlgHom R B (ConjAct.toConjAct (s.chart.monomial b))) := by
+    refine (s.adjoin_clusterMonomials_eq_clusterAlgebra S).ge.trans
+      (Algebra.adjoin_le fun y hy ↦ ?_)
+    obtain ⟨t, ht, a, hmut, hfrozen, rfl⟩ := mem_clusterMonomials_iff.mp hy
+    rw [SetLike.mem_coe, Subalgebra.mem_comap, hconj,
+      ht.frozen_monomial_mul_monomial_mul_inv_eq_smul hb]
     exact Subalgebra.smul_mem _ (s.clusterMonomials_subset_clusterAlgebra S
       (monomial_mem_clusterMonomials ht hmut hfrozen)) _
-  | algebraMap r =>
-    rw [← Algebra.commutes, mul_assoc, Units.mul_inv, mul_one]
-    exact Subalgebra.algebraMap_mem _ r
-  | add x y _ _ hx hy =>
-    rw [mul_add, add_mul]
-    exact add_mem hx hy
-  | mul x y _ _ hx hy =>
-    have h : (s.chart.monomial b : B) * (x * y) * ((s.chart.monomial b)⁻¹ : Bˣ) =
-        ((s.chart.monomial b : B) * x * ((s.chart.monomial b)⁻¹ : Bˣ)) *
-          ((s.chart.monomial b : B) * y * ((s.chart.monomial b)⁻¹ : Bˣ)) := by
-      simp only [mul_assoc, Units.inv_mul_cancel_left]
-    exact h ▸ mul_mem hx hy
+  exact hconj x ▸ Subalgebra.mem_comap.mp (hle hx)
 
 /-- Conjugation by the inverse of a monomial supported on frozen coordinates preserves the cluster
 algebra. -/
