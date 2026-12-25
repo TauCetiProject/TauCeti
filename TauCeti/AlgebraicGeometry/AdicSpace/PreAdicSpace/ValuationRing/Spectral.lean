@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyAffinoid
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ValuationRing
-import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
-import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Basic
-import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Hom.Basic
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ValuationRing.Basic
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Plus.Stalk
 import TauCeti.Topology.Spectral.PatchCriterion
 
 /-!
@@ -28,7 +26,7 @@ The argument is by ultrafilters. An ultrafilter `F` on `X_v` has a limit point `
 constructible topology of `X`. The values `h(x)` of the sections `h` with `D(U, h) ∈ F` form a
 valuation subring `A` of `k(x)` contained in `k(x)⁺`, and `(x, A)` lies in `D(U, h)` exactly when
 `x ∈ U` and `D(U, h) ∈ F`. The geometric input is that over an open affinoid the loci `{|h| ≤ 1}`
-and `{1 ≤ |h|}` of a section `h` are rational subsets, hence open and quasi-compact.
+and `{1 ≤ |h|}` of a section `h` are open and quasi-compact.
 
 ## Main results
 
@@ -57,121 +55,51 @@ namespace PreAdicSpace
 
 variable {X : PreAdicSpace.{u}}
 
-section Affinoid
-
-open Huber ValuationSpectrum
-
-/-- Let `g : Spa(A, A⁺) ⟶ X` be an open immersion with image `V`. A subset of `V` whose preimage
-under `g` is a rational subset is open and quasi-compact. -/
-private theorem isOpen_isCompact_setOf_of_mem_spaRationalFamily {A : Type u} [CommRing A]
-    [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] {P : PairOfDefinition A}
-    {Aplus : Subring A} {hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a}
-    {hP : P.ringOfDefinition ≤ Aplus} (g : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X)
-    [IsOpenImmersion g] {V : Opens X} (hgV : Set.range g.base = V) {p : ∀ y : X, y ∈ V → Prop}
-    {Z : Set (spa Aplus)} (hZ : Z ∈ spaRationalFamily Aplus)
-    (hp : ∀ z : spa Aplus, p (g.base z) (hgV.le ⟨z, rfl⟩) ↔ z ∈ Z) :
-    IsOpen {y | ∃ hy, p y hy} ∧ IsCompact {y | ∃ hy, p y hy} := by
-  have himg : {y | ∃ hy, p y hy} = g.base '' Z := by
-    ext y
-    constructor
-    · rintro ⟨hy, hpy⟩
-      obtain ⟨z, rfl⟩ := hgV.ge hy
-      exact ⟨z, (hp z).mp hpy, rfl⟩
-    · rintro ⟨z, hz, rfl⟩
-      exact ⟨hgV.le ⟨z, rfl⟩, (hp z).mpr hz⟩
-  rw [himg]
-  exact ⟨g.isOpenEmbedding.isOpenMap _ ((isTopologicalBasis_spaRationalFamily Aplus).isOpen hZ),
-    (isCompact_of_mem_spaRationalFamily hZ).image g.isOpenEmbedding.continuous⟩
-
-/-- For a section `s` over `U` and an open affinoid `V ⊆ U`, the loci `{|s| ≤ 1}` and `{1 ≤ |s|}`
-in `V` are open and quasi-compact. -/
-private theorem isOpen_isCompact_setOf_vle_germ {V U : Opens X} (hV : V ∈ X.affinoidOpens)
-    (hVU : V ≤ U) (s : X.toRingPresheafedSpace.presheaf.obj (op U)) :
-    (IsOpen {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle
-        (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s) 1} ∧
-      IsCompact {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle
-        (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s) 1}) ∧
-    IsOpen {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle 1
-        (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s)} ∧
-      IsCompact {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle 1
-        (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s)} := by
-  obtain ⟨A, _, _, _, _, _, _, _, S, P, hP, ⟨e⟩⟩ :=
-    (isAffinoid_iff_exists_complete _).mp ((mem_propOpens_iff isAffinoid).mp hV)
-  let g := e.inv ≫ X.ofRestrict V.isOpenEmbedding
-  have hgV : Set.range g.base = V := by
-    rw [comp_base, TopCat.coe_comp,
-      (isHomeomorph_base_of_isIso e.inv).surjective.range_comp, ofRestrict_base]
-    exact Opens.set_range_inclusion' V
-  obtain ⟨a, ha⟩ := exists_presentationLimitGlobalGerm_eq_stalkMap_germ P S.plus _ hP g
-    (hgV.le.trans hVU) s
-  have h1 : ∀ z, presentationLimitGlobalGerm P S.plus z 1 = g.stalkMap z 1 := fun z ↦
-    (map_one _).trans (map_one _).symm
-  have hT : (Subtype.val ⁻¹' rationalSubset S.plus {1} a : Set (spa S.plus)) ∈
-      spaRationalFamily S.plus :=
-    val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit_mem S.plus
-      (Finset.mem_singleton_self 1) isUnit_one
-  refine ⟨isOpen_isCompact_setOf_of_mem_spaRationalFamily g hgV
-      (setOf_vle_one_mem_spaRationalFamily S.plus a) fun z ↦
-      stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq P S.plus _ hP g (ha z) (h1 z),
-    isOpen_isCompact_setOf_of_mem_spaRationalFamily g hgV hT fun z ↦
-      (stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq P S.plus _ hP g (h1 z)
-        (ha z)).trans ?_⟩
-  simp only [Set.mem_preimage, mem_rationalSubset_iff, Finset.mem_singleton, forall_eq]
-  exact ⟨fun h ↦ ⟨z.property, h, fun h0 ↦ z.val.toValuativeRel.not_vle_one_zero
-    (z.val.toValuativeRel.vle_trans h h0)⟩, fun h ↦ h.2.1⟩
-
-end Affinoid
-
 namespace ValuationRing
 
+/-! The abbreviations below give short names to the residue fields, the section rings and the
+value homomorphism of `X`. They are `abbrev`s so that the instances and lemmas for the underlying
+objects apply to them directly. The lemma `mem_basicOpen_iff_value_mem` states membership in
+`D(U, h)` with the ring homomorphism `value`. -/
+
 /-- The residue field `k(x)` of the stalk of `X` at `x`. -/
-private def ResidueFieldAt (X : PreAdicSpace.{u}) (x : X) : Type u :=
+private abbrev ResidueFieldAt (X : PreAdicSpace.{u}) (x : X) : Type u :=
   IsLocalRing.ResidueField (X.toRingPresheafedSpace.presheaf.stalk x)
 
-private noncomputable instance (x : X) : Field (ResidueFieldAt X x) :=
-  inferInstanceAs (Field (IsLocalRing.ResidueField (X.toRingPresheafedSpace.presheaf.stalk x)))
-
 /-- The ring `𝒪_X(U)`. -/
-private def SectionsOn (X : PreAdicSpace.{u}) (U : Opens X) : Type u :=
+private abbrev SectionsOn (X : PreAdicSpace.{u}) (U : Opens X) : Type u :=
   X.toRingPresheafedSpace.presheaf.obj (op U)
 
-private noncomputable instance (U : Opens X) : CommRing (SectionsOn X U) :=
-  inferInstanceAs (CommRing (X.toRingPresheafedSpace.presheaf.obj (op U)))
-
 /-- The restriction map `𝒪_X(U) → 𝒪_X(W)`. -/
-private noncomputable def res {U W : Opens X} (i : W ≤ U) : SectionsOn X U →+* SectionsOn X W :=
+private noncomputable abbrev res {U W : Opens X} (i : W ≤ U) : SectionsOn X U →+* SectionsOn X W :=
   (X.toRingPresheafedSpace.presheaf.map (homOfLE i).op).hom
 
 /-- The value at `x ∈ U` of a section over `U`, in the residue field `k(x)`. -/
-private noncomputable def value {U : Opens X} {x : X} (hx : x ∈ U) :
+private noncomputable abbrev value {U : Opens X} {x : X} (hx : x ∈ U) :
     SectionsOn X U →+* ResidueFieldAt X x :=
   (IsLocalRing.residue _).comp (X.toRingPresheafedSpace.presheaf.germ U x hx).hom
 
 /-- The valuation subring `k(x)⁺`. -/
-private noncomputable def plusAt (X : PreAdicSpace.{u}) (x : X) :
+private noncomputable abbrev plusAt (X : PreAdicSpace.{u}) (x : X) :
     ValuationSubring (ResidueFieldAt X x) :=
   (X.valuation x).valuation.valuationSubring
 
-/-- The valuation subring of a point of `X_v`. -/
-private def ringAt (r : ValuationRing X) : ValuationSubring (ResidueFieldAt X r.pt) :=
-  r.ring
+private theorem value_apply {U : Opens X} {x : X} (hx : x ∈ U) (h : SectionsOn X U) :
+    value hx h = IsLocalRing.residue _ (X.toRingPresheafedSpace.presheaf.germ U x hx h) :=
+  RingHom.comp_apply _ _ _
 
-private theorem ringAt_le (r : ValuationRing X) : ringAt r ≤ plusAt X r.pt :=
-  r.le_valuationSubring
-
-/-- The subbasic set `D(U, h)`. -/
-private def domain {U : Opens X} (h : SectionsOn X U) : Set (ValuationRing X) :=
-  basicOpen U h
-
-private theorem mem_domain_iff {U : Opens X}
-    {h : SectionsOn X U} {r : ValuationRing X} :
-    r ∈ domain h ↔ ∃ hx : r.pt ∈ U, value hx h ∈ ringAt r :=
-  mem_basicOpen
+/-- Membership in `D(U, h)` in terms of the ring homomorphism `value`. -/
+private theorem mem_basicOpen_iff_value_mem {U : Opens X} {h : SectionsOn X U}
+    {r : ValuationRing X} : r ∈ basicOpen U h ↔ ∃ hx : r.pt ∈ U, value hx h ∈ r.ring := by
+  simp only [mem_basicOpen, value_apply]
 
 private theorem value_res {U W : Opens X} (i : W ≤ U) {x : X} (hx : x ∈ W)
     (h : SectionsOn X U) :
-    value hx (res i h) = value (i hx) h :=
-  congrArg (IsLocalRing.residue _)
+    value hx (res i h) = value (i hx) h := by
+  rw [value_apply, value_apply]
+  -- the points of `X` and of `X.toRingPresheafedSpace` agree only up to unfolding, so `rw` cannot
+  -- match `germ_res_apply`, and its equation is transported along `congrArg` instead
+  exact congrArg (IsLocalRing.residue _)
     (TopCat.Presheaf.germ_res_apply X.toRingPresheafedSpace.presheaf (homOfLE i) x hx h)
 
 private theorem exists_value_eq {x : X} (a : ResidueFieldAt X x) :
@@ -179,20 +107,21 @@ private theorem exists_value_eq {x : X} (a : ResidueFieldAt X x) :
       value hx h = a := by
   obtain ⟨g, rfl⟩ := IsLocalRing.residue_surjective a
   obtain ⟨U, hx, h, rfl⟩ := X.toRingPresheafedSpace.presheaf.exists_germ_eq g
-  exact ⟨U, hx, h, rfl⟩
+  exact ⟨U, hx, h, value_apply hx h⟩
 
 private theorem value_mem_plusAt_iff {U : Opens X} {x : X} (hx : x ∈ U)
     (h : SectionsOn X U) :
     value hx h ∈ plusAt X x ↔ (X.stalkValuation x).toValuativeRel.vle
-      (X.toRingPresheafedSpace.presheaf.germ U x hx h) 1 :=
-  X.residue_mem_valuationSubring_iff x _
+      (X.toRingPresheafedSpace.presheaf.germ U x hx h) 1 := by
+  rw [value_apply]
+  exact X.residue_mem_valuationSubring_iff x _
 
 private theorem value_notMem_nonunits_iff {U : Opens X} {x : X} (hx : x ∈ U)
     (h : SectionsOn X U) :
     value hx h ∉ (plusAt X x).nonunits ↔ (X.stalkValuation x).toValuativeRel.vle 1
       (X.toRingPresheafedSpace.presheaf.germ U x hx h) := by
-  rw [← valuation_vle_residue_iff, map_one, ← ValuationSpectrum.valuation_le_iff, map_one,
-    ← not_lt, not_iff_not]
+  rw [value_apply, ← valuation_vle_residue_iff, map_one, ← ValuationSpectrum.valuation_le_iff,
+    map_one, ← not_lt, not_iff_not]
   exact (Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.symm
 
 /-- The point `x ∈ V` is the limit of the images in `X` of the ultrafilter `F`, tested on the
@@ -230,49 +159,53 @@ private theorem IsLimitPt.value_mem_iff (hx : IsLimitPt F V x) (hX : isLocallyAf
     simp only [Set.mem_ofPred_eq, hxW, exists_true_left] at this
     refine this.trans (Filter.eventually_congr ((hx.eventually_mem hX hxW).mono fun r hr ↦ ?_))
     simp only [hr, hWU hr, exists_true_left]
-  obtain ⟨⟨ho, hc⟩, ho', hc'⟩ := isOpen_isCompact_setOf_vle_germ hW hWU h
+  have ho := isOpen_setOf_vle_germ_one_of_mem_affinoidOpens hW hWU h
+  have hc := isCompact_setOf_vle_germ_one_of_mem_affinoidOpens hW hWU h
+  have ho' := isOpen_setOf_one_vle_germ_of_mem_affinoidOpens hW hWU h
+  have hc' := isCompact_setOf_one_vle_germ_of_mem_affinoidOpens hW hWU h
   simp only [← value_mem_plusAt_iff, ← value_notMem_nonunits_iff] at ho hc ho' hc'
   exact ⟨key (fun y hy ↦ value hy h ∈ plusAt X y) ho hc,
     key (fun y hy ↦ value hy h ∉ (plusAt X y).nonunits) ho' hc'⟩
 
 /-- A section that vanishes at the limit point `x` has `D(U, h)` in `F`. -/
-private theorem IsLimitPt.eventually_mem_domain (hx : IsLimitPt F V x)
+private theorem IsLimitPt.eventually_mem_basicOpen (hx : IsLimitPt F V x)
     (hX : isLocallyAffinoid X) {U : Opens X} (hxU : x ∈ U)
     {h : SectionsOn X U} (h0 : value hxU h = 0) :
-    ∀ᶠ r in F, r ∈ domain h := by
+    ∀ᶠ r in F, r ∈ basicOpen U h := by
   have h1 : ¬ value hxU h ∉ (plusAt X x).nonunits := not_not.mpr (h0 ▸ zero_mem _)
   rw [(hx.value_mem_iff hX hxU h).2, ← Ultrafilter.eventually_not] at h1
   filter_upwards [h1, hx.eventually_mem hX hxU] with r hr hrU
-  refine mem_domain_iff.mpr ⟨hrU, (ringAt r).nonunits_subset ?_⟩
-  exact ValuationSubring.nonunits_le_nonunits.mpr (ringAt_le r)
+  refine mem_basicOpen_iff_value_mem.mpr ⟨hrU, r.ring.nonunits_subset ?_⟩
+  exact ValuationSubring.nonunits_le_nonunits.mpr r.le_valuationSubring
     (not_not.mp fun h ↦ hr ⟨hrU, h⟩)
 
 /-- Whether `D(U, h)` belongs to `F` depends only on the value `h(x)` at the limit point. -/
 private theorem IsLimitPt.eventually_congr (hx : IsLimitPt F V x) (hX : isLocallyAffinoid X)
     {U U' : Opens X} (hxU : x ∈ U) (hxU' : x ∈ U')
     {h : SectionsOn X U} {h' : SectionsOn X U'} (hh : value hxU h = value hxU' h')
-    (hF : ∀ᶠ r in F, r ∈ domain h) : ∀ᶠ r in F, r ∈ domain h' := by
+    (hF : ∀ᶠ r in F, r ∈ basicOpen U h) : ∀ᶠ r in F, r ∈ basicOpen U' h' := by
   have hxW : x ∈ U ⊓ U' := ⟨hxU, hxU'⟩
   have h0 : value hxW (res inf_le_right h' - res inf_le_left h) = 0 := by
     rw [map_sub, value_res, value_res, hh, sub_self]
-  filter_upwards [hF, hx.eventually_mem_domain hX hxW h0] with r hr hr'
-  obtain ⟨_, hr⟩ := mem_domain_iff.mp hr
-  obtain ⟨hrW, hr'⟩ := mem_domain_iff.mp hr'
+  filter_upwards [hF, hx.eventually_mem_basicOpen hX hxW h0] with r hr hr'
+  obtain ⟨_, hr⟩ := mem_basicOpen_iff_value_mem.mp hr
+  obtain ⟨hrW, hr'⟩ := mem_basicOpen_iff_value_mem.mp hr'
   rw [map_sub, value_res, value_res] at hr'
-  exact mem_domain_iff.mpr ⟨hrW.2, by simpa using add_mem hr' hr⟩
+  have hm := add_mem hr' hr
+  rw [sub_add_cancel] at hm
+  exact mem_basicOpen_iff_value_mem.mpr ⟨hrW.2, hm⟩
 
 /-- The value `a` at `x` is the value of a section `h` such that `F` contains `D(U, h)`. -/
 private def IsLimitValue (F : Ultrafilter (ValuationRing X)) (a : ResidueFieldAt X x) : Prop :=
   ∃ (U : Opens X) (hxU : x ∈ U) (h : SectionsOn X U),
-    value hxU h = a ∧ ∀ᶠ r in F, r ∈ domain h
+    value hxU h = a ∧ ∀ᶠ r in F, r ∈ basicOpen U h
 
 private theorem isLimitValue_zero : IsLimitValue F (0 : ResidueFieldAt X x) :=
-  ⟨⊤, trivial, 0, map_zero _, .of_forall fun _ ↦
-    mem_domain_iff.mpr ⟨trivial, (map_zero (value _)).symm ▸ zero_mem _⟩⟩
+  ⟨⊤, trivial, 0, map_zero _, .of_forall fun _ ↦ basicOpen_zero (X := X) ⊤ ▸ trivial⟩
 
-private theorem IsLimitPt.eventually_mem_domain_iff (hx : IsLimitPt F V x)
+private theorem IsLimitPt.eventually_mem_basicOpen_iff (hx : IsLimitPt F V x)
     (hX : isLocallyAffinoid X) {U : Opens X} (hxU : x ∈ U) (h : SectionsOn X U) :
-    (∀ᶠ r in F, r ∈ domain h) ↔ IsLimitValue F (value hxU h) :=
+    (∀ᶠ r in F, r ∈ basicOpen U h) ↔ IsLimitValue F (value hxU h) :=
   ⟨fun hF ↦ ⟨U, hxU, h, rfl, hF⟩,
     fun ⟨_, hxU', _, hh, hF⟩ ↦ hx.eventually_congr hX hxU' hxU hh hF⟩
 
@@ -292,48 +225,50 @@ private theorem IsLimitPt.isLimitValue_or_inv (hx : IsLimitPt F V x) (hX : isLoc
   · exact .inl (h0 ▸ isLimitValue_zero)
   obtain ⟨U, hxU, h, h', rfl, hh'⟩ := exists_value_eq_value_eq a a⁻¹
   refine or_iff_not_imp_left.mpr fun hn ↦ ⟨U, hxU, h', hh', ?_⟩
-  have hn' : ∀ᶠ r in F, r ∉ domain h := Ultrafilter.eventually_not.mpr fun hF ↦
-    hn ((hx.eventually_mem_domain_iff hX hxU h).mp hF)
+  have hn' : ∀ᶠ r in F, r ∉ basicOpen U h := Ultrafilter.eventually_not.mpr fun hF ↦
+    hn ((hx.eventually_mem_basicOpen_iff hX hxU h).mp hF)
   have h1 : value hxU (h * h' - 1) = 0 := by
     rw [map_sub, map_mul, hh', mul_inv_cancel₀ h0, map_one, sub_self]
-  filter_upwards [hn', hx.eventually_mem_domain hX hxU h1] with r hr hr'
-  obtain ⟨hrU, hm⟩ := mem_domain_iff.mp hr'
+  filter_upwards [hn', hx.eventually_mem_basicOpen hX hxU h1] with r hr hr'
+  obtain ⟨hrU, hm⟩ := mem_basicOpen_iff_value_mem.mp hr'
   rw [map_sub, map_mul, map_one] at hm
-  have hna : value hrU h ∉ ringAt r := fun hm ↦ hr (mem_domain_iff.mpr ⟨hrU, hm⟩)
+  have hna : value hrU h ∉ r.ring := fun hm ↦ hr (mem_basicOpen_iff_value_mem.mpr ⟨hrU, hm⟩)
   have hne : value hrU h ≠ 0 := fun h0 ↦ hna (h0 ▸ zero_mem _)
-  refine mem_domain_iff.mpr ⟨hrU, ?_⟩
-  simpa [hne] using mul_mem (((ringAt r).mem_or_inv_mem _).resolve_left hna)
-    (add_mem hm (one_mem _))
+  have hm' := mul_mem ((r.ring.mem_or_inv_mem _).resolve_left hna) (add_mem hm (one_mem _))
+  rw [sub_add_cancel, inv_mul_cancel_left₀ hne] at hm'
+  exact mem_basicOpen_iff_value_mem.mpr ⟨hrU, hm'⟩
+
+/-- Limit values are closed under a binary operation `m` that is induced by an operation `f` on
+sections with `D(U, h) ∩ D(U, h') ⊆ D(U, f h h')`, for instance the sum or the product. -/
+private theorem IsLimitPt.isLimitValue_of_basicOpen_inter_subset (hx : IsLimitPt F V x)
+    (hX : isLocallyAffinoid X) {m : ResidueFieldAt X x → ResidueFieldAt X x → ResidueFieldAt X x}
+    {f : ∀ {U : Opens X}, SectionsOn X U → SectionsOn X U → SectionsOn X U}
+    (hm : ∀ {U : Opens X} (hxU : x ∈ U) (h h' : SectionsOn X U),
+      value hxU (f h h') = m (value hxU h) (value hxU h'))
+    (hf : ∀ (U : Opens X) (h h' : SectionsOn X U),
+      basicOpen U h ∩ basicOpen U h' ⊆ basicOpen U (f h h'))
+    {a b : ResidueFieldAt X x} (ha : IsLimitValue F a) (hb : IsLimitValue F b) :
+    IsLimitValue F (m a b) := by
+  obtain ⟨U, hxU, h, h', rfl, rfl⟩ := exists_value_eq_value_eq a b
+  exact ⟨U, hxU, f h h', hm hxU h h',
+    (((hx.eventually_mem_basicOpen_iff hX hxU h).mpr ha).and
+      ((hx.eventually_mem_basicOpen_iff hX hxU h').mpr hb)).mono fun _ hr ↦ hf U h h' hr⟩
 
 /-- The valuation subring of `k(x)` of all limit values along the ultrafilter `F`. -/
 private def limitRing (hx : IsLimitPt F V x) (hX : isLocallyAffinoid X) :
     ValuationSubring (ResidueFieldAt X x) where
   carrier := {a | IsLimitValue F a}
   zero_mem' := isLimitValue_zero
-  one_mem' := ⟨⊤, trivial, 1, map_one _, .of_forall fun _ ↦
-    mem_domain_iff.mpr ⟨trivial, (map_one (value _)).symm ▸ one_mem _⟩⟩
+  one_mem' :=
+    ⟨⊤, trivial, 1, map_one _, .of_forall fun _ ↦ basicOpen_one (X := X) ⊤ ▸ trivial⟩
   neg_mem' := by
     rintro _ ⟨U, hxU, h, rfl, hF⟩
     refine ⟨U, hxU, -h, map_neg _ _, hF.mono fun r hr ↦ ?_⟩
-    simpa only [mem_domain_iff, map_neg, neg_mem_iff] using hr
-  add_mem' := by
-    intro a b ha hb
-    obtain ⟨U, hxU, h, h', rfl, rfl⟩ := exists_value_eq_value_eq a b
-    refine ⟨U, hxU, h + h', map_add _ _ _, ?_⟩
-    filter_upwards [(hx.eventually_mem_domain_iff hX hxU h).mpr ha,
-      (hx.eventually_mem_domain_iff hX hxU h').mpr hb] with r hr hr'
-    obtain ⟨hrU, hm⟩ := mem_domain_iff.mp hr
-    exact mem_domain_iff.mpr ⟨hrU, by
-      rw [map_add]; exact add_mem hm (mem_domain_iff.mp hr').2⟩
-  mul_mem' := by
-    intro a b ha hb
-    obtain ⟨U, hxU, h, h', rfl, rfl⟩ := exists_value_eq_value_eq a b
-    refine ⟨U, hxU, h * h', map_mul _ _ _, ?_⟩
-    filter_upwards [(hx.eventually_mem_domain_iff hX hxU h).mpr ha,
-      (hx.eventually_mem_domain_iff hX hxU h').mpr hb] with r hr hr'
-    obtain ⟨hrU, hm⟩ := mem_domain_iff.mp hr
-    exact mem_domain_iff.mpr ⟨hrU, by
-      rw [map_mul]; exact mul_mem hm (mem_domain_iff.mp hr').2⟩
+    simpa only [mem_basicOpen_iff_value_mem, map_neg, neg_mem_iff] using hr
+  add_mem' := hx.isLimitValue_of_basicOpen_inter_subset hX (fun _ ↦ map_add _)
+    basicOpen_inter_subset_basicOpen_add
+  mul_mem' := hx.isLimitValue_of_basicOpen_inter_subset hX (fun _ ↦ map_mul _)
+    basicOpen_inter_subset_basicOpen_mul
   mem_or_inv_mem' := hx.isLimitValue_or_inv hX
 
 /-- The limit ring is contained in `k(x)⁺`. -/
@@ -341,17 +276,18 @@ private theorem limitRing_le (hx : IsLimitPt F V x) (hX : isLocallyAffinoid X) :
     limitRing hx hX ≤ plusAt X x := by
   rintro _ ⟨U, hxU, h, rfl, hF⟩
   refine (hx.value_mem_iff hX hxU h).1.mpr (hF.mono fun r hr ↦ ?_)
-  obtain ⟨hr, hm⟩ := mem_domain_iff.mp hr
-  exact ⟨hr, ringAt_le r hm⟩
+  obtain ⟨hr, hm⟩ := mem_basicOpen_iff_value_mem.mp hr
+  exact ⟨hr, r.le_valuationSubring hm⟩
 
 /-- Over a limit point `x` of `F` there is a valuation ring `(x, A)` that lies in `D(U, h)`, for
 `x ∈ U`, exactly when `D(U, h)` belongs to `F`. -/
-private theorem IsLimitPt.exists_mem_domain_iff (hx : IsLimitPt F V x)
+private theorem IsLimitPt.exists_mem_basicOpen_iff (hx : IsLimitPt F V x)
     (hX : isLocallyAffinoid X) : ∃ r : ValuationRing X, pt r = x ∧
       ∀ (U : Opens X) (h : SectionsOn X U), x ∈ U →
-        (r ∈ domain h ↔ ∀ᶠ s in F, s ∈ domain h) := by
+        (r ∈ basicOpen U h ↔ ∀ᶠ s in F, s ∈ basicOpen U h) := by
   refine ⟨⟨x, limitRing hx hX, limitRing_le hx hX⟩, rfl, fun U h hxU ↦ ?_⟩
-  refine mem_domain_iff.trans (Iff.trans ?_ (hx.eventually_mem_domain_iff hX hxU h).symm)
+  refine mem_basicOpen_iff_value_mem.trans
+    (Iff.trans ?_ (hx.eventually_mem_basicOpen_iff hX hxU h).symm)
   exact ⟨fun ⟨_, hm⟩ ↦ hm, fun hm ↦ ⟨hxU, hm⟩⟩
 
 /-- The set `D(V, h)` is quasi-compact for an open affinoid `V`. -/
@@ -360,9 +296,9 @@ private theorem isCompact_basicOpen_of_mem_affinoidOpens (hX : isLocallyAffinoid
     IsCompact (basicOpen V h) := by
   have _ : SpectralSpace (V : Set X) := spectralSpace_of_isAffinoid ((mem_propOpens_iff _).mp hV)
   refine isCompact_iff_ultrafilter_le_nhds'.mpr fun F hF ↦ ?_
-  obtain ⟨x, hxV, hx⟩ := V.isOpen.exists_mem_forall_isCompact_mem_iff_mem_ultrafilter (F.map pt)
+  obtain ⟨x, hxV, hx⟩ := (F.map pt).exists_mem_forall_isOpen_isCompact_mem_iff_mem
     (Ultrafilter.mem_map.mpr (Filter.mem_of_superset hF fun r hr ↦ (mem_basicOpen.mp hr).1))
-  obtain ⟨r, rfl, hr⟩ := IsLimitPt.exists_mem_domain_iff ⟨hxV, hx⟩ hX
+  obtain ⟨r, rfl, hr⟩ := IsLimitPt.exists_mem_basicOpen_iff ⟨hxV, hx⟩ hX
   refine ⟨r, (hr _ _ hxV).mpr hF, ?_⟩
   rw [instTopologicalSpace_eq_generateFrom, nhds_generateFrom]
   refine le_iInf₂ fun s hs ↦ Filter.le_principal_iff.mpr ?_
@@ -418,8 +354,8 @@ theorem spectralSpace (hX : isLocallyAffinoid X) [CompactSpace X] [QuasiSeparate
   have : SpectralSpace X :=
     spectralSpace_iff_isLocallySpectralSpace.mpr ⟨hX.isLocallySpectralSpace, ‹_›, ‹_›⟩
   refine spectralSpace_of_forall_ultrafilter (eq_generateFrom_isCompact hX) fun F ↦ ?_
-  obtain ⟨x, hx⟩ := exists_forall_isOpen_isCompact_mem_iff_mem_ultrafilter (F.map pt)
-  obtain ⟨r, rfl, hr⟩ := IsLimitPt.exists_mem_domain_iff (V := ⊤) ⟨trivial, fun W _ ↦ hx W⟩ hX
+  obtain ⟨x, hx⟩ := (F.map pt).exists_forall_isOpen_isCompact_mem_iff_mem
+  obtain ⟨r, rfl, hr⟩ := IsLimitPt.exists_mem_basicOpen_iff (V := ⊤) ⟨trivial, fun W _ ↦ hx W⟩ hX
   refine ⟨r, fun ⟨⟨U, hU⟩, h⟩ ↦
     ⟨fun hm ↦ (hr U h (mem_basicOpen.mp hm).1).mp hm, fun hm ↦ (hr U h ?_).mpr hm⟩⟩
   exact (hx U U.isOpen hU).mpr (hm.mono fun s hs ↦ (mem_basicOpen.mp hs).1)

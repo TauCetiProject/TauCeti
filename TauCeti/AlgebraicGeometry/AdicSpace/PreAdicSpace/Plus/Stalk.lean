@@ -50,6 +50,10 @@ modulo `ϖⁿ` depend only on the valued residue field `(k(x), k(x)⁺)`.
   sections.
 * `TauCeti.PreAdicSpace.Hom.plusStalk_le_comap_stalkMap`: stalk maps of morphisms carry integral
   germs to integral germs.
+* `TauCeti.PreAdicSpace.isOpen_setOf_vle_germ_one_of_mem_affinoidOpens`,
+  `TauCeti.PreAdicSpace.isCompact_setOf_vle_germ_one_of_mem_affinoidOpens` and their `one_vle`
+  versions: in an open affinoid the loci `{|s| ≤ 1}` and `{1 ≤ |s|}` of a section `s` are open and
+  quasi-compact.
 * `TauCeti.PreAdicSpace.isOpen_setOf_vle_germ_one`: on a locally affinoid pre-adic space, the locus
   where a section is sub-unit is open.
 * `TauCeti.PreAdicSpace.plusStalk_eq`: on a locally affinoid pre-adic space,
@@ -137,22 +141,65 @@ theorem Hom.plusStalk_le_comap_stalkMap {Y : PreAdicSpace.{u}} (f : X ⟶ Y) (x 
   exact germ_mem_plusStalk (U := (Opens.map f.base).obj V) hx
     (Subring.mem_comap.mp (f.plusSubring_le_comap V hs))
 
-/-! ### Sub-unit loci are open -/
+/-! ### Sub-unit and super-unit loci of sections -/
 
 section Affinoid
 
 open Huber ValuationSpectrum
 
-/-- **The sub-unit locus of a section is open** on a locally affinoid pre-adic space: for a section
-`s` over an open `U`, the points `y ∈ U` at which the germ of `s` has stalk valuation at most `1`
-form an open set. Near a point of `U` choose an open affinoid `Spa(A, A⁺)` inside `U`; there `s` is
-an element `a` of `A` and the locus is the rational subset `{|a| ≤ 1}`. -/
-theorem isOpen_setOf_vle_germ_one (hX : isLocallyAffinoid X) (U : Opens X)
-    (s : X.toRingPresheafedSpace.presheaf.obj (op U)) :
-    IsOpen {y : X | ∃ hy : y ∈ U, (X.stalkValuation y).toValuativeRel.vle
-      (X.toRingPresheafedSpace.presheaf.germ U y hy s) 1} := by
-  refine isOpen_iff_forall_mem_open.mpr fun x ⟨hxU, hxs⟩ ↦ ?_
-  obtain ⟨V, hV, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.mp (isBasis_affinoidOpens hX) hxU
+section Chart
+
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  {P : PairOfDefinition A} {Aplus : Subring A} {hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a}
+  {hP : P.ringOfDefinition ≤ Aplus} (g : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X)
+  {V : Opens X} (hgV : Set.range g.base = V) {p : ∀ y : X, y ∈ V → Prop} {Z : Set (spa Aplus)}
+
+omit [IsHuberRing A] in
+include hgV in
+/-- A subset of the image `V` of `g : Spa(A, A⁺) ⟶ X` is the image of its preimage. -/
+private theorem setOf_eq_image_of_forall_iff
+    (hp : ∀ z : spa Aplus, p (g.base z) (hgV.le ⟨z, rfl⟩) ↔ z ∈ Z) :
+    {y | ∃ hy, p y hy} = g.base '' Z := by
+  ext y
+  constructor
+  · rintro ⟨hy, hpy⟩
+    obtain ⟨z, rfl⟩ := hgV.ge hy
+    exact ⟨z, (hp z).mp hpy, rfl⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨hgV.le ⟨z, rfl⟩, (hp z).mpr hz⟩
+
+/-- Let `g : Spa(A, A⁺) ⟶ X` be an open immersion with image `V`. A subset of `V` whose preimage
+under `g` is a rational subset is open. -/
+theorem isOpen_setOf_of_mem_spaRationalFamily [IsOpenImmersion g]
+    (hZ : Z ∈ spaRationalFamily Aplus)
+    (hp : ∀ z : spa Aplus, p (g.base z) (hgV.le ⟨z, rfl⟩) ↔ z ∈ Z) :
+    IsOpen {y | ∃ hy, p y hy} := by
+  rw [setOf_eq_image_of_forall_iff g hgV hp]
+  exact g.isOpenEmbedding.isOpenMap _ ((isTopologicalBasis_spaRationalFamily Aplus).isOpen hZ)
+
+/-- Let `g : Spa(A, A⁺) ⟶ X` be a morphism with image `V`. A subset of `V` whose preimage under
+`g` is a rational subset is quasi-compact. -/
+theorem isCompact_setOf_of_mem_spaRationalFamily (hZ : Z ∈ spaRationalFamily Aplus)
+    (hp : ∀ z : spa Aplus, p (g.base z) (hgV.le ⟨z, rfl⟩) ↔ z ∈ Z) :
+    IsCompact {y | ∃ hy, p y hy} := by
+  rw [setOf_eq_image_of_forall_iff g hgV hp]
+  exact (isCompact_of_mem_spaRationalFamily hZ).image g.base.hom.continuous
+
+end Chart
+
+/-- The common proof of the four statements below: in an affinoid chart `Spa(A, A⁺)` of `V` the
+section `s` is an element `a` of `A`, and the two loci are the rational subsets `{|a| ≤ 1}` and
+`{1 ≤ |a|}`. -/
+private theorem isOpen_isCompact_setOf_vle_germ {V U : Opens X} (hV : V ∈ X.affinoidOpens)
+    (hVU : V ≤ U) (s : X.toRingPresheafedSpace.presheaf.obj (op U)) :
+    (IsOpen {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle
+        (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s) 1} ∧
+      IsCompact {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle
+        (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s) 1}) ∧
+    IsOpen {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle 1
+        (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s)} ∧
+      IsCompact {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle 1
+        (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s)} := by
   obtain ⟨A, _, _, _, _, _, _, _, S, P, hP, ⟨e⟩⟩ :=
     (isAffinoid_iff_exists_complete _).mp ((mem_propOpens_iff isAffinoid).mp hV)
   let g := e.inv ≫ X.ofRestrict V.isOpenEmbedding
@@ -160,22 +207,74 @@ theorem isOpen_setOf_vle_germ_one (hX : isLocallyAffinoid X) (U : Opens X)
     rw [comp_base, TopCat.coe_comp,
       (isHomeomorph_base_of_isIso e.inv).surjective.range_comp, ofRestrict_base]
     exact Opens.set_range_inclusion' V
-  have hgU : Set.range g.base ⊆ U := hgV.le.trans hVU
-  obtain ⟨a, ha⟩ := exists_presentationLimitGlobalGerm_eq_stalkMap_germ P S.plus _ hP g hgU s
-  have ha' : ∀ z, (X.stalkValuation (g.base z)).toValuativeRel.vle
-      (X.toRingPresheafedSpace.presheaf.germ U (g.base z) (hgU ⟨z, rfl⟩) s) 1 ↔
-      (z : spa S.plus).val.toValuativeRel.vle a 1 := fun z ↦
-    stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq P S.plus _ hP g (ha z)
-      ((map_one _).trans (map_one _).symm)
-  refine ⟨g.base '' {z | (z : spa S.plus).val ∈ basicOpen a 1}, ?_, ?_, ?_⟩
-  · rintro _ ⟨z, hz, rfl⟩
-    rw [Set.mem_ofPred_eq, basicOpen_one_right] at hz
-    exact ⟨hgU ⟨z, rfl⟩, (ha' z).mpr hz⟩
-  · exact g.isOpenEmbedding.isOpenMap _ ((isOpen_basicOpen a 1).preimage continuous_subtypeVal)
-  · obtain ⟨z, rfl⟩ := hgV.ge hxV
-    refine ⟨z, ?_, rfl⟩
-    rw [Set.mem_ofPred_eq, basicOpen_one_right]
-    exact (ha' z).mp hxs
+  obtain ⟨a, ha⟩ := exists_presentationLimitGlobalGerm_eq_stalkMap_germ P S.plus _ hP g
+    (hgV.le.trans hVU) s
+  have h1 : ∀ z, presentationLimitGlobalGerm P S.plus z 1 = g.stalkMap z 1 := fun z ↦
+    (map_one _).trans (map_one _).symm
+  have hZ := setOf_vle_one_mem_spaRationalFamily S.plus a
+  have hp := fun z ↦
+    stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq P S.plus _ hP g (ha z) (h1 z)
+  have hZ' : (Subtype.val ⁻¹' rationalSubset S.plus {1} a : Set (spa S.plus)) ∈
+      spaRationalFamily S.plus :=
+    val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit_mem S.plus
+      (Finset.mem_singleton_self 1) isUnit_one
+  have hp' := fun z : spa S.plus ↦
+    (stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq P S.plus _ hP g (h1 z) (ha z)).trans
+      (mem_rationalSubset_singleton_one_iff z.property a).symm
+  exact ⟨⟨isOpen_setOf_of_mem_spaRationalFamily g hgV hZ hp,
+      isCompact_setOf_of_mem_spaRationalFamily g hgV hZ hp⟩,
+    isOpen_setOf_of_mem_spaRationalFamily g hgV hZ' hp',
+    isCompact_setOf_of_mem_spaRationalFamily g hgV hZ' hp'⟩
+
+section AffinoidOpens
+
+variable {V U : Opens X} (hV : V ∈ X.affinoidOpens) (hVU : V ≤ U)
+  (s : X.toRingPresheafedSpace.presheaf.obj (op U))
+
+include hV
+
+/-- For a section `s` over `U` and an open affinoid `V ⊆ U`, the locus `{|s| ≤ 1}` in `V` is
+open. -/
+theorem isOpen_setOf_vle_germ_one_of_mem_affinoidOpens :
+    IsOpen {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle
+      (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s) 1} :=
+  (isOpen_isCompact_setOf_vle_germ hV hVU s).1.1
+
+/-- For a section `s` over `U` and an open affinoid `V ⊆ U`, the locus `{|s| ≤ 1}` in `V` is
+quasi-compact. -/
+theorem isCompact_setOf_vle_germ_one_of_mem_affinoidOpens :
+    IsCompact {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle
+      (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s) 1} :=
+  (isOpen_isCompact_setOf_vle_germ hV hVU s).1.2
+
+/-- For a section `s` over `U` and an open affinoid `V ⊆ U`, the locus `{1 ≤ |s|}` in `V` is
+open. -/
+theorem isOpen_setOf_one_vle_germ_of_mem_affinoidOpens :
+    IsOpen {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle 1
+      (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s)} :=
+  (isOpen_isCompact_setOf_vle_germ hV hVU s).2.1
+
+/-- For a section `s` over `U` and an open affinoid `V ⊆ U`, the locus `{1 ≤ |s|}` in `V` is
+quasi-compact. -/
+theorem isCompact_setOf_one_vle_germ_of_mem_affinoidOpens :
+    IsCompact {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle 1
+      (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s)} :=
+  (isOpen_isCompact_setOf_vle_germ hV hVU s).2.2
+
+end AffinoidOpens
+
+/-- **The sub-unit locus of a section is open** on a locally affinoid pre-adic space: for a section
+`s` over an open `U`, the points `y ∈ U` at which the germ of `s` has stalk valuation at most `1`
+form an open set. -/
+theorem isOpen_setOf_vle_germ_one (hX : isLocallyAffinoid X) (U : Opens X)
+    (s : X.toRingPresheafedSpace.presheaf.obj (op U)) :
+    IsOpen {y : X | ∃ hy : y ∈ U, (X.stalkValuation y).toValuativeRel.vle
+      (X.toRingPresheafedSpace.presheaf.germ U y hy s) 1} := by
+  refine isOpen_iff_forall_mem_open.mpr fun x ⟨hxU, hxs⟩ ↦ ?_
+  obtain ⟨V, hV, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.mp (isBasis_affinoidOpens hX) hxU
+  refine ⟨_, ?_, isOpen_setOf_vle_germ_one_of_mem_affinoidOpens hV hVU s, hxV, hxs⟩
+  rintro y ⟨hy, hys⟩
+  exact ⟨hVU hy, hys⟩
 
 end Affinoid
 

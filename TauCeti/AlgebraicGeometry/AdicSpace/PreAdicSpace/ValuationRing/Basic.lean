@@ -190,6 +190,15 @@ theorem basicOpen_inter_subset_basicOpen_mul (U : Opens X)
   rw [map_mul, map_mul]
   exact mul_mem hr hr'
 
+/-- The subbasic sets are closed under sums of sections: `D(U, h) ∩ D(U, h') ⊆ D(U, h + h')`. -/
+theorem basicOpen_inter_subset_basicOpen_add (U : Opens X)
+    (h h' : X.toRingPresheafedSpace.presheaf.obj (op U)) :
+    basicOpen U h ∩ basicOpen U h' ⊆ basicOpen U (h + h') := by
+  rintro r ⟨⟨hx, hr⟩, ⟨_, hr'⟩⟩
+  refine ⟨hx, ?_⟩
+  rw [map_add, map_add]
+  exact add_mem hr hr'
+
 /-- On a subbasic set `D(U, h)` the section `h` has valuation at most one: the refining ring is
 contained in the valuation subring of `v_x`. -/
 theorem valuation_le_one_of_mem_basicOpen {U : Opens X}

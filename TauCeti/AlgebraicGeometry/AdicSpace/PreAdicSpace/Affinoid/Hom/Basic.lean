@@ -247,6 +247,10 @@ theorem exists_presentationLimitGlobalGerm_eq_stalkMap_germ
   let t := (presentationLimitPreAdicSpace P Aplus hAplus hP).toRingPresheafedSpace.presheaf.map
     (homOfLE hU).op ((PreAdicSpace.toRingPresheafedSpaceHom f.toHom).c.app (Opposite.op U) s)
   refine ⟨(presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom.val t, fun z ↦ ?_⟩
+  -- `z` is a point of the space, but the germ lemmas expect a point of `toRingPresheafedSpace`, and
+  -- the global sections of the ring presheaf are those of the presheaf of topological rings. Both
+  -- pairs of types agree only up to unfolding, so `rw`/`simp` cannot match these lemmas and their
+  -- equations are chained by elaboration
   refine (RingHom.congr_fun (topIso_inv_comp_germ P Aplus hAplus hP z).symm _).trans ?_
   refine Eq.trans ?_ (f.stalkMap_germ_apply U z (hf ⟨z, rfl⟩) s).symm
   refine Eq.trans ?_ (TopCat.Presheaf.germ_res_apply _ (homOfLE hU) z (Opens.mem_top z) _)
@@ -268,6 +272,9 @@ theorem stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq
   rw [f.stalkValuation_eq_comap z, comap_vle, presentationLimitPreAdicSpace_stalkValuation]
   refine Iff.trans ?_ (Iff.of_eq (congrArg (fun v : Spv A ↦ v.toValuativeRel.vle a b)
     (comap_presentationLimitGlobalGerm P Aplus hAplus hP z)))
+  -- `z` is a point of the space, but the germ and the stalk map live at a point of
+  -- `toRingPresheafedSpace`. The two types agree only up to unfolding, so after this rewrite the
+  -- two sides differ only in the type of the stalk, and `rw` cannot close the goal by itself
   rw [comap_vle, ha, hb]
   exact Iff.rfl
 
