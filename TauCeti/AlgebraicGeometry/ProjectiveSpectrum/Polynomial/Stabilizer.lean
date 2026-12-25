@@ -25,7 +25,8 @@ criterion concerns the underlying closed subset; stabilizers of nonreduced close
 require their scheme structure as well.
 
 This criterion permits the setwise stabilizer of a projective variety to be constructed as
-a subspace stabilizer in the representation on forms.
+a subspace stabilizer in the representation on forms. The setwise stabilizer itself is the
+subgroup `Set.polynomialProjStabilizer` of the general linear group.
 
 ## References
 
@@ -168,6 +169,31 @@ theorem map_vanishingForms_eq_of_image_polynomialProjHomeomorph_eq (g : GL σ R)
 end Matrix.GeneralLinearGroup
 
 open Matrix.GeneralLinearGroup
+
+/-- The setwise stabilizer of a subset of polynomial projective space: the invertible matrices
+whose projective coordinate homeomorphism maps the subset onto itself. -/
+def Set.polynomialProjStabilizer (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) :
+    Subgroup (GL σ R) where
+  carrier := {g | polynomialProjHomeomorph g '' Z = Z}
+  one_mem' := by simp
+  mul_mem' {g h} hg hh := by
+    rw [Set.mem_ofPred_eq] at hg hh ⊢
+    have hfun : ⇑(polynomialProjHomeomorph (g * h)) =
+        fun x ↦ polynomialProjHomeomorph h (polynomialProjHomeomorph g x) :=
+      funext fun x ↦ by rw [polynomialProjHomeomorph_mul, Homeomorph.trans_apply]
+    rw [hfun, ← Set.image_image, hg, hh]
+  inv_mem' {g} hg := by
+    rw [Set.mem_ofPred_eq] at hg ⊢
+    rw [polynomialProjHomeomorph_inv, Homeomorph.image_symm, ← hg,
+      (polynomialProjHomeomorph g).preimage_image, hg]
+
+/-- An invertible matrix lies in the setwise stabilizer of `Z` exactly when its projective
+coordinate homeomorphism maps `Z` onto itself. -/
+@[simp]
+theorem Set.mem_polynomialProjStabilizer
+    {Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))} {g : GL σ R} :
+    g ∈ Z.polynomialProjStabilizer ↔ polynomialProjHomeomorph g '' Z = Z :=
+  Iff.rfl
 
 /-- Once the degree-`n` equations cut out a projective subset, their invariance detects its
 setwise stabilizer. -/
