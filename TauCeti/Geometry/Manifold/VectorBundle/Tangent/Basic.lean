@@ -161,6 +161,9 @@ changes and trivializations. For disjoint unions see
   of the components of a tangent vector.
 * `TauCeti.Manifold.hasMFDerivAt_prodAssoc`, `TauCeti.Manifold.mfderiv_prodAssoc`: the differential
   of `Equiv.prodAssoc` is the reassociation of the model space.
+* `TauCeti.Manifold.hasMFDerivAt_prodProdProdComm`, `TauCeti.Manifold.mfderiv_prodProdProdComm`:
+  the differential of `Equiv.prodProdProdComm` is the exchange of the middle factors of the model
+  space.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_mfderiv_prodMap_id` and
   `TauCeti.Manifold.isInvertible_mfderiv_prodMap_id_left`: the differential of `(x, t) ↦ (x, φ t)`
   on `M × 𝕜` multiplies the `𝕜`-component by `φ' t`, so it is invertible where `φ' t ≠ 0`.
@@ -1406,6 +1409,36 @@ theorem mfderiv_prodAssoc (q : (M × N) × M') :
     mfderiv ((I.prod J).prod I') (I.prod (J.prod I')) (Equiv.prodAssoc M N M') q =
       (ContinuousLinearEquiv.prodAssoc 𝕜 E F E' : (E × F) × E' →L[𝕜] E × (F × E')) :=
   (hasMFDerivAt_prodAssoc q).mfderiv
+
+section ProdProdProdComm
+
+variable
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+  {G' : Type*} [TopologicalSpace G'] {J' : ModelWithCorners 𝕜 F' G'}
+  {N' : Type*} [TopologicalSpace N'] [ChartedSpace G' N']
+
+/-- The differential of the exchange of the middle factors
+`Equiv.prodProdProdComm : (M × N) × (M' × N') → (M × M') × (N × N')` is the same exchange
+`ContinuousLinearEquiv.prodProdProdComm` of the model space. -/
+theorem hasMFDerivAt_prodProdProdComm (q : (M × N) × (M' × N')) :
+    HasMFDerivAt ((I.prod J).prod (I'.prod J')) ((I.prod I').prod (J.prod J'))
+      (Equiv.prodProdProdComm M N M' N') q
+      (ContinuousLinearEquiv.prodProdProdComm 𝕜 E F E' F' :
+        (E × F) × (E' × F') →L[𝕜] (E × E') × (F × F')) :=
+  (((hasMFDerivAt_fst q.1).comp q (hasMFDerivAt_fst q)).prodMk
+      ((hasMFDerivAt_fst q.2).comp q (hasMFDerivAt_snd q))).prodMk
+    (((hasMFDerivAt_snd q.1).comp q (hasMFDerivAt_fst q)).prodMk
+      ((hasMFDerivAt_snd q.2).comp q (hasMFDerivAt_snd q)))
+
+/-- The differential of `Equiv.prodProdProdComm` is `ContinuousLinearEquiv.prodProdProdComm`. -/
+theorem mfderiv_prodProdProdComm (q : (M × N) × (M' × N')) :
+    mfderiv ((I.prod J).prod (I'.prod J')) ((I.prod I').prod (J.prod J'))
+        (Equiv.prodProdProdComm M N M' N') q =
+      (ContinuousLinearEquiv.prodProdProdComm 𝕜 E F E' F' :
+        (E × F) × (E' × F') →L[𝕜] (E × E') × (F × F')) :=
+  (hasMFDerivAt_prodProdProdComm q).mfderiv
+
+end ProdProdProdComm
 
 end RightComm
 
