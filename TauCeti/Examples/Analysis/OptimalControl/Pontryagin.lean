@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.OptimalControl.Hamiltonian
 public import TauCeti.Analysis.OptimalControl.ValueFunction
 public import TauCeti.Analysis.OptimalControl.Verification
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.OptimalControl.Trajectory
 
@@ -33,7 +35,7 @@ optimal control minimizes `u ↦ p s (f(y s, u)) + L(y s, u)` over `U`.
   `q s = s - T` (`wrongCostate_eq_fderiv_sub_integral`) would select `u = 1` instead, so the
   optimal control would violate the condition (`lt_wrongCostate_apply_neg`).
 * *The costate is the spatial derivative of the value function.* In the same problem
-  `∂ₓv(s, x) = T - s = p s` (`spatialFDeriv_runningCostValue_eq_runningCostCostate`), the
+  `∂ₓv(s, x) = T - s = p s` (`spatialFDeriv_runningCostValue`), the
   Hamiltonian is `H(x, p) = |p| - x` (`hamiltonian_runningCostProblem`), and `v` solves the
   Hamilton–Jacobi–Bellman equation `-∂ₜv + H(x, ∂ₓv) = 0` before the horizon
   (`neg_timeFDeriv_add_hamiltonian_runningCostValue`).
@@ -44,7 +46,7 @@ optimal control minimizes `u ↦ p s (f(y s, u)) + L(y s, u)` over `U`.
 * *A quadratic terminal cost.* For `y' = u`, no running cost, `g(x) = x² / 2`, `T = 1` and the
   initial state `2` at time `0`, the control `-1` is optimal with `y 1 = 1` and cost `1 / 2`
   (`isLeast_costs_quadraticProblem`), the costate is constant `1`
-  (`coord_eq_fderiv_add_integral_quadraticProblem`), and it selects `u = -1`
+  (`proj_eq_fderiv_add_integral_quadraticProblem`), and it selects `u = -1`
   (`quadraticProblem_minimum_condition`).
 
 ## References
@@ -64,31 +66,6 @@ namespace TauCeti.PontryaginExample
 open MeasureTheory Set ControlProblem
 
 /-! ### Points and controls in `ℝ¹` -/
-
-/-- The coordinate `x ↦ x 0` of `ℝ¹`, as a covector. A covector `p` on `ℝ¹` is `p e • coord`. -/
-def coord : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ :=
-  EuclideanSpace.proj 0
-
-@[simp]
-theorem coord_apply (x : EuclideanSpace ℝ (Fin 1)) : coord x = x 0 :=
-  (rfl)
-
-/-- Every point of `ℝ¹` is its coordinate times the unit vector. -/
-private theorem eq_smul_single (u : EuclideanSpace ℝ (Fin 1)) :
-    u = u 0 • EuclideanSpace.single 0 1 := by
-  ext i
-  fin_cases i
-  simp
-
-/-- The coordinate of the state is a smooth function on space-time. -/
-private theorem contDiff_apply_snd :
-    ContDiff ℝ 1 fun z : ℝ × EuclideanSpace ℝ (Fin 1) ↦ z.2 0 :=
-  coord.contDiff.comp contDiff_snd
-
-/-- A control value in the closed unit ball has coordinate in `[-1, 1]`. -/
-private theorem abs_apply_le_one {u : EuclideanSpace ℝ (Fin 1)}
-    (hu : u ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1) : |u 0| ≤ 1 :=
-  (PiLp.norm_apply_le u 0).trans (mem_closedBall_zero_iff.1 hu)
 
 private theorem neg_single_mem_closedBall :
     -EuclideanSpace.single (0 : Fin 1) (1 : ℝ) ∈ Metric.closedBall 0 1 := by
@@ -133,9 +110,13 @@ theorem isAdmissiblePair_runningCostProblem (T t : ℝ) (x : EuclideanSpace ℝ 
 def runningCostValue (T : ℝ) (z : ℝ × EuclideanSpace ℝ (Fin 1)) : ℝ :=
   z.2 0 * (T - z.1) - (T - z.1) ^ 2 / 2
 
+@[simp]
+theorem runningCostValue_apply (T t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    runningCostValue T (t, x) = x 0 * (T - t) - (T - t) ^ 2 / 2 :=
+  (rfl)
+
 theorem contDiff_runningCostValue (T : ℝ) : ContDiff ℝ 1 (runningCostValue T) := by
   unfold runningCostValue
-  have := contDiff_apply_snd
   fun_prop
 
 /-- `∂ₜv(s, x) = T - s - x`. -/
@@ -150,16 +131,27 @@ theorem timeFDeriv_runningCostValue (T s : ℝ) (x : EuclideanSpace ℝ (Fin 1))
   · norm_num
     ring
 
-/-- `∂ₓv(s, x) = T - s`. -/
+/-- The costate `p s = T - s` of `runningCostProblem T` along the optimal control `-1`. -/
+def runningCostCostate (T s : ℝ) : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ :=
+  (T - s) • EuclideanSpace.proj 0
+
+@[simp]
+theorem runningCostCostate_apply (T s : ℝ) (v : EuclideanSpace ℝ (Fin 1)) :
+    runningCostCostate T s v = (T - s) * v 0 := by
+  simp [runningCostCostate]
+
+/-- **The costate is the spatial derivative of the value function.** For `runningCostProblem T`,
+`∂ₓv(s, x) = p s = T - s` at every state `x`, in particular along the optimal trajectory. -/
 theorem spatialFDeriv_runningCostValue (T s : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
-    spatialFDeriv (𝕜 := ℝ) (runningCostValue T) x s = (T - s) • coord := by
+    spatialFDeriv (𝕜 := ℝ) (runningCostValue T) x s = runningCostCostate T s := by
   rw [← fderiv_timeSlice ((contDiff_runningCostValue T).differentiable one_ne_zero _)]
   refine HasFDerivAt.fderiv ?_
-  have := (coord.hasFDerivAt (x := x)).mul_const (T - s)
-    |>.sub_const ((T - s) ^ 2 / 2)
+  have := (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 x 0).mul_const (T - s) |>.sub_const ((T - s) ^ 2 / 2)
   convert this using 1
   · ext v
     simp [runningCostValue, mul_comm]
+  · ext v
+    simp
 
 /-- **Optimality for the running cost `x`.** From `(t, x)` with `t ≤ T`, the constant control `-1`
 costs `x (T - t) - (T - t)² / 2`, and this is the least cost. -/
@@ -171,7 +163,7 @@ theorem isLeast_costs_runningCostProblem {T t : ℝ} (ht : t ≤ T) (x : Euclide
   refine isLeast_costs_of_hjb (contDiff_runningCostValue T) (fun x ↦ by simp [runningCostValue])
     ht (fun s hs x' u hu ↦ ?_) (isAdmissiblePair_runningCostProblem T t x)
     (ae_of_all _ fun s _ ↦ ?_)
-  · have hu1 := abs_apply_le_one hu
+  · have hu1 : |u 0| ≤ 1 := (PiLp.norm_apply_le u 0).trans (mem_closedBall_zero_iff.1 hu)
     have hsT : 0 ≤ T - s := sub_nonneg.2 hs.2.le
     rw [timeFDeriv_runningCostValue, spatialFDeriv_runningCostValue]
     simp only [runningCostProblem_f, runningCostProblem_L]
@@ -181,39 +173,18 @@ theorem isLeast_costs_runningCostProblem {T t : ℝ} (ht : t ≤ T) (x : Euclide
     simp
     ring
 
-/-- The value function of `runningCostProblem T` is `v(t, x) = x (T - t) - (T - t)² / 2` for
-`t ≤ T`. -/
+/-- The value function of `runningCostProblem T` is
+`runningCostValue T (t, x) = x (T - t) - (T - t)² / 2` for `t ≤ T`. -/
 theorem valueFunction_runningCostProblem {T t : ℝ} (ht : t ≤ T) (x : EuclideanSpace ℝ (Fin 1)) :
-    (runningCostProblem T).valueFunction t x = x 0 * (T - t) - (T - t) ^ 2 / 2 :=
+    (runningCostProblem T).valueFunction t x = runningCostValue T (t, x) :=
   ((valueFunction_def _ t x).trans (isLeast_costs_runningCostProblem ht x).2.csInf_eq)
 
 /-- From the state `0.7` at time `0`, with horizon `T = 1.5`, the least cost is `-0.075`. -/
 theorem valueFunction_runningCostProblem_example :
     (runningCostProblem (3 / 2)).valueFunction 0 ((7 / 10 : ℝ) • EuclideanSpace.single 0 1) =
       -3 / 40 := by
-  rw [valueFunction_runningCostProblem (by norm_num)]
+  rw [valueFunction_runningCostProblem (by norm_num), runningCostValue_apply]
   norm_num
-
-/-- The costate `p s = T - s` of `runningCostProblem T` along the optimal control `-1`. -/
-def runningCostCostate (T s : ℝ) : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ :=
-  (T - s) • coord
-
-@[simp]
-theorem runningCostCostate_apply (T s : ℝ) (v : EuclideanSpace ℝ (Fin 1)) :
-    runningCostCostate T s v = (T - s) * v 0 := by
-  simp [runningCostCostate]
-
-/-- **The costate is the spatial derivative of the value function.** For `runningCostProblem T`,
-`∂ₓv(s, x) = p s` at every state `x`, in particular along the optimal trajectory. -/
-theorem spatialFDeriv_runningCostValue_eq_runningCostCostate (T s : ℝ)
-    (x : EuclideanSpace ℝ (Fin 1)) :
-    spatialFDeriv (𝕜 := ℝ) (runningCostValue T) x s = runningCostCostate T s :=
-  spatialFDeriv_runningCostValue T s x
-
-/-- The derivative of the coordinate map `x ↦ x 0` of `ℝ¹` is `coord`. -/
-private theorem fderiv_apply_zero (x : EuclideanSpace ℝ (Fin 1)) :
-    fderiv ℝ (fun x' : EuclideanSpace ℝ (Fin 1) ↦ x' 0) x = coord :=
-  coord.fderiv
 
 /-- **The adjoint equation for the running cost `x`.** Along the pair of the control `-1` from
 `(t, x)`, the costate `p s = T - s` solves
@@ -227,7 +198,7 @@ theorem runningCostCostate_eq_fderiv_add_integral (T t s : ℝ) (x : EuclideanSp
             (x - (r - t) • EuclideanSpace.single 0 1)) +
           fderiv ℝ (fun x' ↦ (runningCostProblem T).L x' (-EuclideanSpace.single 0 1))
             (x - (r - t) • EuclideanSpace.single 0 1)) := by
-  simp [fderiv_apply_zero, runningCostCostate]
+  simp [(PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 _ (0 : Fin 1)).fderiv, runningCostCostate]
 
 /-- **The minimum condition for the running cost `x`.** Before the horizon, the optimal control
 `-1` minimizes `u ↦ p s (f(y s, u)) + L(y s, u) = (T - s) u + y s` over `U = [-1, 1]`. -/
@@ -241,7 +212,7 @@ theorem runningCostProblem_minimum_condition {T s : ℝ} (hs : s ≤ T) (t : ℝ
       runningCostCostate T s ((runningCostProblem T).f
           (x - (s - t) • EuclideanSpace.single 0 1) u) +
         (runningCostProblem T).L (x - (s - t) • EuclideanSpace.single 0 1) u := by
-  have hu1 := abs_apply_le_one hu
+  have hu1 : |u 0| ≤ 1 := (PiLp.norm_apply_le u 0).trans (mem_closedBall_zero_iff.1 hu)
   simp only [runningCostProblem_f, runningCostProblem_L, runningCostCostate_apply,
     add_le_add_iff_right]
   simp only [PiLp.neg_apply, PiLp.single_apply, ite_true]
@@ -250,7 +221,7 @@ theorem runningCostProblem_minimum_condition {T s : ℝ} (hs : s ≤ T) (t : ℝ
 /-- The solution `q s = s - T` of the adjoint equation of `runningCostProblem T` with the sign
 of the integral reversed, `p' = +1` with `p T = 0`. -/
 def wrongCostate (T s : ℝ) : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ :=
-  (s - T) • coord
+  (s - T) • EuclideanSpace.proj 0
 
 @[simp]
 theorem wrongCostate_apply (T s : ℝ) (v : EuclideanSpace ℝ (Fin 1)) :
@@ -267,7 +238,7 @@ theorem wrongCostate_eq_fderiv_sub_integral (T t s : ℝ) (x : EuclideanSpace �
             (x - (r - t) • EuclideanSpace.single 0 1)) +
           fderiv ℝ (fun x' ↦ (runningCostProblem T).L x' (-EuclideanSpace.single 0 1))
             (x - (r - t) • EuclideanSpace.single 0 1)) := by
-  simp [fderiv_apply_zero, wrongCostate, ← neg_smul]
+  simp [(PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 _ (0 : Fin 1)).fderiv, wrongCostate, ← neg_smul]
 
 /-- **The wrong sign selects the wrong control.** Strictly before the horizon, the reversed
 costate `q s = s - T` makes the control `1` strictly better than the optimal control `-1` in
@@ -297,9 +268,9 @@ theorem hamiltonian_runningCostProblem (T : ℝ) (x : EuclideanSpace ℝ (Fin 1)
     · exact ⟨-EuclideanSpace.single 0 1, neg_single_mem_closedBall, by simp [abs_of_nonneg h]⟩
     · exact ⟨EuclideanSpace.single 0 1, by simp, by simp [abs_of_nonpos h]⟩
   · rintro _ ⟨u, hu, rfl⟩
-    have hu1 := abs_apply_le_one hu
+    have hu1 : |u 0| ≤ 1 := (PiLp.norm_apply_le u 0).trans (mem_closedBall_zero_iff.1 hu)
     have hpu : p u = u 0 * p (EuclideanSpace.single 0 1) := by
-      conv_lhs => rw [eq_smul_single u]
+      conv_lhs => rw [← (EuclideanSpace.basisFun (Fin 1) ℝ).sum_repr u]
       simp
     simp only [runningCostProblem_f, runningCostProblem_L, hpu, sub_le_sub_iff_right]
     calc -(u 0 * p (EuclideanSpace.single 0 1))
@@ -363,9 +334,13 @@ theorem isAdmissiblePair_dampedProblem (T t : ℝ) (x : EuclideanSpace ℝ (Fin 
 def dampedValue (T : ℝ) (z : ℝ × EuclideanSpace ℝ (Fin 1)) : ℝ :=
   Real.exp (z.1 - T) * (z.2 0 + 1) - 1
 
+@[simp]
+theorem dampedValue_apply (T t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    dampedValue T (t, x) = Real.exp (t - T) * (x 0 + 1) - 1 :=
+  (rfl)
+
 theorem contDiff_dampedValue (T : ℝ) : ContDiff ℝ 1 (dampedValue T) := by
   unfold dampedValue
-  have := contDiff_apply_snd
   fun_prop
 
 /-- `∂ₜv(s, x) = e^(s - T) (x + 1)`. -/
@@ -378,10 +353,11 @@ theorem timeFDeriv_dampedValue (T s : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
 
 /-- `∂ₓv(s, x) = e^(s - T)`. -/
 theorem spatialFDeriv_dampedValue (T s : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
-    spatialFDeriv (𝕜 := ℝ) (dampedValue T) x s = Real.exp (s - T) • coord := by
+    spatialFDeriv (𝕜 := ℝ) (dampedValue T) x s = Real.exp (s - T) • EuclideanSpace.proj 0 := by
   rw [← fderiv_timeSlice ((contDiff_dampedValue T).differentiable one_ne_zero _)]
   refine HasFDerivAt.fderiv ?_
-  have := (((coord.hasFDerivAt (x := x)).add_const 1).const_mul (Real.exp (s - T))).sub_const 1
+  have := (((PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 x 0).add_const 1).const_mul
+    (Real.exp (s - T))).sub_const 1
   convert this using 1
   · ext v
     simp [dampedValue]
@@ -397,7 +373,7 @@ theorem isLeast_costs_dampedProblem {T t : ℝ} (ht : t ≤ T) (x : EuclideanSpa
   refine isLeast_costs_of_hjb (contDiff_dampedValue T) (fun x ↦ by simp [dampedValue])
     ht (fun s _ x' u hu ↦ ?_) (isAdmissiblePair_dampedProblem T t x)
     (ae_of_all _ fun s _ ↦ ?_)
-  · have hu1 := abs_apply_le_one hu
+  · have hu1 : |u 0| ≤ 1 := (PiLp.norm_apply_le u 0).trans (mem_closedBall_zero_iff.1 hu)
     rw [timeFDeriv_dampedValue, spatialFDeriv_dampedValue]
     simp only [dampedProblem_f, dampedProblem_L]
     simp
@@ -406,9 +382,15 @@ theorem isLeast_costs_dampedProblem {T t : ℝ} (ht : t ≤ T) (x : EuclideanSpa
     simp
     ring
 
+/-- The value function of `dampedProblem T` is `dampedValue T (t, x) = e^(t - T) (x + 1) - 1`
+for `t ≤ T`. -/
+theorem valueFunction_dampedProblem {T t : ℝ} (ht : t ≤ T) (x : EuclideanSpace ℝ (Fin 1)) :
+    (dampedProblem T).valueFunction t x = dampedValue T (t, x) :=
+  ((valueFunction_def _ t x).trans (isLeast_costs_dampedProblem ht x).2.csInf_eq)
+
 /-- The costate `p s = e^(s - T)` of `dampedProblem T` along the optimal control `-1`. -/
 def dampedCostate (T s : ℝ) : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ :=
-  Real.exp (s - T) • coord
+  Real.exp (s - T) • EuclideanSpace.proj 0
 
 @[simp]
 theorem dampedCostate_apply (T s : ℝ) (v : EuclideanSpace ℝ (Fin 1)) :
@@ -437,7 +419,8 @@ theorem dampedCostate_eq_fderiv_add_integral (T t s : ℝ) (x : EuclideanSpace �
       fderiv ℝ (fun x' ↦ -x' + -EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) y =
         -ContinuousLinearMap.id ℝ _ :=
     ((hasFDerivAt_id y).neg.add_const _).fderiv
-  simp only [dampedProblem_g, dampedProblem_f, dampedProblem_L, fderiv_apply_zero, hf,
+  simp only [dampedProblem_g, dampedProblem_f, dampedProblem_L,
+    (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 _ (0 : Fin 1)).fderiv, hf,
     fderiv_const_apply, add_zero, ContinuousLinearMap.comp_neg, ContinuousLinearMap.comp_id,
     intervalIntegral.integral_neg, dampedCostate, intervalIntegral.integral_smul_const, hexp]
   ext v
@@ -458,7 +441,7 @@ theorem dampedProblem_minimum_condition (T t s : ℝ) (x : EuclideanSpace ℝ (F
           (x + EuclideanSpace.single 0 1) - EuclideanSpace.single 0 1) u) +
         (dampedProblem T).L (Real.exp (-(s - t)) • (x + EuclideanSpace.single 0 1) -
           EuclideanSpace.single 0 1) u := by
-  have hu1 := abs_apply_le_one hu
+  have hu1 : |u 0| ≤ 1 := (PiLp.norm_apply_le u 0).trans (mem_closedBall_zero_iff.1 hu)
   refine ⟨by simp [Real.exp_pos], ?_⟩
   simp only [dampedProblem_f, dampedProblem_L, dampedCostate_apply, add_zero]
   simp only [PiLp.add_apply, PiLp.neg_apply, PiLp.single_apply, ite_true]
@@ -513,24 +496,24 @@ theorem isLeast_costs_quadraticProblem :
 /-- **The adjoint equation for the quadratic terminal cost.** Along the optimal pair, the constant
 costate `p ≡ 1` solves `p s = Dg(y 1) + ∫ r in s..1, (p r ∘ ∂ₓf(y r, α r) + ∂ₓL(y r, α r))`: the
 dynamics and the running cost do not depend on the state, and `Dg(y 1) = y 1 = 1`. -/
-theorem coord_eq_fderiv_add_integral_quadraticProblem (s : ℝ) :
-    coord =
+theorem proj_eq_fderiv_add_integral_quadraticProblem (s : ℝ) :
+    EuclideanSpace.proj 0 =
       fderiv ℝ quadraticProblem.g
           ((2 : ℝ) • EuclideanSpace.single 0 1 - (1 - 0) • EuclideanSpace.single 0 1) +
-        ∫ r in s..1, (coord.comp
+        ∫ r in s..1, ((EuclideanSpace.proj 0).comp
           (fderiv ℝ (fun x' ↦ quadraticProblem.f x' (-EuclideanSpace.single 0 1))
             ((2 : ℝ) • EuclideanSpace.single 0 1 - (r - 0) • EuclideanSpace.single 0 1)) +
           fderiv ℝ (fun x' ↦ quadraticProblem.L x' (-EuclideanSpace.single 0 1))
             ((2 : ℝ) • EuclideanSpace.single 0 1 - (r - 0) • EuclideanSpace.single 0 1)) := by
-  have hg : HasFDerivAt (fun x : EuclideanSpace ℝ (Fin 1) ↦ x 0 ^ 2 / 2) coord
+  have hg : HasFDerivAt (fun x : EuclideanSpace ℝ (Fin 1) ↦ x 0 ^ 2 / 2)
+      (EuclideanSpace.proj (𝕜 := ℝ) 0)
       ((2 : ℝ) • EuclideanSpace.single 0 1 - (1 - 0) • EuclideanSpace.single 0 1) := by
     have hfun : (fun x : EuclideanSpace ℝ (Fin 1) ↦ x 0 ^ 2 / 2) =
-        fun x ↦ coord x ^ 2 * (1 / 2) := by
+        fun x ↦ x 0 ^ 2 * (1 / 2) := by
       funext v
-      simp only [coord_apply]
       ring
     rw [hfun]
-    refine (((coord.hasFDerivAt).pow 2).mul_const (1 / 2 : ℝ)).congr_fderiv ?_
+    refine (((PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 _ 0).pow 2).mul_const (1 / 2 : ℝ)).congr_fderiv ?_
     ext
     norm_num
     ring
@@ -541,18 +524,19 @@ theorem coord_eq_fderiv_add_integral_quadraticProblem (s : ℝ) :
 optimal control `-1` minimize `u ↦ p s (f(y s, u)) + L(y s, u) = u` over `U = [-1, 1]`. -/
 theorem quadraticProblem_minimum_condition (s : ℝ) {u : EuclideanSpace ℝ (Fin 1)}
     (hu : u ∈ quadraticProblem.U) :
-    coord (quadraticProblem.f
+    EuclideanSpace.proj 0 (quadraticProblem.f
         ((2 : ℝ) • EuclideanSpace.single 0 1 - (s - 0) • EuclideanSpace.single 0 1)
         (-EuclideanSpace.single 0 1)) +
         quadraticProblem.L
           ((2 : ℝ) • EuclideanSpace.single 0 1 - (s - 0) • EuclideanSpace.single 0 1)
           (-EuclideanSpace.single 0 1) ≤
-      coord (quadraticProblem.f
+      EuclideanSpace.proj 0 (quadraticProblem.f
           ((2 : ℝ) • EuclideanSpace.single 0 1 - (s - 0) • EuclideanSpace.single 0 1) u) +
         quadraticProblem.L
           ((2 : ℝ) • EuclideanSpace.single 0 1 - (s - 0) • EuclideanSpace.single 0 1) u := by
-  have hu1 := abs_apply_le_one hu
-  simp only [quadraticProblem_f, quadraticProblem_L, coord_apply, add_zero, PiLp.neg_apply,
+  have hu1 : |u 0| ≤ 1 := (PiLp.norm_apply_le u 0).trans (mem_closedBall_zero_iff.1 hu)
+  simp only [quadraticProblem_f, quadraticProblem_L, EuclideanSpace.coe_proj, add_zero,
+    PiLp.neg_apply,
     PiLp.single_apply, ite_true]
   linarith [neg_abs_le (u 0)]
 
