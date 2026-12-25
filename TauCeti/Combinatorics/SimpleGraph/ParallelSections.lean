@@ -90,12 +90,11 @@ theorem apply_mem_holonomyInvariants {D : V → M} (hD : D ∈ parallelSections 
 
 /-- Transport of a holonomy invariant at `b` along a walk from `b` depends only on the endpoint of
 the walk. -/
-theorem dartProd_apply_eq_of_mem_holonomyInvariants (hG : G.Preconnected) {X : M}
-    (hX : X ∈ holonomyInvariants τ b) {v : V} (p q : G.Walk b v) :
-    p.dartProd τ X = q.dartProd τ X := by
-  obtain ⟨r⟩ := hG v b
-  apply (r.dartProd τ).injective
-  simpa using (hX (p.append r)).trans (hX (q.append r)).symm
+theorem dartProd_apply_eq_of_mem_holonomyInvariants {X : M} (hX : X ∈ holonomyInvariants τ b)
+    {v : V} (p q : G.Walk b v) : p.dartProd τ X = q.dartProd τ X := by
+  apply (p.reverse.dartProd τ).injective
+  simpa only [Walk.dartProd_append, mul_apply_eq_comp] using
+    (hX (p.append p.reverse)).trans (hX (q.append p.reverse)).symm
 
 namespace Preconnected
 
@@ -109,7 +108,7 @@ noncomputable def parallelSectionsEquiv (hG : G.Preconnected) (τ : G.Dart → M
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun X := ⟨fun v ↦ (hG b v).some.dartProd τ X, fun d ↦
-    (dartProd_apply_eq_of_mem_holonomyInvariants hG X.property _
+    (dartProd_apply_eq_of_mem_holonomyInvariants X.property _
       ((hG b d.fst).some.concat d.adj)).trans <| by
         rw [Walk.dartProd_concat, mul_apply_eq_comp]⟩
   left_inv D := Subtype.ext <| funext fun _ ↦
@@ -125,7 +124,7 @@ from `b`. -/
 theorem parallelSectionsEquiv_symm_apply_eq (hG : G.Preconnected) (X : holonomyInvariants τ b)
     {v : V} (p : G.Walk b v) :
     ((hG.parallelSectionsEquiv τ b).symm X : V → M) v = p.dartProd τ X :=
-  dartProd_apply_eq_of_mem_holonomyInvariants hG X.property _ p
+  dartProd_apply_eq_of_mem_holonomyInvariants X.property _ p
 
 /-- The parallel section extending a holonomy invariant at `b` takes the given value at `b`. -/
 @[simp]

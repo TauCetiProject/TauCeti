@@ -35,7 +35,8 @@ theorem isLinkFamily_link : (completeGraph (Fin 3)).IsLinkFamily link where
   apply_eq_zero i j h := by
     simp_all [link]
 
-/-- Every Hermitian matrix at a vertex of the triangle is the value of a parallel field. -/
+/-- Every Hermitian matrix at a vertex of the triangle is fixed by transport along the closed walks
+there, so it extends to a parallel field by `SimpleGraph.Preconnected.parallelSectionsEquiv`. -/
 example (b : Fin 3) : holonomyInvariants isLinkFamily_link.dartTransport b = ⊤ :=
   isLinkFamily_link.holonomyInvariants_dartTransport_eq_top b
 

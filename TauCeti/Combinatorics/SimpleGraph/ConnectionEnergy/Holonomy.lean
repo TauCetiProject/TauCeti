@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 public import TauCeti.Combinatorics.SimpleGraph.ConnectionEnergy.Basic
 public import TauCeti.Combinatorics.SimpleGraph.ParallelSections
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Holonomy of links and extension of parallel and anti-parallel fields
@@ -27,8 +28,8 @@ and the anti-parallel fields are the parallel sections (`SimpleGraph.parallelSec
 transports, and on a connected graph evaluation at a vertex `b`
 (`SimpleGraph.Preconnected.parallelSectionsEquiv`) identifies them with the Hermitian matrices fixed
 by the corresponding transport along every closed walk at `b`. The sign makes the parity of closed
-walks matter: for one-dimensional fibres every real constant is parallel, whereas nonzero
-anti-parallel fields exist only on bipartite graphs.
+walks matter: for one-dimensional fibres every real constant is parallel, whereas on a connected
+graph nonzero anti-parallel fields exist only if the graph is bipartite.
 
 ## Main definitions
 
@@ -201,19 +202,6 @@ theorem mem_holonomyInvariants_dartAntiTransport_iff (hA : G.IsLinkFamily A) {b 
         (X : Matrix n n 𝕜) := by
   simp only [mem_holonomyInvariants_iff, Subtype.ext_iff, coe_dartProd_dartAntiTransport_apply]
 
-omit [Fintype n] [DecidableEq n] in
-/-- Unique existence of a field of bundled Hermitian matrices, in terms of plain matrices. -/
-private theorem existsUnique_selfAdjoint_iff {P : (V → Matrix n n 𝕜) → Prop} :
-    (∃! D : V → selfAdjoint.submodule ℝ (Matrix n n 𝕜), P fun i ↦ D i) ↔
-      ∃! F : V → Matrix n n 𝕜, P F ∧ ∀ i, (F i).IsHermitian := by
-  constructor
-  · rintro ⟨D, hD, huniq⟩
-    refine ⟨fun i ↦ D i, ⟨hD, fun i ↦ (D i).property⟩, fun F ⟨hF, hherm⟩ ↦ ?_⟩
-    rw [← huniq (fun i ↦ ⟨F i, hherm i⟩) hF]
-  · rintro ⟨F, ⟨hF, hherm⟩, huniq⟩
-    exact ⟨fun i ↦ ⟨F i, hherm i⟩, hF, fun D hD ↦ funext fun i ↦ Subtype.ext <|
-      congrFun (huniq (fun i ↦ D i) ⟨hD, fun i ↦ (D i).property⟩) i⟩
-
 /-- **Extension of parallel fields.** On a connected graph, a Hermitian matrix at `b` is fixed under
 conjugation by the walk products of all closed walks at `b` if and only if it is the value at `b` of
 a unique parallel Hermitian field. -/
@@ -222,7 +210,9 @@ theorem forall_linkProd_conj_eq_iff_existsUnique (hA : G.IsLinkFamily A) (hG : G
     (∀ p : G.Walk b b, p.linkProd A * X * (p.linkProd A)ᴴ = X) ↔
       ∃! D : V → Matrix n n 𝕜, (D b = X ∧ ∀ i j, G.Adj i j → D i = A i j * D j * (A i j)ᴴ) ∧
         ∀ i, (D i).IsHermitian := by
-  rw [← existsUnique_selfAdjoint_iff, ← hA.mem_holonomyInvariants_dartTransport_iff (X := ⟨X, hX⟩),
+  refine .trans ?_ (Function.existsUnique_pi_subtype_iff
+    (p := fun _ (Y : Matrix n n 𝕜) ↦ Y ∈ selfAdjoint.submodule ℝ (Matrix n n 𝕜)))
+  rw [← hA.mem_holonomyInvariants_dartTransport_iff (X := ⟨X, hX⟩),
     hG.mem_holonomyInvariants_iff_existsUnique]
   simp only [hA.mem_parallelSections_dartTransport_iff, Subtype.ext_iff]
 
@@ -234,8 +224,9 @@ theorem forall_neg_one_pow_smul_linkProd_conj_eq_iff_existsUnique (hA : G.IsLink
     (∀ p : G.Walk b b, (-1 : ℤˣ) ^ p.length • (p.linkProd A * X * (p.linkProd A)ᴴ) = X) ↔
       ∃! D : V → Matrix n n 𝕜, (D b = X ∧ ∀ i j, G.Adj i j → D i = -(A i j * D j * (A i j)ᴴ)) ∧
         ∀ i, (D i).IsHermitian := by
-  rw [← existsUnique_selfAdjoint_iff,
-    ← hA.mem_holonomyInvariants_dartAntiTransport_iff (X := ⟨X, hX⟩),
+  refine .trans ?_ (Function.existsUnique_pi_subtype_iff
+    (p := fun _ (Y : Matrix n n 𝕜) ↦ Y ∈ selfAdjoint.submodule ℝ (Matrix n n 𝕜)))
+  rw [← hA.mem_holonomyInvariants_dartAntiTransport_iff (X := ⟨X, hX⟩),
     hG.mem_holonomyInvariants_iff_existsUnique]
   simp only [hA.mem_parallelSections_dartAntiTransport_iff, Subtype.ext_iff]
 
