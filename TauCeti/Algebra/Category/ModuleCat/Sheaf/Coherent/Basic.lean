@@ -27,10 +27,10 @@ presentation are closed under cokernels and extensions over any `R`
 `SheafOfModules.isClosedUnderExtensions_isFinitePresentation`), and over a coherent `R` also under
 kernels.
 
-The proofs work with germs, through the submodules `SheafOfModules.germRelations`. The main step is
-that over a coherent sheaf of rings the common relations of finitely many finite families of
-sections are again of finite type (`SheafOfModules.isFinitelySpannedNear_iInf_ker`), by induction on
-the number of families.
+The proofs work with germs, through the submodules `TauCeti.SheafOfModules.germRelations`. The main
+step is that over a coherent sheaf of rings the common relations of finitely many finite families of
+sections are again of finite type (`TauCeti.SheafOfModules.isFinitelySpannedNear_iInf_ker`), by
+induction on the number of families.
 
 ## Main results
 
@@ -54,10 +54,12 @@ open CategoryTheory Limits Opposite TopologicalSpace TopCat.Presheaf
 
 universe u
 
-namespace SheafOfModules
-
 variable {X : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
   {M : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} {U : Opens X} {x : X}
+
+namespace TauCeti.SheafOfModules
+
+open _root_.SheafOfModules
 
 variable (R) in
 /-- A sheaf of commutative rings `R` is **coherent** if the relations between finitely many sections
@@ -73,6 +75,8 @@ theorem germRelations_unit {I : Type*} [Fintype I] (s : I → R.obj.obj (op U)) 
     germRelations (M := unit (TauCeti.SheafOfModules.ringCatSheaf R)) s x hx =
       LinearMap.ker (Fintype.linearCombination ↑(TopCat.Presheaf.stalk R.obj x)
         fun i ↦ germ R.obj U x hx (s i)) := by
+  -- `(unit _).val` is the unit presheaf of modules by definition, so the comparison of stalks for
+  -- presheaves applies
   let e : ↑(TopCat.Presheaf.stalk
       (unit (TauCeti.SheafOfModules.ringCatSheaf R)).val.presheaf x) ≃ₗ[
       ↑(TopCat.Presheaf.stalk R.obj x)] ↑(TopCat.Presheaf.stalk R.obj x) :=
@@ -83,8 +87,8 @@ theorem germRelations_unit {I : Type*} [Fintype I] (s : I → R.obj.obj (op U)) 
     PresheafOfModules.unitStalkLinearEquivCommRing_symm_germ x R.obj U hx (s i))
 
 /-- Over a coherent sheaf of rings, let `w k i` be a finite matrix of sections over `U`. The
-relations between the germs of its rows, that is, the vectors `c` with `∑ k, c k * w k i = 0` for all
-`i`, are finitely spanned near every point of `U`. -/
+relations between the germs of its rows, that is, the vectors `c` with `∑ k, c k * w k i = 0` for
+all `i`, are finitely spanned near every point of `U`. -/
 theorem isFinitelySpannedNear_iInf_ker [R.IsCoherentRing] {I K : Type*} [Finite I] [Fintype K]
     (w : K → I → R.obj.obj (op U)) (hx : x ∈ U) :
     IsFinitelySpannedNear (R := R) (U := U) (fun y hy ↦
@@ -120,6 +124,12 @@ theorem isFinitelySpannedNear_iInf_ker [R.IsCoherentRing] {I K : Type*} [Finite 
       (LinearMap.id (M := ↑(TopCat.Presheaf.stalk R.obj y))) Function.injective_id _ _ fun j ↦ ?_
     exact (germ_sum_mul_map R.obj (homOfLE hVU) hy (r j) fun k ↦ w k a).trans
       (by simp [Fintype.linearCombination_apply])
+
+end TauCeti.SheafOfModules
+
+namespace SheafOfModules
+
+open TauCeti.SheafOfModules
 
 /-- Over a coherent sheaf of rings, the relations between finitely many sections of a sheaf of
 modules of finite presentation are of finite type. -/

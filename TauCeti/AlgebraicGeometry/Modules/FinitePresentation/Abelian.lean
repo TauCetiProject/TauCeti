@@ -43,8 +43,8 @@ property of objects of `X.Modules`, for use in the derived category of `𝒪_X`-
 
 The public import `TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation` supplies cokernel
 and extension closure, and `TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation`,
-transitively through `Modules.Biprod`, zero and finite-product closure on every scheme. Together with
-kernel closure on locally Noetherian schemes, the public imports
+transitively through `Modules.Biprod`, zero and finite-product closure on every scheme. Together
+with kernel closure on locally Noetherian schemes, the public imports
 `TauCeti.CategoryTheory.ObjectProperty.Kernels` and `Mathlib.CategoryTheory.Abelian.Subcategory`
 supply the generic instances for an abelian full subcategory whose inclusion preserves finite
 limits and finite colimits.

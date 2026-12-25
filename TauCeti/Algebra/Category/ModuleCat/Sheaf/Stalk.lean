@@ -187,7 +187,7 @@ theorem LocallyGenerates.span_germ_eq_top {I : Type*} [Fintype I] {U : Opens X}
   obtain ⟨W, hWU, hxW, m, rfl⟩ := exists_le_germ_eq M.val.presheaf y hx
   -- Near `x`, the section `m` is a linear combination of the restricted generators.
   obtain ⟨V, f, hf, hxV⟩ := locallyGenerates_iff.mp h (homOfLE hWU) m x hxW
-  obtain ⟨a, ha⟩ := combinationSieve_apply.mp hf
+  obtain ⟨a, ha⟩ := TauCeti.SheafOfModules.combinationSieve_apply.mp hf
   rw [← Fintype.range_linearCombination]
   exact ⟨fun k ↦ germ R.obj V x hxV (a k),
     (PresheafOfModules.germ_sum_smul_map (S := R.obj) x M.val (f ≫ homOfLE hWU) hxV a s).symm.trans
@@ -206,7 +206,7 @@ theorem locallyGenerates_iff_forall_span_germ_eq_top {I : Type*} [Fintype I] {U 
   -- same germs agree.
   obtain ⟨W, hWU, hWZ, hxW, a, ha⟩ := PresheafOfModules.exists_forall_germ_eq_linearCombination
     (S := R.obj) x M.val (g.le hx) hx s (fun _ : Unit ↦ m) fun _ ↦ h x (g.le hx) ▸ Submodule.mem_top
-  refine ⟨W, homOfLE hWZ, combinationSieve_apply.mpr ⟨a (), ?_⟩, hxW⟩
+  refine ⟨W, homOfLE hWZ, TauCeti.SheafOfModules.combinationSieve_apply.mpr ⟨a (), ?_⟩, hxW⟩
   refine TopCat.Presheaf.section_ext ⟨M.val.presheaf, M.isSheaf⟩ W _ _ fun y hy ↦ ?_
   exact (PresheafOfModules.germ_sum_smul_map (S := R.obj) y M.val (homOfLE hWU) hy (a ()) s).trans
     ((ha y hy ()).symm.trans (germ_res_apply M.val.presheaf (homOfLE hWZ) y hy m).symm)

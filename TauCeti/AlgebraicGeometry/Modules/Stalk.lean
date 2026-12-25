@@ -72,6 +72,7 @@ def unitStalkLinearEquiv (x : X) :
       ((presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).stalk x)
       inferInstance inferInstance inferInstance
       (stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x) :=
+  -- `(SheafOfModules.unit _).val` is the unit presheaf of modules by definition
   PresheafOfModules.unitStalkLinearEquivCommRing x X.presheaf
 
 /-- The unit stalk equivalence sends a ring germ to the same germ in the unit module. -/

@@ -20,10 +20,10 @@ sheaves of relations are of finite type, which is the second half of the definit
 sheaf of modules.
 
 The sheaf of relations is handled through its stalks. At `y ∈ U` its stalk is the submodule
-`SheafOfModules.germRelations s y` of `R_yᴵ` consisting of the relations between the germs of the
-`s i`. The sheaf of relations is of finite type near `x` when finitely many sections of `Rᴵ` over a
-neighbourhood `V` of `x` span these submodules at every point of `V`, which is the condition
-`SheafOfModules.IsFinitelySpannedNear`.
+`TauCeti.SheafOfModules.germRelations s y` of `R_yᴵ` consisting of the relations between the germs
+of the `s i`. The sheaf of relations is of finite type near `x` when finitely many sections of `Rᴵ`
+over a neighbourhood `V` of `x` span these submodules at every point of `V`, which is the condition
+`TauCeti.SheafOfModules.IsFinitelySpannedNear`.
 
 ## Main declarations
 
@@ -47,11 +47,13 @@ open PresheafOfModules (stalkMapCommRing stalkMapCommRing_germ)
 
 universe u
 
-namespace SheafOfModules
-
 variable {X : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
   {M M' : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} {U V : Opens X} {x : X}
   {I J : Type*}
+
+namespace TauCeti.SheafOfModules
+
+open _root_.SheafOfModules
 
 section FinitelySpanned
 
@@ -191,7 +193,8 @@ theorem sum_smul_map_eq_zero_iff (s : I → M.val.obj (op U)) (f : V ⟶ U)
 
 /-- Relations between germs spread out: a relation `c` between the germs at `x` of the sections
 `s i` is the germ of a family `c'` of sections of `R` near `x` whose germs are relations between the
-germs of the `s i` at every point. By `sum_smul_map_eq_zero_iff`, `c'` is a relation between sections. -/
+germs of the `s i` at every point. By `sum_smul_map_eq_zero_iff`, `c'` is a relation between
+sections. -/
 theorem exists_germ_eq_and_forall_mem_germRelations (s : I → M.val.obj (op U)) (f : V ⟶ U)
     (hx : x ∈ V) {c : I → ↑(TopCat.Presheaf.stalk R.obj x)}
     (hc : c ∈ germRelations s x (f.le hx)) :
@@ -222,6 +225,12 @@ theorem IsFinitelySpannedNear.of_comp_equiv [Fintype J] (e : J ≃ I) {s : I →
 
 end Relations
 
+end TauCeti.SheafOfModules
+
+namespace SheafOfModules
+
+open TauCeti.SheafOfModules
+
 variable (M) in
 /-- The relations between any finitely many sections of `M` over any open set are of finite type:
 near each point they are spanned, on stalks, by finitely many relations with coefficients in
@@ -234,8 +243,9 @@ class HasFiniteTypeRelations : Prop where
 
 /-- The relations between finitely many sections of a sheaf of modules with relations of finite type
 are finitely spanned near every point. -/
-theorem isFinitelySpannedNear_germRelations [M.HasFiniteTypeRelations] [Fintype I]
-    (s : I → M.val.obj (op U)) (hx : x ∈ U) : IsFinitelySpannedNear (germRelations s) x :=
+theorem _root_.TauCeti.SheafOfModules.isFinitelySpannedNear_germRelations
+    [M.HasFiniteTypeRelations] [Fintype I] (s : I → M.val.obj (op U)) (hx : x ∈ U) :
+    IsFinitelySpannedNear (germRelations s) x :=
   .of_comp_equiv (Fintype.equivFin I).symm (HasFiniteTypeRelations.isFinitelySpannedNear_fin _ hx)
 
 /-- A subsheaf of a sheaf of modules with relations of finite type has relations of finite type. -/
@@ -253,7 +263,8 @@ variable {S : ShortComplex (SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSh
 /-- Let `M₁ ⟶ M₂ ⟶ M₃` be exact and let the `r j` span the relations between the images in `M₃` of
 sections `s i` of `M₂`. Then near every point the combinations `∑ i, r j i • s i` come from
 sections of `M₁`. -/
-theorem exists_lift_relations (hS : S.Exact) [Fintype I] [Finite J]
+theorem _root_.TauCeti.SheafOfModules.exists_forall_stalkMapCommRing_germ_eq_linearCombination
+    (hS : S.Exact) [Fintype I] [Finite J]
     {s : I → S.X₂.val.obj (op U)} (hVU : V ≤ U) (hx : x ∈ V) {r : J → I → R.obj.obj (op V)}
     (hr : ∀ y (hy : y ∈ V), Submodule.span ↑(TopCat.Presheaf.stalk R.obj y)
       (Set.range fun j i ↦ germ R.obj V y hy (r j i)) =
@@ -287,7 +298,8 @@ theorem IsFiniteType.of_exact_of_mono (hS : S.Exact) [Mono S.f] [h₂ : S.X₂.I
   obtain ⟨U, hx, n, s, hs⟩ := isFiniteType_iff_exists_span_germ_eq_top.mp h₂ x
   obtain ⟨V, hVU, hxV, m, r, hr⟩ :=
     isFinitelySpannedNear_germRelations (fun i ↦ S.g.val.app (op U) (s i)) hx
-  obtain ⟨W, hWV, hxW, a, ha⟩ := exists_lift_relations hS hVU hxV hr
+  obtain ⟨W, hWV, hxW, a, ha⟩ :=
+    exists_forall_stalkMapCommRing_germ_eq_linearCombination hS hVU hxV hr
   refine ⟨W, hxW, m, a, fun y hy ↦ ?_⟩
   refine (exact_stalkMapCommRing_of_exact hS y).span_range_eq_top_of_injective
     ((mono_iff_forall_injective_stalkMapCommRing S.f).mp inferInstance y) (hs y (hVU (hWV hy)))

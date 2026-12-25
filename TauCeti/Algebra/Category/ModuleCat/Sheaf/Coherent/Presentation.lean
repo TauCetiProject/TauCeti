@@ -25,9 +25,9 @@ Let `R` be a sheaf of commutative rings on a topological space and let `M` be a 
 thing as a map `Rᴵ ⟶ M` over `U`, and the sections of its kernel are the relations between the
 `s i`. This file shows that finitely many sections generate the kernel exactly when their germs
 span the relations between the germs of the `s i` at every point
-(`SheafOfModules.germRelations`). This translates the usual definitions by maps from free modules
-into statements about germs, from which the behaviour of finite presentation in exact sequences
-follows by linear algebra in the stalks.
+(`TauCeti.SheafOfModules.germRelations`). This translates the usual definitions by maps from free
+modules into statements about germs, from which the behaviour of finite presentation in exact
+sequences follows by linear algebra in the stalks.
 
 ## Main results
 
@@ -57,6 +57,8 @@ public section
 open CategoryTheory Limits Opposite TopologicalSpace TopCat.Presheaf
 
 open PresheafOfModules (stalkMapCommRing stalkMapCommRing_germ)
+
+open TauCeti.SheafOfModules
 
 universe u
 
@@ -270,11 +272,12 @@ theorem hasFiniteTypeRelations_iff_forall_isFiniteType_kernel :
         simp only [overFreeHom, Equiv.symm_apply_apply]⟩
     choose V hVU hxV n r hr using fun x : U ↦
       isFinitelySpannedNear_iff.mp (isFinitelySpannedNear_germRelations s x.property)
-    refine isFiniteType_iff_exists_locallyGenerates.{u}.mpr ⟨U, fun x ↦ Over.mk (homOfLE (hVU x)),
-      (Opens.coversTop_over_iff _).mpr fun x hx ↦ ⟨⟨x, hx⟩, hxV _⟩, fun x ↦ ⟨n x, ?_⟩⟩
+    refine isFiniteType_iff_exists_locallyGenerates.{u, u, u}.mpr ⟨U,
+      fun x ↦ Over.mk (homOfLE (hVU x)), (Opens.coversTop_over_iff _).mpr fun x hx ↦
+        ⟨⟨x, hx⟩, hxV _⟩, fun x ↦ ⟨n x, ?_⟩⟩
     exact exists_locallyGenerates_kernel _ (r x) (hr x)
   · let s' : ULift.{u} (Fin n) → M.val.obj (op U) := s ∘ Equiv.ulift
-    obtain ⟨ι, Y, hY, H⟩ := isFiniteType_iff_exists_locallyGenerates.{u}.mp
+    obtain ⟨ι, Y, hY, H⟩ := isFiniteType_iff_exists_locallyGenerates.{u, u, u}.mp
       (h U _ (M.overFreeHom s'))
     obtain ⟨i, hi⟩ := (Opens.coversTop_over_iff Y).mp hY x hx
     obtain ⟨m, k, hk⟩ := H i
@@ -405,7 +408,8 @@ private theorem exists_lift_generators_and_relations (hS : S.Exact) [Epi S.g] {U
   have hr' (y : X) (hy : y ∈ V) : (fun j k ↦ germ R.obj V y hy (R.obj.map (homOfLE hVU).op
       (r j k))) = fun j k ↦ germ R.obj U₃ y (hVU hy) (r j k) :=
     funext₂ fun j k ↦ germ_res_apply R.obj (homOfLE hVU) y hy (r j k)
-  obtain ⟨V', hV'V, hxV', a, ha⟩ := exists_lift_relations hS (s := b) (V := V) le_rfl hxV
+  obtain ⟨V', hV'V, hxV', a, ha⟩ := exists_forall_stalkMapCommRing_germ_eq_linearCombination
+    hS (s := b) (V := V) le_rfl hxV
     (r := fun j k ↦ R.obj.map (homOfLE hVU).op (r j k)) fun y hy ↦ by
       rw [hr' y hy, hr y (hVU hy), germRelations_app, LinearMap.comp_fintypeLinearCombination]
       exact (germRelations_def _ _).trans (congrArg (fun v ↦ LinearMap.ker
