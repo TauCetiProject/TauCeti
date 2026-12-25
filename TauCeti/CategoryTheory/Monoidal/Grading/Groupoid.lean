@@ -383,10 +383,24 @@ theorem target_eq_of_isRightUnit (h : S.IsRightUnit E) : d.target S = d.source E
   exact (d.exists_degree_eq _ _ _ f hf).2.1
 
 /-- The assignment on the generators of the universal grading groupoid defined by a grading. -/
-abbrev toPrefunctor : UnitConstituent C ⥤q G where
+def toPrefunctor : UnitConstituent C ⥤q G where
   obj E := d.source E.toSimpleClass
   map S := eqToHom (d.source_eq_of_isLeftUnit S.property.1) ≫ d.degree S.val ≫
     eqToHom (d.target_eq_of_isRightUnit S.property.2)
+
+/-- A grading sends a unit constituent to the source of its degree. -/
+@[simp]
+theorem toPrefunctor_obj (E : UnitConstituent C) :
+    d.toPrefunctor.obj E = d.source E.toSimpleClass := (rfl)
+
+/-- A grading sends a generator to the degree of its simple class, up to the identifications of
+source and target. -/
+@[simp]
+theorem toPrefunctor_map {E F : UnitConstituent C} (S : E ⟶ F) : d.toPrefunctor.map S =
+    eqToHom ((d.toPrefunctor_obj E).trans (d.source_eq_of_isLeftUnit S.property.1)) ≫
+      d.degree S.val ≫
+        eqToHom ((d.target_eq_of_isRightUnit S.property.2).trans (d.toPrefunctor_obj F).symm) :=
+  (rfl)
 
 /-- The assignment defined by a grading is multiplicative along tensor constituents. -/
 theorem toPrefunctor_map_comp {E F K : UnitConstituent C} (S : E ⟶ F) (T : F ⟶ K) (U : E ⟶ K)
@@ -507,7 +521,7 @@ def equivFunctor (h1 : IsSemisimpleObject (𝟙_ C)) :
     · simp [d.target_eq_of_isRightUnit (S.isRightUnit_rightUnit h1)]
     · simp only [map_degree, universal_degree, Functor.map_comp, eqToHom_map]
       rw [lift_map_of_map, d.degree_congr (SimpleClasses.toHom_coe h1 S).symm]
-      simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
+      simp only [toPrefunctor_map, Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
   right_inv F := by
     refine functor_ext (fun E ↦ ?_) fun S ↦ ?_
     · simp
@@ -517,6 +531,26 @@ def equivFunctor (h1 : IsSemisimpleObject (𝟙_ C)) :
 /-- The functor defined by a grading is the extension of its values on the generators. -/
 theorem equivFunctor_apply (h1 : IsSemisimpleObject (𝟙_ C)) (d : GroupoidGrading C G) :
     equivFunctor h1 d = lift d.toPrefunctor d.toPrefunctor_map_comp := (rfl)
+
+/-- The functor defined by a grading sends a unit constituent to the source of its degree. -/
+@[simp]
+theorem equivFunctor_obj_of_obj (h1 : IsSemisimpleObject (𝟙_ C)) (d : GroupoidGrading C G)
+    (E : UnitConstituent C) :
+    (equivFunctor h1 d).obj ((of C).obj E) = d.source E.toSimpleClass := by
+  simp [equivFunctor_apply]
+
+/-- The functor defined by a grading sends a generator to the degree of its simple class, up to
+the identifications of source and target. -/
+@[simp]
+theorem equivFunctor_map_of_map (h1 : IsSemisimpleObject (𝟙_ C)) (d : GroupoidGrading C G)
+    {E F : UnitConstituent C} (S : E ⟶ F) : (equivFunctor h1 d).map ((of C).map S) =
+      eqToHom ((equivFunctor_obj_of_obj h1 d E).trans
+          (d.source_eq_of_isLeftUnit S.property.1)) ≫
+        d.degree S.val ≫
+          eqToHom ((d.target_eq_of_isRightUnit S.property.2).trans
+            (equivFunctor_obj_of_obj h1 d F).symm) := by
+  rw [Functor.congr_hom (equivFunctor_apply h1 d), lift_map_of_map]
+  simp
 
 /-- The grading defined by a functor is the image of the universal one. -/
 @[simp]
