@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology
 public import TauCeti.Algebra.Homology.DG.Algebra.Prod
 public import TauCeti.Algebra.Homology.DG.Algebra.Subalgebra
 
+import Mathlib.RingTheory.LocalRing.Pullback
+
 /-!
 # Fibre products of differential graded algebras
 
@@ -52,9 +54,10 @@ variable {R A B C D : Type*} [CommRing R] [Ring A] [Ring B] [Ring C] [Ring D]
   {hD : IsDGAlgebra 𝒟 dD}
 
 /-- The fibre product `B ×_D C` of two morphisms `f : B → D` and `g : C → D` of differential
-graded algebras: the subalgebra of `B × C` of the pairs `(b, c)` with `f b = g c`. -/
+graded algebras: the subalgebra of `B × C` of the pairs `(b, c)` with `f b = g c`. It is the
+pullback `AlgHom.pullback` of the underlying algebra homomorphisms. -/
 noncomputable def fiberProduct (f : DGAlgHom hB hD) (g : DGAlgHom hC hD) : Subalgebra R (B × C) :=
-  AlgHom.equalizer (f.comp (fst hB hC)).toAlgHom (g.comp (snd hB hC)).toAlgHom
+  f.toAlgHom.pullback g.toAlgHom
 
 /-- A pair lies in the fibre product when its two components have the same image. -/
 @[simp]
@@ -64,8 +67,13 @@ theorem mem_fiberProduct {f : DGAlgHom hB hD} {g : DGAlgHom hC hD} {x : B × C} 
 
 /-- The fibre product is a homogeneous subalgebra of the product. -/
 theorem isHomogeneous_fiberProduct (f : DGAlgHom hB hD) (g : DGAlgHom hC hD) :
-    DirectSum.SetLike.IsHomogeneous (fun p ↦ (ℬ p).prod (𝒞 p)) (f.fiberProduct g) :=
-  (f.comp (fst hB hC)).toGradedAlgHom.isHomogeneous_equalizer (g.comp (snd hB hC)).toGradedAlgHom
+    DirectSum.SetLike.IsHomogeneous (fun p ↦ (ℬ p).prod (𝒞 p)) (f.fiberProduct g) := by
+  have h : f.fiberProduct g = AlgHom.equalizer (f.comp (fst hB hC)).toAlgHom
+      (g.comp (snd hB hC)).toAlgHom := by
+    ext x
+    simp [AlgHom.mem_equalizer]
+  rw [h]
+  exact GradedAlgHom.isHomogeneous_equalizer _ _
 
 /-- The fibre product is graded by the pairs of homogeneous elements of the same degree. -/
 noncomputable instance (f : DGAlgHom hB hD) (g : DGAlgHom hC hD) :
@@ -109,7 +117,9 @@ theorem fiberProductSnd_apply (f : DGAlgHom hB hD) (g : DGAlgHom hC hD)
 /-- The fibre product square commutes. -/
 theorem comp_fiberProductFst (f : DGAlgHom hB hD) (g : DGAlgHom hC hD) :
     f.comp (f.fiberProductFst g) = g.comp (f.fiberProductSnd g) :=
-  DGAlgHom.ext fun x ↦ by simpa using mem_fiberProduct.1 x.property
+  DGAlgHom.ext fun x ↦ by
+    rw [comp_apply, comp_apply, fiberProductFst_apply, fiberProductSnd_apply]
+    exact DFunLike.congr_fun (AlgHom.pullback_comm_sq f.toAlgHom g.toAlgHom) x
 
 section Lift
 
@@ -151,8 +161,9 @@ end Lift
 /-- Surjections are stable under pullback: if `g` is surjective, so is `B ×_D C → B`. -/
 theorem fiberProductFst_surjective (f : DGAlgHom hB hD) {g : DGAlgHom hC hD}
     (hg : Function.Surjective g) : Function.Surjective (f.fiberProductFst g) := fun b ↦ by
-  obtain ⟨c, hc⟩ := hg (f b)
-  exact ⟨⟨(b, c), mem_fiberProduct.2 hc.symm⟩, by simp⟩
+  obtain ⟨⟨x, hx⟩, hb⟩ :=
+    AlgHom.surjective_pullbackFst_of_surjective f.toAlgHom g.toAlgHom hg b
+  exact ⟨⟨x, by simpa [AlgHom.mem_equalizer] using hx⟩, by simpa using hb⟩
 
 /-- **Surjective quasi-isomorphisms are stable under pullback**: if `g : C → D` is a surjective
 quasi-isomorphism, then `B ×_D C → B` is a quasi-isomorphism. It is surjective by
