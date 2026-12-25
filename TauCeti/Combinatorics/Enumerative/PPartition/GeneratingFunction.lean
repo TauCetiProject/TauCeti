@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.Algebra.Order.Antidiag.Pi
 public import TauCeti.Combinatorics.Enumerative.PPartition
 import Mathlib.Order.Interval.Finset.Fin
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
@@ -109,13 +109,7 @@ theorem pPartitionGenFun_eq_sum_pPartitionGenFun_comp [LinearOrder L] {γ : P �
   rw [← card_eq_sum_ones]
   -- composing with `w` matches the functions on `P` with the functions on `Fin n`, preserving
   -- the size
-  refine card_nbij' (· ∘ w.val) (· ∘ w.val.symm) (fun f hf => ?_) (fun g hg => ?_)
-    (fun f _ => by simp [Function.comp_assoc]) (fun g _ => by simp [Function.comp_assoc])
-  · rw [mem_coe, mem_filter, mem_piAntidiag] at hf ⊢
-    exact ⟨⟨(Equiv.sum_comp w.val f).trans hf.1.1, by simp⟩, hf.2⟩
-  · rw [mem_coe, mem_filter, mem_piAntidiag] at hg ⊢
-    refine ⟨⟨(Equiv.sum_comp w.val.symm g).trans hg.1.1, by simp⟩, ?_⟩
-    simpa [Function.comp_assoc] using hg.2
+  exact card_filter_piAntidiag_univ_comp m w.val (IsPPartition (γ ∘ w.val))
 
 end GenFun
 
