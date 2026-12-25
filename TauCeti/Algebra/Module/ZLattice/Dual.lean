@@ -56,6 +56,7 @@ defined from it.
 ## Main definitions
 
 * `ZLattice.dual L`: the dual of `L : Submodule ℤ E` with respect to the inner product.
+* `ZLattice.dualPairing L`: the integer pairing of the dual with the subgroup.
 * `OrthonormalBasis.latticeEquiv` converts between integer coordinates and lattice vectors
   using `Module.Basis.restrictScalars`.
 * `ZLattice.basisSpanOrthonormalBasis b`: an orthonormal basis `b` as a `ℤ`-basis of its
@@ -135,6 +136,24 @@ an integer. -/
 theorem mem_dual {L : Submodule ℤ E} {x : E} : x ∈ dual L ↔ ∀ y ∈ L, ∃ m : ℤ, ⟪x, y⟫ = m := by
   simp only [dual_def, BilinForm.mem_dualSubmodule, Submodule.mem_one, innerₗ_apply_apply,
     algebraMap_int_eq, eq_intCast, eq_comm]
+
+/-- The integer pairing of a dual vector with a subgroup element. -/
+noncomputable def dualPairing (L : Submodule ℤ E) : dual L →ₗ[ℤ] L →ₗ[ℤ] ℤ :=
+  (BilinForm.dualSubmoduleToDual (innerₗ E) L).comp (inclusion (dual_def L).le)
+
+/-- The dual pairing is Mathlib's dual map restricted along the identification of the dual. -/
+theorem dualPairing_def (L : Submodule ℤ E) :
+    dualPairing L =
+      (BilinForm.dualSubmoduleToDual (innerₗ E) L).comp (inclusion (dual_def L).le) :=
+  (rfl)
+
+/-- The integer pairing recovers the ambient inner product. -/
+@[simp]
+theorem dualPairing_cast {L : Submodule ℤ E} (w : dual L) (x : L) :
+    (dualPairing L w x : ℝ) = ⟪(w : E), (x : E)⟫ := by
+  rw [dualPairing_def, LinearMap.comp_apply, BilinForm.dualSubmoduleToDual_apply_apply]
+  simpa only [eq_intCast, innerₗ_apply_apply, Submodule.coe_inclusion] using
+    BilinForm.dualSubmodulePairing_spec (innerₗ E) (inclusion (dual_def L).le w) x
 
 /-- Taking duals reverses inclusions. -/
 theorem dual_anti {L M : Submodule ℤ E} (h : L ≤ M) : dual M ≤ dual L :=

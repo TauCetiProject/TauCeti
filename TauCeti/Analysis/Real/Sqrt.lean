@@ -21,6 +21,8 @@ kernel `1 + x ^ 2 / a` into `1 + y ^ 2`. A square factor comes out of a square r
 absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes out against the
 quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`. For
 `0 ≤ a` and `0 ≤ x`, the square roots of `x / a` and `x / b` multiply to `x / √(a b)`.
+For `0 ≤ a` and `0 ≤ t`, a factor common to two square roots comes out:
+`√(a t) √(t b) = t √(a b)`.
 For `x > 0`, rescaling by `x` carries `(1 ± √(1 / x)) ^ 2` to `(1 ± √x) ^ 2`, which relates the
 spectral edges of Marchenko–Pastur laws of reciprocal ratios.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
@@ -114,6 +116,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.sq_two_mul_sqrt_div_one_add_lt_one`: this square is less than `1` for `k ≠ 1`.
 * `Real.two_mul_sqrt_div_one_add_eq_abs`: the two rational square-root transformations
   compose to the absolute value on `[-1, 1]`.
+* `Real.one_sub_sqrt_one_sub_eq_div`: `1 - √(1 - x) = x / (1 + √(1 - x))` for `x ≤ 1`.
 * `Real.sq_sqrt_one_sub_sq`: `√(1 - t²)² = 1 - t²` for `|t| ≤ 1`.
 * `Real.sq_div_one_add_sqrt_one_sub_sq`:
   `(t / (1 + √(1 - t²)))² = (1 - √(1 - t²)) / (1 + √(1 - t²))` for `|t| ≤ 1`.
@@ -355,6 +358,13 @@ theorem sqrt_div_mul_sqrt_div {a b x : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) :
   · rw [sqrt_eq_zero'.2 (div_nonpos_of_nonneg_of_nonpos hx hb.le),
       sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos ha hb.le), mul_zero, div_zero]
 
+/-- A factor common to two square roots comes out: for `0 ≤ a` and `0 ≤ t`,
+`√(a t) √(t b) = t √(a b)`. -/
+theorem sqrt_mul_mul_sqrt_mul {a t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t) (b : ℝ) :
+    √(a * t) * √(t * b) = t * √(a * b) := by
+  rw [sqrt_mul ha, sqrt_mul ht, sqrt_mul ha]
+  linear_combination √a * √b * mul_self_sqrt ht
+
 /-- Square roots of reciprocals multiply to `1`: if `0 ≤ a` and `a' * a = 1`, then
 `√a * √a' = 1`. -/
 theorem sqrt_mul_sqrt_of_mul_eq_one {a a' : ℝ} (ha : 0 ≤ a) (h : a' * a = 1) :
@@ -499,6 +509,14 @@ theorem two_mul_sqrt_div_one_add_eq_abs {k : ℝ} (hk : k ^ 2 ≤ 1) :
   rw [div_pow, mul_pow, sq_sqrt hq]
   field_simp
   linear_combination -4 * hcsq
+
+/-- Rationalizing `1 - √(1 - x)`: it equals `x / (1 + √(1 - x))` for `x ≤ 1`. With `x = 4 a c`
+this turns the smaller root `(1 - √(1 - 4 a c)) / (2 a)` of `a r² - r + c` into
+`2 c / (1 + √(1 - 4 a c))`, which also makes sense at `a = 0`. -/
+theorem one_sub_sqrt_one_sub_eq_div {x : ℝ} (hx : x ≤ 1) :
+    1 - √(1 - x) = x / (1 + √(1 - x)) := by
+  rw [eq_div_iff (by positivity)]
+  linear_combination -sq_sqrt (sub_nonneg.mpr hx)
 
 /-- For `|t| ≤ 1`, squaring `√(1 - t²)` recovers its argument. -/
 theorem sq_sqrt_one_sub_sq {t : ℝ} (ht : |t| ≤ 1) : √(1 - t ^ 2) ^ 2 = 1 - t ^ 2 := by

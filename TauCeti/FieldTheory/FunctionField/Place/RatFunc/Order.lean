@@ -78,6 +78,10 @@ namespace TauCeti.Place
 
 variable {k : Type*} [Field k]
 
+/-- Constants have order zero, including zero by the convention for `Place.ord`. -/
+@[simp] theorem ord_C (v : Place k (RatFunc k)) (c : k) : v.ord (RatFunc.C c) = 0 := by
+  rw [← RatFunc.algebraMap_eq_C, ord_algebraMap]
+
 /-- The order at the finite place associated to `q` of a polynomial `r` is the
 multiplicity of `q` in `r`. -/
 theorem ord_adicOfIrreducible_algebraMap {q r : k[X]} (hq : Irreducible q) :

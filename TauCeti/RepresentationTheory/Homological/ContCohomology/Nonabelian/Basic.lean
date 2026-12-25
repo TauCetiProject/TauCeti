@@ -82,6 +82,8 @@ restriction. Inflation, the other named instance, is in
   the base point on `S` is `1` at each element of `S` that acts trivially.
 * The instances `TauCeti.NonabelianH1.Cocycle.instFinite` and `TauCeti.NonabelianH1.instFinite`:
   for `G` and `A` finite there are finitely many cocycles and classes.
+* `TauCeti.NonabelianH1.Cocycle.ext_of_topologicalClosure_closure_eq_top`: a continuous cocycle
+  with values in a Hausdorff group is determined by its values on a topological generating set.
 
 ## References
 
@@ -171,6 +173,22 @@ theorem apply_one (f : Cocycle G A) : f 1 = 1 :=
 @[simp]
 theorem apply_inv (f : Cocycle G A) (g : G) : f g⁻¹ = g⁻¹ • (f g)⁻¹ :=
   (f.toCrossedCocycle toMulAut_apply_eq_smul).apply_inv g
+
+/-- **Cocycles are determined by their values on a topological generating set.** Two continuous
+cocycles with values in a Hausdorff `G`-group that agree on a set `s` whose generated subgroup is
+dense in `G` are equal. -/
+theorem ext_of_topologicalClosure_closure_eq_top [IsTopologicalGroup G] [T2Space A] {s : Set G}
+    (hs : (Subgroup.closure s).topologicalClosure = ⊤) {f f' : Cocycle G A}
+    (h : Set.EqOn f f' s) : f = f' := by
+  have hcl : Set.EqOn f f' (Subgroup.closure s) := fun g hg ↦ by
+    induction hg using Subgroup.closure_induction with
+    | mem g hg => exact h hg
+    | one => simp
+    | mul g k _ _ hg hk => rw [apply_mul, apply_mul, hg, hk]
+    | inv g _ hg => rw [apply_inv, apply_inv, hg]
+  have htop := hcl.closure f.continuous f'.continuous
+  rw [← Subgroup.topologicalClosure_coe, hs] at htop
+  exact ext fun g ↦ htop (Subgroup.mem_top g)
 
 /-- The trivial cocycle `g ↦ 1`; its underlying crossed cocycle is the unit crossed cocycle
 (`TauCeti.NonabelianH1.Cocycle.toCrossedCocycle_one`). -/

@@ -148,7 +148,8 @@ and the inner product together.
 * `TauCeti.reTraceForm`, `TauCeti.isSymm_reTraceForm`, `TauCeti.posDef_reTraceForm`: the real
   part `(X, Y) ↦ Re tr(X Yᴴ)` of the trace pairing as a symmetric positive-definite real bilinear
   form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`)
-  and to a sum over the entries (`TauCeti.reTraceForm_eq_sum`).
+  and to a sum over the entries (`TauCeti.reTraceForm_eq_sum`). It is positive definite on every
+  real subspace (`TauCeti.posDef_reTraceForm_restrict`).
 * `Matrix.frobenius_norm_mul_le_norm_mul_of_posSemidef_conjTranspose_mul_self_sub` and
   `Matrix.PosSemidef.frobenius_norm_sub_one_le_norm_mul_self_sub_one` — if `Aᴴ * A - Bᴴ * B` is
   positive semidefinite, then `‖B * X‖ ≤ ‖A * X‖` in Frobenius norm for rectangular `A`, `B`, `X`;
@@ -1005,6 +1006,11 @@ theorem posDef_reTraceForm : (reTraceForm 𝕜 m n).toQuadraticMap.PosDef := by
   exact Finset.sum_pos' (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)
     ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ by positivity)
       ⟨j, Finset.mem_univ _, pow_pos (norm_pos_iff.mpr hij) 2⟩⟩
+
+/-- `Re tr(X Yᴴ)` is positive definite on every real subspace of matrices. -/
+theorem posDef_reTraceForm_restrict (t : Submodule ℝ (Matrix m n 𝕜)) :
+    ((reTraceForm 𝕜 m n).restrict t).toQuadraticMap.PosDef := fun X hX ↦
+  posDef_reTraceForm 𝕜 m n X (Submodule.coe_eq_zero.not.mpr hX)
 
 /-- For a skew-Hermitian matrix `Y` and any square matrix `N`, the pairing `Re tr(X Yᴴ)` of the
 skew-Hermitian part of `N` with `Y` is `-Re tr(Y N)`. -/

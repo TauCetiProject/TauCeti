@@ -43,7 +43,7 @@ variable {R U : Scheme.{u}} [IsEmpty R]
 /-- **`U/∅ ≅ h_U`.** For an empty scheme `R`, the projection onto the quotient sheaf of the empty
 pre-relation `s, t : R ⟶ U` is an isomorphism. -/
 theorem isIso_π_of_isEmpty (s t : R ⟶ U) :
-    IsIso (TauCeti.CategoryTheory.quotientSheaf.π.{u + 1} Scheme.fppfTopology s t) := by
+    IsIso (TauCeti.CategoryTheory.quotientSheaf.π.{0} Scheme.fppfTopology s t) := by
   obtain rfl : s = t := AlgebraicGeometry.isInitialOfIsEmpty.hom_ext _ _
   infer_instance
 
@@ -56,9 +56,9 @@ map, is not an isomorphism: both quotient sheaves are representable, by `U ⨿ U
 the fold map is not an isomorphism. -/
 theorem not_isIso_desc_restrictRel [Nonempty U] (s t : R ⟶ U) :
     ¬ IsIso (TauCeti.CategoryTheory.quotientSheaf.desc
-      (Scheme.fppfTopology.uliftYoneda.{u + 1}.map (coprod.desc (𝟙 U) (𝟙 U)) ≫
-        TauCeti.CategoryTheory.quotientSheaf.π.{u + 1} Scheme.fppfTopology s t)
-      (quotientSheaf.restrictRel_condition.{u + 1} Scheme.fppfTopology s t
+      (Scheme.fppfTopology.uliftYoneda.{0}.map (coprod.desc (𝟙 U) (𝟙 U)) ≫
+        TauCeti.CategoryTheory.quotientSheaf.π.{0} Scheme.fppfTopology s t)
+      (quotientSheaf.restrictRel_condition.{0} Scheme.fppfTopology s t
         (coprod.desc (𝟙 U) (𝟙 U)))) := by
   intro h
   have := isIso_π_of_isEmpty s t
@@ -66,9 +66,9 @@ theorem not_isIso_desc_restrictRel [Nonempty U] (s t : R ⟶ U) :
     (restrictRel.fst (coprod.desc (𝟙 U) (𝟙 U)) t s)
   -- `h g ≫ π = π' ≫ desc` and `π` are isomorphisms, so `h g` and `g` are, and `g` is mono.
   have := IsIso.of_isIso_fac_right (TauCeti.CategoryTheory.quotientSheaf.π_desc _
-    (quotientSheaf.restrictRel_condition.{u + 1} Scheme.fppfTopology s t
+    (quotientSheaf.restrictRel_condition.{0} Scheme.fppfTopology s t
       (coprod.desc (𝟙 U) (𝟙 U)))).symm
-  have := isIso_of_fully_faithful Scheme.fppfTopology.uliftYoneda.{u + 1}
+  have := isIso_of_fully_faithful Scheme.fppfTopology.uliftYoneda.{0}
     (coprod.desc (𝟙 U) (𝟙 U))
   exact not_mono_coprodDesc (𝟙 U) inferInstance
 

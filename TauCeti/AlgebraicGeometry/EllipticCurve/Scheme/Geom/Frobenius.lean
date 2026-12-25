@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
-public import TauCeti.RingTheory.LocalRing.Frobenius
+public import TauCeti.RingTheory.LocalRing.Frobenius.Basic
 
 /-!
 # High Frobenius twists over Artinian local rings

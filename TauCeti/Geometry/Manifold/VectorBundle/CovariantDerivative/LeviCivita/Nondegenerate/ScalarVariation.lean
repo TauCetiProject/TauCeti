@@ -137,7 +137,7 @@ private theorem exists_isLeviCivitaConnection_comp (c : ℝ → P) :
     fun s ↦ (g.metric (c s)).isLeviCivitaConnection_leviCivitaConnection,
     fun s ↦
       (g.metric (c s)).isLeviCivitaConnection_leviCivitaConnection.contMDiffCovariantDerivative
-        le_rfl⟩
+        le_rfl (by simp)⟩
 
 omit [T2Space M] in
 /-- The trace of the first variation `h = δ_u g` against the installed metric is a smooth
