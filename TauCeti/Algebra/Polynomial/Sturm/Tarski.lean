@@ -170,7 +170,7 @@ theorem sturmSeq {p f q : R[X]} (h : IsTarskiSeed p f q) :
   by_cases hp : p = 0
   · subst p
     simpa using mul_derivative (0 : R[X]) f
-  simpa only [List.head?_tail, getD_getElem?_sturmSeq hp] using h
+  simpa only [List.head?_tail, getD_getElem?_one_sturmSeq hp] using h
 
 end IsTarskiSeed
 

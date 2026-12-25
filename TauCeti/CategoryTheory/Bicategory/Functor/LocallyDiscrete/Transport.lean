@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+
 /-!
 # Transporting a pseudofunctor along equivalences of its fibres
 
@@ -106,8 +108,7 @@ is `(e b).inverse ⋙ F(f) ⋙ (e b').functor` and whose unit and composition is
       simp only [Functor.map_comp, Category.assoc,
         mapComp'_hom_app_comp_map_mapComp'_hom_app_assoc F f.toLoc g.toLoc h.toLoc fg.toLoc
           gh.toLoc fgh.toLoc (by rw [← Quiver.Hom.comp_toLoc, hfg])
-          (by rw [← Quiver.Hom.comp_toLoc, hgh]) (by rw [← Quiver.Hom.comp_toLoc, hfgh])
-          (by rw [← Quiver.Hom.comp_toLoc, Category.comp_eq_of_comp_eq hfg hgh hfgh])]
+          (by rw [← Quiver.Hom.comp_toLoc, hgh]) (by rw [← Quiver.Hom.comp_toLoc, hfgh])]
       exact congrArg _ (mapComp'_hom_naturality_assoc F _ _ _ _ _ _).symm)
     (fun f x ↦ by
       -- The unit of `e b₀` and the counit of `e b₀` cancel by a triangle identity, and the unit
@@ -120,7 +121,7 @@ is `(e b).inverse ⋙ F(f) ⋙ (e b').functor` and whose unit and composition is
       -- The unit isomorphism of `F` is taken at `(𝟙 b₀).toLoc`, which is `𝟙 (.mk b₀)` only by
       -- unfolding, so the unit law of `F` is applied as a term.
       exact (congrArg (e _).functor.map
-        (mapComp'_hom_app_comp_map_mapId'_hom_app F _ rfl _ _ _)).trans (Functor.map_id _ _))
+        (mapComp'_hom_app_comp_map_mapId'_hom_app F _ rfl _ _)).trans (Functor.map_id _ _))
     (fun f x ↦ by
       -- The unit and the counit of `e b₁` cancel by a triangle identity, and the unit law of `F`
       -- applies.
@@ -130,7 +131,7 @@ is `(e b).inverse ⋙ F(f) ⋙ (e b').functor` and whose unit and composition is
       -- the unit law of `F` are applied as terms.
       exact (congrArg (fun φ ↦ (e _).functor.map φ ≫ _)
         ((congrArg (_ ≫ ·) (mapId'_hom_naturality F _ rfl _)).trans
-          (mapComp'_hom_app_comp_mapId'_hom_app_assoc F _ rfl _ _ _ _))).trans
+          (mapComp'_hom_app_comp_mapId'_hom_app_assoc F _ rfl _ _ _))).trans
         ((e _).functor_unit_comp _))
 
 /-- The equivalence `e b.as` between the fibre of `F` over `b` and the fibre of `F.transport e`

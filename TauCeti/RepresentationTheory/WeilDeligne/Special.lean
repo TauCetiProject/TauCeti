@@ -74,7 +74,7 @@ theorem coe_omega_apply (hq : (q : E) ≠ 0) (w : W) :
 omit [TopologicalSpace W] in
 theorem coe_omega_inv_apply (hq : (q : E) ≠ 0) (w : W) :
     ((omega deg hq)⁻¹ w : E) = (q : E) ^ (-(deg w).toAdd) := by
-  rw [MonoidHom.inv_apply, Units.val_inv_eq_inv_val, coe_omega_apply, zpow_neg]
+  rw [inv_apply, Units.val_inv_eq_inv_val, coe_omega_apply, zpow_neg]
 
 /-- For a continuous degree map, the character `ω` has open kernel. -/
 theorem isOpen_ker_omega (hdeg : Continuous deg) (hq : (q : E) ≠ 0) :

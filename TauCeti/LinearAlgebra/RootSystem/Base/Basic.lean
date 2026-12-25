@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.Basic
+import TauCeti.Algebra.Group.FreeAbelianCharacter
 
 /-!
 # Bases of root pairings
@@ -27,6 +28,9 @@ a root pairing.
   killed by every coroot.
 * `RootPairing.Base.iInf_ker_coroot'_support_eq_corootKer`: the common kernel of the simple coroot
   functionals equals `P.corootKer`.
+* `RootPairing.Base.existsUnique_monoidHom_apply_ofAdd_root`: when the coefficient ring has
+  characteristic zero and the roots span the lattice, a homomorphism out of it is freely determined
+  by its values on the simple roots.
 * `RootPairing.Base.map_one` and `RootPairing.Base.map_mul`: transporting bases is an action of the
   automorphism group. `RootPairing.Base.map_eq_of_forall_mem_support` says an automorphism
   permuting the simple roots fixes the base, and `RootPairing.Base.mem_support_indexEquiv_iff` says
@@ -48,6 +52,10 @@ theorem Base.ext {P : RootPairing ι R M N} {b b' : P.Base} (h : b.support = b'.
   cases b'
   subst h
   rfl
+
+/-- A root pairing with finitely many roots has only finitely many bases. -/
+instance {P : RootPairing ι R M N} [Finite ι] : Finite P.Base :=
+  Finite.of_injective Base.support fun _ _ ↦ Base.ext
 
 /-- **A weight killed by the simple coroots is killed by every coroot**, since every coroot is an
 integer combination of the simple coroots. -/
@@ -135,5 +143,24 @@ the same cycle of `σ`. -/
     rw [← Subtype.coe_inj, supportPerm, Equiv.Perm.subtypePerm_zpow, Equiv.Perm.subtypePerm_apply]
 
 end Base
+
+/-- **Characters of the root lattice are prescribed freely on the simple roots.** Let `P` be a
+root pairing with a base over a ring of characteristic zero. If the roots span the lattice `M` over
+`ℤ`, then a homomorphism from `M` to a commutative group is determined by its values on the simple
+roots, and these values can be arbitrary. -/
+theorem Base.existsUnique_monoidHom_apply_ofAdd_root {ι R M N G : Type*} [CommRing R]
+    [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [CommGroup G] {P : RootPairing ι R M N} (b : P.Base) (hspan : P.rootSpan ℤ = ⊤)
+    (ψ : b.support → G) :
+    ∃! χ : Multiplicative M →* G, ∀ i : b.support, χ (Multiplicative.ofAdd (P.root i)) = ψ i := by
+  let B := b.toWeightBasisInt.map (LinearEquiv.ofTop _ hspan)
+  have hB (i : b.support) : B i = P.root i := by simp [B]
+  let e : (Multiplicative M →* G) ≃ (b.support → G) :=
+    (B.repr.toAddEquiv.toMultiplicative.monoidHomCongrLeftEquiv).trans
+      TauCeti.freeAbelianCharEquiv.toEquiv
+  have he (χ : Multiplicative M →* G) (i : b.support) :
+      e χ i = χ (Multiplicative.ofAdd (P.root i)) := by
+    simp [e, ← hB]
+  simpa only [funext_iff, he] using e.bijective.existsUnique ψ
 
 end RootPairing

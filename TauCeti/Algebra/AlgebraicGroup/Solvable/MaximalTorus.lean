@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.SemidirectProduct
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.LinearlyReductive
@@ -142,12 +142,11 @@ theorem isMaximalTorus_iff_isIso :
   have := HopfAlgebra.isReduced_of_charZero k G
   obtain ⟨J₀, _⟩ := exists_isIso_coinvariantsι_unipotentRadical_comp_mkQuotient G
     ((torus_coinvariants_unipotentRadical G).linearlyReductive)
-  have hJT := ((isMaximalTorus_iff k G.obj J).mp hJ).1
   obtain ⟨y, -, hy⟩ := exists_conjugate_le_of_isIso G (J := J₀)
-    ((torusCommHopfAlgProperty.split k _ hJT).groupLikeSpanned k _)
+    ((torusCommHopfAlgProperty.split k _ hJ.torus).groupLikeSpanned k _)
   have hy₀ : IsMaximalTorus k G.obj (J₀.conjugate y) := isMaximalTorus_of_isIso.conjugate y
   obtain rfl : J = J₀.conjugate y := le_antisymm
-    (((isMaximalTorus_iff k G.obj J).mp hJ).2 _ ((isMaximalTorus_iff k G.obj _).mp hy₀).1 hy) hy
+    (((isMaximalTorus_iff k G.obj J).mp hJ).2 _ hy₀.torus hy) hy
   exact CommHopfAlgCat.isIso_comp_mkQuotient_conjugate _ _ y
 
 /-- **`G = U ⋊ T`** for a connected solvable group `G` over an algebraically closed field of
@@ -191,7 +190,7 @@ theorem IsMaximalTorus.exists_eq_conjugate (hJ : IsMaximalTorus k G.obj J)
   obtain ⟨y, hy, hle⟩ := hJ.exists_conjugate_le
     ((torusCommHopfAlgProperty.split k _ hJT.1).groupLikeSpanned k _)
   have hJy : IsMaximalTorus k G.obj (J.conjugate y) := hJ.conjugate y
-  exact ⟨y, hy, le_antisymm (hJT.2 _ ((isMaximalTorus_iff k G.obj _).mp hJy).1 hle) hle⟩
+  exact ⟨y, hy, le_antisymm (hJT.2 _ hJy.torus hle) hle⟩
 
 end HopfIdeal
 

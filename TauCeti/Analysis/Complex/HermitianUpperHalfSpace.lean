@@ -165,12 +165,8 @@ theorem isUnit_det_blockDenom (hg : g ∈ unitaryGroupOf (J n ℂ))
 /-- For `g ∈ U(n, n)` and `z` in the hermitian upper half space, `J(g, zᴴ)` is invertible. -/
 theorem isUnit_det_blockDenom_conjTranspose (hg : g ∈ unitaryGroupOf (J n ℂ))
     (hz : z ∈ HermitianUpperHalfSpace n) :
-    IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) ℂ) zᴴ).det := by
-  rw [isUnit_iff_ne_zero]
-  intro hdet
-  obtain ⟨v, hv0, hv⟩ := exists_mulVec_eq_zero_iff.2 hdet
-  apply dotProduct_conjTranspose_sub_mulVec_ne_zero hz hv0
-  simpa using dotProduct_sub_conjTranspose_mulVec_eq_zero hg hv
+    IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) ℂ) zᴴ).det :=
+  (isUnit_det_blockDenom_conjTranspose_iff hg).2 (isUnit_det_blockDenom hg hz)
 
 /-- **`U(n, n)` preserves the hermitian upper half space.** -/
 theorem blockFractionalLinear_mem (hg : g ∈ unitaryGroupOf (J n ℂ))
@@ -180,7 +176,7 @@ theorem blockFractionalLinear_mem (hg : g ∈ unitaryGroupOf (J n ℂ))
   have hinj : Function.Injective (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) ℂ) z)⁻¹.mulVec :=
     mulVec_injective_iff_isUnit.2 ((isUnit_iff_isUnit_det _).2 (isUnit_nonsing_inv_det _ hQ))
   -- `i ((g · z)ᴴ - g · z) = J(g, z)⁻ᴴ (i (zᴴ - z)) J(g, z)⁻¹`
-  rw [mem_hermitianUpperHalfSpace_iff, conjTranspose_blockFractionalLinear_sub hg hQ,
+  rw [mem_hermitianUpperHalfSpace_iff, conjTranspose_blockFractionalLinear_sub hg z,
     ← Matrix.smul_mul, ← Matrix.mul_smul]
   exact hz.conjTranspose_mul_mul_same hinj
 
@@ -228,8 +224,7 @@ noncomputable def conjAutomorphyFactor :
     have hh := isUnit_det_blockDenom_conjTranspose h.property z.property
     rw [blockConjDenom_eq_map_star_blockDenom, blockConjDenom_eq_map_star_blockDenom,
       blockConjDenom_eq_map_star_blockDenom, coe_smul,
-      ← blockFractionalLinear_conjTranspose h.property
-        (isUnit_det_blockDenom h.property z.property) hh,
+      ← blockFractionalLinear_conjTranspose h.property,
       Subgroup.coe_mul, Units.val_mul,
       blockDenom_mul_of_isUnit (g := ((g : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ)) hh]
     simp
@@ -264,8 +259,7 @@ theorem mem_stabilizer_basePoint_iff {g : unitaryGroupOf (J n ℂ)} :
   rw [MulAction.mem_stabilizer_iff, smul_eq_self_iff, coe_basePoint]
   constructor
   · intro h₁
-    have h₂ := blockNum_conjTranspose_eq_mul g.property
-      (isUnit_det_blockDenom g.property I_smul_one_mem) h₁
+    have h₂ := blockNum_conjTranspose_eq_mul g.property h₁
     simp only [blockNum_def, blockDenom_def, conjTranspose_I_smul_one, Matrix.mul_smul,
       Matrix.smul_mul, Matrix.mul_one,
       Matrix.one_mul, Matrix.mul_neg, Matrix.neg_mul, smul_add, smul_neg, smul_smul,
@@ -305,8 +299,7 @@ theorem blockDenom_conjTranspose_basePoint_mem_unitaryGroup
   have hfix := smul_eq_self_iff.1 hk
   rw [coe_basePoint] at hfix
   refine blockDenom_mem_unitaryGroup_of_blockNum_eq_mul k.property
-    (blockNum_conjTranspose_eq_mul k.property
-      (isUnit_det_blockDenom k.property I_smul_one_mem) hfix) (c := -2 * I) (by simp) ?_
+    (blockNum_conjTranspose_eq_mul k.property hfix) (c := -2 * I) (by simp) ?_
   rw [conjTranspose_conjTranspose, conjTranspose_I_smul_one]
   module
 
@@ -391,8 +384,7 @@ noncomputable def stabilizerBasePointEquiv :
     · simp only [Subgroup.coe_mul, Units.val_mul, Prod.fst_mul, Submonoid.coe_mul]
       rw [blockDenom_mul_of_isUnit (isUnit_det_blockDenom hlU I_smul_one_mem), hl₀]
     · simp only [Subgroup.coe_mul, Units.val_mul, Prod.snd_mul, Submonoid.coe_mul]
-      rw [blockDenom_mul_of_isUnit hl',
-        blockFractionalLinear_conjTranspose hlU (isUnit_det_blockDenom hlU I_smul_one_mem) hl', hl₀]
+      rw [blockDenom_mul_of_isUnit hl', blockFractionalLinear_conjTranspose hlU, hl₀]
 
 @[simp]
 theorem coe_stabilizerBasePointEquiv_fst

@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Induction.Clifford.Equivalence
 # The dimension form of Clifford's theorem
 
 Let `N` be a normal subgroup of a group `G` and let `W` be an irreducible finite-dimensional
-representation of `G` over an algebraically closed field.  Clifford's theorem describes the
+representation of `G` over an arbitrary field.  Clifford's theorem describes the
 restriction of `W` to `N` as `e` copies of each of the `[G : inertia V]` distinct conjugates of
 one irreducible constituent `V`.  Counting dimensions turns that description into the identity
 
@@ -73,19 +73,19 @@ variable {k : Type u} {G : Type v} [Field k] [Group G] {N : Subgroup G} [N.Norma
 is the common multiplicity `e` of the constituents of its restriction to `N`, times the number
 `[G : inertia V]` of those constituents, times the dimension of one of them.
 
-The decomposition `Res_N W ≅ V.cliffordSum e` that `FDRep.clifford_restrict_iso` supplies is
-returned alongside the identity, so that `V` is exhibited as a constituent of the restriction and
+The decomposition `Res_N W ≅ V.cliffordSum e` that `FDRep.exists_resFDRep_iso_cliffordSum` supplies
+is returned alongside the identity, so that `V` is exhibited as a constituent of the restriction and
 not merely named by it.
 
 In particular the index of the inertia group of a constituent divides the dimension of `W`; that
 is the arithmetic that `FDRep.clifford_restrict_dvd_finrank` reads off and that
 `FDRep.clifford_restrict_inertia_eq_top_of_coprime` exploits. -/
-theorem clifford_restrict_finrank [IsAlgClosed k] (W : FDRep k G) [Simple W] :
+theorem clifford_restrict_finrank (W : FDRep k G) [Simple W] :
     ∃ (V : FDRep k N) (_ : Simple V) (hfinite : Finite (G ⧸ inertia V)),
       let _ := hfinite
       ∃ e : ℕ, e ≠ 0 ∧ Nonempty (Subgroup.resFDRep N W ≅ V.cliffordSum e) ∧
         Module.finrank k W = e * (inertia V).index * Module.finrank k V := by
-  obtain ⟨V, hV, hfinite, e, he, ⟨iso⟩⟩ := W.clifford_restrict_iso (N := N)
+  obtain ⟨V, hV, hfinite, e, he, ⟨iso⟩⟩ := W.exists_resFDRep_iso_cliffordSum (N := N)
   let _ : Finite (G ⧸ inertia V) := hfinite
   refine ⟨V, hV, hfinite, e, he, ⟨iso⟩, ?_⟩
   have h : Module.finrank k W = Module.finrank k (V.cliffordSum e) :=
@@ -110,7 +110,7 @@ constrained from two sides at once: by the degree of `W`, through the dimension 
 the index of `N`, through `TauCeti.le_inertia`.  Neither constraint mentions the multiplicity `e`,
 which the last divisibility divides out instead: `dim W / (e * dim V)` counts the distinct
 conjugates. -/
-theorem clifford_restrict_dvd_finrank [IsAlgClosed k] (W : FDRep k G) [Simple W] :
+theorem clifford_restrict_dvd_finrank (W : FDRep k G) [Simple W] :
     ∃ (V : FDRep k N) (_ : Simple V) (hfinite : Finite (G ⧸ inertia V)),
       let _ := hfinite
       ∃ e : ℕ, e ≠ 0 ∧ Nonempty (Subgroup.resFDRep N W ≅ V.cliffordSum e) ∧
@@ -139,7 +139,7 @@ An irreducible of odd dimension over a subgroup of index two is the instance of 
 for `alternatingGroup α ◁ Equiv.Perm α`, complementary to
 `TauCeti.inertia_ofLinearCharacter_alternatingGroup`, where a linear character of the alternating
 group has the *smallest* inertia group instead. -/
-theorem clifford_restrict_inertia_eq_top_of_coprime [IsAlgClosed k] (W : FDRep k G) [Simple W]
+theorem clifford_restrict_inertia_eq_top_of_coprime (W : FDRep k G) [Simple W]
     (hcop : Nat.Coprime (Module.finrank k W) N.index) :
     ∃ (V : FDRep k N) (_ : Simple V) (hfinite : Finite (G ⧸ inertia V)),
       let _ := hfinite
@@ -175,7 +175,7 @@ The right-hand side of the dimension identity of `FDRep.clifford_restrict_finran
 natural numbers, so its being `1` forces each of the three factors to be `1`.  The multiplicity is
 therefore `1` too, and the decomposition `Res_N W ≅ V.cliffordSum 1` exhibiting `V` as the
 constituent is returned alongside. -/
-theorem clifford_restrict_inertia_eq_top_of_finrank_eq_one [IsAlgClosed k] (W : FDRep k G)
+theorem clifford_restrict_inertia_eq_top_of_finrank_eq_one (W : FDRep k G)
     [Simple W] (hW : Module.finrank k W = 1) :
     ∃ (V : FDRep k N) (_ : Simple V) (hfinite : Finite (G ⧸ inertia V)),
       let _ := hfinite

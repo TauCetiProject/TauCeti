@@ -33,8 +33,9 @@ For a prime `p` this pins the order down: `#A[p^∞]` is the full power of `p` d
 * `TauCeti.AddCommGroup.natCard_primaryComponent`: for a prime `p` and a finite group,
   `#A[p^∞] = p ^ v_p(#A)`.
 * `TauCeti.AddCommGroup.natCard_dvd_of_natCard_primaryComponent_dvd` and
-  `TauCeti.AddCommGroup.natCard_eq_of_natCard_primaryComponent_eq`: the converses, for finite
-  groups: `#G ∣ #H` (resp. `#G = #H`) if this holds for every prime-primary component.
+  `TauCeti.AddCommGroup.natCard_eq_of_natCard_primaryComponent_eq`: the converses, `#G ∣ #H` for
+  finite `G` (resp. `#G = #H` for finite `G` and `H`) if this holds for every prime-primary
+  component.
 -/
 
 public section
@@ -136,18 +137,17 @@ theorem natCard_primaryComponent_of_natCard_eq_mul_pow (A : Type*) [AddCommGroup
   rw [natCard_primaryComponent A hp, h, mul_comm, hp.factorization_pow_mul_of_not_dvd a hm]
 
 /-- **If the `p`-primary component of `G` has order dividing that of `H` for every prime `p`, then
-`#G ∣ #H`** for finite commutative groups. The order of the `p`-primary component is the `p`-part
-of the group order (`TauCeti.AddCommGroup.natCard_primaryComponent`). -/
+`#G ∣ #H`** for commutative groups with `G` finite; if `H` is infinite, then `Nat.card H = 0`. The
+order of the `p`-primary component is the `p`-part of the group order
+(`TauCeti.AddCommGroup.natCard_primaryComponent`). -/
 theorem natCard_dvd_of_natCard_primaryComponent_dvd {G H : Type*} [AddCommGroup G]
-    [AddCommGroup H] [Finite G] [Finite H]
+    [AddCommGroup H] [Finite G]
     (h : ∀ p : ℕ, p.Prime → Nat.card (AddCommGroup.primaryComponent G p) ∣
       Nat.card (AddCommGroup.primaryComponent H p)) :
     Nat.card G ∣ Nat.card H := by
-  rw [← Nat.factorization_prime_le_iff_dvd Nat.card_pos.ne' Nat.card_pos.ne']
-  intro p hp
-  refine (hp.pow_dvd_iff_le_factorization Nat.card_pos.ne').1 ?_
-  rw [← natCard_primaryComponent G hp]
-  exact (h p hp).trans (AddSubgroup.card_addSubgroup_dvd_card _)
+  refine (Nat.dvd_iff_prime_pow_dvd_dvd _ _).2 fun p k hp hk ↦ ?_
+  rw [hp.pow_dvd_iff_dvd_ordProj Nat.card_pos.ne', ← natCard_primaryComponent G hp] at hk
+  exact (hk.trans (h p hp)).trans (AddSubgroup.card_addSubgroup_dvd_card _)
 
 /-- **Finite commutative groups whose `p`-primary components have the same order for every prime
 `p` have the same order.** This is the converse of

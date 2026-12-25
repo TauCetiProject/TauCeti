@@ -77,14 +77,8 @@ theorem exists_mk_cyclotomic_prime_pow_comp_X_add_one_eq_mul_unit (hF : F.IsDist
       Ideal.Quotient.mk _ ((cyclotomic (p ^ (n + 1)) O).comp (X + 1) : PowerSeries O) =
         (p * u : PowerSeries O ⧸ Ideal.span {(F : PowerSeries O)}) := by
   set J := Ideal.span {(F : PowerSeries O)}
-  -- The quotient map sends a polynomial `g`, read as a power series, to `g` evaluated at the
-  -- class of `T`.
-  have hmk (g : O[X]) :
-      Ideal.Quotient.mk J (g : PowerSeries O) = aeval (Ideal.Quotient.mk J PowerSeries.X) g := by
-    simpa only [Ideal.Quotient.mkₐ_eq_mk] using
-      PowerSeries.algHom_coe_eq_aeval (Ideal.Quotient.mkₐ O J) g
   have hroot : aeval (Ideal.Quotient.mk J PowerSeries.X) F = 0 := by
-    rw [← hmk, Ideal.Quotient.eq_zero_iff_mem]
+    rw [← PowerSeries.mk_coe_eq_aeval, Ideal.Quotient.eq_zero_iff_mem]
     exact Ideal.mem_span_singleton_self _
   set t := Ideal.Quotient.mk J PowerSeries.X
   obtain ⟨c, hc⟩ := hF.sq_dvd_aeval_cyclotomic_prime_pow_comp_X_add_one_sub hI hroot hn
@@ -92,15 +86,13 @@ theorem exists_mk_cyclotomic_prime_pow_comp_X_add_one_eq_mul_unit (hF : F.IsDist
   obtain ⟨g, hg⟩ : X ∣ (cyclotomic (p ^ (n + 1)) O).comp (X + 1) - (p : O[X]) := by
     rw [X_dvd_iff, coeff_zero_eq_eval_zero, eval_sub, eval_comp, eval_add, eval_X, eval_one,
       zero_add, eval_one_cyclotomic_prime_pow, eval_natCast, sub_self]
-  -- `T` lies in the Jacobson radical of `O⟦T⟧`, so its class `t` lies in every maximal ideal.
-  have htJ : t ∈ Ring.jacobson (PowerSeries O ⧸ J) :=
-    Ring.le_comap_jacobson (Ideal.Quotient.mk J) (PowerSeries.mem_jacobson_iff.mpr (by simp))
   -- `1 + p c` lies in no maximal ideal `m`: modulo `m`, `p (1 + p c) = ξ_{n+1}(t) ≡ p`, so `p`
   -- and then `1 = (1 + p c) - p c` would lie in `m`.
   have hunit : IsUnit (1 + (p : PowerSeries O ⧸ J) * c) := by
     by_contra hu
     obtain ⟨m, hm, hum⟩ := exists_max_ideal_of_mem_nonunits hu
-    have htm : t ∈ m := Ring.jacobson_le_of_isMaximal m htJ
+    -- `t` lies in the Jacobson radical, hence in every maximal ideal.
+    have htm : t ∈ m := Ring.jacobson_le_of_isMaximal m (PowerSeries.mk_X_mem_jacobson J)
     have hξ : aeval t ((cyclotomic (p ^ (n + 1)) O).comp (X + 1)) - p = t * aeval t g := by
       simpa using congrArg (aeval t) hg
     have hpm : (p : PowerSeries O ⧸ J) ∈ m := by
@@ -114,7 +106,7 @@ theorem exists_mk_cyclotomic_prime_pow_comp_X_add_one_eq_mul_unit (hF : F.IsDist
     rw [add_sub_cancel_right] at this
     exact hm.ne_top ((Ideal.eq_top_iff_one m).mpr this)
   refine ⟨hunit.unit, ?_⟩
-  rw [IsUnit.unit_spec, hmk, sub_eq_iff_eq_add'.1 hc]
+  rw [IsUnit.unit_spec, PowerSeries.mk_coe_eq_aeval, sub_eq_iff_eq_add'.1 hc]
   ring
 
 /-- **The determinant of a cyclotomic factor on `O⟦T⟧ ⧸ (F)`.** If `O` is `I`-adically complete,

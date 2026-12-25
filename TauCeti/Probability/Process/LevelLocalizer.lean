@@ -8,15 +8,17 @@ module
 public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Probability.Process.HittingTime.Monotone
 
 /-!
 # Level localizers for increasing right-continuous processes
 
 A right-continuous increasing extended-nonnegative process can be stopped when it first reaches
-a finite level. Its entrance event is determined by its value at the current time. If the process
-is adapted (`Adapted`), these are stopping times on the original filtration, without completeness
-or right continuity of the filtration. Starting below the level makes the stopping time strictly
-later than the start.
+a finite level. Its entrance event is determined by its value at the current time
+(`Monotone.hittingAfter_le_iff`). If the process is adapted (`Adapted`), these are stopping times on
+the original filtration, without completeness or right continuity of the filtration
+(`MeasureTheory.Adapted.isStoppingTime_hittingAfter_of_monotone`). Starting below the level makes
+the stopping time strictly later than the start.
 In densely ordered time, continuous paths starting at or below the level hit it exactly whenever
 the entrance time is finite. For increasing continuous paths starting at or below the level,
 the entire stopped process is bounded by the level.
@@ -49,31 +51,6 @@ variable {Ω ι β : Type*} [ConditionallyCompleteLinearOrder ι]
   [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace β]
   {A : ι → Ω → β} {ω : Ω} {c : β} {n t : ι}
 
-/-- An increasing right-continuous process has reached a level by time `t` exactly when
-`t` is at or after the starting time and its value at `t` is at least that level.
-The first entrance time may be infinite. -/
-theorem hittingAfter_Ici_le_iff [Preorder β] [ClosedIciTopology β]
-    (hmono : Monotone (A · ω))
-    (hcont : ∀ s, ContinuousWithinAt (A · ω) (Ici s) s) :
-    Function.hittingAfter (A · ω) (Ici c) n ≤ t ↔ n ≤ t ∧ c ≤ A t ω := by
-  classical
-  constructor
-  · intro h
-    have hex : ∃ s, n ≤ s ∧ A s ω ∈ Ici c := by
-      by_contra hn
-      simp only [Function.hittingAfter, hn, ↓reduceIte] at h
-      exact WithTop.not_top_le_coe t h
-    have hbelow : BddBelow {s : ι | n ≤ s ∧ c ≤ A s ω} := ⟨n, fun _ hs => hs.1⟩
-    have hmem : c ≤ A (sInf {s : ι | n ≤ s ∧ c ≤ A s ω}) ω := by
-      have := (isGLB_csInf (s := {s : ι | n ≤ s ∧ c ≤ A s ω}) hex hbelow).nhdsWithin_neBot hex
-      exact _root_.ge_of_tendsto ((hcont _).mono (fun s hs => csInf_le hbelow hs))
-        (eventually_mem_nhdsWithin.mono fun _ hs => hs.2)
-    refine ⟨WithTop.coe_le_coe.mp ((Function.start_le_hittingAfter _ _ _).trans h), ?_⟩
-    simp only [Function.hittingAfter, hex, ↓reduceIte] at h
-    exact hmem.trans (hmono (WithTop.coe_le_coe.mp h))
-  · rintro ⟨hnt, h⟩
-    exact Function.hittingAfter_le_of_mem hnt h
-
 variable [LinearOrder β]
 
 /-- A time `t` is strictly before the first level entrance time of an increasing right-continuous
@@ -82,7 +59,8 @@ level. -/
 theorem lt_hittingAfter_Ici_iff [ClosedIciTopology β] (hmono : Monotone (A · ω))
     (hcont : ∀ s, ContinuousWithinAt (A · ω) (Ici s) s) :
     (t : WithTop ι) < Function.hittingAfter (A · ω) (Ici c) n ↔ t < n ∨ A t ω < c := by
-  simpa only [not_and_or, not_le] using not_congr (hittingAfter_Ici_le_iff hmono hcont)
+  simpa only [not_and_or, not_le, mem_Ici] using not_congr (hmono.hittingAfter_le_iff
+    (isRightContinuous_iff_continuousWithinAt_Ici.2 hcont) isClosed_Ici (IsUpperSet.Ici c))
 
 /-- For an increasing right-continuous process, starting strictly below a level makes its
 entrance time strictly greater than the initial time. -/
@@ -183,21 +161,6 @@ variable {Ω ι β : Type*} [ConditionallyCompleteLinearOrder ι]
   [TopologicalSpace β] [MeasurableSpace β] [OpensMeasurableSpace β]
   {mΩ : MeasurableSpace Ω} {F : Filtration ι mΩ} {A : ι → Ω → β}
 
-/-- Level entrance times of an increasing right-continuous adapted process are stopping times
-on the raw filtration. In particular no usual-filtration conditions are required. -/
-theorem isStoppingTime_hittingAfter_Ici_of_monotone [Preorder β] [ClosedIciTopology β]
-    (hA : Adapted F A)
-    (hcont : ∀ ω s, ContinuousWithinAt (A · ω) (Ici s) s)
-    (hmono : ∀ ω, Monotone (A · ω)) (c : β) (n : ι) :
-    IsStoppingTime F (fun ω ↦ Function.hittingAfter (A · ω) (Ici c) n) := by
-  intro t
-  simp_rw [(hmono _).hittingAfter_Ici_le_iff (hcont _)]
-  by_cases hnt : n ≤ t
-  · simpa only [hnt, true_and, preimage, mem_Ici] using
-      (measurableSet_Ici (a := c)).preimage (hA t)
-  · simp only [hnt, false_and, ofPred_false]
-    exact @MeasurableSet.empty Ω (F t)
-
 variable [LinearOrder β] [OrderClosedTopology β] [OrderTop β] {c : ℕ → β}
 
 /-- The level times of an increasing right-continuous adapted process at increasing levels
@@ -210,7 +173,9 @@ theorem isLocalizingSequence_hittingAfter_Ici (hA : Adapted F A)
     (hc : Tendsto c atTop (𝓝 ⊤)) (hcm : Monotone c) (n : ι) :
     ProbabilityTheory.IsLocalizingSequence F
       (fun k ω ↦ Function.hittingAfter (A · ω) (Ici (c k)) n) P where
-  isStoppingTime _ := hA.isStoppingTime_hittingAfter_Ici_of_monotone hcont hmono _ n
+  isStoppingTime _ := hA.isStoppingTime_hittingAfter_of_monotone hmono
+    (fun ω ↦ isRightContinuous_iff_continuousWithinAt_Ici.2 (hcont ω)) isClosed_Ici
+    (IsUpperSet.Ici _) n
   tendsto_top := hfinite.mono fun ω hω =>
     (hmono ω).tendsto_hittingAfter_Ici (hcont ω) hω hc
   mono := ae_of_all _ fun ω _ _ hij =>

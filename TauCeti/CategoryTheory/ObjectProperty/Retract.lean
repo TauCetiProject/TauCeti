@@ -25,12 +25,15 @@ endomorphisms.
 
 The zero objects form a property stable under retracts; since stability under retracts passes to
 inverse images along functors (an instance in Mathlib), the objects that a functor sends to zero
-form a property stable under retracts too. A property closed under subobjects is stable under
-retracts.
+form a property stable under retracts too. A property closed under subobjects or under quotients is
+stable under retracts.
 
 Conversely, the essential image of a fully faithful functor out of an idempotent-complete category
 is stable under retracts: a retract of `F.obj Z` is cut out by an idempotent of `F.obj Z`, which
 comes from an idempotent of `Z`, and its splitting in the source is sent to the retract.
+
+For an arbitrary functor `P`, the retract closure of the essential image of `P` consists of the
+retracts of the objects `P.obj X`.
 
 ## Main results
 
@@ -38,6 +41,8 @@ comes from an idempotent of `Z`, and its splitting in the source is sent to the 
   property stable under retracts in an idempotent-complete category is idempotent complete.
 * `CategoryTheory.Functor.essImage_isStableUnderRetracts`: the essential image of a fully faithful
   functor out of an idempotent-complete category is stable under retracts.
+* `CategoryTheory.Functor.prop_retractClosure_essImage_iff`: an object is in the retract closure of
+  the essential image of `P` exactly when it is a retract of an object `P.obj X`.
 -/
 
 public section
@@ -89,6 +94,12 @@ instance (priority := 100) isStableUnderRetracts_of_isClosedUnderSubobjects {C :
     [Category* C] (P : ObjectProperty C) [P.IsClosedUnderSubobjects] : P.IsStableUnderRetracts where
   of_retract h hY := P.prop_of_mono h.i hY
 
+/-- A property closed under quotients is stable under retracts, since the retraction of a retract
+is an epimorphism. -/
+instance (priority := 100) isStableUnderRetracts_of_isClosedUnderQuotients {C : Type*}
+    [Category* C] (P : ObjectProperty C) [P.IsClosedUnderQuotients] : P.IsStableUnderRetracts where
+  of_retract h hY := P.prop_of_epi h.r hY
+
 end CategoryTheory.ObjectProperty
 
 namespace CategoryTheory.Functor
@@ -110,5 +121,14 @@ instance essImage_isStableUnderRetracts {C D : Type*} [Category* C] [Category* D
       simp [h₁]
     · rw [Category.assoc, ← F.map_comp_assoc, ← hri]
       simp
+
+/-- An object is in the retract closure of the essential image of a functor `P` exactly when it is a
+retract of an object `P.obj X`. -/
+theorem prop_retractClosure_essImage_iff {C D : Type*} [Category* C] [Category* D] (P : C ⥤ D)
+    {Y : D} :
+    P.essImage.retractClosure Y ↔ ∃ X, Nonempty (Retract Y (P.obj X)) := by
+  refine ⟨?_, fun ⟨X, ⟨r⟩⟩ ↦ ObjectProperty.prop_retractClosure (P.obj_mem_essImage X) r⟩
+  rintro ⟨_, ⟨X, ⟨i⟩⟩, ⟨r⟩⟩
+  exact ⟨X, ⟨r.trans i.symm.retract⟩⟩
 
 end CategoryTheory.Functor

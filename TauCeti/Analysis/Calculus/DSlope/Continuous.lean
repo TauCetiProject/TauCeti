@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.Complex.RemovableSingularity
 public import TauCeti.Analysis.Calculus.DSlope.Basic
+import TauCeti.Analysis.Calculus.Deriv.Slope
 
 /-!
 # Joint continuity of `dslope`
@@ -125,26 +126,20 @@ theorem continuousOn_dslope_prod {U : Set 𝕜} (hU : IsOpen U) (hf : ContDiffOn
   rcases eq_or_ne w₀ c₀ with rfl | hne
   · -- On the diagonal, `dslope f c c = deriv f c` is controlled by continuity of `deriv f`, and
     -- the off-diagonal difference quotients by strict differentiability of `f` at `w₀`.
-    have hstrict := (hasDerivAtFilter_iff_isLittleO.mp ((hf.contDiffAt
-      (hU.mem_nhds hw₀)).hasStrictDerivAt_deriv one_ne_zero)).comp_tendsto
-        (continuous_swap.tendsto (w₀, w₀))
+    have hstrict := ((hf.contDiffAt (hU.mem_nhds hw₀)).hasStrictDerivAt_deriv
+      one_ne_zero).tendsto_slope
     have hderiv : Tendsto (fun p : 𝕜 × 𝕜 ↦ deriv f p.1) (𝓝 (w₀, w₀)) (𝓝 (deriv f w₀)) :=
       ((hf.continuousOn_deriv_of_isOpen hU le_rfl).continuousAt
         (hU.mem_nhds hw₀)).tendsto.comp continuousAt_fst
-    rw [ContinuousAt, dslope_same, Metric.tendsto_nhds]
-    intro ε hε
-    filter_upwards [hstrict.def (half_pos hε), Metric.tendsto_nhds.mp hderiv ε hε]
-      with p hp hp'
-    rcases eq_or_ne p.2 p.1 with h | h
-    · rwa [h, dslope_same]
-    · have hd : p.2 - p.1 ≠ 0 := sub_ne_zero.2 h
-      simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap] at hp
-      rw [dslope_of_ne f h, dist_eq_norm, ← inv_smul_smul₀ hd (slope f p.1 p.2 - deriv f w₀),
-        norm_smul, norm_inv, smul_sub, sub_smul_slope]
-      calc ‖p.2 - p.1‖⁻¹ * ‖f p.2 - f p.1 - (p.2 - p.1) • deriv f w₀‖
-          ≤ ‖p.2 - p.1‖⁻¹ * (ε / 2 * ‖p.2 - p.1‖) := by gcongr
-        _ = ε / 2 := by field_simp [norm_ne_zero_iff.2 hd]
-        _ < ε := half_lt_self hε
+    rw [ContinuousAt, dslope_same]
+    refine (tendsto_sup.2 ⟨hstrict.congr' ?_, (hderiv.mono_left inf_le_left).congr' ?_⟩).mono_left
+      (nhds_eq_nhdsWithin_sup_nhdsWithin (w₀, w₀)
+        (union_compl_self {p : 𝕜 × 𝕜 | p.1 ≠ p.2}).symm).le
+    · exact eventually_inf_principal.2 <| Eventually.of_forall fun p hp ↦
+        (dslope_of_ne f (Ne.symm hp)).symm
+    · refine eventually_inf_principal.2 <| Eventually.of_forall fun p hp ↦ ?_
+      dsimp only
+      rw [show p.2 = p.1 from (not_not.1 hp).symm, dslope_same]
   · -- Off the diagonal, `dslope` is locally the difference quotient.
     have hcont : ∀ z ∈ U, ContinuousAt f z := fun z hz ↦
       hf.continuousOn.continuousAt (hU.mem_nhds hz)
