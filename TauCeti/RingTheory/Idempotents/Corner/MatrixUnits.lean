@@ -139,6 +139,27 @@ theorem algEquivMatrixCorner_symm_apply (hf : IsIdempotentElem f)
     (a : Matrix n n hf.Corner) :
     (hf.algEquivMatrixCorner A h hsum).symm a = ∑ i, ∑ j, c i * (a i j).val * r j := (rfl)
 
+/-- The corner entry `a` placed between column `i` and row `j` gives a single-entry matrix. -/
+@[simp]
+theorem algEquivMatrixCorner_apply_mul_val_mul (hf : IsIdempotentElem f)
+    (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1)
+    (i j : n) (a : hf.Corner) :
+    hf.algEquivMatrixCorner A h hsum (c i * a.val * r j) = single i j a := by
+  refine Matrix.ext fun k l ↦ Subtype.ext ?_
+  rw [val_algEquivMatrixCorner_apply, show r k * (c i * a.val * r j) * c l =
+    r k * c i * a.val * (r j * c l) by simp only [mul_assoc], h, h, single_apply]
+  by_cases hki : k = i <;> by_cases hjl : j = l <;>
+    simp [hki, hjl, (eq_comm : i = k ↔ k = i)]
+
+/-- Column `i` times row `j` maps to the matrix unit at `(i, j)`. -/
+@[simp]
+theorem algEquivMatrixCorner_apply_mul (hf : IsIdempotentElem f)
+    (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1)
+    (i j : n) :
+    hf.algEquivMatrixCorner A h hsum (c i * r j) = single i j 1 := by
+  simpa only [Corner.val_one, column_mul h hsum] using
+    hf.algEquivMatrixCorner_apply_mul_val_mul (A := A) h hsum i j 1
+
 /-- The entries of the matrix of `x` are its coordinates on the columns:
 `x cⱼ = ∑ᵢ cᵢ aᵢⱼ`, where `aᵢⱼ ∈ f R f` are the entries of the matrix of `x`. -/
 theorem sum_mul_algEquivMatrixCorner_apply (hf : IsIdempotentElem f)
@@ -163,12 +184,6 @@ theorem completeOrthogonalIdempotents : CompleteOrthogonalIdempotents fun i ↦ 
   idem := hE.isIdempotentElem
   ortho _ _ h := hE.mul_of_ne h _ _
   complete := hE.sum_eq_one
-
-/-- `E_{bi} x E_{jb}` lies in the corner of `E_{bb}`. -/
-theorem mul_mul_mem_corner (b i j : n) (x : R) :
-    E b i * x * E j b ∈ Subsemigroup.corner (E b b) :=
-  (Subsemigroup.mem_corner_iff (hE.isIdempotentElem b)).2
-    ⟨by rw [← mul_assoc, ← mul_assoc, hE.mul_same], by rw [mul_assoc, hE.mul_same]⟩
 
 end Semiring
 
@@ -202,9 +217,10 @@ unit `Matrix.single i j 1`. -/
 @[simp]
 theorem algEquivMatrixCorner_apply_eq_single_one (b i j : n) :
     hE.algEquivMatrixCorner A b (E i j) = single i j 1 := by
-  refine Matrix.ext fun k l ↦ Subtype.ext ?_
-  rw [val_algEquivMatrixCorner_apply, hE.mul_mul_eq, single_apply]
-  split_ifs <;> simp
+  simpa only [algEquivMatrixCorner, hE.mul_same] using
+    ((hE.isIdempotentElem b).algEquivMatrixCorner_apply_mul (A := A)
+      (c := fun i ↦ E i b) (r := fun i ↦ E b i) (fun i j ↦ hE.mul_eq b i j b)
+      (by simp only [hE.mul_same, hE.sum_eq_one]) i j)
 
 /-- Through the isomorphism `R ≃ₐ[A] Mₙ(E_{bb} R E_{bb})`, the map `(aᵢⱼ) ↦ ∑ aᵢⱼ Eᵢⱼ` becomes
 the entrywise scalar map `(aᵢⱼ) ↦ (aᵢⱼ E_{bb})ᵢⱼ`. -/

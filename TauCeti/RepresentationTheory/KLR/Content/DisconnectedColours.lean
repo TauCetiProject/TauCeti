@@ -7,10 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Content.DisjointColours
 import TauCeti.RepresentationTheory.KLR.DisconnectedColours
-import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
+import TauCeti.RepresentationTheory.KLR.Content.Induction.Exact
 import TauCeti.RepresentationTheory.KLR.Grading
 import TauCeti.RingTheory.Idempotents.Corner.MatrixUnits
-import TauCeti.RingTheory.Idempotents.Corner.TensorProduct
 
 /-!
 # Quiver Hecke algebras of disconnected contents are matrix algebras
@@ -72,6 +71,8 @@ noncomputable section
 
 open scoped TensorProduct
 
+open MulOpposite
+
 namespace TauCeti.KLR.QuiverHeckeAlgebra
 
 open BraidGroup
@@ -86,7 +87,8 @@ private theorem cartan_eq_zero_of_shuffle_inversion
     {i : Fin n → I} {j : Fin m → I} (hi : content i = β) (hj : content j = ν)
     {a b : Fin (n + m)} (hab : a < b) (hinv : u b < u a) :
     A.cartan (Fin.append i j a) (Fin.append i j b) = 0 := by
-  obtain ⟨a, b, rfl, rfl⟩ := exists_castAdd_natAdd_of_isMinimalCosetRep hu hab hinv
+  obtain ⟨a, b, rfl, rfl⟩ :=
+    exists_castAdd_natAdd_of_isMinimalCosetRep_blockParabolicSet hu hab hinv
   rw [Fin.append_left, Fin.append_right]
   exact h _ (by simp [← hi, support_content]) _ (by simp [← hj, support_content])
 
@@ -212,19 +214,6 @@ variable [Fintype I] [CommRing k] {A : SymmetrizableDatum I} (P : Parameters A k
   (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
     (permCoxeterSystem (n + m)).wordProd (ω u) = u)
 
-/-- The shuffle crossing `ψ_(ω u) e(β, ν)`, as an element of `R(β + ν)`. -/
-private def column (β ν : I →₀ ℕ) (u : Equiv.Perm (Fin (n + m))) :
-    (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner :=
-  (isIdempotentElem_contentIdempotent (β + ν)).compress
-    (((ω u).map psi).prod * concatIdempotent P n m β ν)
-
-private theorem val_column (u : Equiv.Perm (Fin (n + m))) :
-    (column P ω β ν u).val = ((ω u).map psi).prod * concatIdempotent P n m β ν := by
-  rw [column, IsIdempotentElem.val_compress, mul_assoc, mul_assoc,
-    concatIdempotent_mul_contentIdempotent_add, ← mul_assoc,
-    (isMulCentral_contentIdempotent (β + ν)).comm, mul_assoc,
-    contentIdempotent_add_mul_concatIdempotent]
-
 open scoped Classical in
 include h hβ hν hω hprod in
 /-- The decomposition of `exists_rows`, inside `R(β + ν)`. -/
@@ -232,16 +221,23 @@ private theorem exists_corner_rows :
     ∃ r : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
         (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner,
       (∀ u v : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
-        r u * column P ω β ν v = if u = v then contentConcatIdempotent P n m β ν else 0) ∧
+        r u * (inductionBimoduleShuffleBasis P β ν ω hω hprod v).val =
+          if u = v then contentConcatIdempotent P n m β ν else 0) ∧
       ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
-        column P ω β ν u * r u = 1 := by
+        (inductionBimoduleShuffleBasis P β ν ω hω hprod u).val * r u = 1 := by
   obtain ⟨r, hr, hsum⟩ := exists_rows P h hβ hν ω hω hprod
   let φ := (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).compressAlgHom k
     (isMulCentral_contentIdempotent (β + ν))
   have hf : φ (concatIdempotent P n m β ν) = contentConcatIdempotent P n m β ν :=
     Subtype.ext (by simp [φ])
-  have hcol (u) : column P ω β ν u = φ (((ω u).map psi).prod * concatIdempotent P n m β ν) := by
-    rw [column, IsIdempotentElem.compressAlgHom_apply]
+  have hcol
+      (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}) :
+      (inductionBimoduleShuffleBasis P β ν ω hω hprod u).val =
+        φ (((ω u).map psi).prod * concatIdempotent P n m β ν) := by
+    apply Subtype.ext
+    rw [val_val_inductionBimoduleShuffleBasis, IsIdempotentElem.val_compressAlgHom, ← mul_assoc,
+      (isMulCentral_contentIdempotent (β + ν)).comm (((ω u).map psi).prod), mul_assoc,
+      contentIdempotent_add_mul_concatIdempotent]
   refine ⟨fun u ↦ φ (r u), fun u v ↦ ?_, ?_⟩
   · rw [hcol, ← map_mul, hr, apply_ite φ, map_zero, hf]
   · simp only [hcol, ← map_mul]
@@ -270,6 +266,17 @@ def contentMatrixAlgEquiv :
   (contentConcatAlgEquiv P n m (A.disjoint_of_cartan_eq_zero h)).symm.mapMatrix
 
 open scoped Classical in
+private theorem contentConcat_contentMatrixAlgEquiv_apply
+    (x : (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner)
+    (u v : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}) :
+    contentConcat P n m β ν (contentMatrixAlgEquiv P h hβ hν ω hω hprod x u v) =
+      (isIdempotentElem_contentConcatIdempotent P n m β ν).algEquivMatrixCorner k
+        (exists_corner_rows P h hβ hν ω hω hprod).choose_spec.1
+        (exists_corner_rows P h hβ hν ω hω hprod).choose_spec.2 x u v := by
+  rw [contentMatrixAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.mapMatrix_apply, Matrix.map_apply,
+    contentConcat_contentConcatAlgEquiv_symm]
+
+open scoped Classical in
 /-- The entries of the matrix of `x ∈ R(β + ν)` are the coordinates of left multiplication by `x`
 on the shuffle crossings: `x ψ_(ω v) e(β, ν) = ∑_u ψ_(ω u) ι(x_{uv})`, where `ι` is
 concatenation. -/
@@ -280,17 +287,16 @@ theorem sum_psi_mul_contentConcat_contentMatrixAlgEquiv
       ((ω u).map psi).prod *
         (contentConcat P n m β ν (contentMatrixAlgEquiv P h hβ hν ω hω hprod x u v)).val.val =
       x.val * ((ω v).map psi).prod * concatIdempotent P n m β ν := by
-  obtain ⟨hr, hsum⟩ := (exists_corner_rows P h hβ hν ω hω hprod).choose_spec
+  have H := (exists_corner_rows P h hβ hν ω hω hprod).choose_spec
   have hx := congrArg Subtype.val (IsIdempotentElem.sum_mul_algEquivMatrixCorner_apply (A := k)
-    (isIdempotentElem_contentConcatIdempotent P n m β ν) hr hsum x v)
-  rw [IsIdempotentElem.Corner.val_sum, IsIdempotentElem.Corner.val_mul, val_column,
-    ← mul_assoc] at hx
+    (isIdempotentElem_contentConcatIdempotent P n m β ν) H.1 H.2 x v)
+  rw [IsIdempotentElem.Corner.val_sum, IsIdempotentElem.Corner.val_mul,
+    val_val_inductionBimoduleShuffleBasis, ← mul_assoc] at hx
   rw [← hx]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [contentMatrixAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.mapMatrix_apply, Matrix.map_apply,
-    contentConcat_contentConcatAlgEquiv_symm, IsIdempotentElem.Corner.val_mul, val_column,
-    mul_assoc, ← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
-    IsIdempotentElem.mul_corner_val]
+  rw [contentConcat_contentMatrixAlgEquiv_apply, IsIdempotentElem.Corner.val_mul,
+    val_val_inductionBimoduleShuffleBasis, mul_assoc, ← val_contentConcatIdempotent,
+    ← IsIdempotentElem.Corner.val_mul, IsIdempotentElem.mul_corner_val]
 
 open scoped Classical in
 /-- **Coordinates characterise the matrix.** A matrix `M` over `R(β) ⊗ R(ν)` is the matrix of
@@ -310,24 +316,35 @@ theorem contentMatrixAlgEquiv_apply_eq_iff
             ((ω u).map psi).prod * (contentConcat P n m β ν (M u v)).val.val := by
   simp only [← sum_psi_mul_contentConcat_contentMatrixAlgEquiv P h hβ hν ω hω hprod x]
   refine ⟨fun hM v ↦ by rw [hM], fun hM ↦ Matrix.ext fun u v ↦ ?_⟩
-  -- The shuffle crossings are independent over the image of concatenation.
-  have hv := hM v
-  simp only [val_val_contentConcat, ← shuffleConcatMap_apply (P := P) ω] at hv
-  exact IsIdempotentElem.map_cornerValLinearMap_injective _ _
-    (congrFun ((shuffleConcatMap_bijective ω hω hprod).injective hv) u)
+  let b := inductionBimoduleShuffleBasis P β ν ω hω hprod
+  have hsmul (w) (t : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+      (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :
+      (op t • b w).val.val = ((ω w.val).map psi).prod * (contentConcat P n m β ν t).val.val := by
+    dsimp only [b]
+    rw [IsIdempotentElem.InductionBimodule.val_op_smul, IsIdempotentElem.Corner.val_mul,
+      val_val_inductionBimoduleShuffleBasis, mul_assoc, ← val_contentConcatIdempotent,
+      ← IsIdempotentElem.Corner.val_mul, IsIdempotentElem.mul_corner_val]
+  have heq : ∑ w, op (contentMatrixAlgEquiv P h hβ hν ω hω hprod x w v) • b w =
+      ∑ w, op (M w v) • b w := by
+    apply IsIdempotentElem.InductionBimodule.ext
+    apply Subtype.ext
+    simp only [← IsIdempotentElem.InductionBimodule.coe_toIdeal, map_sum, Submodule.coe_sum,
+      IsIdempotentElem.Corner.val_sum]
+    simpa only [IsIdempotentElem.InductionBimodule.coe_toIdeal, hsmul] using hM v
+  exact op_injective ((Fintype.linearIndependent_iffₛ.mp b.linearIndependent) _ _ heq u)
 
 open scoped Classical in
-/-- The shuffle expansion of column `v` of a diagonal matrix unit with entry `t`. -/
+/-- The shuffle expansion of column `v` of a single-entry matrix. -/
 private theorem sum_psi_mul_contentConcat_single
-    (u v : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
+    (u j v : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
     (t : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
       (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :
     ∑ w : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
-        ((ω w).map psi).prod * (contentConcat P n m β ν (Matrix.single u u t w v)).val.val =
-      if u = v then ((ω u).map psi).prod * (contentConcat P n m β ν t).val.val else 0 := by
+        ((ω w).map psi).prod * (contentConcat P n m β ν (Matrix.single u j t w v)).val.val =
+      if j = v then ((ω u).map psi).prod * (contentConcat P n m β ν t).val.val else 0 := by
   rw [Finset.sum_eq_single u (fun w _ hw ↦ ?_) (by simp)]
   · split_ifs with huv
-    · rw [huv, Matrix.single_apply_same]
+    · rw [← huv, Matrix.single_apply_same]
     · rw [Matrix.single_apply_of_col_ne _ _ huv, map_zero]
       simp
   · rw [Matrix.single_apply_of_row_ne hw.symm, map_zero]
@@ -362,6 +379,49 @@ theorem contentMatrixAlgEquiv_compress_e
   · rfl
 
 open scoped Classical in
+/-- A shuffle crossing followed by a concatenated tensor maps to the corresponding entry in
+the identity column. -/
+@[simp]
+theorem contentMatrixAlgEquiv_compress_psi_prod_mul_contentConcat
+    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
+    (t : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+      (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :
+    contentMatrixAlgEquiv P h hβ hν ω hω hprod
+        ((isIdempotentElem_contentIdempotent (β + ν)).compress
+          (((ω u).map psi).prod * (contentConcat P n m β ν t).val.val)) =
+      Matrix.single u ⟨1, (permCoxeterSystem (n + m)).isMinimalCosetRep_one _⟩ t := by
+  have hdisj := A.disjoint_of_cartan_eq_zero h
+  let z := contentConcat P n m β ν t
+  have hz : z.val.val * concatIdempotent P n m β ν = z.val.val := by
+    rw [← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
+      IsIdempotentElem.corner_val_mul]
+  have hcompress := (isIdempotentElem_contentIdempotent (β + ν)).val_compress_of_commute
+    ((isMulCentral_contentIdempotent (β + ν)).comm (((ω u).map psi).prod * z.val.val))
+  rw [← mul_assoc, (isMulCentral_contentIdempotent (β + ν)).comm (((ω u).map psi).prod),
+    mul_assoc, (isIdempotentElem_contentIdempotent (β + ν)).mul_corner_val z.val] at hcompress
+  refine (contentMatrixAlgEquiv_apply_eq_iff P h hβ hν ω hω hprod _ _).mpr fun v ↦ ?_
+  rw [sum_psi_mul_contentConcat_single, hcompress]
+  split_ifs with hv
+  · rw [← hv]
+    have hω₁ : ω 1 = [] := by
+      let W := permCoxeterSystem (n + m)
+      have hone := W.isMinimalCosetRep_one (blockParabolicSet n m)
+      rw [← List.length_eq_zero_iff, ← (hω 1 hone).eq, hprod 1 hone, CoxeterSystem.length_one]
+    rw [hω₁, List.map_nil, List.prod_nil, mul_one, mul_assoc, hz]
+  · calc
+      _ = ((ω u).map psi).prod * z.val.val *
+          (concatIdempotent P n m β ν * ((ω v).map psi).prod *
+            concatIdempotent P n m β ν) := by
+        rw [show ((ω u).map psi).prod * z.val.val *
+            (concatIdempotent P n m β ν * ((ω v).map psi).prod * concatIdempotent P n m β ν) =
+          ((ω u).map psi).prod * (z.val.val * concatIdempotent P n m β ν) *
+            ((ω v).map psi).prod * concatIdempotent P n m β ν by simp only [mul_assoc], hz]
+      _ = 0 := by
+        rw [concatIdempotent_mul_psi_prod_mul_concatIdempotent_eq_zero hdisj
+          (by rw [hprod v v.property]; exact v.property)
+          (by rw [hprod v v.property]; exact fun hv₁ ↦ hv (Subtype.ext hv₁.symm)), mul_zero]
+
+open scoped Classical in
 /-- The isomorphism with matrices sends the concatenation `ι(t)` of `t ∈ R(β) ⊗ R(ν)` to the
 matrix with entry `t` at the identity shuffle and zero elsewhere. -/
 @[simp]
@@ -371,22 +431,11 @@ theorem contentMatrixAlgEquiv_contentConcat
     contentMatrixAlgEquiv P h hβ hν ω hω hprod (contentConcat P n m β ν t).val =
       Matrix.single ⟨1, (permCoxeterSystem (n + m)).isMinimalCosetRep_one _⟩
         ⟨1, (permCoxeterSystem (n + m)).isMinimalCosetRep_one _⟩ t := by
-  have hdisj := A.disjoint_of_cartan_eq_zero h
-  refine (contentMatrixAlgEquiv_apply_eq_iff P h hβ hν ω hω hprod _ _).mpr fun v ↦ ?_
   have hone := (permCoxeterSystem (n + m)).isMinimalCosetRep_one (blockParabolicSet n m)
   have hω₁ : ω 1 = [] := by
     rw [← List.length_eq_zero_iff, ← (hω 1 hone).eq, hprod 1 hone, CoxeterSystem.length_one]
-  have habs : (contentConcat P n m β ν t).val.val * concatIdempotent P n m β ν =
-      (contentConcat P n m β ν t).val.val := by
-    rw [← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
-      IsIdempotentElem.corner_val_mul]
-  rw [sum_psi_mul_contentConcat_single]
-  split_ifs with hv
-  · rw [← hv, hω₁, List.map_nil, List.prod_nil, mul_one, one_mul, habs]
-  · rw [← habs, mul_assoc, mul_assoc, ← mul_assoc (concatIdempotent P n m β ν),
-      concatIdempotent_mul_psi_prod_mul_concatIdempotent_eq_zero hdisj
-        (by rw [hprod v v.property]; exact v.property)
-        (by rw [hprod v v.property]; exact fun hv₁ ↦ hv (Subtype.ext hv₁.symm)), mul_zero]
+  simpa only [hω₁, List.map_nil, List.prod_nil, one_mul, IsIdempotentElem.compress_val] using
+    contentMatrixAlgEquiv_compress_psi_prod_mul_contentConcat P h hβ hν ω hω hprod ⟨1, hone⟩ t
 
 include h hβ hν in
 /-- **Matrices of size a binomial coefficient.** For contents `β` and `ν` of heights `n` and `m`

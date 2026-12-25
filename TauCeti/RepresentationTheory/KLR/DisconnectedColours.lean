@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.Finset.Inversions
 public import TauCeti.Data.Fin.Basic
 public import TauCeti.RepresentationTheory.KLR.Grading
 public import TauCeti.RepresentationTheory.KLR.Presentation
@@ -122,23 +123,24 @@ theorem exists_unit_psi_prod_mul_psi_prod_reverse {ω : List (Fin (n - 1))}
   induction ω with
   | nil => exact ⟨1, by simp, by simp⟩
   | cons r ω ih =>
-    have hω' : (permCoxeterSystem n).IsReduced ω := by simpa using hω.drop 1
-    have hdesc := isLeftDescent_permCoxeterSystem_iff.mp
-      hω.isLeftDescent_wordProd_cons
+    have hdesc := isLeftDescent_permCoxeterSystem_iff.mp hω.isLeftDescent_wordProd_cons
     simp only [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple] at hl hdesc ⊢
     set w := (permCoxeterSystem n).wordProd ω with hw
     have hab : w.symm (strand r) < w.symm (strandSucc r) := by
       simpa [Equiv.Perm.inv_def] using hdesc
-    -- The inversions of `w` stay inversions of `s_r w`, which has one more, at the letter `r`.
-    obtain ⟨c, hc, hc'⟩ := ih hω' fun a b hlt hinv ↦ hl a b hlt <| by
-      refine lt_of_not_ge fun hge ↦ ?_
-      have hne := (transposition r).injective.ne (w.injective.ne hlt.ne)
-      obtain ⟨h₁, h₂⟩ := eq_strand_of_transposition_lt hinv
-        (lt_of_le_of_ne (by simpa using hge) (by simpa using hne))
-      rw [← h₁, ← h₂, Equiv.symm_apply_apply, Equiv.symm_apply_apply] at hab
-      exact hab.not_gt hlt
-    have hA : A.cartan (l (w.symm (strand r))) (l (w.symm (strandSucc r))) = 0 :=
-      hl _ _ hab (by simp [Fin.lt_def])
+    have hcover : strand r ⋖ strandSucc r := Fin.covBy_of_val_add_one_eq (by simp)
+    have hinversions : Finset.univ.inversions (transposition r * w) =
+        insert (w.symm (strand r), w.symm (strandSucc r)) (Finset.univ.inversions w) := by
+      rw [transposition_eq_swap, w.inversions_swap_mul_of_lt hcover hab, Equiv.Perm.inv_def]
+    have hcartan (a b) (hm : (a, b) ∈ Finset.univ.inversions (transposition r * w)) :
+        A.cartan (l a) (l b) = 0 := by
+      simp only [Finset.mem_inversions, Finset.mem_univ, true_and] at hm
+      exact hl a b hm.1 hm.2
+    obtain ⟨c, hc, hc'⟩ := ih (by simpa using hω.drop 1) fun a b hlt hinv ↦ hcartan a b (by
+      rw [hinversions]
+      exact Finset.mem_insert_of_mem
+        (by simpa only [Finset.mem_inversions, Finset.mem_univ, true_and] using And.intro hlt hinv))
+    have hA := hcartan _ _ (by rw [hinversions]; exact Finset.mem_insert_self _ _)
     -- On either side of the crossing at `r`, the square of `ψ_r` is the same unit.
     obtain ⟨t, ht, ht'⟩ := exists_unit_psi_mul_self_mul_e P (l := l ∘ w.symm)
       (by simpa only [mk_eq_strand, mk_eq_strandSucc, Function.comp_apply] using hA)

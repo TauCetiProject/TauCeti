@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Content.Induction
-import TauCeti.Algebra.Central.TensorProduct
-import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
+import TauCeti.RepresentationTheory.KLR.Content.Induction.Exact
 import TauCeti.RepresentationTheory.KLR.Grading
-import TauCeti.RingTheory.Idempotents.Corner.TensorProduct
 
 /-!
 # Concatenation of quiver Hecke algebras of disjoint contents
@@ -35,8 +33,8 @@ strands, although `e(αᵢ, αᵢ)` is the unit of `R(2αᵢ)`.
 
 * `TauCeti.KLR.QuiverHeckeAlgebra.eq_of_append_comp_symm_eq`: for disjoint contents, a shuffle is
   determined by the sequence `(ij) ∘ u⁻¹` it carries a concatenation `ij` to.
-* `TauCeti.KLR.QuiverHeckeAlgebra.contentConcat_bijective`: it is onto `e(β, ν) R(β + ν) e(β, ν)`
-  for contents with disjoint supports.
+* `TauCeti.KLR.QuiverHeckeAlgebra.contentConcat_bijective`: concatenation
+  `R(β) ⊗ R(ν) → e(β, ν) R(β + ν) e(β, ν)` is bijective for contents with disjoint supports.
 
 ## References
 
@@ -116,8 +114,8 @@ theorem sum_e_append_comp_symm_eq_contentIdempotent (hβν : Disjoint β.support
     obtain ⟨i, j, u, hi, hj, hu, h⟩ := exists_append_comp_symm_eq hβ hν hq
     exact ⟨(⟨u, hu⟩, i, j), by simp [hi, hj], h⟩
 
-/-- For disjoint contents, `e((ij) ∘ u⁻¹) ψ_ω e(β, ν)` vanishes unless `ω` is a word of the shuffle
-`u`, in which case it is `ψ_ω e(ij)`. -/
+/-- Let `ω` be a word of an `(n, m)`-shuffle `v`. For disjoint contents and a shuffle `u`,
+`e((ij) ∘ u⁻¹) ψ_ω e(β, ν)` is `ψ_ω e(ij)` if `u = v` and zero otherwise. -/
 theorem e_append_comp_symm_mul_psi_prod_mul_concatIdempotent
     (hβν : Disjoint β.support ν.support) {ω : List (Fin (n + m - 1))}
     {u v : Equiv.Perm (Fin (n + m))} (hωv : (permCoxeterSystem (n + m)).wordProd ω = v)
@@ -148,16 +146,19 @@ theorem concatIdempotent_mul_psi_prod_mul_concatIdempotent_eq_zero
       ((permCoxeterSystem (n + m)).wordProd ω))
     (h1 : (permCoxeterSystem (n + m)).wordProd ω ≠ 1) :
     concatIdempotent P n m β ν * (ω.map psi).prod * concatIdempotent P n m β ν = 0 := by
-  simp only [concatIdempotent_eq_sum, Finset.sum_mul, Finset.mul_sum]
-  refine Finset.sum_eq_zero fun i hi ↦ Finset.sum_eq_zero fun j hj ↦
-    Finset.sum_eq_zero fun i' hi' ↦ Finset.sum_eq_zero fun j' hj' ↦ ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi hj hi' hj'
-  rw [e_mul_psi_prod_wordProd P, mul_assoc, e_mul_e, ite_eq_right, mul_zero]
-  intro h
-  refine h1 (eq_of_append_comp_symm_eq hβν hω (CoxeterSystem.isMinimalCosetRep_one _ _)
-    hi hj hi' hj' ?_)
-  rw [← h, Function.comp_assoc, Equiv.self_comp_symm, ← Equiv.Perm.inv_def, inv_one,
-    Equiv.Perm.coe_one]
+  rw [mul_assoc]
+  conv_lhs =>
+    arg 1
+    rw [concatIdempotent_eq_sum]
+  rw [Finset.sum_mul]
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_eq_zero fun j hj ↦ ?_
+  have h := e_append_comp_symm_mul_psi_prod_mul_concatIdempotent (P := P) hβν rfl
+    (CoxeterSystem.isMinimalCosetRep_one _ _) hω
+    (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2
+  rw [ite_eq_right (Ne.symm h1)] at h
+  simpa only [Equiv.Perm.one_def, Equiv.refl_symm, Equiv.coe_refl, Function.comp_id] using h
 
 /-! ### Concatenation of disjoint contents is an isomorphism onto the corner -/
 
@@ -167,36 +168,50 @@ theorem contentConcat_bijective (hβν : Disjoint β.support ν.support) :
     Function.Bijective (contentConcat P n m β ν) := by
   classical
   refine ⟨contentConcat_injective P n m β ν, fun z ↦ ?_⟩
-  have hone := (permCoxeterSystem (n + m)).isMinimalCosetRep_one (blockParabolicSet n m)
-  obtain ⟨x, hx⟩ := exists_sum_psi_mul_concat_eq (P := P) (permCoxeterSystem (n + m)).reducedWord
-    (fun u _ ↦ (permCoxeterSystem (n + m)).isReduced_reducedWord u)
-    (fun u _ ↦ (permCoxeterSystem (n + m)).wordProd_reducedWord u) z.val.val
-  -- `e(β, ν)` commutes with the image of concatenation, so it can be moved next to `ψ_u`.
-  have hcomm (t) : concat P n m t * concatIdempotent P n m β ν =
-      concatIdempotent P n m β ν * concat P n m t := by
-    rw [concatIdempotent_def, ← map_mul, ← map_mul]
-    exact congrArg _ (Subalgebra.mem_center_iff.mp (Algebra.TensorProduct.tmul_mem_center
-      (contentIdempotent_mem_center β) (contentIdempotent_mem_center ν)) t)
-  have hz : concatIdempotent P n m β ν * z.val.val * concatIdempotent P n m β ν = z.val.val := by
-    rw [← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
-      ← IsIdempotentElem.Corner.val_mul, IsIdempotentElem.mul_corner_val,
-      IsIdempotentElem.corner_val_mul]
-  refine ⟨TensorProduct.map (isIdempotentElem_contentIdempotent β).compressLinearMap
-    (isIdempotentElem_contentIdempotent ν).compressLinearMap (x ⟨1, hone⟩),
-    Subtype.ext (Subtype.ext ?_)⟩
-  rw [val_val_contentConcat, IsIdempotentElem.map_cornerValLinearMap_map_compressLinearMap,
-    map_mul, map_mul, ← concatIdempotent_def, ← hz, ← hx, Finset.mul_sum, Finset.sum_mul,
-    Finset.sum_eq_single ⟨1, hone⟩ (fun u _ hu ↦ ?_) (by simp)]
-  · simp only [CoxeterSystem.reducedWord_one, List.map_nil, List.prod_nil, one_mul]
-  · have huv := concatIdempotent_mul_psi_prod_mul_concatIdempotent_eq_zero (P := P) (n := n)
-      (m := m) hβν (ω := (permCoxeterSystem (n + m)).reducedWord u)
-      (by simpa only [CoxeterSystem.wordProd_reducedWord] using u.property)
-      (by simpa only [CoxeterSystem.wordProd_reducedWord, ne_eq, Subtype.ext_iff] using hu)
-    calc
-      _ = (concatIdempotent P n m β ν *
-          (((permCoxeterSystem (n + m)).reducedWord u).map psi).prod *
-          concatIdempotent P n m β ν) * concat P n m (x u) := by simp only [mul_assoc, hcomm]
-      _ = 0 := by rw [huv, zero_mul]
+  let W := permCoxeterSystem (n + m)
+  let oneShuffle : {u // W.IsMinimalCosetRep (blockParabolicSet n m) u} :=
+    ⟨1, W.isMinimalCosetRep_one _⟩
+  let b := inductionBimoduleShuffleBasis P β ν W.reducedWord
+    (fun u _ ↦ W.isReduced_reducedWord u) (fun u _ ↦ W.wordProd_reducedWord u)
+  let g := b.repr (IsIdempotentElem.InductionBimodule.mk z.val)
+  have hz := congrArg (fun x ↦ x.val.val)
+    (b.sum_repr (IsIdempotentElem.InductionBimodule.mk z.val))
+  change (∑ u, g u • b u).val.val = _ at hz
+  rw [← IsIdempotentElem.InductionBimodule.coe_toIdeal, map_sum, Submodule.coe_sum,
+    IsIdempotentElem.Corner.val_sum] at hz
+  have hsmul (u) : (g u • b u).val = (b u).val * (contentConcat P n m β ν (g u).unop).val := by
+    simpa only [MulOpposite.op_unop] using
+      IsIdempotentElem.InductionBimodule.val_op_smul (g u).unop (b u)
+  simp only [IsIdempotentElem.InductionBimodule.coe_toIdeal, hsmul,
+    IsIdempotentElem.Corner.val_mul, b, val_val_inductionBimoduleShuffleBasis,
+    IsIdempotentElem.InductionBimodule.val_mk, IsIdempotentElem.corner_val_mul] at hz
+  refine ⟨(g oneShuffle).unop, Subtype.ext (Subtype.ext ?_)⟩
+  calc
+    _ = concatIdempotent P n m β ν *
+        (∑ u : {u // W.IsMinimalCosetRep (blockParabolicSet n m) u},
+          ((W.reducedWord u.val).map psi).prod * concatIdempotent P n m β ν *
+          (contentConcat P n m β ν (g u).unop).val.val) := by
+      rw [Finset.mul_sum, Finset.sum_eq_single oneShuffle (fun u _ hu ↦ ?_) (by simp)]
+      · simp [oneShuffle, W, ← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
+          IsIdempotentElem.mul_corner_val]
+      · have hzero := concatIdempotent_mul_psi_prod_mul_concatIdempotent_eq_zero
+          (P := P) hβν (ω := W.reducedWord u.val)
+          (by
+            change W.IsMinimalCosetRep (blockParabolicSet n m) (W.wordProd (W.reducedWord u.val))
+            rw [W.wordProd_reducedWord]
+            exact u.property)
+          (by
+            change W.wordProd (W.reducedWord u.val) ≠ 1
+            rw [W.wordProd_reducedWord]
+            exact fun heq ↦ hu (Subtype.ext heq))
+        calc
+          _ = (concatIdempotent P n m β ν * ((W.reducedWord u.val).map psi).prod *
+              concatIdempotent P n m β ν) * (contentConcat P n m β ν (g u).unop).val.val := by
+            simp only [mul_assoc]
+          _ = 0 := by rw [hzero, zero_mul]
+    _ = z.val.val := by
+      rw [hz, ← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
+        IsIdempotentElem.mul_corner_val]
 
 /-- **The corner of a concatenation of disjoint contents.** If the contents `β` and `ν` have
 disjoint supports, concatenation is an isomorphism of `k`-algebras from `R(β) ⊗ R(ν)` onto the

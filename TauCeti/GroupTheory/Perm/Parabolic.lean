@@ -739,7 +739,7 @@ theorem isMinimalCosetRep_blockParabolicSet_iff {d : Equiv.Perm (Fin (k + l))} :
 
 /-- An inversion of an `(k, l)`-shuffle consists of a letter of the first block and a letter of the
 second block. -/
-theorem exists_castAdd_natAdd_of_isMinimalCosetRep {u : Equiv.Perm (Fin (k + l))}
+theorem exists_castAdd_natAdd_of_isMinimalCosetRep_blockParabolicSet {u : Equiv.Perm (Fin (k + l))}
     (hu : (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) u)
     {a b : Fin (k + l)} (hab : a < b) (h : u b < u a) :
     ∃ a' b', a = Fin.castAdd l a' ∧ b = Fin.natAdd k b' := by
