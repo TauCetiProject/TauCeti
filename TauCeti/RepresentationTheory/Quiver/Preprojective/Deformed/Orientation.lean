@@ -34,7 +34,8 @@ weight. The undeformed case is `TauCeti.reorientPreprojectiveAlgebraEquiv`.
   carries the deformed relator of `Reorient Q σ` to the signed relator of `Q` minus the same
   weighted sum of vertex idempotents.
 * `TauCeti.reorientDeformedPreprojectiveAlgebraEquiv`: **orientation independence**,
-  `Π^λ(Reorient Q σ) ≃ Π^λ(Q)`.
+  `Π^λ(Reorient Q σ) ≃ Π^λ(Q)`, computed on quotient representatives in both directions and on
+  every arrow generator.
 
 ## References
 
@@ -63,12 +64,20 @@ private noncomputable def reorientDoubledSignUnit :
 private theorem coe_reorientDoubledSignUnit ⦃x y : Symmetrify Q⦄ (b : x ⟶ y) :
     ((reorientDoubledSignUnit k σ b : kˣ) : k) =
       doubledLabelling k (fun _ _ a => reorientSign k σ a) b := by
-  rcases b with a | a
-  · exact (congrArg Units.val (doubledLabelling_of (reorientSignUnit k σ) a)).trans
-      ((reorientSign_eq_coe_reorientSignUnit k σ a).symm.trans
-        (doubledLabelling_of (fun _ _ a => reorientSign k σ a) a).symm)
-  · exact (congrArg Units.val (doubledLabelling_reverse_of (reorientSignUnit k σ) a)).trans
-      (doubledLabelling_reverse_of (fun _ _ a => reorientSign k σ a) a).symm
+  simp only [reorientDoubledSignUnit, val_doubledLabelling, ← reorientSign_eq_coe_reorientSignUnit]
+
+/-- The sign labelling of the doubled quiver takes values in `{1, -1}`, so it is its own inverse. -/
+private theorem coe_inv_reorientDoubledSignUnit ⦃x y : Symmetrify Q⦄ (b : x ⟶ y) :
+    (((reorientDoubledSignUnit k σ b)⁻¹ : kˣ) : k) =
+      doubledLabelling k (fun _ _ a => reorientSign k σ a) b := by
+  rw [← coe_reorientDoubledSignUnit]
+  refine congrArg Units.val (inv_eq_of_mul_eq_one_right ?_)
+  have hs : ∀ ⦃i j : Q⦄ (a : i ⟶ j), reorientSignUnit k σ a * reorientSignUnit k σ a = 1 :=
+    fun _ _ a => by
+      nth_rw 1 [← reorientSignUnit_inv]
+      exact inv_mul_cancel _
+  rw [reorientDoubledSignUnit, ← doubledLabelling_mul]
+  simp only [hs, doubledLabelling_one]
 
 end SignUnit
 
@@ -99,7 +108,7 @@ noncomputable def reorientDeformedPreprojectiveAlgebraEquiv (l : Reorient Q σ �
     ((reorientDoubledEquiv k σ).trans (rescaleEquiv (reorientDoubledSignUnit k σ))) 1 <| by
     rw [AlgEquiv.trans_apply, reorientDoubledEquiv_deformedPreprojectiveRelator, rescaleEquiv_apply,
       rescale_congr _ _ (coe_reorientDoubledSignUnit k σ), map_sub,
-      rescale_gaugedPreprojectiveRelator, map_sum, Units.val_one, one_smul,
+      rescale_doubledLabelling_gaugedPreprojectiveRelator, map_sum, Units.val_one, one_smul,
       deformedPreprojectiveRelator_def,
       gaugedPreprojectiveRelator_congr k (ε' := fun _ _ _ => 1) fun _ _ a => by
         by_cases h : σ a <;> simp [h],
@@ -123,6 +132,21 @@ theorem reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk (l : R
     deformedPreprojectiveAlgebraEquivOfAlgEquiv_deformedPreprojectiveMk, AlgEquiv.trans_apply,
     rescaleEquiv_apply, rescale_congr _ _ (coe_reorientDoubledSignUnit k σ)]
 
+/-- **The inverse of the orientation-independence isomorphism, computed on a quotient
+representative**: it rescales, by `-1`, exactly the arrows `σ` turns around, and then identifies the
+two doubled path algebras. -/
+@[simp]
+theorem reorientDeformedPreprojectiveAlgebraEquiv_symm_deformedPreprojectiveMk
+    (l : Reorient Q σ → k) (x : pathAlgebra k (Symmetrify Q)) :
+    (reorientDeformedPreprojectiveAlgebraEquiv k σ l).symm
+        (deformedPreprojectiveMk k Q (fun v => l (reorientVertex σ v)) x) =
+      deformedPreprojectiveMk k (Reorient Q σ) l ((reorientDoubledEquiv k σ).symm
+        (rescale (doubledLabelling k fun _ _ a => reorientSign k σ a) x)) := by
+  rw [reorientDeformedPreprojectiveAlgebraEquiv,
+    deformedPreprojectiveAlgebraEquivOfAlgEquiv_symm_deformedPreprojectiveMk,
+    AlgEquiv.symm_trans_apply, rescaleEquiv_symm_apply,
+    rescale_congr _ _ (coe_inv_reorientDoubledSignUnit k σ)]
+
 /-- **The orientation-independence isomorphism matches the vertex idempotents.** -/
 theorem reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk_doubledVertexIdempotent
     (l : Reorient Q σ → k) (v : Q) :
@@ -134,6 +158,34 @@ theorem reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk_double
     reorientDoubledEquiv_doubledVertexIdempotent, doubledVertexIdempotent_def,
     rescale_vertexIdempotent]
 
+/-! The four equations below compute the isomorphism on the generators of the reoriented algebra,
+which are the arrows of `Symmetrify (Reorient Q σ)`. As in the undeformed case
+`TauCeti.reorientPreprojectiveAlgebraEquiv_preprojectiveMk_ofArrow_keep`, they are deliberately
+not `simp` lemmas, `TauCeti.PathAlgebra.ofArrow_eq_ofPath` and `Quiver.Symmetrify.of_map` already
+rewriting their left-hand sides. -/
+
+/-- **The isomorphism fixes an arrow which `σ` leaves alone.** -/
+theorem reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk_ofArrow_keep
+    (l : Reorient Q σ → k) {i j : Q} (a : i ⟶ j) (ha : ¬ σ a) :
+    reorientDeformedPreprojectiveAlgebraEquiv k σ l (deformedPreprojectiveMk k (Reorient Q σ) l
+        (ofArrow (Symmetrify.of.map (reorientKeep σ a ha)))) =
+      deformedPreprojectiveMk k Q (fun v => l (reorientVertex σ v))
+        (ofArrow (Symmetrify.of.map a)) := by
+  rw [reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk,
+    reorientDoubledEquiv_ofArrow_keep, rescale_ofArrow, doubledLabelling_of,
+    reorientSign_of_false k ha, one_smul]
+
+/-- **The isomorphism fixes the formal reverse of an arrow which `σ` leaves alone.** -/
+theorem reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk_ofArrow_reverse_keep
+    (l : Reorient Q σ → k) {i j : Q} (a : i ⟶ j) (ha : ¬ σ a) :
+    reorientDeformedPreprojectiveAlgebraEquiv k σ l (deformedPreprojectiveMk k (Reorient Q σ) l
+        (ofArrow (Quiver.reverse (Symmetrify.of.map (reorientKeep σ a ha))))) =
+      deformedPreprojectiveMk k Q (fun v => l (reorientVertex σ v))
+        (ofArrow (Quiver.reverse (Symmetrify.of.map a))) := by
+  rw [reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk,
+    reorientDoubledEquiv_ofArrow_reverse_keep, rescale_ofArrow, doubledLabelling_reverse_of,
+    one_smul]
+
 /-- **The isomorphism exchanges a turned-around arrow with a formal reverse**, without a sign. -/
 theorem reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk_ofArrow_flip
     (l : Reorient Q σ → k) {i j : Q} (a : j ⟶ i) (ha : σ a) :
@@ -141,12 +193,8 @@ theorem reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk_ofArro
         (ofArrow (Symmetrify.of.map (reorientFlip σ a ha)))) =
       deformedPreprojectiveMk k Q (fun v => l (reorientVertex σ v))
         (ofArrow (Quiver.reverse (Symmetrify.of.map a))) := by
-  have h : reorientDoubledEquiv k σ (ofArrow (Symmetrify.of.map (reorientFlip σ a ha)))
-      = ofArrow (Quiver.reverse (Symmetrify.of.map a)) := by
-    rw [reorientDoubledEquiv_ofArrow_normalized, reorientSymmetrify_map_of_flip]
-    exact ofArrow_homOfEq _ _ _
-  rw [reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk, h, rescale_ofArrow,
-    doubledLabelling_reverse_of, one_smul]
+  rw [reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk,
+    reorientDoubledEquiv_ofArrow_flip, rescale_ofArrow, doubledLabelling_reverse_of, one_smul]
 
 /-- **The isomorphism negates the formal reverse of a turned-around arrow.** Together with
 `TauCeti.reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk_ofArrow_flip` this is
@@ -157,12 +205,8 @@ theorem reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk_ofArro
         (ofArrow (Quiver.reverse (Symmetrify.of.map (reorientFlip σ a ha))))) =
       -deformedPreprojectiveMk k Q (fun v => l (reorientVertex σ v))
         (ofArrow (Symmetrify.of.map a)) := by
-  have h : reorientDoubledEquiv k σ
-        (ofArrow (Quiver.reverse (Symmetrify.of.map (reorientFlip σ a ha))))
-      = ofArrow (Symmetrify.of.map a) := by
-    rw [reorientDoubledEquiv_ofArrow_normalized, reorientSymmetrify_map_reverse_of_flip]
-    exact ofArrow_homOfEq _ _ _
-  rw [reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk, h, rescale_ofArrow,
-    doubledLabelling_of, reorientSign_of_true k ha, neg_one_smul, map_neg]
+  rw [reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk,
+    reorientDoubledEquiv_ofArrow_reverse_flip, rescale_ofArrow, doubledLabelling_of,
+    reorientSign_of_true k ha, neg_one_smul, map_neg]
 
 end TauCeti

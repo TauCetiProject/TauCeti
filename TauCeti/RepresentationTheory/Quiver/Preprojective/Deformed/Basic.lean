@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.Gauge
+import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # The deformed preprojective algebra of a finite quiver
@@ -56,9 +57,10 @@ of the weight does not change the algebra up to isomorphism.
 * `TauCeti.deformedPreprojectiveIdeal_eq_span_range`: the global relation and the vertexwise
   relations generate the same ideal.
 * `TauCeti.deformedPreprojectiveMk_preprojectiveRelator`: in `Π^λ(Q)` the preprojective relator
-  equals `∑_v λ_v e_v`, and
-  `TauCeti.sum_deformedPreprojectiveMk_headBacktrackElem_eq_sum_tailBacktrackElem_add_smul` is the
-  same relation at a single vertex.
+  equals `∑_v λ_v e_v`, and `TauCeti.deformedPreprojectiveMk_localPreprojectiveRelator` is the
+  same relation `ρ_v = λ_v e_v` at a single vertex.
+* `TauCeti.map_deformedPreprojectiveRelator_eq_zero_of_forall_localPreprojectiveRelator`: a map
+  satisfying the vertexwise relations kills the deformed relator, so it descends to `Π^λ(Q)`.
 
 ## References
 
@@ -110,30 +112,27 @@ theorem deformedPreprojectiveRelator_eq_sum (l : Q → k) :
       ∑ v : Q, (localPreprojectiveRelator k v - l v • doubledVertexIdempotent k v) := by
   rw [deformedPreprojectiveRelator_def, Finset.sum_sub_distrib, sum_localPreprojectiveRelator]
 
-end Relator
-
-section RelatorCorner
-
-variable (k : Type w) [CommRing k] {Q : Type u} [Quiver.{v} Q] [Fintype Q]
-  [∀ i j : Q, Fintype (i ⟶ j)]
-
 /-- **The corner of the deformed relator at a vertex**: multiplying it on both sides by `e_v`
 gives the local preprojective relator at `v` minus `λ_v e_v`. -/
 theorem deformedPreprojectiveRelator_vertexCorner (l : Q → k) (v : Q) :
     doubledVertexIdempotent k v * deformedPreprojectiveRelator k Q l * doubledVertexIdempotent k v
       = localPreprojectiveRelator k v - l v • doubledVertexIdempotent k v := by
   classical
+  -- Multiplying the weight term on the right by `e_v` first leaves only `λ_v e_v`, so the scalars
+  -- never have to pass the idempotent on the left.
+  have hweight : (∑ w : Q, l w • doubledVertexIdempotent k w) * doubledVertexIdempotent k v
+      = l v • doubledVertexIdempotent k v := by
+    rw [Finset.sum_mul, Finset.sum_eq_single v]
+    · rw [smul_mul_assoc, doubledVertexIdempotent_mul_self]
+    · intro w _ hw
+      rw [smul_mul_assoc, doubledVertexIdempotent_mul_doubledVertexIdempotent_of_ne k hw,
+        smul_zero]
+    · exact fun h => absurd (Finset.mem_univ v) h
   rw [deformedPreprojectiveRelator_def, mul_sub, sub_mul,
-    preprojectiveRelator_vertexCorner_eq_localPreprojectiveRelator, Finset.mul_sum,
-    Finset.sum_mul, Finset.sum_eq_single v]
-  · rw [mul_smul_comm, smul_mul_assoc, doubledVertexIdempotent_mul_self,
-      doubledVertexIdempotent_mul_self]
-  · intro w _ hw
-    rw [mul_smul_comm, doubledVertexIdempotent_mul_doubledVertexIdempotent_of_ne k (Ne.symm hw),
-      smul_zero, zero_mul]
-  · exact fun h => absurd (Finset.mem_univ v) h
+    preprojectiveRelator_vertexCorner_eq_localPreprojectiveRelator, mul_assoc, hweight,
+    doubledVertexIdempotent_mul_smul_self]
 
-end RelatorCorner
+end Relator
 
 /-! ### The relation ideal -/
 
@@ -165,13 +164,6 @@ theorem deformedPreprojectiveIdeal_zero :
   rw [deformedPreprojectiveIdeal_eq_span, preprojectiveIdeal_eq_span,
     deformedPreprojectiveRelator_zero]
 
-end Ideal
-
-section IdealSpan
-
-variable (k : Type w) [CommRing k] (Q : Type u) [Quiver.{v} Q] [Fintype Q]
-  [∀ i j : Q, Fintype (i ⟶ j)]
-
 /-- **The global relation and the vertexwise relations present the same algebra.** The vertexwise
 relators `ρ_v - λ_v e_v` are the corners of the deformed relator, and it is their sum. -/
 theorem deformedPreprojectiveIdeal_eq_span_range (l : Q → k) :
@@ -188,7 +180,7 @@ theorem deformedPreprojectiveIdeal_eq_span_range (l : Q → k) :
     exact TwoSidedIdeal.mul_mem_right _ _ _ (TwoSidedIdeal.mul_mem_left _ _ _
       (deformedPreprojectiveRelator_mem_deformedPreprojectiveIdeal k Q l))
 
-end IdealSpan
+end Ideal
 
 /-! ### The deformed preprojective algebra -/
 
@@ -233,6 +225,7 @@ theorem deformedPreprojectiveMk_deformedPreprojectiveRelator (l : Q → k) :
 
 /-- **The defining relation of `Π^λ(Q)`**: the class of the preprojective relator
 `∑_a (a a* - a* a)` is `∑_v λ_v e_v`. -/
+@[simp]
 theorem deformedPreprojectiveMk_preprojectiveRelator (l : Q → k) :
     deformedPreprojectiveMk k Q l (preprojectiveRelator k Q) =
       ∑ v : Q, l v • deformedPreprojectiveMk k Q l (doubledVertexIdempotent k v) := by
@@ -242,18 +235,24 @@ theorem deformedPreprojectiveMk_preprojectiveRelator (l : Q → k) :
 
 variable {Q}
 
-/-- **The defining relation of `Π^λ(Q)` at a vertex `v`**: the head backtracks of the arrows into
-`v` sum to the tail backtracks of the arrows out of `v` plus `λ_v e_v`. -/
+/-- **The defining relation of `Π^λ(Q)` at a vertex `v`**: the class of the local preprojective
+relator `ρ_v` is `λ_v e_v`. -/
+@[simp]
+theorem deformedPreprojectiveMk_localPreprojectiveRelator (l : Q → k) (v : Q) :
+    deformedPreprojectiveMk k Q l (localPreprojectiveRelator k v) =
+      l v • deformedPreprojectiveMk k Q l (doubledVertexIdempotent k v) := by
+  rw [← sub_eq_zero, ← map_smul, ← map_sub, ← deformedPreprojectiveRelator_vertexCorner, map_mul,
+    map_mul, deformedPreprojectiveMk_deformedPreprojectiveRelator, mul_zero, zero_mul]
+
+/-- **The defining relation of `Π^λ(Q)` at a vertex `v`, expanded**: the head backtracks of the
+arrows into `v` sum to the tail backtracks of the arrows out of `v` plus `λ_v e_v`. -/
 theorem sum_deformedPreprojectiveMk_headBacktrackElem_eq_sum_tailBacktrackElem_add_smul
     (l : Q → k) (v : Q) :
     (∑ i : Q, ∑ a : (i ⟶ v), deformedPreprojectiveMk k Q l (headBacktrackElem k a))
       = (∑ j : Q, ∑ a : (v ⟶ j), deformedPreprojectiveMk k Q l (tailBacktrackElem k a)) +
           l v • deformedPreprojectiveMk k Q l (doubledVertexIdempotent k v) := by
-  have h : deformedPreprojectiveMk k Q l
-      (localPreprojectiveRelator k v - l v • doubledVertexIdempotent k v) = 0 := by
-    rw [← deformedPreprojectiveRelator_vertexCorner, map_mul, map_mul,
-      deformedPreprojectiveMk_deformedPreprojectiveRelator, mul_zero, zero_mul]
-  rw [map_sub, map_smul, localPreprojectiveRelator_def, map_sub, sub_sub, sub_eq_zero] at h
+  have h := deformedPreprojectiveMk_localPreprojectiveRelator k l v
+  rw [localPreprojectiveRelator_def, map_sub, sub_eq_iff_eq_add'] at h
   simpa only [map_sum] using h
 
 end Algebra
@@ -271,6 +270,17 @@ whole deformed relation ideal. -/
 theorem deformedPreprojectiveIdeal_le_ker (hf : f (deformedPreprojectiveRelator k Q l) = 0) :
     deformedPreprojectiveIdeal k Q l ≤ TwoSidedIdeal.ker f :=
   TwoSidedIdeal.span_le.2 (Set.singleton_subset_iff.2 ((TwoSidedIdeal.mem_ker f).2 hf))
+
+/-- **The vertexwise form of the relations**: an algebra map out of the doubled path algebra which
+satisfies `f ρ_v = λ_v f e_v` at every vertex `v` kills the deformed relator, and so descends to
+`Π^λ(Q)` through `TauCeti.deformedPreprojectiveLift`. This is the form in which the relations are
+usually checked: one identity per vertex, each between elements of a single corner. -/
+theorem map_deformedPreprojectiveRelator_eq_zero_of_forall_localPreprojectiveRelator
+    (hf : ∀ v : Q, f (localPreprojectiveRelator k v) = l v • f (doubledVertexIdempotent k v)) :
+    f (deformedPreprojectiveRelator k Q l) = 0 := by
+  rw [deformedPreprojectiveRelator_eq_sum, map_sum]
+  exact Finset.sum_eq_zero fun v _ => by
+    rw [sub_eq_add_neg, map_add, hf, ← map_smul, ← map_add, ← sub_eq_add_neg, sub_self, map_zero]
 
 /-- **The universal property of the deformed preprojective algebra**: an algebra map out of the
 doubled path algebra which kills the deformed relator descends to `Π^λ(Q)`. -/
@@ -351,22 +361,21 @@ an isomorphism `Π^l(Q) ≃ Π^l'(Q')`. -/
 noncomputable def deformedPreprojectiveAlgebraEquivOfAlgEquiv
     (h : e (deformedPreprojectiveRelator k Q l) = (c : k) • deformedPreprojectiveRelator k Q' l') :
     deformedPreprojectiveAlgebra k Q l ≃ₐ[k] deformedPreprojectiveAlgebra k Q' l' :=
-  AlgEquiv.ofAlgHom
-    (deformedPreprojectiveLift ((deformedPreprojectiveMk k Q' l').comp e.toAlgHom)
-      (by simp [h]))
-    (deformedPreprojectiveLift ((deformedPreprojectiveMk k Q l).comp e.symm.toAlgHom)
-      (by
-        have h' : e.symm (deformedPreprojectiveRelator k Q' l') =
-            ((c⁻¹ : kˣ) : k) • deformedPreprojectiveRelator k Q l := by
-          rw [← e.symm_apply_apply (((c⁻¹ : kˣ) : k) • _), map_smul, h, smul_smul,
-            Units.inv_mul, one_smul]
-        simp [h']))
-    (AlgHom.ext fun y => by
-      obtain ⟨x, rfl⟩ := deformedPreprojectiveMk_surjective k Q' l' y
-      simp)
-    (AlgHom.ext fun y => by
-      obtain ⟨x, rfl⟩ := deformedPreprojectiveMk_surjective k Q l y
-      simp)
+  Ideal.quotientEquivAlg _ _ e <| by
+    -- A unit multiple of the relator generates the same two-sided ideal.
+    have hc : TwoSidedIdeal.span {(c : k) • deformedPreprojectiveRelator k Q' l'} =
+        deformedPreprojectiveIdeal k Q' l' := by
+      rw [deformedPreprojectiveIdeal_eq_span]
+      refine le_antisymm (TwoSidedIdeal.span_le.2 (Set.singleton_subset_iff.2 ?_))
+        (TwoSidedIdeal.span_le.2 (Set.singleton_subset_iff.2 ?_))
+      · rw [SetLike.mem_coe, Algebra.smul_def]
+        exact TwoSidedIdeal.mul_mem_left _ _ _ (TwoSidedIdeal.subset_span rfl)
+      · have hmem := TwoSidedIdeal.mul_mem_left _ (algebraMap k _ ((c⁻¹ : kˣ) : k)) _
+          (TwoSidedIdeal.subset_span (s := {(c : k) • deformedPreprojectiveRelator k Q' l'}) rfl)
+        rwa [← Algebra.smul_def, smul_smul, Units.inv_mul, one_smul] at hmem
+    refine Eq.trans ?_ (TwoSidedIdeal.asIdeal_map_of_surjective (f := e) e.surjective _)
+    rw [deformedPreprojectiveIdeal_eq_span k Q l, TwoSidedIdeal.map_span, Set.image_singleton, h,
+      hc]
 
 /-- The transported isomorphism applies `e` to a quotient representative. -/
 @[simp]
@@ -375,9 +384,8 @@ theorem deformedPreprojectiveAlgebraEquivOfAlgEquiv_deformedPreprojectiveMk
     (x : pathAlgebra k (Symmetrify Q)) :
     deformedPreprojectiveAlgebraEquivOfAlgEquiv e c h (deformedPreprojectiveMk k Q l x) =
       deformedPreprojectiveMk k Q' l' (e x) := by
-  rw [deformedPreprojectiveAlgebraEquivOfAlgEquiv, ← AlgEquiv.coe_toAlgHom,
-    AlgEquiv.toAlgHom_ofAlgHom, deformedPreprojectiveLift_deformedPreprojectiveMk,
-    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  rw [deformedPreprojectiveAlgebraEquivOfAlgEquiv, deformedPreprojectiveMk_apply,
+    deformedPreprojectiveMk_apply, Ideal.quotientEquivAlg_mk]
 
 /-- The inverse of the transported isomorphism applies `e⁻¹` to a quotient representative. -/
 @[simp]

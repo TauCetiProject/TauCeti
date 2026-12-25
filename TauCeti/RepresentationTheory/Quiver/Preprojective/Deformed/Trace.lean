@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.Deformed.Basic
+public import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # The trace identity for modules over a deformed preprojective algebra
@@ -21,13 +22,14 @@ trace `dim (e_v M)`. Hence
 ∑_v λ_v dim (e_v M) = 0  in k
 ```
 
-(`TauCeti.sum_mul_finrank_range_lsmul_doubledVertexIdempotent_eq_zero`).
+(`TauCeti.sum_mul_finrank_range_lsmul_deformedPreprojectiveMk_doubledVertexIdempotent_eq_zero`).
 
-Since the `e_v` sum to `1`, the dimensions `dim (e_v M)` add up to `dim M` in `k`. So if `λ` is a
-constant `c ≠ 0` and `k` has characteristic zero, then `c dim M = 0` forces `M = 0`
-(`TauCeti.subsingleton_module_of_weight_eq_const`). For the one-vertex quiver with one loop `a` and
-`λ = 1` the algebra is the first Weyl algebra `k⟨a, a*⟩/(a a* - a* a - 1)`, and this is the
-classical fact that it has no nonzero finite-dimensional module in characteristic zero. In
+Since the `e_v` are complete orthogonal idempotents, the dimensions `dim (e_v M)` add up to
+`dim M`. So if `λ` is a constant `c ≠ 0` and `k` has characteristic zero, then `c dim M = 0` forces
+`M = 0` (`TauCeti.subsingleton_of_deformedPreprojectiveAlgebra_of_forall_eq_of_ne_zero`). For the
+one-vertex quiver with one loop `a` and `λ = 1` the algebra is the first Weyl algebra
+`k⟨a, a*⟩/(a a* - a* a - 1)`, and this is the classical fact that it has no nonzero
+finite-dimensional module in characteristic zero. In
 characteristic `p` the identity, being an equation in `k`, only sees the dimensions modulo `p`, and
 the Weyl algebra does have modules of dimension `p`.
 
@@ -37,11 +39,12 @@ their finite-dimensional modules.
 
 ## Main results
 
-* `TauCeti.sum_mul_finrank_range_lsmul_doubledVertexIdempotent_eq_zero`: the trace identity
-  `∑_v λ_v dim (e_v M) = 0`.
-* `TauCeti.sum_finrank_range_lsmul_doubledVertexIdempotent`: `∑_v dim (e_v M) = dim M` in `k`.
-* `TauCeti.subsingleton_module_of_weight_eq_const`: for a constant nonzero weight in characteristic
-  zero, every finite-dimensional module is zero.
+* `TauCeti.sum_mul_finrank_range_lsmul_deformedPreprojectiveMk_doubledVertexIdempotent_eq_zero`: the
+  trace identity `∑_v λ_v dim (e_v M) = 0`.
+* `TauCeti.sum_finrank_range_lsmul_deformedPreprojectiveMk_doubledVertexIdempotent`:
+  `∑_v dim (e_v M) = dim M`.
+* `TauCeti.subsingleton_of_deformedPreprojectiveAlgebra_of_forall_eq_of_ne_zero`: for a constant
+  nonzero weight in characteristic zero, every finite-dimensional module is zero.
 
 ## References
 
@@ -55,7 +58,7 @@ public section
 
 namespace TauCeti
 
-open _root_.Quiver PathAlgebra Module
+open _root_.Quiver PathAlgebra Module Pointwise
 
 universe u v w w'
 
@@ -94,7 +97,7 @@ private theorem trace_lsmul_deformedPreprojectiveMk_doubledVertexIdempotent (v :
 /-- **The trace identity**: for a module `M` over the deformed preprojective algebra `Π^λ(Q)` over
 a field, finite-dimensional over the field, `∑_v λ_v dim (e_v M) = 0`, where `e_v M` is the image of
 the action of the vertex idempotent `e_v`. -/
-theorem sum_mul_finrank_range_lsmul_doubledVertexIdempotent_eq_zero :
+theorem sum_mul_finrank_range_lsmul_deformedPreprojectiveMk_doubledVertexIdempotent_eq_zero :
     ∑ v : Q, l v * (finrank k (LinearMap.range (Algebra.lsmul k k M
       (deformedPreprojectiveMk k Q l (doubledVertexIdempotent k v)))) : k) = 0 := by
   have h := trace_lsmul_deformedPreprojectiveMk_preprojectiveRelator (l := l) (M := M)
@@ -102,21 +105,28 @@ theorem sum_mul_finrank_range_lsmul_doubledVertexIdempotent_eq_zero :
     trace_lsmul_deformedPreprojectiveMk_doubledVertexIdempotent] using h
 
 /-- The dimensions of the pieces `e_v M` of a finite-dimensional module over `Π^λ(Q)` add up to
-the dimension of `M`, in the field `k`. -/
-theorem sum_finrank_range_lsmul_doubledVertexIdempotent :
-    ∑ v : Q, (finrank k (LinearMap.range (Algebra.lsmul k k M
-      (deformedPreprojectiveMk k Q l (doubledVertexIdempotent k v)))) : k) = finrank k M := by
-  simp only [← trace_lsmul_deformedPreprojectiveMk_doubledVertexIdempotent, ← map_sum,
-    sum_doubledVertexIdempotent, map_one, LinearMap.trace_one]
+the dimension of `M`. This is the Peirce dimension count
+`TauCeti.finrank_eq_sum_finrank_smul_top` for the vertex idempotents. -/
+theorem sum_finrank_range_lsmul_deformedPreprojectiveMk_doubledVertexIdempotent :
+    ∑ v : Q, finrank k (LinearMap.range (Algebra.lsmul k k M
+      (deformedPreprojectiveMk k Q l (doubledVertexIdempotent k v)))) = finrank k M := by
+  rw [finrank_eq_sum_finrank_smul_top (S := k) (M := M)
+    ((completeOrthogonalIdempotents_doubledVertexIdempotent k).map
+      (deformedPreprojectiveMk k Q l).toRingHom)]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [Submodule.pointwise_smul_def, Submodule.map_top]
+  rfl
 
 /-- **A deformed preprojective algebra with a constant nonzero weight has no nonzero
 finite-dimensional module in characteristic zero.** For the one-vertex quiver with one loop and
 weight `1` this is the statement for the first Weyl algebra. -/
-theorem subsingleton_module_of_weight_eq_const [CharZero k] {c : k} (hl : ∀ v, l v = c)
-    (hc : c ≠ 0) : Subsingleton M := by
-  have h := sum_mul_finrank_range_lsmul_doubledVertexIdempotent_eq_zero (l := l) (M := M)
-  simp only [hl, ← Finset.mul_sum, sum_finrank_range_lsmul_doubledVertexIdempotent, mul_eq_zero,
-    hc, false_or, Nat.cast_eq_zero] at h
+theorem subsingleton_of_deformedPreprojectiveAlgebra_of_forall_eq_of_ne_zero [CharZero k] {c : k}
+    (hl : ∀ v, l v = c) (hc : c ≠ 0) : Subsingleton M := by
+  have h := sum_mul_finrank_range_lsmul_deformedPreprojectiveMk_doubledVertexIdempotent_eq_zero
+    (l := l) (M := M)
+  simp only [hl, ← Finset.mul_sum, ← Nat.cast_sum,
+    sum_finrank_range_lsmul_deformedPreprojectiveMk_doubledVertexIdempotent, mul_eq_zero, hc,
+    false_or, Nat.cast_eq_zero] at h
   exact finrank_zero_iff.mp h
 
 end TauCeti
