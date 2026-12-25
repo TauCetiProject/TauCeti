@@ -33,8 +33,8 @@ and every `d_{i,a}` has valuation `1`. Hence for every linear form `L` one datum
 
 ## Main results
 
-* `TauCeti.WeilData.dataHeisenbergRep_finVec_dataVacuum_eq_sum`: the translate of the vacuum by
-  `y^*`, for `y` the part above `S` of `t⁻¹ u`, is `∑_a ψ_𝔪(a·u) D_a`, by
+* `TauCeti.WeilData.dataHeisenbergRep_finVec_star_projectPlaces_dataVacuum_eq_sum`: the
+  translate of the vacuum by `y^*`, for `y` the part above `S` of `t⁻¹ u`, is `∑_a ψ_𝔪(a·u) D_a`, by
   `TauCeti.WeilData.modDatum_eq_sum_single`.
 * `TauCeti.WeilData.exists_finHeisenbergOp_dataVacuum_eq_sum`: the expansion of `ϱ_f(x) vac`.
 * `TauCeti.WeilData.exists_valuation_le_valuation_modDatum`: one datum modulo `𝔪` dominates a
@@ -78,7 +78,8 @@ variable [Fintype (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePar
 /-- The translate of the vacuum by `y^*`, for `y` the part above the support of `𝔪` of `t⁻¹ u`
 with `u` integral, is the sum over the residues `a` of `ψ_𝔪(a·u)` times the datum of the point
 mass at `a`. -/
-theorem dataHeisenbergRep_finVec_dataVacuum_eq_sum (u : ι → integralAdeles (𝓞 E) E) :
+theorem dataHeisenbergRep_finVec_star_projectPlaces_dataVacuum_eq_sum
+    (u : ι → integralAdeles (𝓞 E) E) :
     W.dataHeisenbergRep ε (W.finVec (star (projectPlaces (𝔪.support : Set _)
         fun i ↦ ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * u i))) (W.dataVacuum ε) =
       ∑ a, (completedIdealAddChar W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff
@@ -122,8 +123,9 @@ theorem exists_finHeisenbergOp_dataVacuum_eq_sum {Γ₀ : Type*} [LinearOrderedC
     have hk := W.valuation_finHeisenbergOp_scalar v x (-(x - z))
     rw [show x + -(x - z) = z by abel] at h hk
     exact ⟨_, hk, h⟩
-  rw [W.finHeisenbergOp_apply ε z, W.dataHeisenbergRep_finVec_dataVacuum_eq_sum ht h𝔪 u,
-    Finset.smul_sum, Finset.smul_sum] at h
+  rw [W.finHeisenbergOp_apply ε z,
+    W.dataHeisenbergRep_finVec_star_projectPlaces_dataVacuum_eq_sum ht h𝔪 u, Finset.smul_sum,
+    Finset.smul_sum] at h
   refine ⟨fun a ↦ k * (W.semichar z : ℂ) *
       (completedIdealAddChar W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff
         𝔪.finitePart_ne_bot ht (a ⬝ᵥ (Ideal.Quotient.mk _ ∘ u)) : ℂ), fun a ↦ ?_, ?_⟩

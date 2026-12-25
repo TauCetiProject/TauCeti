@@ -27,8 +27,8 @@ not dividing `N` (`IsDedekindDomain.FiniteAdeleRing.exists_toIntegralIdeal_eq_an
 
 A finite idele `t` whose fractional ideal is a nonzero integral ideal `N` is a local unit at the
 places not dividing `N`
-(`IsDedekindDomain.FiniteAdeleRing.valued_coe_apply_eq_one_of_toFractionalIdeal_eq`), so if `t y`
-is integral then `y` is integral away from any set `S` containing the places that divide `N`
+(`IsDedekindDomain.FiniteAdeleRing.valued_coe_units_apply_eq_one_of_toFractionalIdeal_eq`), so if
+`t y` is integral then `y` is integral away from any set `S` containing the places that divide `N`
 (`one_sub_indicatorOne_mul_mem_integralAdeles_of_toFractionalIdeal_eq`).
 
 An element of `K` lies in the fractional ideal of a finite idele `x` exactly when it is
@@ -93,7 +93,7 @@ theorem toFractionalIdeal_le_one_iff (x : 𝔸ᶠ[R, K]ˣ) :
 
 /-- A finite idele whose fractional ideal is a nonzero integral ideal `N` is a local unit at every
 finite place that does not divide `N`. -/
-theorem valued_coe_apply_eq_one_of_toFractionalIdeal_eq {N : Ideal R} (hN : N ≠ ⊥)
+theorem valued_coe_units_apply_eq_one_of_toFractionalIdeal_eq {N : Ideal R} (hN : N ≠ ⊥)
     {t : 𝔸ᶠ[R, K]ˣ}
     (ht : toFractionalIdeal t = FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
     {v : HeightOneSpectrum R} (hv : ¬v.asIdeal ∣ N) : Valued.v ((t : 𝔸ᶠ[R, K]) v) = 1 := by
@@ -115,7 +115,8 @@ theorem one_sub_indicatorOne_mul_mem_integralAdeles_of_toFractionalIdeal_eq {N :
   have h := mem_integralAdeles.1 hy v
   rw [mem_adicCompletionIntegers]
   rwa [mul_apply, mem_adicCompletionIntegers, map_mul,
-    valued_coe_apply_eq_one_of_toFractionalIdeal_eq hN ht fun h ↦ hv (hS v h), one_mul] at h
+    valued_coe_units_apply_eq_one_of_toFractionalIdeal_eq hN ht fun h ↦ hv (hS v h),
+    one_mul] at h
 
 /-- **Membership in the fractional ideal of a finite idele.** An element `a` of `K` lies in the
 fractional ideal of `x` exactly when `x_v⁻¹ a` is integral at every finite place, that is, when
