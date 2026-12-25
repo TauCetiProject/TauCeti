@@ -84,19 +84,9 @@ theorem IsIrreducible.pow_period_eq_of_norm_eq_of_mulVec_eq_smul (hA : A.IsIrred
   have hblock {K : Type} [CommRing K] (f : ℝ →+* K) {w : n → K} {t : K}
       (hw : (A ^ A.period i).map f *ᵥ w = t • w) :
       ((A ^ A.period i).submatrix (Subtype.val : {j // c j = c j₀} → n) Subtype.val).map f *ᵥ
-        (w ∘ (Subtype.val : {j // c j = c j₀} → n)) = t • (w ∘ Subtype.val) := by
-    have hM (j k : n) (hj : c j = c j₀) (hk : ¬c k = c j₀) : (A ^ A.period i).map f j k = 0 := by
-      rw [map_apply, hoff j k fun h ↦ hk (h.symm.trans hj), map_zero]
-    -- View `w` as a one-column matrix, whose product with `A ^ d` is the column `A ^ d *ᵥ w`.
-    have hcol (u : n → K) : (replicateCol Unit u).submatrix
-        (Subtype.val : {j // c j = c j₀} → n) id = replicateCol Unit (u ∘ Subtype.val) := by
-      ext
-      simp
-    have h := submatrix_val_mul_of_forall (r := (c · = c j₀)) (s := (c · = c j₀))
-      ((A ^ A.period i).map f) (replicateCol Unit w) id hM
-    rw [← replicateCol_mulVec, hw, hcol, hcol, submatrix_map, ← replicateCol_mulVec,
-      Pi.smul_comp] at h
-    exact (replicateCol_injective h).symm
+        (w ∘ (Subtype.val : {j // c j = c j₀} → n)) = t • (w ∘ Subtype.val) :=
+    (submatrix_val_mulVec_of_forall (r := (c · = c j₀)) ((A ^ A.period i).map f) w fun j k hj hk ↦
+      by simp [hoff j k fun h ↦ hk (h.symm.trans hj)]).trans (congrArg (· ∘ Subtype.val) hw)
   have hv' := hblock (RingHom.id ℝ) (w := v) (by simpa using pow_mulVec_eq_pow_smul hAv _)
   have hz' := hblock ofRealHom (w := z) (t := μ ^ A.period i) (by
     rw [Matrix.map_pow]

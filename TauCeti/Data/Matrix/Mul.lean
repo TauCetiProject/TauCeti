@@ -85,8 +85,12 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   through an injective inner reindexing whose range carries the relevant rows of the left factor.
 * `Matrix.submatrix_mul_of_injective_right`: the same when the range carries the relevant columns
   of the right factor.
-* `Matrix.submatrix_val_mul_of_forall`: the same through the inclusions of subtypes, when the
-  relevant rows of the left factor vanish off the inner subtype.
+* `Matrix.submatrix_val_mulVec_of_forall`: if the rows satisfying `r` of a matrix vanish at the
+  columns not satisfying `s`, then the block on `r` and `s`, applied to the restriction of a vector
+  to `s`, gives the restriction to `r` of the product with the whole matrix.
+* `Matrix.submatrix_val_mul_of_forall`: a submatrix of a product is the product of submatrices
+  through the inclusions of subtypes, when the relevant rows of the left factor vanish off the inner
+  subtype.
 * `Matrix.submatrix_val_pow_of_forall`: the diagonal block of a power on a set of indices that no
   nonzero entry leaves is the power of the diagonal block.
 * `Matrix.submatrix_mul_mul_eq_of_submatrix_eq_one`: multiplying on both sides by matrices whose
@@ -275,16 +279,27 @@ theorem submatrix_mul_of_injective_right {l o q : Type*} [Fintype o] (A : Matrix
   ext fun i k ↦ (Fintype.sum_of_injective e₂ he₂ _ _
     (fun j hj ↦ by simp [not_ne_iff.mp (mt (hB j k) hj)]) fun _ ↦ rfl).symm
 
+/-- If the rows satisfying `r` of a matrix `A` vanish at the columns not satisfying `s`, then the
+entries satisfying `r` of `A *ᵥ w` are computed by the block of `A` on `r` and `s` from the entries
+satisfying `s` of `w`. -/
+theorem submatrix_val_mulVec_of_forall {r : m → Prop} {s : n → Prop} [Fintype {j // s j}]
+    (A : Matrix m n K) (w : n → K) (hA : ∀ i j, r i → ¬s j → A i j = 0) :
+    A.submatrix (Subtype.val : {i // r i} → m) (Subtype.val : {j // s j} → n) *ᵥ
+        (w ∘ Subtype.val) = (A *ᵥ w) ∘ Subtype.val := by
+  ext i
+  exact Fintype.sum_of_injective Subtype.val Subtype.val_injective _ _
+    (fun j hj ↦ by simp [hA i j i.property fun hsj ↦ hj ⟨⟨j, hsj⟩, rfl⟩]) fun _ ↦ rfl
+
 /-- The rows satisfying `r` of a matrix product can be computed through the inner indices
 satisfying `s` alone, when the rows satisfying `r` of the left factor vanish at the inner indices
-not satisfying `s`. This is `Matrix.submatrix_mul_of_injective` for the inclusions of subtypes. -/
+not satisfying `s`. This is `Matrix.submatrix_mul_of_injective` for the inclusions of subtypes, and
+`Matrix.submatrix_val_mulVec_of_forall` for each column of the right factor. -/
 theorem submatrix_val_mul_of_forall {l : Type*} {r : m → Prop} {s : n → Prop}
     [Fintype {j // s j}] (A : Matrix m n K) (B : Matrix n p K) (e : l → p)
     (hA : ∀ i j, r i → ¬s j → A i j = 0) :
     (A * B).submatrix (Subtype.val : {i // r i} → m) e =
       A.submatrix Subtype.val (Subtype.val : {j // s j} → n) * B.submatrix Subtype.val e :=
-  submatrix_mul_of_injective A B _ _ e Subtype.val_injective fun i j hij ↦
-    ⟨⟨j, by_contra fun hj ↦ hij (hA i j i.property hj)⟩, rfl⟩
+  ext fun i k ↦ (congrFun (submatrix_val_mulVec_of_forall A (fun j ↦ B j (e k)) hA) i).symm
 
 /-- **Products preserve degrees.** If the nonzero entries `A i j` and `B j k` of two matrices
 only join indices of the same degree, so do the nonzero entries of `A * B`. -/
