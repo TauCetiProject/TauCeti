@@ -154,8 +154,8 @@ theorem hodgesLehmann_eq_orderStatistic {m : ℕ}
       orderStatistic k fun k ↦ (x (e k).val.1 + x (e k).val.2) / 2 := by
     simp only [← card_filter_walsh_le e, ← orderStatistic_le_iff]
     exact csInf_Ici
-  simp only [hodgesLehmann_def, ite_eq_right hn, card_upperTriangle_eq_of_equiv e, hlower, hupper,
-    ← hInf]
+  simp only [hodgesLehmann_def, ite_eq_right hn, mul_add_one_div_two_eq_of_equiv_upperTriangle e,
+    hlower, hupper, ← hInf]
 
 /-- The Hodges–Lehmann estimator is measurable. -/
 @[fun_prop]
@@ -279,7 +279,7 @@ theorem lt_hodgesLehmann_of_walshCount_lt {x : Fin n → ℝ} {θ : ℝ}
   · simp at h
   obtain ⟨m, ⟨e⟩⟩ := exists_nonempty_equiv_upperTriangle hn
   have hcount : walshCount x θ * 2 < m + 1 := by
-    rw [card_upperTriangle_eq_of_equiv e, lt_div_iff₀ two_pos] at h
+    rw [mul_add_one_div_two_eq_of_equiv_upperTriangle e, lt_div_iff₀ two_pos] at h
     exact_mod_cast h
   have hlt (k : Fin (m + 1)) (hk : m / 2 ≤ k) :
       θ < orderStatistic k fun l ↦ (x (e l).val.1 + x (e l).val.2) / 2 := by
@@ -297,7 +297,7 @@ theorem hodgesLehmann_lt_of_lt_walshCount {x : Fin n → ℝ} {θ : ℝ}
   · simp at h
   obtain ⟨m, ⟨e⟩⟩ := exists_nonempty_equiv_upperTriangle hn
   have hcount : m + 1 < walshCount x θ * 2 := by
-    rw [card_upperTriangle_eq_of_equiv e, div_lt_iff₀ two_pos] at h
+    rw [mul_add_one_div_two_eq_of_equiv_upperTriangle e, div_lt_iff₀ two_pos] at h
     exact_mod_cast h
   have hlt (k : Fin (m + 1)) (hk : (k : ℕ) ≤ (m + 1) / 2) :
       (orderStatistic k fun l ↦ (x (e l).val.1 + x (e l).val.2) / 2) < θ := by

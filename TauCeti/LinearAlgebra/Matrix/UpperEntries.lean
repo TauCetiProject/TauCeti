@@ -20,7 +20,7 @@ and their upper-triangular entries, over any type of entries.
 
 * `TauCeti.upperTriangle` — the index type of upper-triangular positions.
 * `TauCeti.card_upperTriangle` — there are `p * (p + 1) / 2` such positions;
-  `TauCeti.card_upperTriangle_eq_of_equiv` reads the count off an enumeration, and
+  `TauCeti.mul_add_one_div_two_eq_of_equiv_upperTriangle` reads the count off an enumeration, and
   `TauCeti.exists_nonempty_equiv_upperTriangle` gives one for `p ≠ 0`.
 * `Matrix.upperEntries` — the entries of a square matrix on or above the diagonal.
 * `Matrix.ofUpperEntries` — the symmetric matrix with prescribed entries on and above the
@@ -45,7 +45,7 @@ theorem card_upperTriangle (p : ℕ) : Fintype.card (upperTriangle p) = p * (p +
 
 /-- If `m` indices enumerate the on-or-above-diagonal positions of a `p × p` matrix, then
 `m = p * (p + 1) / 2`. -/
-theorem card_upperTriangle_eq_of_equiv {p m : ℕ} (e : Fin m ≃ upperTriangle p) :
+theorem mul_add_one_div_two_eq_of_equiv_upperTriangle {p m : ℕ} (e : Fin m ≃ upperTriangle p) :
     p * (p + 1) / 2 = m := by
   rw [← card_upperTriangle, ← Fintype.card_congr e, Fintype.card_fin]
 
