@@ -104,7 +104,7 @@ example (M : SmallExactModel.{w} (ExactStructure.abelian (FGModuleCat.{u} k))) :
 /-- **`K₀ = ℤ` for finite-dimensional vector spaces.** For every small model `M` of the
 finite-dimensional `k`-vector spaces, `K₀(M) = π₁(BQ(M), 0)` is infinite cyclic, by dimension. -/
 noncomputable def kZeroEquivInt
-    (M : SmallExactModel.{u} (ExactStructure.abelian (FGModuleCat.{u} k))) :
+    (M : SmallExactModel.{w} (ExactStructure.abelian (FGModuleCat.{u} k))) :
     M.exactStructure.KGroup 0 ≃* Multiplicative ℤ :=
   M.exactEquiv.exactK0MulEquivKGroup.symm.trans
     (AddEquiv.toMultiplicative ((AbelianK0.toExactK0 _).symm.trans (AbelianK0.finrankEquiv k)))
@@ -112,19 +112,19 @@ noncomputable def kZeroEquivInt
 /-- The loop class of the image of a space `L` in a small model corresponds to `finrank L`. -/
 @[simp]
 theorem kZeroEquivInt_loopClass
-    (M : SmallExactModel.{u} (ExactStructure.abelian (FGModuleCat.{u} k))) (L : FGModuleCat.{u} k) :
+    (M : SmallExactModel.{w} (ExactStructure.abelian (FGModuleCat.{u} k))) (L : FGModuleCat.{u} k) :
     kZeroEquivInt k M (M.exactStructure.loopClass (M.exactEquiv.equiv.functor.obj L)) =
       Multiplicative.ofAdd (Module.finrank k L : ℤ) := by
   simp [kZeroEquivInt]
 
 /-- In every small model, the loop class of the line `k` has class `1`. -/
-example (M : SmallExactModel.{u} (ExactStructure.abelian (FGModuleCat.{u} k))) :
+example (M : SmallExactModel.{w} (ExactStructure.abelian (FGModuleCat.{u} k))) :
     kZeroEquivInt k M (M.exactStructure.loopClass
       (M.exactEquiv.equiv.functor.obj (FGModuleCat.of k k))) = Multiplicative.ofAdd 1 := by
   simp
 
 /-- The comparison of two small models respects the identification of `K₀` with `ℤ`. -/
-example (M M' : SmallExactModel.{u} (ExactStructure.abelian (FGModuleCat.{u} k)))
+example (M M' : SmallExactModel.{w} (ExactStructure.abelian (FGModuleCat.{u} k)))
     (x : Multiplicative (ExactK0.{u} (ExactStructure.abelian (FGModuleCat.{u} k)))) :
     kZeroEquivInt k M' (M.exactEquiv.kGroupCompare M'.exactEquiv 0
       (M.exactEquiv.exactK0MulEquivKGroup x)) =
