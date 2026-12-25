@@ -160,6 +160,18 @@ theorem mapEndUnit_apply_asHom (e : End (𝟙_ C)) :
     (F.mapEndUnit e).asHom = ε F ≫ F.map e.asHom ≫ η F := by
   simp [mapEndUnit, mapEnd]
 
+/-- The identity functor induces the identity of the endomorphisms of the unit. -/
+@[simp]
+theorem mapEndUnit_id : (𝟭 C).mapEndUnit = MonoidHom.id (End (𝟙_ C)) := by
+  refine MonoidHom.ext fun e ↦ End.ext ?_
+  simp
+
+/-- A composite of monoidal functors induces the composite homomorphism. -/
+theorem mapEndUnit_comp {E : Type*} [Category* E] [MonoidalCategory E] (G : D ⥤ E) [G.Monoidal] :
+    (F ⋙ G).mapEndUnit = G.mapEndUnit.comp F.mapEndUnit := by
+  refine MonoidHom.ext fun e ↦ End.ext ?_
+  simp
+
 end Monoidal
 
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E] [MonoidalCategory C]
@@ -190,11 +202,10 @@ def mapEndTensorUnitAlgHom (R : Type*) [CommSemiring R] [CategoryTheory.Linear R
   commutes' r := by
     refine End.ext ?_
     -- the underlying functions of the bundled maps agree definitionally
-    change (F.mapEndTensorUnit (algebraMap R (End (𝟙_ C)) r)).asHom = r • 𝟙 (𝟙_ D)
-    have h : F.map (algebraMap R (End (𝟙_ C)) r).asHom = r • 𝟙 (F.obj (𝟙_ C)) :=
-      (F.mapEndAlgHom_asHom R (𝟙_ C) _).symm.trans
-        (congrArg End.asHom ((F.mapEndAlgHom R (𝟙_ C)).commutes r))
-    rw [F.mapEndTensorUnit_apply_asHom, h]
+    change (F.mapEndTensorUnit (algebraMap R (End (𝟙_ C)) r)).asHom =
+      (algebraMap R (End (𝟙_ D)) r).asHom
+    rw [F.mapEndTensorUnit_apply_asHom, End.algebraMap_asHom, End.algebraMap_asHom, F.map_smul,
+      F.map_id]
     simp
 
 /-- The homomorphism of algebras is `F.mapEndTensorUnit` as a function. -/

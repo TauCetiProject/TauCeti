@@ -44,6 +44,9 @@ subcategories. For an idempotent `p`, the family `![p, 1 - p]`
 The condition on biproducts cannot be removed: an object of the product is a family of objects, and
 it comes from an object of `C` only if the family has a biproduct in `C`.
 
+A functor that intertwines central idempotents of two categories commutes with the projections to
+their images (`CategoryTheory.CatCenter.imageFunctorCompIso`).
+
 ## Implementation notes
 
 The definitions `imageFunctor`, `decompositionFunctor`, `imageBicone`, `biproductFunctor` and
@@ -173,6 +176,82 @@ lemma imageFunctor_map_hom_imageι {X Y : C} (f : X ⟶ Y) :
 lemma imageπ_imageFunctor_map_hom {X Y : C} (f : X ⟶ Y) :
     imageπ hp X ≫ ((imageFunctor hp).map f).hom = f ≫ imageπ hp Y := by
   rw [imageFunctor_map_hom, imageπ_imageι_assoc, ← p.naturality_assoc, app_imageπ]
+
+variable {D : Type*} [Category* D] {q : CatCenter D} {G : C ⥤ D}
+
+omit [IsIdempotentComplete C] in
+/-- A functor that intertwines `p` and `q` at `X` preserves the property that the central element
+acts on `X` as the identity. -/
+theorem isIdentityOn.obj {X : C} (hX : p.isIdentityOn X) (hG : G.map (p.app X) = q.app (G.obj X)) :
+    q.isIdentityOn (G.obj X) := by
+  rw [isIdentityOn_iff] at hX ⊢
+  rw [← hG, hX, G.map_id]
+
+variable [IsIdempotentComplete D] (hq : IsIdempotentElem q)
+
+/-- A functor that intertwines central idempotents commutes with the formation of their images. -/
+noncomputable def imageObjIso {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    image hq (G.obj X) ≅ G.obj (image hp X) where
+  hom := imageι hq (G.obj X) ≫ G.map (imageπ hp X)
+  inv := G.map (imageι hp X) ≫ imageπ hq (G.obj X)
+  hom_inv_id := by
+    rw [Category.assoc, ← G.map_comp_assoc, imageπ_imageι, hG, app_imageπ, imageι_imageπ]
+  inv_hom_id := by
+    rw [Category.assoc, imageπ_imageι_assoc, ← hG, ← G.map_comp, app_imageπ, ← G.map_comp,
+      imageι_imageπ, G.map_id]
+
+/-- `imageObjIso` respects the inclusions of the images. -/
+@[reassoc (attr := simp)]
+theorem imageObjIso_hom_map_imageι {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    (imageObjIso hp hq hG).hom ≫ G.map (imageι hp X) = imageι hq (G.obj X) := by
+  simp only [imageObjIso, Category.assoc, ← G.map_comp, imageπ_imageι, hG, imageι_app]
+
+/-- The inverse of `imageObjIso` respects the inclusions of the images. -/
+@[reassoc (attr := simp)]
+theorem imageObjIso_inv_imageι {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    (imageObjIso hp hq hG).inv ≫ imageι hq (G.obj X) = G.map (imageι hp X) := by
+  simp only [imageObjIso, Category.assoc, imageπ_imageι, ← hG, ← G.map_comp, imageι_app]
+
+/-- `imageObjIso` respects the projections to the images. -/
+@[reassoc (attr := simp)]
+theorem imageπ_imageObjIso_hom {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    imageπ hq (G.obj X) ≫ (imageObjIso hp hq hG).hom = G.map (imageπ hp X) := by
+  simp only [imageObjIso, imageπ_imageι_assoc, ← hG, ← G.map_comp, app_imageπ]
+
+/-- The inverse of `imageObjIso` respects the projections to the images. -/
+@[reassoc (attr := simp)]
+theorem map_imageπ_imageObjIso_inv {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    G.map (imageπ hp X) ≫ (imageObjIso hp hq hG).inv = imageπ hq (G.obj X) := by
+  simp only [imageObjIso, ← G.map_comp_assoc, imageπ_imageι, hG, app_imageπ]
+
+variable (hG : ∀ X, G.map (p.app X) = q.app (G.obj X))
+
+/-- A functor `G` that intertwines the central idempotents `p` and `q` commutes with the projections
+to their images, where on the image of `p` the functor `G` acts by restriction. -/
+noncomputable def imageFunctorCompIso :
+    G ⋙ imageFunctor hq ≅
+      imageFunctor hp ⋙ q.isIdentityOn.lift (p.isIdentityOn.ι ⋙ G)
+        (fun X => X.property.obj (hG X.obj)) :=
+  NatIso.ofComponents (fun X => q.isIdentityOn.isoMk (imageObjIso hp hq (hG X))) (by
+    intro X Y f
+    refine ObjectProperty.hom_ext _ ?_
+    -- the components of the two composite functors are definitionally these morphisms
+    change ((imageFunctor hq).map (G.map f)).hom ≫ (imageObjIso hp hq (hG Y)).hom =
+      (imageObjIso hp hq (hG X)).hom ≫ G.map ((imageFunctor hp).map f).hom
+    rw [← cancel_mono (G.map (imageι hp Y))]
+    simp only [Category.assoc, imageObjIso_hom_map_imageι, imageFunctor_map_hom_imageι,
+      ← G.map_comp]
+    rw [G.map_comp, imageObjIso_hom_map_imageι_assoc])
+
+/-- The components of `imageFunctorCompIso` are `imageObjIso`. -/
+@[simp]
+theorem imageFunctorCompIso_hom_app_hom (X : C) :
+    ((imageFunctorCompIso hp hq hG).hom.app X).hom = (imageObjIso hp hq (hG X)).hom := (rfl)
+
+/-- The components of the inverse of `imageFunctorCompIso`. -/
+@[simp]
+theorem imageFunctorCompIso_inv_app_hom (X : C) :
+    ((imageFunctorCompIso hp hq hG).inv.app X).hom = (imageObjIso hp hq (hG X)).inv := (rfl)
 
 end Category
 
