@@ -10,12 +10,12 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Purity
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
 
-import Mathlib.NumberTheory.Padics.Hensel
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Analysis.Complex.FieldEmbedding
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.NumberTheory.Padics.Cardinality
+import TauCeti.NumberTheory.Padics.Hensel
 import TauCeti.NumberTheory.Padics.UnitsCharacter
 import TauCeti.NumberTheory.WeilNumber.Embedding
 
@@ -298,19 +298,11 @@ private theorem exists_padicInt_forty_three_aeval_eq_zero :
     letI : Fact (Nat.Prime 43) := ⟨by norm_num⟩
     ∃ u : ℤ_[43]ˣ, aeval ((u : ℤ_[43]) : ℚ_[43]) (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0 := by
   have : Fact (Nat.Prime 43) := ⟨by norm_num⟩
+  have h43 : padicValInt 43 43 = 1 := by exact_mod_cast padicValInt_self (p := 43)
   -- Hensel's lemma at `3`: the value there is `43` and the derivative `74` is prime to `43`.
-  have h₀ : aeval (3 : ℤ_[43]) (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℤ[X]) = 43 := by
-    simp only [map_add, map_sub, map_pow, aeval_X, map_one]
-    norm_num
-  have h₁ : aeval (3 : ℤ_[43]) (derivative (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℤ[X])) = 74 := by
-    simp only [derivative_X_pow, derivative_X, derivative_one,
-      map_add, map_sub, map_mul, map_pow, map_natCast, aeval_X, map_one]
-    norm_num
-  have h74 : ‖(74 : ℤ_[43])‖ = 1 := by
-    simpa using PadicInt.norm_natCast_eq_one_iff (p := 43) (n := 74) |>.mpr (by norm_num)
-  have h43 : ‖(43 : ℤ_[43])‖ < 1 := by simpa using PadicInt.norm_p_lt_one (p := 43)
-  obtain ⟨x, hx, -⟩ := hensels_lemma (F := (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℤ[X])) (a := 3)
-    (by rwa [h₀, h₁, h74, one_pow])
+  obtain ⟨x, hx, -⟩ := hensels_lemma (F := (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℤ[X]))
+    (a := ((3 : ℤ) : ℤ_[43])) <| (norm_aeval_intCast_lt_sq_iff _ 3).mpr
+      ⟨by norm_num, Or.inr <| by norm_num [padicValInt.eq_zero_of_not_dvd, h43]⟩
   simp only [map_add, map_sub, map_pow, aeval_X, map_one] at hx
   have hunit : IsUnit x := .of_mul_eq_one (1 + x + x ^ 2 - x ^ 3) (by linear_combination -hx)
   refine ⟨hunit.unit, ?_⟩
