@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Intersection.Basic
 public import TauCeti.RingTheory.CohenMacaulay.RegularSequence
-import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Local intersection multiplicities of products of equations
@@ -39,13 +38,11 @@ them.
 
 ## Main results
 
-* `Module.IsCohenMacaulay.mk_mem_nonZeroDivisors_of_ringKrullDim_quotient_add_le`: in a
-  Cohen–Macaulay local ring, if `dim R ⧸ ((r), a) + #ι + 1 ≤ dim R`, so that `r` followed by `a`
-  is part of a system of parameters when `((r), a)` is proper, then `a` is a non-zero-divisor on
-  `R ⧸ (r)`.
 * `Module.IsCohenMacaulay.mk_mem_nonZeroDivisors_of_length_ne_top`: in a Cohen–Macaulay local
   ring, if `#ι + 1 ≤ dim R` and `R ⧸ ((r), a)` has finite length, then `a` is a non-zero-divisor
-  on `R ⧸ (r)`.
+  on `R ⧸ (r)`. This is a case of the criterion
+  `Module.IsCohenMacaulay.mk_mem_nonZeroDivisors_of_ringKrullDim_quotient_add_le` of
+  `TauCeti.RingTheory.CohenMacaulay.RegularSequence`.
 * `Module.IsCohenMacaulay.mk_mem_nonZeroDivisors_of_radical_eq`: in a two-dimensional
   Cohen–Macaulay local ring, if `(f, g)` has radical the maximal ideal, then `g` is a
   non-zero-divisor on `R ⧸ (f)`.
@@ -73,37 +70,6 @@ open Ideal IsLocalRing RingTheory.Sequence
 namespace Module.IsCohenMacaulay
 
 variable {R : Type*} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-
-/-- **Parameters modulo a family are non-zero-divisors.** Let `R` be a Cohen–Macaulay Noetherian
-local ring and `r` a finite family. If `dim R ⧸ ((r) ⊔ (a)) + #ι + 1 ≤ dim R`, then the image of
-`a` in `R ⧸ (r)` is a non-zero-divisor. When `(r) ⊔ (a)` is proper, the members of `r` followed by
-`a` form part of a system of parameters, hence a regular sequence by
-`Module.IsCohenMacaulay.isRegular_of_ringKrullDim_quotient_add_length_le`, and its last entry is
-left-regular modulo the others by `RingTheory.Sequence.IsWeaklyRegular.isLeftRegular_mk_ofList`;
-otherwise the image of `a` is a unit. -/
-theorem mk_mem_nonZeroDivisors_of_ringKrullDim_quotient_add_le (hR : IsCohenMacaulay R R)
-    {ι : Type*} [Finite ι] (r : ι → R) {a : R}
-    (hd : ringKrullDim (R ⧸ (span (Set.range r) ⊔ span {a})) +
-      ((Nat.card ι + 1 : ℕ) : WithBot ℕ∞) ≤ ringKrullDim R) :
-    Ideal.Quotient.mk (span (Set.range r)) a ∈ nonZeroDivisors (R ⧸ span (Set.range r)) := by
-  by_cases htop : span (Set.range r) ⊔ span {a} = ⊤
-  · have h := congrArg (Ideal.map (Ideal.Quotient.mk (span (Set.range r)))) htop
-    rw [Ideal.map_sup, Ideal.map_quotient_self, bot_sup_eq, Ideal.map_span, Set.image_singleton,
-      Ideal.map_top, Ideal.span_singleton_eq_top] at h
-    exact h.mem_nonZeroDivisors
-  have hle := le_maximalIdeal htop
-  obtain ⟨rs, hcard, hofList⟩ := Ideal.exists_ofList_eq_span_range r
-  have hlen : (rs ++ [a]).length = Nat.card ι + 1 := by simp [hcard]
-  have hrs : RingTheory.Sequence.IsRegular R (rs ++ [a]) := by
-    refine hR.isRegular_of_ringKrullDim_quotient_add_length_le _ (fun b hb ↦ hle ?_) ?_
-    · rcases List.mem_append.1 hb with hb | hb
-      · exact mem_sup_left (hofList ▸ subset_span hb)
-      · rw [List.mem_singleton.1 hb]
-        exact mem_sup_right (mem_span_singleton_self _)
-    · rwa [ofList_append, ofList_singleton, hofList, hlen]
-  have hreg : IsLeftRegular (Ideal.Quotient.mk (span (Set.range r)) a) :=
-    hofList ▸ IsWeaklyRegular.isLeftRegular_mk_ofList hrs.toIsWeaklyRegular
-  exact isRegular_iff_mem_nonZeroDivisors.mp ((Commute.isRegular_iff fun _ ↦ mul_comm _ _).mpr hreg)
 
 /-- **An equation cutting a finite-length quotient is a non-zero-divisor.** Let `R` be a
 Cohen–Macaulay Noetherian local ring and `r` a finite family with `#ι + 1 ≤ dim R`. If
