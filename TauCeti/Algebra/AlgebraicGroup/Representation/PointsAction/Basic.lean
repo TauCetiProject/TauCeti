@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
@@ -18,12 +19,14 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.LinearAlgebra.Unimodular
+public import Mathlib.RepresentationTheory.Semisimple
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RepresentationTheory.Basic
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # The points action of a comodule, by automorphisms
@@ -65,6 +68,9 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
   detect fixed vectors over an algebraically closed base field.
 * `TauCeti.Subcomodule.ofBasePointsStable`: over an algebraically closed field, a subspace stable
   under every base-valued point, as a subcomodule.
+* `TauCeti.Comodule.IsCompletelyReducible.isSemisimpleRepresentation_basePointsRepresentation`: over
+  an algebraically closed field, the base-valued points of a reduced group of finite type act
+  semisimply on a completely reducible comodule.
 * `Submodule.exists_mem_groupLikeWeightSpace_of_basePointsRepresentation_stable` and
   `TauCeti.Comodule.hasNonzeroWeightVector_of_basePointsRepresentation_stable`: a nonzero vector
   spanning a point-stable line is a weight vector.
@@ -390,6 +396,25 @@ end Subcomodule
 namespace Comodule
 
 open _root_.Coalgebra WithConv _root_.TensorProduct
+
+section CompletelyReducible
+
+variable {k H M : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+  [AddCommGroup M] [Module k M] [Comodule k H M]
+
+/-- The base-valued points of a reduced affine group of finite type over an algebraically closed
+field act semisimply on a completely reducible comodule. -/
+theorem IsCompletelyReducible.isSemisimpleRepresentation_basePointsRepresentation [IsAlgClosed k]
+    [Algebra.FiniteType k H] [IsReduced H] (h : IsCompletelyReducible k H M) :
+    Representation.IsSemisimpleRepresentation (basePointsRepresentation (R := k) (H := H) M) where
+  exists_isCompl W := by
+    obtain ⟨Q, hQ⟩ := h.exists_isCompl
+      (Subcomodule.ofBasePointsStable W.toSubmodule fun g _ hm ↦ W.apply_mem_toSubmodule g hm)
+    rw [Subcomodule.ofBasePointsStable_toSubmodule] at hQ
+    exact ⟨⟨Q.toSubmodule, fun g _ hm ↦ basePointsRepresentation_mem Q g hm⟩,
+      Subrepresentation.isCompl_toSubmodule.1 hQ⟩
+
+end CompletelyReducible
 
 section StableLineDetection
 
