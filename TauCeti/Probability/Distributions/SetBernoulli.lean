@@ -238,10 +238,7 @@ theorem setBernoulli_setOf_ncard_inter {F : Set ι} (hF : F.Finite) (p : I) (k :
   -- Both sides only see the trace on `F`, which we read on the finite type `F`.
   let e := Function.Embedding.subtype (· ∈ F)
   have hncard : ∀ s : Set ι, (e ⁻¹' s).ncard = (s ∩ F).ncard := fun s ↦ by
-    rw [← Set.ncard_preimage_of_injective_subset_range e.injective (by simp [e])]
-    congr 1
-    ext x
-    simp [e]
+    simp [e, Set.preimage, Set.ncard_subtype]
   have hpre : Measurable fun s : Set ι => e ⁻¹' s :=
     measurable_set_iff.2 fun i => measurable_set_mem (e i)
   have hset : {s : Set ι | (s ∩ F).ncard = k} = (fun s => e ⁻¹' s) ⁻¹' (Set.ncard ⁻¹' {k}) := by
