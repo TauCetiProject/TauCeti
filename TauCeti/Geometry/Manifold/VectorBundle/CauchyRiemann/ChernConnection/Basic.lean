@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Connection
+import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
@@ -49,6 +51,7 @@ The first term is the real part of `∂⟪τ, σ⟫`, for the Hermitian form wit
 ## Main results
 
 * `TauCeti.IsRealCauchyRiemannOperator.isChernConnection_chernConnection`: existence.
+* `TauCeti.IsChernConnection.leibniz_complex`: the Leibniz rule for complex-valued functions.
 * `TauCeti.IsChernConnection.apply_eq`: uniqueness, on sections differentiable at the point.
 * `TauCeti.IsRealCauchyRiemannOperator.contMDiffCovariantDerivative_chernConnection`: for a
   `C^n` operator and a `C^(n + 1)` metric, the Chern connection is `C^n`.
@@ -123,8 +126,8 @@ theorem IsRealCauchyRiemannOperator.tensorialAt_chernPairing
   add {τ τ'} hτ hτ' := by
     have hI := hτ.const_smul_section Complex.I
     have hI' := hτ'.const_smul_section Complex.I
-    have h₁ := hσ.mvfderiv_inner_bundle_add hτ hτ'
-    have h₂ := hσ.mvfderiv_inner_bundle_add hI hI'
+    have h₁ := hσ.mvfderiv_inner_bundle_add_right hτ hτ'
+    have h₂ := hσ.mvfderiv_inner_bundle_add_right hI hI'
     rw [← smul_add] at h₂
     simp only [real_inner_comm _ (σ _)] at h₁ h₂
     ext v
@@ -138,8 +141,8 @@ theorem IsRealCauchyRiemannOperator.tensorialAt_chernPairing
     ring
   smul {f τ} hf hτ := by
     have hI := hτ.const_smul_section Complex.I
-    have h₁ := hσ.mvfderiv_inner_bundle_smul_apply hf hτ
-    have h₂ := hσ.mvfderiv_inner_bundle_smul_apply hf hI
+    have h₁ := hσ.mvfderiv_inner_bundle_smul_right_apply hf hτ
+    have h₂ := hσ.mvfderiv_inner_bundle_smul_right_apply hf hI
     have hc : f • Complex.I • τ = Complex.I • f • τ :=
       funext fun y ↦ smul_comm (f y) Complex.I (τ y)
     rw [hc] at h₂
@@ -192,6 +195,13 @@ theorem apply_almostComplex_of_eq_zero (h : IsChernConnection j D cov) (hσ : MD
     (h0 : D σ x = 0) (v : TangentSpace I x) :
     cov σ x (j x v) = Complex.I • cov σ x v := by
   rw [h.apply_almostComplex hσ, h0, zero_apply, smul_zero, smul_zero, sub_zero]
+
+/-- **Complex Leibniz rule for a Chern connection**: `∇(f σ) = f ∇σ + df ⊗ σ`, for a complex-valued
+function `f` which is real differentiable at the point. -/
+theorem leibniz_complex (h : IsChernConnection j D cov) {f : M → ℂ} (hσ : MDiffAt (T% σ) x)
+    (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x) :
+    cov (f • σ) x = f x • cov σ x + (d% f x).smulRight (σ x) :=
+  cov.isCovariantDerivativeOnUniv.leibniz_complex hσ hf (h.apply_I_smul hσ)
 
 /-- **The formula for a Chern connection**: `⟪τ, ∇σ⟫` is determined by the metric and `D`. -/
 theorem inner_apply (h : IsChernConnection j D cov)
@@ -263,15 +273,6 @@ private theorem inner_chernDerivative (hD : IsRealCauchyRiemannOperator F j D)
   rw [real_inner_comm]
   simp [chernDerivative, dite_eq_left hσ, TensorialAt.mkHom_apply _ hτ]
 
-omit [IsManifold I ∞ M] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℝ F V]
-  [VectorBundle ℂ F V] [IsContMDiffRiemannianBundle I 1 F V] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle 1 F V I] in
-private theorem ext_inner_section {a b : V x}
-    (h : ∀ τ : Π y : M, V y, MDiffAt (T% τ) x → inner ℝ (τ x) a = inner ℝ (τ x) b) : a = b :=
-  ext_inner_left ℝ fun w ↦ by
-    simpa using h (FiberBundle.extend F w) (FiberBundle.mdifferentiableAt_extend I F w)
-
 omit [∀ x, ContinuousSMul ℂ (V x)] in
 /-- For a metric preserved by `i`, `σ ↦ chernDerivative hD σ` is a covariant derivative. -/
 private theorem isCovariantDerivativeOn_chernDerivative (hD : IsRealCauchyRiemannOperator F j D)
@@ -279,24 +280,26 @@ private theorem isCovariantDerivativeOn_chernDerivative (hD : IsRealCauchyRieman
     IsCovariantDerivativeOn F (chernDerivative hD) univ where
   add {σ σ' x} hσ hσ' _ := by
     ext v
-    refine ext_inner_section (F := F) (I := I) fun τ hτ ↦ ?_
+    refine injective_inner_mdifferentiableAt_section I F V x (funext₂ fun τ hτ ↦ ?_)
+    simp only [real_inner_comm (τ x)]
     have hIτ := hτ.const_smul_section Complex.I
-    have h₂ := hIτ.mvfderiv_inner_bundle_add hσ hσ'
+    have h₂ := hIτ.mvfderiv_inner_bundle_add_right hσ hσ'
     simp only [Pi.smul_apply] at h₂
     rw [inner_chernDerivative hD hτ (mdifferentiableAt_add_section hσ hσ'), add_apply,
       inner_add_right, inner_chernDerivative hD hτ hσ, inner_chernDerivative hD hτ hσ',
       chernPairing_apply, chernPairing_apply, chernPairing_apply,
-      hτ.mvfderiv_inner_bundle_add hσ hσ', h₂, hD.add hσ hσ']
+      hτ.mvfderiv_inner_bundle_add_right hσ hσ', h₂, hD.add hσ hσ']
     simp only [add_apply, Pi.add_apply, inner_add_right]
     ring
   leibniz {σ f x} hσ hf _ := by
     ext v
-    refine ext_inner_section (F := F) (I := I) fun τ hτ ↦ ?_
+    refine injective_inner_mdifferentiableAt_section I F V x (funext₂ fun τ hτ ↦ ?_)
+    simp only [real_inner_comm (τ x)]
     have hIτ := hτ.const_smul_section Complex.I
-    have h₂ := hIτ.mvfderiv_inner_bundle_smul_apply hf hσ (j x v)
+    have h₂ := hIτ.mvfderiv_inner_bundle_smul_right_apply hf hσ (j x v)
     simp only [Pi.smul_apply] at h₂
     rw [inner_chernDerivative hD hτ (hf.smul_section hσ), chernPairing_apply,
-      hτ.mvfderiv_inner_bundle_smul_apply hf hσ, h₂, hD.leibniz hσ hf]
+      hτ.mvfderiv_inner_bundle_smul_right_apply hf hσ, h₂, hD.leibniz hσ hf]
     simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, inner_add_right,
       real_inner_smul_right, inner_chernDerivative hD hτ hσ, chernPairing_apply,
       dbarSMulRight_apply, Pi.smul_apply', real_inner_I_smul_left (hI x)]
@@ -331,7 +334,8 @@ theorem isChernConnection_chernConnection (hDℂ : IsComplexLinearOperator F D) 
     IsChernConnection j D (hD.chernConnection hI) where
   apply_I_smul σ x hσ := by
     ext v
-    refine ext_inner_section (F := F) (I := I) fun τ hτ ↦ ?_
+    refine injective_inner_mdifferentiableAt_section I F V x (funext₂ fun τ hτ ↦ ?_)
+    simp only [real_inner_comm (τ x)]
     have hIτ := hτ.const_smul_section Complex.I
     rw [inner_chernConnection hD hI hτ (hσ.const_smul_section Complex.I), smul_apply,
       ← neg_neg (inner ℝ (τ x) _), ← real_inner_I_smul_left (hI x)]
@@ -364,7 +368,8 @@ theorem isChernConnection_chernConnection (hDℂ : IsComplexLinearOperator F D) 
     ring
   zeroOnePart_apply σ x hσ := by
     ext v
-    refine ext_inner_section (F := F) (I := I) fun τ hτ ↦ ?_
+    refine injective_inner_mdifferentiableAt_section I F V x (funext₂ fun τ hτ ↦ ?_)
+    simp only [real_inner_comm (τ x)]
     have hIτ := hτ.const_smul_section Complex.I
     have h := inner_chernConnection hD hI hIτ hσ (j x v)
     rw [chernPairing_I_smul_apply, j.apply_apply, map_neg, hDℂ.complex_I_smul hτ, smul_apply,
@@ -404,21 +409,16 @@ theorem _root_.TauCeti.contMDiff_chernPairing {n : ℕ∞ω} (hn : n + 1 ≤ ∞
   have h₁ := hd₁.contMDiff_totalSpaceMk_mvfderiv
   have h₂ := hd₂.contMDiff_totalSpaceMk_mvfderiv.clm_bundle_comp
     (V₃ := Trivial M ℝ) (F₃ := ℝ) (j.toEndomorphism.contMDiff.of_le (hnn.trans hn))
-  have h₃ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y ↦ TangentSpace I y →L[ℝ] ℝ) y
-        ((innerSL ℝ (σ y)).comp (D τ y))) :=
+  have hpair {a b : Π x : M, V x} (ha : CMDiff (n + 1) (T% a)) (hb : CMDiff (n + 1) (T% b)) :
+      ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) n
+        (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y ↦ TangentSpace I y →L[ℝ] ℝ) y
+          ((innerSL ℝ (a y)).comp (D b y))) :=
     ContMDiff.clm_bundle_comp (V₃ := Trivial M ℝ) (F₃ := ℝ)
       (fun y ↦ contMDiffWithinAt_univ.1 (ContMDiffWithinAt.innerSL_bundle (b := id)
-        ((hσ.of_le hnn) y).contMDiffWithinAt))
-      (contMDiffOn_univ.1 (hDn.contMDiff hτ.contMDiffOn))
-  have h₄ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y ↦ TangentSpace I y →L[ℝ] ℝ) y
-        ((innerSL ℝ (τ y)).comp (D σ y))) :=
-    ContMDiff.clm_bundle_comp (V₃ := Trivial M ℝ) (F₃ := ℝ)
-      (fun y ↦ contMDiffWithinAt_univ.1 (ContMDiffWithinAt.innerSL_bundle (b := id)
-        ((hτ.of_le hnn) y).contMDiffWithinAt))
-      (contMDiffOn_univ.1 (hDn.contMDiff hσ.contMDiffOn))
-  exact ((h₁.add_section h₂).const_smul_section.sub_section h₃).add_section h₄
+        ((ha.of_le hnn) y).contMDiffWithinAt))
+      (contMDiffOn_univ.1 (hDn.contMDiff hb.contMDiffOn))
+  exact ((h₁.add_section h₂).const_smul_section.sub_section (hpair hσ hτ)).add_section
+    (hpair hτ hσ)
 
 /-- **Regularity of the Chern connection.** On a `C^(n + 1)` bundle with a `C^(n + 1)` metric, the
 Chern connection of a `C^n` operator is `C^n`. -/

@@ -1,0 +1,65 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.LinearAlgebra.Complex.Module
+
+/-!
+# The Leibniz rule of a complex linear connection for complex-valued functions
+
+Mathlib's covariant derivatives on a real vector bundle satisfy the Leibniz rule for real-valued
+functions. On a complex vector bundle over a real manifold, a covariant derivative which commutes
+with multiplication by `i` satisfies it for complex-valued functions as well:
+`∇(f σ) = f ∇σ + df ⊗ σ` (`IsCovariantDerivativeOn.leibniz_complex`).
+-/
+
+public section
+
+open Bundle
+open scoped Manifold
+
+namespace IsCovariantDerivativeOn
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle F V]
+  [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  {cov : (Π x : M, V x) → (Π x : M, TangentSpace I x →L[ℝ] V x)} {u : Set M}
+  {σ : Π x : M, V x} {x : M}
+
+/-- **Complex Leibniz rule.** A covariant derivative over `u` which commutes with multiplication by
+`i` on the section `σ` at a point of `u` satisfies `∇(f σ) = f ∇σ + df ⊗ σ` there, for a
+complex-valued function `f` which is real differentiable at that point. -/
+theorem leibniz_complex (hcov : IsCovariantDerivativeOn F cov u) {f : M → ℂ}
+    (hσ : MDiffAt (T% σ) x) (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x)
+    (hI : cov (Complex.I • σ) x = Complex.I • cov σ x) (hx : x ∈ u := by trivial) :
+    cov (f • σ) x = f x • cov σ x + (d% f x).smulRight (σ x) := by
+  have ha : MDiffAt (Complex.reCLM ∘ f) x :=
+    Complex.reCLM.differentiableAt.comp_mdifferentiableAt hf
+  have hb : MDiffAt (Complex.imCLM ∘ f) x :=
+    Complex.imCLM.differentiableAt.comp_mdifferentiableAt hf
+  have hIσ := hσ.const_smul_section Complex.I
+  have hsplit : f • σ = (Complex.reCLM ∘ f) • σ + (Complex.imCLM ∘ f) • (Complex.I • σ) := by
+    funext y
+    simp only [Pi.smul_apply', Pi.add_apply, Pi.smul_apply, Function.comp_apply,
+      Complex.reCLM_apply, Complex.imCLM_apply, Complex.re_smul_add_im_smul]
+  ext v
+  rw [hsplit, hcov.add (ha.smul_section hσ) (hb.smul_section hIσ) hx, add_apply,
+    hcov.leibniz_apply hσ ha v hx, hcov.leibniz_apply hIσ hb v hx, hI,
+    Complex.reCLM.mvfderiv_comp_apply hf, Complex.imCLM.mvfderiv_comp_apply hf, add_add_add_comm]
+  simp only [add_apply, smul_apply, Pi.smul_apply, ContinuousLinearMap.smulRight_apply,
+    Function.comp_apply, Complex.reCLM_apply, Complex.imCLM_apply, Complex.re_smul_add_im_smul]
+
+end IsCovariantDerivativeOn

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChernConnection.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChernConnection.Frame
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -92,13 +93,13 @@ theorem IsChernConnection.apply_eq_chernConnection {cov : CovariantDerivative �
 
 /-- At a point where a section is complex differentiable, its covariant derivative for the Chern
 connection is complex linear in the direction: it is a `(1,0)`-form. -/
-theorem chernConnection_apply_almostComplex {σ : Π x : M, V x} {x : M}
+theorem chernConnection_apply_almostComplex_of_mdifferentiableAt {σ : Π x : M, V x} {x : M}
     (hσ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ) x)
     (v : TangentSpace 𝓘(ℝ, E) x) :
     chernConnection E F V hI σ x (ofComplexManifold E M x v) =
       Complex.I • chernConnection E F V hI σ x v :=
-  (isChernConnection_chernConnection hI).apply_almostComplex_of_eq_zero hσ.restrictScalars_section
-    hσ.dbarSection_eq_zero v
+  (isChernConnection_chernConnection hI).apply_almostComplex_of_eq_zero
+    (hσ.restrictScalars_section_modelWithCornersSelf ℝ) hσ.dbarSection_eq_zero v
 
 section Smooth
 
@@ -150,7 +151,8 @@ theorem chernConnection_apply_eq_sum_inv_gram_mul {ι : Type*} [Fintype ι] [Dec
       ∑ k, ((Matrix.gram ℂ fun i ↦ e i x)⁻¹ * Matrix.of fun i k ↦
         (ofComplexManifold E M).delFunction (fun y ↦ ⟪e i y, e k y⟫_ℂ) x v) k l • e k x :=
   (isChernConnection_chernConnection _).apply_eq_sum_inv_gram_mul
-    (fun i ↦ (he i).restrictScalars_section) (fun i ↦ (he i).dbarSection_eq_zero) hli hsp l v
+    (fun i ↦ (he i).restrictScalars_section_modelWithCornersSelf ℝ)
+    (fun i ↦ (he i).dbarSection_eq_zero) hli hsp l v
 
 /-- **The Chern connection of a Hermitian holomorphic line bundle is `∂ log ‖σ‖²`**: if `σ` is
 complex differentiable at `x` with `σ x ≠ 0`, then `∇σ = (∂‖σ‖² / ‖σ‖²) ⊗ σ` at `x`. -/
@@ -164,7 +166,7 @@ theorem chernConnection_apply_eq_div_smul (hF : finrank ℂ F = 1) {σ : Π x : 
   have hV : finrank ℂ (V x) = 1 :=
     (VectorBundle.continuousLinearEquivAt ℂ F V x).toLinearEquiv.finrank_eq.trans hF
   refine (isChernConnection_chernConnection _).apply_eq_div_smul_of_mem_span
-    hσ.restrictScalars_section hσ.dbarSection_eq_zero (fun w ↦ ?_) v
+    (hσ.restrictScalars_section_modelWithCornersSelf ℝ) hσ.dbarSection_eq_zero (fun w ↦ ?_) v
   obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (σ x) hσx).1 hV w
   exact Submodule.mem_span_singleton.2 ⟨c, hc⟩
 
@@ -189,10 +191,9 @@ theorem chernConnection_trivial_apply {σ : M → F} {x : M}
       mvfderiv 𝓘(ℝ, E) σ x := by
   have h : IsChernConnection (ofComplexManifold E M) (dbarSection E F)
       (CovariantDerivative.trivial (I := 𝓘(ℝ, E)) (M := M) F) := by
-    refine ⟨fun τ y hτ ↦ ?_, CovariantDerivative.isMetricCompatible_trivial, fun τ y hτ ↦ ?_⟩
-    · ext v
-      exact CovariantDerivative.trivial_comp_apply hτ
-        ((Complex.I • ContinuousLinearMap.id ℂ F).restrictScalars ℝ) v
+    refine ⟨fun τ y _ ↦ ?_, CovariantDerivative.isMetricCompatible_trivial, fun τ y hτ ↦ ?_⟩
+    · rw [CovariantDerivative.trivial_apply, CovariantDerivative.trivial_apply]
+      exact mvfderiv_const_smul_field τ y Complex.I
     · rw [dbarSection_trivial (Trivial.mdifferentiableAt_section_iff.1 hτ),
         CovariantDerivative.trivial_apply]
       ext v

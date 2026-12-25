@@ -7,16 +7,17 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Complexification
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hom
 
 /-!
 # The curvature of a complex linear connection
 
 If a connection on a complex vector bundle commutes with multiplication by `i`, then so do its
 curvature endomorphisms: `R(u, v) (i w) = i R(u, v) w`
-(`CovariantDerivative.curvatureTensor_I_smul`).
+(`CovariantDerivative.curvatureTensor_I_smul`). This is the case of multiplication by `i` in the
+statement that a parallel homomorphism intertwines the curvatures
+(`CovariantDerivative.curvatureTensor_clm_apply_of_hom_eq_zero`).
 -/
 
 public section
@@ -29,8 +30,7 @@ namespace CovariantDerivative
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [T2Space M] [IsManifold I ∞ M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
-  [FiniteDimensional ℝ F]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
@@ -44,23 +44,18 @@ theorem curvatureTensor_I_smul (cov : CovariantDerivative I F V)
       cov (Complex.I • σ) x = Complex.I • cov σ x)
     (x : M) (u v : TangentSpace I x) (w : V x) :
     cov.curvatureTensor x u v (Complex.I • w) = Complex.I • cov.curvatureTensor x u v w := by
-  obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
-  obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  obtain ⟨σ, hσ, rfl⟩ := exists_contMDiff_section_eq I F ∞ w
-  have hIσ : CMDiff ∞ (T% (Complex.I • σ)) :=
-    contMDiff_const.smul_totalSpace hσ
-  have hd {τ : Π y : M, V y} (hτ : CMDiff ∞ (T% τ)) (y : M) : MDiffAt (T% τ) y :=
-    hτ.mdifferentiable (by simp) y
-  have hin (Z : Π y : M, TangentSpace I y) :
-      (fun y ↦ cov (Complex.I • σ) y (Z y)) = Complex.I • fun y ↦ cov σ y (Z y) := by
-    funext y
-    rw [hI (hd hσ y), smul_apply, Pi.smul_apply]
-  have h1 := cov.curvatureTensor_apply x hX hY hσ
-  have h2 := cov.curvatureTensor_apply x hX hY hIσ
-  rw [Pi.smul_apply] at h2
-  rw [h1, h2, curvatureOperator_apply, curvatureOperator_apply, hin, hin,
-    hI (hd (cov.contMDiff_apply hY hσ) x), hI (hd (cov.contMDiff_apply hX hσ) x),
-    hI (hd hσ x)]
-  simp only [smul_apply, smul_sub]
+  -- Multiplication by `i` is a parallel endomorphism of `V`, so it commutes with the curvature.
+  let A (y : M) : V y →L[ℝ] V y := Complex.smulIEquiv (V y)
+  have hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞ (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
+      (E := fun z ↦ V z →L[ℝ] V z) y (A y)) := TauCeti.contMDiff_smulIEquiv_bundle
+  have hAσ (σ : Π y : M, V y) : (fun y ↦ A y (σ y)) = Complex.I • σ :=
+    funext fun y ↦ Complex.smulIEquiv_apply (σ y)
+  have hpar (y : M) : cov.hom cov A y = 0 := by
+    ext a b
+    rw [hom_apply_eq_extend cov cov (hA.mdifferentiable (by simp) y), hAσ,
+      hI (mdifferentiableAt_extend I F b)]
+    simp [A]
+  simpa [A] using curvatureTensor_clm_apply_of_hom_eq_zero cov cov isOpen_univ (Set.mem_univ x)
+    hA.contMDiffOn (fun y _ ↦ hpar y) u v w
 
 end CovariantDerivative

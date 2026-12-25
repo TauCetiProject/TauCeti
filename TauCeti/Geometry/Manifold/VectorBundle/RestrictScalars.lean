@@ -32,10 +32,11 @@ The coordinate changes are identified by
 the scalar-restricted operator-valued transition function with the continuous linear
 map `ContinuousLinearMap.restrictScalarsL`. Correspondingly, `ContMDiffSection.restrictScalars`
 regards a `C^n` section over `𝕜'` as a `C^n` section over `𝕜`; for instance, a holomorphic
-section is smooth, and `MDifferentiableAt.restrictScalars_section` is the corresponding statement
-for differentiability at a point. That a section of a holomorphic bundle which is merely
-holomorphic, rather than `C^n` over `ℂ`, is still `C^n` for every `n` as a section of the underlying
-real bundle is `MDifferentiable.contMDiff_section_real`, in
+section is smooth. The corresponding statements for differentiability at a point are
+`MDifferentiableAt.restrictScalars_section` and, for self-modelled bases,
+`MDifferentiableAt.restrictScalars_section_modelWithCornersSelf`. That a section of a holomorphic
+bundle which is merely holomorphic, rather than `C^n` over `ℂ`, is still `C^n` for every `n` as a
+section of the underlying real bundle is `MDifferentiable.contMDiff_section_real`, in
 `TauCeti.Geometry.Manifold.Complex.Analytic`.
 For a vector-bundle core whose transitions are `C^n` over the smaller field, the scalar-restricted
 bundle `VectorBundleCore.vectorBundleRestrictScalars` is a `C^n` vector bundle
@@ -182,6 +183,29 @@ theorem coe_restrictScalars (s : ContMDiffSection IB F n E') : ⇑(s.restrictSca
 
 end ContMDiffSection
 
+variable (𝕜) in
+/-- A section which is differentiable at a point over `𝕜'`, for a boundaryless base model `IB`, is
+differentiable there for the scalar restriction `IB.restrictScalars 𝕜`. -/
+theorem MDifferentiableAt.restrictScalars_section {HB B' : Type*} [TopologicalSpace HB]
+    [TopologicalSpace B'] [ChartedSpace HB B'] {IB : ModelWithCorners 𝕜' EB HB} [IB.Boundaryless]
+    {E' : B' → Type*} [TopologicalSpace (TotalSpace F E')] [∀ b, TopologicalSpace (E' b)]
+    [FiberBundle F E']
+    {σ : Π b, E' b} {x : B'} (hσ : MDifferentiableAt IB (IB.prod 𝓘(𝕜', F)) (T% σ) x) :
+    MDifferentiableAt (IB.restrictScalars 𝕜) ((IB.restrictScalars 𝕜).prod 𝓘(𝕜, F)) (T% σ) x := by
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    hσ.restrictScalars 𝕜
+
+variable (𝕜) in
+/-- A section of a fibre bundle on a manifold modelled on `𝓘(𝕜', EB)` which is differentiable at a
+point over `𝕜'` is differentiable there over `𝕜`, for the model `𝓘(𝕜, EB)`. For instance, a section
+which is complex differentiable at a point is real differentiable there. -/
+theorem MDifferentiableAt.restrictScalars_section_modelWithCornersSelf {E : B → Type*}
+    [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+    {σ : Π b, E b} {x : B}
+    (hσ : MDifferentiableAt 𝓘(𝕜', EB) (𝓘(𝕜', EB).prod 𝓘(𝕜', F)) (T% σ) x) :
+    MDifferentiableAt 𝓘(𝕜, EB) (𝓘(𝕜, EB).prod 𝓘(𝕜, F)) (T% σ) x := by
+  simpa only [modelWithCornersSelf_restrictScalars] using hσ.restrictScalars_section 𝕜
+
 section RealOverComplex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -189,14 +213,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V]
-
-/-- A section of a fibre bundle over a complex manifold, with a complex normed space as model fibre,
-which is complex differentiable at a point is real differentiable there. -/
-theorem MDifferentiableAt.restrictScalars_section {σ : Π x : M, V x} {x : M}
-    (hσ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ) x) :
-    MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x := by
-  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
-    hσ.restrictScalars ℝ
 
 namespace TauCeti.ComplexManifold
 

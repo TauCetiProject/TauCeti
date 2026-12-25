@@ -15,10 +15,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 # The differential of the inner product of two sections
 
 For sections `τ`, `σ` of a vector bundle with a `C¹` bundle metric, the differential of the function
-`⟪τ, σ⟫` is additive in `σ` (`MDifferentiableAt.mvfderiv_inner_bundle_add`) and satisfies the
+`⟪τ, σ⟫` is additive in `σ` (`MDifferentiableAt.mvfderiv_inner_bundle_add_right`) and satisfies the
 Leibniz rule for multiplication of `σ` by a function
-(`MDifferentiableAt.mvfderiv_inner_bundle_smul_apply`). If the fibres also carry a complex inner
-product with the same norm, a Hermitian metric, then the complex-valued pairing of two
+(`MDifferentiableAt.mvfderiv_inner_bundle_smul_right_apply`). If the fibres also carry a complex
+inner product with the same norm, a Hermitian metric, then the complex-valued pairing of two
 differentiable sections is differentiable (`MDifferentiableAt.inner_bundle_complex`).
 -/
 
@@ -35,7 +35,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [IsContMDiffRiemannianBundle I 1 F V] {τ σ σ' : Π x : M, V x} {x : M}
 
 /-- The differential of the inner product of a section with a sum of two sections. -/
-theorem MDifferentiableAt.mvfderiv_inner_bundle_add (hτ : MDiffAt (T% τ) x)
+theorem MDifferentiableAt.mvfderiv_inner_bundle_add_right (hτ : MDiffAt (T% τ) x)
     (hσ : MDiffAt (T% σ) x) (hσ' : MDiffAt (T% σ') x) :
     mvfderiv I (fun y ↦ inner ℝ (τ y) ((σ + σ') y)) x =
       mvfderiv I (fun y ↦ inner ℝ (τ y) (σ y)) x +
@@ -45,8 +45,8 @@ theorem MDifferentiableAt.mvfderiv_inner_bundle_add (hτ : MDiffAt (T% τ) x)
 
 /-- The differential of the inner product of a section `τ` with the multiple `f • σ` of a section by
 a function: `d⟪τ, f σ⟫ = f d⟪τ, σ⟫ + ⟪τ, σ⟫ df`. -/
-theorem MDifferentiableAt.mvfderiv_inner_bundle_smul_apply {f : M → ℝ} (hτ : MDiffAt (T% τ) x)
-    (hf : MDiffAt f x) (hσ : MDiffAt (T% σ) x) (v : TangentSpace I x) :
+theorem MDifferentiableAt.mvfderiv_inner_bundle_smul_right_apply {f : M → ℝ}
+    (hτ : MDiffAt (T% τ) x) (hf : MDiffAt f x) (hσ : MDiffAt (T% σ) x) (v : TangentSpace I x) :
     mvfderiv I (fun y ↦ inner ℝ (τ y) ((f • σ) y)) x v =
       f x * mvfderiv I (fun y ↦ inner ℝ (τ y) (σ y)) x v +
         mvfderiv I f x v * inner ℝ (τ x) (σ x) := by

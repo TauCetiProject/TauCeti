@@ -226,7 +226,7 @@ theorem dbarSection_eq_zero_iff
 theorem _root_.MDifferentiableAt.dbarSection_eq_zero
     (hσ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ) x) :
     dbarSection E F σ x = 0 :=
-  (dbarSection_eq_zero_iff hσ.restrictScalars_section).2 hσ
+  (dbarSection_eq_zero_iff (hσ.restrictScalars_section_modelWithCornersSelf ℝ)).2 hσ
 
 /-- Every vector of a holomorphic vector bundle is the value of a smooth section which is in the
 kernel of `∂bar` near the point. -/
