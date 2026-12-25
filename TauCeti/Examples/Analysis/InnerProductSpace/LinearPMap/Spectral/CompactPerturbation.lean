@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.CompactPerturbation
 public import TauCeti.Examples.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum
 import TauCeti.Analysis.Fredholm.Basic
+import TauCeti.Analysis.Fredholm.Zero
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
-import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Operator.Compact.OrthogonalProjection
 
 /-!
 # Weyl's theorem on `ℓ²`: compact and noncompact perturbations of zero
@@ -40,25 +42,9 @@ theorem essentialSpectrum_starProjection_span_singleton_vadd_zero (v : ℓ²(ℕ
     (((ℂ ∙ v).starProjection : ℓ²(ℕ, ℂ) →ₗ[ℂ] ℓ²(ℕ, ℂ)) +ᵥ
       (0 : ℓ²(ℕ, ℂ) →ₗ.[ℂ] ℓ²(ℕ, ℂ))).essentialSpectrum = {0} := by
   rw [(LinearPMap.isSelfAdjoint_zero : IsSelfAdjoint (0 : ℓ²(ℕ, ℂ) →ₗ.[ℂ] ℓ²(ℕ, ℂ)))
-    |>.essentialSpectrum_vadd_of_isCompactOperator (isSelfAdjoint_starProjection _) ?_,
+    |>.essentialSpectrum_vadd_of_isCompactOperator (isSelfAdjoint_starProjection _)
+      (ℂ ∙ v).isCompactOperator_starProjection,
     essentialSpectrum_zero]
-  refine LinearMap.HasFiniteRange.isCompactOperator ?_
-  have hR : LinearMap.range ((ℂ ∙ v).starProjection : ℓ²(ℕ, ℂ) →ₗ[ℂ] ℓ²(ℕ, ℂ)) = ℂ ∙ v :=
-    Submodule.range_starProjection _
-  rw [LinearMap.HasFiniteRange, hR]
-  exact Submodule.fg_span_singleton v
-
-/-- The zero operator on `ℓ²(ℕ, ℂ)` is not Fredholm: its kernel is infinite-dimensional. -/
-private theorem not_isFredholm_zero : ¬(0 : ℓ²(ℕ, ℂ) →L[ℂ] ℓ²(ℕ, ℂ)).IsFredholm := by
-  have h : (0 : ℓ²(ℕ, ℂ) →ₗ.[ℂ] ℓ²(ℕ, ℂ)) =
-      ((0 : ℓ²(ℕ, ℂ) →L[ℂ] ℓ²(ℕ, ℂ)) : ℓ²(ℕ, ℂ) →ₗ[ℂ] ℓ²(ℕ, ℂ)).toPMap ⊤ := by
-    ext <;> simp [LinearPMap.zero_apply]
-  have h0 : (0 : ℂ) ∈ (0 : ℓ²(ℕ, ℂ) →ₗ.[ℂ] ℓ²(ℕ, ℂ)).essentialSpectrum := by
-    rw [essentialSpectrum_zero]
-    rfl
-  rw [h, (IsSelfAdjoint.zero (ℓ²(ℕ, ℂ) →L[ℂ] ℓ²(ℕ, ℂ))).mem_essentialSpectrum_toPMap_top_iff,
-    map_zero, sub_zero] at h0
-  exact h0
 
 /-- **Check.** Adding the identity to the zero operator on `ℓ²(ℕ, ℂ)` moves its essential spectrum
 from `{0}` to `{1}`. -/
@@ -79,7 +65,7 @@ theorem essentialSpectrum_one_vadd_zero :
   · exact ContinuousLinearMap.IsFredholm.id.smul (sub_ne_zero.2 (Ne.symm hz))
   · rintro rfl
     rw [sub_self, zero_smul]
-    exact not_isFredholm_zero
+    exact fun h ↦ lp.not_finite (TauCeti.isFredholm_zero_iff.1 h).1
 
 /-- **Check.** The identity of `ℓ²(ℕ, ℂ)` is not a compact operator: otherwise, by Weyl's theorem,
 adding it to the zero operator would not change the essential spectrum `{0}`. -/
