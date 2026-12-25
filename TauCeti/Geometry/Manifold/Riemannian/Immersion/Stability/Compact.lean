@@ -13,7 +13,8 @@ import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 If the image of `f : M → N` lies in a compact set, some compactly supported test on `N` is `1`
 along `f`. Its gradient along `f` vanishes, so stability forces `∫ |A|² + ∫ Ric(ν, ν) ≤ 0`, where
-the first integral has values in `[0, ∞]` (`CovariantDerivative.IsAmbientStable.energy_one_add_ricci_nonpos`).
+the first integral has values in `[0, ∞]`
+(`CovariantDerivative.IsAmbientStable.energy_one_add_ricci_nonpos`).
 A hypersurface in a compact set with `∫ |A|² + ∫ Ric(ν, ν) > 0`, for real integrals, is not stable
 (`CovariantDerivative.not_isAmbientStable_of_integral_pos`). This applies to closed hypersurfaces,
 and to all hypersurfaces of a compact manifold. No integrability is assumed: the real integral of a

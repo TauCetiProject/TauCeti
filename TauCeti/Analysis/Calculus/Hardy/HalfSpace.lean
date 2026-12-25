@@ -253,7 +253,8 @@ private theorem setLIntegral_halfSpace_inter_ball_inv_enorm_inner_sq (he : ‖e�
               (Submodule.mem_orthogonal_singleton_iff_inner_right.1 y.property) hy).symm
       _ ≤ _ := setLIntegral_le_lintegral _ _
   rw [Measure.isAddLeftInvariant_eq_smul μ volume, Measure.restrict_smul, lintegral_smul_measure,
-    hvol, ENNReal.smul_top, ite_eq_right (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne']
+    hvol, ENNReal.smul_top,
+    ite_eq_right (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne']
 
 /-- The case `‖e‖ = 1` of `TauCeti.setLIntegral_inv_enorm_inner_sq_mul_sq_eq_top`. -/
 private theorem setLIntegral_inv_enorm_inner_sq_mul_sq_eq_top_of_norm_eq_one (he : ‖e‖ = 1)
