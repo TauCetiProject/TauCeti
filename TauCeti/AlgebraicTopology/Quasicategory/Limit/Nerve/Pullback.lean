@@ -75,10 +75,11 @@ lemma exists_cone_horn₂₂ {w : (nerve C) _⦋0⦌} (a : (nerve C).Edge w
     slice.objEquiv.symm ⟨square.coneIso.hom ≫ τ, by rw [← square.cospan_def, hp]⟩
   have hd : (slice.objEquiv d).val = square.coneIso.hom ≫ τ := by rw [Equiv.apply_symm_apply]
   refine ⟨d, ?_, ?_⟩
-  · rw [horn₂₂.δ_one_yonedaEquiv_ι₀₂]
-    exact (square.leg_horn_const_zero_edge hd).trans h₁
-  · rw [horn₂₂.δ_one_yonedaEquiv_ι₁₂]
-    exact (square.leg_horn_const_one_edge hd).trans h₃
+  -- A term, because `rw` would also abstract the vertex in the types of `a` and `b`.
+  · exact (congrArg (fun x ↦ (leg d x).edge) horn₂₂.δ_one_yonedaEquiv_ι₀₂).trans
+      ((square.leg_horn_const_zero_edge hd).trans h₁)
+  · exact (congrArg (fun x ↦ (leg d x).edge) horn₂₂.δ_one_yonedaEquiv_ι₁₂).trans
+      ((square.leg_horn_const_one_edge hd).trans h₃)
 
 /-- The legs of a cone over a cospan in a nerve form a commutative square. -/
 lemma leg_horn₂₂_comm (d : (slice p) _⦋0⦌) :
