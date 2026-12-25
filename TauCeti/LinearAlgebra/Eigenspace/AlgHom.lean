@@ -36,8 +36,6 @@ the product of an `aᵐ`-eigenvector and an `aⁿ`-eigenvector is an `aᵐ⁺ⁿ
   multiplication.
 * `AlgHom.toSubmodule_equalizer_id`: `A^{f = a⁰}` is the subalgebra of elements fixed by `f`.
 * `AlgHom.gradedMonoid_powEigenspace`: `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`.
-* `AlgHom.map_mem_powEigenspace`: a homomorphism that commutes with the endomorphisms preserves
-  these eigenspaces.
 -/
 
 public section
@@ -144,12 +142,5 @@ instance gradedMonoid_powEigenspace (f : A →ₐ[R] A) (a : R) :
   mul_mem m n x y hx hy := by
     rw [mem_powEigenspace_iff] at hx hy ⊢
     rw [map_mul, hx, hy, smul_mul_smul_comm, pow_add]
-
-/-- A homomorphism that commutes with the endomorphisms preserves eigenspaces. -/
-theorem map_mem_powEigenspace {A' : Type*} [Ring A'] [Algebra R A'] {f : A →ₐ[R] A}
-    {f' : A' →ₐ[R] A'} (a : R) (ψ : A →ₐ[R] A') (h : f'.comp ψ = ψ.comp f) {n : ℕ} {x : A}
-    (hx : x ∈ f.powEigenspace a n) : ψ x ∈ f'.powEigenspace a n := by
-  rw [mem_powEigenspace_iff] at hx ⊢
-  rw [← comp_apply, h, comp_apply, hx, map_smul]
 
 end AlgHom

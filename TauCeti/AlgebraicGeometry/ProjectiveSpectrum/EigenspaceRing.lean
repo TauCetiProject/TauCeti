@@ -19,13 +19,13 @@ the schematic Fargues–Fontaine curve, and these are its affine charts.
 
 ## Main definitions
 
-* `AlgHom.eigenspaceRingChart`: the open immersion `Spec B[1/f]^{φ = 1} ⟶ Proj P`.
+* `TauCeti.eigenspaceRingChart`: the open immersion `Spec B[1/f]^{φ = 1} ⟶ Proj P`.
 
 ## Main results
 
-* `AlgHom.eigenspaceRingChart_eq`: the chart in terms of `AlgebraicGeometry.Proj.awayι`.
-* `AlgHom.opensRange_eigenspaceRingChart`: its image is `D₊(f Xᵈ)`.
-* `AlgHom.SpecMap_eigenspaceRingChart`: compatibility of the charts of `f` and of a product `f * g`
+* `TauCeti.eigenspaceRingChart_def`: the chart in terms of `AlgebraicGeometry.Proj.awayι`.
+* `TauCeti.opensRange_eigenspaceRingChart`: its image is `D₊(f Xᵈ)`.
+* `TauCeti.SpecMap_eigenspaceRingChart`: compatibility of the charts of `f` and of a product `f * g`
   with the restriction map `B[1/f]^{φ = 1} → B[1/fg]^{φ = 1}`.
 
 ## References
@@ -42,7 +42,7 @@ open AlgebraicGeometry CategoryTheory HomogeneousLocalization Polynomial
 
 universe u
 
-namespace AlgHom
+namespace TauCeti
 
 variable {E : Type*} {B L : Type u} [CommRing E] [CommRing B] [CommRing L] [Algebra E B]
   [Algebra B L] [Algebra E L] [IsScalarTower E B L] {φ : B →ₐ[E] B} {φ' : L →ₐ[E] L} {π : E}
@@ -53,13 +53,13 @@ variable {E : Type*} {B L : Type u} [CommRing E] [CommRing B] [CommRing L] [Alge
 noncomputable def eigenspaceRingChart
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d) (hd : 0 < d) :
-    Spec (.of (equalizer φ' (AlgHom.id E L))) ⟶ Proj (φ.eigenspaceRingGrade π) :=
+    Spec (.of (AlgHom.equalizer φ' (AlgHom.id E L))) ⟶ Proj (φ.eigenspaceRingGrade π) :=
   Spec.map (eigenspaceRingAwayEquiv hφ' hf).toRingEquiv.toCommRingCatIso.hom ≫
     Proj.awayι (φ.eigenspaceRingGrade π) f hf hd
 
 /-- The chart is the isomorphism `Spec B[1/f]^{φ = 1} ≅ Spec P_(f Xᵈ)` given by
-`AlgHom.eigenspaceRingAwayEquiv`, followed by `AlgebraicGeometry.Proj.awayι`. -/
-theorem eigenspaceRingChart_eq
+`TauCeti.eigenspaceRingAwayEquiv`, followed by `AlgebraicGeometry.Proj.awayι`. -/
+theorem eigenspaceRingChart_def
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d) (hd : 0 < d) :
     eigenspaceRingChart hφ' hf hd =
@@ -70,7 +70,7 @@ theorem eigenspaceRingChart_eq
 instance (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d) (hd : 0 < d) :
     IsOpenImmersion (eigenspaceRingChart hφ' hf hd) := by
-  rw [eigenspaceRingChart_eq]
+  rw [eigenspaceRingChart_def]
   infer_instance
 
 /-- The image of the chart is the standard open `D₊(f Xᵈ)`. -/
@@ -80,7 +80,7 @@ theorem opensRange_eigenspaceRingChart
     (hf : f ∈ φ.eigenspaceRingGrade π d) (hd : 0 < d) :
     (eigenspaceRingChart hφ' hf hd).opensRange =
       Proj.basicOpen (φ.eigenspaceRingGrade π) f := by
-  simp only [eigenspaceRingChart_eq, Scheme.Hom.opensRange_comp_of_isIso, Proj.opensRange_awayι]
+  simp only [eigenspaceRingChart_def, Scheme.Hom.opensRange_comp_of_isIso, Proj.opensRange_awayι]
 
 /-- **The overlaps of the charts.** Let `L = B[1/f]` and `L' = B[1/x]` for a product `x = f * g`
 of degree `d + e`. The chart of `x` is the composite of the chart of `f` with the morphism of
@@ -91,21 +91,21 @@ theorem SpecMap_eigenspaceRingChart {L' : Type u} [CommRing L'] [Algebra B L'] [
     [IsLocalization.Away ((x : B[X]).coeff (d + e)) L']
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hφ'' : ∀ b, φ'' (algebraMap B L' b) = algebraMap B L' (φ b)) (ψ : L →ₐ[B] L')
-    (θ : equalizer φ' (AlgHom.id E L) →+* equalizer φ'' (AlgHom.id E L'))
+    (θ : AlgHom.equalizer φ' (AlgHom.id E L) →+* AlgHom.equalizer φ'' (AlgHom.id E L'))
     (hθ : ∀ y, (θ y : L') = ψ y)
     (hf : f ∈ φ.eigenspaceRingGrade π d) (hd : 0 < d) (hg : g ∈ φ.eigenspaceRingGrade π e)
     (hx : x = f * g) :
     Spec.map (CommRingCat.ofHom θ) ≫ eigenspaceRingChart hφ' hf hd =
       eigenspaceRingChart hφ'' (hx ▸ SetLike.mul_mem_graded hf hg) (Nat.add_pos_left hd e) := by
-  rw [eigenspaceRingChart_eq, eigenspaceRingChart_eq,
+  rw [eigenspaceRingChart_def, eigenspaceRingChart_def,
     ← Proj.SpecMap_awayMap_awayι (φ.eigenspaceRingGrade π) hf hd hg hx, ← Spec.map_comp_assoc,
     ← Spec.map_comp_assoc]
   congr 2
   ext z
   -- both sides are images under `eigenspaceRingAwayEquiv`, which is `eigenspaceRingAwayLift`
-  refine (hθ _).trans ((congrArg (fun y : equalizer φ' (AlgHom.id E L) ↦ ψ y)
+  refine (hθ _).trans ((congrArg (fun y : AlgHom.equalizer φ' (AlgHom.id E L) ↦ ψ y)
     (eigenspaceRingAwayEquiv_apply hφ' hf z)).trans ?_)
   exact (eigenspaceRingAwayLift_awayMap hφ' hφ'' ψ hf hg _ hx _ _ z).symm.trans
     (congrArg Subtype.val (eigenspaceRingAwayEquiv_apply hφ'' _ _)).symm
 
-end AlgHom
+end TauCeti

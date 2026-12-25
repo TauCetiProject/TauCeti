@@ -33,19 +33,19 @@ nilpotent both sides are zero (`HomogeneousLocalization.subsingleton`).
 
 ## Main definitions
 
-* `AlgHom.eigenspaceRingAwayLift`: the homomorphism `P_(f Xᵈ) → L^{φ' = 1}`.
-* `AlgHom.eigenspaceRingAwayEquiv`: the isomorphism `P_(f Xᵈ) ≃ B[1/f]^{φ = 1}`.
+* `TauCeti.eigenspaceRingAwayLift`: the homomorphism `P_(f Xᵈ) → L^{φ' = 1}`.
+* `TauCeti.eigenspaceRingAwayEquiv`: the isomorphism `P_(f Xᵈ) ≃ B[1/f]^{φ = 1}`.
 
 ## Main results
 
-* `AlgHom.eigenspaceRingAwayLift_mk_eq_iff`: the defining property of the image of a fraction.
-* `AlgHom.eigenspaceRingAwayLift_awayMap`: compatibility with the overlap maps
+* `TauCeti.eigenspaceRingAwayLift_mk_eq_iff`: the defining property of the image of a fraction.
+* `TauCeti.eigenspaceRingAwayLift_awayMap`: compatibility with the overlap maps
   `P_(f) → P_(fg)`.
-* `AlgHom.eigenspaceRingAwayLift_map`: compatibility with homomorphisms `(B, φ) → (C, ρ)`.
-* `AlgHom.mem_powEigenspace_iff_of_away`: the description of `B[1/f]^{φ = πᵐ}`.
+* `TauCeti.eigenspaceRingAwayLift_map`: compatibility with homomorphisms `(B, φ) → (C, ρ)`.
+* `TauCeti.mem_powEigenspace_iff_of_away`: the description of `B[1/f]^{φ = πᵐ}`.
 
 For the powers of `f`, `HomogeneousLocalization.awayMap_pow_bijective` identifies `P_(f)` with
-`P_(fᵃ⁺¹)`; by `AlgHom.eigenspaceRingAwayLift_awayMap` this identification is the identity on
+`P_(fᵃ⁺¹)`; by `TauCeti.eigenspaceRingAwayLift_awayMap` this identification is the identity on
 `B[1/f]^{φ = 1}`.
 
 ## References
@@ -58,9 +58,9 @@ For the powers of `f`, `HomogeneousLocalization.awayMap_pow_bijective` identifie
 
 public section
 
-open TauCeti Polynomial HomogeneousLocalization
+open Polynomial HomogeneousLocalization
 
-namespace AlgHom
+namespace TauCeti
 
 variable {E B L : Type*} [CommRing E] [CommRing B] [CommRing L] [Algebra E B] [Algebra B L]
   [Algebra E L] [IsScalarTower E B L] {φ : B →ₐ[E] B} {φ' : L →ₐ[E] L} {π : E}
@@ -75,7 +75,7 @@ theorem mem_powEigenspace_iff_of_away (hφ' : ∀ b, φ' (algebraMap B L b) = al
   have h := ringHom_apply_eq_mul_iff_of_away f φ.toRingHom φ'.toRingHom hφ'
     (u := algebraMap E B (π ^ d)) (by simpa [Algebra.smul_def] using hf)
     (algebraMap E B (π ^ m)) y
-  simp only [mem_powEigenspace_iff, Algebra.smul_def]
+  simp only [AlgHom.mem_powEigenspace_iff, Algebra.smul_def]
   rw [IsScalarTower.algebraMap_apply E B L]
   refine h.trans ?_
   simp [pow_add, pow_mul', ← map_pow]
@@ -92,9 +92,9 @@ private theorem apply_awayLift (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMa
   have h := congrArg φ' key
   have hfn : φ' (algebraMap B L ((f : B[X]).coeff d)) ^ n =
       π ^ (n • d) • algebraMap B L ((f : B[X]).coeff d) ^ n := by
-    rw [hφ', mem_eigenspaceRing_iff.mp f.property, algebraMap.smul, smul_pow, ← pow_mul,
+    rw [hφ', AlgHom.mem_eigenspaceRing_iff.mp f.property, algebraMap.smul, smul_pow, ← pow_mul,
       smul_eq_mul, mul_comm n]
-  rw [map_mul, map_pow, hφ' ((x : B[X]).coeff _), mem_eigenspaceRing_iff.mp x.property,
+  rw [map_mul, map_pow, hφ' ((x : B[X]).coeff _), AlgHom.mem_eigenspaceRing_iff.mp x.property,
     algebraMap.smul, ← key, ← mul_smul_comm, ← hfn] at h
   exact ((hu.map φ').pow n).mul_left_inj.mp h
 
@@ -104,10 +104,10 @@ private theorem apply_awayLift (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMa
 noncomputable def eigenspaceRingAwayLift
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d))) :
-    Away (φ.eigenspaceRingGrade π) f →ₐ[E] equalizer φ' (AlgHom.id E L) :=
+    Away (φ.eigenspaceRingGrade π) f →ₐ[E] AlgHom.equalizer φ' (AlgHom.id E L) :=
   (coeffSubalgebra.awayLift hf hu).codRestrict _ (apply_awayLift hφ' hf hu)
 
-/-- In `L`, the homomorphism `AlgHom.eigenspaceRingAwayLift` is
+/-- In `L`, the homomorphism `TauCeti.eigenspaceRingAwayLift` is
 `TauCeti.coeffSubalgebra.awayLift`. -/
 theorem coe_eigenspaceRingAwayLift (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
@@ -115,19 +115,19 @@ theorem coe_eigenspaceRingAwayLift (hφ' : ∀ b, φ' (algebraMap B L b) = algeb
     (eigenspaceRingAwayLift hφ' hf hu z : L) = coeffSubalgebra.awayLift hf hu z :=
   (rfl)
 
-/-- The value `y` of `AlgHom.eigenspaceRingAwayLift` at `b Xⁿᵈ / (f Xᵈ)ⁿ` is characterized by
+/-- The value `y` of `TauCeti.eigenspaceRingAwayLift` at `b Xⁿᵈ / (f Xᵈ)ⁿ` is characterized by
 `y fⁿ = b` in `L`. -/
 theorem eigenspaceRingAwayLift_mk_eq_iff
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
     {n : ℕ} {x : φ.eigenspaceRing π} (hx : x ∈ φ.eigenspaceRingGrade π (n • d))
-    {y : equalizer φ' (AlgHom.id E L)} :
+    {y : AlgHom.equalizer φ' (AlgHom.id E L)} :
     eigenspaceRingAwayLift hφ' hf hu (Away.mk _ hf n x hx) = y ↔
       (y : L) * algebraMap B L ((f : B[X]).coeff d) ^ n =
         algebraMap B L ((x : B[X]).coeff (n • d)) := by
   rw [Subtype.ext_iff, coe_eigenspaceRingAwayLift, coeffSubalgebra.awayLift_mk_eq_iff]
 
-/-- The value of `AlgHom.eigenspaceRingAwayLift` at `b Xⁿᵈ / (f Xᵈ)ⁿ`, multiplied by `fⁿ`,
+/-- The value of `TauCeti.eigenspaceRingAwayLift` at `b Xⁿᵈ / (f Xᵈ)ⁿ`, multiplied by `fⁿ`,
 is `b`. -/
 @[simp]
 theorem eigenspaceRingAwayLift_mk_mul_pow
@@ -170,12 +170,13 @@ theorem eigenspaceRingAwayLift_map {C L' : Type*} [CommRing C] [CommRing L'] [Al
     (hψ' : ∀ b, ψ' (algebraMap B L b) = algebraMap C L' (ψ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d)
     (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
-    (hu' : IsUnit (algebraMap C L' ((eigenspaceRingMap π ψ hψ f : C[X]).coeff d)))
+    (hu' : IsUnit (algebraMap C L' ((AlgHom.eigenspaceRingMap π ψ hψ f : C[X]).coeff d)))
     (z : Away (φ.eigenspaceRingGrade π) f) :
-    (eigenspaceRingAwayLift hρ' (Graded.map_mem (eigenspaceRingMap π ψ hψ).toGradedRingHom hf) hu'
-        (Away.map (eigenspaceRingMap π ψ hψ).toGradedRingHom f z) : L') =
+    (eigenspaceRingAwayLift hρ'
+        (Graded.map_mem (AlgHom.eigenspaceRingMap π ψ hψ).toGradedRingHom hf) hu'
+        (Away.map (AlgHom.eigenspaceRingMap π ψ hψ).toGradedRingHom f z) : L') =
       ψ' (eigenspaceRingAwayLift hφ' hf hu z) :=
-  coeffSubalgebra.awayLift_map (eigenspaceRingMap π ψ hψ).toGradedRingHom ψ'
+  coeffSubalgebra.awayLift_map (AlgHom.eigenspaceRingMap π ψ hψ).toGradedRingHom ψ'
     (fun n x _ ↦ by simpa using hψ' ((x : B[X]).coeff n)) hf hu hu' z
 
 section IsLocalization
@@ -190,7 +191,7 @@ theorem eigenspaceRingAwayLift_bijective
     Function.Bijective (eigenspaceRingAwayLift hφ' hf hu) := by
   refine ⟨(AlgHom.injective_codRestrict _ _ _).mpr (coeffSubalgebra.awayLift_injective hf hu),
     fun y ↦ ?_⟩
-  have hy : (y : L) ∈ φ'.powEigenspace π 0 := (toSubmodule_equalizer_id φ' π).le y.property
+  have hy : (y : L) ∈ φ'.powEigenspace π 0 := (AlgHom.toSubmodule_equalizer_id φ' π).le y.property
   obtain ⟨z, hz⟩ := (coeffSubalgebra.mem_range_awayLift_iff hf hu).mpr
     (by simpa only [add_zero] using
       (mem_powEigenspace_iff_of_away hφ' (mem_coeffSubalgebra_iff.mp f.property d)).mp hy)
@@ -202,13 +203,13 @@ localization `L = B[1/f]`: the fraction `b Xⁿᵈ / (f Xᵈ)ⁿ` corresponds to
 noncomputable def eigenspaceRingAwayEquiv
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d) :
-    Away (φ.eigenspaceRingGrade π) f ≃ₐ[E] equalizer φ' (AlgHom.id E L) :=
+    Away (φ.eigenspaceRingGrade π) f ≃ₐ[E] AlgHom.equalizer φ' (AlgHom.id E L) :=
   AlgEquiv.ofBijective
     (eigenspaceRingAwayLift hφ' hf (IsLocalization.Away.algebraMap_isUnit _))
     (eigenspaceRingAwayLift_bijective hφ' hf _)
 
-/-- The isomorphism `AlgHom.eigenspaceRingAwayEquiv` is given by
-`AlgHom.eigenspaceRingAwayLift`. -/
+/-- The isomorphism `TauCeti.eigenspaceRingAwayEquiv` is given by
+`TauCeti.eigenspaceRingAwayLift`. -/
 @[simp]
 theorem eigenspaceRingAwayEquiv_apply
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
@@ -217,12 +218,12 @@ theorem eigenspaceRingAwayEquiv_apply
       eigenspaceRingAwayLift hφ' hf (IsLocalization.Away.algebraMap_isUnit _) z :=
   (rfl)
 
-/-- The inverse of `AlgHom.eigenspaceRingAwayEquiv` sends a fixed element `y` of `B[1/f]` with
+/-- The inverse of `TauCeti.eigenspaceRingAwayEquiv` sends a fixed element `y` of `B[1/f]` with
 `y fⁿ = b`, for `b ∈ B^{φ = πⁿᵈ}`, to `b Xⁿᵈ / (f Xᵈ)ⁿ`. -/
 theorem eigenspaceRingAwayEquiv_symm_apply_of_mul_pow_eq
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d) {n : ℕ} {b : B} (hb : b ∈ φ.powEigenspace π (n • d))
-    {y : equalizer φ' (AlgHom.id E L)}
+    {y : AlgHom.equalizer φ' (AlgHom.id E L)}
     (hy : (y : L) * algebraMap B L ((f : B[X]).coeff d) ^ n = algebraMap B L b) :
     (eigenspaceRingAwayEquiv hφ' hf).symm y =
       Away.mk _ hf n (coeffSubalgebra.monomial _ _ b hb)
@@ -233,4 +234,4 @@ theorem eigenspaceRingAwayEquiv_symm_apply_of_mul_pow_eq
 
 end IsLocalization
 
-end AlgHom
+end TauCeti

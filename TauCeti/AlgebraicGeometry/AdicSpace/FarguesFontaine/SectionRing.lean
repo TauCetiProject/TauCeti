@@ -104,11 +104,23 @@ def sectionRingGradeZeroEquiv :
   (fixedSectionsEquiv P hI (op ⊤)).trans
     ((frobeniusSections P hI (op ⊤)).eigenspaceRingGradeZeroEquiv (p : ℤ)).toRingEquiv
 
+-- in this lemma and the next, `dsimp%` puts the ring `𝒪_𝒴(q⁻¹𝒳)` in simp-normal form, so that
+-- `simp` can apply them
 @[simp]
 theorem coe_sectionRingGradeZeroEquiv_apply (s : (spaXPresheaf P hI).obj (op ⊤)) :
-    ((sectionRingGradeZeroEquiv P hI s : sectionRing P hI) : (PreimageSections P hI (op ⊤))[X]) =
+    dsimp% ((sectionRingGradeZeroEquiv P hI s : sectionRing P hI) :
+        (PreimageSections P hI (op ⊤))[X]) =
       C (((spaXPresheafι P hI).app (op ⊤)).hom.val s) := by
   simp [sectionRingGradeZeroEquiv]
+
+/-- The section of `𝒪_𝒳` corresponding to a degree-zero element of the section ring is, as a
+function on `𝒴`, its constant coefficient. -/
+@[simp]
+theorem spaXPresheafι_sectionRingGradeZeroEquiv_symm_apply (s : sectionRingGrade P hI 0) :
+    dsimp% ((spaXPresheafι P hI).app (op ⊤)).hom.val ((sectionRingGradeZeroEquiv P hI).symm s) =
+      ((s : sectionRing P hI) : (PreimageSections P hI (op ⊤))[X]).coeff 0 := by
+  obtain ⟨t, rfl⟩ := (sectionRingGradeZeroEquiv P hI).surjective s
+  rw [RingEquiv.symm_apply_apply, coe_sectionRingGradeZeroEquiv_apply, coeff_C_zero]
 
 /-- **The schematic Fargues–Fontaine curve**: `Proj` of the homogeneous section ring. It is the
 curve attached to a perfectoid field of characteristic `p` when `R` is its ring of integers and `ϖ`
@@ -134,7 +146,7 @@ def sectionRingAwayToSections
   -- its `algebraMap` to `restrictSections`
   letI := (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op).toAlgebra
   ((fixedSectionsEquiv P hI (op U)).symm : _ →+* _).comp
-    (AlgHom.eigenspaceRingAwayLift (φ' := frobeniusSections P hI (op U))
+    (eigenspaceRingAwayLift (φ' := frobeniusSections P hI (op U))
       (by simpa only [RingHom.algebraMap_toAlgebra] using frobeniusSections_restrictSections P hI _)
       hf (by rwa [RingHom.algebraMap_toAlgebra])).toRingHom
 
@@ -151,10 +163,9 @@ theorem sectionRingAwayToSections_mk_eq_iff
         restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op
           ((x : (PreimageSections P hI (op ⊤))[X]).coeff (n • d)) := by
   let := (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op).toAlgebra
-  rw [sectionRingAwayToSections, RingHom.comp_apply, RingHom.coe_coe,
-    RingEquiv.symm_apply_eq, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    AlgHom.eigenspaceRingAwayLift_mk_eq_iff, coe_fixedSectionsEquiv_apply,
-    RingHom.algebraMap_toAlgebra]
+  simp only [sectionRingAwayToSections, RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe,
+    AlgHom.toRingHom_eq_coe, RingEquiv.symm_apply_eq, eigenspaceRingAwayLift_mk_eq_iff,
+    coe_fixedSectionsEquiv_apply, RingHom.algebraMap_toAlgebra]
 
 /-- The image of the fraction `b / fⁿ` in `𝒪_𝒳(U)` is the function `b / fⁿ` on `q⁻¹U`: multiplied
 by `fⁿ` it is `b`. -/
@@ -209,7 +220,7 @@ theorem sectionRingAwayToSections_awayMap {e m : ℕ} {g x : sectionRing P hI}
   let := (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op).toAlgebra
   rw [sectionRingAwayToSections, sectionRingAwayToSections, RingHom.comp_apply, RingHom.comp_apply]
   simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-  exact congrArg _ (Subtype.ext ((AlgHom.eigenspaceRingAwayLift_awayMap _ _ (AlgHom.id _ _)
+  exact congrArg _ (Subtype.ext ((eigenspaceRingAwayLift_awayMap _ _ (AlgHom.id _ _)
     hf hg hxm hx _ _ z).trans (AlgHom.id_apply _)))
 
 end Chart

@@ -429,7 +429,7 @@ theorem basicOpen_eq_bot_iff_isNilpotent {f : A} {m : ℕ} (hf : f ∈ 𝒜 m) (
   refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ eq_bot_iff.mpr ?_⟩
   · have : IsEmpty (Spec (.of (Away 𝒜 f))) := by
       rw [← opensRange_awayι 𝒜 f hf hm] at h
-      exact ⟨fun x ↦ (h.le ⟨x, rfl⟩ : _ ∈ (⊥ : (Proj 𝒜).Opens))⟩
+      exact ⟨fun x ↦ TopologicalSpace.Opens.mem_bot.mp (h.le ⟨x, rfl⟩)⟩
     have : Subsingleton (Away 𝒜 f) := PrimeSpectrum.isEmpty_iff_subsingleton.mp this
     have h1 : (0 : Localization.Away f) = 1 := by
       rw [← val_zero (𝒜 := 𝒜), Subsingleton.elim (0 : Away 𝒜 f) 1, val_one]

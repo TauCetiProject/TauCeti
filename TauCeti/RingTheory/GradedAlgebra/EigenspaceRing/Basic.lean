@@ -107,7 +107,10 @@ variable {φ} {B' B'' : Type*} [Ring B'] [Algebra E B'] {φ' : B' →ₐ[E] B'} 
 `ψ : B → B'` with `φ' ∘ ψ = ψ ∘ φ`. -/
 noncomputable def eigenspaceRingMap (ψ : B →ₐ[E] B') (h : φ'.comp ψ = ψ.comp φ) :
     φ.eigenspaceRingGrade π →ₐᵍ[E] φ'.eigenspaceRingGrade π :=
-  coeffSubalgebra.gradedMap _ _ ψ fun _ _ ↦ map_mem_powEigenspace π ψ h
+  coeffSubalgebra.gradedMap _ _ ψ fun n _ hb ↦ by
+    simpa only [coe_toLinearMap, SetLike.mem_coe] using
+      Module.End.mapsTo_genEigenspace_of_comp ψ.toLinearMap
+        (by simpa only [comp_toLinearMap] using congrArg AlgHom.toLinearMap h) (π ^ n) 1 hb
 
 @[simp]
 theorem coe_eigenspaceRingMap (ψ : B →ₐ[E] B') (h : φ'.comp ψ = ψ.comp φ)
