@@ -188,17 +188,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteS
   [FiniteDimensional ℂ E]
 
 /-- **A normality criterion.** On a finite-dimensional complex inner product space, an operator
-`T` each of whose `μ`-eigenvectors is a `conj μ`-eigenvector of its adjoint is normal. Such a `T`
-has no Jordan chains of length two, since a `μ`-eigenvector `w = T v - μ v` is then orthogonal to
-the range of `T - μ`, which contains it; so the eigenvectors of `T` span the space, and on each
-of them `T† T` and `T T†` both act as `|μ|²`. This is the converse of
-`IsStarNormal.adjoint_apply_eq_smul_iff`. It needs complex scalars: over `ℝ` the hypothesis
-holds vacuously for the matrix `!![0, 1; -2, 0]`, which has no real eigenvalue and is not
-normal. -/
+`T` each of whose `μ`-eigenvectors is a `conj μ`-eigenvector of its adjoint is normal. This is
+the converse of `IsStarNormal.adjoint_apply_eq_smul_iff`. It needs complex scalars: over `ℝ` the
+hypothesis holds vacuously for the matrix `!![0, 1; -2, 0]`, which has no real eigenvalue and is
+not normal. -/
 theorem isStarNormal_of_forall_adjoint_apply_eq_smul {T : E →L[ℂ] E}
     (h : ∀ (μ : ℂ) (x : E), T x = μ • x → adjoint T x = conj μ • x) : IsStarNormal T := by
   set f : Module.End ℂ E := (T : E →ₗ[ℂ] E)
-  -- `T` has no Jordan chains of length two, so its eigenvectors span `E`.
+  -- `T` has no Jordan chains of length two, so its eigenvectors span `E`: a `μ`-eigenvector
+  -- `w = T v - μ v` is orthogonal to the range of `T - μ`, which contains it, so `w = 0`.
   have hsemi (μ : ℂ) : f.maxGenEigenspace μ = f.eigenspace μ := by
     refine f.maxGenEigenspace_eq_eigenspace_of_ker_sq_le fun v hv ↦ ?_
     have hv2 : (f - μ • 1) ((f - μ • 1) v) = 0 := by simpa [sq] using hv
