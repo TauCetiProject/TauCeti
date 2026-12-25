@@ -53,8 +53,8 @@ theorem slash_rightCosetRep_eq_of_mk_eq {β G A : Type*} [Group G] [AddMonoid A]
 
 /-- The `x`-coordinate is the weight-`k` slash of `f` by its normalized representative.
 For slash-invariant `f` under `Γ`, it is independent of the representative chosen for `x`. -/
-public noncomputable def _root_.Subgroup.scalarWeakInduce (Γ : Subgroup SL(2, ℤ)) (k : ℤ) (f : ℍ → ℂ) :
-    ℍ → Γ.RightCosetSpace → ℂ :=
+public noncomputable def _root_.Subgroup.scalarWeakInduce (Γ : Subgroup SL(2, ℤ)) (k : ℤ)
+    (f : ℍ → ℂ) : ℍ → Γ.RightCosetSpace → ℂ :=
   fun τ x ↦ (f ∣[k] Γ.rightCosetRep x) τ
 
 @[simp] theorem scalarWeakInduce_apply (f : ℍ → ℂ) (τ : ℍ)
