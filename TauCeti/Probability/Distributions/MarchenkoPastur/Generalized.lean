@@ -338,8 +338,9 @@ private lemma exists_isSilversteinSolution_companion (hν : ∀ᵐ t ∂ν, 0 �
   obtain ⟨μ, hμ, -⟩ :=
     ProbabilityMeasure.existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform
       (μs := μs) (f := g) htight (by simp) hacc fun z hz ↦ hconv hz
-  have h₀ (k : ℕ) : (μs k : Measure ℝ) (Ici 0)ᶜ = 0 :=
-    Measure.ae_nonneg_freeMulConv (μ := marchenkoPastur y) (ae_nonneg_clampLaw ρ k)
+  have h₀ (k : ℕ) : (μs k : Measure ℝ) (Ici 0)ᶜ = 0 := by
+    rw [hμs]
+    exact mem_ae_iff.1 (Measure.ae_nonneg_freeMulConv (ae_nonneg_clampLaw ρ k))
   refine ⟨μ, ProbabilityMeasure.measure_compl_eq_zero_of_tendsto isClosed_Ici (.of_forall h₀) hμ,
     fun z hz ↦ ?_⟩
   have h := tendsto_nhds_unique (hconv hz)

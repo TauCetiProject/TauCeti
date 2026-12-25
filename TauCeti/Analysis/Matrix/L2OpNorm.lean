@@ -520,7 +520,8 @@ theorem sum_sum_norm_sq_mul_le {m l : Type*} [Fintype m] [Fintype l] (A : Matrix
     (X : Matrix n l 𝕜) :
     ∑ i, ∑ j, ‖(A * X) i j‖ ^ 2 ≤ ‖A‖ ^ 2 * ∑ i, ∑ j, ‖X i j‖ ^ 2 := by
   rw [Finset.sum_comm, Finset.sum_comm (f := fun i j ↦ ‖X i j‖ ^ 2), Finset.mul_sum]
-  exact Finset.sum_le_sum fun j _ ↦ sum_norm_sq_mulVec_le A (X.col j)
+  refine Finset.sum_le_sum fun j _ ↦ ?_
+  simpa only [← col_mul_eq_mulVec_col, col_apply] using sum_norm_sq_mulVec_le A (X.col j)
 
 /-- The dot-product form of `Matrix.sum_norm_sq_mulVec_le` for real matrices:
 `(A *ᵥ x) ⬝ᵥ (A *ᵥ x) ≤ ‖A‖² (x ⬝ᵥ x)`. -/

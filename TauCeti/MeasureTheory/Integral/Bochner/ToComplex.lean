@@ -37,9 +37,12 @@ the mean. -/
 theorem integral_id_map_toComplexStarAlgHom (μ : Measure 𝕜) :
     ∫ z, z ∂μ.map (toComplexStarAlgHom 𝕜) = toComplexStarAlgHom 𝕜 (∫ z, z ∂μ) := by
   have hiso := isometry_toComplexStarAlgHom 𝕜
+  -- The embedding as a linear isometry, which commutes with integrals.
+  let e : 𝕜 →ₗᵢ[ℝ] ℂ := (toComplexStarAlgHom 𝕜).toAlgHom.toLinearMap.toLinearIsometry hiso
+  have he (z : 𝕜) : e z = toComplexStarAlgHom 𝕜 z := rfl
   rw [hiso.isClosedEmbedding.measurableEmbedding.integral_map]
-  exact ((toComplexStarAlgHom 𝕜).toAlgHom.toLinearMap.toLinearIsometry hiso).integral_comp_comm
-    fun z ↦ z
+  simp only [← he]
+  exact e.integral_comp_comm fun z ↦ z
 
 /-- The canonical embedding of `𝕜` into `ℂ` preserves the integrals of functions of the modulus. -/
 theorem integral_comp_norm_map_toComplexStarAlgHom {E : Type*} [NormedAddCommGroup E]

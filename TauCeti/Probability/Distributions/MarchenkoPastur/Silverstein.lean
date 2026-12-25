@@ -11,7 +11,7 @@ import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.UpperHalfPlane.IterateContraction
 import TauCeti.Basic.Complex.OfRealSub
-import TauCeti.MeasureTheory.Integral.OneAddOfRealMul
+import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic
 
 /-!
 # Silverstein's equation
@@ -34,7 +34,7 @@ Write `f(t) = t / (1 + t m)`. Taking imaginary parts gives
 `Im z > 0`. For such `z`, two solutions `m₁ ≠ m₂` would satisfy `1 = y m₁ m₂ ∫ f₁ f₂ dν`. By the
 Cauchy–Schwarz inequality the right side has modulus at most
 `(y |m₁|² ∫ |f₁|² dν)^(1/2) (y |m₂|² ∫ |f₂|² dν)^(1/2) < 1`. The kernel estimates behind these
-steps are in `TauCeti.MeasureTheory.Integral.OneAddOfRealMul`.
+steps are in `TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic`.
 
 For existence, let `Φ(m) = -(z - y ∫ f dν)⁻¹`. Then `Im Φ(m) = |Φ(m)|² (Im z + y Im m ∫ |f|² dν)`,
 so `Φ` maps the upper half-plane into the region `Im z |m|² ≤ Im m`. The same Cauchy–Schwarz

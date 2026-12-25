@@ -213,11 +213,9 @@ private lemma inv_sampleCovariance_sub_inv_sampleCovariance_eq (Y Y' : Matrix p 
       conjTranspose_sub, Matrix.sub_mul, Matrix.mul_sub]
     congr 1
     abel
-  rw [Matrix.inv_sub_inv (iff_of_true
-      ((isHermitian_sampleCovariance Y).isUnit_sub_smul_one_of_im_ne_zero hz)
-      ((isHermitian_sampleCovariance Y').isUnit_sub_smul_one_of_im_ne_zero hz)),
-    sub_sub_sub_cancel_right, hS₀, Matrix.mul_neg, Matrix.neg_mul, mul_smul_comm, smul_mul_assoc,
-    Matrix.mul_add, Matrix.add_mul]
+  rw [(isHermitian_sampleCovariance Y).inv_sub_smul_one_sub_inv_sub_smul_one
+      (isHermitian_sampleCovariance Y') hz hz, sub_self, zero_smul, add_zero, hS₀, Matrix.mul_neg,
+    Matrix.neg_mul, mul_smul_comm, smul_mul_assoc, Matrix.mul_add, Matrix.add_mul]
 
 omit [DecidableEq p] in
 /-- The Frobenius norm of a `p × n` matrix is at most `√p` times its operator norm. -/
