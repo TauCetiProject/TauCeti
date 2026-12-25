@@ -38,6 +38,8 @@ characteristic (equivalently minimal) polynomial of the endomorphism splits over
   set `s` is an eigenvalue of the endomorphism lying in `s`.
 * `Module.End.isInternal_maxGenEigenspace`: over an algebraically closed field, the generalized
   eigenspaces form an internal direct sum.
+* `Module.End.exists_basis_mem_maxGenEigenspace`: when the generalized eigenspaces of `F` span a
+  finite-dimensional vector space, there is a basis consisting of generalized eigenvectors.
 * `Module.End.scalarOn`: when the generalized eigenspaces of `F` span, the endomorphism acting on
   the generalized `μ`-eigenspace of `F` by a scalar `s μ`, with
   `Module.End.scalarOn_of_iSup_eq_top`, `Module.End.scalarOn_apply`, `Module.End.scalarOn_one`,
@@ -92,6 +94,25 @@ theorem isInternal_maxGenEigenspace [IsAlgClosed K] [FiniteDimensional K V] [Dec
     (F : End K V) : DirectSum.IsInternal fun μ ↦ F.maxGenEigenspace μ :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top F.independent_maxGenEigenspace
     (iSup_maxGenEigenspace_eq_top F)
+
+/-- If the generalized eigenspaces of an endomorphism `F` span a finite-dimensional vector space
+`V`, then `V` has a basis indexed by `Fin (finrank K V)` consisting of generalized eigenvectors
+of `F`. In particular this holds over any algebraically closed field by
+`Module.End.iSup_maxGenEigenspace_eq_top`. -/
+theorem exists_basis_mem_maxGenEigenspace [FiniteDimensional K V] (F : End K V)
+    (hspan : ⨆ μ, F.maxGenEigenspace μ = ⊤) :
+    ∃ (b : Module.Basis (Fin (Module.finrank K V)) K V) (a : Fin (Module.finrank K V) → K),
+      ∀ i, b i ∈ F.maxGenEigenspace (a i) := by
+  have htop : Submodule.span K {x : V | ∃ a, x ∈ F.maxGenEigenspace a} = ⊤ := by
+    refine top_unique ?_
+    rw [← hspan]
+    exact iSup_le fun a x hx ↦ Submodule.subset_span ⟨a, hx⟩
+  let u := Module.Basis.ofSpan htop.ge
+  have hu (i) : ∃ a, u i ∈ F.maxGenEigenspace a :=
+    Module.Basis.ofSpan_subset htop.ge (Set.mem_range_self i)
+  let e := u.indexEquiv (Module.finBasis K V)
+  choose a ha using hu
+  exact ⟨u.reindex e, a ∘ e.symm, fun i ↦ by simpa using ha (e.symm i)⟩
 
 open scoped Classical in
 /-- The endomorphism acting on the generalized `μ`-eigenspace of `F` by the scalar `s μ`, when the

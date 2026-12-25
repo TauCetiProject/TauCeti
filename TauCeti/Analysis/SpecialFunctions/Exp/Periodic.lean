@@ -43,6 +43,8 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `Complex.exp_two_pi_mul_I_mul_eq_one_iff`: `exp (2 π i z) = 1` iff `z` is an integer.
 * `Complex.exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff`: `exp (2 π i z) = exp (2 π i w)` iff
   `z - w` is an integer.
+* `Complex.exists_nat_eq_add_of_exp_two_pi_mul_I_mul_eq`: if `exp (2 π i a) = exp (2 π i b)` and
+  `b.re ≤ a.re`, then `a = b + N` for some natural number `N`.
 * `Complex.exp_neg_two_pi_mul_I_mul_add_intCast`: `exp (-(2 π i (z + k))) = exp (-(2 π i z))` for
   an integer `k`.
 * `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_mul_I`: `exp (-2 π i (k + y i)) = exp (2 π y)` for
@@ -152,6 +154,15 @@ theorem exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff {z w : ℂ} :
   rw [exp_eq_exp_iff_exists_int]
   refine exists_congr fun m ↦ ⟨fun h ↦ ?_, fun h ↦ by rw [h]; ring⟩
   exact mul_left_cancel₀ two_pi_I_ne_zero (by linear_combination h)
+
+/-- Exponents with the same value of `exp (2 π i ·)` differ by a natural number when ordered by
+real part. -/
+theorem exists_nat_eq_add_of_exp_two_pi_mul_I_mul_eq {a b : ℂ}
+    (h : cexp (2 * π * I * a) = cexp (2 * π * I * b)) (hre : b.re ≤ a.re) :
+    ∃ N : ℕ, a = b + N := by
+  obtain ⟨m, hm⟩ := exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff.mp h
+  have hm₀ : 0 ≤ m := by simpa [hm] using hre
+  exact ⟨m.toNat, by rw [hm, ← Int.cast_natCast, Int.toNat_of_nonneg hm₀]⟩
 
 /-- `exp (-(2 π i (z + k))) = exp (-(2 π i z))` for an integer `k`. -/
 @[simp]

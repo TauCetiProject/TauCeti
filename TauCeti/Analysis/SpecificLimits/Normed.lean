@@ -79,6 +79,9 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 
 ## Main results
 
+* `TauCeti.summable_mul_pow_of_mul_le_sum`: a nonnegative sequence satisfying
+  `(n - c) u n ≤ M (1 + ∑_{i < n} u i)` eventually yields a summable power series `∑ u n qⁿ`
+  for `0 ≤ q < 1`.
 * `TauCeti.limsup_norm_le_of_refinement_bound`: the limiting error of an eventual affine
   error recursion with `0 ≤ q < 1` is at most `c / (1 - q)`.
 * `TauCeti.tendsto_sqrt_mul_pow_of_lt_one`: `√n ηⁿ → 0` for `0 ≤ η < 1`.
@@ -193,6 +196,50 @@ theorem summable_mul_pow_of_norm_le {K : Type*} [SeminormedRing K] [CompleteSpac
     {b : ℕ → K} {C : ℝ} (hb : ∀ n, ‖b n‖ ≤ C) {q : K} (hq : ‖q‖ < 1) :
     Summable (fun n : ℕ ↦ b n * q ^ n) :=
   (summable_norm_mul_pow_of_norm_le hb hq).of_norm
+
+/-- A nonnegative real sequence eventually dominated by `M / (n - c)` times its partial sums
+`1 + ∑_{i < n} u i` yields a summable power series `∑ u n qⁿ` for every `0 ≤ q < 1`.
+
+Adapted from Kim Morrison's unpublished Lean project `fusion-implies-pivotal`, where it was used
+for the convergence of logarithmic Frobenius series on the unit disc. -/
+theorem summable_mul_pow_of_mul_le_sum {u : ℕ → ℝ} (hu : ∀ n, 0 ≤ u n) {c M q : ℝ}
+    (hq : 0 ≤ q) (hq₁ : q < 1)
+    (h : ∀ᶠ n : ℕ in Filter.atTop, (n - c) * u n ≤ M * (1 + ∑ i ∈ Finset.range n, u i)) :
+    Summable fun n ↦ u n * q ^ n := by
+  rcases hq.eq_or_lt with rfl | hq
+  · exact summable_of_ne_finset_zero (s := {0}) fun n hn ↦ by simp [zero_pow (by simpa using hn)]
+  let T (n : ℕ) : ℝ := 1 + ∑ i ∈ Finset.range n, u i
+  have hT (n : ℕ) : 0 < T n := by
+    have := Finset.sum_nonneg fun i (_ : i ∈ Finset.range n) ↦ hu i
+    positivity
+  have hTs (n : ℕ) : T (n + 1) = T n + u n := by simp only [T, Finset.sum_range_succ, add_assoc]
+  obtain ⟨l, hql, hl⟩ := exists_between hq₁
+  have hε : 0 < (l - q) / q := div_pos (sub_pos.mpr hql) hq
+  have hT_sum : Summable fun n ↦ T n * q ^ n := by
+    refine summable_of_ratio_norm_eventually_le hl ?_
+    filter_upwards [h, tendsto_natCast_atTop_atTop.eventually_gt_atTop c,
+      tendsto_natCast_atTop_atTop.eventually_ge_atTop (c + M / ((l - q) / q))]
+      with n hn hc hge
+    have hle : M ≤ (l - q) / q * (n - c) := by
+      rw [mul_comm]
+      exact (div_le_iff₀ hε).mp (le_sub_iff_add_le'.mpr hge)
+    have hun : u n ≤ (l - q) / q * T n := by
+      refine le_of_mul_le_mul_left (hn.trans ?_) (sub_pos.mpr hc)
+      calc M * T n ≤ (l - q) / q * (n - c) * T n := mul_le_mul_of_nonneg_right hle (hT n).le
+        _ = (n - c) * ((l - q) / q * T n) := by ring
+    have hstep : T (n + 1) * q ≤ l * T n := by
+      calc T (n + 1) * q ≤ (T n + (l - q) / q * T n) * q := by rw [hTs]; gcongr
+        _ = l * T n := by field_simp; ring
+    rw [Real.norm_of_nonneg (mul_nonneg (hT _).le (by positivity)),
+      Real.norm_of_nonneg (mul_nonneg (hT _).le (by positivity)), pow_succ']
+    calc T (n + 1) * (q * q ^ n) = T (n + 1) * q * q ^ n := by ring
+      _ ≤ l * T n * q ^ n := by gcongr
+      _ = l * (T n * q ^ n) := by ring
+  refine Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (hu n) (by positivity)) (fun n ↦ ?_)
+    (((summable_nat_add_iff 1).mpr hT_sum).mul_left q⁻¹)
+  have hle : u n ≤ T (n + 1) := by rw [hTs]; linarith [hT n]
+  calc u n * q ^ n ≤ T (n + 1) * q ^ n := by gcongr
+    _ = q⁻¹ * (T (n + 1) * q ^ (n + 1)) := by rw [pow_succ]; field_simp
 
 /-- A sequence whose consecutive norms shrink by a factor `C ρᵏ` with `ρ < 1` is summable. -/
 theorem summable_of_norm_succ_le_mul_pow {E : Type*} [SeminormedAddCommGroup E] [CompleteSpace E]
