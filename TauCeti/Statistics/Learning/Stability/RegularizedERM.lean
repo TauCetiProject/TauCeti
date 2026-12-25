@@ -5,9 +5,10 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Analysis.Convex.Strong.Basic
-public import Mathlib.Analysis.InnerProductSpace.Reproducing
-public import TauCeti.Statistics.Samples.EmpiricalMean
+public import Mathlib.Topology.EMetricSpace.Lipschitz
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Convex.Function.Uniform
 import TauCeti.Analysis.Convex.Strong
@@ -16,32 +17,26 @@ import TauCeti.Analysis.Convex.Strong
 # Stability of strongly convex empirical risk minimization
 
 Let `ℓ z h` be the loss of a parameter `h` in a real normed space at the data point `z`, Lipschitz
-in `h` with constant `K` on a set `s`, and let `A S` minimize over `s` an objective
-`empiricalMean (fun z ↦ ℓ z h) S + R h` that is `m`-strongly convex on `s`, with `m > 0`. Replacing
-one of the `n` training points moves the minimizer by at most `2 K / (n m)` and therefore changes
-every loss by at most `2 K ^ 2 / (n m)`: regularized empirical risk minimization is uniformly
-stable. The regularizer `R` need not be Lipschitz.
+in `h` with constant `K` on a set `s`. For a sample `S` indexed by a finite type with `n` elements,
+let `A S` minimize over `s` an objective `(𝔼 j, ℓ (S j) h) + R h` that is `m`-strongly convex on
+`s`, with `m > 0`. Replacing one of the `n` training points moves the minimizer by at most
+`2 K / (n m)` and therefore changes every loss by at most `2 K ^ 2 / (n m)`: regularized empirical
+risk minimization is uniformly stable. The regularizer `R` need not be Lipschitz.
 
-Two cases are stated separately. Without a regularizer it suffices that each loss is `m`-strongly
-convex. Hardt–Recht, Theorem 4, give `4 K ^ 2 / (n m)`. Here the bound is `2 K ^ 2 / (n m)`.
-In a reproducing kernel Hilbert space with
-`‖K(x, x)‖ ≤ r ^ 2`, the penalty `λ ‖h‖ ^ 2` makes the objective `2 λ`-strongly convex, and a loss
-that is convex and `G`-Lipschitz in the prediction `h x` is `G |r|`-Lipschitz in `h`, which gives
-uniform stability with constant `G ^ 2 r ^ 2 / (n λ)` (Mohri–Rostamizadeh–Talwalkar,
-Proposition 14.4).
+Without a regularizer it suffices that each loss is `m`-strongly convex. Hardt–Recht, Theorem 4,
+give `4 K ^ 2 / (n m)`. Here the bound is `2 K ^ 2 / (n m)`. The case of regularized kernel methods
+is `TauCeti.uniformStability_rkhs_regularized` in
+`TauCeti.Statistics.Learning.Stability.Regularized`.
 
 ## Main results
 
 * `TauCeti.norm_sub_le_of_isMinOn_regularizedERM`: the displacement of the minimizer.
 * `TauCeti.uniformStability_regularized`: uniform stability for a strongly convex objective.
 * `TauCeti.uniformStability_strongConvexOn`: empirical risk minimization for strongly convex losses.
-* `TauCeti.uniformStability_rkhs_regularized_vector`: regularized kernel methods.
 
 ## References
 
 * M. Hardt, B. Recht, *Patterns, Predictions, and Actions*, Princeton University Press, 2022.
-* M. Mohri, A. Rostamizadeh, A. Talwalkar, *Foundations of Machine Learning*, 2nd ed., MIT Press,
-  2018, Section 14.
 -/
 
 public section
@@ -53,28 +48,33 @@ namespace TauCeti
 
 section NormedSpace
 
-variable {Z E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ} {s : Set E}
-  {ℓ : Z → E → ℝ} {R : E → ℝ} {K : ℝ≥0} {m : ℝ} {A : (Fin n → Z) → E}
+variable {Z E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] [DecidableEq ι]
+  {s : Set E} {ℓ : Z → E → ℝ} {R : E → ℝ} {K : ℝ≥0} {m : ℝ} {A : (ι → Z) → E}
 
 /-- **Displacement of a regularized empirical risk minimizer.** Let `a` and `b` minimize over `s`
-the objectives `h ↦ empiricalMean (fun z ↦ ℓ z h) S + R h` of a sample `S` and of the sample in
-which the `i`-th point of `S` is replaced by `w`. If the objective of `S` is `m`-strongly convex on
-`s`, with `m > 0`, and the losses `ℓ (S i)` and `ℓ w` of the two points are `K`-Lipschitz on `s`,
-then `‖a - b‖ ≤ 2 K / (n m)`. -/
-theorem norm_sub_le_of_isMinOn_regularizedERM {S : Fin n → Z} {i : Fin n} {w : Z} {a b : E}
+the objectives `h ↦ (𝔼 j, ℓ (S j) h) + R h` of a sample `S` of `n` points, indexed by a finite type,
+and of the sample in which the `i`-th point of `S` is replaced by `w`. If the objective of `S` is
+`m`-strongly convex on `s`, with `m > 0`, and the losses `ℓ (S i)` and `ℓ w` of the two points are
+`K`-Lipschitz on `s`, then `‖a - b‖ ≤ 2 K / (n m)`. -/
+theorem norm_sub_le_of_isMinOn_regularizedERM {S : ι → Z} {i : ι} {w : Z} {a b : E}
     (hm : 0 < m) (hi : LipschitzOnWith K (ℓ (S i)) s) (hw : LipschitzOnWith K (ℓ w) s)
-    (hconv : StrongConvexOn s m fun h ↦ empiricalMean (fun z ↦ ℓ z h) S + R h)
+    (hconv : StrongConvexOn s m fun h ↦ (𝔼 j, ℓ (S j) h) + R h)
     (ha : a ∈ s) (hb : b ∈ s)
-    (hmin : IsMinOn (fun h ↦ empiricalMean (fun z ↦ ℓ z h) S + R h) s a)
-    (hmin' : IsMinOn (fun h ↦ empiricalMean (fun z ↦ ℓ z h) (update S i w) + R h) s b) :
-    ‖a - b‖ ≤ 2 * K / (n * m) := by
-  have hn : (0 : ℝ) < n := Nat.cast_pos.2 i.pos
+    (hmin : IsMinOn (fun h ↦ (𝔼 j, ℓ (S j) h) + R h) s a)
+    (hmin' : IsMinOn (fun h ↦ (𝔼 j, ℓ (update S i w j) h) + R h) s b) :
+    ‖a - b‖ ≤ 2 * K / (Fintype.card ι * m) := by
+  have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨i⟩)
   -- the two objectives differ by the loss at the replaced point
-  have hobj (h : E) : empiricalMean (fun z ↦ ℓ z h) S + R h -
-      (empiricalMean (fun z ↦ ℓ z h) (update S i w) + R h) = (ℓ (S i) h - ℓ w h) / n := by
-    rw [add_sub_add_right_eq_sub, ← neg_sub, empiricalMean_update_sub, ← neg_div, neg_sub]
-  have hd := hconv.mul_norm_sub_sq_le_of_isMinOn_of_isMinOn (C := 2 * K / n) ha hb hmin hmin'
-    fun h hh ↦ by
+  have hobj (h : E) : (𝔼 j, ℓ (S j) h) + R h -
+      ((𝔼 j, ℓ (update S i w j) h) + R h) = (ℓ (S i) h - ℓ w h) / Fintype.card ι := by
+    have hu := Finset.sum_update_add_apply_of_mem (Finset.mem_univ i) (fun j ↦ ℓ (S j) h) (ℓ w h)
+    simp only [← apply_update (fun _ z ↦ ℓ z h) S i w] at hu
+    rw [add_sub_add_right_eq_sub, Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card,
+      ← sub_div]
+    congr 1
+    linarith
+  have hd := hconv.mul_norm_sub_sq_le_of_isMinOn_of_isMinOn (C := 2 * K / Fintype.card ι)
+    ha hb hmin hmin' fun h hh ↦ by
       rw [hobj, hobj, ← sub_div, div_mul_eq_mul_div, two_mul]
       apply div_le_div_of_nonneg_right _ hn.le
       exact (le_abs_self _).trans (by simpa using (hi.sub hw).norm_sub_le hb hh)
@@ -83,72 +83,38 @@ theorem norm_sub_le_of_isMinOn_regularizedERM {S : Fin n → Z} {i : Fin n} {w :
 
 /-- **Uniform stability of regularized empirical risk minimization.** Let the loss
 `ℓ z` be `K`-Lipschitz on `s` for every `z`, and let the objective
-`h ↦ empiricalMean (fun z ↦ ℓ z h) S + R h` be `m`-strongly convex on `s`, with `m > 0`, and
-minimized over `s` by `A S`, for every sample `S` of size `n`. Then replacing one training point
+`h ↦ (𝔼 j, ℓ (S j) h) + R h` be `m`-strongly convex on `s`, with `m > 0`, and minimized over `s` by
+`A S`, for every sample `S` of `n` points. Then replacing one training point
 changes the loss of the minimizer at every point by at most `2 K ^ 2 / (n m)`. -/
 theorem uniformStability_regularized (hm : 0 < m) (hℓ : ∀ z, LipschitzOnWith K (ℓ z) s)
-    (hconv : ∀ S : Fin n → Z,
-      StrongConvexOn s m fun h ↦ empiricalMean (fun z ↦ ℓ z h) S + R h)
+    (hconv : ∀ S : ι → Z, StrongConvexOn s m fun h ↦ (𝔼 j, ℓ (S j) h) + R h)
     (hA : ∀ S, A S ∈ s)
-    (hmin : ∀ S, IsMinOn (fun h ↦ empiricalMean (fun z ↦ ℓ z h) S + R h) s (A S))
-    (S : Fin n → Z) (i : Fin n) (w z : Z) :
-    |ℓ z (A (update S i w)) - ℓ z (A S)| ≤ 2 * K ^ 2 / (n * m) :=
+    (hmin : ∀ S, IsMinOn (fun h ↦ (𝔼 j, ℓ (S j) h) + R h) s (A S))
+    (S : ι → Z) (i : ι) (w z : Z) :
+    |ℓ z (A (update S i w)) - ℓ z (A S)| ≤ 2 * K ^ 2 / (Fintype.card ι * m) :=
   calc |ℓ z (A (update S i w)) - ℓ z (A S)| ≤ K * ‖A (update S i w) - A S‖ :=
         (hℓ z).norm_sub_le (hA _) (hA _)
-    _ ≤ K * (2 * K / (n * m)) := by
+    _ ≤ K * (2 * K / (Fintype.card ι * m)) := by
         gcongr
         rw [norm_sub_rev]
         exact norm_sub_le_of_isMinOn_regularizedERM hm (hℓ _) (hℓ _) (hconv _) (hA _) (hA _)
           (hmin _) (hmin _)
-    _ = 2 * K ^ 2 / (n * m) := by ring
+    _ = 2 * K ^ 2 / (Fintype.card ι * m) := by ring
 
 /-- **Stability of empirical risk minimization for strongly convex losses.** If every loss `ℓ z`
 is `m`-strongly convex on `s`, with `m > 0`, and `K`-Lipschitz there, and `A S` minimizes the
-empirical mean of the loss over `s` for every sample `S` of size `n`, then replacing one training
+empirical mean of the loss over `s` for every sample `S` of `n` points, then replacing one training
 point changes the loss of the minimizer at every point by at most `2 K ^ 2 / (n m)`. -/
 theorem uniformStability_strongConvexOn (hm : 0 < m) (hℓ : ∀ z, LipschitzOnWith K (ℓ z) s)
     (hconv : ∀ z, StrongConvexOn s m (ℓ z)) (hA : ∀ S, A S ∈ s)
-    (hmin : ∀ S : Fin n → Z, IsMinOn (fun h ↦ empiricalMean (fun z ↦ ℓ z h) S) s (A S))
-    (S : Fin n → Z) (i : Fin n) (w z : Z) :
-    |ℓ z (A (update S i w)) - ℓ z (A S)| ≤ 2 * K ^ 2 / (n * m) := by
-  have hne : Nonempty (Fin n) := ⟨i⟩
+    (hmin : ∀ S : ι → Z, IsMinOn (fun h ↦ 𝔼 j, ℓ (S j) h) s (A S))
+    (S : ι → Z) (i : ι) (w z : Z) :
+    |ℓ z (A (update S i w)) - ℓ z (A S)| ≤ 2 * K ^ 2 / (Fintype.card ι * m) := by
+  have hne : Nonempty ι := ⟨i⟩
   refine uniformStability_regularized (R := 0) hm hℓ (fun S ↦ ?_) hA (by simpa using hmin) S i w z
-  simp only [Pi.zero_apply, add_zero, empiricalMean_eq_expect]
+  simp only [Pi.zero_apply, add_zero]
   exact uniformConvexOn_expect Finset.univ_nonempty fun j _ ↦ hconv (S j)
 
 end NormedSpace
-
-/-- **Stability of regularized kernel methods.** Let `H` be a reproducing kernel Hilbert space of
-functions on `X` with values in a real Hilbert space `V` and kernel bounded by `r ^ 2` on the
-diagonal. Let the loss `c y` be convex and `G`-Lipschitz in the prediction, let `lam > 0`, and for
-every sample `S` of size `n` let `A S` minimize `n⁻¹ ∑ᵢ c yᵢ (h xᵢ) + lam * ‖h‖ ^ 2`. Then replacing
-one training point changes the loss of `A S` at every point by at most `G ^ 2 r ^ 2 / (n lam)`. -/
-theorem uniformStability_rkhs_regularized_vector {X Y V H : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [CompleteSpace V] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    [CompleteSpace H] [RKHS ℝ H X V] {n : ℕ} {c : Y → V → ℝ} {G : ℝ≥0}
-    (hconv : ∀ y, ConvexOn ℝ univ (c y)) (hlip : ∀ y, LipschitzWith G (c y)) {r lam : ℝ}
-    (hlam : 0 < lam) (hr : ∀ x, ‖RKHS.kernel H x x‖ ≤ r ^ 2) {A : (Fin n → X × Y) → H}
-    (hA : ∀ S, IsMinOn (fun h : H ↦ (∑ i, c (S i).2 (h (S i).1)) / n + lam * ‖h‖ ^ 2) univ (A S))
-    (S : Fin n → X × Y) (i : Fin n) (w z : X × Y) :
-    |c z.2 (A (update S i w) z.1) - c z.2 (A S z.1)| ≤ (G : ℝ) ^ 2 * r ^ 2 / (n * lam) := by
-  have hne : Nonempty (Fin n) := ⟨i⟩
-  have hℓ (z : X × Y) : LipschitzOnWith (G * ‖r‖₊) (fun h : H ↦ c z.2 (h z.1)) univ := by
-    have heval : LipschitzWith ‖r‖₊ (RKHS.eval H z.1) := by
-      apply ContinuousLinearMap.opNorm_le_iff_lipschitzWith.mp
-      rw [← ContinuousLinearMap.adjoint.norm_map (RKHS.eval H z.1),
-        ← RKHS.kerFun_eq_adjoint_eval, RKHS.norm_kerFun_eq_sqrt_norm_kernel]
-      exact (Real.sqrt_le_sqrt (hr _)).trans_eq (Real.sqrt_sq_eq_abs r)
-    simpa [comp_def] using ((hlip z.2).comp heval).lipschitzOnWith (s := univ)
-  have hobj (S : Fin n → X × Y) : StrongConvexOn univ (2 * lam) fun h : H ↦
-      empiricalMean (fun z ↦ c z.2 (h z.1)) S + lam * ‖h‖ ^ 2 := by
-    rw [strongConvexOn_iff_convex, ← strongConvexOn_zero]
-    simp only [mul_div_cancel_left₀ lam two_ne_zero, add_sub_cancel_right, empiricalMean_eq_expect]
-    refine uniformConvexOn_expect Finset.univ_nonempty fun j _ ↦ strongConvexOn_zero.2 ?_
-    simpa [comp_def] using (hconv (S j).2).comp_linearMap (RKHS.eval H (S j).1 : H →ₗ[ℝ] V)
-  have h := uniformStability_regularized (K := G * ‖r‖₊) (by positivity) hℓ hobj
-    (fun _ ↦ mem_univ _) (by simpa only [empiricalMean_def] using hA) S i w z
-  refine h.trans_eq ?_
-  rw [NNReal.coe_mul, coe_nnNorm, mul_pow, Real.norm_eq_abs, sq_abs]
-  field_simp
 
 end TauCeti
