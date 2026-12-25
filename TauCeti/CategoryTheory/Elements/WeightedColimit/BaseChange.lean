@@ -77,6 +77,18 @@ theorem ι_mapWeightedColimit_id {W V : C ⥤ Type w} {P Q : Cᵒᵖ ⥤ A}
         colimit.ι ((π V).op ⋙ Q) (op (V.elementsMk a.unop.obj (α.app a.unop.obj a.unop.val))) :=
   ι_mapWeightedColimit (𝟭 C) α φ a
 
+/-- Over the identity functor, maps of weighted colimits compose pointwise in both inputs. -/
+@[reassoc]
+theorem mapWeightedColimit_id_comp {W V U : C ⥤ Type w} {P Q R : Cᵒᵖ ⥤ A}
+    [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V).op ⋙ Q)] [HasColimit ((π U).op ⋙ R)]
+    (α : W ⟶ V) (β : V ⟶ U) (φ : P ⟶ Q) (ψ : Q ⟶ R) :
+    mapWeightedColimit (W := W) (V := V) (P := P) (Q := Q) (𝟭 C) α φ ≫
+      mapWeightedColimit (W := V) (V := U) (P := Q) (Q := R) (𝟭 C) β ψ =
+      mapWeightedColimit (W := W) (V := U) (P := P) (Q := R) (𝟭 C) (α ≫ β) (φ ≫ ψ) := by
+  apply colimit.hom_ext
+  intro a
+  simp
+
 /-- With identity base and identity transformations the weighted colimit map is the identity. -/
 @[simp]
 theorem mapWeightedColimit_id [HasColimit ((π W).op ⋙ P)] :
