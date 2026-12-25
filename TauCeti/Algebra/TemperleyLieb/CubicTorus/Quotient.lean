@@ -180,6 +180,7 @@ theorem quotientTrace_eq_mul_cubicScalarCoefficient_quotientCubicHom
 /-- **The dimension of the Jones quotient at `δ = √3`**: the `m`-strand trace-radical quotient
 has complex dimension `(3 ^ (m - 1) + 1) / 2`, the sum of the squared numbers of `m`-step walks
 from an end vertex of `A_5`. -/
+@[simp]
 theorem finrank_quotient_traceRadical_sqrt_three
     (htr : IsMarkovTrace ℂ (Real.sqrt 3 : ℂ) tr) (m : ℕ) :
     Module.finrank ℂ (htr.Quotient m) = (3 ^ (m - 1) + 1) / 2 := by
