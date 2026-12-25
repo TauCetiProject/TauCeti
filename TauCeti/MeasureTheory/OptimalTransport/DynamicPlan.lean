@@ -467,14 +467,15 @@ variable {X : Type*} [MetricSpace X] [CompleteSpace X] [SecondCountableTopology 
 
 /-- **Geodesic interpolation of an optimal coupling.** On a Polish geodesic space, for every
 exponent `p`, two finite measures `μ` and `ν` admitting a coupling are the laws at times
-`0` and `1` of a finite dynamic plan `η` concentrated on geodesic paths whose laws at any two times
-`s` and `t` are within `|s - t| * W_p (μ, ν)` of each other. The dynamic plan lifts an optimal
-coupling of `μ` and `ν`. -/
+`0` and `1` of a finite dynamic plan `η` concentrated on geodesic paths, whose endpoint law is an
+optimal coupling of `μ` and `ν` and whose laws at any two times `s` and `t` are within
+`|s - t| * W_p (μ, ν)` of each other. -/
 theorem exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le [IsGeodesicSpace X] (p : ℝ≥0∞)
     (μ ν : Measure X) [IsFiniteMeasure μ]
     (hcoup : ∃ π, IsCoupling π μ ν) :
     ∃ η : Measure C(I, X), IsFiniteMeasure η ∧ (∀ᵐ γ ∂η, γ ∈ geodesicPaths X) ∧
       η.timeMarginal 0 = μ ∧ η.timeMarginal 1 = ν ∧
+      eLpNorm (fun z : X × X ↦ edist z.1 z.2) p η.endpointLaw = wassersteinEDist p μ ν ∧
       ∀ s t : I, wassersteinEDist p (η.timeMarginal s) (η.timeMarginal t) ≤
         edist s t * wassersteinEDist p μ ν := by
   obtain ⟨π, hπ, hπopt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist p μ ν hcoup
@@ -486,7 +487,7 @@ theorem exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le [IsGeodesic
     infer_instance
   refine ⟨η, Measure.isFiniteMeasure_of_map (μ := η) (f := fun γ ↦ (γ 0, γ 1))
     ContinuousMap.measurable_endpoints.aemeasurable,
-    hη, ?_, ?_, fun s t ↦ ?_⟩
+    hη, ?_, ?_, hηπ ▸ hπopt, fun s t ↦ ?_⟩
   · rw [← Measure.fst_endpointLaw, hηπ, hπ.fst_eq]
   · rw [← Measure.snd_endpointLaw, hηπ, hπ.snd_eq]
   · simpa only [hηπ, hπopt] using wassersteinEDist_timeMarginal_le hη p s t

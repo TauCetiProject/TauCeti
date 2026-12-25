@@ -281,22 +281,11 @@ theorem exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_eq [IsGeodesic
       eLpNorm (fun z : X × X ↦ edist z.1 z.2) p η.endpointLaw = wassersteinEDist p μ ν ∧
       ∀ s t : I, wassersteinEDist p (η.timeMarginal s) (η.timeMarginal t) =
         edist s t * wassersteinEDist p μ ν := by
-  have hcoup := exists_isCoupling_of_wassersteinEDist_ne_top hfin
-  obtain ⟨π, hπ, hπopt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist p μ ν hcoup
-  have : IsFiniteMeasure π := hπ.isFiniteMeasure
-  obtain ⟨η, -, hη, hηπ⟩ := π.exists_ae_mem_geodesicPaths_endpointLaw_eq
-    (.of_forall fun z ↦ IsGeodesicSpace.exists_mem_geodesicPaths z.1 z.2)
-  have : IsFiniteMeasure (η.map fun γ ↦ (γ 0, γ 1)) := by
-    rw [← Measure.endpointLaw_def, hηπ]
-    infer_instance
-  have : IsFiniteMeasure η := Measure.isFiniteMeasure_of_map (μ := η)
-    (f := fun γ ↦ (γ 0, γ 1)) ContinuousMap.measurable_endpoints.aemeasurable
-  have h0 : η.timeMarginal 0 = μ := by rw [← Measure.fst_endpointLaw, hηπ, hπ.fst_eq]
-  have h1 : η.timeMarginal 1 = ν := by rw [← Measure.snd_endpointLaw, hηπ, hπ.snd_eq]
-  have hopt : eLpNorm (fun z : X × X ↦ edist z.1 z.2) p η.endpointLaw =
-      wassersteinEDist p (η.timeMarginal 0) (η.timeMarginal 1) := by rw [hηπ, hπopt, h0, h1]
-  refine ⟨η, inferInstance, hη, h0, h1, hηπ ▸ hπopt, fun s t ↦ ?_⟩
-  rw [wassersteinEDist_timeMarginal_eq hη hp hopt (h0 ▸ h1 ▸ hfin), h0, h1]
+  obtain ⟨η, hηfin, hη, h0, h1, hopt, -⟩ :=
+    exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le p μ ν
+      (exists_isCoupling_of_wassersteinEDist_ne_top hfin)
+  refine ⟨η, hηfin, hη, h0, h1, hopt, fun s t ↦ ?_⟩
+  rw [wassersteinEDist_timeMarginal_eq hη hp (by rw [h0, h1, hopt]) (by rwa [h0, h1]), h0, h1]
 
 /-- **The dynamic formulation of the Wasserstein distance.** On a Polish geodesic space and for
 `1 ≤ p < ∞`, the `p`-th power of the `p`-Wasserstein distance between two finite measures at
