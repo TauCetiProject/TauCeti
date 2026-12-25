@@ -213,12 +213,12 @@ private theorem pi_pi_coinBox (W : Graphon Ω μ) (y : Fin n → Ω) (H : Simple
       · have hset : {t : ℝ | t < W (y r) (y s) ↔ H.Adj r s} = Set.Iio (W (y r) (y s)) := by
           ext t
           simp [hrs]
-        rw [hset, Probability.uniformMeasure_Iio zero_lt_one (W.le_one _ _)]
+        rw [hset, Probability.uniformMeasure_Iio zero_le_one (W.le_one _ _)]
         simp [hg, SimpleGraph.mem_edgeFinset, hrs]
       · have hset : {t : ℝ | t < W (y r) (y s) ↔ H.Adj r s} = Set.Ici (W (y r) (y s)) := by
           ext t
           simp [hrs, not_lt]
-        rw [hset, Probability.uniformMeasure_Ici zero_lt_one (W.nonneg _ _)]
+        rw [hset, Probability.uniformMeasure_Ici zero_le_one (W.nonneg _ _)]
         simp [hg, SimpleGraph.mem_edgeFinset, hrs]
     · exact measure_univ
   have hnonneg : ∀ e ∈ (⊤ : SimpleGraph (Fin n)).edgeFinset, 0 ≤ g e := by

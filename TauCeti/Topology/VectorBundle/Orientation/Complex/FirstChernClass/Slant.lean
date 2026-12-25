@@ -51,6 +51,9 @@ classes are carried to the former by `eqToHom` along the uniqueness of the `ℤ`
   `c₁(D) / x = c₁(U) / x` for `D ≃ pr₁^* E ⊗ U` and `x` of degree `0` or `1`.
 * `TauCeti.singularSlant_singularHomology₀Section_firstChernClass`: `c₁(D) / [x₀]` is the first
   Chern class of the restriction of `D` to `{x₀} × Y`.
+* `TauCeti.singularSlant_singularHomology₀Section_firstChernClass_of_tensorProduct`:
+  `c₁(D) / [x₀]` is the first Chern class of the restriction of `U` to `{x₀} × Y`, for
+  `D ≃ pr₁^* E ⊗ U`.
 * `TauCeti.singularSlant_firstChernClass_pullback_prodMap`: naturality in both factors.
 
 ## References
@@ -166,6 +169,41 @@ theorem singularSlant_singularHomology₀Section_firstChernClass
     ModuleCat.instLinear (Subsingleton.elim _ _)
     (CartesianMonoidalCategory.lift (TopCat.ofHom (ContinuousMap.const (TopCat.of Y) x₀))
       (𝟙 (TopCat.of Y))) 2 (firstChernClass F D)).symm
+
+/-- **The point class of a twisted line.** If `D ≃ pr₁^* E ⊗ U` for complex line bundles `E` over
+`X` and `U` over `X × Y`, then the slant product of `c₁(D)` by the class of a point `x₀` of `X` is
+the first Chern class of the restriction of `U` to the slice `{x₀} × Y`. -/
+theorem singularSlant_singularHomology₀Section_firstChernClass_of_tensorProduct
+    {E : X → Type} [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)]
+    [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace F₁ E)] [FiberBundle F₁ E]
+    [VectorBundle ℂ F₁ E]
+    {U : X × Y → Type} [∀ p, AddCommGroup (U p)] [∀ p, Module ℂ (U p)]
+    [∀ p, TopologicalSpace (U p)] [TopologicalSpace (TotalSpace F₂ U)] [FiberBundle F₂ U]
+    [VectorBundle ℂ F₂ U]
+    [∀ p, TopologicalSpace ((⇑(ContinuousMap.fst : C(X × Y, X)) *ᵖ E) p ⊗[ℂ] U p)]
+    [∀ p, IsModuleTopology ℂ ((⇑(ContinuousMap.fst : C(X × Y, X)) *ᵖ E) p ⊗[ℂ] U p)]
+    {φ : ∀ p, D p ≃L[ℂ] (⇑(ContinuousMap.fst : C(X × Y, X)) *ᵖ E) p ⊗[ℂ] U p}
+    (hF₁ : finrank ℂ F₁ = 1) (hF₂ : finrank ℂ F₂ = 1)
+    (hφ : Continuous fun v : TotalSpace F D ↦ TotalSpace.mk' (ProjectiveTensor ℂ F₁ F₂)
+      (E := fun p ↦ (⇑(ContinuousMap.fst : C(X × Y, X)) *ᵖ E) p ⊗[ℂ] U p) v.proj
+      (φ v.proj v.snd))
+    (u : R ⊗ ModuleCat.of ℤ (ULift.{0} ℤ) ⟶ ModuleCat.of ℤ (ULift.{0} ℤ)) (x₀ : X) (r : R)
+    (hu : ∀ s, u (r ⊗ₜ s) = s) :
+    TopCat.singularSlant ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X) (TopCat.of Y) u 0 2 2
+        (zero_add 2) (singularHomology₀Section R x₀ r)
+        (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
+          @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X ⊗ TopCat.of Y) 2)
+          (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
+          (firstChernClass F D)) =
+      eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
+          @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of Y) 2)
+          (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
+        (firstChernClass F₂ (⇑((ContinuousMap.const Y x₀).prodMk (ContinuousMap.id Y)) *ᵖ U)) :=
+  (singularSlant_firstChernClass_eq_of_fiberwise_pullback_fst_tensorProduct hF₁ hF₂ hφ u
+    (zero_add 2) two_ne_zero _).trans
+      (singularSlant_singularHomology₀Section_firstChernClass u x₀ r hu)
 
 /-- **Naturality of the slant products of `c₁`.** For a complex vector bundle `D` over `X × Y`,
 continuous maps `f : X' → X` and `g : Y' → Y`, and `x ∈ Hₚ(X'; R)`,

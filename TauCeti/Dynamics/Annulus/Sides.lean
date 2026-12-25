@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
+import TauCeti.Analysis.Complex.Conformal.Jordan.Annulus
 import TauCeti.Analysis.Complex.PlaneSeparation.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Sides
 import TauCeti.Analysis.Convex.Contractible
@@ -53,6 +54,9 @@ the boundary is the hypothesis that no point of `C` has minimal or maximal heigh
   `TauCeti.IsRotationalInvariantCurve.isConnected_upperSide`,
   `TauCeti.IsRotationalInvariantCurve.natCard_connectedComponents_compl_eq_two`: both sides are
   connected, and the complement of `C` has exactly two connected components.
+* `TauCeti.IsRotationalInvariantCurve.nonempty_homeomorph_lowerSide_addCircle_prod_Ico`: if the
+  annulus has a lower boundary circle, the lower side is homeomorphic to the half-open annulus
+  `S¹ × [0, 1)`.
 * `TauCeti.IsRotationalInvariantCurve.image_lowerSide_eq`,
   `TauCeti.IsRotationalInvariantCurve.image_upperSide_eq`: a homeomorphism that preserves `C` and
   the lower end preserves both sides.
@@ -397,11 +401,13 @@ private theorem exists_heights (hC : IsRotationalInvariantCurve f C)
 curve, and contain the points lying below, respectively above, the curve. -/
 private theorem exists_sides (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ ≠ 0)
     (hj : (range j).OrdConnected) (hlow : ∀ z ∈ C, ¬ IsMin z.2) (hup : ∀ z ∈ C, ¬ IsMax z.2) :
-    ∃ L U : Set (AddCircle ℓ × Y), IsSidePair C L U ∧ IsPreconnected L ∧ IsPreconnected U ∧
+    ∃ L U : Set (AddCircle ℓ × Y),
+      L = polarMap ℓ j ⁻¹' (filledHull (polarMap ℓ j '' C) \ polarMap ℓ j '' C) ∧
+      IsSidePair C L U ∧ IsPreconnected L ∧ IsPreconnected U ∧
       (∀ z : AddCircle ℓ × Y, (∀ c ∈ C, z.2 < c.2) → z ∈ L) ∧
       (∀ z : AddCircle ℓ × Y, (∀ c ∈ C, c.2 < z.2) → z ∈ U) := by
   obtain ⟨a, b, q, hq, haC, hqC, hb⟩ := hC.exists_heights hlow hup
-  refine ⟨_, _, (hC.isJordanCurve_image_polarMap hℓ hj).isSidePair_filledHull
+  refine ⟨_, _, rfl, (hC.isJordanCurve_image_polarMap hℓ hj).isSidePair_filledHull
     |>.preimage_of_isEmbedding (isEmbedding_polarMap hℓ hj) fun c hc ↦
       range_polarMap_mem_nhds hℓ hj (haC c hc) ((hqC c hc).trans_lt hb),
     hC.isPreconnected_preimage_inside hℓ hj haC hqC hb,
@@ -413,9 +419,10 @@ private theorem exists_sides (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ �
 `exists_sides`. -/
 private theorem sides_aux (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ ≠ 0)
     (hj : (range j).OrdConnected) (hlow : ∀ z ∈ C, ¬ IsMin z.2) (hup : ∀ z ∈ C, ¬ IsMax z.2) :
-    IsSidePair C (lowerSide C) (upperSide C) ∧ IsConnected (lowerSide C) ∧
+    lowerSide C = polarMap ℓ j ⁻¹' (filledHull (polarMap ℓ j '' C) \ polarMap ℓ j '' C) ∧
+      IsSidePair C (lowerSide C) (upperSide C) ∧ IsConnected (lowerSide C) ∧
       IsConnected (upperSide C) := by
-  obtain ⟨L, U, h, hL, hU, hLlow, hUup⟩ := hC.exists_sides hℓ hj hlow hup
+  obtain ⟨L, U, hLp, h, hL, hU, hLlow, hUup⟩ := hC.exists_sides hℓ hj hlow hup
   obtain ⟨a, b, q, -, ha, hqC, hqb⟩ := hC.exists_heights hlow hup
   have hb : ∀ c ∈ C, c.2 < b := fun c hc ↦ (hqC c hc).trans_lt hqb
   have haL : ((0 : AddCircle ℓ), a) ∈ L := hLlow _ ha
@@ -435,7 +442,7 @@ private theorem sides_aux (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ ≠ 
     rw [← h.connectedComponentIn_eq_right hU (hUup w hwC), ← connectedComponentIn_eq hw]
     exact mem_connectedComponentIn hzC
   rw [h1, h2]
-  exact ⟨h, ⟨⟨_, haL⟩, hL⟩, ⟨⟨_, hbU⟩, hU⟩⟩
+  exact ⟨hLp, h, ⟨⟨_, haL⟩, hL⟩, ⟨⟨_, hbU⟩, hU⟩⟩
 
 /-- **A rotational invariant curve separates the annulus into a lower and an upper side.** If `C`
 does not meet the boundary of the annulus, the lower and the upper side of `C` are disjoint open
@@ -444,21 +451,62 @@ have frontier `C` (`TauCeti.IsSidePair.frontier_left`, `TauCeti.IsSidePair.front
 theorem isSidePair_lowerSide_upperSide (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ ≠ 0)
     (hj : (range j).OrdConnected) (hlow : ∀ z ∈ C, ¬ IsMin z.2) (hup : ∀ z ∈ C, ¬ IsMax z.2) :
     IsSidePair C (lowerSide C) (upperSide C) :=
-  (hC.sides_aux hℓ hj hlow hup).1
+  (hC.sides_aux hℓ hj hlow hup).2.1
 
 /-- The lower side of a rotational invariant curve that does not meet the boundary of the annulus
 is connected. -/
 theorem isConnected_lowerSide (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ ≠ 0)
     (hj : (range j).OrdConnected) (hlow : ∀ z ∈ C, ¬ IsMin z.2) (hup : ∀ z ∈ C, ¬ IsMax z.2) :
     IsConnected (lowerSide C) :=
-  (hC.sides_aux hℓ hj hlow hup).2.1
+  (hC.sides_aux hℓ hj hlow hup).2.2.1
 
 /-- The upper side of a rotational invariant curve that does not meet the boundary of the annulus
 is connected. -/
 theorem isConnected_upperSide (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ ≠ 0)
     (hj : (range j).OrdConnected) (hlow : ∀ z ∈ C, ¬ IsMin z.2) (hup : ∀ z ∈ C, ¬ IsMax z.2) :
     IsConnected (upperSide C) :=
-  (hC.sides_aux hℓ hj hlow hup).2.2
+  (hC.sides_aux hℓ hj hlow hup).2.2.2
+
+/-- The image in the plane of the preimage of a bounded set `S` consists of the points of `S`
+outside the disc removed by the lower boundary circle. -/
+private theorem image_preimage_polarMap [OrderBot Y] (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected)
+    {S : Set ℂ} {q : Y} (hq : ∀ z ∈ S, ‖z‖ ≤ Real.exp (j q)) :
+    polarMap ℓ j '' (polarMap ℓ j ⁻¹' S) = S \ Metric.ball 0 (Real.exp (j ⊥)) := by
+  obtain ⟨r, -, hr2, hr, -⟩ := exists_retraction (ℓ := ℓ) hℓ hj (bot_le (a := q))
+  ext w
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    exact ⟨hp, by simp [norm_polarMap]⟩
+  · rintro ⟨hw, hle⟩
+    rw [mem_ball_zero_iff, not_lt] at hle
+    have hw0 : 0 < ‖w‖ := (Real.exp_pos _).trans_le hle
+    have h := hr w (norm_pos_iff.1 hw0) (by
+      rw [hr2 w (norm_pos_iff.1 hw0), min_eq_left ((Real.log_le_iff_le_exp hw0).2 (hq w hw)),
+        max_eq_right ((Real.le_log_iff_exp_le hw0).2 hle)])
+    exact ⟨r w, by rwa [mem_preimage, h], h⟩
+
+/-- **The lower side is a half-open annulus.** If the annulus has a lower boundary circle, the lower
+side of a rotational invariant curve that does not meet the boundary of the annulus is homeomorphic
+to `S¹ × [0, 1)`. -/
+theorem nonempty_homeomorph_lowerSide_addCircle_prod_Ico [OrderBot Y]
+    (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected)
+    (hlow : ∀ z ∈ C, ¬ IsMin z.2) (hup : ∀ z ∈ C, ¬ IsMax z.2) :
+    Nonempty (lowerSide C ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1) := by
+  obtain ⟨-, -, q, -, -, hq, -⟩ := hC.exists_heights hlow hup
+  have hbot : ∀ c ∈ C, ⊥ < c.2 := fun c hc ↦ bot_lt_iff_ne_bot.2 fun h ↦ hlow c hc (h ▸ isMin_bot)
+  have himg := image_preimage_polarMap (ℓ := ℓ) hℓ hj
+    (S := filledHull (polarMap ℓ j '' C) \ polarMap ℓ j '' C) (q := q.2) fun z hz ↦
+      not_lt.1 fun h ↦ hC.mem_outside hq h hz.1
+  rw [← (hC.sides_aux hℓ hj hlow hup).1] at himg
+  have hr := Real.exp_pos (j ⊥)
+  obtain ⟨Ψ, -⟩ := (hC.isJordanCurve_image_polarMap hℓ hj).exists_homeomorph_sphere_prod_Ico
+    (isJordanCurve_sphere 0 hr) fun z hz ↦
+      hC.mem_inside hℓ hj hbot (mem_sphere_zero_iff_norm.1 hz).le
+  rw [filledHull_sphere _ hr.le, Metric.closedBall_sdiff_sphere] at Ψ
+  exact ⟨((isEmbedding_polarMap hℓ hj).homeomorphImage _).trans <|
+    (Homeomorph.setCongr himg).trans <| Ψ.symm.trans <|
+      (Circle.homeomorphSphere.symm.trans (AddCircle.homeomorphCircle hℓ).symm).prodCongr
+        (Homeomorph.refl _)⟩
 
 /-- The complement of a rotational invariant curve that does not meet the boundary of the annulus
 has exactly two connected components, by

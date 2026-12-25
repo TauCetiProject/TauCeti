@@ -50,6 +50,8 @@ On lifts of the geometric point, `σ ∈ Gal(Ω/K)` acts by precomposition with 
 
 * `TauCeti.FiniteEtaleScheme.fiberIsoFiniteEtaleFiber`: the geometric fibre functor at `x` is the
   functor of `Ω`-valued points of coordinate algebras.
+* `TauCeti.FiniteEtaleScheme.autFiberEquivGal`: the identification of `π₁(Spec K, y)` with the
+  absolute Galois group, for an étale path to `y` from the point of a separable closure.
 
 ## Main results
 
@@ -231,6 +233,24 @@ instance instIsFundamentalGroupFiber :
       ((fiberIsoFiniteEtaleFiber_hom_app_smul K Ω X σ y).trans
         (AlgEquiv.smul_algHom_def σ _).symm).trans <|
         (galoisFiber_obj_ρ_apply K Ω _ σ _).symm.trans (Action.ρ_apply_eq_smul _ σ _)
+
+variable {K Ω} in
+/-- For a separable closure `Ω` of `K`, an étale path `δ` to a geometric point `y` of `Spec K` from
+the point `Spec Ω ⟶ Spec K` identifies `π₁(Spec K, y)` with the absolute Galois group `Gal(Ω/K)`.
+Another path changes the identification by an inner automorphism. -/
+noncomputable def autFiberEquivGal {Ω' : Type u} [Field Ω'] [IsSepClosed Ω']
+    {y : Spec (.of Ω') ⟶ Spec (.of K)} (δ : fiber (Spec.algebraMap K Ω) ≅ fiber y) :
+    Aut (fiber y) ≃ₜ* Gal(Ω/K) :=
+  δ.continuousConjAut.symm.trans (toAutContinuousMulEquiv (fiber (Spec.algebraMap K Ω)) _).symm
+
+variable {K Ω} in
+/-- The loop at `y` with Galois automorphism `σ` is the loop of `σ`, conjugated by the path `δ`. -/
+@[simp]
+theorem autFiberEquivGal_symm_apply {Ω' : Type u} [Field Ω'] [IsSepClosed Ω']
+    {y : Spec (.of Ω') ⟶ Spec (.of K)} (δ : fiber (Spec.algebraMap K Ω) ≅ fiber y)
+    (σ : Gal(Ω/K)) :
+    (autFiberEquivGal δ).symm σ = δ.conjAut (toAut (fiber (Spec.algebraMap K Ω)) _ σ) := by
+  simp [autFiberEquivGal]
 
 variable {K} in
 /-- **The étale fundamental group of a separably closed field is trivial**, at every geometric

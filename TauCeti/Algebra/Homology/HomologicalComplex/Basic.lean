@@ -45,7 +45,10 @@ nonzero differential into it, the identification of the homology with the cycles
 boundaries from degree `c.prev j` descends to the homology in degree `j`
 (`HomologicalComplex.descHomology`, `HomologicalComplex.homologyπ_descHomology`). The sequence
 `Zᵢ ⟶ Kᵢ ⟶ Zⱼ` of cycles is exact when `j = c.next i`
-(`HomologicalComplex.cyclesShortComplex_exact`). For adjacent degrees `i` and `j`, the cycles of a
+(`HomologicalComplex.cyclesShortComplex_exact`). A functor preserving the left homology in a degree
+preserves the
+cokernel of the boundaries (`HomologicalComplex.preservesColimit_parallelPair_toCycles`). For
+adjacent degrees `i` and `j`, the cycles of a
 complex exact in degree `j` fit into a short exact sequence `0 ⟶ Zᵢ ⟶ Kᵢ ⟶ Zⱼ ⟶ 0`
 (`HomologicalComplex.cyclesShortComplex_shortExact`, written out as
 `HomologicalComplex.shortExact_mk_iCycles_toCycles`), which stays short exact when its outer terms
@@ -180,6 +183,15 @@ vanishes. -/
 lemma iCycles_toCycles (i j : ι) [K.HasHomology i] [K.HasHomology j] :
     K.iCycles i ≫ K.toCycles i j = 0 := by
   rw [← cancel_mono (K.iCycles j), Category.assoc, toCycles_i, iCycles_d, zero_comp]
+
+/-- Lifting the inclusion of the cycles to the cycles gives the identity. This specialises a
+statement about the class `K.liftCycles z j _ _ ≫ K.homologyπ i` of a cycle `z` to the universal
+cycle `z = K.iCycles i`. -/
+@[simp]
+lemma liftCycles_iCycles (i j : ι) [K.HasHomology i] (hj : c.next i = j) :
+    K.liftCycles (K.iCycles i) j hj (by simp) = 𝟙 _ := by
+  rw [← cancel_mono (K.iCycles i)]
+  simp
 
 /-- The kernel of the corestricted differential `Kᵢ ⟶ Zⱼ` is the cycles in degree `i`,
 when `j` is the next degree. -/
@@ -737,6 +749,17 @@ theorem Acyclic.map {D : Type*} [Category* D] [HasZeroMorphisms D]
     [∀ i, ((F.mapHomologicalComplex c).obj K).HasHomology i] :
     ((F.mapHomologicalComplex c).obj K).Acyclic :=
   fun i ↦ (hK i).map F
+
+/-- A functor that preserves the left homology of `K` in degree `i` preserves the cokernel of the
+boundaries `K.toCycles (c.prev i) i`. -/
+-- Not an instance: for `F = tensorRight M` on modules it sends the instance search, which finds the
+-- colimits preserved by a left adjoint, into the homology API until the search times out.
+theorem preservesColimit_parallelPair_toCycles {D : Type*} [Category* D] [HasZeroMorphisms D]
+    (K : HomologicalComplex C c) (i : ι) [K.HasHomology i] (F : C ⥤ D) [F.PreservesZeroMorphisms]
+    [F.PreservesLeftHomologyOf (K.sc i)] :
+    PreservesColimit (parallelPair (K.toCycles (c.prev i) i) 0) F :=
+  -- `K.toCycles (c.prev i) i` is the map `f'` of the chosen left homology data of `K.sc i`
+  ShortComplex.LeftHomologyData.IsPreservedBy.f' (h := (K.sc i).leftHomologyData) (F := F)
 
 end HomologicalComplex
 

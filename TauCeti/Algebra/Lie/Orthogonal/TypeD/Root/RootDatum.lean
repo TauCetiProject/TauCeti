@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.Root.Classification
+import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Bounds
 
 /-!
 # The roots of the split even orthogonal Lie algebra as a type-D root datum
@@ -79,14 +80,7 @@ theorem typeDRootWeight_apply_cartanGenerator (n : ℕ) (hn : 4 ≤ n)
 
 private theorem typeDRoot_value_mem (x : DynkinType.TypeDRoot n) (a : Fin n) :
     x.val a ∈ ({0, 1, -1} : Set ℤ) := by
-  obtain ⟨i, j, hij, hx | hx | hx⟩ :=
-    DynkinType.TypeDRoot.exists_eq_single_sub_or_add_or_neg_add x
-  all_goals
-    rcases eq_or_ne a i with rfl | hai
-    · simp [hx, hij]
-    · rcases eq_or_ne a j with rfl | haj
-      · simp [hx, hai]
-      · simp [hx, hai, haj]
+  simpa using Int.abs_le_one_iff.mp (x.abs_apply_le_one a)
 
 /-- Away from characteristic two, distinct roots of the pinned type-`D` datum give distinct
 concrete Cartan functionals. -/
