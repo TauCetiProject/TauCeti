@@ -79,21 +79,6 @@ private theorem sum_Icc_muExtend {p : α → Prop} [DecidablePred p] [LocallyFin
 
 variable [DecidableEq α] [GradeOrder ℕ α]
 
-/-- Twisting the partial sums of `f` by the signs of the grades and summing again returns the
-twist of `f`. This is Möbius inversion in an Eulerian interval `[a, x]`. -/
-private theorem sum_Icc_neg_one_pow_grade_mul_sum_Icc {a x : α} (hax : a ≤ x)
-    (hμ : ∀ y, a ≤ y → y ≤ x → mu 𝕜 y x = (-1) ^ (grade ℕ x - grade ℕ y)) (f : α → 𝕜) :
-    ∑ y ∈ Icc a x, (-1) ^ grade ℕ y * ∑ z ∈ Icc a y, f z = (-1) ^ grade ℕ x * f x := by
-  have hsign : ∀ y ∈ Icc a x, (-1) ^ grade ℕ y * ∑ z ∈ Icc a y, f z =
-      (-1) ^ grade ℕ x * ∑ z ∈ Icc a y, mu 𝕜 y x * f z := by
-    intro y hy
-    obtain ⟨hay, hyx⟩ := mem_Icc.1 hy
-    rw [← mul_sum, hμ y hay hyx, ← neg_one_pow_add_eq_sub (grade_mono hyx), add_comm, pow_add,
-      mul_assoc, neg_one_pow_mul_neg_one_pow_mul]
-  rw [sum_congr rfl hsign, ← mul_sum,
-    sum_comm' (t' := Icc a x) (s' := fun z => Icc z x) (by grind [le_trans])]
-  simp [← sum_mul, sum_Icc_mu_left, hax]
-
 /-- The partial sums of the extension by zero of `μ_Q(a, ·)`, twisted by the signs of the grades.
 In an Eulerian interval `[a, b]` with `b ∈ Q` this function vanishes on `Q \ {a}` and agrees with
 `μ_{Q'}(a, ·)` on `Q' \ {b}`, where `Q'` is the complementary subposet. -/
@@ -117,8 +102,8 @@ private theorem sum_Icc_muTwist {p q : α → Prop} [DecidablePred p]
       (-1) ^ grade ℕ a * ((-1) ^ grade ℕ (x : α) * muExtend 𝕜 p ⟨a, hpa⟩ x) := by
   classical
   rw [sum_Icc_subtype, sum_filter_of_ne]
-  · simp_rw [muTwist, ← mul_sum]
-    rw [sum_Icc_neg_one_pow_grade_mul_sum_Icc hax fun y hay hyx => hμ y x hay hyx hxb]
+  · simp_rw [muTwist, ← mul_sum, ← smul_eq_mul (a := (-1 : 𝕜) ^ grade ℕ _)]
+    rw [sum_Icc_neg_one_pow_grade_smul_sum_Icc hax fun y hay hyx => hμ y x hay hyx hxb]
   · intro y hy hy0
     obtain ⟨hay, hyx⟩ := mem_Icc.1 hy
     by_contra hqy
