@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Formation.CoefficientMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Formation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Periodic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 
 /-!
 # The obstruction to lifting idele-class cohomology to the ideles
@@ -297,6 +298,25 @@ theorem ideleToClassH2_cohomologyInfl {old new : NormalLayer (AbsoluteGaloisGrou
     ideleToClassH2 K new (T.cohomologyInfl (ideleFormation K) 2 x) =
       T.cohomologyInfl (globalFormation K) 2 (ideleToClassH2 K old x) :=
   ConcreteCategory.congr_hom (T.cohomologyInfl_comp_map_repMap (ideleClassHom K) 2) x
+
+/-- **The obstruction commutes with inflation**: for a refinement `L'/F` of the layer `L/F`, the
+obstruction in `H³(Gal(L'/F), L'ˣ)` of the inflation of a class of `H²(Gal(L/F), C_L)` is the
+inflation of its obstruction in `H³(Gal(L/F), Lˣ)`. -/
+theorem classToMultiplicativeH3_cohomologyInfl {old new : NormalLayer (AbsoluteGaloisGroup K)}
+    (T : LayerRefinement old new) (x : old.H (globalFormation K) 2) :
+    classToMultiplicativeH3 K new (T.cohomologyInfl (globalFormation K) 2 x) =
+      T.cohomologyInfl (unitsFormation K) 3 (classToMultiplicativeH3 K old x) := by
+  -- the inclusions of the coefficient modules of `L/F` into those of `L'/F`
+  let Φ : (ideleShortComplex K old).map (Rep.resFunctor T.galHom) ⟶ ideleShortComplex K new :=
+    { τ₁ := T.repHom (unitsFormation K)
+      τ₂ := T.repHom (ideleFormation K)
+      τ₃ := T.repHom (globalFormation K)
+      comm₁₂ := T.repHom_comp_repMap (principalIdeleHom K)
+      comm₂₃ := T.repHom_comp_repMap (ideleClassHom K) }
+  rw [classToMultiplicativeH3_def, classToMultiplicativeH3_def, LayerRefinement.cohomologyInfl_def,
+    LayerRefinement.cohomologyInfl_def]
+  exact (ConcreteCategory.congr_hom (TauCeti.groupCohomology.δ_naturality T.galHom
+    (ideleShortComplex_shortExact K old) (ideleShortComplex_shortExact K new) Φ 2 3 rfl) x).symm
 
 /-- **Exactness at the idele-class layer**: a class of `H²(Gal(L/F), C_L)` lifts to
 `H²(Gal(L/F), I_L)` exactly when its obstruction in `H³(Gal(L/F), Lˣ)` vanishes. -/
