@@ -34,24 +34,7 @@ open Matrix TauCeti
 
 namespace FreeGroupBasis
 
-variable {ι G : Type*} [Group G] [DecidableEq ι]
-
-/-- Exponent sums in the word representing `g` in a free basis are the coordinates of its
-class in the corresponding basis of the abelianization. -/
-theorem expSum_repr (b : FreeGroupBasis ι G) (g : G) :
-    (FreeGroup.expSum (b.repr g)).toAdd =
-      ⇑(b.abelianizationBasis.repr (.ofMul (Group.Abelianization.of g))) := by
-  let e : Additive (Group.Abelianization G) ≃ₗ[ℤ]
-      Additive (Group.Abelianization (FreeGroup ι)) :=
-    b.repr.abelianizationCongr.toAdditive.toIntLinearEquiv
-  have he : b.abelianizationBasis.repr = e.trans (ofFreeGroup ι).abelianizationBasis.repr := by
-    refine Module.Basis.repr_eq_iff'.mpr fun i => ?_
-    rw [LinearEquiv.trans_apply, ← Module.Basis.apply_eq_iff]
-    simp [e]
-  rw [FreeGroup.expSum_eq_repr, he]
-  simp [e]
-
-variable [Fintype ι]
+variable {ι G : Type*} [Group G] [DecidableEq ι] [Fintype ι]
 
 /-- The matrix of the induced automorphism in the basis of generator classes is `b.autToGL γ`. -/
 theorem toMatrix_abelianizationCongr (b : FreeGroupBasis ι G) (γ : MulAut G) :
