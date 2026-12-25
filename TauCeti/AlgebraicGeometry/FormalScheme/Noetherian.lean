@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
 public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.AlgebraicGeometry.FormalScheme.SectionsTopology
 import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.Regular.Localization.Basic
 
 /-!
 # Locally noetherian formal schemes
@@ -54,6 +56,8 @@ noetherian (EGA I, Ch. 0, 7.2.6).
   subschemes, which are noetherian when quasi-compact (`isNoetherian_restrict`).
 * `TauCeti.FormalScheme.isNoetherianRing_stalk`: the stalks of a locally noetherian formal scheme
   are noetherian local rings.
+* `TauCeti.FormalScheme.isOpen_setOf_germ_mem_nonZeroDivisors`: the locus where a section is a
+  nonzerodivisor is open.
 * `TauCeti.FormalScheme.isLocallyNoetherian_toFormalScheme_iff`,
   `TauCeti.FormalScheme.isNoetherian_toFormalScheme_iff`: an ordinary scheme is a (locally)
   noetherian formal scheme if and only if it is a (locally) noetherian scheme.
@@ -253,6 +257,45 @@ instance isNoetherianRing_stalk [X.IsLocallyNoetherian] (x : X) :
   have := Spf.isNoetherianRing_stalk (A := A) z
   exact isNoetherianRing_of_ringEquiv _
     (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv f z).symm
+
+/-- **The nonzerodivisor locus is open.** On a locally noetherian formal scheme, the points at which
+the germ of a section `t` over `U` is a nonzerodivisor form an open set. -/
+theorem isOpen_setOf_germ_mem_nonZeroDivisors [X.IsLocallyNoetherian] {U : Opens X}
+    (t : X.presheaf.obj (op U)) :
+    IsOpen {x : X | ∃ hx : x ∈ U,
+      X.presheaf.germ U x hx t ∈ nonZeroDivisors ↑(X.presheaf.stalk x)} := by
+  refine isOpen_iff_mem_nhds.mpr ?_
+  rintro x ⟨hxU, hx⟩
+  -- a noetherian chart `f : Spf A ⟶ X` around `x` with image in `U`
+  obtain ⟨V, hV, hxV, hVU⟩ := X.exists_isAffineOpen_mem_le hxU
+  obtain ⟨A, _, _, _, _, f, hf, hfV⟩ := (isAffineOpen_def X V).mp hV
+  have := isNoetherianRing_of_isOpenImmersion f
+  obtain ⟨p, rfl⟩ := hfV.ge hxV
+  have hfU (q : Spf.carrier A) : f.base q ∈ U := hVU (hfV.le ⟨q, rfl⟩)
+  -- the section `t` pulls back to the global section given by some `a ∈ A`
+  have hle : ⊤ ≤ (Opens.map f.base).obj U := fun q _ ↦ hfU q
+  obtain ⟨a, ha⟩ : ∃ a : A, (Spf.topSectionsIso A).inv a =
+      (Spf A).presheaf.map (homOfLE hle).op (f.c.app (op U) t) :=
+    ⟨_, ConcreteCategory.congr_hom (Spf.topSectionsIso A).hom_inv_id _⟩
+  have hgerm (q : Spf.carrier A) : LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv f q
+      (X.presheaf.germ U (f.base q) (hfU q) t) =
+        (Spf A).presheaf.germ ⊤ q trivial ((Spf.topSectionsIso A).inv a) := by
+    rw [ha]
+    exact (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply f q _).trans <|
+      (LocallyRingedSpace.stalkMap_germ_apply f U q (hfU q) t).trans
+      (TopCat.Presheaf.germ_res_apply (Spf A).presheaf (homOfLE hle) q trivial _).symm
+  have hiff (q : Spf.carrier A) : X.presheaf.germ U (f.base q) (hfU q) t ∈ nonZeroDivisors _ ↔
+      (Spf A).presheaf.germ ⊤ q trivial ((Spf.topSectionsIso A).inv a) ∈ nonZeroDivisors _ := by
+    rw [← hgerm, ← isSMulRegular_iff_mem_nonZeroDivisors, ← isSMulRegular_iff_mem_nonZeroDivisors,
+      isSMulRegular_map_iff]
+  -- the image of `a` in `A_𝔭` is a nonzerodivisor, and so it is at all primes of some `D(r)`
+  obtain ⟨r, hpr, hr⟩ := Ideal.exists_notMem_forall_algebraMap_mem_nonZeroDivisors _
+    ((Spf.germ_topSectionsIso_inv_mem_nonZeroDivisors_iff p).mp ((hiff p).mp hx))
+  refine Filter.mem_of_superset ((hf.base_open.isOpenMap _ (Spf.basicOpen r).isOpen).mem_nhds
+    ⟨p, Spf.mem_basicOpen.mpr hpr, rfl⟩) ?_
+  rintro _ ⟨q, hq, rfl⟩
+  exact ⟨hfU q, (hiff q).mpr <|
+    (Spf.germ_topSectionsIso_inv_mem_nonZeroDivisors_iff q).mpr (hr _ (Spf.mem_basicOpen.mp hq))⟩
 
 section Spf
 
