@@ -37,7 +37,7 @@ invariant functions relative to that homomorphism form the scheme of cosets
 (`TauCeti.GroupScheme.exists_quotient_of_comp_eq_one`), the group law descends to it, and
 properness, smoothness and geometric connectedness descend along the finite locally free
 projection. By Deligne's theorem a subgroup scheme of constant rank `n` is killed by `n`, so a
-quotient exists wherever multiplication by `n` is finite, for instance when `n` is invertible on `S`
+quotient exists wherever multiplication by `n` is affine, for instance when `n` is invertible on `S`
 (`TauCeti.AlgebraicGeometry.AbelianScheme.exists_isIsogeny_isKernelPair_of_finrank`). Over a field
 multiplication by every nonzero integer is finite, so every finite subgroup scheme of an abelian
 variety has a quotient; this is
@@ -136,16 +136,18 @@ theorem exists_isIsogeny_isKernelPair_of_comp_eq_one (A : AbelianScheme S)
 
 /-- **Quotients by subgroup schemes of constant rank.** Let `A` be an abelian scheme over `S`
 with commutative group law, and `i : H ⟶ A` a finite locally free subgroup scheme of constant rank
-`n`. If at every point of `S` either `n` is nonzero in the residue field or the fibre of `A` has
-dimension zero, for instance if `n` is invertible on `S`, then there are an abelian scheme `B` and
-an isogeny `q : A ⟶ B` whose kernel pair is the translation relation along `i`. -/
+`n`. If multiplication by `n` on `A` is affine, then there are an abelian scheme `B` and an isogeny
+`q : A ⟶ B` whose kernel pair is the translation relation along `i`. Multiplication by `n` is
+finite, hence affine, when at every point of `S` either `n` is nonzero in the residue field or the
+fibre of `A` has dimension zero, for instance if `n` is invertible on `S`
+(`TauCeti.AlgebraicGeometry.AbelianScheme.isFinite_mulBy_left`), and over a field whenever
+`n ≠ 0`. -/
 theorem exists_isIsogeny_isKernelPair_of_finrank (A : AbelianScheme S) [IsCommMonObj A.toOver]
     [GrpObj H] (i : H ⟶ A.toOver) [IsMonHom i] [Mono i] [IsFinite H.hom] [Flat H.hom]
-    [LocallyOfFinitePresentation H.hom] {n : ℕ} (hH : ∀ s, H.hom.finrank s = n)
-    (hn : ∀ s : S, (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0) :
+    [LocallyOfFinitePresentation H.hom] {n : ℕ} [IsAffineHom (A.mulBy n).left]
+    (hH : ∀ s, H.hom.finrank s = n) :
     ∃ (B : AbelianScheme S) (q : A ⟶ B), IsCommMonObj B.toOver ∧ IsIsogeny q ∧
       IsKernelPair (toOverHom q) (fst A.toOver H) (rightTranslationAlong i) := by
-  have := isFinite_mulBy_left (A := A) (n := n) (by simpa only [Int.cast_natCast] using hn)
   -- by Deligne's theorem the subgroup scheme is killed by its rank
   have hi : i ≫ A.mulBy n = 1 := by
     -- Deligne's theorem is stated for group objects written `Over.mk p`
