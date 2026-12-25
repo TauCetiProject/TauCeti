@@ -22,6 +22,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
 
 ## Main declarations
 
+* `TauCeti.ofReal_one_sub_mul_add_ofReal_mul`: `(1 - θ) x + θ x = x`, so a constant exponent is
+  its own interpolated exponent.
 * `TauCeti.inv_eq_ofReal_of_inv_eq`: `1 / s` is the real convex combination of `1 / s₀` and
   `1 / s₁`.
 * `TauCeti.inv_toReal_eq_of_inv_eq`: the same relation between the real exponents, and
@@ -64,6 +66,12 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {s₀ s₁ s : ℝ≥0∞} {θ : ℝ}
+
+/-- For `0 ≤ θ ≤ 1`, the convex combination `(1 - θ) x + θ x` of `x ∈ ℝ≥0∞` with itself is `x`.
+At `x = p⁻¹` this says that a constant exponent `p` is its own interpolated exponent. -/
+theorem ofReal_one_sub_mul_add_ofReal_mul (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (x : ℝ≥0∞) :
+    ENNReal.ofReal (1 - θ) * x + ENNReal.ofReal θ * x = x := by
+  rw [← add_mul, ofReal_sub_add_ofReal hθ.1 hθ.2, ENNReal.ofReal_one, one_mul]
 
 /-- An interpolated exponent `1 / s = (1 - θ) / s₀ + θ / s₁` is the reciprocal of a real number in
 the closed interval between the reciprocals of the endpoints. -/
@@ -143,8 +151,7 @@ theorem exists_inv_eq_ofReal_mul_inv_of_inv_eq (hs₀ : s₀ ≠ 0) (hs₁ : s�
 theorem mem_uIcc_of_inv_eq (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
     (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) :
     s ∈ Set.uIcc s₀ s₁ := by
-  have h1 (x : ℝ≥0∞) : x = ENNReal.ofReal (1 - θ) * x + ENNReal.ofReal θ * x := by
-    rw [← add_mul, ofReal_sub_add_ofReal hθ.1 hθ.2, ENNReal.ofReal_one, one_mul]
+  have h1 (x : ℝ≥0∞) := (ofReal_one_sub_mul_add_ofReal_mul hθ x).symm
   have hs' : s⁻¹ ∈ Set.uIcc s₀⁻¹ s₁⁻¹ := by
     rw [hs]
     refine ⟨(h1 _).trans_le ?_, le_trans ?_ (h1 _).ge⟩ <;> gcongr <;> simp
