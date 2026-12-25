@@ -86,28 +86,6 @@ theorem isIdempotentElem_clutchingProjection (z : ↥(pushout i j)) :
   rw [IsIdempotentElem, clutchingProjection, ContinuousLinearMap.mul_def, ← mulVecCLM_mul,
     ← Matrix.map_mul, ← Matrix.map_mul, (RingHom.isIdempotentElem_milnorIdempotent h).eq]
 
-/-- A matrix over the fibre product, read as a matrix of functions on the pushout and evaluated at
-the image of `x ∈ X`, is its first component evaluated at `x`. -/
-private theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inl {k l : Type*}
-    (M : Matrix k l ((compRightRingHom 𝕜 i).pullback (compRightRingHom 𝕜 j))) (x : X) :
-    (M.map (continuousMapPushoutRingEquiv i j 𝕜).symm).map
-        (FunLike.evalRingHom C(↥(pushout i j), 𝕜) (pushout.inl i j x)) =
-      (M.map ((compRightRingHom 𝕜 i).pullbackFst (compRightRingHom 𝕜 j))).map
-        (FunLike.evalRingHom C(X, 𝕜) x) := by
-  ext
-  simp [RingHom.pullbackFst]
-
-/-- A matrix over the fibre product, read as a matrix of functions on the pushout and evaluated at
-the image of `y ∈ Y`, is its second component evaluated at `y`. -/
-private theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inr {k l : Type*}
-    (M : Matrix k l ((compRightRingHom 𝕜 i).pullback (compRightRingHom 𝕜 j))) (y : Y) :
-    (M.map (continuousMapPushoutRingEquiv i j 𝕜).symm).map
-        (FunLike.evalRingHom C(↥(pushout i j), 𝕜) (pushout.inr i j y)) =
-      (M.map ((compRightRingHom 𝕜 i).pullbackSnd (compRightRingHom 𝕜 j))).map
-        (FunLike.evalRingHom C(Y, 𝕜) y) := by
-  ext
-  simp [RingHom.pullbackSnd]
-
 /-- Along `X`, the clutching projection is the conjugate `P(x) diag(1, 0) P(x)⁻¹`. -/
 @[simp]
 theorem clutchingProjection_inl (x : X) :

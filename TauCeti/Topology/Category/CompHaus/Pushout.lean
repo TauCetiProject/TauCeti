@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.RingTheory.LocalRing.Pullback
 public import Mathlib.Topology.Category.CompHaus.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
+public import TauCeti.RingTheory.Pullback
 public import TauCeti.Topology.ContinuousMap.Algebra
 public import TauCeti.Topology.ContinuousMap.Compact
 public import TauCeti.Topology.Instances.Shrink
@@ -313,12 +315,11 @@ squares. -/
 def continuousMapPushoutRingEquiv [T2Space A] :
     C((pushout i j : CompHaus.{u}), A) ≃+*
       (compRightRingHom A i).pullback (compRightRingHom A j) :=
-  (continuousMapPushoutAlgEquiv i j ℤ A).toRingEquiv.trans <| RingEquiv.subringCongr
-    (s := (AlgHom.pullback
-      (ContinuousMap.compRightAlgHom ℤ A (ConcreteCategory.hom (C := CompHaus.{u}) i))
-      (ContinuousMap.compRightAlgHom ℤ A (ConcreteCategory.hom (C := CompHaus.{u}) j))).toSubring)
-    (SetLike.ext fun _ ↦ ContinuousMap.mem_pullback_compRightAlgHom_iff.trans
-      mem_pullback_compRightRingHom_iff.symm)
+  -- By definition, `compRightRingHom A f` is the ring homomorphism underlying the algebra map
+  -- `ContinuousMap.compRightAlgHom ℤ A f`.
+  (continuousMapPushoutAlgEquiv i j ℤ A).toRingEquiv.trans (AlgHom.pullbackRingEquiv
+    (ContinuousMap.compRightAlgHom ℤ A (ConcreteCategory.hom (C := CompHaus.{u}) i))
+    (ContinuousMap.compRightAlgHom ℤ A (ConcreteCategory.hom (C := CompHaus.{u}) j))).symm
 
 /-- `CompHaus.continuousMapPushoutRingEquiv` sends a function to its restrictions to `X` and
 `Y`. -/
@@ -327,30 +328,48 @@ theorem coe_continuousMapPushoutRingEquiv_apply [T2Space A]
     (f : C((pushout i j : CompHaus.{u}), A)) :
     (continuousMapPushoutRingEquiv i j A f : C(X, A) × C(Y, A)) =
       (compRightRingHom A (pushout.inl i j) f, compRightRingHom A (pushout.inr i j) f) :=
-  -- `RingEquiv.subringCongr` does not change the underlying pair.
-  (coe_continuousMapPushoutAlgEquiv_apply i j ℤ A f).trans (by ext <;> simp)
+  (AlgHom.coe_pullbackRingEquiv_symm_apply _ _ _).trans <|
+    (coe_continuousMapPushoutAlgEquiv_apply i j ℤ A f).trans (by ext <;> simp)
 
 /-- The function glued from a pair in the fibre product restricts to its first member on `X`. -/
 @[simp]
 theorem continuousMapPushoutRingEquiv_symm_apply_inl [T2Space A]
     (p : (compRightRingHom A i).pullback (compRightRingHom A j)) (x : X) :
     (continuousMapPushoutRingEquiv i j A).symm p (pushout.inl i j x) =
-      (p : C(X, A) × C(Y, A)).1 x :=
-  -- `RingEquiv.subringCongr` does not change the underlying pair.
-  continuousMapPushoutAlgEquiv_symm_apply_inl i j ℤ A
-    ⟨p, ContinuousMap.mem_pullback_compRightAlgHom_iff.2
-      (mem_pullback_compRightRingHom_iff.1 p.property)⟩ x
+      (p : C(X, A) × C(Y, A)).1 x := by
+  obtain ⟨f, rfl⟩ := (continuousMapPushoutRingEquiv i j A).surjective p
+  simp
 
 /-- The function glued from a pair in the fibre product restricts to its second member on `Y`. -/
 @[simp]
 theorem continuousMapPushoutRingEquiv_symm_apply_inr [T2Space A]
     (p : (compRightRingHom A i).pullback (compRightRingHom A j)) (y : Y) :
     (continuousMapPushoutRingEquiv i j A).symm p (pushout.inr i j y) =
-      (p : C(X, A) × C(Y, A)).2 y :=
-  -- `RingEquiv.subringCongr` does not change the underlying pair.
-  continuousMapPushoutAlgEquiv_symm_apply_inr i j ℤ A
-    ⟨p, ContinuousMap.mem_pullback_compRightAlgHom_iff.2
-      (mem_pullback_compRightRingHom_iff.1 p.property)⟩ y
+      (p : C(X, A) × C(Y, A)).2 y := by
+  obtain ⟨f, rfl⟩ := (continuousMapPushoutRingEquiv i j A).surjective p
+  simp
+
+/-- A matrix over the fibre product, read as a matrix of functions on the pushout and evaluated at
+the image of `x ∈ X`, is its first component evaluated at `x`. -/
+theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inl [T2Space A] {k l : Type*}
+    (M : Matrix k l ((compRightRingHom A i).pullback (compRightRingHom A j))) (x : X) :
+    (M.map (continuousMapPushoutRingEquiv i j A).symm).map
+        (FunLike.evalRingHom C((pushout i j : CompHaus.{u}), A) (pushout.inl i j x)) =
+      (M.map ((compRightRingHom A i).pullbackFst (compRightRingHom A j))).map
+        (FunLike.evalRingHom C(X, A) x) := by
+  ext
+  simp [RingHom.pullbackFst]
+
+/-- A matrix over the fibre product, read as a matrix of functions on the pushout and evaluated at
+the image of `y ∈ Y`, is its second component evaluated at `y`. -/
+theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inr [T2Space A] {k l : Type*}
+    (M : Matrix k l ((compRightRingHom A i).pullback (compRightRingHom A j))) (y : Y) :
+    (M.map (continuousMapPushoutRingEquiv i j A).symm).map
+        (FunLike.evalRingHom C((pushout i j : CompHaus.{u}), A) (pushout.inr i j y)) =
+      (M.map ((compRightRingHom A i).pullbackSnd (compRightRingHom A j))).map
+        (FunLike.evalRingHom C(Y, A) y) := by
+  ext
+  simp [RingHom.pullbackSnd]
 
 end Ring
 
