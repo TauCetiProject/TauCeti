@@ -68,13 +68,8 @@ theorem exists_padicPrime_comp_eq_and_comp_eq_complexConj
   let σ : N →+* F := ιp.comp (algebraMap N Ω)
   let Q := (σ.padicPrime p).asIdeal
   let v := (ιp.comp τ).padicPrime p
-  have he : σ.comp (algebraMap K N) = ιp.comp τ := by
-    ext x
-    simp only [σ, RingHom.comp_apply, ← IsScalarTower.algebraMap_apply K N Ω,
-      τ.algebraMap_toAlgebra]
-  have hQ : Q.under (𝓞 K) = v.asIdeal :=
-    (σ.asIdeal_padicPrime_comp p (algebraMap K N)).symm.trans (by rw [he])
-  have : Q.LiesOver v.asIdeal := ⟨hQ.symm⟩
+  -- `algebraMap K Ω` is `τ`
+  have : Q.LiesOver v.asIdeal := ιp.liesOver_padicPrime_comp_algebraMap p (K := K) (L := N)
   have : Q.IsPrime := (σ.padicPrime p).isPrime
   obtain ⟨g, hg, hg'⟩ :=
     exists_smul_eq_of_complexConj_smul_under_eq v Q
@@ -92,7 +87,7 @@ theorem exists_padicPrime_comp_eq_and_comp_eq_complexConj
     apply HeightOneSpectrum.ext
     rw [hδ, RingHom.asIdeal_padicPrime_comp, RingHom.asIdeal_padicPrime_comp_algEquiv,
       inv_smul_eq_iff.mpr hg.symm]
-    exact hQ
+    exact (Q.over_def v.asIdeal).symm
   · intro x
     rw [hd, hg', ← IsScalarTower.algebraMap_apply K N Ω, τ.algebraMap_toAlgebra]
 

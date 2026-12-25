@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.AdicCompletion.Noetherian
 public import TauCeti.RingTheory.CohenMacaulay.Basic
 public import TauCeti.RingTheory.RegularLocalRing.Flat
 
-import TauCeti.RingTheory.AdicCompletion.Localization
+import TauCeti.RingTheory.AdicCompletion.Localization.Basic
 import TauCeti.RingTheory.CohenMacaulay.Flat
 
 /-!

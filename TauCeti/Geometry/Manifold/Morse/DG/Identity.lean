@@ -43,8 +43,17 @@ local system, by the criterion for continuation cocycles with unit diagonal
 (`TauCeti.ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra`), and so
 is the direct map of the identity. This is the identity law of the direct maps `φ_*` of Barraud,
 Damian, Humilière and Oancea at the level of isomorphism classes: in DG Morse homology, `id_*` is an
-isomorphism. That `id_*` is the identity map of DG Morse homology is a stronger statement, which
-compares `T` with the identity cocycle through a parametrized chain system; it is not proved here.
+isomorphism. That `id_*` is the identity map of DG Morse homology is a stronger statement, proved
+in `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id` over a
+coefficient ring whose only unit is `1`, such as `ZMod 2`, for continuation and cell chain systems
+representing fundamental classes, when the DG Morse complex with coefficients in the loop chains
+is a Brown model (the hypothesis `hε` of `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). Over
+any ring it holds under a condition on the augmentations of the chains at the minima
+(`IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id_of_augment_eq`).
+Since the only nonempty continuation space from a minimum `p` is the point `N(p, p)`, the
+condition at `p` relates the augmentations of `T(p, p)` and of the chains of the Latour cells of
+`p`; for chains of integral fundamental classes it says that the signs of the points they
+represent are compatible.
 
 The same holds for the cochain pullback `id^* : C^*(M; 𝓕) → C^*(M; g^* 𝓕)` of DG Morse cochain
 complexes (`TauCeti.IsAdaptedPseudoGradient.dgMorseCochainPullbackHom`), the map from which the
@@ -60,7 +69,9 @@ group ring, since both factors have these properties
 reversal acts on the group ring as the antipode, which keeps units
 (`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`,
 `TauCeti.HopfAlgebra.isUnit_antipode_iff_of_isCocomm`). So in DG Morse cohomology `id^*` is an
-isomorphism; that it is the identity map is again not proved here.
+isomorphism. That it is the identity map is proved, under the hypotheses of the identity law of
+`id_*` above, in
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseCochainPullbackHom_id`.
 
 ## Main results
 

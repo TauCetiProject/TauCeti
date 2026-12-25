@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 
 /-!
 # Restriction maps of pushforwards of module sheaves
@@ -19,6 +20,8 @@ of `M` from `j⁻¹ T` to the image of `k⁻¹ T`.
 * `Scheme.Modules.restrictFunctorComp_inv_app_comp_restrictFunctor_map_pushforwardRestriction_app`:
   restricted to `W`, the restriction map followed by the counit of `k` is the restriction of the
   counit of `j`.
+* `Scheme.Modules.isZero_restrict_pushforward_of_disjoint`: a pushforward from an open restricts to
+  zero on every disjoint open.
 * `Scheme.Modules.isIso_restrictFunctor_map_pushforwardRestriction_app`: for
   opens `W ≤ V` and `U` of `X` with `U ⊓ V ≤ W`, the restriction map
   `(V.ι)_* M ⟶ (W.ι)_* (M|_W)` becomes an isomorphism after restriction to `U`.
@@ -50,6 +53,13 @@ theorem isZero_restrict_pushforward_of_preimage_le (i : Z ⟶ X) (M : Z.Modules)
   intro V hV
   rw [pushforward_obj_obj]
   exact (isZero_restrict_iff M W).mp hW (i ⁻¹ᵁ V) ((i.preimage_mono hV).trans hUW)
+
+/-- A module pushed forward from an open subscheme restricts to zero on every disjoint open. -/
+theorem isZero_restrict_pushforward_of_disjoint {X : Scheme.{u}} {U V : X.Opens}
+    (h : Disjoint U V) (F : V.toScheme.Modules) :
+    IsZero (((pushforward V.ι).obj F).restrict U.ι) :=
+  (isZero_restrict_iff _ U).2 fun _ hW ↦
+    subsingleton_sections_pushforward_of_disjoint F (h.mono_left hW)
 
 section Restriction
 
@@ -105,6 +115,44 @@ lemma restrictFunctorComp_inv_app_comp_restrictFunctor_map_pushforwardRestrictio
   simp only [← op_comp]
   erw [pushforward_obj_presheaf_map, ← Functor.map_comp]
   exact congrArg M.presheaf.map (Subsingleton.elim _ _)
+
+/-- Transposing a composite through two open charts agrees with transposing along the chart
+inclusion of their composite, using the canonical identifications of the restrictions. -/
+theorem restrictAdjunction_homEquiv_symm_comp_pushforward_map
+    {W U X : Scheme.{u}} {i : W ⟶ U} {j : U ⟶ X} {k : W ⟶ X} (w : i ≫ j = k)
+    [IsOpenImmersion i] [IsOpenImmersion j]
+    {L : X.Modules} {M : U.Modules} {N : W.Modules}
+    (x : L ⟶ (pushforward j).obj M) (y : M ⟶ (pushforward i).obj N) :
+    letI : IsOpenImmersion k := w ▸ inferInstanceAs (IsOpenImmersion (i ≫ j))
+    (restrictFunctorCongr w).hom.app L ≫
+        ((restrictAdjunction k).homEquiv _ _).symm
+          (x ≫ (pushforward j).map y ≫
+            (pushforwardComp i j).hom.app N ≫ (pushforwardCongr w).hom.app N) =
+      (restrictFunctorComp i j).hom.app L ≫
+        (restrictFunctor i).map (((restrictAdjunction j).homEquiv _ _).symm x) ≫
+          ((restrictAdjunction i).homEquiv _ _).symm y := by
+  have : IsOpenImmersion k := w ▸ inferInstanceAs (IsOpenImmersion (i ≫ j))
+  let y' := ((restrictAdjunction i).homEquiv _ _).symm y
+  let e := (pushforwardComp i j).hom ≫ (pushforwardCongr w).hom
+  have hy : y = (restrictAdjunction i).homEquiv _ _ y' := (Equiv.apply_symm_apply _ _).symm
+  have hfactor : (pushforward j).map y ≫ e.app N =
+      (pushforwardRestriction i j k w).app M ≫ (pushforward k).map y' := by
+    conv_lhs => rw [hy, Adjunction.homEquiv_unit, Functor.map_comp, Category.assoc]
+    have hnat := e.naturality y'
+    simp only [Functor.comp_map] at hnat
+    rw [hnat]
+    simp only [pushforwardRestriction, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Functor.whiskerRight_app,
+      Category.assoc, e]
+  rw [← NatTrans.comp_app, hfactor, ← Category.assoc x, Adjunction.homEquiv_naturality_right_symm,
+    ← cancel_epi ((restrictFunctorComp i j).inv.app L)]
+  simp only [Adjunction.homEquiv_counit, Functor.map_comp, Category.assoc, Iso.inv_hom_id_app_assoc]
+  have hnat := ((restrictFunctorComp i j).inv ≫ (restrictFunctorCongr w).hom).naturality x
+  simp only [NatTrans.comp_app, Functor.comp_map] at hnat
+  rw [← reassoc_of% hnat,
+    reassoc_of% (restrictFunctorComp_inv_app_comp_restrictFunctor_map_pushforwardRestriction_app
+      i j k w M)]
+  simp only [y', Adjunction.homEquiv_counit]
 
 /-- For opens `W ≤ V` and `U` of `X` with `U ⊓ V ≤ W`, the restriction map
 `(V.ι)_* M ⟶ (W.ι)_* (M|_W)` becomes an isomorphism after restriction to `U`: over an open

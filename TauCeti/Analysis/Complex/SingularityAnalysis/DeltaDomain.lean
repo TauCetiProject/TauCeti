@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.Convex.Star
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 
 import TauCeti.Analysis.Normed.Group.NearbyNorm
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
@@ -39,6 +42,10 @@ also described without the discontinuous argument, by the continuous strict ineq
 * `TauCeti.isOpen_deltaDomain`, `TauCeti.starConvex_deltaDomain`,
   `TauCeti.ball_subset_deltaDomain`, `TauCeti.one_mem_closure_deltaDomain`, and their
   conjunction `TauCeti.deltaDomain_basic`.
+* `TauCeti.circleMap_mem_deltaDomain`: the circle about `1` through a point `z` of `Δ(φ, R)`
+  stays in `Δ(φ, R)` on the side of `z` away from the excluded sector, as far as the real point
+  `1 - ‖z - 1‖`; `TauCeti.ofReal_mem_deltaDomain_of_abs_le`: so do the real points `x` with
+  `|x| ≤ 1 - ‖1 - z‖`.
 * `TauCeti.deltaDomainAt_eq_image`: for `ζ ≠ 0`, the Δ-domain at `ζ` is the image of `Δ(φ, R)`
   under multiplication by `ζ`; `TauCeti.isOpen_deltaDomainAt`,
   `TauCeti.starConvex_deltaDomainAt`, `TauCeti.ball_subset_deltaDomainAt` and
@@ -230,6 +237,49 @@ theorem deltaDomain_basic (hφ : 0 ≤ φ) (hφ' : φ ≤ π / 2) (hR : 1 ≤ R)
       ball (0 : ℂ) 1 ⊆ deltaDomain φ R ∧ (1 : ℂ) ∈ closure (deltaDomain φ R) :=
   ⟨isOpen_deltaDomain φ R, starConvex_deltaDomain hφ, ball_subset_deltaDomain hφ' hR,
     one_mem_closure_deltaDomain (hφ'.trans_lt (by linarith [Real.pi_pos])) hR⟩
+
+/-- **Arcs about the vertex.** The circle about `1` through a point `z` of `Δ(φ, R)` stays in
+`Δ(φ, R)` at every angle `θ` with `|arg (z - 1)| ≤ |θ| ≤ π`: these points make a wider angle with
+the excluded sector than `z` does, and are no farther from `0`. The arc of these angles joins `z`
+(at `θ = arg (z - 1)`) to the real point `1 - ‖z - 1‖` (at `θ = ±π`). -/
+theorem circleMap_mem_deltaDomain (hz : z ∈ deltaDomain φ R) {θ : ℝ}
+    (hθ : |arg (z - 1)| ≤ |θ|) (hθπ : |θ| ≤ π) : circleMap 1 ‖z - 1‖ θ ∈ deltaDomain φ R := by
+  have hr : 0 < ‖z - 1‖ := norm_pos_iff.2 (sub_ne_zero.2 hz.2.1)
+  have hw : circleMap 1 ‖z - 1‖ θ - 1 = ‖z - 1‖ * exp (θ * I) := by
+    rw [circleMap_sub_center, circleMap, zero_add]
+  rw [mem_deltaDomain] at hz ⊢
+  refine ⟨?_, fun h ↦ ?_, ?_⟩
+  · -- `‖1 + r e^{iψ}‖² = 1 + r² + 2 r cos ψ` decreases in `|ψ| ≤ π`, and equals `‖z‖²` at
+    -- `ψ = arg (z - 1)`.
+    have hsq (ψ : ℝ) : ‖circleMap 1 ‖z - 1‖ ψ‖ ^ 2 =
+        1 ^ 2 + ‖z - 1‖ ^ 2 + 2 * 1 * ‖z - 1‖ * Real.cos ψ := by
+      rw [circleMap, ← ofReal_one, sq_norm_ofReal_add_mul_exp]
+    have hcos : Real.cos θ ≤ Real.cos (arg (z - 1)) := by
+      rw [← Real.cos_abs θ, ← Real.cos_abs (arg (z - 1))]
+      exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) hθπ hθ
+    have hle : ‖circleMap 1 ‖z - 1‖ θ‖ ^ 2 ≤ ‖z‖ ^ 2 := by
+      have h := hsq (arg (z - 1))
+      rw [circleMap_norm_sub_arg_sub] at h
+      rw [hsq, h]
+      nlinarith
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 hle |>.trans_lt hz.1
+  · rw [h, sub_self, eq_comm, mul_eq_zero, ofReal_eq_zero] at hw
+    exact hw.elim hr.ne' (exp_ne_zero _)
+  · rw [hw, abs_arg_ofReal_mul_exp_mul_I hr hθπ]
+    exact hz.2.2.trans_le hθ
+
+/-- **Real points below an arc.** The real points `x` with `|x| ≤ 1 - ‖1 - z‖` lie in `Δ(φ, R)`
+with `z`: they are real and less than `1`, and no farther from `0` than `z`. In particular the
+real segment `[0, 1 - ‖1 - z‖]`, which ends where the arc of `TauCeti.circleMap_mem_deltaDomain`
+does, lies in `Δ(φ, R)`. -/
+theorem ofReal_mem_deltaDomain_of_abs_le (hz : z ∈ deltaDomain φ R)
+    (hx : |x| ≤ 1 - ‖1 - z‖) : (x : ℂ) ∈ deltaDomain φ R := by
+  obtain ⟨hzR, hz1, hzφ⟩ := mem_deltaDomain.1 hz
+  have hr : 0 < ‖1 - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hz1.symm)
+  have := norm_sub_norm_le (1 : ℂ) z
+  rw [norm_one] at this
+  exact ofReal_mem_deltaDomain (hzφ.trans_le (abs_arg_le_pi _))
+    (by linarith [le_abs_self x]) (by linarith)
 
 /-! ### The Δ-domain at a point -/
 

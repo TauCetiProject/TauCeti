@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+public import Mathlib.Algebra.Group.Pi.Lemmas
+public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.Group.Subgroup.Finite
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
-# Product subgroups
+# Subgroups of a product of groups
 
 For a family of subgroups `H : ∀ i, Subgroup (G i)`, Mathlib defines `Subgroup.pi Set.univ H` as
 the subgroup of `∀ i, G i` whose `i`-th coordinate lies in `H i`, and `Equiv.Set.univPi` identifies
@@ -21,7 +24,13 @@ analogue of `Subgroup.prodEquiv`, and deduces over a finite index type that `Sub
 has order `∏ i, #(H i)` (`Subgroup.card_pi`; compare Mathlib's `Subgroup.index_pi` for the index of
 a family of subgroups of a single group).
 
+Commuting an element of a normal subgroup with a tuple supported at one coordinate produces
+an element of the subgroup supported at that coordinate.
+
 ## Main definitions and results
+
+* `Subgroup.Normal.commutator_map_eval_le_comap_mulSingle` lifts commutators of a projection
+  to elements of the normal subgroup supported at that coordinate.
 
 * `Subgroup.piEquiv`, `AddSubgroup.piEquiv`: `Subgroup.pi Set.univ H ≃* ∀ i, H i` and
   `AddSubgroup.pi Set.univ H ≃+ ∀ i, H i`.
@@ -40,6 +49,8 @@ a family of subgroups of a single group).
 * `Subgroup.map_piMap_pi`, `MonoidHom.ker_piMap`, `MonoidHom.range_piMap` (and additive forms):
   images, kernels and ranges under a product of homomorphisms `MonoidHom.piMap` are computed
   coordinatewise.
+* `AddSubgroup.mem_of_single_one_mem`: over a finite index type, an additive subgroup of `ι → ℤ`
+  that contains the unit vectors contains every vector.
 -/
 
 public section
@@ -168,6 +179,14 @@ theorem comap_pi_sup_zpowers {G I : Type*} [Group G] [DecidableEq I]
 
 end Subgroup
 
+/-- The unit vectors generate the additive group of integer vectors with finitely many entries: an
+additive subgroup that contains all `Pi.single i 1` contains every vector. -/
+theorem _root_.AddSubgroup.mem_of_single_one_mem {ι : Type*} [Finite ι] [DecidableEq ι]
+    (H : AddSubgroup (ι → ℤ)) (h : ∀ i, Pi.single i 1 ∈ H) (a : ι → ℤ) : a ∈ H :=
+  H.pi_mem_of_single_mem a fun i ↦ by
+    have := zsmul_mem (h i) (a i)
+    rwa [← Pi.single_zsmul, smul_eq_mul, mul_one] at this
+
 namespace MonoidHom
 
 variable {η : Type*} {f g : η → Type*} [∀ i, Group (f i)] [∀ i, Group (g i)]
@@ -223,3 +242,28 @@ theorem subgroup_pi_univ_eq_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G 
     exact Subgroup.mem_top _
 
 end Set
+
+namespace Subgroup.Normal
+
+open scoped commutatorElement
+
+variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+
+/-- In a normal subgroup of a product, commutators of a coordinate projection with the entire
+factor lift to elements supported just on that coordinate. -/
+theorem commutator_map_eval_le_comap_mulSingle [DecidableEq ι]
+    (H : Subgroup (∀ i, G i)) [H.Normal] (i : ι) :
+    ⁅H.map (Pi.evalMonoidHom G i), (⊤ : Subgroup (G i))⁆ ≤ H.comap (MonoidHom.mulSingle G i) := by
+  apply commutator_le.mpr
+  rintro _ ⟨g, hg, rfl⟩ x _
+  have hx : Pi.mulSingle i x ∈ (⊤ : Subgroup (∀ j, G j)) := Subgroup.mem_top _
+  have hmem := commutator_le_left H ⊤ (commutator_mem_commutator hg hx)
+  rw [Subgroup.mem_comap, MonoidHom.mulSingle_apply, Pi.evalMonoidHom_apply]
+  convert hmem using 1
+  ext j
+  by_cases hj : j = i
+  · subst j
+    simp [commutatorElement_def]
+  · simp [commutatorElement_def, Pi.mulSingle_eq_of_ne hj]
+
+end Subgroup.Normal

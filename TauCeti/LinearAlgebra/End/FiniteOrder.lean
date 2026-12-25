@@ -16,6 +16,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.Analysis.RCLike.Sum
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.Split
@@ -60,6 +61,9 @@ on endomorphisms.
 
 ## Main results
 
+* `Module.End.exists_int_eq_mul_of_hasEigenvalue_of_pow_eq_one`: an eigenvalue
+  `exp (2 π i r)` of an endomorphism satisfying `M ^ n = 1` gives an integer `n * r`,
+  including `n = 0`, without a finite-dimensionality or semisimplicity hypothesis.
 * `Module.End.pow_eq_one_of_hasEigenvalue`: for a torsion-free module over an integral domain, the
   eigenvalues of an endomorphism of finite order `n` are `n`-th roots of unity.
 * `Module.End.pow_eq_one_of_isRoot_charpoly`: for a finite free module over an integral domain, the
@@ -389,5 +393,22 @@ theorem trace_eq_finrank_iff {f : End ℂ V} {n : ℕ} (hn : n ≠ 0) (hf : f ^ 
   ⟨eq_one_of_trace_eq_finrank hn hf, fun h => by rw [h, LinearMap.trace_one]⟩
 
 end Complex
+
+end Module.End
+
+namespace Module.End
+
+public section
+
+/-- If `exp (2 π i r)` is an eigenvalue of `M` and `M ^ n = 1`, then `n * r` is an
+integer. The exponent may be zero, and no finite-dimensionality or semisimplicity is needed. -/
+theorem exists_int_eq_mul_of_hasEigenvalue_of_pow_eq_one {V : Type*} [AddCommGroup V]
+    [Module ℂ V] (M : Module.End ℂ V) (n : ℕ) (r : ℝ)
+    (hμ : M.HasEigenvalue (Complex.exp (2 * Real.pi * Complex.I * r)))
+    (hMt : M ^ n = 1) : ∃ z : ℤ, (n : ℝ) * r = z :=
+  Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one n r
+    (Module.End.pow_eq_one_of_hasEigenvalue hMt hμ)
+
+end
 
 end Module.End

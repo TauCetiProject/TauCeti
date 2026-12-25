@@ -54,6 +54,8 @@ coordinate, its pullback on `n`-forms is `f ↦ f + e L_a f`
 ## Main results
 
 * `TauCeti.FormalCoordinate.derivativeUnit_mul`: the chain rule `(φ ∘ ψ)' = φ' (ψ) ψ'`.
+* `TauCeti.FormalCoordinate.laurentSeriesAlgebraDerivation_substAlgEquiv`: the chain rule
+  `(f (φ))' = φ' f'(φ)`.
 * `TauCeti.LaurentSeries.substFormEquiv_mul`: the pullback along `φ ∘ ψ` is the pullback along `φ`
   followed by the pullback along `ψ`.
 * `TauCeti.LaurentSeries.substFormEquiv_add_apply_mul`: compatibility with products of forms,
@@ -82,15 +84,11 @@ namespace FormalCoordinate
 
 variable {R : Type*} [CommRing R]
 
-/-- The derivative of a formal coordinate is a unit of the ring of Laurent series: it is the
-image of a power series whose constant coefficient is the unit linear coefficient. -/
+/-- The derivative of a formal coordinate is a unit of the ring of Laurent series. -/
 theorem isUnit_derivative_coe_toPowerSeries (φ : FormalCoordinate R) :
     IsUnit (_root_.LaurentSeries.derivative R (φ.toPowerSeries : R⸨X⸩)) := by
   rw [← PowerSeries.coe_derivative]
-  refine IsUnit.map (HahnSeries.ofPowerSeries ℤ R) ?_
-  rw [PowerSeries.isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply,
-    PowerSeries.coeff_derivative]
-  simpa using φ.isUnit_coeff_one
+  exact φ.isUnit_derivative_toPowerSeries.map (HahnSeries.ofPowerSeries ℤ R)
 
 /-- The derivative `φ'` of a formal coordinate `φ`, as a unit of `R⸨X⸩`. The pullback of
 `(dX) ^ n` along `φ` is `(φ') ^ n (dX) ^ n`. -/
@@ -119,6 +117,14 @@ theorem derivativeUnit_mul (φ ψ : FormalCoordinate R) :
     rw [val_derivativeUnit, toPowerSeries_mul, ← substAlgEquiv_apply,
       ← LaurentSeries.substAlgEquiv_coe, LaurentSeries.derivative_substAlgEquiv]
     simp
+
+/-- **Chain rule for substitution of a formal coordinate**, for the derivation `d/dX` of `R⸨X⸩`:
+the derivative of `f (φ)` is `φ' f'(φ)`. -/
+theorem laurentSeriesAlgebraDerivation_substAlgEquiv (φ : FormalCoordinate R) (f : R⸨X⸩) :
+    laurentSeriesAlgebraDerivation R (LaurentSeries.substAlgEquiv φ f) =
+      φ.derivativeUnit * LaurentSeries.substAlgEquiv φ (laurentSeriesAlgebraDerivation R f) := by
+  rw [laurentSeriesAlgebraDerivation_apply, laurentSeriesAlgebraDerivation_apply,
+    LaurentSeries.derivative_substAlgEquiv, val_derivativeUnit, mul_comm]
 
 /-- Derivatives of formal coordinates are natural in the coefficient ring. -/
 theorem map_derivativeUnit {S : Type*} [CommRing S] (σ : R →+* S) (φ : FormalCoordinate R) :

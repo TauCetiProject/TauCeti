@@ -106,7 +106,7 @@ private theorem exists_seminorm_nil_nil_sharp_le (K L : Compacts (CoordinateSpac
           Symbol.seminorm L [] [] (a.sharp b hb) ≤
             C * Symbol.seminorm L [] [] a * ∑ γ ∈ t, Symbol.seminorm K γ [] b := by
   obtain ⟨t, C, hC0, hC⟩ := exists_norm_integral_sharpIntegrand_le_seminorm (U := U) (V := V)
-    (W := W) (m := m) (m' := m') K L (R := 2 * π) (by linarith [Real.two_le_pi])
+    (W := W) (m := m) (m' := m') K L (2 * π)
   refine ⟨t, C, hC0, fun a b hb hbK ↦ seminorm_le_bound L [] [] _
     (mul_nonneg (mul_nonneg hC0 (apply_nonneg _ _)) (Finset.sum_nonneg fun _ _ ↦ apply_nonneg _ _))
     fun x hx ξ ↦ ?_⟩

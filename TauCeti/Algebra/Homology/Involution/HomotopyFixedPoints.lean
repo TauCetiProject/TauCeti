@@ -302,6 +302,13 @@ lemma homotopyFixedPointsMap_id :
   ext n s
   simp
 
+/-- The zero map induces the zero map `X^{hC₂} ⟶ Y^{hC₂}`. -/
+@[simp]
+lemma homotopyFixedPointsMap_zero (h : T ≫ (0 : X ⟶ Y) = 0 ≫ T') :
+    homotopyFixedPointsMap hT hT' 0 h = 0 := by
+  ext n s
+  simp
+
 /-- Homotopy fixed points take composites of equivariant chain maps to composites. -/
 @[reassoc]
 lemma homotopyFixedPointsMap_comp (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') (g : Y ⟶ Z)
