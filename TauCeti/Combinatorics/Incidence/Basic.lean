@@ -39,6 +39,8 @@ with two degrees of freedom.
   `k` given distinct points of `P`, then `incidences P Γ ≤ (k - 1) * #Γ + s * #P ^ k`.
 * `Finset.incidences_le_mul_card_add_mul_pow_mul_card`: under the same condition, for every `k`
   and `#P ≤ M`, `incidences P Γ ≤ (k - 1) * #Γ + s * M ^ (k - 1) * #P`.
+* `Finset.hasDegreesOfFreedom_iff_of_lt`: for `1 ≤ s < k`, a family has `k` degrees of freedom
+  with multiplicity `s` if and only if two distinct members share at most `s` points.
 * `Finset.hasDegreesOfFreedom_two_one_iff`: a family has two degrees of freedom with multiplicity
   one if and only if two distinct members share at most one point.
 * `Finset.hasDegreesOfFreedom_two_one_of_finrank_direction_eq_one`: a finite family of lines of
@@ -201,23 +203,27 @@ theorem HasDegreesOfFreedom.mono {Γ : Finset β} {k s s' : ℕ} (h : HasDegrees
     (h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne).trans (Nat.cast_le.2 hs)
   encard_setOf_forall_mem_le T hT := (h.encard_setOf_forall_mem_le T hT).trans (Nat.cast_le.2 hs)
 
+/-- For `1 ≤ s < k`, a finite family has `k` degrees of freedom with multiplicity `s` if and only
+if two distinct members share at most `s` points: then at most one member contains `k` given
+distinct points. -/
+theorem hasDegreesOfFreedom_iff_of_lt {Γ : Finset β} {k s : ℕ} (hs : 1 ≤ s) (hsk : s < k) :
+    HasDegreesOfFreedom Γ k s ↔
+      ∀ γ ∈ Γ, ∀ γ' ∈ Γ, γ ≠ γ' → {p : α | p ∈ γ ∧ p ∈ γ'}.encard ≤ s := by
+  refine ⟨fun h => h.encard_setOf_mem_and_mem_le, fun h => ⟨h, fun T hT => ?_⟩⟩
+  -- Two distinct members through the points of `T` share them all, so `T` has at most `s`.
+  refine (Set.encard_le_one_iff.2 fun γ γ' hγ hγ' => ?_).trans (Nat.one_le_cast.2 hs)
+  by_contra hne
+  have hTs : #T ≤ s := Nat.cast_le.1 ((h γ hγ.1 γ' hγ'.1 hne).trans'
+    (card_le_encard fun p hp => ⟨hγ.2 p hp, hγ'.2 p hp⟩))
+  omega
+
 /-- A finite family has two degrees of freedom with multiplicity one if and only if two distinct
 members share at most one point: then at most one member contains two given distinct points. -/
 theorem hasDegreesOfFreedom_two_one_iff {Γ : Finset β} :
     HasDegreesOfFreedom Γ 2 1 ↔
       ∀ γ ∈ Γ, ∀ γ' ∈ Γ, γ ≠ γ' → {p : α | p ∈ γ ∧ p ∈ γ'}.Subsingleton := by
-  refine ⟨fun h γ hγ γ' hγ' hne => ?_, fun h => ⟨fun γ hγ γ' hγ' hne => ?_, fun T hT => ?_⟩⟩
-  · rw [← Set.encard_le_one_iff_subsingleton, ← Nat.cast_one (R := ℕ∞)]
-    exact h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne
-  · rw [Nat.cast_one, Set.encard_le_one_iff_subsingleton]
-    exact h γ hγ γ' hγ' hne
-  · -- Two distinct members through the points of `T` share them all, so `T` has at most one.
-    rw [Nat.cast_one, Set.encard_le_one_iff_subsingleton]
-    intro γ hγ γ' hγ'
-    by_contra hne
-    have hT1 : #T ≤ 1 := card_le_one.2 fun p hp q hq =>
-      h γ hγ.1 γ' hγ'.1 hne ⟨hγ.2 p hp, hγ'.2 p hp⟩ ⟨hγ.2 q hq, hγ'.2 q hq⟩
-    omega
+  simp only [hasDegreesOfFreedom_iff_of_lt le_rfl one_lt_two, Nat.cast_one,
+    Set.encard_le_one_iff_subsingleton]
 
 /-- The first elementary bound for incidences: if two distinct members of `Γ` share at most `s`
 points of `P`, then `P` and `Γ` have at most `#P + s * #Γ ^ 2` incidences. -/
