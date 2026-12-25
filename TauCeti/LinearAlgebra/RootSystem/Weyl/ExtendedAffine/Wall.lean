@@ -84,28 +84,15 @@ variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M] [Mod
   [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) [Finite ι] [Nonempty ι]
   [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
 
-omit [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] in
-/-- An element of the extended affine Weyl group carries each affine simple root to an affine root
-`α + n`. -/
-private lemma exists_affineSimpleRoot_apply_eq_root'_add {f : N ≃ᵃ[R] N}
-    (hf : f ∈ P.extendedAffineWeylGroup) (k : Option b.support) :
-    ∃ (j : ι) (n : ℤ), ∀ x, b.affineSimpleRoot k (f x) = P.root' j x + n := by
-  obtain ⟨j, m, hm⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup hf
-    (b.affineSimpleRootIndex k)
-  obtain ⟨c, hc⟩ : ∃ c : ℤ, b.affineSimpleRoot k 0 = c := by
-    rcases k with _ | i
-    · exact ⟨1, by simp⟩
-    · exact ⟨0, by simp⟩
-  exact ⟨j, m + c, fun x ↦ by rw [b.affineSimpleRoot_eq_root'_add, hm, hc]; push_cast; ring⟩
-
 /-- **An element of `Ω` carries each affine simple root to an affine simple root**: for `f` in the
 stabilizer of the fundamental alcove, `aₖ ∘ f` is again an affine simple root. -/
 private lemma exists_affineSimpleRoot_comp_eq {f : N ≃ᵃ[R] N}
     (hf : f ∈ P.fundamentalAlcoveStabilizer b) (k : Option b.support) :
     ∃ l, ∀ x, b.affineSimpleRoot k (f x) = b.affineSimpleRoot l x := by
   -- Each `aₖ ∘ f` is an affine root `α_{jₖ} + nₖ`.
-  choose j n hjn using exists_affineSimpleRoot_apply_eq_root'_add b
-    (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b hf)
+  choose j n hjn using b.exists_affineSimpleRoot_apply_eq_root'_add
+    (P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup
+      (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b hf))
   -- Its height `H k = ht(α_{jₖ}) + nₖ h`, with `h = ht(θ) + 1`, is `h` times its value at `x₀`.
   have hD : (0 : R) < b.height b.highestRoot + 1 := by
     have : (0 : R) < b.height b.highestRoot := by exact_mod_cast b.isPos_highestRoot
