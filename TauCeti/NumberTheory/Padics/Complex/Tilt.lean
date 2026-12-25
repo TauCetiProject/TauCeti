@@ -62,20 +62,6 @@ namespace PadicComplex
 
 variable (p : ℕ) [Fact p.Prime]
 
-/-- The action of `Gal(PadicAlgCl p / K)` on the integers of `ℂ_p` has the same cyclotomic
-character as its action on the algebraic closure. -/
-@[simp]
-theorem cyclotomicCharacter_integer {K : Type*} [Field K] [Algebra ℚ_[p] K]
-    [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
-    (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
-    cyclotomicCharacter 𝓞_ℂ_[p] p
-        (MulSemiringAction.toRingEquiv (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 𝓞_ℂ_[p] g) =
-      cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv := by
-  have : IsIntegrallyClosedIn 𝓞_ℂ_[p].toSubring ℂ_[p] :=
-    Valuation.integer.isIntegrallyClosedIn (PadicComplex.valued p).v
-  exact (Subring.cyclotomicCharacter_eq 𝓞_ℂ_[p].toSubring g).trans
-    (UniformSpace.Completion.cyclotomicCharacter_eq (A := PadicAlgCl p) g)
-
 section NormValuation
 
 -- Below, `𝒪[ℂ_[p]]` is the valuation ring of the norm valuation `NormedField.valuation`, the

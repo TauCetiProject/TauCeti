@@ -17,7 +17,9 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Algebra.GroupAction.Equiv
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.NumberTheory.Cyclotomic.UniformAction
 import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
+import TauCeti.RingTheory.Valuation.Integral.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Topology.Algebra.UniformRing
 
@@ -82,6 +84,8 @@ its siblings restate them for the action instance search finds.
 * `TauCeti.PadicComplexInt.instMulSemiringAction`, `TauCeti.PadicComplexInt.smul_eq_galoisEquiv`,
   `TauCeti.PadicComplexInt.toRingHom_eq_galoisEquiv`: `G_K` acts on `𝓞_ℂ_[p]` by ring
   automorphisms, `σ` acting by `galoisEquiv σ`.
+* `PadicComplex.cyclotomicCharacter_integer`: the actions of `G_K` on `𝓞_ℂ_[p]` and
+  `PadicAlgCl p` have the same cyclotomic character.
 * `PadicComplexInt.integerEquiv_smul`, `PadicComplexInt.integerEquiv_symm_smul`: the identity
   isomorphism `PadicComplexInt.integerEquiv` from `𝓞_ℂ_[p]` to the valuation ring of the norm
   valuation is `G_K`-equivariant.
@@ -283,6 +287,19 @@ instance isInvariantSubring :
 noncomputable instance instMulSemiringAction :
     MulSemiringAction (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 𝓞_ℂ_[p] :=
   inferInstanceAs (MulSemiringAction _ 𝓞_ℂ_[p].toSubring)
+
+variable (p) in
+/-- The action of `Gal(PadicAlgCl p / K)` on the integers of `ℂ_p` has the same cyclotomic
+character as its action on the algebraic closure. -/
+@[simp]
+theorem _root_.PadicComplex.cyclotomicCharacter_integer (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    cyclotomicCharacter 𝓞_ℂ_[p] p
+        (MulSemiringAction.toRingEquiv (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 𝓞_ℂ_[p] g) =
+      cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv := by
+  have : IsIntegrallyClosedIn 𝓞_ℂ_[p].toSubring ℂ_[p] :=
+    Valuation.integer.isIntegrallyClosedIn (PadicComplex.valued p).v
+  exact (Subring.cyclotomicCharacter_eq 𝓞_ℂ_[p].toSubring g).trans
+    (UniformSpace.Completion.cyclotomicCharacter_eq (A := PadicAlgCl p) g)
 
 /-- `σ ∈ Gal(PadicAlgCl p / K)` acts on `𝓞_ℂ_[p]` by `galoisEquiv σ`, so by the restriction of
 its action on `ℂ_p` (`TauCeti.PadicComplexInt.galoisEquiv_apply_coe`). -/
