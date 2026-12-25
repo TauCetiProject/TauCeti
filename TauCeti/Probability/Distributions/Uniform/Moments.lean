@@ -28,8 +28,7 @@ theorem eLpNorm_edist_add_div_two_two_uniformMeasure_sq {a b : ℝ} (hab : a ≤
   rcases hab.eq_or_lt with rfl | hab
   · simp [uniformMeasure_eq_zero_of_le]
   have hv := variance_id_uniformMeasure hab.le
-  have hlp : MemLp id 2 (uniformMeasure a b) :=
-    memLp_two_of_variance_ne_zero aestronglyMeasurable_id (by rw [hv]; positivity)
-  rw [← hv, ofReal_variance hlp, aestronglyMeasurable_id.evariance_eq_eLpNorm_edist_integral_sq]
+  rw [← hv, ofReal_variance (memLp_id_uniformMeasure 2),
+    aestronglyMeasurable_id.evariance_eq_eLpNorm_edist_integral_sq]
   simp only [id_eq, integral_id_uniformMeasure hab]
 end TauCeti.Probability
