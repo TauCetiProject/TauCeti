@@ -54,6 +54,7 @@ theorem subtype_comp_dualAction :
 theorem dualAction_comp {Δ : Type*} [Monoid Δ] (f : Δ →* Γ) :
     b.dualAction (a.comp f) = (b.dualAction a).comp f := (rfl)
 
+/-- Dualizing the trivial based action gives the trivial action on the dual base. -/
 @[simp]
 theorem dualAction_one : b.dualAction (1 : Γ →* b.basedAut) = 1 :=
   MonoidHom.comp_one _
@@ -66,6 +67,7 @@ theorem dualAction_dualAction : b.flip.dualAction (b.dualAction a) = a := by
   rw [← subtype_comp_dualAction, ← subtype_comp_dualAction] at h
   exact h
 
+/-- The dual based action is trivial if and only if the original based action is trivial. -/
 @[simp]
 theorem dualAction_eq_one_iff : b.dualAction a = 1 ↔ a = 1 := by
   constructor

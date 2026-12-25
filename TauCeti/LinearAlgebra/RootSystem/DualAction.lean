@@ -182,11 +182,14 @@ theorem weightRepresentation_root (σ : Γ) (i : ι) :
     P.weightRepresentation μ σ (P.root i) = P.root ((μ σ).indexEquiv i) := by
   rw [weightRepresentation_apply, Equiv.root_indexEquiv_eq_smul]
 
+/-- The weight representation of an action restricted along `f` is the restricted
+representation. -/
 @[simp]
 theorem weightRepresentation_comp (f : Γ' →* Γ) :
     P.weightRepresentation (μ.comp f) = (P.weightRepresentation μ).comp f :=
   (rfl)
 
+/-- The weight representation of the trivial action is trivial. -/
 instance isTrivial_weightRepresentation_one :
     (P.weightRepresentation (1 : Γ →* P.Aut)).IsTrivial where
   out σ := LinearMap.ext fun x ↦ by simp

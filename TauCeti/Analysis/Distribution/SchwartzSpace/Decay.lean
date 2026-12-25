@@ -20,6 +20,9 @@ bound, at the cost of a factor `A ^ k`; the point `v` may live in any seminormed
 
 * `SchwartzMap.exists_norm_le_mul_one_add_norm_pow_inv`: there is `C ≥ 0` with
   `‖f y‖ ≤ C A ^ k (1 + ‖v‖) ^ (-k)` whenever `1 + ‖v‖ ≤ A (1 + ‖y‖)`.
+* `SchwartzMap.exists_norm_le_mul_one_add_norm_rpow`: for every real exponent `s` there is `C`
+  with `‖f y‖ ≤ C (1 + ‖y‖) ^ s`, the form of the decay hypotheses on functions that are not
+  assumed Schwartz.
 -/
 
 public section
@@ -53,5 +56,19 @@ theorem exists_norm_le_mul_one_add_norm_pow_inv (f : 𝓢(E, F)) (k : ℕ) :
     _ = A ^ k * ((1 + ‖y‖) ^ k * ‖f y‖) := by ring
     _ ≤ A ^ k * C := by gcongr; exact hC y
     _ = C * A ^ k := mul_comm _ _
+
+/-- **Power decay of a Schwartz function with a real exponent.** For every `s : ℝ` there is `C`
+such that `‖f y‖ ≤ C * (1 + ‖y‖) ^ s` for all `y`. -/
+theorem exists_norm_le_mul_one_add_norm_rpow (f : 𝓢(E, F)) (s : ℝ) :
+    ∃ C : ℝ, ∀ y, ‖f y‖ ≤ C * (1 + ‖y‖) ^ s := by
+  obtain ⟨C, hC₀, hC⟩ := f.exists_norm_le_mul_one_add_norm_pow_inv (E' := E) ⌈-s⌉₊
+  refine ⟨C, fun y ↦ ?_⟩
+  have h1 : 1 ≤ 1 + ‖y‖ := le_add_of_nonneg_right (norm_nonneg y)
+  calc ‖f y‖ ≤ C * ((1 + ‖y‖) ^ ⌈-s⌉₊)⁻¹ := by simpa using hC 1 y y (by simp)
+    _ = C * (1 + ‖y‖) ^ (-(⌈-s⌉₊ : ℝ)) := by
+      rw [Real.rpow_neg (by positivity), Real.rpow_natCast]
+    _ ≤ C * (1 + ‖y‖) ^ s :=
+      mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_exponent_le h1 (by linarith [Nat.le_ceil (-s)])) hC₀
 
 end SchwartzMap

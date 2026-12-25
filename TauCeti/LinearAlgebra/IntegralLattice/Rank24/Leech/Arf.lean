@@ -256,12 +256,10 @@ theorem natCard_subtype_reduceModTwo_quadraticForm_leechLattice_apply_eq_one :
 form `B(x, x) / 2` modulo two vanishes at all of them, which it does at `8390656` classes. -/
 private theorem ncard_normClassesModTwo_eight_leechLattice_le :
     (leechLattice.normClassesModTwo 8).ncard ≤ 8292375 := by
-  have hzero : (0 : QuotSMulTop (2 : ℤ) leechLattice) ∈ leechLattice.normClassesModTwo 0 :=
-    leechLattice.mk_mem_normClassesModTwo (x := 0) (mem_vectorsOfNorm.mpr (by simp))
   have h0 : (0 : QuotSMulTop (2 : ℤ) leechLattice) ∉
       leechLattice.normClassesModTwo 4 ∪ leechLattice.normClassesModTwo 8 := by
     rintro (h | h) <;>
-      exact (disjoint_normClassesModTwo_leechLattice (by norm_num) (by norm_num)).le_bot ⟨hzero, h⟩
+      exact zero_notMem_normClassesModTwo_leechLattice (by norm_num) (by norm_num) h
   have hsub : insert 0 (leechLattice.normClassesModTwo 4 ∪ leechLattice.normClassesModTwo 8) ⊆
       {c | (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo c = 0} := by
     rintro c (rfl | hc | hc)

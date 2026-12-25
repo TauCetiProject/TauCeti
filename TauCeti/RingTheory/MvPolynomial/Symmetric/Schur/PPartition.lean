@@ -50,7 +50,6 @@ theorem diagramSchurPoly_eq_pPartitionEnumerator (n : ℕ) (R : Type*) [CommSemi
     Finset.sum_subtype _ (p := IsPPartition γ) (by simp)]
   refine Fintype.sum_equiv (BoundedSSYT.pPartitionEquiv hrow hcol) _ _ fun T => ?_
   simp only [BoundedSSYT.coe_pPartitionEquiv_apply]
-  rw [← BoundedSSYT.prod_pow_weight_eq_prod_cells, monomial_eq, C_1, one_mul,
-    Finsupp.prod_fintype _ _ fun _ => pow_zero _]
+  exact T.monomial_weight_eq_prod_X
 
 end TauCeti
