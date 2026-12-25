@@ -34,7 +34,7 @@ curves of the spray with the velocity lifts of geodesics.
   manifold is `C^n`.**
 * `CovariantDerivative.isGeodesicOn_proj_of_continuousAt_geodesicSpray`: **every integral curve of
   a continuous spray projects to a geodesic**, on a manifold of class `C²`, with
-  `CovariantDerivative.isGeodesicOn_proj_of_isMIntegralCurveOn` the case of a `C¹` connection on a
+  `CovariantDerivative.isGeodesicOn_proj_of_isMIntegralCurveOn` the case of a `C⁰` connection on a
   smooth Hausdorff manifold.
 
 ## References
@@ -197,15 +197,15 @@ protected theorem contMDiff_geodesicSpray [ENat.LEInfty n] [ContMDiffCovariantDe
     fun x ↦ cov.contMDiffCovariantDerivativeOn_of_isOpen
       (trivializationAt E (TangentSpace I) x).open_baseSet
 
-/-- **The base curve of an integral curve of the spray of a `C¹` connection is a geodesic**, on a
+/-- **The base curve of an integral curve of the spray of a `C⁰` connection is a geodesic**, on a
 smooth Hausdorff manifold. For a continuous spray on a manifold of finite regularity see
 `CovariantDerivative.isGeodesicOn_proj_of_continuousAt_geodesicSpray`. -/
-theorem isGeodesicOn_proj_of_isMIntegralCurveOn [ContMDiffCovariantDerivative cov 1]
+theorem isGeodesicOn_proj_of_isMIntegralCurveOn [ContMDiffCovariantDerivative cov 0]
     {z : ℝ → TangentBundle I M} {s : Set ℝ} (hs : UniqueDiffOn ℝ s)
     (hz : IsMIntegralCurveOn z cov.geodesicSpray s) :
     cov.IsGeodesicOn (fun t ↦ (z t).proj) s :=
   isGeodesicOn_proj_of_continuousAt_geodesicSpray cov hs hz fun _ _ ↦
-    (cov.contMDiff_geodesicSpray (n := 1)).continuous.continuousAt
+    (cov.contMDiff_geodesicSpray (n := 0)).continuous.continuousAt
 
 end Smooth
 

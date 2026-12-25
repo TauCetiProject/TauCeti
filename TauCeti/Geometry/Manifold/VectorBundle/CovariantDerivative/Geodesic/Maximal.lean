@@ -321,8 +321,9 @@ private theorem isMIntegralCurveOn_geodesicInterval (p : M) (v : TangentSpace I 
 /-- **The maximal geodesic is a geodesic** on its interval of definition. -/
 theorem isGeodesicOn_maximalGeodesic (p : M) (v : TangentSpace I p) :
     cov.IsGeodesicOn (cov.maximalGeodesic p v) (cov.geodesicInterval p v) :=
-  isGeodesicOn_proj_of_isMIntegralCurveOn cov (cov.isOpen_geodesicInterval p v).uniqueDiffOn
-    (cov.isMIntegralCurveOn_geodesicInterval p v)
+  isGeodesicOn_proj_of_continuousAt_geodesicSpray cov (cov.isOpen_geodesicInterval p v).uniqueDiffOn
+    (cov.isMIntegralCurveOn_geodesicInterval p v) fun _ _ ↦
+      (cov.contMDiff_geodesicSpray (n := 1)).continuous.continuousAt
 
 /-- **The geodesic flow is the velocity of the maximal geodesics**: on the interval of definition,
 the maximal integral curve of the spray through `(p, v)` is the velocity lift of the maximal
