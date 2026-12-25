@@ -17,7 +17,7 @@ input, while restriction shifts it by `φ⁻¹`. The zeroth coordinate recovers 
 map `fontaineThetaShifted` with the same shift.
 
 The `i`-th ghost component is the scalar map shifted by `r - i`. For Verschiebung,
-we translate a lift of `V(1)` under the unshifted map by `φ^(r+1)`.
+we translate a lift of `V(u)` under the unshifted map by `φ^(r+1)`.
 
 ## References
 
@@ -139,14 +139,26 @@ theorem ker_finiteFontaineThetaShifted (r : ℕ) :
   rw [finiteFontaineThetaShifted, ← RingHom.comap_ker]
   exact Ideal.comap_symm (φ ^ r)
 
-/-- For the shifted maps the same lift must first be translated by `φ^(r+1)`. -/
+/-- If `θ_(r+1)(a) = V(u)`, then Verschiebung satisfies
+`V(u * θ'_r(x)) = θ'_(r+1)(φ^(r+1)(a) * x)`. -/
+theorem verschiebung_mul_finiteFontaineThetaShifted {r : ℕ} {a : 𝕎 R♭}
+    {u : TruncatedWittVector p r R}
+    (ha : finiteFontaineTheta R p (r + 1) a = TruncatedWittVector.verschiebung r u)
+    (x : 𝕎 R♭) :
+    TruncatedWittVector.verschiebung r (u * finiteFontaineThetaShifted R p r x) =
+      finiteFontaineThetaShifted R p (r + 1) (frobenius^[r + 1] a * x) := by
+  rw [map_mul (finiteFontaineThetaShifted R p (r + 1)),
+    finiteFontaineThetaShifted_iterate_frobenius, ha,
+    ← TruncatedWittVector.verschiebung_mul_frobenius,
+    frobenius_finiteFontaineThetaShifted]
+
+/-- If `θ_(r+1)(a) = V(1)`, then Verschiebung satisfies
+`V(θ'_r(x)) = θ'_(r+1)(φ^(r+1)(a) * x)`. -/
 theorem verschiebung_finiteFontaineThetaShifted {r : ℕ} {a : 𝕎 R♭}
     (ha : finiteFontaineTheta R p (r + 1) a = TruncatedWittVector.verschiebung r 1)
     (x : 𝕎 R♭) :
     TruncatedWittVector.verschiebung r (finiteFontaineThetaShifted R p r x) =
       finiteFontaineThetaShifted R p (r + 1) (frobenius^[r + 1] a * x) := by
-  rw [map_mul, finiteFontaineThetaShifted_iterate_frobenius, ha,
-    ← TruncatedWittVector.verschiebung_frobenius_eq_verschiebung_one_mul,
-    frobenius_finiteFontaineThetaShifted]
+  simpa only [one_mul] using verschiebung_mul_finiteFontaineThetaShifted ha x
 
 end TauCeti.WittVector

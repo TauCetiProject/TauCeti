@@ -53,9 +53,10 @@ theorem ker_finiteFontaineTheta_eq_span_prod_of_verschiebung
     -- Cancel Verschiebung and the unit to test membership one level lower.
     have hmul (y : 𝕎 R♭) : ξ * y ∈ RingHom.ker (finiteFontaineTheta R p (r + 1)) ↔
         φ y ∈ RingHom.ker (finiteFontaineTheta R p r) := by
-      rw [RingHom.mem_ker, map_mul, ← he, ← TruncatedWittVector.verschiebung_mul_frobenius]
-      rw [map_eq_zero_iff _ (TruncatedWittVector.verschiebung_injective r), hu.mul_right_eq_zero,
-        frobenius_finiteFontaineTheta, RingHom.mem_ker, WittVector.frobeniusEquiv_apply]
+      have h := verschiebung_mul_finiteFontaineTheta he.symm (φ y)
+      rw [RingEquiv.symm_apply_apply] at h
+      rw [RingHom.mem_ker, ← h, map_eq_zero_iff _ (TruncatedWittVector.verschiebung_injective r),
+        hu.mul_right_eq_zero, RingHom.mem_ker]
     have hprod : (∏ j ∈ Finset.range (r + 1), (φ).symm^[j] ξ) =
         ξ * (φ).symm (∏ j ∈ Finset.range r, (φ).symm^[j] ξ) := by
       rw [Finset.prod_range_succ', map_prod, mul_comm]
@@ -75,6 +76,24 @@ theorem ker_finiteFontaineTheta_eq_span_prod_of_verschiebung
     · rw [span_singleton_le_iff_mem, hmul, RingEquiv.apply_symm_apply, ih]
       exact mem_span_singleton_self _
 
+/-- If `ξ` generates `ker θ` and maps to a Verschiebung of a unit at each positive length,
+then the product `∏_{j < r} φ^(j+1)(ξ)` generates the shifted kernel `ker θ'_r`. -/
+theorem ker_finiteFontaineThetaShifted_eq_span_prod_of_verschiebung
+    [IsAdicComplete (span {(p : R)}) R] {ξ : 𝕎 R♭}
+    (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
+    (hV : ∀ r, ∃ u : TruncatedWittVector p r R, IsUnit u ∧
+      TruncatedWittVector.verschiebung r u = finiteFontaineTheta R p (r + 1) ξ) (r : ℕ) :
+    RingHom.ker (finiteFontaineThetaShifted R p r) = span {∏ j ∈ Finset.range r, φ^[j + 1] ξ} := by
+  rw [ker_finiteFontaineThetaShifted,
+    ker_finiteFontaineTheta_eq_span_prod_of_verschiebung hker hV, map_span,
+    Set.image_singleton, RingEquiv.coe_toRingHom, map_prod]
+  congr 2
+  rw [← Finset.prod_range_reflect (fun j ↦ φ^[j + 1] ξ)]
+  refine Finset.prod_congr rfl fun j hj ↦ ?_
+  have hjr := Finset.mem_range.mp hj
+  conv_lhs => rw [RingAut.coe_pow, show r = r - 1 - j + 1 + j by omega]
+  rw [Function.iterate_add_apply, Function.LeftInverse.iterate (φ).apply_symm_apply j]
+
 end TauCeti.WittVector
 
 namespace TauCeti.Perfectoid.IsIntegralPerfectoid
@@ -85,26 +104,26 @@ variable [IsIntegralPerfectoid p R] {ξ : WittVector p (PreTilt R p)}
   (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
 
 include hker in
+private theorem exists_isUnit_verschiebung_of_ker_eq_span (r : ℕ) :
+    ∃ u : TruncatedWittVector p r R, IsUnit u ∧
+      TruncatedWittVector.verschiebung r u = finiteFontaineTheta R p (r + 1) ξ :=
+  exists_isUnit_verschiebung_eq_finiteFontaineTheta (surjective_finiteFontaineTheta r)
+    (isDistinguished_of_ker_fontaineTheta_eq_span hker)
+    (RingHom.mem_ker.mp (hker ▸ mem_span_singleton_self ξ))
+
+include hker in
 /-- If `ξ` generates `ker θ`, then `∏_{j < r} φ^(-j)(ξ)` generates `ker θ_r`. -/
 theorem ker_finiteFontaineTheta_eq_span_prod (r : ℕ) :
     RingHom.ker (finiteFontaineTheta R p r) = span {∏ j ∈ Finset.range r, (φ).symm^[j] ξ} :=
-  ker_finiteFontaineTheta_eq_span_prod_of_verschiebung hker (fun n ↦
-    exists_isUnit_verschiebung_eq_finiteFontaineTheta (surjective_finiteFontaineTheta n)
-      (isDistinguished_of_ker_fontaineTheta_eq_span hker)
-      (RingHom.mem_ker.mp (hker ▸ mem_span_singleton_self ξ))) r
+  ker_finiteFontaineTheta_eq_span_prod_of_verschiebung hker
+    (exists_isUnit_verschiebung_of_ker_eq_span hker) r
 
 include hker in
 /-- If `ξ` generates `ker θ`, then `∏_{j < r} φ^(j+1)(ξ)` generates `ker θ'_r`. -/
 theorem ker_finiteFontaineThetaShifted_eq_span_prod (r : ℕ) :
-    RingHom.ker (finiteFontaineThetaShifted R p r) = span {∏ j ∈ Finset.range r, φ^[j + 1] ξ} := by
-  rw [ker_finiteFontaineThetaShifted, ker_finiteFontaineTheta_eq_span_prod hker,
-    map_span, Set.image_singleton, RingEquiv.coe_toRingHom, map_prod]
-  congr 2
-  rw [← Finset.prod_range_reflect (fun j ↦ φ^[j + 1] ξ)]
-  refine Finset.prod_congr rfl fun j hj ↦ ?_
-  have hjr := Finset.mem_range.mp hj
-  conv_lhs => rw [RingAut.coe_pow, show r = r - 1 - j + 1 + j by omega]
-  rw [Function.iterate_add_apply, Function.LeftInverse.iterate (φ).apply_symm_apply j]
+    RingHom.ker (finiteFontaineThetaShifted R p r) = span {∏ j ∈ Finset.range r, φ^[j + 1] ξ} :=
+  ker_finiteFontaineThetaShifted_eq_span_prod_of_verschiebung hker
+    (exists_isUnit_verschiebung_of_ker_eq_span hker) r
 
 /-- For `ξ` generating `ker θ`, the map `θ_r` identifies the quotient by
 `∏_{j < r} φ^(-j)(ξ)` with `W_r(R)`. -/

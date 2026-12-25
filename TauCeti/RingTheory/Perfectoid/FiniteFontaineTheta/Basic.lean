@@ -30,8 +30,8 @@ For every length `r` there is a ring homomorphism
 * the zeroth coordinate of `θ_(r+1)` is `θ` (`coeff_zero_finiteFontaineTheta`), so that `θ_1` is
   Fontaine's map;
 * coordinate one of `θ_(r+2)` is `θ ∘ δ` (`coeff_one_finiteFontaineTheta`);
-* a lift of `V(1)` gives the Verschiebung formula (`verschiebung_finiteFontaineTheta`).
-  The element `p` cannot be such a lift if `p ≠ 0` in `R`; and
+* a lift of `V(u)` gives the Verschiebung formula (`verschiebung_mul_finiteFontaineTheta`).
+  The element `p` cannot lift `V(1)` if `p ≠ 0` in `R`; and
 * the `i`-th ghost component of `θ_r` is `θ ∘ φ^i` (`ghostComponent_finiteFontaineTheta`).
 
 At length zero the target is the zero ring. The maps are natural in `R`
@@ -158,14 +158,26 @@ theorem frobenius_comp_finiteFontaineTheta (r : ℕ) :
       (finiteFontaineTheta R p r).comp frobenius :=
   RingHom.ext (frobenius_finiteFontaineTheta r)
 
-/-- A lift of `V(1)` converts inverse Frobenius into Verschiebung for the unshifted maps. -/
+/-- If `θ_(r+1)(a) = V(u)`, then Verschiebung satisfies
+`V(u * θ_r(x)) = θ_(r+1)(a * φ⁻¹(x))`. -/
+theorem verschiebung_mul_finiteFontaineTheta {r : ℕ} {a : 𝕎 R♭}
+    {u : TruncatedWittVector p r R}
+    (ha : finiteFontaineTheta R p (r + 1) a = TruncatedWittVector.verschiebung r u)
+    (x : 𝕎 R♭) :
+    TruncatedWittVector.verschiebung r (u * finiteFontaineTheta R p r x) =
+      finiteFontaineTheta R p (r + 1) (a * (frobeniusEquiv p R♭).symm x) := by
+  rw [map_mul (finiteFontaineTheta R p (r + 1)), ha,
+    ← TruncatedWittVector.verschiebung_mul_frobenius,
+    frobenius_finiteFontaineTheta, frobenius_frobeniusEquiv_symm]
+
+/-- If `θ_(r+1)(a) = V(1)`, then Verschiebung satisfies
+`V(θ_r(x)) = θ_(r+1)(a * φ⁻¹(x))`. -/
 theorem verschiebung_finiteFontaineTheta {r : ℕ} {a : 𝕎 R♭}
     (ha : finiteFontaineTheta R p (r + 1) a = TruncatedWittVector.verschiebung r 1)
     (x : 𝕎 R♭) :
     TruncatedWittVector.verschiebung r (finiteFontaineTheta R p r x) =
       finiteFontaineTheta R p (r + 1) (a * (frobeniusEquiv p R♭).symm x) := by
-  rw [map_mul, ha, ← TruncatedWittVector.verschiebung_frobenius_eq_verschiebung_one_mul,
-    frobenius_finiteFontaineTheta, frobenius_frobeniusEquiv_symm]
+  simpa only [one_mul] using verschiebung_mul_finiteFontaineTheta ha x
 
 /-- **The zeroth coordinate of `θ_(r+1)` is Fontaine's map**; in particular `θ_1` is `θ`. -/
 @[simp]

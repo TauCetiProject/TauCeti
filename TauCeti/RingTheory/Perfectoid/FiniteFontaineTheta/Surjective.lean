@@ -13,15 +13,13 @@ import TauCeti.RingTheory.Perfection
 /-!
 # Surjectivity of the finite Fontaine maps
 
-We lift a truncated Witt vector one coordinate at a time, starting with a lift under
-Fontaine's scalar map `θ`. The error is a Verschiebung. To lift such errors we use a
-distinguished element `ξ` of `ker θ`: when `r ≥ 1`, the first two coordinates of
-`θ_{r+1}(ξ)` are zero and a unit, respectively. Inductively this makes `θ_{r+1}(ξ)` the
-Verschiebung of a unit, which suffices by the projection formula.
+Over an integral perfectoid ring, both `θ_r` and `θ'_r` are surjective at every length.
+More generally, over a `p`-adically complete ring, `θ_r` is surjective whenever Fontaine's
+scalar map `θ` is surjective and its kernel contains a distinguished element `ξ`.
 
-This works even in the presence of `p`-torsion. The first coordinate after the initial zero
-is computed using the cofree δ-ring map `TauCeti.DeltaRing.toWittVector` on the source,
-where the ghost components determine the Dwork lift.
+After lifting the zeroth coordinate, the error is a Verschiebung. The fact that
+`θ_(r+1)(ξ)` is the Verschiebung of a unit lets us lift this error from length `r`,
+even in the presence of `p`-torsion.
 
 ## References
 
@@ -88,8 +86,7 @@ theorem surjective_finiteFontaineTheta_of_isDistinguished
     obtain ⟨b, rfl⟩ := (hu.dvd : u ∣ v)
     obtain ⟨y, rfl⟩ := ih b
     refine ⟨ξ * (frobeniusEquiv p R♭).symm y + x, ?_⟩
-    rw [map_add, map_mul, ← he, ← TruncatedWittVector.verschiebung_mul_frobenius]
-    simp only [frobenius_finiteFontaineTheta, frobenius_frobeniusEquiv_symm, hv, sub_add_cancel]
+    rw [map_add, ← verschiebung_mul_finiteFontaineTheta he.symm, hv, sub_add_cancel]
 
 end TauCeti.WittVector
 
