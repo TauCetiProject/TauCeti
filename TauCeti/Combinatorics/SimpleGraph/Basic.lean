@@ -17,6 +17,8 @@ finite sets.
 
 ## Main results
 
+* `SimpleGraph.lt_iff_lt_of_adj`: on a graph with linearly ordered vertices, a labelling that
+  increases along every edge keeps the order of the endpoints of every edge.
 * `SimpleGraph.topEdgeSetEquivFinsetCardTwo`: complete-graph edges correspond to two-element
   finite sets.
 
@@ -40,6 +42,14 @@ public section
 open scoped symmDiff
 
 namespace SimpleGraph
+
+/-- On a graph with linearly ordered vertices, a labelling that increases along every edge, from
+the smaller endpoint to the larger, keeps the order of the endpoints of every edge. -/
+theorem lt_iff_lt_of_adj {V : Type*} [LinearOrder V] {H : SimpleGraph V} {α : Type*} [LT α]
+    [Std.Asymm (α := α) (· < ·)] {f : V → α} (hf : ∀ i k, i < k → H.Adj i k → f i < f k)
+    {i k : V} (h : H.Adj i k) : f i < f k ↔ i < k :=
+  ⟨fun hik ↦ h.ne.lt_or_gt.resolve_right fun hki ↦ asymm (hf k i hki h.symm) hik,
+    fun hik ↦ hf i k hik h⟩
 
 variable {V : Type*}
 
