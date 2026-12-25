@@ -135,7 +135,7 @@ theorem blockDefect_eq_of_forall_brauerProjection_ne_zero [Finite G] {p : ℕ}
 
 variable (R G) in
 /-- The element `1` of `R[G]`, `G` finite, has defect `a`, where `|G|_p = p ^ a`. If `R` is
-a local ring of characteristic `p`, `p` prime, and `G` is a `p`-group, `1` is the only block
+a local ring in which the prime `p` is not a unit and `G` is a `p`-group, `1` is the only block
 idempotent (`TauCeti.isBlockIdempotent_iff_eq_one_of_isPGroup`). -/
 @[simp]
 theorem blockDefect_one [Nontrivial R] [Finite G] (p : ℕ) :

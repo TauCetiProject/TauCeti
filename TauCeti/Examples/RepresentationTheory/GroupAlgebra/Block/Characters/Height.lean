@@ -48,7 +48,7 @@ theorem character_standard_one : (standardRepresentation K (Fin 3)).character 1 
 /-- `S₃`, `p = 2`: the linear characters have defect `1`, the defect of the principal block. -/
 theorem characterDefect_two_linear (χ : S₃ →* Kˣ) :
     characterDefect 2 (fun g ↦ (χ g : K)) = 1 := by
-  rw [characterDefect_def, degreeValuation_linear, factorization_card_two]
+  rw [characterDefect_linear, factorization_card_two]
 
 theorem degreeValuation_two_standard :
     degreeValuation 2 (standardRepresentation K (Fin 3)).character = 1 := by
@@ -65,7 +65,7 @@ theorem characterHeight_blockTwoS₃_standard :
 /-- `S₃`, `p = 2`: the standard character has defect `0`, the defect of its block. -/
 theorem characterDefect_two_standard :
     characterDefect 2 (standardRepresentation K (Fin 3)).character = 0 := by
-  rw [characterDefect_def, degreeValuation_two_standard, factorization_card_two]
+  rw [characterDefect_eq_zero_iff, degreeValuation_two_standard, factorization_card_two]
 
 section Reduction
 
@@ -76,8 +76,8 @@ theorem centerMapRingHom_b₀ : centerMapRingHom S₃ π (b₀ O) = blockOneS₃
   centerMapRingHom_smulRotationSumS₃ π (mul_invOf_self 3)
 
 /-- `b₁ = 1 - b₀ = (2 - ρ - ρ²)/3` reduces modulo `2` to the block `ρ + ρ²` of `𝔽₂[S₃]`. -/
-theorem centerMapRingHom_b₁ : centerMapRingHom S₃ π (b₁ O) = blockTwoS₃ := by
-  rw [b₁, map_sub, map_one, centerMapRingHom_b₀, sub_eq_iff_eq_add', blockOneS₃_add_blockTwoS₃]
+theorem centerMapRingHom_b₁ : centerMapRingHom S₃ π (b₁ O) = blockTwoS₃ :=
+  centerMapRingHom_one_sub_smulRotationSumS₃ π (mul_invOf_self 3)
 
 variable [Algebra O K]
 
@@ -107,8 +107,8 @@ end Reduction
 theorem characterHeight_three_standard :
     characterHeight 3 (1 : MonoidAlgebra (ZMod 3) S₃)
       (standardRepresentation K (Fin 3)).character = 0 := by
-  rw [characterHeight_def, degreeValuation_eq character_standard_one,
-    Nat.factorization_eq_zero_of_not_dvd (by decide), Nat.zero_sub]
+  rw [characterHeight_one, degreeValuation_eq character_standard_one,
+    Nat.factorization_eq_zero_of_not_dvd (by decide)]
 
 /-! ### The dihedral group of order `8` -/
 
@@ -137,9 +137,7 @@ theorem isIrreducible_dihedralRep_four {ζ : K} (hζ : IsPrimitiveRoot ζ 4) :
 theorem characterHeight_dihedralRep_four (ψ : AddChar (ZMod 4) K) :
     characterHeight 2 (1 : MonoidAlgebra (ZMod 2) (DihedralGroup 4))
       (Representation.ofGL ψ.dihedralRep).character = 1 := by
-  rw [← OneMemClass.coe_one (Subalgebra.center (ZMod 2) (MonoidAlgebra (ZMod 2) (DihedralGroup 4))),
-    isBlockIdempotent_one_dihedralGroup_four.characterHeight_of_isPGroup
-    isPGroup_dihedralGroup_four, degreeValuation_character, Module.finrank_fin_fun,
+  rw [characterHeight_one, degreeValuation_character, Module.finrank_fin_fun,
     Nat.prime_two.factorization_self]
 
 /-- `D₈`, `p = 2`: a character of degree `2` has defect `2`, one less than the defect `3` of the
@@ -174,7 +172,6 @@ example (p : ℕ) [Fact p.Prime] :
     characterHeight_linear p _ (1 : Multiplicative Unit →* Kˣ)
 
 example (p : ℕ) : characterDefect p (fun _ : Multiplicative Unit ↦ (1 : K)) = 0 := by
-  rw [characterDefect_def, Nat.card_unique, Nat.factorization_one, zero_apply,
-    Nat.zero_sub]
+  simpa using characterDefect_linear p (1 : Multiplicative Unit →* Kˣ)
 
 end TauCeti.Examples.CharacterHeight

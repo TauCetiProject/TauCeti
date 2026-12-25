@@ -606,6 +606,15 @@ theorem centerMapRingHom_smulRotationSumS₃ {A : Type*} [CommRing A] (π : A �
   rw [coe_centerMapRingHom, mapRingHom_smulRotationSumS₃, map_eq_one _ hu, one_smul,
     coe_blockOneS₃]
 
+/-- Every ring homomorphism `π : A →+* 𝔽₂`, for instance the reduction of `ℤ₂`, maps
+`1 - (1 + ρ + ρ²)/3 ∈ A[S₃]` to the block `ρ + ρ²` of `𝔽₂[S₃]`. -/
+theorem centerMapRingHom_one_sub_smulRotationSumS₃ {A : Type*} [CommRing A] (π : A →+* ZMod 2)
+    {u : A} (hu : 3 * u = 1) :
+    centerMapRingHom S₃ π (1 - smulRotationSumS₃ u) = blockTwoS₃ := by
+  refine (map_sub _ _ _).trans ?_
+  rw [map_one, centerMapRingHom_smulRotationSumS₃ _ hu]
+  exact sub_eq_of_eq_add' blockOneS₃_add_blockTwoS₃.symm
+
 /-- `(1 + ρ + ρ²)/3` is a block idempotent of `ℤ₂[S₃]`. -/
 theorem isBlockIdempotent_smulRotationSumS₃ (hu : 3 * u = 1) :
     IsBlockIdempotent (smulRotationSumS₃ u) := by
@@ -630,13 +639,10 @@ theorem smul_two_sub_ρ_sub_ρ_sq (hu : 3 * u = 1) :
 /-- `1 - (1 + ρ + ρ²)/3 = (2 - ρ - ρ²)/3` is a block idempotent of `ℤ₂[S₃]`. -/
 theorem isBlockIdempotent_one_sub_smulRotationSumS₃ (hu : 3 * u = 1) :
     IsBlockIdempotent (1 - smulRotationSumS₃ u) := by
-  refine (isBlockIdempotent_centerMapRingHom_toZMod_iff
-    (isIdempotentElem_smulRotationSumS₃ hu).one_sub).1 ?_
-  have h : centerMapRingHom S₃ PadicInt.toZMod (1 - smulRotationSumS₃ u) = blockTwoS₃ := by
-    refine (map_sub _ _ _).trans ?_
-    rw [map_one, centerMapRingHom_smulRotationSumS₃ _ hu]
-    exact sub_eq_of_eq_add' blockOneS₃_add_blockTwoS₃.symm
-  exact h ▸ isBlockIdempotent_blockTwoS₃
+  rw [← isBlockIdempotent_centerMapRingHom_toZMod_iff
+    (isIdempotentElem_smulRotationSumS₃ hu).one_sub,
+    centerMapRingHom_one_sub_smulRotationSumS₃ _ hu]
+  exact isBlockIdempotent_blockTwoS₃
 
 /-- The ordinary idempotents `(1 ± t)/2` of `ℚ₂[C₂]` are not in `ℤ₂[C₂]`: no `x ∈ ℤ₂[C₂]`
 satisfies `2 x = 1 + t` or `2 x = 1 - t`, since the coefficient of `1` would be `1/2`. -/
