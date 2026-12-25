@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
-import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Analysis.Pseudodifferential.Quantization.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
@@ -146,6 +148,23 @@ instance instLocallyConvexSpace :
     LocallyConvexSpace ℝ (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
   .iInf fun e ↦ .iInf fun he ↦ .iInf fun φ ↦ .iInf fun ψ ↦
     .induced ((e.chartCompressionSymbol he φ ψ).restrictScalars ℝ)
+
+/-- The uniform structure of the additive group of the classical pseudodifferential operators of
+order `m`. -/
+instance instUniformSpace :
+    UniformSpace (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  IsTopologicalAddGroup.rightUniformSpace _
+
+instance instIsUniformAddGroup :
+    IsUniformAddGroup (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  isUniformAddGroup_of_addCommGroup
+
+open scoped ComplexOrder in
+instance instPolynormableSpace :
+    PolynormableSpace ℂ (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  have : LocallyConvexSpace ℂ (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+    locallyConvexSpace_RCLike_iff.2 inferInstance
+  LocallyConvexSpace.toPolynormableSpace
 
 variable {X : Type*} [TopologicalSpace X]
 
@@ -292,12 +311,8 @@ theorem continuous_chartHomogeneousSymbol_classicalPrincipalSymbol
     coe_classicalPrincipalSymbolLinearMap_apply]
   by_cases hy : θ y = 0
   · -- The compression vanishes at `y`, and with it its symbol and principal symbol.
-    obtain ⟨C, hC⟩ := (e.chartCompressionSymbol he θ θ' P).toSymbol.exists_norm_coefficient_le {y}
-      isCompact_singleton
     rw [ClassicalSymbol.coefficient_principal_eq_zero_of_forall _
-      (eq_zero_of_forall_quantizeSchwartzValue_eq_zero
-        (Symbol.continuous_coefficient_slice _ y) (hC y rfl) fun u _ ↦ by simp [hy]),
-      hy, Complex.ofReal_zero, zero_mul]
+      (coefficient_chartCompressionSymbol_eq_zero he θ θ' P hy), hy, Complex.ofReal_zero, zero_mul]
     exact (zero_smul ℂ _).symm
   · have hyt : y ∈ tsupport θ := subset_tsupport _ hy
     have h := coefficient_principal_eq_classicalPrincipalSymbol P.property he θ θ'

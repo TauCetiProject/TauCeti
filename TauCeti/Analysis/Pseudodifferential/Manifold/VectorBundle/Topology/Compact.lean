@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import TauCeti.Analysis.LocallyConvex.Barrelled
-import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.Manifold.Topology.Compact
-import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
@@ -42,9 +38,10 @@ every family of operators that is continuous for the coefficient and remainder s
 local symbols, for instance a continuous lift of a homotopy of principal symbols
 (`TauCeti.exists_continuous_sectionClassicalPrincipalSymbolLinearMap_eq`), is continuous in the
 operator norm between Sobolev spaces of all orders, for all choices of chart and frame data.
-Conversely, by the closed graph theorem a linear map from a Fréchet space to the operators of order
-`m` is continuous when one of these extensions depends continuously on the parameter, and it follows
-that composition is jointly continuous.
+Conversely, by the closed graph theorem a linear map `L` from a Fréchet space to the operators of
+order `m` is continuous when, for one order `q`, `a ↦ (L a) u` is continuous into `H^q(M; F)` for
+every smooth section `u`, in particular when one of the extensions of `L a` depends continuously on
+`a` in the operator norm. It follows that composition is jointly continuous.
 
 The hypothesis `n ≠ 0` cannot be dropped, already for operators on functions: see
 `TauCeti.Analysis.Pseudodifferential.Manifold.Topology.Compact`.
@@ -59,8 +56,9 @@ All declarations are in the namespace `TauCeti.sectionClassicalPseudodifferentia
   form a Fréchet space.
 * `continuous_sectionChartSobolevExtension`: the extension to Sobolev spaces is continuous for the
   operator norm.
-* `continuous_of_continuous_sectionChartSobolevExtension`: automatic continuity of linear maps from
-  Fréchet spaces, tested in one Sobolev operator norm.
+* `continuous_of_forall_continuous_toSectionChartSobolevSpace` and
+  `continuous_of_continuous_sectionChartSobolevExtension`: automatic continuity of linear maps from
+  Fréchet spaces, tested on smooth sections in one Sobolev space, or in one Sobolev operator norm.
 * `continuous_comp`: composition is jointly continuous.
 
 ## References
@@ -94,68 +92,10 @@ variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSp
   [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {m : ℝ}
 
-/-! ### The uniform structure -/
-
-/-- The uniform structure of the additive group of the classical pseudodifferential operators of
-order `m` between bundles. -/
-instance instUniformSpace :
-    UniformSpace
-      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-        m) :=
-  IsTopologicalAddGroup.rightUniformSpace _
-
-instance instIsUniformAddGroup :
-    IsUniformAddGroup
-      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-        m) :=
-  isUniformAddGroup_of_addCommGroup
-
-open scoped ComplexOrder in
-instance instPolynormableSpace :
-    PolynormableSpace ℂ
-      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-        m) :=
-  have : LocallyConvexSpace ℂ
-      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-        m) :=
-    locallyConvexSpace_RCLike_iff.2 inferInstance
-  have : ContinuousSMul ℝ
-      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-        m) :=
-    IsScalarTower.continuousSMul ℂ
-  LocallyConvexSpace.toPolynormableSpace
-
 /-! ### The Fréchet space of operators on a compact manifold -/
 
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [FiniteDimensional ℂ V]
   [FiniteDimensional ℂ W]
-
-omit [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [VectorBundle ℝ V E]
-  [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [∀ x, AddCommGroup (F x)] [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [VectorBundle ℝ W F]
-  [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [NormedSpace ℂ V] [NormedSpace ℂ W] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
-variable (n V E W F) in
-/-- On a compact manifold there are finitely many smooth functions `ρₓ` adding up to `1`, and
-cutoffs `θₓ` equal to `1` on the support of `ρₓ`, all supported in the common base sets of the
-preferred trivializations of `E` and `F` at the points `x`. -/
-private theorem exists_finset_sum_eq_one_cutoff :
-    ∃ (S : Finset M) (ρ θ : M → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯),
-      (∀ x, tsupport (θ x) ⊆ (trivializationAt V E x).baseSet) ∧
-        (∀ x, tsupport (θ x) ⊆ (trivializationAt W F x).baseSet) ∧
-        (∀ x, ∀ y ∈ tsupport (ρ x), θ x y = 1) ∧
-        (∀ x, tsupport (ρ x) ⊆ (trivializationAt V E x).baseSet) ∧
-        (∀ x, tsupport (ρ x) ⊆ (trivializationAt W F x).baseSet) ∧ ∀ y, ∑ x : S, ρ x y = 1 := by
-  obtain ⟨ρ, θ, hρF, hθE, hθF, -, hθf, hθρ, hρ1⟩ :=
-    exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet (n := n) V E W F
-  have hρθ (x : M) : tsupport (ρ x) ⊆ tsupport (θ x) := fun y hy ↦
-    subset_tsupport _ (by simp [hθρ x y hy])
-  -- By compactness only finitely many of the `ρₓ` are nonzero.
-  have hfin : {x | (tsupport (θ x)).Nonempty}.Finite := hθf.finite_nonempty_of_compact
-  refine ⟨hfin.toFinset, ρ, θ, hθE, hθF, hθρ, fun x ↦ (hρθ x).trans (hθE x), hρF, fun y ↦ ?_⟩
-  rw [Finset.sum_coe_sort hfin.toFinset fun x ↦ ρ x y, ← hρ1 y]
-  exact (finsum_eq_sum_of_support_subset _ fun x hx ↦
-    hfin.mem_toFinset.2 ⟨y, hρθ x (subset_tsupport _ hx)⟩).symm
 
 variable (n V E W F) in
 /-- **Finitely many matrix entries determine the operator.** On a compact manifold there are
@@ -177,43 +117,33 @@ theorem exists_forall_eq_sum_comp_entry_comp :
           (entry (trivializationAt V E (x a)) (θ a) (hθ a) (v a) (trivializationAt W F (y a)) (χ a)
             (hχ a) (ℓ' a) P).val ∘ₗ
           (trivializationAt V E (x a)).cutoffFrameCoeff (ρ a) (hρ a) (ℓ a) := by
-  obtain ⟨S, ρ, θ, hθE, hθF, hθρ, hρE, hρF, hS⟩ := exists_finset_sum_eq_one_cutoff n V E W F
   let b := finBasis ℂ V
   let b' := finBasis ℂ W
-  refine ⟨(S × S) × (Fin (finrank ℂ W) × Fin (finrank ℂ V)), inferInstance, fun a ↦ a.1.2,
-    fun a ↦ a.1.1, fun a ↦ ρ a.1.2, fun a ↦ θ a.1.2, fun a ↦ ρ a.1.1, fun a ↦ hρE _,
-    fun a ↦ hθE _, fun a ↦ hρF _, fun a ↦ b a.2.2,
+  obtain ⟨κ, _, x, ρ, θ, hρ, hθ, hE⟩ :=
+    isCompact_univ.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+      (I := 𝓘(ℝ, CoordinateSpace n)) (F := E) b
+  obtain ⟨κ', _, y, χ, θ', hχ, hθ', hF⟩ :=
+    isCompact_univ.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F) b'
+  refine ⟨(κ' × κ) × (Fin (finrank ℂ W) × Fin (finrank ℂ V)), inferInstance, fun a ↦ x a.1.2,
+    fun a ↦ y a.1.1, fun a ↦ ρ a.1.2, fun a ↦ θ a.1.2, fun a ↦ χ a.1.1, fun a ↦ hρ _,
+    fun a ↦ hθ _, fun a ↦ hχ _, fun a ↦ b a.2.2,
     fun a ↦ (b.coord a.2.2).toContinuousLinearMap, fun a ↦ (b'.coord a.2.1).toContinuousLinearMap,
-    fun a ↦ (trivializationAt W F (a.1.1 : M)).cutoffFrameSection (θ a.1.1) (hθF _) (b' a.2.1),
+    fun a ↦ (trivializationAt W F (y a.1.1)).cutoffFrameSection (θ' a.1.1) (hθ' _) (b' a.2.1),
     fun P ↦ LinearMap.ext fun u ↦ ?_⟩
-  -- The entries over the `j`-th trivialization of `E` give `P (ρⱼ u)`, and `∑ⱼ ρⱼ u = u`.
-  have hu : ∑ j : S, ContMDiffMap.ofReal (ρ j) • u = u := ContMDiffSection.ext fun z ↦ by
-    simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
-      ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply]
-    rw [← Finset.sum_smul, ← Complex.ofReal_sum, hS z, Complex.ofReal_one, one_smul]
-  have hcoeff (i : S) (l : Fin (finrank ℂ W)) :
-      ∑ j : S, ∑ k, sectionEntry (trivializationAt V E (j : M)) (θ j) (hθE _) (b k)
-          (trivializationAt W F (i : M)) (ρ i) (hρF _) (b'.coord l).toContinuousLinearMap P.val
-          ((trivializationAt V E (j : M)).cutoffFrameCoeff (ρ j) (hρE _)
+  -- Expand `u` and `P u` in the cut-off frames; the coefficients of `P u` are sums of entries.
+  have hu := ContMDiffSection.ext fun z ↦ hE u z (mem_univ z)
+  have hP := ContMDiffSection.ext fun z ↦ hF (P.val u) z (mem_univ z)
+  have hcoeff (i : κ') (l : Fin (finrank ℂ W)) :
+      ∑ j, ∑ k, sectionEntry (trivializationAt V E (x j)) (θ j) (hθ j) (b k)
+          (trivializationAt W F (y i)) (χ i) (hχ i) (b'.coord l).toContinuousLinearMap P.val
+          ((trivializationAt V E (x j)).cutoffFrameCoeff (ρ j) (hρ j)
             (b.coord k).toContinuousLinearMap u) =
-        (trivializationAt W F (i : M)).cutoffFrameCoeff (ρ i) (hρF _)
+        (trivializationAt W F (y i)).cutoffFrameCoeff (χ i) (hχ i)
           (b'.coord l).toContinuousLinearMap (P.val u) := by
-    conv_rhs => rw [← hu, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [cutoffFrameCoeff_map_smul_eq_sum_sectionEntry (trivializationAt V E (j : M)) (θ j) (hθE _)
-      (trivializationAt W F (i : M)) (ρ i) (hρF _) _ P.val (hθρ j) b u]
-    simp only [(trivializationAt V E (j : M)).ofReal_mul_cutoffFrameCoeff_of_eq_one (ρ j) (hρE _)
-      (θ j) (hθE _) (hθρ j)]
-  -- The coefficients over the `i`-th trivialization of `F` give `ρᵢ P u`, and `∑ᵢ ρᵢ P u = P u`.
-  have hP : P.val u = ∑ i : S, ∑ l, (trivializationAt W F (i : M)).cutoffFrameCoeff (ρ i) (hρF _)
-      (b'.coord l).toContinuousLinearMap (P.val u) •
-        (trivializationAt W F (i : M)).cutoffFrameSection (θ i) (hθF _) (b' l) :=
-    ContMDiffSection.ext fun z ↦ by
-      rw [ContMDiffSection.coe_sum, Finset.sum_apply, Finset.sum_congr rfl fun (i : S) _ ↦
-        (trivializationAt W F (i : M)).sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-          (ρ i) (hρF _) (θ i) (hθF _) (hθρ i) b' (P.val u) z,
-        ← Finset.sum_smul, ← Complex.ofReal_sum, hS z, Complex.ofReal_one, one_smul]
-  refine hP.trans ?_
+    conv_rhs => rw [← hu]
+    simp only [map_sum, sectionEntry_apply_eq_cutoffFrameCoeff]
+  refine hP.symm.trans ?_
   simp only [Fintype.sum_prod_type, LinearMap.sum_apply, LinearMap.comp_apply, coe_entry_apply,
     LinearMap.coe_restrictScalars, LinearMap.toSpanSingleton_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -288,6 +218,7 @@ variable {ι κ ν μ : Type*} [Fintype ι] [Fintype κ] [Fintype ν] [Fintype �
   [∀ j, MemTrivializationAtlas (t' j)] {χ : ν → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
   {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet} {b' : Module.Basis μ ℂ W} {s q : ℝ}
 
+omit [CompactSpace M] in
 /-- **The Sobolev extension is continuous in the operator norm.** Over a compact manifold modelled
 on `ℝⁿ`, `n ≠ 0`, the extension `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of a classical
 pseudodifferential operator of order `m` depends continuously on the operator, in the operator norm.
@@ -298,6 +229,7 @@ theorem continuous_sectionChartSobolevExtension
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦
       sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P.val s q := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
   obtain ⟨α, _, x, y, ρ₀, θ₀, χ₀, hρ₀, hθ₀, hχ₀, v, ℓ, ℓ', σ, h⟩ :=
     exists_forall_eq_sum_comp_entry_comp n V E W F
   obtain ⟨N, c, φ₀, hφ₀⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
@@ -321,14 +253,49 @@ theorem continuous_sectionChartSobolevExtension
   exact congrArg (fun A ↦ sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' A s q)
     (h P).symm
 
+variable (he' φ t' χ hχ b' q) in
+/-- For every smooth section `u` of `E`, the image of `P u` in `H^q(M; F)` depends continuously on
+the operator `P` of order `m`. -/
+theorem continuous_toSectionChartSobolevSpace_apply (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m ↦
+      toSectionChartSobolevSpace he' φ t' χ hχ b' q (P.val u) := by
+  obtain ⟨_, _, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
+  have hq : q ≤ q + m - m := by simp
+  exact ((continuous_sectionChartSobolevExtension (hρ := hρ) (b := finBasis ℂ V) hψ hρψ
+    hq).clm_apply continuous_const).congr fun P ↦
+      sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem P.property hψ hρψ hq u
+
+variable {A : Type*} [AddCommGroup A] [Module ℂ A] [UniformSpace A] [IsUniformAddGroup A]
+  [CompleteSpace A] [(𝓝 (0 : A)).IsCountablyGenerated] [T0Space A] [ContinuousSMul ℂ A]
+
+omit [CompactSpace M] in
+/-- **Automatic continuity, tested on smooth sections in one Sobolev space.** Let `L` be a linear
+map from a Fréchet space `A`, or more generally a complete metrizable topological vector space, to
+the classical pseudodifferential operators of order `m` between two bundles over a compact manifold
+modelled on `ℝⁿ`, `n ≠ 0`. If for one order `q` and every smooth section `u` the image of `(L a) u`
+in `H^q(M; F)` depends continuously on `a`, then `L` is continuous. -/
+theorem continuous_of_forall_continuous_toSectionChartSobolevSpace
+    (L : A →ₗ[ℂ] sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+    (hL : ∀ u, Continuous fun a ↦ toSectionChartSobolevSpace he' φ t' χ hχ b' q ((L a).val u)) :
+    Continuous L := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one he' φ hφ
+  exact L.continuous_of_injective_comp_eq_of_hasZeroSequenceOfUnits (continuous_pi hL)
+    (continuous_pi (continuous_toSectionChartSobolevSpace_apply he' φ t' χ hχ b' q))
+    (fun _ _ h ↦ Subtype.ext <| LinearMap.ext fun u ↦
+      toSectionChartSobolevSpace_injective he' φ t' χ hχ b' hφ hχφ q (congrFun h u)) fun _ ↦ rfl
+
+omit [CompactSpace M] in
 /-- **Automatic continuity, tested in one Sobolev operator norm.** Let `L` be a linear map from a
 Fréchet space `A`, or more generally a complete metrizable topological vector space, to the
 classical pseudodifferential operators of order `m` between two bundles over a compact manifold
 modelled on `ℝⁿ`, `n ≠ 0`. If for one pair `q ≤ s - m` the extension `H^s(M; E) → H^q(M; F)` of
 `L a` depends continuously on `a` in the operator norm, then `L` is continuous. -/
-theorem continuous_of_continuous_sectionChartSobolevExtension {A : Type*} [AddCommGroup A]
-    [Module ℂ A] [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
-    [(𝓝 (0 : A)).IsCountablyGenerated] [T0Space A] [ContinuousSMul ℂ A]
+theorem continuous_of_continuous_sectionChartSobolevExtension
     (L : A →ₗ[ℂ] sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
       (F := F) m)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
@@ -337,21 +304,10 @@ theorem continuous_of_continuous_sectionChartSobolevExtension {A : Type*} [AddCo
     (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (hq : q ≤ s - m)
     (hL : Continuous fun a ↦
       sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (L a).val s q) :
-    Continuous L := by
-  refine LinearMap.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits (R := ℂ) (E := A)
-    (F := sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
-      (F := F) m) L fun a a₀ P ha hP ↦ ?_
-  -- The extensions of `P` and of `L a₀` are limits of the same sequence, and an operator is
-  -- determined by its extension.
-  have h := tendsto_nhds_unique (((continuous_sectionChartSobolevExtension (t := t) (hρ := hρ)
-      (b := b) (he' := he') (φ := φ) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hq).tendsto P).comp hP)
-    ((hL.tendsto a₀).comp ha)
-  refine Subtype.ext <| LinearMap.ext fun u ↦
-    toSectionChartSobolevSpace_injective he' φ t' χ hχ b' hφ hχφ q ?_
-  rw [← sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (t := t) (hρ := hρ)
-      (b := b) P.property hψ hρψ hq,
-    ← sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (t := t) (hρ := hρ)
-      (b := b) (L a₀).property hψ hρψ hq, h]
+    Continuous L :=
+  continuous_of_forall_continuous_toSectionChartSobolevSpace L hφ hχφ fun u ↦
+    (hL.clm_apply continuous_const).congr fun a ↦
+      sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (L a).property hψ hρψ hq u
 
 end Sobolev
 
@@ -386,39 +342,30 @@ theorem continuous_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
       (fun _ _ _ ↦ Subtype.ext (LinearMap.smul_comp _ _ _))
       (fun _ _ _ ↦ Subtype.ext (LinearMap.comp_add _ _ _))
       (fun _ _ _ ↦ Subtype.ext (LinearMap.comp_smul _ _ _))
-  obtain ⟨_, _, ψ, ρ, hψ, hρ, hρψ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
   obtain ⟨_, _, φ, χ, hφ, hχ, hχφ⟩ :=
     exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
   obtain ⟨_, _, ϑ, σ, hϑ, hσ, hσϑ⟩ :=
     exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := U) (V := G)
-  -- The extension of `P ∘ Q` to `H^0(M; E) → H^{-m'-m}(M; G)` is the composite of the extensions.
-  have hB (P : sectionClassicalPseudodifferentialOperators (n := n) (V := W) (E := F) (W := U)
-        (F := G) m)
-      (Q : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
-        (F := F) m') :=
-    sectionChartSobolevExtension_comp_of_mem (s := 0) (q := 0 - m') (r := 0 - m' - m) (hρ := hρ)
-      (hχ := hχ) (he'' := fun _ ↦ IsManifold.chart_mem_maximalAtlas _) (hσ := hσ) (ϑ := ϑ)
-      (b := finBasis ℂ V) (b' := finBasis ℂ W) (b'' := finBasis ℂ U)
-      Q.property P.property hψ hρψ hφ hχφ le_rfl le_rfl
-  have : BaireSpace (sectionClassicalPseudodifferentialOperators (n := n) (V := W) (E := F)
-      (W := U) (F := G) m) :=
-    baireSpace_of_complete_isUniformAddGroup
-  refine LinearMap.continuous_uncurry_of_barrelledSpace (𝕜 := ℂ)
+  -- Test the composite on smooth sections `u` in `H^0(M; G)`: `P (Q u)` is the value at
+  -- `Q u ∈ H^m(M; F)` of the extension of `P` to `H^m(M; F) → H^0(M; G)`.
+  refine LinearMap.continuous_uncurry_of_injective (𝕜 := ℂ)
     (E := sectionClassicalPseudodifferentialOperators (n := n) (V := W) (E := F) (W := U)
       (F := G) m)
     (F := sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
       (F := F) m')
     (G := sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := U)
       (F := G) (m + m'))
-    B (fun Q ↦ ?_) fun P ↦ ?_
-  · exact continuous_of_continuous_sectionChartSobolevExtension (s := 0) (q := 0 - m' - m)
-      (B.flip Q) hψ hρψ hϑ hσϑ (by linarith)
-      (((continuous_sectionChartSobolevExtension hφ hχφ le_rfl).clm_comp
-        continuous_const).congr fun P ↦ hB P Q)
-  · exact continuous_of_continuous_sectionChartSobolevExtension (s := 0) (q := 0 - m' - m)
-      (B P) hψ hρψ hϑ hσϑ (by linarith)
-      ((continuous_const.clm_comp
-        (continuous_sectionChartSobolevExtension hψ hρψ le_rfl)).congr fun Q ↦ hB P Q)
+    B (g := fun R u ↦ toSectionChartSobolevSpace _ ϑ _ σ hσ (finBasis ℂ U) 0 (R.val u))
+    (continuous_pi (continuous_toSectionChartSobolevSpace_apply _ ϑ _ σ hσ _ 0))
+    (fun _ _ h ↦ Subtype.ext <| LinearMap.ext fun u ↦
+      toSectionChartSobolevSpace_injective _ ϑ _ σ hσ _ hϑ hσϑ 0 (congrFun h u))
+    (fun Q ↦ continuous_pi fun u ↦ ?_) fun P ↦ continuous_pi fun u ↦ ?_
+  · exact continuous_toSectionChartSobolevSpace_apply _ ϑ _ σ hσ _ 0 (Q.val u)
+  exact ((sectionChartSobolevExtension _ φ _ χ hχ (finBasis ℂ W) _ ϑ _ σ hσ (finBasis ℂ U) P.val m
+    0).continuous.comp (continuous_toSectionChartSobolevSpace_apply _ φ _ χ hχ _ m u)).congr
+      fun Q : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+          (F := F) m' ↦
+        sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem P.property hφ hχφ
+          (sub_self m).ge (Q.val u)
 
 end TauCeti.sectionClassicalPseudodifferentialOperators

@@ -5,18 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Topology
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import TauCeti.Analysis.LocallyConvex.Barrelled
-import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.Manifold.ContinuousQuantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
-import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
@@ -42,12 +38,16 @@ space.
 The extension `H^s(M) → H^t(M)`, `t ≤ s - m`, of an operator of order `m` depends continuously on
 the operator, in the operator norm
 (`TauCeti.classicalPseudodifferentialOperators.continuous_chartSobolevExtension`). Conversely, by
-the closed graph theorem, a *linear* map from a Fréchet space to the operators of order `m` is
-continuous as soon as one of these extensions depends continuously on the parameter in the operator
-norm: the operator norm controls all coefficient and remainder seminorms of the symbols
+the closed graph theorem, a *linear* map `L` from a Fréchet space to the operators of order `m` is
+continuous as soon as, for one order `t`, `a ↦ (L a) u` is continuous into `H^t(M)` for every smooth
+`u`
+(`TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_continuous_toChartSobolevSpace`)
+and in particular when one of the extensions of `L a` depends continuously on `a` in the operator
+norm
 (`TauCeti.classicalPseudodifferentialOperators.continuous_of_continuous_chartSobolevExtension`).
-Since the extensions of a composite are the composites of the extensions, composition is separately
-continuous, and it is jointly continuous because Fréchet spaces are barrelled
+This is a statement about linear maps from Fréchet spaces, not an estimate of the coefficient and
+remainder seminorms by an operator norm. It shows that composition is separately continuous, and
+composition is jointly continuous because Fréchet spaces are barrelled
 (`TauCeti.classicalPseudodifferentialOperators.continuous_comp`).
 
 ## Dimension zero
@@ -67,8 +67,10 @@ Sobolev spaces do not depend continuously on the operator.
   a Fréchet space.
 * `TauCeti.classicalPseudodifferentialOperators.continuous_chartSobolevExtension`: the
   extension to Sobolev spaces is continuous for the operator norm.
-* `TauCeti.classicalPseudodifferentialOperators.continuous_of_continuous_chartSobolevExtension`:
-  automatic continuity of linear maps from Fréchet spaces, tested in one Sobolev operator norm.
+* `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_continuous_toChartSobolevSpace`
+  and `TauCeti.classicalPseudodifferentialOperators.continuous_of_continuous_chartSobolevExtension`:
+  automatic continuity of linear maps from Fréchet spaces, tested on smooth functions in one Sobolev
+  space, or in one Sobolev operator norm.
 * `TauCeti.classicalPseudodifferentialOperators.continuous_comp`: composition is jointly continuous.
 
 ## References
@@ -92,42 +94,9 @@ universe u
 variable {n : ℕ} {m : ℝ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M]
 
-/-- The symbol of the chart compression by `φ` and `ψ` vanishes at positions outside the support of
-`φ`. -/
-theorem OpenPartialHomeomorph.coefficient_chartCompressionSymbol_eq_zero_of_notMem_tsupport
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    (P : classicalPseudodifferentialOperators (n := n) (M := M) m) {x : CoordinateSpace n}
-    (hx : x ∉ tsupport φ) (ξ : CoordinateSpace n) :
-    (e.chartCompressionSymbol he φ ψ P).toSymbol.coefficient (x, ξ) = 0 := by
-  obtain ⟨C, hC⟩ := (e.chartCompressionSymbol he φ ψ P).toSymbol.exists_norm_coefficient_le {x}
-    isCompact_singleton
-  exact eq_zero_of_forall_quantizeSchwartzValue_eq_zero (Symbol.continuous_coefficient_slice _ x)
-    (hC x rfl) (fun u _ ↦ by simp [image_eq_zero_of_notMem_tsupport hx]) ξ
-
 namespace TauCeti.classicalPseudodifferentialOperators
 
 open OpenPartialHomeomorph
-
-/-! ### The uniform structure -/
-
-/-- The uniform structure of the additive group of the classical pseudodifferential operators of
-order `m`. -/
-instance instUniformSpace :
-    UniformSpace (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
-  IsTopologicalAddGroup.rightUniformSpace _
-
-instance instIsUniformAddGroup :
-    IsUniformAddGroup (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
-  isUniformAddGroup_of_addCommGroup
-
-open scoped ComplexOrder in
-instance instPolynormableSpace :
-    PolynormableSpace ℂ (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
-  have : LocallyConvexSpace ℂ (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
-    locallyConvexSpace_RCLike_iff.2 inferInstance
-  LocallyConvexSpace.toPolynormableSpace
 
 /-! ### The Fréchet space of operators on a compact manifold -/
 
@@ -205,6 +174,7 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] {c : ι → OpenPartialHomeom
   {hc' : ∀ j, c' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
   {φ : ∀ j, 𝓓(⟨(c' j).target, (c' j).open_target⟩, ℝ)} {s t : ℝ}
 
+omit [CompactSpace M] in
 /-- **The Sobolev extension is continuous in the operator norm.** On a compact manifold modelled on
 `ℝⁿ`, `n ≠ 0`, the extension `H^s(M) → H^t(M)`, `t ≤ s - m`, of a classical pseudodifferential
 operator of order `m` depends continuously on the operator, in the operator norm. -/
@@ -212,6 +182,7 @@ theorem continuous_chartSobolevExtension
     (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1) (ht : t ≤ s - m) :
     Continuous fun P : classicalPseudodifferentialOperators (n := n) (M := M) m ↦
       chartSobolevExtension hc ψ hc' φ P.val s t := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
   obtain ⟨ι₀, _, e, he, φ₀, ψ₀, φ₁, ψ₁, h⟩ := exists_forall_eq_sum_chartQuantizationCLM n M
   have hP (P : classicalPseudodifferentialOperators (n := n) (M := M) m) :
       chartSobolevExtension hc ψ hc' φ P.val s t =
@@ -228,31 +199,59 @@ theorem continuous_chartSobolevExtension
       ⟨tsupport (φ₀ i), (φ₀ i).hasCompactSupport.isCompact⟩ hψ ht
       (ClassicalSymbol.continuous_toSymbol.comp
         (continuous_chartCompressionSymbol (he i) (φ₀ i) (ψ₀ i)))
-      fun P _ hx ↦ coefficient_chartCompressionSymbol_eq_zero_of_notMem_tsupport (he i) _ _ P hx
+      fun P _ hx ↦ coefficient_chartCompressionSymbol_eq_zero (he i) _ _ P
+        (image_eq_zero_of_notMem_tsupport hx)
 
+variable (hc' φ t) in
+/-- For every smooth `u`, the image of `P u` in `H^t(M)` depends continuously on the operator `P` of
+order `m`. -/
+theorem continuous_toChartSobolevSpace_apply (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    Continuous fun P : classicalPseudodifferentialOperators (n := n) (M := M) m ↦
+      toChartSobolevSpace hc' φ t (P.val u) := by
+  obtain ⟨N, c, ψ, hψ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
+    (E := CoordinateSpace n) (M := M)
+  replace hψ := fun x ↦ hψ x (mem_univ x)
+  have ht : t ≤ t + m - m := by simp
+  exact ((continuous_chartSobolevExtension
+    (hc := fun i ↦ IsManifold.chart_mem_maximalAtlas (c i)) hψ ht).clm_apply
+      continuous_const).congr fun P ↦
+        chartSobolevExtension_toChartSobolevSpace_of_mem P.property hψ ht u
+
+variable {A : Type*} [AddCommGroup A] [Module ℂ A] [UniformSpace A] [IsUniformAddGroup A]
+  [CompleteSpace A] [(𝓝 (0 : A)).IsCountablyGenerated] [T0Space A] [ContinuousSMul ℂ A]
+
+omit [CompactSpace M] in
+/-- **Automatic continuity, tested on smooth functions in one Sobolev space.** Let `L` be a linear
+map from a Fréchet space `A`, or more generally a complete metrizable topological vector space, to
+the classical pseudodifferential operators of order `m` on a compact manifold modelled on `ℝⁿ`,
+`n ≠ 0`. If for one order `t` and every smooth `u` the image of `(L a) u` in `H^t(M)` depends
+continuously on `a`, then `L` is continuous: the symbol of `L a` in every chart depends continuously
+on `a` in every coefficient and remainder seminorm. -/
+theorem continuous_of_forall_continuous_toChartSobolevSpace
+    (L : A →ₗ[ℂ] classicalPseudodifferentialOperators (n := n) (M := M) m)
+    (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1)
+    (hL : ∀ u, Continuous fun a ↦ toChartSobolevSpace hc' φ t ((L a).val u)) : Continuous L := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc' φ hφ
+  exact L.continuous_of_injective_comp_eq_of_hasZeroSequenceOfUnits (continuous_pi hL)
+    (continuous_pi (continuous_toChartSobolevSpace_apply hc' φ t))
+    (fun _ _ h ↦ Subtype.ext <| LinearMap.ext fun u ↦
+      toChartSobolevSpace_injective hc' φ hφ t (congrFun h u)) fun _ ↦ rfl
+
+omit [CompactSpace M] in
 /-- **Automatic continuity, tested in one Sobolev operator norm.** Let `L` be a linear map from a
 Fréchet space `A`, or more generally a complete metrizable topological vector space, to the
 classical pseudodifferential operators of order `m` on a compact manifold modelled on `ℝⁿ`, `n ≠ 0`.
 If for one pair `t ≤ s - m` the extension `H^s(M) → H^t(M)` of `L a` depends continuously on `a` in
 the operator norm, then `L` is continuous: the symbol of `L a` in every chart depends continuously
 on `a` in every coefficient and remainder seminorm. -/
-theorem continuous_of_continuous_chartSobolevExtension {A : Type*} [AddCommGroup A] [Module ℂ A]
-    [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A] [(𝓝 (0 : A)).IsCountablyGenerated]
-    [T0Space A] [ContinuousSMul ℂ A]
+theorem continuous_of_continuous_chartSobolevExtension
     (L : A →ₗ[ℂ] classicalPseudodifferentialOperators (n := n) (M := M) m)
     (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
     (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1) (ht : t ≤ s - m)
-    (hL : Continuous fun a ↦ chartSobolevExtension hc ψ hc' φ (L a).val s t) : Continuous L := by
-  refine LinearMap.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits (R := ℂ) (E := A)
-    (F := classicalPseudodifferentialOperators (n := n) (M := M) m) L fun a a₀ P ha hP ↦ ?_
-  -- The extensions of `P` and of `L a₀` are limits of the same sequence, and an operator is
-  -- determined by its extension.
-  have h := tendsto_nhds_unique
-    (((continuous_chartSobolevExtension (hc' := hc') (φ := φ) hψ ht).tendsto P).comp hP)
-    ((hL.tendsto a₀).comp ha)
-  refine Subtype.ext <| LinearMap.ext fun u ↦ toChartSobolevSpace_injective hc' φ hφ t ?_
-  rw [← chartSobolevExtension_toChartSobolevSpace_of_mem P.property hψ ht,
-    ← chartSobolevExtension_toChartSobolevSpace_of_mem (L a₀).property hψ ht, h]
+    (hL : Continuous fun a ↦ chartSobolevExtension hc ψ hc' φ (L a).val s t) : Continuous L :=
+  continuous_of_forall_continuous_toChartSobolevSpace L hφ fun u ↦
+    (hL.clm_apply continuous_const).congr fun a ↦
+      chartSobolevExtension_toChartSobolevSpace_of_mem (L a).property hψ ht u
 
 end Sobolev
 
@@ -280,25 +279,24 @@ theorem continuous_comp {m' : ℝ} :
   obtain ⟨N, c, ψ, hψ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
     (E := CoordinateSpace n) (M := M)
   replace hψ := fun x ↦ hψ x (mem_univ x)
-  -- The extension of `P ∘ Q` to `H^0(M) → H^{-m'-m}(M)` is the composite of the extensions.
-  have hB (P : classicalPseudodifferentialOperators (n := n) (M := M) m)
-      (Q : classicalPseudodifferentialOperators (n := n) (M := M) m') :=
-    chartSobolevExtension_comp_of_mem (s := 0) (t := 0 - m') (r := 0 - m' - m)
-      (hc'' := fun i ↦ IsManifold.chart_mem_maximalAtlas (c i)) (χ := ψ) P.property Q.property
-      hψ hψ le_rfl le_rfl
-  have : BaireSpace (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
-    baireSpace_of_complete_isUniformAddGroup
-  refine LinearMap.continuous_uncurry_of_barrelledSpace (𝕜 := ℂ)
+  -- Test the composite on smooth functions `u` in `H^0(M)`: `P (Q u)` is the value at
+  -- `Q u ∈ H^m(M)` of the extension of `P` to `H^m(M) → H^0(M)`.
+  have hc (i : Fin N) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+    (c i)
+  refine LinearMap.continuous_uncurry_of_injective (𝕜 := ℂ)
     (E := classicalPseudodifferentialOperators (n := n) (M := M) m)
     (F := classicalPseudodifferentialOperators (n := n) (M := M) m')
     (G := classicalPseudodifferentialOperators (n := n) (M := M) (m + m'))
-    B (fun Q ↦ ?_) fun P ↦ ?_
-  · exact continuous_of_continuous_chartSobolevExtension (s := 0) (t := 0 - m' - m) (B.flip Q)
-      hψ hψ (by linarith) (((continuous_chartSobolevExtension hψ le_rfl).clm_comp
-        continuous_const).congr fun P ↦ hB P Q)
-  · exact continuous_of_continuous_chartSobolevExtension (s := 0) (t := 0 - m' - m) (B P)
-      hψ hψ (by linarith) ((continuous_const.clm_comp
-        (continuous_chartSobolevExtension hψ le_rfl)).congr fun Q ↦ hB P Q)
+    B (g := fun R u ↦ toChartSobolevSpace hc ψ 0 (R.val u))
+    (continuous_pi (continuous_toChartSobolevSpace_apply hc ψ 0))
+    (fun _ _ h ↦ Subtype.ext <| LinearMap.ext fun u ↦
+      toChartSobolevSpace_injective hc ψ hψ 0 (congrFun h u))
+    (fun Q ↦ continuous_pi fun u ↦ ?_) fun P ↦ continuous_pi fun u ↦ ?_
+  · exact continuous_toChartSobolevSpace_apply hc ψ 0 (Q.val u)
+  exact ((chartSobolevExtension hc ψ hc ψ P.val m 0).continuous.comp
+    (continuous_toChartSobolevSpace_apply hc ψ m u)).congr
+      fun Q : classicalPseudodifferentialOperators (n := n) (M := M) m' ↦
+        chartSobolevExtension_toChartSobolevSpace_of_mem P.property hψ (sub_self m).ge (Q.val u)
 
 end Compact
 

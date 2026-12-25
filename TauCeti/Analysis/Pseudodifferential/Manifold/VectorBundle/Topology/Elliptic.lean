@@ -12,20 +12,24 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Family
 /-!
 # The open set of elliptic operators, and the index on it
 
-Let `E`, `F` be smooth complex vector bundles, with finite-dimensional model fibres, over a compact
-manifold `M`. The classical pseudodifferential operators `Γ(E) → Γ(F)` of order `m` carry the
+Let `E`, `F` be smooth complex vector bundles, with finite-dimensional model fibres, over a manifold
+`M`. The classical pseudodifferential operators `Γ(E) → Γ(F)` of order `m` carry the
 topology of the coefficient and remainder seminorms of their local symbols
 (`TauCeti.sectionClassicalPseudodifferentialOperators.instTopologicalSpace`), for which the
 principal symbol is continuous. Since bijectivity of the principal symbol at the nonzero covectors
-over a point is an open condition and `M` is compact, the elliptic operators form an open set. Along
-a continuous family of elliptic operators, the index of the extensions
+over a compact set is an open condition, the operators elliptic at every point of a compact set form
+an open set, also when `M` is not compact. On a compact `M` the elliptic operators form an open set,
+and along a continuous family of elliptic operators, the index of the extensions
 `H^s(M; E) → H^{s - m}(M; F)` is locally constant.
 
 ## Main results
 
-Both are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
+All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
 
-* `isOpen_setOf_isSectionClassicalElliptic`: the elliptic operators form an open set.
+* `isOpen_setOf_forall_mem_isSectionClassicalEllipticAt`: the operators elliptic at every point of a
+  compact set form an open set.
+* `isOpen_setOf_isSectionClassicalElliptic`: on a compact manifold, the elliptic operators form an
+  open set.
 * `isLocallyConstant_index_sectionChartSobolevExtension`: the index is locally constant along
   continuous families of elliptic operators.
 
@@ -57,28 +61,33 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {m : ℝ}
 
+/-- **Ellipticity over a compact set is an open condition.** For a compact subset `K` of a manifold,
+the operators that are elliptic at every point of `K` are open in the classical pseudodifferential
+operators of order `m` between two bundles, for the topology of the coefficient and remainder
+seminorms of the local symbols. -/
+theorem isOpen_setOf_forall_mem_isSectionClassicalEllipticAt {K : Set M} (hK : IsCompact K) :
+    IsOpen {P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m | ∀ x ∈ K, IsSectionClassicalEllipticAt m P.val x} := by
+  refine isOpen_iff_mem_nhds.2 fun P₀ hP₀ ↦ ?_
+  filter_upwards [eventually_forall_bijective_smul_add_smul_of_isCompact
+    (a := sectionClassicalPrincipalSymbolLinearMap n V E W F m)
+    (fun t _ ψ hψ v t' _ χ hχ ℓ e he θ ↦
+      continuous_chartHomogeneousSymbol_sectionClassicalPrincipalSymbol t ψ hψ v t' χ hχ ℓ he θ)
+    hK (y₀ := P₀) fun x hx ξ hξ ↦ by
+      simpa using isSectionClassicalEllipticAt_iff.1 (hP₀ x hx) ξ hξ] with P hP
+  -- The end `τ = 1` of the segment from the principal symbol of `P₀` to that of `P`.
+  exact fun x hx ↦ isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
+    simpa using hP 1 (right_mem_Icc.2 zero_le_one) x hx ξ hξ
+
 /-- **The elliptic operators form an open set.** On a compact manifold, the elliptic operators are
 open in the classical pseudodifferential operators of order `m` between two bundles, for the
 topology of the coefficient and remainder seminorms of the local symbols. -/
 theorem isOpen_setOf_isSectionClassicalElliptic [CompactSpace M] :
     IsOpen {P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
       (F := F) m | IsSectionClassicalElliptic m P.val} := by
-  refine isOpen_iff_mem_nhds.2 fun P₀ hP₀ ↦ ?_
-  -- Ellipticity at `x₀` persists for `(P, x)` near `(P₀, x₀)`, and `M` is compact.
-  have h (x₀ : M) (_ : x₀ ∈ univ) :=
-    eventually_forall_bijective_of_continuous_chartHomogeneousSymbol
-      (a := sectionClassicalPrincipalSymbolLinearMap n V E W F m)
-      (fun t _ ψ hψ v t' _ χ hχ ℓ e he θ ↦
-        continuous_chartHomogeneousSymbol_sectionClassicalPrincipalSymbol t ψ hψ v t' χ hχ ℓ he θ)
-      (y₀ := P₀) (x₀ := x₀) fun ξ hξ ↦ by
-        simpa using
-          isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hP₀ x₀) ξ hξ
-  filter_upwards [isCompact_univ.eventually_forall_of_forall_eventually
-    (P := fun P x ↦ ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
-      Function.Bijective ((sectionClassicalPrincipalSymbolLinearMap n V E W F m P).val x ξ)) h]
-    with P hP
-  refine isSectionClassicalElliptic_iff.2 fun x ↦ isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ ?_
-  simpa using hP x (mem_univ x) ξ hξ
+  simpa only [isSectionClassicalElliptic_iff, mem_univ, true_imp_iff] using
+    isOpen_setOf_forall_mem_isSectionClassicalEllipticAt (V := V) (E := E) (W := W) (F := F)
+      (m := m) (isCompact_univ (X := M))
 
 variable {ι κ ν μ : Type*} [Fintype ι] [Fintype κ] [Fintype ν] [Fintype μ]
   {e : κ → OpenPartialHomeomorph M (CoordinateSpace n)}

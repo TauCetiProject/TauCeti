@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Topology
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import TauCeti.Analysis.LocallyConvex.Separation
 
 /-!
 # Continuous quantization between vector bundles by properly supported operators
@@ -149,6 +152,35 @@ instance instLocallyConvexSpace :
   .iInf fun t ↦ .iInf fun _ ↦ .iInf fun ψ ↦ .iInf fun hψ ↦ .iInf fun v ↦ .iInf fun t' ↦
     .iInf fun _ ↦ .iInf fun χ ↦ .iInf fun hχ ↦ .iInf fun ℓ ↦
       .induced ((entry (m := m) t ψ hψ v t' χ hχ ℓ).restrictScalars ℝ)
+
+/-- The uniform structure of the additive group of the classical pseudodifferential operators of
+order `m` between bundles. -/
+instance instUniformSpace :
+    UniformSpace
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+  IsTopologicalAddGroup.rightUniformSpace _
+
+instance instIsUniformAddGroup :
+    IsUniformAddGroup
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+  isUniformAddGroup_of_addCommGroup
+
+open scoped ComplexOrder in
+instance instPolynormableSpace :
+    PolynormableSpace ℂ
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+  have : LocallyConvexSpace ℂ
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+    locallyConvexSpace_RCLike_iff.2 inferInstance
+  have : ContinuousSMul ℝ
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+    IsScalarTower.continuousSMul ℂ
+  LocallyConvexSpace.toPolynormableSpace
 
 variable {X : Type*} [TopologicalSpace X]
 
