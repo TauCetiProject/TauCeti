@@ -124,7 +124,7 @@ theorem sum_inner_mgradient {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι �
     funext y
     rw [Finset.sum_apply, ← sum_toContinuousMap_sq_eq_card_div_volume m d b y]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [Pi.mul_apply, sq]
-  have h := laplaceBeltrami_sum (𝓡 m) Finset.univ (fun i _ ↦ (hs i).mul (hs i)) x
+  have h := (𝓡 m).laplaceBeltrami_sum Finset.univ (fun i _ ↦ (hs i).mul (hs i)) x
   rw [hconst, laplaceBeltrami_const] at h
   simp only [laplaceBeltrami_mul _ (hs _) (hs _), laplaceBeltrami_toContinuousMap] at h
   rw [mul_div_assoc, ← sum_toContinuousMap_sq_eq_card_div_volume m d b x, Finset.mul_sum]

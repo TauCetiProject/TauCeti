@@ -847,7 +847,8 @@ theorem laplaceBeltrami_add {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
 
 /-- The Laplace–Beltrami operator distributes over a finite sum of functions that are
 `C²` at the evaluation point. -/
-theorem laplaceBeltrami_sum_of_contMDiffAt {ι : Type*} (s : Finset ι) {f : ι → M → ℝ} {x : M}
+theorem _root_.ModelWithCorners.laplaceBeltrami_sum_of_contMDiffAt {ι : Type*} (s : Finset ι)
+    {f : ι → M → ℝ} {x : M}
     (hf : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (f i) x) :
     laplaceBeltrami I (∑ i ∈ s, f i) x = ∑ i ∈ s, laplaceBeltrami I (f i) x := by
   classical
@@ -859,17 +860,17 @@ theorem laplaceBeltrami_sum_of_contMDiffAt {ι : Type*} (s : Finset ι) {f : ι 
       laplaceBeltrami_add_of_contMDiffAt I (hf a (Finset.mem_insert_self a s))
         (contMDiffAt_finsetSum' hs), ih hs]
 
-/-- The Laplace–Beltrami operator commutes with finite sums of `C²` functions. -/
-theorem laplaceBeltrami_sum {ι : Type*} (s : Finset ι) {f : ι → M → ℝ}
-    (hf : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (f i)) (x : M) :
-    laplaceBeltrami I (∑ i ∈ s, f i) x = ∑ i ∈ s, laplaceBeltrami I (f i) x :=
-  laplaceBeltrami_sum_of_contMDiffAt I s fun i hi ↦ hf i hi x
-
 /-- Adding a constant leaves the Laplace–Beltrami operator unchanged. -/
 @[simp]
 theorem _root_.ModelWithCorners.laplaceBeltrami_add_const (a : M → ℝ) (c : ℝ) (x : M) :
     laplaceBeltrami I (fun y ↦ a y + c) x = laplaceBeltrami I a x := by
   simp only [laplaceBeltrami_def, mgradient_add_const]
+
+/-- The Laplace–Beltrami operator commutes with finite sums of `C²` functions. -/
+theorem _root_.ModelWithCorners.laplaceBeltrami_sum {ι : Type*} (s : Finset ι) {f : ι → M → ℝ}
+    (hf : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (f i)) (x : M) :
+    laplaceBeltrami I (∑ i ∈ s, f i) x = ∑ i ∈ s, laplaceBeltrami I (f i) x :=
+  I.laplaceBeltrami_sum_of_contMDiffAt s fun i hi ↦ hf i hi x
 
 /-- The Laplacian product rule uses only local `C²` regularity of both factors. -/
 theorem laplaceBeltrami_mul_of_contMDiffAt {f g : M → ℝ} {x : M}
