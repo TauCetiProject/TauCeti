@@ -52,6 +52,13 @@ theorem dotPowerSeriesEval_eq_aevalOfCommute (hP : P.IsHomogeneous) :
         (fun r s => (commute_y r s).map mkAlgHom) (isNilpotent_mkAlgHom_y_of_isHomogeneous hP) := by
   rw [dotPowerSeriesEval]
 
+/-- A constant series evaluates to the corresponding scalar in the cyclotomic quotient. -/
+@[simp]
+theorem dotPowerSeriesEval_C (hP : P.IsHomogeneous) (a : k) :
+    dotPowerSeriesEval (n := n) (Λ := Λ) hP (MvPowerSeries.C a) =
+      algebraMap k (CyclotomicQuiverHeckeAlgebra P n Λ) a :=
+  MvPowerSeries.aevalOfCommute_C _ _ _ a
+
 /-- The variable for strand `r` evaluates to its cyclotomic dot. -/
 @[simp]
 theorem dotPowerSeriesEval_X (hP : P.IsHomogeneous) (r : Fin n) :

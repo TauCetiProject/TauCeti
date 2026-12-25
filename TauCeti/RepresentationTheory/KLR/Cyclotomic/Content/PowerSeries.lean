@@ -65,6 +65,14 @@ theorem dotPowerSeriesEval_apply
   simp only [dotPowerSeriesEval_eq_aevalOfCommute, strandProjection_apply,
     IsIdempotentElem.compressAlgHom_apply]
 
+/-- A constant series evaluates to the corresponding scalar in the content block. -/
+@[simp]
+theorem dotPowerSeriesEval_C
+    (hP : (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous) (a : k) :
+    dotPowerSeriesEval (Λ := Λ) hP (MvPowerSeries.C a) =
+      algebraMap k (ContentCyclotomicQuiverHeckeAlgebra P Λ ν) a :=
+  MvPowerSeries.aevalOfCommute_C _ _ _ a
+
 /-- The variable for strand `r` evaluates to the dot compressed to the content block. -/
 @[simp]
 theorem dotPowerSeriesEval_X

@@ -52,6 +52,12 @@ def aevalOfCommute (x : σ → A) (hc : ∀ i j, Commute (x i) (x j))
 
 variable (x : σ → A) (hc : ∀ i j, Commute (x i) (x j)) (hn : ∀ i, IsNilpotent (x i))
 
+/-- Power-series evaluation sends a constant series to the corresponding scalar. -/
+@[simp]
+theorem aevalOfCommute_C (a : R) :
+    aevalOfCommute x hc hn (C a) = algebraMap R A a := by
+  rw [c_eq_algebraMap, AlgHom.commutes]
+
 /-- Power-series evaluation sends the variable `X i` to the corresponding argument. -/
 @[simp]
 theorem aevalOfCommute_X (i : σ) :
