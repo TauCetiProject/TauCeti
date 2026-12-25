@@ -27,6 +27,8 @@ less than one. This bounds the coefficients of the sections of a positive twist.
 
 ## Main results
 
+* `TauCeti.nonpos_of_forall_le_norm_sub_mul`: if a sequence tends to zero at `-∞`, its norms along a
+  backward progression have no positive lower bound.
 * `TauCeti.norm_lt_one_of_pow_eq_of_tendsto_atBot`: the terms of a sequence with
   `x i ^ Q = x (i - d)` for all `i` that tends to zero at `-∞` have norm less than one, if the norm
   is power-multiplicative.
@@ -46,14 +48,14 @@ namespace TauCeti
 public section
 
 /-- If a sequence tends to zero at `-∞`, a lower bound for its norms along a backward progression
-`i - k * d` is at most zero. -/
-private theorem nonpos_of_forall_le_norm_sub_mul {E : Type*} [SeminormedAddGroup E] {d : ℕ}
+`i - k * d`, `k = 0, 1, …`, `d > 0`, is at most zero. -/
+theorem nonpos_of_forall_le_norm_sub_mul {E : Type*} [SeminormedAddGroup E] {d : ℤ}
     (hd : 0 < d) {x : ℤ → E} (hdecay : Tendsto x atBot (𝓝 0)) {c : ℝ} {i : ℤ}
-    (h : ∀ k : ℕ, c ≤ ‖x (i - k * (d : ℤ))‖) : c ≤ 0 := by
-  have hback : Tendsto (fun k : ℕ ↦ i - k * (d : ℤ)) atTop atBot := by
+    (h : ∀ k : ℕ, c ≤ ‖x (i - k * d)‖) : c ≤ 0 := by
+  have hback : Tendsto (fun k : ℕ ↦ i - k * d) atTop atBot := by
     simp only [sub_eq_add_neg, ← nsmul_eq_mul, ← smul_neg]
     exact tendsto_atBot_add_const_left _ i
-      (tendsto_id.atTop_nsmul_neg_const (neg_neg_of_pos (Int.natCast_pos.2 hd)))
+      (tendsto_id.atTop_nsmul_neg_const (neg_neg_of_pos hd))
   exact (ge_of_tendsto' (hdecay.comp hback).norm h).trans_eq norm_zero
 
 /-- If the norm is power-multiplicative and a sequence with `x i ^ Q = x (i - d)` for all `i` and
@@ -70,11 +72,12 @@ theorem norm_lt_one_of_pow_eq_of_tendsto_atBot {R : Type*} [SeminormedRing R]
       have h1 : x i = 1 := by rw [← add_sub_cancel_right i (d : ℤ), ← hx, pow_zero]
       rwa [h1, one_pow, ← h1]
     · exact (one_le_pow₀ h).trans_eq (hR _ (pow_pos hQ k)).symm
-  exact one_pos.not_ge (nonpos_of_forall_le_norm_sub_mul hd hdecay hbound)
+  exact one_pos.not_ge (nonpos_of_forall_le_norm_sub_mul (Int.natCast_pos.2 hd) hdecay hbound)
 
 variable {R : Type*} [NormedRing R]
 
-/-- Along the backward progression `i - k * d`, the norms stay above `min 1 ‖x i‖`. -/
+/-- If `x i ^ Q = x (i + d)` for all `i`, the norms along the backward progression `i - k * d` stay
+above `min 1 ‖x i‖`. -/
 private theorem min_one_norm_le_norm_of_pow_eq {Q d : ℕ} {x : ℤ → R}
     (hx : ∀ i, x i ^ Q = x (i + d)) (i : ℤ) (k : ℕ) :
     min 1 ‖x i‖ ≤ ‖x (i - k * (d : ℤ))‖ := by
@@ -96,7 +99,8 @@ is zero as soon as it tends to zero at `-∞`. -/
 theorem eq_zero_of_pow_eq_of_tendsto_atBot {Q d : ℕ} (hd : 0 < d) {x : ℤ → R}
     (hx : ∀ i, x i ^ Q = x (i + d)) (hdecay : Tendsto x atBot (𝓝 0)) : x = 0 := by
   funext i
-  have hle := nonpos_of_forall_le_norm_sub_mul hd hdecay (min_one_norm_le_norm_of_pow_eq hx i)
+  have hle := nonpos_of_forall_le_norm_sub_mul (Int.natCast_pos.2 hd) hdecay
+    (min_one_norm_le_norm_of_pow_eq hx i)
   rw [min_le_iff, norm_le_zero_iff] at hle
   exact hle.resolve_left one_pos.not_ge
 

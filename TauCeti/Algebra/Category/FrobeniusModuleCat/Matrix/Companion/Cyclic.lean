@@ -60,15 +60,13 @@ noncomputable def cyclicModuleBasis :
     Module.Basis (Fin (n + 1)) S (cyclicModule σ hu n).carrier :=
   Pi.basisFun _ _
 
-variable {σ n}
+instance : Module.Finite S (cyclicModule σ hu n).carrier :=
+  .of_basis (cyclicModuleBasis σ hu n)
 
-/-- The last column of the companion matrix of `X ^ (n + 1) - c` is `(c, 0, …, 0)`. -/
-private theorem neg_coeff_monomial_sub_C (c : S) (i : Fin (n + 1)) :
-    -(SkewPolynomial.monomial (n + 1) 1 - SkewPolynomial.C c : SkewPolynomial S).coeff i =
-      (Pi.single 0 c : Fin (n + 1) → S) i := by
-  induction i using Fin.cases with
-  | zero => simp
-  | succ i => simp [SkewPolynomial.coeff_monomial, i.isLt.ne]
+instance : Module.Free S (cyclicModule σ hu n).carrier :=
+  .of_basis (cyclicModuleBasis σ hu n)
+
+variable {σ n}
 
 /-- The matrix of the Frobenius of the cyclic module in `cyclicModuleBasis` is the companion matrix
 with last column `(u, 0, …, 0)`. -/
@@ -79,7 +77,7 @@ theorem coe_systemMatrix_cyclicModuleBasis_inv :
   refine (congrArg (fun A : GL (Fin (n + 1)) S ↦ A⁻¹.val)
     (MatrixDifferenceSystem.systemMatrix_toFrobeniusModule _)).trans ?_
   rw [inv_inv, Matrix.GeneralLinearGroup.val_mk'', SkewPolynomial.companion_def,
-    funext (neg_coeff_monomial_sub_C u)]
+    funext (SkewPolynomial.neg_coeff_monomial_succ_sub_C u)]
 
 /-- The Frobenius of the cyclic module sends each basis vector before the last to the next one. -/
 @[simp]
@@ -98,7 +96,7 @@ theorem frobenius_cyclicModuleBasis_last :
   have hsum : ∑ i : Fin (n + 1), (Pi.single 0 u : _ → S) i • Pi.basisFun S _ i =
       u • Pi.basisFun S (Fin (n + 1)) 0 := by
     simp [Pi.single_apply, -Pi.basisFun_apply]
-  simp only [← neg_coeff_monomial_sub_C] at hsum
+  simp only [← SkewPolynomial.neg_coeff_monomial_succ_sub_C] at hsum
   -- By definition, `cyclicModuleBasis` is the standard basis of a companion system.
   exact ((congrArg _ (Pi.basisFun_apply _ _ (Fin.last n))).trans
     (MatrixDifferenceSystem.ofCompanion_frobenius_basis_last _ _)).trans hsum

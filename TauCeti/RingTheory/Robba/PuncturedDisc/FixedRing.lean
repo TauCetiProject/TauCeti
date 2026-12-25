@@ -47,8 +47,8 @@ open OpenAnnulusRing
 
 variable {R : Type*} [NormedCommRing R] {p : ℕ} [ExpChar R p] {n : ℕ}
 
-/-- A formal Laurent series whose coefficients are fixed by the `p ^ n`-th power map converges on
-the punctured open unit disc. -/
+/-- For a power-multiplicative norm and `p ^ n > 1`, a formal Laurent series whose coefficients are
+fixed by the `p ^ n`-th power map converges on the punctured open unit disc. -/
 private theorem coeff_mem_annularCoeff (hR : IsPowMul (‖·‖ : R → ℝ)) (hq : 1 < p ^ n)
     (f : LaurentSeries (frobeniusFixedSubring R p n)) :
     (fun i ↦ (f.coeff i : R)) ∈ annularCoeff R 0 := by
@@ -62,7 +62,8 @@ private theorem coeff_mem_annularCoeff (hR : IsPowMul (‖·‖ : R → ℝ)) (h
 
 variable [IsUltrametricDist R] [CompleteSpace R]
 
-/-- A series fixed by the coefficient Frobenius has finitely many terms of negative degree. -/
+/-- If `p ^ n > 1`, a series fixed by the coefficient Frobenius has finitely many terms of negative
+degree. -/
 private theorem bddBelow_support_of_mem_fixedRing (hq : 1 < p ^ n)
     {f : PuncturedDiscRing R} (hf : f ∈ fixedRing R p n) :
     BddBelow (Function.support (f : ℤ → R)) := by

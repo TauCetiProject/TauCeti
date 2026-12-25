@@ -258,6 +258,10 @@ open MonoidalCategory in
 theorem unitFrobenius_apply (r : S) : unitFrobenius σ r = σ r :=
   ((𝟙_ (FrobeniusModuleCat σ)).fixedRingFrobenius_apply r).trans (tensorUnit_frobenius_apply r)
 
+/-- The powers of `unitFrobenius σ` are the iterates of `σ`. -/
+theorem unitFrobenius_pow_apply (k : ℕ) (r : S) : (unitFrobenius σ ^ k) r = σ^[k] r := by
+  rw [pow_apply_eq_iterate, funext (unitFrobenius_apply (σ := σ))]
+
 end frobeniusSubOne
 
 section Complex

@@ -70,7 +70,7 @@ element of `R` has norm less than one exactly when it is topologically nilpotent
   invariants in negative slope.
 * `TauCeti.PuncturedDiscRing.standardDifference_surjective`,
   `TauCeti.PuncturedDiscRing.frobeniusSubOne_standardModule_surjective`: vanishing of the
-  coinvariants in positive slope.
+  coinvariants in positive slope, if `R` is perfect and its norm is power-multiplicative.
 
 ## References
 
@@ -142,8 +142,8 @@ theorem coeff_sub_mul_of_mem_ker_standardDifference {f : PuncturedDiscRing R}
     (f : ℤ → R) (i - k * d) = (f : ℤ → R) i ^ p ^ (n * h * k) := by
   rw [apply_sub_mul_eq_pow_of_pow_eq (mem_ker_standardDifference.1 hf), ← pow_mul]
 
-/-- In a solution of `φ ^ h f = t ^ d f`, going forward by `k * d` degrees takes the
-`p ^ (n * h * k)`-th root of the coefficient. -/
+/-- Over a perfect ring, in a solution of `φ ^ h f = t ^ d f`, going forward by `k * d` degrees takes
+the `p ^ (n * h * k)`-th root of the coefficient. -/
 theorem coeff_add_mul_of_mem_ker_standardDifference [PerfectRing R p] {f : PuncturedDiscRing R}
     (hf : f ∈ LinearMap.ker (standardDifference R p n h d)) (i : ℤ) (k : ℕ) :
     (f : ℤ → R) (i + k * d) = (iterateFrobeniusEquiv R p (n * h * k)).symm ((f : ℤ → R) i) := by
@@ -175,7 +175,8 @@ theorem ker_standardDifference_eq_bot_of_neg (hd : d < 0) :
 
 section PositiveSections
 
-/-- The coefficients of a solution of `φ ^ h f = t ^ d f` with `d > 0` have norm less than one. -/
+/-- For a power-multiplicative norm, the coefficients of a solution of `φ ^ h f = t ^ d f` with
+`d > 0` have norm less than one. -/
 theorem norm_coeff_lt_one_of_mem_ker_standardDifference (hR : IsPowMul (‖·‖ : R → ℝ)) (hd : 0 < d)
     {f : PuncturedDiscRing R} (hf : f ∈ LinearMap.ker (standardDifference R p n h d)) (i : ℤ) :
     ‖(f : ℤ → R) i‖ < 1 := by
@@ -258,8 +259,8 @@ section PositiveSurjective
 
 variable [PerfectRing R p] {d : ℕ}
 
-/-- If the coefficients of `f` vanish below a degree `N`, or if `φ` is the identity, the series
-`∑ tᵈʲ φ⁻⁽ʲ⁺¹⁾ f` converges. -/
+/-- Let `R` be perfect with a power-multiplicative norm and let `d > 0`. If the coefficients of `f`
+vanish below a degree `N`, or if `p ^ n = 1`, the series `∑ tᵈʲ φ⁻⁽ʲ⁺¹⁾ f` converges. -/
 private theorem summable_forward (hR : IsPowMul (‖·‖ : R → ℝ)) (hd : 0 < d) {N : ℤ}
     {f : PuncturedDiscRing R} (hf : p ^ n ≠ 1 → ∀ i < N, (f : ℤ → R) i = 0) :
     Summable fun j : ℕ ↦
@@ -296,8 +297,8 @@ private theorem summable_forward (hR : IsPowMul (‖·‖ : R → ℝ)) (hd : 0 
           rw [max_mul_of_nonneg _ _ (by positivity), one_mul]
       _ ≤ C := max_le_max (zpow_le_zpow_right_of_le_one₀ h₀ h₁.le hm) (le_laurentGaussNorm hb m)
 
-/-- If the coefficients of `f` have norm at most `1 / 2`, the series `∑ t⁻ᵈ⁽ʲ⁺¹⁾ φʲ f`
-converges. -/
+/-- Let `R` be perfect with a power-multiplicative norm and let `p ^ n > 1`. If the coefficients of
+`f` have norm at most `1 / 2`, the series `∑ t⁻ᵈ⁽ʲ⁺¹⁾ φʲ f` converges. -/
 private theorem summable_backward (hR : IsPowMul (‖·‖ : R → ℝ)) (hq : 1 < p ^ n)
     {f : PuncturedDiscRing R} (hf : ∀ i, ‖(f : ℤ → R) i‖ ≤ 1 / 2) :
     Summable fun j : ℕ ↦
@@ -532,8 +533,9 @@ theorem ker_frobeniusSubOne_standardModule_eq_bot_of_neg (hd : d < 0) :
     Submodule.subsingleton_iff_eq_bot]
   exact ker_standardDifference_eq_bot_of_neg hd
 
-/-- **The standard modules of positive degree have no Frobenius coinvariants**: `F - 1` is
-surjective for the Frobenius `F` of the standard module of rank `h` and degree `d > 0`. -/
+/-- **The standard modules of positive degree have no Frobenius coinvariants**: over a perfect ring
+with a power-multiplicative norm, `F - 1` is surjective for the Frobenius `F` of the standard module
+of rank `h` and degree `d > 0`. -/
 theorem frobeniusSubOne_standardModule_surjective [PerfectRing R p] (hR : IsPowMul (‖·‖ : R → ℝ))
     (hd : 0 < d) : Function.Surjective (standardModule R p n h d).frobeniusSubOne := by
   rw [← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff,

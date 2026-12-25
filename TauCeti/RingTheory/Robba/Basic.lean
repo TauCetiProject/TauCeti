@@ -299,8 +299,8 @@ theorem LaurentConvergesAt.pow (ha : LaurentConvergesAt ρ a) (hk : k ≠ 0) :
   rw [mul_pow, zpow_pow_eq_of_pow_eq rfl, norm_mul, norm_mul, norm_norm, norm_pow, norm_norm]
   exact mul_le_mul_of_nonneg_right (norm_pow_le' (a n) (Nat.pos_of_ne_zero hk)) (norm_nonneg _)
 
-/-- The Gauss norm at `ρ ^ k` of the family of `k`-th powers of the coefficients is at most the
-`k`-th power of the Gauss norm at `ρ`. -/
+/-- For a family whose weighted norms at `ρ ≥ 0` are bounded and for `k ≠ 0`, the Gauss norm at
+`ρ ^ k` of the family of `k`-th powers is at most the `k`-th power of the Gauss norm at `ρ`. -/
 theorem laurentGaussNorm_pow_le (ha : BddAbove (Set.range fun n ↦ ‖a n‖ * ρ ^ n)) (hρ : 0 ≤ ρ)
     (hk : k ≠ 0) : laurentGaussNorm (ρ ^ k) (a ^ k) ≤ laurentGaussNorm ρ a ^ k :=
   laurentGaussNorm_le fun n ↦ calc
