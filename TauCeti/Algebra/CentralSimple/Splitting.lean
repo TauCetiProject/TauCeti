@@ -28,6 +28,7 @@ import Mathlib.RingTheory.SimpleRing.Congr
 import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.CentralSimple.BaseChange
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.Algebra.CentralSimple.Wedderburn
 import TauCeti.Algebra.Central.Quaternion
 
@@ -164,12 +165,7 @@ variable {K A L} in
 centrality descends from `L ⊗[K] A` to `A`. -/
 theorem IsSplittingField.isCentral (h : IsSplittingField K A L) : Algebra.IsCentral K A := by
   obtain ⟨m, ⟨φ⟩⟩ := (isSplittingField_iff K A L).1 h
-  -- `φ` carries the centre of `L ⊗[K] A` into the centre of the matrix algebra, which is `L`.
-  have : Algebra.IsCentral L (L ⊗[K] A) := ⟨fun x hx ↦ by
-    have hφx : φ x ∈ Subalgebra.center L (Matrix (Fin m) (Fin m) L) :=
-      (MulEquivClass.apply_mem_center_iff φ).mpr hx
-    obtain ⟨l, hl⟩ := Algebra.mem_bot.mp (Algebra.IsCentral.out hφx)
-    exact Algebra.mem_bot.mpr ⟨l, φ.injective ((φ.commutes l).trans hl)⟩⟩
+  have : Algebra.IsCentral L (L ⊗[K] A) := .of_algEquiv' L φ.symm
   exact .of_baseChange (L := L)
 
 variable {K A L} in
