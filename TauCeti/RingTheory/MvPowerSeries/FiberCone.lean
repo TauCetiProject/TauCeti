@@ -91,12 +91,14 @@ theorem exists_mvPolynomial_algEquiv_fiberCone_maximalIdeal
     AlgEquiv.ofBijective (Algebra.ofId k _) bijective_algebraMap_residueField
   let g := (MvPolynomial.renameEquiv (IsLocalRing.ResidueField R) u).trans
     (TauCeti.IsRegularLocalRing.associatedGradedEquiv hs hn)
+  -- The scalar rings agree definitionally since ResidueField R unfolds to R ⧸ maximalIdeal R.
+  -- The target (maximalIdeal R).ReesQuotient is definitionally (maximalIdeal R).FiberCone
+  -- since both quotient the Rees algebra by the extension of the maximal ideal.
   let e := g.trans (Ideal.ReesQuotient.equivAssociatedGraded (maximalIdeal R)).symm
   refine ⟨(MvPolynomial.mapAlgEquiv σ c).trans (e.restrictScalars k), fun i ↦ ?_⟩
   rw [AlgEquiv.trans_apply, MvPolynomial.mapAlgEquiv_apply, MvPolynomial.map_X]
   refine (AlgEquiv.restrictScalars_apply k e _).trans ?_
   have hindex : rs[(u i : ℕ)] = X i := by simp [rs, u]
-  -- The two comparisons use the residue field and its quotient presentation respectively.
   refine (AlgEquiv.trans_apply g (ReesQuotient.equivAssociatedGraded _).symm _).trans ?_
   simp only [g, AlgEquiv.trans_apply, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X,
     TauCeti.IsRegularLocalRing.associatedGradedEquiv_X]
