@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.Inverse
 public import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
 public import TauCeti.Combinatorics.Enumerative.PPartition
+public import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.Combinatorics.Enumerative.PPartition.Cone
 import TauCeti.RingTheory.MvPowerSeries.Inverse
 
@@ -20,8 +21,8 @@ have the generating function
 `F_(P,γ) = ∑_f ∏_t x_t^(f t)`
 
 in variables indexed by the elements of `P` (`TauCeti.pPartitionMvGenFun R γ`). It records every
-`(P, γ)`-partition, and the enumerators of P-partitions by size or by values are specializations of
-it.
+`(P, γ)`-partition; setting every `x_t` to `q` gives the enumerator by size
+(`TauCeti.pPartitionGenFun`).
 
 **Stanley's theorem** expresses it as a sum of explicit fractions over the linear extensions of `P`.
 For a listing `w : Fin n ≃ P` of the elements of `P`, let
@@ -101,9 +102,7 @@ theorem _root_.Monotone.coeff_pPartitionMvGenFun [PartialOrder P] [Preorder L] {
     (hγ : Monotone γ) (d : P →₀ ℕ) [Decidable (Monotone ⇑d)] :
     coeff d (pPartitionMvGenFun R γ) = if Monotone ⇑d then 1 else 0 := by
   classical
-  rw [TauCeti.coeff_pPartitionMvGenFun]
-  exact ite_congr (propext ⟨IsPPartition.monotone, fun hd =>
-    ⟨hd, fun _ _ hst hlt => absurd (hγ hst.le) hlt.not_ge⟩⟩) (fun _ => rfl) fun _ => rfl
+  simp only [TauCeti.coeff_pPartitionMvGenFun, hγ.isPPartition_iff_monotone]
 
 /-- For a strictly antitone labelling, the generating function of the P-partitions is that of the
 strictly monotone maps `P → ℕ`. -/
@@ -111,9 +110,7 @@ theorem _root_.StrictAnti.coeff_pPartitionMvGenFun [PartialOrder P] [Preorder L]
     (hγ : StrictAnti γ) (d : P →₀ ℕ) [Decidable (StrictMono ⇑d)] :
     coeff d (pPartitionMvGenFun R γ) = if StrictMono ⇑d then 1 else 0 := by
   classical
-  rw [TauCeti.coeff_pPartitionMvGenFun]
-  exact ite_congr (propext ⟨fun hd _ _ hst => hd.lt hst (hγ hst), fun hd =>
-    ⟨hd.monotone, fun _ _ hst _ => hd hst⟩⟩) (fun _ => rfl) fun _ => rfl
+  simp only [TauCeti.coeff_pPartitionMvGenFun, hγ.isPPartition_iff_strictMono]
 
 open Classical in
 /-- The **generating function of the cone of `w`**, for a listing `w : Fin n ≃ P` of the elements of
@@ -228,7 +225,8 @@ theorem coe_pPartitionConeDenom (w : Fin n → P) :
   rw [pPartitionConeDenom, ← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_prod]
   simp only [map_sub, map_one, MvPolynomial.coeToMvPowerSeries.ringHom_apply]
 
-/-- The constant coefficient of `D_w` is `1`. -/
+/-- The constant coefficient of `D_w` is `1`. With `MvPolynomial.constantCoeff_coe`, `simp` uses it
+also for `D_w` as a power series, as `MvPowerSeries.mul_invOfUnit` requires. -/
 @[simp]
 theorem constantCoeff_pPartitionConeDenom (w : Fin n → P) :
     MvPolynomial.constantCoeff (pPartitionConeDenom R w) = 1 := by
@@ -240,8 +238,8 @@ theorem constantCoeff_pPartitionConeDenom (w : Fin n → P) :
 /-- `D_w` is a unit in the ring of power series. -/
 theorem isUnit_coe_pPartitionConeDenom (w : Fin n → P) :
     IsUnit (pPartitionConeDenom R w : MvPowerSeries P R) := by
-  rw [MvPowerSeries.isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply,
-    MvPolynomial.coeff_coe, ← MvPolynomial.constantCoeff_eq, constantCoeff_pPartitionConeDenom]
+  rw [MvPowerSeries.isUnit_iff_constantCoeff, MvPolynomial.constantCoeff_coe,
+    constantCoeff_pPartitionConeDenom]
   exact isUnit_one
 
 /-- In the coordinates `a` of the cone of `w`, the exponent of the monomial of a function is
@@ -324,8 +322,7 @@ theorem pPartitionConeMvGenFun_eq_mul_invOfUnit (γ : P → L) (w : Fin n ≃ P)
         invOfUnit (pPartitionConeDenom R w : MvPowerSeries P R) 1 := by
   rw [← pPartitionConeMvGenFun_mul_pPartitionConeDenom, mul_assoc, mul_invOfUnit, mul_one]
   -- the constant coefficient of `D_w` is `1`
-  rw [← coeff_zero_eq_constantCoeff_apply, MvPolynomial.coeff_coe, ← MvPolynomial.constantCoeff_eq,
-    constantCoeff_pPartitionConeDenom, Units.val_one]
+  rw [MvPolynomial.constantCoeff_coe, constantCoeff_pPartitionConeDenom, Units.val_one]
 
 end Ring
 

@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.PPartition
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Nat.Count
 import Mathlib.Tactic.Ring
 
 /-!
@@ -28,9 +29,11 @@ to the function `f` with
 
 so that `a` records the increments of `f` along `w` beyond the forced increases at the descents. In
 these coordinates the size of `f` is `comaj(γ ∘ w) + ∑_i (n - i) a i`, and its largest value is
-`des(γ ∘ w) + ∑_i a i`. By the fundamental theorem of P-partitions
-(`TauCeti.setOf_isPPartition_eq_iUnion`) the `(P, γ)`-partitions are the disjoint union of the cones
-of the linear extensions of `P`, so these formulas evaluate generating functions of P-partitions.
+`des(γ ∘ w) + ∑_i a i`. For a finite poset `P` and an injective labelling `γ`, the fundamental
+theorem of P-partitions (`TauCeti.setOf_isPPartition_eq_iUnion` and
+`TauCeti.pairwise_disjoint_setOf_isPPartition_comp`) says that the `(P, γ)`-partitions are the
+disjoint union of the cones of the linear extensions of `P`, so these formulas evaluate generating
+functions of P-partitions.
 
 The parametrization only uses the set of positions at which the increase is strict, and it is proved
 for the weakly increasing sequences that increase strictly after each position in any set `D`
@@ -45,6 +48,9 @@ for the weakly increasing sequences that increase strictly after each position i
 ## Main results
 
 * `TauCeti.pPartitionConeEquiv_apply_apply`: the formula for the values.
+* `TauCeti.pPartitionConeEquiv_symm_apply_of_val_eq_zero` and
+  `TauCeti.pPartitionConeEquiv_symm_apply_of_val_eq_succ`: the coordinates of a function in the
+  cone.
 * `TauCeti.sum_pPartitionConeEquiv_apply`: the size of a function in the cone.
 * `TauCeti.forall_pPartitionConeEquiv_apply_lt_iff`: the functions in the cone with values below
   `m`.
@@ -65,27 +71,17 @@ section Monotone
 
 variable {n : ℕ} (D : Finset ℕ)
 
-/-- The number of positions `k ∈ D` before `i`: the forced increases of a sequence that increases
-strictly after each position in `D`, up to position `i`. -/
-private def forcedCount (i : ℕ) : ℕ := #{k ∈ D | k < i}
-
-private theorem forcedCount_succ (i : ℕ) :
-    forcedCount D (i + 1) = forcedCount D i + if i ∈ D then 1 else 0 := by
-  have : {k ∈ D | k < i + 1} = {k ∈ D | k < i} ∪ {k ∈ D | k = i} := by
-    ext k
-    simp only [mem_filter, mem_union, Nat.lt_succ_iff_lt_or_eq, and_or_left]
-  rw [forcedCount, forcedCount, this, card_union_of_disjoint (disjoint_filter.mpr
-    fun _ _ h h' => by omega), filter_eq']
-  split_ifs <;> simp
-
-private theorem forcedCount_mono : Monotone (forcedCount D) := fun _ _ h =>
-  card_le_card fun k hk => by
-    rw [mem_filter] at hk ⊢
-    exact ⟨hk.1, hk.2.trans_le h⟩
+/-- `Nat.count (· ∈ D) i` is the number of positions `k ∈ D` before `i`: the forced increases of a
+sequence that increases strictly after each position in `D`, up to position `i`. -/
+private theorem count_mem_eq_card_filter (i : ℕ) : Nat.count (· ∈ D) i = #{k ∈ D | k < i} := by
+  rw [Nat.count_eq_card_filter_range]
+  congr 1
+  ext k
+  simp [and_comm]
 
 /-- The sum of the forced counts over the positions `i < n` is the comajor index of `D`. -/
-private theorem sum_forcedCount : ∑ i : Fin n, forcedCount D i = comaj D n := by
-  simp only [forcedCount, card_filter, comaj_def]
+private theorem sum_card_filter_lt : ∑ i : Fin n, #{k ∈ D | k < (i : ℕ)} = comaj D n := by
+  simp only [card_filter, comaj_def]
   rw [sum_comm]
   refine sum_congr rfl fun k _ => ?_
   rw [Fin.sum_univ_eq_sum_range (fun i => if k < i then 1 else 0), ← card_filter]
@@ -97,7 +93,8 @@ private theorem sum_forcedCount : ∑ i : Fin n, forcedCount D i = comaj D n := 
   omega
 
 /-- The sequence with increments `e` beyond the forced increases after the positions in `D`. -/
-private def ofIncr (e : Fin n → ℕ) (i : Fin n) : ℕ := forcedCount D i + ∑ j ∈ Iic i, e j
+private def ofIncr (e : Fin n → ℕ) (i : Fin n) : ℕ :=
+  Nat.count (· ∈ D) i + ∑ j ∈ Iic i, e j
 
 private theorem ofIncr_of_val_eq_zero (e : Fin n → ℕ) {i : Fin n} (hi : (i : ℕ) = 0) :
     ofIncr D e i = e i := by
@@ -105,7 +102,7 @@ private theorem ofIncr_of_val_eq_zero (e : Fin n → ℕ) {i : Fin n} (hi : (i :
     ext j
     rw [mem_Iic, mem_singleton, Fin.le_def, Fin.ext_iff]
     omega
-  simp [ofIncr, this, forcedCount, hi]
+  simp [ofIncr, this, hi]
 
 private theorem ofIncr_of_val_eq_succ (e : Fin n → ℕ) {i j : Fin n} (hij : (j : ℕ) = i + 1) :
     ofIncr D e j = ofIncr D e i + e j + if (i : ℕ) ∈ D then 1 else 0 := by
@@ -113,11 +110,11 @@ private theorem ofIncr_of_val_eq_succ (e : Fin n → ℕ) {i j : Fin n} (hij : (
     ext k
     rw [mem_Iic, mem_cons, mem_Iic, Fin.le_def, Fin.le_def, Fin.ext_iff]
     omega
-  rw [ofIncr, ofIncr, this, sum_cons, hij, forcedCount_succ]
+  rw [ofIncr, ofIncr, this, sum_cons, hij, Nat.count_succ]
   ring
 
 private theorem monotone_ofIncr (e : Fin n → ℕ) : Monotone (ofIncr D e) := fun _ _ h =>
-  add_le_add (forcedCount_mono D h) (sum_le_sum_of_subset (Iic_subset_Iic.mpr h))
+  add_le_add (Nat.count_monotone _ h) (sum_le_sum_of_subset (Iic_subset_Iic.mpr h))
 
 private theorem ofIncr_lt_ofIncr (e : Fin n → ℕ) {i j : Fin n} (hi : (i : ℕ) ∈ D)
     (hij : (j : ℕ) = i + 1) : ofIncr D e i < ofIncr D e j := by
@@ -176,15 +173,33 @@ def monotoneStrictAtEquiv : (Fin n → ℕ) ≃ {f : Fin n → ℕ // Monotone f
 /-- The value at `k` of the sequence with increments `a`. -/
 @[simp]
 theorem monotoneStrictAtEquiv_apply (a : Fin n → ℕ) (k : Fin n) :
-    (monotoneStrictAtEquiv D a).val k = #{j ∈ D | j < (k : ℕ)} + ∑ i ∈ Iic k, a i :=
-  (rfl)
+    (monotoneStrictAtEquiv D a).val k = #{j ∈ D | j < (k : ℕ)} + ∑ i ∈ Iic k, a i := by
+  rw [← count_mem_eq_card_filter]
+  rfl
+
+/-- The first increment of a sequence is its first value. -/
+theorem monotoneStrictAtEquiv_symm_apply_of_val_eq_zero
+    (f : {f : Fin n → ℕ // Monotone f ∧
+      ∀ i j : Fin n, (i : ℕ) ∈ D → (j : ℕ) = i + 1 → f i < f j})
+    {j : Fin n} (hj : (j : ℕ) = 0) : (monotoneStrictAtEquiv D).symm f j = f.val j :=
+  toIncr_of_val_eq_zero D f.val hj
+
+/-- The increment of a sequence `f` at the position `j = i + 1` is `f j - f i`, less the forced
+increase by `1` if `i ∈ D`. -/
+theorem monotoneStrictAtEquiv_symm_apply_of_val_eq_succ
+    (f : {f : Fin n → ℕ // Monotone f ∧
+      ∀ i j : Fin n, (i : ℕ) ∈ D → (j : ℕ) = i + 1 → f i < f j})
+    {i j : Fin n} (hij : (j : ℕ) = i + 1) :
+    (monotoneStrictAtEquiv D).symm f j =
+      f.val j - f.val i - if (i : ℕ) ∈ D then 1 else 0 :=
+  toIncr_of_val_eq_succ D f.val hij
 
 /-- The sequence with increments `a` has sum `comaj(D) + ∑_i (n - i) a i`. -/
 theorem sum_monotoneStrictAtEquiv_apply (a : Fin n → ℕ) :
     ∑ k, (monotoneStrictAtEquiv D a).val k = comaj D n + ∑ i : Fin n, (n - i) * a i := by
   simp only [monotoneStrictAtEquiv_apply, sum_add_distrib]
   congr 1
-  · exact sum_forcedCount D
+  · exact sum_card_filter_lt D
   · rw [sum_comm' (s' := fun j => Ici j) (t' := univ) fun i j => by simp]
     simp [Fin.card_Ici]
 
@@ -237,6 +252,20 @@ theorem pPartitionConeEquiv_apply_apply (a : Fin n → ℕ) (k : Fin n) :
     (pPartitionConeEquiv γ w a).val (w k) =
       #{j ∈ descentSet (γ ∘ w) | j < (k : ℕ)} + ∑ i ∈ Iic k, a i := by
   rw [← monotoneStrictAtEquiv_apply, ← pPartitionConeEquiv_apply_comp, Function.comp_apply]
+
+/-- The first coordinate of a function `f` in the cone of `w` is its value at `w 0`. -/
+theorem pPartitionConeEquiv_symm_apply_of_val_eq_zero
+    (f : {f : P → ℕ // IsPPartition (γ ∘ w) (f ∘ w)}) {j : Fin n} (hj : (j : ℕ) = 0) :
+    (pPartitionConeEquiv γ w).symm f j = f.val (w j) :=
+  monotoneStrictAtEquiv_symm_apply_of_val_eq_zero _ _ hj
+
+/-- The coordinate at the position `j = i + 1` of a function `f` in the cone of `w` is
+`f (w j) - f (w i)`, less the forced increase by `1` if `i` is a descent of `γ ∘ w`. -/
+theorem pPartitionConeEquiv_symm_apply_of_val_eq_succ
+    (f : {f : P → ℕ // IsPPartition (γ ∘ w) (f ∘ w)}) {i j : Fin n} (hij : (j : ℕ) = i + 1) :
+    (pPartitionConeEquiv γ w).symm f j =
+      f.val (w j) - f.val (w i) - if (i : ℕ) ∈ descentSet (γ ∘ w) then 1 else 0 :=
+  monotoneStrictAtEquiv_symm_apply_of_val_eq_succ _ _ hij
 
 /-- **The size of a function in a cone**: the function with coordinates `a` in the cone of `w` has
 size `comaj(γ ∘ w) + ∑_i (n - i) a i`. -/

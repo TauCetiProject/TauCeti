@@ -42,6 +42,7 @@ word backwards, with the order of the letters reversed, exchanges the two
 
 * `TauCeti.mem_descentSet`, `TauCeti.mem_descentSet_iff_lt`,
   `TauCeti.mem_descentSet_iff_succ_lt`: membership in the descent set.
+* `TauCeti.descentSet_eq_iff`: which finite set is the descent set of a word.
 * `TauCeti.descentSet_subset_range`, `TauCeti.descentSubset_subset_Icc`: the descent set of a word
   of length `n` lies in `{0, …, n - 2}`, and in `{1, …, n - 1}` with positions counted from `1`.
 * `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
@@ -131,6 +132,20 @@ theorem descentSet_subset_range {n : ℕ} (u : Fin n → L) :
     descentSet u ⊆ Finset.range (n - 1) := fun i hi => by
   have := lt_of_mem_descentSet hi
   exact Finset.mem_range.mpr (by omega)
+
+/-- **Recognizing a descent set**: `D` is the descent set of a word `u` of length `k + 1` exactly
+when it consists of steps `i < k`, and contains `i` just when `u` decreases from `i.castSucc` to
+`i.succ`. For a concrete word both conditions are finite checks. -/
+theorem descentSet_eq_iff {k : ℕ} {u : Fin (k + 1) → L} {D : Finset ℕ} :
+    descentSet u = D ↔
+      D ⊆ Finset.range k ∧ ∀ i : Fin k, (i : ℕ) ∈ D ↔ u i.succ < u i.castSucc := by
+  refine ⟨?_, fun ⟨hD, h⟩ => Finset.ext fun i => ?_⟩
+  · rintro rfl
+    exact ⟨descentSet_subset_range u, fun _ => mem_descentSet_iff_succ_lt⟩
+  · by_cases hi : i < k
+    · exact (mem_descentSet_iff_succ_lt (i := ⟨i, hi⟩)).trans (h ⟨i, hi⟩).symm
+    · exact iff_of_false (fun h' => hi (Nat.lt_of_succ_lt_succ (lt_of_mem_descentSet h')))
+        fun h' => hi (Finset.mem_range.mp (hD h'))
 
 /-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a
 word. -/
