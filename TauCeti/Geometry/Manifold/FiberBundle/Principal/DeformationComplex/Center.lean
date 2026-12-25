@@ -115,7 +115,7 @@ def centerClass : adCohomologyOne hβ hA →ₗ[ℝ] adCenterCohomology G P IB I
     obtain ⟨ξ, hξ⟩ := (mem_comap_range_adCovariantDeriv_iff hβ hA).1 hb
     refine LinearMap.mem_ker.2 ((adCenterCohomology.mk_eq_zero_iff _).2 ?_)
     exact (mem_adCenterExactForms_iff_adCovariantDeriv hβ hA).2
-      ⟨ξ, by rw [← adCenterProjection_adCovariantDeriv, hξ]; rfl⟩
+      ⟨ξ, by rw [← adCenterProjection_adCovariantDeriv, hξ, LinearMap.restrict_apply]⟩
 
 @[simp]
 theorem centerClass_mk (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :

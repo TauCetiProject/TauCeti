@@ -380,8 +380,17 @@ noncomputable def equivProdKerOfRightInverse : V ≃ₗ[R] F × ker f :=
 
 @[simp]
 theorem equivProdKerOfRightInverse_symm_apply (x : F × ker f) :
-    (equivProdKerOfRightInverse f s h).symm x = s x.1 + x.2 :=
-  add_comm _ _
+    (equivProdKerOfRightInverse f s h).symm x = s x.1 + x.2 := by
+  set E := (exact_subtype_ker_map f).splitSurjectiveEquiv (ker f).injective_subtype
+  set e := (E ⟨s, LinearMap.ext h⟩).val
+  -- The inverse of `E` sends a splitting `e` to the section `e.symm ∘ₗ inr`, by its definition.
+  have hs : e.symm ∘ₗ inr R (ker f) F = s := congrArg Subtype.val (E.symm_apply_apply _)
+  have hk : (ker f).subtype = e.symm ∘ₗ inl R (ker f) F := (E ⟨s, LinearMap.ext h⟩).property.1
+  obtain ⟨y, z⟩ := x
+  rw [equivProdKerOfRightInverse, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.symm_prodComm, LinearEquiv.prodComm_apply, Prod.swap_prod_mk,
+    show ((z, y) : ker f × F) = inl R _ F z + inr R _ F y by simp, map_add, add_comm]
+  exact congrArg₂ (· + ·) (LinearMap.congr_fun hs y) (LinearMap.congr_fun hk z).symm
 
 @[simp]
 theorem equivProdKerOfRightInverse_apply_fst (x : V) :

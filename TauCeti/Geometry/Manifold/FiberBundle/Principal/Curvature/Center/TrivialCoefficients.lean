@@ -88,6 +88,12 @@ def adCenterDescend : adTensorialForms G P IB IG k →ₗ[ℝ]
   descendedPairing (Lie.toCenterSubmodule_adjointContinuousLinearMap hZ)
 
 variable (P IB k) in
+theorem adCenterDescend_def :
+    adCenterDescend P IB hZ k =
+      descendedPairing (Lie.toCenterSubmodule_adjointContinuousLinearMap hZ) :=
+  (rfl)
+
+variable (P IB k) in
 /-- The **tensorial form with central values** of a `k`-form on the base with values in the centre
 `𝔷`, when the adjoint action fixes `𝔷`: the pullback along the bundle projection. -/
 def adCenterPullback :
@@ -127,7 +133,7 @@ theorem adCenterPullback_adCenterDescend (η : adTensorialForms G P IB IG k) :
     adCenterPullback P IB hZ k (adCenterDescend P IB hZ k η) =
       adCenterProjection G P IB IG k η := by
   refine Subtype.ext ?_
-  rw [coe_adCenterPullback, SmoothForm.mpullback_mapCoeff, adCenterDescend,
+  rw [coe_adCenterPullback, SmoothForm.mpullback_mapCoeff, adCenterDescend_def,
     mpullback_proj_descendedPairing, coe_adCenterProjection]
   exact SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff (F := EG) (G' := EG)
     Lie.coe_toCenterSubmodule _
@@ -187,7 +193,7 @@ theorem descendedPairing_centerCoord (i : ι) (η : adTensorialForms G P IB IG k
       SmoothForm.componentsEquiv z (adCenterDescend P IB hZ k η) i := by
   refine (eq_descendedPairing_iff.2 ?_).symm
   rw [SmoothForm.componentsEquiv_apply, SmoothForm.mpullback_mapCoeff,
-    adCenterDescend, mpullback_proj_descendedPairing, SmoothForm.mapCoeff_mapCoeff,
+    adCenterDescend_def, mpullback_proj_descendedPairing, SmoothForm.mapCoeff_mapCoeff,
     Lie.centerCoord_def]
 
 variable [Fintype ι] in
