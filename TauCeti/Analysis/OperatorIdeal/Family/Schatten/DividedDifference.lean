@@ -190,8 +190,9 @@ private theorem schattenGauge_sum_sum_div_smul_comp_comp_le_lintegral
   gcongr
   -- Minkowski's inequality, over the index set `s ×ˢ t` of the blocks.
   have hmink := (schattenOperatorGauge p K H).map_sum_integral_smul_le (s := s ×ˢ t)
-    (X := fun k ↦ P k.1 ∘L A ∘L Q k.2) (fun k _ ↦ (schattenGauge_comp_comp_le p _ _ _).trans_lt
-      (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hA) eNorm_lt_top))
+    (X := fun k ↦ P k.1 ∘L A ∘L Q k.2) (fun k _ ↦ (schattenOperatorGauge_apply p _).trans_lt <|
+      (schattenGauge_comp_comp_le p _ _ _).trans_lt
+        (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hA) eNorm_lt_top))
     (f := fun r k ↦ c r k.1 k.2) fun k _ ↦ integrable_fourier_mul_oddExp ψ L _ _
   simp only [schattenOperatorGauge_apply, Finset.sum_product] at hmink
   refine hmink.trans (lintegral_mono fun r ↦ ?_)
