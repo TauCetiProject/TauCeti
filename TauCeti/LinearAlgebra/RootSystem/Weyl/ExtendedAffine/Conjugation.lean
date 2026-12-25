@@ -44,6 +44,9 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 
 * `RootPairing.coweightAffineHom_mem_extendedAffineWeylGroup`: the extended affine Weyl group
   contains the Weyl group, acting on the coweight space.
+* `RootPairing.coweightAffineHom_mul_constVAdd_mul_mem_extendedAffineWeylGroup_iff`: for `x` and `y`
+  in the Weyl group, `x t_v y` lies in the extended affine Weyl group exactly when `v` lies in the
+  coweight lattice.
 * `RootPairing.range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup`: the automorphisms
   of `P` normalize the extended affine Weyl group.
 * `RootPairing.conjExtendedAffineWeylGroup_apply_zero`,
@@ -88,6 +91,18 @@ theorem coweightAffineHom_mem_extendedAffineWeylGroup {w : P.Aut} (hw : w ∈ P.
   rintro _ ⟨i, rfl⟩
   rw [SetLike.mem_coe, Subgroup.mem_comap, coweightAffineHom_reflection]
   exact P.toAffineEquiv_mem_extendedAffineWeylGroup (Subgroup.subset_closure ⟨i, rfl⟩)
+
+variable {P} in
+/-- **An element `x t_v y` with `x` and `y` in the Weyl group lies in the extended affine Weyl group
+exactly when its translation part `v` lies in the coweight lattice.** -/
+@[simp]
+theorem coweightAffineHom_mul_constVAdd_mul_mem_extendedAffineWeylGroup_iff
+    {x y : P.weylGroup} {v : N} :
+    P.coweightAffineHom x * AffineEquiv.constVAdd R N v * P.coweightAffineHom y ∈
+      P.extendedAffineWeylGroup ↔ v ∈ P.coweightLattice := by
+  rw [Subgroup.mul_mem_cancel_right _ (coweightAffineHom_mem_extendedAffineWeylGroup y.property),
+    Subgroup.mul_mem_cancel_left _ (coweightAffineHom_mem_extendedAffineWeylGroup x.property),
+    constVAdd_mem_extendedAffineWeylGroup_iff]
 
 /-! ### Automorphisms normalize the extended affine Weyl group -/
 
