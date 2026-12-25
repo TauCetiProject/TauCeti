@@ -38,10 +38,12 @@ the external products act between the orthogonal sums, on which the equivariant 
 
 ## Main results
 
-* `TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol_adjoint`:
-  the uncut external product of equivariant symbols is equivariant.
-* `TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionExternalProductCotangentSymbol_adjoint`:
-  the cut-off external product of equivariant symbols is equivariant.
+* `hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol_adjoint`, in
+  `TauCeti.IsometricBundleAction`: the uncut external product of equivariant symbols is
+  equivariant.
+* `hermitianSum_externalTensor_sectionExternalProductCotangentSymbol_adjoint`, in
+  `TauCeti.IsometricBundleAction`: the cut-off external product of equivariant symbols is
+  equivariant.
 
 ## References
 
