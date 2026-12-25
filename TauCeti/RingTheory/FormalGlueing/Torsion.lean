@@ -39,6 +39,8 @@ elements killed by a power of `I`, and `IS` for the extended ideal `I.map (algeb
   is bijective without `S` being flat over `R`.
 * `TauCeti.tensorProduct_mk_bijective_of_forall_quotientMap_pow_bijective`: for `I`-power torsion
   modules, it is bijective without flatness if `R ⧸ Iⁿ → S ⧸ IⁿS` is bijective for every `n`.
+* `TauCeti.tensorProduct_mk_bijective_of_isTorsion'`: the same for `f`-power torsion modules, if
+  `R ⧸ (fⁿ) → S ⧸ (fⁿS)` is bijective for every `n`.
 * `TauCeti.primaryComponentEquivTensorProduct`: for finitely generated `I`, the map `m ↦ 1 ⊗ m`
   identifies `Γ_I(M)` with `Γ_{IS}(S ⊗[R] M)` for every `R`-module `M`.
 * `TauCeti.baseChangeHom_bijective_of_primaryComponent_eq_top_right` and
@@ -193,6 +195,19 @@ theorem tensorProduct_mk_bijective_of_forall_quotientMap_pow_bijective
   ⟨tensorProduct_mk_injective_of_forall_isTorsionBySet_pow (fun n _ hN ↦
       (tensorProduct_mk_bijective_of_isTorsionBySet (hI n) hN).1) hM,
     tensorProduct_mk_surjective_of_primaryComponent_eq_top (pow_one I ▸ hI 1).2 hM⟩
+
+omit [Module.Flat R S] hI in
+/-- If `R → S` induces isomorphisms `R ⧸ (fⁿ) ≃ S ⧸ (fⁿS)` for every `n`, for instance for a
+glueing pair, then extension of scalars to `S` does not change an `f`-power torsion module:
+`m ↦ 1 ⊗ m` is a bijection `M → S ⊗[R] M`. No flatness of `S` is needed. This is
+`TauCeti.tensorProduct_mk_bijective_of_forall_quotientMap_pow_bijective` for `I = (f)`. -/
+theorem tensorProduct_mk_bijective_of_isTorsion' {f : R}
+    (hq : ∀ n : ℕ, Bijective (Ideal.quotientMap ((Ideal.span {f ^ n}).map (algebraMap R S))
+      (algebraMap R S) Ideal.le_comap_map))
+    (hM : Module.IsTorsion' M (Submonoid.powers f)) : Bijective (TensorProduct.mk R S M 1) :=
+  tensorProduct_mk_bijective_of_forall_quotientMap_pow_bijective (I := Ideal.span {f})
+    (fun n ↦ Ideal.span_singleton_pow f n ▸ hq n) <| eq_top_iff'.mpr fun m ↦
+      (Ideal.mem_primaryComponent_span_singleton_iff f).mpr ((isTorsion'_powers_iff f).mp hM m)
 
 /-- **`I`-power torsion modules are unchanged by base change.** If `R → S` is flat and
 `R ⧸ I → S ⧸ IS` is bijective, then for every `I`-power torsion `R`-module `M` the map
