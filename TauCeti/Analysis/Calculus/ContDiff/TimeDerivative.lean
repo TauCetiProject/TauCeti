@@ -1,24 +1,28 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.Analysis.Calculus.FDeriv.Uncurry
-import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
+public import Mathlib.Analysis.RCLike.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.ContDiff.Uncurry
+import TauCeti.Analysis.Calculus.MeanValue.Puncture
 
 /-!
 # Joint smoothness from spatial jets and time derivatives
 
-Let `U` be an open subset of a real normed space `E` and let `f j : ℝ → E → F`, `j : ℕ`, be a
+Let `𝕜` be a real or complex normed field, let `S ⊆ 𝕜` and `U ⊆ E` be open,
+and let `f j : 𝕜 → E → F`, `j : ℕ`, be a
 sequence of time-dependent maps in which each is the time derivative of the previous one, jet by
 jet: for every order `m`, the spatial derivative `D^m (f j t) x` is differentiable in `t` with
-derivative `D^m (f (j + 1) t) x`. If moreover all these spatial derivatives are jointly continuous
-in `(t, x)` on `ℝ × U`, then `(t, x) ↦ f 0 t x` is jointly smooth on `ℝ × U`
-(`contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv`), and the finite-order statement holds with
-the hypotheses restricted to the orders `m ≤ n`
+derivative `D^m (f (j + 1) t) x`. If moreover the spatial slices are smooth on `U` and all these
+spatial derivatives are jointly continuous in `(t, x)` on `S × U`, then `(t, x) ↦ f 0 t x` is
+jointly smooth on `S × U` (`contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv`). The finite-order
+statement requires spatial regularity `C^(n - j)` for `j ≤ n`, continuity of jets for
+`j + m ≤ n`, and their time derivatives only for `j + m < n`
 (`contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le`).
 
 This is a converse to the joint continuity of the spatial jets of a jointly smooth family. Its use
@@ -27,12 +31,26 @@ orders for the topology of compact convergence of all derivatives, as a jointly 
 for such a curve the hypotheses are the continuity and the differentiability of the curve, read
 through the continuous linear maps `f ↦ D^m f x`.
 
-The proof is by induction on the order. The first derivative of `(t, x) ↦ f 0 t x` is
-`(τ, v) ↦ τ • f 1 t x + D (f 0 t) x v`, by the criterion of continuous partial derivatives
-(`TauCeti.hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt`). Both of its components again
-satisfy the hypotheses: the first is the shifted sequence `j ↦ f (j + 1)`, and the second the
-sequence of spatial derivatives `j ↦ D (f j ·)`, whose jets are those of `f j` of one order
-higher.
+The proof increases the joint regularity of all spatial jets simultaneously. At each step,
+the partial derivatives of the `q`-th jet of `f j` are the `q`-th jet of `f (j + 1)` in time
+and the `(q + 1)`-th jet of `f j` in space.
+
+On an open set of times over a real or complex normed field,
+`IsOpen.contDiffOn_succ_iteratedFDeriv_of_hasDerivAt` gains one order of joint regularity of a
+spatial jet from its time derivative and the next spatial jet. On an open real time domain,
+suppose the spatial slices are smooth and all spatial jets are jointly continuous. If every
+finite order of joint regularity of the jets passes to their prescribed time derivatives, the
+jets are jointly smooth even when the derivatives are given only away from a single time
+(`IsOpen.contDiffOn_iteratedFDeriv_of_hasDerivAt_iteratedFDeriv_of_ne`). At that time, continuity
+gives the proposed derivative by `Filter.Eventually.hasDerivAt_of_nhdsNE`. The zeroth-jet
+equivalence recovers joint smoothness of the family.
+
+## References
+
+* John Morgan and Gang Tian, *Ricci Flow and the Poincaré Conjecture*,
+  Clay Mathematics Monographs 3, 2007.
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
@@ -44,137 +62,140 @@ namespace TauCeti
 
 universe u v
 
-variable {E : Type u} {F : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Set E}
+/-- One order of joint regularity follows from the same order of regularity of both
+partial derivatives, expressed as the time derivative and the next spatial derivative.
+The current spatial jet need only be differentiable in space. -/
+theorem _root_.IsOpen.contDiffOn_succ_iteratedFDeriv_of_hasDerivAt
+    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {U : Set E} {J : Set 𝕜} (hU : IsOpen U) (hJ : IsOpen J)
+    {f : 𝕜 → E → F} {q : ℕ} {k : ℕ∞} {Q : 𝕜 → E → E [×q]→L[𝕜] F}
+    (hspatial : ∀ t ∈ J, DifferentiableOn 𝕜 (iteratedFDeriv 𝕜 q (f t)) U)
+    (htime : ∀ t ∈ J, ∀ x ∈ U, HasDerivAt (fun s ↦ iteratedFDeriv 𝕜 q (f s) x) (Q t x) t)
+    (hQ : ContDiffOn 𝕜 k (uncurry Q) (J ×ˢ U))
+    (hnext : ContDiffOn 𝕜 k (fun p : 𝕜 × E ↦ iteratedFDeriv 𝕜 (q + 1) (f p.1) p.2)
+      (J ×ˢ U)) :
+    ContDiffOn 𝕜 ((k : ℕ∞ω) + 1) (fun p : 𝕜 × E ↦ iteratedFDeriv 𝕜 q (f p.1) p.2)
+      (J ×ˢ U) := by
+  let spaceMap : (E [×(q + 1)]→L[𝕜] F) ≃ₗᵢ[𝕜] (E →L[𝕜] (E [×q]→L[𝕜] F)) :=
+    continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (q + 1) ↦ E) F
+  let dx := fun t x ↦ spaceMap (iteratedFDeriv 𝕜 (q + 1) (f t) x)
+  -- Specify both spaces to select the same module instances as the spatial jets.
+  have hs : ContDiff 𝕜 k spaceMap := LinearIsometryEquiv.contDiff (𝕜 := 𝕜) (n := k)
+    (E := E [×(q + 1)]→L[𝕜] F) (F := E →L[𝕜] (E [×q]→L[𝕜] F)) spaceMap
+  have hdx : ContDiffOn 𝕜 k (uncurry dx) (J ×ˢ U) := hs.comp_contDiffOn hnext
+  have hspace (t : 𝕜) (ht : t ∈ J) (x : E) (hx : x ∈ U) :
+      HasFDerivAt (iteratedFDeriv 𝕜 q (f t)) (dx t x) x := by
+    simpa only [fderiv_iteratedFDeriv, Function.comp_apply, dx, spaceMap] using
+      ((hspatial t ht).differentiableAt (hU.mem_nhds hx)).hasFDerivAt
+  exact hJ.contDiffOn_uncurry_succ_of_hasDerivAt_of_hasFDerivAt hU htime hspace hQ hdx
 
-/-- A continuous linear map carries a derivative of a curve to a derivative of its image. This is
-`HasFDerivAt.comp_hasDerivAt` with the two normed spaces given explicitly: spaces of continuous
-multilinear maps carry two equal but syntactically different module structures, and fixing the
-spaces first lets instance synthesis, rather than unification, choose them. -/
-private theorem hasDerivAt_clm_apply {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    [NormedAddCommGroup G'] [NormedSpace ℝ G'] (Λ : G →L[ℝ] G') {φ : ℝ → G} {φ' : G} {t : ℝ}
-    (h : HasDerivAt φ φ' t) : HasDerivAt (fun s ↦ Λ (φ s)) (Λ φ') t :=
-  Λ.hasFDerivAt.comp_hasDerivAt t h
+section RCLike
 
-/-- A family whose jets of order zero are jointly continuous is jointly continuous. -/
-private theorem continuousOn_uncurry_of_iteratedFDeriv_zero {g : ℝ → E → F} {s : Set (ℝ × E)}
-    (h : ContinuousOn (fun p : ℝ × E ↦ iteratedFDeriv ℝ 0 (g p.1) p.2) s) :
-    ContinuousOn (uncurry g) s := by
-  simp only [iteratedFDeriv_zero_eq_comp] at h
-  exact (continuousMultilinearCurryFin0 ℝ E F).continuous.comp_continuousOn h
-
-/-- A time derivative of the jets of order zero is a time derivative of the values. -/
-private theorem hasDerivAt_of_iteratedFDeriv_zero {g : ℝ → E → F} {g₁ : E → F} {t : ℝ} {x : E}
-    (h : HasDerivAt (fun s ↦ iteratedFDeriv ℝ 0 (g s) x) (iteratedFDeriv ℝ 0 g₁ x) t) :
-    HasDerivAt (fun s ↦ g s x) (g₁ x) t := by
-  -- Evaluating a jet of order zero at the empty tuple is the value.
-  have h' := (continuousMultilinearCurryFin0 ℝ E F).toContinuousLinearEquiv.toContinuousLinearMap
-    |>.hasFDerivAt.comp_hasDerivAt t h
-  simpa [Function.comp_def] using h'
-
-/-- The derivative `(τ, v) ↦ τ • a + L v` on `ℝ × E` with partial derivatives `a` in time and `L`
-in space, as a continuous linear function of the pair `(a, L)`. -/
-private noncomputable def derivativeOfPartialsL : F × (E →L[ℝ] F) →L[ℝ] (ℝ × E →L[ℝ] F) :=
-  (ContinuousLinearMap.coprodEquivL (S := ℝ)).toContinuousLinearMap.comp
-    (ContinuousLinearMap.prodMap
-      (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := F)).toContinuousLinearMap
-      (ContinuousLinearMap.id ℝ (E →L[ℝ] F)))
-
-/-- The finite-order statement, for a target in a universe that also contains the spaces of
-continuous linear maps out of `E`, so that the induction can pass to spatial derivatives. -/
-private theorem contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le_aux
-    {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {U : Set E} (hU : IsOpen U) (n : ℕ)
-    {F : Type max u v} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : ℕ → ℝ → E → F} (hf : ∀ j t, ContDiffOn ℝ n (f j t) U)
-    (hcont : ∀ j m, m ≤ n →
-      ContinuousOn (fun p : ℝ × E ↦ iteratedFDeriv ℝ m (f j p.1) p.2) (univ ×ˢ U))
-    (hderiv : ∀ j m, m ≤ n → ∀ t, ∀ x ∈ U, HasDerivAt (fun s ↦ iteratedFDeriv ℝ m (f j s) x)
-      (iteratedFDeriv ℝ m (f (j + 1) t) x) t) :
-    ContDiffOn ℝ n (uncurry (f 0)) (univ ×ˢ U) := by
-  induction n generalizing F with
-  | zero =>
-    exact contDiffOn_zero.2 (continuousOn_uncurry_of_iteratedFDeriv_zero (hcont 0 0 le_rfl))
-  | succ n ih =>
-    have hUo : IsOpen ((univ : Set ℝ) ×ˢ U) := isOpen_univ.prod hU
-    -- The spatial derivatives of `f j` again satisfy the hypotheses, one order lower.
-    have hD : ContDiffOn ℝ n (uncurry fun t x ↦ fderiv ℝ (f 0 t) x) (univ ×ˢ U) := by
-      refine ih (f := fun j t ↦ fderiv ℝ (f j t))
-        (fun j t ↦ (hf j t).fderiv_of_isOpen hU (by push_cast; exact le_rfl))
-        (fun j m hm ↦ ?_) (fun j m hm t x hx ↦ ?_)
-      · simp only [iteratedFDeriv_fderiv]
-        exact (continuousMultilinearCurryRightEquiv' ℝ m E F).continuous.comp_continuousOn
-          (hcont j (m + 1) (by omega))
-      · simp only [iteratedFDeriv_fderiv]
-        exact hasDerivAt_clm_apply (G := E [×m + 1]→L[ℝ] F) (G' := E [×m]→L[ℝ] E →L[ℝ] F)
-          ((continuousMultilinearCurryRightEquiv' ℝ m E F).toContinuousLinearEquiv : _ →L[ℝ] _)
-          (hderiv j (m + 1) (by omega) t x hx)
-    -- So does the shifted sequence of time derivatives.
-    have hT : ContDiffOn ℝ n (uncurry (f 1)) (univ ×ˢ U) :=
-      ih (f := fun j ↦ f (j + 1)) (fun j t ↦ (hf (j + 1) t).of_le (by push_cast; simp))
-        (fun j m hm ↦ hcont (j + 1) m (by omega)) (fun j m hm ↦ hderiv (j + 1) m (by omega))
-    -- The derivative of `(t, x) ↦ f 0 t x`, assembled from its two partial derivatives.
-    have hderiv0 (p : ℝ × E) (hp : p ∈ univ ×ˢ U) : HasFDerivAt (uncurry (f 0))
-        (derivativeOfPartialsL (f 1 p.1 p.2, fderiv ℝ (f 0 p.1) p.2)) p := by
-      have hev : ∀ᶠ q in 𝓝 p, q ∈ univ ×ˢ U := hUo.mem_nhds hp
-      exact (hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt (g := f 1)
-        (DU := fun t x ↦ fderiv ℝ (f 0 t) x)
-        (hev.mono fun q hq ↦ hasDerivAt_of_iteratedFDeriv_zero
-          (hderiv 0 0 (by omega) q.1 q.2 (mem_prod.1 hq).2))
-        (hev.mono fun q hq ↦ (((hf 0 q.1).differentiableOn (by simp)).differentiableAt
-          (hU.mem_nhds (mem_prod.1 hq).2)).hasFDerivAt)
-        ((continuousOn_uncurry_of_iteratedFDeriv_zero (hcont 1 0 (by omega)) p hp).continuousAt
-          (hUo.mem_nhds hp))
-        ((hD.continuousOn p hp).continuousAt (hUo.mem_nhds hp))).hasFDerivAt
-    refine (contDiffOn_succ_iff_fderiv_of_isOpen hUo).2
-      ⟨fun p hp ↦ (hderiv0 p hp).differentiableAt.differentiableWithinAt,
-        fun h ↦ (WithTop.natCast_ne_top n h).elim, ?_⟩
-    refine (derivativeOfPartialsL.contDiff.comp_contDiffOn (hT.prodMk hD)).congr fun p hp ↦ ?_
-    exact (hderiv0 p hp).fderiv
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  {E : Type u} {F : Type v} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {U : Set E} {S : Set 𝕜}
 
 /-- **Joint smoothness from spatial jets and time derivatives**, at finite order `n`. Let
-`f j : ℝ → E → F` be maps which are `C^n` in space on the open set `U`, whose spatial jets of
-order `m ≤ n` are jointly continuous on `ℝ × U`, and such that the jets of order `m ≤ n` of
-`f j t` have time derivative the jets of `f (j + 1) t`. Then `(t, x) ↦ f 0 t x` is `C^n` on
-`ℝ × U`. -/
-theorem contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le (hU : IsOpen U) (n : ℕ)
-    {f : ℕ → ℝ → E → F} (hf : ∀ j t, ContDiffOn ℝ n (f j t) U)
-    (hcont : ∀ j m, m ≤ n →
-      ContinuousOn (fun p : ℝ × E ↦ iteratedFDeriv ℝ m (f j p.1) p.2) (univ ×ˢ U))
-    (hderiv : ∀ j m, m ≤ n → ∀ t, ∀ x ∈ U, HasDerivAt (fun s ↦ iteratedFDeriv ℝ m (f j s) x)
-      (iteratedFDeriv ℝ m (f (j + 1) t) x) t) :
-    ContDiffOn ℝ n (uncurry (f 0)) (univ ×ˢ U) := by
-  -- Lift the target to a universe containing the spaces of linear maps out of `E`.
-  let L : F ≃L[ℝ] ULift.{u} F := (ContinuousLinearEquiv.ulift (R₁ := ℝ)).symm
-  let Λ (m : ℕ) := ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin m ↦ E) F
-    (ULift.{u} F) L.toContinuousLinearMap
-  have hjet (m : ℕ) (g : E → F) (x : E) :
-      iteratedFDeriv ℝ m (L ∘ g) x = Λ m (iteratedFDeriv ℝ m g x) :=
-    L.iteratedFDeriv_comp_left
-  have h := contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le_aux.{u, v} hU n
-    (F := ULift.{u} F) (f := fun j t ↦ L ∘ f j t)
-    (fun j t ↦ L.comp_contDiffOn_iff.2 (hf j t))
-    (fun j m hm ↦ by
-      simp only [hjet]
-      exact (Λ m).continuous.comp_continuousOn (hcont j m hm))
-    (fun j m hm t x hx ↦ by
-      simp only [hjet]
-      exact hasDerivAt_clm_apply (G := E [×m]→L[ℝ] F) (G' := E [×m]→L[ℝ] ULift.{u} F) (Λ m)
-        (hderiv j m hm t x hx))
-  exact L.comp_contDiffOn_iff.1 h
+`f j : 𝕜 → E → F` be maps which are `C^(n - j)` in space on the open set `U` for `j ≤ n`.
+Their spatial jets of order `m` are jointly continuous on `S × U` for `j + m ≤ n`, and for
+`j + m < n` the jets of `f j t` have time derivative the jets of `f (j + 1) t` on `S`.
+Then `(t, x) ↦ f 0 t x` is `C^n` on `S × U`. -/
+theorem contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le (hU : IsOpen U) (hS : IsOpen S)
+    (n : ℕ) {f : ℕ → 𝕜 → E → F}
+    (hf : ∀ j, j ≤ n → ∀ t ∈ S, ContDiffOn 𝕜 (↑(n - j) : ℕ∞ω) (f j t) U)
+    (hcont : ∀ j m, j + m ≤ n →
+      ContinuousOn (fun p : 𝕜 × E ↦ iteratedFDeriv 𝕜 m (f j p.1) p.2) (S ×ˢ U))
+    (hderiv : ∀ j m, j + m < n → ∀ t ∈ S, ∀ x ∈ U,
+      HasDerivAt (fun s ↦ iteratedFDeriv 𝕜 m (f j s) x) (iteratedFDeriv 𝕜 m (f (j + 1) t) x) t) :
+    ContDiffOn 𝕜 n (uncurry (f 0)) (S ×ˢ U) := by
+  have hfinite (k : ℕ) : ∀ j q : ℕ, j + q + k ≤ n → ContDiffOn 𝕜 k
+      (fun p : 𝕜 × E ↦ iteratedFDeriv 𝕜 q (f j p.1) p.2) (S ×ˢ U) := by
+    induction k with
+    | zero =>
+      intro j q hq
+      simpa only [Nat.cast_zero] using contDiffOn_zero.mpr (hcont j q (by omega))
+    | succ k ih =>
+      intro j q hq
+      have hqj : q < n - j := by omega
+      simpa only [Nat.cast_add, Nat.cast_one, WithTop.coe_natCast] using
+        hU.contDiffOn_succ_iteratedFDeriv_of_hasDerivAt (f := f j) (k := k) hS
+        (fun t ht ↦ (hf j (by omega) t ht).differentiableOn_iteratedFDeriv_of_isOpen
+          (by exact_mod_cast hqj) hU)
+        (fun t ht x hx ↦ hderiv j q (by omega) t ht x hx)
+        (ih (j + 1) q (by omega)) (ih j (q + 1) (by omega))
+  let e := (continuousMultilinearCurryFin0 𝕜 E F).symm.toContinuousLinearEquiv
+  apply e.comp_contDiffOn_iff.mp
+  simpa only [iteratedFDeriv_zero_eq_comp, Function.comp_def, Function.uncurry,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, e] using hfinite n 0 0 (by simp)
 
-/-- **Joint smoothness from spatial jets and time derivatives.** Let `f j : ℝ → E → F` be maps
+/-- **Joint smoothness from spatial jets and time derivatives.** Let `f j : 𝕜 → E → F` be maps
 which are smooth in space on the open set `U`, whose spatial jets of every order are jointly
-continuous on `ℝ × U`, and such that the jets of `f j t` have time derivative the jets of
-`f (j + 1) t`. Then `(t, x) ↦ f 0 t x` is smooth on `ℝ × U`. -/
-theorem contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv (hU : IsOpen U)
-    {f : ℕ → ℝ → E → F} (hf : ∀ j t, ContDiffOn ℝ ∞ (f j t) U)
+continuous on `S × U`, and such that the jets of `f j t` have time derivative the jets of
+`f (j + 1) t` on the open set `S`. Then `(t, x) ↦ f 0 t x` is smooth on `S × U`. -/
+theorem contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv (hU : IsOpen U) (hS : IsOpen S)
+    {f : ℕ → 𝕜 → E → F} (hf : ∀ j t, t ∈ S → ContDiffOn 𝕜 ∞ (f j t) U)
     (hcont : ∀ j m,
-      ContinuousOn (fun p : ℝ × E ↦ iteratedFDeriv ℝ m (f j p.1) p.2) (univ ×ˢ U))
-    (hderiv : ∀ j m t, ∀ x ∈ U, HasDerivAt (fun s ↦ iteratedFDeriv ℝ m (f j s) x)
-      (iteratedFDeriv ℝ m (f (j + 1) t) x) t) :
-    ContDiffOn ℝ ∞ (uncurry (f 0)) (univ ×ˢ U) :=
-  contDiffOn_infty.2 fun n ↦ contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le hU n
-    (fun j t ↦ (hf j t).of_le (by exact_mod_cast le_top)) (fun j m _ ↦ hcont j m)
+      ContinuousOn (fun p : 𝕜 × E ↦ iteratedFDeriv 𝕜 m (f j p.1) p.2) (S ×ˢ U))
+    (hderiv : ∀ j m t, t ∈ S → ∀ x ∈ U, HasDerivAt (fun s ↦ iteratedFDeriv 𝕜 m (f j s) x)
+      (iteratedFDeriv 𝕜 m (f (j + 1) t) x) t) :
+    ContDiffOn 𝕜 ∞ (uncurry (f 0)) (S ×ˢ U) :=
+  contDiffOn_infty.2 fun n ↦ contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le hU hS n
+    (fun j _ t ht ↦ (hf j t ht).of_le (WithTop.coe_le_coe.mpr
+      (show (↑(n - j) : ℕ∞) ≤ ⊤ from le_top))) (fun j m _ ↦ hcont j m)
     (fun j m _ ↦ hderiv j m)
+
+end RCLike
+
+/-- For smooth spatial slices, jointly continuous spatial jets are jointly smooth if every
+finite order of their joint regularity passes to the prescribed time derivatives `Q`. Each
+`Q i q` need only agree with the time derivative of its jet away from `T`. -/
+theorem _root_.IsOpen.contDiffOn_iteratedFDeriv_of_hasDerivAt_iteratedFDeriv_of_ne
+    {E : Type u} {F : Type v} {ι : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {U : Set E} (hU : IsOpen U) {S : Set ℝ} (hS : IsOpen S) {T : ℝ}
+    (f : ι → ℝ → E → F) (Q : ι → (q : ℕ) → ℝ → E → E [×q]→L[ℝ] F)
+    (hspatial : ∀ i t, t ∈ S → ContDiffOn ℝ ∞ (f i t) U)
+    (hjets : ∀ i q, ContinuousOn
+      (fun p : ℝ × E ↦ iteratedFDeriv ℝ q (f i p.1) p.2)
+      (S ×ˢ U))
+    (htime : ∀ i q t, t ∈ S → t ≠ T → ∀ x ∈ U,
+      HasDerivAt (fun s ↦ iteratedFDeriv ℝ q (f i s) x) (Q i q t x) t)
+    (hr : ∀ k : ℕ,
+      (∀ i q, ContDiffOn ℝ k
+        (fun p : ℝ × E ↦ iteratedFDeriv ℝ q (f i p.1) p.2)
+        (S ×ˢ U)) →
+      ∀ i q, ContDiffOn ℝ k (uncurry (Q i q)) (S ×ˢ U)) :
+    ∀ i q, ContDiffOn ℝ ∞
+      (fun p : ℝ × E ↦ iteratedFDeriv ℝ q (f i p.1) p.2)
+      (S ×ˢ U) := by
+  let W : Set (ℝ × E) := S ×ˢ U
+  let J := fun (i : ι) (q : ℕ) (p : ℝ × E) ↦ iteratedFDeriv ℝ q (f i p.1) p.2
+  have hzero (i : ι) (q : ℕ) : ContDiffOn ℝ 0 (J i q) W := contDiffOn_zero.mpr (hjets i q)
+  have hQT (i : ι) (q : ℕ) : ContinuousOn (uncurry (Q i q)) W :=
+    (hr 0 (by simpa only [Nat.cast_zero] using hzero) i q).continuousOn
+  -- Extend the time derivative through the join before increasing the joint regularity.
+  have htimeFull (i : ι) (q : ℕ) (t : ℝ) (ht : t ∈ S) (x : E) (hx : x ∈ U) :
+      HasDerivAt (fun s ↦ J i q (s, x)) (Q i q t x) t := by
+    rcases eq_or_ne t T with rfl | hne
+    · have hmem := hS.mem_nhds ht
+      refine Filter.Eventually.hasDerivAt_of_nhdsNE ?_
+        ((ContinuousOn.uncurry_right (f := fun s y ↦ iteratedFDeriv ℝ q (f i s) y)
+          x hx (hjets i q)).continuousAt hmem)
+        ((ContinuousOn.uncurry_right x hx (hQT i q)).continuousAt hmem)
+      filter_upwards [mem_nhdsWithin_of_mem_nhds hmem, self_mem_nhdsWithin] with s hs hne
+      exact htime i q s hs hne x hx
+    · exact htime i q t ht hne x hx
+  have hfinite (k : ℕ) : ∀ i q, ContDiffOn ℝ k (J i q) W := by
+    induction k with
+    | zero => simpa only [Nat.cast_zero] using hzero
+    | succ k ih =>
+      intro i q
+      simpa only [Nat.cast_add, Nat.cast_one, WithTop.coe_natCast] using
+        hU.contDiffOn_succ_iteratedFDeriv_of_hasDerivAt (f := f i) (k := k) hS
+        (fun t ht ↦ (hspatial i t ht).differentiableOn_iteratedFDeriv_of_isOpen (by simp) hU)
+        (htimeFull i q) (hr k ih i q) (ih i (q + 1))
+  exact fun i q ↦ contDiffOn_infty.mpr (fun k ↦ hfinite k i q)
 
 end TauCeti

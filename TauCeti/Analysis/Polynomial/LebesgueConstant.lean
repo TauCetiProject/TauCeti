@@ -20,6 +20,7 @@ For a finite set of nodes `v i`, `i ∈ s`, with Lagrange basis polynomials
 `x ↦ ∑ᵢ |ℓᵢ(x)|`, and the *Lebesgue constant* `TauCeti.lebesgueConstant a b s v`, written `Λ`, is
 its supremum over `[a, b]`. The Lebesgue function is continuous, so on a nonempty interval the
 supremum is a maximum (`TauCeti.exists_lebesgueFunction_eq_lebesgueConstant`).
+If `y` is at least as far from each node as `x` is, then `λ(x) ≤ λ(y)`.
 
 The value at `x` of the interpolating polynomial of values bounded by `C` is at most
 `λ(x) C` (`TauCeti.abs_eval_interpolate_le`), so interpolation at nodes of `[a, b]`, seen as an
@@ -50,6 +51,7 @@ values at most `M` at the nodes has absolute value at most `(d + 1) M η⁻¹ ^ 
 * `TauCeti.abs_eval_le_of_separated` extends the bound at the nodes to the interval.
 
 * `TauCeti.lebesgueFunction`: the Lebesgue function `x ↦ ∑ᵢ |ℓᵢ(x)|` of the nodes.
+* `TauCeti.lebesgueFunction_le_of_abs_sub_le` compares values by distances to the nodes.
 * `TauCeti.lebesgueConstant`: its supremum `Λ` over `[a, b]`.
 * `TauCeti.one_le_lebesgueFunction`, `TauCeti.one_le_lebesgueConstant`: for distinct nodes the
   Lebesgue function is at least `1`, with equality at the nodes
@@ -99,6 +101,15 @@ theorem lebesgueFunction_nonneg (x : ℝ) : 0 ≤ lebesgueFunction s v x :=
 @[fun_prop]
 theorem continuous_lebesgueFunction : Continuous (lebesgueFunction s v) :=
   continuous_finsetSum _ fun _ _ ↦ (Polynomial.continuous _).abs
+
+/-- Moving no closer to any node cannot decrease the Lebesgue function. -/
+theorem lebesgueFunction_le_of_abs_sub_le {x y : ℝ}
+    (h : ∀ i ∈ s, |x - v i| ≤ |y - v i|) :
+    lebesgueFunction s v x ≤ lebesgueFunction s v y := by
+  simp only [lebesgueFunction_def, Lagrange.eval_basis, Finset.abs_prod]
+  refine Finset.sum_le_sum fun i _ ↦ Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j hj ↦ ?_
+  rw [abs_div, abs_div]
+  exact div_le_div_of_nonneg_right (h j (Finset.mem_of_mem_erase hj)) (abs_nonneg _)
 
 /-- Without nodes, the Lebesgue function vanishes. -/
 @[simp]
