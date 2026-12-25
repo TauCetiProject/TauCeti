@@ -7,8 +7,10 @@ module
 
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Field.Subfield.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 
@@ -42,6 +44,10 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
   exactly when the residue characteristic does not divide it.
 * `Valuation.eq_zero_of_intCast_lt_one`: if the residue characteristic is `0`, then no nonzero
   integer has valuation less than `1`.
+* `ValuationSubring.ringChar_residueField_eq_iff_valuation_lt_one`: a prime is the residue
+  characteristic exactly when its valuation is less than `1`.
+* `ValuationSubring.exists_valuation_sub_intCast_lt_one_of_pow_eq_self`: in residue characteristic
+  `q`, an element `x` with `x ^ q = x` is congruent to an integer modulo the maximal ideal.
 * `ValuationSubring.ringChar_residueField_of_ringChar_ne_zero`: in positive characteristic the
   residue field always has the characteristic of the field.
 * `ValuationSubring.residue_mem_bot`: the residue of an element of the prime subfield lies in the
@@ -91,6 +97,31 @@ not divide `n`. -/
 theorem valuation_natCast_eq_one_iff {n : ℕ} :
     O.valuation n = 1 ↔ ¬ ringChar (ResidueField O) ∣ n := by
   rw [← isUnit_natCast_iff_not_dvd, O.valuation_eq_one_iff, ← map_natCast O.subtype, coe_subtype]
+
+/-- A prime `q` is the characteristic of the residue field of a valuation subring `O` exactly when
+its valuation is less than `1`, that is when `q` lies in the maximal ideal of `O`. -/
+theorem ringChar_residueField_eq_iff_valuation_lt_one {q : ℕ} (hq : q.Prime) :
+    ringChar (ResidueField O) = q ↔ O.valuation q < 1 := by
+  rw [ringChar.eq_iff, charP_residueField_iff hq, O.valuation_lt_one_iff, SubringClass.coe_natCast]
+
+/-- **Fixed points of `x ↦ x ^ q` are congruent to integers.** If the prime `q` lies in the maximal
+ideal of a valuation subring `O`, every `x` with `x ^ q = x` is congruent to an integer modulo the
+maximal ideal. -/
+theorem exists_valuation_sub_intCast_lt_one_of_pow_eq_self {q : ℕ} (hq : q.Prime)
+    (hqO : O.valuation q < 1) {x : K} (hxq : x ^ q = x) :
+    ∃ n : ℤ, O.valuation (x - n) < 1 := by
+  have : Fact q.Prime := ⟨hq⟩
+  -- `x` is integral over `ℤ`, so it lies in `O`
+  have hx : x ∈ O := O.mem_of_isIntegral_int (TauCeti.isIntegral_of_pow_eq_self hq.one_lt.ne' hxq)
+  have : CharP (ResidueField O) q :=
+    ringChar.eq_iff.1 ((O.ringChar_residueField_eq_iff_valuation_lt_one hq).2 hqO)
+  -- the residue of `x` is fixed by the Frobenius map, so it lies in the prime field
+  have ha : residue O ⟨x, hx⟩ ^ q = residue O ⟨x, hx⟩ := by
+    rw [← map_pow]
+    exact congrArg (residue O) (Subtype.ext hxq)
+  obtain ⟨n, hn⟩ := (mem_bot_iff_intCast q _).1 ((Subfield.mem_bot_iff_pow_eq_self _ q).2 ha)
+  refine ⟨n, (O.valuation_lt_one_iff (⟨x, hx⟩ - (n : O))).1 ?_⟩
+  rw [← residue_eq_zero_iff, map_sub, map_intCast, hn, sub_self]
 
 /-- The residue field of a valuation subring `O` of `K` has the characteristic of `K` exactly
 when `O` contains the prime subfield of `K`. -/
