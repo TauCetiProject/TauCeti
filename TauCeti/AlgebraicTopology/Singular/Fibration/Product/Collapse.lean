@@ -7,12 +7,11 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Convergence
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Relative
-import TauCeti.Algebra.Homology.ShortComplex.Flat
+import TauCeti.Algebra.Homology.PrincipalIdealRing
 import TauCeti.AlgebraicTopology.Cellular.Projective
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.MapCoefficients
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.ModuleCoefficients
 import TauCeti.AlgebraicTopology.Singular.Fibration.BaseRow
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.PermanentCycle
-import TauCeti.LinearAlgebra.FreeModule.PID
 
 /-!
 # The Serre spectral sequence of a product collapses
@@ -21,7 +20,7 @@ Let `B` and `F` be topological spaces, `C ⊆ B` a relative CW complex with skel
 ring. The Serre spectral sequence of the first projection `p : B × F ⟶ B`
 (`CartesianMonoidalCategory.fst B F`) with coefficients in `R` degenerates at the second page
 (`TauCeti.TopCat.serreSpectralSequence_fst_degeneratesAt`). Nothing is assumed about the homology of
-`F`: it need not be flat over `R`, and then the second page `H_k(B; H_q(F; R))` need not be a tensor
+`F`: it need not be flat over `R`, so the second page `H_k(C,D; H_q(F; R))` need not be a tensor
 product.
 
 * **The cross product.** Let `k` be a commutative ring and `S` a `k`-module. The homology
@@ -29,13 +28,10 @@ product.
   relative cross product `H_m(Xᵐ, Xᵐ⁻¹; k) ⊗ H_q(F; S) ⟶ H_{m+q}(p⁻¹(Xᵐ), p⁻¹(Xᵐ⁻¹); k ⊗ S)` is an
   isomorphism
   (`TauCeti.TopCat.isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton`).
-* **The collapse over a principal ideal domain.** So a cycle of the first differential is a sum of
-  cross products of classes of `F` with cellular chains of `C`. Let `k` be a principal ideal domain.
-  The cellular cycles are a direct summand of the cellular chains, so they stay the kernel of the
-  cellular boundary map after tensoring with any module, and the cycle is a sum of cross products
-  of classes of `F` with cellular cycles. A cellular cycle comes from `H_m(Xᵐ, X⁻¹; k)`, so the
-  cycle comes from the homology of `(p⁻¹(Xᵐ), p⁻¹(X⁻¹))`, and such classes have vanishing higher
-  differentials (`TauCeti.filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_comp_eq_zero`).
+* **The collapse over a principal ideal domain.** The inclusion of cellular cycles into
+  chains splits over a PID, hence remains injective after tensoring with the fibre homology.
+  Cancelling this inclusion in the factorization of the connecting map gives the vanishing
+  needed to lift classes and annihilate the higher differentials.
 * **An arbitrary ring.** Over a general ring `R` the cellular cycles need not be a summand. But the
   last step only asks for the image of a map on homology with coefficients in `R` to be contained in
   that of another one, and this does not depend on the ring of scalars: relative homology commutes
@@ -113,53 +109,10 @@ theorem isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (a b : ℤ) (
   rw [hP]
   exact isZero_singularHomology_skeletonPair_of_ne C (ModuleCat.of k k) hp
 
-/-- On the base, for `q = c + 1`, the map `H_q(X^q, X⁻¹) ⟶ H_q(X^q, X^{q-1})` induced by the
-identity of the `q`-skeleton `X^q` is a monomorphism, since `H_q(X^{q-1}, X⁻¹) = 0`. -/
-private lemma mono_singularHomologyMap_totalToOuter_preimageSkeleton_id (q : ℤ) (c : ℕ)
-    (hc : q = c + 1) :
-    Mono (TopPair.singularHomologyMap (TopTriple.totalToOuter.app (TopTriple.ofInclusions
-      (monotone_preimageSkeleton (C := C) (𝟙 B) (show (-1 : ℤ) ≤ q - 1 by lia))
-      (monotone_preimageSkeleton (C := C) (𝟙 B) (show q - 1 ≤ q by lia)))) (ModuleCat.of k k)
-        (c + 1)) := by
-  refine ((TopTriple.ofInclusions _ _).singularHomology_exact_total _ (c + 1)).mono_g
-    (IsZero.eq_of_src ?_ _ _)
-  -- The inner pair `(Xᶜ, X⁻¹)` is the base pair of the `c`-skeleton.
-  refine (TopPair.isZero_singularHomology_ofInclusion_congr _ _
-    (skeletonLT_zero_subset_skeletonLT C (c + 1)) ?_ ?_ (c + 1)).2
-    (isZero_singularHomology_skeletonBasePair_of_lt C (ModuleCat.of k k) (Nat.lt_succ_self c))
-  · rw [preimageSkeleton_def, show (q - 1 + 1).toNat = c + 1 by lia, _root_.TopCat.coe_id,
-      preimage_id]
-  · rw [preimageSkeleton_def, show ((-1 : ℤ) + 1).toNat = 0 by lia, _root_.TopCat.coe_id,
-      preimage_id]
-
 section PrincipalIdealRing
 
 variable [IsDomain k] [IsPrincipalIdealRing k]
 
-/-- Over a principal ideal domain, `Hₙ(Xⁿ, X⁻¹)` is free, as a submodule of the free module
-`Hₙ(Xⁿ, Xⁿ⁻¹)` of cellular chains. -/
-private lemma free_singularHomology_skeletonBasePair (n : ℕ) :
-    Module.Free k ((skeletonBasePair C n).singularHomology (ModuleCat.of k k) n :
-      ModuleCat.{u} k) := by
-  have : Module.Projective k ((skeletonPair C n).singularHomology (ModuleCat.of k k) n :
-      ModuleCat.{u} k) := moduleProjective_cellularChainGroup C (ModuleCat.of k k) n
-  exact .of_injective_of_projective_of_isPrincipalIdealRing _ ((ModuleCat.mono_iff_injective _).1
-    (mono_singularHomologyMap_skeletonBasePairToSkeletonPair C (ModuleCat.of k k) n))
-
-/-- Over a principal ideal domain, tensoring an exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃` with free `X₃`
-keeps the first map a monomorphism, since the image of `X₂ ⟶ X₃` is free. -/
-private lemma mono_whiskerRight_f {X : ShortComplex (ModuleCat.{u} k)} (hX : X.Exact) [Mono X.f]
-    (hX₃ : Module.Free k X.X₃) (M : ModuleCat.{u} k) : Mono (X.f ▷ M) := by
-  let Y : ShortComplex (ModuleCat.{u} k) := ShortComplex.mk X.f
-    (ModuleCat.ofHom X.g.hom.rangeRestrict)
-    (ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext (ConcreteCategory.congr_hom X.zero x)))
-  have hY : Y.ShortExact :=
-    { exact := (ShortComplex.moduleCat_exact_iff _).2 fun x hx ↦
-        (ShortComplex.moduleCat_exact_iff _).1 hX x (congrArg Subtype.val hx)
-      epi_g := (ModuleCat.epi_iff_surjective _).2 X.g.hom.surjective_rangeRestrict }
-  have : Module.Free k Y.X₃ := .of_injective_of_projective_of_isPrincipalIdealRing
-    (LinearMap.range X.g.hom).subtype (LinearMap.range X.g.hom).subtype_injective
-  exact (hY.map_tensorRight_of_flat M).mono_f
 
 /-- The key step of `singularHomologyMap_comp_singularHomologyδ_eq_zero`, for `q = c + 1`: through
 the inverse of the cross product `H_{q+1}(X^{q+1}, X^q) ⊗ H_b(F) ≅ Hₙ(E_{q+1}, E_q)`, the classes
@@ -196,17 +149,26 @@ private lemma singularHomologyMap_comp_inv_comp_whiskerRight_singularHomologyδ_
   have hδ := TopTriple.singularHomologyδ_comp_singularHomologyMap_totalToOuter (ModuleCat.of k k)
     (monotone_preimageSkeleton (C := C) (𝟙 B) h₀) (monotone_preimageSkeleton (C := C) (𝟙 B) h₁)
     (monotone_preimageSkeleton (C := C) (𝟙 B) h₂) (c + 1 + 1) (c + 1)
-  have := mono_singularHomologyMap_totalToOuter_preimageSkeleton_id (C := C) (k := k) q c hc
-  -- The connecting map out of `H_q(X^q, X^{q-1})` lands in the free module `H_{q-1}(X^{q-1}, X⁻¹)`.
-  have : Module.Free k ((TopPair.ofInclusion (monotone_preimageSkeleton (C := C) (𝟙 B)
-      h₀)).singularHomology (ModuleCat.of k k) c : ModuleCat.{u} k) := by
-    rw [TopPair.ofInclusion_congr _ (skeletonLT_zero_subset_skeletonLT C (c + 1))
-      (preimageSkeleton_eq_preimage_skeletonLT (𝟙 B) 0 (-1) (by lia))
-      (preimageSkeleton_eq_preimage_skeletonLT (𝟙 B) (c + 1) (q - 1) (by lia))]
-    exact free_singularHomology_skeletonBasePair c
-  have := mono_whiskerRight_f ((TopTriple.ofInclusions (monotone_preimageSkeleton (C := C) (𝟙 B) h₀)
-    (monotone_preimageSkeleton (C := C) (𝟙 B) h₁)).singularHomology_exact_outer
-      (ModuleCat.of k k) (c + 1) c) this (((singularHomologyFunctor _ b).obj S).obj F)
+  have : Mono (TopPair.singularHomologyMap (TopTriple.totalToOuter.app (TopTriple.ofInclusions
+      (monotone_preimageSkeleton (C := C) (𝟙 B) h₀)
+      (monotone_preimageSkeleton (C := C) (𝟙 B) h₁))) (ModuleCat.of k k) (c + 1) ▷
+        ((singularHomologyFunctor _ b).obj S).obj F) := by
+    have ht : TopTriple.ofInclusions (monotone_preimageSkeleton (C := C) (𝟙 B) h₀)
+        (monotone_preimageSkeleton (C := C) (𝟙 B) h₁) = skeletonBaseTriple C c := by
+      unfold skeletonBaseTriple
+      congr 1 <;> simp only [preimageSkeleton_def, _root_.TopCat.coe_id, preimage_id,
+        show (q - 1 + 1).toNat = c + 1 by lia, show (q + 1).toNat = c + 1 + 1 by lia,
+        show ((-1 : ℤ) + 1).toNat = 0 by decide]
+    rw [ht, ← skeletonBasePairToSkeletonPair_succ]
+    have h := cellularCyclesIso_inv_comp_iCycles C (ModuleCat.of k k) (c + 1)
+    have e := congrArg (fun f ↦ f ≫ eqToHom (cellularChainComplex_X C
+      (ModuleCat.of k k) (c + 1))) h
+    simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] at e
+    erw [← e]
+    let M := ((singularHomologyFunctor (ModuleCat.{u} k) b).obj S).obj F
+    let A := ModuleCat.of k k
+    exact IsSplitMono.mono ((tensorRight M).map ((cellularCyclesIso C A (c + 1)).inv ≫
+      (cellularChainComplex C A).iCycles (c + 1) ≫ eqToHom (cellularChainComplex_X C A (c + 1))))
   refine (cancel_mono (TopPair.singularHomologyMap (TopTriple.totalToOuter.app
     (TopTriple.ofInclusions (monotone_preimageSkeleton (C := C) (𝟙 B) h₀)
       (monotone_preimageSkeleton (C := C) (𝟙 B) h₁))) (ModuleCat.of k k) (c + 1) ▷
@@ -225,9 +187,8 @@ private lemma singularHomologyMap_comp_inv_comp_whiskerRight_singularHomologyδ_
 projection `B × F ⟶ B` with skeletal stages `Eᵢ = p⁻¹(Xⁱ)`, `q = c + 1`, the classes of
 `Hₙ(E_{q+1}, E_q)` coming from `Hₙ(E_{q+1}, E_{q-1})` lie in the kernel of the connecting map
 `Hₙ(E_{q+1}, E_q) ⟶ Hₙ₋₁(E_q, E_{-1})` of the triple `(E_{q+1}, E_q, E_{-1})`, with coefficients
-in `k ⊗ S`. Through the relative cross product, a class coming from `Hₙ(E_{q+1}, E_{q-1})` is a
-cycle `Σ aᵢ × bᵢ` of the first differential, so the `aᵢ` may be taken to be cellular cycles of the
-base, whose boundaries already vanish in `H(X^q, X⁻¹)`. -/
+in `k ⊗ S`. The inclusion of cellular cycles into chains stays injective after
+tensoring, allowing cancellation in the factorization of the connecting map. -/
 private lemma singularHomologyMap_comp_singularHomologyδ_eq_zero (q : ℤ) (c b : ℕ)
     (hc : q = c + 1) :
     TopPair.singularHomologyMap (TopTriple.totalToOuter.app (TopTriple.ofInclusions
@@ -287,46 +248,6 @@ end CommRing
 
 variable {R : Type u} [Ring R]
 
-/-- An isomorphism of coefficients induces an isomorphism of relative homology functors. -/
-private def homologyFunctorCoefficientIso {k : Type u} [Ring k] {M N : ModuleCat.{u} k}
-    (e : M ≅ N) (n : ℕ) :
-    SSetPair.homologyFunctor.{u} M n ≅ SSetPair.homologyFunctor.{u} N n :=
-  -- `homologyFunctor` is by definition relative chains followed by homology.
-  Functor.isoWhiskerRight ((SSetPair.chainComplexFunctor (ModuleCat.{u} k)).mapIso e)
-    (HomologicalComplex.homologyFunctor _ (.down ℕ) n)
-
-/-- For a ring homomorphism `f : k →+* R` and an `R`-module `M`, relative homology with
-coefficients in the `k`-module `k ⊗ M` is relative homology with coefficients in `M`, regarded as a
-`k`-module. -/
-private def homologyFunctorRestrictScalarsIso {k : Type u} [CommRing k] (f : k →+* R)
-    (M : ModuleCat.{u} R) (n : ℕ) :
-    SSetPair.homologyFunctor.{u}
-        (ModuleCat.of k k ⊗ (ModuleCat.restrictScalars.{u} f).obj M) n ≅
-      SSetPair.homologyFunctor.{u} M n ⋙ ModuleCat.restrictScalars.{u} f :=
-  homologyFunctorCoefficientIso (λ_ ((ModuleCat.restrictScalars.{u} f).obj M)) n ≪≫
-    (SSetPair.homologyFunctorObjCompIso (ModuleCat.restrictScalars.{u} f) M n).symm
-
-/-- For morphisms of pairs `α : P ⟶ Q` and `β : P' ⟶ Q` and a ring homomorphism `f : k →+* R`, if
-the image of `α` on relative homology is contained in that of `β` with coefficients in the
-`k`-module `k ⊗ M`, then so it is with coefficients in the `R`-module `M`. -/
-private lemma range_homologyMap_le_of_restrictScalars {k : Type u} [CommRing k] (f : k →+* R)
-    (M : ModuleCat.{u} R) (n : ℕ) {P P' Q : SSetPair.{u}} (α : P ⟶ Q) (β : P' ⟶ Q)
-    (h : LinearMap.range (SSetPair.homologyMap α (ModuleCat.of k k ⊗
-        (ModuleCat.restrictScalars.{u} f).obj M) n).hom ≤
-      LinearMap.range (SSetPair.homologyMap β (ModuleCat.of k k ⊗
-        (ModuleCat.restrictScalars.{u} f).obj M) n).hom) :
-    LinearMap.range (SSetPair.homologyMap α M n).hom ≤
-      LinearMap.range (SSetPair.homologyMap β M n).hom := by
-  let e := homologyFunctorRestrictScalarsIso f M n
-  rintro _ ⟨x, rfl⟩
-  obtain ⟨z, hz⟩ := h ⟨(e.inv.app P).hom x, rfl⟩
-  refine ⟨(e.hom.app P').hom z, ?_⟩
-  refine (ConcreteCategory.congr_hom (e.hom.naturality β) z).symm.trans ?_
-  refine (congrArg (e.hom.app Q).hom hz).trans ?_
-  refine (ConcreteCategory.congr_hom (e.hom.naturality α) ((e.inv.app P).hom x)).trans ?_
-  exact congrArg (SSetPair.homologyMap α M n)
-    (ConcreteCategory.congr_hom (e.inv_hom_id_app P) x)
-
 variable (C) (R)
 
 /-- **The Serre spectral sequence of a product collapses from the second page on.** For the first
@@ -360,7 +281,7 @@ theorem serreSpectralSequence_fst_page_d_eq_zero (r : ℤ) (hr : 3 ≤ r) (pq pq
   -- to `(E_{q+1}, E_{-1})`; images on homology do not depend on the ring of scalars.
   have : IsPrincipalIdealRing (ULift.{u} ℤ) :=
     .of_surjective ULift.ringEquiv.symm.toRingHom ULift.ringEquiv.symm.surjective
-  have hle := range_homologyMap_le_of_restrictScalars
+  have hle := SSetPair.range_homologyMap_le_of_restrictScalars
     ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom) (ModuleCat.of R R) (c + 1 + b + 1) _ _
     (range_singularHomologyMap_totalToOuter_le (C := C) F _ q c b hc)
   ext x

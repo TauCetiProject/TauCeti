@@ -465,6 +465,28 @@ theorem isIso_singularHomologyKunnethRel_iff :
   have := (quasiIsoAt_iff_isIso_homologyMap (shuffleRel X Y B R S) n).1 inferInstance
   isIso_comp_right_iff _ (homologyMap (shuffleRel X Y B R S) n)
 
+
+variable {X B R} in
+/-- **A relative cross product that is the whole relative Künneth map.** If the relative Künneth map
+in degree `n` is an isomorphism, for instance for flat `R` and flat relative homology
+(`TopCat.isIso_singularHomologyKunnethRel_of_flat`), and `(X, B)` has vanishing homology through `n`
+outside degree `p`, the relative cross product
+`Hₚ(X, B; R) ⊗ H_q(Y; S) ⟶ Hₙ(X × Y, fst⁻¹(B); R ⊗ S)` is an isomorphism: it is the summand
+`(p, q)` of the relative Künneth map, whose other summands vanish. -/
+theorem isIso_singularHomologyCrossRel_of_isZero (p q n : ℕ) (h : p + q = n)
+    [IsIso (singularHomologyKunnethRel X Y B R S n)]
+    (hB : ∀ a ≤ n, a ≠ p → IsZero ((TopPair.ofSubset B).singularHomology R a)) :
+    IsIso (singularHomologyCrossRel X Y B R S p q n h) := by
+  rw [← ι_singularHomologyKunnethRel]
+  have : IsIso (GradedObject.Monoidal.ιTensorObj
+      (fun a ↦ (TopPair.ofSubset B).singularHomology R a)
+      (fun b ↦ ((singularHomologyFunctor _ b).obj S).obj Y) p q n h) :=
+    GradedObject.isIso_ιMapBifunctorMapObj_of_isZero _ _ _ _ h fun i j hij hne ↦
+      (tensorRight _).map_isZero (hB i (Nat.le.intro hij) fun hi ↦ hne <| by
+        subst hi
+        exact Prod.ext rfl (add_left_cancel (hij.trans h.symm)))
+  infer_instance
+
 end Kunneth
 
 end General
@@ -554,22 +576,7 @@ theorem isIso_singularHomologyKunnethRel_of_flat [Module.Flat k R]
   exact (isIso_singularHomologyKunnethRel_iff X Y B R S n).2
     (isIso_homologyKunneth_of_flat_homology_left K ((toSSet.obj Y).chainComplex S) n)
 
-variable {X B R} in
-/-- **A relative cross product that is the whole relative Künneth map.** If the relative Künneth map
-in degree `n` is an isomorphism, for instance for flat `R` and flat relative homology
-(`TopCat.isIso_singularHomologyKunnethRel_of_flat`), and `(X, B)` has no relative homology outside
-degree `p`, the relative cross product
-`Hₚ(X, B; R) ⊗ H_q(Y; S) ⟶ Hₙ(X × Y, fst⁻¹(B); R ⊗ S)` is an isomorphism: it is the summand
-`(p, q)` of the relative Künneth map, whose other summands vanish. -/
-theorem isIso_singularHomologyCrossRel_of_isZero (p q n : ℕ) (h : p + q = n)
-    [IsIso (singularHomologyKunnethRel X Y B R S n)]
-    (hB : ∀ a ≠ p, IsZero ((TopPair.ofSubset B).singularHomology R a)) :
-    IsIso (singularHomologyCrossRel X Y B R S p q n h) := by
-  have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_left
-    (fun a ↦ (TopPair.ofSubset B).singularHomology R a)
-    (fun b ↦ ((singularHomologyFunctor _ b).obj S).obj Y) hB q n h
-  rw [← ι_singularHomologyKunnethRel]
-  infer_instance
+
 
 end Flat
 
@@ -631,7 +638,7 @@ theorem isIso_singularHomologyCrossRelOfInclusion_of_isZero [Module.Flat k R] (h
     · have := ModuleCat.subsingleton_of_isZero (hz' p hp)
       exact Module.Flat.of_free
   have := isIso_singularHomologyKunnethRel_of_flat (TopCat.of t) F (Subtype.val ⁻¹' s) R S n
-  have := isIso_singularHomologyCrossRel_of_isZero F S a b n h hz'
+  have := isIso_singularHomologyCrossRel_of_isZero F S a b n h (fun i _ ↦ hz' i)
   unfold singularHomologyCrossRelOfInclusion
   infer_instance
 

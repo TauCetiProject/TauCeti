@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Category.TopCat.Monoidal
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
@@ -510,3 +511,42 @@ lemma pullbackPathComponent_ι_app (n : ℕ) :
 end PathComponent
 
 end CategoryTheory.Limits.Cocone
+
+namespace TopCat.Hom
+
+open MonoidalCategory CartesianMonoidalCategory
+
+variable {B B' : TopCat.{u}} (g : B' ⟶ B) (F : TopCat.{u})
+
+/-- The base change `B' ×_B (B × F)` of the first projection `B × F ⟶ B` along `g : B' ⟶ B` is
+`B' × F`, by `(b', (b, y)) ↦ (b', y)`. -/
+noncomputable def pullbackFstProductIso :
+    _root_.TopCat.of { x : B' × ↑(B ⊗ F) // g x.1 = fst B F x.2 } ≅ B' ⊗ F where
+  hom := lift (_root_.TopCat.pullbackFst g (fst B F))
+    (_root_.TopCat.pullbackSnd g (fst B F) ≫ snd B F)
+  inv := PullbackCone.IsLimit.lift (pullbackConeIsLimit g (fst B F))
+    (fst B' F) (g ▷ F) (whiskerRight_fst g F).symm
+  hom_inv_id := by
+    ext x
+    · rfl
+    · exact Prod.ext x.property rfl
+  inv_hom_id := rfl
+
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_hom_fst :
+    (pullbackFstProductIso g F).hom ≫ fst B' F = pullbackFst g (fst B F) := (rfl)
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_hom_snd :
+    (pullbackFstProductIso g F).hom ≫ snd B' F = pullbackSnd g (fst B F) ≫ snd B F := (rfl)
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_inv_pullbackFst :
+    (pullbackFstProductIso g F).inv ≫ pullbackFst g (fst B F) = fst B' F := (rfl)
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_inv_pullbackSnd :
+    (pullbackFstProductIso g F).inv ≫ pullbackSnd g (fst B F) = g ▷ F := (rfl)
+
+end TopCat.Hom

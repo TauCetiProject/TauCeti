@@ -21,17 +21,17 @@ that of `B`.
 
 ## Main definitions
 
-* `TauCeti.TopCat.serreSpectralSequencePullbackFstIso`: the Serre spectral sequence of a base change
+* `TopCat.Hom.serreSpectralSequencePullbackFstIso`: the Serre spectral sequence of a base change
   `B' ×_B (B × F) ⟶ B'` of a product is that of `B' × F ⟶ B'`.
-* `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceFstSecondPageXIsoTensor`:
+* `TopCat.arbitraryBaseSerreSpectralSequenceFstSecondPageXIsoTensor`:
   `E²_{k,q} ≅ H_k(B; R) ⊗ H_q(F; R)`, for a commutative ring `R` with `H_q(F; R)` flat.
-* `TauCeti.TopCat.cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso`: under the
+* `TopCat.cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso`: under the
   same hypothesis, the graded piece `F_k / F_{k-1}` of `H_{k+q}(B × F; R)` is
   `H_k(B; R) ⊗ H_q(F; R)`.
 
 ## Main results
 
-* `TauCeti.TopCat.arbitraryBaseSerreSpectralSequence_fst_degeneratesAt`: the spectral sequence
+* `TopCat.arbitraryBaseSerreSpectralSequence_fst_degeneratesAt`: the spectral sequence
   degenerates at the second page, for every ring of coefficients.
 
 ## References
@@ -49,27 +49,15 @@ universe u
 open CategoryTheory Limits Set Topology Topology.RelCWComplex MonoidalCategory
   CartesianMonoidalCategory AlgebraicTopology
 
-namespace TauCeti.TopCat
+open TauCeti TauCeti.TopCat
+
+namespace TopCat
+
+namespace Hom
 
 section BaseChange
 
 variable {B B' : _root_.TopCat.{u}} (g : B' ⟶ B) (F : _root_.TopCat.{u})
-
-/-- The base change `B' ×_B (B × F)` of the first projection `B × F ⟶ B` along `g : B' ⟶ B` is
-`B' × F`, by `(b', (b, y)) ↦ (b', y)`. -/
-private def pullbackFstProductIso :
-    _root_.TopCat.of { x : B' × ↑(B ⊗ F) // g x.1 = fst B F x.2 } ≅ B' ⊗ F where
-  hom := lift (_root_.TopCat.pullbackFst g (fst B F))
-    (_root_.TopCat.pullbackSnd g (fst B F) ≫ snd B F)
-  inv := _root_.TopCat.ofHom ⟨fun x ↦ ⟨(fst B' F x, (g ▷ F) x),
-    (ConcreteCategory.congr_hom (whiskerRight_fst g F) x).symm⟩,
-    ((fst B' F).hom.continuous.prodMk (g ▷ F).hom.continuous).subtype_mk
-      fun x ↦ (ConcreteCategory.congr_hom (whiskerRight_fst g F) x).symm⟩
-  hom_inv_id := by
-    ext x
-    · rfl
-    · exact Prod.ext x.property rfl
-  inv_hom_id := rfl
 
 variable [T2Space B'] (C : Set B') {D : Set B'} [RelCWComplex C D] (R : Type u) [Ring R]
 
@@ -81,19 +69,24 @@ def serreSpectralSequencePullbackFstIso :
     serreSpectralSequence C (_root_.TopCat.pullbackFst g (fst B F)) R ≅
       serreSpectralSequence C (fst B' F) R :=
   filteredSpaceSpectralSequenceIso _ _ _ (pullbackFstProductIso g F)
-    (mapsTo_preimageSkeleton (C := C) _ fun _ ↦ rfl)
-    (mapsTo_preimageSkeleton (C := C) _ fun _ ↦ rfl)
+    (mapsTo_preimageSkeleton (C := C) _
+      (ConcreteCategory.congr_hom (pullbackFstProductIso_hom_fst g F)))
+    (mapsTo_preimageSkeleton (C := C) _
+      (ConcreteCategory.congr_hom (pullbackFstProductIso_inv_pullbackFst g F)))
 
 /-- The identification of the Serre spectral sequences of `B' ×_B (B × F)` and of `B' × F` is the
 morphism induced by the map `(b', (b, y)) ↦ (b', y)` over `B'`. -/
 @[simp]
 lemma serreSpectralSequencePullbackFstIso_hom :
     (serreSpectralSequencePullbackFstIso g F C R).hom =
-      serreSpectralSequenceMapOver C R (lift_fst (_root_.TopCat.pullbackFst g (fst B F))
-        (_root_.TopCat.pullbackSnd g (fst B F) ≫ snd B F)) :=
+      serreSpectralSequenceMapOver C R (pullbackFstProductIso_hom_fst g F) :=
   filteredSpaceSpectralSequenceIso_hom ..
 
 end BaseChange
+
+end Hom
+
+open Hom
 
 variable (B F : _root_.TopCat.{u})
 
@@ -178,4 +171,4 @@ lemma cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso_hom (k
           (by dsimp only; lia)).hom :=
   (rfl)
 
-end TauCeti.TopCat
+end TopCat

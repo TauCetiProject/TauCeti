@@ -69,7 +69,13 @@ private lemma map_chainComplexπ_comp_chainComplexObjCompMapIso_hom (P : SSetPai
     (F.mapHomologicalComplex (.down ℕ)).map (P.chainComplexπ R) ≫
         (chainComplexObjCompMapIso F R P).hom =
       (SSet.chainComplexFunctorObjCompMapIso F R).hom.app P.right ≫ P.chainComplexπ (F.obj R) :=
-  (isColimitMapChainComplexπ F R P).fac _ WalkingParallelPair.one
+  CokernelCofork.π_mapOfIsColimit (P.cokernelCoforkChainComplex (F.obj R))
+    (isColimitMapChainComplexπ F R P)
+    (show Arrow.mk ((F.mapHomologicalComplex (.down ℕ)).map (SSet.chainComplexMap P.hom R)) ≅
+      Arrow.mk (SSet.chainComplexMap P.hom (F.obj R)) from
+      Arrow.isoMk ((SSet.chainComplexFunctorObjCompMapIso F R).app P.left)
+      ((SSet.chainComplexFunctorObjCompMapIso F R).app P.right)
+      ((SSet.chainComplexFunctorObjCompMapIso F R).hom.naturality P.hom).symm).hom
 
 /-- **Relative chains commute with a coproduct-preserving functor of coefficients**: for an additive
 functor `F : C ⥤ D` of preadditive categories preserving coproducts, the relative chain complex with
