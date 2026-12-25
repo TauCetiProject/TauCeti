@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.BaseChange.Bas
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Grading
 import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange.Grading
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Scalar extension of graded cyclotomic blocks
@@ -41,10 +42,7 @@ theorem map_baseChange_contentGradedPiece (ν : I →₀ ℕ) (d : ℤ) :
   have hcomp :
       (contentBaseChangeAlgEquiv hP ν).toLinearMap.comp (e.compressLinearMap.baseChange k') =
         e'.compressLinearMap.comp (baseChangeAlgEquiv hP).toLinearMap := by
-    refine LinearMap.ext fun x ↦ ?_
-    induction x using TensorProduct.inductionOn with
-    | tmul a x => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
+    exact LinearMap.ext_one_tmul fun x ↦ by simp
   rw [contentGradedPiece_def, ← e.map_compressLinearMap_grading _
     (mkAlgHom_contentIdempotent_mem_gradedPiece P Λ ν), Submodule.baseChange_map,
     ← Submodule.map_comp, hcomp, Submodule.map_comp, map_baseChange_gradedPiece,

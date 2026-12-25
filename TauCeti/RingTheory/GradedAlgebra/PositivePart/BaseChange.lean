@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.GradedAlgebra.TensorProduct
 public import TauCeti.RingTheory.GradedAlgebra.PositivePart
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
@@ -258,11 +259,8 @@ theorem map_baseChange_homogeneousSubmodule (p : ℤ) :
 def homogeneousBaseChangeEquiv (p : ℤ) :
     S ⊗[R] homogeneousSubmodule 𝒜 p ≃ₗ[S]
       homogeneousSubmodule (fun p => (𝒜 p).baseChange S) p :=
-  (LinearEquiv.ofBijective _
-      (DirectSum.IsInternal.toBaseChange_bijective (homogeneousSubmodule 𝒜)
-        (isInternal_homogeneousSubmodule (𝒜 := 𝒜)) p)).trans <|
-    ((baseChangeEquiv S).submoduleMap _).trans
-      (LinearEquiv.ofEq _ _ (map_baseChange_homogeneousSubmodule S p))
+  (isInternal_homogeneousSubmodule (𝒜 := 𝒜)).summandBaseChangeEquiv
+    (baseChangeEquiv S) (map_baseChange_homogeneousSubmodule S p)
 
 /-- The equivalence of degree-`p` indecomposables is the restriction of the equivalence of all
 indecomposables. -/
@@ -270,7 +268,7 @@ indecomposables. -/
 theorem coe_homogeneousBaseChangeEquiv_tmul (p : ℤ) (s : S) (x : homogeneousSubmodule 𝒜 p) :
     (homogeneousBaseChangeEquiv S p (s ⊗ₜ[R] x) : Indecomposables fun p => (𝒜 p).baseChange S) =
       baseChangeEquiv S (s ⊗ₜ[R] (x : Indecomposables 𝒜)) := by
-  simp [homogeneousBaseChangeEquiv, Submodule.coe_toBaseChange_tmul]
+  simp only [homogeneousBaseChangeEquiv, DirectSum.IsInternal.coe_summandBaseChangeEquiv_tmul]
 
 end Indecomposables
 

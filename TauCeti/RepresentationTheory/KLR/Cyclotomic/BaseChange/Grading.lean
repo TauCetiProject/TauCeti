@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
 import TauCeti.RepresentationTheory.KLR.Graded.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
@@ -43,10 +44,7 @@ theorem map_baseChange_gradedPiece (d : ℤ) :
         ((mkAlgHom (P := P) (n := n) (Λ := Λ)).toLinearMap.baseChange k') =
       (mkAlgHom (Λ := Λ)).toLinearMap.comp
         (QuiverHeckeAlgebra.baseChangeAlgEquiv hP).toLinearMap := by
-    refine LinearMap.ext fun x ↦ ?_
-    induction x using TensorProduct.inductionOn with
-    | tmul a x => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
+    exact LinearMap.ext_one_tmul fun x ↦ by simp
   rw [gradedPiece_def, Submodule.baseChange_map, ← Submodule.map_comp, hcomp,
     Submodule.map_comp, QuiverHeckeAlgebra.map_baseChange_gradedPiece, gradedPiece_def]
 
