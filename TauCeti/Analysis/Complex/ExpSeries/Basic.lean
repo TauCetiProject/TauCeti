@@ -10,7 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
-# Exponential series with super-geometrically decaying coefficients
+# Exponential series
+
+If a series `∑ i, e^{a_i z} c_i`, with an arbitrary index type and coefficients in a complex Banach
+space, converges absolutely at two real points and the imaginary parts of the `a_i` are bounded,
+then its sum is holomorphic on the vertical strip between the two points.
 
 A sequence `c : ℤ → ℂ` decays super-geometrically (`TauCeti.SuperGeometricDecay`) if for every
 `r > 0` there is `C` with `‖c n‖ ≤ C r^{|n|}` for all `n`. For such `c` and `α β : ℂ`, the
@@ -24,6 +28,9 @@ entire functions are series of this kind (with `β = 2πi/T` for the period `T`)
 
 ## Main results
 
+* `TauCeti.differentiableOn_tsum_cexp_smul`: the sum of an exponential series is holomorphic on a
+  vertical strip if the series converges absolutely at the two real edge points and its exponents
+  have bounded imaginary parts.
 * `TauCeti.SuperGeometricDecay.of_summable_norm_mul_zpow`: `c` decays super-geometrically if
   `∑ ‖c_n‖ ρ^n` converges for every `ρ > 0`.
 * `TauCeti.SuperGeometricDecay.mul_add_mul`, `TauCeti.SuperGeometricDecay.mul_add_mul_pow`:
@@ -46,6 +53,40 @@ public section
 open Complex Filter Set
 
 namespace TauCeti
+
+/-- If `∑ i, exp (a i * z) • c i` converges absolutely at the real points `r` and `s`, and the
+exponents that occur have bounded imaginary parts, then its sum is holomorphic on the strip
+`r < re z < s`. -/
+theorem differentiableOn_tsum_cexp_smul {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {a : ι → ℂ} {c : ι → E} {r s M : ℝ}
+    (hM : ∀ i ∈ Function.support c, |(a i).im| ≤ M)
+    (hr : Summable fun i ↦ ‖cexp (a i * r) • c i‖) (hs : Summable fun i ↦ ‖cexp (a i * s) • c i‖) :
+    DifferentiableOn ℂ (fun z ↦ ∑' i, cexp (a i * z) • c i) (re ⁻¹' Ioo r s) := by
+  intro z hz
+  -- near `z` the terms are dominated by their values at `r` and `s`
+  let U : Set ℂ := re ⁻¹' Ioo r s ∩ {w | |w.im| < |z.im| + 1}
+  have hU : IsOpen U := (isOpen_Ioo.preimage continuous_re).inter
+    (isOpen_lt continuous_im.abs continuous_const)
+  suffices DifferentiableOn ℂ (fun z ↦ ∑' i, cexp (a i * z) • c i) U from
+    (this.differentiableAt (hU.mem_nhds ⟨hz, lt_add_one |z.im|⟩)).differentiableWithinAt
+  refine differentiableOn_tsum_of_summable_norm
+    ((hr.add hs).mul_left (Real.exp (M * (|z.im| + 1)))) (fun i ↦ by fun_prop) hU
+    fun i w ⟨⟨hrw, hws⟩, hw⟩ ↦ ?_
+  by_cases hi : c i = 0
+  · simp [hi]
+  have him : -((a i).im * w.im) ≤ M * (|z.im| + 1) := by
+    refine (neg_le_abs _).trans ?_
+    rw [abs_mul]
+    exact mul_le_mul (hM i hi) hw.le (abs_nonneg _) ((abs_nonneg _).trans (hM i hi))
+  have hre : Real.exp ((a i).re * w.re) ≤ Real.exp ((a i).re * r) + Real.exp ((a i).re * s) := by
+    rcases le_total 0 (a i).re with h0 | h0
+    · exact (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hws.le h0)).trans
+        (le_add_of_nonneg_left (Real.exp_pos _).le)
+    · exact (Real.exp_le_exp.2 (mul_le_mul_of_nonpos_left hrw.le h0)).trans
+        (le_add_of_nonneg_right (Real.exp_pos _).le)
+  simp only [norm_smul, norm_exp, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
+  rw [← add_mul, ← mul_assoc, sub_eq_neg_add, Real.exp_add]
+  gcongr
 
 variable {c : ℤ → ℂ}
 

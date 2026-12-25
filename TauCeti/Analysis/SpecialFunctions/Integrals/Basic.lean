@@ -109,6 +109,9 @@ Interval integrals of elementary functions in closed form or as series, continui
   orthogonality of the characters of the torus.
 * `TauCeti.norm_integral_cexp_le`, `TauCeti.norm_integral_cexp_le_of_ne_zero`: the integral
   `∫ t in a..b, exp (t u i)` has modulus at most `|b - a|`, and at most `2 / |u|` for `u ≠ 0`.
+* `TauCeti.norm_average_integral_cexp_mul_le_one`, `TauCeti.tendsto_average_integral_cexp_mul`: for
+  `re ν ≤ 0`, the averages `T⁻¹ ∫ t in 0..T, exp (ν t)` have modulus at most `1`, and as `T → ∞`
+  they tend to `1` at `ν = 0` and to `0` elsewhere.
 * `TauCeti.tendsto_average_integral_cexp`: the averages `T⁻¹ ∫ t in 0..T, exp (t u i)` tend to
   `1` at `u = 0` and to `0` elsewhere as `T → ∞`.
 * `TauCeti.integral_cos_pow_mul_cexp`: `∫ θ in -π..π, cosᵏ θ exp (n θ i)` in closed form, via the
@@ -844,23 +847,55 @@ theorem norm_integral_cexp_le_of_ne_zero {u : ℝ} (hu : u ≠ 0) (a b : ℝ) :
   gcongr
   exact (norm_sub_le _ _).trans (by simp_rw [Complex.norm_exp_ofReal_mul_I]; norm_num)
 
+/-- The averages `T⁻¹ ∫ t in 0..T, exp (ν t)` have modulus at most `1` for `re ν ≤ 0`
+and `T ≥ 0`. -/
+theorem norm_average_integral_cexp_mul_le_one {ν : ℂ} (hν : ν.re ≤ 0) {T : ℝ} (hT : 0 ≤ T) :
+    ‖(T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, Complex.exp (ν * t)‖ ≤ 1 := by
+  obtain rfl | hT := hT.eq_or_lt
+  · simp
+  have h : ‖∫ t in (0 : ℝ)..T, Complex.exp (ν * t)‖ ≤ 1 * |T - 0| := by
+    refine intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦ ?_
+    rw [Set.uIoc_of_le hT.le] at ht
+    simpa [Complex.norm_exp] using mul_nonpos_of_nonpos_of_nonneg hν ht.1.le
+  rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hT.le, inv_mul_le_iff₀ hT]
+  simpa [abs_of_pos hT] using h
+
+open Filter Topology in
+/-- For `re ν ≤ 0`, the averages `T⁻¹ ∫ t in 0..T, exp (ν t)` tend to `1` at `ν = 0` and to `0`
+elsewhere as `T → ∞`. -/
+theorem tendsto_average_integral_cexp_mul {ν : ℂ} (hν : ν.re ≤ 0) :
+    Tendsto (fun T : ℝ ↦ (T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, Complex.exp (ν * t))
+      atTop (𝓝 (({0} : Set ℂ).indicator 1 ν)) := by
+  rcases eq_or_ne ν 0 with rfl | hν0
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ne_atTop 0] with T hT
+    simp [hT]
+  · rw [Set.indicator_of_notMem (by simpa using hν0)]
+    refine squeeze_zero_norm' ?_ (by simpa using tendsto_inv_atTop_zero.mul_const (2 / ‖ν‖))
+    filter_upwards [eventually_gt_atTop 0] with T hT
+    have h : ‖Complex.exp (ν * T)‖ ≤ 1 := by
+      simpa [Complex.norm_exp] using mul_nonpos_of_nonpos_of_nonneg hν hT.le
+    rw [integral_exp_mul_complex hν0, norm_mul, norm_inv, Complex.norm_real,
+      Real.norm_of_nonneg hT.le, norm_div]
+    gcongr
+    refine (norm_sub_le _ _).trans ?_
+    simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, norm_one]
+    linarith
+
 open Filter Topology in
 /-- The averages `T⁻¹ ∫ t in 0..T, exp (t u i)` tend to `1` at `u = 0` and to `0` elsewhere as
 `T → ∞`. -/
 theorem tendsto_average_integral_cexp (u : ℝ) :
     Tendsto (fun T : ℝ ↦ (T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, Complex.exp (↑(t * u) * Complex.I))
       atTop (𝓝 (({0} : Set ℝ).indicator 1 u)) := by
-  rcases eq_or_ne u 0 with rfl | hu
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with T hT
-    simp [hT]
-  · rw [Set.indicator_of_notMem (by simpa using hu)]
-    refine squeeze_zero_norm' ?_ ((tendsto_inv_atTop_zero.const_mul (2 / |u|)).trans
-      (by rw [mul_zero]))
-    filter_upwards [eventually_gt_atTop 0] with T hT
-    rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hT.le, mul_comm]
-    gcongr
-    exact norm_integral_cexp_le_of_ne_zero hu 0 T
+  have hu : ({0} : Set ℝ).indicator (1 : ℝ → ℂ) u =
+      ({0} : Set ℂ).indicator 1 (u * Complex.I) := by
+    simp [Set.indicator_apply]
+  have he (t : ℝ) : (↑(t * u) : ℂ) * Complex.I = u * Complex.I * t := by
+    push_cast
+    ring
+  simp_rw [hu, he]
+  exact tendsto_average_integral_cexp_mul (by simp)
 
 /-- The binomial expansion of `cosᵏ θ exp (n θ i)` into the Fourier characters
 `exp ((2m - k + n) θ i)`. -/
