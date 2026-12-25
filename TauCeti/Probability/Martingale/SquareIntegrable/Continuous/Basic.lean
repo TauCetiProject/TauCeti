@@ -21,7 +21,7 @@ since the jump at a time with an immediate predecessor is the increment from it 
 A sequence converging in `ℳ²(E)` has a subsequence which converges almost surely, uniformly in time,
 so the subspace `ℳ²_c(E)` is closed. For values in a Hilbert space, the orthogonal projection onto
 it gives the decomposition of a square-integrable martingale into its continuous and purely
-discontinuous parts (see `TauCeti.Probability.Martingale.SquareIntegrable.ContinuousPart`).
+discontinuous parts (see `TauCeti.Probability.Martingale.SquareIntegrable.Continuous.Part`).
 
 ## Main declarations
 
@@ -59,15 +59,15 @@ namespace TauCeti
 section Preorder
 
 variable {ι Ω E : Type*} [Preorder ι] [TopologicalSpace ι] {mΩ : MeasurableSpace Ω}
-  {P : Measure Ω} {𝓕 : Filtration ι mΩ} [NormedAddCommGroup E] {X Y : ι → Ω → E}
+  {P : Measure Ω} {𝓕 : Filtration ι mΩ} {X Y : ι → Ω → E}
 
 /-- Whether the paths of a process almost surely have no jumps depends only on the process up to
 indistinguishability. -/
-theorem _root_.ProbabilityTheory.Indistinguishable.ae_hasNoJumps_congr (h : X ≡ᵐ[P] Y) :
-    (∀ᵐ ω ∂P, HasNoJumps (X · ω)) ↔ ∀ᵐ ω ∂P, HasNoJumps (Y · ω) :=
+theorem _root_.ProbabilityTheory.Indistinguishable.ae_hasNoJumps_congr [TopologicalSpace E]
+    (h : X ≡ᵐ[P] Y) : (∀ᵐ ω ∂P, HasNoJumps (X · ω)) ↔ ∀ᵐ ω ∂P, HasNoJumps (Y · ω) :=
   eventually_congr <| h.mono fun _ hω ↦ by simp only [hω]
 
-variable [NormedSpace ℝ E]
+variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Let `X` be indistinguishable from a square-integrable martingale, with paths which almost surely
 have no jumps. If the filtration contains the null sets, then `X` is indistinguishable from a

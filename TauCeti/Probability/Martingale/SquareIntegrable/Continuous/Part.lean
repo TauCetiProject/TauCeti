@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import TauCeti.Probability.Martingale.SquareIntegrable.Continuous
+public import TauCeti.Probability.Martingale.SquareIntegrable.Continuous.Basic
 public import TauCeti.Probability.Martingale.SquareIntegrable.TerminalValue
 
 /-!
@@ -14,19 +14,22 @@ public import TauCeti.Probability.Martingale.SquareIntegrable.TerminalValue
 
 Let `E` be a Hilbert space. A square-integrable martingale with values in `E` is *purely
 discontinuous* if it is orthogonal, in the Hilbert space `ℳ²(E)`, to every square-integrable
-martingale whose paths almost surely have no jumps. The subspace `ℳ²_c(E)` of the martingales
-without jumps is closed, so every square-integrable martingale `X` is the sum of a martingale `Xᶜ`
-without jumps and a purely discontinuous one `Xᵈ`, and this decomposition is unique up to
-indistinguishability. The part `Xᶜ` is the one that enters the quadratic variation
-`[X] = ⟨Xᶜ⟩ + ∑ ‖ΔX‖²` and the second-order term of Itô's formula.
+martingale whose paths almost surely have no jumps.
+
+Assume that the measure is finite and that the filtration contains the null sets. Then `ℳ²(E)` is
+complete and the subspace `ℳ²_c(E)` of the martingales without jumps is closed, so `ℳ²_c(E)` is
+complete and there is an orthogonal projection onto it. Hence every square-integrable martingale `X`
+is the sum of a martingale `Xᶜ` without jumps and a purely discontinuous one `Xᵈ`, and this
+decomposition is unique up to indistinguishability. The part `Xᶜ` is the one that enters the
+quadratic variation `[X] = ⟨Xᶜ⟩ + ∑ ‖ΔX‖²` and the second-order term of Itô's formula.
 
 The time set is any second-countable linear order with its order topology, and jumps are understood
 in the sense of `TauCeti.HasNoJumps`: at a time with an immediate predecessor, the jump is the
 increment from it. On `[0, ∞)` the martingale `Xᶜ` has almost surely continuous paths. On `ℕ` it is
-constant in time, equal to the initial value of `X`
+constant in time, equal to the initial value of `X`, up to indistinguishability
 (`TauCeti.IsAESquareIntegrable.indist_continuousPart_const`). On every time set with a first time
-`⊥`, the constants in time belong to `ℳ²_c(E)`, so `Xᵈ` vanishes at `⊥` and `Xᶜ` has the initial
-value of `X`.
+`⊥`, the constants in time belong to `ℳ²_c(E)`, so almost surely `Xᵈ` vanishes at `⊥` and `Xᶜ`
+has the initial value of `X`.
 
 ## Main definitions
 
@@ -40,9 +43,12 @@ value of `X`.
 
 * `TauCeti.isPurelyDiscontinuous_iff_integral_inner_toL2`: in terms of terminal values, `X` is
   purely discontinuous when `E⟪X_∞, Y_∞⟫ = 0` for all `Y` without jumps.
-* `TauCeti.isSquareIntegrable_continuousPart`, `TauCeti.ae_hasNoJumps_continuousPart`,
+* `TauCeti.isSquareIntegrable_continuousPart`, `TauCeti.IsSquareIntegrable.discontinuousPart`,
+  `TauCeti.ae_hasNoJumps_continuousPart`,
   `TauCeti.IsAESquareIntegrable.isPurelyDiscontinuous_discontinuousPart`: the properties of the two
   parts.
+* `TauCeti.IsAESquareIntegrable.mk_continuousPart`,
+  `TauCeti.IsAESquareIntegrable.mk_discontinuousPart`: the classes of the two parts in `ℳ²(E)`.
 * `TauCeti.IsPurelyDiscontinuous.indist_continuousPart`,
   `TauCeti.IsPurelyDiscontinuous.indist_discontinuousPart`: uniqueness of the decomposition.
 * `TauCeti.IsPurelyDiscontinuous.ae_bot_eq_zero`,
@@ -165,7 +171,7 @@ theorem ae_bot_eq_zero [OrderBot ι] [IsFiniteMeasure P] (hX : IsPurelyDiscontin
     ((hM.martingale.stronglyAdapted ⊥).isSquareIntegrable_const_fun
       (hM.memLp_two ⊥)).isAESquareIntegrable
   have h0 : SquareIntegrable.evalL2 E P 𝓕 ⊥ M = 0 := by
-    rw [← inner_self_eq_zero (𝕜 := ℝ), SquareIntegrable.inner_evalL2, ← M.inner_mk_const hc]
+    rw [← inner_self_eq_zero (𝕜 := ℝ), SquareIntegrable.inner_evalL2, ← M.inner_mk_const hc ⊥]
     exact Submodule.inner_left_of_mem_orthogonal
       ((mk_mem_continuousSquareIntegrable hc).2 (ae_of_all _ fun ω ↦ hasNoJumps_const _)) hX.2
   exact hM0.symm.trans <| (SquareIntegrable.coeFn_evalL2 ⊥ M).symm.trans (h0 ▸ Lp.coeFn_zero E 2 P)
@@ -184,7 +190,8 @@ section Decomposition
 variable [IsFiniteMeasure P] [𝓕.IsComplete P]
 
 open scoped Classical in
-/-- The continuous part `Xᶜ` of `X`: the orthogonal projection of `X` onto the subspace `ℳ²_c(E)` of
+/-- The continuous part `Xᶜ` of `X`, for a finite measure and a filtration containing the null sets
+(so that `ℳ²_c(E)` is complete): the orthogonal projection of `X` onto the subspace `ℳ²_c(E)` of
 the square-integrable martingales without jumps if `X` is indistinguishable from a square-integrable
 martingale, and `0` otherwise. -/
 def continuousPart (X : ι → Ω → E) (𝓕 : Filtration ι mΩ) (P : Measure Ω) [IsFiniteMeasure P]
@@ -192,7 +199,8 @@ def continuousPart (X : ι → Ω → E) (𝓕 : Filtration ι mΩ) (P : Measure
   if hX : IsAESquareIntegrable X 𝓕 P then
     (continuousSquareIntegrable E P 𝓕).starProjection (.mk X hX) else 0
 
-/-- The purely discontinuous part `Xᵈ = X - Xᶜ` of `X`. -/
+/-- The purely discontinuous part `Xᵈ = X - Xᶜ` of `X`, for a finite measure and a filtration
+containing the null sets. -/
 def discontinuousPart (X : ι → Ω → E) (𝓕 : Filtration ι mΩ) (P : Measure Ω) [IsFiniteMeasure P]
     [𝓕.IsComplete P] : ι → Ω → E :=
   X - continuousPart X 𝓕 P
@@ -226,6 +234,19 @@ theorem isSquareIntegrable_continuousPart (X : ι → Ω → E) (𝓕 : Filtrati
   · exact hX.continuousPart_eq ▸ SquareIntegrable.isSquareIntegrable _
   · exact continuousPart_of_not_isAESquareIntegrable hX ▸ 𝓕.isSquareIntegrable_zero P
 
+/-- The purely discontinuous part of a square-integrable martingale is a square-integrable
+martingale. -/
+theorem IsSquareIntegrable.discontinuousPart (hX : IsSquareIntegrable X 𝓕 P) :
+    IsSquareIntegrable (TauCeti.discontinuousPart X 𝓕 P) 𝓕 P :=
+  discontinuousPart_def (𝓕 := 𝓕) (P := P) X ▸ hX.sub (isSquareIntegrable_continuousPart X 𝓕 P)
+
+/-- The purely discontinuous part of a process indistinguishable from a square-integrable martingale
+is indistinguishable from a square-integrable martingale. -/
+theorem IsAESquareIntegrable.discontinuousPart (hX : IsAESquareIntegrable X 𝓕 P) :
+    IsAESquareIntegrable (TauCeti.discontinuousPart X 𝓕 P) 𝓕 P :=
+  discontinuousPart_def (𝓕 := 𝓕) (P := P) X ▸
+    hX.sub (isSquareIntegrable_continuousPart X 𝓕 P).isAESquareIntegrable
+
 /-- The paths of the continuous part almost surely have no jumps. -/
 theorem ae_hasNoJumps_continuousPart (X : ι → Ω → E) (𝓕 : Filtration ι mΩ) (P : Measure Ω)
     [IsFiniteMeasure P] [𝓕.IsComplete P] : ∀ᵐ ω ∂P, HasNoJumps (continuousPart X 𝓕 P · ω) := by
@@ -257,14 +278,18 @@ theorem mk_continuousPart (hX : IsAESquareIntegrable X 𝓕 P) :
       (continuousSquareIntegrable E P 𝓕).starProjection (.mk X hX) := by
   simp only [hX.continuousPart_eq, SquareIntegrable.mk_coeFn]
 
+/-- The class of the purely discontinuous part is the difference between the class of `X` and its
+orthogonal projection onto `ℳ²_c(E)`. -/
+theorem mk_discontinuousPart (hX : IsAESquareIntegrable X 𝓕 P) :
+    SquareIntegrable.mk (TauCeti.discontinuousPart X 𝓕 P) hX.discontinuousPart =
+      .mk X hX - (continuousSquareIntegrable E P 𝓕).starProjection (.mk X hX) := by
+  simp only [← hX.mk_continuousPart, SquareIntegrable.mk_sub_mk, discontinuousPart_def]
+
 /-- The purely discontinuous part of an a.e. square-integrable process is purely discontinuous. -/
 theorem isPurelyDiscontinuous_discontinuousPart (hX : IsAESquareIntegrable X 𝓕 P) :
-    IsPurelyDiscontinuous (discontinuousPart X 𝓕 P) 𝓕 P := by
-  have hc := (isSquareIntegrable_continuousPart X 𝓕 P).isAESquareIntegrable
-  refine ⟨hX.sub hc, ?_⟩
-  simpa only [SquareIntegrable.mk_sub_mk, ← hX.mk_continuousPart, discontinuousPart_def] using
-    Submodule.sub_starProjection_mem_orthogonal (K := continuousSquareIntegrable E P 𝓕)
-      (SquareIntegrable.mk X hX)
+    IsPurelyDiscontinuous (TauCeti.discontinuousPart X 𝓕 P) 𝓕 P :=
+  ⟨hX.discontinuousPart,
+    hX.mk_discontinuousPart ▸ Submodule.sub_starProjection_mem_orthogonal _⟩
 
 end IsAESquareIntegrable
 
@@ -272,7 +297,7 @@ namespace IsPurelyDiscontinuous
 
 /-- **Uniqueness of the decomposition, continuous part.** If `Z` is indistinguishable from `X + Y`,
 where `X` is a square-integrable martingale whose paths almost surely have no jumps and `Y` is
-purely discontinuous, then `X` is the continuous part of `Z`. -/
+purely discontinuous, then `X` is the continuous part of `Z`, up to indistinguishability. -/
 theorem indist_continuousPart (hY : IsPurelyDiscontinuous Y 𝓕 P) (hX : IsAESquareIntegrable X 𝓕 P)
     (hXj : ∀ᵐ ω ∂P, HasNoJumps (X · ω)) (hZ : Z ≡ᵐ[P] X + Y) : X ≡ᵐ[P] continuousPart Z 𝓕 P := by
   have hXY := hX.add hY.1
@@ -286,7 +311,8 @@ theorem indist_continuousPart (hY : IsPurelyDiscontinuous Y 𝓕 P) (hX : IsAESq
 
 /-- **Uniqueness of the decomposition, purely discontinuous part.** If `Z` is indistinguishable from
 `X + Y`, where `X` is a square-integrable martingale whose paths almost surely have no jumps and `Y`
-is purely discontinuous, then `Y` is the purely discontinuous part of `Z`. -/
+is purely discontinuous, then `Y` is the purely discontinuous part of `Z`, up to
+indistinguishability. -/
 theorem indist_discontinuousPart (hY : IsPurelyDiscontinuous Y 𝓕 P)
     (hX : IsAESquareIntegrable X 𝓕 P) (hXj : ∀ᵐ ω ∂P, HasNoJumps (X · ω)) (hZ : Z ≡ᵐ[P] X + Y) :
     Y ≡ᵐ[P] discontinuousPart Z 𝓕 P := by
@@ -295,13 +321,13 @@ theorem indist_discontinuousPart (hY : IsPurelyDiscontinuous Y 𝓕 P)
 end IsPurelyDiscontinuous
 
 /-- A square-integrable martingale whose paths almost surely have no jumps is its own continuous
-part. -/
+part, up to indistinguishability. -/
 theorem IsAESquareIntegrable.indist_continuousPart_self (hX : IsAESquareIntegrable X 𝓕 P)
     (h : ∀ᵐ ω ∂P, HasNoJumps (X · ω)) : X ≡ᵐ[P] continuousPart X 𝓕 P :=
   (𝓕.isPurelyDiscontinuous_zero P).indist_continuousPart hX h (by simp)
 
 /-- An a.e. square-integrable process is purely discontinuous if and only if its continuous part
-vanishes. -/
+is indistinguishable from `0`. -/
 theorem IsAESquareIntegrable.isPurelyDiscontinuous_iff_continuousPart
     (hX : IsAESquareIntegrable X 𝓕 P) :
     IsPurelyDiscontinuous X 𝓕 P ↔ continuousPart X 𝓕 P ≡ᵐ[P] 0 := by
@@ -310,7 +336,8 @@ theorem IsAESquareIntegrable.isPurelyDiscontinuous_iff_continuousPart
   refine hX.isPurelyDiscontinuous_discontinuousPart.congr ?_
   simpa [discontinuousPart_def] using (Indistinguishable.refl P X).sub h
 
-/-- The continuous part is additive. -/
+/-- The continuous part is additive on a.e. square-integrable processes, up to
+indistinguishability. -/
 theorem continuousPart_add (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquareIntegrable Y 𝓕 P) :
     continuousPart (X + Y) 𝓕 P ≡ᵐ[P] continuousPart X 𝓕 P + continuousPart Y 𝓕 P := by
   refine ((hX.isPurelyDiscontinuous_discontinuousPart.add
@@ -322,7 +349,8 @@ theorem continuousPart_add (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquare
   · rw [add_add_add_comm, continuousPart_add_discontinuousPart,
       continuousPart_add_discontinuousPart]
 
-/-- The continuous part commutes with multiplication by a real number. -/
+/-- The continuous part of an a.e. square-integrable process commutes with multiplication by a real
+number, up to indistinguishability. -/
 theorem continuousPart_const_smul (hX : IsAESquareIntegrable X 𝓕 P) (c : ℝ) :
     continuousPart (c • X) 𝓕 P ≡ᵐ[P] c • continuousPart X 𝓕 P := by
   refine ((hX.isPurelyDiscontinuous_discontinuousPart.const_smul c).indist_continuousPart
@@ -330,17 +358,45 @@ theorem continuousPart_const_smul (hX : IsAESquareIntegrable X 𝓕 P) (c : ℝ)
   · filter_upwards [ae_hasNoJumps_continuousPart X 𝓕 P] with ω h using h.const_smul c
   · rw [← smul_add, continuousPart_add_discontinuousPart]
 
-/-- The purely discontinuous part is additive. -/
+/-- The continuous part of an a.e. square-integrable process commutes with negation, up to
+indistinguishability. -/
+theorem continuousPart_neg (hX : IsAESquareIntegrable X 𝓕 P) :
+    continuousPart (-X) 𝓕 P ≡ᵐ[P] -continuousPart X 𝓕 P := by
+  simpa only [neg_one_smul] using continuousPart_const_smul hX (-1)
+
+/-- The continuous part commutes with subtraction of a.e. square-integrable processes, up to
+indistinguishability. -/
+theorem continuousPart_sub (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquareIntegrable Y 𝓕 P) :
+    continuousPart (X - Y) 𝓕 P ≡ᵐ[P] continuousPart X 𝓕 P - continuousPart Y 𝓕 P := by
+  simpa only [sub_eq_add_neg] using
+    (continuousPart_add hX hY.neg).trans (.add .rfl (continuousPart_neg hY))
+
+/-- The purely discontinuous part is additive on a.e. square-integrable processes, up to
+indistinguishability. -/
 theorem discontinuousPart_add (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquareIntegrable Y 𝓕 P) :
     discontinuousPart (X + Y) 𝓕 P ≡ᵐ[P] discontinuousPart X 𝓕 P + discontinuousPart Y 𝓕 P := by
   simpa only [discontinuousPart_def, add_sub_add_comm] using
     (Indistinguishable.refl P (X + Y)).sub (continuousPart_add hX hY)
 
-/-- The purely discontinuous part commutes with multiplication by a real number. -/
+/-- The purely discontinuous part of an a.e. square-integrable process commutes with multiplication
+by a real number, up to indistinguishability. -/
 theorem discontinuousPart_const_smul (hX : IsAESquareIntegrable X 𝓕 P) (c : ℝ) :
     discontinuousPart (c • X) 𝓕 P ≡ᵐ[P] c • discontinuousPart X 𝓕 P := by
   simpa only [discontinuousPart_def, smul_sub] using
     (Indistinguishable.refl P (c • X)).sub (continuousPart_const_smul hX c)
+
+/-- The purely discontinuous part of an a.e. square-integrable process commutes with negation, up to
+indistinguishability. -/
+theorem discontinuousPart_neg (hX : IsAESquareIntegrable X 𝓕 P) :
+    discontinuousPart (-X) 𝓕 P ≡ᵐ[P] -discontinuousPart X 𝓕 P := by
+  simpa only [neg_one_smul] using discontinuousPart_const_smul hX (-1)
+
+/-- The purely discontinuous part commutes with subtraction of a.e. square-integrable processes, up
+to indistinguishability. -/
+theorem discontinuousPart_sub (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquareIntegrable Y 𝓕 P) :
+    discontinuousPart (X - Y) 𝓕 P ≡ᵐ[P] discontinuousPart X 𝓕 P - discontinuousPart Y 𝓕 P := by
+  simpa only [sub_eq_add_neg] using
+    (discontinuousPart_add hX hY.neg).trans (.add .rfl (discontinuousPart_neg hY))
 
 /-! ### Initial values and discrete time -/
 
@@ -355,8 +411,8 @@ theorem continuousPart_bot_ae_eq (hX : IsAESquareIntegrable X 𝓕 P) :
   exact (sub_eq_zero.1 (by simpa [discontinuousPart_def] using h)).symm
 
 /-- On a time set in which every time is finitely many successors away from the initial time, such
-as `ℕ`, the continuous part of a square-integrable martingale is constant in time, equal to its
-initial value. -/
+as `ℕ`, the continuous part of a square-integrable martingale is, up to indistinguishability,
+constant in time and equal to the initial value of the martingale. -/
 theorem indist_continuousPart_const [SuccOrder ι] [IsSuccArchimedean ι]
     (hX : IsAESquareIntegrable X 𝓕 P) : continuousPart X 𝓕 P ≡ᵐ[P] fun _ ↦ X ⊥ := by
   filter_upwards [hX.continuousPart_bot_ae_eq, ae_hasNoJumps_continuousPart X 𝓕 P] with ω h0 hj t

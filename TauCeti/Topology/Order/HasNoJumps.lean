@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Functions without jumps on a general time set
@@ -138,8 +139,7 @@ theorem _root_.IsCadlag.hasNoJumps_iff [OrderTopology ι] [T2Space E] (hf : IsCa
     HasNoJumps f ↔ ∀ t, leftLim f t = f t ∧ ∀ s, s ⋖ t → f t = f s := by
   refine ⟨fun h t ↦ ⟨h.continuous.continuousWithinAt.leftLim_eq, fun s hst ↦ h.eq_of_covBy hst⟩,
     fun h ↦ ⟨continuous_iff_continuousAt.2 fun t ↦ ?_, fun s t hst ↦ (h t).2 s hst⟩⟩
-  refine continuousAt_iff_continuous_left'_right'.2 ⟨?_, hf.isRightContinuous t⟩
-  simpa only [ContinuousWithinAt, (h t).1] using hf.tendsto_nhdsLT_leftLim t
+  exact hf.inseparable_leftLim_iff.1 (.of_eq (h t).1)
 
 end LinearOrder
 

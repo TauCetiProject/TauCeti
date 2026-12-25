@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.OfNorm
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Probability.Martingale.SquareIntegrable.Space
-import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.InnerProductSpace.LinearMap
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
@@ -34,7 +34,7 @@ martingale into its continuous and purely discontinuous parts.
 * `TauCeti.SquareIntegrable.inner_eq_integral_inner_top`: when the index has a last time, `⟪X, Y⟫`
   is the expectation of the inner product of the last values.
 * `TauCeti.SquareIntegrable.inner_mk_const`: the inner product of `X` with a martingale constant in
-  time, equal to `ξ`, is `E⟪X_⊥, ξ⟫`.
+  time, equal to `ξ`, is `E⟪X_s, ξ⟫` for every time `s`.
 
 ## References
 
@@ -97,26 +97,26 @@ theorem inner_eq_integral_inner_top [OrderTop ι] (X Y : SquareIntegrable E P �
     (OrderTop.tendsto_atTop_nhds fun t ↦ ∫ ω, ⟪X t ω, Y t ω⟫_ℝ ∂P)
 
 /-- The inner product in `ℳ²(E)` of `X` with a martingale constant in time, equal to a random
-variable `ξ`, is the expectation of the inner product of the initial value of `X` with `ξ`. -/
-theorem inner_mk_const [OrderBot ι] (X : SquareIntegrable E P 𝓕) {ξ : Ω → E}
-    (hξ : IsAESquareIntegrable (fun _ : ι ↦ ξ) 𝓕 P) :
-    ⟪X, mk (fun _ ↦ ξ) hξ⟫_ℝ = ∫ ω, ⟪X ⊥ ω, ξ ω⟫_ℝ ∂P := by
+variable `ξ`, is the expectation of the inner product of `X_s` with `ξ`, for every time `s`. -/
+theorem inner_mk_const (X : SquareIntegrable E P 𝓕) {ξ : Ω → E}
+    (hξ : IsAESquareIntegrable (fun _ : ι ↦ ξ) 𝓕 P) (s : ι) :
+    ⟪X, mk (fun _ ↦ ξ) hξ⟫_ℝ = ∫ ω, ⟪X s ω, ξ ω⟫_ℝ ∂P := by
+  have : Nonempty ι := ⟨s⟩
   have hY (t : ι) : mk (fun _ ↦ ξ) hξ t =ᵐ[P] ξ := (coeFn_mk _ hξ).ae_eq_eval t
-  refine tendsto_nhds_unique (X.tendsto_integral_inner _) (tendsto_const_nhds.congr fun t ↦ ?_)
+  refine tendsto_nhds_unique (X.tendsto_integral_inner _) (tendsto_const_nhds.congr' ?_)
+  filter_upwards [eventually_ge_atTop s] with t hst
   have hX2 := X.isSquareIntegrable.memLp_two
-  have hξ2 : MemLp ξ 2 P := hξ.memLp_two ⊥
-  -- The increments of the constant martingale vanish, so `E⟪X_t, ξ⟫` does not depend on `t`.
+  have hξ2 : MemLp ξ 2 P := hξ.memLp_two s
+  -- The increments of the constant martingale vanish, so `E⟪X_t, ξ⟫ = E⟪X_s, ξ⟫`.
   have h := X.isSquareIntegrable.martingale.integral_smul_bilin_sub_sub
-    (mk _ hξ).isSquareIntegrable.martingale (innerSL ℝ) (bot_le : ⊥ ≤ t) (hX2 t)
+    (mk _ hξ).isSquareIntegrable.martingale (innerSL ℝ) hst (hX2 t)
     ((mk _ hξ).isSquareIntegrable.memLp_two t) (g := fun _ ↦ 1) aestronglyMeasurable_const
     (C := 1) (by simp)
-  have hint (s : ι) : Integrable (fun ω ↦ ⟪X s ω, ξ ω⟫_ℝ) P := by
-    simpa only [innerSL_real_apply_apply] using
-      memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 (hX2 s) hξ2)
-  have h0 : ∫ ω, (⟪X t ω, ξ ω⟫_ℝ - ⟪X ⊥ ω, ξ ω⟫_ℝ) ∂P = 0 := by
+  have hint (r : ι) : Integrable (fun ω ↦ ⟪X r ω, ξ ω⟫_ℝ) P := (hX2 r).integrable_inner hξ2
+  have h0 : ∫ ω, (⟪X t ω, ξ ω⟫_ℝ - ⟪X s ω, ξ ω⟫_ℝ) ∂P = 0 := by
     refine Eq.trans (integral_congr_ae ?_) (h.symm.trans (integral_eq_zero_of_ae ?_))
-    all_goals filter_upwards [hY t, hY ⊥] with ω h1 h2; simp [h1, h2, innerSL_real_apply_apply]
-  rw [integral_sub (hint t) (hint ⊥), sub_eq_zero] at h0
+    all_goals filter_upwards [hY t, hY s] with ω h1 h2; simp [h1, h2, innerSL_real_apply_apply]
+  rw [integral_sub (hint t) (hint s), sub_eq_zero] at h0
   exact h0.symm.trans (integral_congr_ae ((hY t).mono fun ω h1 ↦ by simp only [h1]))
 
 end TauCeti.SquareIntegrable
