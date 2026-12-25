@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Retract
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
 
@@ -35,8 +35,9 @@ For `GLₙ` the powers of the determinant are needed as well, see
 * `TauCeti.SpecialLinear.exists_mono_epi_tensorPow`: over a field, every finite-dimensional
   representation is a quotient of a subrepresentation of a finite direct sum of tensor powers of
   `V`.
-* `TauCeti.SpecialLinear.exists_retract_tensorPow`: in characteristic zero, it is a direct summand
-  of such a sum.
+* `TauCeti.SpecialLinear.tensorPowRetractHull_eq_top`: in characteristic zero, every
+  finite-dimensional representation is a direct summand of such a sum, that is, it lies in
+  `TauCeti.tensorPowRetractHull V`.
 
 ## References
 
@@ -56,20 +57,6 @@ attribute [local instance] standardComodule
 section CommRing
 
 variable (R : Type u) [CommRing R] (n : ℕ)
-
-/-- The matrix coefficients of the standard representation of `SLₙ` generate the coordinate
-algebra, over every commutative ring. -/
-theorem matrixCoefficientSubalgebra_standard :
-    Comodule.matrixCoefficientSubalgebra (R := R) (C := coordinateHopfAlgebra R n)
-      (M := Fin n → R) = ⊤ := by
-  have h (i j : Fin n) : (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom i j ∈
-      Comodule.matrixCoefficientSubalgebra (R := R) (C := coordinateHopfAlgebra R n)
-        (M := Fin n → R) := by
-    rw [← coefficientMatrix_basisFun, Comodule.coefficientMatrix_apply]
-    exact Comodule.matrixCoefficient_mem_subalgebra _ _
-  rw [eq_top_iff, ← adjoin_range_map_genericMatrix R n, Algebra.adjoin_le_iff]
-  rintro _ ⟨ij, rfl⟩
-  exact h ij.1 ij.2
 
 /-- **The matrix coefficients of the tensor powers of the standard representation span the
 coordinate algebra of `SLₙ`**, over every commutative ring. -/
@@ -101,14 +88,14 @@ theorem exists_mono_epi_tensorPow (M : FGComoduleCat.{u, u, u} K (coordinateHopf
 
 /-- **In characteristic zero, every finite-dimensional representation of `SLₙ` is a direct summand
 of a finite direct sum of tensor powers of the standard representation.** -/
-theorem exists_retract_tensorPow [CharZero K]
-    (M : FGComoduleCat.{u, u, u} K (coordinateHopfAlgebra K n)) :
-    ∃ (ι : Type) (_ : Finite ι) (g : ι → ℕ),
-      Nonempty (Retract M (⨁ fun j ↦ tensorPow (FGComoduleCat.of (Fin n → K)) (g j))) :=
-  ((linearlyReductiveCommHopfAlgProperty_iff K _).1
-      (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra K n)
-    ).matrixCoefficientSubmodule_le_iSup_iff_exists_retract.mp
-      (le_top.trans_eq (iSup_matrixCoefficientSubmodule_tensorPow K n).symm)
+theorem tensorPowRetractHull_eq_top [CharZero K] :
+    tensorPowRetractHull (FGComoduleCat.of (R := K) (C := coordinateHopfAlgebra K n) (Fin n → K)) =
+      ⊤ :=
+  eq_top_iff.mpr fun M _ ↦ (tensorPowRetractHull_iff _ M).mpr <|
+    ((linearlyReductiveCommHopfAlgProperty_iff K _).1
+        (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra K n)
+      ).matrixCoefficientSubmodule_le_iSup_iff_exists_retract.mp
+        (le_top.trans_eq (iSup_matrixCoefficientSubmodule_tensorPow K n).symm)
 
 end Field
 

@@ -80,6 +80,20 @@ namespace TauCeti.FGComoduleCat
 
 universe u v w
 
+section Iso
+
+variable {R : Type u} [CommSemiring R]
+variable {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+
+/-- Isomorphic finite comodules have the same matrix coefficients. -/
+theorem matrixCoefficientSubmodule_eq_of_iso {M N : FGComoduleCat.{u, v, w} R C} (e : M ≅ N) :
+    Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := M) =
+      Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := N) :=
+  Comodule.matrixCoefficientSubmodule_eq_of_inverse_hom e.hom.hom e.inv.hom
+    (fun n ↦ e.inv_hom_id_apply n) (fun m ↦ e.hom_inv_id_apply m)
+
+end Iso
+
 section Ring
 
 variable {R : Type u} [CommRing R]
@@ -91,13 +105,6 @@ theorem matrixCoefficientSubmodule_le_of_epi {M N : FGComoduleCat.{u, v, w} R C}
     Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := N) ≤
       Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := M) :=
   Comodule.matrixCoefficientSubmodule_le_of_surjective f.hom (surjective_of_epi f)
-
-/-- Isomorphic finite comodules have the same matrix coefficients. -/
-theorem matrixCoefficientSubmodule_eq_of_iso {M N : FGComoduleCat.{u, v, w} R C} (e : M ≅ N) :
-    Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := M) =
-      Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := N) :=
-  le_antisymm (matrixCoefficientSubmodule_le_of_epi e.inv)
-    (matrixCoefficientSubmodule_le_of_epi e.hom)
 
 /-- Every summand of a finite biproduct of finite comodules has its matrix coefficients among
 those of the biproduct. -/
@@ -370,13 +377,6 @@ theorem matrixCoefficientSubmodule_tensorUnit :
       Submodule.span R {1} :=
   Comodule.trivial_rankOne_matrixCoefficientSubmodule_eq_span_singleton_one (R := R) (C := C)
 
-end Bialgebra
-
-section RingBialgebra
-
-variable {R : Type u} [CommRing R]
-variable {C : Type v} [Semiring C] [Bialgebra R C]
-
 /-- The matrix coefficients of two tensor powers of a finite projective comodule multiply into
 the coefficients of the tensor power of the summed degree. -/
 theorem mul_matrixCoefficientSubmodule_tensorPow (X : FGComoduleCat.{u, v, u} R C)
@@ -422,6 +422,6 @@ theorem iSup_matrixCoefficientSubmodule_tensorPow (X : FGComoduleCat.{u, v, u} R
     rw [tensorPow_succ, tensorPow_zero, matrixCoefficientSubmodule_eq_of_iso (ρ_ X)]
     exact Comodule.matrixCoefficient_mem_submodule φ m
 
-end RingBialgebra
+end Bialgebra
 
 end TauCeti.FGComoduleCat
