@@ -23,10 +23,13 @@ integrable on a compact interval, including when the base crosses the branch cut
 
 For `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, the weight `t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ e`
 times a function continuous on `[0, 1]` is integrable on `[0, 1]`, by comparison with the Beta
-integral. For real `a > 1`, `Re δ > 0` and `Re ε > 0`, the weight
-`t ^ p (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)` times a function continuous on `[1, a]` is integrable on
-`[1, a]`, where the base `1 - t` lies on the branch cut: its norm is dominated by a multiple of
-`|t - 1| ^ (Re δ - 1) |t - a| ^ (Re ε - 1)`.
+integral.
+
+Two complex power singularities `(p - t) ^ r (q - t) ^ s` with `-1 < Re r`, `-1 < Re s` times a
+function continuous on `[p, q]` are integrable between `p` and `q`, also when a base lies on the
+branch cut: the norm is dominated by a multiple of `|t - p| ^ Re r |t - q| ^ Re s`. In particular,
+for real `a > 0`, `Re δ > 0` and `Re ε > 0`, the weight `t ^ p (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)`
+times a function continuous on `[1, a]` is integrable between `1` and `a`.
 -/
 
 public section
@@ -87,49 +90,48 @@ theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul {
       exact ContinuousOn.mul (f := fun t : ℝ ↦ (a - t) ^ e) (fun t ht ↦
         (Complex.continuousAt_const_sub_ofReal_cpow_const (ha t ht) _).continuousWithinAt) hg)
 
-/-- For real `a > 1`, `Re δ > 0` and `Re ε > 0`, the weight
-`t ^ p (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)` times a function continuous on `[1, a]` is integrable on
-`[1, a]`, for every exponent `p`: its norm is at most a multiple of
-`|t - 1| ^ (Re δ - 1) |t - a| ^ (Re ε - 1)`. -/
+/-- Two complex power singularities at the ends of a segment: for `-1 < Re r` and `-1 < Re s`,
+`(p - t) ^ r (q - t) ^ s g t` is integrable between `p` and `q` for every `g` continuous on
+`[p, q]`, whether or not a base lies on the branch cut: its norm is at most a multiple of
+`|t - p| ^ Re r |t - q| ^ Re s ‖g t‖`. -/
+theorem intervalIntegrable_sub_ofReal_cpow_mul_sub_ofReal_cpow_mul {p q : ℝ} {r s : ℂ}
+    (hr : -1 < r.re) (hs : -1 < s.re) {g : ℝ → ℂ} (hg : ContinuousOn g (uIcc p q)) :
+    IntervalIntegrable (fun t : ℝ ↦ ((p : ℂ) - t) ^ r * ((q : ℂ) - t) ^ s * g t) volume p q := by
+  -- The dominating function `|t - p| ^ Re r |t - q| ^ Re s C ‖g t‖`.
+  have hdom := (intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow (p := p) (q := q) hr hs
+    ).mul_continuousOn
+    (continuousOn_const (c := Real.exp (π * |r.im|) * Real.exp (π * |s.im|)) |>.mul hg.norm)
+  refine hdom.mono_fun' ?_ (Filter.Eventually.of_forall fun t ↦ ?_)
+  · exact ((((measurable_const.sub measurable_ofReal).pow_const _).mul
+      ((measurable_const.sub measurable_ofReal).pow_const _)).aestronglyMeasurable).mul
+      ((hg.mono uIoc_subset_uIcc).aestronglyMeasurable measurableSet_uIoc)
+  · have hn (x : ℝ) : ‖(x : ℂ) - t‖ = |t - x| := by
+      rw [← ofReal_sub, norm_real, Real.norm_eq_abs, abs_sub_comm]
+    have hb₁ := norm_cpow_le_mul_exp ((p : ℂ) - t) r
+    have hb₂ := norm_cpow_le_mul_exp ((q : ℂ) - t) s
+    rw [hn] at hb₁ hb₂
+    simp only [norm_mul, Pi.mul_apply]
+    calc ‖((p : ℂ) - t) ^ r‖ * ‖((q : ℂ) - t) ^ s‖ * ‖g t‖
+        ≤ (|t - p| ^ r.re * Real.exp (π * |r.im|)) * (|t - q| ^ s.re * Real.exp (π * |s.im|)) *
+            ‖g t‖ := by gcongr
+      _ = _ := by ring
+
+/-- For real `a > 0`, `Re δ > 0` and `Re ε > 0`, the weight
+`t ^ p (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)` times a function continuous on `[1, a]` is integrable
+between `1` and `a`, for every exponent `p`: the case `[1, a]` of
+`intervalIntegrable_sub_ofReal_cpow_mul_sub_ofReal_cpow_mul`. -/
 theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_one_a {a : ℝ}
-    {δ ε : ℂ} (ha : 1 < a) (hδ : 0 < δ.re) (hε : 0 < ε.re) (p : ℂ) {g : ℝ → ℂ}
-    (hg : ContinuousOn g (Icc 1 a)) :
+    {δ ε : ℂ} (ha : 0 < a) (hδ : 0 < δ.re) (hε : 0 < ε.re) (p : ℂ) {g : ℝ → ℂ}
+    (hg : ContinuousOn g (uIcc 1 a)) :
     IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ p * (1 - t) ^ (δ - 1) * ((a : ℂ) - t) ^ (ε - 1) *
       g t) volume 1 a := by
-  have hpg : ContinuousOn (fun t : ℝ ↦ (t : ℂ) ^ p * g t) (uIcc 1 a) := by
-    rw [uIcc_of_le ha.le]
-    exact ContinuousOn.mul (fun t ht ↦ (continuous_ofReal.continuousAt.cpow continuousAt_const
-      (ofReal_mem_slitPlane.2 (zero_lt_one.trans_le ht.1))).continuousWithinAt) hg
-  -- The dominating function `|t - 1| ^ (Re δ - 1) |t - a| ^ (Re ε - 1) C ‖t ^ p g t‖`.
-  have hdom := (intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow (p := 1) (q := a)
+  have hpg : ContinuousOn (fun t : ℝ ↦ (t : ℂ) ^ p * g t) (uIcc 1 a) :=
+    ContinuousOn.mul (fun t ht ↦ (continuous_ofReal.continuousAt.cpow continuousAt_const
+      (ofReal_mem_slitPlane.2 ((lt_min zero_lt_one ha).trans_le ht.1))).continuousWithinAt) hg
+  refine (intervalIntegrable_sub_ofReal_cpow_mul_sub_ofReal_cpow_mul (p := 1) (q := a)
     (by simp only [sub_re, one_re]; linarith : -1 < (δ - 1).re)
-    (by simp only [sub_re, one_re]; linarith : -1 < (ε - 1).re)).mul_continuousOn
-    (continuousOn_const (c := Real.exp (π * |(δ - 1).im|) * Real.exp (π * |(ε - 1).im|))
-      |>.mul hpg.norm)
-  refine hdom.mono_fun' ?_ (Filter.Eventually.of_forall fun t ↦ ?_)
-  · have hm : AEStronglyMeasurable (fun t : ℝ ↦ (1 - (t : ℂ)) ^ (δ - 1) * ((a : ℂ) - t) ^ (ε - 1))
-        (volume.restrict (Ι 1 a)) :=
-      (((measurable_const.sub measurable_ofReal).pow_const _).mul
-        ((measurable_const.sub measurable_ofReal).pow_const _)).aestronglyMeasurable
-    refine (hm.mul ((hpg.mono uIoc_subset_uIcc).aestronglyMeasurable measurableSet_uIoc)).congr
-      (Filter.Eventually.of_forall fun t ↦ ?_)
-    simp only [Pi.mul_apply]
-    ring
-  · have h1 : ‖(1 : ℂ) - t‖ = |t - 1| := by
-      rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs, abs_sub_comm]
-    have h2 : ‖(a : ℂ) - t‖ = |t - a| := by
-      rw [← ofReal_sub, norm_real, Real.norm_eq_abs, abs_sub_comm]
-    have hb₁ := norm_cpow_le_mul_exp (1 - (t : ℂ)) (δ - 1)
-    have hb₂ := norm_cpow_le_mul_exp ((a : ℂ) - t) (ε - 1)
-    rw [h1] at hb₁
-    rw [h2] at hb₂
-    simp only [norm_mul, Pi.mul_apply]
-    calc ‖(t : ℂ) ^ p‖ * ‖(1 - (t : ℂ)) ^ (δ - 1)‖ * ‖((a : ℂ) - t) ^ (ε - 1)‖ * ‖g t‖
-        = ‖(1 - (t : ℂ)) ^ (δ - 1)‖ * ‖((a : ℂ) - t) ^ (ε - 1)‖ * (‖(t : ℂ) ^ p‖ * ‖g t‖) := by
-          ring
-      _ ≤ (|t - 1| ^ (δ - 1).re * Real.exp (π * |(δ - 1).im|)) *
-            (|t - a| ^ (ε - 1).re * Real.exp (π * |(ε - 1).im|)) *
-            (‖(t : ℂ) ^ p‖ * ‖g t‖) := by gcongr
-      _ = _ := by ring
+    (by simp only [sub_re, one_re]; linarith : -1 < (ε - 1).re) hpg).congr fun t _ ↦ ?_
+  simp only [ofReal_one]
+  ring
 
 end TauCeti

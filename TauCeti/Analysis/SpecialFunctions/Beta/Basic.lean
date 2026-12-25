@@ -58,7 +58,7 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
 * `TauCeti.intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one` and
   `TauCeti.intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a` — the weight
   `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)` with three power singularities is interval
-  integrable on `[0, 1]` for `γ, δ > 0` and `a ∉ [0, 1]`, and on `[1, a]` for `a > 1` and
+  integrable on `[0, 1]` for `γ, δ > 0` and `a ∉ [0, 1]`, and between `1` and `a` for `a > 0` and
   `δ, ε > 0`;
 * `TauCeti.integrableOn_rpow_mul_one_sub_rpow_iff` — the sharp integrability criterion at both
   endpoints of the unit interval;
@@ -279,15 +279,14 @@ theorem intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one {
   rw [uIoc_of_le zero_le_one] at ht
   simp only [sub_zero, abs_of_pos ht.1, abs_sub_comm t 1]
 
-/-- For `a > 1` and `δ, ε > 0`, the weight `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)` is
-integrable on `[1, a]`. -/
+/-- For `a > 0` and `δ, ε > 0`, the weight `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)` is
+integrable between `1` and `a`. -/
 theorem intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a {a γ δ ε : ℝ}
-    (ha : 1 < a) (hδ : 0 < δ) (hε : 0 < ε) :
+    (ha : 0 < a) (hδ : 0 < δ) (hε : 0 < ε) :
     IntervalIntegrable (fun t ↦ t ^ (γ - 1) * |1 - t| ^ (δ - 1) * |a - t| ^ (ε - 1))
       volume 1 a := by
-  have hcont : ContinuousOn (fun t : ℝ ↦ t ^ (γ - 1)) (uIcc 1 a) := by
-    rw [uIcc_of_le ha.le]
-    exact continuousOn_id.rpow_const fun t ht ↦ Or.inl (zero_lt_one.trans_le ht.1).ne'
+  have hcont : ContinuousOn (fun t : ℝ ↦ t ^ (γ - 1)) (uIcc 1 a) :=
+    continuousOn_id.rpow_const fun t ht ↦ Or.inl ((lt_min zero_lt_one ha).trans_le ht.1).ne'
   refine ((intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow (p := 1) (q := a)
     (by linarith : -1 < δ - 1) (by linarith : -1 < ε - 1)).mul_continuousOn hcont).congr
     fun t _ ↦ ?_

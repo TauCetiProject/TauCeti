@@ -103,11 +103,12 @@ theorem heunPoly_double_orthogonal (ha : 1 < a) (hγ : 0 < γ) (hδ : 0 < δ) (h
   have ha₀₁ : a ∉ Icc (0 : ℝ) 1 := fun h ↦ by linarith [h.2]
   have hs₀ := ofReal_image_Ioo_zero_one_subset_compl (a := a) fun t ht h ↦
     ha₀₁ (ofReal_injective h ▸ ht)
-  have hs₁ := ofReal_image_Ioo_one_subset_compl (a := a)
+  have ha₀ : 0 < a := zero_lt_one.trans ha
+  have hs₁ := ofReal_image_uIoo_one_a_subset_compl ha₀
   -- The relations `c I₀ = d I₁` on `[0, 1]` and `c J₀ = d J₁` on `[1, a]`.
   have hI := heun_sub_mul_integral_rpow_abs_zero_one ha₀₁ hγ hδ (hεn n₁) (hεn n₂)
     (fun t _ ↦ hw₁.analyticAt _) (fun t _ ↦ hw₂.analyticAt _) (hsol hs₀ h₁) (hsol hs₀ h₂)
-  have hJ := heun_sub_mul_integral_rpow_abs_one_a ha hδ hε (hεn n₁) (hεn n₂)
+  have hJ := heun_sub_mul_integral_rpow_abs_one_a ha₀ hδ hε (hεn n₁) (hεn n₂)
     (fun t _ ↦ hw₁.analyticAt _) (fun t _ ↦ hw₂.analyticAt _) (hsol hs₁ h₁) (hsol hs₁ h₂)
   -- The double integral is the determinant `I₀ J₁ - I₁ J₀`.
   have hint {x y : ℝ} (hρ : IntervalIntegrable ρ volume x y) {k : ℝ → ℂ} (hk : Continuous k) :
@@ -117,7 +118,7 @@ theorem heunPoly_double_orthogonal (ha : 1 < a) (hγ : 0 < γ) (hδ : 0 < δ) (h
   have hρ₀ : IntervalIntegrable ρ volume 0 1 :=
     intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one ha₀₁ hγ hδ
   have hρ₁ : IntervalIntegrable ρ volume 1 a :=
-    intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a ha hδ hε
+    intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a ha₀ hδ hε
   have hdet := integral_integral_sub_mul_mul (hint hρ₀ hw) (hint hρ₁ hw)
   simp_rw [RCLike.ofReal_eq_complex_ofReal] at hdet
   simp_rw [show ∀ s t : ℝ, (((t - s) * ρ s * ρ t : ℝ) : ℂ) * (w₁ s * w₁ t * w₂ s * w₂ t) =
