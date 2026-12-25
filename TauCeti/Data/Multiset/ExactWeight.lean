@@ -76,7 +76,8 @@ private theorem exists_le_add_sum_map_eq (w : α → ℕ) {b B B' E N : ℕ} {s�
     rw [sum_map_eq_card_mul_of_forall_eq w fun x hx ↦ hs₀ x (mem_of_le hts hx), htc, mul_comm]
   · -- Otherwise take `⌊c / m⌋ · m` of them, where `c = card s₀`, and find the rest in `s₁`: the
     -- remaining target is still divisible by `B'`.
-    have hm0 : 0 < m := Nat.pos_of_ne_zero fun h ↦ hc (by simp_all)
+    have hm0 : 0 < m := Nat.pos_of_ne_zero fun h ↦ hc <| by
+      subst h; rw [mul_zero, zero_dvd_iff] at hN; omega
     set q := card s₀ / m
     set r := card s₀ % m
     have hqr : m * q + r = card s₀ := Nat.div_add_mod _ _
@@ -89,7 +90,7 @@ private theorem exists_le_add_sum_map_eq (w : α → ℕ) {b B B' E N : ℕ} {s�
     -- Bounds with the products as atoms for `omega`.
     have h1 : card s₀ * b = q * (b * m) + r * b := by rw [← hqr]; ring
     have h2 : r * b + b ≤ b * m := by
-      rw [← Nat.succ_mul, mul_comm]
+      rw [← add_one_mul, mul_comm]
       exact Nat.mul_le_mul_left _ hr
     obtain ⟨t, hts, htw⟩ := h₁ (N - q * (b * m))
       (Nat.dvd_sub (hB'.trans hN) (hB'.mul_left q)) (by omega)
@@ -155,7 +156,7 @@ theorem exists_le_sum_map_eq_of_factorial_dvd (w : α → ℕ) {a N : ℕ} (hN :
     split_ifs with h₁ h₂ h₂
     · exact Nat.factorial_dvd_factorial (by omega)
     · obtain rfl : v = 3 := by omega
-      decide
+      simp [Nat.factorial]
     · omega
     · rw [hfac, Nat.mul_div_assoc _ (two_dvd v (by omega))]
       exact dvd_mul_left _ _
@@ -172,7 +173,7 @@ theorem exists_le_sum_map_eq_of_factorial_dvd (w : α → ℕ) {a N : ℕ} (hN :
       rw [Finset.sum_Icc_succ_top (by omega)]
       by_cases h : a + 1 < 4
       · have ha : a < 3 := by omega
-        interval_cases a <;> decide
+        interval_cases a <;> simp [B, Finset.sum_Icc_succ_top, Nat.factorial]
       · have hB : B (a + 1) = (a + 1).factorial / 2 := by simp [B, h]
         have h4 : 4 * a.factorial ≤ (a + 1).factorial := by
           rw [hfac]

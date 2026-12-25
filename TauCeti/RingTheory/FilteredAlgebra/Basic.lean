@@ -103,7 +103,7 @@ theorem ideal_pow_le (m k : ℕ) : F.ideal m ^ k ≤ F.ideal (k * m) := by
   | succ k ih =>
     rw [Ideal.IsTwoSided.pow_succ, Ideal.mul_le]
     intro x hx y hy
-    simpa only [Nat.succ_mul, Nat.add_comm m] using F.mul_mem hx (ih hy)
+    simpa only [add_one_mul, Nat.add_comm m] using F.mul_mem hx (ih hy)
 
 /-- Powers of the first filtration ideal lie in the corresponding filtration ideals. -/
 theorem ideal_one_pow_le (k : ℕ) : F.ideal 1 ^ k ≤ F.ideal k := by

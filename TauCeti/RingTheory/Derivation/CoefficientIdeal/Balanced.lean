@@ -76,7 +76,7 @@ private theorem coefficientFiltration_ideal_pow_of_exists_le {N : ℕ}
       have hsum := congrArg (fun u : Multiset (Fin a) ↦ (u.map fun i : Fin a ↦ a - (i : ℕ)).sum)
         (add_tsub_cancel_of_le hts)
       simp only [Multiset.map_add, Multiset.sum_add, ht] at hsum
-      rw [Nat.succ_mul] at hs
+      rw [add_one_mul] at hs
       omega
 
 variable (k I a) in
