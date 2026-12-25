@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import Mathlib.Algebra.Module.Lattice.Full
@@ -205,6 +206,44 @@ theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {
   rw [← Submodule.span_eq (localLattice E x), localLattice_def, LinearMap.coe_range]
   exact X.span_stalkSubring_eq_top_of_coheight_eq_zero hx
     (span_range_stalkToGenericFiber_eq_top E x)
+
+@[simp]
+theorem localLattice_genericPoint (E : FiniteLocallyFreeSheaf X) :
+    E.localLattice (genericPoint X) = ⊤ :=
+  E.localLattice_eq_top_of_coheight_eq_zero (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint)
+
+section
+
+variable (E : FiniteLocallyFreeSheaf X)
+
+/-- The stalk at the generic point is a module over its local ring, the function field. -/
+local instance genericStalkModule :
+    Module X.functionField (E.obj.presheaf.stalk (genericPoint X)) :=
+  inferInstanceAs (Module (X.presheaf.stalk (genericPoint X))
+    (E.obj.presheaf.stalk (genericPoint X)))
+
+/-- At the generic point the stalk map gives a linear equivalence over the function field. -/
+def genericStalkEquiv :
+    E.obj.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] ((genericFiber X).obj E).obj := by
+  refine LinearEquiv.ofBijective
+    { toFun := E.stalkToGenericFiber (genericPoint X)
+      map_add' := map_add _
+      map_smul' := ?_ } ⟨E.stalkToGenericFiber_injective _, ?_⟩
+  · intro r m
+    obtain ⟨U, hx, s, rfl⟩ := X.presheaf.exists_germ_eq (x := genericPoint X) r
+    have : Nonempty U := ⟨⟨_, hx⟩⟩
+    refine ((E.stalkToGenericFiber (genericPoint X)).map_smulₛₗ _ m).trans ?_
+    exact congrArg (· • E.stalkToGenericFiber (genericPoint X) m)
+      (X.coe_stalkSubringEquiv_germ hx s)
+  · intro v
+    exact (E.mem_localLattice_iff (genericPoint X) v).mp
+      (by rw [E.localLattice_genericPoint]; trivial)
+
+@[simp]
+theorem genericStalkEquiv_apply (m : E.obj.presheaf.stalk (genericPoint X)) :
+    E.genericStalkEquiv m = E.stalkToGenericFiber (genericPoint X) m := by rfl
+
+end
 
 section
 open Module
