@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
@@ -49,6 +50,9 @@ cutoff.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.ker_gaugePrincipalMap`: `ker P_η = M^(η + 1)`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.cutoffCoordinates`: principal parts of pole
   order at most `N j` in each component `j` as a finite coordinate space.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.boundedWeakForms`: the space `W_N` of weak
+  forms whose principal part has pole order at most `N j` in each component `j`, which contains
+  `ker P_η`.
 
 ## References
 
@@ -288,6 +292,16 @@ theorem IsExponent.add_one {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
   convert hη.add_intCast 1
   simp
 
+/-- If `ρ(T) ^ n = 1`, then `n` times every exponent is an integer. -/
+theorem IsExponent.exists_natCast_mul_eq_intCast {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ} {n : ℕ}
+    (hη : IsExponent ρ η) (hT : ρ (ModularGroup.T ^ n) = 1) (j : ι) :
+    ∃ L : ℤ, (n : ℂ) * η j = L := by
+  have h := congrArg (fun g : GL ι ℂ ↦ (g : Matrix ι ι ℂ) j j) hT
+  simp only [map_pow, Units.val_pow_eq_pow_val, isExponent_iff.mp hη,
+    diagonal_pow, diagonal_apply_eq, Pi.pow_apply, Units.val_one, one_apply_eq,
+    Complex.exp_two_pi_mul_I_mul_pow, mul_assoc (2 * π * I)] at h
+  exact Complex.exp_two_pi_mul_I_mul_eq_one_iff.mp h
+
 /-- A vector-valued weak form of integral weight `k` for a representation `ρ` of `SL₂(ℤ)`:
 holomorphic components, the covariance law `F ∣[k] γ = ρ(γ) F` componentwise, and on every
 vertical half-strip `a ≤ Re τ ≤ b`, `Im τ ≥ C > 0` an exponential bound for every component. -/
@@ -379,6 +393,32 @@ theorem apply_one_vadd (hF : IsVectorWeakForm k ρ F) (τ : ℍ) (j : ι) :
     F ((1 : ℝ) +ᵥ τ) j = ((ρ ModularGroup.T : Matrix ι ι ℂ) *ᵥ F τ) j := by
   have h := congrFun (hF.slash_eq (ModularGroup.T ^ (1 : ℤ)) j) τ
   rwa [ModularForm.slash_T_zpow_apply, zpow_one, Int.cast_one] at h
+
+/-- If `ρ(T) ^ n = 1`, every component of a weak form has period `n`. -/
+theorem periodic_apply {n : ℕ} (hF : IsVectorWeakForm k ρ F) (hT : ρ (ModularGroup.T ^ n) = 1)
+    (j : ι) : Periodic ((fun τ ↦ F τ j) ∘ ofComplex) ((n : ℝ) : ℂ) := by
+  rw [periodic_comp_ofComplex_iff]
+  intro τ
+  have h := congrFun (hF.slash_eq (ModularGroup.T ^ (n : ℤ)) j) τ
+  rw [ModularForm.slash_T_zpow_apply, zpow_natCast, hT] at h
+  simpa using h
+
+/-- If `ρ(T) ^ n = 1` for some `n ≠ 0`, every translate `F_j ∣[k] g` of a component of a weak form
+is `O(exp (C · Im τ))` at `i∞` for some real `C`. -/
+theorem exists_isBigO_slash_apply {n : ℕ} [NeZero n] (hF : IsVectorWeakForm k ρ F)
+    (hT : ρ (ModularGroup.T ^ n) = 1) (j : ι) (g : SL(2, ℤ)) :
+    ∃ C : ℝ, ((fun τ ↦ F τ j) ∣[k] g) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  have hl (l : ι) : ∃ C : ℝ, (fun τ ↦ F τ l) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+    obtain ⟨A, B, h⟩ := hF.exists_bound l 0 n 1 one_pos
+    exact ⟨B, isBigO_exp_of_periodic_of_strip_bound (Nat.cast_pos.mpr (NeZero.pos n))
+      (hF.periodic_apply hT l) fun τ h0 h1 hC ↦ h τ h0 h1 hC⟩
+  choose C hC using hl
+  obtain ⟨M, hM⟩ := Finite.exists_le C
+  refine ⟨M, ?_⟩
+  rw [hF.slash_eq g j]
+  simp only [mulVec, dotProduct]
+  exact Asymptotics.IsBigO.fun_sum fun l _ ↦
+    (isBigO_exp_mul_im_of_le (hM l) (hC l)).const_mul_left _
 
 variable {η : ι → ℂ}
 
@@ -518,5 +558,44 @@ theorem ker_gaugePrincipalMap {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : �
   simp only [Submodule.mem_comap, Submodule.coe_subtype, mem_gaugeHolomorphicForms_iff, hshift]
   refine ⟨fun h ↦ ⟨F.property, fun j n hn ↦ h j _ (by omega)⟩, fun h j n hn ↦ ?_⟩
   simpa using h.2 j (n - 1) (by omega)
+
+/-! ### Weak forms with bounded poles -/
+
+/-- The space `W_N` of weak forms whose principal part `P_η F` has pole order at most `N j` in
+every component `j`: the preimage of `cutoffParts N` under `P_η`. -/
+def boundedWeakForms (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η)
+    (N : ι → ℕ) : Submodule ℂ (vectorWeakForms k ρ) :=
+  (cutoffParts N).comap (gaugePrincipalMap k ρ η hη)
+
+/-- `W_N` is the preimage of `cutoffParts N` under the principal-part map `P_η`. -/
+theorem boundedWeakForms_def (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η)
+    (N : ι → ℕ) :
+    boundedWeakForms k ρ η hη N = (cutoffParts N).comap (gaugePrincipalMap k ρ η hη) :=
+  (rfl)
+
+/-- The principal part `P_η F` has pole order at most `N j` in every component `j` exactly when
+`F` lies in `W_N`. -/
+theorem gaugePrincipalMap_mem_cutoffParts_iff {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    {hη : IsExponent ρ η} {N : ι → ℕ} {F : vectorWeakForms k ρ} :
+    gaugePrincipalMap k ρ η hη F ∈ cutoffParts N ↔ F ∈ boundedWeakForms k ρ η hη N := by
+  rw [boundedWeakForms_def, Submodule.mem_comap]
+
+/-- A weak form lies in `W_N` exactly when its coefficients in the gauge `η` vanish below `-N j`
+in every component `j`. -/
+@[simp]
+theorem mem_boundedWeakForms_iff {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    {hη : IsExponent ρ η} {N : ι → ℕ} {F : vectorWeakForms k ρ} :
+    F ∈ boundedWeakForms k ρ η hη N ↔ ∀ j (u : ℤ), u < -(N j : ℤ) → gaugeCoeff η F j u = 0 := by
+  simp only [boundedWeakForms, Submodule.mem_comap, mem_cutoffParts_iff, gaugePrincipalMap_apply]
+  refine ⟨fun h j u hu ↦ ?_, fun h j n hn ↦ h j _ (by omega)⟩
+  have hu' : -((-u).toNat : ℤ) = u := by omega
+  rw [← hu']
+  exact h j (-u).toNat (by omega)
+
+/-- The kernel `M^(η + 1)` of `P_η` lies in every `W_N`. -/
+theorem ker_gaugePrincipalMap_le_boundedWeakForms {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
+    {η : ι → ℂ} (hη : IsExponent ρ η) (N : ι → ℕ) :
+    LinearMap.ker (gaugePrincipalMap k ρ η hη) ≤ boundedWeakForms k ρ η hη N :=
+  LinearMap.ker_le_comap _
 
 end TauCeti.PrincipalPartsOfVectorValuedModularForms
