@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.QuotSMulTop
 import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.LocalRing.Module
 
 /-!
@@ -309,12 +310,10 @@ theorem exists_forall_reducibilityDepth_quotSMulTop_le [IsDomain O] [IsDiscreteV
     [Module.Free O R] [Module.Finite O R] (hϖ : Irreducible ϖ) (K : Type*) [CommRing K]
     [Algebra O K] [IsFractionRing O K] (h : Submodule.span K (Set.range (baseChange K ρ)) = ⊤) :
     ∃ r : ℕ, ∀ a : O, (ρ.quotSMulTop a).reducibilityDepth ϖ ≤ r := by
-  -- Some nonzero `d` multiplies `End_O(R)` into the span of the `ρ g`, and `d = ϖ ^ r · unit`.
-  obtain ⟨d, hd, hdρ⟩ := exists_mem_smul_top_le_span_range (nonZeroDivisors O) K h
-  obtain ⟨r, hdr⟩ :=
-    IsDiscreteValuationRing.associated_pow_irreducible (nonZeroDivisors.ne_zero hd) hϖ
-  have hr : ϖ ^ r • (⊤ : Submodule O (Module.End O R)) ≤ Submodule.span O (Set.range ρ) :=
-    (Submodule.smul_top_le_smul_top_of_dvd hdr.dvd).trans hdρ
+  -- `K` is the localization away from `ϖ`, so some `ϖ ^ r` multiplies `End_O(R)` into the span
+  -- of the `ρ g`.
+  have : IsLocalization.Away ϖ K := hϖ.isLocalizationAway_fractionRing
+  obtain ⟨_, ⟨r, rfl⟩, hr⟩ := exists_mem_smul_top_le_span_range (Submonoid.powers ϖ) K h
   exact ⟨r, fun a ↦ reducibilityDepth_le_iff.mpr <|
     isReducibilityDepthBound_of_pow_smul_top_le_span_range hϖ.maximalIdeal_eq hr
       (ρ.quotSMulTopMkQ a) (ρ.quotSMulTopMkQ_surjective a)⟩
