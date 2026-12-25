@@ -15,7 +15,10 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 /-!
 # Gluing local lattices inside a fixed generic vector space
 
-Let `X` be an integral scheme with Noetherian underlying space of dimension at most one.
+On an integral scheme, `ofLocalLattices` glues any family locally realized by bundles.
+The induced generic identification recovers the family at every stalk.
+
+For the finite modification criterion, suppose the space is Noetherian of dimension at most one.
 Prescribe free full lattices in a fixed generic vector space,
 standard in a rational basis away from finitely many points.
 
@@ -137,11 +140,11 @@ theorem mem_latticeSections_modelLattice_iff (U : X.Opens)
         fun x hx ↦ (mem_modelLattice_iff E e x _).mp (hs x hx p)
       refine ⟨t, ?_⟩
       funext q
-      exact (congrArg e ht).trans (e.apply_symm_apply _)
+      rw [modelHom_app_apply, ht, e.apply_symm_apply]
     · exact ⟨0, funext fun p ↦ (h ⟨⟨_, p.down⟩⟩).elim⟩
   · rintro ⟨t, rfl⟩ x hx p
     have : Nonempty U := ⟨⟨x, hx⟩⟩
-    exact ⟨_, E.sectionsToGenericFiber_mem_localLattice hx t, rfl⟩
+    exact ⟨_, E.sectionsToGenericFiber_mem_localLattice hx t, (modelHom_app_apply E e U t p).symm⟩
 
 /-- Recover any given bundle from the lattice conditions on its generic vectors. -/
 def modelIso : E.obj ≅ (latticeSubmodule (modelLattice E e)).toSheafOfModules := by
@@ -154,8 +157,11 @@ def modelIso : E.obj ≅ (latticeSubmodule (modelLattice E e)).toSheafOfModules 
       (mem_latticeSections_modelLattice_iff E e U.unop s).mp hs
     intro U s t he
     by_cases hu : Nonempty U.unop
-    · exact E.sectionsToGenericFiber_injective U.unop (e.injective
-        (congrFun he ⟨Scheme.genericPoint_mem U.unop⟩))
+    · let p : PLift (genericPoint X ∈ U.unop) := ⟨Scheme.genericPoint_mem U.unop⟩
+      -- The presheaf component at U is the sheaf morphism evaluated on U.unop.
+      have he' := (modelHom_app_apply E e U.unop s p).symm.trans (congrFun he p)
+      exact E.sectionsToGenericFiber_injective U.unop
+        (e.injective (he'.trans (modelHom_app_apply E e U.unop t p)))
     · exact TopCat.Presheaf.section_ext ⟨E.obj.presheaf, E.obj.isSheaf⟩ U.unop _ _
         fun x hx ↦ (hu ⟨⟨x, hx⟩⟩).elim
   exact @asIso _ _ _ _ (N.lift (modelHom E e) h) hi
@@ -202,12 +208,20 @@ instance free_modelLattice (x : X) : Module.Free (X.stalkSubring x) (modelLattic
   Module.Free.of_equiv ((E.localLattice x).equivMapOfInjective
     (e.restrictScalars (X.stalkSubring x)).toLinearMap e.injective)
 
+private theorem fullLattice_genericPoint_eq_top
+    (M : Submodule (X.stalkSubring (genericPoint X)) V) [M.IsFullLattice X.functionField] :
+    M = ⊤ := by
+  rw [← Submodule.span_eq M]
+  exact X.span_stalkSubring_eq_top_of_coheight_eq_zero
+    (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint)
+    (Submodule.IsFullLattice.span_eq_top (A := X.functionField) (M := M))
+
 /-- At the generic point the lattice imposes no condition. -/
 @[simp]
-theorem modelLattice_genericPoint : modelLattice E e (genericPoint X) = ⊤ := by
-  refine top_unique fun v _ ↦ (mem_modelLattice_iff E e _ _).mpr ?_
-  rw [E.localLattice_genericPoint]
-  trivial
+theorem modelLattice_genericPoint : modelLattice E e (genericPoint X) = ⊤ :=
+  fullLattice_genericPoint_eq_top _
+
+section Curve
 
 variable [NoetherianSpace X]
 
@@ -275,23 +289,12 @@ theorem exists_open_forall_eq_modelLattice (hX : topologicalKrullDim X ≤ 1)
     rw [← Set.biUnion_of_singleton S]
     refine hs.isClosed_biUnion fun y hy ↦ Scheme.isClosed_singleton_of_ne_genericPoint hX ?_
     rintro rfl
-    obtain ⟨g, hg⟩ := exists_modelLattice_eq E e (genericPoint X) (L (genericPoint X))
-    exact hy (hg.symm.trans ((E.modelLattice_genericPoint g).trans
-      (E.modelLattice_genericPoint f).symm))
+    exact hy ((fullLattice_genericPoint_eq_top _).trans (E.modelLattice_genericPoint f).symm)
   exact ⟨⟨Sᶜ, hc.isOpen_compl⟩, fun h ↦ h hf.symm, f, fun _ h ↦ not_not.mp h⟩
 
-/-- The bundle obtained by gluing a finite modification of a rational model. -/
-def ofLocalLattices (hX : topologicalKrullDim X ≤ 1)
-    [∀ x : X, Module.Free (X.stalkSubring x) (L x)]
-    [∀ x, (L x).IsFullLattice X.functionField]
-    (hfin : ∀ᶠ x in cofinite, L x = modelLattice E e x) : FiniteLocallyFreeSheaf X :=
-  ⟨(latticeSubmodule L).toSheafOfModules, isFiniteLocallyFree_latticeSubmodule L fun x ↦ by
-    obtain ⟨U, hx, f, hf⟩ := exists_open_forall_eq_modelLattice L E e hX hfin x
-    exact ⟨U, hx, E, f, hf⟩⟩
+end Curve
 
 section Recovery
-
-omit [NoetherianSpace X]
 
 -- Both scalar actions use the stalk of the structure sheaf at the generic point.
 attribute [local instance] genericStalkModule
@@ -303,7 +306,8 @@ local instance skyscraperValueModule :
 
 variable (φ : E.obj ⟶ genericSkyscraper (X := X) V)
 
-/-- Read the generic vector assigned to a section by a morphism to the rational sheaf. -/
+/-- The linear map from the generic fiber of `E` to `V` induced by the morphism `φ`
+to the sheaf of rational vectors. -/
 def genericFiberDesc : ((genericFiber X).obj E).obj →ₗ[X.functionField] V :=
   (TauCeti.SheafOfModules.skyscraperHomEquiv (R := X.sheaf) (genericPoint X) V E.obj).symm φ
     |>.comp E.genericStalkEquiv.symm.toLinearMap
@@ -316,7 +320,8 @@ theorem genericFiberDesc_genericStalkEquiv (m : E.obj.presheaf.stalk (genericPoi
     ((TauCeti.SheafOfModules.skyscraperHomEquiv (R := X.sheaf) (genericPoint X) V E.obj).symm φ)
     (E.genericStalkEquiv.symm_apply_apply m)
 
-/-- On regular sections the rational map is given by evaluation at the generic point. -/
+/-- On the image of a section `s`, the induced map on the generic fiber evaluates
+`φ.app U s` at the generic point. -/
 @[simp]
 theorem genericFiberDesc_sectionsToGenericFiber (U : X.Opens) [Nonempty U] (s : Γ(E.obj, U)) :
     E.genericFiberDesc φ (E.sectionsToGenericFiber U s) =
@@ -326,8 +331,8 @@ theorem genericFiberDesc_sectionsToGenericFiber (U : X.Opens) [Nonempty U] (s : 
   exact TauCeti.SheafOfModules.skyscraperHomEquiv_symm_apply_germ
     (R := X.sheaf) _ V E.obj φ U (Scheme.genericPoint_mem U) s
 
-/-- The image of each stalk under a rational map consists of values represented
-by sections on some neighborhood of the point. -/
+/-- The image of each local lattice under the induced map on the generic fiber
+consists of values represented by sections on a neighborhood of the point. -/
 theorem mem_genericFiberDesc_image_localLattice_iff (x : X) (v : V) :
     v ∈ E.genericFiberDesc φ '' (E.localLattice x : Set _) ↔
       ∃ (U : X.Opens) (_ : x ∈ U) (s : Γ(E.obj, U)) (p : PLift (genericPoint X ∈ U)),
@@ -359,18 +364,21 @@ theorem genericFiberDesc_injective (h : ∀ U : X.Opens, Function.Injective (φ.
 
 end Recovery
 
-variable (hX : topologicalKrullDim X ≤ 1)
-    [∀ x : X, Module.Free (X.stalkSubring x) (L x)]
-    [∀ x, (L x).IsFullLattice X.functionField]
-    (hfin : ∀ᶠ x in cofinite, L x = modelLattice E e x)
+section LocalModels
 
-include hX hfin
+variable (h : ∀ x : X, ∃ U : X.Opens, x ∈ U ∧ ∃ (F : FiniteLocallyFreeSheaf X)
+    (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V),
+      ∀ y ∈ U, L y = modelLattice F f y)
 
-/-- If `L` agrees with the lattices of a bundle away from finitely many points,
-a vector in `L x` lies in `L y` for every `y` in some neighborhood of `x`. -/
+/-- The bundle obtained by gluing the local models inside the sheaf of rational vectors. -/
+@[expose] def ofLocalLattices : FiniteLocallyFreeSheaf X :=
+  ⟨(latticeSubmodule L).toSheafOfModules, isFiniteLocallyFree_latticeSubmodule L h⟩
+
+include h in
+/-- For locally modeled lattices, membership of a fixed vector persists on a neighborhood. -/
 theorem exists_open_forall_mem_of_mem (x : X) (v : V) (hv : v ∈ L x) :
     ∃ U : X.Opens, x ∈ U ∧ ∀ y ∈ U, v ∈ L y := by
-  obtain ⟨U, hx, f, hf⟩ := exists_open_forall_eq_modelLattice L E e hX hfin x
+  obtain ⟨U, hx, E, f, hf⟩ := h x
   rw [hf x hx, mem_modelLattice_iff, mem_localLattice_iff] at hv
   obtain ⟨m, hm⟩ := hv
   obtain ⟨W, hxW, s, rfl⟩ := E.obj.presheaf.exists_germ_eq m
@@ -381,9 +389,9 @@ theorem exists_open_forall_mem_of_mem (x : X) (v : V) (hv : v ∈ L x) :
   exact E.sectionsToGenericFiber_mem_localLattice hy.2 s
 
 private theorem image_localLattice_ofLocalLattices (x : X) :
-    let F := ofLocalLattices L E e hX hfin
+    let F := ofLocalLattices L h
     F.genericFiberDesc (latticeSubmodule L).ι '' (F.localLattice x : Set _) = L x := by
-  let F := ofLocalLattices L E e hX hfin
+  let F := ofLocalLattices L h
   let φ : F.obj ⟶ genericSkyscraper (X := X) V := (latticeSubmodule L).ι
   ext v
   rw [F.mem_genericFiberDesc_image_localLattice_iff φ]
@@ -391,33 +399,53 @@ private theorem image_localLattice_ofLocalLattices (x : X) :
   · rintro ⟨U, hx, s, p, rfl⟩
     exact s.property x hx p
   · intro hv
-    obtain ⟨U, hx, hU⟩ := exists_open_forall_mem_of_mem L E e hX hfin x v hv
+    obtain ⟨U, hx, hU⟩ := exists_open_forall_mem_of_mem L h x v hv
     have : Nonempty U := ⟨⟨x, hx⟩⟩
     exact ⟨U, hx, ⟨fun _ ↦ v, fun y hy _ ↦ hU y hy⟩, ⟨Scheme.genericPoint_mem U⟩, rfl⟩
 
 /-- The generic identification of the glued bundle induced by its inclusion into the
 sheaf of rational vectors. -/
 def ofLocalLatticesEquiv :
-    ((genericFiber X).obj (ofLocalLattices L E e hX hfin)).obj ≃ₗ[X.functionField] V := by
-  let F := ofLocalLattices L E e hX hfin
+    ((genericFiber X).obj (ofLocalLattices L h)).obj ≃ₗ[X.functionField] V := by
+  let F := ofLocalLattices L h
   let φ : F.obj ⟶ genericSkyscraper (X := X) V := (latticeSubmodule L).ι
   have hi := F.genericFiberDesc_injective φ (fun _ _ _ h ↦ Subtype.ext h)
   have hs : Function.Surjective (F.genericFiberDesc φ) := by
-    obtain ⟨f, hf⟩ := exists_modelLattice_eq E e (genericPoint X) (L (genericPoint X))
-    have ht := image_localLattice_ofLocalLattices L E e hX hfin (genericPoint X)
+    obtain ⟨U, hx, E, f, hf⟩ := h (genericPoint X)
+    have ht := image_localLattice_ofLocalLattices L h (genericPoint X)
     dsimp only at ht
-    rw [← hf, modelLattice_genericPoint] at ht
+    rw [hf _ hx, modelLattice_genericPoint] at ht
     intro v
     obtain ⟨w, _, hw⟩ := (show v ∈ F.genericFiberDesc φ '' (F.localLattice (genericPoint X) : Set _)
       by rw [ht]; trivial)
     exact ⟨w, hw⟩
   exact LinearEquiv.ofBijective (F.genericFiberDesc φ) ⟨hi, hs⟩
 
+@[simp]
+theorem ofLocalLatticesEquiv_apply (v : ((genericFiber X).obj (ofLocalLattices L h)).obj) :
+    ofLocalLatticesEquiv L h v =
+      (ofLocalLattices L h).genericFiberDesc (V := V) (latticeSubmodule L).ι v := by
+  rfl
+
 /-- The generic identification recovers each prescribed lattice. -/
 @[simp]
 theorem modelLattice_ofLocalLattices (x : X) :
-    modelLattice (ofLocalLattices L E e hX hfin) (ofLocalLatticesEquiv L E e hX hfin) x = L x :=
-  SetLike.coe_injective (image_localLattice_ofLocalLattices L E e hX hfin x)
+    modelLattice (ofLocalLattices L h) (ofLocalLatticesEquiv L h) x = L x := by
+  apply SetLike.coe_injective
+  rw [modelLattice, Submodule.map_coe]
+  change (fun v ↦ ofLocalLatticesEquiv L h v) '' _ = _
+  simp only [ofLocalLatticesEquiv_apply]
+  exact image_localLattice_ofLocalLattices L h x
+
+end LocalModels
+
+variable [NoetherianSpace X]
+variable (hX : topologicalKrullDim X ≤ 1)
+    [∀ x : X, Module.Free (X.stalkSubring x) (L x)]
+    [∀ x, (L x).IsFullLattice X.functionField]
+    (hfin : ∀ᶠ x in cofinite, L x = modelLattice E e x)
+
+include hX hfin
 
 /-- On an integral scheme with Noetherian underlying space of dimension at most one,
 free full lattices agreeing with those of a bundle away from finitely many points are
@@ -425,8 +453,13 @@ the stalk lattices of a bundle with generic fiber `V`. -/
 theorem exists_forall_modelLattice_eq_of_eventually_eq :
     ∃ (F : FiniteLocallyFreeSheaf X)
       (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V), ∀ x, modelLattice F f x = L x :=
-  ⟨ofLocalLattices L E e hX hfin, ofLocalLatticesEquiv L E e hX hfin,
-    modelLattice_ofLocalLattices L E e hX hfin⟩
+  by
+    have h (x : X) : ∃ U : X.Opens, x ∈ U ∧ ∃ (F : FiniteLocallyFreeSheaf X)
+        (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V),
+          ∀ y ∈ U, L y = modelLattice F f y := by
+      obtain ⟨U, hx, f, hf⟩ := exists_open_forall_eq_modelLattice L E e hX hfin x
+      exact ⟨U, hx, E, f, hf⟩
+    exact ⟨ofLocalLattices L h, ofLocalLatticesEquiv L h, modelLattice_ofLocalLattices L h⟩
 
 omit hfin in
 /-- Free full local lattices standard in a single rational basis away from finitely
