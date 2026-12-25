@@ -61,6 +61,8 @@ sides: they have the shape `arccos x ≤ y ↔ cos y ≤ x` where the `arcsin` f
   `arccos`.
 * `TauCeti.cosIccHomeomorph` — the cosine as a homeomorphism from `[0, π]` onto `[-1, 1]`, with
   inverse the arccosine.
+* `Complex.eq_two_mul_mul_cos_arccos` — a self-conjugate `z : ℂ` with `‖z‖ ≤ 2 r` is `2 r cos θ`
+  for `θ = arccos (Re z / (2 r))`.
 -/
 
 public section
@@ -289,6 +291,23 @@ theorem cosPartialHomeomorph_symm_apply (v : ℝ) : cosPartialHomeomorph.symm v 
   (rfl)
 
 end Real
+
+namespace Complex
+
+open scoped ComplexConjugate
+
+/-- A self-conjugate complex number `z` with `‖z‖ ≤ 2 r` is `2 r cos θ` for
+`θ = arccos (Re z / (2 r))`. For `r = 0` both sides are `0`. -/
+theorem eq_two_mul_mul_cos_arccos {z : ℂ} {r : ℝ} (hz : conj z = z) (h : ‖z‖ ≤ 2 * r) :
+    z = ↑(2 * r * Real.cos (Real.arccos (z.re / (2 * r)))) := by
+  obtain ⟨hl, hu⟩ := abs_le.mp ((abs_re_le_norm z).trans h)
+  rcases ((norm_nonneg z).trans h).eq_or_lt with hr | hr
+  · rw [← hr] at h ⊢
+    simpa using h
+  · rw [Real.cos_arccos ((le_div_iff₀ hr).mpr (by linarith)) ((div_le_one hr).mpr hu),
+      mul_div_cancel₀ _ hr.ne', conj_eq_iff_re.mp hz]
+
+end Complex
 
 namespace TauCeti
 
