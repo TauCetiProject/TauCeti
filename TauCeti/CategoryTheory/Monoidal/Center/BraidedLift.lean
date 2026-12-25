@@ -206,7 +206,7 @@ theorem whiskerRight_hom_app_comp_braiding [NatTrans.IsMonoidal e.hom] (X U : C)
     e.hom.app X ▷ U ≫ (β_ X U).hom = ((G.obj X).2.β U).hom ≫ U ◁ e.hom.app X :=
   -- The following public statement converts `forgetIsoApp` back to the definitionally equal
   -- `e.hom.app`; the shared half-braiding lemma handles the substantive transport.
-  (G.obj X).2.whiskerRight_comp_eq_of_tensorHom (forgetIsoApp e X) (forgetIsoApp e U) _
+  (G.obj X).2.whiskerRight_comp_eq_of_tensorHom (forgetIsoApp e X).hom (forgetIsoApp e U) _
     (tensorHom_comp_braiding_eq e X U)
 
 /-- A lax braided functor `G : C ⥤ Center C` with a monoidal isomorphism `e : G ⋙ forget C ≅ 𝟭 C`
