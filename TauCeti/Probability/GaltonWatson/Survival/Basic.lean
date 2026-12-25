@@ -30,7 +30,8 @@ gives the estimate.
 * `TauCeti.Probability.tendsto_natCast_mul_one_sub_iterate_pgf_zero`: for a mean-one offspring
   law, `n (1 - f^[n] 0) → 2 / σ²` in `[0, ∞]`.
 * `MeasureTheory.Measure.IsGaltonWatson.tendsto_mul_measure_pos`: Kolmogorov's estimate
-  `n P(Z n > 0) → 2 / σ²` for a critical Galton–Watson process.
+  `n P(Z n > 0) → 2 / σ²` for a critical Galton–Watson process;
+  `MeasureTheory.Measure.IsGaltonWatson.tendsto_mul_measureReal_pos` is its real-valued form.
 
 ## References
 
@@ -121,5 +122,19 @@ theorem IsGaltonWatson.tendsto_mul_measure_pos (h : IsGaltonWatson ν Z μ)
     Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞) * μ {ω | 0 < Z n ω}) atTop
       (𝓝 (2 / eVar[(fun k : ℕ ↦ (k : ℝ)); ν])) := by
   simpa only [h.measure_pos] using tendsto_natCast_mul_one_sub_iterate_pgf_zero hmean
+
+/-- **Kolmogorov's estimate**, real-valued form. For a critical Galton–Watson process `Z` whose
+offspring law `ν` is not the point mass at one, `n P(Z n > 0)` tends to `2 / σ²`, where `σ²` is the
+variance of `ν`. When `ν` has infinite variance, `Var` takes the value `0` and the limit is
+`2 / 0 = 0`. -/
+theorem IsGaltonWatson.tendsto_mul_measureReal_pos (h : IsGaltonWatson ν Z μ)
+    (hmean : ν.offspringMean = 1) (h1 : ν {1} ≠ 1) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) * μ.real {ω | 0 < Z n ω}) atTop
+      (𝓝 (2 / Var[(fun k : ℕ ↦ (k : ℝ)); ν])) := by
+  have h0 : eVar[(fun k : ℕ ↦ (k : ℝ)); ν] ≠ 0 :=
+    (evariance_eq_zero_iff_of_offspringMean_eq_one hmean).not.mpr h1
+  simpa [Function.comp_def, measureReal_def, variance, ENNReal.toReal_div] using
+    (ENNReal.tendsto_toReal (ENNReal.div_ne_top ENNReal.ofNat_ne_top h0)).comp
+      (h.tendsto_mul_measure_pos hmean)
 
 end MeasureTheory.Measure
