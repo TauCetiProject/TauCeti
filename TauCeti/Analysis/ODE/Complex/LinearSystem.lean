@@ -51,11 +51,11 @@ Full-disc convergence (`TauCeti.le_radius_mkPiRingSeries_linearSystemCoeff`) is 
 Cauchy's method of majorants: on every smaller radius `ρ < r`, choosing `m : ℕ` with `ρ * CA ≤ m`
 bounds `‖cₙ‖ ρⁿ` by `max ‖v₀‖ (ρ * Cb) * (n + m).choose m` via
 `TauCeti.le_mul_choose_of_natCast_mul_le_sum_range`. These bounds give convergence on the full
-disc through `FormalMultilinearSeries.le_radius_of_forall_mul_choose_bound`. Termwise differentiation
-(`HasFPowerSeriesOnBall.deriv`) and Banach-space Cauchy products (`HasFPowerSeriesOnBall.clm_apply`)
-verify the differential equation on the disc, while global uniqueness on preconnected open domains
-combines local power-series vanishing at `z₀` with analytic continuation
-(`AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero`).
+disc through `FormalMultilinearSeries.le_radius_of_forall_mul_choose_bound`. Termwise
+differentiation (`HasFPowerSeriesOnBall.deriv`) and Banach-space Cauchy products
+(`HasFPowerSeriesOnBall.clm_apply`) verify the differential equation on the disc, while global
+uniqueness on preconnected open domains combines local power-series vanishing at `z₀` with
+analytic continuation (`AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero`).
 
 ## References
 
