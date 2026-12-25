@@ -166,10 +166,12 @@ theorem of_fin_zero (θ : Fin 0 → (Fin n → R) → R) : S.IsDefinableStack C 
 /-- A continuous definable function below all functions of a definable stack extends the stack. -/
 theorem finCons (h : S.IsDefinableStack C θ) {f : (Fin n → R) → R} (hf : S.DefinableFunOn f C)
     (hfc : ContinuousOn f C) (hlt : ∀ x ∈ C, ∀ i, f x < θ i x) :
-    S.IsDefinableStack C (Fin.cons f θ : Fin (k + 1) → (Fin n → R) → R) :=
-  ⟨Fin.cases hf h.definableFunOn, Fin.cases hfc h.continuousOn, fun x hx => by
+    S.IsDefinableStack C (Fin.cons f θ : Fin (k + 1) → (Fin n → R) → R) where
+  definableFunOn := by simpa [Fin.forall_fin_succ] using ⟨hf, h.definableFunOn⟩
+  continuousOn := by simpa [Fin.forall_fin_succ] using ⟨hfc, h.continuousOn⟩
+  strictMono x hx := by
     rw [← Function.comp_def fun g : (Fin n → R) → R => g x, Fin.comp_cons]
-    exact Fin.strictMono_cons.2 ⟨hlt x hx, h.strictMono x hx⟩⟩
+    exact Fin.strictMono_cons.2 ⟨hlt x hx, h.strictMono x hx⟩
 
 /-- The graphs and bands of a definable stack over a cell are cells. -/
 theorem exists_isCell (h : S.IsDefinableStack C θ) (hC : S.IsCell n d C)

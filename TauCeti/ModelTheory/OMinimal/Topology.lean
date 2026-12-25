@@ -108,14 +108,15 @@ public theorem Definable.setOf_mem_frontier_fiber {s : Set (Fin (n + 1) → R)}
     (hs : S.Definable (n + 1) s) : S.Definable (n + 1)
       {z | z 0 ∈ frontier {t : R | (Fin.cons t (Fin.tail z) : Fin (n + 1) → R) ∈ s}} := by
   have h := Definable.setOf_mem_frontier
-    (P := fun z (y : Fin 1 → R) => (Fin.cons (y 0) (Fin.tail z) : Fin (n + 1) → R) ∈ s)
+    (P := fun z (y : Fin 1 → R) => (Fin.cons (y 0) (z ∘ Fin.succ) : Fin (n + 1) → R) ∈ s)
     (hs.setOf_cons_comp_mem (Fin.natAdd (n + 1) 0) (Fin.castAdd 1 ∘ Fin.succ)) fun _ => 0
   convert h using 1
   ext z
   have hz := (Homeomorph.funUnique (Fin 1) R).preimage_frontier
     {t : R | (Fin.cons t (Fin.tail z) : Fin (n + 1) → R) ∈ s}
-  simp only [preimage_ofPred_eq, Homeomorph.funUnique_apply, Fin.default_eq_zero] at hz
-  simp [← hz]
+  simp only [preimage_ofPred_eq, Homeomorph.funUnique_apply, Fin.default_eq_zero,
+    Fin.tail_def] at hz
+  simp [← hz, Fin.tail_def, Function.comp_def]
 
 /-- The closure of a definable set in a finite power of an order topology is definable. -/
 public theorem Definable.closure {s : Set (Fin n → R)} (hs : S.Definable n s) :
@@ -151,10 +152,10 @@ public theorem DefinableFunOn.definable_setOf_continuousAt_comp {f : (Fin m → 
       S.Definable l {z | f (z ∘ α) (z ∘ β) < z i} := by
     simpa using (hcomp α β).definable_inter_setOf_lt (definableFunOn_apply (S.definable_univ l) i)
   have h := (((hlt 0 Fin.succ (Fin.succ ∘ ι)).setOf_imp (Definable.setOf_eventually_nhds
-      (P := fun z y => z 0 < f (Fin.tail z) y)
+      (P := fun z y => z 0 < f (z ∘ Fin.succ) y)
       (hlt (Fin.castAdd n 0) (Fin.castAdd n ∘ Fin.succ) (Fin.natAdd (m + 1))) (Fin.succ ∘ ι))).inter
     ((hgt 0 Fin.succ (Fin.succ ∘ ι)).setOf_imp (Definable.setOf_eventually_nhds
-      (P := fun z y => f (Fin.tail z) y < z 0)
+      (P := fun z y => f (z ∘ Fin.succ) y < z 0)
       (hgt (Fin.castAdd n 0) (Fin.castAdd n ∘ Fin.succ) (Fin.natAdd (m + 1)))
         (Fin.succ ∘ ι)))).forall_cons
   convert h using 1

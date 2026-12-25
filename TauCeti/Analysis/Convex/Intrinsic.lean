@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Gauge.Basic
+import TauCeti.Topology.Frontier
 
 /-!
 # Intrinsic interior points of compact and convex sets
@@ -255,20 +256,7 @@ theorem eventually_mem_iff_of_notMem_intrinsicFrontier {s : Set P}
     (hx : (x : P) ∉ intrinsicFrontier 𝕜 s) :
     ∀ᶠ y : A in nhds x, ((y : P) ∈ s ↔ (x : P) ∈ s) := by
   subst hA
-  have hxfr : x ∉ frontier ((↑) ⁻¹' s : Set (affineSpan 𝕜 s)) :=
-    fun hfr => hx ⟨x, hfr, rfl⟩
-  by_cases hxP : (x : P) ∈ s
-  · have hint : x ∈ interior ((↑) ⁻¹' s : Set (affineSpan 𝕜 s)) :=
-      (mem_interior_iff_notMem_frontier
-        (s := ((↑) ⁻¹' s : Set (affineSpan 𝕜 s))) hxP).mpr hxfr
-    filter_upwards [mem_interior_iff_mem_nhds.mp hint] with y hy
-    exact iff_of_true hy hxP
-  · have hint : x ∈ interior (((↑) ⁻¹' s : Set (affineSpan 𝕜 s))ᶜ) :=
-      (mem_interior_iff_notMem_frontier
-        (s := ((↑) ⁻¹' s : Set (affineSpan 𝕜 s))ᶜ) hxP).mpr
-        (by rwa [frontier_compl])
-    filter_upwards [mem_interior_iff_mem_nhds.mp hint] with y hy
-    exact iff_of_false hy hxP
+  exact notMem_frontier_iff_eventually.1 fun hfr => hx ⟨x, hfr, rfl⟩
 
 /-- A point of `C` lying in a set `S` which the intrinsic interior of `C` avoids lies in the
 intrinsic frontier of `C`. -/
