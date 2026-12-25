@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Inversion
-public import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 public import Mathlib.LinearAlgebra.CliffordAlgebra.SpinGroup
 import TauCeti.RingTheory.GradedAlgebra.Basic
 

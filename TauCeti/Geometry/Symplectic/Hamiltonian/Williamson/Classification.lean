@@ -170,11 +170,12 @@ theorem IsDarbouxBasis.hasWilliamsonType_focusFocus {b : Basis (Fin 2 × Fin 2) 
 
 /-- **Uniqueness of the Williamson type.** A family has at most one Williamson type: the numbers of
 elliptic, hyperbolic and focus-focus blocks of a normal form are determined by its span. -/
-theorem HasWilliamsonType.unique [FiniteDimensional ℝ V] {Q : ι → QuadraticForm ℝ V}
-    {kₑ' kₕ' k_f' : ℕ} (h : ω.HasWilliamsonType Q kₑ kₕ k_f)
-    (h' : ω.HasWilliamsonType Q kₑ' kₕ' k_f') : kₑ = kₑ' ∧ kₕ = kₕ' ∧ k_f = k_f' := by
+theorem HasWilliamsonType.unique {Q : ι → QuadraticForm ℝ V} {kₑ' kₕ' k_f' : ℕ}
+    (h : ω.HasWilliamsonType Q kₑ kₕ k_f) (h' : ω.HasWilliamsonType Q kₑ' kₕ' k_f') :
+    kₑ = kₑ' ∧ kₕ = kₕ' ∧ k_f = k_f' := by
   obtain ⟨m, b, u, hb, rfl, hm, hspan⟩ := h
   obtain ⟨m', b', u', hb', rfl, hm', hspan'⟩ := h'
+  have := Module.Finite.of_basis b
   obtain ⟨hmm, hff, huu⟩ :=
     hb.eq_and_eq_and_card_eq_of_span_williamsonBlocks_eq hb' (hspan.symm.trans hspan')
   exact ⟨huu, by omega, hff⟩

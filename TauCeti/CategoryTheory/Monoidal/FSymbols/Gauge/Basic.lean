@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Normalized changes of fusion basis
@@ -222,23 +223,15 @@ theorem change_triangle (P : PreFSymbols R N) (a c d : ι)
 theorem change_mul_inverse (P : PreFSymbols R N) (a b c d : ι) :
     change g P.F a b c d *
       ((right g a b c d).val * P.Finv a b c d * ((left g a b c d)⁻¹).val) = 1 := by
-  simp only [change, Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc ((right g a b c d)⁻¹).val (right g a b c d).val]
-  rw [Units.inv_mul, Matrix.one_mul]
-  rw [← Matrix.mul_assoc (P.F a b c d) (P.Finv a b c d), P.F_mul_Finv,
-    Matrix.one_mul]
-  exact Units.mul_inv (left g a b c d)
+  rw [change_def]
+  exact Matrix.mul_mul_mul_mul_mul_eq_one (Units.mul_inv _) (Units.inv_mul _) (P.F_mul_Finv a b c d)
 
 /-- The changed inverse fusion matrix is also a left inverse of the changed forward matrix. -/
 theorem inverse_mul_change (P : PreFSymbols R N) (a b c d : ι) :
     ((right g a b c d).val * P.Finv a b c d * ((left g a b c d)⁻¹).val) *
       change g P.F a b c d = 1 := by
-  simp only [change, Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc ((left g a b c d)⁻¹).val (left g a b c d).val]
-  rw [Units.inv_mul, Matrix.one_mul]
-  rw [← Matrix.mul_assoc (P.Finv a b c d) (P.F a b c d), P.Finv_mul_F,
-    Matrix.one_mul]
-  exact Units.mul_inv (right g a b c d)
+  rw [change_def]
+  exact Matrix.mul_mul_mul_mul_mul_eq_one (Units.mul_inv _) (Units.inv_mul _) (P.Finv_mul_F a b c d)
 
 /-- Change the fusion bases of invertible F-matrices satisfying the middle-unit triangle. -/
 def changePreFSymbols (P : PreFSymbols R N) : PreFSymbols R N where
@@ -292,6 +285,17 @@ theorem smul_preFSymbols_Finv (P : PreFSymbols R N) (a b c d : ι) :
     (g • P).Finv a b c d =
       (right g a b c d).val * P.Finv a b c d * ((left g a b c d)⁻¹).val := by
   rw [smul_eq_changePreFSymbols, changePreFSymbols_Finv]
+
+/-- The gauge change of the F-matrices without inverses of the gauge: `F' * G_R = G_L * F`. -/
+theorem smul_preFSymbols_F_mul_right (P : PreFSymbols R N) (a b c d : ι) :
+    (g • P).F a b c d * (right g a b c d).val = (left g a b c d).val * P.F a b c d := by
+  rw [smul_preFSymbols_F, change_def, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
+
+/-- The gauge change of the inverse F-matrices without inverses of the gauge:
+`F'⁻¹ * G_L = G_R * F⁻¹`. -/
+theorem smul_preFSymbols_Finv_mul_left (P : PreFSymbols R N) (a b c d : ι) :
+    (g • P).Finv a b c d * (left g a b c d).val = (right g a b c d).val * P.Finv a b c d := by
+  rw [smul_preFSymbols_Finv, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
 
 private theorem change_pentagon_left
     (F : ∀ a b c d, Matrix (N.Left a b c d) (N.Right a b c d) R)

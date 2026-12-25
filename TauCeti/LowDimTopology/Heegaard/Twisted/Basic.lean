@@ -85,6 +85,9 @@ formalized here.
   of the twisted differential is the hat differential.
 * `TauCeti.HeegaardRegionSystem.sum_twistedHatCoefficient_mul_twistedHatCoefficient_eq_zero`: if
   the twisted hat differential squares to zero, so does the matrix of its coefficients.
+* `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.sum_hatDomains_add_eq_zero`: in a weakly
+  admissible diagram whose twisted hat differential squares to zero, the pairs of consecutive
+  counted domains with a given total domain cancel modulo two.
 * `TauCeti.HeegaardRegionSystem.twistedHatCoefficient_eq_single_mul`: the coefficients for two
   choices of reference domains differ by the monomials `t^{a(x) - a(y)}`.
 * `TauCeti.HeegaardRegionSystem.ReferenceDomains.changeEquiv_twistedHatDifferential`: the diagonal
@@ -376,6 +379,25 @@ theorem twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty (h : H.hatDomains �
   have : IsEmpty (H.hatDomains χ x y) := by rw [h]; infer_instance
   exact finsum_of_isEmpty _
 
+/-- When exactly one domain `D` is counted, the twisted coefficient is the monomial of its label. -/
+theorem twistedHatCoefficient_of_hatDomains_eq_singleton {D : Region → ℤ}
+    (h : H.hatDomains χ x y = {D}) :
+    H.twistedHatCoefficient r χ x y =
+      single (Multiplicative.ofAdd ⟨r.label x y D, r.label_mem_periodicDomains_of_mem_hatDomains
+        (h ▸ Set.mem_singleton D)⟩) 1 := by
+  have hD : D ∈ H.hatDomains χ x y := h ▸ Set.mem_singleton D
+  let : Unique (H.hatDomains χ x y) :=
+    { default := ⟨D, hD⟩
+      uniq := fun E => Subtype.ext (Set.mem_singleton_iff.mp (h ▸ E.property)) }
+  rw [twistedHatCoefficient_def, finsum_unique, ← Unique.eq_default (⟨D, hD⟩ : H.hatDomains χ x y)]
+
+/-- When exactly one domain is counted between two generators, the twisted coefficient between
+them, a monomial, is a unit of the group ring. -/
+theorem isUnit_twistedHatCoefficient_of_hatDomains_eq_singleton {D : Region → ℤ}
+    (h : H.hatDomains χ x y = {D}) : IsUnit (H.twistedHatCoefficient r χ x y) := by
+  rw [twistedHatCoefficient_of_hatDomains_eq_singleton h]
+  exact isUnit_single (Group.isUnit _) isUnit_one
+
 /-- When exactly two distinct domains `D₁` and `D₂` are counted, the twisted coefficient is the
 sum of the two monomials of their labels. -/
 theorem twistedHatCoefficient_of_hatDomains_eq_pair {D₁ D₂ : Region → ℤ}
@@ -483,6 +505,40 @@ theorem sum_twistedHatCoefficient_mul_twistedHatCoefficient_eq_zero
   have h := congr($hd (Finsupp.single x 1) z)
   rw [LinearMap.comp_apply, twistedHatDifferential_apply_eq_sum] at h
   simpa using h
+
+/-- **Broken pairs with a given total domain cancel.** If the twisted hat differential of a weakly
+admissible diagram squares to zero, then for all generators `x` and `z` and every function `F` of
+domains, the sum of `F (D + E)` over the pairs of a domain `D` counted from `x` to some generator
+`y` and a domain `E` counted from `y` to `z` vanishes modulo two. In other words, each domain is the
+total domain `D + E` of an even number of such pairs. For `F = 1` this is the vanishing of the
+square of the hat differential. -/
+theorem WeaklyAdmissible.sum_hatDomains_add_eq_zero (hW : H.WeaklyAdmissible)
+    (hd : H.twistedHatDifferential r χ ∘ₗ H.twistedHatDifferential r χ = 0)
+    (F : (Region → ℤ) → ZMod 2) (x z : H.Generator) :
+    ∑ y, ∑ D ∈ (hW.finite_hatDomains χ x y).toFinset,
+      ∑ E ∈ (hW.finite_hatDomains χ y z).toFinset, F (D + E) = 0 := by
+  classical
+  have := fun x y => (hW.finite_hatDomains χ x y).fintype
+  -- The label of `D + E` is `D_x + (D + E) - D_z`, so `F (D + E)` is a function of the label.
+  let L : MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) →ₗ[ZMod 2] ZMod 2 :=
+    (Finsupp.linearCombination (ZMod 2) fun P : Multiplicative H.periodicDomains =>
+      F (P.toAdd - r.domain x + r.domain z)) ∘ₗ
+        (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).toLinearMap
+  have hL (P : Multiplicative H.periodicDomains) :
+      L (single P 1) = F (P.toAdd - r.domain x + r.domain z) := by
+    simp [L]
+  have h := congrArg L (sum_twistedHatCoefficient_mul_twistedHatCoefficient_eq_zero hd x z)
+  simp only [twistedHatCoefficient_eq_sum, Finset.sum_mul_sum, map_sum, map_zero,
+    MonoidAlgebra.single_mul_single, one_mul, hL] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  rw [Finset.sum_subtype _ fun D => (hW.finite_hatDomains χ x y).mem_toFinset]
+  refine Finset.sum_congr rfl fun D _ => ?_
+  rw [Finset.sum_subtype _ fun E => (hW.finite_hatDomains χ y z).mem_toFinset]
+  refine Finset.sum_congr rfl fun E _ => congrArg F ?_
+  simp only [← ofAdd_add, toAdd_ofAdd, AddSubgroup.coe_add, ReferenceDomains.label_add]
+  rw [ReferenceDomains.label_def]
+  abel
 
 /-- **The augmentation of the twisted hat differential is the hat differential.** Applying the
 augmentation `t^P ↦ 1` to the coefficients of chains turns the twisted hat differential into the

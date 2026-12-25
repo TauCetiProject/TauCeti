@@ -266,15 +266,7 @@ theorem jacobiThetaThree_zero_mul_jacobiThetaFour_zero (τ : ℂ) :
 /-- `θ₃²(0|τ) + θ₄²(0|τ) = 2 θ₃²(0|2τ)` for all `τ`: the arithmetic-mean half of the AGM step. -/
 theorem jacobiThetaThree_zero_sq_add_jacobiThetaFour_zero_sq (τ : ℂ) :
     jacobiThetaThree 0 τ ^ 2 + jacobiThetaFour 0 τ ^ 2 = 2 * jacobiThetaThree 0 (2 * τ) ^ 2 := by
-  -- Watson's identity for `θ₃θ₃` at `z = w = 0` and at `z = w = π/2`
-  have h₀ := jacobiThetaThree_mul_jacobiThetaThree 0 0 τ
-  have h₁ := jacobiThetaThree_mul_jacobiThetaThree (π / 2) (π / 2) τ
-  rw [add_zero, sub_zero] at h₀
-  have e₃ := jacobiThetaThree_add_pi 0 (2 * τ)
-  have e₂ := jacobiThetaTwo_add_pi 0 (2 * τ)
-  rw [zero_add] at e₃ e₂
-  rw [add_halves, sub_self, jacobiThetaThree_pi_div_two, e₃, e₂] at h₁
-  linear_combination h₀ + h₁
+  linear_combination jacobiThetaThree_zero_sq τ + jacobiThetaFour_zero_sq τ
 
 /-! ### The factor of order 4 -/
 

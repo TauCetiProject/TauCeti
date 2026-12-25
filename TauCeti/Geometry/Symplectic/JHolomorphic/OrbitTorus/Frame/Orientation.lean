@@ -56,8 +56,11 @@ The two characters nontrivial on the circle factor have positive sign for every 
 (`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.AntiperiodicOrientation`). The operators
 here are the Sobolev realizations of the model operators in the frame; the conjugation by `Φ` is
 only the pointwise identity `TauCeti.orbitTorusVerticalOperator_frame_apply` on classical
-sections. Identifying these model operators with a Fredholm realization of the actual normal
-operator of the orbit torus is not done here.
+sections. The model operator of a smooth unitary frame is identified with the actual normal operator
+of the orbit torus, and its twisted determinant signs with those of the torus, in
+`TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`, for block structures whose
+vertical family does not depend on `s` along the orbit; for other block structures the
+identification is not done.
 
 ## Main results
 

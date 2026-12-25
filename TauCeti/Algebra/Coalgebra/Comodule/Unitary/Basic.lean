@@ -24,7 +24,9 @@ on the coefficient algebra is required.
 including bases with different finite index types. Consequently
 `OrthonormalBasis.isUnitary_comodule_iff` tests unitarity in any orthonormal basis,
 independently of the arbitrary standard basis used in the definition. For Hopf algebras,
-unitarity is equivalent to the antipode acting on coefficients by transposed star, the explicit
+unitarity is equivalent to the antipode acting on coefficients by transposed star (for any basis
+with unitary coefficient matrix `u`,
+`TauCeti.Comodule.map_antipode_coefficientMatrix_of_mem_unitary` gives `u.map S = uᴴ`), the explicit
 right dual comodule in the dual basis has coefficient matrix given by the entrywise star
 (`TauCeti.Comodule.coefficientMatrix_dualBasis_of_mem_unitary` and
 `TauCeti.Comodule.IsUnitary.coefficientMatrix_dualBasis`), and any matrix `G` satisfying
@@ -192,6 +194,35 @@ theorem isUnitary_comodule (g : GroupLike 𝕜 A) (hg : (g : A) ∈ unitary A) :
 
 end GroupLike
 
+section HopfBasis
+
+namespace TauCeti.Comodule
+
+variable {R A M ι : Type*} [CommSemiring R] [Semiring A] [StarRing A]
+  [HopfAlgebra R A] [AddCommMonoid M] [Module R M] [Comodule R A M] [Fintype ι] [DecidableEq ι]
+
+/-- When a basis `b` has unitary coefficient matrix `u`, the entrywise antipode of `u` is its
+conjugate transpose: `u.map S = uᴴ`. -/
+theorem map_antipode_coefficientMatrix_of_mem_unitary (b : Basis ι R M)
+    (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
+    (coefficientMatrix (C := A) b).map (HopfAlgebra.antipode R) =
+      (coefficientMatrix (C := A) b)ᴴ :=
+  left_inv_eq_right_inv (map_antipode_mul_coefficientMatrix b)
+    (Matrix.mem_unitary_iff_conjTranspose.mp hu).2
+
+/-- When a basis `b` has unitary coefficient matrix `u`, the antipode of a coefficient is the star
+of the transposed coefficient: `S (u i j) = star (u j i)`. -/
+theorem antipode_coefficientMatrix_of_mem_unitary (b : Basis ι R M)
+    (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) (i j : ι) :
+    HopfAlgebra.antipode R (coefficientMatrix (C := A) b i j) =
+      star (coefficientMatrix (C := A) b j i) := by
+  have h := congrFun (congrFun (map_antipode_coefficientMatrix_of_mem_unitary b hu) i) j
+  rwa [Matrix.map_apply, Matrix.conjTranspose_apply] at h
+
+end TauCeti.Comodule
+
+end HopfBasis
+
 section HopfDual
 
 namespace TauCeti.Comodule
@@ -207,14 +238,9 @@ dual comodule has coefficient matrix `u.map star`, the entrywise star (conjugate
 theorem coefficientMatrix_dualBasis_of_mem_unitary (b : Basis ι R M)
     (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
     coefficientMatrix (C := A) b.dualBasis = (coefficientMatrix (C := A) b).map star := by
-  have hu2 : coefficientMatrix (C := A) b * (coefficientMatrix (C := A) b)ᴴ = 1 := by
-    simpa [Matrix.star_eq_conjTranspose] using (Unitary.mem_iff.mp hu).2
-  have hS : (coefficientMatrix (C := A) b).map (HopfAlgebra.antipode R) =
-      (coefficientMatrix (C := A) b)ᴴ :=
-    left_inv_eq_right_inv (map_antipode_mul_coefficientMatrix b) hu2
   ext i j
-  rw [coefficientMatrix_dualBasis, hS, Matrix.transpose_apply, Matrix.conjTranspose_apply,
-    Matrix.map_apply]
+  rw [coefficientMatrix_dualBasis, map_antipode_coefficientMatrix_of_mem_unitary b hu,
+    Matrix.transpose_apply, Matrix.conjTranspose_apply, Matrix.map_apply]
 
 end TauCeti.Comodule
 
@@ -238,8 +264,7 @@ theorem isUnitary_comodule_iff_map_antipode_eq_conjTranspose
   classical
   rw [b.isUnitary_comodule_iff]
   constructor
-  · intro h
-    exact left_inv_eq_right_inv (map_antipode_mul_coefficientMatrix b.toBasis) h.2
+  · exact map_antipode_coefficientMatrix_of_mem_unitary b.toBasis
   · intro h
     rw [Unitary.mem_iff, Matrix.star_eq_conjTranspose, ← h]
     exact ⟨map_antipode_mul_coefficientMatrix b.toBasis,
@@ -257,7 +282,7 @@ theorem IsUnitary.antipode_coefficientMatrix (h : IsUnitary 𝕜 A M)
     HopfAlgebra.antipode 𝕜 (coefficientMatrix (C := A) b.toBasis i j) =
       star (coefficientMatrix (C := A) b.toBasis j i) := by
   classical
-  exact congrFun (congrFun (b.isUnitary_comodule_iff_map_antipode_eq_conjTranspose.mp h) i) j
+  exact antipode_coefficientMatrix_of_mem_unitary b.toBasis (h.coefficientMatrix_mem_unitary b) i j
 
 attribute [local instance] Comodule.dual in
 /-- For a finite-dimensional unitary comodule in an orthonormal basis `b`, the dual basis
@@ -285,11 +310,10 @@ theorem map_antipode_map_antipode_mul_transpose_of_conjTranspose_map_star_mul_mu
       Gᵀ.map (algebraMap R A) * coefficientMatrix (C := A) b := by
   set u := coefficientMatrix (C := A) b
   set S : A →ₗ[R] A := HopfAlgebra.antipode R
-  obtain ⟨hu1, hu2⟩ := Matrix.mem_unitary_iff_conjTranspose.mp hu
-  have huS : u.map S = uᴴ := left_inv_eq_right_inv (map_antipode_mul_coefficientMatrix b) hu2
+  have hu1 := (Matrix.mem_unitary_iff_conjTranspose.mp hu).1
   have hmulS (X Y : Matrix ι ι A) : ((X * Y).map S)ᵀ = (Y.map S)ᵀ * (X.map S)ᵀ :=
     Matrix.ext fun _ _ ↦ by simp [Matrix.mul_apply, S, _root_.HopfAlgebra.antipode_mul_antidistrib]
-  have hij (i j) : S (u i j) = star (u j i) := by simpa using congrFun (congrFun huS i) j
+  have hij (i j) : S (u i j) = star (u j i) := antipode_coefficientMatrix_of_mem_unitary b hu i j
   have hf1 : ((u.map star).map S)ᵀ = (u.map S).map S := Matrix.ext fun _ _ ↦ by simp [← hij]
   have hf2 : ((G.map (algebraMap R A)).map S)ᵀ = Gᵀ.map (algebraMap R A) :=
     Matrix.ext fun _ _ ↦ by simp [S, Algebra.algebraMap_eq_smul_one]

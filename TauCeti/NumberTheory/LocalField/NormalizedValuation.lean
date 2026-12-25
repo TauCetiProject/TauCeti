@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
@@ -13,6 +14,7 @@ public import TauCeti.Data.Int.WithZero
 public import TauCeti.RingTheory.Valuation.AbsoluteValue
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.RingTheory.Valuation.Discrete.Order
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Surjective
 import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
@@ -53,6 +55,8 @@ Its value at a nonzero `x` is `q ^ (-v_K(x))`, where `q` is the cardinality of t
 * `TauCeti.toAdd_normalizedValuation_eq_neg_log`: the translation between the multiplicative
   convention of `ValuativeRel.valuation` and the additive normalization.
 * `TauCeti.normalizedValuation_surjective`: the normalized value group is all of `ℤ`.
+* `TauCeti.IsNonarchimedeanLocalField.not_perfectField_of_charP`: a local field of positive
+  characteristic is imperfect.
 * `TauCeti.normalizedValuationMod_surjective`: every residue modulo `n` is the normalized
   valuation of a unit.
 * `TauCeti.normalizedValuation_irreducible`: an irreducible element of `𝒪[K]` has normalized
@@ -83,6 +87,8 @@ Its value at a nonzero `x` is `q ^ (-v_K(x))`, where `q` is the cardinality of t
   are discrete, so `|x|_K < |a|_K` exactly when `|x|_K ≤ q⁻¹ |a|_K`.
 * `TauCeti.integer_eq_singleton_union_iUnion_setOf_normalizedAbsoluteValue_eq`: the ring of
   integers is `{0}` together with the shells `|x|_K = q ^ (-n)`, `n : ℕ`.
+* `TauCeti.natCard_quotient_span_eq_inv_normalizedAbsoluteValue`: the quotient `𝒪[K] ⧸ x 𝒪[K]`
+  has `|x|_K⁻¹` elements.
 * `TauCeti.eq_normalizedValuation`: the kernel condition together with the uniformizer equation
   characterizes the normalized valuation among homomorphisms `Kˣ →* Multiplicative ℤ`.
 * `TauCeti.isUnit_iff_normalizedValuationWithZero_eq_one`,
@@ -383,6 +389,25 @@ theorem normalizedValuation_surjective : Function.Surjective (normalizedValuatio
     simpa [toAdd_normalizedValuation_eq_ord] using hx
 
 variable (K) in
+/-- **A nonarchimedean local field of positive characteristic is imperfect.** -/
+theorem IsNonarchimedeanLocalField.not_perfectField_of_charP (p : ℕ) [Fact p.Prime] [CharP K p] :
+    ¬ PerfectField K := by
+  intro _
+  have := PerfectField.toPerfectRing (K := K) p
+  -- A uniformizer is not a `p`-th power, as its normalized valuation `1` is not divisible by `p`.
+  obtain ⟨ϖ, hϖ⟩ := normalizedValuation_surjective (K := K) (.ofAdd 1)
+  obtain ⟨y, hy⟩ := surjective_frobenius K p ϖ
+  rw [frobenius_def] at hy
+  have hy0 : y ≠ 0 := by
+    rintro rfl
+    exact ϖ.ne_zero (by rw [← hy, zero_pow (Fact.out : p.Prime).ne_zero])
+  have h : Units.mk0 y hy0 ^ p = ϖ := Units.ext (by simpa using hy)
+  have hdvd : (p : ℤ) ∣ 1 :=
+    ⟨(normalizedValuation K (Units.mk0 y hy0)).toAdd, by
+      rw [← toAdd_ofAdd (1 : ℤ), ← hϖ, ← h, map_pow, toAdd_pow, nsmul_eq_mul]⟩
+  exact (Fact.out : p.Prime).ne_one (Nat.dvd_one.1 (by exact_mod_cast hdvd))
+
+variable (K) in
 /-- The normalized valuation of `K` reduced modulo `n`, as an additive homomorphism
 `Additive Kˣ →+ ZMod n`. -/
 def normalizedValuationMod (n : ℕ) : Additive Kˣ →+ ZMod n :=
@@ -673,6 +698,21 @@ theorem normalizedAbsoluteValue_coe_unit (u : 𝒪[K]ˣ) :
   rw [normalizedAbsoluteValue_eq_one_iff]
   exact (Valuation.Integers.isUnit_iff_valuation_eq_one
     (Valuation.integer.integers (valuation K))).mp u.isUnit
+
+/-- **The order of `𝒪[K] ⧸ x 𝒪[K]` is `|x|_K⁻¹`**: the quotient of the ring of integers by an
+element `x` has the inverse of the normalized absolute value of `x` as its order. At `x = 0` both
+sides are `0`, the quotient being the infinite ring `𝒪[K]`. -/
+theorem natCard_quotient_span_eq_inv_normalizedAbsoluteValue (x : 𝒪[K]) :
+    (Nat.card (𝒪[K] ⧸ Ideal.span {x}) : ℚ≥0) = (normalizedAbsoluteValue K x)⁻¹ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [Ideal.span_singleton_eq_bot.mpr rfl, Nat.card_congr (RingEquiv.quotientBot 𝒪[K]).toEquiv,
+      Nat.card_eq_zero_of_infinite]
+    simp
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  obtain ⟨k, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hx hπ
+  rw [Ideal.span_singleton_mul_left_unit u.isUnit, hπ.span_pow_eq_maximalIdeal_pow,
+    IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow]
+  simp [normalizedAbsoluteValue_irreducible hπ]
 
 /-- The normalized absolute value is one on every root of unity. -/
 theorem normalizedAbsoluteValue_eq_one_of_isOfFinOrder {x : Kˣ} (hx : IsOfFinOrder x) :

@@ -46,6 +46,8 @@ rings in `TauCeti/RepresentationTheory/RepresentationRing/Restriction.lean`.
 * `CategoryTheory.Functor.mapActionResIso_isMonoidal`: the natural isomorphism
   `Functor.mapActionResIso` of `F.mapAction` with `Action.res` is monoidal when `F` is
   lax monoidal.
+* `Action.tensorUnit_hom_comp_ρ`, `Action.ρ_comp_tensorUnit_hom`: morphisms of actions out of and
+  into the tensor unit are invariant, because the tensor unit carries the trivial action.
 -/
 
 public section
@@ -55,6 +57,26 @@ universe u w
 open CategoryTheory MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
 namespace Action
+
+section TensorUnit
+
+variable {V : Type u} [Category.{w} V] [MonoidalCategory V] {G : Type*} [Monoid G] {M : Action V G}
+
+/-- A morphism of actions out of the tensor unit is invariant under the action on its target. -/
+@[reassoc]
+theorem tensorUnit_hom_comp_ρ (c : 𝟙_ (Action V G) ⟶ M) (g : G) :
+    c.hom ≫ (M.ρ g).asHom = c.hom := by
+  rw [← c.comm, tensorUnit_ρ, End.one_asHom]
+  exact Category.id_comp _
+
+/-- A morphism of actions into the tensor unit is invariant under the action on its source. -/
+@[reassoc]
+theorem ρ_comp_tensorUnit_hom (d : M ⟶ 𝟙_ (Action V G)) (g : G) :
+    (M.ρ g).asHom ≫ d.hom = d.hom := by
+  rw [d.comm, tensorUnit_ρ, End.one_asHom]
+  exact Category.comp_id _
+
+end TensorUnit
 
 variable (V : Type u) [Category.{w} V] [MonoidalCategory V] {G H : Type*} [Monoid G] [Monoid H]
   (f : G →* H)
