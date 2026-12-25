@@ -75,6 +75,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   broken trajectory above the level of the breaking point, and those of the half-trajectory below.
 * `source_morseLatourPath`, `target_morseLatourPath`: the Moore path of a point of a Latour cell
   runs from the critical point to the end.
+* `apply_morseLatourPath_mem_Icc`: along that path, `f` stays between its values at the ends.
 * `morseLatourPath_morseLatourCellComp`: the Moore path of a composite is the concatenation of the
   Moore paths.
 
@@ -483,6 +484,16 @@ theorem target_morseLatourPath :
   rw [MoorePath.target_def, morseLatourPath_apply, length_morseLatourPath,
     morseLatourLevelPoint_of_le_apply hf hc hdense yw.property
       (sub_le_comm.1 (Real.le_coe_toNNReal _))]
+
+/-- Along the Moore path of a point `(y, w)` of the Latour cell of `x`, the function `f` stays
+between `f y` and `f x`. -/
+theorem apply_morseLatourPath_mem_Icc (t : ℝ≥0) :
+    f (hX.morseLatourPath h hf hc hdense yw t) ∈ Icc (f yw.val.1) (f x) := by
+  obtain ⟨r, W, hW, hWa⟩ := exists_morseLatourLevelPoint_eq hf hc hdense yw.property
+  rw [morseLatourPath_apply, hWa, hX.apply_morseLevelPoint_eq_max_min hW]
+  exact ⟨le_max_of_le_right (le_min (le_max_left _ _)
+      (hX.value_fst_le_of_mem_morseBrokenUnstableRecords (mem_morseLatourCell.1 yw.property))),
+    max_le (hX.value_le_of_mem_morseBrokenTrajectoryRecords hW) (min_le_right _ _)⟩
 
 end Path
 
