@@ -272,19 +272,19 @@ end Flow
 
 section FlowOut
 
-variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
+variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [BoundarylessManifold I M]
   (hσ : IsLiouvilleSection J Z ι) (hσ' : IsLiouvilleSection J' Z ι')
   (hZ : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z)) (hc : IsCompleteVectorField Z)
 
-/-- **For the boundary of a Liouville domain, the crossing time is the boundary time.** -/
-theorem crossingTime_eq_liouvilleBoundaryTime {ω : SmoothTwoForm I M}
-    {α : SmoothForm I M ℝ 1} {W : Set M} (h : IsLiouvilleCompletion ω α W)
-    (hZα : RoughForm.interior Z ω.val = α.val) (hιW : range ι ⊆ frontier W)
-    (x : ↥(liouvilleSkeleton Z)ᶜ) : hσ.crossingTime x = liouvilleBoundaryTime Z W x := by
-  have := hσ.finiteDimensional
+include hc in
+/-- **For the boundary of a Liouville domain, the crossing time is the boundary time.** The manifold
+need not be a completion of the domain. -/
+theorem crossingTime_eq_liouvilleBoundaryTime {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
+    {W : Set M} (h : IsLiouvilleDomain ω α W) (hZα : RoughForm.interior Z ω.val = α.val)
+    (hιW : range ι ⊆ frontier W) (x : ↥(liouvilleSkeleton Z)ᶜ) :
+    hσ.crossingTime x = liouvilleBoundaryTime Z W x := by
   conv_rhs => rw [← hσ.flowOf_crossingTime_projection x]
-  rw [h.liouvilleBoundaryTime_flowOf_of_mem_frontier hZα (h.isCompleteVectorField hZα)
-    (hιW (mem_range_self _))]
+  rw [h.liouvilleBoundaryTime_flowOf_of_mem_frontier hZα hc (hιW (mem_range_self _))]
 
 include hσ hZ hc in
 /-- **A Liouville graph over a section is a section**: if `ι` is a section and `f` is a smooth
@@ -422,42 +422,6 @@ theorem continuous_projection : Continuous hσ.projection := by
     (contMDiff_subtypeVal (U := (⟨_, ho⟩ : TopologicalSpace.Opens M)))
     fun x ↦ x.property).continuous
 
-/-- **The projection to a section pulls the contact form back to a positive multiple of the
-Liouville form**: `(π ∘ g)^* ι^* α = e^{-c ∘ g} g^* α`, for the projection `π` and the crossing time
-`c` of a section `ι` of the flow of a complete Liouville field, tested on a smooth map `g : N → M`
-which avoids the skeleton. -/
-theorem mpullback_projection_comp_mpullback_apply [IsManifold K (⊤ : ℕ∞) N]
-    {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} (hα : mextDeriv α.val = ω.val)
-    (hZα : RoughForm.interior Z ω.val = α.val) (hg : ContMDiff K I (⊤ : ℕ∞) g)
-    (hgZ : ∀ n, g n ∉ liouvilleSkeleton Z) (n : N) :
-    (SmoothForm.mpullback _ (hσ.contMDiff_projection_comp hZ hc hg hgZ)
-      (SmoothForm.mpullback ι hσ.contMDiff α)).val n =
-      Real.exp (-hσ.crossingTime ⟨g n, hgZ n⟩) • (SmoothForm.mpullback g hg α).val n := by
-  have := hσ.finiteDimensional
-  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := hZ.of_le (by simp)
-  have hf := Real.contDiff_exp.contMDiff.comp (hσ.contMDiff_crossingTime_comp hZ hc hg hgZ).neg
-  -- `ι ∘ π ∘ g` is the Liouville graph of `e^{-c ∘ g}` over `g`.
-  have hgraph : ι ∘ (fun n ↦ hσ.projection ⟨g n, hgZ n⟩) =
-      TauCeti.liouvilleGraph Z g fun n ↦ Real.exp (-hσ.crossingTime ⟨g n, hgZ n⟩) := by
-    funext n
-    rw [comp_apply, liouvilleGraph_apply, Real.log_exp]
-    exact (hσ.flowOf_neg_crossingTime hZ1 hc ⟨g n, hgZ n⟩).symm
-  rw [SmoothForm.mpullback_mpullback, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, hgraph]
-  exact mpullback_liouvilleGraph_apply hZ1 α.mdifferentiable hα hZα (hc.mem_flowDomain _ _)
-    (hg.mdifferentiableAt (by simp)) (hf.mdifferentiableAt (by simp)) (Real.exp_pos _)
-
-omit [T2Space M] [I.Boundaryless] [BoundarylessManifold J S] in
-include hσ in
-/-- **The Liouville form restricts to a contact form on every section** of the Liouville flow. -/
-theorem isContactForm_mpullback {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
-    (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
-    (hZα : RoughForm.interior Z ω.val = α.val) :
-    (SmoothForm.mpullback ι hσ.contMDiff α).IsContactForm :=
-  hω.isContactForm_mpullback_of_interior_eq hσ.contMDiff hσ.injective_mfderiv
-    hσ.finrank_eq.symm (fun s ↦ congrFun hα (ι s)) (z := fun s ↦ Z (ι s))
-    (isTransverseAlong_iff.1 hσ.isTransverseAlong) fun s v ↦ by
-      simpa only [RoughForm.interior_apply] using congrArg (fun β ↦ β (ι s) ![v]) hZα
-
 /-! ### The transition between two sections -/
 
 /-- **The transition between two sections of the flow** of a complete smooth vector field: the
@@ -554,10 +518,59 @@ theorem comp_transition :
   exact (hσ'.flowOf_neg_crossingTime (hZ.of_le (by simp)) hc
     ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩).symm
 
+end FlowOut
+
+/-! ### The contact forms of the sections of a Liouville flow -/
+
+section ContactForm
+
+variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
+  [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S]
+  [IsManifold J' (⊤ : ℕ∞) S'] [BoundarylessManifold J' S']
+  {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
+  (hσ : IsLiouvilleSection J Z ι) (hσ' : IsLiouvilleSection J' Z ι')
+  (hZ : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z)) (hc : IsCompleteVectorField Z)
+
+omit [T2Space M] [I.Boundaryless] [BoundarylessManifold J S] in
+include hσ in
+/-- **The Liouville form restricts to a contact form on every section** of the Liouville flow. -/
+theorem isContactForm_mpullback (hω : ω.IsNondegenerate)
+    (hα : mextDeriv α.val = ω.val) (hZα : RoughForm.interior Z ω.val = α.val) :
+    (SmoothForm.mpullback ι hσ.contMDiff α).IsContactForm :=
+  hω.isContactForm_mpullback_of_interior_eq hσ.contMDiff hσ.injective_mfderiv
+    hσ.finrank_eq.symm (fun s ↦ congrFun hα (ι s)) (z := fun s ↦ Z (ι s))
+    (isTransverseAlong_iff.1 hσ.isTransverseAlong) fun s v ↦ by
+      simpa only [RoughForm.interior_apply] using congrArg (fun β ↦ β (ι s) ![v]) hZα
+
+/-- **The projection to a section pulls the contact form back to a positive multiple of the
+Liouville form**: `(π ∘ g)^* ι^* α = e^{-c ∘ g} g^* α`, for the projection `π` and the crossing time
+`c` of a section `ι` of the flow of a complete Liouville field, tested on a smooth map `g : N → M`
+which avoids the skeleton. -/
+theorem mpullback_projection_comp_mpullback_apply {E₁ H₁ N : Type*} [NormedAddCommGroup E₁]
+    [NormedSpace ℝ E₁] [TopologicalSpace H₁] {K : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N]
+    [ChartedSpace H₁ N] [IsManifold K (⊤ : ℕ∞) N] {g : N → M} (hα : mextDeriv α.val = ω.val)
+    (hZα : RoughForm.interior Z ω.val = α.val) (hg : ContMDiff K I (⊤ : ℕ∞) g)
+    (hgZ : ∀ n, g n ∉ liouvilleSkeleton Z) (n : N) :
+    (SmoothForm.mpullback _ (hσ.contMDiff_projection_comp hZ hc hg hgZ)
+      (SmoothForm.mpullback ι hσ.contMDiff α)).val n =
+      Real.exp (-hσ.crossingTime ⟨g n, hgZ n⟩) • (SmoothForm.mpullback g hg α).val n := by
+  have := hσ.finiteDimensional
+  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := hZ.of_le (by simp)
+  have hf := Real.contDiff_exp.contMDiff.comp (hσ.contMDiff_crossingTime_comp hZ hc hg hgZ).neg
+  -- `ι ∘ π ∘ g` is the Liouville graph of `e^{-c ∘ g}` over `g`.
+  have hgraph : ι ∘ (fun n ↦ hσ.projection ⟨g n, hgZ n⟩) =
+      TauCeti.liouvilleGraph Z g fun n ↦ Real.exp (-hσ.crossingTime ⟨g n, hgZ n⟩) := by
+    funext n
+    rw [comp_apply, liouvilleGraph_apply, Real.log_exp]
+    exact (hσ.flowOf_neg_crossingTime hZ1 hc ⟨g n, hgZ n⟩).symm
+  rw [SmoothForm.mpullback_mpullback, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, hgraph]
+  exact mpullback_liouvilleGraph_apply hZ1 α.mdifferentiable hα hZα (hc.mem_flowDomain _ _)
+    (hg.mdifferentiableAt (by simp)) (hf.mdifferentiableAt (by simp)) (Real.exp_pos _)
+
 /-- **The contact forms of two sections differ by the transition factor**: `e^* ι'^* α = f ι^* α`
 for the transition `e` and the transition factor `f` between sections of a Liouville flow. -/
-theorem mpullback_transition_mpullback_apply {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
-    (hα : mextDeriv α.val = ω.val) (hZα : RoughForm.interior Z ω.val = α.val) (s : S) :
+theorem mpullback_transition_mpullback_apply (hα : mextDeriv α.val = ω.val)
+    (hZα : RoughForm.interior Z ω.val = α.val) (s : S) :
     (SmoothForm.mpullback (hσ.transition hσ' hZ hc) (hσ.transition hσ' hZ hc).contMDiff
       (SmoothForm.mpullback ι' hσ'.contMDiff α)).val s =
       hσ.transitionFactor hσ' s • (SmoothForm.mpullback ι hσ.contMDiff α).val s := by
@@ -568,14 +581,14 @@ theorem mpullback_transition_mpullback_apply {ω : SmoothTwoForm I M} {α : Smoo
 
 /-- **The cooriented contact structure of a section does not depend on the section**: the transition
 between two sections preserves the cooriented contact structures `ker ι^* α` and `ker ι'^* α`. -/
-theorem preservesCoorientation_transition {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
-    (hα : mextDeriv α.val = ω.val) (hZα : RoughForm.interior Z ω.val = α.val) :
+theorem preservesCoorientation_transition (hα : mextDeriv α.val = ω.val)
+    (hZα : RoughForm.interior Z ω.val = α.val) :
     (hσ.transition hσ' hZ hc).PreservesCoorientation (SmoothForm.mpullback ι hσ.contMDiff α)
       (SmoothForm.mpullback ι' hσ'.contMDiff α) :=
   Diffeomorph.preservesCoorientation_def.2 fun s ↦ ⟨_, hσ.transitionFactor_pos hσ' s,
     hσ.mpullback_transition_mpullback_apply hσ' hZ hc hα hZα s⟩
 
-end FlowOut
+end ContactForm
 
 end IsLiouvilleSection
 

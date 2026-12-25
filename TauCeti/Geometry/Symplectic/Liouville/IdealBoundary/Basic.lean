@@ -165,12 +165,13 @@ end IdealContactBoundary
 
 open IdealContactBoundary
 
-variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
+variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M]
 
 namespace IsLiouvilleCompletion
 
-variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
-  (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
+variable [FiniteDimensional ℝ E] [I.Boundaryless] {ω : SmoothTwoForm I M}
+  {α : SmoothForm I M ℝ 1} {W : Set M} (h : IsLiouvilleCompletion ω α W)
+  (hZ : RoughForm.interior Z ω.val = α.val)
 include h hZ
 
 /-- **The boundary of a Liouville domain is the ideal contact boundary of its completion.** The
@@ -233,7 +234,8 @@ end IsLiouvilleCompletion
 
 namespace IsLiouvilleSection
 
-variable {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+variable [BoundarylessManifold I M]
+  {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] {ι : S → M}
   [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S] (hσ : IsLiouvilleSection J Z ι)
   (hZ : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z)) (hc : IsCompleteVectorField Z)
@@ -271,10 +273,11 @@ theorem idealBoundaryHomeomorph_symm_mk (x : ↥(liouvilleSkeleton Z)ᶜ) :
   -- As for `TauCeti.IsLiouvilleCompletion.coe_frontierHomeomorph_symm_mk`.
   (rfl)
 
+omit [BoundarylessManifold I M] in
 include hσ in
 /-- A boundaryless section of the Liouville flow of a completion is compact. -/
-theorem compactSpace {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
-    (h : IsLiouvilleCompletion ω α W) (hZα : RoughForm.interior Z ω.val = α.val) :
+theorem compactSpace [I.Boundaryless] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
+    {W : Set M} (h : IsLiouvilleCompletion ω α W) (hZα : RoughForm.interior Z ω.val = α.val) :
     CompactSpace S :=
   have := hσ.finiteDimensional
   have := h.compactSpace_idealContactBoundary hZα

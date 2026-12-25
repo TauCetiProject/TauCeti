@@ -171,11 +171,12 @@ end Domain
 
 variable [TopologicalSpace S] [ChartedSpace H' S]
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
+variable [FiniteDimensional ℝ E] [T2Space M]
 
 section Flow
 
-variable [IsManifold I 1 M] (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
+variable [IsManifold I 1 M] [BoundarylessManifold I M]
+  (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
 include hZ hc
 
 /-- The Liouville graph of a continuous nowhere vanishing function over a continuous map is
@@ -269,7 +270,8 @@ field of a differentiable one-form `α`, `ι_Z dα = α`, then the Liouville gra
 differentiable, `f s > 0` and `ι s` stays in the flow domain up to time `log f(s)`: the flow
 rescales the primitive by `e^{log f} = f`, and the primitive vanishes on its Liouville field. For a
 smooth form `α`, apply it to `α.val` with `α.mdifferentiable`. -/
-theorem mpullback_liouvilleGraph_apply [IsManifold I 2 M] (hZ : ContMDiff I I.tangent 1 (T% Z))
+theorem mpullback_liouvilleGraph_apply [IsManifold I 2 M] [I.Boundaryless]
+    (hZ : ContMDiff I I.tangent 1 (T% Z))
     {α : RoughForm I M ℝ 1} {σ : RoughForm I M ℝ 2}
     (hα : MDifferentiable I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ))
       (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α y)))
@@ -293,6 +295,7 @@ theorem mpullback_liouvilleGraph_apply [IsManifold I 2 M] (hZ : ContMDiff I I.ta
 /-- The Liouville graph of a `C^n` nowhere vanishing function over a `C^n` map, for a complete
 `C^n` field `Z` and `1 ≤ n`, is `C^n`. -/
 theorem contMDiff_liouvilleGraph {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I 1 M] [IsManifold I n M]
+    [BoundarylessManifold I M]
     (hZ : ContMDiff I I.tangent n (T% Z)) (hc : IsCompleteVectorField Z) (hι : ContMDiff J I n ι)
     (hf : ContMDiff J 𝓘(ℝ) n f) (hf₀ : ∀ s, f s ≠ 0) :
     ContMDiff J I n (liouvilleGraph Z ι f) := fun _ ↦
@@ -300,7 +303,8 @@ theorem contMDiff_liouvilleGraph {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I 1 M] 
 
 namespace IsLiouvilleDomain
 
-variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
+variable [IsManifold I (⊤ : ℕ∞) M] [I.Boundaryless] {ω : SmoothTwoForm I M}
+  {α : SmoothForm I M ℝ 1} {W : Set M}
 
 /-- **A graph over the boundary of a Liouville domain is of restricted contact type.** Let `ι` be a
 differentiable immersion into the frontier of a Liouville domain `W` whose Liouville field `Z` is
@@ -422,7 +426,8 @@ end IsLiouvilleDomain
 
 namespace IsLiouvilleCompletion
 
-variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
+variable [IsManifold I (⊤ : ℕ∞) M] [I.Boundaryless] {ω : SmoothTwoForm I M}
+  {α : SmoothForm I M ℝ 1} {W : Set M}
 
 /-- The Liouville graph of a smooth nowhere vanishing function over a smooth map is smooth, on a
 completion of a Liouville domain, whose Liouville field is smooth and complete. -/
