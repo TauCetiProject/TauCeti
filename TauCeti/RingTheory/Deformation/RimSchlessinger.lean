@@ -167,17 +167,16 @@ variable (Λ ρbar) in
 /-- The deformation functor is a predeformation functor exactly when `ρbar` is continuous for the
 discrete topology on `k`. -/
 theorem isPredeformationFunctor_strictClassFunctor_iff :
-    IsPredeformationFunctor Λ k (strictClassFunctor Λ ρbar) ↔ IsLocallyConstant ρbar := by
-  have h : Nonempty (StrictClass ρbar (residue Λ k)) ↔ Nonempty (Lift ρbar (residue Λ k)) :=
-    ⟨fun ⟨x⟩ ↦ ⟨(StrictClass.mk_surjective x).choose⟩, fun ⟨ρ⟩ ↦ ⟨StrictClass.mk ρ⟩⟩
-  exact ⟨fun hF ↦ Lift.nonempty_residue_iff.mp (h.mp hF.nonempty),
-    fun hρ ↦ ⟨inferInstanceAs (Subsingleton (StrictClass ρbar (residue Λ k))),
-      h.mpr (Lift.nonempty_residue_iff.mpr hρ)⟩⟩
+    IsPredeformationFunctor Λ k (strictClassFunctor Λ ρbar) ↔ IsLocallyConstant ρbar :=
+  ⟨fun h ↦ StrictClass.nonempty_residue_iff.mp h.nonempty,
+    fun h ↦ ⟨inferInstanceAs (Subsingleton (StrictClass ρbar (residue Λ k))),
+      StrictClass.nonempty_residue_iff.mpr h⟩⟩
 
 variable (Λ ρbar) in
 /-- The framed lifting functor `Lift_ρbar` of a locally constant residual representation, as a
 predeformation functor. -/
-def liftPredeformationFunctor (hρ : IsLocallyConstant ρbar) : PredeformationFunctor Λ k :=
+-- Exposed so that its values and tangent vectors unfold to lifts of `ρbar` in other modules.
+@[expose] def liftPredeformationFunctor (hρ : IsLocallyConstant ρbar) : PredeformationFunctor Λ k :=
   ⟨liftFunctor Λ ρbar, (isPredeformationFunctor_liftFunctor_iff Λ ρbar).mpr hρ⟩
 
 variable (Λ ρbar) in
@@ -190,7 +189,9 @@ theorem liftPredeformationFunctor_obj (hρ : IsLocallyConstant ρbar) :
 variable (Λ ρbar) in
 /-- The deformation functor `Def_ρbar` of strict classes of lifts of a locally constant residual
 representation, as a predeformation functor. -/
-def strictClassPredeformationFunctor (hρ : IsLocallyConstant ρbar) : PredeformationFunctor Λ k :=
+-- Exposed so that its values and tangent vectors unfold to strict classes in other modules.
+@[expose] def strictClassPredeformationFunctor (hρ : IsLocallyConstant ρbar) :
+    PredeformationFunctor Λ k :=
   ⟨strictClassFunctor Λ ρbar, (isPredeformationFunctor_strictClassFunctor_iff Λ ρbar).mpr hρ⟩
 
 variable (Λ ρbar) in
