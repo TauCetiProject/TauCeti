@@ -23,7 +23,7 @@ cycles have intersection number zero.
   Indeed, by Poincaré duality for `V` with the restricted orientation, the class carried by `V` is
   the cap product of a compactly supported class of `V` with the fundamental class of `V`, and the
   duality maps commute with extending compactly supported classes from `V` to `M`
-  (`TauCeti.HomologicalOrientation.capFundamentalClassOn_comap_comp_singularHomologyMap`). Capping
+  (`TauCeti.RelativeClassFamily.capOn_comap_comp_singularHomologyMap`). Capping
   with `[M]` is injective, which identifies `α` with the extended class.
 * **Restriction away from the support.** A relative class of `Hᵖ(X, S)` pulls back to zero along
   every map into `S`, since `Hᵖ(Y, Y) ⟶ Hᵖ(Y)` vanishes. So if `[M] ⌢ α` is carried by an open `V`,
@@ -86,14 +86,16 @@ theorem exists_singularCohomologyπ_eq_of_singularCapAddHom_mem_range {p q : ℕ
   obtain ⟨y, hy⟩ := hα
   have hj : IsOpenEmbedding (⟨Subtype.val, continuous_subtypeVal⟩ : C(V, M)) :=
     V.isOpenEmbedding'
-  obtain ⟨b, rfl⟩ := ((o.comap hj).bijective_dualityMap hn L p q h).2 y
+  let μ := o.relativeClassFamily hn
+  obtain ⟨b, rfl⟩ := (((o.isGenerating_relativeClassFamily hn).comap hj).bijective_dualityMap
+    ULift.moduleEquiv hn L p q h).2 y
   obtain ⟨K, -, β, rfl⟩ := TopCat.exists_compactSupportCohomologyι_eq b ⊥
   rw [← ConcreteCategory.comp_apply (TopCat.compactSupportCohomologyι p K),
-    compactSupportCohomologyι_dualityMap] at hy
+    RelativeClassFamily.compactSupportCohomologyι_dualityMap] at hy
   have hext := ConcreteCategory.congr_hom
-    (o.capFundamentalClassOn_comap_comp_singularHomologyMap hn L hj h K) β
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, o.capFundamentalClassOn_apply hn L,
-    ← o.singularHomologyπ_fundamentalClass hn] at hext
+    (μ.capOn_comap_comp_singularHomologyMap L hj h K) β
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, μ.capOn_apply L,
+    relativeClassFamily_apply, ← o.singularHomologyπ_fundamentalClass hn] at hext
   replace hext := hext.symm.trans hy
   refine ⟨K.map _ (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(V, M))).hom.continuous,
     (K.map _ _).isCompact, ?_,
