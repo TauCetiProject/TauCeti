@@ -30,7 +30,9 @@ a Hausdorff space are determined on `U` by their values on `U \ S`
 A nonempty preperfect set is nontrivial (`Preperfect.nontrivial`), and in particular a nonempty
 space without isolated points is nontrivial (`PerfectSpace.nontrivial`). In a `T₁` space without
 isolated points every neighbourhood of a point is infinite, so the injective families indexed by a
-finite type are dense (`TauCeti.dense_setOf_injective`). A product `∀ i, π i` of topological
+finite type are dense (`TauCeti.dense_setOf_injective`). For an arbitrary index type and without
+separation axioms, the families with two given entries distinct are dense
+(`TauCeti.dense_setOf_apply_ne`). A product `∀ i, π i` of topological
 spaces is perfect if and only if either infinitely many factors are nontrivial or some
 factor is itself a perfect space (`TauCeti.perfectSpace_pi_iff`), with no separation axiom needed.
 In particular, a product of infinitely many nontrivial spaces is perfect
@@ -56,6 +58,8 @@ with the instances `TauCeti.perfectSpace_prod_left` and `TauCeti.perfectSpace_pr
   spaces have at least two distinct points.
 * `TauCeti.dense_setOf_injective`: in a `T₁` perfect space, injective families over a finite
   type are dense.
+* `TauCeti.dense_setOf_apply_ne`: in a perfect space, the families with two given entries distinct
+  are dense.
 * `TauCeti.perfectSpace_pi_iff`, `TauCeti.perfectSpace_pi`: exact characterization of perfect
   product spaces, and the instance for infinite products of nontrivial spaces.
 * `TauCeti.perfectSpace_prod_iff`, `TauCeti.perfectSpace_prod_left`,
@@ -205,6 +209,20 @@ theorem dense_setOf_injective {X : Type*} [TopologicalSpace X] [T1Space X] [Perf
         exact ⟨hw.congr heq.symm, hy⟩
   obtain ⟨w, hwV, hw⟩ := key Finset.univ
   exact ⟨w, hVU fun l _ ↦ hwV l, fun l l' h ↦ hw (by simp) (by simp) h⟩
+
+/-- In a product, the points with two given coordinates distinct are dense when the factor has no
+isolated points. -/
+theorem dense_setOf_apply_ne {ι X : Type*} [TopologicalSpace X] [PerfectSpace X]
+    {i j : ι} (hij : i ≠ j) : Dense {x : ι → X | x i ≠ x j} := by
+  classical
+  intro x
+  -- Move the coordinate `i` of `x` towards its old value, through values other than `x j`.
+  have hx := mem_closure_image (continuous_const.update i continuous_id).continuousAt
+    (dense_compl_singleton (x j) (x i)) (f := Function.update x i)
+  rw [Function.update_eq_self] at hx
+  refine closure_mono ?_ hx
+  rintro _ ⟨y, hy, rfl⟩
+  simpa [hij.symm] using hy
 
 /-- **Characterization of perfect product spaces.** A product `∀ i, π i` of topological spaces is
 perfect if and only if either infinitely many factors are nontrivial or some factor is itself a

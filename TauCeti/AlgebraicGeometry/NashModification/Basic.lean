@@ -9,8 +9,10 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Properties
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -40,9 +42,15 @@ closure of `σ_U(U)`, by the general `AlgebraicGeometry.Scheme.Hom.isReduced_ima
 it, and it does not change when `U` is replaced by a smaller open that is still dense in `U`
 (`AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`, which needs only that the
 smaller open is scheme-theoretically dense). When `F` is of finite type, `π_N` is proper, so for
-dense reduced `U` it is a modification of `X`. If `F` is finite locally free of rank `r` on all of
-`X`, then `π_N` is an isomorphism for `U = X`, more generally for every scheme-theoretically dense
-`U`, and so for every dense `U` when `X` is reduced.
+dense reduced `U` it is a modification of `X`.
+
+If `s` is a section of `G(r, F) ⟶ X`, then `U.ι ≫ s = σ_U`, so `N(X, F, r, U)` lies in the closed
+subscheme `s(X)` of `G(r, F)`, and `π_N` is a closed immersion. If `U` is scheme-theoretically dense
+in `X`, for instance if `X` is reduced and `U` is dense, then `N(X, F, r, U) = s(X)` and `π_N` is an
+isomorphism. So for such `U` the projection `π_N` is an isomorphism if and only if `F` has a finite
+locally free quotient of constant rank `r`
+(`AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_iff`). In particular it is an
+isomorphism if `F` itself is finite locally free of rank `r` on all of `X`.
 
 ## Main definitions
 
@@ -72,15 +80,21 @@ dense reduced `U` it is a modification of `X`. If `F` is finite locally free of 
 * `AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`: independence of the open.
 * `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_of_eq_top`: if `F` is finite
   locally free of rank `r` on `X`, the Nash modification along `U = X` is `X`.
+* `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_iff`: along a scheme-theoretically
+  dense open `U`, the projection `π_N` is an isomorphism if and only if `F` has a finite locally
+  free quotient of rank `r`.
 * `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_of_isSchemeTheoreticallyDominant`:
-  the same along every scheme-theoretically dense open `U`.
+  this holds if `F` is finite locally free of rank `r` on `X`.
 * `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_of_dense`: if moreover `X` is
   reduced, the Nash modification along every dense open `U` is `X`.
 
 ## References
 
 * A. Nobile, *Notes on Nash modification*, arXiv:2404.09102, Section 3, for the Nash
-  modification of a sheaf as the closure of the graph of `σ_U` in the Grassmannian.
+  modification of a sheaf as the closure of the graph of `σ_U` in the Grassmannian, and Section 2,
+  for the triviality criterion.
+* D. Duarte and L. Núñez-Betancourt, *Nash blowups in prime characteristic*, Rev. Mat. Iberoam. 38
+  (2022), Lemma 2.4, for a locally free quotient obtained from a trivial Nash blowup.
 * G. González-Sprinberg, *Résolution de Nash des points doubles rationnels*, Ann. Inst. Fourier
   32 (1982), 111–178, §1.1.
 * A. Nobile, *Some properties of the Nash blowing-up*, Pacific J. Math. 60 (1975), 297–305.
@@ -304,24 +318,88 @@ theorem ker_nashModificationSection_of_le {U' : X.Opens} (hle : U' ≤ U)
   rw [← homOfLE_nashModificationSection F r U hF hr hle hF' hr',
     Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant]
 
+section Section
+
+variable {s : X ⟶ grassmannian F r} (hs : s ≫ grassmannianToBase F r = 𝟙 X)
+
+include hs
+
+/-- If the Grassmannian `G(r, F) ⟶ X` has a section `s`, the inclusion of the Nash modification into
+`G(r, F)` factors through `s`: over `U` the only section is `σ_U`. -/
+theorem nashModificationι_eq_nashModificationToBase_comp :
+    nashModificationι F r U hF hr = nashModificationToBase F r U hF hr ≫ s :=
+  TauCeti.ext_of_isSchemeTheoreticallyDominant (toNashModification F r U hF hr)
+    (grassmannianToBase F r) (by simp [hs]) (by
+      rw [Scheme.Hom.toImage_imageι, toNashModification_nashModificationToBase_assoc]
+      exact (eq_nashModificationSection F r U hF hr _ (by simp [hs])).symm)
+
+/-- If the Grassmannian `G(r, F) ⟶ X` has a section, the projection of the Nash modification along
+any open `U` is a closed immersion. -/
+theorem isClosedImmersion_nashModificationToBase_of_section :
+    IsClosedImmersion (nashModificationToBase F r U hF hr) := by
+  have := s.isClosedImmersion_of_comp_eq_id hs
+  have : IsClosedImmersion (nashModificationToBase F r U hF hr ≫ s) := by
+    rw [← nashModificationι_eq_nashModificationToBase_comp F r U hF hr hs]
+    infer_instance
+  exact .of_comp _ s
+
+/-- If the Grassmannian `G(r, F) ⟶ X` has a section, the projection of the Nash modification along a
+scheme-theoretically dense open `U` is an isomorphism. -/
+theorem isIso_nashModificationToBase_of_section [IsSchemeTheoreticallyDominant U.ι] :
+    IsIso (nashModificationToBase F r U hF hr) := by
+  have := isClosedImmersion_nashModificationToBase_of_section F r U hF hr hs
+  have : IsSchemeTheoreticallyDominant
+      (toNashModification F r U hF hr ≫ nashModificationToBase F r U hF hr) := by
+    rwa [toNashModification_nashModificationToBase]
+  have := IsSchemeTheoreticallyDominant.of_comp (toNashModification F r U hF hr)
+    (nashModificationToBase F r U hF hr)
+  exact IsClosedImmersion.isIso_iff_ker_eq_bot.mpr (Scheme.Hom.ker_eq_bot _)
+
+end Section
+
+/-- If the projection of the Nash modification of `F` along some open is an isomorphism, then `F`
+has a finite locally free quotient of constant rank `r`. -/
+theorem exists_epi_fixedRank_of_isIso_nashModificationToBase
+    [IsIso (nashModificationToBase F r U hF hr)] :
+    ∃ (E : FiniteLocallyFreeSheaf.FixedRank X r) (q : F ⟶ E.obj.obj), Epi q :=
+  have hs : (inv (nashModificationToBase F r U hF hr) ≫ nashModificationι F r U hF hr) ≫
+      grassmannianToBase F r = 𝟙 X := by simp
+  ⟨⟨grassmannianSectionQuotient _ hs, (FiniteLocallyFreeSheaf.isConstantRank_iff _ _).mpr
+    (rank_grassmannianSectionQuotient _ hs)⟩,
+    grassmannianSectionQuotientπ _ hs, inferInstance⟩
+
+/-- **When the Nash modification is trivial.** Along a scheme-theoretically dense open `U` (for
+instance, a dense open of a reduced scheme), the projection `N(X, F, r, U) ⟶ X` is an isomorphism if
+and only if `F` has a finite locally free quotient of constant rank `r` on `X`. -/
+theorem isIso_nashModificationToBase_iff [IsSchemeTheoreticallyDominant U.ι] :
+    IsIso (nashModificationToBase F r U hF hr) ↔
+      ∃ (E : FiniteLocallyFreeSheaf.FixedRank X r) (q : F ⟶ E.obj.obj), Epi q :=
+  ⟨fun _ ↦ exists_epi_fixedRank_of_isIso_nashModificationToBase F r U hF hr,
+    fun ⟨E, q, _⟩ ↦ isIso_nashModificationToBase_of_section F r U hF hr
+      (q.grassmannianSection_toBase E.rank_apply)⟩
+
+/-- On a reduced scheme `X`, the projection of the Nash modification along a dense open `U` is an
+isomorphism if and only if `F` has a finite locally free quotient of constant rank `r`. -/
+theorem isIso_nashModificationToBase_iff_of_dense [IsReduced X] (hU : Dense (U : Set X)) :
+    IsIso (nashModificationToBase F r U hF hr) ↔
+      ∃ (E : FiniteLocallyFreeSheaf.FixedRank X r) (q : F ⟶ E.obj.obj), Epi q :=
+  have : IsDominant U.ι := Opens.isDominant_ι hU
+  have : IsSchemeTheoreticallyDominant U.ι := .of_isDominant _
+  isIso_nashModificationToBase_iff F r U hF hr
+
 /-- **Trivial case.** If `F` is finite locally free of constant rank `r` on all of `X`, the
 projection of the Nash modification along any scheme-theoretically dense open `U` is an
 isomorphism. -/
 theorem isIso_nashModificationToBase_of_isSchemeTheoreticallyDominant
-    [IsSchemeTheoreticallyDominant (X.homOfLE (le_top : U ≤ ⊤))]
+    [IsSchemeTheoreticallyDominant U.ι]
     (hFX : Scheme.Modules.isFiniteLocallyFree (⊤ : X.Opens)
       ((Scheme.Modules.pullback (⊤ : X.Opens).ι).obj F))
     (hrX : ∀ x, FiniteLocallyFreeSheaf.rank
       ⟨(Scheme.Modules.pullback (⊤ : X.Opens).ι).obj F, hFX⟩ x = r) :
-    IsIso (nashModificationToBase F r U hF hr) := by
-  have hker : (nashModificationι F r ⊤ hFX hrX).ker = (nashModificationι F r U hF hr).ker := by
-    rw [Scheme.IdealSheafData.ker_subschemeι, Scheme.IdealSheafData.ker_subschemeι,
-      ker_nashModificationSection_of_le F r ⊤ hFX hrX le_top hF hr]
+    IsIso (nashModificationToBase F r U hF hr) :=
   have := isIso_nashModificationToBase_of_eq_top F r ⊤ hFX hrX rfl
-  have := IsClosedImmersion.isIso_lift _ _ hker
-  rw [← nashModificationι_grassmannianToBase, ← IsClosedImmersion.lift_fac _ _ hker.le,
-    Category.assoc, nashModificationι_grassmannianToBase]
-  infer_instance
+  (isIso_nashModificationToBase_iff F r U hF hr).mpr
+    (exists_epi_fixedRank_of_isIso_nashModificationToBase F r ⊤ hFX hrX)
 
 /-- **Trivial case.** If `X` is reduced and `F` is finite locally free of constant rank `r` on all
 of `X`, the projection of the Nash modification along any dense open `U` is an isomorphism. -/
@@ -332,8 +410,9 @@ theorem isIso_nashModificationToBase_of_dense [IsReduced X]
       ⟨(Scheme.Modules.pullback (⊤ : X.Opens).ι).obj F, hFX⟩ x = r)
     (hU : Dense (U : Set X)) :
     IsIso (nashModificationToBase F r U hF hr) :=
-  have := Opens.isSchemeTheoreticallyDominant_homOfLE (by simp [hU.closure_eq]) (le_top : U ≤ ⊤)
-  isIso_nashModificationToBase_of_isSchemeTheoreticallyDominant F r U hF hr hFX hrX
+  have := isIso_nashModificationToBase_of_eq_top F r ⊤ hFX hrX rfl
+  (isIso_nashModificationToBase_iff_of_dense F r U hF hr hU).mpr
+    (exists_epi_fixedRank_of_isIso_nashModificationToBase F r ⊤ hFX hrX)
 
 end
 

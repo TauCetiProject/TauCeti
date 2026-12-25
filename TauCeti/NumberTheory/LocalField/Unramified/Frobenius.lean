@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.FixedPointFree
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 import Mathlib.Data.Nat.Prime.Infinite
+import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Isomorphic
@@ -64,6 +66,9 @@ transcendence degree over both `E` and `E^{ur}`.
   minimal period `n ≠ 0`.
 * `TauCeti.MaxUnramifiedCompletion.exists_frobenius_eq_mul`: `σ(y) = c y` has a nonzero solution
   for every `c` of valuation `1`.
+* `TauCeti.MaxUnramifiedCompletion.ker_normalizedValuation_subset_range_commutatorMap_iterate`:
+  Lang's theorem for the units of `Breve E`: for `n ≠ 0`, every unit of `𝒪[Breve E]` has the form
+  `z / σⁿ z`.
 * `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius_pow`: the fixed field of `σ` is `E`, its
@@ -271,6 +276,45 @@ theorem frobenius_pow_congr (n : ℕ) {x : Breve E} (hx : x ∈ 𝒪[Breve E]) :
     valuation (Breve E) ((frobenius E ^ n) x - x ^ Nat.card 𝓀[E] ^ n) < 1 :=
   (frobenius E).valuation_pow_sub_pow_lt_one_of_valuation_sub_pow_lt_one
     Nat.card_pos.ne' (fun _ hz ↦ frobenius_congr hz) n hx
+
+/-! ### Frobenius on the units -/
+
+/-- The normalized valuation is invariant under Frobenius. -/
+theorem normalizedValuation_comp_frobenius :
+    (valuation (Breve E)).normalizedValuation.comp
+        (Units.map (frobenius E : Breve E →* Breve E)) =
+      (valuation (Breve E)).normalizedValuation :=
+  MonoidHom.ext fun u ↦ Multiplicative.toAdd.injective <| by
+    rw [MonoidHom.comp_apply, Valuation.toAdd_normalizedValuation_apply,
+      Valuation.toAdd_normalizedValuation_apply, Units.coe_map, MonoidHom.coe_ofClass]
+    exact Valuation.ord_discreteNormalization_eq_of_valuation_eq _ (frobenius_valuation_eq _)
+
+/-- **Lang's theorem for the units of `Breve E`**: for `n ≠ 0`, every unit of the valuation ring of
+`Breve E` has the form `z / σⁿ z`. -/
+theorem ker_normalizedValuation_subset_range_commutatorMap_iterate {n : ℕ} (hn : n ≠ 0) :
+    ((valuation (Breve E)).normalizedValuation.ker : Set (Breve E)ˣ) ⊆
+      Set.range (MonoidHom.commutatorMap (Units.map (frobenius E : Breve E →* Breve E))^[n]) := by
+  intro u hu
+  have hu1 := (valuation (Breve E)).normalizedValuation_eq_one_iff.mp hu
+  let ι : 𝒪[Breve E] →* Breve E := 𝒪[Breve E].subtype
+  obtain ⟨w, hw⟩ : ∃ w : 𝒪[Breve E]ˣ, ι w = u :=
+    ⟨(((Valuation.integer.integers (valuation (Breve E))).isUnit_iff_valuation_eq_one
+      (x := ⟨(u : Breve E), hu1.le⟩)).mpr hu1).unit, by simp [ι]⟩
+  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  let φ : 𝒪[Breve E] →+* 𝒪[Breve E] := integerFrobenius E
+  obtain ⟨z, hz⟩ := IsLocalRing.exists_units_map_eq_mul (φ := φ ^ n) (f := f * n) (p := p)
+    (IsNoetherian.noetherian _) (mul_ne_zero hf hn) (fun x ↦ by
+      rw [(IsLocalRing.residue 𝒪[Breve E]).map_pow_endomorphism_apply hφ, ← pow_mul]) w⁻¹
+  -- `ι` and the coercion of units intertwine the Frobenius maps
+  have hι : Function.Semiconj ι φ (frobenius E) := fun x ↦ by simp [ι, φ]
+  have hval : Function.Semiconj Units.val
+      (Units.map (frobenius E : Breve E →* Breve E)) (frobenius E) :=
+    fun x ↦ by rw [Units.coe_map, MonoidHom.coe_ofClass]
+  refine ⟨Units.map ι z, ?_⟩
+  rw [MonoidHom.commutatorMap_apply, div_eq_iff_eq_mul]
+  refine Units.ext ?_
+  rw [Units.val_mul, (hval.iterate_right n).eq, Units.coe_map, ← (hι.iterate_right n).eq,
+    ← RingHom.coe_pow, hz, ← hw, ← map_mul, Units.mul_inv_cancel_left]
 
 /-! ### Fixed points of Frobenius -/
 

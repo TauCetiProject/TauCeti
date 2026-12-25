@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
 import TauCeti.Algebra.Module.Submodule.ISupRange
 
 /-!
@@ -82,6 +83,12 @@ these classes are closed under quotients and direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero`:
   if long words in a family of elements of `U` kill every weight vector of a type-1 weight module,
   they kill every vector of it.
+* `LinearMap.comap_weightSpace_of_injective`: the preimage of a weight space under an injective
+  `U`-linear map is the weight space.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_weightSpace_of_surjective`: a surjective `U`-linear map
+  out of a type-1 weight module maps weight spaces onto weight spaces, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_mem_weightSpace_map_eq`: a weight
+  vector in the image of a type-1 weight module lifts to a vector of the same weight.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.of_iSup_range`,
@@ -586,6 +593,46 @@ variable {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingA
 theorem map_mem_weightSpace (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {lam : X} {m : M}
     (hm : m ∈ weightSpace D q M lam) : g m ∈ weightSpace D q N lam := fun y => by
   rw [← map_smul, hm y, g.map_smul_of_tower]
+
+/-- An injective `U`-linear map `g` identifies weight spaces: `g⁻¹(M_λ) = N_λ`. -/
+theorem _root_.LinearMap.comap_weightSpace_of_injective (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M)
+    (hg : Function.Injective g) (lam : X) :
+    (weightSpace D q M lam).comap (g.restrictScalars K) = weightSpace D q N lam := by
+  ext n
+  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply]
+  refine ⟨fun hn => mem_weightSpace.mpr fun y => hg ?_, map_mem_weightSpace g⟩
+  rw [map_smul, g.map_smul_of_tower]
+  exact mem_weightSpace.mp hn y
+
+/-- A surjective `U`-linear map out of a type-1 weight module is surjective on every type-1 weight
+space, for every `q`. -/
+theorem map_weightSpace_of_surjective (hM : IsTypeOneWeightModule D q M)
+    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (hg : Function.Surjective g) (lam : X) :
+    (weightSpace D q M lam).map (g.restrictScalars K) = weightSpace D q N lam := by
+  have hgK : Function.Surjective (g.restrictScalars K) := by
+    simpa only [LinearMap.coe_restrictScalars] using hg
+  rw [weightSpace_eq_iInf_eigenspace, weightSpace_eq_iInf_eigenspace]
+  refine map_iInf_eigenspace_eq_of_intertwine hgK (fun y m => ?_) ?_ fun y => q ^ D.pairing lam y
+  · simp only [DistribSMul.toLinearMap_apply, LinearMap.restrictScalars_apply, map_smul]
+  · -- The weight spaces are among the joint eigenspaces of the `K_y`, and they span `M`.
+    rw [eq_top_iff, ← isTypeOneWeightModule_iff.mp hM]
+    refine iSup_le fun mu => ?_
+    rw [weightSpace_eq_iInf_eigenspace]
+    exact le_iSup (fun χ : Y → K =>
+      ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (χ y)) _
+
+/-- A weight vector in the image of a `U`-linear map out of a type-1 weight module is the image of
+a vector of the same weight, for every `q`. The map need not be surjective. -/
+theorem IsTypeOneWeightModule.exists_mem_weightSpace_map_eq (hM : IsTypeOneWeightModule D q M)
+    {g : M →ₗ[QuantizedEnvelopingAlgebra D q] N} {lam : X} {n : N}
+    (hn : n ∈ weightSpace D q N lam) (hng : n ∈ LinearMap.range g) :
+    ∃ m ∈ weightSpace D q M lam, g m = n := by
+  have h : (⟨n, hng⟩ : LinearMap.range g) ∈ weightSpace D q (LinearMap.range g) lam := by
+    rw [← (LinearMap.range g).subtype.comap_weightSpace_of_injective Subtype.val_injective lam]
+    exact hn
+  rw [← map_weightSpace_of_surjective hM g.rangeRestrict g.surjective_rangeRestrict lam] at h
+  obtain ⟨m, hm, hmn⟩ := Submodule.mem_map.mp h
+  exact ⟨m, hm, congrArg Subtype.val hmn⟩
 
 /-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K` with
 `τ q = q⁻¹`, and which inverts the `K_y`. A map of `U`-modules which is semilinear along `σ` sends
