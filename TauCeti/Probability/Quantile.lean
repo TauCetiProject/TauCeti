@@ -142,7 +142,8 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   a function composed with the quantile function is its integral against the law;
 * `MeasureTheory.Measure.setIntegral_quantile_eq_integral` — the average of the quantile function
   over the levels is the mean, with integrability characterized by
-  `MeasureTheory.Measure.integrableOn_quantile_iff`; if only the negative part of the law is
+  `MeasureTheory.Measure.integrableOn_quantile_iff`, and on the closed interval `[0, 1]` by
+  `MeasureTheory.Measure.integrableOn_quantile_Icc`; if only the negative part of the law is
   integrable, `MeasureTheory.Measure.integrableOn_quantile_Ioo_zero` still gives integrability on
   the levels `Ioo 0 t` for `t < 1`;
 * `MeasureTheory.Measure.quantile_map_volume_Ioo_ae` — conversely, the law of a monotone function
@@ -1178,6 +1179,11 @@ theorem integrableOn_quantile_iff (μ : Measure ℝ) [IsZeroOrProbabilityMeasure
   · have h0 : (0 : Measure ℝ).quantile = fun _ ↦ 0 := funext Measure.quantile_zero
     simp [IntegrableOn, h0]
   exact (measurePreserving_quantile μ).integrable_comp aestronglyMeasurable_id
+
+/-- The quantile function of an integrable law is integrable on the closed interval `[0, 1]`. -/
+theorem integrableOn_quantile_Icc (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ]
+    (hμ : Integrable id μ) : IntegrableOn μ.quantile (Icc 0 1) :=
+  (integrableOn_Icc_iff_integrableOn_Ioo).2 ((integrableOn_quantile_iff μ).2 hμ)
 
 /-- If the negative part of a real probability law (or the zero measure) is integrable, its quantile
 function is integrable on the levels `Ioo 0 t` for every `t < 1`: there it is bounded above by

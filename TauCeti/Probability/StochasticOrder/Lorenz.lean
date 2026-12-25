@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import TauCeti.Probability.StochasticOrder.Dispersive
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.Convex.Primitive
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Concavity
 import TauCeti.Probability.Distributions.Dirac
 import TauCeti.Probability.Quantile.Integral
 import TauCeti.Probability.Quantile.Map
@@ -31,6 +32,8 @@ The Lorenz curve of a law with mean `0`, or without a mean, is `0`, since the in
 ## Main results
 
 * `TauCeti.convexOn_lorenzCurve`: the Lorenz curve is convex on `[0, 1]`, from `0` to `1`.
+* `TauCeti.lorenzCurve_of_nonpos` and `TauCeti.lorenzCurve_of_one_le`: the Lorenz curve is `0` on
+  `(-∞, 0]` and constant on `[1, ∞)`.
 * `TauCeti.lorenzCurve_le_self` and `TauCeti.lorenzCurve_dirac`: the Lorenz curve lies below the
   diagonal, which is the Lorenz curve of a point mass.
 * `TauCeti.StarOrderLE.lorenzOrderLE_of_integral_pos` and `TauCeti.StarOrderLE.lorenzOrderLE`: the
@@ -143,6 +146,18 @@ theorem lorenzCurve_of_integral_eq_zero (h : ∫ x, x ∂μ = 0) (u : ℝ) : lor
 theorem lorenzCurve_zero (μ : Measure ℝ) : lorenzCurve μ 0 = 0 := by
   simp [lorenzCurve_def]
 
+/-- The Lorenz curve vanishes on `(-∞, 0]`. -/
+theorem lorenzCurve_of_nonpos (μ : Measure ℝ) {u : ℝ} (hu : u ≤ 0) : lorenzCurve μ u = 0 := by
+  simp [lorenzCurve_def, Ioc_eq_empty hu.not_gt]
+
+/-- Beyond `1` the Lorenz curve stays at its value at `1`, since the quantile function vanishes at
+levels above `1`. -/
+theorem lorenzCurve_of_one_le (μ : Measure ℝ) {u : ℝ} (hu : 1 ≤ u) :
+    lorenzCurve μ u = lorenzCurve μ 1 := by
+  rw [lorenzCurve_def, lorenzCurve_def,
+    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc (Ioc_subset_Ioc_right hu)
+      fun v hv ↦ Measure.quantile_of_one_lt μ (not_le.1 fun h ↦ hv.2 ⟨hv.1.1, h⟩)]
+
 /-- The Lorenz curve of a law whose mean exists and is not `0` takes the value `1` at `1`. -/
 @[simp]
 theorem lorenzCurve_one [IsProbabilityMeasure μ] (hμ : ∫ x, x ∂μ ≠ 0) : lorenzCurve μ 1 = 1 := by
@@ -170,8 +185,7 @@ theorem convexOn_lorenzCurve [IsProbabilityMeasure μ] (hpos : 0 < ∫ x, x ∂�
   rw [lorenzCurve_def, ← intervalIntegral.integral_of_le hu.1]
   exact smul_eq_mul _ _
 
-/-- The Lorenz curve of a law with nonnegative mean lies below the diagonal on `[0, ∞)`. Beyond
-`1` it stays at its value at `1`, since the quantile function vanishes at levels above `1`. -/
+/-- The Lorenz curve of a law with nonnegative mean lies below the diagonal on `[0, ∞)`. -/
 theorem lorenzCurve_le_self [IsProbabilityMeasure μ] (hμ : 0 ≤ ∫ x, x ∂μ) {u : ℝ}
     (hu : 0 ≤ u) : lorenzCurve μ u ≤ u := by
   obtain h0 | hpos := hμ.eq_or_lt
@@ -181,11 +195,7 @@ theorem lorenzCurve_le_self [IsProbabilityMeasure μ] (hμ : 0 ≤ ∫ x, x ∂�
   rcases le_total u 1 with hu1 | hu1
   · simpa [h0, h1] using hconv.2 (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
       (sub_nonneg.2 hu1) hu (sub_add_cancel 1 u)
-  · have hQ : ∫ v in Ioc 0 u, μ.quantile v = ∫ v in Ioc 0 1, μ.quantile v :=
-      setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
-        (Ioc_subset_Ioc_right hu1) fun v hv ↦
-          Measure.quantile_of_one_lt μ (not_le.1 fun h ↦ hv.2 ⟨hv.1.1, h⟩)
-    rw [lorenzCurve_def, hQ, ← lorenzCurve_def, h1]
+  · rw [lorenzCurve_of_one_le μ hu1, h1]
     exact hu1
 
 /-- The Lorenz curve of a point mass at `a ≠ 0` is the diagonal. -/
@@ -287,10 +297,9 @@ theorem StarOrderLE.lorenzOrderLE [IsProbabilityMeasure μ] [IsProbabilityMeasur
   have hpos {ρ : Measure ℝ} [IsProbabilityMeasure ρ] (hρ0 : ρ (Iic 0) = 0)
       (hρ : Integrable id ρ) : 0 < ∫ x, x ∂ρ := by
     have hae : ∀ᵐ x ∂ρ, 0 < x := ae_iff.2 (by simpa only [not_lt, ← Iic_def] using hρ0)
-    refine (integral_nonneg_of_ae (hae.mono fun _ hx ↦ hx.le)).lt_of_ne' fun h0 ↦ ?_
-    obtain ⟨x, hx, hx0⟩ :=
-      (hae.and ((integral_eq_zero_iff_of_nonneg_ae (hae.mono fun _ hx ↦ hx.le) hρ).1 h0)).exists
-    exact hx.ne' hx0
+    exact (integral_nonneg_of_ae (hae.mono fun _ hx ↦ hx.le)).lt_of_ne' fun h0 ↦
+      IsProbabilityMeasure.ne_zero ρ
+        (TauCeti.MeasureTheory.measure_eq_zero_of_integral_eq_zero_of_ae_pos hae hρ h0)
   exact h.lorenzOrderLE_of_integral_pos (hpos hμ0 hμ) (hpos hν0 hν)
 
 /-! ### The Gini index -/

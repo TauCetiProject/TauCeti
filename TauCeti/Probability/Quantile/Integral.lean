@@ -12,18 +12,15 @@ import TauCeti.MeasureTheory.Integral.Prod.MonotoneMin
 /-!
 # Integrals of the quantile function
 
-For an integrable law `μ` on `ℝ`, the quantile function `Q = μ.quantile` is integrable on the
-closed interval `[0, 1]` of levels. For every law `μ`, the mean of the smaller of two independent
-draws from `μ` is `2 ∫_0^1 ∫_(0,u] Q(v) dv du`: by inverse transform sampling the two draws are
-`Q s` and `Q t` for independent uniform levels `s` and `t`, and the smaller one is `Q` at the
-smaller level, so the identity is `MonotoneOn.integral_min_prod_restrict_Ioo` for `Q`. Since
-`|x - y| = x + y - 2 min(x, y)`, this also gives the mean absolute difference of the two draws from
-an integrable law.
+For every law `μ` on `ℝ` with quantile function `Q = μ.quantile`, the mean of the smaller of two
+independent draws from `μ` is `2 ∫_0^1 ∫_(0,u] Q(v) dv du`: by inverse transform sampling the two
+draws are `Q s` and `Q t` for independent uniform levels `s` and `t`, and the smaller one is `Q` at
+the smaller level, so the identity is `MonotoneOn.integral_min_prod_restrict_Ioo` for `Q` on
+`(0, 1)`. Since `|x - y| = x + y - 2 min(x, y)`, this also gives the mean absolute difference of the
+two draws from an integrable law.
 
 ## Main results
 
-* `MeasureTheory.Measure.integrableOn_quantile_Icc`: the quantile function of an integrable law is
-  integrable on `[0, 1]`.
 * `MeasureTheory.Measure.integral_min_prod_self_eq`:
   `∫ min(x, y) d(μ ⊗ μ) = 2 ∫_0^1 ∫_(0,u] Q(v) dv du`.
 * `MeasureTheory.Measure.integral_abs_sub_prod_self_eq`:
@@ -35,11 +32,6 @@ public section
 open MeasureTheory Set
 
 namespace MeasureTheory.Measure
-
-/-- The quantile function of an integrable law is integrable on the closed interval `[0, 1]`. -/
-theorem integrableOn_quantile_Icc (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ]
-    (hμ : Integrable id μ) : IntegrableOn μ.quantile (Icc 0 1) :=
-  (integrableOn_Icc_iff_integrableOn_Ioo).2 ((integrableOn_quantile_iff μ).2 hμ)
 
 /-- The mean of the smaller of two independent draws from a law `μ`, through its quantile function
 `Q`: `∫ min(x, y) d(μ ⊗ μ) = 2 ∫_0^1 ∫_(0,u] Q(v) dv du`. No integrability is assumed: both sides

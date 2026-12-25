@@ -11,19 +11,19 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 /-!
 # The integral of the minimum of a monotone function at two points
 
-For `Q` nondecreasing on `(0, 1)`, the integral of `(s, t) ↦ min (Q s) (Q t)` over the unit square
-`(0, 1) × (0, 1)` is `2 ∫_0^1 ∫_(0,u] Q(v) dv du`
+For `Q` nondecreasing on `(a, b)`, the integral of `(s, t) ↦ min (Q s) (Q t)` over the square
+`(a, b) × (a, b)` is `2 ∫_a^b ∫_(a,u] Q(v) dv du`
 (`MonotoneOn.integral_min_prod_restrict_Ioo`): the minimum is `Q` at the smaller of the two
 points, and Fubini's theorem integrates the two halves `s ≤ t` and `t < s` of the square. No
 integrability is assumed: both sides are `0` if the minimum is not integrable.
 
-Applied to a quantile function, this is the mean of the smaller of two independent draws from a
-law on `ℝ`, by inverse transform sampling.
+Applied on `(0, 1)` to a quantile function, this is the mean of the smaller of two independent draws
+from a law on `ℝ`, by inverse transform sampling.
 
 ## Main results
 
 * `MonotoneOn.integral_min_prod_restrict_Ioo`:
-  `∫∫_(0,1)² min (Q s) (Q t) = 2 ∫_0^1 ∫_(0,u] Q(v) dv du` for `Q` nondecreasing on `(0, 1)`.
+  `∫∫_(a,b)² min (Q s) (Q t) = 2 ∫_a^b ∫_(a,u] Q(v) dv du` for `Q` nondecreasing on `(a, b)`.
 -/
 
 public section
@@ -32,47 +32,60 @@ open MeasureTheory Set
 
 namespace MeasureTheory
 
-/-- For `t < 1`, the integral over `s ∈ (0, 1)` of the function that is `R s` for `s ≤ t` and `0`
-otherwise is `∫_(0,t] R`. -/
-private theorem setIntegral_indicator_fst_le (R : ℝ → ℝ) {t : ℝ} (ht : t < 1) :
-    ∫ s in Ioo (0 : ℝ) 1, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (fun p ↦ R p.1) (s, t) =
-      ∫ s in Ioc 0 t, R s := by
+variable {a b : ℝ}
+
+/-- For `t < b`, the integral over `s ∈ (a, b)` of the function that is `R s` for `s ≤ t` and `0`
+otherwise is `∫_(a,t] R`. -/
+private theorem setIntegral_indicator_fst_le (R : ℝ → ℝ) {t : ℝ} (ht : t < b) :
+    ∫ s in Ioo a b, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (fun p ↦ R p.1) (s, t) =
+      ∫ s in Ioc a t, R s := by
   have hR : (fun s ↦ {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (fun p ↦ R p.1) (s, t)) =
       (Iic t).indicator R := by
     ext s
     simp only [indicator_apply, mem_ofPred_eq, mem_Iic]
-  rw [hR, integral_indicator measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic]
-  congr 2
-  ext v
-  exact ⟨fun hv ↦ ⟨hv.2.1, hv.1⟩, fun hv ↦ ⟨hv.2, hv.1, hv.2.trans_lt ht⟩⟩
+  rw [hR, setIntegral_indicator measurableSet_Iic, ← Ioi_inter_Iio, inter_assoc,
+    inter_eq_right.2 (Iic_subset_Iio.2 ht), Ioi_inter_Iic]
 
-/-- Let `Q` be nondecreasing on `(0, 1)` with integrable negative part. If `t ↦ ∫_(0,t] Q` is
-integrable on `(0, 1)`, then the function that is `Q s` for `s ≤ t` and `0` otherwise is integrable
-on the unit square. -/
-private theorem integrable_indicator_fst_le {Q : ℝ → ℝ} (hQ : MonotoneOn Q (Ioo 0 1))
-    (hneg : IntegrableOn (fun v ↦ max (-Q v) 0) (Ioo 0 1))
-    (hg : IntegrableOn (fun t ↦ ∫ v in Ioc 0 t, Q v) (Ioo 0 1)) :
+/-- For `s < b`, the integral over `t ∈ (a, b)` of the function that is `R t` for `t < s` and `0`
+otherwise is `∫_(a,s] R`. -/
+private theorem setIntegral_indicator_snd_lt (R : ℝ → ℝ) {s : ℝ} (hs : s < b) :
+    ∫ t in Ioo a b, {p : ℝ × ℝ | p.2 < p.1}.indicator (fun p ↦ R p.2) (s, t) =
+      ∫ t in Ioc a s, R t := by
+  have hR : (fun t ↦ {p : ℝ × ℝ | p.2 < p.1}.indicator (fun p ↦ R p.2) (s, t)) =
+      (Iio s).indicator R := by
+    ext t
+    simp only [indicator_apply, mem_ofPred_eq, mem_Iio]
+  rw [hR, setIntegral_indicator measurableSet_Iio, Ioo_inter_Iio, min_eq_right hs.le,
+    integral_Ioc_eq_integral_Ioo]
+
+/-- Let `Q` be nondecreasing on `(a, b)` with integrable negative part. If `t ↦ ∫_(a,t] Q` is
+integrable on `(a, b)`, then the function that is `Q s` for `s ≤ t` and `0` otherwise is integrable
+on the square `(a, b)²`. -/
+private theorem integrable_indicator_fst_le {Q : ℝ → ℝ} (hQ : MonotoneOn Q (Ioo a b))
+    (hneg : IntegrableOn (fun v ↦ max (-Q v) 0) (Ioo a b))
+    (hg : IntegrableOn (fun t ↦ ∫ v in Ioc a t, Q v) (Ioo a b)) :
     Integrable ({p : ℝ × ℝ | p.1 ≤ p.2}.indicator fun p ↦ Q p.1)
-      ((volume.restrict (Ioo 0 1)).prod (volume.restrict (Ioo 0 1))) := by
-  have hQm : AEStronglyMeasurable Q (volume.restrict (Ioo 0 1)) :=
+      ((volume.restrict (Ioo a b)).prod (volume.restrict (Ioo a b))) := by
+  have hQm : AEStronglyMeasurable Q (volume.restrict (Ioo a b)) :=
     (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo hQ).aestronglyMeasurable
   have hle : MeasurableSet {p : ℝ × ℝ | p.1 ≤ p.2} := measurableSet_le measurable_fst measurable_snd
-  have hN := (hneg.integrable.comp_fst (volume.restrict (Ioo 0 1))).indicator hle
-  -- `Q` is integrable on `(0, t]` for every `t < 1`, since it is bounded above there.
-  have hQt {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : IntegrableOn Q (Ioc 0 t) := by
-    have hsub : Ioc 0 t ⊆ Ioo (0 : ℝ) 1 := Ioc_subset_Ioo_right ht.2
+  have hN := (hneg.integrable.comp_fst (volume.restrict (Ioo a b))).indicator hle
+  -- `Q` is integrable on `(a, t]` for every `t < b`, since it is bounded above there.
+  have hQt {t : ℝ} (ht : t ∈ Ioo a b) : IntegrableOn Q (Ioc a t) := by
+    have hsub : Ioc a t ⊆ Ioo a b := Ioc_subset_Ioo_right ht.2
     refine ((hneg.mono_set hsub).add (integrable_const |Q t|)).mono' (hQm.mono_set hsub) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with v hv
     refine abs_le'.2 ⟨((hQ (hsub hv) ht hv.2).trans (le_abs_self _)).trans ?_, ?_⟩
     · exact le_add_of_nonneg_left (le_max_right _ _)
     · exact (le_max_left _ _).trans (le_add_of_nonneg_right (abs_nonneg _))
+  have hpos_add (x : ℝ) : x + max (-x) 0 = max x 0 := by linarith [max_zero_sub_eq_self x]
   -- Tonelli for the positive part of `Q`.
   have hP : Integrable ({p : ℝ × ℝ | p.1 ≤ p.2}.indicator fun p ↦ max (Q p.1) 0)
-      ((volume.restrict (Ioo 0 1)).prod (volume.restrict (Ioo 0 1))) := by
+      ((volume.restrict (Ioo a b)).prod (volume.restrict (Ioo a b))) := by
     refine (integrable_prod_iff'
       ((hQm.comp_fst.sup aestronglyMeasurable_const).indicator hle)).2 ⟨?_, ?_⟩
     · filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-      have hpos : IntegrableOn (fun v ↦ max (Q v) 0) (Ioc 0 t) := (hQt ht).pos_part
+      have hpos : IntegrableOn (fun v ↦ max (Q v) 0) (Ioc a t) := (hQt ht).pos_part
       refine ((hpos.integrable_indicator measurableSet_Ioc).mono_measure
         Measure.restrict_le_self).congr ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
@@ -84,24 +97,24 @@ private theorem integrable_indicator_fst_le {Q : ℝ → ℝ} (hQ : MonotoneOn Q
       rw [setIntegral_indicator_fst_le (fun v ↦ max (-Q v) 0) ht.2,
         setIntegral_indicator_fst_le (fun v ↦ max (Q v) 0) ht.2, ← integral_add (hQt ht)
         (hneg.mono_set (Ioc_subset_Ioo_right ht.2))]
-      simp only [← sub_eq_iff_eq_add.1 (max_zero_sub_eq_self _)]
+      simp only [hpos_add]
   refine (hP.sub hN).congr (.of_forall fun p ↦ ?_)
   by_cases hp : p.1 ≤ p.2 <;> simp [hp]
 
-/-- Let `Q` be nondecreasing on `(0, 1)`. If `∫_0^1 ∫_(0,u] Q(v) dv du` is not `0`, then
-`(s, t) ↦ min (Q s) (Q t)` is integrable on the unit square. -/
-private theorem integrable_min_of_integral_ne_zero {Q : ℝ → ℝ} (hQ : MonotoneOn Q (Ioo 0 1))
-    (h : ∫ u in Ioo (0 : ℝ) 1, ∫ v in Ioc 0 u, Q v ≠ 0) :
+/-- Let `Q` be nondecreasing on `(a, b)`. If `∫_a^b ∫_(a,u] Q(v) dv du` is not `0`, then
+`(s, t) ↦ min (Q s) (Q t)` is integrable on the square `(a, b)²`. -/
+private theorem integrable_min_of_integral_ne_zero {Q : ℝ → ℝ} (hQ : MonotoneOn Q (Ioo a b))
+    (h : ∫ u in Ioo a b, ∫ v in Ioc a u, Q v ≠ 0) :
     Integrable (fun p : ℝ × ℝ ↦ min (Q p.1) (Q p.2))
-      ((volume.restrict (Ioo 0 1)).prod (volume.restrict (Ioo 0 1))) := by
-  have hQm : AEStronglyMeasurable Q (volume.restrict (Ioo 0 1)) :=
+      ((volume.restrict (Ioo a b)).prod (volume.restrict (Ioo a b))) := by
+  have hQm : AEStronglyMeasurable Q (volume.restrict (Ioo a b)) :=
     (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo hQ).aestronglyMeasurable
-  -- `Q` is integrable on some `(0, u₀]`, so its negative part is integrable on `(0, 1)`.
-  obtain ⟨u₀, hu₀, hne⟩ : ∃ u ∈ Ioo (0 : ℝ) 1, ∫ v in Ioc 0 u, Q v ≠ 0 := by
+  -- `Q` is integrable on some `(a, u₀]`, so its negative part is integrable on `(a, b)`.
+  obtain ⟨u₀, hu₀, hne⟩ : ∃ u ∈ Ioo a b, ∫ v in Ioc a u, Q v ≠ 0 := by
     by_contra! h0
     exact h (setIntegral_eq_zero_of_forall_eq_zero h0)
-  have hneg : IntegrableOn (fun v ↦ max (-Q v) 0) (Ioo 0 1) := by
-    have hQ₀ : IntegrableOn Q (Ioc 0 u₀) := .of_integral_ne_zero hne
+  have hneg : IntegrableOn (fun v ↦ max (-Q v) 0) (Ioo a b) := by
+    have hQ₀ : IntegrableOn Q (Ioc a u₀) := .of_integral_ne_zero hne
     rw [← Ioc_union_Ioo_eq_Ioo hu₀.1.le hu₀.2]
     refine IntegrableOn.union hQ₀.neg.pos_part ((integrable_const |Q u₀|).mono'
       ((hQm.mono_set (Ioo_subset_Ioo_left hu₀.1.le)).neg.sup aestronglyMeasurable_const) ?_)
@@ -120,17 +133,18 @@ private theorem integrable_min_of_integral_ne_zero {Q : ℝ → ℝ} (hQ : Monot
 
 end MeasureTheory
 
-/-- For `Q` nondecreasing on `(0, 1)`, the integral of `(s, t) ↦ min (Q s) (Q t)` over the unit
-square is `2 ∫_0^1 ∫_(0,u] Q(v) dv du`. No integrability is assumed: both sides are `0` if the
+/-- For `Q` nondecreasing on `(a, b)`, the integral of `(s, t) ↦ min (Q s) (Q t)` over the square
+`(a, b)²` is `2 ∫_a^b ∫_(a,u] Q(v) dv du`. No integrability is assumed: both sides are `0` if the
 minimum is not integrable. -/
-theorem MonotoneOn.integral_min_prod_restrict_Ioo {Q : ℝ → ℝ} (hQ : MonotoneOn Q (Ioo 0 1)) :
-    ∫ p, min (Q p.1) (Q p.2) ∂((volume.restrict (Ioo 0 1)).prod (volume.restrict (Ioo 0 1))) =
-      2 * ∫ u in Ioo (0 : ℝ) 1, ∫ v in Ioc 0 u, Q v := by
-  set U : Measure ℝ := volume.restrict (Ioo 0 1) with hUdef
+theorem MonotoneOn.integral_min_prod_restrict_Ioo {Q : ℝ → ℝ} {a b : ℝ}
+    (hQ : MonotoneOn Q (Ioo a b)) :
+    ∫ p, min (Q p.1) (Q p.2) ∂((volume.restrict (Ioo a b)).prod (volume.restrict (Ioo a b))) =
+      2 * ∫ u in Ioo a b, ∫ v in Ioc a u, Q v := by
+  set U : Measure ℝ := volume.restrict (Ioo a b) with hUdef
   by_cases hmin : Integrable (fun p : ℝ × ℝ ↦ min (Q p.1) (Q p.2)) (U.prod U)
   swap
   · rw [integral_undef hmin, not_imp_comm.1 (integrable_min_of_integral_ne_zero hQ) hmin, mul_zero]
-  have hU : ∀ᵐ p ∂U.prod U, p ∈ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 := by
+  have hU : ∀ᵐ p ∂U.prod U, p ∈ Ioo a b ×ˢ Ioo a b := by
     rw [hUdef, Measure.prod_restrict]
     exact ae_restrict_mem (measurableSet_Ioo.prod measurableSet_Ioo)
   -- The smaller of `Q s` and `Q t` is `Q s` for `s ≤ t` and `Q t` for `t < s`.
@@ -146,24 +160,16 @@ theorem MonotoneOn.integral_min_prod_restrict_Ioo {Q : ℝ → ℝ} (hQ : Monoto
     filter_upwards [hU] with p hp
     simp only [G, indicator_apply, mem_ofPred_eq]
     exact ite_congr rfl (fun h ↦ min_eq_right (hQ hp.2 hp.1 h.le)) fun _ ↦ rfl
-  have hF : ∫ p, F p ∂(U.prod U) = ∫ u, (∫ v in Ioc 0 u, Q v) ∂U := by
+  have hF : ∫ p, F p ∂(U.prod U) = ∫ u, (∫ v in Ioc a u, Q v) ∂U := by
     rw [integral_prod_symm _ hFi]
     exact setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ setIntegral_indicator_fst_le Q hu.2
-  have hG : ∫ p, G p ∂(U.prod U) = ∫ u, (∫ v in Ioc 0 u, Q v) ∂U := by
+  have hG : ∫ p, G p ∂(U.prod U) = ∫ u, (∫ v in Ioc a u, Q v) ∂U := by
     rw [integral_prod _ hGi]
-    refine setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ ?_
-    have hGu : (fun t ↦ G (u, t)) = (Iio u).indicator Q := by
-      ext t
-      simp only [G, indicator_apply, mem_ofPred_eq, mem_Iio]
-    rw [hGu, integral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio,
-      integral_Ioc_eq_integral_Ioo]
-    congr 2
-    ext v
-    exact ⟨fun hv ↦ ⟨hv.2.1, hv.1⟩, fun hv ↦ ⟨hv.2, hv.1, hv.2.trans hu.2⟩⟩
+    exact setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ setIntegral_indicator_snd_lt Q hu.2
   calc ∫ p, min (Q p.1) (Q p.2) ∂(U.prod U) = ∫ p, (F p + G p) ∂(U.prod U) := by
         refine integral_congr_ae ?_
         filter_upwards [hU] with p hp
         obtain h | h := le_or_gt p.1 p.2
         · simp [F, G, h, hQ hp.1 hp.2 h]
         · simp [F, G, h, hQ hp.2 hp.1 h.le]
-    _ = 2 * ∫ u, (∫ v in Ioc 0 u, Q v) ∂U := by rw [integral_add hFi hGi, hF, hG, two_mul]
+    _ = 2 * ∫ u, (∫ v in Ioc a u, Q v) ∂U := by rw [integral_add hFi hGi, hF, hG, two_mul]
