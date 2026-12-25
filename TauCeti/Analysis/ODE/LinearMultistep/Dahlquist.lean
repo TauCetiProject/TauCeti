@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.ODE.LinearMultistep.Stability
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Topology.UniformSpace.HeineCantor
-import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.ODE.LinearMultistep.Convergence
 import TauCeti.Analysis.ODE.LinearMultistep.Generated
 import TauCeti.Analysis.ODE.LinearMultistep.RootCondition
 
@@ -103,8 +104,8 @@ section Necessity
 
 variable [Nontrivial E]
 
-/-- Convergence forces the last state coefficient to be nonzero. Otherwise the zero field
-would leave the final value completely free. -/
+/-- A method that converges on a nontrivial real normed space has a nonzero last state
+coefficient. -/
 theorem IsConvergent.α_last_ne_zero (hc : m.IsConvergent E) : m.α (Fin.last k) ≠ 0 := by
   intro hα
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
@@ -115,8 +116,7 @@ theorem IsConvergent.α_last_ne_zero (hc : m.IsConvergent E) : m.α (Fin.last k)
     simp [hα, fun i : Fin k ↦ i.isLt.ne]
   exact hv (by simpa [Y] using heq)
 
-/-- A convergent method is zero-stable. Scaling a scalar solution of the homogeneous
-recurrence to have unit norm at node `n` forces a lower bound on its starting size. -/
+/-- A method that converges on a nontrivial real normed space is zero-stable. -/
 theorem IsConvergent.isZeroStable (hc : m.IsConvergent E) : m.IsZeroStable := by
   obtain ⟨v, hv⟩ := exists_norm_eq E (show (0 : ℝ) ≤ 1 from zero_le_one)
   obtain ⟨δ, hδ, h⟩ := hc.zero_field 0 (show (0 : ℝ) < 1 / 2 by norm_num)
@@ -150,8 +150,7 @@ private theorem IsConvergent.rho_eval_one (hc : m.IsConvergent E) : m.rho.eval 1
   simp only [hconst, ← sum_smul, ← LinearMultistepMethod.rho_eval_one] at hsum
   exact (smul_eq_zero.mp hsum).resolve_right hv
 
-/-- Convergence implies consistency. For a constant field `ρ'(1) • v`, the sequence of
-slope `σ(1) • v` solves the recurrence. At time one the two slopes must agree. -/
+/-- A method that converges on a nontrivial real normed space is consistent. -/
 theorem IsConvergent.isConsistent (hc : m.IsConvergent E) : m.IsConsistent := by
   refine m.isConsistent_iff.2 ⟨hc.rho_eval_one, ?_⟩
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
@@ -179,7 +178,7 @@ theorem IsConvergent.isConsistent (hc : m.IsConvergent E) : m.IsConsistent := by
     exact le_trans (by gcongr; exact hN.le.trans (min_le_right _ _)) hrδ.le
   have hrec (i : ℕ) : m.residual (fun _ _ ↦ u) 0 h Y i = 0 := by
     simp only [residual_apply, Y, Nat.cast_add, add_mul, add_smul,
-      m.sum_smul_affine_of_rho_eval_one_eq_zero hc.rho_eval_one, ← sum_smul, ← sigma_eval_one]
+      m.sum_smul_affine, hc.rho_eval_one, zero_smul, zero_add, ← sum_smul, ← sigma_eval_one]
     simp only [u, w, smul_smul, sub_eq_zero]
     congr 1
     ring
@@ -189,96 +188,7 @@ theorem IsConvergent.isConsistent (hc : m.IsConvergent E) : m.IsConsistent := by
 
 end Necessity
 
-/-! ### The defect of a consistent method -/
-
-/-- If the field along a solution varies by at most `η` from its value at the start of
-the step, the defect of a consistent method is bounded by `η h` times a coefficient sum.
-This estimate only needs the first derivative. -/
-theorem IsConsistent.norm_defect_le {f : ℝ → E → E} {y : ℝ → E} {t h η : ℝ}
-    (hc : m.IsConsistent) (hh : 0 ≤ h) (hy : IsIntegralCurveOn y f (Icc t (t + k * h)))
-    (hη : ∀ r ∈ Icc t (t + k * h), ‖f r (y r) - f t (y t)‖ ≤ η) :
-    ‖m.defect f y t h‖ ≤ η * h * ∑ j : Fin (k + 1), (|m.α j| * (j : ℕ) + |m.β j|) := by
-  obtain ⟨hρ, hd⟩ := m.isConsistent_iff.1 hc
-  let v := f t (y t)
-  let R := fun j : Fin (k + 1) ↦ y (t + j.val * h) - (y t + (j.val * h) • v)
-  let S := fun j : Fin (k + 1) ↦ f (t + j.val * h) (y (t + j.val * h)) - v
-  have heq : m.defect f y t h = (∑ j, m.α j • R j) - h • ∑ j, m.β j • S j := by
-    simp only [defect_def, R, S, smul_sub, sum_sub_distrib,
-      m.sum_smul_affine_of_rho_eval_one_eq_zero hρ, hd, ← sum_smul, ← sigma_eval_one, smul_smul]
-    abel
-  have hnode (j : Fin (k + 1)) : t + j.val * h ∈ Icc t (t + k * h) := by
-    refine ⟨le_add_of_nonneg_right (by positivity), ?_⟩
-    gcongr
-    exact Nat.le_of_lt_succ j.isLt
-  have hR (j : Fin (k + 1)) : ‖R j‖ ≤ η * (j.val * h) := by
-    have hmvt := (convex_Icc t (t + k * h)).norm_image_sub_le_of_norm_hasDerivWithin_le'
-      hy hη (left_mem_Icc.2 (le_add_of_nonneg_right (by positivity))) (hnode j)
-    simpa only [R, v, ← sub_sub, add_sub_cancel_left,
-      Real.norm_of_nonneg (by positivity : 0 ≤ j.val * h)] using hmvt
-  have hS (j : Fin (k + 1)) : ‖S j‖ ≤ η := hη _ (hnode j)
-  rw [heq]
-  simpa using norm_sum_smul_sub_smul_sum_smul_le (m := m) (R := R) (S := S)
-    (p := 0) (M := η) hh (fun j ↦ by simpa using hR j) (fun j ↦ by simpa using hS j)
-
-/-- For a consistent method the defect along a solution with continuous derivative
-is uniformly `o(h)` on a compact interval. -/
-theorem IsConsistent.exists_forall_norm_defect_le {f : ℝ → E → E} {y : ℝ → E} {a b τ : ℝ}
-    (hc : m.IsConsistent) (hy : IsIntegralCurveOn y f (Icc a b))
-    (hf : ContinuousOn (fun t ↦ f t (y t)) (Icc a b)) (hτ : 0 < τ) :
-    ∃ δ > 0, ∀ t h : ℝ, a ≤ t → 0 ≤ h → h ≤ δ → t + k * h ≤ b →
-      ‖m.defect f y t h‖ ≤ τ * h := by
-  obtain ⟨η, hη, hητ⟩ := exists_pos_mul_lt hτ
-    (∑ j : Fin (k + 1), (|m.α j| * (j : ℕ) + |m.β j|))
-  obtain ⟨r, hr, hcont⟩ := Metric.uniformContinuousOn_iff_le.1
-    (isCompact_Icc.uniformContinuousOn_of_continuous hf) η hη
-  obtain ⟨δ, hδ, hδr⟩ := exists_pos_mul_lt hr (k : ℝ)
-  refine ⟨δ, hδ, fun t h ht hh hhδ hend ↦ ?_⟩
-  have hsub : Icc t (t + k * h) ⊆ Icc a b := Icc_subset_Icc ht hend
-  have hvar (s : ℝ) (hs : s ∈ Icc t (t + k * h)) : ‖f s (y s) - f t (y t)‖ ≤ η := by
-    rw [← dist_eq_norm]
-    apply hcont s (hsub hs) t (hsub (left_mem_Icc.2 (le_add_of_nonneg_right (by positivity))))
-    rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hs.1)]
-    have : (k : ℝ) * h ≤ k * δ := by gcongr
-    linarith [hs.2]
-  refine (hc.norm_defect_le hh (hy.mono hsub) hvar).trans ?_
-  rw [mul_comm (η * h), ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right hητ.le hh
-
 /-! ### Sufficiency -/
-
-/-- On a mesh of duration at most `T`, starting errors at most `τ` and defects at most
-`τ h` give an error bounded by a fixed multiple of `τ`, independently of the node count. -/
-theorem norm_sub_le_of_norm_defect_le {f : ℝ → E → E} {y : ℝ → E} {L : ℝ≥0}
-    {K a h T τ : ℝ} {N : ℕ} {Y : ℕ → E}
-    (hk : 0 < k) (hα : m.α (Fin.last k) ≠ 0) (hK : m.IsZeroStableWith K)
-    (hf : ∀ t, LipschitzWith L (f t)) (hh : 0 ≤ h)
-    (hsmall : 2 * h * L * |m.β (Fin.last k)| * K ≤ |m.α (Fin.last k)|)
-    (hT : N * h ≤ T) (hinit : ∀ s < k, ‖Y s - y (a + s * h)‖ ≤ τ)
-    (hY : ∀ i, i + k ≤ N → m.residual f a h Y i = 0)
-    (hdef : ∀ i, i + k ≤ N → ‖m.defect f y (a + i * h) h‖ ≤ τ * h)
-    {n : ℕ} (hn : n ≤ N) :
-    ‖Y n - y (a + n * h)‖ ≤
-      ((2 * K * k + 2 * K * T / |m.α (Fin.last k)|) *
-        Real.exp (2 * K * L * (∑ j, |m.β j|) * T / |m.α (Fin.last k)|)) * τ := by
-  have hK0 := zero_le_one.trans (hK.one_le hk hα)
-  have hτ := (norm_nonneg _).trans (hinit 0 hk)
-  have hT0 := (by positivity : 0 ≤ (N : ℝ) * h).trans hT
-  have hnh : (n : ℝ) * h ≤ T := le_trans (by gcongr) hT
-  have hsum : ∑ s ∈ range k, ‖Y s - y (a + s * h)‖ ≤ (k : ℝ) * τ := by
-    simpa using sum_le_card_nsmul (range k) (fun s ↦ ‖Y s - y (a + s * h)‖) τ
-      (fun s hs ↦ hinit s (mem_range.1 hs))
-  have hres (i : ℕ) (hi : i + k ≤ N) :
-      ‖m.residual f a h Y i - m.residual f a h (fun s ↦ y (a + s * h)) i‖ ≤ τ * h := by
-    rw [hY i hi, zero_sub, norm_neg, residual_eq_defect]
-    exact hdef i hi
-  refine (norm_sub_le_of_isZeroStable hk hα hK hf hh hsmall (mul_nonneg hτ hh) hres hn).trans ?_
-  rw [mul_assoc _ (n : ℝ) h,
-    show 2 * K * n * (τ * h) = 2 * K * (n * h) * τ by ring]
-  calc
-    _ ≤ (2 * K * (k * τ) + 2 * K * T * τ / |m.α (Fin.last k)|) *
-        Real.exp (2 * K * L * (∑ j, |m.β j|) * T / |m.α (Fin.last k)|) := by
-      gcongr
-    _ = _ := by ring
 
 /-- A consistent method satisfying the root condition converges whenever its last state
 coefficient is nonzero. This direction holds even on the zero space. -/
@@ -322,12 +232,16 @@ theorem IsConsistent.isConvergent (hc : m.IsConsistent) (hroot : m.RootCondition
   have hsmall : 2 * h * L * |m.β (Fin.last k)| * K ≤ |m.α (Fin.last k)| := by
     rw [show 2 * h * L * |m.β (Fin.last k)| * K = 2 * L * |m.β (Fin.last k)| * K * h by ring]
     exact le_trans (by gcongr) huα.le
-  refine le_trans (norm_sub_le_of_norm_defect_le hk hα hK hlip hh.le hsmall hT
-    (fun i hi ↦ (hstart i hi (by omega)).trans (min_le_left _ _)) hY ?_ hn) hτε.le
-  intro i hi
-  apply hdef _ _ (le_add_of_nonneg_right (by positivity)) hh.le hhd
-  have : ((i : ℝ) + k) * h ≤ N * h := by gcongr; exact_mod_cast hi
-  linarith
+  have hsum : ∑ i ∈ range k, ‖Y i - y (a + i * h)‖ ≤ (k : ℝ) * τ := by
+    simpa using sum_le_card_nsmul (range k) (fun i ↦ ‖Y i - y (a + i * h)‖) τ
+      (fun i hi ↦ (hstart i (mem_range.1 hi) (by grind)).trans (min_le_left _ _))
+  refine (norm_sub_le_of_norm_defect_le hk hα hK hlip hh.le hsmall hT hτ.le hY ?_ hn).trans ?_
+  · intro i hi
+    apply hdef _ _ (le_add_of_nonneg_right (by positivity)) hh.le hhd
+    have : ((i : ℝ) + k) * h ≤ N * h := by gcongr; exact_mod_cast hi
+    linarith
+  grw [hsum]
+  exact le_trans (by unfold C; exact le_of_eq (by ring)) hτε.le
 
 /-- **Dahlquist's equivalence theorem.** On a nontrivial real normed space, a method with
 nonzero last state coefficient converges if and only if it is consistent and satisfies the

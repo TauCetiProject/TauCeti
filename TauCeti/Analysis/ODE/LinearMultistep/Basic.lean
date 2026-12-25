@@ -209,16 +209,13 @@ theorem derivative_rho_eval (x : ℝ) :
   simp only [derivative_rho_eval, one_pow, mul_one]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm (m.α j) ((j : ℕ) : ℝ)
 
-/-- If `ρ(1) = 0`, the state sum on an affine sequence of slope `w` is `h ρ'(1) • w`. -/
-theorem sum_smul_affine_of_rho_eval_one_eq_zero
-    {F : Type*} [AddCommGroup F] [Module ℝ F]
-    (hρ : m.rho.eval 1 = 0) (x w : F) (h : ℝ) :
+/-- The state sum on the affine sequence `x + j h • w` is `ρ(1) • x + h ρ'(1) • w`. -/
+theorem sum_smul_affine {F : Type*} [AddCommMonoid F] [Module ℝ F] (x w : F) (h : ℝ) :
     ∑ j : Fin (k + 1), m.α j • (x + ((j : ℕ) * h : ℝ) • w) =
-      (h * (derivative m.rho).eval 1) • w := by
-  rw [rho_eval_one] at hρ
-  simp only [smul_add, Finset.sum_add_distrib, ← Finset.sum_smul, hρ, zero_smul, zero_add,
+      m.rho.eval 1 • x + (h * (derivative m.rho).eval 1) • w := by
+  simp only [smul_add, Finset.sum_add_distrib, ← Finset.sum_smul, rho_eval_one,
     smul_smul, derivative_rho_eval_one, Finset.mul_sum]
-  congr 1
+  congr 2
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
 -- Forward Euler uses the old field value, not the new one.
