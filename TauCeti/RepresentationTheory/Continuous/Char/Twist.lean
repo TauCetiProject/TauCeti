@@ -153,7 +153,13 @@ theorem isKFinite_charTwist_iff {k G V : Type*} [Field k] [Group G] [AddCommGrou
     (Representation.span_range_charTwist (χ.comp K.subtype) (π.toRepresentation.comp K.subtype))
   rw [← Representation.charTwist_comp, ← toRepresentation_charTwist] at h
   rw [Submodule.map_span, Submodule.map_span, ← Set.range_comp, ← Set.range_comp] at h
-  exact h
+  have orbit (ρ : ContRepresentation k G V) :
+      ⇑(LinearMap.applyₗ (R := k) v) ∘ ⇑(ρ.toRepresentation.comp K.subtype) =
+        fun g : K ↦ ρ g v := by
+    funext g
+    rw [Function.comp_apply, LinearMap.applyₗ_apply_apply, MonoidHom.comp_apply,
+      toRepresentation_apply, Subgroup.subtype_apply]
+  rwa [orbit, orbit] at h
 
 section Unitary
 
