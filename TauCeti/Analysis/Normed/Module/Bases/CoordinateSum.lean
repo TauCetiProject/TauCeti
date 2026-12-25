@@ -31,21 +31,27 @@ public noncomputable section
 
 open scoped ENNReal
 
-namespace Module.Basis
+namespace TauCeti
 
-open TauCeti (IsOneUnconditional)
-
-variable {ι 𝕜 E : Type*} [Fintype ι]
+variable {ι 𝕜 : Type*} [Fintype ι]
 
 /-- Standard finite ℓᵖ coordinates are 1-unconditional, including at the infinite exponent. -/
 instance fact_isOneUnconditional_piLp_basisFun [NormedField 𝕜]
     (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     Fact (IsOneUnconditional 𝕜 ⇑(PiLp.basisFun p 𝕜 ι)) where
   out := TauCeti.isOneUnconditional_iff_norm_sum_le.mpr fun a c hac ↦ by
-    rw [← Basis.equivFun_symm_apply, ← Basis.equivFun_symm_apply,
+    rw [← Module.Basis.equivFun_symm_apply, ← Module.Basis.equivFun_symm_apply,
       PiLp.basisFun_equivFun]
     exact PiLp.norm_mono fun i ↦ by
       simpa only [WithLp.coe_symm_linearEquiv, PiLp.toLp_apply] using hac i
+
+end TauCeti
+
+namespace Module.Basis
+
+open TauCeti (IsOneUnconditional)
+
+variable {ι 𝕜 E : Type*} [Fintype ι]
 
 variable [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
