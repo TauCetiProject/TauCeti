@@ -136,6 +136,8 @@ linear maps used by the semigroup development.
   `isSelfAdjoint_of_surjective_add_smul`, `dense_domain_of_surjective_add_smul`): the symmetric
   real-shift case `B = A`, `im c = 0`, where surjectivity of a single real shift makes `A`
   self-adjoint and densely defined.
+* `LinearPMap.IsFormalAdjoint.isSelfAdjoint_of_forall_mem_graph`: a symmetric operator whose graph
+  contains the weak solutions, tested against some set of points of the graph, is self-adjoint.
 
 ## References
 
@@ -1015,6 +1017,30 @@ theorem IsFormalAdjoint.dense_domain_of_surjective_add_smul [CompleteSpace E] {A
     (hsurj : Function.Surjective fun x : A.domain => A x + c • (x : E)) :
     Dense (A.domain : Set E) :=
   (hA.isSelfAdjoint_of_surjective_add_smul hc hsurj).dense_domain
+
+/-! ## Self-adjointness from weak solutions -/
+
+/-- **Self-adjointness from weak solutions.** Let `A` be a symmetric operator, and `S` a set of
+points of its graph. If every solution `(u, w)` of the weak equations `⟪u, b⟫ = ⟪w, a⟫` for
+`(a, b) ∈ S` lies on the graph of `A`, then `A` is self-adjoint. Density of the domain need not be
+assumed. -/
+theorem IsFormalAdjoint.isSelfAdjoint_of_forall_mem_graph [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : A.IsFormalAdjoint A) {S : Set (E × E)} (hS : S ⊆ A.graph)
+    (hw : ∀ u w : E, (∀ p ∈ S, ⟪u, p.2⟫_𝕜 = ⟪w, p.1⟫_𝕜) → (u, w) ∈ A.graph) :
+    IsSelfAdjoint A := by
+  -- If `w` is orthogonal to the domain then `(0, w)` solves the weak equations, so `w = A 0 = 0`.
+  have hdom : Dense (A.domain : Set E) := by
+    rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
+      Submodule.eq_bot_iff]
+    refine fun w hw₀ ↦ A.graph_fst_eq_zero_snd (hw 0 w fun p hp ↦ ?_) rfl
+    rw [inner_zero_left, (Submodule.mem_orthogonal' _ _).1 hw₀ _
+      (mem_domain_of_mem_graph (hS hp))]
+  refine isSelfAdjoint_def.2 (le_antisymm (le_of_le_graph ?_) (hA.le_adjoint hdom))
+  rintro ⟨u, w⟩ huw
+  refine hw u w fun p hp ↦ ?_
+  have hp' := mem_domain_of_mem_graph (hS hp)
+  rw [(image_iff hp').2 (hS hp)]
+  exact ((mem_graph_adjoint_iff hdom).1 huw ⟨p.1, hp'⟩).symm
 
 end LinearPMap
 

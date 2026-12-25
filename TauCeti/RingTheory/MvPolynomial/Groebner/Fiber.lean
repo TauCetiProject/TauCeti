@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Map
-public import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber
+public import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!

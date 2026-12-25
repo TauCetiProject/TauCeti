@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.TotallyReal.Trivialization
 public import TauCeti.Topology.VectorBundle.RealForm
 public import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
+import TauCeti.Geometry.Manifold.Boundary.SmoothMap
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!

@@ -617,6 +617,13 @@ theorem choose_two_right {R : Type*} [Field R] [CharZero R] (x : R) :
   simp [Finset.prod_range_succ]
   ring
 
+/-- The third binomial coefficient over a field of characteristic zero. -/
+theorem choose_three_right {R : Type*} [Field R] [CharZero R] (x : R) :
+    _root_.Ring.choose x 3 = x * (x - 1) * (x - 2) / 6 := by
+  rw [choose_eq_inv_factorial_mul_eval_descPochhammer, descPochhammer_eval_eq_prod_range]
+  simp [Finset.prod_range_succ, Nat.factorial]
+  ring
+
 /-- Over a field of characteristic zero, two steps of the product recursion give
 `(x choose (n + 2)) = (x choose n) (x - n) (x - (n + 1)) / ((n + 1) (n + 2))`. -/
 theorem choose_add_two_eq {R : Type*} [Field R] [CharZero R] (x : R) (n : ℕ) :
@@ -726,6 +733,15 @@ theorem choose_neg_natCast_sub_one (k i : ℕ) :
   have h₂ : (k : R) + 1 + (i : R) - 1 = ((k + i : ℕ) : R) := by push_cast; abel
   rw [h₁, _root_.Ring.choose_neg, h₂, _root_.Ring.choose_natCast, Units.smul_def,
     Int.coe_negOnePow_natCast, zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
+
+/-- The generalized binomial coefficient `(-i - 1 choose i)` is even for `i ≠ 0`: up to sign it is
+the central binomial coefficient `(2 i choose i)`. -/
+theorem two_dvd_choose_neg_natCast_sub_one {i : ℕ} (hi : i ≠ 0) :
+    (2 : R) ∣ _root_.Ring.choose (-(i : R) - 1) i := by
+  have h : (2 : ℤ) ∣ (-1) ^ i * (i.centralBinom : ℤ) :=
+    Dvd.dvd.mul_left (mod_cast Nat.two_dvd_centralBinom_of_one_le (Nat.pos_of_ne_zero hi)) _
+  rw [choose_neg_natCast_sub_one, ← two_mul, ← Nat.centralBinom_eq_two_mul_choose]
+  simpa using map_dvd (Int.castRingHom R) h
 
 /-- Multiplying `(-k - 1 choose i)` by `(-1) ^ i` cancels the upper-negation sign and gives
 `(k + i choose i)`. -/

@@ -32,6 +32,8 @@ For a faithful action, the permutation image also detects freeness.
 ## Main results
 
 * `Equiv.permCongr_inv`: transport commutes with inversion.
+* `Equiv.permCongr_eq_iff_semiconj`: transport along `e` carries `σ` to `τ` exactly when `e`
+  intertwines them.
 * `OrderIso.permCongr_strictMonoOn_fibers_iff`: a permutation transported along an order isomorphism
   `e` is increasing on the fibers of `f` exactly when the original one is increasing on the fibers
   of `f ∘ e`.
@@ -77,6 +79,11 @@ theorem symm_permCongr_apply (e : α ≃ β) (p : Perm α) (x : β) :
 @[simp]
 theorem permCongr_inv (e : α ≃ β) (p : Perm α) : e.permCongr p⁻¹ = (e.permCongr p)⁻¹ := by
   simp only [← permCongrHom_coe, map_inv]
+
+/-- Transport along `e` carries `σ` to `τ` iff `e` intertwines `σ` and `τ`. -/
+theorem permCongr_eq_iff_semiconj (e : α ≃ β) {σ : Perm α} {τ : Perm β} :
+    e.permCongr σ = τ ↔ Function.Semiconj e σ τ := by
+  simp [Equiv.ext_iff, Function.Semiconj, e.symm.surjective.forall]
 
 /-- **Transport along an order isomorphism `e` preserves being increasing on fibers**: the
 transported permutation `e ∘ w ∘ e⁻¹` is strictly increasing on every fiber of `f` exactly when `w`
