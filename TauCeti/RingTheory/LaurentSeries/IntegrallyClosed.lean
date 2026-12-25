@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 
 /-!
 # Integral elements of Laurent series
@@ -101,19 +102,14 @@ theorem isNilpotent_coeff_of_isIntegral {f : R⸨X⸩} (hf : IsIntegral R⟦X⟧
 nilpotent: its polar part is a finite sum of nilpotent monomials. -/
 theorem exists_isNilpotent_sub_of_forall_isNilpotent_coeff {f : R⸨X⸩}
     (hf : ∀ n < 0, IsNilpotent (f.coeff n)) : ∃ g : R⟦X⟧, IsNilpotent (f - g) := by
-  let P : R⸨X⸩ := ∑ n ∈ Finset.Ico f.order 0, single n (f.coeff n)
-  have hP : IsNilpotent P := isNilpotent_sum fun n hn ↦ by
+  have hP : IsNilpotent (truncLT 0 f) := by
+    rw [← _root_.LaurentSeries.toLaurentSeries_trunc, _root_.LaurentSeries.trunc_eq_sum_Ico,
+      map_sum]
+    refine isNilpotent_sum fun n hn ↦ ?_
     obtain ⟨m, hm⟩ := hf n (Finset.mem_Ico.1 hn).2
-    exact ⟨m, by rw [single_pow, hm, single_eq_zero]⟩
-  obtain ⟨g, hg⟩ : f - P ∈ Set.range (ofPowerSeries ℤ R) := by
-    refine mem_range_ofPowerSeries_iff.2 fun n hn ↦ ?_
-    have h : P.coeff n = if n ∈ Finset.Ico f.order 0 then f.coeff n else 0 := by
-      simp only [P, coeff_sum, coeff_single]
-      convert Finset.sum_ite_eq _ n f.coeff
-    rw [coeff_sub, h]
-    split_ifs with hmem
-    · exact sub_self _
-    · rw [sub_zero, coeff_eq_zero_of_lt_order (by simpa [hn] using hmem)]
+    exact ⟨m, by rw [LaurentPolynomial.toLaurentSeries_single, single_pow, hm, single_eq_zero]⟩
+  obtain ⟨g, hg⟩ : f - truncLT 0 f ∈ Set.range (ofPowerSeries ℤ R) :=
+    mem_range_ofPowerSeries_iff.2 fun n hn ↦ by rw [coeff_sub, coeff_truncLT_of_lt hn, sub_self]
   exact ⟨g, by rwa [hg, sub_sub_cancel]⟩
 
 /-- A Laurent series is integral over the power series exactly when it is a power series up to a
