@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Projection
-import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.LinearAlgebra.Matrix.Determinant.Cauchy
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -31,7 +31,6 @@ determinant formula.
 
 ## Main results
 
-* `TauCeti.memLp_two_rpow_Ioo`: for `λ > -1/2` the power `x ^ λ` is in `L²(0, 1)`.
 * `TauCeti.iInf_integral_sq_rpow_sub_sum`: for `q > -1/2` and distinct `λₖ > -1/2`,
   `⨅ c, ∫₀¹ (x ^ q - ∑ₖ cₖ x ^ λₖ) ^ 2 = (2q + 1)⁻¹ ∏ₖ ((q - λₖ) / (q + λₖ + 1)) ^ 2`.
 * `TauCeti.infDist_toLp_rpow_span_sq`: the same identity for the squared distance in `L²(0, 1)`
@@ -57,12 +56,6 @@ open MeasureTheory Set Finset Matrix
 open scoped InnerProductSpace ENNReal
 
 namespace TauCeti
-
-/-- For `λ > -1/2` the power `x ↦ x ^ λ` is in `L²(0, 1)`. -/
-theorem memLp_two_rpow_Ioo {r : ℝ} (hr : -1 / 2 < r) :
-    MemLp (fun x : ℝ ↦ x ^ r) 2 (volume.restrict (Ioo 0 1)) :=
-  (memLp_rpow_restrict_Ioo_iff zero_lt_one ENNReal.ofNat_ne_top).2
-    (by rw [ENNReal.toReal_ofNat]; linarith)
 
 /-- The `L²(0, 1)` inner product of two powers with exponents greater than `-1/2`. -/
 private theorem inner_toLp_rpow {α β : ℝ} (hα : -1 / 2 < α) (hβ : -1 / 2 < β) :

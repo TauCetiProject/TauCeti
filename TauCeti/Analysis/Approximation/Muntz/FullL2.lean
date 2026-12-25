@@ -120,42 +120,6 @@ private theorem sq_div_le_one {q l : ℝ} (hq : -1 / 2 < q) (hl : -1 / 2 < l) :
 
 /-! ### Distances in `L²(0, 1)` -/
 
-/-- The `L²(0, 1)` distance from `f` to a combination of powers is the `L²` seminorm of the
-difference of the functions. -/
-private theorem dist_toLp_sum_rpow {f : ℝ → ℝ} (hf : MemLp f 2 (volume.restrict (Ioo 0 1)))
-    {lam : ℕ → ℝ} (hlam : ∀ k, -1 / 2 < lam k) (s : Finset ℕ) (c : ℕ → ℝ) :
-    dist hf.toLp (∑ k ∈ s, c k • (memLp_two_rpow_Ioo (hlam k)).toLp) =
-      (eLpNorm (fun x ↦ f x - ∑ k ∈ s, c k * x ^ lam k) 2 (volume.restrict (Ioo 0 1))).toReal := by
-  rw [dist_eq_norm, Lp.norm_def]
-  congr 1
-  exact eLpNorm_congr_ae (Lp.coeFn_sub_ae_eq_of_ae_eq hf.coeFn_toLp
-    (Lp.coeFn_finsetSum_smul_toLp (fun k ↦ memLp_two_rpow_Ioo (hlam k)) c))
-
-/-- A square integrable `f` is approximated in `L²(0, 1)` by finite combinations of the powers
-`x ^ λₖ` exactly when it lies in the closed span of these powers in `L²(0, 1)`. -/
-private theorem forall_exists_eLpNorm_sub_lt_iff_mem_closure {f : ℝ → ℝ}
-    (hf : MemLp f 2 (volume.restrict (Ioo 0 1))) {lam : ℕ → ℝ} (hlam : ∀ k, -1 / 2 < lam k) :
-    (∀ ε > (0 : ℝ), ∃ s : Finset ℕ, ∃ c : ℕ → ℝ,
-        eLpNorm (fun x ↦ f x - ∑ k ∈ s, c k * x ^ lam k) 2 (volume.restrict (Ioo 0 1)) <
-          ENNReal.ofReal ε) ↔
-      hf.toLp ∈ closure (Submodule.span ℝ
-        (range fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp) : Set _) := by
-  rw [Metric.mem_closure_iff]
-  refine forall₂_congr fun ε _ ↦ ⟨?_, ?_⟩
-  · rintro ⟨s, c, h⟩
-    refine ⟨∑ k ∈ s, c k • (memLp_two_rpow_Ioo (hlam k)).toLp, Submodule.sum_mem _
-      fun k _ ↦ Submodule.smul_mem _ (c k)
-      (Submodule.subset_span (mem_range_self k)), ?_⟩
-    rw [dist_toLp_sum_rpow hf hlam]
-    exact ENNReal.toReal_lt_of_lt_ofReal h
-  · rintro ⟨b, hb, h⟩
-    obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hb
-    refine ⟨c.support, c, ?_⟩
-    rw [Finsupp.sum, dist_toLp_sum_rpow hf hlam] at h
-    refine (ENNReal.lt_ofReal_iff_toReal_lt ?_).2 h
-    exact (hf.sub (memLp_finsetSum _ fun k _ ↦
-      (memLp_two_rpow_Ioo (hlam k)).const_mul (c k))).eLpNorm_ne_top
-
 /-- The distance formula for the powers with exponents in a finite set of indices. -/
 private theorem infDist_toLp_rpow_span_image_sq {q : ℝ} (hq : -1 / 2 < q) {lam : ℕ → ℝ}
     (hlam : ∀ k, -1 / 2 < lam k) (hinj : Function.Injective lam) (s : Finset ℕ) :
@@ -207,18 +171,18 @@ private theorem toLp_mem_of_forall_toLp_rpow_natCast_mem
   have hm : ∀ m : ℕ, -1 / 2 < (m : ℝ) := fun m ↦ by linarith [m.cast_nonneg (α := ℝ)]
   have hmom : ∀ m : ℕ, MemLp (fun x : ℝ ↦ x ^ m) 2 (volume.restrict (Ioo 0 1)) := fun m ↦ by
     simpa only [Real.rpow_natCast] using memLp_two_rpow_Ioo (hm m)
-  have hrange : range (polynomialEvalLp ℝ hmom) ⊆ K := by
-    rintro _ ⟨p, rfl⟩
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq => exact (map_add (polynomialEvalLp ℝ hmom) p q).symm ▸ K.add_mem hp hq
-    | monomial n a =>
-      rw [← C_mul_X_pow_eq_monomial, ← smul_eq_C_mul, map_smul, polynomialEvalLp_apply,
-        MemLp.toLp_congr _ (memLp_two_rpow_Ioo (hm n))
-          (ae_of_all _ fun x ↦ by simp [Real.rpow_natCast])]
-      exact K.smul_mem a (hK n (hm n))
-  exact closure_minimal hrange hKc <| (denseRange_polynomialEvalLp (a := 0) (b := 1)
+  have hspan : Submodule.span ℝ (range fun m ↦ (hmom m).toLp (fun x : ℝ ↦ x ^ m)) ≤ K :=
+    Submodule.span_le.2 <| by
+      rintro _ ⟨m, rfl⟩
+      dsimp only
+      rw [MemLp.toLp_congr _ (memLp_two_rpow_Ioo (hm m))
+        (ae_of_all _ fun x ↦ by simp [Real.rpow_natCast])]
+      exact hK m (hm m)
+  have htop := Submodule.topologicalClosure_minimal _ hspan hKc
+  rw [topologicalClosure_span_range_toLp_pow_eq_top (a := 0) (b := 1)
     (ae_restrict_of_forall_mem measurableSet_Ioo fun _ hx ↦ Ioo_subset_Icc_self hx)
-    ENNReal.ofNat_ne_top hmom).closure_range ▸ mem_univ _
+    ENNReal.ofNat_ne_top hmom] at htop
+  exact htop Submodule.mem_top
 
 /-! ### The full Müntz theorem -/
 
@@ -248,9 +212,11 @@ theorem forall_exists_eLpNorm_sub_lt_iff_not_summable {lam : ℕ → ℝ}
         refine ((summable_one_sub_sq_div_iff hq hlam).2 hsum).congr fun k ↦ ?_
         rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (sq_div_le_one hq (hlam k)))]
     exact toLp_rpow_notMem_closure hq hlam hinj hδ hprod
-      ((forall_exists_eLpNorm_sub_lt_iff_mem_closure _ hlam).1 (h _ (memLp_two_rpow_Ioo hq)))
+      ((Lp.forall_exists_eLpNorm_sub_lt_iff_mem_closure_span (𝕜 := ℝ) _
+        fun k ↦ memLp_two_rpow_Ioo (hlam k)).1 (h _ (memLp_two_rpow_Ioo hq)))
   · intro hns f hf
-    refine (forall_exists_eLpNorm_sub_lt_iff_mem_closure hf hlam).2 ?_
+    refine (Lp.forall_exists_eLpNorm_sub_lt_iff_mem_closure_span (𝕜 := ℝ) hf
+      fun k ↦ memLp_two_rpow_Ioo (hlam k)).2 ?_
     rw [← Submodule.topologicalClosure_coe]
     refine toLp_mem_of_forall_toLp_rpow_natCast_mem K.isClosed_topologicalClosure
       (fun m hm ↦ ?_) hf

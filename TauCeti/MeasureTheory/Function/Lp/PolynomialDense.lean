@@ -26,6 +26,8 @@ theorems, to the approximation of the monomials `x ^ m`.
 * `TauCeti.denseRange_polynomialEvalLp`: for a finite measure `μ` on `ℝ` with
   `∀ᵐ x ∂μ, x ∈ Icc a b` and `1 ≤ p < ∞`, the real polynomials are dense in `Lᵖ(μ)`; finiteness
   of `μ` is the hypothesis that the constant `1` lies in `Lᵖ(μ)`.
+* `TauCeti.topologicalClosure_span_range_toLp_pow_eq_top`: under the same hypotheses, the closed
+  linear span of the monomials `x ^ k` in `Lᵖ(μ)` is the whole space.
 -/
 
 public section
@@ -73,5 +75,26 @@ theorem denseRange_polynomialEvalLp {μ : Measure ℝ} {a b : ℝ} (hμ : ∀ᵐ
     refine ENNReal.toReal_le_of_le_ofReal (by positivity) (le_of_eq_of_le ?_ hgq)
     simp only [Algebra.algebraMap_self, RingHom.id_apply]
   exact ⟨q, (dist_triangle _ _ _).trans_lt (by linarith)⟩
+
+/-- **The monomials span a dense subspace of `Lᵖ` of a measure on a compact interval.** For a
+measure `μ` on `ℝ` that is concentrated on `[a, b]` and for `1 ≤ p < ∞`, the closure of the linear
+span of the classes of the monomials `x ^ k` in `Lᵖ(μ)` is the whole space. -/
+theorem topologicalClosure_span_range_toLp_pow_eq_top {μ : Measure ℝ} {a b : ℝ}
+    (hμ : ∀ᵐ x ∂μ, x ∈ Icc a b) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    (hmom : ∀ k : ℕ, MemLp (fun x : ℝ ↦ x ^ k) p μ) :
+    (Submodule.span ℝ (range fun k ↦ (hmom k).toLp (fun x : ℝ ↦ x ^ k))).topologicalClosure =
+      ⊤ := by
+  set K := Submodule.span ℝ (range fun k ↦ (hmom k).toLp (fun x : ℝ ↦ x ^ k))
+  have hrange : range (polynomialEvalLp ℝ hmom) ⊆ K := by
+    rintro _ ⟨q, rfl⟩
+    induction q using Polynomial.induction_on' with
+    | add q r hq hr => exact (map_add (polynomialEvalLp ℝ hmom) q r).symm ▸ K.add_mem hq hr
+    | monomial n c =>
+      rw [← C_mul_X_pow_eq_monomial, ← smul_eq_C_mul, map_smul, polynomialEvalLp_apply,
+        MemLp.toLp_congr _ (hmom n) (ae_of_all _ fun x ↦ by simp)]
+      exact K.smul_mem c (Submodule.subset_span (mem_range_self n))
+  refine Submodule.eq_top_iff'.2 fun u ↦ ?_
+  rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe]
+  exact closure_mono hrange ((denseRange_polynomialEvalLp hμ hp hmom).closure_range ▸ mem_univ u)
 
 end TauCeti
