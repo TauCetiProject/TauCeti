@@ -12,37 +12,65 @@ import Mathlib.CategoryTheory.Shift.Adjunction
 /-!
 # Shifts of objects and functors that commute with shifts
 
-The essential image of a functor commuting with shifts is stable under shifts
+The image of the shift closure of a property of objects under a functor commuting with shifts is
+the shift closure of the image (`CategoryTheory.ObjectProperty.map_shiftClosure`), and the image of
+a property stable under shifts is stable under shifts
+(`CategoryTheory.ObjectProperty.isStableUnderShift_map`). In particular, the essential image of a
+functor commuting with shifts is stable under shifts
 (`CategoryTheory.Functor.essImage_isStableUnderShift`). No fullness is needed, unlike for the
 triangulated subcategory structure on the essential image of a full triangle functor. It is enough
-that an adjoint of the functor commutes with shifts by an additive group. The image of
-the shift closure of a property of objects is the shift closure of the image
-(`CategoryTheory.ObjectProperty.map_shiftClosure`).
+that an adjoint of the functor commutes with shifts by an additive group.
 
 ## Main results
 
+* `CategoryTheory.ObjectProperty.map_shiftClosure`: images commute with shift closures.
+* `CategoryTheory.ObjectProperty.isStableUnderShift_map`: the image of a property stable under
+  shifts is stable under shifts.
 * `CategoryTheory.Functor.essImage_isStableUnderShift`: the essential image of a functor
   commuting with shifts is stable under shifts.
 * `CategoryTheory.Adjunction.essImage_leftAdjoint_isStableUnderShift`,
   `CategoryTheory.Adjunction.essImage_rightAdjoint_isStableUnderShift`: the essential image of an
   adjoint of such a functor is stable under shifts.
-* `CategoryTheory.ObjectProperty.map_shiftClosure`: images commute with shift closures.
 -/
 
 public section
+
+namespace CategoryTheory.ObjectProperty
+
+variable {C D : Type*} [Category* C] [Category* D] {A : Type*} [AddMonoid A] [HasShift C A]
+  [HasShift D A] (P : ObjectProperty C) (F : C ⥤ D) [F.CommShift A]
+
+/-- The image of the shift closure is the shift closure of the image, for a functor that commutes
+with the shifts. -/
+theorem map_shiftClosure : (P.shiftClosure A).map F = (P.map F).shiftClosure A := by
+  apply le_antisymm
+  · rw [map_le_iff, shiftClosure_le_iff, ← map_le_iff]
+    exact (P.map F).le_shiftClosure
+  · rintro Y ⟨Z, a, i, hZ⟩
+    obtain ⟨X, hX, ⟨e⟩⟩ := (P.prop_map_iff F Z).mp hZ
+    exact (prop_map_iff _ _ _).mpr ⟨X⟦a⟧, ⟨X, a, Iso.refl _, hX⟩,
+      ⟨(F.commShiftIso a).app X ≪≫ (shiftFunctor D a).mapIso e ≪≫ i.symm⟩⟩
+
+/-- The image of a property stable under shifts by a functor commuting with shifts is stable under
+shifts: if `P X` and `F.obj X ≅ Y`, then `P (X⟦a⟧)` and `F.obj (X⟦a⟧) ≅ (F.obj X)⟦a⟧ ≅ Y⟦a⟧`. -/
+instance isStableUnderShift_map [P.IsStableUnderShift A] : (P.map F).IsStableUnderShift A where
+  isStableUnderShiftBy a := ⟨by
+    rintro Y ⟨X, hX, ⟨e⟩⟩
+    exact ⟨X⟦a⟧, P.le_shift a X hX, ⟨(F.commShiftIso a).app X ≪≫ (shiftFunctor D a).mapIso e⟩⟩⟩
+
+end CategoryTheory.ObjectProperty
 
 namespace CategoryTheory.Functor
 
 variable {C D : Type*} [Category* C] [Category* D] {A : Type*} [AddMonoid A] [HasShift C A]
   [HasShift D A]
 
-/-- The essential image of a functor commuting with shifts is stable under shifts: if
-`F.obj X ≅ Y`, then `F.obj (X⟦a⟧) ≅ (F.obj X)⟦a⟧ ≅ Y⟦a⟧`. -/
+/-- The essential image of a functor commuting with shifts is stable under shifts: it is the image
+of `⊤`, so this is the case `P = ⊤` of `CategoryTheory.ObjectProperty.isStableUnderShift_map`. -/
 instance essImage_isStableUnderShift (F : C ⥤ D) [F.CommShift A] :
-    F.essImage.IsStableUnderShift A where
-  isStableUnderShiftBy a := ⟨by
-    rintro Y ⟨X, ⟨e⟩⟩
-    exact ⟨X⟦a⟧, ⟨(F.commShiftIso a).app X ≪≫ (shiftFunctor D a).mapIso e⟩⟩⟩
+    F.essImage.IsStableUnderShift A := by
+  rw [← ObjectProperty.map_top]
+  infer_instance
 
 end CategoryTheory.Functor
 
@@ -68,21 +96,3 @@ theorem essImage_rightAdjoint_isStableUnderShift [F.CommShift A] :
   inferInstance
 
 end CategoryTheory.Adjunction
-
-namespace CategoryTheory.ObjectProperty
-
-variable {C D : Type*} [Category* C] [Category* D] {A : Type*} [AddMonoid A] [HasShift C A]
-  [HasShift D A] (P : ObjectProperty C) (F : C ⥤ D) [F.CommShift A]
-
-/-- The image of the shift closure is the shift closure of the image, for a functor that commutes
-with the shifts. -/
-theorem map_shiftClosure : (P.shiftClosure A).map F = (P.map F).shiftClosure A := by
-  apply le_antisymm
-  · rw [map_le_iff, shiftClosure_le_iff, ← map_le_iff]
-    exact (P.map F).le_shiftClosure
-  · rintro Y ⟨Z, a, i, hZ⟩
-    obtain ⟨X, hX, ⟨e⟩⟩ := (P.prop_map_iff F Z).mp hZ
-    exact (prop_map_iff _ _ _).mpr ⟨X⟦a⟧, ⟨X, a, Iso.refl _, hX⟩,
-      ⟨(F.commShiftIso a).app X ≪≫ (shiftFunctor D a).mapIso e ≪≫ i.symm⟩⟩
-
-end CategoryTheory.ObjectProperty
