@@ -819,8 +819,9 @@ theorem matchingNum_ne_top_of_finite [Finite V] : G.matchingNum ≠ ⊤ :=
 theorem matchingNum_le_natCard_div_two [Finite V] : G.matchingNum ≤ (Nat.card V / 2 : ℕ) := by
   obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 (G.matchingNum_ne_top_of_finite)
   have h := G.two_mul_matchingNum_le_card
-  rw [← hk, ENat.card_eq_coe_natCard, ← Nat.cast_ofNat, ← Nat.cast_mul, Nat.cast_le] at h
+  rw [← hk, ENat.card_eq_coe_natCard] at h
   rw [← hk, Nat.cast_le]
+  norm_cast at h
   omega
 
 /-- If `a i` and `b i` are adjacent for every `i : ι` and the vertices `a i`, `b i` are pairwise

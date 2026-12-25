@@ -17,7 +17,10 @@ public import TauCeti.Combinatorics.SimpleGraph.Matching.EdgeCover.Basic
 
 This file computes the four numbers `ν(G) = G.matchingNum`, `ρ(G) = G.edgeCoverNum`,
 `α(G) = G.indepNum` and `τ(G) = G.vertexCoverNum` for the standard families of graphs, and checks
-Gallai's identities `ν + ρ = n` and `α + τ = n` and Kőnig's edge cover theorem `α = ρ` on them.
+Kőnig's edge cover theorem `α = ρ` on some of them. Gallai's identities are used rather than
+checked: each value of `ρ` is obtained from `ν` by `ρ = n - ν`
+(`SimpleGraph.edgeCoverNum_eq_natCard_sub_matchingNum`), and one of `α` and `τ` from the other by
+`α + τ = n`.
 
 * **Paths.** The path `P_n` on `n` vertices has `ν = τ = ⌊n / 2⌋` and `α = ⌈n / 2⌉`
   (`matchingNum_pathGraph`, `vertexCoverNum_pathGraph`, `indepNum_pathGraph`), and `ρ = ⌈n / 2⌉`
@@ -25,7 +28,7 @@ Gallai's identities `ν + ρ = n` and `α + τ = n` and Kőnig's edge cover theo
 * **Cycles.** The cycle `C_n` has `ν = ⌊n / 2⌋` (`matchingNum_cycleGraph`) and, unless `n = 1`,
   `α = ⌊n / 2⌋` and `τ = ρ = ⌈n / 2⌉` (`indepNum_cycleGraph`, `vertexCoverNum_cycleGraph`,
   `edgeCoverNum_cycleGraph`). The upper bound on `α` holds because the rotation of the cycle moves
-  an independent set off itself. For odd `n` the cycle has `τ = ν + 1`: unlike the bipartite
+  an independent set off itself. For odd `n ≥ 3` the cycle has `τ = ν + 1`: unlike the bipartite
   case, the inequality `ν ≤ τ` is strict.
 * **Stars.** A star on a vertex type with at least two elements has `ν = τ = 1`
   (`matchingNum_starGraph`, `vertexCoverNum_starGraph`), and on `n ≥ 2` vertices `α = ρ = n - 1`
@@ -62,6 +65,7 @@ namespace TauCeti.Examples.MatchingNumber
 /-! ### Paths -/
 
 /-- The path on `n` vertices has matching number `⌊n / 2⌋`. -/
+@[simp]
 theorem matchingNum_pathGraph (n : ℕ) : (pathGraph n).matchingNum = (n / 2 : ℕ) := by
   refine le_antisymm (by simpa using (pathGraph n).matchingNum_le_natCard_div_two) ?_
   have h := enatCard_le_matchingNum (G := pathGraph n) (ι := Fin (n / 2))
@@ -71,6 +75,7 @@ theorem matchingNum_pathGraph (n : ℕ) : (pathGraph n).matchingNum = (n / 2 : �
   simpa using h
 
 /-- The path on `n` vertices has vertex cover number `⌊n / 2⌋`. -/
+@[simp]
 theorem vertexCoverNum_pathGraph (n : ℕ) : (pathGraph n).vertexCoverNum = (n / 2 : ℕ) := by
   refine le_antisymm ?_ ((matchingNum_pathGraph n).symm.le.trans (matchingNum_le_vertexCoverNum _))
   let c : Fin (n / 2) → Fin n := fun i ↦ ⟨2 * i + 1, by omega⟩
@@ -84,6 +89,7 @@ theorem vertexCoverNum_pathGraph (n : ℕ) : (pathGraph n).vertexCoverNum = (n /
   simpa [hc.encard_range] using hcover.vertexCoverNum_le
 
 /-- The path on `n` vertices has independence number `⌈n / 2⌉`. -/
+@[simp]
 theorem indepNum_pathGraph (n : ℕ) : (pathGraph n).indepNum = (n + 1) / 2 := by
   have h := (pathGraph n).indepNum_add_vertexCoverNum_eq_enatCard
   rw [vertexCoverNum_pathGraph, ENat.card_eq_coe_fintype_card, Fintype.card_fin] at h
@@ -91,26 +97,27 @@ theorem indepNum_pathGraph (n : ℕ) : (pathGraph n).indepNum = (n + 1) / 2 := b
   omega
 
 /-- The path on `n ≠ 1` vertices has edge cover number `⌈n / 2⌉`. -/
+@[simp]
 theorem edgeCoverNum_pathGraph {n : ℕ} (hn : n ≠ 1) :
     (pathGraph n).edgeCoverNum = ((n + 1) / 2 : ℕ) := by
-  have h := (pathGraph n).matchingNum_add_edgeCoverNum fun v ↦ by
+  rw [edgeCoverNum_eq_natCard_sub_matchingNum fun v ↦ by
     by_cases hv : v.val + 1 < n
     · exact ⟨⟨v + 1, hv⟩, by simp [pathGraph_adj]⟩
-    · exact ⟨⟨v - 1, by omega⟩, by simp [pathGraph_adj]; omega⟩
-  rw [matchingNum_pathGraph, ENat.card_eq_coe_fintype_card, Fintype.card_fin] at h
-  rw [(ENat.addLECancellable_natCast _).eq_tsub_of_add_eq ((add_comm _ _).trans h),
-    ← ENat.natCast_sub]
+    · exact ⟨⟨v - 1, by omega⟩, by simp [pathGraph_adj]; omega⟩]
+  rw [matchingNum_pathGraph, ENat.toNat_natCast, Nat.card_eq_fintype_card, Fintype.card_fin]
   congr 1
   omega
 
 /-! ### Cycles -/
 
 /-- The cycle on `n` vertices has matching number `⌊n / 2⌋`. -/
+@[simp]
 theorem matchingNum_cycleGraph (n : ℕ) : (cycleGraph n).matchingNum = (n / 2 : ℕ) :=
   le_antisymm (by simpa using (cycleGraph n).matchingNum_le_natCard_div_two)
     ((matchingNum_pathGraph n).symm.le.trans (matchingNum_mono pathGraph_le_cycleGraph))
 
 /-- The cycle on `n ≠ 1` vertices has independence number `⌊n / 2⌋`. -/
+@[simp]
 theorem indepNum_cycleGraph {n : ℕ} (hn : n ≠ 1) : (cycleGraph n).indepNum = n / 2 := by
   refine le_antisymm ?_ ?_
   · obtain ⟨s, hs⟩ := (cycleGraph n).exists_isNIndepSet_indepNum
@@ -123,37 +130,33 @@ theorem indepNum_cycleGraph {n : ℕ} (hn : n ≠ 1) : (cycleGraph n).indepNum =
     have hcard := (Finset.card_union_of_disjoint hdisj).symm.trans_le (Finset.card_le_univ _)
     rw [Finset.card_map, Fintype.card_fin, hs.card_eq] at hcard
     omega
-  · let f : Fin (n / 2) ↪ Fin n := ⟨fun i ↦ ⟨2 * i, by omega⟩, fun i j h ↦ by
-      simpa [Fin.ext_iff] using h⟩
-    have hind : (cycleGraph n).IsIndepSet (Finset.univ.map f : Finset (Fin n)) := by
+  · let g : Fin (n / 2) → Fin n := fun i ↦ ⟨2 * i, by omega⟩
+    have hg : Injective g := fun i j h ↦ by simpa [g, Fin.ext_iff] using h
+    have hind : (cycleGraph n).IsIndepSet (Finset.univ.image g : Finset (Fin n)) := by
       intro u hu v hv _ huv
-      simp only [Finset.coe_map, Finset.coe_univ, image_univ, mem_range] at hu hv
+      simp only [Finset.coe_image, Finset.coe_univ, image_univ, mem_range] at hu hv
       obtain ⟨i, rfl⟩ := hu
       obtain ⟨j, rfl⟩ := hv
-      have hi : (f i : ℕ) = 2 * i := rfl
-      have hj : (f j : ℕ) = 2 * j := rfl
-      rw [cycleGraph_adj_iff_val hn, hi, hj] at huv
+      rw [cycleGraph_adj_iff_val hn] at huv
+      simp only [g] at huv
       omega
-    simpa using hind.card_le_indepNum
+    simpa [Finset.card_image_of_injective _ hg] using hind.card_le_indepNum
 
 /-- The cycle on `n ≠ 1` vertices has vertex cover number `⌈n / 2⌉`. -/
+@[simp]
 theorem vertexCoverNum_cycleGraph {n : ℕ} (hn : n ≠ 1) :
     (cycleGraph n).vertexCoverNum = ((n + 1) / 2 : ℕ) := by
-  have h := (cycleGraph n).indepNum_add_vertexCoverNum_eq_enatCard
-  rw [indepNum_cycleGraph hn, ENat.card_eq_coe_fintype_card, Fintype.card_fin] at h
-  rw [(ENat.addLECancellable_natCast _).eq_tsub_of_add_eq ((add_comm _ _).trans h),
-    ← ENat.natCast_sub]
+  rw [vertexCoverNum_eq_natCard_sub_indepNum, indepNum_cycleGraph hn, Nat.card_eq_fintype_card,
+    Fintype.card_fin]
   congr 1
   omega
 
 /-- The cycle on `n ≠ 1` vertices has edge cover number `⌈n / 2⌉`. -/
+@[simp]
 theorem edgeCoverNum_cycleGraph {n : ℕ} (hn : n ≠ 1) :
     (cycleGraph n).edgeCoverNum = ((n + 1) / 2 : ℕ) := by
-  have h := (cycleGraph n).matchingNum_add_edgeCoverNum fun v ↦
-    ⟨_, cycleGraph_adj_finRotate hn v⟩
-  rw [matchingNum_cycleGraph, ENat.card_eq_coe_fintype_card, Fintype.card_fin] at h
-  rw [(ENat.addLECancellable_natCast _).eq_tsub_of_add_eq ((add_comm _ _).trans h),
-    ← ENat.natCast_sub]
+  rw [edgeCoverNum_eq_natCard_sub_matchingNum fun v ↦ ⟨_, cycleGraph_adj_finRotate hn v⟩,
+    matchingNum_cycleGraph, ENat.toNat_natCast, Nat.card_eq_fintype_card, Fintype.card_fin]
   congr 1
   omega
 
@@ -175,11 +178,13 @@ private theorem one_le_matchingNum_starGraph [Nontrivial V] : 1 ≤ (starGraph r
   exact one_le_matchingNum_iff.2 (ne_bot_iff_exists_adj.2 ⟨_, _, starGraph_center_adj hv.symm⟩)
 
 /-- A star on at least two vertices has matching number `1`. -/
+@[simp]
 theorem matchingNum_starGraph [Nontrivial V] : (starGraph r).matchingNum = 1 :=
   le_antisymm ((matchingNum_le_vertexCoverNum _).trans (vertexCoverNum_starGraph_le_one r))
     (one_le_matchingNum_starGraph r)
 
 /-- A star on at least two vertices has vertex cover number `1`. -/
+@[simp]
 theorem vertexCoverNum_starGraph [Nontrivial V] : (starGraph r).vertexCoverNum = 1 :=
   le_antisymm (vertexCoverNum_starGraph_le_one r)
     ((one_le_matchingNum_starGraph r).trans (matchingNum_le_vertexCoverNum _))
@@ -187,6 +192,7 @@ theorem vertexCoverNum_starGraph [Nontrivial V] : (starGraph r).vertexCoverNum =
 variable [Finite V]
 
 /-- The star on `n ≥ 2` vertices has independence number `n - 1`. -/
+@[simp]
 theorem indepNum_starGraph [Nontrivial V] : (starGraph r).indepNum = Nat.card V - 1 := by
   have h := (starGraph r).indepNum_add_vertexCoverNum_eq_enatCard
   rw [vertexCoverNum_starGraph, ENat.card_eq_coe_natCard] at h
@@ -194,17 +200,16 @@ theorem indepNum_starGraph [Nontrivial V] : (starGraph r).indepNum = Nat.card V 
   omega
 
 /-- The star on `n ≥ 2` vertices has edge cover number `n - 1`. -/
+@[simp]
 theorem edgeCoverNum_starGraph [Nontrivial V] :
     (starGraph r).edgeCoverNum = (Nat.card V - 1 : ℕ) := by
-  have h := (starGraph r).matchingNum_add_edgeCoverNum fun v ↦ by
+  rw [edgeCoverNum_eq_natCard_sub_matchingNum fun v ↦ by
     by_cases hv : v = r
     · obtain ⟨w, hw⟩ := exists_ne r
       subst hv
       exact ⟨w, starGraph_center_adj hw.symm⟩
-    · exact ⟨r, starGraph_center_adj' (Ne.symm hv)⟩
-  rw [matchingNum_starGraph, ENat.card_eq_coe_natCard, ← Nat.cast_one] at h
-  rw [(ENat.addLECancellable_natCast _).eq_tsub_of_add_eq ((add_comm _ _).trans h),
-    ← ENat.natCast_sub]
+    · exact ⟨r, starGraph_center_adj' (Ne.symm hv)⟩]
+  rw [matchingNum_starGraph, ENat.toNat_one]
 
 end Star
 
@@ -215,16 +220,16 @@ section CompleteBipartite
 variable (V W : Type*) [Fintype V] [Fintype W]
 
 /-- `K_(a,b)` has vertex cover number `min a b`. -/
+@[simp]
 theorem vertexCoverNum_completeBipartiteGraph :
     (completeBipartiteGraph V W).vertexCoverNum = (min (Fintype.card V) (Fintype.card W) : ℕ) := by
-  have h := (completeBipartiteGraph V W).indepNum_add_vertexCoverNum_eq_enatCard
-  rw [indepNum_completeBipartiteGraph, ENat.card_eq_coe_fintype_card, Fintype.card_sum] at h
-  rw [(ENat.addLECancellable_natCast _).eq_tsub_of_add_eq ((add_comm _ _).trans h),
-    ← ENat.natCast_sub]
+  rw [vertexCoverNum_eq_natCard_sub_indepNum, indepNum_completeBipartiteGraph,
+    Nat.card_eq_fintype_card, Fintype.card_sum]
   congr 1
   omega
 
 /-- `K_(a,b)` has matching number `min a b`. -/
+@[simp]
 theorem matchingNum_completeBipartiteGraph :
     (completeBipartiteGraph V W).matchingNum = (min (Fintype.card V) (Fintype.card W) : ℕ) := by
   refine le_antisymm ((matchingNum_le_vertexCoverNum _).trans
@@ -241,14 +246,14 @@ theorem matchingNum_completeBipartiteGraph :
   simpa using h
 
 /-- `K_(a,b)` with `a, b ≥ 1` has edge cover number `max a b`. -/
+@[simp]
 theorem edgeCoverNum_completeBipartiteGraph [Nonempty V] [Nonempty W] :
     (completeBipartiteGraph V W).edgeCoverNum = (max (Fintype.card V) (Fintype.card W) : ℕ) := by
-  have h := (completeBipartiteGraph V W).matchingNum_add_edgeCoverNum fun
+  rw [edgeCoverNum_eq_natCard_sub_matchingNum fun
     | .inl _ => ⟨.inr (Classical.arbitrary W), by simp⟩
-    | .inr _ => ⟨.inl (Classical.arbitrary V), by simp⟩
-  rw [matchingNum_completeBipartiteGraph, ENat.card_eq_coe_fintype_card, Fintype.card_sum] at h
-  rw [(ENat.addLECancellable_natCast _).eq_tsub_of_add_eq ((add_comm _ _).trans h),
-    ← ENat.natCast_sub]
+    | .inr _ => ⟨.inl (Classical.arbitrary V), by simp⟩]
+  rw [matchingNum_completeBipartiteGraph, ENat.toNat_natCast, Nat.card_eq_fintype_card,
+    Fintype.card_sum]
   congr 1
   omega
 
@@ -262,6 +267,7 @@ private abbrev pv (a b : Fin 5) (h : a ≠ b := by decide) : {s : Finset (Fin 5)
 
 /-- The Petersen graph has matching number `5`. A perfect matching is formed by the edges
 `{01, 23}`, `{02, 14}`, `{03, 24}`, `{04, 13}` and `{12, 34}`. -/
+@[simp]
 theorem matchingNum_petersenGraph : petersenGraph.matchingNum = 5 := by
   refine le_antisymm ?_ ?_
   · simpa [Nat.card_eq_fintype_card, petersenGraph_card.1] using
@@ -272,18 +278,22 @@ theorem matchingNum_petersenGraph : petersenGraph.matchingNum = 5 := by
     simpa using h
 
 /-- The Petersen graph has edge cover number `5`. -/
+@[simp]
 theorem edgeCoverNum_petersenGraph : petersenGraph.edgeCoverNum = 5 := by
-  have h := petersenGraph.matchingNum_add_edgeCoverNum (by decide)
-  rw [matchingNum_petersenGraph, ENat.card_eq_coe_fintype_card, petersenGraph_card.1] at h
-  exact (ENat.addLECancellable_natCast 5).eq_tsub_of_add_eq ((add_comm _ _).trans h)
+  rw [edgeCoverNum_eq_natCard_sub_matchingNum (by decide), matchingNum_petersenGraph,
+    Nat.card_eq_fintype_card, petersenGraph_card.1]
+  rfl
 
 /-- The Petersen graph has vertex cover number `6`. -/
+@[simp]
 theorem vertexCoverNum_petersenGraph : petersenGraph.vertexCoverNum = 6 := by
-  have h := petersenGraph.indepNum_add_vertexCoverNum_eq_enatCard
-  rw [indepNum_petersenGraph, ENat.card_eq_coe_fintype_card, petersenGraph_card.1] at h
-  exact (ENat.addLECancellable_natCast 4).eq_tsub_of_add_eq ((add_comm _ _).trans h)
+  rw [vertexCoverNum_eq_natCard_sub_indepNum, indepNum_petersenGraph, Nat.card_eq_fintype_card,
+    petersenGraph_card.1]
+  rfl
 
-/-- Gallai's identities on the Petersen graph: `5 + 5 = 10` and `4 + 6 = 10`. -/
+/-- The values `5 + 5 = 10` and `4 + 6 = 10` of Gallai's identities on the Petersen graph. Here
+`ν = 5` and `α = 4` are computed directly, while `ρ = 5` and `τ = 6` were derived from the
+identities, so this records the values rather than testing the identities. -/
 example : petersenGraph.matchingNum + petersenGraph.edgeCoverNum = 10 ∧
     (petersenGraph.indepNum : ℕ∞) + petersenGraph.vertexCoverNum = 10 := by
   rw [matchingNum_petersenGraph, edgeCoverNum_petersenGraph, indepNum_petersenGraph,
@@ -342,9 +352,7 @@ example : edgeWithIsolated.matchingNum + edgeWithIsolated.edgeCoverNum ≠ 3 := 
 /-- `K_(1,3)`: `ν = τ = 1` and `α = ρ = 3`. -/
 example : (starGraph (0 : Fin 4)).matchingNum = 1 ∧ (starGraph (0 : Fin 4)).vertexCoverNum = 1 ∧
     (starGraph (0 : Fin 4)).indepNum = 3 ∧ (starGraph (0 : Fin 4)).edgeCoverNum = 3 := by
-  refine ⟨matchingNum_starGraph 0, vertexCoverNum_starGraph 0, ?_, ?_⟩
-  · simp [indepNum_starGraph]
-  · simpa using edgeCoverNum_starGraph (0 : Fin 4)
+  simp
 
 /-- The `6`-cycle: `α = ρ = 3`. -/
 example : (cycleGraph 6).indepNum = 3 ∧ (cycleGraph 6).edgeCoverNum = 3 :=
@@ -353,8 +361,7 @@ example : (cycleGraph 6).indepNum = 3 ∧ (cycleGraph 6).edgeCoverNum = 3 :=
 /-- `K_(2,3)`: `α = ρ = 3`. -/
 example : (completeBipartiteGraph (Fin 2) (Fin 3)).indepNum = 3 ∧
     (completeBipartiteGraph (Fin 2) (Fin 3)).edgeCoverNum = 3 := by
-  refine ⟨by simp, ?_⟩
-  simpa using edgeCoverNum_completeBipartiteGraph (Fin 2) (Fin 3)
+  simp
 
 /-- The triangle: `ν = α = 1` and `τ = ρ = 2`. -/
 example : (cycleGraph 3).matchingNum = 1 ∧ (cycleGraph 3).indepNum = 1 ∧
