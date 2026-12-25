@@ -19,7 +19,8 @@ clock reads at most `t` (`TauCeti.RandomGraph.atTime_adj`). Tied edges enter tog
 For every choice of clocks, the graph grows monotonically (`TauCeti.RandomGraph.atTime_monotone`),
 and it is jointly measurable in the clocks and the time
 (`TauCeti.RandomGraph.measurable_uncurry_atTime`). At time `1` it is the complete graph
-(`TauCeti.RandomGraph.atTime_one`). Permuting the clocks preserves their law
+(`TauCeti.RandomGraph.atTime_one`). Reindexing the clocks along an
+injection of unordered pairs, in particular along a permutation, preserves their law
 (`TauCeti.RandomGraph.measurePreserving_clocks_comp`).
 
 For a countable vertex type `V` and each fixed `t`, `TauCeti.RandomGraph.law_atTime` gives
@@ -140,10 +141,15 @@ theorem ae_atTime_zero_eq_bot [Countable V] : ∀ᵐ U ∂clocks V, atTime U 0 =
   ext x y
   simp [(hU _).le_iff_lt]
 
-/-- Reindexing the clocks along any permutation of the unordered pairs preserves their law. -/
-theorem measurePreserving_clocks_comp (π : Equiv.Perm (Sym2 V)) :
-    MeasurePreserving (fun U : Sym2 V → I => U ∘ π) (clocks V) (clocks V) :=
-  ⟨by fun_prop, by rw [clocks_def]; exact Measure.map_infinitePi_infinitePi_of_inj π.injective⟩
+/-- Reindexing the clocks along any injection between unordered pairs, possibly on different
+vertex types, carries the clock law to the clock law. In particular, every permutation of the
+unordered pairs preserves it. -/
+theorem measurePreserving_clocks_comp {W : Type*} {f : Sym2 V → Sym2 W}
+    (hf : Function.Injective f) :
+    MeasurePreserving (fun U : Sym2 W → I => U ∘ f) (clocks W) (clocks V) :=
+  ⟨by fun_prop, by
+    rw [clocks_def, clocks_def]
+    exact Measure.map_infinitePi_infinitePi_of_inj hf⟩
 
 /-- The graph at time `t` is `G` exactly when, on every non-diagonal pair, the clock has rung
 by time `t` precisely for the edges of `G`. -/
