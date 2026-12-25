@@ -37,7 +37,8 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
 * `PointedCone.map_comap_span_subtype`: inclusion of the span recovers the original cone.
 * `PointedCone.salient_hull_singleton`: the cone hull of a single vector is salient.
 * `PointedCone.mem_hull_of_convex`: the cone hull of a convex set containing `0` consists of the
-  positive multiples of its points.
+  positive multiples of its points; `PointedCone.mem_hull_image_sub_of_convex` is the form based at
+  an arbitrary point of the set.
 * `PointedCone.apply_nonneg_of_mem_hull`: a linear functional nonnegative on a set is nonnegative
   on its cone hull.
 * `PointedCone.apply_pos_of_mem_hull` and `PointedCone.salient_hull_of_forall_pos`: a linear
@@ -137,7 +138,7 @@ end HullSalient
 section HullConvex
 
 variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup V]
-  [Module 𝕜 V] {s : Set V} {x : V}
+  [Module 𝕜 V] {s : Set V} {x y : V}
 
 open scoped Pointwise in
 /-- The cone hull of a convex set containing `0` is the union of the positive multiples of that
@@ -156,6 +157,16 @@ theorem mem_hull_of_convex (hs : Convex 𝕜 s) (h0 : (0 : V) ∈ s) :
     have hle : ConvexCone.hull 𝕜 s ≤ (hull 𝕜 s : ConvexCone 𝕜 V) :=
       ConvexCone.hull_min fun _ hy ↦ mem_toConvexCone.2 (subset_hull hy)
     exact mem_toConvexCone.1 (hle hx)
+
+/-- For a convex set `s` and a point `y ∈ s`, the cone hull of the differences `c - y`, `c ∈ s`,
+consists of the positive multiples of these differences. The hypothesis `y ∈ s` cannot be dropped:
+the cone hull always contains `0`. -/
+theorem mem_hull_image_sub_of_convex (hs : Convex 𝕜 s) (hy : y ∈ s) :
+    x ∈ hull 𝕜 ((· - y) '' s) ↔ ∃ r : 𝕜, 0 < r ∧ ∃ c ∈ s, r • (c - y) = x := by
+  have hconv : Convex 𝕜 ((· - y) '' s) := by
+    simpa only [sub_eq_neg_add] using hs.translate (-y)
+  simp only [mem_hull_of_convex hconv ⟨y, hy, sub_self y⟩, Set.mem_smul_set,
+    Set.exists_mem_image]
 
 end HullConvex
 
