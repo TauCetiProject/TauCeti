@@ -23,6 +23,10 @@ connected component of the second piece meeting that closure lies in it.
 The points of a set `v` in a set `u` form a clopen subset of `v` as soon as the frontier of `u`
 misses `v` (`TauCeti.isClopen_preimage_val_of_disjoint_frontier`), with no openness assumption on
 `u`, unlike Mathlib's `isClopen_preimage_val`.
+
+A continuous closed map that is open on a set maps each open component contained in that set onto
+a component (`IsClosedMap.image_connectedComponent_of_subset`), since the image is clopen and
+preconnected.
 -/
 
 public section
@@ -56,6 +60,21 @@ theorem IsClosed.connectedComponentIn_subset_of_mem_nhdsWithin {x : α} (ht : Is
       s x hy.1, hy.2⟩)
   · rw [connectedComponentIn_eq_empty hxs]
     exact empty_subset t
+
+/-- A continuous closed map that is open on a set containing the open component of `x` maps
+that component onto the connected component of `i x`. -/
+theorem IsClosedMap.image_connectedComponent_of_subset
+    {β : Type*} [TopologicalSpace β] {i : α → β}
+    (hi : IsClosedMap i) (hic : Continuous i) (hs : IsOpenMap (s.domRestrict i)) (x : α)
+    (hopen : IsOpen (connectedComponent x))
+    (hx : connectedComponent x ⊆ s) : i '' connectedComponent x = connectedComponent (i x) := by
+  have hOpen : IsOpen (i '' connectedComponent x) := by
+    have h := hs _ (hopen.preimage continuous_subtypeVal)
+    rwa [Set.image_domRestrict, inter_eq_left.2 hx] at h
+  have hmem : i x ∈ i '' connectedComponent x := mem_image_of_mem _ mem_connectedComponent
+  exact ((isPreconnected_connectedComponent.image i hic.continuousOn).subset_connectedComponent
+    hmem).antisymm (IsClopen.connectedComponent_subset
+      ⟨hi _ isClosed_connectedComponent, hOpen⟩ hmem)
 
 namespace TauCeti
 
