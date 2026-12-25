@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CompactOperator
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
-import TauCeti.Analysis.Pseudodifferential.Manifold.CompactOperator.Closure
+import TauCeti.Analysis.Pseudodifferential.Manifold.SmoothKernel
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Analysis.Sobolev.BesselPotential.RankOneApproximation
 
@@ -102,7 +102,8 @@ theorem isCompactOperator_iff_mem_closure_sectionSmoothingPseudodifferentialOper
     -- The operator `u ↦ ⟪c, u_{(i, k)}⟫ w` is `u ↦ A (ρᵢ b_k*(tᵢ u)) w` for the scalar operator
     -- `A f = ⟪c, ψᵢ · (f ∘ eᵢ⁻¹)⟫` of order `-∞`.
     obtain ⟨A, hA, hAu⟩ :=
-      exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_inner (he i) (ψ i) c 1
+      exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_inner_smul (he i)
+        (ψ i) c 1
     refine ⟨_,
       toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionSmoothingPseudodifferentialOperators
         hA (t i) (ρ i) (hρ i) (b.coord k).toContinuousLinearMap w, fun u ↦ ?_⟩

@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Normed.Operator.RangeClosure
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Approximation
-import TauCeti.Analysis.Sobolev.BesselPotential.Duality
+import TauCeti.Analysis.Sobolev.BesselPotential.RangeClosure
 
 /-!
 # Approximating compact operators on spaces completed in Bessel-potential norms
@@ -20,11 +21,11 @@ completion of `D` in this norm, the closure of the range of `R` (`LinearMap.rang
 Sobolev spaces of functions and of sections on a compact manifold are of this form, with `R` the
 readings in charts.
 
-An element `x` of `X` is determined by its components `xᵢ`, and each of these by its `L²` pairings
-`⟪c, xᵢ⟫` with the Schwartz functions `c`. So the bounded functionals `x ↦ ⟪c, xᵢ⟫` separate the
-points of `X`. Consequently, if a subspace `𝒬` of the linear maps from `D` to a space `D'` completed
-in a Hilbert norm contains the rank-one maps `u ↦ ⟪c, (R u)ᵢ⟫ • w`, then every compact operator
-between the completions is an operator-norm limit of extensions of maps in `𝒬`
+The `L²` pairings `x ↦ ⟪c, xᵢ⟫` of the components of `x` with the Schwartz functions `c` are bounded
+functionals separating the points of `X` (`LinearMap.rangeClosurePairing`). Consequently, if a
+subspace `𝒬` of the linear maps from `D` to a space `D'` completed in a Hilbert norm contains the
+rank-one maps `u ↦ ⟪c, (R u)ᵢ⟫ • w`, then every compact operator between the completions is an
+operator-norm limit of extensions of maps in `𝒬`
 (`IsCompactOperator.mem_closure_rangeClosureExtension_of_inner_toLp_smul`).
 -/
 
@@ -51,19 +52,12 @@ theorem IsCompactOperator.mem_closure_rangeClosureExtension_of_inner_toLp_smul {
     (h𝒬 : ∀ (i : ι) (c : 𝓢(E, F)) (w : D'), ∃ Q ∈ 𝒬, ∀ u, Q u =
       ⟪(SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 c).toLp, (R u i).toLp⟫_ℂ • w) :
     K ∈ closure ((fun Q ↦ R.rangeClosureExtension R' Q) '' (𝒬 : Set (D →ₗ[ℂ] D'))) := by
-  -- The functional `x ↦ ⟪c, xᵢ⟫_{L²}` on the closure of the range of `R`.
-  let L (p : ι × 𝓢(E, F)) : StrongDual ℂ R.rangeClosure :=
-    innerSL ℂ (SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 p.2).toLp ∘L
-      (BesselPotentialSpace.toLpₗᵢ E F s 2).toLinearIsometry.toContinuousLinearMap ∘L
-        PiLp.proj 2 _ p.1 ∘L R.rangeClosure.subtypeL
-  have hL (p : ι × 𝓢(E, F)) (x : R.rangeClosure) : L p x =
-      ⟪(SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 p.2).toLp,
-        ((x : PiLp 2 fun _ : ι ↦ H^{s}(E, F)) p.1).toLp⟫_ℂ := by simp [L]
-  refine hK.mem_closure_rangeClosureExtension (A := Set.range L) (fun x hx ↦ ?_) ?_
-  · -- An element whose components pair to `0` with the Schwartz functions is `0`.
-    refine Subtype.ext (PiLp.ext fun i ↦ ?_)
-    exact BesselPotentialSpace.eq_zero_of_forall_inner_toLp_eq_zero _ fun c ↦ by
-      rw [← hL (i, c), hx _ ⟨(i, c), rfl⟩]
-  · rintro _ ⟨⟨i, c⟩, rfl⟩ w
-    obtain ⟨Q, hQ, h⟩ := h𝒬 i c w
-    exact ⟨Q, hQ, fun u ↦ by rw [h, hL, LinearMap.coe_toRangeClosure]⟩
+  refine hK.mem_closure_rangeClosureExtension
+    TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace
+    (A := Set.range fun p : ι × 𝓢(E, F) ↦ R.rangeClosurePairing p.1 p.2)
+    (fun x hx ↦ LinearMap.eq_zero_of_forall_rangeClosurePairing_eq_zero fun i c ↦
+      hx _ ⟨(i, c), rfl⟩) ?_
+  rintro _ ⟨⟨i, c⟩, rfl⟩ w
+  obtain ⟨Q, hQ, h⟩ := h𝒬 i c w
+  exact ⟨Q, hQ, fun u ↦ by rw [h, LinearMap.rangeClosurePairing_apply,
+    LinearMap.coe_toRangeClosure]⟩

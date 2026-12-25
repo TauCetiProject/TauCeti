@@ -5,28 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Dual
+public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Normed.Operator.RangeClosure
+import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.OrthogonalProjection
 
 /-!
-# Compact operators between Hilbert spaces as limits of prescribed rank-one operators
+# Compact operators on reflexive spaces as limits of prescribed rank-one operators
 
-Let `H` be a Hilbert space and `Y` an inner product space. Compact operators `H → Y` are
-operator-norm limits of finite-rank operators, that is of sums of rank-one operators `ℓ(·) y`. In
-applications the functionals `ℓ` and the vectors `y` have to come from restricted classes, for
-instance the pairings with test functions and the smooth sections. This file shows that this is
-possible as soon as the functionals separate the points of `H` and the vectors are dense in `Y`:
+Let `H` be a reflexive normed space, for instance a Hilbert space, and `Y` an inner product space.
+Compact operators `H → Y` are operator-norm limits of finite-rank operators, that is of sums of
+rank-one operators `ℓ(·) y`. In applications the functionals `ℓ` and the vectors `y` have to come
+from restricted classes, for instance the pairings with test functions and the smooth sections. This
+file shows that this is possible as soon as the functionals separate the points of `H` and the
+vectors are dense in `Y`:
 
-* `Submodule.eq_top_of_isClosed_of_forall_apply_eq_zero`: a closed subspace of the dual of a
-  Hilbert space that separates points is the whole dual.
 * `IsCompactOperator.mem_topologicalClosure_of_smulRight_mem`: if a subspace `S` of the bounded
   operators `H → Y` contains `ℓ(·) y` for all `ℓ` in a set separating the points of `H` and all `y`
   in a dense subset of `Y`, then every compact operator `H → Y` lies in the norm closure of `S`.
 * `IsCompactOperator.mem_closure_rangeClosureExtension`: the same for spaces completed in the norms
   `‖R u‖` and `‖R' w‖` of linear maps `R` and `R'` (`LinearMap.rangeClosure`), where the rank-one
   operators come from a subspace of the linear maps between the spaces before completion.
+
+Reflexivity enters because a closed subspace of the dual of a reflexive space that separates points
+is the whole dual (`LinearIsometry.surjective_of_surjective_inclusionInDoubleDual`).
 
 ## References
 
@@ -38,31 +41,16 @@ public section
 
 open scoped InnerProductSpace
 
-variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [NormedSpace 𝕜 H]
 
-/-- **Closed separating subspaces of the dual of a Hilbert space.** A closed subspace `N` of the
-dual of a Hilbert space `H` that separates the points of `H` is the whole dual: read in `H` through
-the Fréchet–Riesz isomorphism, `N` is a closed subspace with trivial orthogonal complement. -/
-theorem Submodule.eq_top_of_isClosed_of_forall_apply_eq_zero {N : Submodule 𝕜 (StrongDual 𝕜 H)}
-    (hN : IsClosed (N : Set (StrongDual 𝕜 H))) (h : ∀ x, (∀ ℓ ∈ N, ℓ x = 0) → x = 0) : N = ⊤ := by
-  set K : Submodule 𝕜 H := N.comap (InnerProductSpace.toDual 𝕜 H).toLinearEquiv.toLinearMap
-  have hK : IsClosed (K : Set H) := hN.preimage (InnerProductSpace.toDual 𝕜 H).continuous
-  have hKtop : K = ⊤ := by
-    rw [← hK.submodule_topologicalClosure_eq, Submodule.topologicalClosure_eq_top_iff,
-      Submodule.eq_bot_iff]
-    refine fun x hx ↦ h x fun ℓ hℓ ↦ ?_
-    simpa using hx ((InnerProductSpace.toDual 𝕜 H).symm ℓ) (by simpa [K] using hℓ)
-  refine Submodule.eq_top_iff'.2 fun ℓ ↦ ?_
-  have hℓ : (InnerProductSpace.toDual 𝕜 H).symm ℓ ∈ K := hKtop ▸ Submodule.mem_top
-  simpa [K] using hℓ
-
-/-- **Compact operators are limits of prescribed rank-one operators.** Let `H` be a Hilbert space,
-`Y` an inner product space, `A` a set of bounded functionals separating the points of `H`, and `D` a
-dense subset of `Y`. If a subspace `S` of the bounded operators `H → Y` contains the rank-one
-operators `x ↦ ℓ x • y` for `ℓ ∈ A` and `y ∈ D`, then every compact operator `H → Y` lies in the
-operator-norm closure of `S`. -/
+/-- **Compact operators are limits of prescribed rank-one operators.** Let `H` be a reflexive
+normed space, `Y` an inner product space, `A` a set of bounded functionals separating the points of
+`H`, and `D` a dense subset of `Y`. If a subspace `S` of the bounded operators `H → Y` contains the
+rank-one operators `x ↦ ℓ x • y` for `ℓ ∈ A` and `y ∈ D`, then every compact operator `H → Y` lies
+in the operator-norm closure of `S`. -/
 theorem IsCompactOperator.mem_topologicalClosure_of_smulRight_mem {Y : Type*}
     [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y] {K : H →L[𝕜] Y} (hK : IsCompactOperator K)
+    (hH : Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 H))
     {A : Set (StrongDual 𝕜 H)} (hA : ∀ x, (∀ ℓ ∈ A, ℓ x = 0) → x = 0) {D : Set Y} (hD : Dense D)
     {S : Submodule 𝕜 (H →L[𝕜] Y)} (hS : ∀ ℓ ∈ A, ∀ y ∈ D, ℓ.smulRight y ∈ S) :
     K ∈ S.topologicalClosure := by
@@ -71,14 +59,20 @@ theorem IsCompactOperator.mem_topologicalClosure_of_smulRight_mem {Y : Type*}
   have hA' (ℓ : StrongDual 𝕜 H) (hℓ : ℓ ∈ A) (y : Y) : ℓ.smulRight y ∈ S.topologicalClosure :=
     hD.induction (P := fun y ↦ ℓ.smulRight y ∈ S.topologicalClosure)
       (fun y hy ↦ S.le_topologicalClosure (hS ℓ hℓ y hy))
-      (S.isClosed_topologicalClosure.preimage (StrongDual.smulRightL 𝕜 H Y ℓ).continuous) y
+      (by simpa only [Set.preimage, ContinuousLinearMap.smulRightL_apply_apply, SetLike.mem_coe]
+        using S.isClosed_topologicalClosure.preimage (StrongDual.smulRightL 𝕜 H Y ℓ).continuous) y
   have hrank (ℓ : StrongDual 𝕜 H) (y : Y) : ℓ.smulRight y ∈ S.topologicalClosure := by
     set L : StrongDual 𝕜 H →L[𝕜] H →L[𝕜] Y := (StrongDual.smulRightL 𝕜 H Y).flip y
-    have htop : S.topologicalClosure.comap L.toLinearMap = ⊤ :=
-      Submodule.eq_top_of_isClosed_of_forall_apply_eq_zero
-        (S.isClosed_topologicalClosure.preimage L.continuous) fun x hx ↦
-          hA x fun ℓ hℓ ↦ hx ℓ (hA' ℓ hℓ y)
-    exact (Submodule.eq_top_iff'.1 htop ℓ :)
+    have hL (ℓ) : L ℓ = ℓ.smulRight y := by simp [L]
+    set N : Submodule 𝕜 (StrongDual 𝕜 H) := S.topologicalClosure.comap L.toLinearMap
+    have hN {ℓ : StrongDual 𝕜 H} : ℓ ∈ N ↔ ℓ.smulRight y ∈ S.topologicalClosure := by
+      rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, hL]
+    have : CompleteSpace N :=
+      (S.isClosed_topologicalClosure.preimage L.continuous).completeSpace_coe
+    -- The closed subspace `N` of the dual separates points, so it is everything.
+    obtain ⟨ℓ', rfl⟩ := LinearIsometry.surjective_of_surjective_inclusionInDoubleDual (X := N)
+      N.subtypeₗᵢ hH (fun x hx ↦ hA x fun ℓ hℓ ↦ hx ⟨ℓ, hN.2 (hA' ℓ hℓ y)⟩) ℓ
+    exact hN.1 ℓ'.property
   -- `K` is within `ε` of `x ↦ ∑ᵢ ⟪eᵢ, K x⟫ eᵢ` for some `eᵢ`.
   refine S.isClosed_topologicalClosure.closure_subset (Metric.mem_closure_iff.2 fun ε hε ↦ ?_)
   obtain ⟨k, e, -, -, hKe⟩ :=
@@ -89,16 +83,18 @@ theorem IsCompactOperator.mem_topologicalClosure_of_smulRight_mem {Y : Type*}
     (half_lt_self hε)
   simpa using hKe x
 
-/-- **Compact operators between completions are limits of extensions.** Let `R : D → H` and
-`R' : D' → Y` be linear maps into Hilbert spaces, let `A` be a set of bounded functionals
-separating the points of the closure `X` of the range of `R`, and let `𝒬` be a subspace of the
-linear maps `D → D'`. Suppose that for `ℓ ∈ A` and `w ∈ D'` the rank-one map `u ↦ ℓ (R u) • w` lies
-in `𝒬`. Then every compact operator from `X` to the closure of the range of `R'` is an operator-norm
-limit of extensions of maps in `𝒬` (`LinearMap.rangeClosureExtension`). -/
+/-- **Compact operators between completions are limits of extensions.** Let `R : D → H` be
+a linear map into a normed space and `R' : D' → Y` one into a Hilbert space. Suppose that the
+closure `X` of the range of `R` is reflexive, let `A` be a set of bounded functionals separating its
+points, and let `𝒬` be a subspace of the linear maps `D → D'`. Suppose that for `ℓ ∈ A` and
+`w ∈ D'` the rank-one map `u ↦ ℓ (R u) • w` lies in `𝒬`. Then every compact operator from `X` to the
+closure of the range of `R'` is an operator-norm limit of extensions of maps in `𝒬`
+(`LinearMap.rangeClosureExtension`). -/
 theorem IsCompactOperator.mem_closure_rangeClosureExtension {Y D D' : Type*}
     [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y] [CompleteSpace Y] [AddCommGroup D] [Module 𝕜 D]
     [AddCommGroup D'] [Module 𝕜 D'] {R : D →ₗ[𝕜] H} {R' : D' →ₗ[𝕜] Y}
     {K : R.rangeClosure →L[𝕜] R'.rangeClosure} (hK : IsCompactOperator K)
+    (hR : Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 R.rangeClosure))
     {A : Set (StrongDual 𝕜 R.rangeClosure)} (hA : ∀ x, (∀ ℓ ∈ A, ℓ x = 0) → x = 0)
     {𝒬 : Submodule 𝕜 (D →ₗ[𝕜] D')}
     (h𝒬 : ∀ ℓ ∈ A, ∀ w, ∃ Q ∈ 𝒬, ∀ u, Q u = ℓ (R.toRangeClosure u) • w) :
@@ -111,7 +107,7 @@ theorem IsCompactOperator.mem_closure_rangeClosureExtension {Y D D' : Type*}
       zero_mem' := ⟨0, zero_mem _, fun u ↦ by simp⟩
       smul_mem' := fun a _ ⟨Q, hQ, h⟩ ↦ ⟨a • Q, 𝒬.smul_mem a hQ, fun u ↦ by simp [h]⟩ }
   have hKS : K ∈ S.topologicalClosure :=
-    hK.mem_topologicalClosure_of_smulRight_mem hA R'.denseRange_toRangeClosure (by
+    hK.mem_topologicalClosure_of_smulRight_mem hR hA R'.denseRange_toRangeClosure (by
       rintro ℓ hℓ _ ⟨w, rfl⟩
       obtain ⟨Q, hQ, h⟩ := h𝒬 ℓ hℓ w
       exact ⟨Q, hQ, fun u ↦ by simp [h]⟩)
