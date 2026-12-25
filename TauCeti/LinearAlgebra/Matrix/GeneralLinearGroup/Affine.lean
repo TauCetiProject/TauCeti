@@ -324,6 +324,14 @@ theorem affineGroup.splitting_apply (g : GL n R) :
     affineGroup.splitting R n m g = affineInclusion R n m g :=
   (rfl)
 
+/-- Conjugation by `(g 0; 0 1)` sends the translation by `u` to the translation by `u g⁻¹`. -/
+theorem affineTranslation_eq_conj (g : GL n R) (u : Matrix m n R) :
+    affineTranslation R n m (Multiplicative.ofAdd (u * ((g⁻¹ : GL n R) : Matrix n n R))) =
+      affineInclusion R n m g * affineTranslation R n m (Multiplicative.ofAdd u) *
+        (affineInclusion R n m g)⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq]
+  exact Subtype.ext (Units.ext (by simp [fromBlocks_multiply, Matrix.mul_assoc]))
+
 /-- Every element of the affine group factors as `(g 0; u 1) = (g 0; 0 1) (1 0; u 1)`. -/
 theorem affineInclusion_affineProjection_mul_affineTranslation (M : affineGroup R n m) :
     affineInclusion R n m (affineProjection R n m M) *

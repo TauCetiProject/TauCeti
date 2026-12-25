@@ -109,8 +109,8 @@ theorem isIso_map_affineInclusion_of_algebra (S : Type*) [CommSemiring S] [Algeb
   rw [← affineGroup.splitting_toMonoidHom]
   refine isIso_map_splitting ρ _ (fun g u ↦ ?_)
     (fun c ↦ ⟨_, inv_mem (scalar_algebraMap_mem_center c), fun u ↦ ?_⟩) V i
-  · rw [affineGroup.toGroupExtension_inl, affineGroup.splitting_apply, eq_mul_inv_iff_mul_eq]
-    exact Subtype.ext (Units.ext (by simp [fromBlocks_multiply, ρ, Matrix.mul_assoc]))
+  · rw [affineGroup.toGroupExtension_inl, affineGroup.splitting_apply]
+    simpa [ρ] using affineTranslation_eq_conj R n m g u
   · ext
     simp [ρ, Algebra.smul_def, Algebra.commutes]
 
@@ -136,13 +136,7 @@ theorem isIso_map_GL2Borel_torusHom {R k : Type u} [CommRing R] [CommRing k] [Ha
     (Representation.ofDistribMulAction R Rˣ R).comp (MonoidHom.fst Rˣ Rˣ / MonoidHom.snd Rˣ Rˣ)
   rw [← GL2Borel.splitting_toMonoidHom]
   refine isIso_map_splitting ρ _ (fun g u ↦ ?_) (fun c ↦ ⟨(c, 1), ?_, fun u ↦ ?_⟩) V i
-  · rw [GL2Borel.toGroupExtension_inl, GL2Borel.splitting_apply, AddChar.toMonoidHom_apply,
-      AddChar.toMonoidHom_apply, toAdd_ofAdd, toAdd_ofAdd, eq_mul_inv_iff_mul_eq]
-    have h : ((g.1 / g.2 : Rˣ) : R) * u * g.2 = g.1 * u := by
-      rw [mul_right_comm, ← Units.val_mul, div_mul_cancel]
-    refine Subtype.ext (Units.ext (Matrix.ext fun a b ↦ ?_))
-    fin_cases a <;> fin_cases b <;>
-      simp [ρ, Matrix.mul_apply, Fin.sum_univ_two, Units.smul_def, h]
+  · simpa [ρ, Units.smul_def] using GL2Borel.unipotentHom_eq_conj g u
   · simp [CommGroup.center_eq_top]
   · simp [ρ, Units.smul_def]
 

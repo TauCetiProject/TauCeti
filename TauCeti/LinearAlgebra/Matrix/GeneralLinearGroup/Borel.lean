@@ -385,6 +385,17 @@ theorem splitting_toMonoidHom : (splitting R).toMonoidHom = torusHom :=
 theorem splitting_apply (p : Rˣ × Rˣ) : splitting R p = torusHom p :=
   (rfl)
 
+/-- Conjugation by the diagonal matrix `!![a, 0; 0, d]` sends the unipotent matrix of `b` to that
+of `(a / d) b`. -/
+theorem unipotentHom_eq_conj (p : Rˣ × Rˣ) (b : R) :
+    unipotentHom (((p.1 / p.2 : Rˣ) : R) * b) =
+      torusHom p * unipotentHom b * (torusHom p)⁻¹ := by
+  have h : ((p.1 / p.2 : Rˣ) : R) * b * p.2 = p.1 * b := by
+    rw [mul_right_comm, ← Units.val_mul, div_mul_cancel]
+  rw [eq_mul_inv_iff_mul_eq]
+  refine Subtype.ext (Matrix.GeneralLinearGroup.ext fun i j ↦ ?_)
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, h]
+
 /-- **The Borel subgroup is `T U`**: every element of `B` is the diagonal matrix carrying its two
 torus coordinates times the unipotent matrix carrying the remaining upper-right coordinate. -/
 theorem eq_torusHom_mul_unipotentHom (g : GL2Borel R) :

@@ -21,7 +21,7 @@ elements `a₁, …, a_m` of `R` such that `∑_(i ∈ I) aᵢ` is a unit for ev
 indices. For a commutative ring this says that `R` is an `S(m)`-ring, in the terminology of
 Nesterenko and Suslin, for every `m`. Over such a ring the homology of the units of `R` with
 coefficients in the positive homology of the additive group of an `R`-module vanishes; see
-`TauCeti.groupHomology.isZero_groupHomology_mulAutRepresentation_units`.
+`TauCeti.groupHomology.isZero_groupHomology_mulAutRepresentation_succ_units`.
 
 ## Main definitions
 

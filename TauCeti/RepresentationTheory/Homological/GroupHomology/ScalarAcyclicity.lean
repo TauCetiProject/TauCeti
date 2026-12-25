@@ -43,10 +43,10 @@ multiplication by `0` factors through `L` in the first case, and is zero in the 
 * `TauCeti.groupHomology.isIso_map_semidirectProduct_inr`: the inclusion `L → U ⋊ L` induces
   isomorphisms on homology.
 * `TauCeti.groupHomology.isIso_map_splitting`: the same for the splitting of a group extension.
-* `TauCeti.groupHomology.isZero_groupHomology_mulAutRepresentation`: `Hᵢ(L, Hⱼ(U, V)) = 0` for
+* `TauCeti.groupHomology.isZero_groupHomology_mulAutRepresentation_succ`: `Hᵢ(L, Hⱼ(U, V)) = 0` for
   `j > 0`.
-* `TauCeti.groupHomology.isZero_groupHomology_mulAutRepresentation_units`: `Hᵢ(Rˣ, Hⱼ(U, V)) = 0`
-  for `j > 0`.
+* `TauCeti.groupHomology.isZero_groupHomology_mulAutRepresentation_succ_units`:
+  `Hᵢ(Rˣ, Hⱼ(U, V)) = 0` for `j > 0`.
 
 ## References
 
@@ -265,7 +265,7 @@ private theorem sum_map_mulSmul {ι : Type u} [Fintype ι] [DecidableEq ι] (V :
 /-- **Scalar acyclicity.** Let `L` act linearly on a module `U` over a semiring `R` with
 unit subset sums, such that every unit of `R` acts on `U` as some central element of `L` does. Then
 `Hᵢ(L, Hⱼ(U, V)) = 0` for every `j > 0` and every `i`, where `V` has the trivial action of `U`. -/
-theorem isZero_groupHomology_mulAutRepresentation [HasUnitSubsetSums R]
+theorem isZero_groupHomology_mulAutRepresentation_succ [HasUnitSubsetSums R]
     (hρ : ∀ c : Rˣ, ∃ z ∈ Subgroup.center L, ∀ u, ρ z u = (c : R) • u)
     (V : Type u) [AddCommGroup V] [Module k V] (i j : ℕ) :
     IsZero (groupHomology (Rep.of (mulAutRepresentation k ρ.toMulAut V (j + 1))) i) := by
@@ -305,11 +305,11 @@ theorem isZero_groupHomology_mulAutRepresentation [HasUnitSubsetSums R]
 /-- **Scalar acyclicity for the group of units.** For a module `U` over a commutative semiring `R`
 with unit subset sums, `Hᵢ(Rˣ, Hⱼ(U, V)) = 0` for every `j > 0` and every `i`, where `Rˣ` acts on
 `U` by scalar multiplication. -/
-theorem isZero_groupHomology_mulAutRepresentation_units {R : Type u} [CommSemiring R] [Module R U]
-    [HasUnitSubsetSums R] (V : Type u) [AddCommGroup V] [Module k V] (i j : ℕ) :
+theorem isZero_groupHomology_mulAutRepresentation_succ_units {R : Type u} [CommSemiring R]
+    [Module R U] [HasUnitSubsetSums R] (V : Type u) [AddCommGroup V] [Module k V] (i j : ℕ) :
     IsZero (groupHomology (Rep.of (mulAutRepresentation k
       (Representation.ofDistribMulAction R Rˣ U).toMulAut V (j + 1))) i) :=
-  isZero_groupHomology_mulAutRepresentation _ (fun c ↦ ⟨c, by simp [CommGroup.center_eq_top],
+  isZero_groupHomology_mulAutRepresentation_succ _ (fun c ↦ ⟨c, by simp [CommGroup.center_eq_top],
     fun u ↦ by simp [Representation.ofDistribMulAction_apply_apply, Units.smul_def]⟩) V i j
 
 end Acyclicity
