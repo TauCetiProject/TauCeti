@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Curves.Node.Cotangent
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.RingTheory.LocalRing.Localization
 
 /-!
@@ -59,6 +60,9 @@ identification is not used here.
 
 * `AlgebraicGeometry.Scheme.etale_branchSchemeToSingularLocus`: the branch scheme of a nodal curve
   over a field is étale over its singular subscheme.
+* `AlgebraicGeometry.Scheme.etale_comap_blowupToBase_singularLocus_subschemeι_comp`: the closed
+  subscheme of the blowup cut out by the inverse image of the singular ideal is étale over the
+  field.
 * `AlgebraicGeometry.Scheme.isFinite_branchSchemeToSingularLocus`: it is finite over the singular
   subscheme.
 * `AlgebraicGeometry.Scheme.finrank_branchSchemeToSingularLocus`: it has rank two over every point
@@ -330,6 +334,24 @@ theorem etale_branchSchemeToSingularLocus
       (X.singularLocus K).subschemeι ≫ (X ↘ Spec (.of K))) :=
     .of_formallyUnramified_of_flat _
   exact .of_comp _ ((X.singularLocus K).subschemeι ≫ (X ↘ Spec (.of K)))
+
+/-- **The branch points of a nodal curve are étale over the field.** Let `X` be a nodal curve over
+a field `K`, let `ν : X^ν ⟶ X` be the blowup of its singular subscheme `Σ`, and let `J` be the
+inverse image on `X^ν` of the ideal of `Σ`. The closed subscheme of `X^ν` cut out by `J` is étale
+over `K`: it is the branch scheme, which is étale over `Σ`. -/
+theorem etale_comap_blowupToBase_singularLocus_subschemeι_comp
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) :
+    letI := hnodal.syntomic
+    Etale (((X.singularLocus K).comap (X.singularLocus K).blowupToBase).subschemeι ≫
+      (X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K)) := by
+  have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of K)) := hnodal.syntomic
+  have := X.etale_branchSchemeToSingularLocus hnodal
+  have := X.etale_singularLocus_subschemeι_comp hnodal
+  -- The subscheme cut out by `J` is the branch scheme, compatibly with the maps to `Σ`.
+  have h := ((X.singularLocus K).isPullback_comap_subschemeι
+    (X.singularLocus K).blowupToBase).flip
+  rw [← h.w_assoc, ← h.isoIsPullback_hom_fst _ _ (X.isPullback_branchScheme K), Category.assoc]
+  infer_instance
 
 /-- **The branches of a nodal curve over a field are finite over its nodes.** The branch scheme of
 a nodal curve over a field is finite over the singular subscheme. -/

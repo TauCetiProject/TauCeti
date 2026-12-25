@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Node.Normalization.Basic
+public import TauCeti.AlgebraicGeometry.Curves.Normalization
 public import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
-import TauCeti.AlgebraicGeometry.Curves.Normalization
-import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 /-!
 # The dual graph of a prestable curve
@@ -59,16 +60,26 @@ The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to 
   closed field with markings at smooth points.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv` and `AlgebraicGeometry.Scheme.dualGraphEdgeEquiv`:
   its vertices are the components of the blowup, and its edges are the nodes.
+* `AlgebraicGeometry.Scheme.dualGraphHalfEdgeEquiv`: its half-edges are the points of the blowup
+  over the nodes.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.isIntegral_blowupComponent`,
-  `AlgebraicGeometry.Scheme.isProper_blowupComponent` and
-  `AlgebraicGeometry.Scheme.topologicalKrullDim_blowupComponent_le_one`: each component of the
-  blowup is an integral scheme, proper over `K`, of dimension at most one.
+  `AlgebraicGeometry.Scheme.isProper_blowupComponent`,
+  `AlgebraicGeometry.Scheme.smoothOfRelativeDimension_blowupComponent` and
+  `AlgebraicGeometry.Scheme.isCurveOver_blowupComponent`: over any field `K`, each component of the
+  blowup is an integral scheme, proper and smooth of relative dimension one over `K`, so it is a
+  curve over `K`, of dimension one.
+* `AlgebraicGeometry.Scheme.geometricallyConnected_blowupComponent`: over a separably closed field,
+  each component of the blowup is geometrically connected.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint` and
   `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint_eq_iff`: the endpoints of an edge are
   the components carrying the two points over the node.
+* `AlgebraicGeometry.Scheme.dualGraphHalfEdgeEquiv_mem_iff` and
+  `AlgebraicGeometry.Scheme.natCard_inter_preimage_compl_smoothLocus_eq_valence`: a half-edge
+  lies on a component exactly when its endpoint is that vertex, so the number of points of a
+  component over the nodes is the valence of its vertex.
 * `AlgebraicGeometry.Scheme.map_ends_dualGraph_eq_of_marking`: the dual graphs of a curve with
   two markings have the same edge ends.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_marking` and
@@ -106,7 +117,7 @@ private theorem atWorstNodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.
 
 /-- An irreducible component of the blowup of a prestable curve along its singular subscheme, as
 an open subscheme: the blowup is regular, so its irreducible components are disjoint and open. Each
-is an integral scheme, proper over `K`, of dimension at most one. -/
+is an integral scheme, proper over `K`, of dimension one. -/
 def blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup) :
     (X.singularLocus K).blowup.Opens :=
   irreducibleComponentAsOpen (fun _ ↦ inferInstance) v
@@ -145,25 +156,45 @@ instance isIntegral_blowupComponent (v : irreducibleComponents (X.singularLocus 
     irreducibleSpace_irreducibleComponentAsOpen _ v
   exact isIntegral_of_irreducibleSpace_of_isReduced _
 
+/-- The inclusion of a component of the blowup is a closed immersion: irreducible components are
+closed. -/
+instance isClosedImmersion_ι_blowupComponent
+    (v : irreducibleComponents (X.singularLocus K).blowup) :
+    IsClosedImmersion (X.blowupComponent v).ι :=
+  (X.blowupComponent v).isClosedImmersion_ι_iff.mpr (by
+    rw [X.coe_blowupComponent]
+    exact isClosed_of_mem_irreducibleComponents _ v.property)
+
 /-- A component of the blowup is proper over `K`: it is also closed in the blowup, which is finite
 over the curve. -/
 instance isProper_blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup) :
     IsProper ((X.blowupComponent v).toScheme ↘ Spec (.of K)) := by
   have := X.isFinite_blowupToBase_singularLocus (atWorstNodal K X)
-  have : IsClosedImmersion (X.blowupComponent v).ι :=
-    .of_isPreimmersion _ (by
-      rw [Opens.range_ι, X.coe_blowupComponent]
-      exact isClosed_of_mem_irreducibleComponents _ v.property)
   rw [blowupComponent_over]
   infer_instance
 
-/-- A component of the blowup has dimension at most that of the curve, which is at most one. -/
-theorem topologicalKrullDim_blowupComponent_le_one
+/-- A component of the blowup of a prestable curve over a field `K`, perfect or not, is smooth of
+relative dimension one over `K`: it is an open subscheme of the blowup, which is smooth of relative
+dimension one over `K`. -/
+instance smoothOfRelativeDimension_blowupComponent
     (v : irreducibleComponents (X.singularLocus K).blowup) :
-    topologicalKrullDim (X.blowupComponent v) ≤ 1 := by
-  have := X.isFinite_blowupToBase_singularLocus (atWorstNodal K X)
-  exact ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase).topologicalKrullDim_le.trans
-    (X.topologicalKrullDim_le_one_of_atWorstNodal (atWorstNodal K X))
+    SmoothOfRelativeDimension 1 ((X.blowupComponent v).toScheme ↘ Spec (.of K)) := by
+  rw [blowupComponent_over]
+  exact IsZariskiLocalAtSource.comp
+    (X.smoothOfRelativeDimension_blowupToBase_singularLocus_comp (atWorstNodal K X)) _
+
+/-- A component of the blowup of a prestable curve over a field `K` is a curve over `K`: an
+integral proper scheme of dimension one. -/
+instance isCurveOver_blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup) :
+    (X.blowupComponent v).toScheme.IsCurveOver K :=
+  IsCurveOver.of_smooth K (X.blowupComponent v).toScheme
+
+/-- Over a separably closed field, a component of the blowup of a prestable curve is geometrically
+connected: it is connected, and stays so after every extension of the base field. -/
+instance geometricallyConnected_blowupComponent [IsSepClosed K]
+    (v : irreducibleComponents (X.singularLocus K).blowup) :
+    GeometricallyConnected ((X.blowupComponent v).toScheme ↘ Spec (.of K)) :=
+  Scheme.Hom.geometricallyConnected_of_isSepClosed _
 
 variable (K) in
 /-- The components of the blowup cover it: every point lies on its own irreducible component. -/
@@ -176,14 +207,6 @@ the blowup is regular. -/
 theorem pairwise_disjoint_blowupComponent :
     _root_.Pairwise (Function.onFun Disjoint (X.blowupComponent (K := K))) :=
   pairwise_disjoint_irreducibleComponentAsOpen (fun _ ↦ inferInstance)
-
-/-- The cohomology of the structure sheaf of a component of the blowup is finite-dimensional: the
-component is a proper integral scheme of dimension at most one. -/
-instance (v : irreducibleComponents (X.singularLocus K).blowup) (n : ℕ) :
-    FiniteDimensional K (TauCeti.AlgebraicGeometry.Scheme.Modules.Cohomology
-      (InvertibleSheaf.trivial (X.blowupComponent v).toScheme).obj n) :=
-  Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one K
-    (X.topologicalKrullDim_blowupComponent_le_one v) n
 
 /-! ### The points over a node -/
 
@@ -203,6 +226,7 @@ def branchPointEquiv (x : ↥(((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ)) :
     ((X.natCard_preimage_blowupToBase_eq_two x).trans_ne two_ne_zero)
   (Finite.equivFinOfCardEq (X.natCard_preimage_blowupToBase_eq_two x)).symm
 
+@[simp]
 theorem blowupToBase_branchPointEquiv (x : ↥(((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ))
     (i : Fin 2) : (X.singularLocus K).blowupToBase (X.branchPointEquiv x i) = x.val :=
   (X.branchPointEquiv x i).property
@@ -382,6 +406,53 @@ theorem dualGraphVertexEquiv_endpoint_eq_iff (e : (X.dualGraph p).Edge) (i : Fin
       (X.branchPointEquiv (X.dualGraphEdgeEquiv p e) i : (X.singularLocus K).blowup) ∈
         (v : Set (X.singularLocus K).blowup) :=
   irreducibleComponentOf_eq_iff
+
+/-- **The half-edges of the dual graph are the branch points.** For a prestable curve `X` over a
+separably closed field with normalization `ν : X^ν ⟶ X`, the pairs of an edge `e` of the dual
+graph and an index `i : Fin 2` correspond to the points of `X^ν` lying over the nodes of `X`, that
+is, outside the inverse image of the smooth locus: the pair `(e, i)` gives the `i`-th point over
+the node of `e`, in the labelling `AlgebraicGeometry.Scheme.branchPointEquiv`. -/
+def dualGraphHalfEdgeEquiv :
+    (X.dualGraph p).Edge × Fin 2 ≃
+      ↥((X.singularLocus K).blowupToBase ⁻¹' ((X ↘ Spec (.of K)).smoothLocus : Set X))ᶜ :=
+  (Equiv.prodCongr (X.dualGraphEdgeEquiv p) (Equiv.refl _)).trans <|
+    (Equiv.sigmaEquivProdOfEquiv fun x ↦ (X.branchPointEquiv x).symm).symm.trans <|
+      Equiv.sigmaSubtypeFiberEquivSubtype (X.singularLocus K).blowupToBase fun _ ↦ Iff.rfl
+
+/-- The point of the normalization at the half-edge `(e, i)` is the `i`-th point over the node of
+the edge `e`. -/
+@[simp]
+theorem coe_dualGraphHalfEdgeEquiv (h : (X.dualGraph p).Edge × Fin 2) :
+    (X.dualGraphHalfEdgeEquiv p h : (X.singularLocus K).blowup) =
+      X.branchPointEquiv (X.dualGraphEdgeEquiv p h.1) h.2 :=
+  -- Each of the three equivalences composed in `dualGraphHalfEdgeEquiv` keeps the point of the
+  -- normalization; Mathlib has no evaluation lemma for `Equiv.sigmaEquivProdOfEquiv` and
+  -- `Equiv.sigmaSubtypeFiberEquivSubtype`, so their definitions are unfolded here, once.
+  (rfl)
+
+/-- The point of the normalization at the half-edge `(e, i)` lies on the component `v` exactly when
+the `i`-th endpoint of `e` is the vertex of `v`. -/
+theorem dualGraphHalfEdgeEquiv_mem_iff (h : (X.dualGraph p).Edge × Fin 2)
+    (v : irreducibleComponents (X.singularLocus K).blowup) :
+    (X.dualGraphHalfEdgeEquiv p h : (X.singularLocus K).blowup) ∈
+        (v : Set (X.singularLocus K).blowup) ↔
+      (X.dualGraph p).endpoint h.1 h.2 = (X.dualGraphVertexEquiv p).symm v := by
+  rw [Equiv.eq_symm_apply, X.dualGraphVertexEquiv_endpoint_eq_iff, coe_dualGraphHalfEdgeEquiv]
+
+/-- **The number of branch points on a component is the valence of its vertex.** For a prestable
+curve `X` over a separably closed field with normalization `ν : X^ν ⟶ X`, the number of points of
+a component `v` of `X^ν` lying over the nodes of `X` is the valence of `v` in the dual graph. A node
+both of whose branches lie on `v` has two points over it on `v`, and counts twice. -/
+theorem natCard_inter_preimage_compl_smoothLocus_eq_valence
+    (v : irreducibleComponents (X.singularLocus K).blowup) :
+    Nat.card ↥((v : Set (X.singularLocus K).blowup) ∩
+        (X.singularLocus K).blowupToBase ⁻¹' ((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ) =
+      (X.dualGraph p).valence ((X.dualGraphVertexEquiv p).symm v) := by
+  rw [DualGraph.valence_def, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+    Nat.card_congr ((X.dualGraphHalfEdgeEquiv p).subtypeEquiv
+      (q := fun b ↦ b.val ∈ (v : Set (X.singularLocus K).blowup))
+      fun h ↦ (X.dualGraphHalfEdgeEquiv_mem_iff p h v).symm), Set.preimage_compl, Set.inter_comm]
+  exact (Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ _)).symm
 
 /-- The dual graphs of a curve with two markings `p` and `p'` have the same edge ends: the ends
 of an edge for `p` and of the edge at the same node for `p'` are the same components of the
