@@ -83,8 +83,9 @@ example (h2 : ν (J.toCompactOpens hJ) = 2) (a b : LieTestFunction I G) :
         (a ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported)
         (b ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported) =
       LieTestFunction.convolution μ a b ⊗ₜ[ℂ]
-        (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported :=
-  convolution_tmul_normalizedIndicator _ μ a b
+        (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported := by
+  intro hν
+  rw [convolution_tmul, HeckeAlgebra.convolution_normalizedIndicator_self]
 
 /-- If `ν` is given by a Haar measure on `Gf`, the involution reverses convolution. -/
 example [MeasurableMul G] [μ.IsMulLeftInvariant] [MeasurableSpace Gf] [BorelSpace Gf]

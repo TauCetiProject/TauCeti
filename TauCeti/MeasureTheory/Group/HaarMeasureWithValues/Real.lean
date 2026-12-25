@@ -26,6 +26,13 @@ public section
 open MeasureTheory TopologicalSpace
 open scoped Pointwise
 
+/-- A compact open subgroup has nonzero real volume for every measure that is finite on compact sets
+and positive on nonempty open sets, in particular for a Haar measure. -/
+theorem OpenSubgroup.measureReal_ne_zero {G : Type*} [Group G] [TopologicalSpace G]
+    [MeasurableSpace G] (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) (m : Measure G)
+    [IsFiniteMeasureOnCompacts m] [m.IsOpenPosMeasure] : m.real (U : Set G) ≠ 0 :=
+  (measureReal_ne_zero_iff hU.measure_lt_top.ne).2 (U.isOpen.measure_ne_zero m ⟨1, U.one_mem⟩)
+
 namespace TauCeti.HaarMeasureWithValues
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
@@ -52,10 +59,7 @@ volume `m(K) / m(U₀)`. -/
 theorem normalized_real_apply {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
     (h : HasUnitProOrder ℝ U₀) (m : Measure G) [m.IsHaarMeasure] (K : CompactOpens G) :
     normalized ℝ U₀ hU₀ h K = m.real K / m.real (U₀ : Set G) := by
-  have h0 : m.real (U₀ : Set G) ≠ 0 :=
-    (ENNReal.toReal_pos (U₀.isOpen.measure_ne_zero m ⟨1, U₀.one_mem⟩)
-      hU₀.measure_lt_top.ne).ne'
-  rw [eq_div_iff h0]
+  rw [eq_div_iff (U₀.measureReal_ne_zero hU₀ m)]
   simpa using ((ofMeasure m).apply_eq_normalized_mul hU₀ h K).symm
 
 end TauCeti.HaarMeasureWithValues

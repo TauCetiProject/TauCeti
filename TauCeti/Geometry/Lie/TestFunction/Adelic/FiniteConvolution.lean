@@ -23,6 +23,9 @@ commute, and they are compatible with the convolution of adelic test functions.
 
 ## Main results
 
+* `TauCeti.AdelicTestFunction.toFunction_finiteConvolutionLeft`,
+  `TauCeti.AdelicTestFunction.toFunction_finiteConvolutionRight`: the values on `G × Gf` are given
+  by convolution of the slices `F (g, ·)` with `k`.
 * `TauCeti.AdelicTestFunction.finiteConvolutionLeft_finiteConvolutionLeft`,
   `TauCeti.AdelicTestFunction.finiteConvolutionRight_finiteConvolutionRight`:
   `k * (k' * F) = (k * k') * F` and `(F * k') * k = F * (k' * k)`.
@@ -90,6 +93,20 @@ theorem finiteSlice_finiteConvolutionRight (g : G) (F : AdelicTestFunction I G G
   | tmul a f =>
     simp only [finiteConvolutionRight_tmul, finiteSlice_tmul, map_smul, LinearMap.smul_apply]
   | add F F' h h' => simp only [map_add, LinearMap.add_apply, h, h']
+
+/-- The values of `k * F`: `(k * F) (g, h) = (k ⋆ F (g, ·)) h`. -/
+@[simp]
+theorem toFunction_finiteConvolutionLeft (F : AdelicTestFunction I G Gf) (g : G) (h : Gf) :
+    toFunction I G Gf (finiteConvolutionLeft ν k F) (g, h) =
+      (ν.convolution k (finiteSlice I Gf g F) : LocallyConstant Gf ℂ) h := by
+  rw [← finiteSlice_apply, finiteSlice_finiteConvolutionLeft]
+
+/-- The values of `F * k`: `(F * k) (g, h) = (F (g, ·) ⋆ k) h`. -/
+@[simp]
+theorem toFunction_finiteConvolutionRight (F : AdelicTestFunction I G Gf) (g : G) (h : Gf) :
+    toFunction I G Gf (finiteConvolutionRight ν k F) (g, h) =
+      (ν.convolution (finiteSlice I Gf g F) k : LocallyConstant Gf ℂ) h := by
+  rw [← finiteSlice_apply, finiteSlice_finiteConvolutionRight]
 
 /-- Left convolution is a left action: `k * (k' * F) = (k * k') * F`. -/
 theorem finiteConvolutionLeft_finiteConvolutionLeft (F : AdelicTestFunction I G Gf) :

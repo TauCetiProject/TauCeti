@@ -36,8 +36,8 @@ of adelic test functions is proved in `TauCeti.Geometry.Lie.TestFunction.Adelic.
 * `TauCeti.AdelicTestFunction.involution_finiteIdempotentLeft`,
   `TauCeti.AdelicTestFunction.involution_finiteIdempotentRight`: `(e_J * F)^* = F^* * e_J` and
   `(F * e_J)^* = e_J * F^*`, if the volumes of the Haar measure on `Gf` are real.
-* `TauCeti.AdelicTestFunction.exists_finiteIdempotent_eq_self`: every adelic test function is fixed
-  by the two projections of some `J`.
+* `TauCeti.AdelicTestFunction.exists_finiteIdempotent_eq_self`: if `ν ≠ 0`, every adelic
+  test function is fixed by the two projections of some `J`.
 -/
 
 public section
@@ -138,29 +138,19 @@ theorem involution_finiteIdempotentRight (F : AdelicTestFunction I G Gf) :
 
 end Involution
 
-/-- `(a ⊗ e_J) * (b ⊗ e_J) = (a * b) ⊗ e_J`. -/
-theorem convolution_tmul_normalizedIndicator [Group G] [LieGroup I ∞ G] [MeasurableSpace G]
-    [OpensMeasurableSpace G] (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
-    (a b : LieTestFunction I G) :
-    convolution μ ν
-        (a ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported)
-        (b ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported) =
-      LieTestFunction.convolution μ a b ⊗ₜ[ℂ]
-        (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported := by
-  rw [convolution_tmul, HeckeAlgebra.convolution_normalizedIndicator_self]
-
 end Idempotent
 
-/-- Every adelic test function is fixed by the left and right projections of some compact open
-subgroup, when all compact open subgroups have invertible volume. -/
+/-- For a nonzero Haar measure on `Gf`, every adelic test function is fixed by the left and right
+projections of some compact open subgroup. -/
 theorem exists_finiteIdempotent_eq_self [NonarchimedeanGroup Gf] [WeaklyLocallyCompactSpace Gf]
-    [T2Space Gf] {ν : HaarMeasureWithValues ℂ Gf}
-    (hν : ∀ (J : OpenSubgroup Gf) (hJ : IsCompact (J : Set Gf)), IsUnit (ν (J.toCompactOpens hJ)))
-    (F : AdelicTestFunction I G Gf) :
-    ∃ (J : OpenSubgroup Gf) (hJ : IsCompact (J : Set Gf)),
-      finiteIdempotentLeft (hν J hJ) F = F ∧ finiteIdempotentRight (hν J hJ) F = F := by
+    [T2Space Gf] {ν : HaarMeasureWithValues ℂ Gf} (hν : ν ≠ 0) (F : AdelicTestFunction I G Gf) :
+    ∃ (J : OpenSubgroup Gf) (hJ : IsCompact (J : Set Gf)) (h : IsUnit (ν (J.toCompactOpens hJ))),
+      finiteIdempotentLeft h F = F ∧ finiteIdempotentRight h F = F := by
   obtain ⟨J, hJ, h⟩ := exists_isCompact_openSubgroup_forall_toFunction_eq F
-  exact ⟨J, hJ, (finiteIdempotentLeft_eq_self_iff _ F).2 fun u hu g x ↦ (h u hu g x).1,
+  have : CompactSpace J := isCompact_iff_compactSpace.1 hJ
+  exact ⟨J, hJ, isUnit_iff_ne_zero.2
+      (HaarMeasureWithValues.apply_toCompactOpens_ne_zero hJ (hasUnitProOrder_of_algebra ℚ) hν),
+    (finiteIdempotentLeft_eq_self_iff _ F).2 fun u hu g x ↦ (h u hu g x).1,
     (finiteIdempotentRight_eq_self_iff _ F).2 fun u hu g x ↦ (h u hu g x).2⟩
 
 end TauCeti.AdelicTestFunction

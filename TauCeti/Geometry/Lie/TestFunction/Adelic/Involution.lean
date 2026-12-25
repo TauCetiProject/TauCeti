@@ -83,14 +83,14 @@ theorem support_involution (F : AdelicTestFunction I G Gf) :
   ext p
   simp
 
-end Inv
-
 /-- The support closure of `F^*` is the inverse of the support closure of `F`. -/
 @[simp]
-theorem tsupport_involution [IsTopologicalGroup Gf] (F : AdelicTestFunction I G Gf) :
+theorem tsupport_involution (F : AdelicTestFunction I G Gf) :
     tsupport (toFunction I G Gf (involution I G Gf F)) = (tsupport (toFunction I G Gf F))⁻¹ := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   rw [tsupport, support_involution, ← inv_closure, tsupport]
+
+end Inv
 
 /-- **The involution reverses convolution products**, `(F * F')^* = F'^* * F^*`, for a
 left-invariant measure on `G` and a Haar measure on `Gf` with real volumes. -/

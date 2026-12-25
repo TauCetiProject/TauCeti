@@ -14,6 +14,7 @@ import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
 # Test functions on the product of a Lie group and a locally profinite group
@@ -143,6 +144,7 @@ theorem toFunction_injective [T2Space Gf] : Injective (toFunction I G Gf) := by
   simp only [scalarRightHom_apply, archimedeanSlice_apply, h]
 
 /-- Two adelic test functions with the same values on `G × Gf` are equal. -/
+@[ext]
 theorem ext [T2Space Gf] {F F' : AdelicTestFunction I G Gf}
     (h : ∀ p, toFunction I G Gf F p = toFunction I G Gf F' p) : F = F' :=
   toFunction_injective (funext h)
@@ -164,13 +166,8 @@ theorem hasCompactSupport_toFunction (F : AdelicTestFunction I G Gf) :
     HasCompactSupport (toFunction I G Gf F) := by
   induction F using TensorProduct.inductionOn with
   | tmul a f =>
-    refine HasCompactSupport.intro' (a.hasCompactSupport.isCompact.prod
-      (mem_compactlySupported.1 f.property).isCompact)
-      ((isClosed_tsupport _).prod (isClosed_tsupport _)) fun p hp ↦ ?_
-    rw [toFunction_tmul]
-    by_cases h : p.1 ∈ tsupport a
-    · rw [image_eq_zero_of_notMem_tsupport fun h' ↦ hp ⟨h, h'⟩, mul_zero]
-    · rw [image_eq_zero_of_notMem_tsupport h, zero_mul]
+    simpa only [funext (toFunction_tmul a f)] using
+      hasCompactSupport_fst_mul_snd a.hasCompactSupport (mem_compactlySupported.1 f.property)
   | add F F' h₁ h₂ =>
     rw [map_add]
     exact h₁.add h₂

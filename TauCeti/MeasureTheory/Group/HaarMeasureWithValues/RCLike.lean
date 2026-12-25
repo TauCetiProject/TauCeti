@@ -27,6 +27,8 @@ functions with compact support is given by the usual integral.
 
 ## Main results
 
+* `TauCeti.HaarMeasureWithValues.ofMeasureRCLike_real`: for `𝕜 = ℝ` it is
+  `TauCeti.HaarMeasureWithValues.ofMeasure m`, so the results below apply to `ofMeasure m`.
 * `TauCeti.HaarMeasureWithValues.integral_ofMeasureRCLike`: its integral is the Bochner integral.
 * `TauCeti.HaarMeasureWithValues.convolution_ofMeasureRCLike_apply`:
   `(f₁ ⋆ f₂)(x) = ∫ f₁(y) f₂(y⁻¹x) dm(y)`.
@@ -63,9 +65,18 @@ left-invariant measure `m` that is finite on compact sets. -/
 noncomputable def ofMeasureRCLike : HaarMeasureWithValues 𝕜 G :=
   (ofMeasure m).map (algebraMap ℝ 𝕜 : ℝ →+ 𝕜)
 
+/-- `ofMeasureRCLike 𝕜 m` is the image of the `ℝ`-valued Haar measure `ofMeasure m` in `𝕜`. -/
+theorem ofMeasureRCLike_eq_map :
+    ofMeasureRCLike 𝕜 m = (ofMeasure m).map (algebraMap ℝ 𝕜 : ℝ →+ 𝕜) :=
+  (rfl)
+
 @[simp]
 theorem ofMeasureRCLike_apply (K : CompactOpens G) : ofMeasureRCLike 𝕜 m K = (m.real K : 𝕜) := by
-  simp [ofMeasureRCLike]
+  simp [ofMeasureRCLike_eq_map]
+
+/-- For `𝕜 = ℝ`, `ofMeasureRCLike ℝ m` is the Haar measure `ofMeasure m`. -/
+theorem ofMeasureRCLike_real : ofMeasureRCLike ℝ m = ofMeasure m :=
+  ext fun K ↦ by simp
 
 /-- The volumes of `ofMeasureRCLike 𝕜 m` are real, hence fixed by conjugation. -/
 theorem map_conj_ofMeasureRCLike :
@@ -104,8 +115,6 @@ end Invariant
 /-- For a Haar measure, the volume of a compact open subgroup is a unit. -/
 theorem isUnit_ofMeasureRCLike_apply (m : Measure G) [m.IsHaarMeasure] (U : OpenSubgroup G)
     (hU : IsCompact (U : Set G)) : IsUnit (ofMeasureRCLike 𝕜 m (U.toCompactOpens hU)) := by
-  have h0 : m.real (U : Set G) ≠ 0 :=
-    (ENNReal.toReal_pos (U.isOpen.measure_ne_zero m ⟨1, U.one_mem⟩) hU.measure_lt_top.ne).ne'
-  simpa [isUnit_iff_ne_zero] using h0
+  simpa [isUnit_iff_ne_zero] using U.measureReal_ne_zero hU m
 
 end TauCeti.HaarMeasureWithValues
