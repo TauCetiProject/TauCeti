@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
-import TauCeti.LinearAlgebra.LinearIndependent.Unitriangular
 
 /-!
 # The Gram-Schmidt process: coefficients, regularity, and projections
@@ -180,8 +178,9 @@ theorem _root_.InitialSeg.gramSchmidt_comp {ι' : Type*} [LinearOrder ι'] [Loca
 @[simp]
 theorem gramSchmidt_comp_orderIso {ι' : Type*} [LinearOrder ι'] [LocallyFiniteOrderBot ι']
     (e : ι ≃o ι') (f : ι' → E) (i : ι) :
-    gramSchmidt 𝕜 (f ∘ e) i = gramSchmidt 𝕜 f (e i) :=
-  e.toInitialSeg.gramSchmidt_comp f i
+    gramSchmidt 𝕜 (f ∘ e) i = gramSchmidt 𝕜 f (e i) := by
+  have he : ⇑e.toInitialSeg = e := rfl
+  simpa only [he] using e.toInitialSeg.gramSchmidt_comp (𝕜 := 𝕜) f i
 
 /-- The Gram–Schmidt residual paired with its original input has squared norm. -/
 @[simp]
@@ -190,22 +189,6 @@ theorem inner_gramSchmidt_eq_norm_sq (f : ι → E) (j : ι) :
   simpa only [inner_self_eq_norm_sq_to_K] using
     (TauCeti.inner_gramSchmidt_eq_inner_of_inner_eq_zero
       (u := gramSchmidt 𝕜 f j) (fun i hi ↦ gramSchmidt_inv_triangular 𝕜 f hi)).symm
-
-/-- A family is linearly independent exactly when all its Gram–Schmidt residuals are nonzero. -/
-theorem linearIndependent_iff_gramSchmidt_ne_zero {f : ι → E} :
-    LinearIndependent 𝕜 f ↔ ∀ i, gramSchmidt 𝕜 f i ≠ 0 := by
-  refine ⟨fun hf i ↦ gramSchmidt_ne_zero i hf, fun h ↦ ?_⟩
-  have hgs := linearIndependent_of_ne_zero_of_inner_eq_zero h (gramSchmidt_pairwise_orthogonal 𝕜 f)
-  refine hgs.of_eq_add_mem_span_image_Iio fun i ↦ ⟨f i - gramSchmidt 𝕜 f i, ?_, by abel⟩
-  rw [span_gramSchmidt_Iio]
-  exact sub_gramSchmidt_mem_span_Iio f i
-
-/-- Two families with the same Gram–Schmidt residuals are both linearly independent or both
-dependent. -/
-theorem linearIndependent_iff_of_gramSchmidt_eq {f g : ι → E}
-    (h : gramSchmidt 𝕜 g = gramSchmidt 𝕜 f) :
-    LinearIndependent 𝕜 g ↔ LinearIndependent 𝕜 f := by
-  simp only [linearIndependent_iff_gramSchmidt_ne_zero, h]
 
 /-- The length of a Gram–Schmidt residual is at most the length of its original input. -/
 theorem _root_.TauCeti.norm_gramSchmidt_le_norm {f : ι → E} {i : ι} :

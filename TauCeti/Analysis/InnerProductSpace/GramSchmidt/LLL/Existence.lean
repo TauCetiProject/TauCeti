@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic
-import TauCeti.Algebra.Module.ZLattice.Basic
-import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Potential
+import TauCeti.Algebra.Module.ZLattice.LiftBaseChange
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Swap
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Swap
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.LinearAlgebra.Span.Basic

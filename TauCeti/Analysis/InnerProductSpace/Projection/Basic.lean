@@ -664,18 +664,6 @@ theorem norm_starProjection_singleton (v w : E) :
     abs_of_nonneg (by positivity)]
   field_simp
 
-/-- If `x` is orthogonal to `u`, the squared area spanned by `u` and `x + P w`, with `P` the
-projection onto the line of `u`, is `‖u‖ ^ 2 * ‖x‖ ^ 2`. -/
-theorem norm_sq_mul_norm_add_starProjection_sq {u x : E} (hux : inner 𝕜 u x = 0) (w : E) :
-    ‖u‖ ^ 2 * ‖x + (𝕜 ∙ u).starProjection w‖ ^ 2 -
-      ‖inner 𝕜 u (x + (𝕜 ∙ u).starProjection w)‖ ^ 2 = ‖u‖ ^ 2 * ‖x‖ ^ 2 := by
-  have hxu : inner 𝕜 x u = 0 := inner_eq_zero_symm.mp hux
-  rw [starProjection_singleton]
-  generalize inner 𝕜 u w / ((‖u‖ ^ 2 : ℝ) : 𝕜) = a
-  rw [norm_add_sq (𝕜 := 𝕜)]
-  simp [inner_add_right, inner_smul_right, hxu, hux, norm_smul, inner_self_eq_norm_sq_to_K]
-  ring
-
 section Real
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]

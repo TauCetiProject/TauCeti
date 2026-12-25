@@ -13,10 +13,13 @@ import Mathlib.Order.Interval.Set.LinearOrder
 /-!
 # Interval set identities in a linear order
 
-This file collects set-difference identities for intervals in a linear order, extending
-`Mathlib.Order.Interval.Set.LinearOrder`.
+This file collects identities for intervals in a linear order, extending
+`Mathlib.Order.Interval.Set.LinearOrder`: set differences of intervals, and images of `Iio` under
+the exchange of two adjacent indices.
 
 * `Set.Ioc_sdiff_Ioc_of_le`: subtracting `Ioc c a` from `Ioc c b` when `c ≤ a` leaves `Ioc a b`.
+* `Set.image_comp_swap_Iio`: exchanging the values of a family at two adjacent indices `j ⋖ k`
+  does not change its image of `Iio i`, for `i ≠ k`.
 -/
 
 public section
@@ -30,7 +33,8 @@ theorem Ioc_sdiff_Ioc_of_le {α : Type*} [LinearOrder α] {c a b : α} (hca : c 
     sdiff_eq_empty.mpr Ioc_subset_Ioi_self, empty_union, Ioc_sdiff_Iic,
     max_eq_right hca]
 
-/-- The exchange of `j ⋖ k` permutes the indices below `i`, for every `i ≠ k`. -/
+/-- Exchanging the values of a family `c` at two adjacent indices `j ⋖ k` does not change the image
+of `Set.Iio i`, for every `i ≠ k`. -/
 theorem image_comp_swap_Iio {ι α : Type*} [LinearOrder ι] {j k : ι} (c : ι → α)
     (hjk : j ⋖ k) {i : ι} (hik : i ≠ k) :
     (c ∘ Equiv.swap j k) '' Set.Iio i = c '' Set.Iio i := by

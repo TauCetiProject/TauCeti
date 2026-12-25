@@ -10,17 +10,19 @@ public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.InnerProductSpace.Gram.Integral
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.GramDet
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Swap
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Swap
 
 /-!
-# The exchange step and the potential of the LLL algorithm
+# The potential of the LLL algorithm
 
 The reduction algorithm of Lenstra, Lenstra and Lovász exchanges two adjacent vectors `cⱼ`, `cₖ` of
 a family `c` in a real inner product space when the Lovász condition fails at `(j, k)`. With the
 Gram–Schmidt residuals `c*ᵢ` and the coefficients `μᵢⱼ`, the new residual at `j` is
-`c*ₖ + μₖⱼ c*ⱼ`. The potential `∏ᵢ ‖c*ᵢ‖ ^ (2 (n - 1 - i))`, the product of the Gram determinants
-of the proper initial segments of `c`, drops by a factor below `3/4` at such an exchange when `c`
-is linearly independent. For such a family with integral Gram matrix it is at least `1`.
+`c*ₖ + μₖⱼ c*ⱼ` (`InnerProductSpace.gramSchmidt_comp_swap_left`). The potential
+`∏ᵢ ‖c*ᵢ‖ ^ (2 (n - 1 - i))`, the product of the Gram determinants of the proper initial segments
+of `c`, drops by a factor below `3/4` at such an exchange when `c` is linearly independent. For such
+a family with integral Gram matrix it is at least `1`.
 
 ## Main definitions
 
@@ -28,9 +30,6 @@ is linearly independent. For such a family with integral Gram matrix it is at le
 
 ## Main results
 
-* `InnerProductSpace.gramSchmidt_comp_swap_left` and
-  `InnerProductSpace.norm_gramSchmidt_comp_swap_left_sq`: the residual at `j` after the exchange
-  and its squared length.
 * `InnerProductSpace.lllPotential_eq_prod_det_gram`: the potential as a product of Gram
   determinants.
 * `InnerProductSpace.lllPotential_nonneg`, `LinearIndependent.lllPotential_pos` and
@@ -57,29 +56,6 @@ open Finset
 namespace InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-section Swap
-
-variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
-
-/-- After the exchange of the adjacent vectors `c j` and `c k`, the Gram–Schmidt residual at `j` is
-`c*ₖ + μₖⱼ c*ⱼ`. -/
-theorem gramSchmidt_comp_swap_left (c : ι → E) {j k : ι} (hjk : j ⋖ k) :
-    gramSchmidt ℝ (c ∘ Equiv.swap j k) j =
-      gramSchmidt ℝ c k + lllCoefficient c k j • gramSchmidt ℝ c j := by
-  rw [gramSchmidt_comp_swap_left_eq_add_starProjection c hjk, Submodule.starProjection_singleton,
-    lllCoefficient_def, real_inner_comm, RCLike.ofReal_real_eq_id, id]
-
-/-- After the exchange of the adjacent vectors `c j` and `c k`, the squared length of the
-Gram–Schmidt residual at `j` is `‖c*ₖ‖² + μₖⱼ² ‖c*ⱼ‖²`. -/
-theorem norm_gramSchmidt_comp_swap_left_sq (c : ι → E) {j k : ι} (hjk : j ⋖ k) :
-    ‖gramSchmidt ℝ (c ∘ Equiv.swap j k) j‖ ^ 2 =
-      ‖gramSchmidt ℝ c k‖ ^ 2 + lllCoefficient c k j ^ 2 * ‖gramSchmidt ℝ c j‖ ^ 2 := by
-  rw [gramSchmidt_comp_swap_left c hjk, norm_add_sq_real, real_inner_smul_right,
-    gramSchmidt_orthogonal ℝ c hjk.lt.ne', norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-  ring
-
-end Swap
 
 variable {n : ℕ}
 
@@ -120,9 +96,11 @@ theorem lllPotential_eq_prod_det_gram (b : Fin n → E) :
       ∏ i ∈ Iio m, ‖gramSchmidt ℝ b i‖ ^ 2 := by
     let e : Fin m ≤i Fin n := ⟨(Fin.castLEOrderEmb m.is_lt.le).ltEmbedding, fun i l hl ↦
       ⟨⟨l, hl.trans i.is_lt⟩, rfl⟩⟩
+    have he : ⇑e = Fin.castLE m.is_lt.le := rfl
     rw [Matrix.det_gram_eq_prod_norm_gramSchmidt_sq, RCLike.ofReal_real_eq_id, id,
       ← Fin.prod_castLE_eq_prod_Iio m (fun i ↦ ‖gramSchmidt ℝ b i‖ ^ 2)]
-    exact prod_congr rfl fun i _ ↦ congrArg (fun v ↦ ‖v‖ ^ 2) (e.gramSchmidt_comp b i)
+    refine prod_congr rfl fun i _ ↦ ?_
+    rw [← he, e.gramSchmidt_comp]
   simp_rw [hdet]
   rw [lllPotential_def, prod_comm' (t' := univ) (s' := fun i ↦ Ioi i) (by simp)]
   refine prod_congr rfl fun i _ ↦ ?_

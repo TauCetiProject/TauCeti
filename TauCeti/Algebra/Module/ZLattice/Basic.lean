@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.ZLattice.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 import TauCeti.Algebra.Module.ZLattice.BaseChange
-import TauCeti.Algebra.Module.ZLattice.LiftBaseChange
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
 
@@ -92,8 +91,6 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
   space is discrete.
 * `AddMonoidHom.exists_continuousLinearMap_eq_on_lattice`: an additive homomorphism from a full
   lattice into a real topological vector space extends to a continuous `ℝ`-linear map.
-* `LinearIndependent.finite_inter_span_int`: the `ℤ`-span of a finite linearly independent family
-  in a real normed space meets every bounded set in a finite set.
 -/
 
 public section
@@ -513,18 +510,3 @@ theorem ZLattice.isAddFundamentalDomain_op {ι : Type*} [Finite ι] [MeasurableS
   isAddFundamentalDomain_op_iff.2 (ZLattice.isAddFundamentalDomain b μ)
 
 end
-
-/-- **Discreteness of the integer span of an independent family**: the `ℤ`-span of a finite linearly
-independent family in a real normed space, of any dimension, meets every bounded set in a finite
-set. -/
-theorem LinearIndependent.finite_inter_span_int {E ι : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [Finite ι] {b : ι → E} (hb : LinearIndependent ℝ b) {s : Set E}
-    (hs : Bornology.IsBounded s) : (s ∩ Submodule.span ℤ (Set.range b)).Finite := by
-  let : Fintype ι := Fintype.ofFinite ι
-  refine ((hb.finite_setOf_sum_intCast_smul_mem hs).image
-    (fun a : ι → ℤ ↦ ∑ i, (a i : ℝ) • b i)).subset ?_
-  rintro x ⟨hxs, hx⟩
-  obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp hx
-  refine ⟨a, ?_, ?_⟩
-  · simpa only [Set.mem_ofPred_eq, Int.cast_smul_eq_zsmul] using hxs
-  · simp only [Int.cast_smul_eq_zsmul]

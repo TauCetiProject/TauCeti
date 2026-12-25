@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.LinearIndependent.Unitriangular
 
 /-!
 # Gram–Schmidt invariance under unitriangular changes
@@ -19,6 +20,10 @@ allows the residuals to be used without choosing a representative of the unitria
 The residual at an index is characterized by two conditions, the congruence with the input modulo
 the span of the strictly earlier inputs and the orthogonality to that span
 (`InnerProductSpace.eq_gramSchmidt_iff`).
+
+A family is linearly independent exactly when all its residuals are nonzero
+(`InnerProductSpace.linearIndependent_iff_gramSchmidt_ne_zero`), so families with the same residuals
+are independent together (`InnerProductSpace.linearIndependent_iff_of_gramSchmidt_eq`).
 
 The application to Bessel frames is `New.orthoFrame_besselS_mul` in
 `grh/src/New/Spanning/Bessel/Basic.lean` of lsernau/grh-lean
@@ -96,6 +101,22 @@ theorem gramSchmidt_eq_iff_sub_mem_span_Iio {f g : ι → E} :
     apply gramSchmidt_apply_eq_of_span_Iio_eq_of_sub_mem _ (h j)
     rw [← span_gramSchmidt_Iio 𝕜 g, ← span_gramSchmidt_Iio 𝕜 f]
     exact congrArg (span 𝕜) (Set.image_congr fun k hk ↦ ih k (Set.mem_Iio.mp hk))
+
+/-- A family is linearly independent exactly when all its Gram–Schmidt residuals are nonzero. -/
+theorem linearIndependent_iff_gramSchmidt_ne_zero {f : ι → E} :
+    LinearIndependent 𝕜 f ↔ ∀ i, gramSchmidt 𝕜 f i ≠ 0 := by
+  refine ⟨fun hf i ↦ gramSchmidt_ne_zero i hf, fun h ↦ ?_⟩
+  have hgs := linearIndependent_of_ne_zero_of_inner_eq_zero h (gramSchmidt_pairwise_orthogonal 𝕜 f)
+  refine hgs.of_eq_add_mem_span_image_Iio fun i ↦ ⟨f i - gramSchmidt 𝕜 f i, ?_, by abel⟩
+  rw [span_gramSchmidt_Iio]
+  exact sub_gramSchmidt_mem_span_Iio f i
+
+/-- Two families with the same Gram–Schmidt residuals are both linearly independent or both
+dependent. -/
+theorem linearIndependent_iff_of_gramSchmidt_eq {f g : ι → E}
+    (h : gramSchmidt 𝕜 g = gramSchmidt 𝕜 f) :
+    LinearIndependent 𝕜 g ↔ LinearIndependent 𝕜 f := by
+  simp only [linearIndependent_iff_gramSchmidt_ne_zero, h]
 
 /-- Gram–Schmidt is unchanged under an upper unitriangular change of columns. -/
 theorem gramSchmidt_eq_of_isUpperUnitriangular [Fintype ι] (f : ι → E) {A : Matrix ι ι 𝕜}

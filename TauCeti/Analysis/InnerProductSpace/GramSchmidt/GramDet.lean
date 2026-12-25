@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Coefficients
-import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 
 /-!
 # The Gram determinant as a product of Gram–Schmidt lengths
@@ -46,8 +46,7 @@ theorem det_gram_eq_prod_norm_gramSchmidt_sq {𝕜 E ι : Type*} [RCLike 𝕜] [
     conv_lhs => rw [hsum]
     rw [det_gram_sum_smul_of_det_eq_one (by rw [det_transpose, hU.det_eq_one]),
       (det_gram_eq_prod_norm_sq_iff _).mpr (.inr (gramSchmidt_pairwise_orthogonal 𝕜 f))]
-    push_cast
-    rfl
+    simp
   · obtain ⟨i, hi⟩ : ∃ i, gramSchmidt 𝕜 f i = 0 := by
       simpa using mt linearIndependent_iff_gramSchmidt_ne_zero.mpr hf
     rw [Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi]), RCLike.ofReal_zero]
