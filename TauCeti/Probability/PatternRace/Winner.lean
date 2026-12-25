@@ -64,16 +64,10 @@ theorem mem_firstWins_iff :
   rw [mem_firstWins]
   constructor
   · rintro ⟨hτ, hi⟩
-    have hcoe := ENat.natCast_toNat hτ
-    refine ⟨_, Nat.cast_le.1 (one_le_raceTime.trans_eq hcoe.symm), hi, fun m hm hmτ ↦ ?_⟩
-    exact lt_raceTime_iff.1 ((Nat.cast_lt.2 hmτ).trans_eq hcoe) m hm le_rfl
+    obtain ⟨hn, -, hlt⟩ := raceTime_eq_iff.1 (ENat.natCast_toNat hτ).symm
+    exact ⟨_, hn, hi, hlt⟩
   · rintro ⟨n, hn, hi, hlt⟩
-    have hτ : raceTime A h X ω = n := by
-      refine (raceTime_le hn hi).antisymm (not_lt.1 fun hτn ↦ ?_)
-      obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hτn.ne_top
-      obtain ⟨m, hm, hmk, j, hj⟩ := raceTime_le_iff.1 hk.ge
-      exact hlt m hm (hmk.trans_lt (Nat.cast_lt.1 (hk.trans_lt hτn))) j hj
-    rw [hτ, ENat.toNat_natCast]
+    rw [raceTime_eq_iff.2 ⟨hn, ⟨i, hi⟩, hlt⟩, ENat.toNat_natCast]
     exact ⟨ENat.natCast_ne_top n, hi⟩
 
 /-- Some pattern wins the race iff the race ends. -/
