@@ -36,11 +36,13 @@ models `G ⋊ C₂` of abelian groups `G` of odd order, reduce to ordinary multi
   integral homology in positive even degrees.
 * `TauCeti.groupHomology.natCard_nsmul_eq_zero_of_index_eq_two`: for `H` of index two, `|H|`
   kills `Hᵢ(G, ℤ)` for positive even `i`.
-* `TauCeti.groupHomology.odd_natCard_groupHomology_of_index_eq_two`: that group has odd order.
-* `TauCeti.groupHomology.coresCoinvariantsEquivOfIndexEqTwo`: for normal `H`, corestriction
-  identifies the coinvariants `Hᵢ(H, ℤ)_G` with `Hᵢ(G, ℤ)`.
-* `TauCeti.groupHomology.commutatorSpan_eq_bot_of_index_eq_two`: `Q_c = 0` for every set `c` of
-  involutions of `G`.
+* `TauCeti.groupHomology.odd_natCard_groupHomology_of_index_eq_two`: for `H` of odd order, that
+  group has odd order.
+* `TauCeti.groupHomology.coresCoinvariants_bijective_of_index_eq_two`: for normal `H` of odd order,
+  corestriction from the coinvariants `Hᵢ(H, ℤ)_G` to `Hᵢ(G, ℤ)` is bijective, so the equivalence
+  `TauCeti.groupHomology.coresCoinvariantsEquiv` identifies them.
+* `TauCeti.groupHomology.commutatorSpan_eq_bot_of_index_eq_two`: for `H` of odd order, `Q_c = 0`
+  for every set `c` of involutions of `G`.
 
 ## References
 
@@ -121,37 +123,15 @@ theorem commutatorSpan_eq_bot_of_index_eq_two (hodd : Odd (Nat.card H)) (hidx : 
 
 variable [H.Normal]
 
-/-- For a normal subgroup `H` of odd order and index two, corestriction from the coinvariants of
-the conjugation action of `G` on `Hᵢ(H, ℤ)` to `Hᵢ(G, ℤ)` is bijective, for every positive even
-`i`. -/
+/-- **The homology of a group with a normal subgroup of odd order and index two**: corestriction
+from the coinvariants `Hᵢ(H, ℤ)_G` of the conjugation action to `Hᵢ(G, ℤ)` is bijective, for every
+positive even `i`. In degree two this identifies the Schur multiplier `M(G)` with `M(H)_G`. The
+equivalence is `TauCeti.groupHomology.coresCoinvariantsEquiv`, whose hypotheses are discharged as in
+this proof. -/
 theorem coresCoinvariants_bijective_of_index_eq_two (hodd : Odd (Nat.card H))
     (hidx : H.index = 2) {n : ℕ} (hn : Even (n + 1)) :
     Function.Bijective (coresCoinvariants H (Rep.trivial ℤ G ℤ) (n + 1)) :=
   coresCoinvariants_bijective H _ (hidx ▸ Nat.coprime_two_right.2 hodd)
     fun x ↦ ⟨1, by rw [pow_one, natCard_nsmul_eq_zero_of_index_eq_two hidx hn]⟩
-
-/-- **The homology of a group with a normal subgroup of odd order and index two**: corestriction
-identifies the coinvariants `Hᵢ(H, ℤ)_G` of the conjugation action with `Hᵢ(G, ℤ)`, for every
-positive even `i`. In degree two this identifies the Schur multiplier `M(G)` with `M(H)_G`.
-
-This is an `≃+`: over `ℤ`, the instance `Module ℤ` found for `Representation.Coinvariants` is
-`AddCommGroup.toIntModule`, which is not definitionally the module structure the coinvariants
-inherit from the representation. The `ℤ`-linear equivalence for the latter is
-`TauCeti.groupHomology.coresCoinvariantsEquiv`, which has the same underlying function. -/
-noncomputable def coresCoinvariantsEquivOfIndexEqTwo (hodd : Odd (Nat.card H))
-    (hidx : H.index = 2) {n : ℕ} (hn : Even (n + 1)) :
-    Representation.Coinvariants (conjNormalRepresentation H (Rep.trivial ℤ G ℤ) (n + 1)) ≃+
-      groupHomology (Rep.trivial ℤ G ℤ) (n + 1) :=
-  AddEquiv.ofBijective (coresCoinvariants H (Rep.trivial ℤ G ℤ) (n + 1)).toAddMonoidHom
-    (coresCoinvariants_bijective_of_index_eq_two hodd hidx hn)
-
-/-- `coresCoinvariantsEquivOfIndexEqTwo` is `coresCoinvariants`; it sends the class of `z` to the
-corestriction of `z` (`groupHomology.coresCoinvariants_mk`). -/
-@[simp]
-theorem coe_coresCoinvariantsEquivOfIndexEqTwo (hodd : Odd (Nat.card H)) (hidx : H.index = 2)
-    {n : ℕ} (hn : Even (n + 1)) :
-    ⇑(coresCoinvariantsEquivOfIndexEqTwo hodd hidx hn) =
-      coresCoinvariants H (Rep.trivial ℤ G ℤ) (n + 1) :=
-  (rfl)
 
 end TauCeti.groupHomology
