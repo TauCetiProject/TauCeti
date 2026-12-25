@@ -49,6 +49,7 @@ variable {E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurab
   [NormedSpace ℝ F]
   {φ : E → 𝕜} {f : E → F}
 
+omit [NormedSpace ℝ 𝕜] in
 /-- Let `φ` be essentially bounded and continuous at `0`, and let `f` be integrable. Then
 `∫ φ (z - s • y) • f y ∂y` converges to `φ 0 • ∫ f` as `s → 0⁺` and `z → 0`. -/
 theorem _root_.MeasureTheory.MemLp.tendsto_integral_comp_sub_smul_smul
