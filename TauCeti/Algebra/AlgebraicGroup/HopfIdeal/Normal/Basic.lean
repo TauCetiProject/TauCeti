@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.TensorIdeal
@@ -38,6 +39,8 @@ cut out by `J`, namely its normal closure.
 * `TauCeti.HopfIdeal.isNormal_iSup`: arbitrary suprema of normal Hopf ideals are normal.
 * `TauCeti.HopfIdeal.normalCore`: the largest normal Hopf ideal below a given Hopf ideal.
 * `TauCeti.HopfIdeal.IsNormal.map`: normality is preserved by the image of a Hopf ideal.
+* `TauCeti.HopfIdeal.IsNormal.map_includeLeft_sup_map_includeRight`: a product of normal closed
+  subgroups is normal.
 * `TauCeti.HopfIdeal.IsNormal.comapOfSurjective_of_bijective`: normality is preserved by
   pullback along a bijective bialgebra morphism.
 * `TauCeti.CommHopfAlgCat.NormalHopfIdeal`: the normal Hopf ideals, ordered by inclusion.
@@ -139,6 +142,15 @@ theorem IsNormal.sup {I J : HopfIdeal R H} (hI : I.IsNormal) (hJ : J.IsNormal) :
     (I ⊔ J).IsNormal := by
   rw [isNormal_def, sup_toIdeal, Ideal.map_sup, Ideal.rightTensorIdeal_sup]
   exact sup_le_sup hI hJ
+
+/-- A product of normal closed subgroups is normal in the product group: if the Hopf ideals `I`
+of `H` and `J` of `K` are normal, so is the Hopf ideal `I ⊗ K + H ⊗ J` of `H ⊗[R] K`. -/
+theorem IsNormal.map_includeLeft_sup_map_includeRight {K : Type w} [CommSemiring K]
+    [HopfAlgebra R K] {I : HopfIdeal R H} {J : HopfIdeal R K} (hI : I.IsNormal)
+    (hJ : J.IsNormal) :
+    (I.map (Bialgebra.TensorProduct.includeLeft (H₂ := K)) ⊔
+      J.map (Bialgebra.TensorProduct.includeRight (H₁ := H))).IsNormal :=
+  (hI.map _).sup (hJ.map _)
 
 /-- The supremum of a set of normal Hopf ideals is normal. -/
 theorem isNormal_sSup {s : Set (HopfIdeal R H)} (hs : ∀ I ∈ s, I.IsNormal) :

@@ -54,6 +54,19 @@ theorem coinvariants_corestrict_regular :
     AlgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_toAlgHom,
     Bialgebra.comulAlgHom_apply, mem_coinvariants_iff]
 
+/-- The fixed vectors of the regular comodule corestricted to the quotient Hopf algebra of a
+closed subgroup are, as a submodule, the functions invariant under right translation by the
+subgroup. -/
+theorem toSubmodule_fixedSubcomodule_corestrict_regular :
+    letI : Comodule R (H ⧸ I.toIdeal) H :=
+      Comodule.Corestrict (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal).toCoalgHom
+    (Comodule.fixedSubcomodule R (H ⧸ I.toIdeal) H).toSubmodule =
+      Subalgebra.toSubmodule I.coinvariants := by
+  rw [← I.coinvariants_corestrict_regular,
+    (letI := ComoduleAlgebra.Corestrict (R := R) (A := H)
+      (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
+    ComoduleAlgebra.toSubmodule_coinvariants), ComoduleAlgebra.toComodule_corestrict]
+
 end Ring
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k}

@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
-import TauCeti.LinearAlgebra.TensorProduct.Intersection
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.InvariantTheory
+import TauCeti.Algebra.Coalgebra.Comodule.Fixed.ExternalTensor
+import TauCeti.RingTheory.Flat.Extensions
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Invariant functions of a product of subgroups of affine groups
@@ -36,18 +39,23 @@ Hopf algebra of the fppf quotient (`TauCeti.CommHopfAlgCat.coinvariantsFppfQuoti
 the isomorphism reads `(G × G') / (N × N') ≅ G / N × G' / N'`, compatibly with the quotient
 projections.
 
-An invariant function `f` on `G × G'` is recovered from its comultiplication through the two
-projections of `H ⊗ K`, as `f (g, g') = f ((g, 1) * (1, g'))`; since comultiplication maps the
-invariants into `(H ⊗ K) ⊗ (H ⊗ K)^{N × N'}` and the second projection maps invariants to
-invariants, `f` lies in `H ⊗ K^{N'}`. Writing `(g, g') = (1, g') * (g, 1)` instead shows that `f`
-lies in `H^N ⊗ K`, and the two submodules meet in `H^N ⊗ K^{N'}`.
+The statement is the case of the regular representations of the general fact that the invariants
+of an external tensor product of comodules are the tensor product of the invariants
+(`TauCeti.Comodule.toSubmodule_fixedSubcomodule_externalTensor`): `H` and `K` are comodules over
+the coordinate rings `H ⧸ I` of `N` and `K ⧸ J` of `N'`, and `H ⊗ K` is a comodule over
+`(H ⧸ I) ⊗ (K ⧸ J)`, the coordinate ring of `N × N'`.
 
 ## Main declarations
 
+* `TauCeti.HopfIdeal.mem_coinvariants_map_includeLeft_sup_map_includeRight_iff`: invariance
+  under `N × N'` is tested on the tensor product of the two quotient maps.
 * `TauCeti.HopfIdeal.coinvariants_map_includeLeft_sup_map_includeRight`: the invariants of
   `N × N'` are the tensor product of the invariants of `N` and of `N'`.
-* `TauCeti.HopfIdeal.IsNormal.map_includeLeft_sup_map_includeRight`: a product of normal closed
-  subgroups is normal.
+* `TauCeti.HopfIdeal.coinvariantsTensorProductEquiv`: the same statement as an isomorphism of
+  algebras `H^N ⊗ K^{N'} ≃ (H ⊗ K)^{N × N'}`, with no normality.
+* `TauCeti.HopfIdeal.finrank_coinvariants_map_includeLeft_sup_map_includeRight`: over a field,
+  the dimension of the invariants of `N × N'` is the product of the dimensions of the invariants
+  of `N` and of `N'`.
 * `TauCeti.CommHopfAlgCat.coinvariantsTensorProductIso`: for normal subgroups, the isomorphism
   of Hopf algebras `H^N ⊗ K^{N'} ≅ (H ⊗ K)^{N × N'}`, and
   `TauCeti.CommHopfAlgCat.coinvariantsTensorProductIsoOfEq`, its variant for any Hopf ideal equal
@@ -66,98 +74,85 @@ public section
 
 open CategoryTheory
 open scoped TensorProduct
-open TauCeti.Bialgebra.TensorProduct (includeLeft includeRight projectLeft projectRight)
+open TauCeti.Bialgebra.TensorProduct (includeLeft includeRight)
 
 namespace TauCeti
 
-universe u v
+universe u v w
 
 namespace HopfIdeal
 
-variable {R : Type u} [CommRing R] {H K : Type v} [CommRing H] [CommRing K]
+variable {R : Type u} [CommRing R] {H : Type v} {K : Type w} [CommRing H] [CommRing K]
   [HopfAlgebra R H] [HopfAlgebra R K] (I : HopfIdeal R H) (J : HopfIdeal R K)
 
-/-- A product of normal closed subgroups is normal in the product group: if the Hopf ideals `I`
-of `H` and `J` of `K` are normal, so is the Hopf ideal `I ⊗ K + H ⊗ J` of `H ⊗[R] K`. -/
-theorem IsNormal.map_includeLeft_sup_map_includeRight {I : HopfIdeal R H} {J : HopfIdeal R K}
-    (hI : I.IsNormal) (hJ : J.IsNormal) :
-    (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).IsNormal :=
-  (hI.map _).sup (hJ.map _)
+/-- Invariance under a product subgroup is tested on the tensor product of the two quotient maps:
+a function `z` on `G × G'` is invariant under `N × N'` exactly when
+`(id ⊗ (π ⊗ π')) (Δ z) = z ⊗ 1`, where `π : H → H ⧸ I` and `π' : K → K ⧸ J` are the coordinate
+maps of the inclusions of `N` and of `N'`. -/
+theorem mem_coinvariants_map_includeLeft_sup_map_includeRight_iff {z : H ⊗[R] K} :
+    z ∈ (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).coinvariants ↔
+      Algebra.TensorProduct.map (AlgHom.id R (H ⊗[R] K))
+          (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I.toIdeal)
+            (Ideal.Quotient.mkₐ R J.toIdeal)) (Coalgebra.comul (R := R) z) =
+        z ⊗ₜ[R] (1 : (H ⧸ I.toIdeal) ⊗[R] (K ⧸ J.toIdeal)) := by
+  -- The quotient of `H ⊗ K` by `I ⊗ K + H ⊗ J` is `H ⧸ I ⊗ K ⧸ J`.
+  have hL : I.toIdeal.map ((Algebra.TensorProduct.includeLeft : H →ₐ[R] H ⊗[R] K) :
+        H →+* H ⊗[R] K) ⊔ J.toIdeal.map ((Algebra.TensorProduct.includeRight :
+        K →ₐ[R] H ⊗[R] K) : K →+* H ⊗[R] K) =
+      (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).toIdeal := by
+    have hl : ((includeLeft : H →ₐc[R] H ⊗[R] K) : H →+* H ⊗[R] K) =
+        ((Algebra.TensorProduct.includeLeft : H →ₐ[R] H ⊗[R] K) : H →+* H ⊗[R] K) :=
+      RingHom.ext fun x ↦ by simp
+    have hr : ((includeRight : K →ₐc[R] H ⊗[R] K) : K →+* H ⊗[R] K) =
+        ((Algebra.TensorProduct.includeRight : K →ₐ[R] H ⊗[R] K) : K →+* H ⊗[R] K) :=
+      RingHom.ext fun x ↦ by simp
+    rw [sup_toIdeal, map_toIdeal, map_toIdeal, hl, hr]
+  obtain ⟨e, he⟩ : ∃ e : (H ⧸ I.toIdeal) ⊗[R] (K ⧸ J.toIdeal) ≃ₐ[R] (H ⊗[R] K) ⧸
+      (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).toIdeal,
+      e.toAlgHom.comp (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I.toIdeal)
+        (Ideal.Quotient.mkₐ R J.toIdeal)) = Ideal.Quotient.mkₐ R _ :=
+    ⟨(Algebra.TensorProduct.quotientTensorQuotientEquiv (A := R) I.toIdeal J.toIdeal).trans
+      (Ideal.quotientEquivAlgOfEq R hL), Algebra.TensorProduct.ext' fun a b ↦ by
+        rw [AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, Ideal.Quotient.mkₐ_eq_mk,
+          Ideal.Quotient.mkₐ_eq_mk, AlgEquiv.toAlgHom_apply, AlgEquiv.trans_apply,
+          Algebra.TensorProduct.quotientTensorQuotientEquiv_tmul,
+          Ideal.quotientEquivAlgOfEq_mk, Ideal.Quotient.mkₐ_eq_mk]⟩
+  have hinj : Function.Injective
+      (Algebra.TensorProduct.map (AlgHom.id R (H ⊗[R] K)) e.toAlgHom) :=
+    (Algebra.TensorProduct.congr AlgEquiv.refl e).injective
+  rw [mem_coinvariants_iff, ← hinj.eq_iff, ← AlgHom.comp_apply,
+    ← Algebra.TensorProduct.map_id_comp, he, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+    map_one]
 
-/-- The first projection of a function on `G × G'` invariant under `N × N'`, its restriction to
-`G × 1`, is invariant under `N`. -/
-theorem projectLeft_mem_coinvariants {z : H ⊗[R] K}
-    (hz : z ∈ (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).coinvariants) :
-    projectLeft (R := R) (H₁ := H) (H₂ := K) z ∈ I.coinvariants := by
-  refine map_mem_coinvariants projectLeft ?_ hz
-  rw [sup_toIdeal, map_toIdeal, map_toIdeal]
-  refine sup_le (Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_)
-    (Ideal.map_le_iff_le_comap.mpr fun y hy ↦ ?_)
-  · simpa using hx
-  · simp [J.counit_eq_zero (mem_toIdeal.mp hy)]
-
-/-- The second projection of a function on `G × G'` invariant under `N × N'`, its restriction to
-`1 × G'`, is invariant under `N'`. -/
-theorem projectRight_mem_coinvariants {z : H ⊗[R] K}
-    (hz : z ∈ (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).coinvariants) :
-    projectRight (R := R) (H₁ := H) (H₂ := K) z ∈ J.coinvariants := by
-  refine map_mem_coinvariants projectRight ?_ hz
-  rw [sup_toIdeal, map_toIdeal, map_toIdeal]
-  refine sup_le (Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_)
-    (Ideal.map_le_iff_le_comap.mpr fun y hy ↦ ?_)
-  · simp [I.counit_eq_zero (mem_toIdeal.mp hx)]
-  · simpa using hy
-
-variable {I J} in
-/-- The product `(g, g') ↦ a g * b g'` of a function on `G` invariant under `N` and a function
-on `G'` invariant under `N'` is invariant under `N × N'`. -/
-theorem tmul_mem_coinvariants_map_includeLeft_sup_map_includeRight {a : H} {b : K}
-    (ha : a ∈ I.coinvariants) (hb : b ∈ J.coinvariants) :
-    a ⊗ₜ[R] b ∈
-      (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).coinvariants := by
-  have hl : includeLeft (R := R) (H₂ := K) a ∈
-      (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).coinvariants :=
-    map_mem_coinvariants (I := I) (includeLeft (R := R) (H₁ := H) (H₂ := K))
-      (fun x hx ↦ le_def.mp le_sup_left (mem_map_of_mem _ (mem_toIdeal.mp hx))) ha
-  have hr : includeRight (R := R) (H₁ := H) b ∈
-      (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).coinvariants :=
-    map_mem_coinvariants (I := J) (includeRight (R := R) (H₁ := H) (H₂ := K))
-      (fun x hx ↦ le_def.mp le_sup_right (mem_map_of_mem _ (mem_toIdeal.mp hx))) hb
-  simpa using mul_mem hl hr
-
-/-- A function on `G × G'` invariant under `N × N'` lies in `H ⊗ K^{N'}`. -/
-private theorem mem_range_lTensor_of_mem_coinvariants [Module.Flat R H] [Module.Flat R K]
-    {z : H ⊗[R] K}
-    (hz : z ∈ (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).coinvariants) :
-    z ∈ LinearMap.range ((Subalgebra.toSubmodule J.coinvariants).subtype.lTensor H) := by
-  -- `z = (π₁ ⊗ π₂) (Δ z)`, where `Δ z` has its second factor in the invariants of `N × N'`.
-  obtain ⟨y, hy⟩ := comul_mem_range_lTensor_of_mem_coinvariants hz
-  rw [← z.map_projectLeft_projectRight_comul, ← hy]
-  clear hy
-  induction y with
-  | tmul a b =>
-    exact ⟨projectLeft a ⊗ₜ[R] ⟨projectRight b.val, projectRight_mem_coinvariants I J b.property⟩,
-      by simp only [LinearMap.lTensor_tmul, TensorProduct.map_tmul, Submodule.subtype_apply,
-        CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom]⟩
-  | add x y hx hy => simpa only [map_add] using add_mem hx hy
-
-/-- A function on `G × G'` invariant under `N × N'` lies in `H^N ⊗ K`. -/
-private theorem mem_range_rTensor_of_mem_coinvariants [Module.Flat R H] [Module.Flat R K]
-    {z : H ⊗[R] K}
-    (hz : z ∈ (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).coinvariants) :
-    z ∈ LinearMap.range ((Subalgebra.toSubmodule I.coinvariants).subtype.rTensor K) := by
-  -- `z = (π₁ ⊗ π₂) (τ (Δ z))`, where `τ (Δ z)` has its first factor in the invariants of
-  -- `N × N'`.
-  obtain ⟨y, hy⟩ := comul_mem_range_lTensor_of_mem_coinvariants hz
-  rw [← z.map_projectLeft_projectRight_comm_comul, ← hy]
-  clear hy
-  induction y with
-  | tmul a b =>
-    exact ⟨⟨projectLeft b.val, projectLeft_mem_coinvariants I J b.property⟩ ⊗ₜ[R] projectRight a,
-      by simp only [LinearMap.lTensor_tmul, LinearMap.rTensor_tmul, TensorProduct.map_tmul,
-        Submodule.subtype_apply, TensorProduct.comm_tmul, CoalgHom.coe_toLinearMap,
-        BialgHom.coe_toCoalgHom]⟩
-  | add x y hx hy => simpa only [map_add] using add_mem hx hy
+/-- With `H` and `K` regarded as comodules over the coordinate rings `H ⧸ I` of `N` and `K ⧸ J`
+of `N'`, the external coaction on `H ⊗ K` is `(id ⊗ (π ⊗ π')) ∘ Δ`. -/
+private theorem externalCoact_corestrict_mkBialgHom (z : H ⊗[R] K) :
+    letI : Comodule R (H ⧸ I.toIdeal) H :=
+      Comodule.Corestrict (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal).toCoalgHom
+    letI : Comodule R (K ⧸ J.toIdeal) K :=
+      Comodule.Corestrict (Bialgebra.Quotient.mkBialgHom (R := R) J.toIdeal).toCoalgHom
+    Comodule.externalCoact (R := R) (B := H ⧸ I.toIdeal) (C := K ⧸ J.toIdeal) z =
+      Algebra.TensorProduct.map (AlgHom.id R (H ⊗[R] K))
+        (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I.toIdeal)
+          (Ideal.Quotient.mkₐ R J.toIdeal)) (Coalgebra.comul (R := R) z) := by
+  have hmap : (Algebra.TensorProduct.map (AlgHom.id R (H ⊗[R] K))
+      (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I.toIdeal)
+        (Ideal.Quotient.mkₐ R J.toIdeal))).toLinearMap =
+      TensorProduct.map LinearMap.id (Coalgebra.TensorProduct.map
+        (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal).toCoalgHom
+        (Bialgebra.Quotient.mkBialgHom (R := R) J.toIdeal).toCoalgHom).toLinearMap := by
+    simp only [Algebra.TensorProduct.toLinearMap_map, AlgHom.toLinearMap_id,
+      CoalgHom.toLinearMap_eq_ofClass, Coalgebra.TensorProduct.map_toLinearMap,
+      TensorProduct.AlgebraTensorModule.map_eq]
+    rfl
+  -- Corestricting both factors is corestricting the regular comodule `H ⊗ K` along `π ⊗ π'`.
+  have h := congrArg (fun c : Comodule R ((H ⧸ I.toIdeal) ⊗[R] (K ⧸ J.toIdeal)) (H ⊗[R] K) ↦
+    c.coact z) (Comodule.externalTensor_corestrict (R := R) (M := H) (N := K)
+      (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal).toCoalgHom
+      (Bialgebra.Quotient.mkBialgHom (R := R) J.toIdeal).toCoalgHom)
+  simp only [Comodule.externalTensor_coact, Comodule.corestrict_coact_apply,
+    Comodule.externalCoact_regular] at h
+  exact h.trans (DFunLike.congr_fun hmap _).symm
 
 /-- **Invariants of a product of subgroups.** For closed subgroups `N ⊆ G` and `N' ⊆ G'` of
 affine groups, cut out by Hopf ideals `I` of `H` and `J` of `K`, the functions on `G × G'`
@@ -169,27 +164,82 @@ theorem coinvariants_map_includeLeft_sup_map_includeRight [Module.Flat R H] [Mod
     [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)] :
     (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).coinvariants =
       (Algebra.TensorProduct.map I.coinvariants.val J.coinvariants.val).range := by
-  have hmap : (Algebra.TensorProduct.map I.coinvariants.val J.coinvariants.val).toLinearMap =
-      TensorProduct.map (Subalgebra.toSubmodule I.coinvariants).subtype
-        (Subalgebra.toSubmodule J.coinvariants).subtype :=
-    TensorProduct.ext' fun a b ↦ by
-      simp only [AlgHom.toLinearMap_apply, Algebra.TensorProduct.map_tmul, TensorProduct.map_tmul,
-        Subalgebra.coe_val, Submodule.subtype_apply]
-  refine le_antisymm (fun z hz ↦ ?_) ?_
-  · have hmem : z ∈ LinearMap.range (TensorProduct.map
-        (Subalgebra.toSubmodule I.coinvariants).subtype
-        (Subalgebra.toSubmodule J.coinvariants).subtype) := by
-      rw [Submodule.range_map_subtype_subtype _ _
-        (Module.Flat.lTensor_preserves_injective_linearMap _ (Submodule.injective_subtype _))]
-      exact ⟨mem_range_lTensor_of_mem_coinvariants I J hz,
-        mem_range_rTensor_of_mem_coinvariants I J hz⟩
-    obtain ⟨y, rfl⟩ := hmem
-    exact ⟨y, LinearMap.congr_fun hmap y⟩
-  · rintro _ ⟨y, rfl⟩
-    induction y with
-    | tmul a b =>
-      simpa using tmul_mem_coinvariants_map_includeLeft_sup_map_includeRight a.property b.property
-    | add x y hx hy => simpa using add_mem hx hy
+  -- `H` and `K` are comodules over the coordinate rings `H ⧸ I` of `N` and `K ⧸ J` of `N'`, and
+  -- `H ⊗ K` is their external tensor product.
+  let : Comodule R (H ⧸ I.toIdeal) H :=
+    Comodule.Corestrict (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal).toCoalgHom
+  let : Comodule R (K ⧸ J.toIdeal) K :=
+    Comodule.Corestrict (Bialgebra.Quotient.mkBialgHom (R := R) J.toIdeal).toCoalgHom
+  let := Comodule.externalTensor (R := R) (B := H ⧸ I.toIdeal) (C := K ⧸ J.toIdeal) (M := H)
+    (N := K)
+  have hI : (Comodule.fixedSubcomodule R (H ⧸ I.toIdeal) H).toSubmodule =
+      Subalgebra.toSubmodule I.coinvariants :=
+    toSubmodule_fixedSubcomodule_corestrict_regular (H := .of R H) I
+  have hJ : (Comodule.fixedSubcomodule R (K ⧸ J.toIdeal) K).toSubmodule =
+      Subalgebra.toSubmodule J.coinvariants :=
+    toSubmodule_fixedSubcomodule_corestrict_regular (H := .of R K) J
+  have : Module.Flat R (H ⧸ (Comodule.fixedSubcomodule R (H ⧸ I.toIdeal) H).toSubmodule) := by
+    rwa [hI]
+  have key := Comodule.toSubmodule_fixedSubcomodule_externalTensor (k := R)
+    (B := H ⧸ I.toIdeal) (C := K ⧸ J.toIdeal) (M := H) (N := K)
+  rw [hI, hJ] at key
+  ext z
+  have hc : Comodule.externalCoact (R := R) (B := H ⧸ I.toIdeal) (C := K ⧸ J.toIdeal) z =
+      Algebra.TensorProduct.map (AlgHom.id R (H ⊗[R] K))
+        (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I.toIdeal)
+          (Ideal.Quotient.mkₐ R J.toIdeal)) (Coalgebra.comul (R := R) z) :=
+    externalCoact_corestrict_mkBialgHom I J z
+  have hz : z ∈ (Algebra.TensorProduct.map I.coinvariants.val J.coinvariants.val).range ↔
+      z ∈ (Comodule.fixedSubcomodule R ((H ⧸ I.toIdeal) ⊗[R] (K ⧸ J.toIdeal))
+        (H ⊗[R] K)).toSubmodule := by
+    rw [key]
+    exact Iff.rfl
+  rw [hz, mem_coinvariants_map_includeLeft_sup_map_includeRight_iff,
+    Subcomodule.mem_toSubmodule, Comodule.mem_fixedSubcomodule,
+    Comodule.externalTensor_coact, hc]
+
+section Equiv
+
+variable [Module.Flat R H] [Module.Flat R K]
+  [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
+
+/-- **Invariants of a product of subgroups, as an algebra.** For closed subgroups `N ⊆ G` and
+`N' ⊆ G'` of affine groups, cut out by Hopf ideals `I` of `H` and `J` of `K`, the tensor product
+of the algebra of `N`-invariant functions on `G` and the algebra of `N'`-invariant functions on
+`G'` is isomorphic to the algebra of `N × N'`-invariant functions on `G × G'`. On elements it
+sends `a ⊗ b` to `a ⊗ b`. This holds when `H`, `K` and `H ⧸ H^N` are flat, for instance over a
+field, and needs no normality. -/
+noncomputable def coinvariantsTensorProductEquiv :
+    I.coinvariants ⊗[R] J.coinvariants ≃ₐ[R]
+      (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).coinvariants :=
+  have : Module.Flat R I.coinvariants :=
+    Submodule.flat_of_flat_quotient (Subalgebra.toSubmodule I.coinvariants)
+  (AlgEquiv.ofInjective (Algebra.TensorProduct.map I.coinvariants.val J.coinvariants.val)
+    (TensorProduct.map_injective_of_flat_flat' I.coinvariants.val.toLinearMap
+      J.coinvariants.val.toLinearMap Subtype.val_injective Subtype.val_injective)).trans
+    (Subalgebra.equivOfEq _ _ (coinvariants_map_includeLeft_sup_map_includeRight I J).symm)
+
+/-- The equivalence `coinvariantsTensorProductEquiv` sends `a ⊗ b` to `a ⊗ b`: followed by the
+inclusion into `H ⊗[R] K`, it is the tensor product of the two inclusions of invariants. -/
+@[simp]
+theorem coe_coinvariantsTensorProductEquiv_apply (z : I.coinvariants ⊗[R] J.coinvariants) :
+    (coinvariantsTensorProductEquiv I J z : H ⊗[R] K) =
+      Algebra.TensorProduct.map I.coinvariants.val J.coinvariants.val z :=
+  (rfl)
+
+end Equiv
+
+/-- Over a field, the dimension of the algebra of functions on `G × G'` invariant under a product
+subgroup `N × N'` is the product of the dimensions of the algebra of `N`-invariant functions on
+`G` and of the algebra of `N'`-invariant functions on `G'`. -/
+theorem finrank_coinvariants_map_includeLeft_sup_map_includeRight {k : Type u} [Field k]
+    {H : Type v} {K : Type w} [CommRing H] [CommRing K] [HopfAlgebra k H] [HopfAlgebra k K]
+    (I : HopfIdeal k H) (J : HopfIdeal k K) :
+    Module.finrank k
+        (I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H))).coinvariants =
+      Module.finrank k I.coinvariants * Module.finrank k J.coinvariants := by
+  rw [← (coinvariantsTensorProductEquiv I J).toLinearEquiv.finrank_eq,
+    Module.finrank_tensorProduct]
 
 end HopfIdeal
 
@@ -248,17 +298,12 @@ private theorem coe_coinvariantsTensorProductHom_apply (hI : I.IsNormal) (hJ : J
 
 private theorem coinvariantsTensorProductHom_bijective (hI : I.IsNormal) (hJ : J.IsNormal) :
     Function.Bijective (coinvariantsTensorProductHom hI hJ).hom := by
-  refine ⟨fun x y hxy ↦ ?_, fun z ↦ ?_⟩
-  · have hinj : Function.Injective
-        (Algebra.TensorProduct.map I.coinvariants.val J.coinvariants.val) :=
-      TensorProduct.map_injective_of_flat_flat I.coinvariants.val.toLinearMap
-        J.coinvariants.val.toLinearMap Subtype.val_injective Subtype.val_injective
-    apply hinj
-    rw [← coe_coinvariantsTensorProductHom_apply hI hJ, ← coe_coinvariantsTensorProductHom_apply
-      hI hJ, hxy]
-  · obtain ⟨y, hy⟩ := (HopfIdeal.coinvariants_map_includeLeft_sup_map_includeRight I J).le
-      z.property
-    exact ⟨y, Subtype.ext ((coe_coinvariantsTensorProductHom_apply hI hJ y).trans hy)⟩
+  have h : ⇑(coinvariantsTensorProductHom hI hJ).hom =
+      HopfIdeal.coinvariantsTensorProductEquiv I J :=
+    funext fun z ↦ Subtype.ext ((coe_coinvariantsTensorProductHom_apply hI hJ z).trans
+      (HopfIdeal.coe_coinvariantsTensorProductEquiv_apply I J z).symm)
+  rw [h]
+  exact (HopfIdeal.coinvariantsTensorProductEquiv I J).bijective
 
 /-- **Invariants of a product of normal subgroups, as a Hopf algebra.** For normal closed
 subgroups `N ⊆ G` and `N' ⊆ G'` of affine groups, cut out by normal Hopf ideals `I` of `H` and `J`
@@ -339,6 +384,20 @@ theorem coinvariantsTensorProductIsoOfEq_hom_comp_coinvariantsι (hI : I.IsNorma
   rw [coinvariantsTensorProductIsoOfEq, Iso.trans_hom, eqToIso.hom, Category.assoc,
     eqToHom_comp_coinvariantsι (H := tensorProduct H K) _ hL h,
     coinvariantsTensorProductIso_hom_comp_coinvariantsι]
+
+/-- The comparison `coinvariantsTensorProductIsoOfEq` sends `a ⊗ b` to `a ⊗ b`: followed by the
+inclusion into `H ⊗[R] K`, it is the tensor product of the two inclusions of invariants. -/
+@[simp]
+theorem coe_coinvariantsTensorProductIsoOfEq_hom_apply (hI : I.IsNormal) (hJ : J.IsNormal)
+    {L : HopfIdeal R (H ⊗[R] K)} [Module.Flat R L.coinvariants]
+    [Module.Flat R ((H ⊗[R] K) ⧸ Subalgebra.toSubmodule L.coinvariants)] (hL : L.IsNormal)
+    (h : I.map (includeLeft (H₂ := K)) ⊔ J.map (includeRight (H₁ := H)) = L)
+    (z : I.coinvariants ⊗[R] J.coinvariants) :
+    ((coinvariantsTensorProductIsoOfEq hI hJ hL h).hom.hom z : H ⊗[R] K) =
+      Algebra.TensorProduct.map I.coinvariants.val J.coinvariants.val z := by
+  rw [← tensorProductDesc_coinvariantsι_apply hI hJ z,
+    ← coinvariantsTensorProductIsoOfEq_hom_comp_coinvariantsι hI hJ hL h,
+    CommHopfAlgCat.hom_comp, BialgHom.comp_apply, coinvariantsι, hopfSubalgebraι_apply]
 
 /-- The inverse of the comparison `coinvariantsTensorProductIsoOfEq` carries the tensor product
 of the inclusions of the `N`-invariant and of the `N'`-invariant functions to the inclusion of

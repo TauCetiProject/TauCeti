@@ -83,10 +83,8 @@ theorem finrank_coinvariants_identityComponentHopfIdeal_tensorProduct :
       Module.finrank k (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).coinvariants *
         Module.finrank k
           (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := K)).coinvariants := by
-  rw [coinvariants_identityComponentHopfIdeal_tensorProduct, ← Module.finrank_tensorProduct]
-  exact (AlgEquiv.ofInjective _ (TensorProduct.map_injective_of_flat_flat
-    (Subalgebra.val _).toLinearMap (Subalgebra.val _).toLinearMap Subtype.val_injective
-    Subtype.val_injective)).toLinearEquiv.finrank_eq.symm
+  rw [identityComponentHopfIdeal_tensorProduct]
+  exact HopfIdeal.finrank_coinvariants_map_includeLeft_sup_map_includeRight _ _
 
 end Invariants
 
@@ -131,5 +129,32 @@ theorem coinvariantsIdentityComponentTensorProductIso_hom_comp_coinvariantsι :
         (CommHopfAlgCat.coinvariantsι (isNormal_identityComponentHopfIdeal K) ≫
           CommHopfAlgCat.includeRight H.obj K.obj) :=
   CommHopfAlgCat.coinvariantsTensorProductIsoOfEq_hom_comp_coinvariantsι _ _ _ _
+
+/-- The inverse of the comparison `coinvariantsIdentityComponentTensorProductIso` carries the
+product of the coordinate maps of the projections `G → π₀(G)` and `G' → π₀(G')` to the coordinate
+map of the projection `G × G' → π₀(G × G')`. -/
+@[reassoc (attr := simp)]
+theorem coinvariantsIdentityComponentTensorProductIso_inv_comp_tensorProductDesc :
+    (coinvariantsIdentityComponentTensorProductIso H K).inv ≫
+        CommHopfAlgCat.tensorProductDesc
+          (CommHopfAlgCat.coinvariantsι (isNormal_identityComponentHopfIdeal H) ≫
+            CommHopfAlgCat.includeLeft H.obj K.obj)
+          (CommHopfAlgCat.coinvariantsι (isNormal_identityComponentHopfIdeal K) ≫
+            CommHopfAlgCat.includeRight H.obj K.obj) =
+      CommHopfAlgCat.coinvariantsι (isNormal_identityComponentHopfIdeal (tensorProduct H K)) :=
+  CommHopfAlgCat.coinvariantsTensorProductIsoOfEq_inv_comp_tensorProductDesc _ _ _ _
+
+/-- The comparison `coinvariantsIdentityComponentTensorProductIso` sends `a ⊗ b` to `a ⊗ b`:
+followed by the inclusion into `H ⊗[k] K`, it is the tensor product of the inclusions of the
+functions invariant under `G°` and under `G'°`. -/
+@[simp]
+theorem coe_coinvariantsIdentityComponentTensorProductIso_hom_apply
+    (z : (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).coinvariants ⊗[k]
+      (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := K)).coinvariants) :
+    ((coinvariantsIdentityComponentTensorProductIso H K).hom.hom z : H ⊗[k] K) =
+      Algebra.TensorProduct.map
+        (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).coinvariants.val
+        (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := K)).coinvariants.val z :=
+  CommHopfAlgCat.coe_coinvariantsTensorProductIsoOfEq_hom_apply _ _ _ _ z
 
 end TauCeti.FiniteTypeCommHopfAlgCat
