@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
-import Mathlib.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 
 /-!
 # Twist maps of an open strip
@@ -58,7 +58,7 @@ lower end, finite or not. The upper end is symmetric.
 
 public section
 
-open Set Topology
+open Set
 
 namespace TauCeti
 
@@ -173,12 +173,8 @@ theorem fderiv_symm_fst_ne_zero {p : ℝ × ℝ} (hp : p ∈ (univ ×ˢ J : Set 
     (fderiv ℝ F.symm p (0, 1)).1 ≠ 0 := by
   intro h0
   have hq := hF.mapsTo_symm hp
-  have hinv : F ∘ F.symm =ᶠ[𝓝 p] id := F.eventually_right_inverse (hF.target_eq ▸ hp)
-  have hid : (fderiv ℝ F (F.symm p)).comp (fderiv ℝ F.symm p) = ContinuousLinearMap.id ℝ _ := by
-    rw [← fderiv_comp p (hF.differentiableAt hq) (hF.differentiableAt_symm hp), hinv.fderiv_eq,
-      fderiv_id]
-  have h1 := congrArg (fun L ↦ L (0, 1)) hid
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] at h1
+  have h1 := F.fderiv_apply_fderiv_symm_apply (hF.target_eq ▸ hp) (hF.differentiableAt hq)
+    (hF.differentiableAt_symm hp) (0, 1)
   set v := fderiv ℝ F.symm p (0, 1)
   have hv : v = v.2 • ((0, 1) : ℝ × ℝ) := Prod.ext (by simp [h0]) (by simp)
   rw [hv, map_smul] at h1

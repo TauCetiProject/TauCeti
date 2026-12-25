@@ -280,7 +280,7 @@ include h hF
 /-- **The upper bound for the slope of an invariant graph.** At the image of a point `q` of an
 invariant graph of a monotone twist map, the lower right Dini derivative is at most the slope of the
 image of the vertical through `q`. -/
-theorem lowerRightDini_le (x : ℝ) :
+theorem lowerRightDini_le_verticalImageSlope (x : ℝ) :
     Real.lowerRightDini ψ (F (x, ψ x)).1 ≤ (verticalImageSlope F (x, ψ x) : EReal) := by
   have hstrip := hF.toIsOpenStripTwistLift
   have hd := hF.differentiableAt (h.mk_mem_strip x)
@@ -295,7 +295,7 @@ theorem lowerRightDini_le (x : ℝ) :
 /-- **The lower bound for the slope of an invariant graph.** At the preimage of a point `q` of an
 invariant graph of a monotone twist map, the upper right Dini derivative is at least the slope of
 the image under the inverse of the vertical through `q`. -/
-theorem le_upperRightDini (x : ℝ) :
+theorem verticalImageSlope_symm_le_upperRightDini (x : ℝ) :
     (verticalImageSlope F.symm (x, ψ x) : EReal) ≤ Real.upperRightDini ψ (F.symm (x, ψ x)).1 := by
   have hstrip := hF.toIsOpenStripTwistLift
   have hd := hF.differentiableAt_symm (h.mk_mem_strip x)
@@ -315,10 +315,11 @@ theorem lipschitzWith_of_forall_le {K : ℝ≥0} (hK : ∀ x, verticalImageSlope
     (hK' : ∀ x, -(K : ℝ) ≤ verticalImageSlope F.symm (x, ψ x)) : LipschitzWith K ψ := by
   have hstrip := hF.toIsOpenStripTwistLift
   refine Real.lipschitzWith_of_rightDini h.continuous (fun x ↦ ?_) fun x ↦ ?_
-  · have := (EReal.coe_le_coe_iff.2 (hK' (F (x, ψ x)).1)).trans (h.le_upperRightDini hF _)
+  · have := (EReal.coe_le_coe_iff.2 (hK' (F (x, ψ x)).1)).trans
+      (h.verticalImageSlope_symm_le_upperRightDini hF _)
     rwa [← h.apply_eq, h.symm_apply_apply hstrip] at this
   · obtain ⟨s, rfl⟩ := h.surjective_fst_apply hstrip x
-    exact (h.lowerRightDini_le hF s).trans (EReal.coe_le_coe_iff.2 (hK s))
+    exact (h.lowerRightDini_le_verticalImageSlope hF s).trans (EReal.coe_le_coe_iff.2 (hK s))
 
 /-- An invariant graph of a monotone twist map `F` is `K`-Lipschitz for every bound `K` of the
 absolute values of the slopes `∂_yF₂ / ∂_yF₁` and `∂_y(F⁻¹)₂ / ∂_y(F⁻¹)₁` at the points of the
