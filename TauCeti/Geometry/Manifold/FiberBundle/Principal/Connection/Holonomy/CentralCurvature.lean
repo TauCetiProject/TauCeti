@@ -329,8 +329,8 @@ theorem adHolonomyRepresentation_op_smul (g : G) (γ : FundamentalGroup B b₀) 
   obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
   rw [adHolonomyRepresentation_ofCurve hβ hA hF x₀ hx₀ hc h₀ h₁,
     adHolonomyRepresentation_ofCurve hβ hA hF _ _ hc h₀ h₁,
-    hA.holonomy_op_smul hc (hx₀.trans h₀.symm) (h₁.trans h₀.symm), map_mul, map_mul]
-  rfl
+    hA.holonomy_op_smul hc (hx₀.trans h₀.symm) (h₁.trans h₀.symm), map_mul, map_mul,
+    Module.End.mul_eq_comp, Module.End.mul_eq_comp, LinearMap.comp_assoc]
 
 /-- For a flat connection, or more generally whenever the total space with the leaf topology of `A`
 covers the base, the adjoint holonomy representation is `Ad ∘ ρ`, where `ρ` is the holonomy

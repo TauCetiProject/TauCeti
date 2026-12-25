@@ -37,7 +37,7 @@ obtained by averaging.
 
 The framed deformation space is isomorphic to the space of one-cocycles of `π₁(B, b₀)` with values
 in the adjoint holonomy representation `σ` of `A`
-(`TauCeti.PrincipalBundle.IsConnectionForm.exists_adFramedDeformationSpace_equiv_cocycles₁`),
+(`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁`),
 which for a flat connection is `Ad ∘ ρ` for the holonomy representation `ρ`, and `H⁰_A` is
 isomorphic to the space of invariants of `σ`. So the formula for `T_fr` is the count of cocycles of
 a surface group (`Representation.finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm`), and
@@ -108,15 +108,15 @@ theorem finrank_add_finrank_of_orientable_of_isInvariantForm
   have : FiniteDimensional ℝ (GroupLieAlgebra IG G) := inferInstanceAs (FiniteDimensional ℝ EG)
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   let σ := IsConnectionForm.adHolonomyRepresentation hβ hA hF x₀ hx₀
-  obtain ⟨Ψ, -⟩ :=
-    IsConnectionForm.exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF x₀ hx₀
   have h := Representation.finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm
     (σ.comp (e : SurfaceGroup.Orientable g 0 →* FundamentalGroup B b₀))
     ((IsConnectionForm.isInvariantForm_adHolonomyRepresentation hβ hA hF x₀ hx₀ hΦ).comp _) hΦ'
   rw [Representation.invariants_comp_of_surjective σ _ e.surjective,
     IsConnectionForm.invariants_adHolonomyRepresentation,
     ← hA.finrank_ker_adCovariantDeriv_eq hβ x₀,
-    ← (groupCohomology.cocycles₁CompEquiv σ e).finrank_eq, ← Ψ.finrank_eq] at h
+    ← (groupCohomology.cocycles₁CompEquiv σ e).finrank_eq,
+    ← (IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF x₀
+      hx₀).finrank_eq] at h
   -- The Lie algebra is the tangent space at `1`, which is the model space `EG` by definition.
   have hdim : finrank ℝ (GroupLieAlgebra IG G) = finrank ℝ EG := rfl
   rwa [hdim] at h

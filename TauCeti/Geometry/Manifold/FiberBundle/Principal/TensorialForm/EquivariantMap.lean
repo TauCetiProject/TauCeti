@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Descent
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
@@ -46,6 +47,10 @@ adjoint bundles `ad P → ad Q`, `[p, v] ↦ [f p, N v]`.
   `η ↦ r ∘ f^* η` of tensorial forms, and
   `TauCeti.PrincipalBundle.restrictAdTensorialForms_extendAdTensorialForms`: the second is a left
   inverse of the first when `r ∘ N = 1`.
+* `TauCeti.PrincipalBundle.evalAdTensorialForms_extendAdTensorialForms`,
+  `TauCeti.PrincipalBundle.evalAdTensorialForms_restrictAdTensorialForms`: the values of the
+  extension and of the restriction of a section, `(N_* ξ)(f x) = N (ξ x)` and
+  `(r ∘ f^* ζ)(x) = r (ζ (f x))`.
 
 ## References
 
@@ -258,6 +263,21 @@ theorem mpullback_extendAdTensorialForms
       SmoothForm.mapCoeff N b.val :=
   (exists_mpullback_fiberwiseMap_eq_mapCoeff hf hfφ hN b).choose_spec
 
+/-- The extension of a section `ξ` of the adjoint bundle takes the value `N (ξ x)` at `f x`. Not
+`@[simp]`: `simp` first unfolds the evaluation by
+`TauCeti.PrincipalBundle.evalAdTensorialForms_apply`. -/
+theorem evalAdTensorialForms_extendAdTensorialForms
+    (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
+    (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
+    (hN : ∀ g (v : EG), N (Lie.adjointContinuousLinearMap (I := IG) g v) =
+      Lie.adjointContinuousLinearMap (I := IH) (φ g) (N v))
+    (x : ManifoldTotalSpace G P) (ξ : adTensorialForms G P IB IG 0) :
+    evalAdTensorialForms IB IH (fiberwiseMap f x) (extendAdTensorialForms 0 hf hfφ hN ξ) =
+      N (evalAdTensorialForms IB IG x ξ) := by
+  rw [evalAdTensorialForms_apply, evalAdTensorialForms_apply,
+    ← SmoothForm.mpullback_apply_zero _ hf, mpullback_extendAdTensorialForms,
+    SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
+
 variable (k) in
 /-- **The restriction `η ↦ r ∘ f^* η` of tensorial forms** along a map of fibres `f : P → Q` which
 is equivariant along `φ : G → H`, for a linear map `r : 𝔥 → 𝔤` with `r (Ad(φ g) Z) = Ad(g) (r Z)`
@@ -282,6 +302,20 @@ theorem coe_restrictAdTensorialForms
     (restrictAdTensorialForms k hf hfφ hr η).val =
       SmoothForm.mapCoeff r (SmoothForm.mpullback _ hf η.val) :=
   (rfl)
+
+/-- The restriction of a section `ζ` of the adjoint bundle takes the value `r (ζ (f x))` at `x`. Not
+`@[simp]`, as for
+`TauCeti.PrincipalBundle.evalAdTensorialForms_extendAdTensorialForms`. -/
+theorem evalAdTensorialForms_restrictAdTensorialForms
+    (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
+    (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
+    (hr : ∀ g (T : EH), r (Lie.adjointContinuousLinearMap (I := IH) (φ g) T) =
+      Lie.adjointContinuousLinearMap (I := IG) g (r T))
+    (x : ManifoldTotalSpace G P) (ζ : adTensorialForms H Q IB IH 0) :
+    evalAdTensorialForms IB IG x (restrictAdTensorialForms 0 hf hfφ hr ζ) =
+      r (evalAdTensorialForms IB IH (fiberwiseMap f x) ζ) := by
+  rw [evalAdTensorialForms_apply, evalAdTensorialForms_apply, coe_restrictAdTensorialForms,
+    SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, SmoothForm.mpullback_apply_zero _ hf]
 
 /-- **Restriction is a left inverse of extension** when `r ∘ N = 1`. -/
 theorem restrictAdTensorialForms_extendAdTensorialForms

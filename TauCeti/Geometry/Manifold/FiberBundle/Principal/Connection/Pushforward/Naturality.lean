@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Period
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.EquivariantMap
 import TauCeti.Geometry.Lie.Adjoint.Intertwiner
@@ -24,6 +24,8 @@ vectors to horizontal vectors, and consequently:
 * it carries the horizontal lift of a path through `p` to the horizontal lift through `f(p)`;
 * the holonomy of `A'` along a loop, based at `f(p)`, is the image under `φ` of the holonomy of `A`
   based at `p`;
+* if `f^* η = L ∘ b` for a linear map `L`, the horizontal period of `η` along a path, based at
+  `f(p)`, is the image under `L` of the horizontal period of `b` based at `p`;
 * `f^* F_{A'} = dφ ∘ F_A`, so `A'` is flat as soon as `dφ` vanishes on the values of `F_A`. This
   happens when the values of `F_A` are central and `φ` is trivial on the kernel of `Ad`
   (`MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_lie_eq_zero`);
@@ -35,8 +37,11 @@ vectors to horizontal vectors, and consequently:
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_fiberwiseMap_mem_horizontalDistribution`:
+  horizontal vectors.
 * `TauCeti.PrincipalBundle.IsConnectionForm.fiberwiseMap_horizontalLift`: horizontal lifts.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_fiberwiseMap`: holonomies.
+* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_fiberwiseMap`: horizontal periods.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeCurvature_fiberwiseMap`: curvatures.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_eq_zero_of_mpullback_fiberwiseMap`:
   flatness.
@@ -96,7 +101,7 @@ omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [CompleteSpace E
   [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] in
 /-- If `f^* A' = dφ ∘ A`, then `f` carries the horizontal vectors of `A` to horizontal vectors of
 `A'`. -/
-private theorem mfderiv_mem_horizontalDistribution
+theorem mfderiv_fiberwiseMap_mem_horizontalDistribution
     (hAA' : SmoothForm.mpullback _ hf A' =
       SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
     (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x)
@@ -120,7 +125,7 @@ theorem fiberwiseMap_horizontalLift (hA : IsConnectionForm A) (hA' : IsConnectio
       horizontalLift A' γ s (fiberwiseMap (F := G) (F' := H) f p) t :=
   -- `f` lies over the identity of `B`, and `id ∘ γ` is `γ` by definition.
   hA.apply_horizontalLift_of_mfderiv_mem (h := id) hA' hf (proj_fiberwiseMap f)
-    (mfderiv_mem_horizontalDistribution hAA') hγ hp t
+    (mfderiv_fiberwiseMap_mem_horizontalDistribution hAA') hγ hp t
 
 /-- **Holonomy along an equivariant map**: if `f` is equivariant along `φ` and `f^* A' = dφ ∘ A`,
 the holonomy of `A'` along a `C²` loop, based at `f(p)`, is the image under `φ` of the holonomy of
@@ -134,7 +139,33 @@ theorem holonomy_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm 
   -- As above, `f` lies over the identity of `B`.
   hA.holonomy_apply_of_mfderiv_mem (h := id) hA' hf
     (fun g x ↦ ManifoldTotalSpace.fiberwiseMap_smul (fun b p a ↦ hfφ b p a.unop) (op g) x)
-    (proj_fiberwiseMap f) (mfderiv_mem_horizontalDistribution hAA') hγ hp hts
+    (proj_fiberwiseMap f) (mfderiv_fiberwiseMap_mem_horizontalDistribution hAA') hγ hp hts
+
+/-- **Horizontal periods along an equivariant map.** Let `f^* A' = dφ ∘ A`, and let `b` and `η` be
+one-forms on `P` and `Q` with `f^* η = L ∘ b` for a linear map `L : 𝔤 → 𝔥`. The horizontal period of
+`η` along a `C²` path, based at `f(p)`, is the image under `L` of the horizontal period of `b` based
+at `p`. -/
+theorem horizontalPeriod_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (hAA' : SmoothForm.mpullback _ hf A' =
+      SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
+    {L : EG →L[ℝ] EH} {b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {η : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1}
+    (hη : SmoothForm.mpullback _ hf η = SmoothForm.mapCoeff L b)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (t : ℝ) :
+    horizontalPeriod A' η γ s t (fiberwiseMap (F := G) (F' := H) f p) =
+      L (horizontalPeriod A b γ s t p) := by
+  have hlift : horizontalLift A' γ s (fiberwiseMap (F := G) (F' := H) f p) =
+      fiberwiseMap f ∘ horizontalLift A γ s p :=
+    funext fun τ ↦ (hA.fiberwiseMap_horizontalLift hA' hAA' hγ hp τ).symm
+  have hint := (b.isSmoothForm.of_le (by simp)).intervalIntegrable_apply_curveVelocity
+    (hA.contMDiff_horizontalLift le_rfl (hγ.of_le (by norm_cast)) hp) s t
+  rw [horizontalPeriod_def, horizontalPeriod_def, hlift, ← pathIntegral_mpullback _
+    (fun _ _ ↦ (hf _).mdifferentiableAt (by simp))
+    (fun _ _ ↦ hA.mdifferentiable_horizontalLift hγ hp _), pathIntegral_def, pathIntegral_def,
+    ← L.intervalIntegral_comp_comm hint]
+  refine intervalIntegral.integral_congr fun τ _ ↦ ?_
+  rw [mpullback_apply, ← SmoothForm.mpullback_apply _ hf, hη, SmoothForm.coe_mapCoeff,
+    RoughForm.mapCoeff_apply]
 
 end Lift
 

@@ -84,6 +84,8 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
   section have trivial holonomy.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_apply_of_mfderiv_mem`: holonomy along a
   map of principal bundles which preserves horizontality.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_mem_horizontalDistribution_of_mem_mpullback`:
+  a map `f` of total spaces carries horizontal vectors of `f^* A'` to horizontal vectors of `A'`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback`,
   `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap`: naturality and gauge
   covariance.
@@ -416,7 +418,7 @@ omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [∀ b, MulActio
   [PrincipalBundle G P] [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q] in
 /-- A smooth map `f` of total spaces carries the horizontal vectors of the pulled back form
 `f^* A'` to horizontal vectors of `A'`. -/
-private theorem mfderiv_mem_horizontalDistribution_mpullback
+theorem mfderiv_mem_horizontalDistribution_of_mem_mpullback
     (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f) (x : ManifoldTotalSpace G P)
     (v : TangentSpace (IB.prod IG) x)
     (hv : v ∈ horizontalDistribution (SmoothForm.mpullback f hf A') x) :
@@ -436,7 +438,7 @@ theorem apply_horizontalLift_mpullback (hA' : IsConnectionForm A')
     f (horizontalLift (SmoothForm.mpullback f hf A') γ s p t) =
       horizontalLift A' (h ∘ γ) s (f p) t :=
   (hA'.mpullback hf hfg).apply_horizontalLift_of_mfderiv_mem hA' hf hfh
-    (mfderiv_mem_horizontalDistribution_mpullback hf) hγ hp t
+    (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp t
 
 /-- **Naturality of holonomy.** For a smooth equivariant map `f` of total spaces covering a map `h`
 of the bases and a connection form `A'` on the target, the holonomy of the pulled back connection
@@ -449,7 +451,7 @@ theorem holonomy_mpullback (hA' : IsConnectionForm A')
     holonomy (SmoothForm.mpullback f hf A') γ s t p = holonomy A' (h ∘ γ) s t (f p) := by
   rw [(hA'.mpullback hf hfg).holonomy_apply_of_mfderiv_mem hA' hf (φ := MonoidHom.id G)
     (fun g x ↦ by rw [MonoidHom.id_apply, hfg]) hfh
-    (mfderiv_mem_horizontalDistribution_mpullback hf) hγ hp hts, MonoidHom.id_apply]
+    (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp hts, MonoidHom.id_apply]
 
 end Naturality
 

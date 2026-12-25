@@ -49,8 +49,9 @@ For a flat connection over a connected σ-compact Hausdorff base, when the base 
 group are finite-dimensional and without boundary, the space `T_fr` is isomorphic to the space of
 group cocycles
 (`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁`). That
-isomorphism is constructed from primitives on the universal cover, and its comparison with the
-periods along loops of this file is not proved here.
+isomorphism is constructed from primitives on the universal cover. On the class of a loop with
+holonomy `h` it takes the value `-Ad(h) v`, where `v` is the period of this file
+(`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁_ofCurve`).
 
 ## Main definitions
 

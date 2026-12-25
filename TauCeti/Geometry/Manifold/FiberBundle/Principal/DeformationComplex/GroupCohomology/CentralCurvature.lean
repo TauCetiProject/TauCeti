@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward.Na
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.EquivariantMap
 import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 import TauCeti.Geometry.Manifold.Topology
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
 # De Rham and group cohomology for central curvature
@@ -26,9 +27,12 @@ flat connections on a unitary bundle of nonzero degree. The connection induced o
 comparison of the deformation complex of `A` with group cohomology only depends on the adjoint
 bundle: the framed deformation space `T_fr` of `A` at `x₀`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace`) is isomorphic to the space of cocycles
-`Z¹(π₁(B, b₀); σ)`, and the coboundary of `v ∈ 𝔤` in `T_fr` corresponds to the group coboundary
-`γ ↦ σ(γ) v - v`
-(`TauCeti.PrincipalBundle.IsConnectionForm.exists_adFramedDeformationSpace_equiv_cocycles₁`).
+`Z¹(π₁(B, b₀); σ)`
+(`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁`).
+On the class of a loop with holonomy `h`, the cocycle of `[b]` takes the value `-Ad(h) v`, where `v`
+is the integral of `b` along the horizontal lift of the loop through `x₀`. Every class of
+`π₁(B, b₀)` contains such a loop, so this determines the isomorphism. The coboundary of `v ∈ 𝔤` in
+`T_fr` corresponds to the group coboundary `γ ↦ σ(γ) v - v`.
 
 **Method.** The case of a flat connection
 (`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁`) is applied to a
@@ -45,12 +49,22 @@ The horizontal lift of the universal cover to `Q` through `f(x₀)` takes its va
 because along each smooth path it is the image of a horizontal lift to `P`. Hence the holonomies of
 `A'` lie in `φ(G)`, and the period cocycle of `N_* (r ∘ f^* η)` is `N ∘ r` applied to that of `η`.
 It follows that `b ↦ r ∘ (period cocycle of N_* b)` is a surjection of the closed forms onto
-`Z¹(π₁(B, b₀); σ)` whose kernel consists of the forms `d_A ξ` with `ξ(x₀) = 0`.
+`Z¹(π₁(B, b₀); σ)` whose kernel consists of the forms `d_A ξ` with `ξ(x₀) = 0`. Its values on loops
+do not depend on the companion: the period of `N_* b` for `A'` along a loop is `N` of the period of
+`b` for `A`, and the holonomy of `A'` is `φ` of that of `A`.
+
+## Main definitions
+
+* `TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁`:
+  the isomorphism `T_fr ≃ Z¹(π₁(B, b₀); σ)`.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.IsConnectionForm.exists_adFramedDeformationSpace_equiv_cocycles₁`:
-  the isomorphism `T_fr ≃ Z¹(π₁(B, b₀); σ)`.
+* `IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve`,
+  `IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁_ofCurve` (in the namespace
+  `TauCeti.PrincipalBundle`): its values on the classes of `C²` loops, which determine it.
+* `IsConnectionForm.coe_adFramedDeformationSpaceEquivAdHolonomyCocycles₁_coboundary` (in the
+  namespace `TauCeti.PrincipalBundle`): compatibility with the coboundaries.
 
 ## References
 
@@ -72,8 +86,7 @@ open scoped ContDiff Manifold
 open TauCeti.ManifoldTotalSpace (fiberwiseMap proj proj_fiberwiseMap)
 open TauCeti.UniversalCover (basepointLift)
 open TauCeti.PrincipalBundle.WithHorizontalLeafTopology (universalCoverLift
-  contMDiff_universalCoverLift proj_universalCoverLift mfderiv_universalCoverLift_mem
-  universalCoverLift_basepointLift)
+  contMDiff_universalCoverLift universalCoverLift_basepointLift)
 
 namespace TauCeti.PrincipalBundle
 
@@ -127,21 +140,16 @@ private theorem exists_fiberwiseMap_eq (h : IsFlatCompanion β β' A A' f φ N r
   have : T2Space H := IH.t2Space_of_lieGroup ∞
   obtain ⟨c, -, hc⟩ := (PathConnectedSpace.somePath
     (basepointLift b₀ : UniversalCover b₀) e).exists_homotopic_contMDiff_extend (J := IB) ⊤
-  have hs := contMDiff_universalCoverLift h.isConnectionForm' h.flat hp _ hx₀
-  have hsd := hs.mdifferentiable (by simp)
-  have hcd := hc.mdifferentiable (by simp)
   have hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (UniversalCover.proj ∘ c.extend) :=
     ((UniversalCover.contMDiff_proj b₀).comp hc).of_le (by simp)
-  have h₁ := h.isConnectionForm'.eq_horizontalLift hγ (hsd.comp hcd)
-    ((isHorizontalMap_iff.2 (mfderiv_universalCoverLift_mem h.isConnectionForm' h.flat hp _
-      hx₀)).comp hcd fun _ ↦ hsd _)
-    (fun t ↦ proj_universalCoverLift hp _ hx₀ _) 0
+  have h₁ := WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift
+    h.isConnectionForm' h.flat hp _ hx₀ (hc.of_le (by simp)) 0
   have hx₀' : proj G P x₀ = (UniversalCover.proj ∘ c.extend) 0 := by
     rw [comp_apply, c.extend_zero, UniversalCover.proj_basepointLift, ← hx₀, proj_fiberwiseMap]
   refine ⟨horizontalLift A (UniversalCover.proj ∘ c.extend) 0 x₀ 1, ?_⟩
   rw [h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hγ hx₀']
   have h₂ := congrFun h₁ 1
-  rw [comp_apply, comp_apply, c.extend_one, c.extend_zero, universalCoverLift_basepointLift] at h₂
+  rw [comp_apply, c.extend_one, c.extend_zero, universalCoverLift_basepointLift] at h₂
   exact h₂.symm
 
 /-- The horizontal primitives of two closed forms on `Q` whose pullbacks to `P` are related by a
@@ -248,10 +256,15 @@ private def period (h : IsFlatCompanion β β' A A' f φ N r) :
         ((map_add r _ _).trans (congrArg (· + _) (h.retract_adHolonomyRep_ρ hp hx₀ hσ γ _)))⟩
   map_add' b b' := groupCohomology.cocycles₁_ext fun γ ↦ by
     rw [map_add, map_add]
-    exact map_add r _ _
+    -- The sums of cocycles on both sides are evaluated by `cocycles₁.coe_add`. It cannot be
+    -- rewritten with, because the cocycle inside `r` also occurs in the proof of the cocycle law.
+    refine Eq.trans ?_ (congrFun (groupCohomology.cocycles₁.coe_add _ _) γ).symm
+    exact (congrArg r (congrFun (groupCohomology.cocycles₁.coe_add _ _) γ)).trans (map_add r _ _)
   map_smul' a b := groupCohomology.cocycles₁_ext fun γ ↦ by
     rw [map_smul, map_smul]
-    exact map_smul r _ _
+    -- As for sums, with `cocycles₁.coe_smul`.
+    refine Eq.trans ?_ (congrFun (groupCohomology.cocycles₁.coe_smul _ _) γ).symm
+    exact (congrArg r (congrFun (groupCohomology.cocycles₁.coe_smul _ _) γ)).trans (map_smul r _ _)
 
 private theorem period_apply (h : IsFlatCompanion β β' A A' f φ N r)
     (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm))
@@ -259,6 +272,25 @@ private theorem period_apply (h : IsFlatCompanion β β' A A' f φ N r)
     h.period hp hx₀ hσ b γ = r (IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' h.flat hp
       _ hx₀ (h.extendKer b) γ) :=
   rfl
+
+/-- The values of the period map on the classes of loops, in terms of `A` only. -/
+private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
+    (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)) {c : ℝ → B}
+    (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
+    h.period hp hx₀ hσ b (FundamentalGroup.ofCurve hc.continuous hs ht) =
+      Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
+        (horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) c s t
+          x₀ : EG)) := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have : T2Space H := IH.t2Space_of_lieGroup ∞
+  have hx₀' : proj G P x₀ = c s := by rw [hs, ← hx₀, proj_fiberwiseMap]
+  rw [period_apply, IsConnectionForm.periodCocycle_ofCurve (hc := hc),
+    h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul hc
+      hx₀' (ht.trans hs.symm)]
+  have hN := h.isConnectionForm.horizontalPeriod_fiberwiseMap h.isConnectionForm' h.mpullback_eq
+    (mpullback_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad b.val) hc hx₀' t
+  refine (map_neg r _).trans (congrArg (Neg.neg (α := EG)) ((h.retract_ad _ _).trans ?_))
+  exact congrArg _ ((congrArg r hN).trans (h.retract _))
 
 /-- The period map of a covariant derivative `d_A ξ` is the coboundary of `ξ(x₀)`. -/
 private theorem period_adCovariantDeriv (h : IsFlatCompanion β β' A A' f φ N r)
@@ -275,14 +307,8 @@ private theorem period_adCovariantDeriv (h : IsFlatCompanion β β' A A' f φ N 
       hξ.symm).trans (IsConnectionForm.adCovariantDeriv_extendAdTensorialForms h.lie h.lie'
         h.isConnectionForm h.isConnectionForm' h.contMDiff_hom h.map_op_smul h.mpullback_eq
         h.map_ad ξ).symm)
-  have hξ₀ : evalAdTensorialForms IB IH (fiberwiseMap f x₀)
-      (extendAdTensorialForms 0 h.contMDiff h.map_op_smul h.map_ad ξ) =
-        N (evalAdTensorialForms IB IG x₀ ξ) := by
-    rw [evalAdTensorialForms_apply, evalAdTensorialForms_apply,
-      ← SmoothForm.mpullback_apply_zero _ h.contMDiff,
-      mpullback_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad, SmoothForm.coe_mapCoeff,
-      RoughForm.mapCoeff_apply]
-  rw [period_apply, hb, IsConnectionForm.coe_periodCocycle_adCovariantDeriv, hξ₀]
+  rw [period_apply, hb, IsConnectionForm.coe_periodCocycle_adCovariantDeriv,
+    evalAdTensorialForms_extendAdTensorialForms]
   refine (congrArg r (groupCohomology.d₀₁_hom_apply (adHolonomyRep hp _ hx₀) _ γ)).trans
     (((map_sub r _ _).trans ?_).trans (groupCohomology.d₀₁_hom_apply (Rep.of σ) _ γ).symm)
   rw [h.retract_adHolonomyRep_ρ hp hx₀ hσ, h.retract, Rep.of_ρ]
@@ -304,11 +330,10 @@ private theorem exists_of_period_eq_zero (h : IsFlatCompanion β β' A A' f φ N
         (restrictAdTensorialForms_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad
           h.retract_ad h.retract b.val).symm γ).trans ?_
       rw [← h.period_apply hp hx₀ hσ, hb]
-      exact map_zero N
+      refine Eq.trans ?_ (congrFun groupCohomology.cocycles₁.coe_zero γ).symm
+      exact (congrArg N (congrFun groupCohomology.cocycles₁.coe_zero γ)).trans (map_zero N)
   refine ⟨restrictAdTensorialForms 0 h.contMDiff h.map_op_smul h.retract_ad ζ, ?_, ?_⟩
-  · rw [evalAdTensorialForms_apply] at hζ ⊢
-    rw [coe_restrictAdTensorialForms, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-      SmoothForm.mpullback_apply_zero _ h.contMDiff, hζ, map_zero]
+  · rw [evalAdTensorialForms_restrictAdTensorialForms, hζ, map_zero]
   · rw [IsConnectionForm.adCovariantDeriv_restrictAdTensorialForms h.lie h.lie'
       h.isConnectionForm h.isConnectionForm' h.contMDiff_hom h.map_op_smul h.mpullback_eq
       h.retract_ad, hζb]
@@ -332,12 +357,19 @@ private theorem period_surjective [SigmaCompactSpace B] (h : IsFlatCompanion β 
 
 include hp hx₀ hσ in
 /-- **The framed deformation space is the space of cocycles** of an adjoint holonomy representation
-`σ` of `A`, in such a way that the coboundary `[d_A ξ]` of `v = ξ(x₀)` corresponds to the group
-coboundary of `v`. -/
+`σ` of `A`, with the given values on loops, in such a way that the coboundary `[d_A ξ]` of
+`v = ξ(x₀)` corresponds to the group coboundary of `v`. -/
 private theorem exists_equiv_cocycles₁ [SigmaCompactSpace B] (h : IsFlatCompanion β β' A A' f φ N r)
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
     ∃ Ψ : adFramedDeformationSpace h.lie h.isConnectionForm x₀ ≃ₗ[ℝ]
         groupCohomology.cocycles₁ (Rep.of σ),
+      (∀ (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)) (c : ℝ → B)
+        (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (s t : ℝ) (hs : c s = b₀) (ht : c t = b₀),
+        Ψ (adFramedDeformationSpace.mk h.lie h.isConnectionForm x₀ b)
+            (FundamentalGroup.ofCurve hc.continuous hs ht) =
+          Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
+            (horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) c s t
+              x₀ : EG))) ∧
       ∀ v : EG, ⇑(Ψ (adFramedDeformationSpace.coboundary h.lie h.isConnectionForm x₀ hF v)) =
         (groupCohomology.d₀₁ (Rep.of σ)).hom v := by
   let Per := h.period hp hx₀ hσ
@@ -351,9 +383,14 @@ private theorem exists_equiv_cocycles₁ [SigmaCompactSpace B] (h : IsFlatCompan
     refine ⟨fun ⟨ξ, hξ, hξb⟩ ↦ groupCohomology.cocycles₁_ext fun γ ↦ ?_,
       h.exists_of_period_eq_zero hp hx₀ hσ⟩
     rw [h.period_adCovariantDeriv hp hx₀ hσ hξb, hξ]
-    exact congrFun (map_zero (groupCohomology.d₀₁ _).hom) γ
+    exact (congrFun (map_zero (groupCohomology.d₀₁ _).hom) γ).trans
+      (congrFun groupCohomology.cocycles₁.coe_zero γ).symm
   refine ⟨(Submodule.quotEquivOfEq _ _ hPer).trans
-    (Per.quotKerEquivOfSurjective (h.period_surjective hp hx₀ hσ)), fun v ↦ ?_⟩
+    (Per.quotKerEquivOfSurjective (h.period_surjective hp hx₀ hσ)),
+    fun b c hc s t hs ht ↦ ?_, fun v ↦ ?_⟩
+  · rw [adFramedDeformationSpace.mk_apply, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+      LinearMap.quotKerEquivOfSurjective_apply_mk]
+    exact h.period_ofCurve hp hx₀ hσ b hc hs ht
   obtain ⟨ξ, rfl⟩ := evalAdTensorialForms_surjective (IB := IB) (IG := IG) x₀ v
   rw [evalAdTensorialForms_apply, adFramedDeformationSpace.coboundary_eval,
     adFramedDeformationSpace.mk_apply, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
@@ -379,14 +416,20 @@ variable [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ
 
 variable [PathConnectedSpace B]
 
-/-- **The framed deformation space of a connection with central curvature is a space of group
-cocycles.** Over a connected σ-compact Hausdorff base, the framed deformation space of `A` at `x₀`
-is isomorphic to the space of one-cocycles of `π₁(B, b₀)` with values in the adjoint holonomy
-representation `σ`, in such a way that the coboundary `[d_A ξ]` of `v = ξ(x₀)` corresponds to the
-group coboundary `γ ↦ σ(γ) v - v`. -/
-theorem exists_adFramedDeformationSpace_equiv_cocycles₁ :
+include hx₀ in
+/-- The existence of the isomorphism
+`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁`, by the
+flat companion. -/
+private theorem exists_adFramedDeformationSpace_equiv_cocycles₁ :
     ∃ Ψ : adFramedDeformationSpace hβ hA x₀ ≃ₗ[ℝ]
         groupCohomology.cocycles₁ (Rep.of (adHolonomyRepresentation hβ hA hF x₀ hx₀)),
+      (∀ (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) (c : ℝ → B)
+        (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (s t : ℝ) (hs : c s = b₀) (ht : c t = b₀),
+        Ψ (adFramedDeformationSpace.mk hβ hA x₀ b)
+            (FundamentalGroup.ofCurve hc.continuous hs ht) =
+          Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
+            (horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) c s t
+              x₀ : EG))) ∧
       ∀ v : EG, ⇑(Ψ (adFramedDeformationSpace.coboundary hβ hA x₀ hF v)) =
         (groupCohomology.d₀₁
           (Rep.of (adHolonomyRepresentation hβ hA hF x₀ hx₀))).hom v := by
@@ -398,6 +441,57 @@ theorem exists_adFramedDeformationSpace_equiv_cocycles₁ :
   obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
   exact ⟨_, h.holonomy_ofCurve_eq hp _ hc h₀ h₁,
     adHolonomyRepresentation_ofCurve hβ hA hF x₀ hx₀ hc h₀ h₁⟩
+
+/-- **The framed deformation space of a connection with central curvature is a space of group
+cocycles.** Over a connected σ-compact Hausdorff base, the framed deformation space of `A` at `x₀`
+is isomorphic to the space of one-cocycles of `π₁(B, b₀)` with values in the adjoint holonomy
+representation `σ`. On the class of a loop with holonomy `h` based at `x₀`, the cocycle of the class
+of a form `b` takes the value `-Ad(h) v`, where `v` is the horizontal period of `b` along the loop
+(`adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve` in the namespace
+`TauCeti.PrincipalBundle.IsConnectionForm`). Since every class of `π₁(B, b₀)` contains a `C²` loop,
+this determines the isomorphism. -/
+def adFramedDeformationSpaceEquivAdHolonomyCocycles₁ :
+    adFramedDeformationSpace hβ hA x₀ ≃ₗ[ℝ]
+      groupCohomology.cocycles₁ (Rep.of (adHolonomyRepresentation hβ hA hF x₀ hx₀)) :=
+  (exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF x₀ hx₀).choose
+
+/-- **The cocycle of the class of a form on loops**: on the class of a `C²` loop `c` with holonomy
+`h` based at `x₀`, the cocycle of the class of a form `b` takes the value `-Ad(h) v`, where `v` is
+the horizontal period of `b` along `c`. -/
+theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve
+    (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c)
+    {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
+    adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF x₀ hx₀
+        (adFramedDeformationSpace.mk hβ hA x₀ b)
+        (FundamentalGroup.ofCurve hc.continuous hs ht) =
+      Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
+        (horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) c s t
+          x₀ : EG)) :=
+  (exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF x₀ hx₀).choose_spec.1 b c hc s t hs ht
+
+/-- **The cocycle of a class on loops**: on the class of a `C²` loop `c` with holonomy `h` based at
+`x₀`, the cocycle of a class `x` of the framed deformation space takes the value `-Ad(h) v`, where
+`v` is the period of `x` along `c`
+(`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod`). -/
+theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_ofCurve [T2Space G]
+    (x : adFramedDeformationSpace hβ hA x₀) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ}
+    (hs : c s = b₀) (ht : c t = b₀) :
+    adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF x₀ hx₀ x
+        (FundamentalGroup.ofCurve hc.continuous hs ht) =
+      Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
+        (adFramedDeformationSpace.horizontalPeriod hβ hA x₀ hc (hx₀.trans hs.symm)
+          (ht.trans hs.symm) x)) := by
+  obtain ⟨b, rfl⟩ := adFramedDeformationSpace.mk_surjective hβ hA x₀ x
+  rw [adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve (hc := hc),
+    adFramedDeformationSpace.horizontalPeriod_mk]
+
+/-- **The coboundaries correspond**: the coboundary `[d_A ξ]` of `v = ξ(x₀)` corresponds to the
+group coboundary `γ ↦ σ(γ) v - v`. -/
+theorem coe_adFramedDeformationSpaceEquivAdHolonomyCocycles₁_coboundary (v : EG) :
+    ⇑(adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF x₀ hx₀
+        (adFramedDeformationSpace.coboundary hβ hA x₀ hF v)) =
+      (groupCohomology.d₀₁ (Rep.of (adHolonomyRepresentation hβ hA hF x₀ hx₀))).hom v :=
+  (exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF x₀ hx₀).choose_spec.2 v
 
 end IsConnectionForm
 

@@ -80,25 +80,6 @@ private theorem apply_mulInvariantExp_smul (hφ : ContMDiff I J ∞ φ) (X : Gro
   rw [map_smul] at h
   exact h
 
-/-- **Differentiating an intertwiner of two one-parameter adjoint actions.** If a linear map
-`L : 𝔤 → 𝔥` satisfies `L (Ad(exp (t X)) Y) = Ad(exp (t X')) (L Y)` for all `t`, then
-`L [X, Y] = [X', L Y]`. -/
-private theorem apply_lie_eq_lie_of_apply_adjoint_mulInvariantExp (L : E →L[ℝ] E')
-    (X Y : GroupLieAlgebra I G) (X' : GroupLieAlgebra J H)
-    (hL : letI : T2Space G := I.t2Space_of_lieGroup ∞
-      letI : T2Space H := J.t2Space_of_lieGroup ∞
-      ∀ t : ℝ, L (adjointContinuousLinearMap (I := I) (mulInvariantExp (I := I) (t • X)) Y) =
-        adjointContinuousLinearMap (I := J) (mulInvariantExp (I := J) (t • X')) (L Y)) :
-    L (⁅X, Y⁆ : GroupLieAlgebra I G) =
-      (⁅X', (L Y : GroupLieAlgebra J H)⁆ : GroupLieAlgebra J H) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space H := J.t2Space_of_lieGroup ∞
-  have h₁ := L.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
-    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) X Y)
-  have h₂ := hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := J) X' (L Y)
-  refine h₁.unique (h₂.congr_of_eventuallyEq (.of_forall fun t ↦ ?_))
-  exact (congrArg L (tangentAd_apply _ _)).trans ((hL t).trans (tangentAd_apply _ _).symm)
-
 /-- **Infinitesimal equivariance, from `𝔤` to `𝔥`.** If a linear map `L : 𝔤 → 𝔥` intertwines the
 adjoint actions along a smooth homomorphism `φ : G → H`, `L (Ad(g) Y) = Ad(φ g) (L Y)`, then
 `L [X, Y] = [dφ X, L Y]`. -/
