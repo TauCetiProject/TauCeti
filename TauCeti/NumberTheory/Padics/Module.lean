@@ -17,7 +17,6 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Basis.Submodule
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Quotient.Basic
-public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Module.LocalizedModule.Basic
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.NumberTheory.Padics.Basic
@@ -25,7 +24,6 @@ import Mathlib.Algebra.Group.Equiv.TypeTags
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 import Mathlib.LinearAlgebra.FreeModule.PID
-import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # Topological `ℤ_[p]`-modules and their additive groups
@@ -63,7 +61,6 @@ additive isomorphism between two such modules preserves `Module.finrank`, and `�
   This is purely algebraic, the `ℤ_[p]` counterpart of `Submodule.torsion_int`.
 * `PadicInt.smul_eq_appr_nsmul`: on an element killed by `p ^ n`, a `p`-adic integer acts as its
   approximation modulo `p ^ n`, a natural number. This is purely algebraic as well.
-* `PadicInt.smul_tmul_zmodPow`: in particular `ℤ_[p]` acts on `M ⊗ ℤ/p^m` through `ℤ/p^m`.
 * `PadicInt.map_smul_of_pow_smul_eq_zero`: so an additive map commutes with the action of `ℤ_[p]`
   on an element killed by `p ^ n`.
 * `TauCeti.restrictScalars_pPowerTorsion`: over `ℤ_p`, the `p`-power torsion is the whole torsion
@@ -344,16 +341,6 @@ theorem PadicInt.smul_eq_appr_nsmul (a : ℤ_[p]) {n : ℕ} {x : M} (hx : (p : �
     a • x = a.appr n • x := by
   obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp (PadicInt.appr_spec n a)
   rw [← sub_eq_zero, ← Nat.cast_smul_eq_nsmul ℤ_[p], ← sub_smul, ← hb, mul_smul, hx, smul_zero]
-
-variable {p} in
-/-- `ℤ_[p]` acts on `M ⊗ ℤ/p^m`, for a `ℤ_[p]`-module `M`, through `ℤ_[p] → ℤ/p^m`. -/
-theorem PadicInt.smul_tmul_zmodPow {m : ℕ} (c : ℤ_[p]) (w : M) (t : ZMod (p ^ m)) :
-    c • (w ⊗ₜ[ℤ] t) = w ⊗ₜ (PadicInt.toZModPow m c * t) := by
-  have hx : (p : ℤ_[p]) ^ m • (w ⊗ₜ[ℤ] t) = 0 := by
-    rw [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, ← TensorProduct.tmul_smul, nsmul_eq_mul,
-      ZMod.natCast_self, zero_mul, TensorProduct.tmul_zero]
-  rw [c.smul_eq_appr_nsmul hx, PadicInt.toZModPow_eq_natCast_appr, ← nsmul_eq_mul,
-    ← TensorProduct.tmul_smul]
 
 variable {p} in
 /-- **Additive maps commute with the action of `ℤ_[p]` on elements killed by `p ^ n`**: if
