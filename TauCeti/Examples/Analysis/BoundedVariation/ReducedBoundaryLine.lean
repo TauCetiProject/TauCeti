@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.ReducedBoundary
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
 
 /-!
 # The reduced boundary of two intervals
@@ -59,9 +60,9 @@ private theorem locallyFinite_perimeter_twoIntervals :
 /-- **The reduced boundary of `(0, 1) ∪ (2, 3)` is `{0, 1, 2, 3}`.** -/
 theorem reducedBoundary_twoIntervals :
     reducedBoundary volume ⊤ twoIntervals = {0, 1, 2, 3} := by
-  rw [Real.reducedBoundary_eq_essentialBoundary_inter measurableSet_twoIntervals.nullMeasurableSet
-    locallyFinite_perimeter_twoIntervals, essentialBoundary_twoIntervals, Opens.coe_top,
-    inter_univ]
+  rw [reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one (Module.finrank_self ℝ).le
+    measurableSet_twoIntervals.nullMeasurableSet locallyFinite_perimeter_twoIntervals,
+    essentialBoundary_twoIntervals, Opens.coe_top, inter_univ]
 
 /-- Each point of the reduced boundary of `(0, 1) ∪ (2, 3)` is a unit atom of its perimeter
 measure. -/

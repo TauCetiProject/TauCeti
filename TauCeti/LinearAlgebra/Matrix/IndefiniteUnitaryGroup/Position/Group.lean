@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -52,6 +54,10 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
 * `TauCeti.positionSum`, `TauCeti.lowersFlag_positionSum`, `TauCeti.positionSum_eq`: the
   superdiagonal flag-lowering sum on `positionGroup J v`, additive when the columns of `v` are
   linearly independent (`positionSum_one`, `positionSum_mul`, `positionSum_inv`).
+* `TauCeti.positionSum_congr`: `positionSum g = positionSum h` as soon as `g - 1` and `h - 1`
+  lower the flag of `v` with a common sum.
+* `TauCeti.exists_positionSum_eq_linearMap_add`: over a field and for every `v`, `positionSum g` is
+  an affine function of `(g - 1) * v`.
 * `TauCeti.IsUnitaryPosition.inducesModFlag`, `TauCeti.IsUnitaryPosition.inducedHom`,
   `TauCeti.IsUnitaryPosition.exists_inducedHom_eq`,
   `TauCeti.IsUnitaryPosition.inducedHom_surjective`: the induced surjective homomorphism
@@ -317,6 +323,59 @@ noncomputable def positionSum (g : positionGroup J v) : K :=
 theorem lowersFlag_positionSum (g : positionGroup J v) :
     LowersFlag v (((g.val : GL n K) : Matrix n n K) - 1) (positionSum g) :=
   (mem_positionGroup_iff.mp g.property).choose_spec
+
+/-- If `g - 1` and `h - 1` lower the flag of `v` with a common sum `σ`, then
+`positionSum g = positionSum h`, even when the sums of `g - 1` and `h - 1` are not unique. -/
+theorem positionSum_congr {g h : positionGroup J v} {σ : K}
+    (hg : LowersFlag v (((g.val : GL n K) : Matrix n n K) - 1) σ)
+    (hh : LowersFlag v (((h.val : GL n K) : Matrix n n K) - 1) σ) :
+    positionSum g = positionSum h := by
+  have key {Y Z : Matrix n n K} (hY : LowersFlag v Y σ) (hZ : LowersFlag v Z σ) {τ : K}
+      (hτ : LowersFlag v Y τ) : LowersFlag v Z τ := by
+    simpa using (hτ.add hY.neg).add hZ
+  -- `positionSum g` is chosen from the predicate `LowersFlag v (g - 1)`. By `key` this is the same
+  -- predicate for `g` and `h`, and equal predicates give equal choices.
+  unfold positionSum
+  congr 1
+  exact funext fun τ ↦ propext ⟨key hg hh, key hh hg⟩
+
+/-- For every `v`, `positionSum g` is an affine function of the matrix `(g - 1) * v`: there are a
+linear map `ψ` and a constant `c`, independent of `g`, with
+`positionSum g = ψ ((g - 1) * v) + c` for all `g` in `positionGroup J v`. -/
+theorem exists_positionSum_eq_linearMap_add (J : Matrix n n K) (v : Matrix n (Fin (d + 1)) K) :
+    ∃ (ψ : Matrix n (Fin (d + 1)) K →ₗ[K] K) (c : K), ∀ g : positionGroup J v,
+      positionSum g = ψ ((((g.val : GL n K) : Matrix n n K) - 1) * v) + c := by
+  let P : Submodule K (Matrix (Fin d) (Fin (d + 1)) K) :=
+    { carrier := {N | ∀ a b, b.val ≤ a.val → N a b = 0}
+      zero_mem' := fun _ _ _ ↦ rfl
+      add_mem' := fun hM hN a b hab ↦ by simp [hM a b hab, hN a b hab]
+      smul_mem' := fun c N hN a b hab ↦ by simp [hN a b hab] }
+  let f : P →ₗ[K] Matrix n (Fin (d + 1)) K :=
+    (mulLeftLinearMap (Fin (d + 1)) K (v.submatrix id Fin.castSucc)).comp P.subtype
+  let φ : P →ₗ[K] K := (∑ a : Fin d, entryLinearMap K K a a.succ).comp P.subtype
+  have hφ (N : P) : φ N = ∑ a : Fin d, N.val a a.succ := by simp [φ]
+  have hf (N : P) : f N = v.submatrix id Fin.castSucc * N.val := by simp [f]
+  -- `φ` maps `f.ker` onto the set of sums with which `0` lowers the flag of `v`. If it vanishes
+  -- there, the sum of `g - 1` is a linear function of `(g - 1) * v`; otherwise every `σ` is a sum
+  -- of every `g - 1`, and `positionSum` is constant.
+  by_cases hker : f.ker ≤ φ.ker
+  · obtain ⟨ψ, hψ⟩ := (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule f φ).mpr hker
+    refine ⟨ψ, 0, fun g ↦ ?_⟩
+    obtain ⟨N, hN, hmul, hσ⟩ := lowersFlag_iff.mp (lowersFlag_positionSum g)
+    rw [← hσ, hmul, add_zero, ← hφ ⟨N, hN⟩, ← hψ, LinearMap.comp_apply, hf]
+  · have hs := LinearMap.surjective_iff_ne_zero.mpr
+      (LinearMap.le_ker_iff_comp_subtype_eq_zero.not.mp hker)
+    have h0 (τ : K) : LowersFlag v 0 τ := by
+      obtain ⟨M, hM⟩ := hs τ
+      refine lowersFlag_iff.mpr ⟨M.val.val, M.val.property, ?_, ?_⟩
+      · rw [Matrix.zero_mul, ← hf, LinearMap.mem_ker.mp M.property]
+      · simpa only [LinearMap.comp_apply, Submodule.subtype_apply, hφ] using hM
+    have hall (g : positionGroup J v) (σ : K) :
+        LowersFlag v (((g.val : GL n K) : Matrix n n K) - 1) σ := by
+      simpa using (lowersFlag_positionSum g).add (h0 (σ - positionSum g))
+    refine ⟨0, positionSum (1 : positionGroup J v), fun g ↦ ?_⟩
+    rw [LinearMap.zero_apply, zero_add]
+    exact positionSum_congr (hall g 0) (hall 1 0)
 
 /-- When the columns of `v` are linearly independent, `positionSum g` is the unique sum `σ` with
 which `g - 1` lowers the flag of `v`. -/

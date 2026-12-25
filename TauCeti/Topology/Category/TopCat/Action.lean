@@ -15,6 +15,10 @@ public import Mathlib.Topology.Category.TopCat.Basic
 A monoid `G` acting on a space `X` by continuous maps `g • ·` is the same as a functor
 `SingleObj G ⥤ TopCat` sending the unique object to `X`. This file defines that functor,
 `TopCat.actionFunctor X G`, and records how it acts on objects and morphisms.
+
+If a finite monoid acts on `X` and any two points with the same image under a map `π : X ⟶ Y` lie
+in one orbit, then the fibres of `π` are finite
+(`TauCeti.finite_preimage_singleton_of_transitive`).
 -/
 
 public section
@@ -51,3 +55,17 @@ lemma actionFunctor_map_apply (g : G) (x : X) :
   (rfl)
 
 end TopCat
+
+namespace TauCeti
+
+/-- If a finite monoid `Γ` acts on a space `X` by `T`, and any two points of `X` with the same image
+under `π : X ⟶ Y` lie in one orbit, then the fibres of `π` are finite. -/
+theorem finite_preimage_singleton_of_transitive {Γ : Type*} [Monoid Γ] [Finite Γ]
+    (T : SingleObj Γ ⥤ TopCat.{w}) {Y : TopCat.{w}} (π : T.obj (SingleObj.star Γ) ⟶ Y)
+    (htrans : ∀ x x', π x = π x' → ∃ g, T.map g x = x') (y : Y) : (π ⁻¹' {y}).Finite := by
+  obtain h | ⟨x, hx⟩ := (π ⁻¹' {y}).eq_empty_or_nonempty
+  · exact h ▸ Set.finite_empty
+  · exact (Set.finite_range fun g : Γ ↦ T.map g x).subset fun x' hx' ↦
+      htrans x x' (hx.trans hx'.symm)
+
+end TauCeti

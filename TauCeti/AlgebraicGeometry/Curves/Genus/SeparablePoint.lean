@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
 import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
-import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
 import TauCeti.FieldTheory.FunctionField.Consequences.SeparablePlace

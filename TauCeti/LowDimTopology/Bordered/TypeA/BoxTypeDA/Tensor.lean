@@ -31,7 +31,11 @@ tensor product, and proves that the identity bimodule is a unit for it.
   operations of `M ⊠ P` are a twisted differential along the block matrix of `P`, whose entries
   to `y` lie in the summand of `ιB (idem y)` on the right. So `M ⊠_I P` is again an `A∞` module
   over `(A, dA)` (`TauCeti.TypeDAStructure.typeABoxTensorModule`), whose operations vanish from
-  some arity on when those of `P` do, so that it can be paired again.
+  some arity on when those of `P` do, so that it can be paired again. When `P` is strictly unital
+  for the idempotents `ιA` of `A`, so is `M ⊠_I P`
+  (`TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxTensorModule`), and its operation
+  `m₂(·, ιA s)` keeps the components at the generators with right idempotent `s` and kills the
+  others (`TauCeti.TypeDAStructure.coe_typeABoxTensorModule_act_one_idem_apply`).
 * **The unit law.** Let the idempotents `ι s` of `A` be orthogonal cycles summing to `1`, and let
   `[I]` be the identity bimodule (`TauCeti.TypeDAStructure.identity`), with one generator `s` at
   each idempotent and the single operation `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`. The block matrix
@@ -63,6 +67,9 @@ of `ι s`, the elementary tensors that vanish over the idempotents.
   `M ⊠_I P`.
 * `TauCeti.TypeDAStructure.exists_forall_ge_typeABoxTensorModule_act_eq_zero`: the operations of
   `M ⊠_I P` vanish from some arity on.
+* `TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxTensorModule`: `M ⊠_I P` is strictly unital.
+* `TauCeti.TypeDAStructure.coe_typeABoxTensorModule_act_one_idem_apply`: the operation
+  `m₂(·, ιA s)` of `M ⊠_I P`.
 * `TauCeti.TypeDAStructure.typeABoxAct_identity_apply`: the operations of `M ⊠ [I]`.
 * `TauCeti.TypeDAStructure.sum_typeABoxAct_identity_apply`: summing the components of the
   operations of `M ⊠_I [I]`.
@@ -175,6 +182,36 @@ theorem exists_forall_ge_typeABoxTensorModule_act_eq_zero [CharP R 2]
   rfl
 
 end BoxTensor
+
+/-! ### Strict units of `M ⊠_I P` -/
+
+section StrictUnit
+
+variable {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {S : Type*} {ιB : S → B} {Y : Type*} [Fintype Y]
+  [DecidableEq Y] {P : TypeDAStructure dA dB ιB Y} {Mm : UngradedAInfinityRightModule dB M}
+  {T : Type*} [DecidableEq T] {ιA : T → A} {idemA : Y → T} [CharP R 2]
+
+/-- **`M ⊠_I P` is strictly unital** when `M` is strictly unital for the units `ιB` of `B` and `P`
+is strictly unital for the idempotents `ιA` of `A`, as `M ⊠ P` is
+(`TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxModule`). -/
+theorem isStrictlyUnital_typeABoxTensorModule (hMm : Mm.IsStrictlyUnital ιB)
+    (hι : ∀ s, dB (ιB s) = 0) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hPu : P.IsStrictlyUnital ιA idemA) :
+    (P.typeABoxTensorModule hMm hι hM).IsStrictlyUnital ιA :=
+  (P.isStrictlyUnital_typeABoxModule Mm hMm hPu hM).restrict _ _
+
+/-- **The operation `m₂(·, ιA s)` of `M ⊠_I P`** keeps the components of a row vector at the
+generators with right idempotent `s` and kills the others, for `M` strictly unital for the units
+`ιB` and `P` strictly unital for the idempotents `ιA`. -/
+theorem coe_typeABoxTensorModule_act_one_idem_apply (hMm : Mm.IsStrictlyUnital ιB)
+    (hι : ∀ s, dB (ιB s) = 0) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hPu : P.IsStrictlyUnital ιA idemA) (s : T) (ψ : P.typeABoxTensor Mm) (y : Y) :
+    ((P.typeABoxTensorModule hMm hι hM).act 1 (fun _ => ιA s) ψ : Y → M) y =
+      if idemA y = s then (ψ : Y → M) y else 0 := by
+  rw [coe_typeABoxTensorModule_act_apply,
+    P.typeABoxAct_one_idem_apply Mm hMm hPu hM.choose_spec, ψ.property y]
+
+end StrictUnit
 
 /-! ### The identity bimodule is a unit -/
 

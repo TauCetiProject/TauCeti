@@ -158,6 +158,21 @@ lemma linearCombination_single [DecidableEq X] (c : X → locallyFinsupp X Y)
   rw [linearCombination_apply, finsum_eq_single _ x fun x' hx' ↦ by simp [hx']]
   simp
 
+/-- The linear extension is additive in the family. -/
+lemma linearCombination_add (c d : X → locallyFinsupp X Y)
+    (hc : ∀ x, (c x).support ⊆ closure {x}) (hd : ∀ x, (d x).support ⊆ closure {x}) :
+    linearCombination (fun x ↦ c x + d x)
+        (fun x ↦ Function.locallyFinsuppWithin.mem_supported.mp
+          (add_mem (Function.locallyFinsuppWithin.mem_supported.mpr (hc x))
+            (Function.locallyFinsuppWithin.mem_supported.mpr (hd x)))) =
+      linearCombination c hc + linearCombination d hd := by
+  ext D y
+  have hc' := finite_support_apply _ (locallyFinite_support_zsmul c hc D) y
+  have hd' := finite_support_apply _ (locallyFinite_support_zsmul d hd D) y
+  simp only [linearCombination_apply, add_apply,
+    Function.locallyFinsuppWithin.coe_add, Pi.add_apply, smul_add]
+  exact finsum_add_distrib hc' hd'
+
 /-- The support of the linear extension lies in the union of the supports of the `c x` over the
 support of `D`. -/
 lemma support_linearCombination_subset (c : X → locallyFinsupp X Y)

@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Measure.ChangeOfVariables
-import TauCeti.MeasureTheory.Measure.Stieltjes
+import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 import TauCeti.Topology.EMetricSpace.CurveLength
 
 /-!

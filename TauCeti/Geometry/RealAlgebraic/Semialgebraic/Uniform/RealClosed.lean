@@ -80,12 +80,8 @@ theorem isSemialgebraic_image_tail_of_isRealClosed {n : ℕ} {s : Set (Fin (n + 
     ext (j | r)
     · cases j using Fin.cases <;> simp [g]
     · simp [g]
-  simp only [Set.mem_image, Set.mem_preimage, Set.mem_ofPred_eq, hx, hg, hval]
-  constructor
-  · rintro ⟨y, hy, rfl⟩
-    exact ⟨y 0, by rwa [Fin.cons_self_tail]⟩
-  · rintro ⟨t, ht⟩
-    exact ⟨Fin.cons t x, ht, Fin.tail_cons _ _⟩
+  simp only [Set.mem_image, Set.mem_preimage, Set.mem_ofPred_eq, Fin.exists_fin_succ_pi,
+    Fin.tail_cons, exists_eq_right, hx, hg, hval]
 
 /-- Every ordered real closed field has semialgebraic projections, by the Tarski–Seidenberg
 theorem `TauCeti.isSemialgebraic_image_tail_of_isRealClosed`. -/

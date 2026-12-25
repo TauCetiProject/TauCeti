@@ -10,6 +10,7 @@ public import Mathlib.Probability.CDF
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 
 /-!
 # Orthogonal splitting of the standard Gaussian measure
@@ -40,6 +41,9 @@ identities turn a norm into an average of scalar moduli.
 * `Submodule.stdGaussian_preimage_orthogonalProjectionOnto`: for any `U ⊆ F`, the cylinder
   `U ⊕ Fᗮ`, the preimage of `U` under the orthogonal projection onto `F` (see
   `Submodule.preimage_orthogonalProjectionOnto_eq`), has Gaussian measure `γ_F(U)`.
+* `LinearIsometry.stdGaussian_preimage_adjoint`: more generally, for a linear isometric embedding
+  `ι : F → E` and any `S ⊆ F`, the preimage of `S` under the adjoint of `ι` has Gaussian measure
+  `γ_F(S)`.
 * `TauCeti.Probability.map_inner_stdGaussian`: the law of `⟪x, ν⟫` is `gaussianReal 0 ‖ν‖²`,
   and `gaussianReal 0 1` for a unit vector (`map_inner_stdGaussian_of_norm_eq_one`).
 * `TauCeti.Probability.stdGaussian_real`: the standard Gaussian on `ℝ` is `gaussianReal 0 1`.
@@ -130,6 +134,20 @@ theorem stdGaussian_preimage_orthogonalProjectionOnto (F : Submodule ℝ E) (U :
   rw [← F.map_add_prod_stdGaussian, he.map_apply, hpre, Measure.prod_prod, measure_univ, mul_one]
 
 end Submodule
+
+/-- **The Gaussian measure of a cylinder over an isometrically embedded set.** For a linear
+isometric embedding `ι : F → E` and any `S ⊆ F`, the preimage of `S` under the adjoint of `ι`, the
+cylinder `ι(S) ⊕ (range ι)ᗮ`, has standard Gaussian measure `γ_E(ι(S) ⊕ (range ι)ᗮ) = γ_F(S)`. -/
+@[simp]
+theorem LinearIsometry.stdGaussian_preimage_adjoint {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+    (ι : F →ₗᵢ[ℝ] E) (S : Set F) :
+    stdGaussian E (LinearMap.adjoint ι.toLinearMap ⁻¹' S) = stdGaussian F S := by
+  have he : MeasurableEmbedding ι.equivRange.symm :=
+    ι.equivRange.symm.toHomeomorph.measurableEmbedding
+  rw [ι.coe_adjoint_toLinearMap, Set.preimage_comp,
+    Submodule.stdGaussian_preimage_orthogonalProjectionOnto, ← he.map_apply,
+    stdGaussian_map]
 
 namespace TauCeti.Probability
 

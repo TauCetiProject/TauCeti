@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Reverse
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+import TauCeti.Algebra.MonoidAlgebra.Antipode
 
 /-!
 # Reversal of loops on the chain algebra of the Moore loop space
@@ -40,7 +41,8 @@ of a loop to its inverse (`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversa
 reverses products, so a chain is a unit in the group ring exactly when its reversal is
 (`TauCeti.HopfAlgebra.isUnit_antipode_iff_of_isCocomm`): the diagonal entries of a continuation
 cocycle stay units of the group ring when the cocycle is transposed and carried back along the
-reversal.
+reversal. The antipode keeps the sum of the coefficients, so reversal preserves the augmentation
+(`TauCeti.loopChainAugmentation_unop_loopChainReversal`).
 
 ## Main definitions
 
@@ -58,6 +60,7 @@ reversal.
   the two morphisms are mutually inverse.
 * `TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`: in the group ring, reversal is the
   antipode.
+* `TauCeti.loopChainAugmentation_unop_loopChainReversal`: reversal preserves the augmentation.
 
 ## References
 
@@ -198,6 +201,17 @@ theorem loopChainToGroupAlgebra_unop_loopChainReversal (a : loopChainAlgebra B b
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy]
   | smul r x _ hx => simp [hx]
+
+/-- **Reversal of loops preserves the augmentation**: a chain and its reversal have the same
+augmentation. In the group ring this is `MonoidAlgebra.augmentation_antipode`: the antipode
+preserves the augmentation. -/
+@[simp]
+theorem loopChainAugmentation_unop_loopChainReversal (a : loopChainAlgebra B b R) :
+    loopChainAugmentation B b R (GradedOpposite.unop
+        (cubicalChainInternalGrading (MooreLoopSpace B b) R) (loopChainReversal B b R a)) =
+      loopChainAugmentation B b R a := by
+  rw [← augmentation_loopChainToGroupAlgebra, loopChainToGroupAlgebra_unop_loopChainReversal,
+    MonoidAlgebra.augmentation_antipode, augmentation_loopChainToGroupAlgebra]
 
 end DegreeZero
 

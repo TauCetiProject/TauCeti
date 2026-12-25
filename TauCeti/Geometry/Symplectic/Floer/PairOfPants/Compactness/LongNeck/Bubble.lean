@@ -63,8 +63,10 @@ namespace, from
   namespace: for closed `ω`, a pseudoholomorphic sphere at every such bubbling point, whose class
   has area between the quantum and the mass.
 
-Iterating the spheres to sphere trees, the cylindrical ends of the PSS planes below their caps, the
-Floer cylinders that break off along the three necks and the pole `∞` are not treated here.
+The bubble trees at these bubbling points, found by iterating the rescaling, are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Bubble.Tree`. The cylindrical
+ends of the PSS planes below their caps, the Floer cylinders that break off along the three necks
+and the pole `∞` are not treated here.
 
 ## References
 
