@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Probability.RandomField.MetricEntropy
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import TauCeti.Analysis.Normed.Module.CoveringNumber
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Metric entropy under a logarithmic modulus of continuity
@@ -31,6 +32,8 @@ condition of the Gaussian Kac–Rice formula (Adler–Taylor, (11.2.6)–(11.2.7
 
 ## Main results
 
+* `TauCeti.canonicalDist_le_of_logModulus`: points of `T` at distance at most
+  `min (min η 1 / 2) (exp(−(max C 1 / ε²)^{1/(1+α)}))` are at canonical distance at most `ε`.
 * `TauCeti.exists_sqrtEntropy_le_of_logModulus`: `H(ε)^{1/2} ≤ a + K ε^{−1/(1+α)}` for every
   `ε > 0`, which holds for every `α > −1`.
 * `TauCeti.entropyIntegral_lt_top_of_logModulus`: for `α > 0`, the entropy integral up to every
@@ -56,21 +59,29 @@ namespace TauCeti
 variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
   {P : Measure Ω} {f : E → Ω → ℝ} {T : Set E} {C α η : ℝ}
 
-/-- Under a logarithmic modulus with constant `C > 0`, two points of `T` at distance at most
-`min (min η 1 / 2) (exp (−(C / ε²)^{1/(1+α)}))` are at canonical distance at most `ε`. -/
-private theorem canonicalDist_le_of_logModulus (hC : 0 < C) (hα : -1 < α) (hη : 0 < η)
+/-- **Canonical closeness under a logarithmic modulus.** If a field `f` satisfies
+`E (f s − f t)² ≤ C |log ‖s − t‖|^{−1−α}` for `s, t ∈ T` with `‖s − t‖ < η`, where `α > −1` and
+`η > 0`, then two points of `T` at distance at most
+`min (min η 1 / 2) (exp (−(max C 1 / ε²)^{1/(1+α)}))` are at canonical distance at most `ε`. -/
+theorem canonicalDist_le_of_logModulus (hα : -1 < α) (hη : 0 < η)
     (hmod : ∀ s ∈ T, ∀ t ∈ T, dist s t < η →
       ∫ ω, (f s ω - f t ω) ^ 2 ∂P ≤ C * |Real.log (dist s t)| ^ (-1 - α))
     {ε : ℝ} (hε : 0 < ε) {s t : E} (hs : s ∈ T) (ht : t ∈ T)
-    (hst : dist s t ≤ min (min η 1 / 2) (Real.exp (-(C / ε ^ 2) ^ (1 + α)⁻¹))) :
+    (hst : dist s t ≤ min (min η 1 / 2) (Real.exp (-(max C 1 / ε ^ 2) ^ (1 + α)⁻¹))) :
     canonicalDist f P s t ≤ ε := by
-  set L := (C / ε ^ 2) ^ (1 + α)⁻¹ with hL
+  -- Work with `max C 1 > 0`, for which the modulus still holds.
+  have hC : 0 < max C 1 := lt_max_of_lt_right one_pos
+  have hmod' : ∀ s ∈ T, ∀ t ∈ T, dist s t < η →
+      ∫ ω, (f s ω - f t ω) ^ 2 ∂P ≤ max C 1 * |Real.log (dist s t)| ^ (-1 - α) :=
+    fun s hs t ht hst ↦
+      (hmod s hs t ht hst).trans (mul_le_mul_of_nonneg_right (le_max_left C 1) (by positivity))
+  set L := (max C 1 / ε ^ 2) ^ (1 + α)⁻¹ with hL
   have hα' : 0 < 1 + α := by linarith
   have hL0 : 0 < L := by positivity
   have hlt : dist s t < η := by
     have := min_le_left η 1
     linarith [min_le_left (min η 1 / 2) (Real.exp (-L))]
-  have hbound : C * |Real.log (dist s t)| ^ (-1 - α) ≤ ε ^ 2 := by
+  have hbound : max C 1 * |Real.log (dist s t)| ^ (-1 - α) ≤ ε ^ 2 := by
     rcases (dist_nonneg (x := s) (y := t)).eq_or_lt with h0 | hpos
     · rw [← h0, Real.log_zero, abs_zero, Real.zero_rpow (by linarith), mul_zero]
       positivity
@@ -79,14 +90,14 @@ private theorem canonicalDist_le_of_logModulus (hC : 0 < C) (hα : -1 < α) (hη
         (Real.log_le_iff_le_exp hpos).mpr (hst.trans (min_le_right _ _))
       rw [abs_of_neg (by linarith)]
       linarith
-    calc C * |Real.log (dist s t)| ^ (-1 - α) ≤ C * L ^ (-1 - α) :=
+    calc max C 1 * |Real.log (dist s t)| ^ (-1 - α) ≤ max C 1 * L ^ (-1 - α) :=
           mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hL0 hlog (by linarith)) hC.le
       _ = ε ^ 2 := by
           have hexp : (1 + α)⁻¹ * (-1 - α) = -1 := by field_simp; ring
           rw [hL, ← Real.rpow_mul (by positivity), hexp, Real.rpow_neg_one, inv_div]
           field_simp
   rw [canonicalDist_def]
-  exact Real.sqrt_le_iff.mpr ⟨hε.le, (hmod s hs t ht hlt).trans hbound⟩
+  exact Real.sqrt_le_iff.mpr ⟨hε.le, (hmod' s hs t ht hlt).trans hbound⟩
 
 /-- The arithmetic of the entropy estimate: a count `N ≤ (1 + 2R/r)^n` at a radius
 `r ≥ (η/2) e^{−L}` has `(log N)^{1/2} ≤ (n log(1 + 4R/η))^{1/2} + (n L)^{1/2}`. -/
@@ -119,11 +130,7 @@ private theorem sqrt_log_le_of_le_pow {N n : ℕ} {R r η L : ℝ} (hR : 0 ≤ R
       _ = n * Real.log (1 + 4 * R / η) + n * L := by
           rw [Real.log_mul (by positivity) (Real.exp_pos L).ne', Real.log_exp, mul_add]
   calc √(Real.log N) ≤ √(n * Real.log (1 + 4 * R / η) + n * L) := Real.sqrt_le_sqrt hlog
-    _ ≤ √(n * Real.log (1 + 4 * R / η)) + √(n * L) := by
-        rw [Real.sqrt_le_iff]
-        refine ⟨by positivity, ?_⟩
-        rw [add_sq, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
-        nlinarith [Real.sqrt_nonneg (n * Real.log (1 + 4 * R / η)), Real.sqrt_nonneg (n * L)]
+    _ ≤ √(n * Real.log (1 + 4 * R / η)) + √(n * L) := Real.sqrt_add_le_add_sqrt _ _
     _ = √(n * Real.log (1 + 4 * R / η)) + √n * √L := by rw [Real.sqrt_mul (Nat.cast_nonneg n) L]
 
 variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -139,12 +146,8 @@ theorem exists_sqrtEntropy_le_of_logModulus (hT : Bornology.IsBounded T) (hα : 
       ∫ ω, (f s ω - f t ω) ^ 2 ∂P ≤ C * |Real.log (dist s t)| ^ (-1 - α)) :
     ∃ a K : ℝ, ∀ ε > 0,
       sqrtEntropy (fun t : T ↦ f t) P ε ≤ ENNReal.ofReal (a + K * ε ^ (-(1 + α)⁻¹)) := by
-  -- Replace `C` by `C' = max C 1 > 0`, for which the modulus still holds.
   set C' := max C 1
   have hC'0 : 0 < C' := lt_max_of_lt_right one_pos
-  have hmod' : ∀ s ∈ T, ∀ t ∈ T, dist s t < η →
-      ∫ ω, (f s ω - f t ω) ^ 2 ∂P ≤ C' * |Real.log (dist s t)| ^ (-1 - α) := fun s hs t ht hst ↦
-    (hmod s hs t ht hst).trans (mul_le_mul_of_nonneg_right (le_max_left C 1) (by positivity))
   obtain ⟨R, hR⟩ := hT.subset_closedBall 0
   have hTR : T ⊆ closedBall 0 R.toNNReal :=
     hR.trans (closedBall_subset_closedBall (Real.le_coe_toNNReal R))
@@ -160,7 +163,7 @@ theorem exists_sqrtEntropy_le_of_logModulus (hT : Bornology.IsBounded T) (hα : 
     exists_finset_isCover_of_subset_closedBall (ε := r.toNNReal) (by simpa using hr0) hTR
   have hcov : canonicalCoveringNumber (fun t : T ↦ f t) P ε ≤ N.card :=
     canonicalCoveringNumber_le_card_of_isCover hNT hNcov fun s hs t ht hst ↦
-      canonicalDist_le_of_logModulus hC'0 hα hη hmod' hε hs ht
+      canonicalDist_le_of_logModulus hα hη hmod hε hs ht
         (by rwa [Real.coe_toNNReal r hr0.le] at hst)
   have hne : canonicalCoveringNumber (fun t : T ↦ f t) P ε ≠ ⊤ :=
     ne_top_of_le_ne_top (ENat.natCast_ne_top _) hcov

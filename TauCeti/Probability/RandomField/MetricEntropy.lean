@@ -210,7 +210,7 @@ theorem canonicalCoveringNumber_le_card_of_isCover {X : Type*} [PseudoMetricSpac
   · obtain ⟨c, hcN, hc⟩ :=
       mem_iUnion₂.mp (Metric.isCover_iff_subset_iUnion_closedBall.mp hN t.property)
     refine ⟨⟨c, hNS hcN⟩, Finset.mem_subtype.mpr hcN, ?_⟩
-    rw [canonicalDist_def, ← canonicalDist_def f]
+    rw [canonicalDist_comp]
     exact h t t.property c (hNS hcN) (Metric.mem_closedBall.mp hc)
   · exact_mod_cast (Finset.card_subtype _ _).trans_le (Finset.card_filter_le _ _)
 
@@ -224,7 +224,7 @@ theorem IsSecondOrderField.canonicalDiam_lt_top_of_canonicalCoveringNumber_lt_to
   have hb : Bornology.IsBounded (univ : Set T) :=
     ((Bornology.isBounded_biUnion_finset C).mpr fun c _ ↦ Metric.isBounded_closedBall (x := c)
       (r := ε)).subset fun t _ ↦ mem_iUnion₂.mpr ((hC t).imp fun _ hc ↦
-        ⟨hc.1, Metric.mem_closedBall.mpr hc.2⟩)
+        ⟨hc.1, Metric.mem_closedBall.mpr ((hf.dist_eq_canonicalDist _ _).trans_le hc.2)⟩)
   rw [hf.canonicalDiam_eq_ediam, lt_top_iff_ne_top]
   exact Metric.isBounded_iff_ediam_ne_top.mp hb
 
@@ -349,25 +349,12 @@ theorem canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top
     (entropyIntegral_eq_top_of_canonicalCoveringNumber_eq_top (ENNReal.half_pos h0).ne' hε htop)
 
 /-- For a second-order field, a finite entropy integral up to `diam T / 2` forces a finite
-diameter: if `diam T = ∞`, no single ball covers `T`, so `H^{1/2} ≥ (log 2)^{1/2}` on
-`(0, ∞)`. -/
+diameter: it forces a finite covering number at radius `1`. -/
 theorem IsSecondOrderField.canonicalDiam_lt_top_of_entropyIntegral_lt_top
     (hf : IsSecondOrderField f P) (h : entropyIntegral f P (canonicalDiam f P / 2) < ⊤) :
-    canonicalDiam f P < ⊤ := by
-  rw [lt_top_iff_ne_top]
-  intro htop
-  rw [htop, ENNReal.top_div_of_ne_top (by norm_num)] at h
-  have hlog : 0 < √(Real.log 2) := Real.sqrt_pos.mpr (Real.log_pos one_lt_two)
-  have hH (ε : ℝ) : ENNReal.ofReal √(Real.log 2) ≤ sqrtEntropy f P ε := by
-    have h2 : 2 ≤ canonicalCoveringNumber f P ε := by
-      by_contra! hlt
-      exact (hf.canonicalDiam_le_of_canonicalCoveringNumber_le_one
-        (Order.le_of_lt_add_one hlt)).not_gt (htop ▸ ENNReal.ofReal_lt_top)
-    exact_mod_cast ofReal_sqrt_log_le_sqrtEntropy (n := 2) (by exact_mod_cast h2)
-  refine h.ne (ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_)
-  calc (r : ℝ≥0∞) = ENNReal.ofReal √(Real.log 2) * ENNReal.ofReal (r / √(Real.log 2)) := by
-        rw [← ENNReal.ofReal_mul hlog.le, mul_div_cancel₀ _ hlog.ne', ENNReal.ofReal_coe_nnreal]
-    _ ≤ entropyIntegral f P ⊤ := mul_ofReal_le_entropyIntegral le_top fun ε _ ↦ hH ε
+    canonicalDiam f P < ⊤ :=
+  hf.canonicalDiam_lt_top_of_canonicalCoveringNumber_lt_top
+    (canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top h one_pos)
 
 /-- For a second-order field and `ε ≥ 0`, the covering number `N(ε)` is Mathlib's
 `Metric.coveringNumber` of `T` for the canonical pseudometric. -/
