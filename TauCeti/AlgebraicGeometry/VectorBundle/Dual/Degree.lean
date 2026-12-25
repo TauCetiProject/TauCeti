@@ -126,11 +126,7 @@ theorem vectorBundleDegree_dual [X.IsCurveOver k] (E : FixedRank X r) :
 
 /-- **The degree of the dual of a vector bundle** on a proper scheme `X` of dimension at most one
 over `k`, possibly reducible or nonreduced: `deg E^∨ = -deg E` for a vector bundle `E` of constant
-rank. The dual commutes with restriction to an integral closed curve `C ⟶ X`
-(`FiniteLocallyFreeSheaf.pullbackDualIso`), where the formula is
-`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_dual`, and degrees on `X` are determined on its
-integral closed curves
-(`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_eq_mul_of_forall_isCurveOver`). -/
+rank. -/
 theorem vectorBundleDegree_dual_of_topologicalKrullDim_le_one [IsProper (X ↘ Spec (.of k))]
     (hX : topologicalKrullDim X ≤ 1) (E : FixedRank X r) :
     vectorBundleDegree k E.dual = -vectorBundleDegree k E := by

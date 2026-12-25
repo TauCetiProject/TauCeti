@@ -148,12 +148,7 @@ theorem vectorBundleDegree_eq_eulerDegree_determinant_obj [X.IsCurveOver k] (E :
 
 /-- **The degree of a vector bundle is the degree of its determinant** (Stacks, Lemma 0DJ5). On a
 proper scheme `X` of dimension at most one over `k`, possibly reducible or nonreduced, a vector
-bundle `E` of constant rank `r` and its determinant `det E = ⋀ʳ E` have the same degree. The
-determinant commutes with restriction to an integral closed curve `C ⟶ X`
-(`FiniteLocallyFreeSheaf.pullbackDeterminantIso`), where the two degrees agree
-(`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_eq_eulerDegree_determinant_obj`), and degrees
-on `X` are determined on its integral closed curves
-(`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_eq_mul_of_forall_isCurveOver`). -/
+bundle `E` of constant rank `r` and its determinant `det E = ⋀ʳ E` have the same degree. -/
 theorem vectorBundleDegree_eq_eulerDegree_determinant_obj_of_topologicalKrullDim_le_one
     [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (E : FixedRank X r) :
     vectorBundleDegree k E = ((determinant X r).obj E).eulerDegree k := by

@@ -895,18 +895,6 @@ section CurveComponents
 
 open MonoidalCategory
 
-/-- On a proper scheme of dimension at most one over `k`, `χ(X, M) = h⁰(X, M) - h¹(X, M)` is
-additive in short exact sequences of coherent sheaves. -/
-private theorem eulerCharBelow_two_eq_add_of_shortExact [IsProper (X ↘ Spec (.of k))]
-    (hX : topologicalKrullDim X ≤ 1) {S : ShortComplex X.Modules} (hS : S.ShortExact)
-    [S.X₁.IsFinitePresentation] [S.X₂.IsFinitePresentation] :
-    eulerCharBelow k X S.X₂ 2 = eulerCharBelow k X S.X₁ 2 + eulerCharBelow k X S.X₃ 2 := by
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
-  exact eulerCharBelow_eq_add k hS 2 (fun i _ _ ↦ finite_cohomology_of_isProper k S.X₁ i)
-    (fun i _ ↦ finite_cohomology_of_isProper k S.X₂ i)
-    (subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)
-
 /-- The step of the dévissage at an integral closed subscheme `V(I)` of `X`: the defect
 `(χ(V ⊗ F) - s · χ(F)) - c · (χ(W ⊗ F) - t · χ(F))` vanishes on `F = ι_* 𝒪_{V(I)}`. When `V(I)` is
 a curve, by the projection formula this defect is `deg (V|_{V(I)}) - c · deg (W|_{V(I)})`; when
@@ -930,21 +918,26 @@ private theorem eulerCharBelow_tensor_pushforwardSubscheme_sub_mul_eq
     have hVW := h I.subscheme I.subschemeι
     rw [vectorBundleDegree_def, vectorBundleDegree_def, pullback_obj_obj, pullback_obj_obj,
       ← eulerCharBelow_congr k (InvertibleSheaf.trivialObjIsoUnit I.subscheme).symm] at hVW
+    -- `χ(X, ι_* 𝒪_{V(I)}) = χ(V(I), 𝒪_{V(I)})`; `pushforwardSubscheme` is an abbreviation that
+    -- `rw` does not unfold to match `Scheme.Hom.eulerCharBelow_pushforward`.
+    have hχ : eulerCharBelow k X I.pushforwardSubscheme 2 =
+        eulerCharBelow k I.subscheme (SheafOfModules.unit I.subscheme.ringCatSheaf) 2 :=
+      I.subschemeι.eulerCharBelow_pushforward k _ 2
     rw [I.eulerCharBelow_tensor_pushforwardSubscheme k V.obj,
-      I.eulerCharBelow_tensor_pushforwardSubscheme k W.obj,
-      show eulerCharBelow k X I.pushforwardSubscheme 2 = _ from
-        I.subschemeι.eulerCharBelow_pushforward k _ 2]
+      I.eulerCharBelow_tensor_pushforwardSubscheme k W.obj, hχ]
     linear_combination hVW
   · -- A point, finite over `k` of some degree `d`: the three Euler characteristics are `s · d`,
     -- `t · d` and `d`.
     have : IsFinite (I.subschemeι ≫ X ↘ Spec (.of k)) := by
       rwa [← Scheme.IdealSheafData.over_eq_subschemeι_comp]
     let p : Spec (.of k) := Classical.arbitrary _
+    -- As above, `pushforwardSubscheme` has to be unfolded by hand to apply the lemma.
+    have hχ : eulerCharBelow k X I.pushforwardSubscheme 2 =
+        (I.subschemeι ≫ X ↘ Spec (.of k)).finrank p := by
+      rw [← Scheme.IdealSheafData.over_eq_subschemeι_comp]
+      exact I.subschemeι.eulerCharBelow_pushforward_structureSheaf k p 1
     rw [I.eulerCharBelow_tensor_pushforwardSubscheme_eq_mul_finrank k V p,
-      I.eulerCharBelow_tensor_pushforwardSubscheme_eq_mul_finrank k W p,
-      show eulerCharBelow k X I.pushforwardSubscheme 2 = _ from
-        I.subschemeι.eulerCharBelow_pushforward_structureSheaf k p 1,
-      Scheme.IdealSheafData.over_eq_subschemeι_comp]
+      I.eulerCharBelow_tensor_pushforwardSubscheme_eq_mul_finrank k W p, hχ]
     ring
 
 /-- **Dévissage of the degree onto integral curves.** On a proper scheme `X` of dimension at most
@@ -967,23 +960,25 @@ private theorem eulerCharBelow_tensor_sub_mul_eq_of_forall_isCurveOver
   let δ (M : X.Modules) : ℤ :=
     (eulerCharBelow k X (V.obj.obj ⊗ M) 2 - s * eulerCharBelow k X M 2) -
       c * (eulerCharBelow k X (W.obj.obj ⊗ M) 2 - t * eulerCharBelow k X M 2)
+  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   have hδ (S : ShortComplex X.Modules) (hS : S.ShortExact) [S.X₁.IsFinitePresentation]
       [S.X₂.IsFinitePresentation] : δ S.X₂ = δ S.X₁ + δ S.X₃ := by
-    have hV : eulerCharBelow k X (V.obj.obj ⊗ S.X₂) 2 =
-        eulerCharBelow k X (V.obj.obj ⊗ S.X₁) 2 + eulerCharBelow k X (V.obj.obj ⊗ S.X₃) 2 :=
-      @eulerCharBelow_two_eq_add_of_shortExact k _ X _ _ hX _
-        (shortExact_map_tensorLeft V.obj.obj hS) (isFinitePresentation_tensorObj X V.obj.obj S.X₁)
-        (isFinitePresentation_tensorObj X V.obj.obj S.X₂)
-    have hW : eulerCharBelow k X (W.obj.obj ⊗ S.X₂) 2 =
-        eulerCharBelow k X (W.obj.obj ⊗ S.X₁) 2 + eulerCharBelow k X (W.obj.obj ⊗ S.X₃) 2 :=
-      @eulerCharBelow_two_eq_add_of_shortExact k _ X _ _ hX _
-        (shortExact_map_tensorLeft W.obj.obj hS) (isFinitePresentation_tensorObj X W.obj.obj S.X₁)
-        (isFinitePresentation_tensorObj X W.obj.obj S.X₂)
-    simp only [δ, hV, hW, eulerCharBelow_two_eq_add_of_shortExact k hX hS]
-    ring
+    -- The connecting maps `H¹ → H²` vanish, since `H²` of a quasi-coherent sheaf vanishes in
+    -- dimension at most one. The twisted sequences start with `E ⊗ S.X₁` (`tensorLeft_obj`),
+    -- which instance search does not see through, so their quasi-coherence is passed by hand.
+    have h₀ (T : ShortComplex X.Modules) (hT : T.ShortExact) (_ : T.X₁.IsQuasicoherent) :
+        Scheme.Modules.cohomologyδBaseLinear k X hT 1 2 rfl = 0 :=
+      have := subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one T.X₁ hX 2 le_rfl
+      LinearMap.ext fun _ ↦ Subsingleton.elim _ _
+    have hV := eulerCharBelow_tensor_sub_mul_add_of_shortExact k V hS 1 (h₀ S hS inferInstance)
+      (h₀ _ _ (inferInstanceAs (V.obj.obj ⊗ S.X₁).IsQuasicoherent))
+    have hW := eulerCharBelow_tensor_sub_mul_add_of_shortExact k W hS 1 (h₀ S hS inferInstance)
+      (h₀ _ _ (inferInstanceAs (W.obj.obj ⊗ S.X₁).IsQuasicoherent))
+    simp only [δ]
+    linear_combination hV - c * hW
   suffices δ F = 0 by simp only [δ] at this; linear_combination this
   refine induction_isFinitePresentation (fun M ↦ δ M = 0) (fun M hM ↦ ?_)
-    (fun S hS _ _ _ ↦ ?_) (fun Z ξ hZ hZi hξ ↦ ?_) F
+    (fun S hS _ _ _ ↦ ?_) (fun Z ξ _ _ hξ ↦ ?_) F
   · -- The zero sheaf and its twists have no cohomology.
     have hχ {N : X.Modules} (hN : IsZero N) : eulerCharBelow k X N 2 = 0 := by
       have := TauCeti.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_isZero hN
@@ -993,17 +988,15 @@ private theorem eulerCharBelow_tensor_sub_mul_eq_of_forall_isCurveOver
     ring
   · have := hδ S hS
     exact ⟨fun h₁ h₂ ↦ by linarith, fun h₁ h₃ ↦ by linarith, fun h₂ h₃ ↦ by linarith⟩
-  · -- `Z` is the closed subscheme `V(I)` with its reduced structure, which is integral, and
-    -- `ι_* 𝒪_{V(I)}` is supported on `Z` with stalk of length one at `ξ`.
-    let I := Scheme.IdealSheafData.vanishingIdeal (⟨Z, hZ⟩ : TopologicalSpace.Closeds X)
-    have : IsIntegral I.subscheme := Scheme.IdealSheafData.isIntegral_subscheme_vanishingIdeal hZi
-    have hsupp : (I.support : Set X) = Z := by
-      rw [Scheme.IdealSheafData.support_vanishingIdeal]
-      rfl
-    have hη : I.subschemeι (genericPoint I.subscheme) = ξ := by
-      refine IsGenericPoint.eq ?_ hξ
-      have := (genericPoint_spec I.subscheme).image I.subschemeι.continuous
-      rwa [Set.image_univ, Scheme.IdealSheafData.range_subschemeι, hsupp, hZ.closure_eq] at this
+  · -- `Z` is the closure of `ξ`, the integral closed subscheme `V(I)` with its reduced structure,
+    -- and `ι_* 𝒪_{V(I)}` is supported on `Z` with stalk of length one at `ξ`.
+    obtain rfl := hξ.def
+    let I := Scheme.IdealSheafData.vanishingIdeal
+      (⟨closure {ξ}, isClosed_closure⟩ : TopologicalSpace.Closeds X)
+    have hsupp : (I.support : Set X) = closure {ξ} := by
+      rw [Scheme.IdealSheafData.coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk]
+    have hη : I.subschemeι (genericPoint I.subscheme) = ξ :=
+      Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton ξ
     refine ⟨_, inferInstance,
       Set.ext fun x ↦
         I.nontrivial_stalk_pushforwardSubscheme_iff.trans (by rw [← SetLike.mem_coe, hsupp]),
@@ -1016,10 +1009,9 @@ private theorem eulerCharBelow_tensor_sub_mul_eq_of_forall_isCurveOver
 over `k`, possibly reducible or nonreduced, let `V` and `W` be vector bundles of constant ranks and
 `c` an integer. If `deg (V|_C) = c · deg (W|_C)` for every integral closed curve `i : C ⟶ X` over
 `k`, then `deg V = c · deg W`. This passes statements about degrees from integral curves to all
-proper schemes of dimension at most one. The proof is a dévissage of the coherent sheaf `𝒪_X`
-(`AlgebraicGeometry.Scheme.Modules.induction_isFinitePresentation`), as in Stacks, Lemma 0AYW,
-which writes the degree as the sum of the degrees on the one-dimensional irreducible components
-weighted by the lengths of the generic stalks of `𝒪_X`. -/
+proper schemes of dimension at most one. Compare Stacks, Lemma 0AYW, which writes the degree as the
+sum of the degrees on the one-dimensional irreducible components weighted by the lengths of the
+generic stalks of `𝒪_X`. -/
 theorem vectorBundleDegree_eq_mul_of_forall_isCurveOver [IsProper (X ↘ Spec (.of k))]
     (hX : topologicalKrullDim X ≤ 1) {s t : ℕ} (V : FixedRank X s) (W : FixedRank X t) (c : ℤ)
     (h : ∀ (C : Scheme.{u}) [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ X)
