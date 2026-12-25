@@ -57,6 +57,15 @@ private theorem apply_congr_point {x y : M} (hxy : x = y) (v : E) :
   subst hxy
   rfl
 
+/-- The model of a manifold diffeomorphic to one with a finite-dimensional model is
+finite-dimensional, if the manifold has a point. -/
+private theorem finiteDimensional_of_diffeomorph [FiniteDimensional ℝ E₀] (e : M' ≃ₘ^n⟮I₀, I⟯ M)
+    (hn : 1 ≤ n) (x : M) : FiniteDimensional ℝ E :=
+  -- The tangent spaces are the model spaces by definition.
+  let A : E₀ ≃L[ℝ] E :=
+    e.mfderivToContinuousLinearEquiv (zero_lt_one.trans_le hn).ne' (e.symm x)
+  A.toLinearEquiv.finiteDimensional
+
 variable [MeasureSpace E]
 
 /-- A weak differential of `f` is a weak differential of every map equal to `f`, once the two
@@ -75,17 +84,6 @@ section Source
 variable [MeasureSpace E₀] [FiniteDimensional ℝ E₀] [BorelSpace E₀]
   [(volume : Measure E₀).IsAddHaarMeasure] [I₀.Boundaryless] [IsManifold I₀ 1 M']
   (e : M' ≃ₘ^n⟮I₀, I⟯ M)
-
-omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless]
-  [IsManifold I 1 M] [MeasureSpace E₀] [BorelSpace E₀] [(volume : Measure E₀).IsAddHaarMeasure]
-  [I₀.Boundaryless] [IsManifold I₀ 1 M'] in
-/-- The model of a manifold diffeomorphic to one with a finite-dimensional model is
-finite-dimensional, if the manifold has a point. -/
-private theorem finiteDimensional_of_diffeomorph (hn : 1 ≤ n) (x : M) : FiniteDimensional ℝ E :=
-  -- The tangent spaces are the model spaces by definition.
-  let A : E₀ ≃L[ℝ] E :=
-    e.mfderivToContinuousLinearEquiv (zero_lt_one.trans_le hn).ne' (e.symm x)
-  A.toLinearEquiv.finiteDimensional
 
 /-- **Invariance under diffeomorphisms of the source.** For a `C^n` diffeomorphism `e : M' ≃ M`,
 `1 ≤ n`, the map `f ∘ e` is in `W^{1,p}_loc(M', N)` exactly when `f` is in `W^{1,p}_loc(M, N)`. -/
