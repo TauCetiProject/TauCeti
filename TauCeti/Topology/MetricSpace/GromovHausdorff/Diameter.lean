@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
+import TauCeti.Topology.UnitInterval.Distance
 
 /-!
 # Diameter and the Gromov–Hausdorff distance
@@ -69,7 +70,6 @@ theorem abs_diam_sub_diam_le_two_mul_ghDist (X Y : Type*) [MetricSpace X] [Compa
 /-- The closed unit interval, considered with its full metric carrier, is at Gromov–Hausdorff
 distance one half from a singleton. -/
 @[simp] theorem ghDist_unitInterval_unit : ghDist unitInterval Unit = 1 / 2 := by
-  rw [ghDist_eq_diam_div_two_of_subsingleton, ← isometry_subtypeVal.diam_range]
-  rw [Subtype.range_coe, Real.diam_Icc zero_le_one, sub_zero]
+  rw [ghDist_eq_diam_div_two_of_subsingleton, unitInterval.diam_univ]
 
 end TauCeti
