@@ -19,6 +19,7 @@ import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Sums of extended nonnegative series
@@ -706,9 +707,8 @@ theorem ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal {A : Type*} [AddCommMonoi
     [Finset.HasAntidiagonal A] (f g : A → ℝ≥0∞) :
     (∑' n, f n) * ∑' n, g n = ∑' n, ∑ p ∈ Finset.antidiagonal n, f p.1 * g p.2 := by
   simp_rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left]
-  rw [← tsum_prod (f := fun i j ↦ f i * g j),
-    ← Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.tsum_eq, tsum_sigma']
-  exact tsum_congr fun n ↦ Finset.tsum_subtype _ fun p : A × A ↦ f p.1 * g p.2
+  rw [← tsum_prod (f := fun i j ↦ f i * g j)]
+  exact CompleteLattice.summable.hasSum.sum_antidiagonal.tsum_eq.symm
 
 namespace TauCeti
 

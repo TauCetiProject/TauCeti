@@ -183,7 +183,7 @@ theorem ofDivisorIsoEquiv_symm_apply_hom_right (hF : IsFunctionField k F) {D D' 
     (z : {z : Fˣ // Divisor.principal hF z = D - D'}) (f : F) :
     ((ofDivisorIsoEquiv hF D D').symm z).hom.right.hom f = z.val * f := by
   rw [ofDivisorIsoEquiv, Equiv.symm_trans_apply, isoEquivOfInjective_symm_apply_hom_right]
-  exact LinearEquiv.unitsEquivAut_apply z.val f
+  simp
 
 /-- The inverse of the isomorphism `𝒪(D) ≅ 𝒪(D')` given by `z` is the multiplication by `z⁻¹` on the
 generic stalk. -/
@@ -191,9 +191,8 @@ generic stalk. -/
 theorem ofDivisorIsoEquiv_symm_apply_inv_right (hF : IsFunctionField k F) {D D' : Divisor k F}
     (z : {z : Fˣ // Divisor.principal hF z = D - D'}) (f : F) :
     ((ofDivisorIsoEquiv hF D D').symm z).inv.right.hom f = (z.val : F)⁻¹ * f := by
-  rw [ofDivisorIsoEquiv, Equiv.symm_trans_apply, isoEquivOfInjective_symm_apply_inv_right,
-    ← Units.val_inv_eq_inv_val]
-  exact LinearEquiv.unitsEquivAut_apply_symm z.val f
+  rw [ofDivisorIsoEquiv, Equiv.symm_trans_apply, isoEquivOfInjective_symm_apply_inv_right]
+  simp
 
 /-- The function of an isomorphism `𝒪(D) ≅ 𝒪(D')` is the image of `1` on the generic stalk. -/
 @[simp]
@@ -220,6 +219,10 @@ private def unitsEquivPrincipalEqSelfSub (hF : IsFunctionField k F) (D : Divisor
       rw [sub_self, Divisor.principal_eq_zero_iff_mem_algebraicClosure] at hz
       exact ⟨Units.mk0 ⟨z, hz⟩ (Subtype.coe_ne_coe.mp z.ne_zero), Subtype.ext (Units.ext rfl)⟩⟩
 
+private theorem coe_unitsEquivPrincipalEqSelfSub (hF : IsFunctionField k F)
+    (c : (algebraicClosure k F)ˣ) : ((unitsEquivPrincipalEqSelfSub hF D c).val : F) = c.val := by
+  simp [unitsEquivPrincipalEqSelfSub]
+
 /-- **The automorphisms of a line bundle are the nonzero constants**, that is, the nonzero elements
 of the algebraic closure of `k` in `F`, acting by multiplication. -/
 def unitsMulEquivAutOfDivisor (hF : IsFunctionField k F) (D : Divisor k F) :
@@ -227,28 +230,35 @@ def unitsMulEquivAutOfDivisor (hF : IsFunctionField k F) (D : Divisor k F) :
   .mk' (((unitsEquivPrincipalEqSelfSub hF D).trans (ofDivisorIsoEquiv hF D D).symm).trans
     Aut.isoEquiv.symm) fun a b ↦ by
       have h (c : (algebraicClosure k F)ˣ) (f : F) : ((ofDivisorIsoEquiv hF D D).symm
-          (unitsEquivPrincipalEqSelfSub hF D c)).hom.right.hom f = c.val * f :=
-        ofDivisorIsoEquiv_symm_apply_hom_right hF _ f
+          (unitsEquivPrincipalEqSelfSub hF D c)).hom.right.hom f = c.val * f := by
+        rw [ofDivisorIsoEquiv_symm_apply_hom_right, coe_unitsEquivPrincipalEqSelfSub]
       refine Aut.ext <| Iso.ext <| hom_ext_of_injective (fun _ ↦ toGeneric_ofDivisor_injective) <|
         ModuleCat.hom_ext <| LinearMap.ext fun f ↦ ?_
       simp only [Equiv.trans_apply, Aut.isoEquiv_symm_apply_asIso, Aut.mul_asIso, Iso.trans_hom]
       rw [comp_right_hom_apply, h b f, h a, h (a * b) f, Units.val_mul, MulMemClass.coe_mul,
         mul_assoc]
 
+private theorem asIso_unitsMulEquivAutOfDivisor (hF : IsFunctionField k F)
+    (c : (algebraicClosure k F)ˣ) : (unitsMulEquivAutOfDivisor hF D c).asIso =
+      (ofDivisorIsoEquiv hF D D).symm (unitsEquivPrincipalEqSelfSub hF D c) := by
+  simp [unitsMulEquivAutOfDivisor, MulEquiv.mk']
+
 /-- A nonzero constant acts on the generic stalk of `𝒪(D)` by multiplication. -/
 @[simp]
 theorem unitsMulEquivAutOfDivisor_apply_hom_right (hF : IsFunctionField k F)
     (c : (algebraicClosure k F)ˣ) (f : F) :
-    (unitsMulEquivAutOfDivisor hF D c).asIso.hom.right.hom f = c.val * f :=
-  ofDivisorIsoEquiv_symm_apply_hom_right hF (unitsEquivPrincipalEqSelfSub hF D c) f
+    (unitsMulEquivAutOfDivisor hF D c).asIso.hom.right.hom f = c.val * f := by
+  rw [asIso_unitsMulEquivAutOfDivisor, ofDivisorIsoEquiv_symm_apply_hom_right,
+    coe_unitsEquivPrincipalEqSelfSub]
 
 /-- The inverse of the automorphism of `𝒪(D)` given by a nonzero constant `c` is the multiplication
 by `c⁻¹` on the generic stalk. -/
 @[simp]
 theorem unitsMulEquivAutOfDivisor_apply_inv_right (hF : IsFunctionField k F)
     (c : (algebraicClosure k F)ˣ) (f : F) :
-    (unitsMulEquivAutOfDivisor hF D c).asIso.inv.right.hom f = (c.val : F)⁻¹ * f :=
-  ofDivisorIsoEquiv_symm_apply_inv_right hF (unitsEquivPrincipalEqSelfSub hF D c) f
+    (unitsMulEquivAutOfDivisor hF D c).asIso.inv.right.hom f = (c.val : F)⁻¹ * f := by
+  rw [asIso_unitsMulEquivAutOfDivisor, ofDivisorIsoEquiv_symm_apply_inv_right,
+    coe_unitsEquivPrincipalEqSelfSub]
 
 /-- The constant of an automorphism of `𝒪(D)` is the image of `1` on the generic stalk. -/
 @[simp]
