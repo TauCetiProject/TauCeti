@@ -312,10 +312,6 @@ theorem standardDescentCount_transpose (μ : YoungDiagram) {S : Finset ℕ}
   refine (Finset.card_equiv (StandardYoungTableau.transposeEquiv μ) fun T => ?_).symm
   simp only [Finset.mem_filter, Finset.mem_univ, true_and,
     StandardYoungTableau.transposeEquiv_apply, StandardYoungTableau.descents_transpose]
-  constructor
-  · intro h
-    rw [h, Finset.sdiff_sdiff_eq_self hS]
-  · rintro rfl
-    rw [Finset.sdiff_sdiff_eq_self T.descents_subset_range]
+  exact eq_comm.trans (sdiff_eq_comm hS T.descents_subset_range)
 
 end TauCeti
