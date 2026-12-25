@@ -7,11 +7,10 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.QuantumGroups.HalfAlgebra.DividedPower
 import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Strings
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.RankTwo
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.SimpleRootFactorization
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.HalfReversal
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 
 /-!
@@ -105,12 +104,6 @@ local notation "𝓡[" hgen ", " i "]" => fun x x' =>
   (AlgEquiv.symm (braidOperator (D := D) (q := q) hgen i)) (positiveHalf D q x) =
     positiveHalf D q x'
 
-omit [DecidableEq ι] in
-include hgen in
-private theorem q_ne_zero (i : ι) : q ≠ 0 := by
-  rintro rfl
-  exact (hgen i).ne_zero (zero_pow (D.symmetrizer_pos i).ne')
-
 private theorem removeRight_eq_zero (h : 𝓡[hgen, i] x x') : R i x = 0 :=
   (braidOperator_symm_positiveHalf_mem_range_positiveHalf_iff hgen).1 ⟨x', h.symm⟩
 
@@ -118,7 +111,7 @@ private theorem remove_eq_zero (h : 𝓡[hgen, i] x x') : L i x' = 0 :=
   (braidOperator_positiveHalf_mem_range_positiveHalf_iff hgen).1 ⟨x, (AlgEquiv.symm_apply_eq _).1 h⟩
 
 private theorem transport_unique (h : 𝓡[hgen, i] x x') (h' : 𝓡[hgen, i] x y') : x' = y' :=
-  positiveHalf_injective (q_ne_zero (hgen := hgen) i) (h.symm.trans h')
+  positiveHalf_injective (hgen i).of_pow.ne_zero (h.symm.trans h')
 
 private theorem transport_mul (h : 𝓡[hgen, i] x x') (h' : 𝓡[hgen, i] y y') :
     𝓡[hgen, i] (x * y) (x' * y') := by
@@ -237,12 +230,6 @@ private theorem form_pow_mul (m : ℕ) (x y : H) :
     rw [pow_succ', mul_assoc, form_mul_left, ih, Function.iterate_succ_apply, pow_succ']
     ring
 
-private theorem iterate_remove_smul (m : ℕ) (a : K) (x : H) :
-    (L i)^[m] (a • x) = a • (L i)^[m] x := by
-  induction m generalizing x with
-  | zero => rfl
-  | succ m ih => rw [Function.iterate_succ_apply, map_smul, ih, Function.iterate_succ_apply]
-
 variable (D q) in
 /-- `Tᵢ⁻¹(θⱼ)`, for `n = -aᵢⱼ`. -/
 private noncomputable def reflectedGenerator (i j : ι) :
@@ -351,17 +338,6 @@ private theorem halfReverse_quantumDividedPower (t : K) (r : ℕ) :
     halfReverse χ hχ (quantumDividedPower t (θ i) r) = quantumDividedPower t (θ i) r := by
   simp [quantumDividedPower_def]
 
-/-- `Tᵢ⁻¹` reverses the string of `θⱼ`. -/
-private theorem transport_halfString {j : ι} (hij : i ≠ j) {r : ℕ}
-    (hr : r ≤ (-D.cartan i j).toNat) :
-    𝓡[hgen, i] (halfString D q i j ((-D.cartan i j).toNat - r))
-      (halfReverse χ hχ (halfString D q i j r)) := by
-  have h := braidOperator_reverse_adStringE hgen (D.natCast_toNat_neg_cartan hij) hr
-  have hs (r : ℕ) : φ (halfString D q i j r) = adStringE D q i j r := by
-    simp [halfString, adStringE_def]
-  dsimp only
-  rw [AlgEquiv.symm_apply_eq, ← reverse_positiveHalf, hs, hs, h]
-
 /-! ### Iterated left skew derivatives -/
 
 private theorem iterate_remove_mul_of_left (m : ℕ) {x : H} (hx : L i x = 0) (z : H) :
@@ -388,14 +364,14 @@ private theorem iterate_remove_dividedPower_self (hi : IsGenericQuantumParameter
   | zero => simp
   | succ m ih =>
     rw [Function.iterate_succ_apply, halfRemove_quantumDividedPower_succ hχ
-      (cartanBraiding_self D q i) (quantumFactorial_ne_zero hi _), iterate_remove_smul, ih,
+      (cartanBraiding_self D q i) (quantumFactorial_ne_zero hi _), iterate_map_smul, ih,
       smul_smul, prod_range_succ, mul_comm]
 
 private theorem iterate_remove_dividedPower_of_lt (hi : IsGenericQuantumParameter (p i))
     {r m : ℕ} (hr : r < m) : (L i)^[m] (quantumDividedPower (p i) (θ i) r) = 0 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hr
   rw [show r + k + 1 = (k + 1) + r by ring, Function.iterate_add_apply,
-    iterate_remove_dividedPower_self hi, iterate_remove_smul, Function.iterate_succ_apply,
+    iterate_remove_dividedPower_self hi, iterate_map_smul, Function.iterate_succ_apply,
     SigmaDerivation.map_one, iterate_map_zero, smul_zero]
 
 private theorem prod_one_sub_mul_prod_pow {t : K} (h0 : t ≠ 0) (n : ℕ) :
@@ -442,7 +418,7 @@ private theorem scalar_identity {t : K} (ht : IsGenericQuantumParameter t) (n : 
 /-- `Tᵢ⁻¹` carries `σⱼ` to `σᵢⁿ σⱼ`, for `n = -aᵢⱼ`. -/
 private theorem transport_scale {j : ι} (hij : i ≠ j) (h : 𝓡[hgen, i] x x') :
     𝓡[hgen, i] ((σ j) x) (halfScale χ hχ (χ i ^ (-D.cartan i j).toNat) ((σ j) x')) := by
-  have hq := q_ne_zero (hgen := hgen) i
+  have hq := (hgen i).of_pow.ne_zero
   have hd : (fun l => q ^ D.pairing (D.root l) (D.coreflection i (D.simpleTorus j))) =
       χ i ^ (-D.cartan i j).toNat * χ j := by
     funext l
@@ -466,14 +442,16 @@ private theorem transport_remove_halfString {j k : ι} (hij : i ≠ j) (hk : k �
       ((((c i) ^ (-D.cartan i j).toNat) * (quantumFactorial (p i) (-D.cartan i j).toNat)⁻¹) •
         (L i)^[(-D.cartan i j).toNat] (L j x')) := by
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le hr
-  have ht := transport_halfString (hgen := hgen) hk.symm (r := m) (by omega)
+  have ht : 𝓡[hgen, i] (halfString D q i k ((-D.cartan i k).toNat - m))
+      (halfReverse χ hχ (halfString D q i k m)) :=
+    braidOperator_symm_positiveHalf_qCommString hgen hk.symm (by omega)
   rw [show (-D.cartan i k).toNat - m = r by omega] at ht
   refine ⟨_, ht, ?_⟩
   rw [halfRemove_halfReverse]
   by_cases hjk : j = k
   · subst hjk
     rw [removeRight_halfString hij (hgen i), map_smul (halfReverse χ hχ),
-      halfReverse_quantumDividedPower, iterate_remove_smul]
+      halfReverse_quantumDividedPower, iterate_map_smul]
     cases r with
     | zero =>
       obtain rfl : m = (-D.cartan i j).toNat := by omega

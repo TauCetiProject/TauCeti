@@ -36,6 +36,8 @@ factorization of the half algebra at a generator this gives `U⁺ ≃ (U⁺ ∩ 
   `braidOperator_symm_negativeHalf_mem_range_negativeHalf_iff`,
   `braidOperator_negativeHalf_mem_range_negativeHalf_iff`:
   membership of `Tᵢ^(∓1)(x)` in the same half, in terms of the skew derivatives of `x`.
+* `braidOperator_symm_positiveHalf_qCommString`: `Tᵢ⁻¹` sends the strings of the `θⱼ` under `θᵢ` to
+  reversed strings.
 * `positiveSimpleRootEquiv`, `positiveSimpleRootEquivLeft`, `negativeSimpleRootEquiv`,
   `negativeSimpleRootEquivLeft`: the four tensor product factorizations.
 
@@ -123,6 +125,20 @@ private theorem eq_zero_of_sum_positiveHalf_mul_pow_eq_zero
 
 variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
 
+/-- **`Tᵢ⁻¹` reverses the strings under `θᵢ`.** Let `x_r` be the `q`-commutator string of `θⱼ` under
+`θᵢ`, and `n = -aᵢⱼ`. For `r ≤ n`, `Tᵢ⁻¹` sends the image of `x_(n - r)` in `U⁺` to the image of the
+reversal of `x_r`. -/
+theorem braidOperator_symm_positiveHalf_qCommString {j : ι} (hij : i ≠ j) {r : ℕ}
+    (hr : r ≤ (-D.cartan i j).toNat) :
+    (braidOperator hgen i).symm (positiveHalf D q (qCommString (q ^ D.symmetrizer i) (D.cartan i j)
+      (θ i) (θ j) ((-D.cartan i j).toNat - r))) =
+        positiveHalf D q (halfReverse χ hχ
+          (qCommString (q ^ D.symmetrizer i) (D.cartan i j) (θ i) (θ j) r)) := by
+  have hs (r : ℕ) : positiveHalf D q (qCommString (q ^ D.symmetrizer i) (D.cartan i j) (θ i) (θ j)
+      r) = adStringE D q i j r := by simp [adStringE_def]
+  rw [AlgEquiv.symm_apply_eq, ← reverse_positiveHalf, hs, hs,
+    braidOperator_reverse_adStringE hgen (D.natCast_toNat_neg_cartan hij) hr]
+
 private theorem braidOperator_symm_positiveHalf_mem_range_positiveHalf {x : H}
     (hx : x ∈ halfRemoveRightKer χ hχ i) :
     (braidOperator hgen i).symm (positiveHalf D q x) ∈ (positiveHalf D q).range := by
@@ -132,12 +148,10 @@ private theorem braidOperator_symm_positiveHalf_mem_range_positiveHalf {x : H}
     Algebra.adjoin_le_iff]
   rintro _ ⟨j, hj, r, hr, rfl⟩
   rw [D.serreLength_eq_toNat_add_one hj, Nat.lt_succ_iff] at hr
-  have hs (r : ℕ) : positiveHalf D q (qCommString (q ^ D.symmetrizer i) (D.cartan i j) (θ i) (θ j)
-      r) = adStringE D q i j r := by simp [adStringE_def]
-  have h := braidOperator_reverse_adStringE hgen (D.natCast_toNat_neg_cartan hj)
+  have h := braidOperator_symm_positiveHalf_qCommString hgen hj
     (Nat.sub_le (-D.cartan i j).toNat r)
-  rw [Nat.sub_sub_self hr, ← hs, ← hs, reverse_positiveHalf] at h
-  exact ⟨_, ((AlgEquiv.symm_apply_eq _).2 h.symm).symm⟩
+  rw [Nat.sub_sub_self hr] at h
+  exact ⟨_, h.symm⟩
 
 /-- **The part of `U⁺` in `Tᵢ(U⁺)`.** For `x` in the half algebra, `Tᵢ⁻¹` sends the image of `x` in
 `U⁺` into `U⁺` exactly when the right skew derivative `Rᵢ(x)` vanishes. -/
