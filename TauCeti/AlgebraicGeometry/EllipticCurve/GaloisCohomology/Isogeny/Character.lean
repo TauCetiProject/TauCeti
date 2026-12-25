@@ -93,7 +93,9 @@ pair `(W₁, C)`.
   `TauCeti.Isogeny.quotientCharacter_baseChange_dual`: so the characters of the base changes of
   `φ` and of `φ̂` are exchanged.
 * `TauCeti.Isogeny.DiagramIso.kerTorsionCoeffEquiv`: an isomorphism of isogeny diagrams identifies
-  their `n`-torsion kernels over `Kˢ`, functorially in the diagram isomorphism.
+  their `n`-torsion kernels over `Kˢ`, `G_K`-equivariantly
+  (`TauCeti.Isogeny.DiagramIso.kerTorsionCoeffEquiv_smul`) and functorially in the diagram
+  isomorphism.
 * `TauCeti.Isogeny.DiagramIso.kernelCharacter_eq`,
   `TauCeti.Isogeny.DiagramIso.quotientCharacter_eq`: isomorphic prime-degree isogenies have equal
   kernel and quotient characters.
@@ -471,7 +473,7 @@ private theorem torsionCoeffMap_domIsogeny_mem_kerTorsionCoeff (e : DiagramIso �
 omit hp' in
 /-- **An isomorphism of isogeny diagrams identifies their `n`-torsion kernels**: `e.domIsogeny`
 restricts to an isomorphism `E₁(Kˢ)[n][φ] ≃+ E₁'(Kˢ)[n][φ']` commuting with the Galois action
-(`TauCeti.Isogeny.Hom.torsionCoeffMap_smul`). -/
+(`TauCeti.Isogeny.DiagramIso.kerTorsionCoeffEquiv_smul`). -/
 def kerTorsionCoeffEquiv (e : DiagramIso φ φ') (n : ℕ) :
     (ofIsogeny φ).kerTorsionCoeff n ≃+ (ofIsogeny φ').kerTorsionCoeff n where
   toFun P := ⟨(ofIsogeny e.domIsogeny).torsionCoeffMap n P,
@@ -496,6 +498,27 @@ theorem coe_kerTorsionCoeffEquiv (e : DiagramIso φ φ') (n : ℕ)
     (e.kerTorsionCoeffEquiv n P : W₁'.TorsionCoeff n) =
       (ofIsogeny e.domIsogeny).torsionCoeffMap n P :=
   (rfl)
+
+omit hp' in
+/-- The underlying map of `(kerTorsionCoeffEquiv e n).symm` is `e.symm.domIsogeny` on
+`n`-torsion. -/
+@[simp]
+theorem coe_kerTorsionCoeffEquiv_symm (e : DiagramIso φ φ') (n : ℕ)
+    (P : (ofIsogeny φ').kerTorsionCoeff n) :
+    ((e.kerTorsionCoeffEquiv n).symm P : W₁.TorsionCoeff n) =
+      (ofIsogeny e.symm.domIsogeny).torsionCoeffMap n P :=
+  (rfl)
+
+omit hp' in
+/-- **The kernel identification `kerTorsionCoeffEquiv` commutes with the Galois action.** -/
+@[simp]
+theorem kerTorsionCoeffEquiv_smul (e : DiagramIso φ φ') (n : ℕ) (σ : AbsoluteGaloisGroup K)
+    (P : (ofIsogeny φ).kerTorsionCoeff n) :
+    e.kerTorsionCoeffEquiv n
+        ⟨σ • (P : W₁.TorsionCoeff n), Hom.smul_mem_kerTorsionCoeff σ P.property⟩ =
+      ⟨σ • (e.kerTorsionCoeffEquiv n P : W₁'.TorsionCoeff n),
+        Hom.smul_mem_kerTorsionCoeff σ (e.kerTorsionCoeffEquiv n P).property⟩ :=
+  Subtype.ext (Hom.torsionCoeffMap_smul σ (P : W₁.TorsionCoeff n))
 
 omit hp' in
 /-- The identity diagram isomorphism acts as the identity on `n`-torsion kernels. -/

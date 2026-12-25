@@ -13,6 +13,13 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.IsElliptic
 /-!
 # Isomorphisms of isogeny diagrams
 
+Invariants attached to an isogeny—such as its degree, its `n`-torsion kernel as a Galois module,
+and the kernel and quotient Galois characters of a prime-degree isogeny—should depend only on the
+isogeny diagram up to isomorphism. This file defines isomorphisms of isogeny diagrams
+(`TauCeti.Isogeny.DiagramIso`), the notion along which those invariants are transported (see
+`TauCeti.Isogeny.DiagramIso.kerTorsionCoeffEquiv`, `TauCeti.Isogeny.DiagramIso.kernelCharacter_eq`,
+and `TauCeti.Isogeny.DiagramIso.quotientCharacter_eq`).
+
 An isomorphism of isogeny diagrams from `φ : W₁ → W₂` to `φ' : W₁' → W₂'` over a field `F` is a
 pair of changes of variables `dom : W₁ ≅ W₁'` and `cod : W₂ ≅ W₂'` over `F` making the square
 `cod ∘ φ = φ' ∘ dom` commute (`TauCeti.Isogeny.DiagramIso`). Between elliptic curves every
@@ -23,12 +30,13 @@ arbitrary degree-one vertical isogenies produces a `DiagramIso`
 
 Diagram isomorphisms form a groupoid (`refl`, `symm`, `trans`), preserve the degree of the
 isogeny (`degree_eq`), and are functorial under base change along field homomorphisms (`map`,
-`baseChange`) and under passage to the dual isogeny (`dual`), where the domain and codomain
-changes of variables are swapped because `(variableChangeIsogeny C h).dual` is the inverse change
-of variables (`TauCeti.Isogeny.dual_variableChangeIsogeny`). Because precomposition with an
-isogeny is right-cancellative, a diagram isomorphism is determined by its domain change of
-variables alone (`DiagramIso.ext`), and for elliptic curves also by its codomain change of
-variables (`DiagramIso.ext_cod`).
+`baseChange`) and under passage to the dual isogeny (`dual`), where the two changes of variables
+are swapped because the dual `φ̂` runs from `W₂` to `W₁`; since `φ` and `φ'` have equal degree, the
+commuting square `dom ∘ φ̂ = φ̂' ∘ cod` follows directly from `cod ∘ φ = φ' ∘ dom`
+(`TauCeti.Isogeny.comp_dual_eq_dual_comp_iff`). Because precomposition with an isogeny is
+right-cancellative, a diagram isomorphism is determined by its domain change of variables alone
+(`DiagramIso.ext`), and for elliptic curves also by its codomain change of variables
+(`DiagramIso.ext_cod`).
 
 ## Main definitions
 
@@ -45,9 +53,6 @@ variables (`DiagramIso.ext_cod`).
 
 ## Main results
 
-* `TauCeti.Isogeny.variableChangeIsogeny_map`: base change commutes with `variableChangeIsogeny`.
-* `TauCeti.Isogeny.dual_variableChangeIsogeny`: the dual of a change-of-variables isogeny is the
-  inverse change-of-variables isogeny.
 * `TauCeti.Isogeny.DiagramIso.ext` and `TauCeti.Isogeny.DiagramIso.ext_cod`: a diagram isomorphism
   is determined by its domain component, and for elliptic curves also by its codomain component.
 * `TauCeti.Isogeny.DiagramIso.degree_eq`: isomorphic isogenies have the same degree.
@@ -61,51 +66,11 @@ variables (`DiagramIso.ext_cod`).
 
 public section
 
-open WeierstrassCurve WeierstrassCurve.Affine.CoordinateRing
+open WeierstrassCurve
 
 namespace TauCeti.Isogeny
 
 variable {F : Type*} [Field F]
-
-/-! ### Base change and dual of `variableChangeIsogeny` -/
-
-/-- **Base change commutes with `variableChangeIsogeny`**: applying a field homomorphism `f` to
-the isogeny of a change of variables `C` gives the isogeny of the mapped change of variables
-`C.map f`. -/
-@[simp]
-theorem variableChangeIsogeny_map {K : Type*} [Field K] {W₁ W₂ : WeierstrassCurve.Affine F}
-    (C : VariableChange F) (h : C • W₁ = W₂) (f : F →+* K) :
-    (variableChangeIsogeny C h).map f =
-      variableChangeIsogeny (C.map f) (by rw [WeierstrassCurve.map_variableChange, h]) := by
-  have hinv : (C.map f)⁻¹ = C⁻¹.map f :=
-    (map_inv (VariableChange.mapHom f) C).symm
-  refine Isogeny.ext (Affine.CoordinateRing.algHom_ext ?_ ?_)
-  · simp only [map_pullback, CoordinatePullback.map_of_X, variableChangeIsogeny_pullback,
-      variableChangePullback_apply, Affine.FunctionField.map_algebraMap_coordinateRing,
-      variableChangeEquiv_symm_of_X, map_add, map_mul, map_pow,
-      Affine.CoordinateRing.map_of_X, ← IsScalarTower.algebraMap_apply,
-      Affine.FunctionField.map_algebraMap, hinv, VariableChange.map_u, VariableChange.map_r,
-      Units.coe_map, MonoidHom.coe_ofClass]
-  · simp only [map_pullback, CoordinatePullback.map_root, variableChangeIsogeny_pullback,
-      variableChangePullback_apply, Affine.FunctionField.map_algebraMap_coordinateRing,
-      variableChangeEquiv_symm_root, map_add, map_mul, map_pow,
-      Affine.CoordinateRing.map_of_X, Affine.CoordinateRing.map_root,
-      ← IsScalarTower.algebraMap_apply, Affine.FunctionField.map_algebraMap, hinv,
-      VariableChange.map_u, VariableChange.map_s, VariableChange.map_t,
-      Units.coe_map, MonoidHom.coe_ofClass]
-
-/-- **The dual of a change-of-variables isogeny is the inverse change-of-variables isogeny**: a
-change of variables has degree one, so its dual is its two-sided inverse. -/
-@[simp]
-theorem dual_variableChangeIsogeny {W₁ W₂ : WeierstrassCurve.Affine F} [W₁.IsElliptic]
-    [W₂.IsElliptic] (C : VariableChange F) (h : C • W₁ = W₂) :
-    (variableChangeIsogeny C h).dual =
-      variableChangeIsogeny C⁻¹ (by rw [← h, inv_smul_smul]) := by
-  refine (variableChangeIsogeny C h).comp_right_injective ?_
-  dsimp only
-  apply Hom.ofIsogeny_injective
-  rw [← Hom.ofIsogeny_comp_ofIsogeny, ofIsogeny_dual_comp_ofIsogeny, degree_variableChangeIsogeny,
-    one_smul, variableChangeIsogeny_inv_comp, ← Hom.id_def]
 
 /-! ### Isomorphisms of isogeny diagrams -/
 
@@ -211,21 +176,14 @@ def symm (e : DiagramIso φ φ') : DiagramIso φ' φ where
   cod := e.cod⁻¹
   cod_smul := inv_smul_eq_iff.mpr e.cod_smul.symm
   comm := by
-    have hdom : (variableChangeIsogeny e.dom e.dom_smul).comp
-        (variableChangeIsogeny e.dom⁻¹ (inv_smul_eq_iff.mpr e.dom_smul.symm)) =
-        Isogeny.id W₁' := by
-      simp [variableChangeIsogeny_comp]
-    calc (variableChangeIsogeny e.cod⁻¹ (inv_smul_eq_iff.mpr e.cod_smul.symm)).comp φ'
-        = (variableChangeIsogeny e.cod⁻¹ (inv_smul_eq_iff.mpr e.cod_smul.symm)).comp
-            ((φ'.comp (variableChangeIsogeny e.dom e.dom_smul)).comp
-              (variableChangeIsogeny e.dom⁻¹ (inv_smul_eq_iff.mpr e.dom_smul.symm))) := by
-          rw [comp_assoc, hdom, comp_id]
-      _ = ((variableChangeIsogeny e.cod⁻¹ (inv_smul_eq_iff.mpr e.cod_smul.symm)).comp
-            (variableChangeIsogeny e.cod e.cod_smul)).comp
-            (φ.comp (variableChangeIsogeny e.dom⁻¹ (inv_smul_eq_iff.mpr e.dom_smul.symm))) := by
-          rw [← e.comm, comp_assoc, comp_assoc]
-      _ = φ.comp (variableChangeIsogeny e.dom⁻¹ (inv_smul_eq_iff.mpr e.dom_smul.symm)) := by
-          rw [variableChangeIsogeny_inv_comp, id_comp]
+    set α' := variableChangeIsogeny e.dom⁻¹ (inv_smul_eq_iff.mpr e.dom_smul.symm)
+    set β' := variableChangeIsogeny e.cod⁻¹ (inv_smul_eq_iff.mpr e.cod_smul.symm)
+    calc β'.comp φ' = β'.comp ((φ'.comp e.domIsogeny).comp α') := by
+          rw [comp_assoc, domIsogeny_def, variableChangeIsogeny_comp_inv, comp_id]
+      _ = (β'.comp e.codIsogeny).comp (φ.comp α') := by
+          rw [← e.codIsogeny_comp, comp_assoc, comp_assoc]
+      _ = φ.comp α' := by
+          rw [codIsogeny_def, variableChangeIsogeny_inv_comp, id_comp]
 
 /-- **The composite** of two isomorphisms of isogeny diagrams. -/
 def trans (e₁ : DiagramIso φ φ') (e₂ : DiagramIso φ' φ'') : DiagramIso φ φ'' where
@@ -272,10 +230,8 @@ theorem domIsogeny_symm_comp (e : DiagramIso φ φ') :
 
 @[simp]
 theorem domIsogeny_comp_symm (e : DiagramIso φ φ') :
-    e.domIsogeny.comp e.symm.domIsogeny = Isogeny.id W₁' := by
-  have h : e.dom⁻¹⁻¹ • W₁ = W₁' := by simpa only [inv_inv] using e.dom_smul
-  have h1 := variableChangeIsogeny_inv_comp e.dom⁻¹ e.symm.dom_smul h
-  simpa only [domIsogeny_def, dom_symm, inv_inv] using h1
+    e.domIsogeny.comp e.symm.domIsogeny = Isogeny.id W₁' :=
+  variableChangeIsogeny_comp_inv e.dom e.dom_smul e.symm.dom_smul
 
 @[simp]
 theorem codIsogeny_symm_comp (e : DiagramIso φ φ') :
@@ -284,10 +240,8 @@ theorem codIsogeny_symm_comp (e : DiagramIso φ φ') :
 
 @[simp]
 theorem codIsogeny_comp_symm (e : DiagramIso φ φ') :
-    e.codIsogeny.comp e.symm.codIsogeny = Isogeny.id W₂' := by
-  have h : e.cod⁻¹⁻¹ • W₂ = W₂' := by simpa only [inv_inv] using e.cod_smul
-  have h1 := variableChangeIsogeny_inv_comp e.cod⁻¹ e.symm.cod_smul h
-  simpa only [codIsogeny_def, cod_symm, inv_inv] using h1
+    e.codIsogeny.comp e.symm.codIsogeny = Isogeny.id W₂' :=
+  variableChangeIsogeny_comp_inv e.cod e.cod_smul e.symm.cod_smul
 
 @[simp]
 theorem refl_trans (e : DiagramIso φ φ') : (refl φ).trans e = e :=
@@ -321,7 +275,7 @@ theorem symm_trans_self (e : DiagramIso φ φ') : e.symm.trans e = refl φ' :=
   DiagramIso.ext (by simp)
 
 @[simp]
-theorem trans_symm_self (e : DiagramIso φ φ') : e.trans e.symm = refl φ :=
+theorem self_trans_symm (e : DiagramIso φ φ') : e.trans e.symm = refl φ :=
   DiagramIso.ext (by simp)
 
 /-! ### Construction from arbitrary degree-one isogenies -/
@@ -428,22 +382,7 @@ def dual (e : DiagramIso φ φ') : DiagramIso φ.dual φ'.dual where
   dom_smul := e.cod_smul
   cod := e.dom
   cod_smul := e.dom_smul
-  comm := by
-    have h := congrArg Isogeny.dual e.comm
-    rw [← dual_comp_dual, ← dual_comp_dual, dual_variableChangeIsogeny,
-      dual_variableChangeIsogeny] at h
-    calc (variableChangeIsogeny e.dom e.dom_smul).comp φ.dual
-        = (variableChangeIsogeny e.dom e.dom_smul).comp
-            ((φ.dual.comp (variableChangeIsogeny e.cod⁻¹
-                (inv_smul_eq_iff.mpr e.cod_smul.symm))).comp
-              (variableChangeIsogeny e.cod e.cod_smul)) := by
-          rw [comp_assoc, variableChangeIsogeny_inv_comp, comp_id]
-      _ = ((variableChangeIsogeny e.dom e.dom_smul).comp
-            (variableChangeIsogeny e.dom⁻¹ (inv_smul_eq_iff.mpr e.dom_smul.symm))).comp
-            (φ'.dual.comp (variableChangeIsogeny e.cod e.cod_smul)) := by
-          rw [h, comp_assoc, comp_assoc]
-      _ = φ'.dual.comp (variableChangeIsogeny e.cod e.cod_smul) := by
-          simp [variableChangeIsogeny_comp]
+  comm := (comp_dual_eq_dual_comp_iff φ e.degree_eq.symm).2 e.comm
 
 @[simp] theorem dom_dual (e : DiagramIso φ φ') : e.dual.dom = e.cod := (rfl)
 @[simp] theorem cod_dual (e : DiagramIso φ φ') : e.dual.cod = e.dom := (rfl)
