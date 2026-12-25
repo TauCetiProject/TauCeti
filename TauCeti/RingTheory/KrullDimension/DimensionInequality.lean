@@ -10,11 +10,11 @@ public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
-import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.PolynomialAlgebra
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.Polynomial.ResidueField
 
 /-!
 # The dimension inequality
@@ -53,6 +53,15 @@ the one given by `Ideal.ResidueField.map`; any two such structures agree.
 * `Ideal.height_add_trdeg_residueField_le`: the dimension inequality
   `ht Q + trdeg_{κ(p)} κ(Q) ≤ ht p + trdeg_A B`.
 
+## Implementation notes
+
+The private helpers state the compatibility of `κ(p) → κ(Q)` with `A → B` as an explicit equation
+`hcomp` rather than an `IsScalarTower A κ(p) κ(Q)` instance, and the tower step takes its two
+hypotheses for every algebra structure satisfying such an equation. In the induction step the
+intermediate ring is a `Subalgebra` `C` of `B`, and an `IsScalarTower` instance involving `κ(Q ∩ C)`
+would compete with the `Subalgebra` algebra instances, giving an instance diamond. The equation
+form lets each step choose its residue-field algebra by `Ideal.ResidueField.map`.
+
 ## References
 
 * [Stacks Project, Lemma 10.113.1](https://stacks.math.columbia.edu/tag/02IJ)
@@ -70,68 +79,6 @@ variable {A : Type*} [CommRing A] (p : Ideal A) [p.IsPrime] (Q : Ideal A[X]) [Q.
   [Algebra p.ResidueField Q.ResidueField]
   [IsScalarTower A p.ResidueField Q.ResidueField]
 
-/-- The residue field of a prime of `A[X]` lying over `p` is generated over `κ(p)` by the image
-of `X`. -/
-private theorem adjoin_algebraMap_X_eq_top :
-    IntermediateField.adjoin p.ResidueField {algebraMap A[X] Q.ResidueField X} = ⊤ := by
-  set E := IntermediateField.adjoin p.ResidueField {algebraMap A[X] Q.ResidueField X}
-  have hmem (f : A[X]) : algebraMap A[X] Q.ResidueField f ∈ E := by
-    induction f using Polynomial.induction_on with
-    | C a =>
-      rw [← Polynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply,
-        IsScalarTower.algebraMap_apply A p.ResidueField]
-      exact E.algebraMap_mem _
-    | add f g hf hg => rw [map_add]; exact add_mem hf hg
-    | monomial n a h =>
-      rw [pow_succ, ← mul_assoc, map_mul]
-      exact mul_mem h (IntermediateField.mem_adjoin_simple_self _ _)
-  refine eq_top_iff.mpr fun z _ ↦ ?_
-  obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := A[X] ⧸ Q) z
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-  rw [Ideal.algebraMap_quotient_residueField_mk, Ideal.algebraMap_quotient_residueField_mk]
-  exact div_mem (hmem a) (hmem b)
-
-variable {p Q}
-
-/-- If a prime `Q` of `A[X]` lying over `p` is larger than `p A[X]`, the image of `X` in `κ(Q)` is
-algebraic over `κ(p)`: an element of `Q` outside `p A[X]` gives a nonzero polynomial over `κ(p)`
-vanishing at it. -/
-private theorem isAlgebraic_algebraMap_X_of_ne [Q.LiesOver p] (hQ : Q ≠ p.map C) :
-    IsAlgebraic p.ResidueField (algebraMap A[X] Q.ResidueField X) := by
-  have hle : p.map C ≤ Q := Ideal.map_le_iff_le_comap.mpr (Ideal.over_def Q p).le
-  obtain ⟨f, hfQ, hfp⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne hle (Ne.symm hQ))
-  obtain ⟨n, hn⟩ : ∃ n, f.coeff n ∉ p := by simpa [Ideal.mem_map_C_iff] using hfp
-  refine ⟨f.map (algebraMap A p.ResidueField), fun h ↦ hn ?_, ?_⟩
-  · rw [← Ideal.algebraMap_residueField_eq_zero, ← coeff_map, h, coeff_zero]
-  · rw [aeval_map_algebraMap, aeval_algebraMap_apply, aeval_X_left_apply,
-      Ideal.algebraMap_residueField_eq_zero]
-    exact hfQ
-
-/-- The image of `X` in the residue field of `p A[X]` is transcendental over `κ(p)`. -/
-private theorem transcendental_algebraMap_X_of_eq (hQ : Q = p.map C) :
-    Transcendental p.ResidueField (algebraMap A[X] Q.ResidueField X) := by
-  let : Algebra (A ⧸ p) Q.ResidueField :=
-    ((algebraMap p.ResidueField Q.ResidueField).comp (algebraMap (A ⧸ p) p.ResidueField)).toAlgebra
-  have : IsScalarTower (A ⧸ p) p.ResidueField Q.ResidueField := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower A (A ⧸ p) Q.ResidueField := .of_algebraMap_eq fun a ↦ by
-    rw [IsScalarTower.algebraMap_apply A p.ResidueField Q.ResidueField,
-      IsScalarTower.algebraMap_apply A (A ⧸ p) p.ResidueField]
-    rfl
-  rw [Transcendental, ← IsFractionRing.isAlgebraic_iff (A ⧸ p) p.ResidueField]
-  rintro ⟨g, hg0, hg⟩
-  obtain ⟨f, rfl⟩ := Polynomial.map_surjective (Ideal.Quotient.mk p) Ideal.Quotient.mk_surjective g
-  refine hg0 ?_
-  ext n
-  have hf : f ∈ Q := by
-    rw [← Ideal.algebraMap_residueField_eq_zero, ← aeval_X_left_apply f, ← aeval_algebraMap_apply,
-      ← aeval_map_algebraMap (A ⧸ p)]
-    exact hg
-  rw [hQ, Ideal.mem_map_C_iff] at hf
-  rw [coeff_map, coeff_zero, Ideal.Quotient.eq_zero_iff_mem]
-  exact hf n
-
-variable (p Q) in
 /-- **The dimension formula for a polynomial ring.** Let `A` be a Noetherian ring and `Q` a prime
 of `A[X]` lying over a prime `p` of `A`. Then `ht Q + trdeg_{κ(p)} κ(Q) = ht p + 1`. -/
 theorem height_add_trdeg_residueField_eq [IsNoetherianRing A] [Q.LiesOver p] :
@@ -140,18 +87,18 @@ theorem height_add_trdeg_residueField_eq [IsNoetherianRing A] [Q.LiesOver p] :
   rw [algebraMap_eq] at hgd
   have htr : Algebra.trdeg p.ResidueField Q.ResidueField = Algebra.trdeg p.ResidueField
       (IntermediateField.adjoin p.ResidueField {algebraMap A[X] Q.ResidueField X}) :=
-    ((IntermediateField.equivOfEq (adjoin_algebraMap_X_eq_top p Q)).trans
+    ((IntermediateField.equivOfEq (adjoin_algebraMap_X_residueField_eq_top p Q)).trans
       IntermediateField.topEquiv).trdeg_eq.symm
   have hle : p.map C ≤ Q := Ideal.map_le_iff_le_comap.mpr (Ideal.over_def Q p).le
   by_cases hQ : Q = p.map C
   · have hbot : Q.map (Ideal.Quotient.mk (p.map C)) = ⊥ := by
       rw [hQ]
       exact Ideal.map_quotient_self _
-    rw [htr, (transcendental_algebraMap_X_of_eq hQ).trdeg_adjoin_eq_one, hgd, hbot,
+    rw [htr, (transcendental_algebraMap_X_residueField_of_eq hQ).trdeg_adjoin_eq_one, hgd, hbot,
       Ideal.height_bot]
     simp
   · have := IntermediateField.isAlgebraic_adjoin_simple
-      (isAlgebraic_algebraMap_X_of_ne hQ).isIntegral
+      (isAlgebraic_algebraMap_X_residueField_of_ne hQ).isIntegral
     have : (Q.map (Ideal.Quotient.mk (p.map C))).IsPrime :=
       Ideal.isPrime_map_quotientMk_of_isPrime hle
     have h1 : (Q.map (Ideal.Quotient.mk (p.map C))).height = 1 := by
@@ -225,9 +172,14 @@ private theorem height_add_trdeg_residueField_le_of_adjoin_singleton_eq_top [IsN
   set Q' := Q.comap ψ.toRingHom
   by_cases hker : RingHom.ker ψ.toRingHom = ⊥
   · -- `x` is transcendental and `ψ` is an isomorphism.
-    let eψ := AlgEquiv.ofBijective ψ ⟨(RingHom.injective_iff_ker_eq_bot _).mpr hker, hψ⟩
+    have hinj : Function.Injective ψ := by
+      simpa using (RingHom.injective_iff_ker_eq_bot ψ.toRingHom).mpr hker
+    let eψ := AlgEquiv.ofBijective ψ ⟨hinj, hψ⟩
     have hQ : Q.height = Q'.height :=
-      (eψ.toRingEquiv.height_comap Q).symm.trans (congrArg height (Ideal.ext fun _ ↦ Iff.rfl))
+      (eψ.toRingEquiv.height_comap Q).symm.trans
+        (congrArg height (Ideal.ext fun _ ↦ by
+          simp only [mem_comap, Q', eψ]
+          exact iff_of_eq (congrArg (· ∈ Q) (AlgEquiv.ofBijective_apply ψ ⟨hinj, hψ⟩ _))))
     have hdeg : Algebra.trdeg A B = 1 := by
       have h := eψ.lift_trdeg_eq
       rw [Polynomial.trdeg_of_isDomain, Cardinal.lift_one] at h
@@ -235,10 +187,10 @@ private theorem height_add_trdeg_residueField_le_of_adjoin_singleton_eq_top [IsN
     rw [hQ, hpoly, hdeg, map_one]
   · -- `x` is algebraic: `B = A[X] ⧸ ker ψ` with `ker ψ` not in the minimal prime `0` of `A[X]`.
     have hQ : Q.height + 1 ≤ Q'.height := by
-      let e : B ≃+* B ⧸ (⊥ : Ideal B) := RingEquiv.ofBijective (Quotient.mk ⊥)
-        ⟨(RingHom.injective_iff_ker_eq_bot _).mpr mk_ker, Quotient.mk_surjective⟩
-      have h : (Q'.map (Quotient.mk (RingHom.ker ψ.toRingHom))).height = Q.height :=
-        (height_comap_map_quotientMk_of_surjective hψ ⊥ Q).trans (e.height_map Q)
+      have h : (Q'.map (Quotient.mk (RingHom.ker ψ.toRingHom))).height = Q.height := by
+        rw [RingHom.ker_eq_comap_bot]
+        exact (height_comap_map_quotientMk_of_surjective hψ ⊥ Q).trans
+          ((RingEquiv.quotientBot B).symm.height_map Q)
       rw [← h]
       refine height_map_quotientMk_add_one_le (comap_mono bot_le) fun m hm hle ↦ hker ?_
       rw [IsDomain.minimalPrimes_eq_singleton_bot, Set.mem_singleton_iff] at hm
@@ -330,10 +282,7 @@ private theorem height_add_trdeg_residueField_le_of_adjoin_range_eq_top [IsNoeth
     exact Algebra.adjoin_mono (Set.empty_subset _)
   | succ n ih =>
     let C : Subalgebra A B := Algebra.adjoin A (Set.range (x ∘ Fin.castSucc))
-    have : FaithfulSMul A C := (faithfulSMul_iff_algebraMap_injective A C).mpr fun a b h ↦
-      FaithfulSMul.algebraMap_injective A B (congrArg ((↑) : C → B) h)
-    have : Algebra.FiniteType A C :=
-      (Subalgebra.fg_iff_finiteType C).mp (Subalgebra.fg_def.mpr ⟨_, Set.finite_range _, rfl⟩)
+    have : FaithfulSMul A C := .tower_bot A C B
     have : IsNoetherianRing C := Algebra.FiniteType.isNoetherianRing A C
     -- `C` is generated over `A` by `n` elements.
     let y : Fin n → C := fun i ↦ ⟨x i.castSucc, Algebra.subset_adjoin ⟨i, rfl⟩⟩
@@ -345,13 +294,9 @@ private theorem height_add_trdeg_residueField_le_of_adjoin_range_eq_top [IsNoeth
       exact Algebra.adjoin_adjoin_coe_preimage
     -- `B` is generated over `C` by the last element.
     have hrange : Set.range x = Set.range (x ∘ Fin.castSucc) ∪ {x (Fin.last n)} := by
-      ext z
-      constructor
-      · rintro ⟨i, rfl⟩
-        induction i using Fin.lastCases with
-        | last => exact Or.inr rfl
-        | cast i => exact Or.inl ⟨i, rfl⟩
-      · rintro (⟨i, rfl⟩ | rfl) <;> exact ⟨_, rfl⟩
+      conv_lhs => rw [← Fin.snoc_init_self x, Fin.range_snoc]
+      rw [Set.insert_eq, Set.union_comm]
+      rfl
     have hxC : Algebra.adjoin C {x (Fin.last n)} = ⊤ := by
       have h := Algebra.adjoin_union_eq_adjoin_adjoin (R := A) (s := Set.range (x ∘ Fin.castSucc))
         (t := {x (Fin.last n)})
