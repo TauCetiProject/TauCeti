@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.EffectiveBounds.CentralBinomialRank
 public import TauCeti.NumberTheory.EffectiveBounds.SmallModel
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
 # Logarithmic coefficient bounds for small models
@@ -59,8 +60,7 @@ theorem explicitCoefficientBound_centralBinomialRank_le {n : ℕ} (hn : 73 ≤ n
   have hn0 : (0 : ℝ) < n := by linarith
   have hδ0 : 0 < δ := by linarith
   have hr : (r : ℝ) ≤ 3 * log n := Nat.centralBinomialRank_le_three_mul_log hn
-  have hr5 : (5 : ℝ) ≤ r := by exact_mod_cast Nat.five_le_centralBinomialRank_iff.mpr (by omega)
-  have hlog : 1 ≤ log n := by linarith
+  have hlog : 1 ≤ log n := (one_lt_log_of_three_le (by linarith)).le
   have hℓpos : 0 < ℓ := by
     have h : n * (r + 1) ≤ M := Nat.mul_add_one_le_centralBinom_centralBinomialRank n
     have hnr : 0 < n * r := Nat.mul_pos (by omega) (Nat.centralBinomialRank_pos n)
