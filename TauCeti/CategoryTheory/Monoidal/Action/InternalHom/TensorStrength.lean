@@ -166,6 +166,14 @@ theorem internalHomComp_self_eq_strength_counit (n : M) :
   rw [← Category.assoc, internalHomTensorStrength_eval, internalHomComp_eval]
   simp only [Category.assoc]
 
+/-- Right multiplication by the internal endomorphisms, starting from `f : X ⟶ R.obj n`, is tensor
+comparison followed by the transpose of `f`. -/
+@[reassoc] theorem whiskerRight_comp_internalHomComp {X : C} {n : M} (f : X ⟶ R.obj n) :
+    f ▷ R.obj m ≫ internalHomComp adj adj n =
+      internalHomTensorStrength adj X m ≫ R.map (f ⊵ₗ m ≫ internalHomEval adj n) := by
+  rw [internalHomComp_self_eq_strength_counit, ← internalHomEval_eq_counit_app,
+    ← internalHomTensorStrength_naturality_left_assoc, R.map_comp]
+
 /-- The free generator followed by tensor comparison is the unit of the action adjunction. -/
 theorem internalHomTensorStrength_one (X : C) :
     (ρ_ X).inv ≫ X ◁ internalEndOne adj ≫ internalHomTensorStrength adj X m =
