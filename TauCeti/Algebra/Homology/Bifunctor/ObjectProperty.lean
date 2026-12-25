@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Bifunctor
+public import TauCeti.Algebra.Homology.Bifunctor.Basic
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
@@ -41,33 +41,6 @@ complex, as `K₁` is bounded.
 public section
 
 open CategoryTheory Limits HomologicalComplex
-
-namespace CategoryTheory.Functor
-
-variable {C₁ C₂ D : Type*} [Category* C₁] [Category* C₂] [Category* D]
-  [HasZeroMorphisms C₁] [HasZeroMorphisms C₂] [HasZeroMorphisms D]
-  (F : C₁ ⥤ C₂ ⥤ D) [F.PreservesZeroMorphisms] [∀ X₁, (F.obj X₁).PreservesZeroMorphisms]
-  {I₁ I₂ : Type*} {c₁ : ComplexShape I₁} (c₂ : ComplexShape I₂) {K₁ : HomologicalComplex C₁ c₁}
-  (K₂ : HomologicalComplex C₂ c₂)
-
-/-- The column of index `i₁` of the double complex `F(K₁^{i₁}, K₂^{i₂})` is the complex
-`F(K₁^{i₁}, K₂)`. -/
-theorem mapBifunctorHomologicalComplex_obj_obj_X (i₁ : I₁) :
-    (((F.mapBifunctorHomologicalComplex c₁ c₂).obj K₁).obj K₂).X i₁ =
-      ((F.obj (K₁.X i₁)).mapHomologicalComplex c₂).obj K₂ :=
-  rfl
-
-/-- The column of index `i₁` of the double complex `F(K₁^{i₁}, K₂^{i₂})`, which is the complex
-`F(K₁^{i₁}, K₂)`, vanishes when `K₁^{i₁}` does. -/
-theorem isZero_mapBifunctorHomologicalComplex_obj_obj_X {i₁ : I₁} (h : IsZero (K₁.X i₁)) :
-    IsZero ((((F.mapBifunctorHomologicalComplex c₁ c₂).obj K₁).obj K₂).X i₁) := by
-  rw [IsZero.iff_id_eq_zero]
-  ext i₂
-  -- `F(K₁^{i₁}, -)` is zero, as `F` sends the zero endomorphism `𝟙 (K₁.X i₁)` to its identity.
-  dsimp
-  rw [← NatTrans.id_app, ← F.map_id, h.eq_of_src (𝟙 _) 0, F.map_zero, zero_app]
-
-end CategoryTheory.Functor
 
 namespace CochainComplex
 
