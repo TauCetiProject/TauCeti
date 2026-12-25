@@ -28,7 +28,9 @@ and Tauberian theorems.
 
 ## Main results
 
-* `TauCeti.isRegularlyVarying_log`: the logarithm is slowly varying.
+* `TauCeti.isRegularlyVarying_log`: the logarithm is slowly varying;
+  `TauCeti.isRegularlyVarying_rpow_mul_log_rpow`: `x ^ α * log x ^ β` is regularly varying with
+  index `α`.
 * `TauCeti.isRegularlyVarying_rpow`, `TauCeti.isRegularlyVarying_const`,
   `TauCeti.IsRegularlyVarying.congr`, `TauCeti.IsRegularlyVarying.const_mul`,
   `TauCeti.IsRegularlyVarying.mul`, `TauCeti.IsRegularlyVarying.rpow`,
@@ -167,6 +169,13 @@ theorem IsRegularlyVarying.rpow {ρ : ℝ} {U : ℝ → ℝ} (h : IsRegularlyVar
     refine ((h.tendsto_div x hx).rpow_const (.inl (Real.rpow_pos_of_pos hx ρ).ne')).congr' ?_
     filter_upwards [h.eventually_pos, eventually_comp_mul h.eventually_pos hx] with t ht htx
     exact Real.div_rpow htx.le ht.le s
+
+/-- The function `x ^ α * log x ^ β` is regularly varying with index `α`, for all real `α`
+and `β`. -/
+theorem isRegularlyVarying_rpow_mul_log_rpow (α β : ℝ) :
+    IsRegularlyVarying α fun x ↦ x ^ α * Real.log x ^ β := by
+  simpa only [zero_mul, add_zero] using
+    (isRegularlyVarying_rpow α).mul (isRegularlyVarying_log.rpow β)
 
 /-- The reciprocal of a function regularly varying with index `ρ` is regularly varying with
 index `-ρ`. -/

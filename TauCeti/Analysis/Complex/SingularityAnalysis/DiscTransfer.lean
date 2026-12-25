@@ -40,12 +40,13 @@ together with the bound
 `1 - r + |θ| ≤ (1 + π) ‖1 - r e^{iθ}‖` for `|θ| ≤ π`
 (`TauCeti.one_sub_add_abs_le_mul_norm_one_sub_circleMap` in `TauCeti.Topology.Circle.Metric`).
 
-The same estimate holds for every scale `U` that is regularly varying at `∞` with index `α > 1`,
-such as `U x = x ^ α * (log x) ^ β`: if `f` is bounded on the disc away from `1` and
+The same estimate holds for every measurable scale `U` that is regularly varying at `∞` with index
+`α > 1`, such as `U x = x ^ α * (log x) ^ β`: if `f` is bounded on the disc away from `1` and
 `‖f z‖ ≤ B U(1/|1 - z|)` as `z → 1` in it, then `‖aₙ‖ ≤ C B U(n) / n` for all large `n`, with `C`
-independent of `f` and `B` (`TauCeti.exists_pos_eventually_norm_coeff_le_of_ball`). Here the first
-theorem is applied to the dilate `z ↦ f (r z)`, `r = 1 - 1 / (2 n)`, for which Potter's bounds
-compare `U` with a power of exponent in `(1, α)`.
+independent of `f` and `B`
+(`TauCeti.exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_on_ball`). Here the explicit
+bound `TauCeti.norm_coeff_le_of_norm_le_on_ball` is applied to the dilate `z ↦ f (r z)`,
+`r = 1 - 1 / (2 n)`, for which Potter's bounds compare `U` with a power of exponent in `(1, α)`.
 
 ## References
 
@@ -195,29 +196,6 @@ theorem coeff_isBigO_of_norm_le_on_ball {E : Type*} [SeminormedAddCommGroup E] [
     _ = K * 2 ^ (α - 1) * (n : ℝ) ^ (α - 1) := by
         rw [Real.mul_rpow zero_le_two (by linarith), mul_assoc K]
 
-/-- For `z` in the closed unit disc and `0 ≤ r ≤ 1`, the dilated point `r z` is at distance at least
-`1 - r` and at least `‖1 - z‖ / 2` from `1`. -/
-private theorem one_sub_le_and_half_le_norm_one_sub_mul {z : ℂ} {r : ℝ} (hz : ‖z‖ ≤ 1)
-    (hr : 0 ≤ r) (hr1 : r ≤ 1) :
-    1 - r ≤ ‖1 - r * z‖ ∧ ‖1 - z‖ / 2 ≤ ‖1 - r * z‖ := by
-  have hrz : ‖(r : ℂ) * z‖ ≤ r := by
-    rw [norm_mul, Complex.norm_of_nonneg hr]
-    exact mul_le_of_le_one_right hr hz
-  have h1 : 1 - r ≤ ‖1 - r * z‖ := by
-    have := norm_sub_norm_le (1 : ℂ) (r * z)
-    rw [norm_one] at this
-    linarith
-  have h2 : ‖1 - z‖ ≤ ‖1 - r * z‖ + (1 - r) := by
-    have hsub : (r : ℂ) * z - z = -(((1 - r : ℝ) : ℂ) * z) := by
-      push_cast
-      ring
-    have hle : ‖(r : ℂ) * z - z‖ ≤ 1 - r := by
-      rw [hsub, norm_neg, norm_mul, Complex.norm_of_nonneg (sub_nonneg.2 hr1)]
-      exact mul_le_of_le_one_right (sub_nonneg.2 hr1) hz
-    calc ‖1 - z‖ = ‖(1 - r * z) + (r * z - z)‖ := by rw [sub_add_sub_cancel]
-      _ ≤ _ := (norm_add_le _ _).trans (by gcongr)
-  exact ⟨h1, by linarith⟩
-
 /-- The coefficient estimate `norm_coeff_le_of_norm_le_on_ball` at a single index `n`, from a bound
 assumed only at distance at least `1 / (2 n)` from the singularity. It is applied to the dilate
 `z ↦ f (r z)` with `r = 1 - 1 / (2 n)`. -/
@@ -247,8 +225,9 @@ private theorem norm_coeff_le_of_norm_le_of_le_norm_one_sub {E : Type*} [Seminor
     exact (mul_le_of_le_one_left (norm_nonneg z) hr1).trans_lt hz
   have hfr (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
       ‖f (r * z)‖ ≤ M * 2 ^ s * ‖1 - z‖ ^ (-s) := by
-    obtain ⟨hδN, hδz⟩ :=
-      one_sub_le_and_half_le_norm_one_sub_mul (mem_ball_zero_iff.1 hz).le hr0 hr1
+    have hz' : ‖z‖ ≤ 1 := (mem_ball_zero_iff.1 hz).le
+    have hδN := one_sub_le_norm_one_sub_ofReal_mul hz' hr0
+    have hδz := norm_one_sub_div_two_le_norm_one_sub_ofReal_mul hz' hr0 hr1
     rw [hr_def, sub_sub_cancel, ← hr_def] at hδN
     have hz1 : 0 < ‖1 - z‖ := norm_pos_iff.2 fun h ↦ by
       rw [← sub_eq_zero.1 h, mem_ball_zero_iff, norm_one] at hz
@@ -338,9 +317,9 @@ constant independent of the function. Let `U` be measurable and regularly varyin
 index `α > 1`. There is `C > 0` such that, if `f z = ∑ zⁿ • aₙ` on the open unit disc, `f` is
 bounded there away from `1`, and `‖f z‖ ≤ B U(1/|1 - z|)` as `z → 1` in the disc, for some `B > 0`,
 then `‖aₙ‖ ≤ C B U(n) / n` for all large `n`. -/
-theorem exists_pos_eventually_norm_coeff_le_of_ball {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℂ E] {α : ℝ} {U : ℝ → ℝ} (hα : 1 < α) (hU : IsRegularlyVarying α U)
-    (hUm : Measurable U) :
+theorem exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_on_ball {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace ℂ E] {α : ℝ} {U : ℝ → ℝ} (hα : 1 < α)
+    (hU : IsRegularlyVarying α U) (hUm : Measurable U) :
     ∃ C > 0, ∀ (f : ℂ → E) (a : ℕ → E) (B : ℝ), 0 < B →
       (∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ z ^ n • a n) (f z)) →
       (∀ η > 0, ∃ K, ∀ z ∈ ball (0 : ℂ) 1, η ≤ ‖1 - z‖ → ‖f z‖ ≤ K) →

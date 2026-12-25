@@ -24,6 +24,9 @@ comparison scale of singularity analysis: the transfer theorems compare a genera
 with `(1 - z) ^ (-α)` near its dominant singularity, and read off the asymptotics of its
 coefficients from those of `(1 - z) ^ (-α)`.
 
+The series converges to `(1 - z) ^ (-α)` on the open unit disc
+(`TauCeti.hasSum_ringChoose_add_sub_one_mul_pow`).
+
 This file proves, for every complex `α`, that
 `Ring.choose (α + n - 1) n = n ^ (α - 1) / Γ(α) + O(n ^ (Re α - 2))`
 as `n → ∞`, the first term of the expansion of Flajolet–Sedgewick, Theorem VI.1. In particular
@@ -39,6 +42,8 @@ are `1 + O(n⁻²)`. Summing the increments, `vₙ - 1/Γ(α) = O(n⁻¹)`
 
 ## Main results
 
+* `TauCeti.hasSum_ringChoose_add_sub_one_mul_pow`:
+  `∑ₙ Ring.choose (α + n - 1) n * zⁿ = (1 - z) ^ (-α)` for `‖z‖ < 1`.
 * `TauCeti.tendsto_ringChoose_add_sub_one_div_cpow`:
   `Ring.choose (α + n - 1) n / n ^ (α - 1) → 1/Γ(α)`.
 * `TauCeti.isEquivalent_ringChoose_add_sub_one`:
@@ -61,6 +66,13 @@ open Asymptotics Complex Filter
 open scoped Nat Topology
 
 namespace TauCeti
+
+/-- **The binomial series of `(1 - z) ^ (-α)`** on the open unit disc, with coefficients
+`Ring.choose (α + n - 1) n`. -/
+theorem hasSum_ringChoose_add_sub_one_mul_pow (α : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ ↦ Ring.choose (α + n - 1) n * z ^ n) ((1 - z) ^ (-α)) := by
+  simpa only [Ring.multichoose_eq] using
+    hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := α) hz
 
 /-- The Taylor coefficients of `(1 - z) ^ (-α)`, normalized by `n ^ (α - 1)`, tend to
 `1/Γ(α)`, for every complex `α`. -/

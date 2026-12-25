@@ -48,9 +48,9 @@ Those statements were adapted from the lean-DLMF project
 * `TauCeti.exists_pos_eventually_forall_mem_closedBall_mem_deltaDomain`: discs of radius
   `c |1 - z|` about the points `z` of `Δ(φ', R)` near `1` lie in `Δ(φ, R)`, with `|1 - w|`
   comparable to `|1 - z|` on them.
-* `TauCeti.exists_pos_eventually_norm_deriv_le_of_isRegularlyVarying`: the corresponding Cauchy
-  estimate, with a constant independent of the function, for functions of size `U(1/|1 - z|)` with
-  `U` regularly varying, such as `U x = x ^ α * (log x) ^ β`;
+* `TauCeti.exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying`: the
+  corresponding Cauchy estimate, with a constant independent of the function, for functions of size
+  `U(1/|1 - z|)` with `U` measurable and regularly varying, such as `U x = x ^ α * (log x) ^ β`;
   `TauCeti.exists_pos_eventually_norm_deriv_le_deltaDomain`: the case of a power of `|1 - z|`.
 * `TauCeti.deriv_isBigO_of_isBigO`, `TauCeti.deriv_isLittleO_of_isLittleO`: singular
   differentiation with `O` and with `o`.
@@ -104,7 +104,7 @@ let `U` be measurable and regularly varying at `∞`. There is `K > 0` such that
 on `Δ(φ, R)` with `‖g z‖ ≤ B U(1/|1 - z|)` as `z → 1` in `Δ(φ, R)` satisfies
 `‖g′ z‖ ≤ K B |1 - z|⁻¹ U(1/|1 - z|)` as `z → 1` in `Δ(φ', R)`. The constant does not depend on `g`
 or `B`. -/
-theorem exists_pos_eventually_norm_deriv_le_of_isRegularlyVarying {ρ : ℝ} {U : ℝ → ℝ}
+theorem exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying {ρ : ℝ} {U : ℝ → ℝ}
     (hU : IsRegularlyVarying ρ U) (hUm : Measurable U) (hφφ' : φ < φ') (hR : 1 < R) :
     ∃ K > 0, ∀ (g : ℂ → E) (B : ℝ), DifferentiableOn ℂ g (deltaDomain φ R) →
       (∀ᶠ z in 𝓝[deltaDomain φ R] 1, ‖g z‖ ≤ B * U ‖1 - z‖⁻¹) →
@@ -115,7 +115,7 @@ theorem exists_pos_eventually_norm_deriv_le_of_isRegularlyVarying {ρ : ℝ} {U 
     hU.exists_pos_eventually_forall_mem_Icc_le_mul hUm (b := 2) (half_pos one_pos)
   refine ⟨D / c, by positivity, fun g B hg hbound ↦ ?_⟩
   obtain ⟨ε, hε, hεB⟩ := Metric.mem_nhdsWithin_iff.1 hbound
-  have htop := tendsto_inv_norm_one_sub_atTop φ' R
+  have htop := tendsto_inv_norm_one_sub_nhdsWithin_deltaDomain_atTop φ' R
   filter_upwards [hball, self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds (1 : ℂ)
     (half_pos hε)), htop.eventually hUD, htop.eventually hU.eventually_pos]
     with z hzb hz hzε hzD hzU
@@ -152,8 +152,8 @@ theorem exists_pos_eventually_norm_deriv_le_deltaDomain (hφφ' : φ < φ') (hR 
       ∀ᶠ z in 𝓝[deltaDomain φ' R] 1, ‖deriv g z‖ ≤ K * B * ‖1 - z‖ ^ (A - 1) := by
   have hrpow (z : ℂ) : ‖1 - z‖⁻¹ ^ (-A) = ‖1 - z‖ ^ A := by
     rw [Real.inv_rpow (norm_nonneg _), Real.rpow_neg (norm_nonneg _), inv_inv]
-  obtain ⟨K, hK, h⟩ := exists_pos_eventually_norm_deriv_le_of_isRegularlyVarying (E := E)
-    (isRegularlyVarying_rpow (-A)) (by fun_prop) hφφ' hR
+  obtain ⟨K, hK, h⟩ := exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying
+    (E := E) (isRegularlyVarying_rpow (-A)) (by fun_prop) hφφ' hR
   refine ⟨K, hK, fun g B hg hbound ↦ ?_⟩
   filter_upwards [h g B hg (by simpa only [hrpow] using hbound), self_mem_nhdsWithin] with z hz hzΔ
   have hz1 : 0 < ‖1 - z‖ :=

@@ -245,7 +245,7 @@ theorem one_mem_closure_deltaDomain (hφ : φ < π) (hR : 1 ≤ R) :
 
 /-- The distance to the vertex tends to `0` in a Δ-domain: `‖1 - z‖⁻¹ → ∞` as `z → 1` in
 `Δ(φ, R)`. -/
-theorem tendsto_inv_norm_one_sub_atTop (φ R : ℝ) :
+theorem tendsto_inv_norm_one_sub_nhdsWithin_deltaDomain_atTop (φ R : ℝ) :
     Filter.Tendsto (fun z : ℂ ↦ ‖1 - z‖⁻¹) (𝓝[deltaDomain φ R] 1) Filter.atTop := by
   have h : Filter.Tendsto (fun z : ℂ ↦ ‖z - 1‖) (𝓝[≠] 1) (𝓝[>] 0) :=
     tendsto_norm_sub_self_nhdsNE 1

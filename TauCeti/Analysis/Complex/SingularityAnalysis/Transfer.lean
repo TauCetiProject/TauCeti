@@ -9,11 +9,9 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.Complex.SingularityAnalysis.DeltaDomain
-import Mathlib.Analysis.Analytic.Binomial
-import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-import TauCeti.Analysis.Analytic.Basic
+import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Complex.SingularityAnalysis.Differentiation
 import TauCeti.Analysis.Complex.SingularityAnalysis.DiscTransfer
@@ -45,12 +43,13 @@ the half-plane `re z < 1`, while `n` times its `n`-th coefficient is unbounded.
 
 The usual proof estimates Cauchy's integral over a Hankel-type contour. Here the statement is
 reduced to one on the open unit disc instead. When the index `α` of `U` exceeds `1`, the values of
-`f` on the disc suffice (`TauCeti.exists_pos_eventually_norm_coeff_le_of_ball`). Otherwise
+`f` on the disc suffice
+(`TauCeti.exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_on_ball`). Otherwise
 differentiate: by Cauchy's estimate `f' z = O(|1 - z|⁻¹ U(1 / |1 - z|))` in a narrower Δ-domain
-(`TauCeti.exists_pos_eventually_norm_deriv_le_of_isRegularlyVarying`). This scale has index
-`α + 1`, and the coefficients of `f'` are `(n + 1) • aₙ₊₁`, so the bound for `f'` gives the one for
-`f`. After finitely many steps the index exceeds `1`. Every constant is independent of `f`, so
-the `O` and `o` statements both follow.
+(`TauCeti.exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying`). This scale
+has index `α + 1`, and the coefficients of `f'` are `(n + 1) • aₙ₊₁`, so the bound for `f'` gives
+the one for `f`. After finitely many steps the index exceeds `1`. Every constant is independent of
+`f`, so the `O` and `o` statements both follow.
 
 For `f z ∼ (1 - z) ^ (-α) • C` the `o` statement is applied to the difference of the two sides, and
 the coefficients of `(1 - z) ^ (-α)` are the binomial coefficients `Ring.choose (α + n - 1) n`,
@@ -97,7 +96,8 @@ private theorem exists_pos_eventually_norm_coeff_le_of_one_lt {α : ℝ} {U : �
       (∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ z ^ n • a n) (f z)) →
       (∀ᶠ z in 𝓝[deltaDomain φ R] 1, ‖f z‖ ≤ B * U ‖1 - z‖⁻¹) →
       ∀ᶠ n : ℕ in atTop, ‖a n‖ ≤ C * B * (U n / n) := by
-  obtain ⟨C, hC, h⟩ := exists_pos_eventually_norm_coeff_le_of_ball (E := E) hα hU hUm
+  obtain ⟨C, hC, h⟩ :=
+    exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_on_ball (E := E) hα hU hUm
   refine ⟨C, hC, fun f a B hB hf ha hbound ↦ h f a B hB ha (fun η hη ↦ ?_)
     (hbound.filter_mono (nhdsWithin_mono _ (ball_subset_deltaDomain hφ.le hR.le)))⟩
   have hsub : closedBall (0 : ℂ) 1 \ ball 1 η ⊆ deltaDomain φ R :=
@@ -107,17 +107,6 @@ private theorem exists_pos_eventually_norm_coeff_le_of_one_lt {α : ℝ} {U : �
     (hf.continuousOn.mono hsub)
   refine ⟨K, fun z hz hzη ↦ hK z ⟨ball_subset_closedBall hz, ?_⟩⟩
   rwa [mem_ball, dist_eq_norm, norm_sub_rev, not_lt]
-
-/-- The coefficients of the derivative of `∑ zⁿ • aₙ`. -/
-private theorem hasSum_deriv_of_hasSum [CompleteSpace E]
-    (ha : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ z ^ n • a n) (f z)) {z : ℂ}
-    (hz : z ∈ ball (0 : ℂ) 1) :
-    HasSum (fun n : ℕ ↦ z ^ n • ((n : ℂ) + 1) • a (n + 1)) (deriv f z) := by
-  have hz' : z ∈ eball (0 : ℂ) 1 := by rwa [← ENNReal.ofReal_one, eball_ofReal]
-  have h : HasFPowerSeriesOnBall f (mkPiRingSeries ℂ a) 0 1 :=
-    hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum one_pos fun w hw ↦ by
-      simpa only [zero_add] using ha w (by rwa [← eball_ofReal, ENNReal.ofReal_one])
-  simpa only [mkPiRingSeries_apply, coeff_mkPiRingSeries, zero_add] using h.deriv.hasSum hz'
 
 /-- The transfer theorem for values in a complete space, by induction on the number `k` of
 derivatives needed to raise the index above `1`. -/
@@ -134,7 +123,7 @@ private theorem exists_pos_eventually_norm_coeff_le_of_one_sub_lt [CompleteSpace
   | succ k ih =>
     have hφ₁ : φ < (φ + π / 2) / 2 := by linarith
     obtain ⟨K, hK, hderiv⟩ :=
-      exists_pos_eventually_norm_deriv_le_of_isRegularlyVarying (E := E) hU hUm hφ₁ hR
+      exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying (E := E) hU hUm hφ₁ hR
     -- The derivative has the scale `x * U x`, of index `1 + α`.
     have hV : IsRegularlyVarying (1 + α) fun x ↦ x * U x := by
       simpa only [Real.rpow_one] using (isRegularlyVarying_rpow 1).mul hU
@@ -145,7 +134,10 @@ private theorem exists_pos_eventually_norm_coeff_le_of_one_sub_lt [CompleteSpace
     refine ⟨C * K * D, by positivity, fun f a B hB hf ha hbound ↦ ?_⟩
     have hb := h (deriv f) (fun n ↦ ((n : ℂ) + 1) • a (n + 1)) (K * B) (by positivity)
       ((hf.deriv (isOpen_deltaDomain φ R)).mono (deltaDomain_subset_deltaDomain hφ₁.le le_rfl))
-      (fun z hz ↦ hasSum_deriv_of_hasSum ha hz) (hderiv f B hf hbound)
+      (fun z hz ↦ by
+        rw [← eball_ofReal] at ha hz
+        simpa only [zero_add] using hasSum_deriv_of_hasSum_pow_smul (𝕜 := ℂ) (f := f) (x := 0)
+          (by simpa only [zero_add] using ha) hz) (hderiv f B hf hbound)
     rw [← map_add_atTop_eq_nat 1, eventually_map]
     filter_upwards [hb, (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)).eventually hUD,
       eventually_ge_atTop 1] with n hn hnD hn1
@@ -200,8 +192,8 @@ theorem coeff_isBigO_of_isRegularlyVarying {α : ℝ} {U : ℝ → ℝ} (hφ : �
   obtain ⟨B, hB, hfB⟩ := hO.exists_pos
   refine IsBigO.of_bound (C * B) ?_
   filter_upwards [h f a B hB hf ha (by
-      filter_upwards [hfB.bound, (tendsto_inv_norm_one_sub_atTop φ R).eventually hU.eventually_pos]
-        with z hz hUz
+      filter_upwards [hfB.bound, (tendsto_inv_norm_one_sub_nhdsWithin_deltaDomain_atTop φ
+        R).eventually hU.eventually_pos] with z hz hUz
       rwa [Real.norm_of_nonneg hUz.le] at hz),
     tendsto_natCast_atTop_atTop.eventually hU.eventually_pos] with n hn hUn
   rwa [Real.norm_of_nonneg (by positivity)]
@@ -220,17 +212,13 @@ theorem coeff_isLittleO_of_isRegularlyVarying {α : ℝ} {U : ℝ → ℝ} (hφ 
   refine IsLittleO.of_bound fun ε hε ↦ ?_
   filter_upwards [h f a (ε / C) (by positivity) hf ha (by
       filter_upwards [ho.bound (div_pos hε hC),
-        (tendsto_inv_norm_one_sub_atTop φ R).eventually hU.eventually_pos] with z hz hUz
+        (tendsto_inv_norm_one_sub_nhdsWithin_deltaDomain_atTop φ R).eventually hU.eventually_pos]
+        with z hz hUz
       rwa [Real.norm_of_nonneg hUz.le] at hz),
     tendsto_natCast_atTop_atTop.eventually hU.eventually_pos] with n hn hUn
   rwa [mul_div_cancel₀ _ hC.ne', ← Real.norm_of_nonneg (by positivity : 0 ≤ U n / n)] at hn
 
 /-! ### Powers and logarithms -/
-
-private theorem isRegularlyVarying_rpow_mul_log_rpow (α β : ℝ) :
-    IsRegularlyVarying α fun x ↦ x ^ α * Real.log x ^ β := by
-  simpa only [zero_mul, add_zero] using
-    (isRegularlyVarying_rpow α).mul (isRegularlyVarying_log.rpow β)
 
 private theorem inv_norm_rpow_eq (α : ℝ) (z : ℂ) : ‖1 - z‖⁻¹ ^ α = ‖1 - z‖ ^ (-α) := by
   rw [Real.inv_rpow (norm_nonneg _), Real.rpow_neg (norm_nonneg _)]
@@ -268,43 +256,6 @@ theorem coeff_isLittleO_of_isLittleO {α β : ℝ} (hφ : φ < π / 2) (hR : 1 <
 
 /-! ### Algebraic singularities -/
 
-/-- If `∑ zⁿ • aₙ` vanishes on the points of the unit disc near `1`, then all `aₙ` vanish, by the
-identity theorem on the disc. -/
-private theorem coeff_eq_zero_of_eventuallyEq_zero
-    (ha : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ z ^ n • a n) (f z))
-    (hf : f =ᶠ[𝓝[ball 0 1] 1] 0) : a = 0 := by
-  let ι := UniformSpace.Completion.toComplₗᵢ (𝕜 := ℂ) (E := E)
-  have h : HasFPowerSeriesOnBall (ι ∘ f) (mkPiRingSeries ℂ (ι ∘ a)) 0 1 :=
-    hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum one_pos fun w hw ↦ by
-      simpa only [Function.comp_def, map_smul, zero_add] using
-        (ha w (by rwa [← eball_ofReal, ENNReal.ofReal_one])).map ι ι.continuous
-  have hball : eball (0 : ℂ) 1 = ball 0 1 := by rw [← ENNReal.ofReal_one, eball_ofReal]
-  have : (𝓝[ball (0 : ℂ) 1] 1).NeBot := by
-    rw [← mem_closure_iff_nhdsWithin_neBot, closure_ball _ one_ne_zero]
-    simp
-  obtain ⟨z₀, hz₀, hz₀f⟩ :=
-    (eventually_mem_nhdsWithin.and (eventually_eventually_nhdsWithin.2 hf)).exists
-  rw [isOpen_ball.nhdsWithin_eq hz₀] at hz₀f
-  have hzero : EqOn (ι ∘ f) 0 (ball 0 1) :=
-    (hball ▸ h.analyticOnNhd).eqOn_zero_of_preconnected_of_eventuallyEq_zero
-      (convex_ball (0 : ℂ) 1).isPreconnected hz₀ <| by
-        filter_upwards [hz₀f] with z hz
-        simp only [Function.comp_apply, hz, Pi.zero_apply, map_zero]
-  have hp := (h.hasFPowerSeriesAt.congr
-    (hzero.eventuallyEq_of_mem (ball_mem_nhds 0 one_pos))).eq_zero
-  ext n
-  have hn := congrArg (fun p ↦ p.coeff n) hp
-  simp only [coeff_mkPiRingSeries, Function.comp_apply] at hn
-  exact ι.injective (hn.trans (map_zero ι).symm)
-
-/-- The binomial series: `(1 - z) ^ (-α)` has coefficients `Ring.choose (α + n - 1) n`. -/
-private theorem hasSum_ringChoose_smul (α : ℂ) (C : E) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
-    HasSum (fun n : ℕ ↦ z ^ n • Ring.choose (α + n - 1) n • C) ((1 - z) ^ (-α) • C) := by
-  have h := (one_div_one_sub_cpow_hasFPowerSeriesOnBall_zero α).hasSum
-    (by rwa [← ENNReal.ofReal_one, eball_ofReal])
-  rw [zero_add, FormalMultilinearSeries.ofScalars_apply_eq', one_div, ← cpow_neg] at h
-  simpa only [smul_eq_mul, mul_smul, smul_comm (z ^ _)] using h.smul_const C
-
 /-- `n ^ (Re α - 1)` is of the order of `(n ^ (α - 1) / Γ(α)) • C`, for `C ≠ 0` and `α` not a
 nonpositive integer. -/
 private theorem rpow_isBigO_cpow_mul_inv_Gamma_smul {α : ℂ} (hα : ∀ m : ℕ, α ≠ -m) {C : E}
@@ -326,9 +277,13 @@ private theorem coeff_isEquivalent_of_isEquivalent_one {α : ℂ} {C : E} (hφ :
     a ~[atTop] fun n ↦ ((n : ℂ) ^ (α - 1) * (Gamma α)⁻¹) • C := by
   rcases eq_or_ne C 0 with rfl | hC
   · simp only [smul_zero] at hfe ⊢
-    rw [coeff_eq_zero_of_eventuallyEq_zero ha
-      ((isEquivalent_zero_iff_eventually_zero.1 hfe).filter_mono
-        (nhdsWithin_mono _ (ball_subset_deltaDomain hφ.le hR.le)))]
+    have h1 : (1 : ℂ) ∈ closure (ball 0 1) := by simp [closure_ball]
+    have hf0 : f =ᶠ[𝓝[ball 0 1] 1] 0 := (isEquivalent_zero_iff_eventually_zero.1 hfe).filter_mono
+      (nhdsWithin_mono _ (ball_subset_deltaDomain hφ.le hR.le))
+    rw [← eball_ofReal] at ha h1 hf0
+    have ha0 : a = 0 := eq_zero_of_hasSum_pow_smul_of_eventuallyEq_zero (f := f)
+      (by simpa only [zero_add] using ha) h1 hf0
+    rw [ha0]
     exact IsEquivalent.refl
   -- On `Δ(max φ 0, R)` the function `(1 - z) ^ (-α)` is holomorphic.
   have hsub : deltaDomain (max φ 0) R ⊆ deltaDomain φ R :=
@@ -348,7 +303,8 @@ private theorem coeff_isEquivalent_of_isEquivalent_one {α : ℂ} {C : E} (hφ :
     (max_lt hφ Real.pi_div_two_pos) hR (isRegularlyVarying_rpow α.re) (by fun_prop)
     ((hf.mono hsub).sub hdiff)
     (fun z hz ↦ by
-      simpa only [smul_sub, Pi.sub_apply] using (ha z hz).sub (hasSum_ringChoose_smul α C hz))
+      simpa only [smul_sub, Pi.sub_apply, smul_smul, mul_comm (z ^ _)] using (ha z hz).sub
+        ((hasSum_ringChoose_add_sub_one_mul_pow α (mem_ball_zero_iff.1 hz)).smul_const C))
     ((hfe.isLittleO.mono (nhdsWithin_mono _ hsub)).trans_isBigO hO)
   have hpow := rpow_mul_div_eventuallyEq α.re fun _ ↦ 1
   simp only [mul_one] at hpow
