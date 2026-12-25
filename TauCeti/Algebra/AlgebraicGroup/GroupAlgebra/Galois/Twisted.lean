@@ -54,6 +54,9 @@ is a torsor, nor that the class of `c` determines it.
 * `TauCeti.GaloisDescent.groupAlgebraTwistedInvariantsBaseChangeEquiv`: its scalar extension to
   `L` is `L[Multiplicative M]`.
 * `TauCeti.GaloisDescent.instFiniteTypeGroupAlgebraTwistedInvariants`: it is of finite type.
+* `TauCeti.GaloisDescent.groupAlgebraTwistedInvariantsMap`: an equivariant map of the exponent
+  groups that carries one cocycle to the other induces a homomorphism of the twisted invariants,
+  with its identity and composition laws and its scalar extension to `L`.
 
 ## References
 
@@ -251,6 +254,90 @@ theorem mem_groupAlgebraTwistedInvariants_iff_coeff
 
 end CommSemiring
 
+section Map
+
+universe u_N u_P
+
+variable {N : Type u_N} {P : Type u_P}
+variable [CommSemiring k] [CommSemiring L] [Algebra k L]
+variable [AddCommGroup M] [AddCommGroup N] [AddCommGroup P]
+variable {rho : Representation ℤ (L ≃ₐ[k] L) M} {tau : Representation ℤ (L ≃ₐ[k] L) N}
+variable {upsilon : Representation ℤ (L ≃ₐ[k] L) P}
+variable {c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction}
+variable {d : CrossedCocycle (H := Multiplicative N →* Lˣ) tau.diagonalizablePointsAction}
+variable {e : CrossedCocycle (H := Multiplicative P →* Lˣ) upsilon.diagonalizablePointsAction}
+
+/-- Let the equivariant map `f` of exponent groups carry the cocycle `d` to the cocycle `c`, that
+is, `c σ m = d σ (f m)`. Then the map of group algebras induced by `f` intertwines the two twisted
+actions. -/
+theorem mapDomain_groupAlgebraTwistedAction (f : Representation.IntertwiningMap rho tau)
+    (h : ∀ σ m, c σ (.ofAdd m) = d σ (.ofAdd (f m)))
+    (σ : L ≃ₐ[k] L) (x : MonoidAlgebra L (Multiplicative M)) :
+    MonoidAlgebra.mapDomainBialgHom L f.toLinearMap.toAddMonoidHom.toMultiplicative
+        (groupAlgebraTwistedAction c σ x) =
+      groupAlgebraTwistedAction d σ
+        (MonoidAlgebra.mapDomainBialgHom L f.toLinearMap.toAddMonoidHom.toMultiplicative x) := by
+  have hc : c σ = (d σ).comp f.toLinearMap.toAddMonoidHom.toMultiplicative :=
+    MonoidHom.ext fun m ↦ h σ m.toAdd
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp only [map_zero]
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | single m a => simp [hc, f.isIntertwining]
+
+/-- The homomorphism of twisted invariants induced by an equivariant map `f` of exponent groups
+that carries the cocycle `d` to the cocycle `c`. On spectra it goes from the twisted form of
+`D(N)` given by `d` to the twisted form of `D(M)` given by `c`. -/
+noncomputable def groupAlgebraTwistedInvariantsMap (f : Representation.IntertwiningMap rho tau)
+    (h : ∀ σ m, c σ (.ofAdd m) = d σ (.ofAdd (f m))) :
+    groupAlgebraTwistedInvariants c →ₐ[k] groupAlgebraTwistedInvariants d :=
+  (((MonoidAlgebra.mapDomainBialgHom L
+    f.toLinearMap.toAddMonoidHom.toMultiplicative).toAlgHom.restrictScalars k).comp
+      (groupAlgebraTwistedInvariants c).val).codRestrict _ fun x ↦
+    (mem_groupAlgebraTwistedInvariants_iff d _).mpr fun σ ↦
+      (mapDomain_groupAlgebraTwistedAction f h σ x.val).symm.trans <|
+        congrArg _ ((mem_groupAlgebraTwistedInvariants_iff c _).mp x.property σ)
+
+/-- The induced homomorphism is the restriction of the map of group algebras. -/
+@[simp]
+theorem coe_groupAlgebraTwistedInvariantsMap (f : Representation.IntertwiningMap rho tau)
+    (h : ∀ σ m, c σ (.ofAdd m) = d σ (.ofAdd (f m))) (x : groupAlgebraTwistedInvariants c) :
+    (groupAlgebraTwistedInvariantsMap f h x : MonoidAlgebra L (Multiplicative N)) =
+      MonoidAlgebra.mapDomainBialgHom L f.toLinearMap.toAddMonoidHom.toMultiplicative
+        (x : MonoidAlgebra L (Multiplicative M)) :=
+  (rfl)
+
+/-- The identity exponent map induces the identity of the twisted invariants. -/
+@[simp]
+theorem groupAlgebraTwistedInvariantsMap_id
+    (h : ∀ σ m, c σ (.ofAdd m) = c σ (.ofAdd (Representation.IntertwiningMap.id rho m))) :
+    groupAlgebraTwistedInvariantsMap (Representation.IntertwiningMap.id rho) h =
+      AlgHom.id k (groupAlgebraTwistedInvariants c) := by
+  have hid : (Representation.IntertwiningMap.id rho).toLinearMap.toAddMonoidHom.toMultiplicative =
+      MonoidHom.id (Multiplicative M) :=
+    MonoidHom.ext fun _ ↦ by simp
+  exact AlgHom.ext fun x ↦ Subtype.ext <| by
+    simp only [AlgHom.id_apply, coe_groupAlgebraTwistedInvariantsMap, hid,
+      MonoidAlgebra.mapDomainBialgHom_id, BialgHom.id_apply]
+
+/-- The homomorphisms of twisted invariants respect composition of exponent maps.
+
+This is not a `simp` lemma: `hf` and `hg` do not occur in its left side. -/
+theorem groupAlgebraTwistedInvariantsMap_comp (f : Representation.IntertwiningMap rho tau)
+    (g : Representation.IntertwiningMap tau upsilon)
+    (hf : ∀ σ m, c σ (.ofAdd m) = d σ (.ofAdd (f m)))
+    (hg : ∀ σ n, d σ (.ofAdd n) = e σ (.ofAdd (g n))) :
+    groupAlgebraTwistedInvariantsMap (g.comp f) (fun σ m ↦ (hf σ m).trans (hg σ (f m))) =
+      (groupAlgebraTwistedInvariantsMap g hg).comp (groupAlgebraTwistedInvariantsMap f hf) := by
+  have hgf : (g.comp f).toLinearMap.toAddMonoidHom.toMultiplicative =
+      g.toLinearMap.toAddMonoidHom.toMultiplicative.comp
+        f.toLinearMap.toAddMonoidHom.toMultiplicative :=
+    MonoidHom.ext fun _ ↦ by simp
+  exact AlgHom.ext fun x ↦ Subtype.ext <| by
+    simp only [AlgHom.comp_apply, coe_groupAlgebraTwistedInvariantsMap, hgf,
+      MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_apply]
+
+end Map
+
 section Field
 
 variable [CommSemiring k] [Field L] [Algebra k L] [AddCommGroup M]
@@ -344,5 +431,22 @@ theorem groupAlgebraTwistedInvariantsBaseChangeEquiv_symm_apply
     (groupAlgebraTwistedInvariantsBaseChangeEquiv c).symm x.val = 1 ⊗ₜ[k] x :=
   MonoidHom.fixedSubalgebraBaseChangeEquiv_symm_apply _ (groupAlgebraTwistedAction_smul c) _
     (mem_groupAlgebraTwistedInvariants_iff c) x
+
+/-- Under `groupAlgebraTwistedInvariantsBaseChangeEquiv`, the scalar extension of
+`groupAlgebraTwistedInvariantsMap` is the map of group algebras induced by `f`. -/
+theorem groupAlgebraTwistedInvariantsBaseChangeEquiv_map {N : Type*} [AddCommGroup N]
+    {tau : Representation ℤ (L ≃ₐ[k] L) N}
+    {c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction}
+    {d : CrossedCocycle (H := Multiplicative N →* Lˣ) tau.diagonalizablePointsAction}
+    (f : Representation.IntertwiningMap rho tau)
+    (h : ∀ σ m, c σ (.ofAdd m) = d σ (.ofAdd (f m)))
+    (t : L ⊗[k] groupAlgebraTwistedInvariants c) :
+    groupAlgebraTwistedInvariantsBaseChangeEquiv d
+        (Algebra.TensorProduct.map (AlgHom.id L L) (groupAlgebraTwistedInvariantsMap f h) t) =
+      MonoidAlgebra.mapDomainBialgHom L f.toLinearMap.toAddMonoidHom.toMultiplicative
+        (groupAlgebraTwistedInvariantsBaseChangeEquiv c t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a x => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end TauCeti.GaloisDescent
