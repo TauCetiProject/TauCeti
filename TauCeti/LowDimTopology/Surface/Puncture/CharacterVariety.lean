@@ -25,8 +25,9 @@ orientation-preserving classes `Mod_{g,n}` act through
   homeomorphism group of the character variety.
 * `TauCeti.PuncturedSurface.characterVarietyAction_mk`: a representative `f` sends `[ρ]` to
   `[ρ ∘ f_δ⁻¹]`, for any path `δ` from `x` to `f x`.
-* `TauCeti.PuncturedSurface.characterVarietyHomeomorphOfPath_characterVarietyAction`:
-  compatibility with change of basepoint.
+* `TauCeti.PuncturedSurface.characterVarietyHomeomorphOfPath_characterVarietyAction` and
+  `TauCeti.PuncturedSurface.characterVarietyHomeomorphOfPathConnected_characterVarietyAction`:
+  compatibility with the change of basepoint along a path and with the canonical one.
 
 ## References
 
@@ -95,5 +96,14 @@ theorem characterVarietyHomeomorphOfPath_characterVarietyAction (σ : Path x x')
       S.characterVarietyAction x' G a (σ.characterVarietyHomeomorphOfPath G c) := by
   rw [characterVarietyAction_apply, characterVarietyAction_apply,
     σ.characterVarietyHomeomorphOfPath_ambientMappingClassGroup_smul]
+
+/-- The canonical change of basepoint is equivariant for `Mod_{g,n}`. -/
+theorem characterVarietyHomeomorphOfPathConnected_characterVarietyAction (x x' : S.carrier)
+    (a : S.orientationPreservingCarrierMappingClasses)
+    (c : CharacterVariety (FundamentalGroup S.carrier x) G) :
+    characterVarietyHomeomorphOfPathConnected G x x' (S.characterVarietyAction x G a c) =
+      S.characterVarietyAction x' G a (characterVarietyHomeomorphOfPathConnected G x x' c) := by
+  rw [characterVarietyAction_apply, characterVarietyAction_apply,
+    characterVarietyHomeomorphOfPathConnected_ambientMappingClassGroup_smul]
 
 end TauCeti.PuncturedSurface

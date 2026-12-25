@@ -163,6 +163,13 @@ theorem coe_mulAut_smul_reductiveHoms (φ : MulAut Γ) (ρ : reductiveHoms Γ G)
     ((φ • ρ : reductiveHoms Γ G) : Γ →* G) = φ • (ρ : Γ →* G) :=
   (rfl)
 
+/-- Automorphisms of `Γ` commute with conjugation by `G` on the reductive homomorphisms. -/
+instance instSMulCommClassMulAutConjActReductiveHoms :
+    SMulCommClass (MulAut Γ) (ConjAct G) (reductiveHoms Γ G) where
+  smul_comm φ g ρ := Subtype.ext <| by
+    rw [coe_mulAut_smul_reductiveHoms, SubMulAction.val_smul, SubMulAction.val_smul,
+      coe_mulAut_smul_reductiveHoms, smul_comm]
+
 /-- Every homomorphism to the points of a commutative affine group lies in `reductiveHoms`. -/
 @[simp]
 theorem reductiveHoms_eq_top_of_isCocomm [Coalgebra.IsCocomm k A] : reductiveHoms Γ G = ⊤ :=

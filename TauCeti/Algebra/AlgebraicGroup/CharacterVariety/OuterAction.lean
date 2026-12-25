@@ -144,6 +144,14 @@ section Topology
 
 variable [TopologicalSpace k]
 
+/-- Automorphisms of `Γ` act on the reductive homomorphisms by continuous maps. -/
+instance instContinuousConstSMulMulAutReductiveHoms :
+    ContinuousConstSMul (MulAut Γ) (reductiveHoms Γ G) where
+  continuous_const_smul φ :=
+    (continuous_reductiveHomsPrecomp (φ.symm : Γ →* Γ) φ.symm.surjective).congr
+      (reductiveHomsPrecomp_symm φ)
+
+/-- Automorphisms of `Γ` act on the character variety by continuous maps. -/
 instance instContinuousConstSMulMulAut :
     ContinuousConstSMul (MulAut Γ) (CharacterVariety Γ G) where
   continuous_const_smul φ :=

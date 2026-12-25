@@ -15,7 +15,7 @@ Let `X` be a topological space and `G` a subgroup of the points of an affine gro
 topological field. A path `σ` from `x` to `x'` induces a homeomorphism from the character variety
 of `π₁(X, x)` to that of `π₁(X, x')` (`Path.characterVarietyHomeomorphOfPath`), which does not
 depend on `σ` (`Path.characterVarietyHomeomorphOfPath_eq`). For path-connected `X` these are
-canonical homeomorphisms `TauCeti.characterVarietyBasepointHomeomorph G x x'`, compatible with
+canonical homeomorphisms `TauCeti.characterVarietyHomeomorphOfPathConnected G x x'`, compatible with
 composition, so the character variety of `X` does not depend on the basepoint.
 
 The mapping class groups of `X`, by isotopy and by ambient isotopy, act on the character variety
@@ -26,12 +26,15 @@ representations.
 ## Main declarations
 
 * `Path.characterVarietyHomeomorphOfPath`: change of basepoint along a path.
-* `TauCeti.characterVarietyBasepointHomeomorph`: the canonical change of basepoint.
+* `TauCeti.characterVarietyHomeomorphOfPathConnected`: the canonical change of basepoint.
 * `TauCeti.instMulActionMappingClassGroupFullCharacterVariety` and
   `TauCeti.instMulActionAmbientMappingClassGroupCharacterVariety`: the mapping class actions.
 * `Path.characterVarietyHomeomorphOfPath_mappingClassGroupFull_smul` and
   `Path.characterVarietyHomeomorphOfPath_ambientMappingClassGroup_smul`: compatibility with the
-  change of basepoint.
+  change of basepoint along a path, and in the same way
+  `TauCeti.characterVarietyHomeomorphOfPathConnected_mappingClassGroupFull_smul` and
+  `TauCeti.characterVarietyHomeomorphOfPathConnected_ambientMappingClassGroup_smul` for the
+  canonical change of basepoint.
 
 ## References
 
@@ -122,38 +125,41 @@ variable [TopologicalSpace k]
 variable (G) in
 /-- For path-connected `X`, the canonical homeomorphism between the character varieties of the
 fundamental groups at two basepoints. -/
-def characterVarietyBasepointHomeomorph (x x' : X) :
+def characterVarietyHomeomorphOfPathConnected (x x' : X) :
     CharacterVariety (FundamentalGroup X x) G ≃ₜ CharacterVariety (FundamentalGroup X x') G :=
   (PathConnectedSpace.somePath x x').characterVarietyHomeomorphOfPath G
 
 /-- The canonical change of basepoint is the one along any path. -/
-theorem characterVarietyBasepointHomeomorph_eq (σ : Path x x') :
-    characterVarietyBasepointHomeomorph G x x' = σ.characterVarietyHomeomorphOfPath G :=
+theorem characterVarietyHomeomorphOfPathConnected_eq (σ : Path x x') :
+    characterVarietyHomeomorphOfPathConnected G x x' = σ.characterVarietyHomeomorphOfPath G :=
   Path.characterVarietyHomeomorphOfPath_eq G _ σ
 
 @[simp]
-theorem characterVarietyBasepointHomeomorph_self (x : X) :
-    characterVarietyBasepointHomeomorph G x x = Homeomorph.refl _ := by
-  rw [characterVarietyBasepointHomeomorph_eq (.refl x), Path.characterVarietyHomeomorphOfPath_refl]
+theorem characterVarietyHomeomorphOfPathConnected_self (x : X) :
+    characterVarietyHomeomorphOfPathConnected G x x = Homeomorph.refl _ := by
+  rw [characterVarietyHomeomorphOfPathConnected_eq (.refl x),
+    Path.characterVarietyHomeomorphOfPath_refl]
 
 @[simp]
-theorem characterVarietyBasepointHomeomorph_symm (x x' : X) :
-    (characterVarietyBasepointHomeomorph G x x').symm =
-      characterVarietyBasepointHomeomorph G x' x := by
+theorem characterVarietyHomeomorphOfPathConnected_symm (x x' : X) :
+    (characterVarietyHomeomorphOfPathConnected G x x').symm =
+      characterVarietyHomeomorphOfPathConnected G x' x := by
   let σ := PathConnectedSpace.somePath x x'
-  rw [characterVarietyBasepointHomeomorph_eq σ, characterVarietyBasepointHomeomorph_eq σ.symm,
-    Path.characterVarietyHomeomorphOfPath_symm]
+  rw [characterVarietyHomeomorphOfPathConnected_eq σ,
+    characterVarietyHomeomorphOfPathConnected_eq σ.symm, Path.characterVarietyHomeomorphOfPath_symm]
 
 /-- The canonical changes of basepoint compose. -/
 @[simp]
-theorem characterVarietyBasepointHomeomorph_trans (x x' x'' : X) :
-    (characterVarietyBasepointHomeomorph G x x').trans
-        (characterVarietyBasepointHomeomorph G x' x'') =
-      characterVarietyBasepointHomeomorph G x x'' := by
+theorem characterVarietyHomeomorphOfPathConnected_trans (x x' x'' : X) :
+    (characterVarietyHomeomorphOfPathConnected G x x').trans
+        (characterVarietyHomeomorphOfPathConnected G x' x'') =
+      characterVarietyHomeomorphOfPathConnected G x x'' := by
   let σ := PathConnectedSpace.somePath x x'
   let τ := PathConnectedSpace.somePath x' x''
-  rw [characterVarietyBasepointHomeomorph_eq σ, characterVarietyBasepointHomeomorph_eq τ,
-    characterVarietyBasepointHomeomorph_eq (σ.trans τ), Path.characterVarietyHomeomorphOfPath_trans]
+  rw [characterVarietyHomeomorphOfPathConnected_eq σ,
+    characterVarietyHomeomorphOfPathConnected_eq τ,
+    characterVarietyHomeomorphOfPathConnected_eq (σ.trans τ),
+    Path.characterVarietyHomeomorphOfPath_trans]
 
 end Basepoint
 
@@ -207,6 +213,15 @@ theorem _root_.Path.characterVarietyHomeomorphOfPath_mappingClassGroupFull_smul
       Path.toConjugacyClass_characterVarietyHomeomorphOfPath,
       Path.conjugacyClassEquivOfPath_mappingClassGroupFull_smul]
 
+/-- The canonical change of basepoint is equivariant for mapping classes. -/
+theorem characterVarietyHomeomorphOfPathConnected_mappingClassGroupFull_smul
+    [TopologicalSpace k] (x x' : X) (a : MappingClassGroupFull X)
+    (c : CharacterVariety (FundamentalGroup X x) G) :
+    characterVarietyHomeomorphOfPathConnected G x x' (a • c) =
+      a • characterVarietyHomeomorphOfPathConnected G x x' c := by
+  rw [characterVarietyHomeomorphOfPathConnected_eq (PathConnectedSpace.somePath x x'),
+    Path.characterVarietyHomeomorphOfPath_mappingClassGroupFull_smul]
+
 /-! ### Mapping classes up to ambient isotopy -/
 
 /-- Ambient mapping classes act on the character variety through their isotopy classes. -/
@@ -254,5 +269,14 @@ theorem _root_.Path.characterVarietyHomeomorphOfPath_ambientMappingClassGroup_sm
       a • σ.characterVarietyHomeomorphOfPath G c := by
   simp only [ambientMappingClassGroup_smul_characterVariety_def,
     σ.characterVarietyHomeomorphOfPath_mappingClassGroupFull_smul]
+
+/-- The canonical change of basepoint is equivariant for ambient mapping classes. -/
+theorem characterVarietyHomeomorphOfPathConnected_ambientMappingClassGroup_smul
+    [TopologicalSpace k] (x x' : X) (a : AmbientMappingClassGroup X)
+    (c : CharacterVariety (FundamentalGroup X x) G) :
+    characterVarietyHomeomorphOfPathConnected G x x' (a • c) =
+      a • characterVarietyHomeomorphOfPathConnected G x x' c := by
+  rw [characterVarietyHomeomorphOfPathConnected_eq (PathConnectedSpace.somePath x x'),
+    Path.characterVarietyHomeomorphOfPath_ambientMappingClassGroup_smul]
 
 end TauCeti
