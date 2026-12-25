@@ -197,12 +197,12 @@ theorem hookNumber_map [CommRing R] {S : Type*} [CommRing S] (f : R →+* S) {μ
     f (hookNumber R μ hN hμ) = hookNumber S μ hN hμ :=
   map_jetPairing_bideterminant f hμ _ _
 
-/-- The hook number `hookNumber R μ hN hμ` is positive in every linearly ordered commutative
+/-- The hook number `hookNumber R μ hN hμ` is positive in every strictly ordered commutative
 ring. -/
-theorem hookNumber_pos [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {μ : YoungDiagram}
+theorem hookNumber_pos [CommRing R] [PartialOrder R] [IsStrictOrderedRing R] {μ : YoungDiagram}
     (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) : 0 < hookNumber R μ hN hμ := by
-  rw [hookNumber_def]
-  exact jetPairing_bideterminant_highestWeight_pos R μ hN hμ
+  rw [← hookNumber_map (Int.castRingHom R) hN hμ, eq_intCast, Int.cast_pos, hookNumber_def]
+  exact jetPairing_bideterminant_highestWeight_pos ℤ μ hN hμ
 
 /-- If `μ` has at most `L` cells, the hook number `hookNumber R μ hN hμ` is at most
 `((L : R) ^ L) ^ 3`. -/

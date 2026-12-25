@@ -162,7 +162,7 @@ theorem val_highestWeight (μ : YoungDiagram) (hn : μ.colLen 0 ≤ n) :
 end BoundedSSYT
 
 /-- A bounded semistandard tableau is determined by its entries in the cells of its shape. -/
-theorem BoundedSSYT.injective_entries (n : ℕ) (μ : YoungDiagram) :
+theorem BoundedSSYT.entries_injective (n : ℕ) (μ : YoungDiagram) :
     Function.Injective fun (T : BoundedSSYT n μ) (x : μ.cells) ↦ (⟨T.val x.val.1 x.val.2,
       T.property _ _ ((YoungDiagram.mem_cells _).mp x.property)⟩ : Fin n) := by
   rintro ⟨T, hT⟩ ⟨T', hT'⟩ h
@@ -177,7 +177,7 @@ Mathlib's `SemistandardYoungTableau μ` allows unbounded entries and is infinite
 `μ`, so the bound is what makes the count finite.  No relation between `n` and the number of rows
 of `μ` is needed: for a shape taller than `n` the type is empty, columns being strict. -/
 instance finite_boundedSSYT (n : ℕ) (μ : YoungDiagram) : Finite (BoundedSSYT n μ) :=
-  Finite.of_injective _ (BoundedSSYT.injective_entries n μ)
+  Finite.of_injective _ (BoundedSSYT.entries_injective n μ)
 
 noncomputable instance (n : ℕ) (μ : YoungDiagram) : Fintype (BoundedSSYT n μ) := .ofFinite _
 
@@ -186,6 +186,6 @@ a tableau is determined by its entries in the cells of `μ`. -/
 theorem BoundedSSYT.card_le_pow (n : ℕ) (μ : YoungDiagram) :
     Fintype.card (BoundedSSYT n μ) ≤ n ^ μ.card := by
   simpa [YoungDiagram.card] using
-    Fintype.card_le_of_injective _ (BoundedSSYT.injective_entries n μ)
+    Fintype.card_le_of_injective _ (BoundedSSYT.entries_injective n μ)
 
 end TauCeti
