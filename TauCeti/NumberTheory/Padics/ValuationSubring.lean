@@ -170,7 +170,7 @@ theorem residueFieldPadicValuationEquiv_residue (x : (padicValuation p).valuatio
     residueFieldPadicValuationEquiv p (IsLocalRing.residue _ x) = ((x : ℚ) : ZMod p) := by
   have hden : ((x : ℚ).den : ZMod p) ≠ 0 := by
     rw [Ne, ZMod.natCast_eq_zero_iff]
-    exact padicValuation_le_one_iff.1 x.property
+    exact padicValuation_le_one_iff.1 ((Valuation.mem_valuationSubring_iff _ _).1 x.property)
   have h : x * ((x : ℚ).den : (padicValuation p).valuationSubring) = ((x : ℚ).num : ℤ) :=
     Subtype.ext (by push_cast; exact mul_den_eq_num _)
   rw [cast_def, eq_div_iff hden, ← map_natCast (residueFieldPadicValuationEquiv p),

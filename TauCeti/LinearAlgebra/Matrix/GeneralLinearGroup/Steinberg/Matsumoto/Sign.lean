@@ -101,24 +101,31 @@ private theorem signHom_map_intCast_steinbergSymbol :
 
 end Field
 
+/-- The composite `K₂(ℤ) → K₂(ℚ) → {±1}` is bijective, as `K₂(ℤ)` has no elements besides `1` and
+`{-1, -1}`. -/
+private theorem bijective_signHom_comp_map_intCast :
+    Function.Bijective ((signHom ℚ).comp (map (Int.castRingHom ℚ))) := by
+  have h := signHom_map_intCast_steinbergSymbol ℚ
+  rw [← MonoidHom.comp_apply] at h
+  refine ⟨(injective_iff_map_eq_one _).2 fun z hz ↦ ?_, fun u ↦ ?_⟩
+  · refine (eq_one_or_eq_steinbergSymbol_neg_one_neg_one_int z).resolve_right ?_
+    rintro rfl
+    exact absurd (h.symm.trans hz) (by decide)
+  · rcases Int.units_eq_one_or u with rfl | rfl
+    exacts [⟨1, map_one _⟩, ⟨_, h⟩]
+
 /-- **`K₂(ℤ)` is cyclic of order two**: the sign homomorphism of `ℚ` restricts to an isomorphism
 `K₂(ℤ) ≃ {±1}`. It is also the restriction of the sign homomorphism of every other ordered field
 (`TauCeti.AlgebraicK2.signHom_map_intCast`). -/
 def intEquiv : AlgebraicK2 ℤ ≃* ℤˣ :=
-  .ofBijective ((signHom ℚ).comp (map (Int.castRingHom ℚ))) <| by
-    have h := signHom_map_intCast_steinbergSymbol ℚ
-    refine ⟨(injective_iff_map_eq_one _).2 fun z hz ↦ ?_, fun u ↦ ?_⟩
-    · refine (eq_one_or_eq_steinbergSymbol_neg_one_neg_one_int z).resolve_right ?_
-      rintro rfl
-      exact absurd (h.symm.trans hz) (by decide)
-    · rcases Int.units_eq_one_or u with rfl | rfl
-      exacts [⟨1, map_one _⟩, ⟨_, h⟩]
+  .ofBijective _ bijective_signHom_comp_map_intCast
 
 /-- The isomorphism `K₂(ℤ) ≃ {±1}` sends the generator `{-1, -1}` to `-1`. -/
 @[simp]
 theorem intEquiv_steinbergSymbol_neg_one_neg_one :
-    intEquiv (steinbergSymbol (-1) (-1) (Commute.refl _)) = -1 :=
-  signHom_map_intCast_steinbergSymbol ℚ
+    intEquiv (steinbergSymbol (-1) (-1) (Commute.refl _)) = -1 := by
+  rw [intEquiv, MulEquiv.ofBijective_apply, MonoidHom.comp_apply,
+    signHom_map_intCast_steinbergSymbol]
 
 /-- The inverse of the isomorphism `K₂(ℤ) ≃ {±1}` sends `-1` to the generator `{-1, -1}`. -/
 @[simp]

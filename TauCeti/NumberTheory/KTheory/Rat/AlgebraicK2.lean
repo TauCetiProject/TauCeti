@@ -91,8 +91,9 @@ theorem ratTotalTameHom_map_intCast (x : AlgebraicK2 ℤ) :
 
 /-- Every family of residues that is trivial at almost all primes is the family of tame symbols of
 an element of `K₂(ℚ)`. -/
-theorem ratTotalTameHom_surjective : Function.Surjective ratTotalTameHom :=
-  SymbolGroup.ratTotalTameHom_surjective.comp (SymbolGroup.equivAlgebraicK2 ℚ).symm.surjective
+theorem ratTotalTameHom_surjective : Function.Surjective ratTotalTameHom := fun y ↦ by
+  obtain ⟨x, hx⟩ := SymbolGroup.ratTotalTameHom_surjective y
+  exact ⟨SymbolGroup.equivAlgebraicK2 ℚ x, by rw [ratTotalTameHom_equivAlgebraicK2, hx]⟩
 
 /-- **`K₂` of the rational numbers** (Tate): the sign homomorphism and the tame symbols at all
 primes form an isomorphism `K₂(ℚ) ≃ {±1} × ⨁ p, (ZMod p)ˣ`. -/
@@ -163,9 +164,11 @@ instance : Infinite (AlgebraicK2 ℚ) := by
     have := Fact.mk (p.val.property.two_le.lt_of_ne' p.property)
     refine ⟨.ofMul (-1), 0, fun h ↦ ZMod.neg_one_ne_one (n := p.val) ?_⟩
     rw [← Units.val_one, ← Units.val_neg, ofMul_eq_zero.1 h]
-  have : Infinite {p : Nat.Primes // (p : ℕ) ≠ 2} :=
-    (Set.Subsingleton.finite (s := {p : Nat.Primes | (p : ℕ) = 2}) fun _ hp _ hq ↦
-      Subtype.ext (Eq.trans hp (Eq.symm hq))).infinite_compl.to_subtype
+  have : Infinite {p : Nat.Primes // (p : ℕ) ≠ 2} := by
+    have h : {p : Nat.Primes | (p : ℕ) = 2}.Finite := Set.Subsingleton.finite fun p hp q hq ↦ by
+      rw [Set.mem_ofPred_eq] at hp hq
+      exact Subtype.ext (hp.trans hq.symm)
+    simpa only [Set.compl_ofPred, Set.coe_ofPred] using h.infinite_compl.to_subtype
   have : Infinite (⨁ p : {p : Nat.Primes // (p : ℕ) ≠ 2}, Additive (ZMod p.val)ˣ) :=
     DFinsupp.infinite_of_left
   exact .of_surjective (fun x ↦ (ratEquivOdd (.ofMul x)).2)

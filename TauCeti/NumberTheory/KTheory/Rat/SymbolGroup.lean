@@ -333,7 +333,7 @@ private theorem smoothSymbols_le_ker : smoothSymbols p ≤ (ratTameHom p).ker :=
     exact hU hu
   refine (AddSubgroup.closure_le _).2 ?_
   rintro _ ⟨u, hu, w, hw, rfl⟩
-  exact ratTameHom_symbol_of_padicValRat_eq_zero (hv hu) (hv hw)
+  exact AddMonoidHom.mem_ker.2 (ratTameHom_symbol_of_padicValRat_eq_zero (hv hu) (hv hw))
 
 /-- An element of `L (n + 1)` with trivial tame symbols lies in `L n`: the tame symbol at `p` is
 injective on `L (p + 1) / L p`, and `L (n + 1) = L n` when `n` is not prime. -/
@@ -473,7 +473,8 @@ theorem ratEquiv_apply (x : SymbolGroup ℚ) : ratEquiv x = (signHom ℚ x, ratT
 @[simp]
 theorem ratEquiv_symm_neg_one_zero : ratEquiv.symm (.ofMul (-1), 0) = symbol (-1) (-1) := by
   rw [AddEquiv.symm_apply_eq, ratEquiv_apply, Prod.mk.injEq]
-  exact ⟨by simp, (ker_ratTotalTameHom.ge (AddSubgroup.mem_zmultiples _)).symm⟩
+  exact ⟨by simp, (AddMonoidHom.mem_ker.1 <|
+    ker_ratTotalTameHom.ge (AddSubgroup.mem_zmultiples _)).symm⟩
 
 /-- **Tate's theorem on `K₂(ℚ)`, over the odd primes**: as `(ZMod 2)ˣ` is trivial, the sign
 homomorphism and the tame symbols at the odd primes form an isomorphism of the symbol group of `ℚ`
