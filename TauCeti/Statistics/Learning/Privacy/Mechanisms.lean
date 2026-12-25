@@ -105,17 +105,15 @@ factor `exp ((∑ j, |f D j - f D' j|) / b)`. -/
 theorem laplaceMechanism_le_smul (f : α → ι → ℝ) (b : ℝ) (D D' : α) :
     laplaceMechanism f b D ≤
       ENNReal.ofReal (Real.exp ((∑ j, |f D j - f D' j|) / b)) • laplaceMechanism f b D' := by
-  rw [laplaceMechanism_eq_withDensity, laplaceMechanism_eq_withDensity,
-    ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
-  refine withDensity_mono (ae_of_all _ fun y ↦ ?_)
-  calc ∏ j, Probability.laplacePDF (f D j) b (y j)
-      ≤ ∏ j, ENNReal.ofReal (Real.exp (|f D j - f D' j| / b)) *
-          Probability.laplacePDF (f D' j) b (y j) :=
-        Finset.prod_le_prod fun j _ ↦ Probability.laplacePDF_le_exp_mul_laplacePDF _ _ _ _
-    _ = ENNReal.ofReal (Real.exp ((∑ j, |f D j - f D' j|) / b)) *
-          ∏ j, Probability.laplacePDF (f D' j) b (y j) := by
-        rw [Finset.prod_mul_distrib, ← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le,
-          ← Real.exp_sum, Finset.sum_div]
+  rw [laplaceMechanism_def, laplaceMechanism_def]
+  calc Measure.pi (fun j ↦ Probability.laplaceMeasure (f D j) b)
+      ≤ Measure.pi fun j ↦ (Real.exp (|f D j - f D' j| / b)).toNNReal •
+          Probability.laplaceMeasure (f D' j) b :=
+        Measure.pi_mono fun j ↦ Probability.laplaceMeasure_le_smul (f D j) (f D' j) b
+    _ = ENNReal.ofReal (Real.exp ((∑ j, |f D j - f D' j|) / b)) •
+          Measure.pi fun j ↦ Probability.laplaceMeasure (f D' j) b := by
+        rw [Measure.pi_smul, ← Real.toNNReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le,
+          ← Real.exp_sum, ← Finset.sum_div, ENNReal.smul_def, ENNReal.ofReal]
 
 /-- **Laplace mechanism**, general form. The Laplace mechanism with scale `b` is
 `ε`-differentially private as soon as `(∑ j, |f D j - f D' j|) / b ≤ ε` for neighbouring data
