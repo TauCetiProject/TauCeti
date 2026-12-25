@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Relabel
 public import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.Algebra.MonoidAlgebra.Adjoin
 public import TauCeti.Algebra.MvPolynomial.Laurent.IndependentRenaming
+public import TauCeti.GroupTheory.SemidirectProduct.Closure
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.AlgebraTower
@@ -118,19 +119,8 @@ theorem range_asAlgebraHom_latticePermRep {s : Set (Equiv.Perm σ)}
     (latticePermRep R σ).asAlgebraHom.range =
       Algebra.adjoin R ((fun w : Equiv.Perm σ ↦ (rename (R := R) w).toLinearMap) '' s ∪
         Set.range fun m : σ →₀ ℤ ↦ LinearMap.mulLeft R (single m 1 : LaurentRing R σ)) := by
-  let G := Multiplicative (σ →₀ ℤ) ⋊[SplitTorus.characterRelabel] Equiv.Perm σ
-  let T : Set G := SemidirectProduct.inr '' s ∪ Set.range SemidirectProduct.inl
-  -- The lattice and the image of `s` generate the semidirect product.
-  have hT : Submonoid.closure T = ⊤ := by
-    refine eq_top_iff.mpr fun g _ ↦ ?_
-    rw [← SemidirectProduct.inl_left_mul_inr_right g]
-    refine mul_mem (Submonoid.subset_closure (Or.inr ⟨g.left, rfl⟩)) ?_
-    have hg : SemidirectProduct.inr g.right ∈
-        (Submonoid.closure s).map (SemidirectProduct.inr : Equiv.Perm σ →* G) :=
-      Submonoid.mem_map_of_mem _ (hs ▸ Submonoid.mem_top g.right)
-    rw [MonoidHom.map_mclosure] at hg
-    exact Submonoid.closure_mono Set.subset_union_left hg
-  rw [← Algebra.adjoin_image_eq_range _ (MonoidAlgebra.adjoin_image_of_eq_top (R := R) hT),
+  rw [← Algebra.adjoin_image_eq_range _ (MonoidAlgebra.adjoin_image_of_eq_top (R := R)
+    (SemidirectProduct.mclosure_image_inr_union_range_inl hs)),
     ← Set.image_comp, Set.image_union, ← Set.image_comp, ← Set.range_comp]
   congr 2
   · refine Set.image_congr fun w _ ↦ ?_
