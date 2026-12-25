@@ -31,12 +31,10 @@ morphism induced by a map `f` over that base; there the maps of the pieces of th
 the restrictions of `Hₙ(f)` by
 `TauCeti.TopCat.arbitraryBaseSerreSpectralObjectMapOver_comp_abutmentFiltrationι`.
 
+The CW-base comparisons are proved in `TauCeti.AlgebraicTopology.Singular.Fibration.Naturality`.
+
 ## Main results
 
-* `TauCeti.TopCat.serreSpectralSequencePageXIsoGraded_hom_naturality`: strong convergence is
-  natural in maps of fibrations over cellular maps.
-* `TauCeti.TopCat.serreSpectralSequencePageXIsoGraded_hom_naturality_over`: the case of maps over a
-  fixed base.
 * `TauCeti.TopCat.arbitraryBaseSerreSpectralSequencePageXIsoGraded_hom_naturality`: the case of maps
   over an arbitrary base.
 
@@ -59,60 +57,6 @@ open CategoryTheory Limits Set Topology Topology.RelCWComplex Abelian.SpectralOb
 namespace TauCeti
 
 namespace TopCat
-
-section Map
-
-variable {E B E' B' : _root_.TopCat.{u}} [T2Space B] [T2Space B'] {p : E ⟶ B} {p' : E' ⟶ B'}
-  {f : E ⟶ E'} {g : B ⟶ B'}
-
-/-- **Strong convergence of the Serre spectral sequence is natural.** Let `f : E ⟶ E'` be a map
-between Serre fibrations with values in CW complexes `K` and `K'`, over a map `g` that carries each
-skeleton of `K` into the skeleton of `K'` of the same dimension. On every page `r ≥ 2` with
-`b + 3 ≤ r` and `2 - a - 2b ≤ r`, the isomorphisms
-`TauCeti.TopCat.serreSpectralSequencePageXIsoGraded` of the objects at `pq = (a, b)` with the graded
-pieces `F_{b+1} H / F_b H` of the homology of `E` and `E'` carry the morphism of Serre spectral
-sequences induced by `f` to the map of graded pieces induced by `f`. -/
-@[reassoc]
-theorem serreSpectralSequencePageXIsoGraded_hom_naturality {K : Set B} [CWComplex K]
-    {K' : Set B'} [CWComplex K'] (R : Type u) [Ring R] (hp : serreFibrations p)
-    (hp' : serreFibrations p') (hfg : f ≫ p' = p ≫ g)
-    (hg : ∀ n : ℕ, MapsTo g (skeletonLT K n) (skeletonLT K' n)) (hpK : range p ⊆ K)
-    (hpK' : range p' ⊆ K') (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 + 3 ≤ r)
-    (hrb : 2 - pq.1 - 2 * pq.2 ≤ r) :
-    ((serreSpectralSequenceMap K K' R hfg hg).hom r hr).f pq ≫
-        (serreSpectralSequencePageXIsoGraded hp' R hpK' r hr pq hra hrb).hom =
-      (serreSpectralSequencePageXIsoGraded hp R hpK r hr pq hra hrb).hom ≫
-        abutmentGradedMap (serreSpectralObjectMap K K' R hfg hg) pq.2 (pq.1 + pq.2) := by
-  rw [serreSpectralSequencePageXIsoGraded_eq, serreSpectralSequencePageXIsoGraded_eq]
-  exact filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality ..
-
-end Map
-
-section MapOver
-
-variable {E B E' : _root_.TopCat.{u}} [T2Space B] {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'}
-
-/-- **Strong convergence of the Serre spectral sequence is natural in maps over the base.** Let
-`f : E ⟶ E'` be a map over `B` between Serre fibrations `p` and `p'` with values in a CW complex
-`K ⊆ B`. On every page `r ≥ 2` with `b + 3 ≤ r` and `2 - a - 2b ≤ r`, the isomorphisms
-`TauCeti.TopCat.serreSpectralSequencePageXIsoGraded` carry the morphism of Serre spectral sequences
-induced by `f` on the objects at `pq = (a, b)` to the map induced by `f` on the graded pieces
-`F_{b+1} H / F_b H` of the homology of `E` and `E'`. That `p` takes values in `K` follows from the
-same property of `p'`. -/
-@[reassoc]
-theorem serreSpectralSequencePageXIsoGraded_hom_naturality_over {K : Set B} [CWComplex K]
-    (R : Type u) [Ring R] (hp : serreFibrations p) (hp' : serreFibrations p') (hf : f ≫ p' = p)
-    (hpK' : range p' ⊆ K) (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 + 3 ≤ r)
-    (hrb : 2 - pq.1 - 2 * pq.2 ≤ r) :
-    ((serreSpectralSequenceMapOver K R hf).hom r hr).f pq ≫
-        (serreSpectralSequencePageXIsoGraded hp' R hpK' r hr pq hra hrb).hom =
-      (serreSpectralSequencePageXIsoGraded hp R
-          (by rw [← hf, TopCat.coe_comp]; exact (range_comp_subset_range f p').trans hpK') r hr pq
-          hra hrb).hom ≫
-        abutmentGradedMap (serreSpectralObjectMapOver K R hf) pq.2 (pq.1 + pq.2) :=
-  serreSpectralSequencePageXIsoGraded_hom_naturality ..
-
-end MapOver
 
 section ArbitraryBase
 

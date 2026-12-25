@@ -1411,6 +1411,32 @@ section Space
 variable {Y' : TopCat.{w}} {X' : ℤ → Set Y'} (g : Y ⟶ Y') (hg : ∀ q, Set.MapsTo g (X q) (X' q))
   (hX' : Monotone X')
 
+/-- **The cohomology spectral object is natural in the space and the coefficients jointly.**
+Pulling back along a map `g : Y ⟶ Y'` of filtered spaces commutes with changing the coefficients
+along `φ : M ⟶ M'`. -/
+@[reassoc]
+lemma filteredSpaceCohomologySpectralObjectCoefficientMap_naturality :
+    filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX' ≫
+        filteredSpaceCohomologySpectralObjectCoefficientMap R k φ hX =
+      filteredSpaceCohomologySpectralObjectCoefficientMap R k φ hX' ≫
+        filteredSpaceCohomologySpectralObjectMap R k M' g hg hX hX' := by
+  -- It suffices to compare the two composites on the filtered complexes.
+  unfold filteredSpaceCohomologySpectralObjectMap
+    filteredSpaceCohomologySpectralObjectCoefficientMap
+  rw [← CochainComplex.spectralObjectMap_comp, ← CochainComplex.spectralObjectMap_comp,
+    ← CochainComplex.filtrationFunctorMap_comp _ _ _ _
+      (fun t ↦ Subobject.factors_comp_of_factors
+        (factors_singularCochainFiltration R k M g hg (-t - 1))
+        (factors_singularCochainFiltration_linearYonedaObjMap R k φ (-t - 1))),
+    ← CochainComplex.filtrationFunctorMap_comp _ _ _ _
+      (fun t ↦ Subobject.factors_comp_of_factors
+        (factors_singularCochainFiltration_linearYonedaObjMap R k φ (-t - 1))
+        (factors_singularCochainFiltration R k M' g hg (-t - 1)))]
+  congr 1
+  exact CochainComplex.filtrationFunctorMap_congr
+    (ChainComplex.extendMap_linearYonedaObjMap_comp_extendMap_linearYonedaFunctor_map k
+      (SSet.chainComplexMap (TopCat.toSSet.map g) R) φ _).symm _
+
 /-- **The cohomology spectral sequence is natural in the space and the coefficients jointly.**
 Pulling back along a map `g : Y ⟶ Y'` of filtered spaces commutes with changing the coefficients
 along `φ : M ⟶ M'`. -/
