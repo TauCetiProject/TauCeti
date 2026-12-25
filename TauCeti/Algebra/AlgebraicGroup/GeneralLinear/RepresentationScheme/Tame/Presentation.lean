@@ -157,21 +157,23 @@ private theorem exists_tameQuotient_algEquiv :
         RingHom.mem_ker.mpr (tameEval_tameRelation σ i)) hx
   have hg : g.comp (Ideal.Quotient.mkₐ R _) = tameEval σ := Ideal.Quotient.liftₐ_comp ..
   let f := (representationEquiv (R := R) n hs).symm ρ
-  have hgρ (b) : GeneralLinearGroup.map (g : _ →+* _) (ρ (cond b (.arithFrob q) (.τ q))) =
-      σ (cond b (.arithFrob q) (.τ q)) := by
-    refine Units.ext ?_
-    rw [GeneralLinearGroup.val_map_apply, hρ, AlgHom.coe_toRingHom, ← AlgHom.mapMatrix_apply,
-      ← AlgHom.comp_apply, AlgHom.mapMatrix_comp, hg, tameEval_mapMatrix]
+  -- `g` and `f` exchange the matrices of `ρ` and those of `σ`.
+  have hgρ (b) : g.mapMatrix (ρ (cond b (.arithFrob q) (.τ q))).val =
+      (σ (cond b (.arithFrob q) (.τ q))).val := by
+    rw [hρ, ← AlgHom.comp_apply, AlgHom.mapMatrix_comp, hg, tameEval_mapMatrix]
+  have hfσ (b) : f.mapMatrix (σ (cond b (.arithFrob q) (.τ q))).val =
+      (ρ (cond b (.arithFrob q) (.τ q))).val := by
+    simpa only [GeneralLinearGroup.val_map_apply, AlgHom.mapMatrix_apply, AlgHom.coe_toRingHom]
+      using congrArg Units.val (map_representationEquiv_symm (R := R) n hs ρ _)
   refine ⟨AlgEquiv.ofAlgHom g f ?_ ?_, fun x ↦ DFunLike.congr_fun hg x⟩
   · refine (representationEquiv n hs).injective (TameGroup.hom_ext ?_ ?_) <;>
-      rw [representationEquiv_comp, Equiv.apply_symm_apply]
-    exacts [hgρ false, hgρ true]
+      rw [representationEquiv_comp, Equiv.apply_symm_apply] <;> ext1
+    exacts [by simpa using hgρ false, by simpa using hgρ true]
   · refine Ideal.Quotient.algHom_ext _ (mvPolynomial_algHom_ext (q := q) (fun i ↦ ?_)
       mkₐ_tameRelation fun b ↦ ?_)
     · rw [AlgHom.comp_apply, mkₐ_tameRelation, map_zero]
-    · rw [AlgHom.comp_assoc, hg, ← AlgHom.mapMatrix_comp, AlgHom.comp_apply, tameEval_mapMatrix,
-        AlgHom.id_comp, ← hρ, ← map_representationEquiv_symm (R := R) n hs ρ,
-        GeneralLinearGroup.val_map_apply, AlgHom.mapMatrix_apply, AlgHom.coe_toRingHom]
+    · rw [AlgHom.comp_assoc, hg, AlgHom.id_comp, ← hρ, ← hfσ, ← tameEval_mapMatrix (R := R) σ,
+        ← AlgHom.mapMatrix_comp, AlgHom.comp_apply]
 
 variable (R) in
 /-- **A presentation of the scheme of representations of the tame group in `GLₙ`.** Over each

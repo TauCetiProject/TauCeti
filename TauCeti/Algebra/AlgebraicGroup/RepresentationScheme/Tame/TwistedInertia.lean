@@ -67,9 +67,8 @@ private noncomputable def toTwistedInertia :
         (ConjSpace.pow ((Spec (.of A)).asOver (Spec (.of R))) q) :=
   twistedInertia.lift _ _ (Spec.mapMulEquiv (universalHom R A hs (.arithFrob q)))
     (Spec.mapMulEquiv (universalHom R A hs (.τ q)) ≫ (ConjSpace.iso _).inv) (by
-      rw [ConjSpace.smul_iso_inv, ← map_mul, ← map_inv, ← map_mul,
-        TameGroup.map_arithFrob_mul_map_τ_mul_inv, Category.assoc, ConjSpace.comp_iso_inv_pow,
-        map_pow])
+      simp only [ConjSpace.smul_iso_inv, ← map_mul, ← map_inv, ← map_pow,
+        TameGroup.arithFrob_mul_τ_mul_arithFrob_inv, Category.assoc, ConjSpace.comp_iso_inv_pow])
 
 /-- **The representation scheme of the tame group is a twisted inertia.** The map
 `ρ ↦ (ρ F, ρ τ)` identifies it with the scheme of pairs `(y, x)` with `y * x * y⁻¹ = x ^ q`. -/

@@ -88,6 +88,26 @@ private theorem toUnit_comp_rationalPoint (E : Type u) [CommRing E] [Algebra k E
   rw [rationalPoint, ← specMap_comp_mapMulEquiv, ← toUnit_comp_inv_toUnit, Category.assoc,
     Category.assoc]
 
+/-- If the value at `τ` of the representation attached to `φ` is `g * v * g⁻¹` for a rational point
+`v`, then the orbit morphism of `v` carries `g` to the image of this representation in the space of
+the conjugation action. -/
+private theorem mapMulEquiv_comp_orbitMap_rationalPoint {S : Type u} [Fintype S] [DecidableEq S]
+    {q : ℕ} {s : S → TameGroup q} (hs : Subgroup.closure (Set.range s) = ⊤) {E : Type u}
+    [CommRing E] [Algebra k E] (φ : RepresentationAlgebra k A s →ₐ[k] E)
+    {v : WithConv (A →ₐ[k] k)} {g : WithConv (A →ₐ[k] E)}
+    (hg : g * AlgHom.mapValue (Algebra.ofId k E) v * g⁻¹ = homEquiv hs φ (.τ q)) :
+    Spec.mapMulEquiv g ≫ orbitMap ((Spec (.of A)).asOver (Spec (.of k))) (rationalPoint v) =
+      (Spec.map (CommRingCat.ofHom φ.toRingHom)).asOver (Spec (.of k)) ≫
+        (tameIsoTwistedInertia hs).hom ≫ twistedInertia.toSpace _ _ := by
+  have hx : Spec.mapMulEquiv g * Spec.mapMulEquiv (AlgHom.mapValue (Algebra.ofId k E) v) *
+      (Spec.mapMulEquiv g)⁻¹ = Spec.mapMulEquiv (homEquiv hs φ (.τ q)) := by
+    simp only [← map_mul, ← map_inv, hg]
+  have hφ : (Spec.map (CommRingCat.ofHom φ.toRingHom)).asOver (Spec (.of k)) ≫
+      Spec.mapMulEquiv (universalHom k A hs (.τ q)) = Spec.mapMulEquiv (homEquiv hs φ (.τ q)) := by
+    rw [specMap_comp_mapMulEquiv, homEquiv_apply, MonoidHom.comp_apply]
+  simp only [comp_orbitMap, toUnit_comp_rationalPoint, ConjSpace.smul_iso_inv, hx,
+    tameIsoTwistedInertia_hom_toSpace, reassoc_of% hφ]
+
 /-- The dimension bound, for a generating family in the universe of the base field. The schemes in
 the proof are all in this universe. -/
 private theorem ringKrullDim_le_of_small {S : Type u} [DecidableEq S] {q : ℕ} {s : S → TameGroup q}
@@ -115,13 +135,7 @@ private theorem ringKrullDim_le_of_small {S : Type u} [DecidableEq S] {q : ℕ} 
     let ρ := homEquiv (k := k) (A := A) hs φ
     obtain ⟨v, hv⟩ := h E _ _ (TameGroup.map_arithFrob_mul_map_τ_mul_inv ρ)
     obtain ⟨g, hg⟩ := isConj_iff.mp hv
-    have ht : Spec.mapMulEquiv g ≫ orbitMap G (rationalPoint v) =
-        (Spec.map (CommRingCat.ofHom φ.toRingHom)).asOver (Spec (.of k)) ≫ i.hom ≫
-          twistedInertia.toSpace G _ := by
-      rw [comp_orbitMap, toUnit_comp_rationalPoint, ConjSpace.smul_iso_inv, ← map_mul, ← map_inv,
-        ← map_mul, hg, tameIsoTwistedInertia_hom_toSpace, ← Category.assoc,
-        specMap_comp_mapMulEquiv]
-      simp [ρ, homEquiv_apply]
+    have ht := mapMulEquiv_comp_orbitMap_rationalPoint hs φ hg
     exact ⟨v, (SchemeAction.mem_orbit ..).mpr
       ⟨(Spec.mapMulEquiv g).left z, congr($(congrArg CommaMorphism.left ht) z)⟩⟩)
   have hi := ((Over.forget _).mapIso i).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq

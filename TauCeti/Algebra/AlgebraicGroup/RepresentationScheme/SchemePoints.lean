@@ -52,8 +52,8 @@ private theorem exists_equiv_forall_comp_mapMulEquiv (C : Type u) [CommRing C] [
   have he (φ) : e φ = adj.unit.app T ≫ (algSpec (.of R)).map (CommAlgCat.ofHom φ).op :=
     adj.homEquiv_unit ..
   refine ⟨e, fun φ p ↦ ?_⟩
-  rw [CommHopfAlgCat.schemePointsAlgΓMulEquiv_symm_apply, CommHopfAlgCat.mapMulEquiv_eq_algSpec_map,
-    CommHopfAlgCat.mapMulEquiv_eq_algSpec_map, AlgHom.mapValue_apply, ofConv_toConv, he,
+  simp only [CommHopfAlgCat.schemePointsAlgΓMulEquiv_symm_apply,
+    CommHopfAlgCat.mapMulEquiv_eq_algSpec_map, AlgHom.mapValue_apply, he,
     CommAlgCat.ofHom_comp, op_comp, Functor.map_comp]
   exact Category.assoc ..
 
@@ -70,6 +70,11 @@ private noncomputable def schemePointsHom {T : Over (Spec (.of R))}
   map_mul' _ _ := by rw [map_mul, map_mul, MonObj.comp_mul]
 
 omit [Fintype S] in
+private theorem schemePointsHom_apply {T : Over (Spec (.of R))}
+    (f : T ⟶ (Spec (.of (RepresentationAlgebra R A s))).asOver (Spec (.of R))) (x : Γ) :
+    schemePointsHom hs f x = f ≫ Spec.mapMulEquiv (universalHom R A hs x) := rfl
+
+omit [Fintype S] in
 private theorem schemePointsHom_bijective [Finite S] (T : Over (Spec (.of R))) :
     Function.Bijective (schemePointsHom (A := A) hs (T := T)) := by
   cases nonempty_fintype S
@@ -79,8 +84,8 @@ private theorem schemePointsHom_bijective [Finite S] (T : Over (Spec (.of R))) :
     (CommHopfAlgCat.schemePointsAlgΓMulEquiv A T).symm.monoidHomCongrRightEquiv).bijective using 1
   funext φ
   ext1 x
-  rw [Equiv.trans_apply, homEquiv_apply]
-  exact he φ _
+  simp only [Function.comp_apply, schemePointsHom_apply, he, Equiv.trans_apply, homEquiv_apply,
+    MulEquiv.monoidHomCongrRightEquiv_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
 /-- **The representation scheme represents homomorphisms on all schemes.** For a scheme `T` over
 `Spec R`, the morphisms from `T` to the representation scheme are the homomorphisms from `Γ` to the

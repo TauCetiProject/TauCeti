@@ -109,8 +109,8 @@ theorem exists_isConj_map_of_spectrum_subset_range {ι k L : Type*} [Fintype ι]
     exact c.isUnit_units_mul _ |>.mp (hc.eq ▸ (u * c).isUnit)
   refine ⟨GeneralLinearGroup.mk'' _ hdet, ConjClasses.mk_eq_mk_iff_isConj.mp <|
     ConjClasses.map_coeHom_injective _ ?_⟩
-  rwa [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj, Units.coeHom_apply,
-    Units.coeHom_apply, val_map_apply, val_mk'', ← RingHom.mapMatrix_apply]
+  simpa only [ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj, Units.coeHom_apply,
+    val_map_apply, val_mk'', RingHom.mapMatrix_apply] using hB
 
 /-- The case of an algebraically closed field `L` in `exists_isConj_map_of_mul_mul_inv_eq_pow`. -/
 private theorem exists_isConj_map_of_mul_mul_inv_eq_pow_of_isAlgClosed {ι k L : Type*} [Fintype ι]
