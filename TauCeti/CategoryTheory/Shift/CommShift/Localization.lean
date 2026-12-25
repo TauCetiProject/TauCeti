@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Localization.Bifunctor
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
 public import Mathlib.CategoryTheory.Shift.Localization
+import TauCeti.CategoryTheory.Localization.Bifunctor
+import TauCeti.CategoryTheory.Shift.CommShift.Two
 
 /-!
 # Localized functors, natural transformations and shifts
@@ -103,7 +105,7 @@ private lemma commShift_map_map {X Y : C₁} (f : X ⟶ Y) :
       liftNatTrans L₂ W₂ (G.obj X) (G.obj Y) (G'.obj (L₁.obj X)) (G'.obj (L₁.obj Y)) (G.map f) :=
     natTrans_ext L₂ W₂ fun X₂ ↦ by
       rw [liftNatTrans_app]
-      simp [Lifting.iso, lift]
+      simp [lift]
   rw [h]
   have (X₁ : C₁) :=
     NatTrans.commShift_iso_hom_of_localization L₂ W₂ M (G.obj X₁) (G'.obj (L₁.obj X₁))
@@ -171,54 +173,70 @@ private lemma commShiftObjOfLocalization_hom_app (X₁ : C₁) (X₂ : C₂) (m 
   refine (_ ≫= commShiftOfLocalization_iso_hom_app L₂ W₂ (G.obj X₁) (G'.obj (L₁.obj X₁))
     m X₂).trans ?_
   rw [← Functor.map_comp_assoc, Iso.hom_inv_id_app, Functor.map_id, Category.id_comp]
-  simp [Lifting.iso, lift]
+  simp [lift]
 
 end OneVariable
 
 variable {M : Type*} [AddCommMonoid M] [HasShift C₁ M] [HasShift D₁ M] [HasShift C₂ M]
   [HasShift D₂ M] [HasShift E M]
 
-/-- The interchange law for a bifunctor is invariant under isomorphisms in both variables. -/
-private lemma commShift₂_comm_of_iso (h : CommShift₂Setup E M) [∀ Y₁, (G'.obj Y₁).CommShift M]
-    [∀ {X Y : D₁} (f : X ⟶ Y), NatTrans.CommShift (G'.map f) M]
-    [∀ Y₂, (G'.flip.obj Y₂).CommShift M]
-    [∀ {X Y : D₂} (f : X ⟶ Y), NatTrans.CommShift (G'.flip.map f) M]
-    {X₁ Y₁ : D₁} {X₂ Y₂ : D₂} (e₁ : X₁ ≅ Y₁) (e₂ : X₂ ≅ Y₂) (m n : M)
-    (H : ((G'.obj (X₁⟦m⟧)).commShiftIso n).hom.app X₂ ≫
-        (((G'.flip.obj X₂).commShiftIso m).hom.app X₁)⟦n⟧' =
-      ((G'.flip.obj (X₂⟦n⟧)).commShiftIso m).hom.app X₁ ≫
-        (((G'.obj X₁).commShiftIso n).hom.app X₂)⟦m⟧' ≫
-          (shiftComm ((G'.obj X₁).obj X₂) m n).inv ≫ (h.ε m n).val.app _) :
+variable [L₁.IsLocalization W₁] [L₂.IsLocalization W₂] [L₁.CommShift M] [L₂.CommShift M]
+  (h : CommShift₂Setup E M) [G.CommShift₂ h]
+
+/-- The interchange law of a localized bifunctor. -/
+private lemma commShift₂OfLocalization_comm (Y₁ : D₁) (Y₂ : D₂) (m n : M) :
+    letI := commShiftObjOfLocalization L₁ L₂ W₁ W₂ G G' M
+    letI := commShiftObjOfLocalization L₂ L₁ W₂ W₁ G.flip G'.flip M
     ((G'.obj (Y₁⟦m⟧)).commShiftIso n).hom.app Y₂ ≫
         (((G'.flip.obj Y₂).commShiftIso m).hom.app Y₁)⟦n⟧' =
       ((G'.flip.obj (Y₂⟦n⟧)).commShiftIso m).hom.app Y₁ ≫
         (((G'.obj Y₁).commShiftIso n).hom.app Y₂)⟦m⟧' ≫
           (shiftComm ((G'.obj Y₁).obj Y₂) m n).inv ≫ (h.ε m n).val.app _ := by
-  -- Naturality of every factor in `e₁` and `e₂`.
-  have a₁ := NatTrans.shift_app_comm (G'.map (e₁.hom⟦m⟧')) n X₂
-  have a₂ := ((G'.obj (Y₁⟦m⟧)).commShiftIso n).hom.naturality e₂.hom
-  have a₃ := ((G'.flip.obj X₂).commShiftIso m).hom.naturality e₁.hom
-  have a₄ := NatTrans.shift_app_comm (G'.flip.map e₂.hom) m Y₁
-  have b₁ := ((G'.flip.obj (X₂⟦n⟧)).commShiftIso m).hom.naturality e₁.hom
-  have b₂ := NatTrans.shift_app_comm (G'.flip.map (e₂.hom⟦n⟧')) m Y₁
-  have b₃ := ((G'.obj Y₁).commShiftIso n).hom.naturality e₂.hom
-  have b₄ := NatTrans.shift_app_comm (G'.map e₁.hom) n X₂
-  have c₁ := (shiftFunctorComm E m n).inv.naturality ((G'.obj Y₁).map e₂.hom)
-  have c₂ := (shiftFunctorComm E m n).inv.naturality ((G'.map e₁.hom).app X₂)
-  have d₁ := (h.ε m n).val.naturality (((G'.obj Y₁).map e₂.hom)⟦m⟧'⟦n⟧')
-  have d₂ := (h.ε m n).val.naturality (((G'.map e₁.hom).app X₂)⟦m⟧'⟦n⟧')
-  dsimp at a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄ c₁ c₂ d₁ d₂ H ⊢
-  rw [← cancel_epi ((G'.obj (Y₁⟦m⟧)).map (e₂.hom⟦n⟧')),
-    ← cancel_epi ((G'.map (e₁.hom⟦m⟧')).app (X₂⟦n⟧)), reassoc_of% a₂, ← reassoc_of% a₁,
-    ← Functor.map_comp, ← a₄, Functor.map_comp, ← Functor.map_comp_assoc, a₃,
-    Functor.map_comp_assoc, reassoc_of% H, ← reassoc_of% b₂, reassoc_of% b₁,
-    ← Functor.map_comp_assoc _ _ (((G'.obj Y₁).commShiftIso n).hom.app Y₂), b₃,
-    Functor.map_comp_assoc,
-    ← Functor.map_comp_assoc _ _ (((G'.obj Y₁).commShiftIso n).hom.app X₂), ← b₄,
-    Functor.map_comp_assoc, reassoc_of% c₁, reassoc_of% c₂, d₁, reassoc_of% d₂]
-
-variable [L₁.IsLocalization W₁] [L₂.IsLocalization W₂] [L₁.CommShift M] [L₂.CommShift M]
-  (h : CommShift₂Setup E M) [G.CommShift₂ h]
+  let := commShiftObjOfLocalization L₁ L₂ W₁ W₂ G G' M
+  let := commShiftObjOfLocalization L₂ L₁ W₂ W₁ G.flip G'.flip M
+  have {X Y : D₁} (f : X ⟶ Y) := commShift_map_of_localization L₁ L₂ W₁ W₂ G G' M f
+  have {X Y : D₂} (f : X ⟶ Y) := commShift_map_of_localization L₂ L₁ W₂ W₁ G.flip G'.flip M f
+  have := essSurj L₁ W₁
+  have := essSurj L₂ W₂
+  refine commShift₂_comm_of_iso G' h (L₁.objObjPreimageIso Y₁) (L₂.objObjPreimageIso Y₂) m n ?_
+  generalize L₁.objPreimage Y₁ = X₁
+  generalize L₂.objPreimage Y₂ = X₂
+  -- `ℓ` identifies `G'` with `G`, and `p` compares the shifts of `C₁` and `C₂` with those of `D₁`
+  -- and `D₂`. After composition with `p`, each side is the same side for `G`, conjugated by `ℓ`.
+  let ℓ (X₁ : C₁) (X₂ : C₂) : (G'.obj (L₁.obj X₁)).obj (L₂.obj X₂) ≅ (G.obj X₁).obj X₂ :=
+    ((Lifting₂.iso L₁ L₂ W₁ W₂ G G').app X₁).app X₂
+  let p := (G'.obj (L₁.obj (X₁⟦m⟧))).map ((L₂.commShiftIso n).hom.app X₂) ≫
+    (G'.map ((L₁.commShiftIso m).hom.app X₁)).app ((L₂.obj X₂)⟦n⟧)
+  have q₁ (X₁ : C₁) := commShiftObjOfLocalization_hom_app L₁ L₂ W₁ W₂ G G' M X₁ X₂ n
+  have q₂ (X₂ : C₂) := commShiftObjOfLocalization_hom_app L₂ L₁ W₂ W₁ G.flip G'.flip M X₂ X₁ m
+  simp only [Lifting₂.flip_iso_hom_app_app, Lifting₂.flip_iso_inv_app_app] at q₂
+  have hl : p ≫ ((G'.obj ((L₁.obj X₁)⟦m⟧)).commShiftIso n).hom.app (L₂.obj X₂) ≫
+        (((G'.flip.obj (L₂.obj X₂)).commShiftIso m).hom.app (L₁.obj X₁))⟦n⟧' =
+      (ℓ (X₁⟦m⟧) (X₂⟦n⟧)).hom ≫ (((G.obj (X₁⟦m⟧)).commShiftIso n).hom.app X₂ ≫
+        (((G.flip.obj X₂).commShiftIso m).hom.app X₁)⟦n⟧') ≫ (ℓ X₁ X₂).inv⟦m⟧'⟦n⟧' := by
+    have h₁ := NatTrans.shift_app_comm (G'.map ((L₁.commShiftIso m).hom.app X₁)) n (L₂.obj X₂)
+    dsimp [p, ℓ] at h₁ q₁ q₂ ⊢
+    rw [Category.assoc, ← reassoc_of% h₁, reassoc_of% q₁, ← Functor.map_comp, q₂]
+    simp only [← Functor.map_comp, ← NatTrans.comp_app_assoc, Iso.inv_hom_id_app,
+      NatTrans.id_app, Category.id_comp]
+    simp only [Functor.map_comp, Category.assoc]
+  have hr : p ≫ ((G'.flip.obj ((L₂.obj X₂)⟦n⟧)).commShiftIso m).hom.app (L₁.obj X₁) ≫
+        (((G'.obj (L₁.obj X₁)).commShiftIso n).hom.app (L₂.obj X₂))⟦m⟧' =
+      (ℓ (X₁⟦m⟧) (X₂⟦n⟧)).hom ≫ (((G.flip.obj (X₂⟦n⟧)).commShiftIso m).hom.app X₁ ≫
+        (((G.obj X₁).commShiftIso n).hom.app X₂)⟦m⟧') ≫ (ℓ X₁ X₂).inv⟦n⟧'⟦m⟧' := by
+    have h₂ := NatTrans.shift_app_comm (G'.flip.map ((L₂.commShiftIso n).hom.app X₂)) m (L₁.obj X₁)
+    dsimp [p, ℓ] at h₂ q₁ q₂ ⊢
+    rw [Category.assoc, NatTrans.naturality_assoc, ← reassoc_of% h₂, reassoc_of% q₂,
+      ← Functor.map_comp, q₁]
+    simp only [← Functor.map_comp, ← NatTrans.comp_app_assoc, Iso.inv_hom_id_app,
+      NatTrans.id_app, Category.id_comp]
+    simp only [Functor.map_comp, Category.assoc]
+  have c := (shiftFunctorComm E m n).inv.naturality (ℓ X₁ X₂).inv
+  have d := (h.ε m n).val.naturality ((ℓ X₁ X₂).inv⟦m⟧'⟦n⟧')
+  have h₀ := G.commShift₂_comm h X₁ X₂ m n
+  dsimp at c d h₀ ⊢
+  rw [← cancel_epi p, hl, h₀, reassoc_of% hr]
+  simp only [Category.assoc, reassoc_of% c, d]
 
 /-- **Localized bifunctors commute with shifts.** Let the bifunctor `G' : D₁ ⥤ D₂ ⥤ E` lift
 `G : C₁ ⥤ C₂ ⥤ E` along localization functors `L₁ : C₁ ⥤ D₁` and `L₂ : C₂ ⥤ D₂` which commute with
@@ -230,36 +248,7 @@ noncomputable def commShift₂OfLocalization : G'.CommShift₂ h where
   commShift_map := commShift_map_of_localization L₁ L₂ W₁ W₂ G G' M
   commShiftFlipObj := commShiftObjOfLocalization L₂ L₁ W₂ W₁ G.flip G'.flip M
   commShift_flip_map := commShift_map_of_localization L₂ L₁ W₂ W₁ G.flip G'.flip M
-  comm Y₁ Y₂ m n := by
-    let := commShiftObjOfLocalization L₁ L₂ W₁ W₂ G G' M
-    let := commShiftObjOfLocalization L₂ L₁ W₂ W₁ G.flip G'.flip M
-    have {X Y : D₁} (f : X ⟶ Y) := commShift_map_of_localization L₁ L₂ W₁ W₂ G G' M f
-    have {X Y : D₂} (f : X ⟶ Y) := commShift_map_of_localization L₂ L₁ W₂ W₁ G.flip G'.flip M f
-    have := essSurj L₁ W₁
-    have := essSurj L₂ W₂
-    refine commShift₂_comm_of_iso G' h (L₁.objObjPreimageIso Y₁) (L₂.objObjPreimageIso Y₂) m n ?_
-    generalize L₁.objPreimage Y₁ = X₁
-    generalize L₂.objPreimage Y₂ = X₂
-    let ℓ := Lifting₂.iso L₁ L₂ W₁ W₂ G G'
-    have h₀ := G.commShift₂_comm h X₁ X₂ m n
-    have h₁ := NatTrans.shift_app_comm (G'.map ((L₁.commShiftIso m).hom.app X₁)) n (L₂.obj X₂)
-    have h₂ := NatTrans.shift_app_comm (G'.flip.map ((L₂.commShiftIso n).hom.app X₂)) m (L₁.obj X₁)
-    have q₁ := commShiftObjOfLocalization_hom_app L₁ L₂ W₁ W₂ G G' M (X₁⟦m⟧) X₂ n
-    have q₂ := commShiftObjOfLocalization_hom_app L₂ L₁ W₂ W₁ G.flip G'.flip M X₂ X₁ m
-    have q₃ := commShiftObjOfLocalization_hom_app L₁ L₂ W₁ W₂ G G' M X₁ X₂ n
-    have q₄ := commShiftObjOfLocalization_hom_app L₂ L₁ W₂ W₁ G.flip G'.flip M (X₂⟦n⟧) X₁ m
-    have c := (shiftFunctorComm E m n).inv.naturality ((ℓ.inv.app X₁).app X₂)
-    have d := (h.ε m n).val.naturality (((ℓ.inv.app X₁).app X₂)⟦m⟧'⟦n⟧')
-    dsimp [ℓ, Lifting₂.iso] at h₀ h₁ h₂ q₁ q₂ q₃ q₄ c d ⊢
-    rw [← cancel_epi ((G'.map ((L₁.commShiftIso m).hom.app X₁)).app ((L₂.obj X₂)⟦n⟧)),
-      ← cancel_epi ((G'.obj (L₁.obj (X₁⟦m⟧))).map ((L₂.commShiftIso n).hom.app X₂))]
-    dsimp
-    rw [← reassoc_of% h₁, reassoc_of% q₁, ← Functor.map_comp, q₂, NatTrans.naturality_assoc,
-      ← reassoc_of% h₂, reassoc_of% q₄,
-      ← Functor.map_comp_assoc (shiftFunctor E m) ((G'.obj _).map _), q₃]
-    simp only [← Functor.map_comp_assoc, ← Functor.map_comp, ← NatTrans.comp_app_assoc,
-      Iso.inv_hom_id_app, NatTrans.id_app, Category.id_comp]
-    simp only [Functor.map_comp, Category.assoc, reassoc_of% c, d, reassoc_of% h₀]
+  comm := commShift₂OfLocalization_comm L₁ L₂ W₁ W₂ G G' h
 
 /-- The shift comparison of a localized bifunctor in the second variable, on objects that come from
 `C₁` and `C₂`. -/
@@ -309,8 +298,8 @@ lemma commShift_lifting₂Iso_hom_flip_app (X₂ : C₂) :
   refine ⟨fun m ↦ ?_⟩
   ext X₁
   have := commShift₂OfLocalization_flip_obj_hom_app L₁ L₂ W₁ W₂ G G' h X₁ X₂ m
-  dsimp [Lifting₂.iso] at this ⊢
-  rw [commShiftIso_comp_hom_app]
+  dsimp at this ⊢
+  rw [commShiftIso_comp_hom_app, Lifting₂.flip_iso_hom_app_app]
   dsimp
   rw [this]
   simp [← Functor.map_comp, ← NatTrans.comp_app]

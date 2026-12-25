@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Shift.CommShift.Basic
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
+import TauCeti.CategoryTheory.NatTrans
 
 /-!
 # Signed interchange of shifts
@@ -21,6 +22,9 @@ with integral shifts and the target is preadditive with additive shifts. With th
 the interchange equation in Mathlib's `Functor.CommShift₂Int`
 (`Functor.commShift_commShiftIso₁_hom_iff`). Thus one can check this equation after
 localization using `TauCeti.natTrans_commShift_of_whiskerLeft`.
+
+The interchange law of any bifunctor that commutes with shifts in both variables only has to be
+checked up to isomorphism in each variable (`Functor.commShift₂_comm_of_iso`).
 
 If a bifunctor to a preadditive category satisfies the signed interchange law, so does its
 composite with an additive functor commuting with shifts
@@ -72,6 +76,54 @@ lemma commShiftIso₁_hom_naturality {X X' : C} (f : X ⟶ X') (m : M) :
 
 end
 
+section Interchange
+
+variable {C₁ C₂ : Type*} [Category* C₁] [Category* C₂] {M : Type*} [AddCommMonoid M]
+  [HasShift C₁ M] [HasShift C₂ M] [HasShift E M] (G : C₁ ⥤ C₂ ⥤ E)
+
+/-- The interchange law for a bifunctor is invariant under isomorphisms in both variables. -/
+lemma commShift₂_comm_of_iso (h : CommShift₂Setup E M) [∀ Y₁, (G.obj Y₁).CommShift M]
+    [∀ {X Y : C₁} (f : X ⟶ Y), NatTrans.CommShift (G.map f) M]
+    [∀ Y₂, (G.flip.obj Y₂).CommShift M]
+    [∀ {X Y : C₂} (f : X ⟶ Y), NatTrans.CommShift (G.flip.map f) M]
+    {X₁ Y₁ : C₁} {X₂ Y₂ : C₂} (e₁ : X₁ ≅ Y₁) (e₂ : X₂ ≅ Y₂) (m n : M)
+    (H : ((G.obj (X₁⟦m⟧)).commShiftIso n).hom.app X₂ ≫
+        (((G.flip.obj X₂).commShiftIso m).hom.app X₁)⟦n⟧' =
+      ((G.flip.obj (X₂⟦n⟧)).commShiftIso m).hom.app X₁ ≫
+        (((G.obj X₁).commShiftIso n).hom.app X₂)⟦m⟧' ≫
+          (shiftComm ((G.obj X₁).obj X₂) m n).inv ≫ (h.ε m n).val.app _) :
+    ((G.obj (Y₁⟦m⟧)).commShiftIso n).hom.app Y₂ ≫
+        (((G.flip.obj Y₂).commShiftIso m).hom.app Y₁)⟦n⟧' =
+      ((G.flip.obj (Y₂⟦n⟧)).commShiftIso m).hom.app Y₁ ≫
+        (((G.obj Y₁).commShiftIso n).hom.app Y₂)⟦m⟧' ≫
+          (shiftComm ((G.obj Y₁).obj Y₂) m n).inv ≫ (h.ε m n).val.app _ := by
+  -- For a fixed object in one variable, both sides are natural transformations in the other.
+  let τ : G.flip.obj (X₂⟦n⟧) ⟶ G.flip.obj X₂ ⋙ shiftFunctor E n :=
+    { app X := ((G.obj X).commShiftIso n).hom.app X₂
+      naturality _ _ f := (NatTrans.shift_app_comm (G.map f) n X₂).symm }
+  let σ : shiftFunctor E n ⋙ shiftFunctor E m ⟶ shiftFunctor E m ⋙ shiftFunctor E n :=
+    { app Z := (shiftComm Z m n).inv ≫ (h.ε m n).val.app _
+      naturality _ _ f := by
+        have h₁ := (shiftFunctorComm E m n).inv.naturality f
+        have h₂ := (h.ε m n).val.naturality (f⟦m⟧'⟦n⟧')
+        dsimp at h₁ h₂ ⊢
+        rw [Category.assoc, ← h₂, reassoc_of% h₁] }
+  have H₁ := NatTrans.app_eq_of_iso
+    (whiskerLeft (shiftFunctor C₁ m) τ ≫
+      whiskerRight ((G.flip.obj X₂).commShiftIso m).hom (shiftFunctor E n))
+    (((G.flip.obj (X₂⟦n⟧)).commShiftIso m).hom ≫
+      whiskerRight τ (shiftFunctor E m) ≫
+        whiskerLeft (G.flip.obj X₂) σ) e₁ (by simpa [σ, τ] using H)
+  have H₂ := NatTrans.app_eq_of_iso
+    (((G.obj (Y₁⟦m⟧)).commShiftIso n).hom ≫
+      whiskerRight (G.commShiftIso₁ Y₁ m).hom (shiftFunctor E n))
+    (whiskerLeft (shiftFunctor C₂ n) (G.commShiftIso₁ Y₁ m).hom ≫
+      whiskerRight ((G.obj Y₁).commShiftIso n).hom (shiftFunctor E m) ≫
+        whiskerLeft (G.obj Y₁) σ) e₂ (by simpa [σ] using H₁)
+  simpa [σ] using H₂
+
+end Interchange
+
 variable (F : C ⥤ D ⥤ E) [HasShift C ℤ] [HasShift D ℤ] [HasShift E ℤ] [Preadditive E]
   [∀ a : ℤ, (shiftFunctor E a).Additive] [∀ Y, (F.flip.obj Y).CommShift ℤ]
   [∀ {Y Z} (f : Y ⟶ Z), NatTrans.CommShift (F.flip.map f) ℤ]
@@ -114,10 +166,18 @@ instance commShift₂IntCompWhiskeringRight :
     have h₁ := (L.commShiftIso n).hom.naturality (((G.flip.obj X₂).commShiftIso m).hom.app X₁)
     have h₂ := (L.commShiftIso m).hom.naturality (((G.obj X₁).commShiftIso n).hom.app X₂)
     have h₃ := L.map_shiftFunctorComm_hom_app ((G.obj X₁).obj X₂) n m
-    dsimp [commShiftIso] at h h₁ h₂ h₃ ⊢
+    have k₁ (X : C₁) := commShiftIso_comp_hom_app (G.obj X) L n X₂
+    have k₂ (X : C₂) :
+        letI : ((G ⋙ (whiskeringRight C₂ D E).obj L).flip.obj X).CommShift ℤ :=
+          CommShift.comp (G.flip.obj X) L
+        (((G ⋙ (whiskeringRight C₂ D E).obj L).flip.obj X).commShiftIso m).hom.app X₁ =
+          L.map (((G.flip.obj X).commShiftIso m).hom.app X₁) ≫
+            (L.commShiftIso m).hom.app ((G.obj X₁).obj X) :=
+      commShiftIso_comp_hom_app (G.flip.obj X) L m X₁
+    dsimp at h h₁ h₂ h₃ k₁ k₂ ⊢
     simp only [L.map_comp, ← shiftFunctorComm_symm _ n m, Iso.symm_inv, h₃,
       Category.assoc] at h ⊢
-    simp only [Functor.map_comp, Category.assoc, Category.id_comp, Functor.map_id]
+    simp only [k₁, k₂, Functor.map_comp, Category.assoc]
     rw [← reassoc_of% h₁, reassoc_of% h, ← reassoc_of% h₂]
     simp
 

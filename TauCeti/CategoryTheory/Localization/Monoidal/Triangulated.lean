@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Localization.Monoidal.Braided
+public import Mathlib.CategoryTheory.Localization.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
+public import TauCeti.CategoryTheory.Localization.Monoidal.Functor
 public import TauCeti.CategoryTheory.Localization.Triangulated
-public import TauCeti.CategoryTheory.Monoidal.Functor.Restriction
-public import TauCeti.CategoryTheory.Shift.CommShift.Basic
 public import TauCeti.CategoryTheory.Shift.CommShift.Two
+import TauCeti.CategoryTheory.Monoidal.Preadditive.OfAdditive
 
 /-!
 # Monoidal localizations of triangulated categories
@@ -36,9 +36,7 @@ triangulated localization functor `L`, which carries the triangulated structure 
   `CategoryTheory.Localization.Monoidal.isTriangulated_tensorRight`: exactness of the tensor product
   of `D`;
 * `CategoryTheory.Localization.Monoidal.monoidalPreadditive`: additivity of the tensor product of
-  `D`;
-* `CategoryTheory.Localization.Monoidal.existsUnique_isMonoidal_commShift_isoWhiskerLeft_eq`:
-  a monoidal isomorphism that commutes with shifts extends uniquely from `C` to `D`.
+  `D`.
 -/
 
 public section
@@ -51,48 +49,7 @@ namespace CategoryTheory.Localization.Monoidal
 
 variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
   (L : C ⥤ D) (W : MorphismProperty C) [L.Monoidal]
-
-section Lifting
-
-/-- The tensor product of the target of a monoidal functor `L : C ⥤ D` lifts the tensor product of
-`C` along `L`, by the tensorator of `L`. -/
-instance lifting₂CurriedTensor :
-    Lifting₂ L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L) (curriedTensor D) :=
-  ⟨Functor.curriedTensorPreIsoPost L⟩
-
-@[simp]
-lemma lifting₂CurriedTensor_iso_hom_app_app (X Y : C) :
-    ((Lifting₂.iso L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L)
-      (curriedTensor D)).hom.app X).app Y = LaxMonoidal.μ L X Y := (rfl)
-
-@[simp]
-lemma lifting₂CurriedTensor_iso_inv_app_app (X Y : C) :
-    ((Lifting₂.iso L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L)
-      (curriedTensor D)).inv.app X).app Y = OplaxMonoidal.δ L X Y := (rfl)
-
-end Lifting
-
-/-- A monoidal isomorphism that commutes with shifts, between restrictions along a monoidal
-localization functor, extends to a unique isomorphism, and the extension is monoidal and commutes
-with shifts. -/
-theorem existsUnique_isMonoidal_commShift_isoWhiskerLeft_eq [L.IsLocalization W] {E : Type*}
-    [Category* E] [MonoidalCategory E] {A : Type*} [AddMonoid A] [HasShift C A] [HasShift D A]
-    [HasShift E A] [L.CommShift A] {F G : D ⥤ E} [F.LaxMonoidal] [G.LaxMonoidal] [F.CommShift A]
-    [G.CommShift A] (σ : L ⋙ F ≅ L ⋙ G) [NatTrans.IsMonoidal σ.hom] [NatTrans.CommShift σ.hom A] :
-    ∃! τ : F ≅ G, NatTrans.IsMonoidal τ.hom ∧ NatTrans.CommShift τ.hom A ∧
-      isoWhiskerLeft L τ = σ := by
-  have := essSurj L W
-  let hf := fullyFaithfulWhiskeringLeft L W E
-  have e : whiskerLeft L (hf.preimageIso σ).hom = σ.hom := hf.map_preimage σ.hom
-  have : NatTrans.CommShift (whiskerLeft L (hf.preimageIso σ).hom) A := by rwa [e]
-  have hL : L.essImage.retractClosure = ⊤ := top_le_iff.1 fun Y _ ↦
-    ObjectProperty.le_retractClosure _ _ (EssSurj.mem_essImage L Y)
-  exact ⟨hf.preimageIso σ,
-    ⟨(NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top hL _).1 (by rwa [e]),
-      TauCeti.natTrans_commShift_of_whiskerLeft L, Iso.ext e⟩,
-    fun τ h ↦ Iso.ext (hf.map_injective ((congrArg Iso.hom h.2.2).trans e.symm))⟩
-
-variable [L.IsLocalization W] [Preadditive C] [Preadditive D]
+  [L.IsLocalization W] [Preadditive C] [Preadditive D]
 
 section Additive
 
@@ -114,11 +71,7 @@ lemma monoidalPreadditive [W.HasLeftCalculusOfFractions] [MonoidalPreadditive C]
       additive_of_iso (Functor.Monoidal.commTensorRight L (L.objPreimage X)).symm
     have := (functor_additive_iff L W (tensorRight (L.obj (L.objPreimage X)))).2 this
     exact additive_of_iso ((curriedTensor D).flip.mapIso (L.objObjPreimageIso X))
-  exact
-    { whiskerLeft_zero := (tensorLeft _).map_zero _ _
-      zero_whiskerRight := (tensorRight _).map_zero _ _
-      whiskerLeft_add _ _ := (tensorLeft _).map_add
-      add_whiskerRight _ _ := (tensorRight _).map_add }
+  exact TauCeti.monoidalPreadditive_of_additive D
 
 variable [HasShift C ℤ] [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
   [∀ n : ℤ, (shiftFunctor D n).Additive] [L.CommShift ℤ] [(curriedTensor C).CommShift₂Int]

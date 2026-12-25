@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Localization.Equivalence
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
-public import TauCeti.CategoryTheory.Localization.Predicate
 public import TauCeti.CategoryTheory.Localization.Triangulated
 public import TauCeti.CategoryTheory.ObjectProperty.FactorsThrough
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
@@ -217,8 +217,9 @@ include P in
 /-- A triangle functor that is a localization functor at the morphisms with cone in `P` is also a
 localization functor at the morphisms with cone in its kernel. -/
 theorem isLocalization_trW_kernel [F.IsLocalization P.trW] : F.IsLocalization F.kernel.trW :=
-  .of_le F P.trW (trW_monotone fun _ ↦ isZero_obj P F)
-    ((F.kernel.trW_isInvertedBy_iff F).2 fun _ ↦ id)
+  .of_equivalence_source F P.trW F F.kernel.trW .refl
+    (fun _ _ f hf ↦ F.kernel.trW.le_isoClosure f (trW_monotone (fun _ ↦ isZero_obj P F) f hf))
+    ((F.kernel.trW_isInvertedBy_iff F).2 fun _ ↦ id) F.leftUnitor
 
 /-- The functor out of the Verdier localization at `P` induced by a triangle functor `F` that kills
 the objects of `P`. -/

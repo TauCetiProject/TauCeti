@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Localization.Monoidal.Braided
 public import TauCeti.CategoryTheory.Localization.Monoidal.Functor
 public import TauCeti.CategoryTheory.Localization.Monoidal.Triangulated
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Ideal
@@ -60,7 +61,6 @@ variable [IsTriangulated C] [BraidedCategory C] [(curriedTensor C).CommShift₂I
 
 /-- The Verdier quotient of `C` by a thick tensor ideal `J`, with the localized monoidal structure.
 Its unit is the image of the unit of `C`. -/
-@[expose]
 def TensorQuotient := LocalizedMonoidal J.trW.Q J.trW (Iso.refl _)
 
 local notation "C'" => LocalizedMonoidal J.trW.Q J.trW (Iso.refl _)
@@ -101,7 +101,6 @@ instance [∀ X : C, (tensorRight X).IsTriangulated] (X : J.TensorQuotient) :
   isTriangulated_tensorRight (toMonoidalCategory J.trW.Q J.trW (Iso.refl _)) J.trW X
 
 /-- The quotient functor from `C` to its Verdier quotient by a thick tensor ideal `J`. -/
-@[expose]
 def tensorQuotientFunctor : C ⥤ J.TensorQuotient := toMonoidalCategory J.trW.Q J.trW (Iso.refl _)
 
 local notation "L'" => toMonoidalCategory J.trW.Q J.trW (Iso.refl _)
@@ -150,8 +149,10 @@ section Symmetric
 variable [IsTriangulated C] [SymmetricCategory C] [(curriedTensor C).CommShift₂Int]
   [∀ X : C, (tensorLeft X).IsTriangulated] [J.IsThickTensorIdeal]
 
-instance : SymmetricCategory J.TensorQuotient :=
-  inferInstanceAs (SymmetricCategory (LocalizedMonoidal J.trW.Q J.trW (Iso.refl _)))
+instance : SymmetricCategory J.TensorQuotient where
+  -- The braiding is the one above. The tactic block may unfold `TensorQuotient`, a term may not.
+  symmetry := by
+    exact SymmetricCategory.symmetry (C := LocalizedMonoidal J.trW.Q J.trW (Iso.refl _))
 
 end Symmetric
 
