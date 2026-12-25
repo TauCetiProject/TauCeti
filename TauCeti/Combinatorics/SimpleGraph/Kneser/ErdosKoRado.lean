@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Combinatorics.SimpleGraph.Kneser
 import Mathlib.Combinatorics.SetFamily.KruskalKatona
+import TauCeti.Data.Finset.Card
 
 /-!
 # The Erdős–Ko–Rado theorem for Kneser graphs
@@ -106,13 +107,6 @@ theorem kneserStar_injective (hk : 1 ≤ k) (hkα : k < Fintype.card α) :
   rw [hab, mem_kneserStar] at hs
   exact notMem_erase b univ (hub hs)
 
-omit [Fintype α] in
-/-- A `2`-subset containing two distinct points is the pair of them. -/
-theorem coe_eq_pair_of_mem {D : {s : Finset α | s.card = 2}} {x y : α} (hxy : x ≠ y)
-    (hx : x ∈ (D : Finset α)) (hy : y ∈ (D : Finset α)) : (D : Finset α) = {x, y} :=
-  (eq_of_subset_of_card_le (insert_subset hx (singleton_subset_iff.mpr hy))
-    (by rw [D.property, card_pair hxy])).symm
-
 /-- The stars of `2`-subsets through two different points share at most one vertex, the
 `2`-subset of the two points. -/
 theorem card_inter_kneserStar_two_le_one {a b : α} (hab : a ≠ b) :
@@ -120,8 +114,8 @@ theorem card_inter_kneserStar_two_le_one {a b : α} (hab : a ≠ b) :
   rw [card_le_one]
   intro s hs t ht
   simp only [mem_inter, mem_kneserStar] at hs ht
-  exact Subtype.ext ((coe_eq_pair_of_mem hab hs.1 hs.2).trans
-    (coe_eq_pair_of_mem hab ht.1 ht.2).symm)
+  exact Subtype.ext ((eq_pair_of_card_eq_two_of_mem s.property hab hs.1 hs.2).trans
+    (eq_pair_of_card_eq_two_of_mem t.property hab ht.1 ht.2).symm)
 
 /-- A coclique of `KG(α, 2)` with at least four members lies in a star: four or more pairwise
 intersecting `2`-subsets have a common point. Three need not, as the triangle `{ab, bc, ca}`
@@ -148,8 +142,8 @@ theorem exists_subset_kneserStar_two {S : Finset {s : Finset α | s.card = 2}}
     ((B : Finset α).erase a).card = 1)
   have hb' := mem_erase.mp (hb.symm ▸ mem_singleton_self b)
   have hc' := mem_erase.mp (hc.symm ▸ mem_singleton_self c)
-  have hAe := coe_eq_pair_of_mem hb'.1.symm haA hb'.2
-  have hBe := coe_eq_pair_of_mem hc'.1.symm haB hc'.2
+  have hAe := eq_pair_of_card_eq_two_of_mem A.property hb'.1.symm haA hb'.2
+  have hBe := eq_pair_of_card_eq_two_of_mem B.property hc'.1.symm haB hc'.2
   have hbc : b ≠ c := fun h ↦ hAB (Subtype.ext (by rw [hAe, hBe, h]))
   -- A member of `S` avoiding `a` meets both `A = {a, b}` and `B = {a, c}`, so it is `{b, c}`.
   have hbc_mem {D : {s : Finset α | s.card = 2}} (hD : D ∈ S) (ha : a ∉ (D : Finset α)) :
@@ -162,17 +156,20 @@ theorem exists_subset_kneserStar_two {S : Finset {s : Finset α | s.card = 2}}
       (hy.resolve_left fun h ↦ ha (h ▸ hyD)) ▸ hyD⟩
   obtain ⟨C, hC, hCa⟩ := not_subset.mp hstar
   have hCa' : a ∉ (C : Finset α) := fun h ↦ hCa (mem_kneserStar.mpr h)
-  have hCe := coe_eq_pair_of_mem hbc (hbc_mem hC hCa').1 (hbc_mem hC hCa').2
+  have hCe := eq_pair_of_card_eq_two_of_mem C.property hbc (hbc_mem hC hCa').1
+    (hbc_mem hC hCa').2
   -- Hence `S ⊆ {A, B, C}`, which has at most three members.
   have hsub : S ⊆ {A, B, C} := by
     intro D hD
     by_cases haD : a ∈ (D : Finset α)
     · obtain ⟨v, hvC, hvD⟩ := hint hC hD
       obtain rfl | rfl : v = b ∨ v = c := by rwa [hCe, mem_insert, mem_singleton] at hvC
-      · simp [Subtype.ext ((coe_eq_pair_of_mem hb'.1.symm haD hvD).trans hAe.symm)]
-      · simp [Subtype.ext ((coe_eq_pair_of_mem hc'.1.symm haD hvD).trans hBe.symm)]
-    · simp [Subtype.ext
-        ((coe_eq_pair_of_mem hbc (hbc_mem hD haD).1 (hbc_mem hD haD).2).trans hCe.symm)]
+      · simp [Subtype.ext
+          ((eq_pair_of_card_eq_two_of_mem D.property hb'.1.symm haD hvD).trans hAe.symm)]
+      · simp [Subtype.ext
+          ((eq_pair_of_card_eq_two_of_mem D.property hc'.1.symm haD hvD).trans hBe.symm)]
+    · simp [Subtype.ext ((eq_pair_of_card_eq_two_of_mem D.property hbc (hbc_mem hD haD).1
+        (hbc_mem hD haD).2).trans hCe.symm)]
   have := (card_le_card hsub).trans card_le_three
   omega
 
