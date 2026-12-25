@@ -252,7 +252,8 @@ def centerEquiv : Center C ≌ (𝟭 C).RelativeCenter where
     fun f ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm
   counitIso := NatIso.ofComponents
     (fun X ↦ isoMk (Iso.refl X.obj) fun U ↦ by
-      exact Center.id_whiskerRight_comp_eq (HalfBraiding.map_id_β_hom ((toCenter C).obj X).2 U).symm)
+      exact Center.id_whiskerRight_comp_eq
+        (HalfBraiding.map_id_β_hom ((toCenter C).obj X).2 U).symm)
     fun f ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm
   functor_unitIso_comp X := by ext; exact Category.id_comp _
 
