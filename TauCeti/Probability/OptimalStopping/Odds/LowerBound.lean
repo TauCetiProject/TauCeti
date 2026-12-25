@@ -132,9 +132,9 @@ theorem exp_neg_one_lt_oneSuccessProb_oddsThreshold (hp : ∀ j < n, 0 ≤ p j �
 `k, …, n - 1` the odds sum to `(n - k) / n`. -/
 private theorem sum_odds_const (n k : ℕ) :
     ∑ _j ∈ Ico k n, (1 / ((n : ℝ) + 1)) / (1 - 1 / ((n : ℝ) + 1)) = ((n - k : ℕ) : ℝ) / n := by
-  have hn : (n : ℝ) + 1 ≠ 0 := by positivity
-  rw [sum_const, Nat.card_Ico, nsmul_eq_mul, one_sub_div hn, add_sub_cancel_right,
-    div_div_div_cancel_right₀ hn, mul_one_div]
+  rw [sum_const, Nat.card_Ico, nsmul_eq_mul]
+  field_simp
+  simp
 
 /-- `n` trials of success probability `1 / (n + 1)` have probabilities below `1`, unless there are
 no trials. -/
@@ -164,8 +164,9 @@ theorem oneSuccessProb_oddsThreshold_one_div_add_one (hn : n ≠ 0) :
       ((n : ℝ) / (n + 1)) ^ n := by
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
   rw [oddsThreshold_one_div_add_one, oneSuccessProb_eq_prod_mul_sum_div fun j hj ↦
-    (one_div_add_one_lt_one hj).ne, sum_odds_const, Nat.sub_zero, div_self hn', mul_one,
-    prod_const, Nat.card_Ico, Nat.sub_zero, one_sub_div (by positivity), add_sub_cancel_right]
+    (one_div_add_one_lt_one hj).ne, sum_odds_const]
+  have hq : 1 - ((n : ℝ) + 1)⁻¹ = n / (n + 1) := by field_simp; ring
+  simp [hq, hn', div_pow]
 
 /-- **The bound `1 / e` is the best possible.** Over all numbers `m` of trials and all success
 probabilities `q` in `[0, 1]` for which no success is at most as likely as exactly one, `1 / e` is
