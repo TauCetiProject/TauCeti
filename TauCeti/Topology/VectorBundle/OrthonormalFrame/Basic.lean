@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Topology.Maps.IsEmpty
 import TauCeti.Topology.Maps.Proper.Basic
+import TauCeti.Topology.VectorBundle.PointwiseContinuity
 
 /-!
 # The orthonormal frame bundle of a Riemannian or Hermitian vector bundle
@@ -347,20 +348,10 @@ theorem continuousOn_coord [FiniteDimensional 𝕜 V] (e : Trivialization F (π 
 /-- Applying frames to vectors is jointly continuous. -/
 theorem continuous_totalSpaceMk_frame_apply [FiniteDimensional 𝕜 V] :
     Continuous fun q : OrthonormalFrameBundle 𝕜 F E V × V ↦
-      (⟨q.1.proj, q.1.frame q.2⟩ : TotalSpace F E) := by
-  refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
-  let e := trivializationAt F E q₀.1.proj
-  have hU : proj ⁻¹' e.baseSet ∈ 𝓝 q₀.1 :=
-    (e.open_baseSet.preimage continuous_proj).mem_nhds (mem_baseSet_trivializationAt F E _)
-  rw [FiberBundle.continuousAt_totalSpace]
-  refine ⟨(continuous_proj.comp continuous_fst).continuousAt, ?_⟩
-  -- Near `q₀`, the coordinates in `e` are the application of the continuous family `coord e`.
-  have hc : ContinuousAt (fun q : OrthonormalFrameBundle 𝕜 F E V × V ↦ coord e q.1 q.2) q₀ :=
-    (((continuousOn_coord e).continuousAt hU).comp continuous_fst.continuousAt).clm_apply
-      continuous_snd.continuousAt
-  refine hc.congr ?_
-  filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds hU] with q hq
-  exact coord_apply hq q.2
+      (⟨q.1.proj, q.1.frame q.2⟩ : TotalSpace F E) :=
+  (continuous_totalSpaceMk_apply_of_forall (f := proj)
+    (φ := fun p ↦ (p.frame.toContinuousLinearEquiv : V →L[𝕜] E p.proj))
+    continuous_totalSpaceMk_frame).congr fun _ ↦ rfl
 
 /-- **Vectors read in orthonormal frames depend continuously on both.** For a bundle with
 continuous fibre norms, a family of frames `f y` and of vectors `w y` over the same base points,

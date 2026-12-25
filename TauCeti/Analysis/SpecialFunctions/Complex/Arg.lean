@@ -76,6 +76,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_neg_div_sub_ofReal`: under the same hypotheses,
   `arg (-(z / (z - r))) = π + arg z - arg (z - r)`.
 * `Complex.arg_neg_inv_of_im_pos`: if `0 < z.im`, then `arg (-z⁻¹) = π - arg z`.
+* `Complex.arg_neg_conj_of_im_pos`: if `0 < z.im`, then `arg (-conj z) = π - arg z`.
 * `Complex.arg_I_mul`, `Complex.arg_neg_I_mul`: multiplication by `±I` shifts the argument of
   `z ≠ 0` by `±π / 2`, when the result is still in `(-π, π]`.
 * `Complex.arg_div_of_im_neg`: if `x.im < 0` and `y.im < 0`, then `arg (x / y) = arg x - arg y`.
@@ -342,6 +343,15 @@ theorem arg_neg_inv_of_im_pos {z : ℂ} (hz : 0 < z.im) :
   have hπ := (arg_lt_pi_iff.mpr (Or.inr hz.ne')).ne
   rw [arg_neg_eq_arg_add_pi_of_im_neg him, arg_inv]
   simp [hπ, sub_eq_add_neg, add_comm]
+
+open ComplexConjugate in
+/-- Reflection in the imaginary axis takes an upper-half-plane point of argument `θ` to one of
+argument `π - θ`. -/
+theorem arg_neg_conj_of_im_pos {z : ℂ} (hz : 0 < z.im) :
+    (-conj z).arg = Real.pi - z.arg := by
+  have hπ := (arg_lt_pi_iff.mpr (Or.inr hz.ne')).ne
+  rw [arg_neg_eq_arg_add_pi_of_im_neg (by simpa using hz), arg_conj]
+  simp [hπ, neg_add_eq_sub]
 
 /-- If `z ≠ 0` and `arg z ≤ π / 2`, then `arg (I * z) = arg z + π / 2`. -/
 theorem arg_I_mul {z : ℂ} (hz₀ : z ≠ 0) (hz : arg z ≤ π / 2) : arg (I * z) = arg z + π / 2 := by

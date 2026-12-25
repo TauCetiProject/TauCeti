@@ -21,7 +21,9 @@ A cocharacter with coordinate map `l : H →ₐc[R] LaurentPolynomial R` grades 
 `TauCeti.DiagonalizableGroup.weightSpace` to the corestriction along `l`.
 A vector `v` has weight `n` precisely when its coaction restricts to `v ⊗ Tⁿ`
 (`BialgHom.mem_cocharacterWeightSpace`), so a point of the multiplicative group acts on
-`v` by its `n`-th power (`BialgHom.endOfPoint_tmul_of_mem_cocharacterWeightSpace`).
+`v` by its `n`-th power (`BialgHom.endOfPoint_tmul_of_mem_cocharacterWeightSpace`). For the
+universal point this characterizes the weight
+(`BialgHom.mem_cocharacterWeightSpace_iff_endOfPoint`).
 The projection `pₙ` (`BialgHom.cocharacterWeightProj`) extracts the coefficient of `Tⁿ` from
 the restricted coaction (`BialgHom.cocharacterWeightProj_apply`). The projections are
 orthogonal idempotents, and `V` is the internal direct sum of the `Vₙ`
@@ -122,6 +124,15 @@ theorem endOfPoint_tmul_of_mem_cocharacterWeightSpace {A : Type*} [CommSemiring 
   simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, BialgEquiv.coe_toAlgEquiv, e,
     AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single, toAdd_ofAdd,
     LaurentPolynomial.T] using h
+
+variable {V} in
+/-- A vector has weight `n` exactly when the point `l` of `G` acts on it by `Tⁿ`. -/
+theorem mem_cocharacterWeightSpace_iff_endOfPoint {n : ℤ} {v : V} :
+    v ∈ l.cocharacterWeightSpace V n ↔
+      Comodule.endOfPoint V l.toAlgHom (1 ⊗ₜ[R] v) = LaurentPolynomial.T n ⊗ₜ[R] v := by
+  have hl : l.toAlgHom.toLinearMap = l.toLinearMap := BialgHom.toAlgHom_toLinearMap l
+  rw [mem_cocharacterWeightSpace, Comodule.endOfPoint_tmul, one_smul, LinearMap.lTensor_def,
+    hl, ← (TensorProduct.comm R V (LaurentPolynomial R)).injective.eq_iff, TensorProduct.comm_tmul]
 
 /-- The projection onto the weight `n` summand, by extraction of the Laurent coefficient. -/
 noncomputable def cocharacterWeightProj (n : ℤ) : Module.End R V :=

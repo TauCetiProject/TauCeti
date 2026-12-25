@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import TauCeti.Statistics.Learning.Risk.Basic
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.InnerProductSpace.Reproducing
 
 /-!
 # Kernel support vector machines and their box-constrained dual
@@ -213,17 +214,14 @@ theorem inner_kernelExpansion (S : ι → X × Bool) (α : ι → ℝ) (h : H) :
 @[simp]
 theorem kernelExpansion_apply (S : ι → X × Bool) (α : ι → ℝ) (x : X) :
     kernelExpansion H S α x = ∑ j, α j * labelSign (S j).2 * RKHS.kernel H x (S j).1 1 := by
-  rw [← RKHS.eval_apply, kernelExpansion_def, map_sum]
-  simp only [map_smul, RKHS.eval_apply, RKHS.kerFun_apply, smul_eq_mul]
+  rw [kernelExpansion_def, RKHS.sum_smul_kerFun_one_apply]
 
 /-- The dual objective in terms of the kernel expansion: `∑ᵢ αᵢ - ‖h_α‖² / 2`. -/
 theorem kernelDual_eq_sum_sub_norm_sq (S : ι → X × Bool) (α : ι → ℝ) :
     kernelDual H S α = ∑ i, α i - ‖kernelExpansion H S α‖ ^ 2 / 2 := by
-  rw [← real_inner_self_eq_norm_sq, inner_kernelExpansion, kernelDual_def]
+  rw [kernelExpansion_def, RKHS.norm_sum_smul_kerFun_one_sq_real, kernelDual_def]
   congr 2
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [kernelExpansion_apply, Finset.mul_sum, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ by ring
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- **The duality identity** for the objective with weight `C` per point. For `h : H` and
 `α : ι → ℝ`, with the kernel expansion `h_α = kernelExpansion H S α`, margins `mᵢ = yᵢ h(xᵢ)` and

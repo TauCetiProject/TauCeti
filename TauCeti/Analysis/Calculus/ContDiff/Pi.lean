@@ -25,8 +25,8 @@ transition maps of product charts of finitely many manifolds are `C^n`.
   of a map into a finite product are computed componentwise, and are bounded by a common bound on
   those of the components.
 
-Replacing one coordinate by a function of the whole argument also preserves smoothness
-(`ContDiff.update_self`). This extends the coordinate-replacement argument in
+Replacing one coordinate of a smooth map by a smooth function also preserves smoothness
+(`ContDiff.update`). This extends the coordinate-replacement argument in
 [KLS](https://github.com/human-ai-mathematics/kls-lean), commit
 `65810c73f9dd7945fc646ab484cb19d673f5291d`,
 `formalization/FunctionalInequalities/Analysis/Sard/CoordinateChange.lean`.
@@ -48,16 +48,17 @@ theorem ContDiffOn.piMap {f : ∀ i, E i → F i} {s : ∀ i, Set (E i)}
 
 open scoped ContDiff
 
-/-- Replacing one coordinate of the argument by a `C^r` function preserves `C^r` regularity. -/
-theorem ContDiff.update_self {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+/-- Replacing one coordinate of a `C^r` map into a finite product by a `C^r` function gives a `C^r`
+map. -/
+theorem ContDiff.update {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {ι : Type*} [Fintype ι] [DecidableEq ι] {E : ι → Type*}
-    [∀ j, NormedAddCommGroup (E j)] [∀ j, NormedSpace 𝕜 (E j)]
-    {r : ℕ∞ω} (i : ι) {w : (∀ j, E j) → E i} (hw : ContDiff 𝕜 r w) :
-    ContDiff 𝕜 r (fun x ↦ Function.update x i (w x)) := by
+    [∀ j, NormedAddCommGroup (E j)] [∀ j, NormedSpace 𝕜 (E j)] {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {r : ℕ∞ω} {v : X → ∀ j, E j} (hv : ContDiff 𝕜 r v) (i : ι) {w : X → E i}
+    (hw : ContDiff 𝕜 r w) : ContDiff 𝕜 r (fun x ↦ Function.update (v x) i (w x)) := by
   refine contDiff_pi.2 fun j ↦ ?_
   rcases eq_or_ne j i with rfl | hji
   · simpa using hw
-  · simpa [Function.update_apply, hji] using contDiff_apply (𝕜 := 𝕜) (F' := E) j
+  · simpa [Function.update_apply, hji] using contDiff_pi.1 hv j
 
 /-- The family which is a `C^n` map `f` at the index `i` and zero at the other indices is `C^n` at
 every index. -/
