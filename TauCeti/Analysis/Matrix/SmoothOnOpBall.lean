@@ -5,27 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Normed.Operator.Basic
+public import TauCeti.Analysis.Matrix.OpUnitBall
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
-import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Smooth costs on the operator-norm unit ball of real matrices
 
-Let `B ⊆ Matrix m n ℝ` be the unit ball of the Euclidean operator norm
-`‖A‖_op = ‖(toEuclideanLin A).toContinuousLinearMap‖`. It contains every matrix with
-orthonormal columns and every polar factor, and it is convex. A cost `f` on real matrices is
-`TauCeti.SmoothOnOpBall f gradf L G` when, on `B`, it is differentiable with Frobenius gradient
-`gradf` (`Df(A) Z = tr((gradf A)ᵀ Z)`), the gradient is `L`-Lipschitz, and its norm is at most
-`G`, both for the Frobenius norm. These are the standing hypotheses of the explicit
-convergence constants of first-order methods on the Stiefel manifold whose iterates stay in `B`.
+Let `B ⊆ Matrix m n ℝ` be the unit ball `TauCeti.opUnitBall m n` of the Euclidean operator
+norm. A cost `f` on real matrices is `TauCeti.SmoothOnOpBall f gradf L G` when, on `B`, it is
+differentiable with Frobenius gradient `gradf` (`Df(A) Z = tr((gradf A)ᵀ Z)`), the gradient is
+`L`-Lipschitz, and its norm is at most `G`, both for the Frobenius norm. These are the standing
+hypotheses of the explicit convergence constants of first-order methods on the Stiefel manifold
+whose iterates stay in `B`.
 
 ## Main results
 
@@ -56,49 +52,6 @@ namespace TauCeti
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
 
-/-- The closed unit ball `{A | ‖A‖_op ≤ 1}` of the Euclidean operator norm on real
-`m × n` matrices. The operator norm is that of `Matrix.toEuclideanLin A`, the right side of
-`Matrix.l2_opNorm_def`. -/
-def opUnitBall (m n : Type*) [Fintype m] [Fintype n] [DecidableEq n] : Set (Matrix m n ℝ) :=
-  {A | ‖(Matrix.toEuclideanLin A).toContinuousLinearMap‖ ≤ 1}
-
-@[simp]
-theorem mem_opUnitBall {A : Matrix m n ℝ} :
-    A ∈ opUnitBall m n ↔ ‖(Matrix.toEuclideanLin A).toContinuousLinearMap‖ ≤ 1 :=
-  Iff.rfl
-
-theorem zero_mem_opUnitBall : (0 : Matrix m n ℝ) ∈ opUnitBall m n := by
-  simp
-
-/-- The operator-norm unit ball is convex. -/
-theorem convex_opUnitBall : Convex ℝ (opUnitBall m n) := by
-  intro A hA A' hA' a b ha hb hab
-  simp only [mem_opUnitBall, map_add, map_smul] at hA hA' ⊢
-  calc ‖a • (Matrix.toEuclideanLin A).toContinuousLinearMap +
-          b • (Matrix.toEuclideanLin A').toContinuousLinearMap‖
-      ≤ a * ‖(Matrix.toEuclideanLin A).toContinuousLinearMap‖ +
-          b * ‖(Matrix.toEuclideanLin A').toContinuousLinearMap‖ := by
-        refine (norm_add_le _ _).trans ?_
-        rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
-    _ ≤ a * 1 + b * 1 := by gcongr
-    _ = 1 := by rw [mul_one, mul_one, hab]
-
-/-- A matrix of Frobenius norm at most one lies in the operator-norm unit ball. -/
-theorem mem_opUnitBall_of_norm_le_one {A : Matrix m n ℝ} (hA : ‖A‖ ≤ 1) :
-    A ∈ opUnitBall m n := by
-  rw [mem_opUnitBall]
-  refine (LinearMap.norm_toContinuousLinearMap_le_frobenius _).trans ?_
-  rwa [Matrix.frobenius_toEuclideanLin]
-
-/-- A matrix with orthonormal columns lies in the operator-norm unit ball. -/
-theorem mem_opUnitBall_of_transpose_mul_self_eq_one {X : Matrix m n ℝ} (hX : Xᵀ * X = 1) :
-    X ∈ opUnitBall m n := by
-  rw [mem_opUnitBall]
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
-  have hX' : Xᴴ * X = 1 := by rwa [Matrix.conjTranspose_eq_transpose_of_trivial]
-  rw [LinearMap.coe_toContinuousLinearMap', one_mul,
-    ← Matrix.coe_toEuclideanLinearIsometry hX', LinearIsometry.norm_map]
-
 /-- The standing hypotheses on a cost `f` on real matrices with gradient `gradf`, on the
 operator-norm unit ball `B`: `f` is differentiable at every point of `B` with
 `Df(A) Z = tr((gradf A)ᵀ Z)`, the gradient is `L`-Lipschitz on `B` and bounded by `G` on `B`,
@@ -125,7 +78,7 @@ theorem lipschitz_nonneg [Nonempty m] [Nonempty n] (hf : SmoothOnOpBall f gradf 
     0 ≤ L := by
   obtain ⟨A, hA⟩ := exists_ne (0 : Matrix m n ℝ)
   have hnorm : ‖‖A‖⁻¹ • A‖ = 1 := norm_smul_inv_norm hA
-  have h := hf.lipschitz _ (mem_opUnitBall_of_norm_le_one hnorm.le) 0 zero_mem_opUnitBall
+  have h := hf.lipschitz _ (mem_opUnitBall_of_frobenius_norm_le_one hnorm.le) 0 zero_mem_opUnitBall
   rw [sub_zero, hnorm, mul_one] at h
   exact (norm_nonneg _).trans h
 
@@ -179,6 +132,9 @@ theorem abs_sub_le (hf : SmoothOnOpBall f gradf L G) {A A' : Matrix m n ℝ}
   refine convex_opUnitBall.norm_image_sub_le_of_norm_fderiv_le
     (fun y hy ↦ hf.differentiableAt y hy) (fun y hy ↦ ?_) hA hA'
   refine ContinuousLinearMap.opNorm_le_bound _ hf.bound_nonneg fun Z ↦ ?_
+  -- The goal is in the Frobenius normed space, while `fderiv` in `hf.fderiv_apply` carries the
+  -- product topology on matrices; the two topologies agree by definition
+  -- (`Matrix.frobeniusTopologicalSpace_eq`), so `change` restates the goal for the latter.
   change ‖fderiv ℝ f y Z‖ ≤ G * ‖Z‖
   rw [hf.fderiv_apply y hy]
   exact (Matrix.norm_trace_mul_le_frobenius_norm _ _).trans <| by
@@ -191,9 +147,7 @@ hypotheses with `L = 0` and `G = ‖C‖`. -/
 theorem smoothOnOpBall_trace_transpose_mul (C : Matrix m n ℝ) :
     SmoothOnOpBall (fun A ↦ Matrix.trace (Cᵀ * A)) (fun _ ↦ C) 0 ‖C‖ := by
   let ℓ : Matrix m n ℝ →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
-    { toFun A := Matrix.trace (Cᵀ * A)
-      map_add' A A' := by rw [Matrix.mul_add, Matrix.trace_add]
-      map_smul' c A := by rw [Matrix.mul_smul, Matrix.trace_smul, RingHom.id_apply] }
+    (Matrix.traceLinearMap n ℝ ℝ ∘ₗ mulLeftLinearMap n ℝ Cᵀ)
   have hℓ : (fun A ↦ Matrix.trace (Cᵀ * A)) = ℓ := rfl
   refine ⟨fun A _ ↦ ?_, fun A _ Z ↦ ?_, fun A _ A' _ ↦ by simp, fun A _ ↦ le_rfl⟩
   · rw [hℓ]

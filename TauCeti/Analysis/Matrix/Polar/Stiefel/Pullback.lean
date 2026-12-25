@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
 public import TauCeti.Analysis.Matrix.SmoothOnOpBall
-import TauCeti.Analysis.InnerProductSpace.Polar.Norm
+import TauCeti.Analysis.Matrix.Polar.Norm
 import TauCeti.Analysis.Matrix.Polar.Stiefel.Remainder
 
 /-!
@@ -37,13 +37,6 @@ public section
 open scoped Matrix Matrix.Norms.Frobenius
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-
-/-- The polar factor of every real matrix lies in the operator-norm unit ball. -/
-theorem Matrix.polarFactor_mem_opUnitBall (A : Matrix m n ℝ) :
-    A.polarFactor ∈ TauCeti.opUnitBall m n := by
-  rw [TauCeti.mem_opUnitBall, Matrix.toEuclideanLin_polarFactor,
-    ← TauCeti.UnitarilyInvariantSeminorm.opNorm_apply]
-  exact LinearMap.opNorm_polarFactor_le_one _
 
 namespace TauCeti.SmoothOnOpBall
 
