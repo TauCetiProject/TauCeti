@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Interval.Set.Group
 public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Algebra.Order.ToIntervalMod
+import Mathlib.Order.Interval.Set.Union
 
 /-!
 # Uniform interval grids on the real line
@@ -21,7 +22,9 @@ from a point to the cell's left endpoint is bounded by the width.
 Pairwise disjointness follows from Mathlib's `Set.pairwise_disjoint_Ico_zsmul`.
 Coverage follows from Mathlib's `iUnion_Ico_zsmul`.
 The named grid-cell results provide a partition API for constructions that
-operate on this family. Finite grids are available too: a bounded interval `[a, b]` can be
+operate on this family. Finite grids are available too: the `k` intervals `[r * u, r * u + u)`,
+`r < k`, have union `[0, k * u)` (`Real.iUnion_Ico_natCast_mul`), and a bounded interval `[a, b]`
+can be
 subdivided into `N` equal pieces of width below any positive bound
 (`Real.exists_nat_step_lt_of_lt`), giving a strictly increasing subdivision of mesh below that bound
 (`Real.exists_strictMono_subdivision_mesh_lt`). The theorem `Real.exists_interval_grid_point`
@@ -83,6 +86,18 @@ This is Mathlib's integer-translate covering identity for the corresponding half
 theorem iUnion_gridCell {ε : ℝ} (hε : 0 < ε) :
     (⋃ k : ℤ, gridCell ε k) = univ := by
   simpa only [gridCell] using (iUnion_Ico_zsmul hε)
+
+/-- For every real `u`, the union of the `k` intervals `[r * u, r * u + u)`, `r < k`, is
+`[0, k * u)`. For `u ≤ 0` all of these intervals are empty. -/
+theorem iUnion_Ico_natCast_mul (u : ℝ) (k : ℕ) :
+    ⋃ r : Fin k, Ico (r * u) (r * u + u) = Ico 0 (k * u) := by
+  refine Subset.antisymm (iUnion_subset fun r => ?_) fun t ht => ?_
+  · rcases le_or_gt u 0 with hu | hu
+    · simp [hu.not_gt]
+    have hrk : (r + 1 : ℝ) ≤ k := mod_cast r.isLt
+    exact Ico_subset_Ico (by positivity) (by rw [← add_one_mul]; gcongr)
+  · simpa [Fin.exists_iff, add_one_mul] using
+      Ico_subset_biUnion_Ico k (fun n : ℕ => n * u) (by simpa using ht)
 
 /-- A cell containing a point must have strictly positive width. -/
 theorem pos_of_mem_gridCell {ε : ℝ} {k : ℤ} {s : ℝ}
