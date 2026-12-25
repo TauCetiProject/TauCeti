@@ -64,12 +64,6 @@ open scoped RealInnerProductSpace ComplexConjugate
 
 namespace TauCeti
 
-/-- The averages `T⁻¹ ∫₀ᵀ exp(itu) dt` have modulus at most `1`. -/
-private theorem norm_average_integral_cexp_le_one (u : ℝ) {T : ℝ} (hT : 0 < T) :
-    ‖(T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, cexp (↑(t * u) * I)‖ ≤ 1 := by
-  rw [norm_mul, norm_inv, norm_real, Real.norm_of_nonneg hT.le, inv_mul_le_one₀ hT]
-  exact (norm_integral_cexp_le _ 0 T).trans_eq (by rw [sub_zero, abs_of_pos hT])
-
 /-- **Mean-square convergence of averaged phases.** For a finite measure `μ` and a real function
 `g`, the averages `T⁻¹ ∫₀ᵀ exp(it g(x)) dt` converge in `L²(μ)`, as `T → ∞`, to the indicator of
 the zero set of `g`. -/
@@ -85,11 +79,10 @@ theorem tendsto_integral_norm_sq_average_cexp_sub_indicator {α : Type*} [Measur
         (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by fun_prop) 0 T)
     exact ((hcont.measurable.sub (measurable_one.indicator
       (measurableSet_singleton 0))).norm.pow_const 2).comp_aemeasurable hg |>.aestronglyMeasurable
-  · filter_upwards [eventually_gt_atTop 0] with T hT
-    refine ae_of_all _ fun x ↦ ?_
+  · refine Eventually.of_forall fun T ↦ ae_of_all _ fun x ↦ ?_
     rw [Real.norm_of_nonneg (by positivity)]
     gcongr
-    refine (norm_sub_le _ _).trans (add_le_add (norm_average_integral_cexp_le_one _ hT) ?_)
+    refine (norm_sub_le _ _).trans (add_le_add (norm_average_integral_cexp_le_one _ T) ?_)
     exact (norm_indicator_le_norm_self _ _).trans_eq (by simp)
   · simpa only [sub_self, norm_zero, zero_pow two_ne_zero] using
       ((tendsto_average_integral_cexp (g x)).sub_const
@@ -134,8 +127,7 @@ theorem tendsto_average_cexp_mul_charFun (ρ : Measure ℝ) [IsFiniteMeasure ρ]
   · exact Eventually.of_forall fun T ↦ (continuous_const.mul
       (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
         (f := fun ξ t ↦ cexp (↑(t * (ξ - a)) * I)) (by fun_prop) 0 T)).aestronglyMeasurable
-  · filter_upwards [eventually_gt_atTop 0] with T hT
-    exact ae_of_all _ fun ξ ↦ norm_average_integral_cexp_le_one _ hT
+  · exact Eventually.of_forall fun T ↦ ae_of_all _ fun ξ ↦ norm_average_integral_cexp_le_one _ T
 
 /-- **An eventual bound on the characteristic function bounds the atoms.** If the characteristic
 function of a finite measure `ρ` on `ℝ` satisfies `‖charFun ρ t‖ ≤ b` for all large `t`, then every
