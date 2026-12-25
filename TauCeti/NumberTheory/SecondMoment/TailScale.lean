@@ -12,10 +12,9 @@ public import TauCeti.NumberTheory.SecondMoment.Filling
 
 Fix filling data `S` over a CM field `E`, with size parameter `b`, index set `κ` of `k = #κ`
 elements and `f` the number of infinite places of `E`. The **tail scale** is the real power
-`τ = b ^ (k f / 4)`. It is the single large factor that separates the two kinds of second moment
-used in the term-by-term estimates: the second moment measuring a term below the top cell rank is
-`τ⁻¹⁶ = b ^ (-4 k f)` times the second moment measuring a term at the top rank, so each extra gain
-of a power of `τ` closes the gap between a near orbit and the identity contribution.
+`τ = b ^ (k f / 4)`. It is the scale by which the term-by-term second moments are sized: a term
+below the top cell rank is measured by `τ⁻¹⁶ = b ^ (-4 k f)` times the identity second moment
+`𝒟_id`, while a term at the top rank uses the separate constant `𝒟_main`.
 
 Only the fourth power and the monotonicity in the exponent are needed downstream. The size
 conditions of the filling data (`1000 ≤ b` and `1000 (2ϱ + 2)⁹ ≤ k`) make `τ` at least `2`, so it
@@ -73,10 +72,7 @@ theorem tailScale_pos : 0 < S.tailScale :=
 theorem tailScale_pow_four :
     S.tailScale ^ 4 = S.b ^ (Fintype.card κ * Fintype.card (InfinitePlace E)) := by
   have hb : (0 : ℝ) ≤ S.b := by linarith [S.thousand_le_b]
-  rw [tailScale,
-    ← Real.rpow_natCast (S.b ^ (Fintype.card κ * Fintype.card (InfinitePlace E) / 4 : ℝ)) 4,
-    ← Real.rpow_mul hb,
-    ← Real.rpow_natCast S.b (Fintype.card κ * Fintype.card (InfinitePlace E))]
+  rw [tailScale, ← Real.rpow_mul_natCast hb, ← Real.rpow_natCast]
   congr 1
   push_cast
   ring
@@ -94,8 +90,7 @@ theorem pow_le_tailScale {e : ℕ}
 
 /-- The tail scale is at least `2`. -/
 theorem two_le_tailScale : 2 ≤ S.tailScale := by
-  have hk : 1000 ≤ Fintype.card κ :=
-    (le_mul_of_one_le_right (Nat.zero_le _) (Nat.one_le_pow _ _ (by omega))).trans S.pow_le_card
+  have hk : 1000 ≤ Fintype.card κ := S.thousand_le_card
   have hf : 0 < Fintype.card (InfinitePlace E) := Fintype.card_pos
   have h4 : 4 * 1 ≤ Fintype.card κ * Fintype.card (InfinitePlace E) :=
     (by norm_num : 4 * 1 ≤ 1000).trans (hk.trans (Nat.le_mul_of_pos_right _ hf))
