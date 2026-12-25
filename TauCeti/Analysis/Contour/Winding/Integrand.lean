@@ -10,10 +10,11 @@ public import Mathlib.Analysis.Complex.Basic
 /-!
 # The real winding integrand
 
-This file defines the pointwise real winding integrand and records its coordinate formula,
-invariance under simultaneous nonzero complex scaling, under adding a radial velocity term, and
-under real rescaling with a radial velocity term, velocity negation, vanishing at the origin,
-and a crude bound away from the origin.
+This file defines the pointwise real winding integrand and records its coordinate formula, its
+value `Im (v · conj z)` at a unit vector `z` (the signed curvature when `z = γ'` and `v = γ''`
+for a curve `γ` of unit speed), invariance under simultaneous nonzero complex scaling, under
+adding a radial velocity term, and under real rescaling with a radial velocity term, velocity
+negation, vanishing at the origin, and a crude bound away from the origin.
 
 ## Provenance
 
@@ -24,6 +25,8 @@ The pointwise imaginary-part decomposition is migrated and cleaned from the AINT
 public section
 
 namespace TauCeti.Contour
+
+open scoped ComplexConjugate
 
 /-- The real winding integrand `(x ẏ - y ẋ) / (x² + y²)` for a position `z = x + iy`
 and velocity `v = ẋ + iẏ`. It is defined as the imaginary part `(z⁻¹ * v).im` of the complex
@@ -36,6 +39,11 @@ public noncomputable def realWindingIntegrand (z v : ℂ) : ℝ := (z⁻¹ * v).
 `(γ t - w)⁻¹ * γ' t`. -/
 theorem realWindingIntegrand_def (z v : ℂ) :
     realWindingIntegrand z v = (z⁻¹ * v).im := (rfl)
+
+/-- At a unit vector `z`, the angular integrand of `(z, v)` is `Im (v · conj z)`. -/
+theorem realWindingIntegrand_eq_im_mul_conj {z : ℂ} (hz : ‖z‖ = 1) (v : ℂ) :
+    realWindingIntegrand z v = (v * conj z).im := by
+  rw [realWindingIntegrand_def, Complex.inv_eq_conj hz, mul_comm]
 
 /-- The coordinate formula for the real winding integrand. -/
 @[simp] theorem realWindingIntegrand_eq_div (z v : ℂ) :

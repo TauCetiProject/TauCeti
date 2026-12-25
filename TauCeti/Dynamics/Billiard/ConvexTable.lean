@@ -14,7 +14,7 @@ import TauCeti.Dynamics.Billiard.Inverse
 public import TauCeti.Topology.JordanCurve.Basic
 import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.Deriv.Norm.Sq
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Complex.Circle.Basic
 
@@ -217,17 +217,10 @@ theorem differentiable_deriv (hk : 2 ≤ k) : Differentiable ℝ (deriv T) := by
 /-- **The Frenet equation of a table.** The unit tangent of a table turns at the rate given by the
 curvature: `τ' = i κ τ`. Where `τ` is not differentiable both sides are the junk value `0`. -/
 theorem deriv_deriv (s : ℝ) : deriv (deriv T) s = I * T.curvature s * deriv T s := by
-  by_cases hd : DifferentiableAt ℝ (deriv T) s
-  swap
-  · simp [curvature_def, deriv_zero_of_not_differentiableAt hd]
-  -- Differentiating `‖τ‖² = 1` shows that `conj τ * τ'` is purely imaginary, so it is `i κ`.
-  have hτ := hd.hasDerivAt
-  have h0 : HasDerivAt (fun t => ‖deriv T t‖ ^ 2) 0 s := by
-    simpa using hasDerivAt_const s (1 : ℝ)
+  -- Since `τ` has constant norm, `conj τ * τ'` is purely imaginary, so it is `i κ`.
   have hre : (conj (deriv T s) * deriv (deriv T) s).re = 0 := by
-    have := h0.unique hτ.norm_sq
-    rw [Complex.inner, mul_comm (deriv (deriv T) s)] at this
-    linarith
+    rw [mul_comm]
+    exact re_deriv_mul_conj_eq_zero_of_eventually_norm_eq (.of_forall T.norm_deriv)
   have hw : conj (deriv T s) * deriv (deriv T) s = I * T.curvature s := by
     apply Complex.ext <;> simp [hre, curvature_def]
   calc deriv (deriv T) s = (conj (deriv T s) * deriv T s) * deriv (deriv T) s := by
