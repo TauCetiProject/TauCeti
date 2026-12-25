@@ -82,7 +82,7 @@ section GaugeGenerator
 variable {R B : Type*} [CommSemiring R] [CommRing B] [Algebra R B] (D : Derivation R B B)
 
 /-- The entries of the adjoint connection of `D + [[0, q], [1, 0]]`. -/
-theorem matrixAdConnection_operMatrix (q : B) (x : Matrix (Fin 2) (Fin 2) B) :
+theorem matrixAdConnection_operMatrix_apply (q : B) (x : Matrix (Fin 2) (Fin 2) B) :
     D.matrixAdConnection (operMatrix q) x =
       !![D (x 0 0) + q * x 1 0 - x 0 1, D (x 0 1) + q * (x 1 1 - x 0 0);
         D (x 1 0) + x 0 0 - x 1 1, D (x 1 1) + x 0 1 - q * x 1 0] := by
@@ -131,7 +131,7 @@ theorem matrixAdConnection_operMatrix_operGaugeGenerator (q a : B) :
     D.matrixAdConnection (operMatrix q) (operGaugeGenerator D q a) =
       !![0, a * D q + 2 * (D a * q) - ⅟(2 : B) * D (D (D a)); 0, 0] := by
   have h2 := invOf_mul_self (2 : B)
-  rw [matrixAdConnection_operMatrix, operGaugeGenerator_def]
+  rw [matrixAdConnection_operMatrix_apply, operGaugeGenerator_def]
   ext i j
   fin_cases i <;> fin_cases j <;> simp
   · ring
@@ -146,7 +146,7 @@ theorem eq_operGaugeGenerator_iff {q : B} {x : Matrix (Fin 2) (Fin 2) B} (hx : x
   refine ⟨fun h ↦ ⟨_, by rw [h, matrixAdConnection_operMatrix_operGaugeGenerator]⟩, ?_⟩
   rintro ⟨p, h⟩
   have h2 := invOf_mul_self (2 : B)
-  rw [matrixAdConnection_operMatrix] at h
+  rw [matrixAdConnection_operMatrix_apply] at h
   have h00 : D (x 0 0) + q * x 1 0 - x 0 1 = 0 := by simpa using congr($h 0 0)
   have h10 : D (x 1 0) + x 0 0 - x 1 1 = 0 := by simpa using congr($h 1 0)
   rw [trace_fin_two] at hx
@@ -176,12 +176,12 @@ theorem trace_matrixAdConnection_operMatrix_mul (q : B) {x y : Matrix (Fin 2) (F
         D (D.matrixAdConnection (operMatrix q) x 0 0 * y 1 0) := by
   have h2 := invOf_mul_self (2 : B)
   rw [trace_fin_two] at hx
-  simp only [matrixAdConnection_operMatrix, of_apply, cons_val', cons_val_zero, cons_val_one,
-    cons_val_fin_one] at hx' hy
+  simp only [matrixAdConnection_operMatrix_apply, of_apply, cons_val', cons_val_zero,
+    cons_val_one, cons_val_fin_one] at hx' hy
   have hx1 : x 1 1 = -x 0 0 := by linear_combination hx
   have hxD : D (x 1 0) = -(2 * x 0 0) := by linear_combination hx' + hx
   have hyD : D (y 1 0) = y 1 1 - y 0 0 := by linear_combination hy
-  simp only [trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, matrixAdConnection_operMatrix,
+  simp only [trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, matrixAdConnection_operMatrix_apply,
     of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one, hx1, hxD, hyD,
     D.leibniz, map_add, map_sub, map_neg, smul_eq_mul, D.map_ofNat, mul_zero, add_zero]
   linear_combination -(y 1 0 * D (D (x 0 0))) * h2
