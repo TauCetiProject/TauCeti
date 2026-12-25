@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.Relrank
 public import TauCeti.FieldTheory.IntermediateField.SquareRootTower.Basic
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.FieldTheory.Galois.Sylow
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import TauCeti.FieldTheory.IntermediateField.Quadratic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # Galois extensions of degree a power of two are towers of square roots
@@ -91,8 +91,9 @@ is obtained by successively adjoining square roots exactly when its degree is a 
 theorem isSquareRootTower_iff_exists_finrank_eq_two_pow {E : IntermediateField K L}
     [IsGalois K E] : E.IsSquareRootTower ↔ ∃ k : ℕ, finrank K E = 2 ^ k := by
   refine ⟨fun h ↦ h.exists_finrank_eq_two_pow, fun ⟨k, hk⟩ ↦ ?_⟩
-  have h := (isSquareRootTower_top_of_finrank_eq_two_pow hk).map E.val
-  rwa [← AlgHom.fieldRange_eq_map, fieldRange_val] at h
+  have h : (lift (F := E) ⊤).IsSquareRootTower :=
+    (isSquareRootTower_top_of_finrank_eq_two_pow hk).map E.val
+  rwa [lift_top] at h
 
 end IntermediateField
 
@@ -104,7 +105,7 @@ theorem IsPrimitiveRoot.exists_isSquareRootTower_mem_iff {K L : Type*} [Field K]
     (hirr : Irreducible (cyclotomic n K)) :
     (∃ F : IntermediateField K L, F.IsSquareRootTower ∧ ζ ∈ F) ↔
       ∃ k : ℕ, n.totient = 2 ^ k := by
-  have : NeZero n := ⟨by rintro rfl; simp at hirr⟩
+  have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hirr⟩
   have := hζ.intermediateField_adjoin_isCyclotomicExtension K
   have := IsCyclotomicExtension.isGalois {n} K (IntermediateField.adjoin K {ζ})
   rw [← IsCyclotomicExtension.finrank (IntermediateField.adjoin K {ζ}) hirr]
