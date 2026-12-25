@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.SmoothOpen
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.OfDim
 public import TauCeti.AlgebraicGeometry.NashModification.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Components
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.VectorBundle.Epimorphism
 
 /-!
@@ -34,7 +33,9 @@ The Nash blowup and its projection are abbreviations for a Nash modification and
 So the results on Nash modifications apply directly. In particular
 `AlgebraicGeometry.Scheme.Modules.isProper_nashModificationToBase` says that `ν` is proper, and
 `AlgebraicGeometry.Scheme.Modules.nashModificationRestrictIso` is the isomorphism
-`ν⁻¹(X_sm^{(d)}) ≅ X_sm^{(d)}`.
+`ν⁻¹(X_sm^{(d)}) ≅ X_sm^{(d)}`. Over a reduced ring the Nash blowup is reduced, even if `X` is not,
+by the instances `TauCeti.AlgebraicGeometry.isReduced_smoothLocusOfDim` and
+`AlgebraicGeometry.Scheme.Hom.isReduced_image`.
 
 ## Main definitions
 
@@ -211,8 +212,6 @@ a field with dense smooth locus `X_sm`, the projection `ν` is an isomorphism ov
 `ν⁻¹(X_sm)` is dense in the Nash blowup. -/
 theorem witness_nashBlowupHom :
     IsModification.Witness (nashBlowupHom k X d) (X ↘ Spec (.of k)).smoothLocus := by
-  have : IsReduced (smoothLocusOfDim k X d) :=
-    ((smoothLocusOfDim k X d).toScheme ↘ Spec (.of k)).isReduced_of_smooth
   rw [← smoothLocusOfDim_eq_smoothLocus hd] at hX ⊢
   exact Scheme.Modules.witness_nashModificationToBase _ _ _ _ _ hX
 
