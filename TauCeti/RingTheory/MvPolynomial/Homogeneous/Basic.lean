@@ -53,7 +53,9 @@ adding up to that of a nonzero product (`hp.exists_add_eq_of_mul`), and mapping
 coefficients along an additive monoid homomorphism preserves homogeneity
 (`hp.addMonoidAlgebra_map`).
 `TauCeti.eval_coe_homogeneousSubmodule_eq_sum` restates the expansion of values for `eval` on
-elements of `homogeneousSubmodule`.
+elements of `homogeneousSubmodule`, and `MvPolynomial.exists_aeval_eq_mulVec` writes the values of a
+finite family of forms of the same degree as a matrix over the coefficient ring applied to values of
+monomials of that degree.
 
 At the tuple `(C (g i) * X)` of a polynomial ring over an algebra, a form of degree `n` takes the
 value `C (p(g)) * X ^ n` (`hp.aeval_C_mul_X`). If `θ t z = s * q t` for a family of functions
@@ -410,6 +412,33 @@ theorem isHomogeneous_prod_X {ι : Type*} [Fintype ι] (c : ι → σ) :
 theorem isHomogeneous_prod_fin_X {d : ℕ} (c : Fin d → σ) :
     (∏ i, X (c i) : MvPolynomial σ R).IsHomogeneous d := by
   simpa using isHomogeneous_prod_X (R := R) c
+
+/-- The values of a finite family of forms of degree `d` over `R` at a point with coordinates in an
+`R`-algebra are linear, with matrix over `R`, in the values of finitely many monomials of degree
+`d`. Neither the monomials nor the matrix depend on the point. -/
+theorem exists_aeval_eq_mulVec {A ι : Type*} [CommSemiring A] [Algebra R A] [Finite ι] {d : ℕ}
+    (F : ι → MvPolynomial σ R) (hF : ∀ j, (F j).IsHomogeneous d) :
+    ∃ (S : Finset (σ →₀ ℕ)) (M : Matrix ι S R), (∀ s : S, s.val.degree = d) ∧
+      ∀ x : σ → A, (fun j ↦ aeval x (F j)) =
+        (M.map (algebraMap R A)).mulVec fun s : S ↦ s.val.prod fun i n ↦ x i ^ n := by
+  classical
+  have := Fintype.ofFinite ι
+  let S : Finset (σ →₀ ℕ) := Finset.univ.biUnion fun j ↦ (F j).support
+  refine ⟨S, Matrix.of fun j s ↦ (F j).coeff s.val, fun ⟨s, hs⟩ ↦ ?_, fun x ↦ funext fun j ↦ ?_⟩
+  · obtain ⟨j, -, hj⟩ := Finset.mem_biUnion.mp hs
+    by_contra h
+    exact mem_support_iff.mp hj ((hF j).coeff_eq_zero h)
+  · calc aeval x (F j)
+        = ∑ s ∈ (F j).support, algebraMap R A ((F j).coeff s) * s.prod fun i n ↦ x i ^ n := by
+          rw [aeval_def, eval₂_eq]
+          rfl -- `Finsupp.prod` is the product over the support
+      _ = ∑ s ∈ S, algebraMap R A ((F j).coeff s) * s.prod fun i n ↦ x i ^ n :=
+          Finset.sum_subset
+            (Finset.subset_biUnion_of_mem (fun j ↦ (F j).support) (Finset.mem_univ j))
+            fun s _ hs ↦ by rw [notMem_support_iff.mp hs, map_zero, zero_mul]
+      _ = ∑ s : S, algebraMap R A ((F j).coeff s.val) * s.val.prod fun i n ↦ x i ^ n :=
+          (Finset.sum_coe_sort S _).symm
+      _ = _ := by simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Matrix.of_apply]
 
 /-- Changing coefficients commutes with taking a homogeneous component. -/
 theorem map_homogeneousComponent {S : Type*} [CommSemiring S] (f : R →+* S)
