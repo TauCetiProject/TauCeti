@@ -113,3 +113,27 @@ theorem pullbackExteriorPowerIso_hom_app_comp (f : X ⟶ Y) (g : Y ⟶ Z) (n : �
 end
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open TauCeti.AlgebraicGeometry
+
+universe u
+
+/-- If the pullback of a module sheaf is finite locally free of rank `r`, the pullback of
+its `r`-th exterior power is invertible. The original sheaf need not be locally free. -/
+theorem isInvertible_pullback_exteriorPower_of_rank_eq {X Y : Scheme.{u}} (F : X.Modules)
+    (f : Y ⟶ X) {r : ℕ} (hF : isFiniteLocallyFree Y ((pullback f).obj F))
+    (hr : ∀ y, FiniteLocallyFreeSheaf.rank ⟨(pullback f).obj F, hF⟩ y = r) :
+    TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Y
+      ((pullback f).obj ((exteriorPower r).obj F)) := by
+  let E : FiniteLocallyFreeSheaf Y := ⟨_, hF⟩
+  have e : (pullback f).obj ((exteriorPower r).obj F) ≅
+      ((FiniteLocallyFreeSheaf.exteriorPower Y r).obj E).obj :=
+    F.pullbackExteriorPowerIso f r ≪≫
+      eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj r E).symm
+  exact (TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Y).prop_of_iso e.symm
+    ((FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one _).mpr
+      (FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one hr))
+
+end AlgebraicGeometry.Scheme.Modules
