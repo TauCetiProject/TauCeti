@@ -34,7 +34,7 @@ coordinate projection `P` satisfies the characterization `TauCeti.rieszIdempoten
 Combined with the continuity of Riesz idempotents, this conserves the rank of the spectral
 projection: if a circle around `μ` isolates `μ` in the spectrum, the spectral subspace of every
 operator near `T` for the disc has dimension `finrank (maxGenEigenspace T μ)`. Since this
-dimension is finite (`IsCompactOperator.finiteDimensional_maxGenEigenspace`), the spectral
+dimension is finite (`IsCompactOperator.finiteDimensional_range_rieszIdempotent`), the spectral
 subspace of a nearby operator `S` is the sum of its algebraic eigenspaces for its finitely many
 spectral values in the disc (`ContinuousLinearMap.range_rieszIdempotent_eq_iSup_maxGenEigenspace`).
 This conserves algebraic multiplicity
@@ -107,6 +107,14 @@ theorem range_rieszIdempotent_eq_maxGenEigenspace (hT : IsCompactOperator T) {μ
   obtain ⟨q, hq⟩ := hT.exists_forall_maxGenEigenspace_eq_ker_pow hμ
   exact (hp _ (le_max_left p q)).1.trans (hq _ (le_max_right p q)).symm
 
+/-- The Riesz idempotent of a nonzero point of the spectrum of a compact operator has finite
+rank. -/
+theorem finiteDimensional_range_rieszIdempotent (hT : IsCompactOperator T) {μ : ℂ}
+    (hμ : μ ≠ 0) {K : Clopens (spectrum ℂ T)} (hK : ∀ x : spectrum ℂ T, x ∈ K ↔ (x : ℂ) = μ) :
+    FiniteDimensional ℂ (rieszIdempotent T K).range := by
+  rw [hT.range_rieszIdempotent_eq_maxGenEigenspace hμ hK]
+  exact hT.finiteDimensional_maxGenEigenspace hμ
+
 open Metric Set in
 /-- **Conservation of the rank of the spectral projection.** Let `μ ≠ 0` be the only point of the
 spectrum of a compact operator `T` in the closed disc `closedBall μ r`. For every operator `S` near
@@ -135,9 +143,8 @@ theorem eventually_sum_finrank_maxGenEigenspace_eq (hT : IsCompactOperator T) {�
           Module.finrank ℂ (Module.End.maxGenEigenspace (S : E →ₗ[ℂ] E) ν) =
         Module.finrank ℂ (Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ) := by
   have h := disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton hr hiso
-  have := hT.finiteDimensional_maxGenEigenspace hμ
-  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ
-    fun _ ↦ mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton hr hiso] at this
+  have := hT.finiteDimensional_range_rieszIdempotent hμ
+    fun _ ↦ mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton hr hiso
   filter_upwards [spectrum.eventually_disjoint_of_isClosed isClosed_sphere h,
     TauCeti.eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumBallClopens h,
     hT.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq_finrank_maxGenEigenspace hμ

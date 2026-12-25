@@ -187,6 +187,17 @@ theorem _root_.Module.Basis.span_range_extendOfIsFullLattice {κ : Type*} {N : S
   rw [hrange, Set.range_comp, ← Submodule.map_span, b.span_eq,
     Submodule.map_top, Submodule.range_subtype]
 
+/-- A free full lattice is spanned by an ambient basis indexed like any given basis. -/
+theorem _root_.Submodule.exists_basis_eq_span {ι : Type*}
+    (L : Submodule R V) [L.IsFullLattice K] [Module.Free R L] (b : Basis ι K V) :
+    ∃ c : Basis ι K V, L = Submodule.span R (Set.range c) := by
+  cases subsingleton_or_nontrivial K
+  · have := Module.subsingleton K V
+    exact ⟨b, Subsingleton.elim _ _⟩
+  let a := Free.chooseBasis R L
+  let d := a.reindex ((a.extendOfIsFullLattice K).indexEquiv b)
+  exact ⟨d.extendOfIsFullLattice K, (d.span_range_extendOfIsFullLattice (K := K)).symm⟩
+
 variable (K) in
 /-- The coordinates of a lattice vector in the ambient basis extended from a lattice basis are the
 images of its lattice coordinates. -/

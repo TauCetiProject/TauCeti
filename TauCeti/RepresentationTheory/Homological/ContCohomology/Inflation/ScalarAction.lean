@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Comparison
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.ScalarAction
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Scalar.Action
 
 /-!
 # Inflation is `R`-linear
@@ -26,7 +26,7 @@ file shows that inflation between them commutes with these actions.
 ## References
 
 It builds on the existing Tau Ceti files
-`TauCeti.RepresentationTheory.Homological.ContCohomology.ScalarAction` (the `R`-module structure
+`TauCeti.RepresentationTheory.Homological.ContCohomology.Scalar.Action` (the `R`-module structure
 and the `R`-linearity of maps of compatible pairs) and
 `TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Comparison` (inflation read
 through the coefficient dictionary as the map of a compatible pair).
