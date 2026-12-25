@@ -221,9 +221,8 @@ theorem normDet_le_norm_pow_mul_minimalStretch (hE : 0 < finrank 𝕜 E) (A : E 
     minimalStretch_def]
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero hE.ne'
   rw [hm, Nat.add_sub_cancel, Finset.prod_range_succ]
-  refine mul_le_mul_of_nonneg_right ?_ (A.singularValues_nonneg m)
-  exact (Finset.prod_le_prod₀ (fun i _ ↦ A.singularValues_nonneg i)
-    fun i _ ↦ A.singularValues_antitone (Nat.zero_le i)).trans_eq (by simp)
+  exact mul_le_mul_of_nonneg_right (A.prod_range_singularValues_le_pow m)
+    (A.singularValues_nonneg m)
 
 /-- The Jacobian `normDet` is at least `‖A‖ ℓ(A)ⁿ⁻¹`, `n = dim E`: in terms of the singular
 values, `σ₁ σₙⁿ⁻¹ ≤ σ₁ ⋯ σₙ`. -/

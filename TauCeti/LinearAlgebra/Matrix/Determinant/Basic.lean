@@ -102,6 +102,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `det (1 - Aⁿ) ≠ 0` gives `det (1 - A) ≠ 0` (`Matrix.det_one_sub_ne_zero_of_pow`).
 * `Matrix.det_one_sub_sub_one_mem`: if the entries of `A` lie in an ideal `I`, then
   `det (1 - A) - 1 ∈ I`.
+* `Matrix.det_ne_zero_of_sub_one_mem`: a matrix congruent to `1` modulo a proper ideal has nonzero
+  determinant.
 * `Matrix.det_of_comp_eq_zero_of_not_injective`: a matrix whose row `i` is `f (x i)` for a
   non-injective `x` has two equal rows, hence determinant zero.
 * `RingHom.det_map_ne_zero_of_isUnit_det`: the image of a matrix with unit determinant under a ring
@@ -429,6 +431,17 @@ theorem det_one_sub_sub_one_mem {n R : Type*} [Fintype n] [DecidableEq n] [CommR
     ext i j
     exact Ideal.Quotient.eq_zero_iff_mem.2 (hA i j)
   simp [this]
+
+/-- A matrix congruent to `1` modulo a proper ideal has nonzero determinant: if every entry of
+`A - 1` lies in the ideal `I ≠ ⊤`, then `det A ≠ 0`. -/
+theorem det_ne_zero_of_sub_one_mem {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {I : Ideal R} (hI : I ≠ ⊤) {A : Matrix n n R} (hA : ∀ i j, (A - 1) i j ∈ I) : A.det ≠ 0 := by
+  intro h0
+  have h := det_one_sub_sub_one_mem (I := I) (A := 1 - A) fun i j ↦ by
+    rw [← neg_sub, Matrix.neg_apply]
+    exact I.neg_mem (hA i j)
+  rw [sub_sub_cancel, h0, zero_sub, I.neg_mem_iff] at h
+  exact I.ne_top_iff_one.1 hI h
 
 /-- **Multilinearity of the determinant in all rows at once.** The determinant of a matrix whose
 `i`-th row is a sum over a finite set `A i` is the sum, over the choices of one summand in each
