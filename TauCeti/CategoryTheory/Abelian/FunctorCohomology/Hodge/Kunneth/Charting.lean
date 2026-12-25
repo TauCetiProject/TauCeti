@@ -54,7 +54,8 @@ theorem prop_sqZeroExt_free_of_isChartingSubfunctor {F : (CommAlgCat.{u} k)ᵒ�
   have : PreservesFiniteLimits W := ⟨fun _ ↦ inferInstance⟩
   have : PreservesFiniteColimits W := ⟨fun _ ↦ inferInstance⟩
   refine hV.prop_free (P.inverseImage W) fun d c _ H e ↦ ?_
-  let u := univPointCorepresentableBy c.formallyEtale_aeval_coordULift
+  let u := univPointCorepresentableBy
+    (RingHom.FormallyEtale.aeval_comp_equiv c.etale_aeval.formallyEtale Equiv.ulift)
   exact P.prop_of_iso (Functor.isoWhiskerRight u.toIso AddCommGrpCat.free ≪≫
     Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (Functor.isoWhiskerRight e.toIso _)) (hP _)
 

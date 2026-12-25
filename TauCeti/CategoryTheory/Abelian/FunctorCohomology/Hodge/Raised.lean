@@ -64,16 +64,10 @@ theorem isExtEquivFor_uliftCoeff_whiskerRight_ι
   have hd := hZD U.ulift.{u + 1} (Subfunctor.IsZariskiLocallyTop.ulift.{u + 1, u, u, u + 1, u} hU)
   have h := Subfunctor.IsDenseFor.isExtEquivFor.{t', u, u, u + 1} hd
   -- `ℤ[U] ⟶ ℤ[Y]` raised is `ℤ[U.ulift] ⟶ ℤ[Y ⋙ uliftFunctor]` up to isomorphisms
-  have hsq : U.uliftToFunctorIso.{u + 1}.inv ≫ (U.ulift.{u + 1}).ι =
-      Functor.whiskerRight U.ι uliftFunctor.{u + 1} := by
-    rw [Iso.inv_comp_eq, Subfunctor.uliftToFunctorIso_hom_whiskerRight_ι]
-  have hcomm := Functor.uliftCoeff_map_whiskerRight_free_comp_uliftCoeffFreeIso_hom.{u + 1} U.ι
-  rw [← hsq, Functor.whiskerRight_comp] at hcomm
   rw [← IsExtEquivFor.comp_iff_left _
-      (isExtEquivFor_of_isIso (Functor.uliftCoeffFreeIso.{u + 1} Y).hom), hcomm,
-    (isExtEquivFor_of_isIso (Functor.uliftCoeffFreeIso.{u + 1} U.toFunctor).hom).comp_iff_right,
-    (isExtEquivFor_of_isIso
-      (Functor.whiskerRight U.uliftToFunctorIso.{u + 1}.inv AddCommGrpCat.free)).comp_iff_right]
+      (isExtEquivFor_of_isIso (Functor.uliftCoeffFreeIso.{u + 1} Y).hom),
+    Subfunctor.uliftCoeff_map_whiskerRight_ι_comp_uliftCoeffFreeIso_hom,
+    (isExtEquivFor_of_isIso (Subfunctor.uliftCoeffFreeSubIso.{u + 1} U).hom).comp_iff_right]
   exact h
 
 end TauCeti.CommAlgCat.HodgePair

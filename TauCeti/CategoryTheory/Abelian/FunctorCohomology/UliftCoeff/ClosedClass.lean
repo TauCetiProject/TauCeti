@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.UliftCoeff
+public import TauCeti.Algebra.Homology.Ext.Total
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 /-!
@@ -25,8 +26,6 @@ is bijective on `TotalExt (M, L)` for every `M` in the closed class they generat
   is a closed class.
 * `CategoryTheory.Abelian.TotalExt.map_bijective_of_projective`: bijectivity out of projective
   objects for fully faithful `Φ`.
-* `CategoryTheory.Abelian.TotalExt.mapExactFunctor_bijective_of_map_bijective`: from `TotalExt` to
-  each degree.
 * `CategoryTheory.Abelian.TotalExt.map_uliftCoeff_bijective`: raising coefficients is bijective out
   of every `M` in every closed class containing the free functors on corepresentable functors.
 -/
@@ -77,33 +76,6 @@ lemma map_bijective_of_projective [Φ.Full] [Φ.Faithful] (M L : C) [Projective 
   exact addEquivOfProjective.bijective.comp
     ((Function.Bijective.comp ⟨Φ.map_injective, Φ.map_surjective⟩
       addEquivOfProjective.symm.bijective))
-
-/-- `TotalExt.map Φ` acts degree by degree. -/
-lemma map_apply {M L : C} (W : TotalExt.{w₁} M L) (n : ℕ) :
-    map Φ W n = (W n).mapExactFunctor Φ := by
-  classical
-  induction W using DirectSum.induction_on with
-  | zero => simp [Ext.mapExactFunctor_zero]
-  | add W W' hW hW' =>
-    rw [map_add, DirectSum.add_apply, DirectSum.add_apply, hW, hW', Ext.mapExactFunctor_add]
-  | of m x =>
-    rw [map_of]
-    by_cases h : m = n
-    · subst h
-      rw [DirectSum.of_eq_same, DirectSum.of_eq_same]
-    · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm h), DirectSum.of_eq_of_ne _ _ _ (Ne.symm h),
-        Ext.mapExactFunctor_zero]
-
-/-- If `TotalExt.map Φ` is bijective on `TotalExt (M, L)`, then `Φ` is bijective on `Extⁿ(M, L)`
-for every `n`. -/
-lemma mapExactFunctor_bijective_of_map_bijective {M L : C}
-    (h : Function.Bijective (map Φ (X := M) (Y := L))) (n : ℕ) :
-    Function.Bijective (Ext.mapExactFunctor.{w₁, w₂} Φ (X := M) (Y := L) (n := n)) := by
-  refine ⟨fun x y hxy ↦ DirectSum.of_injective (β := fun n ↦ Ext.{w₁} M L n) n (h.1 ?_),
-    fun e ↦ ?_⟩
-  · rw [map_of, map_of, hxy]
-  · obtain ⟨W, hW⟩ := h.2 (DirectSum.of _ n e)
-    exact ⟨W n, by rw [← map_apply, hW, DirectSum.of_eq_same]⟩
 
 end CategoryTheory.Abelian.TotalExt
 

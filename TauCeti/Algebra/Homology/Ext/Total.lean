@@ -35,7 +35,10 @@ ring structure (`CategoryTheory.Abelian.Ext.gRing`), inducing the `Ring` structu
 An exact functor `G` acts on total Ext groups (`CategoryTheory.Abelian.TotalExt.map`) compatibly
 with products (`CategoryTheory.Abelian.TotalExt.map_comp`), giving a ring homomorphism
 `CategoryTheory.Abelian.TotalExt.mapRingHom` on `TotalExt X X`, and compatibly with composition of
-functors and natural transformations (`CategoryTheory.Abelian.TotalExt.comp_map_mk₀`).
+functors and natural transformations (`CategoryTheory.Abelian.TotalExt.comp_map_mk₀`). It acts
+degree by degree (`CategoryTheory.Abelian.TotalExt.map_apply`), so it is bijective in each
+degree when it is bijective on total Ext groups
+(`CategoryTheory.Abelian.TotalExt.mapExactFunctor_bijective_of_map_bijective`).
 
 The long exact sequence of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` in the first variable
 becomes, in all degrees at once, an exact triangle
@@ -434,6 +437,17 @@ lemma comp_map_mk₀ {G' : C ⥤ D} [G'.Additive] [PreservesFiniteLimits G']
   | zero => simp
   | add x x' hx hx' => simp_all
   | of a x => simp [Ext.mapExactFunctor_comp_mk₀_natTransApp]
+
+/-- `TotalExt.map G` acts degree by degree. -/
+lemma map_apply (W : TotalExt.{w} X Y) (n : ℕ) : map.{w, w'} G W n = (W n).mapExactFunctor G :=
+  DirectSum.map_apply _ n W
+
+/-- If `TotalExt.map G` is bijective on `TotalExt (X, Y)`, then `G` is bijective on `Extⁿ(X, Y)`
+for every `n`. -/
+lemma mapExactFunctor_bijective_of_map_bijective
+    (h : Function.Bijective (map.{w, w'} G (X := X) (Y := Y))) (n : ℕ) :
+    Function.Bijective (Ext.mapExactFunctor.{w, w'} G (X := X) (Y := Y) (n := n)) :=
+  ⟨(DirectSum.map_injective _).1 h.1 n, (DirectSum.map_surjective _).1 h.2 n⟩
 
 end Map
 

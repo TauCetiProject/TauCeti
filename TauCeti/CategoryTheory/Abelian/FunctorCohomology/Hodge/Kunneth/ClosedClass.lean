@@ -49,12 +49,8 @@ lemma comp_map_of_crossClass {M : HodgePair.{u} k ⥤ AddCommGrpCat.{u}} [M.HasF
     TotalExt.comp (TotalExt.map ((objectwiseTensor _).obj M) (DirectSum.of _ e v))
         (crossClass x) =
       DirectSum.of _ n (Ext.externalProduct exteriorMulPairing x v h) := by
-  rw [crossClass_def, TotalExt.map_of, TotalExt.map_of, TotalExt.mk₀,
-    TotalExt.comp_of_of _ _ (add_zero a)]
-  -- the middle objects `M ⊗ ⋀` of the two factors agree only up to unfolding `flip`
-  refine (TotalExt.comp_of_of _ _ (by lia : e + a = n)).trans (congrArg (DirectSum.of _ n) ?_)
-  rw [Ext.externalProduct_def, Ext.comp_assoc_of_third_deg_zero]
-
+  rw [crossClass_def, ← TotalExt.comp_assoc, ← TotalExt.externalProduct_apply]
+  exact TotalExt.externalProduct_of_of_comp_mk₀ exteriorMulPairing x v h
 
 /-- **The Künneth formula for functors built from corepresentable ones.** Let `N` be a functor
 from commutative `k`-algebras to abelian groups whose restriction to Hodge pairs has flat values

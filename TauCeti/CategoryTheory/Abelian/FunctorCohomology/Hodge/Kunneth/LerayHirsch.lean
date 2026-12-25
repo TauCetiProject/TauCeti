@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.FormsLerayHirsch
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.CrossProduct
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Corepresentable
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.ExternalProduct
 public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
 import Mathlib.LinearAlgebra.DFinsupp
@@ -87,9 +88,8 @@ private lemma lerayHirsch_crossClass_eq (c : HodgePair.{u} k) (i : CrossIndex.{t
     (j : Module.Basis.ofVectorSpaceIndex k (ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)))
     (r : k) :
     TotalExt.comp (TotalExt.map ((objectwiseTensor _).obj N)
-        (TotalExt.addEquivOfProjective.{t}
-          (((Functor.CorepresentableBy.coyoneda (op c)).freeHomAddEquiv exteriorAddCommGrp).symm
-            (r • formsBasis c j))))
+        ((Functor.CorepresentableBy.coyoneda (op c)).totalExtAddEquiv.{t} exteriorAddCommGrp
+          (r • formsBasis c j)))
         (crossClass (crossBasis N i)) =
       TotalExt.comp (TotalExt.map ((objectwiseTensor _).flip.obj
           (coyoneda.obj (op c) ⋙ AddCommGrpCat.free))
@@ -100,10 +100,12 @@ private lemma lerayHirsch_crossClass_eq (c : HodgePair.{u} k) (i : CrossIndex.{t
   set ρ := (exteriorAction (k := k) r).asHom
   set X := crossBasis N i
   -- scaling a form by `r` is composing its morphism `ℤ[h_c] ⟶ ⋀` with the action of `r`
-  have hy : (e.freeHomAddEquiv exteriorAddCommGrp).symm (r • formsBasis c j) =
-      (e.freeHomAddEquiv exteriorAddCommGrp).symm (formsBasis c j) ≫ ρ := by
-    exact ((Functor.CorepresentableBy.freeHomAddEquiv_symm_comp e ρ (formsBasis c j)).trans
-      (congrArg _ (exteriorAction_app_apply r c (formsBasis c j)))).symm
+  have hy : e.totalExtAddEquiv.{t} exteriorAddCommGrp (r • formsBasis c j) =
+      TotalExt.comp (TotalExt.mk₀ ((e.freeHomAddEquiv exteriorAddCommGrp).symm (formsBasis c j)))
+        (TotalExt.mk₀ ρ) := by
+    have h := e.totalExtAddEquiv_comp_mk₀ (α := ρ) (g := formsBasis c j)
+    rw [e.totalExtAddEquiv_apply exteriorAddCommGrp (formsBasis c j)] at h
+    exact (h.trans (congrArg _ (exteriorAction_app_apply r c (formsBasis c j)))).symm
   -- scaling a Hodge class by `r` is composing it with the action of `r`
   have hx : (DirectSum.of _ i.1 (ExtWithAction.toExt _
       (r • Module.Basis.ofVectorSpace k _ i.2)) : TotalExt.{t} N exteriorAddCommGrp) =
@@ -115,7 +117,7 @@ private lemma lerayHirsch_crossClass_eq (c : HodgePair.{u} k) (i : CrossIndex.{t
       ((objectwiseTensor _).obj exteriorAddCommGrp).map ρ ≫ exteriorMulPairing :=
     (exteriorAction_map_app_comp_exteriorMulPairing r).trans
       (exteriorAction_obj_map_comp_exteriorMulPairing r).symm
-  rw [TotalExt.addEquivOfProjective_apply, hy, ← TotalExt.mk₀_comp_mk₀, hx, crossClass,
+  rw [hy, hx, crossClass,
     formClass_def, ← TotalExt.mk₀_comp_mk₀, ← TotalExt.comp_assoc, ← TotalExt.comp_assoc,
     ← TotalExt.externalProduct_apply, ← TotalExt.externalProduct_mk₀_right]
   exact (TotalExt.externalProduct_comp_mk₀_eq_of_balanced ρ ρ _ _ hbal _ _).symm
@@ -140,8 +142,7 @@ theorem lerayHirsch_crossClass_coyoneda_bijective
   -- both sides are free on the pairs of a Hodge class of `N` and a form on `c`
   let α : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg) ≃+
       TotalExt.{t} (coyoneda.obj (op c) ⋙ AddCommGrpCat.free) exteriorAddCommGrp :=
-    ((Functor.CorepresentableBy.coyoneda (op c)).freeHomAddEquiv exteriorAddCommGrp).symm.trans
-      TotalExt.addEquivOfProjective
+    (Functor.CorepresentableBy.coyoneda (op c)).totalExtAddEquiv exteriorAddCommGrp
   let F₁ := Finsupp.curryAddEquiv.trans ((Finsupp.mapRange.addEquiv
     ((formsBasis c).repr.symm.toAddEquiv.trans α)).trans (finsuppAddEquivDFinsupp
       (ι := CrossIndex.{t} N)))
