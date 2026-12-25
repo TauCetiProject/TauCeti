@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 -- Non-public: `eLpNorm_condExp_le_eLpNorm` (the Lᵖ contraction of conditional expectation) is
 -- used only inside proofs below, not in any public signature.
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 
@@ -63,8 +62,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
   bilinear map, in particular `∫ f * (g - μ[g | m]) = 0`.
 - `integral_bilin_condExp`: pairing with an a.e. `m`-measurable function through a continuous
   bilinear map does not distinguish an integrable function from its conditional expectation.
-- `integral_norm_condExp_mono` and `integral_norm_condExp_indicator`: `∫ ‖μ[f | m]‖` increases with
-  the σ-algebra `m`, and restricting `f` to an event of `m` restricts the integral to this event.
+- `integral_norm_condExp_mono`: `∫ ‖μ[f | m]‖` increases with the σ-algebra `m`.
 - `integral_condExp_smul` and `integral_condExpL1CLM_smul`: integrating against an
   a.e. `m`-measurable normed-space-valued `g` does not distinguish an integrable real function, or a
   class in `L¹(μ)`, from its conditional expectation, `∫ μ[f | m] • g = ∫ f • g`.
@@ -576,16 +574,6 @@ theorem integral_norm_condExp_mono {Ω E : Type*} [NormedAddCommGroup E] [Normed
     ∫ ω, ‖μ[f | m₁] ω‖ ∂μ ≤ ∫ ω, ‖μ[f | m₂] ω‖ ∂μ := by
   rw [← integral_congr_ae ((condExp_condExp_of_le hm₁₂ hm₂).mono fun ω hω ↦ congrArg norm hω)]
   exact integral_norm_condExp_le _
-
-/-- The `L¹` norm of the conditional expectation of an `m`-measurable restriction of `f` is the
-integral over the event of the norm of the conditional expectation of `f`. -/
-theorem integral_norm_condExp_indicator {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {m mΩ : MeasurableSpace Ω} {μ : Measure Ω} (hm : m ≤ mΩ) {f : Ω → E}
-    (hf : Integrable f μ) {s : Set Ω} (hs : MeasurableSet[m] s) :
-    ∫ ω, ‖μ[s.indicator f | m] ω‖ ∂μ = ∫ ω in s, ‖μ[f | m] ω‖ ∂μ := by
-  rw [← integral_indicator (hm s hs)]
-  refine integral_congr_ae ((condExp_indicator hf hs).mono fun ω hω ↦ ?_)
-  simp only [hω, norm_indicator_eq_indicator_norm]
 
 /-- **Comparison through finitely many conditionally centred differences.** Let `h i` be
 integrable with `μ[h i | m] = 0`, and let `G i` be almost everywhere `m`-measurable with

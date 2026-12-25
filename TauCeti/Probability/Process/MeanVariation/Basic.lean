@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SimpleProcess.FiniteGrid
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.Probability.Process.Stopping
 
 /-!
