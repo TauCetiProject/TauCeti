@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Prod
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 public import TauCeti.RingTheory.Nilpotent.QuadraticSplitting
 import Mathlib.RingTheory.Nilpotent.Basic
+import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 
 /-!
 # The companion operator of a quadratic with operator coefficients
@@ -39,6 +43,19 @@ of the doubling map into an eigenform `f` with `T f = ξ f + ξ⁻¹ U f`. On a 
 eigenspace where `T` and `U` reduce to `α + β` and `α β` with `α - β` a unit, the splitting into the
 graphs of the two lifted roots is the source of the two ordinary refinements of an ordinary form.
 
+The last part of the file isolates the linear algebra of that doubling map. The source and the
+target of the doubling map are different spaces (global sections and sections over an open), so it
+is set up with a linear map `r : M → N` (restriction), endomorphisms `T`, `U` of `M` and `A`
+(the Iwahori operator), `Z` of `N`, related by `r ∘ T = (A + Z) ∘ r` and `r ∘ U = (A Z) ∘ r`. The
+doubling map is then `Δ = r.coprod (Z ∘ₗ r) : (f, g) ↦ r f + Z (r g)`. It satisfies
+`Δ ∘ C = A ∘ Δ`, it carries the root kernels of `C` into eigenspaces of `A`, and on the graph
+`{(f, -ξ⁻¹ f)}` of a root `ξ` with cofactor `b` (so `U = b ξ`) it is `f ↦ r f - A⁻¹ (r (b f))`.
+Over an algebraically closed field and for finite-dimensional `M`, a nonzero vector in its kernel
+produces, through a common eigenvector of `C` and `diag(U)`, a nonzero `f` and scalars `α`, `β`
+with `α β ≠ 0`, `T f = (α + β) f`, `U f = α β f` and `A (r f) = α (r f)`. So `Δ` is injective as
+soon as no such simultaneous eigenvector exists, which is how Boxer, Calegari, Gee and Pilloni
+deduce the injectivity of doubling from the absence of such eigenforms.
+
 ## Main declarations
 
 * `Module.End.quadraticCompanion T U`: the operator `(x, y) ↦ (T x + U y, -x)` on `M × M`.
@@ -64,13 +81,21 @@ graphs of the two lifted roots is the source of the two ordinary refinements of 
   invertible endomorphism `ξ` are the graphs `(f, -ξ⁻¹ f)` with `T f = ξ f + U (ξ⁻¹ f)`.
 * `Module.End.mem_eigenspace_quadraticCompanion_iff`: the eigenvectors of `C` for an invertible
   scalar `ξ` are the graphs `(f, -ξ⁻¹ f)` with `T f = ξ f + ξ⁻¹ U f`.
+* `Module.End.coprod_comp_quadraticCompanion`: the doubling map `Δ` satisfies `Δ ∘ C = A ∘ Δ`.
+* `Module.End.map_ker_quadraticCompanion_sub_prodMap_le`: if `r ∘ S = S' ∘ r` and `S'` commutes
+  with `Z`, then `Δ` carries `ker (C - diag(S))` into `ker (A - S')`.
+* `Module.End.apply_coprod_apply_neg_inv_apply`, `Module.End.coprod_apply_neg_inv_apply`: on the
+  graph `{(f, -ξ⁻¹ f)}`, with `U = b ξ`, the doubling map is `f ↦ r f - A⁻¹ (r (b f))`.
+* `Module.End.exists_eigenvector_of_not_injective_coprod`: a nonzero kernel vector of `Δ` gives a
+  nonzero `f` with `T f = (α + β) f`, `U f = α β f`, `A (r f) = α (r f)` and `α β ≠ 0`.
+* `Module.End.injective_coprod_of_forall_eq_zero`: if no such `f` exists, `Δ` is injective.
 
 ## References
 
 * G. Boxer, F. Calegari, T. Gee, V. Pilloni, *Abelian surfaces over totally real fields are
   potentially modular*, Publ. Math. IHÉS 134 (2021): the matrix before Lemma 5.8.2 (p. 133) and
-  its inverse in the proof of Lemma 5.8.3 (pp. 133–134), and Remark 5.8.7 (p. 135) for the
-  splitting into two graphs.
+  its inverse in the proof of Lemma 5.8.3 (pp. 133–134), the proof of Theorem 5.8.6 (p. 135) for
+  the doubling map, and Remark 5.8.7 (p. 135) for the splitting into two graphs.
 -/
 
 public section
@@ -301,5 +326,175 @@ theorem exists_isCompl_ker_quadraticCompanion_sub_prodMap_of_isNilpotent {T U : 
     isCompl_ker_quadraticCompanion_sub_prodMap hcomm hab hab' hunit⟩
 
 end CommRing
+
+section Doubling
+
+/-! ### The doubling map
+
+Let `r : M → N` be a linear map, `T` and `U` endomorphisms of `M`, and `A` and `Z` endomorphisms of
+`N`, such that `r ∘ T = (A + Z) ∘ r` and `r ∘ U = (A Z) ∘ r`. The *doubling map* is
+`Δ = r.coprod (Z ∘ₗ r) : (f, g) ↦ r f + Z (r g)` on `M × M`. -/
+
+variable {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {T U : Module.End R M} {A Z : Module.End R N} {r : M →ₗ[R] N}
+
+/-- **The doubling map intertwines the companion operator with `A`.** If `r ∘ T = (A + Z) ∘ r`
+and `r ∘ U = (A Z) ∘ r`, then the doubling map `(f, g) ↦ r f + Z (r g)` carries the companion
+operator of `T` and `U` to `A`. No commutation hypothesis is needed. -/
+theorem coprod_comp_quadraticCompanion (hT : r ∘ₗ T = (A + Z) ∘ₗ r)
+    (hU : r ∘ₗ U = (A * Z) ∘ₗ r) :
+    r.coprod (Z ∘ₗ r) ∘ₗ quadraticCompanion T U = A ∘ₗ r.coprod (Z ∘ₗ r) := by
+  have hT' (x : M) : r (T x) = A (r x) + Z (r x) := by simpa using LinearMap.congr_fun hT x
+  have hU' (x : M) : r (U x) = A (Z (r x)) := by simpa using LinearMap.congr_fun hU x
+  refine LinearMap.ext fun z ↦ ?_
+  simp only [comp_apply, coprod_apply, quadraticCompanion_apply, map_add, map_neg, hT', hU']
+  abel
+
+/-- **The doubling map on a root kernel.** Let `S` and `S'` be endomorphisms of `M` and `N` with
+`r ∘ S = S' ∘ r` and `S'` commuting with `Z`. Then the doubling map `(f, g) ↦ r f + Z (r g)`
+carries the root kernel `ker (C - diag(S))` of the companion operator into `ker (A - S')`. -/
+theorem map_ker_quadraticCompanion_sub_prodMap_le (hT : r ∘ₗ T = (A + Z) ∘ₗ r)
+    (hU : r ∘ₗ U = (A * Z) ∘ₗ r) {S : Module.End R M} {S' : Module.End R N}
+    (hS : r ∘ₗ S = S' ∘ₗ r) (hS' : Commute S' Z) :
+    (ker (quadraticCompanion T U - S.prodMap S)).map (r.coprod (Z ∘ₗ r)) ≤ ker (A - S') := by
+  have hS₁ (x : M) : r (S x) = S' (r x) := by simpa using LinearMap.congr_fun hS x
+  have hS₂ (y : N) : S' (Z y) = Z (S' y) := LinearMap.congr_fun hS'.eq y
+  rintro _ ⟨z, hz, rfl⟩
+  rw [SetLike.mem_coe, mem_ker, LinearMap.sub_apply, sub_eq_zero] at hz
+  rw [mem_ker, LinearMap.sub_apply, sub_eq_zero, ← comp_apply A,
+    ← coprod_comp_quadraticCompanion hT hU, comp_apply, hz]
+  simp [hS₁, hS₂]
+
+/-- **The doubling map on a graph.** If `r ∘ U = (A Z) ∘ r` and `U = b ξ` with `ξ` invertible, then
+on the graph `{(f, -ξ⁻¹ f)}` the doubling map satisfies
+`A (r f + Z (r (-ξ⁻¹ f))) = A (r f) - r (b f)`. -/
+theorem apply_coprod_apply_neg_inv_apply (hU : r ∘ₗ U = (A * Z) ∘ₗ r)
+    (ξ : (Module.End R M)ˣ) {b : Module.End R M} (hb : b * ξ = U) (f : M) :
+    A (r.coprod (Z ∘ₗ r) (f, -(↑ξ⁻¹ : Module.End R M) f)) = A (r f) - r (b f) := by
+  have hU' (x : M) : r (U x) = A (Z (r x)) := by simpa using LinearMap.congr_fun hU x
+  have hbf : b f = U ((↑ξ⁻¹ : Module.End R M) f) := by
+    rw [← hb, mul_apply_eq_comp, units_apply_inv_apply]
+  simp [hbf, hU', sub_eq_add_neg]
+
+/-- **The doubling map on a graph, for invertible `A`.** If `r ∘ U = (A Z) ∘ r` with `A`
+invertible and `U = b ξ` with `ξ` invertible, then on the graph `{(f, -ξ⁻¹ f)}` the doubling map is
+`f ↦ r f - A⁻¹ (r (b f))`. -/
+theorem coprod_apply_neg_inv_apply (A : (Module.End R N)ˣ)
+    (hU : r ∘ₗ U = ((A : Module.End R N) * Z) ∘ₗ r) (ξ : (Module.End R M)ˣ) {b : Module.End R M}
+    (hb : b * ξ = U) (f : M) :
+    r.coprod (Z ∘ₗ r) (f, -(↑ξ⁻¹ : Module.End R M) f) =
+      r f - (↑A⁻¹ : Module.End R N) (r (b f)) := by
+  rw [← units_inv_apply_apply A (r.coprod (Z ∘ₗ r) _), apply_coprod_apply_neg_inv_apply hU ξ hb,
+    map_sub, units_inv_apply_apply]
+
+end Doubling
+
+section Field
+
+variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+  {T U : Module.End K M} {A Z : Module.End K N} {r : M →ₗ[K] N}
+
+/-- **A common eigenvector in the kernel of the doubling map gives an eigenform.** Let `U` be
+injective and `r ∘ T = (A + Z) ∘ r`. If a nonzero `(f, g)` in the kernel of the doubling map
+`(f, g) ↦ r f + Z (r g)` is an eigenvector of the companion operator of `T` and `U`, with eigenvalue
+`ξ`, and of `diag(U)`, with eigenvalue `u`, then `f ≠ 0`, and `β = ξ` and `α = u ξ⁻¹` satisfy
+`α β ≠ 0`, `T f = (α + β) f`, `U f = α β f` and `A (r f) = α (r f)`. -/
+theorem exists_eigenvector_of_mem_ker_coprod (hUinj : Function.Injective U)
+    (hT : r ∘ₗ T = (A + Z) ∘ₗ r) {f g : M} (hfg : (f, g) ≠ 0)
+    (hΔ : r f + Z (r g) = 0) {ξ u : K} (hC : quadraticCompanion T U (f, g) = ξ • (f, g))
+    (hD : U.prodMap U (f, g) = u • (f, g)) :
+    ∃ α β : K, α * β ≠ 0 ∧ f ≠ 0 ∧ T f = (α + β) • f ∧ U f = (α * β) • f ∧
+      A (r f) = α • r f := by
+  obtain ⟨hC₁, hC₂⟩ : T f + U g = ξ • f ∧ -f = ξ • g := by simpa using hC
+  obtain ⟨hUf, hUg⟩ : U f = u • f ∧ U g = u • g := by simpa using hD
+  -- The eigenvalues `ξ` of `C` and `u` of `diag(U)` are nonzero, as is `f`, and `g = -ξ⁻¹ f`.
+  have hξ : ξ ≠ 0 := by
+    rintro hξ
+    rw [hξ, zero_smul, neg_eq_zero] at hC₂
+    rw [hC₂, map_zero, zero_add, hξ, zero_smul, ← map_zero U] at hC₁
+    exact hfg (by rw [hC₂, hUinj hC₁, Prod.mk_zero_zero])
+  have hu : u ≠ 0 := by
+    rintro hu
+    rw [hu, zero_smul, ← map_zero U] at hUf hUg
+    exact hfg (by rw [hUinj hUf, hUinj hUg, Prod.mk_zero_zero])
+  have hg : g = -(ξ⁻¹ • f) := by
+    rw [neg_eq_iff_eq_neg.1 hC₂, smul_neg, neg_neg, smul_smul, inv_mul_cancel₀ hξ, one_smul]
+  have hf : f ≠ 0 := by
+    rintro rfl
+    exact hfg (by rw [hg, smul_zero, neg_zero, Prod.mk_zero_zero])
+  -- `Δ (f, g) = 0` says that `Z (r f) = ξ (r f)`.
+  have hZ : Z (r f) = ξ • r f := by
+    rw [hg, map_neg, map_smul, map_neg, map_smul, add_neg_eq_zero] at hΔ
+    conv_rhs => rw [hΔ, smul_smul, mul_inv_cancel₀ hξ, one_smul]
+  have hTf : T f = (u * ξ⁻¹ + ξ) • f := by
+    rw [← sub_eq_iff_eq_add.2 hC₁.symm, hUg, hg]
+    module
+  refine ⟨u * ξ⁻¹, ξ, by simp [hξ, hu], hf, hTf, ?_, ?_⟩
+  · rw [hUf, mul_assoc, inv_mul_cancel₀ hξ, mul_one]
+  · have h : r (T f) = A (r f) + Z (r f) := by simpa using LinearMap.congr_fun hT f
+    rw [hTf, map_smul, hZ, add_smul] at h
+    exact (add_right_cancel h).symm
+
+/-- **A kernel vector of the doubling map gives a simultaneous eigenvector.** Let `M` be
+finite-dimensional over an algebraically closed field, `T` and `U` commuting endomorphisms of `M`
+with `U` injective, and `A` and `Z` commuting endomorphisms of `N` with `r ∘ T = (A + Z) ∘ r` and
+`r ∘ U = (A Z) ∘ r`. If the doubling map `(f, g) ↦ r f + Z (r g)` is not injective, there are
+scalars `α` and `β` with `α β ≠ 0` and a nonzero `f` with `T f = (α + β) f`, `U f = α β f` and
+`A (r f) = α (r f)`. -/
+theorem exists_eigenvector_of_not_injective_coprod [IsAlgClosed K] [FiniteDimensional K M]
+    (hTU : Commute T U) (hUinj : Function.Injective U) (hAZ : Commute A Z)
+    (hT : r ∘ₗ T = (A + Z) ∘ₗ r) (hU : r ∘ₗ U = (A * Z) ∘ₗ r)
+    (hΔ : ¬Function.Injective (r.coprod (Z ∘ₗ r))) :
+    ∃ α β : K, α * β ≠ 0 ∧ ∃ f : M, f ≠ 0 ∧ T f = (α + β) • f ∧ U f = (α * β) • f ∧
+      A (r f) = α • r f := by
+  have hU' (x : M) : r (U x) = A (Z (r x)) := by simpa using LinearMap.congr_fun hU x
+  have hAZ' (y : N) : A (Z y) = Z (A y) := LinearMap.congr_fun hAZ.eq y
+  set Δ := r.coprod (Z ∘ₗ r) with hΔdef
+  -- The kernel of `Δ` is stable under the companion operator `C` and under `diag(U)`.
+  have hC : Set.MapsTo (quadraticCompanion T U) (ker Δ) (ker Δ) := fun z hz ↦ by
+    rw [SetLike.mem_coe, mem_ker] at hz ⊢
+    rw [← comp_apply Δ, hΔdef, coprod_comp_quadraticCompanion hT hU, comp_apply, ← hΔdef, hz,
+      map_zero]
+  have hD : Set.MapsTo (U.prodMap U) (ker Δ) (ker Δ) := fun z hz ↦ by
+    rw [SetLike.mem_coe, mem_ker] at hz ⊢
+    have h : Δ (U.prodMap U z) = A (Z (Δ z)) := by simp [hΔdef, hU', hAZ']
+    rw [h, hz, map_zero, map_zero]
+  have : Nontrivial (ker Δ) :=
+    Submodule.nontrivial_iff_ne_bot.2 fun h ↦ hΔ (LinearMap.ker_eq_bot.1 h)
+  -- `C` and `diag(U)` commute, so they have a common eigenvector `(f, g)` in `ker Δ`.
+  have hCD : Commute (quadraticCompanion T U) (U.prodMap U) :=
+    (commute_prodMap_quadraticCompanion_iff.2 ⟨hTU.symm, Commute.refl U⟩).symm
+  obtain ⟨χ, ⟨⟨f, g⟩, hz⟩, hz0, hχ⟩ :=
+    TauCeti.exists_jointEigenvector_of_pairwise_commute_of_isAlgClosed
+      (fun b : Bool ↦ cond b ((quadraticCompanion T U).restrict hC) ((U.prodMap U).restrict hD))
+      (by
+        rintro (_ | _) (_ | _) h
+        · exact (h rfl).elim
+        · exact (LinearMap.restrict_commute hCD hC hD).symm
+        · exact LinearMap.restrict_commute hCD hC hD
+        · exact (h rfl).elim)
+  obtain ⟨α, β, hαβ, hf, hTf, hUf, hAf⟩ := exists_eigenvector_of_mem_ker_coprod hUinj hT
+    (fun h ↦ hz0 (Subtype.ext h)) (by simpa [hΔdef] using hz)
+    (Module.End.mem_eigenspace_iff.1 (eigenspace_restrict_le_eigenspace _ hC _ ⟨_, hχ true, rfl⟩))
+    (Module.End.mem_eigenspace_iff.1 (eigenspace_restrict_le_eigenspace _ hD _ ⟨_, hχ false, rfl⟩))
+  exact ⟨α, β, hαβ, f, hf, hTf, hUf, hAf⟩
+
+/-- **Injectivity of the doubling map.** Let `M` be finite-dimensional over an algebraically
+closed field, `T` and `U` commuting endomorphisms of `M` with `U` injective, and `A` and `Z`
+commuting endomorphisms of `N` with `r ∘ T = (A + Z) ∘ r` and `r ∘ U = (A Z) ∘ r`. If no nonzero
+`f` satisfies `T f = (α + β) f`, `U f = α β f` and `A (r f) = α (r f)` with `α β ≠ 0`, then the
+doubling map `(f, g) ↦ r f + Z (r g)` is injective. -/
+theorem injective_coprod_of_forall_eq_zero [IsAlgClosed K] [FiniteDimensional K M]
+    (hTU : Commute T U) (hUinj : Function.Injective U) (hAZ : Commute A Z)
+    (hT : r ∘ₗ T = (A + Z) ∘ₗ r) (hU : r ∘ₗ U = (A * Z) ∘ₗ r)
+    (h : ∀ α β : K, α * β ≠ 0 → ∀ f : M, T f = (α + β) • f → U f = (α * β) • f →
+      A (r f) = α • r f → f = 0) :
+    Function.Injective (r.coprod (Z ∘ₗ r)) := by
+  by_contra hΔ
+  obtain ⟨α, β, hαβ, f, hf, hTf, hUf, hAf⟩ :=
+    exists_eigenvector_of_not_injective_coprod hTU hUinj hAZ hT hU hΔ
+  exact hf (h α β hαβ f hTf hUf hAf)
+
+end Field
 
 end Module.End
