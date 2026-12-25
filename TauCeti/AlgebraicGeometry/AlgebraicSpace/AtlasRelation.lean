@@ -57,7 +57,7 @@ and if `s` is étale, then `F` is an algebraic space (Stacks, Spaces, Theorem 65
 * `TauCeti.AlgebraicGeometry.Spaces.exists_cover_isPullback_diag`: if moreover `(t, s)` is locally
   of finite type, the diagonal of `F` is fppf locally representable by monomorphisms of schemes that
   are locally of finite type and locally quasi-finite.
-* `TauCeti.AlgebraicGeometry.Spaces.diag_locallyQuasiFinite_of_isKernelPair` and
+* `TauCeti.AlgebraicGeometry.Spaces.diagonal_locallyQuasiFinite_of_isKernelPair` and
   `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.of_isKernelPair`: if moreover `F` is an
   fppf sheaf, its diagonal is representable by such monomorphisms.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_isKernelPair`: an fppf sheaf `F` with an
@@ -184,7 +184,7 @@ with an fppf locally surjective morphism `a : h_U ⟶ F` whose kernel pair is `h
 Then the diagonal of `F` is representable by monomorphisms of schemes that are locally of finite
 type, locally quasi-finite and separated. Neither `a` nor the diagonal is assumed to be
 representable. -/
-theorem diag_locallyQuasiFinite_of_isKernelPair (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
+theorem diagonal_locallyQuasiFinite_of_isKernelPair (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
     [Presheaf.IsLocallySurjective Scheme.fppfTopology a] [LocallyOfFiniteType (prod.lift t s)]
     (hk : IsKernelPair a (yoneda.map t) (yoneda.map s)) :
     MorphismProperty.presheaf
@@ -211,7 +211,7 @@ that `(t, s) : R ⟶ U × U` is locally of finite type, for instance if `t` is. 
 theorem RepresentableDiagonal.of_isKernelPair (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
     [Presheaf.IsLocallySurjective Scheme.fppfTopology a] [LocallyOfFiniteType (prod.lift t s)]
     (hk : IsKernelPair a (yoneda.map t) (yoneda.map s)) : RepresentableDiagonal F :=
-  representableDiagonal_iff_diag.2 (diag_locallyQuasiFinite_of_isKernelPair hF hk).rep
+  representableDiagonal_iff_diag.2 (diagonal_locallyQuasiFinite_of_isKernelPair hF hk).rep
 
 /-- **Algebraic spaces from étale kernel pairs** (Stacks, Spaces, Theorem 65.10.5 (02WW)). Let `F`
 be an fppf sheaf with an fppf locally surjective morphism `a : h_U ⟶ F` whose kernel pair is `h_R`

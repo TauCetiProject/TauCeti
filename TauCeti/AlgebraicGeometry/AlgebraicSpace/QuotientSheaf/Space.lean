@@ -29,7 +29,7 @@ The diagonal of `U/R` is representable for every equivalence relation `s, t` suc
 `(t, s) : R ⟶ U × U` is locally of finite type (`quotientSpace.representableDiagonal`), whether or
 not `s` and `t` are étale. Its base change along `h_{U × U} ⟶ U/R × U/R` is `(t, s)`, a
 monomorphism, so it is locally of finite type, locally quasi-finite and separated
-(`quotientSpace.diag_locallyQuasiFinite`).
+(`quotientSpace.diagonal_locallyQuasiFinite`).
 
 ## Main definitions
 
@@ -91,20 +91,20 @@ variable {R U : Scheme.{u}} {s t : R ⟶ U}
 /-- For an equivalence relation `s, t : R ⟶ U` such that `(t, s) : R ⟶ U × U` is locally of finite
 type, for instance an étale equivalence relation, the diagonal of `U/R` is representable by
 monomorphisms of schemes that are locally of finite type, locally quasi-finite and separated. -/
-theorem quotientSpace.diag_locallyQuasiFinite (h : IsEquivalenceRelation t s)
+theorem quotientSpace.diagonal_locallyQuasiFinite (h : IsEquivalenceRelation t s)
     [LocallyOfFiniteType (prod.lift t s)] :
     MorphismProperty.presheaf
       (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated ⊓
         MorphismProperty.monomorphisms Scheme.{u})
       (diag (quotientSpace s t)) :=
-  diag_locallyQuasiFinite_of_isKernelPair (quotientSheaf s t).property
+  diagonal_locallyQuasiFinite_of_isKernelPair (quotientSheaf s t).property
     (TauCeti.CategoryTheory.quotientSheaf.isKernelPair_yonedaπ h)
 
 /-- **The diagonal of `U/R` is representable by schemes**, for an equivalence relation
 `s, t : R ⟶ U` such that `(t, s) : R ⟶ U × U` is locally of finite type. -/
 theorem quotientSpace.representableDiagonal (h : IsEquivalenceRelation t s)
     [LocallyOfFiniteType (prod.lift t s)] : RepresentableDiagonal (quotientSpace s t) :=
-  representableDiagonal_iff_diag.2 (quotientSpace.diag_locallyQuasiFinite h).rep
+  representableDiagonal_iff_diag.2 (quotientSpace.diagonal_locallyQuasiFinite h).rep
 
 end EquivalenceRelation
 

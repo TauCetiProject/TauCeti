@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Descent.Fppf
 public import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Pullback
 
-import TauCeti.AlgebraicGeometry.Descent.Proper
 import TauCeti.AlgebraicGeometry.Sites.Big.Representability
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.CategoryTheory.EffectiveEpi.Representable
@@ -141,23 +140,6 @@ theorem presheaf_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated_of_i
   obtain ⟨X₀, h₁, h₂, h₃, ⟨e₀⟩⟩ :=
     p.exists_nonempty_representableBy_of_locallyQuasiFinite Φ e
   exact e₀.presheaf_of_hom_mem _ ⟨⟨h₂, h₃⟩, h₁⟩
-
-/-- Being locally of finite type, locally quasi-finite and separated satisfies fppf descent. -/
-instance descendsAlong_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated :
-    MorphismProperty.DescendsAlong
-      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated)
-      (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) := by
-  have : MorphismProperty.DescendsAlong @LocallyQuasiFinite.{u}
-      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
-    .of_le (Q := @Surjective) (inf_le_left.trans inf_le_left)
-  have : MorphismProperty.DescendsAlong (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite)
-      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
-    .inf (P := @LocallyOfFiniteType) (W := @LocallyQuasiFinite)
-  have : MorphismProperty.DescendsAlong
-      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated)
-      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
-    .inf (P := @LocallyOfFiniteType ⊓ @LocallyQuasiFinite) (W := @IsSeparated)
-  exact MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation _
 
 /-- **Fppf descent of representability over a sheaf.** Let `P` be a property of morphisms of schemes
 which is local on the target, satisfies fppf descent, and implies being locally of finite type,
