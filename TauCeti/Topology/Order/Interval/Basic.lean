@@ -48,7 +48,8 @@ A continuous strictly increasing function on a compact interval has a continuous
 its range, extended to the whole codomain by clamping.
 A function continuous on every closed interval `[a, b]` with `b ≥ a` is continuous on `[a, ∞)`, and
 one continuous on `[a, b]` for all `a < b` in a set `s` is continuous on `s`.
-A path that starts in an open set and leaves it has a first exit time.
+A path that starts in an open set and leaves it has a first exit time, and a path that ends in a
+closed set has a last entry time.
 A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` is so on `[a, b]`.
 
 ## Main results
@@ -127,6 +128,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   `[a, b]` has a continuous inverse on its range, clamped to be constant outside it.
 * `IsOpen.exists_first_exit` — a path continuous on `[a, b]` that starts in an open set and leaves
   it has a first exit time.
+* `IsClosed.exists_last_entry` — a path continuous on `[a, b]` that ends in a closed set has a last
+  entry time.
 -/
 
 public section
@@ -608,6 +611,44 @@ theorem _root_.IsOpen.exists_first_exit {α X : Type*} [ConditionallyCompleteLin
     ((hγ T hTA.1).mono (Ioo_subset_Icc_self.trans (Icc_subset_Icc le_rfl hTA.1.2))).tendsto
   exact ⟨T, hTA.1, hTpos, hTA.2, mem_closure_of_tendsto htend
     (eventually_nhdsWithin_of_forall fun t ht ↦ hbefore t ⟨ht.1.le, ht.2⟩), hbefore⟩
+
+/-- **Last entry into a closed set.** A path continuous on `[a, b]` that ends in a closed set `K`
+has a last entry time `σ`, the first time from which on it stays in `K`. If `σ` is not the starting
+time, then `K` is not a neighbourhood of `γ σ` within the image of the path. -/
+theorem _root_.IsClosed.exists_last_entry {α X : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α] [TopologicalSpace X] {K : Set X}
+    (hK : IsClosed K) {γ : α → X} {a b : α} (hγ : ContinuousOn γ (Icc a b)) (hab : a ≤ b)
+    (hb : γ b ∈ K) :
+    ∃ σ ∈ Icc a b, (∀ r ∈ Icc σ b, γ r ∈ K) ∧
+      (∀ s ∈ Icc a b, (∀ r ∈ Icc s b, γ r ∈ K) → σ ≤ s) ∧
+        (a < σ → K ∉ 𝓝[γ '' Icc a b] (γ σ)) := by
+  set T : Set α := {s ∈ Icc a b | ∀ r ∈ Icc s b, γ r ∈ K}
+  have hbT : b ∈ T := ⟨⟨hab, le_rfl⟩, fun r hr ↦ le_antisymm hr.2 hr.1 ▸ hb⟩
+  have hbdd : BddBelow T := ⟨a, fun s hs ↦ hs.1.1⟩
+  have hσ : sInf T ∈ Icc a b := ⟨le_csInf ⟨b, hbT⟩ fun s hs ↦ hs.1.1, csInf_le hbdd hbT⟩
+  have hgt (r : α) (hr : sInf T < r) (hrb : r ≤ b) : γ r ∈ K := by
+    obtain ⟨s, hs, hsr⟩ := exists_lt_of_csInf_lt ⟨b, hbT⟩ hr
+    exact hs.2 r ⟨hsr.le, hrb⟩
+  have hmem : ∀ r ∈ Icc (sInf T) b, γ r ∈ K := by
+    rcases hσ.2.eq_or_lt with h | h
+    · rw [h]
+      exact hbT.2
+    · have hcl := hγ.preimage_isClosed_of_isClosed isClosed_Icc hK
+      have hsub : Ioc (sInf T) b ⊆ Icc a b ∩ γ ⁻¹' K := fun r hr ↦
+        ⟨⟨hσ.1.trans hr.1.le, hr.2⟩, hgt r hr.1 hr.2⟩
+      rw [← closure_Ioc h.ne]
+      exact fun r hr ↦ (closure_minimal hsub hcl hr).2
+  refine ⟨sInf T, hσ, hmem, fun s hs h ↦ csInf_le hbdd ⟨hs, h⟩, fun haσ hσK ↦ ?_⟩
+  -- Otherwise the path is in `K` for a short time before `sInf T`.
+  have hev : {r | γ r ∈ K} ∈ 𝓝[≤] (sInf T) :=
+    nhdsWithin_le_of_mem (mem_of_superset (Icc_mem_nhdsLE haσ) (Icc_subset_Icc_right hσ.2))
+      ((hγ _ hσ).tendsto_nhdsWithin_image hσK)
+  obtain ⟨l, hl, hlK⟩ := (mem_nhdsLE_iff_exists_mem_Ico_Ioc_subset haσ).1 hev
+  obtain ⟨s, hls, hsσ⟩ := exists_between hl.2
+  refine hsσ.not_ge (csInf_le hbdd ⟨⟨hl.1.trans hls.le, hsσ.le.trans hσ.2⟩, fun r hr ↦ ?_⟩)
+  rcases le_or_gt r (sInf T) with h | h
+  · exact hlK ⟨hls.trans_le hr.1, h⟩
+  · exact hgt r h hr.2
 
 /-- The curve `δ ↦ b - δ` tends to `b` within `[a, b]` as `δ → 0⁺`. -/
 theorem tendsto_sub_nhdsGT_nhdsWithin_Icc {G : Type*} [AddCommGroup G] [LinearOrder G]

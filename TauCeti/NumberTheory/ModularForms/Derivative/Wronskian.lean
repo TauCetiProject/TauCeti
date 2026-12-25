@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-
-import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.NumberTheory.ModularForms.VectorValued.Slash
+import TauCeti.Geometry.Manifold.MFDeriv.Det
 
 /-!
 # The modular Wronskian
@@ -71,21 +71,18 @@ theorem det_serreIter_slash {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {
     (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) ∣[∑ t, (k + 2 * c t)] γ =
       fun τ ↦ A.det * (of fun i t ↦ serreIter k (c t) (F i) τ).det := by
   ext τ
-  have hd : denom γ τ ≠ 0 := denom_ne_zero γ τ
-  set M : Matrix ι ι ℂ := of fun i t ↦ serreIter k (c t) (F i) τ with hM
-  -- Column `t` of the matrix at `γ • τ` is `denom γ τ ^ (k + 2 c t)` times column `t` of `A * M`.
-  have hcol : (of fun i t ↦ serreIter k (c t) (F i) (γ • τ)) =
-      of fun i t ↦ denom γ τ ^ (k + 2 * c t) * (A * M) i t := by
+  let G (t : ι) (z : ℍ) (i : ι) := serreIter k (c t) (F i) z
+  have hG (t i : ι) :
+      ((fun z ↦ G t z i) ∣[k + 2 * c t] γ) τ = (A *ᵥ G t τ) i := by
+    simpa only [G, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct] using
+      congrFun (serreIter_slash_eq_sum hF hA (c t) i) τ
+  have hframe (z : ℍ) : frameMatrix G z = of (fun i t ↦ serreIter k (c t) (F i) z) := by
     ext i t
-    have h := congrFun (serreIter_slash_eq_sum hF hA (c t) i) τ
-    rw [ModularForm.SL_slash_apply, _root_.zpow_neg] at h
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h
-    simp only [of_apply, Matrix.mul_apply, hM]
-    rw [← h]
-    field_simp
-  rw [ModularForm.SL_slash_apply, hcol, det_mul_row, det_mul,
-    Finset.prod_zpow_eq_zpow_sum_of_isUnit _ hd.isUnit _, _root_.zpow_neg]
-  field_simp
+    simp only [frameMatrix_apply, of_apply, G]
+  have hdet := det_frameMatrix_smul G (fun t ↦ k + 2 * c t) τ hG
+  simp only [hframe] at hdet
+  rw [ModularForm.SL_slash_apply, hdet, _root_.zpow_neg]
+  field_simp [denom_ne_zero γ τ]
 
 /-- A constant change of the holomorphic family `F` by the matrix `P` multiplies every square
 determinant of its iterated Serre derivatives by `det P`, whatever iterate `c t` sits in
@@ -103,14 +100,8 @@ theorem det_serreIter_sum_smul {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)
 /-- A square determinant of iterated Serre derivatives of a holomorphic family is holomorphic,
 whatever iterate `c t` sits in column `t`. -/
 theorem mdifferentiable_det_serreIter {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) (k : ℤ)
-    (c : ι → ℕ) : MDiff fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det := by
-  have h : (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) = ∑ σ : Equiv.Perm ι,
-      (fun _ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ)) * ∏ t : ι, serreIter k (c t) (F (σ t)) := by
-    ext τ
-    simp [det_apply, Finset.sum_apply, Finset.prod_apply, Units.smul_def]
-  rw [h]
-  exact MDifferentiable.sum fun σ _ ↦ mdifferentiable_const.mul
-    (MDifferentiable.prod fun t _ ↦ mdifferentiable_serreIter (hF _) k (c t))
+    (c : ι → ℕ) : MDiff fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det :=
+  MDifferentiable.matrix_det fun i t ↦ mdifferentiable_serreIter (hF i) k (c t)
 
 /-- The modular Wronskian of `F : Fin s → ℍ → ℂ` in weight `k`: the determinant of the matrix
 whose entry in row `i` and column `j` is the iterated Serre derivative `∂_k^[j] (F i)`. -/

@@ -39,6 +39,11 @@ of sections.
 * `AlgebraicGeometry.Scheme.Modules.tmulRight`: the linear map `t ↦ t ⊗ e` on sections.
 * `AlgebraicGeometry.Scheme.Modules.tensorWithSection`: tensoring by a global section.
 * `AlgebraicGeometry.Scheme.Modules.tensorPowSection`: the tensor powers `eⁿ ∈ Γ(Lⁿ, U)`.
+* `AlgebraicGeometry.Scheme.Modules.tensorPowProdSection`, bundled as the multilinear map
+  `AlgebraicGeometry.Scheme.Modules.tensorPowProdMultilinear`: the product
+  `e 0 ⊗ (e 1 ⊗ (⋯ ⊗ 1))` of a family of `m` sections, a section of `Lᵐ`.
+* `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections`: the product `Γ(Lᵐ, U) × Γ(Lⁿ, U) →
+  Γ(Lⁿ⁺ᵐ, U)` of sections of tensor powers, through the block decomposition `Lᵐ ⊗ Lⁿ ≅ Lⁿ⁺ᵐ`.
 
 ## Main results
 
@@ -51,6 +56,8 @@ of sections.
   the pure tensor under the sheafification unit.
 * `AlgebraicGeometry.Scheme.Modules.tensorStalkEquiv_germ_tmulRight`: the germ of `s ⊗ t`
   corresponds to `s_x ⊗ t_x`.
+* `AlgebraicGeometry.Scheme.Modules.stalk_tensor_induction`: the germs of pure tensors of sections
+  over a basis of opens generate the stalks of `M ⊗ N`.
 * `AlgebraicGeometry.Scheme.Modules.bijective_tmulRight` and
   `AlgebraicGeometry.Scheme.Modules.bijective_tmulRight_tensorPowSection`: `t ↦ t ⊗ eⁿ` is bijective
   when `e` is a basis of `L` over `U`.
@@ -58,6 +65,9 @@ of sections.
   over `U`, then `eⁿ` is a basis of `Lⁿ` over `U`.
 * `AlgebraicGeometry.Scheme.Modules.tmulRight_tensorPowSection_add`: tensoring `t ⊗ eᵐ` with `eⁿ`
   gives `t ⊗ eⁿ⁺ᵐ` under the associator and the block decomposition `Lᵐ ⊗ Lⁿ ≅ Lⁿ⁺ᵐ`.
+* `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections_smul_tensorPowSection`: in a frame `e`,
+  the product of `a eᵐ` and `b eⁿ` is `(a b) eⁿ⁺ᵐ`; products commute with restriction
+  (`AlgebraicGeometry.Scheme.Modules.map_mulTensorPowSections`).
 
 ## References
 
@@ -150,6 +160,34 @@ theorem tensorStalkEquiv_germ_tmulRight {N : X.Modules} {U : X.Opens}
   rw [tmulRight_apply]
   exact TauCeti.SheafOfModules.tensorStalkEquivMonoidal_germ X.sheaf F N x U hx s t
 
+/-- **Induction on the stalk of a tensor product.** The stalk of `M ⊗ N` at `x` is generated under
+addition by the germs of the pure tensors `m ⊗ n` of sections over the members of a basis of opens
+that contain `x` and lie in a given neighbourhood `V` of `x`. -/
+@[elab_as_elim]
+theorem stalk_tensor_induction {M N : X.Modules} {ι : Type*} {B : ι → X.Opens}
+    (hB : Opens.IsBasis (Set.range B)) {x : X} {V : X.Opens} (hxV : x ∈ V)
+    {motive : (M ⊗ N).presheaf.stalk x → Prop}
+    (tmul : ∀ (i : ι) (hx : x ∈ B i), B i ≤ V → ∀ (m : Γ(M, B i)) (n : Γ(N, B i)),
+      motive ((M ⊗ N).presheaf.germ (B i) x hx (tmulRight M n m)))
+    (add : ∀ a b, motive a → motive b → motive (a + b))
+    (z : (M ⊗ N).presheaf.stalk x) : motive z := by
+  let e := TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf M N x
+  obtain ⟨w, rfl⟩ := e.symm.surjective z
+  induction w using TensorProduct.inductionOn with
+  | tmul a b =>
+    obtain ⟨U₁, hx₁, m, rfl⟩ := M.presheaf.exists_germ_eq a
+    obtain ⟨U₂, hx₂, n, rfl⟩ := N.presheaf.exists_germ_eq b
+    obtain ⟨_, ⟨i, rfl⟩, hx, hle⟩ := Opens.isBasis_iff_nbhd.mp hB
+      (show x ∈ V ⊓ (U₁ ⊓ U₂) from ⟨hxV, hx₁, hx₂⟩)
+    obtain ⟨hV, h₁, h₂⟩ : B i ≤ V ∧ B i ≤ U₁ ∧ B i ≤ U₂ := by simpa only [le_inf_iff] using hle
+    have h := tmul i hx hV (M.presheaf.map (homOfLE h₁).op m) (N.presheaf.map (homOfLE h₂).op n)
+    rw [← TopCat.Presheaf.germ_res_apply M.presheaf (homOfLE h₁) x hx m,
+      ← TopCat.Presheaf.germ_res_apply N.presheaf (homOfLE h₂) x hx n]
+    rw [tmulRight_apply] at h
+    exact (congrArg motive (TauCeti.SheafOfModules.tensorStalkEquivMonoidal_symm_tmul_germ
+      X.sheaf M N x (B i) hx _ _)).mpr h
+  | add a b ha hb => rw [map_add]; exact add _ _ ha hb
+
 /-- Tensoring with `e` is linear in `e`. -/
 @[simp]
 theorem tmulRight_smul {U : X.Opens} (r : Γ(X, U)) (e : Γ(L, U)) (t : Γ(F, U)) :
@@ -200,6 +238,15 @@ theorem whiskerRight_app_tmulRight {F' : X.Modules} (g : F ⟶ F') {U : X.Opens}
   -- As in `whiskerLeft_app_tmulRight`, `h` is the claim with `tmulRight` unfolded.
   exact h.symm
 
+/-- Morphisms `a : F ⟶ F'` and `b : L ⟶ L'` act on `t ⊗ e` factorwise:
+`(a ⊗ₘ b) (t ⊗ e) = a t ⊗ b e`. -/
+@[simp]
+theorem tensorHom_app_tmulRight {F' L' : X.Modules} (a : F ⟶ F') (b : L ⟶ L') {U : X.Opens}
+    (e : Γ(L, U)) (t : Γ(F, U)) :
+    (a ⊗ₘ b).app U (tmulRight F e t) = tmulRight F' (b.app U e) (a.app U t) := by
+  rw [MonoidalCategory.tensorHom_def, Hom.comp_app, ConcreteCategory.comp_apply,
+    whiskerRight_app_tmulRight, whiskerLeft_app_tmulRight]
+
 /-- The right unitor `F ⊗ 𝒪_X ≅ F` sends `t ⊗ r` to `r • t`. -/
 theorem rightUnitor_hom_app_tmulRight {U : X.Opens} (r : Γ(X, U)) (t : Γ(F, U)) :
     (ρ_ F).hom.app U (tmulRight F (L := 𝟙_ X.Modules) r t) = r • t := by
@@ -243,6 +290,14 @@ theorem associator_hom_app_tmulRight {G : X.Modules} {U : X.Opens} (e' : Γ(G, U
   -- The associator and whiskerings of `ModuleCat` act on pure tensors as expected, and the
   -- sections functor applies `Hom.app`, so `h` is the claim with `tmulRight` unfolded.
   exact h
+
+/-- The inverse associator `F ⊗ (L ⊗ G) ≅ (F ⊗ L) ⊗ G` sends `t ⊗ (e ⊗ e')` to `(t ⊗ e) ⊗ e'`. -/
+@[simp]
+theorem associator_inv_app_tmulRight {G : X.Modules} {U : X.Opens} (e' : Γ(G, U))
+    (e : Γ(L, U)) (t : Γ(F, U)) :
+    (α_ F L G).inv.app U (tmulRight F (tmulRight L e' e) t) =
+      tmulRight (F ⊗ L) e' (tmulRight F e t) := by
+  rw [← associator_hom_app_tmulRight, Iso.modules_hom_inv_id_app_apply]
 
 /-- Restriction to an open subscheme commutes with tensoring sections: the tensor map
 `F|_Y ⊗ L|_Y ⟶ (F ⊗ L)|_Y` of the restriction along an open immersion `j : Y ⟶ X` sends `t ⊗ e`
@@ -412,23 +467,114 @@ theorem tensorPowSection_succ {U : X.Opens} (e : Γ(L, U)) (n : ℕ) :
     tensorPowSection e (n + 1) = tmulRight L (tensorPowSection e n) e :=
   (rfl)
 
-/-- The tensor powers of `r • e` are `(r • e)ⁿ = rⁿ • eⁿ`. -/
+/-- The product `e 0 ⊗ (e 1 ⊗ (⋯ ⊗ 1))` of a family of `m` sections of `L` over `U`, a section of
+the tensor power `Lᵐ`, nested to the right as `tensorPowSection`. -/
+noncomputable def tensorPowProdSection {U : X.Opens} : {m : ℕ} → (Fin m → Γ(L, U)) →
+    Γ(tensorPow L m, U)
+  | 0, _ => (1 : Γ(X, U))
+  | _ + 1, e => tmulRight L (tensorPowProdSection (Fin.tail e)) (e 0)
+
+/-- The product of the empty family of sections is the unit section `1` of `𝒪_X`. -/
+@[simp]
+theorem tensorPowProdSection_zero {U : X.Opens} (e : Fin 0 → Γ(L, U)) :
+    tensorPowProdSection e = (1 : Γ(X, U)) :=
+  (rfl)
+
+/-- The product of `m + 1` sections is `e 0 ⊗ (e 1 ⊗ ⋯)`. -/
+theorem tensorPowProdSection_succ {U : X.Opens} {m : ℕ} (e : Fin (m + 1) → Γ(L, U)) :
+    tensorPowProdSection e = tmulRight L (tensorPowProdSection (Fin.tail e)) (e 0) :=
+  (rfl)
+
+/-- The product of a constant family of `m` sections is the `m`-th tensor power of the section. -/
+@[simp]
+theorem tensorPowProdSection_const {U : X.Opens} (e : Γ(L, U)) (m : ℕ) :
+    tensorPowProdSection (fun _ : Fin m ↦ e) = tensorPowSection e m := by
+  induction m with
+  | zero => rw [tensorPowSection_zero, tensorPowProdSection_zero]
+  | succ m ih =>
+    rw [tensorPowSection_succ, ← ih, tensorPowProdSection_succ, Fin.tail_def]
+
+/-- Products of sections commute with restriction. -/
+theorem map_tensorPowProdSection {U W : X.Opens} (i : W ⟶ U) {m : ℕ} (e : Fin m → Γ(L, U)) :
+    (tensorPow L m).presheaf.map i.op (tensorPowProdSection e) =
+      tensorPowProdSection fun a ↦ L.presheaf.map i.op (e a) := by
+  induction m with
+  -- The restriction maps of the unit `𝒪_X` are those of the structure sheaf, which preserve `1`.
+  | zero => exact map_one (X.presheaf.map i.op).hom
+  | succ m ih =>
+    rw [tensorPowProdSection_succ, map_tmulRight, ih, tensorPowProdSection_succ]
+    simp only [Fin.tail_def]
+
+/-- A product of sections is additive in each factor. -/
+private theorem tensorPowProdSection_update_add {U : X.Opens} {m : ℕ} (e : Fin m → Γ(L, U))
+    (a : Fin m) (y y' : Γ(L, U)) :
+    tensorPowProdSection (Function.update e a (y + y')) =
+      tensorPowProdSection (Function.update e a y) +
+        tensorPowProdSection (Function.update e a y') := by
+  induction m with
+  | zero => exact a.elim0
+  | succ m ih =>
+    rw [tensorPowProdSection_succ, tensorPowProdSection_succ, tensorPowProdSection_succ]
+    cases a using Fin.cases with
+    | zero =>
+      simp only [Fin.tail_update_zero, Function.update_self]
+      exact map_add _ y y'
+    | succ b =>
+      simp only [Fin.tail_update_succ, ne_eq, (Fin.succ_ne_zero b).symm, not_false_eq_true,
+        Function.update_of_ne]
+      rw [ih, tmulRight_add]
+
+/-- A product of sections is homogeneous in each factor. -/
+private theorem tensorPowProdSection_update_smul {U : X.Opens} {m : ℕ} (e : Fin m → Γ(L, U))
+    (a : Fin m) (c : Γ(X, U)) (y : Γ(L, U)) :
+    tensorPowProdSection (Function.update e a (c • y)) =
+      c • tensorPowProdSection (Function.update e a y) := by
+  induction m with
+  | zero => exact a.elim0
+  | succ m ih =>
+    rw [tensorPowProdSection_succ, tensorPowProdSection_succ]
+    cases a using Fin.cases with
+    | zero =>
+      simp only [Fin.tail_update_zero, Function.update_self]
+      exact _root_.map_smul _ c y
+    | succ b =>
+      simp only [Fin.tail_update_succ, ne_eq, (Fin.succ_ne_zero b).symm, not_false_eq_true,
+        Function.update_of_ne]
+      rw [ih, tmulRight_smul]
+
+variable (L) in
+/-- The product of `m` sections of `L` over `U` as a multilinear map
+`Γ(L, U)ᵐ → Γ(Lᵐ, U)` over `Γ(X, U)`: `tensorPowProdSection`. -/
+noncomputable def tensorPowProdMultilinear (U : X.Opens) (m : ℕ) :
+    MultilinearMap (RingHom.id (Γ(X, U) : Type _)) (fun _ : Fin m ↦ Γ(L, U))
+      Γ(tensorPow L m, U) where
+  toFun := tensorPowProdSection
+  -- the lemmas above are stated for the default decidable equality on `Fin m`
+  map_update_add' e a y y' := by convert tensorPowProdSection_update_add e a y y'
+  map_update_smul' e a c y := by
+    rw [RingHom.id_apply]
+    convert tensorPowProdSection_update_smul e a c y
+
+/-- The multilinear map of products of sections is `tensorPowProdSection`. -/
+@[simp]
+theorem tensorPowProdMultilinear_apply {U : X.Opens} {m : ℕ} (e : Fin m → Γ(L, U)) :
+    tensorPowProdMultilinear L U m e = tensorPowProdSection e :=
+  (rfl)
+
+/-- The tensor powers of `r • e` are `(r • e)ⁿ = rⁿ • eⁿ`: the case of a constant family of
+`MultilinearMap.map_smul_univ` for `tensorPowProdMultilinear`. -/
 theorem tensorPowSection_smul {U : X.Opens} (r : Γ(X, U)) (e : Γ(L, U)) (n : ℕ) :
     tensorPowSection (r • e) n = r ^ n • tensorPowSection e n := by
-  induction n with
-  | zero => rw [pow_zero, one_smul, tensorPowSection_zero, tensorPowSection_zero]
-  | succ n ih =>
-    rw [tensorPowSection_succ, tensorPowSection_succ, ih, tmulRight_smul, LinearMap.map_smul,
-      smul_smul, pow_succ]
+  simpa only [tensorPowProdMultilinear_apply, tensorPowProdSection_const, RingHom.id_apply,
+    Finset.prod_const, Finset.card_univ, Fintype.card_fin] using
+    (tensorPowProdMultilinear L U n).map_smul_univ (fun _ ↦ r) fun _ ↦ e
 
-/-- Tensor powers of sections commute with restriction. -/
+/-- Tensor powers of sections commute with restriction: the case of a constant family of
+`map_tensorPowProdSection`. -/
 theorem map_tensorPowSection {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (n : ℕ) :
     (tensorPow L n).presheaf.map i.op (tensorPowSection e n) =
       tensorPowSection (L.presheaf.map i.op e) n := by
-  induction n with
-  -- The restriction maps of the unit `𝒪_X` are those of the structure sheaf, which preserve `1`.
-  | zero => exact map_one (X.presheaf.map i.op).hom
-  | succ n ih => rw [tensorPowSection_succ, map_tmulRight, ih, tensorPowSection_succ]
+  simpa only [tensorPowProdSection_const] using map_tensorPowProdSection i fun _ : Fin n ↦ e
 
 /-- Tensoring with `eⁿ` commutes with restriction. -/
 theorem map_tmulRight_tensorPowSection {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (n : ℕ)
@@ -510,6 +656,97 @@ theorem bijective_tmulRight_tensorPowSection {U : X.Opens} (e : Γ(L, U))
       Function.Bijective fun r : Γ(X, W) ↦ r • L.presheaf.map i.op e) (n : ℕ) :
     Function.Bijective (tmulRight F (tensorPowSection e n)) :=
   bijective_tmulRight F _ (bijective_smul_tensorPowSection e he n)
+
+/-! ### Products of sections of tensor powers -/
+
+section Mul
+
+variable {U : X.Opens} {m n : ℕ}
+
+/-- The product `s t ∈ Γ(Lⁿ⁺ᵐ, U)` of sections `s ∈ Γ(Lᵐ, U)` and `t ∈ Γ(Lⁿ, U)`: the image of
+`s ⊗ t` under the block decomposition `Lᵐ ⊗ Lⁿ ≅ Lⁿ⁺ᵐ` (`TauCeti.tensorPowAddIso`). -/
+def mulTensorPowSections (s : Γ(tensorPow L m, U)) (t : Γ(tensorPow L n, U)) :
+    Γ(tensorPow L (n + m), U) :=
+  (tensorPowAddIso L m n).hom.app U (tmulRight (tensorPow L m) t s)
+
+/-- The product of sections of tensor powers is the image of `s ⊗ t` under the block
+decomposition of tensor powers. -/
+theorem mulTensorPowSections_def (s : Γ(tensorPow L m, U)) (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections s t = (tensorPowAddIso L m n).hom.app U (tmulRight (tensorPow L m) t s) :=
+  (rfl)
+
+/-- The product of sections of tensor powers is linear in the first factor. -/
+@[simp]
+theorem mulTensorPowSections_smul_left (r : Γ(X, U)) (s : Γ(tensorPow L m, U))
+    (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections (r • s) t = r • mulTensorPowSections s t := by
+  rw [mulTensorPowSections_def, mulTensorPowSections_def, LinearMap.map_smul, Hom.app_smul]
+
+/-- The product of sections of tensor powers is linear in the second factor. -/
+@[simp]
+theorem mulTensorPowSections_smul_right (r : Γ(X, U)) (s : Γ(tensorPow L m, U))
+    (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections s (r • t) = r • mulTensorPowSections s t := by
+  rw [mulTensorPowSections_def, mulTensorPowSections_def, tmulRight_smul, Hom.app_smul]
+
+/-- The product of sections of tensor powers is additive in the first factor. -/
+@[simp]
+theorem mulTensorPowSections_add_left (s₁ s₂ : Γ(tensorPow L m, U)) (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections (s₁ + s₂) t = mulTensorPowSections s₁ t + mulTensorPowSections s₂ t := by
+  simp only [mulTensorPowSections_def, map_add]
+
+/-- The product of sections of tensor powers is additive in the second factor. -/
+@[simp]
+theorem mulTensorPowSections_add_right (s : Γ(tensorPow L m, U)) (t₁ t₂ : Γ(tensorPow L n, U)) :
+    mulTensorPowSections s (t₁ + t₂) = mulTensorPowSections s t₁ + mulTensorPowSections s t₂ := by
+  simp only [mulTensorPowSections_def, tmulRight_add, map_add]
+
+/-- The product of sections of tensor powers vanishes when the first factor is zero. -/
+@[simp]
+theorem mulTensorPowSections_zero_left (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections (0 : Γ(tensorPow L m, U)) t = 0 := by
+  simp only [mulTensorPowSections_def, map_zero]
+
+/-- The product of sections of tensor powers vanishes when the second factor is zero. -/
+@[simp]
+theorem mulTensorPowSections_zero_right (s : Γ(tensorPow L m, U)) :
+    mulTensorPowSections s (0 : Γ(tensorPow L n, U)) = 0 := by
+  simp only [mulTensorPowSections_def, tmulRight_zero, map_zero]
+
+/-- The product with a section of degree zero, that is a regular function `r`, is multiplication
+by `r`. -/
+theorem mulTensorPowSections_degree_zero_left (r : Γ(X, U)) (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections (L := L) (m := 0) r t = r • t :=
+  -- `tensorPow L 0` is the monoidal unit by definition, so the left unitor applies to `r`.
+  ((mulTensorPowSections_def (L := L) (m := 0) r t).trans
+    (congrArg (fun e ↦ e.hom.app U (tmulRight (tensorPow L 0) t r))
+      (tensorPowAddIso_zero L n))).trans (leftUnitor_hom_app_tmulRight r t)
+
+/-- The product of the powers `eᵐ` and `eⁿ` of a section is `eⁿ⁺ᵐ`. -/
+@[simp]
+theorem mulTensorPowSections_tensorPowSection (e : Γ(L, U)) (m n : ℕ) :
+    mulTensorPowSections (tensorPowSection e m) (tensorPowSection e n) =
+      tensorPowSection e (n + m) :=
+  tensorPowAddIso_hom_app_tmulRight_tensorPowSection e m n
+
+/-- In a frame `e`, the product of `a eᵐ` and `b eⁿ` is `(a b) eⁿ⁺ᵐ`. -/
+theorem mulTensorPowSections_smul_tensorPowSection (e : Γ(L, U)) (a b : Γ(X, U)) (m n : ℕ) :
+    mulTensorPowSections (a • tensorPowSection e m) (b • tensorPowSection e n) =
+      (a * b) • tensorPowSection e (n + m) := by
+  rw [mulTensorPowSections_smul_left, mulTensorPowSections_smul_right,
+    mulTensorPowSections_tensorPowSection, smul_smul]
+
+/-- Products of sections of tensor powers commute with restriction to a smaller open. -/
+@[simp]
+theorem map_mulTensorPowSections {V : X.Opens} (i : V ⟶ U) (s : Γ(tensorPow L m, U))
+    (t : Γ(tensorPow L n, U)) :
+    (tensorPow L (n + m)).presheaf.map i.op (mulTensorPowSections s t) =
+      mulTensorPowSections ((tensorPow L m).presheaf.map i.op s)
+        ((tensorPow L n).presheaf.map i.op t) := by
+  rw [mulTensorPowSections_def, mulTensorPowSections_def,
+    ← (tensorPowAddIso L m n).hom.naturality_apply, map_tmulRight]
+
+end Mul
 
 end
 
