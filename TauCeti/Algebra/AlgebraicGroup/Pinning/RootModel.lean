@@ -51,11 +51,11 @@ structure RootModel (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
   range_root_eq : Set.range (fun i ↦ Multiplicative.ofAdd (characterEquiv (P.root i))) =
     Derivation.nontrivialAdjointWeights T.coordinateMap.hom
   /-- The specified base consists of the simple roots relative to the subgroup. -/
-  mem_support_iff_isSimpleRoot : ∀ i, i ∈ b.support ↔ T.IsSimpleRoot B (characterEquiv (P.root i))
+  isSimpleRoot_root_iff : ∀ i, T.IsSimpleRoot B (characterEquiv (P.root i)) ↔ i ∈ b.support
   /-- The Weyl group of the torus identified with that of the datum. -/
   weylGroupEquiv : BialgHom.weylGroup T.coordinateMap.hom T.surjective ≃* P.weylGroup
   /-- The two actions agree on the full character lattice. -/
-  weylGroupEquiv_apply : ∀ w x, characterEquiv ((weylGroupEquiv w).val.weightMap x) =
+  weylGroupEquiv_apply : ∀ w x, characterEquiv (weylGroupEquiv w • x) =
     Multiplicative.toAdd (w.val (.ofAdd (characterEquiv x)))
 
 namespace RootModel
@@ -63,7 +63,7 @@ namespace RootModel
 variable {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
   (M : T.RootModel B b)
 
-attribute [simp] weylGroupEquiv_apply
+attribute [simp] isSimpleRoot_root_iff weylGroupEquiv_apply
 
 /-- Membership in the nontrivial adjoint weights amounts to coming from a root
 of the given datum. -/
@@ -79,23 +79,11 @@ theorem mem_nontrivialAdjointWeights_iff (χ : Multiplicative (ULift.{u} (Fin r)
       Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
   (M.mem_nontrivialAdjointWeights_iff _).mpr ⟨i, rfl⟩
 
-/-- Test simplicity of a specified root using the support of the base. -/
-@[simp] theorem isSimpleRoot_root_iff (i : ι) :
-    T.IsSimpleRoot B (M.characterEquiv (P.root i)) ↔ i ∈ b.support :=
-  (M.mem_support_iff_isSimpleRoot i).symm
-
-/-- A normalizer action on characters computes the Weyl action on weights. -/
-@[simp] theorem characterEquiv_weylGroupEquiv_smul
-    (w : BialgHom.weylGroup T.coordinateMap.hom T.surjective) (x : X) :
-    M.characterEquiv (M.weylGroupEquiv w • x) =
-      Multiplicative.toAdd (w.val (.ofAdd (M.characterEquiv x))) :=
-  M.weylGroupEquiv_apply w x
-
 /-- The action on characters corresponding to a Weyl element of the root datum. -/
 @[simp] theorem weylGroupEquiv_symm_apply (w : P.weylGroup) (x : X) :
     (M.weylGroupEquiv.symm w).val (.ofAdd (M.characterEquiv x)) =
       .ofAdd (M.characterEquiv (w • x)) := by
-  have h := M.characterEquiv_weylGroupEquiv_smul (M.weylGroupEquiv.symm w) x
+  have h := M.weylGroupEquiv_apply (M.weylGroupEquiv.symm w) x
   rw [MulEquiv.apply_symm_apply] at h
   exact congrArg Multiplicative.ofAdd h.symm
 
@@ -109,9 +97,9 @@ theorem isSimpleRoot_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
     obtain ⟨i, hi⟩ := (M.mem_nontrivialAdjointWeights_iff _).mp
       ((T.isPositiveRoot_iff B α).mp hpos).1
     have he := Multiplicative.ofAdd.injective hi
-    exact ⟨i, (M.mem_support_iff_isSimpleRoot i).mpr (he.symm ▸ h), he⟩
+    exact ⟨i, (M.isSimpleRoot_root_iff i).mp (he.symm ▸ h), he⟩
   · rintro ⟨i, hi, rfl⟩
-    exact (M.mem_support_iff_isSimpleRoot i).mp hi
+    exact (M.isSimpleRoot_root_iff i).mpr hi
 
 /-- The character identification determines the model, including the Weyl action. -/
 @[ext] theorem ext {M N : T.RootModel B b} (h : M.characterEquiv = N.characterEquiv) :
@@ -124,9 +112,8 @@ theorem isSimpleRoot_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
     apply LinearEquiv.ext
     intro x
     apply N.characterEquiv.injective
-    have he := M.weylGroupEquiv_apply w x
-    rw [h, ← N.weylGroupEquiv_apply] at he
-    simpa only [RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightEquiv_apply] using he
+    change N.characterEquiv (M.weylGroupEquiv w • x) = N.characterEquiv (N.weylGroupEquiv w • x)
+    rw [N.weylGroupEquiv_apply, ← h, M.weylGroupEquiv_apply]
   cases M
   cases N
   congr

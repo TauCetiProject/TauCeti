@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
-public import TauCeti.RingTheory.RingHom.ArcCover
+public import TauCeti.RingTheory.RingHom.Arc.Cover
 
 import TauCeti.Algebra.Algebra.Prod
 import TauCeti.LinearAlgebra.Unimodular

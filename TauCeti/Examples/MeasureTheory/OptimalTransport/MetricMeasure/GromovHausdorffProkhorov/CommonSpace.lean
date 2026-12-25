@@ -20,8 +20,9 @@ import TauCeti.MeasureTheory.Measure.Subtype
 The intervals `[0, 1 + 1 / (n + 1)]` with their uniform measures converge to `[0, 1]` with Lebesgue
 measure for the Gromov–Hausdorff–Prokhorov distance. All of them lie in `ℝ`, where the Hausdorff
 distances to `[0, 1]` are at most `1 / (n + 1)` and the measures converge weakly, so
-`TauCeti.tendsto_ghpEDist_zero_of_isometry` applies. No interval of the sequence equals `[0, 1]`:
-the images in a common space need only converge.
+`TauCeti.tendsto_ghpEDist_zero_of_isometry` applies, and the classes converge in the
+Gromov–Hausdorff–Prokhorov space. No interval of the sequence equals `[0, 1]`: the images in a
+common space need only converge.
 -/
 
 public section
@@ -80,24 +81,49 @@ private theorem levyProkhorovEDist_map_le (n : ℕ) :
   refine ENNReal.ofReal_le_ofReal (abs_le.2 ⟨?_, ?_⟩) <;>
     nlinarith [x.property.1, x.property.2]
 
-/-- The uniform measures on `[0, 1 + 1 / (n + 1)]` converge to Lebesgue measure on `[0, 1]` for the
-Gromov–Hausdorff–Prokhorov distance. -/
-example : Tendsto (fun n ↦ ghpEDist (uniformIcc n) (volume : Measure unitInterval)) atTop
-    (𝓝 0) := by
+/-- In `ℝ`, the intervals `[0, 1 + 1 / (n + 1)]` converge to `[0, 1]` in Hausdorff distance. -/
+theorem tendsto_hausdorffEDist_range :
+    Tendsto (fun n : ℕ ↦ hausdorffEDist (range ((↑) : Icc (0 : ℝ) (1 + 1 / (n + 1)) → ℝ))
+      (range ((↑) : unitInterval → ℝ))) atTop (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat)
+    (fun _ ↦ zero_le) hausdorffEDist_range_le
+
+/-- In `ℝ`, the uniform measures on `[0, 1 + 1 / (n + 1)]` converge weakly to Lebesgue measure on
+`[0, 1]`. -/
+theorem tendsto_map_uniformIcc :
+    Tendsto (fun n ↦ (uniformIcc n).toProbabilityMeasure.map Subtype.val) atTop
+      (𝓝 ((volume : Measure unitInterval).toProbabilityMeasure.map Subtype.val)) := by
   have hlim : Tendsto (fun n : ℕ ↦ ENNReal.ofReal (1 / (n + 1))) atTop (𝓝 0) := by
     simpa using ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat
-  refine tendsto_ghpEDist_zero_of_isometry (W := ℝ)
+  rw [ProbabilityMeasure.tendsto_iff_tendsto_levyProkhorovEDist]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
+    (fun _ ↦ zero_le) fun n ↦ ?_
+  simpa only [ProbabilityMeasure.toMeasure_map, Measure.coe_toProbabilityMeasure] using
+    levyProkhorovEDist_map_le n
+
+/-- The uniform measures on `[0, 1 + 1 / (n + 1)]` converge to Lebesgue measure on `[0, 1]` for the
+Gromov–Hausdorff–Prokhorov distance. -/
+theorem tendsto_ghpEDist_uniformIcc :
+    Tendsto (fun n ↦ ghpEDist (uniformIcc n) (volume : Measure unitInterval)) atTop (𝓝 0) :=
+  tendsto_ghpEDist_zero_of_isometry (W := ℝ)
     (μ := fun n ↦ (uniformIcc n).toProbabilityMeasure)
     (ν := (volume : Measure unitInterval).toProbabilityMeasure) (φ := fun _ ↦ (↑)) (ψ := (↑))
     (fun _ ↦ isometry_subtypeVal) isometry_subtypeVal
-    (fun _ ↦ measurable_subtypeVal.aemeasurable) measurable_subtypeVal.aemeasurable ?_ ?_
-  · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
-      (fun _ ↦ zero_le) hausdorffEDist_range_le
-  · rw [ProbabilityMeasure.tendsto_iff_tendsto_levyProkhorovEDist]
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
-      (fun _ ↦ zero_le) fun n ↦ ?_
-    simpa only [ProbabilityMeasure.toMeasure_map, Measure.coe_toProbabilityMeasure] using
-      levyProkhorovEDist_map_le n
+    (fun _ ↦ measurable_subtypeVal.aemeasurable) measurable_subtypeVal.aemeasurable
+    tendsto_hausdorffEDist_range tendsto_map_uniformIcc
+
+/-- The classes of these spaces converge in the Gromov–Hausdorff–Prokhorov space. -/
+example :
+    have (n : ℕ) : Nonempty (Icc (0 : ℝ) (1 + 1 / (n + 1))) :=
+      nonempty_of_isProbabilityMeasure (uniformIcc n)
+    Tendsto (fun n : ℕ ↦ toGHPSpace (Icc (0 : ℝ) (1 + 1 / (n + 1)))
+      (uniformIcc n).toProbabilityMeasure) atTop
+      (𝓝 (toGHPSpace unitInterval (volume : Measure unitInterval).toProbabilityMeasure)) := by
+  intro _
+  rw [tendsto_iff_edist_tendsto_0]
+  simpa only [ProbabilityMeasure.edist_toGHPSpace, Measure.coe_toProbabilityMeasure] using
+    tendsto_ghpEDist_uniformIcc
 
 /-- The images of the carriers in `ℝ` never coincide with the image of the limit. -/
 example (n : ℕ) : range ((↑) : Icc (0 : ℝ) (1 + 1 / (n + 1)) → ℝ) ≠

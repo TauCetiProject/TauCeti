@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.TransferInstance
+public import TauCeti.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 
 /-!
-# Strong-bidual reflexivity from dual identifications
+# Dual identifications and strong biduals
 
 Given topological linear isomorphisms `a : StrongDual 𝕜 E ≃L[𝕜] F` and
 `b : E ≃L[𝕜] StrongDual 𝕜 F`, `ContinuousLinearEquiv.bidualEquivOfDualEquiv` constructs the
@@ -18,6 +18,13 @@ strong bidual. When `a` and `b` are compatible with evaluation (`b x (a ℓ) = �
 agrees with canonical evaluation `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)`; swapping `a`
 and `b` via `bidualEquivOfDualEquiv b.symm a.symm` yields the corresponding strong-bidual
 equivalence on `F` (`ContinuousLinearEquiv.trans_bidualEquivOfDualEquiv`).
+
+Since the strong dual of a finite product is the product of the strong duals
+(`ContinuousLinearMap.piDomainEquivL`), an identification `A` of `W` with families of vectors of
+spaces `F i` dualizes to an identification `A.dualPi` of the strong dual of `W` with families of
+functionals on the `F i`, under which a functional pairs with a vector as the sum of the pairings
+of their coordinates (`ContinuousLinearEquiv.sum_dualPi_apply`). Applied to coordinates of a
+strong dual, this gives coordinates of the strong bidual.
 
 ## Main declarations
 
@@ -30,6 +37,8 @@ equivalence on `F` (`ContinuousLinearEquiv.trans_bidualEquivOfDualEquiv`).
   evaluation `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` when `b x (a ℓ) = ℓ x`.
 * `ContinuousLinearEquiv.trans_bidualEquivOfDualEquiv`: compatibility of `a` composed with
   `bidualEquivOfDualEquiv b.symm a.symm` against `b.arrowCongr (.refl 𝕜 𝕜)`.
+* `ContinuousLinearEquiv.dualPi`: coordinates of a space by families of vectors induce
+  coordinates of its strong dual by families of functionals.
 -/
 
 public section
@@ -85,5 +94,37 @@ theorem trans_bidualEquivOfDualEquiv
   simp [bidualEquivOfDualEquiv_eq_trans]
 
 end DualReflexivity
+
+section Pi
+
+variable {𝕜 ι W : Type*} [NormedField 𝕜] [Fintype ι] [DecidableEq ι]
+  [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W] {F : ι → Type*} [∀ i, AddCommGroup (F i)]
+  [∀ i, Module 𝕜 (F i)] [∀ i, TopologicalSpace (F i)]
+
+/-- Coordinates `A` of `W` by families of vectors of the spaces `F i` induce coordinates of the
+strong dual of `W` by families of functionals: the `i`-th coordinate of a functional `Φ` evaluates
+`Φ` on the vectors whose coordinates vanish off `i`. -/
+noncomputable def dualPi (A : W ≃L[𝕜] ∀ i, F i) :
+    StrongDual 𝕜 W ≃L[𝕜] ∀ i, StrongDual 𝕜 (F i) :=
+  (A.arrowCongr (.refl 𝕜 𝕜)).trans (ContinuousLinearMap.piDomainEquivL 𝕜 𝕜 F 𝕜)
+
+/-- A dual coordinate evaluates the functional on a vector with a single nonzero coordinate. -/
+@[simp]
+theorem dualPi_apply (A : W ≃L[𝕜] ∀ i, F i) (Φ : StrongDual 𝕜 W) (i : ι) (f : F i) :
+    A.dualPi Φ i f = Φ (A.symm (Pi.single i f)) := by
+  simp [dualPi]
+
+/-- A family of functionals acts on a vector through the coordinates of the vector. -/
+@[simp]
+theorem dualPi_symm_apply (A : W ≃L[𝕜] ∀ i, F i) (w : ∀ i, StrongDual 𝕜 (F i)) (L : W) :
+    A.dualPi.symm w L = ∑ i, w i (A L i) := by
+  simp [dualPi]
+
+/-- A functional pairs with a vector as the sum of the pairings of their coordinates. -/
+theorem sum_dualPi_apply (A : W ≃L[𝕜] ∀ i, F i) (Φ : StrongDual 𝕜 W) (L : W) :
+    ∑ i, A.dualPi Φ i (A L i) = Φ L := by
+  rw [← dualPi_symm_apply, symm_apply_apply]
+
+end Pi
 
 end ContinuousLinearEquiv

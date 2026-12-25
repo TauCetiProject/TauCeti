@@ -81,7 +81,6 @@ theorem kummerRatio_pos [DecidableEq F] (φ : Isogeny W₁ W₂)
 theorem kummerRatio_comp (ψ : Isogeny W₂ W₃) (φ : Isogeny W₁ W₂) :
     (ψ.comp φ).kummerRatio = ψ.kummerRatio * φ.kummerRatio := by
   classical
-  have := (Hom.ofIsogeny φ).finite_ker_pointMapHom (Hom.ofIsogeny_ne_zero φ)
   have := (Hom.ofIsogeny ψ).finite_ker_pointMapHom (Hom.ofIsogeny_ne_zero ψ)
   simp only [kummerRatio_def, ← Hom.ofIsogeny_comp_ofIsogeny, Hom.comp_pointMapHom]
   exact (Hom.ofIsogeny φ).pointMapHom.index_range_div_card_ker_comp
