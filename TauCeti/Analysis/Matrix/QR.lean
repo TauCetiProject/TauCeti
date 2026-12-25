@@ -373,8 +373,8 @@ private theorem tendsto_mul_diagonal_conjPhase {W N : ι → Matrix n n 𝕜}
     rwa [Ultrafilter.coe_map] at hle
   -- The upper triangular matrices `N k = (W k)ᴴ * (W k * N k)` tend to `W₀ᴴ`.
   have hNlim : Tendsto N g (𝓝 W₀ᴴ) := by
-    have hstar : Tendsto (fun k ↦ (W k)ᴴ) g (𝓝 W₀ᴴ) :=
-      (continuous_id.matrix_conjTranspose.tendsto W₀).comp hlim
+    have hstar := hlim.star
+    simp only [star_eq_conjTranspose] at hstar
     rw [← Matrix.mul_one W₀ᴴ]
     refine (hstar.mul (h.mono_left hg)).congr fun k ↦ ?_
     rw [← Matrix.mul_assoc, ← star_eq_conjTranspose, Unitary.star_mul_self_of_mem (hW k),
@@ -387,8 +387,9 @@ private theorem tendsto_mul_diagonal_conjPhase {W N : ι → Matrix n n 𝕜}
     (Unitary.star_mem hW₀) hW₀t
   have hn' (i : n) : ‖W₀ i i‖ = 1 := by simpa using hn i
   have hphase : Tendsto (fun k ↦ diagonal fun i ↦ conjPhase (W k i i)) g
-      (𝓝 (diagonal fun i ↦ star (W₀ i i))) :=
-    (continuous_id.matrix_diagonal.tendsto _).comp <| tendsto_pi_nhds.2 fun i ↦
+      (𝓝 (diagonal fun i ↦ star (W₀ i i))) := by
+    have hcont : Continuous fun v : n → 𝕜 ↦ diagonal v := by fun_prop
+    exact (hcont.tendsto _).comp <| tendsto_pi_nhds.2 fun i ↦
       (tendsto_conjPhase (hn' i)).comp (tendsto_pi_nhds.1 (tendsto_pi_nhds.1 hlim i) i)
   have hone : W₀ * diagonal (fun i ↦ star (W₀ i i)) = 1 := by
     have hdiag : (fun i ↦ star (W₀ i i)) = (star W₀).diag :=
@@ -421,12 +422,12 @@ theorem exists_phase_tendsto_of_tendsto_mul {P V : ι → Matrix n n 𝕜} {U T 
   simp only [star_eq_conjTranspose, ← Matrix.mul_assoc, hUU', Matrix.one_mul,
     Matrix.mul_one] at hPs
   refine ⟨_, fun k i ↦ norm_conjPhase _, hPs, ?_⟩
-  have hlim := ((continuous_id.matrix_conjTranspose.tendsto U).comp hPs).mul h
-  rw [id, ← Matrix.mul_assoc, hUU, Matrix.one_mul] at hlim
+  have hlim := hPs.star.mul h
+  simp only [star_eq_conjTranspose] at hlim
+  rw [← Matrix.mul_assoc, hUU, Matrix.one_mul] at hlim
   refine hlim.congr fun k ↦ ?_
   have hPP : (P k)ᴴ * P k = 1 := Unitary.star_mul_self_of_mem (hP k)
-  simp only [Function.comp_apply, id, conjTranspose_mul]
-  rw [Matrix.mul_assoc, ← Matrix.mul_assoc (P k)ᴴ, hPP, Matrix.one_mul]
+  rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (P k)ᴴ, hPP, Matrix.one_mul]
 
 end Continuity
 
