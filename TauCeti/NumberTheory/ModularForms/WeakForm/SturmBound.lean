@@ -152,7 +152,7 @@ theorem uniformClearingExponent_spec (k : ℤ) (N pmax : ℕ) (hN : 0 < N) :
 
 /-- Explicit Laurent pole inequalities at every cusp imply boundedness after multiplying a
 single weak form by the supplied power of the discriminant. -/
-theorem IsWeakForm.isBoundedAtImInfty_discriminant_pow_mul_of_pole_bounds
+theorem IsWeakForm.isBoundedAtImInfty_mul_discriminant_pow_of_pole_bounds
     {N : ℕ} [NeZero N] {f : ℍ → ℂ} (hf : IsWeakForm (Gamma N) k f)
     (m : ℕ) (p : SL(2, ℤ) → ℕ)
     (hpole : ∀ γ, ((-(p γ : ℤ) : ℤ) : WithTop ℤ) ≤

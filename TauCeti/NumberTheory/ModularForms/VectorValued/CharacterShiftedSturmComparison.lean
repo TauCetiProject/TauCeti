@@ -126,17 +126,10 @@ theorem normalizedShift_spec_of_kernel
     (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j < 1) (j : Fin d) :
     ((t : ℕ) : ℝ) * r j = normalizedShift t (r j) ∧
       0 ≤ normalizedShift t (r j) ∧ normalizedShift t (r j) < t := by
-  have hu := mul_eq_normalizedShift_of_kernel ρ hker t Tw hTw P r hdiag j
-  refine ⟨hu, ?_, ?_⟩
-  · have hnonneg : (0 : ℝ) ≤ normalizedShift t (r j) := by
-      rw [← hu]
-      exact mul_nonneg (by positivity) (hr0 j)
-    exact_mod_cast hnonneg
-  · have hlt : (normalizedShift t (r j) : ℝ) < (t : ℝ) := by
-      rw [← hu]
-      simpa only [mul_one] using
-        mul_lt_mul_of_pos_left (hr1 j) (show (0 : ℝ) < (t : ℝ) by positivity)
-    exact_mod_cast hlt
+  obtain ⟨u, ⟨hu, hu0, hu1⟩, _⟩ :=
+    existsUnique_int_eq_mul_mem_Ico_of_kernel ρ hker t Tw hTw P r hdiag hr0 hr1 j
+  rw [normalizedShift_eq_of_mul_eq t (r j) hu]
+  exact ⟨hu, hu0, hu1⟩
 
 /-- The lower endpoint is the exact integer ceiling, not a truncation at zero. -/
 def lowerCutoff (m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
@@ -174,25 +167,11 @@ theorem testLength_eq_card (B m N : ℕ) (u : ℤ) (t : ℕ+) :
 
 /-- A supported residue-class index lies in the scalar Sturm window exactly when its original
 shifted index lies between the two explicit cutoffs. -/
-theorem supported_index_mem_window_iff (B m N : ℕ) (t : ℕ+) (u n : ℤ) :
-    -((m : ℤ) * (N : ℤ)) ≤ (t : ℤ) * n + u ∧
-        (t : ℤ) * n + u ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) ↔
-      lowerCutoff m N u t ≤ n ∧ n ≤ upperCutoff B m N u t := by
+theorem lowerCutoff_le_and_le_upperCutoff_iff (B m N : ℕ) (t : ℕ+) (u n : ℤ) :
+    lowerCutoff m N u t ≤ n ∧ n ≤ upperCutoff B m N u t ↔
+      -((m : ℤ) * (N : ℤ)) ≤ (t : ℤ) * n + u ∧
+        (t : ℤ) * n + u ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) := by
   constructor
-  · rintro ⟨hl, hu⟩
-    constructor
-    -- Expose just the lower-cutoff definition in the hypothesis for Euclidean division.
-    · dsimp [lowerCutoff]
-      rw [neg_le]
-      apply Int.le_ediv_of_mul_le (by exact_mod_cast t.pos)
-      calc
-        -n * (t : ℤ) = -((t : ℤ) * n) := by ring
-        _ ≤ (m : ℤ) * (N : ℤ) + u := by omega
-    · rw [upperCutoff_def]
-      apply Int.le_ediv_of_mul_le (by exact_mod_cast t.pos)
-      calc
-        n * (t : ℤ) = (t : ℤ) * n := by ring
-        _ ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) - u := by omega
   · rintro ⟨hl, hu⟩
     constructor
     · rw [lowerCutoff_def, neg_le] at hl
@@ -207,6 +186,20 @@ theorem supported_index_mem_window_iff (B m N : ℕ) (t : ℕ+) (u n : ℤ) :
       have h' : (t : ℤ) * n ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) - u := by
         simpa [mul_comm] using h
       omega
+  · rintro ⟨hl, hu⟩
+    constructor
+    -- Expose just the lower-cutoff definition in the hypothesis for Euclidean division.
+    · dsimp [lowerCutoff]
+      rw [neg_le]
+      apply Int.le_ediv_of_mul_le (by exact_mod_cast t.pos)
+      calc
+        -n * (t : ℤ) = -((t : ℤ) * n) := by ring
+        _ ≤ (m : ℤ) * (N : ℤ) + u := by omega
+    · rw [upperCutoff_def]
+      apply Int.le_ediv_of_mul_le (by exact_mod_cast t.pos)
+      calc
+        n * (t : ℤ) = (t : ℤ) * n := by ring
+        _ ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) - u := by omega
 
 /-- A residue-class window never asks for more coefficients than the full scalar Sturm window.
 This includes the empty interval and does not assume that the residue `u` is normalized. -/
@@ -216,10 +209,10 @@ theorem testLength_le_add_one (B m N : ℕ) (t : ℕ+) (u : ℤ) :
   · simp only [testLength]
     omega
   · have hLU : lowerCutoff m N u t ≤ upperCutoff B m N u t := by omega
-    have hleft := (supported_index_mem_window_iff B m N t u
-      (lowerCutoff m N u t)).mpr ⟨le_rfl, hLU⟩
-    have hright := (supported_index_mem_window_iff B m N t u
-      (upperCutoff B m N u t)).mpr ⟨hLU, le_rfl⟩
+    have hleft := (lowerCutoff_le_and_le_upperCutoff_iff B m N t u
+      (lowerCutoff m N u t)).mp ⟨le_rfl, hLU⟩
+    have hright := (lowerCutoff_le_and_le_upperCutoff_iff B m N t u
+      (upperCutoff B m N u t)).mp ⟨hLU, le_rfl⟩
     have ht : (1 : ℤ) ≤ t := by exact_mod_cast t.pos
     have hscaled : (t : ℤ) *
         (upperCutoff B m N u t - lowerCutoff m N u t) ≤ (B : ℤ) := by
@@ -566,7 +559,7 @@ theorem qParam_zpow_mul_characterGauge
 
 /-- The actual mixed-coordinate Laurent expansion is the exact residue-class enlargement of its
 native character-gauge series. -/
-theorem laurentQExpansion_mixedComponent_eq_shifted_expand
+theorem laurentQExpansion_mixedComponent_eq_single_mul_expand
     {d : ℕ} (w t : ℕ+) (r : ℝ) (u : ℤ)
     (hu : ((t : ℕ) : ℝ) * r = u) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d)
@@ -618,7 +611,7 @@ theorem eq_of_isWeakForm_of_coeff_eq
     have hf : IsWeakForm (Gamma N) k f := hFweak j
     have hg : IsWeakForm (Gamma N) k g := hGweak j
     have hfg : IsWeakForm (Gamma N) k (f - g) := hf.sub hg
-    have hbounded := hfg.isBoundedAtImInfty_discriminant_pow_mul_of_pole_bounds
+    have hbounded := hfg.isBoundedAtImInfty_mul_discriminant_pow_of_pole_bounds
       m (p j) (hpole j) (hclear j)
     have hzero : f - g = 0 := by
       apply hfg.eq_zero_of_sturm_bound m hbounded
@@ -633,8 +626,8 @@ theorem eq_of_isWeakForm_of_coeff_eq
           obtain ⟨n, hn⟩ := hdiv
           rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero)]
           omega
-        have hwindow := (supported_index_mem_window_iff B m N t (u j)
-          ((ell - u j) / t)).mp (by
+        have hwindow := (lowerCutoff_le_and_le_upperCutoff_iff B m N t (u j)
+          ((ell - u j) / t)).mpr (by
             simpa [ht, hB, Int.cast_natCast] using And.intro hl hu)
         rw [hcoeff j _ hwindow.1 hwindow.2]
         exact sub_self _
@@ -719,12 +712,12 @@ theorem eq_of_characterGaugeCoeff_eq
   · intro j
     rw [hN]
     push_cast
-    exact laurentQExpansion_mixedComponent_eq_shifted_expand
+    exact laurentQExpansion_mixedComponent_eq_single_mul_expand
       w t (r j) _ (hu j) P F j (hFper j) (hFmer j)
   · intro j
     rw [hN]
     push_cast
-    exact laurentQExpansion_mixedComponent_eq_shifted_expand
+    exact laurentQExpansion_mixedComponent_eq_single_mul_expand
       w t (r j) _ (hu j) P G j (hGper j) (hGmer j)
   · simpa only [characterGaugeCoeff] using hcoeff
 
