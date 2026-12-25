@@ -21,8 +21,8 @@ the formula 4.
   well within the bound `2 ^ 4 = 16`.
 * The finest filtration, the image of `<` under the quotient map, relates every pair of
   classes, since any two parities occur in either order.
-* Lemmon's filtration also relates every pair of classes, since no boxed formula of `Φ` is true
-  at any world. So the two filtrations coincide on this model.
+* Lemmon's filtration also relates every pair of classes, since it is a filtration and so lies
+  above the finest one. So the two filtrations coincide on this model.
 * Both filtrations are reflexive although `<` is irreflexive: a filtration of a model need not
   keep the failure of a frame condition. The filtered model, a two-world universal frame with
   `p` true at one world, still validates `□p → □□p` at both classes, as the filtration theorem
@@ -75,11 +75,6 @@ theorem mk_eq_mk_iff_even_iff {m n : ℕ} :
   rw [agreeSetoid_mk_eq_iff]
   simp [subformulasFour, -sat_box, not_sat_box, not_sat_box_box]
 
-/-- `Φ` contains the argument of each of its boxes. -/
-theorem mem_of_box_mem {φ : Formula α} (h : box φ ∈ (subformulasFour p)) :
-    φ ∈ (subformulasFour p) :=
-  mem_subformulas_of_box_mem h
-
 /-! ### The classes -/
 
 -- There are exactly two classes, the even and the odd numbers.
@@ -104,27 +99,24 @@ theorem relationMap_lt (a b : Classes p) :
     refine ⟨m, n + 2 * (m + 1), by omega, rfl, (mk_eq_mk_iff_even_iff p).mpr ?_⟩
     simp [Nat.even_add]
 
-/-- Lemmon's filtration relates every pair of classes, since no box of `Φ` is true anywhere. -/
+/-- Lemmon's filtration relates every pair of classes: it is a filtration, so it lies above the
+finest filtration, which already relates every pair. -/
 theorem lemmonFiltration_evens (a b : Classes p) :
-    lemmonFiltration (· < ·) evens (subformulasFour p) a b := by
-  induction a, b using Quotient.inductionOn₂ with
-  | _ m n =>
-    rw [lemmonFiltration_mk_iff (mem_of_box_mem p)]
-    intro φ hφ hm
-    have h : φ = box (var p) ∨ φ = var p := by simpa [subformulasFour] using hφ
-    rcases h with rfl | rfl
-    · exact (not_sat_box_box p m hm).elim
-    · exact (not_sat_box p m hm).elim
+    lemmonFiltration (· < ·) evens (subformulasFour p) a b :=
+  (isFiltration_iff.mp (isFiltration_lemmonFiltration (R := (· < ·)) (V := evens)
+    (Φ := subformulasFour p) (isSubformulaClosed_subformulas _).mem_of_box_mem
+    fun _ _ _ => Nat.lt_trans)).1 a b (relationMap_lt p a b)
 
 -- Both are filtrations through `Φ`: `Φ` contains the argument of each of its boxes, and `<` is
 -- transitive.
 example : IsFiltration (· < ·) evens (subformulasFour p)
     (Relation.Map (· < ·) (Quotient.mk _) (Quotient.mk _)) :=
-  isFiltration_map (mem_of_box_mem p)
+  isFiltration_map (isSubformulaClosed_subformulas _).mem_of_box_mem
 
 example : IsFiltration (· < ·) evens (subformulasFour p)
     (lemmonFiltration (· < ·) evens (subformulasFour p)) :=
-  isFiltration_lemmonFiltration (mem_of_box_mem p) fun _ _ _ => Nat.lt_trans
+  isFiltration_lemmonFiltration (isSubformulaClosed_subformulas _).mem_of_box_mem
+    fun _ _ _ => Nat.lt_trans
 
 -- On this model the two filtrations coincide.
 example : Relation.Map (· < ·) (Quotient.mk _) (Quotient.mk _) =
@@ -155,7 +147,8 @@ example (a : Classes p) :
       (imp (box (var p)) (box (box (var p)))) := by
   induction a using Quotient.inductionOn with
   | _ n =>
-    have hS := isFiltration_lemmonFiltration (R := (· < ·)) (V := evens) (mem_of_box_mem p)
+    have hS := isFiltration_lemmonFiltration (R := (· < ·)) (V := evens)
+      (Φ := subformulasFour p) (isSubformulaClosed_subformulas _).mem_of_box_mem
       fun _ _ _ => Nat.lt_trans
     exact (sat_filtration_iff (isSubformulaClosed_subformulas _) hS (mem_subformulas_self _)
       n).mpr ((sat_imp _ _ _ _ _).mpr fun h => (not_sat_box p n h).elim)

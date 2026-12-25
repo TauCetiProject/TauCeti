@@ -20,8 +20,9 @@ primitive: `φ ∧ ψ` is written out as `¬(φ → ¬ψ)` and `φ ∨ ψ` as `�
   because boxed formulas are atoms for `boolEval`;
 * the theorems `□(p ∧ q) → □p`, `◇(p ∨ q) → ◇p ∨ ◇q` and `¬◇⊥` of K, each derived directly
   from tautological instances, distribution, modus ponens and necessitation;
-* soundness on the one-world frame without arrows shows that K proves neither `□p → p` nor,
-  from the hypothesis `p`, the formula `□p`: necessitation does not apply to hypotheses.
+* soundness on the one-world frame without arrows shows that K does not prove `□p → p`, and
+  soundness on the frame `0 → 1` with `p` true only at `0` shows that `□p` is not derivable
+  from the hypothesis `p`: necessitation does not apply to hypotheses.
 
 ## References
 
