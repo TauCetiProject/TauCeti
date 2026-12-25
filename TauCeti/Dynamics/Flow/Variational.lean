@@ -92,7 +92,7 @@ private theorem contDiff_uncurry_flowOfLipschitz :
 /-- The time-`t` map of the flow of a Lipschitz `C¹` vector field is differentiable. -/
 theorem differentiable_flowOfLipschitz_apply (t : ℝ) :
     Differentiable ℝ (flowOfLipschitz v hv t) :=
-  (contDiff_flowOfLipschitz_apply 0 v hv (by simpa using hvs) t).differentiable
+  (contDiff_flowOfLipschitz_apply 1 v hv (by exact_mod_cast hvs) t).differentiable
     (by norm_num)
 
 /-- The derivative of the time-`τ` map at a fixed point is continuous in `τ`. -/

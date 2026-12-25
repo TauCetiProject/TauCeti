@@ -27,8 +27,7 @@ the initial condition, and the joint continuity required by `Flow` is
 
 * `TauCeti.flowOfLipschitz`: the flow of a globally Lipschitz vector field on a Banach space.
 * `TauCeti.contDiff_flowOfLipschitz` and `TauCeti.contDiff_flowOfLipschitz_apply`: a globally
-  `C^n` field has a `C^n` flow jointly, for every `n : ℕ∞`, and a `C^(n+1)` field has a `C^(n+1)`
-  flow at each fixed time.
+  `C^n` field has a `C^n` flow, jointly and at each fixed time, for every `n : ℕ∞`.
 * `TauCeti.hasDerivAt_flowOfLipschitz` and `TauCeti.isIntegralCurve_flowOfLipschitz`: its
   orbits solve the differential equation.
 * `TauCeti.eq_flowOfLipschitz`: every global solution is an orbit of the flow.
@@ -111,14 +110,12 @@ theorem contDiff_flowOfLipschitz (n : ℕ∞) (v : E → E) (hv : LipschitzWith 
     funext p
     rw [Function.comp_apply, Function.uncurry_apply_pair, flowOfLipschitz_apply]
 
-/-- At each fixed time, the flow of a globally Lipschitz `C^(n+1)` vector field is `C^(n+1)` in
-the initial condition. -/
-theorem contDiff_flowOfLipschitz_apply (n : ℕ) (v : E → E) (hv : LipschitzWith K v)
-    (hvs : ContDiff ℝ (n + 1) v) (t : ℝ) :
-    ContDiff ℝ (n + 1) (flowOfLipschitz v hv t) := by
-  convert ODE.contDiff_globalSolution_apply (n := n) v hv (by exact_mod_cast hvs) t using 1
-  funext x
-  rw [flowOfLipschitz_apply]
+/-- At each fixed time, the flow of a globally Lipschitz `C^n` vector field is `C^n` in the initial
+condition, for every `n : ℕ∞`. -/
+theorem contDiff_flowOfLipschitz_apply (n : ℕ∞) (v : E → E) (hv : LipschitzWith K v)
+    (hvs : ContDiff ℝ n v) (t : ℝ) :
+    ContDiff ℝ n (flowOfLipschitz v hv t) :=
+  (contDiff_flowOfLipschitz n v hv hvs).comp (contDiff_const.prodMk contDiff_id)
 
 /-- Every orbit of the flow solves the differential equation. -/
 theorem hasDerivAt_flowOfLipschitz (hv : LipschitzWith K v) (x : E) (t : ℝ) :

@@ -91,7 +91,7 @@ theorem contDiff_flowOfLipschitz_neg_metricGradient_apply
   have hfield : ContDiff ℝ (m + 1) (-metricGradient G f) := contDiff_iff_contDiffAt.2 fun y ↦
     (ContDiffAt.metricGradient (n := m + 1) (by exact_mod_cast hf.contDiffAt)
       (by exact_mod_cast hG.contDiffAt) (hGi y)).neg
-  exact_mod_cast contDiff_flowOfLipschitz_apply m _ hV hfield t
+  exact_mod_cast contDiff_flowOfLipschitz_apply (m + 1) _ hV (by exact_mod_cast hfield) t
 
 namespace IsNondegenerateCriticalPoint
 

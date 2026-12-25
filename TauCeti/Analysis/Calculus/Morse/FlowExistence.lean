@@ -111,13 +111,9 @@ theorem contDiff_negativeGradientFlow (f : E → ℝ) (hf : LipschitzWith K (∇
 in the initial condition: the negative-gradient field is globally Lipschitz and `C^n`. -/
 theorem contDiff_negativeGradientFlow_apply (f : E → ℝ) (hf : LipschitzWith K (∇ f))
     {n : ℕ} (hfs : ContDiff ℝ (n + 1) f) (t : ℝ) :
-    ContDiff ℝ n (negativeGradientFlow f hf t) := by
-  cases n with
-  | zero =>
-    exact contDiff_zero.2 (lipschitzWith_flowOfLipschitz hf.neg t).continuous
-  | succ m =>
-    apply contDiff_flowOfLipschitz_apply m (fun x ↦ -∇ f x) hf.neg
-    exact (hfs.gradient_right (m := m + 1) le_rfl).neg
+    ContDiff ℝ n (negativeGradientFlow f hf t) :=
+  contDiff_flowOfLipschitz_apply n (fun x ↦ -∇ f x) hf.neg
+    (hfs.gradient_right (by exact_mod_cast le_rfl)).neg t
 
 /-- For a globally `C²` function, each time-`t` map of the negative-gradient flow is
 differentiable. -/

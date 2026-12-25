@@ -147,10 +147,10 @@ theorem hamiltonianFlow_conserves (hX : LipschitzWith K (ω.hamiltonianVectorFie
 Hamiltonian is `C^(n+2)`. -/
 theorem contDiff_hamiltonianFlow_apply (n : ℕ)
     (hX : LipschitzWith K (ω.hamiltonianVectorField H)) (hH : ContDiff ℝ (n + 2) H)
-    (t : ℝ) : ContDiff ℝ (n + 1) (ω.hamiltonianFlow H hX t) :=
-  contDiff_flowOfLipschitz_apply n _ hX
+    (t : ℝ) : ContDiff ℝ (n + 1) (ω.hamiltonianFlow H hX t) := by
+  exact_mod_cast contDiff_flowOfLipschitz_apply (n + 1) _ hX
     (ω.contDiff_hamiltonianVectorField
-      (by simpa only [add_assoc, one_add_one_eq_two] using hH)) t
+      (hH.of_le (by norm_cast))) t
 
 /-- Each time map of a `C²` Hamiltonian flow preserves the symplectic form on tangent
 vectors. No nondegeneracy of the Hessian is required. -/
