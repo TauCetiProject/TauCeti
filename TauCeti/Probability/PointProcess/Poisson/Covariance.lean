@@ -27,8 +27,8 @@ so in particular `Var (∫ f dN) = ∫ f² dΛ`. No σ-finiteness of `Λ` is nee
 
 ## Main results
 
-* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral`: for measurable
-  `p, q ≥ 0`, `𝔼[∫ p dN · ∫ q dN] = ∫ p q dΛ + ∫ p dΛ · ∫ q dΛ` in `ℝ≥0∞`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral`: for almost
+  everywhere measurable `p, q ≥ 0`, `𝔼[∫ p dN · ∫ q dN] = ∫ p q dΛ + ∫ p dΛ · ∫ q dΛ` in `ℝ≥0∞`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.memLp_two_integral`: `∫ f dN` is square
   integrable, for `f` with values in a real normed space.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_integral_mul_integral`: the mixed second
@@ -118,10 +118,9 @@ private theorem IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral_of_eq_t
         rw [h0, hpq, mul_zero, add_zero]
       · rw [ENNReal.top_mul h0, add_top]
 
-/-- **The mixed second moment** of integrals of nonnegative functions against a Poisson random
-measure: `𝔼[∫ p dN · ∫ q dN] = ∫ p q dΛ + ∫ p dΛ · ∫ q dΛ`, an identity in `ℝ≥0∞`. No
-σ-finiteness of `Λ` and no finiteness of the integrals is needed. -/
-theorem IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral
+/-- The mixed second moment of integrals of nonnegative measurable functions against a Poisson
+random measure. -/
+private theorem IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral_of_measurable
     (h : IsPoissonRandomMeasure P N Λ) (hp : Measurable p) (hq : Measurable q) :
     ∫⁻ ω, (∫⁻ x, p x ∂N ω) * ∫⁻ x, q x ∂N ω ∂P =
       ∫⁻ x, p x * q x ∂Λ + (∫⁻ x, p x ∂Λ) * ∫⁻ x, q x ∂Λ := by
@@ -155,6 +154,21 @@ theorem IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral
   simpa only [setLIntegral_eq_of_support_subset hpS, setLIntegral_eq_of_support_subset hqS,
     setLIntegral_eq_of_support_subset hpqS] using h'
 
+/-- **The mixed second moment** of integrals of nonnegative functions against a Poisson random
+measure: `𝔼[∫ p dN · ∫ q dN] = ∫ p q dΛ + ∫ p dΛ · ∫ q dΛ`, an identity in `ℝ≥0∞`. No
+σ-finiteness of `Λ` and no finiteness of the integrals is needed. -/
+theorem IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral
+    (h : IsPoissonRandomMeasure P N Λ) (hp : AEMeasurable p Λ) (hq : AEMeasurable q Λ) :
+    ∫⁻ ω, (∫⁻ x, p x ∂N ω) * ∫⁻ x, q x ∂N ω ∂P =
+      ∫⁻ x, p x * q x ∂Λ + (∫⁻ x, p x ∂Λ) * ∫⁻ x, q x ∂Λ := by
+  have hpq : (fun x ↦ p x * q x) =ᵐ[Λ] fun x ↦ hp.mk p x * hq.mk q x :=
+    hp.ae_eq_mk.mul hq.ae_eq_mk
+  rw [lintegral_congr_ae hpq, lintegral_congr_ae hp.ae_eq_mk, lintegral_congr_ae hq.ae_eq_mk,
+    ← h.lintegral_lintegral_mul_lintegral_of_measurable hp.measurable_mk hq.measurable_mk]
+  refine lintegral_congr_ae ?_
+  filter_upwards [h.ae_ae_of_ae hp.ae_eq_mk, h.ae_ae_of_ae hq.ae_eq_mk] with ω hpω hqω
+  rw [lintegral_congr_ae hpω, lintegral_congr_ae hqω]
+
 end Lintegral
 
 section Real
@@ -169,7 +183,8 @@ private theorem IsPoissonRandomMeasure.lintegral_lintegral_ofReal_mul
     (hfg : Integrable (fun x ↦ f x * g x) Λ) :
     ∫⁻ ω, (∫⁻ x, ENNReal.ofReal (f x) ∂N ω) * ∫⁻ x, ENNReal.ofReal (g x) ∂N ω ∂P =
       ENNReal.ofReal (∫ x, f x * g x ∂Λ + (∫ x, f x ∂Λ) * ∫ x, g x ∂Λ) := by
-  rw [h.lintegral_lintegral_mul_lintegral hf.ennreal_ofReal hg.ennreal_ofReal]
+  rw [h.lintegral_lintegral_mul_lintegral hf.ennreal_ofReal.aemeasurable
+    hg.ennreal_ofReal.aemeasurable]
   simp_rw [← ENNReal.ofReal_mul (hf0 _)]
   rw [← ofReal_integral_eq_lintegral_ofReal hfg (.of_forall fun x ↦ mul_nonneg (hf0 x) (hg0 x)),
     ← ofReal_integral_eq_lintegral_ofReal hf₁ (.of_forall hf0),
