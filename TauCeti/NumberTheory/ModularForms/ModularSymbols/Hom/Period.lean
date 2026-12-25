@@ -52,6 +52,8 @@ transformation law of the period integrals
   is `2πi ∫_a^b f(z) (zx + y)ʷ dz`.
 * `TauCeti.ModularSymbol.coe_rawPeriodSymbol_divisor`: `ψ_f({b} - {a}) = periodValue w f a b`,
   that is, `ψ_f({b} - {a}) = ∑ⱼ (w choose j) · 2πi ∫_a^b f(z) zʲ dz · Xʲ Yʷ⁻ʲ`.
+* `TauCeti.ModularSymbol.binaryFormMonomialBasis_repr_rawPeriodSymbol_divisor`: the coordinate of
+  `ψ_f({b} - {a})` at `Xʲ Yʷ⁻ʲ` is `(w choose j) · 2πi ∫_a^b f(z) zʲ dz`.
 * `TauCeti.ModularSymbol.binaryFormDetPairing_rawPeriodSymbol`: under the determinant pairing,
   `⟨ψ_f(D), Q⟩ = 2πi ⟨f, D ⊗ Q(-Y, X)⟩`, the homological period pairing; so `ψ_f` is the period
   pairing transported from homological to cohomological symbols.
@@ -186,23 +188,35 @@ private theorem rawPeriodSymbol_eq_sum (D : degreeZero ℤ) :
     smul_eval, eval_mul, eval_pow, eval_X]
   ring
 
+/-- **The coefficients of the period symbol, one at a time.** The coordinate of `ψ_f({b} - {a})`
+at the monomial `Xʲ Yʷ⁻ʲ` is `(w choose j) · 2πi ∫_a^b f(z) zʲ dz`. -/
+@[simp]
+theorem binaryFormMonomialBasis_repr_rawPeriodSymbol_divisor (a b : OnePoint ℚ)
+    (j : Fin (w + 1)) :
+    (binaryFormMonomialBasis ℂ w).repr (rawPeriodSymbol f hk (divisor ℤ a b)) j =
+      (w.choose j : ℂ) * (2 * π * I) * cuspIntegral (fun z ↦ f z * (z : ℂ) ^ (j : ℕ)) a b := by
+  have hint : periodIntegrand f (binaryFormMonomialBasis ℂ w j) =
+      fun z ↦ f z * (z : ℂ) ^ (j : ℕ) := by
+    funext z
+    simp
+  simp only [rawPeriodSymbol_eq_sum, map_sum, _root_.map_smul, Module.Basis.repr_self,
+    sum_apply, smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  rw [periodFunctional_divisor, rawPairing_divisor_tmul, hint]
+  ring
+
 /-- **The coefficients of the period symbol.** `ψ_f({b} - {a})` is the period polynomial
 `periodValue w f a b = ∑ⱼ (w choose j) · 2πi ∫_a^b f(z) zʲ dz · Xʲ Yʷ⁻ʲ`, the polynomial
 `2πi ∫_a^b f(z) (zX + Y)ʷ dz` expanded coefficientwise. -/
 theorem coe_rawPeriodSymbol_divisor (a b : OnePoint ℚ) :
     (rawPeriodSymbol f hk (divisor ℤ a b) : MvPolynomial (Fin 2) ℂ) = periodValue w f a b := by
-  rw [periodValue_def, rawPeriodSymbol_eq_sum, Submodule.coe_sum, ← Fin.sum_univ_eq_sum_range
+  rw [periodValue_def, ← (binaryFormMonomialBasis ℂ w).sum_repr (rawPeriodSymbol f hk _),
+    Submodule.coe_sum, ← Fin.sum_univ_eq_sum_range
     (fun j ↦ C ((w.choose j : ℂ) * (2 * π * I) * cuspIntegral (fun z ↦ f z * (z : ℂ) ^ j) a b) *
       X 0 ^ j * X 1 ^ (w - j))]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hint : periodIntegrand f (binaryFormMonomialBasis ℂ w j) =
-      fun z ↦ f z * (z : ℂ) ^ (j : ℕ) := by
-    funext z
-    simp
-  rw [periodFunctional_divisor, rawPairing_divisor_tmul, hint, Submodule.coe_smul,
-    coe_binaryFormMonomialBasis, smul_eq_C_mul]
-  simp only [map_mul]
-  ring
+  rw [binaryFormMonomialBasis_repr_rawPeriodSymbol_divisor, Submodule.coe_smul,
+    coe_binaryFormMonomialBasis, smul_eq_C_mul, ← mul_assoc]
 
 /-- On a binary form with integral coefficients, the period functional of `D` is the homological
 period pairing with `D ⊗ Q`. -/
