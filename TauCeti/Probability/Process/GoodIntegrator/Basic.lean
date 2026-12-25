@@ -138,7 +138,7 @@ theorem IsGoodIntegrator.congr (hX : IsGoodIntegrator B X 𝓕 P) (h : ∀ t, X 
     IsGoodIntegrator B Y 𝓕 P := fun t ε hε ↦ by
   obtain ⟨C, hC⟩ := hX t ε hε
   refine ⟨C, fun V hV ↦ (measure_mono_ae ?_).trans (hC V hV)⟩
-  filter_upwards [V.integral_ae_congr (B := B) fun s (_ : s ≤ t) ↦ h s] with ω hω hC
+  filter_upwards [V.integral_congr_ae (B := B) fun s (_ : s ≤ t) ↦ h s] with ω hω hC
   rwa [hω]
 
 /-- The sum of two good integrators is a good integrator. -/

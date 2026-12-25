@@ -61,7 +61,7 @@ semimartingales extend.
   jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`.
-* `TauCeti.SimpleProcess.integral_ae_congr`: the elementary integrals of `V` at time `t` against two
+* `TauCeti.SimpleProcess.integral_congr_ae`: the elementary integrals of `V` at time `t` against two
   processes almost everywhere equal at each time `s ≤ t` are almost everywhere equal.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
   integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
@@ -641,7 +641,7 @@ theorem integral_apply_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} 
 /-- If `X` and `Y` are almost everywhere equal at each time `s ≤ t`, then `(V ●[B] X) t` and
 `(V ●[B] Y) t` are almost everywhere equal. The null set in the hypothesis may depend on `s`: the
 integral only involves finitely many values of the integrator. -/
-theorem integral_ae_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {P : Measure Ω}
+theorem integral_congr_ae (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {P : Measure Ω}
     (h : ∀ s ≤ t, X s =ᵐ[P] Y s) : (V ●[B] X) t =ᵐ[P] (V ●[B] Y) t := by
   have h' : ∀ᵐ ω ∂P, ∀ p ∈ V.value.support,
       X (min p.1 t) ω = Y (min p.1 t) ω ∧ X (min p.2 t) ω = Y (min p.2 t) ω :=

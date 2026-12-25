@@ -82,6 +82,10 @@ countable-range stopping time
 For an `ℕ∞`-valued random time `τ`, a sequence `g` stopped at `min τ n` is `g 0` plus the sum of
 the increments `g (m + 1) - g m` over the times `m < n` with `m < τ`
 (`MeasureTheory.apply_toNat_min_eq_add_sum_indicator`).
+
+A finite sum, over times `u` including the value of `τ` if it is finite, of functions `f u`
+restricted to `{τ = u}` is `f (τ ω) ω` where `τ` is finite, and `0` elsewhere
+(`MeasureTheory.sum_indicator_eq_recTopCoe`).
 -/
 
 public section
@@ -109,6 +113,19 @@ theorem IsStoppingTime.measurableSet_eq_top_of_countable_range {Ω ι : Type*} [
     | coe i => simpa [h] using (⟨ω, h⟩ : ∃ y, τ y = (i : WithTop ι))
   rw [htop]
   exact (MeasurableSet.biUnion hR fun i _ ↦ hmeas i).compl
+
+/-- Let `s` be a finite set of times which contains `τ ω` if `τ ω` is finite. Then the sum over
+`u ∈ s` of the functions `f u` restricted to `{τ = u}` has at most one nonzero term at `ω`: its
+value there is `f (τ ω) ω` if `τ ω` is finite, and `0` if `τ ω = ⊤`. -/
+theorem sum_indicator_eq_recTopCoe {Ω ι M : Type*} [AddCommMonoid M] {τ : Ω → WithTop ι}
+    {s : Finset ι} {ω : Ω} (hs : ∀ u : ι, τ ω = u → u ∈ s) (f : ι → Ω → M) :
+    ∑ u ∈ s, {ω | τ ω = u}.indicator (f u) ω = (τ ω).recTopCoe 0 (f · ω) := by
+  induction h : τ ω with
+  | top => exact Finset.sum_eq_zero fun u _ ↦ Set.indicator_of_notMem (by simp [h]) _
+  | coe u =>
+    rw [Finset.sum_eq_single_of_mem u (hs u h) fun v _ hv ↦
+      Set.indicator_of_notMem (by simpa [h] using hv.symm) _]
+    exact Set.indicator_of_mem h _
 
 variable {Ω ι β : Type*} [Nonempty ι] {m : MeasurableSpace Ω} {u : ι → Ω → β}
   {τ : Ω → WithTop ι}

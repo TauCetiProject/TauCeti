@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.Data.Finsupp.Single
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Restricting and stopping simple processes
@@ -171,19 +172,6 @@ def stop : SimpleProcess E 𝓕 :=
   V - ∑ u ∈ (hfin.preimage WithTop.coe_injective.injOn).toFinset,
     V.restrictIoi u (hρ.measurableSet_eq_of_countable_range hfin.countable u)
 
-omit [LinearOrder ι] [OrderBot ι] in
-/-- A sum over the values `u` of `ρ` of functions restricted to `{ρ = u}` has at most one nonzero
-term at `ω`, that of `u = ρ ω`. -/
-private theorem sum_indicator_eq_coe {M : Type*} [AddCommMonoid M] (f : ι → Ω → M) (ω : Ω) :
-    ∑ u ∈ (hfin.preimage WithTop.coe_injective.injOn).toFinset,
-      {ω | ρ ω = u}.indicator (f u) ω = (ρ ω).recTopCoe 0 (f · ω) := by
-  induction h : ρ ω with
-  | top => exact Finset.sum_eq_zero fun u _ ↦ Set.indicator_of_notMem (by simp [h]) _
-  | coe u =>
-    rw [Finset.sum_eq_single_of_mem u (by simpa using ⟨ω, h⟩) fun v _ hv ↦
-      Set.indicator_of_notMem (by simpa [h] using hv.symm) _]
-    exact Set.indicator_of_mem h _
-
 open scoped Classical in
 /-- The process of `V.stop hρ hfin` is `V` up to time `ρ`, and `0` afterwards. -/
 theorem stop_apply (t : ι) (ω : Ω) :
@@ -193,8 +181,10 @@ theorem stop_apply (t : ι) (ω : Ω) :
         {ω | ρ ω = u}.indicator (fun ω ↦ if u < t then V t ω else 0) ω := by
     simp only [restrictIoi_apply, ite_and, Set.indicator_apply]
     split_ifs <;> rfl
+  have hs (u : ι) (hu : ρ ω = u) : u ∈ (hfin.preimage WithTop.coe_injective.injOn).toFinset := by
+    simpa using ⟨ω, hu⟩
   simp only [stop, coe_sub, coe_finsetSum, Pi.sub_apply, Finset.sum_apply, hterm,
-    sum_indicator_eq_coe hfin]
+    sum_indicator_eq_recTopCoe hs]
   induction ρ ω with
   | top => simp
   | coe u => rcases le_or_gt t u with h | h <;> simp [h]
@@ -216,8 +206,10 @@ theorem norm_stop_apply_le (t : ι) (ω : Ω) : ‖V.stop hρ hfin t ω‖ ≤ �
 theorem integral_stop (X : ι → Ω → F) :
     (V.stop hρ hfin ●[B] X) = stoppedProcess (V ●[B] X) ρ := by
   ext t ω
+  have hs (u : ι) (hu : ρ ω = u) : u ∈ (hfin.preimage WithTop.coe_injective.injOn).toFinset := by
+    simpa using ⟨ω, hu⟩
   simp only [stop, integral_sub_left, integral_finsetSum_left, Pi.sub_apply, Finset.sum_apply,
-    integral_restrictIoi, sum_indicator_eq_coe hfin, stoppedProcess]
+    integral_restrictIoi, sum_indicator_eq_recTopCoe hs, stoppedProcess]
   induction ρ ω with
   | top => simp
   | coe u =>

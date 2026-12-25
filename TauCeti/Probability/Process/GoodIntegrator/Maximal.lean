@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.GoodIntegrator.Basic
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Process.SimpleProcess.Restrict
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Order.LeftRight
@@ -107,25 +108,18 @@ theorem measure_exists_le_norm_integral_le (hX : StronglyAdapted 𝓕 X)
     (h : ∀ V : SimpleProcess E 𝓕, (∀ s ω, ‖V s ω‖ ≤ 1) → P {ω | C ≤ ‖(V ●[B] X) T ω‖} ≤ ε)
     (V : SimpleProcess E 𝓕) (hV : ∀ s ω, ‖V s ω‖ ≤ 1) {S : Set ι} (hS : S.Countable) :
     P {ω | ∃ u ∈ S, u ≤ T ∧ C ≤ ‖(V ●[B] X) u ω‖} ≤ ε := by
-  classical
-  have : Countable ↥(S ∩ Set.Iic T) := (hS.mono Set.inter_subset_left).to_subtype
-  have heq : {ω | ∃ u ∈ S, u ≤ T ∧ C ≤ ‖(V ●[B] X) u ω‖} =
-      ⋃ D : Finset ↥(S ∩ Set.Iic T), {ω | ∃ u ∈ D.map (.subtype _), C ≤ ‖(V ●[B] X) u ω‖} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
-    constructor
-    · rintro ⟨u, huS, huT, hu⟩
-      exact ⟨{⟨u, huS, huT⟩}, u, by simp, hu⟩
-    · rintro ⟨D, u, hu, hCu⟩
-      obtain ⟨⟨v, hvS, hvT⟩, _, rfl⟩ := Finset.mem_map.1 hu
-      exact ⟨v, hvS, hvT, hCu⟩
-  have hmono : Monotone fun D : Finset ↥(S ∩ Set.Iic T) ↦
-      {ω | ∃ u ∈ D.map (.subtype _), C ≤ ‖(V ●[B] X) u ω‖} :=
-    fun D D' hDD' ω ⟨u, hu, hCu⟩ ↦ ⟨u, Finset.map_subset_map.2 hDD' hu, hCu⟩
-  rw [heq, hmono.measure_iUnion]
-  refine iSup_le fun D ↦ measure_exists_mem_finset_le_norm_integral_le hX h V hV _ fun u hu ↦ ?_
-  obtain ⟨v, _, rfl⟩ := Finset.mem_map.1 hu
-  exact v.property.2
+  have hset : {ω | ∃ u ∈ S, u ≤ T ∧ C ≤ ‖(V ●[B] X) u ω‖} =
+      {ω | ∃ u ∈ S ∩ Set.Iic T, C ≤ ‖(V ●[B] X) u ω‖} := by
+    simp only [Set.mem_inter_iff, Set.mem_Iic, and_assoc]
+  rw [hset, ← one_mul (P _)]
+  refine mul_measure_le_of_forall_finset (G := fun S ↦ {ω | ∃ u ∈ S, C ≤ ‖(V ●[B] X) u ω‖})
+    (fun _ _ h _ ⟨u, hu, hCu⟩ ↦ ⟨u, h hu, hCu⟩) (hS.mono Set.inter_subset_left) ?_ fun D hD ↦
+      (one_mul _).trans_le <|
+        measure_exists_mem_finset_le_norm_integral_le hX h V hV D fun _ hu ↦ (hD hu).2
+  ext ω
+  simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
+  exact ⟨fun ⟨u, hu, hCu⟩ ↦ ⟨⟨{u}, by simpa using hu⟩, u, by simp, hCu⟩,
+    fun ⟨D, u, hu, hCu⟩ ↦ ⟨u, D.property hu, hCu⟩⟩
 
 section RightContinuous
 
