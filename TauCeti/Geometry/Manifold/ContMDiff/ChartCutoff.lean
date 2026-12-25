@@ -11,11 +11,9 @@ public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import TauCeti.Topology.OpenPartialHomeomorph.Support
-
-import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # Cutting a function off in a chart
@@ -475,12 +473,17 @@ theorem contDiff_indicator_comp_extChartAt_symm {n : ℕ∞ω} [IsManifold J n N
     (p : N) {ζ : N → V} (hζ : ContMDiff J 𝓘(ℝ, V) n ζ) (hc : HasCompactSupport ζ)
     (hζs : tsupport ζ ⊆ (chartAt G p).source) :
     ContDiff ℝ n ((extChartAt J p).target.indicator (ζ ∘ (extChartAt J p).symm)) := by
-  have htarget := isOpen_extChartAt_target (I := J) p
-  refine ContDiffOn.contDiff_of_tsupport_subset ?_ htarget
-    ((tsupport_indicator_comp_extChartAt_symm_subset p hc hζs).trans (image_subset_iff.2 fun y hy ↦
-      (extChartAt J p).map_source ((extChartAt_source J p).symm ▸ hζs hy)))
-  intro z hz
-  exact (((hζ _).contDiffAt_comp_extChartAt_symm_of_mem_target hz).congr_of_eventuallyEq
-    (indicator_comp_extChartAt_symm_eventuallyEq p ζ hz)).contDiffWithinAt
+  -- The inverse chart is a partial diffeomorphism from the model space to `N`.
+  let Φ := extChartPartialDiffeomorph J n p
+  have hsource : Φ.symm.source = (extChartAt J p).target := by
+    rw [PartialDiffeomorph.symm_toPartialEquiv, PartialEquiv.symm_source,
+      extChartPartialDiffeomorph_target_of_boundaryless]
+  have htarget : Φ.symm.target = (chartAt G p).source := by
+    rw [PartialDiffeomorph.symm_toPartialEquiv, PartialEquiv.symm_target,
+      extChartPartialDiffeomorph_source_of_boundaryless, extChartAt_source]
+  have hcoe : ⇑Φ.symm = (extChartAt J p).symm := funext fun z ↦ by
+    rw [PartialDiffeomorph.symm_toPartialEquiv, extChartPartialDiffeomorph_symm_apply]
+  have h := Φ.symm.contMDiff_indicator_comp hζ hc (hζs.trans_eq htarget.symm)
+  rwa [hsource, hcoe, contMDiff_iff_contDiff] at h
 
 end TauCeti.Manifold

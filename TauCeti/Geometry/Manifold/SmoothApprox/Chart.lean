@@ -46,9 +46,10 @@ theorem exists_contMDiff_tendstoUniformly_of_tsupport_subset_chart (p : N)
     ∃ (hs : ℕ → N → V) (K : Set N), IsCompact K ∧ K ⊆ O ∧
       (∀ n, ContMDiff J 𝓘(ℝ, V) ∞ (hs n) ∧ tsupport (hs n) ⊆ K) ∧
       TendstoUniformly hs ζ atTop ∧
-      ∀ ε > 0, ∀ᶠ n in atTop, ∀ y ∈ (chartAt G p).source,
-        ‖fderiv ℝ (hs n ∘ (extChartAt J p).symm) (extChartAt J p y) -
-          fderiv ℝ (ζ ∘ (extChartAt J p).symm) (extChartAt J p y)‖ ≤ ε := by
+      TendstoUniformlyOn
+        (fun n y ↦ fderiv ℝ (hs n ∘ (extChartAt J p).symm) (extChartAt J p y))
+        (fun y ↦ fderiv ℝ (ζ ∘ (extChartAt J p).symm) (extChartAt J p y)) atTop
+        (chartAt G p).source := by
   set φ := extChartAt J p with hφ
   have hsrc : φ.source = (chartAt G p).source := extChartAt_source J p
   have hKs : tsupport ζ ⊆ φ.source := hsrc ▸ hζs
@@ -73,7 +74,7 @@ theorem exists_contMDiff_tendstoUniformly_of_tsupport_subset_chart (p : N)
       (hKg.of_isClosed_subset (isClosed_tsupport _) (hgs n).2) ((hgs n).2.trans hKgt)
   have hsK (n : ℕ) : tsupport (hs n) ⊆ φ.symm '' Kg := (hsupp n).trans (image_mono (hgs n).2)
   refine ⟨hs, φ.symm '' Kg, hK, image_subset_iff.2 fun z hz ↦ (hKgU hz).2,
-    fun n ↦ ⟨hsm n, hsK n⟩, ?_, fun ε hε ↦ ?_⟩
+    fun n ↦ ⟨hsm n, hsK n⟩, ?_, ?_⟩
   · rw [Metric.tendstoUniformly_iff]
     intro ε hε
     filter_upwards [Metric.tendstoUniformly_iff.1 hval ε hε] with n hn y
@@ -90,12 +91,11 @@ theorem exists_contMDiff_tendstoUniformly_of_tsupport_subset_chart (p : N)
         obtain ⟨z, hz, rfl⟩ := hsK n h
         exact hys (φ.map_target (hKgt hz))
       simpa only [hsy, hζy, dist_self] using hε
-  · filter_upwards [Metric.tendstoUniformly_iff.1 hder ε hε] with n hn y hy
-    have hz : φ y ∈ φ.target := φ.map_source (hsrc ▸ hy)
-    have hcomp : hs n ∘ φ.symm =ᶠ[𝓝 (φ y)] gs n :=
-      eventually_of_mem ((isOpen_extChartAt_target p).mem_nhds hz) (heq n)
-    rw [hcomp.fderiv_eq,
-      ← (indicator_comp_extChartAt_symm_eventuallyEq p ζ hz).fderiv_eq, ← dist_eq_norm, dist_comm]
-    exact (hn _).le
+  · refine ((hder.comp φ).tendstoUniformlyOn.congr (.of_forall fun n y hy ↦ ?_)).congr_right
+      fun y hy ↦ ?_
+    · have hcomp : hs n ∘ φ.symm =ᶠ[𝓝 (φ y)] gs n := eventually_of_mem
+        ((isOpen_extChartAt_target p).mem_nhds (φ.map_source (hsrc ▸ hy))) (heq n)
+      exact hcomp.fderiv_eq.symm
+    · exact (indicator_comp_extChartAt_symm_eventuallyEq p ζ (φ.map_source (hsrc ▸ hy))).fderiv_eq
 
 end TauCeti.Manifold

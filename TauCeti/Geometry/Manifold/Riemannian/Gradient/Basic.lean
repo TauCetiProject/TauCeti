@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -80,6 +79,8 @@ of `df` on a chart-local frame are `C^n`, and so is the Riesz dual of such a fie
   at `p`, of the coordinate differential, up to a factor arbitrarily close to `1`, and
   `TauCeti.Manifold.exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm`, its
   coarser form bounding the gradient by a fixed multiple of the plain coordinate differential.
+* `exists_eventually_norm_mgradient_sub_le_mul_norm_fderiv_comp_extChartAt_symm_sub`: the same
+  bound for the difference of the gradients of two functions.
 * `TauCeti.Manifold.eventually_norm_fderiv_comp_extChartAt_symm_comp_le_mul_norm_mgradient`: the
   sharp form of the first comparison, bounding the length of the coordinate differential, for the
   metric at `p`, by the length of the gradient up to a factor arbitrarily close to `1`.
@@ -736,60 +737,36 @@ theorem exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm
   rw [mul_comm]
   exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr; linarith)
 
+/-- **The difference of two gradients is controlled by the difference of the differentials in a
+chart.** For a continuous metric, near `p` the Riemannian distance between the gradients of `f` and
+`g` is at most a fixed multiple, independent of `f` and `g`, of the operator norm of the difference
+of their coordinate differentials in the extended chart at `p`. -/
+theorem exists_eventually_norm_mgradient_sub_le_mul_norm_fderiv_comp_extChartAt_symm_sub
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (p : M) :
+    ∃ C > 0, ∀ᶠ y in 𝓝 p, ∀ f g : M → ℝ,
+      DifferentiableAt ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y) →
+      DifferentiableAt ℝ (g ∘ (extChartAt I p).symm) (extChartAt I p y) →
+      ‖mgradient I f y - mgradient I g y‖ ≤
+        C * ‖fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y) -
+          fderiv ℝ (g ∘ (extChartAt I p).symm) (extChartAt I p y)‖ := by
+  obtain ⟨C, hC, h⟩ :=
+    exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm (I := I) p
+  refine ⟨C, hC, ?_⟩
+  filter_upwards [h, chart_source_mem_nhds H p] with y hy hys f g hf hg
+  -- Near `y`, a function is its coordinate expression composed with the chart.
+  have hmd {u : M → ℝ} (hu : DifferentiableAt ℝ (u ∘ (extChartAt I p).symm) (extChartAt I p y)) :
+      MDifferentiableAt I 𝓘(ℝ) u y := by
+    refine (hu.mdifferentiableAt.comp y (mdifferentiableAt_extChartAt hys)).congr_of_eventuallyEq ?_
+    filter_upwards [extChartAt_source_mem_nhds' (I := I) (by rwa [extChartAt_source])] with z hz
+    simp only [Function.comp_apply, (extChartAt I p).left_inv hz]
+  have hfg := hy (f - g) (hf.sub hg)
+  rwa [Pi.sub_comp, fderiv_sub hf hg, (hmd hf).mgradient_sub_apply (hmd hg)] at hfg
+
 /-- **Every tangent vector is a gradient.** On a finite-dimensional Hausdorff smooth manifold with a
 Riemannian metric, every tangent vector `w` at `x` is the gradient at `x` of a smooth function. -/
 theorem exists_contMDiffMap_mgradient_eq [IsManifold I ∞ M] [T2Space M] (x : M)
     (w : TangentSpace I x) : ∃ f : C^∞⟮I, M; ℝ⟯, mgradient I f x = w := by
   obtain ⟨f, -, hfx⟩ := TauCeti.exists_contMDiffMap_mvfderiv_eq (I := I) x (0 : ℝ) (innerSL ℝ w)
   exact ⟨f, (eq_mgradient_iff.2 fun v ↦ by rw [hfx, innerSL_apply_apply]).symm⟩
-
-section ChartComparison
-
-variable {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
-  [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
-
-/-- Every point has a chart neighbourhood on which the gradient of a function differentiable in
-the chart is bounded by a fixed multiple of its chart derivative. -/
-theorem exists_norm_mgradient_le_mul_norm_fderiv_chart (p : N) :
-    ∃ C > 0, ∃ V : Set N, IsOpen V ∧ p ∈ V ∧ V ⊆ (chartAt G p).source ∧
-      ∀ y ∈ V, ∀ f : N → ℝ,
-        DifferentiableAt ℝ (f ∘ (extChartAt J p).symm) (extChartAt J p y) →
-        ‖mgradient J f y‖ ≤ C * ‖fderiv ℝ (f ∘ (extChartAt J p).symm) (extChartAt J p y)‖ := by
-  obtain ⟨C, hC, hev⟩ :=
-    exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm (I := J) p
-  obtain ⟨V, hVsub, hVo, hpV⟩ := mem_nhds_iff.1 (hev.and (chart_source_mem_nhds G p))
-  exact ⟨C, hC, V, hVo, hpV, fun y hy ↦ (hVsub hy).2, fun y hy ↦ (hVsub hy).1⟩
-
-omit [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)] in
-/-- On a chart neighbourhood where the gradient is controlled by the chart derivative, a uniform
-bound on the difference of chart derivatives of two `C¹` functions supported there bounds the
-difference of their gradients. -/
-theorem norm_mgradient_sub_le_of_chart [J.Boundaryless] {c : N} {C ε : ℝ} (hC : 0 < C)
-    {V : Set N} (hVs : V ⊆ (chartAt G c).source)
-    (hVb : ∀ y ∈ V, ∀ f : N → ℝ,
-      DifferentiableAt ℝ (f ∘ (extChartAt J c).symm) (extChartAt J c y) →
-      ‖mgradient J f y‖ ≤ C * ‖fderiv ℝ (f ∘ (extChartAt J c).symm) (extChartAt J c y)‖)
-    {u w : N → ℝ} (hu : ContMDiff J 𝓘(ℝ) 1 u) (hw : ContMDiff J 𝓘(ℝ) 1 w)
-    (huV : tsupport u ⊆ V) (hwV : tsupport w ⊆ V)
-    (h : ∀ y ∈ (chartAt G c).source,
-      ‖fderiv ℝ (u ∘ (extChartAt J c).symm) (extChartAt J c y) -
-        fderiv ℝ (w ∘ (extChartAt J c).symm) (extChartAt J c y)‖ ≤ ε) (y : N) :
-    ‖mgradient J u y - mgradient J w y‖ ≤ C * ε := by
-  by_cases hy : y ∈ V
-  · have hd1 := differentiableAt_comp_extChartAt_symm_of_mem_source hu c y (hVs hy)
-    have hd2 := differentiableAt_comp_extChartAt_symm_of_mem_source hw c y (hVs hy)
-    rw [← (hu.mdifferentiableAt one_ne_zero).mgradient_sub_apply
-      (hw.mdifferentiableAt one_ne_zero)]
-    have hb := hVb y hy (u - w) (hd1.sub hd2)
-    rw [Pi.sub_comp, fderiv_sub hd1 hd2] at hb
-    exact hb.trans (mul_le_mul_of_nonneg_left (h y (hVs hy)) hC.le)
-  · rw [mgradient_eq_zero_of_notMem_tsupport fun h ↦ hy (huV h),
-      mgradient_eq_zero_of_notMem_tsupport fun h ↦ hy (hwV h), sub_zero, norm_zero]
-    exact mul_nonneg hC.le ((norm_nonneg _).trans (h c (mem_chart_source G c)))
-
-end ChartComparison
 
 end TauCeti.Manifold
