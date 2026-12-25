@@ -75,6 +75,8 @@ the sum of the entries `N a (t a)`.
 * `Matrix.map_trace_mul_comm`: `f (trace (u * v)) = f (trace (v * u))` for such an `f`.
 * `Matrix.trace_submatrix_mul_mul_eq_sum`: if `Z * w = 1` and `Y * v = w * N`, then
   `trace (v.submatrix id t * Z * Y) = ∑ a, N a (t a)`.
+* `Matrix.nontrivial_ker_traceLinearMap_iff`: there is a nonzero trace-zero `n × n` matrix exactly
+  when `n` has two distinct elements.
 
 ## Attribution
 
@@ -298,5 +300,23 @@ theorem trace_mul_mul_one_sub_mul_eq_zero {R : Type*} [CommRing R] [DecidableEq 
     rw [Matrix.mul_assoc, ← hD.eq, ← Matrix.mul_assoc, hP.one_sub_mul_self, Matrix.zero_mul]
   rw [Matrix.mul_assoc (P * X), trace_mul_cycle]
   simp only [hzero, Matrix.zero_mul, trace_zero]
+
+/-- **Nonzero trace-zero matrices.** Over a nontrivial semiring there is a nonzero trace-zero
+`n × n` matrix exactly when `n` has two distinct elements. -/
+theorem nontrivial_ker_traceLinearMap_iff {R : Type*} [Semiring R] [Nontrivial R] :
+    Nontrivial (LinearMap.ker (traceLinearMap n R R)) ↔ Nontrivial n := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨Z, hZ⟩ := exists_ne (0 : LinearMap.ker (traceLinearMap n R R))
+    by_contra hn
+    rw [not_nontrivial_iff_subsingleton] at hn
+    refine hZ (Subtype.ext (ext fun i j ↦ ?_))
+    have hZ0 : trace Z.val = 0 := by
+      simpa only [LinearMap.mem_ker, traceLinearMap_apply] using Z.property
+    rw [Subsingleton.elim j i]
+    simpa [trace, Fintype.sum_subsingleton _ i] using hZ0
+  · obtain ⟨i, j, hij⟩ := h.exists_pair_ne
+    exact ⟨⟨single i j 1, by simp [hij]⟩, 0, fun h ↦ by
+      simpa [hij] using congrFun₂ (congrArg Subtype.val h) i j⟩
 
 end Matrix
