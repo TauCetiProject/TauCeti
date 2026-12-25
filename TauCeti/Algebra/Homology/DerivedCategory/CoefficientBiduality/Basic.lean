@@ -82,10 +82,10 @@ def derivedCoefficientDualQObjIso (K : CochainComplex (ModuleCat.{u} R) ℤ) [K.
       ((singleFunctorIsoCompQ C 0).app (ModuleCat.of R R)) ≪≫
     derivedHomQObjIsoOfIsKProjective R K _
 
-/-- The comparison `derivedCoefficientDualQObjIso` is the identification of the coefficient dual with
-derived Hom into the coefficient ring (`derivedCoefficientDual_def`), then that of the coefficient
-ring in degree zero with the class of a complex, and then the comparison of the derived Hom out of a
-K-projective complex with the linear Hom complex. -/
+/-- The comparison `derivedCoefficientDualQObjIso` is the identification of the coefficient dual
+with derived Hom into the coefficient ring (`derivedCoefficientDual_def`), then that of the
+coefficient ring in degree zero with the class of a complex, and then the comparison of the derived
+Hom out of a K-projective complex with the linear Hom complex. -/
 theorem derivedCoefficientDualQObjIso_hom (K : CochainComplex (ModuleCat.{u} R) ℤ)
     [K.IsKProjective] :
     (derivedCoefficientDualQObjIso R K).hom =
