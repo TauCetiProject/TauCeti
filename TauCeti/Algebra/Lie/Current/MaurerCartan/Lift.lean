@@ -53,7 +53,7 @@ central element `z`, for instance a cocharacter of a torus acting on its Cartan 
 (`TauCeti.CurrentAlgebra.maurerCartanLiftEquiv_ofProd_one_tmul_of_mem_center`).
 
 The actions of a group given by Maurer–Cartan pairs are treated in
-`TauCeti.Algebra.Lie.Current.MaurerCartanAction`.
+`TauCeti.Algebra.Lie.Current.MaurerCartan.Action`.
 
 Nothing here needs `R` to be a field, `L` to be finite-dimensional or `Φ` to be nondegenerate.
 

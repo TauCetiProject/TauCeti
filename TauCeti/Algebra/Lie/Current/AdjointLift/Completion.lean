@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Lie.Current.Completion
 Let `G` be an affine group over a commutative ring `R` with coordinate Hopf algebra `H` and finite
 projective cotangent space, let `𝔤` be its Lie algebra, and let `Φ` be an invariant symmetric form
 on `𝔤`. The loops `g ∈ G(R⸨t⸩)` whose adjoint action preserves `Φ`
-(`TauCeti.CurrentAlgebra.loopFormStabilizer`) act on the residue central extension
+(`Derivation.adjointFormStabilizer`) act on the residue central extension
 `ĝ = 𝔤⸨t⸩ ⊕ R K` by `g · (u + z K) = Ad g u + (z - Res Φ(dlog g, Ad g u)) K`
 (`TauCeti.CurrentAlgebra.loopLift`), fixing `K`, and hence on the enveloping algebra
 `U = U(ĝ) / (ι K - a)` at a central value `a` (`TauCeti.CurrentAlgebra.loopEnvelopingAut`). This
@@ -71,43 +71,36 @@ variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R 
 local notation "c" => twoCocycleOfBilinear R 𝔤 Φ hΦ hΦs
 local notation "UK" => CentralQuotient R (centralElement c) a
 
-/-- The order estimate for loops, for natural orders. -/
-private theorem exists_nat_forall_loopEnvelopingAut_envelopingι_mem
-    (g : loopFormStabilizer R H Φ) (n : ℕ) :
-    ∃ m : ℕ, ∀ u ∈ orderSubmodule R 𝔤 m,
-      loopEnvelopingAut hΦ hΦs a g (envelopingι c a u) ∈ orderLeftIdeal Φ hΦ hΦs a n := by
-  obtain ⟨M, hM⟩ := exists_forall_loopEnvelopingAut_envelopingι_mem hΦ hΦs a g n
-  exact ⟨M.toNat, fun u hu ↦ hM u (orderSubmodule_antitone R 𝔤 (Int.self_le_toNat M) hu)⟩
-
 /-- **The loop group acts on the completed enveloping algebra.** A loop `g` preserving `Φ` acts on
 `Û = lim_n U / I_n` by the continuous extension of the automorphism
 `TauCeti.CurrentAlgebra.loopEnvelopingAut` of `U = U(ĝ) / (ι K - a)`. -/
-def loopCompletedEnvelopingAut : loopFormStabilizer R H Φ →*
+def loopCompletedEnvelopingAut : Derivation.adjointFormStabilizer R⸨X⸩ Φ →*
     (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[R] CompletedEnveloping Φ hΦ hΦs a) :=
-  completedEnvelopingAutHom (loopEnvelopingAut hΦ hΦs a)
-    (exists_nat_forall_loopEnvelopingAut_envelopingι_mem hΦ hΦs a)
+  (loopMaurerCartanAction R H Φ).completedEnvelopingAut hΦ hΦs a
 
 /-- The action of the Maurer–Cartan action of loops on the completion is the loop action. -/
 @[simp]
 theorem completedEnvelopingAut_loopMaurerCartanAction :
     (loopMaurerCartanAction R H Φ).completedEnvelopingAut hΦ hΦs a =
-      loopCompletedEnvelopingAut hΦ hΦs a := by
-  simp only [MaurerCartanAction.completedEnvelopingAut_def, envelopingAut_loopMaurerCartanAction]
-  rfl
+      loopCompletedEnvelopingAut hΦ hΦs a :=
+  (rfl)
 
 /-- The action of a loop on the completion extends its action on `U`, along the canonical map
 `U → Û` in the simp normal form `TauCeti.ModuleTower.toLimQuotients`. -/
 @[simp]
-theorem loopCompletedEnvelopingAut_toLimQuotients (g : loopFormStabilizer R H Φ) (x : UK) :
+theorem loopCompletedEnvelopingAut_toLimQuotients
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (x : UK) :
     loopCompletedEnvelopingAut hΦ hΦs a g
         (ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) x) =
       ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
-        (loopEnvelopingAut hΦ hΦs a g x) :=
-  completedEnvelopingAutHom_toLimQuotients _ _ g x
+        (loopEnvelopingAut hΦ hΦs a g x) := by
+  rw [← completedEnvelopingAut_loopMaurerCartanAction,
+    MaurerCartanAction.completedEnvelopingAut_toLimQuotients, envelopingAut_loopMaurerCartanAction]
 
 /-- The action of a loop on the completion extends its action on `U`, along the canonical algebra
 map `TauCeti.CurrentAlgebra.toCompletedEnveloping`. -/
-theorem loopCompletedEnvelopingAut_toCompletedEnveloping (g : loopFormStabilizer R H Φ) (x : UK) :
+theorem loopCompletedEnvelopingAut_toCompletedEnveloping
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (x : UK) :
     loopCompletedEnvelopingAut hΦ hΦs a g (toCompletedEnveloping Φ hΦ hΦs a x) =
       toCompletedEnveloping Φ hΦ hΦs a (loopEnvelopingAut hΦ hΦs a g x) := by
   simp only [coe_toCompletedEnveloping, loopCompletedEnvelopingAut_toLimQuotients]
@@ -117,7 +110,7 @@ variable {hΦ hΦs a}
 /-- The coordinates of the action of a loop `g`: if `g` carries the currents of order `m` into
 `I_n`, the `n`-th coordinate of `g · x` is the class of `g · y` for any representative `y` of the
 `m`-th coordinate of `x`. -/
-theorem limπ_loopCompletedEnvelopingAut (g : loopFormStabilizer R H Φ) {n m : ℕ}
+theorem limπ_loopCompletedEnvelopingAut (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) {n m : ℕ}
     (hm : ∀ u ∈ orderSubmodule R 𝔤 m,
       loopEnvelopingAut hΦ hΦs a g (envelopingι c a u) ∈ orderLeftIdeal Φ hΦ hΦs a n)
     {x : CompletedEnveloping Φ hΦ hΦs a} {y : UK}
@@ -125,27 +118,28 @@ theorem limπ_loopCompletedEnvelopingAut (g : loopFormStabilizer R H Φ) {n m : 
       (orderQuotientTower Φ hΦ hΦs a).limπ m x) :
     (orderQuotientTower Φ hΦ hΦs a).limπ n (loopCompletedEnvelopingAut hΦ hΦs a g x) =
       ModuleTower.quotientsπ _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) n
-        (loopEnvelopingAut hΦ hΦs a g y) :=
-  limπ_completedEnvelopingAutHom _ _ g hm hy
+        (loopEnvelopingAut hΦ hΦs a g y) := by
+  rw [← envelopingAut_loopMaurerCartanAction] at hm ⊢
+  exact (loopMaurerCartanAction R H Φ).limπ_completedEnvelopingAut hΦ hΦs a g hm hy
 
 /-- Each loop acts continuously on the completed enveloping algebra. -/
-theorem continuous_loopCompletedEnvelopingAut (g : loopFormStabilizer R H Φ) :
+theorem continuous_loopCompletedEnvelopingAut (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) :
     Continuous (loopCompletedEnvelopingAut hΦ hΦs a g) :=
-  continuous_completedEnvelopingAutHom _ _ g
+  (loopMaurerCartanAction R H Φ).continuous_completedEnvelopingAut hΦ hΦs a g
 
 /-- The inverse of the action of `g` on the completion is the action of `g⁻¹`. -/
-theorem loopCompletedEnvelopingAut_symm (g : loopFormStabilizer R H Φ) :
+theorem loopCompletedEnvelopingAut_symm (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) :
     (loopCompletedEnvelopingAut hΦ hΦs a g).symm = loopCompletedEnvelopingAut hΦ hΦs a g⁻¹ := by
   rw [map_inv, AlgEquiv.aut_inv]
 
 /-- The inverse of the action of a loop on the completion is continuous. -/
-theorem continuous_loopCompletedEnvelopingAut_symm (g : loopFormStabilizer R H Φ) :
+theorem continuous_loopCompletedEnvelopingAut_symm (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) :
     Continuous (loopCompletedEnvelopingAut hΦ hΦs a g).symm :=
-  continuous_completedEnvelopingAutHom_symm _ _ g
+  (loopMaurerCartanAction R H Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a g
 
 /-- **Uniqueness of the action.** A continuous algebra endomorphism of the completion which sends
 the image of every current `u` to `ι(Ad g u) - a Res Φ(dlog g, Ad g u)` is the action of `g`. -/
-theorem eq_loopCompletedEnvelopingAut {g : loopFormStabilizer R H Φ}
+theorem eq_loopCompletedEnvelopingAut {g : Derivation.adjointFormStabilizer R⸨X⸩ Φ}
     {φ : CompletedEnveloping Φ hΦ hΦs a →ₐ[R] CompletedEnveloping Φ hΦ hΦs a} (hφ : Continuous φ)
     (h : ∀ u : currentAlgebra R 𝔤,
       φ (toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a u)) =
@@ -153,7 +147,8 @@ theorem eq_loopCompletedEnvelopingAut {g : loopFormStabilizer R H Φ}
           algebraMap R UK
             (a * residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) (loopAdjoint R H g u)))) :
     φ = (loopCompletedEnvelopingAut hΦ hΦs a g : _ →ₐ[R] _) :=
-  eq_completedEnvelopingAutHom _ _ hφ fun u ↦ by rw [h, loopEnvelopingAut_envelopingι]
+  (loopMaurerCartanAction R H Φ).eq_completedEnvelopingAut hΦ hΦs a hφ fun u ↦ by
+    rw [h, loopMaurerCartanAction_toMonoidHom_apply, loopMaurerCartanAction_logDeriv]
 
 end Aut
 
@@ -169,14 +164,18 @@ variable {Φ Ψ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace
 `TauCeti.CurrentAlgebra.levelCompletedEnvelopingEquiv`, for every `k` with `Ψ = k • Φ`, including
 `k = 0`. -/
 theorem levelCompletedEnvelopingEquiv_loopCompletedEnvelopingAut (h : Ψ = k • Φ)
-    (g : loopFormStabilizer R H Φ) (x : CompletedEnveloping Ψ hΨ hΨs 1) :
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (x : CompletedEnveloping Ψ hΨ hΨs 1) :
     levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h
         (loopCompletedEnvelopingAut hΨ hΨs 1
-          (Subgroup.inclusion (loopFormStabilizer_le_of_eq_smul h) g) x) =
+          (Subgroup.inclusion (Derivation.adjointFormStabilizer_le_of_eq_smul h) g) x) =
       loopCompletedEnvelopingAut hΦ hΦs k g
-        (levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h x) :=
-  levelCompletedEnvelopingEquiv_completedEnvelopingAutHom hΦ hΦs hΨ hΨs h _ _ _ _
-    (levelEnvelopingEquiv_loopEnvelopingAut hΦ hΦs hΨ hΨs h g) x
+        (levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h x) := by
+  simp only [← completedEnvelopingAut_loopMaurerCartanAction,
+    MaurerCartanAction.completedEnvelopingAut_def]
+  refine levelCompletedEnvelopingEquiv_completedEnvelopingAutHom hΦ hΦs hΨ hΨs h _ _ _ _
+    (fun y ↦ ?_) x
+  simpa only [envelopingAut_loopMaurerCartanAction] using
+    levelEnvelopingEquiv_loopEnvelopingAut hΦ hΦs hΨ hΨs h g y
 
 end Level
 

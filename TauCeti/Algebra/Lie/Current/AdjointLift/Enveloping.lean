@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Lie.Current.LeftIdeal
 Let `G` be an affine group over a commutative ring `R` with coordinate Hopf algebra `H` and finite
 projective cotangent space, let `𝔤` be its Lie algebra, and let `Φ` be an invariant symmetric form
 on `𝔤`. The loops `g ∈ G(R⸨t⸩)` whose adjoint action preserves `Φ`
-(`TauCeti.CurrentAlgebra.loopFormStabilizer`) act on the residue central extension
+(`Derivation.adjointFormStabilizer`) act on the residue central extension
 `ĝ = 𝔤⸨t⸩ ⊕ R K` by `g · (u + z K) = Ad g u + (z - Res Φ(dlog g, Ad g u)) K`
 (`TauCeti.CurrentAlgebra.loopLift`), fixing `K`. This file extends the action to the enveloping
 algebra `U = U(ĝ) / (ι K - a)` at a central value `a`.
@@ -80,7 +80,7 @@ local notation "UK" => CentralQuotient R (centralElement c) a
 /-- **The loop group acts on the enveloping algebra at a fixed central value.** A loop `g`
 preserving `Φ` acts on `U(ĝ) / (ι K - a)` by the algebra automorphism induced by its affine action
 `TauCeti.CurrentAlgebra.loopLift` on `ĝ`, which fixes `K`. -/
-def loopEnvelopingAut : loopFormStabilizer R H Φ →* (UK ≃ₐ[R] UK) :=
+def loopEnvelopingAut : Derivation.adjointFormStabilizer R⸨X⸩ Φ →* (UK ≃ₐ[R] UK) :=
   (loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a
 
 /-- The action of the Maurer–Cartan action of loops on the enveloping algebra is the loop action. -/
@@ -91,7 +91,8 @@ theorem envelopingAut_loopMaurerCartanAction :
 
 /-- A loop acts on the canonical image of the extension through its affine action. -/
 @[simp]
-theorem loopEnvelopingAut_ι (g : loopFormStabilizer R H Φ) (x : LieAlgebra.ofTwoCocycle c) :
+theorem loopEnvelopingAut_ι
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (x : LieAlgebra.ofTwoCocycle c) :
     loopEnvelopingAut hΦ hΦs a g (CentralQuotient.ι (centralElement c) a x) =
       CentralQuotient.ι (centralElement c) a (loopLift hΦ hΦs g x) := by
   rw [← envelopingAut_loopMaurerCartanAction, MaurerCartanAction.envelopingAut_ι,
@@ -100,7 +101,8 @@ theorem loopEnvelopingAut_ι (g : loopFormStabilizer R H Φ) (x : LieAlgebra.ofT
 /-- **The action on the current generators**:
 `g · ι(u) = ι(Ad g u) - a Res Φ(dlog g, Ad g u)`. -/
 @[simp]
-theorem loopEnvelopingAut_envelopingι (g : loopFormStabilizer R H Φ) (u : currentAlgebra R 𝔤) :
+theorem loopEnvelopingAut_envelopingι
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (u : currentAlgebra R 𝔤) :
     loopEnvelopingAut hΦ hΦs a g (envelopingι c a u) =
       envelopingι c a (loopAdjoint R H g u) -
         algebraMap R UK
@@ -111,7 +113,7 @@ theorem loopEnvelopingAut_envelopingι (g : loopFormStabilizer R H Φ) (u : curr
 /-- **Spectral flow on the enveloping algebra.** For a commutative group a loop `g` shifts the
 current generators by scalars, `g · ι(u) = ι(u) - a Res Φ(dlog g, u)`. -/
 theorem loopEnvelopingAut_envelopingι_of_isCocomm [Coalgebra.IsCocomm R H]
-    (g : loopFormStabilizer R H Φ) (u : currentAlgebra R 𝔤) :
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (u : currentAlgebra R 𝔤) :
     loopEnvelopingAut hΦ hΦs a g (envelopingι c a u) =
       envelopingι c a u -
         algebraMap R UK (a * residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) u) := by
@@ -120,14 +122,16 @@ theorem loopEnvelopingAut_envelopingι_of_isCocomm [Coalgebra.IsCocomm R H]
 /-- **The order estimate for loops.** For every loop `g` and every `N` there is `M` such that `g`
 carries the generators of the currents of order at least `M` into `I_N`: the adjoint action shifts
 orders by a bounded amount, and the central correction vanishes on currents of high order. -/
-theorem exists_forall_loopEnvelopingAut_envelopingι_mem (g : loopFormStabilizer R H Φ) (N : ℤ) :
+theorem exists_forall_loopEnvelopingAut_envelopingι_mem
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (N : ℤ) :
     ∃ M : ℤ, ∀ u ∈ orderSubmodule R 𝔤 M,
       loopEnvelopingAut hΦ hΦs a g (envelopingι c a u) ∈ orderLeftIdeal Φ hΦ hΦs a N :=
   (loopMaurerCartanAction R H Φ).exists_forall_envelopingAut_envelopingι_mem hΦ hΦs a g N
 
 /-- **Loops act continuously for the left ideals `I_N`.** For every loop `g` and every `N` there is
 `M` with `g · I_M ⊆ I_N`. Applied to `g⁻¹` this is the estimate for the inverse. -/
-theorem exists_forall_loopEnvelopingAut_mem_orderLeftIdeal (g : loopFormStabilizer R H Φ)
+theorem exists_forall_loopEnvelopingAut_mem_orderLeftIdeal
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ)
     (N : ℤ) : ∃ M : ℤ, ∀ x ∈ orderLeftIdeal Φ hΦ hΦs a M,
       loopEnvelopingAut hΦ hΦs a g x ∈ orderLeftIdeal Φ hΦ hΦs a N := by
   obtain ⟨M, hM⟩ := exists_forall_loopEnvelopingAut_envelopingι_mem hΦ hΦs a g N
@@ -146,16 +150,17 @@ variable {Φ Ψ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace
 /-- **The loop action commutes with the level comparison.** If `Ψ = k • Φ`, the isomorphism
 `TauCeti.CurrentAlgebra.levelEnvelopingEquiv` from `U(ĝ_Ψ) / (ι K - 1)` to `U(ĝ_Φ) / (ι K - k)`
 intertwines the actions of every loop preserving `Φ`, for every `k`, including `k = 0`. -/
-theorem levelEnvelopingEquiv_loopEnvelopingAut (h : Ψ = k • Φ) (g : loopFormStabilizer R H Φ)
+theorem levelEnvelopingEquiv_loopEnvelopingAut (h : Ψ = k • Φ)
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ)
     (x : CentralQuotient R (centralElement (twoCocycleOfBilinear R 𝔤 Ψ hΨ hΨs)) 1) :
     levelEnvelopingEquiv hΦ hΦs hΨ hΨs h
         (loopEnvelopingAut hΨ hΨs 1
-          (Subgroup.inclusion (loopFormStabilizer_le_of_eq_smul h) g) x) =
+          (Subgroup.inclusion (Derivation.adjointFormStabilizer_le_of_eq_smul h) g) x) =
       loopEnvelopingAut hΦ hΦs k g (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h x) :=
   AlgHom.congr_fun (algHom_ext_envelopingι _ 1
     (g₁ := (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).toAlgHom.comp
       (loopEnvelopingAut hΨ hΨs 1
-        (Subgroup.inclusion (loopFormStabilizer_le_of_eq_smul h) g)).toAlgHom)
+        (Subgroup.inclusion (Derivation.adjointFormStabilizer_le_of_eq_smul h) g)).toAlgHom)
     (g₂ := (loopEnvelopingAut hΦ hΦs k g).toAlgHom.comp
       (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).toAlgHom) fun u ↦ by simp [h]) x
 

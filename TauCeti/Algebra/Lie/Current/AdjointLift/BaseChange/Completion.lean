@@ -33,7 +33,6 @@ A loop over `S` need not preserve `Û ⊆ S ⊗[R] Û`: on the generators it is 
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.loopFormStabilizerBaseChange`: loops over `R` as loops over `S`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingAut`: the action of the loops with
   coefficients in `S` on `S ⊗[R] Û`.
 
@@ -45,7 +44,7 @@ A loop over `S` need not preserve `Û ⊆ S ⊗[R] Û`: on the generators it is 
   continuous for the coefficient extensions of the left ideals `ker (Û → U / I_n)`.
 * `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_tmul_loopCompletedEnvelopingAut`: the
   comparison `S ⊗[R] Û → Û_S` commutes with loops over `R`, for every `S`.
-* `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingAut_loopFormStabilizerBaseChange_tmul`:
+* `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingAut_adjointFormStabilizerMap_tmul`:
   a loop `g` over `R` acts on `S ⊗[R] Û` by `s ⊗ x ↦ s ⊗ g · x`.
 * `TauCeti.CurrentAlgebra.map_baseChangeLoopCompletedEnvelopingAut`: the action is natural in `S`.
 
@@ -89,41 +88,27 @@ local notation "cS" => twoCocycleOfBilinear S (S ⊗[R] 𝔤) ΦS hΦS hΦsS
 local notation "UR" => CentralQuotient R (centralElement cR) a
 local notation "US" => CentralQuotient S (centralElement cS) aS
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
+-- The loops over `R` preserving `Φ`, as loops with coefficients in `S`.
+local notation "bS" =>
+  Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom (Algebra.ofId R S))
 -- The action of the loops with coefficients in `S` on `Û_S`.
 local notation "ρS" => MaurerCartanAction.completedEnvelopingAut
   (baseChangeLoopMaurerCartanAction S Φ) hΦS hΦsS aS
 
 /-! ### Loops over the base ring -/
 
-variable (R H Φ) in
-/-- The loops over `R` preserving `Φ`, as loops with coefficients in `S`. -/
-def loopFormStabilizerBaseChange :
-    loopFormStabilizer R H Φ →* Derivation.adjointFormStabilizer S⸨X⸩ Φ :=
-  (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom (Algebra.ofId R S))).comp
-    (Subgroup.inclusion (loopFormStabilizer_def R H Φ).le)
-
-/-- A loop over `R` as a loop over `S` is its composition with `R⸨t⸩ → S⸨t⸩`. -/
-@[simp]
-theorem coe_loopFormStabilizerBaseChange (g : loopFormStabilizer R H Φ) :
-    (loopFormStabilizerBaseChange R H S Φ g : WithConv (H →ₐ[R] S⸨X⸩)) =
-      AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId R S)) (g : WithConv (H →ₐ[R] R⸨X⸩)) := by
-  rw [loopFormStabilizerBaseChange, MonoidHom.comp_apply, Derivation.coe_adjointFormStabilizerMap,
-    Subgroup.coe_inclusion]
-
 /-- **The comparison of enveloping algebras commutes with loops over `R`.** -/
-theorem envelopingBaseChangeHom_tmul_loopEnvelopingAut (g : loopFormStabilizer R H Φ) (s : S)
-    (b : UR) :
+theorem envelopingBaseChangeHom_tmul_loopEnvelopingAut
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (s : S) (b : UR) :
     envelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ loopEnvelopingAut hΦ hΦs a g b) =
-      (baseChangeLoopMaurerCartanAction S Φ).envelopingAut hΦS hΦsS aS
-        (loopFormStabilizerBaseChange R H S Φ g)
+      (baseChangeLoopMaurerCartanAction S Φ).envelopingAut hΦS hΦsS aS (bS g)
         (envelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ b)) := by
   let : Algebra R US := Algebra.compHom _ (algebraMap R S)
   have : IsScalarTower R S US := .of_algebraMap_eq fun _ ↦ rfl
   have h : (envelopingBaseChangeHom S Φ hΦ hΦs a).comp
         (Algebra.TensorProduct.map (.id S S) (loopEnvelopingAut hΦ hΦs a g : UR →ₐ[R] UR)) =
-      ((baseChangeLoopMaurerCartanAction S Φ).envelopingAut hΦS hΦsS aS
-        (loopFormStabilizerBaseChange R H S Φ g) : US →ₐ[S] US).comp
-          (envelopingBaseChangeHom S Φ hΦ hΦs a) := by
+      ((baseChangeLoopMaurerCartanAction S Φ).envelopingAut hΦS hΦsS aS (bS g) : US →ₐ[S] US).comp
+        (envelopingBaseChangeHom S Φ hΦ hΦs a) := by
     refine Algebra.TensorProduct.ext_ring <| algHom_ext_envelopingι _ _ fun u ↦ ?_
     have hr (r : R) :
         (1 : S) ⊗ₜ[R] algebraMap R UR r = algebraMap S (S ⊗[R] UR) (algebraMap R S r) :=
@@ -135,7 +120,7 @@ theorem envelopingBaseChangeHom_tmul_loopEnvelopingAut (g : loopFormStabilizer R
       AlgHom.commutes, envelopingBaseChangeHom_tmul_envelopingι,
       MaurerCartanAction.envelopingAut_envelopingι,
       baseChangeLoopMaurerCartanAction_toMonoidHom_apply, baseChangeLoopMaurerCartanAction_logDeriv,
-      coe_loopFormStabilizerBaseChange, baseChangeLoopAdjoint_mapValue_baseChangeHom_tmul,
+      Derivation.coe_adjointFormStabilizerMap, baseChangeLoopAdjoint_mapValue_baseChangeHom_tmul,
       baseChangeLoopLogDeriv_mapValue, residueProductPairing_baseChangeHom_one_tmul]
     simp only [map_mul]
   exact AlgHom.congr_fun h (s ⊗ₜ b)
@@ -143,10 +128,9 @@ theorem envelopingBaseChangeHom_tmul_loopEnvelopingAut (g : loopFormStabilizer R
 /-- **The comparison of completed enveloping algebras commutes with loops over `R`**, for every
 `R`-algebra `S`. -/
 theorem completedEnvelopingBaseChangeHom_tmul_loopCompletedEnvelopingAut
-    (g : loopFormStabilizer R H Φ) (s : S) (x : Û) :
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (s : S) (x : Û) :
     completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ loopCompletedEnvelopingAut hΦ hΦs a g x) =
-      ρS (loopFormStabilizerBaseChange R H S Φ g)
-        (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ x)) := by
+      ρS (bS g) (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ x)) := by
   refine congr_fun ((ModuleTower.denseRange_toLimQuotients _
     (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)).equalizer
       ((continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a s).comp
@@ -191,9 +175,9 @@ theorem completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut
 
 /-- **Loops over `R` act on `S ⊗[R] Û` through the second factor.** -/
 @[simp]
-theorem baseChangeLoopCompletedEnvelopingAut_loopFormStabilizerBaseChange_tmul
-    (g : loopFormStabilizer R H Φ) (s : S) (x : Û) :
-    baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a (loopFormStabilizerBaseChange R H S Φ g)
+theorem baseChangeLoopCompletedEnvelopingAut_adjointFormStabilizerMap_tmul
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (s : S) (x : Û) :
+    baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a (bS g)
         (s ⊗ₜ x) =
       s ⊗ₜ loopCompletedEnvelopingAut hΦ hΦs a g x := by
   apply (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).injective

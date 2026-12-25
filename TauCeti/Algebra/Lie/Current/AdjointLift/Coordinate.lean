@@ -45,8 +45,8 @@ field, of any characteristic. The conjugacy on the completion of `U` is in
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.instMulDistribMulActionLoopFormStabilizer`: coordinate changes act on the
-  loops preserving `Φ`.
+* `TauCeti.CurrentAlgebra.instMulDistribMulActionAdjointFormStabilizer`: coordinate changes act
+  on the loops preserving `Φ`.
 
 ## References
 
@@ -116,30 +116,33 @@ theorem loopLogDeriv_smul (φ : FormalCoordinate R) (g : WithConv (H →ₐ[R] R
 variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
 
 /-- Coordinate changes carry loops preserving `Φ` to loops preserving `Φ`. -/
-theorem smul_mem_loopFormStabilizer (φ : FormalCoordinate R) {g : WithConv (H →ₐ[R] R⸨X⸩)}
-    (hg : g ∈ loopFormStabilizer R H Φ) : φ • g ∈ loopFormStabilizer R H Φ := by
-  rw [loopFormStabilizer_def] at hg ⊢
+theorem smul_mem_adjointFormStabilizer (φ : FormalCoordinate R) {g : WithConv (H →ₐ[R] R⸨X⸩)}
+    (hg : g ∈ Derivation.adjointFormStabilizer R⸨X⸩ Φ) :
+    φ • g ∈ Derivation.adjointFormStabilizer R⸨X⸩ Φ := by
   rw [LaurentSeries.smul_def]
   exact Derivation.mapValue_mem_adjointFormStabilizer _ hg
 
 /-- A coordinate change of a loop preserves `Φ` exactly when the loop does. -/
-theorem smul_mem_loopFormStabilizer_iff (φ : FormalCoordinate R)
+theorem smul_mem_adjointFormStabilizer_iff (φ : FormalCoordinate R)
     {g : WithConv (H →ₐ[R] R⸨X⸩)} :
-    φ • g ∈ loopFormStabilizer R H Φ ↔ g ∈ loopFormStabilizer R H Φ :=
-  ⟨fun hg ↦ by simpa using smul_mem_loopFormStabilizer φ⁻¹ hg, smul_mem_loopFormStabilizer φ⟩
+    φ • g ∈ Derivation.adjointFormStabilizer R⸨X⸩ Φ ↔ g ∈ Derivation.adjointFormStabilizer R⸨X⸩ Φ :=
+  ⟨fun hg ↦ by simpa using smul_mem_adjointFormStabilizer φ⁻¹ hg, smul_mem_adjointFormStabilizer φ⟩
 
 /-- Formal coordinates act by group automorphisms on the loops preserving `Φ`, by the restriction of
 their action on all loops. -/
-instance instMulDistribMulActionLoopFormStabilizer :
-    MulDistribMulAction (FormalCoordinate R) (loopFormStabilizer R H Φ) :=
-  letI : SMul (FormalCoordinate R) (loopFormStabilizer R H Φ) :=
-    ⟨fun φ g ↦ ⟨φ • (g : WithConv (H →ₐ[R] R⸨X⸩)), smul_mem_loopFormStabilizer φ g.property⟩⟩
-  Subtype.coe_injective.mulDistribMulAction (loopFormStabilizer R H Φ).subtype fun _ _ ↦ rfl
+instance instMulDistribMulActionAdjointFormStabilizer :
+    MulDistribMulAction (FormalCoordinate R) (Derivation.adjointFormStabilizer R⸨X⸩ Φ) :=
+  letI : SMul (FormalCoordinate R) (Derivation.adjointFormStabilizer R⸨X⸩ Φ) :=
+    ⟨fun φ g ↦ ⟨φ • (g : WithConv (H →ₐ[R] R⸨X⸩)), smul_mem_adjointFormStabilizer φ g.property⟩⟩
+  Subtype.coe_injective.mulDistribMulAction (Derivation.adjointFormStabilizer R⸨X⸩ Φ).subtype
+    fun _ _ ↦ rfl
 
 /-- The action on the loops preserving `Φ` is the action on loops. -/
 @[simp]
-theorem coe_smul_loopFormStabilizer (φ : FormalCoordinate R) (g : loopFormStabilizer R H Φ) :
-    ((φ • g : loopFormStabilizer R H Φ) : WithConv (H →ₐ[R] R⸨X⸩)) = φ • (g : WithConv _) :=
+theorem coe_smul_adjointFormStabilizer (φ : FormalCoordinate R)
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) :
+    ((φ • g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) : WithConv (H →ₐ[R] R⸨X⸩)) =
+      φ • (g : WithConv _) :=
   (rfl)
 
 end Ring
@@ -161,19 +164,20 @@ variable {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K 
 /-- **The affine action of loops commutes with coordinate changes**: on `ĝ`, acting by `φ • g` after
 substituting `φ⁻¹` is substituting `φ⁻¹` after acting by `g`. -/
 theorem loopLift_smul_coordinateExtensionLieEquiv (φ : FormalCoordinate K)
-    (g : loopFormStabilizer K H Φ)
+    (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ)
     (v : LieAlgebra.ofTwoCocycle (twoCocycleOfBilinear K 𝔤 Φ hΦ hΦs)) :
     loopLift hΦ hΦs (φ • g) (coordinateExtensionLieEquiv Φ hΦ hΦs φ⁻¹.substAlgEquiv v) =
       coordinateExtensionLieEquiv Φ hΦ hΦs φ⁻¹.substAlgEquiv (loopLift hΦ hΦs g v) := by
   obtain ⟨⟨u, z⟩, rfl⟩ := (LieAlgebra.ofProd _).surjective v
   simp only [coordinateExtensionLieEquiv_ofProd, loopLift_ofProd,
-    FormalCoordinate.ofAlgEquiv_substAlgEquiv, coe_smul_loopFormStabilizer,
+    FormalCoordinate.ofAlgEquiv_substAlgEquiv, coe_smul_adjointFormStabilizer,
     loopAdjoint_smul_substLieEquiv, loopLogDeriv_smul,
     residueProductPairing_derivative_smul_substLieEquiv]
 
 /-- **The semidirect conjugacy on the enveloping algebra**: `a_(φ • g) = a_σ a_g a_σ⁻¹` on
 `U(ĝ) / (ι K - a)`, where `σ` substitutes the inverse coordinate `φ⁻¹`. -/
-theorem loopEnvelopingAut_smul (φ : FormalCoordinate K) (g : loopFormStabilizer K H Φ) :
+theorem loopEnvelopingAut_smul (φ : FormalCoordinate K)
+    (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) :
     loopEnvelopingAut hΦ hΦs a (φ • g) =
       coordinateEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv * loopEnvelopingAut hΦ hΦs a g *
         (coordinateEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv)⁻¹ := by

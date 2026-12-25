@@ -61,7 +61,8 @@ variable {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K 
 /-- **The semidirect conjugacy on the completed enveloping algebra**: `a_(φ • g) = a_σ a_g a_σ⁻¹`,
 where `σ` substitutes the inverse coordinate `φ⁻¹`. As `φ` runs over the formal coordinates, `σ`
 runs over all algebra automorphisms of `K⟦X⟧`, and `φ • g = σ ∘ g`. -/
-theorem loopCompletedEnvelopingAut_smul (φ : FormalCoordinate K) (g : loopFormStabilizer K H Φ) :
+theorem loopCompletedEnvelopingAut_smul (φ : FormalCoordinate K)
+    (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) :
     loopCompletedEnvelopingAut hΦ hΦs a (φ • g) =
       coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv *
         loopCompletedEnvelopingAut hΦ hΦs a g *
@@ -81,7 +82,8 @@ theorem loopCompletedEnvelopingAut_smul (φ : FormalCoordinate K) (g : loopFormS
 `(g, φ)` acts by `a_g a_σ`, where `σ` substitutes the inverse coordinate `φ⁻¹`; this is a group
 homomorphism from the semidirect product, with `(g, φ) (h, ψ) = (g (φ • h), φ ψ)`. -/
 def loopSemidirectCompletedEnvelopingAut :
-    loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K →*
+    Derivation.adjointFormStabilizer K⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+        FormalCoordinate K →*
       (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[K] CompletedEnveloping Φ hΦ hΦs a) :=
   SemidirectProduct.lift (loopCompletedEnvelopingAut hΦ hΦs a)
     ((coordinateCompletedEnvelopingAut Φ hΦ hΦs a).comp
@@ -93,7 +95,8 @@ def loopSemidirectCompletedEnvelopingAut :
 /-- The pair `(g, φ)` acts by the coordinate change of the inverse coordinate `φ⁻¹`, followed by the
 loop `g`. -/
 theorem loopSemidirectCompletedEnvelopingAut_apply
-    (p : loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K) :
+    (p : Derivation.adjointFormStabilizer K⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+      FormalCoordinate K) :
     loopSemidirectCompletedEnvelopingAut hΦ hΦs a p =
       loopCompletedEnvelopingAut hΦ hΦs a p.left *
         coordinateCompletedEnvelopingAut Φ hΦ hΦs a p.right⁻¹.substAlgEquiv := by
@@ -101,7 +104,7 @@ theorem loopSemidirectCompletedEnvelopingAut_apply
 
 /-- On loops the joint action is the action of loops. -/
 @[simp]
-theorem loopSemidirectCompletedEnvelopingAut_inl (g : loopFormStabilizer K H Φ) :
+theorem loopSemidirectCompletedEnvelopingAut_inl (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) :
     loopSemidirectCompletedEnvelopingAut hΦ hΦs a (SemidirectProduct.inl g) =
       loopCompletedEnvelopingAut hΦ hΦs a g := by
   simp [loopSemidirectCompletedEnvelopingAut]
@@ -117,7 +120,8 @@ variable {hΦ hΦs a}
 
 /-- The joint action of loops and coordinate changes is by continuous maps. -/
 theorem continuous_loopSemidirectCompletedEnvelopingAut
-    (p : loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K) :
+    (p : Derivation.adjointFormStabilizer K⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+      FormalCoordinate K) :
     Continuous (loopSemidirectCompletedEnvelopingAut hΦ hΦs a p) := by
   rw [loopSemidirectCompletedEnvelopingAut_apply]
   exact (continuous_loopCompletedEnvelopingAut _).comp
@@ -125,7 +129,8 @@ theorem continuous_loopSemidirectCompletedEnvelopingAut
 
 /-- The inverses of the joint action of loops and coordinate changes are continuous. -/
 theorem continuous_loopSemidirectCompletedEnvelopingAut_symm
-    (p : loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K) :
+    (p : Derivation.adjointFormStabilizer K⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+      FormalCoordinate K) :
     Continuous (loopSemidirectCompletedEnvelopingAut hΦ hΦs a p).symm := by
   rw [← AlgEquiv.aut_inv, ← map_inv]
   exact continuous_loopSemidirectCompletedEnvelopingAut p⁻¹
