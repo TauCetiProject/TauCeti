@@ -179,6 +179,12 @@ theorem AsymptoticSpectrum.mono_asympLE {φ : R → ℝ} (hφ : φ ∈ asymptoti
 variable (hP : IsStrassenPreorder le)
 include hP
 
+/-- A spectral point of a Strassen preorder is nonnegative. -/
+theorem AsymptoticSpectrum.apply_nonneg {φ : R → ℝ} (hφ : φ ∈ asymptoticSpectrum le)
+    (a : R) : 0 ≤ φ a :=
+  AsymptoticSpectrum.nonneg hφ (hP.zero_add_equiv 0)
+    (hP.toClasses_le_toClasses.1 (by simpa using hP.zero_le _))
+
 /-- If `a` is not asymptotically below `b`, some spectral point takes a strictly larger
 value at `a` than at `b`. -/
 theorem exists_mem_asymptoticSpectrum_lt {a b : R} (hab : ¬ asympLE le a b) :
