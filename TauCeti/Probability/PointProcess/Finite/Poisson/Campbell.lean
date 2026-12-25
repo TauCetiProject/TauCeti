@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
-import Mathlib.Analysis.Normed.Module.Completion
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+public import TauCeti.Probability.PointProcess.Finite.Intensity
 import TauCeti.Probability.PointProcess.Finite.GNZ
 
 /-!
@@ -19,8 +16,16 @@ is integrable exactly when the function is integrable against the intensity. Its
 then the integral against the intensity. The converse integrability implication matters for
 log-likelihood ratios, whose expectations can diverge even for two finite intensities.
 
-We use the Mecke identity `TauCeti.lintegral_sum_erase_poissonConfigLaw` to compute the mean
-counting measure, and Mathlib's `ProbabilityTheory.Kernel.integral_comp` to integrate against it.
+The Mecke identity `TauCeti.lintegral_sum_erase_poissonConfigLaw` shows that the configuration has
+the given intensity in the sense of `TauCeti.HasIntensity`, and Campbell's formula for random
+configurations with an intensity applies.
+
+## Main results
+
+* `TauCeti.hasIntensity_poissonConfigLaw` and `TauCeti.hasIntensity_poissonConfigLaw_withDensity`:
+  the intensity of a Poisson configuration.
+* `TauCeti.integrable_sum_poissonConfigLaw_iff` and `TauCeti.integral_sum_poissonConfigLaw`:
+  integrability and expectation of a sum over a Poisson configuration.
 -/
 
 public section
@@ -30,12 +35,13 @@ open scoped ENNReal TauCeti.FiniteConfiguration
 
 namespace TauCeti
 
-variable {S E : Type*} [MeasurableSpace S] [NormedAddCommGroup E]
+variable {S E : Type*} [MeasurableSpace S]
   {μ : Measure S} {W : Set S} {f : S → E}
 
 /-- Integrability of a sum over Poisson configurations implies integrability on the window,
 even when the intensity has atoms. -/
-theorem integrableOn_of_integrable_sum_poissonConfigLaw (hW : μ W ≠ ∞)
+theorem integrableOn_of_integrable_sum_poissonConfigLaw [TopologicalSpace E]
+    [ESeminormedAddCommMonoid E] (hW : μ W ≠ ∞)
     (hf : Integrable (fun x : Finset S ↦ ∑ u ∈ x, f u) (poissonConfigLaw μ W)) :
     IntegrableOn f W μ := by
   classical
@@ -53,59 +59,46 @@ theorem integrableOn_of_integrable_sum_poissonConfigLaw (hW : μ W ≠ ∞)
   simp only [Function.comp_def, hs, Finset.sum_singleton, MeasurableEquiv.funUnique_apply] at h ⊢
   exact h
 
-variable [MeasurableEq S] [NullSingletonClass (μ.restrict W)] [NormedSpace ℝ E]
+variable [MeasurableEq S]
 
-private theorem integrable_and_integral_sum_poissonConfigLaw [CompleteSpace E]
-    (hW : μ W ≠ ∞) (hf : IntegrableOn f W μ) :
-    Integrable (fun x : Finset S ↦ ∑ u ∈ x, f u) (poissonConfigLaw μ W) ∧
-      (∫ x, ∑ u ∈ x, f u ∂poissonConfigLaw μ W) = ∫ u in W, f u ∂μ := by
+/-- **The intensity of a Poisson configuration.** For a diffuse intensity `μ`, finite on the window
+`W`, a configuration with the Poisson law `poissonConfigLaw μ W` has intensity `μ` on `W`. -/
+theorem hasIntensity_poissonConfigLaw [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) :
+    HasIntensity (poissonConfigLaw μ W) id μ W 1 := by
   classical
   have := isProbabilityMeasure_poissonConfigLaw μ hW
-  let κ : Kernel (Finset S) S := ⟨fun x ↦ ∑ u ∈ x, Measure.dirac u, by
-    refine Measure.measurable_measure.mpr fun A hA ↦ ?_
-    simp only [_root_.sum_apply]
-    exact measurable_sum_erase (g := fun u _ ↦ Measure.dirac u A)
-      ((Measure.measurable_coe hA).comp (Measure.measurable_dirac.comp measurable_fst))⟩
-  let π := Kernel.const Unit (poissonConfigLaw μ W)
-  have hκ (x : Finset S) : κ x = ∑ u ∈ x, Measure.dirac u := rfl
-  have hmean : (κ ∘ₖ π) () = μ.restrict W := by
-    ext A hA
-    rw [Kernel.comp_apply' _ _ _ hA, Kernel.const_apply]
-    simp only [hκ, _root_.sum_apply]
-    rw [lintegral_sum_erase_poissonConfigLaw μ (g := fun u _ ↦ Measure.dirac u A)
-      (fun _ ↦ (Measure.measurable_coe hA).comp (Measure.measurable_dirac.comp measurable_fst))]
-    simp [Measure.dirac_apply' _ hA, lintegral_indicator hA]
-  have hcomp : Integrable f ((κ ∘ₖ π) ()) := hmean.symm ▸ hf
-  have hsum (x : Finset S) : (∫ u, f u ∂κ x) = ∑ u ∈ x, f u := by
-    rw [hκ, integral_finsetSum_measure (fun _ _ ↦ integrable_dirac (by simp))]
-    simp
-  constructor
-  · simpa only [hsum, π, Kernel.const_apply] using hcomp.integral_comp
-  · rw [← hmean, ProbabilityTheory.Kernel.integral_comp hcomp, Kernel.const_apply]
-    simp_rw [hsum]
+  refine hasIntensity_iff.2 ⟨measurable_id, measurable_one, fun g hg ↦ ?_⟩
+  simpa using lintegral_sum_erase_poissonConfigLaw μ (W := W) (g := fun u _ ↦ g u)
+    fun _ ↦ hg.comp measurable_fst
+
+/-- A Poisson configuration whose diffuse intensity has density `ρ` with respect to `μ` restricted
+to `W`, with `∫_W ρ dμ < ∞`, has intensity `ρ · μ` on `W`. -/
+theorem hasIntensity_poissonConfigLaw_withDensity {ρ : S → ℝ≥0∞} (hρ : Measurable ρ)
+    [NullSingletonClass ((μ.restrict W).withDensity ρ)] (hfin : ∫⁻ u in W, ρ u ∂μ ≠ ∞) :
+    HasIntensity (poissonConfigLaw ((μ.restrict W).withDensity ρ) Set.univ) id μ W ρ := by
+  have : NullSingletonClass (((μ.restrict W).withDensity ρ).restrict Set.univ) := by
+    rwa [Measure.restrict_univ]
+  exact (hasIntensity_withDensity_one_iff hρ).1 <|
+    hasIntensity_poissonConfigLaw (by simpa using hfin)
 
 /-- A sum over a Poisson configuration of finite diffuse intensity is integrable exactly
 when its summand is integrable against the intensity. -/
-theorem integrable_sum_poissonConfigLaw_iff (hW : μ W ≠ ∞) :
+theorem integrable_sum_poissonConfigLaw_iff [TopologicalSpace E] [ESeminormedAddCommMonoid E]
+    [ContinuousAdd E] [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) :
     Integrable (fun x : Finset S ↦ ∑ u ∈ x, f u) (poissonConfigLaw μ W) ↔
-      IntegrableOn f W μ := by
-  refine ⟨integrableOn_of_integrable_sum_poissonConfigLaw hW, fun hf ↦ ?_⟩
-  -- Integrability is preserved and reflected by the isometry into the completion.
-  let e := UniformSpace.Completion.toComplₗᵢ (𝕜 := ℝ) (E := E)
-  rw [← e.lipschitzWith.integrable_comp_iff_of_antilipschitz e.antilipschitzWith e.map_zero]
-  simpa only [Function.comp_def, map_sum] using
-    (integrable_and_integral_sum_poissonConfigLaw hW (f := e ∘ f)
-      (e.toContinuousLinearMap.integrable_comp hf)).1
+      IntegrableOn f W μ :=
+  ⟨integrableOn_of_integrable_sum_poissonConfigLaw hW, fun hf ↦
+    (hasIntensity_poissonConfigLaw hW).integrable_sum (by simpa using hf.integrable)⟩
 
 /-- **Campbell's formula** for the Poisson law on a window of finite diffuse intensity.
 When the summand is not integrable, both Bochner integrals take the value zero. -/
-theorem integral_sum_poissonConfigLaw (hW : μ W ≠ ∞) (f : S → E) :
+theorem integral_sum_poissonConfigLaw [NullSingletonClass (μ.restrict W)] [NormedAddCommGroup E]
+    [NormedSpace ℝ E]
+    (hW : μ W ≠ ∞) (f : S → E) :
     (∫ x, ∑ u ∈ x, f u ∂poissonConfigLaw μ W) = ∫ u in W, f u ∂μ := by
-  by_cases hE : CompleteSpace E
-  · by_cases hf : IntegrableOn f W μ
-    · exact (integrable_and_integral_sum_poissonConfigLaw hW hf).2
-    · rw [integral_undef (mt (integrableOn_of_integrable_sum_poissonConfigLaw hW) hf),
-        integral_undef hf]
-  · simp [integral_of_not_completeSpace hE]
+  by_cases hf : IntegrableOn f W μ
+  · simpa using (hasIntensity_poissonConfigLaw hW).integral_sum (by simpa using hf.integrable)
+  · rw [integral_undef (mt (integrableOn_of_integrable_sum_poissonConfigLaw hW) hf),
+      integral_undef hf]
 
 end TauCeti
