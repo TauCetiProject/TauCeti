@@ -106,8 +106,8 @@ theorem toEuclideanLin_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
   rw [ContinuousLinearMap.coe_coe, hA.starProjection_eigenspace_toEuclideanLin_apply]
   ext x
   simp only [eigenspaceProjection_def, toLpLin_apply, mulVec, dotProduct, Matrix.sum_apply,
-    vecMulVec_apply, EuclideanSpace.inner_eq_star_dotProduct, WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply,
-    Pi.smul_apply, smul_eq_mul, Pi.star_apply, Finset.sum_mul]
+    vecMulVec_apply, EuclideanSpace.inner_eq_star_dotProduct, WithLp.ofLp_sum, WithLp.ofLp_smul,
+    Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.star_apply, Finset.sum_mul]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
 
