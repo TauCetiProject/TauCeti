@@ -91,7 +91,8 @@ private theorem smul_normalizedAction_inv (Q : BinaryQuadraticForm ℤ)
   -- write both sides with `Q` as a quadratic map, which is homogeneous of degree two
   rw [eval_smul', eval_normalizedAction, ← toQuadraticMap_apply, eval_compAdjugate]
   -- `M⁻¹ = p⁻¹ adj(A)` scales the argument by `p⁻¹`, and `det M⁻¹ = p⁻¹`
-  simp [hdet, hinv, smul_mulVec, QuadraticMap.map_smul, -toQuadraticMap_apply]
+  rw [hinv, transpose_smul, smul_mulVec, QuadraticMap.map_smul]
+  simp only [map_inv, inv_inv, GeneralLinearGroup.val_det_apply, hdet, smul_eq_mul]
   field_simp
 
 /-- Reducing `Q ∘ adj(A)ᵀ` modulo `p` and evaluating at `(s, t)` evaluates `Q` modulo `p` at
