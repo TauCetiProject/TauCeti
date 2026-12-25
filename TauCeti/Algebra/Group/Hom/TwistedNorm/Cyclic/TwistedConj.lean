@@ -143,7 +143,8 @@ theorem familyTwistedProd_snoc (θ : Fin n → Monoid.End M) (φ : Monoid.End M)
 @[simp]
 theorem _root_.Monoid.End.familyTwistedProd_const (σ : Monoid.End M) (b : Fin n → M) :
     TauCeti.familyTwistedProd (fun _ ↦ σ) b = MonoidHom.twistedProd σ b := by
-  simp only [familyTwistedProd_def, Fin.partialProd_const, Monoid.End.coe_pow, Fin.val_castSucc]
+  simp only [familyTwistedProd_def, Fin.partialProd_const,
+    FunLike.coe_pow_eq_iterate (F := Monoid.End _), Fin.val_castSucc]
   exact (twistedProd_def σ b).symm
 
 /-- The twisted product of a tuple whose only nontrivial entry is the first one is that entry. -/
@@ -213,7 +214,7 @@ theorem familyTwistedProd_mul_mul_map_inv {n : ℕ} (θ : Fin n → Monoid.End H
     familyTwistedProd θ (fun i ↦ u i.castSucc * b i * (θ i (u i.succ))⁻¹) =
       u 0 * familyTwistedProd θ b * (Fin.partialProd θ (Fin.last n) (u (Fin.last n)))⁻¹ := by
   simpa only [familyTwistedProd_def, map_mul, map_inv, Fin.partialProd_succ, Fin.partialProd_zero,
-    Monoid.End.coe_mul, Monoid.End.coe_one, Function.comp_apply, id_eq] using
+    FunLike.coe_mul_eq_comp, FunLike.coe_one_eq_id, Function.comp_apply, id_eq] using
     List.prod_ofFn_mul_mul_inv (fun j ↦ Fin.partialProd θ j (u j))
       fun i ↦ Fin.partialProd θ i.castSucc (b i)
 

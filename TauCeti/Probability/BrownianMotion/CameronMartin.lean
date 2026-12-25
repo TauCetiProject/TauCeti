@@ -143,7 +143,8 @@ theorem sub (hh : IsCameronMartinShift T h u) (hk : IsCameronMartinShift T k v) 
   simpa only [sub_eq_add_neg] using hh.add hk.neg
 
 private theorem inner_toLp (hh : IsCameronMartinShift T h u) (t : ℝ≥0) :
-    ⟪indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top (timeMeasure T) _) (1 : ℝ),
+    ⟪indicatorConstLp 2 (measurableSet_Iic (a := t)).nullMeasurableSet
+        (measure_ne_top (timeMeasure T) _) (1 : ℝ),
       hh.memLp.toLp u⟫ = h (min t T) := by
   rw [inner_indicatorConstLp_Iic_timeMeasure, hh.eq_integral _ (min_le_right t T)]
   exact integral_congr_ae (ae_mono (timeMeasure_mono (min_le_right t T)) hh.memLp.coeFn_toLp)
@@ -221,9 +222,11 @@ private theorem linearCombination_ae_eq_wienerIntegral (hB : IsPreBrownianReal B
     (a : Iic T →₀ ℝ) :
     (fun ω ↦ linearCombination ℝ (fun t : Iic T ↦ B t ω) a) =ᵐ[P]
       hB.wienerIntegral T (linearCombination ℝ (fun t : Iic T ↦ indicatorConstLp 2
-        (measurableSet_Iic (a := (t : ℝ≥0))) (measure_ne_top (timeMeasure T) _) (1 : ℝ)) a) := by
+        (measurableSet_Iic (a := (t : ℝ≥0))).nullMeasurableSet
+          (measure_ne_top (timeMeasure T) _) (1 : ℝ)) a) := by
   have hw : hB.wienerIntegral T (linearCombination ℝ (fun t : Iic T ↦ indicatorConstLp 2
-      (measurableSet_Iic (a := (t : ℝ≥0))) (measure_ne_top (timeMeasure T) _) (1 : ℝ)) a) =
+      (measurableSet_Iic (a := (t : ℝ≥0))).nullMeasurableSet
+        (measure_ne_top (timeMeasure T) _) (1 : ℝ)) a) =
       linearCombination ℝ (fun t : Iic T ↦ hB.toL2 t) a := by
     rw [← LinearIsometry.coe_toLinearMap, Finsupp.apply_linearCombination]
     congr 2
@@ -259,8 +262,9 @@ theorem map_add_eq_map_tilted (hB : IsPreBrownianReal B P) (hh : IsCameronMartin
       ((hB.linearCombination_ae_eq_wienerIntegral a).symm.prodMk .rfl) using 1
   ext t
   have ht : (t : ℝ≥0) ≤ T := t.property
-  have hBt : B t =ᵐ[P] hB.wienerIntegral T (indicatorConstLp 2 (measurableSet_Iic
-      (a := (t : ℝ≥0))) (measure_ne_top (timeMeasure T) _) (1 : ℝ)) := by
+  have hBt : B t =ᵐ[P] hB.wienerIntegral T (indicatorConstLp 2
+      (measurableSet_Iic (a := (t : ℝ≥0))).nullMeasurableSet
+      (measure_ne_top (timeMeasure T) _) (1 : ℝ)) := by
     simpa [min_eq_left ht] using (hB.coeFn_toL2 t).symm
   rw [Pi.zero_apply, zero_add, covariance_congr_ae hBt .rfl, hB.covariance_wienerIntegral,
     hh.inner_toLp, min_eq_left ht]
@@ -285,7 +289,7 @@ theorem mutuallySingular_map_add (hB : IsPreBrownianReal B P)
     P.map (fun ω (t : Iic T) ↦ B t ω + h t) ⟂ₘ P.map (fun ω (t : Iic T) ↦ B t ω) := by
   have h₀ := hB.isGaussianFieldLaw_map hm
   refine h₀.mutuallySingular_of_forall_exists_inner_ne (hB.isGaussianFieldLaw_map_add hm h)
-    (v := fun t : Iic T ↦ indicatorConstLp 2 (measurableSet_Iic (a := (t : ℝ≥0)))
+    (v := fun t : Iic T ↦ indicatorConstLp 2 (measurableSet_Iic (a := (t : ℝ≥0))).nullMeasurableSet
       (measure_ne_top (timeMeasure T) _) (1 : ℝ)) (fun s t ↦ ?_) fun w ↦ ?_
   · rw [← (hB.wienerIntegral T).inner_map_map]
     simp [hB.inner_toL2, min_eq_left (show (s : ℝ≥0) ≤ T from s.property),

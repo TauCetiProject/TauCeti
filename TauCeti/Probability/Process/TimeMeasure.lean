@@ -225,7 +225,8 @@ theorem _root_.MeasureTheory.MemLp.indicator_Iic_timeMeasure {E : Type*} [Topolo
 integral up to `min t T`. -/
 theorem inner_indicatorConstLp_Iic_timeMeasure {𝕜 : Type*} [RCLike 𝕜] {T : ℝ≥0}
     (f : Lp 𝕜 2 (timeMeasure T)) (t : ℝ≥0) :
-    ⟪indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top (timeMeasure T) _) (1 : 𝕜),
+    ⟪indicatorConstLp 2 (measurableSet_Iic (a := t)).nullMeasurableSet
+        (measure_ne_top (timeMeasure T) _) (1 : 𝕜),
       f⟫_𝕜 = ∫ s, f s ∂timeMeasure (min t T) := by
   rw [L2.inner_indicatorConstLp_one, timeMeasure_restrict_Iic]
 
