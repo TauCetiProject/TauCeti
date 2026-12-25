@@ -697,6 +697,7 @@ theorem degWidth_mul_of_isUnit_right {u : A} (hu : IsUnit u) (x : A) :
     degWidth 𝒜 (x * u) = degWidth 𝒜 x :=
   degWidth_mul_of_isUnit_of_mem_right 𝒜 hu (mem_minDeg_of_isUnit 𝒜 hu) x
 
+@[simp]
 theorem degWidth_pow (x : A) (n : ℕ) : degWidth 𝒜 (x ^ n) = n • degWidth 𝒜 x := by
   simp [degWidth, nsmul_sub]
 
