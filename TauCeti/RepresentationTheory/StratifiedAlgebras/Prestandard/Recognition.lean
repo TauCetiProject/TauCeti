@@ -49,7 +49,8 @@ theorem isPrestandardlyStratified_of_hasFiniteFlag_ker
       (ModuleCat.of R (LinearMap.ker (q i).hom))) :
     IsPrestandardlyStratified D := by
   have he (i : I) := ker_eq_standardKernel_of_hasFiniteFlag D.P i (q i)
-    ((D.supportedOn_iff _ _).mp (hs i)) (fun _ _ ↦ inferInstance) (hk i)
+    ((D.supportedOn_iff _ _).mp (hs i)) (s := Set.Ioi i)
+    (fun _ hj ↦ not_le_of_gt hj) (fun _ _ ↦ inferInstance) (hk i)
     (fun j _ ↦ ⟨q j, inferInstance⟩)
   rw [isPrestandardlyStratified_def]
   intro i
@@ -75,7 +76,8 @@ theorem isQuasihereditary_of_hasFiniteFlag_ker [PartialOrder I]
   intro f hf
   let e := standardQuotientIsoOfKerEq D.P i (q i)
     (ker_eq_standardKernel_of_hasFiniteFlag D.P i (q i)
-    ((D.supportedOn_iff _ _).mp (hs i)) (fun _ _ ↦ inferInstance) (hk i)
+      ((D.supportedOn_iff _ _).mp (hs i)) (s := Set.Ioi i)
+      (fun _ hj ↦ not_le_of_gt hj) (fun _ _ ↦ inferInstance) (hk i)
       (fun j _ ↦ ⟨q j, inferInstance⟩))
   have h := hEnd i (e.inv ≫ f ≫ e.hom)
     (fun hz ↦ hf ((comp_eq_zero_iff_of_mono e.hom).mp ((comp_eq_zero_iff_of_epi e.inv).mp hz)))

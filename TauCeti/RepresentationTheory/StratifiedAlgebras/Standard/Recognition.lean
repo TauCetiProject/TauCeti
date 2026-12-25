@@ -25,8 +25,6 @@ universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w} {V : I → ModuleCat.{v} R}
 
-section
-
 variable [LE I] (P : I → ModuleCat.{v} R)
 
 /-- A submodule filtered by quotients of excluded projectives lies in the trace kernel.
@@ -42,23 +40,19 @@ theorem le_standardKernel_of_hasFiniteFlag (i : I) {s : Set I}
     congrArg ModuleCat.Hom.hom this
   exact hom_eq_zero_of_hasFiniteFlag_quotients P i hK hs hp hq _
 
-end
-
-variable [Preorder I] (P : I → ModuleCat.{v} R)
-
-/-- The kernel of a map is the standard kernel if it has a strictly higher flag and
+/-- The kernel of a map is the standard kernel if it has a flag by excluded labels and
 the target receives only zero maps from excluded labels. For an epimorphism,
 `standardQuotientIsoOfKerEq` identifies the target with the standard quotient
 compatibly with the projections. -/
 theorem ker_eq_standardKernel_of_hasFiniteFlag (i : I) {N : ModuleCat.{v} R} (p : P i ⟶ N)
-    (hN : ∀ j, ¬ j ≤ i → ∀ f : P j ⟶ N, f = 0) (hp : ∀ j, i < j → Projective (P j))
+    (hN : ∀ j, ¬ j ≤ i → ∀ f : P j ⟶ N, f = 0)
+    {s : Set I} (hs : ∀ j ∈ s, ¬ j ≤ i) (hp : ∀ j ∈ s, Projective (P j))
     {E : ExactStructure (ModuleCat.{v} R)}
-    (hk : E.hasFiniteFlag (ObjectProperty.ofObjOn V (Set.Ioi i))
+    (hk : E.hasFiniteFlag (ObjectProperty.ofObjOn V s)
       (ModuleCat.of R (LinearMap.ker p.hom)))
-    (hq : ∀ j, i < j → ∃ q : P j ⟶ V j, Epi q) :
+    (hq : ∀ j ∈ s, ∃ q : P j ⟶ V j, Epi q) :
     LinearMap.ker p.hom = standardKernel P i := by
-  refine le_antisymm (le_standardKernel_of_hasFiniteFlag P i hk
-    (fun _ hj ↦ not_le_of_gt hj) hp hq)
+  refine le_antisymm (le_standardKernel_of_hasFiniteFlag P i hk hs hp hq)
     ((standardKernel_le_ker_iff P i p).mpr ?_)
   exact fun j hj f ↦ hN j hj (f ≫ p)
 
