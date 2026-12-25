@@ -61,6 +61,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
   eigenvectors.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector`: the compact symmetric
   specialization of the preceding result.
+* `ContinuousLinearMap.exists_hilbertBasis_apply_eq_ofReal_smul`: a Hilbert eigenbasis with
+  real eigenvalues for a compact symmetric operator, including a basis of its kernel.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`: for an injective compact
   symmetric operator, every vector of that basis has a nonzero eigenvalue.
 * `ContinuousLinearMap.exists_hilbertBasis_apply_eq_smul_of_isCompactOperator`: an operator
@@ -185,6 +187,18 @@ theorem exists_hilbertBasis_forall_hasEigenvector (hT : IsCompactOperator T)
       ∀ x : s, HasEigenvector (T : Module.End 𝕜 E) (nu x) (x : E) :=
   exists_hilbertBasis_forall_hasEigenvector_of_dense_eigenspaces hT'.orthogonalFamily_eigenspaces
     (ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hT hT')
+
+/-- A compact symmetric operator admits a Hilbert eigenbasis with real eigenvalues,
+including a basis for its kernel. -/
+theorem exists_hilbertBasis_apply_eq_ofReal_smul (hT : IsCompactOperator T)
+    (hT' : (T : E →ₗ[𝕜] E).IsSymmetric) :
+    ∃ (s : Set E) (b : HilbertBasis s 𝕜 E) (μ : s → ℝ),
+      ∀ i, T (b i) = (μ i : 𝕜) • b i := by
+  obtain ⟨s, b, ν, hb, hev⟩ := exists_hilbertBasis_forall_hasEigenvector hT hT'
+  refine ⟨s, b, fun i ↦ RCLike.re (ν i), fun i ↦ ?_⟩
+  rw [hb, RCLike.conj_eq_iff_re.mp (hT'.conj_eigenvalue_eq_self
+    (Module.End.hasEigenvalue_of_hasEigenvector (hev i)))]
+  exact (hev i).apply_eq_smul
 
 /-- **An injective operator whose eigenspaces are mutually orthogonal and have dense span has an
 orthonormal basis of eigenvectors with nonzero eigenvalues.** -/

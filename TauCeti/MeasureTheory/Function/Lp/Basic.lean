@@ -29,7 +29,9 @@ finite measure is null; the nontriviality criterion adapts Mathlib's
 Mathlib describes the representatives of sums, negatives and scalar multiples in `Lᵖ` almost
 everywhere (`MeasureTheory.Lp.coeFn_add` and its siblings); this file records the forms that
 transport almost-everywhere descriptions `⇑u =ᵐ[μ] g` of the summands, which compute the
-representatives of linear combinations.
+representatives of linear combinations. With them, approximation of a function in `Lᵖ` seminorm by
+finite linear combinations of a family of `Lᵖ` functions is membership of its class in the
+closure of their span.
 
 Mathlib composes `f : Lp E p μ` with `L : E →SL[σ] F` both as an element `L.compLp f` and through
 the bundled continuous semilinear map `L.compLpL p μ`; this file records that the two agree, their
@@ -51,6 +53,12 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   `⇑u =ᵐ[μ] g` and `⇑v =ᵐ[μ] h`, then `⇑(u + v) =ᵐ[μ] g + h`, and similarly for `-` and `•`.
 * `MeasureTheory.Lp.coeFn_finsetSum_smul_toLp`: the finite linear combination
   `∑ i ∈ s, c i • (hf i).toLp (f i)` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
+* `MeasureTheory.Lp.dist_toLp_finsetSum_smul_toLp`: the distance from `hf.toLp f` to a finite
+  linear combination `∑ i ∈ s, c i • (hg i).toLp (g i)` is the `Lᵖ` seminorm of the pointwise
+  difference.
+* `MeasureTheory.Lp.forall_exists_eLpNorm_sub_lt_iff_mem_closure_span`: `f` is approximated in
+  `Lᵖ` seminorm by finite linear combinations of the `g i` exactly when `hf.toLp f` lies in the
+  closure of the span of the `(hg i).toLp (g i)`.
 * `MeasureTheory.Lp.coeFn_finsetSum_toLp`: the finite sum `∑ i ∈ s, (hf i).toLp (f i)` is
   almost everywhere `fun x ↦ ∑ i ∈ s, f i x`.
 * `MeasureTheory.Lp.eLpNorm_smul_add_smul_coeFn`: the `Lᵖ` seminorm of
@@ -197,6 +205,40 @@ theorem coeFn_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSM
   (coeFn_finsetSum s _).trans <|
     (eventuallyEq_sum fun i _ ↦ coeFn_smul_ae_eq_of_ae_eq (c i) (hf i).coeFn_toLp).trans
       (.of_forall fun x ↦ by simp [Finset.sum_apply])
+
+/-- The distance in `Lᵖ` from the class of `f` to a finite linear combination of the classes of
+the `g i` is the `Lᵖ` seminorm of the pointwise difference `fun x ↦ f x - ∑ i ∈ s, c i • g i x`. -/
+theorem dist_toLp_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {ι : Type*} {f : α → E} (hf : MemLp f p μ) {g : ι → α → E}
+    (hg : ∀ i, MemLp (g i) p μ) (s : Finset ι) (c : ι → 𝕜) :
+    dist (hf.toLp f) (∑ i ∈ s, c i • (hg i).toLp (g i)) =
+      (eLpNorm (fun x ↦ f x - ∑ i ∈ s, c i • g i x) p μ).toReal := by
+  rw [dist_def]
+  exact congrArg ENNReal.toReal
+    (eLpNorm_congr_ae (hf.coeFn_toLp.sub (coeFn_finsetSum_smul_toLp hg c)))
+
+/-- An `Lᵖ` function `f` is approximated in `Lᵖ` seminorm by finite linear combinations of the
+`g i` exactly when its class lies in the closure of the linear span of the classes of the `g i`. -/
+theorem forall_exists_eLpNorm_sub_lt_iff_mem_closure_span [Fact (1 ≤ p)] [NormedRing 𝕜]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {ι : Type*} {f : α → E} (hf : MemLp f p μ)
+    {g : ι → α → E} (hg : ∀ i, MemLp (g i) p μ) :
+    (∀ ε > (0 : ℝ), ∃ s : Finset ι, ∃ c : ι → 𝕜,
+        eLpNorm (fun x ↦ f x - ∑ i ∈ s, c i • g i x) p μ < ENNReal.ofReal ε) ↔
+      hf.toLp f ∈ closure
+        (Submodule.span 𝕜 (Set.range fun i ↦ (hg i).toLp (g i)) : Set (Lp E p μ)) := by
+  rw [Metric.mem_closure_iff]
+  refine forall₂_congr fun ε _ ↦ ⟨?_, ?_⟩
+  · rintro ⟨s, c, h⟩
+    refine ⟨∑ i ∈ s, c i • (hg i).toLp (g i), Submodule.sum_mem _ fun i _ ↦
+      Submodule.smul_mem _ (c i) (Submodule.subset_span (Set.mem_range_self i)), ?_⟩
+    rw [dist_toLp_finsetSum_smul_toLp hf hg]
+    exact ENNReal.toReal_lt_of_lt_ofReal h
+  · rintro ⟨b, hb, h⟩
+    obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hb
+    refine ⟨c.support, c, ?_⟩
+    rw [Finsupp.sum, dist_toLp_finsetSum_smul_toLp hf hg] at h
+    exact (ENNReal.lt_ofReal_iff_toReal_lt
+      (hf.sub (memLp_finsetSum _ fun i _ ↦ (hg i).const_smul (c i))).eLpNorm_ne_top).2 h
 
 /-- A finite sum `∑ i ∈ s, (hf i).toLp (f i)` of `Lp` classes is almost everywhere the pointwise
 sum `fun x ↦ ∑ i ∈ s, f i x`. -/

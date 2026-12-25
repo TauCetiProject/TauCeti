@@ -62,6 +62,9 @@ or `1`.
   closure under reflections.
 * `TauCeti.dotProduct_mem_neg_one_zero_one_of_mem_rootsA` and its `D`, `E₈` analogues: the dot
   products of distinct non-opposite roots.
+* `TauCeti.apply_eq_of_mem_rootsD_of_apply_eq_neg`: two vectors of `Dₙ` with nonnegative dot
+  product and opposite nonzero entries at one coordinate agree at all other coordinates.
+* `TauCeti.mul_mem_rootsD`: `Dₙ` is preserved by sign changes of coordinates.
 
 ## References
 
@@ -203,6 +206,67 @@ theorem ncard_rootsD : (rootsD n).ncard = 2 * n * (n - 1) := by
 theorem finite_rootsD : (rootsD n).Finite := by
   rw [rootsD_eq_range]
   exact Set.finite_range _
+
+/-- Every coordinate of a vector of `Dₙ` is `-1`, `0` or `1`. -/
+theorem apply_eq_neg_one_or_eq_zero_or_eq_one_of_mem_rootsD (hv : v ∈ rootsD n) (k : Fin n) :
+    v k = -1 ∨ v k = 0 ∨ v k = 1 := by
+  obtain ⟨i, j, hij, s, t, hs, ht, rfl⟩ := hv
+  rcases hs with rfl | rfl <;> rcases ht with rfl | rfl <;>
+    rcases eq_or_ne k i with rfl | hki <;> rcases eq_or_ne k j with rfl | hkj <;> simp_all
+
+/-- Besides any given coordinate `l`, a vector of `Dₙ` has a nonzero coordinate. -/
+theorem exists_ne_apply_ne_zero_of_mem_rootsD (hv : v ∈ rootsD n) (l : Fin n) :
+    ∃ p ≠ l, v p ≠ 0 := by
+  obtain ⟨i, j, hij, s, t, hs, ht, rfl⟩ := hv
+  have hs0 : s ≠ 0 := by rcases hs with rfl | rfl <;> norm_num
+  have ht0 : t ≠ 0 := by rcases ht with rfl | rfl <;> norm_num
+  rcases eq_or_ne l i with rfl | hli
+  · exact ⟨j, hij.symm, by simp [hij.symm, ht0]⟩
+  · exact ⟨i, hli.symm, by simp [hij, hs0]⟩
+
+/-- Two vectors of `Dₙ` with dot product `2` are equal. -/
+theorem eq_of_mem_rootsD_of_dotProduct_eq_two (hv : v ∈ rootsD n) (hw : w ∈ rootsD n)
+    (h : v ⬝ᵥ w = 2) : v = w :=
+  Matrix.eq_of_dotProduct_eq_self (dotProduct_self_of_mem_rootsD hv)
+    (dotProduct_self_of_mem_rootsD hw) h
+
+/-- **Opposite coordinates force agreement elsewhere.** If two vectors of `Dₙ` have nonnegative
+dot product and opposite nonzero `l`-th coordinates, then they agree at every other coordinate:
+`|v - w|² = 4 - 2 v ⬝ᵥ w ≤ 4`, and the `l`-th coordinate alone contributes `4`. -/
+theorem apply_eq_of_mem_rootsD_of_apply_eq_neg (hv : v ∈ rootsD n) (hw : w ∈ rootsD n)
+    (h0 : 0 ≤ v ⬝ᵥ w) {l : Fin n} (hl : v l = -w l) (hl0 : v l ≠ 0) {k : Fin n} (hk : k ≠ l) :
+    v k = w k := by
+  have hvl : v l * v l = 1 := by
+    rcases apply_eq_neg_one_or_eq_zero_or_eq_one_of_mem_rootsD hv l with h | h | h
+    exacts [by norm_num [h], absurd h hl0, by norm_num [h]]
+  have hsum : (v - w) ⬝ᵥ (v - w) = 4 - 2 * (v ⬝ᵥ w) := by
+    rw [sub_dotProduct, dotProduct_sub, dotProduct_sub, dotProduct_self_of_mem_rootsD hv,
+      dotProduct_self_of_mem_rootsD hw, dotProduct_comm w v]
+    ring
+  have hsplit := add_sum_erase univ (fun i ↦ (v - w) i * (v - w) i) (mem_univ l)
+  have hl4 : (v - w) l * (v - w) l = 4 := by
+    rw [Pi.sub_apply]
+    linear_combination 4 * hvl - (3 * v l - w l) * hl
+  -- The other coordinates contribute nothing.
+  have hrest : ∑ i ∈ univ.erase l, (v - w) i * (v - w) i = 0 := by
+    refine le_antisymm ?_ (sum_nonneg fun i _ ↦ mul_self_nonneg _)
+    have : (v - w) ⬝ᵥ (v - w) = ∑ i, (v - w) i * (v - w) i := rfl
+    linarith
+  have hk' := (sum_eq_zero_iff_of_nonneg fun i _ ↦ mul_self_nonneg ((v - w) i)).mp hrest k
+    (mem_erase.mpr ⟨hk, mem_univ k⟩)
+  rwa [mul_self_eq_zero, Pi.sub_apply, sub_eq_zero] at hk'
+
+/-- Changing the signs of some coordinates maps `Dₙ` into itself. -/
+theorem mul_mem_rootsD {ε : Fin n → ℚ} (hε : ∀ k, ε k = 1 ∨ ε k = -1) (hv : v ∈ rootsD n) :
+    ε * v ∈ rootsD n := by
+  rw [mem_rootsD_iff] at hv ⊢
+  refine ⟨fun k ↦ ?_, ?_⟩
+  · obtain ⟨z, hz⟩ := hv.1 k
+    rcases hε k with h | h
+    exacts [⟨z, by simp [h, hz]⟩, ⟨-z, by simp [h, hz]⟩]
+  · rw [← hv.2]
+    refine sum_congr rfl fun k _ ↦ ?_
+    rcases hε k with h | h <;> simp [h]
 
 end D
 
