@@ -1,0 +1,229 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Polynomial.Derivative
+public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
+
+/-!
+# The Appell polynomials of a power series
+
+A power series `f` over a semiring `R` determines a sequence of polynomials
+`Pₙ = ∑_{k ≤ n} (n choose k) k! fₖ X^{n-k}`, where `fₖ` is the coefficient of `tᵏ` in `f`. This is
+the *Appell sequence* of `f`: over a `ℚ`-algebra it is the sequence with exponential generating
+function `∑ Pₙ(x) tⁿ/n! = f(t) e^{xt}`. The Bernoulli and the Euler polynomials, of every order, are
+of this form, for `f` a power of `t/(eᵗ - 1)` and of `2/(eᵗ + 1)`.
+
+Operations on `f` become operations on the polynomials: the product `f g` gives an addition formula,
+the product with `e^{yt}` is the translation by `y`, and rescaling the variable of `f` is rescaling
+the variable of the polynomials. So identities between Appell sequences reduce to identities
+between power series over `R`.
+
+## Main definitions
+
+* `PowerSeries.appellPolynomial f n`: the `n`-th Appell polynomial of `f`.
+
+## Main statements
+
+* `PowerSeries.coeff_appellPolynomial`, `PowerSeries.eval_zero_appellPolynomial`: the coefficients
+  and the value `n! fₙ` at `0`.
+* `PowerSeries.monic_appellPolynomial`, `PowerSeries.natDegree_appellPolynomial`: if `f₀ = 1`, the
+  polynomial `Pₙ` is monic of degree `n`.
+* `PowerSeries.derivative_appellPolynomial`: `Pₙ' = n Pₙ₋₁`.
+* `PowerSeries.aeval_add_appellPolynomial_mul`: the addition formula for the polynomials of `f g`
+  at `x + y`.
+* `PowerSeries.egf_aeval_appellPolynomial`: the generating function `f(t) e^{xt}`.
+* `PowerSeries.appellPolynomial_rescale_exp_mul`: multiplying `f` by `e^{yt}` translates by `y`.
+* `PowerSeries.appellPolynomial_rescale_comp_C_mul_X`: the polynomials of `f(ct)`.
+
+## References
+
+* S. Roman, *The Umbral Calculus*, Academic Press, 1984, Chapter 2 (Appell sequences).
+-/
+
+public section
+
+open Finset TauCeti
+open scoped Nat
+
+namespace PowerSeries
+
+section Semiring
+
+variable {R : Type*} [Semiring R]
+
+/-- The `n`-th **Appell polynomial** of the power series `f = ∑ fₖ tᵏ`:
+`∑_{k ≤ n} (n choose k) k! fₖ X^{n-k}`. -/
+noncomputable def appellPolynomial (f : R⟦X⟧) (n : ℕ) : Polynomial R :=
+  ∑ k ∈ range (n + 1),
+    Polynomial.C (((n.choose k * k ! : ℕ) : R) * coeff k f) * Polynomial.X ^ (n - k)
+
+/-- The defining formula of the Appell polynomials. -/
+theorem appellPolynomial_def (f : R⟦X⟧) (n : ℕ) :
+    f.appellPolynomial n = ∑ k ∈ range (n + 1),
+      Polynomial.C (((n.choose k * k ! : ℕ) : R) * coeff k f) * Polynomial.X ^ (n - k) :=
+  (rfl)
+
+/-- The coefficients of the Appell polynomials. -/
+theorem coeff_appellPolynomial (f : R⟦X⟧) (n i : ℕ) :
+    (f.appellPolynomial n).coeff i =
+      if i ≤ n then ((n.choose i * (n - i)! : ℕ) : R) * coeff (n - i) f else 0 := by
+  rw [appellPolynomial_def, Polynomial.finsetSum_coeff]
+  simp only [Polynomial.coeff_C_mul_X_pow]
+  by_cases hi : i ≤ n
+  · rw [ite_eq_left hi, sum_eq_single_of_mem (n - i) (mem_range_succ_iff.mpr (Nat.sub_le n i))]
+    · rw [Nat.sub_sub_self hi, ite_eq_left rfl, Nat.choose_symm hi]
+    · intro k hk hne
+      rw [mem_range_succ_iff] at hk
+      exact ite_eq_right (by omega)
+  · rw [ite_eq_right hi]
+    exact sum_eq_zero fun k _ ↦ ite_eq_right (by omega)
+
+/-- The value at `0` of the `n`-th Appell polynomial of `f` is `n! fₙ`. -/
+@[simp]
+theorem eval_zero_appellPolynomial (f : R⟦X⟧) (n : ℕ) :
+    (f.appellPolynomial n).eval 0 = n ! * coeff n f := by
+  simp [← Polynomial.coeff_zero_eq_eval_zero, coeff_appellPolynomial]
+
+/-- The Appell polynomial of index `0` is the constant coefficient. -/
+@[simp]
+theorem appellPolynomial_zero_right (f : R⟦X⟧) :
+    f.appellPolynomial 0 = Polynomial.C (constantCoeff f) := by
+  simp [appellPolynomial_def]
+
+/-- The Appell polynomials of the series `1` are the powers of `X`. -/
+@[simp]
+theorem appellPolynomial_one_left (n : ℕ) :
+    (1 : R⟦X⟧).appellPolynomial n = Polynomial.X ^ n := by
+  rw [appellPolynomial_def, sum_eq_single 0] <;> simp +contextual [coeff_one]
+
+/-- The Appell polynomials are additive in the power series. -/
+@[simp]
+theorem appellPolynomial_add (f g : R⟦X⟧) (n : ℕ) :
+    (f + g).appellPolynomial n = f.appellPolynomial n + g.appellPolynomial n := by
+  simp only [appellPolynomial_def, map_add, mul_add, add_mul, sum_add_distrib]
+
+/-- Mapping the coefficients of a power series maps those of its Appell polynomials. -/
+theorem appellPolynomial_map {S : Type*} [Semiring S] (φ : R →+* S) (f : R⟦X⟧) (n : ℕ) :
+    (f.map φ).appellPolynomial n = (f.appellPolynomial n).map φ := by
+  simp [appellPolynomial_def, Polynomial.map_sum]
+
+/-- The `n`-th Appell polynomial has degree at most `n`. -/
+theorem natDegree_appellPolynomial_le (f : R⟦X⟧) (n : ℕ) : (f.appellPolynomial n).natDegree ≤ n :=
+  Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun i hi ↦ by
+    rw [coeff_appellPolynomial, ite_eq_right hi.not_ge]
+
+/-- The Appell polynomials of a series with constant coefficient `1` are monic. -/
+theorem monic_appellPolynomial {f : R⟦X⟧} (hf : constantCoeff f = 1) (n : ℕ) :
+    (f.appellPolynomial n).Monic :=
+  Polynomial.monic_of_natDegree_le_of_coeff_eq_one n (natDegree_appellPolynomial_le f n)
+    (by simp [coeff_appellPolynomial, hf])
+
+/-- The `n`-th Appell polynomial of a series with constant coefficient `1` has degree `n`. -/
+theorem natDegree_appellPolynomial [Nontrivial R] {f : R⟦X⟧} (hf : constantCoeff f = 1) (n : ℕ) :
+    (f.appellPolynomial n).natDegree = n :=
+  Polynomial.natDegree_eq_of_le_of_coeff_ne_zero (natDegree_appellPolynomial_le f n)
+    (by simp [coeff_appellPolynomial, hf])
+
+/-- **Derivative of the Appell polynomials**: `Pₙ' = n Pₙ₋₁`. At `n = 0` both sides are `0`. -/
+theorem derivative_appellPolynomial (f : R⟦X⟧) (n : ℕ) :
+    Polynomial.derivative (f.appellPolynomial n) =
+      (n : Polynomial R) * f.appellPolynomial (n - 1) := by
+  cases n with
+  | zero => simp
+  | succ m =>
+    ext i
+    rw [Polynomial.coeff_derivative, Polynomial.coeff_natCast_mul, coeff_appellPolynomial,
+      coeff_appellPolynomial, Nat.add_sub_cancel, Nat.succ_sub_succ]
+    by_cases hi : i ≤ m
+    · have h : (m + 1).choose (i + 1) * (m - i)! * (i + 1) = (m + 1) * (m.choose i * (m - i)!) := by
+        rw [mul_right_comm, ← Nat.add_one_mul_choose_eq, mul_assoc]
+      rw [ite_eq_left (Nat.succ_le_succ hi), ite_eq_left hi, ← Nat.cast_succ i,
+        ← (Nat.cast_commute (i + 1) _).eq, ← mul_assoc, ← mul_assoc, ← Nat.cast_mul, ← Nat.cast_mul,
+        ← h, mul_comm (i + 1)]
+    · rw [ite_eq_right (by omega), ite_eq_right hi, zero_mul, mul_zero]
+
+end Semiring
+
+section CommSemiring
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- The values of the Appell polynomials of `f` at `x` are the binomial convolution of the
+sequence `k! fₖ` and the powers of `x`. -/
+theorem aeval_appellPolynomial (f : R⟦X⟧) (x : A) (n : ℕ) :
+    Polynomial.aeval x (f.appellPolynomial n) =
+      hurwitzMul (fun k ↦ (k ! : A) * algebraMap R A (coeff k f)) (fun k ↦ x ^ k) n := by
+  simp [appellPolynomial_def, hurwitzMul_eq_sum_cast, mul_assoc]
+
+/-- **Addition formula of the Appell polynomials**: if `Pₙ`, `Qₙ` are the Appell polynomials of `f`
+and `g`, those of `f g` take at `x + y` the values `∑_{k ≤ n} (n choose k) Pₖ(x) Qₙ₋ₖ(y)`. -/
+theorem aeval_add_appellPolynomial_mul (f g : R⟦X⟧) (x y : A) (n : ℕ) :
+    Polynomial.aeval (x + y) ((f * g).appellPolynomial n) =
+      ∑ k ∈ range (n + 1), (n.choose k : A) * Polynomial.aeval x (f.appellPolynomial k) *
+        Polynomial.aeval y (g.appellPolynomial (n - k)) := by
+  -- Both the coefficients of `f g` and the powers of `x + y` are binomial convolutions.
+  have hpow : (fun k ↦ (x + y) ^ k) = hurwitzMul (fun k ↦ x ^ k) fun k ↦ y ^ k := by
+    ext k
+    rw [hurwitzMul_eq_sum_cast, add_pow]
+    exact sum_congr rfl fun i _ ↦ by ring
+  have hcoeff : (fun k ↦ (k ! : A) * algebraMap R A (coeff k (f * g))) =
+      hurwitzMul (fun k ↦ (k ! : A) * algebraMap R A (coeff k f))
+        fun k ↦ (k ! : A) * algebraMap R A (coeff k g) := by
+    ext k
+    rw [hurwitzMul_eq_sum_cast, coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ_mk, map_sum,
+      mul_sum]
+    refine sum_congr rfl fun i hi ↦ ?_
+    rw [← Nat.choose_mul_factorial_mul_factorial (mem_range_succ_iff.mp hi), map_mul]
+    push_cast
+    ring
+  rw [← hurwitzMul_eq_sum_cast (fun k ↦ Polynomial.aeval x (f.appellPolynomial k))
+    (fun k ↦ Polynomial.aeval y (g.appellPolynomial k))]
+  simp only [aeval_appellPolynomial, hpow, hcoeff]
+  rw [hurwitzMul_assoc, hurwitzMul_assoc, ← hurwitzMul_assoc _ (fun k ↦ x ^ k),
+    hurwitzMul_comm _ (fun k ↦ x ^ k), hurwitzMul_assoc (fun k ↦ x ^ k)]
+
+/-- The Appell polynomials of `f(ct)` at `cX` are `cⁿ` times those of `f`. -/
+theorem appellPolynomial_rescale_comp_C_mul_X (f : R⟦X⟧) (c : R) (n : ℕ) :
+    ((rescale c f).appellPolynomial n).comp (Polynomial.C c * Polynomial.X) =
+      Polynomial.C (c ^ n) * f.appellPolynomial n := by
+  simp only [appellPolynomial_def, Polynomial.sum_comp, mul_sum]
+  refine sum_congr rfl fun k hk ↦ ?_
+  rw [← Nat.add_sub_cancel' (mem_range_succ_iff.mp hk)]
+  simp only [coeff_rescale, Polynomial.mul_comp, Polynomial.C_comp, Polynomial.X_comp,
+    Polynomial.pow_comp, Polynomial.C_mul, Polynomial.C_pow, Nat.add_sub_cancel_left]
+  ring
+
+end CommSemiring
+
+section Rat
+
+variable {R : Type*}
+
+/-- The **generating function of the Appell polynomials** of `f` at a point `x` of an algebra `A`:
+`∑ Pₙ(x) tⁿ/n! = f(t) e^{xt}` in `A⟦t⟧`. -/
+theorem egf_aeval_appellPolynomial [CommSemiring R] {A : Type*} [CommRing A] [Algebra ℚ A]
+    [Algebra R A] (f : R⟦X⟧) (x : A) :
+    egf (fun n ↦ Polynomial.aeval x (f.appellPolynomial n)) =
+      f.map (algebraMap R A) * rescale x (exp A) := by
+  rw [funext (aeval_appellPolynomial f x), ← egf_mul_egf, ← rescale_exp_eq_egf]
+  simp only [← coeff_map, egf_factorial_mul_coeff]
+
+/-- Multiplying a power series by `e^{yt}` translates its Appell polynomials by `y`. -/
+theorem appellPolynomial_rescale_exp_mul [CommRing R] [Algebra ℚ R] (f : R⟦X⟧) (y : R) (n : ℕ) :
+    (rescale y (exp R) * f).appellPolynomial n =
+      (f.appellPolynomial n).comp (Polynomial.X + Polynomial.C y) := by
+  refine congrFun (egf_injective (a₁ := (rescale y (exp R) * f).appellPolynomial)
+    (a₂ := fun n ↦ (f.appellPolynomial n).comp (Polynomial.X + Polynomial.C y)) ?_) n
+  have h := egf_aeval_appellPolynomial (rescale y (exp R) * f) (Polynomial.X : Polynomial R)
+  simp only [Polynomial.aeval_X_left_apply] at h
+  simp only [Polynomial.comp_eq_aeval, egf_aeval_appellPolynomial]
+  rw [h, ← exp_mul_exp_eq_exp_add, map_mul, ← rescale_map, map_exp, Polynomial.algebraMap_eq]
+  ring
+
+end Rat
+
+end PowerSeries

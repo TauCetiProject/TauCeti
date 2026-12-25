@@ -84,9 +84,9 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
   `PowerSeries.X_pow_dvd_sub_binomialReversion`: existence, uniqueness, functoriality, differential
   identity, and congruence modulo `X ^ m` for fractional-power formal reversion.
 * `PowerSeries.logOf_binomialSeries`, `PowerSeries.logOf_binomialPow`,
-  `PowerSeries.subst_exp_smul_log`, `PowerSeries.subst_exp_smul_logOf`, and
-  `PowerSeries.subst_exp_sub_one_binomialSeries`: compatibility with `PowerSeries.logOf` and
-  `PowerSeries.exp` over `ℚ`-algebras.
+  `PowerSeries.subst_exp_smul_log`, `PowerSeries.subst_exp_smul_logOf`,
+  `PowerSeries.subst_exp_sub_one_binomialSeries`, and `PowerSeries.binomialPow_exp`:
+  compatibility with `PowerSeries.logOf` and `PowerSeries.exp` over `ℚ`-algebras.
 
 ## References
 
@@ -1109,6 +1109,10 @@ theorem subst_exp_sub_one_binomialSeries (r : R) :
   have hlog : HasSubst (r • log A) := HasSubst.log.smul' r
   rw [← subst_exp_smul_log, subst_comp_subst_apply hlog HasSubst.exp_sub_one,
     subst_smul HasSubst.exp_sub_one, subst_log_exp_sub_one, rescale_eq_subst, algebraMap_smul]
+
+/-- The formal binomial powers of the exponential series are `(eˣ)ʳ = e^{r X}`. -/
+theorem binomialPow_exp (r : R) : (exp A).binomialPow r = rescale (algebraMap R A r) (exp A) := by
+  rw [binomialPow_def, subst_exp_sub_one_binomialSeries]
 
 end RatAlgebra
 
