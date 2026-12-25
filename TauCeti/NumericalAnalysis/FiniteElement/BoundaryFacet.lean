@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Affine.Generic
 import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import TauCeti.Topology.Algebra.Affine.Segment
 import TauCeti.Topology.Frontier
 import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
@@ -36,6 +37,12 @@ avoided every closed boundary facet, a segment from a nearby point outside the r
 interior point would enter the region at a frontier point; choosing the segment to avoid the faces
 of codimension two, that entry point lies in the relative interior of a facet of some cell, which
 is either a boundary facet or a shared one, and neither is possible.
+
+The same local description of a shared facet shows that two cells sharing a facet meet in the
+closure of the points of their intersection that are interior to the mesh region
+(`TauCeti.SimplicialMesh.SharesFacet.closedInterior_inter_subset_closure`). Hence functions into a
+Hausdorff space, continuous on the two closed cells, that agree inside the region agree on the whole
+intersection.
 
 The frontier of the mesh region is where zero boundary values of the discrete spaces of a
 conforming Galerkin method are imposed. Its description by boundary facets lets them be imposed
@@ -282,6 +289,61 @@ private theorem mem_interior_domain_of_shared {i i' : Fin M.numCells} {j : Fin (
         (not_le.mp hfy).le fun l hl => (hy l hl).2.le
   exact mem_interior.mpr ⟨O, hOsub, hO, hwO⟩
 
+/-- Every point of a closed facet is a limit of points of its relative interior: the points of the
+segment to the centroid of the facet, other than the starting point, have positive barycentric
+coordinates off the opposite vertex. -/
+private theorem mem_closure_setOf_coord_pos {i : Fin M.numCells} {j : Fin (d + 1)}
+    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ ((M.cell i).faceOpposite j).closedInterior) :
+    x ∈ closure {w | (M.bc i).coord j w = 0 ∧ ∀ l, l ≠ j → 0 < (M.bc i).coord l w} := by
+  obtain ⟨hx0, hxj⟩ := M.mem_facet_iff.mp hx
+  have hc := (M.cell i).coord_affineBasis_faceOppositeCentroid (M.affineSpan_cell_eq_top i) j
+  set c := (M.cell i).faceOppositeCentroid j
+  have hlim : Tendsto (fun ε : ℝ => AffineMap.lineMap x c ε) (𝓝[>] 0) (𝓝 x) :=
+    (AffineMap.tendsto_lineMap_zero x c).mono_left nhdsWithin_le_nhds
+  refine mem_closure_of_tendsto hlim ?_
+  filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
+  have hcoord (l : Fin (d + 1)) : (M.bc i).coord l (AffineMap.lineMap x c ε) =
+      (1 - ε) * (M.bc i).coord l x + ε * (M.bc i).coord l c := by
+    rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring]
+  refine ⟨by rw [hcoord, hxj, hc, ite_eq_left rfl]; ring, fun l hl => ?_⟩
+  rw [hcoord, hc, ite_eq_right hl]
+  have : 0 < ε * (d : ℝ)⁻¹ := mul_pos hε.1 (inv_pos.mpr (Nat.cast_pos.mpr (NeZero.pos d)))
+  nlinarith [hx0 l, hε.2]
+
+omit [NeZero d] in
+/-- Two cells sharing a facet meet in the closure of the points of their intersection that are
+interior to the mesh region. Hence an identity between functions into a Hausdorff space, continuous
+on the two closed cells, holds on the whole intersection once it holds at the interior points of the
+region. -/
+theorem SharesFacet.closedInterior_inter_subset_closure {M : SimplicialMesh d}
+    {i i' : Fin M.numCells} (h : M.SharesFacet i i') :
+    (M.cell i).closedInterior ∩ (M.cell i').closedInterior ⊆
+      closure ((M.cell i).closedInterior ∩ (M.cell i').closedInterior ∩ M.domainOpens) := by
+  classical
+  rintro x ⟨hx, hx'⟩
+  rcases eq_or_ne d 0 with rfl | hd₀
+  · -- In dimension zero the space is discrete, so the closed cells lie in the open region.
+    exact subset_closure ⟨⟨hx, hx'⟩,
+      M.interior_closedInterior_subset_domainOpens i (by
+        rwa [(isOpen_discrete (M.cell i).closedInterior).interior_eq])⟩
+  have : NeZero d := ⟨hd₀⟩
+  have hd : (range (M.cell i).points ∩ range (M.cell i').points).ncard = d := by
+    rw [← M.coe_cellVertices i, ← M.coe_cellVertices i', ← Finset.coe_inter, ncard_coe_finset]
+    exact (M.sharesFacet_iff_card_inter i i').1 h
+  -- The common vertices are those of the facet of the cell `i` opposite some vertex `j`.
+  obtain ⟨j, hj⟩ := (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq inter_subset_left hd
+  have hF : range ((M.cell i).faceOpposite j).points ⊆ range (M.cell i').points :=
+    hj ▸ inter_subset_right
+  have hxF : x ∈ ((M.cell i).faceOpposite j).closedInterior := by
+    rw [← Affine.Simplex.convexHull_eq_closedInterior, hj, ← M.conforming]
+    exact ⟨hx, hx'⟩
+  refine closure_mono ?_ (M.mem_closure_setOf_coord_pos hxF)
+  rintro w ⟨hwj, hw⟩
+  have hwi := M.mem_cell_of_coord hwj hw
+  exact ⟨⟨hwi, M.closedInterior_faceOpposite_subset_iff.2 hF
+    (M.mem_facet_iff.mpr ⟨M.mem_cell_iff.mp hwi, hwj⟩)⟩,
+    M.coe_domainOpens ▸ M.mem_interior_domain_of_shared h.ne.symm hF hwj hw⟩
+
 /-! ### The frontier of the mesh region -/
 
 /-- Every closed boundary facet lies in the frontier of the mesh region. -/
@@ -289,23 +351,9 @@ theorem IsBoundaryFacet.closedInterior_subset_frontier {M : SimplicialMesh d}
     {i : Fin M.numCells} {j : Fin (d + 1)} (hb : M.IsBoundaryFacet i j) :
     ((M.cell i).faceOpposite j).closedInterior ⊆ frontier M.domain := by
   intro x hx
-  obtain ⟨hx0, hxj⟩ := M.mem_facet_iff.mp hx
-  -- The centroid `c` of the facet has positive coordinates off `j`, and the points of the
-  -- segment from `x` to `c` other than `x` lie in the relative interior of the facet.
-  have hc := (M.cell i).coord_affineBasis_faceOppositeCentroid (M.affineSpan_cell_eq_top i) j
-  set c := (M.cell i).faceOppositeCentroid j
-  have hlim : Tendsto (fun ε : ℝ => AffineMap.lineMap x c ε) (𝓝[>] 0) (𝓝 x) :=
-    (AffineMap.tendsto_lineMap_zero x c).mono_left nhdsWithin_le_nhds
-  refine isClosed_frontier.mem_of_tendsto hlim ?_
-  filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
-  have hcoord (l : Fin (d + 1)) : (M.bc i).coord l (AffineMap.lineMap x c ε) =
-      (1 - ε) * (M.bc i).coord l x + ε * (M.bc i).coord l c := by
-    rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring]
-  refine M.mem_frontier_of_isBoundaryFacet hb (by rw [hcoord, hxj, hc, ite_eq_left rfl]; ring)
-    fun l hl => ?_
-  rw [hcoord, hc, ite_eq_right hl]
-  have : 0 < ε * (d : ℝ)⁻¹ := mul_pos hε.1 (inv_pos.mpr (Nat.cast_pos.mpr (NeZero.pos d)))
-  nlinarith [hx0 l, hε.2]
+  refine closure_minimal ?_ isClosed_frontier (M.mem_closure_setOf_coord_pos hx)
+  rintro w ⟨hwj, hw⟩
+  exact M.mem_frontier_of_isBoundaryFacet hb hwj hw
 
 /-- The set of points of the mesh region lying on a face of codimension two of a cell, that is,
 with two vanishing barycentric coordinates in some cell containing them. -/
