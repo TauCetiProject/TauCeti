@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 public import TauCeti.MeasureTheory.Measure.WithDensity
-import Mathlib.Analysis.Convex.Measure
 import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Convex.Measure
@@ -112,10 +111,7 @@ theorem LogConcave.exists_Ioo_eq_interior_support {f : ℝ → ℝ≥0∞} (hf :
   have hconv : Convex ℝ I := hf.convex_support.interior
   have hnull : ∀ᵐ t ∂volume.withDensity f, t ∈ I := by
     rw [ae_withDensity_iff hf.measurable]
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1
-      (hf.convex_support.addHaar_frontier volume)] with t ht hft
-    by_contra htI
-    exact ht ⟨subset_closure hft, htI⟩
+    exact hf.convex_support.ae_mem_interior
   have hne : I.Nonempty := by
     by_contra hemp
     rw [not_nonempty_iff_eq_empty] at hemp

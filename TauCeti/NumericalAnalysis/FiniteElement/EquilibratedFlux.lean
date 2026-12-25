@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.PayneWeinberger
 import TauCeti.MeasureTheory.Function.L2Space
@@ -55,7 +56,7 @@ variable {d : ℕ} (M : SimplicialMesh d)
 
 /-- On a cell, the integral of a Sobolev function against a function of mean zero is controlled by
 the weak gradient, with constant `h_K / π`. -/
-private theorem abs_setIntegral_cell_mul_value_le [NeZero d] (i : Fin M.numCells)
+private theorem abs_setIntegral_cell_mul_value_le (i : Fin M.numCells)
     (v : W1p volume M.domainOpens 2) {r : EuclideanSpace ℝ (Fin d) → ℝ}
     (hr : MemLp r 2 (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))))
     (hr0 : ∫ x in (M.cell i).closedInterior, r x = 0) :
@@ -66,8 +67,8 @@ private theorem abs_setIntegral_cell_mul_value_le [NeZero d] (i : Fin M.numCells
   have hspan := M.affineSpan_cell_eq_top i
   have hcell : (volume : Measure (EuclideanSpace ℝ (Fin d))).restrict (M.cell i).closedInterior =
       volume.restrict (M.cell i).cellOpen := by
-    rw [(M.cell i).coe_cellOpen_eq_interior hspan]
-    exact Measure.restrict_congr_set (M.cell i).interior_ae_eq_closedInterior.symm
+    rw [(M.cell i).coe_cellOpen]
+    exact (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume
   rw [hcell] at hr0 ⊢
   have h := W1p.abs_setIntegral_mul_value_le_of_setIntegral_eq_zero (W1p.restrictL hle v)
     (M.cell i).convex_cellOpen
@@ -103,8 +104,7 @@ private theorem inner_value_sub_inner_gradient_le [NeZero d] (v : W1p volume M.d
   have hgrad : ‖W1p.gradient v‖ =
       √(∑ i, √(∫ x in (M.cell i).closedInterior, ‖W1p.gradient v x‖ ^ 2) ^ 2) := by
     simp_rw [Real.sq_sqrt (integral_nonneg fun _ ↦ sq_nonneg _)]
-    rw [← M.integral_domainOpens_eq_sum
-        ((memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable _)).1 (Lp.memLp _)),
+    rw [← M.integral_domainOpens_eq_sum (Lp.integrable_sq_norm (W1p.gradient v)),
       Lp.integral_norm_sq_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
   rw [M.inner_eq_sum_setIntegral_mul (fun _ ↦ .rfl) (fun _ ↦ .rfl), L2.inner_def,
     M.integral_domainOpens_eq_sum (L2.integrable_inner (𝕜 := ℝ) _ _),

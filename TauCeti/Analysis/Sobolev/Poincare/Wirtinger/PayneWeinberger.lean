@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # The Payne–Weinberger inequality
@@ -208,17 +209,6 @@ private theorem setIntegral_sq_le_of_needle {T : Set E} (hT : IsCompact T) (hTc 
 
 /-! ### The inequality on compact convex sets -/
 
-/-- A continuous function is uniformly close to its value at nearby points, near a compact set. -/
-private theorem exists_pos_forall_norm_sub_le {G F : Type*} [SeminormedAddCommGroup G]
-    [SeminormedAddCommGroup F] {K : Set G}
-    (hK : IsCompact K) {w : G → F} (hw : Continuous w) {η : ℝ} (hη : 0 < η) :
-    ∃ δ > 0, ∀ x ∈ K, ∀ y, ‖x - y‖ ≤ δ → ‖w x - w y‖ ≤ η := by
-  obtain ⟨δ, hδ, h⟩ := Metric.mem_uniformity_dist.1
-    (hK.uniformContinuousAt_of_continuousAt w (fun a _ ↦ hw.continuousAt) (dist_mem_uniformity hη))
-  refine ⟨δ / 2, half_pos hδ, fun x hx y hxy ↦ ?_⟩
-  rw [← dist_eq_norm] at hxy ⊢
-  exact (h (show dist x y < δ by linarith) hx).le
-
 /-- Localization to a needle across which a `C¹` function and its derivative oscillate by at most
 a prescribed amount. -/
 private theorem exists_needle_oscillation_le [Nontrivial E] {K : Set E} (hK : IsCompact K)
@@ -227,9 +217,11 @@ private theorem exists_needle_oscillation_le [Nontrivial E] {K : Set E} (hK : Is
     ∃ T ⊆ K, IsCompact T ∧ Convex ℝ T ∧ ∫ x in T, u x ∂μ = 0 ∧ 0 < ∫ x in T, g x ∂μ ∧
       ∃ e : E, ‖e‖ = 1 ∧ ∃ x₀ : E, ∀ x ∈ T, |u x - u (x₀ + ⟪e, x - x₀⟫_ℝ • e)| ≤ η ∧
         ‖fderiv ℝ u x - fderiv ℝ u (x₀ + ⟪e, x - x₀⟫_ℝ • e)‖ ≤ η := by
-  obtain ⟨δ₁, hδ₁, h₁⟩ := exists_pos_forall_norm_sub_le hK hu.continuous hη
-  obtain ⟨δ₂, hδ₂, h₂⟩ :=
-    exists_pos_forall_norm_sub_le hK (hu.continuous_fderiv one_ne_zero) hη
+  obtain ⟨δ₁, hδ₁, h₁⟩ := hK.exists_pos_forall_norm_sub_le continuousOn_id (Φ := fun q ↦ u q.2)
+    (fun _ _ ↦ (hu.continuous.comp continuous_snd).continuousAt) hη
+  obtain ⟨δ₂, hδ₂, h₂⟩ := hK.exists_pos_forall_norm_sub_le continuousOn_id
+    (Φ := fun q ↦ fderiv ℝ u q.2)
+    (fun _ _ ↦ ((hu.continuous_fderiv one_ne_zero).comp continuous_snd).continuousAt) hη
   obtain ⟨T, hTK, hT, hTc, hTu, hTg, e, he, hthin⟩ := exists_needle (μ := μ)
     (fun a ha b ↦ by simpa only [real_inner_comm] using Measure.addHaar_setOf_inner_eq μ ha b)
     hK hKc (hu.continuous.continuousOn.integrableOn_compact hK) hu0 hg0 (lt_min hδ₁ hδ₂)
@@ -238,9 +230,10 @@ private theorem exists_needle_oscillation_le [Nontrivial E] {K : Set E} (hK : Is
     rw [not_nonempty_iff_eq_empty.1 hemp] at hTg
     simp at hTg
   refine ⟨T, hTK, hT, hTc, hTu, hTg, e, he, x₀, fun x hx ↦ ?_⟩
-  have hdist : ‖x - (x₀ + ⟪e, x - x₀⟫_ℝ • e)‖ ≤ min δ₁ δ₂ := by
-    rw [← sub_sub]
+  have hdist : ‖x₀ + ⟪e, x - x₀⟫_ℝ • e - x‖ ≤ min δ₁ δ₂ := by
+    rw [norm_sub_rev, ← sub_sub]
     exact hthin x hx x₀ hx₀
+  rw [← Real.norm_eq_abs, norm_sub_rev, norm_sub_rev (fderiv ℝ u x)]
   exact ⟨h₁ x (hTK hx) _ (hdist.trans (min_le_left _ _)),
     h₂ x (hTK hx) _ (hdist.trans (min_le_right _ _))⟩
 
