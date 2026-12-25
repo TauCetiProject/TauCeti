@@ -45,15 +45,17 @@ compactified geometric point in the étale cohomology of diamonds.
   the sets of points whose valuation subring contains a finite set form a basis of `Spv K`.
 * `TauCeti.ValuationSpectrum.specializes_iff_valuationSubring_le`: over a field, `v ⤳ w` if and
   only if the valuation subring of `w` is contained in that of `v`.
-* `TauCeti.ValuationSpectrum.isClosed_singleton_iff_minimal`: the closed points of `ZR(K/A)` are
-  the points whose valuation subring is minimal among those containing the image of `A`.
-* `TauCeti.ValuationSpectrum.isClosed_singleton_iff_isIntegral`: over a field `k`, a point of
-  `ZR(K/k)` is closed if and only if its residue field is algebraic over `k`.
-* `TauCeti.ValuationSpectrum.isClosed_singleton_iff_algebraMap_bijective`: over an algebraically
-  closed field `k`, a point of `ZR(K/k)` is closed if and only if its residue field is `k`.
-* `TauCeti.ValuationSpectrum.exists_specializes_subset_isClosed_singleton`: below a point of
-  `ZR(K/k)` whose valuation subring contains a finite set there is a closed point whose valuation
-  subring contains it.
+* `TauCeti.ValuationSpectrum.zariskiRiemann.isClosed_singleton_iff_minimal`: the closed points of
+  `ZR(K/A)` are the points whose valuation subring is minimal among those containing the image
+  of `A`.
+* `TauCeti.ValuationSpectrum.zariskiRiemann.isClosed_singleton_iff_isIntegral`: over a field `k`,
+  a point of `ZR(K/k)` is closed if and only if its residue field is algebraic over `k`.
+* `TauCeti.ValuationSpectrum.zariskiRiemann.isClosed_singleton_iff_algebraMap_bijective`: over an
+  algebraically closed field `k`, a point of `ZR(K/k)` is closed if and only if its residue field
+  is `k`.
+* `TauCeti.ValuationSpectrum.zariskiRiemann.exists_specializes_subset_isClosed_singleton`: below a
+  point of `ZR(K/k)` whose valuation subring contains a finite set there is a closed point whose
+  valuation subring contains it.
 * `TauCeti.ValuationSpectrum.instJacobsonSpaceZariskiRiemann`: `ZR(K/k)` is a Jacobson space.
 
 ## References
@@ -149,6 +151,7 @@ variable {A K : Type*} [CommSemiring A] [Field K] [Algebra A K]
 
 /-- A point of `Spv K` lies in `ZR(K/A)` if and only if its valuation subring contains the image
 of `A`. -/
+@[simp]
 theorem mem_zariskiRiemann_iff {w : Spv K} :
     w ∈ zariskiRiemann A K ↔ ∀ a : A, algebraMap A K a ∈ w.valuation.valuationSubring := by
   simp only [mem_valuationSubring_iff_vle]
@@ -159,6 +162,8 @@ image of `A`. -/
 theorem ofValuation_valuation_mem_zariskiRiemann_iff {V : ValuationSubring K} :
     ofValuation V.valuation ∈ zariskiRiemann A K ↔ ∀ a : A, algebraMap A K a ∈ V := by
   rw [mem_zariskiRiemann_iff, ValuationSubring.valuationSubring_valuation_ofValuation]
+
+namespace zariskiRiemann
 
 /-- **The closed points of `ZR(K/A)`** are the points whose valuation subring is minimal among the
 valuation subrings of `K` containing the image of `A`. -/
@@ -180,6 +185,8 @@ theorem isClosed_singleton_iff_minimal {x : zariskiRiemann A K} :
     exact Subtype.ext (valuationSubring_valuation_injective
       (le_antisymm hyx (h.le_of_le (mem_zariskiRiemann_iff.mp y.property) hyx)))
 
+end zariskiRiemann
+
 section Field
 
 variable {k : Type*} [Field k] [Algebra k K]
@@ -190,6 +197,8 @@ instance isTrivialOn_zariskiRiemann (x : zariskiRiemann k K) :
     (x : Spv K).valuation.valuationSubring.valuation.IsTrivialOn k :=
   .of_le_one _ fun c ↦ (ValuationSubring.valuation_le_one_iff _ _).mpr
     (mem_zariskiRiemann_iff.mp x.property c)
+
+namespace zariskiRiemann
 
 /-- **Closed points of `ZR(K/k)`.** Over a field `k`, a point of `ZR(K/k)` is closed if and only if
 its residue field is algebraic over `k`. -/
@@ -247,6 +256,8 @@ theorem exists_specializes_subset_isClosed_singleton {s : Finset K} {x : zariski
   exact ⟨hkW, fun V hV hVW ↦
     hW.le_of_le (.of_le_one _ fun c ↦ (V.valuation_le_one_iff _).mpr (hV c)) hVW⟩
 
+end zariskiRiemann
+
 /-- **The Zariski–Riemann space is a Jacobson space.** Over a field `k`, every nonempty locally
 closed subset of `ZR(K/k)` contains a closed point. -/
 instance instJacobsonSpaceZariskiRiemann : JacobsonSpace (zariskiRiemann k K) := by
@@ -255,7 +266,7 @@ instance instJacobsonSpaceZariskiRiemann : JacobsonSpace (zariskiRiemann k K) :=
   obtain ⟨U', hU', rfl⟩ := IsInducing.subtypeVal.isOpen_iff.mp hU
   obtain ⟨_, ⟨s, rfl⟩, hxs, hsU⟩ :=
     isTopologicalBasis_setOf_subset_valuationSubring.exists_subset_of_mem_open hx.1 hU'
-  obtain ⟨y, hxy, hys, hy⟩ := exists_specializes_subset_isClosed_singleton hxs
+  obtain ⟨y, hxy, hys, hy⟩ := zariskiRiemann.exists_specializes_subset_isClosed_singleton hxs
   exact ⟨y, ⟨hsU hys, hxy.mem_closed hC hx.2⟩, hy⟩
 
 end Field
