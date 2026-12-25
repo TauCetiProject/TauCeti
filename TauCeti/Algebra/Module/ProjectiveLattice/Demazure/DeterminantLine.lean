@@ -32,7 +32,8 @@ filtration has a determinant line `⨂ i, det (L i ⧸ L (i + 1))`, an invertibl
 ## Main definitions
 
 * `TauCeti.ProjectiveLattice.DemazureSublattice.detLineAwayNatCastBaseChangeEquiv`: base change of
-  the determinant line.
+  the determinant line. It is a case of the base change of the determinant line of a filtration
+  (`TauCeti.ProjectiveLattice.DemazureSublattice.detLineAwayNatCastBaseChangeEquiv_apply`).
 * `TauCeti.ProjectiveLattice.DemazureSublattice.standardWedge`: the standard sections.
 
 ## Main results
@@ -131,6 +132,27 @@ noncomputable def detLineAwayNatCastBaseChangeEquiv
         rw [map_natCast, ← isSMulRegular_iff_mem_nonZeroDivisors]
         exact IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : B'))) i
 
+/-- `TauCeti.ProjectiveLattice.DemazureSublattice.detLineAwayNatCastBaseChangeEquiv` is
+`Ideal.Filtration.detLineBaseChangeEquiv` for the identification of `Λ₀' ⧸ Λ'` with
+`B' ⊗[B] (Λ₀ ⧸ Λ)`, so the results on the base change of filtrations apply to it. -/
+theorem detLineAwayNatCastBaseChangeEquiv_apply
+    (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀) :
+    letI := f.toAlgebra
+    letI := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
+    haveI : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
+      -- By definition of the algebra structures, the structure maps are `f` and `quotientMap _ f _`.
+      .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
+    ∀ y : (B' ⧸ Ideal.span {(n : B')}) ⊗[B ⧸ Ideal.span {(n : B)}] x.filtration.detLine,
+      x.detLineAwayNatCastBaseChangeEquiv f h y =
+        Ideal.Filtration.detLineBaseChangeEquiv (x.quotientAwayNatCastBaseChangeEquiv f h)
+          (fun i _ ↦ x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f h i)
+          (fun i _ ↦ x.filtration.lTensor_subtype_N_injective
+            (Ideal.span_singleton_subtype_lTensor_injective <| by
+              rw [map_natCast, ← isSMulRegular_iff_mem_nonZeroDivisors]
+              exact IsLocalization.Away.isSMulRegular_of_faithfulSMul _
+                (Localization.Away (n : B'))) i) y :=
+  fun _ ↦ (rfl)
+
 /-- **Wedges commute with base change.** The base change of the determinant line sends the tensor
 product of the wedges of vectors `y i k` of `Λ₀ ⧸ Λ` to that of the wedges of their base changes. -/
 @[simp]
@@ -149,7 +171,8 @@ theorem detLineAwayNatCastBaseChangeEquiv_detLineWedge
   haveI : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
     -- By definition of the algebra structures, the structure maps are `f` and `quotientMap _ f _`.
     .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
-  Ideal.Filtration.detLineBaseChangeEquiv_detLineWedge _ _ _ y
+  (x.detLineAwayNatCastBaseChangeEquiv_apply f h _).trans
+    (Ideal.Filtration.detLineBaseChangeEquiv_detLineWedge _ _ _ y)
 
 variable [FaithfulSMul B (Localization.Away (n : B))] [DecidableEq κ]
   (x : DemazureSublattice (Ideal.span {(n : B)}) μ (standard B (Localization.Away (n : B)) κ))
@@ -170,7 +193,7 @@ theorem detLineAwayNatCastBaseChangeEquiv_standardWedge
     .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
   have ha : algebraMap B B' n ∈ Ideal.span {(n : B')} :=
     map_natCast (algebraMap B B') n ▸ Ideal.mem_span_singleton_self _
-  rw [standardWedge_def, detLineAwayNatCastBaseChangeEquiv,
+  rw [standardWedge_def, detLineAwayNatCastBaseChangeEquiv_apply,
     Ideal.DemazureFiltration.filtration_detLineBaseChangeEquiv_adicWedge (ha' := ha),
     standardWedge_def]
   have hs (j : κ) : (Localization.awayNatCastMap n f).compLeft κ (Pi.single j 1) =

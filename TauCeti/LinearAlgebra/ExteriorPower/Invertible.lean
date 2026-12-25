@@ -39,11 +39,11 @@ of invertible modules along finite projective algebras.
 * `exteriorPower.invertible_of_rankAtStalk_eq`: the top exterior power of a finite projective
   module of constant rank is invertible; `exteriorPower.invertible_of_finrank_eq` is the case of a
   domain.
+* `exteriorPower.invertible_of_invertible_of_rankAtStalk_eq`: the same holds for an invertible
+  module over a finite projective algebra of constant rank.
 * `exteriorPower.span_image_ιMulti_eq_top_iff_of_rankAtStalk_eq`: the wedges of `d` vectors from a
   set span the top exterior power of a finite projective module of constant rank `d` exactly when
   the set spans the module.
-* `exteriorPower.invertible_of_invertible_of_rankAtStalk_eq`: the same holds for an invertible
-  module over a finite projective algebra of constant rank.
 
 ## References
 
