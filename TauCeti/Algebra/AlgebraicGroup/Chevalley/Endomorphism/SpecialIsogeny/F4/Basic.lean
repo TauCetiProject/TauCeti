@@ -16,6 +16,7 @@ import Mathlib.Algebra.Algebra.ZMod
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Comparison
 import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.CharacterMap
 import TauCeti.Algebra.Lie.F4.ShortRoot.Realization
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootLattice
 
 /-!
 # The exceptional isogeny of the Chevalley group of type `F₄` in characteristic two
@@ -108,6 +109,12 @@ namespace TauCeti.DynkinType
 noncomputable section
 
 /-! ### The embedding of `E(K)` into the carrier over `𝔽₂` -/
+
+/-- Every F₄ datum has the full weight lattice. -/
+@[simp] theorem ChevalleyDatum.weightLattice_F4 {ht : F4.Valid} (D : ChevalleyDatum F4 ht) :
+    D.weightLattice = ⊤ :=
+  D.weightLattice_eq_top_of_span_range_root_eq_top
+    ((F4.span_range_root_eq_top_iff ht).mpr (.inr (.inl rfl)))
 
 section Embedding
 

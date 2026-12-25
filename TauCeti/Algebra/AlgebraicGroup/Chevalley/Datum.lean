@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.KostantF
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.WeightLattice
 public import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.Algebra.Lie.Sl2.Basic
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootLattice
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -241,12 +240,6 @@ theorem weightLattice_eq_top_of_span_range_root_eq_top
     (h : Submodule.span ℤ (Set.range (t.simplyConnectedRootDatum ht).root) = ⊤) :
     D.weightLattice = ⊤ :=
   top_unique (h.ge.trans D.rootSpan_le_weightLattice)
-
-/-- Every F₄ datum has the full weight lattice. -/
-@[simp] theorem weightLattice_F4 {ht : F4.Valid} (D : ChevalleyDatum F4 ht) :
-    D.weightLattice = ⊤ :=
-  D.weightLattice_eq_top_of_span_range_root_eq_top
-    ((F4.span_range_root_eq_top_iff ht).mpr (.inr (.inl rfl)))
 
 /-- The weights of a faithful Chevalley datum detect the Weyl group, even when they generate
 only a proper sublattice of the full weight lattice. -/

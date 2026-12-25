@@ -98,22 +98,28 @@ variable (ht) in
     rw [← ofAdd_toAdd u, f4ElementarySpecialIsogeny_rootSubgroupPoints,
       f4ChevalleySpecialIsogeny_rootSubgroupPoints]
 
-/-- The exceptional isogeny commutes with the comparison isomorphism between F₄ data. -/
-theorem elementaryComparisonEquiv_f4ElementarySpecialIsogeny (E : ChevalleyDatum F4 ht)
-    (g : D.elementarySubgroup K) :
-    let h := E.weightLattice_F4.trans D.weightLattice_F4.symm
-    let e := elementaryComparisonEquiv K E h.le (elementaryComparison_injective E h)
-    e (D.f4ElementarySpecialIsogeny K g) = E.f4ElementarySpecialIsogeny K (e g) := by
-  intro h e
-  have he : e g = ⟨elementaryComparison K E h.le g,
-      (range_elementaryComparison E h.le).le ⟨g, rfl⟩⟩ :=
-    Subtype.ext (coe_elementaryComparisonEquiv_apply E h.le _ g)
-  apply Subtype.ext
-  rw [he, coe_elementaryComparisonEquiv_apply]
-  exact elementaryComparison_apply_of_rootSubgroupPoints E h.le f4SpecialRootPerm
+/-- Chevalley's comparison between two F₄ data intertwines their exceptional isogenies. -/
+theorem elementaryComparison_f4ElementarySpecialIsogeny (E : ChevalleyDatum F4 ht)
+    (h : E.weightLattice ≤ D.weightLattice) (g : D.elementarySubgroup K) :
+    elementaryComparison K E h (D.f4ElementarySpecialIsogeny K g) =
+      E.f4ElementarySpecialIsogeny K ⟨elementaryComparison K E h g,
+        (range_elementaryComparison E h).le ⟨g, rfl⟩⟩ :=
+  elementaryComparison_apply_of_rootSubgroupPoints E h f4SpecialRootPerm
     (fun γ u => u ^ f4SpecialRootExponent γ)
     (D.f4ElementarySpecialIsogeny_rootSubgroupPoints K)
     (E.f4ElementarySpecialIsogeny_rootSubgroupPoints K) g
+
+/-- The exceptional isogeny commutes with the comparison isomorphism between F₄ data. -/
+theorem elementaryComparisonEquiv_f4ElementarySpecialIsogeny (E : ChevalleyDatum F4 ht)
+    (h : E.weightLattice ≤ D.weightLattice)
+    (hinj : Function.Injective (elementaryComparison K E h)) (g : D.elementarySubgroup K) :
+    elementaryComparisonEquiv K E h hinj (D.f4ElementarySpecialIsogeny K g) =
+      E.f4ElementarySpecialIsogeny K (elementaryComparisonEquiv K E h hinj g) := by
+  have he : elementaryComparisonEquiv K E h hinj g = ⟨elementaryComparison K E h g,
+      (range_elementaryComparison E h).le ⟨g, rfl⟩⟩ :=
+    Subtype.ext (coe_elementaryComparisonEquiv_apply E h hinj g)
+  apply Subtype.ext
+  rw [he, coe_elementaryComparisonEquiv_apply, elementaryComparison_f4ElementarySpecialIsogeny]
 
 /-- On the torus parametrized in fundamental-weight coordinates, the isogeny pulls back
 characters by the weight map of the special isogeny of the root datum. -/
