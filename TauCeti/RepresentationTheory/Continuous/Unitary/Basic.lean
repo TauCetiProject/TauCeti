@@ -126,20 +126,11 @@ theorem norm_inner_map_le (hπ : IsUnitary π) (g : G) (v w : V) :
 unitary representation, then the product of the word moves `v` by at most `|l| m`. -/
 theorem norm_map_list_prod_sub_le (hπ : IsUnitary π) {l : List G} {v : V} {m : ℝ}
     (h : ∀ g ∈ l, ‖π g v - v‖ ≤ m) : ‖π l.prod v - v‖ ≤ l.length * m := by
-  induction l with
-  | nil => simp
-  | cons g l ih =>
-    have hg : ‖π g v - v‖ ≤ m := h g List.mem_cons_self
-    have hl : ‖π l.prod v - v‖ ≤ l.length * m := ih fun x hx ↦ h x (List.mem_cons_of_mem g hx)
-    simp only [List.prod_cons, map_mul, mul_apply_eq_comp]
-    calc ‖π g (π l.prod v) - v‖ = ‖π g (π l.prod v - v) + (π g v - v)‖ := by
-          rw [map_sub, sub_add_sub_cancel]
-      _ ≤ ‖π l.prod v - v‖ + ‖π g v - v‖ := by
-          rw [← hπ.norm_map g (π l.prod v - v)]
-          exact norm_add_le _ _
-      _ ≤ (g :: l).length * m := by
-          push_cast [List.length_cons]
-          linarith
+  have hmul (g k : G) : ‖π (g * k) v - v‖ ≤ ‖π g v - v‖ + ‖π k v - v‖ := by
+    rw [map_mul, mul_apply_eq_comp, add_comm, ← hπ.norm_map g (π k v - v), map_sub]
+    simpa only [dist_eq_norm] using dist_triangle (π g (π k v)) (π g v) v
+  exact (List.apply_prod_le_sum_map l (fun g ↦ ‖π g v - v‖) (by simp) hmul).trans
+    ((List.sum_le_length_nsmul _ m (by simpa using h)).trans_eq (by simp))
 
 section
 

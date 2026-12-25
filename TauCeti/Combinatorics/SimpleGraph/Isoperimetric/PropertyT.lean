@@ -123,25 +123,22 @@ private theorem norm_sq_le_two_mul_card_edgeBoundary (f : Γ →* Q) (S : Set Γ
     by_cases hx : x ∈ A <;> by_cases hy : x * f s ∈ A <;> simp [hx, hy]
   have hadj (x : Q) (hx : x ≠ x * f s) : (mulCayley (f '' S)).Adj x (x * f s) :=
     (mulCayley_adj' _ _ _).2 ⟨hx, f s, ⟨s, hs, rfl⟩, Or.inl rfl⟩
-  have h1 : #{x | x ∈ A ∧ x * f s ∉ A} ≤ #((mulCayley (f '' S)).edgeBoundary A) :=
+  have h1 (B : Finset Q) :
+      #{x | x ∈ B ∧ x * f s ∉ B} ≤ #((mulCayley (f '' S)).edgeBoundary B) :=
     card_le_card_of_injOn (fun x ↦ (x, x * f s))
       (fun x hx ↦ by
         simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hx
         exact mem_edgeBoundary.2 ⟨hx.1, hx.2, hadj x fun h ↦ hx.2 (h ▸ hx.1)⟩)
       (fun x _ y _ h ↦ (Prod.ext_iff.1 h).1)
   have h2 : #{x | x ∉ A ∧ x * f s ∈ A} ≤ #((mulCayley (f '' S)).edgeBoundary A) :=
-    card_le_card_of_injOn (fun x ↦ (x * f s, x))
-      (fun x hx ↦ by
-        simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hx
-        exact mem_edgeBoundary.2 ⟨hx.2, hx.1, (hadj x fun h ↦ hx.1 (h ▸ hx.2)).symm⟩)
-      (fun x _ y _ h ↦ (Prod.ext_iff.1 h).2)
+    by simpa using h1 Aᶜ
   calc ∑ x, ‖(ofPerm ℂ (rightMulPerm f) s (indicatorVec A) - indicatorVec A) x‖ ^ 2
       ≤ ∑ x : Q, ((if x ∈ A ∧ x * f s ∉ A then 1 else 0) +
           (if x ∉ A ∧ x * f s ∈ A then (1 : ℝ) else 0)) := sum_le_sum fun x _ ↦ hterm x
     _ = #{x | x ∈ A ∧ x * f s ∉ A} + #{x | x ∉ A ∧ x * f s ∈ A} := by
         rw [sum_add_distrib, sum_boole, sum_boole]
     _ ≤ 2 * #((mulCayley (f '' S)).edgeBoundary A) := by
-        have := add_le_add h1 h2
+        have := add_le_add (h1 A) h2
         rw [← two_mul] at this
         exact_mod_cast this
 
@@ -188,13 +185,13 @@ open scoped Classical in
 property (T) and a finite generating set `S`, the Cayley graphs of all finite quotients of `Γ`
 with at least two elements, with respect to the image of `S`, have isoperimetric constants
 bounded below by one `ε > 0`. -/
-theorem exists_pos_le_isoperimetricConstant_of_propertyT {Γ : Type} [Group Γ]
-    (hT : (⊤ : Subgroup Γ).RelativePropertyT.{0, 0}) (S : Finset Γ)
+theorem exists_pos_le_isoperimetricConstant_of_propertyT {Γ : Type v} [Group Γ]
+    (hT : (⊤ : Subgroup Γ).RelativePropertyT.{v, v}) (S : Finset Γ)
     (hS : Subgroup.closure (S : Set Γ) = ⊤) :
     ∃ ε > 0, ∀ (N : Subgroup Γ) [N.Normal] [Fintype (Γ ⧸ N)], 2 ≤ Fintype.card (Γ ⧸ N) →
       ε ≤ isoperimetricConstant
         (mulCayley ((QuotientGroup.mk : Γ → Γ ⧸ N) '' (S : Set Γ))) := by
-  obtain ⟨F, δ, hδ, hK⟩ := (Subgroup.relativePropertyT_iff_exists_isKazhdanPair.{0, 0} ⊤).1 hT
+  obtain ⟨F, δ, hδ, hK⟩ := (Subgroup.relativePropertyT_iff_exists_isKazhdanPair.{v, v} ⊤).1 hT
   obtain ⟨δ', hδ', hK'⟩ :=
     hK.exists_isKazhdanPair_of_subset_closure hδ S fun g _ ↦ hS ▸ Subgroup.mem_top g
   exact ⟨δ' ^ 2 / 4, by positivity, fun N _ _ hN ↦ sq_div_four_le_isoperimetricConstant_mulCayley

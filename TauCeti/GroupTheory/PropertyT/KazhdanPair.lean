@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Group.Subgroup.Closure
 public import TauCeti.GroupTheory.PropertyT.Basic
 public import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 public import TauCeti.RepresentationTheory.Continuous.Invariants
@@ -116,10 +117,8 @@ theorem IsKazhdanPair.exists_isKazhdanPair_of_subset_closure {Λ : Subgroup Γ} 
   -- by less than `δ / (L + 1)` by each element of `S` is then moved by less than `δ` by each
   -- element of `F`.
   have hl (g : Γ) (hg : g ∈ F) : ∃ l : List Γ, (∀ x ∈ l, x ∈ S ∨ x⁻¹ ∈ S) ∧ l.prod = g := by
-    have := hF g hg
-    rw [← mem_toSubmonoid, closure_toSubmonoid] at this
-    obtain ⟨l, hl, rfl⟩ := Submonoid.exists_list_of_mem_closure this
-    exact ⟨l, fun x hx ↦ by simpa using hl x hx, rfl⟩
+    obtain ⟨l, hl, -, hprod⟩ := exists_isChain_prod_eq_of_mem_closure (hF g hg)
+    exact ⟨l, fun x hx ↦ by simpa using hl x hx, hprod⟩
   choose! l hlS hlg using hl
   set L := F.sup fun g ↦ (l g).length
   refine ⟨δ / (L + 1), by positivity, fun H _ _ _ ρ hρ ⟨ξ, hξ, hS⟩ ↦ hΛ H ρ hρ ⟨ξ, hξ, ?_⟩⟩
