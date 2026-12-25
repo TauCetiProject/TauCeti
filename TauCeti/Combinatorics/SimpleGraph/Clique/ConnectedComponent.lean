@@ -24,10 +24,10 @@ namespace SimpleGraph
 
 variable {V : Type*}
 
-/-- For a finite graph, there is an independent finset in `s` of size equal to the number of
-components of the induced graph on `s`. Each vertex of `s` has at most one neighbour in it. -/
-theorem exists_isIndepSet_card_eq_card_connectedComponent_induce (G : SimpleGraph V) [Finite V]
-    (s : Set V) :
+/-- If the induced graph on `s` has finitely many components, there is an independent finset in `s`
+of size equal to the number of components. Each vertex of `s` has at most one neighbour in it. -/
+theorem exists_isIndepSet_card_eq_card_connectedComponent_induce (G : SimpleGraph V)
+    (s : Set V) [Finite (G.induce s).ConnectedComponent] :
     ∃ R : Finset V, (R : Set V) ⊆ s ∧ G.IsIndepSet (R : Set V) ∧
       R.card = Nat.card (G.induce s).ConnectedComponent ∧
       ∀ v ∈ s, (G.neighborSet v ∩ (R : Set V)).Subsingleton := by
@@ -35,7 +35,8 @@ theorem exists_isIndepSet_card_eq_card_connectedComponent_induce (G : SimpleGrap
   let T : Set s := Quot.out '' Set.univ (α := (G.induce s).ConnectedComponent)
   have hT : ConnectedComponent.Represents T Set.univ :=
     ConnectedComponent.Represents.image_out _
-  let R := (Set.toFinite (Subtype.val '' T)).toFinset
+  have hTf : T.Finite := (Set.finite_univ (α := (G.induce s).ConnectedComponent)).image Quot.out
+  let R := (hTf.image Subtype.val).toFinset
   have hR : (R : Set V) = Subtype.val '' T := Set.Finite.coe_toFinset _
   refine ⟨R, ?_, ?_, ?_, ?_⟩
   · rw [hR]
