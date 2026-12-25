@@ -9,9 +9,12 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.Topology.Algebra.Group.CompactOpen
 public import Mathlib.Topology.Algebra.Valued.ValuationTopology
-import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Algebra.Valued.ValuedField
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.FieldTheory.IsAlgClosed.Factor
+import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The tame character of a group acting on a valued field
@@ -24,8 +27,7 @@ on leading terms, that is, on `Lˣ` modulo the units congruent to `1`.
 
 If `G` is compact and its action is continuous, the values are roots of unity, and the quotient of
 `G` by the kernel is a closed subgroup of the group of characters of `Γ / Γ_K`, for each field `K`
-of invariants. This bounds the cohomological dimension of tame inertia by the rational rank of
-`Γ / Γ_K`.
+of invariants.
 
 ## Main definitions
 
@@ -56,12 +58,6 @@ namespace Valuation
 variable {L Γ₀ G : Type*} [Field L] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation L Γ₀)
   [Group G] [MulSemiringAction G L]
 
-private theorem residue_eq_residue_iff (a b : v.valuationSubring) :
-    residue v.valuationSubring a = residue v.valuationSubring b ↔ v ((a : L) - b) < 1 := by
-  rw [← sub_eq_zero, ← _root_.map_sub, residue_eq_zero_iff]
-  exact (v.valuationSubring.valuation_lt_one_iff _).trans
-    v.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one.symm
-
 /-- The map `x ↦ g x / x` from `Lˣ` to the units of the valuation ring. -/
 private noncomputable def smulDiv (hv : ∀ (g : G) (x : L), v (g • x) = v x) (g : G) :
     Lˣ →* v.valuationSubring.unitGroup :=
@@ -91,7 +87,7 @@ private theorem ker_toValueGroup_le (hv : ∀ (g : G) (x : L), v (g • x) = v x
   have hx0 : toValueGroup v x = 1 := MonoidHom.mem_ker.mp hx
   have hx1 : v (x : L) = 1 := congrArg (fun γ : v.valueGroup ↦ ((γ : Γ₀ˣ) : Γ₀)) hx0
   rw [MonoidHom.mem_ker, Units.ext_iff, Units.val_one, ← map_one (residue v.valuationSubring)]
-  refine (residue_eq_residue_iff v _ 1).mpr ?_
+  refine v.residue_eq_residue_iff_sub_lt_one.mpr ?_
   -- Unfold `smulDiv` at `x`.
   change v (g • (x : L) * ((x⁻¹ : Lˣ) : L) - 1) < 1
   have h : g • (x : L) * ((x⁻¹ : Lˣ) : L) - 1 = (g • (x : L) - x) * ((x⁻¹ : Lˣ) : L) := by
@@ -145,7 +141,7 @@ noncomputable def tameCharacter (hv : ∀ (g : G) (x : L), v (g • x) = v x)
       coe_tameCharacterAux v hv hres (g * h) x (smul_div_mem v hv _ _),
       coe_tameCharacterAux v hv hres g x (smul_div_mem v hv _ _),
       coe_tameCharacterAux v hv hres h x (smul_div_mem v hv _ _), ← map_mul]
-    refine (residue_eq_residue_iff v _ _).mpr ?_
+    refine v.residue_eq_residue_iff_sub_lt_one.mpr ?_
     -- `g h x / x - (g x / x) (h x / x) = (g x / x) (g u - u)` for the unit `u = h x / x`.
     have hgx : g • (x : L) ≠ 0 := (smul_ne_zero_iff_ne g).mpr x.ne_zero
     have key : (g * h) • (x : L) / x - g • (x : L) / x * (h • (x : L) / x) =
@@ -177,7 +173,7 @@ theorem tameCharacter_apply_eq_one_iff (g : G) {x : L} {γ : v.valueGroup}
     v.tameCharacter hv hres g γ = 1 ↔ v (g • x / x - 1) < 1 := by
   rw [Units.ext_iff, coe_tameCharacter_apply hv hres g hγ (smul_div_mem v hv g x), Units.val_one,
     ← map_one (residue v.valuationSubring)]
-  exact residue_eq_residue_iff v _ 1
+  exact v.residue_eq_residue_iff_sub_lt_one
 
 /-- The kernel of the tame character consists of the elements that act trivially on leading terms.
 In particular, these elements form a normal subgroup with a commutative quotient. -/
@@ -241,14 +237,9 @@ private theorem exists_isClosedEmbedding_of_eventually_eq_one {A T M : Type*} [C
       (∀ (g : G) (a : A), i (φ g a) = χ g a) ∧ IsClosedEmbedding φ := by
   have htors (g : G) (a : A) : χ g a ∈ i.range := by
     let ψ : G →* T := (MonoidHom.eval a).comp χ
-    have hopen : IsOpen (ψ.ker : Set G) := Subgroup.isOpen_of_mem_nhds _
-      (mem_of_superset (hχ a) fun _ hg ↦ MonoidHom.mem_ker.mpr hg)
-    have : Finite (G ⧸ ψ.ker) := ψ.ker.quotient_finite_of_isOpen hopen
-    have : ψ.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-    obtain ⟨n, hn, -, hg⟩ :=
-      Subgroup.exists_pow_mem_of_index_ne_zero (H := ψ.ker) Subgroup.FiniteIndex.index_ne_zero g
-    refine hrange (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩)
-    exact (map_pow ψ g n).symm.trans (MonoidHom.mem_ker.mp hg)
+    have hψ : IsOfFinOrder ψ :=
+      ψ.isOfFinOrder_of_isOpen_ker (ψ.isOpen_ker_iff_eventually_eq_one.mpr (hχ a))
+    exact hrange ((MonoidHom.eval g).isOfFinOrder hψ)
   choose m hm using htors
   let Φ : G →* ((A ⧸ N) →ₜ* M) := MonoidHom.mk'
     (fun g ↦ ⟨QuotientGroup.lift N
@@ -276,16 +267,13 @@ private theorem exists_isClosedEmbedding_of_eventually_eq_one {A T M : Type*} [C
       obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective b
       let f : G →* M := MonoidHom.mk' (fun g ↦ Φ g (a : A ⧸ N)) fun g h ↦
         DFunLike.congr_fun (map_mul Φ g h) (a : A ⧸ N)
-      have h1 : ContinuousAt (fun _ : G ↦ (1 : M)) 1 := continuousAt_const
-      refine continuous_of_continuousAt_one f (h1.congr ?_)
+      refine f.continuous_of_isOpen_ker (f.isOpen_ker_iff_eventually_eq_one.mpr ?_)
       filter_upwards [hχ a] with g hg
-      exact hi ((map_one i).trans (hg.symm.trans (hΦ g a).symm))
+      exact hi ((hΦ g a).trans (hg.trans (map_one i).symm))
     exact (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr hcont
-  · refine (injective_iff_map_eq_one _).mpr fun q hq ↦ ?_
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    refine (QuotientGroup.eq_one_iff g).mpr (MonoidHom.mem_ker.mpr (MonoidHom.ext fun a ↦ ?_))
-    have : Φ g = 1 := hq
-    rw [← hΦ, this]
+  · refine (QuotientGroup.injective_lift_iff _ _ hker).mpr (hker.antisymm fun g hg ↦ ?_)
+    refine MonoidHom.mem_ker.mpr (MonoidHom.ext fun a ↦ ?_)
+    rw [← hΦ, MonoidHom.mem_ker.mp hg]
     exact map_one i
 
 variable (K : Type*) [Field K] [Algebra K L] [SMulCommClass G K L]
@@ -343,8 +331,7 @@ theorem exists_isClosedEmbedding_tameCharacter_of_isAlgClosed (k : Type*) [Field
     obtain ⟨n, hn, htn⟩ := isOfFinOrder_iff_pow_eq_one.mp ht
     have hint : IsIntegral k (t : ResidueField v.valuationSubring) :=
       IsIntegral.of_pow hn (by rw [← Units.val_pow_eq_pow_val, htn]; exact isIntegral_one)
-    obtain ⟨c, hc⟩ := minpoly.mem_range_of_degree_eq_one k _
-      (IsAlgClosed.degree_eq_one_of_irreducible k (minpoly.irreducible hint))
+    obtain ⟨c, hc⟩ := TauCeti.IsAlgClosed.isIntegral_iff_mem_range.mp hint
     have hc0 : c ≠ 0 := by
       rintro rfl
       exact t.ne_zero (hc.symm.trans (map_zero _))
