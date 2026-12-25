@@ -11,13 +11,12 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 public import TauCeti.RingTheory.Isocrystal.NewtonVector
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
-import Mathlib.Data.List.Sort
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
 # Newton slopes of a decent basis
@@ -34,16 +33,13 @@ nonarchimedean local field, `π` is a uniformizer and `σ` is the arithmetic Fro
 algebraically closed residue field every finite-dimensional isocrystal has such a basis, by the
 Dieudonné–Manin classification (`LinearMap.exists_hasNewtonSlopes`, in
 `TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`), and its slopes are the Newton slopes of the
-isocrystal. This file proves that they are determined by `Φ`, whichever decent basis computes them,
-as soon as `σ` preserves a valuation `v` with `v π ≠ 1` and fixes `π`, and that they form a Newton
-vector when `π` is a uniformizer of a discrete valuation, whether or not `σ` fixes it:
+isocrystal. They are determined by `Φ`, whichever decent basis computes them, as soon as `σ`
+preserves a valuation `v` with `v π` neither `0` nor `1`: their multiplicities are the dimensions of
+the slope spaces of `Φ` (`LinearMap.HasNewtonSlopes.card_filter_eq` and
+`LinearMap.HasNewtonSlopes.eq_of_antitone`, in `TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic`).
+This file proves that they form a Newton vector when `π` is a uniformizer of a discrete valuation,
+whether or not `σ` fixes it:
 
-* `LinearMap.HasNewtonSlopes.card_filter_eq`: two tuples of Newton slopes of `Φ` have the same
-  multiplicities. The reason is that the span of the vectors `x` with `Φ ^ r x = π ^ c • x` is
-  spanned by the basis vectors `e i` with `r * s i = c`: in coordinates the equation reads
-  `σ ^ r (xᵢ) π ^ (r * s i) = π ^ c xᵢ`, and taking valuations forces `xᵢ = 0` unless
-  `r * s i = c`.
-* `LinearMap.HasNewtonSlopes.eq_of_antitone`: two decreasing tuples of Newton slopes are equal.
 * `LinearMap.HasNewtonSlopes.exists_int_card_mul_eq`: a slope `λ` of multiplicity `m` has
   `m λ ∈ ℤ`. The matrix `A` of `Φ` on the basis vectors of slope `λ` has `r`-fold Frobenius norm
   `π ^ (r λ)` times the identity, so `det A` has `r`-fold norm `π ^ (r λ m)`, and comparing
@@ -59,14 +55,16 @@ vector when `π` is a uniformizer of a discrete valuation, whether or not `σ` f
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
-* `LinearMap.repr_iterate`: if `Φ ^ r` is diagonal on a basis `e` with entries `π ^ a i`, it acts
-  on the coordinates by `σ ^ r` followed by multiplication by `π ^ a i`.
-* `LinearMap.repr_eq_zero_of_iterate_eq`, `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if moreover
-  `π ≠ 0` and `σ` preserves a valuation `v` with `v π ≠ 1`, a vector with `Φ ^ r x = π ^ c • x` has
-  no coordinate at the `e i` with `a i ≠ c`; it suffices that `Φ ^ r x = d • x` with
-  `v d = v π ^ c`.
-* `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: under the same hypotheses on `π` and `σ`,
-  `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
+* `LinearMap.hasNewtonSlopes_of_forall_iterate_eq`: if `σ` fixes `π`, the vectors of a decent basis
+  may have different periods: `Φ ^ n i (e i) = π ^ c i • e i` gives the Newton slopes `c i / n i`.
+* `LinearMap.repr_iterate`: if `Φ ^ r` multiplies the members `e i` of a basis that occur in `x` by
+  `π ^ a i`, it acts on the coordinates of `x` by `σ ^ r` followed by multiplication by `π ^ a i`.
+* `LinearMap.repr_eq_zero_of_iterate_eq`, `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if
+  `Φ ^ r` multiplies every member `e i` of a basis by `π ^ a i`, and if `π ≠ 0` and `σ` preserves a
+  valuation `v` with `v π ≠ 1`, a vector with `Φ ^ r x = π ^ c • x` has no coordinate at the `e i`
+  with `a i ≠ c`; it suffices that `Φ ^ r x = d • x` with `v d = v π ^ c`.
+* `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: under the same hypotheses on `e`, `π` and
+  `σ`, `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
 
 The denominator bound works with the matrix `e.toMatrix (Φ ∘ e)` of `Φ`, whose `r`-fold Frobenius
 norm is diagonal in a decent basis (`LinearMap.twistedNorm_toMatrix_eq_diagonal`, in
@@ -151,77 +149,45 @@ section Coordinates
 
 variable {Φ : V →ₛₗ[σ] V} {π : L} {e : Basis ι L V} {r : ℕ} {a : ι → ℤ}
 
-/-- If `Φ ^ r` is diagonal on `e` with entries `π ^ a i`, then it acts on coordinates by `σ ^ r`
-followed by multiplication by `π ^ a i`. -/
-theorem repr_iterate [Finite ι] (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (x : V) (i : ι) :
+/-- If `Φ ^ r` multiplies each member `e i` of a basis that occurs in `x` by `π ^ a i`, then it acts
+on the coordinates of `x` by `σ ^ r` followed by multiplication by `π ^ a i`. -/
+theorem repr_iterate (x : V) (he : ∀ i ∈ (e.repr x).support, Φ^[r] (e i) = π ^ a i • e i) (i : ι) :
     e.repr (Φ^[r] x) i = σ^[r] (e.repr x i) * π ^ a i := by
-  have := Fintype.ofFinite ι
-  conv_lhs => rw [← e.sum_repr x]
+  conv_lhs => rw [← e.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
   rw [TauCeti.iterate_map_sum, map_sum, sum_apply, sum_eq_single i]
-  · simp [TauCeti.iterate_map_smulₛₗ, he, smul_smul]
-  · intro j _ hj
-    simp [TauCeti.iterate_map_smulₛₗ, he, smul_smul, hj]
-  · simp
+  · by_cases hi : e.repr x i = 0
+    · simp [hi]
+    · simp [TauCeti.iterate_map_smulₛₗ, he i (Finsupp.mem_support_iff.2 hi), smul_smul]
+  · intro j hj hji
+    simp [TauCeti.iterate_map_smulₛₗ, he j hj, smul_smul, hji]
+  · intro hi
+    simp [Finsupp.notMem_support_iff.1 hi]
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
 
-/-- Let `π ≠ 0` and let `σ` preserve a valuation `v` with `v π ≠ 1`. A vector with
-`Φ ^ r x = d • x`, where `v d = v π ^ c`, has no coordinate at a basis vector `e i` on which
-`Φ ^ r` acts by a power `π ^ a i` with `a i ≠ c`. -/
-theorem repr_eq_zero_of_iterate_eq_smul [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
+/-- Let `π ≠ 0`, let `σ` preserve a valuation `v` with `v π ≠ 1`, and suppose that `Φ ^ r`
+multiplies every member `e i` of a basis by `π ^ a i`. A vector with `Φ ^ r x = d • x`, where
+`v d = v π ^ c`, has no coordinate at the `e i` with `a i ≠ c`. -/
+theorem repr_eq_zero_of_iterate_eq_smul (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {d : L}
     (hd : v d = v π ^ c) {x : V} (hx : Φ^[r] x = d • x) {i : ι} (hi : a i ≠ c) :
     e.repr x i = 0 := by
   -- In coordinates, `σ ^ r (xᵢ) π ^ a i = d xᵢ`. The valuations of the two sides differ unless
   -- `xᵢ = 0`.
-  have h := repr_iterate he x i
+  have h := repr_iterate x (fun i _ ↦ he i) i
   rw [hx, map_smul, smul_apply, smul_eq_mul] at h
   by_contra hxi
-  apply hi
-  have hv' := congrArg v h
   have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := congrFun (iterate_invariant (funext hv) _) _
-  rw [map_mul, map_mul, hvσ, hd, map_zpow₀, mul_comm] at hv'
-  exact zpow_right_injective₀ (pos_iff_ne_zero.2 ((map_ne_zero v).2 hπ)) hvπ
-    (mul_left_cancel₀ ((map_ne_zero v).2 hxi) hv'.symm)
+  exact hi (v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ hxi hvσ (map_zpow₀ v π _)
+    hd h.symm)
 
-/-- Let `π ≠ 0` and let `σ` preserve a valuation `v` with `v π ≠ 1`. A vector with
-`Φ ^ r x = π ^ c • x` has no coordinate at a basis vector `e i` on which `Φ ^ r` acts by a power
-`π ^ a i` with `a i ≠ c`. -/
-theorem repr_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
+/-- Let `π ≠ 0`, let `σ` preserve a valuation `v` with `v π ≠ 1`, and suppose that `Φ ^ r`
+multiplies every member `e i` of a basis by `π ^ a i`. A vector with `Φ ^ r x = π ^ c • x` has no
+coordinate at the `e i` with `a i ≠ c`. -/
+theorem repr_eq_zero_of_iterate_eq (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {x : V}
     (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 :=
   repr_eq_zero_of_iterate_eq_smul hv hπ hvπ he (map_zpow₀ v π c) hx hi
-
-/-- The vectors with `Φ ^ r x = π ^ c • x` span the span of the basis vectors `e i` with
-`a i = c`. -/
-private theorem span_setOf_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
-    (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (c : ℤ) :
-    Submodule.span L {x | Φ^[r] x = π ^ c • x} = Submodule.span L (e '' {i | a i = c}) := by
-  refine le_antisymm (Submodule.span_le.2 fun x hx => ?_) (Submodule.span_mono ?_)
-  · rw [SetLike.mem_coe, e.mem_span_image]
-    intro i hi
-    by_contra hic
-    exact Finsupp.mem_support_iff.1 hi (repr_eq_zero_of_iterate_eq hv hπ hvπ he hx hic)
-  · rintro _ ⟨i, hi, rfl⟩
-    rw [Set.mem_ofPred_eq, he, hi.out]
-
-/-- The dimension of the span of the vectors with `Φ ^ r x = π ^ c • x` is the number of basis
-vectors on which `Φ ^ r` acts by `π ^ c`. -/
-private theorem finrank_span_setOf_iterate_eq [Fintype ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
-    (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (c : ℤ) :
-    finrank L (Submodule.span L {x | Φ^[r] x = π ^ c • x}) = #{i | a i = c} := by
-  rw [span_setOf_iterate_eq hv hπ hvπ he, Set.image_eq_range,
-    finrank_span_eq_card (b := fun i : {i | a i = c} => e i)
-      (e.linearIndependent.comp _ Subtype.val_injective), Fintype.card_subtype]
-  simp
-
-/-- If `σ` fixes `π`, a basis on which `Φ ^ r` is diagonal with entries `π ^ a i` is one on which
-`Φ ^ (r * m)` is diagonal with entries `π ^ (a i * m)`. -/
-private theorem iterate_mul_basis (hσπ : σ π = π)
-    (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (m : ℕ) (i : ι) :
-    Φ^[r * m] (e i) = π ^ (a i * m) • e i := by
-  rw [TauCeti.iterate_mul_apply_eq_pow_smul Φ (by rw [map_zpow₀, hσπ]) (he i) m, ← zpow_natCast,
-    ← zpow_mul]
 
 /-- **Multiples of a decent period.** If `σ` fixes `π`, Newton slopes `s` of `Φ` are computed
 by a basis `f` and a period `n` that may be replaced by any multiple: with `b i = n * s i`, the
@@ -231,72 +197,31 @@ theorem HasNewtonSlopes.exists_basis_iterate_mul (hσπ : σ π = π) {s : ι �
     ∃ (f : Basis ι L V) (n : ℕ) (b : ι → ℤ), 0 < n ∧ (∀ i, (b i : ℚ) = n * s i) ∧
       ∀ m i, Φ^[n * m] (f i) = π ^ (b i * m) • f i := by
   obtain ⟨f, n, b, hn, hb, hf⟩ := h
-  exact ⟨f, n, b, hn, hb, iterate_mul_basis hσπ hf⟩
+  exact ⟨f, n, b, hn, hb, fun m i ↦ iterate_mul_apply_eq_zpow_smul hσπ (hf i) m⟩
+
+/-- **Newton slopes from individual periods.** Let `σ` fix `π`. If each vector `e i` of a finite
+basis satisfies `Φ ^ n i (e i) = π ^ c i • e i` for a period `n i > 0` of its own, then `Φ` has the
+Newton slopes `c i / n i`. -/
+theorem hasNewtonSlopes_of_forall_iterate_eq [Finite ι] (hσπ : σ π = π) (e : Basis ι L V)
+    {n : ι → ℕ} {c : ι → ℤ} (hn : ∀ i, 0 < n i) (he : ∀ i, Φ^[n i] (e i) = π ^ c i • e i) :
+    Φ.HasNewtonSlopes π fun i => (c i : ℚ) / n i := by
+  classical
+  have := Fintype.ofFinite ι
+  -- the product of the periods is a common period
+  choose m hm using fun i => dvd_prod_of_mem n (mem_univ i)
+  refine ⟨e, ∏ i, n i, fun i => c i * m i, prod_pos fun i _ => hn i, fun i => ?_, fun i => ?_⟩
+  · have := (hn i).ne'
+    rw [hm i]
+    push_cast
+    field_simp
+  · rw [hm i, iterate_mul_apply_eq_zpow_smul hσπ (he i)]
 
 end Coordinates
 
-/-! ### Uniqueness of Newton slopes -/
-
-/-- A slope `x` with `r x = a` equals `q` exactly when `a r' = r r' q`, for `r, r' ≠ 0`. -/
-private theorem slope_eq_iff_intCast_mul_eq {a : ℤ} {r r' : ℕ} {x : ℚ} (ha : (a : ℚ) = r * x)
-    (hr : r ≠ 0) (hr' : r' ≠ 0) (q : ℚ) :
-    x = q ↔ ((a * r' : ℤ) : ℚ) = (r * r' : ℕ) * q := by
-  have hrr : ((r * r' : ℕ) : ℚ) ≠ 0 := by positivity
-  rw [Int.cast_mul, ha, Int.cast_natCast]
-  constructor
-  · rintro rfl
-    push_cast
-    ring
-  · intro h
-    apply mul_left_cancel₀ hrr
-    push_cast at h ⊢
-    linear_combination h
+/-! ### Denominators of Newton slopes -/
 
 variable [Fintype ι] [Fintype κ] {Φ : V →ₛₗ[σ] V} {π : L} {Γ₀ : Type*}
   [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
-
-/-- **Uniqueness of Newton slopes.** If `σ` fixes `π ≠ 0` and preserves a valuation `v` with
-`v π ≠ 1`, any two tuples of Newton slopes of `Φ` take every value with the same multiplicity. -/
-theorem HasNewtonSlopes.card_filter_eq (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
-    (hσπ : σ π = π) {s : ι → ℚ} {t : κ → ℚ} (hs : Φ.HasNewtonSlopes π s)
-    (ht : Φ.HasNewtonSlopes π t) (q : ℚ) : #{i | s i = q} = #{j | t j = q} := by
-  obtain ⟨e, r, a, hr, ha, he⟩ := hs
-  obtain ⟨f, r', a', hr', ha', hf⟩ := ht
-  -- Pass to the common period `r * r'`, where both bases diagonalize the same iterate of `Φ`.
-  have he' := iterate_mul_basis hσπ he r'
-  have hf' := iterate_mul_basis hσπ hf r
-  rw [mul_comm r' r] at hf'
-  have key (c : ℤ) : #{i | a i * r' = c} = #{j | a' j * r = c} := by
-    rw [← finrank_span_setOf_iterate_eq hv hπ hvπ he' c,
-      ← finrank_span_setOf_iterate_eq hv hπ hvπ hf' c]
-  -- The slope `q` occurs exactly for the exponents `c` with `c = r * r' * q`.
-  have hsq (i : ι) := slope_eq_iff_intCast_mul_eq (ha i) hr.ne' hr'.ne' q
-  have htq (j : κ) := slope_eq_iff_intCast_mul_eq (ha' j) hr'.ne' hr.ne' q
-  rw [Nat.mul_comm r' r] at htq
-  by_cases hq : ∃ c : ℤ, (c : ℚ) = (r * r' : ℕ) * q
-  · obtain ⟨c, hc⟩ := hq
-    have h1 : #{i | s i = q} = #{i | a i * r' = c} :=
-      congrArg card (filter_congr fun i _ => by rw [hsq, ← hc, Int.cast_inj])
-    have h2 : #{j | t j = q} = #{j | a' j * r = c} :=
-      congrArg card (filter_congr fun j _ => by rw [htq, ← hc, Int.cast_inj])
-    rw [h1, h2, key]
-  · push Not at hq
-    rw [card_eq_zero.2 (filter_false_of_mem fun i _ hi => hq _ ((hsq i).1 hi)),
-      card_eq_zero.2 (filter_false_of_mem fun j _ hj => hq _ ((htq j).1 hj))]
-
-/-- **Uniqueness of decreasing Newton slopes.** If `σ` fixes `π ≠ 0` and preserves a valuation
-`v` with `v π ≠ 1`, then `Φ` has at most one decreasing tuple of Newton slopes. -/
-theorem HasNewtonSlopes.eq_of_antitone (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
-    (hσπ : σ π = π) {n : ℕ} {s t : Fin n → ℚ} (hs : Φ.HasNewtonSlopes π s)
-    (ht : Φ.HasNewtonSlopes π t) (hs' : Antitone s) (ht' : Antitone t) : s = t := by
-  have hm : Multiset.map s univ.val = Multiset.map t univ.val := by
-    ext q
-    simp_rw [Multiset.count_map, eq_comm (a := q)]
-    exact hs.card_filter_eq hv hπ hvπ hσπ ht q
-  rw [Fin.univ_val_map, Fin.univ_val_map, Multiset.coe_eq_coe] at hm
-  exact List.ofFn_injective (hm.eq_of_sortedGE hs'.sortedGE_ofFn ht'.sortedGE_ofFn)
-
-/-! ### Denominators of Newton slopes -/
 
 section Denominators
 
@@ -306,7 +231,7 @@ omit [Fintype ι] in
 /-- Let `σ` preserve a valuation `v` with `v π ≠ 1`, and let `π ≠ 0`. If `Φ ^ r` is diagonal on
 `e` with entries `π ^ a i`, then the matrix of `Φ` has no entry linking basis vectors with
 different exponents. -/
-theorem basis_toMatrix_comp_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x)
+theorem basis_toMatrix_comp_eq_zero_of_iterate_eq (hv : ∀ x, v (σ x) = v x)
     (hπ : π ≠ 0) (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {j k : ι}
     (hjk : a j ≠ a k) : e.toMatrix (Φ ∘ e) j k = 0 := by
   have hx : Φ^[r] (Φ (e k)) = σ (π ^ a k) • Φ (e k) := by
