@@ -161,8 +161,8 @@ theorem isTorsionFree_of_formallySmooth [IsDedekindDomain A] : Module.IsTorsionF
     FormallySmooth.localization_map (A := R) P.primeCompl
   have := isTorsionFree_of_formallySmooth_of_isPrincipalIdealRing (Localization.AtPrime P) R'
   have ha' : algebraMap A (Localization.AtPrime P) a ≠ 0 :=
-    (map_ne_zero_iff _ (IsLocalization.injective _ P.primeCompl_le_nonZeroDivisors)).mpr
-      (nonZeroDivisors.coe_ne_zero a)
+    IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors _ P.primeCompl_le_nonZeroDivisors
+      a.property
   refine (smul_eq_zero_iff_right ha').mp ?_
   rw [algebraMap_smul, ← map_smul, ← Submonoid.smul_def, ha, map_zero]
 
