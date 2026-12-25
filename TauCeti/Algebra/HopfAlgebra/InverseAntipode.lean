@@ -12,7 +12,8 @@ public import TauCeti.Algebra.HopfAlgebra.Antipode
 # The inverse of a bijective antipode
 
 For a Hopf algebra with explicitly supplied bijective antipode, `inverseAntipode`
-is its inverse linear map. It reverses multiplication, and its two inverse laws
+is its inverse linear map. It reverses multiplication and comultiplication
+(`comul_inverseAntipode`), and its two inverse laws
 allow the contragredient actions through `S` and `S⁻¹` to cancel on mixed double
 duals. No commutativity or star structure is assumed. In a finite representation
 `∑ a₁ ⊗ a₂` of the coproduct, its cancellation identities read `∑ S⁻¹(a₂) a₁ = ε(a)` and
@@ -181,4 +182,50 @@ theorem sum_mul_inverseAntipode_tmul_eq
   simpa [Ψ, ← TensorProduct.sum_tmul, sum_mul_inverseAntipode_eq_algebraMap_counit,
     Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul'] using key.symm
 
+/-- The inverse antipode reverses comultiplication: after comultiplication, swap the tensor
+factors and apply the inverse antipode to each of them, `Δ(S⁻¹(a)) = ∑ S⁻¹(a₂) ⊗ S⁻¹(a₁)`. This is
+the counterpart of `TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply`. -/
+@[simp]
+theorem comul_inverseAntipode (hS : Function.Bijective (antipode R : H →ₗ[R] H)) (a : H) :
+    Coalgebra.comul (inverseAntipode hS a) =
+      TensorProduct.map (inverseAntipode hS) (inverseAntipode hS)
+        (TensorProduct.comm R H H (Coalgebra.comul a)) := by
+  obtain ⟨b, rfl⟩ := hS.2 a
+  rw [inverseAntipode_antipode, antipode_comul_antidistrib_apply]
+  induction Coalgebra.comul (R := R) b using TensorProduct.inductionOn with
+  | tmul x y => simp
+  | add s t hs ht => rw [map_add, map_add, map_add, map_add, ← hs, ← ht]
+
 end TauCeti.HopfAlgebra
+
+section Repr
+
+variable {R H ι : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] {c : H}
+  (𝓡 : Coalgebra.Repr R c ι) (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H))
+
+/-- Swapping the legs of a representation `Δ c = ∑ xᵢ ⊗ yᵢ` and applying the inverse antipode to
+each leg gives the representation `Δ (S⁻¹ c) = ∑ S⁻¹ yᵢ ⊗ S⁻¹ xᵢ`. -/
+def Coalgebra.Repr.inverseAntipode :
+    Coalgebra.Repr R (TauCeti.HopfAlgebra.inverseAntipode hS c) ι where
+  index := 𝓡.index
+  left i := TauCeti.HopfAlgebra.inverseAntipode hS (𝓡.right i)
+  right i := TauCeti.HopfAlgebra.inverseAntipode hS (𝓡.left i)
+  eq := by
+    rw [TauCeti.HopfAlgebra.comul_inverseAntipode, ← 𝓡.eq, map_sum, map_sum]
+    simp
+
+/-- The index finset of `𝓡.inverseAntipode hS` is `𝓡.index`. -/
+@[simp]
+theorem Coalgebra.Repr.inverseAntipode_index : (𝓡.inverseAntipode hS).index = 𝓡.index := (rfl)
+
+/-- The `i`-th left leg of `𝓡.inverseAntipode hS` is the inverse antipode of `𝓡.right i`. -/
+@[simp]
+theorem Coalgebra.Repr.inverseAntipode_left (i : ι) :
+    (𝓡.inverseAntipode hS).left i = TauCeti.HopfAlgebra.inverseAntipode hS (𝓡.right i) := (rfl)
+
+/-- The `i`-th right leg of `𝓡.inverseAntipode hS` is the inverse antipode of `𝓡.left i`. -/
+@[simp]
+theorem Coalgebra.Repr.inverseAntipode_right (i : ι) :
+    (𝓡.inverseAntipode hS).right i = TauCeti.HopfAlgebra.inverseAntipode hS (𝓡.left i) := (rfl)
+
+end Repr
