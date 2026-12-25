@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Matrix.Schatten
 import TauCeti.Analysis.CStarAlgebra.Matrix.Holder
 
 /-!
-# Duality of two-uniform convexity and smoothness for the Schatten gauges of matrices
+# Two-uniform convexity and smoothness for the Schatten gauges of matrices: duality and reduction
 
 For conjugate exponents `1 < p, q` and `0 < c`, the Schatten gauge `‖·‖ₚ`
 (`TauCeti.matrixLpGauge`) on `CStarMatrix n n ℂ` satisfies the two-uniform convexity inequality
@@ -22,6 +22,13 @@ matrix size. This is the matrix case of the duality between the two notions
 (`TauCeti.isTwoUniformlySmooth_strongDual_iff`), which does not apply directly because
 `matrixLpGauge` is not the norm of `CStarMatrix n n ℂ`; the trace pairing and Hölder duality of
 `TauCeti.Analysis.CStarAlgebra.Matrix.Holder` take the place of the dual space.
+
+Both inequalities also reduce to self-adjoint matrices: the Hermitian dilation
+`x ↦ [[0, x⋆], [x, 0]]` is additive, has self-adjoint values of twice the size, and multiplies
+`‖·‖ₚ` by `2 ^ (1 / p)` (`TauCeti.matrixLpGauge_fromBlocks_zero_conjTranspose`), so an inequality
+for all self-adjoint matrices of size `n ⊕ n` gives the same inequality for all matrices of size
+`n`. In particular the Ball–Carlen–Lieb inequalities need only be proved for self-adjoint
+matrices.
 
 ## Proof
 
@@ -38,11 +45,16 @@ and `v` with dual elements `x` and `c⁻¹ y` in the same way.
   for a general constant `0 < c`.
 * `TauCeti.forall_matrixLpGauge_twoUniformlyConvex_sub_one_iff_forall_twoUniformlySmooth_sub_one`:
   the Ball–Carlen–Lieb constants `p - 1` and `q - 1`.
+* `TauCeti.forall_matrixLpGauge_twoUniformlyConvex_of_forall_isSelfAdjoint`,
+  `TauCeti.forall_matrixLpGauge_twoUniformlySmooth_of_forall_isSelfAdjoint`: reduction of either
+  inequality to self-adjoint matrices of twice the size.
 
 ## References
 
 * K. Ball, E. A. Carlen and E. H. Lieb, *Sharp uniform convexity and smoothness inequalities for
   trace norms*, Invent. Math. 115 (1994), 463–482 (the duality between the two inequalities).
+* É. Ricard and Q. Xu, *A noncommutative martingale convexity inequality*, Ann. Probab. 44
+  (2016), 867–882 (the reduction to self-adjoint elements through `[[0, x⋆], [x, 0]]`).
 -/
 
 public section
@@ -169,5 +181,80 @@ theorem forall_matrixLpGauge_twoUniformlyConvex_sub_one_iff_forall_twoUniformlyS
     linear_combination hpq'.mul_eq_add
   simpa only [hinv] using
     forall_matrixLpGauge_twoUniformlyConvex_iff_forall_twoUniformlySmooth hpq hpq'.sub_one_pos
+
+section SelfAdjoint
+
+/-! ### Reduction to self-adjoint matrices
+
+The Hermitian dilation `x ↦ [[0, x⋆], [x, 0]]` is additive, takes values in the self-adjoint
+matrices of twice the size, and multiplies `‖·‖ₚ` by `2 ^ (1 / p)`. Both sides of each two-uniform
+inequality are homogeneous of degree two in the gauges, so an inequality that holds for all
+self-adjoint matrices of size `n ⊕ n` holds for all matrices of size `n`. -/
+
+open scoped _root_.Matrix
+
+omit [Fintype n] in
+/-- The Hermitian dilation `[[0, x⋆], [x, 0]]` of a square C⋆-matrix, as an additive map into the
+C⋆-matrices of twice the size. -/
+private def dilation : CStarMatrix n n ℂ →+ CStarMatrix (n ⊕ n) (n ⊕ n) ℂ where
+  toFun x := CStarMatrix.ofMatrix
+    (Matrix.fromBlocks 0 (CStarMatrix.ofMatrix.symm x)ᴴ (CStarMatrix.ofMatrix.symm x) 0)
+  map_zero' := by simp
+  map_add' x y := by simp [Matrix.fromBlocks_add]
+
+omit [Fintype n] in
+private theorem dilation_apply (x : CStarMatrix n n ℂ) :
+    dilation x = CStarMatrix.ofMatrix
+      (Matrix.fromBlocks 0 (CStarMatrix.ofMatrix.symm x)ᴴ (CStarMatrix.ofMatrix.symm x) 0) :=
+  rfl
+
+omit [Fintype n] in
+private theorem isSelfAdjoint_dilation (x : CStarMatrix n n ℂ) : IsSelfAdjoint (dilation x) :=
+  CStarMatrix.isSelfAdjoint_ofMatrix_iff.mpr <|
+    Matrix.IsHermitian.fromBlocks (by simp) (by simp) (by simp)
+
+private theorem matrixLpGauge_dilation_sq (p : ℝ≥0) (x : CStarMatrix n n ℂ) :
+    matrixLpGauge p (dilation x) ^ 2 = 4 ^ (1 / (p : ℝ)) * matrixLpGauge p x ^ 2 := by
+  rw [dilation_apply, matrixLpGauge_fromBlocks_zero_conjTranspose, Equiv.apply_symm_apply,
+    mul_pow, sq (2 ^ _), ← Real.mul_rpow (by norm_num) (by norm_num)]
+  norm_num
+
+/-- **Two-uniform convexity of the Schatten gauges reduces to self-adjoint matrices.** If
+`‖u‖ₚ ^ 2 + c ‖v‖ₚ ^ 2 ≤ (‖u + v‖ₚ ^ 2 + ‖u - v‖ₚ ^ 2) / 2` for all self-adjoint `u` and `v` of
+size `n ⊕ n`, then the same inequality holds for all `x` and `y` of size `n`. With `c = p - 1`
+this reduces the Ball–Carlen–Lieb inequality for `1 < p ≤ 2` to self-adjoint matrices. -/
+theorem forall_matrixLpGauge_twoUniformlyConvex_of_forall_isSelfAdjoint {p : ℝ≥0} {c : ℝ}
+    (h : ∀ u v : CStarMatrix (n ⊕ n) (n ⊕ n) ℂ, IsSelfAdjoint u → IsSelfAdjoint v →
+      matrixLpGauge p u ^ 2 + c * matrixLpGauge p v ^ 2 ≤
+        (matrixLpGauge p (u + v) ^ 2 + matrixLpGauge p (u - v) ^ 2) / 2) :
+    ∀ x y : CStarMatrix n n ℂ, matrixLpGauge p x ^ 2 + c * matrixLpGauge p y ^ 2 ≤
+      (matrixLpGauge p (x + y) ^ 2 + matrixLpGauge p (x - y) ^ 2) / 2 := by
+  intro x y
+  have hk : 0 < (4 : ℝ) ^ (1 / (p : ℝ)) := by positivity
+  have hxy := h (dilation x) (dilation y) (isSelfAdjoint_dilation x) (isSelfAdjoint_dilation y)
+  rw [← map_add, ← map_sub] at hxy
+  simp only [matrixLpGauge_dilation_sq] at hxy
+  -- Every term of `hxy` carries the factor `4 ^ (1 / p)`.
+  nlinarith
+
+/-- **Two-uniform smoothness of the Schatten gauges reduces to self-adjoint matrices.** If
+`(‖u + v‖ₚ ^ 2 + ‖u - v‖ₚ ^ 2) / 2 ≤ ‖u‖ₚ ^ 2 + c ‖v‖ₚ ^ 2` for all self-adjoint `u` and `v` of
+size `n ⊕ n`, then the same inequality holds for all `x` and `y` of size `n`. With `c = p - 1`
+this reduces the Ball–Carlen–Lieb inequality for `2 ≤ p` to self-adjoint matrices. -/
+theorem forall_matrixLpGauge_twoUniformlySmooth_of_forall_isSelfAdjoint {p : ℝ≥0} {c : ℝ}
+    (h : ∀ u v : CStarMatrix (n ⊕ n) (n ⊕ n) ℂ, IsSelfAdjoint u → IsSelfAdjoint v →
+      (matrixLpGauge p (u + v) ^ 2 + matrixLpGauge p (u - v) ^ 2) / 2 ≤
+        matrixLpGauge p u ^ 2 + c * matrixLpGauge p v ^ 2) :
+    ∀ x y : CStarMatrix n n ℂ, (matrixLpGauge p (x + y) ^ 2 + matrixLpGauge p (x - y) ^ 2) / 2 ≤
+      matrixLpGauge p x ^ 2 + c * matrixLpGauge p y ^ 2 := by
+  intro x y
+  have hk : 0 < (4 : ℝ) ^ (1 / (p : ℝ)) := by positivity
+  have hxy := h (dilation x) (dilation y) (isSelfAdjoint_dilation x) (isSelfAdjoint_dilation y)
+  rw [← map_add, ← map_sub] at hxy
+  simp only [matrixLpGauge_dilation_sq] at hxy
+  -- Every term of `hxy` carries the factor `4 ^ (1 / p)`.
+  nlinarith
+
+end SelfAdjoint
 
 end TauCeti
