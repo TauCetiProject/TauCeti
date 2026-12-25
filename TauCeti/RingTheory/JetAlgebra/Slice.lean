@@ -80,58 +80,6 @@ namespace ArcAlgebra
 
 open HasseSchmidtAlgebra
 
-/-! ### Relations between power series -/
-
-section Pairing
-
-variable {κ W : Type*} [CommRing W] {S : Finset (κ × ℕ)} {h : κ × ℕ → W}
-
-/-- A linear functional `F ↦ ∑ p ∈ S, coeff p.2 (F * q p.1) * h p` on power series that vanishes on
-the powers of the variable vanishes. -/
-private theorem sum_coeff_mul_eq_zero {q : κ → W⟦X⟧}
-    (hq : ∀ n : ℕ, ∑ p ∈ S, coeff p.2 (X ^ n * q p.1) * h p = 0) (F : W⟦X⟧) :
-    ∑ p ∈ S, coeff p.2 (F * q p.1) * h p = 0 := by
-  let N := S.sup Prod.snd + 1
-  have hF (p) (hp : p ∈ S) : coeff p.2 (F * q p.1) =
-      ∑ n ∈ range N, coeff n F * coeff p.2 (X ^ n * q p.1) := by
-    have := X_pow_dvd_iff.1 ((X_pow_dvd_sub_trunc N F).mul_right (q p.1)) p.2
-      (Nat.lt_succ_of_le (le_sup (f := Prod.snd) hp))
-    rw [sub_mul, map_sub, sub_eq_zero] at this
-    rw [this, coeff_coe_mul_eq_sum _ _ (natDegree_trunc_lt F _)]
-    exact sum_congr rfl fun n hn ↦ by rw [coeff_trunc, ite_eq_left (mem_range.1 hn)]
-  rw [sum_congr rfl fun p hp ↦ by rw [hF p hp, sum_mul], sum_comm]
-  exact sum_eq_zero fun n _ ↦ by simp_rw [mul_assoc, ← mul_sum, hq n, mul_zero]
-
-/-- If all the relations of `sum_coeff_mul_eq_zero` hold for a family `q` supported at one index `j`
-and the constant term of `q j` is not a zero divisor, then the coefficients `h (j, k)` vanish. -/
-private theorem eq_zero_of_sum_coeff_mul_eq_zero [DecidableEq κ] {j : κ} {g : W⟦X⟧}
-    (hg : constantCoeff g ∈ nonZeroDivisors W)
-    (hq : ∀ n : ℕ, ∑ p ∈ S, coeff p.2 (X ^ n * if p.1 = j then g else 0) * h p = 0)
-    {k : ℕ} (hk : (j, k) ∈ S) : h (j, k) = 0 := by
-  classical
-  by_contra hne
-  -- The relation for `X ^ l`, with `l` maximal such that `h (j, l) ≠ 0`, reads
-  -- `constantCoeff g * h (j, l) = 0`.
-  obtain ⟨⟨i, l⟩, hp, hmax⟩ :=
-    exists_max_image {p ∈ S |  p.1 = j ∧ h p ≠ 0} Prod.snd ⟨(j, k), by simp [hk, hne]⟩
-  simp only [mem_filter] at hp hmax
-  obtain ⟨hpS, rfl, hpne⟩ := hp
-  have := hq l
-  rw [sum_eq_single (i, l)] at this
-  · exact hpne ((mul_left_mem_nonZeroDivisors_eq_zero_iff hg).1
-      (by simpa [coeff_X_pow_mul'] using this))
-  · rintro ⟨i', m⟩ hm hne'
-    by_cases hi : i' = i
-    · subst hi
-      by_cases hh : h (i', m) = 0
-      · simp [hh]
-      · have hml : m < l := lt_of_le_of_ne (hmax (i', m) ⟨hm, rfl, hh⟩) fun h ↦ hne' (by rw [h])
-        simp [coeff_X_pow_mul', hml.not_ge]
-    · simp [hi]
-  · exact fun h ↦ absurd hpS h
-
-end Pairing
-
 /-! ### Differential induction -/
 
 section Induction
@@ -242,8 +190,8 @@ private theorem map_derivation_X_pow_jetCoord {A : Type*} [CommRing A] [Algebra 
   simp [coeff_X_pow_mul', apply_ite (map s)]
 
 /-- The linear maps `c : M → B` satisfying the relations `∑ p ∈ S, coeff p.2 (X ^ n * γ (c (b p.1)))
-* h p = 0` for all `n`, where `γ` is the universal arc of `B`. By `sum_coeff_mul_eq_zero` they form
-a `B`-submodule. -/
+* h p = 0` for all `n`, where `γ` is the universal arc of `B`. By
+`PowerSeries.sum_coeff_mul_eq_zero_of_forall_X_pow` they form a `B`-submodule. -/
 private def relationSubmodule {κ : Type*} (b : κ → M) (S : Finset (κ × ℕ))
     (h : κ × ℕ → ArcAlgebra R B) : Submodule B (M →ₗ[R] B) where
   carrier := {c | ∀ n : ℕ, ∑ p ∈ S,
@@ -251,7 +199,8 @@ private def relationSubmodule {κ : Type*} (b : κ → M) (S : Finset (κ × ℕ
   zero_mem' := by simp
   add_mem' hc hd n := by simp [mul_add, add_mul, sum_add_distrib, hc n, hd n]
   smul_mem' g c hc n := by
-    have := sum_coeff_mul_eq_zero (q := fun i ↦ homEquiv R B _ (AlgHom.id R _) (c (b i))) hc
+    have := sum_coeff_mul_eq_zero_of_forall_X_pow
+      (q := fun i ↦ homEquiv R B _ (AlgHom.id R _) (c (b i))) hc
       (X ^ n * homEquiv R B _ (AlgHom.id R _) g)
     simpa only [LinearMap.smul_apply, smul_eq_mul, map_mul, mul_assoc] using this
 
@@ -307,8 +256,8 @@ private theorem derivation_mem_ker_map [Module.Free R M] (hs : IsGenericallyTran
     have hb (i) : γ ((g • (Algebra.linearMap R B ∘ₗ b.coord p.1)) (b i)) =
         if i = p.1 then γ g else 0 := by
       by_cases hi : i = p.1 <;> simp [hi]
-    refine eq_zero_of_sum_coeff_mul_eq_zero (g := γ g) (j := p.1) (by simpa [γ] using hg)
-      (fun n ↦ ?_) hp
+    refine eq_zero_of_forall_sum_coeff_X_pow_mul_ite_eq_zero (g := γ g) (j := p.1)
+      (by simpa [γ] using hg) (fun n ↦ ?_) hp
     simpa only [← hb] using mem_relationSubmodule.1 (hN hgN) n
   rw [chain, sum_eq_zero fun p hp ↦ by rw [hh p hp, mul_zero]]
 
