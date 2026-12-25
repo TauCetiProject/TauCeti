@@ -13,6 +13,7 @@ public import TauCeti.Probability.MarkovChain.Coupling.Coalescing
 public import TauCeti.Probability.MarkovChain.Coupling.Mixing
 public import TauCeti.Probability.MarkovChain.Mixing
 import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.Kernel.Reversibility
 
 /-!
 # The lazy walk on the cycle
@@ -45,6 +46,8 @@ the initial potential, which is at most `n² / 4`.
 * `TauCeti.Probability.cycleWalk_invariant_uniformOn`: the uniform law is stationary.
 * `TauCeti.Probability.cycleStep_invariant_uniformOn`: the non-lazy walk also preserves this law.
 * `TauCeti.Probability.posterior_cycleStep`: reversal replaces the drift parameter by `1 - p`.
+* `TauCeti.Probability.cycleWalk_isReversible_uniformOn`: without drift, the walk is reversible
+  for the uniform law.
 * `TauCeti.Probability.cycleWalk_isReversible_uniformOn_iff`: for `n ≥ 3`, the walk is reversible
   for the uniform law exactly when `p = 1/2`.
 * `TauCeti.Probability.cycleWalkCoupling`: the coupling that moves one walker chosen by a fair
@@ -158,44 +161,39 @@ backward probabilities. -/
   rw [(cycleStep_invariant_uniformOn p).posterior_uniformOn_apply_singleton]
   simp [bernoulliMeasure_def, Pi.single_apply, sub_eq_iff_eq_add.trans eq_comm, add_comm]
 
+/-- With no drift, that is for `p = 1/2`, the lazy walk on the cycle is reversible for the uniform
+law, for every `n ≥ 1`. -/
+theorem cycleWalk_isReversible_uniformOn {p : I} (hp : (p : ℝ) = 2⁻¹) :
+    (cycleWalk n p).IsReversible (uniformOn (Set.univ : Set (ZMod n))) := by
+  have hσ : σ p = p := Subtype.ext (by rw [coe_symm_eq]; linarith)
+  rw [cycleWalk_eq_lazyKernel, Kernel.isReversible_lazyKernel_iff,
+    Kernel.isReversible_iff_invariant_and_ae_eq_posterior, posterior_cycleStep, hσ]
+  exact ⟨cycleStep_invariant_uniformOn p, .rfl⟩
+
 /-- **Reversibility of the lazy walk on the cycle.** Once `n ≥ 3`, the lazy walk on the cycle is
 reversible for the uniform law exactly when it has no drift, that is when `p = 1/2`. For other
 `p` the uniform law is stationary without being reversible. -/
 theorem cycleWalk_isReversible_uniformOn_iff (hn : 3 ≤ n) (p : I) :
     (cycleWalk n p).IsReversible (uniformOn (Set.univ : Set (ZMod n))) ↔ (p : ℝ) = 2⁻¹ := by
-  have hc (x : ZMod n) :
-      uniformOn (Set.univ : Set (ZMod n)) {x} = (Fintype.card (ZMod n) : ℝ≥0∞)⁻¹ := by
-    simp [uniformOn_univ]
+  refine ⟨fun h ↦ ?_, cycleWalk_isReversible_uniformOn⟩
+  -- Detailed balance between the states `0` and `1`.
+  rw [cycleWalk_eq_lazyKernel, Kernel.isReversible_lazyKernel_iff,
+    Kernel.isReversible_iff_singleton] at h
+  have h01 := h 0 1
   have h2 : (2 : ZMod n) ≠ 0 := by
     intro h
     have h' := (ZMod.natCast_eq_zero_iff 2 n).1 (by exact_mod_cast h)
     have := Nat.le_of_dvd two_pos h'
     omega
-  have hpq : (p : ℝ) = 2⁻¹ ↔ toNNReal p = toNNReal (σ p) := by
-    rw [← NNReal.coe_inj, coe_toNNReal, coe_toNNReal, coe_symm_eq]
-    constructor <;> intro h <;> linarith
-  have hstep (x y : ZMod n) : cycleStep n p x {y} =
-      (if x + 1 = y then (toNNReal p : ℝ≥0∞) else 0) +
-        (if x - 1 = y then (toNNReal (σ p) : ℝ≥0∞) else 0) := by
-    simp [bernoulliMeasure_def, Pi.single_apply, eq_comm]
-  rw [cycleWalk_eq_lazyKernel, Kernel.isReversible_lazyKernel_iff,
-    Kernel.isReversible_iff_singleton, hpq]
-  simp only [hc, ENNReal.mul_right_inj (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _))
-    (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 Fintype.card_ne_zero)), hstep]
-  constructor
-  · intro h
-    have h01 := h 0 1
-    have e₁ : (0 : ZMod n) - 1 ≠ 1 := fun h ↦ h2 (by linear_combination -h)
-    have e₂ : (1 : ZMod n) + 1 ≠ 0 := fun h ↦ h2 (by linear_combination h)
-    simp only [e₁, e₂, zero_add, sub_self, ↓reduceIte, add_zero] at h01
-    exact_mod_cast h01
-  · intro h x y
-    have e₁ : x + 1 = y ↔ y - 1 = x := by
-      constructor <;> intro h' <;> linear_combination -h'
-    have e₂ : x - 1 = y ↔ y + 1 = x := by
-      constructor <;> intro h' <;> linear_combination -h'
-    simp only [h, e₁, e₂]
-    ring
+  have e₁ : (-1 : ZMod n) ≠ 1 := fun h ↦ h2 (by linear_combination -h)
+  have e₂ : (1 : ZMod n) + 1 ≠ 0 := fun h ↦ h2 (by linear_combination h)
+  have hn₀ : (n : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n)
+  have hn₁ : (n : ℝ≥0∞)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (NeZero.ne (n : ℝ≥0∞))
+  have hpq : toNNReal p = toNNReal (σ p) := by
+    simpa [uniformOn_univ, bernoulliMeasure_def, Pi.single_apply, e₁, e₂,
+      ENNReal.mul_right_inj hn₀ hn₁] using h01
+  have hpq' : (p : ℝ) = 1 - p := by rw [← coe_symm_eq, ← coe_toNNReal, ← coe_toNNReal, hpq]
+  linarith
 
 variable (n) in
 /-- The coupling of two lazy walks on the cycle in which, until the walkers meet, a fair coin

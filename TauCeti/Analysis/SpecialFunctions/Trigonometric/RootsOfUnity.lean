@@ -19,14 +19,16 @@ the discrete orthogonality relations
 `∑_{k < n} cos (2π k d / n) = n · [n ∣ d]` and `∑_{k < n} sin (2π k d / n) = 0`,
 
 which diagonalize real circulant matrices such as the adjacency matrix of a cycle graph. It
-also records the smallest real part of an `n`-th root of unity for odd `n`: every
-`cos (2π k / n)` is at least `-cos (π / n)`, the value at `k = (n ± 1) / 2`.
+also records the extreme real parts of the `n`-th roots of unity: `cos (2π / n)` is the largest
+one for a root other than `1`, and for odd `n` every `cos (2π k / n)` is at least
+`-cos (π / n)`, the value at `k = (n ± 1) / 2`.
 
 ## Main results
 
 * `Real.sum_range_cos_two_pi_mul_mul_div`: `∑_{k < n} cos (2π k d / n)` is `n` if `n ∣ d` and
   `0` otherwise.
 * `Real.sum_range_sin_two_pi_mul_mul_div`: `∑_{k < n} sin (2π k d / n) = 0`.
+* `Real.cos_two_pi_mul_div_le_cos_two_pi_div`: `cos (2π k / n) ≤ cos (2π / n)` unless `n ∣ k`.
 * `Real.neg_cos_pi_div_le_cos_two_pi_mul_div`: for odd `n`, `-cos (π / n) ≤ cos (2π k / n)`.
 * `Real.sum_range_ite_mul_cos_mul_pi_div`: the weighted cosine sum over a half period,
   `∑_{k=0}^{n} c_k cos (r k π / n) = 2n · [2n ∣ r]` with `c_0 = c_n = 1` and `c_k = 2` otherwise.
@@ -131,6 +133,34 @@ theorem neg_cos_pi_div_le_cos_two_pi_mul_div {n : ℕ} (hn : Odd n) (k : ℤ) :
       nlinarith [pi_pos]
     · rw [le_sub_iff_add_le, div_add' _ _ _ hnR.ne', div_le_div_iff_of_pos_right hnR]
       nlinarith [pi_pos]
+
+/-- **The largest real part of a nontrivial root of unity.** Unless `n` divides the integer `k`,
+`cos (2π k / n) ≤ cos (2π / n)`. -/
+theorem cos_two_pi_mul_div_le_cos_two_pi_div {n : ℕ} {k : ℤ} (hk : ¬(n : ℤ) ∣ k) :
+    cos (2 * π * k / n) ≤ cos (2 * π / n) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  -- Replace `k` by its residue `r` of least absolute value; the cosine is even.
+  set r := k.bmod n
+  obtain ⟨q, hq⟩ : (n : ℤ) ∣ k - r := Int.dvd_self_sub_bmod
+  have hr0 : 1 ≤ |r| := Int.one_le_abs fun h ↦ hk ⟨q, by rw [← hq, h, sub_zero]⟩
+  have hrn : 2 * |r| ≤ n := by
+    have h₁ := Int.le_bmod (x := k) hn
+    have h₂ := Int.bmod_lt (x := k) hn
+    rcases abs_cases r with h | h <;> omega
+  have hcos : cos (2 * π * k / n) = cos (2 * π * |(r : ℝ)| / n) := by
+    have hk' : (k : ℝ) = r + n * q := by exact_mod_cast sub_eq_iff_eq_add'.1 hq
+    have hangle : 2 * π * (r + n * q) / n = 2 * π * r / n + q * (2 * π) := by field_simp
+    rw [hk', hangle, cos_add_int_mul_two_pi, ← cos_abs, abs_div, abs_mul, abs_of_pos two_pi_pos,
+      abs_of_pos hnR]
+  have hr0' : (1 : ℝ) ≤ |(r : ℝ)| := by exact_mod_cast hr0
+  have hrn' : 2 * |(r : ℝ)| ≤ n := by exact_mod_cast hrn
+  rw [hcos]
+  refine cos_le_cos_of_nonneg_of_le_pi (by positivity) ?_
+    (div_le_div_of_nonneg_right (le_mul_of_one_le_right two_pi_pos.le hr0') hnR.le)
+  rw [div_le_iff₀ hnR]
+  nlinarith [pi_pos]
 
 /-- **Discrete orthogonality of cosines over a half period.** For `n ≠ 0` and an integer `r`,
 `∑_{k=0}^{n} c_k cos (r k π / n)` is `2n` if `2n ∣ r` and `0` otherwise, where `c_k = 1` for

@@ -89,7 +89,8 @@ reversible chain and Cheeger's inequality.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_sq_le_variance_mul_variance_of_poisson`: for
   such `g`, `E(g)² ≤ Var_π g · Var_π f`.
 * `ProbabilityTheory.Kernel.dirichletForm_const_kernel`: the Dirichlet form of the kernel all of
-  whose rows are `π` is the variance under `π`.
+  whose rows are `π` is the variance under `π`, and
+  `ProbabilityTheory.Kernel.spectralGap_const_kernel`: its spectral gap is `1`.
 * `ProbabilityTheory.Kernel.dirichletForm_bool`: the Dirichlet form of a kernel on `Bool`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
 * `ProbabilityTheory.Kernel.spectralGap_le_of_dirichletForm_le`: the comparison theorem.
@@ -612,6 +613,15 @@ theorem le_spectralGap {c : ℝ} (h : ∃ f : S → ℝ, Var[f; π] ≠ 0)
     c ≤ κ.spectralGap π := by
   obtain ⟨f, hf⟩ := h
   exact le_csInf ⟨_, f, hf, rfl⟩ fun _ ⟨g, hg, hgc⟩ => hgc ▸ hc g hg
+
+/-- The chain of independent draws from a probability measure `π` has spectral gap `1`, as soon as
+some function has nonzero variance. -/
+theorem spectralGap_const_kernel [MeasurableSingletonClass S] [IsProbabilityMeasure π]
+    (h : ∃ f : S → ℝ, Var[f; π] ≠ 0) : (Kernel.const S π).spectralGap π = 1 := by
+  obtain ⟨f, hf⟩ := h
+  refine le_antisymm ?_ (le_spectralGap ⟨f, hf⟩ fun g hg => ?_)
+  · simpa [hf] using spectralGap_le_dirichletForm_div_variance (κ := Kernel.const S π) hf
+  · rw [dirichletForm_const_kernel, div_self hg]
 
 /-- If every function has variance `0`, the spectral gap is the junk value `0`. -/
 theorem spectralGap_eq_zero_of_forall_variance_eq_zero (h : ∀ f : S → ℝ, Var[f; π] = 0) :

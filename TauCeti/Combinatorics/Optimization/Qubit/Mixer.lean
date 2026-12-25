@@ -51,6 +51,8 @@ depends on the number `d` of bits in which `x` and `y` differ.
 * `TauCeti.mixer_mulVec_mixerEigenbasis`, `TauCeti.hasEigenvector_mixer`: the vector of `S` is an
   eigenvector with eigenvalue `n - 2 |S|`.
 * `TauCeti.star_mixerEigenbasis_dotProduct`: the eigenbasis is orthogonal.
+* `TauCeti.sum_mixerEigenbasis_mul_mixerEigenbasis`: the eigenbasis is complete,
+  `∑ S, (∏ i ∈ S, spin x i) (∏ i ∈ S, spin y i) = 2 ^ n · [x = y]`.
 * `TauCeti.eigenspace_mixer`, `TauCeti.finrank_eigenspace_mixer`: the eigenspace of `n - 2 k` is
   spanned by the vectors of the sets of size `k`, and has dimension `n.choose k`.
 * `TauCeti.spectrum_mixer`, `TauCeti.isGreatest_spectrum_mixer`,
@@ -216,6 +218,23 @@ theorem star_mixerEigenbasis_dotProduct (S T : Finset ι) :
       if S = T then 2 ^ Fintype.card ι else 0 := by
   rw [← dotProduct_prod_spin]
   simp [dotProduct]
+
+/-- **Completeness of the eigenbasis of the mixer**, the relation dual to its orthogonality: the
+products of the values at two configurations `x` and `y`, summed over all sets of qubits, give
+`2 ^ n` if `x = y` and `0` otherwise. -/
+theorem sum_mixerEigenbasis_mul_mixerEigenbasis (x y : ι → Bool) :
+    ∑ S, mixerEigenbasis ι S x * mixerEigenbasis ι S y =
+      if x = y then 2 ^ Fintype.card ι else 0 := by
+  have h : ∑ S, mixerEigenbasis ι S x * mixerEigenbasis ι S y =
+      ∏ i, (1 + (spin x i : ℂ) * spin y i) := by
+    simp only [mixerEigenbasis_apply, ← prod_mul_distrib]
+    rw [prod_one_add, powerset_univ]
+  rw [h]
+  split_ifs with hxy
+  · simp [hxy, ← Complex.ofReal_mul, one_add_one_eq_two]
+  · obtain ⟨i, hi⟩ := Function.ne_iff.1 hxy
+    refine prod_eq_zero (mem_univ i) ?_
+    cases hx : x i <;> cases hy : y i <;> simp_all
 
 /-- The vector of `S` in the eigenbasis is an eigenvector of the mixer with eigenvalue
 `n - 2 |S|`. -/
