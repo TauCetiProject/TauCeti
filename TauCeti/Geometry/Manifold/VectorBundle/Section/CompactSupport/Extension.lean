@@ -128,6 +128,25 @@ private theorem exists_abs_apply_le {K : Set M} (hK : IsCompact K)
       Real.norm_eq_abs, hc]
     exact (inv_mul_le_one₀ hr).2 (hY x)
 
+omit [ContMDiffVectorBundle n F E I] [FiniteDimensional ℝ EM] [IsManifold I ∞ M]
+  [SigmaCompactSpace M] [ContinuousFiberNorm F E] in
+/-- The values of a functional bounded on `K` at two sections that vanish off `K` and approximate
+the same `X` differ by at most a multiple of the sum of the errors. -/
+private theorem exists_abs_apply_sub_apply_le {K : Set M} (hK : IsCompact K)
+    (hT : ∃ C : ℝ, ∀ X : ContMDiffSection.compactlySupported I F n E,
+      (X : Cₛ^n⟮I; F, E⟯).tsupport ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → T X ≤ C) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (X : ∀ x, E x) (Y Y' : ContMDiffSection.compactlySupported I F n E)
+      (ε ε' : ℝ), 0 < ε → 0 < ε' → (∀ x ∉ K, (Y : ∀ x, E x) x = 0) →
+      (∀ x ∉ K, (Y' : ∀ x, E x) x = 0) → (∀ x, ‖(Y : ∀ x, E x) x - X x‖ ≤ ε) →
+      (∀ x, ‖(Y' : ∀ x, E x) x - X x‖ ≤ ε') → |T Y - T Y'| ≤ C * (ε + ε') := by
+  obtain ⟨C, hC₀, hC⟩ := exists_abs_apply_le hK hT
+  refine ⟨C, hC₀, fun X Y Y' ε ε' hε hε' hYK hYK' hYX hYX' ↦ ?_⟩
+  rw [← map_sub]
+  refine hC _ _ (add_pos hε hε') (fun x hx ↦ by simp [hYK x hx, hYK' x hx]) fun x ↦ ?_
+  simp only [Submodule.coe_sub, ContMDiffSection.coe_sub, Pi.sub_apply]
+  rw [← sub_sub_sub_cancel_right _ _ (X x)]
+  exact norm_sub_le_of_le (hYX x) (hYX' x)
+
 /-- `ℓ` is the limit of `T Y` along `C^n` sections `Y` that converge uniformly to `X` with supports
 in one compact set. -/
 private def IsLimitValue (T : ContMDiffSection.compactlySupported I F n E →ₗ[ℝ] ℝ) (X : ∀ x, E x)
@@ -190,18 +209,14 @@ private theorem IsLimitValue.unique {X : ∀ x, E x} {ℓ ℓ' : ℝ} (h : IsLim
     (h' : IsLimitValue T X ℓ') : ℓ = ℓ' := by
   obtain ⟨K, hK, h⟩ := h
   obtain ⟨K', hK', h'⟩ := h'
-  obtain ⟨C, hC₀, hC⟩ := exists_abs_apply_le (hK.union hK') (hT _ (hK.union hK'))
+  obtain ⟨C, hC₀, hC⟩ := exists_abs_apply_sub_apply_le (hK.union hK') (hT _ (hK.union hK'))
   refine eq_of_abs_sub_le_all fun δ hδ ↦ ?_
   obtain ⟨Y, hYK, hYX, hY⟩ := h (δ / (2 * (C + 1))) (by positivity)
   obtain ⟨Y', hYK', hYX', hY'⟩ := h' (δ / (2 * (C + 1))) (by positivity)
   set ε := δ / (2 * (C + 1)) with hε
-  have hd : |T Y - T Y'| ≤ C * (ε + ε) := by
-    rw [← map_sub]
-    refine hC _ _ (by positivity) (fun x hx ↦ ?_) fun x ↦ ?_
-    · simp [hYK x fun h ↦ hx (.inl h), hYK' x fun h ↦ hx (.inr h)]
-    · simp only [Submodule.coe_sub, ContMDiffSection.coe_sub, Pi.sub_apply]
-      rw [← sub_sub_sub_cancel_right _ _ (X x)]
-      exact norm_sub_le_of_le (hYX x) (hYX' x)
+  have hεp : 0 < ε := by positivity
+  have hd : |T Y - T Y'| ≤ C * (ε + ε) := hC X Y Y' ε ε hεp hεp
+    (fun x hx ↦ hYK x fun h ↦ hx (.inl h)) (fun x hx ↦ hYK' x fun h ↦ hx (.inr h)) hYX hYX'
   have hδε : 2 * (C + 1) * ε = δ := by
     rw [hε]
     field_simp
@@ -217,7 +232,7 @@ private theorem exists_isLimitValue {X : ∀ x, E x} (hX : X ∈ compactlySuppor
         |T Y - ℓ| ≤ ε := by
   have hK := hasCompactSupport_of_mem_compactlySupportedSections hX
   set K := tsupport fun x ↦ ‖X x‖
-  obtain ⟨C, -, hC⟩ := exists_abs_apply_le hK (hT K hK)
+  obtain ⟨C, -, hC⟩ := exists_abs_apply_sub_apply_le hK (hT K hK)
   choose Y hYX0 hYX hYr using fun i : ℕ ↦ I.exists_contMDiffSection_norm_sub_le n
     (continuous_of_mem_compactlySupportedSections hX) hr (Nat.one_div_pos_of_nat (n := i) (α := ℝ))
   have hY0 (i : ℕ) (x : M) (hx : x ∉ K) : Y i x = 0 :=
@@ -227,16 +242,15 @@ private theorem exists_isLimitValue {X : ∀ x, E x} (hX : X ∈ compactlySuppor
   let Z (i : ℕ) : ContMDiffSection.compactlySupported I F n E :=
     ⟨Y i, ContMDiffSection.supportedIn_le_compactlySupported hK
       (ContMDiffSection.mem_supportedIn.2 (hYK i))⟩
-  have hlim : Tendsto (fun N : ℕ ↦ C * (2 * (1 / ((N : ℝ) + 1)))) atTop (𝓝 0) := by
-    simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul 2 |>.const_mul C
+  have hlim : Tendsto (fun N : ℕ ↦ C * (1 / ((N : ℝ) + 1) + 1 / ((N : ℝ) + 1))) atTop (𝓝 0) := by
+    have h := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+    simpa using (h.add h).const_mul C
   have hcau : CauchySeq fun i ↦ T (Z i) := by
     refine cauchySeq_of_le_tendsto_0 _ (fun i j N hi hj ↦ ?_) hlim
-    rw [Real.dist_eq, ← map_sub]
-    refine hC _ _ (by positivity) (fun x hx ↦ by simp [Z, hY0 _ x hx]) fun x ↦ ?_
-    simp only [Z, Submodule.coe_sub, ContMDiffSection.coe_sub, Pi.sub_apply]
-    rw [← sub_sub_sub_cancel_right _ _ (X x), two_mul]
-    exact norm_sub_le_of_le ((hYX i x).trans (Nat.one_div_le_one_div hi))
-      ((hYX j x).trans (Nat.one_div_le_one_div hj))
+    rw [Real.dist_eq]
+    exact hC X (Z i) (Z j) _ _ Nat.one_div_pos_of_nat Nat.one_div_pos_of_nat (hY0 i) (hY0 j)
+      (fun x ↦ (hYX i x).trans (Nat.one_div_le_one_div hi))
+      fun x ↦ (hYX j x).trans (Nat.one_div_le_one_div hj)
   obtain ⟨ℓ, hℓ⟩ := cauchySeq_tendsto_of_complete hcau
   have hev {ε : ℝ} (hε : 0 < ε) : ∃ i : ℕ, 1 / ((i : ℝ) + 1) ≤ ε ∧ |T (Z i) - ℓ| ≤ ε :=
     (((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_le_const hε).and
