@@ -25,9 +25,8 @@ law of local prices of tensors over a valued field, written with logarithms to b
 ## Main results
 
 * `TauCeti.softMax_of_nonpos`, `TauCeti.softMax_of_pos`: the two cases of the definition, with
-  `TauCeti.softMax_zero` for `w = 0`;
-  `TauCeti.softMax_coe_of_nonpos`, `TauCeti.softMax_coe_of_pos` are their forms for nonempty
-  families of reals.
+  `TauCeti.softMax_zero` for `w = 0`; `TauCeti.softMax_coe_of_nonpos`,
+  `TauCeti.softMax_coe_of_pos` are their forms for nonempty families of reals.
 * `TauCeti.softMax_eq_bot_iff`: the soft maximum is `⊥` exactly when every entry is.
 * `TauCeti.softMax_comp_of_injective`: reindexing along an injective map that misses only entries
   `⊥`. In particular the soft maximum does not depend on the indexing
@@ -40,7 +39,7 @@ law of local prices of tensors over a valued field, written with logarithms to b
   `TauCeti.sup'_le_softMaximum` and `TauCeti.softMaximum_le_sup'_add_log_card_div`.
 * `TauCeti.softMax_add_const`: adding `t` to every entry adds `t`.
 * `TauCeti.softMax_mono_right`, `TauCeti.softMax_mono_left`: the soft maximum is monotone in the
-  family and in `w`.
+  family and in `w`; `TauCeti.softMax_le_softMax` is the joint form, for `gcongr`.
 * `TauCeti.softMax_mul_map`: homogeneity, `soft_(l w)(l c) = l soft_w(c)` for `l ≥ 0`.
 * `TauCeti.softMax_sigma`, `TauCeti.softMax_sumElim`: associativity.
 * `TauCeti.mul_logb_card_add_sum_div_card_le_softMax`: the soft maximum of `r` reals is at least
@@ -65,7 +64,7 @@ variable {ι : Type*} [Fintype ι]
 /-- The soft maximum `soft_w(c)` of a finite family `c` in `ℝ ∪ {-∞}`: for `w > 0` it is
 `w * logb 2 (∑ i, 2 ^ (c i / w))`, an entry `⊥` contributing `0` to the sum, and `⊥` when every
 entry is `⊥`; for `w ≤ 0` it is the maximum `Finset.univ.sup c`, which is `⊥` for the empty
-family. -/
+family. Not to be confused with `TauCeti.softmax`, the vector of normalized exponentials. -/
 def softMax (w : ℝ) (c : ι → WithBot ℝ) : WithBot ℝ :=
   if 0 < w then
     if ∑ i, ((c i).map fun a => (2 : ℝ) ^ (a / w)).unbotD 0 = 0 then ⊥
@@ -247,7 +246,8 @@ private lemma exists_sup_eq_and_softMax_eq_softMaximum (hw : 0 < w) (c : ι → 
         softMax w c = ((softMaximum (Real.log 2 / w) x : ℝ) : WithBot ℝ) := by
   refine ⟨WithLp.toLp 2 fun i => (c i).unbot i.property, ?_, ?_⟩
   · -- The maximum is the soft maximum for `w = 0`, so entries `⊥` may be dropped from it.
-    rw [← softMax_zero c, ← softMax_coe_unbot 0 c, softMax_coe_of_nonpos le_rfl]
+    rw [← softMax_zero c, ← softMax_coe_unbot 0 c, softMax_coe_of_nonpos le_rfl,
+      WithLp.ofLp_toLp]
   · rw [← softMax_coe_unbot w c, softMax_coe_eq_softMaximum hw]
 
 /-- The maximum is at most the soft maximum. -/
@@ -347,6 +347,11 @@ theorem softMax_mono_left (c : ι → WithBot ℝ) : Monotone fun w => softMax w
   calc w * Real.logb 2 (∑ i, twoPow w (c i))
       = w' * (w / w' * Real.logb 2 (∑ i, twoPow w (c i))) := by field_simp
     _ ≤ w' * Real.logb 2 (∑ i, twoPow w' (c i)) := by gcongr
+
+/-- The soft maximum is monotone in `w` and in the family together. -/
+@[gcongr] theorem softMax_le_softMax {w w' : ℝ} {c c' : ι → WithBot ℝ} (hw : w ≤ w')
+    (h : ∀ i, c i ≤ c' i) : softMax w c ≤ softMax w' c' :=
+  (softMax_mono_right w h).trans (softMax_mono_left c' hw)
 
 /-- Homogeneity: for `l ≥ 0`, scaling `w` and every entry by `l` scales the soft maximum by `l`. -/
 theorem softMax_mul_map {l : ℝ} (hl : 0 ≤ l) (w : ℝ) (c : ι → WithBot ℝ) :
