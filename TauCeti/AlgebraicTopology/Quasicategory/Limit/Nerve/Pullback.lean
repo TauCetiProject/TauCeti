@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Nerve
+public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Nerve.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable
 
 /-!
@@ -16,103 +16,16 @@ A square in the nerve of a category `C` is a pullback square in the sense of qua
 (`CategoryTheory.nerve.isPullbackSquare_iff`). A cone over a cospan `p : Λ[2, 2] ⟶ nerve C` is a
 limit cone exactly when its legs at the two sources of the cospan form a pullback square with the
 two edges of `p` (`CategoryTheory.nerve.isLimit_horn₂₂_iff`).
+
+## References
+
+* J. Lurie, *Higher Topos Theory*, §1.2.13.
 -/
 
 public section
 
 universe v u
 open CategoryTheory Limits Opposite Simplicial MonoidalCategory
-
-namespace SSet
-
-/-- The leg of a cone at `k` and the image of an edge `k ⟶ k'` of the diagram compose to the leg at
-`k'`. -/
-noncomputable def slice.legMapCompStruct {K C : SSet.{u}} {p : K ⟶ C} (d : (slice p) _⦋0⦌)
-    {k k' : K _⦋0⦌} (e : K.Edge k k') :
-    Edge.CompStruct (slice.leg d k) (e.map p) (slice.leg d k') :=
-  have key (i : Fin 2) : C.δ i.succ (yonedaEquiv ((join.coneIso 1).inv ≫
-      join.map (𝟙 _) (yonedaEquiv.symm e.edge) ≫ (slice.objEquiv d).val)) =
-      (slice.leg d (K.δ i e.edge)).edge := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, join.δ_succ_comp_coneIso_inv_assoc, slice.leg_edge,
-      join.coneIso_zero, ← join.map_comp_assoc, Category.id_comp,
-      stdSimplex.δ_comp_yonedaEquiv_symm]
-  Edge.CompStruct.mk (yonedaEquiv ((join.coneIso 1).inv ≫
-      join.map (𝟙 _) (yonedaEquiv.symm e.edge) ≫ (slice.objEquiv d).val))
-    ((key 1).trans (by rw [e.src_eq]))
-    (by rw [← stdSimplex.yonedaEquiv_δ_comp, join.δ_zero_comp_coneIso_inv_assoc,
-        join.inr_map_assoc, (slice.objEquiv d).property, yonedaEquiv_comp, Equiv.apply_symm_apply,
-        Edge.map_edge])
-    ((key 0).trans (by rw [e.tgt_eq]))
-
-namespace horn₂₂
-
-/-- The edge of the cospan `Λ[2, 2]` from `0` to `2`. -/
-noncomputable def edge₀₂ : (Λ[2, 2] : SSet.{u}).Edge
-    ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₀₂)) ((Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂)) :=
-  Edge.mk (yonedaEquiv ι₀₂) rfl rfl
-
-/-- The edge of the cospan `Λ[2, 2]` from `1` to `2`. -/
-noncomputable def edge₁₂ : (Λ[2, 2] : SSet.{u}).Edge
-    ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₁₂)) ((Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂)) :=
-  Edge.mk (yonedaEquiv ι₁₂) rfl (by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, ← stdSimplex.yonedaEquiv_δ_comp, isPushout.w])
-
-@[simp]
-lemma edge₀₂_edge : edge₀₂.{u}.edge = yonedaEquiv ι₀₂ := (rfl)
-
-@[simp]
-lemma edge₁₂_edge : edge₁₂.{u}.edge = yonedaEquiv ι₁₂ := (rfl)
-
-/-- The vertices of the cospan `Λ[2, 2]` are its two sources and its target. -/
-lemma vertex_cases (k : (Λ[2, 2] : SSet.{u}) _⦋0⦌) :
-    k = (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₀₂) ∨
-      k = (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₁₂) ∨
-        k = (Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂) := by
-  obtain ⟨i, hi⟩ := stdSimplex.obj₀Equiv.symm.surjective k.val
-  fin_cases i
-  · refine .inl (Subtype.ext (hi.symm.trans ?_))
-    ext t; fin_cases t; rfl
-  · refine .inr (.inl (Subtype.ext (hi.symm.trans ?_)))
-    ext t; fin_cases t; rfl
-  · refine .inr (.inr (Subtype.ext (hi.symm.trans ?_)))
-    ext t; fin_cases t; rfl
-
-end horn₂₂
-
-namespace square
-
-/-- The edge of `Δ[0] ⋆ Λ[2, 2]` from the cone point to the vertex `1` of the cospan is the edge
-of the square from `(0, 0)` to `(0, 1)`. -/
-private lemma coneIso_leg_one_aux :
-    (join.stdSimplexIso 0 0).inv ≫ join.map (𝟙 Δ[0]) (stdSimplex.δ 1 ≫ horn₂₂.ι₁₂) ≫
-      coneIso.{u}.hom =
-    CartesianMonoidalCategory.lift (const (stdSimplex.const 1 0 _)) (𝟙 Δ[1]) := by
-  refine hom_ext_stdSimplex_one ?_ ?_
-  · rw [reassoc_of% join.δ_zero_comp_stdSimplexIso_inv, join.inr_map_assoc]
-    simp [stdSimplex.const_const_eq_δ_rev]
-  · rw [reassoc_of% join.δ_one_comp_stdSimplexIso_inv, join.inl_map_assoc]
-    simp [stdSimplex.const_const_eq_δ_rev]
-
-variable {X : SSet.{u}} {p : (Λ[2, 2] : SSet.{u}) ⟶ X} {d : (slice p) _⦋0⦌} {τ : Δ[1] ⊗ Δ[1] ⟶ X}
-
-/-- The leg at the vertex `0` of a cone given by a square. -/
-private lemma leg_edge_eq_edgeFst (hd : (slice.objEquiv d).val = coneIso.hom ≫ τ) :
-    (slice.leg d ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv horn₂₂.ι₀₂))).edge =
-      (edgeFst τ 0).edge := by
-  rw [slice.leg_edge, ← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply, hd,
-    edgeFst_edge, ← stdSimplexIso_inv_comp_map_comp_coneIso_hom]
-  simp only [Category.assoc]
-
-/-- The leg at the vertex `1` of a cone given by a square. -/
-private lemma leg_edge_eq_edgeSnd (hd : (slice.objEquiv d).val = coneIso.hom ≫ τ) :
-    (slice.leg d ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv horn₂₂.ι₁₂))).edge =
-      (edgeSnd τ 0).edge := by
-  rw [slice.leg_edge, ← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply, hd,
-    edgeSnd_edge, ← coneIso_leg_one_aux]
-  simp only [Category.assoc]
-
-end square
-end SSet
 
 namespace CategoryTheory.nerve
 open SSet SSet.slice
@@ -141,7 +54,7 @@ lemma exists_cone_horn₂₂ {w : (nerve C) _⦋0⦌} (a : (nerve C).Edge w
       (p.app _ ((Λ[2, 2] : SSet.{max u v}).δ 1 (SSet.yonedaEquiv horn₂₂.ι₁₂))))
     (h : homEquiv a ≫ homEquiv (horn₂₂.edge₀₂.map p) =
       homEquiv b ≫ homEquiv (horn₂₂.edge₁₂.map p)) :
-    ∃ d : (slice p) _⦋0⦌, 
+    ∃ d : (slice p) _⦋0⦌,
       (leg d ((Λ[2, 2] : SSet.{max u v}).δ 1 (SSet.yonedaEquiv horn₂₂.ι₀₂))).edge = a.edge ∧
         (leg d ((Λ[2, 2] : SSet.{max u v}).δ 1 (SSet.yonedaEquiv horn₂₂.ι₁₂))).edge = b.edge := by
   obtain ⟨s⟩ := nonempty_compStruct_of_homEquiv_comp (e₀₁ := a) (e₁₂ := horn₂₂.edge₀₂.map p)
@@ -161,7 +74,11 @@ lemma exists_cone_horn₂₂ {w : (nerve C) _⦋0⦌} (a : (nerve C).Edge w
   let d : (slice p) _⦋0⦌ :=
     slice.objEquiv.symm ⟨square.coneIso.hom ≫ τ, by rw [← square.cospan_def, hp]⟩
   have hd : (slice.objEquiv d).val = square.coneIso.hom ≫ τ := by rw [Equiv.apply_symm_apply]
-  exact ⟨d, (square.leg_edge_eq_edgeFst hd).trans h₁, (square.leg_edge_eq_edgeSnd hd).trans h₃⟩
+  refine ⟨d, ?_, ?_⟩
+  · rw [horn₂₂.δ_one_yonedaEquiv_ι₀₂]
+    exact (square.leg_horn_const_zero_edge hd).trans h₁
+  · rw [horn₂₂.δ_one_yonedaEquiv_ι₁₂]
+    exact (square.leg_horn_const_one_edge hd).trans h₃
 
 /-- The legs of a cone over a cospan in a nerve form a commutative square. -/
 lemma leg_horn₂₂_comm (d : (slice p) _⦋0⦌) :
@@ -228,8 +145,11 @@ theorem isPullbackSquare_iff (σ : (Δ[1] ⊗ Δ[1] : SSet.{max u v}) ⟶ nerve 
       (homEquiv (square.edgeSnd σ 1)) (homEquiv (square.edgeFst σ 1)) := by
   have hc : (slice.objEquiv (square.cone σ)).val = square.coneIso.hom ≫ σ := square.objEquiv_cone σ
   rw [SSet.isPullbackSquare_iff, isLimit_horn₂₂_iff]
-  refine isPullback_homEquiv_congr (square.leg_edge_eq_edgeFst hc) (square.leg_edge_eq_edgeSnd hc)
-    ?_ ?_
+  refine isPullback_homEquiv_congr ?_ ?_ ?_ ?_
+  · rw [horn₂₂.δ_one_yonedaEquiv_ι₀₂]
+    exact square.leg_horn_const_zero_edge hc
+  · rw [horn₂₂.δ_one_yonedaEquiv_ι₁₂]
+    exact square.leg_horn_const_one_edge hc
   · rw [Edge.map_edge, horn₂₂.edge₀₂_edge, ← SSet.yonedaEquiv_comp, square.ι_one_comp_cospan,
       square.edgeSnd_edge]
   · rw [Edge.map_edge, horn₂₂.edge₁₂_edge, ← SSet.yonedaEquiv_comp, square.ι_zero_comp_cospan,

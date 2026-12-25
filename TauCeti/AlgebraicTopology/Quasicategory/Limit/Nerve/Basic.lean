@@ -7,7 +7,10 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Leg
+import TauCeti.AlgebraicTopology.Quasicategory.Slice
 import TauCeti.AlgebraicTopology.Quasicategory.Slice.StrictSegal
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.DeformationRetract
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 
 /-!
 # Limit cones in the nerve of a category
@@ -32,41 +35,23 @@ namespace CategoryTheory.nerve
 open SSet SSet.slice
 variable {C : Type u} [Category.{v} C] {K : SSet.{max u v}} {p : K ⟶ nerve C}
 
-/-- Three edges of a nerve bound a triangle when their morphisms compose. -/
-lemma nonempty_compStruct_of_homEquiv_comp {x y z : (nerve C) _⦋0⦌} {e₀₁ : (nerve C).Edge x y}
-    {e₁₂ : (nerve C).Edge y z} {e₀₂ : (nerve C).Edge x z}
-    (h : homEquiv e₀₁ ≫ homEquiv e₁₂ = homEquiv e₀₂) :
-    Nonempty (Edge.CompStruct e₀₁ e₁₂ e₀₂) := by
-  obtain ⟨x, rfl⟩ := nerveEquiv.symm.surjective x
-  obtain ⟨y, rfl⟩ := nerveEquiv.symm.surjective y
-  obtain ⟨z, rfl⟩ := nerveEquiv.symm.surjective z
-  obtain ⟨f, rfl⟩ := edgeMk_surjective e₀₁
-  obtain ⟨g, rfl⟩ := edgeMk_surjective e₁₂
-  obtain ⟨k, rfl⟩ := edgeMk_surjective e₀₂
-  exact (nonempty_compStruct_iff f g k).2 (by
-    simp only [homEquiv_edgeMk] at h
-    exact h)
-
 /-- A morphism of cone points compatible with the legs is an edge of the slice. -/
 lemma exists_edge_homEquiv_map_π_eq {d c : (slice p) _⦋0⦌}
     (f : nerveEquiv ((π p).app _ d) ⟶ nerveEquiv ((π p).app _ c))
     (hf : ∀ k, f ≫ homEquiv (leg c k) = homEquiv (leg d k)) :
     ∃ η : (slice p).Edge d c, homEquiv (η.map (π p)) = f := by
   let e : (nerve C).Edge ((π p).app _ d) ((π p).app _ c) := homEquiv.symm f
-  have h1 : SimplexCategory.δ (0 : Fin 2) = SimplexCategory.const ⦋0⦌ ⦋1⦌ (Fin.last 1) := by
-    ext i; fin_cases i; rfl
   have hδ {Z : SSet.{max u v}} (z : Z _⦋1⦌) :
       Z.map (SimplexCategory.const ⦋0⦌ ⦋1⦌ (Fin.last 1)).op z = Z.δ 0 z := by
-    rw [← h1]; rfl
-  obtain ⟨t, ht, ht'⟩ := exists_lift_last (p := p) e.edge c ((hδ _).trans e.tgt_eq)
+    rw [SimplicialObject.δ_def, SimplexCategory.δ_zero_eq_const, show Fin.last 1 = 1 from rfl]
+  obtain ⟨t, ht, ht'⟩ := RightFibration.exists_lift_last (π p) e.edge c ((hδ _).trans e.tgt_eq)
   rw [hδ] at ht'
   have hd : (slice p).δ 1 t = d := by
     refine ext_of_leg ?_ fun k ↦ ?_
     · rw [δ_naturality_apply, ht]; exact e.src_eq
     · obtain ⟨s⟩ := nonempty_compStruct_of_homEquiv_comp (e₀₁ := e) (e₁₂ := leg c k)
         (e₀₂ := leg d k) (by rw [Equiv.apply_symm_apply, hf])
-      exact IsStrictSegal.compStruct_edge_eq (legCompStruct (Edge.mk t rfl ht') k) s
-        (by exact ht) rfl
+      exact (legCompStruct (Edge.mk t rfl ht') k).edge_eq_of_isStrictSegal s (by exact ht) rfl
   refine ⟨Edge.mk t hd ht', ?_⟩
   rw [← Equiv.eq_symm_apply]
   exact Edge.ext ht
@@ -98,11 +83,14 @@ theorem isLimit_iff (c : (slice p) _⦋0⦌) : slice.IsLimit p c ↔ ∀ d : (sl
         ((h x₀).unique (fun k ↦ by rw [Category.assoc, hcomp, hcomp]) (hcomp e₀₂))
       have h2 (i : Fin 2) : SimplexCategory.δ (0 : Fin 2) ≫ SimplexCategory.δ i.castSucc =
           SimplexCategory.const ⦋0⦌ ⦋2⦌ (Fin.last 2) := by
-        fin_cases i <;> (ext j; fin_cases j; rfl)
+        rw [SimplexCategory.δ_zero_eq_const, SimplexCategory.const_comp]
+        congr 1
+        fin_cases i <;> rfl
       have hδ {Z : SSet.{max u v}} (z : Z _⦋2⦌) (i : Fin 2) :
           Z.map (SimplexCategory.const ⦋0⦌ ⦋2⦌ (Fin.last 2)).op z = Z.δ 0 (Z.δ i.castSucc z) := by
-        rw [← h2 i, op_comp, Functor.map_comp_apply]; rfl
-      obtain ⟨t, ht, ht'⟩ := exists_lift_last (p := p) s.simplex c (by
+        rw [SimplicialObject.δ_def, SimplicialObject.δ_def, ← Functor.map_comp_apply, ← op_comp,
+          h2 i]
+      obtain ⟨t, ht, ht'⟩ := RightFibration.exists_lift_last (π p) s.simplex c (by
         rw [hδ _ 0]; exact (congrArg _ s.d₀).trans (e₁₂.map (π p)).tgt_eq)
       have h₀ : (slice p).δ 0 t = e₁₂.edge := eq_of_π_eq_of_δ_zero_eq
         (by rw [δ_naturality_apply, ht]; exact s.d₀)
