@@ -23,7 +23,8 @@ has `γ⁻¹ y` (`TauCeti.mem_besselFramePerp_iff_apply_eq_zero`); so `Υ_γ` se
 
 ## Main results
 
-All results but the definition of `X₀^γ` assume that `diag(1_κ, N)` is anisotropic.
+All results but the definition of `X₀^γ` and the two results `X₀^γ = X₀` assume that
+`diag(1_κ, N)` is anisotropic.
 
 * `TauCeti.besselLinkIsometry_apply_of_mem_besselFramePerp`: `Υ_γ y₀ = (γ⁻¹ y)₀` for `y`
   orthogonal to `f` and `γ f`.
@@ -37,8 +38,9 @@ All results but the definition of `X₀^γ` assume that `diag(1_κ, N)` is aniso
   self-adjoint `N` means that the frame discriminant does not vanish.
 * `TauCeti.besselLinkIsometry_apply_sumElim_zero_of_mulVec_eq`: a shared vector `f x = γ f x'`
   gives `Υ_γ (x'_z z⁺) = x_z z⁺`.
-* `TauCeti.BesselHasCellRank.besselLinkedX₀_eq_top`: if `γ` has a cell rank and a vanishing frame
-  discriminant, then `X₀^γ = X₀`.
+* `TauCeti.besselLinkedX₀_eq_top_of_mulVec_eq`, `TauCeti.BesselHasCellRank.besselLinkedX₀_eq_top`:
+  if `f` and `γ f` share a vector `f x = γ f x'` with `x_z ≠ 0`, in particular if `γ` has a cell
+  rank and a vanishing frame discriminant, then `X₀^γ = X₀`.
 
 Adapted from `New.Filling.linkedX₀`, `New.Filling.linkIsometry_comp_indexX₀`,
 `New.Filling.exists_mem_isotropicPerp_comp_eq`, `New.Filling.range_framePerpToX₀`,
@@ -207,13 +209,20 @@ theorem besselLinkIsometry_apply_sumElim_zero_of_mulVec_eq {x x' : Fin (ϱ + 1) 
     rw [← besselFrame_last, besselFrameMatrix_mulVec_apply_besselFrame]
   rwa [h₀, h₀, hz, hz] at h
 
-/-- Let the form of `X₀ ⊥ K z⁺` be anisotropic. If the frame `f` and its image `γ f` share a vector
-`f x = γ f x'` with `x_z ≠ 0`, then `Υ_γ` maps `X₀` into itself: `X₀^γ = X₀`. -/
+end Anisotropic
+
+/-- If the frame `f` and its image `γ f` share a vector `f x = γ f x'` with `x_z ≠ 0`, then `Υ_γ`
+maps `X₀` into itself: `X₀^γ = X₀`. If the form of `X₀ ⊥ K z⁺` is isotropic, this holds because
+`Υ_γ = 1`. -/
 theorem besselLinkedX₀_eq_top_of_mulVec_eq {x x' : Fin (ϱ + 1) → K}
     (hxx' : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame *ᵥ x =
       (((γ : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id
         besselFrame) *ᵥ x')
     (hx : x (Fin.last ϱ) ≠ 0) : besselLinkedX₀ N γ = ⊤ := by
+  by_cases hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0
+  swap
+  · refine Submodule.eq_top_iff'.2 fun v ↦ mem_besselLinkedX₀_iff.2 ?_
+    simp [besselLinkIsometry_of_not_anisotropic hpos]
   have hN₀ : N ≠ 0 := (isLeftRegular_of_anisotropic_middleGram_neg hpos).ne_zero
   refine Submodule.eq_top_iff'.2 fun v ↦ mem_besselLinkedX₀_iff.2 ?_
   -- `Υ_γ v` is orthogonal to `Υ_γ (x'_z z⁺) = x_z z⁺`, as `v` is orthogonal to `z⁺`.
@@ -223,8 +232,8 @@ theorem besselLinkedX₀_eq_top_of_mulVec_eq {x x' : Fin (ϱ + 1) → K}
     toLinearMapₛₗ₂'_middleGram_apply, toLinearMapₛₗ₂'_middleGram_apply] at h
   simpa [hN₀, hx] using h
 
-/-- **`X₀^γ` for a vanishing discriminant.** Let the form of `X₀ ⊥ K z⁺` be anisotropic. If `γ` has
-a cell rank and its frame discriminant vanishes, then `Υ_γ` maps `X₀` into itself: `X₀^γ = X₀`. -/
+/-- **`X₀^γ` for a vanishing discriminant.** If `γ` has a cell rank and its frame discriminant
+vanishes, then `Υ_γ` maps `X₀` into itself: `X₀^γ = X₀`. -/
 theorem BesselHasCellRank.besselLinkedX₀_eq_top {j : Fin (ϱ + 2)}
     (h : BesselHasCellRank N j ((γ : GL (BesselIndex ϱ κ) K) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K))
@@ -234,8 +243,6 @@ theorem BesselHasCellRank.besselLinkedX₀_eq_top {j : Fin (ϱ + 2)}
   have hj : (j : ℕ) ≤ ϱ := not_lt.1 fun hlt ↦ h.lt_iff_besselFrameDiscriminant_ne_zero.1 hlt hdisc
   obtain ⟨x, x', hxx', hx, -, -⟩ :=
     h.normOnePairOccursFrom.exists_mulVec_eq (b := Fin.last ϱ) (by simpa using hj)
-  exact besselLinkedX₀_eq_top_of_mulVec_eq hpos hxx' (left_ne_zero_of_mul_eq_one hx)
-
-end Anisotropic
+  exact besselLinkedX₀_eq_top_of_mulVec_eq hxx' (left_ne_zero_of_mul_eq_one hx)
 
 end TauCeti
