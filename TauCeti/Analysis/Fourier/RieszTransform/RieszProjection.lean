@@ -227,10 +227,8 @@ theorem isStarProjection_rieszProjection : IsStarProjection (rieszProjection F) 
 theorem norm_rieszProjection [Nontrivial F] : ‖rieszProjection F‖ = 1 := by
   rw [rieszProjection_def, Lp.norm_fourierMultiplierCLM, norm_rieszProjectionSymbolLp]
 
-/-! ### Boundedness on `Lᵖ` -/
-
 /-- The Riesz projection on `L²(ℝ, F)` is not the identity when `F` is nonzero: it annihilates
-the functions whose Fourier transform is supported in `[-1, 0]`. -/
+the nonzero functions without positive frequencies (`TauCeti.rieszProjection_eq_zero_iff`). -/
 theorem rieszProjection_ne_one [Nontrivial F] : rieszProjection F ≠ 1 := by
   obtain ⟨x, hx⟩ := exists_ne (0 : F)
   set g : Lp F 2 (volume : Measure ℝ) :=
@@ -246,11 +244,13 @@ theorem rieszProjection_ne_one [Nontrivial F] : rieszProjection F ≠ 1 := by
     FourierTransform.fourier_fourierInv_eq, ← Lp.eq_zero_iff_ae_eq_zero] at hPg
   exact hg0 hPg
 
-/-- The Riesz projection on `L²(ℝ, F)` is nonzero when `F` is nonzero: its norm is `1`. -/
+/-- The Riesz projection on `L²(ℝ, F)` is nonzero when `F` is nonzero. -/
 theorem rieszProjection_ne_zero [Nontrivial F] : rieszProjection F ≠ 0 := fun h ↦ by
   have h1 := norm_rieszProjection (F := F)
   rw [h, ContinuousLinearMap.opNorm_zero] at h1
   exact zero_ne_one h1
+
+/-! ### Boundedness on `Lᵖ` -/
 
 /-- **The Riesz projection is bounded on `Lᵖ`** for `1 < p < ∞`: there is `C` with
 `‖P₊ f‖_p ≤ C ‖f‖_p` for every `f ∈ L²(ℝ, F)`. Its symbol satisfies Mihlin's condition

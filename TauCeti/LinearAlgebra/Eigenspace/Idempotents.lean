@@ -22,6 +22,10 @@ how the multiplicities of the eigenvalues of `f` are read off from the ranks of 
 
 * `CompleteOrthogonalIdempotents.eigenspace_sum_smul`: the eigenspace of `∑ i, c i • P i` at `μ`
   is the range of `∑ i with c i = μ, P i`.
+* `CompleteOrthogonalIdempotents.hasEigenvalue_sum_smul_iff`: the eigenvalues of
+  `∑ i, c i • P i` are the coefficients of the nonzero members of the family;
+  `CompleteOrthogonalIdempotents.hasEigenvalue_sum_smul_iff_of_ne_zero` is the case of a family of
+  nonzero idempotents, whose eigenvalues are all the coefficients.
 -/
 
 public section
@@ -64,5 +68,30 @@ theorem eigenspace_sum_smul [DecidableEq K] (hP : CompleteOrthogonalIdempotents 
       exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.1 hi).2]
     rintro _ ⟨w, rfl⟩
     rw [Module.End.mem_eigenspace_iff, ← mul_apply_eq_comp, h, LinearMap.smul_apply]
+
+/-- **Eigenvalues of an idempotent decomposition.** For a complete orthogonal family of
+idempotent endomorphisms `P`, the scalar `μ` is an eigenvalue of `∑ i, c i • P i` if and only if it
+is the coefficient of a nonzero member of the family. -/
+theorem hasEigenvalue_sum_smul_iff (hP : CompleteOrthogonalIdempotents P) (c : ι → K) (μ : K) :
+    Module.End.HasEigenvalue (∑ i, c i • P i) μ ↔ ∃ i, c i = μ ∧ P i ≠ 0 := by
+  classical
+  rw [Module.End.hasEigenvalue_iff, hP.eigenspace_sum_smul, Ne, LinearMap.range_eq_bot]
+  constructor
+  · intro h
+    by_contra! hne
+    exact h (Finset.sum_eq_zero fun i hi ↦ hne i (Finset.mem_filter.1 hi).2)
+  · rintro ⟨j, hj, hPj⟩ h
+    -- Multiplying `∑ i with c i = μ, P i = 0` by `P j` gives `P j = 0`.
+    have hj' := congrArg (P j * ·) h
+    simp only [Finset.mul_sum, hP.mul_eq, Finset.sum_ite_eq, Finset.mem_filter, Finset.mem_univ,
+      true_and, hj, ite_true, mul_zero] at hj'
+    exact hPj hj'
+
+/-- For a complete orthogonal family of nonzero idempotent endomorphisms `P`, the eigenvalues of
+`∑ i, c i • P i` are exactly its coefficients. -/
+theorem hasEigenvalue_sum_smul_iff_of_ne_zero (hP : CompleteOrthogonalIdempotents P)
+    (hP₀ : ∀ i, P i ≠ 0) (c : ι → K) (μ : K) :
+    Module.End.HasEigenvalue (∑ i, c i • P i) μ ↔ μ ∈ Set.range c := by
+  simp [hP.hasEigenvalue_sum_smul_iff, hP₀]
 
 end CompleteOrthogonalIdempotents

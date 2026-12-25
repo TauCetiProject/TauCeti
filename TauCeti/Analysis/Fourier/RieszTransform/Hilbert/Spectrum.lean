@@ -62,8 +62,7 @@ theorem rieszTransform_real_eq_smul_rieszProjection_add (v : ℝ) :
     simpa using rieszTransform_smul (F := F) v (1 : ℝ)
   rw [hv, rieszProjection_eq_smul_add, ← ContinuousLinearMap.one_def]
   match_scalars
-  · ring_nf
-    simp only [I_sq, mul_neg_one, neg_neg]
+  · linear_combination (v : ℂ) * I_sq
   · ring
 
 /-- For `v ≠ 0`, the eigenspace of the Riesz transform `R_v` on the real line for the scalar
@@ -112,20 +111,27 @@ eigenvalues on `L²(ℝ, F)` of the Riesz transform `R_v` in the direction `v : 
 theorem hasEigenvalue_rieszTransform_real_iff [Nontrivial F] {v : ℝ} {μ : ℂ} :
     Module.End.HasEigenvalue (rieszTransform F v : Module.End ℂ (Lp F 2 (volume : Measure ℝ))) μ ↔
       μ = v * I ∨ μ = -(v * I) := by
-  classical
+  set P := ContinuousLinearMap.toLinearMapRingHom (rieszProjection F)
   have hP := CompleteOrthogonalIdempotents.of_isIdempotentElem
     ((isStarProjection_rieszProjection (F := F)).isIdempotentElem.map
       ContinuousLinearMap.toLinearMapRingHom)
-  have h := hP.eigenspace_sum_smul ![-(v * I), v * I] μ
-  simp only [Finset.sum_filter, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
-  rw [Module.End.hasEigenvalue_iff, rieszTransform_real_eq_smul_rieszProjection_add]
-  refine (iff_of_eq (congrArg (· ≠ ⊥) h)).trans ?_
-  rw [Ne, LinearMap.range_eq_bot]
-  have h0 : ContinuousLinearMap.toLinearMapRingHom (rieszProjection F) ≠ 0 :=
-    fun e ↦ rieszProjection_ne_zero (ContinuousLinearMap.coe_injective e)
-  have h1 : ContinuousLinearMap.toLinearMapRingHom (rieszProjection F) ≠ 1 :=
-    fun e ↦ rieszProjection_ne_one (ContinuousLinearMap.coe_injective e)
-  have := nontrivial_of_ne _ _ h0
-  grind [add_zero, zero_add, one_ne_zero, sub_eq_zero, add_sub_cancel]
+  have hP0 : ∀ i, ![P, 1 - P] i ≠ 0 := by
+    refine Fin.forall_fin_two.2
+      ⟨fun h ↦ rieszProjection_ne_zero (F := F) ?_, fun h ↦ rieszProjection_ne_one (F := F) ?_⟩
+    · exact ContinuousLinearMap.coe_injective (by simpa [P] using h)
+    · have h' : P = 1 := (sub_eq_zero.1 (by simpa using h)).symm
+      exact ContinuousLinearMap.coe_injective (by simpa [P] using h')
+  -- The diagonalization, with the coercions to linear maps pushed through the sum.
+  have hc : (rieszTransform F v : Module.End ℂ (Lp F 2 (volume : Measure ℝ))) =
+      ∑ i, ![-(v * I), v * I] i • ![P, 1 - P] i := by
+    rw [rieszTransform_real_eq_smul_rieszProjection_add, Fin.sum_univ_two]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, P,
+      ContinuousLinearMap.toLinearMapRingHom_apply, ContinuousLinearMap.toLinearMap_add,
+      ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_sub,
+      ContinuousLinearMap.toLinearMap_one]
+  rw [hc, hP.hasEigenvalue_sum_smul_iff_of_ne_zero hP0, Set.mem_range, Fin.exists_fin_two]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  exact ⟨fun h ↦ h.elim (fun h ↦ .inr h.symm) fun h ↦ .inl h.symm,
+    fun h ↦ h.elim (fun h ↦ .inr h.symm) fun h ↦ .inl h.symm⟩
 
 end TauCeti
