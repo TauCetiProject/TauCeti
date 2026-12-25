@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Immersion
-public import TauCeti.Geometry.Manifold.Sobolev.Map.Norm
+public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
@@ -34,10 +34,12 @@ be a `C^n` split immersion (`Manifold.IsImmersionAt`, `1 ≤ n`) along the image
   descent for `TauCeti.HasWeakMFDerivFun`
   (`TauCeti.hasWeakMFDerivMap_iff_hasWeakMFDerivFun_comp_immersion`,
   `TauCeti.HasWeakMFDerivFun.exists_hasWeakMFDerivMap_of_comp_immersion`).
-* **Differential norm.** If `dι` preserves the chosen tangent norms along the image of `f`, then
-  `‖D(ι ∘ f)‖ = ‖Df‖` almost everywhere
-  (`TauCeti.HasWeakMFDerivMap.mfderivNorm_ae_eq_of_comp_isImmersionAt`,
-  `TauCeti.HasWeakMFDerivFun.mfderivNorm_ae_eq_of_comp_immersion`).
+* **Differential norm.** Almost-everywhere preservation of `TauCeti.mfderivNorm` under
+  norm-preserving `C^n` postcomposition holds without the split-immersion hypothesis; see
+  `TauCeti.HasWeakMFDerivMap.mfderivNorm_ae_eq_of_comp` and
+  `TauCeti.HasWeakMFDerivFun.mfderivNorm_ae_eq_of_comp` in
+  `TauCeti.Geometry.Manifold.Sobolev.Map.Norm` (applicable on the open set
+  `{y | Manifold.IsImmersionAt J K n ι y}`).
 * **Finite-dimensional ambient space.** When the model of `P` (or `F`) is finite-dimensional,
   injectivity of `mfderiv ι` along the image of `f` suffices to obtain the split-immersion normal
   form, via `ContMDiffOn.isImmersionAt_iff_injective_mfderiv`.
@@ -216,50 +218,6 @@ theorem HasWeakMFDerivFun.exists_hasWeakMFDerivMap_of_comp_immersion
   (hasWeakMFDerivMap_modelWithCornersSelf_iff.2 h).exists_of_comp_of_isImmersionAt hf hι hn
 
 end BanachTarget
-
-/-! ### Preservation of the differential norm -/
-
-section NormPreserving
-
-variable {ν : ∀ x : M, Seminorm ℝ (TangentSpace I x)}
-  {ν' : ∀ y : N, Seminorm ℝ (TangentSpace J y)}
-
-/-- If a `C^n` split immersion `ι : N → P` (`1 ≤ n`) has norm-preserving differential along the
-image of a continuous map `f : M → N`, then any weak differential of `ι ∘ f` has the same norm as
-any weak differential of `f`, almost everywhere. -/
-theorem HasWeakMFDerivMap.mfderivNorm_ae_eq_of_comp_isImmersionAt
-    [NormedAddCommGroup E''] [NormedSpace ℝ E'']
-    [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} [K.Boundaryless]
-    [TopologicalSpace P] [ChartedSpace H'' P] [IsManifold K 1 P]
-    {ν'' : ∀ z : P, Seminorm ℝ (TangentSpace K z)} {ι : N → P}
-    {D : (x : M) → TangentSpace I x →L[ℝ] TangentSpace K (ι (f x))}
-    (hDf : HasWeakMFDerivMap I J f Df) (hD : HasWeakMFDerivMap I K (ι ∘ f) D)
-    (hf : Continuous f) (hι : ∀ x, IsImmersionAt J K n ι (f x)) (hn : 1 ≤ n)
-    (hnorm : ∀ x v, ν'' (ι (f x)) (mfderiv J K ι (f x) v) = ν' (f x) v) :
-    mfderivNorm ν ν'' (ι ∘ f) D =ᶠ[Manifold.ae I M] mfderivNorm ν ν' f Df := by
-  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · exact .of_forall isEmptyElim
-  have : CompleteSpace E'' := (hasWeakMFDerivMap_iff.1 hD x₀).completeSpace
-  have hcomp := (hasWeakMFDerivMap_iff_comp_of_isImmersionAt hf hι hn).1 hDf
-  filter_upwards [hD.mfderivNorm_ae_eq hcomp (continuous_comp_of_isImmersionAt hf hι)] with x hx
-  exact hx.trans (mfderivNorm_comp_of_forall_eq (hnorm x))
-
-/-- If a `C^n` split immersion `ι : N → F` (`1 ≤ n`) into a Banach space has norm-preserving
-differential along the image of a continuous map `f : M → N`, then any weak differential of `ι ∘ f`
-has the same norm as any weak differential of `f`, almost everywhere. -/
-theorem HasWeakMFDerivFun.mfderivNorm_ae_eq_of_comp_immersion
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {ι : N → F}
-    {Du : (x : M) → TangentSpace I x →L[ℝ] F}
-    (hDf : HasWeakMFDerivMap I J f Df) (hDu : HasWeakMFDerivFun I (ι ∘ f) Du)
-    (hf : Continuous f) (hι : ∀ x, IsImmersionAt J 𝓘(ℝ, F) n ι (f x)) (hn : 1 ≤ n)
-    (hnorm : ∀ x v, normSeminorm ℝ F (mfderiv J 𝓘(ℝ, F) ι (f x) v) = ν' (f x) v) :
-    mfderivNorm (J := 𝓘(ℝ, F)) ν (fun _ ↦ normSeminorm ℝ F) (ι ∘ f) Du =ᶠ[Manifold.ae I M]
-      mfderivNorm ν ν' f Df :=
-  hDf.mfderivNorm_ae_eq_of_comp_isImmersionAt (K := 𝓘(ℝ, F))
-    (ν'' := fun _ ↦ normSeminorm ℝ F) (hasWeakMFDerivMap_modelWithCornersSelf_iff.2 hDu)
-    hf hι hn hnorm
-
-end NormPreserving
 
 /-! ### Finite-dimensional ambient space -/
 
