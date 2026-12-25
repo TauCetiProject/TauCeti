@@ -62,6 +62,9 @@ noncomputable def compContinuousAlgEquiv (P : StandardEtalePresentation Aplus ϖ
       rw [RingEquiv.toRingHom_eq_coe, ← Ideal.map_symm, Ideal.map_span, ← Set.range_comp]
       rfl
     refine SetLike.ext fun f ↦ ?_
+    -- The kernel of `π ∘ θ` is by definition the `θ`-preimage of the kernel of `π`. No lemma
+    -- applies to the goal before this is spelled out, because the number of variables of the new
+    -- structure appears in the type of `f`.
     change θ f ∈ RingHom.ker (P.π : tateSeries P.N A →+* C) ↔
       f ∈ closure (Ideal.span (Set.range fun i ↦ θ.symm (P.F i)) : Set (tateSeries P.N A))
     rw [P.ker_π, hspan]
@@ -100,7 +103,9 @@ noncomputable def compContinuousAlgEquiv (P : StandardEtalePresentation Aplus ϖ
       tateSeries.jacobian_algHom_comp (φ := θ.symm.toAlgEquiv.toAlgHom) θ.symm.continuous P.F
     let v : Cˣ := Units.mkOfMulEqOne (P.π (θ G)) (P.π H) (by rw [← map_mul, hGH, map_one])
     refine ⟨u * v, ?_, ?_⟩
-    · change (u : C) * P.π (θ G) =
+    · -- Project `Units.val (u * v)` and the fields `π`, `F` of the structure being built, to which
+      -- the `simp` lemmas below do not apply yet since the structure is not yet defined.
+      change (u : C) * P.π (θ G) =
         P.π (θ (tateSeries.jacobian fun i ↦ θ.symm (P.F i)))
       rw [hJ, map_mul θ, θ.apply_symm_apply, map_mul P.π, hu]
     · have hv : P.π H ∈ Cplus.plus := by
@@ -185,9 +190,27 @@ theorem perturb_π :
     (P.perturb D hε).π = P.π.comp (perturbXEquiv D hε).toAlgEquiv.toAlgHom :=
   rfl
 
+/-- The defining ideal of the perturbed presentation is the preimage of the original one. -/
+@[simp]
+theorem perturb_ideal :
+    (P.perturb D hε).ideal =
+      P.ideal.comap (perturbXEquiv D hε).toAlgEquiv.toRingEquiv.toRingHom :=
+  P.ideal_compContinuousAlgEquiv _ _
+
+/-- The chain rule for the perturbed equations: `J(θ_ε⁻¹ F) = θ_ε⁻¹(J F) * J(θ_ε⁻¹ T)`. -/
+theorem jacobianMatrix_perturb_F :
+    tateSeries.jacobianMatrix (P.perturb D hε).F =
+      (tateSeries.jacobianMatrix P.F).map (perturbXEquiv D hε).symm *
+        tateSeries.jacobianMatrix fun l ↦ (perturbXEquiv D hε).symm (tateSeries.X P.N A l) :=
+  tateSeries.jacobianMatrix_algHom_comp (φ := (perturbXEquiv D hε).symm.toAlgEquiv.toAlgHom)
+    (perturbXEquiv D hε).symm.continuous P.F
+
 /-- The perturbed presentation sends `Tᵢ` to `π(Tᵢ) + π(εᵢ)`. -/
+@[simp]
 theorem perturb_π_X (i : Fin P.N) :
     (P.perturb D hε).π (tateSeries.X P.N A i) = P.π (tateSeries.X P.N A i) + P.π (ε i) := by
+  -- `rw [perturb_π]` cannot fire: the number of variables of `P.perturb D hε` occurs in the type
+  -- of `π`, and equals `P.N` only by definition.
   change P.π (perturbXEquiv D hε (tateSeries.X P.N A i)) = _
   rw [coe_perturbXEquiv, tateSeries.X_eq_weightedX, perturbX_weightedX, map_add]
 

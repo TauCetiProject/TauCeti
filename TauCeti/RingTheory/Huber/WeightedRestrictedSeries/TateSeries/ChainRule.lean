@@ -11,13 +11,12 @@ import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Complete
 /-!
 # The chain rule for restricted power series
 
-A continuous `A`-algebra endomorphism `φ` of `A⟨T₁, …, T_N⟩` substitutes the series `φ(Tₗ)` for the
-variables. This file proves that the formal partial derivatives obey the chain rule for such
-substitutions, and deduces the multiplicativity of the Jacobian.
+A continuous `A`-algebra homomorphism `φ : A⟨T₁, …, T_M⟩ →ₐ[A] A⟨T₁, …, T_N⟩` substitutes the
+series `φ(Tₗ)` for the variables. This file proves that the formal partial derivatives obey the chain
+rule for such substitutions, and deduces the multiplicativity of the Jacobian.
 
 ## Main results
 
-* `TauCeti.Huber.tateSeries.continuous_pderiv`: formal partial derivatives are continuous.
 * `TauCeti.Huber.tateSeries.pderiv_algHom_apply`: the chain rule
   `∂ⱼ(φ f) = ∑ₗ φ(∂ₗ f) * ∂ⱼ(φ Tₗ)`.
 * `TauCeti.Huber.tateSeries.jacobianMatrix_algHom_comp` and
@@ -30,46 +29,20 @@ namespace TauCeti.Huber
 
 variable {N : ℕ} {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanRing A]
 
-/-- Formal partial differentiation of restricted series is continuous. -/
-theorem tateSeries.continuous_pderiv (j : Fin N) :
-    Continuous (tateSeries.pderiv (A := A) j) := by
-  refine continuous_of_continuousAt_zero (tateSeries.pderiv (A := A) j) ?_
-  rw [ContinuousAt, map_zero,
-    (hasBasis_nhds_zero_weightedTopology isWeightFamily_one_weight).tendsto_right_iff]
-  intro U _
-  filter_upwards [(isOpen_weightedNhd isWeightFamily_one_weight U.isOpen).mem_nhds
-    (zero_mem _)] with f hf
-  refine mem_weightedNhd.mpr fun ν ↦ ?_
-  have h := mem_weightedNhd.mp hf (ν + Finsupp.single j 1)
-  rw [weightMul_one_weight] at h ⊢
-  rw [tateSeries.coe_pderiv, MvPowerSeries.coeff_pderiv, ← Nat.cast_succ, mul_comm,
-    ← nsmul_eq_mul]
-  exact nsmul_mem h _
+variable [T0Space A] {M r : ℕ} {φ : tateSeries M A →ₐ[A] tateSeries N A}
 
-/-- The Jacobian matrix of the coordinate tuple is the identity. -/
-@[simp]
-theorem tateSeries.jacobianMatrix_X :
-    tateSeries.jacobianMatrix (tateSeries.X N A) = 1 := by
-  ext i j : 1
-  simp [tateSeries.pderiv_X, Pi.single_apply, Matrix.one_apply, eq_comm]
-
-/-- The Jacobian determinant of the coordinate tuple is `1`. -/
-@[simp]
-theorem tateSeries.jacobian_X : tateSeries.jacobian (tateSeries.X N A) = 1 := by
-  rw [tateSeries.jacobian_def, tateSeries.jacobianMatrix_X, Matrix.det_one]
-
-variable [T0Space A] {φ : tateSeries N A →ₐ[A] tateSeries N A}
-
-/-- **Chain rule** for a continuous `A`-algebra endomorphism `φ` of `A⟨T₁, …, T_N⟩`. -/
-theorem tateSeries.pderiv_algHom_apply (hφ : Continuous φ) (j : Fin N) (f : tateSeries N A) :
+/-- **Chain rule** for a continuous `A`-algebra homomorphism
+`φ : A⟨T₁, …, T_M⟩ →ₐ[A] A⟨T₁, …, T_N⟩`. -/
+theorem tateSeries.pderiv_algHom_apply (hφ : Continuous φ) (j : Fin N) (f : tateSeries M A) :
     tateSeries.pderiv j (φ f) =
-      ∑ l, φ (tateSeries.pderiv l f) * tateSeries.pderiv j (φ (tateSeries.X N A l)) := by
-  have hD := tateSeries.continuous_pderiv (N := N) (A := A)
+      ∑ l, φ (tateSeries.pderiv l f) * tateSeries.pderiv j (φ (tateSeries.X M A l)) := by
+  have hDM := tateSeries.continuous_pderiv (N := M) (A := A)
+  have hDN := tateSeries.continuous_pderiv (N := N) (A := A)
   refine (dense_weightedPolynomials isWeightFamily_one_weight).induction
     (P := fun f ↦ tateSeries.pderiv j (φ f) =
-      ∑ l, φ (tateSeries.pderiv l f) * tateSeries.pderiv j (φ (tateSeries.X N A l)))
-    ?_ (isClosed_eq ((hD j).comp hφ)
-      (continuous_finsetSum _ fun l _ ↦ (hφ.comp (hD l)).mul continuous_const)) f
+      ∑ l, φ (tateSeries.pderiv l f) * tateSeries.pderiv j (φ (tateSeries.X M A l)))
+    ?_ (isClosed_eq ((hDN j).comp hφ)
+      (continuous_finsetSum _ fun l _ ↦ (hφ.comp (hDM l)).mul continuous_const)) f
   intro x hx
   obtain ⟨p, rfl⟩ : ∃ p, weightedPolynomialHom _ isWeightFamily_one_weight p = x :=
     ⟨(weightedPolynomialsEquiv isWeightFamily_one_weight).symm ⟨x, hx⟩, by
@@ -87,17 +60,19 @@ theorem tateSeries.pderiv_algHom_apply (hφ : Continuous φ) (j : Fin N) (f : ta
       mul_assoc, ← Finset.mul_sum, ← hp]
     simp [tateSeries.pderiv_X, Pi.single_apply, apply_ite φ, ite_mul]
 
-/-- The chain rule for Jacobian matrices: `J(φ ∘ F) = φ(J F) * J(φ ∘ T)`. -/
+/-- The chain rule for Jacobian matrices: `J(φ ∘ F) = φ(J F) * J(φ ∘ T)`, for `r` series in `M`
+variables: an `r × N` matrix is the product of an `r × M` and an `M × N` matrix. -/
 theorem tateSeries.jacobianMatrix_algHom_comp (hφ : Continuous φ)
-    (F : Fin N → tateSeries N A) :
+    (F : Fin r → tateSeries M A) :
     tateSeries.jacobianMatrix (fun i ↦ φ (F i)) =
       (tateSeries.jacobianMatrix F).map φ *
-        tateSeries.jacobianMatrix fun l ↦ φ (tateSeries.X N A l) := by
+        tateSeries.jacobianMatrix fun l ↦ φ (tateSeries.X M A l) := by
   ext i j : 1
   simp [Matrix.mul_apply, tateSeries.pderiv_algHom_apply hφ j (F i)]
 
 /-- The chain rule for Jacobian determinants: `det J(φ ∘ F) = φ(det J F) * det J(φ ∘ T)`. -/
-theorem tateSeries.jacobian_algHom_comp (hφ : Continuous φ) (F : Fin N → tateSeries N A) :
+theorem tateSeries.jacobian_algHom_comp {φ : tateSeries N A →ₐ[A] tateSeries N A}
+    (hφ : Continuous φ) (F : Fin N → tateSeries N A) :
     tateSeries.jacobian (fun i ↦ φ (F i)) =
       φ (tateSeries.jacobian F) *
         tateSeries.jacobian fun l ↦ φ (tateSeries.X N A l) := by
