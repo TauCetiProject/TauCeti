@@ -66,7 +66,8 @@ every `a : A`. When `h` is strictly positive, `eₙ` is an increasing approximat
   `tendsto_apply_strictlyPositiveApproximateUnit_of_isNondegenerate`:
   order, cone, dense-range *-homomorphism permanence, and nondegenerate-representation actions
   of strict positivity.
-* `TauCeti.CStarAlgebra.isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero` and
+* `TauCeti.CStarAlgebra.isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero`,
+  `exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero`, and
   `exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero`: constructing strictly positive
   elements from positive families not jointly annihilated by any nonzero positive functional.
 * `TauCeti.CStarAlgebra.exists_isStrictlyPositive_iff_exists_seq_isIncreasingApproximateUnit`,
@@ -620,12 +621,13 @@ theorem isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*}
   exact hφ (hsep φ hterm0)
 
 /-- If `b : ι → A` is a countable family of nonnegative elements such that no nonzero positive
-continuous linear functional vanishes on every `b i`, then `A` admits a strictly positive element;
-see `isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero` for an explicit `tsum`
-construction. -/
-theorem exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*} [Countable ι]
-    {b : ι → A} (hb : ∀ i, 0 ≤ b i) (hsep : ∀ φ : A →P[ℂ] ℂ, (∀ i, φ (b i) = 0) → φ = 0) :
-    ∃ h : A, CStarAlgebra.IsStrictlyPositive h := by
+continuous linear functional vanishes on every `b i`, then there are weights `w i > 0` for which
+`∑' i, w i • b i` converges in norm to a strictly positive element. -/
+theorem exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*}
+    [Countable ι] {b : ι → A} (hb : ∀ i, 0 ≤ b i)
+    (hsep : ∀ φ : A →P[ℂ] ℂ, (∀ i, φ (b i) = 0) → φ = 0) :
+    ∃ w : ι → ℝ, (∀ i, 0 < w i) ∧ Summable (fun i ↦ w i • b i) ∧
+      CStarAlgebra.IsStrictlyPositive (∑' i, w i • b i) := by
   let _ : Encodable ι := Encodable.ofCountable ι
   let w : ι → ℝ := fun i => (2 : ℝ)⁻¹ ^ (Encodable.encode i + 1) * (1 + ‖b i‖)⁻¹
   let f : ι → A := fun i => w i • b i
@@ -645,11 +647,23 @@ theorem exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero {ι : Type
     have hnat : Summable (fun n : ℕ => (2 : ℝ)⁻¹ ^ (n + 1)) := by
       simpa [pow_succ'] using summable_geometric_two.mul_left (2 : ℝ)⁻¹
     exact hnat.comp_injective Encodable.encode_injective
-  refine ⟨∑' i, f i, isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero hf_nonneg
-    (Summable.of_norm_bounded hgeom hf_norm) fun φ hterm0 => hsep φ fun i => ?_⟩
+  have hsum : Summable f := .of_norm_bounded hgeom hf_norm
+  refine ⟨w, hw_pos, hsum, isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero hf_nonneg
+    hsum fun φ hterm0 => hsep φ fun i => ?_⟩
   have hsmul : ((w i : ℝ) : ℂ) * φ (b i) = 0 := by
     simpa [f, ← Complex.coe_smul, map_smul, smul_eq_mul] using hterm0 i
   exact (mul_eq_zero.mp hsmul).resolve_left (Complex.ofReal_ne_zero.mpr (hw_pos i).ne')
+
+/-- If `b : ι → A` is a countable family of nonnegative elements such that no nonzero positive
+continuous linear functional vanishes on every `b i`, then `A` admits a strictly positive element;
+see `exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero` for one of the form
+`∑' i, w i • b i`. -/
+theorem exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*} [Countable ι]
+    {b : ι → A} (hb : ∀ i, 0 ≤ b i) (hsep : ∀ φ : A →P[ℂ] ℂ, (∀ i, φ (b i) = 0) → φ = 0) :
+    ∃ h : A, CStarAlgebra.IsStrictlyPositive h :=
+  let ⟨_, _, _, h⟩ :=
+    exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero hb hsep
+  ⟨_, h⟩
 
 /-- A C⋆-algebra has a strictly positive element if and only if it admits a countable left
 approximate unit. -/
