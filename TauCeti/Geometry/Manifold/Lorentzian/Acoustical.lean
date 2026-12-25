@@ -219,11 +219,11 @@ section Causal
 
 variable {p : U} {w : TangentSpace (𝓘(ℝ).prod J) p}
 
-/-- The pairing of a vector with itself is that of its components for the acoustical form. -/
-private theorem toBilinForm_acousticalMetric_apply_self (w : TangentSpace (𝓘(ℝ).prod J) p) :
-    (acousticalMetric h hc hv hc₀ p).toBilinForm w w =
+/-- The pairing of two vectors is that of their components for the acoustical form. -/
+private theorem toBilinForm_acousticalMetric_apply (u w : TangentSpace (𝓘(ℝ).prod J) p) :
+    (acousticalMetric h hc hv hc₀ p).toBilinForm u w =
       (h.inner p.val.2).toBilinForm.acousticalForm (c p) (v p.val.1 p.val.2)
-        (openTangentSpaceTimeProdEquiv p w) (openTangentSpaceTimeProdEquiv p w) := by
+        (openTangentSpaceTimeProdEquiv p u) (openTangentSpaceTimeProdEquiv p w) := by
   rw [toBilinForm_acousticalMetric, LinearMap.BilinForm.congr_apply,
     ContinuousLinearEquiv.toLinearEquiv_symm, LinearEquiv.symm_symm,
     ContinuousLinearEquiv.coe_toLinearEquiv]
@@ -235,7 +235,7 @@ theorem isTimelike_acousticalMetric_iff_acousticalForm :
       ((h.inner p.val.2).toBilinForm.acousticalForm (c p) (v p.val.1 p.val.2)).IsTimelike
         (openTangentSpaceTimeProdEquiv p w) := by
   rw [LinearMap.BilinForm.isTimelike_iff, LinearMap.BilinForm.isTimelike_iff,
-    toBilinForm_acousticalMetric_apply_self]
+    toBilinForm_acousticalMetric_apply]
 
 /-- A vector is causal for the acoustical metric exactly when its components are for the
 acoustical form. -/
@@ -244,7 +244,7 @@ theorem isCausal_acousticalMetric_iff_acousticalForm :
       ((h.inner p.val.2).toBilinForm.acousticalForm (c p) (v p.val.1 p.val.2)).IsCausal
         (openTangentSpaceTimeProdEquiv p w) := by
   rw [LinearMap.BilinForm.isCausal_iff, LinearMap.BilinForm.isCausal_iff,
-    toBilinForm_acousticalMetric_apply_self,
+    toBilinForm_acousticalMetric_apply,
     map_ne_zero_iff _ (openTangentSpaceTimeProdEquiv p).injective]
 
 /-- A vector is null for the acoustical metric exactly when its components are for the acoustical
@@ -254,7 +254,7 @@ theorem isNull_acousticalMetric_iff_acousticalForm :
       ((h.inner p.val.2).toBilinForm.acousticalForm (c p) (v p.val.1 p.val.2)).IsNull
         (openTangentSpaceTimeProdEquiv p w) := by
   rw [LinearMap.BilinForm.isNull_iff, LinearMap.BilinForm.isNull_iff,
-    toBilinForm_acousticalMetric_apply_self,
+    toBilinForm_acousticalMetric_apply,
     map_ne_zero_iff _ (openTangentSpaceTimeProdEquiv p).injective]
 
 /-- **The open sound cone.** The vector `∂_t + Y` is timelike exactly when `|Y - v|_h < |c|`. -/
@@ -299,7 +299,7 @@ theorem isSpacelike_acousticalMetric_of_fst_eq_zero
     (h := (h.inner p.val.2).toBilinForm) (c := c p) (v := v p.val.1 p.val.2)
     (h.toRiemannianMetric.posDef_toQuadraticMap_toBilinForm_inner p.val.2)
     (p := openTangentSpaceTimeProdEquiv p w) (LinearMap.mem_ker.mpr hw)
-  rwa [LinearMap.BilinForm.isSpacelike_iff, ← toBilinForm_acousticalMetric_apply_self h hc hv hc₀,
+  rwa [LinearMap.BilinForm.isSpacelike_iff, ← toBilinForm_acousticalMetric_apply h hc hv hc₀,
     map_eq_zero_iff _ (openTangentSpaceTimeProdEquiv p).injective,
     ← LinearMap.BilinForm.isSpacelike_iff] at this
 
@@ -390,9 +390,7 @@ theorem isFutureCausal_acousticalTimeOrientation_iff_fst_pos :
         0 < (openTangentSpaceTimeProdEquiv p w).1 := by
   rw [acousticalTimeOrientation_eq_mk, LorentzianMetric.TimeOrientation.isFutureCausal_mk_iff,
     LorentzianMetric.apply_comm, ← ContinuousLinearMap.toBilinForm_apply,
-    toBilinForm_acousticalMetric, LinearMap.BilinForm.congr_apply,
-    ContinuousLinearEquiv.toLinearEquiv_symm, LinearEquiv.symm_symm,
-    ContinuousLinearEquiv.coe_toLinearEquiv, openTangentSpaceTimeProdEquiv_acousticalMaterialField,
+    toBilinForm_acousticalMetric_apply, openTangentSpaceTimeProdEquiv_acousticalMaterialField,
     LinearMap.BilinForm.acousticalForm_mk_one_velocity_neg_iff (hc₀ p p.property)]
 
 /-- **Future-directed causal vectors of an acoustical metric.** The vector `(a, X)` is
@@ -409,7 +407,7 @@ theorem isFutureCausal_acousticalTimeOrientation_iff :
   rw [isFutureCausal_acousticalTimeOrientation_iff_fst_pos, and_comm]
   refine and_congr_right fun ha ↦ ?_
   have hw : w ≠ 0 := fun hw ↦ ha.ne' (by simp [hw])
-  rw [LinearMap.BilinForm.isCausal_iff, and_iff_left hw, toBilinForm_acousticalMetric_apply_self,
+  rw [LinearMap.BilinForm.isCausal_iff, and_iff_left hw, toBilinForm_acousticalMetric_apply,
     LinearMap.BilinForm.acousticalForm_apply, ContinuousLinearMap.toBilinForm_apply,
     neg_add_nonpos_iff, mul_pow, sq (openTangentSpaceTimeProdEquiv p w).1]
 
@@ -430,7 +428,7 @@ theorem isFutureTimelike_acousticalTimeOrientation_iff :
       ((openTangentSpaceTimeProdEquiv p w).2 -
         (openTangentSpaceTimeProdEquiv p w).1 • v p.val.1 p.val.2) <
         (c p * (openTangentSpaceTimeProdEquiv p w).1) ^ 2 := by
-    rw [LinearMap.BilinForm.isTimelike_iff, toBilinForm_acousticalMetric_apply_self,
+    rw [LinearMap.BilinForm.isTimelike_iff, toBilinForm_acousticalMetric_apply,
       LinearMap.BilinForm.acousticalForm_apply, ContinuousLinearMap.toBilinForm_apply,
       neg_add_lt_iff_lt_add, add_zero, mul_pow, sq (openTangentSpaceTimeProdEquiv p w).1]
   rw [LorentzianMetric.TimeOrientation.isFutureTimelike_iff,

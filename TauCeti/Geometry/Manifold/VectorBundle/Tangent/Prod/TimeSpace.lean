@@ -144,7 +144,8 @@ private theorem mfderiv_prod_model_apply (f : 𝕜 × E → F) (q : 𝕜 × E)
   simp only [tangentSpaceTimeProdEquiv_apply, tangentSpaceProdEquiv_apply,
     NormedSpace.fromTangentSpace_apply]
   -- The tangent spaces of the model spaces `𝕜 × E` and `F` are `𝕜 × E` and `F` by definition, so
-  -- `mfderiv_modelProd_eq_fderiv` applies to `w`, which is the pair of its components by `Prod` eta.
+  -- `mfderiv_modelProd_eq_fderiv` applies to `w`, which is the pair of its components by `Prod`
+  -- eta.
   exact congr($(mfderiv_modelProd_eq_fderiv f q) w)
 
 /-- The manifold derivative of the restriction of `f : 𝕜 × E → F` to an open subset is the
