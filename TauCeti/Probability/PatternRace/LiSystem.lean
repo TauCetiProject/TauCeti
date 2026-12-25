@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.PatternRace.Winner
 import TauCeti.Data.ENat.ENNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
+import TauCeti.MeasureTheory.MeasurableSpace.Eval
 
 /-!
 # Li's linear system for a race between patterns
@@ -62,16 +63,6 @@ namespace TauCeti.Probability.PatternRace
 variable {α Ω ι : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] [DecidableEq α]
   [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → α} {μ : Measure α} {A : ι → List α}
   {h : List α} {j : ι}
-
-/-- For measurable letters, the correlation with `v` of the word seen at a measurable random time
-is measurable. -/
-private theorem measurable_correlation_observed_toNat (hX : ∀ n, Measurable (X n))
-    {T : Ω → ℕ∞} (hT : Measurable T) (v : List α) :
-    Measurable fun ω ↦ correlation μ (observed h X ω (T ω).toNat) v := by
-  have : Measurable fun p : Ω × ℕ ↦ correlation μ (observed h X p.1 p.2) v :=
-    measurable_from_prod_countable_left (measurable_correlation_observed hX μ v)
-  exact this.comp (measurable_id.prodMk
-    ((Measurable.of_discrete (f := ENat.toNat)).comp hT))
 
 /-- The mean length of the race between countably many patterns is at most the sum of the fair
 payoffs of the nonempty prefixes of `A j`, minus the correlation of the history with `A j`, if the
@@ -148,7 +139,11 @@ theorem integral_correlation_raceTime [Countable ι] (hX : IsIIDLetters P X μ)
       ENat.toReal_toENNReal]
   rw [hlen]
   refine tendsto_nhds_unique (tendsto_integral_of_dominated_convergence _
-    (fun n ↦ (measurable_correlation_observed_toNat hX.measurable (hT n) _).aestronglyMeasurable)
+    (F := fun (n : ℕ) ω ↦
+      correlation μ (observed h X ω (min (raceTime A h X ω) n).toNat) (A j))
+    (fun n ↦ ((Measurable.of_eval (measurable_correlation_observed hX.measurable μ
+      (A j))).eval_index ((Measurable.of_discrete (f := ENat.toNat)).comp
+        (hT n))).aestronglyMeasurable)
     (integrable_const _) (fun n ↦ ae_of_all _ fun ω ↦
       (Real.norm_of_nonneg (correlation_nonneg μ _ _)).trans_le
         (correlation_le_sum_chainPayoff_take μ _ _))
