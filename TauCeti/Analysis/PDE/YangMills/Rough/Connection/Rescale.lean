@@ -101,7 +101,8 @@ theorem ae_curvatureNorm_rescale : ∀ᵐ x ∂μ, x ∈ Opens.comap (smulAddMap
         (D.ae_curvatureNorm_eq hd (hF i))] with x hx hi
       rw [smulAddMap_apply] at hx
       rw [hx ((P.mem_cover_rescale hc b).1 hi),
-        ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_sq_smul, smul_eq_mul]
+        ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_smul,
+        Real.norm_of_nonneg (sq_nonneg c)]
   exact key.mono fun x hx h => (hx h).symm
 
 /-- **Scaling of the `L^q` norms of the curvature**: the pullback along `x ↦ c x + b` multiplies

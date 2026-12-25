@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
 public import TauCeti.MeasureTheory.Function.LpSeminorm.ConcentrationRadius
+import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 
 /-!
 # Concentration radii of rough connection potentials
@@ -390,7 +391,8 @@ theorem innerConcentrationRadius_dilate {Ω' : Opens E} {c : ℝ} (hc : 0 < c)
   rcases (finrank ℝ E).eq_zero_or_pos with hd | hd
   · rw [innerConcentrationRadius_eq_top_of_finrank_eq_zero hd,
       innerConcentrationRadius_eq_top_of_finrank_eq_zero hd, ENNReal.mul_top (by simpa using hc)]
-  · simp_rw [ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_sq_smul]
+  · simp_rw [ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_smul,
+      Real.norm_of_nonneg (sq_nonneg c)]
     exact μ.innerConcentrationRadius_smul_comp_smul
       (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) hc
       (abs_sq_eq_rpow_finrank_div hd c) η Ω
@@ -411,7 +413,8 @@ theorem outerConcentrationRadius_dilate {c : ℝ} (hc : 0 < c) :
   rcases (finrank ℝ E).eq_zero_or_pos with hd | hd
   · rw [outerConcentrationRadius_eq_zero_of_finrank_eq_zero hd,
       outerConcentrationRadius_eq_zero_of_finrank_eq_zero hd, mul_zero]
-  · simp_rw [ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_sq_smul]
+  · simp_rw [ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_smul,
+      Real.norm_of_nonneg (sq_nonneg c)]
     exact μ.outerConcentrationRadius_smul_comp_smul
       (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) hc
       (abs_sq_eq_rpow_finrank_div hd c) η

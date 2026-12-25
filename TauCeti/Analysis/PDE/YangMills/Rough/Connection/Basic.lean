@@ -213,7 +213,7 @@ theorem memLpLoc_curvatureNorm (hd : 3 ≤ finrank ℝ E) :
     rwa [P.iSup_cover] at h
   refine (memLpLoc_iSup_iff _).2 fun i => ?_
   obtain ⟨F, hF⟩ := (D.isRoughPotential i).exists_hasCurvatureOn
-  refine (hF.memLpLoc_sqrt_bilinearHilbertSchmidtEnergy (D.isRoughPotential i)).congr_ae ?_
+  refine (hF.memLpLoc_sqrt_half_bilinearHilbertSchmidtEnergy (D.isRoughPotential i)).congr_ae ?_
   refine (ae_restrict_iff' (P.cover i).isOpen.measurableSet).2 ?_
   exact (D.ae_curvatureNorm_eq hd hF).mono fun x hx hi => (hx hi).symm
 

@@ -47,10 +47,7 @@ under the dilations `A ↦ c A(c ·)`; in dimension `d` a dilation multiplies it
 * `TauCeti.CompactMatrixStructureGroup.IsFiniteEnergyPotential`: finite-energy potentials, which
   are the rough potentials with square integrable curvature
   (`TauCeti.CompactMatrixStructureGroup.isFiniteEnergyPotential_iff`).
-* `ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_sq_smul`: `|c² Φ| = c² |Φ|` for a
-  curvature value `Φ`.
-* `MeasureTheory.MemLp.sqrt_half_bilinearHilbertSchmidtEnergy`: `|F|` is in `Lᵖ` if `F` is.
-* `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.memLpLoc_sqrt_bilinearHilbertSchmidtEnergy`:
+* `CompactMatrixStructureGroup.HasCurvatureOn.memLpLoc_sqrt_half_bilinearHilbertSchmidtEnergy`:
   `|F|` is in `L^{d/2}_loc` for a rough potential.
 * `TauCeti.CompactMatrixStructureGroup.energy_dilate`: the scaling of the energy.
 * `TauCeti.CompactMatrixStructureGroup.energy_Ad`: invariance under constant gauge
@@ -163,30 +160,9 @@ theorem HasCurvatureOn.energy_lt_top_iff
       gcongr
       exact (F x).bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm⟩
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The size `|c² Φ|` of a scaled curvature value is `c² |Φ|`. -/
-theorem _root_.ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_sq_smul (c : ℝ)
-    (Φ : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :
-    √(2⁻¹ * (c ^ 2 • Φ).bilinearHilbertSchmidtEnergy) =
-      c ^ 2 • √(2⁻¹ * Φ.bilinearHilbertSchmidtEnergy) := by
-  have hsmul : 2⁻¹ * (c ^ 2 • Φ).bilinearHilbertSchmidtEnergy =
-      (c ^ 2) ^ 2 * (2⁻¹ * Φ.bilinearHilbertSchmidtEnergy) := by
-    rw [ContinuousLinearMap.bilinearHilbertSchmidtEnergy_smul, Real.norm_of_nonneg (sq_nonneg c)]
-    ring
-  rw [hsmul, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (sq_nonneg c), smul_eq_mul]
-
-omit [BorelSpace E] in
-/-- A curvature in `Lᵖ` for the operator norm has its size `|F|` in `Lᵖ`: the normalisation `½` of
-`MeasureTheory.MemLp.sqrt_bilinearHilbertSchmidtEnergy`. -/
-theorem _root_.MeasureTheory.MemLp.sqrt_half_bilinearHilbertSchmidtEnergy {p : ℝ≥0∞}
-    {ν : Measure E} (hF : MemLp F p ν) :
-    MemLp (fun x ↦ √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) p ν := by
-  simpa only [Real.sqrt_mul (inv_nonneg.2 zero_le_two)] using
-    hF.sqrt_bilinearHilbertSchmidtEnergy.const_mul √2⁻¹
-
 /-- **The size `|F| = (½ ∑_{j,k} |F_{jk}|²)^{1/2}` of the curvature of a rough potential lies in
 `L^{d/2}_loc`**, in dimension `d`. -/
-theorem HasCurvatureOn.memLpLoc_sqrt_bilinearHilbertSchmidtEnergy [μ.IsAddHaarMeasure]
+theorem HasCurvatureOn.memLpLoc_sqrt_half_bilinearHilbertSchmidtEnergy [μ.IsAddHaarMeasure]
     (h : S.HasCurvatureOn Ω A F μ) (hA : S.IsRoughPotential Ω A μ) :
     MemLpLoc (finrank ℝ E / 2) Ω (fun x => √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) μ :=
   memLpLoc_iff.2 fun K hKΩ hK =>
