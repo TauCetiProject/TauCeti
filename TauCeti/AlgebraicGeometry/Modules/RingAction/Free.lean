@@ -78,7 +78,9 @@ theorem isTensorFreeAt_iff_of_iso {N : S.Modules} {act : R →+* End M} {actN : 
   let E : Γ(M, U) ≃ₗ[Γ(S, U) ⊗[ℤ] R] Γ(N, U) :=
     { toFun := e.hom.app U
       map_add' := map_add _
-      map_smul' := app_sectionsTensorAction_of_comm he U
+      map_smul' t m := by
+        rw [RingHom.id_apply, sectionsTensorModule_smul, sectionsTensorModule_smul]
+        exact app_sectionsTensorAction_of_comm he U t m
       invFun := e.inv.app U
       left_inv := e.modules_hom_inv_id_app_apply U
       right_inv := e.modules_inv_hom_id_app_apply U }
@@ -101,10 +103,18 @@ theorem IsTensorFreeAt.pullbackAction [M.IsQuasicoherent] {act : R →+* End M} 
   have := isScalarTower_sectionsTensorModule (Scheme.Modules.pullbackAction act f) V
   let φ : Γ(S, U) ⊗[ℤ] R →ₐ[Γ(S, U)] Γ(T, V) ⊗[ℤ] R :=
     Algebra.TensorProduct.map (Algebra.ofId Γ(S, U) Γ(T, V)) (.id ℤ R)
+  have hφ_apply (a : Γ(S, U) ⊗[ℤ] R) :
+      φ a = Algebra.TensorProduct.map (f.appLE U V hVU).hom.toIntAlgHom (.id ℤ R) a := by
+    induction a using TensorProduct.inductionOn with
+    | tmul s r =>
+      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, Algebra.ofId_apply,
+        RingHom.algebraMap_toAlgebra, RingHom.toIntAlgHom_apply]
+    | add a b ha hb => rw [map_add, map_add, ha, hb]
   have hφ : IsBaseChange Γ(T, V) φ.toLinearMap :=
     isBaseChange_tensorProduct_map (R := ℤ) (P := R) _ (IsBaseChange.linearMap Γ(S, U) Γ(T, V))
   refine ⟨hφ.basisOfAlgHom (f.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU) (fun a m ↦ ?_) b⟩
-  rw [LinearMap.coe_toLinearMapOfCompHom]
+  rw [LinearMap.coe_toLinearMapOfCompHom, sectionsTensorModule_smul, sectionsTensorModule_smul,
+    hφ_apply]
   exact pullbackSectionsLE_sectionsTensorAction act f hVU a m
 
 /-- A basis of `Γ(M, U)` over `Γ(S, U) ⊗[ℤ] R` and a basis of `R` over `ℤ` give a basis of
