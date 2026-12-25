@@ -51,7 +51,9 @@ is a boundary have the same homology class
 (`HomologicalComplex.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d`); conversely, cycles with the same
 class differ by the boundary of an element of degree `c.prev n`
 (`HomologicalComplex.moduleCat_homologyπ_eq_iff`), and a cycle has zero homology class exactly
-when it is a boundary (`HomologicalComplex.moduleCat_homologyπ_eq_zero_iff`); where no
+when it is a boundary (`HomologicalComplex.moduleCat_homologyπ_eq_zero_iff`); a scalar kills the
+homology exactly when it carries cycles to boundaries
+(`HomologicalComplex.forall_smul_homology_eq_zero_iff`); where no
 differential enters, such as in degree zero of a cochain complex, a cycle with zero class is zero
 (`HomologicalComplex.moduleCat_eq_zero_of_homologyπ_eq_zero`).
 In the explicit homology `ker d ⧸ range d` of the short complex `K.sc' i n k`, the class of a
@@ -531,6 +533,20 @@ noncomputable def moduleCatCyclesMk (x : K.X n) (m : ι) (hm : c.next n = m)
 lemma iCycles_moduleCatCyclesMk (x : K.X n) (m : ι) (hm : c.next n = m)
     (hx : K.d n m x = 0) : K.iCycles n (K.moduleCatCyclesMk x m hm hx) = x :=
   (K.sc n).moduleCatCyclesIso_inv_iCycles_apply _
+
+variable {n} in
+/-- A scalar kills the degree-`n` homology of a complex of modules exactly when it carries the
+elements of `K.X n` killed by the differential to boundaries. -/
+lemma forall_smul_homology_eq_zero_iff {l m : ι} (hl : c.prev n = l) (hm : c.next n = m) (r : R) :
+    (∀ x : K.homology n, r • x = 0) ↔
+      ∀ z : K.X n, K.d n m z = 0 → ∃ w : K.X l, K.d l n w = r • z := by
+  refine ⟨fun h z hz ↦ ?_, fun h x ↦ ?_⟩
+  · obtain ⟨w, hw⟩ := (K.moduleCat_homologyπ_eq_zero_iff_exists_d_eq hl
+      (r • K.moduleCatCyclesMk z m hm hz)).mp (by rw [map_smul, h])
+    exact ⟨w, by rw [hw, map_smul, iCycles_moduleCatCyclesMk]⟩
+  · obtain ⟨z, rfl⟩ := K.moduleCat_homologyπ_surjective n x
+    rw [← map_smul, K.moduleCat_homologyπ_eq_zero_iff_exists_d_eq hl, map_smul]
+    exact h _ (K.moduleCat_d_iCycles_apply n m z)
 
 section HomologyClass
 
