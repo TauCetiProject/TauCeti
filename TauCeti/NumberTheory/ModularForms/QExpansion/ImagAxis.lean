@@ -57,37 +57,11 @@ theorem norm_resToImagAxis_le_of_hasSum_cexp {a : ℕ → ℂ} (hN : 0 < N) (ha0
     {t : ℝ} (ht : 1 ≤ t) :
     ‖resToImagAxis f t‖ ≤ Real.exp (2 * π / N) *
       (∑' n : ℕ, ‖a n‖ * Real.exp (-(2 * π * n * 1 / N))) * Real.exp (-(2 * π / N) * t) := by
-  have hs := fun t (ht : 0 < t) ↦
-    summable_norm_mul_exp_of_summable_cexp hN (fun τ ↦ (hf τ).summable) ht
-  have hterm : ∀ n : ℕ, ‖a n‖ * Real.exp (-(2 * π * n * t / N)) ≤
-      Real.exp (2 * π / N) * Real.exp (-(2 * π / N) * t) *
-        (‖a n‖ * Real.exp (-(2 * π * n * 1 / N))) := by
-    intro n
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp [ha0]
-    have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have key : 0 ≤ 2 * π / N * (((n : ℝ) - 1) * (t - 1)) :=
-      mul_nonneg (by positivity) (mul_nonneg (by linarith) (by linarith))
-    have he : Real.exp (-(2 * π * n * t / N)) ≤ Real.exp (2 * π / N) *
-        Real.exp (-(2 * π / N) * t) * Real.exp (-(2 * π * n * 1 / N)) := by
-      rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
-      have : -(2 * π * n * t / N) = 2 * π / N + -(2 * π / N) * t + -(2 * π * n * 1 / N) -
-          2 * π / N * (((n : ℝ) - 1) * (t - 1)) := by ring
-      linarith
-    calc ‖a n‖ * Real.exp (-(2 * π * n * t / N)) ≤ ‖a n‖ * (Real.exp (2 * π / N) *
-          Real.exp (-(2 * π / N) * t) * Real.exp (-(2 * π * n * 1 / N))) :=
-          mul_le_mul_of_nonneg_left he (norm_nonneg _)
-      _ = _ := by ring
-  calc ‖resToImagAxis f t‖ ≤ ∑' n : ℕ, ‖a n‖ * Real.exp (-(2 * π * n * t / N)) :=
-        (hasSum_resToImagAxis_of_hasSum_cexp hf (by linarith)).norm_le_of_bounded
-          (hs t (by linarith)).hasSum fun n ↦ by
-            rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-    _ ≤ ∑' n : ℕ, Real.exp (2 * π / N) * Real.exp (-(2 * π / N) * t) *
-        (‖a n‖ * Real.exp (-(2 * π * n * 1 / N))) :=
-        Summable.tsum_le_tsum hterm (hs t (by linarith)) ((hs 1 one_pos).mul_left _)
-    _ = _ := by
-        rw [tsum_mul_left]
-        ring
+  have ht0 : 0 < t := one_pos.trans_le ht
+  rw [resToImagAxis_of_pos _ ht0]
+  refine (norm_le_mul_exp_of_hasSum_cexp (m := 1) hN (by simpa using ha0) hf one_pos
+    (by simpa using ht)).trans_eq ?_
+  simp [mul_div_right_comm]
 
 /-- **Rapid decay at `i∞`.** If `f(τ) = ∑ a(n) exp(2πi n τ / N)` on `ℍ` with `N > 0` and
 `a(0) = 0`, then `t ^ s ‖f(it)‖ → 0` as `t → ∞`, for every real `s`. For the explicit exponential
