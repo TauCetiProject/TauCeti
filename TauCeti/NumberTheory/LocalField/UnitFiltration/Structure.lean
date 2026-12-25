@@ -82,18 +82,6 @@ theorem isTopologicallyFinitelyGenerated_unitFiltration_one [CharZero K] :
   obtain ⟨y, hy, hyx⟩ := hx
   exact ⟨⟨y, unitFiltration_antitone (by omega) hy⟩, Subtype.ext hyx⟩
 
-/-- The torsion subgroup of the principal units is the group of `p`-power roots of unity, `p`
-being the residue characteristic. -/
-theorem mem_torsion_unitFiltration_one_iff (p : ℕ) [CharP 𝓀[K] p] (u : unitFiltration K 1) :
-    u ∈ CommGroup.torsion (unitFiltration K 1) ↔ (u : Kˣ) ∈ pPowerRootsOfUnity p K := by
-  rw [CommGroup.mem_torsion, ← Submonoid.isOfFinOrder_coe]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simpa [ringChar.eq 𝓀[K] p] using
-      mem_pPowerRootsOfUnity_of_mem_unitFiltration_one u.property h
-  · obtain ⟨k, hk⟩ := (mem_pPowerRootsOfUnity_iff p K u).1 h
-    exact isOfFinOrder_iff_pow_eq_one.2
-      ⟨p ^ k, pow_pos (CharP.char_is_prime 𝓀[K] p).pos k, hk⟩
-
 variable (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
 
 /-- **The rank of the principal units.** For the `p`-adic power module structure, the principal

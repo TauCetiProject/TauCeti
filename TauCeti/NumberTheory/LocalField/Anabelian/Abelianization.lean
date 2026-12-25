@@ -198,12 +198,10 @@ index `d / f` of `G_K^ab` is the absolute ramification index of `K`. -/
 theorem ramificationIndex_absoluteGaloisGroupAbelianization :
     ramificationIndex (Field.absoluteGaloisGroupAbelianization K) =
       absoluteRamificationIndex K p := by
-  -- The fundamental identity `e · f = [K : ℚ_[p]]`, with `e` read as the valuation of `p`.
+  -- The fundamental identity `e · f = [K : ℚ_[p]]`.
   have hef : absoluteRamificationIndex K p * inertiaDegree ℚ_[p] K = Module.finrank ℚ_[p] K := by
-    rw [← TauCeti.ramificationIndex_mul_inertiaDegree ℚ_[p] K,
-      absoluteRamificationIndex_eq_natCastValuation, natCastValuation_eq_ramificationIndex_mul
-        (K := ℚ_[p]) p (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero),
-      Padic.natCastValuation_self, mul_one]
+    rw [absoluteRamificationIndex_eq_ramificationIndex]
+    exact TauCeti.ramificationIndex_mul_inertiaDegree ℚ_[p] K
   rw [ramificationIndex_def, localDegree_absoluteGaloisGroupAbelianization K p,
     residueDegree_absoluteGaloisGroupAbelianization K p, ← hef, Nat.cast_mul,
     mul_div_cancel_right₀ _ (Nat.cast_ne_zero.mpr inertiaDegree_pos.ne')]

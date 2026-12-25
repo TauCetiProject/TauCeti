@@ -37,6 +37,8 @@ The definition is confined to mixed characteristic by requiring an algebra struc
 * `TauCeti.FinitePadicExtension.continuousSMul`: scalar multiplication by `ℚ_[p]` on a finite
   extension is continuous.
 * `TauCeti.FinitePadicExtension.charZero`: a finite extension of `ℚ_[p]` has characteristic zero.
+* `TauCeti.absoluteRamificationIndex_eq_ramificationIndex`: the absolute ramification index is
+  the ramification index of `K/ℚ_[p]`.
 * `TauCeti.absoluteRamificationIndex_pos`: the absolute ramification index is positive.
 * `TauCeti.absoluteRamificationIndex_eq_natCastValuation`: the absolute ramification index is
   the normalized valuation of `p` in `K`.
@@ -135,6 +137,11 @@ variable (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
 def absoluteRamificationIndex (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p] : ℕ :=
   ramificationIndex ℚ_[p] K
+
+/-- The absolute ramification index of `K` is the ramification index of `K/ℚ_[p]`. -/
+theorem absoluteRamificationIndex_eq_ramificationIndex :
+    absoluteRamificationIndex K p = ramificationIndex ℚ_[p] K := by
+  rw [absoluteRamificationIndex]
 
 /-- The absolute ramification index is positive. -/
 theorem absoluteRamificationIndex_pos : 0 < absoluteRamificationIndex K p := by
