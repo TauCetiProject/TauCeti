@@ -334,6 +334,17 @@ theorem _root_.Subgroup.toMulAut_normalizerConjHom (g : Subgroup.normalizer (H :
     toMulAut (H.normalizerConjHom g) = H.normalizerMonoidHom g :=
   H.toMulEquiv_normalizerConj g
 
+/-- Under the inclusion of a subgroup, iterates of conjugation by a normalizer element
+agree with the iterates in the ambient group. -/
+@[simp] theorem _root_.Subgroup.coe_iterate_normalizerConj_apply {H : Subgroup G}
+    (s : Subgroup.normalizer (H : Set G))
+    (n : ℕ) (v : H) : ((H.normalizerConj s)^[n] v : G) =
+      (conj (s : G))^[n] v := by
+  have h : Function.Semiconj (Subtype.val : H → G) (H.normalizerConj s)
+      (conj (s : G)) := fun x ↦ by
+    rw [Subgroup.coe_normalizerConj_apply, conj_apply, Subgroup.coe_inv]
+  exact h.iterate_right n v
+
 end Normalizer
 
 end Group
