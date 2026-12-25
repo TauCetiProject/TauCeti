@@ -448,7 +448,7 @@ theorem norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero {E E'
     refine (norm_integral_le_of_norm_le ((hg1.const_mul Λ).const_mul ‖L‖)
       (hK.mono fun t ht ↦ ?_)).trans_eq (by simp only [integral_const_mul])
     calc ‖L (K (x - t)) (g t) - L (K x) (g t)‖
-        = ‖L (K (x - t) - K x) (g t)‖ := by rw [map_sub, ContinuousLinearMap.sub_apply]
+        = ‖L (K (x - t) - K x) (g t)‖ := by rw [L.map_sub₂]
       _ ≤ ‖L‖ * ‖K (x - t) - K x‖ * ‖g t‖ := L.le_opNorm₂ _ _
       _ ≤ ‖L‖ * (Λ * ‖t‖) * ‖g t‖ := by gcongr
       _ = ‖L‖ * (Λ * (‖t‖ * ‖g t‖)) := by ring
