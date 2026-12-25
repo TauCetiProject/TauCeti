@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Integral
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
