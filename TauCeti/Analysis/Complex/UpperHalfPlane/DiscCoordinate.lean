@@ -242,11 +242,65 @@ theorem coe_discCoordinateHomeomorph_symm_apply (z : ℍ) (w : 𝔻) :
     ((discCoordinateHomeomorph z).symm w : ℂ) = ((z : ℂ) - conj (z : ℂ) * w) / (1 - w) :=
   (rfl)
 
+/-- The rational inverse of the disc coordinate, as a complex-valued function. -/
+noncomputable def discCoordinateInv (z : ℍ) (t : ℂ) : ℂ :=
+  ((z : ℂ) - conj (z : ℂ) * t) / (1 - t)
+
+/-- The rational formula for the inverse disc coordinate. -/
+theorem discCoordinateInv_apply (z : ℍ) (t : ℂ) :
+    discCoordinateInv z t = ((z : ℂ) - conj (z : ℂ) * t) / (1 - t) := by
+  simp only [discCoordinateInv]
+
+/-- The rational inverse agrees with the inverse of the disc homeomorphism on its domain. -/
+theorem discCoordinateInv_eq_symm (z : ℍ) (t : Complex.UnitDisc) :
+    discCoordinateInv z t = ((discCoordinateHomeomorph z).symm t : ℂ) :=
+  (coe_discCoordinateHomeomorph_symm_apply z t).symm
+
+/-- The rational inverse evaluates to the original point at its disc coordinate. -/
+@[simp]
+theorem discCoordinateInv_discCoordinate (z w : ℍ) :
+    discCoordinateInv z (discCoordinate z w) = (w : ℂ) := by
+  simpa only [coe_discCoordinateHomeomorph_apply, Homeomorph.symm_apply_apply] using
+    discCoordinateInv_eq_symm z (discCoordinateHomeomorph z w)
+
+/-- The inverse chart formula at a complex point of the open unit disc. -/
+theorem discCoordinateInv_eq_symm_mk (z : ℍ) {t : ℂ} (ht : ‖t‖ < 1) :
+    discCoordinateInv z t = ((discCoordinateHomeomorph z).symm (.mk t ht) : ℂ) := by
+  simpa only [Complex.UnitDisc.coe_mk] using discCoordinateInv_eq_symm z (.mk t ht)
+
+/-- The inverse coordinate is holomorphic on the open unit disc. -/
+theorem analyticOnNhd_discCoordinateInv (z : ℍ) :
+    AnalyticOnNhd ℂ (discCoordinateInv z) (Metric.ball 0 1) := by
+  rw [funext (discCoordinateInv_apply z)]
+  exact analyticOnNhd_discCoordinateHomeomorph_symm z
+
+/-- The inverse coordinate is analytic at every point of the open unit disc. -/
+theorem analyticAt_discCoordinateInv (z : ℍ) {t : ℂ} (ht : ‖t‖ < 1) :
+    AnalyticAt ℂ (discCoordinateInv z) t :=
+  analyticOnNhd_discCoordinateInv z t (by simpa using ht)
+
+/-- The derivative of the inverse coordinate away from its pole at one. -/
+theorem hasDerivAt_discCoordinateInv (z : ℍ) {t : ℂ} (ht : t ≠ 1) :
+    HasDerivAt (discCoordinateInv z) (((z : ℂ) - conj (z : ℂ)) / (1 - t) ^ 2) t := by
+  rw [funext (discCoordinateInv_apply z)]
+  exact hasDerivAt_discCoordinateHomeomorph_symm z ht
+
+/-- The inverse chart takes the disc origin to its center. -/
+@[simp]
+theorem discCoordinateInv_zero (z : ℍ) : discCoordinateInv z 0 = (z : ℂ) := by
+  simp [discCoordinateInv_apply]
+
 /-- The disc coordinate recovers the point of the unit disc it came from. -/
 @[simp]
 theorem discCoordinate_discCoordinateHomeomorph_symm (z : ℍ) (w : 𝔻) :
     discCoordinate z ((discCoordinateHomeomorph z).symm w) = w :=
   congrArg ((↑) : 𝔻 → ℂ) ((discCoordinateHomeomorph z).apply_symm_apply w)
+
+/-- The disc coordinate recovers its input after the inverse chart on the open unit disc. -/
+theorem discCoordinate_ofComplex_discCoordinateInv (z : ℍ) {t : ℂ} (ht : ‖t‖ < 1) :
+    discCoordinate z (ofComplex (discCoordinateInv z t)) = t := by
+  rw [discCoordinateInv_eq_symm_mk z ht, ofComplex_apply,
+    discCoordinate_discCoordinateHomeomorph_symm, Complex.UnitDisc.coe_mk]
 
 /-- The range of the disc coordinate centred at any point is the open unit disc. -/
 theorem range_discCoordinate (z : ℍ) : Set.range (discCoordinate z) = Metric.ball 0 1 := by
@@ -323,6 +377,17 @@ theorem discCoordinate_specialLinearGroup_smul_of_smul_eq_self {g : SL(2, ℝ)} 
   rw [← Matrix.SpecialLinearGroup.toGL_smul]
   exact discCoordinate_smul_of_smul_eq_self (by simp)
     (by rwa [Matrix.SpecialLinearGroup.toGL_smul]) τ
+
+/-- The rotation at a special-linear fixed point multiplies the disc coordinate by the inverse
+square of the automorphy denominator. -/
+theorem discCoordinate_specialLinearGroup_smul_eq_inv_denom_sq_mul (g : SL(2, ℝ))
+    (z : ℍ) (hz : g • z = z) (w : ℍ) :
+    discCoordinate z (g • w) =
+      (denom (Matrix.SpecialLinearGroup.mapGL ℝ g) z)⁻¹ ^ 2 * discCoordinate z w := by
+  rw [discCoordinate_specialLinearGroup_smul_of_smul_eq_self hz,
+    ← Matrix.SpecialLinearGroup.mapGL_self_eq_toGL,
+    Matrix.SpecialLinearGroup.conj_denom_eq_inv_of_smul_eq_self hz]
+  simp only [div_eq_mul_inv, pow_two]
 
 /-- **The displacement from `conj z` under an element of `SL(2, ℝ)` fixing `z`**: the
 determinant-one case of `UpperHalfPlane.coe_smul_sub_conj_of_smul_eq_self`, in which the

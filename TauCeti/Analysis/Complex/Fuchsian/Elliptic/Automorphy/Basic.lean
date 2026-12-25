@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Linearizing
 public import TauCeti.Analysis.Complex.RootsOfUnity.TwistedDescent
 public import TauCeti.Analysis.Complex.UpperHalfPlane.AutomorphyExtension
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Complex.UpperHalfPlane.Elliptic.WeightGauge
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
@@ -312,7 +313,12 @@ theorem automorphyFrame_smul (k : ℤ) (r : ℕ) (q : stabilizer Γ z) {g : SL(2
 /-- The point of the upper half-plane, as a complex number, with coordinate `u` in `ψ`: the
 inverse of the disc coordinate applied to the inverse reparametrization. -/
 private def pointOf (u : ℂ) : ℂ :=
-  ((z : ℂ) - conj (z : ℂ) * ψ.toEquiv.invFun u) / (1 - ψ.toEquiv.invFun u)
+  discCoordinateInv z (ψ.toEquiv.invFun u)
+
+private theorem pointOf_eq :
+    ψ.pointOf = (fun w : ℂ ↦ ((z : ℂ) - conj (z : ℂ) * w) / (1 - w)) ∘ ψ.toEquiv.invFun := by
+  funext u
+  rw [pointOf, Function.comp_apply, discCoordinateInv_apply]
 
 private theorem pointOf_coordinate (τ : stabilizerBall Γ z ε) :
     ψ.pointOf (ψ.coordinate τ) = ((τ : ℍ) : ℂ) := by
@@ -320,14 +326,13 @@ private theorem pointOf_coordinate (τ : stabilizerBall Γ z ε) :
     rw [ψ.toEquiv_source, mem_ball_zero_iff]
     exact mem_ball_iff_norm_discCoordinate_lt.mp
       (mem_ball.mpr ((mem_stabilizerBall Γ z ε).1 τ.property))
-  have h := congrArg ((↑) : ℍ → ℂ) ((discCoordinateHomeomorph z).symm_apply_apply (τ : ℍ))
-  rw [coe_discCoordinateHomeomorph_symm_apply, coe_discCoordinateHomeomorph_apply] at h
-  rw [pointOf, coordinate_def, ψ.toEquiv.left_inv' hτ, h]
+  rw [pointOf, coordinate_def, ψ.toEquiv.left_inv' hτ, discCoordinateInv_discCoordinate]
 
 /-- The point with coordinate `u` depends holomorphically on `u`. -/
 private theorem differentiableAt_pointOf {u : ℂ} (hu : u ∈ ψ.toEquiv.target) :
-    DifferentiableAt ℂ ψ.pointOf u :=
-  (analyticOnNhd_discCoordinateHomeomorph_symm z _
+    DifferentiableAt ℂ ψ.pointOf u := by
+  rw [pointOf_eq]
+  exact (analyticOnNhd_discCoordinateHomeomorph_symm z _
     (ball_subset_ball (Real.tanh_lt_one _).le (ψ.mem_ball_invFun hu))).differentiableAt.comp _
       (ψ.differentiableOn_invFun.differentiableAt (ψ.isOpen_target.mem_nhds hu))
 
@@ -343,14 +348,17 @@ weight `k` it transforms under the rotations by a character
 (`Subgroup.LinearizingCoordinate.automorphyUntwist_smul`), and its twisted descent is
 `Subgroup.LinearizingCoordinate.automorphyDescent`. -/
 def automorphyUntwist (k : ℤ) (f : ℍ → ℂ) (u : ℂ) : ℂ :=
-  (ψ.pointOf u - conj (z : ℂ)) ^ k * f (ofComplex (ψ.pointOf u))
+  ellipticWeightGauge z k f (ψ.toEquiv.invFun u)
 
 /-- At the coordinate `u` of a point `τ` of the invariant disc, the untwisted function is
 `(τ - conj z) ^ k * f τ`. -/
 @[simp]
 theorem automorphyUntwist_coordinate (k : ℤ) (f : ℍ → ℂ) (τ : stabilizerBall Γ z ε) :
     ψ.automorphyUntwist k f (ψ.coordinate τ) = (((τ : ℍ) : ℂ) - conj (z : ℂ)) ^ k * f τ := by
-  rw [automorphyUntwist, pointOf_coordinate, ofComplex_apply]
+  rw [automorphyUntwist, ellipticWeightGauge_apply,
+    show discCoordinateInv z (ψ.toEquiv.invFun (ψ.coordinate τ)) =
+      ψ.pointOf (ψ.coordinate τ) by rw [pointOf],
+    pointOf_coordinate, ofComplex_apply, smul_eq_mul]
 
 /-- **The coefficient of a local section of the weight-`k` automorphy sheaf with respect to the
 frame** `Subgroup.LinearizingCoordinate.automorphyFrame ψ k r`, as a function of the local
@@ -377,14 +385,14 @@ disc at which the section is holomorphic. -/
 theorem differentiableAt_automorphyUntwist_coordinate {τ : stabilizerBall Γ z ε}
     (hfd : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f τ) :
     DifferentiableAt ℂ (ψ.automorphyUntwist k f) (ψ.coordinate τ) := by
-  have hP := ψ.differentiableAt_pointOf ((ψ.mem_target_iff _).mpr ⟨τ, rfl⟩)
+  have hu := (ψ.mem_target_iff _).mpr ⟨τ, rfl⟩
+  have ht : ‖ψ.toEquiv.invFun (ψ.coordinate τ)‖ < 1 :=
+    mem_ball_zero_iff.mp (ball_subset_ball (Real.tanh_lt_one _).le (ψ.mem_ball_invFun hu))
   have hF : DifferentiableAt ℂ (f ∘ ofComplex) (ψ.pointOf (ψ.coordinate τ)) := by
     rw [pointOf_coordinate]
     exact mdifferentiableAt_iff.mp hfd
-  have hne : ψ.pointOf (ψ.coordinate τ) - conj (z : ℂ) ≠ 0 := by
-    rw [pointOf_coordinate]
-    exact coe_sub_conj_ne_zero z τ
-  exact ((hP.sub_const _).zpow (Or.inl hne)).mul (hF.comp _ hP)
+  exact (differentiableAt_ellipticWeightGauge z k f ht hF).comp _
+    (ψ.differentiableOn_invFun.differentiableAt (ψ.isOpen_target.mem_nhds hu))
 
 /-- The untwisted local section is holomorphic on the set of coordinate values. -/
 theorem differentiableOn_automorphyUntwist (hfd : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f (ball z ε)) :
@@ -418,17 +426,15 @@ theorem automorphyUntwist_smul_coordinate
   have hζ : ζ • ψ.coordinate τ = ψ.coordinate (q • τ) := by
     rw [coordinate_smul, hq, rootsOfUnity.smul_eq_mul]
   set c₀ := denom (Matrix.SpecialLinearGroup.mapGL ℝ g) z
-  set D := denom (Matrix.SpecialLinearGroup.mapGL ℝ g) (τ : ℍ)
   have h₁ : c₀ ^ k = (c₀ ^ (-2 : ℤ)) ^ r :=
     (zpow_neg_two_pow_eq_zpow₀ (hk g hgΓ' hgz)).symm
-  have h₂ : D ^ (-k) * D ^ k = 1 := zpow_neg_mul_zpow_self k (denom_ne_zero _ _)
+  have hgauge := ellipticWeightGauge_discCoordinate_smul g hgz (τ : ℍ) f
+    (LinearMap.id : ℂ →ₗ[ℂ] ℂ) (by simpa [smul_eq_mul] using hf g hgΓ' hgz)
   rw [hζ, automorphyUntwist_coordinate, automorphyUntwist_coordinate,
-    coe_smul_stabilizerBall_of_coe_eq q hgq,
-    coe_specialLinearGroup_smul_sub_conj_of_smul_eq_self hgz, mul_zpow, mul_zpow, inv_zpow',
-    hf g hgΓ' hgz, ← hq, coe_stabilizerRotation_eq_denom_zpow q hgq, smul_eq_mul]
-  linear_combination
-    ((((τ : ℍ) : ℂ) - conj (z : ℂ)) ^ k * f τ * c₀ ^ k) * h₂ +
-      ((((τ : ℍ) : ℂ) - conj (z : ℂ)) ^ k * f τ) * h₁
+    coe_smul_stabilizerBall_of_coe_eq q hgq]
+  simp only [ellipticWeightGauge_discCoordinate, LinearMap.id_apply, smul_eq_mul]
+    at hgauge
+  rw [hgauge, ← hq, coe_stabilizerRotation_eq_denom_zpow q hgq, ← h₁, smul_eq_mul]
 
 /-- The untwisted local section transforms by the character `ζ ↦ ζ ^ r` of the rotations, when
 `denom g z ^ (2 * r + k) = 1` for the elements `g ∈ Γ'` fixing `z`. -/
@@ -713,7 +719,8 @@ private theorem deriv_pointOf_zero_ne_zero : deriv ψ.pointOf 0 ≠ 0 := by
   have hM := hasDerivAt_discCoordinateHomeomorph_symm z (zero_ne_one (α := ℂ))
   rw [sub_zero, one_pow, div_one, ← hinv0] at hM
   have hP : HasDerivAt ψ.pointOf (((z : ℂ) - conj (z : ℂ)) * deriv ψ.toEquiv.invFun 0) 0 :=
-    hM.comp 0 hd.hasDerivAt
+    by rw [pointOf_eq]
+       exact hM.comp 0 hd.hasDerivAt
   rw [hP.deriv]
   exact mul_ne_zero (coe_sub_conj_ne_zero z z) (ψ.deriv_invFun_ne_zero h0t)
 

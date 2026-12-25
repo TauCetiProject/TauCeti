@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RootsOfUnity.Descent
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Elliptic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Elliptic.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Manifold
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 

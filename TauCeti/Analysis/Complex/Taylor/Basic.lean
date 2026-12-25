@@ -66,6 +66,38 @@ theorem DifferentiableOn.hasFPowerSeriesOnBall_eball
   ext n
   simp [smul_comm ((n ! : ℂ)⁻¹) (y ^ n)]
 
+namespace TauCeti
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+/-- The ordinary Taylor coefficient at the disk origin. -/
+noncomputable def taylorCoeffZero (H : ℂ → V) (n : ℕ) : V :=
+  (n.factorial : ℂ)⁻¹ • iteratedDeriv n H 0
+/-- The Taylor coefficient at zero is the factorial-normalized iterated derivative. -/
+theorem taylorCoeffZero_def (H : ℂ → V) (n : ℕ) :
+    taylorCoeffZero H n = (n.factorial : ℂ)⁻¹ • iteratedDeriv n H 0 := by
+  simp only [taylorCoeffZero]
+
+/-- Taylor expansion and normal convergence on the given open disc. -/
+theorem hasFPowerSeriesOnBall_taylorCoeffZero [CompleteSpace V]
+    (H : ℂ → V) (r : ℝ) (hr : 0 < r)
+    (hH : DifferentiableOn ℂ H (Metric.ball 0 r)) :
+    HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (taylorCoeffZero H)) 0 (ENNReal.ofReal r) ∧
+    ∀ {z : ℂ}, z ∈ Metric.eball 0 (ENNReal.ofReal r) →
+      Summable fun n : ℕ ↦ ‖z ^ n • taylorCoeffZero H n‖ := by
+  have hH' : DifferentiableOn ℂ H (Metric.eball 0 (ENNReal.ofReal r)) := by
+    simpa only [Metric.eball_ofReal] using hH
+  have hR : HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (taylorCoeffZero H))
+      0 (ENNReal.ofReal r) := hH'.hasFPowerSeriesOnBall_eball (by simpa using hr)
+  refine ⟨hR, ?_⟩
+  intro z hz
+  have hz' : z ∈ Metric.eball (0 : ℂ) (mkPiRingSeries ℂ (taylorCoeffZero H)).radius :=
+    Metric.eball_subset_eball hR.r_le hz
+  simpa only [mkPiRingSeries_apply] using
+    (mkPiRingSeries ℂ (taylorCoeffZero H)).summable_norm_apply hz'
+
+end TauCeti
+
 /-- A scalar function `f : ℂ → ℂ` that is complex differentiable on an open extended disc
 `Metric.eball z₀ r` (`0 < r ≤ ∞`) admits its scalar iterated-derivative Taylor series
 `FormalMultilinearSeries.ofScalars ℂ (fun n ↦ (n ! : ℂ)⁻¹ * iteratedDeriv n f z₀)` on the full disc

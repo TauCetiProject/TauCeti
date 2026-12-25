@@ -85,21 +85,34 @@ theorem cyclicEigenProj_def (T : Module.End R M) (n : ℕ) [Invertible (n : R)] 
     T.cyclicEigenProj n ζ = (⅟(n : R)) • ∑ k ∈ Finset.range n, ((↑ζ⁻¹ : R) • T) ^ k :=
   (rfl)
 
-/-- When `T ^ n = 1` and `ζ ^ n = 1`, `T.cyclicEigenProj n ζ` maps every vector into
-`T.eigenspace (ζ : R)`. -/
-theorem cyclicEigenProj_apply_mem_eigenspace {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
-    {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) (x : M) :
+/-- The cyclic projector sends any vector fixed by `T ^ n` to the `ζ` eigenspace. -/
+theorem cyclicEigenProj_apply_mem_eigenspace_of_pow_apply_eq_self
+    {T : Module.End R M} {n : ℕ} [Invertible (n : R)] {ζ : Rˣ} {x : M}
+    (hx : (T ^ n) x = x) (hζ : ζ ^ n = 1) :
     T.cyclicEigenProj n ζ x ∈ T.eigenspace (ζ : R) := by
-  have hmul : (((↑ζ⁻¹ : R) • T) - 1) * T.cyclicEigenProj n ζ = 0 := by
-    rw [cyclicEigenProj_def, mul_smul_comm, mul_geom_sum, inv_smul_pow_eq_one hT hζ,
-      sub_self, smul_zero]
+  have hpow : (((↑ζ⁻¹ : R) • T) ^ n) x = x := by
+    have hunit : (ζ⁻¹ : Rˣ) ^ n = 1 := by rw [inv_pow, hζ, inv_one]
+    have hscalar : (↑ζ⁻¹ : R) ^ n = 1 := by
+      simpa only [Units.val_pow_eq_pow_val, Units.val_one] using congrArg Units.val hunit
+    rw [smul_pow, LinearMap.smul_apply, hx, hscalar, one_smul]
+  have hmul : ((((↑ζ⁻¹ : R) • T) - 1) * T.cyclicEigenProj n ζ) x = 0 := by
+    rw [cyclicEigenProj_def, mul_smul_comm, mul_geom_sum, LinearMap.smul_apply,
+      LinearMap.sub_apply, hpow, one_apply_eq_self, sub_self, smul_zero]
   have hfix : (↑ζ⁻¹ : R) • T (T.cyclicEigenProj n ζ x) = T.cyclicEigenProj n ζ x :=
-    sub_eq_zero.mp (LinearMap.congr_fun hmul x)
+    sub_eq_zero.mp hmul
   rw [mem_eigenspace_iff]
   calc
     T (T.cyclicEigenProj n ζ x) = (ζ : R) • ((↑ζ⁻¹ : R) • T (T.cyclicEigenProj n ζ x)) := by
       rw [smul_smul, Units.mul_inv, one_smul]
     _ = (ζ : R) • T.cyclicEigenProj n ζ x := by rw [hfix]
+
+/-- When `T ^ n = 1` and `ζ ^ n = 1`, `T.cyclicEigenProj n ζ` maps every vector into
+`T.eigenspace (ζ : R)`. -/
+theorem cyclicEigenProj_apply_mem_eigenspace {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
+    {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) (x : M) :
+    T.cyclicEigenProj n ζ x ∈ T.eigenspace (ζ : R) :=
+  cyclicEigenProj_apply_mem_eigenspace_of_pow_apply_eq_self
+    (by rw [hT, one_apply_eq_self]) hζ
 
 /-- `T.cyclicEigenProj n ζ` fixes every vector in `T.eigenspace (ζ : R)`. -/
 @[simp]

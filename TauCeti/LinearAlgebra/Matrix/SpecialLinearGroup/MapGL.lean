@@ -31,6 +31,14 @@ public section
 
 namespace Matrix.SpecialLinearGroup
 
+/-- The scalar extension of a special linear matrix over the same ring is its general linear
+image. -/
+theorem mapGL_self_eq_toGL {n A : Type*} [Fintype n] [DecidableEq n]
+    [CommRing A] (g : SpecialLinearGroup n A) :
+    Matrix.SpecialLinearGroup.mapGL A g = Matrix.SpecialLinearGroup.toGL g := by
+  ext i j
+  simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
+
 variable {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [Algebra R S]
 
 /-- The base change of `g ∈ SL(n, R)` to `SL(n, S)` has the image of `g` in `GL(n, S)`. -/

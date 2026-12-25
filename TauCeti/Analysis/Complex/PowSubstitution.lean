@@ -186,6 +186,21 @@ theorem map_add_pow_nhds_zero (hd : d ≠ 0) (x : ℂ) :
   rw [image_add_pow_ball hd x hρ.le]
   exact ball_mem_nhds x (pow_pos hρ d)
 
+/-- Continuous germs agreeing after the power substitution away from zero agree near zero. -/
+theorem eventuallyEq_of_eventuallyEq_comp_pow {Y : Type*} [TopologicalSpace Y] [T2Space Y]
+    {f g : ℂ → Y} {m : ℕ} [NeZero m] (hf : ContinuousAt f 0) (hg : ContinuousAt g 0)
+    (hfg : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f (z ^ m) = g (z ^ m)) :
+    f =ᶠ[𝓝 0] g := by
+  have hm : 0 < m := NeZero.pos m
+  have hpow : ContinuousAt (fun z : ℂ ↦ z ^ m) (0 : ℂ) :=
+    continuousAt_id.pow m
+  have hzero : (0 : ℂ) ^ m = 0 := zero_pow hm.ne'
+  have hfc : ContinuousAt (fun z : ℂ ↦ f (z ^ m)) 0 := hf.comp_of_eq hpow hzero
+  have hgc : ContinuousAt (fun z : ℂ ↦ g (z ^ m)) 0 := hg.comp_of_eq hpow hzero
+  have hComposed := (hfc.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hgc).mp hfg
+  rw [← TauCeti.map_add_pow_nhds_zero hm.ne' 0]
+  exact Filter.eventually_map.mpr (by simpa only [Filter.EventuallyEq, zero_add] using hComposed)
+
 /-- **Continuity of a branch at the branch point.** If `V (x + zᵈ) = u z` on a disc `B(0, ρ)` and
 `u` is continuous at `0`, then `V` is continuous at `x`: the substitution `z ↦ x + zᵈ` maps the
 neighbourhoods of `0` onto those of `x` (`TauCeti.map_add_pow_nhds_zero`). -/
