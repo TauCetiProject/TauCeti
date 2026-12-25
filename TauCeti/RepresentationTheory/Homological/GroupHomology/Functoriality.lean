@@ -34,6 +34,10 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
   supported functions on `Gⁿ`, naturally in the representation.
 * `TauCeti.groupHomology.functorIsoChainsFunctorComp`: `Hₙ(G, -)` is the chains functor followed by
   homology in degree `n`.
+* `TauCeti.groupHomology.functor_additive`: the functor `Hₙ(G, -)` is additive.
+* `TauCeti.groupHomology.functorZeroIso`: `H₀(G, -)` is the functor of coinvariants.
+* `TauCeti.groupHomology.map_trivial_comp_map`: with trivial coefficients, the maps induced by group
+  homomorphisms compose.
 * `TauCeti.groupHomology.map_comp_eqToHom_subgroup`: compatible pairs into the homology of two
   equal subgroups induce the same map after transport between the targets.
 * `groupHomology.map_id_nsmul_id`: so `Hₙ(G, -)` sends `c • 𝟙` to multiplication by `c`.
@@ -49,6 +53,8 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
   maps of chains induced by a group homomorphism.
 * `TauCeti.groupHomology.chainsMap₂_trivial_hom_apply`: a map of trivial coefficients fixing `1`
   acts on `2`-chains by `mapDomain`.
+* `TauCeti.groupHomology.chainsMap_comp_chainsMap_of_comm`: a commutative square of groups and
+  coefficients induces a commutative square of complexes of inhomogeneous chains.
 * `MulEquiv.subsingleton_groupHomology`: vanishing of group homology
   with trivial coefficients is invariant under group isomorphisms.
 * `Rep.chainsMap_inclusion_comp_chainsMap_subtype`: the maps of inhomogeneous
@@ -125,6 +131,27 @@ theorem functorIsoChainsFunctorComp_hom_app (n : ℕ) (A : Rep R G) :
 @[simp]
 theorem functorIsoChainsFunctorComp_inv_app (n : ℕ) (A : Rep R G) :
     (functorIsoChainsFunctorComp R G n).inv.app A = 𝟙 (groupHomology A n) :=
+  (rfl)
+
+/-- Group homology `Hₙ(G, -)` is an additive functor of the representation. -/
+instance functor_additive (n : ℕ) : (_root_.groupHomology.functor R G n).Additive :=
+  Functor.additive_of_iso (functorIsoChainsFunctorComp R G n).symm
+
+variable (R G) in
+/-- Group homology in degree `0` is the functor of coinvariants, through Mathlib's isomorphisms
+`groupHomology.H0Iso`. -/
+def functorZeroIso : _root_.groupHomology.functor R G 0 ≅ Rep.coinvariantsFunctor R G :=
+  NatIso.ofComponents (fun A ↦ _root_.groupHomology.H0Iso A)
+    fun f ↦ _root_.groupHomology.map_id_comp_H0Iso_hom f
+
+@[simp]
+theorem functorZeroIso_hom_app (A : Rep R G) :
+    (functorZeroIso R G).hom.app A = (_root_.groupHomology.H0Iso A).hom :=
+  (rfl)
+
+@[simp]
+theorem functorZeroIso_inv_app (A : Rep R G) :
+    (functorZeroIso R G).inv.app A = (_root_.groupHomology.H0Iso A).inv :=
   (rfl)
 
 /-- Two compatible pairs into the homology of equal subgroups define the same
@@ -207,6 +234,17 @@ def trivialFunctor (k : Type u) [CommRing k] (V : Type u) [AddCommGroup V] [Modu
   map_comp φ ψ := _root_.groupHomology.map_comp φ.hom ψ.hom (A := Rep.trivial k _ V)
     (B := Rep.trivial k _ V) (C := Rep.trivial k _ V) (𝟙 _) (𝟙 _) n
 
+/-- With trivial coefficients in a fixed `k`-module `V`, the maps induced by two composable group
+homomorphisms compose to the map induced by their composite. -/
+@[reassoc]
+theorem map_trivial_comp_map {k G H K : Type u} [CommRing k] [Group G] [Group H] [Group K]
+    (V : Type u) [AddCommGroup V] [Module k V] (φ : G →* H) (ψ : H →* K) (n : ℕ) :
+    _root_.groupHomology.map φ (Rep.isIntertwiningMap_trivial V φ).toRes n ≫
+        _root_.groupHomology.map ψ (Rep.isIntertwiningMap_trivial V ψ).toRes n =
+      _root_.groupHomology.map (ψ.comp φ) (Rep.isIntertwiningMap_trivial (R := k) V _).toRes n := by
+  rw [← _root_.groupHomology.map_comp]
+  exact _root_.groupHomology.map_congr rfl (by ext; simp) n
+
 section Chains
 
 open _root_.groupHomology Finsupp
@@ -235,6 +273,18 @@ theorem chainsMap₂_trivial_hom_apply {H : Type u} [Group H] (f : G →* H)
   ext p
   simp [h]
 
+/-- A commutative square of groups and coefficients induces a commutative square of complexes of
+inhomogeneous chains. -/
+@[reassoc]
+theorem chainsMap_comp_chainsMap_of_comm {H G' H' : Type u} [Group H] [Group G'] [Group H']
+    {A : Rep R G} {B : Rep R H} {A' : Rep R G'} {B' : Rep R H'}
+    {f : G →* H} {φ : A ⟶ Rep.res f B} {f' : G' →* H'} {φ' : A' ⟶ Rep.res f' B'}
+    {a : G →* G'} {α : A ⟶ Rep.res a A'} {b : H →* H'} {β : B ⟶ Rep.res b B'}
+    (hab : f'.comp a = b.comp f) (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) :
+    chainsMap a α ≫ chainsMap f' φ' = chainsMap f φ ≫ chainsMap b β := by
+  rw [← chainsMap_comp, ← chainsMap_comp]
+  exact chainsMap_congr hab (LinearMap.ext hαβ)
+
 end Chains
 
 end TauCeti.groupHomology
@@ -248,12 +298,7 @@ is multiplication by `c`. -/
 @[simp]
 theorem map_id_nsmul_id (A : Rep R G) (c n : ℕ) :
     map (MonoidHom.id G) (c • 𝟙 A) n = c • 𝟙 _ := by
-  -- `Hₙ(G, -)` is the composite of two additive functors.
-  have h : map (MonoidHom.id G) (c • 𝟙 A) n =
-      (HomologicalComplex.homologyFunctor _ _ n).map ((chainsFunctor R G).map (c • 𝟙 A)) := by
-    rw [map, HomologicalComplex.homologyFunctor_map, chainsFunctor_map]
-    rfl
-  rw [h, Functor.map_nsmul, Functor.map_nsmul, CategoryTheory.Functor.map_id]
+  rw [← functor_map, Functor.map_nsmul]
   exact congrArg (c • ·) (CategoryTheory.Functor.map_id _ _)
 
 /-- If a morphism of representations `φ : A ⟶ Res_f B` is onto, then the induced map

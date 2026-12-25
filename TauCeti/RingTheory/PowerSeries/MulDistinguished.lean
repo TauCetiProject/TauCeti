@@ -182,7 +182,7 @@ theorem IsMulDistinguished.map (hf : IsMulDistinguished c s g) (φ : R →+* S)
   have : NormOneClass R := hf.normOneClass
   refine ⟨hf.toIsDistinguished.map φ hφ, ?_⟩
   rw [PowerSeries.coeff_map]
-  exact hf.isNormMulUnit_coeff.map φ.toMonoidHom hφ
+  exact hf.isNormMulUnit_coeff.map φ.toMonoidHom fun a ↦ (hφ a).le
 
 /-- A monomial whose coefficient is a multiplicative unit is multiplicatively distinguished of
 its degree at a positive radius, over a nontrivial ring. -/

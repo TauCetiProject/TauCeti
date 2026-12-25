@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import TauCeti.MeasureTheory.Measure.Doubling
-import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
@@ -36,10 +35,12 @@ need not be measurable.
 
 ## Proof of the weak type bound
 
-A ball `B` on which the average of `‖f‖ₑ` exceeds `t` has `0 < μ(B)` and
-`t μ(4B) ≤ D² t μ(B) ≤ ∫_B D² ‖f‖ₑ`. Applying the non-separable open-ball Vitali covering estimate
-`TauCeti.mul_measure_biUnion_ball_le_lintegral` with `ν = μ`, enlargement factor `τ = 4`, and
-integrand `D² ‖f‖ₑ` yields the bound directly.
+The superlevel set `{M_u f > t}` is the union of the balls `B` on which the average of `‖f‖ₑ`
+exceeds `t`. Such a ball has `0 < μ(B)`, hence `0 < ν(τB)` for every measure `ν` with `μ ≪ ν`, so
+the non-separable open-ball Vitali covering estimate `TauCeti.mul_measure_biUnion_ball_le_lintegral`
+reduces a bound for `ν({M_u f > t})` to an estimate on each such ball
+(`TauCeti.mul_measure_lt_uncenteredMaximalFunction_le_lintegral`). With `ν = μ`, enlargement
+factor `τ = 4`, and integrand `D² ‖f‖ₑ`, that estimate is `t μ(4B) ≤ D² t μ(B) ≤ ∫_B D² ‖f‖ₑ`.
 
 ## References
 
@@ -100,27 +101,19 @@ with constant `D` on a pseudometric space, every function `f` and every `t`,
 theorem mul_meas_lt_uncenteredMaximalFunction_le [OpensMeasurableSpace X] (hD : IsDoubling μ D)
     (f : X → F) (t : ℝ≥0∞) :
     t * μ {x | t < uncenteredMaximalFunction μ f x} ≤ D ^ 2 * ∫⁻ x, ‖f x‖ₑ ∂μ := by
-  let I : Set (X × ℝ) := {p | t < ⨍⁻ z in ball p.1 p.2, ‖f z‖ₑ ∂μ}
-  have hU : {x | t < uncenteredMaximalFunction μ f x} = ⋃ p ∈ I, ball p.1 p.2 := by
-    ext x
-    simp only [mem_ofPred_eq, mem_iUnion, exists_prop, Prod.exists,
-      lt_uncenteredMaximalFunction_iff, I]
-    exact ⟨fun ⟨y, r, hx, ht⟩ ↦ ⟨y, r, ht, hx⟩, fun ⟨y, r, ht, hx⟩ ↦ ⟨y, r, hx, ht⟩⟩
-  rw [hU, ← lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
-  refine mul_measure_biUnion_ball_le_lintegral (I := I) (c := Prod.fst) (r := Prod.snd)
-    (τ := 4) (by norm_num) (fun p hp ↦ ?_) (fun p hp ↦ ?_)
-  · rw [lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
-    calc t * μ (ball p.1 (4 * p.2))
-        = t * μ (ball p.1 (2 ^ 2 * p.2)) := by norm_num
-      _ ≤ t * ((D : ℝ≥0∞) ^ 2 * μ (ball p.1 p.2)) := by
-          gcongr
-          exact_mod_cast hD.measure_ball_two_pow_mul_le p.1 p.2 2
-      _ = (D : ℝ≥0∞) ^ 2 * (t * μ (ball p.1 p.2)) := by ring
-      _ ≤ (D : ℝ≥0∞) ^ 2 * ∫⁻ z in ball p.1 p.2, ‖f z‖ₑ ∂μ := by
-          gcongr
-          exact mul_measure_le_setLIntegral_of_le_setLAverage hp.le
-  · have hpos : 0 < μ (ball p.1 p.2) := measure_pos_of_lt_setLAverage hp
-    have hr : 0 < p.2 := nonempty_ball.1 (nonempty_of_measure_ne_zero hpos.ne')
-    exact hpos.trans_le (measure_mono (ball_subset_ball (by linarith)))
+  rw [← lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
+  refine mul_measure_lt_uncenteredMaximalFunction_le_lintegral (τ := 4) (by norm_num)
+    (fun _ _ h ↦ h) f
+    fun y r _ ht ↦ ?_
+  rw [lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
+  calc t * μ (ball y (4 * r))
+      = t * μ (ball y (2 ^ 2 * r)) := by norm_num
+    _ ≤ t * ((D : ℝ≥0∞) ^ 2 * μ (ball y r)) := by
+        gcongr
+        exact_mod_cast hD.measure_ball_two_pow_mul_le y r 2
+    _ = (D : ℝ≥0∞) ^ 2 * (t * μ (ball y r)) := by ring
+    _ ≤ (D : ℝ≥0∞) ^ 2 * ∫⁻ z in ball y r, ‖f z‖ₑ ∂μ := by
+        gcongr
+        exact mul_measure_le_setLIntegral_of_le_setLAverage ht.le
 
 end TauCeti

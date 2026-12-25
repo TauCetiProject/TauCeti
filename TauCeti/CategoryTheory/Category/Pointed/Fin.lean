@@ -51,7 +51,8 @@ to order, the concatenations of fibers.
   `⟨n⟩`.
 * `TauCeti.FinPointed.perm_fiber_comp`: the fiber of a composite `f ≫ g` is, up to order, the
   concatenation of the fibers of `f` over the fiber of `g`.
-* `TauCeti.FinPointed.isInert_ρ`: the projections `ρ i` are inert.
+* `TauCeti.FinPointed.isInert_ρ`: the projections `ρ i` are inert, and
+  `TauCeti.FinPointed.Hom.IsInert.exists_eq_ρ`: they are the only inert maps to `⟨1⟩`.
 * `TauCeti.FinPointed.isActive_fold`, `TauCeti.FinPointed.eq_fold_of_isActive`: the fold map is
   the unique active map `⟨n⟩ ⟶ ⟨1⟩`.
 
@@ -285,6 +286,18 @@ lemma isInert_ρ (i : Fin n.len) : (ρ i).IsInert := by
   refine ⟨i.succ, by simp, fun i' h ↦ ?_⟩
   by_contra h'
   simp [ρ_toFun, h'] at h
+
+/-- Every inert map `⟨n⟩ ⟶ ⟨1⟩` is one of the projections `ρ i`, at the unique preimage of `1`. -/
+lemma Hom.IsInert.exists_eq_ρ {f : n ⟶ FinPointed.mk 1} (hf : f.IsInert) :
+    ∃ i, f = ρ i := by
+  obtain ⟨j, hj, huniq⟩ := hf.existsUnique one_ne_zero
+  have hj₀ : j ≠ 0 := by rintro rfl; simp at hj
+  refine ⟨j.pred hj₀, hom_ext fun k ↦ ?_⟩
+  rw [ρ_toFun, Fin.succ_pred]
+  split_ifs with hk
+  · rwa [hk]
+  · by_contra hne
+    exact hk (huniq k (Fin.eq_one_of_ne_zero _ hne))
 
 /-- The fold map `⟨n⟩ ⟶ ⟨1⟩`, sending every element other than the basepoint to `1`. It is the
 unique active map to `⟨1⟩` (`FinPointed.eq_fold_of_isActive`); multi-operations of an

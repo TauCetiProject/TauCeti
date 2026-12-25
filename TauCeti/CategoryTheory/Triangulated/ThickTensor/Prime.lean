@@ -71,10 +71,8 @@ lemma prop_of_prop_tensorPow [P.IsPrimeThickTensorIdeal] {X : C} {n : ℕ}
 /-- For `n ≠ 0`, a prime thick tensor ideal contains the `n`-th tensor power of an object exactly
 when it contains the object. -/
 lemma prop_tensorPow_iff [P.IsPrimeThickTensorIdeal] {X : C} {n : ℕ} (hn : n ≠ 0) :
-    P (tensorPow X n) ↔ P X := by
-  refine ⟨P.prop_of_prop_tensorPow, fun h ↦ ?_⟩
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  exact P.prop_of_iso (tensorPowSuccIso X n) (prop_tensor_of_tensorLE_top _ h)
+    P (tensorPow X n) ↔ P X :=
+  ⟨P.prop_of_prop_tensorPow, fun h ↦ P.prop_tensorPow h hn⟩
 
 /-- The inverse image of a prime thick tensor ideal along a monoidal triangle functor is prime. -/
 instance {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D ℤ]

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.CovariantDerivative
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
@@ -47,6 +48,9 @@ bounded operator between Sobolev spaces of sections, whose chart data are
 * `TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_eq_coord_tangentHom`: on the image of chart `i`,
   `Zᵢ v` is the reading of `D` on the section reading as the constant `v` in the trivialization of
   chart `i`, so it does not depend on the basis used to define it.
+* `TauCeti.FiniteBundleAtlas.triv_apply_symm_eq_chartZeroOrder`: the same in the coordinates of
+  a point of the domain of chart `i`, the value of `D` in a direction `η` on a section with
+  constant fibre coordinate.
 * `TauCeti.FiniteBundleAtlas.chartZeroOrder_I_smul`: the zeroth-order term of a complex-linear
   real Cauchy–Riemann operator is complex linear on the chart image.
 * `TauCeti.FiniteBundleAtlas.complexAntilinearPartL_fderiv_coordChangeL_add_chartZeroOrder`: the
@@ -182,6 +186,32 @@ theorem chartZeroOrder_apply_eq_coord_tangentHom
     A.chartZeroOrder D i z v = A.tangentHom.coord i (D fun x ↦ (A.triv i).symm x v) z :=
   A.chartZeroOrder_apply_eq_coord_tangentHom_of_coord_tangentHom_eq complexAntilinearPartL hz
     (fun _ hs ↦ A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz hs) v
+
+/-- **A real Cauchy–Riemann operator on a constant section.** On the section with constant fibre
+coordinate `c` in the trivialization of chart `i`, the fibre coordinate of `D` in the direction `η`
+is `Zᵢ c (dz η)`, for the zeroth-order term `Zᵢ` and the coordinate `z` of chart `i`. -/
+theorem triv_apply_symm_eq_chartZeroOrder
+    (hD : IsRealCauchyRiemannOperator F (ofComplexManifold E M) D) {i : Fin A.n} {y : M}
+    (hy : y ∈ A.dom i) (c : F) (η : TangentSpace 𝓘(ℝ, E) y) :
+    (A.triv i ⟨y, D (fun y ↦ (A.triv i).symm y c) y η⟩).2 =
+      A.chartZeroOrder D i (A.chart i y) c (mvfderiv 𝓘(ℝ, E) (A.chart i) y η) := by
+  have hz : A.chart i y ∈ A.image i := A.mem_image.2 ⟨y, hy, rfl⟩
+  have hs := A.dom_subset_chart_source i hy
+  classical
+  let v : ∀ x, TangentSpace 𝓘(ℝ, E) x := Function.update 0 y η
+  have hv : v y = η := Function.update_self ..
+  have h := A.coord_tangentHom_apply i (D fun y ↦ (A.triv i).symm y c) v hz
+  rw [← A.chartZeroOrder_apply_eq_coord_tangentHom hD hz, A.coord_chart _ hy, hv] at h
+  rw [← h]
+  congr 1
+  -- Both sides are the reading of `η` in the tangent trivialization at the centre of the chart.
+  have hb : y ∈ (A.tangent.triv i).baseSet := A.tangent.dom_subset_baseSet i hy
+  have hη := mvfderiv_comp_chartAt_apply (g := id) hs differentiableAt_id η
+  simp only [id_eq, fderiv_id, ContinuousLinearMap.id_apply] at hη
+  have hvη := A.tangent.coord_chart v (x := y) hy
+  rw [hv, ← (A.tangent.triv i).continuousLinearMapAt_apply_of_mem ℝ hb η] at hvη
+  -- The charts and trivializations of `A.tangent` are by definition those at the centres of `A`.
+  exact hvη.trans hη.symm
 
 /-- **The zeroth-order term of a complex-linear operator is complex linear.** On the image of
 chart `i`, the zeroth-order term `Zᵢ` of a real Cauchy–Riemann operator commuting with

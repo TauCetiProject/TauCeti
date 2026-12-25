@@ -18,12 +18,17 @@ morphisms are the monoidal natural transformations, so for a lax monoidal functo
 adds the injective group homomorphism `CategoryTheory.LaxMonoidalFunctor.forgetAut F` to the
 group `Aut F` of all natural automorphisms of `F`. Its values are typed as automorphisms of `F`
 itself rather than of `(LaxMonoidalFunctor.of F).toFunctor`, so their components compose with
-other morphisms out of `F.obj X` without unfolding `LaxMonoidalFunctor.of`.
+other morphisms out of `F.obj X` without unfolding `LaxMonoidalFunctor.of`. Conversely,
+`CategoryTheory.LaxMonoidalFunctor.autOfIsMonoidal` makes a monoidal natural automorphism out of an
+automorphism of `F` whose underlying natural transformation is monoidal.
 
 The group `Aut (LaxMonoidalFunctor.of (𝟭 C))` of monoidal natural automorphisms of the identity
 functor of a monoidal category, often written `Aut_⊗(𝟭_C)`, is commutative, like Mathlib's
 centre `CategoryTheory.CatCenter C` of all natural endomorphisms of `𝟭 C`. It is the group
 acting on the pivotal structures of a rigid monoidal category.
+
+Composites and inverses of monoidal natural isomorphisms are monoidal, as instances on the forward
+maps of `u ≪≫ v` and `u.symm`.
 
 A natural transformation between lax monoidal functors that is an epimorphism at the tensor unit
 and compatible with the tensorators is already monoidal: compatibility with the unit comparisons
@@ -99,6 +104,22 @@ instance isMonoidal_forgetAut_apply_asIso_hom (u : Aut (LaxMonoidalFunctor.of F)
     NatTrans.IsMonoidal (forgetAut F u).asIso.hom :=
   u.asIso.hom.isMonoidal
 
+variable {F} in
+/-- A natural automorphism of a lax monoidal functor that is monoidal, as a monoidal natural
+automorphism. -/
+def autOfIsMonoidal (α : Aut F) (h : NatTrans.IsMonoidal α.asIso.hom) :
+    Aut (LaxMonoidalFunctor.of F) :=
+  -- The instance argument of `isoMk` is stated for `(LaxMonoidalFunctor.of F).toFunctor`, whose lax
+  -- monoidal structure is that of `F` only up to unfolding, so it is given explicitly.
+  Aut.of (@isoMk _ _ _ _ _ _ _ _ α.asIso (by exact h))
+
+variable {F} in
+/-- The natural automorphism underlying `autOfIsMonoidal α h` is `α`. -/
+@[simp]
+theorem forgetAut_autOfIsMonoidal (α : Aut F) (h : NatTrans.IsMonoidal α.asIso.hom) :
+    forgetAut F (autOfIsMonoidal α h) = α :=
+  Aut.ext (Iso.ext (forgetAut_apply_asIso_hom F _))
+
 variable (C) in
 /-- The monoidal natural automorphisms of the identity functor of a monoidal category commute. -/
 instance : IsMulCommutative (Aut (LaxMonoidalFunctor.of (𝟭 C))) :=
@@ -112,6 +133,16 @@ open MonoidalCategory Functor.LaxMonoidal
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
+
+/-- The composite of two monoidal natural isomorphisms is monoidal. -/
+instance {F G H : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] [H.LaxMonoidal] (u : F ≅ G) (v : G ≅ H)
+    [NatTrans.IsMonoidal u.hom] [NatTrans.IsMonoidal v.hom] : NatTrans.IsMonoidal (u ≪≫ v).hom :=
+  inferInstanceAs (NatTrans.IsMonoidal (u.hom ≫ v.hom))
+
+/-- The inverse of a monoidal natural isomorphism is monoidal. -/
+instance {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (u : F ≅ G) [NatTrans.IsMonoidal u.hom] :
+    NatTrans.IsMonoidal u.symm.hom :=
+  inferInstanceAs (NatTrans.IsMonoidal u.inv)
 
 open Functor.OplaxMonoidal in
 /-- A natural transformation between strong monoidal functors is monoidal if it commutes

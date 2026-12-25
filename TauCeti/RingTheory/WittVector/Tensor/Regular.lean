@@ -67,20 +67,14 @@ theorem isSMulRegular_p_tensor [Module.Flat A B] {M : Type*} [AddCommGroup M]
     exact (isRegular_natCast (p := p) (R := B)).left.isSMulRegular
   have hpA : (fun x : WittVector p A ↦ (p : WittVector p A) • x) = (p • ·) :=
     funext fun x ↦ Nat.cast_smul_eq_nsmul _ p x
-  have hpB : (fun x : WittVector p B ↦ (p : WittVector p A) • x) = (p • ·) :=
-    funext fun x ↦ Nat.cast_smul_eq_nsmul _ p x
-  have hcoeff : ⇑(constantCoeffLinearMap p hsmul) = (constantCoeff : WittVector p B →+* B) :=
-    funext fun x ↦ by rw [constantCoeffLinearMap_apply, constantCoeff_apply]
+  obtain ⟨hsurj, hexact⟩ := (TauCeti.isSMulReductionMod_iff _ _).1
+    (isSMulReductionMod_constantCoeffLinearMap p hsmul (surjective_frobenius B p))
   rw [← TauCeti.isSMulRegular_natCast_iff (R := WittVector p A)] at hM ⊢
   refine hWB.tensorProduct_of_flat_quotient (O := A) (f := constantCoeffLinearMap p hsmul)
-    ?_ ?_ ?_ ?_ hM
+    ?_ ?_ hexact hsurj hM
   · rw [hpA, hA]
     exact exact_nsmul_constantCoeff p (surjective_frobenius A p)
   · rw [hA]
-    exact constantCoeff_surjective p
-  · rw [hpB, hcoeff]
-    exact exact_nsmul_constantCoeff p (surjective_frobenius B p)
-  · rw [hcoeff]
     exact constantCoeff_surjective p
 
 /-- For a perfect algebra over a valuation domain separated for the `t`-adic topology, regularity

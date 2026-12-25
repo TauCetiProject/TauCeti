@@ -205,8 +205,8 @@ theorem covariantInitialJetEquivBall_apply {z₀ : ℂ} {r : ℝ} {s : ℕ}
   have hj : E.initialJet hz f =
       fun j : Fin s ↦ iteratedDeriv j (HolomorphicFunctions.extend f.val) z₀ :=
     funext fun j ↦ E.initialJet_apply hz f j
-  change covariantJetEquiv k s (ofComplex z₀) (E.initialJetEquivBall hr f) = _
-  rw [LinearEquation.initialJetEquivBall_apply, hj]
+  rw [covariantInitialJetEquivBall, LinearEquiv.trans_apply,
+    LinearEquation.initialJetEquivBall_apply, hj]
   exact covariantJetEquiv_apply_ofComplex k s _ (hU hz) hf
 
 end TauCeti

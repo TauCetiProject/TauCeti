@@ -67,8 +67,8 @@ namespace TauCeti
 
 /-- The iterated Serre derivative `∂_k^[j] f` with changing weights: `∂_k^[0] f = f` and
 `∂_k^[j + 1] f = ∂_(k + 2j) (∂_k^[j] f)`, where `∂_w = Derivative.serreDerivative w`. If `f`
-is holomorphic and transforms with weight `k`, then `serreIter k j f` transforms with weight
-`k + 2j` (`TauCeti.serreIter_slash`). -/
+is holomorphic, integral starting weights give slash covariance from weight `k` to weight
+`k + 2j` (`TauCeti.serreIter_slash`). The recursion itself allows every complex starting weight. -/
 def serreIter (k : ℂ) : ℕ → (ℍ → ℂ) → ℍ → ℂ
   | 0, f => f
   | j + 1, f => Derivative.serreDerivative (k + 2 * j) (serreIter k j f)
@@ -86,7 +86,7 @@ theorem serreIter_succ (k : ℂ) (j : ℕ) (f : ℍ → ℂ) :
 
 @[simp]
 theorem serreIter_one (k : ℂ) (f : ℍ → ℂ) :
-    serreIter k 1 f = Derivative.serreDerivative k f := by
+    serreIter k 1 f = Derivative.serreDerivative (k : ℂ) f := by
   simp [serreIter_succ]
 
 /-- Composition of iterates: running `b` steps from weight `k + 2a` after `a` steps from weight
@@ -204,15 +204,15 @@ theorem serreIter_slash (hf : MDiff f) (k : ℤ) (j : ℕ) (γ : SL(2, ℤ)) :
     rw [serreIter_succ, serreIter_succ, ← ih,
       show k + 2 * ((j + 1 : ℕ) : ℤ) = (k + 2 * j) + 2 by push_cast; ring]
     simpa only [Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast] using
-      (Derivative.serreDerivative_slash_equivariant
-        (k := k + 2 * j) (γ := γ) (mdifferentiable_serreIter hf k j))
+      (Derivative.serreDerivative_slash_equivariant (k := k + 2 * (j : ℤ))
+        (mdifferentiable_serreIter hf k j))
 
 /-- Componentwise slash covariance of iterated Serre derivatives. If the weight-`k` slashes of a
 family of holomorphic functions by `γ` are the constant linear combinations given by the rows of
 `A`, then so are the weight-`(k + 2j)` slashes of their `j`-th iterates. For a vector-valued
 modular form `F` with representation `ρ`, take `A = ρ γ`. -/
-theorem serreIter_slash_eq_sum {ι : Type*} [Fintype ι] {F : ι → ℍ → ℂ}
-    {k : ℤ} (hF : ∀ i, MDiff (F i)) {γ : SL(2, ℤ)} {A : Matrix ι ι ℂ}
+theorem serreIter_slash_eq_sum {k : ℤ} {ι : Type*} [Fintype ι] {F : ι → ℍ → ℂ}
+    (hF : ∀ i, MDiff (F i)) {γ : SL(2, ℤ)} {A : Matrix ι ι ℂ}
     (hA : ∀ i, F i ∣[k] γ = ∑ l, A i l • F l) (j : ℕ) (i : ι) :
     serreIter k j (F i) ∣[k + 2 * j] γ = ∑ l, A i l • serreIter k j (F l) := by
   rw [serreIter_slash (hF i), hA, serreIter_sum_smul (fun l _ ↦ hF l)]

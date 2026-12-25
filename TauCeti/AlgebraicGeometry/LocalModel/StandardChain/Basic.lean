@@ -43,7 +43,11 @@ is a discrete valuation ring, this is the local model of Rapoport and Zink of `G
 lattice chain and the minuscule cocharacter with weight-one subspaces of rank `h - q`. Its
 flatness over `O` is proved for `q = 1` in
 `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankOne`
-(`TauCeti.AlgebraicGeometry.flat_standardChainScheme_one_hom`), and is not treated here in general.
+(`TauCeti.AlgebraicGeometry.flat_standardChainScheme_one_hom`). For every `q` the scheme is
+universally generalizing over `O`, and flat over a discrete valuation ring if its special fibre is
+reduced, by `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Generalizing`
+(`TauCeti.AlgebraicGeometry.universally_generalizingMap_standardChainScheme_hom`,
+`TauCeti.AlgebraicGeometry.flat_standardChainScheme_hom_of_isReduced_specialFiber`).
 Its generic fibre is identified with the Grassmannian in
 `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.GenericFiber`
 (`TauCeti.AlgebraicGeometry.isIso_pullback_map_standardChainProjection`).

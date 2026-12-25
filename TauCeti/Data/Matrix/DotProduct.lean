@@ -91,6 +91,7 @@ the same affine change of the bilinear form of `A`.
   in `d`.
 * `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
   domination of its matrix and the entrywise absolute values of its arguments.
+* `Matrix.indicator_dotProduct`: either factor may be restricted to a set `s` of indices.
 * `Matrix.dotProduct_indicator_one`: the dot product with the characteristic vector of a finset
   `s` is the sum over `s`.
 * `Matrix.intCast_dotProduct`: the dot product of the casts of integer vectors is the cast of their
@@ -222,6 +223,11 @@ theorem abs_dotProduct_mulVec_le_of_abs_le {R : Type*}
   simp only [abs_mul]
   gcongr
   exact h i j
+
+/-- Restricting either factor of a dot product to a set `s` of indices gives the same value. -/
+theorem indicator_dotProduct {R : Type*} [NonUnitalNonAssocSemiring R] (s : Set m) (x y : m → R) :
+    s.indicator x ⬝ᵥ y = x ⬝ᵥ s.indicator y :=
+  Finset.sum_congr rfl fun i _ ↦ by by_cases h : i ∈ s <;> simp [h]
 
 /-- The dot product of `x` with the characteristic vector of a finset `s` is the sum of `x`
 over `s`. -/
