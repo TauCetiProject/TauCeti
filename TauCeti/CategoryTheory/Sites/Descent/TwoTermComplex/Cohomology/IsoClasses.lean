@@ -220,19 +220,22 @@ lemma isomCover_mem_of_exists_d_add_eq
   obtain ⟨R, hR, hc⟩ := h a b hab
   refine J.superset_covering (fun V q hq ↦ ?_) hR
   obtain ⟨c, hc⟩ := hc q hq
-  -- Over `V` the pullbacks of `A` and `B` have global local sections, whose sections of `E¹`
-  -- differ by the boundary of `c`.
+  -- Over `V` the pullbacks of `A` and `B` are the objects given by the restrictions of their local
+  -- sections of `E¹`, which differ by the boundary of `c`.
   let p := q ≫ a ≫ A.f i
-  let φ : Obj.pullObj p A ⟶ Obj.pullObj p B :=
-    homOfGlobalSections (A := Obj.pullObj p A) (B := Obj.pullObj p B) (i := i) (j := j)
-      (pullback.lift (q ≫ a) (𝟙 V) (by simp [p]))
-      (pullback.lift (q ≫ b) (𝟙 V) (by simp [p, hab])) (pullback.lift_snd _ _ _)
-      (pullback.lift_snd _ _ _) c (by
-        rw [sec_pullObj, sec_pullObj, map_right_map_right, map_right_map_right, ← op_comp,
-          ← op_comp, pullback.lift_fst, pullback.lift_fst]
-        rwa [map_right_map_right, map_right_map_right, ← op_comp, ← op_comp] at hc)
-  exact (GerbeLocalCovers.mem_isomCover_iff (F := quotientGroupoidStack K J) (U := U) A B p).2
-    ⟨(asIso φ : Obj.pullObj p A ≅ Obj.pullObj p B)⟩
+  let e (M : Obj.{v} J (quotientGroupoid K) U) (k : M.ι) (m : V ⟶ M.X k) (hm : m ≫ M.f k = p) :
+      Obj.pullObj p M ≅ (toObjFunctor.{v} J (quotientGroupoid K) V).obj
+        (((quotientGroupoid K).map m.op.toLoc).toFunctor.obj (M.D.obj k)) :=
+    (Obj.pullFunctorComp J _ (M.f k) m p hm).app M ≪≫
+      (Obj.pullFunctor J _ m).mapIso (Obj.toObjIsoPullObj M k).symm ≪≫
+        (toStackificationNatIso.{v} J _ m).symm.app (M.D.obj k)
+  refine (GerbeLocalCovers.mem_isomCover_iff (F := quotientGroupoidStack K J) (U := U) A B p).2
+    ⟨e A i (q ≫ a) (by simp [p]) ≪≫
+      (toObjFunctor.{v} J (quotientGroupoid K) V).mapIso (quotientGroupoid.isoMk c ?_) ≪≫
+        (e B j (q ≫ b) (by simp [p, hab])).symm⟩
+  rw [quotientGroupoid.objEquiv_symm_map_obj, quotientGroupoid.objEquiv_symm_map_obj,
+    objEquiv_symm_D_obj, objEquiv_symm_D_obj]
+  rwa [map_right_map_right, map_right_map_right, ← op_comp, ← op_comp] at hc
 
 variable [J.HasCofinalSmallCovers.{v}] in
 /-- **If `d` is locally surjective, `h¹/h⁰(K)` is a gerbe.** By

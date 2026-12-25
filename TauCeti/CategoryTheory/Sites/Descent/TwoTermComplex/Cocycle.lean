@@ -70,6 +70,13 @@ def transition (A : Obj.{v} J (quotientGroupoid K) U) ⦃T : C⦄ ⦃i j : A.ι�
 
 variable (A : Obj.{v} J (quotientGroupoid K) U)
 
+/-- The object of the quotient groupoid over the member `A.X i` of the covering family of `A`
+corresponds to the section `sec A i` of `E¹`. -/
+@[simp]
+lemma objEquiv_symm_D_obj (i : A.ι) :
+    (objEquiv (.mk (op (A.X i)))).symm (A.D.obj i) = sec A i :=
+  (rfl)
+
 /-- The descent isomorphisms of `A` are labelled by its transition sections. -/
 @[simp]
 lemma label_D_hom ⦃T : C⦄ ⦃i j : A.ι⦄ (q : T ⟶ U) (a : T ⟶ A.X i) (b : T ⟶ A.X j)
@@ -405,49 +412,6 @@ lemma localLabel_homOfLabel (a : T ⟶ A.X i) (b : T ⟶ B.X j) (h : a ≫ A.f i
     (quotientGroupoid.label_homMk _ _)
 
 end HomOfLabel
-
-section GlobalSections
-
-variable {i : A.ι} {j : B.ι} (a : U ⟶ A.X i) (b : U ⟶ B.X j)
-  (ha : a ≫ A.f i = 𝟙 U) (hb : b ≫ B.f j = 𝟙 U) (c : (K.obj (op U)).left)
-  (hc : (K.obj (op U)).hom.hom c + (K.map a.op).right.hom (sec A i) =
-    (K.map b.op).right.hom (sec B j))
-
-/-- Let `a` and `b` be sections over `U` of members of the covering families of `A` and `B`. A
-section `c` of `E⁰` over `U` whose differential is the difference of the sections of `E¹` given by
-`b` and `a` defines a morphism `A ⟶ B`: transport to `a`, add `c`, and transport back from `b`. -/
-def homOfGlobalSections : A ⟶ B :=
-  homOfLabel (fun T i' j' a' b' h ↦
-      transition A a' ((a' ≫ A.f i') ≫ a) (by rw [Category.assoc, ha, Category.comp_id]) +
-        (K.map (a' ≫ A.f i').op).left.hom c +
-        transition B ((a' ≫ A.f i') ≫ b) b' (by rw [Category.assoc, hb, Category.comp_id, h]))
-    (fun T i' j' a' b' h ↦ by
-      have h₁ := d_transition_add A a' ((a' ≫ A.f i') ≫ a)
-        (by rw [Category.assoc, ha, Category.comp_id])
-      have h₂ := d_transition_add B ((a' ≫ A.f i') ≫ b) b'
-        (by rw [Category.assoc, hb, Category.comp_id, h])
-      have h₃ := congrArg (K.map (a' ≫ A.f i').op).right.hom hc
-      rw [map_add, TwoTermComplex.map_right_apply_hom,
-        TwoTermComplex.map_right_map_right, TwoTermComplex.map_right_map_right, ← op_comp,
-        ← op_comp] at h₃
-      rw [← h₂, ← h₃, ← h₁, map_add, map_add]
-      abel)
-    (fun T i' j' a' b' h T' g ↦ by
-      simp only [map_add, map_transition, TwoTermComplex.map_left_map_left, ← op_comp,
-        Category.assoc])
-    (fun T i₁ i₂ j₁ j₂ a₁ a₂ b₁ b₂ h₁ h₂ h₃ h₄ ↦ by
-      simp only [← h₃]
-      rw [add_assoc _ _ (transition B b₁ b₂ h₄), transition_add_transition, ← add_assoc,
-        ← add_assoc, transition_add_transition])
-
-/-- The label of `homOfGlobalSections` at the given sections `a` and `b` is `c`. -/
-@[simp]
-lemma localLabel_homOfGlobalSections (h : a ≫ A.f i = b ≫ B.f j) :
-    localLabel (homOfGlobalSections a b ha hb c hc) a b h = c := by
-  refine (localLabel_homOfLabel _ _ _ _ a b h).trans ?_
-  simp [ha]
-
-end GlobalSections
 
 end Hom
 
