@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Data.Nat.NthRoot.Defs
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Analysis.SpecialFunctions.Pow.NthRootLemmas
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Positivity
@@ -62,6 +64,8 @@ for nonnegative `u` and `v`.
 * `Nat.sum_range_choose_mul_mul_le_two_pow_mul_sum`: such a binomial sum with `0 ≤ aᵢ ≤ B` and
   `0 ≤ bᵢ` is at most `2ᵏ B ∑_{j ≤ k} bⱼ` for `n ≤ k`.
 * `Nat.choose_succ_le_succ_mul`: `(m + 1).choose n ≤ (n + 1) * m.choose n` whenever `n ≤ m`.
+* `Nat.lt_add_nthRoot_factorial_mul_choose`: `m < C(n + D, n)` for `n ≠ 0` and `D` the integer
+  part of the `n`-th root of `n! * m`.
 -/
 
 public section
@@ -297,3 +301,15 @@ theorem Nat.choose_succ_le_succ_mul {m n : ℕ} (h : n ≤ m) :
       m.choose k ≤ m.choose k * (m - k) := Nat.le_mul_of_pos_right _ (by omega)
       _ = m.choose (k + 1) * (k + 1) := (Nat.choose_succ_right_eq m k).symm
       _ = (k + 1) * m.choose (k + 1) := mul_comm _ _
+
+/-- For `n ≠ 0`, the integer part `D` of the `n`-th root of `n! * m` satisfies
+`m < (n + D choose n)`: there are more than `m` monomials of degree at most `D` in `n`
+variables. -/
+theorem Nat.lt_add_nthRoot_factorial_mul_choose {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+    m < (n + Nat.nthRoot n (n.factorial * m)).choose n := by
+  refine Nat.lt_of_mul_lt_mul_left (a := n.factorial) ?_
+  calc n.factorial * m < (Nat.nthRoot n (n.factorial * m) + 1) ^ n :=
+        Nat.lt_pow_nthRoot_add_one hn _
+    _ ≤ (Nat.nthRoot n (n.factorial * m) + 1).ascFactorial n := Nat.pow_succ_le_ascFactorial _ _
+    _ = n.factorial * (n + Nat.nthRoot n (n.factorial * m)).choose n := by
+      rw [Nat.ascFactorial_eq_factorial_mul_choose, Nat.add_comm]
