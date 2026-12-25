@@ -28,26 +28,18 @@ namespace TauCeti.Examples.EtaCharacter
 /-- The cubic character `(ε²)⁻⁴` of `E₄ / η⁸` is `(ε²)⁸`, and not `(ε²)⁴`. -/
 example : cubeRootJCharacter = etaMultiplierSqHom ^ (8 : ℤ) ∧
     cubeRootJCharacter ≠ etaMultiplierSqHom ^ (4 : ℤ) := by
-  have hχ : cubeRootJCharacter = etaMultiplierSqHom ^ (-4 : ℤ) :=
-    MonoidHom.ext fun γ ↦ Units.ext <| by
-      rw [coe_cubeRootJCharacter, coe_etaMultiplierSqHom_zpow_apply,
-        show (2 : ℤ) * -4 = -8 by norm_num, zpow_neg, zpow_ofNat]
-  rw [hχ, etaMultiplierSqHom_zpow_eq_zpow_iff, Ne, etaMultiplierSqHom_zpow_eq_zpow_iff]
+  rw [cubeRootJCharacter_def, etaMultiplierSqHom_zpow_eq_zpow_iff, Ne,
+    etaMultiplierSqHom_zpow_eq_zpow_iff]
   decide
 
 /-- From the transformation law of `E₄ / η⁸` with its cubic character, the division criterion
 gives back that `E₄` is a weak form of weight `4` for `SL(2, ℤ)`. -/
 example : IsWeakForm ⊤ 4 ⇑E₄ := by
-  have hχ : cubeRootJCharacter = etaMultiplierSqHom ^ (-4 : ℤ) :=
-    MonoidHom.ext fun γ ↦ Units.ext <| by
-      rw [coe_cubeRootJCharacter, coe_etaMultiplierSqHom_zpow_apply,
-        show (2 : ℤ) * -4 = -8 by norm_num, zpow_neg, zpow_ofNat]
   have hlaw (γ : SL(2, ℤ)) :
       cubeRootJ ∣[(0 : ℤ)] γ = ((etaMultiplierSqHom ^ (-4 : ℤ)) γ : ℂ) • cubeRootJ :=
-    hχ ▸ cubeRootJ_slash_zero γ
-  obtain ⟨C, hC⟩ := isWeakForm_cubeRootJ.exists_isBigO_exp 1
-  rw [SlashAction.slash_one] at hC
-  have h := isWeakForm_top_div_eta_zpow_iff.mpr ⟨mdifferentiable_cubeRootJ, hlaw, C, hC⟩
+    cubeRootJCharacter_def ▸ cubeRootJ_slash_zero γ
+  have h := isWeakForm_top_div_eta_zpow_iff.mpr
+    ⟨mdifferentiable_cubeRootJ, hlaw, 2 * Real.pi / 3, isBigO_cubeRootJ_exp_atImInfty⟩
   convert h using 1
   · norm_num
   funext τ

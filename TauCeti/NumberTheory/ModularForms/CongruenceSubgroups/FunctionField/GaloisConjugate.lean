@@ -98,26 +98,16 @@ namespace TauCeti
 
 variable {N : ℕ} {k : ℤ} {f : ℍ → ℂ}
 
-/-- `f / η ^ (2 k)` is holomorphic when `f` is. -/
-private theorem mdifferentiable_div_eta_zpow (hf : MDiff f) :
-    MDiff fun τ : ℍ ↦ f τ / η τ ^ (2 * k) := by
-  have h := hf.mul (ModularForm.mdifferentiable_eta_zpow (-(2 * k)))
-  convert h using 1
-  funext τ
-  rw [Pi.mul_apply, zpow_neg, div_eq_mul_inv]
-
 /-- For a weak form `f` of weight `k` on `Γ(N)`, the translates of `f / η ^ (2 k)` grow at most
 exponentially at `i∞`. -/
 private theorem exists_isBigO_div_eta_zpow_smul (hf : IsWeakForm (Gamma N) k f) (γ : SL(2, ℤ)) :
     ∃ c : ℝ, (fun τ : ℍ ↦ f (γ • τ) / η (γ • τ : ℍ) ^ (2 * k)) =O[atImInfty]
       fun τ ↦ Real.exp (c * τ.im) := by
   obtain ⟨C, hC⟩ := hf.exists_isBigO_exp γ
-  have h := (hC.mul (ModularForm.isBigO_eta_zpow_atImInfty (-(2 * k)))).const_mul_left
+  have h := (ModularForm.isBigO_mul_eta_zpow_atImInfty hC (-(2 * k))).const_mul_left
     (ModularForm.etaMultiplier γ ^ (2 * k))⁻¹
-  refine ⟨C + -(π * ((-(2 * k) : ℤ) : ℝ) / 12), h.congr (fun τ ↦ ?_) fun τ ↦ ?_⟩
-  · rw [ModularForm.div_eta_smul_zpow_two_mul, zpow_neg, div_eq_mul_inv]
-  · rw [← Real.exp_add]
-    ring_nf
+  refine ⟨C - π * ((-(2 * k) : ℤ) : ℝ) / 12, h.congr (fun τ ↦ ?_) fun τ ↦ rfl⟩
+  · rw [ModularForm.div_eta_smul_zpow_two_mul, Pi.mul_apply, zpow_neg, div_eq_mul_inv]
 
 variable [NeZero N]
 
@@ -129,7 +119,7 @@ exponential growth at every cusp. -/
 private def divEtaZPow (hf : IsWeakForm (Gamma N) k f) :
     MeromorphicFunction ((Gamma (12 * N)).map sl2zToPSL2R).CompactifiedQuotient :=
   (Gamma (12 * N)).meromorphicFunctionOfInvariant (fun τ ↦ f τ / η τ ^ (2 * k))
-    (mdifferentiable_div_eta_zpow hf.mdifferentiable)
+    (ModularForm.mdifferentiable_div_eta_zpow hf.mdifferentiable (2 * k))
     (fun γ hγ τ ↦ by
       rw [ModularForm.div_eta_smul_zpow_two_mul,
         hf.slash_eq γ (Gamma_le_Gamma_of_dvd (dvd_mul_left N 12) hγ),
