@@ -12,27 +12,25 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 # The finite action on the point datum of a row of a theta-lift chain
 
 The lift from one node of a theta-lift chain to the next is the theta lift with the datum modulo a
-modulus `𝔪` (`TauCeti.WeilData.modDatum`) of the point datum `TauCeti.ThetaLift.pointDatum f` of the
-column embedding `f : n → n′` (`TauCeti.ThetaLift.pointDatum_uncurry_submatrix_one`). This file
-records how the finite unitary group moves that datum: an integral pair `(k, k′)` of
-`K₀(n) × K₀(n′)` whose reductions `[k′]`, `[k]` modulo `𝔪 Ô` satisfy `[k′] M = M [k]` for the matrix
-`M` of `f` acts on it by the character `TauCeti.WeilData.pairCharacter` and no more, and hence moves
-the kernel modulo `𝔪` of the point datum by that character.
+modulus `𝔪` (`TauCeti.WeilData.modDatum`) of the point datum `TauCeti.ThetaLift.pointDatum f` of a
+map `f : n → n′` (in a chain, the inclusion of columns). This file records how the finite unitary
+group moves that datum. Write `M = (1).submatrix id f` for the matrix of `f`. An integral pair
+`(k, k′)` of `K₀(n) × K₀(n′)` whose reductions `[k]`, `[k′]` modulo `𝔪 Ô` satisfy `[k′] M = M [k]`
+multiplies the datum by the character `TauCeti.WeilData.pairCharacter`, and hence multiplies the
+kernel modulo `𝔪` of the point datum by the same character.
 
 ## Main results
 
 * `TauCeti.WeilData.pairWeilRep_ofFinite_modDatum_pointDatum`: the finite Weil representation of
   such a pair `(k, k′)` sends the datum modulo `𝔪` of the point datum to `a(det k′) b(det k)⁻¹`
   times itself.
-* `TauCeti.WeilData.modKernel_mul_ofFinite_modDatum_pointDatum`: hence right translation by
+* `TauCeti.WeilData.modKernel_mul_ofFinite_pointDatum`: hence right translation by
   `(k, k′)` multiplies the kernel modulo `𝔪` of the point datum by `a(det k′) b(det k)⁻¹`.
 
 ## Attribution
 
-The commutation specialises `TauCeti.WeilData.pairWeilRep_ofFinite_modDatum` to the point datum of
-`TauCeti.ThetaLift.pointDatum`, whose invariance `TauCeti.ThetaLift.pointDatum_kronecker_mulVec`
-supplies the hypothesis. It is adapted from the datum law behind `New.Data.IsArrow`-free parts of
-`New.Data.thetaKernelY_omega_pointDatumY_eq_smul` in `src/New/UpperBound/Objects/Rows.lean` of
+Adapted from the per-place datum law in `New.Data.thetaKernelY_omega_pointDatumY_eq_smul` in
+`src/New/UpperBound/Objects/Rows.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC); there the
 reductions satisfy `g′ ι = ι g` for the inclusion matrix `ι`, and the character is a product over
@@ -60,9 +58,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 /-- **The finite action on the point datum of a row.** Let `f : n → n′` and let `k ∈ K₀(n)`,
 `k′ ∈ K₀(n′)` be integral finite points whose reductions `[k]`, `[k′]` modulo `𝔪 Ô` satisfy
 `[k′] M = M [k]`, for `M = (1).submatrix id f` the matrix of `f`. Then `ω_{a,b}((1, k), (1, k′))`
-sends `v ⊗ (lift (pointDatum f) · vac)` to `a(det k′) b(det k)⁻¹` times itself: the point datum is
-fixed up to the character, because `x ↦ [k′]⁻¹ x [k]` fixes the matrix of `f`
-(`TauCeti.ThetaLift.pointDatum_kronecker_mulVec`). -/
+sends `v ⊗ (lift (pointDatum f) · vac)` to `a(det k′) b(det k)⁻¹` times itself. -/
 theorem pairWeilRep_ofFinite_modDatum_pointDatum {k : finiteAdelicUnitaryGroup E n}
     (hk : k ∈ integralAdelicUnitaryGroup E n) {k' : finiteAdelicUnitaryGroup E n'}
     (hk' : k' ∈ integralAdelicUnitaryGroup E n') (f : n → n')
@@ -82,11 +78,12 @@ theorem pairWeilRep_ofFinite_modDatum_pointDatum {k : finiteAdelicUnitaryGroup E
   rw [W.pairWeilRep_ofFinite_modDatum a b h₄ h₇ h𝔪 hk hk' (ThetaLift.pointDatum _ f) v]
   simp only [ThetaLift.pointDatum_kronecker_mulVec f hcomm]
 
-/-- **Right translation by a row on the kernel of the point datum.** For `f : n → n′`, integral
-`k ∈ K₀(n)`, `k′ ∈ K₀(n′)` whose reductions satisfy `[k′] M = M [k]`, and a polynomial `P` in the
-real coordinates, `θ_{a,b}[pointDatum f, P](p · ((1, k), (1, k′))) = a(det k′) b(det k)⁻¹` times
+/-- **Right translation by an integral pair on the kernel of the point datum.** Let `f : n → n′`
+have matrix `M = (1).submatrix id f`. For integral `k ∈ K₀(n)`, `k′ ∈ K₀(n′)` whose reductions
+modulo `𝔪 Ô` satisfy `[k′] M = M [k]`, and a polynomial `P` in the real coordinates,
+`θ_{a,b}[pointDatum f, P](p · ((1, k), (1, k′)))` is `a(det k′) b(det k)⁻¹` times
 `θ_{a,b}[pointDatum f, P](p)`. -/
-theorem modKernel_mul_ofFinite_modDatum_pointDatum (θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ)
+theorem modKernel_mul_ofFinite_pointDatum (θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ)
     {k : finiteAdelicUnitaryGroup E n} (hk : k ∈ integralAdelicUnitaryGroup E n)
     {k' : finiteAdelicUnitaryGroup E n'} (hk' : k' ∈ integralAdelicUnitaryGroup E n') (f : n → n')
     (hcomm : ((integralAdelicUnitaryReduction E n' 𝔪.finitePart ⟨k', hk'⟩ :
