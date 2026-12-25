@@ -78,6 +78,7 @@ smoothness of `C_x` and `q_x` along smooth sections is in
 * `TauCeti.SpinCStructure.cliffordRestriction_quadraticTwoForm`: `C_x(q_x(ψ)) = Q₀(ψ)`.
 * `TauCeti.SpinCStructure.quadraticTwoForm_smul_of_norm_eq_one`: `q_x(u ψ) = q_x(ψ)` for `|u| = 1`.
 * `TauCeti.SpinCStructure.norm_quadraticTwoForm_sq`: `‖q_x(ψ)‖² = ‖ψ‖⁴ / 8`.
+* `TauCeti.SpinCStructure.inner_quadraticTwoForm_eq_re_inner`: `⟪q_x(ψ), α⟫ = Re⟪ψ, C_x(α) ψ⟫ / 4`.
 * `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply_of_inner_eq_zero`:
   `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`.
 * `TauCeti.OrthonormalFrameLift.Equiv.cliffordRestriction_associatedContinuousLinearEquiv`,
@@ -444,6 +445,20 @@ theorem trace_cliffordRestriction (s : SpinCStructure F E 4) {x : X} (α : ⋀[�
   exact (LinearMap.trace_conj' _ ((toPositiveHalfSpinors o hQ b ρ hρ).symm.trans
     (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p)).toLinearEquiv).trans
     (SeibergWitten.trace_cliffordRestriction o ρ hQ _)
+
+/-- **The pairing of `q_x` with a two-vector**: `⟪q_x(ψ), α⟫ = Re⟪ψ, C_x(α) ψ⟫ / 4` for every
+`α ∈ ⋀² (E x)`, self-dual or not. -/
+theorem inner_quadraticTwoForm_eq_re_inner (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] (α : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ⟪s.quadraticTwoForm o hQ b ρ hρ x ψ, α⟫_ℝ =
+      (⟪ψ, s.cliffordRestriction o hQ b ρ hρ x α ψ⟫_ℂ).re / 4 := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  rw [cliffordRestriction_mk, quadraticTwoForm_mk, AssociatedBundle.inner_mk,
+    ← (toPositiveHalfSpinors o hQ b ρ hρ).inner_map_map, LinearIsometryEquiv.apply_symm_apply,
+    ← SeibergWitten.inner_quadraticTwoForm_eq_re_inner o ρ hQ hkl]
+  refine (exteriorPower.inner_map_map (s.vectorFrame b p).toLinearIsometry _ _).symm.trans ?_
+  congr 1
+  exact exteriorPower.map_map_symm (s.vectorFrame b p).toLinearEquiv _
 
 /-- **On the wedge of orthogonal vectors the Clifford map is a product of Clifford
 multiplications**: `C_x(u ∧ w) ψ = i c(u) c(w) ψ` when `⟪u, w⟫ = 0`, where `c(w) : W⁺_x → W⁻_x`
