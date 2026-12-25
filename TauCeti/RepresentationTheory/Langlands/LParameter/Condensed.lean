@@ -188,8 +188,9 @@ theorem toCrossedCocycle_smul (g : WithConv (H →ₐ[R] A)) (F : CondensedCross
 @[simp]
 theorem familyOfHom_smul_hom (g : WithConv (H →ₐ[R] A)) (F : CondensedCrossedCocycle ρ η A)
     (γ : Γ) : familyOfHom (g • F).hom γ =
-      g * familyOfHom F.hom γ * (pointsAction ρ A (η γ) g)⁻¹ :=
-  congr($(toCrossedCocycle_smul g F) γ)
+      g * familyOfHom F.hom γ * (pointsAction ρ A (η γ) g)⁻¹ := by
+  rw [← toCrossedCocycle_apply, toCrossedCocycle_smul, CrossedCocycle.smul_apply,
+    toCrossedCocycle_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
 
 /-- The gauge action of `G(A)` on the condensed crossed cocycles. -/
 noncomputable instance : MulAction (WithConv (H →ₐ[R] A)) (CondensedCrossedCocycle ρ η A) :=
@@ -220,8 +221,9 @@ noncomputable def condensedEquiv : LParameter ρ η A ≃ CondensedCrossedCocycl
 /-- The family of points of the condensed crossed cocycle of an L-parameter `φ` is `φ`. -/
 @[simp]
 theorem familyOfHom_condensedEquiv (φ : LParameter ρ η A) :
-    familyOfHom (condensedEquiv φ).hom = φ :=
-  familyOfHom_homOfFamily _
+    familyOfHom (condensedEquiv φ).hom = φ := by
+  ext γ : 1
+  simp [condensedEquiv]
 
 @[simp]
 theorem condensedEquiv_symm_apply (F : CondensedCrossedCocycle ρ η A) (γ : Γ) :

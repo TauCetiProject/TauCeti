@@ -265,8 +265,8 @@ theorem toSplitting_smul (h : H) (c : CrossedCocycle α) (γ : Γ) :
 theorem toSplitting_map {H' : Type*} [Group H'] {α' : Γ →* MulAut H'} (f : H →* H')
     (hf : ∀ γ h, f (α γ h) = α' γ (f h)) (c : CrossedCocycle α) (γ : Γ) :
     (c.map f hf).toSplitting γ =
-      SemidirectProduct.map f (.id Γ) (fun γ ↦ MonoidHom.ext (hf γ)) (c.toSplitting γ) :=
-  DFunLike.congr_fun (toSemidirectHom_map (β := α) (η := .id Γ) f (.id Γ) hf c) γ
+      SemidirectProduct.map f (.id Γ) (fun γ ↦ MonoidHom.ext (hf γ)) (c.toSplitting γ) := by
+  ext <;> simp [toSplitting_apply]
 
 end Splitting
 

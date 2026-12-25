@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
+import TauCeti.Algebra.Group.End
 
 /-!
 # Condensed families of points of an affine group
@@ -238,8 +239,8 @@ theorem ofConv_fgContinuousPointsMulEquiv_apply (S : Type*) [TopologicalSpace S]
 @[simp]
 theorem coe_fgContinuousPointsMulEquiv_symm_apply (S : Type*) [TopologicalSpace S] [CompactSpace S]
     (x : condensedFamilies R H A S) (h : H) (s : S) :
-    (((fgContinuousPointsMulEquiv R H A S).symm x).ofConv h : S → A) s = (x.val s).ofConv h :=
-  coe_fgContinuousPointsEquiv_symm_apply S ⟨x.val, x.property⟩ h s
+    (((fgContinuousPointsMulEquiv R H A S).symm x).ofConv h : S → A) s = (x.val s).ofConv h := by
+  simp [fgContinuousPointsMulEquiv]
 
 end Group
 
@@ -262,23 +263,22 @@ variable (A X) in
 the group of condensed families, pointwise. For compact Hausdorff `X`, this is the action of the
 sections over `X` of the condensed group `Q` on those of the condensed group of points. -/
 noncomputable def condensedFamiliesAction (ρ : Q →* Aut H) :
-    C(X, Q) →* MulAut (condensedFamilies R H A X) where
-  toFun q :=
-    { toFun x := ⟨fun t ↦ pointsAction ρ A (q t) (x.val t),
-        x.property.pointsAction ρ (IsLocallyConstant.iff_continuous _ |>.2 q.continuous)⟩
-      invFun x := ⟨fun t ↦ pointsAction ρ A (q t)⁻¹ (x.val t),
-        x.property.pointsAction ρ (IsLocallyConstant.iff_continuous _ |>.2 q.continuous.inv)⟩
-      left_inv x := by ext; simp
-      right_inv x := by ext; simp
-      map_mul' x y := by ext; simp }
-  map_one' := by ext; simp
-  map_mul' q r := by ext; simp
+    C(X, Q) →* MulAut (condensedFamilies R H A X) :=
+  MonoidHom.restrictMulAut
+    { toFun q := .piCongrRight fun t ↦ pointsAction ρ A (q t)
+      map_one' := by ext; simp
+      map_mul' q r := by ext; simp }
+    (condensedFamilies R H A X) fun q _ hx ↦
+      mem_condensedFamilies.2 <| isCondensedFamily_iff.2 fun h ↦ by
+        simpa using isCondensedFamily_iff.1
+          (hx.pointsAction ρ ((IsLocallyConstant.iff_continuous _).2 q.continuous)) h
 
 @[simp]
 theorem coe_condensedFamiliesAction_apply (ρ : Q →* Aut H) (q : C(X, Q))
     (x : condensedFamilies R H A X) (t : X) :
     (condensedFamiliesAction A X ρ q x : X → WithConv (H →ₐ[R] A)) t =
-      pointsAction ρ A (q t) ((x : X → WithConv (H →ₐ[R] A)) t) := (rfl)
+      pointsAction ρ A (q t) ((x : X → WithConv (H →ₐ[R] A)) t) := by
+  simp [condensedFamiliesAction]
 
 end Action
 

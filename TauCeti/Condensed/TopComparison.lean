@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Condensed.TopComparison
+public import Mathlib.Topology.Category.TopCat.ULift
 
 /-!
 # Sections of the condensed set of a topological space
@@ -63,8 +64,7 @@ theorem map_toCondensedSetSectionEquiv (π : T ⟶ S) (g : C(S, X)) :
 with `f`. -/
 -- Not a simp lemma: `simp` unfolds the components of `topCatToCondensedSet.map`.
 theorem topCatToCondensedSet_map_app_toCondensedSetSectionEquiv (f : C(X, Y)) (g : C(S, X)) :
-    (topCatToCondensedSet.map
-      (TopCat.ofHom ⟨ULift.map.{u, u, u + 1, u + 1} f, by fun_prop⟩)).hom.app (op S)
-        (toCondensedSetSectionEquiv g) = toCondensedSetSectionEquiv (f.comp g) := (rfl)
+    (topCatToCondensedSet.map (TopCat.uliftFunctor.{u + 1}.map (TopCat.ofHom f))).hom.app (op S)
+      (toCondensedSetSectionEquiv g) = toCondensedSetSectionEquiv (f.comp g) := (rfl)
 
 end TauCeti

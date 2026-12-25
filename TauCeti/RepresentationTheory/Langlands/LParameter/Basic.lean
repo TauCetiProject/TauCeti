@@ -42,6 +42,8 @@ that the two definitions agree.
   is a condensed family.
 * `TauCeti.LParameter.semidirectHomEquiv_map` and `TauCeti.LParameter.splittingEquiv_map`: the
   descriptions of L-parameters as lifts and as splittings are natural in `A`.
+* `TauCeti.LParameter.semidirectHomEquiv_smul` and `TauCeti.LParameter.splittingEquiv_smul`: under
+  these descriptions, gauge is conjugation by `G(A)`.
 * `TauCeti.LParameter.isLocallyConstant`: if `H` is of finite type and each element of `A` has an
   open annihilator in `R`, every L-parameter of a locally compact group is locally constant.
 
@@ -105,8 +107,8 @@ theorem isCondensedFamily (φ : LParameter ρ η A) : IsCondensedFamily φ := φ
 
 /-- The crossed cocycle identity of an L-parameter. -/
 theorem apply_mul (φ : LParameter ρ η A) (γ δ : Γ) :
-    φ (γ * δ) = φ γ * pointsAction ρ A (η γ) (φ δ) :=
-  φ.toCrossedCocycle.apply_mul γ δ
+    φ (γ * δ) = φ γ * pointsAction ρ A (η γ) (φ δ) := by
+  simpa using φ.toCrossedCocycle.apply_mul γ δ
 
 @[simp]
 theorem apply_one (φ : LParameter ρ η A) : φ 1 = 1 := φ.toCrossedCocycle.apply_one
@@ -138,8 +140,9 @@ theorem toCrossedCocycle_map (f : A →ₐ[R] B) (φ : LParameter ρ η A) :
 
 @[simp]
 theorem map_apply (f : A →ₐ[R] B) (φ : LParameter ρ η A) (γ : Γ) :
-    φ.map f γ = AlgHom.mapValue f (φ γ) :=
-  φ.toCrossedCocycle.map_apply _ _ γ
+    φ.map f γ = AlgHom.mapValue f (φ γ) := by
+  rw [← toCrossedCocycle_apply, toCrossedCocycle_map, CrossedCocycle.map_apply,
+    toCrossedCocycle_apply]
 
 @[simp]
 theorem map_id (φ : LParameter ρ η A) : φ.map (.id R A) = φ := ext fun γ ↦ by simp
@@ -223,17 +226,15 @@ theorem coe_semidirectHomEquiv_apply (φ : LParameter ρ η A) :
 theorem semidirectHomEquiv_symm_apply
     (s : {s : Γ →* WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Q //
       rightHom.comp s = (η : Γ →* Q) ∧ IsCondensedFamily fun γ ↦ (s γ).left}) (γ : Γ) :
-    semidirectHomEquiv.symm s γ = (s.val γ).left :=
-  CrossedCocycle.ofSemidirectHom_apply s.val s.property.1 γ
+    semidirectHomEquiv.symm s γ = (s.val γ).left := by
+  simp [semidirectHomEquiv]
 
 /-- The description of L-parameters as lifts is natural in the algebra of values. -/
 theorem semidirectHomEquiv_map (f : A →ₐ[R] B) (φ : LParameter ρ η A) :
     (semidirectHomEquiv (φ.map f)).val =
       (SemidirectProduct.map (AlgHom.mapValue f) (.id Q) fun q ↦
         MonoidHom.ext (mapValue_pointsAction ρ f q)).comp (semidirectHomEquiv φ).val := by
-  rw [coe_semidirectHomEquiv_apply, coe_semidirectHomEquiv_apply, toCrossedCocycle_map]
-  exact CrossedCocycle.toSemidirectHom_map (AlgHom.mapValue f) (.id Q) (mapValue_pointsAction ρ f)
-    φ.toCrossedCocycle
+  ext γ : 2 <;> simp
 
 /-- **L-parameters as sections.** The L-parameters are the splittings of `G(A) ⋊ Γ → Γ` whose first
 coordinate is a condensed family of points. An L-parameter `φ` corresponds to `γ ↦ (φ γ, γ)`. -/
@@ -255,8 +256,8 @@ theorem coe_splittingEquiv_apply (φ : LParameter ρ η A) :
 theorem splittingEquiv_symm_apply
     (s : {s : (toGroupExtension ((pointsAction ρ A).comp (η : Γ →* Q))).Splitting //
       IsCondensedFamily fun γ ↦ (s γ).left}) (γ : Γ) :
-    splittingEquiv.symm s γ = (s.val γ).left :=
-  s.val.toCrossedCocycle_apply γ
+    splittingEquiv.symm s γ = (s.val γ).left := by
+  simp [splittingEquiv]
 
 /-- The description of L-parameters as sections of `G(A) ⋊ Γ → Γ` is natural in the algebra of
 values. -/
@@ -285,8 +286,21 @@ theorem toCrossedCocycle_smul (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ
 /-- Gauge by a point `g` sends an L-parameter `φ` to `γ ↦ g * φ γ * (η γ • g)⁻¹`. -/
 @[simp]
 theorem smul_apply (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ η A) (γ : Γ) :
-    (g • φ) γ = g * φ γ * (pointsAction ρ A (η γ) g)⁻¹ :=
-  CrossedCocycle.smul_apply g φ.toCrossedCocycle γ
+    (g • φ) γ = g * φ γ * (pointsAction ρ A (η γ) g)⁻¹ := by
+  rw [← toCrossedCocycle_apply, toCrossedCocycle_smul, CrossedCocycle.smul_apply,
+    toCrossedCocycle_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
+
+/-- Gauge by a point `g` conjugates the lift of `η` of an L-parameter by `g`. -/
+theorem semidirectHomEquiv_smul (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ η A) (γ : Γ) :
+    (semidirectHomEquiv (g • φ)).val γ = inl g * (semidirectHomEquiv φ).val γ * (inl g)⁻¹ := by
+  rw [coe_semidirectHomEquiv_apply, coe_semidirectHomEquiv_apply, toCrossedCocycle_smul,
+    CrossedCocycle.toSemidirectHom_smul]
+
+/-- Gauge by a point `g` conjugates the splitting of an L-parameter by `g`. -/
+theorem splittingEquiv_smul (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ η A) (γ : Γ) :
+    (splittingEquiv (g • φ)).val γ = inl g * (splittingEquiv φ).val γ * (inl g)⁻¹ := by
+  rw [coe_splittingEquiv_apply, coe_splittingEquiv_apply, toCrossedCocycle_smul,
+    CrossedCocycle.toSplitting_smul]
 
 /-- The gauge action of `G(A)` on the L-parameters with values in `G(A)`. -/
 noncomputable instance : MulAction (WithConv (H →ₐ[R] A)) (LParameter ρ η A) :=
