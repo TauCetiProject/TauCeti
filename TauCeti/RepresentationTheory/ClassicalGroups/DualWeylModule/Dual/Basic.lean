@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Matrix.PEquiv
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.Order.Hom.PowersetCard
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import TauCeti.Algebra.Ring.Int.Units

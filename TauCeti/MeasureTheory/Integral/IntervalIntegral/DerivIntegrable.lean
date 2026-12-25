@@ -9,10 +9,11 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 
 /-!
-# Integrability and integral bounds for derivatives of `C¹` and monotone functions
+# Integrability and integral bounds for derivatives on intervals
 
 The derivative of a function that is `C¹` on `[[a, b]]` is interval-integrable on `a..b`. The
 within-interval derivative is continuous on the compact interval, and it agrees with `deriv`
@@ -25,6 +26,11 @@ Sobolev Spaces*, 2nd ed., AMS Graduate Studies in Mathematics 181 (2017), Coroll
 p. 42). Consequently, for a family of functions monotone on `[a, b]` with arbitrarily small
 increments, every common lower bound of their derivatives is almost everywhere nonpositive on
 `(a, b)` (`TauCeti.ae_nonpos_of_forall_le_deriv`).
+
+For a Banach-valued Lipschitz curve differentiable off a countable set,
+`LipschitzOnWith.norm_sub_sub_setIntegral_deriv_le` bounds the error in recovering the
+increment by integrating the derivative over a measurable subset of the interval.
+The bound is the Lipschitz constant times the omitted length.
 
 ## Provenance
 
@@ -118,3 +124,34 @@ theorem ae_nonpos_of_forall_le_deriv {a b : ℝ} {J : Type*} {g : J → ℝ → 
     (hx (Ioo_subset_Icc_self hxab))
 
 end TauCeti
+
+namespace LipschitzOnWith
+
+open scoped NNReal
+
+variable {a b : ℝ} {s : Set ℝ} {K : ℝ≥0}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {f : ℝ → E}
+
+/-- For a Lipschitz curve differentiable off a countable set, integrating its derivative
+over a measurable subset recovers the increment up to the Lipschitz cost of the omission. -/
+theorem norm_sub_sub_setIntegral_deriv_le (hf : LipschitzOnWith K f (Icc a b))
+    (hab : a ≤ b) {t : Set ℝ} (ht : t.Countable)
+    (hd : ∀ x ∈ Ioo a b \ t, DifferentiableAt ℝ f x)
+    (hs : MeasurableSet s) (hsub : s ⊆ Icc a b) :
+    ‖f b - f a - ∫ x in s, deriv f x‖ ≤ K * volume.real (Icc a b \ s) := by
+  have hbound : ∀ᵐ x ∂volume.restrict (Icc a b), ‖deriv f x‖ ≤ K := by
+    rw [← restrict_Ioo_eq_restrict_Icc]
+    exact ae_restrict_of_forall_mem measurableSet_Ioo fun x hx ↦
+      norm_deriv_le_of_lipschitzOn (Icc_mem_nhds hx.1 hx.2) hf
+  have hi := IntegrableOn.of_bound measure_Icc_lt_top
+    (stronglyMeasurable_deriv f).aestronglyMeasurable K hbound
+  have he := integral_eq_of_hasDerivAt_off_countable_of_le f (deriv f) hab ht hf.continuousOn
+    (fun x hx ↦ (hd x hx).hasDerivAt) ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr hi)
+  rw [intervalIntegral.integral_of_le hab, setIntegral_congr_set Ioc_ae_eq_Icc] at he
+  rw [← he, ← setIntegral_sdiff hs hi hsub]
+  exact norm_setIntegral_le_of_norm_le_const_ae
+    (measure_lt_top_mono sdiff_subset measure_Icc_lt_top)
+    (hbound.filter_mono (ae_mono (Measure.restrict_mono_set _ sdiff_subset)))
+
+end LipschitzOnWith

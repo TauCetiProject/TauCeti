@@ -60,6 +60,10 @@ spans `V` over a field `K` with `B e e ≠ 0`, the dual of the line `R e` is the
   complement orthogonal to `Z` is `N^∨ ∩ Z`.
 * `LinearMap.map_projectionOnto_le_dualSubmodule_comap_subtype`: the projection of an integral
   submodule lies in the dual of its intersection with `Z` when `B Q Z = 0`.
+* `LinearMap.mem_dualSubmodule_span`: membership in the dual of a span is tested on the spanning
+  set.
+* `LinearMap.apply_mem_one_comm`: for an `ε`-hermitian form, `B v w ∈ R` if and only if
+  `B w v ∈ R`.
 * `LinearMap.mem_dualSubmodule_span_singleton`, `LinearMap.dualSubmodule_span_singleton`: the dual
   of a line, and the dual of a lattice of rank one.
 
@@ -117,6 +121,14 @@ variable {B hσ} in
 theorem mem_dualSubmodule {N : Submodule R V} {x : V} :
     x ∈ B.dualSubmodule hσ N ↔ ∀ y ∈ N, B x y ∈ (1 : Submodule R K) :=
   Iff.rfl
+
+variable {B hσ} in
+/-- Membership in the dual of the `R`-span of a set `s` is tested on `s`: a vector lies in the
+dual of `span R s` if and only if its products with the members of `s` lie in `R`. -/
+theorem mem_dualSubmodule_span {s : Set V} {x : V} :
+    x ∈ B.dualSubmodule hσ (Submodule.span R s) ↔ ∀ y ∈ s, B x y ∈ (1 : Submodule R K) :=
+  -- The vectors `y` with `B x y ∈ R` form the preimage of `R` under `B x`, an `R`-submodule.
+  (Submodule.span_le (p := (1 : Submodule R K).comap ((B x).restrictScalars R)))
 
 /-- Dualizing reverses inclusions. -/
 theorem dualSubmodule_anti : Antitone (B.dualSubmodule hσ) :=
@@ -233,21 +245,26 @@ variable {R K V : Type*} [CommRing R] [CommRing K] [Algebra R K]
   [AddCommGroup V] [Module K V] [Module R V] [IsScalarTower R K V] {σ : K →+* K}
   {B : V →ₛₗ[σ] V →ₗ[K] K} {hσ : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K)}
 
+variable (hσ) in
+include hσ in
+omit [Module R V] [IsScalarTower R K V] in
+/-- For an `ε`-hermitian form, `B w v = ε σ (B v w)` with `ε = ±1`, the values `B w v` and `B v w`
+lie in `R` together, since `σ` maps `R` into itself. -/
+theorem apply_mem_one_comm {ε : ℤˣ} (hB : ∀ v w, B w v = ε • σ (B v w)) {v w : V} :
+    B v w ∈ (1 : Submodule R K) ↔ B w v ∈ (1 : Submodule R K) := by
+  have key (c : K) (hc : c ∈ (1 : Submodule R K)) : ε • σ c ∈ (1 : Submodule R K) := by
+    obtain ⟨a, rfl⟩ := Submodule.mem_one.1 hc
+    rw [Units.smul_def]
+    exact Submodule.smul_of_tower_mem _ _ (hσ a)
+  exact ⟨fun h ↦ hB v w ▸ key _ h, fun h ↦ hB w v ▸ key _ h⟩
+
 /-- For an `ε`-hermitian form, `B w v = ε σ (B v w)` with `ε = ±1`, membership in the dual can
 be tested with the vector in the second argument: `x ∈ N^∨` if and only if `B y x ∈ R` for every
 `y ∈ N`. -/
 theorem mem_dualSubmodule_iff_flip {ε : ℤˣ} (hB : ∀ v w, B w v = ε • σ (B v w))
     {N : Submodule R V} {x : V} :
-    x ∈ B.dualSubmodule hσ N ↔ ∀ y ∈ N, B y x ∈ (1 : Submodule R K) := by
-  have key (c : K) (hc : c ∈ (1 : Submodule R K)) : ε • σ c ∈ (1 : Submodule R K) := by
-    obtain ⟨a, rfl⟩ := Submodule.mem_one.1 hc
-    rw [Units.smul_def]
-    exact Submodule.smul_of_tower_mem _ _ (hσ a)
-  refine ⟨fun hx y hy ↦ ?_, fun hx y hy ↦ ?_⟩
-  · rw [hB x y]
-    exact key _ (hx y hy)
-  · rw [hB y x]
-    exact key _ (hx y hy)
+    x ∈ B.dualSubmodule hσ N ↔ ∀ y ∈ N, B y x ∈ (1 : Submodule R K) :=
+  mem_dualSubmodule.trans (forall₂_congr fun _ _ ↦ apply_mem_one_comm hσ hB)
 
 end SignedHermitian
 
@@ -260,11 +277,8 @@ variable {R K V : Type*} [CommSemiring R] [CommRing K] [Algebra R K]
 /-- A vector lies in the dual of the `R`-line through `e` if and only if its product with `e`
 lies in `R`. -/
 theorem mem_dualSubmodule_span_singleton {e x : V} :
-    x ∈ B.dualSubmodule hσ (R ∙ e) ↔ B x e ∈ (1 : Submodule R K) := by
-  refine ⟨fun hx ↦ hx e (Submodule.mem_span_singleton_self e), fun hx y hy ↦ ?_⟩
-  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hy
-  rw [LinearMap.map_smul_of_tower]
-  exact Submodule.smul_mem _ r hx
+    x ∈ B.dualSubmodule hσ (R ∙ e) ↔ B x e ∈ (1 : Submodule R K) :=
+  mem_dualSubmodule_span.trans Set.forall_mem_singleton
 
 end SpanSingleton
 
@@ -281,10 +295,8 @@ through `(B e e)⁻¹ • e`. For `B e e = ϖ ^ a` with `ϖ` a uniformizer, this
 theorem dualSubmodule_span_singleton {ε : ℤˣ} (hB : ∀ v w, B w v = ε • σ (B v w)) {e : V}
     (he : K ∙ e = ⊤) (hee : B e e ≠ 0) :
     B.dualSubmodule hσ (R ∙ e) = R ∙ (B e e)⁻¹ • e := by
-  -- `B v w ∈ R` implies `B w v ∈ R`, by testing membership in the dual of `R w` on either side.
-  have hflip (v w : V) (h : B v w ∈ (1 : Submodule R K)) : B w v ∈ (1 : Submodule R K) :=
-    (mem_dualSubmodule_iff_flip (hσ := hσ) hB).1 (mem_dualSubmodule_span_singleton.2 h) w
-      (Submodule.mem_span_singleton_self w)
+  have hflip (v w : V) : B v w ∈ (1 : Submodule R K) → B w v ∈ (1 : Submodule R K) :=
+    (apply_mem_one_comm hσ hB).1
   ext x
   rw [mem_dualSubmodule_span_singleton, Submodule.mem_span_singleton]
   constructor

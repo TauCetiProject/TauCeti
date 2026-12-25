@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.Topology.Algebra.Group.Units
@@ -54,6 +55,8 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   nonvanishing determinant is a continuous family in `GL n K`.
 * `Matrix.GeneralLinearGroup.continuous_of_mul_eq_one_of_mul_eq_mul`: a retract `r` of a
   continuous family `R` of invertible matrices (`Q * P = 1`, `R x * P = P * r x`) is continuous.
+* `Matrix.GeneralLinearGroup.continuous_entriesAndInv`: the entries of an invertible matrix and of
+  its inverse depend continuously on the matrix.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
 * `IsOpen.generalLinearGroup_ker_map_quotientMk`: the kernel of reduction modulo an open
@@ -206,6 +209,17 @@ theorem Matrix.GeneralLinearGroup.continuous_of_mul_eq_one_of_mul_eq_mul {X m n 
           rw [← hRP, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
   exact Units.continuous_iff.2
     ⟨key hRP (Units.continuous_val.comp hR), key hinv (Units.continuous_coe_inv.comp hR)⟩
+
+/-- The tuple of the entries of an invertible matrix and of its inverse,
+`Matrix.GeneralLinearGroup.entriesAndInv`, is continuous for the units topology. -/
+@[fun_prop]
+theorem Matrix.GeneralLinearGroup.continuous_entriesAndInv {n A : Type*} [Fintype n]
+    [DecidableEq n] [Semiring A] [TopologicalSpace A] :
+    Continuous (entriesAndInv : GL n A → (n × n) ⊕ (n × n) → A) := by
+  refine continuous_pi ?_
+  rintro (p | p)
+  · simpa only [entriesAndInv_inl] using Units.continuous_val.matrix_elem p.1 p.2
+  · simpa only [entriesAndInv_inr] using Units.continuous_coe_inv.matrix_elem p.1 p.2
 
 namespace Matrix.GeneralLinearGroup
 

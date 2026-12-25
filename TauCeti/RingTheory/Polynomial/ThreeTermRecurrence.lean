@@ -57,6 +57,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   polynomial `p_n` with `α_k = b_k` and `β_k = a_{k-1} c_k`.
 * `TauCeti.jacobiMatrix_congr`: `J_n` depends only on `a_k` for `k + 1 < n`, on `b_k` for
   `k < n` and on `c_k` for `1 ≤ k < n`.
+* `TauCeti.transpose_jacobiMatrix`: transposing `J_n` exchanges the entries above and below the
+  diagonal.
 * `TauCeti.isSymm_jacobiMatrix_iff`: `J_n` is symmetric iff `c_k = a_{k-1}` for `1 ≤ k < n`.
 * `TauCeti.isSymm_jacobiMatrix_shift`: in particular `J_n` is symmetric when `a_k = d_{k+1}` and
   `c_k = d_k`.
@@ -457,6 +459,22 @@ theorem jacobiMatrix_map (f : R →+* S) (n : ℕ) :
   ext i j
   simp only [Matrix.map_apply, jacobiMatrix_apply]
   split_ifs <;> simp
+
+/-- The transpose of a Jacobi matrix is the Jacobi matrix with the same diagonal and the
+off-diagonal entries exchanged: `c_{k+1}` at `(k, k + 1)` and `a_{k-1}` at `(k, k - 1)`. -/
+@[simp]
+theorem transpose_jacobiMatrix (n : ℕ) :
+    (jacobiMatrix a b c n).transpose =
+      jacobiMatrix (fun k ↦ c (k + 1)) b (fun k ↦ a (k - 1)) n := by
+  ext i j
+  rw [Matrix.transpose_apply]
+  obtain h₁ | h₁ | h₁ | h₁ : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
+      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
+  · rw [Fin.ext h₁, jacobiMatrix_apply_self, jacobiMatrix_apply_self]
+  · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_superdiag _ _ _ h₁, h₁]
+  · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁, h₁,
+      Nat.add_sub_cancel]
+  · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁.symm, jacobiMatrix_apply_eq_zero _ _ _ h₁]
 
 /-- A Jacobi matrix `J_n` is symmetric exactly when `c_k = a_{k-1}` for `1 ≤ k < n`. -/
 theorem isSymm_jacobiMatrix_iff {n : ℕ} :

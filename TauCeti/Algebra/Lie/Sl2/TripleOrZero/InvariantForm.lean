@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Multiplicity
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Invariant forms on a module restricted along a triple
@@ -47,12 +48,14 @@ single Jordan block of size `n + 1`, over such an algebraically closed field the
 and in `sp(V)` every odd one does.
 
 The nondegeneracy of `γ_n` needs no decomposition of `M` into irreducible modules. The form `B`
-pairs `M_n` only with `M_(-n)` (`Module.Dual.apply_eq_zero_of_mem_eigenspace`, applied to `B u`
-for `u ∈ M_n`), `fⁿ` maps `M_n` onto `M_(-n)`
+pairs `M_n` only with `M_(-n)` (`LinearMap.IsSkewAdjoint.apply_eq_zero_of_mem_genEigenspace`),
+`fⁿ` maps `M_n` onto `M_(-n)`
 (`TauCeti.IsSl2TripleOrZero.bijOn_toEnd_f_pow_eigenspace`), and `M_n = U_n + f M_(n+2)`
 (`TauCeti.IsSl2TripleOrZero.eigenspace_eq_ker_toEnd_e_inf_eigenspace_sup_map_toEnd_f`). A vector
 `u ∈ U_n` has `f^(n+1) u = 0`, so `B(u, fⁿ (f y)) = ±B(f^(n+1) u, y) = 0`; if moreover
 `γ_n(u, U_n) = 0`, then `u` is orthogonal to all of `M_(-n)`, hence to all of `M`, and `u = 0`.
+By the same two orthogonality relations, `B` pairs a primitive vector of weight `m` with `fʲ v`, for
+`v` of weight `n` and `j ≤ n`, trivially unless `m = n = j`.
 
 ## Main definitions
 
@@ -60,6 +63,8 @@ for `u ∈ M_n`), `fⁿ` maps `M_n` onto `M_(-n)`
 
 ## Main results
 
+* `TauCeti.IsSl2TripleOrZero.apply_toEnd_f_pow_apply_eq_zero`: for `u` primitive of weight `m`, `v`
+  of weight `n` and `j ≤ n`, `B(u, fʲ v) = 0` unless `m = n = j`.
 * `TauCeti.IsSl2TripleOrZero.nondegenerate_primitiveForm`: `γ_n` is nondegenerate.
 * `LinearMap.BilinForm.isAlt_primitiveForm_of_isSymm` and
   `LinearMap.BilinForm.isAlt_primitiveForm_of_isAlt`, with their symmetric counterparts: the
@@ -167,6 +172,26 @@ variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
 
 variable {B : LinearMap.BilinForm K M}
 
+/-- **Orthogonality of the strings of primitive vectors.** Let `u` be a primitive vector of weight
+`m`, let `v` have weight `n`, and let `j ≤ n`. Then `B(u, fʲ v) = 0` unless `m = n = j`: among the
+pairings of `u` with `v, f v, …, fⁿ v`, only `B(u, fⁿ v)` can be nonzero, and only if `m = n`. -/
+theorem apply_toEnd_f_pow_apply_eq_zero (t : IsSl2TripleOrZero h e f) (hB : B.lieInvariant L)
+    {m n j : ℕ} {u v : M}
+    (hu : u ∈ LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (m : K))
+    (hv : v ∈ (toEnd K L M h).eigenspace (n : K)) (hj : j ≤ n) (hne : ¬(m = n ∧ j = n)) :
+    B u ((toEnd K L M f ^ j) v) = 0 := by
+  rcases lt_or_ge m j with hmj | hmj
+  · -- `B(u, fʲ v) = ±B(fʲ u, v)`, and `fʲ u = 0` for `j > m`.
+    have hfu : (toEnd K L M f ^ j) u = 0 :=
+      Module.End.pow_map_zero_of_le hmj (t.toEnd_f_pow_succ_apply_eq_zero hu)
+    rw [← LinearMap.flip_apply B, apply_toEnd_pow_apply_of_lieInvariant (lieInvariant_flip hB),
+      LinearMap.flip_apply, hfu, map_zero, LinearMap.zero_apply, mul_zero]
+  · -- Otherwise the weights `m` and `n - 2j` do not add up to zero.
+    refine (hB.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace (Ne.isUnit ?_)
+      (Submodule.mem_inf.mp hu).2 (t.toEnd_f_pow_apply_mem_eigenspace hv j)
+    rw [← add_sub_assoc, sub_ne_zero]
+    exact_mod_cast (by omega : m + n ≠ 2 * j)
+
 /-- **The form on the primitive vectors of weight `n` is left-separating** when the invariant
 form `B` is: no nonzero vector `u` of weight `n` killed by `e` has `B(u, fⁿ v) = 0` for all such
 `v`. -/
@@ -193,11 +218,9 @@ theorem separatingLeft_primitiveForm (t : IsSl2TripleOrZero h e f) (hB : B.lieIn
       have := apply_toEnd_pow_apply_of_lieInvariant hB f (n + 1) u y
       rw [t.toEnd_f_pow_succ_apply_eq_zero hu, map_zero, LinearMap.zero_apply, eq_comm] at this
       exact (mul_eq_zero.mp this).resolve_left (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
-    · -- `B` pairs `M_n` with `M_j` trivially, as `B u` has weight `n` in the dual module.
-      refine Module.Dual.apply_eq_zero_of_mem_eigenspace (B u) (μ := (n : K)) ?_ hz
-        (by exact_mod_cast hj)
-      rw [Module.End.mem_eigenspace_iff, toEnd_apply_apply, ← map_lie_of_lieInvariant hB,
-        ← toEnd_apply_apply K, Module.End.mem_eigenspace_iff.mp hun, map_smul]
+    · -- `B` pairs `M_n` with `M_j` trivially.
+      exact (hB.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace
+        (Ne.isUnit (by exact_mod_cast hj)) hun hz
   -- These eigenspaces span `M`, so `B u = 0` and `u = 0`.
   have htop := iSup_le key
   rw [t.iSup_eigenspace_toEnd_intCast_eq_top] at htop

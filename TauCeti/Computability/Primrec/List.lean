@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Computability.Primrec.List
 public import Mathlib.Data.List.Rotate
-public import Mathlib.Data.List.Sections
+public import TauCeti.Data.List.Sections
 
 /-!
 # Primitive-recursive list operations
@@ -25,7 +25,8 @@ up to the length of a primitive-recursively computed list stays primitive recurs
 Repeating an element and enumerating the sections of a list of lists (`List.sections`, all
 ways of choosing one entry from each list) are primitive recursive. Together they enumerate
 the tuples of a given length over a finite list of choices, which is the search space of
-bounded exhaustive searches. The product of two lists (`l₁ ×ˢ l₂`) and, when addition is
+bounded exhaustive searches; in particular, `List.allBoolLists` is primitive recursive
+(`Primrec.list_allBoolLists`). The product of two lists (`l₁ ×ˢ l₂`) and, when addition is
 primitive recursive, the sum of a list are primitive recursive as well.
 
 Extracting `Fin n`-indexed tuples from lists with a default entry (`List.getD`), and `Fin.cons` /
@@ -67,6 +68,11 @@ theorem list_sections : Primrec (List.sections : List (List α) → List (List �
       (list_cons.comp snd (snd.comp fst)).to₂).to₂).to₂
   exact (list_foldr .id (const [[]]) step).of_eq fun L => by
     induction L <;> simp_all [List.sections]
+
+/-- Enumerating all Boolean lists of length `n` is primitive recursive. -/
+theorem list_allBoolLists : Primrec List.allBoolLists :=
+  (list_sections.comp (list_replicate.comp .id (const [false, true]))).of_eq fun n =>
+    (List.allBoolLists_def n).symm
 
 /-- The product `l₁ ×ˢ l₂` of two lists, all pairs of an entry of `l₁` and an entry of `l₂`, is
 primitive recursive. -/

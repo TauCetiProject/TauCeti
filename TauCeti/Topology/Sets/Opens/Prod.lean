@@ -24,7 +24,7 @@ instance, as Mathlib does for `Closeds`, `Clopens`, `Compacts` and `CompactOpens
   as an open set of `X × X`, with `coe_diagonalCompl` and `mem_diagonalCompl`.
 * `TopologicalSpace.Opens.coe_top_prod`: the whole open set of `X × Y` is the product of the
   whole open sets.
-* `TauCeti.prodIooOpens`: the product of a space with an open real interval.
+* `TauCeti.prodIooOpens` and `TauCeti.prodIoiOpens`: products with an open interval or ray.
 -/
 
 @[expose] public section
@@ -81,5 +81,24 @@ def prodIooOpens (M : Type*) [TopologicalSpace M] (a b : ℝ) : TopologicalSpace
 theorem mem_prodIooOpens {M : Type*} [TopologicalSpace M] {a b : ℝ} {p : M × ℝ} :
     p ∈ prodIooOpens M a b ↔ a < p.2 ∧ p.2 < b := by
   simp [prodIooOpens]
+
+end TauCeti
+
+end
+
+public section
+
+namespace TauCeti
+
+variable {X : Type*} [TopologicalSpace X] [LinearOrder X] [ClosedIicTopology X]
+
+/-- The product of a space `M` with the open ray above `a`. -/
+def prodIoiOpens (M : Type*) [TopologicalSpace M] (a : X) : TopologicalSpace.Opens (M × X) :=
+  ⟨Set.univ ×ˢ Set.Ioi a, isOpen_univ.prod isOpen_Ioi⟩
+
+@[simp]
+theorem mem_prodIoiOpens {M : Type*} [TopologicalSpace M] {a : X} {p : M × X} :
+    p ∈ prodIoiOpens M a ↔ a < p.2 := by
+  simp [prodIoiOpens]
 
 end TauCeti

@@ -28,6 +28,8 @@ nor smoothness, finiteness, or field assumptions.
 
 public section
 
+open _root_.CommHopfAlgCat
+
 open CategoryTheory Limits
 
 namespace TauCeti.CommHopfAlgCat
@@ -40,18 +42,17 @@ variable (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) (hI : I.IsNormal)
 /-- The inclusion of a normal closed subgroup followed by the fppf quotient
 projection is the trivial group-sheaf morphism. -/
 @[reassoc (attr := simp)]
-theorem quotientSubgroupPointsFppfGrpInclusion_comp_fppfQuotientProjection :
-    quotientSubgroupPointsFppfGrpInclusion H I ≫ fppfQuotientProjection H I hI = 0 := by
+theorem pointsFppfGroupObjectMap_mkQuotient_comp_fppfQuotientProjection :
+    pointsFppfGroupObjectMap (mkQuotient H I) ≫ fppfQuotientProjection H I hI = 0 := by
   apply Grp.comp_eq_zero_of_commSq
-  simpa only [fppfQuotientTorsorAction_def] using
-    (isPullback_fppfQuotientTorsor H I hI).toCommSq
+  exact (isPullback_fppfQuotientTorsor H I hI).toCommSq
 
 /-- The original closed subgroup is the categorical kernel of the fppf quotient
 projection, as a group object in fppf sheaves. -/
 noncomputable def isLimitFppfQuotientKernel :
-    IsLimit (KernelFork.ofι (quotientSubgroupPointsFppfGrpInclusion H I)
-      (quotientSubgroupPointsFppfGrpInclusion_comp_fppfQuotientProjection H I hI)) := by
+    IsLimit (KernelFork.ofι (pointsFppfGroupObjectMap (mkQuotient H I))
+      (pointsFppfGroupObjectMap_mkQuotient_comp_fppfQuotientProjection H I hI)) := by
   apply Grp.isLimitKernelForkOfIsPullback
-  simpa only [fppfQuotientTorsorAction_def] using isPullback_fppfQuotientTorsor H I hI
+  exact isPullback_fppfQuotientTorsor H I hI
 
 end TauCeti.CommHopfAlgCat

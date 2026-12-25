@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Gradient descent with a fixed step size
@@ -33,6 +35,9 @@ gradient descent on a nonconvex smooth function.
 
 ## Main statements
 
+* `TauCeti.gradientStep_eq_self_of_gradient_eq_zero`, `IsLocalMin.gradientStep_eq_self`: a
+  stationary point, in particular a local minimizer, is a fixed point of the gradient step for
+  every step size.
 * `TauCeti.LipschitzSmoothWith.apply_gradientStep_le_sub_mul`: sufficient decrease for a gradient
   step, `f (gradientStep f η x) ≤ f x - η * (1 - K * η / 2) * ‖∇ f x‖ ^ 2` for every real `η`.
 * `TauCeti.LipschitzSmoothWith.apply_gradientStep_le`: for `0 ≤ η` with `η * K ≤ 1`, a gradient
@@ -96,6 +101,18 @@ theorem gradientDescent_add (f : E → ℝ) (η : ℝ) (x₀ : E) (k n : ℕ) :
 /-- For a nonzero step size, the fixed points of the gradient step are the stationary points. -/
 theorem gradientStep_eq_self_iff {x : E} (hη : η ≠ 0) : gradientStep f η x = x ↔ ∇ f x = 0 := by
   rw [gradientStep_def, sub_eq_self, smul_eq_zero, or_iff_right hη]
+
+/-- A stationary point is a fixed point of the gradient step for every step size. -/
+theorem gradientStep_eq_self_of_gradient_eq_zero {x : E} (hx : ∇ f x = 0) (η : ℝ) :
+    gradientStep f η x = x := by
+  rw [gradientStep_def, hx, smul_zero, sub_zero]
+
+/-- A local minimizer is a fixed point of the gradient step for every step size: the gradient
+vanishes there. No differentiability is assumed, since the gradient is `0` wherever `f` is not
+differentiable. -/
+theorem _root_.IsLocalMin.gradientStep_eq_self {x : E} (hx : IsLocalMin f x) (η : ℝ) :
+    gradientStep f η x = x :=
+  gradientStep_eq_self_of_gradient_eq_zero (gradient_eq_zero_iff.2 hx.fderiv_eq_zero) η
 
 /-- **Sufficient decrease for a gradient step.** For a `K`-smooth function and every real step
 size `η`, `f (gradientStep f η x) ≤ f x - η * (1 - K * η / 2) * ‖∇ f x‖ ^ 2`. -/

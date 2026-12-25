@@ -135,8 +135,7 @@ theorem dualKriging_isMinOn_norm {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGr
       ∀ h : H, (∀ i, h (y i) = z i) → ‖g‖ ≤ ‖h‖ ∧ (‖h‖ = ‖g‖ → h = g) := by
   intro Kx g
   have hg (t : T) : g t = ∑ i, (Kx⁻¹ *ᵥ z) i * (RKHS.kerFun H (y i) 1 : H) t := by
-    rw [← RKHS.eval_apply, map_sum]
-    simp only [map_smul, RKHS.eval_apply, smul_eq_mul]
+    simpa only [RKHS.kerFun_apply] using RKHS.sum_smul_kerFun_one_apply y (Kx⁻¹ *ᵥ z) t
   have hgz (i : ι) : g (y i) = z i := by
     rw [hg, ← congrFun (mulVec_nonsing_inv_mulVec hK z) i]
     simp only [mulVec, dotProduct, Kx, of_apply, mul_comm]
@@ -166,9 +165,8 @@ theorem IsBestAffinePredictor.add_dotProduct_eq_sum_kerFun {H Ω : Type*} [Norme
   have hdual : w ⬝ᵥ z = ((obsCov P Z x)⁻¹ *ᵥ z) ⬝ᵥ crossCov P Z x x₀ := by
     rw [← hKw, IsSymm.dotProduct_mulVec_comm (obsCov_transpose P Z x),
       mulVec_nonsing_inv_mulVec hK]
-  rw [hc0, zero_add, hdual, ← RKHS.eval_apply, map_sum]
-  simp only [dotProduct, crossCov_apply, covariance_comm (Z (x _)), hcov, map_smul,
-    RKHS.eval_apply, smul_eq_mul]
+  rw [hc0, zero_add, hdual, RKHS.sum_smul_kerFun_one_apply]
+  simp only [dotProduct, crossCov_apply, covariance_comm (Z (x _)), hcov, RKHS.kerFun_apply]
 
 end RKHS
 
