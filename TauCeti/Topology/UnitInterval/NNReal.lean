@@ -16,11 +16,14 @@ Facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit i
 nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it sends the
 reversal `σ s` to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and
 reading it back in `ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+For `T : ℝ≥0`, the map `s ↦ T * toNNReal s` has range `[0, T]` (`unitInterval.range_mul_toNNReal`).
 As an order isomorphism onto `[0, 1] ⊆ ℝ≥0` it is `unitInterval.orderIsoIic`.
 Comparisons between its values reduce to the unit interval by `simp`, with
 `unitInterval.toNNReal_le_toNNReal`, `unitInterval.toNNReal_lt_toNNReal` and
 `unitInterval.toNNReal_inj`.
 The lemma `unitInterval.coe_toNNReal_symm` computes the reversal after coercion to `ℝ≥0∞`.
+The times of the half-line whose clamping lies in a dense set containing `1` are dense
+(`Dense.preimage_projIcc_coe_nnreal`).
 The nonnegative real formulas let paths parametrized by the unit interval be reparametrized
 by a nonnegative time, as in
 `TauCeti.Topology.PathSpace.Moore.Comparison.Basic`.
@@ -77,6 +80,15 @@ theorem toNNReal_le_one (s : I) : toNNReal s ≤ 1 :=
 theorem mem_range_toNNReal {t : ℝ≥0} : t ∈ range toNNReal ↔ t ≤ 1 :=
   ⟨fun ⟨s, hs⟩ ↦ hs ▸ toNNReal_le_one s, fun ht ↦ ⟨⟨t, t.coe_nonneg, by exact_mod_cast ht⟩, rfl⟩⟩
 
+/-- The multiples `T * s` of the points `s` of the unit interval are exactly the times of the
+half-line up to `T`. -/
+theorem range_mul_toNNReal (T : ℝ≥0) : range (fun s ↦ T * toNNReal s) = Iic T := by
+  have h : range toNNReal = Icc 0 1 := by
+    ext t
+    rw [mem_range_toNNReal, mem_Icc, and_iff_right zero_le]
+  rw [range_comp' (T * ·) toNNReal, h, image_mul_left_Icc zero_le zero_le_one, mul_zero, mul_one,
+    ← bot_eq_zero, Icc_bot]
+
 /-- The unit interval as the interval `[0, 1]` of `ℝ≥0`. -/
 noncomputable def orderIsoIic : I ≃o Iic (1 : ℝ≥0) :=
   (orderIsoOfEq _ _ (by rw [NNReal.coe_one])).trans (NNReal.orderIsoIccZeroCoe 1)
@@ -113,3 +125,17 @@ theorem toNNReal_projIcc (t : ℝ) :
   grind
 
 end unitInterval
+
+open unitInterval in
+/-- If `S` is dense in the unit interval and contains `1`, the times `t : ℝ≥0` whose clamping
+`min t 1` lies in `S` are dense in the half-line. -/
+theorem Dense.preimage_projIcc_coe_nnreal {S : Set I} (hS : Dense S) (h1 : 1 ∈ S) :
+    Dense ((fun t : ℝ≥0 ↦ projIcc (0 : ℝ) 1 zero_le_one t) ⁻¹' S) := by
+  refine dense_iff_inter_open.2 fun U hU ⟨t, ht⟩ ↦ ?_
+  rcases le_total t 1 with ht1 | ht1
+  · obtain ⟨s, rfl⟩ := unitInterval.mem_range_toNNReal.2 ht1
+    obtain ⟨u, huU, huS⟩ := hS.inter_open_nonempty _
+      (hU.preimage unitInterval.toNNReal_continuous) ⟨s, ht⟩
+    exact ⟨unitInterval.toNNReal u, huU, by simpa using huS⟩
+  · have hp : projIcc (0 : ℝ) 1 zero_le_one t = 1 := projIcc_eq_one.2 (by exact_mod_cast ht1)
+    exact ⟨t, ht, by rwa [mem_preimage, hp]⟩

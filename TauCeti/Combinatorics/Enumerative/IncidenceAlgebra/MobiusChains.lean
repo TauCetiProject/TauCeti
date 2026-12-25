@@ -31,6 +31,10 @@ entry `flagH P (Ioo 0 n)` (`TauCeti.neg_one_pow_mul_mu_eq_flagH_Ioo`).
 
 * `TauCeti.sum_chainsBetween_eq_sum_Ico`: a sum over the chains from `a` to `b ≠ a` splits
   according to the predecessor `y ∈ [a, b)` of `b`, as sums over the chains from `a` to `y`.
+* `TauCeti.sum_chainsBetween_eq_sum_Ioo`: for `a ≤ b`, a sum over the chains from `a` to `b` is a
+  sum over the chains in the open interval `(a, b)`, with `a` and `b` added to each.
+* `TauCeti.altChains_eq_sum_Ioo`: for `a < b`, `altChains a b` is the alternating sum over the
+  chains in the open interval `(a, b)`, including the empty chain.
 * `TauCeti.altChains_eq_mu`: Philip Hall's theorem, `altChains a b = mu ℤ a b`.
 * `TauCeti.neg_one_pow_mul_mu_eq_flagH_Ioo`: `(-1)^n μ(⊥, ⊤) = flagH P (Ioo 0 n)`.
 
@@ -203,6 +207,56 @@ theorem sum_chainsBetween_eq_sum_Ico {M : Type*} [AddCommMonoid M] {a b : P} (ha
   · exact insert_erase (mem_chainsBetween.1 (mem_filter.1 hC).1).2.2.2
   · rw [insert_erase (mem_chainsBetween.1 (mem_filter.1 hC).1).2.2.2]
 
+/-- *Decomposition of chains by their interior*: for `a ≤ b`, a chain from `a` to `b` is a chain
+in the open interval `(a, b)` with `a` and `b` added, in exactly one way. So a sum over the chains
+from `a` to `b` is the sum, over the chains `D` in `(a, b)`, of the values at `D` with `a` and `b`
+added. -/
+theorem sum_chainsBetween_eq_sum_Ioo {M : Type*} [AddCommMonoid M] {a b : P} (hab : a ≤ b)
+    [DecidablePred fun D : Finset P => IsChain (· ≤ ·) (D : Set P)] (f : Finset P → M) :
+    ∑ C ∈ chainsBetween a b, f C =
+      ∑ D ∈ (Ioo a b).powerset.filter fun D : Finset P => IsChain (· ≤ ·) (D : Set P),
+        f (insert a (insert b D)) := by
+  have key {C : Finset P} (hC : C ∈ chainsBetween a b) :
+      insert a (insert b ((C.erase a).erase b)) = C := by
+    obtain ⟨-, -, ha, hb⟩ := mem_chainsBetween.1 hC
+    grind
+  refine sum_nbij' (fun C => (C.erase a).erase b) (fun D => insert a (insert b D))
+    (fun C hC => ?_) (fun D hD => ?_) (fun C hC => key hC) (fun D hD => ?_)
+    (fun C hC => by rw [key hC])
+  · obtain ⟨hsub, hch, -, -⟩ := mem_chainsBetween.1 hC
+    refine mem_filter.2 ⟨mem_powerset.2 ?_,
+      hch.mono (coe_subset.2 ((erase_subset _ _).trans (erase_subset _ _)))⟩
+    simpa only [Icc_erase_left, Ioc_erase_right] using
+      erase_subset_erase b (erase_subset_erase a hsub)
+  · obtain ⟨hD, hch⟩ := mem_filter.1 hD
+    have hbD : insert b D ⊆ Icc a b :=
+      insert_subset (right_mem_Icc.2 hab) ((mem_powerset.1 hD).trans Ioo_subset_Icc_self)
+    refine mem_chainsBetween.2
+      ⟨insert_subset (left_mem_Icc.2 hab) hbD, ?_, by simp, by simp⟩
+    rw [coe_insert, coe_insert]
+    refine (hch.insert fun x hx _ => Or.inr ?_).insert fun x hx _ => Or.inl ?_
+    · exact (mem_Icc.1 (hbD (mem_insert_of_mem hx))).2
+    · exact (mem_Icc.1 (hbD (by simpa using hx))).1
+  · have hD' := (mem_filter.1 hD).1
+    have : a ∉ D := notMem_of_mem_powerset_of_notMem hD' left_notMem_Ioo
+    have : b ∉ D := notMem_of_mem_powerset_of_notMem hD' right_notMem_Ioo
+    grind
+
+/-- For `a < b`, the alternating sum over the chains from `a` to `b` is the alternating sum over
+the chains in the open interval `(a, b)`, the empty chain included with sign `-1`. -/
+theorem altChains_eq_sum_Ioo {a b : P} (hab : a < b)
+    [DecidablePred fun D : Finset P => IsChain (· ≤ ·) (D : Set P)] :
+    altChains a b =
+      ∑ D ∈ (Ioo a b).powerset.filter fun D : Finset P => IsChain (· ≤ ·) (D : Set P),
+        (-1 : ℤ) ^ (#D + 1) := by
+  rw [altChains_def, sum_chainsBetween_eq_sum_Ioo hab.le]
+  refine sum_congr rfl fun D hD => ?_
+  have hD' := (mem_filter.1 hD).1
+  have hb := notMem_of_mem_powerset_of_notMem hD' right_notMem_Ioo
+  have ha : a ∉ insert b D := by
+    simpa [hab.ne] using notMem_of_mem_powerset_of_notMem hD' left_notMem_Ioo
+  rw [card_insert_of_notMem ha, card_insert_of_notMem hb, Nat.add_sub_cancel]
+
 private theorem altChains_eq_neg_sum {a b : P} (hab : a ≠ b) :
     altChains a b = -∑ y ∈ Ico a b, altChains a y := by
   rw [altChains, sum_chainsBetween_eq_sum_Ico hab, ← sum_neg_distrib]
@@ -248,50 +302,6 @@ private theorem mem_openChains {C : Finset P} :
   classical
   simp [openChains]
 
-omit [DecidableEq P] in
-private theorem top_notMem_of_mem_openChains {D : Finset P} (hD : D ∈ openChains P) :
-    (⊤ : P) ∉ D :=
-  fun h => ((mem_openChains.1 hD).2 _ h).2 rfl
-
-private theorem bot_notMem_insert_top_of_mem_openChains (hbt : (⊥ : P) ≠ ⊤) {D : Finset P}
-    (hD : D ∈ openChains P) : (⊥ : P) ∉ insert ⊤ D := by
-  simp only [mem_insert, not_or]
-  exact ⟨hbt, fun h => ((mem_openChains.1 hD).2 _ h).1 rfl⟩
-
-private theorem erase_erase_mem_openChains [LocallyFiniteOrder P] {C : Finset P}
-    (hC : C ∈ chainsBetween (⊥ : P) ⊤) : (C.erase ⊥).erase ⊤ ∈ openChains P := by
-  obtain ⟨-, hch, -, -⟩ := mem_chainsBetween.1 hC
-  refine mem_openChains.2 ⟨hch.mono (coe_subset.2 fun y hy => ?_), fun y hy => ?_⟩
-  · exact mem_of_mem_erase (mem_of_mem_erase hy)
-  · obtain ⟨hyt, hy'⟩ := mem_erase.1 hy
-    exact ⟨(mem_erase.1 hy').1, hyt⟩
-
-private theorem insert_insert_mem_chainsBetween [LocallyFiniteOrder P] {D : Finset P}
-    (hD : D ∈ openChains P) : insert ⊥ (insert ⊤ D) ∈ chainsBetween (⊥ : P) ⊤ := by
-  obtain ⟨hch, -⟩ := mem_openChains.1 hD
-  refine mem_chainsBetween.2 ⟨fun y _ => mem_Icc.2 ⟨bot_le, le_top⟩, ?_,
-    mem_insert_self _ _, mem_insert_of_mem (mem_insert_self _ _)⟩
-  rw [coe_insert, coe_insert]
-  exact (hch.insert fun _ _ _ => Or.inr le_top).insert fun _ _ _ => Or.inl bot_le
-
-omit [Fintype P] in
-private theorem insert_insert_erase_erase_of_mem_chainsBetween [LocallyFiniteOrder P]
-    (hbt : (⊥ : P) ≠ ⊤) {C : Finset P} (hC : C ∈ chainsBetween (⊥ : P) ⊤) :
-    insert ⊥ (insert ⊤ ((C.erase ⊥).erase ⊤)) = C := by
-  obtain ⟨-, -, hb, ht⟩ := mem_chainsBetween.1 hC
-  have h1 : (⊤ : P) ∈ C.erase ⊥ := mem_erase.2 ⟨Ne.symm hbt, ht⟩
-  rw [insert_erase h1, insert_erase hb]
-
-private theorem erase_erase_insert_insert_of_mem_openChains (hbt : (⊥ : P) ≠ ⊤) {D : Finset P}
-    (hD : D ∈ openChains P) : ((insert ⊥ (insert ⊤ D)).erase ⊥).erase ⊤ = D := by
-  rw [erase_insert (bot_notMem_insert_top_of_mem_openChains hbt hD),
-    erase_insert (top_notMem_of_mem_openChains hD)]
-
-private theorem card_insert_bot_insert_top_of_mem_openChains (hbt : (⊥ : P) ≠ ⊤) {D : Finset P}
-    (hD : D ∈ openChains P) : (insert ⊥ (insert ⊤ D)).card = D.card + 2 := by
-  rw [card_insert_of_notMem (bot_notMem_insert_top_of_mem_openChains hbt hD),
-    card_insert_of_notMem (top_notMem_of_mem_openChains hD)]
-
 variable [GradeMinOrder ℕ P]
 
 omit [DecidableEq P] in
@@ -321,18 +331,10 @@ private theorem altChains_bot_top_eq_neg_sum_flagF [Finite P] (hbt : (⊥ : P) �
       -∑ T ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset, (-1 : ℤ) ^ T.card * (flagF P T : ℤ) := by
   classical
   have : Fintype P := Fintype.ofFinite P
-  rw [altChains_def]
-  have h1 : ∑ C ∈ chainsBetween (⊥ : P) ⊤, (-1 : ℤ) ^ (C.card - 1) =
-      ∑ D ∈ openChains P, (-1 : ℤ) ^ (D.card + 1) := by
-    refine sum_nbij' (fun C => (C.erase ⊥).erase ⊤) (fun D => insert ⊥ (insert ⊤ D))
-      (fun _ hC => erase_erase_mem_openChains hC)
-      (fun _ hD => insert_insert_mem_chainsBetween hD)
-      (fun _ hC => insert_insert_erase_erase_of_mem_chainsBetween hbt hC)
-      (fun _ hD => erase_erase_insert_insert_of_mem_openChains hbt hD) fun C hC => ?_
-    have hc := card_insert_bot_insert_top_of_mem_openChains hbt (erase_erase_mem_openChains hC)
-    rw [insert_insert_erase_erase_of_mem_chainsBetween hbt hC] at hc
-    rw [hc]
-    simp
+  have h1 : altChains (⊥ : P) ⊤ = ∑ D ∈ openChains P, (-1 : ℤ) ^ (D.card + 1) := by
+    rw [altChains_eq_sum_Ioo (bot_lt_iff_ne_bot.2 hbt.symm)]
+    refine sum_congr (Finset.ext fun D => ?_) fun _ _ => rfl
+    simp [mem_openChains, subset_iff, bot_lt_iff_ne_bot, lt_top_iff_ne_top, and_comm]
   rw [h1]
   have h2 : ∑ D ∈ openChains P, (-1 : ℤ) ^ (D.card + 1) =
       -∑ D ∈ openChains P, (-1 : ℤ) ^ (D.image (grade ℕ)).card := by

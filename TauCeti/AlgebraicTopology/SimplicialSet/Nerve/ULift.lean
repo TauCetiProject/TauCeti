@@ -21,6 +21,8 @@ The nerve of `AsSmall.{w} C` is canonically isomorphic to the universe lift
 * `CategoryTheory.nerve.asSmallIso_hom_app`, `CategoryTheory.nerve.asSmallIso_inv_app`,
   `CategoryTheory.nerve.asSmallIso_inv_app_ulift_nerveEquiv_symm`: action on simplices and
   `0`-simplices.
+* `CategoryTheory.nerve.asSmallZeroIso`: the isomorphism `nerve (AsSmall.{0} C) ≅ nerve C`, for the
+  universe lift that does not change the universe of the nerve.
 -/
 
 public section
@@ -62,5 +64,41 @@ lemma asSmallIso_inv_app_ulift_nerveEquiv_symm (C : Type u) [Category.{v} C] (X 
       nerveEquiv.symm ((AsSmall.up : C ⥤ AsSmall.{w} C).obj X) := by
   rw [← objEquiv_symm_eq (nerveEquiv.symm X), asSmallIso_inv_app, Equiv.symm_apply_apply,
     Equiv.apply_symm_apply, Functor.mapComposableArrows_obj_nerveEquiv_symm, objEquiv_symm_eq]
+
+/-- The category `AsSmall.{0} C` has its objects and its morphisms in the universe of `nerve C`, and
+its nerve is isomorphic to `nerve C`. -/
+def asSmallZeroIso (C : Type u) [Category.{v} C] : nerve (AsSmall.{0} C) ≅ nerve C :=
+  asSmallIso.{0} C ≪≫ SSet.uliftFunctorTrivial.{max u v, 0}.app (nerve C)
+
+/-- The isomorphism `nerve (AsSmall.{0} C) ≅ nerve C` applies `AsSmall.down` to strings. -/
+@[simp]
+lemma objEquiv_asSmallZeroIso_hom_app {C : Type u} [Category.{v} C] {n : ℕ}
+    (s : (nerve (AsSmall.{0} C)) _⦋n⦌) :
+    objEquiv ((asSmallZeroIso C).hom.app (op ⦋n⦌) s) =
+      (AsSmall.down.mapComposableArrows n).obj (objEquiv s) := by
+  rw [asSmallZeroIso, Iso.trans_hom, NatTrans.comp_app_apply, Iso.app_hom, asSmallIso_hom_app]
+  refine (congrArg objEquiv (SSet.uliftFunctorTrivial_hom_app_app_apply _ _ _)).trans ?_
+  rw [SSet.uliftFunctorObjEquiv_down, Equiv.apply_symm_apply]
+
+/-- The isomorphism `nerve (AsSmall.{0} C) ≅ nerve C` sends the edge of a morphism `g` to the edge
+of `AsSmall.down.map g`. -/
+lemma edgeMk_map_asSmallZeroIso_hom_edge {C : Type u} [Category.{v} C] {X Y : AsSmall.{0} C}
+    (g : X ⟶ Y) :
+    ((edgeMk g).map (asSmallZeroIso C).hom).edge = (edgeMk (AsSmall.down.map g)).edge := by
+  refine objEquiv.injective ((objEquiv_asSmallZeroIso_hom_app _).trans ?_)
+  rw [objEquiv_eq, objEquiv_eq]
+  exact AsSmall.down.mapComposableArrows_obj_mk₁ g
+
+/-- The inverse of `nerve (AsSmall.{0} C) ≅ nerve C` applies `AsSmall.up` to strings. -/
+@[simp]
+lemma objEquiv_asSmallZeroIso_inv_app {C : Type u} [Category.{v} C] {n : ℕ}
+    (s : (nerve C) _⦋n⦌) :
+    objEquiv ((asSmallZeroIso C).inv.app (op ⦋n⦌) s) =
+      ((AsSmall.up : C ⥤ AsSmall.{0} C).mapComposableArrows n).obj (objEquiv s) := by
+  obtain ⟨t, rfl⟩ := (((asSmallZeroIso C).app (op ⦋n⦌)).toEquiv.surjective s)
+  rw [Iso.toEquiv_fun, Iso.app_hom, ← NatTrans.comp_app_apply, Iso.hom_inv_id,
+    objEquiv_asSmallZeroIso_hom_app]
+  -- `AsSmall.down ⋙ AsSmall.up` is the identity functor, by definition.
+  rfl
 
 end CategoryTheory.nerve

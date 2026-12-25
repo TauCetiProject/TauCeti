@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
+public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
@@ -37,6 +38,11 @@ crystallographic pairings over a characteristic-zero domain, as the stabilizer o
 positive roots. Over a linearly ordered coefficient ring it is also the stabilizer of the open
 dominant chamber.
 
+Each automorphism `g` thus agrees with exactly one based automorphism up to the Weyl group, and
+sending `g` to it is a homomorphism `RootPairing.Base.basedPart : P.Aut →* b.basedAut`. This is how
+a Galois action on the root datum of a maximal torus, which need not preserve any base, gives an
+action on the based root datum.
+
 For a root system (roots and coroots both spanning), every permutation of the simple roots
 preserving the Cartan matrix extends uniquely to a based automorphism
 (`RootPairing.Base.existsUnique_basedAut_of_cartanMatrix`).
@@ -45,10 +51,12 @@ preserving the Cartan matrix extends uniquely to a based automorphism
 
 * `RootPairing.Base.basedAut`: the automorphisms of a root pairing carrying the simple roots of a
   base onto themselves.
+* `RootPairing.Base.basedAutSupportPerm`: the action of the based automorphisms on the simple roots.
 * `RootPairing.Base.conjWeylGroup`: the action of the based automorphisms on the Weyl group by
   conjugation, `δ • w = δ w δ⁻¹` (`RootPairing.Base.coe_conjWeylGroup_apply`).
 * `RootPairing.Base.semidirectProductMulEquiv`: the multiplicative equivalence
   `W ⋊ Aut(P, b) ≃* Aut(P)`, sending `(w, δ)` to `w δ`.
+* `RootPairing.Base.basedPart`: the based automorphism equal to a given one up to the Weyl group.
 
 ## Main results
 
@@ -65,11 +73,17 @@ preserving the Cartan matrix extends uniquely to a based automorphism
   automorphisms**.
 * `RootPairing.Base.existsUnique_basedAut_of_cartanMatrix`: for a root system, each symmetry of
   the Cartan matrix extends uniquely to a based automorphism.
+* `RootPairing.Base.conjWeylGroup_ofIdx`: a based automorphism `δ` conjugates the reflection in `αᵢ`
+  to the reflection in `α_{δ i}`.
 * `RootPairing.Base.coe_mul_left`: the product formula `(w, δ) (v, η) = (w δ v δ⁻¹, δ η)` in the
   semidirect product.
 * `RootPairing.Base.semidirectProductMulEquiv_symm_mul` and
   `RootPairing.Base.coe_semidirectProductMulEquiv_symm_right`: the factors of `w δ` are `w` and
   `δ`, and the based factor of `g` is `w⁻¹ g` for its Weyl factor `w`.
+* `RootPairing.Base.exists_weylGroup_mul_eq_basedPart`: the based part of `g` is `w g` for some
+  Weyl-group element `w`.
+* `RootPairing.Base.basedPart_eq_iff`: it is the only based automorphism of that form.
+* `RootPairing.Base.ker_basedPart`: the automorphisms with trivial based part are the Weyl group.
 * `RootPairing.Base.root_indexEquiv_semidirectProductMulEquiv` and
   `RootPairing.Base.coroot'_indexEquiv_semidirectProductMulEquiv`: the roots and coroots are
   transported by the based factor and then by the Weyl factor.
@@ -126,6 +140,30 @@ theorem mem_basedAut_iff_forall_mem_support :
   rw [← Finset.mem_coe, ← mem_basedAut_iff.mp h]
   exact Set.mem_image_of_mem _ hi
 
+/-- **The action of the based automorphisms on the simple roots**: `δ` permutes `b.support` as it
+permutes the root indices. It is `RootPairing.Base.supportPerm`, as a homomorphism on
+`b.basedAut`. -/
+noncomputable def basedAutSupportPerm (b : P.Base) : b.basedAut →* Equiv.Perm b.support where
+  toFun δ := b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property)
+  map_one' := _root_.Equiv.ext fun i ↦ Subtype.ext (by simp)
+  map_mul' δ η := _root_.Equiv.ext fun i ↦ Subtype.ext (by simp)
+
+/-- The permutation `b.basedAutSupportPerm δ` is `RootPairing.Base.supportPerm` of `δ`. -/
+theorem basedAutSupportPerm_apply (δ : b.basedAut) :
+    b.basedAutSupportPerm δ =
+      b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property) :=
+  (rfl)
+
+@[simp]
+theorem coe_basedAutSupportPerm_apply (δ : b.basedAut) (i : b.support) :
+    (b.basedAutSupportPerm δ i : ι) = (δ : P.Aut).indexEquiv i := by
+  rw [basedAutSupportPerm_apply, coe_supportPerm_apply]
+
+@[simp]
+theorem coe_basedAutSupportPerm_symm_apply (δ : b.basedAut) (i : b.support) :
+    ((b.basedAutSupportPerm δ).symm i : ι) = (δ : P.Aut).indexEquiv.symm i := by
+  rw [basedAutSupportPerm_apply, coe_supportPerm_symm_apply]
+
 /-- **Based automorphisms are transported along equivalences**: conjugation by an equivalence `e`
 carries the based automorphisms of `b` onto those of the transported base `b.map e`. -/
 theorem autCongr_mem_basedAut_map_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
@@ -156,7 +194,19 @@ theorem mem_basedAut_iff_image_posRoots [CharZero R] [Finite ι] [IsDomain R]
     simpa using hi
   rw [mem_basedAut_iff_map_eq, ← hb, OneMemClass.coe_one, Base.map_one]
 
+/-- A based automorphism preserves integral root dominance. -/
+theorem rootLE_smul_smul_iff_of_mem_basedAut (h : g ∈ b.basedAut) {x y : M} :
+    P.rootLE b (g • x) (g • y) ↔ P.rootLE b x y :=
+  -- `g • x` is `g.weightMap x` by the definition of the action of `P.Aut` on weights.
+  Equiv.rootLE_weightMap_iff g b
+    (b.mem_support_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)) x y
+
 section Chamber
+
+/-- A based automorphism preserves dominance: `g • x` is dominant exactly when `x` is. -/
+theorem smul_mem_dominantChamber_iff_of_mem_basedAut [Preorder R] (h : g ∈ b.basedAut) {x : M} :
+    g • x ∈ dominantChamber P b ↔ x ∈ dominantChamber P b := by
+  conv_lhs => rw [← map_eq_of_mem_basedAut h, ← smul_dominantChamber, smul_mem_smul_set_iff]
 
 /-- A based automorphism preserves the open dominant chamber. -/
 theorem smul_openDominantChamber_of_mem_basedAut [Preorder R] (h : g ∈ b.basedAut) :
@@ -195,6 +245,19 @@ noncomputable def conjWeylGroup (b : P.Base) : b.basedAut →* MulAut P.weylGrou
 theorem coe_conjWeylGroup_apply (δ : b.basedAut) (w : P.weylGroup) :
     (b.conjWeylGroup δ w : P.Aut) = δ * w * (δ : P.Aut)⁻¹ := by
   rw [conjWeylGroup]
+  rfl
+
+/-- **A based automorphism `δ` conjugates the reflection in `αᵢ` to the reflection in
+`α_{δ i}`.** -/
+@[simp]
+theorem conjWeylGroup_ofIdx (δ : b.basedAut) (i : ι) :
+    b.conjWeylGroup δ (weylGroup.ofIdx P i) =
+      weylGroup.ofIdx P ((δ : P.Aut).indexEquiv i) := by
+  refine Subtype.ext ?_
+  rw [coe_conjWeylGroup_apply, weylGroup.coe_ofIdx, weylGroup.coe_ofIdx,
+    ← Equiv.autCongr_reflection, Equiv.autCongr_apply, mul_assoc, Equiv.mul_eq_comp,
+    Equiv.mul_eq_comp]
+  -- The inverse in `P.Aut` is `RootPairing.Equiv.symm` by definition of Mathlib's group structure.
   rfl
 
 /-- **The product formula of the semidirect product**: `(w, δ) (v, η)` has Weyl factor
@@ -278,6 +341,43 @@ theorem coe_semidirectProductMulEquiv_symm_right (b : P.Base) (g : P.Aut) :
     ((b.semidirectProductMulEquiv.symm g).right : P.Aut) =
       ((b.semidirectProductMulEquiv.symm g).left : P.Aut)⁻¹ * g :=
   eq_inv_mul_of_mul_eq (semidirectProductMulEquiv_symm_left_mul_right b g)
+
+/-- **The based part** of an automorphism: the based automorphism which agrees with it up to the
+Weyl group. -/
+noncomputable def basedPart (b : P.Base) : P.Aut →* b.basedAut :=
+  SemidirectProduct.rightHom.comp b.semidirectProductMulEquiv.symm.toMonoidHom
+
+/-- The based part of `g` is `w g` for some element `w` of the Weyl group. -/
+theorem exists_weylGroup_mul_eq_basedPart (b : P.Base) (g : P.Aut) :
+    ∃ w ∈ P.weylGroup, w * g = b.basedPart g :=
+  ⟨_, P.weylGroup.inv_mem (b.semidirectProductMulEquiv.symm g).left.property,
+    (b.coe_semidirectProductMulEquiv_symm_right g).symm⟩
+
+/-- **The based part of `g` is the only based automorphism of the form `w g`** with `w` in the Weyl
+group. -/
+theorem basedPart_eq_iff (b : P.Base) {g : P.Aut} {δ : b.basedAut} :
+    b.basedPart g = δ ↔ ∃ w ∈ P.weylGroup, w * g = δ := by
+  refine ⟨fun h ↦ h ▸ b.exists_weylGroup_mul_eq_basedPart g, fun ⟨w, hw, h⟩ ↦ ?_⟩
+  have hg : g = ((⟨w, hw⟩⁻¹ : P.weylGroup) : P.Aut) * δ := by
+    rw [← h, Subgroup.coe_inv, inv_mul_cancel_left]
+  rw [hg]
+  exact congrArg SemidirectProduct.right (semidirectProductMulEquiv_symm_mul _ δ)
+
+/-- A based automorphism is its own based part. -/
+@[simp]
+theorem basedPart_coe (b : P.Base) (δ : b.basedAut) : b.basedPart δ = δ :=
+  b.basedPart_eq_iff.mpr ⟨1, one_mem _, one_mul _⟩
+
+/-- An automorphism has trivial based part exactly when it lies in the Weyl group. -/
+@[simp]
+theorem ker_basedPart (b : P.Base) : b.basedPart.ker = P.weylGroup := by
+  ext g
+  rw [MonoidHom.mem_ker, basedPart_eq_iff]
+  constructor
+  · rintro ⟨w, hw, h⟩
+    rw [Subgroup.coe_one] at h
+    exact eq_inv_of_mul_eq_one_right h ▸ P.weylGroup.inv_mem hw
+  · exact fun hg ↦ ⟨g⁻¹, P.weylGroup.inv_mem hg, by rw [inv_mul_cancel, Subgroup.coe_one]⟩
 
 /-- **Roots are transported by the based factor, then by the Weyl factor.** -/
 theorem root_indexEquiv_semidirectProductMulEquiv (b : P.Base) (x) (i : ι) :

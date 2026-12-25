@@ -533,15 +533,9 @@ theorem IsPrimaryGaussian.powerResidueSymbolIdeal_mk_one_add_toInteger {a b : �
   -- Factor `a + b i = m * (a₀ + b₀ i)` with `m ≡ 1 (mod 4)` and `IsCoprime a₀ b₀`.
   obtain ⟨m, a₀, b₀, hm, hab₀, hα₀, hmul⟩ := hx.exists_intCast_mul_add_mul_isCoprime hζ
   have hcoords : a = m * a₀ ∧ b = m * b₀ := by
-    have hdiff : ((a - m * a₀ : ℤ) : 𝓞 K) + ((b - m * b₀ : ℤ) : 𝓞 K) * hζ.toInteger = 0 := by
-      push_cast
-      linear_combination hmul
-    have hdvd : ((0 : ℤ) : 𝓞 K) ∣
-        ((a - m * a₀ : ℤ) : 𝓞 K) + ((b - m * b₀ : ℤ) : 𝓞 K) * hζ.toInteger :=
-      ⟨0, by rw [hdiff, mul_zero]⟩
-    rw [hζ.intCast_dvd_intCast_add_intCast_mul_toInteger_iff (by decide), zero_dvd_iff,
-      zero_dvd_iff, sub_eq_zero, sub_eq_zero] at hdvd
-    exact hdvd
+    apply (hζ.intCast_add_intCast_mul_toInteger_inj (by decide)).mp
+    push_cast
+    linear_combination hmul
   obtain ⟨rfl, rfl⟩ := hcoords
   have hm0 : span {(m : 𝓞 K)} ≠ ⊥ := by
     simpa using (isPrimaryGaussian_intCast_iff (K := K).mpr hm).ne_zero

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
 # Dynamic subgroups and the weight filtration of a representation
@@ -67,7 +68,7 @@ defined over commutative rings. No finiteness hypothesis is imposed on `G` or `V
 
 public section
 
-open WithConv TauCeti TauCeti.Cocharacter
+open WithConv TauCeti TauCeti.Cocharacter TauCeti.Comodule
 open scoped TensorProduct LaurentPolynomial
 
 namespace BialgHom
@@ -105,6 +106,23 @@ theorem conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
   simp only [Comodule.matrixCoefficient_def, ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply,
     ← l.lTensor_conjugationCoeff_coact_of_mem_cocharacterWeightSpace hv,
     ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply]
+
+/-- Let `h` be a function which has weight `n` under right translation and is invariant under left
+translation by the cocharacter. Conjugation by the cocharacter multiplies `h` by `t⁻ⁿ`, so the only
+nonzero coefficient of the conjugation family of `h` is the one of degree `-n`, which is `h`. -/
+theorem conjugationCoeff_of_mem_cocharacterWeightSpace_self
+    (l : H →ₐc[R] LaurentPolynomial R) {n : ℤ} {h : H}
+    (hh : h ∈ l.cocharacterWeightSpace H n)
+    (hinv : l.toLinearMap.rTensor H (Coalgebra.comul h) = 1 ⊗ₜ[R] h) (j : ℤ) :
+    conjugationCoeff l j h = if n + j = 0 then h else 0 := by
+  have key := l.conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
+    (Coalgebra.counit (R := R) (A := H)) hh j
+  rw [matrixCoefficient_counit_self] at key
+  rw [key, matrixCoefficient_def, counit_comp_cocharacterWeightProj_self, instSelf_coact,
+    ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hinv]
+  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul]
+  simp only [LaurentPolynomial.lcoeff_apply, LaurentPolynomial.coeff_one]
+  split_ifs <;> simp_all
 
 variable {N : Type*} [AddCommMonoid N] [Module R N]
 

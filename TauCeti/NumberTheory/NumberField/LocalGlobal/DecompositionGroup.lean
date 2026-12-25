@@ -13,6 +13,8 @@ public import TauCeti.NumberTheory.RamificationInertia.SeparableDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.FieldTheory.Kummer.Degree
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -57,9 +59,14 @@ available in the `AdicCompletionExtension` scope.
   `w`-adic valuation to the `σ • w`-adic valuation, and
   `IsDedekindDomain.HeightOneSpectrum.finitePlace_mk_apply_eq_of_asIdeal_eq_smul` the normalised
   absolute value at `w` to the one at `σ • w`.
+* `IsDedekindDomain.HeightOneSpectrum.mem_stabilizer_asIdeal_iff_forall_valuation_eq`: the
+  decomposition group of `w` consists of the automorphisms preserving the `w`-adic valuation.
 * `IsDedekindDomain.HeightOneSpectrum.completionCongr_algebraMap` and
   `IsDedekindDomain.HeightOneSpectrum.eq_completionCongr_of_continuous`: `completionCongr`
   extends `σ`, uniquely among continuous ring homomorphisms.
+* `IsDedekindDomain.HeightOneSpectrum.completionCongr_apply_eq_adicCompletionCongr` and
+  `IsDedekindDomain.HeightOneSpectrum.decompositionHom_apply_eq_adicCompletionCongr`: as maps,
+  `completionCongr` and the action of the decomposition group are `adicCompletionCongr`.
 * `IsDedekindDomain.HeightOneSpectrum.valued_completionCongr`: `completionCongr` preserves the
   completion valuations.
 * `IsDedekindDomain.HeightOneSpectrum.decompositionHom_algebraMap`: the defining property
@@ -93,12 +100,26 @@ available in the `AdicCompletionExtension` scope.
   abelian; and
   `IsDedekindDomain.HeightOneSpectrum.card_algEquiv_adicCompletion`: a locally Galois completion
   has `e(w ∣ v) · f(w ∣ v)` automorphisms.
+* `HeightOneSpectrum.mem_range_adicCompletionExtension_of_adicCompletionCongr_eq` and
+  `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_norm_eq_prod`: for `L/K` Galois and
+  `τ` generating the decomposition group of `w`, the elements of `L_w` fixed by the action of `τ`
+  come from `K_v`, and the local norm is the product of the conjugates under the powers of that
+  action.
 * `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_fixedField`: for a subgroup `H` of
   `Gal(L/K)`, the local degree of `L ^ H` at the place below `w` is `[D(w) : D(w) ∩ H]`; and
   `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_fixedField_eq_one_iff`: it is one
   exactly when `D(w) ≤ H`.
 * `IsDedekindDomain.HeightOneSpectrum.isCyclic_algEquiv_adicCompletion_of_isUnramifiedAt`: at an
   unramified place the local Galois group is cyclic of order `f(w ∣ v)`.
+
+## Provenance
+
+`mem_range_adicCompletionExtension_of_adicCompletionCongr_eq` and
+`adicCompletionExtension_norm_eq_prod` are adapted from `New.mem_range_locMap_of_locMap_eq_self` and
+`New.locMap_localNorm_eq_prod` in `src/Lib/GaloisRep/BaseChange/IwahoriEigenforms.lean` of
+https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There `L / K`
+is a step of CM fields and the places are the source's `FinPlace`.
 
 ## References
 
@@ -133,6 +154,15 @@ theorem valuation_apply_eq_of_asIdeal_eq_smul (σ : L ≃ₐ[K] L)
     -- a homomorphism respectively
     rfl
   rw [← valuation_ringEquivOfRingEquiv (K := L) (K' := L) e hw x, hσ, AlgEquiv.coe_toRingEquiv]
+
+/-- **The decomposition group consists of the automorphisms preserving the valuation.** An
+automorphism `σ` of `L/K` stabilizes `w` exactly when it preserves the `w`-adic valuation. -/
+theorem mem_stabilizer_asIdeal_iff_forall_valuation_eq {σ : L ≃ₐ[K] L}
+    {w : HeightOneSpectrum (𝒪 L)} :
+    σ ∈ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal ↔
+      ∀ x, w.valuation L (σ x) = w.valuation L x := by
+  rw [← stabilizer_eq_stabilizer_asIdeal, MulAction.mem_stabilizer_iff, eq_comm,
+    eq_smul_iff_forall_valuation_eq]
 
 /-- An automorphism `σ` of `L/K` carries the normalised absolute value at `w` to the normalised
 absolute value at `w'` when `w' = σ • w`. -/
@@ -171,6 +201,13 @@ section completionCongr
 
 variable {w w' : HeightOneSpectrum (𝒪 L)} [w.asIdeal.LiesOver v.asIdeal]
   [w'.asIdeal.LiesOver v.asIdeal]
+
+/-- As a map, `completionCongr v σ h` is `adicCompletionCongr` along `σ`. -/
+theorem completionCongr_apply_eq_adicCompletionCongr (σ : L ≃ₐ[K] L)
+    (h : w'.asIdeal = σ • w.asIdeal) (x : w.adicCompletion L) :
+    completionCongr v σ h x =
+      adicCompletionCongr w w' σ.toRingEquiv (valuation_apply_eq_of_asIdeal_eq_smul σ h) x := by
+  rw [completionCongr, AlgEquiv.ofCommutes_apply]
 
 /-- `completionCongr v σ h` extends `σ`. -/
 @[simp]
@@ -257,6 +294,14 @@ theorem decompositionHom_apply (τ : MulAction.stabilizer (L ≃ₐ[K] L) w.asId
     decompositionHom v w τ =
       completionCongr v (τ : L ≃ₐ[K] L) (MulAction.mem_stabilizer_iff.mp τ.property).symm :=
   (rfl)
+
+/-- An element of the decomposition group acts on `L_w` by `adicCompletionCongr`. -/
+theorem decompositionHom_apply_eq_adicCompletionCongr
+    (τ : MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal) (x : w.adicCompletion L) :
+    decompositionHom v w τ x =
+      adicCompletionCongr w w (τ : L ≃ₐ[K] L).toRingEquiv
+        (mem_stabilizer_asIdeal_iff_forall_valuation_eq.1 τ.property) x := by
+  rw [decompositionHom_apply, completionCongr_apply_eq_adicCompletionCongr]
 
 /-- The defining property of `decompositionHom`: on `L` it is the action of the automorphism. -/
 @[simp]
@@ -470,6 +515,57 @@ theorem isGalois_adicCompletion : IsGalois (v.adicCompletion K) (w.adicCompletio
 
 scoped[AdicCompletionExtension] attribute [instance]
   IsDedekindDomain.HeightOneSpectrum.isGalois_adicCompletion
+
+variable {w}
+
+/-- If `τ` generates the decomposition group of `w`, its action on `L_w` generates the local Galois
+group. -/
+private theorem forall_mem_zpowers_decompositionHom
+    {τ : MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal}
+    (hτ : ∀ g ∈ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal, g ∈ Subgroup.zpowers (τ : L ≃ₐ[K] L))
+    (f : w.adicCompletion L ≃ₐ[v.adicCompletion K] w.adicCompletion L) :
+    f ∈ Subgroup.zpowers (decompositionHom v w τ) := by
+  obtain ⟨g, rfl⟩ := decompositionHom_surjective v w f
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (hτ g g.property)
+  exact Subgroup.mem_zpowers_iff.2 ⟨k, by rw [← map_zpow, Subtype.ext (a1 := τ ^ k) hk]⟩
+
+/-- **Fixed points of the local action come from below.** Let `L/K` be Galois, and let `τ` fix the
+place `w` of `L` and generate its decomposition group. Then every `x ∈ L_w` fixed by the action of
+`τ` on `L_w` lies in the image of the completion `K_v → L_w` at the place `v` below `w`. -/
+theorem mem_range_adicCompletionExtension_of_adicCompletionCongr_eq {τ : L ≃ₐ[K] L}
+    (hτ : ∀ g ∈ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal, g ∈ Subgroup.zpowers τ)
+    (hs : ∀ x, w.valuation L (τ x) = w.valuation L x) {x : w.adicCompletion L}
+    (hx : adicCompletionCongr w w τ.toRingEquiv hs x = x) :
+    x ∈ (adicCompletionExtension K L v w).range := by
+  let τ' : MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal :=
+    ⟨τ, mem_stabilizer_asIdeal_iff_forall_valuation_eq.2 hs⟩
+  have h_fix : decompositionHom v w τ' ∈ MulAction.stabilizer _ x := by
+    rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def,
+      decompositionHom_apply_eq_adicCompletionCongr]
+    exact hx
+  rw [← algebraMap_adicCompletionExtensionAlgebra]
+  exact (IsGalois.mem_range_algebraMap_iff_fixed x).2 fun f ↦
+    (Subgroup.zpowers_le.2 h_fix) (forall_mem_zpowers_decompositionHom v (τ := τ') hτ f)
+
+/-- **The local norm as a product of conjugates.** Let `L/K` be Galois, and let `τ` fix the place
+`w` of `L` and generate its decomposition group. Then the local norm `N_{L_w/K_v}(y)` of `y ∈ L_w`,
+mapped into `L_w`, is the product of the conjugates of `y` under the powers of the action of `τ` on
+`L_w`. -/
+theorem adicCompletionExtension_norm_eq_prod {τ : L ≃ₐ[K] L}
+    (hτ : ∀ g ∈ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal, g ∈ Subgroup.zpowers τ)
+    (hs : ∀ x, w.valuation L (τ x) = w.valuation L x) (y : w.adicCompletion L) :
+    adicCompletionExtension K L v w (Algebra.norm (v.adicCompletion K) y) =
+      ∏ i ∈ Finset.range (orderOf τ), (adicCompletionCongr w w τ.toRingEquiv hs ^ i) y := by
+  let τ' : MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal :=
+    ⟨τ, mem_stabilizer_asIdeal_iff_forall_valuation_eq.2 hs⟩
+  have h_order : orderOf (decompositionHom v w τ') = orderOf τ :=
+    (orderOf_injective _ (decompositionHom_injective v w) τ').trans (Subgroup.orderOf_mk _ _)
+  have h_coe : ⇑(decompositionHom v w τ') = ⇑(adicCompletionCongr w w τ.toRingEquiv hs) :=
+    funext (decompositionHom_apply_eq_adicCompletionCongr τ')
+  rw [← algebraMap_adicCompletionExtensionAlgebra, Algebra.norm_eq_prod_automorphisms,
+    ← TauCeti.prod_range_orderOf_eq_prod _ (forall_mem_zpowers_decompositionHom v (τ := τ') hτ),
+    h_order]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [AlgEquiv.coe_pow, RingAut.coe_pow, h_coe]
 
 end IsGalois
 

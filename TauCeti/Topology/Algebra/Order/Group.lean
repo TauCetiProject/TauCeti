@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.Order.Group
 public import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
-# Telescoping comparison of convergent sequences and right shifts
+# Telescoping comparison, right shifts and one-sided nets in ordered additive groups
 
 Two sequences `f g : ℕ → α` in an ordered topological additive group that tend to the same limit
 can be compared through their decrements: if from index `m` on every decrement
@@ -22,15 +22,21 @@ It also records that a translation `u ↦ c + u` maps the right neighbourhoods o
 neighbourhoods of `c`, the change of variables `t = c + u` used to move a one-sided limit at `c`
 to one at `0`.
 
+Finally, for `δ > 0`, finitely many points of a dense set meet every interval `(a, a + δ)` whose
+left endpoint `a` lies in a given compact set. In contrast to a finite `δ`-net, the points lie to
+the right of `a`.
+
 ## Main results
 
 * `TauCeti.le_of_tendsto_of_sub_succ_le` — the telescoping comparison above.
 * `TauCeti.tendsto_const_add_nhdsGT_zero` — `u ↦ c + u` maps `𝓝[>] 0` into `𝓝[>] c`.
+* `Dense.exists_finset_forall_exists_mem_Ioo_add` — for `δ > 0`, a finite set of points of a
+  dense set meeting all intervals `(a, a + δ)` with `a` in a compact set.
 -/
 
 public section
 
-open Filter Topology
+open Filter Set Topology
 
 namespace TauCeti
 
@@ -60,3 +66,21 @@ theorem tendsto_const_add_nhdsGT_zero {β : Type*} [AddZeroClass β] [Preorder �
     eventually_nhdsWithin_of_forall fun _ ↦ lt_add_of_pos_right c⟩
 
 end TauCeti
+
+/-- **One-sided finite nets.** Let `D` be a dense set, `K` a compact set and `δ > 0`. Then finitely
+many points of `D` suffice to meet every interval `(a, a + δ)` with `a ∈ K`. -/
+theorem Dense.exists_finset_forall_exists_mem_Ioo_add {β : Type*} [LinearOrder β]
+    [DenselyOrdered β] [AddZeroClass β] [AddLeftStrictMono β] [TopologicalSpace β]
+    [OrderClosedTopology β] [SeparatelyContinuousAdd β] {D : Set β} (hD : Dense D) {K : Set β}
+    (hK : IsCompact K) {δ : β} (hδ : 0 < δ) :
+    ∃ F : Finset β, ↑F ⊆ D ∧ ∀ a ∈ K, ∃ s ∈ F, s ∈ Ioo a (a + δ) := by
+  obtain ⟨F, hFD, hF, hKF⟩ := hK.elim_finite_subcover_image (b := D)
+    (c := fun s ↦ {a | s ∈ Ioo a (a + δ)})
+    (fun s _ ↦ (isOpen_lt continuous_id continuous_const).inter
+      (isOpen_lt continuous_const (continuous_add_const δ))) fun a _ ↦ by
+        obtain ⟨s, hs, has⟩ := hD.exists_between (lt_add_of_pos_right a hδ)
+        exact mem_iUnion₂.2 ⟨s, hs, has⟩
+  lift F to Finset β using hF
+  refine ⟨F, hFD, fun a ha ↦ ?_⟩
+  obtain ⟨s, hs, has⟩ := mem_iUnion₂.1 (hKF ha)
+  exact ⟨s, hs, has⟩

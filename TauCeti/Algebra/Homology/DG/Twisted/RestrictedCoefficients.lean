@@ -44,6 +44,9 @@ of the target.
 * `TauCeti.TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso_hom_naturality`,
   `TauCeti.TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso_inv_naturality`: they are
   natural in the coefficient module.
+* `continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_naturality`
+  (in `TauCeti.ContinuationCocycle`): a continuation map into a pushed-forward cocycle followed by
+  the inverse identification is natural in the coefficient module.
 
 ## References
 
@@ -202,6 +205,25 @@ theorem continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv
         ν.continuationHom ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule := by
   rw [Iso.comp_inv_eq, Category.assoc,
     continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_hom, Iso.inv_hom_id_assoc]
+
+/-- **Continuation maps into a pushed-forward cocycle, followed by restricted coefficients, are
+natural in the module.** For a continuation cocycle `μ` from a twisting cocycle `m` over `B` to the
+pushed-forward cocycle `f ∘ mQ`, the continuation map of `μ` followed by the identification
+`TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso` of the twisted complex of `f ∘ mQ`
+with that of `mQ` with coefficients restricted along `f` commutes with the morphisms induced by a
+morphism `ψ` of DG right modules over `B` and by its restriction `f^* ψ`. -/
+@[reassoc]
+theorem continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_naturality
+    {Q' : Type uP} [Fintype Q'] {indQ' : Q' → ℤ} {m : TwistingCocycle ℬ dB Q' indQ'}
+    (μ : ContinuationCocycle m (mQ.map f)) {M N : DGRightModuleCat.{uR, uB, uM} hB} (ψ : M ⟶ N) :
+    m.twistedCochainComplexMap M.isDGRightModule N.isDGRightModule ψ ≫
+        μ.continuationHom N.isDGRightModule ≫
+          (mQ.twistedCochainComplexRestrictScalarsObjIso f N).inv =
+      μ.continuationHom M.isDGRightModule ≫
+        (mQ.twistedCochainComplexRestrictScalarsObjIso f M).inv ≫
+          mQ.twistedCochainComplexMap _ _ ((DGRightModuleCat.restrictScalars f).map ψ) := by
+  rw [← TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso_inv_naturality,
+    continuationHom_twistedCochainComplexMap_assoc]
 
 end ContinuationCocycle
 

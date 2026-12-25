@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Ideal.Cotangent
-import TauCeti.RingTheory.Ideal.IsAugmentation
+public import TauCeti.RingTheory.Ideal.Cotangent.Basic
 
 /-!
 # The cotangent space at the identity
@@ -36,7 +36,8 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
 * `TauCeti.Bialgebra.groupLikeCotangentHom`: the additive map `g ↦ [g - 1]` from group-like
   elements to the cotangent space.
 * `Derivation.cotangentLinearEquiv`: the duality between the cotangent
-  space and counit-valued derivations.
+  space and counit-valued derivations, natural in the coefficient algebra
+  (`Derivation.mapValue_cotangentLinearEquiv`).
 * `Derivation.tangentScalarExtensionEquiv`: scalar extension of the
   cotangent dual when the cotangent space is finite projective.
 * `TauCeti.Bialgebra.cotangentSpaceMap` maps cotangent spaces covariantly under bialgebra
@@ -86,15 +87,19 @@ abbrev CotangentSpace := (AugmentationIdeal R A).Cotangent
 /-- The first-order displacement from the identity, sending `a` to the class of
 `a - ε(a)` in the augmentation ideal modulo its square. -/
 noncomputable def cotangentMap : A →ₗ[R] CotangentSpace R A :=
-  ((AugmentationIdeal R A).toCotangent.restrictScalars R).comp
-    (_root_.Bialgebra.counitAlgHom R A).augmentationProjection
+  (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap
+
+/-- The cotangent map is the first-order displacement along the counit, as an augmentation. -/
+lemma cotangentMap_eq_kerCotangentMap :
+    cotangentMap R A = (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap :=
+  (rfl)
 
 /-- The cotangent map is the class of the displacement from the counit. -/
 lemma cotangentMap_apply (a : A) :
     cotangentMap R A a =
       (AugmentationIdeal R A).toCotangent
         ⟨a - algebraMap R A (counit (R := R) a), by simp⟩ := by
-  simp only [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
+  rw [cotangentMap_eq_kerCotangentMap, AlgHom.kerCotangentMap_apply]
   apply (AugmentationIdeal R A).toCotangent.congr_arg
   ext
   simp
@@ -102,25 +107,19 @@ lemma cotangentMap_apply (a : A) :
 /-- The cotangent map vanishes on the unit of the coordinate algebra. -/
 @[simp]
 lemma cotangentMap_one : cotangentMap R A 1 = 0 := by
-  rw [cotangentMap_apply]
-  apply ((AugmentationIdeal R A).toCotangent_eq_zero _).mpr
-  simp
+  rw [cotangentMap_eq_kerCotangentMap, AlgHom.kerCotangentMap_one]
 
 /-- On the augmentation ideal, the cotangent map is the quotient map. -/
 @[simp]
 lemma cotangentMap_augmentation (x : AugmentationIdeal R A) :
     cotangentMap R A (x : A) = (AugmentationIdeal R A).toCotangent x := by
-  rw [cotangentMap_apply]
-  have hx : counit (R := R) (x : A) = 0 := by
-    exact x.prop
-  apply (AugmentationIdeal R A).toCotangent.congr_arg
-  ext
-  simp [hx]
+  rw [cotangentMap_eq_kerCotangentMap]
+  exact (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_coe x
 
 /-- Every element of the cotangent space is the cotangent class of some element. -/
-lemma cotangentMap_surjective : Function.Surjective (cotangentMap R A) := fun c ↦ by
-  obtain ⟨a, rfl⟩ := (AugmentationIdeal R A).toCotangent_surjective c
-  exact ⟨a, cotangentMap_augmentation R A a⟩
+lemma cotangentMap_surjective : Function.Surjective (cotangentMap R A) := by
+  rw [cotangentMap_eq_kerCotangentMap]
+  exact (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_surjective
 
 /-- The cotangent displacement of a product satisfies the Leibniz rule for the
 action through the counit. -/
@@ -128,22 +127,8 @@ lemma cotangentMap_mul (a b : A) :
     cotangentMap R A (a * b) =
       counit (R := R) a • cotangentMap R A b +
         counit (R := R) b • cotangentMap R A a := by
-  let ε := _root_.Bialgebra.counitAlgHom R A
-  have hmul : (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) ∈
-      AugmentationIdeal R A ^ 2 := by
-    rw [pow_two]
-    exact Ideal.mul_mem_mul (ε.augmentationProjection a).prop (ε.augmentationProjection b).prop
-  have hsub : a * b - algebraMap R A (counit (R := R) (a * b)) -
-      (counit (R := R) a • (b - algebraMap R A (counit (R := R) b)) +
-        counit (R := R) b • (a - algebraMap R A (counit (R := R) a))) =
-      (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) := by
-    rw [sub_eq_iff_eq_add']
-    simpa [ε] using congrArg Subtype.val (ε.augmentationProjection_mul a b)
-  rw [cotangentMap_apply, cotangentMap_apply, cotangentMap_apply]
-  apply (AugmentationIdeal R A).toCotangent_eq.mpr
-  simp only [Submodule.coe_add, Submodule.coe_smul_of_tower]
-  rw [hsub]
-  exact hmul
+  simpa only [cotangentMap_eq_kerCotangentMap, _root_.Bialgebra.counitAlgHom_apply] using
+    (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_mul a b
 
 /-- The cotangent class of a group-like element `g` is the class of `g - 1`. -/
 theorem cotangentMap_val_groupLike (g : GroupLike R A) :
@@ -557,6 +542,27 @@ lemma cotangentLinearEquiv_symm_toCotangent
         ((Bialgebra.AugmentationIdeal R A).toCotangent x) =
       Bialgebra.CounitAlgebra.algEquivSelf R A B (d x) := by
   exact toCotangentLinearMap_toCotangent d x
+
+/-- Cotangent duality is natural in the coefficient algebra: postcomposing the derivation of a
+functional `f` on the cotangent space with a homomorphism `φ` of coefficient algebras gives the
+derivation of `φ ∘ f`. -/
+@[simp]
+theorem mapValue_cotangentLinearEquiv {C : Type*} [Ring C] [Algebra R C] (φ : B →ₐ[R] C)
+    (f : Bialgebra.CotangentSpace R A →ₗ[R] B) :
+    mapValue φ (cotangentLinearEquiv f) = cotangentLinearEquiv (φ.toLinearMap ∘ₗ f) := by
+  ext a
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R A C).injective
+  rw [← mapValueLinear_toLinearMap, algEquivSelf_mapValueLinear_apply,
+    algEquivSelf_cotangentLinearEquiv_apply, algEquivSelf_cotangentLinearEquiv_apply,
+    LinearMap.comp_apply]
+
+/-- The functional on the cotangent space of the postcomposition of a derivation `d` with a
+homomorphism `φ` of coefficient algebras is `φ` composed with the functional of `d`. -/
+@[simp]
+theorem cotangentLinearEquiv_symm_mapValue {C : Type*} [Ring C] [Algebra R C] (φ : B →ₐ[R] C)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    cotangentLinearEquiv.symm (mapValue φ d) = φ.toLinearMap ∘ₗ cotangentLinearEquiv.symm d := by
+  rw [LinearEquiv.symm_apply_eq, ← mapValue_cotangentLinearEquiv, LinearEquiv.apply_symm_apply]
 
 end Ring
 

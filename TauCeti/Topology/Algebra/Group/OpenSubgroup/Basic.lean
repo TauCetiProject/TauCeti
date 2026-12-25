@@ -10,6 +10,7 @@ import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Topology of open subgroups and their coset spaces
@@ -32,7 +33,9 @@ multiplication makes the target coset spaces discrete; the preimage criterion on
 on the target group of the homomorphism.
 
 A compact set meets only finitely many left cosets of an open subgroup
-(`IsCompact.finite_image_mk`), since the coset space is discrete.
+(`IsCompact.finite_image_mk`), since the coset space is discrete. Hence a map constant on these
+cosets takes only finitely many values at points coming from a compact set
+(`QuotientGroup.finite_range_inter_support`).
 
 ## Main instances and results
 
@@ -52,6 +55,9 @@ A compact set meets only finitely many left cosets of an open subgroup
   source containing the kernel.
 * `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
   subgroup.
+* `QuotientGroup.finite_range_inter_support`: if `r` is constant on the left cosets of an open
+  subgroup and every point of its image where `F` does not vanish comes from a compact set, there
+  are finitely many such points.
 * `QuotientGroup.countable_of_isOpen`, `QuotientAddGroup.countable_of_isOpen`: the discrete
   quotient of a separable group by an open subgroup is countable, and
   `QuotientGroup.countable_of_isOpen_of_lindelofSpace`,
@@ -264,6 +270,27 @@ theorem IsCompact.finite_image_mk {G : Type*} [Group G] [TopologicalSpace G]
   have := QuotientGroup.discreteTopology W.isOpen
   exact (hK.image continuous_quotient_mk').finite_of_discrete
 
+/-- **Finitely many points of a parametrised set come from a compact set.** Let `r` be constant on
+the left cosets of an open subgroup `L`. If every point of the image of `r` where `F` is not zero
+comes from a compact set `C`, there are finitely many such points: `C` meets finitely many cosets
+of `L`.
+
+Adapted from `New.Variety.finite_range_inter_support` in
+`src/Lib/Shimura/TraceFormula/MarkedDefiniteSums.lean` of
+`https://github.com/leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0),
+which descends from `https://github.com/lsernau/grh-lean`, Copyright 2026 Anthropic, PBC. Here
+multiplication is only separately continuous, and `r` need not separate the cosets of `L`. -/
+theorem QuotientGroup.finite_range_inter_support {M X R : Type*} [Group M] [TopologicalSpace M]
+    [SeparatelyContinuousMul M] [Zero R] {L : Subgroup M} {r : M → X} {F : X → R}
+    (hL : IsOpen (L : Set M)) (hr : ∀ m m' : M, m⁻¹ * m' ∈ L → r m = r m') {C : Set M}
+    (hC : IsCompact C) (h_supp : ∀ m : M, F (r m) ≠ 0 → ∃ m' ∈ C, r m' = r m) :
+    (Set.range r ∩ {p : X | F p ≠ 0}).Finite := by
+  refine ((hC.finite_image_mk ⟨L, hL⟩).image
+    (Quotient.lift r fun m m' h ↦ hr m m' (leftRel_apply.1 h))).subset ?_
+  rintro _ ⟨⟨m, rfl⟩, hm⟩
+  obtain ⟨m', hm', h_eq⟩ := h_supp m hm
+  exact ⟨(m' : M ⧸ L), ⟨m', hm', rfl⟩, h_eq⟩
+
 /-- The discrete quotient `G ⧸ J` of a separable group with separately continuous multiplication
 by an open subgroup `J` is countable. -/
 @[to_additive /-- The discrete quotient `G ⧸ J` of a separable additive group with separately
@@ -310,3 +337,14 @@ theorem isClosed_of_isOpen_subgroupOf {G : Type*} [Group G] [TopologicalSpace G]
     fun ⟨k, hk, hkg⟩ ↦ hkg ▸ Subgroup.mem_subgroupOf.mp hk⟩
 
 end Subgroup
+
+/-- Composing a homomorphism with any function gives a continuous map if the homomorphism
+is trivial on the intersection of its domain with an open subgroup. -/
+theorem MonoidHom.continuous_comp_of_openSubgroup {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {A Y : Type*} [Monoid A] [TopologicalSpace Y] {K : Subgroup G}
+    (θ : K →* A) (U : OpenSubgroup G) (hθ : ∀ u : K, (u : G) ∈ U → θ u = 1)
+    (f : A → Y) : Continuous fun u : K ↦ f (θ u) := by
+  have hle : U.toSubgroup.subgroupOf K ≤ θ.ker := hθ
+  have hker : IsOpen (θ.ker : Set K) := Subgroup.isOpen_mono hle
+    (U.isOpen.preimage continuous_subtypeVal)
+  exact ((θ.isLocallyConstant_of_isOpen_ker hker).comp f).continuous

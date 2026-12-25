@@ -35,6 +35,8 @@ the sum of the entries `N a (t a)`.
 ## Main results
 
 * `Matrix.trace_mul_mul_of_mul_eq_one`: if `A * B = 1`, then `B * X * A` has the same trace as `X`.
+* `Matrix.trace_commutator_mul_of_commutator_eq_smul`: if `H * X - X * H = c • X`, then
+  `trace ((X * Y - Y * X) * H) = c * trace (X * Y)`.
 * `Matrix.trace_mul_diagonal`: right multiplication by a diagonal matrix weights the trace.
 * `Matrix.trace_add_mul_add_mul`: the expansion of `trace ((M + N) * S * (M + N) * S)` into the
   two pure terms and twice the mixed term.
@@ -58,6 +60,8 @@ the sum of the entries `N a (t a)`.
   homomorphism `f`.
 * `Matrix.sum_trace_prod_update_lie`: the trace of an ordered product is invariant under
   simultaneous infinitesimal conjugation.
+* `Matrix.trace_commutator_mul`: invariance of the trace pairing,
+  `tr ([Z, A] * B) = tr (Z * [A, B])`.
 * `Matrix.trace_mul_mul_one_sub_mul_eq_zero`: if `P` is idempotent and commutes with `D`, then
   `trace (P * X * (1 - P) * D) = 0`.
 * `Matrix.star_trace_mul_of_conjTranspose_eq_neg`: the trace of a product of two skew-Hermitian
@@ -85,6 +89,13 @@ theorem trace_mul_diagonal {R n : Type*} [NonUnitalNonAssocSemiring R] [Fintype 
     [DecidableEq n] (A : Matrix n n R) (d : n → R) :
     (A * diagonal d).trace = ∑ i, A i i * d i := by
   simp only [trace, diag, mul_diagonal]
+
+/-- **Invariance of the trace pairing**: `tr ([Z, A] * B) = tr (Z * [A, B])`. -/
+theorem trace_commutator_mul {R n : Type*} [NonUnitalCommRing R] [Fintype n]
+    (Z A B : Matrix n n R) :
+    ((Z * A - A * Z) * B).trace = (Z * (A * B - B * A)).trace := by
+  rw [Matrix.sub_mul, Matrix.mul_sub, trace_sub, trace_sub, Matrix.mul_assoc, Matrix.mul_assoc,
+    trace_mul_comm A, Matrix.mul_assoc]
 
 variable {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R]
 
@@ -215,6 +226,16 @@ theorem sum_map_mul_comm {R M F : Type*} [AddCommMonoid R] [Mul R] [AddCommMonoi
   simp only [Matrix.mul_apply, map_sum]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ hf _ _
+
+/-- If `X` is an eigenvector of the commutator with `H`, of eigenvalue `c`, then the trace form of
+`H` and the commutator of `X` with any `Y` is `c * trace (X * Y)`. -/
+theorem trace_commutator_mul_of_commutator_eq_smul {R : Type*} [NonUnitalCommRing R]
+    {H X : Matrix n n R} {c : R} (h : H * X - X * H = c • X) (Y : Matrix n n R) :
+    ((X * Y - Y * X) * H).trace = c * (X * Y).trace := by
+  -- `Matrix.smul_mul` asks for a monoid of scalars.
+  have hc : (c • X) * Y = c • (X * Y) := Matrix.ext fun _ _ ↦ smul_dotProduct c _ _
+  rw [← smul_eq_mul c, ← trace_smul, ← hc, ← h, Matrix.sub_mul, Matrix.sub_mul,
+    trace_sub, trace_sub, trace_mul_cycle X Y H, trace_mul_cycle X H Y]
 
 /-- **Trace property through a cyclic map.** If an additive map `f` satisfies
 `f (a * b) = f (b * a)`, then `f (trace (u * v)) = f (trace (v * u))` for `u : Matrix m n R` and

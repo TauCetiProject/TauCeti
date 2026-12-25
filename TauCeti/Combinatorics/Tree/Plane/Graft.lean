@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Cutset
 public import TauCeti.Combinatorics.Tree.Plane.LocalTopology
 
 /-!
@@ -35,7 +34,11 @@ sets, which determines convergence in distribution towards a law carried by such
   corresponding locally finite trees.
 * `TauCeti.LocallyFiniteTree.mem_graftSet_iff`: a tree lies in `T.graftSet x` exactly when it agrees
   with `T` at every address that does not extend `x`.
+* `TauCeti.LocallyFiniteTree.prune_mem_graftSet_iff`: the tree of a degree function `d` lies in
+  `T.graftSet x` exactly when `d` has the degrees of `T` at the vertices that do not extend `x`.
 * `TauCeti.LocallyFiniteTree.isClopen_graftSet`: `𝕋(t, x)` is clopen for the local topology.
+* `TauCeti.LocallyFiniteTree.measurableEmbedding_graft`: grafting at a vertex is a measurable
+  embedding.
 * `TauCeti.LocallyFiniteTree.graftSet_subset_graftSet` and
   `TauCeti.LocallyFiniteTree.subsingleton_graftSet_inter_graftSet`: intersecting sets `𝕋(t, x)` and
   `𝕋(s, y)` are nested when `x` and `y` are comparable, and have exactly one common element, a
@@ -195,6 +198,12 @@ theorem mem_graftSet_iff_exists : S ∈ T.graftSet x ↔ ∃ S', T.graft x S' = 
 @[simp] theorem self_mem_graftSet (T : LocallyFiniteTree) (x : List ℕ) : T ∈ T.graftSet x :=
   mem_graftSet_iff_exists.2 ⟨x.foldl child T, graft_foldl_child_self T x⟩
 
+/-- At a vertex `x` of `T`, the grafts of the trees in `A` are the members of `T.graftSet x` whose
+subtree at `x` lies in `A`. -/
+theorem image_graft_eq (hx : T.IsVertex x) (A : Set LocallyFiniteTree) :
+    T.graft x '' A = {S | S ∈ T.graftSet x ∧ x.foldl child S ∈ A} :=
+  Function.LeftInverse.image_eq (g := fun S ↦ x.foldl child S) (foldl_child_graft_self hx) A
+
 /-- The members of `T.graftSet x` are the trees that have the degrees of `T` at every address that
 does not extend `x`. When `x` is not a vertex, `T` is the only such tree. -/
 theorem mem_graftSet_iff : S ∈ T.graftSet x ↔ ∀ u, ¬x <+: u → S.val u = T.val u := by
@@ -219,6 +228,23 @@ theorem mem_graftSet_iff_forall_isVertex :
   rw [mem_graftSet_iff]
   exact ⟨fun h u _ ↦ h u, fun h u hu ↦
     val_eq_of_forall_prefix_val_eq fun v hvu hv ↦ h v hv fun hxv ↦ hu (hxv.trans hvu)⟩
+
+/-- Pruning `d` gives a graft of `T` at `x` exactly when `d` gives the degrees of `T` at the
+vertices of `T` that do not extend `x`. The values of `d` at all other addresses are irrelevant. -/
+theorem prune_mem_graftSet_iff {d : List ℕ → ℕ} :
+    prune d ∈ T.graftSet x ↔ ∀ u, T.IsVertex u → ¬x <+: u → d u = T.val u := by
+  constructor
+  · intro h u hu hxu
+    have hud : IsAddress d u := isVertex_prune.1
+      ((isVertex_iff_of_forall_val_eq (fun v _ ↦ mem_graftSet_iff.1 h v) hxu).2 hu)
+    rw [← mem_graftSet_iff.1 h u hxu, val_prune_apply, ite_eq_left hud]
+  · intro h
+    -- `d` reaches the vertices of `T` that do not extend `x`
+    have haddr (u : List ℕ) (hu : T.IsVertex u) (hxu : ¬x <+: u) : IsAddress d u :=
+      (isAddress_iff_of_forall_prefix_eq fun v hvu _ hv ↦ h v (isVertex_iff.2 hv)
+        fun hxv ↦ hxu (hxv.trans hvu)).2 (isVertex_iff.1 hu)
+    refine mem_graftSet_iff_forall_isVertex.2 fun u hu hxu ↦ ?_
+    rw [val_prune_apply, ite_eq_left (haddr u hu hxu), h u hu hxu]
 
 /-- Every tree is obtained by grafting at the root. -/
 @[simp] theorem graftSet_nil (T : LocallyFiniteTree) : T.graftSet [] = Set.univ :=
@@ -329,6 +355,36 @@ theorem isClopen_graftSet (hT : {u | T.IsVertex u ∧ ¬x <+: u}.Finite) :
   refine hT.isClopen_biInter fun u _ ↦ ?_
   exact (isClopen_discrete {T.val u}).preimage
     ((continuous_apply u).comp continuous_subtypeVal)
+
+/-- The set of grafts of `T` at `x` is measurable. -/
+theorem measurableSet_graftSet (T : LocallyFiniteTree) (x : List ℕ) :
+    MeasurableSet (T.graftSet x) := by
+  have h : T.graftSet x = ⋂ u, ⋂ _ : ¬x <+: u, {S | S.val u = T.val u} := by
+    ext S
+    simp [mem_graftSet_iff]
+  rw [h]
+  exact .iInter fun u ↦ .iInter fun _ ↦
+    measurableSet_eq_fun ((measurable_pi_apply u).comp measurable_subtypeVal) measurable_const
+
+/-- The graft of `S` on `T` at `x` is a measurable function of `S`. -/
+@[fun_prop]
+theorem measurable_graft (T : LocallyFiniteTree) (x : List ℕ) : Measurable (T.graft x) := by
+  by_cases hx : T.IsVertex x
+  · have h : Measurable fun S ↦ (T.graft x S).val := by
+      refine measurable_pi_iff.2 fun u ↦ ?_
+      simp only [val_graft_apply hx]
+      split_ifs
+      · exact (measurable_pi_apply _).comp measurable_subtypeVal
+      · exact measurable_const
+    exact h.subtype_mk
+  · simp only [funext (graft_of_not_isVertex hx), measurable_const]
+
+/-- Grafting at a vertex `x` of `T` is a measurable embedding: the grafted tree is recovered as the
+subtree at `x`. -/
+theorem measurableEmbedding_graft (hx : T.IsVertex x) : MeasurableEmbedding (T.graft x) :=
+  .of_measurable_inverse (measurable_graft T x)
+    (by simpa only [graftSet] using measurableSet_graftSet T x)
+    x.measurable_foldl_child (foldl_child_graft_self hx)
 
 /-- **The π-system of grafts** (Abraham–Delmas, Lemma 3.4): the sets `𝕋(t, x)`, for a finite tree
 `t` and a leaf `x` of `t`, together with the singletons of finite trees, form a π-system. -/

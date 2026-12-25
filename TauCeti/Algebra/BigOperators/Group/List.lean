@@ -90,6 +90,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
   lies in `V x`, when each `f y` lies in `V y` and `f y * V z ⊆ V y` for entries with `r y z`.
 * `List.prod_map_take_mul_prod_map_drop`, `List.sum_map_take_add_sum_map_drop`: the product
   (sum) of the images of a list splits after its first `i` entries.
+* `List.prod_map_reverse_mul_prod_map`: the product of the `f i` along the reversed list is a left
+  inverse of the product of the `g i` along the list, when `f i * g i = 1` for every entry `i`.
 * `List.prod_map_mul_of_pairwise_commute`: `∏ (f i * g i) = (∏ f i) * (∏ g i)` along a list,
   when each `g i` commutes with the `f j` of the later entries `j`.
 * `List.prod_map_erase_of_eq_one`: `∏_{i ∈ l.erase a} f i = ∏_{i ∈ l} f i` when `f a = 1`.
@@ -133,6 +135,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
   `|G| ^ m` times the sum of `f` over the group.
 * `List.pairProd`, `List.Perm.pairProd_eq`: the product of `c x y` over all ordered pairs of
   positions in a list, and its invariance under permutations when `c` is symmetric.
+* `TauCeti.map_list_pairProd`: a monoid homomorphism maps `List.pairProd c` to the pair product of
+  the images.
 * `Units.val_list_prod_map`: the value of a product of units along a list is the product of their
   values.
 -/
@@ -208,6 +212,21 @@ entries plus the sum of the images of the others. -/]
 theorem prod_map_take_mul_prod_map_drop (f : ι → M) (l : List ι) (i : ℕ) :
     ((l.take i).map f).prod * ((l.drop i).map f).prod = (l.map f).prod := by
   rw [map_take, map_drop, prod_take_mul_prod_drop]
+
+/-- If `f i * g i = 1` for every entry `i` of a list, then the product of the `f i` along the
+reversed list times the product of the `g i` along the list is `1`. For `f = g` with values of
+square `1`, reversing a product of involutions gives its inverse. -/
+@[to_additive /-- If `f i + g i = 0` for every entry `i` of a list, then the sum of the `f i` along
+the reversed list plus the sum of the `g i` along the list is `0`. -/]
+theorem prod_map_reverse_mul_prod_map {f g : ι → M} {l : List ι} (h : ∀ i ∈ l, f i * g i = 1) :
+    (l.reverse.map f).prod * (l.map g).prod = 1 := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    simp only [reverse_cons, map_append, prod_append, map_cons, prod_cons, map_nil, prod_nil,
+      mul_one]
+    rw [mul_assoc, ← mul_assoc (f a), h a mem_cons_self, one_mul,
+      ih fun i hi ↦ h i (mem_cons_of_mem a hi)]
 
 /-- **Splitting a product of pairwise products.** Along a list, the product of the `f i * g i` is
 the product of the `f i` times the product of the `g i`, provided each `g i` commutes with `f j`
@@ -619,6 +638,15 @@ def pairProd (c : α → α → M) : List α → M
 
 @[simp] theorem pairProd_cons (c : α → α → M) (x : α) (xs : List α) :
     (x :: xs).pairProd c = (xs.map (c x)).prod * xs.pairProd c := (rfl)
+
+/-- A monoid homomorphism maps the product of `c x y` over the ordered pairs of positions of a list
+to the product of the images. -/
+theorem _root_.TauCeti.map_list_pairProd {M N F : Type*} [Monoid M] [Monoid N] [FunLike F M N]
+    [MonoidHomClass F M N] (f : F) (c : α → α → M) (w : List α) :
+    f (w.pairProd c) = w.pairProd fun x y => f (c x y) := by
+  induction w with
+  | nil => simp
+  | cons x w ih => simp [ih, map_list_prod, Function.comp_def]
 
 /-- The pair product of concatenated lists is the product of the two internal pair products
 and the product over all pairs with the first entry in the left list and the second in the

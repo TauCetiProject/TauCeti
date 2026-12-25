@@ -149,6 +149,14 @@ theorem robinsonSchensted_append_singleton (w : List α) (x : α) :
         (robinsonSchensted w).2 ++ [rowInsertIndex x (robinsonSchensted w).1]) := by
   simp [robinsonSchensted]
 
+/-- The insertion tableau of `u ++ v` is obtained by inserting the letters of `v` one after another
+into the insertion tableau of `u`. -/
+theorem robinsonSchensted_append_fst (u v : List α) :
+    (robinsonSchensted (u ++ v)).1 =
+      v.foldl (fun T x => rowInsert x T) (robinsonSchensted u).1 := by
+  rw [robinsonSchensted, foldl_append, ← robinsonSchensted]
+  exact (foldl_hom Prod.fst fun _ _ => rfl).symm
+
 /-- The insertion tableau of a word is a tableau. -/
 theorem isTableauRows_robinsonSchensted_fst (w : List α) :
     (robinsonSchensted w).1.IsTableauRows := by

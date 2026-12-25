@@ -444,11 +444,8 @@ theorem exists_homotopy_inverse_of_rlp_monomorphisms {p : X ⟶ Y}
 /-- A morphism with the right lifting property with respect to all monomorphisms (a trivial
 fibration) induces a bijection on connected components. -/
 lemma bijective_mapπ₀_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p) :
-    Function.Bijective (mapπ₀ p) := by
-  obtain ⟨g, ⟨H₁⟩, ⟨H₂⟩⟩ := exists_homotopy_inverse_of_rlp_monomorphisms hp
-  refine Function.bijective_iff_has_inverse.2 ⟨mapπ₀ g, fun c ↦ ?_, fun c ↦ ?_⟩
-  · rw [← mapπ₀_comp_apply, H₁.mapπ₀_eq, mapπ₀_id_apply]
-  · rw [← mapπ₀_comp_apply, H₂.mapπ₀_eq, mapπ₀_id_apply]
+    Function.Bijective (mapπ₀ p) :=
+  bijective_mapπ₀_of_exists_homotopy_inverse (exists_homotopy_inverse_of_rlp_monomorphisms hp)
 
 /-- The opposite of a map `p` has the right lifting property with respect to `∂Δ[n] ⟶ Δ[n]`
 exactly when `p` has it. -/

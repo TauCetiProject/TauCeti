@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.WeightedJet
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Normed.Operator.Extend
@@ -63,6 +64,10 @@ and Hahn–Banach factors each scalar functional of `u` through the jet. The jet
 computed from `SchwartzMap.iteratedLineDerivOp_convolution`; the path of jets is continuous since
 translation is continuous on Schwartz space (`SchwartzMap.continuous_compSubConstCLM`).
 
+When `X` is complete, the Fourier transform interchanges convolution with `g` and multiplication
+by `𝓕 g`. In the pairing formula, the reflected kernel is `𝓕 (𝓕 g)`, while the reflection of
+`𝓕 g` is `𝓕⁻ g`.
+
 Cutting off `g ∗ u` by large dilates of a bump function, with kernels `g` forming an approximate
 identity, gives a single sequence of smooth compactly supported functions converging to `u`
 against every Schwartz test function
@@ -83,11 +88,14 @@ Schwartz topology (`SchwartzMap.tendsto_fourierMultiplierCLM_comp_inv_smul_smulL
   growth.
 * `TemperedDistribution.integral_smul_schwartzConvolution`: pairing `g ∗ u` with a test function
   `φ` is applying `u` to `gᵣ ⋆ φ`.
+* `TemperedDistribution.fourier_schwartzConvolution`: `𝓕 (g ∗ u) = (𝓕 g) • (𝓕 u)`.
+* `TemperedDistribution.fourier_smulLeftCLM_schwartzMap`: `𝓕 (g • u) = (𝓕 g) ∗ (𝓕 u)`.
 * `TemperedDistribution.exists_seq_contDiff_hasCompactSupport_tendsto_integral_smul`: a single
   sequence of smooth compactly supported functions converging to `u` against every Schwartz test.
 
 ## References
 
+* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Proposition 2.3.22 (11)–(12), p. 131.
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, §7.1.
 -/
 
@@ -338,6 +346,17 @@ theorem schwartzConvolution_toTemperedDistribution (f : Lp X p μ) (g : 𝓢(E, 
     TemperedDistribution.schwartzConvolution (f : 𝓢'(E, X)) g x = ∫ y, g (x - y) • f y ∂μ := by
   simp [TemperedDistribution.schwartzConvolution_apply]
 
+open scoped Convolution
+
+/-- For a measure invariant under translations and negation, Schwartz regularization of an
+`Lᵖ` function agrees pointwise with ordinary convolution by the Schwartz kernel. -/
+theorem schwartzConvolution_toTemperedDistribution_eq_convolution
+    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (f : Lp X p μ) (g : 𝓢(E, ℂ)) :
+    TemperedDistribution.schwartzConvolution (f : 𝓢'(E, X)) g =
+      (g : E → ℂ) ⋆[ContinuousLinearMap.lsmul ℂ ℂ, μ] (f : E → X) := by
+  funext x
+  rw [schwartzConvolution_toTemperedDistribution, convolution_lsmul_swap]
+
 end MeasureTheory.Lp
 
 namespace TemperedDistribution
@@ -435,6 +454,30 @@ theorem integral_smul_schwartzConvolution [CompleteSpace X] (u : 𝓢'(E, X)) (g
     ← L.integral_comp_comm (integrable_smul_weightedJetCLM_reflectTranslateCLM S g φ)]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp [schwartzConvolution_apply, hLu]
+
+/-- The Fourier transform of the regularization `g ∗ u` is the product of `𝓕 g` and `𝓕 u`. -/
+theorem fourier_schwartzConvolution [CompleteSpace X] (u : 𝓢'(E, X)) (g : 𝓢(E, ℂ)) :
+    𝓕 (hasTemperateGrowth_schwartzConvolution u g).toTemperedDistribution =
+      smulLeftCLM X ⇑(𝓕 g : 𝓢(E, ℂ)) (𝓕 u) := by
+  ext φ
+  simp only [fourier_apply, smulLeftCLM_apply_apply,
+    Function.HasTemperateGrowth.toTemperedDistribution_apply, integral_smul_schwartzConvolution]
+  rw [← fourier_fourier, ← fourier_pairing]
+  congr 2
+  ext x
+  simp [SchwartzMap.smulLeftCLM_apply_apply (𝓕 g).hasTemperateGrowth]
+
+/-- The Fourier transform of the product `g • u` is the regularization of `𝓕 u` by `𝓕 g`. -/
+theorem fourier_smulLeftCLM_schwartzMap [CompleteSpace X] (u : 𝓢'(E, X)) (g : 𝓢(E, ℂ)) :
+    𝓕 (smulLeftCLM X ⇑g u) =
+      (hasTemperateGrowth_schwartzConvolution (𝓕 u) (𝓕 g)).toTemperedDistribution := by
+  ext φ
+  simp only [fourier_apply, smulLeftCLM_apply_apply,
+    Function.HasTemperateGrowth.toTemperedDistribution_apply, integral_smul_schwartzConvolution]
+  rw [fourier_convolution, fourier_compCLMOfContinuousLinearEquiv, fourier_fourier]
+  congr 1
+  ext x
+  simp [SchwartzMap.smulLeftCLM_apply_apply g.hasTemperateGrowth]
 
 /-- **A single regularizing sequence.** Every tempered distribution `u` with values in a complex
 Banach space is the limit, against every Schwartz test function, of one sequence of smooth

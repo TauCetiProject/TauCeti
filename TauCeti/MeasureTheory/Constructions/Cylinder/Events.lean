@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.Logic.Function.DependsOn
+public import Mathlib.MeasureTheory.Measure.AEMeasurable
 import Mathlib.MeasureTheory.Function.FactorsThrough
 
 /-!
@@ -35,6 +36,9 @@ moves the σ-algebras of events depending on the coordinates outside a finite se
 * `DependsOn.measurable_cylinderEvents`, `DependsOn.measurable`: on a product of countable spaces
   with measurable singletons, a function depending only on the coordinates in a finite set `Δ` is
   measurable for `cylinderEvents Δ`, hence for the product σ-algebra.
+* `DependsOn.nullMeasurableSet_setOf`: for a process with values in countable spaces with
+  measurable singletons, an event determined by finitely many coordinates, each almost everywhere
+  measurable, is null measurable.
 * `TauCeti.MeasureTheory.measurableSet_cylinderEvents_iff_dependsOn`: conversely, a measurable
   event depending only on the coordinates in `Δ` is measurable for `cylinderEvents Δ`.
 * `TauCeti.MeasureTheory.comap_comp_cylinderEvents`: the pullback of `cylinderEvents Δ` along
@@ -132,6 +136,18 @@ theorem DependsOn.measurable [∀ i, Countable (X i)] [∀ i, MeasurableSingleto
     {Z : Type*} [MeasurableSpace Z] {f : (∀ i, X i) → Z} (hf : DependsOn f Δ) (hΔ : Δ.Finite) :
     Measurable f :=
   (hf.measurable_cylinderEvents hΔ).mono cylinderEvents_le_pi le_rfl
+
+/-- Let `Y` be a process with values in countable spaces with measurable singletons. An event that
+depends only on the coordinates of `Y` in a finite set `Δ` is null measurable when these coordinates
+are almost everywhere measurable. -/
+theorem DependsOn.nullMeasurableSet_setOf [∀ i, Countable (X i)]
+    [∀ i, MeasurableSingletonClass (X i)] {q : (∀ i, X i) → Prop} (hq : DependsOn q Δ)
+    (hΔ : Δ.Finite) {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {Y : ∀ i, Ω → X i}
+    (hY : ∀ i ∈ Δ, AEMeasurable (Y i) μ) : NullMeasurableSet {ω | q fun i ↦ Y i ω} μ := by
+  have : Finite Δ := hΔ.to_subtype
+  obtain ⟨g, rfl⟩ := dependsOn_iff_exists_comp.mp hq
+  exact nullMeasurableSet_setOfPred.2 <| (measurable_of_countable g).comp_aemeasurable <|
+    AEMeasurable.of_eval fun i : Δ ↦ hY i i.property
 
 namespace TauCeti
 

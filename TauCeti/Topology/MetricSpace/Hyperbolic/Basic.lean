@@ -35,6 +35,8 @@ four-point form is symmetric in the four points, while the original form singles
   point makes the space `2δ`-hyperbolic.
 * `Metric.isHyperbolicWith_iff_of_dist_eq_mul`: multiplying the metric by `a > 0` multiplies the
   constant by `a`.
+* `Metric.IsHyperbolicWith.of_abs_dist_sub_dist_le`: a map that changes distances by at most `ε`
+  pulls back `δ`-hyperbolicity to `(δ + 2ε)`-hyperbolicity.
 * `Metric.isHyperbolicWith_zero_iff_fourPointCondition`: the `0`-hyperbolic spaces are those
   satisfying the four-point condition of real trees.
 * `Metric.isHyperbolicWith_diam`: a bounded space is hyperbolic, its diameter being a constant.
@@ -138,12 +140,27 @@ theorem IsHyperbolicWith.min_min_gromovProduct_sub_le (h : IsHyperbolicWith X δ
   grind [h.min_gromovProduct_sub_le x y z p, h.min_gromovProduct_sub_le x z u p,
     h.nonneg]
 
+/-- In a `δ`-hyperbolic space, if `m` lies between `x` and `y`, then one of the products
+`(x | p)_m` and `(y | p)_m` is at most `δ`. -/
+theorem IsHyperbolicWith.min_gromovProduct_le_of_dist_add_dist_eq (h : IsHyperbolicWith X δ)
+    {x y m : X} (hm : dist x m + dist m y = dist x y) (p : X) :
+    min (gromovProduct m x p) (gromovProduct m y p) ≤ δ := by
+  have := h.min_gromovProduct_sub_le x p y m
+  rwa [gromovProduct_eq_zero_iff.2 hm, sub_nonpos, gromovProduct_comm m p y] at this
+
 /-! ### Change of constant and of space -/
 
 /-- Hyperbolicity with constant `δ` implies hyperbolicity with every larger constant. -/
 theorem IsHyperbolicWith.mono (h : IsHyperbolicWith X δ) (hδ : δ ≤ δ') : IsHyperbolicWith X δ' :=
   isHyperbolicWith_iff.2 fun x y z w ↦
     (sub_le_sub_left hδ _).trans (h.min_gromovProduct_sub_le x y z w)
+
+/-- The hyperbolicity constants of a space form a closed subset of `ℝ`. -/
+theorem isClosed_setOf_isHyperbolicWith (X : Type*) [PseudoMetricSpace X] :
+    IsClosed {δ : ℝ | IsHyperbolicWith X δ} := by
+  simp only [isHyperbolicWith_iff, ofPred_forall]
+  exact isClosed_iInter fun x ↦ isClosed_iInter fun y ↦ isClosed_iInter fun z ↦
+    isClosed_iInter fun w ↦ isClosed_le (by fun_prop) continuous_const
 
 /-- If a map to an `aδ`-hyperbolic space multiplies all distances by `a > 0`, then its source is
 `δ`-hyperbolic. -/
@@ -165,6 +182,14 @@ theorem isHyperbolicWith_iff_of_dist_eq_mul {a : ℝ} (ha : 0 < a) {f : X → Y}
   refine hsurj.forall₂.2 fun x y ↦ hsurj.forall₂.2 fun z w ↦ ?_
   simp only [hf, ← mul_add, ← mul_max_of_nonneg _ _ ha.le, mul_left_comm 2 a]
   exact mul_le_mul_of_nonneg_left (h x y z w) ha.le
+
+/-- **Hyperbolicity is stable under small distortion.** If a map to a `δ`-hyperbolic space changes
+each distance by at most `ε`, then its source is `(δ + 2ε)`-hyperbolic. -/
+theorem IsHyperbolicWith.of_abs_dist_sub_dist_le (h : IsHyperbolicWith Y δ) {ε : ℝ} {f : X → Y}
+    (hf : ∀ x y, |dist (f x) (f y) - dist x y| ≤ ε) : IsHyperbolicWith X (δ + 2 * ε) := by
+  rw [isHyperbolicWith_iff_dist_add_dist_le] at h ⊢
+  intro x y z w
+  grind [h (f x) (f y) (f z) (f w)]
 
 /-- A space that embeds isometrically in a `δ`-hyperbolic space is `δ`-hyperbolic. In particular,
 by `isometry_subtype_coe`, every subspace of a `δ`-hyperbolic space is `δ`-hyperbolic. -/

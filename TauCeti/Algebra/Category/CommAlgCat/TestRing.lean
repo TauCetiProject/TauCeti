@@ -320,13 +320,14 @@ theorem toResidueField_hom_toRingHom (c : TestRingOver.{v} A) (P : PrimeSpectrum
 pull-back along the induced map of prime spectra: `CommRingCat.locallyConstantSpec Λ` on the
 underlying test rings. -/
 -- Reducible so that its values are seen as `LocallyConstant (PrimeSpectrum c.obj) Λ`.
-abbrev locallyConstant (Λ : Type v) [AddCommGroup Λ] : TestRingOver.{v} A ⥤ AddCommGrpCat.{v} :=
+abbrev locallyConstant (Λ : Type w) [AddCommGroup Λ] :
+    TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w} :=
   ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{v} A) CommRingCat.{v} ⋙
     CommRingCat.locallyConstantSpec Λ
 
 /-- The value of `(locallyConstant Λ).map f s` at a prime `P` is the value of `s` at the
 pull-back of `P`. -/
-theorem locallyConstant_map_apply (Λ : Type v) [AddCommGroup Λ] {c d : TestRingOver.{v} A}
+theorem locallyConstant_map_apply (Λ : Type w) [AddCommGroup Λ] {c d : TestRingOver.{v} A}
     (f : c ⟶ d) (s : LocallyConstant (PrimeSpectrum c.obj) Λ) (P : PrimeSpectrum d.obj) :
     DFunLike.coe (F := LocallyConstant (PrimeSpectrum d.obj) Λ) ((locallyConstant Λ).map f s) P =
       s (PrimeSpectrum.comap f.hom.hom.toRingHom P) :=
@@ -334,7 +335,7 @@ theorem locallyConstant_map_apply (Λ : Type v) [AddCommGroup Λ] {c d : TestRin
 
 /-- Restricting a locally constant function on `Spec c` to `κ(P)` gives the constant function
 with its value at `P`. -/
-theorem locallyConstant_map_toResidueField (Λ : Type v) [AddCommGroup Λ]
+theorem locallyConstant_map_toResidueField (Λ : Type w) [AddCommGroup Λ]
     (c : TestRingOver.{v} A) (P : PrimeSpectrum c.obj)
     (s : LocallyConstant (PrimeSpectrum c.obj) Λ) :
     ((locallyConstant Λ).map (toResidueField c P) s :

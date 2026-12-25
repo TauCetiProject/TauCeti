@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Sort
+public import TauCeti.Data.Finset.Inversions
 import TauCeti.Order.Monotone.Basic
 
 /-!
@@ -24,6 +25,7 @@ are ranked from left to right. It is the inverse of Mathlib's stable sort `Tuple
 
 * `Tuple.standardize_lt_standardize_iff`: `standardize i x < standardize i y` exactly when
   `(i x, x) < (i y, y)` in the lexicographic order.
+* `Tuple.inversions_standardize`: a word and its standardization have the same inversions.
 * `Tuple.standardize_eq_iff`: a permutation `w` is the standardization of `i` exactly when
   `w x < w y` implies `(i x, x) < (i y, y)`.
 * `Tuple.standardize_eq_one_iff`: the standardization of `i` is the identity exactly when `i` is
@@ -64,6 +66,20 @@ theorem standardize_lt_standardize_iff (i : Fin n → α) (x y : Fin n) :
   have h : StrictMono fun r ↦ toLex (i (sort i r), sort i r) :=
     fun r s hrs ↦ Subtype.coe_lt_coe.2 (eq_sort_iff'.1 rfl hrs)
   simpa [standardize_def] using (h.lt_iff_lt (a := (sort i)⁻¹ x) (b := (sort i)⁻¹ y)).symm
+
+/-- For positions `x < y`, the standardization of `i` is smaller at `y` than at `x` exactly when
+the word `i` is: equal letters are ranked from left to right. -/
+theorem standardize_lt_standardize_iff_of_lt (i : Fin n → α) {x y : Fin n} (hxy : x < y) :
+    standardize i y < standardize i x ↔ i y < i x := by
+  simp [standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex, hxy.not_gt]
+
+/-- **A word and its standardization have the same inversions**: the pairs of positions `x < y` in
+`s` at which the letters decrease. -/
+@[simp]
+theorem inversions_standardize (i : Fin n → α) (s : Finset (Fin n)) :
+    s.inversions (standardize i) = s.inversions i := by
+  ext ⟨x, y⟩
+  simp +contextual [Finset.mem_inversions, standardize_lt_standardize_iff_of_lt]
 
 /-- A permutation `w` is the standardization of `i` exactly when `w x < w y` implies
 `(i x, x) < (i y, y)` in the lexicographic order. -/

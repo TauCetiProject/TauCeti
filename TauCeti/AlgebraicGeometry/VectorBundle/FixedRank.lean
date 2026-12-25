@@ -394,11 +394,12 @@ end FiniteLocallyFreeSheaf
 
 namespace InvertibleSheaf
 
+-- Exposed so that morphisms of the underlying sheaves need no transport.
 /-- Regard an invertible sheaf as a finite locally free sheaf of fixed rank one. -/
-def toFixedRankOne (X : Scheme.{u}) :
+@[expose] def toFixedRankOne (X : Scheme.{u}) :
     InvertibleSheaf X ⥤ FiniteLocallyFreeSheaf.FixedRank X 1 :=
   (FiniteLocallyFreeSheaf.isConstantRank X 1).lift (toFiniteLocallyFree X)
-    fun L x ↦ rank_toFiniteLocallyFree_apply L x
+    fun L ↦ (FiniteLocallyFreeSheaf.isConstantRank_iff _ 1).2 (rank_toFiniteLocallyFree_apply L)
 
 /-- The underlying finite locally free sheaf of an invertible sheaf regarded as a fixed-rank
 object is the existing inclusion into finite locally free sheaves. -/

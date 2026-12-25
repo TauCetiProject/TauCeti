@@ -31,12 +31,16 @@ in ascending and in descending order of the indices.
 * `TauCeti.ascConv_one`: a single-term ascending convolution is its term, if that term is s-finite.
 * `TauCeti.ae_mem_ascConv`: concentration on a measurable submonoid.
 * `TauCeti.mconv_ascConv_comm`: commutation with a measure commuting with each factor.
+* `TauCeti.ascConv_ne_zero`: an ascending convolution of nonzero s-finite measures is nonzero.
 * `TauCeti.descConv_one`: a single-term descending convolution is its term, if that term is
   s-finite.
 * `TauCeti.descConv_add`: a descending convolution of `i + j` terms splits after the first `i`
   indices, for any `σ`.
 * `TauCeti.descConv_succ'`: a descending convolution gains its next term `σ (a + i)` on the left,
   if `σ (a + i)` is s-finite.
+* `TauCeti.lintegral_descConv_succ`: the integral of `f` against `descConv σ a (i + 1)` as an
+  iterated integral with `σ a` outside.
+* `TauCeti.descConv_ne_zero`: a descending convolution of nonzero s-finite measures is nonzero.
 * `TauCeti.ae_mem_descConv`: concentration on a measurable submonoid.
 * `TauCeti.ae_mem_descConv_of_antitone`: if each factor `σ l` is carried by `C l`, for sets
   `C l` that decrease in `l` from `l = a` on, and `C a` is a measurable submonoid, then
@@ -52,6 +56,8 @@ These statements follow the Lean project grh-lean
 `New.Floors.ae_descConv_mem`). There the measures live on a unitary group and the sets `C l` are
 its floor groups; here `M` is any measurable monoid and `C` any sequence of sets that
 decreases from the index `a` on and whose term `C a` is a measurable submonoid.
+`TauCeti.lintegral_descConv_succ` is the integral step of the stopping-time cut in
+`TauCeti.MeasureTheory.Group.Convolution.StoppingCut`.
 -/
 
 public section
@@ -140,6 +146,17 @@ theorem mconv_ascConv_comm {σ : ℕ → Measure M} {ρ : Measure M} [SFinite ρ
     exact ⟨by rw [ascConv_succ]; infer_instance, by
       rw [ascConv_succ, ← mconv_assoc, h_comm, mconv_assoc, h j (by omega), ← mconv_assoc]⟩
 
+/-- If each factor `σ l` with `l < j` is nonzero and s-finite, then `ascConv σ j` is nonzero. -/
+theorem ascConv_ne_zero {σ : ℕ → Measure M} {j : ℕ} (hσ : ∀ l < j, σ l ≠ 0)
+    (hs : ∀ l < j, SFinite (σ l)) : ascConv σ j ≠ 0 := by
+  induction j with
+  | zero => rw [ascConv_zero]; exact dirac_ne_zero
+  | succ j ih =>
+    have := hs j (by omega)
+    rw [ascConv_succ]
+    exact mconv_ne_zero (ih (fun l hl ↦ hσ l (by omega)) fun l hl ↦ hs l (by omega))
+      (hσ j (by omega))
+
 /-- A single-term descending convolution from `a` is `σ a`, if `σ a` is s-finite. -/
 theorem descConv_one (σ : ℕ → Measure M) (a : ℕ) [SFinite (σ a)] : descConv σ a 1 = σ a := by
   rw [descConv_succ, descConv_zero, dirac_one_mconv]
@@ -162,6 +179,29 @@ s-finite. -/
 theorem descConv_succ' (σ : ℕ → Measure M) (a i : ℕ) [SFinite (σ (a + i))] :
     descConv σ a (i + 1) = σ (a + i) ∗ₘ descConv σ a i := by
   rw [descConv_add, descConv_one]
+
+open scoped ENNReal in
+/-- The integral of `f` against `descConv σ a (i + 1)` is the iterated integral of `f (τ * x)` with
+`x` integrated against the first step `σ a` outside, if `σ a` is s-finite. -/
+theorem lintegral_descConv_succ {σ : ℕ → Measure M} {f : M → ℝ≥0∞} (a i : ℕ) [SFinite (σ a)]
+    (hf : AEMeasurable f (descConv σ a (i + 1))) :
+    ∫⁻ x : M, f x ∂descConv σ a (i + 1) =
+      ∫⁻ x : M, ∫⁻ τ : M, f (τ * x) ∂descConv σ (a + 1) i ∂σ a := by
+  rw [descConv_succ] at hf ⊢
+  exact Measure.lintegral_mconv_symm hf
+
+/-- If each factor `σ l` with `a ≤ l < a + i` is nonzero and s-finite, then `descConv σ a i` is
+nonzero. -/
+theorem descConv_ne_zero {σ : ℕ → Measure M} {a i : ℕ}
+    (hσ : ∀ l, a ≤ l → l < a + i → σ l ≠ 0) (hs : ∀ l, a ≤ l → l < a + i → SFinite (σ l)) :
+    descConv σ a i ≠ 0 := by
+  induction i generalizing a with
+  | zero => rw [descConv_zero]; exact dirac_ne_zero
+  | succ i ih =>
+    have := hs a le_rfl (by omega)
+    rw [descConv_succ]
+    exact mconv_ne_zero (ih (fun l hl hl' ↦ hσ l (by omega) (by omega))
+      fun l hl hl' ↦ hs l (by omega) (by omega)) (hσ a le_rfl (by omega))
 
 /-- If each factor `σ l` with `a ≤ l < a + i` is a.e. in a measurable set `C` with `1 ∈ C` and
 `C * C ⊆ C`, then `descConv σ a i` is a.e. in `C`. -/

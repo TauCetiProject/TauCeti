@@ -50,13 +50,18 @@ theorem exists_openPartialHomeomorph_reducedEndpointDisplacement [CompleteSpace 
       ContDiffOn ℝ n e.symm e.target := by
   let φ (s : ℝ) (Z : E) := reducedEndpointDisplacement β Z s
   have hφ : ContDiffOn ℝ n (Function.uncurry φ) (Ioo a b ×ˢ W) :=
-    (contDiffOn_reducedEndpointDisplacement hW h0 hβ).comp
-      (ContinuousLinearEquiv.prodComm ℝ ℝ E).contDiff.contDiffOn (mapsTo_swap_prod _ _)
+    contDiffOn_reducedEndpointDisplacement_time_fst hW h0 hβ
   let two : E ≃L[ℝ] E := Units.mk0 (2 : ℝ) (by norm_num) • ContinuousLinearEquiv.refl ℝ E
   have hd : HasFDerivAt (φ 0) (two : E →L[ℝ] E) Z₀ := by
-    apply (two : E →L[ℝ] E).hasFDerivAt.congr_of_eventuallyEq
-    filter_upwards [hW.mem_nhds hZ₀] with Z hZ
-    simp [φ, two, hvel Z hZ]
+    have hvel' : ∀ᶠ Z in 𝓝 Z₀, (β Z 0).2 = (2 : ℝ) • Z := by
+      filter_upwards [hW.mem_nhds hZ₀] with Z hZ
+      exact hvel Z hZ
+    have htwo : (two : E →L[ℝ] E) = (2 : ℝ) • ContinuousLinearMap.id ℝ E := by
+      ext Z
+      simp only [two, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.smul_apply,
+        Units.val_mk0, ContinuousLinearEquiv.refl_apply, smul_apply, ContinuousLinearMap.id_apply]
+    rw [htwo]
+    exact hasFDerivAt_reducedEndpointDisplacement_zero hvel'
   obtain ⟨e, he, hp, hsub, hreg, hinv⟩ := hφ.exists_openPartialHomeomorph_prodMk
     (isOpen_Ioo.prod hW) ⟨h0, hZ₀⟩ (by exact_mod_cast hn) hd.fderiv.symm
   refine ⟨e, funext he, hp, ?_, hsub, hreg, hinv⟩
@@ -121,17 +126,13 @@ theorem exists_reducedEulerEndpointChart
   have hs := hmap hq
   obtain ⟨hvel, hode, _⟩ := hβODE (e.symm q).2 hv.2
   have hseg := ordConnected_Ioo.uIcc_subset hcd hs
-  have hcont := hβ.snd.continuousOn.uncurry_left (f := fun Z r ↦ (β Z r).2) _ hv.2
-  have hend := smul_reducedEndpointDisplacement (hcont.mono hseg).intervalIntegrable
-    (fun r hr ↦ by
-      simpa only [Function.comp_def, ContinuousLinearMap.coe_fst', reducedPhase_fst] using
-        hasFDerivAt_fst.comp_hasDerivAt r (hode r (hseg hr)).2)
+  have hend := fst_eq_add_smul_reducedEndpointDisplacement ordConnected_Ioo hcd hs
+    (fun r hr ↦ (hode r hr).2) (fun _ _ ↦ reducedPhase_fst _ _ _)
   have hdisp : reducedEndpointDisplacement β (e.symm q).2 q.1 = q.2 := by
     have hr := congrArg Prod.snd (e.right_inv hq)
     simpa only [he, hqtime] using hr
   have hpos : (β (e.symm q).2 q.1).1 = extChartAt I x x + q.1 • q.2 := by
-    rw [hdisp, (hstart _).2] at hend
-    simpa [add_comm] using (eq_sub_iff_add_eq.mp hend).symm
+    simpa only [hdisp, congrArg Prod.fst (hstart _).2] using hend
   refine ⟨(hstart _).1, hvel, hpos ▸ hchart _ (hode q.1 hs).1,
     by rw [hchartΓ, hpos], (hstart _).2, ?_⟩
   intro r hr
