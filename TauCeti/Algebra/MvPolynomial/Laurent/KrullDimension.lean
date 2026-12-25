@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RegularLocalRing.Polynomial
+public import TauCeti.Algebra.MonoidAlgebra.KrullDimension
 public import TauCeti.Algebra.MvPolynomial.Laurent.FiniteType
 public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 public import TauCeti.RingTheory.KrullDimension.FiniteType
@@ -15,13 +16,15 @@ public import TauCeti.RingTheory.RegularLocalRing.Basic
 # Krull dimension and regularity of Laurent rings
 
 The Laurent ring `TauCeti.LaurentRing R K` is the localization of the polynomial ring
-`MvPolynomial K R` at the monomials (`TauCeti.LaurentRing.isLocalization`). This file transports
-two properties of polynomial rings in finitely many variables along that localization.
+`MvPolynomial K R` at the monomials (`TauCeti.LaurentRing.isLocalization`), and the group algebra
+of the free abelian group `K →₀ ℤ`. This file records two consequences in finitely many variables.
 
 * Over a regular ring `R`, the Laurent ring in finitely many variables is a regular ring, so its
-  local rings are regular local rings, hence Cohen–Macaulay.
+  local rings are regular local rings, hence Cohen–Macaulay: regularity passes to the
+  localization of the polynomial ring.
 * Over a field `k`, the Laurent ring in the variables `K` has Krull dimension `Nat.card K`, the
-  dimension of the torus `(kˣ)^K`, and every maximal ideal has this height.
+  dimension of the torus `(kˣ)^K`, and every maximal ideal has this height: this is the rank of
+  `K →₀ ℤ`, by `TauCeti.AddMonoidAlgebra.ringKrullDim_eq_finrank`.
 
 These are the facts that make the local rings of the torus at its points regular local rings of
 dimension the number of variables, which is what intersection multiplicities of `Nat.card K`
@@ -51,16 +54,13 @@ instance isRegularRing {R K : Type*} [CommRing R] [IsRegularRing R] [Finite K] :
 variable {k K : Type*} [Field k] [Finite K]
 
 /-- Over a field, the Laurent ring in finitely many variables `K` has Krull dimension
-`Nat.card K`, the dimension of the polynomial ring of which it is a localization away from the
-product of the variables. -/
-@[simp]
+`Nat.card K`. This is the case `G = K →₀ ℤ` of
+`TauCeti.AddMonoidAlgebra.ringKrullDim_eq_finrank`, the Krull dimension of the group algebra of
+a finitely generated torsion-free abelian group. -/
 theorem ringKrullDim_eq_natCard : ringKrullDim (LaurentRing k K) = Nat.card K := by
   have := Fintype.ofFinite K
-  have hX : (∏ i, MvPolynomial.X i : MvPolynomial K k) ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun i _ ↦ MvPolynomial.X_ne_zero i
-  rw [ringKrullDim_localization_away k hX (LaurentRing k K),
-    MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
-    zero_add]
+  rw [AddMonoidAlgebra.ringKrullDim_eq_finrank, Module.finrank_finsupp_self,
+    Nat.card_eq_fintype_card]
 
 /-- Over a field, every maximal ideal of the Laurent ring in finitely many variables `K` has
 height `Nat.card K`: the Laurent ring is a finitely generated domain, so all its maximal ideals

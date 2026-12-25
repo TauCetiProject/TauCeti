@@ -92,14 +92,8 @@ theorem mk_mem_nonZeroDivisors_of_ringKrullDim_quotient_add_le (hR : IsCohenMaca
       Ideal.map_top, Ideal.span_singleton_eq_top] at h
     exact h.mem_nonZeroDivisors
   have hle := le_maximalIdeal htop
-  have := Fintype.ofFinite ι
-  set rs := (Finset.univ : Finset ι).toList.map r
-  have hofList : ofList rs = span (Set.range r) := by
-    rw [ofList]
-    congr 1
-    ext b
-    simp [rs]
-  have hlen : (rs ++ [a]).length = Nat.card ι + 1 := by simp [rs, Nat.card_eq_fintype_card]
+  obtain ⟨rs, hcard, hofList⟩ := Ideal.exists_ofList_eq_span_range r
+  have hlen : (rs ++ [a]).length = Nat.card ι + 1 := by simp [hcard]
   have hrs : RingTheory.Sequence.IsRegular R (rs ++ [a]) := by
     refine hR.isRegular_of_ringKrullDim_quotient_add_length_le _ (fun b hb ↦ hle ?_) ?_
     · rcases List.mem_append.1 hb with hb | hb

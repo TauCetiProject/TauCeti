@@ -245,8 +245,7 @@ theorem torusMultiplicity_update_mul [Finite ι] [DecidableEq ι] (hι : Nat.car
             algebraMap _ (Localization.AtPrime (torusIdeal x)) (f i)) ⊔
           Ideal.span {algebraMap _ (Localization.AtPrime (torusIdeal x)) h} := by
     rw [Ideal.span, Submodule.span_range_update, Ideal.map_sup, ← Ideal.span, ← Ideal.span,
-      Ideal.map_span, Ideal.map_span, Set.image_singleton, ← Set.range_comp]
-    rfl
+      Ideal.map_span, Ideal.map_span, Set.image_singleton, ← Set.range_comp']
   rw [torusMultiplicity_def, torusMultiplicity_def, torusMultiplicity_def, hupd, hupd, hupd,
     map_mul]
   exact length_quotient_span_range_sup_span_mul_eq_add_of_isCohenMacaulay
