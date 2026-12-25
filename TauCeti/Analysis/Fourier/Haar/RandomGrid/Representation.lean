@@ -32,6 +32,25 @@ open Set
 
 namespace TauCeti
 
+/-- Binary-coded offsets define a nested dyadic grid after reflecting the scale index. -/
+@[simp]
+theorem isDyadicOffset_randomDyadicOffset (ω : ℤ → Fin 2) :
+    IsDyadicOffset (fun k ↦ randomDyadicOffset ω (-k)) := by
+  rw [isDyadicOffset_iff]
+  intro k
+  refine ⟨(ω (-(k + 1)) : ℕ), ?_⟩
+  have h := randomDyadicOffset_add_one ω (-(k + 1))
+  have hk : -(k + 1) + 1 = -k := by omega
+  simpa only [hk, Int.cast_natCast, mul_comm] using h
+
+/-- The deterministic cell with binary-coded offsets is the random cell at the reflected scale,
+with the same integer index. -/
+@[simp]
+theorem dyadicGridCell_randomDyadicOffset (ω : ℤ → Fin 2) (k j : ℤ) :
+    dyadicGridCell (fun k ↦ randomDyadicOffset ω (-k)) k j = randomDyadicCell ω (-k) j := by
+  simp only [dyadicGridCell_def, dyadicGridPoint_def, randomDyadicCell_def,
+    Int.cast_add, Int.cast_one, mul_comm]
+
 /-- Every compatible family of offsets at lengths `2 ^ k` has a binary code whose offsets
 are precisely its half-open-cell representatives. This fixes the terminating binary expansion
 at dyadic endpoints and works simultaneously at all integer scales. -/
