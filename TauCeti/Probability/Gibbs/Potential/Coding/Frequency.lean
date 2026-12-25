@@ -12,14 +12,14 @@ import TauCeti.Probability.Gibbs.EventFrequency
 # Frequencies of neighbourhood configurations on a coding set
 
 Lower bounds on neighbourhood frequencies are an ingredient in consistency proofs for Besag's
-coding estimator. We prove such a bound for any Gibbs probability measure of an admissible
-potential. Let the sites `i` of a set `C` have pairwise disjoint finite
-blocks of sites, enumerated by `nb i : κ → I`; in the application, `i` is a site of a coding set and
-its block is its neighbourhood. Suppose that the Gibbs distribution of each block gives the
-configurations in a set `A ⊆ E^κ` probability at least `c ρ^κ(A)`, whatever the configuration
-off the block. Then the proportion of the sites of `C ∩ D_n` whose block configuration lies in `A`
-is at least `c ρ^κ(A) - ε` with probability tending to one, for windows `D_n` with
-`#(C ∩ D_n) → ∞`.
+coding estimator. We prove such a bound for any finite Gibbs measure of an admissible potential.
+Let the sites `i` of a set `C` have pairwise disjoint finite blocks of sites, enumerated by
+`nb i : κ → I`; in the application, `i` is a site of a coding set and its block is its
+neighbourhood. Suppose that the Gibbs distribution of each block gives the configurations in a
+measurable set `A ⊆ E^κ` probability at least `c ρ^κ(A)`, for almost every configuration off the
+block. Then, for every `ε > 0` and windows `D_n` with `#(C ∩ D_n) → ∞`, the proportion of the sites
+of `C ∩ D_n` whose block configuration lies in `A` is larger than `c ρ^κ(A) - ε` off a set whose
+measure tends to zero.
 
 ## Main statements
 
