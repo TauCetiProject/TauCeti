@@ -53,6 +53,8 @@ The file ends with two checks: `N_{a/F}{c} = {c ^ [F⟮a⟯ : F]}` for a constan
   `c ∈ Fˣ`.
 * `TauCeti.MilnorK.exists_nsmul_eq_symbol_norm`: if `c` is an `m`-th power in `F⟮a⟯`, then
   `{c, N(u)}` is divisible by `m` in `K₂(F)`.
+* `TauCeti.MilnorK.simpleTransfer_symbol_snoc`: `N_{a/F}{x₁, …, x_m, u} = {x₁, …, x_m, N(u)}` for
+  units `xᵢ` of `F` and `u` of `F⟮a⟯`.
 
 ## References
 
@@ -282,6 +284,27 @@ theorem exists_nsmul_eq_symbol_norm {m : ℕ} {c : Fˣ} {v : F⟮a⟯}
   refine Subtype.ext ?_
   rw [coe_degreeTwoEquiv_symm_symbol, coe_simpleTransfer_eq_ofUnit_mul_ofUnit_norm h c u]
   simp [w, hc, ofUnit_pow, mul_assoc]
+
+/-- **The simple transfer of a symbol whose first entries come from the base**: for `a` integral
+over `F`, units `x₁, …, x_m` of `F` and a unit `u` of `F⟮a⟯`,
+`N_{a/F}{x₁, …, x_m, u} = {x₁, …, x_m, N(u)}`, where `N` is the norm of `F⟮a⟯` over `F`. This is
+the projection formula `TauCeti.MilnorK.coe_simpleTransfer_map_algebraMap_mul` together with
+`TauCeti.MilnorK.simpleTransfer_degreeOneEquiv`. -/
+theorem simpleTransfer_symbol_snoc (h : IsIntegral F a) {m : ℕ} (x : Fin m → Fˣ) (u : F⟮a⟯ˣ) :
+    simpleTransfer h (m + 1)
+        ⟨symbol (List.ofFn (Fin.snoc
+          (fun i ↦ Units.map (algebraMap F F⟮a⟯ : F →* F⟮a⟯) (x i)) u : Fin (m + 1) → F⟮a⟯ˣ)),
+          symbol_ofFn_mem_degree _⟩ =
+      ⟨symbol (List.ofFn (Fin.snoc x (Units.map (Algebra.norm F : F⟮a⟯ →* F) u) :
+          Fin (m + 1) → Fˣ)), symbol_ofFn_mem_degree _⟩ := by
+  apply Subtype.ext
+  rw [coe_simpleTransfer_map_algebraMap_mul h ⟨symbol (List.ofFn x), symbol_ofFn_mem_degree x⟩
+    (degreeOneEquiv (Additive.ofMul u)) _ ?_, simpleTransfer_degreeOneEquiv, coe_degreeOneEquiv]
+  · simp only [List.ofFn_succ', List.concat_eq_append, symbol_append, Fin.snoc_castSucc,
+      Fin.snoc_last, symbol_cons, symbol_nil, mul_one, toMul_ofMul]
+  · simp only [List.ofFn_succ', List.concat_eq_append, symbol_append, Fin.snoc_castSucc,
+      Fin.snoc_last, symbol_cons, symbol_nil, mul_one, map_symbol, List.map_ofFn,
+      coe_degreeOneEquiv, toMul_ofMul, Function.comp_def]
 
 /-! ### Checks -/
 
