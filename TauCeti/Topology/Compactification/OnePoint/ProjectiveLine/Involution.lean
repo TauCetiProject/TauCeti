@@ -12,7 +12,9 @@ import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 /-!
 # Involutions of the projective line
 
-A determinant-one representative that exchanges `0` and `∞` has trace zero and squares to `-1`.
+An element of `PSL(2, K)` over a field `K` that exchanges two distinct points of the projective line
+squares to the identity. In a subgroup without nonidentity involutions, the setwise stabilizer of a
+pair of distinct points therefore fixes both points.
 
 ## Main declaration
 

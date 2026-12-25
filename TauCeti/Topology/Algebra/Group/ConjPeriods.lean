@@ -15,6 +15,17 @@ For a homomorphism `φ : M →+ Additive G`, `Subgroup.conjPeriods Γ p φ` is t
 of `M` whose images under `φ` land in `Γ` after conjugation by `p`. If ambient multiplication is
 separately continuous and `Γ` is discrete, the periods form a discrete subgroup of `M` when `φ` is
 continuous and injective (`Subgroup.discreteTopology_conjPeriods`).
+
+For one-parameter subgroups of `PSL(2, ℝ)`, this construction gives the translation periods at a
+cusp and the signed dilation periods along a hyperbolic axis. If a positive period exists,
+discreteness gives a least positive period.
+
+## References
+
+* The period construction generalizes David Loeffler's `Subgroup.strictPeriods`, and the
+  discreteness argument follows his `Subgroup.instDiscreteTopStrictPeriods`. Both are in
+  `Mathlib/NumberTheory/ModularForms/Cusps.lean` at Mathlib commit
+  `3b556f815b813d7d43e156c4ffc2c07abb413ce0`.
 -/
 
 public section

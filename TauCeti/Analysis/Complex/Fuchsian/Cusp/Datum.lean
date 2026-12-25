@@ -48,8 +48,6 @@ cusp).
   Press, 1992, §§2.2 and 4.2.
 * Fred Diamond and Jerry Shurman, *A First Course in Modular Forms*, Graduate Texts in
   Mathematics 228, Springer, 2005, §2.4.
-* The discreteness transfer follows David Loeffler's proof pattern in
-  `Subgroup.instDiscreteTopStrictPeriods` from `Mathlib/NumberTheory/ModularForms/Cusps.lean`.
 -/
 
 public section
