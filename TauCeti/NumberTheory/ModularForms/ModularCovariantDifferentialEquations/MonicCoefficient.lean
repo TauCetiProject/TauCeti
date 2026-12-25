@@ -48,8 +48,9 @@ holomorphic function.
 * `TauCeti.meromorphicOn_monicCoefficient`: the totalized quotient is meromorphic on `ℍ`.
 * `TauCeti.meromorphicOrderAt_monicCoefficient`: for holomorphic inputs, its order equals the
   order of the raw quotient.
-* `TauCeti.monicCoefficient_slash_eq`: common-multiplier laws give weight-`w` invariance without
-  assuming a cusp bound.
+* `TauCeti.monicCoefficient_slash_eq`: for holomorphic `W` and `h`, with `h = W * q` near each
+  zero of `W` for a germ `q` analytic there, common-multiplier laws give weight-`w` invariance
+  without assuming a cusp bound.
 * `TauCeti.mdifferentiable_monicCoefficient`: for holomorphic `W` and `h`, local divisibility makes
   the quotient holomorphic.
 * `TauCeti.mul_monicCoefficient`: for holomorphic `W` and `h`, the quotient times `W` is `h` at
@@ -204,8 +205,9 @@ theorem eq_monicCoefficient_of_mul_eq {b : ℍ → ℂ} (hW : MDiff W) (hb : MDi
   · exact (hτ₀ (congrFun hzero τ₀)).elim
   · exact sub_eq_zero.mp hzero
 
-/-- Common-multiplier transformation laws give weight-`w` invariance of the holomorphic
-normal-form quotient for the specified matrix. No cusp-boundedness hypothesis is required. -/
+/-- Let `W` and `h` be holomorphic on `ℍ`, with `h = W * q` near each zero `τ` of `W` for a
+germ `q` analytic at `τ`. If `W ∣[k] γ = c • W` and `h ∣[k + w] γ = c • h`, then the
+normal-form quotient is invariant in weight `w` under `γ`. No cusp bound is required. -/
 theorem monicCoefficient_slash_eq {k w : ℤ} {γ : SL(2, ℤ)} {c : ℂ}
     (hW : MDiff W) (hh : MDiff h)
     (hdiv : ∀ τ : ℍ, W τ = 0 → ∃ q : ℂ → ℂ, AnalyticAt ℂ q τ ∧
