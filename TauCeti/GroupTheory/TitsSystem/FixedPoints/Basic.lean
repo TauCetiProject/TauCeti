@@ -49,11 +49,14 @@ Chevalley datum induced by endomorphisms of the field, among them Frobenius, are
 ## Main declarations
 
 * `TauCeti.TitsSystem.weylMap`: the homomorphism of Weyl groups induced by a homomorphism of
-  groups with Tits systems.
+  groups with Tits systems, and `TauCeti.TitsSystem.weylMap_injective`: it is injective when `B`
+  contains the elements of `N` mapped into `B'`.
 * `TauCeti.TitsSystem.map_mem_bruhatCell` and `TauCeti.TitsSystem.map_mem_bruhatCell_iff`: the
   homomorphism carries the cell of `w` into the cell of its image, and into no other cell.
 * `TauCeti.TitsSystem.exists_mk_eq_and_map_eq`: fixed representatives of the simple reflections
   give fixed representatives of every Weyl element.
+* `TauCeti.TitsSystem.closure_simple_eq_fixedSubgroup_weylMap`: in that case the simple
+  reflections generate the group of Weyl elements fixed by the induced endomorphism.
 * `TauCeti.TitsSystem.existsUnique_mem_bruhatCell_of_mem_fixedSubgroup`: a fixed point lies in
   exactly one cell, and the index of that cell is fixed by the induced endomorphism.
 * `TauCeti.TitsSystem.bruhatCell_inter_fixedSubgroup_eq_mul` and
@@ -100,6 +103,13 @@ theorem weylMap_mk (n : T.subgroupN) :
     T.weylMap T' F hB hN (QuotientGroup.mk n) =
       QuotientGroup.mk (⟨F n, hN n n.property⟩ : T'.subgroupN) :=
   QuotientGroup.map_mk ..
+
+/-- The induced homomorphism of Weyl groups is injective when every element of `N` whose image
+lies in `B'` lies in `B`. -/
+theorem weylMap_injective (h : ∀ n ∈ T.subgroupN, F n ∈ T'.subgroupB → n ∈ T.subgroupB) :
+    Function.Injective (T.weylMap T' F hB hN) :=
+  (QuotientGroup.map_injective_iff _ _ _ _).mpr fun n hn ↦
+    (T.mem_intersection n).mpr (h n n.property ((T'.mem_intersection _).mp hn))
 
 /-- The identity induces the identity of the Weyl group. -/
 @[simp]
@@ -176,6 +186,15 @@ theorem weylMap_eq_id (h : ∀ w : T.WeylGroup, ∃ n : T.subgroupN, QuotientGro
   refine MonoidHom.ext fun w ↦ ?_
   obtain ⟨n, rfl, hn⟩ := h w
   exact T.weylMap_mk_of_map_eq F hB hN hn
+
+/-- If every simple reflection has a fixed representative in `N`, then the simple reflections
+generate the group of Weyl elements fixed by the induced endomorphism, which is the whole Weyl
+group. -/
+theorem closure_simple_eq_fixedSubgroup_weylMap
+    (hS : ∀ s ∈ T.simple, ∃ n : T.subgroupN, QuotientGroup.mk n = s ∧ F n = n) :
+    Subgroup.closure T.simple = fixedSubgroup (T.weylMap T F hB hN) := by
+  rw [T.weylMap_eq_id F hB hN (T.exists_mk_eq_and_map_eq F hS), fixedSubgroup_eq_top_iff.mpr rfl]
+  exact T.closure_simple
 
 /-! ### The Bruhat cell of a fixed point -/
 
