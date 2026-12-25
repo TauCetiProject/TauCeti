@@ -53,6 +53,11 @@ formalization in the DividedPowers project.
   `Fin n`.
 * `PolynomialLaw.IsHomogeneousOfDegree.coeff_eq_zero`: a law homogeneous of degree `d` has no
   coefficients outside total degree `d`.
+* `PolynomialLaw.scalarCoeff f`: for a law on an `R`-algebra, the coefficients `eₖ` of
+  `f (T ⊗ 1) = ∑ₖ Tᵏ ⊗ eₖ`, with `PolynomialLaw.toFun_tmul_one` computing `f (s ⊗ 1)` from them
+  and `PolynomialLaw.sum_scalarCoeff` identifying their sum with the ground value `f 1`.
+* `PolynomialLaw.IsHomogeneousOfDegree.scalarCoeff_eq`: a law homogeneous of degree `d` has a
+  single scalar coefficient, in degree `d`.
 
 ## References
 
@@ -345,5 +350,57 @@ theorem IsHomogeneousOfDegree.coeff_eq_zero {d : ℕ} {f : M →ₚₗ[R] N}
   simpa using hx
 
 end Coeff
+
+section ScalarCoeff
+
+variable {A : Type*} [Semiring A] [Algebra R A]
+
+/-- The scalar coefficients of a polynomial law `f : A →ₚₗ[R] N` on an `R`-algebra: the
+coefficients `eₖ ∈ N` of `f (T ⊗ 1) = ∑ₖ Tᵏ ⊗ eₖ`, computed over the polynomial ring `R[T]`. They
+determine the restriction of `f` to the scalars, see `PolynomialLaw.toFun_tmul_one`. Like
+`PolynomialLaw.coeff`, this is `R`-linear in `f`. -/
+def scalarCoeff : (A →ₚₗ[R] N) →ₗ[R] ℕ →₀ N :=
+  (Finsupp.domLCongr (Finsupp.uniqueEquiv ())).toLinearMap ∘ₗ coeff R N (fun _ : Unit ↦ (1 : A))
+
+variable (f : A →ₚₗ[R] N)
+
+/-- The `k`-th scalar coefficient is the coefficient of `Xᵏ` at the one-term family `1`. -/
+theorem scalarCoeff_apply (k : ℕ) :
+    f.scalarCoeff k = coeff R N (fun _ : Unit ↦ (1 : A)) f (Finsupp.single () k) := by
+  simp [scalarCoeff]
+
+/-- After scalar extension to `S`, a polynomial law sends `s ⊗ 1` to `∑ₖ sᵏ ⊗ eₖ`, where the
+`eₖ` are its scalar coefficients. -/
+theorem toFun_tmul_one {S : Type*} [CommSemiring S] [Algebra R S] (s : S) :
+    f.toFun S (s ⊗ₜ[R] 1) = f.scalarCoeff.sum fun k b ↦ (s ^ k) ⊗ₜ[R] b := by
+  have h := toFun_sum_tmul_eq_coeff_sum (fun _ : Unit ↦ (1 : A)) f fun _ ↦ s
+  simp only [Finset.univ_unique, Finset.sum_singleton, Finset.prod_singleton] at h
+  simp [h, scalarCoeff, Finsupp.sum_equivMapDomain]
+
+/-- The scalar coefficients of a polynomial law sum to its ground value at `1`. -/
+theorem sum_scalarCoeff : f.scalarCoeff.sum (fun _ b ↦ b) = f.ground 1 := by
+  have h := congrArg (TensorProduct.lid R N) (f.toFun_tmul_one (1 : R))
+  rw [map_finsuppSum] at h
+  simpa [ground_apply, toFun'_eq_toFun] using h.symm
+
+/-- A law homogeneous of degree `d` has a single scalar coefficient, the ground value `f 1`, in
+degree `d`. -/
+theorem IsHomogeneousOfDegree.scalarCoeff_eq {d : ℕ} {f : A →ₚₗ[R] N}
+    (hf : f.IsHomogeneousOfDegree d) : f.scalarCoeff = Finsupp.single d (f.ground 1) := by
+  have hzero (k : ℕ) (hk : k ≠ d) : f.scalarCoeff k = 0 := by
+    rw [scalarCoeff_apply]
+    exact hf.coeff_eq_zero _ (by simpa using hk)
+  ext k
+  rcases eq_or_ne k d with rfl | hk
+  · rw [Finsupp.single_eq_same, ← sum_scalarCoeff, Finsupp.sum_eq_single k
+      (fun j _ hj ↦ hzero j hj) (fun _ ↦ rfl)]
+  · simp [hzero k hk, hk]
+
+/-- A law with `f 1 ≠ 0` is homogeneous of at most one degree. -/
+theorem IsHomogeneousOfDegree.eq_of_ground_one_ne_zero {f : A →ₚₗ[R] N} (h1 : f.ground 1 ≠ 0)
+    {d d' : ℕ} (hd : f.IsHomogeneousOfDegree d) (hd' : f.IsHomogeneousOfDegree d') : d = d' :=
+  (Finsupp.single_left_inj h1).1 (hd.scalarCoeff_eq.symm.trans hd'.scalarCoeff_eq)
+
+end ScalarCoeff
 
 end PolynomialLaw

@@ -25,6 +25,7 @@ In holomorphic coordinates the conjugation disappears, leaving the signed transp
   induced by the adjoint.
 * `TauCeti.Fock.pairFlip_polyVector` identifies its action on polynomial vectors with the
   substitution `X_(τ,i,j) ↦ s_i t_j X_(τ,j,i)`.
+* `TauCeti.Fock.norm_pairFlipCoords`: the adjoint keeps the sup norm.
 * `TauCeti.Fock.pairFlip_mem_homogeneousPolyVectors_iff` shows that the flip identifies
   the homogeneous subspaces of every degree.
 
@@ -128,6 +129,17 @@ theorem gaussian_pairFlipCoords (x : T × S × R → ℂ) :
   refine congrArg (fun z : ℂ ↦ Complex.exp (-z / 2)) ?_
   refine Fintype.sum_equiv (Equiv.prodCongr (.refl T) (.prodComm R S)) _ _ fun p ↦ ?_
   simp [Prod.map]
+
+/-- The adjoint keeps the sup norm. -/
+@[simp]
+theorem norm_pairFlipCoords (x : T × S × R → ℂ) : ‖pairFlipCoords s t T x‖ = ‖x‖ := by
+  refine le_antisymm ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun p ↦ ?_)
+    ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun p ↦ ?_)
+  · rw [pairFlipCoords_apply, norm_mul, norm_sign, one_mul, Complex.norm_conj]
+    exact norm_le_pi_norm x _
+  · have h := norm_le_pi_norm (pairFlipCoords s t T x) (p.1, p.2.swap)
+    rwa [pairFlipCoords_apply, norm_mul, norm_sign, one_mul, Complex.norm_conj, Prod.swap_swap]
+      at h
 
 variable [DecidableEq T] [DecidableEq R] [DecidableEq S]
 

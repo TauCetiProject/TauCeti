@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.LinearAlgebra.Span.Range
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
@@ -223,12 +224,8 @@ theorem induction_on_smul_frobenius {motive : M.carrier → Prop} (m : M.carrier
     exact (congrArg motive (map_add M.linearization.hom.hom x y)).mpr (add _ _ hx hy)
 
 /-- The Frobenius of a linearized Frobenius module vanishes only on the zero module. -/
-theorem frobenius_eq_zero_iff : M.frobenius = 0 ↔ Subsingleton M.carrier := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ LinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
-  have hbot : Submodule.span S (Set.range M.frobenius) = ⊥ :=
-    Submodule.span_eq_bot.mpr fun _ ⟨m, hm⟩ ↦ hm ▸ congrArg (· m) h
-  exact (Submodule.subsingleton_iff S).mp
-    (subsingleton_iff_bot_eq_top.mp (hbot.symm.trans M.span_range_frobenius))
+theorem frobenius_eq_zero_iff : M.frobenius = 0 ↔ Subsingleton M.carrier :=
+  M.frobenius.eq_zero_iff_subsingleton_of_span_range_eq_top M.span_range_frobenius
 
 /-- A module map intertwines the linearizations exactly when it intertwines the Frobenii. -/
 theorem map_comp_linearization_hom_iff {M N : FrobeniusModuleCat σ}

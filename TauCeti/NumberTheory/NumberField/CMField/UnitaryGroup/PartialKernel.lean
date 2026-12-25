@@ -25,10 +25,14 @@ archimedean kernel (`integral_mul_kernelTerm`, `integral_mul_partialKernel`).
 
 It also proves that the partial kernel is homogeneous in `φ` (`partialKernel_const_smul`) and
 additive in `φ` where the kernel sums converge (`partialKernel_add`), its behaviour under
-translations of both variables (`partialKernel_rationalEmbedding_mul_mul`,
-`partialKernel_comp_inv_mul_mul`), and that, where the kernel sum converges, it is the sum of the
-partial kernels over the fibres of a function on the rational points
-(`hasSum_partialKernel_inter_preimage`).
+translations of both variables (`kernelTerm_rationalEmbedding_mul_mul`,
+`partialKernel_rationalEmbedding_mul_mul`, `partialKernel_comp_inv_mul_mul`), that a common left
+translation by `x` of both variables gives the partial kernel of the moved space `V · x`
+(`partialKernel_mul_mul_eq_smul`), that conjugating it exchanges the two variables
+(`conj_partialKernel`), and that, where the kernel sum converges, it is the sum of the partial
+kernels over the fibres of a function on the rational points
+(`hasSum_partialKernel_inter_preimage`), in particular over `Z ∩ T` and `Z \ T`
+(`partialKernel_eq_inter_add_sdiff`).
 
 ## Attribution
 
@@ -49,7 +53,7 @@ files of https://github.com/leanprover-community/riemann-hypothesis at commit bc
 public noncomputable section
 
 open Matrix MeasureTheory NumberField
-open scoped ENNReal
+open scoped ComplexConjugate ENNReal Pointwise
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -87,6 +91,17 @@ theorem partialKernel_def (k : infiniteAdelicUnitaryGroup E s → ℂ)
       ∑' γ : unitaryGroupOf V.gram, V.kernelTerm k φ (Z.indicator 1) g γ x :=
   (rfl)
 
+/-- The partial kernel over `Z` is the sum of the kernel terms of weight one over the points of
+`Z`. -/
+theorem partialKernel_eq_tsum_subtype (k : infiniteAdelicUnitaryGroup E s → ℂ)
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (Z : Set (unitaryGroupOf V.gram))
+    (g x : adelicUnitaryGroup E s) :
+    V.partialKernel k φ Z g x = ∑' γ : Z, V.kernelTerm k φ 1 g γ x := by
+  classical
+  rw [partialKernel_def, tsum_subtype Z fun γ ↦ V.kernelTerm k φ 1 g γ x]
+  refine tsum_congr fun γ ↦ ?_
+  by_cases hγ : γ ∈ Z <;> simp [kernelTerm_def, hγ]
+
 /-- The partial kernel summed over `Z` is left invariant in `g` under every rational point `ν`
 whose left multiplication preserves `Z`. -/
 theorem partialKernel_rationalEmbedding_mul (k : infiniteAdelicUnitaryGroup E s → ℂ)
@@ -123,6 +138,21 @@ theorem partialKernel_comp_inv_mul_mul (k : infiniteAdelicUnitaryGroup E s → �
   rw [kernelTerm_def, kernelTerm_def, hpt]
   simp only [map_mul, adelicUnitaryGroup.infinitePart_ofFinite, one_mul, mul_one,
     adelicUnitaryGroup.finitePart_ofFinite]
+
+/-- **The conjugate of the kernel.** Conjugating the kernel of `k ⊗ φ` over `Z` exchanges its two
+variables and replaces `k`, `φ` and `Z` by `z ↦ conj k(z⁻¹)`, `y ↦ conj φ(y⁻¹)` and `Z⁻¹`. -/
+theorem conj_partialKernel (k : infiniteAdelicUnitaryGroup E s → ℂ)
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (Z : Set (unitaryGroupOf V.gram))
+    (g x : adelicUnitaryGroup E s) :
+    conj (V.partialKernel k φ Z g x) =
+      V.partialKernel (fun z ↦ conj (k z⁻¹)) (fun y ↦ conj (φ y⁻¹)) Z⁻¹ x g := by
+  classical
+  rw [partialKernel_def, partialKernel_def, Complex.conj_tsum, ← (Equiv.inv _).tsum_eq]
+  refine tsum_congr fun γ ↦ ?_
+  have hpt : g⁻¹ * V.rationalEmbedding γ⁻¹ * x = (x⁻¹ * V.rationalEmbedding γ * g)⁻¹ := by
+    simp [mul_assoc]
+  rw [Equiv.inv_apply, kernelTerm_def, kernelTerm_def, hpt, map_inv, map_inv, map_mul, map_mul]
+  by_cases hγ : γ⁻¹ ∈ Z <;> simp [Set.indicator, hγ]
 
 /-- If `φ` is left invariant under `u⁻¹`, then the partial kernel is right invariant in `g` under
 `adelicUnitaryGroup.ofFinite E s u`. -/
@@ -166,6 +196,18 @@ theorem partialKernel_const_smul (c : ℂ) (k : infiniteAdelicUnitaryGroup E s �
   simp only [partialKernel_def, ← tsum_mul_left]
   exact tsum_congr fun γ ↦ by simp only [kernelTerm_def, Pi.smul_apply, smul_eq_mul]; ring
 
+/-- Translating both variables on the left by a rational point `δ` and conjugating `γ` by `δ` only
+conjugates the argument of the weight. -/
+theorem kernelTerm_rationalEmbedding_mul_mul (k : infiniteAdelicUnitaryGroup E s → ℂ)
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (a : unitaryGroupOf V.gram → ℂ)
+    (δ γ : unitaryGroupOf V.gram) (g x : adelicUnitaryGroup E s) :
+    V.kernelTerm k φ a (V.rationalEmbedding δ * g) (δ * γ * δ⁻¹) (V.rationalEmbedding δ * x) =
+      V.kernelTerm k φ (fun γ ↦ a (δ * γ * δ⁻¹)) g γ x := by
+  have hpt : (V.rationalEmbedding δ * g)⁻¹ * V.rationalEmbedding (δ * γ * δ⁻¹) *
+      (V.rationalEmbedding δ * x) = g⁻¹ * V.rationalEmbedding γ * x := by
+    simp [mul_assoc]
+  simp only [kernelTerm_def, hpt]
+
 /-- The kernel is invariant under a simultaneous left translation of both variables by a rational
 point `δ` whose conjugation preserves `Z`. -/
 theorem partialKernel_rationalEmbedding_mul_mul (k : infiniteAdelicUnitaryGroup E s → ℂ)
@@ -175,14 +217,22 @@ theorem partialKernel_rationalEmbedding_mul_mul (k : infiniteAdelicUnitaryGroup 
     V.partialKernel k φ Z (V.rationalEmbedding δ * g) (V.rationalEmbedding δ * x) =
       V.partialKernel k φ Z g x := by
   classical
-  have hpt (γ : unitaryGroupOf V.gram) :
-      (V.rationalEmbedding δ * g)⁻¹ * V.rationalEmbedding (δ * γ * δ⁻¹) *
-          (V.rationalEmbedding δ * x) = g⁻¹ * V.rationalEmbedding γ * x := by
-    simp [mul_assoc]
   rw [partialKernel_def, partialKernel_def, ← (MulAut.conj δ).toEquiv.tsum_eq]
-  exact tsum_congr fun γ ↦ by
-    simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulAut.conj_apply, kernelTerm_def,
-      hpt, Set.indicator, hδ, Pi.one_apply]
+  refine tsum_congr fun γ ↦ ?_
+  rw [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulAut.conj_apply,
+    kernelTerm_rationalEmbedding_mul_mul]
+  simp only [kernelTerm_def, Set.indicator, hδ, Pi.one_apply]
+
+/-- The partial kernel of `V` at `(x g, x h)` is that of the moved space `V · x` at `(g, h)`. -/
+theorem partialKernel_mul_mul_eq_smul (k : infiniteAdelicUnitaryGroup E s → ℂ)
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (Z : Set (unitaryGroupOf V.gram))
+    (x g h : adelicUnitaryGroup E s) :
+    V.partialKernel k φ Z (x * g) (x * h) =
+      (MulOpposite.op x • V).partialKernel k φ Z g h := by
+  simp only [partialKernel_def, kernelTerm_def, rationalEmbedding_smul, MulAut.conj_apply,
+    MulOpposite.unop_op, inv_inv, _root_.mul_inv_rev, mul_assoc]
+  -- `V · x` has the Gram matrix and the rational points of `V`.
+  rfl
 
 /-- **Splitting a partial kernel along a function.** Where the sum over `Z` converges, it is the
 sum over the values `r` of a function `c` on the rational points of the partial kernels over the
@@ -198,6 +248,20 @@ theorem hasSum_partialKernel_inter_preimage {k : infiniteAdelicUnitaryGroup E s 
   rw [partialKernel_def, tsum_subtype (c ⁻¹' {r}) fun γ ↦ V.kernelTerm k φ (Z.indicator 1) g γ x]
   refine tsum_congr fun γ ↦ ?_
   by_cases hγ : γ ∈ c ⁻¹' {r} <;> by_cases hZ : γ ∈ Z <;> simp [kernelTerm_def, hγ, hZ]
+
+/-- **Splitting a partial kernel along a set.** Where the two sums converge, the partial kernel
+over `Z` is the sum of those over `Z ∩ T` and `Z \ T`. -/
+theorem partialKernel_eq_inter_add_sdiff (k : infiniteAdelicUnitaryGroup E s → ℂ)
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (Z T : Set (unitaryGroupOf V.gram))
+    {g x : adelicUnitaryGroup E s}
+    (h₁ : Summable fun γ ↦ V.kernelTerm k φ ((Z ∩ T).indicator 1) g γ x)
+    (h₂ : Summable fun γ ↦ V.kernelTerm k φ ((Z \ T).indicator 1) g γ x) :
+    V.partialKernel k φ Z g x =
+      V.partialKernel k φ (Z ∩ T) g x + V.partialKernel k φ (Z \ T) g x := by
+  simp only [partialKernel_def]
+  rw [← h₁.tsum_add h₂]
+  exact tsum_congr fun γ ↦ by
+    by_cases hγ : γ ∈ T <;> by_cases hZ : γ ∈ Z <;> simp [kernelTerm_def, Set.indicator, hγ, hZ]
 
 private theorem mul_kernelTerm_mul_ofInfinite (k : infiniteAdelicUnitaryGroup E s → ℂ)
     (φ : finiteAdelicUnitaryGroup E ι → ℂ) (a : unitaryGroupOf V.gram → ℂ)

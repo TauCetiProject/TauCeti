@@ -245,9 +245,7 @@ theorem toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors [IsDomain A] (ε : Pr
     (hker : RingHom.ker (WittVector.fontaineTheta A p) = Ideal.span {xi p ε})
     (hε : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1) :
     toBMaxPlus p ε (algebraMap _ _ (cyclotomicLogarithm p ε)) ∈ nonZeroDivisors (BMaxPlus p ε) := by
-  have hθ : WittVector.fontaineTheta A p (xi p ε) = 0 := by
-    rw [← RingHom.mem_ker, hker]
-    exact Ideal.mem_span_singleton_self _
+  have hθ := PreTilt.fontaineTheta_xi_eq_zero_of_ker hker
   obtain ⟨w, hw⟩ := exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul p ε
   set τ := algebraMap (WittVector p (PreTilt A p)) (AMax p ε)
     ((frobeniusEquiv p (PreTilt A p)).symm (mu p ε))

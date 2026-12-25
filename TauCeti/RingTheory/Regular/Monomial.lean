@@ -85,9 +85,7 @@ theorem isWeaklyRegular_of_exact {f : M →ₗ[R] M'} {g : M' →ₗ[R] M''} (hf
     rw [isWeaklyRegular_cons_iff] at h h'' ⊢
     refine ⟨isSMulRegular_of_range_eq_ker hf hfg.linearMap_ker_eq.symm h.1 h''.1, ?_⟩
     -- Reducing modulo `r` keeps the sequence short exact, since `r` is regular on `M''`.
-    have hex := QuotSMulTop.map_first_exact_on_four_term_exact_of_isSMulRegular_last
-      (f₁ := (0 : PUnit.{1} →ₗ[R] M)) ((LinearMap.exact_zero_iff_injective _ f).2 hf) hfg h''.1
-    rw [LinearMap.map_zero, LinearMap.exact_zero_iff_injective] at hex
+    have hex := TauCeti.injective_quotSMulTop_map_of_isSMulRegular hfg hf h''.1
     exact ih hex (QuotSMulTop.map_exact r hfg hg) (QuotSMulTop.map_surjective r hg) h.2 h''.2
 
 /-- Raising the first element of a weakly regular sequence to a positive power keeps it weakly

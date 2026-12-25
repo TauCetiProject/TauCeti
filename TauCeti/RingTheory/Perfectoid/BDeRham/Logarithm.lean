@@ -144,6 +144,67 @@ theorem bDeRhamPlusMap_bDeRhamLogarithm {S : Type*} [CommRing S] [Fact ¬IsUnit 
 
 end General
 
+section LocalRing
+
+variable {R : Type*} [CommRing R] [IsDomain R] {p : ℕ} [Fact p.Prime]
+  [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] [IsLocalRing (BDeRhamPlus R p)]
+
+/-- Let `R` be a domain with `p ≠ 0`, and let `B_dR⁺` be a local ring whose maximal ideal is the
+kernel of `θ`. If the sharp of `ε ^ (1 / p)` is not `1`, then the image of `φ⁻¹([ε] - 1)` is a unit
+of `B_dR⁺`. -/
+theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu (ε : PreTilt R p) (hp : (p : R) ≠ 0)
+    (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus R p) =
+      RingHom.ker (fontaineThetaBDeRhamPlus R p))
+    (hζ : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt R p) p).symm ε) ≠ 1) :
+    IsUnit (toBDeRhamPlus R p
+      ((_root_.WittVector.frobeniusEquiv p (PreTilt R p)).symm (Perfectoid.mu p ε))) := by
+  rw [isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero _ _ hmax, fontaineThetaBDeRhamPlus_toBDeRhamPlus]
+  have hinj := IsLocalization.injective (Localization.Away (p : R))
+    (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hp))
+  exact fun h ↦ PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hζ
+    (hinj (by simpa only [map_zero] using h))
+
+variable [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
+
+/-- Let `R` be a domain with `p ≠ 0` and suppose the maximal ideal of the local de Rham plus
+ring is the kernel of its Fontaine map. If `ε` untilts to one and its inverse Frobenius image
+does not untilt to one, the logarithmic period is associated to the image of `ξ`. -/
+theorem associated_bDeRhamLogarithm_xi_of_maximalIdeal_eq_ker
+    (ε : PreTilt R p) (hε : ε.untilt = 1) (hp : (p : R) ≠ 0)
+    (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus R p) =
+      RingHom.ker (fontaineThetaBDeRhamPlus R p))
+    (hζ : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt R p) p).symm ε) ≠ 1) :
+    Associated (bDeRhamLogarithm ε hε) (toBDeRhamPlus R p (Perfectoid.xi p ε)) := by
+  apply (associated_bDeRhamLogarithm_mu ε hε).trans
+  rw [Perfectoid.mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
+  exact (associated_mul_unit_right _ _
+    (isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu ε hp hmax hζ)).symm
+
+end LocalRing
+
+section DiscreteValuationRing
+
+variable {R : Type*} [CommRing R] [IsDomain R] {p : ℕ} [Fact p.Prime]
+  [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
+  [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
+
+/-- Let `R` be a domain with `p ≠ 0` and let `ε` untilt to one. If `ξ` generates the Fontaine
+kernel on Witt vectors and the de Rham plus ring is a discrete valuation ring with maximal
+ideal equal to the kernel of its Fontaine map, then the logarithmic period is a uniformizer. -/
+theorem irreducible_bDeRhamLogarithm_of_maximalIdeal_eq_ker
+    [IsDomain (BDeRhamPlus R p)] [IsDiscreteValuationRing (BDeRhamPlus R p)]
+    (ε : PreTilt R p) (hε : ε.untilt = 1)
+    (hp : (p : R) ≠ 0) (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus R p) =
+      RingHom.ker (fontaineThetaBDeRhamPlus R p))
+    (hker : RingHom.ker (fontaineTheta R p) = span {Perfectoid.xi p ε}) :
+    Irreducible (bDeRhamLogarithm ε hε) := by
+  rw [IsDiscreteValuationRing.irreducible_iff_uniformizer, hmax,
+    ker_fontaineThetaBDeRhamPlus_eq_span R p hker, Ideal.span_singleton_eq_span_singleton]
+  exact (associated_bDeRhamLogarithm_xi_of_maximalIdeal_eq_ker ε hε hp hmax
+    (PreTilt.untilt_frobeniusEquiv_symm_ne_one_of_ker hp hker)).symm
+
+end DiscreteValuationRing
+
 section PerfectoidField
 
 variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C]
@@ -159,28 +220,13 @@ local notation "μ" => Perfectoid.mu p ε
 local notation "ξ" => Perfectoid.xi p ε
 
 variable [CharZero C]
-/-- The image of `φ⁻¹([ε] - 1)` is a unit of the native de Rham plus ring. -/
-theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu
-    (hζ : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε) ≠ 1) :
-    IsUnit (toBDeRhamPlus (𝒪[C]) p
-      ((_root_.WittVector.frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm μ)) := by
-  rw [isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero _ _ maximalIdeal_bDeRhamPlus_integer,
-    fontaineThetaBDeRhamPlus_toBDeRhamPlus]
-  have hp0 : (p : 𝒪[C]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  have hinj := IsLocalization.injective (Localization.Away (p : 𝒪[C]))
-    (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hp0))
-  exact fun h ↦ PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hζ
-    (hinj (by simpa only [map_zero] using h))
-
 /-- The logarithmic period is associated to the cyclotomic Fontaine-kernel generator. -/
 theorem associated_bDeRhamLogarithm_xi :
     Associated (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε))
-      (toBDeRhamPlus (𝒪[C]) p ξ) := by
-  apply (associated_bDeRhamLogarithm_mu ε (untilt_eq_one_of_isPrimitiveRoot ε hε)).trans
-  rw [mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
-  exact (associated_mul_unit_right _ _
-    (isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu ε
-      (hε.ne_one (Fact.out : p.Prime).one_lt))).symm
+      (toBDeRhamPlus (𝒪[C]) p ξ) :=
+  associated_bDeRhamLogarithm_xi_of_maximalIdeal_eq_ker ε _
+    (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) maximalIdeal_bDeRhamPlus_integer
+    (hε.ne_one (Fact.out : p.Prime).one_lt)
 
 /-- The logarithmic period generates Fontaine's kernel on the native plus ring. -/
 theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm :
@@ -190,12 +236,10 @@ theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm :
 
 /-- The logarithmic period is a uniformizer of the native de Rham plus ring. -/
 theorem irreducible_bDeRhamLogarithm :
-    Irreducible (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)) := by
-  have heq : IsLocalRing.maximalIdeal B =
-      span {bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)} := by
-    rw [maximalIdeal_bDeRhamPlus_integer,
-      ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm ε hε]
-  exact (IsDiscreteValuationRing.irreducible_iff_uniformizer _).mpr heq
+    Irreducible (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)) :=
+  irreducible_bDeRhamLogarithm_of_maximalIdeal_eq_ker ε _
+    (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) maximalIdeal_bDeRhamPlus_integer
+    (PreTilt.ker_fontaineTheta_eq_span_xi ε hε)
 
 /-- The de Rham logarithmic period is nonzero. -/
 theorem bDeRhamLogarithm_ne_zero : bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε) ≠ 0 :=

@@ -120,13 +120,16 @@ theorem dvd_natCard_residueField_sub_one {m : ℕ} [HasEnoughRootsOfUnity K m]
     (rootsOfUnity_le_rootsOfUnity_natCard_residueField_sub_one hm hζ.toRootsOfUnity.property)
   simpa using congrArg Units.val h
 
+/-- The number `q - 1` of units of the residue field of a nonarchimedean local field is nonzero. -/
+instance neZero_natCard_residueField_sub_one : NeZero (Nat.card 𝓀[K] - 1) :=
+  ⟨card_residueField_sub_one_ne_zero 𝒪[K]⟩
+
 variable {K} in
 /-- A nonarchimedean local field contains the `(q - 1)`-st roots of unity, where `q` is the
 cardinality of the residue field: they are the Teichmüller lifts of `𝓀[K]ˣ`. -/
 instance hasEnoughRootsOfUnity_natCard_residueField_sub_one :
-    HasEnoughRootsOfUnity K (Nat.card 𝓀[K] - 1) := by
-  have : NeZero (Nat.card 𝓀[K] - 1) := ⟨card_residueField_sub_one_ne_zero 𝒪[K]⟩
-  exact ⟨exists_isPrimitiveRoot_natCard_residueField_sub_one K, rootsOfUnity.isCyclic K _⟩
+    HasEnoughRootsOfUnity K (Nat.card 𝓀[K] - 1) :=
+  ⟨exists_isPrimitiveRoot_natCard_residueField_sub_one K, rootsOfUnity.isCyclic K _⟩
 
 /-- The prime-to-`p` part and the `p`-part of `μ(K)` intersect trivially: `q - 1` is prime to
 the residue characteristic `p`. -/

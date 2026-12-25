@@ -28,8 +28,9 @@ and the toral binomials the integral coproduct `comulAlgHom_toralBinomial` when 
 
 `Δ` restricts to a map `U_A → U_A ⊗[A] U_A` when `U_A ⊗[A] U_A → U_v ⊗[K] U_v` is injective.
 `Subalgebra.tensorSquareMap_injective` gives this when `U_A` is flat over `A` and the
-`K`-balanced and `A`-balanced tensor products of `U_v` agree (`TensorProduct.CompatibleSMul`); under
-these hypotheses, and when `A → K` is injective (`FaithfulSMul ℤ[T;T⁻¹] K`, as for
+`K`-balanced and `A`-balanced tensor products of `U_v` agree (`TensorProduct.CompatibleSMul`), which
+holds for `K` a field of fractions of `A` (`compatibleSMul_of_isFractionRing`); under these
+hypotheses, and when `A → K` is injective (`FaithfulSMul ℤ[T;T⁻¹] K`, as for
 `integralFormCounit`) so that the counit restricts, `Subalgebra.IsStableUnderHopfOps.hopfAlgebra`
 makes `U_A` a Hopf algebra over `A`.
 
@@ -39,6 +40,8 @@ makes `U_A` a Hopf algebra over `A`.
   `Δ`, `ε` and `S`, checked on the generators.
 * `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_mem_range_tensorSquareMap_of_mem_integralForm`:
   `Δ(U_A)` lies in the image of `U_A ⊗[A] U_A`.
+* `TauCeti.QuantizedEnvelopingAlgebra.compatibleSMul_of_isFractionRing`: the tensor products of
+  `U_v` over `A` and over `K` agree, for `K` a field of fractions of `A`.
 
 ## References
 
@@ -92,35 +95,21 @@ theorem comulAlgHom_quantumDividedPower_f_mem_range_tensorSquareMap (i : ι) (m 
 theorem comulAlgHom_simpleToralBinomial_mem_range_tensorSquareMap (i : ι) (m : ℕ) :
     comulAlgHom D (laurentParameter K) (simpleToralBinomial D (laurentParameter K) i m) ∈
       (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
-  by_cases H : ∀ s < m, (laurentParameter K ^ D.symmetrizer i) ^ ((s : ℤ) + 1) -
-      (laurentParameter K ^ D.symmetrizer i) ^ (-((s : ℤ) + 1)) ≠ 0
-  · rw [simpleToralBinomial_def, comulAlgHom_toralBinomial _ _ H]
-    refine sum_mem fun a _ => ?_
-    simp only [zero_mul, zpow_zero, one_smul, ← simpleToralBinomial_def]
-    exact Subalgebra.tmul_mem_range_tensorSquareMap
-      (mul_mem (simpleToralBinomial_mem_integralForm i a) (k_mem_integralForm _))
-      (mul_mem (k_mem_integralForm _) (simpleToralBinomial_mem_integralForm i _))
-  · push Not at H
-    obtain ⟨s, hs, h⟩ := H
-    rw [simpleToralBinomial_def, toralBinomial_eq_zero_of_lt D _ hs h, map_zero]
-    exact zero_mem _
+  have h := simpleToralBinomial_mem_integralForm (D := D) (K := K) i
+  simp only [simpleToralBinomial_def] at h ⊢
+  exact comulAlgHom_toralBinomial_mem_range_tensorSquareMap_of_mem k_mem_integralForm h h m
 
 /-- `Δ([K_y; c choose m])` lies in the image of `U_A ⊗[A] U_A`. -/
 theorem comulAlgHom_toralBinomial_mem_range_tensorSquareMap (y : Y) (c : ℤ) (m : ℕ) :
     comulAlgHom D (laurentParameter K)
         (toralBinomial D (laurentParameter K) (laurentParameter K) y c m) ∈
       (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
-  by_cases H : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) -
-      laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0
-  · rw [comulAlgHom_toralBinomial _ _ H]
-    exact sum_mem fun a _ => laurentParameter_zpow_smul_mem _
-      (Subalgebra.tmul_mem_range_tensorSquareMap
-        (mul_mem (toralBinomial_mem_integralForm y c a) (k_mem_integralForm _))
-        (mul_mem (k_mem_integralForm _) (toralBinomial_mem_integralForm y 0 _)))
-  · push Not at H
-    obtain ⟨s, hs, h⟩ := H
-    rw [toralBinomial_eq_zero_of_lt D _ hs h, map_zero]
-    exact zero_mem _
+  have h (c : ℤ) (a : ℕ) : toralBinomial D (laurentParameter K) (laurentParameter K ^ 1) y c a ∈
+      integralForm D K := by
+    rw [pow_one]
+    exact toralBinomial_mem_integralForm y c a
+  simpa only [pow_one] using
+    comulAlgHom_toralBinomial_mem_range_tensorSquareMap_of_mem k_mem_integralForm (h c) (h 0) m
 
 /-- `Δ(K_y) = K_y ⊗ K_y` lies in the image of `U_A ⊗[A] U_A`. -/
 theorem comulAlgHom_k_mem_range_tensorSquareMap (y : Y) :
@@ -157,6 +146,14 @@ theorem comulAlgHom_mem_range_tensorSquareMap_of_mem_integralForm
     comulAlgHom D (laurentParameter K) x ∈
       (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
   simpa using (isStableUnderHopfOps_integralForm).comul_mem hx
+
+variable (D K) in
+/-- Over a field of fractions of `A`, the tensor products of `U_v` over `A` and over `K` agree. -/
+theorem compatibleSMul_of_isFractionRing [IsFractionRing ℤ[T;T⁻¹] K] :
+    TensorProduct.CompatibleSMul ℤ[T;T⁻¹] K
+      (QuantizedEnvelopingAlgebra D (laurentParameter K))
+      (QuantizedEnvelopingAlgebra D (laurentParameter K)) :=
+  IsLocalization.tensorProduct_compatibleSMul (nonZeroDivisors ℤ[T;T⁻¹]) K _ _
 
 end IntegralForm
 

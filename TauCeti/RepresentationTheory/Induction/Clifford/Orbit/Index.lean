@@ -34,8 +34,9 @@ indexing is then the orbit--stabilizer bijection `TauCeti.quotientStabilizerEqui
 and it is `G`-equivariant (`Representation.isotypicComponentsEquivQuotientInertia_smul`).
 
 This is the orbit-indexing step of Clifford's theorem. The decomposition of the restriction as
-equal-multiplicity copies of the conjugates indexed by these cosets is `FDRep.clifford_restrict_iso`
-in `TauCeti/RepresentationTheory/Induction/Clifford/Equivalence.lean`.
+equal-multiplicity copies of the conjugates indexed by these cosets is
+`FDRep.exists_resFDRep_iso_cliffordSum` in
+`TauCeti/RepresentationTheory/Induction/Clifford/Equivalence.lean`.
 
 ## Main definitions
 
@@ -57,6 +58,9 @@ The indexed component `Representation.conjSubrepIsotypicComponent` is defined in
   group of a constituent exactly when its translate carries an equivalent `k[N]`-submodule.
 * `Representation.conjSubmoduleHom_isotypicComponent`: translation carries the isotypic component
   of a constituent onto that of its translate.
+* `Representation.finrank_conjSubmoduleHom`: a translated submodule has the same dimension.
+* `Representation.exists_forall_nonempty_linearEquiv_isotypicComponent`: every isotypic component
+  of the restriction is the same positive number of copies of its constituent.
 * `Representation.isPretransitive_isotypicComponents` and
   `Representation.stabilizer_conjSubrepIsotypicComponent_one`: the action on components is
   transitive, with the inertia group of a constituent as stabilizer of its component.
@@ -177,6 +181,15 @@ theorem conjSubmoduleHom_isotypicComponent (g : G) (σ : Subrepresentation (ρ.c
     Subrepresentation.subrepresentationSubmoduleOrderIso_apply, conjSubmoduleHom_asSubmodule]
   rw [← nonempty_linearEquiv_conjSubrep_iff ρ g, conjSubrep_conjSubrep_inv]
 
+/-- A translate of a `k[N]`-submodule of the restriction has the same dimension over `k`. -/
+@[simp]
+theorem finrank_conjSubmoduleHom (g : G)
+    (S : Submodule k[N] (_root_.Representation.asModule (ρ.comp N.subtype))) :
+    Module.finrank k ↥(conjSubmoduleHom ρ g S) = Module.finrank k ↥S := by
+  obtain ⟨σ, rfl⟩ := Subrepresentation.subrepresentationSubmoduleOrderIso.surjective S
+  rw [Subrepresentation.subrepresentationSubmoduleOrderIso_apply, conjSubmoduleHom_asSubmodule,
+    finrank_asSubmodule_conjSubrep]
+
 /-- Translation sends isotypic components of the restriction to isotypic components. -/
 theorem conjSubmoduleHom_mem_isotypicComponents (g : G)
     (c : isotypicComponents k[N] (_root_.Representation.asModule (ρ.comp N.subtype))) :
@@ -250,6 +263,56 @@ instance isPretransitive_isotypicComponents [ρ.IsIrreducible] :
   obtain ⟨h, hh⟩ := hrange d₀
   rw [hg, hh]
   exact ⟨h * g⁻¹, by rw [smul_conjSubrepIsotypicComponent, inv_mul_cancel_right]⟩
+
+/-- **Clifford's theorem, the common number of copies.** For a finite-dimensional irreducible `ρ`
+over any field there is a positive natural number `e` such that, for every irreducible
+`N`-constituent `σ` of the restriction, the `σ`-isotypic component is isomorphic to `e` copies
+of `σ`.
+
+Compare `Representation.exists_forall_finrank_linearMap_eq`, which gives the common dimension of
+the Hom spaces; that dimension is `e` times the dimension of the endomorphism algebra of `σ`. -/
+theorem exists_forall_nonempty_linearEquiv_isotypicComponent
+    [ρ.IsIrreducible] [FiniteDimensional k V] :
+    ∃ e : ℕ, 0 < e ∧ ∀ σ : Subrepresentation (ρ.comp N.subtype), IsAtom σ →
+      Nonempty (isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule ≃ₗ[k[N]]
+        (Fin e → σ.asSubmodule)) := by
+  have hfin (S : Submodule k[N] (asModule (ρ.comp N.subtype))) : Module.Finite k S :=
+    .of_injective (S.subtype.restrictScalars k) Subtype.val_injective
+  -- Each component is a finite power of its constituent, and dimensions determine the exponent.
+  have hpow (σ : Subrepresentation (ρ.comp N.subtype)) (hσ : IsAtom σ) :
+      ∃ n : ℕ, Nonempty (isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule
+        ≃ₗ[k[N]] (Fin n → σ.asSubmodule)) := by
+    have := Subrepresentation.isSimpleModule_asSubmodule_iff.mpr hσ
+    have : Module.Finite k[N]
+        (isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule) :=
+      .of_restrictScalars_finite k k[N] _
+    exact (IsIsotypicOfType.isotypicComponent k[N] _ σ.asSubmodule).linearEquiv_fun
+  have hdim (σ : Subrepresentation (ρ.comp N.subtype)) (n : ℕ)
+      (f : isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule ≃ₗ[k[N]]
+        (Fin n → σ.asSubmodule)) :
+      Module.finrank k (isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule) =
+        n * Module.finrank k σ.asSubmodule := by
+    rw [(f.restrictScalars k).finrank_eq, Module.finrank_pi_fintype]
+    simp
+  obtain ⟨σ, hσ, -⟩ := exists_isAtom_forall_nonempty_linearEquiv_conjSubrep ρ (N := N)
+  have := Subrepresentation.isSimpleModule_asSubmodule_iff.mpr hσ
+  have : Nontrivial σ.asSubmodule := IsSimpleModule.nontrivial k[N] _
+  obtain ⟨e, ⟨f⟩⟩ := hpow σ hσ
+  refine ⟨e, Nat.pos_of_ne_zero ?_, fun τ hτ ↦ ?_⟩
+  · rintro rfl
+    exact (bot_lt_isotypicComponent σ.asSubmodule).ne'
+      ((Submodule.subsingleton_iff_eq_bot).mp f.toEquiv.subsingleton)
+  · -- `τ` is a translate of `σ`, so the two components are translates of each other.
+    obtain ⟨n, ⟨f'⟩⟩ := hpow τ hτ
+    obtain ⟨g, ⟨i⟩⟩ := exists_nonempty_linearEquiv_conjSubrep ρ hσ hτ
+    have hcomp := finrank_conjSubmoduleHom ρ g
+      (isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule)
+    rw [conjSubmoduleHom_isotypicComponent, ← i.isotypicComponent_eq, hdim τ n f', hdim σ e f,
+      finrank_asSubmodule_eq_of_isAtom_of_isAtom ρ hσ hτ] at hcomp
+    have hpos : 0 < Module.finrank k τ.asSubmodule :=
+      finrank_asSubmodule_eq_of_isAtom_of_isAtom ρ hσ hτ ▸ Module.finrank_pos
+    obtain rfl : n = e := Nat.eq_of_mul_eq_mul_right hpos hcomp
+    exact ⟨f'⟩
 
 variable [FiniteDimensional k V]
 

@@ -79,20 +79,14 @@ theorem singletonGaCech_d_comp_tensorIso_hom (n : ℕ) :
       (singletonGaCechTensorIso R B n).hom ≫
         AddCommGrpCat.ofHom
           (TauCeti.Amitsur.tensorPowerDifferential (R := R) B n).toAddMonoidHom := by
-  rw [singletonGaCechTensorIso_hom, singletonGaCechTensorIso_hom, Category.assoc,
-    TauCeti.CategoryTheory.singletonCech_d_comp_termIso_hom_assoc]
-  congr 1
-  rw [Preadditive.sum_comp]
-  have hface (m : Fin (n + 2)) :
-      (P).map (TauCeti.CategoryTheory.singletonCechFace (U) m).op ≫
-          (gaTensorSectionIso R (fun _ : Fin (n + 2) ↦ B)).hom =
-        (gaTensorSectionIso R (fun _ : Fin (n + 1) ↦ B)).hom ≫ AddCommGrpCat.ofHom
-          (PiTensorProduct.fiberwiseMul (R := R) (A := fun _ : Fin (n + 2) ↦ B)
-            m.succAbove).toAddMonoidHom := by
-    rw [TauCeti.CategoryTheory.singletonCechFace_eq_lift]
-    -- The family `(fun _ ↦ B) ∘ m.succAbove` of the general statement is the constant family.
-    exact map_lift_op_comp_gaTensorSectionIso_hom R (fun _ : Fin (n + 2) ↦ B) m.succAbove
-  simp only [Preadditive.zsmul_comp, hface, ← Preadditive.comp_zsmul, ← Preadditive.comp_sum]
+  rw [singletonGaCechTensorIso, singletonGaCechTensorIso,
+    TauCeti.CategoryTheory.singletonCech_d_comp_termIso_trans_hom (U) (P) n
+      (gaTensorSectionIso R (fun _ : Fin (n + 1) ↦ B)) (gaTensorSectionIso R (fun _ ↦ B))
+      (fun m ↦ AddCommGrpCat.ofHom (PiTensorProduct.fiberwiseMul (R := R)
+        (A := fun _ : Fin (n + 2) ↦ B) m.succAbove).toAddMonoidHom) fun m ↦ by
+      rw [TauCeti.CategoryTheory.singletonCechFace_eq_lift]
+      -- The family `(fun _ ↦ B) ∘ m.succAbove` of the general statement is the constant family.
+      exact map_lift_op_comp_gaTensorSectionIso_hom R (fun _ : Fin (n + 2) ↦ B) m.succAbove]
   congr 1
   -- `homAddEquiv` turns the sum of morphisms into a sum of additive maps; its simps lemma does
   -- not fire on these `AddCommGrpCat.of` objects, so unfold it to evaluate each map at `x`.

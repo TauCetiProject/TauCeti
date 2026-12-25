@@ -308,27 +308,19 @@ theorem exists_partialDiffeomorph_apply_mem_range_orbitMap_iff [SigmaCompactSpac
       (fun m ↦ ⟨j m, hj m⟩) hP𝔮 hR𝔮 h𝔮 hO
   have hΦU : IsOpen (Φ.source ∩ Φ ⁻¹' U) :=
     Φ.contMDiffOn.continuousOn.isOpen_inter_preimage Φ.open_source hUo
-  refine ⟨Φ.restrOpen _ hΦU, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [PartialDiffeomorph.restrOpen_source]
-    refine ⟨hp, hp, ?_⟩
-    rw [mem_preimage, hΦp]
-    exact h0U 1
+  refine ⟨Φ.restrOpen _ hΦU, (Φ.mem_restrOpen_inter_preimage_source hΦU).2 ⟨hp, hΦp ▸ h0U 1⟩,
+    ?_, ?_, Φ.restrOpen_inter_preimage_smul hΦG hUG hΦU, ?_, ?_, ?_⟩
   · rw [PartialDiffeomorph.coe_restrOpen, hΦp]
   · intro x
     rw [PartialDiffeomorph.coe_restrOpen]
     exact hΦd x
-  · intro g x hx
-    rw [PartialDiffeomorph.restrOpen_source] at hx
-    rw [PartialDiffeomorph.restrOpen_source, PartialDiffeomorph.coe_restrOpen]
-    exact ⟨⟨(hΦG g x hx.1).1, (hΦG g x hx.1).1, by
-      rw [mem_preimage, (hΦG g x hx.1).2]; exact hUG g _ hx.2.2⟩, (hΦG g x hx.1).2⟩
   all_goals intro x hx
-  all_goals rw [PartialDiffeomorph.restrOpen_source] at hx
+  all_goals rw [Φ.mem_restrOpen_inter_preimage_source] at hx
   all_goals rw [PartialDiffeomorph.coe_restrOpen]
   · exact hΦσ x hx.1
   · exact hΦμ x hx.1
   · rw [← hΦμ x hx.1]
-    exact hU _ hx.2.2
+    exact hU _ hx.2
 
 end Manifold
 
