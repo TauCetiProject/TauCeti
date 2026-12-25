@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Dimension
 public import TauCeti.Algebra.Homology.Kronecker
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.Algebra.Exact.Split
 
 /-!
 # The universal coefficient sequence for cohomology
@@ -271,17 +272,10 @@ section `TauCeti.ChainComplex.kroneckerSection` of the Kronecker map on the seco
 @[simp]
 lemma universalCoefficientEquiv_symm_inr {i j : α} (hij : j + 1 = i) [Projective (X.cycles j)]
     [IsSplitMono (X.iCycles j)] [IsSplitMono (X.iCycles i)] (g : X.homology i ⟶ Y) :
-    (universalCoefficientEquiv.{w} k X Y hij).symm (0, g) = kroneckerSection k X Y i g := by
-  let S := (exact_extToHomology_kronecker.{w} (k := k) (X := X) (Y := Y) hij).splitSurjectiveEquiv
+    (universalCoefficientEquiv.{w} k X Y hij).symm (0, g) = kroneckerSection k X Y i g :=
+  (exact_extToHomology_kronecker.{w} (k := k) (X := X) (Y := Y) hij).splitSurjectiveEquiv_symm_inr
     (extToHomology_injective hij)
-  let s : { l // kronecker k X Y i ∘ₗ l = LinearMap.id } :=
-    ⟨kroneckerSection k X Y i, LinearMap.ext (kronecker_kroneckerSection i)⟩
-  -- Mathlib has no lemma for the inverse of `Function.Exact.splitSurjectiveEquiv`. By definition it
-  -- sends a splitting `e` to the section `e.symm ∘ₗ inr`, and `universalCoefficientEquiv` is `S s`.
-  have hsymm : (S.symm (S s)).val =
-      (universalCoefficientEquiv.{w} k X Y hij).symm.toLinearMap ∘ₗ LinearMap.inr k _ _ := rfl
-  rw [S.symm_apply_apply] at hsymm
-  exact (LinearMap.congr_fun hsymm g).symm
+    ⟨kroneckerSection k X Y i, LinearMap.ext (kronecker_kroneckerSection i)⟩ g
 
 /-- The second component of the splitting `TauCeti.ChainComplex.universalCoefficientEquiv` is the
 Kronecker map. -/

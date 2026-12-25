@@ -58,7 +58,7 @@ For trivial coefficients, with the same conditions for `A = k`:
   `Rep.groupCohomologyKronecker`.
 * `groupCohomology.extToCohomology`: the map `Ext¹(Hₙ(G, k), N) →ₗ[k] Hⁿ⁺¹(G, N)`, characterized
   by `groupCohomology.extToCohomology_extClass_comp_mk₀`. The comparison with
-  `Rep.extToGroupCohomology` is `groupCohomology.map_ihomUnitIso_extToCohomology`.
+  `Rep.extToGroupCohomology` is `groupCohomology.map_unitIsoSelf_inv_extToCohomology`.
 * `groupCohomology.universalCoefficient_cohomology`: the sequence is exact and splits.
 * `groupCohomology.universalCoefficientEquiv`: the resulting decomposition
   `Hⁿ⁺¹(G, N) ≃ₗ[k] Ext¹(Hₙ(G, k), N) × (Hₙ₊₁(G, k) ⟶ N)`.
@@ -270,26 +270,32 @@ def trivialCochainsDualIso :
     inhomogeneousCochains (Rep.trivial k G N) ≅
       (groupHomology.inhomogeneousChains (Rep.trivial k G k)).linearYonedaObj k
         (ModuleCat.of k N) :=
-  (cochainsFunctor k G).mapIso ((Rep.trivial k G N).ihomUnitIso) ≪≫
+  (cochainsFunctor k G).mapIso (Y := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N))
+      (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).symm ≪≫
     (Rep.trivial k G k).inhomogeneousCochainsDualIso N
 
 /-- The duality for trivial coefficients is the duality for `Homₖ(k, N)` after the identification
 `N ≅ Homₖ(k, N)` on coefficients. -/
 theorem trivialCochainsDualIso_hom :
     (trivialCochainsDualIso k G N).hom =
-      cochainsMap (A := Rep.trivial k G N) (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom ≫
+      cochainsMap (A := Rep.trivial k G N)
+          (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) (MonoidHom.id G)
+          (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv ≫
         ((Rep.trivial k G k).inhomogeneousCochainsDualIso N).hom :=
   (rfl)
 
 variable {k G N} in
-/-- In degree `n`, the map of cochains along `Rep.ihomUnitIso` applies this isomorphism to each
-value of the cochain. -/
-private theorem cochainsMap_ihomUnitIso_f_apply (n : ℕ) (κ : (Fin n → G) → N) :
-    (cochainsMap (A := Rep.trivial k G N) (MonoidHom.id G)
-        ((Rep.trivial k G N).ihomUnitIso).hom).f n κ =
-      (fun g ↦ (Rep.trivial k G N).ihomUnitIso.hom.hom (κ g) :
+/-- In degree `n`, the map of cochains along the isomorphism `N ≅ Homₖ(k, N)`, the inverse of
+`MonoidalClosed.unitIsoSelf`, applies this isomorphism to each value of the cochain. -/
+private theorem cochainsMap_unitIsoSelf_inv_f_apply (n : ℕ) (κ : (Fin n → G) → N) :
+    (cochainsMap (A := Rep.trivial k G N)
+        (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) (MonoidHom.id G)
+        (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv).f n κ =
+      (fun g ↦ (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv.hom (κ g) :
         (Fin n → G) → (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) :=
-  LinearMap.congr_fun (cochainsMap_id_f_hom_eq_compLeft (Rep.trivial k G N).ihomUnitIso.hom n) κ
+  LinearMap.congr_fun (cochainsMap_id_f_hom_eq_compLeft (A := Rep.trivial k G N)
+    (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N))
+    (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv n) κ
 
 variable {k G N} in
 /-- The linear form of a cochain `κ` sends a chain `∑ r_g [g]` to `∑ r_g • κ g`. -/
@@ -300,18 +306,22 @@ theorem trivialCochainsDualIso_hom_f_apply (n : ℕ) (κ : (Fin n → G) → N)
       c.sum (fun g r ↦ r • κ g) := by
   -- the cochain with values in `Homₖ(k, N)` that corresponds to `κ`
   let κ' : (Fin n → G) → (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N) :=
-    fun g ↦ (Rep.trivial k G N).ihomUnitIso.hom.hom (κ g)
+    fun g ↦ (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv.hom (κ g)
   -- The first factor of `trivialCochainsDualIso` sends `κ` to `κ'`.
-  have hκ : (cochainsMap (A := Rep.trivial k G N) (MonoidHom.id G)
-      ((Rep.trivial k G N).ihomUnitIso).hom).f n κ = κ' :=
-    cochainsMap_ihomUnitIso_f_apply n κ
+  have hκ : (cochainsMap (A := Rep.trivial k G N)
+      (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) (MonoidHom.id G)
+      (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv).f n κ = κ' :=
+    cochainsMap_unitIsoSelf_inv_f_apply n κ
   have h : (trivialCochainsDualIso k G N).hom.f n κ =
       ((Rep.trivial k G k).inhomogeneousCochainsDualIso N).hom.f n κ' := by
     rw [trivialCochainsDualIso_hom, HomologicalComplex.comp_f, ← hκ]
     exact ConcreteCategory.comp_apply _ _ _
   rw [h]
+  -- By definition, the inverse of `MonoidalClosed.unitIsoSelf` is a component of
+  -- `MonoidalClosed.unitNatIso.hom`.
   exact ((Rep.trivial k G k).inhomogeneousCochainsDualIso_hom_f_apply N n κ' c).trans <|
-    Finsupp.sum_congr fun g _ ↦ (Rep.trivial k G N).ihomUnitIso_hom_apply (κ g) (c g)
+    Finsupp.sum_congr fun g _ ↦
+      Rep.unitNatIso_hom_app_hom_apply (Rep.trivial k G N) (κ g) (c g)
 
 variable {k G N} in
 /-- The linear form of a cochain `κ` sends `r [g]` to `r • κ g`. -/
@@ -328,11 +338,13 @@ theorem trivialCochainsDualIso_hom_f_single (n : ℕ) (κ : (Fin n → G) → N)
 private def unitEquiv (n : ℕ) :
     groupCohomology (Rep.trivial k G N) n ≃ₗ[k]
       groupCohomology ((Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) n :=
-  ((functor k G n).mapIso ((Rep.trivial k G N).ihomUnitIso)).toLinearEquiv
+  ((functor k G n).mapIso (Y := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N))
+    (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).symm).toLinearEquiv
 
 private theorem unitEquiv_apply (n : ℕ) (x : groupCohomology (Rep.trivial k G N) n) :
     unitEquiv k G N n x =
-      map (A := Rep.trivial k G N) (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom n x :=
+      map (A := Rep.trivial k G N) (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N))
+        (MonoidHom.id G) (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv n x :=
   rfl
 
 private theorem homologyMap_trivialCochainsDualIso (n : ℕ)
@@ -346,27 +358,33 @@ private theorem homologyMap_trivialCochainsDualIso (n : ℕ)
 variable {k G N} in
 /-- The cocycle with values in `Homₖ(k, N)` that corresponds to `κ` has the value `r ↦ r • κ g` at
 the tuple `g`. -/
-private theorem iCocycles_cocyclesMap_ihomUnitIso_apply (n : ℕ)
+private theorem iCocycles_cocyclesMap_unitIsoSelf_inv_apply (n : ℕ)
     (κ : cocycles (Rep.trivial k G N) n) (g : Fin n → G) (r : k) :
     DFunLike.coe (F := k →ₗ[k] N)
         (iCocycles ((Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) n
-          (cocyclesMap (A := Rep.trivial k G N) (MonoidHom.id G)
-            ((Rep.trivial k G N).ihomUnitIso).hom n κ) g) r =
+          (cocyclesMap (A := Rep.trivial k G N)
+            (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) (MonoidHom.id G)
+            (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv n κ) g) r =
       r • (iCocycles (Rep.trivial k G N) n κ g : N) := by
   have h := (ConcreteCategory.comp_apply _ _ _).symm.trans <|
     (ConcreteCategory.congr_hom (cyclesMap_i (cochainsMap (A := Rep.trivial k G N)
-      (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom) n) κ).trans <|
+      (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) (MonoidHom.id G)
+      (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv) n) κ).trans <|
     (ConcreteCategory.comp_apply _ _ _).trans <|
-    cochainsMap_ihomUnitIso_f_apply n (iCocycles (Rep.trivial k G N) n κ)
+    cochainsMap_unitIsoSelf_inv_f_apply n (iCocycles (Rep.trivial k G N) n κ)
+  -- By definition, the inverse of `MonoidalClosed.unitIsoSelf` is a component of
+  -- `MonoidalClosed.unitNatIso.hom`.
   exact (congrArg (fun c : (Fin n → G) → (k →ₗ[k] N) ↦ c g r) h).trans
-    ((Rep.trivial k G N).ihomUnitIso_hom_apply _ r)
+    (Rep.unitNatIso_hom_app_hom_apply (Rep.trivial k G N) (iCocycles (Rep.trivial k G N) n κ g) r)
 
 private theorem unitEquiv_π (n : ℕ) (κ : cocycles (Rep.trivial k G N) n) :
     unitEquiv k G N n (π _ n κ) =
-      π _ n (cocyclesMap (A := Rep.trivial k G N) (MonoidHom.id G)
-        ((Rep.trivial k G N).ihomUnitIso).hom n κ) :=
-  ConcreteCategory.congr_hom (π_map (A := Rep.trivial k G N) (MonoidHom.id G)
-    ((Rep.trivial k G N).ihomUnitIso).hom n) κ
+      π _ n (cocyclesMap (A := Rep.trivial k G N)
+        (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) (MonoidHom.id G)
+        (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv n κ) :=
+  ConcreteCategory.congr_hom (π_map (A := Rep.trivial k G N)
+    (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) (MonoidHom.id G)
+    (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv n) κ
 
 /-- **The evaluation of group cohomology on group homology** for trivial coefficients: the pairing
 `Rep.groupCohomologyKronecker` for `A = k`, read through `N ≅ Homₖ(k, N)`. -/
@@ -374,7 +392,8 @@ def cohomologyEvaluation (n : ℕ) :
     groupCohomology (Rep.trivial k G N) n →ₗ[k]
       (groupHomology (Rep.trivial k G k) n ⟶ ModuleCat.of k N) :=
   ((Rep.trivial k G k).groupCohomologyKronecker N n).comp
-    (map (A := Rep.trivial k G N) (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom n).hom
+    (map (A := Rep.trivial k G N) (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N))
+      (MonoidHom.id G) (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv n).hom
 
 variable {k G N}
 
@@ -384,8 +403,9 @@ image of the class under `N ≅ Homₖ(k, N)`. -/
 theorem cohomologyEvaluation_apply (n : ℕ) (x : groupCohomology (Rep.trivial k G N) n) :
     cohomologyEvaluation k G N n x =
       (Rep.trivial k G k).groupCohomologyKronecker N n
-        (map (A := Rep.trivial k G N) (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom n
-          x) := by
+        (map (A := Rep.trivial k G N)
+          (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) (MonoidHom.id G)
+          (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv n x) := by
   rw [cohomologyEvaluation]
   exact LinearMap.comp_apply _ _ _
 
@@ -407,7 +427,7 @@ theorem cohomologyEvaluation_π_π (n : ℕ) (κ : cocycles (Rep.trivial k G N) 
         (fun g r ↦ r • (iCocycles (Rep.trivial k G N) n κ g : N)) := by
   rw [cohomologyEvaluation_apply, ← unitEquiv_apply, unitEquiv_π]
   exact ((Rep.trivial k G k).groupCohomologyKronecker_π_π n _ c).trans <|
-    Finsupp.sum_congr fun g _ ↦ iCocycles_cocyclesMap_ihomUnitIso_apply n κ g _
+    Finsupp.sum_congr fun g _ ↦ iCocycles_cocyclesMap_unitIsoSelf_inv_apply n κ g _
 
 /-- The evaluation is bijective when the pairing `Rep.groupCohomologyKronecker` for `A = k` is,
 since the two differ by the isomorphism `N ≅ Homₖ(k, N)` on coefficients. -/
@@ -453,9 +473,10 @@ def cohomologyEvaluationSection :
 
 /-- Under `N ≅ Homₖ(k, N)`, `groupCohomology.cohomologyEvaluationSection` is the section
 `Rep.groupCohomologyKroneckerSection` for `A = k`. -/
-theorem map_ihomUnitIso_cohomologyEvaluationSection
+theorem map_unitIsoSelf_inv_cohomologyEvaluationSection
     (g : groupHomology (Rep.trivial k G k) n ⟶ ModuleCat.of k N) :
-    map (A := Rep.trivial k G N) (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom n
+    map (A := Rep.trivial k G N) (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N))
+        (MonoidHom.id G) (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv n
         (cohomologyEvaluationSection k G N n g) =
       (Rep.trivial k G k).groupCohomologyKroneckerSection N n g := by
   rw [← unitEquiv_apply]
@@ -469,7 +490,7 @@ theorem homologyMap_cohomologyEvaluationSection
       TauCeti.ChainComplex.kroneckerSection k
         (groupHomology.inhomogeneousChains (Rep.trivial k G k)) (ModuleCat.of k N) n g := by
   rw [homologyMap_trivialCochainsDualIso, unitEquiv_apply,
-    map_ihomUnitIso_cohomologyEvaluationSection]
+    map_unitIsoSelf_inv_cohomologyEvaluationSection]
   exact (Rep.trivial k G k).homologyMap_groupCohomologyKroneckerSection n g
 
 /-- `groupCohomology.cohomologyEvaluationSection` is a right inverse of the evaluation. -/
@@ -504,9 +525,10 @@ def extToCohomology :
 
 /-- Under `N ≅ Homₖ(k, N)`, `groupCohomology.extToCohomology` is the map `Rep.extToGroupCohomology`
 for `A = k`. -/
-theorem map_ihomUnitIso_extToCohomology
+theorem map_unitIsoSelf_inv_extToCohomology
     (e : Ext.{u} (groupHomology (Rep.trivial k G k) n) (ModuleCat.of k N) 1) :
-    map (A := Rep.trivial k G N) (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom (n + 1)
+    map (A := Rep.trivial k G N) (B := (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N))
+        (MonoidHom.id G) (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv (n + 1)
         (extToCohomology k G N n e) = (Rep.trivial k G k).extToGroupCohomology N n e := by
   rw [← unitEquiv_apply]
   exact (unitEquiv k G N (n + 1)).apply_symm_apply _
@@ -518,7 +540,7 @@ theorem homologyMap_extToCohomology
     homologyMap (trivialCochainsDualIso k G N).hom (n + 1) (extToCohomology k G N n e) =
       TauCeti.ChainComplex.extToHomology k (groupHomology.inhomogeneousChains (Rep.trivial k G k))
         (ModuleCat.of k N) (n + 1) n e := by
-  rw [homologyMap_trivialCochainsDualIso, unitEquiv_apply, map_ihomUnitIso_extToCohomology]
+  rw [homologyMap_trivialCochainsDualIso, unitEquiv_apply, map_unitIsoSelf_inv_extToCohomology]
   exact (Rep.trivial k G k).homologyMap_extToGroupCohomology n e
 
 /-- **The characterization of `groupCohomology.extToCohomology`**: if the cocycle `κ` has the value
@@ -537,7 +559,7 @@ theorem extToCohomology_extClass_comp_mk₀
   rw [unitEquiv_π]
   refine (Rep.trivial k G k).extToGroupCohomology_extClass_comp_mk₀ n β _ fun g r ↦ ?_
   -- both sides are linear in the coefficient `r`
-  refine (iCocycles_cocyclesMap_ihomUnitIso_apply (n + 1) κ g r).trans
+  refine (iCocycles_cocyclesMap_unitIsoSelf_inv_apply (n + 1) κ g r).trans
     ((congrArg (r • ·) (hκ g)).trans ?_)
   have hr : Finsupp.single g r = r • Finsupp.single g (1 : k) := by simp
   rw [hr]

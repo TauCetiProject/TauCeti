@@ -27,10 +27,6 @@ a projective representation `P` is projective (`Rep.projective_tensorObj`), that
 preserves projective objects (`Rep.preservesProjectiveObjects_tensorLeft`). For instance, twisting
 a projective representation by a one-dimensional representation keeps it projective.
 
-Every representation `A` is the internal hom `Homₖ(k, A)` from the trivial representation `k`
-(`Rep.ihomUnitIso`); an element `x` corresponds to the linear map `r ↦ r • x`. This isomorphism is
-natural in `A` (`Rep.ihomUnitIso_hom_naturality`).
-
 For a group homomorphism `f : G →* H`, an equivariant map `φ : A ⟶ Rep.res f B`,
 and a module `N` with trivial action, precomposition with `φ` gives an equivariant map
 `Res(f)(Homₖ(B, N)) ⟶ Homₖ(A, N)`.
@@ -44,8 +40,9 @@ identifies the cohomology of `Homₖ(A, N)` with that of the dual of the complex
 `A --(ρ(g) - 𝟙)--> A` (compare `Rep.InfiniteCyclicGroup.groupCohomologyIso₁`).
 
 Two maps of the closed monoidal structure are evaluated here: precomposition with a morphism
-(`Rep.pre_app_hom_apply`) and the isomorphism `M ≅ Homₖ(k, M)`
-(`Rep.unitNatIso_hom_app_hom_apply`).
+(`Rep.pre_app_hom_apply`) and the isomorphism `M ≅ Homₖ(k, M)`, which sends `m` to `r ↦ r • m`
+(`Rep.unitNatIso_hom_app_hom_apply`) and whose inverse `MonoidalClosed.unitIsoSelf` evaluates a
+linear map at `1` (`Rep.unitIsoSelf_hom_hom_apply`).
 -/
 
 public section
@@ -190,32 +187,18 @@ theorem unitNatIso_hom_app_hom_apply (M : Rep.{u} k G) (m : M) (r : k) :
   change ℓ r = r • m
   rw [← h, ← map_smul, smul_eq_mul, mul_one]
 
-/-- Every representation `A` is the internal hom `Homₖ(k, A)` from the trivial representation
-`k`. -/
-def ihomUnitIso (A : Rep.{u} k G) : A ≅ (Rep.ihom (Rep.trivial k G k)).obj A :=
-  (MonoidalClosed.unitNatIso (C := Rep.{u} k G)).app A
-
-/-- The isomorphism `Rep.ihomUnitIso` is natural in the representation. -/
-@[reassoc]
-theorem ihomUnitIso_hom_naturality {A B : Rep.{u} k G} (f : A ⟶ B) :
-    f ≫ B.ihomUnitIso.hom = A.ihomUnitIso.hom ≫ (Rep.ihom (Rep.trivial k G k)).map f :=
-  -- `Rep.ihomUnitIso` is by definition a component of this natural isomorphism.
-  (MonoidalClosed.unitNatIso (C := Rep.{u} k G)).hom.naturality f
-
-/-- Under `Rep.ihomUnitIso`, an element `x` corresponds to the linear map `r ↦ r • x`. -/
+/-- The isomorphism `Homₖ(k, A) ≅ A` of `MonoidalClosed.unitIsoSelf` evaluates a linear map
+`k →ₗ[k] A` at `1`. -/
+-- Match before simplification changes the presentation of the internal-hom carrier.
 @[simp↓]
-theorem ihomUnitIso_hom_apply (A : Rep.{u} k G) (x : A) (r : k) :
-    DFunLike.coe (F := k →ₗ[k] A) (A.ihomUnitIso.hom.hom x) r = r • x :=
-  unitNatIso_hom_app_hom_apply A x r
-
-/-- The inverse of `Rep.ihomUnitIso` evaluates a linear map `k →ₗ[k] A` at `1`. -/
-@[simp↓]
-theorem ihomUnitIso_inv_apply (A : Rep.{u} k G) (f : k →ₗ[k] A) :
-    A.ihomUnitIso.inv.hom f = f 1 := by
-  have h : (A.ihomUnitIso.hom.hom (f 1) : k →ₗ[k] A) = f :=
-    LinearMap.ext_ring ((ihomUnitIso_hom_apply A (f 1) 1).trans (one_smul _ _))
-  exact (congrArg (fun y ↦ A.ihomUnitIso.inv.hom y) h).symm.trans
-    (congrArg (fun φ : A ⟶ A ↦ φ.hom (f 1)) A.ihomUnitIso.hom_inv_id)
+theorem unitIsoSelf_hom_hom_apply (A : Rep.{u} k G) (f : k →ₗ[k] A) :
+    (MonoidalClosed.unitIsoSelf (X := A)).hom.hom f = f 1 := by
+  -- By definition, the inverse of `MonoidalClosed.unitIsoSelf` is the component at `A` of
+  -- `MonoidalClosed.unitNatIso.hom`, which sends `f 1` to the map `r ↦ r • f 1`.
+  have h : ((MonoidalClosed.unitIsoSelf (X := A)).inv.hom (f 1) : k →ₗ[k] A) = f :=
+    LinearMap.ext_ring ((unitNatIso_hom_app_hom_apply A (f 1) 1).trans (one_smul _ _))
+  exact (congrArg (fun y ↦ (MonoidalClosed.unitIsoSelf (X := A)).hom.hom y) h).symm.trans
+    (congrArg (fun φ : A ⟶ A ↦ φ.hom (f 1)) (MonoidalClosed.unitIsoSelf (X := A)).inv_hom_id)
 
 end Monoidal
 
