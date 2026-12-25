@@ -351,7 +351,9 @@ private theorem sum_peirceHalf_erase [DecidableEq ι] (hc : IsCompleteSystem c) 
         (hc.orthogonal hm) y, hy', map_smul]
     have h0 : c k * peirceOne R (c m) y = 0 :=
       mul_eq_zero_of_mem_peirceBlock (R := R) hc hm.symm hm.symm
-        (by rw [peirceBlock_diag]; exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem m).eq y)
+        (by
+          rw [peirceBlock_diag]
+          exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem m).eq y)
     exact (isUnit_of_invertible ⅟(2 : R)).isSMulRegular J
       (by simpa only [smul_zero] using h1.symm.trans h0)
   have hmul (m : ι) (hm : m ≠ k) : c m * y = ⅟(2 : R) • peirceHalf R (c m) y := by
@@ -382,7 +384,9 @@ private theorem sum_peirceOne_peirceOne (hc : IsCompleteSystem c) (k : ι) (x : 
     refine peirceOne_of_mem_peirceSpace_zero (mem_peirceSpace.mpr ?_)
     rw [zero_smul]
     exact mul_eq_zero_of_mem_peirceBlock (R := R) hc hik.symm hik.symm
-      (by rw [peirceBlock_diag]; exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq x)
+      (by
+        rw [peirceBlock_diag]
+        exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq x)
   · intro hk; exact absurd (Finset.mem_univ k) hk
 
 private theorem sum_peirceOne_peirceHalf (hc : IsCompleteSystem c) (k : ι) (x : J) :
@@ -407,7 +411,9 @@ private theorem sum_peirceHalf_peirceOne (hc : IsCompleteSystem c) (k : ι) (x :
   · refine peirceHalf_of_mem_peirceSpace_zero (mem_peirceSpace.mpr ?_)
     rw [zero_smul]
     exact mul_eq_zero_of_mem_peirceBlock (R := R) hc (Ne.symm h) (Ne.symm h)
-      (by rw [peirceBlock_diag]; exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq x)
+      (by
+        rw [peirceBlock_diag]
+        exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq x)
 
 private theorem sum_peirceHalf_peirceHalf (hc : IsCompleteSystem c) (k : ι) (x : J) :
     ∑ i, peirceHalf R (c k) (peirceHalf R (c i) x) = (2 : R) • peirceHalf R (c k) x := by
@@ -780,7 +786,8 @@ private theorem peirceSpaces_sum_eq_iSup_fiber [DecidableEq ι] (hc : IsComplete
     isInternal_peirceSpaces (R := R) (sum_mul_sum_eq_sum hc S)
   let _ : DirectSum.Decomposition M := hM.chooseDecomposition
   let _ : DirectSum.Decomposition (peirceSpaces R (∑ k ∈ S, c k)) := hP.chooseDecomposition
-  refine (DirectSum.Decomposition.eq_of_subset M (peirceSpaces R (∑ k ∈ S, c k)) fun ν x hx ↦ ?_).symm
+  refine (DirectSum.Decomposition.eq_of_subset M (peirceSpaces R (∑ k ∈ S, c k))
+    fun ν x hx ↦ ?_).symm
   have hle : M ν ≤ peirceSpaces R (∑ k ∈ S, c k) ν := by
     refine iSup_le fun s ↦ iSup_le fun hs ↦ ?_
     induction s using Sym2.ind with
