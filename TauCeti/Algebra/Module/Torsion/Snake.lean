@@ -191,9 +191,11 @@ theorem length_torsionBy_add_length_torsionBy_add_length_quotSMulTop_eq (hfg : E
         Module.length R (QuotSMulTop r M₂) =
       Module.length R (torsionBy R M₂ r) + Module.length R (QuotSMulTop r M₁) +
         Module.length R (QuotSMulTop r M₃) :=
-  length_add_length_add_length_eq_of_exact (injective_torsionByMap hf) (exact_torsionByMap hfg hf)
+  length_add_length_add_length_eq_of_cyclic_exact (δ₁ := 0) (exact_torsionByMap hfg hf)
     (exact_torsionByMap_torsionByδ hfg hf hg) (exact_torsionByδ_quotSMulTop_map hfg hf hg)
-    (QuotSMulTop.map_exact r hfg hg) (QuotSMulTop.map_surjective r hg)
+    (QuotSMulTop.map_exact r hfg hg)
+    ((LinearMap.exact_zero_iff_surjective _ _).2 (QuotSMulTop.map_surjective r hg))
+    ((LinearMap.exact_zero_iff_injective _ _).2 (injective_torsionByMap hf))
 
 variable (r) in
 /-- **The connecting isomorphism `M₃[r] ≃ M₁ ⧸ rM₁`.** When multiplication by `r` is bijective on

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.AdjoinRoot
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
+public import TauCeti.RingTheory.Polynomial.Factors
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -38,6 +39,12 @@ and only if `P` divides `q`.
   over an automorphism `σ` of `E` carries `q(root)` to the value at `g(root)` of `q` with `σ`
   applied to its coefficients; the case of adjoined roots of
   `TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval`.
+* `AdjoinRoot.aeval_finiteAdele_map_finiteAdeleEquiv`: for `σ ∈ Aut(E/F)` and `Q` associated to
+  `σ(P)`, the value of `σ(b)` at the root of `Q` is the transport of `b(root)` along the
+  isomorphism `E[X]/(P) ≃ E[X]/(Q)` induced by `σ`.
+* `AdjoinRoot.exists_forall_aeval_finiteAdele_eq`: the Chinese remainder theorem at adelic roots:
+  values at the adelic roots of the prime factors of a polynomial come from one polynomial over
+  `𝔸_f(E)`.
 
 ## Provenance
 
@@ -45,7 +52,9 @@ The evaluation statements also occur in grh-lean (https://github.com/lsernau/grh
 Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/General/NumberTheory/CMFields.lean`:
 `New.aeval_root_finAdele_surjective` and `New.aeval_root_finAdele_eq_zero_iff`.
 
-`AdjoinRoot.finiteAdeleEquiv_aeval_finiteAdele` is adapted from the step `θ_T` of
+`AdjoinRoot.finiteAdeleEquiv_aeval_finiteAdele`,
+`AdjoinRoot.aeval_finiteAdele_map_finiteAdeleEquiv` and
+`AdjoinRoot.exists_forall_aeval_finiteAdele_eq` are adapted from the step `θ_T` of
 `New.exists_isSelfAdjoint_principalIdele_of_forall_minimalPeriod` and the step `T_conj` of
 `New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow` in
 `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of
@@ -134,5 +143,33 @@ theorem finiteAdeleEquiv_aeval_finiteAdele {Q : E[X]} [Fact (Irreducible Q)] {σ
   rw [TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval E (AdjoinRoot P) (L' := AdjoinRoot Q)
     (fun x ↦ by rw [algebraMap_eq, algebraMap_eq]; exact hg x),
     TauCeti.GlobalNumberFields.finiteAdeleEquiv_algebraMap]
+
+/-- Let `σ` be an automorphism of `E` over `F` and `Q` associated to `σ(P)`. At the diagonal root
+of `Q`, the value of `σ(b)` is the transport of the value of `b` at the diagonal root of `P` along
+the isomorphism `E[X]/(P) ≃ E[X]/(Q)` induced by `σ`. -/
+theorem aeval_finiteAdele_map_finiteAdeleEquiv {F : Type*} [CommRing F] [Algebra F E]
+    {σ : E ≃ₐ[F] E} {Q : E[X]} [Fact (Irreducible Q)] (h : Associated (P.map (σ : E →+* E)) Q)
+    (b : 𝔸ᶠ[E][X]) :
+    aeval (algebraMap (AdjoinRoot Q) 𝔸ᶠ[AdjoinRoot Q] (root Q))
+        (b.map (TauCeti.GlobalNumberFields.finiteAdeleEquiv E E σ.toRingEquiv :
+          𝔸ᶠ[E] →+* 𝔸ᶠ[E])) =
+      TauCeti.GlobalNumberFields.finiteAdeleEquiv _ _ (mapAlgEquiv σ P Q h).toRingEquiv
+        (aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) b) := by
+  have hroot : (mapAlgEquiv σ P Q h).toRingEquiv (root P) = root Q := by
+    rw [AlgEquiv.coe_toRingEquiv, coe_mapAlgEquiv, map_root]
+  rw [finiteAdeleEquiv_aeval_finiteAdele (σ := σ.toRingEquiv) (fun x ↦ by
+      simp [coe_mapAlgEquiv]) b, hroot]
+
+open UniqueFactorizationMonoid in
+/-- **Chinese remainder theorem at adelic roots.** Values at the diagonal roots of the prime
+factors of `Q` are the values of one polynomial over the finite adeles of `E`. -/
+theorem exists_forall_aeval_finiteAdele_eq [DecidableEq E] {Q : E[X]}
+    [∀ q : primeFactors Q, Fact (Irreducible q.val)]
+    (a : ∀ q : primeFactors Q, 𝔸ᶠ[AdjoinRoot q.val]) :
+    ∃ c : 𝔸ᶠ[E][X], ∀ q : primeFactors Q,
+      aeval (algebraMap (AdjoinRoot q.val) 𝔸ᶠ[AdjoinRoot q.val] (root q.val)) c = a q := by
+  choose b hb using fun q : primeFactors Q ↦ aeval_finiteAdele_surjective (a q)
+  obtain ⟨c, hc⟩ := exists_forall_map_dvd_sub_primeFactors (algebraMap E 𝔸ᶠ[E]) Q b
+  exact ⟨c, fun q ↦ (aeval_finiteAdele_eq_iff.2 (hc q)).trans (hb q)⟩
 
 end AdjoinRoot

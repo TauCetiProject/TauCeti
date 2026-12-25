@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Endofunctor
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
+
+import TauCeti.CategoryTheory.Monoidal.Braided.TensoringLeft
 
 /-!
 # Dualizable objects are compact if the unit is compact
@@ -47,6 +50,8 @@ or a right dual.
 * `TauCeti.IsCompactForCoproducts.obj_of_hasRightDual` and
   `TauCeti.IsCompactForCoproducts.obj_of_hasLeftDual`: for braided `C`, the functor `T.obj X`
   preserves compact objects if `X` has a right or a left dual.
+* `TauCeti.tensorLE_isCompactForCoproducts`: in a braided category, the tensor products of
+  dualizable objects with compact objects are compact, without a hypothesis on coproducts.
 
 ## References
 
@@ -149,3 +154,20 @@ theorem obj_of_hasRightDual (hA : IsCompactForCoproducts A) (T : C ⥤ (D ⥤ D)
   hA.obj_of_hasLeftDual T X
 
 end TauCeti.IsCompactForCoproducts
+
+namespace TauCeti
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C]
+
+/-- In a braided category, the tensor products of the objects of a class `P` of dualizable objects
+with the objects of a class `Q` of compact objects are compact. Tensor products with the dual
+objects preserve coproducts, because the dual objects are dualizable as well: this is the action of
+`C` on itself by left tensoring. -/
+theorem tensorLE_isCompactForCoproducts [BraidedCategory C] {P Q : ObjectProperty C}
+    (hP : ∀ X, P X → Nonempty (HasRightDual X)) (hQ : Q ≤ IsCompactForCoproducts) :
+    P.TensorLE Q IsCompactForCoproducts where
+  prop_tensor X Y hX hY :=
+    have ⟨_⟩ := hP X hX
+    by simpa only [curriedTensor_obj_obj] using (hQ Y hY).obj_of_hasRightDual (tensoringLeft C) X
+
+end TauCeti

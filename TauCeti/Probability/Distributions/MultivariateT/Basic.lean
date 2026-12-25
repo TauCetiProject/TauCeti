@@ -161,7 +161,7 @@ theorem multivariateTMeasure_eq_bind (m : EuclideanSpace ℝ ι) {S : Matrix ι 
   rw [hbind]
   refine Measure.bind_congr_right ?_
   filter_upwards [ae_pos_chiSquaredMeasure hν] with v hv
-  rw [map_add_smul_multivariateGaussian 0 hS m, Real.sq_sqrt (div_pos hν hv).le, smul_zero,
+  rw [map_add_smul_multivariateGaussian 0 S m, Real.sq_sqrt (div_pos hν hv).le, smul_zero,
     add_zero]
 
 /-- **Multivariate t laws as Gamma mixtures of Gaussian laws.** For `n, ρ > 0`, mixing the

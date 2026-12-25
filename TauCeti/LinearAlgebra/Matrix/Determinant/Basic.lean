@@ -13,7 +13,9 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.InvariantBasisNumber
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
@@ -41,6 +43,9 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
 
 * `Matrix.exists_perm_forall_ne_zero_of_det_ne_zero`: a square matrix with nonzero determinant has
   a permutation diagonal of nonzero entries.
+* `Matrix.exists_equiv_forall_ne_zero_of_mul_eq_one`: an invertible rectangular matrix over
+  a nontrivial commutative ring has nonzero entries along some bijection between its columns and its
+  rows.
 * `Matrix.det_eq_prod_diag_of_forall_ne_zero_le`: a square matrix whose nonzero entries move
   weakly down from left to right has the product of its diagonal entries as determinant.
 * `Matrix.exists_det_submatrix_succAbove_ne_zero_of_det_ne_zero`: a square matrix with nonzero
@@ -80,6 +85,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   determinant.
 * `Matrix.isUnit_det_mul_add_one_sub`: for an idempotent `P` commuting with an invertible `g`,
   the matrix `P * g + 1 - P` has invertible determinant.
+* `Matrix.det_one_add_mul_conj_sub_one`: the determinant `det (1 + Q (M - 1))` of the compression
+  of `M` to `Q` is unchanged when `M` is conjugated by an invertible matrix commuting with `Q`.
 * `Matrix.isUnit_det_map_intCast`: an integer matrix with nonzero determinant has unit
   determinant over every field of characteristic zero.
 * `Matrix.intCast_det_one_sub`: the determinant of `1 - M` for an integer matrix `M`, cast to a
@@ -122,6 +129,18 @@ theorem exists_perm_forall_ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [Dec
   obtain ⟨σ, -, hσ⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   exact ⟨σ, fun i hi => hσ (by
     rw [Finset.prod_eq_zero (f := fun i => A (σ i) i) (Finset.mem_univ i) hi, smul_zero])⟩
+
+/-- If `B` and `C` are mutually inverse rectangular matrices over a nontrivial commutative ring,
+some bijection `e` between the columns and the rows of `B` has `B (e i) i ≠ 0` for every `i`. -/
+theorem exists_equiv_forall_ne_zero_of_mul_eq_one {m n R : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] [CommRing R] [Nontrivial R] {B : Matrix m n R}
+    {C : Matrix n m R} (hBC : B * C = 1) (hCB : C * B = 1) : ∃ e : n ≃ m, ∀ i, B (e i) i ≠ 0 := by
+  let e : n ≃ m := Fintype.equivOfCardEq (square_of_invertible _ _ hCB hBC)
+  have h : B.submatrix e id * C.submatrix id e = 1 := by
+    rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hBC, submatrix_one_equiv]
+  obtain ⟨σ, hσ⟩ :=
+    exists_perm_forall_ne_zero_of_det_ne_zero (isUnit_det_of_right_inverse h).ne_zero
+  exact ⟨σ.trans e, hσ⟩
 
 /-- A square matrix whose nonzero entries move weakly down from left to right, in the sense that a
 nonzero entry in column `j` lies in no lower row than a nonzero entry in a later column `j'`, has
@@ -444,6 +463,21 @@ theorem isUnit_det_mul_add_one_sub {n R : Type*} [Fintype n] [DecidableEq n] [Co
     {P g : Matrix n n R} (hP : IsIdempotentElem P) (hg : IsUnit g) (hPg : Commute P g) :
     IsUnit (P * g + 1 - P).det :=
   (isUnit_iff_isUnit_det _).1 (hP.isUnit_mul_add_one_sub hg hPg)
+
+/-- The determinant `det (1 + Q (M - 1))` of the compression of `M` to `Q` is invariant under
+conjugation of `M` by an invertible matrix commuting with `Q`. -/
+theorem det_one_add_mul_conj_sub_one {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {Q U : Matrix n n R} (hU : IsUnit U) (hQU : Commute Q U) (M : Matrix n n R) :
+    (1 + Q * (U * M * U⁻¹ - 1)).det = (1 + Q * (M - 1)).det := by
+  have hUU : U * U⁻¹ = 1 := mul_nonsing_inv U ((isUnit_iff_isUnit_det U).mp hU)
+  rw [← det_conj hU (1 + Q * (M - 1))]
+  congr 1
+  calc 1 + Q * (U * M * U⁻¹ - 1) = U * U⁻¹ + Q * U * M * U⁻¹ - Q * U * U⁻¹ := by
+        rw [Matrix.mul_assoc Q U U⁻¹, hUU]
+        noncomm_ring
+    _ = U * (1 + Q * (M - 1)) * U⁻¹ := by
+        rw [hQU.eq]
+        noncomm_ring
 
 /-- A matrix congruent to `1` modulo an element of the Jacobson radical is invertible. -/
 theorem isUnit_det_one_add_smul {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] {r : R}
