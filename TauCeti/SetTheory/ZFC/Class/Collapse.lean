@@ -293,11 +293,7 @@ theorem IsTransitive.coe_relIso_apply (hC : C.IsTransitive) (hD : D.IsTransitive
 /-- Two transitive classes that are isomorphic with their membership are equal. -/
 theorem IsTransitive.eq_of_relIso (hC : C.IsTransitive) (hD : D.IsTransitive)
     (e : (fun a b : C ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})) ≃r
-      fun a b : D ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})) : C = D := by
-  refine Set.Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
-  · have h := (e ⟨x, hx⟩).property
-    rwa [hC.coe_relIso_apply hD e] at h
-  · have h := (e.symm ⟨x, hx⟩).property
-    rwa [hD.coe_relIso_apply hC e.symm] at h
+      fun a b : D ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})) : C = D :=
+  ((RelIso.refl _).range_collapse_eq hC).symm.trans (e.range_collapse_eq hD)
 
 end ZFClass
