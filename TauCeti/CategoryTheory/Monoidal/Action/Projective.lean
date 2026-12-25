@@ -73,10 +73,16 @@ regular representation onto the trivial one, nor the monomorphism in the other d
 
 ## Implementation notes
 
-The structural results are theorems rather than instances: their conclusions mention only `M`,
-so instance search could not determine the acting category `C`. The class field is not an
-instance either, for the reason explained in `TauCeti.CategoryTheory.Monoidal.Rigid.Projective`:
-instances producing `Projective` from a `Projective` hypothesis make failing searches time out.
+The structural results are theorems rather than instances, for two different reasons. The
+conclusions of `TauCeti.IsExactModule.enoughProjectives`, `TauCeti.IsExactModule.enoughInjectives`,
+`TauCeti.IsExactModule.injective_of_projective` and `TauCeti.IsExactModule.projective_of_injective`
+mention only `M`, so instance search could not determine the acting category `C`; the same holds
+for `TauCeti.IsExactModule.projective_iff_injective`. The class field,
+`TauCeti.IsExactModule.injective_actionObj` and the splitting lemmas
+`TauCeti.IsExactModule.isSplitMono_actionHomRight` and
+`TauCeti.IsExactModule.isSplitEpi_actionHomRight` do name an object of `C`, but they ask for a
+projective or injective factor; as explained in `TauCeti.CategoryTheory.Monoidal.Rigid.Projective`,
+instances with such hypotheses make failing searches time out instead of failing.
 
 ## References
 
