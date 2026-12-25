@@ -76,7 +76,8 @@ structure PeriodicSystem (D : ELDatum O K B V) (R : Type u) [CommRing R] [Algebr
   /-- The map lying over `b` is semilinear for conjugation by `b`. -/
   map_action : ∀ (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ') (a : D.order) (m : obj Λ),
     map b h (action Λ a m) = action Λ' (D.order.unitsNormalizerConj b a) (map b h m)
-  /-- The composite of the maps lying over `b` and `c` lies over `c b`. -/
+  /-- The composite of the maps lying over `b` and `c` lies over `c b`. The inclusion `h''` follows
+  from the other two, and is an argument so that the equation can be used with any proof of it. -/
   map_map : ∀ (b c : D.normalizer) {Λ Λ' Λ'' : D.Lattice} (h : b • Λ ≤ Λ') (h' : c • Λ' ≤ Λ'')
     (h'' : (c * b) • Λ ≤ Λ'') (m : obj Λ), map c h' (map b h m) = map (c * b) h'' m
   /-- For `b ∈ O_B` the map `M_Λ → M_Λ` lying over `b` is multiplication by `b`. -/

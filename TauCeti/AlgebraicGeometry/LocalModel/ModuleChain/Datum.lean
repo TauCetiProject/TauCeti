@@ -24,8 +24,8 @@ linear algebra input of the local models of Rapoport and Zink for the group `GL_
 prescribes the level structure, and the action of the normalizer of `O_B` expresses its
 periodicity.
 
-The definition makes sense for every ring `B` over `K` and every `B`-module `V`, and the hypotheses
-on `B`, `V` and `O` are added where they are needed.
+The definition makes sense for every field `K` over `O`, every ring `B` over `K` and every
+`B`-module `V`, and the hypotheses on `O`, `K`, `B` and `V` are added where they are needed.
 
 ## Main definitions
 
@@ -48,9 +48,13 @@ open scoped Pointwise
 
 namespace TauCeti
 
-/-- An *EL datum* `(B, V, O_B, 𝓛)` over a ring `O` with fraction field `K`: a maximal `O`-order
-`O_B` in the `K`-algebra `B`, and a nonempty set `𝓛` of `O_B`-lattices in the `B`-module `V` which
-is totally ordered by inclusion and stable under the units of `B` normalizing `O_B`. -/
+/-- An *EL datum* `(B, V, O_B, 𝓛)` over a ring `O` and a field `K` which is an `O`-algebra: a
+maximal `O`-order `O_B` in the `K`-algebra `B`, and a nonempty set `𝓛` of `O_B`-lattices in the
+`B`-module `V` which is totally ordered by inclusion and stable under the units of `B` normalizing
+`O_B`.
+
+In the applications `K` is the fraction field of `O`. The scalar tower conditions then imply that
+`K` acts on `V` through `B`. -/
 structure ELDatum (O K B V : Type*) [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
     [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
     [IsScalarTower O K V] [IsScalarTower O B V] where
