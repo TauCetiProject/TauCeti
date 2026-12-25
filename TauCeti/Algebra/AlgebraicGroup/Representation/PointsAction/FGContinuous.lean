@@ -69,7 +69,7 @@ theorem fgContinuous_endOfPoint [Coalgebra R H] [Comodule R H V]
   | tmul a v =>
     have h (s : S) : endOfPoint V (g s) (a ⊗ₜ v) = Algebra.lsmul R R (A ⊗[R] V) a
         (pointCochain V (g s) (coact v)) := by
-      simp [← endOfPoint_one_tmul, -endOfPoint_tmul, ← map_smul, TensorProduct.smul_tmul']
+      rw [endOfPoint_tmul, pointCochain_apply, Algebra.lsmul_coe]
     simpa only [h] using (fgContinuous_pointCochain hg (coact v)).map
       (Algebra.lsmul R R (A ⊗[R] V) a)
   | add z₁ z₂ h₁ h₂ => simpa using h₁.add h₂

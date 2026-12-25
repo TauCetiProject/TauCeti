@@ -31,12 +31,14 @@ Here `P_K` is the subgroup `(wildInertiaSubgroup K).comap (weilToAbsolute K)` of
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.isOpen_wildCutoff_comap_wildInertiaSubgroup_iff_forall_fgContinuous`:
-  the wild cutoff of a crossed cocycle is open in `P_K` exactly when the cocycle is continuous on
-  `P_K`. The case `R = ℤ_ℓ`, with `ℓ` different from the residue characteristic, is
-  `isOpen_wildCutoff_comap_wildInertiaSubgroup_iff_forall_fgContinuous_padicInt`.
-* `TauCeti.ClassFieldTheory.finite_image_comap_wildInertiaSubgroup_of_forall_fgContinuous`: a
-  crossed cocycle that is continuous on `P_K` has finite image on `P_K`.
+The following are in the namespace `TauCeti.ClassFieldTheory`.
+
+* `isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgContinuous`: the
+  wild cutoff of a crossed cocycle is open in `P_K` exactly when the cocycle is continuous on `P_K`.
+  The case `R = ℤ_ℓ`, with `ℓ` different from the residue characteristic, is
+  `isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgContinuous_padicInt`.
+* `finite_image_comap_wildInertiaSubgroup_of_forall_fgContinuous`: a crossed cocycle that is
+  continuous on `P_K` has finite image on `P_K`.
 
 ## References
 
@@ -73,8 +75,8 @@ invertible in the noetherian `I`-adic ring `R`. For a crossed cocycle `c` of `W_
 the `A`-points of a Hopf algebra `H` of finite type over `R`, for an action through a homomorphism
 `η` with open kernel, the wild cutoff is open in wild inertia exactly when `x ↦ c x h` is
 FG-continuous on wild inertia for each `h : H`. -/
-theorem isOpen_wildCutoff_comap_wildInertiaSubgroup_iff_forall_fgContinuous (hI : IsAdic I)
-    (hIj : I ≤ Ring.jacobson R) (hp : IsUnit (ringChar 𝓀[K] : R))
+theorem isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgContinuous
+    (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R) (hp : IsUnit (ringChar 𝓀[K] : R))
     (hη : IsOpen (η.ker : Set (WeilGroup K))) :
     IsOpen ((c.wildCutoff ((wildInertiaSubgroup K).comap (weilToAbsolute K))).subgroupOf
         ((wildInertiaSubgroup K).comap (weilToAbsolute K)) :
@@ -96,7 +98,8 @@ theorem finite_image_comap_wildInertiaSubgroup_of_forall_fgContinuous (hI : IsAd
     (c '' ((wildInertiaSubgroup K).comap (weilToAbsolute K))).Finite :=
   CrossedCocycle.finite_image_of_isOpen_wildCutoff_subgroupOf
     (isCompact_comap_wildInertiaSubgroup K)
-    ((isOpen_wildCutoff_comap_wildInertiaSubgroup_iff_forall_fgContinuous hI hIj hp hη).2 hc)
+    ((isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgContinuous
+      hI hIj hp hη).2 hc)
 
 end General
 
@@ -105,8 +108,8 @@ characteristic of `K`, and let `A` be a `ℤ_ℓ`-algebra. For a crossed cocycle
 values in the `A`-points of a Hopf algebra `H` of finite type over `ℤ_ℓ`, for an action through a
 homomorphism `η` with open kernel, the wild cutoff is open in wild inertia exactly when `x ↦ c x h`
 is FG-continuous on wild inertia for each `h : H`. -/
-theorem isOpen_wildCutoff_comap_wildInertiaSubgroup_iff_forall_fgContinuous_padicInt {ℓ : ℕ}
-    [Fact ℓ.Prime] (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {Q H A : Type*} [Group Q] [Ring H]
+theorem isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgContinuous_padicInt
+    {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {Q H A : Type*} [Group Q] [Ring H]
     [HopfAlgebra ℤ_[ℓ] H] [Algebra.FiniteType ℤ_[ℓ] H] [CommRing A] [Algebra ℤ_[ℓ] A]
     {β : Q →* MulAut (WithConv (H →ₐ[ℤ_[ℓ]] A))} {η : WeilGroup K →* Q}
     {c : CrossedCocycle (β.comp η)} (hη : IsOpen (η.ker : Set (WeilGroup K))) :
@@ -115,7 +118,7 @@ theorem isOpen_wildCutoff_comap_wildInertiaSubgroup_iff_forall_fgContinuous_padi
           Set ((wildInertiaSubgroup K).comap (weilToAbsolute K))) ↔
       ∀ h, FGContinuous ℤ_[ℓ] fun x : (wildInertiaSubgroup K).comap (weilToAbsolute K) ↦
         (c x).ofConv h :=
-  isOpen_wildCutoff_comap_wildInertiaSubgroup_iff_forall_fgContinuous
+  isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgContinuous
     (IsLocalRing.isAdic_maximalIdeal ℤ_[ℓ]) (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
     (PadicInt.isUnit_natCast_of_coprime hℓ) hη
 
