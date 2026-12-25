@@ -40,8 +40,10 @@ relate F-symbols that are not gauge equivalent, such as Galois-conjugate ones, a
 * `TauCeti.FSymbols.Model.exists_eq_smul_reindex_of_equivalence`: an `R`-linear monoidal
   equivalence of models sends simple objects to simple objects, along an isomorphism of fusion
   rules `σ`, and the F-symbols differ by `σ` and a gauge.
-* `TauCeti.FSymbols.Model.exists_equivalence_of_eq_smul_reindex`: conversely, relabeled and gauge
-  transformed F-symbols have `R`-linearly monoidally equivalent models.
+* `TauCeti.FSymbols.Model.smulReindexEquivalence`: conversely, the `R`-linear monoidal
+  equivalence from the model of `P` to the model of `g • P.reindex σ`, which sends `simple a` to
+  `simple (σ a)` (`TauCeti.FSymbols.Model.smulReindexEquivalenceSimpleIso`);
+  `TauCeti.FSymbols.Model.exists_equivalence_of_eq_smul_reindex` is its existential form.
 * `TauCeti.FSymbols.Model.exists_monoidal_equivalence_iff` and
   `TauCeti.FSymbols.Model.exists_monoidal_equivalence_iff_mem_orbit`: the classification.
 
@@ -133,23 +135,67 @@ theorem exists_eq_smul_reindex_of_equivalence [Nontrivial R]
   rwa [standardFusionBasis_fSymbols, FusionBasis.map_fSymbols _ _ isSplitSimpleFamily_simple,
     standardFusionBasis_fSymbols] at hg
 
+section SmulReindex
+
+variable (σ : N.Equiv N') (g : N'.gaugeGroup R)
+
+/-- **The relabel-and-gauge equivalence.** For an isomorphism of fusion rules `σ` and a normalized
+gauge `g`, the `R`-linear monoidal equivalence from the model of `P` to the model of
+`g • P.reindex σ`. It sends `simple a` to `simple (σ a)`
+(`TauCeti.FSymbols.Model.smulReindexEquivalenceSimpleIso`). It is the inverse of the
+reconstruction of the model of `P` from its simple objects relabeled along `σ⁻¹`, in the standard
+fusion basis relabeled and then transformed by `g`, whose F-symbols are `g • P.reindex σ`. -/
+@[expose]
+def smulReindexEquivalence :
+    Model P.toPreFSymbols ≌ Model (g • P.reindex σ).toPreFSymbols :=
+  (Reconstruction.equivalence
+    ((g • P.standardFusionBasis.comap σ.symm).fSymbols
+      (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)).toPreFSymbols _
+    (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)).symm.trans (changeEquivalence _ _)
+
+instance : (smulReindexEquivalence (P := P) σ g).functor.Linear R := by
+  have hT := (isSplitSimpleFamily_simple (P := P.toPreFSymbols)).comp_equiv σ.symm.toEquiv
+  let E := Reconstruction.equivalence
+    ((g • P.standardFusionBasis.comap σ.symm).fSymbols hT).toPreFSymbols _ hT
+  exact (inferInstance : (E.inverse ⋙ changeFunctor _ _).Linear R)
+
+instance : (smulReindexEquivalence (P := P) σ g).functor.Monoidal := by
+  have hT := (isSplitSimpleFamily_simple (P := P.toPreFSymbols)).comp_equiv σ.symm.toEquiv
+  have h : (g • P.standardFusionBasis.comap σ.symm).fSymbols hT = g • P.reindex σ := by
+    rw [FusionBasis.smul_fSymbols, FusionBasis.comap_fSymbols _ _ isSplitSimpleFamily_simple,
+      standardFusionBasis_fSymbols, FusionRules.Equiv.symm_symm]
+  let P' := (g • P.standardFusionBasis.comap σ.symm).fSymbols hT
+  let E := Reconstruction.equivalence P'.toPreFSymbols _ hT
+  letI := E.inverseMonoidal
+  -- The functor keeping bases and matrices between the models of equal F-symbols is the identity.
+  letI : (changeFunctor P'.toPreFSymbols (g • P.reindex σ).toPreFSymbols).Monoidal := by
+    rw [← h]
+    exact (inferInstance : (𝟭 (Model P'.toPreFSymbols)).Monoidal)
+  exact (inferInstance :
+    (E.inverse ⋙ changeFunctor P'.toPreFSymbols (g • P.reindex σ).toPreFSymbols).Monoidal)
+
+/-- The relabel-and-gauge equivalence `TauCeti.FSymbols.Model.smulReindexEquivalence` sends the
+simple object `simple a` to `simple (σ a)`. -/
+def smulReindexEquivalenceSimpleIso (a : ι) :
+    (smulReindexEquivalence (P := P) σ g).functor.obj (simple _ a) ≅ simple _ (σ a) :=
+  let E := Reconstruction.equivalence _ _ (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)
+  (changeFunctor _ _).mapIso
+    (E.inverse.mapIso (eqToIso (congrArg (simple _) (σ.symm_apply_apply a).symm) ≪≫
+        (Reconstruction.simpleIso _ (fun k ↦ simple _ (σ.symm.toEquiv k)) (σ a)).symm) ≪≫
+      E.unitIso.symm.app (simple _ (σ a)))
+
+end SmulReindex
+
 /-- **Relabeled and gauge transformed F-symbols have equivalent models.** For an isomorphism of
 fusion rules `σ` and a normalized gauge `g`, the models of `P` and of `g • P.reindex σ` are
-related by an `R`-linear monoidal equivalence. -/
+related by an `R`-linear monoidal equivalence, namely
+`TauCeti.FSymbols.Model.smulReindexEquivalence`. -/
 theorem exists_equivalence_of_eq_smul_reindex (σ : N.Equiv N') (g : N'.gaugeGroup R)
     (h : Q = g • P.reindex σ) :
     ∃ E : Model P.toPreFSymbols ≌ Model Q.toPreFSymbols,
       E.functor.Linear R ∧ Nonempty E.functor.Monoidal := by
-  -- The model of `P` with the simple objects relabeled along `σ⁻¹`, in the standard fusion
-  -- basis relabeled and transformed by `g`, has the F-symbols `Q`; reconstruct it.
-  have hT := (isSplitSimpleFamily_simple (P := P.toPreFSymbols)).comp_equiv σ.symm.toEquiv
-  have hQ : (g • P.standardFusionBasis.comap σ.symm).fSymbols hT = Q := by
-    rw [h, FusionBasis.smul_fSymbols, FusionBasis.comap_fSymbols _ _ isSplitSimpleFamily_simple,
-      standardFusionBasis_fSymbols, FusionRules.Equiv.symm_symm]
-  subst hQ
-  let E := Reconstruction.equivalence
-    ((g • P.standardFusionBasis.comap σ.symm).fSymbols hT).toPreFSymbols _ hT
-  exact ⟨E.symm, inferInstanceAs (E.inverse.Linear R), ⟨E.inverseMonoidal⟩⟩
+  subst h
+  exact ⟨smulReindexEquivalence σ g, inferInstance, ⟨inferInstance⟩⟩
 
 /-- **Classification of models.** Over a nontrivial commutative ring, the models of F-symbols `P`
 and `Q` are related by an `R`-linear monoidal equivalence if and only if `Q = g • P.reindex σ` for
