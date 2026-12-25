@@ -28,6 +28,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Units
 -- Proof-only: `[n] = n • 1` and `deg [p ^ k] = p ^ (2k)`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Hom
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Degree
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Supersingularity over a finite field
@@ -230,11 +231,7 @@ private theorem IsSupersingular.existsUnique_comp_frobeniusIsogeny_eq
       mulByIntIsogenyOfNeZero W.toAffine
         (pow_ne_zero k (mod_cast expChar_ne_zero F p : (p : ℤ) ≠ 0)) := by
   -- `k ≠ 0`, as the field has more than one element
-  have hk : k ≠ 0 := by
-    rintro rfl
-    have := Finite.one_lt_card (α := F)
-    rw [mul_zero, pow_zero] at hq
-    lia
+  have hk : k ≠ 0 := right_ne_zero_of_mul (ne_zero_of_natCard_eq_pow hq)
   refine (existsUnique_comp_eq_iff_fieldRange_le _ _).2 ?_
   calc (mulByIntIsogenyOfNeZero W.toAffine
         (pow_ne_zero k (mod_cast expChar_ne_zero F p : (p : ℤ) ≠ 0))).fieldPullback.fieldRange

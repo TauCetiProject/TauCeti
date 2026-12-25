@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
+import TauCeti.SetTheory.Cardinal.Finite
 -- Apply the general étale kernel theorem using the construction of the Lang kernel.
 import all TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
 
@@ -74,11 +75,7 @@ theorem formallyEtale_qPowerFrobeniusCommGrpHom_comp_sub_id (ψ : G ⟶ G) :
   have hxy : x ≫ L = j ≫ y := Over.OverMorphism.ext w
   have hB : (p : Γ(Spec B, ⊤)) = 0 :=
     natCast_eq_zero_of_hom T'.hom (natCast_spec_eq_zero (p := p) (.of k))
-  have ha0 : 0 < a := by
-    by_contra! h
-    have ha1 : Nat.card k = 1 := by simpa [Nat.eq_zero_of_le_zero h] using ha
-    exact (not_nontrivial_iff_subsingleton.mpr ((Nat.card_eq_one_iff_unique.mp ha1).1))
-      inferInstance
+  have ha0 : 0 < a := Nat.pos_of_ne_zero (ne_zero_of_natCard_eq_pow ha)
   -- Frobenius factors through the square-zero closed subscheme. Dividing the image under `ψ` of
   -- the resulting Frobenius value by the prescribed image under `L` gives the unique lift.
   obtain ⟨v, hv⟩ := exists_comp_SpecMap_quotient_mk_eq_iterateFrobenius hB I hI ha0

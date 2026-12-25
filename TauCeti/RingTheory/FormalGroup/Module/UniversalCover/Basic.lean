@@ -432,15 +432,17 @@ variable {ρ S} {τ : FormalModule A G} (e : FormalGroupIso F G)
 @[simp]
 theorem coe_universalCoverContinuousLinearEquiv (x : ρ.universalCover a S) (n : ℕ) :
     (universalCoverContinuousLinearEquiv a S e he x : ℕ → G.TopNilpotentPoint S) n =
-      e.toHom.toTopNilpotentPointHom S ((x : ℕ → F.TopNilpotentPoint S) n) :=
-  Hom.coe_toUniversalCoverContinuousLinearMap a (⟨e.toHom, he⟩ : ρ.Hom τ) x n
+      e.toHom.toTopNilpotentPointHom S ((x : ℕ → F.TopNilpotentPoint S) n) := by
+  simp only [universalCoverContinuousLinearEquiv, ContinuousLinearEquiv.coe_ofContinuousLinearMap,
+    Hom.coe_toUniversalCoverContinuousLinearMap]
 
 /-- The inverse equivalence evaluates the inverse formal-group isomorphism. -/
 theorem coe_universalCoverContinuousLinearEquiv_symm (x : τ.universalCover a S) (n : ℕ) :
     ((universalCoverContinuousLinearEquiv a S e he).symm x : ℕ → F.TopNilpotentPoint S) n =
-      e.invHom.toTopNilpotentPointHom S ((x : ℕ → G.TopNilpotentPoint S) n) :=
-  (Hom.coe_toUniversalCoverContinuousLinearMap a
-    (⟨e.symm.toHom, ρ.comp_act_symm e he⟩ : τ.Hom ρ) x n).trans <| by simp only [e.symm_toHom]
+      e.invHom.toTopNilpotentPointHom S ((x : ℕ → G.TopNilpotentPoint S) n) := by
+  simp only [universalCoverContinuousLinearEquiv, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
+    ContinuousLinearEquiv.coe_ofContinuousLinearMap, Hom.coe_toUniversalCoverContinuousLinearMap,
+    FormalGroupIso.symm_toHom]
 
 variable (ρ) in
 /-- The identity formal-group isomorphism induces the identity on universal covers. -/

@@ -15,6 +15,7 @@ import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.GroupAction.Regular.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.Centralizer.Transitive
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The socle of a primitive permutation group
@@ -344,9 +345,7 @@ theorem isPrimePow_natCard [Finite Ω] [Nontrivial Ω] [Group.IsSolvable G] [Fai
   have hcard : Nat.card Ω = p ^ k := by
     rw [hΩN, Nat.card_congr e.toEquiv]
     simp [Nat.card_fun, Nat.card_congr Multiplicative.toAdd]
-  have hk : k ≠ 0 := by
-    rintro rfl
-    exact (Finite.one_lt_card (α := Ω)).ne' (by rw [hcard, pow_zero])
+  have hk : k ≠ 0 := TauCeti.ne_zero_of_natCard_eq_pow hcard
   exact hcard ▸ hp.isPrimePow.pow hk
 
 end MulAction.IsQuasiPreprimitive

@@ -96,9 +96,9 @@ theorem powIndexHomeomorph_apply [ContinuousMul M] {f : ℕ} (hf : f ≠ 0) (x :
 
 @[simp]
 theorem powIndexHomeomorph_symm_apply [ContinuousMul M] {f : ℕ} (hf : f ≠ 0)
-    (x : Perfection M (p ^ f)) : (powIndexHomeomorph hf).symm x = (powIndexEquiv hf).symm x := by
-  rw [powIndexHomeomorph]
-  rfl
+    (x : Perfection M (p ^ f)) : (powIndexHomeomorph hf).symm x = (powIndexEquiv hf).symm x :=
+  (powIndexHomeomorph hf).symm_apply_eq.2 <| by
+    rw [powIndexHomeomorph_apply, MulEquiv.apply_symm_apply]
 
 end CommMonoid
 

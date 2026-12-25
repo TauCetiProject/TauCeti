@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.Order
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Data.Nat.Cast.Prime
+import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
@@ -512,9 +513,7 @@ theorem IsProP.hasUnitProOrder_iff [Fact p.Prime] [IsTopologicalGroup U] [Compac
   have : Nontrivial (U ⧸ N.toSubgroup) :=
     ⟨⟨(x : U ⧸ N.toSubgroup), 1, fun h ↦ hN ((QuotientGroup.eq_one_iff x).mp h)⟩⟩
   obtain ⟨k, hk⟩ := IsPGroup.iff_card.mp (isProP_iff.mp hU N)
-  have hk0 : k ≠ 0 := by
-    rintro rfl
-    exact (Finite.one_lt_card (α := U ⧸ N.toSubgroup)).ne' hk
+  have hk0 : k ≠ 0 := ne_zero_of_natCard_eq_pow hk
   exact (hunit N).natCast_of_dvd (hk ▸ dvd_pow_self p hk0)
 
 end ProP
