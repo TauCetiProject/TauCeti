@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.Geometry.Toric.Algebraic.Cone.Basic
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Basic
+import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
 # The sublattice spanned by a cone
@@ -24,6 +25,9 @@ whose monomials are units along the orbit of `σ`.
 ## Main declarations
 
 * `TauCeti.Toric.coneSublattice`: the sublattice `N_σ` of lattice vectors in the span of `σ`.
+* `TauCeti.Toric.coneSublatticeMap`: the induced lattice map into the real span, an integral
+  lattice for a lattice-rational cone in an integral lattice.
+* `TauCeti.Toric.IsToricCone.comap_span_subtype`: a toric cone stays toric in its own span.
 * `TauCeti.Toric.mem_coneSublattice_of_zsmul_mem` and
   `TauCeti.Toric.hasUniqueDiv_quotient_coneSublattice`: `N_σ` is saturated, so the quotient
   `N ⧸ N_σ` is torsion free.
@@ -175,5 +179,70 @@ theorem IsLatticeRational.exists_mem_notMem_coneSublattice (hσ : IsLatticeRatio
   refine Submodule.span_le.2 ?_
   rintro _ ⟨n, hn, rfl⟩
   exact mem_coneSublattice.1 (hg n (hs ▸ PointedCone.subset_hull ⟨n, hn, rfl⟩))
+
+/-- The additive map induced by `i` from the cone sublattice into the real span of the cone. -/
+def coneSublatticeMap (i : N →+ V) (σ : PointedCone ℝ V) :
+    coneSublattice i σ →+ Submodule.span ℝ (σ : Set V) :=
+  i.addSubgroupComap (Submodule.span ℝ (σ : Set V)).toAddSubgroup
+
+@[simp]
+theorem coneSublatticeMap_apply (n : coneSublattice i σ) :
+    (coneSublatticeMap i σ n : V) = i n := (rfl)
+
+/-- A rational cone's sublattice is an integral lattice in the real span of the cone. -/
+theorem IsLatticeRational.isIntegralLattice_coneSublatticeMap
+    (hσ : IsLatticeRational i σ) (hi : IsIntegralLattice i) :
+    IsIntegralLattice (coneSublatticeMap i σ) := by
+  have := hi.free
+  have := hi.finite
+  -- toIntSubmodule keeps the subgroup carrier, and both ℤ-actions restrict integer
+  -- multiplication on N. Thus the instances and the domain of the restricted map
+  -- agree definitionally for L and the cone sublattice.
+  let L := (coneSublattice i σ).toIntSubmodule
+  refine ⟨inferInstanceAs (Module.Free ℤ L), inferInstanceAs (Module.Finite ℤ L), ?_⟩
+  apply (IsBaseChange.restrict_iff_injective_and_injOn_and_eq_span
+    (P := L) (Q := Submodule.span ℝ (σ : Set V)) (f := i.toIntLinearMap)
+    (g := (coneSublatticeMap i σ).toIntLinearMap) (fun n ↦ coneSublatticeMap_apply n)).2
+  exact ⟨Module.Flat.lTensor_preserves_injective_linearMap _ L.injective_subtype,
+    hi.isBaseChange.liftBaseChange_injective.injOn, hσ.span_image_coneSublattice.symm⟩
+
+/-- On real spans, inclusion of the cone sublattice extends to the subspace inclusion. -/
+@[simp]
+theorem IsIntegralLattice.extend_coneSublattice_subtype
+    (h : IsIntegralLattice (coneSublatticeMap i σ)) :
+    h.extend i (coneSublattice i σ).subtype = (Submodule.span ℝ (σ : Set V)).subtype :=
+  (h.eq_extend fun n ↦ coneSublatticeMap_apply n).symm
+
+/-- A rational cone stays rational when viewed inside its span with its own lattice. -/
+theorem IsLatticeRational.comap_span_subtype (hσ : IsLatticeRational i σ) :
+    IsLatticeRational (coneSublatticeMap i σ)
+      (σ.comap (Submodule.span ℝ (σ : Set V)).subtype) := by
+  classical
+  obtain ⟨s, hs⟩ := isLatticeRational_iff.mp hσ
+  let L := Submodule.span ℝ (σ : Set V)
+  have hmem (n : s) : (n : N) ∈ coneSublattice i σ := by
+    apply mem_coneSublattice.mpr
+    apply Submodule.subset_span
+    rw [hs]
+    exact PointedCone.subset_hull ⟨n, n.property, rfl⟩
+  let lift : s → coneSublattice i σ := fun n ↦ ⟨n, hmem n⟩
+  refine isLatticeRational_iff.mpr ⟨Finset.univ.image lift, ?_⟩
+  apply SetLike.coe_injective
+  apply Set.image_injective.mpr L.injective_subtype
+  rw [← PointedCone.coe_map, PointedCone.map_comap_span_subtype, ← PointedCone.coe_map]
+  -- The cone hull is the span over nonnegative scalars, and the cone map restricts
+  -- the inclusion to those scalars, so the submodule image-of-span law applies.
+  rw [PointedCone.map, PointedCone.hull, Submodule.map_span]
+  apply congrArg SetLike.coe
+  refine hs.trans (congrArg (Submodule.span (Nonneg ℝ)) ?_)
+  rw [Finset.coe_image, Set.image_image, Set.image_image]
+  simp [lift, ← Function.comp_def, Set.range_comp]
+
+/-- A toric cone is toric in its own real span with the induced lattice. -/
+theorem IsToricCone.comap_span_subtype (hσ : IsToricCone i σ) :
+    IsToricCone (coneSublatticeMap i σ)
+      (σ.comap (Submodule.span ℝ (σ : Set V)).subtype) := by
+  refine ⟨hσ.rational.comap_span_subtype, fun x hx hx0 hneg ↦ ?_⟩
+  exact hσ.salient x hx (fun he ↦ hx0 (Subtype.ext he)) hneg
 
 end TauCeti.Toric

@@ -29,11 +29,17 @@ bilinear in `(Ψ, v)`, since the lift, the naming of operators and the real inse
 
 * `TauCeti.WeilData.modDatum_def`: the datum modulo `𝔪` unfolded, and
   `TauCeti.WeilData.modDatum_eq_realIntegrated`: it is named by the lift of `Ψ`.
+* `TauCeti.WeilData.modDatum_one_left`: the datum modulo `𝔪` of the constant function `1` is the
+  real insertion of the Fock vector into the vacuum, so the vacuum is a datum modulo every `𝔪`.
+* `TauCeti.WeilData.modDatum_of_isEmpty`: on the zero space the datum modulo `𝔪` of `Ψ` and `v` is
+  `v(0) Ψ(0) vac`.
 * `TauCeti.WeilData.modDatum_add_left`, `TauCeti.WeilData.modDatum_smul_left`,
   `TauCeti.WeilData.modDatum_add_right`, `TauCeti.WeilData.modDatum_smul_right`: the datum modulo
   `𝔪` is complex bilinear in `(Ψ, v)`.
 * `TauCeti.WeilData.modDatum_zero_left`, `TauCeti.WeilData.modDatum_zero_right`: the datum
   modulo `𝔪` vanishes when `Ψ` or `v` does.
+* `TauCeti.WeilData.exists_continuousLinearMap_modDatum`: the datum modulo `𝔪` is a continuous
+  linear function of `v`.
 
 ## Attribution
 
@@ -50,6 +56,7 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField
 open TauCeti.GlobalNumberFields
+open scoped NumberField.AdeleRing
 
 namespace TauCeti.WeilData
 
@@ -95,6 +102,37 @@ theorem modDatum_eq_realIntegrated
   congr 3
   exact Subtype.ext (W.coe_integralBoxResidueLiftRange _ 𝔪.finitePart_ne_bot Ψ)
 
+/-- The datum modulo `𝔪` of the constant function `1` and a Fock vector `v` is the real insertion of
+`v` into the vacuum. -/
+@[simp]
+theorem modDatum_one_left (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
+    W.modDatum h𝔪 (1 : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) v =
+      W.realIntegrated ε v (W.dataVacuum ε) := by
+  have hc := h𝔪.indicatorOne_support_mul_star_eq_zero
+  -- The lift of `1` is the indicator of the box, which names the vacuum projection above `𝔪`.
+  have h : (integralBox (K := E) (ι := ι) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) :
+      Set (ι → 𝔸ᶠ[E])).indicator (fun _ ↦ (1 : ℂ)) ∈
+        LinearMap.range (W.schrodingerCombination 𝔪.support) := by
+    simpa only [OpenAddSubgroup.coe_toAddSubgroup] using
+      W.mem_range_schrodingerCombination hc (isSchwartzBruhatAbove_integralBox (K := E) (ι := ι) _)
+  have h₁ : W.schrodingerOp ε hc (W.integralBoxResidueLiftRange hc 𝔪.finitePart_ne_bot 1) =
+      W.projOn ε 𝔪.support := by
+    rw [← W.schrodingerOp_indicator hc h]
+    congr 1
+    exact Subtype.ext ((W.coe_integralBoxResidueLiftRange hc 𝔪.finitePart_ne_bot 1).trans
+      (integralBoxResidueLift_one _ _))
+  rw [modDatum_def, h₁, projOn_dataVacuum]
+
+/-- On the zero space the datum modulo `𝔪` of `Ψ` and `v` is `v(0) Ψ(0)` times the vacuum. -/
+@[simp]
+theorem modDatum_of_isEmpty [IsEmpty ι]
+    (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
+    W.modDatum h𝔪 Ψ v = (v 0 * Ψ 0) • W.dataVacuum ε := by
+  rw [modDatum_def, schrodingerOp_of_isEmpty, realIntegrated_of_isEmpty, smul_smul,
+    coe_integralBoxResidueLiftRange, integralBoxResidueLift_of_mem _ _ _ (by simp)]
+  exact congrArg (fun r ↦ (v 0 * Ψ r) • W.dataVacuum ε) (funext isEmptyElim)
+
 /-- The datum modulo `𝔪` is additive in the function of residues. -/
 theorem modDatum_add_left (Ψ Ψ' : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
@@ -135,5 +173,12 @@ theorem modDatum_zero_right
     (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) :
     W.modDatum (ε := ε) h𝔪 Ψ 0 = 0 := by
   simpa using W.modDatum_smul_right (ε := ε) h𝔪 Ψ 0 0
+
+/-- The datum modulo `𝔪` is a continuous linear function of the Fock vector. -/
+theorem exists_continuousLinearMap_modDatum
+    (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) :
+    ∃ D : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε) →L[ℂ] W.spaceOfData ε,
+      ∀ v, D v = W.modDatum h𝔪 Ψ v :=
+  ⟨(W.realIntegrated ε).flip _, fun v ↦ (W.modDatum_def h𝔪 Ψ v).symm⟩
 
 end TauCeti.WeilData

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.RingTheory.Derivation.CyclicVector
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Horizontal sections of differential modules
@@ -60,6 +61,12 @@ of solutions over `K`.
   most `dim_F V`.
 * `TauCeti.IsDifferentialModuleMap.finiteDimensional_horizontal`: the horizontal kernel of a
   finite-dimensional differential module is finite-dimensional over `K`.
+* `TauCeti.IsDifferentialModuleMap.horizontal_eq_ker`: for a `K`-linear operator `D`, the horizontal
+  kernel is `LinearMap.ker D`. The two bounds are restated for it as
+  `TauCeti.IsDifferentialModuleMap.finiteDimensional_ker` and
+  `TauCeti.IsDifferentialModuleMap.finrank_ker_le`.
+* `TauCeti.IsDifferentialModuleMap.finrank_ker_eq_iff_exists_basis`: the kernel of `D` has dimension
+  `dim_F V` exactly when `V` has a basis of horizontal vectors.
 
 ## References
 
@@ -106,6 +113,22 @@ theorem mem_horizontal {v : V} : v ∈ hD.horizontal K hK ↔ D v = 0 :=
 theorem toAddSubgroup_horizontal : (hD.horizontal K hK).toAddSubgroup = D.ker := by
   ext v
   simp
+
+/-- When `D` is `K`-linear, the horizontal kernel is its kernel as a linear map. -/
+theorem horizontal_eq_ker {D : V →ₗ[K] V} (hD : IsDifferentialModuleMap F D.toAddMonoidHom) :
+    hD.horizontal K hK = LinearMap.ker D := by
+  ext v
+  simp
+
+omit hD in
+/-- If the operator of a differential module on which `F` acts faithfully is `K`-linear, then `K`
+acts through constants of `F`. -/
+theorem deriv_algebraMap_eq_zero [FaithfulSMul F V] {D : V →ₗ[K] V}
+    (hD : IsDifferentialModuleMap F D.toAddMonoidHom) (c : K) : (algebraMap K F c)′ = 0 :=
+  FaithfulSMul.eq_of_smul_eq_smul (α := V) fun v ↦ by
+    have h := hD.leibniz (algebraMap K F c) v
+    simp only [algebraMap_smul, LinearMap.toAddMonoidHom_coe, map_smul, right_eq_add] at h
+    rw [h, zero_smul]
 
 end CommRing
 
@@ -199,6 +222,54 @@ theorem finiteDimensional_horizontal {K : Type*} [Field K] [Algebra K F] [Module
   rank_lt_aleph0_iff.1 <| (hD.rank_horizontal_le hK).trans_lt (rank_lt_aleph0 F V)
 
 end Field
+
+section LinearMap
+
+variable {F K V : Type*} [Field F] [Differential F] [AddCommGroup V] [Module F V]
+
+/-- The kernel of a `K`-linear operator `D` on a finite-dimensional differential module has rank
+over `K` at most the dimension of `V` over `F`, when every constant of `F` comes from `K`. -/
+theorem finrank_ker_le [CommRing K] [Algebra K F] [Module K V] [IsScalarTower K F V]
+    [Differential.ContainConstants K F] [FiniteDimensional F V] {D : V →ₗ[K] V}
+    (hD : IsDifferentialModuleMap F D.toAddMonoidHom) :
+    finrank K (LinearMap.ker D) ≤ finrank F V := by
+  cases subsingleton_or_nontrivial V
+  · have : Nontrivial K := (algebraMap K F).domain_nontrivial
+    simp [finrank_zero_of_subsingleton]
+  · exact hD.horizontal_eq_ker hD.deriv_algebraMap_eq_zero ▸ hD.finrank_horizontal_le _
+
+variable [Field K] [Algebra K F] [Module K V] [IsScalarTower K F V]
+  [Differential.ContainConstants K F] [FiniteDimensional F V] {D : V →ₗ[K] V}
+  (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
+
+include hD
+
+/-- The kernel of a `K`-linear operator `D` on a finite-dimensional differential module is
+finite-dimensional over `K`, when every constant of `F` comes from `K`. -/
+theorem finiteDimensional_ker : FiniteDimensional K (LinearMap.ker D) := by
+  cases subsingleton_or_nontrivial V
+  · infer_instance
+  · exact hD.horizontal_eq_ker hD.deriv_algebraMap_eq_zero ▸ hD.finiteDimensional_horizontal _
+
+/-- **Trivial differential modules.** The kernel of `D` has the largest possible dimension `dim_F V`
+over `K` exactly when `V` has a basis over `F` of horizontal vectors. -/
+theorem finrank_ker_eq_iff_exists_basis :
+    finrank K (LinearMap.ker D) = finrank F V ↔
+      ∃ b : Basis (Fin (finrank F V)) F V, ∀ i, D (b i) = 0 := by
+  have := hD.finiteDimensional_ker
+  constructor
+  · intro h
+    let b := finBasisOfFinrankEq K (LinearMap.ker D) h
+    have hli := hD.linearIndependent_of_map_eq_zero K (v := fun i ↦ (b i : V))
+      (fun i ↦ LinearMap.mem_ker.1 (b i).property)
+      (b.linearIndependent.map' _ (LinearMap.ker D).ker_subtype)
+    exact ⟨basisOfLinearIndependentOfCardEqFinrank' _ hli (Fintype.card_fin _), by simp⟩
+  · rintro ⟨b, hb⟩
+    have hli : LinearIndependent K fun i ↦ (⟨b i, hb i⟩ : LinearMap.ker D) :=
+      .of_comp (LinearMap.ker D).subtype (b.linearIndependent.restrict_scalars' K)
+    exact hD.finrank_ker_le.antisymm (by simpa using hli.fintype_card_le_finrank)
+
+end LinearMap
 
 end IsDifferentialModuleMap
 

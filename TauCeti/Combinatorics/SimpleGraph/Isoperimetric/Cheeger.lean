@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
-public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.FiedlerValue
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Fiedler.Value
 public import TauCeti.Combinatorics.WeightedGraph.Cheeger
 import TauCeti.Combinatorics.SimpleGraph.Spectrum
 

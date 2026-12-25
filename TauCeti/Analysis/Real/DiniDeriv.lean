@@ -23,6 +23,8 @@ The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
 the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
 The theorem `measurable_dini_of_continuous` proves Borel measurability for continuous functions
 using semicontinuity of the slope bounds over fixed sets of increments.
+The lower Dini derivatives of a difference are bounded below in
+`lowerRightDini_sub_upperRightDini_le` and `lowerLeftDini_sub_upperLeftDini_le`.
 Dini's bounds theorem identifies the supremum and the infimum of each Dini derivative over an
 interval with those of the secant slopes in it: `iSup_upperRightDini_eq_iSup_slope`,
 `iSup_lowerRightDini_eq_iSup_slope`, `iInf_upperRightDini_eq_iInf_slope` and
@@ -212,6 +214,18 @@ theorem hasDerivAt_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
 @[simp] theorem upperLeftDini_neg (f : ℝ → ℝ) (x : ℝ) :
     upperLeftDini (-f) x = -lowerLeftDini f x := by
   simpa only [neg_neg] using congrArg Neg.neg (lowerLeftDini_neg (-f) x).symm
+
+/-- The lower right Dini derivative of `f - g` is at least the lower right Dini derivative of `f`
+minus the upper right one of `g`. There is no side condition: in `EReal`, `⊤ - ⊤ = ⊥ - ⊥ = ⊥`. -/
+theorem lowerRightDini_sub_upperRightDini_le (f g : ℝ → ℝ) (x : ℝ) :
+    lowerRightDini f x - upperRightDini g x ≤ lowerRightDini (f - g) x := by
+  simpa only [sub_eq_add_neg, lowerRightDini_neg] using le_lowerRightDini_add f (-g) x
+
+/-- The lower left Dini derivative of `f - g` is at least the lower left Dini derivative of `f`
+minus the upper left one of `g`. There is no side condition: in `EReal`, `⊤ - ⊤ = ⊥ - ⊥ = ⊥`. -/
+theorem lowerLeftDini_sub_upperLeftDini_le (f g : ℝ → ℝ) (x : ℝ) :
+    lowerLeftDini f x - upperLeftDini g x ≤ lowerLeftDini (f - g) x := by
+  simpa only [sub_eq_add_neg, lowerLeftDini_neg] using le_lowerLeftDini_add f (-g) x
 
 /-- Young’s countability theorem: the upper right Dini derivative is strictly below the
 lower left Dini derivative at only countably many points (Thomson, §59). -/

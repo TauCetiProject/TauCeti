@@ -23,8 +23,8 @@ For an arbitrary `𝕜`-matrix `A`, we also record that `A.realify` has twice th
 norm (`Matrix.sum_sq_realify`) and the same Euclidean `ℓ²` operator norm
 (`Matrix.l2_opNorm_realify`) as `A`.
 
-The induced row-sum infinity norm of a rectangular matrix over an `RCLike` field lies between the original
-norm and `√2` times that norm after realification
+The induced row-sum infinity norm of a rectangular matrix over an `RCLike` field lies
+between the original norm and `√2` times that norm after realification
 (`Matrix.linfty_opNorm_le_linfty_opNorm_realify`,
 `Matrix.linfty_opNorm_realify_le_sqrt_two_mul`).
 
