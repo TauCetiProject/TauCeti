@@ -10,10 +10,10 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IntegralFo
 public import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
 import TauCeti.LinearAlgebra.End.Adjoin
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
@@ -113,7 +113,8 @@ local notation "dE[" i ", " n "]" => quantumDividedPower (v ^ D.symmetrizer i) (
 local notation "dF[" i ", " n "]" => quantumDividedPower (v ^ D.symmetrizer i) (f D v i) n
 -- the Gaussian `[m choose n]` in `vᵢ = v^(dᵢ)`
 local notation "gE[" i ", " m ", " n "]" =>
-  laurentExpand (D.symmetrizer i) (signedLaurentQuantumBinomial m n)
+  (laurentEval (IsUnit.unit (isUnit_T (D.symmetrizer i))) (signedLaurentQuantumBinomial m n) :
+    ℤ[T;T⁻¹])
 
 /-! ### The definition -/
 
@@ -472,14 +473,26 @@ variable {M : Type*} [AddCommGroup M] [Module K M]
   [Module (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D (laurentParameter K)) M] {m : M}
 
+/-- `[Kᵢ; 0 choose n] m = [⟨λ, hᵢ⟩ choose n]ᵢ m` for `m` of weight `λ`. -/
+private theorem simpleToralBinomial_smul_eq (hv : IsGenericQuantumParameter v)
+    (hm : m ∈ weightSpace D v M lam) (i : ι) (n : ℕ) :
+    simpleToralBinomial D v i n • m =
+      algebraMap ℤ[T;T⁻¹] K (gE[i, D.coweight lam i, n]) • m := by
+  have hk : k D v (D.simpleTorus i) • m =
+      (((laurentParameterUnit K ^ D.symmetrizer i) ^ D.coweight lam i : Kˣ) : K) • m := by
+    simpa [simpleK_def, D.coweight_def] using simpleK_smul_of_mem_weightSpace hm i
+  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
+    (D.coweight lam i) 0 (m := n)
+    (by simpa using quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n)
+  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, add_zero] at h
+  rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D _ hk, h, algebraMap_laurentEval_T]
+
 variable [Module ℤ[T;T⁻¹] M] [IsScalarTower ℤ[T;T⁻¹] K M]
 
 variable (D K lam) in
 /-- The `A`-span of the `Fᵢ^(n) m` with `n > ⟨λ, hᵢ⟩`. -/
 private noncomputable def singularSpan (m : M) : Submodule ℤ[T;T⁻¹] M :=
   Submodule.span ℤ[T;T⁻¹] {x | ∃ (i : ι) (n : ℕ), D.coweight lam i < n ∧ x = dF[i, n] • m}
-
-variable [IsScalarTower ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
 
 /-- `Eⱼ^(a)` maps `Fᵢ^(n) m`, `n > ⟨λ, hᵢ⟩`, into the span of these vectors. -/
 private theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_mem_singularSpan
@@ -491,31 +504,28 @@ private theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_mem_singul
     exact Submodule.subset_span ⟨i, n, hn, rfl⟩
   by_cases hij : j = i
   · subst hij
-    rw [← mul_smul, quantumDividedPower_e_mul_quantumDividedPower_f j (a + 1) n
-      (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos j)) _), Finset.sum_smul]
-    refine sum_mem fun t ht => ?_
-    have ht' : t ≤ a + 1 ∧ t ≤ n := by
-      rw [Finset.mem_range] at ht
-      omega
-    -- Only the term `t = a + 1` survives, since `Eⱼ` kills `m`.
-    rcases ht'.1.lt_or_eq with h | rfl
-    · obtain ⟨r, hr⟩ : ∃ r, a + 1 - t = r + 1 := ⟨a - t, by omega⟩
-      rw [mul_smul, hr, quantumDividedPower_e_succ_smul (he j), smul_zero]
+    rcases Nat.lt_or_ge n (a + 1) with hna | hna
+    · rw [quantumDividedPower_def, quantumDividedPower_def, smul_assoc, smul_assoc,
+        smul_comm (e D v j ^ (a + 1)), e_pow_smul_f_pow_smul_eq_zero j (he j) hna, smul_zero,
+        smul_zero]
       exact zero_mem _
-    rw [Nat.sub_self, quantumDividedPower_zero, mul_one, mul_smul,
-      toralBinomial_simpleTorus_smul_of_mem_weightSpace hm _ _
-        (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos j)) _), algebraMap_smul, smul_comm,
-      ← D.coweight_def]
-    by_cases h : D.coweight lam j < (n - (a + 1) : ℕ)
-    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, _, h, rfl⟩)
-    · obtain ⟨p, hp⟩ := Int.eq_ofNat_of_zero_le
-        (show 0 ≤ D.coweight lam j + (2 * ((a + 1 : ℕ) : ℤ) - (a + 1 : ℕ) - n) by omega)
-      rw [hp, signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_eq_zero_of_lt (by omega),
+    obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le' hna
+    rw [quantumDividedPower_e_smul_quantumDividedPower_f_add_smul j
+        (val_laurentParameterUnit K) hm (he j)
+        (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos j)) _),
+      ← algebraMap_laurentEval_T, algebraMap_smul, ← D.coweight_def]
+    by_cases h : D.coweight lam j < p
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, p, h, rfl⟩)
+    · -- Here `0 ≤ ⟨λ, hⱼ⟩ - p < a + 1`, so the coefficient is zero.
+      obtain ⟨r, hr⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ D.coweight lam j - p by omega)
+      rw [hr, signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_eq_zero_of_lt (by omega),
         map_zero, zero_smul]
       exact zero_mem _
   · rw [← mul_smul, quantumDividedPower_e_mul_quantumDividedPower_f_of_ne hij, mul_smul,
-      quantumDividedPower_e_succ_smul (he j), smul_zero]
+      quantumDividedPower_e_succ_smul_eq_zero (he j), smul_zero]
     exact zero_mem _
+
+variable [IsScalarTower ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
 
 /-- `U_A⁰ U_A⁺` preserves the span of the `Fᵢ^(n) m`, `n > ⟨λ, hᵢ⟩`. -/
 private theorem smul_mem_singularSpan (hv : IsGenericQuantumParameter v)
@@ -606,13 +616,11 @@ private theorem smul_mem_map_presentedWeylKernel_of_mem_span (hv : IsGenericQuan
       (x : U) • m ∈ (presentedWeylKernel D K lam).map (evalAt m) := by
     refine forall_mem_presentedWeylRelations_iff.mpr
       ⟨fun y => hsub ?_, fun y c n => hsub ?_, fun i n => hsub ?_,
-        fun i r => h0 (quantumDividedPower_e_succ_smul (he i) r _), fun i n hn => ?_⟩
+        fun i r => h0 (quantumDividedPower_e_succ_smul_eq_zero (he i) r _), fun i n hn => ?_⟩
     · rw [mem_weightSpace.mp hm, ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
     · rw [toralBinomial_smul_of_k_smul_zpow D (mem_weightSpace.mp hm y) c
         (quantumFactorial_ne_zero hv n), algebraMap_smul]
-    · rw [simpleToralBinomial_smul_of_mem_weightSpace hm i
-        (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n), algebraMap_smul,
-        D.coweight_def]
+    · rw [simpleToralBinomial_smul_eq hv hm, algebraMap_smul]
     · refine ⟨_, mul_quantumDividedPower_f_mem_presentedWeylKernel (one_mem _) hn, ?_⟩
       rw [one_mul, evalAt_apply]
   induction hx using Submodule.span_induction with
@@ -637,17 +645,14 @@ theorem smul_presentedWeylHighestVector_eq_zero_iff (hv : IsGenericQuantumParame
       x ∈ presentedWeylKernel D K lam := by
   constructor
   · intro h
-    let I := Submodule.span U (vermaRelations D v lam)
-    have hI : vermaRelations D v lam ⊆ I := Submodule.subset_span
     obtain ⟨j, hj, hjx⟩ := smul_mem_map_presentedWeylKernel_of_mem_span hv
-      (mk_one_mem_weightSpace hI) (e_smul_mk_one hI)
+      (vermaVector_mem_weightSpace (lam := lam)) e_smul_vermaVector
       (smul_presentedWeylHighestVector_eq_zero_iff_mem_span.mp h)
     rw [evalAt_apply] at hjx
     have h0 : x - j = 0 := by
       refine (mem_span_vermaRelations_iff_of_mem_integralFormNegative (lam := lam)
         (sub_mem hx (presentedWeylKernel_le_integralFormNegative hj))).mp ?_
-      rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_eq_smul_mk_one, sub_smul, hjx,
-        sub_self]
+      rw [← Submodule.Quotient.mk_eq_zero, mk_eq_smul_vermaVector, sub_smul, hjx, sub_self]
     rwa [sub_eq_zero.mp h0]
   · intro h
     let P : Submodule ℤ[T;T⁻¹] U := ((Submodule.span 𝒰
