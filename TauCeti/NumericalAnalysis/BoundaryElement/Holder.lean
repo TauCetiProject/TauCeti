@@ -27,17 +27,19 @@ Let `Γ` be the compact boundary of a domain `Ω ⊆ ℝ × E`, of dimension `m 
 measure `σ`. The layer potentials of the Laplace equation gain almost one order of smoothness: for a
 density `φ` that is only essentially bounded for `σ`, in particular for a continuous one,
 
-* the single-layer potential `S φ` is `β`-Hölder on the whole space for every `β < 1`, in the plane
-  and in space, when `Ω` is a Lipschitz domain;
+* the single-layer potential `S φ` is `β`-Hölder on the whole space for every `0 < β < 1`, in the
+  plane and in space, when `Ω` is a Lipschitz domain;
 * the double-layer operator `K φ(x) = ∫ ∂Φ(x - y)/∂ν(y) φ(y) dσ(y)` and its adjoint
   `K' φ(x) = ∫ ∂Φ(x - y)/∂ν(x) φ(y) dσ(y)` are `β`-Hölder on `Γ` for every `β < 1`, when `Ω` is of
   class `C²`.
 
-The Hölder constants are bounded by a constant times the `L^∞` norm of `φ`, so the operators are
-bounded from `L^∞(σ)`, and from the continuous functions on `Γ`, to the `β`-Hölder functions. In
-potential theory this is the first step of the regularity of the solutions of the boundary integral
-equations. The `C^{1,α}` regularity of `S φ` for a Hölder density `φ`, which the composition of the
-hypersingular operator with the single layer needs, is a further step and is not proved here.
+The `β`-Hölder constants of `S φ`, `K φ` and `K' φ` are at most a constant times the `L^∞` norm of
+`φ`, hence at most a constant times the sup norm for a continuous `φ`. Only this Hölder seminorm is
+bounded here, not the sup norm of the image: in the plane `S φ` can grow logarithmically at
+infinity. In potential theory this is the first step of the regularity of the solutions of the
+boundary integral equations. The `C^{1,α}` regularity of `S φ` for a Hölder density `φ`, which the
+composition of the hypersingular operator with the single layer needs, is a further step and is not
+proved here.
 
 The exponent `β = 1` is excluded: on the unit circle `S` maps `cos nθ` to `cos nθ / (2n)`, so
 `(S φ)'` is a multiple of the conjugate function of `φ`, which can be unbounded for a continuous
@@ -78,9 +80,21 @@ public section
 open MeasureTheory Metric Module Set TauCeti
 open scoped ENNReal NNReal RealInnerProductSpace
 
-/-! ### The single-layer potential -/
-
 namespace TauCeti
+
+/-- A bound on a real number by an increment `A ‖x - x'‖ ^ β (a + b)`, in extended distances. -/
+private theorem eNorm_le_mul_edist_rpow_mul_add {G : Type*} [SeminormedAddCommGroup G] {x x' : G}
+    {u A a b : ℝ} {β : ℝ≥0} (hA : 0 ≤ A) (h : |u| ≤ A * ‖x - x'‖ ^ (β : ℝ) * (a + b)) :
+    ‖u‖ₑ ≤ A.toNNReal * edist x x' ^ (β : ℝ) * (ENNReal.ofReal a + ENNReal.ofReal b) :=
+  calc ‖u‖ₑ ≤ ENNReal.ofReal (A * ‖x - x'‖ ^ (β : ℝ) * (a + b)) := by
+        rw [Real.eNorm_eq_ofReal_abs]
+        exact ENNReal.ofReal_le_ofReal h
+    _ = A.toNNReal * edist x x' ^ (β : ℝ) * ENNReal.ofReal (a + b) := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hA, edist_dist, dist_eq_norm,
+          ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) β.coe_nonneg, ENNReal.ofNNReal_toNNReal]
+    _ ≤ _ := by gcongr; exact ENNReal.ofReal_add_le
+
+/-! ### The single-layer potential -/
 
 section SingleLayer
 
@@ -119,13 +133,8 @@ private theorem exists_eNorm_laplaceFundamentalSolution_sub_le
   have hle := (h _ _ (sub_ne_zero.2 hxy) (sub_ne_zero.2 hx'y)).trans
     (mul_le_mul_of_nonneg_left hmin (by positivity))
   rw [sub_sub_sub_cancel_right] at hle
-  rw [Real.eNorm_eq_ofReal_abs]
-  refine (ENNReal.ofReal_le_ofReal hle).trans_eq ?_
-  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hA.le,
-    ENNReal.ofReal_add (by positivity) (by positivity), edist_dist, edist_dist, edist_dist,
-    dist_eq_norm, dist_eq_norm, dist_eq_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _)
-    β.coe_nonneg, ENNReal.ofReal_rpow_of_pos hx, ENNReal.ofReal_rpow_of_pos hx',
-    ENNReal.ofNNReal_toNNReal]
+  simpa only [edist_dist, dist_eq_norm, ENNReal.ofReal_rpow_of_pos hx,
+    ENNReal.ofReal_rpow_of_pos hx'] using eNorm_le_mul_edist_rpow_mul_add hA.le hle
 
 variable [MeasurableSpace F] [BorelSpace F] {σ : Measure F} {K : Set F}
 
@@ -272,13 +281,10 @@ private theorem exists_holderOnWith_integral_div_norm_pow {L : ℝ≥0}
       (by simpa using abs_norm_sub_norm_le (x - y) (x' - y)) (hN x hx y hy)
       (hN x' hx' y hy) (hN' x hx x' hx' y hy) β.coe_nonneg hβ'.le
     rw [hexp] at h
-    rw [← sub_mul, eNorm_mul, Real.eNorm_eq_ofReal_abs]
+    rw [← sub_mul, eNorm_mul]
     rw [← eLpNorm_exponent_top hφ.aestronglyMeasurable] at hφy
-    refine (mul_le_mul' (ENNReal.ofReal_le_ofReal h) hφy).trans_eq ?_
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hA,
-      ENNReal.ofReal_add (by positivity) (by positivity), edist_dist, dist_eq_norm,
-      ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) β.coe_nonneg, ENNReal.coe_mul,
-      ENNReal.ofNNReal_toNNReal, ENNReal.coe_toNNReal hφ.eLpNorm_ne_top]
+    refine (mul_le_mul' (eNorm_le_mul_edist_rpow_mul_add hA h) hφy).trans_eq ?_
+    rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hφ.eLpNorm_ne_top]
     ring
   · have hball : ∀ᵐ y ∂boundaryMeasure Ω, y ∈ ball x r := hae.mono fun y hy ↦
       mem_ball.2 ((dist_le_diam_of_mem hc.isBounded hy hx).trans_lt (lt_add_one _))
@@ -294,6 +300,13 @@ private theorem doubleLayerKernel_eq (ν : WithLp 2 (ℝ × E) → WithLp 2 (ℝ
   have hdim : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by simp [Nat.add_comm]
   rw [doubleLayerKernel_eq_inner_div, hdim, Nat.add_sub_cancel]
   field_simp
+
+/-- The kernel of the adjoint double-layer operator with target point `x`, in terms of the dimension
+of the boundary. -/
+private theorem doubleLayerKernel_swap_eq (ν : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E))
+    (x y : WithLp 2 (ℝ × E)) : doubleLayerKernel ν y x =
+      (roundSphereVolume (finrank ℝ E))⁻¹ * ⟪ν x, y - x⟫ / ‖x - y‖ ^ (finrank ℝ E + 1) := by
+  rw [doubleLayerKernel_eq, norm_sub_rev y x]
 
 /-- **The double-layer operator maps bounded densities to Hölder functions** on a compact `C²`
 boundary, of any dimension: for `β < 1` there is a constant `C` such that for every density `φ` that
@@ -361,7 +374,7 @@ theorem exists_holderOnWith_adjointDoubleLayer_of_memLp (hΩ : Ω.IsC2Domain)
   obtain ⟨L, hL⟩ := hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier
     (isCompact_iff_compactSpace.2 ‹_›)
   have hω := roundSphereVolume_pos (finrank ℝ E)
-  simp_rw [funext (adjointDoubleLayer_def _ _ _), doubleLayerKernel_eq, norm_sub_rev _ (_ : _)]
+  simp_rw [funext (adjointDoubleLayer_def _ _ _), doubleLayerKernel_swap_eq]
   refine exists_holderOnWith_integral_div_norm_pow (hΩ.isLipschitzDomainWith one_pos)
     (B := (roundSphereVolume (finrank ℝ E))⁻¹ * L)
     (fun x _ ↦ (by fun_prop : Measurable fun y ↦ (roundSphereVolume (finrank ℝ E))⁻¹ *

@@ -167,7 +167,7 @@ theorem exists_abs_laplaceFundamentalSolution_sub_le (hF : finrank ℝ F = 2 ∨
       laplaceFundamentalSolution_of_finrank_ne_two (by omega), mul_inv, mul_inv _ ‖w‖, ← mul_sub,
       abs_mul, abs_of_pos (by positivity : 0 < (4 * π)⁻¹), hF, mul_assoc]
     refine mul_le_mul_of_nonneg_left (h.trans ?_) (by positivity)
-    norm_num
+    rw [show ((3 : ℕ) : ℝ) - 2 + β = 1 + β by norm_num]
     gcongr
     exact abs_norm_sub_norm_le z w
 

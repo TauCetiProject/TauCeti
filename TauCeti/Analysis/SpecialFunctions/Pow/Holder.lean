@@ -32,6 +32,11 @@ of the cusp `|x| ^ β` (`TauCeti.holderWith_norm_rpow`), and across it both valu
 `sign(x) |x| ^ β`. When `0 < β ≤ 1` it is the derivative of `|x| ^ (β + 1) / (β + 1)`, which is
 therefore `C^{1,β}`; at `β = 0` that primitive is `|x|`, which is not differentiable at `0`.
 
+Conversely, on a nontrivial real normed space no exponent `β > s` works for `‖x‖ ^ s`, `s ≠ 0`,
+near the origin: a function equal to `k + c ‖x‖ ^ s` with `c ≠ 0` on a neighbourhood of the
+origin is `β`-Hölder there for no `β > s` and no constant
+(`TauCeti.not_holderOnWith_of_eqOn_add_mul_norm_rpow`).
+
 The logarithm and the reciprocal are not Hölder on `(0, ∞)`, but their increments are bounded by a
 power of the increment of the variable times a negative power of the smaller point
 (`Real.abs_log_sub_log_le_rpow`, `Real.abs_inv_sub_inv_le_rpow`):
@@ -42,11 +47,6 @@ are the increments of the fundamental solutions of the Laplace equation in the p
 A quotient `N / a ^ n` whose numerator vanishes to second order, `|N| ≤ L a²`, satisfies a bound of
 the same kind, with the exponent `2 - n - β` at both points (`Real.abs_div_pow_sub_div_pow_le`).
 This is the form of the double-layer kernel of the Laplace equation on a `C²` boundary.
-
-Conversely, on a nontrivial real normed space no exponent `β > s` works for `‖x‖ ^ s`, `s ≠ 0`,
-near the origin: a function equal to `k + c ‖x‖ ^ s` with `c ≠ 0` on a neighbourhood of the
-origin is `β`-Hölder there for no `β > s` and no constant
-(`TauCeti.not_holderOnWith_of_eqOn_add_mul_norm_rpow`).
 -/
 
 public section
