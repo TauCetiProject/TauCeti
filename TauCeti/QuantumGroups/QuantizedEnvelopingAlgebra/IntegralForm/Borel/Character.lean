@@ -101,15 +101,10 @@ private theorem weightFunctional_simpleToralBinomial_mul
     (hv : IsGenericQuantumParameter (laurentParameter K)) (i : ι) (n : ℕ) (u : U) :
     φ (simpleToralBinomial D v i n * u) =
       integralToralValue D μ (.inr (.inr (i, n))) • φ u := by
-  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
-    (D.pairing μ (D.coroot i)) 0 (m := n)
-    (by simpa using quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n)
-  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, add_zero] at h
-  rw [Algebra.smul_def, integralToralValue_inr_inr, algebraMap_laurentEval_T,
-    simpleToralBinomial_def, toralBinomial_def, weightFunctional_laurentEval_mul_eq]
-  refine congrArg (· * _) (Eq.trans ?_ h)
-  congr 2
-  rw [D.simpleTorus_def, map_nsmul, nsmul_eq_mul, zpow_mul, zpow_natCast]
+  rw [Algebra.smul_def, integralToralValue_inr_inr, simpleToralBinomial_def, toralBinomial_def,
+    weightFunctional_laurentEval_mul_eq, D.simpleTorus_def, map_nsmul, nsmul_eq_mul, zpow_mul,
+    zpow_natCast, laurentEval_zpow_toralBinomialPolynomial_laurentParameter_pow _ _ _
+      (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n), add_zero]
 
 /-- The functional `φ`, regarded as linear over `ℤ[v, v⁻¹]`. -/
 local notation "ψA" => LinearMap.restrictScalars ℤ[T;T⁻¹]
