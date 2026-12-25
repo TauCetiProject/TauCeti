@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # The universal subgroup over the Hopf-ideal locus
@@ -28,7 +29,7 @@ The proof applies the closed-subgroup criterion
 `TauCeti.GroupScheme.grpObjOfClosedImmersion`: the ideal sheaf of `Z` must vanish on the identity,
 on the multiplication of two points of `Z`, and on the inverse of a point of `Z`. Each condition
 says that a morphism `f : T ⟶ Spec H ×_{Spec R} L` factors through `Z`. This is local on `T`
-(`AlgebraicGeometry.Scheme.Hom.iInf_ker_openCover_map_comp`), so it suffices to treat the
+(`AlgebraicGeometry.Scheme.Hom.le_ker_iff_of_openCover`), so it suffices to treat the
 restrictions of `f` to affine opens `Spec C ⟶ T`. There, `f` is a point `N` of the Hopf-ideal
 locus over `C` together with a `C`-point `x` of `Spec H`, and it factors through `Z` exactly when
 `N.evalIdeal x = ⊥` (`Module.Grassmannian.schemeUniversalIdeal_le_ker_toPullbackHom_iff`). On
@@ -149,28 +150,27 @@ private theorem pullbackToGrassmannian_snd :
     pullbackToGrassmannian R H k ≫ pullback.snd _ _ = pullback.fst _ _ :=
   pullback.lift_snd _ _ _
 
-private instance : IsClosedImmersion (pullbackToGrassmannian R H k) := by
-  have h : IsPullback (pullbackToGrassmannian R H k) (pullback.snd _ _) (pullback.fst _ _)
-      (schemeHopfIdealLocus R H k).subschemeι := by
-    refine IsPullback.of_right ?_ pullbackToGrassmannian_fst (IsPullback.of_hasPullback _ _).flip
-    rw [pullbackToGrassmannian_snd]
-    exact IsPullback.of_hasPullback _ _
-  exact MorphismProperty.of_isPullback h.flip inferInstance
+variable (R H k) in
+/-- The universal family is the base change of the universal quotient closed subscheme along
+`Spec H ×_{Spec R} L ⟶ G(k, H) ×_{Spec R} Spec H`. -/
+private theorem isPullback_familyToPullback :
+    IsPullback (familyToPullback R H k) (schemeHopfIdealLocusFamilyι R H k)
+      (pullbackToGrassmannian R H k) (schemeUniversalIdeal R H k).subschemeι :=
+  (isPullback_schemeHopfIdealLocusFamily R H k).pullbackLift_pullbackLift_snd
+
+private instance : IsClosedImmersion (pullbackToGrassmannian R H k) :=
+  MorphismProperty.of_isPullback (IsPullback.pullbackLift_snd_comp
+    (schemeHopfIdealLocus R H k).subschemeι (toSpec R H k)
+    (Spec.map (CommRingCat.ofHom (algebraMap R H)))).flip inferInstance
 
 private theorem familyToPullback_pullbackToGrassmannian :
     familyToPullback R H k ≫ pullbackToGrassmannian R H k =
-      schemeHopfIdealLocusFamilyι R H k ≫ (schemeUniversalIdeal R H k).subschemeι := by
-  refine pullback.hom_ext ?_ ?_
-  · rw [Category.assoc, pullbackToGrassmannian_fst, familyToPullback_snd_assoc, Category.assoc]
-    exact (isPullback_schemeHopfIdealLocusFamily R H k).w.symm
-  · rw [Category.assoc, pullbackToGrassmannian_snd, familyToPullback_fst, Category.assoc]
+      schemeHopfIdealLocusFamilyι R H k ≫ (schemeUniversalIdeal R H k).subschemeι :=
+  (isPullback_familyToPullback R H k).w
 
 private instance isClosedImmersion_familyToPullback :
-    IsClosedImmersion (familyToPullback R H k) := by
-  have : IsClosedImmersion (familyToPullback R H k ≫ pullbackToGrassmannian R H k) := by
-    rw [familyToPullback_pullbackToGrassmannian]
-    infer_instance
-  exact IsClosedImmersion.of_comp _ (pullbackToGrassmannian R H k)
+    IsClosedImmersion (familyToPullback R H k) :=
+  MorphismProperty.of_isPullback (isPullback_familyToPullback R H k).flip inferInstance
 
 variable (R H k) in
 /-- The inclusion of the universal family over the Hopf-ideal locus into the base change

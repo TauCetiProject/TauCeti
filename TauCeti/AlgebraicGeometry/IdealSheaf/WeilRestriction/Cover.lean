@@ -44,10 +44,7 @@ theorem isWeilRestriction_iSup_of_openCover (𝒰 : Y.OpenCover)
       rfl
     simp only [hi]
     refine ⟨fun hle ↦ ?_, fun hle i ↦ hle.trans (Scheme.Hom.le_ker_comp _ _)⟩
-    rw [le_ker_iff_comap_eq_bot]
-    refine ext_of_comap_openCover (𝒰.pullback₁ (pullback.snd t g)) fun i ↦ ?_
-    rw [comap_bot, ← comap_comp]
-    exact (le_ker_iff_comap_eq_bot _ _).mp (hle i)
+    exact (Scheme.Hom.le_ker_iff_of_openCover _ _ (𝒰.pullback₁ (pullback.snd t g))).2 hle
 
 variable {X P : Scheme.{u}} {p : P ⟶ X} {q : P ⟶ Y}
 

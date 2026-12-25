@@ -145,25 +145,22 @@ instance [IsEmpty X] : Subsingleton X.IdealSheafData where
     (I.support_eq_bot_iff.1 (TopologicalSpace.Closeds.ext (Set.eq_empty_of_isEmpty _))).trans
       (J.support_eq_bot_iff.1 (TopologicalSpace.Closeds.ext (Set.eq_empty_of_isEmpty _))).symm
 
+/-- An ideal sheaf `I` on `Y` lies in the kernel of `f : X ⟶ Y`, that is, `f` factors through the
+closed subscheme of `I`, exactly when the inverse image of `I` along `f` vanishes. -/
+theorem IdealSheafData.le_ker_iff_comap_eq_bot {Y : Scheme.{u}} (I : Y.IdealSheafData)
+    (f : X ⟶ Y) : I ≤ f.ker ↔ I.comap f = ⊥ := by
+  rw [← map_bot, le_map_iff_comap_le, le_bot_iff]
+
 /-- An ideal sheaf `I` on `Y` lies in the kernel of a morphism `f : X ⟶ Y` if and only if it lies
 in the kernel of `𝒰.f a ≫ f` for every member `a` of an open cover `𝒰` of `X`. -/
 theorem Hom.le_ker_iff_of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y)
     (I : Y.IdealSheafData) (𝒰 : X.OpenCover) :
     I ≤ f.ker ↔ ∀ a, I ≤ (𝒰.f a ≫ f).ker := by
-  refine ⟨fun h a ↦ h.trans (Hom.le_ker_comp _ _), fun h ↦ I.le_ker_of_forall_exists f fun p ↦ ?_⟩
-  obtain ⟨q, hq⟩ := 𝒰.covers p
-  obtain ⟨U, hU, hpU, -⟩ := exists_isAffineOpen_mem_and_subset (x := f p) (U := ⊤) trivial
-  -- Near `p`, take the image of the inverse image of `U` in the member `g` of `𝒰` through `p`;
-  -- on it the sections of `f` factor through the isomorphism `g.appIso`.
-  let g := 𝒰.f (𝒰.idx p)
-  have e : g ''ᵁ ((g ≫ f) ⁻¹ᵁ U) ≤ f ⁻¹ᵁ U := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact hx
-  refine ⟨⟨U, hU⟩, g ''ᵁ ((g ≫ f) ⁻¹ᵁ U), e, ⟨q, by simpa [← hq] using hpU, hq⟩, ?_⟩
-  have := I.ideal_le_ker_appLE (h (𝒰.idx p)) ⟨U, hU⟩ le_rfl
-  rwa [← appLE_comp_appLE g f _ _ _ e (g.preimage_image_eq _).ge, ← Hom.appIso_hom',
-    CommRingCat.hom_comp, RingHom.ker_comp_of_injective _
-      (g.appIso _).commRingCatIsoToRingEquiv.injective] at this
+  refine ⟨fun h a ↦ h.trans (Hom.le_ker_comp _ _), fun h ↦ ?_⟩
+  rw [IdealSheafData.le_ker_iff_comap_eq_bot]
+  refine IdealSheafData.ext_of_comap_openCover 𝒰 fun a ↦ ?_
+  rw [IdealSheafData.comap_bot, ← IdealSheafData.comap_comp]
+  exact (IdealSheafData.le_ker_iff_comap_eq_bot _ _).mp (h a)
 
 /-- An ideal sheaf `I` on `Y` lies in the kernel of a morphism `f : X ⟶ Y` as soon as, for some
 morphism `t : X ⟶ S` and open cover `𝒰` of `S`, it lies in the kernel of the restriction of `f` to
@@ -201,12 +198,6 @@ theorem IdealSheafData.eq_of_forall_le_ker_iff {I J : X.IdealSheafData}
 @[simp]
 theorem Hom.comap_ker_self {Y : Scheme.{u}} (f : X ⟶ Y) : f.ker.comap f = ⊥ :=
   le_bot_iff.mp (le_map_iff_comap_le.mp (map_bot f).symm.le)
-
-/-- An ideal sheaf `I` on `Y` lies in the kernel of `f : X ⟶ Y`, that is, `f` factors through the
-closed subscheme of `I`, exactly when the inverse image of `I` along `f` vanishes. -/
-theorem IdealSheafData.le_ker_iff_comap_eq_bot {Y : Scheme.{u}} (I : Y.IdealSheafData)
-    (f : X ⟶ Y) : I ≤ f.ker ↔ I.comap f = ⊥ := by
-  rw [← map_bot, le_map_iff_comap_le, le_bot_iff]
 
 /-- **Factorization through a closed subscheme pulls back along commutative squares.** For a
 commutative square `φ' ≫ g = p ≫ φ`, if `φ` factors through `V(D)`, then `φ'` factors through the
