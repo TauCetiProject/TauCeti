@@ -1,0 +1,202 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.GraphTube
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Transition
+
+/-!
+# The exponential chart of the space of Sobolev maps near a smooth map
+
+Let `M` be a closed manifold, `N` a Riemannian manifold without boundary and `u : M → N` a smooth
+map. The exponential map of `N` identifies vector fields along `u` that are small in the sup norm,
+which are sections of the bundle `u^* TN`, with maps from `M` to `N` that are uniformly close to
+`u`: the section `ξ` corresponds to `x ↦ exp_{u x} (ξ x)`. This file constructs this identification
+for the class `W^{1,p}`, when the elements of `W^{1,p}(u^* TN)` have continuous representatives, for
+instance for `p` above the dimension of `M`, so for `p > 2` over closed surfaces
+(`TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_lt`). It is a bijection from an
+open neighbourhood of `0` in the Banach space `W^{1,p}(u^* TN)` onto the Sobolev maps with graph in
+an open neighbourhood of the graph of `u`.
+
+The radius `r` of the tangent balls is uniform along the compact set `u(M)`: the exponential map
+`exp_q` is a diffeomorphism from the ball of radius `r` onto its image for all `q` in a
+neighbourhood of `u(M)`
+(`IsCompact.exists_pos_exists_isOpen_superset_forall_isNormalDomain_ball`).
+
+## Main definitions
+
+* `TauCeti.SobolevSection.expChart`: the exponential chart of the space of Sobolev maps.
+
+## Main results
+
+* `TauCeti.SobolevSection.expChart_apply`, `TauCeti.SobolevSection.expChart_source`,
+  `TauCeti.SobolevSection.expChart_target`: its values, source and target.
+* `TauCeti.SobolevSection.expChart_zero`: it sends the zero section to `u`.
+* `TauCeti.SobolevSection.isOpen_expChart_source`: its source is open.
+* `TauCeti.SobolevSection.contDiffOn_expChart_trans_symm`: the transition map between the
+  exponential charts at two smooth maps is smooth, on an open domain
+  (`TauCeti.SobolevSection.isOpen_expChart_trans_symm_source`).
+* `TauCeti.SobolevSection.exists_bijOn_expChart`: for some radius `r > 0`, the exponential chart is
+  a bijection from the sections of pointwise norm less than `r` onto the Sobolev maps `f` with
+  `f x ∈ exp_{u x} (B(0, r))` for all `x`, and the graphs of these maps are those lying in an open
+  neighbourhood of the graph of `u`.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Section 3.1.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle MeasureTheory Module Set TopologicalSpace
+open scoped Manifold ContDiff ENNReal Topology
+
+universe u
+
+namespace TauCeti
+
+namespace SobolevSection
+
+private theorem contMDiffVectorBundle_one_pullback {E M E' H' N : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace M] [ChartedSpace E M] [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold J ∞ N] {u : C(M, N)} (hu : ContMDiff 𝓘(ℝ, E) J ∞ u) :
+    ContMDiffVectorBundle 1 E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
+  Bundle.Pullback.contMDiffVectorBundle (hu.of_le (by simp))
+
+variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) 1 M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] [T2Space N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [IsContMDiffRiemannianBundle J ∞ E' (fun y : N ↦ TangentSpace J y)]
+  {u : C(M, N)} (hu : ContMDiff 𝓘(ℝ, E) J ∞ u)
+  {A : FiniteBundleAtlas E M E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _))}
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] (h : HasContinuousRepresentatives A volume p 1)
+  {U : Set N} {r : ℝ} (hU : IsOpen U)
+  (hr : ∀ q ∈ U, Manifold.IsNormalDomain J N q (Metric.ball 0 r))
+
+/-- **The exponential chart of the space of Sobolev maps near `u`.** The map
+`ξ ↦ (x ↦ exp_{u x} (ξ x))` from the elements of `W^{1,p}(u^* TN)` of pointwise norm less than `r`
+to the Sobolev maps `M → N`. The radius `r` is such that the tangent balls of radius `r` at the
+points of a neighbourhood `U` of `u(M)` are normal domains. -/
+def expChart : PartialEquiv (SobolevSection A volume p 1) (M → N) :=
+  have := contMDiffVectorBundle_one_pullback hu
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  mapChart (Manifold.riemannianExpGraphTube hu hU hr) h (by simp) fun _ _ ↦ by
+    rw [Manifold.riemannianExpGraphTube_apply]
+
+/-- The value of the exponential chart at `ξ` is the map `x ↦ exp_{u x} (ξ x)`. -/
+@[simp]
+theorem expChart_apply (ξ : SobolevSection A volume p 1) (x : M) :
+    expChart hu h hU hr ξ x = Manifold.riemannianExp J N (u x) (toSection ξ x) := by
+  have := contMDiffVectorBundle_one_pullback hu
+  rw [expChart]
+  exact (mapChart_apply h _ _ ξ x).trans
+    (congrArg Prod.snd (Manifold.riemannianExpGraphTube_apply hr hu hU _))
+
+/-- The source of the exponential chart consists of the elements of `W^{1,p}(u^* TN)` of pointwise
+norm less than `r`. -/
+@[simp]
+theorem expChart_source (huU : ∀ x, u x ∈ U) : (expChart hu h hU hr).source =
+    {ξ | ∀ x, ‖(toSection (A := A) ξ x : TangentSpace J (u x))‖ < r} := by
+  have := contMDiffVectorBundle_one_pullback hu
+  rw [expChart, mapChart_source]
+  exact Set.ext fun ξ ↦ forall_congr' fun x ↦
+    Manifold.mem_riemannianExpGraphTube_source hr hu hU huU
+
+/-- The target of the exponential chart consists of the Sobolev maps `f` such that `f x` lies in the
+image of the ball of radius `r` under `exp_{u x}`, for all `x`. -/
+@[simp]
+theorem expChart_target (huU : ∀ x, u x ∈ U) : (expChart hu h hU hr).target =
+    {f | IsSobolevMap 𝓘(ℝ, E) J p f ∧
+      ∀ x, f x ∈ Manifold.riemannianExp J N (u x) '' Metric.ball 0 r} := by
+  have := contMDiffVectorBundle_one_pullback hu
+  rw [expChart, mapChart_target]
+  exact Set.ext fun f ↦ and_congr_right fun _ ↦ forall_congr' fun x ↦
+    Manifold.mem_riemannianExpGraphTube_target hr hu hU huU
+
+/-- The exponential chart sends the zero section to `u`. -/
+@[simp]
+theorem expChart_zero : expChart hu h hU hr 0 = u := by
+  funext x
+  rw [expChart_apply]
+  exact (congrArg (Manifold.riemannianExp J N (u x)) (congrFun (toSection_zero h) x)).trans
+    (Manifold.riemannianExp_zero _)
+
+/-- The source of the exponential chart is open in the Banach space `W^{1,p}(u^* TN)`. -/
+theorem isOpen_expChart_source : IsOpen (expChart hu h hU hr).source := by
+  have := contMDiffVectorBundle_one_pullback hu
+  rw [expChart]
+  exact isOpen_mapChart_source ..
+
+include hu h in
+/-- **Sobolev maps near a smooth map are exponentials of small `W^{1,p}` sections.** Let `u : M → N`
+be a smooth map from a closed manifold to a Riemannian manifold without boundary, and suppose that
+the elements of `W^{1,p}(u^* TN)` have continuous representatives. There are a radius `r > 0` and an
+open neighbourhood `W` of the graph of `u` in `M × N` such that `ξ ↦ (x ↦ exp_{u x} (ξ x))` is a
+bijection from the elements of `W^{1,p}(u^* TN)` of pointwise norm less than `r` onto the Sobolev
+maps with graph in `W`. By `ContinuousMap.isOpen_setOf_forall_prodMk_mem`, the last condition
+defines a neighbourhood of `u` for the topology of uniform convergence. -/
+theorem exists_bijOn_expChart :
+    ∃ r > 0, ∃ W : Set (M × N), IsOpen W ∧ (∀ x, (x, u x) ∈ W) ∧
+      BijOn (fun (ξ : SobolevSection A volume p 1) x ↦
+          Manifold.riemannianExp J N (u x) (toSection ξ x))
+        {ξ | ∀ x, ‖(toSection (A := A) ξ x : TangentSpace J (u x))‖ < r}
+        {f | IsSobolevMap 𝓘(ℝ, E) J p f ∧ ∀ x, (x, f x) ∈ W} := by
+  have := A.compactSpace
+  obtain ⟨r, hr₀, U, hU, hKU, hr⟩ := (isCompact_range
+    u.continuous).exists_pos_exists_isOpen_superset_forall_isNormalDomain_ball (I := J)
+  have huU (x : M) : u x ∈ U := hKU (mem_range_self x)
+  refine ⟨r, hr₀, (Manifold.riemannianExpGraphTube hu hU hr).target,
+    (Manifold.riemannianExpGraphTube hu hU hr).open_target,
+    Manifold.prodMk_mem_riemannianExpGraphTube_target hr hu hU huU hr₀, ?_⟩
+  have hb := (expChart hu h hU hr).bijOn
+  simp only [expChart_source hu h hU hr huU, expChart_target hu h hU hr huU] at hb
+  simp only [Manifold.mem_riemannianExpGraphTube_target hr hu hU huU]
+  exact hb.congr fun ξ _ ↦ funext fun x ↦ expChart_apply hu h hU hr ξ x
+
+section Transition
+
+variable {u' : C(M, N)} (hu' : ContMDiff 𝓘(ℝ, E) J ∞ u')
+  {A' : FiniteBundleAtlas E M E' ((u' : M → N) *ᵖ (TangentSpace J : N → Type _))}
+  (h' : HasContinuousRepresentatives A' volume p 1) {U' : Set N} {r' : ℝ} (hU' : IsOpen U')
+  (hr' : ∀ q ∈ U', Manifold.IsNormalDomain J N q (Metric.ball 0 r'))
+
+/-- The domain of the transition map between the exponential charts at two smooth maps is open. -/
+theorem isOpen_expChart_trans_symm_source :
+    IsOpen ((expChart hu h hU hr).trans (expChart hu' h' hU' hr').symm).source := by
+  have := contMDiffVectorBundle_one_pullback hu
+  have := contMDiffVectorBundle_one_pullback hu'
+  rw [expChart, expChart]
+  exact isOpen_mapChart_trans_symm_source ..
+
+/-- **The transition maps between exponential charts are smooth.** For smooth maps `u` and `u'` from
+a closed manifold to a Riemannian manifold, the transition map between the exponential charts at `u`
+and `u'` is a smooth map from an open subset of the Banach space `W^{1,p}(u^* TN)` to the Banach
+space `W^{1,p}(u'^* TN)`. -/
+theorem contDiffOn_expChart_trans_symm [IsManifold 𝓘(ℝ, E) ∞ M] :
+    ContDiffOn ℝ ∞ ((expChart hu h hU hr).trans (expChart hu' h' hU' hr').symm)
+      ((expChart hu h hU hr).trans (expChart hu' h' hU' hr').symm).source := by
+  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
+    Bundle.Pullback.contMDiffVectorBundle hu
+  have : ContMDiffVectorBundle ∞ E' ((u' : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
+    Bundle.Pullback.contMDiffVectorBundle hu'
+  rw [expChart, expChart]
+  exact contDiffOn_mapChart_trans_symm (m := ⊤) _ _ _ _ _ (by simp)
+
+end Transition
+
+end SobolevSection
+
+end TauCeti
