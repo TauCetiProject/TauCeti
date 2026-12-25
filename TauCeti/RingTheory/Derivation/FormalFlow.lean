@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Derivation.TaylorExp
 public import TauCeti.RingTheory.PowerSeries.Jet
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Algebra.Hom.Ker
+import TauCeti.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.Ideal.IsPrimary
 import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -80,6 +81,16 @@ theorem constantCoeff_formalTaylor (D : Derivation R A A) (a : A) :
     PowerSeries.constantCoeff (D.formalTaylor a) = a := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_formalTaylor]
   simp
+
+/-- Differentiating the Taylor expansion of `a` in the formal variable gives the Taylor expansion
+of `D a`. -/
+@[simp]
+theorem derivative_formalTaylor (D : Derivation R A A) (a : A) :
+    PowerSeries.derivative (D.formalTaylor a) = D.formalTaylor (D a) := by
+  have h (b : A) : D.formalTaylor b = PowerSeries.mk fun n ↦ (n.factorial : ℚ)⁻¹ • D^[n] b := by
+    ext n
+    simp
+  simp only [h, PowerSeries.derivative_mk_inv_factorial_smul, Function.iterate_succ_apply]
 
 end Taylor
 
