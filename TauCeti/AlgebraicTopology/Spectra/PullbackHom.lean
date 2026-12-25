@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.TrivialFibration
-public import TauCeti.AlgebraicTopology.Spectra.LevelFactorization
+public import TauCeti.AlgebraicTopology.Spectra.Level.Factorization
 public import TauCeti.AlgebraicTopology.Spectra.Tensor
 public import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 

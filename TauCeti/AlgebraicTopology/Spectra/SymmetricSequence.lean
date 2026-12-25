@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Limits.Over
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import Mathlib.CategoryTheory.Monoidal.Limits.Preserves
+public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
+public import Mathlib.CategoryTheory.LiftingProperties.Adjunction
 public import Mathlib.CategoryTheory.WithTerminal.Cone
 public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Closed
 public import TauCeti.CategoryTheory.FiniteBijection.Shuffle
@@ -155,5 +157,40 @@ noncomputable def SymmetricSequence.isInitialUnitObj (n : ℕ) :
   letI := LawfulDayConvolutionMonoidalCategoryStruct.convolutionUnit
     FiniteBijection PointedSSet.{u} SymmetricSequence.{u}
   DayFunctor.ι_obj (𝟙_ SymmetricSequence.{u}) ▸ Functor.isInitialDayConvolutionUnitObj _
+
+open MorphismProperty
+
+/-- Convolution with a fixed symmetric sequence preserves a left lifting property levelwise
+if cotensoring by its levels preserves the class of right maps. -/
+lemma SymmetricSequence.llp_whiskerLeft_level {W : MorphismProperty PointedSSet.{u}}
+    (X : SymmetricSequence.{u})
+    (hX : ∀ (n : ℕ) ⦃E B : PointedSSet.{u}⦄ (p : E ⟶ B), W p →
+      W ((PointedSSet.ihom (X.functor.obj (FiniteBijection.mk n))).map p))
+    {Y Z : SymmetricSequence.{u}} {i : Y ⟶ Z}
+    (hi : ∀ n : ℕ, W.llp (i.natTrans.app (FiniteBijection.mk n))) (m : ℕ) :
+    W.llp ((X ◁ i).natTrans.app (FiniteBijection.mk m)) := by
+  let M := FiniteBijection.mk m
+  have hs (S : Finset (Fin m)) :
+      W.llp (X.functor.obj (FiniteBijection.mk S.card) ◁
+        i.natTrans.app (FiniteBijection.mk Sᶜ.card)) := by
+    intro E B p hp
+    exact ((CategoryTheory.ihom.adjunction _).hasLiftingProperty_iff _ _).2
+      (hi _ _ (hX _ _ hp))
+  refine IsStableUnderColimitsOfShape.condition (W := W.llp) _ _ _ _
+    (DayFunctor.isColimitShuffleCofan X Y M) (DayFunctor.isColimitShuffleCofan X Z M)
+    (Discrete.natTrans fun S ↦ X.functor.obj (FiniteBijection.mk S.as.card) ◁
+      i.natTrans.app (FiniteBijection.mk S.asᶜ.card)) (fun S ↦ hs S.as) _ ?_
+  rintro ⟨S⟩
+  -- The shuffle cofan legs are the Day units followed by the respective shuffle maps.
+  -- Work with these composites directly so that rewriting never transports the cofan point.
+  let σ := FiniteBijection.shuffle (n := M) S
+  let r := FiniteBijection.mk S.card
+  let t := FiniteBijection.mk Sᶜ.card
+  -- The colimit condition presents each injection as the corresponding cocone component.
+  change (DayFunctor.shuffleCofan X Y M).inj S ≫ (X ◁ i).natTrans.app M =
+    X.functor.obj r ◁ i.natTrans.app t ≫ (DayFunctor.shuffleCofan X Z M).inj S
+  dsimp only [DayFunctor.shuffleCofan_inj, DayFunctor.shuffleCofan_pt]
+  rw [Category.assoc, NatTrans.naturality]
+  exact DayFunctor.η_app_comp_whiskerLeft_natTrans_app_assoc X i r t ((X ⊗ Z).functor.map σ)
 
 end TauCeti
