@@ -98,6 +98,7 @@ theorem genericRank_eq_zero_of_subsingleton (M : X.Modules)
   Module.finrank_zero_of_subsingleton
 
 /-- The generic rank of a tensor product is the product of the generic ranks. -/
+@[simp]
 theorem genericRank_tensorObj (M N : X.Modules) :
     (M ⊗ N).genericRank = M.genericRank * N.genericRank := by
   let e := TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf M N (genericPoint X)

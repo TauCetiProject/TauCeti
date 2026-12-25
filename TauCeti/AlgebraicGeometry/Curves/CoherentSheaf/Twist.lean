@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.NumericalClass
+public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Acyclic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Ample
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Curves.Projectivity
@@ -34,6 +35,10 @@ quotient of `M` has a nonzero subsheaf for which the formula holds, and the form
   `deg (L ⊗ M) = deg M + rk M · deg L`.
 * `AlgebraicGeometry.Scheme.Modules.curveSheafClass_tensorObj_invertibleSheaf`: the class of `L ⊗ M`
   is the class of `M` twisted by `deg L`.
+* `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensorObj_dual`:
+  `χ(M ⊗ L^∨) = deg M - rk M · deg L + rk M · χ(𝒪_X)`.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.AcyclicallyGenerates.finrank_cohomology_zero`: the
+  same formula for `h⁰(M ⊗ L^∨)` when `L` acyclically generates `M`.
 
 ## References
 
@@ -66,8 +71,8 @@ private theorem exists_mono_invertibleSheaf_or_genericRank_eq_zero {X : Scheme.{
       (biproduct.hom_ext' _ _ fun i ↦ (h i).trans comp_zero.symm)))
   let f : (InvertibleSheaf.toFinitelyPresented X).obj K ⟶ Q := (toModules X).preimage
     (X := (InvertibleSheaf.toFinitelyPresented X).obj K) (biproduct.ι (fun _ : Fin m ↦ K.obj) i ≫ q)
-  have hf : f ≠ 0 := fun h ↦ hi (((toModules X).map_preimage _).symm.trans
-    ((congrArg (toModules X).map h).trans ((toModules X).map_zero _ _)))
+  have hf : f ≠ 0 := by
+    rwa [Ne, ← (toModules X).map_eq_zero_iff, (toModules X).map_preimage]
   by_cases hm : Mono f
   · exact .inl ⟨K, f, hm⟩
   -- if `f` has a kernel, the kernel has rank one and the image of `f` has rank zero
@@ -165,7 +170,40 @@ is the class of `M` twisted by `deg L`: the rank is unchanged and `rk M · deg L
 degree. -/
 theorem curveSheafClass_tensorObj_invertibleSheaf :
     (L.obj ⊗ M).curveSheafClass k = (M.curveSheafClass k).twist (L.eulerDegree k) :=
-  TauCeti.CurveSheafClass.ext (by simp [genericRank_tensorObj, L.genericRank_obj])
+  TauCeti.CurveSheafClass.ext (by simp [L.genericRank_obj])
     (by simpa using eulerDegree_tensorObj_invertibleSheaf k hX L)
 
+/-- **Riemann–Roch for a twist by a dual.** On an integral scheme `X` proper over `k` of dimension
+at most one, possibly singular, `χ(M ⊗ L^∨) = deg M - rk M · deg L + rk M · χ(𝒪_X)` for a coherent
+sheaf `M` and a line bundle `L`. -/
+theorem eulerCharBelow_tensorObj_dual :
+    eulerCharBelow k X (M ⊗ L.dual.obj) 2 = M.eulerDegree k - M.genericRank * L.eulerDegree k +
+      M.genericRank * eulerCharBelow k X (InvertibleSheaf.trivial X).obj 2 := by
+  have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).mpr hX
+  rw [eulerCharBelow_congr k (β_ M L.dual.obj), eulerCharBelow_eq_eulerDegree_add,
+    eulerDegree_tensorObj_invertibleSheaf k hX, genericRank_tensorObj, L.dual.genericRank_obj,
+    InvertibleSheaf.eulerDegree_dual, one_mul]
+  ring
+
 end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.Modules
+
+/-- If a line bundle `A` acyclically generates a coherent sheaf `M`, on an integral scheme proper
+over `k` of dimension at most one, then the dimension of `H⁰(X, M ⊗ A^∨)` only depends on `A` and on
+the rank and the degree of `M`. -/
+theorem AcyclicallyGenerates.finrank_cohomology_zero (k : Type u) [Field k] {X : Scheme.{u}}
+    [X.Over (Spec (.of k))] [IsIntegral X] [IsProper (X ↘ Spec (.of k))]
+    (hX : topologicalKrullDim X ≤ 1) {A : InvertibleSheaf X} {M : X.Modules}
+    [M.IsFinitePresentation] (h : A.AcyclicallyGenerates M) :
+    (Module.finrank k (Cohomology (M ⊗ A.dual.obj) 0) : ℤ) =
+      M.eulerDegree k - M.genericRank * A.eulerDegree k +
+        M.genericRank * eulerCharBelow k X (InvertibleSheaf.trivial X).obj 2 := by
+  have := h.subsingleton_cohomology_one
+  rw [← eulerCharBelow_tensorObj_dual k hX, eulerCharBelow_two,
+    Module.finrank_zero_of_subsingleton (M := Cohomology (M ⊗ A.dual.obj) 1), Nat.cast_zero,
+    sub_zero]
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

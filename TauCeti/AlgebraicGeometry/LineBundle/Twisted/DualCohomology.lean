@@ -80,15 +80,15 @@ theorem cohomologyZeroTensorDualEquivHom_apply (L : InvertibleSheaf X) (N : X.Mo
 
 /-- The comparison of degree-zero classes with morphisms from the line bundle is natural in the
 coefficient sheaf. -/
-theorem cohomologyZeroTensorDualEquivHom_comp (L : InvertibleSheaf X) {M N : X.Modules}
-    (s : Cohomology (M ⊗ L.dual.obj) 0) (g : M ⟶ N) :
-    L.cohomologyZeroTensorDualEquivHom M s ≫ g =
-      L.cohomologyZeroTensorDualEquivHom N (cohomologyMap (g ▷ L.dual.obj) 0 s) := by
+@[simp]
+theorem cohomologyZeroTensorDualEquivHom_cohomologyMap (L : InvertibleSheaf X) {M N : X.Modules}
+    (g : M ⟶ N) (s : Cohomology (M ⊗ L.dual.obj) 0) :
+    L.cohomologyZeroTensorDualEquivHom N (cohomologyMap (g ▷ L.dual.obj) 0 s) =
+      L.cohomologyZeroTensorDualEquivHom M s ≫ g := by
   rw [cohomologyZeroTensorDualEquivHom_eq_homEquivUnitHom_symm,
-    cohomologyZeroTensorDualEquivHom_eq_homEquivUnitHom_symm]
-  refine (L.homEquivUnitHom_symm_comp _ g).symm.trans (congrArg _ ?_)
-  refine (unitHomEquivTop_symm_comp _ _).trans (congrArg _ ?_)
-  exact (cohomologyZeroEquiv_cohomologyMap _ _).symm
+    cohomologyZeroTensorDualEquivHom_eq_homEquivUnitHom_symm, cohomologyZeroEquiv_cohomologyMap,
+    ← unitHomEquivTop_symm_comp]
+  exact L.homEquivUnitHom_symm_comp _ g
 
 end
 
