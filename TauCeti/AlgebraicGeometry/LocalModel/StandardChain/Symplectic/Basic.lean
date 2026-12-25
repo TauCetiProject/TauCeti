@@ -69,6 +69,9 @@ self-dual, while the dual of `Λ_m` is `Λ_{-m} = π⁻¹ Λ_m`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.coe_standardSymplecticChainSchemeHomEquivPi_apply` and
+  `pairingSchemeHomEquiv_standardSymplecticChainSchemeHomEquivPi_symm_apply`:
+  the passage to these coordinates and back transports each point along `A ⊗[R] R^(2m) ≃ A^(2m)`.
 * `TauCeti.AlgebraicGeometry.SpecMap_comp_standardSymplecticChainSchemeHomEquivPi_symm_left`:
   base change in these coordinates applies the ring map to the vectors.
 * `TauCeti.AlgebraicGeometry.standardSymplecticChainSchemeHomEquivFinOne`: for the chain of a
@@ -148,6 +151,17 @@ theorem coe_standardSymplecticChainSchemeHomEquivPi_apply
       (piScalarRight R A A (Fin (m + m))).grassmannianCongr ((pairingSchemeHomEquiv g).val i) :=
   (rfl)
 
+/-- The points of the affine point attached to a family in coordinates are the images of its members
+under `A^(2m) ≃ A ⊗[R] R^(2m)`. -/
+@[simp]
+theorem pairingSchemeHomEquiv_standardSymplecticChainSchemeHomEquivPi_symm_apply
+    {N : Fin r → G(m, Fin (m + m) → A; A)} (hN) (i : Fin r) :
+    (pairingSchemeHomEquiv
+        (standardSymplecticChainSchemeHomEquivPi (R := R) (π := π) (a := a).symm ⟨N, hN⟩)).val i =
+      (piScalarRight R A A (Fin (m + m))).symm.grassmannianCongr (N i) := by
+  rw [← LinearEquiv.grassmannianCongr_symm, Equiv.eq_symm_apply,
+    ← coe_standardSymplecticChainSchemeHomEquivPi_apply, Equiv.apply_symm_apply]
+
 /-- **Naturality.** Let `f : A →ₐ[R] B`, and let `N` and `N'` be families of points in coordinates
 over `A` and `B`. If `f` maps the vectors of `N i` into `N' i` for every `i`, then the affine
 point attached to `N'` is the base change along `f` of the one attached to `N`. -/
@@ -158,32 +172,20 @@ theorem SpecMap_comp_standardSymplecticChainSchemeHomEquivPi_symm_left {B : Type
     Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫
         (standardSymplecticChainSchemeHomEquivPi (R := R) (π := π) (a := a).symm ⟨N, hN⟩).left =
       (standardSymplecticChainSchemeHomEquivPi (R := R) (π := π) (a := a).symm ⟨N', hN'⟩).left := by
-  obtain ⟨g, hg⟩ := standardSymplecticChainSchemeHomEquivPi.surjective ⟨N, hN⟩
-  obtain ⟨g', hg'⟩ := standardSymplecticChainSchemeHomEquivPi.surjective ⟨N', hN'⟩
-  have hgN (i : Fin r) : N i = _ :=
-    congr(($hg).val i).symm.trans (coe_standardSymplecticChainSchemeHomEquivPi_apply g i)
-  have hgN' (i : Fin r) : N' i = _ :=
-    congr(($hg').val i).symm.trans (coe_standardSymplecticChainSchemeHomEquivPi_apply g' i)
-  rw [← hg, ← hg', Equiv.symm_apply_apply, Equiv.symm_apply_apply]
-  -- the base changes of the points of `g` are the points of `g'`
-  have hmap (i : Fin r) :
-      map f ((pairingSchemeHomEquiv g).val i) = (pairingSchemeHomEquiv g').val i := by
-    refine eq_of_le ?_
-    rw [map_toSubmodule_eq_span, Submodule.span_le]
-    rintro _ ⟨x, hx, rfl⟩
-    have hy := h i (piScalarRight R A A _ x) (by
-      rw [hgN, LinearEquiv.toSubmodule_grassmannianCongr_apply]
-      exact ⟨x, hx, rfl⟩)
-    rw [hgN', LinearEquiv.toSubmodule_grassmannianCongr_apply] at hy
-    obtain ⟨y, hy, hyx⟩ := hy
-    obtain rfl : y = f.toLinearMap.rTensor _ x := (piScalarRight R B B _).injective <|
-      hyx.trans (piScalarRight_rTensor A f.toLinearMap x).symm
-    exact hy
   refine pairingScheme_hom_ext ?_ fun i ↦ ?_
   · rw [Category.assoc, Over.w, Over.w]
     simp only [Over.mk_hom, ← Spec.map_comp, ← CommRingCat.ofHom_comp, f.comp_algebraMap]
   · rw [Category.assoc, ← toSchemeHom_pairingSchemeHomEquiv_apply,
-      ← toSchemeHom_pairingSchemeHomEquiv_apply, ← hmap, toSchemeHom_map]
+      ← toSchemeHom_pairingSchemeHomEquiv_apply, ← toSchemeHom_map,
+      pairingSchemeHomEquiv_standardSymplecticChainSchemeHomEquivPi_symm_apply,
+      pairingSchemeHomEquiv_standardSymplecticChainSchemeHomEquivPi_symm_apply]
+    refine congrArg _ (eq_of_le ?_)
+    rw [map_toSubmodule_eq_span, Submodule.span_le, LinearEquiv.toSubmodule_grassmannianCongr_apply,
+      LinearEquiv.toSubmodule_grassmannianCongr_apply]
+    rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+    refine ⟨f ∘ x, h i x hx, (piScalarRight R B B _).injective ?_⟩
+    simpa [-piScalarRight_apply] using
+      (piScalarRight_rTensor A f.toLinearMap ((piScalarRight R A A _).symm x)).symm
 
 end Coordinates
 

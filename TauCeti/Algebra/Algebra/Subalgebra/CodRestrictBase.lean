@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 
+import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
@@ -60,13 +61,10 @@ algebra map `S' → C` whose value at `x` is `e p` if `f x = i p`. -/
 theorem exists_subalgebra_apply_eq {P C : Type*} [Semiring P] [Semiring C] [Algebra R P]
     [Algebra R C] (f : S →ₐ[R] A) {i : P →ₐ[R] A} (hi : Function.Injective i) (e : P →ₐ[R] C) :
     ∃ (S' : Subalgebra R S) (g : S' →ₐ[R] C),
-      ∀ x p, f x = i p → ∃ hx : x ∈ S', g ⟨x, hx⟩ = e p := by
-  let f' : i.range.comap f →ₐ[R] i.range :=
-    (f.comp (i.range.comap f).val).codRestrict i.range fun x ↦ x.property
-  refine ⟨i.range.comap f, (e.comp (AlgEquiv.ofInjective i hi).symm.toAlgHom).comp f',
-    fun x p hxp ↦ ⟨⟨p, hxp.symm⟩, ?_⟩⟩
-  have : f' ⟨x, p, hxp.symm⟩ = AlgEquiv.ofInjective i hi p :=
-    Subtype.ext ((coe_codRestrict _ _ _ _).trans hxp)
-  simp [this]
+      ∀ x p, f x = i p → ∃ hx : x ∈ S', g ⟨x, hx⟩ = e p :=
+  ⟨i.range.comap f,
+    e.comp ((f.comp (i.range.comap f).val).codRestrictOfInjective i hi Subtype.property),
+    fun _ p hxp ↦ ⟨⟨p, hxp.symm⟩,
+      congrArg e (hi ((codRestrictOfInjective_comp_apply ..).trans hxp))⟩⟩
 
 end AlgHom

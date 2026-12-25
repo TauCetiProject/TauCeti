@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # The incidence scheme of a standard periodic lattice chain
@@ -226,11 +227,10 @@ theorem piScalarRight_baseChange_standardChainTransition {A : Type*} [CommRing A
     (a : Fin r → Fin h) (i : Fin r) (x : A ⊗[R] (Fin h → R)) :
     piScalarRight R A A (Fin h) ((standardChainTransition R π a i).baseChange A x) =
       standardChainDiag (algebraMap R A π) a i * piScalarRight R A A (Fin h) x := by
-  induction x with
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, mul_add]
-  | tmul x v =>
-    ext k
-    by_cases hk : k ∈ standardChainStep a i <;> simp [hk, Algebra.smul_def, mul_assoc]
+  rw [standardChainTransition, piScalarRight_baseChange_mulLeft]
+  congr 1
+  ext k
+  simp [standardChainDiag, apply_ite (algebraMap R A)]
 
 /-- **Periodicity of the chain.** The transitions around one period,
 `π Λ_{a 0} ⊆ Λ_{a (r-1)} ⊆ ⋯ ⊆ Λ_{a 0}`, compose to multiplication by `π`. -/
