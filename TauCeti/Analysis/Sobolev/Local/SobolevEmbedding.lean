@@ -9,11 +9,9 @@ public import TauCeti.Analysis.Sobolev.Local.Morrey
 public import TauCeti.Analysis.Sobolev.Local.Norm
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
-import TauCeti.Analysis.Sobolev.Local.W1p
 import TauCeti.Analysis.Sobolev.Morrey.Exponent
 import TauCeti.Analysis.Sobolev.W1p.SobolevEmbedding
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Sets.Opens
