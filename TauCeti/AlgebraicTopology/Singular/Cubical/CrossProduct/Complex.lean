@@ -31,6 +31,10 @@ is a map on each summand, followed by the reindexing `p + q = n`.
 * `TauCeti.cubicalCrossProduct R X Y`: the cross product as a chain map
   `N(X) ⊗ N(Y) ⟶ N(X ⊗ Y)`.
 * `TauCeti.cubicalCrossProduct_naturality`: naturality in both spaces.
+* `TauCeti.iCycles_cyclesMap_cubicalCrossProduct_cyclesCross`: on chains, the cross product of two
+  cycles is the cross product of their chains.
+* `TauCeti.homologyMap_cubicalCrossProduct_homologyCross_homologyπ_of_iCycles_eq`: the cubical cross
+  product of the classes of two cycles is the class of any cycle with the cross product as chain.
 * `TauCeti.homologyMap_cubicalCrossProduct_homologyCross_homologyπ`: the cubical cross product of
   the classes of two cubes that are cycles is the class of their cross product cube.
 -/
@@ -261,6 +265,69 @@ theorem cubicalCrossProduct_naturality {X X' Y Y' : TopCat.{u}} (f : X ⟶ X') (
         (cubicalCrossProductSummand_apply R X Y p q n h a b)).symm.trans h₂.symm)))
 
 variable (R) in
+/-- **The cross product of two cycles, on chains.** The cycle of `X × Y` obtained from cycles `z₁`
+of `X` and `z₂` of `Y` by the cycle-level cross product of complexes followed by the cubical cross
+product has underlying chain the cross product of the chains of `z₁` and `z₂`. -/
+theorem iCycles_cyclesMap_cubicalCrossProduct_cyclesCross {p q : ℕ}
+    (z₁ : ((normalizedCubicalChainComplex R).obj X).cycles p)
+    (z₂ : ((normalizedCubicalChainComplex R).obj Y).cycles q) :
+    ((normalizedCubicalChainComplex R).obj (X ⊗ Y)).iCycles (p + q)
+        ((cyclesMap (cubicalCrossProduct R X Y) (p + q)).hom
+          ((cyclesCross ((normalizedCubicalChainComplex R).obj X)
+            ((normalizedCubicalChainComplex R).obj Y) p q (p + q) rfl).hom (z₁ ⊗ₜ z₂))) =
+      NormalizedCubicalChain.crossProduct X Y R p q
+        (((normalizedCubicalChainComplex R).obj X).iCycles p z₁)
+        (((normalizedCubicalChainComplex R).obj Y).iCycles q z₂) := by
+  have h₁ := ConcreteCategory.congr_hom (cyclesCross_iCycles
+    ((normalizedCubicalChainComplex R).obj X) ((normalizedCubicalChainComplex R).obj Y) p q (p + q)
+    rfl) (z₁ ⊗ₜ z₂)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.tensorHom_tmul] at h₁
+  have h₂ := ConcreteCategory.congr_hom (ι_cubicalCrossProduct_f (R := R) (X := X) (Y := Y)
+    (rfl : p + q = p + q))
+    (((normalizedCubicalChainComplex R).obj X).iCycles p z₁ ⊗ₜ
+      ((normalizedCubicalChainComplex R).obj Y).iCycles q z₂)
+  simp only [ModuleCat.hom_comp] at h₂
+  -- The cycles of the tensor product are named through `HomologicalComplex.tensorObj`, which agrees
+  -- with the monoidal tensor product only after unfolding, so the steps are chained by
+  -- transitivity rather than rewritten.
+  refine (moduleCat_iCycles_cyclesMap_apply _ _ _ _).trans ?_
+  refine ((congrArg _ h₁).trans h₂).trans ?_
+  exact (cubicalCrossProductSummand_apply R X Y p q (p + q) rfl _ _).trans
+    (NormalizedCubicalChain.cast_rfl R _)
+
+variable (R) in
+/-- **The cross product of the classes of two cycles.** For cycles `z₁` of `X` and `z₂` of `Y`, the
+cubical cross product of their classes is the class of any cycle `w` of `X × Y` whose underlying
+chain is the cross product of the chains of `z₁` and `z₂`. -/
+theorem homologyMap_cubicalCrossProduct_homologyCross_homologyπ_of_iCycles_eq {p q : ℕ}
+    (z₁ : ((normalizedCubicalChainComplex R).obj X).cycles p)
+    (z₂ : ((normalizedCubicalChainComplex R).obj Y).cycles q)
+    (w : ((normalizedCubicalChainComplex R).obj (X ⊗ Y)).cycles (p + q))
+    (hw : ((normalizedCubicalChainComplex R).obj (X ⊗ Y)).iCycles (p + q) w =
+      NormalizedCubicalChain.crossProduct X Y R p q
+        (((normalizedCubicalChainComplex R).obj X).iCycles p z₁)
+        (((normalizedCubicalChainComplex R).obj Y).iCycles q z₂)) :
+    homologyMap (cubicalCrossProduct R X Y) (p + q)
+        (homologyCross ((normalizedCubicalChainComplex R).obj X)
+          ((normalizedCubicalChainComplex R).obj Y) p q (p + q) rfl
+          (((normalizedCubicalChainComplex R).obj X).homologyπ p z₁ ⊗ₜ
+            ((normalizedCubicalChainComplex R).obj Y).homologyπ q z₂)) =
+      ((normalizedCubicalChainComplex R).obj (X ⊗ Y)).homologyπ (p + q) w := by
+  -- The cross product of the classes is the class of the cross product of the cycles.
+  have h₁ := ConcreteCategory.congr_hom (homologyπ_tensorHom_homologyCross
+    ((normalizedCubicalChainComplex R).obj X) ((normalizedCubicalChainComplex R).obj Y) p q (p + q)
+    rfl) (z₁ ⊗ₜ z₂)
+  rw [ConcreteCategory.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul] at h₁
+  rw [h₁]
+  have h₂ := ConcreteCategory.congr_hom (homologyπ_naturality (cubicalCrossProduct R X Y) (p + q))
+    ((cyclesCross ((normalizedCubicalChainComplex R).obj X)
+      ((normalizedCubicalChainComplex R).obj Y) p q (p + q) rfl).hom (z₁ ⊗ₜ z₂))
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h₂
+  exact h₂.trans (congrArg _ (moduleCat_iCycles_injective _ _
+    ((iCycles_cyclesMap_cubicalCrossProduct_cyclesCross R z₁ z₂).trans hw.symm)))
+
+variable (R) in
 /-- **The cross product of the classes of two cubes.** If cycles `z₁` of `X` and `z₂` of `Y` have
 the cubes `c` and `d` as underlying chains, then the cubical cross product of their classes is the
 class of any cycle of `X × Y` whose underlying chain is the cross product cube `c × d`. -/
@@ -280,35 +347,9 @@ theorem homologyMap_cubicalCrossProduct_homologyCross_homologyπ {p q : ℕ}
           ((normalizedCubicalChainComplex R).obj Y) p q (p + q) rfl
           (((normalizedCubicalChainComplex R).obj X).homologyπ p z₁ ⊗ₜ
             ((normalizedCubicalChainComplex R).obj Y).homologyπ q z₂)) =
-      ((normalizedCubicalChainComplex R).obj (X ⊗ Y)).homologyπ (p + q) w := by
-  -- The cross product of the classes is the class of the cross product of the cycles.
-  have h₁ := ConcreteCategory.congr_hom (homologyπ_tensorHom_homologyCross
-    ((normalizedCubicalChainComplex R).obj X) ((normalizedCubicalChainComplex R).obj Y) p q (p + q)
-    rfl) (z₁ ⊗ₜ z₂)
-  rw [ConcreteCategory.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul] at h₁
-  rw [h₁]
-  have h₂ := ConcreteCategory.congr_hom (homologyπ_naturality (cubicalCrossProduct R X Y) (p + q))
-    ((cyclesCross ((normalizedCubicalChainComplex R).obj X)
-      ((normalizedCubicalChainComplex R).obj Y) p q (p + q) rfl).hom (z₁ ⊗ₜ z₂))
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h₂
-  refine h₂.trans (congrArg _ (moduleCat_iCycles_injective _ _ ?_))
-  -- On chains, the cross product of the two cubes is the cube `c × d`.
-  have h₃ := ConcreteCategory.congr_hom (cyclesCross_iCycles
-    ((normalizedCubicalChainComplex R).obj X) ((normalizedCubicalChainComplex R).obj Y) p q (p + q)
-    rfl) (z₁ ⊗ₜ z₂)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.MonoidalCategory.tensorHom_tmul, hz₁, hz₂] at h₃
-  have h₄ := ConcreteCategory.congr_hom (ι_cubicalCrossProduct_f (R := R) (X := X) (Y := Y)
-    (rfl : p + q = p + q))
-    (NormalizedCubicalChain.ofCube X R c ⊗ₜ NormalizedCubicalChain.ofCube Y R d)
-  simp only [ModuleCat.hom_comp] at h₄
-  -- The cycles of the tensor product are named through `HomologicalComplex.tensorObj`, which agrees
-  -- with the monoidal tensor product only after unfolding, so the steps are chained by
-  -- transitivity rather than rewritten.
-  refine (moduleCat_iCycles_cyclesMap_apply _ _ _ _).trans ?_
-  refine ((congrArg _ h₃).trans h₄).trans ?_
-  refine (cubicalCrossProductSummand_apply R X Y p q (p + q) rfl _ _).trans ?_
-  rw [NormalizedCubicalChain.cast_rfl, NormalizedCubicalChain.crossProduct_ofCube, hw]
+      ((normalizedCubicalChainComplex R).obj (X ⊗ Y)).homologyπ (p + q) w :=
+  homologyMap_cubicalCrossProduct_homologyCross_homologyπ_of_iCycles_eq R z₁ z₂ w (by
+    rw [hw, hz₁, hz₂, NormalizedCubicalChain.crossProduct_ofCube])
 
 end TauCeti
 
