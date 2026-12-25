@@ -538,9 +538,8 @@ theorem exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub [CompleteSpace F] (hp
       Tendsto (fun k ↦ eLpNorm (fk k - f) 2 (mu.restrict s)) atTop (nhds 0) := by
   -- Replace `s` by a measurable set with the same restricted measure.
   obtain ⟨t, ht, hs, htR⟩ : ∃ t, mu.restrict t = mu.restrict s ∧ MeasurableSet t ∧ t ⊆ ball x₀ R :=
-    ⟨ball x₀ R ∩ toMeasurable mu s, by
-      rw [← Measure.restrict_restrict measurableSet_ball, Measure.restrict_toMeasurable_of_sfinite,
-        Measure.restrict_restrict measurableSet_ball, inter_eq_self_of_subset_right hsR],
+    ⟨ball x₀ R ∩ toMeasurable mu s, Measure.restrict_inter_toMeasurable
+        (ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono hsR)) measurableSet_ball hsR,
       measurableSet_ball.inter (measurableSet_toMeasurable _ _), inter_subset_left⟩
   have : Fact (1 ≤ p) := ⟨one_le_two.trans hp⟩
   rw [← ht] at hf ⊢

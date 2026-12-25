@@ -110,7 +110,7 @@ theorem exists_hasWeakFDerivOn_eLpNorm_le_of_hasWeakConjWirtingerDerivOn_of_le
   have hloc : LocallyIntegrableOn u V volume := h.locallyIntegrableOn.mono_set hVU'
   have hdir (v : ℂ) (hv : ‖v‖ₑ = 1) : ∃ g : ℂ → F, HasWeakLineDerivOn volume V u g v ∧
       eLpNorm g p (volume.restrict V) ≤ C₀ * (C * A) :=
-    hC₀ u hloc v _ hA fun φ => (hC u f hu hf hUeq φ v).trans_eq (by rw [hv, mul_one])
+    hC₀ u hloc v _ hA fun φ => (hC u f hu hUeq φ v).trans_eq (by rw [hv, mul_one])
   obtain ⟨g₁, hg₁, hg₁n⟩ := hdir 1 (by simp)
   obtain ⟨gI, hgI, hgIn⟩ := hdir I (by simp [eNorm_eq_nnNorm])
   let D : ℂ → ℂ →L[ℝ] F := fun z => reCLM.smulRight (g₁ z) + imCLM.smulRight (gI z)
