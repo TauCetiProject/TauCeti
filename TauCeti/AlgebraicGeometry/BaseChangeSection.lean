@@ -96,6 +96,12 @@ theorem baseChangeMap_comp (ψ : T'' ⟶ T') (φ : T' ⟶ T) :
     baseChangeMap f (ψ ≫ φ) = baseChangeMap f ψ ≫ baseChangeMap f φ := by
   apply pullback.hom_ext <;> simp
 
+/-- The map `φ × id_X` is the base change of `φ` along the projection `T ×_S X ⟶ T`. -/
+theorem isPullback_baseChangeMap (φ : T' ⟶ T) :
+    IsPullback (baseChangeMap f φ) (pullback.fst T'.hom f) (pullback.fst T.hom f) φ.left := by
+  rw [baseChangeMap_def]
+  exact Over.isPullback_pullback_map_left f φ
+
 end BaseChangeMap
 
 /-- The **graph** `T ⟶ T ×_S X` of a `T`-point `x : T ⟶ X` of `X` over `S`: the section of the

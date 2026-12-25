@@ -96,20 +96,20 @@ def baseChange (φ : S' ⟶ S) (hp : φ ≫ pole = pole') (hz : φ ≫ zero = ze
       E₂ := (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).obj E.E₂
       rank₀ := fun z ↦ (FiniteLocallyFreeSheaf.rank_pullback_apply _ _ z).trans (E.rank₀ _)
       rank₁ := fun z ↦ (FiniteLocallyFreeSheaf.rank_pullback_apply _ _ z).trans (E.rank₁ _)
-      poleMap := (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map E.poleMap
-      zeroMap := (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map E.zeroMap
+      map₀₁ := (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map E.map₀₁
+      map₂₁ := (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map E.map₂₁
       frobeniusIso := (frobeniusBaseChangeIso f ha φ).app E.E₀ ≪≫
         (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).mapIso E.frobeniusIso
-      isElementaryModification_poleMap :=
-        E.isElementaryModification_poleMap.pullback_baseChangeMap φ hp
-      isElementaryModification_zeroMap :=
-        E.isElementaryModification_zeroMap.pullback_baseChangeMap φ hz }
+      isElementaryModification_map₀₁ :=
+        E.isElementaryModification_map₀₁.pullback_baseChangeMap φ hp
+      isElementaryModification_map₂₁ :=
+        E.isElementaryModification_map₂₁.pullback_baseChangeMap φ hz }
   map {E F} ψ :=
     { hom₀ := (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map ψ.hom₀
       hom₁ := (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map ψ.hom₁
       hom₂ := (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map ψ.hom₂
-      poleMap_comm := by simp only [← Functor.map_comp, ψ.poleMap_comm]
-      zeroMap_comm := by simp only [← Functor.map_comp, ψ.zeroMap_comm]
+      map₀₁_comm := by simp only [← Functor.map_comp, ψ.map₀₁_comm]
+      map₂₁_comm := by simp only [← Functor.map_comp, ψ.map₂₁_comm]
       frobeniusIso_comm := by
         have h := (frobeniusBaseChangeIso f ha φ).hom.naturality ψ.hom₀
         simp only [Functor.comp_map] at h
@@ -124,8 +124,8 @@ def baseChangeId : baseChange (𝟙 S) (Category.id_comp pole) (Category.id_comp
     𝟭 (TwoLegShtuka ha pole zero r) :=
   NatIso.ofComponents (fun E ↦ isoMk ((pullbackBaseChangeMapId f S).app E.E₀)
       ((pullbackBaseChangeMapId f S).app E.E₁) ((pullbackBaseChangeMapId f S).app E.E₂)
-      ((pullbackBaseChangeMapId f S).hom.naturality E.poleMap)
-      ((pullbackBaseChangeMapId f S).hom.naturality E.zeroMap)
+      ((pullbackBaseChangeMapId f S).hom.naturality E.map₀₁)
+      ((pullbackBaseChangeMapId f S).hom.naturality E.map₂₁)
       (by exact baseChangeId_frobeniusIso_comm E))
     fun φ ↦ hom_ext ((pullbackBaseChangeMapId f S).hom.naturality φ.hom₀)
       ((pullbackBaseChangeMapId f S).hom.naturality φ.hom₁)
@@ -139,8 +139,8 @@ def baseChangeComp (ψ : S'' ⟶ S') (φ : S' ⟶ S) (hp : φ ≫ pole = pole') 
       baseChange (ψ ≫ φ) (by rw [Category.assoc, hp, hp']) (by rw [Category.assoc, hz, hz']) :=
   NatIso.ofComponents (fun E ↦ isoMk ((pullbackBaseChangeMapComp f ψ φ).app E.E₀)
       ((pullbackBaseChangeMapComp f ψ φ).app E.E₁) ((pullbackBaseChangeMapComp f ψ φ).app E.E₂)
-      ((pullbackBaseChangeMapComp f ψ φ).hom.naturality E.poleMap)
-      ((pullbackBaseChangeMapComp f ψ φ).hom.naturality E.zeroMap)
+      ((pullbackBaseChangeMapComp f ψ φ).hom.naturality E.map₀₁)
+      ((pullbackBaseChangeMapComp f ψ φ).hom.naturality E.map₂₁)
       (by exact baseChangeComp_frobeniusIso_comm ψ φ E))
     fun η ↦ hom_ext ((pullbackBaseChangeMapComp f ψ φ).hom.naturality η.hom₀)
       ((pullbackBaseChangeMapComp f ψ φ).hom.naturality η.hom₁)

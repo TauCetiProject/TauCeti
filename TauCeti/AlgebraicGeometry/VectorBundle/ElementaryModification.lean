@@ -25,10 +25,10 @@ _elementary modification along `γ`_ if it is injective and its cokernel is the 
 vector bundles on `S × X`, this is a modification of length one at the moving point: the
 one-step Hecke modification.
 
-The line bundle `L` is not part of the data. When `γ` is a section of a separated morphism
-`π : Z ⟶ S`, the cokernel `γ_* L` is flat over `S`, so an elementary modification `M ⟶ N` along `γ`
-with `N` quasi-coherent stays one after every base change `S' ⟶ S`, flat or not
-(`IsElementaryModification.pullback`).
+The line bundle `L` is not part of the data. When `γ` is a section of a morphism `π : Z ⟶ S` and is
+affine, as it is for separated `π`, the cokernel `γ_* L` is flat over `S`, so an elementary
+modification `M ⟶ N` along `γ` with `N` quasi-coherent stays one after every base change `S' ⟶ S`,
+flat or not (`IsElementaryModification.pullback`).
 
 ## Main declarations
 
@@ -97,17 +97,17 @@ theorem isElementaryModification_iff_of_iso {M' N' : Z.Modules} {f' : M' ⟶ N'}
     infer_instance
   · exact mono_of_mono_fac w
 
-/-- **Base change of elementary modifications.** Let `γ` be a section of a separated morphism
-`π : Z ⟶ S`, let `Z' = Z ×[S] S'`, and let `γ'` be the section of `Z' ⟶ S'` induced by `γ`. If
-`f : M ⟶ N` is an elementary modification along `γ` with `N` quasi-coherent, then its pullback to
-`Z'` is an elementary modification along `γ'`. No flatness of `S' ⟶ S` is needed. -/
-theorem IsElementaryModification.pullback {π : Z ⟶ S} [IsSeparated π] {π' : Z' ⟶ S'} {g : S' ⟶ S}
+/-- **Base change of elementary modifications.** Let `γ` be a section of `π : Z ⟶ S` that is an
+affine morphism, for instance any section of a separated `π`. Let `Z' = Z ×[S] S'`, and let `γ'` be
+the section of `Z' ⟶ S'` induced by `γ`. If `f : M ⟶ N` is an elementary modification along `γ` with
+`N` quasi-coherent, then its pullback to `Z'` is an elementary modification along `γ'`. No flatness
+of `S' ⟶ S` is needed. -/
+theorem IsElementaryModification.pullback [IsAffineHom γ] {π : Z ⟶ S} {π' : Z' ⟶ S'} {g : S' ⟶ S}
     {g' : Z' ⟶ Z} {γ' : S' ⟶ Z'} (hf : IsElementaryModification γ f) [N.IsQuasicoherent]
     (H : IsPullback g' π' π g) (hγ : γ ≫ π = 𝟙 S) (hγ' : γ' ≫ π' = 𝟙 S')
     (w : γ' ≫ g' = g ≫ γ) :
     IsElementaryModification γ' ((Scheme.Modules.pullback g').map f) := by
   obtain ⟨L, hL, q, hq, hS⟩ := isElementaryModification_iff_exists_shortExact.mp hf
-  have := γ.isClosedImmersion_of_comp_eq_id hγ
   have : M.IsQuasicoherent := (isQuasicoherent Z).prop_of_iso
     ((kernelIsKernel q).conePointUniqueUpToIso hS.fIsKernel)
     (inferInstanceAs (kernel q).IsQuasicoherent)
@@ -150,10 +150,11 @@ theorem IsElementaryModification.pullback_baseChangeMap {B X : Scheme.{u}} {f : 
     IsElementaryModification (graphSection x')
       ((FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map j).hom := by
   subst hx
+  have := (graphSection x).isClosedImmersion_of_comp_eq_id (graphSection_fst x)
+  refine (isElementaryModification_pullback_map_hom_iff _ j).mpr
+    (hj.pullback (isPullback_baseChangeMap f φ) (graphSection_fst x) (graphSection_fst (φ ≫ x)) ?_)
   rw [baseChangeMap_def]
-  exact (isElementaryModification_pullback_map_hom_iff _ j).mpr
-    (hj.pullback (Over.isPullback_pullback_map_left f φ) (graphSection_fst x)
-      (graphSection_fst (φ ≫ x)) (graphSection_comp_pullback_map φ x))
+  exact graphSection_comp_pullback_map φ x
 
 /-- The ideal sheaf `I ⟶ 𝒪_X` of a closed subscheme `V(I)` is an elementary modification along the
 inclusion `V(I) ⟶ X`: its cokernel is the direct image of the structure sheaf of `V(I)`. -/

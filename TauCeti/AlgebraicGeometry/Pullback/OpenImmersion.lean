@@ -10,10 +10,11 @@ public import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 
 /-!
-# Pullback pasting along an open immersion into a fibre product
+# Open subschemes of fibre products
 
-For an open immersion `i : V ⟶ X ×_S U` and a morphism `ψ : U' ⟶ U`, the pullback of `V → U`
-along `ψ` is open in `X ×_S U'`, by pasting the two pullback squares.
+For opens `U` of `X` and `V` of `Y`, the open subscheme `U ×_S V` of `X ×_S Y` is the intersection
+of the inverse images of `U` and `V`. For an open immersion `i : V ⟶ X ×_S U` and a morphism `ψ : U'
+⟶ U`, the pullback of `V → U` along `ψ` is open in `X ×_S U'`, by pasting the two pullback squares.
 
 For a cartesian square `X' = X ×_S S'`, the fibre products `U ×_W W'` of affine opens `U` of `X` and
 `W'` of `S'` lying over an affine open `W` of `S` form an affine open cover of `X'`.
@@ -22,6 +23,8 @@ For a cartesian square `X' = X ×_S S'`, the fibre products `U ×_W W'` of affin
 
 * `AlgebraicGeometry.Scheme.Pullback.exists_isOpenImmersion_pullback_of_isOpenImmersion`: the open
   immersion of `V ×_U U'` into `X ×_S U'`, compatible with both projections.
+* `AlgebraicGeometry.Scheme.Pullback.opensRange_map`: the pullback of two open immersions has image
+  the intersection of the inverse images of their ranges.
 * `CategoryTheory.IsPullback.isAffineOpen_preimage_inf_preimage`: in a cartesian square, the open
   of `X'` over affine opens `U` and `W'` lying over an affine open of `S` is affine.
 * `CategoryTheory.CommSq.iSup_preimage_inf_preimage_affineOpens_eq_top`: these opens cover `X'`.

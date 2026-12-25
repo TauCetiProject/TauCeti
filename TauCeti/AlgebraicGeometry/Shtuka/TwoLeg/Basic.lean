@@ -81,16 +81,16 @@ structure TwoLegShtuka (ha : Nat.card k = p ^ a) (pole zero : S ⟶ Over.mk f) (
   rank₀ : ∀ z, E₀.rank z = r
   rank₁ : ∀ z, E₁.rank z = r
   /-- The modification `E₀ ⟶ E₁` at the pole. -/
-  poleMap : E₀ ⟶ E₁
+  map₀₁ : E₀ ⟶ E₁
   /-- The modification `E₂ ⟶ E₁` at the zero. -/
-  zeroMap : E₂ ⟶ E₁
+  map₂₁ : E₂ ⟶ E₁
   /-- The isomorphism `(Frob_S × id_X)^* E₀ ≅ E₂`. -/
   frobeniusIso :
     (FiniteLocallyFreeSheaf.pullback (frobeniusBaseChangeMap f ha S)).obj E₀ ≅ E₂
-  isElementaryModification_poleMap :
-    Scheme.Modules.IsElementaryModification (graphSection pole) poleMap.hom
-  isElementaryModification_zeroMap :
-    Scheme.Modules.IsElementaryModification (graphSection zero) zeroMap.hom
+  isElementaryModification_map₀₁ :
+    Scheme.Modules.IsElementaryModification (graphSection pole) map₀₁.hom
+  isElementaryModification_map₂₁ :
+    Scheme.Modules.IsElementaryModification (graphSection zero) map₂₁.hom
 
 namespace TwoLegShtuka
 
@@ -102,13 +102,13 @@ theorem rank₂ (E : TwoLegShtuka ha pole zero r) (z : ↥(pullback S.hom f)) : 
     ((ObjectProperty.ι _).mapIso E.frobeniusIso), FiniteLocallyFreeSheaf.rank_pullback_apply]
   exact E.rank₀ _
 
-instance (E : TwoLegShtuka ha pole zero r) : Mono E.poleMap :=
-  have := E.isElementaryModification_poleMap.mono
-  (ObjectProperty.ι _).mono_of_mono_map (inferInstanceAs (Mono E.poleMap.hom))
+instance (E : TwoLegShtuka ha pole zero r) : Mono E.map₀₁ :=
+  have := E.isElementaryModification_map₀₁.mono
+  (ObjectProperty.ι _).mono_of_mono_map (inferInstanceAs (Mono E.map₀₁.hom))
 
-instance (E : TwoLegShtuka ha pole zero r) : Mono E.zeroMap :=
-  have := E.isElementaryModification_zeroMap.mono
-  (ObjectProperty.ι _).mono_of_mono_map (inferInstanceAs (Mono E.zeroMap.hom))
+instance (E : TwoLegShtuka ha pole zero r) : Mono E.map₂₁ :=
+  have := E.isElementaryModification_map₂₁.mono
+  (ObjectProperty.ι _).mono_of_mono_map (inferInstanceAs (Mono E.map₂₁.hom))
 
 /-- A morphism of two-leg shtukas: maps of the three bundles that commute with the two
 modifications and with the Frobenius isomorphisms. -/
@@ -120,13 +120,13 @@ structure Hom (E F : TwoLegShtuka ha pole zero r) where
   hom₁ : E.E₁ ⟶ F.E₁
   /-- The map of the bundles `E₂`. -/
   hom₂ : E.E₂ ⟶ F.E₂
-  poleMap_comm : E.poleMap ≫ hom₁ = hom₀ ≫ F.poleMap := by cat_disch
-  zeroMap_comm : E.zeroMap ≫ hom₁ = hom₂ ≫ F.zeroMap := by cat_disch
+  map₀₁_comm : E.map₀₁ ≫ hom₁ = hom₀ ≫ F.map₀₁ := by cat_disch
+  map₂₁_comm : E.map₂₁ ≫ hom₁ = hom₂ ≫ F.map₂₁ := by cat_disch
   frobeniusIso_comm : E.frobeniusIso.hom ≫ hom₂ =
     (FiniteLocallyFreeSheaf.pullback (frobeniusBaseChangeMap f ha S)).map hom₀ ≫
       F.frobeniusIso.hom := by cat_disch
 
-attribute [reassoc] Hom.poleMap_comm Hom.zeroMap_comm Hom.frobeniusIso_comm
+attribute [reassoc] Hom.map₀₁_comm Hom.map₂₁_comm Hom.frobeniusIso_comm
 
 instance : Category (TwoLegShtuka ha pole zero r) where
   Hom := Hom
@@ -135,8 +135,8 @@ instance : Category (TwoLegShtuka ha pole zero r) where
     { hom₀ := φ.hom₀ ≫ ψ.hom₀
       hom₁ := φ.hom₁ ≫ ψ.hom₁
       hom₂ := φ.hom₂ ≫ ψ.hom₂
-      poleMap_comm := by simp [Hom.poleMap_comm, Hom.poleMap_comm_assoc]
-      zeroMap_comm := by simp [Hom.zeroMap_comm, Hom.zeroMap_comm_assoc]
+      map₀₁_comm := by simp [Hom.map₀₁_comm, Hom.map₀₁_comm_assoc]
+      map₂₁_comm := by simp [Hom.map₂₁_comm, Hom.map₂₁_comm_assoc]
       frobeniusIso_comm := by simp [Hom.frobeniusIso_comm, Hom.frobeniusIso_comm_assoc] }
 
 /-- Two morphisms of shtukas are equal if they agree on the three bundles. -/
@@ -171,9 +171,9 @@ subsheaves of `E₁`. -/
 theorem hom_ext_of_hom₁ {E F : TwoLegShtuka ha pole zero r} {φ ψ : E ⟶ F}
     (h : φ.hom₁ = ψ.hom₁) : φ = ψ := by
   ext1
-  · rw [← cancel_mono F.poleMap, ← φ.poleMap_comm, ← ψ.poleMap_comm, h]
+  · rw [← cancel_mono F.map₀₁, ← φ.map₀₁_comm, ← ψ.map₀₁_comm, h]
   · exact h
-  · rw [← cancel_mono F.zeroMap, ← φ.zeroMap_comm, ← ψ.zeroMap_comm, h]
+  · rw [← cancel_mono F.map₂₁, ← φ.map₂₁_comm, ← ψ.map₂₁_comm, h]
 
 variable (ha pole zero r) in
 /-- The functor sending a two-leg shtuka to its bundle `E₀`. -/
@@ -203,8 +203,8 @@ def π₂ : TwoLegShtuka ha pole zero r ⥤ FiniteLocallyFreeSheaf (pullback S.h
 the Frobenius isomorphisms give an isomorphism of shtukas. -/
 @[expose, simps]
 def isoMk {E F : TwoLegShtuka ha pole zero r} (e₀ : E.E₀ ≅ F.E₀) (e₁ : E.E₁ ≅ F.E₁)
-    (e₂ : E.E₂ ≅ F.E₂) (h : E.poleMap ≫ e₁.hom = e₀.hom ≫ F.poleMap)
-    (h' : E.zeroMap ≫ e₁.hom = e₂.hom ≫ F.zeroMap)
+    (e₂ : E.E₂ ≅ F.E₂) (h : E.map₀₁ ≫ e₁.hom = e₀.hom ≫ F.map₀₁)
+    (h' : E.map₂₁ ≫ e₁.hom = e₂.hom ≫ F.map₂₁)
     (hσ : E.frobeniusIso.hom ≫ e₂.hom =
       (FiniteLocallyFreeSheaf.pullback (frobeniusBaseChangeMap f ha S)).map e₀.hom ≫
         F.frobeniusIso.hom) :
@@ -214,8 +214,8 @@ def isoMk {E F : TwoLegShtuka ha pole zero r} (e₀ : E.E₀ ≅ F.E₀) (e₁ :
     { hom₀ := e₀.inv
       hom₁ := e₁.inv
       hom₂ := e₂.inv
-      poleMap_comm := by rw [Iso.eq_inv_comp, ← reassoc_of% h, e₁.hom_inv_id, Category.comp_id]
-      zeroMap_comm := by rw [Iso.eq_inv_comp, ← reassoc_of% h', e₁.hom_inv_id, Category.comp_id]
+      map₀₁_comm := by rw [Iso.eq_inv_comp, ← reassoc_of% h, e₁.hom_inv_id, Category.comp_id]
+      map₂₁_comm := by rw [Iso.eq_inv_comp, ← reassoc_of% h', e₁.hom_inv_id, Category.comp_id]
       frobeniusIso_comm := by
         rw [← Functor.mapIso_inv, Iso.eq_inv_comp, Functor.mapIso_hom, ← reassoc_of% hσ,
           e₂.hom_inv_id, Category.comp_id] }
@@ -230,7 +230,7 @@ theorem isIso_iff {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
     rw [φ.frobeniusIso_comm]
     infer_instance
   have : IsIso φ.hom₂ := IsIso.of_isIso_comp_left E.frobeniusIso.hom _
-  exact (isoMk (asIso φ.hom₀) (asIso φ.hom₁) (asIso φ.hom₂) φ.poleMap_comm φ.zeroMap_comm
+  exact (isoMk (asIso φ.hom₀) (asIso φ.hom₁) (asIso φ.hom₂) φ.map₀₁_comm φ.map₂₁_comm
     φ.frobeniusIso_comm).isIso_hom
 
 /-- **Shtukas with coinciding legs.** Let `V` be a vector bundle of rank `r` on `X`, and let
@@ -249,12 +249,12 @@ def ofModification (ha : Nat.card k = p ^ a) (x : S ⟶ Over.mk f) (V : FiniteLo
   E₂ := (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).obj V
   rank₀ z := (FiniteLocallyFreeSheaf.rank_pullback_apply _ V z).trans (hV _)
   rank₁ := hE₁
-  poleMap := j
-  zeroMap := j
+  map₀₁ := j
+  map₂₁ := j
   frobeniusIso := (FiniteLocallyFreeSheaf.pullbackSndBaseChangeMapIso f
     (qPowerFrobeniusOver k a ha S)).app V
-  isElementaryModification_poleMap := hj
-  isElementaryModification_zeroMap := hj
+  isElementaryModification_map₀₁ := hj
+  isElementaryModification_map₂₁ := hj
 
 end TwoLegShtuka
 
