@@ -20,9 +20,9 @@ even when `R` has zero divisors or positive characteristic. When `M` is moreover
 finitely many of them are nonzero. Mathlib's `Module.End.eigenspaces_iSupIndep` needs instead
 that `R` is a domain and `M` is `R`-torsion-free.
 
-Without torsion-freeness the eigenspaces at the integers can still decompose `M`, but for nontrivial
-`M` only if `R` has characteristic zero: in characteristic `q > 0` the eigenspaces at `j` and
-`j + q` coincide.
+The results on decompositions do not assume that `M` is torsion-free. If the eigenspaces at the
+integers decompose a nontrivial `M`, then `R` has characteristic zero: in characteristic `q > 0` the
+eigenspaces at `j` and `j + q` coincide.
 
 ## Main results
 
