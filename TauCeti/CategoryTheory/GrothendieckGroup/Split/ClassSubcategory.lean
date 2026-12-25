@@ -114,33 +114,19 @@ theorem range_map_ι_classSubcategory (F : B ⥤ C) [F.PreservesZeroMorphisms]
     (map.{w, w} (classSubcategory H).ι).range = H := by
   have hof {X : C} (hX : of X ∈ H) : of X ∈ (map.{w, w} (classSubcategory H).ι).range :=
     ⟨of ⟨X, hX⟩, map_of _ _⟩
-  -- Modulo the image, every class is zero or the class of an object: `-[X]` is the class of a
-  -- complement of `X` in an object of the image of `F`.
-  have key (x : SplitK0 C) : x ∈ (map.{w, w} (classSubcategory H).ι).range ∨
-      ∃ X : C, x - of X ∈ (map.{w, w} (classSubcategory H).ι).range := by
-    induction x using induction_on with
-    | zero => exact .inl (zero_mem _)
-    | of X => exact .inr ⟨X, by simp⟩
-    | add x y hx hy =>
-      obtain hx | ⟨X, hx⟩ := hx <;> obtain hy | ⟨Y, hy⟩ := hy
-      · exact .inl (add_mem hx hy)
-      · exact .inr ⟨Y, by simpa [add_sub_assoc] using add_mem hx hy⟩
-      · exact .inr ⟨X, by simpa [sub_add_eq_add_sub] using add_mem hx hy⟩
-      · exact .inr ⟨X ⊞ Y, by simpa [add_sub_add_comm] using add_mem hx hy⟩
-    | neg x hx =>
-      obtain hx | ⟨X, hx⟩ := hx
-      · exact .inl (neg_mem hx)
-      · obtain ⟨Y, P, ⟨e⟩⟩ := Functor.IsSummandDense.exists_biprod_iso F X
-        have hXY : of (X ⊞ Y) ∈ H := (essImage_le_classSubcategory_iff F).2 h _ ⟨P, ⟨e.symm⟩⟩
-        refine .inr ⟨Y, ?_⟩
-        convert sub_mem (neg_mem hx) (hof hXY) using 1
-        rw [of_biprod]
-        abel
   refine le_antisymm (range_map_ι_classSubcategory_le H) fun x hx ↦ ?_
-  obtain hx' | ⟨X, hX⟩ := key x
-  · exact hx'
-  · rw [← sub_add_cancel x (of X)]
-    exact add_mem hX (hof (by simpa using sub_mem hx (range_map_ι_classSubcategory_le H hX)))
+  cases isEmpty_or_nonempty C with
+  | inl _ =>
+    have h0 := closure_range_of (C := C)
+    rw [Set.range_eq_empty, AddSubgroup.closure_empty] at h0
+    exact (h0.ge.trans bot_le) (AddSubgroup.mem_top x)
+  | inr _ =>
+    -- Add to both objects of a difference `[X] - [Z]` a complement `Y` of `Z` in the image of `F`.
+    obtain ⟨X, Z, rfl⟩ := exists_eq_sub_of_nonempty x
+    obtain ⟨Y, P, ⟨e⟩⟩ := Functor.IsSummandDense.exists_biprod_iso F Z
+    have hZY : of (Z ⊞ Y) ∈ H := (essImage_le_classSubcategory_iff F).2 h _ ⟨P, ⟨e.symm⟩⟩
+    have hXY : of (X ⊞ Y) ∈ H := by simpa [← add_assoc] using add_mem hx hZY
+    simpa using sub_mem (hof hXY) (hof hZY)
 
 end Range
 

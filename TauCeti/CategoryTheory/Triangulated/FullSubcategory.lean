@@ -112,9 +112,6 @@ instance isTriangulatedClosed₃_retractClosure [P.IsTriangulatedClosed₃] :
 
 /-- **The retract closure of a triangulated subcategory is triangulated.** -/
 instance isTriangulated_retractClosure [P.IsTriangulated] : P.retractClosure.IsTriangulated where
-  exists_zero :=
-    have ⟨Z, hZ, h⟩ := P.exists_prop_of_containsZero
-    ⟨Z, hZ, P.le_retractClosure _ h⟩
   toIsTriangulatedClosed₂ := .of_isTriangulatedClosed₃
 
 end CategoryTheory.ObjectProperty

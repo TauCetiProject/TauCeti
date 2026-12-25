@@ -149,9 +149,7 @@ instance [HasBinaryBiproducts C] : HasBinaryBiproducts (Karoubi C) where
 /-- The embedding `toKaroubi` is summand-dense: the object `(X, p)` is complemented in `X` by
 `(X, 1 - p)`. -/
 instance isSummandDense_toKaroubi [HasBinaryBiproducts C] : (toKaroubi C).IsSummandDense where
-  -- `decomposition` uses its own choice of the biproduct `P ⊞ P.complement`.
-  exists_biprod_mem_essImage P := ⟨P.complement, P.X, ⟨(decomposition P).symm ≪≫
-    biprod.mapIso (Iso.refl _) (Iso.refl _)⟩⟩
+  exists_biprod_mem_essImage P := ⟨P.complement, P.X, ⟨(decomposition P).symm⟩⟩
 
 /-- Binary biproducts in `C` give finite biproducts in `Karoubi C` once the completion has a
 zero object. Asking for the zero object in the completion lets instance search use either
