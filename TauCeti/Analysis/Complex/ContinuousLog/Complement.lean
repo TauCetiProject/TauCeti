@@ -52,12 +52,16 @@ open Bornology Metric Set Topology
 variable {C : Set ℂ} {p q : ℂ}
 
 /-- **The Borsuk map has a continuous logarithm off a connected set joining its two points.** Let
-`C` be bounded and preconnected, with `q` in its closure but not in `C`, and with `p ≠ q` in its
+`C` be bounded and preconnected, with `q` in its closure but not in `C`, and with `p` in its
 closure. Then `z ↦ (z - p) / (z - q)` has a continuous logarithm on the complement of
 `closure C`. -/
 theorem hasContinuousLogOn_sub_div_sub_compl_closure (hCc : IsPreconnected C)
-    (hCb : IsBounded C) (hqC : q ∈ closure C) (hqC' : q ∉ C) (hpC : p ∈ closure C)
-    (hpq : p ≠ q) : HasContinuousLogOn (fun z => (z - p) / (z - q)) (closure C)ᶜ := by
+    (hCb : IsBounded C) (hqC : q ∈ closure C) (hqC' : q ∉ C) (hpC : p ∈ closure C) :
+    HasContinuousLogOn (fun z => (z - p) / (z - q)) (closure C)ᶜ := by
+  rcases eq_or_ne p q with rfl | hpq
+  · -- the Borsuk map is constant
+    refine hasContinuousLogOn_iff.mpr ⟨fun _ => 0, continuousOn_const, fun z hz => ?_⟩
+    simp [div_self (sub_ne_zero.mpr (ne_of_mem_of_not_mem hpC hz).symm)]
   set A : Set ℂ := {w : ℂ | w ≠ 0 ∧ q + w⁻¹ ∈ closure C}
   have hA : IsClosed A := isClosed_setOf_ne_zero_and_add_inv_mem isClosed_closure hCb.closure q
   -- the inversion of `C` is a preconnected unbounded subset of `A`, dense in `A`
@@ -151,6 +155,6 @@ theorem hasContinuousLogOn_sub_div_sub_compl_range (γ : Path p q) :
   refine (hasContinuousLogOn_sub_div_sub_compl_closure
     (isPreconnected_Ico.image _ γ.continuous_extend.continuousOn)
     ((isCompact_range γ.continuous).isBounded.subset (subset_closure.trans hCrange))
-    hqC hqC' hpC hpq).mono (compl_subset_compl.mpr hCrange)
+    hqC hqC' hpC).mono (compl_subset_compl.mpr hCrange)
 
 end Path

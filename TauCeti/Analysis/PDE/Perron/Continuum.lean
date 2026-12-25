@@ -105,9 +105,8 @@ private lemma hasContinuousLogOn_compl_union_segment {K : Set ℂ} (hK : IsPreco
       rcases this with h | h
       · exact absurd h.symm hθ.2.ne
       · exact hqK (h ▸ subset_closure hk)
-  have hpq : p ≠ q := fun h ↦ hqK (h ▸ hp)
   refine (hasContinuousLogOn_sub_div_sub_compl_closure hC hCb hqC hqC'
-    (closure_mono subset_union_left hp) hpq).mono (compl_subset_compl.2 ?_)
+    (closure_mono subset_union_left hp)).mono (compl_subset_compl.2 ?_)
   rw [closure_union]
   refine union_subset_union_right _ ((isCompact_segment ℝ k q).isClosed.closure_subset_iff.2 ?_)
   rw [segment_eq_image']
