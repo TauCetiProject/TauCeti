@@ -494,8 +494,7 @@ theorem exists_linearEquiv_pi_elementaryDivisors (hM : IsFiniteLength R M) :
         (LinearMap.single R (fun _ ↦ R) ⟨0, Nat.pos_of_ne_zero hn⟩))
       (f.symm.injective.comp (LinearMap.inl_injective.comp fun _ _ h ↦ Pi.single_injective _ h)))
   let g : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i := f.trans <| LinearEquiv.uniqueProd.trans <|
-    LinearEquiv.piCongrRight fun i ↦ quotEquivOfEq _ _
-      (Ideal.submodule_span_eq.trans (hϖ.span_pow_eq_maximalIdeal_pow (e i)))
+    hϖ.piQuotientSpanPowEquiv e
   refine ⟨m, e, ?_, ⟨g⟩⟩
   rw [elementaryDivisors_eq_of_linearEquiv g, eq_comm, Multiset.filter_eq_self]
   simp [he]

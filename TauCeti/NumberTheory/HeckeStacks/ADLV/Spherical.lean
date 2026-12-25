@@ -369,8 +369,8 @@ theorem mem_wittSphericalLocus_zero_iff :
   rw [mem_wittSphericalLocus, hasWittRelativePosition_zero_iff hS, eq_comm]
 
 /-- For `b = p^ν` diagonal, `bσ` sends the standard lattice to the diagonal lattice `p^ν Λ₀`. -/
-theorem wittFrobeniusTwist_wittMapGL_diagGL_standard (S : Type*) [CommRing S] [IsReduced S]
-    [Algebra k S] (r : ℕ) (ν : ι → ℤ) :
+theorem wittFrobeniusTwist_wittMapGL_diagGL_standard (S : Type*) [CommRing S] [Algebra k S]
+    [FaithfulSMul (𝕎 S) (Localization.Away (p : 𝕎 S))] (r : ℕ) (ν : ι → ℤ) :
     wittFrobeniusTwist r (wittMapGL S (GeneralLinearGroup.diagonal fun i ↦
       (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 k))
         (p : 𝕎 k)).unit ^ ν i)) (standard (𝕎 S) (Localization.Away (p : 𝕎 S)) ι) =

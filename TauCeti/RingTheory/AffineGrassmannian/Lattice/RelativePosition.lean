@@ -27,8 +27,8 @@ standard lattice to `Λ` and the lattice `diag(ξ^a) Bⁿ` to `Λ'`. Equivalentl
 `e` such that `ξ ^ aᵢ eᵢ` is a basis of `Λ'`. For `Λ = g Bⁿ` and `Λ' = g' Bⁿ` this says that
 `g⁻¹ g'` lies in the double coset `GLₙ(B) diag(ξ^a) GLₙ(B)`
 (`TauCeti.ProjectiveLattice.hasRelativePosition_smul_standard_iff`). The relation is invariant
-under `GLₙ(K)` and under permuting `a`, and it is preserved by base change of lattices in `B[1/m]ⁿ`
-along ring maps `B → B'`. Rescaling `Λ'` by `ξ ^ m` adds `m` to every exponent. If `a` is natural,
+under `GLₙ(K)` and under permuting `a`, and it is preserved by base change of lattices along ring
+maps `B → B'`. Rescaling `Λ'` by `ξ ^ m` adds `m` to every exponent. If `a` is natural,
 the quotient `Λ ⧸ Λ'` is `∏ B ⧸ (ξ ^ aᵢ)`.
 
 They are in relative position *at most* `μ` (`TauCeti.ProjectiveLattice.HasRelativePositionLE`)
@@ -58,9 +58,12 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
 * `TauCeti.ProjectiveLattice.hasRelativePosition_smul_standard_iff`: the double coset form.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.exists_det_eq`: the determinants of the two
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
+* `TauCeti.ProjectiveLattice.HasRelativePosition.baseChange`,
+  `TauCeti.ProjectiveLattice.HasRelativePositionLE.baseChange`: preservation under base change of
+  lattices along `B → B'`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.awayNatCastBaseChange`,
-  `TauCeti.ProjectiveLattice.HasRelativePositionLE.awayNatCastBaseChange`: preservation under base
-  change of lattices in `B[1/m]ⁿ`.
+  `TauCeti.ProjectiveLattice.HasRelativePositionLE.awayNatCastBaseChange`: the same for lattices in
+  `B[1/m]ⁿ`.
 * `TauCeti.ProjectiveLattice.exists_hasRelativePosition`,
   `TauCeti.ProjectiveLattice.exists_monotone_hasRelativePosition`,
   `TauCeti.ProjectiveLattice.HasRelativePosition.exists_perm`: over a discrete valuation ring the
@@ -235,6 +238,18 @@ theorem HasRelativePosition.nonempty_relQuotient_equiv {a : n → ℕ}
   exact ⟨(LinearMap.mapSubquotientEquivOfInjective _ (LinearEquiv.injective _) _ _).trans
     (relQuotientDiagonalEquiv a hξ)⟩
 
+/-- Base change of lattices along `B → B'` preserves the relative position. -/
+theorem HasRelativePosition.baseChange (h : HasRelativePosition hξ a Λ Λ') {B' K' : Type*}
+    [CommRing B'] [CommRing K'] [Algebra B' K'] [Algebra B B'] [Algebra K K'] [Algebra B K']
+    [IsScalarTower B K K'] [IsScalarTower B B' K'] (S : Submonoid B) [IsLocalization S K]
+    [IsLocalization (Algebra.algebraMapSubmonoid B' S) K'] [FaithfulSMul B' K']
+    (hξ' : IsUnit (algebraMap B' K' (algebraMap B B' ξ))) :
+    HasRelativePosition hξ' a (Λ.baseChange B' S (.finitePow n (.linearMap K K')))
+      (Λ'.baseChange B' S (.finitePow n (.linearMap K K'))) := by
+  obtain ⟨g, rfl, rfl⟩ := h
+  exact ⟨GeneralLinearGroup.map (algebraMap K K') g, by rw [baseChange_GL_smul, baseChange_standard],
+    by rw [baseChange_GL_smul, baseChange_diagonal S a hξ hξ']⟩
+
 /-- Base change of lattices in `B[1/m]ⁿ` along a ring map `f : B → B'` preserves the relative
 position. -/
 theorem HasRelativePosition.awayNatCastBaseChange {B B' : Type*} [CommRing B] [CommRing B']
@@ -245,10 +260,13 @@ theorem HasRelativePosition.awayNatCastBaseChange {B B' : Type*} [CommRing B] [C
     (h : HasRelativePosition hB a Λ Λ') (f : B →+* B')
     (hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m)) :
     HasRelativePosition hB' a (Λ.awayNatCastBaseChange f) (Λ'.awayNatCastBaseChange f) := by
-  obtain ⟨g, rfl, rfl⟩ := h
-  exact ⟨GeneralLinearGroup.map (Localization.awayNatCastMap m f) g,
-    by rw [awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard],
-    by rw [awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_diagonal]⟩
+  let := f.toAlgebra
+  let := (Localization.awayNatCastMap m f).toAlgebra
+  have := Localization.isScalarTower_awayNatCastMap m f
+  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast m f
+  rw [awayNatCastBaseChange_eq_baseChange, awayNatCastBaseChange_eq_baseChange]
+  simpa only [map_natCast] using
+    h.baseChange (B' := B') (Submonoid.powers (m : B)) (by rwa [map_natCast])
 
 /-- **Bounded relative position.** For `μ : n → ℤ`, the lattices `Λ` and `Λ'` are in relative
 position at most `μ` when they are in relative position `a` for some `a` majorized by `μ`. For
@@ -303,6 +321,17 @@ theorem hasRelativePositionLE_comm :
     HasRelativePositionLE hξ (-μ) Λ' Λ ↔ HasRelativePositionLE hξ μ Λ Λ' :=
   ⟨fun ⟨a, ha, haμ⟩ ↦ ⟨-a, ha.symm, majorizes_neg_iff.mp (by rwa [neg_neg])⟩,
     fun ⟨a, ha, haμ⟩ ↦ ⟨-a, ha.symm, majorizes_neg_iff.mpr haμ⟩⟩
+
+/-- Base change of lattices along `B → B'` preserves the bounds on the relative position. -/
+theorem HasRelativePositionLE.baseChange (h : HasRelativePositionLE hξ μ Λ Λ') {B' K' : Type*}
+    [CommRing B'] [CommRing K'] [Algebra B' K'] [Algebra B B'] [Algebra K K'] [Algebra B K']
+    [IsScalarTower B K K'] [IsScalarTower B B' K'] (S : Submonoid B) [IsLocalization S K]
+    [IsLocalization (Algebra.algebraMapSubmonoid B' S) K'] [FaithfulSMul B' K']
+    (hξ' : IsUnit (algebraMap B' K' (algebraMap B B' ξ))) :
+    HasRelativePositionLE hξ' μ (Λ.baseChange B' S (.finitePow n (.linearMap K K')))
+      (Λ'.baseChange B' S (.finitePow n (.linearMap K K'))) :=
+  let ⟨a, ha, haμ⟩ := h
+  ⟨a, ha.baseChange S hξ', haμ⟩
 
 /-- Base change of lattices in `B[1/m]ⁿ` along a ring map `f : B → B'` preserves the bounds on
 the relative position. -/
@@ -385,31 +414,6 @@ theorem HasRelativePosition.hasRelativePosition_iff_exists_perm
   rintro ⟨σ, rfl⟩
   exact (hasRelativePosition_comp_perm_iff σ).mp ha
 
-/-- Over a discrete valuation ring, if `Λ` and `Λ'` are in relative position `a`, they are in
-relative position at most `b` exactly when `a` is majorized by `b`. -/
-theorem HasRelativePosition.hasRelativePositionLE_iff_majorizes
-    (ha : HasRelativePosition hξ a Λ Λ') (hϖ : Irreducible ϖ) :
-    HasRelativePositionLE hξ b Λ Λ' ↔ Majorizes a b := by
-  refine ⟨?_, fun h ↦ ⟨a, ha, h⟩⟩
-  rintro ⟨c, hc, hcb⟩
-  obtain ⟨σ, rfl⟩ := ha.exists_perm hc hϖ
-  exact (majorizes_comp_perm_left_iff σ).mpr hcb
-
-/-- **Exact relative position from the bounded ones.** Over a discrete valuation ring, two lattices
-are in relative position `μ` exactly when they are in relative position at most `μ` but not at
-most any `ν` strictly majorized by `μ`. -/
-theorem hasRelativePosition_iff_forall_not_hasRelativePositionLE (hϖ : Irreducible ϖ) :
-    HasRelativePosition hξ μ Λ Λ' ↔ HasRelativePositionLE hξ μ Λ Λ' ∧
-      ∀ ν, Majorizes ν μ → ¬ Majorizes μ ν → ¬ HasRelativePositionLE hξ ν Λ Λ' := by
-  refine ⟨fun h ↦ ⟨h.hasRelativePositionLE, fun ν _ hν hle ↦
-    hν ((h.hasRelativePositionLE_iff_majorizes hϖ).mp hle)⟩, ?_⟩
-  rintro ⟨⟨a, ha, haμ⟩, h⟩
-  have hμa : Majorizes μ a := by
-    by_contra hμa
-    exact h a haμ hμa ha.hasRelativePositionLE
-  exact (ha.hasRelativePosition_iff_exists_perm hϖ).mpr
-    (majorizes_both_iff_exists_perm.mp ⟨haμ, hμa⟩)
-
 variable (hξ Λ Λ') in
 /-- **Existence of the relative position.** Over a discrete valuation ring with uniformizer `ϖ`,
 every two lattices are in some relative position. -/
@@ -457,6 +461,32 @@ theorem hasRelativePositionLE_iff_isTypeLE {K : Type*} [Field K] [Algebra R K]
     HasRelativePositionLE hξ μ Λ Λ' ↔ Λ.toSubmodule.IsTypeLE K Λ'.toSubmodule μ := by
   simp only [hasRelativePositionLE_iff, Submodule.isTypeLE_iff,
     hasRelativePosition_iff_latticeElementaryDivisors_eq hϖ]
+
+/-- Over a discrete valuation ring, if `Λ` and `Λ'` are in relative position `a`, they are in
+relative position at most `b` exactly when `a` is majorized by `b`. -/
+theorem HasRelativePosition.hasRelativePositionLE_iff_majorizes
+    (ha : HasRelativePosition hξ a Λ Λ') (hϖ : Irreducible ϖ) :
+    HasRelativePositionLE hξ b Λ Λ' ↔ Majorizes a b :=
+  let := IsFractionRing.toField R (K := K)
+  have := Λ.isFullLattice (nonZeroDivisors R)
+  have := Λ'.isFullLattice (nonZeroDivisors R)
+  (hasRelativePositionLE_iff_isTypeLE hϖ).trans
+    (Submodule.isTypeLE_iff_majorizes (ha.latticeElementaryDivisors_eq hϖ))
+
+/-- **Exact relative position from the bounded ones.** Over a discrete valuation ring, two lattices
+are in relative position `μ` exactly when they are in relative position at most `μ` but not at
+most any `ν` strictly majorized by `μ`. -/
+theorem hasRelativePosition_iff_forall_not_hasRelativePositionLE (hϖ : Irreducible ϖ) :
+    HasRelativePosition hξ μ Λ Λ' ↔ HasRelativePositionLE hξ μ Λ Λ' ∧
+      ∀ ν, Majorizes ν μ → ¬ Majorizes μ ν → ¬ HasRelativePositionLE hξ ν Λ Λ' := by
+  refine ⟨fun h ↦ ⟨h.hasRelativePositionLE, fun ν _ hν hle ↦
+    hν ((h.hasRelativePositionLE_iff_majorizes hϖ).mp hle)⟩, ?_⟩
+  rintro ⟨⟨a, ha, haμ⟩, h⟩
+  have hμa : Majorizes μ a := by
+    by_contra hμa
+    exact h a haμ hμa ha.hasRelativePositionLE
+  exact (ha.hasRelativePosition_iff_exists_perm hϖ).mpr
+    (majorizes_both_iff_exists_perm.mp ⟨haμ, hμa⟩)
 
 /-- Over a discrete valuation ring with maximal ideal `𝔪`, if `Λ` and `Λ'` are in a natural relative
 position `a`, then `Λ ⧸ Λ'` is `∏ᵢ R ⧸ 𝔪 ^ aᵢ`. -/
