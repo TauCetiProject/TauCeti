@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
+
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # Separating bilinear maps and torsion
@@ -21,6 +25,8 @@ torsion-free, hence flat over `ℤ`.
 
 * `LinearMap.SeparatingLeft.isTorsionFree`: a module with a left-separating map, linear in its
   first argument and semilinear in its second, into a torsion-free module is torsion-free.
+* `LinearMap.SeparatingLeft.isTorsion`: a pairing with zero left radical into a torsion module,
+  with finitely generated right module, makes the left module torsion.
 * `LinearMap.BilinForm.isTorsionFree_of_pos`: a positive definite form makes the module
   torsion-free.
 -/
@@ -39,6 +45,25 @@ theorem SeparatingLeft.isTorsionFree {B : M →ₗ[R] N →ₛₗ[I] P} (hB : B.
     Module.IsTorsionFree R M where
   isSMulRegular _ hr x₁ x₂ h := sub_eq_zero.1 <| hB _ fun y ↦ hr.smul_eq_zero_iff_right.1 <| by
     rw [← map_smul₂, smul_sub, sub_eq_zero.2 h, map_zero₂]
+
+end LinearMap
+
+namespace LinearMap
+
+variable {R M N Q : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [AddCommGroup Q] [Module R Q]
+
+/-- **Zero left radical into a torsion module.** Let `N` be a finitely generated `R`-module and `Q`
+a torsion `R`-module. If `b : M →ₗ[R] N →ₗ[R] Q` has zero left radical, then `M` is torsion. -/
+theorem SeparatingLeft.isTorsion [Module.Finite R N] {b : M →ₗ[R] N →ₗ[R] Q}
+    (hQ : Module.IsTorsion R Q) (hb : b.SeparatingLeft) : Module.IsTorsion R M := by
+  intro x
+  obtain ⟨d, hd, hd0⟩ := Submodule.annihilator_top_inter_nonZeroDivisors
+    (hQ.of_injective (range (b x)).injective_subtype)
+  refine ⟨⟨d, hd0⟩, hb _ fun n ↦ ?_⟩
+  have h := congr(Subtype.val $((Submodule.mem_annihilator.mp hd) ⟨b x n, n, rfl⟩
+    Submodule.mem_top))
+  simpa using h
 
 end LinearMap
 
