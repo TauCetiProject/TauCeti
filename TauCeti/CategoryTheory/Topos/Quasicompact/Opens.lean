@@ -37,6 +37,7 @@ namespace TauCeti.Topos
 
 /-- The sheaf represented by an open subset `U` of a topological space is quasicompact if and only
 if `U` is compact. -/
+@[simp]
 theorem isQuasicompact_sheafify_uliftYoneda_opens_iff {X : Type u} [TopologicalSpace X]
     (U : Opens X) :
     IsQuasicompact ((presheafToSheaf (Opens.grothendieckTopology X) (Type u)).obj
@@ -44,19 +45,18 @@ theorem isQuasicompact_sheafify_uliftYoneda_opens_iff {X : Type u} [TopologicalS
   classical
   rw [isQuasicompact_sheafify_uliftYoneda_iff]
   refine ⟨fun h ↦ isCompact_of_finite_subcover fun {ι} W hW hU ↦ ?_, fun h S hS ↦ ?_⟩
-  · let S : Sieve U :=
-      { arrows := fun V _ ↦ ∃ i, (V : Set X) ⊆ W i
-        downward_closed := fun ⟨i, hi⟩ g ↦ ⟨i, fun _ hx ↦ hi ((leOfHom g) hx)⟩ }
+  · let S : Sieve U := Sieve.ofObjects (fun i ↦ (⟨W i, hW i⟩ : Opens X)) U
     have hS : S ∈ Opens.grothendieckTopology X U := by
       intro x hx
       obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hU hx)
-      exact ⟨U ⊓ ⟨W i, hW i⟩, homOfLE inf_le_left, ⟨i, fun _ h ↦ h.2⟩, ⟨hx, hi⟩⟩
+      exact ⟨U ⊓ ⟨W i, hW i⟩, homOfLE inf_le_left,
+        (Sieve.mem_ofObjects_iff _ _).2 ⟨i, ⟨homOfLE inf_le_right⟩⟩, ⟨hx, hi⟩⟩
     obtain ⟨s, hs, hcov⟩ := h S hS
-    choose i hi using fun g : s ↦ hs _ g.property
+    choose i hi using fun g : s ↦ (Sieve.mem_ofObjects_iff _ _).1 (hs _ g.property)
     refine ⟨s.attach.image i, fun x hx ↦ ?_⟩
     obtain ⟨V, f, ⟨_, k, _, ⟨g⟩, rfl⟩, hxV⟩ := hcov x hx
     exact Set.mem_iUnion₂.2 ⟨i g, Finset.mem_image_of_mem _ (Finset.mem_attach _ _),
-      hi g ((leOfHom k : _ ≤ _) hxV)⟩
+      leOfHom (hi g).some ((leOfHom k : _ ≤ _) hxV)⟩
   · obtain ⟨t, ht⟩ := h.elim_finite_subcover
       (fun g : Σ V : Opens X, {f : V ⟶ U // S f} ↦ (g.1 : Set X)) (fun g ↦ g.1.isOpen) fun x hx ↦ by
         obtain ⟨V, f, hf, hxV⟩ := hS x hx
