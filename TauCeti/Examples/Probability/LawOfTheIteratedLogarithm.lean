@@ -63,8 +63,7 @@ example (hlaw : ∀ k, HasLaw (X k) rademacherMeasure P) (hindep : iIndepFun X P
       limsup (fun n : ℕ ↦ (((∑ k ∈ range n, X k ω) / √n : ℝ) : EReal)) atTop = ⊤ ∧
         liminf (fun n : ℕ ↦ (((∑ k ∈ range n, X k ω) / √n : ℝ) : EReal)) atTop = ⊥ :=
   ae_limsup_sum_div_sqrt_eq_top_and_liminf_eq_bot_of_identDistrib
-    (fun k ↦ (hlaw k).identDistrib (hlaw 0)) ((hlaw 0).memLp_rademacherMeasure 2)
-    (hlaw 0).integral_rademacherMeasure hindep
+    (fun k ↦ (hlaw k).identDistrib (hlaw 0)) (hlaw 0).integral_rademacherMeasure hindep
     (by simp [(hlaw 0).integral_pow_rademacherMeasure])
 
 /-! ### Gaussian and degenerate variables -/

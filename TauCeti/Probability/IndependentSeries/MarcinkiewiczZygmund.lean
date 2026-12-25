@@ -31,14 +31,13 @@ says that `Sₙ / n ^ (1 / p) → 0` almost surely if and only if `E |X 0| ^ p <
 converse. Smaller `p` need a weaker moment condition but a faster-growing norming sequence, and
 larger `p` give a rate of convergence in the strong law.
 
-Necessity holds for every `p > 0`. Since `X n = S (n + 1) - S n`, almost sure convergence of
-`Sₙ / n ^ (1 / p)` to `0` forces `|X n| ^ p / n → 0` almost surely, and for independent
-identically distributed variables this happens only when `|X 0| ^ p` is integrable
-(`ProbabilityTheory.iIndepFun.ae_tendsto_div_natCast_iff_integrable`). For `p ≥ 1` the variable
-`X 0` is then integrable and `Sₙ / n` tends both to `E X 0`, by the strong law, and to `0`.
-In fact, if `E |X 0| ^ p = ∞`, then `Sₙ / n ^ (1 / p)` is almost surely unbounded: on a path along
-which it stays bounded, `|X n| ^ p / n` stays bounded too, and by the second Borel–Cantelli lemma
-this almost surely does not happen.
+Necessity of `E |X 0| ^ p < ∞` holds for every `p > 0`, in a stronger form: if `E |X 0| ^ p = ∞`,
+then `Sₙ / n ^ (1 / p)` is almost surely unbounded, so it does not tend to `0`. Indeed
+`X n = S (n + 1) - S n`, so on a path along which `Sₙ / n ^ (1 / p)` stays bounded, `|X n| ^ p / n`
+stays bounded too, and by the second Borel–Cantelli lemma this almost surely does not happen
+(`ProbabilityTheory.iIndepFun.ae_frequently_lt_div_of_not_integrable`). If `p ≥ 1` and
+`Sₙ / n ^ (1 / p) → 0` almost surely, then `X 0` is integrable and `Sₙ / n` tends both to `E X 0`,
+by the strong law, and to `0`.
 
 For `p = 1` sufficiency is the strong law `ProbabilityTheory.strong_law_ae_real`. For
 sufficiency with `p ≠ 1`, truncate `X k` at the level `k ^ (1 / p)`. Integrability of
@@ -52,10 +51,10 @@ Kolmogorov's two-series theorem makes `∑ Y k / k ^ (1 / p)` converge almost su
 
 ## Main results
 
-* `TauCeti.Probability.integrable_abs_rpow_of_ae_tendsto_partialSum_div_rpow`: for `p > 0`, if
-  `Sₙ / n ^ (1 / p) → 0` almost surely, then `|X 0| ^ p` is integrable.
 * `TauCeti.Probability.ae_limsup_abs_partialSum_div_rpow_eq_top`: for `p > 0`, if `|X 0| ^ p` is
   not integrable, then almost surely the upper limit of `|Sₙ / n ^ (1 / p)|` is `⊤`.
+* `TauCeti.Probability.integrable_abs_rpow_of_ae_tendsto_partialSum_div_rpow`: hence for `p > 0`,
+  if `Sₙ / n ^ (1 / p) → 0` almost surely, then `|X 0| ^ p` is integrable.
 * `TauCeti.Probability.integral_eq_zero_of_ae_tendsto_partialSum_div_rpow`: for `p ≥ 1`, if
   `Sₙ / n ^ (1 / p) → 0` almost surely, then `E X 0 = 0`.
 * `TauCeti.Probability.ae_tendsto_partialSum_div_rpow_of_integrable`: for `0 < p < 2`, the
@@ -80,19 +79,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {p : ℝ}
 
-/-- **Necessity of the moment condition.** For independent identically distributed real random
-variables and `p > 0`, if `Sₙ / n ^ (1 / p) → 0` almost surely, then `E |X 0| ^ p < ∞`. -/
-theorem integrable_abs_rpow_of_ae_tendsto_partialSum_div_rpow (X : ℕ → Ω → ℝ)
-    (hind : iIndepFun X μ) (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) (hp : 0 < p)
-    (h : ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ partialSum X n ω / (n : ℝ) ^ (1 / p)) atTop (𝓝 0)) :
-    Integrable (fun ω ↦ |X 0 ω| ^ p) μ := by
-  have hmeas : Measurable fun x : ℝ ↦ |x| ^ p := continuous_abs.measurable.pow_const p
-  refine ((hind.comp (fun _ x ↦ |x| ^ p) fun _ ↦ hmeas).ae_tendsto_div_natCast_iff_integrable
-    fun i ↦ (hid i).comp hmeas).1 ?_
-  filter_upwards [h] with ω hω
-  simpa only [Function.comp_apply, partialSum_succ, add_sub_cancel_left] using
-    tendsto_abs_sub_rpow_div_of_tendsto_div_rpow hp hω
-
 /-- **Partial sums are unbounded on the scale `n ^ (1 / p)` if the moment of order `p` is
 infinite.** For independent identically distributed real random variables and `p > 0`, if
 `E |X 0| ^ p = ∞`, then almost surely `Sₙ / n ^ (1 / p)` is unbounded: the upper limit of its
@@ -113,6 +99,18 @@ theorem ae_limsup_abs_partialSum_div_rpow_eq_top (X : ℕ → Ω → ℝ) (hind 
   obtain ⟨C, hC⟩ := hbdd.eventually_le
   obtain ⟨n, hn, hn'⟩ := ((hω C).and_eventually hC).exists
   exact hn.not_ge hn'
+
+/-- **Necessity of the moment condition.** For independent identically distributed real random
+variables and `p > 0`, if `Sₙ / n ^ (1 / p) → 0` almost surely, then `E |X 0| ^ p < ∞`. -/
+theorem integrable_abs_rpow_of_ae_tendsto_partialSum_div_rpow (X : ℕ → Ω → ℝ)
+    (hind : iIndepFun X μ) (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) (hp : 0 < p)
+    (h : ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ partialSum X n ω / (n : ℝ) ^ (1 / p)) atTop (𝓝 0)) :
+    Integrable (fun ω ↦ |X 0 ω| ^ p) μ := by
+  have := hind.isProbabilityMeasure
+  by_contra hX
+  obtain ⟨ω, hω, htop⟩ :=
+    (h.and (ae_limsup_abs_partialSum_div_rpow_eq_top X hind hid hp hX)).exists
+  exact EReal.coe_ne_top _ ((EReal.tendsto_coe.2 hω.abs).limsup_eq.symm.trans htop)
 
 /-- **Necessity of centring.** For independent identically distributed real random variables
 and `p ≥ 1`, if `Sₙ / n ^ (1 / p) → 0` almost surely, then `E X 0 = 0`. -/
