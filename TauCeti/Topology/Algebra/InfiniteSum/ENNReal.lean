@@ -63,10 +63,11 @@ weights `Mᵏ` absorbs the sequence into the left side:
 `∑ₖ Mᵏ aₖ ≤ (1 - q M)⁻¹ (a₀ + q M ∑ₖ Mᵏ bₖ)`. This is how a decay of level sets becomes an `Lᵖ`
 bound in the Caffarelli–Peral approach to `W^{1,p}` estimates.
 
-The increments of a monotone sequence `a : ℤ → ℝ≥0∞` telescope over the whole past: if `a`
-tends to `L` at `-∞`, then `L + ∑_{j ≤ n} (a j - a (j - 1)) = a n`, with no finiteness
-assumption. Applied to running maxima, this writes a running maximum as its value at `-∞`
-plus the sum of its increments.
+The decrements of an antitone sequence `b : ℕ → ℝ≥0∞` with limit `L` telescope:
+`L + ∑ₖ (b k - b (k + 1)) = b 0`, with no finiteness assumption. Likewise the increments of a
+monotone sequence `a : ℤ → ℝ≥0∞` telescope over the whole past: if `a` tends to `L` at `-∞`, then
+`L + ∑_{j ≤ n} (a j - a (j - 1)) = a n`. Applied to running maxima, this writes a running maximum
+as its value at `-∞` plus the sum of its increments.
 
 Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the partial sums of
 `u` (summation by parts in `ℝ≥0∞`, with no finiteness assumption).
@@ -116,6 +117,8 @@ infinite.
   over the finite sets `B ∋ i, j`, then `∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
   weights `Mᵏ`, with `q M < 1`.
+* `ENNReal.add_tsum_sub_eq_of_antitone`: the decrements of an antitone sequence `b : ℕ → ℝ≥0∞`,
+  together with its limit `L`, add up to `b 0`.
 * `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
   up to time `n`, together with its limit `L` at `-∞`, add up to `a n`.
 * `ENNReal.sum_range_add_one_le_tsum_subtype_int_le`: the terms of `x : ℤ → ℝ≥0∞` at the times
@@ -632,6 +635,20 @@ theorem ENNReal.tsum_pow_mul_le_of_le_mul_add {a b : ℕ → ℝ≥0∞} {q M : 
     _ = a 0 + q * M * ∑' k, M ^ k * b k + q * M * ∑ k ∈ Finset.range (K + 1), M ^ k * a k := by
         ring
 
+/-- **Telescoping series.** If `b : ℕ → ℝ≥0∞` is antitone and tends to `L`, then `L` together with
+the decrements `b k - b (k + 1)` adds up to `b 0`. No term needs to be finite. -/
+theorem ENNReal.add_tsum_sub_eq_of_antitone {b : ℕ → ℝ≥0∞} (hb : Antitone b) {L : ℝ≥0∞}
+    (hL : Tendsto b atTop (𝓝 L)) : L + ∑' k, (b k - b (k + 1)) = b 0 := by
+  have hsum (N : ℕ) : ∑ k ∈ Finset.range N, (b k - b (k + 1)) = b 0 - b N := by
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      rw [Finset.sum_range_succ, ih,
+        tsub_add_tsub_cancel (hb (Nat.zero_le N)) (hb N.le_succ)]
+  have hinf : ⨅ k, b k = L := tendsto_nhds_unique (tendsto_atTop_iInf hb) hL
+  simp_rw [ENNReal.tsum_eq_iSup_nat, hsum, ← ENNReal.sub_iInf, hinf]
+  exact add_tsub_cancel_of_le (hinf ▸ iInf_le b 0)
+
 /-- **Telescoping over the past.** If `a : ℤ → ℝ≥0∞` is monotone and tends to `L` at `-∞`, then
 `L` together with the increments `a j - a (j - 1)` for `j ≤ n` add up to `a n`. No term needs to be
 finite. -/
@@ -640,16 +657,8 @@ theorem ENNReal.add_tsum_sub_eq_of_monotone {a : ℤ → ℝ≥0∞} (ha : Monot
     L + ∑' j : {k : ℤ // k ≤ n}, (a j - a (j - 1)) = a n := by
   set b : ℕ → ℝ≥0∞ := fun k ↦ a (n - k) with hb
   have hb_anti : Antitone b := fun k l hkl ↦ ha (by omega)
-  have hsum (N : ℕ) : ∑ k ∈ Finset.range N, (b k - b (k + 1)) = b 0 - b N := by
-    induction N with
-    | zero => simp
-    | succ N ih =>
-      rw [Finset.sum_range_succ, ih,
-        tsub_add_tsub_cancel (hb_anti (Nat.zero_le N)) (hb_anti N.le_succ)]
-  have hinf : ⨅ k, b k = L :=
-    tendsto_nhds_unique (tendsto_atTop_iInf hb_anti)
-      (hL.comp (tendsto_atBot.2 fun c ↦ (eventually_ge_atTop (n - c).toNat).mono
-        fun k hk ↦ by omega))
+  have hb_lim : Tendsto b atTop (𝓝 L) :=
+    hL.comp (tendsto_atBot.2 fun c ↦ (eventually_ge_atTop (n - c).toNat).mono fun k hk ↦ by omega)
   -- Count backwards from `n`.
   rw [TauCeti.tsum_subtype_int_le fun j ↦ a j - a (j - 1)]
   have hterm (k : ℕ) : a (n - k) - a (n - k - 1) = b k - b (k + 1) := by
@@ -657,8 +666,7 @@ theorem ENNReal.add_tsum_sub_eq_of_monotone {a : ℤ → ℝ≥0∞} (ha : Monot
     congr 2
     push_cast
     ring
-  simp_rw [hterm, ENNReal.tsum_eq_iSup_nat, hsum, ← ENNReal.sub_iInf, hinf]
-  rw [add_tsub_cancel_of_le (hinf ▸ iInf_le b 0)]
+  simp_rw [hterm, ENNReal.add_tsum_sub_eq_of_antitone hb_anti hb_lim]
   simp [hb]
 
 /-- The terms of `x : ℤ → ℝ≥0∞` at the times `1, …, n` sum to at most the sum of its terms at all
