@@ -90,8 +90,7 @@ closed upper half-plane are read in `ℂ` in
 * `TauCeti.FiniteBundleAtlas.continuousOn_coord_target_inter_preimage_baseSet`: the chart
   expression of a continuous section is continuous on the part of the chart target over which the
   bundle is trivialized; in particular on the chart image
-  (`TauCeti.FiniteBundleAtlas.continuousOn_coord`) and on its closure
-  (`TauCeti.FiniteBundleAtlas.continuousOn_coord_closure`).
+  (`TauCeti.FiniteBundleAtlas.continuousOn_coord`).
 * `TauCeti.FiniteBundleAtlas.eq_of_forall_eqOn_coord`: a section is determined by its chart
   expressions on the chart images.
 * `TauCeti.FiniteBundleAtlas.coord_eq_coordChange`: coordinates in two charts differ by the
@@ -531,14 +530,6 @@ theorem isCompact_closure_image [T2Space E] (i : Fin A.n) :
 instance compactSpace_closure_image [T2Space E] (i : Fin A.n) :
     CompactSpace (closure (A.image i : Set E)) :=
   isCompact_iff_compactSpace.1 (A.isCompact_closure_image i)
-
-/-- The chart expression in chart `i` of a continuous section is continuous on the closure of the
-chart image. -/
-theorem continuousOn_coord_closure [T2Space E] {s : ∀ x, V x}
-    (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) (i : Fin A.n) :
-    ContinuousOn (A.coord i s) (closure (A.image i : Set E)) :=
-  (A.continuousOn_coord_target_inter_preimage_baseSet hs i).mono
-    (A.closure_image_subset_target_inter_preimage_baseSet i)
 
 /-- The closure of the image of chart `i` lies in the chart target. -/
 theorem closure_image_subset_target [T2Space E] (i : Fin A.n) :

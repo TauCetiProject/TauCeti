@@ -70,84 +70,32 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
 
 /-! ### The reading in a chart -/
 
-/-- The reading in chart `i` of the continuous representative, on the closure of the chart image. -/
-private def coordMap (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)
-    (w : SobolevSection A μ p k) : C(closure (A.image i : Set E), F) :=
-  ⟨fun y ↦ A.coord i (toSection w) y,
-    (A.continuousOn_coord_closure (continuous_toSection h w) i).domRestrict⟩
+/-- The reading in chart `i` of the continuous representative, as a continuous linear map from
+`W^{k,p}(V)` to the continuous functions on the closure of the chart image. -/
+private abbrev coordMapL (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n) :
+    SobolevSection A μ p k →L[ℝ] C(closure (A.image i : Set E), F) :=
+  coordRestrictL h i (A.closure_image_subset_target_inter_preimage_baseSet i)
 
-omit [IsManifold 𝓘(ℝ, E) 1 M] in
-private theorem coordMap_apply (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)
-    (w : SobolevSection A μ p k) (y : closure (A.image i : Set E)) :
-    coordMap h i w y = A.coord i (toSection w) y := rfl
-
-omit [IsManifold 𝓘(ℝ, E) 1 M] in
-private theorem hasWeakFDerivOn_coordMap (h : HasContinuousRepresentatives A μ p 1) (i : Fin A.n)
+private theorem hasWeakFDerivOn_coordMapL (h : HasContinuousRepresentatives A μ p 1) (i : Fin A.n)
     (w : SobolevSection A μ p 1) :
-    HasWeakFDerivOn μ (A.image i) (coordMap h i w).extendZero
+    HasWeakFDerivOn μ (A.image i) (coordMapL h i w).extendZero
       (A.sectionChartData.chartDerivL μ p i w) := by
   refine (A.sectionChartData.hasWeakFDerivOn_chartValueL μ p i w).congr_ae ?_
   filter_upwards [chartValueL_ae_eq_coord_toSection h w i,
     ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi
-  exact hy.trans (extendZero_of_mem (coordMap h i w) (subset_closure hyi)).symm
-
-/-- Evaluating the reading in chart `i` at a point `y` of the closure of the chart image is a
-continuous linear map on `W^{k,p}(V)`. -/
-private def coordEvalL (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n) (y : E) :
-    SobolevSection A μ p k →L[ℝ] F :=
-  ((A.triv i).continuousLinearMapAt ℝ ((A.chart i).symm y)).comp (evalL h ((A.chart i).symm y))
-
-private theorem coordEvalL_apply (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)
-    (y : closure (A.image i : Set E)) (w : SobolevSection A μ p k) :
-    coordEvalL h i y w = coordMap h i w y := by
-  have hb := (A.closure_image_subset_target_inter_preimage_baseSet i y.property).2
-  rw [coordEvalL, ContinuousLinearMap.comp_apply, evalL_apply, coordMap_apply, A.coord_def,
-    Trivialization.continuousLinearMapAt_apply_of_mem _ _ hb]
-
-/-- The reading in chart `i` of the continuous representative, as a linear map. -/
-private def coordMapₗ (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n) :
-    SobolevSection A μ p k →ₗ[ℝ] C(closure (A.image i : Set E), F) where
-  toFun := coordMap h i
-  map_add' w v := by
-    ext y
-    simp only [add_apply, ← coordEvalL_apply, map_add]
-  map_smul' c w := by
-    ext y
-    simp only [smul_apply, ← coordEvalL_apply, map_smul, RingHom.id_apply]
-
-private theorem coordMapₗ_apply (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)
-    (w : SobolevSection A μ p k) : coordMapₗ h i w = coordMap h i w := rfl
-
-/-- The reading in chart `i` of the continuous representative, as a continuous linear map from
-`W^{k,p}(V)` to the continuous functions on the closure of the chart image. -/
-private def coordMapL (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n) :
-    SobolevSection A μ p k →L[ℝ] C(closure (A.image i : Set E), F) :=
-  -- The closed graph theorem applies, since evaluation of the continuous representative at a point
-  -- is continuous.
-  .ofSeqClosedGraph (g := coordMapₗ h i) fun w w₀ g hw hg ↦ by
-    ext y
-    have h₁ : Tendsto (fun n ↦ coordEvalL h i y (w n)) atTop (𝓝 (g y)) := by
-      simpa only [Function.comp_def, coordEvalL_apply, coordMapₗ_apply] using
-        ((continuous_eval_const y).tendsto g).comp hg
-    exact (tendsto_nhds_unique h₁ (((coordEvalL h i y).continuous.tendsto w₀).comp hw)).trans
-      (coordEvalL_apply h i y w₀)
-
-private theorem coordMapL_apply (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)
-    (w : SobolevSection A μ p k) : coordMapL h i w = coordMap h i w := by
-  rw [coordMapL, ContinuousLinearMap.coeFn_ofSeqClosedGraph, coordMapₗ_apply]
+  rw [hy, extendZero_of_mem _ (subset_closure hyi), coordRestrictL_apply]
 
 /-- The reading in chart `i`, with its weak derivative. -/
 private def coordContinuousW1p (h : HasContinuousRepresentatives A μ p 1) (i : Fin A.n)
     (w : SobolevSection A μ p 1) : ContinuousW1p μ (A.image i) p F :=
-  ContinuousW1p.mk (coordMap h i w) (A.sectionChartData.chartDerivL μ p i w)
-    (hasWeakFDerivOn_coordMap h i w)
+  ContinuousW1p.mk (coordMapL h i w) (A.sectionChartData.chartDerivL μ p i w)
+    (hasWeakFDerivOn_coordMapL h i w)
 
-omit [IsManifold 𝓘(ℝ, E) 1 M] in
 private theorem prev_coordContinuousW1p (h : HasContinuousRepresentatives A μ p 1) (i : Fin A.n)
     (w : SobolevSection A μ p 1) :
-    WeakDerivStep.prev _ (coordContinuousW1p h i w) = coordMap h i w :=
-  ContinuousW1p.prev_mk (coordMap h i w) (A.sectionChartData.chartDerivL μ p i w)
-    (hasWeakFDerivOn_coordMap h i w)
+    WeakDerivStep.prev _ (coordContinuousW1p h i w) = coordMapL h i w :=
+  ContinuousW1p.prev_mk (coordMapL h i w) (A.sectionChartData.chartDerivL μ p i w)
+    (hasWeakFDerivOn_coordMapL h i w)
 
 /-- The reading in chart `i`, as a linear map. -/
 private def coordContinuousW1pₗ (h : HasContinuousRepresentatives A μ p 1) (i : Fin A.n) :
@@ -155,15 +103,15 @@ private def coordContinuousW1pₗ (h : HasContinuousRepresentatives A μ p 1) (i
   toFun := coordContinuousW1p h i
   map_add' w v := by
     ext y
-    simp only [WeakDerivStep.prev_add, prev_coordContinuousW1p, ← coordMapL_apply, map_add]
+    simp only [WeakDerivStep.prev_add, prev_coordContinuousW1p, map_add]
   map_smul' c w := by
     ext y
-    simp only [WeakDerivStep.prev_smul, prev_coordContinuousW1p, ← coordMapL_apply, map_smul,
+    simp only [WeakDerivStep.prev_smul, prev_coordContinuousW1p, map_smul,
       RingHom.id_apply]
 
 private theorem prev_coordContinuousW1pₗ (h : HasContinuousRepresentatives A μ p 1) (i : Fin A.n)
     (w : SobolevSection A μ p 1) :
-    WeakDerivStep.prev _ (coordContinuousW1pₗ h i w) = coordMap h i w :=
+    WeakDerivStep.prev _ (coordContinuousW1pₗ h i w) = coordMapL h i w :=
   prev_coordContinuousW1p h i w
 
 /-- **The reading of a `W^{1,p}` section in a chart**, as a continuous linear map from `W^{1,p}(V)`
@@ -174,13 +122,12 @@ def coordContinuousW1pL (h : HasContinuousRepresentatives A μ p 1) (i : Fin A.n
   -- The closed graph theorem applies, since the reading is continuous into the space `C⁰`.
   .ofSeqClosedGraph (g := coordContinuousW1pₗ h i) fun w w₀ g hw hg ↦ by
     have h₁ : Tendsto (fun n ↦ coordMapL h i (w n)) atTop (𝓝 (WeakDerivStep.prev _ g)) := by
-      simpa only [Function.comp_def, WeakDerivStep.prevL_apply, prev_coordContinuousW1pₗ,
-        ← coordMapL_apply] using
+      simpa only [Function.comp_def, WeakDerivStep.prevL_apply, prev_coordContinuousW1pₗ] using
         ((WeakDerivStep.prevL (closureToLp μ p ℝ (Ω := A.image i) (F := F))).continuous.tendsto
           g).comp hg
     have h₂ := tendsto_nhds_unique h₁ (((coordMapL h i).continuous.tendsto w₀).comp hw)
     ext y
-    rw [h₂, prev_coordContinuousW1pₗ, coordMapL_apply]
+    rw [h₂, prev_coordContinuousW1pₗ]
 
 /-- The value of the reading in chart `i` is the chart expression of the continuous
 representative. -/
@@ -189,7 +136,7 @@ theorem prev_coordContinuousW1pL_apply (h : HasContinuousRepresentatives A μ p 
     (w : SobolevSection A μ p 1) (y : closure (A.image i : Set E)) :
     WeakDerivStep.prev _ (coordContinuousW1pL h i w) y = A.coord i (toSection w) y := by
   rw [coordContinuousW1pL, ContinuousLinearMap.coeFn_ofSeqClosedGraph, prev_coordContinuousW1pₗ,
-    coordMap_apply]
+    coordRestrictL_apply]
 
 /-- The weak derivative of the reading in chart `i` is the weak derivative of the chart data. -/
 @[simp]
@@ -198,8 +145,8 @@ theorem weakFDeriv_coordContinuousW1pL (h : HasContinuousRepresentatives A μ p 
     WeakDerivStep.weakFDeriv _ (coordContinuousW1pL h i w) =
       A.sectionChartData.chartDerivL μ p i w := by
   rw [coordContinuousW1pL, ContinuousLinearMap.coeFn_ofSeqClosedGraph]
-  exact ContinuousW1p.weakFDeriv_mk (coordMap h i w) (A.sectionChartData.chartDerivL μ p i w)
-    (hasWeakFDerivOn_coordMap h i w)
+  exact ContinuousW1p.weakFDeriv_mk (coordMapL h i w) (A.sectionChartData.chartDerivL μ p i w)
+    (hasWeakFDerivOn_coordMapL h i w)
 
 /-! ### Reconstruction from the readings -/
 
@@ -282,7 +229,7 @@ theorem isOpen_setOfPred_forall_mk_toSection_mem (h : HasContinuousRepresentativ
   have key : {w : SobolevSection A μ p k | ∀ x, TotalSpace.mk' F x (toSection w x) ∈ U} =
       ⋂ i, coordMapL h i ⁻¹' {f | ∀ y ∈ univ, (y, f y) ∈ O i} := by
     ext w
-    simp only [mem_ofPred_eq, mem_iInter, mem_preimage, coordMapL_apply, coordMap_apply, mem_univ,
+    simp only [mem_ofPred_eq, mem_iInter, mem_preimage, coordRestrictL_apply, mem_univ,
       true_imp_iff, O]
     refine ⟨fun hw i y ↦ ?_, fun hw x ↦ ?_⟩
     · rw [hc i _ y.property]
