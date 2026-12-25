@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback.Orient
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Topology
 import Mathlib.Tactic.TypeStar
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Orientation
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback.Isotopy
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback.Isotopy.Basic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback.Topology
 
 /-!
