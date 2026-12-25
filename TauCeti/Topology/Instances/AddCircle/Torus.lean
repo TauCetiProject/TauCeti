@@ -193,21 +193,6 @@ theorem smulVecHom_comp_torusLoop (n : ι → ℤ) :
   congr 1
   ring
 
-/-- A nonzero integer does not kill the circle `AddCircle p`: for `p ≠ 0` the class of
-`p / (2 |m|)` has additive order `2 |m|`, which does not divide `m`. -/
-private theorem exists_zsmul_ne_zero {m : ℤ} (hm : m ≠ 0) : ∃ x : AddCircle p, m • x ≠ 0 := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · refine ⟨(1 : ℝ), fun h0 ↦ hm ?_⟩
-    obtain ⟨n, hn⟩ := (AddCircle.coe_eq_zero_iff (0 : ℝ)).1
-      (by rwa [← AddCircle.coe_zsmul] at h0)
-    simpa using hn.symm
-  · have : NeZero p := ⟨hp⟩
-    refine ⟨((p / (2 * m.natAbs : ℕ) : ℝ) : AddCircle p), fun h0 ↦ ?_⟩
-    rw [← addOrderOf_dvd_iff_zsmul_eq_zero,
-      AddCircle.addOrderOf_period_div_of_ne_zero p (by omega)] at h0
-    have := Nat.le_of_dvd (by omega) (Int.natAbs_dvd_natAbs.2 h0)
-    omega
-
 /-- An integer matrix induces the zero map of tori only if it is zero: a nonzero entry `A k i`
 does not kill every point of the circle. -/
 @[simp]
@@ -217,7 +202,7 @@ theorem smulVecHom_addCircle_eq_zero_iff {A : Matrix κ ι ℤ} :
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · ext k i
     by_contra hne
-    obtain ⟨t, ht⟩ := exists_zsmul_ne_zero p hne
+    obtain ⟨t, ht⟩ := AddCircle.exists_zsmul_ne_zero p hne
     have hx := congrFun (DFunLike.congr_fun h (Pi.single i t)) k
     simp only [smulVecHom_apply, Pi.single_apply, smul_ite, smul_zero, Finset.sum_ite_eq',
       Finset.mem_univ, ↓reduceIte, zero_apply] at hx
