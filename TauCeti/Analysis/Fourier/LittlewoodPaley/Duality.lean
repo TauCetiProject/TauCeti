@@ -16,16 +16,11 @@ that average. This file derives the lower half on `Lᵖ(V; X)` from the upper ha
 side, `L^q(V; X⋆)` with `q` the conjugate exponent, for the reflected bands `-Bⱼ`
 (`TauCeti.eLpNorm_sum_fourierInv_le_of_dual_randomized_bound`).
 
-Pairing `f = ∑ⱼ 𝓕⁻ aⱼ`, with `aⱼ` supported in the band `Bⱼ`, against an inverse Fourier test
-`g = 𝓕⁻ v` gives `∫ g (f) = ∑ⱼ ∫ (𝓕⁻ vⱼ) (𝓕⁻ aⱼ)`, where `vⱼ` is the restriction of `v` to
-`-Bⱼ`: the bilinear pairing matches the frequency `ξ` of `g` with the frequency `-ξ` of `f`.
-Pointwise in space, independent uniform phases give
-`|∑ⱼ φⱼ (xⱼ)| ≤ steinhausMoment q φ * steinhausMoment p x`
-(`TauCeti.norm_sum_apply_le_steinhausMoment_mul`),
-and Hölder's inequality in space together with the dual upper estimate bound the pairing by
-`C ‖g‖_q` times the randomized `Lᵖ` norm of the projections of `f`. Integral pairings with such
-tests norm `Lᵖ(V; X)`
-(`MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_fourierInv_apply_le`).
+This is the case `wⱼ = 1_{Bⱼ}` of
+`TauCeti.eLpNorm_sum_fourierInv_smul_le_of_dual_randomized_bound`, proved in
+`TauCeti.Analysis.Fourier.LittlewoodPaley.Duality.Weighted`. The indicator weights leave each
+piece `aⱼ` supported in `Bⱼ` unchanged, while their reflected weights restrict the dual test
+to `-Bⱼ`.
 
 Neither disjointness nor a covering property of the bands is needed. The projected pieces are
 only assumed to have inverse transforms in `Lᵖ`.

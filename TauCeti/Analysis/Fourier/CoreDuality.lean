@@ -30,10 +30,9 @@ dual-valued inverse Fourier transforms of integrable data lying in `L¹ ∩ L^q`
 pairings, `MeasureTheory.Integrable.integral_bilin_fourierInv_fourierInv_eq` gives Parseval's
 identity `∫ M (𝓕⁻ w x) (𝓕⁻ a x) dx = ∫ M (w ξ) (a (-ξ)) dξ` for integrable data whose inverse
 transforms lie in conjugate Lebesgue spaces, with `w` essentially bounded. Neither inverse
-transform need be integrable; the proof approximates `a` by Schwartz data. As a consequence,
-restricting the data `v` of a test to a reflected set `-B` does not change its pairing with
-`𝓕⁻ a` when `a` vanishes off `B`
-(`MeasureTheory.Integrable.integral_fourierInv_apply_eq_indicator`).
+transform need be integrable; the proof approximates `a` by Schwartz data. A bounded scalar
+frequency weight moves to the dual test with reflected frequency under this pairing
+(`MeasureTheory.Integrable.integral_fourierInv_apply_smul_eq`).
 
 ## References
 
@@ -173,8 +172,11 @@ theorem integral_bilin_fourierInv_fourierInv_eq {E F G : Type*}
   simpa only [neg_neg] using tendsto_nhds_unique (hL.congr heq) hR
 
 /-- A bounded scalar frequency weight moves to the dual test with reflected frequency under
-the bilinear pairing. Both inverse transforms on the primal side and the weighted dual test
-lie in the stated conjugate Lebesgue spaces; they need not be integrable. -/
+the bilinear pairing:
+`∫ x, (𝓕⁻ v x) (𝓕⁻ (w • a) x) = ∫ x, (𝓕⁻ (w(-·) • v) x) (𝓕⁻ a x)`.
+Here `a` is integrable, `v` is integrable and essentially bounded, and `w` is essentially
+bounded. The inverse transforms of `v` and `w(-·) • v` lie in `L^q`, and those of `a` and
+`w • a` lie in the conjugate space `Lᵖ`; none of these inverse transforms need be integrable. -/
 theorem integral_fourierInv_apply_smul_eq {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℂ X] [CompleteSpace X] {p q : ℝ≥0∞} [q.HolderConjugate p]
     {v : V → StrongDual ℂ X} (hv : Integrable v) {K : ℝ} (hvK : ∀ᵐ ξ, ‖v ξ‖ ≤ K)
@@ -197,32 +199,5 @@ theorem integral_fourierInv_apply_smul_eq {X : Type*} [NormedAddCommGroup X]
   simp only [ContinuousLinearMap.id_apply, Pi.smul_def'] at h₁ h₂
   rw [h₁, h₂]
   simp only [map_smul, FunLike.coe_smul, Pi.smul_apply]
-
-/-- Restricting integrable, essentially bounded dual-valued frequency data `v` of an inverse
-Fourier test to the reflected set `-B` does not change its pairing with the inverse transform of
-integrable data `a` vanishing almost everywhere off `B`, provided the inverse transforms lie in
-conjugate Lebesgue spaces. By Parseval's identity, the pairing matches the frequency `ξ` of the
-test with the frequency `-ξ` of `𝓕⁻ a`. -/
-theorem integral_fourierInv_apply_eq_indicator {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℂ X] [CompleteSpace X] {p q : ℝ≥0∞} [q.HolderConjugate p]
-    {v : V → StrongDual ℂ X} (hv : Integrable v) {K : ℝ} (hvK : ∀ᵐ ξ, ‖v ξ‖ ≤ K)
-    (hvq : MemLp (𝓕⁻ v) q volume) {B : Set V} (hB : MeasurableSet B)
-    (hBq : MemLp (𝓕⁻ ((-B).indicator v)) q volume)
-    {a : V → X} (ha : Integrable a) (hs : ∀ᵐ ξ, ξ ∉ B → a ξ = 0)
-    (hap : MemLp (𝓕⁻ a) p volume) :
-    ∫ x, 𝓕⁻ v x (𝓕⁻ a x) = ∫ x, 𝓕⁻ ((-B).indicator v) x (𝓕⁻ a x) := by
-  let M := ContinuousLinearMap.id ℂ (StrongDual ℂ X)
-  have hBK : ∀ᵐ ξ, ‖(-B).indicator v ξ‖ ≤ K := hvK.mono fun ξ hξ ↦
-    (norm_indicator_le_norm_self v ξ).trans hξ
-  have h₁ := hv.integral_bilin_fourierInv_fourierInv_eq hvK hvq ha hap M
-  have h₂ := (hv.indicator hB.neg).integral_bilin_fourierInv_fourierInv_eq hBK hBq ha hap M
-  simp only [M, ContinuousLinearMap.id_apply] at h₁ h₂
-  rw [h₁, h₂]
-  refine integral_congr_ae ?_
-  filter_upwards [(Measure.measurePreserving_neg (volume : Measure V)).quasiMeasurePreserving.ae
-    hs] with ξ hξ
-  by_cases hmem : ξ ∈ -B
-  · rw [Set.indicator_of_mem hmem]
-  · simp [Set.indicator_of_notMem hmem, hξ (by simpa using hmem)]
 
 end MeasureTheory.Integrable
