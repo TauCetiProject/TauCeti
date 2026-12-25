@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Approximation.ApproximationScheme.ApproxNorm
 public import TauCeti.Analysis.Approximation.QuasiENorm.Complete
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
 # Approximation spaces
@@ -99,17 +98,19 @@ theorem exists_K_approxQuasiENorm_le (s : ℝ) (q : ℝ≥0∞) :
   obtain ⟨C, hC⟩ := exists_approxNorm_add_le s q
   refine ⟨max 1 C, fun {_ _} _ _ _ {N} A ↦ ?_⟩
   rw [← ENNReal.coe_le_coe]
-  refine (A.approxQuasiENorm s q).K_le ?_ fun f g ↦ (hC A f g).trans ?_
+  refine (A.approxQuasiENorm s q).K_le ?_ fun f g ↦ ?_
   · exact_mod_cast one_le_mul (le_max_left 1 C) N.one_le_K
-  · push_cast
+  · simp only [approxQuasiENorm_apply]
+    refine (hC A f g).trans ?_
+    push_cast
     gcongr
-    exacts [le_max_right _ _, (A.approxQuasiENorm_apply s q f).ge,
-      (A.approxQuasiENorm_apply s q g).ge]
+    exact le_max_right _ _
 
 /-- For `q ≠ 0`, the approximation quasi-norm of a scheme for a definite quasi-norm is definite. -/
 theorem isDefinite_approxQuasiENorm (hN : N.IsDefinite) (s : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) :
     (A.approxQuasiENorm s q).IsDefinite := QuasiENorm.isDefinite_iff _ |>.2 fun f hf ↦
-  hN.eq_zero <| nonpos_iff_eq_zero.1 <| (A.le_approxNorm s hq f).trans_eq hf
+  hN.eq_zero <| nonpos_iff_eq_zero.1 <| (A.le_approxNorm s hq f).trans_eq <|
+    (A.approxQuasiENorm_apply s q f).symm.trans hf
 
 /-! ### The approximation space -/
 
@@ -127,8 +128,8 @@ theorem finiteSubmodule_approxQuasiENorm (s : ℝ) (q : ℝ≥0∞) :
 variable {A} {s : ℝ} {q : ℝ≥0∞} {f : X}
 
 @[simp]
-theorem mem_approxSpace_iff : f ∈ A.approxSpace s q ↔ A.approxNorm s q f < ∞ :=
-  (A.approxQuasiENorm s q).mem_finiteSubmodule
+theorem mem_approxSpace_iff : f ∈ A.approxSpace s q ↔ A.approxNorm s q f < ∞ := by
+  rw [← finiteSubmodule_approxQuasiENorm, QuasiENorm.mem_finiteSubmodule, approxQuasiENorm_apply]
 
 /-- For `q ≠ 0`, the approximation space is also the finiteness domain of the dyadic approximation
 quasi-norm. -/
@@ -181,15 +182,10 @@ space `A^s_q` tend to `0`: it is a limit of approximants, in the sense of
 `TauCeti.ApproximationScheme.tendsto_approxError_atTop_zero_iff`. -/
 theorem tendsto_approxError_of_mem_approxSpace (hs : 0 < s) (hq : q ≠ 0)
     (hf : f ∈ A.approxSpace s q) : Tendsto (fun n ↦ A.approxError n f) atTop (𝓝 0) := by
-  set M := A.approxNormDyadic s q f with hM
+  set M := A.approxNormDyadic s q f
   have hMtop : M < ∞ := (mem_approxSpace_iff_approxNormDyadic_lt_top hq).1 hf
-  -- each weighted dyadic error is at most the dyadic quasi-norm `M`
   have hle (k : ℕ) : A.approxError (2 ^ k) f ≤ M * ((2 : ℝ≥0∞) ^ (-s)) ^ k := by
-    have h : (2 : ℝ≥0∞) ^ (s * k) * A.approxError (2 ^ k) f ≤ M := by
-      have hterm := eNorm_le_eLpNorm_count
-        (fun k : ℕ ↦ (2 : ℝ≥0∞) ^ (s * k) * A.approxError (2 ^ k) f) k hq
-      rw [hM, approxNormDyadic_def]
-      exact le_add_of_le_right hterm
+    have h := A.two_rpow_mul_approxError_le_approxNormDyadic s hq f k
     rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, neg_mul, ENNReal.rpow_neg, ← div_eq_mul_inv]
     refine (ENNReal.le_div_iff_mul_le (.inl ?_) (.inl ?_)).2 (by rwa [mul_comm])
     · simp
@@ -207,14 +203,19 @@ theorem tendsto_approxError_of_mem_approxSpace (hs : 0 < s) (hq : q ≠ 0)
 /-- **The Fatou property of the approximation quasi-norm.** If `x i` converges to `y` for the
 quasi-norm `N` and the approximation quasi-norms of the `x i` are frequently at most `R`, then the
 approximation quasi-norm of `y` is at most `K * R`, with `K` the quasi-triangle constant of `N`. -/
-theorem approxNorm_le_K_mul_of_tendsto {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
-    {x : ι → X} {y : X} {R : ℝ≥0∞} (hx : Tendsto (fun i ↦ N (x i - y)) u (𝓝 0))
+theorem approxNorm_le_K_mul_of_tendsto {ι : Type*} {u : Filter ι} {x : ι → X} {y : X} {R : ℝ≥0∞}
+    (hx : Tendsto (fun i ↦ N (x i - y)) u (𝓝 0))
     (hR : ∃ᶠ i in u, A.approxNorm s q (x i) ≤ R) : A.approxNorm s q y ≤ N.K * R := by
-  have hK : Tendsto (fun i ↦ N.K * N (x i - y)) u (𝓝 0) := by
+  -- the coarsest filter along which `N (x i - y)` tends to `0` is countably generated
+  replace hR := hR.filter_mono hx.le_comap
+  replace hx : Tendsto (fun i ↦ N (x i - y)) (comap (fun i ↦ N (x i - y)) (𝓝 0)) (𝓝 0) :=
+    tendsto_comap
+  have hK : Tendsto (fun i ↦ N.K * N (x i - y)) (comap (fun i ↦ N (x i - y)) (𝓝 0)) (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul hx (.inr ENNReal.coe_ne_top)
   -- `E_n(y) - K N (x i - y)` tends to `E_n(y)` and is at most `K E_n(x i)`
   rw [approxNorm_def]
-  refine eLpNorm_ennreal_le_of_ae_tendsto (u := u) (f := fun i (n : ℕ) ↦
+  refine eLpNorm_ennreal_le_of_ae_tendsto
+      (u := comap (fun i ↦ N (x i - y)) (𝓝 0)) (f := fun i (n : ℕ) ↦
       ((n : ℝ≥0∞) + 1) ^ (s - 1 / q.toReal) * (A.approxError n y - N.K * N (x i - y)))
     (fun _ ↦ .of_discrete) (.of_forall fun n ↦ ?_) (hR.mono fun i hi ↦ ?_)
   · refine ENNReal.Tendsto.const_mul ?_ (.inr (by finiteness))

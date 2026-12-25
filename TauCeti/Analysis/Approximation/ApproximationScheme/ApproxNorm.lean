@@ -139,6 +139,14 @@ theorem le_approxNorm (s : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) (f : X) : N f �
   simpa [approxNorm_def] using eNorm_le_eLpNorm_count
     (fun n : ℕ ↦ ((n : ℝ≥0∞) + 1) ^ (s - 1 / q.toReal) * A.approxError n f) 0 hq
 
+/-- For `q ≠ 0`, each dyadically weighted error `2^{ks} E_{2^k}(f)` is at most the dyadic
+approximation quasi-norm. So `E_{2^k}(f)` decays at least like `2^{-ks}` if the latter is finite. -/
+theorem two_rpow_mul_approxError_le_approxNormDyadic (s : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) (f : X)
+    (k : ℕ) : (2 : ℝ≥0∞) ^ (s * k) * A.approxError (2 ^ k) f ≤ A.approxNormDyadic s q f := by
+  rw [approxNormDyadic_def]
+  exact le_add_of_le_right <| eNorm_le_eLpNorm_count
+    (fun k : ℕ ↦ (2 : ℝ≥0∞) ^ (s * k) * A.approxError (2 ^ k) f) k hq
+
 /-- At `s = 0` and `q = ∞`, Pietsch's approximation quasi-norm is `sup_n E_n(f) = N f`. -/
 @[simp]
 theorem approxNorm_zero_top (f : X) : A.approxNorm 0 ∞ f = N f := by
@@ -208,6 +216,24 @@ theorem approxNormDyadic_smul (s : ℝ) (q : ℝ≥0∞) (c : 𝕜) (f : X) :
   simp only [approxNormDyadic_def, approxError_smul, mul_left_comm _ ‖c‖ₑ, N.map_smul_eq_mul,
     mul_add]
   rw [eLpNorm_const_mul_ennreal .of_discrete]
+
+@[simp]
+theorem approxNorm_zero_right (s : ℝ) (q : ℝ≥0∞) : A.approxNorm s q 0 = 0 := by
+  simpa using A.approxNorm_smul s q 0 0
+
+@[simp]
+theorem approxNormDyadic_zero_right (s : ℝ) (q : ℝ≥0∞) : A.approxNormDyadic s q 0 = 0 := by
+  simpa using A.approxNormDyadic_smul s q 0 0
+
+@[simp]
+theorem approxNorm_neg (s : ℝ) (q : ℝ≥0∞) (f : X) :
+    A.approxNorm s q (-f) = A.approxNorm s q f := by
+  simp only [approxNorm_def, approxError_neg]
+
+@[simp]
+theorem approxNormDyadic_neg (s : ℝ) (q : ℝ≥0∞) (f : X) :
+    A.approxNormDyadic s q (-f) = A.approxNormDyadic s q f := by
+  simp only [approxNormDyadic_def, approxError_neg, N.map_neg_eq_map]
 
 /-- The dyadically weighted errors at the levels `2^{k+1}`, `k ≥ 0`, of `f + g` are controlled by
 those of `f` and `g` at the levels `2^k`, since the sum of two approximants of level `2^k` has level
