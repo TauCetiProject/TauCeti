@@ -5,22 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.SafePlace
+public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Tau
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
-import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.CentralScalar
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Multiplier
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass.MulVec
-import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # The Hecke elements at a split place on the classes of `(𝔸_f/Ô)ⁿ`
 
 Let `E` be a CM field, `K₀ ⊆ E` an imaginary quadratic field, `w` a finite place of `E` with
 `conj w ≠ w` and `g = c_w^{-j} j_w(γᵀ)` the Hecke element (`TauCeti.heckeElement`) of the image `γ`
-of an integral matrix `A` over `𝒪_w` that divides a uniformizer. Its inverse has integral entries,
+of an integral matrix `A` over `𝒪_w` that divides a uniformizer, with `j > 0`, or `j = 0` and the
+reduction `Ā` injective. Its inverse has integral entries,
 so it acts on the classes `[z] ∈ (𝔸_f/Ô)ⁿ` of the vectors `z ∈ 𝔸_fⁿ`, which are the torsion points
 of the abelian varieties in the Shimura variety. This file describes the action.
 
@@ -28,8 +28,8 @@ of the abelian varieties in the Shimura variety. This file describes the action.
   places containing `𝔑` the component of `g` is `1`.
 * The classes with `[g⁻¹ z] = 0` are killed by `q ^ j`, where `q` is the norm of `w`, because
   `q ^ j g* g` is a unit of `Ô_ℚ`.
-* If moreover `[z]` is killed by a power of an integer `x` of `K₀` that lies in `w` and is coprime
-  to its conjugate, then `[z]` is killed by `w`.
+* If moreover `[z]` is killed by a power of an integer `x` of `K₀` that lies in `w` and whose
+  conjugate does not, then `[z]` is killed by `w`.
 
 ## Main results
 
@@ -39,16 +39,13 @@ of the abelian varieties in the Shimura variety. This file describes the action.
 * `TauCeti.absNorm_pow_nsmul_mk_comp_eq_zero`: `q ^ j` kills the classes killed by `g⁻¹`.
 * `TauCeti.mk_comp_mem_torsionBySet_of_pow_smul_eq_zero`: classes killed by `g⁻¹` and by a power
   of `x` are killed by `w`.
-* `TauCeti.pow_smul_conj_pow_smul_eq_zero`: `x ^ n conj(x) ^ n` kills the `l ^ n`-torsion, for the
-  prime number `l` in `w`.
 
 ## Attribution
 
 Adapted from `New.Variety.invHeckeIsogeny_inv_mulVec_of_ne`,
 `New.Variety.torsionClass_inv_mulVec_eq_of_mem_levelTorsion`,
 `New.Variety.q_pow_smul_torsionClass_eq_zero`,
-`New.Variety.mem_torsionBySet_of_pow_smul_eq_zero_of_torsionClass_inv_mulVec_eq_zero` and
-`New.Variety.pow_smul_conj_pow_smul_eq_zero` in
+and `New.Variety.mem_torsionBySet_of_pow_smul_eq_zero_of_torsionClass_inv_mulVec_eq_zero` in
 `src/Lib/Shimura/CongruenceRelation/HeckeNeighbours.lean`, of the Riemann Hypothesis project of the
 Lean community (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit
 `bc0e48a9c6`), which descends from grh-lean (https://github.com/lsernau/grh-lean).
@@ -100,7 +97,8 @@ theorem nsmul_mk_comp_eq_zero_of_smul_star_mul_self_eq {g : GL ι 𝔸ᶠ[E]}
 
 /-! ### The components of the Hecke elements away from `w` -/
 
-/-- **The Hecke element at `w` is trivial away from `w` and the conjugate place.** The component of
+/-- **The Hecke element at `w` is trivial away from `w` and the places above the conjugate of the
+place of `K₀` below `w`.** The component of
 `(c_w^{-j} j_w(γᵀ))⁻¹` at a finite place `u ≠ w` is `1` when the place of `K₀` below `u` is not the
 conjugate of the one below `w`. -/
 theorem map_proj_inv_heckeElement_of_ne [IsCMField K₀] (hw : w.conjPlace ≠ w)
@@ -123,25 +121,31 @@ variable [IsCMField K₀] [Algebra.IsQuadraticExtension ℚ K₀] {ϖ : w.adicCo
   {π : (w.adicCompletion E)ˣ} {A B : Matrix ι ι (w.adicCompletionIntegers E)}
   {γ : GL ι (w.adicCompletion E)} {j : ℕ} {z : ι → 𝔸ᶠ[E]}
 
-/-- **The Hecke elements at a safe place fix the classes killed by the level.** Let `w` be safe for
-the ideal `𝔑`, and let `g = c_w^{-j} j_w(γᵀ)` for `γ` the image of an integral `A` with `A B = ϖ`
-for an integral `B`, and with `Ā` injective if `j = 0`. If `𝔑` kills the class of `z` in
-`(𝔸_f/Ô)ⁿ`, then `g⁻¹ z` and `z` have the same class. -/
-theorem mk_comp_inv_heckeElement_mulVec_eq_self {β₀ : 𝓞 K₀} {𝔑 : Ideal (𝓞 E)}
-    (hs : IsSafePlace β₀ 𝔑 w) (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) (hAB : A * B = ϖ • 1)
+/-- **The Hecke elements at a safe place fix the classes killed by the level.** Let `conj w ≠ w`,
+and let the ideal `𝔑` be contained neither in `w` nor in a place above the conjugate of the place
+of `K₀` below `w`; for a place `w` safe for `𝔑` (`TauCeti.IsSafePlace`), these hypotheses are
+`hs.conjPlace_ne`, `hs.not_le` and `hs.not_le_of_under_eq`. Let `g = c_w^{-j} j_w(γᵀ)` for `γ`
+the image of an integral `A` with `A B = ϖ` for an integral `B`, and with `Ā` injective if
+`j = 0`. If `𝔑` kills the class of `z` in `(𝔸_f/Ô)ⁿ`, then `g⁻¹ z` and `z` have the same class. -/
+theorem mk_comp_inv_heckeElement_mulVec_eq_self (hw : w.conjPlace ≠ w) {𝔑 : Ideal (𝓞 E)}
+    (h𝔑 : ¬ 𝔑 ≤ w.asIdeal)
+    (h𝔑' : ∀ v : HeightOneSpectrum (𝓞 E), v.under (𝓞 K₀) = (w.under (𝓞 K₀)).conjPlace →
+      ¬ 𝔑 ≤ v.asIdeal) (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) (hAB : A * B = ϖ • 1)
     (hγ : A.map (algebraMap _ (w.adicCompletion E)) = γ) (hj₀ : j = 0 → A.residueKer = ⊥)
     (hz : ∀ a ∈ 𝔑, a • (Submodule.Quotient.mk
       (p := Subalgebra.toSubmodule (integralAdeles (𝓞 E) E)) ∘ z) = 0) :
     Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles (𝓞 E) E)) ∘
-        ((↑(heckeElement K₀ hs.conjPlace_ne π j γ)⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z) =
+        ((↑(heckeElement K₀ hw π j γ)⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z) =
       Submodule.Quotient.mk ∘ z := by
   refine mk_comp_mulVec_eq_self (mem_unitarySimilitudesPlus_iff.1
-    (heckeElement_mem_unitarySimilitudesPlus hs.conjPlace_ne hπ hAB hγ hj₀)).2 fun u ↦ ?_
-  by_cases h𝔑 : 𝔑 ≤ u.asIdeal
+    (heckeElement_mem_unitarySimilitudesPlus hw hπ hAB hγ hj₀)).2 fun u ↦ ?_
+  by_cases hu : 𝔑 ≤ u.asIdeal
   · -- a place containing `𝔑` is neither `w` nor above the conjugate of the place below `w`
-    exact Or.inl (congrArg Units.val (map_proj_inv_heckeElement_of_ne hs.conjPlace_ne
-      (fun h ↦ hs.not_le (h ▸ h𝔑)) (fun h ↦ hs.not_le_of_under_eq u h h𝔑) π j γ))
-  · obtain ⟨a, ha, hau⟩ := not_le_iff_exists_mem_notMem.1 h𝔑
+    have h := congrArg Units.val (map_proj_inv_heckeElement_of_ne hw (fun h ↦ h𝔑 (h ▸ hu))
+      (fun h ↦ h𝔑' u h hu) π j γ)
+    simp only [GeneralLinearGroup.val_map_apply, Units.val_one] at h
+    exact Or.inl h
+  · obtain ⟨a, ha, hau⟩ := not_le_iff_exists_mem_notMem.1 hu
     exact Or.inr (valued_apply_le_one_of_smul_mk_comp_eq_zero (hz a ha) hau)
 
 /-- **`q ^ j` kills the classes killed by the Hecke element.** Let `g = c_w^{-j} j_w(γᵀ)` for `γ`
@@ -160,61 +164,50 @@ theorem absNorm_pow_nsmul_mk_comp_eq_zero (hw : w.conjPlace ≠ w) (hϖ : Irredu
   exact nsmul_mk_comp_eq_zero_of_smul_star_mul_self_eq (mem_unitarySimilitudesPlus_iff.1
     (heckeElement_mem_unitarySimilitudesPlus hw hπ hAB hγ hj₀)).2 hε hz
 
-omit [IsCMField E] in
-/-- Let `γ` be the image of an integral matrix `A` with `A B = ϖ` for an integral `B`. If `γ y` is
-integral, then so is `ϖ y = B γ y`. -/
-private theorem valued_mul_le_one_of_forall_mulVec_le
-    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) (hAB : A * B = ϖ • 1)
-    (hγ : A.map (algebraMap _ (w.adicCompletion E)) = γ) {y : ι → w.adicCompletion E}
-    (hy : ∀ i, Valued.v (((γ : Matrix ι ι _) *ᵥ y) i) ≤ 1) (i : ι) :
-    Valued.v ((π : w.adicCompletion E) * y i) ≤ 1 := by
-  have hϖ₀ : ϖ ∈ nonZeroDivisors (w.adicCompletionIntegers E) :=
-    mem_nonZeroDivisors_of_ne_zero fun h ↦ π.ne_zero (by rw [← hπ, h, map_zero])
-  have hBA := Matrix.map_mul_eq_smul_one (algebraMap _ (w.adicCompletion E))
-    ((Matrix.mul_eq_smul_one_comm hϖ₀).1 hAB)
-  rw [hγ, hπ] at hBA
-  have h₁ : (π : w.adicCompletion E) • y =
-      B.map (algebraMap _ (w.adicCompletion E)) *ᵥ ((γ : Matrix ι ι _) *ᵥ y) := by
-    rw [mulVec_mulVec, hBA, smul_mulVec, one_mulVec]
-  have h := congrFun h₁ i
-  rw [Pi.smul_apply, smul_eq_mul] at h
-  rw [h, ← HeightOneSpectrum.mem_adicCompletionIntegers]
-  exact sum_mem fun k _ ↦ mul_mem (B i k).property (hy k)
-
 omit [Algebra.IsQuadraticExtension ℚ K₀] in
 /-- **A class killed by the Hecke element and by a power of `x` is killed by `w`.** Let the place
-of `K₀` below `w` contain an integer `x` coprime to its conjugate, and let `g = c_w^{-j} j_w(γᵀ)`
+of `K₀` below `w` contain an integer `x` but not its conjugate, and let `g = c_w^{-j} j_w(γᵀ)`
 for `γ` the image of an integral `A` with `A B = ϖ` for an integral `B`, a uniformizer `ϖ` of
 `𝒪_w`. If the class of `g⁻¹ z` in `(𝔸_f/Ô)ⁿ` vanishes and `x ^ N` kills the class of `z`, then
 `w` kills the class of `z`. -/
 theorem mk_comp_mem_torsionBySet_of_pow_smul_eq_zero (hw : w.conjPlace ≠ w) (hϖ : Irreducible ϖ)
     (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) (hAB : A * B = ϖ • 1)
     (hγ : A.map (algebraMap _ (w.adicCompletion E)) = γ) {x : 𝓞 K₀}
-    (hx : x ∈ (w.under (𝓞 K₀)).asIdeal) (hcop : IsCoprime x (ringOfIntegersComplexConj K₀ x))
-    {N : ℕ}
+    (hx : x ∈ (w.under (𝓞 K₀)).asIdeal)
+    (hx' : ringOfIntegersComplexConj K₀ x ∉ (w.under (𝓞 K₀)).asIdeal) {N : ℕ}
     (hN : algebraMap (𝓞 K₀) (𝓞 E) x ^ N •
       (Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles (𝓞 E) E)) ∘ z) = 0)
     (hz : Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles (𝓞 E) E)) ∘
       ((↑(heckeElement K₀ hw π j γ)⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z) = 0) :
     Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles (𝓞 E) E)) ∘ z ∈
       Submodule.torsionBySet (𝓞 E) (ι → AdeleQuotient (𝓞 E) E) w.asIdeal := by
-  -- the place `v` of `K₀` below `w` is split, as `x` and its conjugate do not both lie in it
+  -- the place `v` of `K₀` below `w` is split, as it contains `x` but not its conjugate
   have hv : (w.under (𝓞 K₀)).conjPlace ≠ w.under (𝓞 K₀) := fun h ↦
-    Ideal.IsPrime.notMem_of_isCoprime_of_mem hcop hx
-      (((w.under (𝓞 K₀)).ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq h _).2 hx)
+    hx' (((w.under (𝓞 K₀)).ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq h _).2 hx)
+  -- `B γ = π`
+  have hBA : B.map (algebraMap _ (w.adicCompletion E)) * (γ : Matrix ι ι _) =
+      (π : w.adicCompletion E) • 1 := by
+    have hϖ₀ : ϖ ∈ nonZeroDivisors (w.adicCompletionIntegers E) :=
+      mem_nonZeroDivisors_of_ne_zero fun h ↦ π.ne_zero (by rw [← hπ, h, map_zero])
+    rw [← hγ, ← hπ]
+    exact Matrix.map_mul_eq_smul_one _ ((Matrix.mul_eq_smul_one_comm hϖ₀).1 hAB)
   -- the components of `g⁻¹ z` are integral
   have hint (i : ι) (u : HeightOneSpectrum (𝓞 E)) :
       Valued.v (((↑(GeneralLinearGroup.map (FiniteAdeleRing.proj E u : 𝔸ᶠ[E] →+* u.adicCompletion E)
         (heckeElement K₀ hw π j γ)⁻¹) : Matrix ι ι _) *ᵥ fun k ↦ z k u) i) ≤ 1 := by
     have h := mem_integralAdeles.1 (mk_comp_eq_zero_iff.1 hz i) u
-    rwa [mulVec_apply_apply, HeightOneSpectrum.mem_adicCompletionIntegers] at h
+    rw [mulVec_apply_apply, HeightOneSpectrum.mem_adicCompletionIntegers] at h
+    simpa only [GeneralLinearGroup.val_map_apply, RingHom.coe_coe] using h
   refine (Submodule.mem_torsionBySet_iff _ _).2 fun ⟨a, ha⟩ ↦
     smul_mk_comp_eq_zero_iff_intValuation_mul_le.2 fun i u ↦ ?_
   rcases eq_or_ne u w with rfl | hu
-  · -- at `w`, `g⁻¹` is `γ`, so `ϖ z` is integral
-    have h₂ := valued_mul_le_one_of_forall_mulVec_le hπ hAB hγ (y := fun k ↦ z k u)
-      (fun k ↦ by simpa only [map_proj_inv_heckeElement hw hv] using hint k u) i
-    rw [map_mul, ← hπ, u.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ] at h₂
+  · -- at `w`, `g⁻¹` is `γ`, so `π z = B γ z` is integral
+    have h₂ := mul_mem_of_mul_eq_smul_of_mulVec_mem _ hBA (S := u.adicCompletionIntegers E)
+      (fun i k ↦ by simp) (x := fun k ↦ z k u)
+      (fun k ↦ (HeightOneSpectrum.mem_adicCompletionIntegers ..).2
+        (by simpa only [map_proj_inv_heckeElement hw hv] using hint k u)) i
+    rw [HeightOneSpectrum.mem_adicCompletionIntegers, map_mul, ← hπ,
+      u.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ] at h₂
     refine le_trans (mul_le_mul_left ?_ _) h₂
     simpa using (u.intValuation_le_pow_iff_mem a 1).2 (by simpa using ha)
   · -- elsewhere `z` is integral
@@ -222,35 +215,14 @@ theorem mk_comp_mem_torsionBySet_of_pow_smul_eq_zero (hw : w.conjPlace ≠ w) (h
     by_cases hxu : algebraMap (𝓞 K₀) (𝓞 E) x ∈ u.asIdeal
     · -- `u` does not lie above `conj v`, which does not contain `x`; so `g⁻¹` is `1` at `u`
       have hu' : u.under (𝓞 K₀) ≠ (w.under (𝓞 K₀)).conjPlace := fun h ↦ by
-        have hx' : x ∈ (u.under (𝓞 K₀)).asIdeal := by
+        have hxu' : x ∈ (u.under (𝓞 K₀)).asIdeal := by
           rwa [under_asIdeal, Ideal.mem_comap]
-        rw [h, mem_asIdeal_conjPlace_iff] at hx'
-        exact Ideal.IsPrime.notMem_of_isCoprime_of_mem hcop hx hx'
+        rw [h, mem_asIdeal_conjPlace_iff] at hxu'
+        exact hx' hxu'
       have h₃ := hint i u
       rwa [map_proj_inv_heckeElement_of_ne hw hu hu', Units.val_one, one_mulVec] at h₃
     · exact valued_apply_le_one_of_smul_mk_comp_eq_zero hN
         (fun h ↦ hxu (u.isPrime.mem_of_pow_mem _ h)) i
-
-omit [NumberField E] [IsCMField E] in
-/-- Let `x` be an integer of the imaginary quadratic field `K₀ ⊆ E` that lies in `w`, and `l` a
-prime number in `w`. Then `l` divides the norm `x conj(x)`, so `x ^ n conj(x) ^ n` kills everything
-that `l ^ n` kills. -/
-theorem pow_smul_conj_pow_smul_eq_zero {M : Type*} [AddCommGroup M] [Module (𝓞 E) M] {x : 𝓞 K₀}
-    (hx : algebraMap (𝓞 K₀) (𝓞 E) x ∈ w.asIdeal) {l : ℕ} (hl : l.Prime)
-    (hlw : (l : 𝓞 E) ∈ w.asIdeal) {n : ℕ} {s : M} (hs : l ^ n • s = 0) :
-    algebraMap (𝓞 K₀) (𝓞 E) x ^ n •
-      algebraMap (𝓞 K₀) (𝓞 E) (ringOfIntegersComplexConj K₀ x) ^ n • s = 0 := by
-  have hnorm : ((Algebra.norm ℤ x : ℤ) : 𝓞 E) = algebraMap (𝓞 K₀) (𝓞 E) x *
-      algebraMap (𝓞 K₀) (𝓞 E) (ringOfIntegersComplexConj K₀ x) := by
-    rw [← map_mul, ← RingOfIntegers.intCast_norm_eq_mul_complexConj, map_intCast]
-  -- the norm lies in `w ∩ ℤ = l ℤ`
-  have : w.asIdeal.LiesOver (Ideal.span {(l : ℤ)}) :=
-    (Ideal.liesOver_span_iff w.isPrime.ne_top (Nat.prime_iff_prime_int.1 hl)).2 (by simpa using hlw)
-  obtain ⟨m, hm⟩ : (l : ℤ) ∣ Algebra.norm ℤ x :=
-    (Ideal.algebraMap_mem_iff_dvd_of_liesOver w.asIdeal _).1
-      (by rw [eq_intCast, hnorm]; exact w.asIdeal.mul_mem_right _ hx)
-  rw [← mul_smul, ← mul_pow, ← hnorm, hm, Int.cast_mul, mul_pow, mul_comm, mul_smul,
-    Int.cast_natCast, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul, hs, smul_zero]
 
 end SafePlace
 

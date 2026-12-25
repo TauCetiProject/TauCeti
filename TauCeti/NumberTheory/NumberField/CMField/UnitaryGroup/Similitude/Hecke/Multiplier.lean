@@ -22,8 +22,9 @@ similitude `g ∈ GU ⊆ GL_n(𝔸_f)` satisfies `c g* g = ε` for a rational `c
 * For the scalar matrix `conj(y)·1` of a finite idele `y` of `K₀`, `c` is the idele norm of `y`:
   the idele norm of `N_{K₀/ℚ}(y) = y conj(y)` is that of `y`.
 * For the Hecke element `c_w^{-j} j_w(γᵀ)` at a place `w` with `conj w ≠ w`, `c` is `q ^ j`, where
-  `q` is the norm of `w`: the factor `j_w(γᵀ)` is unitary, and `c_w` is the scalar matrix of
-  `N_{E/K₀}(x_w)`, whose idele norm is `q⁻¹`.
+  `q` is the norm of `w`: the factor `j_w(γᵀ)` is unitary, and `c_w` is the scalar matrix
+  `conj(y)·1` of `y = N_{E/K₀}(x_w)`, where `x_w` is the finite idele with component `π` at `w` and
+  `1` elsewhere; the idele norm of `y` is `q⁻¹`.
 
 ## Main results
 
@@ -76,6 +77,19 @@ theorem exists_smul_star_conjScalar_mul_self_eq [IsCMField K₀] [Algebra.IsQuad
   rw [← Units.ideleNormMap_ofFiniteIdele, ideleNorm_ideleNormMap, ← hc] at h₂
   exact ⟨ε, by rwa [← Rat.cast_injective h₂]⟩
 
+omit [IsCMField E] in
+/-- The idele norm of `N_{E/K₀}(x_w)`, for the finite idele `x_w` of `E` with component `π` at `w`
+and `1` elsewhere, is that of `x_w`. -/
+private theorem ideleNorm_normUnitsOfAdicCompletion (w : HeightOneSpectrum (𝓞 E))
+    (π : (w.adicCompletion E)ˣ) :
+    ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 K₀) K₀ (normUnitsOfAdicCompletion K₀ w π)) =
+      ideleNorm (IdeleGroup.ofAdicCompletion (𝓞 E) E w π) := by
+  have h : normUnitsOfAdicCompletion K₀ w π =
+      Units.map (finiteAdeleNorm K₀ E) (unitsOfAdicCompletion E w π) := Units.ext (by
+    rw [coe_normUnitsOfAdicCompletion, Units.coe_map, coe_unitsOfAdicCompletion_apply])
+  rw [h, ← Units.ideleNormMap_ofFiniteIdele, ideleNorm_ideleNormMap,
+    HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele]
+
 /-- **The multiplier of the Hecke element at `w`.** Let `K₀ ⊆ E` be an imaginary quadratic field and
 let `π ∈ E_w` have valuation `exp (-1)`. The Hecke element `g = c_w^{-j} j_w(γᵀ)` satisfies
 `q ^ j g* g = ε` for a unit `ε` of `Ô_ℚ`, where `q` is the norm of `w`. -/
@@ -90,15 +104,8 @@ theorem exists_smul_star_heckeElement_mul_self_eq [IsCMField K₀] [Algebra.IsQu
   set y : (𝔸ᶠ[K₀])ˣ := (normUnitsOfAdicCompletion K₀ w π ^ j)⁻¹
   have hy : (((w.asIdeal.absNorm ^ j : ℕ) : ℚ) : ℝ) =
       ((ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 K₀) K₀ y) : ℝ≥0) : ℝ) := by
-    have h₁ : ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 K₀) K₀ (normUnitsOfAdicCompletion K₀ w π)) =
-        ideleNorm (IdeleGroup.ofAdicCompletion (𝓞 E) E w π) := by
-      have h₂ : normUnitsOfAdicCompletion K₀ w π =
-          Units.map (finiteAdeleNorm K₀ E) (unitsOfAdicCompletion E w π) := Units.ext (by
-        rw [coe_normUnitsOfAdicCompletion, Units.coe_map, coe_unitsOfAdicCompletion_apply])
-      rw [h₂, ← Units.ideleNormMap_ofFiniteIdele, ideleNorm_ideleNormMap,
-        HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele]
-    rw [map_inv, map_inv, map_pow, map_pow, h₁, Units.val_inv_eq_inv_val, NNReal.coe_inv,
-      Units.val_pow_eq_pow_val, NNReal.coe_pow,
+    rw [map_inv, map_inv, map_pow, map_pow, ideleNorm_normUnitsOfAdicCompletion,
+      Units.val_inv_eq_inv_val, NNReal.coe_inv, Units.val_pow_eq_pow_val, NNReal.coe_pow,
       coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one w hπ, inv_pow, inv_inv]
     simp
   obtain ⟨ε, hε⟩ := exists_smul_star_conjScalar_mul_self_eq (E := E) (ι := ι) hy

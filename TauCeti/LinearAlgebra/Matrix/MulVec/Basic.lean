@@ -93,6 +93,8 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   vector in two multiplications.
 * `Matrix.forall_mem_of_mulVec_eq_smul`: recover coordinates in an additive and multiplicative
   subset using a scaled left inverse with entries in that subset.
+* `Matrix.mul_mem_of_mul_eq_smul_of_mulVec_mem`: if `B * A = h • 1` and the entries of `B` and
+  `A *ᵥ x` lie in `S`, so do those of `h • x`.
 * `Matrix.mulVec_apply_eq_mul_of_forall_ne_eq_zero`: if row `i` of `A` vanishes off the diagonal,
   then `(A *ᵥ v) i = A i i * v i`.
 * `Matrix.mulVec_apply_eq_mul_of_eq_zero_of_lt`: if row `j` of `M` vanishes before `b` and `v`
@@ -101,6 +103,8 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   by the corresponding diagonal entry.
 * `Matrix.submatrix_mulVec_apply`: reindexing the rows of `A` by `e` reindexes the entries of
   `A *ᵥ v` by `e`.
+* `Matrix.fun_mulVec_apply_eq_sum`: coordinate `i` of `A *ᵥ v x`, as a function of `x`, is
+  `∑ j, A i j • fun x ↦ v x j`.
 * `Matrix.mulVec_snoc_zero`: `A *ᵥ Fin.snoc v 0` is the product of `v` with the submatrix of `A`
   omitting its last column.
 * `Matrix.mulVec_comp_of_submatrix_eq`: multiplying an `e₂`-invariant vector by an
@@ -222,6 +226,17 @@ theorem forall_mem_of_mulVec_eq_smul {R : Type*} [Fintype m] [DecidableEq n] [Se
   rw [hi]
   exact mulVec_apply_mem hB hy i
 
+/-- Let `B * A = h • 1`. If the entries of `B` and of `A *ᵥ x` lie in `S`, then so do the entries
+of `h • x`, since `h • x = B *ᵥ (A *ᵥ x)`. For a uniformizer `h`, this says that `h x` is integral
+when `A x` is, for an integral `A` dividing `h`. -/
+theorem mul_mem_of_mul_eq_smul_of_mulVec_mem {R : Type*} [Fintype m] [DecidableEq n] [Semiring R]
+    (B : Matrix n m R) {A : Matrix m n R} {h : R} (hBA : B * A = h • 1) {σ : Type*} [SetLike σ R]
+    [AddSubmonoidClass σ R] [MulMemClass σ R] {S : σ} (hB : ∀ i j, B i j ∈ S) {x : n → R}
+    (hx : ∀ j, (A *ᵥ x) j ∈ S) (i : n) : h * x i ∈ S := by
+  have h₁ := congrFun (mulVec_mulVec_eq_smul_of_mul_eq_smul hBA x) i
+  rw [Pi.smul_apply, smul_eq_mul] at h₁
+  exact h₁ ▸ mulVec_apply_mem hB hx i
+
 section NonUnitalNonAssocSemiring
 
 variable {R : Type*} [NonUnitalNonAssocSemiring R]
@@ -257,6 +272,14 @@ theorem submatrix_mulVec_apply {l o p : Type*} [Fintype p] (A : Matrix m o R) (e
     (f : p → o) (v : p → R) (i : l) :
     (A.submatrix e f *ᵥ v) i = (A.submatrix id f *ᵥ v) (e i) :=
   (rfl)
+
+/-- **Row expansion of a family of products.** For a family of vectors `v x`, coordinate `i` of
+`A *ᵥ v x`, as a function of `x`, is the combination of the coordinate functions of `v` by row `i`
+of `A`. -/
+theorem fun_mulVec_apply_eq_sum {α : Type*} (A : Matrix m n R) (v : α → n → R) (i : m) :
+    (fun x ↦ (A *ᵥ v x) i) = ∑ j, A i j • fun x ↦ v x j := by
+  funext x
+  simp only [mulVec_apply_eq_sum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
 /-- The image of a Cartesian product under a diagonal matrix is the product of the scaled sets. -/
 theorem image_diagonal_mulVec_univ_pi [DecidableEq n] (d : n → R) (s : n → Set R) :

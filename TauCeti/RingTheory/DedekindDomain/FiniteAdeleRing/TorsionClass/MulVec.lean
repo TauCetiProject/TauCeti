@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 
 /-!
@@ -18,10 +18,6 @@ components of `M` and `z` at the finite places.
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.smul_mk_comp_eq_zero_iff_intValuation_mul_le`: `a • [z] = 0`
-  exactly when `|a|_u |z_i|_u ≤ 1` for all coordinates `i` and all finite places `u`.
-* `IsDedekindDomain.FiniteAdeleRing.valued_apply_le_one_of_smul_mk_comp_eq_zero`: if `a • [z] = 0`,
-  then `z` is integral at every place that does not contain `a`.
 * `IsDedekindDomain.FiniteAdeleRing.mk_comp_mulVec_eq_zero`: an integral matrix maps classes that
   vanish to classes that vanish.
 * `IsDedekindDomain.FiniteAdeleRing.mk_comp_mulVec_eq_self`: `[M z] = [z]` when at every place `M`
@@ -29,8 +25,7 @@ components of `M` and `z` at the finite places.
 
 ## Attribution
 
-Adapted from `New.Variety.smul_torsionClass_eq_zero_iff` and
-`New.Variety.torsionClass_inv_mulVec_eq_of_mem_levelTorsion` in
+Adapted from `New.Variety.torsionClass_inv_mulVec_eq_of_mem_levelTorsion` in
 `src/Lib/Shimura/CongruenceRelation/HeckeNeighbours.lean` of the Riemann Hypothesis project of the
 Lean community (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit
 `bc0e48a9c6`), which descends from grh-lean (https://github.com/lsernau/grh-lean). Stated here
@@ -46,34 +41,7 @@ namespace IsDedekindDomain.FiniteAdeleRing
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
   [IsFractionRing R K] {m n : Type*}
 
-/-- The class of `z ∈ 𝔸_fⁿ` in `(𝔸_f/Ô)ⁿ` is killed by `a ∈ R` exactly when `|a|_u |z_i|_u ≤ 1` for
-all coordinates `i` and all finite places `u`. -/
-theorem smul_mk_comp_eq_zero_iff_intValuation_mul_le {a : R} {z : n → FiniteAdeleRing R K} :
-    a • (Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z) = 0 ↔
-      ∀ (i : n) (u : HeightOneSpectrum R), u.intValuation a * Valued.v (z i u) ≤ 1 := by
-  refine smul_mk_comp_eq_zero_iff.trans (forall_congr' fun i ↦ mem_integralAdeles.trans
-    (forall_congr' fun u ↦ ?_))
-  rw [FiniteAdeleRing.mul_apply, HeightOneSpectrum.mem_adicCompletionIntegers, map_mul,
-    IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K), FiniteAdeleRing.algebraMap_apply,
-    HeightOneSpectrum.valuedAdicCompletion_eq_valuation', HeightOneSpectrum.valuation_of_algebraMap]
-
-/-- If `a ∈ R` kills the class of `z ∈ 𝔸_fⁿ` in `(𝔸_f/Ô)ⁿ`, then `z` is integral at every finite
-place `u` that does not contain `a`. -/
-theorem valued_apply_le_one_of_smul_mk_comp_eq_zero {a : R} {z : n → FiniteAdeleRing R K}
-    (h : a • (Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z) = 0)
-    {u : HeightOneSpectrum R} (ha : a ∉ u.asIdeal) (i : n) : Valued.v (z i u) ≤ 1 := by
-  simpa only [HeightOneSpectrum.intValuation_eq_one_iff.2 ha, one_mul] using
-    smul_mk_comp_eq_zero_iff_intValuation_mul_le.1 h i u
-
 variable [Fintype n]
-
-/-- The component at `u` of `M z`, for a matrix `M` and a vector `z` over the finite adeles, is
-the product of their components at `u`. -/
-theorem mulVec_apply_apply (M : Matrix m n (FiniteAdeleRing R K)) (z : n → FiniteAdeleRing R K)
-    (i : m) (u : HeightOneSpectrum R) :
-    (M *ᵥ z) i u = (M.map (FiniteAdeleRing.proj K u) *ᵥ fun j ↦ z j u) i := by
-  simpa [Function.comp_def] using
-    RingHom.map_mulVec (FiniteAdeleRing.proj K u : FiniteAdeleRing R K →+* u.adicCompletion K) M z i
 
 /-- If `M` is a matrix with integral entries and the class of `z ∈ 𝔸_fⁿ` in `(𝔸_f/Ô)ⁿ` vanishes,
 then so does the class of `M z`. -/
