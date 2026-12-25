@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import TauCeti.Probability.Distributions.Dirichlet.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Probability.Distributions.Dirichlet.LinearForm
 import TauCeti.Probability.RandomMatrices.CircularUnitary.Entries
@@ -81,10 +82,10 @@ theorem map_re_trace_mul_haarProb_unitaryGroup [Nonempty ι] (hA : A.IsHermitian
         (fun U : unitaryGroup ι ℂ ↦ WithLp.toLp 2 fun j ↦ ‖(U : Matrix ι ι ℂ) i j‖ ^ 2) ∘
           fun U ↦ hA.eigenvectorUnitary⁻¹ * U * hB.eigenvectorUnitary := by
     funext U
-    rw [← RCLike.re_eq_complex_re, star_eq_conjTranspose, re_trace_mul_eq_sum hA hB,
-      sum_eq_single i (fun j _ hj ↦ by rw [hi0 j hj, zero_mul])
-        (by simp), hi]
-    simp [Function.comp_apply]
+    have h := hA.re_trace_cfc_mul_mul_cfc_mul_conjTranspose hB (U : Matrix ι ι ℂ) id id
+    rw [cfc_id ℝ A hA.isSelfAdjoint, cfc_id ℝ B hB.isSelfAdjoint,
+      sum_eq_single i (fun j _ hj ↦ by simp [hi0 j hj]) (by simp)] at h
+    simpa [Matrix.mul_assoc, mul_assoc, star_eq_conjTranspose, hi, mul_sum] using h
   rw [hfun, ← Measure.map_map (by fun_prop) (hcont.measurable.comp hmp.measurable),
     ← Measure.map_map hcont.measurable hmp.measurable, hmp.map_eq,
     map_norm_sq_row_haarProb_unitaryGroup]
