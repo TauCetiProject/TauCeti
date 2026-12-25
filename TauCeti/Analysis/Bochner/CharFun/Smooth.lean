@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.MeasureTheory.Function.L1Space.CenteredMoment
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
@@ -85,24 +84,17 @@ private theorem norm_cexp_mul_charFun_sub_le (μ : Measure ℝ) (x y t : ℝ) :
       ‖t‖ * ‖charFun μ t‖ * |x - y| := by
   rw [← sub_mul, norm_mul, mul_right_comm ‖t‖]
   gcongr
-  have h := TauCeti.lipschitzWith_one_circleExp.dist_le_mul (-(t * x)) (-(t * y))
-  rw [Circle.dist_eq_norm_coe_sub, Circle.coe_exp, Circle.coe_exp, NNReal.coe_one, one_mul,
-    Real.dist_eq, neg_sub_neg, ← mul_sub, abs_mul, abs_sub_comm y x] at h
-  simpa using h
-
-/-- The inversion integral converges absolutely if `t ↦ |t| ‖φ(t)‖` is integrable. -/
-private theorem integrable_charFun_of_integrable_norm_mul
-    (h : Integrable fun t : ℝ ↦ ‖t‖ * ‖charFun μ t‖) : Integrable (charFun μ) :=
-  have hφ : Continuous (charFun μ) := TauCeti.continuous_charFun_of_opensMeasurableSpace
-  (hφ.locallyIntegrable 0).integrable_of_integrable_dist_mul_norm hφ.aestronglyMeasurable
-    (by simpa using h)
+  calc ‖cexp (-(t * x * I)) - cexp (-(t * y * I))‖ ≤ |-(t * x) - -(t * y)| := by
+        simpa using Real.norm_exp_mul_I_sub_exp_mul_I_le (-(t * x)) (-(t * y))
+    _ = ‖t‖ * |x - y| := by
+        rw [neg_sub_neg, ← mul_sub, abs_mul, abs_sub_comm, Real.norm_eq_abs]
 
 /-- **The inversion density is Lipschitz.** If `t ↦ |t| ‖φ(t)‖` is integrable, where `φ` is the
 characteristic function of `μ`, then the inversion density of `μ` is Lipschitz with constant
 `(2π)⁻¹ ∫ |t| ‖φ(t)‖ dt`. -/
 theorem lipschitzWith_charFunDensity (h : Integrable fun t : ℝ ↦ ‖t‖ * ‖charFun μ t‖) :
     LipschitzWith (Real.toNNReal ((2 * π)⁻¹ * ∫ t, ‖t‖ * ‖charFun μ t‖)) (charFunDensity μ) := by
-  have hφ := integrable_charFun_of_integrable_norm_mul h
+  have hφ := h.integrable_charFun_of_norm_mul
   refine LipschitzWith.of_dist_le' fun x y ↦ ?_
   have hsub : charFunDensity μ x - charFunDensity μ y = (2 * π)⁻¹ *
       (∫ t : ℝ, (cexp (-(t * x * I)) * charFun μ t - cexp (-(t * y * I)) * charFun μ t)).re := by
@@ -123,7 +115,7 @@ theorem abs_measureReal_Icc_sub_mul_charFunDensity_le [IsFiniteMeasure μ]
     (h : Integrable fun t : ℝ ↦ ‖t‖ * ‖charFun μ t‖) {u v : ℝ} (huv : u ≤ v) :
     |μ.real (Icc u v) - (v - u) * charFunDensity μ u| ≤
       (4 * π)⁻¹ * (∫ t, ‖t‖ * ‖charFun μ t‖) * (v - u) ^ 2 := by
-  have hφ := integrable_charFun_of_integrable_norm_mul h
+  have hφ := h.integrable_charFun_of_norm_mul
   have hmass : μ.real (Icc u v) = ∫ x in u..v, charFunDensity μ x := by
     conv_lhs => rw [eq_withDensity_charFunDensity hφ]
     rw [TauCeti.MeasureTheory.measureReal_withDensity_ofReal (.of_forall charFunDensity_nonneg)

@@ -25,7 +25,9 @@ explicit error: for `n ≥ 1`, every real `x` and every `h ≥ 0`,
 This is Stone's local limit theorem for these summands, for every index `α ∈ (0, 2]` and every
 skewness `β ∈ [-1, 1]`. The centering is `b n = (n - n ^ (1 / α)) μ` for `α ≠ 1`, where `μ` is
 `stableS1Location α β s m`, and `b n = (2 / π) β s n log n` for `α = 1`. For general nonlattice
-summands in the domain of attraction of `ν` the error tends to `0`, but without a rate.
+summands in the domain of attraction of `ν`, Stone's theorem gives the same limit with
+`n ^ (1 / α)` and `b n` replaced by norming and centering constants for which the normalized sums
+converge in distribution to `ν`; it gives no rate.
 
 The constant `C` is half the Lipschitz constant of `g` given by
 `TauCeti.Probability.lipschitzWith_stablePDFReal`. The scale has to be positive: at scale zero the

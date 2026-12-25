@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Analysis.Bochner.CharFun.Smooth
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Gamma
 
 /-!
@@ -25,16 +24,15 @@ not a density of that law.
 The weighted integrability proof uses the two-sided Gamma integrability criterion, and the
 smoothness proof uses `MeasureTheory.Measure.contDiff_charFunDensity`.
 
-For valid parameters the weighted integrals of the characteristic function `φ` are explicit,
-`∫ |t|ⁿ |φ(t)| dt = 2 Γ((n + 1)/α) / (α s ^ (n + 1))`. From `n = 1`, the density `g` is Lipschitz
-with constant `Γ(2/α) / (π α s²)`, and for `s > 0` the mass of an interval `[u, v]`, `u ≤ v`, is
-`(v - u) g(u)` with an error of at most `Γ(2/α) / (2 π α s²) (v - u)²`.
+For valid parameters the first weighted integral of the characteristic function `φ` is
+`∫ |t| |φ(t)| dt = 2 Γ(2/α) / (α s²)`, the case `n = 1` of
+`TauCeti.Probability.integral_norm_pow_mul_norm_charFun_stableMeasure`. So the density `g` is
+Lipschitz with constant `Γ(2/α) / (π α s²)`, and for `s > 0` the mass of an interval `[u, v]`,
+`u ≤ v`, is `(v - u) g(u)` with an error of at most `Γ(2/α) / (2 π α s²) (v - u)²`.
 
 ## Main results
 
 * `TauCeti.Probability.contDiff_stablePDFReal`: the stable density is smooth.
-* `TauCeti.Probability.integral_norm_pow_mul_norm_charFun_stableMeasure`: the weighted integrals of
-  the characteristic function.
 * `TauCeti.Probability.lipschitzWith_stablePDFReal`: a Lipschitz constant for the density.
 * `TauCeti.Probability.abs_stableMeasure_real_Icc_sub_mul_stablePDFReal_le`: the mass of an
   interval under a stable law of positive scale, with an error quadratic in its length.
@@ -72,9 +70,7 @@ theorem integrable_norm_pow_mul_norm_charFun_stableMeasure (α β : ℝ) {s : �
     simp only [Real.rpow_natCast, abs_mul, abs_of_nonneg s.coe_nonneg, mul_pow,
       Real.norm_eq_abs]
     field_simp [hs']
-  · have hi : α ≤ 0 ∨ 2 < α ∨ 1 < |β| := by
-      simpa only [mem_Ioc, not_and_or, not_lt, not_le, or_assoc] using h
-    simp_rw [stableMeasure_of_invalid hi, charFun_zero_measure, norm_zero, mul_zero]
+  · simp_rw [stableMeasure_of_not_valid h, charFun_zero_measure, norm_zero, mul_zero]
     exact integrable_zero _ _ _
 
 /-- The chosen stable density is smooth in its sample point for every parameter value.
@@ -89,30 +85,6 @@ theorem contDiff_stablePDFReal (α β : ℝ) (s : ℝ≥0) (m : ℝ) :
   · rw [funext (stablePDFReal_def α β s m)]
     exact Measure.contDiff_charFunDensity fun n _ ↦
       integrable_norm_pow_mul_norm_charFun_stableMeasure α β (pos_iff_ne_zero.2 hs) m n
-
-/-- The weighted integrals of the characteristic function `φ` of a stable law are
-`∫ |t|ⁿ |φ(t)| dt = 2 Γ((n + 1)/α) / (α s ^ (n + 1))`. At scale zero `|φ| = 1`, the integral
-diverges, and both sides are `0` by convention. -/
-theorem integral_norm_pow_mul_norm_charFun_stableMeasure (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1)
-    (s : ℝ≥0) (m : ℝ) (n : ℕ) :
-    ∫ t : ℝ, ‖t‖ ^ n * ‖charFun (stableMeasure α β s m) t‖ =
-      2 / α * Real.Gamma ((n + 1) / α) / (s : ℝ) ^ (n + 1) := by
-  have hint (t : ℝ) : ‖t‖ ^ n * ‖charFun (stableMeasure α β s m) t‖ =
-      |t| ^ (n : ℝ) * Real.exp (-(s : ℝ) ^ α * |t| ^ α) := by
-    rw [norm_charFun_stableMeasure hα hβ, Real.rpow_natCast, Real.norm_eq_abs, Real.abs_mul_rpow,
-      NNReal.abs_eq, neg_mul]
-  simp_rw [hint]
-  rcases eq_or_ne s 0 with rfl | hs
-  · have h := (integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff (q := n) (b := 0) hα.1).not.2
-      (by simp)
-    simpa [Real.zero_rpow hα.1.ne'] using integral_undef h
-  · have hs' : 0 < (s : ℝ) := by positivity
-    have hpow : ((s : ℝ) ^ α) ^ (-((n : ℝ) + 1) / α) = ((s : ℝ) ^ (n + 1))⁻¹ := by
-      rw [← Real.rpow_mul hs'.le, mul_div_cancel₀ _ hα.1.ne', Real.rpow_neg hs'.le]
-      norm_cast
-    rw [integral_abs_rpow_mul_exp_neg_mul_abs_rpow hα.1 (by linarith [n.cast_nonneg (α := ℝ)])
-      (by positivity), hpow]
-    ring
 
 /-- The first weight of `integrable_norm_pow_mul_norm_charFun_stableMeasure`. -/
 private theorem integrable_norm_mul_norm_charFun_stableMeasure (α β : ℝ) {s : ℝ≥0} (hs : 0 < s)

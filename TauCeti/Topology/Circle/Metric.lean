@@ -66,7 +66,9 @@ circle.
   `cos (θ - arg (c - ζ))`, the angles it admits form an arc: it holds throughout an interval of
   angles inside a period centred at `arg (c - ζ)` as soon as it holds at both ends.
 * `TauCeti.lipschitzWith_one_circleExp` and `TauCeti.diam_circleExp_image_Icc_le` — the chord is at
-  most the arc, so an arc of angles of length `b - a` has image of diameter at most `b - a`, and
+  most the arc, so an arc of angles of length `b - a` has image of diameter at most `b - a`;
+  `Real.norm_exp_mul_I_sub_exp_mul_I_le` — the first bound for the complex exponential,
+  `‖exp (a * I) - exp (b * I)‖ ≤ |a - b|`; and
   `TauCeti.diam_range_circlePath_le` — the same bound for Mathlib's arc `Circle.path x y`, whose
   angle is `Circle.angleDiff x y`.
 * `TauCeti.min_angleDiff_le_pi_div_two_mul_dist` — the shorter of the two arcs joining two points of
@@ -561,6 +563,13 @@ theorem lipschitzWith_one_circleExp : LipschitzWith 1 Circle.exp :=
   LipschitzWith.mk_one fun a b => by
     rw [Real.dist_eq, dist_circleExp_eq_norm_exp_sub_one, ← Real.norm_eq_abs]
     exact Real.norm_exp_I_mul_ofReal_sub_one_le
+
+/-- The chord between the points of the unit circle at angles `a` and `b` is at most `|a - b|`:
+`TauCeti.lipschitzWith_one_circleExp` for the complex exponential. -/
+theorem _root_.Real.norm_exp_mul_I_sub_exp_mul_I_le (a b : ℝ) :
+    ‖Complex.exp (a * Complex.I) - Complex.exp (b * Complex.I)‖ ≤ |a - b| := by
+  simpa [Circle.dist_eq_norm_coe_sub, Real.dist_eq] using
+    lipschitzWith_one_circleExp.dist_le_mul a b
 
 /-- An arc of the circle spanning the angles `Set.Icc a b` has diameter at most `b - a`. -/
 theorem diam_circleExp_image_Icc_le {a b : ℝ} (hab : a ≤ b) :

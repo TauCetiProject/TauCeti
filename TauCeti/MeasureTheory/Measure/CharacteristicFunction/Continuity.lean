@@ -54,10 +54,9 @@ theorem MeasureTheory.Measure.norm_charFun_sub_charFun_le (μ : Measure E) {R : 
       rw [norm_exp_ofReal_mul_I, norm_exp_ofReal_mul_I]
       nlinarith [norm_nonneg (s - t)]
     · rw [indicator_of_notMem hx, add_zero]
-      -- `Circle.exp` is `1`-Lipschitz, and `|⟪x, s⟫ - ⟪x, t⟫| = |⟪x, s - t⟫| ≤ R ‖s - t‖`.
-      have h := lipschitzWith_one_circleExp.dist_le_mul ⟪x, s⟫ ⟪x, t⟫
-      rw [Circle.dist_eq_norm_coe_sub, Circle.coe_exp, Circle.coe_exp, NNReal.coe_one, one_mul,
-        Real.dist_eq, ← inner_sub_right] at h
+      -- The chord is at most the arc, and `|⟪x, s⟫ - ⟪x, t⟫| = |⟪x, s - t⟫| ≤ R ‖s - t‖`.
+      have h := Real.norm_exp_mul_I_sub_exp_mul_I_le ⟪x, s⟫ ⟪x, t⟫
+      rw [← inner_sub_right] at h
       exact h.trans ((abs_real_inner_le_norm x (s - t)).trans
         (mul_le_mul_of_nonneg_right (not_lt.1 hx) (norm_nonneg _)))
   rw [charFun_apply, charFun_apply, ← integral_sub (integrable_exp_inner_mul_I s)
