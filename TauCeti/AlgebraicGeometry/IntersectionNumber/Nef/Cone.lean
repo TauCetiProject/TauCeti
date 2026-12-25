@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Pushforward
+import Mathlib.Analysis.Convex.Cone.Dual
 
 /-!
 # The relative nef cone
@@ -24,9 +25,8 @@ For a morphism `g : X' ⟶ X` of proper schemes over `S`, the projection formula
 `Nef(X/S)` into `Nef(X'/S)`. If `g` is surjective, then `g_* NE(X'/S) = NE(X/S)`, so `α` is nef as
 soon as `g^* α` is.
 
-The cone `Nef(X/S)` is closed for every topology on `N¹(X/S)` in which the degrees on curves are
-continuous, in particular for the Euclidean topology when `N¹(X/S)` is finite-dimensional; and it is
-also the dual of the closure of `NE(X/S)`.
+When `N¹(X/S)` is finite-dimensional, the cone `Nef(X/S)` is closed for its Euclidean topology; and
+`Nef(X/S)` is also the dual of the closure of `NE(X/S)`.
 
 ## Main declarations
 
@@ -81,39 +81,54 @@ theorem mem_relNefCone_iff {α : RelRealNumericalClasses f} :
 /-- A class lies in the relative nef cone exactly when it has nonnegative degree on every curve
 over `S`. -/
 theorem mem_relNefCone_iff_forall_degree_nonneg {α : RelRealNumericalClasses f} :
-    α ∈ relNefCone f ↔ ∀ γ : RelCurve f, 0 ≤ γ.degree α :=
-  mem_relNefCone_iff.trans (forall_relCurvePairing_nonneg_iff α)
+    α ∈ relNefCone f ↔ ∀ γ : RelCurve f, 0 ≤ γ.degree α := by
+  refine mem_relNefCone_iff.trans ⟨fun h γ ↦ ?_, fun h z hz ↦ ?_⟩
+  · rw [← relCurvePairing_relCurveClass]
+    exact h _ (relCurveClass_mem_relCurveCone γ)
+  · obtain ⟨c, hc, rfl⟩ := mem_relCurveCone_iff.mp hz
+    rw [rightNumericalPairing_mk, relCyclePairing_eq_sum]
+    exact Finset.sum_nonneg fun γ _ ↦ mul_nonneg (hc γ) (h γ)
 
 /-! ### Classes of line bundles -/
 
 /-- The class of a line bundle lies in the relative nef cone exactly when the line bundle is nef on
-the fibres over the closed points of `S`. -/
+the fibres over the closed points of `S`, since every integral curve in such a fibre is a curve
+over `S`. -/
 theorem one_tmul_mk_mem_relNefCone_iff {a : LineBundleClass X} :
     (1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f) ∈
       relNefCone f ↔ ∀ s : S, IsClosed ({s} : Set S) →
-        IsNef (S.residueField s) (f.fiberToSpecResidueField s) (pullback (f.fiberι s) a) :=
-  mem_relNefCone_iff.trans (forall_isClosed_isNef_iff_forall_relCurvePairing_nonneg f a).symm
+        IsNef (S.residueField s) (f.fiberToSpecResidueField s) (pullback (f.fiberι s) a) := by
+  rw [mem_relNefCone_iff_forall_degree_nonneg]
+  refine ⟨fun h s hs ↦ (isNef_iff _ _ _).mpr fun C _ _ _ i _ hi hC ↦ ?_, fun ha γ ↦ ?_⟩
+  · have hγ := h (RelCurve.ofClosedImmersion hs i hC)
+    rw [RelCurve.degree_ofClosedImmersion_tmul _ _ hi, one_mul] at hγ
+    exact_mod_cast hγ
+  · rw [RelCurve.degree_tmul, one_mul]
+    exact_mod_cast (ha γ.point γ.isClosed_point).intersectionNumber_nonneg
+      γ.ideal.subschemeι γ.over_eq γ.dim_eq
 
 /-- The class of a relatively nef line bundle lies in the relative nef cone. -/
 theorem IsRelNef.one_tmul_mk_mem_relNefCone {a : LineBundleClass X} (ha : IsRelNef f a) :
     (1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f) ∈
       relNefCone f :=
-  mem_relNefCone_iff.mpr fun _ hz ↦ ha.relCurvePairing_nonneg hz
+  one_tmul_mk_mem_relNefCone_iff.mpr fun s _ ↦ (isRelNef_iff f a).mp ha s
 
 /-- If the points of `S` are closed, the class of a line bundle lies in the relative nef cone
 exactly when the line bundle is relatively nef. -/
 theorem one_tmul_mk_mem_relNefCone_iff_isRelNef [T1Space S] {a : LineBundleClass X} :
     (1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f) ∈
       relNefCone f ↔ IsRelNef f a :=
-  mem_relNefCone_iff.trans (isRelNef_iff_forall_relCurvePairing_nonneg f a).symm
+  ⟨fun h ↦ (isRelNef_iff f a).mpr fun s ↦
+    one_tmul_mk_mem_relNefCone_iff.mp h s isClosed_singleton, (·.one_tmul_mk_mem_relNefCone)⟩
 
 /-- Over a field, the class of a line bundle lies in the relative nef cone exactly when the line
 bundle is nef. -/
+@[simp]
 theorem one_tmul_mk_mem_relNefCone_iff_isNef {k : Type u} [Field k] {x : X ⟶ Spec (.of k)}
     [IsProper x] {a : LineBundleClass X} :
     (1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses x) ∈
       relNefCone x ↔ IsNef k x a :=
-  mem_relNefCone_iff.trans (isNef_iff_forall_relCurvePairing_nonneg x a).symm
+  one_tmul_mk_mem_relNefCone_iff_isRelNef.trans (isRelNef_iff_isNef x a)
 
 /-- For the identity of `S` there are no curves over `S`, and every class is nef. -/
 @[simp]
@@ -124,18 +139,6 @@ theorem relNefCone_id : relNefCone (𝟙 S) = ⊤ :=
 
 section Topology
 
-/-- The relative nef cone is closed in every topology on `N¹(X/S)` for which the degree on each
-curve over `S` is continuous. -/
-theorem isClosed_relNefCone_of_continuous_degree [TopologicalSpace (RelRealNumericalClasses f)]
-    (h : ∀ γ : RelCurve f, Continuous γ.degree) :
-    IsClosed (relNefCone f : Set (RelRealNumericalClasses f)) := by
-  have : (relNefCone f : Set (RelRealNumericalClasses f)) =
-      ⋂ γ : RelCurve f, {α | 0 ≤ γ.degree α} := by
-    ext α
-    simp [mem_relNefCone_iff_forall_degree_nonneg]
-  rw [this]
-  exact isClosed_iInter fun γ ↦ isClosed_le continuous_const (h γ)
-
 variable (f) in
 /-- **The relative nef cone is closed** in the Hausdorff vector space topology of `N¹(X/S)`, when
 this space is finite-dimensional. -/
@@ -144,7 +147,7 @@ theorem isClosed_relNefCone [TopologicalSpace (RelRealNumericalClasses f)]
     [ContinuousSMul ℝ (RelRealNumericalClasses f)] [T2Space (RelRealNumericalClasses f)]
     [FiniteDimensional ℝ (RelRealNumericalClasses f)] :
     IsClosed (relNefCone f : Set (RelRealNumericalClasses f)) :=
-  isClosed_relNefCone_of_continuous_degree fun γ ↦ γ.degree.continuous_of_finiteDimensional
+  PointedCone.isClosed_dual fun z ↦ ((relCurvePairing f).flip z).continuous_of_finiteDimensional
 
 /-- If pairing with `α` is continuous on `N₁(X/S)`, then `α` lies in the relative nef cone exactly
 when it is nonnegative on the closure of the cone of curves. For the Hausdorff vector space topology

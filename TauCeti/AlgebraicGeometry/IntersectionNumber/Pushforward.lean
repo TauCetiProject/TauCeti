@@ -324,8 +324,7 @@ theorem relCurvePushforward_mem_relCurveCone {z : RelRealCurveClasses f'}
   exact mem_relCurveCone_iff.mpr ⟨_, relCyclePushforward_nonneg g hg hc, rfl⟩
 
 /-- **Curves lift along surjections**: if `g : X' ⟶ X` is surjective, then for every curve `C` over
-`S` in `X` there is a curve `C'` over `S` in `X'` with `g_* [C'] = n [C]` for some `n > 0`. In the
-proof `C'` dominates `C`, and `n` is the degree of `C' ⟶ C`. -/
+`S` in `X` there is a curve `C'` over `S` in `X'` with `g_* [C'] = n [C]` for some `n > 0`. -/
 theorem exists_relCurvePushforward_relCurveClass_eq_nsmul [Surjective g] (γ : RelCurve f) :
     ∃ (γ' : RelCurve f') (n : ℕ), 0 < n ∧
       relCurvePushforward g hg (relCurveClass γ') = n • relCurveClass γ := by
