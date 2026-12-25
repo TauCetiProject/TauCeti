@@ -54,7 +54,7 @@ open scoped ENNReal Topology
 namespace TauCeti
 
 variable {X 𝕜 : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike 𝕜]
-  {μ : Measure X} {q : ℝ≥0∞} [hq : Fact (1 ≤ q)]
+  {q : ℝ≥0∞} [hq : Fact (1 ≤ q)] {μ : Measure X}
 
 variable (𝕜 q μ) in
 /-- The **atomic Hardy space** `H¹_q(X)` for `1 ≤ q ≤ ∞`: the subspace of those almost-everywhere
