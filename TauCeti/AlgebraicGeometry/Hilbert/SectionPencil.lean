@@ -23,7 +23,7 @@ import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
-import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Tensor.Sections
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Reduced
 
 /-!
