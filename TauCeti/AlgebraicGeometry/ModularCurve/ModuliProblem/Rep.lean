@@ -420,6 +420,14 @@ theorem schemeAction_asIso_hom_comp_hom {H : Type*} [Monoid H] (ρ : H →* Aut 
   rw [schemeAction_asIso_hom]
   exact Over.w _
 
+/-- If the action of `h` on `𝒫` does not change `φ : 𝒫 ⟶ 𝒫'`, then its action on `𝒫_{E/S}` does not
+change the morphism `𝒫_{E/S} ⟶ 𝒫'_{E/S}` induced by `φ`. -/
+@[reassoc]
+theorem schemeAction_asIso_hom_comp_mapRep_left {H : Type*} [Monoid H] {ρ : H →* Aut P} {h : H}
+    {φ : P ⟶ P'} (hφ : (ρ h).asIso.hom ≫ φ = φ) (X : EllObj B) :
+    (D.schemeAction ρ X h).asIso.hom ≫ (mapRep D D' φ X).left = (mapRep D D' φ X).left := by
+  rw [schemeAction_asIso_hom, ← Over.comp_left, mapRep_comp_mapRep, hφ]
+
 variable (D) in
 /-- The morphism `𝒫_{E'/S'} ⟶ 𝒫_{E/S}` induced by an arrow of `Ell/B` is equivariant. -/
 @[reassoc]

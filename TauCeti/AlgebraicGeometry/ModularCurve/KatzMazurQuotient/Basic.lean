@@ -109,18 +109,11 @@ theorem hom_ext_of_isCategoricalQuotient_mapRep (D'' : P''.RelRepData) {a b : P'
   rw [← Over.comp_left, ← Over.comp_left, RelRepData.mapRep_comp_mapRep,
     RelRepData.mapRep_comp_mapRep, hab]
 
-omit hq in
-/-- An invariant morphism of moduli problems induces invariant morphisms of representing schemes. -/
-private theorem schemeAction_asIso_hom_comp_mapRep_left (D'' : P''.RelRepData) {φ : P ⟶ P''}
-    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) (X : EllObj B) (h : H) :
-    (D.schemeAction ρ X h).asIso.hom ≫ (D.mapRep D'' φ X).left = (D.mapRep D'' φ X).left := by
-  rw [RelRepData.schemeAction_asIso_hom, ← Over.comp_left, RelRepData.mapRep_comp_mapRep, hφ]
-
 /-- The factorisation, over an object `X` of `Ell/B`, of the morphism of representing schemes
 induced by an invariant morphism. -/
 private noncomputable def repDesc (D'' : P''.RelRepData) (φ : P ⟶ P'')
     (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) (X : EllObj B) : D'.rep X ⟶ D''.rep X :=
-  Over.homMk ((hq X).desc _ (schemeAction_asIso_hom_comp_mapRep_left D'' hφ X))
+  Over.homMk ((hq X).desc _ fun h ↦ RelRepData.schemeAction_asIso_hom_comp_mapRep_left (hφ h) X)
     ((hq X).hom_ext (by rw [(hq X).comp_desc_assoc, Over.w, Over.w]))
 
 private theorem mapRep_comp_repDesc (D'' : P''.RelRepData) (φ : P ⟶ P'')
