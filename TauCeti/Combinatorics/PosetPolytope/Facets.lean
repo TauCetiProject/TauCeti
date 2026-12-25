@@ -35,7 +35,7 @@ the inequality `0 ≤ 1`, which is nowhere an equality.
 
 Irredundancy is checked by exhibiting, for each inequality, a point that violates it and satisfies
 all the others. The general theory of polyhedra
-(`TauCeti.setOf_isExposed_finrank_add_one_eq_range_of_affineSpan_eq_top`) then identifies the
+(`TauCeti.facets_eq_range_active_of_affineSpan_eq_top`) then identifies the
 facets.
 
 The results on the chain polytope only use a relation `≤` on a finite type, as its definition does.
@@ -48,8 +48,8 @@ The results on the chain polytope only use a relation `≤` on a finite type, as
 * `TauCeti.interior_orderPolytope_nonempty`, `TauCeti.interior_chainPolytope_nonempty`,
   `TauCeti.finrank_vectorSpan_orderPolytope`, `TauCeti.finrank_vectorSpan_chainPolytope`: both
   polytopes have full dimension.
-* `TauCeti.isExposed_finrank_add_one_orderPolytope_iff`,
-  `TauCeti.isExposed_finrank_add_one_chainPolytope_iff`: the facets.
+* `TauCeti.facet_orderPolytope_iff`,
+  `TauCeti.facet_chainPolytope_iff`: the facets.
 * `TauCeti.ncard_facets_orderPolytope`, `TauCeti.ncard_facets_chainPolytope`: their numbers.
 
 ## References
@@ -187,9 +187,9 @@ private theorem exists_orderRow_pos (j : OrderRow P) :
     · rw [orderRow_inr_inr]
       by_cases hc : c ∈ Ici a \ {b}
       · have hd : d ∈ Ici a \ {b} := by
-          refine ⟨hc.1.trans hcd.le, fun hd ↦ hne ?_⟩
-          obtain rfl : d = b := hd
-          obtain rfl : a = c := hc.1.eq_of_not_lt fun h ↦ hab.2 h hcd.lt
+          refine ⟨(Set.mem_Ici.1 hc.1).trans hcd.le, fun hd ↦ hne ?_⟩
+          obtain rfl : d = b := Set.mem_singleton_iff.1 hd
+          obtain rfl : a = c := (Set.mem_Ici.1 hc.1).eq_of_not_lt fun h ↦ hab.2 h hcd.lt
           rfl
         simp [hc, hd]
       · by_cases hd : d ∈ Ici a \ {b} <;> simp [hc, hd]
@@ -201,7 +201,7 @@ private theorem facets_orderPolytope :
       Function.Injective fun j : OrderRow P ↦ {f ∈ orderPolytope P | orderRow j f = 0} := by
   have := Fintype.ofFinite P
   rw [Nat.card_eq_fintype_card, ← finrank_fintype_fun_eq_card ℝ]
-  exact ⟨setOf_isExposed_finrank_add_one_eq_range_of_affineSpan_eq_top orderRow
+  exact ⟨facets_eq_range_active_of_affineSpan_eq_top orderRow
       affineSpan_orderPolytope orderPolytope_eq_rows exists_orderRow_pos,
     active_injective_of_exterior_witness_of_affineSpan_eq_top (fun j ↦ (orderRow j).toAffineMap)
       affineSpan_orderPolytope orderPolytope_eq_rows exists_orderRow_pos⟩
@@ -209,7 +209,7 @@ private theorem facets_orderPolytope :
 /-- **Facets of the order polytope.** The facets of the order polytope of a finite poset `P`, its
 nonempty exposed faces of dimension one less than the number of elements of `P`, are the faces
 `f x = 0` for `x` minimal, `f x = 1` for `x` maximal, and `f x = f y` for `y` covering `x`. -/
-theorem isExposed_finrank_add_one_orderPolytope_iff {F : Set (P → ℝ)} :
+theorem facet_orderPolytope_iff {F : Set (P → ℝ)} :
     (IsExposed ℝ (orderPolytope P) F ∧ F.Nonempty ∧
         finrank ℝ (vectorSpan ℝ F) + 1 = Nat.card P) ↔
       (∃ x, IsMin x ∧ F = {f ∈ orderPolytope P | f x = 0}) ∨
@@ -287,8 +287,8 @@ theorem interior_chainPolytope_nonempty : (interior (chainPolytope P)).Nonempty 
   · rw [chainRow_inl, neg_lt_zero]
     positivity
   · have hcard : s.val.card ≤ Nat.card P := by simpa using ncard_le_card (s.val : Set P)
-    rw [chainRow_inr, Finset.sum_const, nsmul_eq_mul, sub_neg, mul_one_div, div_lt_one hpos]
-    exact_mod_cast Nat.lt_succ_of_le hcard
+    simp only [chainRow_inr, Finset.sum_const, nsmul_eq_mul, mul_one_div]
+    exact sub_neg.2 ((div_lt_one hpos).2 (by exact_mod_cast Nat.lt_succ_of_le hcard))
 
 /-- The chain polytope of a finite poset spans the whole space. -/
 @[simp]
@@ -321,9 +321,9 @@ private theorem exists_chainRow_pos [Nonempty P] (j : ChainRow P) :
       exact_mod_cast Finset.card_pos.2 (Finset.coe_nonempty.1 (hs.nonempty_iff.1 ‹_›))
     have hpos : (0 : ℝ) < 2 * s.card - 1 := by linarith
     refine ⟨fun x ↦ if x ∈ s then 2 / (2 * s.card - 1) else 0, ?_, ?_⟩
-    · rw [chainRow_inr, Finset.sum_ite_mem, Finset.inter_self, Finset.sum_const, nsmul_eq_mul,
-        sub_pos, mul_div_assoc', one_lt_div hpos]
-      linarith
+    · simp only [chainRow_inr, Finset.sum_ite_mem, Finset.inter_self, Finset.sum_const,
+        nsmul_eq_mul, mul_div_assoc']
+      exact sub_pos.2 ((one_lt_div hpos).2 (by linarith))
     rintro (y | ⟨t, ht⟩) hne
     · rw [chainRow_inl, neg_nonpos]
       split_ifs <;> positivity
@@ -333,9 +333,8 @@ private theorem exists_chainRow_pos [Nonempty P] (j : ChainRow P) :
         obtain rfl : s = t := Finset.coe_injective (hs.2 ht.1 (Finset.coe_subset.2 hst))
         rfl
       have hle : ((t ∩ s).card : ℝ) + 1 ≤ s.card := by exact_mod_cast hlt
-      rw [chainRow_inr, Finset.sum_ite_mem, Finset.sum_const, nsmul_eq_mul, sub_nonpos,
-        mul_div_assoc', div_le_one hpos]
-      linarith
+      simp only [chainRow_inr, Finset.sum_ite_mem, Finset.sum_const, nsmul_eq_mul, mul_div_assoc']
+      exact sub_nonpos.2 ((div_le_one hpos).2 (by linarith))
 
 private theorem facets_chainPolytope [Nonempty P] :
     {F | IsExposed ℝ (chainPolytope P) F ∧ F.Nonempty ∧
@@ -344,7 +343,7 @@ private theorem facets_chainPolytope [Nonempty P] :
       Function.Injective fun j : ChainRow P ↦ {g ∈ chainPolytope P | chainRow j g = 0} := by
   have := Fintype.ofFinite P
   rw [Nat.card_eq_fintype_card, ← finrank_fintype_fun_eq_card ℝ]
-  exact ⟨setOf_isExposed_finrank_add_one_eq_range_of_affineSpan_eq_top chainRow
+  exact ⟨facets_eq_range_active_of_affineSpan_eq_top chainRow
       affineSpan_chainPolytope chainPolytope_eq_rows exists_chainRow_pos,
     active_injective_of_exterior_witness_of_affineSpan_eq_top (fun j ↦ (chainRow j).toAffineMap)
       affineSpan_chainPolytope chainPolytope_eq_rows exists_chainRow_pos⟩
@@ -352,7 +351,7 @@ private theorem facets_chainPolytope [Nonempty P] :
 /-- **Facets of the chain polytope.** The facets of the chain polytope of a nonempty finite poset
 `P`, its nonempty exposed faces of dimension one less than the number of elements of `P`, are the
 faces `g x = 0` for `x` in `P`, and `∑ x ∈ s, g x = 1` for `s` a maximal chain. -/
-theorem isExposed_finrank_add_one_chainPolytope_iff [Nonempty P] {F : Set (P → ℝ)} :
+theorem facet_chainPolytope_iff [Nonempty P] {F : Set (P → ℝ)} :
     (IsExposed ℝ (chainPolytope P) F ∧ F.Nonempty ∧
         finrank ℝ (vectorSpan ℝ F) + 1 = Nat.card P) ↔
       (∃ x, F = {g ∈ chainPolytope P | g x = 0}) ∨

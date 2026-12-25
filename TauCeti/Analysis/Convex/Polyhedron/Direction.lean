@@ -23,6 +23,10 @@ exactly the universally active constraints, and
 `TauCeti.exists_pos_lineMap_neg_forall_le` to move a short distance in any
 vector annihilated by those constraints.
 
+It also records that the points of an affine subspace satisfying a family of affine
+inequalities form a convex set (`TauCeti.convex_setOf_mem_and_forall_le`, and
+`TauCeti.convex_setOf_forall_le` for the whole space).
+
 ## Attribution
 
 Adapted from `Mei/Geometry/Convex/Polyhedron/Direction.lean` in
@@ -82,6 +86,20 @@ theorem vectorSpan_setOf_active_eq (g : ι → (V →ᵃ[ℝ] ℝ)) (A : AffineS
     rw [heq] at hv
     exact (Submodule.smul_mem_iff _ (neg_ne_zero.mpr hε.ne')).mp hv
 
+omit [Finite ι] in
+/-- The points of an affine subspace `A` that satisfy a family of affine inequalities `g j x ≤ 0`
+form a convex set. -/
+theorem convex_setOf_mem_and_forall_le (A : AffineSubspace ℝ V) (g : ι → (V →ᵃ[ℝ] ℝ)) :
+    Convex ℝ {x | x ∈ A ∧ ∀ j, g j x ≤ 0} := by
+  rw [Set.ofPred_and, SetLike.setOfPred_mem_eq, Set.ofPred_forall]
+  exact A.convex.inter (convex_iInter fun j => (convex_Iic (0 : ℝ)).affine_preimage (g j))
+
+omit [Finite ι] in
+/-- The solution set of a family of affine inequalities `g j x ≤ 0` is convex. -/
+theorem convex_setOf_forall_le (g : ι → (V →ᵃ[ℝ] ℝ)) :
+    Convex ℝ {x | ∀ j, g j x ≤ 0} := by
+  simpa using convex_setOf_mem_and_forall_le ⊤ g
+
 /-- The direction of a nonempty finite intersection of affine halfspaces is
 the common kernel of the universally active linear parts. -/
 theorem direction_affineSpan_setOf_forall_le (g : ι → (V →ᵃ[ℝ] ℝ))
@@ -89,9 +107,7 @@ theorem direction_affineSpan_setOf_forall_le (g : ι → (V →ᵃ[ℝ] ℝ))
     (affineSpan ℝ {x | ∀ j, g j x ≤ 0}).direction =
       ⨅ (j) (_ : ∀ x, (∀ k, g k x ≤ 0) → g j x = 0), (g j).linear.ker := by
   let P : Set V := {x | ∀ j, g j x ≤ 0}
-  have hconv : Convex ℝ P := by
-    simpa only [P, Set.ofPred_forall, Set.preimage, Set.mem_Iic] using
-      convex_iInter (fun j => (convex_Iic (0 : ℝ)).affine_preimage (g j))
+  have hconv : Convex ℝ P := convex_setOf_forall_le g
   obtain ⟨p, hp, hactive⟩ := hconv.exists_mem_zero_iff_forall hne g
   let I : Set ι := {j | ∀ x, (∀ k, g k x ≤ 0) → g j x = 0}
   have hface : {x | x ∈ (⊤ : AffineSubspace ℝ V) ∧

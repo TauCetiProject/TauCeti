@@ -37,10 +37,10 @@ is the union of its nonempty exposed facets.
 
 Conversely, for a given presentation in which every row is violated at a point satisfying all the
 others, the facets are exactly the active faces of the single rows
-(`TauCeti.setOf_isExposed_finrank_add_one_eq_range`), and different rows have different active
+(`TauCeti.facets_eq_range_active`), and different rows have different active
 faces (`TauCeti.active_injective_of_exterior_witness`). When the affine span is the whole space, the
 presentation need not mention it, and the facets are the nonempty exposed faces of codimension one
-in the ambient space (`TauCeti.setOf_isExposed_finrank_add_one_eq_range_of_affineSpan_eq_top`,
+in the ambient space (`TauCeti.facets_eq_range_active_of_affineSpan_eq_top`,
 `TauCeti.active_injective_of_exterior_witness_of_affineSpan_eq_top`).
 
 Near a relative interior point of a facet, the polyhedron agrees locally in its affine span
@@ -92,13 +92,6 @@ theorem exists_affine_subfamily_with_exterior_witness [Finite ι] (f : ι → (V
   exact ⟨x, hx, hj, fun l hl => hother l
     (Finset.mem_erase.mpr ⟨fun e => hl (Subtype.ext e), l.property⟩)⟩
 
-/-- A set presented by affine inequalities within its affine span is convex. -/
-private theorem convex_of_eq_setOf_mem_affineSpan (g : ι → (V →ᵃ[ℝ] ℝ))
-    (hf : P = {x | x ∈ affineSpan ℝ P ∧ ∀ j, g j x ≤ 0}) : Convex ℝ P := by
-  rw [hf, Set.ofPred_and, SetLike.setOfPred_mem_eq, Set.ofPred_forall]
-  exact (affineSpan ℝ P).convex.inter
-    (convex_iInter fun j => (convex_Iic (0 : ℝ)).affine_preimage (g j))
-
 /-- For a finite relative presentation with an exterior violation witness for every
 row, each row has a feasible point where only it is active. The active face direction is its
 linear kernel inside the parent direction, and the row is nonzero on that direction. -/
@@ -114,7 +107,7 @@ theorem single_active_of_exterior_witness [Finite ι] (g : ι → (V →ᵃ[ℝ]
     obtain ⟨x, hxA, _, _⟩ := hw j
     exact (affineSpan_nonempty ℝ).mp ⟨x, hxA⟩
   let A := affineSpan ℝ P
-  have hconv := convex_of_eq_setOf_mem_affineSpan g hf
+  have hconv : Convex ℝ P := hf ▸ convex_setOf_mem_and_forall_le A g
   obtain ⟨q, hq, hqzero⟩ := hconv.exists_mem_zero_iff_forall hne g
   have hqstrict (j : ι) : g j q < 0 := by
     refine lt_of_le_of_ne ((hf ▸ hq).2 j) fun hz => ?_
@@ -220,7 +213,7 @@ variable [FiniteDimensional ℝ (vectorSpan ℝ P)]
 present `P` within its affine span, and suppose that each row `j` is violated at some point of the
 affine span satisfying all other rows. Then the facets of `P`, the nonempty exposed faces of
 relative codimension one, are exactly the active faces of the single rows. -/
-theorem setOf_isExposed_finrank_add_one_eq_range [Finite ι] (g : ι → (V →ᴬ[ℝ] ℝ))
+theorem facets_eq_range_active [Finite ι] (g : ι → (V →ᴬ[ℝ] ℝ))
     (hf : P = {x | x ∈ affineSpan ℝ P ∧ ∀ j, g j x ≤ 0})
     (hw : ∀ j, ∃ x ∈ affineSpan ℝ P, 0 < g j x ∧ ∀ l ≠ j, g l x ≤ 0) :
     {F | IsExposed ℝ P F ∧ F.Nonempty ∧
@@ -235,7 +228,8 @@ theorem setOf_isExposed_finrank_add_one_eq_range [Finite ι] (g : ι → (V →�
       by_contra! h
       rw [hF.subset.antisymm h] at hd
       omega
-    have hconv := convex_of_eq_setOf_mem_affineSpan (fun j => (g j).toAffineMap) hf
+    have hconv : Convex ℝ P :=
+      hf ▸ convex_setOf_mem_and_forall_le (affineSpan ℝ P) (fun j => (g j).toAffineMap)
     obtain ⟨p, hp, hzero⟩ := (hF.convex hconv).exists_mem_zero_iff_forall hne
       (fun j => (g j).toAffineMap)
     obtain ⟨j, hjp, hjy⟩ := hF.exists_active_ne_zero_of_notMem g hf hp hy hyF
@@ -255,7 +249,7 @@ omit [FiniteDimensional ℝ (vectorSpan ℝ P)] in
 `g j x ≤ 0` present a set `P` whose affine span is the whole finite-dimensional space, and suppose
 that each row `j` is violated at some point satisfying all other rows. Then the facets of `P`, the
 nonempty exposed faces of codimension one, are exactly the active faces of the single rows. -/
-theorem setOf_isExposed_finrank_add_one_eq_range_of_affineSpan_eq_top [FiniteDimensional ℝ V]
+theorem facets_eq_range_active_of_affineSpan_eq_top [FiniteDimensional ℝ V]
     [Finite ι] (g : ι → (V →ᴬ[ℝ] ℝ)) (hspan : affineSpan ℝ P = ⊤)
     (hf : P = {x | ∀ j, g j x ≤ 0}) (hw : ∀ j, ∃ x, 0 < g j x ∧ ∀ l ≠ j, g l x ≤ 0) :
     {F | IsExposed ℝ P F ∧ F.Nonempty ∧ finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ V} =
@@ -263,7 +257,7 @@ theorem setOf_isExposed_finrank_add_one_eq_range_of_affineSpan_eq_top [FiniteDim
   have hdim : finrank ℝ (vectorSpan ℝ P) = finrank ℝ V := by
     rw [← direction_affineSpan, hspan, direction_top, finrank_top]
   rw [← hdim]
-  exact setOf_isExposed_finrank_add_one_eq_range g (by simpa [hspan] using hf)
+  exact facets_eq_range_active g (by simpa [hspan] using hf)
     (by simpa [hspan] using hw)
 
 namespace IsConvexPolyhedron
