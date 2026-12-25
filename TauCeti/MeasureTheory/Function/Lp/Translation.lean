@@ -375,7 +375,8 @@ end
 /-- If `f` is in `Lᵖ` on `[0, ∞)`, then so is its translate `u ↦ f(u - t₀) 1_{u ≥ t₀}`, for any
 real `t₀`. -/
 theorem restrict_Ici_indicator_comp_sub {F : Type*} [TopologicalSpace F]
-    [ESeminormedAddMonoid F] {p : ℝ≥0∞} {f : ℝ → F} (hf : MemLp f p (volume.restrict (Ici 0))) (t₀ : ℝ) :
+    [ESeminormedAddMonoid F] {p : ℝ≥0∞} {f : ℝ → F}
+    (hf : MemLp f p (volume.restrict (Ici 0))) (t₀ : ℝ) :
     MemLp ((Ici t₀).indicator fun u ↦ f (u - t₀)) p (volume.restrict (Ici 0)) := by
   rw [memLp_indicator_iff_restrict measurableSet_Ici.nullMeasurableSet,
     Measure.restrict_restrict measurableSet_Ici]
