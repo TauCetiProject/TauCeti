@@ -319,6 +319,29 @@ theorem forget₂_map_mulAutRepresentationMap {k L N N' : Type u} [CommRing k] [
       _root_.groupHomology.map f (Rep.isIntertwiningMap_trivial (R := k) V f).toRes n :=
   (rfl)
 
+/-- The identity of `N` induces the identity of the representation `Hₙ(N, V)`. -/
+@[simp]
+theorem mulAutRepresentationMap_id {k L N : Type u} [CommRing k] [Group L] [Group N]
+    {φ : L →* MulAut N} (V : Type u) [AddCommGroup V] [Module k V]
+    (h : ∀ l x, MonoidHom.id N (φ l x) = φ l (MonoidHom.id N x)) (n : ℕ) :
+    mulAutRepresentationMap (k := k) V (MonoidHom.id N) h n = 𝟙 _ := by
+  apply (forget₂ (Rep k L) (ModuleCat k)).map_injective
+  rw [forget₂_map_mulAutRepresentationMap, CategoryTheory.Functor.map_id]
+  exact (_root_.groupHomology.map_congr rfl (by ext; simp) n).trans
+    (_root_.groupHomology.map_id n)
+
+/-- The morphisms of representations induced by two composable homomorphisms commuting with the
+actions compose to the one induced by their composite. -/
+@[reassoc]
+theorem mulAutRepresentationMap_comp {k L N N' N'' : Type u} [CommRing k] [Group L] [Group N]
+    [Group N'] [Group N''] {φ : L →* MulAut N} {φ' : L →* MulAut N'} {φ'' : L →* MulAut N''}
+    (V : Type u) [AddCommGroup V] [Module k V] (f : N →* N') (hf : ∀ l x, f (φ l x) = φ' l (f x))
+    (g : N' →* N'') (hg : ∀ l x, g (φ' l x) = φ'' l (g x)) (n : ℕ) :
+    mulAutRepresentationMap (k := k) V f hf n ≫ mulAutRepresentationMap V g hg n =
+      mulAutRepresentationMap V (g.comp f) (fun l x ↦ by simp [hf, hg]) n := by
+  apply (forget₂ (Rep k L) (ModuleCat k)).map_injective
+  simp only [Functor.map_comp, forget₂_map_mulAutRepresentationMap, map_trivial_comp_map]
+
 section Chains
 
 open _root_.groupHomology Finsupp
