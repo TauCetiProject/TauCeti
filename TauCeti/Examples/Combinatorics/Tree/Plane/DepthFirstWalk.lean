@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.DepthFirstWalk
-import Mathlib.Tactic.NormNum
-import TauCeti.Combinatorics.Tree.Plane.ForestContour
+import Mathlib.Algebra.Order.Ring.Abs
 import TauCeti.Combinatorics.Tree.Plane.Mirror
 
 /-!
