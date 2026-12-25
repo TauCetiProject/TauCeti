@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -36,6 +37,8 @@ integral.
   `sigma` decreases to `1`.
 * `MeasureTheory.IntegrableOn.tendsto_setIntegral_Ioi_exp_neg_mul_smul`: on an open
   half-line the same limit holds for the damping rate decreasing to zero.
+* `IntervalIntegrable.tendsto_intervalIntegral_exp_neg_mul_smul`: the same limit for the integral
+  over a bounded interval.
 * `TauCeti.integrable_exp_neg_mul_smul_of_le`: if `e^{-σt} G(t)` is integrable for a measure
   carried by `[0, ∞)`, so is the more strongly damped `e^{-xt} G(t)` for every `x ≥ σ`.
 * `TauCeti.norm_setIntegral_Ioi_exp_neg_mul_smul_le`: on `(δ, ∞)` the extra damping
@@ -100,6 +103,22 @@ theorem _root_.MeasureTheory.IntegrableOn.tendsto_setIntegral_Ioi_exp_neg_mul_sm
   have hexp (ε t : ℝ) : -t * ((ε + 1) - 1) = -ε * t := by ring
   simpa only [Function.comp_def, hrestrict, hexp] using
     (tendsto_setIntegral_exp_smul hf').comp hmap
+
+/-- **Abelian limit over a bounded interval.** If `f` is interval integrable between `a` and `b`
+with respect to `μ`, then `∫ t in a..b, exp (-(x * t)) • f t ∂μ → ∫ t in a..b, f t ∂μ` as
+`x → 0⁺`. -/
+theorem _root_.IntervalIntegrable.tendsto_intervalIntegral_exp_neg_mul_smul {b : ℝ}
+    (hf : IntervalIntegrable f μ a b) :
+    Tendsto (fun x : ℝ ↦ ∫ t in a..b, Real.exp (-(x * t)) • f t ∂μ) (𝓝[>] 0)
+      (𝓝 (∫ t in a..b, f t ∂μ)) := by
+  have hIoc {c d : ℝ} (hcd : IntegrableOn f (Ioc c d) μ) :
+      Tendsto (fun x : ℝ ↦ ∫ t in Ioc c d, Real.exp (-(x * t)) • f t ∂μ) (𝓝[>] 0)
+        (𝓝 (∫ t in Ioc c d, f t ∂μ)) := by
+    have hr : (μ.restrict (Iic d)).restrict (Ioi c) = μ.restrict (Ioc c d) := by
+      rw [Measure.restrict_restrict measurableSet_Ioi, Ioi_inter_Iic]
+    have h : IntegrableOn f (Ioi c) (μ.restrict (Iic d)) := by rwa [IntegrableOn, hr]
+    simpa only [hr, neg_mul] using h.tendsto_setIntegral_Ioi_exp_neg_mul_smul
+  exact (hIoc hf.1).sub (hIoc hf.2)
 
 /-- If `t ↦ e^{-σt} G(t)` is integrable for a measure `μ` carried by `[0, ∞)`, then so is
 `t ↦ e^{-xt} G(t)` for every `x ≥ σ`. -/
