@@ -409,7 +409,7 @@ theorem exists_norm_le_interp_mul_one_add_abs_im_rpow (a b α β : ℝ) :
     rw [div_mul_cancel₀ _ (sub_pos.mpr hab).ne']
     ring
   -- the weighted function has constant edge bounds, which the three-lines theorem interpolates
-  have hF := norm_le_interp_of_isBigO_exp_rpow hab
+  have hF := norm_le_interp_of_isBigO_exp_rpow
     (((differentiableOn_stripWeight a b α β).mono
       (closure_minimal (preimage_mono Ioo_subset_Icc_self)
         (isClosed_Icc.preimage continuous_re))).diffContOnCl.smul hd)

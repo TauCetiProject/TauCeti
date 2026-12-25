@@ -204,7 +204,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- The strip maximum principle under finite-order growth on the strip itself.
 No global holomorphy, global growth bound or boundedness on the strip is assumed. -/
-theorem vertical_strip_of_isBigO_exp_rpow (hab : a < b)
+theorem vertical_strip_of_isBigO_exp_rpow
     (hd : DiffContOnCl ℂ f (re ⁻¹' Ioo a b))
     (hg : ∃ A B : ℝ, f =O[cobounded ℂ ⊓ 𝓟 (re ⁻¹' Ioo a b)]
       (fun w ↦ Real.exp (B * ‖w‖ ^ A)))
@@ -212,12 +212,15 @@ theorem vertical_strip_of_isBigO_exp_rpow (hab : a < b)
     (hb : ∀ w : ℂ, w.re = b → ‖f w‖ ≤ C)
     (hz : z.re ∈ Icc a b) : ‖f z‖ ≤ C := by
   obtain ⟨A, B, hg⟩ := hg
+  rcases eq_or_lt_of_le (hz.1.trans hz.2) with rfl | hab
+  · exact ha z (le_antisymm hz.2 hz.1)
   exact _root_.PhragmenLindelof.vertical_strip hd
     (exists_isBigO_exp_exp_of_isBigO_exp_rpow hab hg) ha hb hz.1 hz.2
 
 /-- Constant edge bounds interpolate geometrically for a function of finite order on a
-strip. Unlike the bounded three-lines theorem, no interior bound is required as input. -/
-theorem norm_le_interp_of_isBigO_exp_rpow {C₁ C₂ : ℝ} (hab : a < b)
+strip. Unlike the bounded three-lines theorem, no interior bound is required as input. On the line
+`a = b` the exponents are `1` and `0`, and the bound is the one assumed at `a`. -/
+theorem norm_le_interp_of_isBigO_exp_rpow {C₁ C₂ : ℝ}
     (hd : DiffContOnCl ℂ f (re ⁻¹' Ioo a b))
     (hg : ∃ A B : ℝ, f =O[cobounded ℂ ⊓ 𝓟 (re ⁻¹' Ioo a b)]
       (fun w ↦ Real.exp (B * ‖w‖ ^ A)))
@@ -225,8 +228,10 @@ theorem norm_le_interp_of_isBigO_exp_rpow {C₁ C₂ : ℝ} (hab : a < b)
     (hb : ∀ w : ℂ, w.re = b → ‖f w‖ ≤ C₂)
     (hz : z.re ∈ Icc a b) :
     ‖f z‖ ≤ C₁ ^ (1 - (z.re - a) / (b - a)) * C₂ ^ ((z.re - a) / (b - a)) := by
+  rcases eq_or_lt_of_le (hz.1.trans hz.2) with rfl | hab
+  · simpa using ha z (le_antisymm hz.2 hz.1)
   have hbound : ∀ w : ℂ, w.re ∈ Icc a b → ‖f w‖ ≤ max C₁ C₂ :=
-    fun w hw ↦ vertical_strip_of_isBigO_exp_rpow hab hd hg
+    fun w hw ↦ vertical_strip_of_isBigO_exp_rpow hd hg
       (fun v hv ↦ (ha v hv).trans (le_max_left _ _))
       (fun v hv ↦ (hb v hv).trans (le_max_right _ _)) hw
   exact Complex.HadamardThreeLines.norm_le_interp_of_mem_verticalClosedStrip' hab hz hd
@@ -234,11 +239,11 @@ theorem norm_le_interp_of_isBigO_exp_rpow {C₁ C₂ : ℝ} (hab : a < b)
 
 /-- Global finite order supplies the strip growth input automatically. The function need
 only be holomorphic in the strip and continuous on its closure. -/
-theorem vertical_strip_of_isFiniteOrder {f : ℂ → ℂ} (hab : a < b)
+theorem vertical_strip_of_isFiniteOrder {f : ℂ → ℂ}
     (hd : DiffContOnCl ℂ f (re ⁻¹' Ioo a b)) (hg : IsFiniteOrder f)
     (ha : ∀ w : ℂ, w.re = a → ‖f w‖ ≤ C)
     (hb : ∀ w : ℂ, w.re = b → ‖f w‖ ≤ C)
     (hz : z.re ∈ Icc a b) : ‖f z‖ ≤ C :=
-  vertical_strip_of_isBigO_exp_rpow hab hd (hg.exists_isBigO_exp_mul_rpow _) ha hb hz
+  vertical_strip_of_isBigO_exp_rpow hd (hg.exists_isBigO_exp_mul_rpow _) ha hb hz
 
 end TauCeti.PhragmenLindelof
