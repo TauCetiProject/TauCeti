@@ -31,6 +31,8 @@ Noetherian ring of dimension at most one the quotient has finite length.
   quotient of the base changes of `Λ'` and `Λ`.
 * `TauCeti.ProjectiveLattice.relQuotientAwayNatCastBaseChangeEquiv`: the same for lattices in
   `B[1/n]^ι` and the base change along a ring map `B → B'`.
+* `TauCeti.ProjectiveLattice.span_range_mk_single_eq_top`: the standard basis vectors span the
+  quotient of the standard lattice by a lattice.
 * `TauCeti.ProjectiveLattice.isFiniteLength_relQuotient`: over a Noetherian ring of dimension at
   most one, the quotient of two lattices has finite length.
 * `TauCeti.ProjectiveLattice.length_relQuotient_eq_add`: lengths of quotients add up in a chain
@@ -60,6 +62,19 @@ abbrev RelQuotient (Λ' Λ : ProjectiveLattice B K V) : Type _ :=
 theorem subsingleton_relQuotient_iff {Λ' Λ : ProjectiveLattice B K V} :
     Subsingleton (RelQuotient Λ' Λ) ↔ Λ' ≤ Λ := by
   rw [Submodule.Subquotient.subsingleton_iff, toSubmodule_le_toSubmodule]
+
+/-- The classes of the standard basis vectors span the quotient of the standard lattice by `Λ`. -/
+theorem span_range_mk_single_eq_top {κ : Type*} [Finite κ] [DecidableEq κ]
+    [FaithfulSMul B K] (Λ : ProjectiveLattice B K (κ → K)) :
+    Submodule.span B (Set.range fun j : κ ↦ (Submodule.Quotient.mk
+      ⟨Pi.single j 1, single_one_mem_standard j⟩ : RelQuotient (standard B K κ) Λ)) = ⊤ := by
+  have h : Submodule.span B (Set.range fun j : κ ↦
+      (⟨Pi.single j 1, single_one_mem_standard j⟩ : (standard B K κ).toSubmodule)) = ⊤ :=
+    (Submodule.span_range_subtype_eq_top_iff _ single_one_mem_standard).2
+      toSubmodule_standard_eq_span.symm
+  rw [← Submodule.range_mkQ, LinearMap.range_eq_map, ← h, Submodule.map_span, ← Set.range_comp]
+  -- Both families send `j` to the class of the `j`-th standard basis vector.
+  rfl
 
 /-- Equal lattices have equal quotients: the identity of `V` induces the isomorphism. -/
 private noncomputable def relQuotientEquivOfEq {Λ₁ Λ₁' Λ₂ Λ₂' : ProjectiveLattice B K V}

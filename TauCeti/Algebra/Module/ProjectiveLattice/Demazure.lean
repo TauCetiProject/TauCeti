@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Ideal.TensorProduct
@@ -48,6 +49,8 @@ the `B'`-span of its image, and is functorial in such `f`. Flatness of `f` is no
   graded piece.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.ofSteps`: the point defined by a chain.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange`: base change.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.quotientAwayNatCastBaseChangeEquiv`: the quotient of
+  a base change is the base change of `Λ₀ ⧸ Λ`.
 
 ## Main results
 
@@ -56,6 +59,9 @@ the `B'`-span of its image, and is functorial in such `f`. Flatness of `f` is no
   `TauCeti.ProjectiveLattice.DemazureSublattice.step_eq_pow_smul_sup_iff`: the submodule `L i`
   contains `I ^ i Λ₀ + Λ`, with equality exactly when the `i`-th step of the filtration is the
   `I`-adic one.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.lTensor_subtype_filtration_N_injective`: for
+  `I = (n)`, the steps of the filtration embed after base change to a `B`-algebra in which `n` is a
+  nonzerodivisor.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.step_awayNatCastBaseChange`,
   `TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange_id`,
   `TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange_comp`: the chain of a base
@@ -320,6 +326,18 @@ theorem existsUnique_lattice_eq (h : Λ ≤ Λ₀) (F : I.DemazureFiltration μ 
 
 end Fiber
 
+/-- **The steps embed after base change.** Let `B'` be a `B`-algebra in which `n` is a
+nonzerodivisor, stated as faithfulness of `B'[1/n]`. For a lattice `Λ` with a Demazure filtration
+`N` of `Λ₀ ⧸ Λ` for `(n)`, the map `B' ⊗[B] N i → B' ⊗[B] (Λ₀ ⧸ Λ)` is injective. -/
+theorem lTensor_subtype_filtration_N_injective {B' : Type*} [CommRing B'] [Algebra B B'] {n : ℕ}
+    [FaithfulSMul B' (Localization.Away (n : B'))]
+    (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀) (i : ℕ) :
+    Function.Injective ((x.filtration.N i).subtype.lTensor B') :=
+  x.filtration.lTensor_subtype_N_injective
+    (Ideal.span_singleton_subtype_lTensor_injective <| by
+      rw [map_natCast, ← isSMulRegular_iff_mem_nonZeroDivisors]
+      exact IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : B'))) i
+
 section AwayNatCast
 
 variable {B B' B'' : Type*} [CommRing B] [CommRing B'] [CommRing B''] {n : ℕ} {κ : Type*} [Finite κ]
@@ -350,11 +368,41 @@ noncomputable def awayNatCastBaseChange (f : B →+* B') (h : Λ₀.awayNatCastB
 
 variable (f : B →+* B') (h : Λ₀.awayNatCastBaseChange f = Λ₀')
   (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀)
+  {x' : DemazureSublattice (Ideal.span {(n : B')}) μ Λ₀'} (hx : x.awayNatCastBaseChange f h = x')
 
 @[simp]
 theorem lattice_awayNatCastBaseChange :
     (x.awayNatCastBaseChange f h).lattice = x.lattice.awayNatCastBaseChange f :=
   (rfl)
+
+/-- **The quotient of a base change.** Let `x'` be the base change of `x`, with lattice `Λ'`. The
+quotient `Λ₀' ⧸ Λ'` is the base change `B' ⊗[B] (Λ₀ ⧸ Λ)`. -/
+noncomputable def quotientAwayNatCastBaseChangeEquiv :
+    letI := f.toAlgebra
+    B' ⊗[B] RelQuotient Λ₀ x.lattice ≃ₗ[B'] RelQuotient Λ₀' x'.lattice :=
+  hx ▸ h ▸ relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le
+
+/-- The comparison sends `b ⊗ [v]` to the class of `b` times the coordinatewise image of `v`. -/
+@[simp]
+theorem quotientAwayNatCastBaseChangeEquiv_tmul_mk (b : B') (v : Λ₀.toSubmodule) :
+    letI := f.toAlgebra
+    x.quotientAwayNatCastBaseChangeEquiv f h hx (b ⊗ₜ Submodule.Quotient.mk v) =
+      Submodule.Quotient.mk ⟨b • (Localization.awayNatCastMap n f).compLeft κ v,
+        h ▸ Submodule.smul_mem _ b (compLeft_mem_awayNatCastBaseChange f v.property)⟩ := by
+  subst h hx
+  exact relQuotientAwayNatCastBaseChangeEquiv_tmul_mk f x.lattice_le b v
+
+/-- The steps of the filtration of a base change are the base changes of the steps. -/
+theorem map_quotientAwayNatCastBaseChangeEquiv_baseChange_N (i : ℕ) :
+    letI := f.toAlgebra
+    ((x.filtration.N i).baseChange B').map
+        (x.quotientAwayNatCastBaseChangeEquiv f h hx).toLinearMap = x'.filtration.N i := by
+  subst h hx
+  let := f.toAlgebra
+  -- The casts along `rfl` in both definitions reduce, so the filtration is by definition the
+  -- transport of the base change of `x.filtration`.
+  exact ((Ideal.DemazureFiltration.congr_N _ _ _ i).trans
+    (congrArg _ (Ideal.DemazureFiltration.baseChange_N _ _ i))).symm
 
 /-- The members of the chain of a base change are the `B'`-spans of the images of the members of the
 chain. -/
@@ -364,18 +412,12 @@ theorem step_awayNatCastBaseChange (i : ℕ) : (x.awayNatCastBaseChange f h).ste
   subst h
   let := f.toAlgebra
   -- The class of the image of a vector `v` of `Λ₀` comes from `1 ⊗ [v]`.
-  have hmk (v : Λ₀.toSubmodule) : relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le
+  have hmk (v : Λ₀.toSubmodule) : x.quotientAwayNatCastBaseChangeEquiv f rfl rfl
       (1 ⊗ₜ Submodule.Quotient.mk v) = Submodule.Quotient.mk
         ⟨(Localization.awayNatCastMap n f).compLeft κ v,
           compLeft_mem_awayNatCastBaseChange f v.property⟩ := by
     simp
-  -- The cast along `rfl` in the definition of `awayNatCastBaseChange` reduces, so the filtration is
-  -- by definition the transport of the base change of `x.filtration`.
-  have hN : (x.awayNatCastBaseChange f rfl).filtration.N i =
-      ((x.filtration.N i).baseChange B').map
-        (relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le).toLinearMap := by
-    exact (Ideal.DemazureFiltration.congr_N _ _ _ i).trans
-      (congrArg _ (Ideal.DemazureFiltration.baseChange_N _ _ i))
+  have hN := (x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f rfl rfl i).symm
   set S := Submodule.span B' ((Localization.awayNatCastMap n f).compLeft κ '' x.step i)
   refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
   · -- The span `S` contains the base change of `Λ`, so it is enough to compare images in the
