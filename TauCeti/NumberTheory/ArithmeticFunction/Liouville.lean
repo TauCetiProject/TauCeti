@@ -16,14 +16,15 @@ import TauCeti.Data.Nat.Interval
 
 Write `λ` for the Liouville function, `1_□ = ζ_□` for the indicator of the positive squares and
 `μ_□` for the dilation of the Möbius function by squares (`ArithmeticFunction.dilateSq`). This file
-proves the three convolution identities
+proves the four convolution identities
 
 * `λ * ζ = 1_□`, that is `∑_{d ∣ n} λ(d) = 1` if `n ≥ 1` is a square and `0` otherwise;
 * `λ = μ * 1_□`, that is `λ(n) = ∑_{d² ∣ n} μ(n / d²)`;
-* `μ = λ * μ_□`, that is `μ(n) = ∑_{d² ∣ n} μ(d) λ(n / d²)`.
+* `μ = λ * μ_□`, that is `μ(n) = ∑_{d² ∣ n} μ(d) λ(n / d²)`;
+* `λ * μ² = 1`, where `μ² = ζ * μ_□` is the indicator of the squarefree integers.
 
 The first holds because both sides are multiplicative and at `p ^ a` the left side is
-`∑_{j ≤ a} (-1) ^ j`, which is `1` for even `a` and `0` for odd `a`. The other two follow from it,
+`∑_{j ≤ a} (-1) ^ j`, which is `1` for even `a` and `0` for odd `a`. The others follow from it,
 from `μ * ζ = 1` and from its dilation `1_□ * μ_□ = 1`.
 
 The first and second identities, with the proof of the first through the factorization of `n` and
@@ -39,6 +40,8 @@ the reindexing of the square divisors, are adapted from `PrimeNumberTheoremAnd/C
   `ArithmeticFunction.liouville_apply_eq_sum`: `λ = μ * 1_□`.
 * `ArithmeticFunction.liouville_mul_dilateSq_moebius`, `ArithmeticFunction.moebius_apply_eq_sum`:
   `μ = λ * μ_□`.
+* `ArithmeticFunction.liouville_mul_coe_zeta_mul_dilateSq_moebius`: `λ * μ² = 1`, where
+  `μ² = ζ * μ_□`.
 -/
 
 public section
@@ -98,6 +101,12 @@ theorem liouville_apply_eq_sum (n : ℕ) :
 theorem liouville_mul_dilateSq_moebius : liouville * (μ : ArithmeticFunction ℤ).dilateSq = μ := by
   rw [liouville_eq_moebius_mul_dilateSq, mul_assoc, ← dilateSq_mul, coe_zeta_mul_moebius,
     dilateSq_one, mul_one]
+
+/-- `λ * μ² = 1`, with `μ² = ζ * μ_□` (`ArithmeticFunction.coe_zeta_mul_dilateSq_moebius_apply`):
+the Liouville function is the Dirichlet inverse of the indicator of the squarefree integers. -/
+theorem liouville_mul_coe_zeta_mul_dilateSq_moebius :
+    liouville * ((ζ : ArithmeticFunction ℤ) * (μ : ArithmeticFunction ℤ).dilateSq) = 1 := by
+  rw [← mul_assoc, liouville_mul_coe_zeta, ← dilateSq_mul, coe_zeta_mul_moebius, dilateSq_one]
 
 /-- `μ(n) = ∑_{d² ∣ n} μ(d) λ(n / d²)`. -/
 theorem moebius_apply_eq_sum (n : ℕ) :

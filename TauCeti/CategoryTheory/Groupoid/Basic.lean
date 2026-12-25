@@ -12,11 +12,14 @@ public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.CategoryTheory.HomCongr
 
 /-!
-# Counting arrows in a groupoid
+# Arrows in a groupoid
 
 In a groupoid, an arrow `f : a ⟶ b` identifies the arrows `a ⟶ b` with the automorphisms of `b`,
 by composing with the inverse of `f`. So every hom-set of a groupoid is empty or in bijection with
 an automorphism group of its target.
+
+Two parallel arrows `a` and `b` give the loop `a ≫ b⁻¹` in the endomorphism group of their source,
+and exchanging the arrows inverts the loop.
 
 ## Main results
 
@@ -24,6 +27,7 @@ an automorphism group of its target.
   as many arrows `a ⟶ b` as automorphisms of `b`.
 * `CategoryTheory.Groupoid.finite_hom`: in a groupoid whose automorphism groups are finite, every
   hom-set is finite.
+* `CategoryTheory.Groupoid.inv_endOf_comp_inv`: the inverse of the loop `a ≫ b⁻¹` is `b ≫ a⁻¹`.
 -/
 
 public section
@@ -44,5 +48,11 @@ instance finite_hom [∀ y : D, Finite (Aut y)] (a b : D) : Finite (a ⟶ b) := 
   rcases isEmpty_or_nonempty (a ⟶ b) with h | ⟨⟨f⟩⟩
   · infer_instance
   · exact Nat.finite_of_card_ne_zero (by rw [natCard_hom_eq_natCard_aut f]; exact Nat.card_pos.ne')
+
+/-- For parallel arrows `a` and `b` of a groupoid, the loop along `b` and back along `a` is the
+inverse of the loop along `a` and back along `b`. -/
+theorem inv_endOf_comp_inv {x y : D} (a b : x ⟶ y) :
+    (End.of (a ≫ Groupoid.inv b))⁻¹ = End.of (b ≫ Groupoid.inv a) :=
+  inv_eq_of_mul_eq_one_left (End.ext (by simp))
 
 end CategoryTheory.Groupoid
