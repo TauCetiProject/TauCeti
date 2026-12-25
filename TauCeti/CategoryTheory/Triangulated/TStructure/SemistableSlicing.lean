@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Abelian.HNFiltration
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Slicing
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.CategoryTheory.Triangulated.Slicing.Filtration
 
 /-!
 # The slicing of a bounded heart with Harder–Narasimhan filtrations
@@ -298,8 +297,7 @@ be a class of objects of `H` closed under isomorphisms and `φ` a phase function
 isomorphic objects of `P`. A Harder–Narasimhan filtration in `C` of the image of an object `E` of
 `H`, for any family `Q` of classes of objects of `C`, whose factor of each phase `ψ` is isomorphic
 to the image of an object of `P` of phase `ψ`, gives a Harder–Narasimhan filtration of `E` for `P`
-and `φ` with the same phases. The steps of the filtration lie in the heart, as extensions of the
-factors, so its triangles are short exact sequences of `H`. -/
+and `φ` with the same phases. -/
 theorem exists_abelianHNFiltration {H : Type*} [Category* H] [Abelian H] [t.Heart H]
     {P : ObjectProperty H} [P.IsClosedUnderIsomorphisms] {φ : H → ℝ}
     (hφ : ∀ ⦃X Y⦄, (X ≅ Y) → P X → P Y → φ X = φ Y) {Q : ℝ → ObjectProperty C} {E : H}

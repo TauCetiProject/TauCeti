@@ -38,6 +38,14 @@ charge of `X` is `|Z(X)| · exp (iπφ)`, also when it vanishes.
 
 * Dulip Piyaratne and Yukinobu Toda, *Moduli of Bridgeland semistable objects on 3-folds and
   Donaldson–Thomas invariants*, J. reine angew. Math. 747 (2019), §2.1.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2` (MIT licence), two files of the folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/`:
+  `Heart/EquivalenceReverse.lean`, for the phase `WeakStabilityFunction.phase` of an object of a
+  heart and its lemmas `phase_mem_Ioc`, `phase_lt_phase_iff` and `phase_eq_of_iso`, and
+  `Basic/ChargeRay.lean`, whose `WeakStabilityFunction.charge_ray_of_mem_heart` is followed by
+  `CategoryTheory.WeakStabilityFunction.centralCharge_eq_norm_mul_exp`. Here they are stated for an
+  abelian category.
 -/
 
 public section
@@ -108,7 +116,7 @@ end WithTop
 
 namespace CategoryTheory.WeakStabilityFunction
 
-open TauCeti
+open Limits TauCeti
 
 universe w v u
 
@@ -144,9 +152,27 @@ theorem phase_eq_phaseOfSlope_iff {X : C} {μ : WithTop ℝ} :
     W.phase X = μ.phaseOfSlope ↔ W.slope X = μ :=
   WithTop.phaseOfSlope_strictMono.injective.eq_iff
 
+/-- Isomorphic objects have the same phase. -/
+theorem phase_eq_of_iso {X Y : C} (e : X ≅ Y) : W.phase X = W.phase Y := by
+  rw [phase_def, phase_def, W.slope_eq_of_iso e]
+
+/-- An object has phase `1` exactly when its central charge is real. -/
+theorem phase_eq_one_iff {X : C} : W.phase X = 1 ↔ (W.centralCharge (AbelianK0.of X)).im = 0 := by
+  rw [← WithTop.phaseOfSlope_top, phase_eq_phaseOfSlope_iff, slope_eq_top_iff]
+
 /-- An object of central charge zero has phase `1`. -/
 theorem phase_eq_one_of_zeroCharge {X : C} (hX : W.zeroCharge X) : W.phase X = 1 := by
   rw [phase_def, W.slope_eq_top_of_zeroCharge hX, WithTop.phaseOfSlope_top]
+
+/-- A zero object has phase `1`. -/
+theorem phase_eq_one_of_isZero {X : C} (hX : IsZero X) : W.phase X = 1 :=
+  W.phase_eq_one_of_zeroCharge (W.zeroCharge.prop_of_isZero hX)
+
+open ZeroObject in
+/-- The zero object has phase `1`. -/
+@[simp]
+theorem phase_zero : W.phase (0 : C) = 1 :=
+  W.phase_eq_one_of_isZero (isZero_zero C)
 
 /-- The phase of an object `X` of nonzero central charge is `arg Z(X) / π`. -/
 theorem phase_eq_arg_div_pi {X : C} (hX : W.centralCharge (AbelianK0.of X) ≠ 0) :
