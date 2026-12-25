@@ -9,6 +9,7 @@ public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Algebra.Group.TypeTags.Countable
 import TauCeti.Analysis.PSeries.LogPower
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -16,8 +17,8 @@ import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 # A step law on `ℤ` with infinite entropy and infinite first moment
 
 A probability measure `μ` on a finitely generated group whose word length is `μ`-integrable has
-finite Shannon entropy `H(μ)`: the mass a law can put on the ball of radius `n` grows only
-exponentially in `n`, so a finite first moment caps the entropy. This file shows that the
+finite Shannon entropy `H(μ)`: the ball of radius `n` has at most exponentially many elements in
+`n`, so a finite first moment bounds the entropy. This file shows that the
 first-moment hypothesis cannot simply be dropped. The step law `invMulLogSqStep` on `ℤ` gives the
 integer `n` mass proportional to `(|n| log² |n|)⁻¹` for `|n| ≥ 2` and no mass to `-1`, `0`, `1`.
 Since `∑ 1 / (n log² n)` converges while `∑ 1 / (n log n)` and `∑ 1 / log² n` diverge:
@@ -74,8 +75,7 @@ private theorem tsum_ofReal_weight : ∑' n, ENNReal.ofReal (weight n) = ENNReal
   (ENNReal.ofReal_tsum_of_nonneg weight_nonneg summable_weight).symm
 
 /-- The **step law** on `ℤ` giving `n` mass proportional to `(|n| log² |n|)⁻¹`. The weights vanish
-at `n = -1, 0, 1` and their sum converges (Cauchy condensation), so normalising them gives a
-probability measure; see
+at `n = -1, 0, 1` and their sum converges, so normalising them gives a probability measure; see
 `TauCeti.Examples.RandomWalk.exists_measureReal_singleton_invMulLogSqStep`. -/
 noncomputable def invMulLogSqStep : Measure ℤ :=
   (PMF.normalize (fun n ↦ ENNReal.ofReal (weight n))
@@ -105,10 +105,10 @@ private theorem invMulLogSqStep_singleton (n : ℤ) :
     invMulLogSqStep {n} = ENNReal.ofReal (weight n / normalizer) := by
   rw [← invMulLogSqStep_real_singleton, ofReal_measureReal]
 
-/-- **Infinite first moment.** `∑ₙ |n| μ{n} = ∞` for `μ = invMulLogSqStep`: the terms are
-`c / log² |n| ≥ c / (4 |n|)` for `|n| ≥ 2`. -/
+/-- **Infinite first moment.** `∑ₙ |n| μ{n} = ∞` for `μ = invMulLogSqStep`. -/
 theorem lintegral_natAbs_invMulLogSqStep :
     ∫⁻ n, (n.natAbs : ℝ≥0∞) ∂invMulLogSqStep = ∞ := by
+  -- For `|n| ≥ 2` the terms are `c / log² |n| ≥ c / (4 |n|)`, `c` the normalising constant.
   rw [lintegral_countable']
   refine eq_top_mono (tsum_comp_le_tsum_of_injective (f := fun k : ℕ ↦ ((k + 2 : ℕ) : ℤ))
     (fun a b h ↦ by simpa using h) _) ?_
@@ -188,10 +188,11 @@ private theorem inv_mul_inv_mul_log_le_negMulLog (k : ℕ) :
     _ = negMulLog (invMulLogSqStep.real {(k : ℤ)}) := by rw [negMulLog, neg_mul, mul_neg]
 
 /-- **Infinite entropy.** The step law `invMulLogSqStep` has infinite Shannon entropy
-`H(μ) = ∑ₙ -μ{n} log μ{n}`: for `n ≥ 2` the terms are at least `c / (n log n)`, whose sum
-diverges. -/
+`H(μ) = ∑ₙ -μ{n} log μ{n} = ∞`. -/
 theorem countablePartitionEntropy_invMulLogSqStep :
     countablePartitionEntropy invMulLogSqStep id = ∞ := by
+  -- For `n ≥ 2` the terms are at least `c / (n log n)`, `c` the normalising constant, and
+  -- `∑ 1 / (n log n)` diverges.
   rw [countablePartitionEntropy_def]
   simp only [Set.preimage_id]
   refine eq_top_mono
@@ -207,8 +208,6 @@ theorem countablePartitionEntropy_invMulLogSqStep :
 `invMulLogSqStep` has infinite Avez entropy: its step law has infinite entropy. -/
 theorem avezEntropy_map_ofAdd_invMulLogSqStep :
     (invMulLogSqStep.map Multiplicative.ofAdd).avezEntropy = ∞ := by
-  -- Mathlib has no `Countable (Multiplicative α)` instance.
-  have : Countable (Multiplicative ℤ) := inferInstanceAs (Countable ℤ)
   rw [Measure.avezEntropy_eq_top_iff, ← countablePartitionEntropy_invMulLogSqStep,
     ← countablePartitionEntropy_comp_of_measurePreserving
       (measurable_ofAdd.measurePreserving invMulLogSqStep) measurable_id]
