@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.RingTheory.Valuation.Coarsen
 public import TauCeti.RingTheory.Valuation.Composite.ValueGroup
+import TauCeti.Order.Hom.Set
 import TauCeti.Order.KrullDimension
 import TauCeti.Order.ModularLattice.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -240,12 +241,8 @@ section Chain
 variable {A}
 
 /-- The coarsenings of `A` above a coarsening `S` are the coarsenings of `S`. -/
-private def overringIciOrderIso (S : Set.Ici A) : Set.Ici S ≃o Set.Ici S.val where
-  toFun T := ⟨T.val.val, T.property⟩
-  invFun T := ⟨⟨T.val, (Set.mem_Ici.1 S.property).trans T.property⟩, T.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_rel_iff' := Iff.rfl
+private def overringIciOrderIso (S : Set.Ici A) : Set.Ici S ≃o Set.Ici S.val :=
+  OrderIso.iciSubtype S fun _ h ↦ (Set.mem_Ici.1 S.property).trans h
 
 /-- The coarsenings of `A` contained in a coarsening `B` are the composites of `B` with the
 coarsenings of the image of `A` in `κ(B)`. -/

@@ -1,0 +1,201 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Data.Finset.ProdSlice
+public import TauCeti.Order.Partition.Finpartition
+
+/-!
+# Balanced partitions of a finite set of pairs
+
+A finite partition `P` of a finite set `s` of pairs `(i, x)` has, for every first coordinate `i`, a
+slice partition: the partition of the slice `{x | (i, x) ∈ s}` into the nonempty slices of the parts
+of `P`. The partition `P` is balanced when all slices of each part have the same size. Then no slice
+of a part is empty, so that every slice partition has as many parts as `P`, and the multiset of the
+sizes of its parts does not depend on `i`. A coarsening of a balanced partition is balanced.
+
+## Main declarations
+
+* `Finpartition.prodSlice`: the slice partition at `i`.
+* `Finpartition.IsBalanced`: all slices of each part have the same size.
+* `Finpartition.IsBalanced.mono`: a coarsening of a balanced partition is balanced.
+* `Finpartition.IsBalanced.parts_prodSlice`, `Finpartition.IsBalanced.map_card_parts_prodSlice`: the
+  parts of the slice partitions of a balanced partition, and their sizes.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, Cambridge University Press, 1999,
+  Example 5.5.2(d).
+* The definition of balanced partitions follows `EnumerativeCombinatorics.IsBalanced` of
+  `EnumerativeCombinatorics/Definitions.lean`. `Finpartition.IsBalanced.mono`, the description of
+  the slices of the parts and the case of the coarsest partition follow
+  `EnumerativeCombinatorics.RPartition.isBalanced_of_le`,
+  `EnumerativeCombinatorics.RPartition.pairSlice_nonempty_disjoint_biUnion` and
+  `EnumerativeCombinatorics.RPartition.exists_parts_eq_singleton_univ` of
+  `EnumerativeCombinatorics/ExponentialFormula/RPartitionBasic.lean`.
+  `Finpartition.IsBalanced.injOn_prodSlice` and `Finpartition.IsBalanced.map_card_parts_prodSlice`
+  follow the end of the proof of `EnumerativeCombinatorics.expType_rPartition` of
+  `EnumerativeCombinatorics/ExponentialFormula/RPartition.lean`. All are by Colin Defant, in the
+  formalization of Stanley's book by Axiom Math (Apache-2.0),
+  <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
+-/
+
+public section
+
+open Finset
+
+namespace Finpartition
+
+variable {ι α : Type*} [DecidableEq ι] [DecidableEq α] {s : Finset (ι × α)}
+  {P Q : Finpartition s} {B : Finset (ι × α)}
+
+/-! ### Slice partitions -/
+
+/-- The slices at `i` of the parts of a finite partition are pairwise disjoint. -/
+theorem pairwiseDisjoint_prodSlice (P : Finpartition s) (i : ι) :
+    (P.parts : Set (Finset (ι × α))).PairwiseDisjoint (·.prodSlice i) :=
+  P.pairwiseDisjoint_apply (f := (·.prodSlice i)) (prodSlice_inter · · i) (prodSlice_empty i)
+
+/-- The slice partition at `i` of a finite partition `P` of a finite set `s` of pairs: the partition
+of the slice of `s` at `i` into the nonempty slices at `i` of the parts of `P`. -/
+def prodSlice (P : Finpartition s) (i : ι) : Finpartition (s.prodSlice i) :=
+  ofErase (P.parts.image (·.prodSlice i))
+    (SupIndep.image <| by
+      rw [Function.id_comp]
+      exact (P.pairwiseDisjoint_prodSlice i).supIndep)
+    (by
+      rw [sup_image, Function.id_comp]
+      exact P.sup_parts_apply (f := (·.prodSlice i)) (prodSlice_union · · i) (prodSlice_empty i))
+
+/-- The parts of the slice partition at `i` are the nonempty slices of the parts. -/
+theorem parts_prodSlice (P : Finpartition s) (i : ι) :
+    (P.prodSlice i).parts = (P.parts.image (·.prodSlice i)).erase ∅ :=
+  (rfl)
+
+/-- The part of the slice partition at `i` through `x` is the slice of the part through
+`(i, x)`. -/
+@[simp]
+theorem part_prodSlice (P : Finpartition s) (i : ι) (x : α) :
+    (P.prodSlice i).part x = (P.part (i, x)).prodSlice i := by
+  by_cases hx : (i, x) ∈ s
+  · have hmem : x ∈ (P.part (i, x)).prodSlice i := mem_prodSlice.2 (P.mem_part hx)
+    refine part_eq_of_mem _ ?_ hmem
+    rw [parts_prodSlice]
+    exact mem_erase.2 ⟨ne_empty_of_mem hmem, mem_image_of_mem _ (P.part_mem.2 hx)⟩
+  · rw [P.part_eq_empty.2 hx, (P.prodSlice i).part_eq_empty.2 (mt mem_prodSlice.1 hx),
+      prodSlice_empty]
+
+/-- Taking the slice partition at `i` is monotone for refinement. -/
+@[gcongr]
+theorem prodSlice_mono (h : P ≤ Q) (i : ι) : P.prodSlice i ≤ Q.prodSlice i :=
+  le_iff_forall_part_subset.2 fun x => by
+    rw [part_prodSlice, part_prodSlice]
+    exact prodSlice_subset_prodSlice (part_mono h _) i
+
+/-- The slice partitions of the coarsest partition are the coarsest partitions. -/
+@[simp]
+theorem prodSlice_top (i : ι) : (⊤ : Finpartition s).prodSlice i = ⊤ :=
+  ext_of_part fun x hx => by
+    rw [part_prodSlice, part_top (mem_prodSlice.1 hx), part_top hx]
+
+/-- The slice partitions of the partition into singletons are the partitions into singletons. -/
+@[simp]
+theorem prodSlice_bot (i : ι) : (⊥ : Finpartition s).prodSlice i = ⊥ :=
+  ext_of_part fun x hx => by
+    rw [part_prodSlice, part_bot (mem_prodSlice.1 hx), part_bot hx, prodSlice_singleton,
+      ite_eq_left rfl]
+
+/-- Taking slice partitions commutes with common refinements. -/
+@[simp]
+theorem prodSlice_inf (P Q : Finpartition s) (i : ι) :
+    (P ⊓ Q).prodSlice i = P.prodSlice i ⊓ Q.prodSlice i :=
+  ext_of_part fun x _ => by
+    simp only [part_prodSlice, part_inf, prodSlice_inter]
+
+/-! ### Balanced partitions -/
+
+/-- A finite partition of a finite set of pairs is **balanced** when all slices of each part have
+the same size. -/
+def IsBalanced (P : Finpartition s) : Prop :=
+  ∀ B ∈ P.parts, ∀ i j, #(B.prodSlice i) = #(B.prodSlice j)
+
+theorem isBalanced_def : P.IsBalanced ↔ ∀ B ∈ P.parts, ∀ i j, #(B.prodSlice i) = #(B.prodSlice j) :=
+  Iff.rfl
+
+/-- Being balanced is decidable when there are finitely many first coordinates. -/
+instance instDecidableIsBalanced [Fintype ι] (P : Finpartition s) : Decidable P.IsBalanced :=
+  decidable_of_iff _ isBalanced_def.symm
+
+/-- With at most one first coordinate, every finite partition is balanced. -/
+theorem IsBalanced.of_subsingleton [Subsingleton ι] (P : Finpartition s) : P.IsBalanced :=
+  fun _ _ i j => by rw [Subsingleton.elim i j]
+
+/-- The coarsest partition of `s` is balanced exactly when all slices of `s` have the same size. -/
+@[simp]
+theorem isBalanced_top_iff :
+    (⊤ : Finpartition s).IsBalanced ↔ ∀ i j, #(s.prodSlice i) = #(s.prodSlice j) := by
+  refine ⟨fun h i j => ?_, fun h B hB => by rwa [mem_singleton.1 (parts_top_subset _ hB)]⟩
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · rw [prodSlice_empty, prodSlice_empty]
+  · exact h s (by rw [parts_top hs.ne_empty, mem_singleton]) i j
+
+/-- The coarsest partition of the set of all pairs is balanced. -/
+theorem isBalanced_top_univ [Fintype ι] [Fintype α] :
+    (⊤ : Finpartition (univ : Finset (ι × α))).IsBalanced :=
+  isBalanced_top_iff.2 fun i j => by rw [prodSlice_univ, prodSlice_univ]
+
+namespace IsBalanced
+
+/-- The slices of a part of a balanced partition are nonempty. -/
+theorem prodSlice_nonempty (hP : P.IsBalanced) (hB : B ∈ P.parts) (i : ι) :
+    (B.prodSlice i).Nonempty := by
+  obtain ⟨⟨j, x⟩, hx⟩ := P.nonempty_of_mem_parts hB
+  rw [← card_pos, hP B hB i j, card_pos]
+  exact ⟨x, mem_prodSlice.2 hx⟩
+
+/-- **A coarsening of a balanced partition is balanced.** -/
+theorem mono (hP : P.IsBalanced) (h : P ≤ Q) : Q.IsBalanced := by
+  have key : ∀ C ∈ Q.parts, ∀ i,
+      #(C.prodSlice i) = ∑ B ∈ P.parts with B ⊆ C, #(B.prodSlice i) := fun C hC i => by
+    conv_lhs => rw [← biUnion_filter_subset_eq_of_le h hC, prodSlice_biUnion]
+    exact card_biUnion ((P.pairwiseDisjoint_prodSlice i).subset (filter_subset _ _))
+  intro C hC i j
+  rw [key C hC, key C hC]
+  exact sum_congr rfl fun B hB => hP B (mem_filter.1 hB).1 i j
+
+/-- A part of a balanced partition has as many elements as there are first coordinates, times the
+size of any of its slices. -/
+theorem card_part_eq_mul [Fintype ι] (hP : P.IsBalanced) (hB : B ∈ P.parts) (i : ι) :
+    #B = Fintype.card ι * #(B.prodSlice i) := by
+  rw [← sum_card_prodSlice, sum_const_nat fun j _ => hP B hB j i, card_univ]
+
+/-- The parts of the slice partitions of a balanced partition are the slices of its parts. -/
+theorem parts_prodSlice (hP : P.IsBalanced) (i : ι) :
+    (P.prodSlice i).parts = P.parts.image (·.prodSlice i) := by
+  rw [Finpartition.parts_prodSlice, erase_eq_of_notMem]
+  simpa using fun B hB => (hP.prodSlice_nonempty hB i).ne_empty
+
+/-- Different parts of a balanced partition have different slices at each first coordinate. -/
+theorem injOn_prodSlice (hP : P.IsBalanced) (i : ι) :
+    Set.InjOn (·.prodSlice i) (P.parts : Set (Finset (ι × α))) :=
+  fun _ hB _ hC h =>
+    (P.pairwiseDisjoint_prodSlice i).eq_of_le hB hC (hP.prodSlice_nonempty hB i).ne_empty h.le
+
+/-- Every slice partition of a balanced partition has as many parts as the partition. -/
+theorem card_parts_prodSlice (hP : P.IsBalanced) (i : ι) : #(P.prodSlice i).parts = #P.parts := by
+  rw [hP.parts_prodSlice, card_image_of_injOn (hP.injOn_prodSlice i)]
+
+/-- The sizes of the parts of the slice partition of a balanced partition at `i` are the sizes of
+the slices of the parts at any `j`. In particular they do not depend on `i`. -/
+theorem map_card_parts_prodSlice (hP : P.IsBalanced) (i j : ι) :
+    (P.prodSlice i).parts.val.map card = P.parts.val.map fun B => #(B.prodSlice j) := by
+  rw [hP.parts_prodSlice, image_val_of_injOn (hP.injOn_prodSlice i), Multiset.map_map]
+  exact Multiset.map_congr rfl fun B hB => hP B hB i j
+
+end IsBalanced
+
+end Finpartition
