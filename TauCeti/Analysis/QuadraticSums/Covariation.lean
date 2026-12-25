@@ -12,7 +12,10 @@ import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Analysis.QuadraticSums.BoundedVariation
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Jumps
+import TauCeti.Topology.Instances.NNReal
 import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.Order.Cadlag.Modulus
 
@@ -59,28 +62,6 @@ public section
 open Filter Set
 open scoped NNReal Topology
 
-/-- Two points of `[p, q]` are at most `dist p q` apart. -/
-private theorem NNReal.dist_le_dist_of_mem_Icc {x y p q : ℝ≥0} (hx : x ∈ Icc p q)
-    (hy : y ∈ Icc p q) : dist x y ≤ dist p q := by
-  rw [NNReal.dist_eq, NNReal.dist_eq, ← Real.dist_eq, ← Real.dist_eq]
-  refine (Real.dist_le_of_mem_Icc (x' := (p : ℝ)) (y' := q) ⟨hx.1, hx.2⟩ ⟨hy.1, hy.2⟩).trans ?_
-  rw [Real.dist_eq, abs_sub_comm]
-  exact le_abs_self _
-
-/-- A càdlàg function has bounded jumps up to any horizon. -/
-private theorem IsCadlag.exists_abs_sub_leftLim_le {g : ℝ≥0 → ℝ} (hg : IsCadlag g) (t : ℝ≥0) :
-    ∃ C, ∀ x ≤ t, |g x - g.leftLim x| ≤ C := by
-  have hfin := hg.finite_setOf_dist_leftLim_gt one_pos t
-  refine ⟨1 + ∑ x ∈ hfin.toFinset, dist (g.leftLim x) (g x), fun x hx ↦ ?_⟩
-  rw [abs_sub_comm, ← Real.dist_eq]
-  have hnn : 0 ≤ ∑ x ∈ hfin.toFinset, dist (g.leftLim x) (g x) :=
-    Finset.sum_nonneg fun _ _ ↦ dist_nonneg
-  by_cases h : 1 < dist (g.leftLim x) (g x)
-  · have := Finset.single_le_sum (f := fun x ↦ dist (g.leftLim x) (g x))
-      (fun _ _ ↦ dist_nonneg) (hfin.mem_toFinset.2 ⟨hx, h⟩)
-    linarith
-  · linarith [not_lt.1 h]
-
 namespace BoundedVariationOn
 
 variable {f g : ℝ≥0 → ℝ} {s t : ℝ≥0}
@@ -90,50 +71,17 @@ variable {f g : ℝ≥0 → ℝ} {s t : ℝ≥0}
 theorem summable_abs_sub_leftLim_mul_sub_leftLim (hfv : BoundedVariationOn f (Icc s t))
     (hg : IsCadlag g) :
     Summable fun x : Ioc s t ↦ |(f x - f.leftLim x) * (g x - g.leftLim x)| := by
-  obtain ⟨C, hC⟩ := hg.exists_abs_sub_leftLim_le t
+  obtain ⟨C, hC⟩ := hg.exists_forall_dist_leftLim_le t
   refine Summable.of_nonneg_of_le (fun _ ↦ abs_nonneg _) (fun x ↦ ?_)
     (hfv.summable_dist_leftLim.mul_right C)
   rw [abs_mul, Real.dist_eq]
-  exact mul_le_mul_of_nonneg_left (hC x x.property.2) (abs_nonneg _)
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  rw [abs_sub_comm, ← Real.dist_eq]
+  exact hC x x.property.2
 
 section Grid
 
 variable {n : ℕ} {u : ℕ → ℝ≥0}
-
-/-- A time of `(s, t]` lies in exactly one cell `(u i, u (i + 1)]` of a monotone grid from `s`
-to `t`. -/
-private theorem card_filter_mem_Ioc_eq_one (hu : MonotoneOn u (Iic n)) (hs : u 0 = s)
-    (ht : u n = t) {x : ℝ≥0} (hx : x ∈ Ioc s t) :
-    ((Finset.range n).filter fun i ↦ x ∈ Ioc (u i) (u (i + 1))).card = 1 := by
-  classical
-  have hex : ∃ j, x ≤ u j := ⟨n, ht ▸ hx.2⟩
-  have hjn : Nat.find hex ≤ n := Nat.find_min' hex (ht ▸ hx.2)
-  have hj0 : Nat.find hex ≠ 0 := fun h ↦ by
-    have := Nat.find_spec hex
-    rw [h, hs] at this
-    exact not_lt.2 this hx.1
-  rw [Finset.card_eq_one]
-  refine ⟨Nat.find hex - 1, Finset.eq_singleton_iff_unique_mem.2 ⟨?_, fun i hi ↦ ?_⟩⟩
-  · rw [Finset.mem_filter, Finset.mem_range, Nat.sub_add_cancel (Nat.pos_of_ne_zero hj0)]
-    exact ⟨by omega, not_le.1 (Nat.find_min hex (by omega)), Nat.find_spec hex⟩
-  · rw [Finset.mem_filter, Finset.mem_range] at hi
-    obtain ⟨hin, hxi, hxi'⟩ := hi
-    have h1 : Nat.find hex ≤ i + 1 := Nat.find_min' hex hxi'
-    have h2 : ¬ Nat.find hex ≤ i := fun h ↦
-      not_le.2 hxi ((Nat.find_spec hex).trans (hu (mem_Iic.2 (by omega)) (mem_Iic.2 hin.le) h))
-    omega
-
-/-- A finite sum over times of `(s, t]` splits along the cells of a monotone grid from `s` to
-`t`. -/
-private theorem sum_eq_sum_range_sum_filter (hu : MonotoneOn u (Iic n)) (hs : u 0 = s)
-    (ht : u n = t) {J : Finset ℝ≥0} (hJ : ∀ x ∈ J, x ∈ Ioc s t) (a : ℝ≥0 → ℝ) :
-    ∑ x ∈ J, a x = ∑ i ∈ Finset.range n, ∑ x ∈ J.filter (· ∈ Ioc (u i) (u (i + 1))), a x := by
-  classical
-  simp_rw [Finset.sum_filter]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  rw [← Finset.sum_filter, Finset.sum_const, card_filter_mem_Ioc_eq_one hu hs ht (hJ x hx),
-    one_smul]
 
 /-- The deterministic estimate behind `tendsto_sum_sub_mul_sub_of_isCadlag`, on one grid. If each
 cell holds at most one point of `J`, the increment of `g` over every cell without a point of `J`
@@ -151,17 +99,18 @@ private theorem abs_sum_sub_mul_sub_sub_sum_le (hfv : BoundedVariationOn f (Icc 
     |∑ i ∈ Finset.range n, (f (u (i + 1)) - f (u i)) * (g (u (i + 1)) - g (u i)) -
         ∑ x ∈ J, a x| ≤ 3 * ε * (eVariationOn f (Icc s t)).toReal + η * J.card := by
   classical
+  have hJ' (x : ℝ≥0) (hx : x ∈ J) : x ∈ Ioc (u 0) (u n) := by
+    rw [hs, ht]
+    exact hJ x hx
   have hcard : (J.card : ℝ) =
       ∑ i ∈ Finset.range n, ((J.filter (· ∈ Ioc (u i) (u (i + 1)))).card : ℝ) := by
-    simpa using sum_eq_sum_range_sum_filter hu hs ht hJ fun _ ↦ (1 : ℝ)
+    simpa using hu.sum_eq_sum_range_sum_filter_mem_Ioc hJ' fun _ ↦ (1 : ℝ)
   have hvar : ∑ i ∈ Finset.range n, |f (u (i + 1)) - f (u i)| ≤
       (eVariationOn f (Icc s t)).toReal := by
     have hmem (i : ℕ) (hi : i ≤ n) : u i ∈ Icc s t :=
       ⟨hs ▸ hu (mem_Iic.2 (Nat.zero_le n)) (mem_Iic.2 hi) (Nat.zero_le i),
         ht ▸ hu (mem_Iic.2 hi) (mem_Iic.2 le_rfl) hi⟩
-    have h := ENNReal.toReal_mono hfv (eVariationOn.sum_le_of_monotoneOn_Iic (f := f) hu hmem)
-    rw [ENNReal.toReal_sum fun _ _ ↦ edist_ne_top _ _] at h
-    simpa only [← dist_edist, Real.dist_eq] using h
+    simpa only [Real.dist_eq] using hfv.sum_dist_le hu hmem
   have hcell (i : ℕ) (hi : i ∈ Finset.range n) :
       |(f (u (i + 1)) - f (u i)) * (g (u (i + 1)) - g (u i)) -
           ∑ x ∈ J.filter (· ∈ Ioc (u i) (u (i + 1))), a x| ≤
@@ -184,7 +133,7 @@ private theorem abs_sum_sub_mul_sub_sub_sum_le (hfv : BoundedVariationOn f (Icc 
           hone i hi y (Finset.mem_filter.1 hy).1 x hxJ (Finset.mem_filter.1 hy).2 hxc⟩
       rw [hsing, Finset.sum_singleton, Finset.card_singleton, Nat.cast_one, mul_one]
       nlinarith [hnear i hi x hxJ hxc, abs_nonneg (f (u (i + 1)) - f (u i))]
-  rw [sum_eq_sum_range_sum_filter hu hs ht hJ a, ← Finset.sum_sub_distrib]
+  rw [hu.sum_eq_sum_range_sum_filter_mem_Ioc hJ' a, ← Finset.sum_sub_distrib]
   calc _ ≤ _ := Finset.abs_sum_le_sum_abs _ _
     _ ≤ _ := Finset.sum_le_sum hcell
     _ = 3 * ε * ∑ i ∈ Finset.range n, |f (u (i + 1)) - f (u i)| + η * J.card := by
@@ -213,9 +162,9 @@ private theorem exists_pos_abs_sub_mul_sub_sub_lt (hf : IsCadlag f) (hg : IsCadl
   obtain ⟨r, hr0, hr⟩ := Metric.eventually_nhds_iff.1 (hA.and hB)
   refine ⟨r, hr0, fun p q hpx hxq hpq ↦ ?_⟩
   have hp : dist p x < r :=
-    (NNReal.dist_le_dist_of_mem_Icc ⟨le_rfl, hpx.le.trans hxq⟩ ⟨hpx.le, hxq⟩).trans_lt hpq
+    (NNReal.dist_le_of_mem_uIcc left_mem_uIcc (Icc_subset_uIcc ⟨hpx.le, hxq⟩)).trans_lt hpq
   have hq : dist q x < r :=
-    (NNReal.dist_le_dist_of_mem_Icc ⟨hpx.le.trans hxq, le_rfl⟩ ⟨hpx.le, hxq⟩).trans_lt hpq
+    (NNReal.dist_le_of_mem_uIcc right_mem_uIcc (Icc_subset_uIcc ⟨hpx.le, hxq⟩)).trans_lt hpq
   rw [← Real.dist_eq]
   exact hAB ((hr hp).1 hpx) ((hr hq).2 hxq)
 
@@ -299,8 +248,8 @@ private theorem eventually_abs_sum_sub_mul_sub_sub_sum_le (hfv : BoundedVariatio
     (fun i hi x hx y hy hxc hyc ↦ ?_) (fun i hi hfree ↦ ?_)
     (fun i hi x hx hxc ↦ (hr x _ _ hxc.1 hxc.2 ((hdist i hi).trans_lt (hkr x hx))).le)
   · by_contra hxy
-    exact not_lt.2 ((NNReal.dist_le_dist_of_mem_Icc (Ioc_subset_Icc_self hxc)
-      (Ioc_subset_Icc_self hyc)).trans (hdist i hi)) (hkJ x hx y hy hxy)
+    exact not_lt.2 ((NNReal.dist_le_of_mem_uIcc (Icc_subset_uIcc (Ioc_subset_Icc_self hxc))
+      (Icc_subset_uIcc (Ioc_subset_Icc_self hyc))).trans (hdist i hi)) (hkJ x hx y hy hxy)
   · rw [abs_sub_comm, ← Real.dist_eq]
     refine (hosc _ _ (hu k (mem_Iic.2 hi.le) (mem_Iic.2 hi) (Nat.le_succ i)) (hmem (i + 1) hi).2
       ((hdist i hi).trans_lt hkδ) fun x hx ↦ ?_).le

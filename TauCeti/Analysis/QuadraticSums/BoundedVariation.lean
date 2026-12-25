@@ -44,6 +44,15 @@ namespace BoundedVariationOn
 variable {α E F : Type*} [LinearOrder α] [PseudoMetricSpace E] [PseudoMetricSpace F]
   {f : α → E} {g : α → F} {s : Set α}
 
+/-- Along a monotone grid in `s`, the increment sizes of `g` add up to at most its variation
+on `s`. -/
+theorem sum_dist_le (hg : BoundedVariationOn g s) {n : ℕ} {u : ℕ → α}
+    (hu : MonotoneOn u (Iic n)) (hus : ∀ i ≤ n, u i ∈ s) :
+    ∑ i ∈ Finset.range n, dist (g (u (i + 1))) (g (u i)) ≤ (eVariationOn g s).toReal := by
+  have hvar := ENNReal.toReal_mono hg (eVariationOn.sum_le_of_monotoneOn_Iic (f := g) hu hus)
+  rw [ENNReal.toReal_sum (fun _ _ ↦ edist_ne_top _ _)] at hvar
+  simpa only [← dist_edist] using hvar
+
 /-- If every increment of `f` has size at most `ε`, the sum of the products of increment
 sizes is at most `ε` times the total variation of `g`. -/
 theorem sum_dist_mul_dist_le (hg : BoundedVariationOn g s) {n : ℕ} {u : ℕ → α}
@@ -51,17 +60,13 @@ theorem sum_dist_mul_dist_le (hg : BoundedVariationOn g s) {n : ℕ} {u : ℕ �
     (hf : ∀ i < n, dist (f (u (i + 1))) (f (u i)) ≤ ε) :
     ∑ i ∈ Finset.range n, dist (f (u (i + 1))) (f (u i)) *
       dist (g (u (i + 1))) (g (u i)) ≤ ε * (eVariationOn g s).toReal := by
-  have hvar := ENNReal.toReal_mono hg
-    (eVariationOn.sum_le_of_monotoneOn_Iic (f := g) hu hus)
-  rw [ENNReal.toReal_sum (fun _ _ ↦ edist_ne_top _ _)] at hvar
-  simp only [← dist_edist] at hvar
   calc
     _ ≤ ∑ i ∈ Finset.range n, ε * dist (g (u (i + 1))) (g (u i)) :=
       Finset.sum_le_sum fun i hi ↦
         mul_le_mul_of_nonneg_right (hf i (Finset.mem_range.mp hi)) dist_nonneg
     _ = ε * ∑ i ∈ Finset.range n, dist (g (u (i + 1))) (g (u i)) :=
       (Finset.mul_sum _ _ _).symm
-    _ ≤ _ := mul_le_mul_of_nonneg_left hvar hε
+    _ ≤ _ := mul_le_mul_of_nonneg_left (hg.sum_dist_le hu hus) hε
 
 end BoundedVariationOn
 
