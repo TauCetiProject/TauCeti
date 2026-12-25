@@ -22,6 +22,8 @@ The construction distributes the tensor product over the direct sums using Mathl
 `PiTensorProduct.ofDirectSumEquiv`, then collects multidegrees with the same sum. It needs no
 flatness hypothesis: the inclusions of the homogeneous pieces are split. For an empty family,
 the empty tensor product is concentrated in degree zero; the same construction covers this case.
+In particular a linear map out of the tensor product is determined by its values on pure tensors
+of homogeneous factors (`TauCeti.PiTensorProduct.linearMap_ext_tprod_of_mem`).
 -/
 
 public section
@@ -70,5 +72,22 @@ noncomputable instance totalDegreePieceDecomposition :
   have h := hQ.iSup_fiber fun p ↦ ∑ i, p i
   rw [hQeq] at h
   simpa only [← totalDegreePiece_eq_iSup] using h.chooseDecomposition
+
+omit [Fintype ι] in
+/-- Two linear maps out of a finite tensor product of decomposed modules are equal as soon as they
+agree on the pure tensors of homogeneous factors. -/
+theorem linearMap_ext_tprod_of_mem [Finite ι] {N : Type*} [AddCommMonoid N] [Module R N]
+    {f g : (⨂[R] i, M i) →ₗ[R] N}
+    (h : ∀ (p : ι → A) (m : ∀ i, M i), (∀ i, m i ∈ ℳ i (p i)) →
+      f (_root_.PiTensorProduct.tprod R m) = g (_root_.PiTensorProduct.tprod R m)) :
+    f = g := by
+  have := Fintype.ofFinite ι
+  refine LinearMap.ext fun z ↦ ?_
+  have hz : z ∈ ⨆ n, totalDegreePiece ι ℳ n := by
+    rw [(DirectSum.Decomposition.isInternal (totalDegreePiece ι ℳ)).submodule_iSup_eq_top]
+    exact Submodule.mem_top
+  have hle : ⨆ n, totalDegreePiece ι ℳ n ≤ LinearMap.eqLocus f g :=
+    iSup_le fun _ ↦ totalDegreePiece_le_iff.2 fun p m hm _ ↦ h p m hm
+  exact hle hz
 
 end TauCeti.PiTensorProduct
