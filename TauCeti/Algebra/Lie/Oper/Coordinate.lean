@@ -225,7 +225,8 @@ theorem map_operCoordChange {S : Type*} [CommRing S] [Algebra K S] [Invertible (
   have hu : Units.map ((HahnSeries.mapAlgHom g : R⸨X⸩ →ₐ[K] S⸨X⸩) : R⸨X⸩ →* S⸨X⸩) φ.derivativeUnit =
       (FormalCoordinate.map (g : R →+* S) φ).derivativeUnit := by
     rw [← FormalCoordinate.map_derivativeUnit]
-    exact Units.ext (hmap _)
+    ext1
+    rw [Units.coe_map, MonoidHom.coe_ofClass, hmap, Units.coe_map, RingHom.coe_toMonoidHom]
   have hg : (HahnSeries.mapAlgHom g).comp
         (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom =
       (LaurentSeries.substAlgEquivRestrictScalars K
@@ -267,8 +268,9 @@ theorem exists_expGauge_expGauge_connectionPullback_eq_one_tmul_f_add_operCoordC
             (connectionPullback hρ (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom
               φ.derivativeUnit (relativeLaurentSeriesDerivation K R) a)) =
           1 ⊗ₜ f + t.operCoordChange hρ φ
-            (t.normalForm (relativeLaurentSeriesDerivation K R) a - 1 ⊗ₜ f) :=
-  ⟨_, gradedPullback_mem_baseChange_layer hρ _ _ (t.normalFormGauge_mem_layer_two _ a), _,
+            (t.normalForm (relativeLaurentSeriesDerivation K R) a - 1 ⊗ₜ f) := by
+  rw [operCoordChange_apply]
+  exact ⟨_, gradedPullback_mem_baseChange_layer hρ _ _ (t.normalFormGauge_mem_layer_two _ a), _,
     Submodule.smul_mem _ _
       (Submodule.tmul_mem_baseChange_of_mem 1 t.e_mem_ofEigenspaceAd_layer_two),
     t.expGauge_expGauge_connectionPullback hρ
@@ -280,8 +282,9 @@ end Connection
 
 private theorem operCoordChange_mem_ker_ad_e (φ : FormalCoordinate R) {q : R⸨X⸩ ⊗[K] 𝔤}
     (hq : q ∈ (ad K 𝔤 e).ker.baseChange R⸨X⸩) :
-    t.operCoordChange hρ φ q ∈ (ad K 𝔤 e).ker.baseChange R⸨X⸩ :=
-  t.operPullback_mem_ker_ad_e hρ _ _ _ hq
+    t.operCoordChange hρ φ q ∈ (ad K 𝔤 e).ker.baseChange R⸨X⸩ := by
+  rw [operCoordChange_apply]
+  exact t.operPullback_mem_ker_ad_e hρ _ _ _ hq
 
 /-- Changes of coordinate preserve the canonical representatives, those with
 `q ∈ R((X)) ⊗ ker (ad e)`. -/

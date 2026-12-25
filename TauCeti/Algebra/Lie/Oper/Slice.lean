@@ -129,8 +129,9 @@ theorem operPullback_def (σ : B →ₐ[K] B') (v : B'ˣ)
 /-- The pullback of a canonical representative is a canonical representative. -/
 theorem operPullback_mem_ker_ad_e (σ : B →ₐ[K] B') (v : B'ˣ)
     (δ' : Derivation K B' B') {q : B ⊗[K] 𝔤} (hq : q ∈ (ad K 𝔤 e).ker.baseChange B) :
-    t.operPullback hρ σ v δ' q ∈ (ad K 𝔤 e).ker.baseChange B' :=
-  sub_mem (Submodule.smul_mem _ _ (t.gradedPullback_mem_ker_ad_e hρ σ v hq))
+    t.operPullback hρ σ v δ' q ∈ (ad K 𝔤 e).ker.baseChange B' := by
+  rw [operPullback_def]
+  exact sub_mem (Submodule.smul_mem _ _ (t.gradedPullback_mem_ker_ad_e hρ σ v hq))
     (Submodule.smul_mem _ _ (Submodule.tmul_mem_baseChange_of_mem 1 (by simp)))
 
 /-- For `v = 1`, the case of a homomorphism of differential algebras, the pullback is the extension
