@@ -48,7 +48,8 @@ variable {s : ℝ}
 
 /-- For `0 ≤ s` and `k ≤ i < n`, we have
 `((k + 1)!)^s (i!)^s ((n - i)!)^s ≤ (k!)^s (n!)^s`. -/
-theorem succ_factorial_rpow_mul_le (hs : 0 ≤ s) {k i n : ℕ} (hki : k ≤ i) (hin : i < n) :
+theorem succ_factorial_rpow_mul_factorial_rpow_mul_factorial_rpow_le
+    (hs : 0 ≤ s) {k i n : ℕ} (hki : k ≤ i) (hin : i < n) :
     ((k + 1)! : ℝ) ^ s * (i ! : ℝ) ^ s * ((n - i)! : ℝ) ^ s ≤ (k ! : ℝ) ^ s * (n ! : ℝ) ^ s := by
   have h := Nat.succ_factorial_mul_factorial_mul_factorial_le hki hin
   rw [← Real.mul_rpow (by positivity) (by positivity), ← Real.mul_rpow (by positivity)

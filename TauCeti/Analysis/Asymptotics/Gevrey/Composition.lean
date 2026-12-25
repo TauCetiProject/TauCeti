@@ -73,7 +73,9 @@ private theorem norm_coeff_mul_coeff_mul_le (hs : 0 ≤ s) (h0 : constantCoeff h
     _ = D * K * (A ^ i * A ^ (n - i)) * 2 ^ i *
           (((k + 1)! : ℝ) ^ s * (i ! : ℝ) ^ s * ((n - i)! : ℝ) ^ s) := by ring
     _ ≤ D * K * (A ^ i * A ^ (n - i)) * 2 ^ i * ((k ! : ℝ) ^ s * (n ! : ℝ) ^ s) :=
-        mul_le_mul_of_nonneg_left (Real.succ_factorial_rpow_mul_le hs hki hin) (by positivity)
+        mul_le_mul_of_nonneg_left
+          (Real.succ_factorial_rpow_mul_factorial_rpow_mul_factorial_rpow_le hs hki hin)
+          (by positivity)
     _ = D * K * A ^ n * (n ! : ℝ) ^ s * 2 ^ i * (k ! : ℝ) ^ s := by
         rw [← pow_add, Nat.add_sub_cancel' hin.le]; ring
 
@@ -205,7 +207,7 @@ private theorem exists_norm_coeff_pow_mul_le (hs : 0 ≤ s) {g : S⟦X⟧}
     nlinarith [Real.one_le_rpow one_le_two hs]
   · conv_lhs => rw [hgh]
     exact norm_coeff_add_C_pow_mul_le hs h0 (by simp) hh' hN k n
-  · -- The univariate coeff n unfolds to the multivariate coefficient at single () n.
+  · rw [PowerSeries.coeff_def (s := Finsupp.single () n) (by simp)]
     exact MvPowerSeries.coeff_eq_zero_of_constantCoeff_nilpotent hN
       (by rw [Finsupp.degree_single, add_comm]; exact hk)
 
