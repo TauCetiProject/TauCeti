@@ -338,58 +338,57 @@ attribute [instance] finite projective
 
 variable {n : ℕ} (X Y : J.SymmetricPoincareComplex n)
 
--- The bodies of `zero`, `neg` and `orthogonalSum` are exposed because the type of `form` depends on
--- `complex`: the lemmas computing the symmetric structures could not be stated otherwise.
-
-variable (J n) in
 /-- The **zero** symmetric Poincaré complex. -/
-@[expose] def zero : J.SymmetricPoincareComplex n :=
-  have hz (i : ℤ) : IsZero ((HomologicalComplex.zero : ChainComplex (ModuleCat.{v} R) ℤ).X i) :=
-    (eval _ (down ℤ) i).map_isZero HomologicalComplex.isZero_zero
-  { complex := HomologicalComplex.zero
-    isZero_X i _ := hz i
-    finite i := by exact ModuleCat.finite_of_isZero (hz i)
-    projective i := by
-      have := ModuleCat.subsingleton_of_isZero (hz i)
-      infer_instance
-    form := 0
-    isPoincare := by
-      exact isPoincare_of_isZero (isZero_formDualComplex HomologicalComplex.isZero_zero) _ }
+instance instZero : Zero (J.SymmetricPoincareComplex n) where
+  zero :=
+    have hz (i : ℤ) : IsZero ((HomologicalComplex.zero : ChainComplex (ModuleCat.{v} R) ℤ).X i) :=
+      (eval _ (down ℤ) i).map_isZero HomologicalComplex.isZero_zero
+    { complex := HomologicalComplex.zero
+      isZero_X i _ := hz i
+      finite i := by exact ModuleCat.finite_of_isZero (hz i)
+      projective i := by
+        have := ModuleCat.subsingleton_of_isZero (hz i)
+        infer_instance
+      form := 0
+      isPoincare := by
+        exact isPoincare_of_isZero (isZero_formDualComplex HomologicalComplex.isZero_zero) _ }
 
 /-- The underlying complex of the zero Poincaré complex is the zero complex. -/
 @[simp]
-theorem zero_complex : (zero J n).complex = HomologicalComplex.zero :=
+theorem zero_complex : (0 : J.SymmetricPoincareComplex n).complex = HomologicalComplex.zero :=
   rfl
 
 /-- The symmetric structure of the zero Poincaré complex is zero. -/
 @[simp]
-theorem zero_form : (zero J n).form = 0 :=
+theorem zero_form : (0 : J.SymmetricPoincareComplex n).form = 0 :=
   rfl
 
 /-- The **negative** `(C, -q)` of a symmetric Poincaré complex `(C, q)`. -/
-@[expose] def neg : J.SymmetricPoincareComplex n where
-  __ := X
-  form := -X.form
-  isPoincare := by exact (isPoincare_neg_iff _).2 X.isPoincare
+instance instNeg : Neg (J.SymmetricPoincareComplex n) where
+  neg X :=
+    { __ := X
+      form := -X.form
+      isPoincare := by exact (isPoincare_neg_iff _).2 X.isPoincare }
 
 /-- Negation does not change the underlying complex. -/
 @[simp]
-theorem neg_complex : X.neg.complex = X.complex :=
+theorem neg_complex : (-X).complex = X.complex :=
   rfl
 
 /-- Negation negates the symmetric structure. -/
 @[simp]
-theorem neg_form : X.neg.form = -X.form :=
+theorem neg_form : (-X).form = -X.form :=
   rfl
 
 /-- Negating a symmetric Poincaré complex twice gives it back. -/
-@[simp]
-protected theorem neg_neg : X.neg.neg = X :=
-  SymmetricPoincareComplex.ext rfl (heq_of_eq (_root_.neg_neg X.form))
+instance : InvolutiveNeg (J.SymmetricPoincareComplex n) where
+  neg_neg X := SymmetricPoincareComplex.ext rfl (heq_of_eq (neg_neg X.form))
 
 /-- The **orthogonal sum** `(C ⊞ C', q ⊞ q')` of two symmetric Poincaré complexes `(C, q)` and
 `(C', q')`. Its symmetric structure is the sum of the images of `q` and `q'` under the injections of
 the biproduct. -/
+-- The body is exposed because the type of `form` depends on `complex`: the lemma computing the
+-- symmetric structure could not be stated otherwise.
 @[expose] def orthogonalSum : J.SymmetricPoincareComplex n where
   complex := X.complex ⊞ Y.complex
   isZero_X i hi := by
