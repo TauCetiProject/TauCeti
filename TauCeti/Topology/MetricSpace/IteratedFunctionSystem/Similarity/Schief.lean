@@ -10,12 +10,8 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.OpenSetCondition
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
-import Mathlib.Topology.MetricSpace.Closeds
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
-import TauCeti.MeasureTheory.Measure.Hausdorff
-import TauCeti.Topology.MetricSpace.CoveringNumbers
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.HausdorffDimension
 
 /-!
@@ -30,100 +26,42 @@ that meets `K` (`TauCeti.IFS.IsAttractor.strongOpenSetCondition_of_hausdorffMeas
 open set condition, the strong open set condition and `0 < μH[s] K` are equivalent
 (`TauCeti.IFS.IsAttractor.tfae_openSetCondition`).
 
-The proof follows Bishop and Peres. Write `r_w` for the ratio of a word `w` and `K_w` for the image
-of `K` under `w`, the *cylinder* of `w`.
+The converse holds in every metric space; only the theorem of Moran and Hutchinson uses the normed
+space. Its proof follows Bishop and Peres, with a different count of neighbours. Write `r_w` for the
+ratio of a word `w` and `K_w` for the image of `K` under `w`, the *cylinder* of `w`.
 
-* Suppose `0 < μH[s] K` and `θ > 0`. There is `δ > 0` such that `K_w` is not contained in the
-  `δ r_v`-neighbourhood of `K_v` when `v` and `w` are incomparable words, neither a prefix of the
-  other, and `r_w > θ r_v`. Otherwise an efficient cover of `K`, scaled by `v` and slightly
-  enlarged, would cover both cylinders. As they overlap in a null set and the Hausdorff measure on
-  `K` is bounded by every cover, the cover of `K` would not be efficient.
 * The *neighbours* of a word `v` are the stopping words `w` at the scale `r_v` for which `K_w` meets
-  the `r_v`-neighbourhood of `K_v`. Rescaled by `1 / r_v`, their cylinders are compact subsets of a
-  fixed ball at pairwise Hausdorff distances bounded below, so their number is bounded.
+  the `r_v`-neighbourhood of `K_v`. Their cylinders overlap in null sets, each has measure at least
+  `(r_v * min rᵢ) ^ s * μH[s] K`, and their union has diameter at most a constant times `r_v`. As
+  the Hausdorff measure on `K` is bounded by every cover, the measure of the union is at most a
+  constant times `r_v ^ s`. So if `0 < μH[s] K`, the number of neighbours is bounded.
 * If `v` has the largest number of neighbours, every neighbour of `u ++ v` begins with `u`, for
   every word `u`. Hence for `i ≠ j` the cylinder of `i :: u ++ v` has distance at least
   `r_(i :: u ++ v)` from the image `F j '' K`.
 * The union over all words `u` of the open `r_(u ++ v) / 2`-neighbourhoods of the cylinders of
   `u ++ v` is the open set of the strong open set condition.
 
-Bishop and Peres take images of a neighbourhood of `K` under the words `u ++ v`. With neighbourhoods
-of the cylinders in their place, the argument does not use that the maps are surjective, and only
-the count of neighbours uses the normed space.
+Bishop and Peres bound the number of neighbours by the compactness of a ball, and take images of a
+neighbourhood of `K` under the words `u ++ v`. With neighbourhoods of the cylinders in their place,
+the argument does not use that the maps are surjective.
 
 ## References
 
 * A. Schief, *Separation properties for self-similar sets*, Proc. Amer. Math. Soc. 122 (1994),
   111–115.
+* A. Schief, *Self-similar sets in complete metric spaces*, Proc. Amer. Math. Soc. 124 (1996),
+  481–490.
 * C. J. Bishop and Y. Peres, *Fractals in Probability and Analysis*, Theorem 9.6.1.
 -/
 
 public section
 
-open Filter Function Metric MeasureTheory Set TopologicalSpace Topology
+open Function Metric MeasureTheory Set
 open scoped NNReal ENNReal
 
 namespace TauCeti.IFS
 
 variable {ι X : Type*} [MetricSpace X] {F : IFS ι X} {K : Set X}
-
-/-! ### Cylinders of comparable size are far apart -/
-
-/-- Let the attractor `K` of a similarity system have positive `s`-dimensional Hausdorff measure,
-where `∑ i, F.ratio i ^ s = 1`. For every `θ > 0` there is `δ > 0` such that the image of `K` under
-a word `w` is not contained in the `δ * F.wordRatio v`-thickening of the image of `K` under a word
-`v` incomparable to `w` with `θ * F.wordRatio v < F.wordRatio w`. -/
-private theorem IsAttractor.exists_pos_not_wordMap_image_subset_thickening [Fintype ι]
-    [MeasurableSpace X] [BorelSpace X] (hK : F.IsAttractor K) (hF : F.IsSimilarity) {s : ℝ}
-    (hs : ∑ i, F.ratio i ^ s = 1) (hpos : 0 < μH[s] K) {θ : ℝ≥0} (hθ : 0 < θ) :
-    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ v w : List ι, ¬v <+: w → ¬w <+: v →
-      θ * F.wordRatio v < F.wordRatio w →
-        ¬F.wordMap w '' K ⊆ thickening (δ * F.wordRatio v) (F.wordMap v '' K) := by
-  have hs₀ : 0 ≤ s := NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs
-  have hfin : μH[s] K ≠ ∞ := (hK.hausdorffMeasure_lt_top hs).ne
-  have hθs : (θ : ℝ≥0∞) ^ s ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hθ.ne']
-  -- A finite cover of `K` whose sum stays below `(1 + θ ^ s) * μH[s] K` after a small enlargement.
-  obtain ⟨t, J, hKt, δ, hδ₀, hδ⟩ := hK.isCompact.exists_finset_cover_sum_ediam_add_rpow_lt
-    (ENNReal.lt_add_right hfin (mul_ne_zero hθs hpos.ne'))
-  refine ⟨δ, hδ₀, fun v w hvw hwv hlt hsub ↦ hδ.not_ge ?_⟩
-  set r := F.wordRatio v
-  have hr₀ : 0 < r := F.wordRatio_pos v
-  have hrs₀ : (r : ℝ≥0∞) ^ s ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hr₀.ne']
-  have hrs : (r : ℝ≥0∞) ^ s ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hs₀ ENNReal.coe_ne_top
-  -- Scaled by the word `v` and thickened, the cover covers both cylinders.
-  let T (n : J) : Set X := thickening (δ * r : ℝ≥0) (F.wordMap v '' t n)
-  have hcover : F.wordMap v '' K ∪ F.wordMap w '' K ⊆ ⋃ n, T n := by
-    have hv := (image_mono hKt).trans_eq (image_iUnion (f := F.wordMap v))
-    have hthick : thickening (δ * r : ℝ≥0) (F.wordMap v '' K) ⊆ ⋃ n, T n := by
-      simpa only [T, thickening_iUnion] using thickening_subset_of_subset _ hv
-    refine union_subset ((self_subset_thickening ?_ _).trans hthick) (hsub.trans ?_)
-    · exact NNReal.coe_pos.2 (mul_pos hδ₀ hr₀)
-    · simpa using hthick
-  have hdiam (n : J) : ediam (T n) ≤ r * (ediam (t n) + 2 * δ) := by
-    refine (ediam_thickening_le _).trans ?_
-    grw [F.ediam_wordMap_image_le]
-    rw [ENNReal.coe_mul]
-    exact (by ring : (r : ℝ≥0∞) * ediam (t n) + 2 * (δ * r) = r * (ediam (t n) + 2 * δ)).le
-  have hmeas : MeasurableSet (F.wordMap w '' K) :=
-    (hK.isCompact.image (F.lipschitzWith_wordMap w).continuous).isClosed.measurableSet
-  refine (ENNReal.mul_le_mul_iff_right hrs₀ hrs).1 ?_
-  calc (r : ℝ≥0∞) ^ s * (μH[s] K + (θ : ℝ≥0∞) ^ s * μH[s] K)
-      = (r : ℝ≥0∞) ^ s * μH[s] K + ((θ * r : ℝ≥0) : ℝ≥0∞) ^ s * μH[s] K := by
-        rw [ENNReal.coe_mul, ENNReal.mul_rpow_of_nonneg _ _ hs₀]
-        ring
-    _ ≤ (r : ℝ≥0∞) ^ s * μH[s] K + (F.wordRatio w : ℝ≥0∞) ^ s * μH[s] K := by gcongr
-    _ = μH[s] (F.wordMap v '' K ∪ F.wordMap w '' K) := by
-        rw [← hF.hausdorffMeasure_wordMap_image hs₀, ← hF.hausdorffMeasure_wordMap_image hs₀,
-          ← measure_union_add_inter _ hmeas,
-          hK.hausdorffMeasure_wordMap_image_inter_eq_zero hs hvw hwv, add_zero]
-    _ ≤ ∑' n, ⨆ _ : (T n).Nonempty, ediam (T n) ^ s :=
-        hK.hausdorffMeasure_le_tsum hs
-          (union_subset (hK.wordMap_image_subset v) (hK.wordMap_image_subset w)) hcover
-    _ ≤ ∑' n : J, ((r : ℝ≥0∞) * (ediam (t n) + 2 * δ)) ^ s :=
-        tsum_le_tsum fun n ↦ iSup_le fun _ ↦ ENNReal.rpow_le_rpow (hdiam n) hs₀
-    _ = (r : ℝ≥0∞) ^ s * ∑ n ∈ J, (ediam (t n) + 2 * δ) ^ s := by
-        rw [tsum_fintype, Finset.mul_sum, ← Finset.sum_coe_sort J]
-        exact Finset.sum_congr rfl fun n _ ↦ ENNReal.mul_rpow_of_nonneg _ _ hs₀
 
 /-! ### Neighbouring words -/
 
@@ -264,101 +202,108 @@ private theorem IsAttractor.strongOpenSetCondition_of_ncard_neighbours_le [Finit
 
 namespace IsAttractor
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {F : IFS ι E} {K : Set E}
-
-/-- In a finite-dimensional real normed space, the number of neighbours of a word `v` is bounded
-independently of `v` as soon as, for some `η > 0`, the image of the attractor `K` under a neighbour
-of `v` is never contained in the `η * F.wordRatio v`-thickening of its image under another one. -/
-private theorem exists_forall_ncard_neighbours_le (hK : F.IsAttractor K) {η : ℝ≥0} (hη : 0 < η)
-    (h : ∀ v, ∀ w ∈ F.neighbours K v, ∀ w' ∈ F.neighbours K v, w ≠ w' →
-      ¬F.wordMap w '' K ⊆ thickening (η * F.wordRatio v) (F.wordMap w' '' K)) :
-    ∃ N, ∀ v, (F.neighbours K v).ncard ≤ N := by
-  have : ProperSpace E := FiniteDimensional.proper_real E
+/-- The images of an attractor `K` under the neighbours of `v` lie in a set of diameter at most a
+constant times `F.wordRatio v`. -/
+private theorem ediam_biUnion_neighbours_le (hK : F.IsAttractor K) (v : List ι) :
+    ediam (⋃ w ∈ F.neighbours K v, F.wordMap w '' K) ≤
+      F.wordRatio v * ENNReal.ofReal (2 * (2 * diam K + 1)) := by
   obtain ⟨c, hc⟩ := hK.nonempty
-  -- The nonempty compact subsets of a fixed ball form a totally bounded set.
-  let S : Set (NonemptyCompacts E) := {A | (A : Set E) ⊆ closedBall 0 (2 * diam K + 1)}
-  have hS : packingNumber (η / 2) S ≠ ⊤ :=
-    (NonemptyCompacts.totallyBounded_subsets_of_totallyBounded
-      (isCompact_closedBall _ _).totallyBounded).packingNumber_ne_top (half_pos hη).ne'
-  refine ⟨(packingNumber (η / 2) S).toNat, fun v ↦ ?_⟩
-  set r := F.wordRatio v
-  have hr₀ : (0 : ℝ) < r := NNReal.coe_pos.2 (F.wordRatio_pos v)
-  -- Rescale the image of `K` under `v` to unit size, and with it those under its neighbours.
-  let g (x : E) : E := (r : ℝ)⁻¹ • (x - F.wordMap v c)
-  have hg (x y : E) : dist (g x) (g y) = (r : ℝ)⁻¹ * dist x y := by
-    simp only [g, dist_smul₀, dist_sub_right, norm_inv, NNReal.norm_eq]
-  have hgc : Continuous g := by fun_prop
-  let Φ (w : List ι) : NonemptyCompacts E :=
-    hK.toNonemptyCompacts.map (g ∘ F.wordMap w) (hgc.comp (F.lipschitzWith_wordMap w).continuous)
-  have hΦ (w : List ι) : (Φ w : Set E) = g '' (F.wordMap w '' K) := by
-    simp only [Φ, NonemptyCompacts.coe_map, coe_toNonemptyCompacts, image_comp]
-  have hΦS : Φ '' F.neighbours K v ⊆ S := by
-    rintro _ ⟨w, hw, rfl⟩
-    simp only [S, mem_ofPred_eq, hΦ, image_subset_iff]
-    intro x hx
-    have h₀ : g (F.wordMap v c) = 0 := by simp [g]
-    rw [mem_preimage, mem_preimage, mem_closedBall, ← h₀, hg, inv_mul_le_iff₀ hr₀]
-    exact hK.dist_wordMap_le_of_mem_neighbours hw hx hc
-  -- Distinct neighbours give rescaled images at Hausdorff distance more than `η / 2`.
-  have hsep : ∀ w ∈ F.neighbours K v, ∀ w' ∈ F.neighbours K v, w ≠ w' →
-      ((η / 2 : ℝ≥0) : ℝ≥0∞) < edist (Φ w) (Φ w') := by
-    intro w hw w' hw' hne
-    by_contra! hle
-    refine h v w hw w' hw' hne fun y hy ↦ ?_
-    have hy' : infEDist (g y) (Φ w' : Set E) < η :=
-      (infEDist_le_hausdorffEDist_of_mem (hΦ w ▸ mem_image_of_mem g hy)).trans_lt
-        (hle.trans_lt (ENNReal.coe_lt_coe.2 (half_lt_self hη)))
-    obtain ⟨_, hx, hyx⟩ := infEDist_lt_iff.1 hy'
-    rw [hΦ] at hx
-    obtain ⟨x, hx, rfl⟩ := hx
-    refine mem_thickening_iff.2 ⟨x, hx, ?_⟩
-    rw [edist_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist, hg, inv_mul_lt_iff₀ hr₀] at hyx
-    rwa [mul_comm]
-  have hinj : InjOn Φ (F.neighbours K v) := fun w hw w' hw' heq ↦ by
-    by_contra hne
-    simpa [heq] using hsep w hw w' hw' hne
-  have hsep' : IsSeparated (η / 2 : ℝ≥0) (Φ '' F.neighbours K v) :=
-    hinj.pairwise_image.2 fun w hw w' hw' hne ↦ hsep w hw w' hw' hne
-  exact ENat.toNat_le_toNat (hinj.encard_image.symm.trans_le (hsep'.encard_le_packingNumber hΦS)) hS
+  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (F.wordRatio v).coe_nonneg]
+  refine ediam_le_of_forall_dist_le fun x hx y hy ↦ ?_
+  obtain ⟨w, hw, a, ha, rfl⟩ := mem_iUnion₂.1 hx
+  obtain ⟨w', hw', b, hb, rfl⟩ := mem_iUnion₂.1 hy
+  have h₁ := hK.dist_wordMap_le_of_mem_neighbours hw ha hc
+  have h₂ := hK.dist_wordMap_le_of_mem_neighbours hw' hb hc
+  have h₃ := dist_triangle_right (F.wordMap w a) (F.wordMap w' b) (F.wordMap v c)
+  linarith
 
-variable [Fintype ι] [MeasurableSpace E] [BorelSpace E] {s : ℝ}
+variable [Fintype ι] [MeasurableSpace X] [BorelSpace X] {s : ℝ}
 
-/-- **Schief's theorem: positive measure implies the strong open set condition.** Let `F` be a
-similarity system with finitely many maps on a finite-dimensional real normed space, `K` an
-attractor of `F` and `s` a real number with `∑ i, F.ratio i ^ s = 1`. If the `s`-dimensional
-Hausdorff measure of `K` is positive, then the open set condition holds with an open set that meets
-`K` (Schief 1994; Bishop and Peres, Theorem 9.6.1). -/
-theorem strongOpenSetCondition_of_hausdorffMeasure_pos (hK : F.IsAttractor K) (hF : F.IsSimilarity)
-    (hs : ∑ i, F.ratio i ^ s = 1) (hpos : 0 < μH[s] K) : F.StrongOpenSetCondition K := by
+/-- The images of the attractor `K` of a similarity system under the neighbours of `v` overlap in
+null sets, and each has at least the measure of a copy of `K` scaled by
+`F.wordRatio v * ⨅ i, F.ratio i`. -/
+private theorem ncard_neighbours_mul_le_hausdorffMeasure (hK : F.IsAttractor K)
+    (hF : F.IsSimilarity) (hs : ∑ i, F.ratio i ^ s = 1) (v : List ι) :
+    (F.neighbours K v).ncard * (((F.wordRatio v * ⨅ i, F.ratio i : ℝ≥0) : ℝ≥0∞) ^ s * μH[s] K) ≤
+      μH[s] (⋃ w ∈ F.neighbours K v, F.wordMap w '' K) := by
+  have hs₀ : 0 ≤ s := NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs
+  have hfin : (F.neighbours K v).Finite := finite_neighbours v
+  have hunion : μH[s] (⋃ w ∈ hfin.toFinset, F.wordMap w '' K) =
+      ∑ w ∈ hfin.toFinset, μH[s] (F.wordMap w '' K) := by
+    refine measure_biUnion_finset₀ (fun w hw w' hw' hne ↦ ?_) fun w _ ↦
+      (hK.isCompact.image
+        (F.lipschitzWith_wordMap w).continuous).isClosed.measurableSet.nullMeasurableSet
+    -- Distinct stopping words at the same scale are incomparable.
+    have hw := (hfin.mem_toFinset.1 hw).1
+    have hw' := (hfin.mem_toFinset.1 hw').1
+    exact hK.hausdorffMeasure_wordMap_image_inter_eq_zero hs
+      (fun h ↦ hne (eq_of_prefix_of_mem_stoppingWords hw hw' h))
+      fun h ↦ hne (eq_of_prefix_of_mem_stoppingWords hw' hw h).symm
+  simp only [hfin.mem_toFinset] at hunion
+  rw [hunion, ncard_eq_toFinset_card _ hfin, ← nsmul_eq_mul]
+  refine Finset.card_nsmul_le_sum _ _ _ fun w hw ↦ ?_
+  rw [hF.hausdorffMeasure_wordMap_image hs₀]
+  gcongr
+  exact (mul_iInf_ratio_lt_wordRatio (hfin.mem_toFinset.1 hw).1).le
+
+/-- If the attractor `K` of a similarity system has positive `s`-dimensional Hausdorff measure,
+where `∑ i, F.ratio i ^ s = 1`, then the number of neighbours of a word `v` is bounded independently
+of `v`. -/
+private theorem exists_forall_ncard_neighbours_le (hK : F.IsAttractor K) (hF : F.IsSimilarity)
+    (hs : ∑ i, F.ratio i ^ s = 1) (hpos : 0 < μH[s] K) :
+    ∃ N, ∀ v, (F.neighbours K v).ncard ≤ N := by
+  have hs₀ : 0 ≤ s := NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs
   have : Nonempty ι := hK.nonempty_index
   have hθ := F.iInf_ratio_pos
+  have hbound := hK.ncard_neighbours_mul_le_hausdorffMeasure hF hs
   set θ := ⨅ i, F.ratio i
-  obtain ⟨δ, hδ₀, hδ⟩ := hK.exists_pos_not_wordMap_image_subset_thickening hF hs hpos hθ
-  obtain ⟨N, hN⟩ := hK.exists_forall_ncard_neighbours_le (mul_pos hδ₀ hθ)
-    fun v w hw w' hw' hne hsub ↦ by
-      -- Distinct neighbours of `v` are incomparable and have ratios between `θ * r_v` and `r_v`.
-      have hr' : (θ * F.wordRatio v : ℝ) ≤ F.wordRatio w' := by
-        rw [mul_comm]
-        exact_mod_cast (mul_iInf_ratio_lt_wordRatio hw'.1).le
-      refine hδ w' w (fun h ↦ hne (eq_of_prefix_of_mem_stoppingWords hw'.1 hw.1 h).symm)
-        (fun h ↦ hne (eq_of_prefix_of_mem_stoppingWords hw.1 hw'.1 h)) ?_
-        (hsub.trans (thickening_mono ?_ _))
-      · refine lt_of_le_of_lt ?_ (mul_iInf_ratio_lt_wordRatio hw.1)
-        rw [mul_comm]
-        gcongr
-        exact (mem_stoppingWords.1 hw'.1).1
-      · rw [NNReal.coe_mul, mul_assoc]
-        gcongr
-  exact hK.strongOpenSetCondition_of_ncard_neighbours_le hN
+  set C := ENNReal.ofReal (2 * (2 * diam K + 1))
+  have hC : C ^ s ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hs₀ ENNReal.ofReal_ne_top
+  have hm : (θ : ℝ≥0∞) ^ s * μH[s] K ≠ 0 :=
+    mul_ne_zero (by simp [ENNReal.rpow_eq_zero_iff, hθ.ne']) hpos.ne'
+  obtain ⟨N, hN⟩ := ENNReal.exists_nat_gt (ENNReal.div_ne_top hC hm)
+  refine ⟨N, fun v ↦ ?_⟩
+  set r := F.wordRatio v
+  have hr₀ : r ≠ 0 := (F.wordRatio_pos v).ne'
+  have hrs₀ : (r : ℝ≥0∞) ^ s ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hr₀]
+  have hrs : (r : ℝ≥0∞) ^ s ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hs₀ ENNReal.coe_ne_top
+  -- The union of the cylinders covers itself, so its measure is at most `(r * C) ^ s`.
+  have hcount : (r : ℝ≥0∞) ^ s * ((F.neighbours K v).ncard * ((θ : ℝ≥0∞) ^ s * μH[s] K)) ≤
+      (r : ℝ≥0∞) ^ s * C ^ s :=
+    calc _ = (F.neighbours K v).ncard * (((r * θ : ℝ≥0) : ℝ≥0∞) ^ s * μH[s] K) := by
+          rw [ENNReal.coe_mul, ENNReal.mul_rpow_of_nonneg _ _ hs₀]
+          ring
+      _ ≤ ediam (⋃ w ∈ F.neighbours K v, F.wordMap w '' K) ^ s := by
+          refine (hbound v).trans ((hK.hausdorffMeasure_le_tsum hs
+            (iUnion₂_subset fun w _ ↦ hK.wordMap_image_subset w)
+            (subset_iUnion (fun _ : Unit ↦ _) ())).trans ?_)
+          simp
+      _ ≤ _ := by
+          rw [← ENNReal.mul_rpow_of_nonneg _ _ hs₀]
+          exact ENNReal.rpow_le_rpow (hK.ediam_biUnion_neighbours_le v) hs₀
+  have h := (ENNReal.le_div_iff_mul_le (.inl hm) (.inr hC)).2
+    ((ENNReal.mul_le_mul_iff_right hrs₀ hrs).1 hcount)
+  exact_mod_cast (h.trans_lt hN).le
+
+/-- **Schief's theorem: positive measure implies the strong open set condition.** Let `F` be a
+similarity system with finitely many maps on a metric space, `K` an attractor of `F` and `s` a real
+number with `∑ i, F.ratio i ^ s = 1`. If the `s`-dimensional Hausdorff measure of `K` is positive,
+then the open set condition holds with an open set that meets `K` (Schief 1994, and Bishop and
+Peres, Theorem 9.6.1, in Euclidean space; Schief 1996 in complete metric spaces). -/
+theorem strongOpenSetCondition_of_hausdorffMeasure_pos (hK : F.IsAttractor K)
+    (hF : F.IsSimilarity) (hs : ∑ i, F.ratio i ^ s = 1) (hpos : 0 < μH[s] K) :
+    F.StrongOpenSetCondition K :=
+  let ⟨_, hN⟩ := hK.exists_forall_ncard_neighbours_le hF hs hpos
+  hK.strongOpenSetCondition_of_ncard_neighbours_le hN
 
 /-- **Schief's theorem.** Let `F` be a similarity system with finitely many maps on a
 finite-dimensional real normed space, `K` an attractor of `F` and `s` a real number with
 `∑ i, F.ratio i ^ s = 1`. The open set condition, the strong open set condition and the positivity
 of the `s`-dimensional Hausdorff measure of `K` are equivalent (Schief 1994; Bishop and Peres,
 Theorem 9.6.1). -/
-theorem tfae_openSetCondition (hK : F.IsAttractor K) (hF : F.IsSimilarity)
-    (hs : ∑ i, F.ratio i ^ s = 1) :
+theorem tfae_openSetCondition {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {F : IFS ι E} {K : Set E}
+    (hK : F.IsAttractor K) (hF : F.IsSimilarity) (hs : ∑ i, F.ratio i ^ s = 1) :
     List.TFAE [F.OpenSetCondition, F.StrongOpenSetCondition K, 0 < μH[s] K] := by
   tfae_have 2 → 1 := StrongOpenSetCondition.openSetCondition
   tfae_have 1 → 3 := fun h ↦ hK.hausdorffMeasure_pos_of_openSetCondition hF h hs

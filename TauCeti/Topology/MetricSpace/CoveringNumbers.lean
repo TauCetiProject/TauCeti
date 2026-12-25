@@ -30,7 +30,6 @@ theorem into a bound on the size of a net.
   set.
 * `Metric.externalCoveringNumber_ne_top_iff`: finiteness of the external covering number
   is equivalent to existence of a finite cover.
-* `TotallyBounded.packingNumber_ne_top`: the packing numbers of a totally bounded set are finite.
 * `TauCeti.packingNumber_le_of_forall_finset_card_le`: a bound on the sizes of the finite
   `ε`-separated subsets of a set bounds its packing number.
 * `TauCeti.exists_finset_isCover_isSeparated_card_eq_packingNumber`: a set of finite packing number
@@ -183,14 +182,6 @@ theorem externalCoveringNumber_ne_top_iff {X : Type*} [PseudoEMetricSpace X]
     exact ⟨N, N.finite_toSet, hN⟩
   · rintro ⟨N, hN, hc⟩
     exact ne_top_of_le_ne_top (encard_ne_top_iff.mpr hN) hc.externalCoveringNumber_le_encard
-
-/-- The packing number of a totally bounded set at every positive scale is finite. -/
-theorem _root_.TotallyBounded.packingNumber_ne_top {X : Type*} [PseudoEMetricSpace X] {s : Set X}
-    (hs : TotallyBounded s) {ε : ℝ≥0} (hε : ε ≠ 0) : packingNumber ε s ≠ ⊤ := by
-  have hε₂ : ε / 2 ≠ 0 := div_ne_zero hε two_ne_zero
-  obtain ⟨N, -, hN, hc⟩ := exists_finite_isCover_of_totallyBounded hε₂ hs
-  refine ne_top_of_le_ne_top (externalCoveringNumber_ne_top_iff.2 ⟨N, hN, hc⟩) ?_
-  simpa [mul_div_cancel₀] using packingNumber_two_mul_le_externalCoveringNumber (ε / 2) s
 
 /-- If `A` contains a finite subset `s` of points at mutual distance at least `δ` and the external
 covering number of `A` at radius `ε` is strictly less than `s.card`, then `δ / 2 ≤ ε`. -/
