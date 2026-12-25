@@ -8,7 +8,6 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Space
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
 
 /-!
 # The Fortin operator of the MINI element
@@ -21,8 +20,9 @@ discrete velocity `v` with the same divergence tested against every discrete pre
 Given a piecewise affine approximation `u₁` of `u`, take `v = u₁ + b`, where `b` is the cell bubble
 with the same integral as `u - u₁` over every cell. Then `v - u` has integral zero over every cell.
 The gradient of a piecewise affine pressure `r` is constant on each cell, so integration by parts
-gives `∫ ∂ₗ(v - u) r = -∫ (v - u) ∂ₗ r = 0`. The local stability of the bubble correction gives, on
-every cell with `h_K ≤ σ ρ_K`,
+gives `∫ ∂ₗ(v - u) r = -∫ (v - u) ∂ₗ r = 0`
+(`TauCeti.SimplicialMesh.setIntegral_inner_gradient_mul_eq_of_setIntegral_eq`). The local stability
+of the bubble correction gives, on every cell with `h_K ≤ σ ρ_K`,
 
 `‖∇v‖_{Lᵖ(K)} ≤ ‖∇u₁‖_{Lᵖ(K)} + C h_K⁻¹ ‖u - u₁‖_{Lᵖ(K)}`.
 
@@ -31,9 +31,6 @@ bounded by the gradient of `u` near `K` makes `u ↦ v` bounded in `W^{1,p}` uni
 
 ## Main results
 
-* `TauCeti.SimplicialMesh.setIntegral_inner_gradient_mul_eq_of_setIntegral_eq`: functions of
-  `W^{1,p}_0` with equal cell means have equal derivatives when tested against continuous piecewise
-  affine functions.
 * `TauCeti.SimplicialMesh.exists_mem_sup_bubbleSpace_setIntegral_eq`: the bubble correction of a
   piecewise affine approximation of a scalar function.
 * `TauCeti.SimplicialMesh.exists_mini_fortin`: the resulting velocity, with the divergence identity
@@ -52,97 +49,13 @@ public section
 noncomputable section
 
 open Set MeasureTheory TopologicalSpace
-open scoped ENNReal Gradient InnerProductSpace
+open scoped ENNReal
 
 namespace TauCeti
 
 namespace SimplicialMesh
 
-variable {d : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- The integral over a closed cell, as a linear functional on `W^{1,p}` of the open mesh domain. -/
-private theorem exists_linearMap_eq_setIntegral_value (M : SimplicialMesh d) (i : Fin M.numCells) :
-    ∃ L : W1p volume M.domainOpens p →ₗ[ℝ] ℝ,
-      ∀ u, L u = ∫ x in (M.cell i).closedInterior, W1p.value u x := by
-  have hμ := (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume
-  have : IsFiniteMeasure (volume.restrict
-      ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))) := by
-    rw [Affine.Simplex.coe_cellOpen, ← hμ]
-    exact isFiniteMeasure_restrict.2 (M.cell i).isCompact_closedInterior.measure_lt_top.ne
-  refine ⟨(W1p.integralL.comp (W1p.restrictL (M.cellOpen_le_domainOpens i))).toLinearMap,
-    fun u ↦ ?_⟩
-  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, W1p.integralL_apply,
-    integral_congr_ae (W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) u),
-    Affine.Simplex.coe_cellOpen, ← hμ]
-
-/-- **Derivatives of functions with zero cell means are orthogonal to `P₁`.** If `w ∈ W^{1,p}_0` of
-the open mesh domain has integral zero over every cell and `f` is a continuous piecewise affine
-function, then `∫ ⟪∇w, e⟫ f = 0` for every direction `e`: after an integration by parts, `w` is
-integrated against `⟪∇f, e⟫`, which is constant on every cell. -/
-theorem setIntegral_inner_gradient_mul_eq_zero (M : SimplicialMesh d)
-    {w : W1p0 volume M.domainOpens p}
-    (h0 : ∀ i, ∫ x in (M.cell i).closedInterior,
-      W1p.value (w : W1p volume M.domainOpens p) x = 0)
-    {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : f ∈ M.lagrangeSpace 1)
-    (e : EuclideanSpace ℝ (Fin d)) :
-    ∫ x in M.domainOpens, ⟪W1p.gradient (w : W1p volume M.domainOpens p) x, e⟫_ℝ * f x = 0 := by
-  obtain rfl | hd := eq_or_ne d 0
-  · simp [Subsingleton.elim e 0]
-  have : NeZero d := ⟨hd⟩
-  obtain ⟨w, hw⟩ := w
-  -- Represent `f` in `W^{1,q}` for the conjugate exponent `q`.
-  let q := p.conjExponent
-  have : q.HolderConjugate p := ENNReal.HolderConjugate.symm
-  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  obtain ⟨r, hrf, -⟩ := M.exists_W1p_of_mem_lagrangeSpace (p := q) hf
-  have hr : r ∈ M.lagrangeSubmoduleW1p 1 M.domainOpens q :=
-    M.mem_lagrangeSubmoduleW1p_iff.2 ⟨f, hf, hrf⟩
-  have hparts := W1p.setIntegral_inner_gradient_mul_value_eq_neg r hw e
-  have hint := W1p.integrable_inner_gradient_mul_value r w e
-  -- On each cell `⟪∇r, e⟫` is constant, so the integral over the cell vanishes.
-  have hcell (i) : ∫ x in (M.cell i).closedInterior,
-      ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x = 0 := by
-    obtain ⟨s, hs, -, hgrad⟩ := M.exists_cellPolynomial_ae_eq_value_gradient hr i
-    obtain ⟨c, hc⟩ := (mem_polynomialsDegLE_zero_iff (Fin d)).1
-      (fderiv_apply_mem_polynomialsDegLE hs e)
-    have hcongr : (fun x ↦ ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x)
-        =ᵐ[volume.restrict (M.cell i).closedInterior] fun x ↦ c * W1p.value w x := by
-      filter_upwards [hgrad] with x hx
-      rw [hx, inner_gradient_left, show fderiv ℝ s x e = c from congrFun hc x]
-    rw [integral_congr_ae hcongr, integral_const_mul, h0 i, mul_zero]
-  have hzero : ∫ x in M.domainOpens, ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x = 0 := by
-    generalize (fun x ↦ ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x) = f at hint hcell ⊢
-    have hμ := M.restrict_domainOpens.trans M.restrict_domain
-    rw [hμ] at hint ⊢
-    rw [integral_sum_measure hint, tsum_fintype, Finset.sum_eq_zero fun i _ ↦ hcell i]
-  rw [hzero, zero_eq_neg] at hparts
-  rw [← hparts]
-  refine integral_congr_ae ?_
-  filter_upwards [hrf] with x hx
-  rw [hx, mul_comm]
-
-/-- **Equal cell means give equal derivatives against `P₁`.** If `u, v ∈ W^{1,p}_0` of the open mesh
-domain have the same integral over every cell, then `∫ ⟪∇v, e⟫ f = ∫ ⟪∇u, e⟫ f` for every direction
-`e` and every continuous piecewise affine function `f`. -/
-theorem setIntegral_inner_gradient_mul_eq_of_setIntegral_eq (M : SimplicialMesh d)
-    {u v : W1p0 volume M.domainOpens p}
-    (huv : ∀ i, ∫ x in (M.cell i).closedInterior, W1p.value (v : W1p volume M.domainOpens p) x =
-      ∫ x in (M.cell i).closedInterior, W1p.value (u : W1p volume M.domainOpens p) x)
-    {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : f ∈ M.lagrangeSpace 1)
-    (e : EuclideanSpace ℝ (Fin d)) :
-    ∫ x in M.domainOpens, ⟪W1p.gradient (v : W1p volume M.domainOpens p) x, e⟫_ℝ * f x =
-      ∫ x in M.domainOpens, ⟪W1p.gradient (u : W1p volume M.domainOpens p) x, e⟫_ℝ * f x := by
-  have h := M.setIntegral_inner_gradient_mul_eq_zero (w := v - u) (fun i ↦ by
-    obtain ⟨L, hL⟩ := M.exists_linearMap_eq_setIntegral_value (p := p) i
-    rw [← hL, Submodule.coe_sub, map_sub, hL, hL, huv i, sub_self]) hf e
-  have hint (g : W1p volume M.domainOpens p) :=
-    M.integrable_inner_gradient_mul_of_mem_lagrangeSpace g hf e
-  rw [← sub_eq_zero, ← integral_sub (hint v) (hint u), ← h]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.gradient_sub_ae (v : W1p volume M.domainOpens p) u] with x hx
-  rw [Submodule.coe_sub, hx, Pi.sub_apply, inner_sub_left, sub_mul]
-
-variable [NeZero d]
+variable {d : ℕ} [NeZero d] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **The bubble correction of a piecewise affine approximation.** Let `1 ≤ p < ∞`. For every real
 `σ` there is `C ≥ 0` such that for every mesh of `ℝᵈ`, every `u ∈ W^{1,p}` of the open mesh domain

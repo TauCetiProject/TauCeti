@@ -35,7 +35,8 @@ cell diameter.
 * `TauCeti.SimplicialMesh.exists_W1p0_of_mem_bubbleSpace`: conformity in `W^{1,p}_0`.
 * `TauCeti.SimplicialMesh.finrank_bubbleSpace`: the dimension is the number of cells.
 * `TauCeti.SimplicialMesh.bubbleCorrection`: the cell bubble with prescribed cell integrals,
-  characterized by `TauCeti.SimplicialMesh.eq_bubbleCorrection_iff`.
+  characterized by `TauCeti.SimplicialMesh.eq_bubbleCorrection_iff`. It fixes the cell bubbles
+  (`TauCeti.SimplicialMesh.bubbleCorrection_of_mem_bubbleSpace`).
 * `TauCeti.SimplicialMesh.exists_norm_restrictL_le_of_ae_eq_bubbleCorrection`: its local stability.
 
 ## References
@@ -103,11 +104,25 @@ def cellBubble (i : Fin M.numCells) : EuclideanSpace ℝ (Fin d) → ℝ :=
   (M.cell i).closedInterior.indicator ((M.cell i).bubble (M.affineSpan_cell_eq_top i))
 
 omit [NeZero d] in
+/-- The bubble of a cell is the indicator of the closed cell applied to its bubble function. -/
+theorem cellBubble_def (i : Fin M.numCells) : M.cellBubble i =
+    (M.cell i).closedInterior.indicator ((M.cell i).bubble (M.affineSpan_cell_eq_top i)) :=
+  (rfl)
+
+omit [NeZero d] in
+/-- At a point of its closed cell, the bubble of a cell is the bubble function of the cell. -/
+@[simp]
+theorem cellBubble_of_mem {i : Fin M.numCells} {x : EuclideanSpace ℝ (Fin d)}
+    (hx : x ∈ (M.cell i).closedInterior) :
+    M.cellBubble i x = (M.cell i).bubble (M.affineSpan_cell_eq_top i) x :=
+  indicator_of_mem hx _
+
+omit [NeZero d] in
 /-- On its closed cell, `cellBubble` is the bubble function of the cell. -/
 theorem eqOn_cellBubble (i : Fin M.numCells) :
     EqOn (M.cellBubble i) ((M.cell i).bubble (M.affineSpan_cell_eq_top i))
       (M.cell i).closedInterior :=
-  eqOn_indicator
+  fun _ ↦ M.cellBubble_of_mem
 
 omit [NeZero d] in
 /-- The bubble of a cell vanishes off its closed cell. -/
@@ -129,11 +144,10 @@ theorem eqOn_cellBubble_zero_of_ne {i j : Fin M.numCells} (hij : i ≠ j) :
         (M.affineSpan_cell_eq_top j)), Affine.Simplex.coe_cellOpen] at hxj
       exact disjoint_left.1
         ((M.disjoint_interior_closedInterior hij).closure_right isOpen_interior) hx hxj
-    rw [(M.cell i).mem_interior_iff_coord_pos hspan, not_forall] at hx
-    obtain ⟨l, hl⟩ := hx
-    have hnonneg := ((M.cell i).mem_closedInterior_iff_coord_nonneg hspan).1 hxi
-    rw [M.eqOn_cellBubble i hxi, Affine.Simplex.bubble_apply]
-    exact Finset.prod_eq_zero (Finset.mem_univ l) (le_antisymm (not_lt.1 hl) (hnonneg l))
+    -- Hence `x` lies on a facet of cell `i`, where the bubble function vanishes.
+    obtain ⟨l, hl⟩ := mem_iUnion.1 ((M.cell i).closedInterior_sdiff_interior.subset ⟨hxi, hx⟩)
+    rw [M.eqOn_cellBubble i hxi]
+    exact (M.cell i).bubble_eq_zero_of_mem_closedInterior_faceOpposite hspan hl
   · exact M.cellBubble_of_notMem hxi
 
 theorem cellBubble_mem_bubbleSpace (i : Fin M.numCells) : M.cellBubble i ∈ M.bubbleSpace := by
@@ -189,6 +203,67 @@ def bubbleCorrection (w : EuclideanSpace ℝ (Fin d) → ℝ) : EuclideanSpace �
 
 variable (w : EuclideanSpace ℝ (Fin d) → ℝ)
 
+omit [NeZero d] in
+/-- The correction as a combination of the bubbles of the cells: the coefficient of a cell is the
+integral of `w` over the cell divided by the integral of the bubble function of the cell. -/
+theorem bubbleCorrection_def : M.bubbleCorrection w =
+    ∑ i, ((∫ x in (M.cell i).closedInterior, w x) /
+      ∫ x in (M.cell i).closedInterior, (M.cell i).bubble (M.affineSpan_cell_eq_top i) x) •
+        M.cellBubble i :=
+  (rfl)
+
+omit [NeZero d] in
+/-- The correction of the zero function is zero. -/
+@[simp]
+theorem bubbleCorrection_zero : M.bubbleCorrection 0 = 0 := by
+  simp [bubbleCorrection_def]
+
+omit [NeZero d] in
+/-- The correction commutes with negation. -/
+@[simp]
+theorem bubbleCorrection_neg : M.bubbleCorrection (-w) = -M.bubbleCorrection w := by
+  simp [bubbleCorrection_def, integral_neg, neg_div]
+
+omit [NeZero d] in
+/-- The correction commutes with scalar multiplication. -/
+@[simp]
+theorem bubbleCorrection_smul (c : ℝ) :
+    M.bubbleCorrection (c • w) = c • M.bubbleCorrection w := by
+  simp [bubbleCorrection_def, integral_const_mul, mul_div_assoc, mul_smul, Finset.smul_sum]
+
+variable {w} in
+omit [NeZero d] in
+/-- The correction is additive on functions integrable on every cell. -/
+theorem bubbleCorrection_add {w' : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hw : ∀ i, IntegrableOn w (M.cell i).closedInterior)
+    (hw' : ∀ i, IntegrableOn w' (M.cell i).closedInterior) :
+    M.bubbleCorrection (w + w') = M.bubbleCorrection w + M.bubbleCorrection w' := by
+  simp only [bubbleCorrection_def, ← Finset.sum_add_distrib, ← add_smul, ← add_div]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [Pi.add_apply]
+  rw [integral_add (hw i) (hw' i)]
+
+variable {w} in
+omit [NeZero d] in
+/-- The correction commutes with subtraction on functions integrable on every cell. -/
+theorem bubbleCorrection_sub {w' : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hw : ∀ i, IntegrableOn w (M.cell i).closedInterior)
+    (hw' : ∀ i, IntegrableOn w' (M.cell i).closedInterior) :
+    M.bubbleCorrection (w - w') = M.bubbleCorrection w - M.bubbleCorrection w' := by
+  rw [sub_eq_add_neg, M.bubbleCorrection_add hw fun i ↦ (hw' i).neg, bubbleCorrection_neg,
+    ← sub_eq_add_neg]
+
+variable {w} in
+omit [NeZero d] in
+/-- The correction depends only on the almost everywhere class on the open mesh domain. -/
+theorem bubbleCorrection_congr_ae {w' : EuclideanSpace ℝ (Fin d) → ℝ}
+    (h : w =ᵐ[volume.restrict M.domainOpens] w') :
+    M.bubbleCorrection w = M.bubbleCorrection w' := by
+  rw [M.restrict_domainOpens] at h
+  simp only [bubbleCorrection_def]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [integral_congr_ae (ae_restrict_of_ae_restrict_of_subset (M.closedInterior_subset_domain i) h)]
+
 /-- On a closed cell the correction is the multiple of the bubble function of the cell with the
 integral of `w` over the cell. -/
 theorem eqOn_bubbleCorrection (i : Fin M.numCells) :
@@ -223,6 +298,16 @@ theorem eq_bubbleCorrection_iff (hv : v ∈ M.bubbleSpace) :
     (M.eqOn_sum_smul_cellBubble c i)]
   simp only [Pi.smul_apply, integral_const_mul, smul_eq_mul]
   exact (mul_div_cancel_right₀ _ ((M.cell i).setIntegral_bubble_pos _).ne').symm
+
+/-- The correction of a cell bubble is the cell bubble. -/
+theorem bubbleCorrection_of_mem_bubbleSpace (hv : v ∈ M.bubbleSpace) : M.bubbleCorrection v = v :=
+  ((M.eq_bubbleCorrection_iff hv).2 fun _ ↦ rfl).symm
+
+/-- The correction is idempotent. -/
+@[simp]
+theorem bubbleCorrection_bubbleCorrection :
+    M.bubbleCorrection (M.bubbleCorrection w) = M.bubbleCorrection w :=
+  M.bubbleCorrection_of_mem_bubbleSpace (M.bubbleCorrection_mem_bubbleSpace w)
 
 /-- The bubbles of the cells are linearly independent. -/
 theorem linearIndependent_cellBubble : LinearIndependent ℝ M.cellBubble := by

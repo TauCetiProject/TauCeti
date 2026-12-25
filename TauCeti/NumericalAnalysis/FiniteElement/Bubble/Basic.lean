@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 
 /-!
@@ -213,13 +214,9 @@ private theorem abs_setIntegral_comp_cellMap_le {p : ℝ≥0∞} (hp : 1 ≤ p)
     |∫ x in fullSimplex n, w (K.cellMap x)| ≤
       |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det|⁻¹ ^
           (1 / p.toReal) * lpNorm w p (volume.restrict K.closedInterior) *
-        (volume (fullSimplex n) ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal)).toReal := by
-  have hdiv : volume (fullSimplex n) ≠ ⊤ := (isCompact_fullSimplex n).measure_lt_top.ne
-  have hexp : 0 ≤ 1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal := by
-    rcases eq_or_ne p ⊤ with rfl | hp'
-    · simp
-    · have : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp' hp
-      simpa using inv_le_one_of_one_le₀ this
+        (volume (fullSimplex n) ^ (1 - 1 / p.toReal)).toReal := by
+  have : IsFiniteMeasure (volume.restrict (fullSimplex n)) :=
+    isFiniteMeasure_restrict.2 (isCompact_fullSimplex n).measure_lt_top.ne
   -- On the reference simplex the integral is bounded by the `L¹` norm, hence by the `Lᵖ` norm.
   have hcomp := K.eLpNorm_comp_cellMap w p
   have hcomp' : lpNorm (w ∘ K.cellMap) p (volume.restrict (fullSimplex n)) =
@@ -232,13 +229,9 @@ private theorem abs_setIntegral_comp_cellMap_le {p : ℝ≥0∞} (hp : 1 ≤ p)
     rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne', hcomp]
     exact (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
       ENNReal.ofReal_ne_top) hw.eLpNorm_ne_top).lt_top
-  rw [← hcomp']
-  refine (norm_integral_le_integral_norm (w ∘ K.cellMap)).trans ?_
-  rw [← lpNorm_one_eq_integral_norm hmem.aestronglyMeasurable, ← toReal_eLpNorm,
-    ← toReal_eLpNorm, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top hmem.eLpNorm_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg hexp hdiv))
-    (by simpa using eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hmem.aestronglyMeasurable)
+  refine (norm_integral_le_integral_norm (w ∘ K.cellMap)).trans
+    ((hmem.integral_norm_le_mul_eLpNorm hp).trans_eq ?_)
+  rw [Measure.restrict_apply_univ, toReal_eLpNorm, hcomp', mul_comm]
 
 /-- **Scaling of the bubble coefficient.** Let `1 ≤ p ≤ ∞`. For every real `σ` there is `C ≥ 0` such
 that for every `n`-simplex `K` of `ℝⁿ` with `h_K ≤ σ ρ_K` and every `w ∈ Lᵖ(K)`, the multiple `c` of
@@ -258,7 +251,7 @@ theorem exists_abs_setIntegral_div_setIntegral_bubble_le [NeZero n] {p : ℝ≥0
       ((refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin)
   set S := (4 * Metric.diam (fullSimplex n) * |σ|) ^ n
   have hS : 0 ≤ S := by positivity [Metric.diam_nonneg (s := fullSimplex n)]
-  set V := (volume (fullSimplex n) ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal)).toReal
+  set V := (volume (fullSimplex n) ^ (1 - 1 / p.toReal)).toReal
   refine ⟨S ^ (1 / p.toReal) * V / β, by positivity, fun K hK hσ w hw ↦ ?_⟩
   have hh := K.cellDiam_pos
   set D := |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det|
