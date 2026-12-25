@@ -261,6 +261,21 @@ theorem value_restrictL_ae_cellPolynomial (v : M.lagrangeSpace k)
   exact ((M.eqOn_cellPolynomial k v i).mono (M.cell i).cellOpen_subset_closedInterior).aeEq_restrict
     ((M.cell i).cellOpen).isOpen.measurableSet
 
+/-- The weak gradient of a Sobolev function represented by a Lagrange function is, almost
+everywhere on each closed cell, the classical gradient of the cell polynomial. -/
+theorem gradient_ae_eq_gradient_cellPolynomial (v : M.lagrangeSpace k)
+    {u : W1p volume M.domainOpens p} (hu : W1p.value u =ᵐ[volume.restrict M.domainOpens] v)
+    (i : Fin M.numCells) :
+    W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior]
+      ∇ (M.cellPolynomial k i v : EuclideanSpace ℝ (Fin d) → ℝ) := by
+  have hg := M.gradient_lagrangeEquivW1p_ae (p := p) v
+  rw [(M.coe_lagrangeEquivW1p_eq_iff v u).2 hu] at hg
+  filter_upwards [M.ae_restrict_domainOpens_iff.1 hg i,
+    (M.cell i).convex_closedInterior.ae_restrict_mem_interior volume] with x hx hxi
+  rw [hx]
+  exact ((M.eqOn_cellPolynomial k v i).eventuallyEq_of_mem
+    (mem_interior_iff_mem_nhds.mp hxi)).gradient_eq
+
 /-- On each closed cell of a mesh, the value and weak gradient of a Sobolev Lagrange function
 on the open mesh domain agree almost everywhere with a polynomial of degree at most `k` and its
 classical gradient, respectively, for `1 ≤ p ≤ ∞`. -/
@@ -271,19 +286,12 @@ theorem exists_cellPolynomial_ae_eq_value_gradient
       W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] q ∧
         W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ q := by
   obtain ⟨v, hv, huv⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp hu
-  have hg := M.gradient_lagrangeEquivW1p_ae (p := p) ⟨v, hv⟩
-  rw [(M.coe_lagrangeEquivW1p_eq_iff ⟨v, hv⟩ u).2 huv] at hg
-  let q := M.cellPolynomial k i ⟨v, hv⟩
-  have hvq := M.eqOn_cellPolynomial k ⟨v, hv⟩ i
-  refine ⟨q, q.property, ?_⟩
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume]
-  have hv' : W1p.value u =ᵐ[volume.restrict (interior (M.cell i).closedInterior)] v :=
-    ae_restrict_of_ae_restrict_of_subset (M.interior_closedInterior_subset_domainOpens i) huv
-  have hg' : W1p.gradient u =ᵐ[volume.restrict (interior (M.cell i).closedInterior)] ∇ v :=
-    ae_restrict_of_ae_restrict_of_subset (M.interior_closedInterior_subset_domainOpens i) hg
-  refine ⟨hv'.trans ((hvq.mono interior_subset).aeEq_restrict isOpen_interior.measurableSet),
-    hg'.trans (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun x hx => ?_)⟩
-  exact (hvq.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.mp hx)).gradient_eq
+  have huv' : W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] v :=
+    M.ae_restrict_domainOpens_iff.1 huv i
+  exact ⟨M.cellPolynomial k i ⟨v, hv⟩, (M.cellPolynomial k i ⟨v, hv⟩).property,
+    huv'.trans ((M.eqOn_cellPolynomial k ⟨v, hv⟩ i).aeEq_restrict
+      (M.cell i).isClosed_closedInterior.measurableSet),
+    M.gradient_ae_eq_gradient_cellPolynomial ⟨v, hv⟩ huv i⟩
 
 /-- **Piecewise affine functions have piecewise constant gradient.** If a Lagrange function `Q` of
 degree one represents `u ∈ W^{1,p}` of the open mesh domain, then on every closed cell the weak
@@ -296,20 +304,11 @@ theorem exists_gradient_ae_eq_const_of_mem_lagrangeSpace_one
       (∀ᵐ x ∂volume.restrict (M.cell i).closedInterior, W1p.gradient u x = g) ∧
         ∀ x ∈ (M.cell i).closedInterior, ∀ y ∈ (M.cell i).closedInterior,
           Q x - Q y = ⟪g, x - y⟫_ℝ := by
-  obtain ⟨r, hr, hur, hgr⟩ := M.exists_cellPolynomial_ae_eq_value_gradient
-    (M.mem_lagrangeSubmoduleW1p_iff.2 ⟨Q, hQ, hu⟩) i
-  -- `Q` is the polynomial `r` on the whole closed cell, since they agree almost everywhere there.
-  have hQr : EqOn Q r (M.cell i).closedInterior := by
-    obtain ⟨s, hs, hQs⟩ := (M.mem_lagrangeSpace_iff.1 hQ).2 i
-    have huQ : W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] Q :=
-      M.ae_restrict_domainOpens_iff.1 hu i
-    have hsr : s =ᵐ[volume.restrict (M.cell i).closedInterior] r :=
-      (huQ.trans (hQs.aeEq_restrict
-        (M.cell i).isClosed_closedInterior.measurableSet)).symm.trans hur
-    rwa [← eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen hs hr (M.cell i).cellOpen.isOpen
-      ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i))
-      (ae_restrict_of_ae_restrict_of_subset (M.cell i).cellOpen_subset_closedInterior hsr)]
-  obtain ⟨A, rfl⟩ := mem_polynomialsDegLE_one_iff.1 hr
+  have hQr : EqOn Q (M.cellPolynomial 1 i ⟨Q, hQ⟩ : EuclideanSpace ℝ (Fin d) → ℝ)
+      (M.cell i).closedInterior := M.eqOn_cellPolynomial 1 ⟨Q, hQ⟩ i
+  have hgr := M.gradient_ae_eq_gradient_cellPolynomial ⟨Q, hQ⟩ hu i
+  obtain ⟨A, hA⟩ := mem_polynomialsDegLE_one_iff.1 (M.cellPolynomial 1 i ⟨Q, hQ⟩).property
+  rw [← hA] at hQr hgr
   refine ⟨(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))).symm
     A.linear.toContinuousLinearMap, hgr.mono fun x hx ↦ ?_, fun x hx y hy ↦ ?_⟩
   · have h : HasFDerivAt A A.linear.toContinuousLinearMap x :=
