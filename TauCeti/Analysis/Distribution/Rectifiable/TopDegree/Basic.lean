@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 public import TauCeti.Analysis.Distribution.Rectifiable.Restriction
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.Analysis.Normed.Group.Int
 import TauCeti.MeasureTheory.Function.SpecialFunctions.FrameSign
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -46,9 +47,6 @@ local notation "𝒞[" l "]" => 𝓓^{n}(Ω, E [⋀^Fin l]→L[ℝ] ℝ) →L[�
 
 private def topDegreeBasis : OrthonormalBasis (Fin m) ℝ E :=
   (stdOrthonormalBasis ℝ E).reindex (finCongr (Fact.out : finrank ℝ E = m))
-
-private theorem enorm_intCast_units (ε : ℤˣ) : ‖((ε : ℤ) : ℝ)‖ₑ = 1 := by
-  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
 
 /-- Integration of the oriented coefficient of a top-degree form against a scalar weight.
 For a weight locally integrable on `Ω`, its integral interpretation is given by
@@ -176,6 +174,7 @@ theorem isIntegerRectifiable_weightedIntegrationCurrent (u : E → ℤ) :
 
 /-- The mass of a weighted top current with weight locally integrable on the ambient open set
 is the integral of the absolute weight there. -/
+@[simp]
 theorem mass_weightedIntegrationCurrent {u : E → ℝ}
     (hu : LocallyIntegrableOn u Ω volume) :
     mass (o.weightedIntegrationCurrent (Ω := Ω) (n := n) u) = ∫⁻ x in Ω, ‖u x‖ₑ ∂volume := by
@@ -183,7 +182,7 @@ theorem mass_weightedIntegrationCurrent {u : E → ℝ}
   have hμ := (Fact.out : finrank ℝ E = m) ▸
     (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
   rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, FunLike.coe_smul, mass_smul,
-    enorm_intCast_units, one_mul, mass_frameCurrent (hμ ▸ hu) measurable_const
+    TauCeti.eNorm_intCast_units, one_mul, mass_frameCurrent (hμ ▸ hu) measurable_const
     (fun _ _ ↦ b.orthonormal), hμ]
 
 /-- The weighted current integrates the coefficients in any orthonormal basis, with the
@@ -207,6 +206,7 @@ theorem weightedIntegrationCurrent_apply {u : E → ℝ} (hu : LocallyIntegrable
 
 /-- For a locally integrable weight on `Ω`, the local mass on an open set `U` is the integral
 of its absolute value on `U ∩ Ω`. -/
+@[simp]
 theorem localMass_weightedIntegrationCurrent {u : E → ℝ}
     (hu : LocallyIntegrableOn u Ω volume) {U : Set E} (hU : IsOpen U) :
     localMass (o.weightedIntegrationCurrent (Ω := Ω) (n := n) u) U =
@@ -215,7 +215,7 @@ theorem localMass_weightedIntegrationCurrent {u : E → ℝ}
     (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
   let b := topDegreeBasis (E := E) (m := m)
   rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, FunLike.coe_smul, localMass_smul,
-    enorm_intCast_units, one_mul, localMass_frameCurrent (hμ ▸ hu)
+    TauCeti.eNorm_intCast_units, one_mul, localMass_frameCurrent (hμ ▸ hu)
     measurable_const (fun _ _ ↦ OrthonormalBasis.orthonormal _) hU, hμ]
 
 /-- The weighted current has locally finite mass. This includes the weights that are not
@@ -234,6 +234,7 @@ theorem hasLocallyFiniteMass_weightedIntegrationCurrent (u : E → ℝ) :
 
 /-- For a locally integrable weight on `Ω`, the mass measure of the weighted current is the
 restriction to `Ω` of the volume with density the absolute weight. -/
+@[simp]
 theorem massMeasure_weightedIntegrationCurrent {u : E → ℝ}
     (hu : LocallyIntegrableOn u Ω volume) :
     massMeasure (o.weightedIntegrationCurrent (Ω := Ω) (n := n) u) =
@@ -241,8 +242,8 @@ theorem massMeasure_weightedIntegrationCurrent {u : E → ℝ}
   have hμ := (Fact.out : finrank ℝ E = m) ▸
     (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
   let b := topDegreeBasis (E := E) (m := m)
-  rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, massMeasure_smul, enorm_intCast_units,
-    one_smul, massMeasure_frameCurrent (hμ ▸ hu)
+  rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, massMeasure_smul,
+    TauCeti.eNorm_intCast_units, one_smul, massMeasure_frameCurrent (hμ ▸ hu)
     measurable_const (fun _ _ ↦ OrthonormalBasis.orthonormal _), hμ]
 
 /-- Restricting a weighted current with locally integrable weight on `Ω` to a Borel set

@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.Analysis.Calculus.FDeriv.Smul
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
@@ -54,6 +55,8 @@ total variation of a function and the perimeter of a set are suprema of the pair
 * `TauCeti.integral_divergenceCLM_mul_congr_ae`: the pairing `∫ u div φ` only depends on `u`
   almost everywhere on `Ω`.
 * `TauCeti.smulTestField`: a `Cⁿ` scalar test function times a vector field of class `Cⁿ` on `Ω`.
+* `TestFunction.exists_divergenceCLM_eventuallyEq_finrank`: near each point of `Ω`, some test
+  vector field has divergence equal to the dimension.
 * `TauCeti.divergenceCLM_smulTestField`: the divergence product rule for this test field.
 * `TauCeti.trace_fderiv_eq_sum_fderiv_apply_single`: on `EuclideanSpace ℝ ι`, the divergence
   `tr (D f)` is the sum `∑ⱼ ∂ⱼ fⱼ` of the coordinate derivatives.
@@ -231,6 +234,23 @@ omit [FiniteDimensional ℝ E] in
 theorem coe_smulTestField {n : ℕ∞} {b : E → E} (hb : ContDiffOn ℝ n b Ω)
     (φ : 𝓓^{n}(Ω, ℝ)) : ⇑(smulTestField hb φ) = fun x ↦ φ x • b x :=
   (rfl)
+
+open Module in
+open scoped Topology in
+/-- Near each point of an open set, some test vector field has divergence equal to the
+dimension. -/
+theorem _root_.TestFunction.exists_divergenceCLM_eventuallyEq_finrank {x : E} (hx : x ∈ Ω) :
+    ∃ φ : 𝓓(Ω, E), divergenceCLM φ =ᶠ[𝓝 x] fun _ ↦ (finrank ℝ E : ℝ) := by
+  obtain ⟨r, hr, hrΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
+  let χ : ContDiffBump x := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
+  let ψ : 𝓓(Ω, ℝ) := ⟨χ, χ.contDiff, χ.hasCompactSupport, χ.tsupport_eq.trans_subset hrΩ⟩
+  let φ : 𝓓(Ω, E) := smulTestField (b := id) contDiffOn_id ψ
+  have hφ : ⇑φ =ᶠ[𝓝 x] id := χ.eventuallyEq_one.mono fun y hy ↦ by
+    have hy' : ψ y = 1 := hy
+    simp [φ, hy']
+  refine ⟨φ, (hφ.fderiv (𝕜 := ℝ)).mono fun y hy ↦ ?_⟩
+  rw [divergenceCLM_apply, hy, fderiv_id]
+  exact LinearMap.trace_id ℝ E
 
 /-- The divergence of a translated test vector field is the translate of its divergence. -/
 @[simp]

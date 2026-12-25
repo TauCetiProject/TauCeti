@@ -9,7 +9,6 @@ public import TauCeti.Analysis.BoundedVariation.VariationMeasure
 public import TauCeti.Analysis.Distribution.Mass.Measure
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
@@ -122,22 +121,6 @@ end Function
 section Linear
 
 variable [BorelSpace E]
-
-omit [Fact (finrank ℝ E = k + 1)] [MeasurableSpace E] [BorelSpace E] in
-/-- Near each point of an open set, some test vector field has divergence equal to the
-dimension. -/
-private theorem exists_divergenceCLM_eventuallyEq_finrank {x : E} (hx : x ∈ Ω) :
-    ∃ φ : 𝓓(Ω, E), divergenceCLM φ =ᶠ[𝓝 x] fun _ ↦ (finrank ℝ E : ℝ) := by
-  obtain ⟨r, hr, hrΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
-  let χ : ContDiffBump x := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
-  let ψ : 𝓓(Ω, ℝ) := ⟨χ, χ.contDiff, χ.hasCompactSupport, χ.tsupport_eq.trans_subset hrΩ⟩
-  let φ : 𝓓(Ω, E) := TauCeti.smulTestField (Ω := Ω) (b := id) contDiffOn_id ψ
-  have hφ : ⇑φ =ᶠ[𝓝 x] id := χ.eventuallyEq_one.mono fun y hy ↦ by
-    have hy' : ψ y = 1 := hy
-    simp [φ, hy']
-  refine ⟨φ, (hφ.fderiv (𝕜 := ℝ)).mono fun y hy ↦ ?_⟩
-  rw [divergenceCLM_apply, hy, fderiv_id]
-  exact LinearMap.trace_id ℝ E
 
 variable {𝓕 : Type*} [FunLike 𝓕 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) ℝ]
   [LinearMapClass 𝓕 ℝ 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) ℝ]
