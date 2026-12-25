@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupHomology.ReducedSchu
 import TauCeti.RepresentationTheory.Homological.GroupHomology.InfiniteCyclic
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Finiteness
 import Mathlib.GroupTheory.Schreier
-import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.GroupTheory.Index.Prime
 import Mathlib.GroupTheory.SchurZassenhaus
 
 /-!
@@ -71,35 +71,10 @@ theorem commutatorSpan_eq_bot_of_isCyclic (C : Subgroup G) [IsCyclic C]
     ⟨C.index_nsmul_groupHomology_eq_zero_of_isCyclic even_two _,
       nsmul_homologicalCommutator_eq_zero_of_pow_eq_one_left hxy (h x hx)⟩
 
-private theorem exists_cyclic_of_index_prime [Finite G] (hp : H.index.Prime) :
-    ∃ C : Subgroup G, IsCyclic C ∧ C.index = Nat.card H := by
-  have : Fact H.index.Prime := ⟨hp⟩
-  obtain ⟨g, hg⟩ := exists_prime_orderOf_dvd_card' H.index H.index_dvd_card
-  let C := zpowers g
-  have hc : Nat.card C = H.index := (Nat.card_zpowers g).trans hg
-  have hi : C.index = Nat.card H := by
-    apply Nat.eq_of_mul_eq_mul_left hp.pos
-    calc
-      H.index * C.index = Nat.card G := hc ▸ C.card_mul_index
-      _ = H.index * Nat.card H := H.index_mul_card.symm
-  exact ⟨C, inferInstance, hi⟩
-
-private theorem finite_of_index_prime_of_coprime (hp : H.index.Prime)
-    (hc : Nat.Coprime (Nat.card H) H.index) : Finite G := by
-  exact Nat.finite_of_card_ne_zero (by
-    rw [← H.index_mul_card]
-    refine mul_ne_zero hp.ne_zero fun hz ↦ hp.ne_one ?_
-    simpa [hz] using hc)
-
 /-- The order of a subgroup of prime index kills positive even integral homology.
 The subgroup need not be normal. -/
 theorem card_nsmul_groupHomology_eq_zero_of_index_prime (hp : H.index.Prime) (hn : Even n)
     (x : groupHomology (Rep.trivial ℤ G ℤ) n) : Nat.card H • x = 0 := by
-  by_cases h : Nat.card H = 0
-  · rw [h, zero_nsmul]
-  have : Finite G := Nat.finite_of_card_ne_zero (by
-    rw [← H.index_mul_card]
-    exact mul_ne_zero hp.ne_zero h)
   obtain ⟨C, hC, hi⟩ := H.exists_cyclic_of_index_prime hp
   rw [← hi]
   exact C.index_nsmul_groupHomology_eq_zero_of_isCyclic hn x
@@ -110,7 +85,7 @@ odd-order Schur multiplier. -/
 theorem not_dvd_card_groupHomology_of_index_prime (hp : H.index.Prime)
     (hc : Nat.Coprime (Nat.card H) H.index) (hn : Even n) :
     ¬ H.index ∣ Nat.card (groupHomology (Rep.trivial ℤ G ℤ) n) := by
-  have := H.finite_of_index_prime_of_coprime hp hc
+  have := H.finite_of_one_lt_index_of_coprime hp.one_lt hc
   obtain ⟨C, hC, hi⟩ := H.exists_cyclic_of_index_prime hp
   rw [← hi] at hc
   exact hp.coprime_iff_not_dvd.mp (C.coprime_card_groupHomology_of_isCyclic hc hn).symm
@@ -122,7 +97,6 @@ Use `Submodule.quotEquivOfEqBot` to identify the reduced multiplier with the ori
 theorem commutatorSpan_eq_bot_of_index_prime (hp : H.index.Prime)
     (hc : Nat.Coprime (Nat.card H) H.index) {c : Set G} (h : ∀ x ∈ c, x ^ H.index = 1) :
     commutatorSpan ℤ c = ⊥ := by
-  have := H.finite_of_index_prime_of_coprime hp hc
   obtain ⟨C, hC, hi⟩ := H.exists_cyclic_of_index_prime hp
   rw [← hi] at hc
   exact C.commutatorSpan_eq_bot_of_isCyclic hc h
@@ -149,9 +123,7 @@ noncomputable def coresCoinvariantsEquivOfIsCyclicQuotient
       ⟨1, by
         rw [pow_one, ← hK.index_eq_card]
         exact K.index_nsmul_groupHomology_eq_zero_of_isCyclic hn x⟩
-  obtain ⟨z, hz⟩ := hx
-  exact ⟨Representation.Coinvariants.mk _ z,
-    (coresCoinvariants_mk H (Rep.trivial ℤ G ℤ) (m + 1) z).trans hz⟩
+  exact (range_coresCoinvariants H (Rep.trivial ℤ G ℤ) (m + 1)).ge hx
 
 /-- The comparison takes a coinvariant class to its inclusion-induced image. -/
 @[simp]
