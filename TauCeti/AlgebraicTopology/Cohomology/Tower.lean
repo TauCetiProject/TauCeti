@@ -99,7 +99,11 @@ lemma singularCochainComplexTower_transition_surjective
     (hF : ∀ n, Function.Injective (F.map (homOfLE (Nat.le_succ n)))) (i n : ℕ) :
     Function.Surjective (((singularCochainComplexTower R k M F).term i).transition n) := by
   have : Mono (F.map (homOfLE (Nat.le_succ n))) := (TopCat.mono_iff_injective _).2 (hF n)
-  -- The restriction is the second map of the short exact cochain sequence of a simplicial pair.
+  -- The tower transition reduces to singularCochainComplexMap on the successor inclusion.
+  -- In the simplicial pair below, the first chain map is induced by this same inclusion.
+  -- Taking the opposite reverses that map and linear Yoneda precomposes with it, so the
+  -- degree-i component of g is definitionally the restriction in the tower. Thus h.epi_g
+  -- supplies the epi instance whose degree-i component we use after unfolding transition.
   have h := ChainComplex.shortExact_map_linearYonedaFunctor k M
     ((SSetPair.of (TopCat.toSSet.map (F.map (homOfLE (Nat.le_succ n))))
       ).shortExact_chainComplexShortComplex R)
