@@ -36,11 +36,11 @@ from `A_cris`, the `p`-adic completion of the divided-power envelope of `ξ`, to
   logarithm of `[x]` to the de Rham logarithm `log [x]`, for every `x` untilting to one; in
   particular (`TauCeti.Perfectoid.ACris.toBDeRhamPlus_cyclotomicLogarithm`) it sends the
   crystalline period `log [ε]` to the de Rham period `t`.
+* `PreTilt.bDeRhamLogarithm_eq_mul`: consequently the de Rham logarithm is `ℤ_p`-linear.
 * `TauCeti.Perfectoid.BCrisPlus.toBDeRhamPlus`: the map `B⁺_cris → B_dR⁺` obtained by inverting
-  `p`; it sends the crystalline period `t = log[ε]` to the de Rham period
+  `p`; it sends the crystalline period `log[ε]` to the de Rham period `log[ε]`
   (`TauCeti.Perfectoid.BCrisPlus.toBDeRhamPlus_bCrisPlusPeriod`) whenever `ξ = xi p ε` generates
   the kernel of `θ`.
-* `PreTilt.bDeRhamLogarithm_eq_mul`: consequently the de Rham logarithm is `ℤ_p`-linear.
 
 ## References
 
@@ -282,7 +282,7 @@ theorem eq_toBDeRhamPlus {f : BCrisPlus p ξ →+* BDeRhamPlus R p}
 end General
 
 /-- **`B⁺_cris → B_dR⁺` preserves the cyclotomic period.** If `ξ = xi p ε` generates the kernel of
-`θ`, the map `B⁺_cris → B_dR⁺` sends the crystalline period `t = log[ε]` to the de Rham period
+`θ`, the map `B⁺_cris → B_dR⁺` sends the crystalline period `log[ε]` to the de Rham period
 `log[ε]`. -/
 theorem toBDeRhamPlus_bCrisPlusPeriod {ε : PreTilt R p}
     [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
@@ -290,9 +290,10 @@ theorem toBDeRhamPlus_bCrisPlusPeriod {ε : PreTilt R p}
     (hreg : IsWeaklyRegular (_root_.WittVector p (PreTilt R p))
       [(p : _root_.WittVector p (PreTilt R p)), xi p ε]) :
     toBDeRhamPlus hξ hreg (bCrisPlusPeriod p ε) =
-      PreTilt.bDeRhamLogarithm ε (PreTilt.untilt_eq_one_of_ker hker) := by
+      PreTilt.bDeRhamLogarithm ε (PreTilt.untilt_eq_one_of_fontaineTheta_xi_eq_zero hξ) := by
   rw [bCrisPlusPeriod_def, toBDeRhamPlus_algebraMap,
-    ← logTeichmuller_eq_cyclotomicLogarithm p (PreTilt.untilt_eq_one_of_ker hker) hker]
+    ← logTeichmuller_eq_cyclotomicLogarithm p
+      (PreTilt.untilt_eq_one_of_fontaineTheta_xi_eq_zero hξ) hker]
   exact ACris.toBDeRhamPlus_logTeichmuller _ _ hker ε _
 
 end TauCeti.Perfectoid.BCrisPlus
