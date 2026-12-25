@@ -281,7 +281,7 @@ theorem coeffToeplitzRingHom_X_mul_inj [Semiring R] {n : ℕ} {F G : R⟦X⟧} :
 diagonal: for the Toeplitz matrix `M` of order `n + 2` of `X * G` and the Toeplitz matrix `T` of
 order `n + 1` of `G`, reordering `1 - Mᴴ * M` gives the block diagonal matrix with blocks
 `1 - Tᴴ * T` and `[1]`. -/
-theorem submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks [Ring R] [StarRing R]
+theorem submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks [Ring R] [StarAddMonoid R]
     (n : ℕ) (G : R⟦X⟧) :
     (1 - (coeffToeplitzRingHom R (n + 1) (X * G))ᴴ *
         coeffToeplitzRingHom R (n + 1) (X * G)).submatrix finSumFinEquiv finSumFinEquiv =
@@ -328,8 +328,8 @@ Toeplitz matrix `T` of order `n + 1` of `G`, the rank of `1 - Mᴴ * M` is the r
 plus one. For noncommutative domains this can fail: over the free algebra on two letters every
 nonzero free module has infinite rank, so for `G = 0` both ranks are `0` by the convention of
 `Matrix.rank`. -/
-theorem rank_one_sub_coeffToeplitzRingHom_X_mul [CommRing R] [IsDomain R] [StarRing R] (n : ℕ)
-    (G : R⟦X⟧) :
+theorem rank_one_sub_coeffToeplitzRingHom_X_mul [CommRing R] [IsDomain R] [StarAddMonoid R]
+    (n : ℕ) (G : R⟦X⟧) :
     (1 - (coeffToeplitzRingHom R (n + 1) (X * G))ᴴ * coeffToeplitzRingHom R (n + 1) (X * G)).rank =
       (1 - (coeffToeplitzRingHom R n G)ᴴ * coeffToeplitzRingHom R n G).rank + 1 := by
   rw [← rank_submatrix _ finSumFinEquiv finSumFinEquiv,
