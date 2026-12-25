@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Span.Complement
 import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
@@ -48,8 +49,6 @@ arbitrary finite set through a map `cls`, the coefficients over each fibre of `c
   the `A`-span of the family with the `R`-span of the subfamily.
 * `LinearIndependent.span_image_inter`: the spans of two subfamilies of a linearly independent
   family meet in the span of the common subfamily.
-* `Submodule.span_image_sup_span_image_compl`: the spans of two complementary subfamilies of any
-  family together are the span of the family.
 * `LinearIndependent.disjoint_span_image_of_isScalarTower`: the `A`-spans of two disjoint
   subfamilies of a family that is linearly independent over `R` meet in `0`.
 * `LinearIndependent.isCompl_submoduleOf_span_image`: the `A`-spans of two complementary subfamilies
@@ -161,12 +160,6 @@ end InterImage
 section ComplementaryImage
 
 open Submodule
-
-/-- The spans of the `v i` with `i ∈ s` and with `i ∉ s` together are the span of `v`. -/
-theorem Submodule.span_image_sup_span_image_compl {A M ι : Type*} [Semiring A] [AddCommMonoid M]
-    [Module A M] (v : ι → M) (s : Set ι) :
-    span A (v '' s) ⊔ span A (v '' sᶜ) = span A (Set.range v) := by
-  rw [← span_union, Set.image_union_image_compl_eq_range]
 
 namespace LinearIndependent
 
