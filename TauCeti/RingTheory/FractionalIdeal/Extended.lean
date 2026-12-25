@@ -31,7 +31,7 @@ namespace FractionalIdeal
 
 variable {R B K L : Type*} [CommRing R] [IsDedekindDomain R]
   [CommRing B] [IsDedekindDomain B] [Algebra R B] [Algebra.IsIntegral R B]
-  [Module.IsTorsionFree R B] [Field K] [Algebra R K] [IsFractionRing R K]
+  [Field K] [Algebra R K] [IsFractionRing R K]
   [Field L] [Algebra B L] [IsFractionRing B L]
   {hf : R⁰ ≤ Submonoid.comap (algebraMap R B) B⁰}
 
@@ -42,7 +42,10 @@ theorem count_extended_prime (v : HeightOneSpectrum R) (w : HeightOneSpectrum B)
     count L w (extended L hf (v.asIdeal : FractionalIdeal R⁰ K)) =
       if v = w.under R then (w.asIdeal.ramificationIdx R : ℤ) else 0 := by
   classical
-  have hmap : v.asIdeal.map (algebraMap R B) ≠ ⊥ := Ideal.map_ne_bot_of_ne_bot v.ne_bot
+  have hmap : v.asIdeal.map (algebraMap R B) ≠ ⊥ := by
+    obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot v.ne_bot
+    exact fun h ↦ nonZeroDivisors.ne_zero (hf (mem_nonZeroDivisors_of_ne_zero hx0))
+      ((Submodule.eq_bot_iff _).1 h _ (Ideal.mem_map_of_mem _ hx))
   rw [extended_coeIdeal_eq_map, count_coeIdeal L w hmap,
     Ideal.count_associates_factors_eq hmap w.isPrime w.ne_bot]
   split_ifs with h
@@ -73,7 +76,8 @@ theorem count_extended (I : FractionalIdeal R⁰ K) (w : HeightOneSpectrum B) :
   by_cases hI0 : I = 0
   · simp [hI0, count_zero]
   obtain ⟨I, rfl⟩ := isUnit_iff_ne_zero.mpr hI0
-  let E := Units.map (extendedHom L B : FractionalIdeal R⁰ K →+* FractionalIdeal B⁰ L).toMonoidHom
+  let E := Units.map
+    (extendedHom' L hf : FractionalIdeal R⁰ K →+* FractionalIdeal B⁰ L).toMonoidHom
   have hprime (v : HeightOneSpectrum R) (n : ℤ) :
       count L w (E (v.unitOfPrime K ^ n) : FractionalIdeal B⁰ L) =
         (w.asIdeal.ramificationIdx R : ℤ) *
