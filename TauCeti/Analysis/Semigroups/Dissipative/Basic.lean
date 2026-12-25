@@ -46,8 +46,7 @@ condition does need completeness.
 
 * `TauCeti.Semigroups.IsDissipative`, `TauCeti.Semigroups.IsMDissipative`: the dissipativity
   and m-dissipativity predicates.
-* `TauCeti.Semigroups.IsDissipative.smul_sub_surjective_of_lt_two_mul` and
-  `TauCeti.Semigroups.IsMDissipative.smul_sub_surjective`: on a Banach space the range
+* `TauCeti.Semigroups.IsMDissipative.smul_sub_surjective`: on a Banach space the range
   condition at one positive `lambda` propagates to every positive `lambda`.
 * `TauCeti.Semigroups.IsMDissipative.mem_continuousResolventSet` and
   `TauCeti.Semigroups.IsMDissipative.norm_resolvent_le`: every positive real is a resolvent
@@ -202,22 +201,6 @@ theorem isMDissipative_of_forall_norm_resolvent_le {A : X →ₗ.[ℝ] X}
 section CompleteSpace
 
 variable [CompleteSpace X]
-
-/-- **The range condition propagates along a Neumann series.** If `A` is dissipative and
-`lambda • I - A` maps `D(A)` onto `X`, then so does `mu • I - A` for every `mu` in the interval
-`(0, 2 lambda)`. -/
-theorem IsDissipative.smul_sub_surjective_of_lt_two_mul {A : X →ₗ.[ℝ] X} (hA : IsDissipative A)
-    {lambda mu : ℝ} (hlambda : 0 < lambda)
-    (hrange : Function.Surjective fun x : A.domain => lambda • (x : X) - A x)
-    (hmu : 0 < mu) (hmu' : mu < 2 * lambda) :
-    Function.Surjective fun x : A.domain => mu • (x : X) - A x := by
-  -- `lambda` is a resolvent point, and `lambda • I - A` is bounded below by `lambda`.
-  have hmem := LinearPMap.mem_continuousResolventSet_of_surjective_of_norm_le hrange hlambda
-    (hA lambda hlambda)
-  refine (LinearPMap.isResolventAt_resolvent (LinearPMap.mem_continuousResolventSet_of_norm_sub_lt
-    hmem (hA lambda hlambda) ?_)).smul_sub_surjective
-  rw [Real.norm_eq_abs, abs_lt]
-  constructor <;> linarith
 
 /-- The range condition of an m-dissipative operator holds at *every* positive `lambda`, not
 just at the one its definition provides. -/
