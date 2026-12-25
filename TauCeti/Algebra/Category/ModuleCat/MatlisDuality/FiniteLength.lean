@@ -85,16 +85,15 @@ include hE in
 /-- The dual of a left module has finite length over `R` exactly when the module has. -/
 theorem isFiniteLength_matlisDualObj_iff {M : ModuleCat.{max v w} A} :
     IsFiniteLength R (matlisDualObj R E M) ↔ IsFiniteLength R M := by
-  rw [← Module.length_ne_top_iff, ← Module.length_ne_top_iff,
-    (matlisDualObjLinearEquiv R E M).length_eq, length_linearMap_of_forall_isMaximal hE]
+  have e := (matlisDualObjEquiv R E M).restrictScalars R
+  exact Iff.trans ⟨e.isFiniteLength, e.symm.isFiniteLength⟩ (MatlisDual.isFiniteLength_iff hE)
 
 include hE in
 /-- The dual of a right module has finite length over `R` exactly when the module has. -/
 theorem isFiniteLength_matlisDualOpObj_iff {N : ModuleCat.{max v w} Aᵐᵒᵖ} :
     IsFiniteLength R (matlisDualOpObj R E N) ↔ IsFiniteLength R N := by
-  rw [← Module.length_ne_top_iff, ← Module.length_ne_top_iff,
-    ((matlisDualOpObjEquiv R E N).restrictScalars R).length_eq,
-    (equivLinearMap R E N).length_eq, length_linearMap_of_forall_isMaximal hE]
+  have e := (matlisDualOpObjEquiv R E N).restrictScalars R
+  exact Iff.trans ⟨e.isFiniteLength, e.symm.isFiniteLength⟩ (MatlisDual.isFiniteLength_iff hE)
 
 /-- **Matlis duality on classes of modules it exchanges.** If `P` and `Q` are classes of left and
 right `A`-modules of finite length over `R`, and `D_R` sends `P` into `Q` and `Q` into `P`, then

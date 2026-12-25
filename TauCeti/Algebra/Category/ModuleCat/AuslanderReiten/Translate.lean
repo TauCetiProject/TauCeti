@@ -258,7 +258,7 @@ theorem indecomposable_arInverseTranslate_iff (N : ModuleCat.{max u v w} A) [Mod
   exact (indecomposable_iff_isIndecomposableModule _).trans
     (((arInversePresentation R E N).isIndecomposableModule_rightTranspose_iff
       (arInversePresentation_isMinimal R E N)
-      (isFiniteLength_of_tower R (MatlisDual.isFiniteLength hE hN)) hiD).trans
+      (isFiniteLength_of_tower R ((MatlisDual.isFiniteLength_iff hE).mpr hN)) hiD).trans
         (not_congr ((moduleProjective_op_matlisDual_iff_injective hE).trans
           (Module.injective_iff_injective_object A N))))
 
