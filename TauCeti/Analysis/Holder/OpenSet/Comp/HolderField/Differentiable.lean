@@ -26,9 +26,9 @@ directions `(b, v)` the chain rule `b ∘ (p + j ∘ u) + (Da ∘ (p + j ∘ u))
 
 * `TauCeti.CkHolderSpaceOn.compDisplacedFieldFDeriv`: the candidate derivative, and
   `compDisplacedFieldFDeriv_apply`, its pointwise formula.
-* `TauCeti.CkHolderSpaceOn.hasFDerivAt_compDisplacedField`: the restriction map has this Fréchet
-  derivative.
-* `TauCeti.CkHolderSpaceOn.contDiffAt_one_compDisplacedField`: the restriction map is `C¹`.
+* `TauCeti.CkHolderSpaceOn.hasFDerivAt_compDisplacedFieldL_uncurry`: the restriction map has this
+  Fréchet derivative.
+* `TauCeti.CkHolderSpaceOn.contDiffAt_one_compDisplacedFieldL_uncurry`: the restriction map is `C¹`.
 -/
 
 public noncomputable section
@@ -96,7 +96,8 @@ private theorem hasFDerivAt_compDisplacedFieldL_apply (hk : 2 ≤ k)
 omit htube in
 /-- Candidate derivative of restriction in the coefficient and the displacement. It restricts the
 coefficient increment and applies the ambient derivative to the displacement increment.
-See `hasFDerivAt_compDisplacedField` for the domain on which it is the Fréchet derivative. -/
+See `hasFDerivAt_compDisplacedFieldL_uncurry` for the domain on which it is the Fréchet
+derivative. -/
 def compDisplacedFieldFDeriv (hk : 1 ≤ k)
     (z : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V) :
     CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V →L[ℝ] HolderSpace α X F :=
@@ -127,7 +128,7 @@ private theorem continuousAt_compDisplacedFieldFDeriv (hk : 2 ≤ k)
 differentiable in the coefficient and displacement at each pair with `‖u‖ < r`. The convex open
 set `Ω` must contain every `p x + j t` with `‖t‖ < r`. The derivative restricts the coefficient
 increment and applies the ambient derivative along the graph to the displaced increment. -/
-theorem hasFDerivAt_compDisplacedField (hk : 2 ≤ k)
+theorem hasFDerivAt_compDisplacedFieldL_uncurry (hk : 2 ≤ k)
     (z : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V) (hu : ‖z.2‖ < r) :
     HasFDerivAt (fun w : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V ↦
       compDisplacedFieldL hΩ p j (by omega : 1 ≤ k + 1) w.2 w.1)
@@ -150,7 +151,7 @@ theorem hasFDerivAt_compDisplacedField (hk : 2 ≤ k)
 the coefficient and displacement at each pair with `‖u‖ < r`. The convex open set `Ω` must
 contain every `p x + j t` with `‖t‖ < r`. The map takes values in bounded `α`-Hölder functions
 on `X`. -/
-theorem contDiffAt_one_compDisplacedField (hk : 2 ≤ k)
+theorem contDiffAt_one_compDisplacedFieldL_uncurry (hk : 2 ≤ k)
     (z : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V) (hu : ‖z.2‖ < r) :
     ContDiffAt ℝ 1 (fun w : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V ↦
       compDisplacedFieldL hΩ p j (by omega : 1 ≤ k + 1) w.2 w.1) z := by
@@ -158,6 +159,6 @@ theorem contDiffAt_one_compDisplacedField (hk : 2 ≤ k)
     isOpen_lt continuous_snd.norm continuous_const
   exact contDiffAt_one_iff.mpr ⟨_, _, hopen.mem_nhds hu,
     fun w hw ↦ (continuousAt_compDisplacedFieldFDeriv hΩ p j htube hk w hw).continuousWithinAt,
-    fun w hw ↦ hasFDerivAt_compDisplacedField hΩ p j htube hk w hw⟩
+    fun w hw ↦ hasFDerivAt_compDisplacedFieldL_uncurry hΩ p j htube hk w hw⟩
 
 end TauCeti.CkHolderSpaceOn
