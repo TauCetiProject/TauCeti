@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Ordered
 public import TauCeti.Data.List.MonomialWord
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import TauCeti.LinearAlgebra.Multilinear.Span
-import TauCeti.RingTheory.Adjoin.Polynomial.OrderedPowers
+import TauCeti.RingTheory.Adjoin.Polynomial.Basic
 
 /-!
 # Finite images of enveloping algebras from monic relations
@@ -101,9 +101,20 @@ theorem span_range_bounded_orderedPowerProducts_eq_top {n : ℕ} (e : Fin n → 
   apply top_unique
   rw [← span_range_orderedPowerProducts_eq_top R L S e he q hq, Submodule.span_le]
   rintro _ ⟨c, rfl⟩
-  simpa only [List.ofFn_eq_map, SetLike.mem_coe] using
-    TauCeti.Algebra.orderedPowerProduct_mem_span_bounded
-      (fun i => q (_root_.UniversalEnvelopingAlgebra.ι R (e i))) hp hpx c
+  classical
+  let x (i : Fin n) := q (_root_.UniversalEnvelopingAlgebra.ι R (e i))
+  let s (i : Fin n) : Set A := Set.range fun b : Fin (p i).natDegree ↦ x i ^ b.val
+  let product := MultilinearMap.mkPiAlgebraFin S n A
+  have hx (i : Fin n) : x i ^ c i ∈ Submodule.span S (s i) := by
+    simpa only [s, x, Polynomial.aeval_X_pow] using
+      (hp i).aeval_mem_span_pow (hpx i) (Polynomial.X ^ c i)
+  have hset : product '' Set.univ.pi s ⊆ Set.range (fun b : ∀ i, Fin (p i).natDegree ↦
+      ((List.finRange n).map fun i ↦ x i ^ (b i).val).prod) := by
+    rintro _ ⟨z, hz, rfl⟩
+    choose b hb using fun i ↦ hz i (Set.mem_univ i)
+    exact ⟨b, by simp only [product, MultilinearMap.mkPiAlgebraFin_apply, List.ofFn_eq_map, hb]⟩
+  simpa only [product, MultilinearMap.mkPiAlgebraFin_apply, List.ofFn_eq_map, SetLike.mem_coe] using
+    Submodule.span_mono hset (product.map_mem_span_image_pi s hx)
 
 end PowerProducts
 
