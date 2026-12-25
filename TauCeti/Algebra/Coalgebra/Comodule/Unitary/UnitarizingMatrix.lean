@@ -11,6 +11,7 @@ public import TauCeti.Algebra.HopfAlgebra.Integral.Haar
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.Algebra.Coalgebra.Subcomodule.Dual
+import TauCeti.Analysis.Matrix.PosDef.UnitaryDiagonal
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
@@ -43,10 +44,15 @@ positive. Rescaling `G` by `√(re (Tr G⁻¹) / re (Tr G))` produces the normal
 * `TauCeti.Comodule.conjTranspose_dualBasis_mul_unitarizingMatrix_mul` and
   `TauCeti.Comodule.conjTranspose_map_star_mul_unitarizingMatrix_mul`: Haar invariance
   `wᴴ Ft w = Ft` (and `(u.map star)ᴴ Ft (u.map star) = Ft` when `u` is unitary).
+* `TauCeti.Comodule.map_antipode_map_antipode_coefficientMatrix_mul`: `S² (u) * F = F * u` for a
+  unitary coefficient matrix `u` and `F = Ftᵀ`, when `h` is right invariant.
 * `TauCeti.Comodule.eq_unitarizingMatrix_of_posDef`: uniqueness of `Ft` on a simple comodule.
 * `TauCeti.AlgebraicHaar.posDef_unitarizingMatrix`,
-  `TauCeti.AlgebraicHaar.trace_unitarizingMatrix_eq_trace_inv`, and
-  `TauCeti.AlgebraicHaar.unitarizingMatrix_of_subsingleton`: specializations to `AlgebraicHaar A`.
+  `TauCeti.AlgebraicHaar.exists_transpose_unitarizingMatrix_eq`,
+  `TauCeti.AlgebraicHaar.trace_unitarizingMatrix_eq_trace_inv`,
+  `TauCeti.AlgebraicHaar.unitarizingMatrix_of_subsingleton`, and
+  `TauCeti.AlgebraicHaar.map_antipode_map_antipode_coefficientMatrix_mul`: specializations to
+  `AlgebraicHaar A`.
 
 ## References
 
@@ -250,6 +256,18 @@ theorem conjTranspose_map_star_mul_unitarizingMatrix_mul
   rw [← coefficientMatrix_dualBasis_of_mem_unitary b hu]
   exact conjTranspose_dualBasis_mul_unitarizingMatrix_mul hh b
 
+/-- **The square of the antipode on a unitary coefficient matrix.** If `u` is the coefficient matrix
+of a comodule in a basis where it is unitary and `h` is right invariant, then `S² (u) * F = F * u`,
+where `F` is the transpose of the normalized unitarizing matrix. -/
+theorem map_antipode_map_antipode_coefficientMatrix_mul
+    (hh : h.IsRightInvariantIntegral) (b : Basis ι ℂ M)
+    (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
+    ((coefficientMatrix (C := A) b).map (HopfAlgebra.antipode ℂ)).map (HopfAlgebra.antipode ℂ) *
+        (unitarizingMatrix h b)ᵀ.map (algebraMap ℂ A) =
+      (unitarizingMatrix h b)ᵀ.map (algebraMap ℂ A) * coefficientMatrix (C := A) b :=
+  b.map_antipode_map_antipode_mul_transpose_of_conjTranspose_map_star_mul_mul_eq hu
+    (conjTranspose_map_star_mul_unitarizingMatrix_mul hh b hu)
+
 /-- Inverted dual-basis invariance: `w * Ft⁻¹ * wᴴ = Ft⁻¹` for any right invariant integral `h`. -/
 theorem dualBasis_mul_unitarizingMatrix_inv_mul_conjTranspose [Module.Finite ℂ M]
     (hh : h.IsRightInvariantIntegral) (b : Basis ι ℂ M) :
@@ -363,6 +381,17 @@ theorem posDef_unitarizingMatrix (h : AlgebraicHaar A) (b : Basis ι ℂ M) :
     (unitarizingMatrix h.toLinearMap b).PosDef :=
   Comodule.posDef_unitarizingMatrix (fun _ ↦ h.map_star_mul_self_pos) b
 
+/-- For `h : AlgebraicHaar A`, the transpose of the unitarizing matrix of any finite basis is
+`U * D * Uᴴ` with `U` unitary and `D` diagonal with positive real entries. This is
+`Matrix.PosDef.exists_unitary_mul_diagonal_mul_conjTranspose` with the coercion `ℝ → ℂ` written
+as `Complex.ofReal`. -/
+theorem exists_transpose_unitarizingMatrix_eq (h : AlgebraicHaar A) (b : Basis ι ℂ M) :
+    ∃ (U : Matrix ι ι ℂ) (d : ι → ℝ), U ∈ unitary (Matrix ι ι ℂ) ∧
+      (∀ i, 0 < d i) ∧
+      (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ := by
+  simpa only [RCLike.ofReal_eq_complex_ofReal] using
+    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_mul_diagonal_mul_conjTranspose
+
 /-- For `h : AlgebraicHaar A`, the unitarizing matrix satisfies `Tr Ft = Tr Ft⁻¹`. -/
 theorem trace_unitarizingMatrix_eq_trace_inv (h : AlgebraicHaar A) (b : Basis ι ℂ M) :
     (unitarizingMatrix h.toLinearMap b).trace = (unitarizingMatrix h.toLinearMap b)⁻¹.trace :=
@@ -375,5 +404,14 @@ theorem unitarizingMatrix_of_subsingleton [Subsingleton ι] (h : AlgebraicHaar A
     (b : Basis ι ℂ M) :
     unitarizingMatrix h.toLinearMap b = 1 :=
   Comodule.unitarizingMatrix_of_subsingleton (fun _ ↦ h.map_star_mul_self_pos) b
+
+/-- For `h : AlgebraicHaar A` and a basis with unitary coefficient matrix `u`, the transpose `F` of
+the unitarizing matrix satisfies `S² (u) * F = F * u`. -/
+theorem map_antipode_map_antipode_coefficientMatrix_mul [StarCoalgebra ℂ A] (h : AlgebraicHaar A)
+    (b : Basis ι ℂ M) (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
+    ((coefficientMatrix (C := A) b).map (HopfAlgebra.antipode ℂ)).map (HopfAlgebra.antipode ℂ) *
+        (unitarizingMatrix h.toLinearMap b)ᵀ.map (algebraMap ℂ A) =
+      (unitarizingMatrix h.toLinearMap b)ᵀ.map (algebraMap ℂ A) * coefficientMatrix (C := A) b :=
+  Comodule.map_antipode_map_antipode_coefficientMatrix_mul h.isRightInvariantIntegral b hu
 
 end TauCeti.AlgebraicHaar

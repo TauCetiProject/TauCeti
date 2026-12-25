@@ -91,6 +91,8 @@ with a coefficient map that keeps the leading and trailing coefficients
 nonzero root `α` to `c / α`, keeping its multiplicity
 (`Polynomial.rootMultiplicity_scaleRoots_reverse`); when `p.coeff 0 ≠ 0` this holds at every
 point, including `0` (`Polynomial.rootMultiplicity_scaleRoots_reverse_of_coeff_zero_ne_zero`).
+Likewise, over a field with `p.coeff 0 ≠ 0`, the root multiset of the reversal is the image of that
+of `p` under inversion (`Polynomial.roots_reverse`).
 
 Over a field, reversal and reflection at a bound on the degree preserve splitting
 (`Polynomial.Splits.reverse`, `Polynomial.Splits.reflect`).
@@ -454,6 +456,23 @@ theorem rootMultiplicity_reverse [Field R] (p : R[X]) {a : R} (ha : a ≠ 0) :
     p.reverse.rootMultiplicity a⁻¹ = p.rootMultiplicity a := by
   simpa only [Units.val_inv_eq_inv_val, Units.val_mk0, reverse] using
     p.rootMultiplicity_reflect le_rfl (Units.mk0 a ha)
+
+/-- Over a field, if `p.coeff 0 ≠ 0` the roots of the reversal of `p` are the inverses of the roots
+of `p`, with multiplicity. Without the hypothesis the root `0` of `p` would be lost: `X.reverse = 1`
+has no roots. -/
+theorem roots_reverse [Field R] {p : R[X]} (h0 : p.coeff 0 ≠ 0) :
+    p.reverse.roots = p.roots.map (·⁻¹) := by
+  classical
+  have hp : p ≠ 0 := fun h ↦ h0 (by rw [h, coeff_zero])
+  ext a
+  conv_rhs => rw [← inv_inv a]
+  rw [Multiset.count_map_eq_count' _ _ inv_injective, count_roots, count_roots]
+  rcases eq_or_ne a 0 with rfl | ha
+  · rw [inv_zero, rootMultiplicity_eq_zero, rootMultiplicity_eq_zero]
+    · rwa [IsRoot.def, ← coeff_zero_eq_eval_zero]
+    · rw [IsRoot.def, ← coeff_zero_eq_eval_zero, coeff_zero_reverse]
+      exact leadingCoeff_ne_zero.2 hp
+  · rw [← rootMultiplicity_reverse p (inv_ne_zero ha), inv_inv]
 
 /-- If `p.coeff 0 ≠ 0`, rescaling the roots of the reversal of `p` by `c` gives the reflection of
 `p(c X)` at the degree of `p`: both have `X ^ k`-coefficient `p.coeff (d - k) * c ^ (d - k)`. -/

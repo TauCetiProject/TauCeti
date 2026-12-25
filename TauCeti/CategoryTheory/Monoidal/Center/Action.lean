@@ -191,7 +191,9 @@ private theorem isIso_actionLeftLaxLeftLinear_μₗ :
     ∀ (c : C) (m : M), IsIso (Functor.LaxLeftLinear.μₗ (actionLeft M X) c m) := fun c m =>
   ⟨⟨actionLineatorInv b c m, actionLineator_hom_inv b c m, actionLineator_inv_hom b c m⟩⟩
 
-/-- The action functor of an object with a half-braiding is left-linear. -/
+/-- The left-linear structure on the action functor `X ⊙ₗ -` for a half-braiding `b` on `X`.
+The lax lineator uses `(b.β c).inv` to move `c ⊗ X` to `X ⊗ c`, and the oplax lineator
+uses `(b.β c).hom` to move back. -/
 @[instance_reducible] noncomputable def actionLeftLeftLinear : (actionLeft M X).LeftLinear C :=
   letI := actionLeftLaxLeftLinear M b
   haveI := isIso_actionLeftLaxLeftLinear_μₗ M b
@@ -232,8 +234,9 @@ variable (R : Type*) [Semiring R] (C : Type*) [Category C] [MonoidalCategory C]
   [∀ X : C, (actionLeft M X).Linear R]
 
 variable {C} in
-/-- The action functor of an object `Z` of the centre, as a module endofunctor of `M` whose
-lineators move the acting object past `Z.1` with the inverse half-braiding. -/
+/-- The action functor `Z.1 ⊙ₗ -` of a central object `Z`, as a module endofunctor of `M`.
+Its lax lineator moves the acting object past `Z.1` with the inverse half-braiding, and its
+oplax lineator moves back with the half-braiding. -/
 @[expose] noncomputable def actionModuleFunctor (Z : Center C) : ModuleFunctor R C M M where
   toFunctor := actionLeft M Z.1
   isAdditive := inferInstance

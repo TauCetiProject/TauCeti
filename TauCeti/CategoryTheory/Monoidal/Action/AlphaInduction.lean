@@ -18,20 +18,22 @@ This makes `X ⊙ₗ -` a module endofunctor of `M`, and `X ↦ X ⊙ₗ -` a mo
 `α⁺ : B ⥤ Fun_B(M, M)` into the module endofunctors of `M`, whose tensor product is composition.
 Moving `c` past `X` with the inverse braiding `(β_ X c)⁻¹` instead gives the second
 alpha-induction functor `α⁻`, which is `α⁺` for the reverse braiding; the two functors agree when
-`B` is symmetric. Conventions in the literature differ by exchanging `α⁺` and `α⁻`.
+`B` is symmetric. Davydov–Nikshych §2.9 writes the lineators in the oplax direction and
+labels the two braidings oppositely to the convention used here.
 
 For an invertible module category over a braided fusion category the two functors are
-equivalences, and `(α⁻)⁻¹ ∘ α⁺` is the braided autoequivalence attached to it [Davydov–Nikshych];
-this file constructs the two functors and their monoidal structures.
+equivalences. With the signs used here, `(α⁺)⁻¹ ∘ α⁻` is the braided autoequivalence of
+Davydov–Nikshych. This file constructs the two functors and their monoidal structures.
 
 ## Main definitions
 
 * `MonoidalLeftAction.actionLeftLeftLinear M X`: the left-linear structure on `actionLeft M X`
-  whose lineators are built from the braiding.
+  whose lax lineator uses `(β_ c X).hom`.
 * `TauCeti.actionLeftModuleFunctor R M X`: the action functor of `X` as a module endofunctor.
 * `TauCeti.alphaInductionPlus R B M : B ⥤ ModuleFunctor R B M M`, with its monoidal structure,
   whose tensorator and unit are the inverse action associator and unitor.
-* `TauCeti.alphaInductionMinus R B M`: the same construction for the reverse braiding.
+* `TauCeti.alphaInductionMinus R B M`: the module endofunctor construction whose lax lineator
+  uses `(β_ X c).inv`.
 
 ## References
 
@@ -49,7 +51,9 @@ variable {B : Type*} [Category* B] [MonoidalCategory B] [BraidedCategory B]
   {M : Type*} [Category* M] [MonoidalLeftAction B M]
 
 variable (M) in
-/-- The action functor is left-linear for the half-braiding supplied by the reverse braiding. -/
+/-- The left-linear structure on the action functor `X ⊙ₗ -` for a braided category acting on
+`M`. The lax lineator moves `c ⊗ X` to `X ⊗ c` with `(β_ c X).hom`, and the oplax lineator
+moves back with `(β_ c X).inv`. -/
 @[instance_reducible] noncomputable def actionLeftLeftLinear (X : B) :
     (actionLeft M X).LeftLinear B :=
   letI := reverseBraiding B
@@ -87,9 +91,9 @@ section Braided
 variable [BraidedCategory B]
 
 variable {B} in
-/-- The action functor `X ⊙ₗ -` of an object `X` of a braided monoidal category `B` acting on `M`,
-as a module endofunctor of `M` with the lineators `actionLeftLeftLinear M X` built from the
-braiding. -/
+/-- The action functor `X ⊙ₗ -` as a module endofunctor of `M`. Its left-linear structure
+`actionLeftLeftLinear M X` has lax lineator given by `(β_ c X).hom` and oplax lineator
+given by `(β_ c X).inv`, between the action associators. -/
 @[expose] noncomputable def actionLeftModuleFunctor (X : B) : ModuleFunctor R B M M :=
   letI := reverseBraiding B
   Center.actionModuleFunctor R M (Center.ofBraidedObj X)
@@ -118,16 +122,19 @@ with the inverse braiding. -/
 
 end
 
-/-- The centre action restricted along the braided lift is negative alpha-induction. -/
+/-- The alpha-induction functor `α⁻ : B ⥤ Fun_B(M, M)` sends `X` to the action functor
+`X ⊙ₗ -` as a module endofunctor. The lax lineator moves `c ⊗ X` to `X ⊗ c` with
+`(β_ X c).inv`, and the oplax lineator moves back with `(β_ X c).hom`.
+This is the central action restricted along `Center.ofBraided B`. -/
 @[expose] noncomputable def alphaInductionMinus : B ⥤ ModuleFunctor R B M M :=
   Center.ofBraided B ⋙ Center.actionFunctor R B M
 
 noncomputable instance instMonoidalAlphaInductionMinus : (alphaInductionMinus R B M).Monoidal :=
   inferInstanceAs ((Center.ofBraided B ⋙ Center.actionFunctor R B M).Monoidal)
 
-/-- The alpha-induction functor `α⁺ : B ⥤ Fun_B(M, M)` of a braided monoidal category `B` acting
-on `M`: it sends `X` to the action functor `X ⊙ₗ -`, made a module functor by moving the acting
-object past `X` with the braiding. -/
+/-- The alpha-induction functor `α⁺ : B ⥤ Fun_B(M, M)` sends `X` to the action functor
+`X ⊙ₗ -` as a module endofunctor. The lax lineator moves `c ⊗ X` to `X ⊗ c` with
+`(β_ c X).hom`, and the oplax lineator moves back with `(β_ c X).inv`. -/
 @[expose] noncomputable def alphaInductionPlus : B ⥤ ModuleFunctor R B M M :=
   letI := reverseBraiding B
   Center.ofBraided B ⋙ Center.actionFunctor R B M
