@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Polynomial.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.LeviForm.MeanValue
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -31,8 +32,8 @@ that is little-o of `z²` is affine, with its value and derivative at zero as co
 (`Differentiable.eq_affine_of_isLittleO_sq`). This strict-growth form of Liouville's theorem
 identifies the exponent in an order-one Hadamard factorization.
 
-An entire function with values in a Banach space that is `O(z)` at infinity and `o(z)` along some
-nontrivial filter tending to infinity, for example because it is bounded on a half-plane, is
+An entire function with values in a complex normed space that is `O(z)` at infinity and `o(z)` along
+some nontrivial filter tending to infinity, for example because it is bounded on a half-plane, is
 constant (`Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id`).
 
 An entire function whose iterated derivatives at `0` vanish beyond order `n` is the polynomial of
@@ -86,10 +87,9 @@ end Differentiable
 
 open Complex Bornology Asymptotics
 
-/-- **Liouville's theorem at linear growth.** An entire function `f` with values in a complex Banach
-space that is `O(z)` at infinity, and `o(z)` along some nontrivial filter `l` tending to infinity,
-is constant. -/
-theorem Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id {E : Type*}
+/-- The case of a complete space of
+`Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id`. -/
+private theorem apply_eq_apply_of_isBigO_id_of_isLittleO_id_aux {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E} {l : Filter ℂ}
     [l.NeBot] (hf : Differentiable ℂ f) (hO : f =O[cobounded ℂ] (fun z ↦ z))
     (hl : l ≤ cobounded ℂ) (ho : f =o[l] (fun z ↦ z)) (z w : ℂ) : f z = f w := by
@@ -122,6 +122,20 @@ theorem Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id {E : Type*}
     rw [hc, hc0, Function.const_apply, smul_zero] at h
     exact sub_eq_zero.1 h.symm
   rw [key z, key w]
+
+/-- **Liouville's theorem at linear growth.** An entire function `f` with values in a complex normed
+space that is `O(z)` at infinity, and `o(z)` along some nontrivial filter `l` tending to infinity,
+is constant. -/
+theorem Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E} {l : Filter ℂ}
+    [l.NeBot] (hf : Differentiable ℂ f) (hO : f =O[cobounded ℂ] (fun z ↦ z))
+    (hl : l ≤ cobounded ℂ) (ho : f =o[l] (fun z ↦ z)) (z w : ℂ) : f z = f w := by
+  let e : E →ₗᵢ[ℂ] UniformSpace.Completion E := UniformSpace.Completion.toComplₗᵢ
+  have he (x : E) : ‖e x‖ = ‖x‖ := e.norm_map x
+  exact e.injective (apply_eq_apply_of_isBigO_id_of_isLittleO_id_aux (f := fun z ↦ e (f z))
+    (e.toContinuousLinearMap.differentiable.comp hf)
+    (IsBigO.of_norm_left (by simpa only [he] using hO.norm_left)) hl
+    (IsLittleO.of_norm_left (by simpa only [he] using ho.norm_left)) z w)
 
 /-- An entire function that is little-o of `z ^ (n + 1)` is a polynomial of degree at most `n`. -/
 theorem Differentiable.exists_eq_polynomial_eval_of_isLittleO_pow {n : ℕ} {f : ℂ → ℂ}

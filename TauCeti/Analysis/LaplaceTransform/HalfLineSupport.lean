@@ -58,7 +58,7 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E} {G : ℂ → E} {h : ℝ}
 
 /-- An entire function bounded by `M` for `Re z ≤ 1` and by `M ‖z‖` for `Re z ≥ 1` is constant. -/
-private theorem apply_eq_apply_of_norm_le [CompleteSpace E] {K : ℂ → E} {M : ℝ}
+private theorem apply_eq_apply_of_norm_le {K : ℂ → E} {M : ℝ}
     (hK : Differentiable ℂ K) (h₁ : ∀ z : ℂ, z.re ≤ 1 → ‖K z‖ ≤ M)
     (h₂ : ∀ z : ℂ, 1 ≤ z.re → ‖K z‖ ≤ M * ‖z‖) (z w : ℂ) : K z = K w := by
   have hM : 0 ≤ M := (norm_nonneg _).trans (h₁ 0 (by simp))
@@ -82,8 +82,7 @@ private theorem apply_eq_apply_of_norm_le [CompleteSpace E] {K : ℂ → E} {M :
 
 /-- The bound on `e^{hz} (w - ∫₀^h e^{-zt} f(t) dt)` for `Re z ≤ 1` when `w` satisfies the growth
 bound with constant `C`. -/
-private theorem norm_cexp_smul_sub_le {C : ℝ} {z : ℂ} {w : E} (hh : 0 ≤ h)
-    (hf : IntervalIntegrable f volume 0 h) (hz : z.re ≤ 1)
+private theorem norm_cexp_smul_sub_le {C : ℝ} {z : ℂ} {w : E} (hh : 0 ≤ h) (hz : z.re ≤ 1)
     (hw : ‖w‖ ≤ C * Real.exp (h * max 0 (-z.re))) :
     ‖cexp (z * h) • (w - ∫ t in (0 : ℝ)..h, cexp (-z * t) • f t)‖ ≤
       Real.exp h * (C + ∫ t in (0 : ℝ)..h, ‖f t‖) := by
@@ -98,39 +97,39 @@ private theorem norm_cexp_smul_sub_le {C : ℝ} {z : ℂ} {w : E} (hh : 0 ≤ h)
         rw [norm_smul, Complex.norm_exp, Complex.re_mul_ofReal]
         gcongr
         exact (norm_sub_le _ _).trans
-          (add_le_add hw (norm_intervalIntegral_cexp_neg_mul_smul_le hh hf z))
+          (add_le_add hw (norm_intervalIntegral_cexp_neg_mul_smul_le hh z))
     _ = Real.exp (z.re * h + h * max 0 (-z.re)) * (C + I) := by rw [Real.exp_add]; ring
     _ ≤ Real.exp h * (C + I) := by gcongr
 
-variable [CompleteSpace E]
+/-- If the truncated Laplace integrals of `f` at `z`, `Re z > 0`, converge to `F` and the primitive
+of `f` is bounded, then `e^{hz} (F - ∫₀^h e^{-zt} f(t) dt)` is `z` times the Laplace transform of
+`T ↦ ∫_h^{h+T} f`. -/
+private theorem cexp_smul_sub_eq_smul_integral {B : ℝ} {z : ℂ} {F : E} (hh : 0 ≤ h)
+    (hf : LocallyIntegrableOn f (Ici 0)) (hz : 0 < z.re)
+    (hB : ∀ T, 0 ≤ T → ‖∫ t in h..h + T, f t‖ ≤ B)
+    (hF : Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-z * t) • f t) atTop (𝓝 F)) :
+    cexp (z * h) • (F - ∫ t in (0 : ℝ)..h, cexp (-z * t) • f t) =
+      z • ∫ T in Ioi (0 : ℝ), cexp (-z * T) • ∫ t in h..h + T, f t := by
+  have hfi {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :=
+    hf.intervalIntegrable (ordConnected_Ici.uIcc_subset ha hb)
+  have hzi {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :=
+    (intervalIntegrable_cexp_neg_mul_smul_iff z).2 (hfi ha hb)
+  have hshift (u : ℝ → E) (T : ℝ) : ∫ t in (0 : ℝ)..T, u (h + t) = ∫ t in h..h + T, u t := by
+    rw [intervalIntegral.integral_comp_add_left, add_zero]
+  simp only [← hshift f] at hB ⊢
+  refine tendsto_nhds_unique ?_ (tendsto_intervalIntegral_cexp_neg_mul_smul (fun T hT ↦ ?_) hB hz)
+  · refine (((hF.comp (tendsto_atTop_add_const_left atTop h tendsto_id)).sub_const _).const_smul
+      (cexp (z * h))).congr' ((eventually_ge_atTop 0).mono fun T hT ↦ ?_)
+    simp only [Function.comp_apply, id]
+    rw [intervalIntegral.integral_interval_sub_left (hzi le_rfl (add_nonneg hh hT))
+      (hzi le_rfl hh), ← intervalIntegral.integral_smul, ← hshift]
+    refine intervalIntegral.integral_congr fun t _ ↦ ?_
+    simp only [smul_smul, ← Complex.exp_add]
+    push_cast
+    ring_nf
+  · simpa using (hfi hh (add_nonneg hh hT)).comp_add_left h
 
-/-- If the primitive `Q` of `q` is bounded on `[0, ∞)`, then for `Re z > 0` the truncated Laplace
-integrals of `q` converge to `z` times the Laplace transform of `Q`. -/
-private theorem tendsto_intervalIntegral_cexp_neg_mul_smul {q Q : ℝ → E} {B : ℝ} {z : ℂ}
-    (hq : ∀ T, 0 ≤ T → IntervalIntegrable q volume 0 T)
-    (hQ : ∀ T, 0 ≤ T → Q T = ∫ t in (0 : ℝ)..T, q t) (hQc : ContinuousOn Q (Ici 0))
-    (hB : ∀ T, 0 ≤ T → ‖Q T‖ ≤ B) (hz : 0 < z.re) :
-    Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-z * t) • q t) atTop
-      (𝓝 (z • ∫ t in Ioi (0 : ℝ), cexp (-z * t) • Q t)) := by
-  have hQ0 : Q 0 = 0 := by simpa using hQ 0 le_rfl
-  have hint : IntegrableOn (fun t : ℝ ↦ cexp (-z * t) • Q t) (Ioi 0) :=
-    integrable_cexp_neg_mul_smul_of_norm_le_mul_exp (σ := 0) (M := B)
-      ((hQc.mono Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi)
-      ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ by simpa using hB t (le_of_lt ht)) hz
-  have hbd : Tendsto (fun T : ℝ ↦ cexp (-z * T) • Q T) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' (a := fun T ↦ B * Real.exp (-(z.re * T)))
-      ((eventually_ge_atTop 0).mono fun T hT ↦ ?_) ?_
-    · simpa using norm_cexp_neg_mul_smul_le_mul_exp (s := z) (σ := 0) (M := B) (f := Q) (t := T)
-        (by simpa using hB T hT)
-    · simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-        (tendsto_id.const_mul_atTop hz)).const_mul B
-  have hlim := hbd.add
-    ((intervalIntegral_tendsto_integral_Ioi 0 hint tendsto_id).const_smul z)
-  rw [zero_add] at hlim
-  refine hlim.congr' ((eventually_ge_atTop 0).mono fun T hT ↦ ?_)
-  have hparts := intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral (f := Q) z hT
-    (hq T hT) fun t ht ↦ by rw [hQ0, zero_add, hQ t ht.1]
-  simp only [id, hparts, hQ0, sub_zero]
+variable [CompleteSpace E]
 
 /-- A bounded continuous function `Q` on `[0, ∞)` with `Q(0) = 0` whose Laplace transform is `k / x`
 at every `x > 0` vanishes. -/
@@ -168,37 +167,6 @@ private theorem eq_zero_of_forall_smul_integral_eq {Q : ℝ → E} {B : ℝ} {k 
   · exact hQ0
   · exact (heq ht).trans hk0
 
-/-- If the truncated Laplace integrals of `f` at `z`, `Re z > 0`, converge to `F` and the primitive
-of `f` is bounded, then `e^{hz} (F - ∫₀^h e^{-zt} f(t) dt)` is `z` times the Laplace transform of
-`T ↦ ∫_h^{h+T} f`. -/
-private theorem cexp_smul_sub_eq_smul_integral {B : ℝ} {z : ℂ} {F : E} (hh : 0 ≤ h)
-    (hf : LocallyIntegrableOn f (Ici 0)) (hz : 0 < z.re)
-    (hB : ∀ T, 0 ≤ T → ‖∫ t in h..h + T, f t‖ ≤ B)
-    (hF : Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-z * t) • f t) atTop (𝓝 F)) :
-    cexp (z * h) • (F - ∫ t in (0 : ℝ)..h, cexp (-z * t) • f t) =
-      z • ∫ T in Ioi (0 : ℝ), cexp (-z * T) • ∫ t in h..h + T, f t := by
-  have hfi {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :=
-    hf.intervalIntegrable (ordConnected_Ici.uIcc_subset ha hb)
-  have hzi {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :=
-    (intervalIntegrable_cexp_neg_mul_smul_iff z).2 (hfi ha hb)
-  have hshift (u : ℝ → E) (T : ℝ) : ∫ t in (0 : ℝ)..T, u (h + t) = ∫ t in h..h + T, u t := by
-    rw [intervalIntegral.integral_comp_add_left, add_zero]
-  have hc : ContinuousOn (fun T ↦ ∫ t in h..h + T, f t) (Ici 0) :=
-    (hf.continuousOn_primitive_of_ordConnected ordConnected_Ici h).comp
-      (by fun_prop) fun t (ht : 0 ≤ t) ↦ add_nonneg hh ht
-  refine tendsto_nhds_unique ?_ (tendsto_intervalIntegral_cexp_neg_mul_smul
-    (q := fun t ↦ f (h + t)) (fun T hT ↦ ?_) (fun T _ ↦ (hshift f T).symm) hc hB hz)
-  · refine (((hF.comp (tendsto_atTop_add_const_left atTop h tendsto_id)).sub_const _).const_smul
-      (cexp (z * h))).congr' ((eventually_ge_atTop 0).mono fun T hT ↦ ?_)
-    simp only [Function.comp_apply, id]
-    rw [intervalIntegral.integral_interval_sub_left (hzi le_rfl (add_nonneg hh hT))
-      (hzi le_rfl hh), ← intervalIntegral.integral_smul, ← hshift]
-    refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    simp only [smul_smul, ← Complex.exp_add]
-    push_cast
-    ring_nf
-  · simpa using (hfi hh (add_nonneg hh hT)).comp_add_left h
-
 /-- The case `s₀ = 0` of `TauCeti.ae_eq_zero_Ioi_of_norm_le_mul_exp`. -/
 private theorem ae_eq_zero_Ioi_of_norm_le_mul_exp_aux {B C : ℝ} (hh : 0 ≤ h)
     (hf : LocallyIntegrableOn f (Ici 0)) (hB : ∀ T, 0 ≤ T → ‖∫ t in (0 : ℝ)..T, f t‖ ≤ B)
@@ -235,7 +203,7 @@ private theorem ae_eq_zero_Ioi_of_norm_le_mul_exp_aux {B C : ℝ} (hh : 0 ≤ h)
     refine hbound.trans ?_
     simpa using div_le_self hB0 hz
   have hconst := apply_eq_apply_of_norm_le hK
-    (fun z hz ↦ (norm_cexp_smul_sub_le hh (hfi le_rfl hh) hz (hC z)).trans
+    (fun z hz ↦ (norm_cexp_smul_sub_le hh hz (hC z)).trans
       (le_max_left _ (B + B)))
     fun z hz ↦ (hright z hz).trans (by gcongr; exact le_max_right _ _)
   have hQ0 (T : ℝ) (hT : 0 ≤ T) : Q T = 0 :=
@@ -245,10 +213,11 @@ private theorem ae_eq_zero_Ioi_of_norm_le_mul_exp_aux {B C : ℝ} (hh : 0 ≤ h)
     (fun T hT ↦ hfi hh (hh.trans hT)) fun T hT ↦ ?_
   simpa [Q] using hQ0 (T - h) (sub_nonneg.2 hT)
 
-/-- **A growth bound on the Laplace transform bounds the support.** Let `f` be locally integrable on
-`[0, ∞)` with bounded truncated integrals `∫₀^T e^{-s₀t} f(t) dt`, and let `G` be an entire function
-that equals the Laplace transform of `f`, as a limit of truncated integrals, for `Re s > Re s₀`. If
-`‖G(s)‖ ≤ C e^{h max(0, -Re s)}` for all `s`, then `f` vanishes almost everywhere on `(h, ∞)`. -/
+/-- **A growth bound on the Laplace transform bounds the support.** Let `h ≥ 0`, let `f` be
+locally integrable on `[0, ∞)` with bounded truncated integrals `∫₀^T e^{-s₀t} f(t) dt`, and let `G`
+be an entire function that equals the Laplace transform of `f`, as a limit of truncated integrals,
+for `Re s > Re s₀`. If `‖G(s)‖ ≤ C e^{h max(0, -Re s)}` for all `s`, then `f` vanishes almost
+everywhere on `(h, ∞)`. -/
 theorem ae_eq_zero_Ioi_of_norm_le_mul_exp {s₀ : ℂ} {B C : ℝ} (hh : 0 ≤ h)
     (hf : LocallyIntegrableOn f (Ici 0))
     (hB : ∀ T : ℝ, 0 ≤ T → ‖∫ t in (0 : ℝ)..T, cexp (-s₀ * t) • f t‖ ≤ B)
@@ -293,7 +262,7 @@ theorem ae_eq_zero_Ioi_iff_exists_entire {s₀ : ℂ} {F₀ : E} (hh : 0 ≤ h)
     hf.intervalIntegrable (ordConnected_Ici.uIcc_subset ha hb)
   refine ⟨fun h0 ↦ ⟨fun s ↦ ∫ t in (0 : ℝ)..h, cexp (-s * t) • f t,
     differentiable_intervalIntegral_cexp_neg_mul_smul, fun s _ ↦ ?_, ∫ t in (0 : ℝ)..h, ‖f t‖,
-    fun s ↦ (norm_intervalIntegral_cexp_neg_mul_smul_le hh (hfi le_rfl hh) s).trans_eq
+    fun s ↦ (norm_intervalIntegral_cexp_neg_mul_smul_le hh s).trans_eq
       (mul_comm _ _)⟩, ?_⟩
   · -- The truncated integrals are constant for `T ≥ h`.
     refine tendsto_const_nhds.congr' ((eventually_ge_atTop h).mono fun T hT ↦ ?_)

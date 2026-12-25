@@ -39,8 +39,9 @@ integrals from its endpoint.
   `ρ (t, t + δ] / δ` tending to zero at almost every `t`.
 * `MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a locally
   integrable function with vanishing interval integrals is zero almost everywhere.
-* `MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero`: a function on `(a, ∞)` whose
-  integrals `∫ t in a..T, f t` all vanish is zero almost everywhere there.
+* `MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero`: a function that is
+  interval integrable on `[a, T]` for every `T ≥ a` and whose integrals `∫ t in a..T, f t` all
+  vanish is zero almost everywhere on `(a, ∞)`.
 -/
 
 public section

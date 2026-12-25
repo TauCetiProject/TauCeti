@@ -86,12 +86,19 @@ theorem differentiable_intervalIntegral_mul_cexp_neg_mul {a b : ℝ} :
   simpa only [smul_eq_mul, mul_comm (f _)] using
     differentiable_intervalIntegral_cexp_neg_mul_smul (f := f)
 
-/-- The truncated Laplace transform `∫ t in 0..T, exp (-z t) • f t` is at most `∫ t in 0..T, ‖f t‖`
-for `0 ≤ re z`, and at most `exp (-T re z)` times this for `re z ≤ 0`. -/
+/-- For `0 ≤ T`, the norm of the truncated Laplace transform `∫ t in 0..T, exp (-z t) • f t` is at
+most `∫ t in 0..T, ‖f t‖` for `0 ≤ re z`, and at most `exp (-T re z)` times this for `re z ≤ 0`. No
+integrability is assumed: if `f` is not interval integrable on `[0, T]`, the transform is `0`. -/
 theorem norm_intervalIntegral_cexp_neg_mul_smul_le {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {f : ℝ → E} (hT : 0 ≤ T) (hf : IntervalIntegrable f volume 0 T) (z : ℂ) :
+    [NormedSpace ℂ E] {f : ℝ → E} (hT : 0 ≤ T) (z : ℂ) :
     ‖∫ t in (0 : ℝ)..T, cexp (-z * t) • f t‖ ≤
       Real.exp (T * max 0 (-z.re)) * ∫ t in (0 : ℝ)..T, ‖f t‖ := by
+  by_cases hf : IntervalIntegrable f volume 0 T
+  swap
+  · rw [intervalIntegral.integral_undef ((intervalIntegrable_cexp_neg_mul_smul_iff z).not.mpr hf),
+      norm_zero]
+    exact mul_nonneg (Real.exp_pos _).le
+      (intervalIntegral.integral_nonneg hT fun _ _ ↦ norm_nonneg _)
   rw [← intervalIntegral.integral_const_mul]
   refine intervalIntegral.norm_integral_le_of_norm_le hT (.of_forall fun t ht ↦ ?_)
     (hf.norm.const_mul _)
