@@ -268,15 +268,13 @@ private theorem pos_of_dirichletForm_ofSmooth_eq [PreconnectedSpace M] {μ₀ q 
     (f := 0) (continuous_const.mul
       ((CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature.sub
         (continuous_const.mul (hu.rpow_const fun _ ↦ .inr (by linarith))))) MemLp.zero
-    (fun _ ↦ le_rfl) hu hwu hu_nonneg fun φ ↦ ?_).resolve_left fun h ↦ hp (congrFun h p)) x
+    Filter.EventuallyLE.rfl hu hwu hu_nonneg fun φ ↦ ?_).resolve_left fun h ↦ hp (congrFun h p)) x
   simp only [Pi.zero_apply, zero_mul, integral_zero]
   rw [hw φ, add_eq_zero_iff_eq_neg, ← integral_neg]
   refine integral_congr_ae ?_
   filter_upwards [hwu] with y hy
-  have h : u y ^ (q - 1) = u y ^ (q - 2) * u y := by
-    rw [← Real.rpow_add_one' (hu_nonneg y) (by linarith)]
-    ring_nf
-  rw [hy, h]
+  rw [hy, ← Real.abs_rpow_sub_two_mul_of_nonneg (one_lt_two.trans_le hq).ne' (hu_nonneg y),
+    abs_of_nonneg (hu_nonneg y)]
   ring
 
 /-- **Smoothness and positivity of weak solutions of Yamabe-type equations.** On a closed connected

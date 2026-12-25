@@ -16,15 +16,15 @@ import TauCeti.MeasureTheory.Measure.OpenPos
 
 Let `M` be a closed manifold with a continuous Riemannian metric, Riemannian volume `dV` and
 Sobolev space `H¹(M)` (`TauCeti.Manifold.SobolevH1`), let `V : M → ℝ` be continuous and let
-`f ∈ L²(M)` be nonnegative. Suppose that `w ∈ H¹(M)` weakly solves the Schrödinger equation
-`Δ⁺w + V w = f`, that is
+`f ∈ L²(M)` be nonnegative almost everywhere. Suppose that `w ∈ H¹(M)` weakly solves the
+Schrödinger equation `Δ⁺w + V w = f`, that is
 
 `D(w, φ) + ∫ V w φ dV = ∫ f φ dV` for every smooth `φ`,
 
 where `D` is the Dirichlet form, and that `w` agrees almost everywhere with a continuous
 nonnegative function `u`. If `M` is connected, then either `u` vanishes identically or `u` is
 positive everywhere (`TauCeti.Manifold.SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq`).
-Thus `w` need only be a weak supersolution, `Δ⁺w + V w ≥ 0`.
+Thus `w` may be any weak supersolution whose defect `Δ⁺w + V w` is a nonnegative `L²` function.
 
 No sign condition on `V` is needed, and `u` is only assumed continuous, not `C²`: this is the
 weak counterpart of the classical strong maximum principle
@@ -85,7 +85,7 @@ private theorem IsChartPDEData.ae_eq_zero_of_dirichletForm_add_eq
     [Nonempty (Fin (finrank ℝ E))] {q : M} {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) q Ω T)
     {V f : M → ℝ} (hV : Continuous V) (hf : MemLp f 2 (riemannianVolume I M))
-    (hf0 : ∀ x, 0 ≤ f x) {w : SobolevH1 I M}
+    (hf0 : 0 ≤ᵐ[riemannianVolume I M] f) {w : SobolevH1 I M}
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) +
         ∫ x, V x * toLp w x * φ x ∂riemannianVolume I M =
       ∫ x, f x * φ x ∂riemannianVolume I M)
@@ -105,9 +105,12 @@ private theorem IsChartPDEData.ae_eq_zero_of_dirichletForm_add_eq
       0 ≤ PDE.energyFormH1 (chartMatrix (I := I) q) 0 (chartWeighted (I := I) q V) (T w)
         (v : W1p volume Ω 2) := by
     rw [d.energyFormH1_eq_setIntegral_of_dirichletForm_add_eq hV hf hw]
-    refine integral_nonneg_of_ae (hv.mono fun y hy ↦ mul_nonneg ?_ hy)
-    rw [chartWeighted_apply]
-    exact mul_nonneg (chartVolumeDensity_nonneg _ _) (hf0 _)
+    have hfabs := (ae_eq_restrict_chartSet_iff q d.mapsTo_target).1
+      (ae_restrict_of_ae (hf0.mono fun x hx ↦ (abs_of_nonneg hx).symm))
+    refine integral_nonneg_of_ae ?_
+    filter_upwards [hv, hfabs] with y hy hfy
+    rw [chartWeighted_apply, hfy]
+    exact mul_nonneg (mul_nonneg (chartVolumeDensity_nonneg _ _) (abs_nonneg _)) hy
   obtain ⟨lam, Lam, hell⟩ := d.exists_uniformlyEllipticOn
   obtain ⟨C, hC⟩ := d.exists_norm_chartWeighted_le hV
   -- Since `g` vanishes at `y₀`, the essential infimum of the reading of `w` on balls about `y₀`
@@ -138,7 +141,7 @@ weak solution of `Δ⁺w + V w = f` with `f ≥ 0` which vanishes at a point van
 neighbourhood of it. -/
 private theorem eventually_eq_zero_of_dirichletForm_add_eq [Nonempty (Fin (finrank ℝ E))]
     {V f : M → ℝ} (hV : Continuous V) (hf : MemLp f 2 (riemannianVolume I M))
-    (hf0 : ∀ x, 0 ≤ f x) {w : SobolevH1 I M} {u : M → ℝ} (hu : Continuous u)
+    (hf0 : 0 ≤ᵐ[riemannianVolume I M] f) {w : SobolevH1 I M} {u : M → ℝ} (hu : Continuous u)
     (hwu : toLp w =ᵐ[riemannianVolume I M] u) (hu0 : ∀ x, 0 ≤ u x)
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) +
         ∫ x, V x * toLp w x * φ x ∂riemannianVolume I M =
@@ -171,13 +174,13 @@ private theorem eventually_eq_zero_of_dirichletForm_add_eq [Nonempty (Fin (finra
 
 /-- **The strong maximum principle for weak solutions on a closed manifold.** Let `M` be a
 connected closed manifold with a continuous Riemannian metric, let `V : M → ℝ` be continuous, let
-`f ∈ L²(M)` be nonnegative, and let `w ∈ H¹(M)` weakly solve `Δ⁺w + V w = f`, that is
-`D(w, φ) + ∫ V w φ dV = ∫ f φ dV` for every smooth `φ`. If `w` agrees almost everywhere with a
-continuous nonnegative function `u`, then either `u = 0` or `u` is positive everywhere. No sign
-condition on `V` is needed. -/
+`f ∈ L²(M)` be nonnegative almost everywhere, and let `w ∈ H¹(M)` weakly solve `Δ⁺w + V w = f`,
+that is `D(w, φ) + ∫ V w φ dV = ∫ f φ dV` for every smooth `φ`. If `w` agrees almost everywhere
+with a continuous nonnegative function `u`, then either `u = 0` or `u` is positive everywhere. No
+sign condition on `V` is needed. -/
 theorem eq_zero_or_forall_pos_of_dirichletForm_add_eq [PreconnectedSpace M] {V f : M → ℝ}
-    (hV : Continuous V) (hf : MemLp f 2 (riemannianVolume I M)) (hf0 : ∀ x, 0 ≤ f x)
-    {w : SobolevH1 I M} {u : M → ℝ} (hu : Continuous u)
+    (hV : Continuous V) (hf : MemLp f 2 (riemannianVolume I M))
+    (hf0 : 0 ≤ᵐ[riemannianVolume I M] f) {w : SobolevH1 I M} {u : M → ℝ} (hu : Continuous u)
     (hwu : toLp w =ᵐ[riemannianVolume I M] u) (hu0 : ∀ x, 0 ≤ u x)
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) +
         ∫ x, V x * toLp w x * φ x ∂riemannianVolume I M =
