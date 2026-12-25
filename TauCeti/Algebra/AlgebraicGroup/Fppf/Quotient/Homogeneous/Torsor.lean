@@ -22,9 +22,8 @@ The base ring, ambient group, subgroup, and value algebras may all be nonreduced
 On sections, the fibres of `fppfHomogeneousQuotientProjection` are the left cosets
 (`fppfHomogeneousQuotientProjection_app_eq_iff`).
 
-The action and product comparisons are those of
-`TauCeti.CommHopfAlgCat.pointwiseQuotientTorsorAction` and
-`TauCeti.CommHopfAlgCat.fppfQuotientTorsorProductIso`.
+The map `(g, n) ↦ gn` is `TauCeti.rightTranslationAlong` of the inclusion of `N`, and the product
+comparison is `TauCeti.CommHopfAlgCat.fppfQuotientTorsorProductIso`.
 
 ## References
 
@@ -52,7 +51,7 @@ variable (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
 theorem isPullback_homogeneousQuotientPresheafTorsor :
     IsPullback
       (CartesianMonoidalCategory.fst _ _)
-      (pointwiseQuotientTorsorAction H I)
+      (rightTranslationAlong (pointsPresheafGrpMap (mkQuotient H I)).hom.hom)
       (eqToHom ((pointsPresheafGrp_X_eq H).trans
         (pointsGroupPresheaf_ulift_forget_eq_pointsPresheaf_ulift H)) ≫
           homogeneousQuotientPresheafProjection H I)
@@ -67,7 +66,7 @@ theorem isPullback_homogeneousQuotientPresheafTorsor :
           homogeneousQuotientPresheafProjection H I).app A (ULift.up g) =
         (homogeneousQuotientPresheafProjection H I).app A (ULift.up g) :=
     rfl
-  rw [pointwiseQuotientTorsorAction_eq_mulRight]
+  rw [rightTranslationAlong_pointsPresheafGrpMap_eq_mulRight]
   refine TauCeti.CategoryTheory.cosetPresheaf.isPullback_fst_mulRight
     (quotientPointsGroupPresheafHom H I) (fun A ↦ quotientPointsHom_injective H I A.unop.unop) _
     fun A g g' ↦ ?_
@@ -121,7 +120,7 @@ theorem isLocallySurjective_fppfHomogeneousQuotientSheafProjection :
 theorem isPullback_fppfHomogeneousQuotientTorsor :
     IsPullback
       (CartesianMonoidalCategory.fst _ _)
-      (fppfQuotientTorsorAction H I)
+      (rightTranslationAlong (pointsFppfGroupObjectMap (mkQuotient H I)).hom.hom)
       (fppfHomogeneousQuotientSheafProjection H I)
       (fppfHomogeneousQuotientSheafProjection H I) := by
   let F := presheafToSheaf (CommAlgCat.fppfTopology R) (Type (u + 1))
@@ -134,7 +133,7 @@ theorem isPullback_fppfHomogeneousQuotientTorsor :
       sheafify_pointwiseQuotientTorsorFst H I
   · apply (cancel_epi (fppfQuotientTorsorProductIso H I).hom).1
     simpa only [Category.assoc, Iso.symm_hom, Iso.hom_inv_id_assoc, eqToIso.hom] using
-      sheafify_pointwiseQuotientTorsorAction H I
+      sheafify_rightTranslationAlong_pointsPresheafGrpMap_mkQuotient H I
   · simp [fppfHomogeneousQuotientSheafProjection, F]
   · simp [fppfHomogeneousQuotientSheafProjection, F]
 

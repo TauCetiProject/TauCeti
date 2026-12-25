@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double
+public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double.Basic
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Orientation
 
 /-!

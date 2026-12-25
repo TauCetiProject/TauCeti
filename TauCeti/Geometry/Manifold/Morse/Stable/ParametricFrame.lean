@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Frame
+public import TauCeti.LinearAlgebra.Orientation.ShortExact
+import TauCeti.Analysis.Normed.Module.Orientation.KernelLine
 import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.PullbackGroupoid
@@ -32,6 +34,12 @@ intersections are oriented in
   (`TauCeti.IsAdaptedPseudoGradient.mvfderiv_comp_prodMap_unstableFrame_eq`);
 * it is continuous in `z` along `ℝ × W^u(x)` where `G` is `C¹`
   (`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame`).
+
+So it reads the orientations of a continuous family of lines of kernels of maps `C z` from `ℝ × V`,
+for `z` along a set of points of `ℝ × W^u(x)`, as the parametrized intersections and the tree slices
+of Morse theory are oriented: near a point where it is positive on a positive vector of the kernel,
+the positive vectors of the kernels are those on which it is positive
+(`TauCeti.IsAdaptedPseudoGradient.eventually_basis_orientation_eq_shortExactLeft_iff_mvfderiv_pos`).
 
 ## References
 
@@ -207,6 +215,46 @@ theorem continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame (hf : IsMorse �
     self_mem_nhdsWithin] with z ⟨hzT, hzd⟩ hz
   rw [hecoe] at hzd ⊢
   exact mvfderiv_comp_prodMap_unstableFrame_eq hφ (hzT hz) hzd
+
+/-- **The orientations of a family of kernel lines, read by a derivative along the unstable
+frame.** Let `S` be a set of points `(λ, y)` of `ℝ × M` with `y ∈ W^u(x)`, and `C z : ℝ × V → W`
+continuous linear maps, continuous in `z` at `z₀ ∈ S` within `S`, with `C z₀` onto with a line as
+kernel. Orient the kernels of the surjections `C z` with a line as kernel by orientations `oE` of
+`ℝ × V` and `oF` of `W`, subspace first (`Orientation.shortExactLeft`). If a function `G` on
+`ℝ × M`, `C¹` at `z₀`, has derivative on `(μ, v) ↦ (μ, F_{z₀.2} v)` positive on a positive vector
+`b₀ 0` of `ker (C z₀)`, then at the points `z` of `S` near `z₀` a vector `b 0` spanning `ker (C z)`
+is positive exactly when the derivative of `G` on `(μ, v) ↦ (μ, F_{z.2} v)` is positive on it. -/
+theorem eventually_basis_orientation_eq_shortExactLeft_iff_mvfderiv_pos (hf : IsMorse 𝓘(ℝ, E) f)
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W] {c : ℕ}
+    {S : Set (ℝ × M)}
+    (hS : S ⊆ Prod.snd ⁻¹' hX.flow.unstableSet x)
+    {C : ℝ × M → (ℝ × ({i // φ.weight i < 0} → ℝ)) →L[ℝ] W} {z₀ : ℝ × M} (hz₀ : z₀ ∈ S)
+    (hC : ContinuousWithinAt C S z₀) (hC₀ : Surjective (C z₀))
+    (hk₀ : Module.finrank ℝ (LinearMap.ker (C z₀).toLinearMap) = 1)
+    (hc : Module.finrank ℝ W = c)
+    (oE : Orientation ℝ (ℝ × ({i // φ.weight i < 0} → ℝ)) (Fin (1 + c)))
+    (oF : Orientation ℝ W (Fin c)) {G : ℝ × M → ℝ}
+    (hG : ContMDiffAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) 1 G z₀)
+    (b₀ : Module.Basis (Fin 1) ℝ (LinearMap.ker (C z₀).toLinearMap))
+    (hb₀ : b₀.orientation = Orientation.shortExactLeft (LinearMap.ker _).subtype_injective
+      (LinearMap.exact_subtype_ker_map _) hC₀ hk₀ hc oE oF)
+    (hpos : 0 < (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) G z₀).comp
+      ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX.unstableFrame φ z₀.2)) (b₀ 0)) :
+    ∀ᶠ z in 𝓝[S] z₀, ∀ (hg : Surjective (C z))
+      (hk : Module.finrank ℝ (LinearMap.ker (C z).toLinearMap) = 1)
+      (b : Module.Basis (Fin 1) ℝ (LinearMap.ker (C z).toLinearMap)),
+      (b.orientation = Orientation.shortExactLeft (LinearMap.ker _).subtype_injective
+          (LinearMap.exact_subtype_ker_map _) hg hk hc oE oF ↔
+        0 < (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) G z).comp
+          ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX.unstableFrame φ z.2)) (b 0)) := by
+  -- Read on the subtype `S`, the maps `C z` and the derivatives of `G` along the frame are
+  -- continuous at `z₀`.
+  have hL := (continuousWithinAt_iff_continuousAt_domRestrict _ hz₀).1 hC
+  have hl := (continuousWithinAt_iff_continuousAt_domRestrict _ hz₀).1
+    ((continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame hφ hf hG (hS hz₀)).mono hS)
+  exact (eventually_nhds_subtype_iff S ⟨z₀, hz₀⟩ _).1
+    (Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_pos hL hl hC₀ hk₀ hc oE oF b₀
+      hb₀ hpos)
 
 end IsAdaptedPseudoGradient
 
