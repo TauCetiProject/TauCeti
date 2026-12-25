@@ -324,8 +324,9 @@ theorem tameSymbol_zpow_mul_zpow_mul {t : Fˣ} (ht : v.ord (t : F) = 1) (a b : �
         (v.valuationSubring.unitGroupToResidueFieldUnits w) := by
   rw [v.tameSymbol_eq_of_tameUnit_eq (⟨-1, v.valuationSubring.neg_one_mem_unitGroup⟩ ^ (a * b) *
       u ^ b * w ^ (-a)) ((v.tameUnit_zpow_mul_zpow_mul ht a b u w).trans
-      (tameCoordinate_def _ _ _ _)), tameCoordinate_def, map_mul, map_mul, map_zpow, map_zpow,
-    map_zpow, ValuationSubring.unitGroupToResidueFieldUnits_neg_one]
+      (tameCoordinate_def _ _ _ _))]
+  simp only [tameCoordinate_def, map_mul, map_zpow,
+    ValuationSubring.unitGroupToResidueFieldUnits_neg_one]
 
 /-- The Steinberg relation when the first entry has positive order. -/
 private theorem tameSymbol_of_add_eq_one_of_ord_pos {r s : Fˣ} (h : (r : F) + s = 1)

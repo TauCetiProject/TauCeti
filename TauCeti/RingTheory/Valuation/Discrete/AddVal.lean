@@ -548,10 +548,7 @@ theorem coe_unitsIntegerEquivDiscreteNormalization (u : v.integerˣ) :
     (v.unitsIntegerEquivDiscreteNormalization u : Kˣ) =
       Units.map (algebraMap v.integer K : v.integer →* K) u := by
   ext
-  rw [unitsIntegerEquivDiscreteNormalization, MulEquiv.trans_apply,
-    ValuationSubring.coe_unitGroupMulEquiv_symm_apply, Units.coe_mapEquiv,
-    RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv, coe_integerEquivDiscreteNormalization,
-    Units.coe_map, MonoidHom.coe_ofClass, Algebra.algebraMap_ofSubsemiring_apply]
+  simp [unitsIntegerEquivDiscreteNormalization, Algebra.algebraMap_ofSubsemiring_apply]
 
 /-- The inverse of `v.unitsIntegerEquivDiscreteNormalization` does not change the underlying unit of
 `K`. -/
@@ -570,14 +567,8 @@ theorem unitsMap_residueFieldDiscreteNormalizationEquiv (u : v.integerˣ) :
         (v.discreteNormalization.valuationSubring.unitGroupToResidueFieldUnits
           (v.unitsIntegerEquivDiscreteNormalization u)) =
       Units.map (IsLocalRing.residue v.integer : v.integer →* _) u := by
-  have h : ((v.discreteNormalization.valuationSubring.unitGroupMulEquiv
-      (v.unitsIntegerEquivDiscreteNormalization u) : _ˣ) :
-        v.discreteNormalization.valuationSubring) = v.integerEquivDiscreteNormalization u :=
-    Subtype.ext (by simp [Algebra.algebraMap_ofSubsemiring_apply])
   ext
-  rw [Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass,
-    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, h, ← IsLocalRing.residue_def,
-    residueFieldDiscreteNormalizationEquiv_residue, RingEquiv.symm_apply_apply]
+  simp [unitsIntegerEquivDiscreteNormalization, ← IsLocalRing.residue_def]
 
 /-- Some unit of `K` has order one for `v.discreteNormalization`: a uniformizer of `v`. -/
 theorem exists_ord_discreteNormalization_eq_one :

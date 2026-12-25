@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Henselian
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.RingTheory.Henselian.Teichmuller.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
+import TauCeti.GroupTheory.Complement.Retraction
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RingTheory.MilnorK.UniqueDivisibility
 
@@ -106,9 +107,9 @@ variable (K) in
 theorem tameKernel_eq_ker_tameSymbolHom :
     tameKernel K = (valuation K).discreteNormalization.tameSymbolHom.ker := by
   ext x
-  rw [mem_tameKernel_iff, tameBoundary_def, AddMonoidHom.comp_apply, AddMonoidHom.mem_ker,
-    MonoidHom.toAdditive_apply_apply, ofMul_eq_zero, map_eq_one_iff _ (Units.map_injective
-      (RingEquiv.injective _)), toMul_eq_one]
+  simp only [mem_tameKernel_iff, tameBoundary_def, AddMonoidHom.comp_apply, AddMonoidHom.mem_ker,
+    MonoidHom.toAdditive_apply_apply, ofMul_eq_zero]
+  rw [map_eq_one_iff _ (Units.map_injective (RingEquiv.injective _)), toMul_eq_one]
 
 /-- **The coordinate formula for the tame boundary.** For a uniformizer `π` and units `u`, `w` of
 `𝒪[K]` with residues `a`, `b`, the tame boundary of `{π ^ r u, π ^ s w}` is
@@ -119,17 +120,11 @@ theorem tameBoundary_symbol_zpow_mul_zpow_mul {π : Kˣ} (hπ : IsUniformizer K 
         (π ^ s * Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) w)) =
       .ofMul (tameCoordinate r s (Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u)
         (Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) w)) := by
-  rw [← Valuation.coe_unitsIntegerEquivDiscreteNormalization,
-    ← Valuation.coe_unitsIntegerEquivDiscreteNormalization, tameBoundary_def,
+  simp only [tameBoundary_def, ← Valuation.coe_unitsIntegerEquivDiscreteNormalization,
     AddMonoidHom.comp_apply, Valuation.tameSymbolHom_symbol,
     Valuation.tameSymbol_zpow_mul_zpow_mul _ hπ.ord_discreteNormalization,
-    ← Valuation.unitsMap_residueFieldDiscreteNormalizationEquiv,
-    ← Valuation.unitsMap_residueFieldDiscreteNormalizationEquiv,
-    MonoidHom.toAdditive_apply_apply, toMul_ofMul]
-  -- A ring isomorphism and its ring homomorphism have, by definition, the same underlying monoid
-  -- homomorphism.
-  exact congrArg Additive.ofMul (map_tameCoordinate
-    (valuation K).residueFieldDiscreteNormalizationEquiv.toRingHom r s _ _)
+    MonoidHom.toAdditive_apply_apply, toMul_ofMul, map_tameCoordinate,
+    Valuation.unitsMap_residueFieldDiscreteNormalizationEquiv]
 
 /-- The tame boundary vanishes on the symbol of two units of `𝒪[K]`. -/
 @[simp]
@@ -207,9 +202,8 @@ theorem eq_zero_of_tameBoundary_comp_eq_zero {φ : Additive 𝓀[K]ˣ →+ Symbo
     exact neg_ne_zero.2 one_ne_zero
   refine AddMonoidHom.ext fun a ↦ ?_
   have ha : φ a ∈ tameKernel K := mem_tameKernel_iff.2 (DFunLike.congr_fun hφ a)
-  refine eq_zero_of_mem_tameKernel_of_nsmul_eq_zero hq ha ?_
-  rw [← map_nsmul, ← Nat.card_units, ← ofMul_toMul a, ← ofMul_pow, pow_card_eq_one', ofMul_one,
-    map_zero]
+  have hqa : (Nat.card 𝓀[K] - 1) • a = 0 := Additive.toMul.injective (by simp [← Nat.card_units])
+  exact eq_zero_of_mem_tameKernel_of_nsmul_eq_zero hq ha (by rw [← map_nsmul, hqa, map_zero])
 
 /-- The homomorphism `a ↦ {ω(a), x}`, for `ω(a)` the Teichmüller representative of `a`. -/
 private def teichmullerSymbol (x : Kˣ) : Additive 𝓀[K]ˣ →+ SymbolGroup K :=
@@ -266,12 +260,8 @@ variable (K) in
 kernel and the image of the canonical section, a cyclic group of order `q - 1`. -/
 theorem isCompl_tameKernel_range_tameSection :
     IsCompl (tameKernel K) (tameSection K).range := by
-  refine ⟨AddSubgroup.disjoint_def.2 ?_, codisjoint_iff.2 (eq_top_iff.2 fun x _ ↦ ?_)⟩
-  · rintro _ hx ⟨a, rfl⟩
-    rw [mem_tameKernel_iff, tameBoundary_tameSection] at hx
-    rw [hx, map_zero]
-  · exact AddSubgroup.mem_sup.2 ⟨x - tameSection K (tameBoundary K x), by simp, _, ⟨_, rfl⟩,
-      sub_add_cancel _ _⟩
+  rw [tameKernel_def]
+  exact AddMonoidHom.isCompl_ker_range_of_comp_eq_id (tameBoundary_comp_tameSection K)
 
 end SymbolGroup
 

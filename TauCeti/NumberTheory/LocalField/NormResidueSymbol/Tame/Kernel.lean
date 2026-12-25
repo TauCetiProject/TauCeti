@@ -79,9 +79,7 @@ theorem coe_normResidueHom_eq_zpow_neg (hn : ¬ ringChar 𝓀[K] ∣ n) (x : Sym
       Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) (teichmuller 𝒪[K] (tameBoundary K x).toMul) ^
         (-(((Nat.card 𝓀[K] - 1) / n : ℕ) : ℤ)) := by
   obtain ⟨π, hπ⟩ := exists_isUniformizer (K := K)
-  have hmem (u : 𝒪[K]ˣ) : Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) u ∈ unitFiltration K 0 :=
-    (mem_unitFiltration_zero _).2
-      (Valuation.Integers.valuation_unit (Valuation.integer.integers _) u)
+  have hmem := unitsMap_algebraMap_mem_unitFiltration_zero (K := K)
   let φ : SymbolGroup K →+ Additive Kˣ :=
     (rootsOfUnity n K).subtype.toAdditive.comp (normResidueHom K n)
   let ψ : SymbolGroup K →+ Additive Kˣ :=
@@ -91,12 +89,8 @@ theorem coe_normResidueHom_eq_zpow_neg (hn : ¬ ringChar 𝓀[K] ∣ n) (x : Sym
   suffices h : φ = ψ from congrArg Additive.toMul (DFunLike.congr_fun h x)
   refine addMonoidHom_ext_of_isUniformizer hπ (fun u w ↦ ?_) fun u ↦ ?_
   · simp [φ, ψ, normResidueSymbol_eq_one_of_mem_unitFiltration_zero hn (hmem u) (hmem w)]
-  · simp only [φ, ψ, AddMonoidHom.comp_apply, normResidueHom_symbol,
-      tameBoundary_symbol_uniformizer hπ, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
-      MonoidHom.comp_apply, Subgroup.subtype_apply, zpowGroupHom_apply]
-    rw [normResidueSymbol_swap π, InvMemClass.coe_inv,
-      coe_normResidueSymbol_uniformizer hn hπ (hmem u),
-      coe_fst_unitFiltrationZeroEquivProd_unitsMap, zpow_neg, zpow_natCast]
+  · simp [φ, ψ, normResidueSymbol_swap π, tameBoundary_symbol_uniformizer hπ,
+      coe_normResidueSymbol_uniformizer hn hπ (hmem u), -Int.natCast_ediv]
 
 end Tame
 

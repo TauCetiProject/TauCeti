@@ -94,11 +94,9 @@ theorem exists_mem_normResidueKernel_nsmul_eq {m : ℕ} (hm : (m : 𝓀[K]) ≠ 
     (mem_tameKernel_iff_normResidueHom_mem_pPowerRootsOfUnity.1 hy)
   have hcop : (ringChar 𝓀[K] ^ a).Coprime m := .pow_left a <|
     (CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.2 fun h ↦ hm ((ringChar.spec 𝓀[K] m).2 h)
-  rw [mem_normResidueKernel_iff, map_nsmul, ← toMul_eq_one, toMul_nsmul, ← OneMemClass.coe_eq_one,
-    SubmonoidClass.coe_pow] at hx
-  rw [mem_normResidueKernel_iff, ← toMul_eq_one, ← OneMemClass.coe_eq_one, ← orderOf_eq_one_iff]
-  exact Nat.eq_one_of_dvd_coprimes hcop (orderOf_dvd_of_pow_eq_one ha)
-    (orderOf_dvd_of_pow_eq_one hx)
+  rw [mem_normResidueKernel_iff] at hx ⊢
+  exact toMul_eq_one.1 <| (pow_eq_one_iff_of_coprime hcop).1
+    ⟨by exact_mod_cast ha, by simpa using congrArg Additive.toMul hx⟩
 
 variable (K) in
 /-- **The norm-residue kernel is uniquely divisible away from the residue characteristic**: if `m`

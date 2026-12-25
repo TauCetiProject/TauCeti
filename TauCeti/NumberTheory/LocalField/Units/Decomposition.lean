@@ -443,7 +443,8 @@ theorem rootsOfUnityAlgebraMulEquivUnitsResidueField_unitFiltrationZeroEquivProd
   simp [unitFiltrationZeroEquivProd, teichmullerProjection, unitFiltrationZeroReduction]
 
 /-- The root-of-unity component of a unit `u` of `𝒪[K]` is the Teichmüller lift of the residue of
-`u`. -/
+`u`. The hypothesis `hu` always holds, by `TauCeti.unitsMap_algebraMap_mem_unitFiltration_zero`. -/
+@[simp]
 theorem coe_fst_unitFiltrationZeroEquivProd_unitsMap (u : 𝒪[K]ˣ)
     (hu : Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) u ∈ unitFiltration K 0) :
     ((unitFiltrationZeroEquivProd K ⟨_, hu⟩).1 : Kˣ) =

@@ -112,8 +112,8 @@ theorem tameCoordinate_zpow_mul_zpow_mul (r s : ℤ) (c u v : G) :
     _ = tameCoordinate r s u v := by rw [h, one_mul]
 
 /-- The tame coordinate of units is natural for homomorphisms of commutative rings. -/
-theorem map_tameCoordinate {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (r s : ℤ)
-    (u v : Rˣ) :
+theorem map_tameCoordinate {R S F : Type*} [CommRing R] [CommRing S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) (r s : ℤ) (u v : Rˣ) :
     Units.map (f : R →* S) (tameCoordinate r s u v) =
       tameCoordinate r s (Units.map (f : R →* S) u) (Units.map (f : R →* S) v) := by
   have h : Units.map (f : R →* S) (-1) = -1 := Units.ext (by simp)
