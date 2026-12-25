@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Orthogonal
 import TauCeti.Data.Fin.Rev
+import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.SimplyLaced
+import TauCeti.LinearAlgebra.RootSystem.Folding.Reversal
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.NonSimplyLaced
 
@@ -65,16 +67,11 @@ section Simple
 variable [Finite ι]
 
 include hrev in
-private theorem orbitIndices_simple_rev [DecidableEq ι] (i : Fin (2 * n + 1)) :
-    P.orbitIndices σ (e i) = {(e i : ι), (e i.rev : ι)} := by
-  rw [orbitIndices_eq_pair (by rw [hrev, hrev, Fin.rev_rev]), hrev]
-
-include hrev in
 /-- A simple orbit of the reversal of `A₂ₙ₊₁` has two members, except the fixed middle node. -/
 theorem Base.card_orbitIndices_of_oddTypeA (i : Fin (2 * n + 1)) :
     #(P.orbitIndices σ (e i)) = if i.val = n then 1 else 2 := by
   classical
-  rw [orbitIndices_simple_rev hrev]
+  rw [Base.orbitIndices_eq_pair_of_rev hrev]
   split
   next h =>
     rw [(Fin.rev_eq_self_iff_eq_mid i).mpr (Fin.ext h), pair_eq_singleton, card_singleton]
@@ -103,13 +100,12 @@ theorem Base.pairing_eq_zero_of_mem_orbitIndices_of_oddTypeA :
   intro i hi j hj hij
   obtain ⟨k, hk⟩ := e.surjective ⟨i, hi⟩
   obtain rfl : (e k : ι) = i := congrArg Subtype.val hk
-  rw [orbitIndices_simple_rev hrev, mem_insert, mem_singleton] at hj
+  rw [Base.orbitIndices_eq_pair_of_rev hrev, mem_insert, mem_singleton] at hj
   obtain rfl : j = e k.rev := hj.resolve_left hij.symm
-  have hk : k.val ≠ 2 * n - k.val := fun h ↦ hij (by rw [show k.rev = k from Fin.ext (by
-    rw [Fin.val_rev]; omega)])
-  rw [← P.algebraMap_pairingIn ℤ, pairingIn_simple he]
-  simp only [CartanMatrix.A, Matrix.of_apply, Fin.ext_iff, Fin.val_rev]
-  split_ifs <;> first | omega | simp
+  rw [← P.algebraMap_pairingIn ℤ, pairingIn_simple he, ← DynkinType.cartanMatrix_A,
+    DynkinType.cartanMatrix_A_eq_zero_of_sameCycle_of_odd (odd_two_mul_add_one n)
+      (DynkinType.graphPermA_mem_diagramSymmetry _) ⟨1, by simp [graphPermA_apply]⟩
+      fun h ↦ hij (congrArg (fun x ↦ (e x : ι)) h), map_zero]
 
 include hrev he in
 private theorem pairwise_isOrthogonal_simple (i : Fin (2 * n + 1)) :
@@ -124,8 +120,7 @@ theorem Base.simplyLacedForm_apply_orbitSum_self_of_oddTypeA [IsDomain R] [CharZ
     [P.IsReduced] [P.IsRootSystem] (hsl : b.cartanMatrix.IsSimplyLaced) (i : Fin (2 * n + 1)) :
     (b.simplyLacedForm hsl).form (P.orbitSum σ (e i)) (P.orbitSum σ (e i)) =
       if i.val = n then 2 else 4 := by
-  rw [P.simplyLacedForm_apply_orbitSum_of_mem_fixedSubmodule b σ hsl
-    (P.orbitSum_mem_fixedSubmodule σ _), P.coroot'_orbitSum_self_of_pairwise σ
+  rw [P.simplyLacedForm_apply_orbitSum_self_of_pairwise b σ hsl
     (pairwise_isOrthogonal_simple hrev he i), Base.card_orbitIndices_of_oddTypeA hrev]
   split <;> norm_num
 
@@ -139,33 +134,13 @@ variable [Finite ι] (F : P.OrbitSumRealization b σ)
 nodes `0, …, n` of the original chain. Node `i < n` stands for the pair consisting of it and its
 mirror image, and node `n` for the middle node alone. -/
 noncomputable def oddTypeASupportEquiv : Fin (n + 1) ≃ F.base.support :=
-  Equiv.ofBijective (fun i : Fin (n + 1) ↦
-    ⟨_, F.orbitSum_mem_support_base (e (i.castLE (by omega))).property⟩) (by
-    constructor
-    · intro i j hij
-      classical
-      have h := (b.orbitSum_eq_orbitSum_iff_of_mem_support
-        (Base.indexEquiv_mem_support_of_rev hrev)
-        (e (i.castLE (by omega))).property (e (j.castLE (by omega))).property).mp
-        (congrArg Subtype.val (congrArg Subtype.val hij))
-      rw [orbitIndices_simple_rev hrev] at h
-      simp only [mem_insert, mem_singleton, Subtype.coe_inj, e.injective.eq_iff, Fin.ext_iff,
-        Fin.val_rev, Fin.val_castLE] at h
-      omega
-    · intro u
-      obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp u.property
-      obtain ⟨k, hk⟩ := e.surjective ⟨j, hj⟩
-      have hku : P.orbitSum σ (e k) = (u.val : M) := by rw [hk]; exact hju
-      by_cases hkn : k.val ≤ n
-      · exact ⟨⟨k, by omega⟩, Subtype.ext (Subtype.ext hku)⟩
-      · refine ⟨⟨k.rev, by rw [Fin.val_rev]; omega⟩, Subtype.ext (Subtype.ext ?_)⟩
-        rw [← hku, ← orbitSum_indexEquiv (i := (e k : ι)), hrev]
-        simp only [Fin.castLE_mk, Fin.eta])
+  F.revSupportEquiv hrev (n + 1) (by omega) (by omega)
 
 @[simp]
 theorem coe_oddTypeASupportEquiv (i : Fin (n + 1)) :
     (F.oddTypeASupportEquiv hrev i : P.foldedIndices σ) =
-      ⟨P.orbitSum σ (e (i.castLE (by omega))), P.orbitSum_mem_foldedIndices σ _⟩ := (rfl)
+      ⟨P.orbitSum σ (e (i.castLE (by omega))), P.orbitSum_mem_foldedIndices σ _⟩ :=
+  F.coe_revSupportEquiv hrev _ _ _ i
 
 variable [P.IsCrystallographic]
   (he : ∀ i j, b.cartanMatrix (e i) (e j) = CartanMatrix.A (2 * n + 1) i j)
@@ -191,7 +166,7 @@ theorem cartanMatrix_oddTypeASupportEquiv (i j : Fin (n + 1)) :
   classical
   rw [Base.cartanMatrix, Base.cartanMatrixIn_def, coe_oddTypeASupportEquiv,
     coe_oddTypeASupportEquiv, F.pairingIn_orbitSum_of_pairwise _
-      (pairwise_isOrthogonal_simple hrev he _), orbitIndices_simple_rev hrev]
+      (pairwise_isOrthogonal_simple hrev he _), Base.orbitIndices_eq_pair_of_rev hrev]
   set a : Fin (2 * n + 1) := i.castLE (by omega) with ha
   by_cases hmid : a.rev = a
   · rw [hmid, pair_eq_singleton, sum_singleton, pairingIn_simple he]

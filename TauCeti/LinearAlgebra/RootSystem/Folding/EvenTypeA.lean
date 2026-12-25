@@ -8,8 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.KostantPartition.TypeA
 import TauCeti.Data.Fin.Rev
+import TauCeti.LinearAlgebra.RootSystem.Folding.Reversal
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.NonSimplyLaced
-import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Folding the even type-A chain by reversal
@@ -67,37 +67,13 @@ variable (F : P.OrbitSumRealization b σ)
 /-- The simple roots of the fold under chain reversal, numbered by the first half of
 the original chain. Each node represents the pair consisting of it and its mirror. -/
 noncomputable def evenTypeASupportEquiv : Fin n ≃ F.base.support :=
-  Equiv.ofBijective (fun i : Fin n ↦
-    ⟨_, F.orbitSum_mem_support_base (e (i.castLE (by omega))).property⟩) (by
-    constructor
-    · intro i j hij
-      classical
-      have h := (b.orbitSum_eq_orbitSum_iff_of_mem_support
-        (Base.indexEquiv_mem_support_of_rev hrev)
-        (e (i.castLE (by omega))).property (e (j.castLE (by omega))).property).mp
-        (congrArg Subtype.val (congrArg Subtype.val hij))
-      rw [orbitIndices_eq_pair (by rw [hrev, hrev, Fin.rev_rev]), hrev] at h
-      simp only [Finset.mem_insert, Finset.mem_singleton, Subtype.coe_inj,
-        e.injective.eq_iff, Fin.ext_iff, Fin.val_rev, Fin.val_castLE] at h
-      omega
-    · intro u
-      obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp u.property
-      obtain ⟨k, hk⟩ := e.surjective ⟨j, hj⟩
-      have hku : P.orbitSum σ (e k) = (u.val : M) := by rw [hk]; exact hju
-      have hleft (i : Fin n) :
-          finSumFinRevEquiv n n (2 * n) (two_mul n).symm (.inl i) = i.castLE (by omega) :=
-        Fin.ext (finSumFinRevEquiv_inl_val _ _ _ _ i)
-      obtain ⟨i | i, rfl⟩ := (finSumFinRevEquiv n n (2 * n) (two_mul n).symm).surjective k
-      · rw [hleft] at hku
-        exact ⟨i, Subtype.ext (Subtype.ext hku)⟩
-      · rw [← Sum.swap_inl (x := i), finSumFinRevEquiv_swap, hleft, ← hrev,
-          orbitSum_indexEquiv] at hku
-        exact ⟨i, Subtype.ext (Subtype.ext hku)⟩)
+  F.revSupportEquiv hrev n (by omega) (by omega)
 
 @[simp]
 theorem coe_evenTypeASupportEquiv (i : Fin n) :
     (F.evenTypeASupportEquiv hrev i : P.foldedIndices σ) =
-      ⟨P.orbitSum σ (e (i.castLE (by omega))), P.orbitSum_mem_foldedIndices σ _⟩ := (rfl)
+      ⟨P.orbitSum σ (e (i.castLE (by omega))), P.orbitSum_mem_foldedIndices σ _⟩ :=
+  F.coe_revSupportEquiv hrev _ _ _ i
 
 variable [P.IsCrystallographic]
   (he : ∀ i j, b.cartanMatrix (e i) (e j) = CartanMatrix.A (2 * n) i j)
