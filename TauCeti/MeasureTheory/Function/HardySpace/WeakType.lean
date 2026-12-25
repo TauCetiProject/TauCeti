@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.HardySpace.AtomicNorm
-import TauCeti.MeasureTheory.Function.AEEqOfSuperlevel
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.DominatedSeries
@@ -45,12 +44,12 @@ open scoped ENNReal Topology
 namespace TauCeti
 
 variable {X Y 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [MeasurableSpace Y]
-  [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {μ : Measure X} {ν : Measure Y} {q : ℝ≥0∞}
+  [RCLike 𝕜] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {μ : Measure X} {ν : Measure Y} {q : ℝ≥0∞}
   {T : (X → 𝕜) → Y → F} {C₁ C_at : ℝ≥0∞}
 
 /-- The bound for one representation `f = ∑ c n • a n` with summable coefficients. -/
 private theorem eLpNorm_one_le_of_representation
-    (hC₁ : C₁ ≠ ∞) (hCat : C_at ≠ ∞)
+    (hC₁ : C₁ ≠ ∞)
     (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[ν] T f + T g)
     (hsmul : ∀ (c : 𝕜) f, Integrable f μ → T (c • f) =ᵐ[ν] c • T f)
     (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
@@ -59,6 +58,9 @@ private theorem eLpNorm_one_le_of_representation
     {f : X → 𝕜} {c : ℕ → 𝕜} {a : ℕ → X → 𝕜} (ha : ∀ n, IsHardyAtom (a n) q μ)
     (hsum : ∀ᵐ x ∂μ, HasSum (fun n ↦ c n * a n x) (f x)) (hfin : ∑' n, ‖c n‖ₑ ≠ ∞) :
     eLpNorm (T f) 1 ν ≤ C_at * ∑' n, ‖c n‖ₑ := by
+  by_cases htop : C_at * ∑' n, ‖c n‖ₑ = ∞
+  · rw [htop]
+    exact le_top
   let u : ℕ → X → 𝕜 := fun n ↦ c n • a n
   have hu : ∀ n, Integrable (u n) μ := fun n ↦ (ha n).integrable.smul (c n)
   have hu1 : ∀ n, eLpNorm (u n) 1 μ ≤ ‖c n‖ₑ := fun n ↦
@@ -72,8 +74,10 @@ private theorem eLpNorm_one_le_of_representation
   -- The images of the terms.
   have hTu : ∀ n, eLpNorm (T (u n)) 1 ν ≤ C_at * ‖c n‖ₑ := fun n ↦ by
     have h1 : T (u n) =ᵐ[ν] c n • T (a n) := hsmul (c n) (a n) (ha n).integrable
-    rw [eLpNorm_congr_ae h1, eLpNorm_const_smul, mul_comm]
-    exact mul_le_mul_left (hatom _ (ha n)) _
+    calc eLpNorm (T (u n)) 1 ν = eLpNorm (c n • T (a n)) 1 ν := eLpNorm_congr_ae h1
+      _ ≤ ‖c n‖ₑ * eLpNorm (T (a n)) 1 ν := eLpNorm_const_smul_le'
+      _ ≤ ‖c n‖ₑ * C_at := by gcongr; exact hatom _ (ha n)
+      _ = C_at * ‖c n‖ₑ := mul_comm _ _
   -- The images of the partial sums are bounded in `L¹` by `C_at * ∑' n, ‖c n‖ₑ`.
   have hbound : ∀ N, eLpNorm (T (∑ n ∈ Finset.range N, u n)) 1 ν ≤ C_at * ∑' n, ‖c n‖ₑ :=
     fun N ↦ by
@@ -89,10 +93,9 @@ private theorem eLpNorm_one_le_of_representation
       (ne_top_of_le_ne_top hfin (tsum_le_tsum hu1))).comp tendsto_finset_range
   have hTIM := tendstoInMeasure_of_weakType_of_tendsto_eLpNorm
     (g := fun N ↦ ∑ n ∈ Finset.range N, u n)
-    hC₁ hadd hweak (fun N ↦ integrable_finsetSum' _ fun n _ ↦ hu n) hf hL1
+    hC₁ hadd hweak hf hL1
   have hTmeas : ∀ N, AEStronglyMeasurable (T (∑ n ∈ Finset.range N, u n)) ν := fun N ↦
-    aestronglyMeasurable_of_eLpNorm_ne_top
-      (ne_top_of_le_ne_top (ENNReal.mul_ne_top hCat hfin) (hbound N))
+    aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top htop (hbound N))
   exact eLpNorm_le_of_tendstoInMeasure (.of_forall hbound) hTIM hTmeas
 
 /-- **Operators of weak type `(1, 1)` bounded on atoms are bounded from `H¹_q` to `L¹`.** Let
@@ -110,29 +113,18 @@ theorem eLpNorm_one_le_mul_eAtomicNorm_of_weakType
     (hatom : ∀ a, IsHardyAtom a q μ → eLpNorm (T a) 1 ν ≤ C_at)
     {f : X → 𝕜} (hf : eAtomicNorm f q μ ≠ ∞) :
     eLpNorm (T f) 1 ν ≤ C_at * eAtomicNorm f q μ := by
-  -- A representation with finite coefficient sum exists.
-  obtain ⟨c₀, a₀, ha₀, hsum₀, hlt₀⟩ := eAtomicNorm_lt_iff.1 hf.lt_top
-  by_cases hCat : C_at = ∞
-  · by_cases hf0 : eAtomicNorm f q μ = 0
-    · have hf0' : f =ᵐ[μ] 0 := (eAtomicNorm_eq_zero_iff (ha₀ 0).one_le).1 hf0
-      rw [hCat, eLpNorm_congr_ae (ae_eq_zero_of_forall_mul_measure_lt_eNorm_le_lintegral
-        (A := C₁) (f := f) (fun t _ ↦ hweak f ((integrable_zero _ _ _).congr hf0'.symm) t) hf0'),
-        eLpNorm_zero]
-      exact zero_le
-    · rw [hCat, ENNReal.top_mul hf0]
-      exact le_top
-  have hrep := fun {c : ℕ → 𝕜} {a : ℕ → X → 𝕜} (ha : ∀ n, IsHardyAtom (a n) q μ)
-    (hsum : ∀ᵐ x ∂μ, HasSum (fun n ↦ c n * a n x) (f x)) (hfin : ∑' n, ‖c n‖ₑ ≠ ∞) ↦
-    eLpNorm_one_le_of_representation (T := T) hC₁ hCat hadd hsmul hweak hatom ha hsum hfin
-  by_cases hCat0 : C_at = 0
-  · rw [hCat0, zero_mul]
-    exact (hrep ha₀ hsum₀ hlt₀.ne).trans (by rw [hCat0, zero_mul])
-  · rw [mul_comm, ← ENNReal.div_le_iff_le_mul (Or.inl hCat0) (Or.inl hCat), le_eAtomicNorm_iff]
+  by_cases h0 : eAtomicNorm f q μ = 0
+  · -- `f` vanishes almost everywhere, so it is represented with all coefficients equal to `0`.
+    obtain ⟨-, a, ha, -⟩ := eAtomicNorm_lt_iff.1 hf.lt_top
+    have hf0 : f =ᵐ[μ] 0 := (eAtomicNorm_eq_zero_iff (ha 0).one_le).1 h0
+    simpa [h0] using eLpNorm_one_le_of_representation (c := fun _ ↦ 0) hC₁ hadd hsmul hweak hatom
+      ha (hf0.mono fun x hx ↦ by simp [hx, hasSum_zero]) (by simp)
+  · rw [mul_comm, ← ENNReal.div_le_iff_le_mul (Or.inr hf) (Or.inr h0), le_eAtomicNorm_iff]
     intro c a ha hsum
-    rw [ENNReal.div_le_iff_le_mul (Or.inl hCat0) (Or.inl hCat), mul_comm]
     by_cases hfin : ∑' n, ‖c n‖ₑ = ∞
-    · rw [hfin, ENNReal.mul_top hCat0]
+    · rw [hfin]
       exact le_top
-    · exact hrep ha hsum hfin
+    · exact ENNReal.div_le_of_le_mul'
+        (eLpNorm_one_le_of_representation hC₁ hadd hsmul hweak hatom ha hsum hfin)
 
 end TauCeti

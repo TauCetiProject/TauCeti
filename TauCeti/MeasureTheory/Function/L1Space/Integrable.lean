@@ -761,8 +761,8 @@ theorem integrable_kernel_of_integral_smul_eq_self {S 𝕜 V : Type*} [RCLike �
 /-- If `T` is additive almost everywhere on integrable functions, then `T` of a finite sum of
 integrable functions is almost everywhere the sum of the images. -/
 theorem apply_finsetSum_ae_eq_sum_of_ae_additive {X Y E F ι : Type*} [MeasurableSpace X]
-    [MeasurableSpace Y] [NormedAddCommGroup E] [SeminormedAddCommGroup F] {μ : Measure X}
-    {ν : Measure Y} {T : (X → E) → Y → F}
+    [MeasurableSpace Y] [TopologicalSpace E] [ESeminormedAddCommMonoid E] [ContinuousAdd E]
+    [AddCancelCommMonoid F] {μ : Measure X} {ν : Measure Y} {T : (X → E) → Y → F}
     (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[ν] T f + T g)
     {u : ι → X → E} (s : Finset ι) (hu : ∀ i ∈ s, Integrable (u i) μ) :
     T (∑ i ∈ s, u i) =ᵐ[ν] ∑ i ∈ s, T (u i) := by
