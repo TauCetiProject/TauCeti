@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Star
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Algebra.Star.Pi
+import TauCeti.Analysis.RCLike.SesquilinearForm
+import TauCeti.LinearAlgebra.Dual.Line
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # The positive ball of a Hermitian matrix
@@ -26,7 +31,12 @@ the positive lines.
 
 * `Matrix.zero_mem_positiveBall_iff_of_apply_eq`: if `e x = (1, 0)`, then `0` is in the positive
   ball exactly when the real part of the form is positive at `x`.
+* `Matrix.exists_mem_positiveBall_symm_eq_smul`: when the form is nonpositive on the hyperplane
+  `e⁻¹ (0 × 𝕜ᵐ)`, every vector at which it is positive has a nonzero multiple `e.symm (1, b)` with
+  `b` in the positive ball.
 * `Matrix.isOpen_positiveBall`: the positive ball is open.
+* `Matrix.convex_positiveBall`: if the real part of the form is nonpositive on the hyperplane
+  `e⁻¹ (0 × 𝕜ᵐ)`, the positive ball is convex.
 * `Matrix.IsHermitian.starConvex_positiveBall`: for a Hermitian matrix, if the form is positive at
   the base point `e.symm (1, 0)` and every vector `e.symm (0, b)` is orthogonal to the base point
   for the form of `H`, the positive ball is star-convex at `0`.
@@ -78,6 +88,32 @@ theorem zero_mem_positiveBall_iff_of_apply_eq {H : Matrix n n 𝕜}
     0 ∈ H.positiveBall e ↔ 0 < re (x ⬝ᵥ H *ᵥ star x) := by
   rw [mem_positiveBall, ← he, e.symm_apply_apply]
 
+/-- **Positive lines in the chart.** Suppose that the real part of the form is nonpositive on the
+hyperplane `e⁻¹ (0 × 𝕜ᵐ)`. Then every vector `x` at which it is positive has a multiple
+`c • x = e.symm (1, b)`, `c ≠ 0`, with `b` in the positive ball. -/
+theorem exists_mem_positiveBall_symm_eq_smul {H : Matrix n n 𝕜}
+    {e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜)}
+    (hneg : ∀ d : m → 𝕜, re (e.symm (0, d) ⬝ᵥ H *ᵥ star (e.symm (0, d))) ≤ 0) {x : n → 𝕜}
+    (hx : 0 < re (x ⬝ᵥ H *ᵥ star x)) :
+    ∃ b ∈ H.positiveBall e, ∃ c : 𝕜, c ≠ 0 ∧ e.symm (1, b) = c • x := by
+  -- `(e x).1 ≠ 0`: otherwise `x` is in the hyperplane, where the form is nonpositive
+  have hc : (e x).1 ≠ 0 := fun h0 ↦ by
+    have hx0 : e.symm (0, (e x).2) = x := by rw [← h0, Prod.mk.eta, e.symm_apply_apply]
+    exact hx.not_ge (hx0 ▸ hneg (e x).2)
+  have hb : e.symm (1, (e x).1⁻¹ • (e x).2) = (e x).1⁻¹ • x := by
+    rw [e.symm_apply_eq, map_smul]
+    ext <;> simp [hc]
+  -- the form is multiplied by `c * star c = ‖c‖ ^ 2`
+  have hscale (c : 𝕜) : re ((c • x) ⬝ᵥ H *ᵥ star (c • x)) = ‖c‖ ^ 2 * re (x ⬝ᵥ H *ᵥ star x) := by
+    have := Hᵀ.comp_smul_dotProduct_mulVec_smul (starRingEnd 𝕜) c x
+    simp only [TauCeti.starRingEnd_comp_eq_star, dotProduct_transpose_mulVec, RCLike.conj_mul,
+      ← ofReal_pow] at this
+    rw [this, re_ofReal_mul]
+  refine ⟨_, ?_, _, inv_ne_zero hc, hb⟩
+  rw [mem_positiveBall, hb, hscale]
+  have := norm_pos_iff.2 (inv_ne_zero hc)
+  positivity
+
 /-- The positive ball is open. -/
 theorem isOpen_positiveBall (H : Matrix n n 𝕜) (e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜)) :
     IsOpen (H.positiveBall e) := by
@@ -90,6 +126,35 @@ theorem isOpen_positiveBall (H : Matrix n n 𝕜) (e : (n → 𝕜) ≃ₗ[𝕜]
     (e.symm : 𝕜 × (m → 𝕜) →ₗ[𝕜] n → 𝕜).continuous_of_finiteDimensional.comp (by fun_prop)
   exact isOpen_lt continuous_const
     (continuous_re.comp (he.dotProduct ((continuous_const.matrix_mulVec (he.star)))))
+
+/-- **The positive ball is convex** when the real part of the form is nonpositive on the
+hyperplane `e⁻¹ (0 × 𝕜ᵐ)`, for any square matrix `H`. This complements
+`Matrix.IsHermitian.starConvex_positiveBall`, which asks for a Hermitian `H`, positivity of the
+form at the base point `e.symm (1, 0)` and orthogonality of the hyperplane to the base point, but
+not for a sign condition on the hyperplane, and gives star-convexity at `0`. -/
+theorem convex_positiveBall {H : Matrix n n 𝕜} {e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜)}
+    (h : ∀ d : m → 𝕜, re (e.symm (0, d) ⬝ᵥ H *ᵥ star (e.symm (0, d))) ≤ 0) :
+    Convex ℝ (H.positiveBall e) := by
+  -- For `x = e.symm (1, b)`, `x' = e.symm (1, b')` and `t + s = 1`, the real part `Q` of the form
+  -- satisfies `Q (t x + s x') + t s Q (x - x') = t Q x + s Q x'`, with `x - x'` the vector
+  -- `e.symm (0, b - b')`, where `Q ≤ 0`: so `b ↦ Q (e.symm (1, b))` is concave, and the ball is a
+  -- superlevel set of this map.
+  have hf : ConcaveOn ℝ Set.univ
+      fun b : m → 𝕜 ↦ re (e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b))) := by
+    refine ⟨convex_univ, fun b _ b' _ t s ht hs hts ↦ ?_⟩
+    have hcombo : t • e.symm (1, b) + s • e.symm (1, b') = e.symm (1, t • b + s • b') := by
+      rw [← LinearMapClass.map_smul_of_tower, ← LinearMapClass.map_smul_of_tower, ← map_add]
+      simp only [Prod.smul_mk, Prod.mk_add_mk, ← add_smul, hts, one_smul]
+    -- the form is `x ↦ a x x` for the sesquilinear form `a u v = star u ⬝ᵥ Hᵀ *ᵥ v` of `Hᵀ`
+    have key := (toLinearMap₂'Aux (S₁ := 𝕜) (starRingEnd 𝕜) (RingHom.id 𝕜)
+      Hᵀ).re_apply_combo_self_add_mul_sub hts (e.symm (1, b)) (e.symm (1, b'))
+    rw [hcombo, ← map_sub, Prod.mk_sub_mk, sub_self] at key
+    simp only [toLinearMap₂'Aux_star_apply, dotProduct_transpose_mulVec] at key
+    simp only [smul_eq_mul]
+    linarith [mul_nonneg (mul_nonneg ht hs) (neg_nonneg.mpr (h (b - b')))]
+  convert hf.convex_gt 0 using 1
+  ext b
+  simp
 
 /-- For a Hermitian matrix `H` and linear coordinates `e`, if the form is positive at the base
 point `e.symm (1, 0)` and every vector `e.symm (0, b)` is orthogonal to the base point for the
@@ -141,37 +206,17 @@ theorem IsHermitian.exists_linearEquiv_starConvex_positiveBall [Fintype m] {H : 
     (hcard : Fintype.card n = Fintype.card m + 1) :
     ∃ e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜), e (star u) = (1, 0) ∧
       (∀ b, e.symm (0, b) ⬝ᵥ H *ᵥ u = 0) ∧ StarConvex ℝ 0 (H.positiveBall e) := by
-  -- The functional `x ↦ xᵀ H u`, whose kernel is the complement of the base point for the form.
+  -- Coordinates along `ū` and on the kernel of the functional `x ↦ xᵀ H u`, the complement of the
+  -- base point for the form.
   let ℓ : Module.Dual 𝕜 (n → 𝕜) := (dotProductBilin 𝕜 𝕜).flip (H *ᵥ u)
   have hℓ (x : n → 𝕜) : ℓ x = x ⬝ᵥ H *ᵥ u := by simp [ℓ]
   have hℓu : ℓ (star u) ≠ 0 := fun h0 ↦ by simp [← hℓ, h0] at hu
-  have hℓ0 : ℓ ≠ 0 := fun h0 ↦ hℓu (by rw [h0, LinearMap.zero_apply])
-  -- Coordinates on the kernel, and the map `(c, b) ↦ c • ū + g b`.
-  have hrank : Module.finrank 𝕜 (m → 𝕜) = Module.finrank 𝕜 (LinearMap.ker ℓ) := by
-    have := ℓ.finrank_ker_add_one_of_ne_zero hℓ0
-    rw [Module.finrank_fintype_fun_eq_card] at this ⊢
-    lia
-  let g : (m → 𝕜) ≃ₗ[𝕜] LinearMap.ker ℓ := LinearEquiv.ofFinrankEq _ _ hrank
-  let f : 𝕜 × (m → 𝕜) →ₗ[𝕜] n → 𝕜 :=
-    (LinearMap.toSpanSingleton 𝕜 (n → 𝕜) (star u)).coprod ((LinearMap.ker ℓ).subtype ∘ₗ g)
-  have hf (c : 𝕜) (b : m → 𝕜) : f (c, b) = c • star u + (g b : n → 𝕜) := by simp [f]
-  have hinj : Function.Injective f := by
-    rw [injective_iff_map_eq_zero]
-    rintro ⟨c, b⟩ hcb
-    have hc : c = 0 := by
-      have := congrArg ℓ hcb
-      simpa [hf, LinearMap.mem_ker.mp (g b).property, hℓu] using this
-    rw [hf, hc, zero_smul, zero_add] at hcb
-    rw [hc, (map_eq_zero_iff g g.injective).mp (Subtype.ext hcb), Prod.mk_zero_zero]
-  have hdim : Module.finrank 𝕜 (𝕜 × (m → 𝕜)) = Module.finrank 𝕜 (n → 𝕜) := by
-    simp [hcard, add_comm]
-  let e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜) := (f.linearEquivOfInjective hinj hdim).symm
-  have he (p : 𝕜 × (m → 𝕜)) : e.symm p = f p := by
-    simp [e, LinearMap.linearEquivOfInjective_apply]
-  have he10 : e.symm (1, 0) = star u := by simp [he, hf]
+  obtain ⟨e, heu, he⟩ := ℓ.exists_linearEquiv_prod_of_apply_ne_zero (W := m → 𝕜) hℓu
+    (by simp [hcard])
+  have he10 : e.symm (1, 0) = star u := by rw [← heu, e.symm_apply_apply]
   have horth (b : m → 𝕜) : e.symm (0, b) ⬝ᵥ H *ᵥ u = 0 := by
-    simpa [he, hf, hℓ] using LinearMap.mem_ker.mp (g b).property
-  refine ⟨e, by rw [← he10, e.apply_symm_apply], horth, hH.starConvex_positiveBall e ?_ fun b ↦ ?_⟩
+    rw [← hℓ, he, e.apply_symm_apply, zero_mul]
+  refine ⟨e, heu, horth, hH.starConvex_positiveBall e ?_ fun b ↦ ?_⟩
   · rwa [he10, star_star]
   · rw [he10, star_star, horth]
 

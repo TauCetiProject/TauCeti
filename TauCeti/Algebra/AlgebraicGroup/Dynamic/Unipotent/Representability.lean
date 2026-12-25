@@ -54,18 +54,8 @@ theorem limit_eq_one_iff_coeff_conjugationAlgHom
     limit A l g = 1 ↔ ∀ h : H,
       g.val.ofConv ((conjugationAlgHom l h).coeff 0 -
         algebraMap R H (Coalgebra.counit h)) = 0 := by
-  have hvalue (h : H) :
-      g.val.ofConv ((conjugationAlgHom l h).coeff 0 -
-          algebraMap R H (Coalgebra.counit h)) =
-        (limit A l g).ofConv h - (1 : WithConv (H →ₐ[R] A)).ofConv h := by
-    rw [map_sub, AlgHom.commutes, limit_apply_eq_coeff_conjugate, coeff_conjugate,
-      AlgHom.convOne_apply]
-  simp only [hvalue, sub_eq_zero]
-  constructor
-  · intro hg h
-    rw [hg]
-  · intro hg
-    exact congrArg toConv (AlgHom.ext hg)
+  simp only [limit_eq_one_iff_coeff_conjugate, map_sub, AlgHom.commutes, coeff_conjugate,
+    sub_eq_zero]
 
 /-- The parabolic equations and the constant-coefficient equations for trivial limit. -/
 private noncomputable def unipotentCoefficientIdeal
@@ -163,6 +153,17 @@ theorem quotientPointsSubgroup_unipotentDefiningHopfIdeal
     simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker, RingHom.coe_coe]
   rw [hker, unipotentDefiningHopfIdeal_toIdeal]
   exact unipotentCoefficientIdeal_le_ker_iff l g
+
+/-- For a commutative affine group, the defining Hopf ideal of the dynamic unipotent subgroup of any
+cocharacter is the augmentation ideal: that subgroup is trivial. -/
+theorem unipotentDefiningHopfIdeal_eq_augmentation [Coalgebra.IsCocomm R H]
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    l.unipotentDefiningHopfIdeal = HopfIdeal.augmentation R H := by
+  apply HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq (H := _root_.CommHopfAlgCat.of R H)
+  intro A
+  ext g
+  rw [quotientPointsSubgroup_unipotentDefiningHopfIdeal, unipotent_eq_bot, Subgroup.mem_bot]
+  exact (CommHopfAlgCat.mem_quotientPointsSubgroup_augmentation_iff _ A g).symm
 
 /-- If the dynamic parabolic of a cocharacter is the whole group, then the dynamic unipotent
 subgroup is a normal closed subgroup of the whole group. -/

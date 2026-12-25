@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.RingTheory.UniqueFactorizationDomain.SubsetProduct
 
 /-!
@@ -32,6 +33,9 @@ monic, also over `ℚ` by Gauss's lemma.
 
 * `Polynomial.Monic.monic_of_mem_normalizedFactors`: a normalized irreducible factor of a monic
   polynomial is monic.
+* `Polynomial.Monic.normalizedFactors_map_fraction_map`: over an integrally closed domain,
+  passing to the fraction field preserves the normalized factors of a monic polynomial
+  with their multiplicities.
 * `Polynomial.Monic.prod_toFinset_normalizedFactors_of_squarefree`: a squarefree monic
   polynomial is the product of its distinct normalized irreducible factors.
 * `Polynomial.Monic.exists_finset_prod_eq_of_squarefree`: a squarefree monic polynomial is the
@@ -65,6 +69,24 @@ theorem monic_of_mem_normalizedFactors (hf : f.Monic) {g : R[X]}
       (by rw [← leadingCoeff_mul, ← hh, hf.leadingCoeff])
   rw [Monic, ← normalize_normalized_factor g hg, leadingCoeff_normalize,
     normalize_eq_one.mpr hu]
+
+section FractionField
+
+variable [IsIntegrallyClosed R]
+  (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {P : R[X]}
+
+/-- For a monic polynomial over an integrally closed domain, the monic irreducible factors
+over the fraction field are exactly the images of its normalized factors over the domain,
+including multiplicities. -/
+theorem normalizedFactors_map_fraction_map [DecidableEq K] (hP : P.Monic) :
+    normalizedFactors (P.map (algebraMap R K)) =
+      (normalizedFactors P).map (Polynomial.map (algebraMap R K)) := by
+  refine normalizedFactors_map_of_forall_mem (mapRingHom (algebraMap R K)) hP.ne_zero fun f hf ↦ ?_
+  have hm := hP.monic_of_mem_normalizedFactors hf
+  exact ⟨hm.irreducible_iff_irreducible_map_fraction_map.mp
+    (irreducible_of_normalized_factor f hf), (hm.map _).normalize_eq_self⟩
+
+end FractionField
 
 /-- A squarefree monic polynomial is the product of its distinct normalized irreducible
 factors. -/
@@ -204,9 +226,7 @@ theorem coe_finsuppMonicFactorization_apply_multiset (s : MonicIrreducible K →
 @[simp]
 theorem coe_finsuppMonicFactorization_apply (s : MonicIrreducible K →₀ ℕ) :
     (finsuppMonicFactorization K s).val = s.prod (fun q n ↦ q.val ^ n) := by
-  classical
-  rw [coe_finsuppMonicFactorization_apply_multiset, Finsupp.toMultiset_map, Finsupp.prod_toMultiset]
-  exact Finsupp.prod_mapDomain_index (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)
+  rw [coe_finsuppMonicFactorization_apply_multiset, Finsupp.prod_map_toMultiset]
 
 /-- The product associated to finite multiplicities has degree given by their weighted sum. -/
 @[simp]

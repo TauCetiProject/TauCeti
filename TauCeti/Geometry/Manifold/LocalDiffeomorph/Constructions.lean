@@ -32,6 +32,7 @@ records the source, target, forward map and inverse map of Mathlib's composition
 ## Main definitions
 
 * `PartialDiffeomorph.ofLE`: a `C^n` partial diffeomorphism as a `C^m` one, for `m ≤ n`.
+* `PartialDiffeomorph.ofIsEmpty`: the partial diffeomorphism between two empty manifolds.
 * `OpenPartialHomeomorph.toPartialDiffeomorphOfContMDiffOn`: an open partial homeomorphism between
   manifolds which is `C^n` in both directions, as a partial diffeomorphism. The model-space case is
   `TauCeti.PartialDiffeomorph.ofOpenPartialHomeomorph`.
@@ -116,6 +117,29 @@ def ofLE (Φ : PartialDiffeomorph I J M N n) (hmn : m ≤ n) : PartialDiffeomorp
 theorem ofLE_toPartialEquiv (Φ : PartialDiffeomorph I J M N n) (hmn : m ≤ n) :
     (Φ.ofLE hmn).toPartialEquiv = Φ.toPartialEquiv :=
   (rfl)
+
+section OfIsEmpty
+
+variable [IsEmpty M] [IsEmpty N]
+
+variable (I J M N n) in
+/-- The partial diffeomorphism between two empty manifolds, defined everywhere. -/
+def ofIsEmpty : PartialDiffeomorph I J M N n where
+  toPartialEquiv := (Equiv.equivOfIsEmpty M N).toPartialEquiv
+  open_source := isOpen_univ
+  open_target := isOpen_univ
+  contMDiffOn_toFun x := isEmptyElim x
+  contMDiffOn_invFun y := isEmptyElim y
+
+@[simp]
+theorem ofIsEmpty_source : (ofIsEmpty I J M N n).source = Set.univ :=
+  (rfl)
+
+@[simp]
+theorem ofIsEmpty_target : (ofIsEmpty I J M N n).target = Set.univ :=
+  (rfl)
+
+end OfIsEmpty
 
 section ContDiffOn
 

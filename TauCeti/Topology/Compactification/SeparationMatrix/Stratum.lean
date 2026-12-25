@@ -246,7 +246,7 @@ theorem blockSeparationMatrix_restrict {D : S → S → EReal} (hD : D ∈ separ
 theorem restrict_mem_range_separationMatrix {D : S → S → EReal} (hD : D ∈ separationStratum b)
     (m : ι) : (fun i j : {i // b i = m} ↦ D i j) ∈ range separationMatrix :=
   mem_range_separationMatrix_iff.2
-    ⟨⟨fun i j ↦ hD.1.apply_swap i j, fun i j k ↦ hD.1.apply_add i j k⟩,
+    ⟨hD.1.comp Subtype.val,
       fun i j ↦ ((apply_ne_top_and_ne_bot_iff_of_mem_separationStratum hD).2
         (i.property.trans j.property.symm)).1⟩
 

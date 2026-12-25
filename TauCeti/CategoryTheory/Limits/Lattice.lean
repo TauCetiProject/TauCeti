@@ -7,10 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Lattice
 public import Mathlib.CategoryTheory.Limits.Shapes.FiniteProducts
+public import Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
 import TauCeti.Data.Finset.Image
 
 /-!
-# Finite products in a lattice
+# Finite products and wide pullbacks in a lattice
 
 In a `SemilatticeInf` with `OrderTop`, Mathlib identifies the finite product of a family with the
 infimum of its members (`CategoryTheory.Limits.CompleteLattice.finite_product_eq_finset_inf`),
@@ -27,6 +28,9 @@ As consequences:
   in `(Finset ι)ᵒᵈ` (ordered by reverse inclusion), the finite product of singletons
   `OrderDual.toDual {a j}` corresponds to `Finset.univ.image a`, which equals `Finset.univ` if and
   only if `a` is surjective.
+
+In a complete lattice, `widePullback_eq_iInf` identifies the wide pullback of a nonempty family with
+the infimum of its members.
 -/
 
 public section
@@ -60,6 +64,19 @@ theorem finite_product_of_forall_finset_inf {ι : Type v} {p : α → Prop} (f :
   exact Finset.inf_image Finset.univ a f ▸ h _ (Finset.univ_nonempty.image a)
 
 end SemilatticeInf
+
+section CompleteLattice
+
+/-- In a complete lattice, the wide pullback of a nonempty family of elements below `U` is the
+infimum of the family. -/
+theorem widePullback_eq_iInf {α : Type u} [CompleteLattice α] {J : Type v} [Nonempty J] {U : α}
+    (V : J → α) (f : ∀ j, V j ⟶ U) [HasWidePullback U V f] : widePullback U V f = ⨅ j, V j :=
+  le_antisymm (le_iInf fun j ↦ leOfHom (WidePullback.π f j))
+    (leOfHom (WidePullback.lift
+      (homOfLE ((iInf_le V (Classical.arbitrary J)).trans (leOfHom (f _))))
+      (fun j ↦ homOfLE (iInf_le V j)) fun _ ↦ Subsingleton.elim _ _))
+
+end CompleteLattice
 
 section OrderDual
 

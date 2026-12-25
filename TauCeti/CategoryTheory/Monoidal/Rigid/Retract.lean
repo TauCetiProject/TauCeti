@@ -1,0 +1,115 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Retract
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
+import TauCeti.CategoryTheory.Monoidal.Category
+
+/-!
+# Exact pairings of retracts
+
+Let `P` be an exact pairing of `X` with `Y`, let `Z` be a retract of `X` and let `W` be a retract
+of `Y`. If the idempotent of `Y` cutting out `W` is the mate of the idempotent of `X` cutting out
+`Z`, then compressing the coevaluation and evaluation of `P` to `Z` and `W` gives an exact pairing
+of `Z` with `W`.
+
+## Main declarations
+
+* `CategoryTheory.ExactPairing.ofRetract`: the compressed pairing;
+* `CategoryTheory.ExactPairing.ofRetract_coevaluation`,
+  `CategoryTheory.ExactPairing.ofRetract_evaluation`: its coevaluation and evaluation;
+* `CategoryTheory.ExactPairing.rightMate_ofRetract_i`,
+  `CategoryTheory.ExactPairing.rightMate_ofRetract_r`: the mates of the inclusion of `Z` and of the
+  retraction onto `Z` are the retraction onto `W` and the inclusion of `W`.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory
+
+namespace CategoryTheory.ExactPairing
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] {X Y Z W : C}
+
+/-- Next to the inclusion of `W`, the idempotent of `X` cutting out `Z` is absorbed by the
+evaluation, since its mate is the idempotent of `Y` cutting out `W`. -/
+private theorem i_tensorHom_idem_comp_evaluation (P : ExactPairing X Y) (h : Retract Z X)
+    (k : Retract W Y) (hk : rightMate P P (h.r ≫ h.i) = k.r ≫ k.i) :
+    (k.i ⊗ₘ (h.r ≫ h.i)) ≫ ε_ X Y = (k.i ⊗ₘ 𝟙 X) ≫ ε_ X Y := by
+  rw [tensorHom_def, Category.assoc, ← rightMate_comp_evaluation P P, hk,
+    ← comp_whiskerRight_assoc, k.retract_assoc, tensorHom_id]
+
+/-- Next to the inclusion of `Z`, the idempotent of `Y` cutting out `W` is absorbed by the
+evaluation, since it is the mate of the idempotent of `X` cutting out `Z`. -/
+private theorem idem_tensorHom_i_comp_evaluation (P : ExactPairing X Y) (h : Retract Z X)
+    (k : Retract W Y) (hk : rightMate P P (h.r ≫ h.i) = k.r ≫ k.i) :
+    ((k.r ≫ k.i) ⊗ₘ h.i) ≫ ε_ X Y = (𝟙 Y ⊗ₘ h.i) ≫ ε_ X Y := by
+  rw [tensorHom_def', Category.assoc, ← hk, rightMate_comp_evaluation P P,
+    ← MonoidalCategory.whiskerLeft_comp_assoc, h.retract_assoc, id_tensorHom]
+
+/-- The compression of an exact pairing of `X` with `Y` to a retract `Z` of `X` and a retract `W`
+of `Y`, when the idempotent of `Y` cutting out `W` is the mate of the idempotent of `X` cutting
+out `Z`.
+
+Not an instance: it depends on the chosen retractions. -/
+@[instance_reducible]
+def ofRetract (P : ExactPairing X Y) (h : Retract Z X) (k : Retract W Y)
+    (hk : rightMate P P (h.r ≫ h.i) = k.r ≫ k.i) : ExactPairing Z W where
+  coevaluation' := η_ X Y ≫ (h.r ⊗ₘ k.r)
+  evaluation' := (k.i ⊗ₘ h.i) ≫ ε_ X Y
+  coevaluation_evaluation' := by
+    have habsorb : ((k.i ⊗ₘ (h.r ≫ h.i)) ⊗ₘ k.r) ≫ ε_ X Y ▷ W =
+        ((k.i ⊗ₘ 𝟙 X) ⊗ₘ k.r) ≫ ε_ X Y ▷ W := by
+      simp only [← tensorHom_id, tensorHom_comp_tensorHom,
+        i_tensorHom_idem_comp_evaluation P h k hk]
+    rw [MonoidalCategory.whiskerLeft_comp, comp_whiskerRight, Category.assoc,
+      Quiver.Hom.whiskerLeft_tensorHom_associator_inv_tensorHom_whiskerRight_assoc, habsorb,
+      Quiver.Hom.coevaluation_evaluation_tensorHom, k.retract_assoc]
+  evaluation_coevaluation' := by
+    have habsorb : (h.r ⊗ₘ ((k.r ≫ k.i) ⊗ₘ h.i)) ≫ Z ◁ ε_ X Y =
+        (h.r ⊗ₘ (𝟙 Y ⊗ₘ h.i)) ≫ Z ◁ ε_ X Y := by
+      simp only [← id_tensorHom, tensorHom_comp_tensorHom]
+      simp only [idem_tensorHom_i_comp_evaluation P h k hk]
+    rw [MonoidalCategory.whiskerLeft_comp, comp_whiskerRight, Category.assoc,
+      Quiver.Hom.tensorHom_whiskerRight_associator_hom_whiskerLeft_tensorHom_assoc, habsorb,
+      Quiver.Hom.evaluation_coevaluation_tensorHom, h.retract_assoc]
+
+/-- The coevaluation of a compressed pairing is the coevaluation followed by the two
+retractions. -/
+@[simp]
+theorem ofRetract_coevaluation (P : ExactPairing X Y) (h : Retract Z X) (k : Retract W Y)
+    (hk : rightMate P P (h.r ≫ h.i) = k.r ≫ k.i) :
+    @coevaluation C _ _ Z W (P.ofRetract h k hk) = η_ X Y ≫ (h.r ⊗ₘ k.r) := (rfl)
+
+/-- The evaluation of a compressed pairing is the two inclusions followed by the evaluation. -/
+@[simp]
+theorem ofRetract_evaluation (P : ExactPairing X Y) (h : Retract Z X) (k : Retract W Y)
+    (hk : rightMate P P (h.r ≫ h.i) = k.r ≫ k.i) :
+    @evaluation C _ _ Z W (P.ofRetract h k hk) = (k.i ⊗ₘ h.i) ≫ ε_ X Y := (rfl)
+
+/-- The mate of the inclusion of `Z` into `X`, with respect to the compressed pairing and the
+original one, is the retraction of `Y` onto `W`. -/
+@[simp]
+theorem rightMate_ofRetract_i (P : ExactPairing X Y) (h : Retract Z X) (k : Retract W Y)
+    (hk : rightMate P P (h.r ≫ h.i) = k.r ≫ k.i) :
+    rightMate (P.ofRetract h k hk) P h.i = k.r := by
+  let := P.ofRetract h k hk
+  refine rightHom_ext (X := Z) ?_
+  rw [rightMate_comp_evaluation, ofRetract_evaluation, whiskerRight_comp_tensorHom_assoc,
+    idem_tensorHom_i_comp_evaluation P h k hk, id_tensorHom]
+
+/-- The mate of the retraction of `X` onto `Z`, with respect to the original pairing and the
+compressed one, is the inclusion of `W` into `Y`. -/
+@[simp]
+theorem rightMate_ofRetract_r (P : ExactPairing X Y) (h : Retract Z X) (k : Retract W Y)
+    (hk : rightMate P P (h.r ≫ h.i) = k.r ≫ k.i) :
+    rightMate P (P.ofRetract h k hk) h.r = k.i := by
+  refine rightHom_ext (X := X) ?_
+  rw [rightMate_comp_evaluation, ofRetract_evaluation, whiskerLeft_comp_tensorHom_assoc,
+    i_tensorHom_idem_comp_evaluation P h k hk, tensorHom_id]
+
+end CategoryTheory.ExactPairing
