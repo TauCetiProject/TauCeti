@@ -82,18 +82,25 @@ section Kernel
 
 variable {K : Type*} [Field K] [DecidableEq K] [Algebra F K]
 
+/-- For `n ≠ 0`, the orbit map `σ ↦ σ • P` of a point `P ∈ E(K)[n]` is locally constant, since the
+coordinates of `P` are algebraic over `F`. -/
+private theorem isLocallyConstant_torsionGaloisRepresentation_apply {n : ℕ} (hn : n ≠ 0)
+    (P : AddSubgroup.torsionBy (W⁄K).toAffine.Point (n : ℤ)) :
+    IsLocallyConstant fun σ : K ≃ₐ[F] K ↦ W.torsionGaloisRepresentation K n σ P := by
+  refine IsLocallyConstant.desc _ Subtype.val ?_ Subtype.val_injective
+  simp only [Function.comp_def, coe_torsionGaloisRepresentation_apply]
+  exact W.isLocallyConstant_map_of_zsmul_eq_zero (Int.natCast_ne_zero.2 hn)
+    ((natCast_zsmul _ _).trans (AddSubgroup.torsionBy.nsmul_iff.mp P.property))
+
 /-- **The kernel of the Galois action on `E(K)[n]` is open**: for every extension `K` of `F` and
 `n ≠ 0`, the automorphisms of `K / F` fixing `E(K)[n]` pointwise form an open subgroup for the
 Krull topology. -/
 theorem isOpen_ker_torsionGaloisRepresentation {n : ℕ} (hn : n ≠ 0) :
     IsOpen ((W.torsionGaloisRepresentation K n).ker : Set (K ≃ₐ[F] K)) := by
   have : NeZero n := ⟨hn⟩
-  -- `E(K)[n]` is finite, and each of its points is fixed by an open subgroup, since its
-  -- coordinates are algebraic over `F`.
-  refine Representation.isOpen_ker_of_finite _ fun P ↦ ?_
-  simp only [Subtype.ext_iff, coe_torsionGaloisRepresentation_apply]
-  exact (W.isLocallyConstant_map_of_zsmul_eq_zero (Int.natCast_ne_zero.2 hn)
-    ((natCast_zsmul _ _).trans (AddSubgroup.torsionBy.nsmul_iff.mp P.property))).isOpen_fiber _
+  -- `E(K)[n]` is finite, and each of its points is fixed by an open subgroup.
+  exact Representation.isOpen_ker_of_finite _ fun P ↦
+    (W.isLocallyConstant_torsionGaloisRepresentation_apply hn P).isOpen_fiber P
 
 end Kernel
 
@@ -110,16 +117,10 @@ the absolute Galois group `G_F` on the `ZMod n`-module `E(F^alg)[n]` with its mo
 noncomputable def torsionContinuousRep [NeZero n] :
     ContinuousRep (Field.absoluteGaloisGroup F) (ZMod n)
       (AddSubgroup.torsionBy (W⁄(AlgebraicClosure F)).toAffine.Point (n : ℤ)) :=
-  .ofOrbit (W.torsionGaloisRepresentation (AlgebraicClosure F) n) fun P ↦ by
-    -- Each orbit is locally constant, since the coordinates of `P` are algebraic over `F`.
-    refine (IsLocallyConstant.desc _ Subtype.val ?_ Subtype.val_injective).continuous
-    -- `G_F` is by definition `Gal(F^alg / F)` with the Krull topology, so the two lemmas below,
-    -- stated for `AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F`, apply by unfolding it.
-    exact (congrArg IsLocallyConstant
-      (funext fun σ ↦ coe_torsionGaloisRepresentation_apply σ P)).mpr
-      (W.isLocallyConstant_map_of_zsmul_eq_zero (K := AlgebraicClosure F)
-        (Int.natCast_ne_zero.2 (NeZero.ne n))
-        ((natCast_zsmul _ _).trans (AddSubgroup.torsionBy.nsmul_iff.mp P.property)))
+  -- Each orbit is locally constant. `G_F` is by definition `Gal(F^alg / F)` with the Krull
+  -- topology, so the lemma, stated for `AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F`, applies.
+  .ofOrbit (W.torsionGaloisRepresentation (AlgebraicClosure F) n) fun P ↦
+    (W.isLocallyConstant_torsionGaloisRepresentation_apply (NeZero.ne n) P).continuous
 
 /-- The underlying representation is `WeierstrassCurve.torsionGaloisRepresentation`. -/
 @[simp]
