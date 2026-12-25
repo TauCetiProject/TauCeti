@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.SpecificGroups.TameGroup
 import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Tame.TwistedInertia
 import TauCeti.AlgebraicGeometry.GroupAction.TwistedInertia
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
 # The dimension of the scheme of representations of the tame group
@@ -50,43 +51,19 @@ universe u
 
 variable {k : Type u} [Field k] {A : Type u} [CommRing A] [_root_.HopfAlgebra k A]
 
-/-- The morphism of spectra attached to an algebra homomorphism acts on points by change of the
-value algebra. -/
-private theorem specMap_comp_mapMulEquiv {B C : Type u} [CommRing B] [CommRing C] [Algebra k B]
-    [Algebra k C] (f : B →ₐ[k] C) (p : WithConv (A →ₐ[k] B)) :
-    (Spec.map (CommRingCat.ofHom f.toRingHom)).asOver (Spec (.of k)) ≫ Spec.mapMulEquiv p =
-      Spec.mapMulEquiv (AlgHom.mapValue f p) :=
-  -- Bundling the algebras and `f` in `CommAlgCat` does not change them, by definition.
-  (CommHopfAlgCat.mapMulEquiv_mapValue (.of k A) (A := .of k B) (B := .of k C)
-    (CommAlgCat.ofHom f) p).symm
-
-/-- The scheme `Spec k` over itself is the unit of the schemes over `Spec k`. -/
-private instance isIso_toUnit_spec : IsIso (toUnit ((Spec (.of k)).asOver (Spec (.of k)))) := by
-  have : IsIso ((Spec (.of k)) ↘ (Spec (.of k))) := by
-    rw [specOverSpec_over, Algebra.algebraMap_self, CommRingCat.ofHom_id]
-    infer_instance
-  -- The underlying morphism of `toUnit X` is the structure morphism of `X`, by `Over.toUnit_left`.
-  have : IsIso ((Over.forget _).map (toUnit ((Spec (.of k)).asOver (Spec (.of k))))) := this
-  exact isIso_of_reflects_iso _ (Over.forget _)
-
-/-- The structure morphism of `Spec E`, as a morphism to `Spec k` over `Spec k`. -/
-private theorem toUnit_comp_inv_toUnit (E : Type u) [CommRing E] [Algebra k E] :
-    toUnit ((Spec (.of E)).asOver (Spec (.of k))) ≫ inv (toUnit ((Spec (.of k)).asOver _)) =
-      (Spec.map (CommRingCat.ofHom (Algebra.ofId k E).toRingHom)).asOver (Spec (.of k)) :=
-  (IsIso.comp_inv_eq _).mpr (toUnit_unique _ _)
-
 /-- A rational point of `G`, as a global point of the space of the conjugation action. -/
 private noncomputable def rationalPoint (v : WithConv (A →ₐ[k] k)) :
     𝟙_ (Over (Spec (.of k))) ⟶ ConjSpace ((Spec (.of A)).asOver (Spec (.of k))) :=
-  inv (toUnit ((Spec (.of k)).asOver (Spec (.of k)))) ≫ Spec.mapMulEquiv v ≫ (ConjSpace.iso _).inv
+  (specSectionsMulEquiv k _).symm (Spec.mapMulEquiv v) ≫ (ConjSpace.iso _).inv
 
 /-- The base change of a rational point to an algebra `E`. -/
 private theorem toUnit_comp_rationalPoint (E : Type u) [CommRing E] [Algebra k E]
     (v : WithConv (A →ₐ[k] k)) :
     toUnit ((Spec (.of E)).asOver (Spec (.of k))) ≫ rationalPoint v =
       Spec.mapMulEquiv (AlgHom.mapValue (Algebra.ofId k E) v) ≫ (ConjSpace.iso _).inv := by
-  rw [rationalPoint, ← specMap_comp_mapMulEquiv, ← toUnit_comp_inv_toUnit, Category.assoc,
-    Category.assoc]
+  rw [rationalPoint, ← CommHopfAlgCat.specMap_comp_mapMulEquiv, Category.assoc, ← comp_toUnit_assoc
+      ((Spec.map (CommRingCat.ofHom (Algebra.ofId k E).toRingHom)).asOver (Spec (.of k))),
+    reassoc_of% toUnit_comp_specSectionsMulEquiv_symm]
 
 /-- If the value at `τ` of the representation attached to `φ` is `g * v * g⁻¹` for a rational point
 `v`, then the orbit morphism of `v` carries `g` to the image of this representation in the space of
@@ -104,7 +81,7 @@ private theorem mapMulEquiv_comp_orbitMap_rationalPoint {S : Type u} [Fintype S]
     simp only [← map_mul, ← map_inv, hg]
   have hφ : (Spec.map (CommRingCat.ofHom φ.toRingHom)).asOver (Spec (.of k)) ≫
       Spec.mapMulEquiv (universalHom k A hs (.τ q)) = Spec.mapMulEquiv (homEquiv hs φ (.τ q)) := by
-    rw [specMap_comp_mapMulEquiv, homEquiv_apply, MonoidHom.comp_apply]
+    rw [CommHopfAlgCat.specMap_comp_mapMulEquiv, homEquiv_apply, MonoidHom.comp_apply]
   simp only [comp_orbitMap, toUnit_comp_rationalPoint, ConjSpace.smul_iso_inv, hx,
     tameIsoTwistedInertia_hom_toSpace, reassoc_of% hφ]
 

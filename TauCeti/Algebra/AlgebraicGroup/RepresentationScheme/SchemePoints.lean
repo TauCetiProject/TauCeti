@@ -36,27 +36,6 @@ universe u v
 
 variable {R : Type u} [CommRing R] {A : Type u} [CommRing A] [_root_.HopfAlgebra R A]
 
-/-- The relative `Γ-Spec` adjunction for the spectrum of an algebra `C`, on composites with the
-points of `Spec A`. -/
-private theorem exists_equiv_forall_comp_mapMulEquiv (C : Type u) [CommRing C] [Algebra R C]
-    (T : Over (Spec (.of R))) :
-    ∃ e : (C →ₐ[R] ((algΓ (.of R)).obj T).unop) ≃ (T ⟶ (Spec (.of C)).asOver (Spec (.of R))),
-      ∀ φ (p : WithConv (A →ₐ[R] C)), e φ ≫ Spec.mapMulEquiv p =
-        (CommHopfAlgCat.schemePointsAlgΓMulEquiv A T).symm (AlgHom.mapValue φ p) := by
-  let adj := algΓAlgSpecAdjunction (.of R)
-  let e : (C →ₐ[R] ((algΓ (.of R)).obj T).unop) ≃ (T ⟶ (Spec (.of C)).asOver (Spec (.of R))) :=
-    (ConcreteCategory.homEquiv (X := CommAlgCat.of R C)).symm.trans <|
-      (opEquiv _ _).symm.trans <| adj.homEquiv T (.op (.of R C))
-  -- By definition, `e φ` is the image under `adj.homEquiv` of the opposite of the bundled `φ`, and
-  -- the relative spectrum functor sends `C` to `Spec C` over `Spec R`.
-  have he (φ) : e φ = adj.unit.app T ≫ (algSpec (.of R)).map (CommAlgCat.ofHom φ).op :=
-    adj.homEquiv_unit ..
-  refine ⟨e, fun φ p ↦ ?_⟩
-  simp only [CommHopfAlgCat.schemePointsAlgΓMulEquiv_symm_apply,
-    CommHopfAlgCat.mapMulEquiv_eq_algSpec_map, AlgHom.mapValue_apply, he,
-    CommAlgCat.ofHom_comp, op_comp, Functor.map_comp]
-  exact Category.assoc ..
-
 variable {Γ : Type v} {S : Type u} [Group Γ] [Fintype S] [DecidableEq S] {s : S → Γ}
   (hs : Subgroup.closure (Set.range s) = ⊤)
 
@@ -78,13 +57,15 @@ omit [Fintype S] in
 private theorem schemePointsHom_bijective [Finite S] (T : Over (Spec (.of R))) :
     Function.Bijective (schemePointsHom (A := A) hs (T := T)) := by
   cases nonempty_fintype S
-  obtain ⟨e, he⟩ := exists_equiv_forall_comp_mapMulEquiv (A := A) (RepresentationAlgebra R A s) T
+  let e := (WithConv.equiv _).symm.trans
+    (CommHopfAlgCat.schemePointsAlgΓEquiv (RepresentationAlgebra R A s) T).symm
   rw [← Function.Bijective.of_comp_iff _ e.bijective]
   convert ((homEquiv (A := A) hs).trans
     (CommHopfAlgCat.schemePointsAlgΓMulEquiv A T).symm.monoidHomCongrRightEquiv).bijective using 1
   funext φ
   ext1 x
-  simp only [Function.comp_apply, schemePointsHom_apply, he, Equiv.trans_apply, homEquiv_apply,
+  simp only [Function.comp_apply, schemePointsHom_apply, e, Equiv.trans_apply, homEquiv_apply,
+    CommHopfAlgCat.schemePointsAlgΓEquiv_symm_comp_mapMulEquiv, WithConv.symm_equiv_apply,
     MulEquiv.monoidHomCongrRightEquiv_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
 /-- **The representation scheme represents homomorphisms on all schemes.** For a scheme `T` over
