@@ -629,6 +629,20 @@ theorem coeff_mul_X_pow_add (p : OreExtension σ δ) (n m : ℕ) :
   | zero => simp
   | succ m ih => rw [pow_succ, ← mul_assoc, ← Nat.add_assoc, coeff_mul_X_succ, ih]
 
+/-- The left coefficients of `p * Xᵐ`: those of `p` shifted upward by `m`, and zero below `m`. -/
+theorem coeff_mul_X_pow' (p : OreExtension σ δ) (m n : ℕ) :
+    coeff (p * X ^ m) n = if m ≤ n then coeff p (n - m) else 0 := by
+  split_ifs with h
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' h
+    rw [coeff_mul_X_pow_add, Nat.add_sub_cancel]
+  · induction m generalizing n with
+    | zero => omega
+    | succ m ih =>
+      rw [pow_succ, ← mul_assoc]
+      cases n with
+      | zero => exact coeff_mul_X_zero _
+      | succ n => rw [coeff_mul_X_succ, ih n (by omega)]
+
 section ZeroDerivation
 
 /-- Without a skew derivation, `Xⁿ` moves past a constant by twisting it with `σⁿ`. -/
@@ -949,6 +963,14 @@ theorem C_neg_one_pow (n : ℕ) : C (σ := τ) (δ := ε) ((-1) ^ n) = (-1) ^ n 
 theorem C_mul_neg_X_pow_eq_monomial (a : S) (n : ℕ) :
     C a * (-X) ^ n = monomial (σ := τ) (δ := ε) n (a * (-1) ^ n) := by
   rw [neg_pow, ← C_neg_one_pow, ← mul_assoc, ← C_mul, C_mul_X_pow_eq_monomial]
+
+/-- For the identity twist, the commutator of the variable with an Ore polynomial applies the
+skew derivation to each left coefficient: `X * p - p * X = ∑ ε (aₙ) Xⁿ` for `p = ∑ aₙ Xⁿ`. -/
+theorem coeff_X_mul_sub_mul_X {ε : SigmaDerivation (AlgHom.id k S)}
+    (p : OreExtension (AlgHom.id k S) ε) (n : ℕ) : coeff (X * p - p * X) n = ε (coeff p n) := by
+  cases n with
+  | zero => simp
+  | succ n => simp
 
 end Ring
 
