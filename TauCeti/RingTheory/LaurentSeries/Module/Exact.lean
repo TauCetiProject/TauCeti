@@ -32,8 +32,8 @@ variable {R U V W : Type*} [Ring R] [AddCommGroup U] [Module R U]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
   {f : U →ₗ[R] V} {g : V →ₗ[R] W}
 
-/-- Coefficientwise maps on Laurent series preserve exact pairs (`exact_hahnModuleMap`).
-A nonempty window detects exactness. An empty one is always exact. -/
+/-- The maps on the window `[a,b)` form an exact pair if and only if `a < b` implies
+exactness of the original pair. An empty window is always exact. -/
 theorem exact_latticeQuotientMap_iff (a b : ℤ) :
     Function.Exact (latticeQuotientMap f a b) (latticeQuotientMap g a b) ↔
       (a < b → Function.Exact f g) := by

@@ -155,7 +155,8 @@ theorem latticeRescale_mul (q r : Rˣ) (a : ℤ) :
   intro x
   exact Subtype.ext (rescale_mul q r x.val)
 
-/-- Restricting semilinearity to the lattice recovers power series substitution. -/
+/-- Dilation on a lattice is semilinear over the power series ring with respect to
+`PowerSeries.rescale q`. -/
 theorem latticeRescale_smul (q : Rˣ) (a : ℤ) (p : R⟦X⟧) (x : powerSeriesLattice R V a) :
     latticeRescale V q a (p • x) = PowerSeries.rescale (q : R) p • latticeRescale V q a x := by
   apply Subtype.ext
@@ -255,8 +256,8 @@ theorem latticeJet_rescale (q : Sˣ) (a : ℤ) (n : ℕ) (x : powerSeriesLattice
       latticeQuotientRescale W q a (a + n) (latticeJet S W a n x) := by
   apply (latticeQuotientEquiv S W a (a + n)).injective
   funext k
-  rw [latticeQuotientEquiv_rescale, latticeJet_apply, latticeJet_apply,
-    latticeQuotientEquiv_mk, latticeQuotientEquiv_mk]
+  rw [latticeQuotientEquiv_rescale, latticeQuotientEquiv_latticeJet,
+    latticeQuotientEquiv_latticeJet]
   simp only [latticeRescale_apply, coeff_rescale]
 
 variable (A : Type*) [CommRing A] [Algebra S A]
@@ -285,16 +286,16 @@ theorem latticeQuotientBaseChange_rescale (q : Sˣ) (a b : ℤ)
 
 /-- Dilation on the new lattice acts by the scalar extensions of the finite dilations
 on every component of the inverse limit. -/
-theorem limπ_toBaseChangeJetLimit_rescale (q : Sˣ) (a : ℤ)
+theorem jetLimitπ_toBaseChangeJetLimit_rescale (q : Sˣ) (a : ℤ)
     (x : powerSeriesLattice A (A ⊗[S] W) a) (n : ℕ) :
-    (baseChangeJetTower S W A a).limπ n (toBaseChangeJetLimit S W A a
+    jetLimitπ S W A a n (toBaseChangeJetLimit S W A a
       (latticeRescale (A ⊗[S] W) (Units.map (algebraMap S A) q) a x)) =
     (latticeQuotientRescale W q a (a + n)).toLinearMap.baseChange A
-      ((baseChangeJetTower S W A a).limπ n (toBaseChangeJetLimit S W A a x)) := by
+      (jetLimitπ S W A a n (toBaseChangeJetLimit S W A a x)) := by
   apply (latticeQuotientBaseChange S W A a (a + n)).injective
-  refine (latticeQuotientBaseChange_limπ_toBaseChangeJetLimit S W A a _ n).trans (Eq.trans ?_
+  refine (latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit S W A a _ n).trans (Eq.trans ?_
     (latticeQuotientBaseChange_rescale W A q a (a + n) _).symm)
-  rw [latticeQuotientBaseChange_limπ_toBaseChangeJetLimit, latticeJet_rescale]
+  rw [latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit, latticeJet_rescale]
 
 /-- On a localized lattice element dilation acts on both the Laurent scalar and
 the numerator by the same substitution. -/

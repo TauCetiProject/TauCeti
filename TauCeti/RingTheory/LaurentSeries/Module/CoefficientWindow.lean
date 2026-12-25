@@ -447,6 +447,7 @@ theorem latticeQuotientMap_mk (a b : ℤ) (x : lattice R V a) :
   exact Submodule.mapQ_apply _ _ _ x
 
 /-- Coefficient maps on a finite window commute with multiplication by power series. -/
+@[simp]
 theorem latticeQuotientMap_smul (a b : ℤ) (p : R⟦X⟧) (x : latticeQuotient R V a b) :
     latticeQuotientMap f a b (p • x) = p • latticeQuotientMap f a b x := by
   induction x using Submodule.Quotient.induction_on with
@@ -535,13 +536,30 @@ noncomputable def latticeJet (a : ℤ) (n : ℕ) :
   toFun x := Submodule.Quotient.mk (⟨x.val,
     (mem_powerSeriesLattice R V).mp x.property⟩ : lattice R V a)
   map_add' _ _ := by rfl
-  map_smul' p x := by rw [RingHom.id_apply, smul_latticeQuotient_mk]; rfl
+  map_smul' p x := by
+    rw [RingHom.id_apply, smul_latticeQuotient_mk]
+    exact congrArg Submodule.Quotient.mk (Subtype.ext (Submodule.coe_smul p x))
 
 /-- The finite window is represented by the same underlying Laurent series. -/
 theorem latticeJet_apply (a : ℤ) (n : ℕ) (x : powerSeriesLattice R V a) :
     latticeJet R V a n x = Submodule.Quotient.mk (⟨x.val,
       (mem_powerSeriesLattice R V).mp x.property⟩ : lattice R V a) := by
   rfl
+
+/-- Jet coordinates are the original Laurent coefficients in the window. -/
+@[simp]
+theorem latticeQuotientEquiv_latticeJet (a : ℤ) (n : ℕ) (x : powerSeriesLattice R V a)
+    (k : Finset.Ico a (a + n)) :
+    latticeQuotientEquiv R V a (a + n) (latticeJet R V a n x) k = ((of R).symm x.val).coeff k := by
+  rw [latticeJet_apply, latticeQuotientEquiv_mk]
+
+/-- Two series in a lattice give the same jet exactly when their difference belongs
+to the lattice shifted by the length of the window. -/
+theorem latticeJet_eq_iff_sub_mem (a : ℤ) (n : ℕ) (x y : powerSeriesLattice R V a) :
+    latticeJet R V a n x = latticeJet R V a n y ↔
+      x.val - y.val ∈ powerSeriesLattice R V (a + n) := by
+  rw [mem_powerSeriesLattice, latticeJet_apply, latticeJet_apply, Submodule.Quotient.eq,
+    Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_sub]
 
 /-- Every finite window is represented by a series in the lattice. -/
 theorem latticeJet_surjective (a : ℤ) (n : ℕ) :
@@ -565,8 +583,8 @@ theorem _root_.LinearMap.latticeJet_map {W : Type*} [AddCommGroup W] [Module R W
       latticeQuotientMap f a (a + n) (latticeJet R V a n x) := by
   apply (latticeQuotientEquiv R W a (a + n)).injective
   funext k
-  rw [latticeQuotientEquiv_map, latticeJet_apply, latticeJet_apply,
-    latticeQuotientEquiv_mk, latticeQuotientEquiv_mk]
+  rw [latticeQuotientEquiv_map, latticeQuotientEquiv_latticeJet,
+    latticeQuotientEquiv_latticeJet]
   simp only [latticeMap_apply, LinearMap.coeff_hahnModuleMap]
 
 end Jets

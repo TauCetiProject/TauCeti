@@ -132,15 +132,20 @@ theorem localizedCompletionEquiv_tmul_of (a : ℤ) (p : R⸨X⸩) (x : powerSeri
   rw [localizedCompletionEquiv, IsBaseChange.equiv_tmul, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, AdicCompletion.ofLinearEquiv_symm_of, Submodule.subtype_apply]
 
+/-- The inverse comparison sends elements of the lattice to fractions with denominator one. -/
+@[simp]
+theorem localizedCompletionEquiv_symm_coe (a : ℤ) (x : powerSeriesLattice R V a) :
+    (localizedCompletionEquiv R V a).symm x.val =
+      1 ⊗ₜ[R⟦X⟧] AdicCompletion.of _ _ x := by
+  rw [LinearEquiv.symm_apply_eq, localizedCompletionEquiv_tmul_of, one_smul]
+
 /-- Equality of finite jets is congruence modulo the corresponding power of `X`. -/
 theorem latticeJet_eq_iff (a : ℤ) (n : ℕ) (x y : powerSeriesLattice R V a) :
     latticeJet R V a n x = latticeJet R V a n y ↔
       x ≡ y [SMOD ((Ideal.span {PowerSeries.X} : Ideal R⟦X⟧) ^ n • ⊤ :
         Submodule R⟦X⟧ (powerSeriesLattice R V a))] := by
-  rw [SModEq.sub_mem, pow_smul_top_powerSeriesLattice, Submodule.mem_comap,
-    Submodule.subtype_apply, mem_powerSeriesLattice]
-  rw [latticeJet_apply, latticeJet_apply, Submodule.Quotient.eq, Submodule.mem_comap,
-    Submodule.subtype_apply, Submodule.coe_sub, Submodule.coe_sub]
+  rw [latticeJet_eq_iff_sub_mem, SModEq.sub_mem, pow_smul_top_powerSeriesLattice,
+    Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_sub]
 
 section Jets
 
@@ -173,22 +178,20 @@ theorem existsUnique_latticeJet (a : ℤ) (q : ∀ n : ℕ, latticeQuotient R V 
     ∃! x : powerSeriesLattice R V a, ∀ n, latticeJet R V a n x = q n := by
   let J := jetSteps R V a
   have hc := complete_jetSteps R V a
-  let e := jetComponent R V a
   let y : (quotients J hc.antitone).lim :=
-    ⟨fun n ↦ (e n).symm (q n), ModuleTower.mem_lim _ |>.mpr fun n ↦ by
-      apply (e n).injective
-      unfold e
+    ⟨fun n ↦ (jetComponent R V a n).symm (q n), ModuleTower.mem_lim _ |>.mpr fun n ↦ by
+      apply (jetComponent R V a n).injective
       rw [← transitionOfLE_succ, jetComponent_transition, LinearEquiv.apply_symm_apply,
         LinearEquiv.apply_symm_apply]
       exact hq n (n + 1) (Nat.le_succ n)⟩
+  have hy (n) : jetComponent R V a n (y.val n) = q n := LinearEquiv.apply_symm_apply _ _
   have he (x : lattice R V a) :
       toLimQuotients J hc.antitone x = y ↔
         ∀ n, latticeJet R V a n ⟨x.val, (mem_powerSeriesLattice R V).mpr x.property⟩ = q n := by
     rw [Subtype.ext_iff, funext_iff]
     refine forall_congr' fun n ↦ ?_
-    rw [coe_toLimQuotients_apply, ← (e n).injective.eq_iff, jetComponent_mk]
-    rw [latticeJet_apply]
-    exact iff_of_eq (congrArg (Submodule.Quotient.mk x = ·) ((e n).apply_symm_apply (q n)))
+    rw [coe_toLimQuotients_apply, ← (jetComponent R V a n).injective.eq_iff, jetComponent_mk]
+    rw [latticeJet_apply, hy]
   obtain ⟨x, hx⟩ := hc.toLimQuotients_bijective.surjective y
   refine ⟨⟨x.val, (mem_powerSeriesLattice R V).mpr x.property⟩, (he x).mp hx, fun z hz ↦ ?_⟩
   let w : lattice R V a := ⟨z.val, (mem_powerSeriesLattice R V).mp z.property⟩
@@ -241,6 +244,44 @@ theorem baseChangeJetTower_transition (a : ℤ) (n : ℕ) :
   rw [ModuleTower.transition_def]
   exact ModuleCat.hom_ofHom _
 
+/-- The component of a compatible family in the tensor product of the finite window. -/
+noncomputable def jetLimitπ (a : ℤ) (n : ℕ) :
+    (baseChangeJetTower R V A a).lim →ₗ[A] A ⊗[R] latticeQuotient R V a (a + n) :=
+  (baseChangeJetTower R V A a).limπ n
+
+theorem jetLimitπ_eq_limπ (a : ℤ) (n : ℕ) :
+    jetLimitπ R V A a n = (baseChangeJetTower R V A a).limπ n := (rfl)
+
+/-- Two families agree if all their finite tensor components agree. -/
+theorem jetLimit_ext {a : ℤ} {x y : (baseChangeJetTower R V A a).lim}
+    (h : ∀ n, jetLimitπ R V A a n x = jetLimitπ R V A a n y) : x = y := by
+  apply ModuleTower.lim_ext
+  intro n
+  -- Each tower projection has the tensor product as its underlying module.
+  exact h n
+
+theorem jetLimitπ_apply (a : ℤ) (n : ℕ) (x : (baseChangeJetTower R V A a).lim) :
+    jetLimitπ R V A a n x = x.val n :=
+  (baseChangeJetTower R V A a).limπ_apply n x
+
+private theorem jetLimitπ_limLift (a : ℤ) {P : Type*} [AddCommGroup P] [Module A P]
+    (f : ∀ n : ℕ, P →ₗ[A] (baseChangeJetTower R V A a).obj (op n))
+    (hf : ∀ n, (baseChangeJetTower R V A a).transition n ∘ₗ f (n + 1) = f n)
+    (x : P) (n : ℕ) :
+    jetLimitπ R V A a n ((baseChangeJetTower R V A a).limLift f hf x) = f n x :=
+  (jetLimitπ_apply R V A a n _).trans ((baseChangeJetTower R V A a).coe_limLift_apply f hf x n)
+
+private theorem projection_baseChange_jet (a : ℤ) (n : ℕ)
+    (x : powerSeriesLattice A (A ⊗[R] V) a) :
+    (latticeQuotientProjection R V a
+      (show a + (n : ℤ) ≤ a + ↑(n + 1 : ℕ) by omega)).baseChange A
+        ((latticeQuotientBaseChange R V A a (a + ↑(n + 1 : ℕ))).symm
+          (latticeJet A (A ⊗[R] V) a (n + 1) x)) =
+      (latticeQuotientBaseChange R V A a (a + n)).symm (latticeJet A (A ⊗[R] V) a n x) := by
+  apply (latticeQuotientBaseChange R V A a (a + n)).injective
+  rw [latticeQuotientBaseChange_projection, LinearEquiv.apply_symm_apply,
+    latticeQuotientProjection_latticeJet, LinearEquiv.apply_symm_apply]
+
 /-- Truncating a series over the new coefficients gives a compatible family of tensors. -/
 noncomputable def toBaseChangeJetLimit (a : ℤ) :
     powerSeriesLattice A (A ⊗[R] V) a →ₗ[A] (baseChangeJetTower R V A a).lim :=
@@ -251,21 +292,17 @@ noncomputable def toBaseChangeJetLimit (a : ℤ) :
         apply LinearMap.ext
         intro x
         rw [baseChangeJetTower_transition]
-        erw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply]
-        simp only [LinearMap.restrictScalars_apply]
-        apply (latticeQuotientBaseChange R V A a (a + n)).injective
-        erw [latticeQuotientBaseChange_projection, LinearEquiv.apply_symm_apply,
-          latticeQuotientProjection_latticeJet, LinearEquiv.apply_symm_apply,
-          LinearMap.restrictScalars_apply])
+        -- The tower object is the tensor product bundled as an A-module.
+        exact projection_baseChange_jet R V A a n x)
 
 /-- The finite base change comparison sends the `n`-th component of
 `toBaseChangeJetLimit x` to the `n`-th jet of `x`. -/
-theorem latticeQuotientBaseChange_limπ_toBaseChangeJetLimit (a : ℤ)
+theorem latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit (a : ℤ)
     (x : powerSeriesLattice A (A ⊗[R] V) a) (n : ℕ) :
     latticeQuotientBaseChange R V A a (a + n)
-      ((baseChangeJetTower R V A a).limπ n (toBaseChangeJetLimit R V A a x)) =
+      (jetLimitπ R V A a n (toBaseChangeJetLimit R V A a x)) =
       latticeJet A (A ⊗[R] V) a n x := by
-  rw [toBaseChangeJetLimit, ModuleTower.limπ_apply, ModuleTower.coe_limLift_apply]
+  rw [toBaseChangeJetLimit, jetLimitπ_limLift]
   exact LinearEquiv.apply_symm_apply _ _
 
 @[simp]
@@ -273,13 +310,13 @@ theorem latticeQuotientBaseChange_toBaseChangeJetLimit_val (a : ℤ)
     (x : powerSeriesLattice A (A ⊗[R] V) a) (n : ℕ) :
     latticeQuotientBaseChange R V A a (a + n) ((toBaseChangeJetLimit R V A a x).val n) =
       latticeJet A (A ⊗[R] V) a n x := by
-  rw [← ModuleTower.limπ_apply, latticeQuotientBaseChange_limπ_toBaseChangeJetLimit]
+  rw [← jetLimitπ_apply, latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit]
 
-theorem limπ_toBaseChangeJetLimit_eq_iff (a : ℤ) (x : powerSeriesLattice A (A ⊗[R] V) a)
+theorem jetLimitπ_toBaseChangeJetLimit_eq_iff (a : ℤ) (x : powerSeriesLattice A (A ⊗[R] V) a)
     (n : ℕ) (y : A ⊗[R] latticeQuotient R V a (a + n)) :
-    (baseChangeJetTower R V A a).limπ n (toBaseChangeJetLimit R V A a x) = y ↔
+    jetLimitπ R V A a n (toBaseChangeJetLimit R V A a x) = y ↔
       latticeJet A (A ⊗[R] V) a n x = latticeQuotientBaseChange R V A a (a + n) y := by
-  rw [← latticeQuotientBaseChange_limπ_toBaseChangeJetLimit]
+  rw [← latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit]
   exact (latticeQuotientBaseChange R V A a (a + n)).injective.eq_iff.symm
 
 open ModuleTower
@@ -323,8 +360,8 @@ private theorem jetTowerIso_apply (a : ℤ) (x : powerSeriesLattice A (A ⊗[R] 
   -- The component of the natural isomorphism is the composite of the two comparisons.
   change jetComponent A (A ⊗[R] V) a n ((jetComponent A (A ⊗[R] V) a n).symm
     (latticeQuotientBaseChange R V A a (a + n)
-      ((baseChangeJetTower R V A a).limπ n (toBaseChangeJetLimit R V A a x)))) = _
-  rw [LinearEquiv.apply_symm_apply, latticeQuotientBaseChange_limπ_toBaseChangeJetLimit,
+      (jetLimitπ R V A a n (toBaseChangeJetLimit R V A a x)))) = _
+  rw [LinearEquiv.apply_symm_apply, latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit,
     latticeJet_apply]
 
 /-- Finite base change followed by the inverse limit recovers the lattice over the new ring. -/
@@ -353,19 +390,41 @@ theorem baseChangeJetLimitEquiv_apply (a : ℤ) (x : powerSeriesLattice A (A ⊗
 theorem latticeJet_baseChangeJetLimitEquiv_symm (a : ℤ)
     (q : (baseChangeJetTower R V A a).lim) (n : ℕ) :
     latticeJet A (A ⊗[R] V) a n ((baseChangeJetLimitEquiv R V A a).symm q) =
-      latticeQuotientBaseChange R V A a (a + n) ((baseChangeJetTower R V A a).limπ n q) := by
-  rw [← latticeQuotientBaseChange_limπ_toBaseChangeJetLimit, ← baseChangeJetLimitEquiv_apply,
+      latticeQuotientBaseChange R V A a (a + n) (jetLimitπ R V A a n q) := by
+  rw [← latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit, ← baseChangeJetLimitEquiv_apply,
     LinearEquiv.apply_symm_apply]
 
+/-- Every tensor in a single finite window extends to a compatible family, even after
+a nonflat change of coefficients. -/
+theorem jetLimitπ_surjective (a : ℤ) (n : ℕ) : Function.Surjective (jetLimitπ R V A a n) := by
+  intro y
+  obtain ⟨x, hx⟩ := latticeJet_surjective A (A ⊗[R] V) a n
+    (latticeQuotientBaseChange R V A a (a + n) y)
+  refine ⟨toBaseChangeJetLimit R V A a x, ?_⟩
+  rwa [jetLimitπ_toBaseChangeJetLimit_eq_iff]
+
+/-- Two families agree at level `n` exactly when the difference of their reconstructed
+series lies in the lattice starting at `a + n`. This also works for noncommutative algebras. -/
+theorem jetLimitπ_eq_iff (a : ℤ) (n : ℕ) (x y : (baseChangeJetTower R V A a).lim) :
+    jetLimitπ R V A a n x = jetLimitπ R V A a n y ↔
+      ((baseChangeJetLimitEquiv R V A a).symm x).val -
+        ((baseChangeJetLimitEquiv R V A a).symm y).val ∈
+          powerSeriesLattice A (A ⊗[R] V) (a + n) := by
+  rw [← (latticeQuotientBaseChange R V A a (a + n)).injective.eq_iff,
+    ← latticeJet_baseChangeJetLimitEquiv_symm, ← latticeJet_baseChangeJetLimitEquiv_symm,
+    latticeJet_eq_iff_sub_mem]
+
 /-- Multiplication by the parameter corresponds to the finite shifts after base change. -/
-theorem limπ_toBaseChangeJetLimit_X_smul (a : ℤ) (x : powerSeriesLattice A (A ⊗[R] V) a) (n : ℕ) :
-    (baseChangeJetTower R V A a).limπ n
+theorem jetLimitπ_toBaseChangeJetLimit_X_smul (a : ℤ)
+    (x : powerSeriesLattice A (A ⊗[R] V) a) (n : ℕ) :
+    jetLimitπ R V A a n
       (toBaseChangeJetLimit R V A a ((PowerSeries.X : A⟦X⟧) • x)) =
     (latticeQuotientShift R V a (a + n)).baseChange A
-      ((baseChangeJetTower R V A a).limπ n (toBaseChangeJetLimit R V A a x)) := by
-  rw [limπ_toBaseChangeJetLimit_eq_iff]
+      (jetLimitπ R V A a n (toBaseChangeJetLimit R V A a x)) := by
+  rw [jetLimitπ_toBaseChangeJetLimit_eq_iff]
   refine Eq.trans ?_ (latticeQuotientBaseChange_shift R V A a (a + n) _).symm
-  rw [latticeQuotientBaseChange_limπ_toBaseChangeJetLimit, map_smul, latticeQuotientShift_apply]
+  rw [latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit, map_smul,
+    latticeQuotientShift_apply]
 
 variable {R V A}
 
@@ -374,15 +433,15 @@ section Maps
 variable (A) {W : Type*} [AddCommGroup W] [Module R W]
 
 /-- The completed comparison is natural in the coefficient module at every level. -/
-theorem limπ_toBaseChangeJetLimit_map (f : V →ₗ[R] W) (a : ℤ)
+theorem jetLimitπ_toBaseChangeJetLimit_map (f : V →ₗ[R] W) (a : ℤ)
     (x : powerSeriesLattice A (A ⊗[R] V) a) (n : ℕ) :
-    (baseChangeJetTower R W A a).limπ n (toBaseChangeJetLimit R W A a
+    jetLimitπ R W A a n (toBaseChangeJetLimit R W A a
       (latticeMap (f.baseChange A) a x)) =
     (latticeQuotientMap f a (a + n)).baseChange A
-      ((baseChangeJetTower R V A a).limπ n (toBaseChangeJetLimit R V A a x)) := by
-  rw [limπ_toBaseChangeJetLimit_eq_iff]
+      (jetLimitπ R V A a n (toBaseChangeJetLimit R V A a x)) := by
+  rw [jetLimitπ_toBaseChangeJetLimit_eq_iff]
   refine Eq.trans ?_ (latticeQuotientBaseChange_map A f a (a + n) _).symm
-  rw [latticeQuotientBaseChange_limπ_toBaseChangeJetLimit, latticeJet_map]
+  rw [latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit, latticeJet_map]
 
 universe v
 
@@ -443,7 +502,7 @@ theorem baseChangeJetTowerMap_comp {U V W : Type v}
 noncomputable def baseChangeJetLimitMap (f : V →ₗ[R] W) (a : ℤ) :
     (baseChangeJetTower R V A a).lim →ₗ[A] (baseChangeJetTower R W A a).lim :=
   (baseChangeJetTower R W A a).limLift (fun n ↦
-    (latticeQuotientMap f a (a+n)).baseChange A ∘ₗ (baseChangeJetTower R V A a).limπ n) (by
+    (latticeQuotientMap f a (a+n)).baseChange A ∘ₗ jetLimitπ R V A a n) (by
       intro n
       apply LinearMap.ext
       intro x
@@ -455,12 +514,12 @@ noncomputable def baseChangeJetLimitMap (f : V →ₗ[R] W) (a : ℤ) :
       exact congrArg ((latticeQuotientMap f a (a + n)).baseChange A) h)
 
 /-- On each projection this is exactly the scalar extension of the finite map. -/
-theorem limπ_baseChangeJetLimitMap (f : V →ₗ[R] W) (a : ℤ)
+theorem jetLimitπ_baseChangeJetLimitMap (f : V →ₗ[R] W) (a : ℤ)
     (x : (baseChangeJetTower R V A a).lim) (n : ℕ) :
-    (baseChangeJetTower R W A a).limπ n (baseChangeJetLimitMap A f a x) =
-      (latticeQuotientMap f a (a + n)).baseChange A ((baseChangeJetTower R V A a).limπ n x) := by
-  rw [baseChangeJetLimitMap, ← LinearMap.comp_apply, ModuleTower.limπ_comp_limLift]
-  -- Evaluate the composite of the finite map with the projection.
+    jetLimitπ R W A a n (baseChangeJetLimitMap A f a x) =
+      (latticeQuotientMap f a (a + n)).baseChange A (jetLimitπ R V A a n x) := by
+  rw [baseChangeJetLimitMap, jetLimitπ_limLift]
+  -- The component is the composite linear map bundled in the tower object.
   rfl
 
 /-- The `n`-th component of the limit map is the scalar extension of the coefficient map
@@ -470,7 +529,8 @@ theorem baseChangeJetLimitMap_val (f : V →ₗ[R] W) (a : ℤ)
     (x : (baseChangeJetTower R V A a).lim) (n : ℕ) :
     (baseChangeJetLimitMap A f a x).val n =
       (latticeQuotientMap f a (a + n)).baseChange A (x.val n) := by
-  simpa only [ModuleTower.limπ_apply] using limπ_baseChangeJetLimitMap A f a x n
+  -- The left side is an element of the bundled tower object.
+  simpa only [jetLimitπ_apply] using! jetLimitπ_baseChangeJetLimitMap A f a x n
 
 /-- For coefficient modules in one universe this is the limit map of the tower morphism.
 The componentwise definition also allows the two modules to live in different universes. -/
@@ -480,12 +540,11 @@ theorem baseChangeJetLimitMap_eq_limMap {V W : Type v}
     baseChangeJetLimitMap A f a = ModuleTower.limMap (baseChangeJetTowerMap A f a) := by
   apply LinearMap.ext
   intro x
-  apply ModuleTower.lim_ext
+  apply jetLimit_ext R W A
   intro n
-  rw [limπ_baseChangeJetLimitMap, ← LinearMap.comp_apply,
-    ModuleTower.limπ_comp_limMap]
-  -- The bundled component is the finite map on the underlying tensor product.
-  rfl
+  rw [jetLimitπ_baseChangeJetLimitMap]
+  have h := LinearMap.congr_fun (ModuleTower.limπ_comp_limMap (baseChangeJetTowerMap A f a) n) x
+  exact h.symm
 
 /-- The comparison carries the extended lattice map to the induced map on limits. -/
 theorem baseChangeJetLimitMap_comp_equiv (f : V →ₗ[R] W) (a : ℤ) :
@@ -494,12 +553,11 @@ theorem baseChangeJetLimitMap_comp_equiv (f : V →ₗ[R] W) (a : ℤ) :
         ((latticeMap (f.baseChange A) a).restrictScalars A) := by
   apply LinearMap.ext
   intro x
-  apply ModuleTower.lim_ext
+  apply jetLimit_ext R _ A
   intro n
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, limπ_baseChangeJetLimitMap,
-    baseChangeJetLimitEquiv_apply, LinearMap.restrictScalars_apply, limπ_toBaseChangeJetLimit_map]
-  -- The two sides use the tower object and its underlying tensor product.
-  rfl
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, jetLimitπ_baseChangeJetLimitMap,
+    baseChangeJetLimitEquiv_apply, LinearMap.restrictScalars_apply,
+    jetLimitπ_toBaseChangeJetLimit_map]
 
 /-- Iterating coefficient maps on the limit agrees with mapping their composite. -/
 theorem baseChangeJetLimitMap_comp {U : Type*} [AddCommGroup U] [Module R U]
@@ -508,24 +566,20 @@ theorem baseChangeJetLimitMap_comp {U : Type*} [AddCommGroup U] [Module R U]
       (baseChangeJetLimitMap A g a).comp (baseChangeJetLimitMap A f a) := by
   apply LinearMap.ext
   intro x
-  apply ModuleTower.lim_ext
+  apply jetLimit_ext R _ A
   intro n
-  simp only [LinearMap.comp_apply, limπ_baseChangeJetLimitMap,
+  simp only [LinearMap.comp_apply, jetLimitπ_baseChangeJetLimitMap,
     latticeQuotientMap_comp, LinearMap.baseChange_comp]
-  -- Evaluation of the composite uses the underlying module of the intermediate object.
-  rfl
 
 @[simp]
 theorem baseChangeJetLimitMap_id (a : ℤ) :
     baseChangeJetLimitMap A (LinearMap.id : V →ₗ[R] V) a = LinearMap.id := by
   apply LinearMap.ext
   intro x
-  apply ModuleTower.lim_ext
+  apply jetLimit_ext R _ A
   intro n
-  simp only [limπ_baseChangeJetLimitMap, latticeQuotientMap_id, LinearMap.baseChange_id,
+  simp only [jetLimitπ_baseChangeJetLimitMap, latticeQuotientMap_id, LinearMap.baseChange_id,
     LinearMap.id_apply]
-  -- The identity on the underlying tensor product fixes the projected component.
-  rfl
 
 end Maps
 
@@ -536,19 +590,19 @@ open TensorProduct.AlgebraTensorModule
 variable (B : Type*) [Ring B] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
 
 /-- Each component of the completed comparison respects a tower of coefficient rings. -/
-theorem limπ_toBaseChangeJetLimit_trans (a : ℤ)
+theorem jetLimitπ_toBaseChangeJetLimit_trans (a : ℤ)
     (x : powerSeriesLattice B (B ⊗[A] (A ⊗[R] V)) a) (n : ℕ) :
-    (baseChangeJetTower R V B a).limπ n (toBaseChangeJetLimit R V B a
+    jetLimitπ R V B a n (toBaseChangeJetLimit R V B a
       (latticeMap (cancelBaseChange R A B B V).toLinearMap a x)) =
     cancelBaseChange R A B B (latticeQuotient R V a (a + n))
       (((latticeQuotientBaseChange R V A a (a + n)).baseChange A B _ _).symm
-        ((baseChangeJetTower A (A ⊗[R] V) B a).limπ n
+        (jetLimitπ A (A ⊗[R] V) B a n
           (toBaseChangeJetLimit A (A ⊗[R] V) B a x))) := by
   apply (latticeQuotientBaseChange R V B a (a + n)).injective
-  rw [latticeQuotientBaseChange_limπ_toBaseChangeJetLimit,
+  rw [latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit,
     ← latticeQuotientBaseChange_trans R V A B, latticeJet_map]
   refine congrArg (latticeQuotientMap _ _ _)
-    ((latticeQuotientBaseChange_limπ_toBaseChangeJetLimit A (A ⊗[R] V) B a x n).symm.trans ?_)
+    ((latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit A (A ⊗[R] V) B a x n).symm.trans ?_)
   exact congrArg (latticeQuotientBaseChange A (A ⊗[R] V) B a (a + n))
     (((latticeQuotientBaseChange R V A a (a + n)).baseChange A B _ _).apply_symm_apply _).symm
 
