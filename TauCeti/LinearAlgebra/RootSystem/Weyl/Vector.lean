@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
-import TauCeti.LinearAlgebra.RootSystem.DominantCone
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -85,8 +84,6 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.twoWeylVector_mem_openDominantChamber`: over a linearly ordered coefficient ring `2ρ`
   is strictly dominant, with no inverse of `2` needed; hence `TauCeti.openDominantChamber_nonempty`:
   the open dominant chamber has a point, the witness being `2ρ`.
-* `TauCeti.eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone`: a dominant weight `y` with `-y`
-  in the positive root cone is `0`, for a crystallographic root pairing.
 * `TauCeti.add_weylVector_mem_openDominantChamber` and
   `TauCeti.weylVector_mem_openDominantChamber`: over a partially ordered domain the `ρ`-shift of a
   dominant weight is strictly dominant, and `ρ` itself is a regular weight. So
@@ -492,16 +489,6 @@ omit [CharZero R] in
 coroot, so it is strictly dominant. -/
 theorem openDominantChamber_nonempty : (openDominantChamber P b).Nonempty :=
   ⟨twoWeylVector P b, twoWeylVector_mem_openDominantChamber P b⟩
-
-omit [CharZero R] [P.IsReduced] in
-/-- **A dominant weight in the negative of the positive root cone is zero**: if `y` is dominant and
-`-y` is a nonnegative integer combination of the simple roots, then `y = 0`. This is
-`TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for `-y`. -/
-theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone {y : M}
-    (hy : y ∈ dominantChamber P b) (hcone : -y ∈ posRootCone P b) : y = 0 :=
-  neg_eq_zero.mp <| eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos b hcone fun i hi ↦ by
-    rw [map_neg]
-    exact neg_nonpos.mpr ((mem_dominantChamber P b y).mp hy i hi)
 
 end OrderedTwoWeylVector
 

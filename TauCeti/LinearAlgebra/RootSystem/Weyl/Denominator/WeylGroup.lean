@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.LinearAlgebra.RootSystem.DominantCone
 
 /-!
 # The Weyl denominator moved by a Weyl-group element

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Chamber
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Bounded
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
@@ -60,6 +61,8 @@ Finiteness is the corollary obtained by forgetting which translate was used.
 * `TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos`: **the only antidominant member of
   the positive root cone is zero**, the case `lam = 0` of the first statement applied to all the
   natural multiples of a member at once.
+* `TauCeti.eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone`: a dominant weight `y` with `-y`
+  in the positive root cone is `0`.
 
 ## The argument
 
@@ -364,6 +367,18 @@ theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [LinearOrder R]
     exact Nat.cast_injective (smul_left_injective R hne hh)
   exact Set.infinite_of_injective_forall_mem hinj hmem
     (finite_setOf_dominant_sub_mem_posRootCone b 0)
+
+omit [IsDomain R] [CharZero R] in
+variable (P) in
+/-- **A dominant weight in the negative of the positive root cone is zero**: if `y` is dominant and
+`-y` is a nonnegative integer combination of the simple roots, then `y = 0`. This is
+`TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for `-y`. -/
+theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [LinearOrder R]
+    [IsStrictOrderedRing R] {y : M} (hy : y ∈ RootPairing.dominantChamber P b)
+    (hcone : -y ∈ posRootCone P b) : y = 0 :=
+  neg_eq_zero.mp <| eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos b hcone fun i hi ↦ by
+    rw [map_neg]
+    exact neg_nonpos.mpr ((RootPairing.mem_dominantChamber P b y).mp hy i hi)
 
 end TauCeti
 
