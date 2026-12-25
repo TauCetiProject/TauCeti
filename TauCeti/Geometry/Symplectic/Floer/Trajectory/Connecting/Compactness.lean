@@ -15,6 +15,7 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Convergence
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Limit
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Compactness of connecting trajectories that cannot break
@@ -96,7 +97,7 @@ private theorem exists_eventually_norm_sub_le_ends
       (fun _ _ ↦ ⟨M, fun n z _ ↦ hM (hw n).contDiff (fun s t ↦ (hw n).periodic s t)
         (hw n).isComplexLinearMap (hw n).mem
         ((hw n).lintegral_floerEnergyDensity_eq hH2 hHper hJ hK hJt hx₀ hx₁).le z⟩)
-      (fun _ ↦ mem_univ _) (fun z ↦ hlim.tendstoLocallyUniformlyOn.tendsto_at (mem_univ z))).2.1
+      (fun _ ↦ mem_univ _) hlim.tendsto_at).2.1
   have hzero (z : ℝ × ℝ) : z + ((0 : ℝ), (0 : ℝ)) = z := add_zero z
   -- The positive end, where the trajectories stay close to `x₁`.
   obtain ⟨T₁, hT₁⟩ := exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd
@@ -217,7 +218,7 @@ theorem exists_subseq_tendstoUniformly_comp_add
         hx₀ hx₁).le) hns (hu 0).left_periodic hx₀ (hu 0).right_periodic hx₁
       (fun k ↦ (hu k).tendstoUniformly_atBot) (fun k ↦ (hu k).tendstoUniformly_atTop)
   have hlim (j) (z) : Tendsto (fun n ↦ u (φ n) (z + (τ j n, 0))) atTop (𝓝 (g j z)) :=
-    (hconv j).tendstoLocallyUniformlyOn.tendsto_at (mem_univ z)
+    (hconv j).tendsto_at z
   have hHz : ContDiff ℝ (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) (uncurry fun w : ℝ × ℝ ↦ H w.2) := by
     simpa [comp_def, uncurry_def] using
       hH.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)

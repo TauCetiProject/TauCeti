@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
 # Connecting trajectories of the Floer equation
@@ -130,12 +131,12 @@ theorem comp_add_right (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (c : �
       (fun w ↦ H w.2) u (c, 0) (univ ×ˢ Icc 0 1)
     simp only [floerEnergyDensity_constSmooth, hpre, Prod.snd_add, add_zero] at hE
     exact hE.trans_ne h.lintegral_floerEnergyDensity_ne_top
-  tendstoUniformly_atBot U hU := by
-    simpa using (tendsto_atBot_add_const_right _ c tendsto_id).eventually
-      (h.tendstoUniformly_atBot U hU)
-  tendstoUniformly_atTop U hU := by
-    simpa using (tendsto_atTop_add_const_right _ c tendsto_id).eventually
-      (h.tendstoUniformly_atTop U hU)
+  tendstoUniformly_atBot := by
+    simpa [tendstoUniformlyOn_univ] using (tendstoUniformlyOn_atBot_comp_add_const_iff c).2
+      (tendstoUniformlyOn_univ.2 h.tendstoUniformly_atBot)
+  tendstoUniformly_atTop := by
+    simpa [tendstoUniformlyOn_univ] using (tendstoUniformlyOn_atTop_comp_add_const_iff c).2
+      (tendstoUniformlyOn_univ.2 h.tendstoUniformly_atTop)
 
 /-- A connecting trajectory with different ends is not stationary. -/
 theorem exists_apply_ne_apply_zero (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hne : x₀ ≠ x₁) :
@@ -154,11 +155,8 @@ theorem exists_fderiv_apply_one_zero_ne_zero (h : ω.IsConnectingTrajectory H J 
     (hns : ∃ s t, u (s, t) ≠ u (0, t)) : ∃ z, fderiv ℝ u z (1, 0) ≠ 0 := by
   by_contra! hz
   obtain ⟨s, t, hst⟩ := hns
-  refine hst (is_const_of_deriv_eq_zero (𝕜 := ℝ) (f := fun s ↦ u (s, t)) (fun s ↦ ?_) (fun s ↦ ?_)
-    s 0)
-  · exact ((h.contDiff_nat 1).differentiable (by simp) (s, t)).comp s (by fun_prop)
-  · exact (hasDerivAt_slice_left ((h.contDiff_nat 1).differentiable (by simp) (s, t))).deriv.trans
-      (hz _)
+  exact hst (apply_eq_apply_zero_of_fderiv_fst_eq_zero
+    ((h.contDiff_nat 1).differentiable (by simp)) hz s t)
 
 end IsConnectingTrajectory
 
