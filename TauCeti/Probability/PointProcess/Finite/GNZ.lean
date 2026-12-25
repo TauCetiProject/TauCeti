@@ -348,8 +348,9 @@ private theorem measurable_coe_mul_papangelou (hf : Measurable f) {φ : Finset S
     (measurable_papangelou_point hf y).coe_nnreal_real
 
 /-- The case of a nonnegative test function of `TauCeti.gnz_integrable_and_integral_eq`: the
-real-valued Georgii–Nguyen–Zessin formula on a measurable subwindow `A ⊆ W`. For a nonnegative test function with finite expected sum, the sum and the Papangelou integral
-are integrable and have equal expectations. The integrand on `A` is integrable almost surely. -/
+real-valued Georgii–Nguyen–Zessin formula on a measurable subwindow `A ⊆ W`. For a nonnegative
+test function with finite expected sum, the sum and the Papangelou integral are integrable and have
+equal expectations. The integrand on `A` is integrable almost surely. -/
 private theorem gnz_integrable_and_integral_eq_of_nonneg (hAm : MeasurableSet A) (hAW : A ⊆ W)
     (hf : Measurable f) (hX : HasConfigDensity P X μ W f) (hher : IsHereditary f)
     {φ : Finset S → S → ℝ≥0} (hφ : Measurable fun z : S × Finset S ↦ φ z.2 z.1)
