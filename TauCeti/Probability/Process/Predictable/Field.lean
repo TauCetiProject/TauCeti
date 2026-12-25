@@ -37,6 +37,9 @@ most `c`, and it is the original field on the event where the energy up to `T` i
 
 ## Main results
 
+* `TauCeti.IsPredictableField.of_measurable`: deterministic measurable fields are predictable.
+* `TauCeti.IsPredictableField.measurable_apply`: a predictable field at the time `s` is known at the
+  time `s`.
 * `TauCeti.IsPredictableField.measurable_fieldEnergy`: the energy up to `T` is known at time `T`.
 * `MeasureTheory.Filtration.predictable_prod_eq_generateFrom`: for a σ-finite measure on `E`, the
   products of elementary predictable sets and sets of finite measure generate the σ-algebra of the
@@ -129,11 +132,11 @@ theorem of_isStronglyPredictable {H : ℝ≥0 → Ω → ℝ} (hH : IsStronglyPr
   rw [isPredictableField_iff]
   exact hH.stronglyMeasurable_uncurry.measurable.comp measurable_fst
 
-/-- A measurable function on `E`, constant in time and in the sample point, is a predictable
-field. -/
-theorem of_measurable {f : E → ℝ} (hf : Measurable f) : IsPredictableField ℱ fun _ y _ ↦ f y := by
+/-- A deterministic field that is jointly measurable in time and space is predictable. -/
+theorem of_measurable {f : ℝ≥0 → E → ℝ} (hf : Measurable fun z : ℝ≥0 × E ↦ f z.1 z.2) :
+    IsPredictableField ℱ fun s y _ ↦ f s y := by
   rw [isPredictableField_iff]
-  exact hf.comp measurable_snd
+  exact hf.comp ((ℱ.measurable_fst_predictable.comp measurable_fst).prodMk measurable_snd)
 
 /-- The zero field is predictable. -/
 protected theorem zero : IsPredictableField ℱ (0 : ℝ≥0 → E → Ω → ℝ) := by
@@ -145,6 +148,11 @@ protected theorem add (hg : IsPredictableField ℱ g) (hh : IsPredictableField �
     IsPredictableField ℱ (g + h) := by
   simp only [isPredictableField_iff, Pi.add_apply] at *
   exact hg.add hh
+
+/-- The negative of a predictable field is predictable. -/
+protected theorem neg (hg : IsPredictableField ℱ g) : IsPredictableField ℱ (-g) := by
+  simp only [isPredictableField_iff, Pi.neg_apply] at *
+  exact hg.neg
 
 /-- Differences of predictable fields are predictable. -/
 protected theorem sub (hg : IsPredictableField ℱ g) (hh : IsPredictableField ℱ h) :
@@ -174,6 +182,19 @@ theorem measurable (hg : IsPredictableField ℱ g) :
 theorem measurable_section (hg : IsPredictableField ℱ g) (ω : Ω) :
     Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω :=
   measurable_section_of_measurable hg.measurable ω
+
+/-- A predictable field at the time `s` is known at the time `s`, jointly with its dependence on the
+point of `E`. -/
+theorem measurable_apply (hg : IsPredictableField ℱ g) (s : ℝ≥0) :
+    Measurable[(ℱ s).prod inferInstance] fun p : Ω × E ↦ g s p.2 p.1 :=
+  (isPredictableField_iff.1 hg).comp
+    (((ℱ.measurable_prodMk_predictable s).comp measurable_fst).prodMk measurable_snd)
+
+/-- The value of a predictable field at the time `s` and a point of `E` is known at the time
+`s`. -/
+theorem measurable_apply_apply (hg : IsPredictableField ℱ g) (s : ℝ≥0) (y : E) :
+    Measurable[ℱ s] (g s y) :=
+  (hg.measurable_apply s).comp (measurable_id.prodMk measurable_const)
 
 end IsPredictableField
 
@@ -255,11 +276,13 @@ theorem fieldEnergyCutoff_apply (ν : Measure E) (c : ℝ≥0∞) (g : ℝ≥0 �
   simp only [fieldEnergyCutoff_def, indicator_apply, mem_ofPred_eq]
 
 /-- At a time at which the energy is at most `c`, the cutoff field is the original one. -/
+@[simp]
 theorem fieldEnergyCutoff_of_fieldEnergy_le {c : ℝ≥0∞} {s : ℝ≥0} {ω : Ω}
     (h : fieldEnergy ν g s ω ≤ c) (y : E) : fieldEnergyCutoff ν c g s y ω = g s y ω := by
   simp [fieldEnergyCutoff_apply, h]
 
 /-- At a time at which the energy exceeds `c`, the cutoff field vanishes. -/
+@[simp]
 theorem fieldEnergyCutoff_of_lt_fieldEnergy {c : ℝ≥0∞} {s : ℝ≥0} {ω : Ω}
     (h : c < fieldEnergy ν g s ω) (y : E) : fieldEnergyCutoff ν c g s y ω = 0 := by
   simp [fieldEnergyCutoff_apply, h.not_ge]
@@ -509,12 +532,17 @@ protected theorem const_smul (c : ℝ) (h : TendstoInFieldEnergy P ν T f l g) :
     TendstoInFieldEnergy P ν T (fun i ↦ c • f i) l (c • g) :=
   h.bdd_mul (H := fun _ _ _ ↦ c) fun _ _ _ ↦ le_rfl
 
+/-- The negatives of fields that converge in energy converge in energy. -/
+protected theorem neg (h : TendstoInFieldEnergy P ν T f l g) :
+    TendstoInFieldEnergy P ν T (fun i ↦ -f i) l (-g) := by
+  simpa using h.const_smul (-1)
+
 /-- Fields that converge in energy may be subtracted. -/
 protected theorem sub
     (hfg : ∀ i, Measurable fun p : (ℝ≥0 × Ω) × E ↦ (f i - g) p.1.1 p.2 p.1.2)
     (h₁ : TendstoInFieldEnergy P ν T f l g) (h₂ : TendstoInFieldEnergy P ν T f' l h) :
     TendstoInFieldEnergy P ν T (fun i ↦ f i - f' i) l (g - h) := by
-  simpa [← sub_eq_add_neg] using h₁.add hfg (h₂.const_smul (-1))
+  simpa only [sub_eq_add_neg] using h₁.add hfg h₂.neg
 
 end TendstoInFieldEnergy
 

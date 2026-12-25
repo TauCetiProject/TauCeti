@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.Predictable.Field
 public import TauCeti.Probability.WhiteNoise.CylindricalWiener
+import TauCeti.Algebra.Order.Interval.Increment
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Product
@@ -129,7 +130,7 @@ theorem isPredictableField (hp : p ∈ elementaryWalsh ℱ t₀ W) :
   | step r r' _ a _ ha A hA _ =>
     exact (IsPredictableField.of_isStronglyPredictable
       (isStronglyPredictable_indicator_Ioc_mul ha.stronglyMeasurable r')).mul
-      (.of_measurable (measurable_one.indicator hA))
+      (.of_measurable ((measurable_one.indicator hA).comp measurable_snd))
   | zero => exact .zero
   | add p q _ _ hp hq => exact hp.add hq
   | smul c p _ hp => exact hp.const_smul c
@@ -169,17 +170,6 @@ theorem measurable_filtration (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
   | add p q _ _ hp hq => exact hp.add hq
   | smul c p _ hp => exact hp.const_smul c
 
-/-- The increment of `f` over `(r, r']`, restricted to `(u, v]`. -/
-private theorem sub_min_sub_sub_min (f : ℝ≥0 → ℝ) {r r' u v : ℝ≥0} (hr : r ≤ r') (huv : u ≤ v)
-    (t : ℝ≥0) :
-    f (min r' (min v t)) - f (min r (min v t)) - (f (min r' (min u t)) - f (min r (min u t))) =
-      if max r u ≤ min r' v then f (min (min r' v) t) - f (min (max r u) t) else 0 := by
-  simp only [← min_assoc]
-  generalize hg : (fun x ↦ f (min x t)) = g
-  have h (x : ℝ≥0) : f (min x t) = g x := congrFun hg x
-  simp only [h]
-  grind
-
 /-- **Restriction to a time interval.** If `R` is the elementary integral process of `g`, and `ξ` is
 bounded and known at the time `u`, then `ξ (R_{v ∧ t} - R_{u ∧ t})` is the elementary integral
 process of `1_{(u, v]} ξ g`. -/
@@ -190,6 +180,9 @@ theorem indicator_mul_mem (hp : p ∈ elementaryWalsh ℱ t₀ W) {u v : ℝ≥0
         (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)) ∈ elementaryWalsh ℱ t₀ W := by
   induction hp using elementaryWalsh.induction_on with
   | step r r' hr a haC ha A hA hνA =>
+    have hf (t : ℝ≥0) (ω : Ω) := apply_min_sub_apply_min_sub_apply_min_sub_apply_min
+      (fun x ↦ martingaleMeasure W t₀ (min x t) hA hνA ω) hr huv
+    simp only [min_assoc] at hf
     by_cases h : max r u ≤ min r' v
     · obtain ⟨C, hC⟩ := hξC
       obtain ⟨D, hD⟩ := haC
@@ -204,9 +197,8 @@ theorem indicator_mul_mem (hp : p ∈ elementaryWalsh ℱ t₀ W) {u v : ℝ≥0
         simp only [Pi.mul_apply]
         ring
       · ext t ω
-        have hf := sub_min_sub_sub_min (martingaleMeasure W t₀ · hA hνA ω) hr huv t
-        rw [ite_eq_left h] at hf
-        simp only [Pi.mul_apply, ← hf]
+        simp only [ite_eq_left h] at hf
+        simp only [Pi.mul_apply, min_assoc, ← hf]
         ring
     · convert Submodule.zero_mem (elementaryWalsh ℱ t₀ W) using 1
       refine Prod.ext (funext fun t ↦ funext fun y ↦ funext fun ω ↦ ?_)
@@ -215,8 +207,7 @@ theorem indicator_mul_mem (hp : p ∈ elementaryWalsh ℱ t₀ W) {u v : ℝ≥0
           rw [Ioc_inter_Ioc, Ioc_eq_empty (fun hlt ↦ h hlt.le)]
           exact notMem_empty t
         rcases not_and_or.1 ht with ht | ht <;> simp [ht]
-      · have hf := sub_min_sub_sub_min (martingaleMeasure W t₀ · hA hνA ω) hr huv t
-        rw [ite_eq_right h] at hf
+      · simp only [ite_eq_right h] at hf
         simp only [← mul_sub, hf, mul_zero, Prod.snd_zero, Pi.zero_apply]
   | zero => convert Submodule.zero_mem (elementaryWalsh ℱ t₀ W) using 1; ext <;> simp
   | add p q _ _ hp hq =>
