@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.NumberTheory.DirichletCharacter.Bounds
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.Fin.Basic
 import TauCeti.NumberTheory.Burgess.Moment
 import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
 import TauCeti.NumberTheory.JacobiSum.Basic
@@ -88,9 +90,7 @@ private theorem sum_norm_sum_apply_add_pow_four_le (hχ : χ ≠ 1) (S : Finset 
   -- the sum over pairs of functions `Fin 2 → S` is the fourfold sum over `S`
   have hfin (g : F → F → ℝ) :
       ∑ b : Fin 2 → S, g (b 0) (b 1) = ∑ b₀ ∈ S, ∑ b₁ ∈ S, g b₀ b₁ := by
-    rw [Fintype.sum_equiv (finTwoArrowEquiv S) (fun b ↦ g (b 0) (b 1)) (fun p ↦ g p.1 p.2)
-      fun _ ↦ rfl,
-      Fintype.sum_prod_type, ← sum_coe_sort S]
+    rw [Fintype.sum_finTwoArrow, ← sum_coe_sort S]
     exact sum_congr rfl fun b₀ _ ↦ sum_coe_sort S (g b₀)
   calc ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4
       = ‖∑ b : Fin 2 → S, ∑ c : Fin 2 → S, T (b 0) (b 1) (c 0) (c 1)‖ := by
@@ -154,10 +154,9 @@ private theorem eq_and_eq_or_eq_and_eq_of_occCount {α : Type*} {d : ℕ} (hd : 
   obtain ⟨σ, hσ⟩ := exists_perm_of_occCount_eq fun v ↦ occCount_eq_of_natCast_eq hcard hcard (h v)
   have h₀ : ![c₀, c₁] (σ 0) = b₀ := congrFun hσ 0
   have h₁ : ![c₀, c₁] (σ 1) = b₁ := congrFun hσ 1
-  have hne : σ 0 ≠ σ 1 := σ.injective.ne zero_ne_one
-  generalize σ 0 = i at h₀ hne
-  generalize σ 1 = j at h₁ hne
-  fin_cases i <;> fin_cases j <;> simp_all
+  rcases σ.eq_one_or_swap_fin_two with rfl | rfl
+  · exact .inl ⟨h₀.symm, h₁.symm⟩
+  · exact .inr ⟨by simpa using h₀.symm, by simpa using h₁.symm⟩
 
 /-- For `χ` of order `d > 2`, the complete sum attached to a quadruple of shifts has norm at
 most `q - 1` if the second pair rearranges the first, and at most `3 √q` by Weil's bound

@@ -113,13 +113,22 @@ theorem occCount_eq_sum [Fintype X] [DecidableEq S] (w : X → S) (a : S) :
   rw [occCount_eq_card_filter, card_filter]
 
 /-- Two families with fewer than `d` indices have equal occurrence counts of a value as soon as the
-counts agree modulo `d`, that is, in a ring of characteristic `d`. -/
+counts agree modulo `d`, that is, in an additive monoid with one of characteristic `d`; no
+cancellation in it is needed. -/
 theorem occCount_eq_of_natCast_eq {Y R : Type*} [Finite X] [Finite Y] [AddMonoidWithOne R]
-    [IsRightCancelAdd R] {d : ℕ} [CharP R d] (hX : Nat.card X < d) (hY : Nat.card Y < d)
+    {d : ℕ} [CharP R d] (hX : Nat.card X < d) (hY : Nat.card Y < d)
     {u : X → S} {v : Y → S} {a : S} (h : (occCount u a : R) = occCount v a) :
-    occCount u a = occCount v a :=
-  CharP.natCast_injOn_Iio R d ((Finite.card_subtype_le _).trans_lt hX)
-    ((Finite.card_subtype_le _).trans_lt hY) h
+    occCount u a = occCount v a := by
+  -- `m < n < d` with `↑m = ↑n` would give `↑(m + (d - n)) = ↑d = 0` with `0 < m + (d - n) < d`;
+  -- this needs no cancellation in `R`, unlike `CharP.natCast_injOn_Iio`
+  have hne {m n : ℕ} (hmn : m < n) (hn : n < d) (e : (m : R) = n) : False := by
+    have h0 : ((m + (d - n) : ℕ) : R) = 0 := by
+      rw [Nat.cast_add, e, ← Nat.cast_add, Nat.add_sub_cancel' hn.le, CharP.cast_eq_zero]
+    exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega) ((CharP.cast_eq_zero_iff R d _).1 h0)
+  rcases lt_trichotomy (occCount u a) (occCount v a) with hlt | heq | hgt
+  · exact (hne hlt ((Finite.card_subtype_le _).trans_lt hY) h).elim
+  · exact heq
+  · exact (hne hgt ((Finite.card_subtype_le _).trans_lt hX) h.symm).elim
 
 /-- When the target fiber is finite, occurrence counts grow along an embedding
 preserving the values. -/
