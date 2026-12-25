@@ -42,6 +42,8 @@ the geometric realisations of posets of sequences; this is its homological form.
 ## Main results
 
 * `TauCeti.wordBoundary_wordBoundary`: `∂ ∘ ∂ = 0`.
+* `TauCeti.IsWordExactAt.of_exists_cons_mem`: exactness when finitely many words always have a common
+  letter which can be prepended to them.
 * `TauCeti.IsWordExactAt.of_map`: exactness passes to a retract, for maps given letter by letter.
 * `TauCeti.IsWordExactAt.of_link`: if the words of `F` in the alphabet `X` are exact in degree `p`,
   and the links in `X` of the words `u` of `F` starting outside `X` are exact in degree `p - |u|`,
@@ -179,19 +181,23 @@ theorem isWordExactAt_iff {F : Set (List V)} {p : ℕ} :
       ∃ y ∈ supported k k {l ∈ F | l.length = p + 1}, wordBoundary k V y = z :=
   Iff.rfl
 
+/-- **Coning off cycles.** If for every finite set of words of `F` of length `p` some letter `v` can
+be prepended to each of them within `F`, then `F` is exact in degree `p`: a cycle `z` is the boundary
+of its cone `v z`, by `∂(v z) = z - v ∂z`. -/
+theorem IsWordExactAt.of_exists_cons_mem {F : Set (List V)} {p : ℕ}
+    (h : ∀ s : Finset (List V), (∀ l ∈ s, l ∈ F ∧ l.length = p) → ∃ v, ∀ l ∈ s, v :: l ∈ F) :
+    IsWordExactAt k F p := by
+  intro z hz hdz
+  have hzF (l : List V) (hl : l ∈ z.support) : l ∈ F ∧ l.length = p := (mem_supported k z).1 hz hl
+  obtain ⟨v, hv⟩ := h z.support hzF
+  refine ⟨mapDomain (v :: ·) z, mapDomain_mem_supported k (s := z.support)
+    ((mem_supported k z).2 subset_rfl) fun l hl ↦ ⟨hv l hl, by simp [(hzF l hl).2]⟩, ?_⟩
+  rw [wordBoundary_mapDomain_cons, hdz, mapDomain_zero, sub_zero]
+
 /-- A set of words containing a word with one letter is exact in degree `0`. -/
 theorem IsWordExactAt.zero_of_mem {F : Set (List V)} {v : V} (h : [v] ∈ F) :
-    IsWordExactAt k F 0 := by
-  intro z hz _
-  refine ⟨mapDomain (· ++ [v]) z, mapDomain_mem_supported k hz fun l hl ↦ ?_, ?_⟩
-  · obtain rfl := List.length_eq_zero_iff.1 hl.2
-    exact ⟨h, rfl⟩
-  · have hz' : wordBoundary k V z = 0 := by
-      have := wordBoundary_mem_supported k (T := ∅) hz fun l hl i hi ↦ by simp [hl.2] at hi
-      simpa using this
-    rw [wordBoundary_mapDomain_append k
-      (supported_mono (by exact fun _ hl ↦ hl.2) hz), hz']
-    simp
+    IsWordExactAt k F 0 :=
+  .of_exists_cons_mem fun _ hs ↦ ⟨v, fun l hl ↦ by rwa [List.length_eq_zero_iff.1 (hs l hl).2]⟩
 
 /-- **Exactness passes to retracts.** If maps of letters `φ` and `σ` carry `F` to `F'` and `F'` to
 `F`, and `σ ∘ φ` fixes the words of `F`, then `F` is exact where `F'` is. -/
