@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Presentation
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
+import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
@@ -47,6 +48,7 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   `normalizedF`, `kUnitsHom`: generators, normalized root operators, and toral units.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf`, `negativeHalf`, `torusAlgHom`: the algebra
   maps from `f`, `θᵢ ↦ Eᵢ` and `θᵢ ↦ Fᵢ`, and from the group algebra `K[Y]`, `e_y ↦ K_y`.
+* `TauCeti.QuantizedEnvelopingAlgebra.conjK`: conjugation by `K_y`, as an algebra automorphism.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_succ_mul_f_sub`: the rank-one
   commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`, and
   `TauCeti.QuantizedEnvelopingAlgebra.e_mul_f_pow_succ_sub`:
@@ -288,11 +290,6 @@ theorem f_mul_k (y : Y) (i : ι) :
     f D q i * k D q y = q ^ D.pairing (D.root i) y • (k D q y * f D q i) := by
   simpa using congrArg (ofWithoutSerre D q) (WithoutSerre.f_mul_k D q y i)
 
-omit [DecidableEq ι] in
-private theorem zpow_neg_pairing_simpleTorus (i j : ι) :
-    q ^ (-D.pairing (D.root j) (D.simpleTorus i)) = (q ^ D.symmetrizer i) ^ (-D.cartan i j) := by
-  rw [zpow_neg, zpow_pairing_simpleTorus, ← zpow_neg]
-
 theorem simpleK_mul_e (i j : ι) : simpleK D q i * e D q j =
     (q ^ D.symmetrizer i) ^ D.cartan i j • (e D q j * simpleK D q i) := by
   rw [simpleK_def, k_mul_e, zpow_pairing_simpleTorus]
@@ -529,20 +526,19 @@ noncomputable def negativeHalf :
     negativeHalf D q (halfGenerator _ (cartanBraiding_symm D q) i) = f D q i := by
   rw [← halfMk_ι, negativeHalf_halfMk, FreeAlgebra.lift_ι_apply]
 
-/-- Conjugation `u ↦ K_y u K_(-y)` as an algebra endomorphism. -/
-private noncomputable def conjK (y : Y) :
-    QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebra D q where
-  toFun u := k D q y * u * k D q (-y)
-  map_one' := by simp
-  map_mul' u v := by
-    simp only [mul_assoc]; rw [← mul_assoc (k D q (-y)), k_neg_mul_k, one_mul]
-  map_zero' := by simp
-  map_add' u v := by simp [mul_add, add_mul]
-  commutes' c := by
-    simp [Algebra.algebraMap_eq_smul_one]
+/-- Conjugation `u ↦ K_y u K_(-y)` as an algebra automorphism. -/
+noncomputable def conjK (y : Y) :
+    QuantizedEnvelopingAlgebra D q ≃ₐ[K] QuantizedEnvelopingAlgebra D q :=
+  MulSemiringAction.toAlgEquiv K _ (ConjAct.toConjAct (kUnitsHom D q (.ofAdd y)))
 
-private theorem conjK_apply (y : Y) (u : QuantizedEnvelopingAlgebra D q) :
-    conjK D q y u = k D q y * u * k D q (-y) := (rfl)
+@[simp] theorem conjK_apply (y : Y) (u : QuantizedEnvelopingAlgebra D q) :
+    conjK D q y u = k D q y * u * k D q (-y) := by
+  simp [conjK, ConjAct.units_smul_def]
+
+/-- The inverse of conjugation by `K_y` is conjugation by `K_(-y)`. -/
+@[simp] theorem conjK_symm (y : Y) : (conjK D q y).symm = conjK D q (-y) := by
+  ext u
+  simp [AlgEquiv.symm_apply_eq, mul_assoc]
 
 /-- Conjugating the positive half by `K_y` rescales each generator `θᵢ` by `q^⟨αᵢ, y⟩`. -/
 theorem k_mul_positiveHalf_mul_k_neg (y : Y)
@@ -550,12 +546,12 @@ theorem k_mul_positiveHalf_mul_k_neg (y : Y)
     k D q y * positiveHalf D q v * k D q (-y) =
       positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
         (fun i => q ^ D.pairing (D.root i) y) v) := by
-  have h : (conjK D q y).comp (positiveHalf D q) =
+  have h : (conjK D q y).toAlgHom.comp (positiveHalf D q) =
       (positiveHalf D q).comp (halfScale _ (cartanBraiding_symm D q)
         (fun i => q ^ D.pairing (D.root i) y)) :=
     half_algHom_ext_generators _ _ fun i => by
-      simp [conjK_apply, k_mul_e_mul_k_neg]
-  exact DFunLike.congr_fun h v
+      simp [k_mul_e_mul_k_neg]
+  simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, conjK_apply] using DFunLike.congr_fun h v
 
 /-- Moving `K_y` to the right of an element `v(E)` of the positive half rescales each generator `θᵢ`
 in `v` by `q^⟨αᵢ, y⟩`. -/
