@@ -20,14 +20,14 @@ says that the coordinatewise left translation `ω ↦ (x * ω n)ₙ` carries the
 walk started from the law `ν` to the path law started from the translate `ν.map (x * ·)`. In
 particular, the walk started at `x` is the left translate by `x` of the walk started at `1`.
 
-Coordinatewise left translation maps tail events to tail events, because it acts on each
-coordinate separately, and it maps shift-invariant events to shift-invariant events, because it
-commutes with the shift. On a group it is invertible. Hence whether a σ-algebra of path space that
-is preserved by these translations is trivial under the walk (each of its events has probability
-`0` or `1`) does not depend on where the walk starts. This holds for the tail σ-algebra and for
-the shift-invariant σ-algebra. A zero-one law proved for the walk started at the identity, where
-the path law is described by the convolution powers of `μ`, therefore holds from every starting
-point.
+Coordinatewise left translation pulls tail events back to tail events, because it acts on each
+coordinate separately, and it pulls shift-invariant events back to shift-invariant events, because
+it commutes with the shift. On a group it is invertible, so images of such events are again such
+events. Hence whether a σ-algebra of path space that is preserved by these translations is trivial
+under the walk (each of its events has probability `0` or `1`) does not depend on where the walk
+starts. This holds for the tail σ-algebra and for the shift-invariant σ-algebra. A zero-one law
+proved for the walk started at the identity, where the path law is described by the convolution
+powers of `μ`, therefore holds from every starting point.
 
 ## Main results
 
@@ -39,7 +39,7 @@ All declarations are in the namespace `MeasureTheory.Measure`.
   is the coordinatewise left translate by `x` of the path law from `1`.
 * `markovChainLaw_map_mul_left_multiplicativeWalk_apply`: on a group, the
   same identity evaluated at an arbitrary, not necessarily measurable, set of paths.
-* `forall_markovChainLaw_multiplicativeWalk_map_mul_left_eq_zero_or_one_iff`
+* `forall_markovChainLaw_map_mul_left_multiplicativeWalk_eq_zero_or_one_iff`
   and `forall_markovChainLaw_dirac_multiplicativeWalk_eq_zero_or_one_iff`:
   on a group, a σ-algebra of path space preserved by coordinatewise left translations is trivial
   under the walk from `ν.map (x * ·)` exactly when it is trivial under the walk from `ν`, and
@@ -116,19 +116,23 @@ theorem markovChainLaw_map_mul_left_multiplicativeWalk_apply (ν : Measure G) (x
     (A : Set (ℕ → G)) :
     markovChainLaw (ν.map (x * ·)) μ.multiplicativeWalk A =
       markovChainLaw ν μ.multiplicativeWalk ((fun ω n => x * ω n) ⁻¹' A) := by
-  rw [← markovChainLaw_multiplicativeWalk_map_mul_left]
-  exact (MeasurableEquiv.piCongrRight fun _ : ℕ => MeasurableEquiv.mulLeft x).map_apply A
+  -- The measurable equivalence `e` acts on each coordinate by `x * ·`, so its pushforwards can
+  -- be evaluated at arbitrary sets.
+  let e := MeasurableEquiv.piCongrRight fun _ : ℕ => MeasurableEquiv.mulLeft x
+  have he : ⇑e = fun ω n => x * ω n := rfl
+  rw [← markovChainLaw_multiplicativeWalk_map_mul_left, ← he]
+  exact e.map_apply A
 
-/-- **Triviality does not depend on the start.** Let `m` be a σ-algebra of path space for which
-every coordinatewise left translation `ω ↦ (x * ω n)ₙ` is measurable. Then every event of `m` has
-probability `0` or `1` under the walk started from the left translate of `ν` by `x` exactly when
-this holds under the walk started from `ν`. -/
-@[to_additive forall_markovChainLaw_additiveWalk_map_add_left_eq_zero_or_one_iff
-  /-- **Triviality does not depend on the start.** Let `m` be a σ-algebra of path space for
-  which every coordinatewise translation `ω ↦ (x + ω n)ₙ` is measurable. Then every event of `m`
-  has probability `0` or `1` under the walk started from the translate of `ν` by `x` exactly when
-  this holds under the walk started from `ν`. -/]
-theorem forall_markovChainLaw_multiplicativeWalk_map_mul_left_eq_zero_or_one_iff
+/-- **Triviality is invariant under left translation of the initial law.** Let `m` be a σ-algebra
+of path space for which every coordinatewise left translation `ω ↦ (x * ω n)ₙ` is measurable. Then
+every event of `m` has probability `0` or `1` under the walk started from the left translate of `ν`
+by `x` exactly when this holds under the walk started from `ν`. -/
+@[to_additive forall_markovChainLaw_map_add_left_additiveWalk_eq_zero_or_one_iff
+  /-- **Triviality is invariant under translation of the initial law.** Let `m` be a σ-algebra
+  of path space for which every coordinatewise translation `ω ↦ (x + ω n)ₙ` is measurable. Then
+  every event of `m` has probability `0` or `1` under the walk started from the translate of `ν` by
+  `x` exactly when this holds under the walk started from `ν`. -/]
+theorem forall_markovChainLaw_map_mul_left_multiplicativeWalk_eq_zero_or_one_iff
     {m : MeasurableSpace (ℕ → G)}
     (htrans : ∀ x : G, Measurable[m, m] fun (ω : ℕ → G) n => x * ω n) (ν : Measure G) (x : G) :
     (∀ A, MeasurableSet[m] A → markovChainLaw (ν.map (x * ·)) μ.multiplicativeWalk A = 0 ∨
@@ -170,7 +174,7 @@ theorem forall_markovChainLaw_dirac_multiplicativeWalk_eq_zero_or_one_iff
   have hx : dirac x = (dirac y).map ((x * y⁻¹) * ·) := by
     rw [map_dirac' (measurable_const_mul _), inv_mul_cancel_right]
   rw [hx]
-  exact forall_markovChainLaw_multiplicativeWalk_map_mul_left_eq_zero_or_one_iff μ htrans _ _
+  exact forall_markovChainLaw_map_mul_left_multiplicativeWalk_eq_zero_or_one_iff μ htrans _ _
 
 /-- **The tail σ-algebra is trivial from every start or from none.** For a random walk on a group,
 every tail event has probability `0` or `1` under the walk started at `x` exactly when this holds

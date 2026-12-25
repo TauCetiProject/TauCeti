@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.MeasurableSpace.Antitone
 The future and tail σ-algebras of a process composed with a map are the pullbacks of the
 original future and tail σ-algebras. In particular, `tailProcess X` is the pullback of
 `pathTail α` by the path map `ω ↦ (X i ω)ᵢ`, and applying a measurable map to every coordinate
-of a path maps tail events to tail events.
+of a path pulls tail events back to tail events.
 
 These identities connect events on path space with events on the original sample space. They
 require no measure, no measurable structure on the sample space and no standard Borel hypothesis
@@ -48,9 +48,9 @@ theorem tailProcess_eq_comap_pathTail {α : Type*} [MeasurableSpace α]
     tailProcess X = MeasurableSpace.comap (fun ω i => X i ω) (pathTail α) :=
   tailProcess_comp (fun k (x : ℕ → α) => x k) (fun ω i => X i ω)
 
-/-- Applying a measurable map `f` to every coordinate of a path maps tail events to tail events:
-the path map `ω ↦ (f (ω n))ₙ` is measurable from the path tail σ-algebra of `ℕ → α` to that of
-`ℕ → γ`. -/
+/-- Applying a measurable map `f` to every coordinate of a path pulls tail events back to tail
+events: the preimage of a tail event under the path map `ω ↦ (f (ω n))ₙ` is a tail event, that is,
+this map is measurable from the path tail σ-algebra of `ℕ → α` to that of `ℕ → γ`. -/
 theorem measurable_pathTail_comp {α γ : Type*} [MeasurableSpace α] [MeasurableSpace γ]
     {f : α → γ} (hf : Measurable f) :
     Measurable[pathTail α, pathTail γ] (fun (ω : ℕ → α) n => f (ω n)) := by
