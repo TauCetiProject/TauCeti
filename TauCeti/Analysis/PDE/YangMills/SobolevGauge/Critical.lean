@@ -113,8 +113,8 @@ theorem MemWkp.tendstoWkp_inv (hO : ∀ᶠ i in l, G.MemWkp k p Ω (O i) μ) (hO
     -- `starL' ℝ` is `star` by definition. `simp only [starL'_apply]` does not rewrite here, since
     -- `clm_comp` uses the norm topology of the matrices and `starL' ℝ` their product topology.
     h.clm_comp (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap
-  exact hstar.congr_ae (hO.mono fun _ hi => hi.memWkpLoc.inv_ae_eq_star)
-    hO₀.memWkpLoc.inv_ae_eq_star
+  exact hstar.congr_ae (hO.mono fun _ hi => hi.memWkpLoc.star_ae_eq_inv)
+    hO₀.memWkpLoc.star_ae_eq_inv
 
 /-- **Inversion is continuous on `G^{k,p}_loc`**, for all `k` and `p`. -/
 theorem MemWkpLoc.tendstoWkpLoc_inv (hO : ∀ᶠ i in l, G.MemWkpLoc k p Ω (O i) μ)
@@ -125,7 +125,7 @@ theorem MemWkpLoc.tendstoWkpLoc_inv (hO : ∀ᶠ i in l, G.MemWkpLoc k p Ω (O i
     -- `starL' ℝ` is `star` by definition. `simp only [starL'_apply]` does not rewrite here, since
     -- `clm_comp` uses the norm topology of the matrices and `starL' ℝ` their product topology.
     h.clm_comp (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap
-  exact hstar.congr_ae (hO.mono fun _ hi => hi.inv_ae_eq_star) hO₀.inv_ae_eq_star
+  exact hstar.congr_ae (hO.mono fun _ hi => hi.star_ae_eq_inv) hO₀.star_ae_eq_inv
 
 end NormedSpace
 
@@ -306,7 +306,7 @@ theorem MemWkp.mul_of_critical (hΩ : (Ω : Set E).IsLipschitzDomain E')
   memWkp_iff.2 ⟨by
     simpa only [mul_apply', Pi.mul_def] using
       h₁.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb le_rfl hk hkd
-        (fun _ => h₂.memLp_top) h₂.memWkp, ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
+        (fun _ => h₂.memLp_top) h₂.memWkp, G.ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
 
 /-- **Products in `G^{k,d/k}_loc`.** If `1 ≤ k < d` and `O₁, O₂ ∈ G^{k,d/k}_loc(Ω)`, then
 `O₁ O₂ ∈ G^{k,d/k}_loc(Ω)`. -/
@@ -317,7 +317,7 @@ theorem MemWkpLoc.mul_of_critical (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
     simpa only [mul_apply', Pi.mul_def] using
       h₁.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) le_rfl hk hkd
         (fun _ _ hV hVΩ => (h₂.memWkp_of_isCompact_closure hV hVΩ).memLp_top)
-        (fun _ hV hVΩ => h₂.memWkp hV hVΩ) hW hWΩ, ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
+        (fun _ hV hVΩ => h₂.memWkp hV hVΩ) hW hWΩ, G.ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
 
 /-- **Multiplication is continuous on `G^{k,d/k}`.** On a bounded Lipschitz domain, let
 `1 ≤ k < d`. If `O i → O₀` and `O' i → O₀'` in `G^{k,d/k}(Ω)`, then `O i O' i → O₀ O₀'` in

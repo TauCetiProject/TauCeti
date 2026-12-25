@@ -94,6 +94,7 @@ variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAdd
 
 /-! ### Values and inverses -/
 
+variable (G) in
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- The product of two maps with values in `G` almost everywhere has values in `G` almost
 everywhere. -/
@@ -103,9 +104,9 @@ theorem ae_mul_mem_image {ν : Measure E}
     ∀ᵐ x ∂ν, (O₁ * O₂) x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := by
   filter_upwards [h₁, h₂] with x using mul_mem_image_coe_matrix
 
-/-- The inverse of an element of `G^{k,p}_loc(Ω)` agrees almost everywhere on `Ω` with its
-conjugate transpose. -/
-theorem MemWkpLoc.inv_ae_eq_star (h : G.MemWkpLoc k p Ω O μ) :
+/-- The conjugate transpose of an element of `G^{k,p}_loc(Ω)` agrees almost everywhere on `Ω` with
+its inverse. -/
+theorem MemWkpLoc.star_ae_eq_inv (h : G.MemWkpLoc k p Ω O μ) :
     (fun x => star (O x)) =ᵐ[μ.restrict Ω] O⁻¹ :=
   h.ae_mem.mono fun _ ⟨g, _, hg⟩ => by
     simp only [Pi.inv_apply, ← hg, Matrix.UnitaryGroup.coe_nonsing_inv]
@@ -128,7 +129,7 @@ variable [OpensMeasurableSpace E]
 theorem MemWkp.inv (h : G.MemWkp k p Ω O μ) : G.MemWkp k p Ω O⁻¹ μ :=
   memWkp_iff.2 ⟨(h.memWkp.clm_comp
       (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap).congr_ae
-      h.memWkpLoc.inv_ae_eq_star,
+      h.memWkpLoc.star_ae_eq_inv,
     h.ae_mem.mono fun _ => inv_mem_image_coe_matrix⟩
 
 /-- **Inverses in `G^{k,p}_loc`.** If `O ∈ G^{k,p}_loc(Ω)`, then `O⁻¹ ∈ G^{k,p}_loc(Ω)`. -/
@@ -291,7 +292,7 @@ theorem MemWkp.mul (h₁ : G.MemWkp 1 p Ω O₁ μ) (h₂ : G.MemWkp 1 p Ω O₂
       h₂.memLp_top).add
       (((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E).memLp_of_bilin p h₁.memLp_top
         hD₂p)),
-    ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
+    G.ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
 
 /-- **Products in `G^{1,p}_loc`.** For `p > 1`, if `O₁, O₂ ∈ G^{1,p}_loc(Ω)`, then
 `O₁ O₂ ∈ G^{1,p}_loc(Ω)`. -/
@@ -299,7 +300,7 @@ theorem MemWkpLoc.mul (h₁ : G.MemWkpLoc 1 p Ω O₁ μ) (h₂ : G.MemWkpLoc 1 
     G.MemWkpLoc 1 p Ω (O₁ * O₂) μ :=
   memWkpLoc_iff.2 ⟨fun _ hW hWΩ => ((h₁.memWkp_of_isCompact_closure hW hWΩ).mul
       (h₂.memWkp_of_isCompact_closure hW hWΩ) hp).memWkp,
-    ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
+    G.ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
 
 end Mul
 
