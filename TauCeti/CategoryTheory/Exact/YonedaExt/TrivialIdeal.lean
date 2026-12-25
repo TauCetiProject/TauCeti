@@ -179,7 +179,7 @@ theorem projectiveStableToTrivialFunctor_map (E : ExactStructure C) (f : X ⟶ Y
 
 /-- The comparison to the quotient by projectively trivial morphisms is full. -/
 instance (E : ExactStructure C) : E.projectiveStableToTrivialFunctor.Full :=
-  MorphismIdeal.full_lift _ _ _
+  Quotient.full_lift _ _ _
 
 /-- With enough relative projectives the comparison is an equivalence. -/
 theorem EnoughProjectives.projectiveStableToTrivialFunctor_isEquivalence (h : E.EnoughProjectives) :
@@ -345,7 +345,7 @@ theorem injectiveStableToTrivialFunctor_map (E : ExactStructure C) (f : X ⟶ Y)
 
 /-- The comparison to the quotient by injectively trivial morphisms is full. -/
 instance (E : ExactStructure C) : E.injectiveStableToTrivialFunctor.Full :=
-  MorphismIdeal.full_lift _ _ _
+  Quotient.full_lift _ _ _
 
 /-- With enough relative injectives the comparison is an equivalence. -/
 theorem EnoughInjectives.injectiveStableToTrivialFunctor_isEquivalence (h : E.EnoughInjectives) :
