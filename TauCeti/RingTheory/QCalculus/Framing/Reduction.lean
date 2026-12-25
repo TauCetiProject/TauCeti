@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.RingTheory.QCalculus.Framing.Connection
+import TauCeti.RingTheory.Derivation.Quotient.Basic
 
 /-!
 # Flat `q`-connections modulo `q - 1`
@@ -27,7 +28,7 @@ derivations `∂_s`. Horizontal maps reduce to horizontal maps.
 
 For `E = S⟦h⟧` with an étale framing over `A⟦h⟧`, `q = 1 + h` and `J = (h)`, the derivations `∂_s`
 are the partial derivatives of `S` in the coordinates
-(`TauCeti.QFraming.constantCoeff_qDeriv_C`), so this recovers the reduction of Scholze's flat
+(`TauCeti.QFraming.constantCoeff_qDeriv`), so this recovers the reduction of Scholze's flat
 `q`-connections to integrable connections.
 
 ## Main definitions
@@ -59,62 +60,27 @@ namespace QFraming
 
 variable (F : QFraming ι E q)
 
-/-- The `q`-derivatives preserve the extension `JE` of an ideal `J` of `D`. -/
-theorem qDeriv_mem_map {s : ι} {f : E} (hf : f ∈ J.map (algebraMap D E)) :
-    F.qDeriv s f ∈ J.map (algebraMap D E) := by
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨j, -, rfl⟩ := hf
-    rw [qDeriv_algebraMap]
-    exact zero_mem _
-  | zero => simp
-  | add f g _ _ hf hg => simpa using add_mem hf hg
-  | smul a f hf' hf =>
-    rw [smul_eq_mul, qDeriv_mul]
-    exact add_mem (Ideal.mul_mem_left _ _ hf') (Ideal.mul_mem_left _ _ hf)
-
 /-- If `q - 1 ∈ J`, the automorphism `γ_s` is the identity modulo `JE`. -/
 theorem gamma_sub_mem_map (hq : q - 1 ∈ J) (s : ι) (f : E) :
     F.gamma s f - f ∈ J.map (algebraMap D E) := by
   rw [← smul_coord_mul_qDeriv, Algebra.smul_def, mul_assoc]
   exact Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ hq)
 
-/-- The automorphism `γ_s` preserves the extension `JE` of an ideal `J` of `D`. -/
-theorem gamma_mem_map {s : ι} {f : E} (hf : f ∈ J.map (algebraMap D E)) :
-    F.gamma s f ∈ J.map (algebraMap D E) := by
-  have h := Ideal.mem_map_of_mem ((F.gamma s : E →ₐ[D] E) : E →+* E) hf
-  rwa [Ideal.map_map, AlgHom.comp_algebraMap] at h
-
-variable (J) in
-/-- The `D`-linear map of `E / JE` induced by `∇_s`. -/
-private def reducedQDeriv (s : ι) :
-    (E ⧸ J.map (algebraMap D E)) →ₗ[D] E ⧸ J.map (algebraMap D E) :=
-  (Submodule.Quotient.restrictScalarsEquiv D _).toLinearMap ∘ₗ
-    ((J.map (algebraMap D E)).restrictScalars D).mapQ _ (F.qDeriv s)
-      (fun _ hf ↦ F.qDeriv_mem_map hf) ∘ₗ
-    (Submodule.Quotient.restrictScalarsEquiv D _).symm.toLinearMap
-
-private theorem reducedQDeriv_mk (s : ι) (f : E) :
-    F.reducedQDeriv J s (Ideal.Quotient.mk _ f) = Ideal.Quotient.mk _ (F.qDeriv s f) :=
-  (rfl)
-
 variable (J) in
 /-- The **reduction modulo `JE`** of the `q`-derivative `∇_s`, for an ideal `J` of `D` containing
 `q - 1`: a derivation `∂_s` of `E / JE`. -/
 def reducedDeriv (hq : q - 1 ∈ J) (s : ι) :
-    Derivation D (E ⧸ J.map (algebraMap D E)) (E ⧸ J.map (algebraMap D E)) where
-  toLinearMap := F.reducedQDeriv J s
-  map_one_eq_zero' := by
-    rw [← map_one (Ideal.Quotient.mk (J.map (algebraMap D E))), reducedQDeriv_mk, qDeriv_one,
-      map_zero]
-  leibniz' a b := by
-    obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
-    obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective b
-    have hγ : Ideal.Quotient.mk (J.map (algebraMap D E)) (F.gamma s f) = Ideal.Quotient.mk _ f :=
-      Ideal.Quotient.eq.2 (F.gamma_sub_mem_map hq s f)
-    rw [← map_mul, reducedQDeriv_mk, reducedQDeriv_mk, reducedQDeriv_mk, qDeriv_mul, map_add,
-      map_mul, map_mul, hγ, smul_eq_mul, smul_eq_mul]
-    ring
+    Derivation D (E ⧸ J.map (algebraMap D E)) (E ⧸ J.map (algebraMap D E)) :=
+  (Derivation.mk' ((Ideal.Quotient.mkₐ D (J.map (algebraMap D E))).toLinearMap ∘ₗ F.qDeriv s)
+    fun f g ↦ by
+      have hγ : Ideal.Quotient.mk (J.map (algebraMap D E)) (F.gamma s f) = Ideal.Quotient.mk _ f :=
+        Ideal.Quotient.eq.2 (F.gamma_sub_mem_map hq s f)
+      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
+        qDeriv_mul, map_add, map_mul, hγ, Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
+      ring).liftQuotient _ fun f hf ↦ by
+    have h := Submodule.smul_top_le_comap_smul_top J (F.qDeriv s)
+    rw [Ideal.smul_top_eq_map] at h
+    exact Ideal.Quotient.eq_zero_iff_mem.2 (h hf)
 
 variable (hq : q - 1 ∈ J)
 
@@ -122,7 +88,7 @@ variable (hq : q - 1 ∈ J)
 @[simp]
 theorem reducedDeriv_mk (s : ι) (f : E) :
     F.reducedDeriv J hq s (Ideal.Quotient.mk _ f) = Ideal.Quotient.mk _ (F.qDeriv s f) :=
-  (rfl)
+  Derivation.liftQuotient_mk _ _ _ f
 
 /-- `∂_s x_s = 1`. -/
 theorem reducedDeriv_coord_self (s : ι) :
@@ -149,17 +115,6 @@ namespace QConnection
 variable {F : QFraming ι E q} {M N : Type*} [AddCommGroup M] [Module D M] [Module E M]
   [AddCommGroup N] [Module D N] [Module E N] (C : QConnection F M) (C' : QConnection F N)
 
-/-- The operators of a flat `q`-connection preserve `JM`. -/
-theorem nabla_mem_smul_top {s : ι} {m : M}
-    (hm : m ∈ J.map (algebraMap D E) • (⊤ : Submodule E M)) :
-    C.nabla s m ∈ J.map (algebraMap D E) • (⊤ : Submodule E M) := by
-  refine Submodule.smul_induction_on hm (fun f hf n _ ↦ ?_) fun m n hm hn ↦ ?_
-  · rw [nabla_smul]
-    exact add_mem (Submodule.smul_mem_smul (F.gamma_mem_map hf) Submodule.mem_top)
-      (Submodule.smul_mem_smul (F.qDeriv_mem_map hf) Submodule.mem_top)
-  · rw [map_add]
-    exact add_mem hm hn
-
 variable [IsScalarTower D E M] [IsScalarTower D E N]
 
 variable (J) in
@@ -172,7 +127,9 @@ def reducedNabla (s : ι) :
       M ⧸ J.map (algebraMap D E) • (⊤ : Submodule E M) :=
   (Submodule.Quotient.restrictScalarsEquiv D _).toLinearMap ∘ₗ
     ((J.map (algebraMap D E) • (⊤ : Submodule E M)).restrictScalars D).mapQ _ (C.nabla s)
-      (fun _ hm ↦ C.nabla_mem_smul_top hm) ∘ₗ
+      (by
+        rw [Ideal.smul_restrictScalars, Submodule.restrictScalars_top]
+        exact Submodule.smul_top_le_comap_smul_top J (C.nabla s)) ∘ₗ
     (Submodule.Quotient.restrictScalarsEquiv D _).symm.toLinearMap
 
 /-- `∇_s (m mod JM) = ∇_s m mod JM`. -/

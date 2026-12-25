@@ -169,7 +169,7 @@ def toModuleCat : QConnectionCat.{v} F ⥤ ModuleCat.{v} E where
   map f := ModuleCat.ofHom f.hom
 
 @[simp]
-theorem toModuleCat_obj (X : QConnectionCat.{v} F) : ((toModuleCat F).obj X : Type v) = X :=
+theorem toModuleCat_obj (X : QConnectionCat.{v} F) : (toModuleCat F).obj X = ModuleCat.of E X :=
   rfl
 
 @[simp]
