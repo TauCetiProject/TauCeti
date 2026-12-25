@@ -47,7 +47,7 @@ localization depends neither on `A⁺` nor on `ϖ`.
 * `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussNorm_le`: every bounded vector is the sum of
   one that is no larger at smaller exponents and one that is no larger at larger exponents.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_bijective`: the Frobenius is bijective if `A` is
-  perfect.
+  perfect and `f` is power-multiplicative.
 * `TauCeti.RamifiedWittVector.exists_boundedFrobenius_eq_algebraMap_self_mul`: the image of the
   Frobenius contains all multiples of `π`, for every `A`.
 * `TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`: the bounded vectors are

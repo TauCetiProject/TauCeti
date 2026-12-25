@@ -116,25 +116,30 @@ local notation "Wᵇ'" => boundedSubalgebra (π := π) (f := f')
 local notation "L'" => IntervalLocalization hpow' hπ' hc hr' hs'
 local notation "B'" => IntervalRing hpow' hπ' hc hr' hs'
 
+/-- A map of bounded vectors sends powers of `π` to powers of `π`. -/
+private theorem powers_le_comap_powers (φ : Wᵇ →ₐ[O] Wᵇ') :
+    Submonoid.powers (algebraMap O Wᵇ π) ≤
+      (Submonoid.powers (algebraMap O Wᵇ' π)).comap (φ : Wᵇ →+* Wᵇ') := by
+  simp [Submonoid.powers_le]
+
 /-- The extension of a map of bounded vectors to the bounded vectors with `π` inverted. -/
-private noncomputable def localizationExtend (φ : Wᵇ →ₐ[O] Wᵇ') : L →ₐ[O] L' :=
-  IsLocalization.Away.liftAlgHom (algebraMap O Wᵇ π) (f := (IsScalarTower.toAlgHom O Wᵇ' L').comp φ)
-    (by simpa using IntervalLocalization.isUnit_algebraMap_self hpow' hπ' hc hr' hs')
+private noncomputable def localizationExtend (φ : Wᵇ →ₐ[O] Wᵇ') : L →ₐ[O] L' where
+  toRingHom := IsLocalization.map L' (φ : Wᵇ →+* Wᵇ') (powers_le_comap_powers hpow hπ hpow' hπ' φ)
+  commutes' a := by
+    simp [IsScalarTower.algebraMap_apply O Wᵇ L, IsScalarTower.algebraMap_apply O Wᵇ' L']
 
 private theorem localizationExtend_algebraMap (φ : Wᵇ →ₐ[O] Wᵇ') (x : Wᵇ) :
     localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ (algebraMap Wᵇ L x) =
-      algebraMap Wᵇ' L' (φ x) := by
-  simp [localizationExtend]
+      algebraMap Wᵇ' L' (φ x) :=
+  IsLocalization.map_eq (powers_le_comap_powers hpow hπ hpow' hπ' φ) x
 
 /-- The extension of `φ` sends `a / πⁿ` to `φ a / πⁿ`. -/
 private theorem localizationExtend_mk' (φ : Wᵇ →ₐ[O] Wᵇ') (a : Wᵇ) (n : ℕ) :
     localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ
         (IsLocalization.mk' L a (⟨algebraMap O Wᵇ π ^ n, n, rfl⟩ : Submonoid.powers _)) =
-      IsLocalization.mk' L' (φ a) (⟨algebraMap O Wᵇ' π ^ n, n, rfl⟩ : Submonoid.powers _) := by
-  have := congrArg (localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ)
-    (IsLocalization.mk'_spec L a (⟨algebraMap O Wᵇ π ^ n, n, rfl⟩ : Submonoid.powers _))
-  rw [IsLocalization.eq_mk'_iff_mul_eq]
-  simpa only [map_mul, localizationExtend_algebraMap, map_pow, AlgHom.commutes] using this
+      IsLocalization.mk' L' (φ a) (⟨algebraMap O Wᵇ' π ^ n, n, rfl⟩ : Submonoid.powers _) :=
+  (IsLocalization.map_mk' (powers_le_comap_powers hpow hπ hpow' hπ' φ) a _).trans <| by
+    congr 1; ext; simp
 
 variable {hpow hπ hr hs hpow' hπ' hr' hs'}
 
