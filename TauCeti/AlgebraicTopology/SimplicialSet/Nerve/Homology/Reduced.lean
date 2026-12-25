@@ -58,10 +58,10 @@ lemma chain_hom_ext {n : ℕ} {f g : ((nerve P).augmentedChainComplex R).X n ⟶
     (h : ∀ s : Fin n →o P, ιChain s ≫ f = ιChain s ≫ g) : f = g := by
   obtain _ | n := n
   · rw [← cancel_epi ((nerve P).augmentedChainComplexXZeroIso R).inv]
-    exact h ⟨Fin.elim0, fun i ↦ i.elim0⟩
+    simpa only [ιChain_zero] using h ⟨Fin.elim0, fun i ↦ i.elim0⟩
   · ext x
     obtain ⟨s, rfl⟩ := orderHomEquiv.surjective x
-    exact h s
+    simpa only [ιChain_succ] using h s
 
 /-- The differential of a chain is the alternating sum of the chains obtained by omitting one
 element. -/

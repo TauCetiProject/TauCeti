@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Reduced
 public import TauCeti.AlgebraicTopology.TitsBuilding.SteinbergModule
 public import TauCeti.LinearAlgebra.Basis.Flag
+import Mathlib.RingTheory.Length
 
 /-!
 # Apartment classes in the Steinberg module
@@ -41,6 +42,7 @@ module; this is not proved here.
 * `TauCeti.steinbergModule.apartmentClass_reindex`: permuting the basis multiplies it by the sign.
 * `TauCeti.steinbergModule.apartmentClass_congr_hom`: equivariance under semilinear equivalences.
 * `TauCeti.steinbergModule.representation_apartmentClass`: equivariance for the representation.
+* `TauCeti.steinbergModule.apartmentClass_ne_zero`: it is not zero, for nonzero coefficients.
 * `TauCeti.steinbergModule.apartmentClass_eq_isoOfRankLeOne_hom`: the apartment class of a line.
 
 ## References
@@ -81,12 +83,10 @@ lemma properFlag_reindex_swap (b : Basis (Fin (n + 1)) K V) {i j : Fin n} (h : j
     (b.reindex (swap i.castSucc i.succ)).properFlag j = b.properFlag j := by
   ext1
   refine b.flag_reindex_eq fun l ↦ ?_
-  rw [Equiv.swap_apply_def]
-  simp only [Fin.ext_iff, Fin.lt_def] at *
-  split_ifs <;> simp at * <;> lia
+  grind
 
 /-- The chain of proper subspaces of a basis determines its flag. -/
-lemma properFlag_inj {b b' : Basis (Fin (n + 1)) K V} :
+lemma properFlag_eq_properFlag_iff {b b' : Basis (Fin (n + 1)) K V} :
     b.properFlag = b'.properFlag ↔ b.flag = b'.flag := by
   refine ⟨fun h ↦ funext fun k ↦ ?_, fun h ↦ by ext i : 3; simp [h]⟩
   induction k using Fin.cases with
@@ -182,32 +182,13 @@ lemma apartmentChain_d (b : Basis (Fin (n + 1)) K V) (j : ℕ) :
   · exact (Fin.castSucc_lt_succ (i := i)).ne (swap_eq_one_iff.1 (mul_eq_right.1 h))
 
 /-- The coefficient of the flag of `b` in the fundamental chain of its apartment is one. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma apartmentChain_chainCoord (b : Basis (Fin (n + 1)) K V) :
     apartmentChain R b ≫ nerve.chainCoord b.properFlag = 𝟙 R := by
   rw [apartmentChain_def, Preadditive.sum_comp, Fintype.sum_eq_single 1 fun π hπ ↦ ?_]
   · simp [Perm.one_def]
   · rw [Preadditive.zsmul_comp, nerve.ιChain_chainCoord_of_ne, smul_zero]
-    simpa [Basis.properFlag_inj] using hπ
-
-/-- A chain of nonzero proper subspaces of an `n + 1`-dimensional space with `n + 1` terms has a
-repetition. -/
-lemma not_strictMono_of_basis (b : Basis (Fin (n + 1)) K V)
-    (s : Fin (n + 1) →o ProperPart (Submodule K V)) : ¬ StrictMono s := by
-  intro hs
-  have := Module.Finite.of_basis b
-  have h (i : Fin (n + 1)) : (i : ℕ) < finrank K (s i : Submodule K V) := by
-    induction i using Fin.induction with
-    | zero => exact Submodule.one_le_finrank_iff.2 (s 0).property.left
-    | succ i ih =>
-      have := Submodule.finrank_lt_finrank_of_lt (hs i.castSucc_lt_succ)
-      simp at ih ⊢
-      lia
-  have h₁ := h (Fin.last n)
-  have h₂ := Submodule.finrank_lt (s (Fin.last n)).property.right
-  rw [finrank_eq_card_basis b, Fintype.card_fin] at h₂
-  simp at h₁
-  lia
+    simpa [Basis.properFlag_eq_properFlag_iff] using hπ
 
 end titsBuilding
 
@@ -266,11 +247,21 @@ lemma apartmentClass_congr_hom (b : Basis (Fin (n + 1)) K V) (e : V ≃ₛₗ[σ
 to homology and retracts it. -/
 instance (b : Basis (Fin (n + 1)) K V) : IsSplitMono (apartmentClass R b) := by
   have h : finrank K V - 1 = n := by simp [finrank_eq_card_basis b]
+  have := Module.Finite.of_basis b
+  have hdim : Order.krullDim (Submodule K V) ≤ (n + 1 : ℕ) := by
+    rw [← Module.coe_length, Module.length_eq_finrank, finrank_eq_card_basis b, Fintype.card_fin,
+      WithBot.coe_natCast]
   refine ⟨⟨⟨(homologyIso R h).hom ≫ HomologicalComplex.homologyι _ n ≫
     HomologicalComplex.descOpcycles _ (nerve.chainCoord b.properFlag) (n + 1) (by simp)
-      (nerve.d_chainCoord b.properFlag_strictMono (titsBuilding.not_strictMono_of_basis b)), ?_⟩⟩⟩
+      (nerve.d_chainCoord b.properFlag_strictMono fun s ↦
+        ProperPart.not_strictMono_of_krullDim_le hdim s), ?_⟩⟩⟩
   rw [apartmentClass_homologyIso_hom_assoc]
-  simp [titsBuilding.apartmentChain_chainCoord]
+  simp
+
+/-- The apartment class is not zero, unless the coefficient object is. -/
+lemma apartmentClass_ne_zero (b : Basis (Fin (n + 1)) K V) (hR : ¬ IsZero R) :
+    apartmentClass R b ≠ 0 :=
+  fun h ↦ hR (IsZero.of_mono_eq_zero _ h)
 
 /-- The apartment class of a basis of a line is the identification of the coefficients with the
 Steinberg module of the line. -/

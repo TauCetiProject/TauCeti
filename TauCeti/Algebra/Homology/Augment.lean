@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Homology.Augment
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import TauCeti.Algebra.Homology.Embedding.Add
+public import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
 
 /-!
 # Truncation and augmentation of chain complexes
@@ -24,13 +26,15 @@ when `f` is an epimorphism (`ChainComplex.augment_exactAt_zero_iff`), in degree 
 `K.X 1 ⟶ K.X 0 ⟶ X` is exact (`ChainComplex.augment_exactAt_one_iff`), and in degree `n + 2`
 exactly when `K` is exact in degree `n + 1` (`ChainComplex.augment_exactAt_add_two_iff`).
 
-More precisely, the homology of `K` in degree `n + 1` maps to the homology of its truncation in
-degree `n` by a monomorphism (`ChainComplex.truncateHomologyι`). It is an isomorphism for `n ≠ 0`,
-and for `n = 0` it is the kernel of the map from the homology of the truncation in degree `0` to
-`K.X 0` induced by the differential (`ChainComplex.truncateHomologyιIsKernel`). For an augmented
-complex this compares its homology with that of the original complex
-(`ChainComplex.augmentHomologyι`, `ChainComplex.augmentHomologyιIsKernel`), naturally in the
-augmented complex (`ChainComplex.augmentMap`, `ChainComplex.augmentHomologyι_naturality`).
+Dropping the term in degree `0` is restricting along the embedding `n ↦ n + 1`
+(`ChainComplex.truncateIsoRestriction`). The homology of `K` in degree `n + 1` maps to the homology
+of its truncation in degree `n` by a monomorphism (`ChainComplex.truncateHomologyι`). It is an
+isomorphism for `n ≠ 0`, and for `n = 0` it is the kernel of the map from the homology of the
+truncation in degree `0` to `K.X 0` induced by the differential
+(`ChainComplex.truncateHomologyιIsKernel`). For an augmented complex this compares its homology with
+that of the original complex (`ChainComplex.augmentHomologyι`,
+`ChainComplex.augmentHomologyιIsKernel`), naturally in the augmented complex
+(`ChainComplex.augmentMap`, `ChainComplex.augmentHomologyι_naturality`).
 -/
 
 public section
@@ -128,6 +132,43 @@ theorem truncateIterateMapIso_inv_f (m k : ℕ) :
 
 end Truncate
 
+/-! ### Truncation as restriction -/
+
+section TruncateRestriction
+
+variable [HasZeroMorphisms C] (K : ChainComplex C ℕ)
+
+/-- Dropping the term in degree `0` of a chain complex is restricting the complex along the
+embedding `n ↦ n + 1`. -/
+def truncateIsoRestriction :
+    truncate.obj K ≅ K.restriction (ComplexShape.embeddingDownAdd 1) :=
+  Hom.isoOfComponents
+    (fun n ↦ (K.restrictionXIso _ (ComplexShape.embeddingDownAdd_f 1 n)).symm) fun i j _ ↦ by
+      rw [K.restriction_d_eq _ (ComplexShape.embeddingDownAdd_f 1 i)
+        (ComplexShape.embeddingDownAdd_f 1 j), Iso.symm_hom, Iso.inv_hom_id_assoc, Iso.symm_hom,
+        truncate_obj_d]
+
+@[simp]
+theorem truncateIsoRestriction_hom_f (n : ℕ) :
+    (truncateIsoRestriction K).hom.f n =
+      (K.restrictionXIso _ (ComplexShape.embeddingDownAdd_f 1 n)).inv := (rfl)
+
+@[simp]
+theorem truncateIsoRestriction_inv_f (n : ℕ) :
+    (truncateIsoRestriction K).inv.f n =
+      (K.restrictionXIso _ (ComplexShape.embeddingDownAdd_f 1 n)).hom := (rfl)
+
+@[reassoc (attr := simp)]
+theorem truncateIsoRestriction_hom_naturality {K L : ChainComplex C ℕ} (φ : K ⟶ L) :
+    truncate.map φ ≫ (truncateIsoRestriction L).hom =
+      (truncateIsoRestriction K).hom ≫ restrictionMap φ _ := by
+  ext n
+  rw [comp_f, comp_f, restrictionMap_f' φ _ (ComplexShape.embeddingDownAdd_f 1 n),
+    truncateIsoRestriction_hom_f, truncateIsoRestriction_hom_f, Iso.inv_hom_id_assoc,
+    truncate_map_f]
+
+end TruncateRestriction
+
 /-! ### Homology of a truncated complex -/
 
 section TruncateHomology
@@ -136,27 +177,29 @@ variable [HasZeroMorphisms C] [CategoryWithHomology C] (K : ChainComplex C ℕ)
 
 /-- Dropping the term in degree `0` shifts the opcycles down by one degree. -/
 noncomputable def truncateOpcyclesIso (n : ℕ) :
-    (truncate.obj K).opcycles n ≅ K.opcycles (n + 1) where
-  hom := (truncate.obj K).descOpcycles (K.pOpcycles (n + 1)) (n + 1) (by simp)
-    (K.d_pOpcycles (n + 2) (n + 1))
-  inv := K.descOpcycles ((truncate.obj K).pOpcycles n) (n + 2) (by simp)
-    ((truncate.obj K).d_pOpcycles (n + 1) n)
-  hom_inv_id := by
-    rw [← cancel_epi ((truncate.obj K).pOpcycles n), p_descOpcycles_assoc, p_descOpcycles,
-      Category.comp_id]
-  inv_hom_id := by
-    rw [← cancel_epi (K.pOpcycles (n + 1)), p_descOpcycles_assoc, p_descOpcycles,
-      Category.comp_id]
+    (truncate.obj K).opcycles n ≅ K.opcycles (n + 1) :=
+  asIso (opcyclesMap (truncateIsoRestriction K).hom n) ≪≫
+    K.restrictionOpcyclesIso _ (n + 1) n (by simp) (ComplexShape.embeddingDownAdd_f 1 (n + 1))
+      (ComplexShape.embeddingDownAdd_f 1 n) (by simp)
 
 @[reassoc (attr := simp)]
 theorem pOpcycles_truncateOpcyclesIso_hom (n : ℕ) :
-    (truncate.obj K).pOpcycles n ≫ (truncateOpcyclesIso K n).hom = K.pOpcycles (n + 1) :=
-  (truncate.obj K).p_descOpcycles _ (n + 1) (by simp) (K.d_pOpcycles (n + 2) (n + 1))
+    (truncate.obj K).pOpcycles n ≫ (truncateOpcyclesIso K n).hom = K.pOpcycles (n + 1) := by
+  simp [truncateOpcyclesIso]
 
 @[reassoc (attr := simp)]
 theorem pOpcycles_truncateOpcyclesIso_inv (n : ℕ) :
-    K.pOpcycles (n + 1) ≫ (truncateOpcyclesIso K n).inv = (truncate.obj K).pOpcycles n :=
-  K.p_descOpcycles _ (n + 2) (by simp) ((truncate.obj K).d_pOpcycles (n + 1) n)
+    K.pOpcycles (n + 1) ≫ (truncateOpcyclesIso K n).inv = (truncate.obj K).pOpcycles n := by
+  rw [Iso.comp_inv_eq, pOpcycles_truncateOpcyclesIso_hom]
+
+/-- The identification of the opcycles of a truncated complex is natural. -/
+@[reassoc]
+theorem truncateOpcyclesIso_hom_naturality {K L : ChainComplex C ℕ} (φ : K ⟶ L) (n : ℕ) :
+    opcyclesMap (truncate.map φ) n ≫ (truncateOpcyclesIso L n).hom =
+      (truncateOpcyclesIso K n).hom ≫ opcyclesMap φ (n + 1) := by
+  simp only [truncateOpcyclesIso, Iso.trans_hom, asIso_hom, Category.assoc,
+    ← restrictionOpcyclesIso_hom_naturality, ← opcyclesMap_comp_assoc,
+    truncateIsoRestriction_hom_naturality]
 
 @[reassoc (attr := simp)]
 theorem truncateOpcyclesIso_inv_fromOpcycles (n m : ℕ) :
@@ -193,20 +236,24 @@ instance (n : ℕ) : Mono (truncateHomologyι K n) :=
 theorem truncateHomologyι_naturality {K L : ChainComplex C ℕ} (φ : K ⟶ L) (n : ℕ) :
     homologyMap φ (n + 1) ≫ truncateHomologyι L n =
       truncateHomologyι K n ≫ homologyMap (truncate.map φ) n := by
-  have h : opcyclesMap φ (n + 1) ≫ (truncateOpcyclesIso L n).inv =
-      (truncateOpcyclesIso K n).inv ≫ opcyclesMap (truncate.map φ) n := by
-    rw [← cancel_epi (K.pOpcycles (n + 1))]
-    simp
-  rw [← cancel_mono ((truncate.obj L).homologyι n)]
-  simp [h]
+  rw [← cancel_mono ((truncate.obj L).homologyι n), ← cancel_mono (truncateOpcyclesIso L n).hom]
+  simp [truncateOpcyclesIso_hom_naturality]
+
+/-- In positive degrees the comparison of the homology of `K` with that of its truncation is the
+identification of the homology of a restricted complex. -/
+theorem truncateHomologyι_succ (n : ℕ) :
+    truncateHomologyι K (n + 1) =
+      (K.restrictionHomologyIso _ (n + 2) (n + 1) n (by simp) (by simp)
+        (ComplexShape.embeddingDownAdd_f 1 (n + 2)) (ComplexShape.embeddingDownAdd_f 1 (n + 1))
+        (ComplexShape.embeddingDownAdd_f 1 n) (by simp) (by simp)).inv ≫
+          homologyMap (truncateIsoRestriction K).inv (n + 1) := by
+  rw [← cancel_mono ((truncate.obj K).homologyι (n + 1)),
+    ← cancel_mono (truncateOpcyclesIso K (n + 1)).hom]
+  simp [truncateOpcyclesIso, ← opcyclesMap_comp_assoc]
 
 instance (n : ℕ) : IsIso (truncateHomologyι K (n + 1)) := by
-  obtain ⟨l, hl⟩ := KernelFork.IsLimit.lift' (K.homologyIsKernel (n + 2) (n + 1) (by simp))
-    ((truncate.obj K).homologyι (n + 1) ≫ (truncateOpcyclesIso K (n + 1)).hom) (by simp)
-  have hl : l ≫ K.homologyι (n + 2) = _ := hl
-  have h : l ≫ truncateHomologyι K (n + 1) = 𝟙 _ := by
-    simp [← cancel_mono ((truncate.obj K).homologyι (n + 1)), reassoc_of% hl]
-  exact ⟨l, by simp [← cancel_mono (truncateHomologyι K (n + 1)), h], h⟩
+  rw [truncateHomologyι_succ]
+  infer_instance
 
 /-- The map from the homology of the truncation of `K` in degree `0` to `K.X 0` induced by the
 differential of `K` from degree `1` to degree `0`. -/
@@ -268,18 +315,14 @@ theorem augmentMap_f_succ (φ : K ⟶ L) (ψ : X ⟶ Y) (hφ : φ.f 0 ≫ g = f 
 
 @[simp]
 theorem augmentMap_id : augmentMap wf wf (𝟙 K) (𝟙 X) (by simp) = 𝟙 _ := by
-  ext (_ | n)
-  · exact augmentMap_f_zero ..
-  · exact augmentMap_f_succ ..
+  ext (_ | n) <;> simp
 
 @[reassoc (attr := simp)]
 theorem augmentMap_comp (φ : K ⟶ L) (ψ : X ⟶ Y) (hφ : φ.f 0 ≫ g = f ≫ ψ) (φ' : L ⟶ M)
     (ψ' : Y ⟶ Z) (hφ' : φ'.f 0 ≫ h = g ≫ ψ') :
     augmentMap wf wg φ ψ hφ ≫ augmentMap wg wh φ' ψ' hφ' =
       augmentMap wf wh (φ ≫ φ') (ψ ≫ ψ') (by simp [hφ', reassoc_of% hφ]) := by
-  ext (_ | n)
-  · exact (augmentMap_f_zero wf wh (φ ≫ φ') (ψ ≫ ψ') _).symm
-  · exact (augmentMap_f_succ wf wh (φ ≫ φ') (ψ ≫ ψ') _ n).symm
+  ext (_ | n) <;> simp
 
 /-- Truncating a map of augmented complexes gives back the map of the original complexes. -/
 @[reassoc (attr := simp)]
@@ -288,7 +331,7 @@ theorem truncate_map_augmentMap_truncateAugment_hom (φ : K ⟶ L) (ψ : X ⟶ Y
     truncate.map (augmentMap wf wg φ ψ hφ) ≫ (truncateAugment L g wg).hom =
       (truncateAugment K f wf).hom ≫ φ := by
   ext n
-  exact (Category.comp_id _).trans (Category.id_comp _).symm
+  simp
 
 end AugmentMap
 
@@ -335,8 +378,7 @@ private theorem truncateHomologyZeroDesc_augment :
   rw [← cancel_epi ((truncate.obj (K.augment f w)).homologyπ 0),
     homologyπ_truncateHomologyZeroDesc_assoc, homologyπ_naturality_assoc, hg, cyclesMap_i_assoc,
     truncateAugment_hom_f]
-  -- the differential of `K.augment f w` out of degree `1` is `f` by definition
-  exact congrArg (_ ≫ ·) ((Category.comp_id f).trans (Category.id_comp f).symm)
+  simp [augmentXZeroIso]
 
 /-- The map from the first homology of an augmented complex to the homology of the original complex
 in degree `0` is killed by the map `g : H₀(K) ⟶ X` induced by the augmentation `f`. -/

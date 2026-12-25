@@ -171,28 +171,32 @@ lemma ιAugmentedChainComplex_desc {X : SSet.{w}} {R : C} {n : ℕ} {T : C}
 @[reassoc (attr := simp)]
 lemma ιAugmentedChainComplex_d_zero {X : SSet.{w}} {R : C} (x : X _⦋0⦌) :
     ιAugmentedChainComplex x ≫ (X.augmentedChainComplex R).d 1 0 =
-      (X.augmentedChainComplexXZeroIso R).inv :=
-  ιChainComplex_chainComplexε x
+      (X.augmentedChainComplexXZeroIso R).inv := by
+  simp [ιAugmentedChainComplex, augmentedChainComplexXZeroIso, augmentedChainComplex,
+    augmentedChainComplexFunctor]
 
 /-- The differential of a simplex of positive dimension is the alternating sum of its faces. -/
 @[reassoc (attr := simp)]
 lemma ιAugmentedChainComplex_d_succ {X : SSet.{w}} {R : C} {n : ℕ} (x : X _⦋n + 1⦌) :
     ιAugmentedChainComplex x ≫ (X.augmentedChainComplex R).d (n + 2) (n + 1) =
       ∑ i : Fin (n + 2), (-1) ^ (i : ℕ) • ιAugmentedChainComplex (X.δ i x) :=
+  -- in positive degrees the terms and differentials of the augmented complex are those of the chain
+  -- complex, shifted up by one degree, by definition
   X.ιChainComplex_d R x
 
 @[reassoc (attr := simp)]
 lemma ιAugmentedChainComplex_map_f {X Y : SSet.{w}} (f : X ⟶ Y) {R : C} {n : ℕ} (x : X _⦋n⦌) :
     ιAugmentedChainComplex x ≫ (augmentedChainComplexMap f R).f (n + 1) =
-      ιAugmentedChainComplex (f.app _ x) :=
-  (congrArg (X.ιChainComplex x ≫ ·) (ChainComplex.augmentMap_f_succ _ _ _ (𝟙 R) _ n)).trans
-    (ι_chainComplexMap_f X Y f R x)
+      ιAugmentedChainComplex (f.app _ x) := by
+  simp [ιAugmentedChainComplex, augmentedChainComplex, augmentedChainComplexMap,
+    augmentedChainComplexFunctor]
 
 @[reassoc (attr := simp)]
 lemma augmentedChainComplexXZeroIso_inv_map_f {X Y : SSet.{w}} (f : X ⟶ Y) (R : C) :
     (X.augmentedChainComplexXZeroIso R).inv ≫ (augmentedChainComplexMap f R).f 0 =
-      (Y.augmentedChainComplexXZeroIso R).inv :=
-  (Category.id_comp _).trans (ChainComplex.augmentMap_f_zero _ _ _ (𝟙 R) _)
+      (Y.augmentedChainComplexXZeroIso R).inv := by
+  simp [augmentedChainComplexXZeroIso, augmentedChainComplex, augmentedChainComplexMap,
+    augmentedChainComplexFunctor]
 
 /-! ### Homology of the augmented complex -/
 

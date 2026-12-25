@@ -79,13 +79,11 @@ theorem exactAt_augmentedChainComplex_titsBuilding {k : ℕ} (hk : k ≠ finrank
     rw [SSet.augmentedChainComplex_exactAt_succ_iff]
     by_cases hn : n = finrank K V - 2
     · -- The remaining case is `n = 0` with `V` infinite-dimensional.
-      have hinf : Cardinal.aleph0 ≤ Module.rank K V := by
-        by_contra! hlt
-        rw [← Cardinal.cast_toNat_of_lt_aleph0 hlt, Nat.one_lt_cast] at h
-        have : 1 < finrank K V := h
+      have hfin : ¬ Module.Finite K V := fun _ ↦ by
+        rw [← finrank_eq_rank, Nat.one_lt_cast] at h
         lia
-      obtain rfl : n = 0 := by
-        rw [hn, finrank, Cardinal.toNat_apply_of_aleph0_le hinf]
+      have hinf : Cardinal.aleph0 ≤ Module.rank K V := not_lt.1 (mt rank_lt_aleph0_iff.1 hfin)
+      obtain rfl : n = 0 := by rw [hn, finrank_of_not_finite hfin]
       have := titsBuilding.isConnected ((Cardinal.natCast_lt_aleph0 (n := 2)).trans_le hinf)
       exact mono_of_mono_fac (SSet.homologyMap_homology₀ε R (terminal.from (titsBuilding K V)))
     · have := solomonTits K V R hn
@@ -220,6 +218,12 @@ the kernel of the map to the homology of a point (`TauCeti.steinbergModule.toHom
 def toHomology {n : ℕ} (h : finrank K V = n + 2) :
     steinbergModule K V R ⟶ (titsBuilding K V).homology R n :=
   (homologyIso R (by lia)).hom ≫ (titsBuilding K V).augmentedHomologyι R n
+
+/-- The map to the homology of the building, in terms of the identification of the Steinberg module
+with the homology of the augmented chain complex. -/
+@[reassoc]
+lemma toHomology_def {n : ℕ} (h : finrank K V = n + 2) (h' : finrank K V - 1 = n + 1) :
+    toHomology R h = (homologyIso R h').hom ≫ (titsBuilding K V).augmentedHomologyι R n := (rfl)
 
 instance {n : ℕ} (h : finrank K V = n + 2) : Mono (toHomology R h) := by
   unfold toHomology
