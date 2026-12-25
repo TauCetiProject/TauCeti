@@ -103,11 +103,6 @@ theorem norm_le_iff_mean_zero_of_real_periodicHilbert
   have hB : ‖B‖ ≤ C := B.opNorm_le_bound C.coe_nonneg fun f ↦ h f.val (by
     simpa only [M, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
       Set.setIntegralLp_apply, Measure.restrict_univ] using f.property)
-  have hext : T.comp M.gaussianLp.subtypeL = B.gaussianComplexify := by
-    apply (B.eq_gaussianComplexify_iff _).2
-    intro f
-    simpa only [comp_apply, Submodule.coe_gaussianLpOfRealLI, B,
-      Submodule.subtypeL_apply] using hH f.val
   rw [← T.norm_eq_of_ofRealLI_compLpₗᵢ_comm H hH,
     T.norm_le_iff_mean_zero_of_periodicHilbert hp Fact.out hT C]
   intro f hf
@@ -117,9 +112,11 @@ theorem norm_le_iff_mean_zero_of_real_periodicHilbert
     rw [Set.gaussianLp_ker_setIntegralLp Set.univ _]
     simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
       Set.setIntegralLp_apply, Measure.restrict_univ] using hmean
-  have hb := B.gaussianComplexify.le_of_opNorm_le (by simpa using hB) ⟨f, hmem⟩
-  rw [← hext] at hb
-  exact hb
+  have hTC : ‖T.comp M.gaussianLp.subtypeL‖ ≤ C := by
+    rw [T.norm_comp_gaussianLp_subtypeL_of_ofRealLI_compLpₗᵢ_comm H hH M]
+    exact hB
+  have hb := (T.comp M.gaussianLp.subtypeL).le_of_opNorm_le hTC ⟨f, hmem⟩
+  simpa only [comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe] using hb
 
 end ContinuousLinearMap
 
