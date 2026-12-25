@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
 
@@ -23,7 +24,9 @@ which roots vanish at a dominant weight and its stabilizer in the Weyl group.
   it lies in the span of the simple coroots of the walls through `x`
   (`TauCeti.coroot'_eq_zero_iff_coroot_mem_span_wallIndices`). Indeed `±β^∨` is a nonnegative
   integer combination of simple coroots, each nonnegative on `x`, so the pairing vanishes only
-  when every simple coroot that occurs vanishes on `x`. Consequently the vanishing pattern of all
+  when every simple coroot that occurs vanishes on `x`. Dually, the roots vanishing on a dominant
+  coweight are those of the Levi subgroup of the simple roots vanishing on it
+  (`TauCeti.root'_eq_zero_iff_mem_leviRoots`). Consequently the vanishing pattern of all
   the roots at `x` is read off from its face: every root vanishing on `x` vanishes on `y` exactly
   when every wall through `x` passes through `y`
   (`TauCeti.wallIndices_subset_wallIndices_iff`). Here `y` need not be dominant.
@@ -63,6 +66,8 @@ group by vanishing roots in `TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType`.
   fixed by the stabilizer of `x`.
 * `TauCeti.coroot'_eq_zero_iff_coroot_mem_span_wallIndices`: on a dominant weight, the coroots
   that vanish are those in the span of the simple coroots of its walls.
+* `TauCeti.root'_eq_zero_iff_mem_leviRoots`: on a dominant coweight, the roots that vanish are
+  those of the Levi subgroup of the simple roots that vanish.
 * `TauCeti.wallIndices_subset_wallIndices_iff`: the walls through a dominant weight determine
   the roots vanishing there.
 * `TauCeti.stabilizer_le_stabilizer_iff_wallIndices_subset`,
@@ -137,6 +142,19 @@ theorem coroot'_eq_zero_iff_coroot_mem_span_wallIndices [PartialOrder R] [IsOrde
     exact subset_span ⟨i, (hy i).trans h, rfl⟩
   simpa only [image_image, Base.corootSpanBasis_apply, Submodule.coe_subtype,
     RootPairing.corootSpanMem] using apply_mem_span_image_of_mem_span (P.corootSpan R).subtype hi
+
+/-- **The roots vanishing on a dominant coweight** `x` are those of the Levi subgroup of the simple
+roots vanishing on `x`. -/
+theorem root'_eq_zero_iff_mem_leviRoots [PartialOrder R] [IsOrderedAddMonoid R]
+    {x : N} (hx : x ∈ dominantChamber P.flip b.flip) (i : ι) :
+    P.root' i x = 0 ↔ i ∈ leviRoots P b {j | P.root' j x = 0} := by
+  -- `P.flip.coroot` is `P.root` and `b.flip.support` is `b.support`, by definition.
+  have hw : P.flip.wallIndices b.flip x = {j : b.flip.support | P.root' j x = 0} :=
+    Set.ext fun _ ↦ mem_wallIndices
+  have h := coroot'_eq_zero_iff_coroot_mem_span_wallIndices hx i
+  rw [hw] at h
+  rw [mem_leviRoots, image_image]
+  exact h
 
 /-- **The walls through a dominant weight determine the roots vanishing there.** For dominant `x`
 and any weight `y`, every coroot vanishing on `x` vanishes on `y` exactly when every simple wall
