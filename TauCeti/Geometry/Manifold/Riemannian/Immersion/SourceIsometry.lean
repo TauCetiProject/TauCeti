@@ -171,14 +171,7 @@ private theorem immersionMeanCurvatureVector_comp_of_forall
         (mfderiv I' I ψ x' w)) :
     immersionMeanCurvatureVector (I := I') cov (f ∘ ψ) x' =
       immersionMeanCurvatureVector (I := I) cov f (ψ x') := by
-  obtain ⟨L, hL⟩ := hψ
-  let e : TangentSpace I' x' ≃ₗᵢ[ℝ] TangentSpace I (ψ x') :=
-    L.toLinearEquiv.isometryOfInner fun v w ↦ by
-      have h := hinner v w
-      rwa [← hL] at h
-  have he (v : TangentSpace I' x') : e v = mfderiv I' I ψ x' v := by
-    rw [← hL]
-    rfl
+  obtain ⟨e, he⟩ := exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible hψ hinner
   set b := stdOrthonormalBasis ℝ (TangentSpace I' x')
   have hdim : finrank ℝ E' = finrank ℝ E := e.toLinearEquiv.finrank_eq
   rw [immersionMeanCurvatureVector_eq_sum b, immersionMeanCurvatureVector_eq_sum (b.map e), hdim]
