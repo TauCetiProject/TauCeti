@@ -15,6 +15,11 @@ import TauCeti.Geometry.Convex.Cone.Basic
 When an embedding identifies a cone with a face of another cone, its faces correspond
 to the faces of the target contained in the image. This lets one read incidence relations
 in either ambient space.
+
+Faces are also transported along a linear map that is injective only on the span of a cone
+(`PointedCone.isFaceOf_map_iff_of_injOn`): such a map restricts to a linear isomorphism of that
+span onto its image, which is all the face relation sees. A typical case is the projection of a
+cone in `V × ℝ` whose span meets the vertical line `0 × ℝ` only in `0`.
 -/
 
 public section
@@ -99,3 +104,32 @@ theorem finrank_span_faceOrderIso (h : (C.map f).IsFaceOf D) (hf : Function.Inje
   exact (Submodule.equivMapOfInjective _ hf _).finrank_eq.symm
 
 end PointedCone.IsFaceOf
+
+namespace PointedCone
+
+variable {R V W : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+  [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+  {C F : PointedCone R V} {f : V →ₗ[R] W}
+
+/-- For a subcone `F` of `C` and a linear map `f` injective on the span of `C`, the image of `F`
+is a face of the image of `C` exactly when `F` is a face of `C`. This generalises
+`PointedCone.isFaceOf_map_iff`, which asks `f` to be injective everywhere. -/
+theorem isFaceOf_map_iff_of_injOn (hf : Set.InjOn f (Submodule.span R (C : Set V)))
+    (hFC : F ≤ C) : (F.map f).IsFaceOf (C.map f) ↔ F.IsFaceOf C := by
+  have hC : ∀ {x : V}, x ∈ C → x ∈ (Submodule.span R (C : Set V) : Set V) :=
+    fun hx ↦ Submodule.subset_span hx
+  constructor
+  · intro h
+    refine ⟨hFC, fun {x y a} hx hy ha hxy ↦ ?_⟩
+    have hmem : a • f x + f y ∈ F.map f := ⟨a • x + y, hxy, by simp⟩
+    obtain ⟨z, hz, hzx⟩ := h.mem_of_smul_add_mem ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ ha hmem
+    rwa [← hf (hC (hFC hz)) (hC hx) hzx]
+  · intro h
+    refine ⟨Submodule.map_mono hFC, ?_⟩
+    rintro _ _ a ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ ha ⟨z, hz, hzxy⟩
+    have hxy : a • x + y ∈ C := C.add_mem (PointedCone.smul_mem C ha.le hx) hy
+    dsimp at hzxy
+    rw [← map_smul, ← map_add] at hzxy
+    exact ⟨x, h.mem_of_smul_add_mem hx hy ha (hf (hC (hFC hz)) (hC hxy) hzxy ▸ hz), rfl⟩
+
+end PointedCone
