@@ -18,27 +18,27 @@ Let `i : S ⟶ X` and `j : S ⟶ Y` be maps of compact Hausdorff spaces with pus
 `C(X, 𝕜) → C(S, 𝕜)` and `C(Y, 𝕜) → C(S, 𝕜)` (`CompHaus.continuousMapPushoutRingEquiv`). For a
 matrix `u ∈ GLₙ(C(S, 𝕜))`, this file compares:
 
-* a vector bundle `E` over `M` clutched along `u`, presented by `CompHaus.ClutchingFrames i j u E`;
+* a vector bundle `E` over `M` clutched along `u`, presented by `TauCeti.ClutchingFrames i j u E`;
   one exists when restriction to `S` is surjective on one of the two legs
-  (`CompHaus.exists_clutchingFrames`);
+  (`TauCeti.exists_clutchingFrames`);
 * the patched module `M(u) = {(a, b) | u a|_S = b|_S}` over `D`, `RingHom.patchedSubgroup`.
 
 For every such `E`, reading a continuous section in the two frames of `E` is an isomorphism of the
 module of continuous sections of `E` onto `M(u)`, semilinear along `C(M, 𝕜) ≃ D`
-(`CompHaus.ClutchingFrames.sectionsEquiv`). Patched modules are right modules, hence modules over
+(`TauCeti.ClutchingFrames.sectionsEquiv`). Patched modules are right modules, hence modules over
 `Dᵐᵒᵖ`, and the scalars are identified by `CompHaus.continuousMapPushoutOpRingEquiv`.
 
 ## Main definitions
 
-* `CompHaus.ClutchingFrames.coordInl` and `CompHaus.ClutchingFrames.coordInr`: the coordinates of a
+* `TauCeti.ClutchingFrames.coordInl` and `TauCeti.ClutchingFrames.coordInr`: the coordinates of a
   section in the two frames.
-* `CompHaus.ClutchingFrames.sectionsEquiv`: the sections of the clutched bundle are the patched
+* `TauCeti.ClutchingFrames.sectionsEquiv`: the sections of the clutched bundle are the patched
   module.
 
 ## Main results
 
-* `CompHaus.ClutchingFrames.finite_continuousSection` and
-  `CompHaus.ClutchingFrames.projective_continuousSection`: when one of the restrictions to `S` is
+* `TauCeti.ClutchingFrames.finite_continuousSection` and
+  `TauCeti.ClutchingFrames.projective_continuousSection`: when one of the restrictions to `S` is
   surjective, the sections of the clutched bundle form a finitely generated projective module over
   `C(M, 𝕜)`.
 
@@ -54,9 +54,9 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory Limits Matrix TauCeti
+open Bundle CategoryTheory CompHaus Limits Matrix
 
-namespace CompHaus
+namespace TauCeti
 
 universe v₁ v₂ v₃
 
@@ -210,4 +210,4 @@ theorem projective_continuousSection
 
 end ClutchingFrames
 
-end CompHaus
+end TauCeti

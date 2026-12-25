@@ -19,14 +19,14 @@ surjective. The rings of functions form a Milnor square with fibre product `D �
 boundary `δ : K₁(C(S, 𝕜)) → K₀(D)` is `RingHom.milnorBoundary`. For a bundle `E` of rank `n` over
 `M` clutched along `u ∈ GLₙ(C(S, 𝕜))`, this file identifies `δ [u]`, transported to
 `K₀(C(M, 𝕜))`, with `[Γ(E)] - n [C(M, 𝕜)]`, where `Γ(E)` is the module of continuous sections of
-`E` (`CompHaus.ClutchingFrames.map_milnorBoundary_mk`).
+`E` (`TauCeti.ClutchingFrames.map_milnorBoundary_mk`).
 
 Here `[Γ(E)]` is a class in the algebraic `K₀` of the ring `C(M, 𝕜)`; no comparison with the
 topological K-theory of `M` is made.
 
 ## Main results
 
-* `CompHaus.ClutchingFrames.map_milnorBoundary_mk`: `δ [u] = [Γ(E)] - n [C(M, 𝕜)]`.
+* `TauCeti.ClutchingFrames.map_milnorBoundary_mk`: `δ [u] = [Γ(E)] - n [C(M, 𝕜)]`.
 
 ## References
 
@@ -40,9 +40,9 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory Limits Matrix TauCeti
+open Bundle CategoryTheory CompHaus Limits Matrix
 
-namespace CompHaus.ClutchingFrames
+namespace TauCeti.ClutchingFrames
 
 universe v₁ v₂
 
@@ -89,4 +89,4 @@ theorem map_milnorBoundary_mk (a : ClutchingFrames i j u E)
   exact BalancedExtension.equivOfSemilinearEquiv <| a.sectionsEquiv.symm.trans
     (o.restrictScalarsSemilinearEquiv (.of _ (ContinuousSection 𝕜 (Fin k → 𝕜) E))).symm
 
-end CompHaus.ClutchingFrames
+end TauCeti.ClutchingFrames

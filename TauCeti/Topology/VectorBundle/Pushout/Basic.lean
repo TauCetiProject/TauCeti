@@ -23,32 +23,32 @@ invertible matrices over `S`. The **clutched bundle** of `u` is obtained from th
 
 A vector bundle `E` over `M` is presented in this way by a pair of continuous frames, one along
 each of the maps `X → M` and `Y → M`, whose transition over `S` is `u`. This is the structure
-`CompHaus.ClutchingFrames i j u E`. The data determines `E`:
+`TauCeti.ClutchingFrames i j u E`. The data determines `E`:
 
 * the map `(X × 𝕜ⁿ) ⊔ (Y × 𝕜ⁿ) → E` given by the frames is a quotient map
-  (`CompHaus.ClutchingFrames.isQuotientMap_totalMap`), so the total space of `E` is the quotient
+  (`TauCeti.ClutchingFrames.isQuotientMap_totalMap`), so the total space of `E` is the quotient
   of the two trivial bundles;
 * two bundles with clutching frames for the same `u` are isomorphic, by an isomorphism that
-  matches the frames (`CompHaus.ClutchingFrames.exists_continuousLinearEquiv`).
+  matches the frames (`TauCeti.ClutchingFrames.exists_continuousLinearEquiv`).
 
 Neither `i` nor `j` is assumed injective here. Existence of a bundle with clutching frames for every
-`u`, when functions extend from `S` along one of the legs, is `CompHaus.exists_clutchingFrames` in
+`u`, when functions extend from `S` along one of the legs, is `TauCeti.exists_clutchingFrames` in
 `TauCeti/Topology/VectorBundle/Pushout/Projection.lean`.
 
 ## Main definitions
 
-* `CompHaus.ClutchingFrames i j u E`: frames of `E` along the two legs of the pushout with
+* `TauCeti.ClutchingFrames i j u E`: frames of `E` along the two legs of the pushout with
   transition `u` over `S`.
-* `CompHaus.ClutchingFrames.totalMap`: the map from the disjoint union of the two trivial bundles
+* `TauCeti.ClutchingFrames.totalMap`: the map from the disjoint union of the two trivial bundles
   to the total space of `E`.
 
 ## Main results
 
-* `CompHaus.exists_continuous_section_pushout`: continuous sections along the two legs that agree
+* `TauCeti.exists_continuous_section_pushout`: continuous sections along the two legs that agree
   over `S` glue to a continuous section over the pushout.
-* `CompHaus.ClutchingFrames.isQuotientMap_totalMap`: the total space is the quotient of the two
+* `TauCeti.ClutchingFrames.isQuotientMap_totalMap`: the total space is the quotient of the two
   trivial bundles.
-* `CompHaus.ClutchingFrames.exists_continuousLinearEquiv`: uniqueness of the clutched bundle.
+* `TauCeti.ClutchingFrames.exists_continuousLinearEquiv`: uniqueness of the clutched bundle.
 
 ## References
 
@@ -62,9 +62,9 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory Limits Matrix TauCeti
+open Bundle CategoryTheory CompHaus Limits Matrix
 
-namespace CompHaus
+namespace TauCeti
 
 universe v₁ v₂ v₃
 
@@ -249,4 +249,4 @@ end Unique
 
 end ClutchingFrames
 
-end CompHaus
+end TauCeti

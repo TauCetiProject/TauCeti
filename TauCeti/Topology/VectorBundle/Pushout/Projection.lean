@@ -19,28 +19,28 @@ Let `i : S ⟶ X` and `j : S ⟶ Y` be maps of compact Hausdorff spaces, and let
 When restriction of functions to `S` is surjective on one of the two legs, for instance when `i` is
 injective and `𝕜` is `ℝ` or `ℂ` (`CompHaus.surjective_comp_of_injective`), this file
 constructs a vector bundle over `pushout i j` clutched along `u`
-(`CompHaus.exists_clutchingFrames`). In particular the bundle glued from `X × 𝕜ⁿ` and `Y × 𝕜ⁿ` along
+(`TauCeti.exists_clutchingFrames`). In particular the bundle glued from `X × 𝕜ⁿ` and `Y × 𝕜ⁿ` along
 `S` is locally trivial, also at the image of `S`.
 
 The bundle is the image bundle of an explicit projection. Changes of basis `P` over `X` and `Q` over
 `Y` with transition `diag(u, v)` over `S` give the projections `P diag(1, 0) P⁻¹` and
 `Q diag(1, 0) Q⁻¹`, which agree over `S`. They are the two components of the Milnor idempotent
 `RingHom.milnorIdempotent` over the fibre product of the rings of functions, and hence glue to a
-continuous family of projections over the pushout, `CompHaus.clutchingProjection`. Its image is a
+continuous family of projections over the pushout, `TauCeti.clutchingProjection`. Its image is a
 bundle by `TauCeti.rangeFiberBundle`, and the first `n` columns of `P` and of `Q` frame it along the
 two legs with transition `u`. The complementary block `v` only enters through the existence of `P`
 and `Q`; for `v = u⁻¹` they exist by `RingHom.exists_unitsMap_eq_mul_fromBlocksGL_inv`.
 
 ## Main definitions
 
-* `CompHaus.clutchingProjection`: the continuous family of projections over the pushout.
-* `CompHaus.clutchingProjectionFrames`: the clutching frames of its image, with transition `u`.
-* `CompHaus.clutchingProjectionFiberBundle`: the image as a fibre bundle.
+* `TauCeti.clutchingProjection`: the continuous family of projections over the pushout.
+* `TauCeti.clutchingProjectionFrames`: the clutching frames of its image, with transition `u`.
+* `TauCeti.clutchingProjectionFiberBundle`: the image as a fibre bundle.
 
 ## Main results
 
-* `CompHaus.clutchingProjectionVectorBundle`: the image is a vector bundle with fibre `n → 𝕜`.
-* `CompHaus.exists_clutchingFrames`: every `u` is the clutching function of a vector bundle.
+* `TauCeti.clutchingProjectionVectorBundle`: the image is a vector bundle with fibre `n → 𝕜`.
+* `TauCeti.exists_clutchingFrames`: every `u` is the clutching function of a vector bundle.
 
 ## References
 
@@ -55,9 +55,9 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory Limits Matrix TauCeti
+open Bundle CategoryTheory CompHaus Limits Matrix
 
-namespace CompHaus
+namespace TauCeti
 
 universe w v₁ v₂
 
@@ -160,7 +160,7 @@ private theorem continuous_map_mulVec_elim {Z : Type*} [TopologicalSpace Z]
       fun _ ↦ continuous_const))
 
 /-- **The clutching frames of the image of the clutching projection.** The first `n` columns of `P`
-and of `Q` are frames of the images of `CompHaus.clutchingProjection` along the two legs, with
+and of `Q` are frames of the images of `TauCeti.clutchingProjection` along the two legs, with
 transition `u` over `S`. -/
 def clutchingProjectionFrames :
     ClutchingFrames i j u fun z ↦ (clutchingProjection h z).range where
@@ -225,7 +225,7 @@ theorem clutchingProjectionVectorBundle :
 /-- **Existence of clutched bundles.** If restriction of functions to `S` is surjective on one of
 the two legs, every `u ∈ GLₖ(C(S, 𝕜))` is the clutching function of a vector bundle over the
 pushout. The bundle is unique up to isomorphism by
-`CompHaus.ClutchingFrames.exists_continuousLinearEquiv`. -/
+`TauCeti.ClutchingFrames.exists_continuousLinearEquiv`. -/
 theorem exists_clutchingFrames
     (h : Function.Surjective (restrictRingHom 𝕜 i) ∨ Function.Surjective (restrictRingHom 𝕜 j))
     {k : Type w} [Fintype k] [DecidableEq k] (u : GL k C(S, 𝕜)) :
@@ -237,4 +237,4 @@ theorem exists_clutchingFrames
   exact ⟨_, inferInstance, inferInstance, inferInstance, clutchingProjectionFiberBundle h,
     clutchingProjectionVectorBundle h, ⟨clutchingProjectionFrames h⟩⟩
 
-end CompHaus
+end TauCeti
