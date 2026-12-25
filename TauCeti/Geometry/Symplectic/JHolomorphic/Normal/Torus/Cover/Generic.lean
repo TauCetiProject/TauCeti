@@ -34,8 +34,8 @@ the previous step for the torus `ℂ ⧸ 2 N! Λ` leaves finitely many degenerat
 Taking the union over `N` leaves countably many for all finite covers.
 
 The change of `D` is a constant, so its derivatives vanish and it is as small as `t` in every `Cᵏ`
-norm. Realizing it by a change of the almost complex structure near an embedded torus is not done
-here.
+norm. It is realized by a change of the almost complex structure near an embedded torus in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Realization`.
 
 ## Main results
 

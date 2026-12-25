@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Operator
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.TwistSign
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Label
 import TauCeti.Algebra.Group.Subgroup.Map
@@ -30,6 +31,9 @@ every real sign line. This file defines this condition for a framed torus `T`
   carries the twisted solutions on a cover of the first to those on a cover of the second.
 * It **does not depend on the metric** of `X` through which the normal operator is defined
   (`TauCeti.NormallyFramedTorus.isNondegenerateOnCovers_congr_riemannianBundle`).
+* It **does not depend on the frame**: it says that the normal Cauchy–Riemann operator, pulled back
+  to every finite cover `ℂ ⧸ Λ'` of the torus, has no nonzero section in its kernel
+  (`TauCeti.NormallyFramedTorus.isNondegenerateOnCovers_iff_isNondegenerateOnFiniteCovers`).
 * It makes all the **twisted determinant signs** of the torus and of its covers nonzero, so the
   signs of the covers are determined by those of the torus
   (`TauCeti.NormallyFramedTorus.IsNondegenerateOnCovers.torusTwistSign_eq_coverTwistSign`).
@@ -105,6 +109,39 @@ theorem isNondegenerateOnCovers_congr_riemannianBundle [I'.Boundaryless]
   simp only [isNondegenerateOnCovers_iff, hν, hμ]
 
 variable [I'.Boundaryless] [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)]
+
+/-- The complex line `ℂ` is the model fibre of the normal line of a curve. -/
+local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
+
+/-- **Nondegeneracy on all finite covers without a frame.** A framed torus is nondegenerate on all
+finite covers exactly when its normal Cauchy–Riemann operator, on sections of the normal line, is
+(`TauCeti.IsNondegenerateOnFiniteCovers`). The sign twists of the first condition are accounted for
+by the further covers on which they become trivial. -/
+theorem isNondegenerateOnCovers_iff_isNondegenerateOnFiniteCovers (T : NormallyFramedTorus J hW) :
+    letI f := T.toSmoothEmbedding
+    haveI hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    haveI hdim : finrank ℝ ℂ = finrank ℝ W - finrank ℝ ℂ := by simp [hW]
+    haveI hJ := fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
+      (T.isPseudoholomorphic.isPseudoholomorphicAt x)
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ ℂ (f.normalComplexStructure hn J hdim hJ).Fiber
+    haveI := f.contMDiffVectorBundle_normalComplexStructure hn J ℂ (m := ∞) (by simp) hdim hJ
+    T.IsNondegenerateOnCovers ↔ IsNondegenerateOnFiniteCovers
+      (f.normalCauchyRiemannOperator ℂ hn (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J hdim hJ) := by
+  let f := T.toSmoothEmbedding
+  have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+  have hdim : finrank ℝ ℂ = finrank ℝ W - finrank ℝ ℂ := by simp [hW]
+  have hJ (x) := SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
+    (T.isPseudoholomorphic.isPseudoholomorphicAt x)
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ (f.normalComplexStructure hn J hdim hJ).Fiber
+  have := f.contMDiffVectorBundle_normalComplexStructure hn J ℂ (m := ∞) (by simp) hdim hJ
+  rw [isNondegenerateOnCovers_iff, normalOperator_def]
+  exact ((SmoothEmbedding.isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f)
+    (hn := hn) ℂ ℂ (by simp) hdim T.isPseudoholomorphic).isNondegenerateOnFiniteCovers_iff
+      T.frame_ne_zero T.contMDiff_frame).symm
 
 /-- One direction of `TauCeti.NormallyFramedTorus.isNondegenerateOnCovers_iff_of_range_eq`. -/
 private theorem IsNondegenerateOnCovers.of_range_eq {T T' : NormallyFramedTorus J hW}
