@@ -31,6 +31,8 @@ integral points of the level of the twist `ξ`, those reducing to `1` at the pla
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.toRepresentation_triangleLift_eq_smul`: the law
+  `R(k) ∘ L = χ(u, k) • L ∘ R(u)` for integral points whose reductions intertwine the embedding.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_toRepresentation_triangleLift_eq_smul`: integral
   points move through the lift, keeping their level at the places of the triangle modulus.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_toRepresentation_triangleLift_false_zero_eq_smul`:
@@ -41,8 +43,10 @@ integral points of the level of the twist `ξ`, those reducing to `1` at the pla
 Adapted from `New.Data.exists_triangleRep_triangleLift_eq_smul` in
 `src/New/Determinant/Chain/TriangleLifts.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). The level
-statement at the places of the modulus is new.
+Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean), split into the
+law of a given intertwining pair and the existence of the pair. The level statement at the places
+of the modulus and the lower-chain statement
+`exists_toRepresentation_triangleLift_false_zero_eq_smul` have no counterpart there and are new.
 -/
 
 public section
@@ -67,11 +71,59 @@ variable [IsCMField (P.hostField (22 * D.e))]
   (W : WeilData (P.hostCMType (22 * D.e))) [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
   (T : D.TriangleTypes)
 
+/-- **The law of an intertwining pair for the lift of the triangle.** Let `u` and `k` be integral
+points at the nodes `(i, n)` and `(i, n + 1)` of the triangle `z` whose reductions `r` and `r'`
+modulo the triangle ray modulus intertwine the embedding `f = GridIndex.castSucc` of `(0, n)` into
+`(0, n + 1)`: `r' · 1_f = 1_f · r`. Then `R(k) ∘ L = χ(u, k) • L ∘ R(u)` for the lift `L` and the
+pair character `χ` of the edge characters. -/
+theorem toRepresentation_triangleLift_eq_smul {m : ℕ} {z : Bool} {i n : ℕ}
+    {υ : U →ₜ* Circle} {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
+    {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ (!z) (n + i) r x = 1}
+    {θ : W.spaceOfData (pairSigns (D.gridSign z i 0 (n + 1)) (D.gridSign z i 0 n)) →L[ℂ] ℂ}
+    {hθ : ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W i z 0 n).hom (D.gridSpace W i z 0 (n + 1))).rationalVectors θ}
+    {u : finiteAdelicUnitaryGroup E (D.GridIndex z 0 n)}
+    (hu : u ∈ integralAdelicUnitaryGroup E (D.GridIndex z 0 n))
+    {k : finiteAdelicUnitaryGroup E (D.GridIndex z 0 (n + 1))}
+    (hk : k ∈ integralAdelicUnitaryGroup E (D.GridIndex z 0 (n + 1)))
+    (h : (integralAdelicUnitaryReduction E _ (D.triangleRayModulus z ξ).finitePart ⟨k, hk⟩).val *
+        (1 : Matrix (D.GridIndex z 0 (n + 1)) (D.GridIndex z 0 (n + 1)) _).submatrix id
+          (ThetaLift.GridIndex.castSucc z (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (5 * 3 ^ D.e')
+            0 n) =
+      (1 : Matrix (D.GridIndex z 0 (n + 1)) (D.GridIndex z 0 (n + 1)) _).submatrix id
+          (ThetaLift.GridIndex.castSucc z (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (5 * 3 ^ D.e')
+            0 n) *
+        (integralAdelicUnitaryReduction E _ (D.triangleRayModulus z ξ).finitePart ⟨u, hu⟩).val)
+    (y : TriangleForm W T z i n) :
+    ((D.gridSpace W i z 0 (n + 1)).formsOfType (T.μ z i (n + 1))
+        (T.e z i (n + 1))).toRepresentation k (triangleLift h₄ h₇ W T z i n υ ξ hχ hθ y) =
+      (WeilData.pairCharacter (D.gridSign z i 0 n) (D.gridSign z i 0 (n + 1))
+          (D.gridAutChar υ ξ (!z) (n + i) (Fintype.card (D.GridIndex z 0 n)) (hχ _))
+          (D.gridAutChar υ ξ (!z) (n + i) (Fintype.card (D.GridIndex z 0 (n + 1))) (hχ _))
+          (adelicUnitaryGroup.ofFinite E _ u, adelicUnitaryGroup.ofFinite E _ k) : ℂ) •
+        triangleLift h₄ h₇ W T z i n υ ξ hχ hθ
+          (((D.gridSpace W i z 0 n).formsOfType (T.μ z i n) (T.e z i n)).toRepresentation u y) := by
+  by_cases h_arr : (triangleKernel h₄ h₇ W z i n υ ξ hχ hθ).IsArrow (triangleMeasure W T z i n)
+    (T.μ z i n) (T.μ z i (n + 1)) (T.e z i n) (T.e z i (n + 1)) (triangleDatum W z i n ξ)
+  swap
+  · -- Otherwise the lift is `0`.
+    simp [triangleLift_of_not_isArrow _ _ _ _ h_arr]
+  rw [triangleLift_of_isArrow _ _ _ _ h_arr]
+  refine h_arr.toRepresentation_formLift_of_eq_smul h_arr u k _ ?_ y
+  -- The pair `(u, k)` acts on the datum through the pair character, and fixes the point datum.
+  simp only [triangleKernel, WeilData.pairThetaKernel_omega, triangleDatum]
+  rw [WeilData.pairWeilRep_ofFinite_modDatum W _ _ h₄ h₇ _ hu hk]
+  congr 2
+  funext r
+  exact ThetaLift.pointDatum_kronecker_mulVec _ h r
+
 /-- **Integral points move through the lift of the triangle, keeping their level.** For the lift
 `L` from the node `(i, n)` to `(i, n + 1)` of the triangle `z` and every integral point `u` at
-`(i, n)`, there are an integral point `k'` at `(i, n + 1)` and a scalar `c` of
-modulus `1` with `R(k') ∘ L = c • L ∘ R(u)`, and `k'` reduces to `1` at every place of the triangle
-modulus at which `u` reduces to `1`. -/
+`(i, n)`, there are an integral point `k'` at `(i, n + 1)` and a scalar `c` of modulus `1` with
+`R(k') ∘ L = c • L ∘ R(u)`, and `k'` reduces to `1` at every place of the triangle modulus at
+which `u` reduces to `1`. The point `k'` lifts the extension of the reduction of `u` by the
+identity, and `c` is the pair character at `(u, k')` (`toRepresentation_triangleLift_eq_smul`). -/
 theorem exists_toRepresentation_triangleLift_eq_smul {m : ℕ} {z : Bool} {i n : ℕ}
     {υ : U →ₜ* Circle} {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
     {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
@@ -96,34 +148,20 @@ theorem exists_toRepresentation_triangleLift_eq_smul {m : ℕ} {z : Bool} {i n :
   -- Lift the extension of the reduction of `u` by the identity along `f`.
   obtain ⟨k', hk'⟩ := integralAdelicUnitaryReduction_surjective
     (Modulus.isConjFree_iff.mp (D.isConjFree_triangleRayModulus z ξ)) (f.extendGL _ red)
-  -- At a place of the modulus, the reduction of `k'` is the extension by `1` of that of `u`.
-  have hlev : ∀ w : HeightOneSpectrum (𝓞 E), D.triangleModulus z ξ ≤ w.asIdeal →
-      integralAdelicUnitaryGroup.residueProj E _ w ⟨u, hu⟩ = 1 →
-        integralAdelicUnitaryGroup.residueProj E _ w k' = 1 := fun w hw hw1 ↦ by
-    rw [← D.triangleRayModulus_finitePart z ξ] at hw
-    rw [integralAdelicUnitaryGroup.residueProj_eq_map_integralAdelicUnitaryReduction hw] at hw1 ⊢
-    rw [hk']
-    exact (f.extendGL_map _ red).symm.trans ((congrArg (f.extendGL _) hw1).trans (map_one _))
-  by_cases h_arr : (triangleKernel h₄ h₇ W z i n υ ξ hχ hθ).IsArrow (triangleMeasure W T z i n)
-    (T.μ z i n) (T.μ z i (n + 1)) (T.e z i n) (T.e z i (n + 1)) (triangleDatum W z i n ξ)
-  swap
-  · -- Otherwise the lift is `0`.
-    exact ⟨k', 1, norm_one, hlev, fun y ↦ by simp [triangleLift_of_not_isArrow _ _ _ _ h_arr]⟩
   refine ⟨k', _, WeilData.norm_pairCharacter (s := D.gridSign z i 0 n)
     (s' := D.gridSign z i 0 (n + 1))
     (D.gridAutChar υ ξ (!z) (n + i) (Fintype.card (D.GridIndex z 0 n)) (hχ _))
     (D.gridAutChar υ ξ (!z) (n + i) (Fintype.card (D.GridIndex z 0 (n + 1))) (hχ _))
     (adelicUnitaryGroup.ofFinite E _ u, adelicUnitaryGroup.ofFinite E _ k'.val),
-    hlev, fun y ↦ ?_⟩
-  · rw [triangleLift_of_isArrow _ _ _ _ h_arr]
-    refine h_arr.toRepresentation_formLift_of_eq_smul h_arr u k'.val _ ?_ y
-    -- The pair `(u, k')` acts on the datum through the pair character, and fixes the point datum.
-    simp only [triangleKernel, WeilData.pairThetaKernel_omega, triangleDatum]
-    rw [WeilData.pairWeilRep_ofFinite_modDatum W _ _ h₄ h₇ _ hu k'.prop]
-    congr 2
-    funext r
+    fun w hw hw1 ↦ ?_, fun y ↦ ?_⟩
+  · -- At a place of the modulus, the reduction of `k'` is the extension by `1` of that of `u`.
+    rw [← D.triangleRayModulus_finitePart z ξ] at hw
+    rw [integralAdelicUnitaryGroup.residueProj_eq_map_integralAdelicUnitaryReduction hw] at hw1 ⊢
+    rw [hk']
+    exact (f.extendGL_map _ red).symm.trans ((congrArg (f.extendGL _) hw1).trans (map_one _))
+  · refine toRepresentation_triangleLift_eq_smul h₄ h₇ W T hu k'.prop ?_ y
     rw [Subtype.coe_eta, hk']
-    exact ThetaLift.pointDatum_kronecker_mulVec _ (f.coe_extendGL_mul_submatrix_one red) r
+    exact f.coe_extendGL_mul_submatrix_one red
 
 /-- **The lifts of the lower chain move with integral points of the level of the twist.** For the
 lift `L` from the node `(0, n)` to `(0, n + 1)` of the triangle `false` and every integral point `k`
