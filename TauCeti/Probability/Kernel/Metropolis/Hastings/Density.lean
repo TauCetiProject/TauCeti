@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Kernel.MetropolisHastings
+public import TauCeti.Probability.Kernel.Metropolis.Hastings
 public import TauCeti.Statistics.Bayes.MetropolisHastings
 
 /-!
