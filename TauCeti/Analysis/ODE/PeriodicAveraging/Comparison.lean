@@ -61,6 +61,12 @@ namespace TauCeti.PeriodicAveraging
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {P M : ℝ} {L : ℝ≥0} {f : ℝ → E → E} {Df : ℝ → E → E →L[ℝ] E}
 
+/-- A jointly continuous field stays jointly continuous when its time is shifted by a phase `α`. -/
+private theorem continuous_uncurry_comp_add_left {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {g : ℝ → X → Y} (hg : Continuous (Function.uncurry g)) (α : ℝ) :
+    Continuous (Function.uncurry fun τ => g (α + τ)) :=
+  hg.comp (f := fun p : ℝ × X => (α + p.1, p.2)) (by fun_prop)
+
 /-- Let `z` solve the averaged equation `z′ = averagedField P f z`, and let `U` be the corrector of
 the field `f` started at the phase `α`. The corrected trajectory `t ↦ z t + ε • U (t / ε) (z t)`
 has velocity `f (α + t / ε) (z t) + ε • DU (t / ε) (z t) (averagedField P f (z t))`, where `DU` is
@@ -73,10 +79,8 @@ theorem hasDerivWithinAt_correctedTrajectory_corrector [CompleteSpace E]
     HasDerivWithinAt (correctedTrajectory (corrector P fun τ => f (α + τ)) ε z)
       (f (α + t / ε) (z t) +
         ε • corrector P (fun τ => Df (α + τ)) (t / ε) (z t) (averagedField P f (z t))) s t := by
-  have hfα : Continuous (Function.uncurry fun τ => f (α + τ)) :=
-    hf.comp (f := fun p : ℝ × E => (α + p.1, p.2)) (by fun_prop)
-  have hDfα : Continuous (Function.uncurry fun τ => Df (α + τ)) :=
-    hDf.comp (f := fun p : ℝ × E => (α + p.1, p.2)) (by fun_prop)
+  have hfα := continuous_uncurry_comp_add_left hf α
+  have hDfα := continuous_uncurry_comp_add_left hDf α
   refine hasDerivWithinAt_correctedTrajectory (f := fun τ => f (α + τ)) hfα
     (continuous_averagedField hf) (continuous_corrector P hDfα) (fun τ x => ?_)
     (hasFDerivAt_corrector P (fun x τ => (hfα.uncurry_right x).intervalIntegrable 0 τ)
@@ -97,19 +101,16 @@ theorem norm_add_smul_sub_correctedTrajectory_corrector_le (hP : 0 < P)
         ε • corrector P (fun τ => Df (α + τ)) (t / ε) (z t) (averagedField P f (z t)) -
         f (α + t / ε) (correctedTrajectory (corrector P fun τ => f (α + τ)) ε z t)‖ ≤
       4 * ε * P * L * M := by
-  have hfα : Continuous (Function.uncurry fun τ => f (α + τ)) :=
-    hf.comp (f := fun p : ℝ × E => (α + p.1, p.2)) (by fun_prop)
-  have hDfα : Continuous (Function.uncurry fun τ => Df (α + τ)) :=
-    hDf.comp (f := fun p : ℝ × E => (α + p.1, p.2)) (by fun_prop)
-  have hDp : Function.Periodic Df P := fun τ =>
-    funext fun x => (hp τ ▸ hderiv (τ + P) x).unique (hderiv τ x)
+  have hfα := continuous_uncurry_comp_add_left hf α
+  have hDfα := continuous_uncurry_comp_add_left hDf α
   refine (norm_add_smul_sub_correctedTrajectory_le (f := fun τ => f (α + τ))
     (fun τ => lipschitzWith_of_norm_hasFDerivAt_le (hderiv (α + τ)) (hL (α + τ)))
     (fun x => norm_averagedField_le (hM · x))
     (fun τ x => norm_corrector_le hP (hp.const_add α) ((hfα.uncurry_right x).intervalIntegrable 0 P)
       (fun s => hM (α + s) x) τ)
-    (fun τ x => norm_corrector_le hP (hDp.const_add α)
-      ((hDfα.uncurry_right x).intervalIntegrable 0 P) (fun s => hL (α + s) x) τ)
+    (fun τ x => norm_corrector_le_of_hasFDerivAt hP (hp.const_add α)
+      (fun τ => hderiv (α + τ)) ((hDfα.uncurry_right x).intervalIntegrable 0 P)
+      (fun s => hL (α + s) x) τ)
     hε z t).trans_eq ?_
   ring
 
@@ -126,15 +127,13 @@ private theorem norm_sub_le_forward [CompleteSpace E] (hP : 0 < P)
       ∀ t ∈ Ico 0 T, HasDerivWithinAt y (v t (y t)) (Ici t) t := fun t ht =>
     (hy t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
   have hint (x : E) := (hf.uncurry_right x).intervalIntegrable (μ := MeasureTheory.volume) 0
-  have hDp : Function.Periodic Df P := fun τ =>
-    funext fun x => (hp τ ▸ hderiv (τ + P) x).unique (hderiv τ x)
   have h := norm_sub_le_mul_add_gronwallBound_of_corrector hf (continuous_averagedField hf)
     (continuous_corrector P hDf) (fun τ x => hasDerivAt_corrector P (hf.uncurry_right x) τ)
     (hasFDerivAt_corrector P hint hderiv hDf) (corrector_zero P f)
     (fun τ => lipschitzWith_of_norm_hasFDerivAt_le (hderiv τ) (hL τ))
     (fun x => norm_averagedField_le (hM · x))
     (fun τ x => norm_corrector_le hP hp (hint x P) (hM · x) τ)
-    (fun τ x => norm_corrector_le hP hDp
+    (fun τ x => norm_corrector_le_of_hasFDerivAt hP hp hderiv
       ((hDf.uncurry_right x).intervalIntegrable 0 P) (hL · x) τ)
     hε hx.continuousOn (hright hx) hz.continuousOn (hright hz) hδ t ht
   convert h using 2
@@ -157,10 +156,8 @@ theorem norm_sub_le_mul_add_gronwallBound_of_averagedField [CompleteSpace E] (hP
     (hz : IsIntegralCurveOn z (fun _ => averagedField P f) (Icc a b)) (hδ : ‖x 0 - z 0‖ ≤ δ)
     {t : ℝ} (ht : t ∈ Icc a b) :
     ‖x t - z t‖ ≤ 2 * ε * P * M + gronwallBound δ L (4 * ε * P * L * M) |t| := by
-  have hfα : Continuous (Function.uncurry fun τ => f (α + τ)) :=
-    hf.comp (f := fun p : ℝ × E => (α + p.1, p.2)) (by fun_prop)
-  have hDfα : Continuous (Function.uncurry fun τ => Df (α + τ)) :=
-    hDf.comp (f := fun p : ℝ × E => (α + p.1, p.2)) (by fun_prop)
+  have hfα := continuous_uncurry_comp_add_left hf α
+  have hDfα := continuous_uncurry_comp_add_left hDf α
   rcases le_total 0 t with ht₀ | ht₀
   · rw [abs_of_nonneg ht₀]
     refine norm_sub_le_forward hP hfα (hp.const_add α) (fun τ => hderiv (α + τ)) hDfα

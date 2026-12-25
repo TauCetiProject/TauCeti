@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.FDeriv.Uncurry
 public import TauCeti.Analysis.ODE.PeriodicAveraging.AveragedField
 public import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 
 /-!
 # The periodic corrector
@@ -26,6 +27,8 @@ solution of the fast equation `x′ = f (t / ε) x`.
   derivatives of correctors as well.
 * `PeriodicAveraging.corrector_periodic` and `PeriodicAveraging.norm_corrector_le`: the corrector of
   a `P`-periodic field bounded by `M` is `P`-periodic and bounded by `2 * P * M`.
+* `PeriodicAveraging.norm_corrector_le_of_hasFDerivAt`: the state derivative `corrector P Df` of the
+  corrector is bounded by `2 * P * L` if `Df` is bounded by `L`.
 * `PeriodicAveraging.continuous_corrector`: the corrector of a jointly continuous field is jointly
   continuous.
 * `PeriodicAveraging.hasStrictFDerivAt_corrector`: joint strict differentiability in time and state.
@@ -88,6 +91,16 @@ theorem norm_corrector_le {P M : ℝ} (hP : 0 < P) {f : ℝ → X → F} (hp : F
     (τ : ℝ) : ‖corrector P f τ x‖ ≤ 2 * P * M := by
   rw [corrector_def]
   exact norm_primitive_le hP (hp.comp (· x)) hint hM τ
+
+/-- If `f` is `P`-periodic in time with state derivative `Df`, and at the state `x` the derivative
+`Df` is integrable over a positive period and bounded by `L`, then `corrector P Df`, the state
+derivative of the corrector of `f`, is bounded at `x` by `2 * P * L` at every time. -/
+theorem norm_corrector_le_of_hasFDerivAt {P L : ℝ} (hP : 0 < P) {f : ℝ → E → F}
+    {Df : ℝ → E → E →L[ℝ] F} (hp : Function.Periodic f P)
+    (hderiv : ∀ τ x, HasFDerivAt (f τ) (Df τ x) x) {x : E}
+    (hint : IntervalIntegrable (fun s => Df s x) volume 0 P) (hL : ∀ s, ‖Df s x‖ ≤ L) (τ : ℝ) :
+    ‖corrector P Df τ x‖ ≤ 2 * P * L :=
+  norm_corrector_le hP (hp.of_hasFDerivAt hderiv) hint hL τ
 
 /-- If `f` is continuous in time at the state `x`, the corrector there has time derivative
 `f τ x - averagedField P f x`. -/
