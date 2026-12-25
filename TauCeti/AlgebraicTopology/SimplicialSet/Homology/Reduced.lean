@@ -217,7 +217,14 @@ lemma augmentedChainComplexXZeroIso_inv_augmentedChainComplexFunctor_map_app_f (
       φ ≫ (X.augmentedChainComplexXZeroIso R').inv := by
   simp [augmentedChainComplexXZeroIso, augmentedChainComplex, augmentedChainComplexFunctor]
 
-/-! ### Homology of the augmented complex -/
+/-! ### Homology of the augmented complex
+
+By definition `X.augmentedChainComplex R` is the complex `X.chainComplex R` augmented by
+`X.constCochain (𝟙 R)`, the map `augmentedChainComplexMap f R` is the `ChainComplex.augmentMap` of
+`chainComplexMap f R` and `𝟙 R`, and `X.augmentedHomologyι R n` is `ChainComplex.augmentHomologyι`.
+The instances `Mono` and `IsIso`, `augmentedHomologyι_naturality`,
+`augmentedHomologyι_zero_homology₀ε` and `augmentedHomologyιZeroIsKernel` are the statements about
+augmented chain complexes, read through these definitions. -/
 
 variable [CategoryWithHomology C]
 

@@ -37,7 +37,7 @@ If `V` is infinite-dimensional, `finrank K V = 0` and the definition gives the h
 * `TauCeti.steinbergModule.congr`: the isomorphism given by a semilinear equivalence.
 * `TauCeti.steinbergModule.autHom`: the action of the linear automorphisms of `V`.
 * `TauCeti.steinbergModule.representation`: the action as a representation, for coefficients in a
-  module over a commutative ring.
+  module over a ring.
 * `TauCeti.steinbergModule.isoOfRankLeOne`: the Steinberg module of a line is the coefficient
   object.
 * `TauCeti.steinbergModule.toHomology`: in dimension `n + 2`, the Steinberg module is the kernel of
@@ -204,8 +204,9 @@ lemma isoOfRankLeOne_hom_congr_hom (h : Module.rank K V ≤ 1) (h' : Module.rank
   rw [← cancel_mono (homologyIso R hW).hom]
   simp [SSet.augmentedHomologyZeroπ_naturality]
 
-/-- The linear automorphisms of a line act trivially on its Steinberg module. -/
-lemma congr_eq_refl_of_rank_le_one (h : Module.rank K V ≤ 1) (e : V ≃ₗ[K] V) :
+/-- The semilinear automorphisms of a line act trivially on its Steinberg module. -/
+lemma congr_eq_refl_of_rank_le_one {σ σ' : K →+* K} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+    (h : Module.rank K V ≤ 1) (e : V ≃ₛₗ[σ] V) :
     congr R e = .refl _ := by
   ext
   rw [← cancel_epi (isoOfRankLeOne R h).hom, isoOfRankLeOne_hom_congr_hom R h h]
@@ -264,9 +265,9 @@ end Congr
 section Representation
 
 variable {K : Type*} {V : Type v} [DivisionRing K] [AddCommGroup V] [Module K V]
-  {k : Type u'} [CommRing k] [HasCoproducts.{v} (ModuleCat.{w} k)] (M : ModuleCat.{w} k)
+  {k : Type u'} [Ring k] [HasCoproducts.{v} (ModuleCat.{w} k)] (M : ModuleCat.{w} k)
 
-/-- The Steinberg module of `V` with coefficients in a module `M` over a commutative ring `k`, as a
+/-- The Steinberg module of `V` with coefficients in a module `M` over a ring `k`, as a
 `k`-linear representation of the group of linear automorphisms of `V`. -/
 def representation : Representation k (V ≃ₗ[K] V) (steinbergModule K V M : ModuleCat k) :=
   (ModuleCat.endRingEquiv _).toMonoidHom.comp (Aut.toEnd.comp (autHom M))
