@@ -74,7 +74,7 @@ theorem dotProduct_slash_eq (F G : ℍ → ι → ℂ) (ρ : SL(2, ℤ) → Matr
           ((Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)) γ) := by
       rfl
     rw [← hmap, _root_.zpow_neg, mul_right_comm,
-      mul_inv_cancel₀ (pow_ne_zero 2
+      mul_inv_cancel₀ (_root_.zpow_ne_zero (2 : ℤ)
         (denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ)), one_mul]
   · have hGzero (z : ℍ) : G z = 0 := by
       have h := hG γ (γ⁻¹ • z)
