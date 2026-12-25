@@ -44,8 +44,8 @@ probability-normalized statements use `a < b`.
 * `isProbabilityMeasure_uniformMeasure` — it is a probability measure when `a < b`, and
   `isProbabilityMeasure_uniformMeasure_zero_one` is the instance for the standard interval;
 * `uniformMeasure_Iio` and `uniformMeasure_Ici` — the measures of a lower and an upper tail;
-* `uniformMeasure_eq_smul`, `uniformMeasure_apply` — its description as a rescaled restriction, and
-  evaluation on a measurable set;
+* `uniformMeasure_def`, `uniformMeasure_eq_smul`, `uniformMeasure_apply` — its description as a
+  conditioned measure and as a rescaled restriction, and evaluation on a set;
 * `isUniform_of_hasLaw_uniformMeasure` — a variable with this law is uniform in Mathlib's sense;
 * `uniformMeasure_eq_withDensity` and `rnDeriv_uniformMeasure` — Mathlib's `pdf.uniformPDF` is the
   density of this measure, as a `withDensity` and as the Radon–Nikodym derivative;
@@ -61,6 +61,7 @@ probability-normalized statements use `a < b`.
 * `variance_id_uniformMeasure` — the variance is `(b - a) ^ 2 / 12`;
 * `integrableExpSet_id_uniformMeasure` — every exponential moment exists, for every pair of
   endpoints;
+* `memLp_id_uniformMeasure` — the identity has finite moments of every order;
 * `mgf_id_uniformMeasure_zero` and `mgf_id_uniformMeasure` — the moment generating function, split
   at the removable singularity `t = 0`;
 * `mgf_id_uniformMeasure_pos` — the mgf is strictly positive, which is what makes the cgf's
@@ -96,7 +97,7 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -109,6 +110,10 @@ This is normalized Lebesgue measure on `Set.Ioc a b` when `a < b`, and the zero 
 Mathlib's `MeasureTheory.pdf.IsUniform`. -/
 def uniformMeasure (a b : ℝ) : Measure ℝ :=
   ProbabilityTheory.cond volume (Set.Ioc a b)
+
+/-- The uniform measure is Lebesgue measure conditioned on `Set.Ioc a b`. -/
+theorem uniformMeasure_def (a b : ℝ) :
+    uniformMeasure a b = ProbabilityTheory.cond volume (Set.Ioc a b) := (rfl)
 
 /-- On a degenerate interval the uniform measure is the zero measure, not a probability measure. -/
 @[simp]
@@ -363,6 +368,11 @@ theorem integrableExpSet_id_uniformMeasure {a b : ℝ} :
   simp only [Set.mem_univ, iff_true, integrableExpSet, Set.mem_ofPred_eq, id_eq]
   exact integrable_exp_mul_of_mem_Icc measurable_id.aemeasurable
     (ae_mem_Ioc_uniformMeasure.mono fun _ h => Set.Ioc_subset_Icc_self h)
+
+/-- The identity has finite moments of every order under the uniform law, for every pair of
+endpoints. -/
+theorem memLp_id_uniformMeasure {a b : ℝ} (p : ℝ≥0) : MemLp id p (uniformMeasure a b) :=
+  memLp_of_mem_interior_integrableExpSet (by simp) p
 
 /-- The moment generating function of the uniform law at `0` is `1`.
 

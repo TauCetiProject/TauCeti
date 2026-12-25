@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.BigOperators.Field
 
 /-!

@@ -59,18 +59,15 @@ private theorem inter_half (h : Bool) :
     constructor <;> intro h <;> refine ⟨?_, ?_⟩ <;> try refine ⟨?_, ?_⟩
   all_goals linarith [h.1, h.2]
 
-private theorem uniformMeasure_eq_cond (a b : ℝ) : uniformMeasure a b = volume[|Ioc a b] := by
-  rw [uniformMeasure_eq_smul, ProbabilityTheory.cond, Real.volume_Ioc]
-
 /-- The uniform law conditioned on a half is the uniform law on that half. -/
 theorem uniformMeasure_cond_half (h : Bool) :
     (uniformMeasure 0 1)[|half ⁻¹' {h}] = uniformMeasure (halfLeft h) (halfLeft h + 1 / 2) := by
-  rw [uniformMeasure_eq_cond, uniformMeasure_eq_cond,
+  rw [uniformMeasure_def, uniformMeasure_def,
     cond_cond_eq_cond_inter' measurableSet_Ioc
     (measurableSet_half h) measure_Ioc_lt_top.ne, inter_half]
 
 theorem stratumWeight_half (h : Bool) : (uniformMeasure 0 1).stratumWeight half h = 1 / 2 := by
-  rw [stratumWeight_def, uniformMeasure_eq_cond, measureReal_def, cond_apply measurableSet_Ioc,
+  rw [stratumWeight_def, uniformMeasure_def, measureReal_def, cond_apply measurableSet_Ioc,
     inter_half]
   norm_num
 
@@ -78,12 +75,6 @@ theorem variance_cond_half (h : Bool) :
     Var[id; (uniformMeasure 0 1)[|half ⁻¹' {h}]] = 1 / 48 := by
   rw [uniformMeasure_cond_half, variance_id_uniformMeasure (by linarith)]
   ring
-
-theorem memLp_id_uniformMeasure_zero_one : MemLp id 2 (uniformMeasure 0 1) := by
-  have := isProbabilityMeasure_uniformMeasure (zero_lt_one' ℝ)
-  refine MemLp.of_bound aestronglyMeasurable_id 1 ?_
-  filter_upwards [ae_mem_Ioc_uniformMeasure] with x hx
-  simpa [abs_of_pos hx.1] using hx.2
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {X : Bool × ℕ → Ω → ℝ}
@@ -99,10 +90,10 @@ theorem integral_variance_stratifiedEstimator_halves
   have := isProbabilityMeasure_uniformMeasure (zero_lt_one' ℝ)
   refine ⟨?_, ?_, ?_⟩
   · rw [integral_stratifiedEstimator measurableSet_half
-      (memLp_id_uniformMeasure_zero_one.integrable one_le_two) (by simp) hX]
+      ((memLp_id_uniformMeasure 2).integrable one_le_two) (by simp) hX]
     simp [integral_id_uniformMeasure]
   · rw [variance_stratifiedEstimator_of_proportional (N := 2) (by simp [stratumWeight_half])
-      memLp_id_uniformMeasure_zero_one hX hindep]
+      (memLp_id_uniformMeasure 2) hX hindep]
     simp only [stratumWeight_half, variance_cond_half, Fintype.sum_bool]
     norm_num
   · rw [variance_id_uniformMeasure zero_le_one]
@@ -115,7 +106,7 @@ theorem variance_stratifiedEstimator_halves_eq_neyman
     Var[(uniformMeasure 0 1).stratifiedEstimator half id (fun _ ↦ 1) X; P] =
       (∑ h, (uniformMeasure 0 1).stratumWeight half h *
         √Var[id; (uniformMeasure 0 1)[|half ⁻¹' {h}]]) ^ 2 / (∑ _h : Bool, 1 : ℕ) := by
-  refine (variance_stratifiedEstimator_eq_sq_sum_iff (by simp) memLp_id_uniformMeasure_zero_one
+  refine (variance_stratifiedEstimator_eq_sq_sum_iff (by simp) (memLp_id_uniformMeasure 2)
     hX hindep).2 fun h ↦ ?_
   simp only [stratumWeight_half, variance_cond_half, Fintype.sum_bool]
   push_cast
@@ -132,7 +123,7 @@ theorem variance_stratifiedEstimator_missing_half (N : ℕ)
       (∑ h, (uniformMeasure 0 1).stratumWeight half h *
         √Var[id; (uniformMeasure 0 1)[|half ⁻¹' {h}]]) ^ 2 / N = 1 / (48 * N) := by
   constructor
-  · rw [variance_stratifiedEstimator memLp_id_uniformMeasure_zero_one hX hindep]
+  · rw [variance_stratifiedEstimator (memLp_id_uniformMeasure 2) hX hindep]
     simp only [stratumWeight_half, variance_cond_half, Fintype.sum_bool]
     simp only [ite_true, Bool.false_eq_true, ite_false, Nat.cast_zero, div_zero, add_zero]
     rw [one_div (192 * (N : ℝ)), mul_inv]
@@ -140,47 +131,6 @@ theorem variance_stratifiedEstimator_missing_half (N : ℕ)
   · simp only [stratumWeight_half, variance_cond_half, Fintype.sum_bool]
     rw [← add_mul, mul_pow, Real.sq_sqrt (by norm_num), one_div (48 * (N : ℝ)), mul_inv]
     ring
-
-/-- An observable that is constant on each stratum is estimated without error, whether or not the
-points are independent. -/
-theorem variance_stratifiedEstimator_of_factorsThrough {α ι : Type*} [MeasurableSpace α]
-    [Fintype ι] {Q : Measure α} {s : α → ι} {n : ι → ℕ} {Y : ι × ℕ → Ω → α} {g : ι → ℝ}
-    (hf : AEMeasurable (fun x ↦ g (s x)) Q)
-    (hY : ∀ k : ι × ℕ, k.2 < n k.1 → HasLaw (Y k) Q[|s ⁻¹' {k.1}] P) :
-    Var[Q.stratifiedEstimator s (fun x ↦ g (s x)) n Y; P] = 0 := by
-  have hc (h : ι) : ∀ᵐ x ∂Q[|s ⁻¹' {h}], g (s x) = g h := by
-    refine Measure.ae_smul_measure ?_ _
-    have hm : NullMeasurableSet {x | ¬g (s x) = g h} Q :=
-      hf.nullMeasurableSet_preimage (measurableSet_singleton (g h)).compl
-    rw [ae_iff, Measure.restrict_apply₀ (hm.mono_ac Measure.restrict_le_self.absolutelyContinuous)]
-    refine measure_mono_null (fun x hx ↦ hx.1 ?_) measure_empty
-    rw [mem_singleton_iff.1 (mem_preimage.1 hx.2)]
-  have hYc (k : ι × ℕ) (hk : k.2 < n k.1) : ∀ᵐ ω ∂P, g (s (Y k ω)) = g k.1 :=
-    ae_of_ae_map (hY k hk).aemeasurable ((hY k hk).map_eq ▸ hc k.1)
-  by_cases hn : ∀ h, n h = 0
-  · have h0 : Q.stratifiedEstimator s (fun x ↦ g (s x)) n Y = 0 := by
-      ext ω
-      simp [stratifiedEstimator_eq_sum_range, hn]
-    rw [h0, variance_zero]
-  obtain ⟨h, hh⟩ := not_forall.1 hn
-  have hk := hY (h, 0) (Nat.pos_of_ne_zero hh)
-  have hconst : Q.stratifiedEstimator s (fun x ↦ g (s x)) n Y =ᵐ[P]
-      fun _ ↦ ∑ h, Q.stratumWeight s h * ((n h : ℝ)⁻¹ * ∑ _j ∈ Finset.range (n h), g h) := by
-    filter_upwards [ae_all_iff.2 fun h ↦ (Finset.range (n h)).eventually_all.2 fun j hj ↦
-      hYc (h, j) (Finset.mem_range.1 hj)] with ω hω
-    rw [stratifiedEstimator_eq_sum_range]
-    exact Finset.sum_congr rfl fun h _ ↦ by rw [Finset.sum_congr rfl (hω h)]
-  rw [variance_congr hconst]
-  by_cases h0 : Q (s ⁻¹' {h}) = 0 ∨ Q (s ⁻¹' {h}) = ⊤
-  · have hP : P = 0 := by
-      rw [← Measure.map_eq_zero_iff hk.aemeasurable, hk.map_eq]
-      rcases h0 with h0 | h0
-      · exact cond_eq_zero_of_meas_eq_zero h0
-      · simp [ProbabilityTheory.cond, h0]
-    simp [hP]
-  · have := cond_isProbabilityMeasure_of_finite (not_or.1 h0).1 (not_or.1 h0).2
-    have := hk.isProbabilityMeasure_iff.2 this
-    simp [variance_eq_integral aemeasurable_const]
 
 /-! ### Dependent points
 
@@ -288,11 +238,10 @@ private theorem integral_cond_fourStratum (g : Fin 4 → ℝ) (h : Fin 2) :
 
 private theorem stratumWeight_four (h : Fin 2) : fourLaw.stratumWeight fourStratum h = 1 / 2 := by
   have h1 : fourLaw.stratumWeight fourStratum h =
-      ∑ i, fourMass i * (fourStratum ⁻¹' {h}).indicator (fun _ ↦ 1) i := by
+      ∑ i, fourMass i * (fourStratum ⁻¹' {h}).indicator 1 i := by
     rw [stratumWeight_def, ← integral_indicator_one MeasurableSet.of_discrete,
       integral_fintype .of_finite]
     simp only [fourLaw_real, smul_eq_mul]
-    rfl
   rw [h1]
   fin_cases h <;> norm_num [Fin.sum_univ_four, fourMass, fourStratum, indicator]
 

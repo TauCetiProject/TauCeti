@@ -44,6 +44,8 @@ All are in the namespace `MeasureTheory.Measure`.
 
 * `integral_stratifiedEstimator`: the estimate is unbiased, without independence.
 * `variance_stratifiedEstimator`: its variance is `∑_h ω_h² σ_h² / n_h`.
+* `variance_stratifiedEstimator_of_factorsThrough`: an observable that is constant on each stratum
+  is estimated without error.
 * `sum_stratumWeight`: the weights of the strata of a finite measure sum to its total mass.
 * `variance_eq_sum_stratumWeight_mul_add`: the variance of `f` is the sum of the parts within and
   between the strata.
@@ -105,11 +107,6 @@ theorem sum_stratumWeight [IsFiniteMeasure Q] (hs : ∀ h, MeasurableSet (s ⁻�
     ∑ h, Q.stratumWeight s h = Q.real Set.univ := by
   have h1 := sum_measureReal_preimage_singleton (μ := Q) (f := s) univ fun h _ ↦ hs h
   simpa [stratumWeight_def] using h1
-
-/-- The weights of the strata of a probability measure sum to `1`. -/
-theorem sum_stratumWeight_eq_one [IsProbabilityMeasure Q]
-    (hs : ∀ h, MeasurableSet (s ⁻¹' {h})) : ∑ h, Q.stratumWeight s h = 1 := by
-  rw [sum_stratumWeight hs, probReal_univ]
 
 /-- **Decomposition of the variance over strata**: the variance of `f` is the weighted sum of its
 variances within the strata plus the variance `∑_h ω_h (μ_h - μ)²` between them (Owen, (8.9)). -/
@@ -223,6 +220,46 @@ theorem variance_stratifiedEstimator (hf : MemLp f 2 Q)
       (congrArg Prod.fst h) (heq_of_eq (congrArg Prod.snd h)))).comp₀
       (hX (k.1, k.2) hk').aemeasurable (hX (l.1, l.2) hl').aemeasurable
       (hfX (k.1, k.2) hk') (hfX (l.1, l.2) hl')
+
+/-- An observable that is constant on each stratum is estimated without error, whether or not the
+points are independent. -/
+theorem variance_stratifiedEstimator_of_factorsThrough {g : ι → ℝ}
+    (hf : AEMeasurable (fun x ↦ g (s x)) Q)
+    (hX : ∀ k : ι × ℕ, k.2 < n k.1 → HasLaw (X k) Q[|s ⁻¹' {k.1}] P) :
+    Var[Q.stratifiedEstimator s (fun x ↦ g (s x)) n X; P] = 0 := by
+  have hc (h : ι) : ∀ᵐ x ∂Q[|s ⁻¹' {h}], g (s x) = g h := by
+    refine Measure.ae_smul_measure ?_ _
+    have hm : NullMeasurableSet {x | ¬g (s x) = g h} Q :=
+      hf.nullMeasurableSet_preimage (measurableSet_singleton (g h)).compl
+    rw [ae_iff, Measure.restrict_apply₀ (hm.mono_ac Measure.restrict_le_self.absolutelyContinuous)]
+    refine measure_mono_null (fun x hx ↦ hx.1 ?_) measure_empty
+    rw [Set.mem_singleton_iff.1 (Set.mem_preimage.1 hx.2)]
+  have hXc (k : ι × ℕ) (hk : k.2 < n k.1) : ∀ᵐ ω ∂P, g (s (X k ω)) = g k.1 :=
+    ae_of_ae_map (hX k hk).aemeasurable ((hX k hk).map_eq ▸ hc k.1)
+  by_cases hn : ∀ h, n h = 0
+  · have h0 : Q.stratifiedEstimator s (fun x ↦ g (s x)) n X = 0 := by
+      ext ω
+      simp [stratifiedEstimator_eq_sum_range, hn]
+    rw [h0, variance_zero]
+  obtain ⟨h, hh⟩ := not_forall.1 hn
+  have hk := hX (h, 0) (Nat.pos_of_ne_zero hh)
+  have hconst : Q.stratifiedEstimator s (fun x ↦ g (s x)) n X =ᵐ[P]
+      fun _ ↦ ∑ h, Q.stratumWeight s h * ((n h : ℝ)⁻¹ * ∑ _j ∈ Finset.range (n h), g h) := by
+    filter_upwards [ae_all_iff.2 fun h ↦ (Finset.range (n h)).eventually_all.2 fun j hj ↦
+      hXc (h, j) (Finset.mem_range.1 hj)] with ω hω
+    rw [stratifiedEstimator_eq_sum_range]
+    exact Finset.sum_congr rfl fun h _ ↦ by rw [Finset.sum_congr rfl (hω h)]
+  rw [variance_congr hconst]
+  by_cases h0 : Q (s ⁻¹' {h}) = 0 ∨ Q (s ⁻¹' {h}) = ⊤
+  · have hP : P = 0 := by
+      rw [← Measure.map_eq_zero_iff hk.aemeasurable, hk.map_eq]
+      rcases h0 with h0 | h0
+      · exact cond_eq_zero_of_meas_eq_zero h0
+      · simp [ProbabilityTheory.cond, h0]
+    simp [hP]
+  · have := cond_isProbabilityMeasure_of_finite (not_or.1 h0).1 (not_or.1 h0).2
+    have := hk.isProbabilityMeasure_iff.2 this
+    simp [variance_eq_integral aemeasurable_const]
 
 /-! ### Proportional allocation -/
 
