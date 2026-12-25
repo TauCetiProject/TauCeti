@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
-import TauCeti.Algebra.BigOperators.NatAntidiagonal.Recurrence
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Data.Nat.Factorial.Field
@@ -38,6 +37,11 @@ antidiagonals `s + k = n` it is `e^{−w} 𝐌(a, b, 2w)`, because
 `∑_{s+k=n} Aₛ qᵏ / k! = ∑_{m+r=n} (a)ₘ 2ᵐ / m! · (−1)ʳ (b + m)ᵣ / r!`.
 
 Both sides of this identity satisfy `(n + 2) uₙ₊₂ = (b + n) uₙ + q uₙ₊₁` with `u₀ = 1`, `u₁ = q`.
+For the right side only the first-order recursions of `cₘ = (a)ₘ 2ᵐ / m!` and
+`v(m, r) = (−1)ʳ (b + m)ᵣ / r!`, the coefficients of `(1 − 2t)^{−a}` and `(1 + t)^{−(b + m)}`, are
+used. That recurrence is stated for all sequences with these recursions in an integral domain of
+characteristic zero. It is obtained by splitting the weight `n + 1 = m + r` of `uₙ₊₁` between the
+two factors.
 
 ## Main definitions
 
@@ -48,6 +52,10 @@ Both sides of this identity satisfy `(n + 2) uₙ₊₂ = (b + n) uₙ + q uₙ�
 * `Complex.buchholzCoeff_zero`, `Complex.buchholzCoeff_one`, `Complex.buchholzCoeff_two`,
   `Complex.buchholzCoeff_add_three`, `Complex.add_three_mul_buchholzCoeff`: the recursion.
 * `Complex.norm_buchholzCoeff_le`: `‖Aₙ‖ ≤ (1 + ‖b‖ + ‖2a − b‖)ⁿ`.
+* `Finset.Nat.natCast_add_one_mul_sum_antidiagonal_succ_of_recurrence`,
+  `Finset.Nat.natCast_add_two_mul_sum_antidiagonal_add_two_of_recurrence`: the first-order step
+  `(n + 1) uₙ₊₁ = ∑_{m+r=n} (2a − b + m) cₘ v(m + 1, r)` and the three-term recurrence for the sums
+  `uₙ = ∑_{m+r=n} cₘ v(m, r)`.
 * `Complex.hasSum_regularizedHGFun_buchholz`: Buchholz's expansion, for all `a`, `b`, `z`.
 * `Complex.hasSum_regularizedHGFun_buchholz_besselJ`: Buchholz's expansion in the functions
   `J_{b−1+s}`, with principal branches.
@@ -191,6 +199,69 @@ private theorem add_two_mul_sum_antidiagonal_buchholzCoeff (a b : ℂ) {e : ℕ 
   simp only [smul_eq_mul, he'] at h
   push_cast at h
   linear_combination h + hU + hA - hn
+
+/-- If `(m + 1) cₘ₊₁ = 2 (a + m) cₘ` and `(r + 1) v(m, r + 1) = −(b + m) v(m + 1, r)`, then the sums
+`uₙ = ∑_{m+r=n} cₘ v(m, r)` satisfy
+`(n + 1) uₙ₊₁ = ∑_{m+r=n} (2a − b + m) cₘ v(m + 1, r)`. -/
+theorem _root_.Finset.Nat.natCast_add_one_mul_sum_antidiagonal_succ_of_recurrence {K : Type*}
+    [CommRing K] {a b : K} {c : ℕ → K} {v : ℕ → ℕ → K}
+    (hc : ∀ m : ℕ, (m + 1) * c (m + 1) = 2 * (a + m) * c m)
+    (hv : ∀ m r : ℕ, (r + 1) * v m (r + 1) = -(b + m) * v (m + 1) r) (n : ℕ) :
+    (n + 1) * ∑ p ∈ antidiagonal (n + 1), c p.1 * v p.1 p.2 =
+      ∑ p ∈ antidiagonal n, (2 * a - b + p.1) * c p.1 * v (p.1 + 1) p.2 := by
+  have h := Nat.natCast_add_one_smul_sum_antidiagonal_succ (R := K) (fun p ↦ c p.1 * v p.1 p.2) n
+  simp only [smul_eq_mul, ← sum_add_distrib] at h
+  rw [h]
+  refine sum_congr rfl fun p _ ↦ ?_
+  linear_combination v (p.1 + 1) p.2 * hc p.1 + c p.1 * hv p.1 p.2
+
+/-- If `(m + 1) cₘ₊₁ = 2 (a + m) cₘ`, `v(m, 0) = 1` and
+`(r + 1) v(m, r + 1) = −(b + m + r) v(m, r)`, as for `cₘ = (a)ₘ 2ᵐ / m!` and
+`v(m, r) = (−1)ʳ (b + m)ᵣ / r!`, then the sums `uₙ = ∑_{m+r=n} cₘ v(m, r)` satisfy
+`(n + 2) uₙ₊₂ = (b + n) uₙ + (2a − b) uₙ₊₁`. -/
+theorem _root_.Finset.Nat.natCast_add_two_mul_sum_antidiagonal_add_two_of_recurrence {K : Type*}
+    [CommRing K] [IsDomain K] [CharZero K] {a b : K} {c : ℕ → K} {v : ℕ → ℕ → K}
+    (hc : ∀ m : ℕ, (m + 1) * c (m + 1) = 2 * (a + m) * c m) (hv₀ : ∀ m, v m 0 = 1)
+    (hv₁ : ∀ m r : ℕ, (r + 1) * v m (r + 1) = -(b + m + r) * v m r) (n : ℕ) :
+    (n + 2) * ∑ p ∈ antidiagonal (n + 2), c p.1 * v p.1 p.2 =
+      (b + n) * ∑ p ∈ antidiagonal n, c p.1 * v p.1 p.2 +
+        (2 * a - b) * ∑ p ∈ antidiagonal (n + 1), c p.1 * v p.1 p.2 := by
+  have hv (m r : ℕ) : (r + 1) * v m (r + 1) = -(b + m) * v (m + 1) r := by
+    induction r with
+    | zero => simpa [hv₀] using hv₁ m 0
+    | succ r ih =>
+      have h := hv₁ (m + 1) r
+      have h' := hv₁ m (r + 1)
+      push_cast at h h' ⊢
+      refine mul_left_cancel₀ (Nat.cast_add_one_ne_zero (R := K) r) ?_
+      linear_combination (r + 1) * h' - (b + m + r + 1) * ih + (b + m) * h
+  have hpascal (m r : ℕ) : v (m + 1) (r + 1) + v (m + 1) r = v m (r + 1) := by
+    have h := hv₁ (m + 1) r
+    push_cast at h
+    refine mul_left_cancel₀ (Nat.cast_add_one_ne_zero (R := K) r) ?_
+    linear_combination h - hv m r
+  have h₁ : ∑ p ∈ antidiagonal (n + 1), (2 * a - b + p.1) * c p.1 * v (p.1 + 1) p.2 +
+      ∑ p ∈ antidiagonal n, (2 * a - b + p.1) * c p.1 * v (p.1 + 1) p.2 =
+      ∑ p ∈ antidiagonal (n + 1), (2 * a - b + p.1) * c p.1 * v p.1 p.2 := by
+    simp only [Nat.sum_antidiagonal_succ', add_assoc, ← sum_add_distrib, ← mul_add, hpascal, hv₀]
+  have h₂ : ∑ p ∈ antidiagonal (n + 1), p.1 * c p.1 * v p.1 p.2 =
+      ∑ p ∈ antidiagonal n, 2 * (a + p.1) * c p.1 * v (p.1 + 1) p.2 := by
+    simp [Nat.sum_antidiagonal_succ, hc]
+  have h₃ : ∑ p ∈ antidiagonal n, 2 * (a + p.1) * c p.1 * v (p.1 + 1) p.2 =
+      ∑ p ∈ antidiagonal n, (2 * a - b + p.1) * c p.1 * v (p.1 + 1) p.2 +
+        (b + n) * ∑ p ∈ antidiagonal n, c p.1 * v p.1 p.2 := by
+    rw [mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun p hp ↦ ?_
+    rw [← mem_antidiagonal.1 hp, Nat.cast_add]
+    linear_combination c p.1 * (hv p.1 p.2 - hv₁ p.1 p.2)
+  have h₄ : ∑ p ∈ antidiagonal (n + 1), (2 * a - b + p.1) * c p.1 * v p.1 p.2 =
+      (2 * a - b) * ∑ p ∈ antidiagonal (n + 1), c p.1 * v p.1 p.2 +
+        ∑ p ∈ antidiagonal (n + 1), p.1 * c p.1 * v p.1 p.2 := by
+    rw [mul_sum, ← sum_add_distrib]
+    exact sum_congr rfl fun p _ ↦ by ring
+  have h := Nat.natCast_add_one_mul_sum_antidiagonal_succ_of_recurrence hc hv (n + 1)
+  push_cast at h
+  linear_combination h + h₁ + h₂ + h₃ + h₄
 
 /-- The identity `∑_{s+k=n} Aₛ (2a − b)ᵏ / k! = ∑_{m+r=n} (a)ₘ 2ᵐ / m! · (−1)ʳ (b + m)ᵣ / r!`. -/
 private theorem sum_antidiagonal_buchholzCoeff (a b : ℂ) (n : ℕ) :
