@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
-import TauCeti.Analysis.Distribution.TestFunction.CubicalGrid
+import TauCeti.Analysis.InnerProductSpace.Euclidean.CoordProj
 import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.MeasureTheory.Integral.NormRpow.CompSurjective
 
@@ -119,8 +119,8 @@ theorem hasCurvatureOn_angularPotential :
   refine ae_restrict_of_forall_mem offAxis.isOpen.measurableSet fun x hx => ?_
   ext1 v; ext1 w
   have h0 := mem_offAxis.1 hx
-  rw [curvatureOfFDeriv_apply, fderiv_angularPotential_apply hx, fderiv_angularPotential_apply hx,
-    angularPotential_apply, angularPotential_apply, smul_lie, lie_smul, lie_self, smul_zero,
+  rw [curvatureOfFDeriv_apply]
+  simp only [fderiv_angularPotential_apply hx, angularPotential_apply, smul_lie, lie_smul, lie_self,
     smul_zero, add_zero, ← sub_smul]
   convert zero_smul ℝ X using 2
   field_simp
@@ -172,11 +172,9 @@ theorem not_memLpLoc_angularPotential (hX : X ≠ 0) {U : Opens (EuclideanSpace 
   have hpow : IntegrableOn ((fun y : EuclideanSpace ℝ (Fin 2) => ‖y‖ ^ (-3 : ℝ)) ∘ axisProj)
       (Metric.closedBall p r) := by
     refine (hint.const_mul (‖X‖ ^ (-3 : ℝ))).congr (ae_of_all _ fun x => ?_)
-    have hX0 : ‖X‖ ^ (3 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos (norm_pos_iff.2 hX) _).ne'
-    simp only [Function.comp_apply]
-    rw [norm_angularPotential, ← norm_axisProj,
-      Real.div_rpow (norm_nonneg _) (norm_nonneg _), Real.rpow_neg (norm_nonneg _),
-      Real.rpow_neg (norm_nonneg _), div_eq_mul_inv, inv_mul_cancel_left₀ hX0]
+    simp only [Function.comp_apply, norm_angularPotential, ← norm_axisProj,
+      Real.div_rpow (norm_nonneg _) (norm_nonneg _), Real.rpow_neg (norm_nonneg _)]
+    field_simp
   -- So `‖y‖⁻³` would be integrable near the origin of the plane.
   have := hpow.neg_finrank_lt_of_norm_rpow_comp_surjective (Metric.closedBall_mem_nhds p hr)
     (coordProj_surjective _) hPp

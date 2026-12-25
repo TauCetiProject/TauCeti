@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.CutoffPushforward
 public import TauCeti.Analysis.Distribution.TestFunction.BoxCurrent
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.CoordProj
 public import TauCeti.Geometry.Euclidean.CubicalGrid.Basic
 import Mathlib.Algebra.Group.Subgroup.Finsupp
 import Mathlib.Topology.Instances.ZMultiples
@@ -60,9 +61,9 @@ file supplies their boundary formula, supports and mass bounds.
 * `TauCeti.coordPlaneMap_succAboveEmb`: the face maps of the box are coordinate plane maps.
 * `TauCeti.coordPlaneMap_comp_boxFaceMap`: a coordinate plane composed with a face map of the
   box is a coordinate plane of one dimension less.
-* `TauCeti.coordProj I`, `TauCeti.planeProj I x`: the coordinate projection and the affine
-  projection onto a coordinate plane, left inverses of the linear part of `coordPlaneMap I x` and
-  of `coordPlaneMap I x` itself.
+* `TauCeti.planeProj I x`: the affine projection onto a coordinate plane, a left inverse of
+  `coordPlaneMap I x`. The coordinate projection `TauCeti.coordProj I` is a left inverse of its
+  linear part (`TauCeti.coordProj_contLinear_coordPlaneMap`).
 * `TauCeti.coordForm I`: the coordinate form `dx^I`, with
   `TauCeti.compContinuousLinearMap_contLinear_coordPlaneMap_comp_coordProj` writing a form
   restricted to the plane as its coefficient times `dx^I`.
@@ -222,33 +223,12 @@ theorem coordPlaneMap_comp_boxFaceMap (I : Fin (k + 1) ↪ Fin n) (x : Euclidean
 
 /-! ### Coordinate projections and coordinate forms -/
 
-/-- The coordinate projection `v ↦ (v (I j))ⱼ`, a left inverse of the linear part of
-`TauCeti.coordPlaneMap I x` (`TauCeti.coordProj_contLinear_coordPlaneMap`). -/
-noncomputable def coordProj (I : Fin k ↪ Fin n) :
-    EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin k) :=
-  (EuclideanSpace.equiv (Fin k) ℝ).symm.toContinuousLinearMap ∘L
-    ContinuousLinearMap.pi fun j ↦ EuclideanSpace.proj (I j)
-
-@[simp]
-theorem coordProj_apply (I : Fin k ↪ Fin n) (v : EuclideanSpace ℝ (Fin n)) (j : Fin k) :
-    coordProj I v j = v (I j) := by
-  simp [coordProj]
-
 /-- The coordinate projection is a left inverse of the linear part of a coordinate plane map. -/
 theorem coordProj_contLinear_coordPlaneMap (I : Fin k ↪ Fin n)
     (x : EuclideanSpace ℝ (Fin n)) (s : EuclideanSpace ℝ (Fin k)) :
     coordProj I ((coordPlaneMap I x).contLinear s) = s := by
   ext j
   simp [contLinear_coordPlaneMap, I.injective.extend_apply]
-
-/-- The coordinate projection onto distinct coordinates is surjective. -/
-theorem coordProj_surjective (I : Fin k ↪ Fin n) : Function.Surjective (coordProj I) :=
-  fun s ↦ ⟨_, coordProj_contLinear_coordPlaneMap I 0 s⟩
-
-/-- The squared norm of `coordProj I v` is the sum of the squares of the coordinates `v (I j)`. -/
-theorem norm_coordProj_sq (I : Fin k ↪ Fin n) (v : EuclideanSpace ℝ (Fin n)) :
-    ‖coordProj I v‖ ^ 2 = ∑ j, v (I j) ^ 2 := by
-  simp [EuclideanSpace.norm_sq_eq]
 
 /-- The directions of a coordinate plane lie in the span of `e_{I 0}, …, e_{I (k-1)}`. -/
 theorem contLinear_coordPlaneMap_mem_span (I : Fin k ↪ Fin n)

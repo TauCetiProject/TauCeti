@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Meyers.Example
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Distribution.TestFunction.CubicalGrid
+import TauCeti.Analysis.InnerProductSpace.Euclidean.CoordProj
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.Sobolev.WeakDeriv.LinearSurjection
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
