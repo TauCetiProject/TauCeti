@@ -98,9 +98,8 @@ theorem corootForm_linear_mul_coweightAffineHom [Fintype ι] (g : P.extendedAffi
 
 /-- **The displacement is minimal.** If the linear part of `h = g ∘ δ` fixes the displacement
 `h p - p`, then `p` has the least displacement among all points, for the coroot form. -/
-theorem corootForm_apply_sub_self_le {ι R M N : Type*} [Fintype ι] [Field R] [LinearOrder R]
-    [IsStrictOrderedRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    {P : RootPairing ι R M N} {δ : P.Aut} {g : P.extendedAffineWeylGroup} {p : N}
+theorem corootForm_apply_sub_self_le [Fintype ι] [LinearOrder R] [IsStrictOrderedRing R]
+    {g : P.extendedAffineWeylGroup} {p : N}
     (hp : (g.val * P.coweightAffineHom δ).linear
       ((g.val * P.coweightAffineHom δ) p - p) = (g.val * P.coweightAffineHom δ) p - p) (x : N) :
     P.CorootForm ((g.val * P.coweightAffineHom δ) p - p) ((g.val * P.coweightAffineHom δ) p - p) ≤
