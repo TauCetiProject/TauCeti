@@ -43,24 +43,24 @@ is deduced, by duality, from the convergence of the truncations `φ (R⁻¹ ·) 
 functions as `R → ∞` (`SchwartzMap.tendsto_smulLeftCLM_contDiffBump`).
 
 The blocks are almost orthogonal: there is `L`, depending only on `F` and `φ`, with `Δⱼ Δₖ = 0`
-whenever `|j - k| ≥ L`. The same holds between the blocks `Δⱼ` and `Δ'ₖ` built from two bump functions
-`φ` and `φ'`, and so, applying `Δ'ⱼ` to the reconstruction of `u`, each block of `φ'` is a sum of
-boundedly many blocks of `φ` composed with it: `Δ'ⱼ u = ∑_{j - L ≤ k < j + L} Δ'ⱼ Δₖ u`. This
-is how a dyadic description of a function space is shown not to depend on the bump function.
-When `φ.rOut ≤ 2 φ.rIn`, as for a bump function equal to `1` on the ball of radius `1` and
-supported in the ball of radius `2`, one can take `L = 2` for a single partition, and then the
-neighbouring blocks reproduce each block, `(Δ_{j-1} + Δⱼ + Δ_{j+1}) Δⱼ = Δⱼ`.
-Blocks far from the spectrum of `u` vanish: if `𝓕 u` vanishes outside the closed ball of radius
-`2^j R`, then `Δₖ u = 0` for `k ≥ j + L`, and if it vanishes on the open ball of radius
-`2^j a`, `a > 0`, then `Δₖ u = 0` for `k + L ≤ j`, with `L` depending only on `F`, `φ` and `R`,
-respectively `a`. So a distribution whose spectrum lies in the dyadic annulus
-`2^j a ≤ ‖ξ‖ ≤ 2^j R` is the sum of its boundedly many blocks of index near `j`. Being Fourier
-multipliers, the blocks commute with every Fourier multiplier of temperate growth, in particular
-with the Bessel potentials `J^s` of Mathlib's Bessel-potential spaces.
+whenever `|j - k| ≥ L`. The same holds between the blocks `Δⱼ` and `Δ'ₖ` built from two bump
+functions `φ` and `φ'`, and so, applying `Δ'ⱼ` to the reconstruction of `u`, each block of `φ'` is a
+sum of boundedly many blocks of `φ` composed with it: `Δ'ⱼ u = ∑_{j - L ≤ k < j + L} Δ'ⱼ Δₖ u`. This
+is how a dyadic description of a function space is shown not to depend on the bump function. When
+`φ.rOut ≤ 2 φ.rIn`, as for a bump function equal to `1` on the ball of radius `1` and supported in
+the ball of radius `2`, one can take `L = 2` for a single partition, and then the neighbouring
+blocks reproduce each block, `(Δ_{j-1} + Δⱼ + Δ_{j+1}) Δⱼ = Δⱼ`. Blocks far from the spectrum of `u`
+vanish: if `𝓕 u` vanishes outside the closed ball of radius `2^j R`, then `Δₖ u = 0` for
+`k ≥ j + L`, and if it vanishes on the open ball of radius `2^j a`, `a > 0`, then `Δₖ u = 0` for
+`k + L ≤ j`, with `L` depending only on `F`, `φ` and `R`, respectively `a`. So a distribution whose
+spectrum lies in the dyadic annulus `2^j a ≤ ‖ξ‖ ≤ 2^j R` is the sum of its boundedly many blocks of
+index near `j`. Being Fourier multipliers, the blocks commute with every Fourier multiplier of
+temperate growth, in particular with the Bessel potentials `J^s` of Mathlib's Bessel-potential
+spaces.
 
-The blocks are bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in `j`: there is `C`, depending only
-on `F` and `φ`, with `‖Δⱼ f‖_p ≤ C ‖f‖_p` for every `f ∈ Lᵖ`. The kernel `𝓕⁻ ψⱼ` of `Δⱼ` is a
-Schwartz function, and for `j ≥ 1` it is the `L¹`-normalised dilate `2^{(j-1)n} 𝓕⁻ ψ₁ (2^{j-1} ·)` of the
+The blocks are bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in `j`: there is `C`, depending only on
+`F` and `φ`, with `‖Δⱼ f‖_p ≤ C ‖f‖_p` for every `f ∈ Lᵖ`. The kernel `𝓕⁻ ψⱼ` of `Δⱼ` is a Schwartz
+function, and for `j ≥ 1` it is the `L¹`-normalised dilate `2^{(j-1)n} 𝓕⁻ ψ₁ (2^{j-1} ·)` of the
 first dyadic kernel, since `ψ_{j+1} = ψ₁ (2^{-j} ·)`; so all the kernels have `L¹` norm at most
 `max ‖𝓕⁻ ψ₀‖₁ ‖𝓕⁻ ψ₁‖₁`, and Young's inequality bounds the blocks.
 

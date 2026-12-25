@@ -83,10 +83,10 @@ fails: a nonzero constant function lies in `L^∞` but has no homogeneous blocks
 (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero`).
 
 Like the inhomogeneous blocks, the homogeneous blocks are bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`,
-uniformly in `j ∈ ℤ`: the kernel `𝓕⁻ ψⱼ` is the `L¹`-normalised dilate of `𝓕⁻ ψ₀`. They are
-almost orthogonal, `Pⱼ Pₖ = 0` once `|j - k| ≥ L` for a constant `L` depending only on `F` and
-`φ`, and one can take `L = 2` when `φ.rOut ≤ 2 φ.rIn`. The Fourier transform of `Pⱼ u` vanishes off the
-annulus carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
+uniformly in `j ∈ ℤ`: the kernel `𝓕⁻ ψⱼ` is the `L¹`-normalised dilate of `𝓕⁻ ψ₀`. They are almost
+orthogonal, `Pⱼ Pₖ = 0` once `|j - k| ≥ L` for a constant `L` depending only on `F` and `φ`, and one
+can take `L = 2` when `φ.rOut ≤ 2 φ.rIn`. The Fourier transform of `Pⱼ u` vanishes off the annulus
+carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
 
 ## Main declarations
 
