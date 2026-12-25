@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.LDL
-public import TauCeti.LinearAlgebra.Matrix.LU
+public import TauCeti.LinearAlgebra.Matrix.GaussianElimination
+import TauCeti.LinearAlgebra.Matrix.PosDef.Sylvester
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -34,6 +35,9 @@ Together these give the Cholesky factorization over `ℝ` or `ℂ`: writing `S =
   is `Bᴴ B` for an upper triangular `B` with positive diagonal (Cholesky factorization).
 * `Matrix.PosDef.isLU_ldl` — the LDL decomposition `S = L D Lᴴ` is the LU factorization
   `S = L (D Lᴴ)`.
+* `Matrix.PosDef.gaussLower_eq_ldlLower`, `Matrix.PosDef.gaussReduced_eq_ldlDiag_mul`,
+  `Matrix.PosDef.gaussPivot_eq_ldlDiagEntries`, `Matrix.PosDef.gaussPivot_pos`: on a
+  positive-definite matrix, elimination computes the LDL decomposition, with positive pivots.
 -/
 
 public section
@@ -123,6 +127,44 @@ theorem _root_.Matrix.PosDef.isLU_ldl :
 end TauCeti
 
 namespace Matrix.PosDef
+
+section
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ} {A : Matrix (Fin n) (Fin n) 𝕜}
+
+/-- The two statements of `gaussLower_eq_ldlLower` and `gaussReduced_eq_ldlDiag_mul`, from the
+uniqueness of the LU decomposition. -/
+private theorem gaussLower_eq_and_gaussReduced_eq (hA : A.PosDef) :
+    gaussLower A = LDL.lower hA ∧ gaussReduced A n = LDL.diag hA * (LDL.lower hA)ᴴ := by
+  have hmin (k : ℕ) (hk : k < n) : (A.leadingBlock k hk.le).det ≠ 0 :=
+    ((posDef_iff_forall_det_leadingMinor_pos hA.isHermitian).1 hA k hk.le).ne'
+  exact (isLU_gaussLower_gaussReduced A ((gaussPivot_ne_zero_iff A).2 hmin)).unique
+    hA.isLU_ldl hmin
+
+/-- For a positive-definite matrix `A = L D Lᴴ`, the multipliers of elimination without pivoting
+are the entries of the unit lower triangular factor `L` of the LDL decomposition. -/
+theorem gaussLower_eq_ldlLower (hA : A.PosDef) : gaussLower A = LDL.lower hA :=
+  (gaussLower_eq_and_gaussReduced_eq hA).1
+
+/-- For a positive-definite matrix `A = L D Lᴴ`, elimination without pivoting reduces `A` to the
+upper triangular matrix `D Lᴴ` of the LDL decomposition. -/
+theorem gaussReduced_eq_ldlDiag_mul (hA : A.PosDef) :
+    gaussReduced A n = LDL.diag hA * (LDL.lower hA)ᴴ :=
+  (gaussLower_eq_and_gaussReduced_eq hA).2
+
+/-- The pivots of elimination on a positive-definite matrix are the diagonal entries of
+the factor `D` in its LDL decomposition. -/
+theorem gaussPivot_eq_ldlDiagEntries (hA : A.PosDef) (k : Fin n) :
+    gaussPivot A k = LDL.diagEntries hA k := by
+  rw [← gaussReduced_apply_self A k.isLt.le, gaussReduced_eq_ldlDiag_mul hA, LDL.diag,
+    diagonal_mul, conjTranspose_apply, LDL.lower_apply_diag, star_one, mul_one]
+
+/-- The pivots of elimination without pivoting on a positive-definite matrix are positive. -/
+theorem gaussPivot_pos (hA : A.PosDef) (k : Fin n) : 0 < gaussPivot A k := by
+  rw [hA.gaussPivot_eq_ldlDiagEntries]
+  exact LDL.diagEntries_pos hA k
+
+end
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [LinearOrder n] [Fintype n] {S : Matrix n n 𝕜}
 
