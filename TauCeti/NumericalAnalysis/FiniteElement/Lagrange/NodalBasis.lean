@@ -10,10 +10,10 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.BoundaryValues
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
-import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
 
 /-!
 # The nodal basis of the zero-boundary Lagrange space and its `L²` stability
@@ -75,15 +75,13 @@ private theorem exists_sq_le_mul_norm_value_sq (σ : ℝ) (k : ℕ) :
         {q : EuclideanSpace ℝ (Fin d) → ℝ}, q ∈ polynomialsDegLE (Fin d) k →
         ⇑(W1p.value w) =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] q →
         ∀ x ∈ K.closedInterior, K.cellDiam ^ d * q x ^ 2 ≤ C * ‖W1p.value w‖ ^ 2 := by
-  obtain ⟨C, hC, hCK⟩ := exists_enorm_apply_le_mul_eLpNorm (d := d) k (p := 2) one_le_two σ
+  obtain ⟨C, _, hCK⟩ := exists_abs_apply_le_mul_lpNorm (d := d) k (p := 2) one_le_two σ
   refine ⟨C ^ 2, by positivity, fun K hK w q hq hw x hx ↦ ?_⟩
   have hh := K.cellDiam_pos
   have hpt := hCK K hK q hq x hx
-  rw [K.convex_closedInterior.restrict_eq_restrict_interior volume, ← K.coe_cellOpen,
-    ← eLpNorm_congr_ae hw, ← Lp.eNorm_def, ← ofReal_norm, ← ofReal_norm,
-    ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity),
-    Real.norm_eq_abs] at hpt
-  set r : ℝ := -(d * (2 : ℝ≥0∞)⁻¹.toReal) with hr
+  rw [K.convex_closedInterior.restrict_eq_restrict_interior, ← K.coe_cellOpen, ← toReal_eLpNorm,
+    ← eLpNorm_congr_ae hw, ← Lp.norm_def] at hpt
+  set r : ℝ := -((d : ℝ) / (2 : ℝ≥0∞).toReal) with hr
   have hexp : (K.cellDiam ^ r) ^ 2 * K.cellDiam ^ d = 1 := by
     rw [← Real.rpow_natCast (_ ^ _) 2, ← Real.rpow_mul hh.le, ← Real.rpow_natCast _ d,
       ← Real.rpow_add hh, hr]
@@ -152,14 +150,10 @@ theorem exists_norm_value_sq_le_sum_globalNodes (σ : ℝ) (hk : 0 < k) :
   obtain ⟨C, hC, hcell⟩ := exists_norm_value_restrictL_sq_le (d := d) σ hk
   refine ⟨C * ⌊(1 + 2 * σ) ^ d⌋₊, by positivity, fun M hM u v hv huv ↦ ?_⟩
   set s := (M.finite_globalNodes k).toFinset
-  have hsum : ‖W1p.value u‖ ^ 2 =
-      ∑ i, ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ ^ 2 := by
-    simpa using M.norm_rpow_eq_sum_of_ae_eq two_ne_zero ENNReal.ofNat_ne_top (W1p.value u) _
-      fun i ↦ W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) u
   -- Each node lies in boundedly many cells.
   calc ‖W1p.value u‖ ^ 2
       ≤ ∑ i, C * M.meshSize ^ d * ∑ a ∈ s with a ∈ (M.cell i).closedInterior, v a ^ 2 := by
-        rw [hsum]
+        rw [M.norm_value_sq_eq_sum u]
         exact Finset.sum_le_sum fun i _ ↦ hcell M hM u v hv huv i
     _ = C * M.meshSize ^ d *
           ∑ a ∈ s, ({i | a ∈ (M.cell i).closedInterior} : Set _).ncard * v a ^ 2 := by
@@ -234,10 +228,6 @@ theorem exists_sum_globalNodes_sq_le_norm_value_sq (σ τ : ℝ) (hk : 0 < k) :
   refine ⟨C, hC, fun M hM hτ u v hv huv ↦ ?_⟩
   set s := (M.finite_globalNodes k).toFinset
   have hh := M.meshSize_nonneg
-  have hsum : ‖W1p.value u‖ ^ 2 =
-      ∑ i, ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ ^ 2 := by
-    simpa using M.norm_rpow_eq_sum_of_ae_eq two_ne_zero ENNReal.ofNat_ne_top (W1p.value u) _
-      fun i ↦ W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) u
   -- Each node lies in at least one cell.
   calc M.meshSize ^ d * ∑ a ∈ s, v a ^ 2
       ≤ M.meshSize ^ d * ∑ a ∈ s, ∑ i with a ∈ (M.cell i).closedInterior, v a ^ 2 := by
@@ -251,7 +241,7 @@ theorem exists_sum_globalNodes_sq_le_norm_value_sq (σ τ : ℝ) (hk : 0 < k) :
         simp only [Finset.sum_filter]
         rw [Finset.sum_comm]
     _ ≤ _ := by
-        rw [hsum, Finset.mul_sum]
+        rw [M.norm_value_sq_eq_sum u, Finset.mul_sum]
         exact Finset.sum_le_sum fun i _ ↦ hcell M hM hτ u v hv huv i
 
 end NormEquivalence

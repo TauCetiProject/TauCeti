@@ -77,7 +77,7 @@ theorem exists_mem_lagrangeSubmoduleW1p0_norm_gradient_sub_le (hp : p ≠ ∞)
   obtain ⟨v, hv, -⟩ := M.exists_W1p0_of_mem_lagrangeSpace hp hg hg0
   refine ⟨v, M.mem_lagrangeSubmoduleW1p0_iff.2 (M.mem_lagrangeSubmoduleW1p_iff.2 ⟨g, hg, hv⟩),
     M.norm_gradient_le_mul_seminorm_of_forall_cell le_rfl _ w fun i ↦ ?_⟩
-  obtain ⟨e, he, heb⟩ := hCM M hM w f g hf hwf hg hgf i
+  obtain ⟨e, he, heb⟩ := hCM M w f g hf hwf hg hgf i (hM i)
   -- On each cell, the first-order part of the local interpolation error is the error itself.
   have hle := M.cellOpen_le_domainOpens i
   have hae : ae (volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))) ≤
