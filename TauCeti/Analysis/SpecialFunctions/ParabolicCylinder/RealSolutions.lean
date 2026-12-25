@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Basic
 import TauCeti.Analysis.ODE.Wronskian
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Wronskian
 
 /-!
@@ -178,12 +179,8 @@ theorem ofReal_parabolicCylinderW (a x : ℝ) : (parabolicCylinderW a x : ℂ) =
   have hc : conj (Complex.exp (π * I / 4)) = Complex.exp (-(π * I / 4)) := by
     rw [← exp_conj, map_div₀, map_mul, conj_ofReal, conj_I, map_ofNat, mul_neg, neg_div]
   have hc' : conj (Complex.exp (-(π * I / 4))) = Complex.exp (π * I / 4) := by rw [← hc, conj_conj]
-  have hr : Complex.exp (π * I / 4) = I * Complex.exp (-(π * I / 4)) := by
-    calc Complex.exp (π * I / 4) = Complex.exp (π / 2 * I) * Complex.exp (-(π * I / 4)) := by
-          rw [← Complex.exp_add]
-          congr 1
-          ring
-      _ = I * Complex.exp (-(π * I / 4)) := by rw [exp_pi_div_two_mul_I]
+  have hr : Complex.exp (π * I / 4) = I * Complex.exp (-(π * I / 4)) :=
+    exp_pi_mul_I_div_four_eq_I_mul_exp_neg_pi_mul_I_div_four
   have hb : conj (-(I * (a : ℂ))) = I * a := by
     rw [map_neg, map_mul, conj_I, conj_ofReal, neg_mul, neg_neg]
   have hE : conj (parabolicCylinderEven (-(I * a)) (Complex.exp (π * I / 4) * x)) =
