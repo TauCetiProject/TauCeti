@@ -216,6 +216,12 @@ theorem mapScalarsEquiv_inverse (e : E ≃+* E') (he : (e : E →+* E').comp φ 
         (by rw [← he, ← RingHom.comp_assoc, RingEquiv.symm_comp, RingHom.id_comp]) :=
   (rfl)
 
+/-- The functor of `TauCeti.LinearScalarExtension.mapScalarsEquiv` is additive; its inverse is then
+additive by `CategoryTheory.Equivalence.inverse_additive`. -/
+instance (e : E ≃+* E') (he : (e : E →+* E').comp φ = φ') :
+    (mapScalarsEquiv C e he).functor.Additive :=
+  inferInstanceAs (mapScalars C (e : E →+* E') he).Additive
+
 @[simp]
 theorem mapScalarsEquiv_unitIso_hom_app (e : E ≃+* E') (he : (e : E →+* E').comp φ = φ')
     (X : LinearScalarExtension φ C) : (mapScalarsEquiv C e he).unitIso.hom.app X = 𝟙 _ :=
