@@ -145,15 +145,16 @@ theorem weakStableSet_eq_iUnion_localWeakStableSet (g : Flow ℝ X) (hδ : 0 < �
     rwa [weakStableSet_apply, apply_mem_weakStableSet_iff] at this
 
 /-- If, for arbitrarily large times `s`, the local strong stable set of radius `δ > 0` of `g s x`
-contracts at the exponential rate `κ`, then `W^s(x) ⊆ W^s_{<c}(x)` for every `c > -κ`: for `y` in
-the strong stable set of `x`, the distance `dist (g t y) (g t x)` has an exponential growth rate
-below `c`. -/
-theorem strongStableSet_subset_strongStableSetRateLT_of_contraction {κ C c : ℝ} (hδ : 0 < δ)
-    (hc : -κ < c) (hcon : ∃ᶠ s in atTop, ∀ ⦃y : X⦄, y ∈ g.localStrongStableSet (g s x) δ →
-      ∀ t : ℝ, 0 ≤ t → dist (g t (g s x)) (g t y) ≤ C * Real.exp (-(κ * t)) * dist (g s x) y) :
+contracts at the exponential rate `κ`, with a constant that may depend on `s`, then
+`W^s(x) ⊆ W^s_{<c}(x)` for every `c > -κ`: for `y` in the strong stable set of `x`, the distance
+`dist (g t y) (g t x)` has an exponential growth rate below `c`. -/
+theorem strongStableSet_subset_strongStableSetRateLT_of_contraction {κ c : ℝ} (hδ : 0 < δ)
+    (hc : -κ < c) (hcon : ∃ᶠ s in atTop, ∃ C : ℝ, ∀ ⦃y : X⦄,
+      y ∈ g.localStrongStableSet (g s x) δ → ∀ t : ℝ, 0 ≤ t →
+        dist (g t (g s x)) (g t y) ≤ C * Real.exp (-(κ * t)) * dist (g s x) y) :
     g.strongStableSet x ⊆ g.strongStableSetRateLT c x := by
   intro y hy
-  obtain ⟨T, hcon, hT⟩ :=
+  obtain ⟨T, ⟨C, hcon⟩, hT⟩ :=
     (hcon.and_eventually (eventually_apply_mem_localStrongStableSet hδ hy)).exists
   refine (apply_mem_strongStableSetRateLT_iff T).1 (mem_strongStableSetRateLT_iff_eventually.2
     ⟨-κ, hc, C * dist (g T x) (g T y), (eventually_ge_atTop 0).mono fun t ht ↦ ?_⟩)
@@ -163,12 +164,13 @@ theorem strongStableSet_subset_strongStableSetRateLT_of_contraction {κ C c : �
   ring
 
 /-- If, for arbitrarily large times `s`, the local strong stable set of radius `δ > 0` of `g s x`
-contracts at the exponential rate `κ`, then `W^s_{<c}(x) = W^s(x)` for `-κ < c ≤ 0`: the points `y`
-for which `dist (g t y) (g t x)` has an exponential growth rate below `c` are exactly the points of
-the strong stable set of `x`. -/
-theorem strongStableSetRateLT_eq_of_contraction {κ C c : ℝ} (hδ : 0 < δ) (hκc : -κ < c)
-    (hc : c ≤ 0) (hcon : ∃ᶠ s in atTop, ∀ ⦃y : X⦄, y ∈ g.localStrongStableSet (g s x) δ →
-      ∀ t : ℝ, 0 ≤ t → dist (g t (g s x)) (g t y) ≤ C * Real.exp (-(κ * t)) * dist (g s x) y) :
+contracts at the exponential rate `κ`, with a constant that may depend on `s`, then
+`W^s_{<c}(x) = W^s(x)` for `-κ < c ≤ 0`: the points `y` for which `dist (g t y) (g t x)` has an
+exponential growth rate below `c` are exactly the points of the strong stable set of `x`. -/
+theorem strongStableSetRateLT_eq_of_contraction {κ c : ℝ} (hδ : 0 < δ) (hκc : -κ < c)
+    (hc : c ≤ 0) (hcon : ∃ᶠ s in atTop, ∃ C : ℝ, ∀ ⦃y : X⦄,
+      y ∈ g.localStrongStableSet (g s x) δ → ∀ t : ℝ, 0 ≤ t →
+        dist (g t (g s x)) (g t y) ≤ C * Real.exp (-(κ * t)) * dist (g s x) y) :
     g.strongStableSetRateLT c x = g.strongStableSet x :=
   (strongStableSetRateLT_subset_strongStableSet hc).antisymm
     (strongStableSet_subset_strongStableSetRateLT_of_contraction hδ hκc hcon)
@@ -192,10 +194,10 @@ theorem exists_strongStableSetRateLT_eq (h : HasFlowHyperbolicLocalProductStruct
   obtain ⟨δ, hδ, κ, hκ, C, -, hs, hu⟩ := h.contraction
   refine ⟨κ, hκ, fun c hc x ↦
     ⟨Flow.strongStableSetRateLT_eq_of_contraction hδ hc.1 hc.2
-      (.of_forall fun _ _ hy ↦ hs hy), ?_⟩⟩
+      (.of_forall fun _ ↦ ⟨C, fun _ hy ↦ hs hy⟩), ?_⟩⟩
   rw [← Flow.strongStableSet_reverse]
-  refine Flow.strongStableSetRateLT_eq_of_contraction (C := C) hδ hc.1 hc.2
-    (.of_forall fun s y hy ↦ ?_)
+  refine Flow.strongStableSetRateLT_eq_of_contraction hδ hc.1 hc.2
+    (.of_forall fun s ↦ ⟨C, fun y hy ↦ ?_⟩)
   rw [Flow.localStrongStableSet_reverse] at hy
   simpa only [Flow.reverse_apply] using hu hy
 

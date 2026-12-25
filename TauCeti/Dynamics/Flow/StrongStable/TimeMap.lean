@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Flow.StrongStable
 public import TauCeti.Dynamics.StableSet
-import TauCeti.Dynamics.TopologicalEntropy.Flow
 
 /-!
 # Stable sets of a flow and of its time maps
@@ -70,7 +69,7 @@ theorem strongStableSet_eq_stableSet_timeMap (g : Flow ℝ X) (hT : 0 < T) {K : 
   refine mem_strongStableSet_iff.2 (Metric.tendsto_atTop.2 fun ε hε ↦ ?_)
   -- points that are `δ`-close to a point of `K` stay `ε`-close to it at all the times in `[0, T]`
   obtain ⟨V, hV, hVε⟩ :=
-    TauCeti.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact g
+    g.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact
       (isCompact_Icc (a := (0 : ℝ)) (b := T)) hK (Metric.dist_mem_uniformity hε)
   obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1 hV
   have hxK : ∀ᶠ n : ℕ in atTop, (g T)^[n] x ∈ K := by

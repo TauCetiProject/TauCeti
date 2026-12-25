@@ -11,6 +11,7 @@ public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.UniformSpace.CompactConvergence
+import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # Invariant sets and basic flow lemmas
@@ -40,6 +41,11 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   identity.
 * `Flow.tendstoUniformly_nhds`: on a compact uniform space, the time-`r` maps converge uniformly
   to the time-`s` map as `r → s`.
+* `Flow.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact`: uniform
+  equicontinuity, at the points of a compact set, of the time-`u` maps for `u` in a compact set of
+  times.
+* `Flow.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact`: the same at all points of a
+  compact space.
 * `Flow.exists_pos_forall_abs_le_dist_apply_le`: on a compact pseudometric space, a flow of `ℝ`
   moves no point far in a short time.
 * `Flow.exists_nhds_isOpen_mapsTo`: near any time, a fixed nonempty open set flows into a given
@@ -189,6 +195,34 @@ theorem tendstoUniformly_nhds {X : Type*} [UniformSpace X] [CompactSpace X] [Add
     (ϕ : Flow τ X) (s : τ) : TendstoUniformly (fun r ↦ ϕ r) (ϕ s) (𝓝 s) :=
   ContinuousMap.tendsto_iff_tendstoUniformly.1
     ((ContinuousMap.curry ⟨_, ϕ.cont'⟩).continuous.tendsto s)
+
+open scoped Uniformity in
+/-- The time-`u` maps of a flow for `u` in a compact set `K` of times are uniformly equicontinuous
+at the points of a compact set `L`: every entourage `U` has an entourage `V` such that the pairs
+`(x, y) ∈ V` with `x ∈ L` stay in `U` under all of them. The point `y` need not lie in `L`. -/
+theorem exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact {X : Type*}
+    [UniformSpace X] [AddZero τ] (ϕ : Flow τ X) {K : Set τ} (hK : IsCompact K) {L : Set X}
+    (hL : IsCompact L) {U : SetRel X X} (hU : U ∈ 𝓤 X) :
+    ∃ V ∈ 𝓤 X, ∀ x ∈ L, ∀ y, (x, y) ∈ V → ∀ u ∈ K, (ϕ u x, ϕ u y) ∈ U := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  -- The map sending `x` to its flow line on `K` is continuous for the uniform convergence on `K`,
+  -- hence uniformly continuous at the points of the compact set `L`.
+  let F : C(X, C(K, X)) := ContinuousMap.curry
+    ⟨fun p : X × K ↦ ϕ p.2 p.1, ϕ.continuous (continuous_subtypeVal.comp continuous_snd)
+      continuous_fst⟩
+  exact ⟨_, hL.uniformContinuousAt_of_continuousAt F (fun _ _ ↦ F.continuous.continuousAt)
+    (ContinuousMap.hasBasis_compactConvergenceUniformity_of_compact.mem_of_mem hU),
+    fun x hx y hxy u hu ↦ hxy hx ⟨u, hu⟩⟩
+
+open scoped Uniformity in
+/-- On a compact uniform space, the time-`u` maps of a flow for `u` in a compact set `K` of times
+are uniformly equicontinuous: every entourage `U` has an entourage `V` whose pairs stay in `U` under
+all of them. -/
+theorem exists_mem_uniformity_forall_mem_flow_mem_of_isCompact {X : Type*} [UniformSpace X]
+    [CompactSpace X] [AddZero τ] (ϕ : Flow τ X) {K : Set τ} (hK : IsCompact K) {U : SetRel X X}
+    (hU : U ∈ 𝓤 X) : ∃ V ∈ 𝓤 X, ∀ x y, (x, y) ∈ V → ∀ u ∈ K, (ϕ u x, ϕ u y) ∈ U := by
+  simpa only [Set.mem_univ, true_imp_iff] using
+    ϕ.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact hK isCompact_univ hU
 
 /-- On a compact space a flow moves no point far in a short time. -/
 theorem exists_pos_forall_abs_le_dist_apply_le {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
