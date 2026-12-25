@@ -493,21 +493,21 @@ theorem minHomogPart_pow (x : A) (n : ℕ) : minHomogPart 𝒜 (x ^ n) = minHomo
 theorem maxHomogPart_pow (x : A) (n : ℕ) : maxHomogPart 𝒜 (x ^ n) = maxHomogPart 𝒜 x ^ n :=
   map_pow (maxHomogPartHom 𝒜) x n
 
-theorem minDeg_pow {x : A} (hx : x ≠ 0) (n : ℕ) : minDeg 𝒜 (x ^ n) = n • minDeg 𝒜 x := by
-  rcases subsingleton_or_nontrivial A with _ | _
-  · exact absurd (Subsingleton.elim x 0) hx
+@[simp]
+theorem minDeg_pow (x : A) (n : ℕ) : minDeg 𝒜 (x ^ n) = n • minDeg 𝒜 x := by
+  by_cases hx : x = 0
+  · cases n <;> simp [hx]
   induction n with
   | zero => simp
-  | succ n ih =>
-    rw [pow_succ', minDeg_mul 𝒜 hx (pow_ne_zero n hx), ih, succ_nsmul']
+  | succ n ih => rw [pow_succ', minDeg_mul 𝒜 hx (pow_ne_zero n hx), ih, succ_nsmul']
 
-theorem maxDeg_pow {x : A} (hx : x ≠ 0) (n : ℕ) : maxDeg 𝒜 (x ^ n) = n • maxDeg 𝒜 x := by
-  rcases subsingleton_or_nontrivial A with _ | _
-  · exact absurd (Subsingleton.elim x 0) hx
+@[simp]
+theorem maxDeg_pow (x : A) (n : ℕ) : maxDeg 𝒜 (x ^ n) = n • maxDeg 𝒜 x := by
+  by_cases hx : x = 0
+  · cases n <;> simp [hx]
   induction n with
   | zero => simp
-  | succ n ih =>
-    rw [pow_succ', maxDeg_mul 𝒜 hx (pow_ne_zero n hx), ih, succ_nsmul']
+  | succ n ih => rw [pow_succ', maxDeg_mul 𝒜 hx (pow_ne_zero n hx), ih, succ_nsmul']
 
 /-- **Factors of a nonzero homogeneous product are homogeneous.** -/
 theorem mem_minDeg_of_mul_mem {a b : A} {d : ι} (hab : a * b ∈ 𝒜 d) (hne : a * b ≠ 0) :
@@ -698,11 +698,7 @@ theorem degWidth_mul_of_isUnit_right {u : A} (hu : IsUnit u) (x : A) :
   degWidth_mul_of_isUnit_of_mem_right 𝒜 hu (mem_minDeg_of_isUnit 𝒜 hu) x
 
 theorem degWidth_pow (x : A) (n : ℕ) : degWidth 𝒜 (x ^ n) = n • degWidth 𝒜 x := by
-  rcases subsingleton_or_nontrivial A with _ | _
-  · rw [Subsingleton.elim (x ^ n) 0, Subsingleton.elim x 0, degWidth_zero, smul_zero]
-  by_cases hx : x = 0
-  · rcases n with _ | n <;> simp [hx]
-  · simp [degWidth, maxDeg_pow 𝒜 hx n, minDeg_pow 𝒜 hx n, nsmul_sub]
+  simp [degWidth, nsmul_sub]
 
 /-- Any divisor of a nonzero element has degree width at most that of the dividend. -/
 theorem degWidth_le_of_dvd {a b : A} (hab : a ∣ b) (hb : b ≠ 0) :
