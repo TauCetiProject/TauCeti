@@ -554,10 +554,7 @@ theorem ofProd_symm_centralElement :
 
 /-- The element `K` is central. -/
 theorem centralElement_mem_center : centralElement c ∈ center R (ofTwoCocycle c) :=
-  (LieModule.mem_maxTrivSubmodule R _ _ _).2 fun v ↦ by
-    simp only [centralElement, bracket_ofTwoCocycle, Equiv.symm_apply_apply, lie_zero,
-      trivial_lie_zero, map_zero, sub_zero, add_zero]
-    exact of_zero c
+  ker_proj_le_center c ((mem_ker_proj c).2 (by rw [ofProd_symm_centralElement]))
 
 /-- The element `K` is nonzero over a nontrivial ring. -/
 theorem centralElement_ne_zero [Nontrivial R] : centralElement c ≠ 0 := by

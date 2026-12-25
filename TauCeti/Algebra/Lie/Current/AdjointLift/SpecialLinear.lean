@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Center
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Twist
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
-import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Current.AdjointLift.Unipotent
 import TauCeti.Algebra.Lie.Killing.Perfect
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
@@ -26,7 +28,7 @@ at every central value `a`.
 The adjoint action of `g` on currents, read as trace-zero matrices over `K⸨t⸩`, is conjugation by
 the matrix of `g` (`TauCeti.CurrentAlgebra.tangentMatrix_loopAdjoint`). For a transvection
 `1 + f Eᵢⱼ = exp (f Eᵢⱼ)` it is the exponential of `ad (f Eᵢⱼ)`. Transvections generate
-`SLₙ(K⸨t⸩)`, and `𝔤` is perfect, so the results on unipotent loops in
+`SLₙ(K⸨t⸩)`, and `𝔤` is perfect, so the results on products of unipotent loops in
 `TauCeti.Algebra.Lie.Current.AdjointLift.Center` apply to all loops.
 
 Consequently a loop preserves every character `χ` of the centre of `Û`, and `SLₙ(K⸨t⸩)` acts
@@ -42,9 +44,9 @@ is not used here, and the results hold at every level.
 * `TauCeti.CurrentAlgebra.specialLinearLoopCompletedEnvelopingAut`: the action of `SLₙ(K⸨t⸩)` on
   `Û`.
 * `TauCeti.CurrentAlgebra.specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction` and
-  `TauCeti.CurrentAlgebra.specialLinearLoopSmoothCentralCharacterMonoidalLeftAction`: the coherent actions of
-  `SLₙ(K⸨t⸩)` on the discrete `Û`-modules and on the smooth `U`-modules with a given central
-  character.
+  `TauCeti.CurrentAlgebra.specialLinearLoopSmoothCentralCharacterMonoidalLeftAction`: the coherent
+  actions of `SLₙ(K⸨t⸩)` on the discrete `Û`-modules and on the smooth `U`-modules with a given
+  central character.
 
 ## Main results
 
@@ -80,7 +82,6 @@ namespace TauCeti.CurrentAlgebra
 section Ring
 
 variable {R : Type*} [CommRing R] (n : ℕ)
-  [Module.Projective R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))]
 
 local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))
 local notation "C" => currentAlgebra R 𝔤
@@ -117,8 +118,7 @@ theorem exists_loopAdjoint_transvection_eq_exp_ad [Algebra ℚ R] [Module ℚ (c
   suffices h : _ from ⟨x, hxm, isNilpotent_ad_of_loopAdjoint_eq_exp_ad h, h⟩
   refine loopAdjoint_eq_exp_ad (adDerivation_eq_exp_ad n _ ?_)
   rw [hxm, counitPointsMulEquiv_eq_pointsMulEquiv, MulEquiv.apply_symm_apply,
-    MulEquiv.apply_symm_apply, nilpotentExp_single_of_ne hij, SpecialLinearGroup.transvection_coe,
-    transvection]
+    MulEquiv.apply_symm_apply, nilpotentExp_single_of_ne hij, SpecialLinearGroup.transvection_coe]
 
 end Ring
 

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Extension.Basic
 public import TauCeti.LinearAlgebra.Finsupp.VectorSpace
 
 import Mathlib.Logic.Equiv.Prod
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 
 /-!
 # Maps between residue central extensions
@@ -50,6 +51,9 @@ A coefficient basis is transported through this equivalence to a basis indexed b
 Over a field the vacuum module is free of rank one over its enveloping algebra
 (`TauCeti.CurrentAlgebra.vacuumPBWEquiv`).
 
+A current which is ad-nilpotent in `L((t))` is ad-nilpotent in the extension
+(`TauCeti.CurrentAlgebra.isNilpotent_ad_ofProd`), because the kernel of the projection is central.
+
 The isomorphism `levelEquiv` for a unit `u` does not identify the representations on which the
 central elements act by `1`: pulling back along it a module on which `K` acts by `1` gives one on
 which `K` acts by `u`.
@@ -83,6 +87,14 @@ variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 
 local notation "C" => currentAlgebra R L
 local notation "Z" => TrivialLieModule R C R
+
+/-- A current which is ad-nilpotent in the formal currents is ad-nilpotent in the residue central
+extension. -/
+theorem isNilpotent_ad_ofProd {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L)
+    (hΦs : Φ.IsSymm) {x : C} (hx : IsNilpotent (ad R C x)) :
+    IsNilpotent (ad R (ofTwoCocycle (twoCocycleOfBilinear R L Φ hΦ hΦs)) (ofProd _ (x, 0))) :=
+  (ofTwoCocycle.proj _).isNilpotent_ad_of_ker_le_center (ofTwoCocycle.ker_proj_le_center _)
+    (by simpa using hx)
 
 section Level
 

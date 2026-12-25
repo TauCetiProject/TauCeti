@@ -56,8 +56,8 @@ theorem SpecialLinearGroup.exists_mem_intLieAlgebra_smul_eq {K : Type*} [CommRin
       (LieAlgebra.ad_nilpotent_of_nilpotent (R := K) hnil), fun X ↦ ?_⟩
     rw [LinearMap.GeneralLinearGroup.ofLinearEquiv_smul, LieEquiv.coe_toLinearEquiv,
       expAd_apply_eq_exp_mul_exp_neg hnil, single_neg, nilpotentExp_single_of_ne t.hij,
-      nilpotentExp_single_of_ne t.hij, t.toSpecialLinearGroup_def, transvection_inv, transvection_coe,
-      transvection_coe, Matrix.transvection, Matrix.transvection]
+      nilpotentExp_single_of_ne t.hij, t.toSpecialLinearGroup_def, transvection_inv,
+      transvection_coe, transvection_coe]
   | one => exact ⟨1, one_mem _, fun X ↦ by simp⟩
   | mul g h _ _ ihg ihh =>
     obtain ⟨φ, hφ, hg⟩ := ihg

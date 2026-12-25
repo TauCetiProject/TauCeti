@@ -25,8 +25,8 @@ The file also records the `(i, j)` entry identity `Matrix.one_add_single_apply_s
 transvection on the standard basis vectors, the column-update formula
 `Matrix.mul_one_add_single_apply` and the unit-pivot elimination formula
 `Matrix.mul_one_add_single_neg_inv_mul_apply_eq_zero` for right multiplication by `1 + c E_{ab}`,
-the exponential formula `Matrix.nilpotentExp_single_of_ne`, by which a transvection is the exponential of a
-nilpotent matrix unit, the determinant `Matrix.det_toSquareBlock_transvection` of a diagonal block
+the exponential formula `Matrix.nilpotentExp_single_of_ne`, by which a transvection is the
+exponential of a nilpotent matrix unit, the determinant `Matrix.det_toSquareBlock_transvection` of a diagonal block
 of a transvection, and
 `TauCeti.exists_map_diagonal_mul_transvection_mul_diagonal_eq_smul_transvection`, which writes a
 scalar multiple of a transvection over a field `K` with entry `x / t` as the image of a
@@ -56,11 +56,12 @@ theorem isNilpotent_single_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Semi
 
 /-- **A transvection is the exponential of a multiple of an off-diagonal matrix unit**:
 `exp (c Eᵢⱼ) = 1 + c Eᵢⱼ` for `i ≠ j`. -/
-theorem nilpotentExp_single_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [CommRing A] [Algebra ℚ A]
-    {i j : n} (hij : i ≠ j) (c : A) : IsNilpotent.exp (single i j c) = transvection i j c := by
+theorem nilpotentExp_single_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [CommRing A]
+    [Algebra ℚ A] {i j : n} (hij : i ≠ j) (c : A) :
+    IsNilpotent.exp (single i j c) = 1 + single i j c := by
   rw [IsNilpotent.exp_eq_sum (k := 2)
     (by rw [pow_two, single_mul_single_of_ne _ _ _ _ hij.symm])]
-  simp [Finset.sum_range_succ, transvection]
+  simp [Finset.sum_range_succ]
 
 /-- The `(i, j)` entry of `1 + Matrix.single i j c` (`i ≠ j`) is `c`. -/
 theorem one_add_single_apply_same {n : Type*} [DecidableEq n] {A : Type*}

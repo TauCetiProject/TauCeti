@@ -91,6 +91,7 @@ theorem exp_eq_zero_of_not_isNilpotent {x : A} (hx : ¬ IsNilpotent x) : exp x =
 
 /-- The exponential is a unit exactly at the nilpotent elements, since its value elsewhere is the
 junk value `0`. -/
+@[simp]
 theorem isUnit_exp_iff {x : A} : IsUnit (exp x) ↔ IsNilpotent x := by
   refine ⟨fun h ↦ by_contra fun hx ↦ hx ?_, isUnit_exp⟩
   rw [exp_eq_zero_of_not_isNilpotent hx, isUnit_zero_iff] at h

@@ -209,6 +209,7 @@ theorem _root_.LieHom.isNilpotent_ad_of_ker_le_center {L' : Type*} [LieRing L'] 
 
 /-- Restricting the scalars of the adjoint action of `x` over `S` gives its adjoint action
 over `R`. -/
+@[simp]
 theorem restrictScalars_ad {S : Type*} [CommRing S] [LieAlgebra S L]
     [LinearMap.CompatibleSMul L L R S] (x : L) : (ad S L x).restrictScalars R = ad R L x :=
   LinearMap.ext fun y ↦ by simp

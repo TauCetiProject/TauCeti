@@ -7,13 +7,9 @@ module
 
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Completion
 public import TauCeti.Algebra.Lie.Current.InnerAutomorphism
-public import TauCeti.Algebra.Lie.InnerAutomorphism
 import TauCeti.Algebra.Lie.AdjointAction.Basic
-import TauCeti.Algebra.Lie.Basic
-import TauCeti.Algebra.Lie.Current.Perfect
-import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.Algebra.Lie.Current.AdjointLift.Unipotent
 import TauCeti.LinearAlgebra.End.Exp
-import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # Unipotent loops fix the centre of the completed enveloping algebra
@@ -26,16 +22,11 @@ completion `Û` (`TauCeti.CurrentAlgebra.loopLift`, `TauCeti.CurrentAlgebra.loop
 unipotent ones fix the centre of `Û` pointwise.
 
 Call a loop `g` unipotent when it acts on the currents by the exponential of `ad x`, for a current
-`x` with `ad x` nilpotent; the points of a root subgroup are examples. Since `IsNilpotent.exp` is
-invertible only at nilpotent elements, the equation `Ad g = exp (ad x)` already implies that `ad x`
-is nilpotent (`TauCeti.CurrentAlgebra.isNilpotent_ad_of_loopAdjoint_eq_exp_ad`). Invariance of `Φ`
-implies that such a `g` preserves `Φ`
-(`TauCeti.CurrentAlgebra.mem_loopFormStabilizer_of_loopAdjoint_eq_exp_ad`). Suppose that `𝔤` is
-perfect. Then the affine action of `g` on `ĝ` is the exponential of `ad (x, 0)`
-(`TauCeti.CurrentAlgebra.loopLift_eq_expAd`): both lift `Ad g` and fix `K`, and such a lift is
-unique. Thus no computation of the logarithmic derivative of `g` is needed. The result on inner
-automorphisms of `Û` (`TauCeti.CurrentAlgebra.apply_eq_self_of_commute_of_exp_ad`) then shows that
-`g` fixes every element of `Û` commuting with `x`, in particular the centre.
+`x` with `ad x` nilpotent; the points of a root subgroup are examples. If `𝔤` is perfect, the affine
+action of such a `g` on `ĝ` is the exponential of `ad (x, 0)`
+(`TauCeti.CurrentAlgebra.loopLift_eq_expAd`). The result on inner automorphisms of `Û`
+(`TauCeti.CurrentAlgebra.apply_eq_self_of_commute_of_exp_ad`) then shows that `g` fixes every
+element of `Û` commuting with `x`, in particular the centre.
 
 Since the elements of a group which fix a given element form a subgroup, the same holds for all
 products of unipotent loops. Over a field of characteristic zero this covers every loop of `SLₙ`,
@@ -45,7 +36,6 @@ central, and a loop may translate them by scalars
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.loopLift_eq_expAd`: the affine action of a unipotent loop is inner.
 * `TauCeti.CurrentAlgebra.loopCompletedEnvelopingAut_apply_eq_self_of_commute`: a unipotent loop
   fixes the elements of `Û` commuting with its generator.
 * `TauCeti.CurrentAlgebra.loopCompletedEnvelopingAut_apply_eq_self_of_mem_closure`: products of
@@ -64,7 +54,7 @@ noncomputable section
 
 open scoped LaurentSeries
 open LieAlgebra TauCeti.UniversalEnvelopingAlgebra TauCeti.LieAlgebra WithConv
-open LieAlgebra.ofTwoCocycle (centralElement envelopingι)
+open LieAlgebra.ofTwoCocycle (envelopingι)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
 -- `R`-algebra structure on loops of `TauCeti.HopfAlgebra.loopGroup`.
@@ -79,93 +69,12 @@ variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
 
 local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
 local notation "C" => currentAlgebra R 𝔤
-local notation "e" => Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := R⸨X⸩)
-
-/-! ### Unipotent loops -/
-
-/-- If a loop acts on currents by the exponential of `ad x`, then `ad x` is nilpotent: the action is
-invertible, and `IsNilpotent.exp` is invertible only at nilpotent elements. -/
-theorem isNilpotent_ad_of_loopAdjoint_eq_exp_ad [Module ℚ (currentAlgebra R 𝔤)]
-    {g : WithConv (H →ₐ[R] R⸨X⸩)} {x : C}
-    (hg : ∀ u, loopAdjoint R H g u = IsNilpotent.exp (ad R⸨X⸩ C x) u) :
-    IsNilpotent (ad R⸨X⸩ C x) := by
-  rw [← IsNilpotent.isUnit_exp_iff, Module.End.isUnit_iff, ← funext hg]
-  exact (loopAdjoint R H g).bijective
-
-/-- If the adjoint action of a loop `g` on Laurent-valued tangent vectors is the exponential of
-`ad (e x)`, for the tangent vector `e x` corresponding to a current `x`, then its adjoint action on
-currents is the exponential of `ad x`. -/
-theorem loopAdjoint_eq_exp_ad [Module ℚ (currentAlgebra R 𝔤)]
-    [Module ℚ (Derivation R H (Bialgebra.CounitAlgebra R H R⸨X⸩))]
-    {g : WithConv (H →ₐ[R] R⸨X⸩)} {x : C}
-    (hg : ∀ d, Derivation.adDerivation R⸨X⸩
-      ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R⸨X⸩).symm g) d =
-        IsNilpotent.exp (ad R⸨X⸩ _ (e x)) d) (u : C) :
-    loopAdjoint R H g u = IsNilpotent.exp (ad R⸨X⸩ C x) u := by
-  let e' := Derivation.tangentScalarExtensionLieEquiv (R := R) (H := H) (B := R⸨X⸩)
-  have he (u : C) : e' u = e u := Derivation.tangentScalarExtensionLieEquiv_apply u
-  -- The exponential is conjugate to the action of `g` on currents, so it is invertible.
-  have hx' : IsNilpotent (ad R⸨X⸩ _ (e x)) := by
-    rw [← IsNilpotent.isUnit_exp_iff, Module.End.isUnit_iff, ← funext hg,
-      ← (e).bijective.of_comp_iff]
-    simp only [Function.comp_def, ← tangentScalarExtensionEquiv_loopAdjoint]
-    exact (e).bijective.comp (loopAdjoint R H g).bijective
-  have hx : IsNilpotent (ad R⸨X⸩ C x) := by
-    rwa [← he, LieEquiv.isNilpotent_ad_apply_iff] at hx'
-  apply (e).injective
-  rw [tangentScalarExtensionEquiv_loopAdjoint, hg]
-  exact (Module.End.map_exp _ hx hx' e (fun v ↦ by
-    simp only [ad_apply, Derivation.tangentScalarExtensionEquiv_bracket]) u).symm
 
 variable [Algebra ℚ R] [Module ℚ (currentAlgebra R (Module.Dual R (Bialgebra.CotangentSpace R H)))]
   {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
-  (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R H)))
-
-omit [Algebra ℚ R] in
-include hΦ in
-/-- **Unipotent loops preserve every invariant form.** A loop acting on currents by the exponential
-of `ad x`, for a current `x`, preserves the Laurent-bilinear extension of every invariant form on
-the Lie algebra. -/
-theorem mem_loopFormStabilizer_of_loopAdjoint_eq_exp_ad {g : WithConv (H →ₐ[R] R⸨X⸩)} {x : C}
-    (hg : ∀ u, loopAdjoint R H g u = IsNilpotent.exp (ad R⸨X⸩ C x) u) :
-    g ∈ loopFormStabilizer R H Φ := by
-  rw [mem_loopFormStabilizer_iff]
-  intro u v
-  rw [hg, hg]
-  exact (hΦ.baseChange R⸨X⸩).apply_nilpotentExp_toEnd_apply_nilpotentExp_toEnd
-    (isNilpotent_ad_of_loopAdjoint_eq_exp_ad hg) u v
-
-variable (hΦs : Φ.IsSymm)
+  (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R H))) (hΦs : Φ.IsSymm)
 
 local notation "EΦ" => LieAlgebra.ofTwoCocycle (twoCocycleOfBilinear R 𝔤 Φ hΦ hΦs)
-
-omit [Algebra ℚ R] in
-/-- **The affine action of a unipotent loop is inner.** Suppose that the Lie algebra of the group is
-perfect and that the loop `g` acts on currents by the exponential of `ad x` for an ad-nilpotent
-current `x`. Then the affine action of `g` on the residue central extension is the exponential of
-the adjoint action of `(x, 0)`. In particular the central correction by the logarithmic derivative
-of `g` is the one produced by the brackets of the extension. -/
-theorem loopLift_eq_expAd [LieAlgebra ℚ (LieAlgebra.ofTwoCocycle (twoCocycleOfBilinear R
-      (Module.Dual R (Bialgebra.CotangentSpace R H)) Φ hΦ hΦs))]
-    (hperfect : derivedSeries R 𝔤 1 = ⊤) {g : loopFormStabilizer R H Φ} {x : C}
-    (hx : IsNilpotent (ad R C x))
-    (hg : ∀ u, loopAdjoint R H g u = IsNilpotent.exp (ad R C x) u) :
-    loopLift hΦ hΦs g = expAd (ofProd _ (x, 0))
-      (isNilpotent_ad_ofProd hΦ hΦs hx).exists_pow_apply_eq_zero := by
-  have hnil := isNilpotent_ad_ofProd hΦ hΦs hx
-  refine LieEquiv.ext fun v ↦ LieHom.congr_fun (lieHom_eq_of_comp_eq_of_ker_le_center
-    (f := (loopLift hΦ hΦs g).toLieHom) (g := (expAd _ hnil.exists_pow_apply_eq_zero).toLieHom)
-    hperfect _ (ofTwoCocycle.ker_proj_le_center _) (LieHom.ext fun v ↦ ?_) ?_) v
-  · rw [LieHom.comp_apply, LieHom.comp_apply, LieEquiv.coe_toLieHom, LieEquiv.coe_toLieHom,
-      proj_loopLift, hg, expAd_apply _ hnil]
-    refine (Module.End.map_exp _ hnil hx _ (fun w ↦ ?_) v).symm
-    rw [ad_apply, ad_apply, LieHom.map_lie, ofTwoCocycle.proj_apply _ (ofProd _ _),
-      Equiv.symm_apply_apply]
-  · rw [LieEquiv.coe_toLieHom, LieEquiv.coe_toLieHom, loopLift_centralElement,
-      expAd_apply_of_lie_eq_zero]
-    exact (LieModule.mem_maxTrivSubmodule R _ _ _).1 (ofTwoCocycle.centralElement_mem_center _) _
-
-/-! ### The action on the completed enveloping algebra -/
 
 /-- **A unipotent loop fixes the elements commuting with its generator.** Suppose that the Lie
 algebra of the group is perfect and that the loop `g` acts on currents by the exponential of `ad x`
