@@ -205,7 +205,7 @@ variable [∀ i, Nontrivial (A i)]
 /-- The quotient of the bounded product of nonzero unital C⋆-algebras by its `c₀` ideal is a
 unital C⋆-algebra. -/
 -- `inferInstanceAs` states the fields for the type `QuotientC0 A` instead of the quotient it
--- unfolds to; otherwise an assumed `StarOrderedRing (QuotientC0 A)` is not found by instance search.
+-- unfolds to. Otherwise instance search does not find an assumed `StarOrderedRing (QuotientC0 A)`.
 noncomputable instance instCStarAlgebra : CStarAlgebra (QuotientC0 A) :=
   inferInstanceAs (CStarAlgebra (lp A ∞ ⧸ c0Ideal A))
 
