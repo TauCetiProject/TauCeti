@@ -46,7 +46,7 @@ field**. It is tangent to the gauge classes: its first-order flow is a gauge tra
 
 * `TauCeti.ProjectiveGeneralLinear.eq_operGaugeGenerator_iff`: the traceless matrices whose
   infinitesimal gauge transformation preserves the canonical form are the `x_a`.
-* `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_infinitesimal`: the gauge
+* `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_eq_add_operLieDeriv`: the gauge
   transformation `1 - e x_a` sends the oper with coordinate `q` to that with coordinate
   `q + e P_q(a)`.
 * `TauCeti.ProjectiveGeneralLinear.residueProductPairing_operLieDeriv_eq_neg_swap`: `P_q` is skew.
@@ -103,10 +103,22 @@ theorem operGaugeGenerator_def (q a : B) :
     operGaugeGenerator D q a =
       !![-(⅟(2 : B) * D a), q * a - ⅟(2 : B) * D (D a); a, ⅟(2 : B) * D a] := (rfl)
 
+@[simp]
+theorem operGaugeGenerator_apply_zero_zero (q a : B) :
+    operGaugeGenerator D q a 0 0 = -(⅟(2 : B) * D a) := by simp [operGaugeGenerator_def]
+
+@[simp]
+theorem operGaugeGenerator_apply_zero_one (q a : B) :
+    operGaugeGenerator D q a 0 1 = q * a - ⅟(2 : B) * D (D a) := by simp [operGaugeGenerator_def]
+
 /-- The lower left entry of `x_a` is `a`. -/
 @[simp]
 theorem operGaugeGenerator_apply_one_zero (q a : B) : operGaugeGenerator D q a 1 0 = a := by
   simp [operGaugeGenerator_def]
+
+@[simp]
+theorem operGaugeGenerator_apply_one_one (q a : B) :
+    operGaugeGenerator D q a 1 1 = ⅟(2 : B) * D a := by simp [operGaugeGenerator_def]
 
 /-- `x_a` is traceless. -/
 @[simp]
@@ -196,7 +208,7 @@ variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
 /-- A gauge transformation of the form `1 - e x_a`, `e² = 0`, sends the oper with coordinate `q` to
 the oper with coordinate `q + e P_q(a)`. -/
-theorem pointGauge_operTangent_infinitesimal {e : R} (he : e ^ 2 = 0) (a q : R⸨X⸩)
+theorem pointGauge_operTangent_eq_add_operLieDeriv {e : R} (he : e ^ 2 = 0) (a q : R⸨X⸩)
     {g : GL (Fin 2) R⸨X⸩} (hg : (g : Matrix (Fin 2) (Fin 2) R⸨X⸩) =
       1 - (HahnSeries.C e : R⸨X⸩) • operGaugeGenerator (laurentSeriesAlgebraDerivation R) q a) :
     (laurentSeriesAlgebraDerivation R).pointGauge (pointOfMatrix 2 g) (operTangent R q) =
@@ -209,7 +221,7 @@ theorem pointGauge_operTangent_infinitesimal {e : R} (he : e ^ 2 = 0) (a q : R�
 /-- **`P_q(a)` is tangent to the gauge classes**: if `e² = 0`, the matrix `1 - e x_a` is invertible,
 and its gauge transformation sends the oper with coordinate `q` to the oper with coordinate
 `q + e P_q(a)`. -/
-theorem exists_pointGauge_operTangent_infinitesimal {e : R} (he : e ^ 2 = 0) (a q : R⸨X⸩) :
+theorem exists_pointGauge_operTangent_eq_add_operLieDeriv {e : R} (he : e ^ 2 = 0) (a q : R⸨X⸩) :
     ∃ g : GL (Fin 2) R⸨X⸩,
       (g : Matrix (Fin 2) (Fin 2) R⸨X⸩) = 1 - (HahnSeries.C e : R⸨X⸩) •
         operGaugeGenerator (laurentSeriesAlgebraDerivation R) q a ∧
@@ -218,7 +230,7 @@ theorem exists_pointGauge_operTangent_infinitesimal {e : R} (he : e ^ 2 = 0) (a 
   have hu : IsUnit (1 - (HahnSeries.C e : R⸨X⸩) •
       operGaugeGenerator (laurentSeriesAlgebraDerivation R) q a) :=
     IsNilpotent.isUnit_one_sub ⟨2, by rw [smul_pow, ← map_pow, he, map_zero, zero_smul]⟩
-  exact ⟨hu.unit, hu.unit_spec, pointGauge_operTangent_infinitesimal he a q hu.unit_spec⟩
+  exact ⟨hu.unit, hu.unit_spec, pointGauge_operTangent_eq_add_operLieDeriv he a q hu.unit_spec⟩
 
 /-- The pairing of `P_q(a)` with `b` is
 `Res(b P_q(a) dX) = Res(q (a' b - a b') dX) - (1/2) Res(b d(a''))`. The first term is linear in `q`,
@@ -300,7 +312,7 @@ theorem exists_pointGauge_operTangent_eq_kdv {e : R} (he : e ^ 2 = 0) (q : R⸨X
       (laurentSeriesAlgebraDerivation R).pointGauge (pointOfMatrix 2 g) (operTangent R q) =
         operTangent R (q + HahnSeries.C e *
           (6 * (q * LaurentSeries.derivative R q) - (LaurentSeries.derivative R)^[3] q)) := by
-  obtain ⟨g, hg, h⟩ := exists_pointGauge_operTangent_infinitesimal he (2 * q) q
+  obtain ⟨g, hg, h⟩ := exists_pointGauge_operTangent_eq_add_operLieDeriv he (2 * q) q
   exact ⟨g, hg, by rw [h, operLieDeriv_two_mul_self]⟩
 
 end Laurent
