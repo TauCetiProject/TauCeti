@@ -90,6 +90,18 @@ theorem path_ext {f g : Square R V i j →ₗ[R] P}
   refine linearMap_ext R fun x => TensorProduct.ext' fun a b => ?_
   simpa only [LinearMap.comp_apply, path_eq_lof] using h x a b
 
+/-- Induction on sums of composable pure tensors. -/
+@[elab_as_elim]
+theorem path_induction_on {p : Square R V i j → Prop}
+    (t : Square R V i j) (zero : p 0)
+    (pair : ∀ x (a : V x j) (b : V i x), p (path R x a b))
+    (add : ∀ x y, p x → p y → p (x + y)) : p t := by
+  classical
+  refine DirectSum.induction_on t zero (fun x z => ?_) add
+  induction z using TensorProduct.inductionOn with
+  | tmul a b => simpa only [path_eq_lof, lof_eq_of] using pair x a b
+  | add z w hz hw => rw [map_add]; exact add _ _ hz hw
+
 /-- The linear map induced by a family of bilinear operations on composable arrows. -/
 def lift (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) : Square R V i j →ₗ[R] P :=
   letI := Classical.typeDecidableEq ι

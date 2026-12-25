@@ -259,14 +259,9 @@ theorem exists_conjTranspose_mul_mul_eq_diagonal {ζ₄ ζ₇ : E} (h₄ : IsPri
     (hX : Xᴴ * J.map (algebraMap E _) * X =
       diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E × 𝔸ᶠ[E])) :
     ∃ A : Matrix n n E, Aᴴ * J * A = diagonal fun i ↦ ((s i : ℤ) : E) := by
-  -- `J` is hermitian: `X` is invertible, and `diag(s)` is hermitian.
-  have hXu : IsUnit X := isUnit_of_mul_isUnit_right
-    (hX ▸ TauCeti.isUnit_diagonal_intCast_units (R := InfiniteAdeleRing E × 𝔸ᶠ[E]) s)
-  have hJ : J.IsHermitian := (isHermitian_map_iff (fun x ↦ algebraMap_star_comm x)
-    (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E])).injective).1
-    (hXu.isSelfAdjoint_conjugate_iff'.1 (by
-      rw [star_eq_conjTranspose, hX]
-      exact isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ star_intCast _)))
+  have hJ : J.IsHermitian := TauCeti.isHermitian_of_star_mul_map_mul_eq_diagonal
+    (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E])) (fun x ↦ algebraMap_star_comm x) (X := X) s
+    (by rwa [star_eq_conjTranspose])
   have hrep (K : Matrix n n E) (hK : Kᴴ = K) (z : Matrix n Unit (InfiniteAdeleRing E × 𝔸ᶠ[E]))
       (hz : zᴴ * K.map (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E])) * z = 1) :
       ∃ w : Matrix n Unit E, wᴴ * K * w = 1 := by

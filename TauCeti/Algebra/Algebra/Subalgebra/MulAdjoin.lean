@@ -20,12 +20,45 @@ are the exchange steps of a triangular decomposition; the typical hypothesis is 
 
 ## Main results
 
+* `Subalgebra.toSubmodule_mul_mul_mul_le`, `Subalgebra.toSubmodule_mul_mul_mul_le_of_mul_le`: the
+  product `N · T · P` is stable under left multiplication by the subalgebra `N`, and by the
+  subalgebra `T` if `T · N ≤ N · T`.
+* `Subalgebra.mul_mul_le_toSubmodule`: a product of three submodules of a subalgebra is contained in
+  the subalgebra.
 * `Submodule.mul_toSubmodule_adjoin_le`: from `t g ∈ N · T`, `T · N ≤ N · T`.
 * `Submodule.toSubmodule_adjoin_mul_le`: from `g t ∈ T · N`, `N · T ≤ T · N`, by transporting the
   first statement through the opposite algebra.
 -/
 
 public section
+
+namespace Subalgebra
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- For a subalgebra `N` and submodules `T` and `P`, the product `N · T · P` is stable under left
+multiplication by `N`. -/
+theorem toSubmodule_mul_mul_mul_le (N : Subalgebra R A) (T P : Submodule R A) :
+    toSubmodule N * (toSubmodule N * T * P) ≤ toSubmodule N * T * P := by
+  rw [← mul_assoc, ← mul_assoc, (isIdempotentElem_toSubmodule N).eq]
+
+/-- If a subalgebra `T` satisfies `T · N ≤ N · T`, then the product `N · T · P` is stable under left
+multiplication by `T`. -/
+theorem toSubmodule_mul_mul_mul_le_of_mul_le {T : Subalgebra R A} {N : Submodule R A}
+    (h : toSubmodule T * N ≤ N * toSubmodule T) (P : Submodule R A) :
+    toSubmodule T * (N * toSubmodule T * P) ≤ N * toSubmodule T * P := calc
+  _ = toSubmodule T * N * toSubmodule T * P := by simp only [mul_assoc]
+  _ ≤ N * toSubmodule T * toSubmodule T * P := by gcongr
+  _ = N * toSubmodule T * P := by rw [mul_assoc N, (isIdempotentElem_toSubmodule T).eq]
+
+/-- A product of three submodules of a subalgebra is contained in the subalgebra. -/
+theorem mul_mul_le_toSubmodule {S : Subalgebra R A} {N T P : Submodule R A}
+    (hN : N ≤ toSubmodule S) (hT : T ≤ toSubmodule S) (hP : P ≤ toSubmodule S) :
+    N * T * P ≤ toSubmodule S := calc
+  _ ≤ toSubmodule S * toSubmodule S * toSubmodule S := by gcongr
+  _ = toSubmodule S := by simp only [(isIdempotentElem_toSubmodule S).eq]
+
+end Subalgebra
 
 namespace Submodule
 

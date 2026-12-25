@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Transvect
 Over a commutative ring `k`, the automorphisms of a constant map from `ℙ¹_k` with no markings are
 those of the source curve (`TauCeti.AlgebraicGeometry.PrestableMap.autConstMulEquiv`), and
 `PGL₂(k)` acts faithfully on `ℙ¹_k` over `Spec k`
-(`TauCeti.AlgebraicGeometry.projectiveLine.projGenLinAut_injective`). So `PGL₂(k)` embeds in the
+(`Matrix.ProjGenLinGroup.symmetricAlgebraAut_fin_two_injective`). So `PGL₂(k)` embeds in the
 automorphism group of the constant map. Over an infinite commutative ring this group is infinite:
 the transvections `[[1, a], [0, 1]]` give pairwise distinct classes in `PGL₂(k)`
 (`Matrix.ProjGenLinGroup.mk_transvection_injective`).
@@ -40,28 +40,32 @@ prestable family. -/
 def projGenLinAutFamily :
     Matrix.ProjGenLinGroup (Fin 2) k →* Aut (projectiveLinePointedPrestableFamily k) where
   toFun g := .of <| PointedPrestableFamily.isoMk
-    (projectiveLineFamilyTotalIso k ≪≫ (projGenLinAut k g).asIso ≪≫
+    (projectiveLineFamilyTotalIso k ≪≫
+      (Matrix.ProjGenLinGroup.symmetricAlgebraAut k (Fin 2) g).asIso ≪≫
       (projectiveLineFamilyTotalIso k).symm)
     (by
       simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc]
       rw [← projectiveLineFamilyTotalIso_hom_over, Iso.inv_hom_id_assoc,
-        projGenLinAut_hom_over])
+        SymmetricAlgebra.over_eq_projToSpec,
+        Matrix.ProjGenLinGroup.symmetricAlgebraAut_hom_projToSpec])
     fun i ↦ i.elim0
   map_one' := Aut.ext (Iso.ext (PointedPrestableFamily.hom_ext (by simp)))
   map_mul' g h := Aut.ext (Iso.ext (PointedPrestableFamily.hom_ext (by simp)))
 
-/-- The automorphism of the total space given by `projGenLinAutFamily` is `projGenLinAut`, read
-through the identification of the total space with `ℙ¹_k`. -/
+/-- The automorphism of the total space given by `projGenLinAutFamily` is the projective scheme
+action, read through the identification of the total space with `ℙ¹_k`. -/
 @[simp]
 theorem projGenLinAutFamily_hom_hom (g : Matrix.ProjGenLinGroup (Fin 2) k) :
     (projGenLinAutFamily k g).asIso.hom.hom = (projectiveLineFamilyTotalIso k).hom ≫
-      (projGenLinAut k g).asIso.hom ≫ (projectiveLineFamilyTotalIso k).inv := by
+      (Matrix.ProjGenLinGroup.symmetricAlgebraAut k (Fin 2) g).asIso.hom ≫
+        (projectiveLineFamilyTotalIso k).inv := by
   simp only [projGenLinAutFamily, MonoidHom.coe_mk, OneHom.coe_mk,
     PointedPrestableFamily.isoMk_hom_hom, Iso.trans_hom, Iso.symm_hom]
 
 /-- The action of `PGL₂(k)` on the pointed projective line is faithful. -/
 theorem projGenLinAutFamily_injective : Function.Injective (projGenLinAutFamily k) := by
-  refine (injective_iff_map_eq_one _).2 fun g hg ↦ projGenLinAut_injective k ?_
+  refine (injective_iff_map_eq_one _).2 fun g hg ↦
+    Matrix.ProjGenLinGroup.symmetricAlgebraAut_fin_two_injective k ?_
   refine Aut.ext (Iso.ext ?_)
   have h := congr(($hg).asIso.hom.hom)
   rw [projGenLinAutFamily_hom_hom] at h

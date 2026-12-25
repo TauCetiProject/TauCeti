@@ -56,6 +56,8 @@ question about `⟨1, -a, -b, ab⟩`.
 * `QuaternionAlgebra.isUnit_iff_normForm_isUnit`: a quaternion is invertible exactly when its norm
   is, and `QuaternionAlgebra.anisotropic_normForm_iff`: over a field, a quaternion algebra is a
   division algebra exactly when its norm form is anisotropic.
+* `QuaternionAlgebra.isDomain_iff_anisotropic_normForm`: over a domain, a quaternion algebra has no
+  zero divisors exactly when its norm form is anisotropic.
 * `QuaternionAlgebra.equivalent_normForm_weightedSumSquares`: the norm form of `ℍ[R,a,b]` is the
   diagonal form `⟨1, -a, -b, ab⟩`, with the explicit isometry
   `QuaternionAlgebra.normFormIsometryEquivWeightedSumSquares`.
@@ -174,6 +176,19 @@ in the sense that every nonzero element is invertible, exactly when its norm for
 theorem anisotropic_normForm_iff {K : Type*} [Field K] (c₁ c₂ c₃ : K) :
     (normForm c₁ c₂ c₃).Anisotropic ↔ ∀ x : ℍ[K,c₁,c₂,c₃], x ≠ 0 → IsUnit x := by
   simp only [Anisotropic, isUnit_iff_normForm_isUnit, isUnit_iff_ne_zero, ne_eq, not_imp_not]
+
+/-- **Zero divisors, by the norm form.** A quaternion algebra over a domain has no zero divisors
+exactly when its norm form is anisotropic. -/
+theorem isDomain_iff_anisotropic_normForm [IsDomain R] :
+    IsDomain ℍ[R,c₁,c₂,c₃] ↔ (normForm c₁ c₂ c₃).Anisotropic := by
+  refine ⟨fun _ x hx ↦ ?_, fun h ↦ ?_⟩
+  · have h : x * star x = 0 := by rw [self_mul_star, hx, coe_zero]
+    simpa using h
+  · have : NoZeroDivisors ℍ[R,c₁,c₂,c₃] := ⟨fun {x y} hxy ↦ by
+      have hn : normForm c₁ c₂ c₃ x * normForm c₁ c₂ c₃ y = 0 := by
+        rw [← normForm_mul, hxy, QuadraticMap.map_zero]
+      exact (mul_eq_zero.1 hn).imp (h x) (h y)⟩
+    exact NoZeroDivisors.to_isDomain _
 
 section Diagonal
 

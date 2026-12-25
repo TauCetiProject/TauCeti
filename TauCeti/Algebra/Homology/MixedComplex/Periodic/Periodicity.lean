@@ -45,6 +45,8 @@ is the colimit of the reindexed stages since restriction of complexes preserves 
 * `TauCeti.MixedComplex.periodicCyclicHomologyU`: the map `u : HP_n(M) ⟶ HP_{n - 2}(M)`.
 * `TauCeti.MixedComplex.periodicCyclicHomologyUIso`: the periodicity isomorphism
   `HP_n(M) ≅ HP_{n - 2}(M)`.
+* `TauCeti.MixedComplex.periodicCyclicHomologyUNatTrans`: the map `u : HP_n ⟶ HP_{n - 2}` as a
+  natural transformation.
 
 ## Main results
 
@@ -371,6 +373,26 @@ theorem periodicCyclicHomologyU_naturality (f : M ⟶ N) (n : ℤ) :
     ← HomologicalComplex.homologyMap_comp, ← periodicCyclicU_naturality,
     HomologicalComplex.homologyMap_comp,
     ChainComplex.homologyMap_restrictionAddHomologyIso_inv_assoc]
+
+variable (C) in
+/-- The map `u : HP_n ⟶ HP_{n - 2}` as a natural transformation between functors on mixed
+complexes. -/
+noncomputable def periodicCyclicHomologyUNatTrans (n : ℤ) :
+    periodicCyclicFunctor C ⋙ HomologicalComplex.homologyFunctor C _ n ⟶
+      periodicCyclicFunctor C ⋙ HomologicalComplex.homologyFunctor C _ (n - 2) where
+  app M := M.periodicCyclicHomologyU n
+  naturality _ _ f := (periodicCyclicHomologyU_naturality f n).symm
+
+variable (M) in
+@[simp]
+lemma periodicCyclicHomologyUNatTrans_app (n : ℤ) :
+    (periodicCyclicHomologyUNatTrans C n).app M = M.periodicCyclicHomologyU n := (rfl)
+
+instance (n : ℤ) : IsIso (periodicCyclicHomologyUNatTrans C n) :=
+  have (M : MixedComplex C) : IsIso ((periodicCyclicHomologyUNatTrans C n).app M) := by
+    rw [periodicCyclicHomologyUNatTrans_app]
+    exact inferInstanceAs (IsIso (M.periodicCyclicHomologyU n))
+  NatIso.isIso_of_isIso_app _
 
 end Homology
 

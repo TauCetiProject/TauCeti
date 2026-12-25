@@ -111,7 +111,9 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   preserves the pairing of roots and coroots.
 * `RootPairing.finite_aut` proves that the automorphism group of a finite root system is
   finite, and `RootPairing.finite_subgroup_aut` deduces the same for every subgroup of it.
-* `RootPairing.finite_weylGroup` is the resulting finiteness theorem for the Weyl group.
+* `RootPairing.finite_weylGroup` is the resulting finiteness theorem for the Weyl group, and
+  `RootPairing.finite_weylGroup_of_isAnisotropic` the one for a finite anisotropic root pairing
+  whose roots need not span.
 -/
 
 public section
@@ -802,6 +804,15 @@ theorem card_subgroup_aut_le_factorial [P.IsRootSystem] (G : Subgroup P.Aut) :
     Nat.card G ≤ Nat.factorial (Nat.card ι) :=
   card_subgroup_aut_le_factorial_of_span_eq_top P
     (IsRootSystem.span_root_eq_top (P := P)) G
+
+omit [Finite ι] in
+/-- **The Weyl group of a finite anisotropic root pairing over a domain is finite**, whether or not
+the roots span: an element fixing every root is the identity. -/
+theorem finite_weylGroup_of_isAnisotropic [Fintype ι] [IsDomain R] [P.IsAnisotropic] :
+    Finite P.weylGroup :=
+  .of_injective P.weylGroupToPerm <| (injective_iff_map_eq_one _).mpr fun _ hw ↦
+    weylGroup.eq_one_of_forall_smul_root_eq fun i ↦ by
+      rw [weylGroup_apply_root, hw, Equiv.Perm.one_apply]
 
 /-- If the roots span, the Weyl group is finite when the root index type is finite. -/
 theorem finite_weylGroup_of_span_eq_top
