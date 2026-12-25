@@ -22,9 +22,10 @@ For an integral point `u` of the finite unitary group at `(i, n)`, reduce it mod
 modulus `𝔪`, extend the reduction by the identity along the embedding `GridIndex.castSucc` of the
 node `(0, n)` into `(0, n + 1)`, and lift the extension to an integral point `k'` at `(i, n + 1)`;
 this is possible since `𝔪` is conjugation-free. The pair `(u, k')` fixes the point datum of the
-embedding, so it acts on the datum of the lift through the pair character, and
-`R(k') ∘ L = c • L ∘ R(u)` for a scalar `c` of modulus `1` (when the datum is not an arrow,
-`L = 0` and `c = 1`). At every place of `𝔪` at which `u` reduces to `1`, so does `k'`.
+embedding, so it acts on the datum of the lift through the pair character `χ`, and
+`R(k') ∘ L = c • L ∘ R(u)` for the scalar `c = χ(u, k')` of modulus `1` (when the datum is not an
+arrow, `L = 0` and the law is trivial). At every place of `𝔪` at which `u` reduces to `1`, so does
+`k'`.
 
 For the lower chain (row `0` of the triangle `false`) this says that the lifts move with the
 integral points of the level of the twist `ξ`, those reducing to `1` at the places of `ξ`.
@@ -122,8 +123,8 @@ theorem toRepresentation_triangleLift_eq_smul {m : ℕ} {z : Bool} {i n : ℕ}
 `L` from the node `(i, n)` to `(i, n + 1)` of the triangle `z` and every integral point `u` at
 `(i, n)`, there are an integral point `k'` at `(i, n + 1)` and a scalar `c` of modulus `1` with
 `R(k') ∘ L = c • L ∘ R(u)`, and `k'` reduces to `1` at every place of the triangle modulus at
-which `u` reduces to `1`. The point `k'` lifts the extension of the reduction of `u` by the
-identity, and `c` is the pair character at `(u, k')` (`toRepresentation_triangleLift_eq_smul`). -/
+which `u` reduces to `1`. For a given intertwining pair, `toRepresentation_triangleLift_eq_smul`
+gives the scalar explicitly as the pair character. -/
 theorem exists_toRepresentation_triangleLift_eq_smul {m : ℕ} {z : Bool} {i n : ℕ}
     {υ : U →ₜ* Circle} {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
     {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
@@ -157,8 +158,9 @@ theorem exists_toRepresentation_triangleLift_eq_smul {m : ℕ} {z : Bool} {i n :
   · -- At a place of the modulus, the reduction of `k'` is the extension by `1` of that of `u`.
     rw [← D.triangleRayModulus_finitePart z ξ] at hw
     rw [integralAdelicUnitaryGroup.residueProj_eq_map_integralAdelicUnitaryReduction hw] at hw1 ⊢
-    rw [hk']
-    exact (f.extendGL_map _ red).symm.trans ((congrArg (f.extendGL _) hw1).trans (map_one _))
+    -- `GeneralLinearGroup.map` is the `Units.map` in which `extendGL_map` is stated.
+    simp only [Matrix.GeneralLinearGroup.map] at hw1 ⊢
+    rw [hk', ← f.extendGL_map, hw1, map_one]
   · refine toRepresentation_triangleLift_eq_smul h₄ h₇ W T hu k'.prop ?_ y
     rw [Subtype.coe_eta, hk']
     exact f.coe_extendGL_mul_submatrix_one red
