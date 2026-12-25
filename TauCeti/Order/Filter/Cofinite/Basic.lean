@@ -35,10 +35,10 @@ On a sigma type with finitely many components, convergence along the cofinite fi
 on each component (`Filter.tendsto_cofinite_sigma_iff`); for instance, the row norms of an operator
 into a finite sum of coefficient models tend to zero when they do on each summand.
 
-For subsets `F x` of a dense linear order without a largest element, the number of points above a
-generic `t` is eventually constant along a filter if this holds for the property of having no point
-above a generic `t`, and for the property of having exactly one point in `(t, s]` for generic `t`
-and `s` (`Filter.eventually_encard_inter_Ioi_eq`).
+Let `A` be a finite subset of a dense linear order without a largest element, and let `F x` be
+subsets of it. For generic `t`, eventually along a filter `F x` has as many points above `t` as `A`,
+provided that for generic `t` and `s` eventually `F x` has no point above `t` if `A` has none, and
+exactly one point in `(t, s]` if `A` has exactly one (`Filter.eventually_encard_inter_Ioi_eq`).
 -/
 
 public section

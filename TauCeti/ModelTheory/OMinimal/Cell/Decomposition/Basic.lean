@@ -42,6 +42,10 @@ theorem is proved by constructing decompositions in this way.
   partition into cells.
 * `TauCeti.OMinimalStructure.IsCellDecomposition.sUnion_sep_subset`: a set that contains or misses
   each cell of a decomposition is the union of the cells it contains.
+* `TauCeti.OMinimalStructure.IsDefinableStack.isCell_image_cylinder_sectionSet`,
+  `TauCeti.OMinimalStructure.IsDefinableStack.isCell_image_cylinder_sectorSet`: over a cell of
+  dimension `d`, the graphs of a definable stack are cells of dimension `d` and its bands are cells
+  of dimension `d + 1`.
 * `TauCeti.OMinimalStructure.IsCellDecomposition.biUnion_stackCells`: the graphs and bands of
   definable stacks over the cells of a decomposition of `Rⁿ` form a decomposition of `Rⁿ⁺¹`.
 
@@ -173,42 +177,53 @@ theorem finCons (h : S.IsDefinableStack C θ) {f : (Fin n → R) → R} (hf : S.
     rw [← Function.comp_def fun g : (Fin n → R) → R => g x, Fin.comp_cons]
     exact Fin.strictMono_cons.2 ⟨hlt x hx, h.strictMono x hx⟩
 
+/-- The graphs of a definable stack over a cell of dimension `d` are cells of dimension `d`. -/
+theorem isCell_image_cylinder_sectionSet (h : S.IsDefinableStack C θ) (hC : S.IsCell n d C)
+    (i : Fin k) :
+    S.IsCell (n + 1) d (cylinder C '' sectionSet (fun i => C.domRestrict (θ i)) i) := by
+  rw [image_cylinder_sectionSet_domRestrict]
+  exact hC.graph _ (h.definableFunOn i) (h.continuousOn i)
+
+/-- The bands of a definable stack over a cell of dimension `d` are cells of dimension `d + 1`. -/
+theorem isCell_image_cylinder_sectorSet (h : S.IsDefinableStack C θ) (hC : S.IsCell n d C)
+    (j : Fin (k + 1)) :
+    S.IsCell (n + 1) (d + 1) (cylinder C '' sectorSet (fun i => C.domRestrict (θ i)) j) := by
+  obtain ⟨l, hl⟩ : ∃ l : Option ((Fin n → R) → R), ∀ f, f ∈ l ↔ ∃ i, i.succ = j ∧ θ i = f := by
+    cases j using Fin.cases with
+    | zero => exact ⟨none, by simp⟩
+    | succ i => exact ⟨some (θ i), by simp⟩
+  obtain ⟨u, hu⟩ : ∃ u : Option ((Fin n → R) → R),
+      ∀ f, f ∈ u ↔ ∃ i, i.castSucc = j ∧ θ i = f := by
+    cases j using Fin.lastCases with
+    | last => exact ⟨none, by simp⟩
+    | cast i => exact ⟨some (θ i), by simp⟩
+  convert hC.band l u ?_ ?_ ?_ using 1
+  · ext x
+    rw [mem_image_cylinder]
+    have hm (x : C) : Monotone fun i => C.domRestrict (θ i) x :=
+      (h.strictMono x x.property).monotone
+    simp only [hl, hu]
+    refine ⟨fun ⟨hx, hz⟩ => ?_, fun ⟨hx, h₁, h₂⟩ =>
+      ⟨hx, (mem_sectorSet_iff_of_monotone hm).2 ⟨by simpa using h₁, by simpa using h₂⟩⟩⟩
+    rw [mem_sectorSet_iff_of_monotone hm] at hz
+    exact ⟨hx, by simpa using hz.1, by simpa using hz.2⟩
+  · simp only [hl]
+    rintro _ ⟨i, -, rfl⟩
+    exact ⟨h.definableFunOn i, h.continuousOn i⟩
+  · simp only [hu]
+    rintro _ ⟨i, -, rfl⟩
+    exact ⟨h.definableFunOn i, h.continuousOn i⟩
+  · simp only [hl, hu]
+    rintro _ ⟨i, rfl, rfl⟩ _ ⟨i', hi', rfl⟩ y hy
+    exact h.strictMono y hy (Fin.castSucc_lt_castSucc_iff.1 (hi' ▸ i.castSucc_lt_succ))
+
 /-- The graphs and bands of a definable stack over a cell are cells. -/
 theorem exists_isCell (h : S.IsDefinableStack C θ) (hC : S.IsCell n d C)
     {E : Set (Fin (n + 1) → R)} (hE : E ∈ stackCells C fun i => C.domRestrict (θ i)) :
     ∃ e, S.IsCell (n + 1) e E := by
   obtain ⟨i, rfl⟩ | ⟨j, rfl⟩ := mem_stackCells.1 hE
-  · rw [image_cylinder_sectionSet_domRestrict]
-    exact ⟨d, hC.graph _ (h.definableFunOn i) (h.continuousOn i)⟩
-  · obtain ⟨l, hl⟩ : ∃ l : Option ((Fin n → R) → R), ∀ f, f ∈ l ↔ ∃ i, i.succ = j ∧ θ i = f := by
-      cases j using Fin.cases with
-      | zero => exact ⟨none, by simp⟩
-      | succ i => exact ⟨some (θ i), by simp⟩
-    obtain ⟨u, hu⟩ : ∃ u : Option ((Fin n → R) → R),
-        ∀ f, f ∈ u ↔ ∃ i, i.castSucc = j ∧ θ i = f := by
-      cases j using Fin.lastCases with
-      | last => exact ⟨none, by simp⟩
-      | cast i => exact ⟨some (θ i), by simp⟩
-    refine ⟨d + 1, ?_⟩
-    convert hC.band l u ?_ ?_ ?_ using 1
-    · ext x
-      rw [mem_image_cylinder]
-      have hm (x : C) : Monotone fun i => C.domRestrict (θ i) x :=
-        (h.strictMono x x.property).monotone
-      simp only [hl, hu]
-      refine ⟨fun ⟨hx, hz⟩ => ?_, fun ⟨hx, h₁, h₂⟩ =>
-        ⟨hx, (mem_sectorSet_iff_of_monotone hm).2 ⟨by simpa using h₁, by simpa using h₂⟩⟩⟩
-      rw [mem_sectorSet_iff_of_monotone hm] at hz
-      exact ⟨hx, by simpa using hz.1, by simpa using hz.2⟩
-    · simp only [hl]
-      rintro _ ⟨i, -, rfl⟩
-      exact ⟨h.definableFunOn i, h.continuousOn i⟩
-    · simp only [hu]
-      rintro _ ⟨i, -, rfl⟩
-      exact ⟨h.definableFunOn i, h.continuousOn i⟩
-    · simp only [hl, hu]
-      rintro _ ⟨i, rfl, rfl⟩ _ ⟨i', hi', rfl⟩ y hy
-      exact h.strictMono y hy (Fin.castSucc_lt_castSucc_iff.1 (hi' ▸ i.castSucc_lt_succ))
+  exacts [⟨d, h.isCell_image_cylinder_sectionSet hC i⟩,
+    ⟨d + 1, h.isCell_image_cylinder_sectorSet hC j⟩]
 
 end IsDefinableStack
 
@@ -221,22 +236,11 @@ theorem IsCellDecomposition.biUnion_stackCells [Nonempty R] [DenselyOrdered R] [
     S.IsCellDecomposition (n + 1) (⋃ C ∈ 𝒟, stackCells C fun i => C.domRestrict (θ C i)) := by
   have hmono (C) (hC : C ∈ 𝒟) (x : C) : StrictMono fun i => C.domRestrict (θ C i) x :=
     (hθ C hC).strictMono x x.property
-  have hcell : ∀ E ∈ ⋃ C ∈ 𝒟, stackCells C fun i => C.domRestrict (θ C i),
-      ∃ d, S.IsCell (n + 1) d E := fun E hE => by
-    obtain ⟨C, hC, hE⟩ := mem_iUnion₂.1 hE
+  refine .succ (h.finite.biUnion fun C _ => finite_stackCells _ _)
+    (isPartition_biUnion_stackCells h.isPartition hmono) (fun E hE => ?_) ?_
+  · obtain ⟨C, hC, hE⟩ := mem_iUnion₂.1 hE
     obtain ⟨d, hd⟩ := h.exists_isCell hC
     exact (hθ C hC).exists_isCell hd hE
-  refine .succ (h.finite.biUnion fun C _ => finite_stackCells _ _) ?_ hcell ?_
-  · refine PairwiseDisjoint.isPartition_of_exists_of_ne_empty
-      (pairwiseDisjoint_biUnion_stackCells h.isPartition.pairwiseDisjoint fun C hC x =>
-        (hmono C hC x).injective) (fun y => ?_) fun h₀ => ?_
-    · have hy : y ∈ ⋃₀ ⋃ C ∈ 𝒟, stackCells C fun i => C.domRestrict (θ C i) := by
-        rw [sUnion_biUnion_stackCells fun C hC x => (hmono C hC x).monotone,
-          h.isPartition.sUnion_eq_univ]
-        trivial
-      simpa only [mem_sUnion] using hy
-    · obtain ⟨d, hd⟩ := hcell ∅ h₀
-      exact not_nonempty_empty hd.nonempty
   · rwa [image_image_tail_iUnion_stackCells hmono]
 
 end TauCeti.OMinimalStructure

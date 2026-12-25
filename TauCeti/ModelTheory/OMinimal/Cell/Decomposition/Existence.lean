@@ -539,11 +539,8 @@ private theorem fiber_subset_or_disjoint {C : Set (Fin n → R)} {k : ℕ}
         x) : t ∉ frontier (fiber A x) := fun htA => by
       obtain ⟨i, hi⟩ := hAθ htA
       obtain ⟨hx, hz⟩ := mem_image_cylinder.1 ht
-      obtain ⟨h₁, h₂⟩ := mem_sectorSet.1 hz
-      simp only [Fin.cons_zero, Fin.tail_cons, domRestrict_apply] at h₁ h₂
-      rcases lt_or_ge i.castSucc j with hij | hij
-      · exact (h₁ i hij).ne hi
-      · exact (h₂ i hij).ne' hi
+      exact disjoint_left.1 (disjoint_sectionSet_sectorSet _ i j)
+        (mem_sectionSet.2 (by simpa using hi)) hz
     have hclopen := isClopen_preimage_val_of_disjoint_frontier
       (disjoint_right.2 fun _ => hdisj)
     exact ((hA.setOf_cons_mem x).subset_or_subset_of_ordConnected hord hclopen.isOpen
