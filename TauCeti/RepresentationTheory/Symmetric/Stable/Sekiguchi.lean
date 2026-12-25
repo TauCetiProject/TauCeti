@@ -12,6 +12,7 @@ import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner.JackDegen
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.SekiguchiDegeneration
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 
 /-!
 # Sekiguchi's differential operators are self-adjoint for the `α`-scalar product
@@ -39,7 +40,7 @@ The action on symmetric functions depends on `N`, so the results are stated for 
 Suppose first that `R` is a domain and `α ≠ 0`. For `q = exp (α h)` and `t = exp h`, Macdonald's
 operators `D_N^r` are self-adjoint for the `(q, t)`-scalar product. Hence so is the combination
 `∑_{r ≤ N} (-exp (u h))^r D_N^r`, whose leading coefficient in `h` is `S(u)` up to sign, by
-`TauCeti.Macdonald.exists_sum_smul_differenceEnd_eq_and_map_constantCoeff_eq_sekiguchi`. As the
+`TauCeti.Macdonald.exists_sum_smul_differenceEnd_eq_and_map_eq_sekiguchi_map`. As the
 constant term in `h` of the `(q, t)`-scalar product is the `α`-scalar product, `S(u)` is
 self-adjoint. In general, the products `⟨S(u) p_λ, p_μ⟩_α` and `⟨p_λ, S(u) p_μ⟩_α` are the images of
 those over the domain `ℚ[α, u]`, in which `α` and `u` are variables.
@@ -66,7 +67,7 @@ open PowerSeries (exp)
 
 variable {R : Type*} [CommRing R] [Algebra ℚ R] {n N : ℕ}
 
-/-- `TauCeti.Macdonald.exists_sum_smul_differenceEnd_eq_and_map_constantCoeff_eq_sekiguchi` for
+/-- `TauCeti.Macdonald.exists_sum_smul_differenceEnd_eq_and_map_eq_sekiguchi_map` for
 `q = exp (α h)`, `t = exp h` and `v = exp (u h)`, and for a symmetric function `f` of degree `n ≤ N`
 with coefficients in `R`: here `P r` is `D_N^r f`, and the constant term of `g` in `h` is
 `S(u) f`. -/
@@ -86,11 +87,12 @@ private theorem exists_sum_smul_eq_and_sekiguchi_eq [IsDomain R] (hn : n ≤ N) 
   let p := stableSymmetricProj (PowerSeries R) n N (stableSymmetricMap PowerSeries.C n f)
   have he (x) : stableSymmetricProj (PowerSeries R) n N (e.symm x) = x :=
     (stableSymmetricProjEquiv_apply hn _).symm.trans (e.apply_symm_apply x)
+  have hexp (z : R) : PowerSeries.X ^ 2 ∣
+      PowerSeries.rescale z (exp R) - (1 + PowerSeries.C z * PowerSeries.X) := by
+    simpa [sum_range_succ] using X_pow_dvd_rescale_exp_sub_sum z 2
   obtain ⟨g, hg, hg₀⟩ :=
-    Macdonald.exists_sum_smul_differenceEnd_eq_and_map_constantCoeff_eq_sekiguchi
-      (q := PowerSeries.rescale α (exp R)) (t := exp R) (v := PowerSeries.rescale u (exp R))
-      (α := α) (u := u) (by simp) (by simp [PowerSeries.coeff_exp]) (by simp)
-      (by simp [PowerSeries.coeff_exp]) (by simp) (by simp [PowerSeries.coeff_exp]) p
+    Macdonald.exists_sum_smul_differenceEnd_eq_and_map_eq_sekiguchi_map PowerSeries.constantCoeff
+      PowerSeries.constantCoeff_X (hexp α) (by simpa using hexp 1) (hexp u) p
   refine ⟨fun r ↦ e.symm (Macdonald.differenceEnd N (PowerSeries.rescale α (exp R)) (exp R) r n p),
     e.symm g, fun r ↦ ?_, ?_, ?_⟩
   · rw [he, Macdonald.algebraMap_differenceEnd_apply]
@@ -145,9 +147,8 @@ private theorem macdonaldHallInner_map_eq_of_sum_smul_eq {A K : Type*} [CommRing
 `n ≤ N`. -/
 private noncomputable def stableEnd (hn : n ≤ N) (α u : R) :
     Module.End R (stableSymmetricSubmodule R n) :=
-  (stableSymmetricProjEquiv R hn).symm.conj <| (sekiguchi α u).restrict fun p hp ↦
-    mem_symmetricHomogeneousSubmodule.2 ⟨sekiguchi_isSymmetric α u p,
-      sekiguchi_isHomogeneous α u (mem_symmetricHomogeneousSubmodule.1 hp).2⟩
+  (stableSymmetricProjEquiv R hn).symm.conj <| (sekiguchi α u).restrict fun _ hp ↦
+    sekiguchi_mem_symmetricHomogeneousSubmodule α u (mem_symmetricHomogeneousSubmodule.1 hp).2
 
 omit [Algebra ℚ R] in
 /-- `stableEnd` is characterized by its polynomials in `N` variables. -/

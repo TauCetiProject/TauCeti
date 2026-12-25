@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.Algebra.MvPolynomial.EulerOperator
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Symmetrizer
 import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.Data.Fin.Basic
@@ -60,6 +61,7 @@ parts, as soon as `a + b α ≠ 0` for all natural numbers `a` and `b` with `b >
   alternant of the increasing exponents `(0, 1, …, N - 1)`.
 * `TauCeti.Jack.sekiguchi_isSymmetric`, `TauCeti.Jack.sekiguchi_isHomogeneous`: `S(u)` has symmetric
   values and maps homogeneous polynomials of degree `n` to homogeneous polynomials of degree `n`.
+  `TauCeti.Jack.sekiguchi_mem_symmetricHomogeneousSubmodule` combines the two.
 * `RingHom.map_sekiguchi`: `S(u)` commutes with a change of the coefficient ring.
 * `TauCeti.Jack.exists_sum_smul_msymm_eq_sekiguchi_msymm`: the triangularity of `S(u)`, with its
   diagonal coefficients.
@@ -191,6 +193,13 @@ theorem sekiguchi_isHomogeneous (α u : R) {f : MvPolynomial (Fin N) R} (hf : f.
     simpa only [IsHomogeneous, Pi.one_def, Fin.val_rev, smul_eq_mul, mul_one] using
       isWeightedHomogeneous_staircase R (1 : ℕ) N
   exact hstair.mul (hf.shiftedEulerProd _ _ _)
+
+/-- Sekiguchi's operator sends a homogeneous polynomial of degree `n` to a symmetric polynomial that
+is homogeneous of degree `n`. -/
+theorem sekiguchi_mem_symmetricHomogeneousSubmodule (α u : R) {f : MvPolynomial (Fin N) R}
+    (hf : f.IsHomogeneous n) : sekiguchi α u f ∈ symmetricHomogeneousSubmodule (Fin N) R n :=
+  mem_symmetricHomogeneousSubmodule.2
+    ⟨sekiguchi_isSymmetric α u f, sekiguchi_isHomogeneous α u hf⟩
 
 /-- **Sekiguchi's operators are triangular on the monomial symmetric polynomials.** In `N`
 variables, `S(u) m_λ = ∑_μ c_μ m_μ` with coefficients `c_μ ∈ R` that vanish unless `λ` dominates
