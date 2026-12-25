@@ -49,15 +49,15 @@ theorem linearLegendreMap_eq_iff_exists_add_comp_fst
       ∃ U : E → ℝ, K = fun x ↦ L x + U x.1 := by
   constructor
   · intro h
-    refine ⟨fun q ↦ K (q, 0) - L (q, 0), ?_⟩
+    have shift (q : E) := isOpen_univ.exists_eq_add_of_fderiv_eq isPreconnected_univ
+      (hK q).differentiableOn (hL q).differentiableOn (fun v _ ↦ by
+        have he := congrArg Prod.snd (congrFun h (q, v))
+        rw [linearLegendreMap_snd, linearLegendreMap_snd] at he
+        exact he)
+    choose U hU using shift
+    refine ⟨U, ?_⟩
     funext ⟨q, v⟩
-    have hd (w) : fderiv ℝ ((fun u ↦ K (q, u)) - fun u ↦ L (q, u)) w = 0 := by
-      have he := congrArg Prod.snd (congrFun h (q, w))
-      rw [linearLegendreMap_snd, linearLegendreMap_snd] at he
-      rw [fderiv_sub (hK q w) (hL q w), sub_eq_zero]
-      exact he
-    have he := is_const_of_fderiv_eq_zero ((hK q).sub (hL q)) hd v 0
-    exact (sub_eq_iff_eq_add'.mp he)
+    exact hU q (mem_univ v)
   · rintro ⟨U, rfl⟩
     exact linearLegendreMap_add_comp_fst L U
 
@@ -99,16 +99,15 @@ theorem primaryHamiltonian_add_comp_fst
     primaryHamiltonian ((linearLagrangianEnergy_add_comp_fst_factorsThrough_iff L U).mpr h)
       ⟨z.val, by rw [linearLegendreMap_add_comp_fst]; exact z.property⟩ =
       primaryHamiltonian h z - U z.val.1 := by
-  obtain ⟨_, x, rfl⟩ := z
+  obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
+  simp only [subtypeVal_rangeFactorization]
   let K := fun x ↦ L x + U x.1
   have he : linearLegendreMap K x = linearLegendreMap L x :=
     congrFun (linearLegendreMap_add_comp_fst L U) x
   have hz : (⟨linearLegendreMap L x, he ▸ mem_range_self x⟩ : range (linearLegendreMap K)) =
       rangeFactorization (linearLegendreMap K) x := Subtype.ext he.symm
-  rw [hz, primaryHamiltonian_rangeFactorization]
-  change _ = primaryHamiltonian h (rangeFactorization (linearLegendreMap L) x) -
-    U (linearLegendreMap L x).1
-  rw [primaryHamiltonian_rangeFactorization, linearLegendreMap_fst]
+  rw [hz, primaryHamiltonian_rangeFactorization, primaryHamiltonian_rangeFactorization,
+    linearLegendreMap_fst]
   exact linearLagrangianEnergy_add_comp_fst L U x
 
 /-- Comparison of the integrated Hamiltonians at a phase field valued in the pointwise

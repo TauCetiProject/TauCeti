@@ -30,8 +30,8 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable {L : E × E → ℝ} {q v : E} {p : StrongDual ℝ E}
 
-/-- For a density convex in the velocity, the momentum equation characterizes maximizers
-of the momentum pairing minus the density. -/
+/-- If the density is convex in the velocity and differentiable at `v`, the momentum
+equation at `v` holds exactly when `v` maximizes the momentum pairing minus the density. -/
 theorem linearLegendreMap_snd_eq_iff_isMaxOn
     (hc : ConvexOn ℝ univ fun w ↦ L (q, w))
     (hd : DifferentiableAt ℝ (fun w ↦ L (q, w)) v) :
@@ -42,7 +42,7 @@ theorem linearLegendreMap_snd_eq_iff_isMaxOn
     refine isMaxOn_univ_iff.mpr fun w ↦ ?_
     have h := hc.add_le_of_hasFDerivWithinAt (mem_univ v) (mem_univ w)
       hd.hasFDerivAt.hasFDerivWithinAt
-    change fderiv ℝ (fun t ↦ L (q, t)) v = p at he
+    dsimp only at he
     rw [he, map_sub] at h
     linarith
   · intro hm
@@ -50,7 +50,8 @@ theorem linearLegendreMap_snd_eq_iff_isMaxOn
       (p.hasFDerivAt.sub hd.hasFDerivAt)
     exact (sub_eq_zero.mp h).symm
 
-/-- The primary constraint set is the locus of attainment of the velocity conjugate. -/
+/-- For a density convex and differentiable in the velocity, a momentum lies in the
+primary constraint set exactly when its velocity conjugate is attained. -/
 theorem mem_range_linearLegendreMap_iff_exists_isMaxOn
     (hc : ConvexOn ℝ univ fun w ↦ L (q, w))
     (hd : Differentiable ℝ fun w ↦ L (q, w)) :
@@ -64,8 +65,8 @@ theorem mem_range_linearLegendreMap_iff_exists_isMaxOn
     exact ⟨(q, v), Prod.ext (linearLegendreMap_fst ..)
       ((linearLegendreMap_snd_eq_iff_isMaxOn hc (hd v)).mpr hv)⟩
 
-/-- A velocity-convex Lagrangian has a single-valued Hamiltonian on its Legendre image.
-Strict convexity is unnecessary. -/
+/-- A Lagrangian convex and differentiable in the velocity has a single-valued Hamiltonian
+on its Legendre image. Strict convexity is unnecessary. -/
 theorem linearLagrangianEnergy_factorsThrough_of_convexOn
     (hc : ∀ q, ConvexOn ℝ univ fun w ↦ L (q, w))
     (hd : ∀ q, Differentiable ℝ fun w ↦ L (q, w)) :

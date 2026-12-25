@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EulerLagrange
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Logic.Function.FactorsThrough
 
 /-!
 # Energy on the image of the Legendre map
@@ -51,19 +52,8 @@ takes the same value at every pair of velocities giving the same phase point. -/
 theorem existsUnique_primaryHamiltonian_iff :
     (∃! H : range (linearLegendreMap L) → ℝ,
       ∀ x, H (rangeFactorization (linearLegendreMap L) x) = linearLagrangianEnergy L x) ↔
-    Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L) := by
-  constructor
-  · rintro ⟨H, hH, -⟩ x y h
-    rw [← hH x, ← hH y]
-    exact congrArg H (Subtype.ext h)
-  · intro h
-    let H := linearLagrangianEnergy L ∘ rangeSplitting (linearLegendreMap L)
-    have hH (x) : H (rangeFactorization (linearLegendreMap L) x) = linearLagrangianEnergy L x :=
-      h (apply_rangeSplitting _ _)
-    refine ⟨H, hH, fun K hK ↦ ?_⟩
-    funext z
-    obtain ⟨z, x, rfl⟩ := z
-    exact (hK x).trans (hH x).symm
+    Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L) :=
+  Function.existsUnique_rangeFactorization_iff_factorsThrough _ _
 
 /-- The Hamiltonian on the primary constraint set. No value is assigned at momenta outside
 the Legendre image. -/
@@ -73,11 +63,22 @@ def primaryHamiltonian
   (existsUnique_primaryHamiltonian_iff.mpr h).exists.choose
 
 /-- Pullback of the primary Hamiltonian along the Legendre map. -/
+@[simp]
 theorem primaryHamiltonian_rangeFactorization
     (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L)) (x : E × E) :
     primaryHamiltonian h (rangeFactorization (linearLegendreMap L) x) =
       linearLagrangianEnergy L x :=
   (existsUnique_primaryHamiltonian_iff.mpr h).exists.choose_spec x
+
+/-- Evaluate the Hamiltonian at an explicit image point, for any membership proof. -/
+@[simp]
+theorem primaryHamiltonian_mk
+    (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
+    (x : E × E) (hx : linearLegendreMap L x ∈ range (linearLegendreMap L)) :
+    primaryHamiltonian h ⟨linearLegendreMap L x, hx⟩ = linearLagrangianEnergy L x := by
+  rw [show (⟨linearLegendreMap L x, hx⟩ : range (linearLegendreMap L)) =
+      rangeFactorization (linearLegendreMap L) x from Subtype.ext
+        (subtypeVal_rangeFactorization _ _).symm, primaryHamiltonian_rangeFactorization]
 
 /-- Any lift of the momentum at the given phase point computes the same Hamiltonian.
 The lift need not recover the original velocity. -/
@@ -101,18 +102,18 @@ theorem linearLagrangianEnergy_factorsThrough_of_convex
   rintro ⟨q, u⟩ ⟨r, v⟩ h
   have hq : q = r := by simpa using congrArg Prod.fst h
   subst r
-  let p := (linearLegendreMap L (q, u)).2
-  have hv : (linearLegendreMap L (q, v)).2 = p := congrArg Prod.snd h.symm
+  obtain ⟨p, hu⟩ : ∃ p, (linearLegendreMap L (q, u)).2 = p := ⟨_, rfl⟩
+  have hv : (linearLegendreMap L (q, v)).2 = p := (congrArg Prod.snd h.symm).trans hu
   have hb := (hc q p).norm_image_sub_le_of_norm_fderiv_le'
     (f := fun t ↦ L (q, t)) (φ := p) (C := 0) (fun w _ ↦ hd q w)
     (fun w hw ↦ by
       have e : fderiv ℝ (fun t ↦ L (q, t)) w = p :=
         (linearLegendreMap_snd L (q, w)).symm.trans hw
       rw [e, sub_self, norm_zero])
-    (show (linearLegendreMap L (q, u)).2 = p from rfl) hv
+    hu hv
   rw [zero_mul, norm_le_zero_iff, map_sub] at hb
-  rw [linearLagrangianEnergy_apply, linearLagrangianEnergy_apply, hv]
-  change p u - L (q, u) = p v - L (q, v)
+  rw [linearLagrangianEnergy_apply, linearLagrangianEnergy_apply, hu, hv]
+  dsimp only
   linarith
 
 end TauCeti
