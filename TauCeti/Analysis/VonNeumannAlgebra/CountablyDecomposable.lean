@@ -128,8 +128,7 @@ theorem isCountablyDecomposable_of_separableSpace [TopologicalSpace.SeparableSpa
     obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 hp0
     have hw' : (p : H →L[ℂ] H) w ≠ 0 := by simpa using hw
     refine ⟨(‖(p : H →L[ℂ] H) w‖⁻¹ : ℂ) • (p : H →L[ℂ] H) w, ?_, ?_⟩
-    · rw [norm_smul, norm_inv, Complex.norm_real, norm_norm,
-        inv_mul_cancel₀ (norm_ne_zero_iff.2 hw')]
+    · exact norm_smul_inv_norm hw'
     · rw [map_smul, ← mul_apply_eq_comp, (p : M.Projection).mul_self]
   choose v hv1 hvp using hv
   have horth : Orthonormal ℂ v := by
