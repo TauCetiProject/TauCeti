@@ -197,8 +197,8 @@ end NonUnitalStarAlgHom
 namespace TauCeti
 
 /-- **Excision of pure states**, finite form. Let `φ` be a pure state of a unital C⋆-algebra
-`A`. For finitely many elements `a` of `A` and `0 < ε` there is an element `0 ≤ g ≤ 1` with `1 - ε ≤ φ g`
-and `‖g * a * g - φ a • (g * g)‖ ≤ ε` for these `a`. -/
+`A`. For finitely many elements `a` of `A` and `0 < ε` there is an element `0 ≤ g ≤ 1` with
+`1 - ε ≤ φ g` and `‖g * a * g - φ a • (g * g)‖ ≤ ε` for these `a`. -/
 theorem exists_excision_of_mem_extremePoints_stateSpace {φ : WeakDual ℂ A}
     (hφ : φ ∈ (stateSpace A).extremePoints ℝ) (F : Finset A) {ε : ℝ} (hε : 0 < ε) :
     ∃ g : A, 0 ≤ g ∧ ‖g‖ ≤ 1 ∧ 1 - ε ≤ (φ g).re ∧ ∀ a ∈ F, ‖g * a * g - φ a • (g * g)‖ ≤ ε := by
