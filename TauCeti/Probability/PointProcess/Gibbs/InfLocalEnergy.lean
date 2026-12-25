@@ -7,9 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Finset
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Translate
-public import TauCeti.Probability.PointProcess.Gibbs.WidomRowlinson
-
-import Mathlib.Analysis.Normed.Affine.AddTorsor
+public import TauCeti.Probability.PointProcess.Gibbs.LocalEnergy
 
 /-!
 # The local energy of a point in an infinite configuration
@@ -28,15 +26,19 @@ configuration `x` of finite energy and a new point `ξ`, `infLocalEnergy` is `lo
 * `infLocalEnergy_ofFinset`: for the point measure of a finite configuration `x` it is the local
   energy at the points of `x` within distance `R` of `ξ`.
 * `IsFiniteRange.localEnergy_localConfig`: for an energy of finite range `R`, the local energy of
-  `ξ` may be computed in any window `Δ ⊇ B(ξ, R)` with finitely many atoms and finite energy.
+  `ξ` may be computed in any window `Δ ⊇ B(ξ, R)` with finitely many atoms, not containing `ξ`,
+  and finite energy.
 * `IsFiniteRange.infLocalEnergy_ofFinset`: for an energy of finite range `R` and a new point,
   `infLocalEnergy` extends `localEnergy` from configurations of finite energy.
 * `infLocalEnergy_congr`, `infLocalEnergy_restrict`: it depends only on the atoms in `B(ξ, R)`.
 * `IsTranslationInvariant.infLocalEnergy_map_add_right`,
   `IsTranslationInvariant.infLocalEnergy_vadd`: for a translation-invariant energy it is
   translation invariant.
-* `localEnergy_widomRowlinsonEnergy_lt_infLocalEnergy`: the Widom–Rowlinson energy with balls of
-  radius `R` has range `2R`; with the cutoff `R`, `infLocalEnergy` misses a neighbour.
+
+The cutoff must be at least the range of the energy:
+`localEnergy_widomRowlinsonEnergy_lt_infLocalEnergy` in
+`TauCeti.Probability.PointProcess.Gibbs.WidomRowlinson` shows that for the Widom–Rowlinson energy
+with balls of radius `R`, of range `2R`, the cutoff `R` misses a neighbour.
 
 All statements are in the namespace `TauCeti.Probability`.
 
@@ -94,7 +96,7 @@ theorem infLocalEnergy_of_nullSingletonClass [NullSingletonClass μ] (H : Finset
     (R : ℝ) (ξ : S) : infLocalEnergy H R μ ξ = localEnergy H ∅ ξ := by
   rw [infLocalEnergy_def, Measure.localConfig_eq_empty_of_nullSingletonClass]
 
-/-- The local energy of an atom is `0` if its ball contains finitely many atoms. -/
+/-- For `0 ≤ R`, the local energy of an atom is `0` if its ball contains finitely many atoms. -/
 theorem infLocalEnergy_of_measure_singleton_ne_zero (H : Finset S → WithTop ℝ) (hR : 0 ≤ R)
     (hfin : (closedBall ξ R ∩ μ.positiveSingletons).Finite) (hξ : μ {ξ} ≠ 0) :
     infLocalEnergy H R μ ξ = 0 :=
@@ -145,12 +147,10 @@ does not change the local energy. -/
 theorem IsTranslationInvariant.infLocalEnergy_map_add_right [MeasurableAdd S]
     (h : IsTranslationInvariant H) (R : ℝ) (μ : Measure S) (ξ v : S) :
     infLocalEnergy H R (μ.map (· + v)) (ξ + v) = infLocalEnergy H R μ ξ := by
-  have hball : (· + v) ⁻¹' closedBall (ξ + v) R = closedBall ξ R := by
-    ext η
-    simp only [mem_preimage, mem_closedBall, dist_add_right]
   have hconf : (μ.map (· + v)).localConfig (closedBall (ξ + v) R) =
       (μ.localConfig (closedBall ξ R)).image (· + v) := by
-    rw [Measure.localConfig_map (measurableEmbedding_addRight v), hball, Finset.map_eq_image,
+    rw [Measure.localConfig_map (measurableEmbedding_addRight v),
+      preimage_add_right_closedBall, add_sub_cancel_right, Finset.map_eq_image,
       Function.Embedding.coeFn_mk]
   rw [infLocalEnergy_def, infLocalEnergy_def, hconf, h.localEnergy_image]
 
@@ -164,32 +164,5 @@ theorem IsTranslationInvariant.infLocalEnergy_vadd [BorelSpace S] [IsTopological
   simpa only [PointMeasure.toMeasure_vadd, sub_eq_add_neg] using this
 
 end Translation
-
-/-! ### A cutoff below the range -/
-
-/-- The cutoff in `infLocalEnergy` must be at least the range of the energy. The Widom–Rowlinson
-energy with balls of radius `R` has range `2R`. With the cutoff `R`, a neighbour `η` at a distance
-between `R` and `2R` is missed, although the balls about `ξ` and `η` overlap: the result is larger
-than the local energy. -/
-theorem localEnergy_widomRowlinsonEnergy_lt_infLocalEnergy {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [MeasureSpace E] [OpensMeasurableSpace E] [DecidableEq E]
-    [(volume : Measure E).IsOpenPosMeasure] (hR : ∀ ξ : E, volume (closedBall ξ R) ≠ ∞)
-    {ξ η : E} (h₁ : R < dist ξ η) (h₂ : dist ξ η < 2 * R) :
-    localEnergy (widomRowlinsonEnergy R) {η} ξ <
-      infLocalEnergy (widomRowlinsonEnergy R) R (PointMeasure.ofFinset {η} : Measure E) ξ := by
-  rw [infLocalEnergy_ofFinset, Finset.filter_singleton, ite_eq_right h₁.not_ge,
-    localEnergy_widomRowlinsonEnergy hR, localEnergy_widomRowlinsonEnergy hR, WithTop.coe_lt_coe]
-  simp only [Finset.mem_singleton, iUnion_iUnion_eq_left, Finset.notMem_empty, iUnion_of_empty,
-    iUnion_empty, sdiff_empty]
-  refine ENNReal.toReal_strict_mono (hR ξ) ?_
-  have hm : midpoint ℝ ξ η ∈ ball ξ R ∩ ball η R := by
-    rw [mem_inter_iff, mem_ball, mem_ball, dist_midpoint_left, dist_midpoint_right,
-      Real.norm_two]
-    constructor <;> linarith
-  have hpos : 0 < volume (closedBall ξ R ∩ closedBall η R) :=
-    ((isOpen_ball.inter isOpen_ball).measure_pos volume ⟨_, hm⟩).trans_le
-      (measure_mono (inter_subset_inter ball_subset_closedBall ball_subset_closedBall))
-  rw [← measure_sdiff_add_inter (closedBall ξ R) measurableSet_closedBall (t := closedBall η R)]
-  exact ENNReal.lt_add_right (measure_ne_top_of_subset sdiff_subset (hR ξ)) hpos.ne'
 
 end TauCeti.Probability
