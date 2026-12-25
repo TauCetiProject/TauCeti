@@ -130,10 +130,9 @@ theorem isWeakForm_modularLambda_mul_one_sub_div_sixteen :
   refine hf.closure fun γ hγ ↦ ?_
   rcases hγ with hγ | rfl
   · exact hf.slash_eq γ hγ
-  · ext τ
-    have hS : (-(τ : ℂ))⁻¹ = -1 / τ := by rw [neg_div, one_div, inv_neg]
-    rw [_root_.ModularForm.SL_slash_apply, neg_zero, zpow_zero, mul_one,
-      UpperHalfPlane.modular_S_smul, UpperHalfPlane.coe_mk, hS, modularLambda_neg_one_div τ.im_pos]
+  · rw [SL_slash_zero]
+    ext τ
+    rw [coe_S_smul, modularLambda_neg_one_div τ.im_pos]
     ring
 
 end TauCeti.ModularForm

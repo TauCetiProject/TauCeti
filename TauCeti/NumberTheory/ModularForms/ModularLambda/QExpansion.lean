@@ -34,6 +34,8 @@ integral expansion `x (1 - 16 x)`.
   of `λ / 16` is analytic at zero.
 * `TauCeti.ModularForm.modularLambdaCoordinate_map_eq_qExpansion`: the width-two expansion
   is obtained by mapping the integral coordinate to `ℂ`.
+* `TauCeti.ModularForm.analyticAt_cuspFunction_modularLambda_mul_one_sub_div_sixteen`: the cusp
+  function of `λ (1 - λ) / 16` is analytic at zero.
 * `TauCeti.ModularForm.modularLambdaCoordinate_mul_one_sub_sixteen_mul_map_eq_qExpansion`: the
   width-two expansion of `λ (1 - λ) / 16` is the image of the integral series `x (1 - 16 x)`.
 * `TauCeti.ModularForm.one_sub_sixteen_mul_modularLambdaCoordinate`: the integral product formula
@@ -126,6 +128,24 @@ private theorem taylorSeries_one_sub_sixteen_smul_normalizedLambdaEuler :
     taylorSeries_normalizedLambdaEuler]
   simp only [map_sub, map_mul, map_one, map_ofNat]
 
+/-- `λ (1 - λ) / 16` is `ψ (1 - 16 ψ)`, with `ψ = normalizedLambdaEuler`, evaluated at the width-two
+parameter `q = exp (π i τ)`. -/
+private theorem modularLambda_mul_one_sub_div_sixteen_eq_normalizedLambdaEuler (τ : ℍ) :
+    modularLambda τ * (1 - modularLambda τ) / 16 =
+      (normalizedLambdaEuler * ((fun _ : ℂ ↦ (1 : ℂ)) - (16 : ℂ) • normalizedLambdaEuler))
+        (Function.Periodic.qParam 2 τ) := by
+  rw [Pi.mul_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+    ← modularLambda_div_sixteen_eq_normalizedLambdaEuler]
+  ring
+
+/-- The width-two cusp function of `λ (1 - λ) / 16` is analytic at the origin. -/
+theorem analyticAt_cuspFunction_modularLambda_mul_one_sub_div_sixteen :
+    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 2
+      (fun τ : ℍ ↦ modularLambda τ * (1 - modularLambda τ) / 16)) 0 := by
+  simp only [modularLambda_mul_one_sub_div_sixteen_eq_normalizedLambdaEuler]
+  exact TauCeti.UpperHalfPlane.analyticAt_cuspFunction_comp_qParam 2
+    (analyticAt_normalizedLambdaEuler.mul analyticAt_one_sub_sixteen_smul_normalizedLambdaEuler)
+
 /-- The integral series `x (1 - 16 x)`, with `x = λ / 16` the integral formal coordinate, is the
 width-two `q`-expansion of `λ (1 - λ) / 16`. -/
 theorem modularLambdaCoordinate_mul_one_sub_sixteen_mul_map_eq_qExpansion :
@@ -133,16 +153,9 @@ theorem modularLambdaCoordinate_mul_one_sub_sixteen_mul_map_eq_qExpansion :
         (1 - 16 * modularLambdaCoordinate.toPowerSeries)).map (Int.castRingHom ℂ) =
       UpperHalfPlane.qExpansion 2
         (fun τ : ℍ ↦ modularLambda τ * (1 - modularLambda τ) / 16) := by
-  have hψ := analyticAt_normalizedLambdaEuler.mul
-    analyticAt_one_sub_sixteen_smul_normalizedLambdaEuler
-  have hfun : (fun τ : ℍ ↦ modularLambda τ * (1 - modularLambda τ) / 16) =
-      fun τ : ℍ ↦ (normalizedLambdaEuler * ((fun _ : ℂ ↦ (1 : ℂ)) -
-        (16 : ℂ) • normalizedLambdaEuler)) (Function.Periodic.qParam 2 τ) := by
-    funext τ
-    rw [Pi.mul_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-      ← modularLambda_div_sixteen_eq_normalizedLambdaEuler]
-    ring
-  rw [hfun, TauCeti.UpperHalfPlane.qExpansion_comp_qParam two_pos hψ,
+  simp only [modularLambda_mul_one_sub_div_sixteen_eq_normalizedLambdaEuler]
+  rw [TauCeti.UpperHalfPlane.qExpansion_comp_qParam two_pos (analyticAt_normalizedLambdaEuler.mul
+      analyticAt_one_sub_sixteen_smul_normalizedLambdaEuler),
     taylorSeries_mul analyticAt_normalizedLambdaEuler
       analyticAt_one_sub_sixteen_smul_normalizedLambdaEuler, taylorSeries_normalizedLambdaEuler,
     taylorSeries_one_sub_sixteen_smul_normalizedLambdaEuler, map_mul]

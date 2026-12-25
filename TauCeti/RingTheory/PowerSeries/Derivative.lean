@@ -67,6 +67,8 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   the factor `p`.
 * `PowerSeries.derivative_pow_char`: in characteristic `p` the derivative of a `p`-th power
   vanishes.
+* `PowerSeries.constantCoeff_eq_zero_of_pow_eq_X_pow_mul`: an `n`-th root of `X ^ n F` has no
+  constant term if neither `n` nor the constant coefficient of `F` is a zero divisor.
 * `PowerSeries.iterate_derivative_coe`: iterated derivatives of a polynomial are computed as
   polynomials.
 * `PowerSeries.coeff_iterate_derivative_eq_descFactorial`: the `M`-th coefficient of `f⁽ⁱ⁾` is
@@ -557,6 +559,24 @@ theorem eq_of_mul_derivative_eq_mul [HasUniqueDiv R] {u P Q w : R⟦X⟧}
       rw [hlhs, hrhs] at hm
       exact (mul_left_mem_nonZeroDivisors_eq_zero_iff hu).mp
         (nsmul_right_injective m.succ_ne_zero (hm.trans (smul_zero _).symm))
+
+/-- **An `n`-th root of `X ^ n F` has no constant term** if neither `n` nor the constant
+coefficient of `F` is a zero divisor. The coefficient ring need not be reduced: the derivative of
+`y ^ n = X ^ n F` gives `X (n F y') = (n F + X F') y`. -/
+theorem constantCoeff_eq_zero_of_pow_eq_X_pow_mul {n : ℕ} (hn : (n : R) ∈ nonZeroDivisors R)
+    {y F : R⟦X⟧} (hF : constantCoeff F ∈ nonZeroDivisors R) (h : y ^ n = X ^ n * F) :
+    constantCoeff y = 0 := by
+  obtain _ | m := n
+  · exact mem_nonZeroDivisors_iff_right.mp hn _ (by simp)
+  have h' := congrArg (d⁄dX ·) h
+  simp only [Derivation.leibniz, Derivation.leibniz_pow, derivative_X, smul_eq_mul,
+    nsmul_eq_mul, Nat.add_sub_cancel, mul_one] at h'
+  have hy : X * (((m + 1 : ℕ) : R⟦X⟧) * F * d⁄dX y) =
+      (((m + 1 : ℕ) : R⟦X⟧) * F + X * d⁄dX F) * y :=
+    X_pow_mul_cancel (k := m) (by
+      linear_combination y * h' - ((m + 1 : ℕ) : R⟦X⟧) * d⁄dX y * h)
+  refine mem_nonZeroDivisors_iff_right.mp (mul_mem hn hF) _ ?_
+  simpa [mul_comm] using (congrArg constantCoeff hy).symm
 
 end CommRing
 

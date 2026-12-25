@@ -533,29 +533,16 @@ theorem pow_eq_expand_X_mul_iff_of_nsmul_eq_one {f y : A⟦X⟧} (hf : constantC
   set u : A⟦X⟧ := mk fun k ↦ coeff (k + 1) y
   have hyu : y = X * u + C c := eq_X_mul_shift_add_const y
   have hu : constantCoeff u = 1 := by simp [u, hy]
-  -- `y ^ n = X ^ n F` and its derivative give `X (n F y') = (n F + X F') y`, so `n c = 0`
-  have hc : c = 0 := by
-    have hr' : (n : A) * algebraMap R A r = 1 := by
-      rw [← map_natCast (algebraMap R A), ← map_mul, ← nsmul_eq_mul, hr, map_one]
-    have hF : constantCoeff (expand n hn f) = 1 := by simpa using hf
-    generalize expand n hn f = F at h hF
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
-    have h' := congrArg (d⁄dX ·) h
-    simp only [Derivation.leibniz, Derivation.leibniz_pow, derivative_X, smul_eq_mul,
-      nsmul_eq_mul, Nat.add_sub_cancel, mul_one] at h'
-    have hy' : X * (((m + 1 : ℕ) : A⟦X⟧) * F * d⁄dX y) =
-        (((m + 1 : ℕ) : A⟦X⟧) * F + X * d⁄dX F) * y :=
-      X_pow_mul_cancel (k := m) (by
-        linear_combination y * h' - ((m + 1 : ℕ) : A⟦X⟧) * d⁄dX y * h)
-    have hnc : ((m + 1 : ℕ) : A) * c = 0 := by
-      simpa [hF, c] using (congrArg constantCoeff hy').symm
-    linear_combination algebraMap R A r * hnc - c * hr'
+  have hf' : constantCoeff (expand n hn f) = 1 := by simpa using hf
+  have hn' : IsUnit (n : A) := .of_mul_eq_one (algebraMap R A r) (by
+    rw [← map_natCast (algebraMap R A), ← map_mul, ← nsmul_eq_mul, hr, map_one])
+  have hc : c = 0 := constantCoeff_eq_zero_of_pow_eq_X_pow_mul hn'.mem_nonZeroDivisors
+    (by rw [hf']; exact one_mem _) h
   rw [hc, map_zero, add_zero] at hyu
   rw [hyu, mul_pow, X_pow_mul_inj] at h
   -- `u` and `f.binomialPow r` read in `X ^ n` are both the root of `f` read in `X ^ n`
   have hroot : expand n hn (f.binomialPow r) ^ n = expand n hn f := by
     rw [← map_pow, pow_binomialPow_of_nsmul_eq_one hf hr]
-  have hf' : constantCoeff (expand n hn f) = 1 := by simpa using hf
   rw [hyu, (pow_eq_iff_eq_binomialPow_of_nsmul_eq_one hf' hu hr).mp h,
     (pow_eq_iff_eq_binomialPow_of_nsmul_eq_one hf'
       (by simp [constantCoeff_binomialPow hf]) hr).mp hroot]
