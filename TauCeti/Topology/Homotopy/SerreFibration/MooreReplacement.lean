@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
+public import TauCeti.Topology.PathSpace.Moore.Pullback
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Basic
+import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 
 /-!
 # Strict fibres and Moore-path fibres of Serre fibrations
@@ -24,12 +26,19 @@ equivalence from the fibre `p⁻¹(b)` to the fibre of the end point map over `b
 (`TauCeti.TopCat.isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl`). This is the Moore
 form of `TauCeti.TopCat.isWeakHomotopyEquivalence_ofFiber` for the mapping-path replacement.
 
+The end point map `P_b X → X` of the Moore paths starting at `b` is a Hurewicz fibration too, so
+its base change along a weak homotopy equivalence `f : Y → X`, the space
+`TauCeti.MoorePathPullback f b`, is weakly equivalent to `P_b X`
+(`TauCeti.MoorePathPullback.isWeakHomotopyEquivalence_toMoorePathFrom`).
+
 ## Main results
 
 * `TauCeti.MooreReplacement.mem_serreFibrations_endpoint`: the end point map of the Moore-path
   replacement is a Serre fibration.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl`: for a Serre
   fibration, the fibre is weakly equivalent to the fibre of its Moore-path replacement.
+* `TauCeti.MoorePathPullback.isWeakHomotopyEquivalence_toMoorePathFrom`: the pullback of the based
+  path fibration along a weak homotopy equivalence is weakly equivalent to the path space.
 
 ## References
 
@@ -77,3 +86,26 @@ theorem isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl (hp : serreFi
     (homotopyEquiv_toFun p.hom ▸ (homotopyEquiv p.hom).isWeakHomotopyEquivalence) .id b
 
 end TauCeti.TopCat
+
+namespace TauCeti.MoorePathPullback
+
+variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {f : C(Y, X)}
+
+/-- The pullback of the based path fibration `P_b X → X` along a weak homotopy equivalence is
+weakly homotopy equivalent to `P_b X`, by the projection. -/
+theorem isWeakHomotopyEquivalence_toMoorePathFrom (hf : f.IsWeakHomotopyEquivalence) (b : X) :
+    (toMoorePathFrom (f := f) (b := b)).IsWeakHomotopyEquivalence := by
+  let p : _root_.TopCat.of (MoorePathFrom X b) ⟶ _root_.TopCat.of X :=
+    _root_.TopCat.ofHom (MoorePathFrom.endpoint X b)
+  have h := TopCat.isWeakHomotopyEquivalence_pullbackSnd (g := _root_.TopCat.ofHom f)
+    ((MoorePathFrom.isHurewiczFibration_endpoint.{0} b).mem_serreFibrations (p := p)) hf
+  -- the two pullbacks are cut out of `Y × P_b X` by the same equation, read in both directions
+  let e : MoorePathPullback f b ≃ₜ {z : Y × MoorePathFrom X b // f z.1 = p z.2} :=
+    Homeomorph.subtype (Homeomorph.refl _) fun _ ↦ by
+      simp [p, MoorePathFrom.endpoint_apply, eq_comm]
+  convert h.comp e.isWeakHomotopyEquivalence using 1
+  ext x : 1
+  -- the right-hand side is the second coordinate of `e x`, which is that of `x` by definition
+  exact toMoorePathFrom_apply x
+
+end TauCeti.MoorePathPullback
