@@ -36,6 +36,8 @@ for the inner inverse built from a nonzero maximal minor.
   pseudo-inverse of its linear map (`LinearMap.exists_comp_comp_eq_self`).
 * `Matrix.exists_mul_add_mul_eq_one_of_ker_le_range`: over a field, if the kernel of `x` lies in
   the column space of `y`, then `y * e + b * x = 1` for some matrices `e` and `b`.
+* `Matrix.ker_mulVecLin_eq_range_of_mul_add_mul_eq_one`: conversely, if `x * y = 0` and
+  `y * e + b * x = 1`, the kernel of `x` is the column space of `y`.
 -/
 
 public section
@@ -71,6 +73,28 @@ theorem mul_eq_one_of_mul_mul_eq_self_of_injective [DecidableEq n] (h : A * D * 
   rw [mulVec_mulVec, ← Matrix.mul_assoc, h, one_mulVec]
 
 end Semiring
+
+section CommSemiring
+
+variable [CommSemiring R]
+
+/-- **The kernel of a matrix with a complementary factor.** If `x * y = 0` and
+`y * e + b * x = 1`, the kernel of `x` is the column space of `y`. -/
+theorem ker_mulVecLin_eq_range_of_mul_add_mul_eq_one {l : Type*} [Fintype l] [DecidableEq n]
+    {x : Matrix m n R} {y : Matrix n l R} {e : Matrix l n R} {b : Matrix n m R}
+    (hxy : x * y = 0) (h : y * e + b * x = 1) :
+    LinearMap.ker x.mulVecLin = LinearMap.range y.mulVecLin := by
+  refine le_antisymm (fun v hv ↦ ?_) ?_
+  · -- `v = (y e + b x) v = y (e v)`, since `x v = 0`.
+    rw [LinearMap.mem_ker, mulVecLin_apply] at hv
+    refine ⟨e *ᵥ v, ?_⟩
+    rw [mulVecLin_apply, mulVec_mulVec]
+    conv_rhs => rw [← one_mulVec v, ← h]
+    rw [add_mulVec, ← mulVec_mulVec v b x, hv, mulVec_zero, add_zero]
+  · rintro _ ⟨w, rfl⟩
+    rw [LinearMap.mem_ker, mulVecLin_apply, mulVecLin_apply, mulVec_mulVec, hxy, zero_mulVec]
+
+end CommSemiring
 
 section CommRing
 

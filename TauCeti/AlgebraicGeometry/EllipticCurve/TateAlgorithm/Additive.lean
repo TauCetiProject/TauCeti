@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import Mathlib.FieldTheory.Perfect
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.InvariantDivisibility
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 import TauCeti.RingTheory.LocalRing.QuadraticDoubleRoot
@@ -51,6 +52,9 @@ brings it to the form of Step 11.
 
 ## Main results
 
+* `WeierstrassCurve.exists_pow_dvd_and_variableChange_pow_dvd_a₃_a₆`: completing the square in
+  `y`, used in Steps 6, 7 and 9. If `ϖ^(2m) ∣ a₆` and `ϖ^(2m+1) ∣ b₆`, a translation `y ↦ y + t`
+  with `ϖ^m ∣ t` produces `ϖ^(m+1) ∣ a₃` and `ϖ^(2m+1) ∣ a₆`.
 * `WeierstrassCurve.exists_variableChange_dvd_a₁_a₂_a₃_a₄_a₆`: **Step 6 of Tate's algorithm**.
   If `ϖ ∣ b₂`, `ϖ² ∣ a₆`, `ϖ³ ∣ b₆` and `ϖ³ ∣ b₈`, a change of variables `y ↦ y + s x + t` over `R`
   produces `ϖ ∣ a₁, a₂`, `ϖ² ∣ a₃, a₄` and `ϖ³ ∣ a₆`.
@@ -106,6 +110,44 @@ private theorem dvd_a₄_of_dvd_b₈ (hp : Prime ϖ) (V : WeierstrassCurve R) (h
   rw [hc, sq ϖ]
   exact mul_dvd_mul_left ϖ (hp.dvd_of_dvd_pow h₄)
 
+/-- **Completing the square in `y`.** Over a discrete valuation ring with uniformiser `ϖ` and
+perfect residue field, let `W` be an equation with `ϖ^(2m) ∣ a₆` and `ϖ^(2m+1) ∣ b₆`. Then `ϖ^m ∣
+a₃` (`WeierstrassCurve.pow_dvd_a₃_of_pow_dvd_a₆_of_pow_dvd_b₆`), and the quadratic `Y² + (a₃/ϖ^m) Y
+− a₆/ϖ^(2m)` has a double root modulo `ϖ`. A translation `y ↦ y + t` with `ϖ^m ∣ t` moves the double
+root to `0`: the new equation has `ϖ^(m+1) ∣ a₃` and `ϖ^(2m+1) ∣ a₆`. The translation fixes `a₁` and
+`a₂` and changes `a₄` to `a₄ − t a₁`. -/
+theorem exists_pow_dvd_and_variableChange_pow_dvd_a₃_a₆ [PerfectField (ResidueField R)]
+    (hϖ : Irreducible ϖ) (W : WeierstrassCurve R) {m : ℕ}
+    (h₆ : ϖ ^ (2 * m) ∣ W.a₆) (hb₆ : ϖ ^ (2 * m + 1) ∣ W.b₆) :
+    ∃ t : R, ϖ ^ m ∣ t ∧ ϖ ^ (m + 1) ∣ (VariableChange.mk 1 0 0 t • W).a₃ ∧
+      ϖ ^ (2 * m + 1) ∣ (VariableChange.mk 1 0 0 t • W).a₆ := by
+  have key (x : R) : x ∈ maximalIdeal R ↔ ϖ ∣ x := by
+    rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton]
+  obtain ⟨α, hα⟩ := W.pow_dvd_a₃_of_pow_dvd_a₆_of_pow_dvd_b₆ h₆
+    ((pow_dvd_pow ϖ (Nat.le_succ _)).trans hb₆)
+  obtain ⟨β, hβ⟩ := h₆
+  -- `b₆ = a₃² + 4 a₆ = ϖ^(2m) (α² + 4 β)`, so `ϖ ∣ α² + 4 β`.
+  have hαβ : ϖ ∣ α ^ 2 + 4 * β := by
+    have h : ϖ ^ (2 * m) * ϖ ∣ ϖ ^ (2 * m) * (α ^ 2 + 4 * β) := by
+      rw [← pow_succ]
+      convert hb₆ using 1
+      rw [b₆, hα, hβ]
+      ring
+    rwa [mul_dvd_mul_iff_left (pow_ne_zero _ hϖ.ne_zero)] at h
+  obtain ⟨τ, hτ₁, hτ₂⟩ :=
+    TauCeti.IsLocalRing.exists_add_two_mul_mem_maximalIdeal_and_sub_mul_sub_sq_mem_maximalIdeal
+      ((key _).2 hαβ)
+  rw [key] at hτ₁ hτ₂
+  refine ⟨ϖ ^ m * τ, dvd_mul_right _ _, ?_, ?_⟩
+  · have : (VariableChange.mk 1 0 0 (ϖ ^ m * τ) • W).a₃ = ϖ ^ m * (α + 2 * τ) := by
+      simp [variableChange_a₃, hα]; ring
+    rw [this, pow_succ]
+    exact mul_dvd_mul_left _ hτ₁
+  · have : (VariableChange.mk 1 0 0 (ϖ ^ m * τ) • W).a₆ = ϖ ^ (2 * m) * (β - τ * α - τ ^ 2) := by
+      simp [variableChange_a₆, hα, hβ]; ring
+    rw [this, pow_succ]
+    exact mul_dvd_mul_left _ hτ₂
+
 /-- **Tate's algorithm, Step 6.** Over a discrete valuation ring with uniformiser `ϖ` and perfect
 residue field, let `W` be a Weierstrass equation over `R` on which Steps 3–5 do not stop:
 `ϖ ∣ b₂`, `ϖ² ∣ a₆`, `ϖ³ ∣ b₈` and `ϖ³ ∣ b₆`. (After Step 2, `ϖ ∣ b₂` says the reduction is
@@ -126,39 +168,22 @@ theorem exists_variableChange_dvd_a₁_a₂_a₃_a₄_a₆ [PerfectField (Residu
     TauCeti.IsLocalRing.exists_add_two_mul_mem_maximalIdeal_and_sub_mul_sub_sq_mem_maximalIdeal
       (a := W.a₁) (b := W.a₂) ((key _).2 (by rwa [b₂] at hb₂))
   rw [key] at hs₁ hs₂
-  -- `b₆ = a₃² + 4 a₆` and `ϖ² ∣ a₆` give `ϖ ∣ a₃`; write `a₃ = ϖ α` and `a₆ = ϖ² β`.
-  obtain ⟨α, hα⟩ : ϖ ∣ W.a₃ := hp.dvd_of_dvd_pow (n := 2) <| by
-    have : W.a₃ ^ 2 = W.b₆ - 4 * W.a₆ := by rw [b₆]; ring
-    rw [this]
-    exact dvd_sub ((dvd_pow_self ϖ three_ne_zero).trans hb₆)
-      (((dvd_pow_self ϖ two_ne_zero).trans ha₆).mul_left 4)
-  obtain ⟨β, hβ⟩ := ha₆
-  -- Second half: `ϖ ∣ α² + 4 β = b₆ / ϖ²`, so `t = ϖ τ` clears `a₃ / ϖ` and `a₆ / ϖ²` modulo `ϖ`.
-  have hαβ : ϖ ∣ α ^ 2 + 4 * β := by
-    have h : ϖ ^ 2 * ϖ ∣ ϖ ^ 2 * (α ^ 2 + 4 * β) := by
-      rw [← pow_succ]
-      convert hb₆ using 1
-      rw [b₆, hα, hβ]
-      ring
-    rwa [mul_dvd_mul_iff_left (pow_ne_zero 2 hp.ne_zero)] at h
-  obtain ⟨τ, hτ₁, hτ₂⟩ :=
-    TauCeti.IsLocalRing.exists_add_two_mul_mem_maximalIdeal_and_sub_mul_sub_sq_mem_maximalIdeal
-      ((key _).2 hαβ)
-  rw [key] at hτ₁ hτ₂
-  refine ⟨s, ϖ * τ, ?_⟩
-  set V := VariableChange.mk 1 0 s (ϖ * τ) • W with hV
-  have hV₁ : V.a₁ = W.a₁ + 2 * s := by simp [hV, variableChange_a₁]
-  have hV₂ : V.a₂ = W.a₂ - s * W.a₁ - s ^ 2 := by simp [hV, variableChange_a₂]
-  have hV₃ : V.a₃ = ϖ * (α + 2 * τ) := by simp [hV, variableChange_a₃, hα]; ring
-  have hV₆ : V.a₆ = ϖ ^ 2 * (β - τ * α - τ ^ 2) := by
-    simp [hV, variableChange_a₆, hα, hβ]; ring
-  have hV₈ : V.b₈ = W.b₈ := by simp [hV, variableChange_b₈]
-  have h₁ : ϖ ∣ V.a₁ := hV₁ ▸ hs₁
-  have h₂ : ϖ ∣ V.a₂ := hV₂ ▸ hs₂
-  have h₃ : ϖ ^ 2 ∣ V.a₃ := by rw [hV₃, sq]; exact mul_dvd_mul_left ϖ hτ₁
-  have h₆ : ϖ ^ 3 ∣ V.a₆ := by rw [hV₆, pow_succ ϖ 2]; exact mul_dvd_mul_left _ hτ₂
-  refine ⟨h₁, h₂, h₃, ?_, h₆⟩
-  exact dvd_a₄_of_dvd_b₈ hp V h₁ h₂ h₃ h₆ (by rw [hV₈]; exact hb₈)
+  -- Second half: complete the square in `y`. The first change fixes `a₆` and `b₆`.
+  set V := VariableChange.mk 1 0 s 0 • W with hV
+  have hV₆ : V.a₆ = W.a₆ := by simp [hV, variableChange_a₆]
+  have hVb₆ : V.b₆ = W.b₆ := by simp [hV, variableChange_b₆]
+  obtain ⟨t, -, h₃, h₆⟩ := exists_pow_dvd_and_variableChange_pow_dvd_a₃_a₆ hϖ V (m := 1)
+    (by rw [hV₆]; exact ha₆) (by rw [hVb₆]; exact hb₆)
+  have hC : VariableChange.mk 1 0 s t • W = VariableChange.mk 1 0 0 t • V := by
+    rw [hV, smul_smul]
+    congr 1
+    ext <;> simp [VariableChange.mul_def]
+  refine ⟨s, t, ?_⟩
+  rw [hC]
+  have h₁ : ϖ ∣ (VariableChange.mk 1 0 0 t • V).a₁ := by simpa [hV, variableChange_a₁] using hs₁
+  have h₂ : ϖ ∣ (VariableChange.mk 1 0 0 t • V).a₂ := by simpa [hV, variableChange_a₂] using hs₂
+  have hV₈ : (VariableChange.mk 1 0 0 t • V).b₈ = W.b₈ := by simp [hV, variableChange_b₈]
+  exact ⟨h₁, h₂, h₃, dvd_a₄_of_dvd_b₈ hp _ h₁ h₂ h₃ h₆ (by rw [hV₈]; exact hb₈), h₆⟩
 
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 

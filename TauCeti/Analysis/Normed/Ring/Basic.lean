@@ -62,7 +62,9 @@ distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_p
 error of evaluating a polynomial at an approximation of its argument.
 
 Under a multiplicative norm, if `1 < ‖a‖` and `0 < B ≤ ‖b‖`, then `B < ‖a * b‖`
-(`TauCeti.lt_norm_mul_of_one_lt_norm_of_le_norm`).
+(`TauCeti.lt_norm_mul_of_one_lt_norm_of_le_norm`). If moreover `‖1‖ = 1`, `‖π‖ ^ (d * e) = c⁻¹`
+with `0 < c ≠ 1` and every `‖bᵢ‖ ^ d` lies in `c ^ ℤ`, then the terms `bᵢ πⁱ`, `i < e`, have
+pairwise distinct norms (`TauCeti.pairwise_norm_mul_pow_ne`), as for a `π`-adic expansion.
 -/
 
 public section
@@ -556,5 +558,37 @@ theorem norm_sub_one_lt_one_iff {R : Type*} [NormedRing R] {e : R} (he : IsIdemp
   rw [norm_sub_rev, he.one_sub.norm_lt_one_iff, sub_eq_zero, eq_comm]
 
 end IsIdempotentElem
+
+namespace TauCeti
+
+/-- **Distinct norms of the terms of a relative `π`-adic expansion.** In a seminormed ring with
+multiplicative norm, let `0 < c`, `c ≠ 1` and `‖π‖ ^ (d * e) = c⁻¹`. If the coefficients `bᵢ`,
+`i < e`, satisfy `‖bᵢ‖ ^ d ∈ c ^ ℤ`, then the terms `bᵢ πⁱ` have pairwise distinct norms: the
+`d e`-th power of the norm of `bᵢ πⁱ` is `c⁻¹ ^ (e (-kᵢ) + i)` when `‖bᵢ‖ ^ d = c ^ kᵢ`, and these
+exponents differ modulo `e`. -/
+theorem pairwise_norm_mul_pow_ne {L : Type*} [SeminormedRing L] [NormMulClass L]
+    [NormOneClass L] {c : ℝ} (hc0 : 0 < c) (hc : c ≠ 1) {π : L} {d e : ℕ}
+    (hπ : ‖π‖ ^ (d * e) = c⁻¹) {b : ℕ → L} {s : Finset ℕ}
+    (hs : ∀ i ∈ s, i < e ∧ ∃ k : ℤ, ‖b i‖ ^ d = c ^ k) :
+    (s : Set ℕ).Pairwise fun i j ↦ ‖b i * π ^ i‖ ≠ ‖b j * π ^ j‖ := by
+  have key (i : ℕ) (k : ℤ) (hk : ‖b i‖ ^ d = c ^ k) :
+      ‖b i * π ^ i‖ ^ (d * e) = c⁻¹ ^ ((e : ℤ) * (-k) + i) := by
+    have hπi : (‖π‖ ^ i) ^ (d * e) = c⁻¹ ^ i := by rw [pow_right_comm, hπ]
+    rw [norm_mul, norm_pow, mul_pow, hπi, pow_mul, hk, ← zpow_natCast (c ^ k), ← zpow_mul,
+      zpow_add₀ (inv_ne_zero hc0.ne'), zpow_natCast, inv_zpow',
+      show -((e : ℤ) * -k) = k * e by ring]
+  intro i hi j hj hij h
+  obtain ⟨hie, ki, hki⟩ := hs i hi
+  obtain ⟨hje, kj, hkj⟩ := hs j hj
+  have h' := congrArg (· ^ (d * e)) h
+  simp only [key i ki hki, key j kj hkj] at h'
+  have h_mod := congrArg (· % (e : ℤ)) (zpow_right_injective₀ (inv_pos.mpr hc0)
+    (inv_ne_one.mpr hc) h')
+  simp only [Int.mul_add_emod_self_left] at h_mod
+  rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hie),
+    Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hje)] at h_mod
+  exact hij (by exact_mod_cast h_mod)
+
+end TauCeti
 
 end
