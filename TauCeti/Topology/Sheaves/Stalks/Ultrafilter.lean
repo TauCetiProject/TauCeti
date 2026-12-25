@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactification.StoneCech
+public import Mathlib.Topology.Sheaves.Functors
+public import Mathlib.Topology.Sheaves.SheafOfFunctions
 public import TauCeti.Topology.Sheaves.Stalks.DependentFunctions
 import TauCeti.Order.Filter.Germ
 import TauCeti.Topology.Compactification.StoneCech

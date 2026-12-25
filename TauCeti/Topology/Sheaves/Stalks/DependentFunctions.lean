@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.Germ.Basic
-public import Mathlib.Topology.Sheaves.Functors
-public import Mathlib.Topology.Sheaves.SheafOfFunctions
+public import Mathlib.Topology.Sheaves.PresheafOfFunctions
 public import Mathlib.Topology.Sheaves.Stalks
 import TauCeti.Order.Filter.Germ
 
