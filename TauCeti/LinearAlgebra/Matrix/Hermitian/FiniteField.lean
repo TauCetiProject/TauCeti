@@ -233,13 +233,14 @@ private def conjTransposeMulMulEqOneEquiv {G : Matrix m m F} (hG : G.IsHermitian
     simp only [reindex_apply, conjTranspose_submatrix, Equiv.refl_symm, Equiv.coe_refl,
       submatrix_mul_mul_submatrix, Equiv.symm_symm]
     rw [← submatrix_one_equiv (Equiv.sumCompl (· = i₀))]
-    exact (reindex (Equiv.sumCompl (· = i₀)).symm (Equiv.sumCompl (· = i₀)).symm).injective.eq_iff
-      |>.symm).trans
+    exact (submatrix_injective (Equiv.sumCompl (· = i₀)).surjective
+      (Equiv.sumCompl (· = i₀)).surjective).eq_iff.symm).trans
   { toFun X := ⟨⟨X.val.toCols₁, ((gram _ _).1 (by rw [fromCols_toCols, X.property])).1⟩,
       ⟨X.val.toCols₂, ((gram _ _).1 (by rw [fromCols_toCols, X.property])).2⟩⟩
     invFun s := ⟨fromCols s.fst.val s.snd.val, (gram _ _).2 ⟨s.fst.property, s.snd.property⟩⟩
     left_inv X := Subtype.ext (fromCols_toCols X.val)
-    right_inv _ := rfl }
+    right_inv _ :=
+      Sigma.subtype_ext (Subtype.ext (toCols₁_fromCols _ _)) (toCols₂_fromCols _ _) }
 
 /-- **Orthonormal frames in a hermitian space over a finite field.** Let `F` be a field with
 `q²` elements and involution `star x = x ^ q`, and `G` a nonsingular hermitian matrix of size `M`.
@@ -277,7 +278,9 @@ theorem hermitianRepresentationCount_one_of_star_eq_pow (hF : Nat.card F = q ^ 2
       rw [natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero hK hKP,
         ih (isHermitian_conjTranspose_mul_mul K hG) hKdet
           (by simp [Fintype.card_subtype_compl]; omega) (by simp [Fintype.card_subtype_compl, hN])]
-      simp [Fintype.card_subtype_compl, Nat.sub_sub, add_comm]
+      simp only [Fintype.card_subtype_compl, Fintype.card_unique]
+      congr 2
+      omega
     -- the first columns are the vectors of norm `1`
     have hbase := hermitianRepresentationCount_of_unique_of_star_eq_pow (n := {j // j = i₀})
       hF hstar hG hdet hM isHermitian_one
