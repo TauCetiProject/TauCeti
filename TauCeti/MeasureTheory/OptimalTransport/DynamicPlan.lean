@@ -12,6 +12,7 @@ public import TauCeti.Topology.MetricSpace.GeodesicPath
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.MeasureTheory.MeasurableSpace.Analytic
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Infinity.Basic
 
 /-!
 # Dynamic plans concentrated on geodesics
@@ -37,8 +38,8 @@ When almost every pair of points under `π` is joined by only one geodesic path,
 is the only one: every plan concentrated on geodesics with endpoint law `π` is the pushforward of
 `π` along the chosen geodesics.
 
-Applied to an optimal coupling `π` of `μ` and `ν` on a Polish geodesic space, for a finite nonzero
-exponent `p`, the laws at times `0 ≤ t ≤ 1` of this dynamic
+Applied to an optimal coupling `π` of `μ` and `ν` on a Polish geodesic space, for any exponent
+`p`, the laws at times `0 ≤ t ≤ 1` of this dynamic
 plan interpolate between `μ` and `ν`, with `W_p (η_s, η_t) ≤ |s - t| * W_p (μ, ν)`.
 
 ## Main definitions
@@ -70,7 +71,7 @@ Mathlib's `MeasureTheory.Measure`, where dot notation such as `η.timeMarginal t
 * `TauCeti.wassersteinEDist_timeMarginal_le`: the displacement bound between the laws at two times
   of a dynamic plan concentrated on geodesics.
 * `TauCeti.exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le`: on a Polish geodesic space
-  and for a finite nonzero exponent `p`, two finite measures with a coupling are the laws at times
+  and for every exponent `p`, two finite measures with a coupling are the laws at times
   `0` and `1` of a dynamic plan concentrated on geodesics whose laws at times `s` and `t` are
   within `|s - t| * W_p (μ, ν)` of each other.
 
@@ -464,19 +465,19 @@ section Polish
 variable {X : Type*} [MetricSpace X] [CompleteSpace X] [SecondCountableTopology X]
   [MeasurableSpace X] [BorelSpace X]
 
-/-- **Geodesic interpolation of an optimal coupling.** On a Polish geodesic space, for a finite
-nonzero exponent `p`, two finite measures `μ` and `ν` admitting a coupling are the laws at times
+/-- **Geodesic interpolation of an optimal coupling.** On a Polish geodesic space, for every
+exponent `p`, two finite measures `μ` and `ν` admitting a coupling are the laws at times
 `0` and `1` of a finite dynamic plan `η` concentrated on geodesic paths whose laws at any two times
 `s` and `t` are within `|s - t| * W_p (μ, ν)` of each other. The dynamic plan lifts an optimal
 coupling of `μ` and `ν`. -/
-theorem exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le [IsGeodesicSpace X] {p : ℝ≥0∞}
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) (μ ν : Measure X) [IsFiniteMeasure μ]
+theorem exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le [IsGeodesicSpace X] (p : ℝ≥0∞)
+    (μ ν : Measure X) [IsFiniteMeasure μ]
     (hcoup : ∃ π, IsCoupling π μ ν) :
     ∃ η : Measure C(I, X), IsFiniteMeasure η ∧ (∀ᵐ γ ∂η, γ ∈ geodesicPaths X) ∧
       η.timeMarginal 0 = μ ∧ η.timeMarginal 1 = ν ∧
       ∀ s t : I, wassersteinEDist p (η.timeMarginal s) (η.timeMarginal t) ≤
         edist s t * wassersteinEDist p μ ν := by
-  obtain ⟨π, hπ, hπopt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist hp0 hp μ ν hcoup
+  obtain ⟨π, hπ, hπopt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist p μ ν hcoup
   have : IsFiniteMeasure π := hπ.isFiniteMeasure
   obtain ⟨η, -, hη, hηπ⟩ := π.exists_ae_mem_geodesicPaths_endpointLaw_eq
     (.of_forall fun z ↦ IsGeodesicSpace.exists_mem_geodesicPaths z.1 z.2)

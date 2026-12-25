@@ -282,12 +282,7 @@ theorem exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_eq [IsGeodesic
       ∀ s t : I, wassersteinEDist p (η.timeMarginal s) (η.timeMarginal t) =
         edist s t * wassersteinEDist p μ ν := by
   have hcoup := exists_isCoupling_of_wassersteinEDist_ne_top hfin
-  obtain ⟨π, hπ, hπopt⟩ : ∃ π, IsCoupling π μ ν ∧
-      eLpNorm (fun z : X × X ↦ edist z.1 z.2) p π = wassersteinEDist p μ ν := by
-    rcases eq_or_ne p ∞ with rfl | hp'
-    · exact exists_isCoupling_eLpNorm_top_eq_wassersteinEDist μ ν hcoup
-    · exact exists_isCoupling_eLpNorm_eq_wassersteinEDist (zero_lt_one.trans_le hp).ne' hp' μ ν
-        hcoup
+  obtain ⟨π, hπ, hπopt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist p μ ν hcoup
   have : IsFiniteMeasure π := hπ.isFiniteMeasure
   obtain ⟨η, -, hη, hηπ⟩ := π.exists_ae_mem_geodesicPaths_endpointLaw_eq
     (.of_forall fun z ↦ IsGeodesicSpace.exists_mem_geodesicPaths z.1 z.2)
@@ -523,8 +518,7 @@ theorem WassersteinSpace.exists_dist_sq_eq_integral_isGeodesicSegment_map_smul_a
       MemLp (fun z : E × E ↦ z.1 - z.2) 2 π ∧ dist μ ν ^ 2 = ∫ z, ‖z.1 - z.2‖ ^ 2 ∂π ∧
       ∃ γ : ℝ → WassersteinSpace 2 E, IsGeodesicSegment γ μ ν ∧ ∀ t ∈ Icc (0 : ℝ) 1,
         ((γ t : ProbabilityMeasure E) : Measure E) = π.map fun z ↦ (1 - t) • z.1 + t • z.2 := by
-  obtain ⟨π, hπ, hπopt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist two_ne_zero
-    ENNReal.ofNat_ne_top _ _
+  obtain ⟨π, hπ, hπopt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist 2 _ _
     (exists_isCoupling_of_wassersteinEDist_ne_top
       (WassersteinSpace.wassersteinEDist_ne_top measurable_edist μ ν))
   have hmem : MemLp (fun z : E × E ↦ z.1 - z.2) 2 π := by

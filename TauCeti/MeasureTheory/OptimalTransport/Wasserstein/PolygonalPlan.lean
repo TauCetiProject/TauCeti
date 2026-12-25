@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Space
 import TauCeti.MeasureTheory.Function.CurveAction.Polygonal
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.OptimalTransport.Chain
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Infinity.Basic
 
 /-!
 # Polygonal laws on paths through an absolutely continuous curve of laws
@@ -132,7 +133,7 @@ theorem exists_map_IccExtend_eq_lintegral_curveAction_le (hp : p ≠ ∞)
     field_simp
     ring
   -- Optimal couplings of the laws at consecutive grid times, glued into a law on sequences.
-  have hcoup (k : ℕ) := exists_isCoupling_eLpNorm_eq_wassersteinEDist hp0 hp
+  have hcoup (k : ℕ) := exists_isCoupling_eLpNorm_eq_wassersteinEDist p
     ((μ (a + k * h) : ProbabilityMeasure E) : Measure E)
     ((μ (a + (k + 1) * h) : ProbabilityMeasure E) : Measure E) ⟨_, isCoupling_prod _ _⟩
   choose π hπ hπW using hcoup

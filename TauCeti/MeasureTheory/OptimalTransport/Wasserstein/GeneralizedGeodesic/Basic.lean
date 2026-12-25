@@ -55,7 +55,7 @@ uniqueness of the step and the discrete energy estimates.
 ## Main statements
 
 * `TauCeti.exists_isGeneralizedGeodesicPlan`: on a Polish metric space, every finite base measure
-  `μ` and two measures coupled with it carry such a three-plan, for every nonzero exponent.
+  `μ` and two measures coupled with it carry such a three-plan, for every exponent.
 * `TauCeti.IsCoupling.isGeneralizedGeodesicPlan_map`: an optimal coupling `π` of `μ` and `ν`
   gives the generalized-geodesic plan `(x, x, y)₊ π` from `μ` to `ν` based at `μ`.
 * `TauCeti.IsGeneralizedGeodesicPlan.generalizedGeodesic_zero` and
@@ -175,20 +175,15 @@ section Polish
 variable {X : Type*} [MetricSpace X] [CompleteSpace X] [SecondCountableTopology X]
   [MeasurableSpace X] [BorelSpace X] {p : ℝ≥0∞}
 
-/-- **Existence of generalized-geodesic plans.** On a Polish metric space and for a nonzero
+/-- **Existence of generalized-geodesic plans.** On a Polish metric space and for every
 exponent `p`, a finite base measure `μ` and two measures `ν₀` and `ν₁` that are each coupled with
 it carry a generalized-geodesic plan from `ν₀` to `ν₁` based at `μ`: two optimal couplings out of
 `μ` glue along their common first marginal. -/
-theorem exists_isGeneralizedGeodesicPlan (hp : p ≠ 0) (μ ν₀ ν₁ : Measure X) [IsFiniteMeasure μ]
+theorem exists_isGeneralizedGeodesicPlan (p : ℝ≥0∞) (μ ν₀ ν₁ : Measure X) [IsFiniteMeasure μ]
     (h₀ : ∃ π, IsCoupling π μ ν₀) (h₁ : ∃ π, IsCoupling π μ ν₁) :
     ∃ γ : Measure (X × X × X), IsGeneralizedGeodesicPlan p γ μ ν₀ ν₁ := by
-  have hopt (ν : Measure X) (h : ∃ π, IsCoupling π μ ν) : ∃ π, IsCoupling π μ ν ∧
-      eLpNorm (fun z : X × X ↦ edist z.1 z.2) p π = wassersteinEDist p μ ν := by
-    rcases eq_or_ne p ∞ with rfl | hp'
-    · exact exists_isCoupling_eLpNorm_top_eq_wassersteinEDist μ ν h
-    · exact exists_isCoupling_eLpNorm_eq_wassersteinEDist hp hp' μ ν h
-  obtain ⟨π₀, hπ₀, hπ₀opt⟩ := hopt ν₀ h₀
-  obtain ⟨π₁, hπ₁, hπ₁opt⟩ := hopt ν₁ h₁
+  obtain ⟨π₀, hπ₀, hπ₀opt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist p μ ν₀ h₀
+  obtain ⟨π₁, hπ₁, hπ₁opt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist p μ ν₁ h₁
   have : IsFiniteMeasure π₁ := hπ₁.isFiniteMeasure
   obtain ⟨γ, hγ₀, hγ₁⟩ := π₀.exists_glue_of_fst_eq (hπ₀.fst_eq.trans hπ₁.fst_eq.symm)
   exact ⟨γ, ⟨hγ₀ ▸ hπ₀, hγ₀ ▸ hπ₀opt, hγ₁ ▸ hπ₁, hγ₁ ▸ hπ₁opt⟩⟩
