@@ -23,6 +23,8 @@ retain their identities. The results require no finiteness assumptions.
 
 * `TauCeti.ArrowWalk.liesOnCycle_iff_nonempty`: an arrow lies on a directed cycle exactly when its
   target can reach its source.
+* `TauCeti.nonempty_arrowWalk_iff_reflTransGen_of_forall_liesOnCycle`: when every arrow lies on a
+  directed cycle, directed reachability is reachability by zigzags.
 * `TauCeti.isStronglyConnected_iff_isWeaklyConnected_and_forall_liesOnCycle`: the directed bridge
   criterion.
 * `TauCeti.ArrowWalk.exists_isCycle_two_le_length`: every strongly connected arrow family on at
@@ -96,6 +98,20 @@ theorem nonempty_arrowWalk_of_symmetrify
     · exact ⟨q.cons e⟩
     · obtain ⟨r⟩ := (ArrowWalk.liesOnCycle_iff_nonempty e).1 (hcycle e)
       exact ⟨q.comp r⟩
+
+/-- If every arrow lies on a directed cycle, a directed walk joins `x` to `y` exactly when a
+zigzag of arrows, each traversed in either direction, joins them. -/
+theorem nonempty_arrowWalk_iff_reflTransGen_of_forall_liesOnCycle
+    (hcycle : ∀ ⦃s t⦄ (e : Q s t), ArrowWalk.LiesOnCycle e) {x y : V} :
+    Nonempty (ArrowWalk Q x y) ↔
+      Relation.ReflTransGen (fun u v ↦ Nonempty (Q u v) ∨ Nonempty (Q v u)) x y := by
+  refine ⟨fun h ↦ Relation.ReflTransGen.mono (fun _ _ ↦ Or.inl) _ _
+    ((@_root_.Quiver.reachable_iff_reflTransGen V ⟨Q⟩ x y).1 h), fun h ↦ ?_⟩
+  -- A zigzag is a path in the symmetrized quiver, whose arrows are arrows of `Q` either way.
+  exact nonempty_arrowWalk_of_symmetrify hcycle
+    ((@_root_.Quiver.reachable_iff_reflTransGen (Quiver.Symmetrify V)
+      (@Quiver.symmetrifyQuiver V ⟨Q⟩) x y).2
+      (Relation.ReflTransGen.mono (fun _ _ ↦ nonempty_sum.2) _ _ h))
 
 /-- **Directed bridge criterion.** An arrow family is strongly connected exactly when it is
 weakly connected and every arrow lies on a directed cycle. -/

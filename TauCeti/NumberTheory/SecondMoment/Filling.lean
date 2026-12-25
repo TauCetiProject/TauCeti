@@ -43,8 +43,9 @@ sizes of the source, and the integrality of `π`, are theorems.
 
 * `TauCeti.SecondMoment.Filling.π_mem_integralAdeles`: `π` is integral.
 * `TauCeti.SecondMoment.Filling.coe_kappa`: `κ_v` is real.
-* `TauCeti.SecondMoment.Filling.thousand_le_b`, `M_mem_Icc`, `ten_pow_five_le`, `mul_finrank_le`,
-  `pow_seven_le_card` and their neighbours: the other size conditions.
+* `TauCeti.SecondMoment.Filling.thousand_le_b`, `two_le_b_pow_nine`, `M_mem_Icc`,
+  `ten_pow_five_le`, `mul_finrank_le`, `pow_seven_le_card` and their neighbours: the other size
+  conditions.
 
 ## Implementation notes
 
@@ -218,6 +219,12 @@ private theorem le_b : 1000 ≤ S.b ∧ (Fintype.card (InfinitePlace E) : ℝ) �
 
 /-- `1000 ≤ b`. -/
 theorem thousand_le_b : 1000 ≤ S.b := S.le_b.1
+
+/-- `2 ≤ b⁹`. -/
+theorem two_le_b_pow_nine : 2 ≤ S.b ^ 9 :=
+  calc (2 : ℝ) ≤ 1000 := by norm_num
+    _ ≤ S.b := S.thousand_le_b
+    _ ≤ S.b ^ 9 := le_self_pow₀ (by linarith [S.thousand_le_b]) (by norm_num)
 
 /-- `f ≤ b/1000`. -/
 theorem card_infinitePlace_le_div : (Fintype.card (InfinitePlace E) : ℝ) ≤ S.b / 1000 := S.le_b.2.1

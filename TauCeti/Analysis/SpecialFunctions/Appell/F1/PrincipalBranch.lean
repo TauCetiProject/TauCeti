@@ -29,11 +29,15 @@ The principal branch `Complex.regularizedAppellF1` is the value of that continua
 * `Complex.isAppellContinuation_regularizedAppellF1`,
   `Complex.IsAppellContinuation.regularizedAppellF1_eq`: `𝐅₁` is a continuation of the series to
   `appellDomain1`, and equals every such continuation there.
+* `Complex.IsAppellContinuation.regularizedAppellF1_eq_of_eq_zero` gives equality everywhere
+  for continuations that vanish off `appellDomain1`.
 * `Complex.regularizedAppellF1_eq_eulerIntegral`: Euler's integral for `0 < re α < re γ` on
   `appellDomain1` (DLMF 16.15.1); `Complex.appellF1_eq_integral`: its classical form with `Γ(γ)`
   in the numerator.
 * `Complex.regularizedAppellF1_eq_series`, `Complex.appellF1_eq_appellF1Series`: agreement with the
   series on the bidisc.
+* `Complex.regularizedAppellF1_swap`, `Complex.appellF1_swap`: exchanging the variables together
+  with `β` and `β′`.
 
 ## References
 
@@ -87,6 +91,17 @@ theorem regularizedAppellF1_of_notMem_appellDomain1 {a b b' c x y : ℂ}
     (hxy : (x, y) ∉ appellDomain1) : regularizedAppellF1 a b b' c x y = 0 := by
   simp [regularizedAppellF1, hxy]
 
+/-- A continuation of the regularized series that vanishes off `appellDomain1` agrees
+with the principal branch of `𝐅₁` everywhere. -/
+theorem IsAppellContinuation.regularizedAppellF1_eq_of_eq_zero {a b b' c : ℂ}
+    {f : ℂ × ℂ → ℂ} (hf : IsAppellContinuation appellDomain1
+      (fun p => regularizedAppellF1Series a b b' c p.1 p.2) f)
+    (hz : ∀ p ∉ appellDomain1, f p = 0) (p : ℂ × ℂ) :
+    regularizedAppellF1 a b b' c p.1 p.2 = f p := by
+  by_cases h : p ∈ appellDomain1
+  · exact hf.regularizedAppellF1_eq h
+  · rw [regularizedAppellF1_of_notMem_appellDomain1 h, hz _ h]
+
 /-- Off `appellDomain1`, `F₁` has the junk value `0`. -/
 @[simp]
 theorem appellF1_of_notMem_appellDomain1 {a b b' c x y : ℂ} (hxy : (x, y) ∉ appellDomain1) :
@@ -139,5 +154,32 @@ theorem regularizedAppellF1_eq_series (a b b' c : ℂ) {x y : ℂ} (h : (x, y) �
 theorem appellF1_eq_appellF1Series (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellBidisc) :
     appellF1 a b b' c x y = appellF1Series a b b' c x y := by
   rw [appellF1_def, appellF1Series_def, regularizedAppellF1_eq_series a b b' c h]
+
+/-- Exchanging the variables of `𝐅₁`, for all parameters and all `(x, y)`:
+`𝐅₁(α; β, β′; γ; x, y) = 𝐅₁(α; β′, β; γ; y, x)`. -/
+theorem regularizedAppellF1_swap (a b b' c x y : ℂ) :
+    regularizedAppellF1 a b b' c x y = regularizedAppellF1 a b' b c y x := by
+  -- Both sides are continuations of the same series to `appellDomain1`, which the exchange
+  -- preserves, and both vanish off it.
+  have hmem {p : ℂ × ℂ} : p.swap ∈ appellDomain1 ↔ p ∈ appellDomain1 := by
+    simp only [mem_appellDomain1, Prod.fst_swap, Prod.snd_swap, and_comm]
+  have hg : IsAppellContinuation appellDomain1
+      (fun p => regularizedAppellF1Series a b b' c p.1 p.2)
+      (fun p => regularizedAppellF1 a b' b c p.2 p.1) := by
+    refine ⟨fun p hp => ?_, fun p hp => ?_⟩
+    · exact ((isAppellContinuation_regularizedAppellF1 a b' b c).analyticOnNhd p.swap
+        (hmem.2 hp)).comp (analyticAt_snd.prod analyticAt_fst)
+    · have hp' : (p.2, p.1) ∈ appellBidisc :=
+        mem_appellBidisc_swap (appellSimplex_subset_appellBidisc hp)
+      exact (regularizedAppellF1_eq_series _ _ _ _ hp').trans
+        (regularizedAppellF1Series_swap _ _ _ _ _ _).symm
+  exact hg.regularizedAppellF1_eq_of_eq_zero
+    (fun p hp => regularizedAppellF1_of_notMem_appellDomain1 (mt hmem.1 hp)) (x, y)
+
+/-- Exchanging the variables of `F₁`, for all parameters and all `(x, y)`:
+`F₁(α; β, β′; γ; x, y) = F₁(α; β′, β; γ; y, x)`. -/
+theorem appellF1_swap (a b b' c x y : ℂ) :
+    appellF1 a b b' c x y = appellF1 a b' b c y x := by
+  rw [appellF1_def, appellF1_def, regularizedAppellF1_swap]
 
 end Complex

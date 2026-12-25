@@ -174,14 +174,14 @@ private theorem sum_GL2CuspidalVirtualCharacter_mul_GL2NonSplitTorusRep
       Units.val_inv_eq_inv_val, GL2NonSplitTorus.coe_unitsEquiv_apply]
     by_cases hu : (u : E) ∈ Set.range (algebraMap F E)
     · obtain ⟨a, rfl⟩ := (mem_range_iff_exists_units_map_eq (algebraMap F E) u).mp hu
-      simp only [hu, ↓reduceIte, hφ, MonoidHom.div_apply, MonoidHom.comp_apply, powMonoidHom_apply,
+      simp only [hu, ↓reduceIte, hφ, div_apply, MonoidHom.comp_apply, powMonoidHom_apply,
         FiniteField.units_map_algebraMap_pow_natCard, div_self', Units.val_one,
         GL2NonSplitTorus.gl2NonSplitTorusHom_map_algebraMap,
         GL2CuspidalVirtualCharacter_apply_scalar]
       field_simp
       ring
     · simp only [hu, ↓reduceIte, GL2CuspidalVirtualCharacter_apply_gl2NonSplitTorusHom θ ψ hu,
-        hφ, MonoidHom.div_apply, MonoidHom.comp_apply, powMonoidHom_apply,
+        hφ, div_apply, MonoidHom.comp_apply, powMonoidHom_apply,
         Units.val_div_eq_div_val, Nat.card_eq_fintype_card]
       field_simp
       ring

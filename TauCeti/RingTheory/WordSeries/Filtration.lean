@@ -67,6 +67,10 @@ theorem filtration_antitone : Antitone (filtration (ι := ι) (R := R)) := by
   ext f
   simp
 
+/-- The filtration ideals are two-sided. -/
+instance (n : ℕ) : (filtration (ι := ι) (R := R) n).IsTwoSided where
+  mul_mem_of_left _ hf := mul_mem_filtration (n := 0) hf (by simp)
+
 /-- The first filtration ideal is the augmentation ideal, the kernel of the constant
 coefficient homomorphism. -/
 theorem filtration_one : filtration (ι := ι) (R := R) 1 = RingHom.ker constantCoeff := by

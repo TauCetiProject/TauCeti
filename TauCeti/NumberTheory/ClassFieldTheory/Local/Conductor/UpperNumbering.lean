@@ -96,7 +96,7 @@ private theorem unitFiltration_le_normGroup_iff_upperRamificationGroup_eq_bot_au
       (IntermediateField.fixingSubgroup_fixedField (Subgroup.zpowers (σ : Gal(M/K)))).symm ▸
         Subgroup.mem_zpowers _⟩
     have hτ : AlgEquiv.restrictScalarsHom K τ = σ :=
-      AlgEquiv.ext fun x ↦ by simp [τ, coe_fixingSubgroupEquiv_apply]
+      AlgEquiv.ext fun x ↦ by simp [τ]
     have hτmem : τ ∈
         (upperRamificationGroup K M ⟨v, Nat.cast_mem_ramificationIndexDomain v⟩).comap
           (AlgEquiv.restrictScalarsHom (S := F) K) := by

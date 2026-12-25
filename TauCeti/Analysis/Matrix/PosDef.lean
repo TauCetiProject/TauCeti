@@ -21,9 +21,10 @@ import TauCeti.Topology.Instances.Matrix
 /-!
 # The positive-definite cone in the space of all square matrices
 
-The positive-definite cone of matrices over a star-ordered ring is convex over any star-ordered
-scalar ring acting strictly monotonically on the entries; in particular, the cone of real or
-complex matrices is convex over `ℝ`.
+Let `𝕜` be a star-ordered commutative semiring and `R` a partially ordered star ring with monotone
+addition that is a `𝕜`-algebra with a star-compatible scalar action. Then the positive-definite cone
+of matrices over `R` is convex over `𝕜`; in particular, the cone of real or complex matrices is
+convex over `ℝ`.
 
 Positivity of the real part of `star x ⬝ᵥ M *ᵥ x` on nonzero vectors cuts out an open set
 of real or complex square matrices, Hermitian or not. Hence it survives a small multiple of a
@@ -63,6 +64,10 @@ bound. These inverse-segment arguments are adapted from the
   (`TauCeti.isCompact_setOf_le_dotProduct_inter_closedBall`);
 * `Matrix.isOpen_setOfPred_posDef_selfAdjoint` — the positive-definite cone is open in the
   Hermitian subspace over `ℝ` or `ℂ`;
+* `Matrix.convex_setOf_posDef_add_smul` — the parameters `t` at which `X + t • V` is positive
+  definite form a convex set;
+* `Matrix.isOpen_setOf_posDef_add_smul` — over `ℝ` or `ℂ`, for Hermitian `V` and a finite index
+  type, the set of such real parameters is open;
 * `Matrix.PosDef.mem_strictlyAccretiveEntries` — the entries of a positive-definite real matrix
   form a strictly accretive array;
 * `Matrix.PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff` — the quadratic form of a
@@ -93,16 +98,47 @@ open scoped Matrix
 
 namespace TauCeti
 
-/-- The positive-definite matrices over a star-ordered ring `R` form a convex set over any
-star-ordered scalar ring `𝕜` whose positive elements act strictly monotonically on `R`; for
-instance, the positive-definite real or complex matrices form a convex set over `ℝ`. -/
+/-- Let `𝕜` be a star-ordered commutative semiring and `R` a partially ordered star ring with
+monotone addition that is a `𝕜`-algebra with a star-compatible scalar action. Then the
+positive-definite matrices over `R` form a convex set over `𝕜`; for instance, the positive-definite
+real or complex matrices form a convex set over `ℝ`. -/
 theorem convex_setOfPred_posDef {𝕜 R n : Type*} [CommSemiring 𝕜] [PartialOrder 𝕜]
     [StarRing 𝕜] [StarOrderedRing 𝕜] [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R]
-    [Algebra 𝕜 R] [StarModule 𝕜 R] [PosSMulStrictMono 𝕜 R] :
+    [Algebra 𝕜 R] [StarModule 𝕜 R] :
     Convex 𝕜 {A : Matrix n n R | A.PosDef} := by
-  rw [convex_iff_forall_pos]
-  intro A hA B hB a b ha hb _
-  exact (hA.smul ha).add (hB.smul hb)
+  simp only [convex_iff_add_mem, Set.mem_ofPred_eq]
+  intro A hA B hB a b ha hb hab
+  refine ⟨(hA.isHermitian.smul ha.isSelfAdjoint).add (hB.isHermitian.smul hb.isSelfAdjoint),
+    fun x hx ↦ ?_⟩
+  simp only [Matrix.add_apply, Matrix.smul_apply, mul_add, add_mul, mul_smul_comm, smul_mul_assoc,
+    Finsupp.sum_add, ← Finsupp.smul_sum]
+  -- `q M` is the quadratic form in the definitions of `Matrix.PosDef` and `Matrix.PosSemidef`.
+  let q (M : Matrix n n R) (y : n →₀ R) : R := y.sum fun i u ↦ y.sum fun j v ↦ star u * M i j * v
+  have q_smul (M : Matrix n n R) (c : 𝕜) : q M (c • x) = star c • c • q M x := by
+    simp (discharger := simp) only [q, Finsupp.sum_smul_index', star_smul, mul_smul_comm,
+      smul_mul_assoc, Finsupp.smul_sum]
+  -- A nonnegative scalar is a sum of elements `star d * d`, each of which acts on the value of the
+  -- form at `x` by giving its value at `d • x`. So the action need not be monotone on `R`.
+  have smul_q_nonneg {M : Matrix n n R} (hM : M.PosSemidef) {c : 𝕜} (hc : 0 ≤ c) :
+      0 ≤ c • q M x := by
+    induction hc using StarOrderedRing.induction_on with
+    | star_mul_self d =>
+      rw [mul_smul, ← q_smul]
+      exact hM.2 _
+    | zero => rw [zero_smul]
+    | add _ _ _ _ hc hd =>
+      rw [add_smul]
+      exact add_nonneg hc hd
+  have smul_eq_zero_of_smul_q {M : Matrix n n R} (hM : M.PosDef) (c : 𝕜) (h : c • q M x = 0) :
+      c • x = 0 := by
+    by_contra hcx
+    exact (hM.2 hcx).ne' ((q_smul M c).trans (by rw [h, smul_zero]))
+  have hA₀ := smul_q_nonneg hA.posSemidef ha
+  have hB₀ := smul_q_nonneg hB.posSemidef hb
+  refine (add_nonneg hA₀ hB₀).lt_of_ne' fun h ↦ hx ?_
+  obtain ⟨hA₁, hB₁⟩ := (add_eq_zero_iff_of_nonneg_left hA₀ hB₀).1 h
+  rw [← Convex.combo_self hab x]
+  simp only [smul_eq_zero_of_smul_q hA a hA₁, smul_eq_zero_of_smul_q hB b hB₁, add_zero]
 
 /-- Positivity of the real part of the quadratic form on nonzero vectors is an open condition
 on square real or complex matrices, Hermitian or not. -/
@@ -225,6 +261,31 @@ theorem isOpen_setOfPred_posDef_selfAdjoint {n 𝕜 : Type*} [Finite n]
     exact PosDef.of_dotProduct_mulVec_pos hAH fun x hx ↦
       RCLike.pos_iff.mpr ⟨hA x hx, hAH.im_star_dotProduct_mulVec_self x⟩
 
+/-- Along a line `t ↦ X + t V` with `V` Hermitian, the set of real parameters at which the matrix is
+positive definite is open, for a finite index type. -/
+theorem isOpen_setOf_posDef_add_smul {n 𝕜 : Type*} [Finite n] [RCLike 𝕜] (X V : Matrix n n 𝕜)
+    (hV : V.IsHermitian) : IsOpen {t : ℝ | (X + t • V).PosDef} := by
+  by_cases hX : X.IsHermitian
+  · exact isOpen_setOfPred_posDef_selfAdjoint.preimage (f := fun t : ℝ ↦
+      (⟨X + t • V, isHermitian_iff_isSelfAdjoint.mp (hX.add (hV.smul (.all t)))⟩ :
+        selfAdjoint (Matrix n n 𝕜))) (Continuous.subtype_mk (by fun_prop) _)
+  · have : {t : ℝ | (X + t • V).PosDef} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun t ht ↦
+        hX (by simpa using ht.isHermitian.sub (hV.smul (.all t)))
+    rw [this]
+    exact isOpen_empty
+
+/-- Along a line `t ↦ X + t V`, the set of parameters at which the matrix is positive definite is
+convex, over the same rings as `TauCeti.convex_setOfPred_posDef`; for instance for real parameters
+and real or complex matrices. -/
+theorem convex_setOf_posDef_add_smul {𝕜 R n : Type*} [CommSemiring 𝕜] [PartialOrder 𝕜]
+    [StarRing 𝕜] [StarOrderedRing 𝕜] [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R]
+    [Algebra 𝕜 R] [StarModule 𝕜 R] (X V : Matrix n n R) :
+    Convex 𝕜 {t : 𝕜 | (X + t • V).PosDef} := by
+  simpa only [Set.preimage_ofPred_eq, LinearMap.toSpanSingleton_apply] using
+    ((TauCeti.convex_setOfPred_posDef (𝕜 := 𝕜) (R := R) (n := n)).translate_preimage_right
+      X).linear_preimage (LinearMap.toSpanSingleton 𝕜 _ V)
+
 /-- The entries of a positive definite real matrix form a strictly accretive array. -/
 theorem PosDef.mem_strictlyAccretiveEntries {n : Type*} [Fintype n] {M : Matrix n n ℝ}
     (hM : M.PosDef) : of.symm M ∈ TauCeti.strictlyAccretiveEntries n :=
@@ -301,12 +362,18 @@ theorem Module.Basis.posDef_toMatrix₂ {𝕜 E ι : Type*} [RCLike 𝕜] [AddCo
   exact Matrix.PosDef.of_dotProduct_mulVec_pos hH fun x hx ↦ RCLike.pos_iff.mpr
     ⟨(LinearMap.forall_re_pos_iff_toMatrix₂ b).mp hpos x hx, hH.im_star_dotProduct_mulVec_self x⟩
 
-/-- Every real convex combination of positive-definite matrices is positive definite. -/
-theorem Matrix.PosDef.one_sub_smul_add_smul {ι R : Type*} [Ring R] [PartialOrder R]
-    [StarRing R] [AddLeftMono R] [Algebra ℝ R] [StarModule ℝ R] [PosSMulStrictMono ℝ R]
-    {A B : Matrix ι ι R} (hA : A.PosDef) (hB : B.PosDef) {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
-    ((1 - t) • A + t • B).PosDef :=
-  TauCeti.convex_setOfPred_posDef hA hB (sub_nonneg.mpr ht.2) ht.1 (sub_add_cancel 1 t)
+/-- Every convex combination of positive-definite matrices is positive definite. The weights lie in
+a star-ordered commutative ring `𝕜`, and the entries in a partially ordered star ring with monotone
+addition that is a `𝕜`-algebra with a star-compatible scalar action; for instance real weights and
+real or complex matrices. -/
+theorem Matrix.PosDef.one_sub_smul_add_smul {𝕜 ι R : Type*} [CommRing 𝕜] [PartialOrder 𝕜]
+    [StarRing 𝕜] [StarOrderedRing 𝕜] [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R]
+    [Algebra 𝕜 R] [StarModule 𝕜 R]
+    {A B : Matrix ι ι R} (hA : A.PosDef) (hB : B.PosDef) {t : 𝕜} (ht : t ∈ Set.Icc 0 1) :
+    ((1 - t) • A + t • B).PosDef := by
+  simpa only [AffineMap.lineMap_apply_module, Set.mem_ofPred_eq] using
+    (TauCeti.convex_setOfPred_posDef (𝕜 := 𝕜) (R := R) (n := ι)).lineMap_mem
+      (Set.mem_ofPred.mpr hA) (Set.mem_ofPred.mpr hB) ht
 
 namespace TauCeti
 

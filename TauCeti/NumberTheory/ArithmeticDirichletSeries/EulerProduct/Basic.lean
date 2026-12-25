@@ -164,7 +164,7 @@ theorem localArithmeticFactor_apply_pow (f : IdealArithmeticFunction K)
     localArithmeticFactor f P (Ideal.absNorm P.asIdeal ^ n) =
       f (P.primeIdealPow n) := by
   rw [localArithmeticFactor, ArithmeticFunction.ofPowerSeries_apply_pow
-    (NumberField.HeightOneSpectrum.one_lt_absNorm P)]
+    (Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top)]
   exact coeff_localPowerSeries f P n
 
 /-- A local arithmetic factor vanishes away from powers of its prime-ideal norm. -/
@@ -174,7 +174,7 @@ theorem localArithmeticFactor_apply_eq_zero_of_not_exists_pow_eq (f : IdealArith
     (hm : ¬ ∃ n : ℕ, Ideal.absNorm P.asIdeal ^ n = m) :
     localArithmeticFactor f P m = 0 := by
   rw [localArithmeticFactor, ArithmeticFunction.ofPowerSeries_apply
-    (NumberField.HeightOneSpectrum.one_lt_absNorm P),
+    (Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top),
     Function.extend_apply' _ _ _ (by simpa using hm), Pi.zero_apply]
 
 /-- The local arithmetic factor of a conjugate ideal function has conjugate values. -/
@@ -440,7 +440,7 @@ canonical local arithmetic factor. -/
 theorem normCoeff_supportedPart_singleton (f : IdealArithmeticFunction K)
     (P : HeightOneSpectrum (𝓞 K)) :
     normCoeff K (supportedPart f {P}) = localArithmeticFactor f P := by
-  have h2 : 2 ≤ Ideal.absNorm P.asIdeal := NumberField.HeightOneSpectrum.one_lt_absNorm P
+  have h2 : 2 ≤ Ideal.absNorm P.asIdeal := Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
   ext n
   rw [normCoeff_eq_sum_absNormFiber]
   by_cases hn : ∃ k : ℕ, Ideal.absNorm P.asIdeal ^ k = n
@@ -554,7 +554,7 @@ theorem localArithmeticFactor_one_mul_apply_pow {p : ℕ}
     (hQ : Ideal.absNorm Q.asIdeal = p) (k : ℕ) :
     ((1 : IdealArithmeticFunction K).localArithmeticFactor P *
       (1 : IdealArithmeticFunction K).localArithmeticFactor Q) (p ^ k) = k + 1 := by
-  have hp : 1 < p := hP ▸ NumberField.HeightOneSpectrum.one_lt_absNorm P
+  have hp : 1 < p := hP ▸ Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
   simp only [localArithmeticFactor, hP, hQ]
   rw [← _root_.map_mul (ArithmeticFunction.ofPowerSeries p) (localPowerSeries 1 P)
     (localPowerSeries 1 Q), ArithmeticFunction.ofPowerSeries_apply_pow hp, PowerSeries.coeff_mul]

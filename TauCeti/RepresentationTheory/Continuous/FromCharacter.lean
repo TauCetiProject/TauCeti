@@ -11,8 +11,8 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Instances.Matrix
 -- Non-public: used only inside proofs.
 import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.ContinuousMap.Algebra
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
+import TauCeti.RepresentationTheory.Trace.Coefficient
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -87,34 +87,14 @@ theorem continuous_linearMap_apply_of_continuous_character_of_nondegenerate
     (hρ : ∀ f ∈ Submodule.span k (Set.range ρ), (∀ g, LinearMap.trace k V (f * ρ g) = 0) → f = 0)
     (hχ : Continuous ρ.character) (φ : Module.End k V →ₗ[k] k) :
     Continuous fun g ↦ φ (ρ g) := by
-  have : ContinuousNeg k := ContinuousNeg.of_continuousConstSMul k k
-  have : IsTopologicalAddGroup k := {}
-  have := finiteDimensional_of_nondegenerate ρ hρ
-  let S := Submodule.span k (Set.range ρ)
-  -- The functionals `x ↦ tr(x ρ(h))` on `S` span its dual, by nondegeneracy.
-  let L (h : G) : S →ₗ[k] k :=
-    (LinearMap.trace k V ∘ₗ LinearMap.mulRight k (ρ h)).domRestrict S
-  have hφ : φ.domRestrict S ∈ Submodule.span k (Set.range L) :=
-    FiniteDimensional.mem_span_of_iInf_ker_le_ker fun x hx ↦ by
-      simp only [Submodule.mem_iInf, LinearMap.mem_ker] at hx
-      simp [hρ x x.property fun g ↦ by simpa [L] using hx g]
-  -- Evaluating functionals on `S` along `ρ`; the functionals with continuous image form a subspace
-  -- containing every `L h`, whose image is a translate of the character.
-  let ev : (S →ₗ[k] k) →ₗ[k] G → k :=
-    LinearMap.pi fun g ↦ LinearMap.applyₗ ⟨ρ g, Submodule.subset_span ⟨g, rfl⟩⟩
-  have hL (h : G) : Continuous (ev (L h)) :=
-    (hχ.comp (continuous_const_smul (MulOpposite.op h))).congr fun g ↦ by simp [ev, L, character]
-  have hev (ψ : S →ₗ[k] k) (g : G) :
-      ev ψ g = ψ ⟨ρ g, Submodule.subset_span ⟨g, rfl⟩⟩ := by
-    simp [ev]
-  -- The carrier of `continuousSubmodule` is definitionally the set of continuous functions,
-  -- so `hL` gives membership in its comap along `ev` for each generator.
-  have hcont := Submodule.mem_span.1 hφ ((continuousSubmodule G k k).comap ev)
-    (Set.range_subset_iff.2 hL)
-  rw [Submodule.mem_comap] at hcont
-  -- The same carrier definition turns this membership back into continuity.
-  have hcont' : Continuous (ev (φ.domRestrict S)) := hcont
-  exact hcont'.congr fun g ↦ by rw [hev, LinearMap.domRestrict_apply]
+  obtain ⟨c, hc⟩ := ρ.exists_forall_apply_eq_sum_character_of_nondegenerate hρ φ
+  simp only [hc, Finsupp.sum]
+  refine continuous_finsetSum _ fun h _ ↦ ?_
+  have hmul : Continuous (fun g : G ↦ g * h) := by
+    simpa only [op_smul_eq_mul] using
+      (continuous_const_smul (MulOpposite.op h) : Continuous (fun x : G ↦ MulOpposite.op h • x))
+  refine ((hχ.comp hmul).const_smul (c h)).congr fun g ↦ ?_
+  rw [Pi.smul_apply, Function.comp_apply, smul_eq_mul]
 
 /-- **The linear functionals of a semisimple representation are as continuous as its character.**
 Over a topological field of characteristic zero, if `ρ` is a finite-dimensional semisimple
