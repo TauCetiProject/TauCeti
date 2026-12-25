@@ -45,6 +45,8 @@ the length of `M` itself, which over a field `A ⧸ I` is its rank.
   lengths of the `M i ⧸ I • ⊤`.
 * `Ideal.length_quotient_quotient_smul_top`: the quotient of `R ⧸ I` by `J • ⊤` has the length of
   `R ⧸ (I ⊔ J)`.
+* `Ideal.length_quotient_map_algebraMap_smul_top`: for a surjective ring homomorphism `R → S` and
+  an `S`-module `M`, the `S`-length of `M ⧸ (I S) M` equals the `R`-length of `M ⧸ I M`.
 * `Ideal.length_quotient_pow_succ_smul_top`: the length of the next adic truncation is the sum of
   the current truncation length and the graded-piece length.
 * `Ideal.isFiniteLength_smul_top_quotient_smul_top` and
@@ -263,5 +265,19 @@ theorem isFiniteLength_submodule_quotient_smul_top [IsNoetherianRing R] [Module.
   refine ne_top_of_le_ne_top hfin ?_
   have h := TauCeti.length_quotient_anti (hk 1)
   rwa [pow_one] at h
+
+/-- For a surjective ring homomorphism `algebraMap R S` and an `S`-module `M`, the `S`-length of
+`M ⧸ (I S) • ⊤` equals the `R`-length of `M ⧸ I • ⊤`. -/
+theorem length_quotient_map_algebraMap_smul_top {S : Type*} [CommRing S] [Algebra R S]
+    [Module S M] [IsScalarTower R S M] (hsurj : Function.Surjective (algebraMap R S))
+    (I : Ideal R) :
+    Module.length S (M ⧸ (I.map (algebraMap R S) • (⊤ : Submodule S M))) =
+      Module.length R (M ⧸ (I • (⊤ : Submodule R M))) := by
+  rw [← Module.length_eq_of_surjective (S := R) (R := S) hsurj]
+  have hP : (I.map (algebraMap R S) • (⊤ : Submodule S M)).restrictScalars R =
+      I • (⊤ : Submodule R M) := by
+    simp only [Ideal.smul_restrictScalars, Submodule.restrictScalars_top]
+  exact (Submodule.quotEquivOfEq _ _ hP.symm ≪≫ₗ
+    Submodule.Quotient.restrictScalarsEquiv R _).length_eq.symm
 
 end Ideal
