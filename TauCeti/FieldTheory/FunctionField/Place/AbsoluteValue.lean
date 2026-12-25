@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.Data.Int.WithZero
+public import TauCeti.Analysis.AbsoluteValue.Discrete
+public import TauCeti.Analysis.AbsoluteValue.ResidueField
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
@@ -43,7 +45,11 @@ absolute value over `k₁` (`TauCeti.Place.absVal_restrict_self`).
 
 * `TauCeti.Place.absVal_le_one_iff`: the closed unit ball is the valuation ring of the place.
 * `TauCeti.Place.absVal_isEquiv_absVal_iff`: different places have inequivalent absolute values.
-* `TauCeti.Place.exists_forall_absVal_eq_zpow`: the absolute value of a place is discrete.
+* `TauCeti.Place.exists_forall_absVal_eq_zpow`, `TauCeti.Place.isDiscrete_absVal`: the absolute
+  value of a place is discrete.
+* `TauCeti.Place.valuationSubring_absVal`: its valuation subring is the valuation ring of the place.
+* `TauCeti.Place.hasFiniteResidueField_absVal`: over a finite field `k`, it has finite residue
+  field.
 * `TauCeti.Place.finprod_absVal_eq_one`: the product formula.
 
 ## References
@@ -159,6 +165,37 @@ theorem exists_forall_absVal_eq_zpow :
   refine ⟨t, h, (absVal_lt_one_iff hF ht0).mpr (by simp [ht]), fun f hf ↦ ⟨P.ord f, ?_⟩⟩
   rw [h, absVal_apply hf, ← Real.exp_intCast_mul]
   ring_nf
+
+variable (P) in
+/-- The absolute value of a place is nontrivial: it is `exp (- deg P) ≠ 1` at a uniformizer. -/
+theorem isNontrivial_absVal : P.absVal.IsNontrivial := by
+  obtain ⟨t, ht0, ht⟩ := P.exists_ne_zero_ord_eq 1
+  exact ⟨t, ht0, ((absVal_eq_one_iff hF ht0).not).2 (by simp [ht])⟩
+
+variable (P) in
+/-- The valuation subring `{f | |f|_P ≤ 1}` of the absolute value of a place is the valuation ring
+of the place. -/
+@[simp]
+theorem valuationSubring_absVal :
+    P.absVal.valuationSubring (isNonarchimedean_absVal P) = P.integers := by
+  ext
+  rw [AbsoluteValue.mem_valuationSubring_iff, absVal_le_one_iff hF]
+
+variable (P) in
+/-- The absolute value of a place is discrete (`AbsoluteValue.IsDiscrete`): its valuation subring
+`P.integers` is a discrete valuation ring. -/
+theorem isDiscrete_absVal : P.absVal.IsDiscrete :=
+  (AbsoluteValue.isDiscrete_iff_isDiscreteValuationRing (isNonarchimedean_absVal P)
+    (P.isNontrivial_absVal hF)).2 (by rw [P.valuationSubring_absVal hF]; infer_instance)
+
+variable (P) in
+/-- Over a finite field `k`, the absolute value of a place has finite residue field
+(`AbsoluteValue.HasFiniteResidueField`): the residue field of the place is finite over `k`. -/
+theorem hasFiniteResidueField_absVal [Finite k] : P.absVal.HasFiniteResidueField := by
+  rw [AbsoluteValue.hasFiniteResidueField_iff_finite_residueField (isNonarchimedean_absVal P),
+    P.valuationSubring_absVal hF]
+  have := P.finiteDimensional_residueField hF
+  exact Module.finite_of_finite k (M := P.ResidueField)
 
 /-- A nonzero function has absolute value `1` at all but finitely many places. -/
 theorem hasFiniteMulSupport_absVal {f : F} (hf : f ≠ 0) :

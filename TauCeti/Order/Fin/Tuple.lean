@@ -12,8 +12,9 @@ public import Mathlib.Order.PiLex
 /-!
 # Order properties on tuples
 
-This file complements `Mathlib.Order.Fin.Tuple` with results on `Fin.snoc` and on
-factorizations of monotone tuples through intermediate tuples.
+This file complements `Mathlib.Order.Fin.Tuple` with results on `Fin.snoc`, on
+prepending `⊥` to a monotone tuple, and on factorizations of monotone tuples through intermediate
+tuples.
 
 ## Main results
 
@@ -26,6 +27,8 @@ factorizations of monotone tuples through intermediate tuples.
   tuple extended by bounds at both ends.
 * `OrderEmbedding.snoc`: an increasing tuple `s : Fin n ↪o α` extended by a point above all of its
   entries, the increasing-tuple form of `Fin.snoc`.
+* `TauCeti.monotoneFinEquivSigma`: monotone tuples of length `m` correspond to monotone tuples of
+  length `m + 1` with first entry `⊥`, sorted by their last entry, by prepending `⊥`.
 * `TauCeti.IntermediateSteps e` records a monotone tuple and a monotone choice of positions in it
   recovering `e`. For instance, forgetting steps of a flag in two stages selects the same ranks
   as forgetting directly along `e` (`TauCeti.IntermediateSteps.entries_retain`).
@@ -121,6 +124,46 @@ theorem Antitone.snoc_le_cons [Preorder α] {f : Fin m → α} {a b : α}
     (hf : Antitone f) (ha : ∀ i, f i ≤ a) (hb : ∀ i, b ≤ f i) (hba : b ≤ a) :
     (Fin.snoc f b : Fin (m + 1) → α) ≤ Fin.cons a f :=
   Monotone.cons_le_snoc (α := αᵒᵈ) hf ha hb hba
+
+/-- A monotone tuple `f : Fin m → α` in an order with a least element is, after prepending `⊥`, a
+monotone tuple `t : Fin (m + 1) → α` with first entry `⊥`. The pairs on the right-hand side record
+such a `t` together with its last entry `x`. -/
+def TauCeti.monotoneFinEquivSigma [Preorder α] [OrderBot α] (m : ℕ) :
+    {f : Fin m → α // Monotone f} ≃
+      Σ x : α, {t : Fin (m + 1) → α // Monotone t ∧ t 0 = ⊥ ∧ t (Fin.last m) = x} where
+  toFun f := ⟨_, Fin.cons (α := fun _ => α) ⊥ f.val,
+    monotone_iff_forall_lt.2 <| (Fin.liftFun_cons (· ≤ ·)).2
+      ⟨fun _ => bot_le, monotone_iff_forall_lt.1 f.property⟩, rfl, rfl⟩
+  invFun t := ⟨Fin.tail t.2.val, t.2.property.1.comp Fin.strictMono_succ.monotone⟩
+  left_inv f := Subtype.ext (Fin.tail_cons (α := fun _ => α) ⊥ f.val)
+  right_inv := by
+    rintro ⟨x, t, ht, h0, rfl⟩
+    have hcons : Fin.cons (α := fun _ => α) ⊥ (Fin.tail t) = t := by
+      rw [← h0]
+      exact Fin.cons_self_tail t
+    exact Sigma.subtype_ext (congrFun hcons (Fin.last m)) hcons
+
+/-- The first component of `TauCeti.monotoneFinEquivSigma m f` is the last entry of `f` with `⊥`
+prepended. -/
+@[simp]
+theorem TauCeti.monotoneFinEquivSigma_apply_fst [Preorder α] [OrderBot α]
+    (f : {f : Fin m → α // Monotone f}) :
+    (monotoneFinEquivSigma m f).1 = (Fin.cons ⊥ f.val : Fin (m + 1) → α) (Fin.last m) :=
+  (rfl)
+
+/-- The tuple in `TauCeti.monotoneFinEquivSigma m f` is `f` with `⊥` prepended. -/
+@[simp]
+theorem TauCeti.coe_monotoneFinEquivSigma_apply_snd [Preorder α] [OrderBot α]
+    (f : {f : Fin m → α // Monotone f}) :
+    ((monotoneFinEquivSigma m f).2 : Fin (m + 1) → α) = Fin.cons ⊥ f.val :=
+  (rfl)
+
+/-- The inverse of `TauCeti.monotoneFinEquivSigma m` removes the first entry. -/
+@[simp]
+theorem TauCeti.coe_monotoneFinEquivSigma_symm_apply [Preorder α] [OrderBot α]
+    (t : Σ x : α, {t : Fin (m + 1) → α // Monotone t ∧ t 0 = ⊥ ∧ t (Fin.last m) = x}) :
+    ((monotoneFinEquivSigma m).symm t : Fin m → α) = Fin.tail t.2.val :=
+  (rfl)
 
 /-- A list of intermediate steps through which the list `e` factors. The maps are monotone
 so that a position can be repeated, for instance when forgetting steps of a flag. -/

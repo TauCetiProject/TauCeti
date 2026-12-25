@@ -8,7 +8,7 @@ module
 import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.Determinant.LatticeNorm
-public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 
 /-!
@@ -81,8 +81,11 @@ theorem exteriorPowerGenericFiberEquiv_naturality {E F : FiniteLocallyFreeSheaf 
     LinearEquiv.symm_comp, LinearMap.comp_id]
   conv_rhs =>
     rw [← LinearMap.comp_assoc, ← _root_.exteriorPower.map_comp, genericStalkEquiv_naturality]
-    -- The intermediate scalar ring is the stalk at the generic point, hence X.functionField.
+    -- The stalk map uses the structure sheaf stalk as scalars. Matching map_comp
+    -- over X.functionField also unfolds X.Modules to SheafOfModules.
     erw [_root_.exteriorPower.map_comp, LinearMap.comp_assoc]
+  -- The inverse comparison acts over X.functionField, while the stalk map acts
+  -- over the generic stalk. Reassociating requires unfolding this identification.
   erw [← LinearMap.comp_assoc _ _ ((exteriorPower X n).obj F).genericStalkEquiv.symm.toLinearMap,
     LinearEquiv.symm_comp, LinearMap.id_comp]
   exact congrArg (fun g ↦ _root_.exteriorPower.map n F.genericStalkEquiv.toLinearMap ∘ₗ g)
@@ -128,7 +131,8 @@ theorem map_localLattice_exteriorPower_eq_span (n : ℕ) (x : X) :
     funext v
     simp only [Function.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
       e, exteriorPowerGenericFiberEquiv_stalkToGenericFiber]
-    rfl
+    unfold f Pi.map
+    congr 1
   rw [he, Set.range_comp, Set.range_piMap]
   congr 1
   ext v
@@ -142,17 +146,14 @@ theorem map_localLattice_exteriorPowerTop_eq_detNorm {n : ℕ} (x : X)
     (((exteriorPower X n).obj E).localLattice x).map
       (((E.exteriorPowerGenericFiberEquiv n).trans b.exteriorPowerTopEquiv).toLinearMap
         |>.restrictScalars (X.stalkSubring x)) = (E.localLattice x).detNorm b := by
-  let R := X.stalkSubring x
-  let e := (E.exteriorPowerGenericFiberEquiv n).toLinearMap.restrictScalars R
-  let d := b.exteriorPowerTopEquiv.toLinearMap.restrictScalars R
-  -- Restricting scalars of the composite equivalence gives the composite of the
-  -- restricted linear maps by definition. Expand e to match the lattice formula.
-  change Submodule.map (d.comp e) _ = _
-  unfold e
-  rw [Submodule.map_comp, E.map_localLattice_exteriorPower_eq_span, Submodule.map_span,
-    Set.image_image, Submodule.detNorm_def]
-  have h : (fun v ↦ d (_root_.exteriorPower.ιMulti X.functionField n v)) = ⇑b.det :=
-    funext b.exteriorPowerTopEquiv_apply_ιMulti
+  rw [LinearEquiv.coe_trans, LinearMap.restrictScalars_comp, Submodule.map_comp,
+    E.map_localLattice_exteriorPower_eq_span, Submodule.map_span, Set.image_image,
+    Submodule.detNorm_def]
+  have h : (fun v ↦ b.exteriorPowerTopEquiv.toLinearMap.restrictScalars (X.stalkSubring x)
+      (_root_.exteriorPower.ιMulti X.functionField n v)) = ⇑b.det := by
+    funext v
+    rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+      b.exteriorPowerTopEquiv_apply_ιMulti]
   rw [h]
   congr 2
   ext

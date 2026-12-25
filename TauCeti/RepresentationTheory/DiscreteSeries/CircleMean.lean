@@ -13,7 +13,6 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Circle.BigOperators
-import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -350,21 +349,6 @@ private theorem analyticOnNhd_circle_mean_along_path {o : n → ℤ} {u : Φ →
   refine (hint.restrictScalars.comp hpath).congr (Eventually.of_forall fun s ↦ ?_)
   exact integral_congr_ae (ae_of_all _ fun θ ↦ by
     simp only [smul_eq_mul, mul_comm (g θ), φ, g, Pi.mul_def])
-
-/-- Extract entrywise real-analyticity from a path in `U(ε)` constructed by
-`TauCeti.DiscreteSeries.exists_analytic_path`. -/
-private theorem exists_entrywise_analytic_path {ε ε' : n → ℤˣ} (g : TauCeti.Fock.unitaryGroup ε)
-    (hg : ((g : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') :
-    ∃ c : ℝ → TauCeti.Fock.unitaryGroup ε,
-      c 0 = 1 ∧ c 1 = g ∧
-      (∀ (i j : n) (t : ℝ), AnalyticAt ℝ (fun s : ℝ ↦ ((c s : GL n ℂ) : Matrix n n ℂ) i j) t) ∧
-      ∀ t : ℝ, ((c t : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
-  open scoped Matrix.Norms.L2Operator in
-  obtain ⟨c, hc0, hc1, hcan, hcmem⟩ := exists_analytic_path g hg
-  refine ⟨c, hc0, hc1, fun i j t ↦ ?_, hcmem⟩
-  open scoped Matrix.Norms.L2Operator in
-  exact ((Matrix.entryLinearMap (R := ℝ) (α := ℂ) i j).toContinuousLinearMap.analyticAt _).comp
-    (hcan t)
 
 /-- Along an entrywise real-analytic path in `U(ε)`, the product of principal minors is
 real-analytic. -/

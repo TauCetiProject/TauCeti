@@ -244,7 +244,7 @@ private theorem lie_snd_pow_toEnd {e₂ f₁ f₂ h₂ : L} {v : M} {c₂ : R}
           (((toEnd R L M ⁅f₁, f₂⁆) ^ (k - 1)) (((toEnd R L M f₁) ^ (a + 1)) v)) := by
   -- by the Leibniz rule, `e₂` brackets `⁅f₁, f₂⁆` to `⁅f₁, h₂⁆ = -f₁`
   have hez : ⁅e₂, ⁅f₁, f₂⁆⁆ = -f₁ := by
-    rw [leibniz_lie, he₂f₁, zero_lie, zero_add, hef, ← lie_skew, hhf₁]
+    rw [lie_lie_comm_of_lie_eq_zero he₂f₁, hef, ← lie_skew, hhf₁]
   -- `f₁` and `⁅f₁, f₂⁆` are eigenvectors of `h₂`, of eigenvalues `1` and `-1`
   have hhf₁' : ⁅h₂, f₁⁆ = (1 : R) • f₁ := by rw [one_smul, hhf₁]
   have hhz : ⁅h₂, ⁅f₁, f₂⁆⁆ = (-1 : R) • ⁅f₁, f₂⁆ := by

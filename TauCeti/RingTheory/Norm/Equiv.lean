@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Norm.Units
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.FieldTheory.Normal.Defs
+public import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.LinearAlgebra.Trace
 import Mathlib.RingTheory.Norm.Basic
 
@@ -26,7 +26,9 @@ finite extension of an algebraically closed field, since their algebra maps are 
 
 For a tower `L/F/K` with `F/K` normal, the norm `N_{L/F}` is equivariant for `Aut(L/K)`: the
 norm of `σ x` is the restriction of `σ` to `F` applied to the norm of `x`, on elements and on
-units. The proof uses Mathlib's `Algebra.norm_eq_of_equiv_equiv`.
+units. Dually, for a tower `M/L/K` with `M/K` normal, the norm `N_{M/L}` carries the lift to `M`
+of an automorphism of `L/K` to that automorphism, again on elements and on units. The proofs use
+Mathlib's `Algebra.norm_eq_of_equiv_equiv`.
 -/
 
 public section
@@ -114,5 +116,30 @@ theorem _root_.AlgEquiv.restrictNormal_smul_normUnits {K F L : Type*} [Field K] 
   Units.ext (by
     simpa only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass,
       Algebra.coe_normUnits] using σ.restrictNormal_norm (F := F) (z : L))
+
+/-- **The norm intertwines an automorphism with its lift.** For a tower `M/L/K` with `M/K` normal
+and an automorphism `σ` of `L/K` with lift `τ = σ.liftNormal M` to `M`, the norm `N_{M/L}` carries
+`τ` to `σ`: `N_{M/L}(τ x) = σ(N_{M/L} x)`. Unlike `AlgEquiv.restrictNormal_norm`, this needs `M`,
+not `L`, to be normal over `K`. -/
+@[simp]
+theorem _root_.AlgEquiv.norm_liftNormal_apply {K L M : Type*} [Field K] [Field L] [Field M]
+    [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [Normal K M]
+    (σ : L ≃ₐ[K] L) (x : M) :
+    Algebra.norm L (σ.liftNormal M x) = σ (Algebra.norm L x) := by
+  rw [Algebra.norm_eq_of_equiv_equiv σ.toRingEquiv (σ.liftNormal M).toRingEquiv
+    (RingHom.ext fun y ↦ (σ.liftNormal_commutes M y).symm) x]
+  exact (σ.toRingEquiv.apply_symm_apply _).symm
+
+/-- **The norm on units intertwines an automorphism with its lift.** For a tower `M/L/K` with
+`M/K` normal and an automorphism `σ` of `L/K` with lift `τ = σ.liftNormal M` to `M`, the norm
+`N_{M/L}` carries `τ z` to `σ(N_{M/L} z)` for every unit `z` of `M`. This is the counterpart on
+units of `AlgEquiv.norm_liftNormal_apply`. -/
+theorem _root_.AlgEquiv.normUnits_liftNormal_smul {K L M : Type*} [Field K] [Field L] [Field M]
+    [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [Normal K M]
+    (σ : L ≃ₐ[K] L) (z : Mˣ) :
+    Algebra.normUnits L (σ.liftNormal M • z) = σ • Algebra.normUnits L z :=
+  Units.ext (by
+    simp only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass,
+      Algebra.coe_normUnits, AlgEquiv.norm_liftNormal_apply])
 
 end TauCeti

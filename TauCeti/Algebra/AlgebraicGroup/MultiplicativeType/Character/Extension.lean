@@ -14,11 +14,9 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Lift
 
 A Galois-equivariant map on geometric characters, with multiplicative-type source
 coordinate algebra, extends uniquely to a Galois-equivariant bialgebra map over the
-algebraic closure. This supplies the map to which Galois descent applies over a perfect
-field, for an arbitrary target coordinate algebra
-(`TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Descent`). Descent between two
-groups of multiplicative type over an arbitrary field does not use this extension: it lifts
-character maps over the separable closure
+algebraic closure. Over a perfect field the extension descends to the base field
+(`TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Descent`), and between two groups of
+multiplicative type character maps descend over an arbitrary field
 (`TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.SeparableDescent`).
 
 The extension is over the algebraic closure; descent to the original field is a
@@ -50,11 +48,7 @@ theorem existsUnique_geometricCharacterExtension
         AlgebraicClosure k ⊗[k] K,
       F.mapGroupLike = f ∧
         ∀ (σ : Field.absoluteGaloisGroup k) x, F (σ • x) = σ • F x := by
-  have hspan := (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top
-    (R := AlgebraicClosure k)
-    (C := CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)).mp
-      ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-        ((multiplicativeTypeCommHopfAlgProperty_iff k H).mp hH))
+  have hspan := hH.span_groupLike_algebraicClosure_eq_top
   have hlinear := linearIndep_groupLikeVal
     (R := AlgebraicClosure k) (A := AlgebraicClosure k ⊗[k] H.obj)
   refine ⟨f.liftBialgHom hlinear hspan, ⟨?_, ?_⟩, ?_⟩

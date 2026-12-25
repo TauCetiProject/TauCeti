@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Cardinality
 import TauCeti.NumberTheory.LocalField.Haar.Pi
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.ResidueDegree
 
 /-!
@@ -21,7 +23,8 @@ finite-place Bessel integrals to tuples of integral units.
 
 This is the estimate `New.Filling.volume_integers_diff_intUnits_le` from
 [lsernau/grh-lean, `New/Spanning/Frames/FixedLines.lean` at `72fead1`][source], using the
-bound on the number of primes in each fibre of the rational prime below a place.
+bound `4 f` on the number of places above `p₀` or `p₁` (`AdmissibleData.card_le_of_natCast_mem`),
+where `f` is the number of infinite places of the host.
 
 [source]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Frames/FixedLines.lean
 -/
@@ -49,15 +52,10 @@ private theorem rationalPrimeBelow_eq_p₀_or_p₁ {w : HeightOneSpectrum (𝓞 
 private theorem card_le_b_of_forall_mem_auxiliary_modulus
     (T : Finset (HeightOneSpectrum (𝓞 E)))
     (hT : ∀ w ∈ T, ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal) : T.card ≤ D.b := by
-  classical
-  let S : Finset ℕ := {D.p₀, D.p₁}
-  have hmem : ∀ w ∈ T, rationalPrimeBelow w ∈ S := by
-    intro w hw
-    simpa [S] using D.rationalPrimeBelow_eq_p₀_or_p₁ (hT w hw)
   have hcard : T.card ≤ 2 * finrank ℚ E := by
-    simpa [S, D.p₀_ne_p₁, Nat.mul_comm] using
-      Finset.card_le_mul_card_image_of_maps_to hmem (finrank ℚ E)
-        (fun p _ ↦ card_filter_rationalPrimeBelow_le_finrank T p)
+    have := D.card_le_of_natCast_mem hT
+    rw [IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace]
+    omega
   have hx₁ : 4 ≤ D.x₁ := (by decide : 4 ≤ 3 ^ 8).trans
     (D.three_pow_eight_le_cutoff.trans D.x_le_x₁_and_x₁_le_b.1)
   calc

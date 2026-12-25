@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
 
 /-!
 # Changing the period and exponent of a Laurent expansion
@@ -21,6 +22,9 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
 * `periodic_exponentGauge_comp_ofComplex_iff` characterizes periodicity at nonzero width
   by the translation multiplier of `f`. The gauge preserves linear combinations, and
   `exp_mul_exponentGauge` recovers the original function pointwise.
+* `laurentQExpansion_exponentGauge_intCast` multiplies the expansion by `X ^ (-m)` for a gauge
+  with integral exponent `m`, so `laurentQExpansion_coeff_exponentGauge_intCast` moves the
+  coefficient at `n + m` to `n`. Only meromorphy at the cusp is needed.
 * `exponentGauge_pnat_mul` identifies the new gauge with the old one times the
   `d`-th power of the new q-parameter. Periodicity and meromorphy pass to the new gauge.
 * `laurentQExpansion_pnat_mul_exponentGauge` gives the width-`t * h` expansion as
@@ -31,11 +35,16 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
   multiplier equation.
 * `image_support_laurentQExpansion_pnat_mul_exponentGauge` preserves the nonzero
   coefficients paired with their actual exponents `(n + r) / h`.
+* `laurentQExpansion_exponentGauge_sum_smul` expands a finite linear combination `∑ c_j f_j` at the
+  exponent `s`, when each `f_j` with `c_j ≠ 0` has an exponent `e_j = s + m_j` with `m_j` an
+  integer and its gauge at `e_j` is meromorphic at the cusp. Its coefficient at `n` is
+  `∑ c_j a_j(n - m_j)`, where `a_j` are the coefficients of `f_j` at the exponent `e_j`.
 -/
 
 public section
 
 open UpperHalfPlane Complex Real Function
+open scoped Manifold
 
 namespace TauCeti.UpperHalfPlane
 
@@ -88,6 +97,11 @@ noncomputable def exponentGauge (h : ℝ) (r : ℂ) (f : ℍ → ℂ) (τ : ℍ)
 
 variable {h : ℝ} {r s : ℂ} {t : ℕ+} {d : ℤ} {f : ℍ → ℂ}
 
+/-- The gauge of a holomorphic function is holomorphic. -/
+theorem mdifferentiable_exponentGauge (hf : MDiff f) : MDiff (exponentGauge h r f) := by
+  have he : Differentiable ℂ fun z : ℂ ↦ Complex.exp (-(2 * π * I * r * z / h)) := by fun_prop
+  exact (he.mdifferentiable.comp mdifferentiable_coe).mul hf
+
 /-- At nonzero width, the gauge is periodic exactly when translation by `h`
 multiplies `f` by `exp (2πi r)`. -/
 theorem periodic_exponentGauge_comp_ofComplex_iff (hh : h ≠ 0) :
@@ -117,6 +131,42 @@ theorem exponentGauge_pnat_mul (hd : (t : ℂ) * r - s = d) :
   rw [← mul_div_mul_left (2 * π * I * r * τ) (h : ℂ) ht]
   ring
 
+/-- A gauge with integral exponent `m` is multiplication by `q ^ (-m)`. -/
+theorem exponentGauge_intCast (h : ℝ) (m : ℤ) (f : ℍ → ℂ) :
+    exponentGauge h m f = (fun τ : ℍ ↦ Function.Periodic.qParam h τ) ^ (-m) * f := by
+  funext τ
+  simpa only [PNat.one_coe, Nat.cast_one, one_mul, exponentGauge_zero_exponent, Pi.mul_apply,
+    Pi.pow_apply] using congrFun
+      (exponentGauge_pnat_mul (t := 1) (h := h) (r := 0) (s := m) (d := -m) (f := f) (by simp)) τ
+
+/-- A gauge with integral exponent preserves meromorphy at the cusp. -/
+theorem meromorphicAt_cuspFunction_exponentGauge_intCast
+    (hf : MeromorphicAt (cuspFunction h f) 0) (m : ℤ) :
+    MeromorphicAt (cuspFunction h (exponentGauge h m f)) 0 := by
+  rw [exponentGauge_intCast]
+  exact meromorphicAt_cuspFunction_mul
+    (meromorphicAt_cuspFunction_zpow (analyticAt_cuspFunction_qParam h).meromorphicAt _) hf
+
+/-- The Laurent expansion of a gauge with integral exponent `m` is the original expansion
+multiplied by `X ^ (-m)`. No periodicity is needed. -/
+theorem laurentQExpansion_exponentGauge_intCast (hh : 0 < h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (m : ℤ) :
+    laurentQExpansion h (exponentGauge h m f) =
+      HahnSeries.single (-m) 1 * laurentQExpansion h f := by
+  have hq := analyticAt_cuspFunction_qParam h
+  rw [exponentGauge_intCast,
+    laurentQExpansion_mul (meromorphicAt_cuspFunction_zpow hq.meromorphicAt _) hf,
+    laurentQExpansion_zpow hq.meromorphicAt, laurentQExpansion_of_analyticAt hq,
+    qExpansion_qParam hh, HahnSeries.ofPowerSeries_X, ← RatFunc.single_zpow]
+
+/-- A gauge with integral exponent `m` moves the coefficient at `n + m` to `n`. -/
+theorem laurentQExpansion_coeff_exponentGauge_intCast (hh : 0 < h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (m n : ℤ) :
+    (laurentQExpansion h (exponentGauge h m f)).coeff n =
+      (laurentQExpansion h f).coeff (n + m) := by
+  rw [laurentQExpansion_exponentGauge_intCast hh hf, HahnSeries.coeff_single_mul, one_mul,
+    sub_neg_eq_add]
+
 /-- The gauge at the enlarged width has period `t * h`. -/
 theorem periodic_pnat_mul_exponentGauge (hp : Periodic (exponentGauge h r f ∘ ofComplex) h)
     (hd : (t : ℂ) * r - s = d) :
@@ -133,9 +183,8 @@ theorem meromorphicAt_cuspFunction_pnat_mul_exponentGauge (hh : 0 < h)
     (hd : (t : ℂ) * r - s = d) :
     MeromorphicAt (cuspFunction ((t : ℕ) * h) (exponentGauge ((t : ℕ) * h) s f)) 0 := by
   rw [exponentGauge_pnat_mul hd]
-  have hq := analyticAt_cuspFunction_qParam ((t : ℕ) * h)
-  exact meromorphicAt_cuspFunction_mul (meromorphicAt_cuspFunction_zpow hq.meromorphicAt d)
-    (meromorphicAt_cuspFunction_pnat_mul hh hp hm t)
+  exact meromorphicAt_cuspFunction_qParam_zpow_mul
+    (meromorphicAt_cuspFunction_pnat_mul hh hp hm t) d
 
 /-- The Laurent series after changing width and exponent is obtained by substitution
 `X ↦ X ^ t` followed by multiplication by `X ^ d`. -/
@@ -205,5 +254,87 @@ theorem image_support_laurentQExpansion_pnat_mul_exponentGauge (hh : 0 < h)
   push_cast
   rw [← hd, ← mul_div_mul_left ((n : ℂ) + r) (h : ℂ) (by positivity : (t : ℂ) ≠ 0)]
   ring
+
+/-! ### Linear combinations whose exponents differ by integers -/
+
+section LinearCombination
+
+variable {ι : Type*} {S : Finset ι} {c : ι → ℂ} {e : ι → ℂ} {m : ι → ℤ} {F : ι → ℍ → ℂ}
+
+/-- At a fixed width, raising the exponent by the integer `d` divides the gauge by the `d`-th
+power of the q-parameter. -/
+theorem exponentGauge_eq_qParam_zpow_mul (hd : r = s + d) :
+    exponentGauge h s f =
+      fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ d * exponentGauge h r f τ := by
+  simpa using exponentGauge_pnat_mul (h := h) (f := f) (t := 1) (r := r) (s := s) (d := d)
+    (by simp [hd])
+
+/-- The gauge at `s` of a linear combination `∑ c_j f_j`, in terms of the gauges of the `f_j` at
+exponents `e_j = s + m_j`. Only the terms with `c_j ≠ 0` need such an exponent. -/
+theorem exponentGauge_sum_smul (hd : ∀ j ∈ S, c j ≠ 0 → e j = s + m j) :
+    exponentGauge h s (∑ j ∈ S, c j • F j) =
+      ∑ j ∈ S, c j • fun τ : ℍ ↦
+        Function.Periodic.qParam h τ ^ m j * exponentGauge h (e j) (F j) τ := by
+  rw [exponentGauge_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  rw [exponentGauge_smul]
+  by_cases hc : c j = 0
+  · rw [hc, zero_smul, zero_smul]
+  · rw [exponentGauge_eq_qParam_zpow_mul (hd j hj hc)]
+
+/-- A scalar multiple of `q ^ n * g` is meromorphic at the cusp if `g` is or the scalar is zero. -/
+private theorem smul_qParam_zpow_mul_mem_cuspMeromorphicSubalgebra {a : ℂ} {g : ℍ → ℂ}
+    (hg : a ≠ 0 → MeromorphicAt (cuspFunction h g) 0) (n : ℤ) :
+    (a • fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ n * g τ) ∈ cuspMeromorphicSubalgebra h := by
+  by_cases ha : a = 0
+  · rw [ha, zero_smul]
+    exact zero_mem _
+  · exact Subalgebra.smul_mem _ (mem_cuspMeromorphicSubalgebra.2
+      (meromorphicAt_cuspFunction_qParam_zpow_mul (hg ha) n)) a
+
+/-- The gauge at `s` of a linear combination `∑ c_j f_j` is meromorphic at the cusp when the
+gauges of the `f_j` with `c_j ≠ 0` at exponents `e_j ∈ s + ℤ` are. -/
+theorem meromorphicAt_cuspFunction_exponentGauge_sum_smul
+    (hF : ∀ j ∈ S, c j ≠ 0 → MeromorphicAt (cuspFunction h (exponentGauge h (e j) (F j))) 0)
+    (hd : ∀ j ∈ S, c j ≠ 0 → e j = s + m j) :
+    MeromorphicAt (cuspFunction h (exponentGauge h s (∑ j ∈ S, c j • F j))) 0 := by
+  rw [exponentGauge_sum_smul hd]
+  exact mem_cuspMeromorphicSubalgebra.1 <| sum_mem fun j hj ↦
+    smul_qParam_zpow_mul_mem_cuspMeromorphicSubalgebra (hF j hj) (m j)
+
+/-- **Expansion of a linear combination with exponents in one class modulo `ℤ`.** If the gauges of
+the `f_j` with `c_j ≠ 0` at the exponents `e_j` are meromorphic at the cusp, and `e_j = s + m_j`
+with `m_j ∈ ℤ` for these `j`, the Laurent series of `∑ c_j f_j` at the exponent `s` is
+`∑ c_j X ^ m_j h_j`, where `h_j` is the Laurent series of `f_j` at the exponent `e_j`. -/
+theorem laurentQExpansion_exponentGauge_sum_smul (hh : 0 < h)
+    (hF : ∀ j ∈ S, c j ≠ 0 → MeromorphicAt (cuspFunction h (exponentGauge h (e j) (F j))) 0)
+    (hd : ∀ j ∈ S, c j ≠ 0 → e j = s + m j) :
+    laurentQExpansion h (exponentGauge h s (∑ j ∈ S, c j • F j)) =
+      ∑ j ∈ S, c j •
+        (HahnSeries.single (m j) 1 * laurentQExpansion h (exponentGauge h (e j) (F j))) := by
+  have hsum := map_sum (laurentQExpansionAlgHom h) (fun j : S ↦
+    ⟨_, smul_qParam_zpow_mul_mem_cuspMeromorphicSubalgebra (hF j j.property) (m j)⟩) Finset.univ
+  simp only [laurentQExpansionAlgHom_apply, AddSubmonoidClass.coe_finsetSum] at hsum
+  rw [exponentGauge_sum_smul hd, ← Finset.sum_coe_sort, hsum, ← Finset.sum_coe_sort S]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  by_cases hc : c j = 0
+  · rw [hc, zero_smul, zero_smul ℂ (_ : LaurentSeries ℂ), laurentQExpansion_zero]
+  · have hj := hF j j.property hc
+    rw [laurentQExpansion_smul (meromorphicAt_cuspFunction_qParam_zpow_mul hj (m j)),
+      laurentQExpansion_qParam_zpow_mul hh hj]
+
+/-- If the gauges of the `f_j` with `c_j ≠ 0` at the exponents `e_j` are meromorphic at the cusp,
+and `e_j = s + m_j` with `m_j ∈ ℤ` for these `j`, the coefficient at `n` of `∑ c_j f_j` at the
+exponent `s` is `∑ c_j a_j(n - m_j)`, where `a_j` are the coefficients of `f_j` at the exponent
+`e_j`. -/
+theorem laurentQExpansion_coeff_exponentGauge_sum_smul (hh : 0 < h)
+    (hF : ∀ j ∈ S, c j ≠ 0 → MeromorphicAt (cuspFunction h (exponentGauge h (e j) (F j))) 0)
+    (hd : ∀ j ∈ S, c j ≠ 0 → e j = s + m j) (n : ℤ) :
+    (laurentQExpansion h (exponentGauge h s (∑ j ∈ S, c j • F j))).coeff n =
+      ∑ j ∈ S, c j * (laurentQExpansion h (exponentGauge h (e j) (F j))).coeff (n - m j) := by
+  rw [laurentQExpansion_exponentGauge_sum_smul hh hF hd, HahnSeries.coeff_sum]
+  simp [HahnSeries.coeff_single_mul]
+
+end LinearCombination
 
 end TauCeti.UpperHalfPlane
