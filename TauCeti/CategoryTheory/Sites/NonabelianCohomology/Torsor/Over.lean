@@ -186,6 +186,17 @@ lemma overMapPullbackId_hom_app_hom (U : C) (P : Torsor (G.over U)) :
     ((overMapPullbackId G U).hom.app P).hom = (J.overMapPullbackId (Type w) U).hom.app P.sheaf :=
   isoMk_hom_hom _ _
 
+/-- On sections, the identity pullback comparison is restriction along `Over.mapId`. -/
+lemma overMapPullbackId_hom_app_hom_hom_app (U : C) (P : Torsor (G.over U)) (X : (Over U)ᵒᵖ)
+    (p : P.sheaf.obj.obj ((Over.map (𝟙 U)).op.obj X)) :
+    ((overMapPullbackId G U).hom.app P).hom.hom.app X p =
+      P.sheaf.obj.map ((Over.mapId U).inv.app X.unop).op p := by
+  calc
+    _ = ((J.overMapPullbackId (Type w) U).hom.app P.sheaf).hom.app X p :=
+      congrArg (fun k ↦ k.hom.app X p) (overMapPullbackId_hom_app_hom U P)
+    _ = _ := congrArg (fun k ↦ k p)
+      (GrothendieckTopology.overMapPullbackId_hom_app_hom_app J (Type w) U P.sheaf X)
+
 /-- The underlying morphisms of sheaves of the inverse of `overMapPullbackId` are those of
 Mathlib's `GrothendieckTopology.overMapPullbackId`. -/
 @[simp]
@@ -202,6 +213,21 @@ lemma overMapPullbackCompSymm_hom_app_hom (a : V ⟶ U) (b : W ⟶ V) (ab : W �
       ((J.pseudofunctorOver (Type w)).mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
         (Quiver.Hom.op_toLoc_comp_op_toLoc h)).hom.toNatTrans.app P.sheaf :=
   isoMk_hom_hom _ _
+
+/-- On sections, the composition pullback comparison is restriction along the identification
+of the iterated and composite images of the slice object. -/
+lemma overMapPullbackCompSymm_hom_app_hom_hom_app (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U)
+    (h : b ≫ a = ab) (P : Torsor (G.over U)) (X : (Over W)ᵒᵖ)
+    (p : P.sheaf.obj.obj ((Over.map ab).op.obj X)) :
+    ((overMapPullbackCompSymm G a b ab h).hom.app P).hom.hom.app X p =
+      P.sheaf.obj.map (Over.homMk (𝟙 X.unop.left) (by simp [← h]) :
+        (Over.map a).obj ((Over.map b).obj X.unop) ⟶ (Over.map ab).obj X.unop).op p := by
+  calc
+    _ = (((J.pseudofunctorOver (Type w)).mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
+        (Quiver.Hom.op_toLoc_comp_op_toLoc h)).hom.toNatTrans.app P.sheaf).hom.app X p :=
+      congrArg (fun k ↦ k.hom.app X p) (overMapPullbackCompSymm_hom_app_hom a b ab h P)
+    _ = _ := congrArg (fun k ↦ k p)
+      (GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app b a ab h P.sheaf X.unop)
 
 /-- The underlying morphisms of sheaves of the inverse of `overMapPullbackCompSymm` are the
 components of the inverses of the isomorphisms `mapComp'` of the pseudofunctor of sheaves on

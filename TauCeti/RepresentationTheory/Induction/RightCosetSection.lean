@@ -25,6 +25,8 @@ noncomputable instance (priority := 100) rightCosetFintype {G : Type*} [Group G]
   letI : Fintype (G ⧸ H) := Fintype.ofFinite _
   exact QuotientGroup.fintypeQuotientRightRel
 
+end TauCeti
+
 namespace Representation
 
 variable {G : Type*} [Group G] {H : Subgroup G}
@@ -122,5 +124,3 @@ theorem sectionCoordinateIntertwiner_coinduced (σ : _root_.Representation K H V
   exact (x.property (sectionChangeFactor hs ht q) (t q)).symm
 
 end Representation
-
-end TauCeti
