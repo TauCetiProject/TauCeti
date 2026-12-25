@@ -13,18 +13,18 @@ import Mathlib.Basic.ENNReal.Inv
 /-!
 # Almost everywhere uniform Cauchy sequences from maximal tail estimates
 
-Let `f n i x` be a sequence of families of functions with values in a pseudo-extended-metric
-space. If, for every `δ > 0`, the outer measure of the set of points where the maximal tail
-`⨆ n ≥ m, ⨆ i ∈ s, edist (f n i x) (f m i x)` exceeds `δ` tends to `0` as `m → ∞`, then for almost
-every `x` the sequence `n ↦ f n · x` is uniformly Cauchy on `s`
-(`TauCeti.MeasureTheory.ae_uniformCauchySeqOn_of_tendsto_measure`).
+Let `f n i x` be a sequence (or, more generally, a net indexed by a preorder) of families of
+functions with values in a pseudo-extended-metric space. If, for every `δ > 0`, the outer measure
+of the set of points where the maximal tail `⨆ n ≥ m, ⨆ i ∈ s, edist (f n i x) (f m i x)` exceeds
+`δ` tends to `0` as `m → ∞`, then for almost every `x` the sequence `n ↦ f n · x` is uniformly
+Cauchy on `s` (`TauCeti.MeasureTheory.ae_uniformCauchySeqOn_of_tendsto_measure`).
 
 The point is that the maximal tail controls all later oscillations at once, so the set of points
-where the oscillation never drops below `2 δ` lies inside every exceedance set and is therefore
-null. No subsequence, Borel–Cantelli argument or measurability is needed: the statement is about
-outer measures. This is how a maximal inequality for an approximating sequence, such as Doob's
-inequality for a sequence of martingales, is turned into almost sure uniform convergence of the
-whole sequence; with `i` the time variable it gives uniform convergence of processes on a time
+where the maximal tail never drops to `δ` or below lies inside every exceedance set and is
+therefore null. No subsequence, Borel–Cantelli argument or measurability is needed: the statement
+is about outer measures. This is how a maximal inequality for an approximating sequence, such as
+Doob's inequality for a sequence of martingales, is turned into almost sure uniform convergence of
+the whole sequence; with `i` the time variable it gives uniform convergence of processes on a time
 set `s`.
 -/
 
@@ -35,14 +35,16 @@ open scoped ENNReal Topology Uniformity
 
 namespace TauCeti.MeasureTheory
 
-variable {α ι E F : Type*} [FunLike F (Set α) ℝ≥0∞] [OuterMeasureClass F α] {μ : F}
+variable {α ι κ E F : Type*} [FunLike F (Set α) ℝ≥0∞] [OuterMeasureClass F α] {μ : F}
   [PseudoEMetricSpace E]
 
 /-- **Almost everywhere uniform Cauchy sequences from maximal tail estimates.** If for every finite
 `δ > 0` the outer measure of the set where the maximal tail
 `⨆ n ≥ m, ⨆ i ∈ s, edist (f n i x) (f m i x)` exceeds `δ` tends to `0` as `m → ∞`, then for almost
-every `x` the sequence `n ↦ f n · x` is uniformly Cauchy on `s`. -/
-theorem ae_uniformCauchySeqOn_of_tendsto_measure {f : ℕ → ι → α → E} {s : Set ι}
+every `x` the sequence `n ↦ f n · x` is uniformly Cauchy on `s`. The index `n` ranges over any
+preorder `κ` whose filter `atTop` is nontrivial. -/
+theorem ae_uniformCauchySeqOn_of_tendsto_measure [Preorder κ] [(atTop : Filter κ).NeBot]
+    {f : κ → ι → α → E} {s : Set ι}
     (h : ∀ δ : ℝ≥0∞, 0 < δ → δ ≠ ∞ → Tendsto (fun m ↦
       μ {x | δ < ⨆ n ≥ m, ⨆ i ∈ s, edist (f n i x) (f m i x)}) atTop (𝓝 0)) :
     ∀ᵐ x ∂μ, UniformCauchySeqOn (fun n i ↦ f n i x) atTop s := by
@@ -62,7 +64,7 @@ theorem ae_uniformCauchySeqOn_of_tendsto_measure {f : ℕ → ι → α → E} {
   obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt (ENNReal.half_pos hε.ne').ne'
   obtain ⟨m, hm⟩ := hx k
   -- Beyond `m`, every value is within `ε / 2` of the value at `m`, uniformly on `s`.
-  have hclose {n : ℕ} (hn : m ≤ n) {i : ι} (hi : i ∈ s) : edist (f n i x) (f m i x) < ε / 2 :=
+  have hclose {n : κ} (hn : m ≤ n) {i : ι} (hi : i ∈ s) : edist (f n i x) (f m i x) < ε / 2 :=
     ((le_iSup₂_of_le (f := fun n (_ : n ≥ m) ↦ ⨆ i ∈ s, edist (f n i x) (f m i x)) n hn
       (le_iSup₂ (f := fun i (_ : i ∈ s) ↦ edist (f n i x) (f m i x)) i hi)).trans hm).trans_lt <|
       (ENNReal.inv_le_inv.2 (Nat.cast_le.2 k.le_succ)).trans_lt hk

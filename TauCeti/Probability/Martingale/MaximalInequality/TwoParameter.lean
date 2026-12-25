@@ -21,12 +21,12 @@ a martingale for one filtration `𝒢`, that `t ↦ M N t - M m t` is a martinga
 
 `‖⨆ n ∈ [m, N], ⨆ t ≤ T, ‖M n t - M m t‖‖ₚ ≤ (p / (p - 1)) ^ 2 ‖M N T - M m T‖ₚ`
 
-(`TauCeti.eLpNorm_biSup_iSup_eNorm_sub_le`). One factor `p / (p - 1)` is Doob's inequality in `n`,
-which holds for any countable family of martingales `n ↦ M n t`
+(`MeasureTheory.Martingale.eLpNorm_biSup_iSup_eNorm_sub_le`). One factor `p / (p - 1)` is Doob's
+inequality in `n`, which holds for any countable family of martingales `n ↦ M n t`
 (`TauCeti.eLpNorm_biSup_biSup_eNorm_sub_le`); the other is Doob's inequality in `t`.
-Consequently, if the terminal values `M n T` form a Cauchy sequence in `Lᵖ`, then almost surely
-the paths `t ↦ M n t` are uniformly Cauchy on `(-∞, T]`
-(`TauCeti.ae_uniformCauchySeqOn_Iic_of_tendsto_eLpNorm`): the whole sequence, not only a
+Consequently, if each `t ↦ M n t` is itself an `ℱ`-martingale and the terminal values `M n T`
+form a Cauchy sequence in `Lᵖ`, then almost surely the paths `t ↦ M n t` are uniformly Cauchy on
+`(-∞, T]` (`TauCeti.ae_uniformCauchySeqOn_Iic_of_tendsto_eLpNorm`): the whole sequence, not only a
 subsequence, is uniformly Cauchy.
 
 The typical example is a sequence of compensated sums of the marks of a Poisson random measure
@@ -55,40 +55,6 @@ variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFinit
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {𝒢 : Filtration ℕ mΩ}
   {M : ℕ → ι → Ω → E}
 
-/-- **Doob's `Lᵖ` inequality for the increments of a countable family of martingales.** If
-`n ↦ M n t` is a `𝒢`-martingale for every `t` in a countable set `S`, then for `m, N : ℕ` and
-`1 < p < ∞`, the `Lᵖ` norm of `⨆ n ∈ [m, N], ⨆ t ∈ S, ‖M n t - M m t‖` is at most `p / (p - 1)`
-times that of `⨆ t ∈ S, ‖M N t - M m t‖`. -/
-theorem eLpNorm_biSup_biSup_eNorm_sub_le {S : Set ι} (hSc : S.Countable) {m N : ℕ}
-    (hMn : ∀ t ∈ S, Martingale (fun n ↦ M n t) 𝒢 μ) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
-    eLpNorm (fun ω ↦ ⨆ n ∈ Icc m N, ⨆ t ∈ S, ‖M n t ω - M m t ω‖ₑ) p μ ≤
-      p / (p - 1) * eLpNorm (fun ω ↦ ⨆ t ∈ S, ‖M N t ω - M m t ω‖ₑ) p μ := by
-  rcases lt_or_ge N m with hNm | hmN
-  · simp [Icc_eq_empty (not_le.2 hNm)]
-  have := hSc.to_subtype
-  -- For each `t ∈ S`, `n ↦ ‖M n t - M (min m n) t‖` is a submartingale vanishing up to `m`.
-  set u : S → ℕ → Ω → ℝ := fun t n ω ↦ ‖M n t ω - M (min m n) t ω‖
-  have hu (t : S) : Submartingale (u t) 𝒢 μ :=
-    ((hMn t t.property).sub ((hMn t t.property).const_min m)).norm
-  have hL : (fun ω ↦ ⨆ t : S, ⨆ n ∈ Icc m N, ENNReal.ofReal (u t n ω)) =
-      fun ω ↦ ⨆ n ∈ Icc m N, ⨆ t ∈ S, ‖M n t ω - M m t ω‖ₑ := by
-    ext ω
-    simp only [u, ofReal_norm]
-    refine le_antisymm (iSup_le fun t ↦ iSup₂_le fun n hn ↦ ?_)
-      (iSup₂_le fun n hn ↦ iSup₂_le fun t ht ↦ ?_)
-    · rw [min_eq_left hn.1]
-      exact le_iSup₂_of_le (f := fun n (_ : n ∈ Icc m N) ↦ ⨆ t ∈ S, ‖M n t ω - M m t ω‖ₑ) n hn
-        (le_iSup₂ (f := fun t (_ : t ∈ S) ↦ ‖M n t ω - M m t ω‖ₑ) t.val t.property)
-    · refine le_iSup_of_le ⟨t, ht⟩ <|
-        le_iSup₂_of_le (f := fun n (_ : n ∈ Icc m N) ↦ ‖M n t ω - M (min m n) t ω‖ₑ) n hn ?_
-      rw [min_eq_left hn.1]
-  have hR : (fun ω ↦ ⨆ t : S, ENNReal.ofReal (u t N ω)) =
-      fun ω ↦ ⨆ t ∈ S, ‖M N t ω - M m t ω‖ₑ := by
-    ext ω
-    simp only [u, min_eq_left hmN, ofReal_norm, iSup_subtype']
-  rw [← hL, ← hR]
-  exact eLpNorm_iSup_biSup_ofReal_le hu (finite_Icc m N).countable (fun _ hn ↦ hn.2) hp hp_top
-
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
   {ℱ : Filtration ι mΩ} {T : ι}
 
@@ -97,7 +63,7 @@ variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCounta
 `m ≤ n ≤ N`, be almost surely right-continuous before `T`. For `1 < p < ∞`, the `Lᵖ` norm of
 `⨆ n ∈ [m, N], ⨆ t ≤ T, ‖M n t - M m t‖` is at most `(p / (p - 1)) ^ 2` times that of
 `M N T - M m T`. -/
-theorem eLpNorm_biSup_iSup_eNorm_sub_le {m N : ℕ}
+theorem _root_.MeasureTheory.Martingale.eLpNorm_biSup_iSup_eNorm_sub_le {m N : ℕ}
     (hMt : Martingale (M N - M m) ℱ μ) (hMn : ∀ t ≤ T, Martingale (fun n ↦ M n t) 𝒢 μ)
     (hcont : ∀ n ∈ Icc m N, ∀ᵐ ω ∂μ, ∀ t < T, ContinuousWithinAt (fun u ↦ M n u ω) (Ioi t) t)
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
@@ -118,15 +84,6 @@ theorem eLpNorm_biSup_iSup_eNorm_sub_le {m N : ℕ}
     filter_upwards [hcont'] with ω hω
     exact iSup_congr fun n ↦ iSup_congr fun hn ↦ (hS fun t ht ↦
       continuous_eNorm.continuousAt.comp_continuousWithinAt (hω n hn t ht)).symm
-  have hR : eLpNorm (fun ω ↦ ⨆ t ∈ S, ‖M N t ω - M m t ω‖ₑ) p μ ≤
-      eLpNorm (fun ω ↦ ⨆ t ≤ T, ‖(M N - M m) t ω‖ₑ) p μ := by
-    have hmeas : AEMeasurable (fun ω ↦ ⨆ t ∈ S, ‖M N t ω - M m t ω‖ₑ) μ :=
-      AEMeasurable.biSup S hSc fun t ht ↦ (((hMn t (hST ht)).integrable N).sub
-        ((hMn t (hST ht)).integrable m)).aestronglyMeasurable.eNorm
-    refine eLpNorm_mono_eNorm hmeas.aestronglyMeasurable fun ω ↦ ?_
-    simp only [eNorm_eq_self, Pi.sub_apply]
-    exact iSup₂_le fun t ht ↦
-      le_iSup₂_of_le (f := fun t (_ : t ≤ T) ↦ ‖M N t ω - M m t ω‖ₑ) t (hST ht) le_rfl
   -- Doob in `n` over the countable set `S`, then Doob in `t` for the martingale `M N - M m`.
   calc eLpNorm (fun ω ↦ ⨆ n ∈ Icc m N, ⨆ t ≤ T, ‖M n t ω - M m t ω‖ₑ) p μ
       = eLpNorm (fun ω ↦ ⨆ n ∈ Icc m N, ⨆ t ∈ S, ‖M n t ω - M m t ω‖ₑ) p μ :=
@@ -135,8 +92,7 @@ theorem eLpNorm_biSup_iSup_eNorm_sub_le {m N : ℕ}
         eLpNorm_biSup_biSup_eNorm_sub_le hSc (fun t ht ↦ hMn t (hST ht)) hp hp_top
     _ ≤ p / (p - 1) * (p / (p - 1) * eLpNorm ((M N - M m) T) p μ) := by
         gcongr
-        exact hR.trans (hMt.eLpNorm_iSup_eNorm_le
-          (hcont'.mono fun ω hω t ht ↦ hω N ⟨hmN, le_rfl⟩ t ht) hp hp_top)
+        exact hMt.eLpNorm_biSup_eNorm_le hSc (fun t ht ↦ hST ht) hp hp_top
     _ = (p / (p - 1)) ^ 2 * eLpNorm (M N T - M m T) p μ := by
         rw [← mul_assoc, sq, Pi.sub_apply]
 
@@ -185,7 +141,7 @@ theorem ae_uniformCauchySeqOn_Iic_of_tendsto_eLpNorm (hMt : ∀ n, Martingale (M
         meas_ge_le_mul_pow_eLpNorm_eNorm μ hp0 hp_top hδ0.ne' fun h ↦ absurd h hδ
       _ ≤ _ := by
         gcongr
-        refine (eLpNorm_biSup_iSup_eNorm_sub_le ((hMt N).sub (hMt m)) hMn
+        refine (((hMt N).sub (hMt m)).eLpNorm_biSup_iSup_eNorm_sub_le hMn
           (fun n _ ↦ hcont n) hp hp_top).trans ?_
         gcongr
         exact le_iSup₂ (f := fun N (_ : N ≥ m) ↦ eLpNorm (M N T - M m T) p μ) N hmN
