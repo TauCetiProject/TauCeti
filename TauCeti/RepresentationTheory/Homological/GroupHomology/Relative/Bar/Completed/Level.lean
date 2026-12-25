@@ -35,7 +35,7 @@ classes `[u] ⊗ m` with `u ∈ N` (`TauCeti.RelativeBarH1.ker_toLevel`), so a l
 * `TauCeti.RelativeBarH1.liftLevel`: the universal property of the level.
 * `TauCeti.RelativeBarH1.mapLevel`: the map between levels induced by a map of pairs and a map of
   coefficients.
-* `TauCeti.RelativeBarH1.levelMap`: the transition map between two levels.
+* `TauCeti.RelativeBarH1.transitionMap`: the transition map between two levels.
 
 ## Main results
 
@@ -70,6 +70,7 @@ def levelCoefficients : Rep.{w} k (G ⧸ N) :=
 def toLevelCoefficients : M ⟶ Rep.res (QuotientGroup.mk' N) (levelCoefficients J N M) :=
   Rep.ofHom
     { toLinearMap := Representation.Coinvariants.mk _ ∘ₗ (J • (⊤ : Submodule k M.V)).mkQ
+      -- The action of `g` on the target is by definition its action on `M ⧸ J M`, on classes.
       isIntertwining' := fun g ↦ LinearMap.ext fun m ↦
         congrArg (Representation.Coinvariants.mk _)
           (M.ρ.quotientSMulTop_apply_mk J g m).symm }
@@ -78,12 +79,21 @@ namespace levelCoefficients
 
 variable {M}
 
+/-- The projection onto the coefficients of a level, on elements, in terms of the construction of
+`levelCoefficients`. Outside this section use `exists_toLevelCoefficients_eq` and `lift`. -/
+private lemma toLevelCoefficients_hom_apply (m : M.V) :
+    (toLevelCoefficients J N M).hom m =
+      Representation.Coinvariants.mk _ (Submodule.Quotient.mk m) := by
+  rw [toLevelCoefficients, Rep.hom_ofHom]
+  -- The two sides are now a composite of linear maps at `m` and the composite of their values.
+  rfl
+
 lemma exists_toLevelCoefficients_eq (x : (levelCoefficients J N M).V) :
     ∃ m : M.V, (toLevelCoefficients J N M).hom m = x := by
   induction x using Representation.Coinvariants.induction_on with
   | h x =>
     obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    exact ⟨m, rfl⟩
+    exact ⟨m, toLevelCoefficients_hom_apply J N m⟩
 
 /-- The projection onto the coefficients of a level is equivariant. -/
 lemma ρ_toLevelCoefficients (g : G) (m : M.V) :
@@ -93,9 +103,13 @@ lemma ρ_toLevelCoefficients (g : G) (m : M.V) :
 
 /-- The projection onto the coefficients of a level kills `J M`. -/
 lemma toLevelCoefficients_eq_zero {m : M.V} (hm : m ∈ J • (⊤ : Submodule k M.V)) :
-    (toLevelCoefficients J N M).hom m = 0 :=
-  (congrArg (Representation.Coinvariants.mk _) ((Submodule.Quotient.mk_eq_zero _).2 hm)).trans
-    (map_zero _)
+    (toLevelCoefficients J N M).hom m = 0 := by
+  rw [toLevelCoefficients_hom_apply, (Submodule.Quotient.mk_eq_zero _).2 hm]
+  exact map_zero _
+
+-- The type of `(toLevelCoefficients J N M).hom` contains the functor application
+-- `Rep.res (QuotientGroup.mk' N) _`, which `simp` indexes differently in a lemma and in a goal. The
+-- `simp` lemmas about the values of `toLevelCoefficients` therefore mark them with `no_index`.
 
 variable {J N} {T : Type*} [AddCommGroup T] [Module k T]
 
@@ -105,13 +119,15 @@ def lift (f : M.V →ₗ[k] T) (hN : ∀ u ∈ N, f ∘ₗ M.ρ u = f) (hJ : J �
     (levelCoefficients J N M).V →ₗ[k] T :=
   Representation.Coinvariants.lift _ ((J • (⊤ : Submodule k M.V)).liftQ f hJ) fun u ↦
     Submodule.linearMap_qext _ <| LinearMap.ext fun m ↦
-      (congrArg _ (M.ρ.quotientSMulTop_apply_mk J u.val m)).trans
-        (LinearMap.congr_fun (hN u u.property) m)
+      by simpa using LinearMap.congr_fun (hN u u.property) m
 
 @[simp]
 lemma lift_toLevelCoefficients (f : M.V →ₗ[k] T) (hN : ∀ u ∈ N, f ∘ₗ M.ρ u = f)
-    (hJ : J • ⊤ ≤ f.ker) (m : M.V) : lift f hN hJ ((toLevelCoefficients J N M).hom m) = f m :=
-  (rfl)
+    (hJ : J • ⊤ ≤ f.ker) (m : M.V) :
+    lift f hN hJ (no_index ((toLevelCoefficients J N M).hom m)) = f m := by
+  rw [toLevelCoefficients_hom_apply]
+  -- The carrier of `levelCoefficients J N M` is by definition the module of coinvariants.
+  exact (Representation.Coinvariants.lift_mk _ _ _ _).trans (Submodule.liftQ_apply _ _ _)
 
 /-- Two linear maps out of the coefficients of a level agree as soon as they agree on the classes
 of the elements of `M`. -/
@@ -123,6 +139,7 @@ lemma hom_ext {T : Type*} [AddCommMonoid T] [Module k T]
     obtain ⟨m, hm⟩ := exists_toLevelCoefficients_eq J N x
     rw [← hm, h]
 
+-- The carrier of `levelCoefficients J N M` is by definition the module of coinvariants.
 instance [Finite (M.V ⧸ J • (⊤ : Submodule k M.V))] : Finite (levelCoefficients J N M).V :=
   .of_surjective _ (Representation.Coinvariants.mk_surjective _)
 
@@ -225,7 +242,8 @@ private def descendQuotient (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J �
 private lemma descendQuotient_mk (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker) (g : G)
     (m : M.V) :
     descendQuotient φ hN hJ g ((toLevelCoefficients J N M).hom m) = φ (mk H M g m) :=
-  descend_toLevelCoefficients φ hN hJ g m
+  (LinearMap.congr_fun (Quotient.liftOn'_mk'' _ _ g) _).trans
+    (descend_toLevelCoefficients φ hN hJ g m)
 
 /-- **The universal property of a level**: a linear map out of `H₁(G, H; M)` which kills
 `J H₁(G, H; M)` and the classes `[u] ⊗ m` with `u ∈ N` factors through
@@ -244,13 +262,20 @@ def liftLevel (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.
       exact levelCoefficients.hom_ext fun m ↦ (descendQuotient_mk φ hN hJ h m).trans
         (LinearMap.congr_fun (comp_mk_eq_zero_of_mem φ hh) m))
 
+/-- The map `liftLevel φ` sends `[g] ⊗ m` to `φ ([g] ⊗ m)`. -/
+@[simp]
+lemma liftLevel_mk (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker) (g : G) (m : M.V) :
+    liftLevel φ hN hJ (mk _ _ (g : G ⧸ N) (no_index ((toLevelCoefficients J N M).hom m))) =
+      φ (mk H M g m) := by
+  rw [liftLevel, lift_mk, descendQuotient_mk]
+
 @[simp]
 lemma liftLevel_toLevel (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker)
     (x : RelativeBarH1 H M) : liftLevel φ hN hJ (toLevel J N H M x) = φ x := by
   induction x using RelativeBarH1.induction_on with
   | zero => simp
   | add x y hx hy => simp [hx, hy]
-  | mk g m => rw [toLevel_mk, liftLevel, lift_mk, descendQuotient_mk]
+  | mk g m => rw [toLevel_mk, liftLevel_mk]
 
 @[simp]
 lemma liftLevel_comp_toLevel (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker) :
@@ -325,42 +350,53 @@ lemma mapLevel_toLevel (hJ : J ≤ J') (f : G →* G') (hH : H ≤ H'.comap f) (
     mapLevel hJ f hH hN u (toLevel J N H M x) = toLevel J' N' H' M' (map f hH u x) :=
   liftLevel_toLevel ..
 
+/-- The map induced by `f` and `u` sends `[g] ⊗ m` to `[f g] ⊗ u m`. -/
+@[simp]
+lemma mapLevel_mk (hJ : J ≤ J') (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f)
+    (u : M ⟶ Rep.res f M') (g : G) (m : M.V) :
+    mapLevel hJ f hH hN u (mk _ _ (g : G ⧸ N) (no_index ((toLevelCoefficients J N M).hom m))) =
+      mk _ _ (f g : G' ⧸ N') ((toLevelCoefficients J' N' M').hom (u.hom m)) := by
+  rw [← toLevel_mk, mapLevel_toLevel, map_mk, toLevel_mk]
+
 end Functoriality
 
-section LevelMap
+section TransitionMap
 
 variable {J' J'' : Ideal k} {N' N'' : Subgroup G} [N'.Normal] [N''.Normal]
 
 /-- **The transition map between two levels**, for `J ≤ J'` and `N ≤ N'`: the map
 `H₁(G ⧸ N, HN ⧸ N; (M ⧸ J M)_N) → H₁(G ⧸ N', HN' ⧸ N'; (M ⧸ J' M)_N')` induced by the projections
 `G ⧸ N → G ⧸ N'` and `(M ⧸ J M)_N → (M ⧸ J' M)_N'`. -/
-def levelMap (hJ : J ≤ J') (hN : N ≤ N') : Level J N H M →ₗ[k] Level J' N' H M :=
-  mapLevel hJ (.id G) H.comap_id.ge (N'.comap_id.symm ▸ hN) (𝟙 M)
+def transitionMap (hJ : J ≤ J') (hN : N ≤ N') : Level J N H M →ₗ[k] Level J' N' H M :=
+  mapLevel hJ (.id G) H.comap_id.ge (hN.trans N'.comap_id.ge) (𝟙 M)
 
 @[simp]
-lemma levelMap_toLevel (hJ : J ≤ J') (hN : N ≤ N') (x : RelativeBarH1 H M) :
-    levelMap hJ hN (toLevel J N H M x) = toLevel J' N' H M x := by
-  rw [levelMap, mapLevel_toLevel, map_id, LinearMap.id_apply]
+lemma transitionMap_toLevel (hJ : J ≤ J') (hN : N ≤ N') (x : RelativeBarH1 H M) :
+    transitionMap hJ hN (toLevel J N H M x) = toLevel J' N' H M x := by
+  rw [transitionMap, mapLevel_toLevel, map_id, LinearMap.id_apply]
 
 /-- The transition map sends `[g] ⊗ m` to `[g] ⊗ m`. -/
-lemma levelMap_mk (hJ : J ≤ J') (hN : N ≤ N') (g : G) (m : M.V) :
-    levelMap (H := H) hJ hN (mk _ _ (g : G ⧸ N) ((toLevelCoefficients J N M).hom m)) =
+@[simp]
+lemma transitionMap_mk (hJ : J ≤ J') (hN : N ≤ N') (g : G) (m : M.V) :
+    transitionMap (H := H) hJ hN
+        (mk _ _ (g : G ⧸ N) (no_index ((toLevelCoefficients J N M).hom m))) =
       mk _ _ (g : G ⧸ N') ((toLevelCoefficients J' N' M).hom m) := by
-  rw [← toLevel_mk, levelMap_toLevel, toLevel_mk]
+  rw [← toLevel_mk, transitionMap_toLevel, toLevel_mk]
 
 @[simp]
-lemma levelMap_refl :
-    levelMap (H := H) (M := M) (le_refl J) (le_refl N) = LinearMap.id :=
+lemma transitionMap_refl :
+    transitionMap (H := H) (M := M) (le_refl J) (le_refl N) = LinearMap.id :=
   level_hom_ext <| LinearMap.ext fun x ↦ by simp
 
 @[simp]
-lemma levelMap_levelMap (hJ : J ≤ J') (hN : N ≤ N') (hJ' : J' ≤ J'') (hN' : N' ≤ N'')
+lemma transitionMap_transitionMap (hJ : J ≤ J') (hN : N ≤ N') (hJ' : J' ≤ J'') (hN' : N' ≤ N'')
     (x : Level J N H M) :
-    levelMap hJ' hN' (levelMap hJ hN x) = levelMap (hJ.trans hJ') (hN.trans hN') x := by
+    transitionMap hJ' hN' (transitionMap hJ hN x) =
+      transitionMap (hJ.trans hJ') (hN.trans hN') x := by
   obtain ⟨x, rfl⟩ := toLevel_surjective J N x
   simp
 
-end LevelMap
+end TransitionMap
 
 end RelativeBarH1
 

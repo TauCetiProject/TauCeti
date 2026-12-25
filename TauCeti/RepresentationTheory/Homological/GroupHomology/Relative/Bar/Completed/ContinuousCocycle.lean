@@ -42,8 +42,9 @@ of `Γ` on `M` need not be assumed continuous.
 * `TauCeti.RelativeBarH1.exists_openNormalSubgroup_comp_mk_eq_zero`: a linear map `φ` out of
   `H₁(Γ, H; M)` for which `φ ([g] ⊗ m)` vanishes for `g` near `1` kills the classes `[u] ⊗ m` for
   `u` in some open normal subgroup.
-* `TauCeti.CompletedRelativeBarH1.exists_continuousLinearMap_of_eq`: such a map extends to a
-  continuous linear map out of the completed homology if `T` is `I`-adically complete.
+* `TauCeti.CompletedRelativeBarH1.exists_continuousLinearMap_apply_of_eq_of_continuousAt`:
+  such a map extends to a continuous linear map out of the completed homology if `T` is `I`-adically
+  complete.
 
 ## References
 
@@ -161,7 +162,8 @@ variable [IsAdicComplete I T] [SeparatelyContinuousMul Γ] [CompactSpace Γ] [Mo
 `H₁(Γ, H; M)` for which `g ↦ φ ([g] ⊗ m)` is continuous at `1` for every `m` extends to a continuous
 linear map out of the completed relative homology. The extension is unique
 (`continuousLinearMap_ext`). -/
-theorem exists_continuousLinearMap_of_eq (hT : ‹TopologicalSpace T› = I.adicModuleTopology T)
+theorem exists_continuousLinearMap_apply_of_eq_of_continuousAt
+    (hT : ‹TopologicalSpace T› = I.adicModuleTopology T)
     (hφ : ∀ m, ContinuousAt (fun g ↦ φ (RelativeBarH1.mk H M g m)) 1) :
     ∃ f : CompletedRelativeBarH1 I H M →L[R] T, ∀ x, f (of I H M x) = φ x := by
   have hbasis : (𝓝 (0 : T)).HasBasis (fun _ : ℕ ↦ True)
@@ -229,8 +231,8 @@ def homEquivContinuousCocycles (hM : ‹TopologicalSpace M.V› ≤ I.adicModule
       continuousLinearMap_ext fun g ↦ LinearMap.congr_fun (congrFun (congrArg Subtype.val h) g),
     fun α ↦ by
       obtain ⟨hα, hH, hcont⟩ := mem_continuousRelativeCocycles_iff.1 α.property
-      obtain ⟨f, hf⟩ := exists_continuousLinearMap_of_eq (I := I) (RelativeBarH1.lift _ hα hH) hT
-        fun m ↦ by
+      obtain ⟨f, hf⟩ := exists_continuousLinearMap_apply_of_eq_of_continuousAt (I := I)
+        (RelativeBarH1.lift _ hα hH) hT fun m ↦ by
           simp only [lift_mk]
           exact (hcont.comp (.prodMk_left m)).continuousAt
       exact ⟨f, Subtype.ext <| funext fun g ↦ LinearMap.ext fun m ↦ (hf _).trans (lift_mk ..)⟩⟩

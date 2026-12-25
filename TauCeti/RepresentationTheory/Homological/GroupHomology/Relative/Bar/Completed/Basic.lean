@@ -81,7 +81,7 @@ along the transition maps, as a submodule of the product. This is the implementa
 private def compatibleFamilies :
     Submodule R (∀ (U : OpenNormalSubgroup Γ) (n : ℕ), Level (I ^ n) U.toSubgroup H M) where
   carrier := {x | ∀ ⦃U V : OpenNormalSubgroup Γ⦄ (hUV : U ≤ V) ⦃m n : ℕ⦄ (hmn : m ≤ n),
-    levelMap (Ideal.pow_le_pow_right hmn) hUV (x U n) = x V m}
+    transitionMap (Ideal.pow_le_pow_right hmn) hUV (x U n) = x V m}
   zero_mem' _ _ _ _ _ _ := map_zero _
   add_mem' {x y} hx hy _ _ hUV _ _ hmn := by
     simp only [Pi.add_apply, map_add, hx hUV hmn, hy hUV hmn]
@@ -111,14 +111,14 @@ def proj (U : OpenNormalSubgroup Γ) (n : ℕ) :
 projections. -/
 def mk (x : ∀ (U : OpenNormalSubgroup Γ) (n : ℕ), Level (I ^ n) U.toSubgroup H M)
     (hx : ∀ ⦃U V : OpenNormalSubgroup Γ⦄ (hUV : U ≤ V) ⦃m n : ℕ⦄ (hmn : m ≤ n),
-      levelMap (Ideal.pow_le_pow_right hmn) hUV (x U n) = x V m) :
+      transitionMap (Ideal.pow_le_pow_right hmn) hUV (x U n) = x V m) :
     CompletedRelativeBarH1 I H M :=
   ⟨x, hx⟩
 
 @[simp]
 lemma proj_mk (x : ∀ (U : OpenNormalSubgroup Γ) (n : ℕ), Level (I ^ n) U.toSubgroup H M)
     (hx : ∀ ⦃U V : OpenNormalSubgroup Γ⦄ (hUV : U ≤ V) ⦃m n : ℕ⦄ (hmn : m ≤ n),
-      levelMap (Ideal.pow_le_pow_right hmn) hUV (x U n) = x V m) (U : OpenNormalSubgroup Γ)
+      transitionMap (Ideal.pow_le_pow_right hmn) hUV (x U n) = x V m) (U : OpenNormalSubgroup Γ)
     (n : ℕ) : proj I H M U n (mk I H M x hx) = x U n :=
   (rfl)
 
@@ -126,9 +126,9 @@ variable {I H M}
 
 /-- The projections to the levels are compatible with the transition maps. -/
 @[simp]
-lemma levelMap_proj {U V : OpenNormalSubgroup Γ} (hUV : U ≤ V) {m n : ℕ} (hmn : m ≤ n)
+lemma transitionMap_proj {U V : OpenNormalSubgroup Γ} (hUV : U ≤ V) {m n : ℕ} (hmn : m ≤ n)
     (x : CompletedRelativeBarH1 I H M) :
-    levelMap (Ideal.pow_le_pow_right hmn) hUV (proj I H M U n x) = proj I H M V m x :=
+    transitionMap (Ideal.pow_le_pow_right hmn) hUV (proj I H M U n x) = proj I H M V m x :=
   x.property hUV hmn
 
 /-- An element of the completed relative homology is determined by its projections. -/
@@ -142,14 +142,14 @@ level. -/
 lemma proj_eq_proj_of_le {U V : OpenNormalSubgroup Γ} (hUV : U ≤ V) {m n : ℕ} (hmn : m ≤ n)
     {x y : CompletedRelativeBarH1 I H M} (h : proj I H M U n x = proj I H M U n y) :
     proj I H M V m x = proj I H M V m y := by
-  rw [← levelMap_proj hUV hmn, h, levelMap_proj hUV hmn]
+  rw [← transitionMap_proj hUV hmn, h, transitionMap_proj hUV hmn]
 
 variable (I H M) in
 /-- The map from the relative homology `H₁(Γ, H; M)` of the abstract groups to the completed
 relative homology. -/
 def of : RelativeBarH1 H M →ₗ[R] CompletedRelativeBarH1 I H M where
   toFun x := mk I H M (fun U n ↦ toLevel (I ^ n) U.toSubgroup H M x)
-    fun _ _ hUV _ _ hmn ↦ levelMap_toLevel (Ideal.pow_le_pow_right hmn) hUV x
+    fun _ _ hUV _ _ hmn ↦ transitionMap_toLevel (Ideal.pow_le_pow_right hmn) hUV x
   map_add' x y := ext fun U n ↦ by simp
   map_smul' r x := ext fun U n ↦ by simp
 
@@ -236,15 +236,15 @@ instance [∀ (U : OpenNormalSubgroup Γ) (n : ℕ), Finite (Level (I ^ n) U.toS
     -- The projection of an ultrafilter to a finite level is principal.
     have h (U : OpenNormalSubgroup Γ) (n : ℕ) : ∃ a, ∀ᶠ x in F, proj I H M U n x = a := by
       obtain ⟨a, ha⟩ := (F.map (proj I H M U n)).eq_pure_of_finite
-      have ha' : ∀ᶠ b in F.map (proj I H M U n), b = a := by rw [ha]; exact rfl
-      exact ⟨a, ha'⟩
+      refine ⟨a, (Filter.eventually_map (P := (· = a))).1 ?_⟩
+      rw [← Ultrafilter.coe_map, ha, Ultrafilter.coe_pure, Filter.eventually_pure]
     choose a ha using h
     refine ⟨mk I H M a fun U V hUV m n hmn ↦ ?_, Set.mem_univ _,
       (hasBasis_nhds _).ge_iff.2 fun p _ ↦ by
         simp only [proj_mk]
         exact ha p.1 p.2⟩
     obtain ⟨x, hx, hx'⟩ := ((ha U n).and (ha V m)).exists
-    rw [← hx, levelMap_proj hUV hmn, hx']
+    rw [← hx, transitionMap_proj hUV hmn, hx']
 
 /-! ### The classes from the homology of the abstract groups -/
 
@@ -287,7 +287,7 @@ theorem continuous_of_mk [SeparatelyContinuousMul Γ] [TopologicalSpace M.V]
 relative homology is `H₁(Γ, H; M)`. -/
 theorem of_bijective [DiscreteTopology Γ] {n : ℕ} (hn : I ^ n • (⊤ : Submodule R M.V) = ⊥) :
     Function.Bijective (of I H M) := by
-  let U : OpenNormalSubgroup Γ := { toSubgroup := ⊥, isOpen' := isOpen_discrete _ }
+  let U : OpenNormalSubgroup Γ := ⊥
   have hinj {m : ℕ} (hm : n ≤ m) : Function.Injective (toLevel (I ^ m) U.toSubgroup H M) :=
     toLevel_bot_injective H M <| eq_bot_mono
       (Submodule.smul_mono_left (Ideal.pow_le_pow_right hm)) hn
@@ -299,7 +299,7 @@ theorem of_bijective [DiscreteTopology Γ] {n : ℕ} (hn : I ^ n • (⊤ : Subm
     have hzy : z = y := hinj le_rfl <| by
       rw [← proj_of, ← proj_of, hy]
       exact proj_eq_proj_of_le le_rfl (le_max_right m n) hz
-    exact hzy ▸ proj_eq_proj_of_le (bot_le : (⊥ : Subgroup Γ) ≤ V.toSubgroup) (le_max_left m n) hz
+    exact hzy ▸ proj_eq_proj_of_le (bot_le : U ≤ V) (le_max_left m n) hz
 
 /-! ### Functoriality -/
 
@@ -321,7 +321,7 @@ def map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶
     fun U V hUV m n hmn ↦ by
       obtain ⟨y, hy⟩ := exists_proj_of_eq x (U.comap f hf) n
       rw [← proj_eq_proj_of_le (OpenNormalSubgroup.comap_mono f hf hUV) hmn hy, ← hy, proj_of,
-        proj_of, mapLevel_toLevel, mapLevel_toLevel, levelMap_toLevel]
+        proj_of, mapLevel_toLevel, mapLevel_toLevel, transitionMap_toLevel]
   map_add' x y := ext fun U n ↦ by simp
   map_smul' r x := ext fun U n ↦ by simp
   cont := continuous_iff.2 fun U n ↦ by
