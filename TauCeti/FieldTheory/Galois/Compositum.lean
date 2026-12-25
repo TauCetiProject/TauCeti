@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Abelian
+public import Mathlib.GroupTheory.Solvable
 public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Lift
@@ -30,6 +31,8 @@ inclusions meets the generation hypothesis
 is Galois (`isGalois_sup_right`) and abelian when `H / F` is abelian
 (`isAbelianGalois_sup_right`), and restriction to `H` is injective when `H / F` is normal
 (`restrictRestrictAlgEquivMapHom_sup_injective`). Nothing is assumed about `K / F`.
+If `H / F` and `K / F` are both normal with solvable automorphism groups, then so is `H ⊔ K`
+(`isSolvable_sup`).
 -/
 
 public section
@@ -143,6 +146,12 @@ theorem isAbelianGalois_sup_right [IsAbelianGalois F H] :
   have := isGalois_sup_right H K
   have hinj := restrictRestrictAlgEquivMapHom_sup_injective H K
   hinj.isAbelianGalois_of_restrictRestrictAlgEquivMapHom
+
+/-- The compositum of two normal extensions with solvable automorphism groups has solvable
+automorphism group. -/
+instance isSolvable_sup [Normal F H] [Normal F K] [Group.IsSolvable Gal(H/F)]
+    [Group.IsSolvable Gal(K/F)] : Group.IsSolvable Gal(↑(H ⊔ K)/F) :=
+  Group.isSolvable_of_isSolvable_injective (restrictNormalHomSupProd_injective H K)
 
 end Sup
 

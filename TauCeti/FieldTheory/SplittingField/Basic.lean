@@ -17,7 +17,7 @@ image of `K` and all roots of `f` is all of `L`.
 
 Mathlib states solvability of Galois groups for the chosen splitting field, through `p.Gal`. Any
 other splitting field `L` of `p` is isomorphic to it over `K`, so `L ≃ₐ[K] L` is solvable as
-soon as `p.Gal` is.
+soon as `p.Gal` is. Solvability of `p.Gal` also passes to every extension of the base field.
 
 ## Main results
 
@@ -27,6 +27,8 @@ soon as `p.Gal` is.
   determined by their values on the base field and on the roots.
 * `Polynomial.isSolvable_of_isSplittingField`: the automorphism group of a splitting field of `p` is
   solvable when `p.Gal` is.
+* `Polynomial.isSolvable_gal_map`: solvability of `p.Gal` is preserved by extension of the base
+  field.
 -/
 
 public section
@@ -73,5 +75,26 @@ theorem isSolvable_of_isSplittingField {F L : Type*} [Field F] [Field L] [Algebr
   Group.isSolvable_of_surjective
     (f := (AlgEquiv.autCongr (IsSplittingField.algEquiv L p)).symm.toMonoidHom)
     (MulEquiv.surjective _)
+
+/-- **Base change preserves solvability of the Galois group.** If `p` has solvable Galois group over
+`F`, then it has solvable Galois group over every extension `K` of `F`: restriction to the roots
+embeds the Galois group over `K` in the one over `F`. -/
+theorem isSolvable_gal_map {F : Type*} (K : Type*) [Field F] [Field K] [Algebra F K] {p : F[X]}
+    (h : Group.IsSolvable p.Gal) : Group.IsSolvable (p.map (algebraMap F K)).Gal := by
+  let L := (p.map (algebraMap F K)).SplittingField
+  have hsplits : (p.map (algebraMap F L)).Splits := by
+    rw [IsScalarTower.algebraMap_eq F K L, ← Polynomial.map_map]
+    exact SplittingField.splits _
+  have : Fact (p.map (algebraMap F L)).Splits := ⟨hsplits⟩
+  let φ : (p.map (algebraMap F K)).Gal →* p.Gal :=
+    (Gal.restrict p L).comp (AlgEquiv.restrictScalarsHom F)
+  refine Group.isSolvable_of_isSolvable_injective (f := φ) <|
+    (injective_iff_map_eq_one φ).mpr fun σ hσ ↦ Gal.ext _ fun x hx ↦ ?_
+  have hx' : x ∈ p.rootSet L := by simpa using hx
+  have hσ' : Gal.restrict p L (AlgEquiv.restrictScalarsHom F σ) = 1 :=
+    (MonoidHom.comp_apply _ _ σ).symm.trans hσ
+  have h := Gal.restrict_smul (AlgEquiv.restrictScalarsHom F σ) (⟨x, hx'⟩ : p.rootSet L)
+  rw [hσ', one_smul] at h
+  exact h.symm
 
 end Polynomial
