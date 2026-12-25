@@ -130,7 +130,7 @@ lemma exists_target [FinCategory C] (hc : IsColimit c) (L : FiniteData D G k) :
   exact ⟨l, u, h⟩
 
 /-- Identity equations can be realized after one further stage map. -/
-lemma exists_id [FinCategory C] (hc : IsColimit c) (L : FiniteData D G k) :
+lemma exists_id [Finite C] (hc : IsColimit c) (L : FiniteData D G k) :
     ∃ (l : J) (u : k ⟶ l), (L.map D u).IsId := by
   let _ : Finite (Cat.of C) := inferInstanceAs (Finite C)
   obtain ⟨l, u, h⟩ := exists_map_forall_arrow_eq D hc
@@ -168,8 +168,7 @@ lemma exists_comp [FinCategory C] (hc : IsColimit c) (L : FiniteData D G k)
           change (⟨G.obj X, G.obj Z, G.map (f ≫ g)⟩ : TotalArrows c.pt) = _
           simpa only [G.map_comp] using
             totalArrows_comp_transport (TotalArrows.map G.toCatHom ⟨X, Y, f⟩)
-              (TotalArrows.map G.toCatHom ⟨Y, Z, g⟩) (G.map f) (G.map g)
-              rfl rfl rfl rfl rfl rfl
+              (TotalArrows.map G.toCatHom ⟨Y, Z, g⟩) (G.map f) (G.map g) rfl rfl
         _ = TotalArrows.map (c.ι.app k) (TotalArrows.comp
             (f := L.arr ⟨X, Y, f⟩) (g := L.arr ⟨Y, Z, g⟩)
             ((ht ⟨X, Y, f⟩).trans (hs ⟨Y, Z, g⟩).symm)) := by
@@ -202,8 +201,7 @@ def functor (L : FiniteData D G k) (hs : L.IsSource) (ht : L.IsTarget)
           ((ht ⟨X, Y, f⟩).trans (hs ⟨Y, Z, g⟩).symm) := hc X Y Z f g
       _ = _ := (totalArrows_comp_transport _ _ _ _
           (totalArrows_eq_transport _ (hs ⟨X, Y, f⟩) (ht ⟨X, Y, f⟩))
-          (totalArrows_eq_transport _ (hs ⟨Y, Z, g⟩) (ht ⟨Y, Z, g⟩))
-          (hs ⟨X, Y, f⟩) (ht ⟨X, Y, f⟩) (hs ⟨Y, Z, g⟩) (ht ⟨Y, Z, g⟩)).symm
+          (totalArrows_eq_transport _ (hs ⟨Y, Z, g⟩) (ht ⟨Y, Z, g⟩))).symm
 
 omit [IsFiltered J] in
 /-- The presented functor composed with the colimit injection is the original functor. -/

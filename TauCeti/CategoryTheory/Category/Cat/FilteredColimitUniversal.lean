@@ -198,10 +198,11 @@ lemma hom_heq_of_totalArrows_eq {C : Cat.{v, v}} {X Y X' Y' : C}
 /-- Transporting the two factors of a composite computes its total arrow. -/
 lemma totalArrows_comp_transport {C : Cat.{v, v}} {X Y Z : C}
     (a b : TotalArrows C) (f : X ⟶ Y) (g : Y ⟶ Z)
-    (hf : (⟨X, Y, f⟩ : TotalArrows C) = a) (hg : (⟨Y, Z, g⟩ : TotalArrows C) = b)
-    (hs : a.1 = X) (ht : a.2.1 = Y) (hs' : b.1 = Y) (ht' : b.2.1 = Z) :
+    (hf : (⟨X, Y, f⟩ : TotalArrows C) = a) (hg : (⟨Y, Z, g⟩ : TotalArrows C) = b) :
     (⟨X, Z, f ≫ g⟩ : TotalArrows C) =
-      TotalArrows.comp (f := a) (g := b) (ht.trans hs'.symm) := by
+      TotalArrows.comp (f := a) (g := b)
+        (((congrArg (fun z : TotalArrows C ↦ z.2.1) hf).symm).trans
+          (congrArg (fun z : TotalArrows C ↦ z.1) hg)) := by
   subst a
   subst b
   simp [TotalArrows.comp]
@@ -243,8 +244,6 @@ lemma descMap_comp_total (s : Cocone D) {X Y Z : Obj D} (f : Hom D X Y) (g : Hom
       TotalArrows.comp (f := descArr D s f.val) (g := descArr D s g.val)
         ((descArr_target_hom D s f).trans (descArr_source_hom D s g).symm) :=
   totalArrows_comp_transport _ _ _ _ (descMap_total D s f) (descMap_total D s g)
-    (descArr_source_hom D s f) (descArr_target_hom D s f)
-    (descArr_source_hom D s g) (descArr_target_hom D s g)
 
 /-- The functor out of the concrete model induced by a cocone. -/
 def descFunctor (s : Cocone D) : Obj D ⥤ s.pt where
