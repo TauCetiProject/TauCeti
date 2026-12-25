@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Frobenius on monoid algebras
@@ -28,6 +29,9 @@ monoid becomes multiplication by `p`.
   `R[M]` in terms of the Frobenius of `R` and the `p`-th power map of `M`.
 * `MonoidAlgebra.pow_expChar_injective`: the `p`-th power map of `R[M]` is injective when the
   `p`-th power maps of `R` and of `M` are injective.
+* `MonoidAlgebra.natCast_dvd_coeff_pow_sub_pow`: for an arbitrary commutative ring `R` and a prime
+  `p`, the formula for the `p`-th power holds modulo `p`, coefficient by coefficient, when the
+  `p`-th power map of `M` is injective.
 
 ## References
 
@@ -81,5 +85,33 @@ theorem pow_expChar_injective (hR : Function.Injective fun r : R ↦ r ^ p)
     ← mapRingHom_frobenius_mapDomainRingHom_powMonoidHom p y, coe_mapRingHom,
     mapDomainRingHom_apply, mapDomainRingHom_apply, hpow] at hxy
   exact mapDomain_injective hM (map_injective _ hfrob hxy)
+
+/-- Let `p` be a prime and `M` a commutative monoid with injective `p`-th power map. Then the
+coefficient of `x ^ p` at `m ^ p` is the `p`-th power of the coefficient of `x` at `m`, modulo `p`.
+No assumption on the characteristic of the commutative ring `R` is made. -/
+@[to_additive (dont_translate := R) natCast_dvd_coeff_pow_sub_pow
+/-- Let `p` be a prime and `M` an additive commutative monoid on which multiplication by `p` is
+injective. Then the coefficient of `x ^ p` at `p • m` is the `p`-th power of the coefficient of `x`
+at `m`, modulo `p`. No assumption on the characteristic of the commutative ring `R` is made. -/]
+theorem natCast_dvd_coeff_pow_sub_pow {R M : Type*} [CommRing R] [CommMonoid M] {p : ℕ}
+    (hp : p.Prime) (hM : Function.Injective fun m : M ↦ m ^ p) (x : R[M]) (m : M) :
+    (p : R) ∣ (x ^ p).coeff (m ^ p) - x.coeff m ^ p := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp [hp.ne_zero]
+  | add x y hx hy =>
+    obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp x y
+    obtain ⟨s, hs⟩ := exists_add_pow_prime_eq hp (x.coeff m) (y.coeff m)
+    obtain ⟨a, ha⟩ := hx
+    obtain ⟨b, hb⟩ := hy
+    have h : ((x + y) ^ p).coeff (m ^ p) =
+        (x ^ p).coeff (m ^ p) + (y ^ p).coeff (m ^ p) + p * (x * y * r).coeff (m ^ p) := by
+      rw [show (x + y) ^ p = x ^ p + y ^ p + p * (x * y * r) by rw [hr]; ring]
+      simp [coeff_natCast_mul]
+    refine ⟨a + b + (x * y * r).coeff (m ^ p) - x.coeff m * y.coeff m * s, ?_⟩
+    rw [h, coeff_add, add_apply, hs]
+    linear_combination ha + hb
+  | single n r =>
+    classical
+    simp [single_pow, coeff_single, Finsupp.single_apply, hM.eq_iff, ite_pow, hp.ne_zero]
 
 end MonoidAlgebra
