@@ -21,10 +21,10 @@ A set is locally closed exactly when it is a difference of two open sets
 The frontier of a closed or open set is nowhere dense (`IsClosed.isNowhereDense_frontier`,
 `IsOpen.isNowhereDense_frontier`), and the sets with nowhere dense frontier are closed under unions
 of two sets (`IsNowhereDense.frontier_union`). Such a set is nowhere dense exactly when its interior
-is empty (`TauCeti.isNowhereDense_iff_of_frontier`). In particular a locally closed set is nowhere
-dense exactly when its interior is empty (`IsLocallyClosed.isNowhereDense_iff`). Since finite unions
-of nowhere dense sets are nowhere dense, a nonempty space covered by finitely many locally closed
-sets has one of them with nonempty interior
+is empty (`IsNowhereDense.isNowhereDense_iff_of_frontier`). In particular a locally closed set is
+nowhere dense exactly when its interior is empty (`IsLocallyClosed.isNowhereDense_iff`). Since
+finite unions of nowhere dense sets are nowhere dense, a nonempty space covered by finitely many
+locally closed sets has one of them with nonempty interior
 (`TauCeti.nonempty_interior_of_iUnion_of_isLocallyClosed`). This is the finite analogue of the Baire
 category argument `nonempty_interior_of_iUnion_of_closed`, valid in every topological space.
 
@@ -60,7 +60,7 @@ theorem IsNowhereDense.frontier_union (hs : IsNowhereDense (frontier s))
     union_subset_union inter_subset_left inter_subset_right
 
 /-- A set with nowhere dense frontier is nowhere dense exactly when its interior is empty. -/
-theorem TauCeti.isNowhereDense_iff_of_frontier (h : IsNowhereDense (frontier s)) :
+theorem IsNowhereDense.isNowhereDense_iff_of_frontier (h : IsNowhereDense (frontier s)) :
     IsNowhereDense s ↔ interior s = ∅ := by
   refine ⟨fun hs ↦ subset_empty_iff.1 (hs ▸ interior_mono subset_closure), fun hs ↦ h.mono ?_⟩
   rw [frontier, hs, sdiff_empty]
@@ -70,9 +70,9 @@ theorem TauCeti.isNowhereDense_iff_of_frontier (h : IsNowhereDense (frontier s))
 theorem IsLocallyClosed.isNowhereDense_iff (hs : IsLocallyClosed s) :
     IsNowhereDense s ↔ interior s = ∅ := by
   obtain ⟨U, Z, hU, hZ, rfl⟩ := hs
-  exact TauCeti.isNowhereDense_iff_of_frontier <|
-    (hU.isNowhereDense_frontier.union hZ.isNowhereDense_frontier).mono <|
-      (frontier_inter_subset U Z).trans <| union_subset_union inter_subset_left inter_subset_right
+  exact ((hU.isNowhereDense_frontier.union hZ.isNowhereDense_frontier).mono <|
+    (frontier_inter_subset U Z).trans <| union_subset_union inter_subset_left
+      inter_subset_right).isNowhereDense_iff_of_frontier
 
 /-- A nonempty open set has a point off a given nowhere dense set. -/
 theorem IsNowhereDense.exists_mem_notMem {U : Set X} (hs : IsNowhereDense s) (hU : IsOpen U)

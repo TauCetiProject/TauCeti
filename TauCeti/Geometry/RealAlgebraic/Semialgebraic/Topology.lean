@@ -278,7 +278,7 @@ theorem IsSemialgebraic.isNowhereDense_frontier (hs : IsSemialgebraic s) :
 index type `σ` and any order-closed topology on `R` in which polynomials are continuous. -/
 theorem IsSemialgebraic.isNowhereDense_iff (hs : IsSemialgebraic s) :
     IsNowhereDense s ↔ _root_.interior s = ∅ :=
-  isNowhereDense_iff_of_frontier hs.isNowhereDense_frontier
+  hs.isNowhereDense_frontier.isNowhereDense_iff_of_frontier
 
 end OrderClosedTopology
 

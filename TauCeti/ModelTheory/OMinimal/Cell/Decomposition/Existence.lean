@@ -831,7 +831,7 @@ omit [Nonempty R] in
 /-- A definable subset of `Rⁿ` is nowhere dense exactly when its interior is empty. -/
 theorem Definable.isNowhereDense_iff {s : Set (Fin n → R)} (hs : S.Definable n s) :
     IsNowhereDense s ↔ interior s = ∅ :=
-  isNowhereDense_iff_of_frontier hs.isNowhereDense_frontier
+  hs.isNowhereDense_frontier.isNowhereDense_iff_of_frontier
 
 omit [Nonempty R] in
 /-- A function definable on `A ⊆ Rⁿ` is continuous at the points of `A` off a nowhere dense set. -/
