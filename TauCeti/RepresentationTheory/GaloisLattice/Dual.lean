@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
-public import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
+import TauCeti.RepresentationTheory.Smooth.Basic
 
 /-!
 # Duals of integral Galois lattices
@@ -86,7 +86,9 @@ theorem galoisLatticeProperty_contragredient
     change e (τ σ w) x = e w x
     rw [he, (MonoidHom.mem_ker.mp (ρ.ker.inv_mem hσ) : ρ σ⁻¹ = 1)]
     rfl
-  · exact Representation.isOpen_ker_of_finite ρ hopen
+  · have : ρ.IsSmooth := (Representation.isSmooth_iff _).2 fun x ↦ by
+      simpa only [Representation.coe_stabilizer] using hopen x
+    exact Representation.IsSmooth.isOpen_ker
 
 /-- The contragredient representation on the integral dual of a Galois lattice is again a
 Galois lattice. -/
