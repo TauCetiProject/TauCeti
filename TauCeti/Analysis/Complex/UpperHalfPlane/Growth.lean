@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
 
@@ -36,6 +37,7 @@ for an `h`-periodic function an exponential bound on one vertical half-strip `0 
 bound at `i∞` (`TauCeti.UpperHalfPlane.isBigO_exp_of_periodic_of_strip_bound`), since every point
 is the translate of a point of the strip by an integer multiple of `h`.
 
+Natural powers scale an exponential bound as in `TauCeti.UpperHalfPlane.pow_isBigO_exp`.
 -/
 
 public section
@@ -52,6 +54,12 @@ theorem isBigO_exp_mul_im_of_le {E : Type*} [Norm E] {l : Filter ℍ} {C C' : �
   hf.trans <| Asymptotics.isBigO_of_le _ fun z ↦ by
     simp only [Real.norm_eq_abs, Real.abs_exp, Real.exp_le_exp]
     exact mul_le_mul_of_nonneg_right hCC' z.im_pos.le
+
+/-- Powers multiply the exponential rate in a growth bound on the upper half-plane. -/
+theorem pow_isBigO_exp {E : Type*} [SeminormedRing E] {l : Filter ℍ} {f : ℍ → E} {C : ℝ}
+    (h : f =O[l] fun τ ↦ Real.exp (C * τ.im)) (m : ℕ) :
+    (f ^ m) =O[l] fun τ ↦ Real.exp ((m * C) * τ.im) :=
+  (h.pow m).congr_right fun τ ↦ by rw [← Real.exp_natCast_mul, mul_assoc]
 
 /-- An exponential growth bound on `ℍ` remains valid after increasing its real rate. Since the
 comparison holds pointwise, this works along any filter, in particular `atImInfty`. -/

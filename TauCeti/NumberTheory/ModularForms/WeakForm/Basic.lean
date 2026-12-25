@@ -522,9 +522,6 @@ theorem IsWeakForm.eventually_exists_modularForm_coe_eq_mul_discriminant_pow [Γ
     (hf : IsWeakForm Γ k f) :
     ∀ᶠ m : ℕ in atTop, ∃ F : ModularForm Γ (k + 12 * m), ⇑F = f * discriminant ^ m := by
   obtain ⟨C, hC⟩ := hf.exists_forall_isBigO_exp
-  have hΔ : discriminant =O[atImInfty] fun τ ↦ Real.exp (-(2 * Real.pi) * τ.im) := by
-    simpa [neg_mul] using CuspFormClass.exp_decay_atImInfty (h := 1) CuspForm.discriminant
-      one_pos one_mem_strictPeriods_SL
   filter_upwards [eventually_ge_atTop ⌈C / (2 * Real.pi)⌉₊] with m hm
   have hCm : C ≤ 2 * Real.pi * m :=
     (div_le_iff₀' Real.two_pi_pos).mp ((Nat.le_ceil _).trans (by exact_mod_cast hm))
@@ -533,8 +530,8 @@ theorem IsWeakForm.eventually_exists_modularForm_coe_eq_mul_discriminant_pow [Γ
   refine exists_modularForm_coe_eq_iff.mpr
     ⟨hweight ▸ hf.mul (hΔm.mono (le_top : Γ ≤ ⊤)), fun g ↦ ?_⟩
   rw [hweight, mul_slash_SL2, hΔm.slash_eq g (Subgroup.mem_top g)]
-  refine ((hC g).mul (hΔ.pow m)).trans (isBigO_of_le _ fun τ ↦ ?_)
-  simp [← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_le_one_iff]
+  refine ((hC g).mul (discriminant_pow_isBigO_exp m)).trans (isBigO_of_le _ fun τ ↦ ?_)
+  simp [← Real.exp_add, Real.exp_le_one_iff]
   nlinarith [τ.im_pos]
 
 /-- **Weak forms are quotients of modular forms by powers of `Δ`.** On a finite-index subgroup
