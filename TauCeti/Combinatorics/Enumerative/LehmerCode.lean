@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.Records
 public import TauCeti.Data.Fin.Tuple.Standardize
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import TauCeti.Data.Fin.Tuple.RelativeRank
@@ -39,6 +40,9 @@ For instance the permutation `2 0 1` has code `(2, 0, 0)` and inversion table `(
   `Equiv.Perm.card_univ_inversions_eq_sum_inversionTable`: the number of inversions is the sum of
   the code, and of the inversion table.
 * `TauCeti.lehmerCode_le`, `Equiv.Perm.inversionTable_le`: the entry at `i` is at most `n - 1 - i`.
+* `Equiv.Perm.inversionTable_apply_eq_zero_iff_inv_apply_mem_ltrMaxima`: the zeros of the inversion
+  table are the letters at left-to-right maxima. `Equiv.Perm.card_filter_inversionTable_eq_zero` is
+  the resulting equality of numbers.
 * `TauCeti.lehmerCode_standardize`: a word and its standardization have the same code.
 * `Equiv.Perm.existsUnique_lehmerCode_eq`, `Equiv.Perm.existsUnique_inversionTable_eq`: every
   sequence of natural numbers with these bounds is the code of exactly one permutation, and the
@@ -171,6 +175,22 @@ variable {n : ℕ}
 theorem inversionTable_le (σ : Perm (Fin n)) (i : Fin n) : σ.inversionTable i ≤ n - 1 - i := by
   rw [inversionTable_def]
   exact lehmerCode_le _ i
+
+/-- **The zeros of the inversion table are the letters at left-to-right maxima**: the entry of the
+inversion table of `σ` at the letter `i` vanishes exactly when the position `σ⁻¹ i` of `i` is a
+left-to-right maximum of the word of `σ`. -/
+theorem inversionTable_apply_eq_zero_iff_inv_apply_mem_ltrMaxima {σ : Perm (Fin n)} {i : Fin n} :
+    σ.inversionTable i = 0 ↔ σ⁻¹ i ∈ ltrMaxima σ := by
+  rw [inversionTable_apply_eq_zero_iff, mem_ltrMaxima, ← σ.forall_congr_right]
+  simp only [coe_inv, symm_apply_apply, apply_symm_apply]
+  grind
+
+/-- The number of zeros in the inversion table of a permutation is its number of left-to-right
+maxima. -/
+theorem card_filter_inversionTable_eq_zero (σ : Perm (Fin n)) :
+    #{i | σ.inversionTable i = 0} = #(ltrMaxima σ) :=
+  card_equiv σ⁻¹ fun i ↦ by
+    rw [mem_filter_univ, inversionTable_apply_eq_zero_iff_inv_apply_mem_ltrMaxima]
 
 /-- Reversing both the positions and the letters of a permutation `σ` turns the relative ranks of
 `σ`, the numbers of earlier larger letters, into the Lehmer code read backwards. -/
