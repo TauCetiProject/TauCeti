@@ -285,7 +285,7 @@ theorem eq_prod_zeroMultiset_of_forall_norm_le (hf : f.IsEntire) (h0 : constantC
   -- Beyond `R` the zero multisets, hence the product expansions, are constant.
   have hz : ∀ᶠ r in atTop, f.zeroMultiset r K = f.zeroMultiset R K := by
     filter_upwards [eventually_gt_atTop 0, eventually_ge_atTop R] with r hr hRr
-    rw [← (hf.isRestricted r).filter_zeroMultiset_eq hr hf0 hRr, eq_comm, Multiset.filter_eq_self]
+    rw [← (hf.isRestricted r).filter_zeroMultiset_eq hRr, eq_comm, Multiset.filter_eq_self]
     intro x hx
     have hx' := ((hf.isRestricted r).mem_zeroMultiset_iff hr hf0).mp hx
     exact hR x (by simpa using hx'.2)

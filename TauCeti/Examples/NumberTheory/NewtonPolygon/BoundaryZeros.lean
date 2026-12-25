@@ -203,7 +203,7 @@ variable {L : Type*} [NormedField L] [NormedAlgebra ℚ_[p] L] [CompleteSpace L]
 `1`: its last active index at the unit radius is `0`. -/
 theorem zeroMultiset_ceilSqrtSeries : (ceilSqrtSeries p).zeroMultiset 1 L = 0 :=
   Multiset.card_eq_zero.mp <| Nat.le_zero.mp <|
-    isDistinguished_ceilSqrtSeries.card_zeroMultiset_le one_pos isRestricted_one_ceilSqrtSeries
+    isDistinguished_ceilSqrtSeries.card_zeroMultiset_le isRestricted_one_ceilSqrtSeries
 
 /-! ### The series with one boundary zero -/
 
@@ -328,7 +328,7 @@ the series `1 + X + ∑_{n ≥ 2} p ^ ⌈√n⌉ Xⁿ` has no zeros of norm less
 theorem card_filter_zeroMultiset_norm_lt_boundaryZeroSeries :
     (((boundaryZeroSeries p).zeroMultiset 1 L).filter (‖·‖ < 1)).card = 0 :=
   Nat.le_zero.mp <| isLowestDominant_boundaryZeroSeries.card_filter_zeroMultiset_norm_lt_le
-    one_pos isRestricted_one_boundaryZeroSeries
+    isRestricted_one_boundaryZeroSeries
 
 /-- **One zero on the unit sphere.** In every complete normed field extension `L` of `ℚ_[p]`,
 such as `ℂ_[p]`, the series `1 + X + ∑_{n ≥ 2} p ^ ⌈√n⌉ Xⁿ` has exactly one zero of norm `1`,
