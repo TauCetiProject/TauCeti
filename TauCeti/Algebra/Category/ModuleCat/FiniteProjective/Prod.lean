@@ -58,7 +58,8 @@ variable (R S : Type u) [Ring R] [Ring S]
 private abbrev toPUnit : R →+* PUnit.{u + 1} := RingHom.smulOneHom
 
 private theorem toPUnit_comp_fst :
-    (toPUnit R).comp (RingHom.fst R S) = (toPUnit S).comp (RingHom.snd R S) := rfl
+    (toPUnit R).comp (RingHom.fst R S) = (toPUnit S).comp (RingHom.snd R S) :=
+  RingHom.ext fun _ ↦ Subsingleton.elim _ _
 
 private theorem existsUnique_fst_eq_and_snd_eq (r : R) (s : S) :
     ∃! d : R × S, RingHom.fst R S d = r ∧ RingHom.snd R S d = s :=
