@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Kernel.Irreducible
 public import TauCeti.Probability.Kernel.Matrix.Transition
 import TauCeti.Probability.Kernel.Invariance
 
@@ -21,6 +22,11 @@ and it satisfies detailed balance with respect to exactly the same measures as `
 disjoint sets it carries half the flux of `κ`. On a finite state space its real transition matrix
 is `(1 + P) / 2`.
 
+The `n`-step law of the lazy kernel from `x` lies between `2⁻ⁿ κⁿ(x)` and `∑_{k ≤ n} κᵏ(x)`, so
+the lazy chain reaches a set from `x` in some number of steps exactly when the chain of `κ` does.
+In particular the lazy kernel is irreducible for a measure `φ` exactly when `κ` is, so results
+proved for lazy irreducible chains apply to the lazy version of every irreducible chain.
+
 ## Main declarations
 
 * `ProbabilityTheory.Kernel.lazyKernel`: the lazy version of a kernel.
@@ -30,6 +36,11 @@ is `(1 + P) / 2`.
   exactly when `κ` is.
 * `ProbabilityTheory.Kernel.transitionMatrix_lazyKernel`: the real transition matrix of the lazy
   kernel is `2⁻¹ • (1 + P)`.
+* `ProbabilityTheory.Kernel.pow_smul_pow_apply_le_lazyKernel_pow_apply`,
+  `ProbabilityTheory.Kernel.lazyKernel_pow_apply_le_sum_pow_apply`: the `n`-step law of the lazy
+  kernel lies between `2⁻ⁿ κⁿ(x)` and `∑_{k ≤ n} κᵏ(x)`.
+* `ProbabilityTheory.Kernel.isIrreducible_lazyKernel_iff`: the lazy kernel is `φ`-irreducible
+  exactly when `κ` is.
 
 ## References
 
@@ -107,6 +118,89 @@ theorem isReversible_lazyKernel_iff {κ : Kernel α α} {π : Measure α} :
   refine forall₂_congr fun A B => forall₃_congr fun hA hB hAB => ?_
   rw [hflux hA hB hAB, hflux hB hA hAB.symm]
   exact ENNReal.mul_right_inj (by simp) (by simp)
+
+/-! ### Powers of the lazy kernel and irreducibility -/
+
+/-- One step of the lazy chain followed by `n` more: the lazy chain holds with weight `1 / 2` and
+otherwise moves by `κ`, then runs for `n` steps. -/
+private theorem lazyKernel_pow_succ_apply (κ : Kernel α α) (n : ℕ) (x : α) {s : Set α}
+    (hs : MeasurableSet s) :
+    (lazyKernel κ ^ (n + 1)) x s =
+      2⁻¹ * ((lazyKernel κ ^ n) x s + ∫⁻ y, (lazyKernel κ ^ n) y s ∂κ x) := by
+  rw [Nat.add_comm, pow_add_apply_eq_lintegral _ _ _ _ hs, pow_one, lazyKernel_apply,
+    lintegral_smul_measure, lintegral_add_measure,
+    lintegral_dirac' _ ((lazyKernel κ ^ n).measurable_coe hs), smul_eq_mul]
+
+/-- The lazy chain follows every `n`-step path of `κ` with at least `2⁻ⁿ` of its weight, the
+weight of moving at every step: `2⁻ⁿ κⁿ(x) ≤ (lazyKernel κ)ⁿ(x)` as measures. -/
+theorem pow_smul_pow_apply_le_lazyKernel_pow_apply (κ : Kernel α α) (n : ℕ) (x : α) :
+    (2⁻¹ : ℝ≥0∞) ^ n • (κ ^ n) x ≤ (lazyKernel κ ^ n) x := by
+  rw [Measure.le_iff]
+  intro s hs
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [smul_apply, smul_eq_mul, lazyKernel_pow_succ_apply κ n x hs, Nat.add_comm n 1,
+      pow_add_apply_eq_lintegral _ _ _ _ hs, _root_.pow_add, pow_one, pow_one, mul_assoc,
+      ← lintegral_const_mul _ ((κ ^ n).measurable_coe hs)]
+    gcongr
+    refine le_add_left (lintegral_mono fun y => ?_)
+    simpa using ih y
+
+/-- The `n`-step law of the lazy chain is dominated by the sum of the laws of `κ` after at most
+`n` steps: `(lazyKernel κ)ⁿ(x) ≤ ∑_{k ≤ n} κᵏ(x)` as measures. In particular the lazy chain charges
+a set after `n` steps only if the chain of `κ` charges it after some `k ≤ n` steps. -/
+theorem lazyKernel_pow_apply_le_sum_pow_apply (κ : Kernel α α) (n : ℕ) (x : α) :
+    (lazyKernel κ ^ n) x ≤ ∑ k ∈ Finset.range (n + 1), (κ ^ k) x := by
+  rw [Measure.le_iff]
+  intro s hs
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [lazyKernel_pow_succ_apply κ n x hs, _root_.sum_apply]
+    simp only [_root_.sum_apply] at ih
+    -- Both summands are at most the sum of `κᵏ(x) s` over `k ≤ n + 1`: the first already over
+    -- `k ≤ n`, the second over `1 ≤ k ≤ n + 1` after integrating the bound for one step of `κ`.
+    have hhold : (lazyKernel κ ^ n) x s ≤ ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s :=
+      (ih x).trans (Finset.sum_le_sum_of_subset (by simp))
+    have hmove : ∫⁻ y, (lazyKernel κ ^ n) y s ∂κ x ≤
+        ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s := by
+      calc ∫⁻ y, (lazyKernel κ ^ n) y s ∂κ x
+          ≤ ∫⁻ y, ∑ k ∈ Finset.range (n + 1), (κ ^ k) y s ∂κ x := lintegral_mono ih
+        _ = ∑ k ∈ Finset.range (n + 1), (κ ^ (k + 1)) x s := by
+          rw [lintegral_finsetSum _ fun k _ => (κ ^ k).measurable_coe hs]
+          refine Finset.sum_congr rfl fun k _ => ?_
+          rw [Nat.add_comm k 1, pow_add_apply_eq_lintegral _ _ _ _ hs, pow_one]
+        _ ≤ ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s := by
+          rw [Finset.sum_range_succ' _ (n + 1)]
+          exact le_self_add
+    calc 2⁻¹ * ((lazyKernel κ ^ n) x s + ∫⁻ y, (lazyKernel κ ^ n) y s ∂κ x)
+        ≤ 2⁻¹ * (∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s +
+            ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s) := by gcongr
+      _ = ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s := by
+        rw [← two_mul, ← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top,
+          one_mul]
+
+/-- The lazy version of `κ` is `φ`-irreducible exactly when `κ` is, for every measure `φ` and
+every kernel `κ`: the lazy chain reaches a set from `x` in some number of steps exactly when the
+chain of `κ` does. -/
+@[simp]
+theorem isIrreducible_lazyKernel_iff {φ : Measure α} {κ : Kernel α α} :
+    IsIrreducible φ (lazyKernel κ) ↔ IsIrreducible φ κ := by
+  simp only [isIrreducible_iff]
+  refine forall₃_congr fun A _ _ => forall_congr' fun x => ⟨fun ⟨n, hn⟩ => ?_, fun ⟨n, hn⟩ => ?_⟩
+  · have hsum := (lazyKernel_pow_apply_le_sum_pow_apply κ n x A).trans_lt' hn
+    rw [_root_.sum_apply, Finset.sum_pos_iff] at hsum
+    obtain ⟨k, -, hk⟩ := hsum
+    exact ⟨k, hk⟩
+  · refine ⟨n, lt_of_lt_of_le ?_ (pow_smul_pow_apply_le_lazyKernel_pow_apply κ n x A)⟩
+    rw [smul_apply, smul_eq_mul]
+    exact ENNReal.mul_pos (by simp) hn.ne'
+
+/-- The lazy version of a `φ`-irreducible kernel is `φ`-irreducible. -/
+instance isIrreducible_lazyKernel {φ : Measure α} {κ : Kernel α α} [IsIrreducible φ κ] :
+    IsIrreducible φ (lazyKernel κ) :=
+  isIrreducible_lazyKernel_iff.2 ‹_›
 
 variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
 
