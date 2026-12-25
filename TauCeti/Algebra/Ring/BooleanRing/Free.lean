@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.Algebra.Ring.BooleanRing.Basic
 public import TauCeti.SetTheory.Forcing.ChainCondition
-import Mathlib.Data.ZMod.QuotientRing
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.SetTheory.Forcing.FinitePartialFunction.ChainCondition
 
 /-!
@@ -56,7 +56,7 @@ Finally, the free Boolean ring on an infinite type `J` has cardinality `#J`.
 * `TauCeti.FreeBooleanRing.isKnaster`, `TauCeti.FreeBooleanRing.isCCC`: the nonzero elements of
   the Boolean algebra of the free Boolean ring have the Knaster property and the countable chain
   condition.
-* `TauCeti.FreeBooleanRing.cardinalMk_le`, `TauCeti.FreeBooleanRing.cardinalMk_eq`: the free
+* `TauCeti.FreeBooleanRing.cardinalMk_le_max`, `TauCeti.FreeBooleanRing.cardinalMk_eq`: the free
   Boolean ring on `J` has at most `max #J ℵ₀` elements, and exactly `#J` when `J` is infinite.
 
 ## References
@@ -371,7 +371,7 @@ theorem isCCC : IsCCC {b : AsBoolAlg (FreeBooleanRing J) // b ≠ ⊥} :=
 /-! ### Cardinality -/
 
 /-- The free Boolean ring on `J` has at most `max #J ℵ₀` elements. -/
-theorem cardinalMk_le : #(FreeBooleanRing J) ≤ max #J ℵ₀ := by
+theorem cardinalMk_le_max : #(FreeBooleanRing J) ≤ max #J ℵ₀ := by
   refine (mk_le_of_surjective mk_surjective).trans (cardinalMk_le_max_lift.trans ?_)
   rw [lift_uzero]
   exact sup_le (sup_le (le_sup_of_le_right (lift_le_aleph0.mpr mk_le_aleph0)) le_sup_left)
@@ -379,7 +379,7 @@ theorem cardinalMk_le : #(FreeBooleanRing J) ≤ max #J ℵ₀ := by
 
 /-- The free Boolean ring on an infinite type `J` has cardinality `#J`. -/
 theorem cardinalMk_eq [Infinite J] : #(FreeBooleanRing J) = #J :=
-  le_antisymm (cardinalMk_le.trans_eq (max_eq_left (aleph0_le_mk J)))
+  le_antisymm (cardinalMk_le_max.trans_eq (max_eq_left (aleph0_le_mk J)))
     (mk_le_of_injective of_injective)
 
 end FreeBooleanRing
