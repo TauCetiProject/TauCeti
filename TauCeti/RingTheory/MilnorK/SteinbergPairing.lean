@@ -53,6 +53,7 @@ a commutative ring, it is canonically isomorphic to Milnor's `K₂ᴹ(R)`
   `TauCeti.IsSteinbergPairing.map_self`, `TauCeti.IsSteinbergPairing.two_nsmul_map_self`,
   `TauCeti.IsSteinbergPairing.map_self_of_charTwo`: integral symbol identities for every Steinberg
   pairing on a field.
+* `TauCeti.IsSteinbergPairing.map_zpow_mul_zpow_mul`: the expansion of `c(t ^ i * u, t ^ j * w)`.
 * `TauCeti.SymbolGroup.isSteinbergPairing_symbol`: `TauCeti.SymbolGroup.symbol` is a Steinberg
   pairing.
 
@@ -281,6 +282,16 @@ theorem map_self_of_charTwo [CharP F 2] (hc : IsSteinbergPairing c) (a : Fˣ) : 
   have hneg : (-1 : Fˣ) = 1 := Units.ext (by simp [CharTwo.neg_eq])
   rw [hc.map_self, hneg, hc.map_one_right]
 
+/-- **Expansion along powers of a fixed unit.** Over a field, the value of a Steinberg pairing with
+commutative target at `(t ^ i * u, t ^ j * w)` is `c(u, w)` up to a single value with second
+argument `t`. -/
+theorem map_zpow_mul_zpow_mul {A : Type v} [AddCommGroup A] {c : Fˣ → Fˣ → A}
+    (hc : IsSteinbergPairing c) (t u w : Fˣ) (i j : ℤ) :
+    c (t ^ i * u) (t ^ j * w) = c u w + c ((-1) ^ (i * j) * u ^ j * w ^ (-i)) t := by
+  simp only [hc.map_mul_left, hc.map_mul_right, hc.map_zpow_left, hc.map_zpow_right]
+  rw [hc.map_self, ← hc.map_neg_one_left, hc.map_swap t w, smul_smul, smul_neg, neg_smul]
+  abel
+
 end Field
 
 end IsSteinbergPairing
@@ -451,12 +462,8 @@ theorem symbol_neg_left (a b : Fˣ) : symbol (-a) b = symbol b (-1) + symbol a b
 written as `t ^ i * u` and `t ^ j * w` is `{u, w}` up to a single symbol with second entry `t`. -/
 theorem symbol_zpow_mul_zpow_mul (t u w : Fˣ) (i j : ℤ) :
     symbol (t ^ i * u) (t ^ j * w) =
-      symbol u w + symbol ((-1) ^ (i * j) * u ^ j * w ^ (-i)) t := by
-  have htt : symbol t t = symbol (-1) t := by
-    rw [symbol_self, isSteinbergPairing_symbol.map_neg_one_left]
-  simp only [symbol_mul_left, symbol_mul_right, symbol_zpow_left, symbol_zpow_right]
-  rw [htt, symbol_swap t w, smul_add, smul_smul, mul_comm j i, smul_neg, neg_smul]
-  abel
+      symbol u w + symbol ((-1) ^ (i * j) * u ^ j * w ^ (-i)) t :=
+  isSteinbergPairing_symbol.map_zpow_mul_zpow_mul t u w i j
 
 /-- Over a field, `2 • {a, a} = 0`. -/
 theorem two_nsmul_symbol_self (a : Fˣ) : 2 • symbol a a = 0 :=

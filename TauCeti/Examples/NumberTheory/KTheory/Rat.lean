@@ -30,8 +30,6 @@ open SymbolGroup
 
 local instance : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 
-local instance (p : Nat.Primes) : Fact (p : ℕ).Prime := ⟨p.property⟩
-
 /-- The rational number `n ≠ 0` as a unit. -/
 private abbrev u (n : ℕ) [NeZero n] : ℚˣ := Units.mk0 n (Nat.cast_ne_zero.2 (NeZero.ne n))
 
@@ -70,7 +68,8 @@ example : steinbergSymbol (u 2) (u 3) (.all _ _) ∉
     (AlgebraicK2.map (Int.castRingHom ℚ)).range := by
   rintro ⟨x, hx⟩
   have h : AlgebraicK2.ratTotalTameHom (.ofMul (steinbergSymbol (u 2) (u 3) (.all _ _))) = 0 :=
-    (AlgebraicK2.exact_map_intCast_ratTotalTameHom _).2 ⟨.ofMul x, congrArg Additive.ofMul hx⟩
+    (AlgebraicK2.exact_map_intCast_ratTotalTameHom _).2 ⟨.ofMul x, by
+      rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul, hx]⟩
   have h' (p : Nat.Primes) : ratTameHom p (symbol (u 2) (u 3)) = 0 := by
     rw [← AlgebraicK2.ratTotalTameHom_steinbergSymbol _ _ (.all _ _), h, DirectSum.zero_apply]
   have h3 := h' ⟨3, Nat.prime_three⟩

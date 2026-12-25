@@ -54,8 +54,6 @@ open scoped DirectSum
 
 namespace TauCeti.AlgebraicK2
 
-local instance (p : Nat.Primes) : Fact (p : ℕ).Prime := ⟨p.property⟩
-
 /-- The **total tame symbol** `K₂(ℚ) → ⨁ p, (ZMod p)ˣ`, whose coordinate at `p` is the tame symbol
 of the `p`-adic valuation. It corresponds to `TauCeti.SymbolGroup.ratTotalTameHom` under
 Matsumoto's theorem. -/
@@ -93,10 +91,11 @@ theorem exact_map_intCast_ratTotalTameHom :
     exact ⟨k • _, by rw [map_zsmul, hc, map_zsmul]⟩
   · rintro ⟨z, hz⟩
     rcases eq_one_or_eq_steinbergSymbol_neg_one_neg_one_int z.toMul with h | h
-    · obtain rfl : z = 0 := congrArg Additive.ofMul h
+    · obtain rfl : z = 0 := toMul_eq_one.1 h
       rw [map_zero, eq_comm, map_eq_zero_iff _ (AddEquiv.injective _)] at hz
       exact hz ▸ zero_mem _
-    · obtain rfl : z = .ofMul (steinbergSymbol (-1) (-1) (.refl _)) := congrArg Additive.ofMul h
+    · obtain rfl : z = .ofMul (steinbergSymbol (-1) (-1) (.refl _)) := by
+        rw [← h, ofMul_toMul]
       rw [hc] at hz
       exact (AddEquiv.injective _ hz) ▸ AddSubgroup.mem_zmultiples _
 
@@ -128,8 +127,9 @@ theorem ratEquiv_symm_neg_one_zero :
 inclusion of the first factor, identified with `K₂(ℤ)` by `TauCeti.AlgebraicK2.intEquiv`. -/
 theorem ratEquiv_map_intCast (x : AlgebraicK2 ℤ) :
     ratEquiv (.ofMul (map (Int.castRingHom ℚ) x)) = (.ofMul (intEquiv x), 0) := by
-  rw [ratEquiv_apply, toMul_ofMul, signHom_map_intCast]
-  exact congrArg _ (exact_map_intCast_ratTotalTameHom.apply_apply_eq_zero (.ofMul x))
+  have h := exact_map_intCast_ratTotalTameHom.apply_apply_eq_zero (.ofMul x)
+  rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul] at h
+  rw [ratEquiv_apply, toMul_ofMul, signHom_map_intCast, h]
 
 /-- **`K₂` of the rational numbers, over the odd primes**: the sign homomorphism and the tame
 symbols at the odd primes form an isomorphism `K₂(ℚ) ≃ {±1} × ⨁ p ≠ 2, (ZMod p)ˣ`. -/
@@ -154,8 +154,8 @@ infinitely many odd primes `p`. -/
 instance : Infinite (AlgebraicK2 ℚ) := by
   have (p : {p : Nat.Primes // (p : ℕ) ≠ 2}) : Nontrivial (Additive (ZMod p.val)ˣ) := by
     have := Fact.mk (p.val.property.two_le.lt_of_ne' p.property)
-    exact ⟨.ofMul (-1), 0, fun h ↦ ZMod.neg_one_ne_one (n := p.val)
-      (congrArg Units.val (Additive.ofMul.injective h))⟩
+    refine ⟨.ofMul (-1), 0, fun h ↦ ZMod.neg_one_ne_one (n := p.val) ?_⟩
+    rw [← Units.val_one, ← Units.val_neg, ofMul_eq_zero.1 h]
   have : Infinite {p : Nat.Primes // (p : ℕ) ≠ 2} :=
     (Set.Subsingleton.finite (s := {p : Nat.Primes | (p : ℕ) = 2}) fun _ hp _ hq ↦
       Subtype.ext (Eq.trans hp (Eq.symm hq))).infinite_compl.to_subtype

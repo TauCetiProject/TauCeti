@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.NumberTheory.Padics.ValuationSubring
 public import TauCeti.RingTheory.MilnorK.Sign
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 import TauCeti.Algebra.DirectSum.FiniteSupport
+import TauCeti.Algebra.Group.Prod
+import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
 /-!
@@ -232,8 +235,7 @@ private theorem exists_natCast_symbol_sub_mem {p : ℕ} (hp : p.Prime) {t : ℚ�
     {u : ℚˣ} (hu : u ∈ smoothUnits p) :
     ∃ (a : ℕ) (w : ℚˣ), a < p ∧ (w : ℚ) = a ∧ symbol u t - symbol w t ∈ smoothSymbols p := by
   have hcop {a : ℕ} {w : ℚˣ} (ha : a < p) (hw : (w : ℚ) = a) : a.Coprime p :=
-    (hp.coprime_iff_not_dvd.2 (Nat.not_dvd_of_pos_of_lt
-      (Nat.pos_of_ne_zero fun h ↦ w.ne_zero (by simp [hw, h])) ha)).symm
+    (Nat.coprime_of_lt_prime (fun h ↦ w.ne_zero (by simp [hw, h])) ha hp).symm
   induction hu using Subgroup.closure_induction with
   | mem u hu =>
     rcases hu with hu | ⟨q, _, hqp, hu⟩
@@ -283,13 +285,20 @@ noncomputable def ratTameHom : SymbolGroup ℚ →+ Additive (ZMod p)ˣ :=
   (Units.map (Rat.residueFieldPadicValuationEquiv p : _ →* ZMod p)).toAdditive.comp
     (Rat.padicValuation p).tameSymbolHom
 
+/-- The tame symbol at `p` is the tame symbol of the `p`-adic valuation, with its residue field
+identified with `ZMod p` by `Rat.residueFieldPadicValuationEquiv`. -/
+theorem ratTameHom_apply (x : SymbolGroup ℚ) :
+    ratTameHom p x = .ofMul (Units.map (Rat.residueFieldPadicValuationEquiv p : _ →* ZMod p)
+      ((Rat.padicValuation p).tameSymbolHom x).toMul) := by
+  rw [ratTameHom, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply]
+
 /-- The tame symbol of `{f, g}` at `p` is
 `(-1) ^ (v_p(f) v_p(g)) f ^ v_p(g) g ^ (-v_p(f))` modulo `p`. -/
 theorem coe_ratTameHom_symbol (f g : ℚˣ) :
     ((ratTameHom p (symbol f g)).toMul : ZMod p) =
       (((-1) ^ (padicValRat p f * padicValRat p g) * f ^ padicValRat p g *
         g ^ (-padicValRat p f) : ℚ) : ZMod p) := by
-  simpa [ratTameHom, Valuation.tameSymbol_def, Valuation.tameUnit_def] using
+  simpa [ratTameHom_apply, Valuation.tameSymbol_def, Valuation.tameUnit_def] using
     Rat.residueFieldPadicValuationEquiv_unitGroupToResidueFieldUnits p
       ⟨_, (Rat.padicValuation p).tameUnit_mem_unitGroup f g⟩
 
@@ -349,8 +358,6 @@ end Tame
 
 /-! ### Tate's theorem -/
 
-local instance (p : Nat.Primes) : Fact (p : ℕ).Prime := ⟨p.property⟩
-
 /-- The **total tame symbol** of `ℚ`: the homomorphism `x ↦ (∂_p x)_p` from the symbol group to the
 direct sum of the groups `(ZMod p)ˣ` over all primes `p`. -/
 noncomputable def ratTotalTameHom : SymbolGroup ℚ →+ ⨁ p : Nat.Primes, Additive (ZMod p)ˣ :=
@@ -363,7 +370,7 @@ noncomputable def ratTotalTameHom : SymbolGroup ℚ →+ ⨁ p : Nat.Primes, Add
 @[simp]
 theorem ratTotalTameHom_apply (x : SymbolGroup ℚ) (p : Nat.Primes) :
     ratTotalTameHom x p = ratTameHom p x := by
-  simp [ratTotalTameHom, ratTameHom]
+  simp [ratTotalTameHom, ratTameHom_apply]
 
 /-- **The unramified classes**: a class of the symbol group of `ℚ` has trivial tame symbol at every
 prime exactly when it is a multiple of `{-1, -1}`. -/
@@ -443,10 +450,11 @@ private theorem bijective_signHom_prod_ratTotalTameHom :
   · rintro ⟨ε, y⟩
     obtain ⟨x, rfl⟩ := ratTotalTameHom_surjective y
     rcases Int.units_eq_one_or (ε - signHom ℚ x).toMul with h | h
-    · exact ⟨x, Prod.ext (sub_eq_zero.1 (Additive.toMul.injective h)).symm rfl⟩
-    · refine ⟨symbol (-1) (-1) + x, Prod.ext ?_ (by simp [ht])⟩
-      exact (map_add _ _ _).trans
-        (hs ▸ eq_sub_iff_add_eq.1 (Additive.toMul.injective h).symm)
+    · refine ⟨x, ?_⟩
+      rw [AddMonoidHom.prod_apply, sub_eq_zero.1 (toMul_eq_one.1 h)]
+    · have h : ε - signHom ℚ x = .ofMul (-1) := by rw [← h, ofMul_toMul]
+      refine ⟨symbol (-1) (-1) + x, ?_⟩
+      rw [AddMonoidHom.prod_apply, map_add, map_add, hs, ht, ← h, sub_add_cancel, zero_add]
 
 /-- **Tate's theorem on `K₂(ℚ)`**: the sign homomorphism and the tame symbols at all primes form an
 isomorphism of the symbol group of `ℚ` with `{±1} × ⨁ p, (ZMod p)ˣ`. -/
@@ -455,8 +463,8 @@ noncomputable def ratEquiv :
   .ofBijective _ bijective_signHom_prod_ratTotalTameHom
 
 @[simp]
-theorem ratEquiv_apply (x : SymbolGroup ℚ) : ratEquiv x = (signHom ℚ x, ratTotalTameHom x) :=
-  (rfl)
+theorem ratEquiv_apply (x : SymbolGroup ℚ) : ratEquiv x = (signHom ℚ x, ratTotalTameHom x) := by
+  rw [ratEquiv, AddEquiv.ofBijective_apply, AddMonoidHom.prod_apply]
 
 /-- The isomorphism of Tate's theorem sends `{-1, -1}` to the generator of the factor `{±1}`. -/
 @[simp]
@@ -477,13 +485,15 @@ noncomputable def ratEquivOdd :
         h p (not_not.1 hp)
 
 @[simp]
-theorem ratEquivOdd_apply_fst (x : SymbolGroup ℚ) : (ratEquivOdd x).1 = signHom ℚ x :=
-  (rfl)
+theorem ratEquivOdd_apply_fst (x : SymbolGroup ℚ) : (ratEquivOdd x).1 = signHom ℚ x := by
+  rw [ratEquivOdd, AddEquiv.trans_apply, ratEquiv_apply, AddEquiv.prodCongr_apply,
+    AddEquiv.refl_apply]
 
 @[simp]
 theorem ratEquivOdd_apply_snd (x : SymbolGroup ℚ) (p : {p : Nat.Primes // (p : ℕ) ≠ 2}) :
     (ratEquivOdd x).2 p = ratTameHom p.val x := by
-  rw [← ratTotalTameHom_apply]
+  rw [ratEquivOdd, AddEquiv.trans_apply, ratEquiv_apply, AddEquiv.prodCongr_apply,
+    AddEquiv.coe_toAddEquiv, ← ratTotalTameHom_apply]
   exact DirectSum.restrictSubtypeLinearEquiv_apply (R := ℕ)
     (fun p : Nat.Primes ↦ Additive (ZMod p)ˣ) (fun p ↦ (p : ℕ) ≠ 2) _ _ p
 

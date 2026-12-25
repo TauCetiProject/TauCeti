@@ -89,7 +89,7 @@ theorem signHom_surjective : Function.Surjective (signHom F) := fun u ↦ by
 theorem signHom_map {E : Type*} [Field E] [LinearOrder E] [IsStrictOrderedRing E] {f : F →+* E}
     (hf : Monotone f) (x : AlgebraicK2 F) : signHom E (map f x) = signHom F x := by
   obtain ⟨y, hy⟩ := (SymbolGroup.equivAlgebraicK2 F).surjective (.ofMul x)
-  obtain rfl : (SymbolGroup.equivAlgebraicK2 F y).toMul = x := congrArg Additive.toMul hy
+  obtain rfl : (SymbolGroup.equivAlgebraicK2 F y).toMul = x := by rw [hy, toMul_ofMul]
   rw [signHom_equivAlgebraicK2, ← SymbolGroup.signHom_map hf, ← signHom_equivAlgebraicK2,
     ← SymbolGroup.map_equivAlgebraicK2, toMul_ofMul]
 
