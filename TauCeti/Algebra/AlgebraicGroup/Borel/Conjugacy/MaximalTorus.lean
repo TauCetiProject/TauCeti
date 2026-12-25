@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
 # Conjugacy of maximal tori
@@ -87,9 +87,8 @@ private theorem IsBorelOverAlgClosed.exists_conjugate_eq_of_isMaximalTorus
   have hB' := ((isBorelOverAlgClosed_iff k H B).mp hB).2.prop
   have := geometricallyConnectedCommHopfAlgProperty.connectedSpace hB'.geometricallyConnected
   have := hB'.geometricallySolvable.isSolvable
-  have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H B) :=
-    (smoothCommHopfAlgProperty_iff _).mp hB'.smooth
-  have : IsReduced (FiniteTypeCommHopfAlgCat.quotient H B) := isReduced_of_smooth k _
+  have : IsReduced (FiniteTypeCommHopfAlgCat.quotient H B) :=
+    isReduced_of_smoothCommHopfAlgProperty hB'.smooth
   obtain ⟨b, -, hb⟩ := (hI.map_of_le hBI).exists_eq_conjugate (hJ.map_of_le hBJ)
   exact (exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hBI hBJ ⟨b, hb.symm⟩).imp
     fun _ h ↦ h.2

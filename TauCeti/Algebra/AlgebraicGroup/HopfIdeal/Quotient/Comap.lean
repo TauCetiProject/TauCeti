@@ -24,6 +24,8 @@ trivial".
 
 ## Main declarations
 
+* `TauCeti.CommHopfAlgCat.le_comapOfSurjective_mkQuotient`: the inverse image of a Hopf ideal of
+  `H ⧸ I` contains `I`.
 * `TauCeti.CommHopfAlgCat.eq_bot_of_comapOfSurjective_le`: a Hopf ideal of `H ⧸ I` whose
   inverse image along the quotient morphism lies inside `I` is zero.
 * `TauCeti.CommHopfAlgCat.kerOfSurjective_comp_mkQuotient`: the Hopf ideal of the image of a closed
@@ -48,6 +50,14 @@ universe u v
 namespace CommHopfAlgCat
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R}
+
+/-- The inverse image in `H` of a Hopf ideal of `H ⧸ I` contains `I`: contravariantly, a
+closed subgroup of `Spec (H ⧸ I)`, regarded as a closed subgroup of `Spec H`, is contained in
+`Spec (H ⧸ I)`. -/
+theorem le_comapOfSurjective_mkQuotient {I : HopfIdeal R H} (J : HopfIdeal R (quotient H I)) :
+    I ≤ J.comapOfSurjective (mkQuotient H I).hom (mkQuotient_surjective H I) := fun x hx ↦ by
+  rw [HopfIdeal.mem_comapOfSurjective, (mkQuotient_eq_zero_iff H I x).mpr hx]
+  exact zero_mem J
 
 /-- A Hopf ideal of a quotient whose preimage lies back inside the ideal quotiented by is zero.
 

@@ -24,6 +24,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Primitive
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.Solvable.PrimitiveWeight
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
@@ -45,8 +46,8 @@ see `TauCeti.FiniteTypeCommHopfAlgCat.exists_conjugate_le_of_isIso`.
 
 The proof is by induction on `N`. If `N` is nontrivial, there is a homomorphism `x : N → 𝔾ₐ` with
 nonzero differential on which `G` acts through a character `χ`
-(`TauCeti.HopfIdeal.exists_isPrimitiveElem_cotangentMap_ne_zero_conj_eq`). The ratio `n = u s⁻¹` is
-a crossed homomorphism `D → N`, so `x ∘ n` is a crossed homomorphism from `D` to `𝔾ₐ`, twisted by
+(`TauCeti.HopfIdeal.exists_isPrimitiveElem_cotangentMap_ne_zero_hasWeight`). The ratio `n = u s⁻¹`
+is a crossed homomorphism `D → N`, so `x ∘ n` is a crossed homomorphism from `D` to `𝔾ₐ`, twisted by
 `χ ∘ s`. As `D` is diagonalizable, it is a coboundary. As `k` is algebraically closed, a conjugate
 of `u` by a rational point of `N` therefore agrees with `s` modulo the kernel `K` of `x`, which is
 normal in `G`, and smooth because the differential of `x` is nonzero. The group `K` may be
@@ -230,9 +231,7 @@ variable {G : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k G}
 crossed homomorphism `u s⁻¹` is a coboundary. -/
 private theorem exists_apply_mul_inv_eq_smul (hI : I.IsNormal) {f : G} {χ : GroupLike k G}
     (hprim : Bialgebra.IsPrimitiveElem k ((CommHopfAlgCat.mkQuotient G.obj I).hom f))
-    (hweight : ∀ (A : CommAlgCat.{u} k) (g n : HopfAlgebra.points (R := k) (H := G.obj) A),
-      n ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj I A →
-        (g * n * g⁻¹).ofConv f = g.ofConv χ * n.ofConv f)
+    (hweight : HopfIdeal.HasWeight I f χ)
     {B : Type u} [CommRing B] [HopfAlgebra k B]
     (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : G →ₐc[k] B)
     (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
@@ -245,14 +244,21 @@ private theorem exists_apply_mul_inv_eq_smul (hI : I.IsNormal) {f : G} {χ : Gro
   let S := AlgHom.mapValue (Algebra.TensorProduct.includeLeft : B →ₐ[k] B ⊗[k] B)
     (toConv s.toAlgHom)
   have hc := (CommHopfAlgCat.quotientPointsSubgroup_normal G.obj I hI _).conj_mem _ hr S
-  have := congr(($(BialgHom.mapValue_comulAlgHom_mul_inv u s)).ofConv f)
-  rw [HopfIdeal.mul_apply_of_isPrimitiveElem hprim hl hc,
-    hweight (CommAlgCat.of k (B ⊗[k] B)) S _ hr] at this
+  -- At the universal pair of points, the crossed homomorphism identity for `u s⁻¹` reads
+  -- `Δ x = x ⊗ 1 + s χ ⊗ x`, for the value `x` of `f` at `u s⁻¹`.
+  have hcomul : Coalgebra.comul (R := k) ((toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹).ofConv f) =
+      (toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹).ofConv f ⊗ₜ[k] (1 : GroupLike k B).val +
+        s χ ⊗ₜ[k] (toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹).ofConv f := by
+    have h := congr(($(BialgHom.mapValue_comulAlgHom_mul_inv u s)).ofConv f)
+    rw [HopfIdeal.convMul_apply_of_isPrimitiveElem hprim hl hc, hweight.conj_apply S hr] at h
+    simp only [S, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
+      Bialgebra.comulAlgHom_apply, BialgHom.coe_toAlgHom, Algebra.TensorProduct.includeLeft_apply,
+      Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
+      mul_one] at h
+    rw [h, GroupLike.val_one]
   obtain ⟨β, hβ⟩ :=
     Subcoalgebra.exists_eq_smul_sub_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul hB
-      (1 : GroupLike k B) (γ := s χ)
-      (x := (toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹).ofConv f)
-      (by simpa [S, AlgHom.mapValue_apply] using this)
+      1 hcomul
   exact ⟨β, by rw [hβ, GroupLike.val_one]⟩
 
 /-- Let `x : N → 𝔾ₐ` be a homomorphism with nonzero differential, for a smooth connected unipotent
@@ -300,9 +306,7 @@ coboundary of `β`. If `y` is a rational point of `N` with `x y = -β`, then `x`
 `(y u y⁻¹) s⁻¹`. -/
 private theorem conj_mul_inv_mem_and_apply_eq_zero (hI : I.IsNormal) {f : G} {χ : GroupLike k G}
     (hprim : Bialgebra.IsPrimitiveElem k ((CommHopfAlgCat.mkQuotient G.obj I).hom f))
-    (hweight : ∀ (A : CommAlgCat.{u} k) (g n : HopfAlgebra.points (R := k) (H := G.obj) A),
-      n ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj I A →
-        (g * n * g⁻¹).ofConv f = g.ofConv χ * n.ofConv f)
+    (hweight : HopfIdeal.HasWeight I f χ)
     {B : Type u} [CommRing B] [HopfAlgebra k B] (u s : G →ₐc[k] B)
     (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
       CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k B)) {β : k}
@@ -328,10 +332,10 @@ private theorem conj_mul_inv_mem_and_apply_eq_zero (hI : I.IsNormal) {f : G} {χ
   have hYn := mul_mem hY h
   rw [hz]
   refine ⟨mul_mem hYn hc, ?_⟩
-  rw [HopfIdeal.mul_apply_of_isPrimitiveElem hprim hYn hc,
-    HopfIdeal.mul_apply_of_isPrimitiveElem hprim hY h,
-    hweight (CommAlgCat.of k B) S Y⁻¹ (inv_mem hY),
-    HopfIdeal.inv_apply_of_isPrimitiveElem hprim hY, hYf, hβ]
+  rw [HopfIdeal.convMul_apply_of_isPrimitiveElem hprim hYn hc,
+    HopfIdeal.convMul_apply_of_isPrimitiveElem hprim hY h,
+    hweight.conj_apply S (inv_mem hY),
+    HopfIdeal.convInv_apply_of_isPrimitiveElem hprim hY, hYf, hβ]
   simp only [S, Algebra.smul_def, BialgHom.coe_toAlgHom]
   ring
 
@@ -355,7 +359,7 @@ private theorem exists_lt_mul_inv_mem [IsAlgClosed k] [IsReduced G]
   have : Algebra.FiniteType k (CommHopfAlgCat.quotient G.obj I) :=
     (FiniteTypeCommHopfAlgCat.quotient G I).property
   obtain ⟨f, χ, hprim, hcot, hweight⟩ :=
-    HopfIdeal.exists_isPrimitiveElem_cotangentMap_ne_zero_conj_eq hI.isNormal hI.unipotent hne
+    HopfIdeal.exists_isPrimitiveElem_cotangentMap_ne_zero_hasWeight hI.isNormal hI.unipotent hne
   have hf0 : (CommHopfAlgCat.mkQuotient G.obj I).hom f ≠ 0 := fun h0 ↦
     hcot (by rw [h0, map_zero])
   -- A rational point `y` of `N` at which `f` takes the value prescribed by the coboundary.
@@ -368,9 +372,7 @@ private theorem exists_lt_mul_inv_mem [IsAlgClosed k] [IsReduced G]
   -- The kernel `K` of `f` on `N`, and its identity component.
   let K : HopfIdeal k G := (HopfIdeal.ofPrimitive hprim).comapOfSurjective
     (CommHopfAlgCat.mkQuotient G.obj I).hom (CommHopfAlgCat.mkQuotient_surjective G.obj I)
-  have hIK : I ≤ K := fun x hx ↦ by
-    rw [HopfIdeal.mem_comapOfSurjective, (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj I x).mpr hx]
-    exact zero_mem _
+  have hIK : I ≤ K := CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
   have hfK : f ∈ K := HopfIdeal.mem_comapOfSurjective.mpr (HopfIdeal.self_mem_ofPrimitive hprim)
   have hKn : K.IsNormal := hI.isNormal.comapOfSurjective_ofPrimitive hprim hweight
   obtain ⟨hKred, hKU, hM⟩ :=

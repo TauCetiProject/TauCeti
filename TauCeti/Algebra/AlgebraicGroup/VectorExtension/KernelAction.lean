@@ -110,8 +110,8 @@ private theorem quotientPointsAct_mapDomain (A : Type u) [CommRing A] [Algebra R
     GroupExtension.conjActOfSection_apply, GroupExtension.conjAct_eq_of_rightHom_eq (e' := e)
       (by rw [GroupExtension.Section.rightHom_section, vectorPointsExtension_rightHom])]
 
-private theorem mapValue_quotientPointsAct (A B : Type u) [CommRing A] [Algebra R A] [CommRing B]
-    [Algebra R B] (φ : A →ₐ[R] B) (d : WithConv (D →ₐ[R] A))
+private theorem mapValue_quotientPointsAct (A B : Type u) [rA : CommRing A] [Algebra R A]
+    [rB : CommRing B] [Algebra R B] (φ : A →ₐ[R] B) (d : WithConv (D →ₐ[R] A))
     (n : WithConv (SymmetricAlgebra R P →ₐ[R] A)) :
     AlgHom.mapValue φ (h.quotientPointsAct s hs A d n) =
       h.quotientPointsAct s hs B (AlgHom.mapValue φ d) (AlgHom.mapValue φ n) := by
@@ -237,9 +237,9 @@ theorem exists_groupLike_conj_eq [IsReduced D] (h : IsShortExact p j) :
   rw [← hn, MulEquiv.symm_apply_apply]
   -- The ring structure recovered from the semiring structure gives the same action, by naturality
   -- along the identity.
-  have hid := @mapValue_quotientPointsAct R _ D E R _ _ _ _ p j h s hs A A
-    (algebraMap R A).commSemiringToCommRing _ rA _ (AlgHom.id R A)
-      (BialgHom.mapDomain p.hom e) n
+  have hid := h.mapValue_quotientPointsAct s hs A A
+    (rA := (algebraMap R A).commSemiringToCommRing) (rB := rA) (AlgHom.id R A)
+    (BialgHom.mapDomain p.hom e) n
   simp only [AlgHom.mapValue_id, MonoidHom.id_apply] at hid
   rw [hid, quotientPointsAct_mapDomain]
   obtain ⟨x, rfl⟩ := (AdditiveGroup.tensorPointsMulEquiv R A).surjective n

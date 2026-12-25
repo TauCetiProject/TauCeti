@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Primitive
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.LinearlyReductive
@@ -48,7 +49,7 @@ unipotent radical is linearly reductive, see
 Let `F` be a closed subgroup of `G` that maps onto `G ⧸ U` and is minimal with this property. It is
 reduced and connected, as the reduction and the identity component of `F` also map onto the
 connected group `G ⧸ U`. Suppose that `N = R_u(F)` is nontrivial. By
-`TauCeti.HopfIdeal.exists_isPrimitiveElem_conj_eq` there is a nontrivial homomorphism `x : N → 𝔾ₐ`
+`TauCeti.HopfIdeal.exists_isPrimitiveElem_hasWeight` there is a nontrivial homomorphism `x : N → 𝔾ₐ`
 whose kernel `K` is normal in `F`. Then `F ⧸ K` is an extension of the torus `F ⧸ N` by `𝔾ₐ`, which
 splits (`TauCeti.CommHopfAlgCat.IsShortExact.exists_comp_eq_id_of_isReduced_of_linearlyReductive`).
 The preimage in `F` of a section is a proper subgroup of `F` that maps onto `F ⧸ N`, hence onto its
@@ -94,9 +95,7 @@ private theorem exists_isShortExact {F D E V : _root_.CommHopfAlgCat.{u} k} {I :
   obtain ⟨p₁, hp₁, -⟩ :=
     (CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat j p hj).mpr (by
       rw [hpI, hjK]
-      intro x hx
-      rw [HopfIdeal.mem_comapOfSurjective, (CommHopfAlgCat.mkQuotient_eq_zero_iff F I x).mpr hx]
-      exact zero_mem _)
+      exact CommHopfAlgCat.le_comapOfSurjective_mkQuotient _)
   have hjq : CommHopfAlgCat.kernelHopfIdeal (j ≫ CommHopfAlgCat.mkQuotient F I) =
       CommHopfAlgCat.kernelHopfIdeal X := by
     rw [CommHopfAlgCat.kernelHopfIdeal_comp, hjK, HopfIdeal.map_comapOfSurjective]
@@ -169,7 +168,7 @@ private theorem exists_ne_bot_injective_comp_mkQuotient [IsAlgClosed k]
   have : IsReduced D := isReduced_of_injective p.hom hp
   have := hI.isDomain
   obtain ⟨f, χ, hprim, hfI, hweight⟩ :=
-    HopfIdeal.exists_isPrimitiveElem_conj_eq hI.isNormal hI.unipotent hne
+    HopfIdeal.exists_isPrimitiveElem_hasWeight hI.isNormal hI.unipotent hne
   have hf0 : (CommHopfAlgCat.mkQuotient F.obj I).hom f ≠ 0 := fun h0 ↦
     hfI ((CommHopfAlgCat.mkQuotient_eq_zero_iff F.obj I f).mp h0)
   -- The homomorphism `X` from the normal subgroup `N` to `𝔾ₐ`, and its kernel `K`.
@@ -231,9 +230,7 @@ private theorem exists_minimal_injective_comp_mkQuotient {G : FiniteTypeCommHopf
   have hq : Function.Surjective q.hom := CommHopfAlgCat.mkQuotient_surjective G.obj J
   -- The preimage in `G` of the subgroup cut out by `S` contradicts the choice of `J`.
   let J₁ := S.comapOfSurjective q.hom hq
-  have hJJ₁ : J ≤ J₁ := fun x hx ↦ by
-    rw [HopfIdeal.mem_comapOfSurjective, (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J x).mpr hx]
-    exact zero_mem _
+  have hJJ₁ : J ≤ J₁ := CommHopfAlgCat.le_comapOfSurjective_mkQuotient S
   have hJ₁ : Function.Injective (p ≫ CommHopfAlgCat.mkQuotient G.obj J₁).hom := by
     refine (injective_iff_map_eq_zero _).mpr fun d hd ↦ (map_eq_zero_iff _ hS).mp ?_
     exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ S _).mpr (HopfIdeal.mem_comapOfSurjective

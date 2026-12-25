@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Solvable
 public import Mathlib.RingTheory.HopfAlgebra.Primitive
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Primitive
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Kaehler
+import TauCeti.Algebra.Bialgebra.PthRoot
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.RingTheory.Kaehler.PBasis
@@ -52,8 +53,8 @@ primitive element of the coordinate algebra of `N`.
 
 In the `TauCeti.HopfIdeal` namespace:
 
-* `exists_isPrimitiveElem_conj_eq`: a nonzero homomorphism `N → 𝔾ₐ` of some weight.
-* `exists_isPrimitiveElem_cotangentMap_ne_zero_conj_eq`: such a homomorphism with nonzero
+* `exists_isPrimitiveElem_hasWeight`: a nonzero homomorphism `N → 𝔾ₐ` of some weight.
+* `exists_isPrimitiveElem_cotangentMap_ne_zero_hasWeight`: such a homomorphism with nonzero
   differential, for smooth connected `N`.
 
 ## References
@@ -72,13 +73,6 @@ namespace TauCeti.HopfIdeal
 universe u
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
-
-/-- A function `f` on `G` is a weight vector of weight `χ` on the normal subgroup `N` cut out by `I`
-if `f (g n g⁻¹) = χ(g) f(n)` for all points `g` of `G` and `n` of `N`. -/
-private def HasWeight (I : HopfIdeal k H) (f : H) (χ : GroupLike k H) : Prop :=
-  ∀ (A : CommAlgCat.{u} k) (g n : HopfAlgebra.points (R := k) (H := H) A),
-    n ∈ CommHopfAlgCat.quotientPointsSubgroup H I A →
-      (g * n * g⁻¹).ofConv f = g.ofConv χ * n.ofConv f
 
 section Matrix
 
@@ -100,7 +94,9 @@ private theorem exists_coefficientMatrix_notMem (hne : I ≠ augmentation k H)
   -- Otherwise the entries, hence the whole coordinate algebra, restrict to constants.
   let S : Subalgebra k H := AlgHom.equalizer π.toAlgHom
     ((Algebra.ofId k _).comp (Bialgebra.counitAlgHom k H))
-  have hS (x : H) : x ∈ S ↔ π x = algebraMap k _ (Coalgebra.counit (R := k) x) := Iff.rfl
+  have hS (x : H) : x ∈ S ↔ π x = algebraMap k _ (Coalgebra.counit (R := k) x) := by
+    rw [AlgHom.mem_equalizer, AlgHom.comp_apply, Algebra.ofId_apply, Bialgebra.counitAlgHom_apply,
+      BialgHom.coe_toAlgHom]
   have hentry (i j : Fin m) : Comodule.coefficientMatrix (C := H) b i j ∈ S := by
     rw [hS, Comodule.counit_coefficientMatrix]
     split_ifs with h
@@ -173,8 +169,8 @@ private theorem hasWeight_coefficientMatrix (hI : I.IsNormal)
       (Comodule.coefficientMatrix (C := H) b i i) = 1)
     (hd : ∀ i, IsGroupLikeElem k (Comodule.coefficientMatrix (C := H) b i i)) :
     HasWeight I (Comodule.coefficientMatrix (C := H) b i j)
-      (⟨_, hd i⟩ * (⟨_, hd j⟩ : GroupLike k H)⁻¹) := by
-  intro A g n hn
+      (⟨_, hd i⟩ * (⟨_, hd j⟩ : GroupLike k H)⁻¹ : GroupLike k H) := by
+  refine hasWeight_iff.mpr fun A g n hn ↦ ?_
   have hnI := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I A n).mp hn
   have hcI := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I A _).mp
     ((CommHopfAlgCat.quotientPointsSubgroup_normal H I hI A).conj_mem n hn g)
@@ -203,18 +199,16 @@ end Matrix
 weight.** Let `G` be a smooth connected solvable affine group of finite type over an algebraically
 closed field, and let `I` cut out a nontrivial unipotent normal subgroup `N`. There are a function
 `f` on `G` whose restriction to `N` is a nonzero homomorphism `N → 𝔾ₐ`, and a character `χ` of `G`,
-such that `f (g n g⁻¹) = χ(g) f(n)` for all points `g` of `G` and `n` of `N`. Here `N` may be
-nonreduced or disconnected. -/
-theorem exists_isPrimitiveElem_conj_eq [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H]
+such that `f (g n g⁻¹) = χ(g) f(n)` for all points `g` of `G` and `n` of `N` (`HasWeight`). Here `N`
+may be nonreduced or disconnected. -/
+theorem exists_isPrimitiveElem_hasWeight [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H]
     [ConnectedSpace (PrimeSpectrum H)] [Group.IsSolvable (WithConv (H →ₐ[k] k))]
     {I : HopfIdeal k H} (hI : I.IsNormal)
     (hU : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient H I))
     (hne : I ≠ augmentation k H) :
     ∃ (f : H) (χ : GroupLike k H),
       Bialgebra.IsPrimitiveElem k ((CommHopfAlgCat.mkQuotient H I).hom f) ∧ f ∉ I ∧
-      ∀ (A : CommAlgCat.{u} k) (g n : HopfAlgebra.points (R := k) (H := H) A),
-        n ∈ CommHopfAlgCat.quotientPointsSubgroup H I A →
-          (g * n * g⁻¹).ofConv f = g.ofConv χ * n.ofConv f := by
+      HasWeight I f χ := by
   classical
   obtain ⟨M, hMf, hM⟩ :=
     Comodule.exists_finite_subcomodule_matrixCoefficientSubalgebra_eq_top (k := k) (C := H)
@@ -265,12 +259,7 @@ private theorem HasWeight.conj_pow (hχ : HasWeight I f χ) (hI : I.IsNormal) (h
     have := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I A n).mp hn _ hf
     rwa [map_sub, map_pow, sub_eq_zero] at this
   rw [hpow _ ((CommHopfAlgCat.quotientPointsSubgroup_normal H I hI A).conj_mem n hn g), hpow n hn,
-    hχ A g n hn]
-
-/-- The characteristic of the ground field vanishes in every algebra. -/
-private theorem natCast_eq_zero (k : Type*) [Field k] [CharP k p] (A : Type*) [CommRing A]
-    [Algebra k A] : (p : A) = 0 := by
-  rw [← map_natCast (algebraMap k A), CharP.cast_eq_zero, map_zero]
+    hχ.conj_apply g hn]
 
 variable [Fact p.Prime]
 
@@ -304,33 +293,13 @@ private theorem HasWeight.exists_pow_eq [IsAlgClosed k] [Algebra.FiniteType k H]
 
 variable [CharP k p]
 
-/-- A `p`-th root of a character is a character. -/
-private theorem isGroupLikeElem_of_pow_eq [IsReduced (H ⊗[k] H)] {ψ : H}
-    (h : ψ ^ p = χ) : IsGroupLikeElem k ψ where
-  counit_eq_one := powRingHom_injective (natCast_eq_zero k k) <| by
-    rw [powRingHom_apply, map_one, ← Bialgebra.counit_pow, h,
-      χ.isGroupLikeElem_val.counit_eq_one]
-  comul_eq_tmul_self := powRingHom_injective (natCast_eq_zero k _) <| by
-    rw [powRingHom_apply, powRingHom_apply, ← Bialgebra.comul_pow, h,
-      Algebra.TensorProduct.tmul_pow, h, χ.isGroupLikeElem_val.comul_eq_tmul_self]
-
-/-- A `p`-th root of a homomorphism to `𝔾ₐ` is a homomorphism to `𝔾ₐ`. -/
-private theorem isPrimitiveElem_of_pow {N : Type*} [CommRing N] [HopfAlgebra k N]
-    [IsReduced (N ⊗[k] N)] {z : N} (h : _root_.Bialgebra.IsPrimitiveElem k (z ^ p)) :
-    _root_.Bialgebra.IsPrimitiveElem k z := by
-  rw [_root_.Bialgebra.isPrimitiveElem_iff_comul_eq_tmul_add_tmul]
-  refine powRingHom_injective (p := p) (natCast_eq_zero k _) ?_
-  rw [map_add, powRingHom_apply, powRingHom_apply, powRingHom_apply, ← Bialgebra.comul_pow,
-    h.comul_eq_tmul_add_tmul, Algebra.TensorProduct.tmul_pow, Algebra.TensorProduct.tmul_pow,
-    one_pow]
-
 /-- If `f' ^ p` agrees on `N` with a function of weight `ψ ^ p`, then `f'` has weight `ψ`. It
 suffices to compare `p`-th powers at the universal pair of points, whose value algebra is reduced.
 -/
 private theorem HasWeight.of_pow [IsReduced (H ⊗[k] CommHopfAlgCat.quotient H I)]
     (hχ : HasWeight I f χ) (hI : I.IsNormal) (hf : f' ^ p - f ∈ I) {ψ : GroupLike k H}
     (hψ : ψ.val ^ p = χ) : HasWeight I f' ψ := by
-  intro A g n hn
+  refine hasWeight_iff.mpr fun A g n hn ↦ ?_
   let N := CommHopfAlgCat.quotient H I
   let q : H →ₐ[k] N := (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom
   let U := CommAlgCat.of k (H ⊗[k] N)
@@ -342,7 +311,7 @@ private theorem HasWeight.of_pow [IsReduced (H ⊗[k] CommHopfAlgCat.quotient H 
       have hx : q x = 0 := (CommHopfAlgCat.mkQuotient_eq_zero_iff H I x).mpr hx
       simp [nU, hx]
   have hU : (gU * nU * gU⁻¹).ofConv f' = gU.ofConv ψ * nU.ofConv f' :=
-    powRingHom_injective (p := p) (natCast_eq_zero k (H ⊗[k] N)) (by
+    powRingHom_injective (p := p) (natCast_eq_zero_of_algebra k p (H ⊗[k] N)) (by
       rw [powRingHom_apply, powRingHom_apply]
       exact (hχ.conj_pow hI hf U gU nU hnU).trans (by rw [mul_pow, ← hψ, map_pow]))
   -- The pair `(g, n)` is a specialization of the universal pair.
@@ -417,8 +386,8 @@ private theorem HasWeight.exists_pow_eq_of_cotangentMap_eq_zero [IsAlgClosed k]
     obtain ⟨f', rfl⟩ := CommHopfAlgCat.mkQuotient_surjective H I z
     have hf : f' ^ p - f ∈ I := (hq _).mp (by rw [map_sub, map_pow, hz, sub_self])
     obtain ⟨ψ, hψ⟩ := hχ.exists_pow_eq hI hf hf0
-    exact ⟨p, f', ⟨ψ, isGroupLikeElem_of_pow_eq hψ⟩, hp'.two_le, hχ.of_pow hI hf hψ,
-      isPrimitiveElem_of_pow (hz ▸ hprim), hz⟩
+    exact ⟨p, f', ⟨ψ, .of_pow p (hψ ▸ χ.isGroupLikeElem_val)⟩, hp'.two_le, hχ.of_pow hI hf hψ,
+      Bialgebra.IsPrimitiveElem.of_pow p (hz ▸ hprim), hz⟩
   · have : CharZero k := CharP.charP_to_charZero k
     exact absurd hD (cotangentMap_ne_zero_of_charZero hprim (mt (hq f).mp hf0))
 
@@ -427,9 +396,10 @@ nonzero differential.** Let `G` be a smooth connected solvable affine group of f
 algebraically closed field, and let `I` cut out a nontrivial smooth connected unipotent normal
 subgroup `N`. There are a function `f` on `G` whose restriction to `N` is a homomorphism `N → 𝔾ₐ`
 with nonzero differential at the identity, and a character `χ` of `G`, such that
-`f (g n g⁻¹) = χ(g) f(n)` for all points `g` of `G` and `n` of `N`. -/
-theorem exists_isPrimitiveElem_cotangentMap_ne_zero_conj_eq [IsAlgClosed k] [Algebra.FiniteType k H]
-    [IsReduced H] [ConnectedSpace (PrimeSpectrum H)] [Group.IsSolvable (WithConv (H →ₐ[k] k))]
+`f (g n g⁻¹) = χ(g) f(n)` for all points `g` of `G` and `n` of `N` (`HasWeight`). -/
+theorem exists_isPrimitiveElem_cotangentMap_ne_zero_hasWeight [IsAlgClosed k]
+    [Algebra.FiniteType k H] [IsReduced H] [ConnectedSpace (PrimeSpectrum H)]
+    [Group.IsSolvable (WithConv (H →ₐ[k] k))]
     {I : HopfIdeal k H} [IsReduced (CommHopfAlgCat.quotient H I)]
     [ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.quotient H I))] (hI : I.IsNormal)
     (hU : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient H I))
@@ -437,10 +407,7 @@ theorem exists_isPrimitiveElem_cotangentMap_ne_zero_conj_eq [IsAlgClosed k] [Alg
     ∃ (f : H) (χ : GroupLike k H),
       _root_.Bialgebra.IsPrimitiveElem k ((CommHopfAlgCat.mkQuotient H I).hom f) ∧
       Bialgebra.cotangentMap k (CommHopfAlgCat.quotient H I)
-        ((CommHopfAlgCat.mkQuotient H I).hom f) ≠ 0 ∧
-      ∀ (A : CommAlgCat.{u} k) (g n : HopfAlgebra.points (R := k) (H := H) A),
-        n ∈ CommHopfAlgCat.quotientPointsSubgroup H I A →
-          (g * n * g⁻¹).ofConv f = g.ofConv χ * n.ofConv f := by
+        ((CommHopfAlgCat.mkQuotient H I).hom f) ≠ 0 ∧ HasWeight I f χ := by
   let N := CommHopfAlgCat.quotient H I
   let q : H →ₐc[k] N := (CommHopfAlgCat.mkQuotient H I).hom
   have hq (x : H) : q x = 0 ↔ x ∈ I := CommHopfAlgCat.mkQuotient_eq_zero_iff H I x
@@ -474,7 +441,7 @@ theorem exists_isPrimitiveElem_cotangentMap_ne_zero_conj_eq [IsAlgClosed k] [Alg
       · nlinarith [Nat.pos_of_ne_zero hd]
       · rw [pow_mul]
         exact Ideal.pow_mem_pow h p
-  obtain ⟨f, χ, hprim, hf, hχ⟩ := exists_isPrimitiveElem_conj_eq hI hU hne
+  obtain ⟨f, χ, hprim, hf, hχ⟩ := exists_isPrimitiveElem_hasWeight hI hU hne
   obtain ⟨d, hd⟩ : ∃ d, q f ∉ m ^ d := by
     by_contra! h
     have : q f ∈ (⨅ i : ℕ, m ^ i) := by simpa [Ideal.mem_iInf] using h

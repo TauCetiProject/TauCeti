@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedSubgroup
@@ -18,7 +19,6 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Diagonalizable.Basic
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # The unipotent radical of the Borel subgroup of a pinning
@@ -224,9 +224,7 @@ omit [IsAlgClosed k] in
 /-- The Borel subgroup of a pinning is reduced. -/
 theorem isReduced_quotient_borel (P : Pinning k H r) :
     IsReduced (quotient (of k H) P.borel) :=
-  have : Algebra.Smooth k (quotient (of k H) P.borel) :=
-    (smoothCommHopfAlgProperty_iff _).mp P.isBorelCandidate_borel.smooth
-  isReduced_of_smooth k _
+  isReduced_of_smoothCommHopfAlgProperty P.isBorelCandidate_borel.smooth
 
 omit [IsAlgClosed k] in
 /-- The Borel subgroup of a pinning is connected. -/

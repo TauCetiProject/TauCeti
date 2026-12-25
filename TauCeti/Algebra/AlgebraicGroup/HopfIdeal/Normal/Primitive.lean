@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Primitive
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 
 /-!
 # Additive characters of closed subgroups
@@ -16,14 +17,16 @@ Let `N` be the closed subgroup of an affine group `G` cut out by a Hopf ideal `I
 `G` whose restriction to `N` is a primitive element of the coordinate algebra of `N` is a
 homomorphism `N → 𝔾ₐ`. This file gives its values on products, inverses and the identity, and
 describes the points of its kernel. If `N` is normal and `G` acts on the homomorphism through a
-function, then the kernel is normal in `G`.
+function (`HasWeight`), then the kernel is normal in `G`.
 
 ## Main declarations
 
 In the `TauCeti.HopfIdeal` namespace:
 
-* `mul_apply_of_isPrimitiveElem`, `one_apply_of_isPrimitiveElem` and `inv_apply_of_isPrimitiveElem`:
-  the values of `f` at points of `N`.
+* `convMul_apply_of_isPrimitiveElem`, `convOne_apply_of_isPrimitiveElem` and
+  `convInv_apply_of_isPrimitiveElem`: the values of `f` at points of `N`.
+* `HasWeight`: `G` acts on the restriction of `f` to `N` through a function `c`, that is
+  `f (g n g⁻¹) = c(g) f(n)`.
 * `mem_quotientPointsSubgroup_comapOfSurjective_ofPrimitive_iff`: the points of the kernel.
 * `IsNormal.comapOfSurjective_ofPrimitive`: the kernel of a homomorphism on which `G` acts through a
   function is normal in `G`.
@@ -45,7 +48,7 @@ variable {I : HopfIdeal R H} {f : H} {A : Type w} [CommRing A] [Algebra R A]
   {m n : WithConv (H →ₐ[R] A)}
 
 /-- A function whose restriction to a closed subgroup is primitive is additive on its points. -/
-theorem mul_apply_of_isPrimitiveElem
+theorem convMul_apply_of_isPrimitiveElem
     (hf : _root_.Bialgebra.IsPrimitiveElem R ((CommHopfAlgCat.mkQuotient H I).hom f))
     (hm : m ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R A))
     (hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R A)) :
@@ -58,19 +61,19 @@ theorem mul_apply_of_isPrimitiveElem
   simp [add_comm]
 
 /-- A function whose restriction to a closed subgroup is primitive vanishes at the identity. -/
-theorem one_apply_of_isPrimitiveElem
+theorem convOne_apply_of_isPrimitiveElem
     (hf : _root_.Bialgebra.IsPrimitiveElem R ((CommHopfAlgCat.mkQuotient H I).hom f)) :
     (1 : WithConv (H →ₐ[R] A)).ofConv f = 0 := by
-  simpa using mul_apply_of_isPrimitiveElem hf (A := A) (one_mem _) (one_mem _)
+  simpa using convMul_apply_of_isPrimitiveElem hf (A := A) (one_mem _) (one_mem _)
 
 /-- A function whose restriction to a closed subgroup is primitive takes opposite values at inverse
 points. -/
-theorem inv_apply_of_isPrimitiveElem
+theorem convInv_apply_of_isPrimitiveElem
     (hf : _root_.Bialgebra.IsPrimitiveElem R ((CommHopfAlgCat.mkQuotient H I).hom f))
     (hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R A)) :
     n⁻¹.ofConv f = -n.ofConv f := by
-  rw [eq_neg_iff_add_eq_zero, ← mul_apply_of_isPrimitiveElem hf (inv_mem hn) hn, inv_mul_cancel,
-    one_apply_of_isPrimitiveElem hf]
+  rw [eq_neg_iff_add_eq_zero, ← convMul_apply_of_isPrimitiveElem hf (inv_mem hn) hn, inv_mul_cancel,
+    convOne_apply_of_isPrimitiveElem hf]
 
 end Points
 
@@ -85,10 +88,8 @@ theorem mem_quotientPointsSubgroup_comapOfSurjective_ofPrimitive_iff {I : HopfId
   constructor
   · intro hn
     rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hn ⊢
-    refine ⟨fun x hx ↦ hn x (mem_comapOfSurjective.mpr ?_),
+    exact ⟨fun x hx ↦ hn x (CommHopfAlgCat.le_comapOfSurjective_mkQuotient _ hx),
       hn f (mem_comapOfSurjective.mpr (self_mem_ofPrimitive hf))⟩
-    rw [(CommHopfAlgCat.mkQuotient_eq_zero_iff H I x).mpr hx]
-    exact zero_mem _
   · rintro ⟨⟨μ, rfl⟩, hnf⟩
     refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H _ _ _).mpr fun x hx ↦ ?_
     have hv (z : H) := CommHopfAlgCat.quotientPointsHom_apply_apply H I A μ z
@@ -96,20 +97,40 @@ theorem mem_quotientPointsSubgroup_comapOfSurjective_ofPrimitive_iff {I : HopfId
     exact (ofPrimitive_le_ker_iff hf μ.ofConv).mpr ((hv f).symm.trans hnf)
       (mem_comapOfSurjective.mp hx)
 
+/-- A function `f` on `G` has weight `c` on the closed subgroup `N` cut out by `I`, for a function
+`c` on `G`, if `f (g n g⁻¹) = c(g) f(n)` for all points `g` of `G` and `n` of `N`. If `N` is normal,
+this says that `G` acts on the restriction of `f` to `N` through `c`. -/
+def HasWeight (I : HopfIdeal R H) (f c : H) : Prop :=
+  ∀ (A : CommAlgCat.{v} R) (g n : HopfAlgebra.points (R := R) (H := H) A),
+    n ∈ CommHopfAlgCat.quotientPointsSubgroup H I A →
+      (g * n * g⁻¹).ofConv f = g.ofConv c * n.ofConv f
+
+/-- The defining formula of `HasWeight`. -/
+theorem hasWeight_iff {I : HopfIdeal R H} {f c : H} :
+    HasWeight I f c ↔ ∀ (A : CommAlgCat.{v} R) (g n : HopfAlgebra.points (R := R) (H := H) A),
+      n ∈ CommHopfAlgCat.quotientPointsSubgroup H I A →
+        (g * n * g⁻¹).ofConv f = g.ofConv c * n.ofConv f :=
+  Iff.rfl
+
+/-- A function of weight `c` takes the value `c(g) f(n)` at the conjugate `g n g⁻¹`. -/
+theorem HasWeight.conj_apply {I : HopfIdeal R H} {f c : H} (h : HasWeight I f c) {A : Type v}
+    [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) {n : WithConv (H →ₐ[R] A)}
+    (hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R A)) :
+    (g * n * g⁻¹).ofConv f = g.ofConv c * n.ofConv f :=
+  h (CommAlgCat.of R A) g n hn
+
 /-- **The kernel of a primitive weight vector is normal.** Let `N` be a normal closed subgroup of
-`G`, and let `x : N → 𝔾ₐ` be a homomorphism on which `G` acts through a function `c`, that is
+`G`, and let `x : N → 𝔾ₐ` be a homomorphism of weight `c` (`HasWeight`), that is
 `x (g n g⁻¹) = c(g) x(n)`. Then the kernel of `x` is normal in `G`. -/
 theorem IsNormal.comapOfSurjective_ofPrimitive {I : HopfIdeal R H} (hI : I.IsNormal) {f c : H}
     (hf : _root_.Bialgebra.IsPrimitiveElem R ((CommHopfAlgCat.mkQuotient H I).hom f))
-    (hc : ∀ (A : CommAlgCat.{v} R) (g n : HopfAlgebra.points (R := R) (H := H) A),
-      n ∈ CommHopfAlgCat.quotientPointsSubgroup H I A →
-        (g * n * g⁻¹).ofConv f = g.ofConv c * n.ofConv f) :
+    (hc : HasWeight I f c) :
     ((ofPrimitive hf).comapOfSurjective (CommHopfAlgCat.mkQuotient H I).hom
       (CommHopfAlgCat.mkQuotient_surjective H I)).IsNormal := by
   refine (CommHopfAlgCat.isNormal_iff_quotientPointsSubgroup_normal H _).mpr fun A ↦
     ⟨fun n hn g ↦ ?_⟩
   rw [mem_quotientPointsSubgroup_comapOfSurjective_ofPrimitive_iff] at hn ⊢
   exact ⟨((CommHopfAlgCat.isNormal_iff_quotientPointsSubgroup_normal H I).mp hI A).conj_mem n
-    hn.1 g, by rw [hc A g n hn.1, hn.2, mul_zero]⟩
+    hn.1 g, by rw [hc.conj_apply g hn.1, hn.2, mul_zero]⟩
 
 end TauCeti.HopfIdeal

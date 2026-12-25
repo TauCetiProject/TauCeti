@@ -70,10 +70,8 @@ theorem exists_comp_eq_id_of_isReduced_of_linearlyReductive [IsReduced D] (h : I
   rw [toAdd_ofAdd, AdditiveGroup.toAdd_gaPointsMulEquiv, AdditiveGroup.toAdd_gaPointsMulEquiv]
   induction x using TensorProduct.inductionOn with
   | tmul a φ =>
-    rw [Comodule.endOfPoint_tmul, hcoact, LinearMap.lTensor_tmul, TensorProduct.comm_tmul,
-      TensorProduct.smul_tmul', AdditiveGroup.tensorPointsMulEquiv_tmul_apply_ι,
-      AdditiveGroup.tensorPointsMulEquiv_tmul_apply_ι, smul_eq_mul, mul_smul_comm, mul_comm a,
-      AlgHom.toLinearMap_apply, BialgHom.mapDomain_apply_apply]
+    simp [Comodule.endOfPoint_tmul, hcoact, TensorProduct.smul_tmul',
+      AdditiveGroup.tensorPointsMulEquiv_tmul_apply_ι, mul_comm]
   | add x y hx hy =>
     simp only [AdditiveGroup.tensorPointsMulEquiv_apply_ι, map_add, LinearMap.add_apply,
       mul_add] at hx hy ⊢

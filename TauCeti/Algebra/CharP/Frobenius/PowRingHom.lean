@@ -27,6 +27,8 @@ vanish in `R`.
 * `TauCeti.powRingHom_eq_frobenius`: when `R` has exponential characteristic `p`, it is
   `frobenius R p`.
 * `TauCeti.powRingHom_injective`: it is injective when `R` is a reduced ring.
+* `TauCeti.natCast_eq_zero_of_algebra`: the hypothesis `(p : A) = 0` holds in every algebra `A`
+  over a semiring of characteristic `p`.
 -/
 
 public section
@@ -56,6 +58,12 @@ theorem iterate_powRingHom (h : (p : R) = 0) (n : ℕ) (x : R) :
 theorem powRingHom_eq_frobenius [ExpChar R p] (h : (p : R) = 0) :
     powRingHom R p h = frobenius R p :=
   RingHom.ext fun x ↦ by rw [powRingHom_apply, frobenius_def]
+
+/-- The characteristic of a semiring vanishes in every algebra over it, including the zero ring,
+which does not have that characteristic. -/
+theorem natCast_eq_zero_of_algebra (R : Type*) [CommSemiring R] (p : ℕ) [CharP R p] (A : Type*)
+    [Semiring A] [Algebra R A] : (p : A) = 0 := by
+  rw [← map_natCast (algebraMap R A), CharP.cast_eq_zero, map_zero]
 
 /-- In a reduced ring in which the prime `p` vanishes, the `p`-th power map is injective: an element
 has at most one `p`-th root. -/
