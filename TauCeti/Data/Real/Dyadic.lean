@@ -139,7 +139,7 @@ theorem halves (h : IsDyadicInterval a b) :
     push_cast <;> rw [pow_succ] <;> ring
 
 /-- A grid point cannot lie strictly inside a standard interval of at most the grid mesh. -/
-theorem le_or_le_of_sub_le (h : IsDyadicInterval a b) {n : ℕ}
+theorem le_div_two_pow_or_div_two_pow_le_of_sub_le (h : IsDyadicInterval a b) {n : ℕ}
     (hlen : b - a ≤ 1 / 2 ^ n) (j : ℤ) :
     b ≤ j / 2 ^ n ∨ (j : ℝ) / 2 ^ n ≤ a := by
   obtain ⟨k, m, rfl, rfl⟩ := h
@@ -172,7 +172,7 @@ theorem le_add_div_two_or_add_div_two_le (h : IsDyadicInterval a b) (hcd : IsDya
     rw [pow_succ]
     ring
   rw [heq]
-  exact hcd.le_or_le_of_sub_le hle _
+  exact hcd.le_div_two_pow_or_div_two_pow_le_of_sub_le hle _
 
 end IsDyadicInterval
 

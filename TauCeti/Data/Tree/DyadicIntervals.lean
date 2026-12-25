@@ -93,7 +93,7 @@ theorem isDyadicSubdivision_dyadicIntervals (T : BinaryTree α) :
   exact T.isDyadicSubdivision_leafIntervals isDyadicInterval_zero_one
 
 /-- For each depth there is a tree with all leaf intervals of the corresponding length. -/
-theorem exists_forall_mem_dyadicIntervals_sub_eq (n : ℕ) :
+theorem exists_forall_mem_dyadicIntervals_sub_eq_one_div_two_pow (n : ℕ) :
     ∃ T : BinaryTree Unit, ∀ I ∈ T.dyadicIntervals, I.2 - I.1 = 1 / 2 ^ n := by
   suffices ∃ T : BinaryTree Unit, ∀ a b : ℝ, ∀ I ∈ T.leafIntervals a b,
       I.2 - I.1 = (b - a) / 2 ^ n by
@@ -165,20 +165,21 @@ theorem BinaryTree.dyadicIntervals_injective :
 
 /-- Any finite set of dyadic points in the unit interval occurs among the endpoints of
 one binary tree, including either boundary point if requested. -/
-theorem Set.Finite.exists_forall_mem_exists_mem_dyadicIntervals {s : Set ℝ} (hs : s.Finite)
+theorem Set.Finite.exists_forall_mem_exists_mem_dyadicIntervals_eq_fst_or_eq_snd
+    {s : Set ℝ} (hs : s.Finite)
     (hsub : s ⊆ Icc 0 1) (hd : ∀ x ∈ s, x.IsDyadic) :
     ∃ T : BinaryTree Unit, ∀ x ∈ s, ∃ I ∈ T.dyadicIntervals, x = I.1 ∨ x = I.2 := by
   have := hs.to_subtype
   choose k n hn using fun x : s => isDyadic_iff.mp (hd x x.property)
   obtain ⟨N, hN⟩ := _root_.Finite.exists_le n
-  obtain ⟨T, hT⟩ := exists_forall_mem_dyadicIntervals_sub_eq N
+  obtain ⟨T, hT⟩ := exists_forall_mem_dyadicIntervals_sub_eq_one_div_two_pow N
   refine ⟨T, fun x hx => ?_⟩
   have h := T.isDyadicSubdivision_dyadicIntervals
   obtain ⟨I, hI, hl, hr⟩ := h.exists_mem_Icc zero_lt_one (hsub hx)
   have hlen : I.2 - I.1 ≤ 1 / 2 ^ n ⟨x, hx⟩ := by
     rw [hT I hI]
     exact one_div_pow_le_one_div_pow_of_le one_le_two (hN _)
-  have hcut := (h.isDyadicInterval hI).le_or_le_of_sub_le hlen (k ⟨x, hx⟩)
+  have hcut := (h.isDyadicInterval hI).le_div_two_pow_or_div_two_pow_le_of_sub_le hlen (k ⟨x, hx⟩)
   rw [← hn ⟨x, hx⟩] at hcut
   exact ⟨I, hI, hcut.symm.imp (le_antisymm · hl) (le_antisymm hr ·)⟩
 
