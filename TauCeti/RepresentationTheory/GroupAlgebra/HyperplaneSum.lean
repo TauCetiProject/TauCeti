@@ -36,6 +36,9 @@ hyperplane sums kills `e_1` as soon as the augmentation of one factor vanishes.
 * `Representation.forall_asAlgebraHom_piHyperplaneSum_apply_eq_zero_iff`: on a vector in a
   representation, annihilation by every product with a nonzero row is equivalent to annihilation
   by every one-place sum at a nonzero row.
+* `Representation.asAlgebraHom_piHyperplaneSum_apply_eq_zero_of_mem_range_charIdempotent_one`: in
+  any representation, the product kills the image of `e_1` once one row is nonzero
+  with a nontrivial character.
 
 ## Provenance
 
@@ -128,17 +131,17 @@ theorem piHyperplaneSum_def [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ →* O�
 
 /-- **Hyperplane sums kill the averaging idempotent.** If `l i` is unimodular and `ψ i` is
 nontrivial, then `piHyperplaneSum ψ l` kills the averaging idempotent `e_1` of `∏_j GL_r(K j)`. -/
-theorem piHyperplaneSum_mul_charIdempotent_one_eq_zero [DecidableEq ι] [IsDomain O]
-    [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) {i : ι}
-    (hl : ∃ w : r → K i, l i ⬝ᵥ w = 1) (hψ : ψ i ≠ 1) :
+theorem piHyperplaneSum_mul_charIdempotent_one_eq_zero [IsDomain O]
+    [∀ i, CommRing (K i)] [Fintype (∀ i, GL r (K i))] (ψ : ∀ i, (K i)ˣ →* Oˣ)
+    (l : ∀ i, r → K i) {i : ι} (hl : ∃ w : r → K i, l i ⬝ᵥ w = 1) (hψ : ψ i ≠ 1) :
     piHyperplaneSum ψ l * charIdempotent (1 : (∀ j, GL r (K j)) →* Oˣ) = 0 := by
   rw [piHyperplaneSum, mul_charIdempotent_one, augmentation_piTensor,
     Finset.prod_eq_zero (Finset.mem_univ i) (augmentation_hyperplaneSum_eq_zero hl hψ), zero_smul]
 
 /-- **Hyperplane sums kill `e_1`, over fields**, once some `l i ≠ 0` has `ψ i ≠ 1`. -/
-theorem piHyperplaneSum_mul_charIdempotent_one_eq_zero_of_ne_zero [DecidableEq ι] [IsDomain O]
-    [∀ i, Field (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) {i : ι} (hl : l i ≠ 0)
-    (hψ : ψ i ≠ 1) :
+theorem piHyperplaneSum_mul_charIdempotent_one_eq_zero_of_ne_zero [IsDomain O]
+    [∀ i, Field (K i)] [Fintype (∀ i, GL r (K i))] (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i)
+    {i : ι} (hl : l i ≠ 0) (hψ : ψ i ≠ 1) :
     piHyperplaneSum ψ l * charIdempotent (1 : (∀ j, GL r (K j)) →* Oˣ) = 0 := by
   rw [piHyperplaneSum, mul_charIdempotent_one, augmentation_piTensor, Finset.prod_eq_zero
     (Finset.mem_univ i) (augmentation_hyperplaneSum_eq_zero_of_ne_zero hl hψ), zero_smul]
@@ -184,5 +187,20 @@ theorem forall_asAlgebraHom_piHyperplaneSum_apply_eq_zero_iff
     apply ρ.asAlgebraHom_piTensor_apply_eq_zero i
     rw [hlocal]
     exact h i (l i) hl
+
+/-- **Hyperplane sums kill the image of `e_1`** in any representation, over fields, once some
+`l i ≠ 0` has `ψ i ≠ 1`. -/
+theorem asAlgebraHom_piHyperplaneSum_apply_eq_zero_of_mem_range_charIdempotent_one
+    {ι O r V : Type*} [Fintype ι] [CommRing O] [IsDomain O] [Fintype r] [DecidableEq r]
+    {K : ι → Type*} [∀ i, Field (K i)] [∀ i, Fintype (K i)] [∀ i, DecidableEq (K i)]
+    [Fintype (∀ i, GL r (K i))] [AddCommMonoid V] [Module O V]
+    (ρ : Representation O (∀ i, GL r (K i)) V) (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) {i : ι}
+    (hl : l i ≠ 0) (hψ : ψ i ≠ 1) {v : V}
+    (hv : v ∈ LinearMap.range (ρ.asAlgebraHom (charIdempotent (1 : (∀ j, GL r (K j)) →* Oˣ)))) :
+    ρ.asAlgebraHom (piHyperplaneSum ψ l) v = 0 := by
+  obtain ⟨z, rfl⟩ := hv
+  rw [← mul_apply_eq_comp, ← map_mul,
+    piHyperplaneSum_mul_charIdempotent_one_eq_zero_of_ne_zero ψ l hl hψ, map_zero,
+    LinearMap.zero_apply]
 
 end Representation
