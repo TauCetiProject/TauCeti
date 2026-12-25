@@ -352,9 +352,9 @@ private lemma hasLaw_sum_bernoulliArray {n : ℕ} (hn : n ≠ 0) :
   have h (j : ℕ) : bernoulliArray U n j ω =
       ((if U (j + 1) ω < p then 1 else 0 : ℕ) : ℝ) - (n : ℝ)⁻¹ := by
     by_cases hj : U (j + 1) ω < (n : ℝ)⁻¹ <;> simp [bernoulliArray_apply, p, hj]
-  simp only [Function.comp_apply, h, sum_sub_distrib, sum_const, card_range, nsmul_eq_mul,
-    mul_inv_cancel₀ (Nat.cast_ne_zero.2 hn : (n : ℝ) ≠ 0), B, Nat.cast_sum,
-    ← Fin.sum_univ_eq_sum_range fun j ↦ ((if U (j + 1) ω < p then 1 else 0 : ℕ) : ℝ)]
+  simp only [Function.comp_apply]
+  rw [Finset.sum_range]
+  simp [h, B, sum_sub_distrib, hn]
 
 /-- **The law of rare events for the Bernoulli array.** Its row sums,
 `#{j < n | U (j + 1) < 1/n} - 1` for `n ≥ 1`, converge in law to `N - 1` for any random variable
@@ -382,11 +382,11 @@ theorem tendstoInDistribution_sum_bernoulliArray [IsProbabilityMeasure μ] {Ω' 
     have hsq : 2 * ∑ _ : Fin n, (p : ℝ) ^ 2 = 2 * (n : ℝ)⁻¹ := by
       simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, p]
       field_simp
+    have hLC := tvDist_poissonBinomialMeasure_le_two_mul_sum_sq fun _ : Fin n ↦ p
+    rw [hp, hsq] at hLC
     simp only [Measure.coe_toProbabilityMeasure, hlim,
       (hasLaw_sum_bernoulliArray hind hlaw hn).map_eq]
-    rw [← hsq, ← hp]
-    exact (tvDist_map_le _ _ (by fun_prop)).trans
-      (tvDist_poissonBinomialMeasure_le_two_mul_sum_sq _)
+    exact (tvDist_map_le _ _ (by fun_prop)).trans hLC
 
 /-- **The row sums of the Bernoulli array are not asymptotically Gaussian**: they converge in law
 to no centred Gaussian law `N(0, v)`, degenerate or not. Their limit law, that of `N - 1` for a
@@ -397,9 +397,9 @@ theorem not_tendstoInDistribution_sum_bernoulliArray [IsProbabilityMeasure μ] (
     ¬ TendstoInDistribution (fun n ω ↦ ∑ j ∈ range n, bernoulliArray U n j ω) atTop Z
       (fun _ ↦ μ) μ' := by
   intro h
-  have hlaw := tendstoInDistribution_unique _ h
+  have hlimit := tendstoInDistribution_unique _ h
     (tendstoInDistribution_sum_bernoulliArray hind hlaw (HasLaw.id (μ := Po(ℝ, 1))))
-  have hpt := congrArg (fun ν : Measure ℝ ↦ ν {-1}) hlaw
+  have hpt := congrArg (fun ν : Measure ℝ ↦ ν {-1}) hlimit
   simp only [hZ.map_eq] at hpt
   -- The Gaussian law does not charge `-1`.
   have hG : gaussianReal 0 v {-1} = 0 := by
