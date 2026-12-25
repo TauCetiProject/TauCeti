@@ -44,7 +44,7 @@ The statements hold over every ring of characteristic `p`, not only over `𝔽_p
 * `TauCeti.UpperUnitriangularGroup.isConj_inv_superdiagonalSubgroup_two`: in characteristic two
   and for `n ≤ 6`, every `Q ∈ U^2` is conjugate to `Q⁻¹` inside `U^2`.
 * `TauCeti.UpperUnitriangularGroup.isConj_pow_four_superdiagonalSubgroup_two`: in characteristic
-  three, `e₂₆(Q₂₄ Q₄₆)` conjugates `Q ^ 4` to `Q` for `Q ∈ U^2 ≤ U₇(R)`.
+  three, every `Q ∈ U^2 ≤ U₇(R)` is conjugate to `Q ^ 4` inside `U^2`.
 * `TauCeti.UpperUnitriangularGroup.isConj_pow_superdiagonalSubgroup_two`: **outer powering in
   small rank**, `Q ^ a` is conjugate to `Q` inside `U^2` for `a ≡ 1 [MOD p]` and `n ≤ 6`.
 * `TauCeti.UpperUnitriangularGroup.isConjPowModulus_superdiagonalSubgroup_two`: `p` is a modulus
@@ -231,10 +231,10 @@ private theorem transvection_mul_pow_four_mul_inv {Q : upperUnitriangularGroup (
   exact one_add_single_mul_add_single ((mem_superdiagonalSubgroup_iff_vanishesBelow 2 _).1 hQ)
 
 /-- **The fourth power is conjugate in characteristic three.** Over a ring of characteristic three,
-every element `Q` of the derived subgroup `U^2` of `U₇(R)` is conjugate to `Q ^ 4` inside `U^2`,
-by the transvection `e₂₆(Q₂₄ Q₄₆)`. -/
+every element `Q` of the derived subgroup `U^2` of `U₇(R)` is conjugate to `Q ^ 4` inside `U^2`. -/
 theorem isConj_pow_four_superdiagonalSubgroup_two (Q : superdiagonalSubgroup (R := R) (n := 7) 2) :
     IsConj Q (Q ^ 4) := by
+  -- The conjugator is the transvection `e₂₆(Q₂₄ Q₄₆)`.
   have h26 : (2 : Fin 7) < 6 := by decide
   set t : R := ((Q : upperUnitriangularGroup (Fin 7) R) : GL (Fin 7) R) 2 4 *
     ((Q : upperUnitriangularGroup (Fin 7) R) : GL (Fin 7) R) 4 6
