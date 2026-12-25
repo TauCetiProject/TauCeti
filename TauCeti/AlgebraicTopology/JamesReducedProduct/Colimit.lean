@@ -161,6 +161,8 @@ def isColimitSingularHomologyFiltration (hx₀ : Nonempty (NeighborhoodDeformati
       rw [map_id] at h
       -- The continuous map underlying the identity homomorphism is the identity by definition.
       exact ⟨h⟩
+    -- The leg of the cocone at `s` is the inclusion of `J_s X`, so its composite with the
+    -- restricted map is by definition the endpoint map on `K`.
     exact h.comp (.refl (ContinuousMap.subtypeVal K))
   · obtain ⟨N⟩ := hx₀
     obtain ⟨s, hrs, hs⟩ := exists_mapsTo_filtration N hL r

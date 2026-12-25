@@ -18,7 +18,9 @@ sequence `Hᵢ(A) ⟶ Hᵢ(X) ⟶ Hᵢ(X, A)` (`TopPair.HomologyPretheory.pairSh
 every `Hⱼ(A) ⟶ Hⱼ(X)` is a monomorphism the boundary maps of the pair vanish, and the sequence is
 short exact. A retraction `r : X ⟶ A` of the inclusion splits it, so that
 `Hᵢ(X) ≅ Hᵢ(A) ⊞ Hᵢ(X, A)`, with first component induced by `r`. A section of
-`Hᵢ(X) ⟶ Hᵢ(X, A)` splits it when the same map in the preceding degree is an epimorphism.
+`Hⱼ(X) ⟶ Hⱼ(X, A)` splits the sequence in degree `j` when the map `Hᵢ(X) ⟶ Hᵢ(X, A)` is an
+epimorphism in the degree `i` from which the boundary map `Hᵢ(X, A) ⟶ Hⱼ(A)` starts. For homology
+this is `i = j + 1`.
 
 The two main instances are the following.
 
@@ -180,19 +182,16 @@ lemma pairSplittingOfRetraction_s_naturality {Y : TopPair.{u}} (r' : Y.fst ⟶ Y
     (HP.pairSplittingOfRetraction r hr i).s ≫ (HP.H i).map (Hom.fst f) =
       (HP.Hₚ i).map f ≫ (HP.pairSplittingOfRetraction r' hr' i).s := by
   have := HP.epi_hFstToHₚ_of_retraction r hr i
-  have h : HP.hFstToHₚ i X ≫ (HP.pairSplittingOfRetraction r hr i).s =
-      𝟙 _ - (HP.H i).map r ≫ (HP.H i).map X.map := by
-    rw [← HP.pairSplittingOfRetraction_r r hr i]
-    exact (HP.pairSplittingOfRetraction r hr i).g_s
-  have h' : HP.hFstToHₚ i Y ≫ (HP.pairSplittingOfRetraction r' hr' i).s =
-      𝟙 _ - (HP.H i).map r' ≫ (HP.H i).map Y.map := by
-    rw [← HP.pairSplittingOfRetraction_r r' hr' i]
-    exact (HP.pairSplittingOfRetraction r' hr' i).g_s
+  have h {Z : TopPair.{u}} (q : Z.fst ⟶ Z.snd) (hq : Z.map ≫ q = 𝟙 Z.snd) :
+      HP.hFstToHₚ i Z ≫ (HP.pairSplittingOfRetraction q hq i).s =
+        𝟙 _ - (HP.H i).map q ≫ (HP.H i).map Z.map := by
+    rw [← HP.pairSplittingOfRetraction_r q hq i]
+    exact (HP.pairSplittingOfRetraction q hq i).g_s
   -- The endomorphism `r ≫ X.map` of the ambient space commutes with the maps of pairs.
   have hc : r ≫ X.map ≫ Hom.fst f = Hom.fst f ≫ r' ≫ Y.map := by
     rw [← TopPair.Hom.w, reassoc_of% hf]
-  rw [← cancel_epi (HP.hFstToHₚ i X), ← Category.assoc, h, ← Category.assoc,
-    HP.hFstToHₚ_naturality, Category.assoc, h']
+  rw [← cancel_epi (HP.hFstToHₚ i X), ← Category.assoc, h r hr, ← Category.assoc,
+    HP.hFstToHₚ_naturality, Category.assoc, h r' hr']
   simp [Preadditive.sub_comp, Preadditive.comp_sub, ← Functor.map_comp, hc]
 
 /-- The decomposition `Hᵢ(X) ≅ Hᵢ(A) ⊞ Hᵢ(X, A)` of the homology of a pair `(X, A)` with a

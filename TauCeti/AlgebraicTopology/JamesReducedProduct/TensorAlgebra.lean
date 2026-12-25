@@ -331,6 +331,8 @@ theorem tensorPowToHomology_naturality (r : ℕ) :
     have h := singularHomology₀Section_naturality (ModuleCat.of k k)
       (TopCat.ofHom (filtrationMap f hf 0)) x
     rw [hx] at h
+    -- Graded maps are composed degreewise, and in degree `0` the functor `gradedSingularHomology`
+    -- is singular homology in degree `0`, both by definition.
     refine (tensorPowToHomology_zero_zero Y y₀ k).trans
       (Eq.trans ?_ (congrArg (· ≫ _) (tensorPowToHomology_zero_zero X x₀ k)).symm)
     exact (congrArg (_ ≫ ·) h.symm).trans (Category.assoc _ _ _).symm
@@ -428,6 +430,8 @@ def isColimitHomologyFiltrationSucc (r : ℕ) : IsColimit (BinaryCofan.mk
   let π : (gradedSingularHomology (ModuleCat.of k k)).obj P.fst ⟶
       gradedFiltrationHomology X x₀ k r :=
     fun n ↦ P.singularHomologyToRelative (ModuleCat.of k k) n
+  -- Graded maps are composed and added degreewise by definition, so `hs` in degree `n` is
+  -- `congrFun hs n`, and the identities of the splitting `s` below are those of `σ n`.
   have hs : (e.inv ≫ t) ≫ π = 𝟙 _ := by
     rw [Category.assoc, show t ≫ π = e.hom from
       tensorPowToHomology_succ_comp_singularHomologyToRelative k h hx₀ r, Iso.inv_hom_id]
