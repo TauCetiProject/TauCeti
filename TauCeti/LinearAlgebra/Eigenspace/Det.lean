@@ -33,6 +33,14 @@ continuity arguments, since the determinant of an operator depends continuously 
   multiplicative map that is `1` at every eigenvalue of an endomorphism is `1` at its determinant.
 * `Module.End.pow_finrank_le_pow_mul_map_det`: when the characteristic polynomial splits, a lower
   bound for a monoid homomorphism at the eigenvalues gives one at the determinant.
+
+## References
+
+* https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean):
+  `Module.End.pow_finrank_le_pow_mul_map_det` generalises `New.Selmer.pow_finrank_le_nnnorm_det`
+  in `src/New/Congruences/FirstOrder/HeckeStrings.lean`, and its proof is adapted from the proof
+  there. The original is for complex vector spaces and the `ℓ`-adic norm.
 -/
 
 public section
