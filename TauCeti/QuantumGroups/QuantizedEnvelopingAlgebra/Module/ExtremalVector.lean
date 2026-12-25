@@ -20,7 +20,13 @@ Let `M` be an integrable module over the quantized enveloping algebra of a Carta
 dominant weight and `ω = i₁ ⋯ i_r` a reduced word with product `w`. The product of divided powers
 `F_(i₁)^(a₁) ⋯ F_(i_r)^(a_r)`, with `a_k = ⟨s_(i_(k+1)) ⋯ s_(i_r) λ, h_(i_k)⟩ ≥ 0`, maps `M_λ`
 bijectively onto `M_(wλ)`, since this holds for each factor. For `u ∈ M_λ` its value at `u` is the
-**extremal vector** of weight `wλ`.
+extremal vector of weight `wλ` in Lusztig's normalization.
+
+Kashiwara's **extremal vector** `u_(wλ)`, with `u_(sᵢwλ) = fᵢ^(⟨wλ, hᵢ⟩) u_(wλ)` for `sᵢ w > w`, is
+the value of the same product with `fᵢ = Fᵢ Kᵢ` in place of `Fᵢ`. It is `q^(∑ₖ d_(i_k) a_k)` times
+the vector in Lusztig's normalization. The monomial in the `Fᵢ` lies in the negative half, the one
+in the `fᵢ` in general does not. The results below that do not mention `fᵢ` are for the monomial in
+the `Fᵢ`.
 
 Suppose that all weights of `M` lie in `λ - Q⁺`. Then `Eᵢ` kills `M_(wλ)` if `sᵢ w > w`, and `Fᵢ`
 kills it if `sᵢ w < w`: otherwise `λ + w⁻¹ αᵢ` in the first case, or `λ - w⁻¹ αᵢ` in the second,
@@ -29,6 +35,8 @@ would be a weight, but it is not in `λ - Q⁺`, by the sign criterion for the W
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.extremalMonomial`: the product `F_(i₁)^(a₁) ⋯ F_(i_r)^(a_r)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.normalizedExtremalMonomial`: the product
+  `f_(i₁)^(a₁) ⋯ f_(i_r)^(a_r)` with `fᵢ = Fᵢ Kᵢ`.
 
 ## Main results
 
@@ -37,12 +45,15 @@ would be a weight, but it is not in `λ - Q⁺`, by the sign criterion for the W
 * `TauCeti.QuantizedEnvelopingAlgebra.extremalMonomial_smul_ne_zero`: for `λ` dominant and all `qᵢ`
   generic, the extremal vector of a nonzero `u ∈ M_λ` for a reduced word is nonzero, if the `Eᵢ` act
   locally nilpotently on `M`.
+* `TauCeti.QuantizedEnvelopingAlgebra.normalizedExtremalMonomial_smul`: the comparison of the two
+  monomials on `M_λ`, for `λ` dominant and a reduced word.
 
 In the following results `M` is integrable and all `qᵢ` are generic.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.bijOn_extremalMonomial_smul`: for `λ` dominant
   and `ω` reduced with product `w`, the product of divided powers maps `M_λ` bijectively onto
-  `M_(wλ)`.
+  `M_(wλ)`. The same for the product in the `fᵢ` is
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.bijOn_normalizedExtremalMonomial_smul`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_weightAction_eq_span`: for `λ`
   dominant and `ω` reduced with product `w`, if `u` spans `M_λ`, then the extremal vector spans
   `M_(wλ)`.
@@ -71,13 +82,32 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 /-- For a word `ω = i₁ ⋯ i_r` and a weight `λ`, the product `F_(i₁)^(a₁) ⋯ F_(i_r)^(a_r)` of
 divided powers with `a_k = ⟨s_(i_(k+1)) ⋯ s_(i_r) λ, h_(i_k)⟩`, where a negative exponent is
-replaced by zero. -/
+replaced by zero. This is Lusztig's normalization, with the generators `Fᵢ`; see
+`normalizedExtremalMonomial` for the one of Kashiwara, with `fᵢ = Fᵢ Kᵢ`. -/
 noncomputable def extremalMonomial (D : CartanDatum ι X Y) (q : K) (lam : X) :
     List ι → QuantizedEnvelopingAlgebra D q
   | [] => 1
   | i :: ω => quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
       (D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i)).toNat *
         extremalMonomial D q lam ω
+
+/-- For a word `ω = i₁ ⋯ i_r` and a weight `λ`, the product `f_(i₁)^(a₁) ⋯ f_(i_r)^(a_r)` of
+divided powers of `fᵢ = Fᵢ Kᵢ`, with the exponents of `extremalMonomial`. For `λ` dominant and `ω`
+reduced with product `w`, its value at `u ∈ M_λ` is Kashiwara's extremal vector `u_(wλ)`. -/
+noncomputable def normalizedExtremalMonomial (D : CartanDatum ι X Y) (q : K) (lam : X) :
+    List ι → QuantizedEnvelopingAlgebra D q
+  | [] => 1
+  | i :: ω => quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i)
+      (D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i)).toNat *
+        normalizedExtremalMonomial D q lam ω
+
+/-- The sum `∑ₖ d_(i_k) a_k` over the exponents `a_k` of `extremalMonomial`. By
+`normalizedExtremalMonomial_smul`, the two monomials differ on `M_λ` by this power of `q`. -/
+noncomputable def extremalExponent (D : CartanDatum ι X Y) (lam : X) : List ι → ℕ
+  | [] => 0
+  | i :: ω => D.symmetrizer i *
+      (D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i)).toNat +
+        extremalExponent D lam ω
 
 variable {D : CartanDatum ι X Y} {q : K}
 
@@ -90,6 +120,28 @@ theorem extremalMonomial_cons (lam : X) (i : ι) (ω : List ι) :
       (D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i)).toNat *
         extremalMonomial D q lam ω := by
   rw [extremalMonomial]
+
+@[simp]
+theorem normalizedExtremalMonomial_nil (lam : X) : normalizedExtremalMonomial D q lam [] = 1 := by
+  rw [normalizedExtremalMonomial]
+
+/-- Kashiwara's recursion `u_(sᵢwλ) = fᵢ^(⟨wλ, hᵢ⟩) u_(wλ)`, for the monomials. -/
+theorem normalizedExtremalMonomial_cons (lam : X) (i : ι) (ω : List ι) :
+    normalizedExtremalMonomial D q lam (i :: ω) =
+      quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i)
+        (D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i)).toNat *
+          normalizedExtremalMonomial D q lam ω := by
+  rw [normalizedExtremalMonomial]
+
+@[simp]
+theorem extremalExponent_nil (lam : X) : extremalExponent D lam [] = 0 := by
+  rw [extremalExponent]
+
+theorem extremalExponent_cons (lam : X) (i : ι) (ω : List ι) :
+    extremalExponent D lam (i :: ω) = D.symmetrizer i *
+      (D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i)).toNat +
+        extremalExponent D lam ω := by
+  rw [extremalExponent]
 
 variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
@@ -132,6 +184,21 @@ theorem extremalMonomial_smul_mem_weightSpace {u : M} (hu : u ∈ weightSpace D 
     exact quantumDividedPower_f_smul_mem_weightSpace_reflection i (by rwa [← D.coweight_def])
       (ih (by simpa using hω.drop 1))
 
+/-- **Kashiwara's extremal vector is a power of `q` times the one in Lusztig's normalization**: for
+`λ` dominant, `u ∈ M_λ` and a reduced word, the factor is `q^(∑ₖ d_(i_k) a_k)`. -/
+theorem normalizedExtremalMonomial_smul {u : M} (hu : u ∈ weightSpace D q M lam) :
+    normalizedExtremalMonomial D q lam ω • u =
+      q ^ extremalExponent D lam ω • extremalMonomial D q lam ω • u := by
+  induction ω with
+  | nil => simp
+  | cons i ω ih =>
+    have hω' : D.weylCoxeterSystem.IsReduced ω := by simpa using hω.drop 1
+    rw [normalizedExtremalMonomial_cons, mul_smul, ih hω', smul_comm,
+      quantumDividedPower_normalizedF_smul_reflection i
+        (extremalMonomial_smul_mem_weightSpace hlam hω' hu),
+      extremalExponent_cons, extremalMonomial_cons, mul_smul, smul_smul, ← pow_mul, ← pow_add,
+      add_comm]
+
 /-- If `λ` is dominant, all `qᵢ` are generic and the `Eᵢ` act locally nilpotently on `M`, then the
 extremal vector of `u ∈ M_λ` for a reduced word is nonzero if `u ≠ 0`. The action of the `Fᵢ` need
 not be locally nilpotent, so this applies to Verma modules. -/
@@ -165,6 +232,23 @@ theorem IsIntegrable.bijOn_extremalMonomial_smul (hM : IsIntegrable D q M)
     refine ((hM.bijOn_quantumDividedPower_f_smul i (hgen i) (by rwa [← D.coweight_def])).comp
       (ih (by simpa using hω.drop 1))).congr fun x _ => ?_
     simp [extremalMonomial_cons, mul_smul]
+
+/-- The monomial in the `fᵢ = Fᵢ Kᵢ` of a reduced word with product `w` maps `M_λ` bijectively onto
+`M_(wλ)`, if `λ` is dominant, `M` is integrable and all `qᵢ` are generic. -/
+theorem IsIntegrable.bijOn_normalizedExtremalMonomial_smul (hM : IsIntegrable D q M)
+    (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) :
+    Set.BijOn (normalizedExtremalMonomial D q lam ω • · : M → M) (weightSpace D q M lam)
+      (weightSpace D q M (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam)) := by
+  have h := hM.bijOn_extremalMonomial_smul hlam hω hgen
+  have hc : q ^ extremalExponent D lam ω ≠ 0 := by
+    cases ω with
+    | nil => simp
+    | cons i ω => exact pow_ne_zero _ (ne_zero_pow (D.symmetrizer_pos i).ne' (hgen i).ne_zero)
+  have hsmul (N : Submodule K M) :
+      Set.BijOn (q ^ extremalExponent D lam ω • · : M → M) N N :=
+    ⟨fun x hx => N.smul_mem _ hx, (smul_right_injective M hc).injOn, fun x hx =>
+      ⟨(q ^ extremalExponent D lam ω)⁻¹ • x, N.smul_mem _ hx, smul_inv_smul₀ hc x⟩⟩
+  exact ((hsmul _).comp h).congr fun x hx => (normalizedExtremalMonomial_smul hlam hω hx).symm
 
 /-- The extremal vector of a nonzero `u ∈ M_λ` for a reduced word is nonzero, if `λ` is dominant,
 `M` is integrable and all `qᵢ` are generic. -/

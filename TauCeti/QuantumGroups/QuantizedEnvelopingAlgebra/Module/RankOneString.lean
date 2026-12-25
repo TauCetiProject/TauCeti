@@ -59,6 +59,8 @@ integrable modules behind Lusztig's braid operators on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_eq_zero_of_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
   vectors for the rank-one subalgebra.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_normalizedF_smul_reflection`:
+  `fᵢ^(p) x = qᵢ^p Fᵢ^(p) x` for `x ∈ M_λ`, if `p = ⟨λ, hᵢ⟩ ≥ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_normalizedF_iff`: rescaling turns a
   decomposition for `Fᵢ` into one for `fᵢ` and back.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot`: for generic `qᵢ`, if `M_λ`
@@ -815,6 +817,26 @@ theorem quantumDividedPower_normalizedF_smul {n : ℕ} {w : M} (hw : w ∈ weigh
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • w := by
   rw [quantumDividedPower_normalizedF, smul_assoc, mul_smul,
     pow_smul_eq_of_smul_eq (simpleK_smul_of_mem_weightSpace hw i) n, smul_comm _ (_ ^ n), smul_smul]
+
+/-- On `M_μ` with `p = ⟨μ, hᵢ⟩ ≥ 0`, the divided powers `fᵢ^(p)` and `Fᵢ^(p)`, which map to the
+reflected weight space, differ by the factor `qᵢ^p`. For `p < 0` the exponent is replaced by `0`. -/
+theorem quantumDividedPower_normalizedF_smul_reflection {mu : X} {x : M}
+    (hx : x ∈ weightSpace D q M mu) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i)
+        (D.pairing mu (D.coroot i)).toNat • x =
+      (q ^ D.symmetrizer i) ^ (D.pairing mu (D.coroot i)).toNat •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
+          (D.pairing mu (D.coroot i)).toNat • x := by
+  rcases le_total (D.pairing mu (D.coroot i)) 0 with h | h
+  · simp [Int.toNat_of_nonpos h]
+  obtain ⟨p, hp⟩ := Int.eq_ofNat_of_zero_le h
+  rw [quantumDividedPower_normalizedF_smul i hx, hp, Int.toNat_natCast, zpow_natCast]
+  congr 1
+  rcases eq_or_ne (q ^ D.symmetrizer i) 0 with h0 | h0
+  · rcases p with _ | _ | p <;> simp [h0]
+  · rw [inv_pow, inv_mul_eq_iff_eq_mul₀ (pow_ne_zero _ h0), ← pow_mul, ← pow_add]
+    congr 1
+    cases p <;> simp; ring
 
 /-- On `M_(λ+nαᵢ)`, `fᵢ^(n) w = c Fᵢ^(n) w` with `c = stringScalar D q i λ n`. -/
 theorem quantumDividedPower_normalizedF_smul_eq_stringScalar {n : ℕ} {w : M}
