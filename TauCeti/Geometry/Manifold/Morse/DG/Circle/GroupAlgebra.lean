@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.DG.Circle.Basic
+public import TauCeti.Geometry.Manifold.Morse.DG.Circle.Signed
 public import TauCeti.Algebra.Homology.DG.Twisted.TwoGenerators
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Algebra.MonoidAlgebra.Basic
@@ -54,7 +54,9 @@ So the homology of the twisted complex over the group ring is `R`, in the degree
 and every cycle whose coefficient at the minimum has augmentation zero is a boundary: this is the
 hypothesis `hres` for the circle. Unlike the same computation with coefficients in the loop
 chains (`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_circleCos`), it needs no
-asphericity of `Y`.
+asphericity of `Y`. The integral representing chain systems, which give each trajectory its sign
+for orientations of the unstable manifolds, satisfy the condition on `S`
+(`TauCeti.IsAdaptedPseudoGradient.exists_zeroEquiv_chain_circleCos_eq`).
 
 ## Main results
 
@@ -69,6 +71,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   coefficient at the minimum has augmentation zero is a boundary.
 * `exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circleCos_of_homotopicRel`:
   the same for `Y = S¹` and `θ` homotopic to the identity relative to `0`.
+* `exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circleCos_of_trajectorySign`:
+  the same when `S` gives each trajectory its sign for orientations of the unstable manifolds.
 
 ## References
 
@@ -243,6 +247,42 @@ theorem exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circle
   exact hX.exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circleCos hdense hθ hc
     S hind hS₁ hS₂ hr (ht.symm ▸ zpowers_fundamentalGroupHom_circleCosLoop)
     (ht.symm ▸ not_isOfFinOrder_fundamentalGroupHom_circleCosLoop) hv hε
+
+/-- **The twisted complex of the circle over `R[π₁(S¹, 0)]` is acyclic away from the minimum, for
+the integral representing chain systems.** Let `θ` be a self-map of the circle homotopic to the
+identity relative to `0` and sending both critical points of the cosine to `0`, and let `S`, graded
+by the Morse index, give each trajectory between critical points of consecutive index its sign for
+orientations `𝔬` of the unstable manifolds, as some chain system does
+(`TauCeti.IsAdaptedPseudoGradient.exists_twistingChainSystem_circleCos`). Then every cycle of the
+twisted complex over `R[π₁(S¹, 0)]` of the truncated Barraud–Cornea cocycle whose coefficient at
+the minimum has augmentation zero is a boundary: the two trajectories from the maximum to the
+minimum then carry opposite unit coefficients. -/
+theorem
+  exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circleCos_of_trajectorySign
+    (hθ' : θ.HomotopicRel (ContinuousMap.id _) {0}) (𝔬 : MorseOrientation circleCos X)
+    (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ) circleCos ↦
+      (manifoldMorseIndex 𝓘(ℝ) circleCos x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
+    (hS : ∀ {x y : criticalPoints 𝓘(ℝ) circleCos}
+      (hxy : manifoldMorseIndex 𝓘(ℝ) circleCos x = manifoldMorseIndex 𝓘(ℝ) circleCos y + 1) (w),
+      NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w =
+        hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
+          ((hX.isMorseSmale_of_finrank_eq_one isMorse_circleCos
+            (Module.finrank_self ℝ)).morseBrokenTrajectorySpaceEquivSlice isMorse_circleCos
+            (hdense x y) hxy w))
+    {v : criticalPoints 𝓘(ℝ) circleCos → MonoidAlgebra R (FundamentalGroup (AddCircle (2 * π)) 0)}
+    (hv : twistedDifferential ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).map
+        (loopChainToGroupAlgebraDGAlgHom (AddCircle (2 * π)) 0 R)).m
+        (trivialGrading R (MonoidAlgebra R (FundamentalGroup (AddCircle (2 * π)) 0))) 0 v = 0)
+    (hε : MonoidAlgebra.augmentation R (FundamentalGroup (AddCircle (2 * π)) 0)
+      (v circleCosMinCrit) = 0) :
+    ∃ w, twistedDifferential ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).map
+        (loopChainToGroupAlgebraDGAlgHom (AddCircle (2 * π)) 0 R)).m
+        (trivialGrading R (MonoidAlgebra R (FundamentalGroup (AddCircle (2 * π)) 0))) 0 w = v := by
+  obtain ⟨r, hr₁, hr₂⟩ := hX.exists_zeroEquiv_chain_circleCos_eq hdense hc 𝔬 S
+    fun _ _ hxy w ↦ hS hxy w
+  exact
+    hX.exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circleCos_of_homotopicRel
+      hdense hθ hc S hθ' (by simp) hr₁ hr₂ (r.isUnit.map (Int.castRingHom R)) hv hε
 
 end IsAdaptedPseudoGradient
 

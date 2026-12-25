@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopfAlgebra.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Shear
 
 /-!
 # Antipode identities for comodules over a commutative Hopf algebra
@@ -80,30 +80,40 @@ section CommHopfAlgebra
 
 variable [CommSemiring H] [HopfAlgebra R H] [Comodule R H N]
 
+variable (R H N) in
+/-- `TauCeti.Comodule.mulCoact` as a linear equivalence, with inverse `n ⊗ h ↦ ∑ S n₁ h ⊗ n₀`. -/
+noncomputable def mulCoactEquiv : H ⊗[R] N ≃ₗ[R] N ⊗[R] H :=
+  (TensorProduct.comm R H N).trans (twistEquiv (M := N) (Algebra.lmul R H))
+
+@[simp]
+theorem coe_mulCoactEquiv : (mulCoactEquiv R H N : H ⊗[R] N →ₗ[R] N ⊗[R] H) = mulCoact R H N := by
+  apply TensorProduct.ext'
+  intro h n
+  simp only [LinearEquiv.coe_toLinearMap, mulCoactEquiv, LinearEquiv.trans_apply,
+    TensorProduct.comm_tmul, twistEquiv_apply, twist_tmul, mulCoact_tmul]
+  induction coact (R := R) (C := H) n with
+  | add s t hs ht => simp only [map_add, hs, ht]
+  | tmul n c => simp [mul_comm]
+
+@[simp]
+theorem mulCoactEquiv_apply (t : H ⊗[R] N) : mulCoactEquiv R H N t = mulCoact R H N t :=
+  LinearMap.congr_fun coe_mulCoactEquiv t
+
+@[simp]
+theorem mulCoactEquiv_symm_tmul (n : N) (h : H) :
+    (mulCoactEquiv R H N).symm (n ⊗ₜ h) =
+      antipodeShear R H N (Comodule.coact (R := R) (C := H) n ⊗ₜ h) := by
+  simp only [mulCoactEquiv, LinearEquiv.symm_trans_apply, twistEquiv_symm_apply, twist_tmul]
+  induction coact (R := R) (C := H) n with
+  | add s t hs ht => simp only [map_add, TensorProduct.add_tmul, hs, ht]
+  | tmul n c => simp
+
 /-- `∑ (1 ⊗ S n₁ h) • coact n₀ = n ⊗ h`: the map `n ⊗ h ↦ ∑ S n₁ h ⊗ n₀` is a right inverse of
 `TauCeti.Comodule.mulCoact`. -/
 theorem mulCoact_antipodeShear_coact (n : N) (h : H) :
     mulCoact R H N (antipodeShear R H N (Comodule.coact (R := R) (C := H) n ⊗ₜ h)) =
       n ⊗ₜ h := by
-  -- `(m ⊗ c) ⊗ d ↦ m ⊗ h (c S d)`, to be evaluated on `(coact ⊗ id) (coact n) = ∑ n₀ ⊗ Δ n₁`.
-  let K : (N ⊗[R] H) ⊗[R] H →ₗ[R] N ⊗[R] H :=
-    (LinearMap.mulLeft R h ∘ₗ LinearMap.mul' R H ∘ₗ
-      (HopfAlgebra.antipode R).lTensor H).lTensor N ∘ₗ (TensorProduct.assoc R N H H).toLinearMap
-  have hK (t : N ⊗[R] H) : mulCoact R H N (antipodeShear R H N (t ⊗ₜ h)) =
-      K ((Comodule.coact (R := R) (C := H)).rTensor H t) := by
-    induction t with
-    | add t t' ht ht' => simp only [TensorProduct.add_tmul, map_add, ht, ht']
-    | tmul m c =>
-      rw [antipodeShear_tmul, mulCoact_tmul, LinearMap.rTensor_tmul]
-      induction Comodule.coact (R := R) (C := H) m with
-      | add t t' ht ht' => simp only [TensorProduct.add_tmul, map_add, ht, ht']
-      | tmul m' c' => simp [K, mul_comm]
-  rw [hK, ← (TensorProduct.assoc R N H H).symm_apply_apply
-    ((Comodule.coact (R := R) (C := H)).rTensor H (Comodule.coact n)), Comodule.coassoc_apply]
-  simp only [K, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-    ← LinearMap.lTensor_comp_apply, LinearMap.comp_assoc, HopfAlgebra.mul_antipode_lTensor_comul]
-  rw [← LinearMap.comp_assoc, LinearMap.lTensor_comp_apply, Comodule.lTensor_counit_coact]
-  simp
+  rw [← mulCoactEquiv_symm_tmul, ← mulCoactEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- The antipode shear of `(1 ⊗ h) • coact m = ∑ m₀ ⊗ h m₁` is `∑ S m₁ h m₂ ⊗ m₀ = h ⊗ m`: the map
 `n ⊗ h ↦ ∑ S n₁ h ⊗ n₀` is a left inverse of `TauCeti.Comodule.mulCoact`. -/
@@ -111,53 +121,13 @@ theorem antipodeShear_mulCoact (h : H) (m : N) :
     antipodeShear R H N
         ((Comodule.coact (R := R) (C := H)).rTensor H (mulCoact R H N (h ⊗ₜ m))) =
       h ⊗ₜ[R] m := by
-  have hshear : antipodeShear R H N ∘ₗ (LinearMap.mulLeft R h).lTensor (N ⊗[R] H) ∘ₗ
-      (TensorProduct.assoc R N H H).symm.toLinearMap =
-      (LinearMap.mulLeft R h ∘ₗ LinearMap.mul' R H ∘ₗ
-        (HopfAlgebra.antipode R).rTensor H).rTensor N ∘ₗ
-          (TensorProduct.comm R N (H ⊗[R] H)).toLinearMap := by
-    refine TensorProduct.ext_threefold' fun n x y ↦ ?_
-    simp [antipodeShear, mul_left_comm]
-  rw [mulCoact_tmul, ← LinearMap.comp_apply (g := (LinearMap.mulLeft R h).lTensor N),
-    LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
-    ← (TensorProduct.assoc R N H H).symm_apply_apply
-      ((Comodule.coact (R := R) (C := H)).rTensor H (Comodule.coact m)), Comodule.coassoc_apply]
-  have := congr($hshear ((Coalgebra.comul (R := R) (A := H)).lTensor N (Comodule.coact m)))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at this
-  have hm : m = TensorProduct.rid R N ((Coalgebra.counit (R := R) (A := H)).lTensor N
-      (Comodule.coact (R := R) (C := H) m)) := by simp
-  rw [this]
-  conv_rhs => rw [hm]
-  induction Comodule.coact (R := R) (C := H) m with
-  | add t t' ht ht' => simp only [map_add, ht, ht', TensorProduct.tmul_add]
-  | tmul n c =>
-    simp [HopfAlgebra.mul_antipode_rTensor_comul_apply, ← Algebra.commutes, ← Algebra.smul_def,
-      TensorProduct.smul_tmul]
-
-variable (R H N) in
-/-- `TauCeti.Comodule.mulCoact` as a linear equivalence, with inverse `n ⊗ h ↦ ∑ S n₁ h ⊗ n₀`. -/
-noncomputable def mulCoactEquiv : H ⊗[R] N ≃ₗ[R] N ⊗[R] H :=
-  LinearEquiv.ofLinearMap (mulCoact R H N)
-    (antipodeShear R H N ∘ₗ (Comodule.coact (R := R) (C := H)).rTensor H)
-    (TensorProduct.ext' fun n h ↦ by
-      simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.id_apply,
-        mulCoact_antipodeShear_coact])
-    (TensorProduct.ext' fun h m ↦ by
-      simp only [LinearMap.comp_apply, LinearMap.id_apply, antipodeShear_mulCoact])
-
-@[simp]
-theorem coe_mulCoactEquiv : (mulCoactEquiv R H N : H ⊗[R] N →ₗ[R] N ⊗[R] H) = mulCoact R H N :=
-  (rfl)
-
-@[simp]
-theorem mulCoactEquiv_apply (t : H ⊗[R] N) : mulCoactEquiv R H N t = mulCoact R H N t :=
-  (rfl)
-
-@[simp]
-theorem mulCoactEquiv_symm_tmul (n : N) (h : H) :
-    (mulCoactEquiv R H N).symm (n ⊗ₜ h) =
-      antipodeShear R H N (Comodule.coact (R := R) (C := H) n ⊗ₜ h) :=
-  (rfl)
+  have inv (t : N ⊗[R] H) :
+      antipodeShear R H N ((coact (R := R) (C := H)).rTensor H t) =
+        (mulCoactEquiv R H N).symm t := by
+    induction t with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul n c => rw [LinearMap.rTensor_tmul, mulCoactEquiv_symm_tmul]
+  rw [inv, ← mulCoactEquiv_apply, LinearEquiv.symm_apply_apply]
 
 end CommHopfAlgebra
 

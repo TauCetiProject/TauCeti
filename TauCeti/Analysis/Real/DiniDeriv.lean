@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Algebra.Group.Order
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.LinearAlgebra.AffineSpace.Slope
 import TauCeti.Topology.Bases
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Dini derivatives of real functions
@@ -20,8 +22,12 @@ The four one-sided Dini derivatives are the `limsup` and `liminf` of the
 The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
 `hasDerivWithinAt_Iio_iff_dini` combine to give `hasDerivAt_iff_dini`:
 the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
+An upper one other than `⊤` and a lower one other than `⊥` on the same side bound the slopes there:
+`exists_eventually_abs_sub_le_of_limsup_slope_ne_top_of_liminf_slope_ne_bot`.
 The theorem `measurable_dini_of_continuous` proves Borel measurability for continuous functions
 using semicontinuity of the slope bounds over fixed sets of increments.
+The lower Dini derivatives of a difference are bounded below in
+`lowerRightDini_sub_upperRightDini_le` and `lowerLeftDini_sub_upperLeftDini_le`.
 Dini's bounds theorem identifies the supremum and the infimum of each Dini derivative over an
 interval with those of the secant slopes in it: `iSup_upperRightDini_eq_iSup_slope`,
 `iSup_lowerRightDini_eq_iSup_slope`, `iInf_upperRightDini_eq_iInf_slope` and
@@ -38,6 +44,7 @@ Young’s theorems `countable_setOf_upperRightDini_lt_lowerLeftDini` and
 derivative from one side is strictly below the lower derivative from the other, including when one
 or both derivatives are infinite. Negation interchanges upper and lower derivatives on each side:
 `upperRightDini_neg`, `lowerRightDini_neg`, `upperLeftDini_neg`, and `lowerLeftDini_neg`.
+The lower Dini derivatives are superadditive (`le_lowerRightDini_add`, `le_lowerLeftDini_add`).
 
 The four definitions adapt the Dini derivatives in `CKMA/Analysis/Real/Dini/Basic.lean` from
 [lean-CKMA](https://github.com/bjbraams/lean-CKMA) (commit `f4bd822`, Apache 2.0).
@@ -143,6 +150,32 @@ theorem lowerLeftDini_le_upperLeftDini (f : ℝ → ℝ) (x : ℝ) :
   rw [lowerLeftDini_def, upperLeftDini_def]
   exact Filter.liminf_le_limsup
 
+/-- The lower right Dini derivative is superadditive, with the `EReal` convention `⊥ + ⊤ = ⊥`. -/
+theorem le_lowerRightDini_add (f g : ℝ → ℝ) (x : ℝ) :
+    lowerRightDini f x + lowerRightDini g x ≤ lowerRightDini (f + g) x := by
+  simp only [lowerRightDini_def]
+  refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
+  rw [Pi.add_apply, slope_add, EReal.coe_add]
+
+/-- The lower left Dini derivative is superadditive, with the `EReal` convention `⊥ + ⊤ = ⊥`. -/
+theorem le_lowerLeftDini_add (f g : ℝ → ℝ) (x : ℝ) :
+    lowerLeftDini f x + lowerLeftDini g x ≤ lowerLeftDini (f + g) x := by
+  simp only [lowerLeftDini_def]
+  refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
+  rw [Pi.add_apply, slope_add, EReal.coe_add]
+
+/-- If along a filter `l` the `limsup` of the slopes of `f` at `x` is not `⊤` and their `liminf` is
+not `⊥`, then `|f y - f x| ≤ C * |y - x|` for some constant `C`, eventually along `l`. For `𝓝[>] x`
+and `𝓝[<] x` the two conditions are on the right and on the left Dini derivatives at `x`. -/
+theorem exists_eventually_abs_sub_le_of_limsup_slope_ne_top_of_liminf_slope_ne_bot
+    {f : ℝ → ℝ} {x : ℝ} {l : Filter ℝ} (hu : limsup (fun y ↦ (slope f x y : EReal)) l ≠ ⊤)
+    (hl : liminf (fun y ↦ (slope f x y : EReal)) l ≠ ⊥) :
+    ∃ C : ℝ, ∀ᶠ y in l, |f y - f x| ≤ C * |y - x| := by
+  obtain ⟨C, hC⟩ := EReal.isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot hu hl
+  refine ⟨C, (eventually_map.1 hC).mono fun y hy ↦ ?_⟩
+  rw [← vsub_eq_sub (f y), ← sub_smul_slope, smul_eq_mul, abs_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_right hy (abs_nonneg _)
+
 /-- A real function has derivative `d` from the right at `x` exactly when both right Dini
 derivatives equal `(d : EReal)`. -/
 theorem hasDerivWithinAt_Ioi_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
@@ -196,6 +229,18 @@ theorem hasDerivAt_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
 @[simp] theorem upperLeftDini_neg (f : ℝ → ℝ) (x : ℝ) :
     upperLeftDini (-f) x = -lowerLeftDini f x := by
   simpa only [neg_neg] using congrArg Neg.neg (lowerLeftDini_neg (-f) x).symm
+
+/-- The lower right Dini derivative of `f - g` is at least the lower right Dini derivative of `f`
+minus the upper right one of `g`. There is no side condition: in `EReal`, `⊤ - ⊤ = ⊥ - ⊥ = ⊥`. -/
+theorem lowerRightDini_sub_upperRightDini_le (f g : ℝ → ℝ) (x : ℝ) :
+    lowerRightDini f x - upperRightDini g x ≤ lowerRightDini (f - g) x := by
+  simpa only [sub_eq_add_neg, lowerRightDini_neg] using le_lowerRightDini_add f (-g) x
+
+/-- The lower left Dini derivative of `f - g` is at least the lower left Dini derivative of `f`
+minus the upper left one of `g`. There is no side condition: in `EReal`, `⊤ - ⊤ = ⊥ - ⊥ = ⊥`. -/
+theorem lowerLeftDini_sub_upperLeftDini_le (f g : ℝ → ℝ) (x : ℝ) :
+    lowerLeftDini f x - upperLeftDini g x ≤ lowerLeftDini (f - g) x := by
+  simpa only [sub_eq_add_neg, lowerLeftDini_neg] using le_lowerLeftDini_add f (-g) x
 
 /-- Young’s countability theorem: the upper right Dini derivative is strictly below the
 lower left Dini derivative at only countably many points (Thomson, §59). -/

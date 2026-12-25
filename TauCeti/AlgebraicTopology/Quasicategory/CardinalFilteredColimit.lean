@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Presentable.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.CardinalFiltered
+import Mathlib.Data.Set.Finite.Lattice
+import TauCeti.SetTheory.Cardinal.AlephOne
 
 /-!
 # Cardinal filtered colimits in quasicategories
@@ -35,6 +37,15 @@ this is the existence of colimits of `κ`-filtered diagrams in `P` in the sense 
 `CategoryTheory.HasCardinalFilteredColimits`
 (`SSet.hasCardinalFilteredColimits_nerve_iff_hasCardinalFilteredColimits`).
 
+A `κ`-filtered diagram in a preorder `P` with fewer than `κ` elements attains a greatest value,
+which every monotone map preserves. So every map from the nerve of `P` to the nerve of a preorder
+preserves `κ`-filtered colimits
+(`SSet.preservesCardinalFilteredColimits_nerve_of_hasCardinalLT`). The cardinal matters: the
+monotone map `(⊤ ≤ ·) : WithTop ℕ → Prop`, which sends only `⊤` to `True`, preserves `ℵ₁`-filtered
+colimits, as its source is countable (`SSet.preservesCardinalFilteredColimits_aleph_one_nerve`), but
+not `ℵ₀`-filtered colimits, as `⊤` is the colimit of the natural numbers
+(`SSet.not_preservesCardinalFilteredColimits_aleph0_nerveMap_top_le`).
+
 ## Main declarations
 
 * `SSet.HasCardinalFilteredColimits C κ`: the simplicial set `C` has `κ`-filtered colimits.
@@ -50,6 +61,10 @@ this is the existence of colimits of `κ`-filtered diagrams in `P` in the sense 
   of a preorder.
 * `SSet.hasCardinalFilteredColimits_nerve_iff_hasCardinalFilteredColimits`: the comparison with
   Mathlib's `κ`-filtered colimits for the nerve of a preorder.
+* `SSet.preservesCardinalFilteredColimits_nerve_of_hasCardinalLT`: a map from the nerve of a
+  preorder with fewer than `κ` elements to the nerve of a preorder preserves `κ`-filtered colimits.
+* `SSet.not_preservesCardinalFilteredColimits_aleph0_nerveMap_top_le`: a map from the nerve of a
+  countable preorder that does not preserve `ℵ₀`-filtered colimits.
 * `SSet.hasCardinalFilteredColimits_nerve_discrete`: the nerve of a discrete category has
   `κ`-filtered colimits for `κ > 2`.
 
@@ -60,7 +75,7 @@ this is the existence of colimits of `κ`-filtered diagrams in `P` in the sense 
 
 public section
 
-open CategoryTheory Limits Opposite Simplicial
+open CategoryTheory Limits Opposite Simplicial Cardinal
 
 universe w u
 
@@ -158,7 +173,7 @@ instance hasCardinalFilteredColimits_stdSimplex_zero :
 
 section Preorder
 
-variable {P : Type u} [Preorder P]
+variable {P Q : Type u} [Preorder P] [Preorder Q]
 
 /-- The nerve of a preorder `P` has `κ`-filtered colimits exactly when every `w`-small subset `s`
 of `P` that is `κ`-directed, in the sense that its subsets with fewer than `κ` elements are bounded
@@ -184,13 +199,11 @@ theorem hasCardinalFilteredColimits_nerve_iff :
     exact (coslice.exists_isColimit_iff_exists_isLUB ι).1
       (HasCardinalFilteredColimits.exists_isColimit κ ι)
   · -- The vertices of a `κ`-filtered diagram form a `κ`-directed subset: fewer than `κ` of them
-    -- have edges to a common vertex.
+    -- are bounded by a common one.
     have : Small.{w} (K _⦋0⦌) := small_of_injective (sigma_mk_injective (β := fun n : ℕ ↦ K _⦋n⦌))
     refine (coslice.exists_isColimit_iff_exists_isLUB p).2 (h _ inferInstance fun t ht ↦ ?_)
-    choose k hk using fun x : t ↦ x.val.property
-    obtain ⟨z, hz⟩ := IsCardinalFiltered.exists_edge (K := K) ht k
-    exact ⟨⟨_, z, rfl⟩, fun x hx ↦
-      (hk ⟨x, hx⟩).symm.trans_le (nerve.le_of_edge p (hz ⟨x, hx⟩).some)⟩
+    obtain ⟨z, hz⟩ := IsCardinalFiltered.exists_forall_le_nerveEquiv p ht (↑)
+    exact ⟨⟨_, z, rfl⟩, fun x hx ↦ hz ⟨x, hx⟩⟩
 
 /-- For a regular cardinal `κ`, the nerve of a preorder `P` has `κ`-filtered colimits exactly when
 `P` has colimits of all `κ`-filtered diagrams in the sense of Mathlib's
@@ -216,6 +229,60 @@ theorem hasCardinalFilteredColimits_nerve_iff_hasCardinalFilteredColimits (κ : 
     have := hasColimitsOfShape_of_equivalence (C := P) e.symm
     simpa using
       (Preorder.hasColimit_iff_hasLUB (Subtype.val_monotone (· ∈ s)).functor).1 inferInstance
+
+/-- Let `P` be a preorder with fewer than `κ` elements. Every map from the nerve of `P` to the nerve
+of a preorder preserves `κ`-filtered colimits: a `κ`-filtered diagram in `P` attains a greatest
+value, and monotone maps preserve greatest values. -/
+theorem preservesCardinalFilteredColimits_nerve_of_hasCardinalLT (hP : HasCardinalLT P κ)
+    (f : nerve P ⟶ nerve Q) : PreservesCardinalFilteredColimits f κ where
+  isColimit_map K _ _ p q h c hc := by
+    rw [coslice.isColimit_iff_isLUB] at hc
+    rw [coslice.isColimit_map_iff_isLUB]
+    -- The values of `p` are bounded by its value at some vertex `z`, being fewer than `κ`.
+    obtain ⟨z, hz⟩ := IsCardinalFiltered.exists_forall_le_nerveEquiv p
+      (hP.of_injective _ Subtype.val_injective) id
+    -- So the value of `p` at `z` is the greatest one, and the cone point of `c` lies below it.
+    have hcz : nerveEquiv ((coslice.π p).app _ c) ≤ nerveEquiv (p.app _ z) :=
+      hc.2 fun x hx ↦ hz ⟨x, hx⟩
+    -- The map `f` is monotone on vertices.
+    have hf {a b : (nerve P) _⦋0⦌} (hab : nerveEquiv a ≤ nerveEquiv b) :
+        nerveEquiv (f.app _ a) ≤ nerveEquiv (f.app _ b) :=
+      nerve.le_of_edge f (nerve.homEquiv.symm (homOfLE hab))
+    refine ⟨?_, fun b hb ↦ (hf hcz).trans (hb ⟨z, rfl⟩)⟩
+    rintro _ ⟨y, rfl⟩
+    exact hf (hc.1 ⟨y, rfl⟩)
+
+/-- Every map from the nerve of a countable preorder to the nerve of a preorder preserves
+`ℵ₁`-filtered colimits. -/
+theorem preservesCardinalFilteredColimits_aleph_one_nerve [Countable P] (f : nerve P ⟶ nerve Q) :
+    PreservesCardinalFilteredColimits f ℵ₁ :=
+  preservesCardinalFilteredColimits_nerve_of_hasCardinalLT
+    ((TauCeti.hasCardinalLT_aleph_one_iff P).2 inferInstance) f
+
+/-- A map from the nerve of a countable preorder need not preserve `ℵ₀`-filtered colimits, although
+it preserves `ℵ₁`-filtered ones (`SSet.preservesCardinalFilteredColimits_aleph_one_nerve`). The
+monotone map `(⊤ ≤ ·) : WithTop ℕ → Prop`, which sends only `⊤` to `True`, induces a map of nerves
+that does not preserve the colimit `⊤` of the natural numbers, which are all sent to `False`. -/
+theorem not_preservesCardinalFilteredColimits_aleph0_nerveMap_top_le :
+    ¬ PreservesCardinalFilteredColimits
+      (nerveMap (monotone_le (x := (⊤ : WithTop ℕ))).functor) aleph0.{w} := by
+  intro H
+  -- The diagram of the natural numbers in `WithTop ℕ`.
+  let p : nerve ℕ ⟶ nerve (WithTop ℕ) := nerveMap WithTop.coe_mono.functor
+  have : (nerve ℕ).IsCardinalFiltered aleph0.{w} := isCardinalFiltered_nerve_iff.2 fun s hs ↦
+    Set.Finite.bddAbove ((hasCardinalLT_aleph0_iff s).1 hs)
+  -- The top element is the least upper bound of the natural numbers.
+  have hlub : IsLUB (Set.range fun k : (nerve ℕ) _⦋0⦌ ↦ nerveEquiv (p.app _ k)) ⊤ :=
+    ⟨fun _ _ ↦ le_top, fun b hb ↦ top_le_iff.2 <| WithTop.eq_top_iff_forall_ge.2 fun n ↦
+      hb ⟨nerveEquiv.symm n, by simp [p]⟩⟩
+  obtain ⟨c, hc⟩ := (coslice.exists_isColimit_iff_exists_isLUB p).2 ⟨_, hlub⟩
+  -- If the map preserved this colimit, `True` would be the least upper bound of copies of `False`.
+  have hc' := (coslice.isColimit_map_iff_isLUB _ _ _ c).1 (H.isColimit_map (Category.id_comp _) hc)
+  have htop := ((coslice.isColimit_iff_isLUB p c).1 hc).unique hlub
+  simp only [p, nerveEquiv_nerveMap_app, htop, Monotone.functor_obj] at hc'
+  have hle : ((⊤ : WithTop ℕ) ≤ ⊤) ≤ False :=
+    (isLUB_le_iff hc').2 (by rintro _ ⟨k, rfl⟩; simp)
+  exact hle le_rfl
 
 end Preorder
 

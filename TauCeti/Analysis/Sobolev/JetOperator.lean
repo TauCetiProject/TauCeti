@@ -67,13 +67,15 @@ and `‖C‖` (`TauCeti.norm_le_norm_firstOrderJetCoeff_left`,
 `‖A - A'‖ + ‖C - C'‖` when `A` and `C` are replaced by `A'` and `C'`
 (`TauCeti.norm_firstOrderJetCoeff_sub_le`; for `A = A'`,
 `TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`; conversely `‖A - A'‖` is at most
-the change of the field, `TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub`; this controls
+the change of the field, `TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub`, and so is `‖C - C'‖`,
+`TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub_right`; this controls
 fields rotated by maps `P` built from the leading coefficient,
 `TauCeti.norm_sub_le_of_comp_firstOrderJetCoeff`), and which depends
 continuously on `A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). For an essentially
 bounded `C(z)`, the field of `∂s + A ∂t + C(z)` is in `L^∞`
-(`TauCeti.memLp_top_firstOrderJetCoeff`). The field `(J, J'(·) b + G)` of a linearized operator
-is bounded by `1 + ‖J‖ + ‖J'‖ ‖b‖ + ‖G‖` (`TauCeti.norm_firstOrderJetCoeff_flip_add_le`).
+(`TauCeti.memLp_top_firstOrderJetCoeff`; for `C(s, t) = -λ(s)` with `λ` bounded and measurable,
+`TauCeti.memLp_top_firstOrderJetCoeff_neg_smul`). The field `(J, J'(·) b + G)` of a linearized
+operator is bounded by `1 + ‖J‖ + ‖J'‖ ‖b‖ + ‖G‖` (`TauCeti.norm_firstOrderJetCoeff_flip_add_le`).
 Composed with bounded coefficients, continuous on a set
 carrying almost all of the measure, along an almost everywhere strongly measurable map, the field
 `(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for essentially bounded `b`
@@ -611,6 +613,15 @@ theorem norm_sub_le_norm_firstOrderJetCoeff_sub (A A' C C' : V →L[ℝ] V) :
     simpa [Prod.norm_def] using
       (firstOrderJetCoeff A C - firstOrderJetCoeff A' C').le_opNorm (0, 0, v)
 
+/-- The zeroth-order coefficients of two operators `∂s + A ∂t + C` and `∂s + A' ∂t + C'` differ by
+at most the difference of their coefficient fields on jets: `C v` is the value of the field on
+`(v, 0, 0)`. -/
+theorem norm_sub_le_norm_firstOrderJetCoeff_sub_right (A A' C C' : V →L[ℝ] V) :
+    ‖C - C'‖ ≤ ‖firstOrderJetCoeff A C - firstOrderJetCoeff A' C'‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
+    simpa [Prod.norm_def, firstOrderJetCoeff_apply] using
+      (firstOrderJetCoeff A C - firstOrderJetCoeff A' C').le_opNorm (v, 0, 0)
+
 /-- **Comparing two rotated first-order coefficient fields.** Let `F`, `F'` be first-order
 coefficient fields with leading coefficients `J`, `J'`, within `η ≤ 1` of each other, with
 `‖F'‖ ≤ B`, and let `P`, `P'` be maps, such as the rotations `a + b J` and `a + b J'` with
@@ -668,6 +679,18 @@ theorem memLp_top_firstOrderJetCoeff {α : Type*} [MeasurableSpace α] {μ : Mea
     ((memLp_top_const (1 : ℝ)).add hA.norm).add hC.norm
   exact hB.of_le hm (.of_forall fun z ↦
     (norm_firstOrderJetCoeff_le (A z) (C z)).trans (Real.le_norm_self _))
+
+/-- For a bounded measurable function `λ` of `s`, the coefficient field of `∂s + A ∂t - λ(s)` on
+jets is essentially bounded. -/
+theorem memLp_top_firstOrderJetCoeff_neg_smul {μ : Measure (ℝ × ℝ)} (A : V →L[ℝ] V)
+    {lam : ℝ → ℝ} (hlam : Measurable lam) {M : ℝ} (hM : ∀ s, ‖lam s‖ ≤ M) :
+    MemLp (fun z : ℝ × ℝ ↦ firstOrderJetCoeff A (-lam z.1 • ContinuousLinearMap.id ℝ V)) ∞ μ :=
+  memLp_top_firstOrderJetCoeff (memLp_top_const A) <| memLp_top_of_bound
+    ((hlam.comp measurable_fst).neg.aestronglyMeasurable.smul_const _)
+    (M * ‖ContinuousLinearMap.id ℝ V‖) (.of_forall fun z ↦ by
+      rw [norm_smul, norm_neg]
+      gcongr
+      exact hM z.1)
 
 /-- The coefficient field `(J, J'(·) b + G)` on jets of a linearized operator is bounded by
 `1 + C + (K B + L)` when `‖J‖ ≤ C`, `‖J'‖ ≤ K`, `‖G‖ ≤ L` and `‖b‖ ≤ B`. -/

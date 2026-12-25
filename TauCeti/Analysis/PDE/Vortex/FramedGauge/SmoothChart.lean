@@ -168,10 +168,10 @@ theorem IsSmoothVortexModuliChart.contDiffOn_trans
   have hσd : ContDiffAt ℝ ∞ (fun v ↦ (σ v).realSubRef (Nat.cast_nonneg k)) v :=
     hσc.contDiffAt (e.open_target.mem_nhds hvt)
   -- `σ` is continuous at `v`, being smooth in the real chart of `A_m^(k+1)`.
-  have hσcont : ContinuousAt σ v := by
-    have h := (continuous_ofRealSubRef (f := f) (m := m) (by exact_mod_cast (Fact.out : 1 < k))
-      (h := Nat.cast_nonneg k)).continuousAt.comp hσd.continuousAt
-    simpa only [Function.comp_def, ofRealSubRef_realSubRef] using h
+  have hσcont : ContinuousAt σ v :=
+    ((realSubRefHomeomorph (Nat.one_lt_cast.2 (Fact.out : 1 < k))
+      (h := Nat.cast_nonneg k)).comp_continuousAt_iff σ v).1 <| by
+        simpa only [Function.comp_def, coe_realSubRefHomeomorph] using hσd.continuousAt
   -- Near `v`, the transition is `F` applied to the coordinates of `σ`.
   have hev' : (e.symm.trans e') =ᶠ[𝓝 v] fun w ↦ F ((σ w).realSubRef (Nat.cast_nonneg k)) := by
     filter_upwards [hσcont.eventually hFev, (e.symm.trans e').open_source.mem_nhds hv]
@@ -221,9 +221,9 @@ private theorem exists_contDiffAt_eventually_eq_of_smul_mem_coulombSlice
             F (z.realSubRef (Nat.cast_nonneg (k + 1))) := by
   have hX : 1 < ((k + 1 : ℕ) : ℝ) := by exact_mod_cast (Fact.out : 1 < k + 1)
   set ρ : SobolevFieldSpace f m (k + 1 : ℕ) → _ := realSubRef (Nat.cast_nonneg (k + 1))
-  set ι := ofRealSubRef (f := f) (m := m) hX (h := Nat.cast_nonneg (k + 1))
+  set ι := ofRealSubRef (f := f) (m := m) (h := Nat.cast_nonneg (k + 1))
   have hρ : Continuous ρ := continuous_realSubRef _
-  have hι : Continuous ι := continuous_ofRealSubRef hX
+  have hι : Continuous ι := continuous_ofRealSubRef
   have hιρ (z) : ι (ρ z) = z := ofRealSubRef_realSubRef hX z
   -- The coordinates `w` of `g · z` and `τ` of `exp (i Φ (g · z)) · g · z`, as functions of the
   -- coordinates of `z`.

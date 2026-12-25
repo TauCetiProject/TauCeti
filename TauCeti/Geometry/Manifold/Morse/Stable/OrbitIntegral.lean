@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Local.Basic
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.ModelTransport
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
+public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Asymptotics
@@ -43,7 +44,10 @@ in `φ` (`TauCeti.IsAdaptedPseudoGradient.orbitIntegralₗ`).
 **The fundamental theorem of calculus.** For the differential of a function `ψ`, the integrand is
 the derivative of `s ↦ ψ(Φ_s y)`, and the orbit integral is the difference `ψ(q) - ψ(p)` of the
 values at the ends of the trajectory
-(`TauCeti.IsAdaptedPseudoGradient.orbitIntegral_mextDerivₗ`).
+(`TauCeti.IsAdaptedPseudoGradient.orbitIntegral_mextDerivₗ`). For a smooth function `φ ≥ 0`
+positive at a regular point `y` of `f`, the orbit integral of `φ df` through `y` is negative, since
+`f` decreases along `X`
+(`TauCeti.IsAdaptedPseudoGradient.orbitIntegral_funSMulₗ_mextDerivₗ_lt_zero`).
 
 ## Main definitions
 
@@ -60,8 +64,17 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   point and vanishing there decays exponentially along the orbits converging to it.
 * `integrable_orbitIntegrand`: a smooth `1`-form evaluated on the velocity of an orbit is
   integrable over the line.
+* `orbitIntegral_flow`: the orbit integral is the same at all points of an orbit.
+* `orbitIntegral_eq_zero_of_forall_apply_flow_eq_zero`: the orbit integral of a `1`-form vanishes
+  along an orbit on which the form vanishes.
 * `orbitIntegral_mextDerivₗ`: the orbit integral of an exact form `dψ` along a trajectory from `p`
   to `q` is `ψ(q) - ψ(p)`.
+* `intervalIntegral_orbitIntegrand_of_isPrimitiveOn`,
+  `integral_Ioi_orbitIntegrand_of_isPrimitiveOn`, `integral_Iic_orbitIntegrand_of_isPrimitiveOn`:
+  the local version, for a piece of an orbit inside the domain of a primitive `g` of `φ`, with
+  `hasDerivAt_comp_flow_of_isPrimitiveOn` computing the derivative of `g` along the orbit.
+* `orbitIntegral_funSMulₗ_mextDerivₗ_lt_zero`: the orbit integral of `φ df`, for a smooth
+  `φ ≥ 0` positive at a regular point of `f`, is negative there.
 
 ## References
 
@@ -196,6 +209,26 @@ private theorem apply_eq_zero_of_mfderiv_eq_zero (hX : IsAdaptedPseudoGradient f
   rw [hX.eq_zero_of_mfderiv_eq_zero hz]
   exact (φ.val z).map_coord_zero 0 rfl
 
+/-- Starting an orbit at `Φ_t y` instead of `y` shifts the orbit integrand by the time `t`. -/
+theorem orbitIntegrand_flow (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (t : ℝ) (y : M) (s : ℝ) :
+    hX.orbitIntegrand φ (hX.flow t y) s = hX.orbitIntegrand φ y (s + t) := by
+  rw [orbitIntegrand_apply, orbitIntegrand_apply, hX.flow.map_add]
+
+/-- **The orbit integral depends only on the orbit**: it is the same at `y` and at `Φ_t y`. -/
+@[simp]
+theorem orbitIntegral_flow (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (t : ℝ) (y : M) :
+    hX.orbitIntegral φ (hX.flow t y) = hX.orbitIntegral φ y := by
+  simp only [orbitIntegral_def, orbitIntegrand_flow]
+  exact integral_add_right_eq_self _ t
+
+/-- The orbit integral of a `1`-form vanishes along every orbit on which the form vanishes. -/
+theorem orbitIntegral_eq_zero_of_forall_apply_flow_eq_zero {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1} {y : M}
+    (hy : ∀ s, φ.val (hX.flow s y) = 0) :
+    hX.orbitIntegral φ y = 0 := by
+  rw [orbitIntegral_def]
+  refine (integral_congr_ae (Filter.Eventually.of_forall fun s ↦ ?_)).trans (integral_zero ℝ ℝ)
+  simp [orbitIntegrand_apply, hy s]
+
 /-- The orbit integrand is continuous. -/
 theorem continuous_orbitIntegrand (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (y : M) :
     Continuous (hX.orbitIntegrand φ y) :=
@@ -263,6 +296,83 @@ theorem orbitIntegral_mextDerivₗ (hf : IsMorse 𝓘(ℝ, E) f) (ψ : SmoothFor
   exact tendsto_nhds_unique
     (intervalIntegral_tendsto_integral (integrable_orbitIntegrand hf _ y) tendsto_neg_atTop_atBot
       tendsto_id) hlim
+
+/-- Along an orbit inside an open set on which `φ` has a primitive `g`, the derivative of `g` is
+the orbit integrand of `φ`. -/
+theorem hasDerivAt_comp_flow_of_isPrimitiveOn {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1} {g : M → ℝ}
+    {U : Set M} (hg : IsPrimitiveOn φ.val g U) {y : M} {s : ℝ} (hs : hX.flow s y ∈ U) :
+    HasDerivAt (fun s ↦ g (hX.flow s y)) (hX.orbitIntegrand φ y s) s := by
+  have h := Manifold.hasDerivAt_comp_curve (γ := fun s ↦ hX.flow s y)
+    ((hg.mdifferentiableOn _ hs).mdifferentiableAt (hg.isOpen.mem_nhds hs))
+    (hX.isMIntegralCurve_flow y s)
+  rwa [orbitIntegrand_apply, ← hg.mextDeriv_eq _ hs, mextDeriv_ofFunction]
+
+/-- Between two times during which an orbit stays where `φ` has a primitive `g`, the integral of
+`φ` along the orbit is the change of `g`. -/
+theorem intervalIntegral_orbitIntegrand_of_isPrimitiveOn {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1}
+    {g : M → ℝ} {U : Set M} (hg : IsPrimitiveOn φ.val g U) {y : M} {a b : ℝ}
+    (hU : ∀ s ∈ uIcc a b, hX.flow s y ∈ U) :
+    ∫ s in a..b, hX.orbitIntegrand φ y s = g (hX.flow b y) - g (hX.flow a y) :=
+  intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun s hs ↦ hasDerivAt_comp_flow_of_isPrimitiveOn hg (hU s hs))
+    ((continuous_orbitIntegrand φ y).intervalIntegrable a b)
+
+/-- If the forward orbit of a point `y` of `W^s(q)` stays where `φ` has a primitive `g`, the
+integral of `φ` along it is `g(q) - g(y)`. -/
+theorem integral_Ioi_orbitIntegrand_of_isPrimitiveOn (hf : IsMorse 𝓘(ℝ, E) f)
+    {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1} {g : M → ℝ} {U : Set M} (hg : IsPrimitiveOn φ.val g U)
+    {q y : M} (hq : q ∈ U) (hy : y ∈ hX.flow.stableSet q) (hU : ∀ s, 0 ≤ s → hX.flow s y ∈ U) :
+    ∫ s in Ioi 0, hX.orbitIntegrand φ y s = g q - g y := by
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto'
+    (fun s (hs : 0 ≤ s) ↦ hasDerivAt_comp_flow_of_isPrimitiveOn hg (hU s hs))
+    (integrable_orbitIntegrand hf φ y).integrableOn
+    (((hg.mdifferentiableOn _ hq).mdifferentiableAt
+      (hg.isOpen.mem_nhds hq)).continuousAt.tendsto.comp (Flow.mem_stableSet.1 hy))
+  simpa only [Flow.map_zero_apply] using h
+
+/-- If the backward orbit of a point `y` of `W^u(p)` stays where `φ` has a primitive `g`, the
+integral of `φ` along it is `g(y) - g(p)`. -/
+theorem integral_Iic_orbitIntegrand_of_isPrimitiveOn (hf : IsMorse 𝓘(ℝ, E) f)
+    {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1} {g : M → ℝ} {U : Set M} (hg : IsPrimitiveOn φ.val g U)
+    {p y : M} (hp : p ∈ U) (hy : y ∈ hX.flow.unstableSet p) (hU : ∀ s, s ≤ 0 → hX.flow s y ∈ U) :
+    ∫ s in Iic 0, hX.orbitIntegrand φ y s = g y - g p := by
+  have h := integral_Iic_of_hasDerivAt_of_tendsto'
+    (fun s (hs : s ≤ 0) ↦ hasDerivAt_comp_flow_of_isPrimitiveOn hg (hU s hs))
+    (integrable_orbitIntegrand hf φ y).integrableOn
+    (((hg.mdifferentiableOn _ hp).mdifferentiableAt
+      (hg.isOpen.mem_nhds hp)).continuousAt.tendsto.comp (Flow.mem_unstableSet.1 hy))
+  simpa only [Flow.map_zero_apply] using h
+
+/-- **The orbit integral of `φ df` is negative.** For a smooth function `φ ≥ 0` which is positive
+at a regular point `y` of `f`, the orbit integral of the `1`-form `φ df` through `y` is negative:
+its integrand `φ df(X)` is nowhere positive, as `f` decreases along `X`, and negative at `y`. -/
+theorem orbitIntegral_funSMulₗ_mextDerivₗ_lt_zero {f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯}
+    {hX : IsAdaptedPseudoGradient (⇑f) X} (hf : IsMorse 𝓘(ℝ, E) f)
+    {φ : C^∞⟮𝓘(ℝ, E), M; ℝ⟯} (hφ : ∀ z, 0 ≤ φ z) {y : M} (hφy : 0 < φ y)
+    (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
+    hX.orbitIntegral (SmoothForm.funSMulₗ φ (mextDerivₗ 𝓘(ℝ, E) 0 (SmoothForm.ofFunction f))) y <
+      0 := by
+  set ψ : SmoothForm 𝓘(ℝ, E) M ℝ 1 :=
+    SmoothForm.funSMulₗ φ (mextDerivₗ 𝓘(ℝ, E) 0 (SmoothForm.ofFunction f))
+  -- The integrand is `φ df(X)` along the orbit.
+  have hψ (s : ℝ) : hX.orbitIntegrand ψ y s =
+      φ (hX.flow s y) * mvfderiv 𝓘(ℝ, E) f (hX.flow s y) (X (hX.flow s y)) := by
+    have hv : (fun _ : Fin 1 ↦ X (hX.flow s y)) = ![X (hX.flow s y)] :=
+      funext fun i ↦ by fin_cases i; rfl
+    simp only [orbitIntegrand_apply, ψ, SmoothForm.coe_funSMulₗ, _root_.smul_apply, hv,
+      mextDerivₗ_zero_apply, smul_eq_mul]
+    simp [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply]
+  have hnn : 0 ≤ fun s ↦ -hX.orbitIntegrand ψ y s := fun s ↦ by
+    simp only [Pi.zero_apply]
+    rw [hψ, neg_nonneg]
+    exact mul_nonpos_of_nonneg_of_nonpos (hφ _) (hX.mvfderiv_apply_nonpos _)
+  have h0 : (0 : ℝ) ∈ Function.support fun s ↦ -hX.orbitIntegrand ψ y s := by
+    rw [Function.mem_support, hψ, Flow.map_zero_apply, neg_ne_zero]
+    exact (mul_neg_of_pos_of_neg hφy (hX.mvfderiv_apply_lt_zero y hy)).ne
+  have hpos := (integral_pos_iff_support_of_nonneg hnn (integrable_orbitIntegrand hf ψ y).neg).2
+    ((continuous_orbitIntegrand ψ y).neg.isOpen_support.measure_pos volume ⟨0, h0⟩)
+  rw [integral_neg, neg_pos] at hpos
+  rwa [orbitIntegral_def]
 
 end IsAdaptedPseudoGradient
 

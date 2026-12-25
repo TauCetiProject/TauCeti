@@ -40,6 +40,9 @@ real and symmetric about `0`.
   spectral radius of the SOR matrix.
 * `Matrix.IsConsistentlyOrdered.spectralRadius_sorMatrix_lt_one`: under the same hypotheses the
   SOR matrix has spectral radius less than one for every `0 < ω < 2`.
+* `Matrix.IsConsistentlyOrdered.spectralRadius_sorMatrix_one`: for any consistently ordered
+  matrix with nonzero diagonal entries, the Gauss–Seidel matrix has spectral radius `ρ ^ 2`,
+  where `ρ` is the spectral radius of the Jacobi matrix.
 
 ## References
 
@@ -267,5 +270,25 @@ theorem IsConsistentlyOrdered.spectralRadius_sorMatrix_lt_one (hA : A.IsConsiste
   rw [hA.spectralRadius_sorMatrix_eq hD hreal hβ h0.le h2, ENNReal.ofReal_lt_one]
   exact youngRadius_lt_one h0 h2 ENNReal.toReal_nonneg
     (ENNReal.toReal_lt_of_lt_ofReal (by simpa using hβ))
+
+/-- **The Gauss–Seidel matrix of a consistently ordered matrix.** If `A` is a consistently ordered
+complex matrix with nonzero diagonal entries, the spectral radius of its Gauss–Seidel matrix
+`sorMatrix A 1` is the square of the spectral radius of its Jacobi matrix. No hypothesis on the
+Jacobi spectrum is needed: for `ω = 1`, Young's relation says that the nonzero eigenvalues of the
+Gauss–Seidel matrix are the squares of the eigenvalues of the Jacobi matrix. -/
+theorem IsConsistentlyOrdered.spectralRadius_sorMatrix_one (hA : A.IsConsistentlyOrdered)
+    (hD : ∀ i, A i i ≠ 0) :
+    spectralRadius ℂ (sorMatrix A 1) = spectralRadius ℂ (jacobiMatrix A) ^ 2 := by
+  have hrel (lam : ℂ) : lam ∈ spectrum ℂ (sorMatrix A 1) ↔
+      ∃ μ ∈ spectrum ℂ (jacobiMatrix A), lam ^ 2 = lam * μ ^ 2 := by
+    simpa using hA.mem_spectrum_sorMatrix_iff hD 1 lam
+  simp only [spectralRadius_eq_of_unital, ENNReal.iSup₂_pow_of_ne_zero _ two_ne_zero]
+  refine le_antisymm (iSup₂_le fun lam hlam ↦ ?_) (iSup₂_le fun μ hμ ↦ ?_)
+  · obtain ⟨μ, hμ, h⟩ := (hrel lam).1 hlam
+    rcases eq_or_ne lam 0 with rfl | h0
+    · simp
+    have hlam : lam = μ ^ 2 := mul_left_cancel₀ h0 (by rw [← sq, h])
+    exact le_iSup₂_of_le μ hμ (by rw [hlam, eNorm_pow])
+  · exact le_iSup₂_of_le (μ ^ 2) ((hrel _).2 ⟨μ, hμ, by ring⟩) (by rw [eNorm_pow])
 
 end Matrix

@@ -72,7 +72,10 @@ good exactly when `⟨e, [S]⟩ ≥ -1` for every exceptional image `S`
 (`TauCeti.isGoodClass_secondPoincareDualEquiv_iff`), which is Taubes's condition on the label `e`.
 
 As in the abstract counts, the canonical class, adjunction, regularity and positivity of
-intersections are inputs here; the geometric theorems supplying them are separate.
+intersections are inputs here. For a closed four-manifold oriented by `J`, all but regularity are
+supplied in `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity` (positivity of
+intersections) and `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.CanonicalClass` (the
+canonical class and adjunction).
 
 ## Main definitions
 
@@ -223,7 +226,10 @@ variable {R : Type*} [CommSemiring R] {r : Set X → Set X → Prop} {w : Set X 
 /-- **The count vanishes in a bad class.** Suppose that the candidate images meet every
 exceptional image other than themselves nonnegatively, as positivity of intersections gives, and
 that an exceptional image is counted with multiplicity one only, `w S k = 0` for `k ≥ 2`. If `A`
-is not good, the weighted count of configurations in class `A` vanishes. -/
+is not good, the weighted count of configurations in class `A` vanishes. For the intersection form
+of a closed oriented four-manifold the positivity hypothesis follows from the adjunction formula on
+the exceptional images
+(`TauCeti.HomologicalOrientation.configurationCount_eq_zero_of_not_isGoodClass`). -/
 theorem configurationCount_eq_zero_of_not_isGoodClass
     (hpos : ∀ S ∈ exceptionalImages J B, ∀ c ∈ s, c ≠ S →
       0 ≤ B (embeddedCurveClass J c) (embeddedCurveClass J S))

@@ -173,7 +173,7 @@ theorem intervalSum_level_eq_zero (hχ : χ ≠ 1) (M : ℤ) : χ.intervalSum M 
     ← ZMod.sum_val_eq_sum_range (fun k : ℕ ↦ χ ((M : ZMod q) + 1 + k))]
   simpa only [ZMod.natCast_zmod_val, Equiv.coe_addLeft] using
     (Equiv.sum_comp (Equiv.addLeft ((M : ZMod q) + 1)) χ).trans
-      (MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero hχ)
+      (MulChar.sum_eq_zero_of_ne_one_of_isRightCancelMulZero hχ)
 
 /-- For a nonprincipal character, adding a full period to the length does not change an
 interval sum. -/

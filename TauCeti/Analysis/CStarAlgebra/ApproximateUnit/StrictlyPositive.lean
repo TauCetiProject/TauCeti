@@ -15,7 +15,6 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unique
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 import Mathlib.Analysis.InnerProductSpace.Adjoint
-import Mathlib.Analysis.InnerProductSpace.StarOrder
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -26,7 +25,6 @@ import TauCeti.Analysis.CStarAlgebra.GNS.Nondegenerate
 import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
-import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Analysis.Normed.Ring.Lipschitz
@@ -386,35 +384,6 @@ private theorem eq_zero_of_forall_re_apply_pos {h : A}
   rw [hφh, Complex.zero_re] at hlt
   exact lt_irrefl 0 hlt
 
-/-- If `0 ≤ h` is strictly positive on every nonzero positive functional of `A`, then `π h` has
-dense range in any nondegenerate Hilbert-space representation `π` of `A`. -/
-private theorem dense_range_of_forall_re_apply_pos {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (hπ : π.IsNondegenerate) {h : A} (hh : 0 ≤ h)
-    (hpos : ∀ φ : A →P[ℂ] ℂ, φ ≠ 0 → 0 < (φ h).re) :
-    Dense (Set.range (π h)) := by
-  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
-    Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
-    ContinuousLinearMap.orthogonal_range, ← ContinuousLinearMap.star_eq_adjoint, ← map_star,
-    hh.isSelfAdjoint.star_eq, Submodule.eq_bot_iff]
-  intro v hv
-  have hπhv : π h v = 0 := LinearMap.mem_ker.mp hv
-  let φv : A →P[ℂ] ℂ := PositiveContinuousLinearMap.ofClass
-    ((ContinuousLinearMap.innerPositiveLinearMap ℂ v).comp (.ofClass π))
-  have hφv_apply : ∀ b, φv b = ⟪v, π b v⟫_ℂ := fun b => by
-    simp [φv, PositiveLinearMap.ofClass]
-  have hφv0 : φv = 0 := eq_zero_of_forall_re_apply_pos hpos <| by
-    rw [hφv_apply h, hπhv, inner_zero_right]
-  refine (NonUnitalStarAlgHom.isNondegenerate_iff_forall_apply_eq_zero.mp hπ) v fun b => ?_
-  have hinner0 : ⟪π b v, π b v⟫_ℂ = 0 := by
-    have hval : ⟪v, π (star b * b) v⟫_ℂ = 0 := by
-      rw [← hφv_apply (star b * b), hφv0]
-      simp
-    rw [map_mul, map_star, ContinuousLinearMap.star_eq_adjoint, mul_apply_eq_comp,
-      ContinuousLinearMap.adjoint_inner_right] at hval
-    exact hval
-  exact inner_self_eq_zero.mp hinner0
-
 /-- If `0 ≤ h` is strictly positive on every nonzero positive functional of `A`, then in any
 nondegenerate Hilbert-space representation `π` of `A`, `π (strictlyPositiveApproximateUnit h n)`
 converges strongly to the identity. -/
@@ -424,7 +393,7 @@ private theorem tendsto_apply_strictlyPositiveApproximateUnit_of_forall_re_apply
     (hpos : ∀ φ : A →P[ℂ] ℂ, φ ≠ 0 → 0 < (φ h).re) (η : H) :
     Tendsto (fun n => π (strictlyPositiveApproximateUnit h n) η) atTop (𝓝 η) := by
   refine ContinuousLinearMap.tendsto_apply_of_dense
-    (dense_range_of_forall_re_apply_pos π hπ hh hpos) (C := 1)
+    (hπ.dense_range_of_forall_apply_eq_zero fun _ => eq_zero_of_forall_re_apply_pos hpos) (C := 1)
     (f := fun n => π (strictlyPositiveApproximateUnit h n)) (g := ContinuousLinearMap.id ℂ H)
     (.of_forall fun n =>
       (NonUnitalStarAlgHom.norm_apply_le π _).trans
@@ -565,6 +534,7 @@ theorem IsStrictlyPositive.isIncreasingApproximateUnit {h : A}
     (atTop.map (strictlyPositiveApproximateUnit h)).IsIncreasingApproximateUnit :=
   isStrictlyPositive_iff_isIncreasingApproximateUnit.mp hh
 
+omit [StarOrderedRing A] in
 /-- If `h` is strictly positive, then `π h` has dense range in any nondegenerate Hilbert-space
 representation `π` of `A`. -/
 theorem IsStrictlyPositive.dense_range_of_isNondegenerate {H : Type*}
@@ -572,7 +542,7 @@ theorem IsStrictlyPositive.dense_range_of_isNondegenerate {H : Type*}
     {h : A} (hh : CStarAlgebra.IsStrictlyPositive h)
     (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (hπ : π.IsNondegenerate) :
     Dense (Set.range (π h)) :=
-  dense_range_of_forall_re_apply_pos π hπ hh.nonneg fun _ hφ => hh.re_apply_pos_of_ne_zero hφ
+  hπ.dense_range_of_denseRange_mul_left hh.dense_range_mul_left
 
 /-- If `h` is strictly positive, then in any nondegenerate Hilbert-space representation `π` of `A`,
 `π (strictlyPositiveApproximateUnit h n)` converges strongly to the identity. -/

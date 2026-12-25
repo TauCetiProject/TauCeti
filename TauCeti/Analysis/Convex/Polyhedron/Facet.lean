@@ -103,7 +103,6 @@ theorem single_active_of_exterior_witness [Finite ι] (g : ι → (V →ᵃ[ℝ]
     rw [hf, Set.ofPred_and, SetLike.setOfPred_mem_eq, Set.ofPred_forall]
     exact A.convex.inter (convex_iInter fun j => (convex_Iic (0 : ℝ)).affine_preimage (g j))
   obtain ⟨q, hq, hqzero⟩ := hconv.exists_mem_zero_iff_forall hne g
-    (fun j y hy => (hf ▸ hy).2 j)
   have hqstrict (j : ι) : g j q < 0 := by
     refine lt_of_le_of_ne ((hf ▸ hq).2 j) fun hz => ?_
     obtain ⟨x, hxA, hx, _⟩ := hw j
@@ -227,8 +226,7 @@ namespace IsConvexPolyhedron
 
 open Filter Topology
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  {P F : Set V} [FiniteDimensional ℝ (vectorSpan ℝ P)]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {P F : Set V}
 
 /-- Near an intrinsic interior point of an exposed facet, a polyhedron is a closed half-space
 in its affine span. The inequality is given by a continuous affine map whose linear kernel

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.JordanChain.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.End.Prod
@@ -38,6 +39,10 @@ quotients: for each `r ≥ 0`, `N ^ r (F (c + r)) ⊔ F (c - r - 1) = F (c - r)`
   two steps by `N`, for which the powers of `N` induce isomorphisms between the graded pieces
   placed symmetrically about the centre `c`.
 * `Module.End.IsMonodromyFiltration.unique`: over any semiring, such a filtration is unique.
+* `Module.End.IsMonodromyFiltration.ker_pow_succ_le`: the kernel of `N ^ (r + 1)` lies in the step
+  `c + r` of a monodromy filtration centred at `c`.
+* `Module.End.IsMonodromyFiltration.monodromyFiltration_eq`: over any ring, the step `c + a` of a
+  monodromy filtration centred at `c` is given by the kernel-image formula in degree `a`.
 * `Module.End.IsMonodromyFiltration.isNilpotent`: an endomorphism with a monodromy filtration is
   nilpotent.
 * `Module.End.monodromyFiltration_prodMap`: the monodromy filtration of a product of
@@ -49,6 +54,8 @@ quotients: for each `r ≥ 0`, `N ^ r (F (c + r)) ⊔ F (c - r - 1) = F (c - r)`
 * `Module.End.isMonodromyFiltration_iff`: for a nilpotent endomorphism of a finite-dimensional
   vector space, the monodromy filtrations centred at `c` are exactly the shifted kernel-image
   filtration `a ↦ monodromyFiltration N (a - c)`.
+* `Module.End.exp_smul_apply_sub_mem_monodromyFiltration`: for a nilpotent `N`, the unipotent
+  endomorphism `exp (c N)` acts trivially on the graded pieces of the monodromy filtration.
 * `Module.End.monodromyFiltration_conj`, `Module.End.monodromyFiltration_smul` and
   `Module.End.map_monodromyFiltration_of_conj_eq_smul`: transport under conjugation, invariance
   under nonzero scalars, and stability under automorphisms that rescale `N`, such as Frobenius
@@ -305,6 +312,40 @@ theorem le_comap_pow (hF : N.IsMonodromyFiltration c F) {k : ℕ} {a b : ℤ} (h
     F a ≤ (F b).comap (N ^ k) :=
   map_le_iff_le_comap.1 ((hF.map_pow_le k a).trans (hF.monotone h))
 
+/-- The kernel of `N ^ (r + 1)` lies in the step `c + r` of a monodromy filtration, because `N ^ s`
+is injective on `gr_{c + s}` for every `s > r`. -/
+theorem ker_pow_succ_le (hF : N.IsMonodromyFiltration c F) (r : ℕ) :
+    LinearMap.ker (N ^ (r + 1)) ≤ F (c + r) := by
+  intro x hx
+  have key (n : ℕ) : x ∈ F (c + (r + n : ℕ)) → x ∈ F (c + r) := by
+    induction n with
+    | zero => exact id
+    | succ n ih =>
+      refine fun hn ↦ ih ?_
+      have h0 : (N ^ (r + (n + 1))) x = 0 := pow_map_zero_of_le (by omega) hx
+      have := (hF.inf_comap_pow (r + (n + 1))).le ⟨hn, by simp [h0]⟩
+      rwa [show c + ((r + (n + 1) : ℕ) : ℤ) - 1 = c + (r + n : ℕ) by push_cast; ring] at this
+  obtain ⟨B, hB⟩ := hF.exists_eq_top_and_eq_bot
+  exact key B (((hB _).1 (by push_cast; omega)).ge mem_top)
+
+/-- The power `N ^ r` maps the step `c + r` of a monodromy filtration centred at `c` onto the step
+`c - r`, not only modulo the step `c - r - 1`. -/
+theorem map_pow_eq (hF : N.IsMonodromyFiltration c F) (r : ℕ) :
+    (F (c + r)).map (N ^ r) = F (c - r) := by
+  refine le_antisymm ((hF.map_pow_le r _).trans_eq (by congr 1; ring)) ?_
+  induction r using Nat.strong_decreasing_induction with
+  | base =>
+    obtain ⟨B, hB⟩ := hF.exists_eq_top_and_eq_bot
+    exact ⟨B, fun r hr ↦ by simp [(hB (c - r)).2 (by omega)]⟩
+  | step r ih =>
+    -- `F (c - r - 1) = N ^ (r + 1) (F (c + r + 1))`, and `N` maps `F (c + r + 1)` into `F (c + r)`.
+    rw [← hF.map_pow_sup r]
+    refine sup_le le_rfl ?_
+    rw [show c - r - 1 = c - (r + 1 : ℕ) by push_cast; ring]
+    refine (ih (r + 1) r.lt_succ_self).trans ?_
+    rw [pow_succ, Module.End.mul_eq_comp, map_comp]
+    exact map_mono ((hF.map_le _).trans (hF.monotone (by push_cast; omega)))
+
 /-- An endomorphism with a monodromy filtration is nilpotent: a power of `N` lowers the step
 where the filtration is everything to a step where it vanishes. -/
 theorem isNilpotent (hF : N.IsMonodromyFiltration c F) : IsNilpotent N := by
@@ -365,6 +406,52 @@ theorem monodromyFiltration_le_inf_comap_pow (r : ℕ) :
 
 end Semiring
 
+section Ring
+
+variable [Ring R] [AddCommGroup V] [Module R V] {N : Module.End R V} {c : ℤ} {F : ℤ → Submodule R V}
+
+/-- **The kernel-image formula for a monodromy filtration.** Over any ring, a monodromy filtration
+of `N` centred at `c` is the kernel-image filtration of `N` shifted to `c`. For a nilpotent
+endomorphism of a finite-dimensional vector space the shifted kernel-image filtration is conversely
+a monodromy filtration (`Module.End.isMonodromyFiltration_iff`). -/
+theorem IsMonodromyFiltration.monodromyFiltration_eq (hF : N.IsMonodromyFiltration c F) (a : ℤ) :
+    N.monodromyFiltration a = F (c + a) := by
+  refine le_antisymm (N.monodromyFiltration_le_iff.2 ?_) ?_
+  · rintro i j rfl _ ⟨hx, y, rfl⟩
+    have hy : y ∈ LinearMap.ker (N ^ (i + j + 1)) := by
+      rwa [SetLike.mem_coe, LinearMap.mem_ker, ← _root_.mul_apply_eq_comp, ← pow_add,
+        add_right_comm] at hx
+    exact hF.le_comap_pow (by push_cast; omega) (hF.ker_pow_succ_le (i + j) hy)
+  -- Above the centre, `F (c + r) ⊆ N (F (c + r + 2)) + ker N ^ (r + 1)`; use descending induction.
+  have hup (r : ℕ) : F (c + r) ≤ N.monodromyFiltration r := by
+    induction r using Nat.strong_decreasing_induction with
+    | base =>
+      obtain ⟨d, hd⟩ := hF.isNilpotent
+      exact ⟨d, fun r hr ↦ le_top.trans_eq (N.monodromyFiltration_eq_top_of_le
+        (pow_eq_zero_of_le d.le_succ hd) (by omega)).symm⟩
+    | step r ih =>
+      intro x hx
+      have hx' : (N ^ (r + 1)) x ∈ F (c - (r + 2 : ℕ)) :=
+        hF.le_comap_pow (by push_cast; omega) hx
+      rw [← hF.map_pow_eq] at hx'
+      obtain ⟨z, hz, hzx⟩ := hx'
+      have hNz : N z ∈ N.monodromyFiltration r := by
+        simpa using N.map_monodromyFiltration_le _ (mem_map_of_mem (ih (r + 2) (by omega) hz))
+      have hker : x - N z ∈ LinearMap.ker (N ^ (r + 1)) := by
+        rw [LinearMap.mem_ker, map_sub, ← hzx, pow_succ N (r + 1), _root_.mul_apply_eq_comp,
+          sub_self]
+      rw [← sub_add_cancel x (N z)]
+      exact add_mem (by simpa using N.ker_pow_le_monodromyFiltration (r + 1) hker) hNz
+  rcases le_total 0 a with ha | ha
+  · obtain ⟨r, rfl⟩ := Int.eq_ofNat_of_zero_le ha
+    exact hup r
+  · obtain ⟨r, hr⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.2 ha)
+    rw [show c + a = c - r by omega, ← hF.map_pow_eq]
+    exact (map_mono (hup r)).trans ((N.map_pow_monodromyFiltration_le r _).trans_eq
+      (by congr 1; omega))
+
+end Ring
+
 section CommSemiring
 
 variable [CommSemiring R] [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
@@ -399,6 +486,32 @@ theorem map_monodromyFiltration_of_conj_eq_smul (e : V ≃ₗ[K] V) {c : K} (hc 
   rw [← monodromyFiltration_conj, h, monodromyFiltration_smul N hc]
 
 end Semifield
+
+section Exp
+
+variable [CommRing R] [Algebra ℚ R] [AddCommGroup V] [Module R V] [Module ℚ V]
+  (N : Module.End R V)
+
+/-- For a nilpotent `N` and a scalar `c`, the unipotent endomorphism `exp (c N)` acts trivially on
+the graded pieces of the monodromy filtration of `N`: it moves each vector of the step `a` by an
+element of the step `a - 1`, since every power `(c N) ^ (i + 1)` lowers the filtration by
+`2 (i + 1)` steps. -/
+theorem exp_smul_apply_sub_mem_monodromyFiltration (hN : IsNilpotent N) (c : R) {a : ℤ} {x : V}
+    (hx : x ∈ N.monodromyFiltration a) :
+    IsNilpotent.exp (c • N) x - x ∈ N.monodromyFiltration (a - 1) := by
+  obtain ⟨n, hn⟩ := hN.smul c
+  rw [IsNilpotent.exp_eq_sum (pow_eq_zero_of_le n.le_succ hn), Finset.sum_range_succ']
+  simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, inv_one, one_smul, LinearMap.add_apply,
+    one_apply_eq_self, add_sub_cancel_right, LinearMap.sum_apply, LinearMap.smul_apply, smul_pow]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  -- The rational coefficient acts through `R`, so the `R`-submodule is stable under it.
+  rw [← algebraMap_smul R]
+  refine Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (N.monodromyFiltration_mono ?_
+    (N.map_pow_monodromyFiltration_le (i + 1) a ⟨x, hx, rfl⟩)))
+  push_cast
+  lia
+
+end Exp
 
 namespace JordanChainBasis
 
@@ -496,6 +609,12 @@ theorem isMonodromyFiltration_monodromyFiltration (hN : IsNilpotent N) (c : ℤ)
   · rw [show c + (r : ℤ) - c = r by ring, show c - r - 1 - c = -r - 1 by ring,
       show c + r - 1 - c = r - 1 by ring]
     exact monodromyFiltration_inf_comap_pow ⟨n, hn⟩ r
+
+/-- For a nilpotent endomorphism of a finite-dimensional vector space, the kernel-image filtration
+is a monodromy filtration centred at `0`. -/
+theorem isMonodromyFiltration_zero_monodromyFiltration (hN : IsNilpotent N) :
+    N.IsMonodromyFiltration 0 N.monodromyFiltration := by
+  simpa using isMonodromyFiltration_monodromyFiltration hN 0
 
 /-- For a nilpotent endomorphism of a finite-dimensional vector space, the monodromy filtration
 centred at `c` exists and is unique: it is the kernel-image filtration shifted to `c`. -/

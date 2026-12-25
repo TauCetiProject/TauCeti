@@ -46,14 +46,11 @@ When the discs `|w - c i| < |a i| / 2` are pairwise disjoint and lie in the disc
 `|w| ≤ 2 exp (2π)`, as along the associativity family, every chart `ψ_e` maps the half-plane
 `s > 1` into `U` (`TauCeti.Floer.movingEndChart_mem_of_one_lt`), is smooth
 (`TauCeti.Floer.contDiff_movingEndChart`) and has period one in `t`
-(`TauCeti.Floer.movingEndChart_add_one`). The theorem is the reading in these charts of the bounds
-for maps converging to a broken configuration read in any end charts,
-`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto` of
-`TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck`: the end `e₀` has a thin neck and
-a thin end beyond it (`eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end`), and
-the other ends are thin (`eventually_eventually_forall_norm_comp_sub_le_and_integral_le`), and the
-decay of half-cylinders of small energy near a nondegenerate orbit turns the thinness into the
-exponential bounds. Its counterpart from thin necks and ends, rather than from convergence, is
+(`TauCeti.Floer.movingEndChart_add_one`). The bounds are then the instance, for the charts `ψ_e` on
+the domain `U`, of the bounds for maps read along finitely many ends in such charts (in the same
+namespace, `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`), with
+the ends `e ≠ e₀` as the ends that do not break. Its counterpart from thin necks and ends, rather
+than from convergence, is
 `exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin` of
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.APriori`.
 
@@ -174,11 +171,16 @@ theorem
           ‖fderiv ℝ (w k ∘ movingEndChart c a e) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * Real.exp (-(κ * s))) :=
+  have hψU {e : Option ι} {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) :
+      movingEndChart c a e ζ ∈ movingEndsDomain c :=
+    movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hζ
   exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
-    (isOpen_movingEndsDomain c) (fun e ↦ contDiff_movingEndChart c a e)
-    (fun _ _ hz ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz)
-    (movingEndChart_add_one c a) hH hHper hW hJ hJper hK hKW hJt hL hnd e₀ hx hxper hxK hxp hxpper
-    hxpK hy hyper hyK hu hv hux hAux huy hAuy hAvx hvxp hAvxp hR hw hwK hwF hAwxp hAwy hwu hdwu hwv
-    hdwv
+    (E := {e | e ≠ e₀}) (Set.toFinite _) (isOpen_movingEndsDomain c)
+    (contDiff_movingEndChart c a e₀) (fun _ ↦ hψU) (movingEndChart_add_one c a e₀)
+    (fun e _ ↦ contDiff_movingEndChart c a e) (fun _ _ _ ↦ hψU)
+    (fun e _ ↦ movingEndChart_add_one c a e) (fun e _ ↦ hH e) (fun e _ ↦ hHper e) hW
+    (fun e _ ↦ hJ e) (fun e _ ↦ hJper e) hK hKW (fun e _ ↦ hJt e) (fun e _ ↦ hL e)
+    (fun e _ ↦ hnd e) hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hux hAux huy hAuy hAvx hvxp
+    hAvxp hR hw (hwK e₀) (hwF e₀) (fun e _ ↦ hwK e) (fun e _ ↦ hwF e) hAwxp hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm

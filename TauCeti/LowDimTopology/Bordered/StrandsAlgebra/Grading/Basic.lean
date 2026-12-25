@@ -82,6 +82,8 @@ product.
 * `TauCeti.StrandGradingGroup.linkingFactorSet`: `L` as a factor set for the trivial action.
 * `TauCeti.StrandGradingGroup.lambda`: the central element `λ = (1, 0)`.
 * `TauCeti.StrandGradingGroup.gPrime`: the subgroup `G'(n)`.
+* `TauCeti.StrandGradingGroup.lambdaGPrime`: `λ` as a central element of `G'(n)`
+  (`TauCeti.StrandGradingGroup.lambdaGPrime_mem_center`).
 * `TauCeti.StrandGradingGroup.negBoundary`: the automorphism `(j, β) ↦ (j, -β)` negating the class.
 * `TauCeti.StrandDiagram.boundary`: the boundary of the class of the strands of a diagram.
 * `TauCeti.StrandDiagram.length`: the total length of the strands of a diagram.
@@ -506,6 +508,19 @@ theorem exists_maslov_eq_of_mem_gPrime {g : StrandGradingGroup α} (hg : g ∈ g
 
 theorem lambda_mem_gPrime : (lambda : StrandGradingGroup α) ∈ gPrime :=
   mem_gPrime_iff_sum_sq.2 ⟨⟨1, by simp⟩, by simp⟩
+
+/-- `λ` as an element of `G'(n)`. -/
+def lambdaGPrime : ↥(gPrime (α := α)) :=
+  ⟨lambda, lambda_mem_gPrime⟩
+
+@[simp]
+theorem coe_lambdaGPrime : ((lambdaGPrime : ↥(gPrime (α := α))) : StrandGradingGroup α) = lambda :=
+  (rfl)
+
+/-- `λ` is central in `G'(n)`. -/
+theorem lambdaGPrime_mem_center : (lambdaGPrime : ↥(gPrime (α := α))) ∈ Subgroup.center _ :=
+  Subgroup.mem_center_iff.2 fun a ↦ Subtype.ext <| by
+    simpa using Subgroup.mem_center_iff.1 lambda_mem_center (a : StrandGradingGroup α)
 
 /-- Every class with boundary of total sum zero is the class of an element of `G'(n)`, with
 Maslov component `ε(β)`. -/

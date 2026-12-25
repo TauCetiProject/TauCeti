@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Signature
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
+import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Signature
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Cofinite
@@ -72,11 +73,14 @@ genus `0`.
   `24 g + 12 (p - 1) = 24 + (p - 1) (p + 1)` at a prime level `p ≥ 5`.
 * `CongruenceSubgroup.twelve_mul_genus_compactifiedQuotient_Gamma_add`: the genus of `X(N)` for
   `N ≥ 2`.
+* `CongruenceSubgroup.genus_compactifiedQuotient_Gamma0_eq_zero_iff_of_prime`: for a prime `p`,
+  `X₀(p)` has genus `0` exactly when `p ∈ {2, 3, 5, 7, 13}`.
 * `CongruenceSubgroup.genus_compactifiedQuotient_Gamma0_two`,
+  `CongruenceSubgroup.genus_compactifiedQuotient_Gamma0_four`,
   `CongruenceSubgroup.genus_compactifiedQuotient_Gamma0_eleven`,
   `CongruenceSubgroup.genus_compactifiedQuotient_Gamma1_thirteen` and
-  `CongruenceSubgroup.genus_compactifiedQuotient_Gamma_three`: `X₀(2)`, `X₀(11)`, `X₁(13)` and
-  `X(3)` have genus `0`, `1`, `2` and `0`.
+  `CongruenceSubgroup.genus_compactifiedQuotient_Gamma_three`: `X₀(2)`, `X₀(4)`, `X₀(11)`,
+  `X₁(13)` and `X(3)` have genus `0`, `0`, `1`, `2` and `0`.
 
 ## References
 
@@ -348,6 +352,58 @@ theorem genus_compactifiedQuotient_Gamma0_two :
   have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime 2 Nat.prime_two
   rw [h2, h3] at h
   omega
+
+/-- **`X₀(4)` has genus `0`**: `d = 6`, `ε₂ = ε₃ = 0` and `ε∞ = 3`, so `g = 1 + 1/2 - 3/2`. -/
+theorem genus_compactifiedQuotient_Gamma0_four :
+    genus ((Gamma0 4).map sl2zToPSL2R).CompactifiedQuotient = 0 := by
+  have h2 : Nat.card {x : ZMod 4 // x ^ 2 + 1 = 0} = 0 := by
+    rw [Nat.card_eq_fintype_card]
+    decide
+  have h3 : Nat.card {x : ZMod 4 // x ^ 2 - x + 1 = 0} = 0 := by
+    rw [Nat.card_eq_fintype_card]
+    decide
+  have hc : ∑ g ∈ Nat.divisors 4, Nat.totient (Nat.gcd g (4 / g)) = 3 := by decide
+  have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add 4
+  rw [h2, h3, hc, Gamma0_four_index] at h
+  omega
+
+/-- **The prime levels of genus zero.** For a prime `p`, the curve `X₀(p)` has genus `0` exactly
+when `p` is `2`, `3`, `5`, `7` or `13`. At a prime level `ε₂ = 1 + χ₄(p)` and `ε₃ = 1 + (p | 3)`
+are at most `2`, so genus `0` forces `p + 1 = 3 ε₂ + 4 ε₃ ≤ 14`, and `X₀(11)` has genus `1`. -/
+theorem genus_compactifiedQuotient_Gamma0_eq_zero_iff_of_prime (hp : N.Prime) :
+    genus ((Gamma0 N).map sl2zToPSL2R).CompactifiedQuotient = 0 ↔
+      N = 2 ∨ N = 3 ∨ N = 5 ∨ N = 7 ∨ N = 13 := by
+  have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime N hp
+  -- at a prime level `ε₂ = 1 + χ₄(N)` and `ε₃ = 1 + (N | 3)`
+  have hsq := Nat.squarefree_iff_prime_squarefree.1 hp.prime.squarefree
+  have h2 := ZMod.natCard_sq_add_one_eq_zero N
+  have h3 := ZMod.natCard_sq_sub_self_add_one_eq_zero N
+  simp only [show ¬ 4 ∣ N by simpa using hsq 2 Nat.prime_two,
+    show ¬ 9 ∣ N by simpa using hsq 3 Nat.prime_three,
+    ↓reduceIte, hp.primeFactors, Finset.prod_singleton, Nat.card_eq_fintype_card] at h2 h3
+  have hχ₄ := ZMod.χ₄_nat_eq_if_mod_four N
+  have hχ₃ : legendreSym 3 N = 0 ∨ legendreSym 3 N = 1 ∨ legendreSym 3 N = -1 :=
+    quadraticChar_isQuadratic (ZMod 3) (N : ℤ)
+  constructor
+  · intro hg
+    have h11 : N ≠ 11 := by
+      rintro rfl
+      rw [genus_compactifiedQuotient_Gamma0_eleven] at hg
+      exact one_ne_zero hg
+    -- each of `ε₂` and `ε₃` is at most `2`, so `N + 1 = 3 ε₂ + 4 ε₃ ≤ 14`
+    have hle : N ≤ 13 := by split_ifs at hχ₄ <;> omega
+    revert hp h11
+    clear h hg h2 h3 hsq hχ₄ hχ₃
+    interval_cases N <;> norm_num
+  · rintro (rfl | rfl | rfl | rfl | rfl)
+    · omega
+    · omega
+    · omega
+    · omega
+    -- at `13 ≡ 1 (mod 12)` both `-1` and `-3` are squares, so `12 g + 6 + 8 = 14`
+    · rw [legendreSym.mod] at h3
+      norm_num [legendreSym.at_one] at h2 h3 hχ₄
+      omega
 
 /-- **`X₁(13)` has genus `2`**: `[SL(2, ℤ) : Γ₁(13)] = 168`, there are `12` cusps and no elliptic
 points, so `g = 1 + 7 - 6`. Using the index `168` in place of the degree `84` would give `9`. -/

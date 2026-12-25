@@ -49,6 +49,9 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
 * `TauCeti.tprod_one_sub_pow_mul_ne_zero`: the product is nonzero when all of its factors are.
 * `TauCeti.tendsto_tprod_one_sub_pow_mul`: `∏_{n ≥ 1} (1 - qⁿ w) → 1` when `q → 0` and
   `q w → 0`; `w` may be unbounded, and no completeness assumption is needed.
+* `TauCeti.tendsto_prod_one_sub_pow`: in a seminormed commutative ring, a finite product
+  `∏ᵢ (1 - q ^ eᵢ(a))` with `‖q‖ < 1` tends to `1` along a filter when every exponent `eᵢ(a)`
+  tends to infinity along it.
 * `TauCeti.tprod_one_sub_pow_ne_zero`: the Euler function `∏_{n ≥ 1} (1 - qⁿ)` is nonzero.
 * `TauCeti.norm_tprod_one_sub_pow_mul_le`, `TauCeti.norm_qTheta_le`: the bounds
   `‖∏_{n ≥ 1} (1 - qⁿ w)‖ ≤ exp (‖q‖ ‖w‖ / (1 - ‖q‖))` and
@@ -112,6 +115,8 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
   (`TauCeti.qPochhammer_ne_zero_of_norm_lt_one`).
 * `TauCeti.tprod_one_sub_mul_pow_eq_qPochhammer_mul`: for `‖q‖ < 1` the infinite product splits
   as `(z; q)_∞ = (z; q)_N (z q^N; q)_∞`.
+* `TauCeti.tprod_one_sub_mul_pow_eq_prod_range`: for `‖q‖ < 1` and `d ≠ 0`, the factors sorted by
+  exponent modulo `d`, `(z; q)_∞ = ∏_{r < d} (z q^r; q^d)_∞`.
 * `TauCeti.multipliable_one_add_mul_pow`, `TauCeti.tprod_one_add_inv_pow_mul_pow`: for `‖q‖ < 1`
   the product `∏_{n ≥ 0} (1 + z qⁿ)` converges, and for `q ≠ 0` splitting off its first `m`
   factors at `z = q^{-m}` gives
@@ -154,6 +159,16 @@ theorem Differentiable.qPochhammer {𝕜 E A : Type*} [NontriviallyNormedField �
     exact ih.mul ((differentiable_const (1 : A)).sub (hf.mul (hg.pow n)))
 
 namespace TauCeti
+
+open Filter Topology in
+/-- For `‖q‖ < 1`, a finite product of factors `1 - q ^ eᵢ(a)` whose exponents `eᵢ(a)` tend to
+infinity along a filter `l` tends to `1` along `l`. -/
+theorem tendsto_prod_one_sub_pow {R ι α : Type*} [SeminormedCommRing R] {l : Filter α} {q : R}
+    (hq : ‖q‖ < 1) (s : Finset ι) {e : α → ι → ℕ}
+    (he : ∀ i ∈ s, Tendsto (fun a ↦ e a i) l atTop) :
+    Tendsto (fun a ↦ ∏ i ∈ s, (1 - q ^ e a i)) l (𝓝 1) := by
+  simpa using tendsto_finsetProd s (a := fun _ ↦ (1 : R) - 0) fun i hi ↦
+    tendsto_const_nhds.sub ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).comp (he i hi))
 
 section NormedField
 
@@ -678,6 +693,17 @@ theorem tprod_one_sub_mul_pow_eq_qPochhammer_mul {q : 𝕜} (hq : ‖q‖ < 1) (
   rw [← Multipliable.prod_mul_tprod_nat_mul' (f := fun n : ℕ ↦ 1 - z * q ^ n) hm,
     qPochhammer_def]
   exact congrArg _ (tprod_congr fun n ↦ by ring)
+
+/-- For `‖q‖ < 1` and `d ≠ 0`, sorting the factors by exponent modulo `d` splits the infinite
+q-Pochhammer product as `(z; q)_∞ = ∏_{r < d} (z q^r; q^d)_∞`. -/
+theorem tprod_one_sub_mul_pow_eq_prod_range {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) {d : ℕ} (hd : d ≠ 0) :
+    ∏' n : ℕ, (1 - z * q ^ n) =
+      ∏ r ∈ Finset.range d, ∏' n : ℕ, (1 - z * q ^ r * (q ^ d) ^ n) := by
+  refine tendsto_nhds_unique ((tendsto_qPochhammer_atTop hq z).comp
+    (tendsto_id.const_mul_atTop' (Nat.pos_of_ne_zero hd))) ?_
+  exact (tendsto_finsetProd _ fun r _ ↦
+    tendsto_qPochhammer_atTop (norm_pow_lt_one hq hd) (z * q ^ r)).congr fun N ↦
+      (qPochhammer_eq_prod_qPochhammer_pow z q d N).symm
 
 /-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 + z qⁿ) = (-z; q)_∞` converges. -/
 theorem multipliable_one_add_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FixedSubmodule
+public import TauCeti.LinearAlgebra.RootSystem.Flip
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
@@ -62,6 +63,8 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
   in the orbit of the opposite root.
 * `RootPairing.orbitSum_reflectionPerm_self`: the orbit sum of a negated root is the negated
   orbit sum.
+* `RootPairing.orbitSum_autFlip`: for the automorphism `RootPairing.Equiv.autFlip P σ` of the
+  flipped pairing, the orbit sums are the sums of the coroots of the root orbits of `σ`.
 * `RootPairing.mem_support_iff_of_mem_orbitIndices`: for an automorphism permuting the simple roots
   of a base, a root orbit either consists entirely of simple roots or contains none.
 * `RootPairing.Base.orbitIndices_subset_support` and
@@ -318,6 +321,24 @@ theorem coroot'_eq_of_mem_orbitIndices (hj : j ∈ P.orbitIndices σ i)
     simpa [LinearMap.mem_fixedSubmodule_iff.mp hx] using
       σ.coroot'_weightEquiv (i := z) (x := x)).symm
 
+/-! ### Coroot orbit sums -/
+
+/-- The automorphism `RootPairing.Equiv.autFlip P σ` of the flipped pairing permutes the root
+indices as `σ` does, so it has the same root orbits. -/
+@[simp]
+theorem orbitIndices_autFlip :
+    P.flip.orbitIndices (Equiv.autFlip P σ) i = P.orbitIndices σ i := by
+  ext j
+  simp only [mem_orbitIndices, Equiv.indexEquiv_autFlip]
+
+/-- The orbit sums of `RootPairing.Equiv.autFlip P σ` in the flipped pairing are the sums of the
+coroots of the root orbits of `σ`, each counted once. -/
+@[simp]
+theorem orbitSum_autFlip :
+    P.flip.orbitSum (Equiv.autFlip P σ) i = ∑ j ∈ P.orbitIndices σ i, P.coroot j := by
+  rw [orbitSum_def, orbitIndices_autFlip]
+  simp only [flip_root]
+
 /-! ### Negation -/
 
 /-- The orbit sum of the negative of a root is the negative of its orbit sum. -/
@@ -433,6 +454,20 @@ theorem orbitSum_mem_foldedIndices : P.orbitSum σ i ∈ P.foldedIndices σ :=
 @[simp]
 theorem foldedIndices_one : P.foldedIndices 1 = Set.range P.root := by
   rw [foldedIndices, funext (orbitSum_one P)]
+
+/-- For the identity automorphism, the folded roots are the roots. -/
+noncomputable def foldedIndicesOneEquiv : ι ≃ P.foldedIndices 1 :=
+  (_root_.Equiv.ofInjective P.root P.root.injective).trans
+    (Set.equivOfEq P.foldedIndices_one.symm)
+
+@[simp]
+theorem coe_foldedIndicesOneEquiv_apply (i : ι) :
+    (P.foldedIndicesOneEquiv i : M) = P.root i := by rfl
+
+@[simp]
+theorem root_foldedIndicesOneEquiv_symm_apply (u : P.foldedIndices 1) :
+    P.root (P.foldedIndicesOneEquiv.symm u) = u := by
+  rw [← coe_foldedIndicesOneEquiv_apply, _root_.Equiv.apply_symm_apply]
 
 variable {P σ}
 
