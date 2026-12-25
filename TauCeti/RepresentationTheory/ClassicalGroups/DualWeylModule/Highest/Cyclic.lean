@@ -7,8 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highest.Coefficient
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
+import TauCeti.Algebra.Star.Pi
 import TauCeti.Data.Finset.Card
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Dual
@@ -77,6 +78,13 @@ theorem highestArray_apply (R : Type*) [Zero R] [One R] (l : Fin n → α) (i c 
     highestArray R l i c = if (c : ℕ) = #{j | l i < l j} then 1 else 0 :=
   (rfl)
 
+/-- The highest array does not depend on the ring. -/
+@[simp]
+theorem highestArray_map {R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S] (φ : R →+* S)
+    (l : Fin n → α) : (highestArray R l).map φ = highestArray S l := by
+  ext i c
+  simp [apply_ite φ]
+
 /-- For `l` with distinct entries, the permutation sending `i` to the position
 `#{j | l i < l j}` of `l i` in the decreasing order of `l`. -/
 noncomputable def highestPerm (l : Fin n → α) (hl : Function.Injective l) : Equiv.Perm (Fin n) :=
@@ -118,6 +126,20 @@ theorem highestVector_def (R : Type*) [CommRing R] (hμ : ∀ τ, (μ τ).colLen
     (l : ∀ τ, Fin (N τ) → α) :
     highestVector R hμ l = prodEvalVector μ hμ fun τ ↦ highestArray R (l τ) :=
   (rfl)
+
+/-- **Base change of the highest vector**: it does not depend on the ring. -/
+@[simp]
+theorem highestVector_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (l : ∀ τ, Fin (N τ) → α) :
+    φ ∘ highestVector R hμ l = highestVector S hμ l := by
+  simp only [highestVector_def, ← prodEvalVector_map, highestArray_map]
+
+/-- The highest vector is real. -/
+@[simp]
+theorem star_highestVector {R : Type*} [CommRing R] [StarRing R]
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (l : ∀ τ, Fin (N τ) → α) :
+    star (highestVector R hμ l) = highestVector R hμ l := by
+  rw [← starRingEnd_comp_eq_star, highestVector_map]
 
 /-- For `l τ` with distinct entries, `v⁺_l` is the pure tensor of the evaluation vectors of the
 permutation matrices of `highestPerm (l τ)`. -/

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Algebra.Module.Submodule.EqLocus
 import Mathlib.RingTheory.Noetherian.Basic
@@ -48,8 +49,13 @@ provided each element of its image lifts through `red`. The resulting representa
 
 * `Representation.weightSpace ρ c`: the vectors on which `G` acts through `c`.
 * `Representation.weightSpaceLift`: the action by lifts on the pulled-back weight space.
+* `Representation.weightSpaceSubgroupLift`: the same action on the `χK`-vectors of the image in `G`
+  of the inverse image of `H` under a reduction `K₀ →* Q` of a subgroup `K₀`
+  (`Representation.weightSpace_comp_subtype_eq_weightSpace_comp_subgroupComap`).
 * `Representation.quotientToKerInvariants`: the quotient representation on kernel invariants induced
   by a surjective homomorphism from a subgroup.
+* `Representation.kerInvariantsInf`: the kernel invariants in a subrepresentation, as a
+  subrepresentation of `Representation.quotientToKerInvariants`.
 
 ## Main results
 
@@ -451,9 +457,70 @@ theorem weightSpaceLift_apply (s : S)
 
 end Reduction
 
+section SubgroupReduction
+
+variable {k G Q V S : Type*} [CommSemiring k] [Group G] [Group Q] [Monoid S] [AddCommMonoid V]
+  [Module k V] (ρ : Representation k G V) {K₀ : Subgroup G} (red : K₀ →* Q) {H : Subgroup Q}
+  (χ : H →* k) {K : Subgroup G} (χK : K →* k) (hK : K = (H.comap red).map K₀.subtype)
+  (hχK : ∀ (g : K₀) (hg : (g : G) ∈ K) (hgH : red g ∈ H), χK ⟨g, hg⟩ = χ ⟨red g, hgH⟩)
+
+include hK hχK in
+/-- Let `K` be the image in `G` of the inverse image of `H` under a reduction `red : K₀ →* Q` of a
+subgroup `K₀`, with a character `χK` that is `χ` of the reduction. Then the `χK`-vectors of `K`
+are the `χ ∘ red`-vectors of the inverse image of `H` in `K₀`. -/
+theorem weightSpace_comp_subtype_eq_weightSpace_comp_subgroupComap :
+    weightSpace (ρ.comp K.subtype) χK =
+      weightSpace ((ρ.comp K₀.subtype).comp (H.comap red).subtype)
+        (χ.comp (red.subgroupComap H)) := by
+  subst hK
+  ext v
+  simp only [mem_weightSpace, MonoidHom.comp_apply, Subgroup.coe_subtype]
+  constructor
+  · intro hv g
+    have hgH : red g ∈ H := Subgroup.mem_comap.mp g.prop
+    have hgK : ((g : K₀) : G) ∈ (H.comap red).map K₀.subtype := Subgroup.mem_map_of_mem _ g.prop
+    have e : red.subgroupComap H g = ⟨red g, hgH⟩ :=
+      Subtype.ext (MonoidHom.subgroupComap_apply_coe _ _ _)
+    rw [e, ← hχK _ hgK hgH]
+    exact hv ⟨_, hgK⟩
+  · rintro hv ⟨g, hgK⟩
+    obtain ⟨g₀, hg₀, rfl⟩ := Subgroup.mem_map.mp hgK
+    have hgH : red g₀ ∈ H := Subgroup.mem_comap.mp hg₀
+    have e : red.subgroupComap H ⟨g₀, hg₀⟩ = ⟨red g₀, hgH⟩ :=
+      Subtype.ext (MonoidHom.subgroupComap_apply_coe _ _ _)
+    have := hv ⟨g₀, hg₀⟩
+    rw [e, ← hχK _ hgK hgH] at this
+    exact this
+
+variable (φ : S →* Q) (hlift : ∀ s, ∃ g, red g = φ s)
+  (hχ : ∀ (s : S) (h : H), ∃ h' : H, (φ s)⁻¹ * h * φ s = h' ∧ χ h' = χ h)
+
+/-- `weightSpaceLift` transported to the `χK`-vectors of `K`, for `K` the image in `G` of the
+inverse image of `H` under `red : K₀ →* Q` and `χK` the character `χ` of the reduction. -/
+noncomputable def weightSpaceSubgroupLift :
+    Representation k S (weightSpace (ρ.comp K.subtype) χK) :=
+  (Representation.weightSpaceLift (ρ.comp K₀.subtype) red χ φ hlift hχ).transport
+    (LinearEquiv.ofEq _ _
+      (ρ.weightSpace_comp_subtype_eq_weightSpace_comp_subgroupComap red χ χK hK hχK).symm)
+
+/-- `weightSpaceSubgroupLift` acts by any lift in `K₀`. -/
+theorem weightSpaceSubgroupLift_apply (s : S) (v : weightSpace (ρ.comp K.subtype) χK) {g : K₀}
+    (hg : red g = φ s) :
+    (ρ.weightSpaceSubgroupLift red χ χK hK hχK φ hlift hχ s v : V) = ρ g v := by
+  simp only [weightSpaceSubgroupLift, transport_apply, LinearEquiv.coe_ofEq_apply]
+  rw [weightSpaceLift_apply _ _ _ _ _ _ _ _ hg]
+  simp
+
+end SubgroupReduction
+
 section Quotient
 
 variable {k G Q V : Type*} [CommSemiring k] [Group G] [Group Q] [AddCommMonoid V] [Module k V]
+
+/-- `red.ker.map H.subtype` is the image in `G` of the inverse image of `⊥` under `red`. -/
+private theorem ker_map_subtype_eq_map_comap_bot {H : Subgroup G} (red : H →* Q) :
+    red.ker.map H.subtype = ((⊥ : Subgroup Q).comap red).map H.subtype := by
+  rw [MonoidHom.comap_bot]
 
 /-- The invariants of `red.ker.map H.subtype` under `ρ` coincide with the pulled-back weight space
 of `ρ.comp H.subtype` along `red` for the trivial subgroup and trivial character. -/
@@ -461,10 +528,9 @@ theorem weightSpace_comp_ker_map_subtype_one (ρ : Representation k G V) {H : Su
     (red : H →* Q) :
     weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 =
       weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
-        ((1 : (⊥ : Subgroup Q) →* k).comp (red.subgroupComap ⊥)) := by
-  rw [MonoidHom.one_comp, MonoidHom.comap_bot, ← weightSpace_comp_toSubmonoid_subtype_one,
-    ← weightSpace_comp_toSubmonoid_subtype_one]
-  exact ρ.weightSpace_comp_map_subtype_one H.subtype red.ker.toSubmonoid
+        ((1 : (⊥ : Subgroup Q) →* k).comp (red.subgroupComap ⊥)) :=
+  ρ.weightSpace_comp_subtype_eq_weightSpace_comp_subgroupComap red 1 1
+    (ker_map_subtype_eq_map_comap_bot red) fun _ _ _ ↦ by simp
 
 private theorem conj_mem_bot_one {k Q : Type*} [CommSemiring k] [Group Q]
     (q : Q) (x : (⊥ : Subgroup Q)) :
@@ -482,18 +548,14 @@ theorem apply_mem_weightSpace_comp_ker_map_subtype_one (ρ : Representation k G 
     (g := h) (conj_mem_bot_one (red h)) hv
 
 /-- The quotient representation of `Q` on the invariants of `red.ker.map H.subtype`, induced by a
-surjective homomorphism `red : H →* Q` from a subgroup `H ≤ G`. -/
+surjective homomorphism `red : H →* Q` from a subgroup `H ≤ G`: the case `⊥` with trivial
+characters of `Representation.weightSpaceSubgroupLift`. -/
 noncomputable def quotientToKerInvariants (ρ : Representation k G V) {H : Subgroup G}
     (red : H →* Q) (hred : Function.Surjective red) :
     Representation k Q (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :=
-  let e :
-      weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
-        ((1 : (⊥ : Subgroup Q) →* k).comp (red.subgroupComap ⊥)) ≃ₗ[k]
-      weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 :=
-    LinearEquiv.ofEq _ _ (ρ.weightSpace_comp_ker_map_subtype_one red).symm
-  let ρ' := Representation.weightSpaceLift (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
-    (MonoidHom.id Q) hred conj_mem_bot_one
-  ρ'.transport e
+  ρ.weightSpaceSubgroupLift red (1 : (⊥ : Subgroup Q) →* k) 1
+    (ker_map_subtype_eq_map_comap_bot red) (fun _ _ _ ↦ by simp) (MonoidHom.id Q) hred
+    conj_mem_bot_one
 
 /-- Evaluating `ρ.quotientToKerInvariants red hred` at `q : Q` agrees with applying `ρ` to any lift
 `h : H` of `q`. -/
@@ -501,11 +563,9 @@ theorem quotientToKerInvariants_apply (ρ : Representation k G V) {H : Subgroup 
     (red : H →* Q) (hred : Function.Surjective red) (q : Q)
     (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) {h : H} (hh : red h = q) :
     (ρ.quotientToKerInvariants red hred q v : V) = ρ h v := by
-  simp only [quotientToKerInvariants, Representation.transport_apply, LinearEquiv.coe_ofEq_apply]
-  rw [Representation.weightSpaceLift_apply (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
-    (MonoidHom.id Q) hred conj_mem_bot_one q _ hh]
-  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, LinearEquiv.ofEq_symm,
-    LinearEquiv.coe_ofEq_apply]
+  rw [quotientToKerInvariants]
+  exact ρ.weightSpaceSubgroupLift_apply red _ _ _ _ (MonoidHom.id Q) hred conj_mem_bot_one q v
+    (by rw [hh, MonoidHom.id_apply])
 
 /-- Evaluating `ρ.quotientToKerInvariants red hred` at `red h` agrees with `ρ h`. -/
 @[simp]
@@ -514,6 +574,34 @@ theorem quotientToKerInvariants_apply_red (ρ : Representation k G V) {H : Subgr
     (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :
     (ρ.quotientToKerInvariants red hred (red h) v : V) = ρ h v :=
   ρ.quotientToKerInvariants_apply red hred (red h) v rfl
+
+/-- The fixed vectors of the kernel of `red : H →* Q` that lie in a subrepresentation `W` of `ρ`,
+as a subrepresentation of `ρ.quotientToKerInvariants red hred`. -/
+noncomputable def kerInvariantsInf (ρ : Representation k G V) {H : Subgroup G} (red : H →* Q)
+    (hred : Function.Surjective red) (W : Subrepresentation ρ) :
+    Subrepresentation (ρ.quotientToKerInvariants red hred) where
+  toSubmodule := W.toSubmodule.submoduleOf (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1)
+  apply_mem_toSubmodule q x hx := by
+    obtain ⟨h, rfl⟩ := hred q
+    rw [Submodule.mem_submoduleOf, quotientToKerInvariants_apply_red]
+    exact W.apply_mem_toSubmodule _ (Submodule.mem_submoduleOf.1 hx)
+
+/-- The underlying submodule of `ρ.kerInvariantsInf red hred W`: the kernel-fixed vectors in `W`,
+inside all kernel-fixed vectors. -/
+@[simp]
+theorem kerInvariantsInf_toSubmodule (ρ : Representation k G V) {H : Subgroup G} (red : H →* Q)
+    (hred : Function.Surjective red) (W : Subrepresentation ρ) :
+    (ρ.kerInvariantsInf red hred W).toSubmodule =
+      W.toSubmodule.submoduleOf (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :=
+  (rfl)
+
+/-- A kernel-fixed vector lies in `ρ.kerInvariantsInf red hred W` exactly when it lies in `W`. -/
+@[simp]
+theorem mem_kerInvariantsInf_iff {ρ : Representation k G V} {H : Subgroup G} {red : H →* Q}
+    {hred : Function.Surjective red} {W : Subrepresentation ρ}
+    {x : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1} :
+    x ∈ ρ.kerInvariantsInf red hred W ↔ (x : V) ∈ W :=
+  Submodule.mem_submoduleOf
 
 end Quotient
 

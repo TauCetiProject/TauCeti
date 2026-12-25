@@ -318,7 +318,17 @@ theorem trivialization_apply_frame {x : B} (hx : x ∈ U) (i : ι) :
   rw [trivialization_apply hs hU b hx, ← toBasisAt_coe hs hx, Basis.equiv_apply,
     Equiv.refl_apply]
 
-variable [Fintype ι] in
+/-- The frame trivialization is fibrewise linear. -/
+instance isLinear_trivialization : (hs.trivialization hU b).IsLinear 𝕜 where
+  linear x _ := (hs.coords b x).isLinear
+
+end Trivialization
+
+section TrivializationFintype
+
+variable [VectorBundle 𝕜 F V] [Fintype ι] (hs : IsLocalFrameOn IB F n s U) (hU : IsOpen U)
+  (b : Basis ι 𝕜 F)
+
 /-- Over `U`, the inverse of the frame trivialization sends `w` to the combination of the frame
 with coefficients `b.repr w`. -/
 @[simp]
@@ -327,11 +337,6 @@ theorem trivialization_symm_apply {x : B} (hx : x ∈ U) (w : F) :
   rw [Trivialization.symm_apply _ hx]
   exact vec_apply hs b hx w
 
-/-- The frame trivialization is fibrewise linear. -/
-instance isLinear_trivialization : (hs.trivialization hU b).IsLinear 𝕜 where
-  linear x _ := (hs.coords b x).isLinear
-
-variable [Fintype ι] in
 /-- The coordinate change from the frame trivialization to a linear trivialization `e'` is the
 frame read in `e'`. -/
 private theorem coordChangeL_trivialization (e' : Trivialization F (π F V)) [e'.IsLinear 𝕜]
@@ -340,6 +345,13 @@ private theorem coordChangeL_trivialization (e' : Trivialization F (π F V)) [e'
   ext w
   rw [ContinuousLinearEquiv.coe_coe, Trivialization.coordChangeL_apply' _ _ hx,
     trivialization_symm_apply_eq, frameOperator_vec b e' hs hx.1 hx.2]
+
+end TrivializationFintype
+
+section Trivialization
+
+variable [VectorBundle 𝕜 F V] [Finite ι] (hs : IsLocalFrameOn IB F n s U) (hU : IsOpen U)
+  (b : Basis ι 𝕜 F)
 
 /-- **Local frames give compatible trivializations.** The trivialization defined by a `C^n` local
 frame lies in the maximal atlas of trivializations compatible with the `C^n` structure of the

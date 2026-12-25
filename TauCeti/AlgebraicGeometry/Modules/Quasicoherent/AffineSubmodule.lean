@@ -14,9 +14,12 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 import Mathlib.Algebra.Module.LocalizedModule.Away
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Epi
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.RingTheory.Flat.IsBaseChange
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Quasi-coherent submodules from submodules of sections over affine opens
@@ -87,6 +90,9 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.range_ι_appₗ`: over any open,
+  the range of the linear map on sections of the inclusion `N ⟶ M` consists of the
+  sections of the submodule.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sections_eq`: over an affine open, the
   sections of the submodule are the given submodule, and
   `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.range_sectionsFunctor_map_ι` the same for
@@ -100,10 +106,13 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isQuasicoherent_sheaf`: the submodule is
   quasi-coherent, and so is the quotient.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isColimit`: the quotient is the cokernel
-  of the inclusion `N ⟶ M`.
+  of the inclusion `N ⟶ M`. In particular `N ⟶ M ⟶ M / N` is exact
+  (`AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.exact_ι_π`).
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isIso_desc`: an epimorphism out of `M`
   onto a quasi-coherent module whose kernel over the members of an affine open cover is the given
   submodule induces an isomorphism from the quotient.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.exact_ι_of_ker_appₗ_eq`: a morphism
+  `f : M ⟶ P` whose kernel over every affine open is the given submodule makes `N ⟶ M ⟶ P` exact.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sections_inf` and
   `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.toSubmodule_submoduleSheaf_inf`: the
   submodule determined by `D₁ ⊓ D₂` is the intersection of those determined by `D₁` and `D₂`.
@@ -111,6 +120,40 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
   taking sections commutes with the inverse image along the inclusion of `V`.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.shortExact_subquotient`: for nested
   families the sequence `0 ⟶ U ⟶ V ⟶ V/U ⟶ 0` is exact.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.subquotientMap`: the morphism of
+  subquotients induced by an inclusion `V ≤ V'`, a monomorphism when `U' ∩ V` lies in `U`
+  (`AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.mono_subquotientMap`).
+
+## Affine ranges
+
+For a map `f : M ⟶ N` with quasi-coherent source, `f.affineRange` records the ranges on
+affine opens as affine submodule data. The span condition follows by base change of sections
+of the source. For a quasi-coherent target, `Hom.toAffineRange` factors the map through the
+resulting subsheaf as an epimorphism. The inclusion of this subsheaf is the monomorphism
+in the `MonoFactorisation` given by `Hom.affineRangeMonoFactorization`. The universal properties
+`Hom.affineRangeIsImage` and `Hom.affineRangeQuotientIsCokernel` identify the subsheaf and
+quotient as an image and a cokernel in the category of all module sheaves. For a
+monomorphism the map to the affine range is an isomorphism (`Hom.isIso_toAffineRange`).
+For a specified cokernel, `Hom.affineRangeQuotientIso` identifies the quotient with its
+target and respects the projection in both directions. Taking the affine ranges of the
+inclusion of a prescribed subsheaf recovers its original data
+(`AffineSubmoduleData.affineRange_ι`).
+
+This generalizes the construction of `AlgebraicGeometry.Scheme.Modules.Hom.imageIdealSheaf`
+and `Hom.toImageIdealSheaf` for maps to the structure sheaf. The formula on sections,
+the affine surjectivity argument and the monomorphism case follow
+`Hom.toImageIdealSheaf_app_sheafι`, `Hom.epi_toImageIdealSheaf` and
+`Hom.isIso_toImageIdealSheaf` in `TauCeti/AlgebraicGeometry/IdealSheaf/Image/Basic.lean`.
+
+## References
+
+* A. Grothendieck and J. Dieudonné, EGA I (IHÉS, 1960), Corollary (1.3.9)(i),
+  p. 87, for kernels, images and cokernels on affines, and (4.1.1), p. 119,
+  for quasi-coherence on schemes.
+* The Stacks Project, [Tag 01IB](https://stacks.math.columbia.edu/tag/01IB) and the
+  proof of [Tag 01IC](https://stacks.math.columbia.edu/tag/01IC). The image formula
+  follows by taking the kernel of the cokernel. See also
+  [Tag 01LB](https://stacks.math.columbia.edu/tag/01LB).
 -/
 
 public section
@@ -326,11 +369,21 @@ theorem sectionMk_ι_app {W : X.Opens} (s : Γ(D.sheaf, W)) :
 theorem range_ι_app (W : X.Opens) : Set.range (D.ι.app W) = D.sections W :=
   D.submoduleSheaf.toSubmodule.range_ι_app (op W)
 
+/-- Over any open `W`, the linear map on sections of the inclusion has range
+`D.sections W`. Over an affine open `U` this is `D.submodule U` by `sections_eq`. -/
+@[simp]
+theorem range_ι_appₗ (W : X.Opens) :
+    LinearMap.range (D.ι.appₗ W) = D.sections W := by
+  apply SetLike.coe_injective
+  rw [LinearMap.coe_range, Hom.coe_appₗ, D.range_ι_app]
+
 /-- **Over an affine open `U`, the image of the inclusion of the submodule is `D.submodule U`.** -/
 theorem range_sectionsFunctor_map_ι (U : X.affineOpens) :
-    LinearMap.range ((sectionsFunctor (U : X.Opens)).map D.ι).hom = D.submodule U :=
-  (SetLike.coe_injective ((LinearMap.coe_range ((sectionsFunctor (U : X.Opens)).map D.ι).hom).trans
-    (D.range_ι_app U))).trans (D.sections_eq U)
+    LinearMap.range ((sectionsFunctor (U : X.Opens)).map D.ι).hom = D.submodule U := by
+  rw [← D.sections_eq U, ← D.range_ι_appₗ U]
+  exact congrArg LinearMap.range <| LinearMap.ext fun s ↦
+    (sectionsFunctor_map_hom_apply (U : X.Opens) D.ι s).trans
+      (Hom.appₗ_apply D.ι (U : X.Opens) s).symm
 
 /-- **Sections of the submodule over an affine open.** Over an affine open `U`, the inclusion
 identifies the sections of the submodule determined by `D` with `D.submodule U`,
@@ -395,6 +448,10 @@ theorem ι_π : D.ι ≫ D.π = 0 :=
 def isColimit : IsColimit (CokernelCofork.ofπ D.π D.ι_π) :=
   cokernelIsCokernel D.ι
 
+/-- The sequence `N ⟶ M ⟶ M / N` is exact. -/
+theorem exact_ι_π : (ShortComplex.mk D.ι D.π D.ι_π).Exact :=
+  ShortComplex.exact_of_g_is_cokernel _ D.isColimit
+
 /-- A morphism out of `M` killing the submodule determined by `D` factors through the quotient. -/
 def desc {P : X.Modules} (g : M ⟶ P) (hg : D.ι ≫ g = 0) : D.quotient ⟶ P :=
   cokernel.desc D.ι g hg
@@ -411,6 +468,10 @@ theorem hom_ext {P : X.Modules} {g h : D.quotient ⟶ P} (e : D.π ≫ g = D.π 
 
 instance : Epi D.π :=
   inferInstanceAs (Epi (cokernel.π D.ι))
+
+/-- The sequence `0 ⟶ N ⟶ M ⟶ M / N ⟶ 0` is short exact. -/
+theorem shortExact_ι_π : (ShortComplex.mk D.ι D.π D.ι_π).ShortExact :=
+  ⟨D.exact_ι_π⟩
 
 /-- The quotient by the submodule determined by `D` is quasi-coherent. -/
 instance isQuasicoherent_quotient : D.quotient.IsQuasicoherent :=
@@ -440,8 +501,7 @@ variable (U : M.AffineSubmoduleData)
 /-- On any open the kernel of the projection consists of the sections of the submodule. -/
 @[simp] theorem π_app_eq_zero_iff (W : X.Opens) (s : Γ(M, W)) :
     U.π.app W s = 0 ↔ s ∈ U.sections W := by
-  have hex := (ShortComplex.mk U.ι U.π U.ι_π).exact_of_g_is_cokernel U.isColimit
-  have hw := hex.map_of_mono_of_preservesKernel (sectionsFunctor W)
+  have hw := U.exact_ι_π.map_of_mono_of_preservesKernel (sectionsFunctor W)
     (inferInstanceAs (Mono U.ι)) inferInstance
   have h : Function.Exact ((sectionsFunctor W).map U.ι).hom ((sectionsFunctor W).map U.π).hom :=
     (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hw
@@ -464,6 +524,27 @@ theorem comp_π_eq_zero_iff {G : X.Modules} (g : G ⟶ M) :
     refine hom_ext_of_isAffineOpen fun W hW ↦ ?_
     ext s
     exact (key ⟨W, hW⟩ s).mpr (he ⟨W, hW⟩ s)
+
+/-- A morphism out of `M` kills the submodule exactly when its kernel contains the given
+submodule on every affine open. -/
+theorem ι_comp_eq_zero_iff {P : X.Modules} (f : M ⟶ P) :
+    U.ι ≫ f = 0 ↔ ∀ W : X.affineOpens, U.submodule W ≤ LinearMap.ker (f.appₗ W) := by
+  have h : U.ι ≫ f = 0 ↔ ∃ r, U.π ≫ r = f :=
+    ⟨fun h ↦ ⟨U.desc f h, U.π_desc f h⟩, by rintro ⟨r, rfl⟩; rw [ι_π_assoc, zero_comp]⟩
+  rw [h, Hom.exists_comp_eq_iff_ker_appₗ_le_of_isBasis _ _ X.isBasis_range_affineOpens]
+  simp [IsMemLE.le_iff_mem_imp_mem]
+
+/-- **Recognising the submodule as a kernel.** If the kernel of `f : M ⟶ P` on every affine open
+is the given submodule, then `N ⟶ M ⟶ P` is exact. The module `P` need not be quasi-coherent. -/
+theorem exact_ι_of_ker_appₗ_eq {P : X.Modules} {f : M ⟶ P} (hf : U.ι ≫ f = 0)
+    (h : ∀ W : X.affineOpens, LinearMap.ker (f.appₗ W) = U.submodule W) :
+    (ShortComplex.mk U.ι f hf).Exact :=
+  ShortComplex.exact_of_f_is_kernel _ (KernelFork.IsLimit.ofι' _ hf fun k hk ↦
+    have hk' : k ≫ U.π = 0 := (U.comp_π_eq_zero_iff k).mpr fun W s ↦ by
+      have hs := ConcreteCategory.congr_hom (congrArg (Hom.app · W) hk) s
+      rw [← h]
+      simpa using hs
+    ⟨U.exact_ι_π.lift k hk', U.exact_ι_π.lift_f k hk'⟩)
 
 /-- If the submodule is the whole module on each affine open, its inclusion is an isomorphism. -/
 theorem isIso_ι_of_top (ht : ∀ W, U.submodule W = ⊤) : IsIso U.ι := by
@@ -548,10 +629,7 @@ variable (U V : M.AffineSubmoduleData)
 -- of the intersection with restriction to construct the inverse image.
 private theorem map_comap_ι (W : X.affineOpens) :
     ((U.submodule W).comap (V.ι.appₗ W)).map (V.ι.appₗ W) = (V ⊓ U).submodule W := by
-  have he : LinearMap.range (V.ι.appₗ W) = V.submodule W := by
-    apply SetLike.coe_injective
-    rw [LinearMap.coe_range, Hom.coe_appₗ, V.range_ι_app, V.sections_eq]
-  rw [Submodule.map_comap_eq, he, submodule_inf]
+  rw [Submodule.map_comap_eq, V.range_ι_appₗ, V.sections_eq, submodule_inf]
 
 /-- The inverse image of `U` along the inclusion of the sheaf of `V`. -/
 def submoduleOf : V.sheaf.AffineSubmoduleData where
@@ -614,6 +692,12 @@ theorem comp_submoduleOf_π_eq_zero_iff {G : X.Modules} (g : G ⟶ V.sheaf) :
   simp only [comp_π_eq_zero_iff, submodule_submoduleOf, Submodule.mem_comap, Hom.appₗ_apply,
     Hom.comp_app, ConcreteCategory.comp_apply]
 
+/-- Over an affine open, a section of `V` vanishes in the subquotient `V / (V ∩ U)` exactly when it
+lies in `U`. -/
+theorem submoduleOf_π_app_eq_zero_iff (W : X.affineOpens) (s : Γ(V.sheaf, W)) :
+    (U.submoduleOf V).π.app W s = 0 ↔ V.ι.app W s ∈ U.submodule W := by
+  rw [π_app_eq_zero_iff, sections_eq, submodule_submoduleOf, Submodule.mem_comap, Hom.appₗ_apply]
+
 variable (h : ∀ W, U.submodule W ≤ V.submodule W)
 
 /-- The inclusion between the sheaves of two nested families of affine submodules. -/
@@ -657,10 +741,56 @@ theorem shortExact_subquotient : (ShortComplex.mk _ _ (U.inclusion_π V h)).Shor
   refine ⟨ShortComplex.exact_of_f_is_kernel _ (KernelFork.IsLimit.ofι' _ (U.inclusion_π V h)
     fun g hg ↦ ?_)⟩
   have hg' := (U.comp_submoduleOf_π_eq_zero_iff V g).mp hg
-  have hex := (ShortComplex.mk U.ι U.π U.ι_π).exact_of_g_is_cokernel U.isColimit
-  refine ⟨hex.lift (g ≫ V.ι) hg', ?_⟩
+  refine ⟨U.exact_ι_π.lift (g ≫ V.ι) hg', ?_⟩
   rw [← cancel_mono V.ι, Category.assoc, inclusion_ι]
-  exact hex.lift_f _ _
+  exact U.exact_ι_π.lift_f _ _
+
+/-- The morphism of subquotients `V / (V ∩ U) ⟶ V' / (V' ∩ U')` induced by the inclusion `V ≤ V'`,
+when `V ∩ U` lies in `U'`. -/
+def subquotientMap (U V U' V' : M.AffineSubmoduleData)
+    (hU : ∀ W, U.submodule W ⊓ V.submodule W ≤ U'.submodule W)
+    (hV : ∀ W, V.submodule W ≤ V'.submodule W) :
+    (U.submoduleOf V).quotient ⟶ (U'.submoduleOf V').quotient :=
+  (U.submoduleOf V).desc (V.inclusion V' hV ≫ (U'.submoduleOf V').π) <| by
+    rw [← Category.assoc, comp_submoduleOf_π_eq_zero_iff,
+      Category.assoc (U.submoduleOf V).ι, inclusion_ι, comp_π_eq_zero_iff]
+    intro W s
+    rw [Hom.comp_app, ConcreteCategory.comp_apply]
+    refine hU W ⟨?_, V.ι_app_mem_submodule W _⟩
+    simpa using (U.submoduleOf V).ι_app_mem_submodule W s
+
+variable {U V} {U' V' : M.AffineSubmoduleData}
+  (hU : ∀ W, U.submodule W ⊓ V.submodule W ≤ U'.submodule W)
+  (hV : ∀ W, V.submodule W ≤ V'.submodule W)
+
+/-- The induced morphism of subquotients is compatible with the projections. -/
+@[reassoc (attr := simp)]
+theorem π_subquotientMap :
+    (U.submoduleOf V).π ≫ subquotientMap U V U' V' hU hV =
+      V.inclusion V' hV ≫ (U'.submoduleOf V').π :=
+  π_desc _ _ _
+
+/-- The induced morphism of subquotients `V / (V ∩ U) ⟶ V' / (V' ∩ U')` is a monomorphism when
+`U' ∩ V` lies in `U`. -/
+theorem mono_subquotientMap (hinf : ∀ W, U'.submodule W ⊓ V.submodule W ≤ U.submodule W) :
+    Mono (subquotientMap U V U' V' hU hV) := by
+  refine Preadditive.mono_of_cancel_zero _ fun {G} g hg ↦ hom_ext_of_isAffineOpen fun W hW ↦ ?_
+  ext s
+  -- Lift the section `g s` of the subquotient to a section `t` of `V`.
+  obtain ⟨t, ht⟩ := (U.submoduleOf V).π.app_surjective_of_epi_of_isAffineOpen W hW (g.app W s)
+  have hπ : (subquotientMap U V U' V' hU hV).app W ((U.submoduleOf V).π.app W t) =
+      (U'.submoduleOf V').π.app W ((V.inclusion V' hV).app W t) := by
+    simpa only [Hom.comp_app, ConcreteCategory.comp_apply] using
+      congrArg (·.app W t) (π_subquotientMap hU hV)
+  have hg0 : (subquotientMap U V U' V' hU hV).app W (g.app W s) = 0 := by
+    simpa only [Hom.comp_app, ConcreteCategory.comp_apply, Hom.zero_app,
+      AddCommGrpCat.zero_apply] using congrArg (·.app W s) hg
+  -- The image of `t` in `V'` lies in `U'`, so `t` lies in `U' ∩ V`, hence in `U`.
+  have ht' : V.ι.app W t ∈ U'.submodule ⟨W, hW⟩ := by
+    rw [← V.ι_app_inclusion_app V' hV, ← submoduleOf_π_app_eq_zero_iff U' V' ⟨W, hW⟩, ← hπ, ht, hg0]
+  rw [Hom.zero_app, AddCommGrpCat.zero_apply, ← ht]
+  exact (U.submoduleOf_π_app_eq_zero_iff V ⟨W, hW⟩ t).mpr
+    (hinf _ ⟨ht', V.ι_app_mem_submodule ⟨W, hW⟩ t⟩)
 
 end Subquotient
 
@@ -682,6 +812,161 @@ theorem toSubmodule_submoduleSheaf_inf (D₁ D₂ : M.AffineSubmoduleData) :
 end Quasicoherent
 
 end AffineSubmoduleData
+
+namespace Hom
+
+variable {M} {N Q : X.Modules} [M.IsQuasicoherent] (f : M ⟶ N)
+
+/-- The ranges on affine opens form compatible submodule data when the source is
+quasi-coherent. If the target is also quasi-coherent, `AffineSubmoduleData.sheaf`
+turns this family into a quasi-coherent subsheaf. -/
+def affineRange : N.AffineSubmoduleData where
+  submodule U := LinearMap.range (f.appₗ U)
+  submodule_eq_span {U V} h := by
+    let _ := Scheme.restrictionAlgebra h
+    let _ := M.restrictionModule h
+    have _ := M.isScalarTower_restriction h
+    have hA := DFunLike.congr_fun (Scheme.algebraMap_restrictionAlgebra h)
+    have hs :=
+      (M.isBaseChange_sectionsRestrictionLinearMap U.property V.property h hA).span_range_eq_top
+    rw [LinearMap.range_eq_map, ← hs, Submodule.map_span]
+    apply congrArg (Submodule.span _)
+    rw [LinearMap.coe_range, ← Set.range_comp, ← Set.range_comp]
+    apply congrArg Set.range
+    funext s
+    simp only [Function.comp_apply, sectionsRestrictionLinearMap_apply, Hom.appₗ_apply,
+      Hom.naturality_apply]
+
+/-- On an affine open the prescribed submodule is the range of the map on sections. -/
+@[simp]
+theorem affineRange_submodule (U : X.affineOpens) :
+    f.affineRange.submodule U = LinearMap.range (f.appₗ U) :=
+  (rfl)
+
+/-- A section over an affine open belongs to the range exactly when it has a preimage
+over the same open. -/
+theorem mem_affineRange_submodule_iff (U : X.affineOpens) (s : Γ(N, U)) :
+    s ∈ f.affineRange.submodule U ↔ ∃ t : Γ(M, U), f.app U t = s := by
+  rw [affineRange_submodule, LinearMap.mem_range]
+  simp only [Hom.appₗ_apply]
+
+/-- The image of a section over an affine open belongs to the prescribed submodule. -/
+theorem app_mem_affineRange_submodule (U : X.affineOpens) (s : Γ(M, U)) :
+    f.app U s ∈ f.affineRange.submodule U :=
+  (f.mem_affineRange_submodule_iff U _).mpr ⟨s, rfl⟩
+
+variable [N.IsQuasicoherent] {g : N ⟶ Q}
+
+/-- The quotient projection by the affine ranges kills the given morphism. -/
+@[reassoc (attr := simp)]
+theorem comp_affineRange_π_eq_zero : f ≫ f.affineRange.π = 0 :=
+  (f.affineRange.comp_π_eq_zero_iff _).mpr f.app_mem_affineRange_submodule
+
+/-- The factorization of a morphism through the subsheaf of its affine ranges. -/
+def toAffineRange : M ⟶ f.affineRange.sheaf :=
+  Abelian.monoLift f.affineRange.ι f f.comp_affineRange_π_eq_zero
+
+/-- Composing the factorization with the inclusion recovers the original morphism. -/
+@[reassoc (attr := simp)]
+theorem toAffineRange_ι : f.toAffineRange ≫ f.affineRange.ι = f :=
+  Abelian.monoLift_comp _ _ _
+
+/-- On any open, including a section of the affine range obtained from `s`
+recovers the image of `s` under the original map. -/
+@[simp]
+theorem toAffineRange_app_ι (W : X.Opens) (s : Γ(M, W)) :
+    f.affineRange.ι.app W (f.toAffineRange.app W s) = f.app W s := by
+  rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, f.toAffineRange_ι]
+
+/-- The map onto the affine range is an epimorphism since it is surjective on sections
+over every affine open. -/
+instance epi_toAffineRange : Epi f.toAffineRange :=
+  Hom.epi_of_surjective_on_affineOpens _ fun U hU s ↦ by
+    obtain ⟨t, ht⟩ := (f.mem_affineRange_submodule_iff ⟨U, hU⟩ _).mp
+      (f.affineRange.ι_app_mem_submodule ⟨U, hU⟩ s)
+    refine ⟨t, f.affineRange.ι_app_injective U ?_⟩
+    exact (f.toAffineRange_app_ι U t).trans ht
+
+/-- Any map killing `f` also kills the inclusion of its affine ranges. -/
+theorem affineRange_ι_comp_eq_zero (h : f ≫ g = 0) : f.affineRange.ι ≫ g = 0 := by
+  apply zero_of_epi_comp f.toAffineRange
+  rw [toAffineRange_ι_assoc, h]
+
+/-- Factor a morphism through the subsheaf given by the ranges on affine opens.
+The definition is exposed and implicitly reducible so that its object `I` agrees with
+the subsheaf in the types of the simplified maps `m` and `e`. -/
+@[expose, implicit_reducible, simps]
+def affineRangeMonoFactorization : MonoFactorisation f where
+  I := f.affineRange.sheaf
+  m := f.affineRange.ι
+  e := f.toAffineRange
+  fac := f.toAffineRange_ι
+
+/-- The affine ranges realize the image in the category of all modules on the scheme. -/
+def affineRangeIsImage : IsImage f.affineRangeMonoFactorization :=
+  StrongEpiMonoFactorisation.toMonoIsImage
+    { toMonoFactorisation := f.affineRangeMonoFactorization
+      e_strong_epi := strongEpi_of_epi f.toAffineRange }
+
+/-- The map to the affine range followed by the lift to another factorization `F'` is `F'.e`.
+This is `IsImage.fac_lift` with the map `e` of the affine range simplified. -/
+@[reassoc (attr := simp)]
+theorem toAffineRange_affineRangeIsImage_lift (F' : MonoFactorisation f) :
+    f.toAffineRange ≫ f.affineRangeIsImage.lift F' = F'.e :=
+  f.affineRangeIsImage.fac_lift F'
+
+/-- For any image `F'` of `f`, the lift to the affine range followed by the inclusion is `F'.m`.
+This is `IsImage.lift_fac` with the map `m` of the affine range simplified. -/
+@[reassoc (attr := simp)]
+theorem isImage_lift_affineRange_ι {F' : MonoFactorisation f} (hF' : IsImage F') :
+    hF'.lift f.affineRangeMonoFactorization ≫ f.affineRange.ι = F'.m :=
+  hF'.lift_fac f.affineRangeMonoFactorization
+
+/-- A monomorphism identifies its source with the subsheaf of its affine ranges. -/
+instance isIso_toAffineRange [Mono f] : IsIso f.toAffineRange := by
+  have : Mono f.toAffineRange := mono_of_mono_fac f.toAffineRange_ι
+  exact isIso_of_mono_of_epi _
+
+/-- For a monomorphism, the inverse from the affine range to the source followed
+by the original map is the inclusion of the range. -/
+@[reassoc (attr := simp)]
+theorem inv_toAffineRange_comp [Mono f] : inv f.toAffineRange ≫ f = f.affineRange.ι :=
+  (IsIso.inv_comp_eq _).mpr f.toAffineRange_ι.symm
+
+/-- The projection onto the quotient by the affine ranges is a cokernel of `f`. -/
+def affineRangeQuotientIsCokernel :
+    IsColimit (CokernelCofork.ofπ f.affineRange.π f.comp_affineRange_π_eq_zero) :=
+  isCokernelEpiComp f.affineRange.isColimit f.toAffineRange f.toAffineRange_ι.symm
+
+variable {h : f ≫ g = 0} (hg : IsColimit (CokernelCofork.ofπ g h))
+
+/-- Comparison with any specified cokernel, without a monomorphism hypothesis. -/
+def affineRangeQuotientIso : f.affineRange.quotient ≅ Q :=
+  f.affineRangeQuotientIsCokernel.coconePointUniqueUpToIso hg
+
+/-- The comparison from the quotient by the affine range to the specified cokernel
+carries the quotient projection to `g`. -/
+@[reassoc (attr := simp)]
+theorem π_affineRangeQuotientIso_hom :
+    f.affineRange.π ≫ (f.affineRangeQuotientIso hg).hom = g :=
+  f.affineRangeQuotientIsCokernel.comp_coconePointUniqueUpToIso_hom hg .one
+
+/-- The inverse comparison carries the specified cokernel map `g` to the projection
+onto the quotient by the affine range. -/
+@[reassoc (attr := simp)]
+theorem comp_affineRangeQuotientIso_inv :
+    g ≫ (f.affineRangeQuotientIso hg).inv = f.affineRange.π :=
+  f.affineRangeQuotientIsCokernel.comp_coconePointUniqueUpToIso_inv hg .one
+
+end Hom
+
+/-- Taking affine ranges of the inclusion recovers the original affine submodule data. -/
+@[simp]
+theorem AffineSubmoduleData.affineRange_ι {N : X.Modules} [N.IsQuasicoherent]
+    (D : N.AffineSubmoduleData) : D.ι.affineRange = D := by
+  apply AffineSubmoduleData.ext
+  funext U
+  rw [Hom.affineRange_submodule, D.range_ι_appₗ, D.sections_eq]
 
 end AlgebraicGeometry.Scheme.Modules
 

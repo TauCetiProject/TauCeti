@@ -11,8 +11,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Topology.MetricSpace.Contracting
 
 /-!
 # The radii polynomial form of the Newton–Kantorovich theorem
@@ -114,16 +114,10 @@ theorem existsUnique_fixedPoint_of_norm_fderiv_le [CompleteSpace X] {T : X → X
       rw [dist_eq_norm, dist_eq_norm]
       exact (convex_closedBall x₀ r).norm_image_sub_le_of_norm_fderiv_le hT
         (fun _ hz ↦ hbound hz) hy hx
-  obtain ⟨x, hx, hfix, -⟩ := ContractingWith.exists_fixedPoint'
-    isClosed_closedBall.isComplete hmaps
-    ⟨by rwa [← NNReal.coe_lt_coe, NNReal.coe_one], hlip.mapsToRestrict hmaps⟩
-    (mem_closedBall_self hr) (edist_ne_top _ _)
-  refine ⟨x, ⟨hx, hfix.eq⟩, fun y ⟨hy, hTy⟩ ↦ ?_⟩
-  -- Two fixed points `x, y` satisfy `‖y - x‖ = ‖T y - T x‖ ≤ g(r) ‖y - x‖` with `g(r) < 1`.
-  have h := hlip.dist_le_mul y hy x hx
-  rw [hTy, hfix.eq, dist_eq_norm] at h
-  have : ‖y - x‖ ≤ 0 := by nlinarith [norm_nonneg (y - x), hq]
-  exact sub_eq_zero.1 (norm_le_zero_iff.1 this)
+  obtain ⟨x, hx, hfix, huniq, -⟩ := hlip.exists_unique_isFixedPt_of_mapsTo
+    (NNReal.coe_lt_one.1 (hq.trans_lt hcontr)) hmaps Subset.rfl isClosed_closedBall.isComplete
+    ⟨x₀, mem_closedBall_self hr⟩
+  exact ⟨x, ⟨hx, hfix⟩, fun y ⟨hy, hTy⟩ ↦ huniq y hy hTy⟩
 
 end TauCeti
 

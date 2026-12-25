@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.MeasureTheory.Integral.Bochner.TailSum
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -19,7 +20,8 @@ import TauCeti.Probability.ProductMeasure
 If every member of a countable family of random variables is identically distributed with a
 random variable that is almost surely equal to a constant, then almost surely every member of the
 family equals that constant, on one event for all indices at once. Likewise, if the common law
-is carried by a set, then almost surely every member of the family takes values in it.
+is carried by a set, then almost surely every member of the family takes values in it. For integer
+variables carried by a coset `c + dℤ`, this places the `n`-th partial sum in `n c + dℤ`.
 
 Two identically distributed variables, possibly defined on different spaces, have equal
 integrals after each is kept only where its norm is at most a common real level `R`. In
@@ -43,6 +45,9 @@ sample of an infinite product measure.
 * `TauCeti.Probability.ae_forall_mem_of_identDistrib` — a countable family of random variables,
   each identically distributed with a random variable whose law is carried by a set `S`, almost
   surely takes values in `S` at every index simultaneously.
+* `TauCeti.Probability.ae_dvd_sum_range_sub_of_identDistrib` — if the common law of integer
+  random variables is carried by `c + dℤ`, their `n`-th partial sum lies in `n c + dℤ` almost
+  surely.
 * `ProbabilityTheory.IdentDistrib.integral_indicator_setOf_norm_le_eq` — identically distributed
   variables have equal integrals after cutting off the values of norm greater than `R`.
 * `ProbabilityTheory.IdentDistrib.integrableOn_preimage_iff` and
@@ -67,6 +72,8 @@ sample of an infinite product measure.
   functionals of finite coordinate blocks of one sample of `Measure.infinitePi μ` tend to a
   constant almost surely, then the same functionals of any variables with the product laws of
   those blocks tend to that constant in probability.
+* `ProbabilityTheory.IdentDistrib.inv_two_le_measureReal_nonneg` — a real random variable with
+  the law of its negative is nonnegative with probability at least `1 / 2`.
 -/
 
 public section
@@ -96,6 +103,18 @@ theorem ae_forall_mem_of_identDistrib {ι : Sort*} [Countable ι] {Ω Ω' Z : Ty
     (hid : ∀ i, IdentDistrib (T i) X P Q) {S : Set Z} (hS : Q.map X Sᶜ = 0) :
     ∀ᵐ ω ∂P, ∀ i, T i ω ∈ S :=
   ae_all_iff.2 fun i ↦ ae_of_ae_map (hid i).aemeasurable_fst ((hid i).map_eq ▸ ae_iff.2 hS)
+
+/-- If the integer random variables `X i` are identically distributed and the law of `X 0` is
+carried by `c + dℤ`, then `X 0 + ⋯ + X (n - 1)` lies in `n c + dℤ` almost surely. -/
+theorem ae_dvd_sum_range_sub_of_identDistrib {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : ℕ → Ω → ℤ} (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {c d : ℤ}
+    (hc : ∀ᵐ k ∂P.map (X 0), d ∣ k - c) (n : ℕ) :
+    ∀ᵐ ω ∂P, d ∣ ∑ i ∈ Finset.range n, X i ω - n * c := by
+  filter_upwards [ae_forall_mem_of_identDistrib hident (S := {k | d ∣ k - c})
+    (ae_iff.1 hc)] with ω hω
+  rw [show ∑ i ∈ Finset.range n, X i ω - n * c = ∑ i ∈ Finset.range n, (X i ω - c) by
+    simp [Finset.sum_sub_distrib]]
+  exact Finset.dvd_sum fun i _ ↦ hω i
 
 open Filter Set
 open scoped ENNReal NNReal
@@ -349,5 +368,27 @@ theorem setIntegral_preimage_eq [NormedAddCommGroup γ] [NormedSpace ℝ γ] [Bo
   rw [← integral_indicator₀ (h.aemeasurable_fst.snd.nullMeasurable hB),
     ← integral_indicator₀ (h.aemeasurable_snd.snd.nullMeasurable hB)]
   exact (h.indicator_preimage hB).integral_eq
+
+end ProbabilityTheory.IdentDistrib
+
+/-! ### Symmetric real random variables -/
+
+namespace ProbabilityTheory.IdentDistrib
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
+
+/-- A real random variable with the law of its negative is nonnegative with probability at least
+`1 / 2`. This is the `Set.Ici 0` half of `0` being a median of its law; the other half,
+`2⁻¹ ≤ μ.real {x | f x ≤ 0}`, follows by applying it to `-f`. -/
+theorem inv_two_le_measureReal_nonneg [IsProbabilityMeasure μ]
+    (h : IdentDistrib (fun x ↦ -f x) f μ μ) : 2⁻¹ ≤ μ.real {x | 0 ≤ f x} := by
+  -- The law of `f` is a negation-invariant probability measure on `ℝ`.
+  have : (μ.map f).IsNegInvariant := ⟨by
+    rw [Measure.neg_def, measurable_neg.aemeasurable.map_map_of_aemeasurable h.aemeasurable_snd]
+    exact h.map_eq⟩
+  have key := ENNReal.toReal_mono (measure_ne_top _ _) (μ.map f).inv_two_le_measure_Ici_zero
+  rwa [← measureReal_def,
+    map_measureReal_apply_of_aemeasurable h.aemeasurable_snd measurableSet_Ici, ENNReal.toReal_inv,
+    ENNReal.toReal_ofNat] at key
 
 end ProbabilityTheory.IdentDistrib

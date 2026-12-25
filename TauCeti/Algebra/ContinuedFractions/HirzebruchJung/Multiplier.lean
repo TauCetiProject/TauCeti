@@ -448,7 +448,7 @@ theorem IsReduced.exists_zpow_hjMultiplier_eq (h : IsReduced v₁ v₂ w)
     rw [hu', map_mul, map_zpow₀]; exact mul_pos (zpow_pos hε.pos_right k) hu₂
   have hu'M : ∀ x, x ∈ span ℤ {1, w} ↔ u' * x ∈ span ℤ {1, w} := fun x ↦ by
     rw [hu', mul_assoc]
-    exact (hu x).trans (mem_iff_zpow_mul_mem h.hjMultiplier_ne_zero
+    exact (hu x).trans (mem_iff_zpow_mul_mem
       (fun x ↦ (hjMultiplier_mul_mem_span_iff h.hjMultiplier_ne_zero).symm) k _)
   -- Step 2: as `P d = ε`, some first partial product `P (i + 1)` moves the slope below `1`.
   classical
@@ -486,7 +486,7 @@ theorem IsReduced.exists_zpow_hjMultiplier_eq_iff (h : IsReduced v₁ v₂ w)
   have hε := h.isReduced_hjMultiplier hper
   refine ⟨by rw [map_zpow₀]; exact zpow_pos hε.pos_left n,
     by rw [map_zpow₀]; exact zpow_pos hε.pos_right n,
-    mem_iff_zpow_mul_mem h.hjMultiplier_ne_zero
+    mem_iff_zpow_mul_mem
       (fun x ↦ (hjMultiplier_mul_mem_span_iff h.hjMultiplier_ne_zero).symm) n⟩
 
 end TauCeti.HirzebruchJung

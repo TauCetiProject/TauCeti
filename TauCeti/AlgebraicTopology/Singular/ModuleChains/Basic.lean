@@ -232,12 +232,9 @@ theorem chainComplexMap_ι_f_ιChainComplex {X : TopCat.{u}} (A : (TopCat.toSSet
 theorem singularChains_d_simplexChain {X : TopCat.{u}} {n : ℕ}
     (σ : (TopCat.toSSet.obj X) _⦋n + 1⦌) (a : k) :
     ((singularChains k).obj X).d (n + 1) n (simplexChain σ a) =
-      ∑ i : Fin (n + 2), ((-1 : ℤ) ^ (i : ℕ)) • simplexChain ((TopCat.toSSet.obj X).δ i σ) a := by
-  have h := congrArg (fun g ↦ g.hom a)
-    (SSet.ιChainComplex_d (R := ModuleCat.of k k) (TopCat.toSSet.obj X) (n := n) σ)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_sum, ModuleCat.hom_zsmul,
-    LinearMap.sum_apply, LinearMap.smul_apply] at h
-  exact h
+      ∑ i : Fin (n + 2), ((-1 : ℤ) ^ (i : ℕ)) • simplexChain ((TopCat.toSSet.obj X).δ i σ) a :=
+  -- `simplexChain` is by definition `ιChainComplex` of the singular simplicial set.
+  SSet.ιChainComplex_d_apply _ (ModuleCat.of k k) σ a
 
 /-- The augmentation of the simplicial singular chains vanishes on boundaries. -/
 @[simp]

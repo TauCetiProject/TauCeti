@@ -211,6 +211,7 @@ def homPresheaf : Action (Type u) G ⥤ (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ 
 variable {G}
 
 /-- A section of `(homPresheaf G).obj X` over `S` is a `G`-map from `S` to `X`. -/
+@[expose]
 def homPresheafObjEquiv (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
     ((homPresheaf G).obj X).obj (op S) ≃ ((fiberFunctor G).obj S →[G] X.V) :=
   Equiv.refl _

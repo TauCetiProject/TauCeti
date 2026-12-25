@@ -17,6 +17,7 @@ import Mathlib.Topology.JacobsonSpace
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.Sober
 
 /-!
 # Generic points of schemes and the specialization order
@@ -29,8 +30,12 @@ irreducible scheme the generic point generizes every point, so it is maximal for
 it is the only maximal point: a point with no proper generization is generized by the generic
 point and generizes it, hence equals it because the underlying space of a scheme is T₀. Since the
 points of coheight zero are the maximal ones, this identifies the points of coheight zero of an
-irreducible scheme with its generic point. On an irreducible scheme of dimension at most one,
-every other point then has codimension exactly one.
+irreducible scheme with its generic point. More generally, on any scheme the maximal points for
+this order are exactly the generic points of the irreducible components
+(`TauCeti.isMax_iff_mem_genericPoints`, for any quasi-sober space), so on a scheme of dimension
+at most one every other point has codimension exactly one
+(`TauCeti.coheight_eq_one_iff_notMem_genericPoints`). On an irreducible scheme
+of dimension at most one, every point other than the generic point has codimension exactly one.
 Every nondominant morphism from an irreducible scheme to an irreducible scheme of dimension
 at most one is constant at the image of the source generic point.
 
@@ -44,6 +49,9 @@ For a domain `R` with a chosen fraction field `K`, the spectrum of `K` is identi
 spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres computed along
 `R → K` and along the generic point of `Spec R` agree. For a field `k`, the generic point
 `Spec k(Spec k) ⟶ Spec k` is an isomorphism.
+
+For a morphism `X ⟶ S` to an irreducible scheme and a dominant base change `T ⟶ S`, the generic
+fibre of `X ×_S T` over `T` maps to that of `X` over `S`, in a unique way over `X`.
 
 ## Main results
 
@@ -97,6 +105,8 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
   Cartesian squares (`TauCeti.isPullback_specFractionRingIsoFunctionField`).
 * `TauCeti.isIso_fromSpecStalk_genericPoint_spec`: the generic point of the spectrum of a field is
   an isomorphism.
+* `TauCeti.AlgebraicGeometry.existsUnique_comp_eq_comp_of_isPullback`: the unique morphism between
+  generic fibres under a dominant change of the base.
 
 ## References
 
@@ -176,9 +186,7 @@ theorem two_le_coheight_of_notMem {U : X.Opens} (hU : (U : Set X).Nonempty)
 the points other than the generic point. -/
 theorem coheight_eq_one_iff_ne_genericPoint
     (hX : topologicalKrullDim X ≤ 1) {y : X} : Order.coheight y = 1 ↔ y ≠ genericPoint X := by
-  have hle : Order.coheight y ≤ 1 := by
-    exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim y).trans hX
-  rw [← hle.ge_iff_eq, Order.one_le_iff_pos, Order.coheight_pos, not_iff_not,
+  rw [TauCeti.coheight_eq_one_iff_notMem_genericPoints hX, ← TauCeti.isMax_iff_mem_genericPoints,
     isMax_iff_eq_genericPoint]
 
 /-- On an irreducible scheme of dimension at most one, every point other than the generic point
@@ -240,6 +248,18 @@ theorem finite_of_isClosed_of_genericPoint_notMem [TopologicalSpace.NoetherianSp
       ⟨hx, (coheight_eq_one_iff_ne_genericPoint hX).mpr fun h ↦ hgs (h ▸ hx)⟩
   rw [hs.closure_eq]
   exact fun h ↦ hgs (h ▸ Set.mem_univ _)
+
+open CategoryTheory in
+/-- For a closed map to an irreducible Noetherian curve, the complement of an open
+containing the generic fibre maps to a finite set. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_image_compl_of_preimage_genericPoint_subset
+    {Y : Scheme.{u}} (f : Y ⟶ X) [TopologicalSpace.NoetherianSpace X]
+    (hcl : IsClosedMap f) (hd : topologicalKrullDim X ≤ 1) {U : Y.Opens}
+    (h : f ⁻¹' {genericPoint X} ⊆ U) : (f '' (U : Set Y)ᶜ).Finite := by
+  apply TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem hd
+    (hcl _ U.isOpen.isClosed_compl)
+  rintro ⟨x, hx, e⟩
+  exact hx (h (Set.mem_preimage.mpr (Set.mem_singleton_iff.mpr e)))
 
 /-- On an irreducible scheme, an open which does not contain the generic point is empty: the
 generic point generizes every point, so it lies in every nonempty open. -/
@@ -609,3 +629,29 @@ instance isIso_fromSpecStalk_genericPoint_spec (k : Type u) [Field k] :
   infer_instance
 
 end TauCeti
+
+namespace TauCeti.AlgebraicGeometry
+
+universe u
+
+open CategoryTheory
+
+variable {X S Xη X' T Xη' : Scheme.{u}} {p : X ⟶ S} {ι : Xη ⟶ X} {p' : X' ⟶ T} {ι' : Xη' ⟶ X'}
+  {g : T ⟶ S} {g' : X' ⟶ X} [IrreducibleSpace S] [IrreducibleSpace T]
+  {q : Xη ⟶ Spec S.functionField} {q' : Xη' ⟶ Spec T.functionField}
+
+/-- **The map of generic fibres.** Let `X' = X ×_S T` be the base change of `X` along a dominant
+morphism `g : T ⟶ S` of irreducible schemes. The projection `X' ⟶ X` restricts to a unique morphism
+from the generic fibre of `X'` over `T` to the generic fibre of `X` over `S`. -/
+theorem existsUnique_comp_eq_comp_of_isPullback [IsDominant g] (hX : IsPullback g' p' p g)
+    (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
+    (h' : IsPullback ι' q' p' (T.fromSpecStalk (genericPoint T))) :
+    ∃! γ : Xη' ⟶ Xη, γ ≫ ι = ι' ≫ g' := by
+  have : Mono ι := h.mono_fst_of_mono
+  refine ⟨h.lift (ι' ≫ g') (q' ≫ Spec.map g.functionFieldMap) ?_, h.lift_fst _ _ _,
+    fun γ hγ ↦ ?_⟩
+  · rw [Category.assoc, hX.w, reassoc_of% h'.w, Category.assoc,
+      g.SpecMap_functionFieldMap_fromSpecStalk]
+  · rw [← cancel_mono ι, hγ, h.lift_fst]
+
+end TauCeti.AlgebraicGeometry

@@ -332,18 +332,11 @@ theorem tanh_projectiveDiameter_div_four_le {K : Matrix ι κ ℝ} {m M : ℝ} (
     (hmM : m ≤ M) (hmK : ∀ i j, m ≤ K i j) (hKM : ∀ i j, K i j ≤ M) :
     tanh (K.projectiveDiameter / 4) ≤ (M - m) / (M + m) := by
   have hM : 0 < M := hm.trans_le hmM
-  -- `tanh (log r / 2) = (r - 1) / (r + 1)`, computed with `s = exp (log r / 2)`, `s * s = r`
-  set s := exp (log (M / m) / 2) with hs_def
-  have hs : s * s = M / m := by rw [hs_def, ← exp_add, add_halves, exp_log (div_pos hM hm)]
-  have hspos : 0 < s := exp_pos _
   calc tanh (K.projectiveDiameter / 4) ≤ tanh (log (M / m) / 2) :=
         tanh_strictMono.monotone (by
           linarith [projectiveDiameter_le_two_mul_log_div hm hmM hmK hKM])
-    _ = (s * s - 1) / (s * s + 1) := by
-        rw [tanh_eq, exp_neg, ← hs_def]
-        field_simp
     _ = (M - m) / (M + m) := by
-        rw [hs]
+        rw [tanh_half, exp_log (div_pos hM hm)]
         field_simp
 
 /-- A matrix and its transpose have the same projective diameter: both are the supremum of the

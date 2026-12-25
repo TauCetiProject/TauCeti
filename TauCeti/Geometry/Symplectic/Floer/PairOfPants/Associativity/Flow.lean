@@ -246,9 +246,10 @@ its punctures `0`, `ψ(1)`, `1` are the centers at `0`. -/
 private theorem plumbed_iff_forall_ne_associativityCenter (w : ℂ) :
     ((w ≠ 0 ∧ w ≠ 1) ∧ w ≠ zero.plumbingMap L 1) ↔
       ∀ i, w ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) 0 i := by
-  rw [associativityCenter_eq_plumbingMap_of_nonpos le_rfl, Fin.forall_fin_succ,
+  rw [associativityCenter_eq_plumbedCenters_of_nonpos le_rfl, Fin.forall_fin_succ,
     Fin.forall_fin_succ, Fin.forall_fin_one]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_succ, endCenter_zero, endCenter_one]
+  simp only [plumbedCenters_def, Matrix.cons_val_zero, Matrix.cons_val_succ, endCenter_zero,
+    endCenter_one]
   tauto
 
 /-- At the member `0`, the input end lifts of the associativity path are those of the plumbed

@@ -36,7 +36,9 @@ integrability is preserved by translating a function onto any set whose translat
 original domain, and for a measure invariant under left translations and negation it is preserved by
 the reflection `y ↦ x - y`. Likewise, for an additive Haar measure on a finite-dimensional real
 vector space, it is preserved by a nonzero dilation, and more generally by a linear change of
-variables, onto any set whose image stays inside the original domain. For such a measure local
+variables, onto any set whose image stays inside the original domain. So the average
+`z ↦ ρ z * g (x + ε • z)` of a function `g` locally integrable near `closedBall x (ε * R)` against
+a continuous kernel `ρ` supported in `ball 0 R` is integrable. For such a measure local
 integrability does not depend on the choice of the Haar measure, since any two differ by a finite
 positive factor. More generally, precomposition with any continuous map `Φ` with `Φ_* μ ≤ K ν`,
 `K ≠ ∞`, carries functions locally integrable for `ν` to functions locally integrable for `μ`.
@@ -119,6 +121,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   variables onto a smaller set preserves local integrability for an additive Haar measure.
 * `MeasureTheory.LocallyIntegrableOn.comp_smul_of_mapsTo`: in particular, so does a nonzero
   dilation.
+* `MeasureTheory.LocallyIntegrableOn.integrable_smul_comp_add_smul`: averages
+  `z ↦ ρ z • g (x + ε • z)` of a function locally integrable near `closedBall x (ε * R)` against
+  a continuous real kernel supported in `closedBall 0 R` are integrable.
 * `MeasureTheory.LocallyIntegrableOn.smul_measure`: multiplying the measure by a finite constant
   preserves local integrability.
 * `MeasureTheory.LocallyIntegrableOn.of_isAddHaarMeasure`: on a locally compact second-countable
@@ -129,6 +134,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   locally integrable operator-valued map on the normalized vectors are locally integrable.
 * `MeasureTheory.LocallyIntegrableOn.exists_integrable_eqOn_add_of_isCompact`: localization to
   a compact set and its small translates by a globally integrable function.
+* `MeasureTheory.locallyIntegrableOn_Ici_of_integrableOn_Icc` gives local integrability on
+  `[a, ∞)` from integrability on every `[a, b]` with `a ≤ b` when each point of the ray has
+  a relative neighbourhood bounded above.
 * `MeasureTheory.LocallyIntegrableOn.integrableOn_Icc_of_Ici`: local integrability on `[a, ∞)`
   gives integrability on every `[a, b]`, hence
   `MeasureTheory.LocallyIntegrableOn.integrableOn_Ioc_of_Ici` on every `(a, b]`, and
@@ -347,6 +355,34 @@ theorem LocallyIntegrable.comp_smul (hu : LocallyIntegrable u μ) (hR : R ≠ 0)
     LocallyIntegrable (fun x => u (R • x)) μ :=
   locallyIntegrableOn_univ.1 <|
     (hu.locallyIntegrableOn univ).comp_smul_of_mapsTo hR (mapsTo_univ _ univ)
+
+/-- **Averages of locally integrable functions against continuous kernels.** Let `ρ` be continuous
+and supported in `closedBall 0 R`, and let `g` be locally integrable on `Ω`. For `ε ≥ 0` with
+`closedBall x (ε * R) ⊆ Ω`, the function `z ↦ ρ z • g (x + ε • z)` is integrable. -/
+theorem LocallyIntegrableOn.integrable_smul_comp_add_smul {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {ρ : E → ℝ} {g : E → G} {x : E} {ε : ℝ}
+    (hg : LocallyIntegrableOn g Ω μ) (hρc : Continuous ρ)
+    (hρs : Function.support ρ ⊆ Metric.closedBall 0 R) (hε : 0 ≤ ε)
+    (hxΩ : Metric.closedBall x (ε * R) ⊆ Ω) :
+    Integrable (fun z ↦ ρ z • g (x + ε • z)) μ := by
+  have hρK : HasCompactSupport ρ :=
+    HasCompactSupport.intro (isCompact_closedBall (0 : E) R) fun y hy ↦
+      Function.notMem_support.1 fun h ↦ hy (hρs h)
+  rcases hε.eq_or_lt with rfl | hε
+  · simpa using (hρc.integrable_of_hasCompactSupport hρK).smul_const (g x)
+  -- Only the values of `g` on the compact set `closedBall x (ε * R) ⊆ Ω` enter, and `ρ` is
+  -- continuous with compact support.
+  have hK : Integrable ((Metric.closedBall x (ε * R)).indicator g) μ :=
+    (hg.integrableOn_compact_subset hxΩ (isCompact_closedBall _ _)).integrable_indicator
+      measurableSet_closedBall
+  refine (((hK.comp_add_left x).locallyIntegrable.comp_smul
+    hε.ne').integrable_smul_left_of_hasCompactSupport hρc hρK).congr (ae_of_all _ fun z ↦ ?_)
+  by_cases hz : ρ z = 0
+  · simp [hz]
+  have hzR : ‖z‖ ≤ R := mem_closedBall_zero_iff.1 (hρs hz)
+  dsimp only
+  rw [indicator_of_mem (by simpa [norm_smul, abs_of_pos hε] using
+    mul_le_mul_of_nonneg_left hzR hε.le)]
 
 end MeasureTheory
 
@@ -577,6 +613,22 @@ end CompactLocalization
 
 section OrderIntervals
 
+open Topology in
+/-- If each point of `[a, ∞)` has a neighborhood within the ray bounded above, a function
+integrable on every `[a, b]` with `a ≤ b` is locally integrable on the ray. -/
+theorem _root_.MeasureTheory.locallyIntegrableOn_Ici_of_integrableOn_Icc {X E : Type*} [Preorder X]
+    [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace E] [ContinuousENorm E] {f : X → E} {μ : Measure X} {a : X}
+    (hf : ∀ b, a ≤ b → IntegrableOn f (Icc a b) μ)
+    (h : ∀ x ∈ Ici a, (𝓝[Ici a] x).IsBounded (· ≤ ·) := by
+      exact fun x _ ↦ (isBounded_le_nhds x).mono nhdsWithin_le_nhds) :
+    LocallyIntegrableOn f (Ici a) μ := by
+  intro x hx
+  obtain ⟨b, hb⟩ := h x hx
+  refine ⟨Icc a b, ?_, hf b ((mem_Ici.mp hx).trans (hb.self_of_nhdsWithin hx))⟩
+  rw [← Ici_inter_Iic]
+  exact Filter.inter_mem self_mem_nhdsWithin hb
+
 variable {X ε : Type*} [MeasurableSpace X] [TopologicalSpace X] [Preorder X] [CompactIccSpace X]
   [TopologicalSpace ε] [ContinuousENorm ε] [PseudoMetrizableSpace ε] {μ : Measure X} {f : X → ε}
   {a : X}
@@ -590,6 +642,12 @@ theorem integrableOn_Icc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (b : X) 
 theorem integrableOn_Ioc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (b : X) :
     IntegrableOn f (Ioc a b) μ :=
   (hf.integrableOn_Icc_of_Ici b).mono_set Ioc_subset_Icc_self
+
+/-- A function cut off to `[a, b]` vanishes almost everywhere on `(b, ∞)`. -/
+theorem _root_.MeasureTheory.ae_indicator_Icc_eq_zero_of_mem_Ioi {X F : Type*} [MeasurableSpace X]
+    [Preorder X] [Zero F] {μ : Measure X} (f : X → F) (a b : X) :
+    ∀ᵐ x ∂μ, x ∈ Ioi b → (Icc a b).indicator f x = 0 :=
+  .of_forall fun _ hx ↦ indicator_of_notMem (s := Icc a b) (fun h ↦ h.2.not_gt hx) f
 
 end OrderIntervals
 

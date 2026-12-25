@@ -54,7 +54,9 @@ computation, as for cellular homology in
 With values in the local system of fibre cohomology of a fibration over a CW complex, this is the
 cellular side of the identification of the second page `E₂^{p,q} = H^p(B; H^q(F; M))` of the
 cohomological Serre spectral sequence. The comparison of `Hⁿ(Xⁿ⁺¹, X⁻¹; L)` with the cohomology
-of the whole complex relative to its base is not made here.
+of the whole complex relative to its base, through the Milnor sequence of the skeleta, is
+`TauCeti.directCellularSingularCohomologyIso` in
+`TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.SingularCohomology`.
 
 The base `X⁻¹` is `skeletonLT C 0`, as in `TauCeti.skeletonBasePair`. In degree `0` the pairs
 `(X⁰, X⁻¹)` of `TauCeti.skeletonBasePair` and `TauCeti.skeletonPair` coincide, and

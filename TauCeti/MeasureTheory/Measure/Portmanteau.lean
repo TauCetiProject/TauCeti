@@ -12,7 +12,9 @@ public import Mathlib.MeasureTheory.Measure.Support
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 import TauCeti.MeasureTheory.Measure.SmallPartition
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Continuity sets, null-boundary thickenings and finite partitions
@@ -26,13 +28,26 @@ of arbitrarily small probability.
 
 Weak convergence of finite measures also implies convergence of their masses on sets with
 null boundary, including when the limit measure is zero. This extends the probability-measure
-portmanteau API and is useful when localizing locally finite measures.
+portmanteau API and is useful when localizing locally finite measures. In the other direction, the
+open-set half of the portmanteau theorem holds for finite measures along any filter, countably
+generated or not: lower bounds on the masses of open sets and an upper bound on the total mass give
+convergence of the integrals of bounded continuous functions.
 
 ## Main statements
 
 * `MeasureTheory.FiniteMeasure.tendsto_measure_of_null_frontier_of_tendsto` — weak convergence
   of finite measures implies convergence on every continuity set of the limit measure.
 
+* `MeasureTheory.Measure.tendsto_integral_of_forall_isOpen_le_liminf_of_limsup_measure_univ_le` —
+  the open-set portmanteau criterion for a finite limit measure along any filter: lower bounds on
+  open sets and an upper bound on the total mass give convergence of the integrals of bounded
+  continuous functions; the measures need not be probability measures.
+* `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf` — the open-set portmanteau
+  criterion for probability measures along any filter.
+* `MeasureTheory.Measure.lintegral_le_liminf_lintegral_of_forall_isOpen_le_liminf` — Fatou's lemma
+  in the layer-cake form along any filter.
+* `MeasureTheory.Measure.integral_eq_toReal_lintegral_add_norm_sub` — the integral of a bounded
+  continuous function `f` against a finite measure, as a lower Lebesgue integral of `f + ‖f‖`.
 * `MeasureTheory.Measure.exists_forall_null_frontier_thickening` — for countably many sets, some
   radius in any nonempty open interval gives thickenings whose boundaries are all null.
 * `MeasureTheory.Measure.exists_partition_null_frontier_small_last` — a finite measure on a
@@ -45,6 +60,9 @@ portmanteau API and is useful when localizing locally finite measures.
   eventually at most any prescribed `ε > 0`.
 * `MeasureTheory.ProbabilityMeasure.lowerSemicontinuous_apply_of_isOpen` — the mass of an open set
   is a lower semicontinuous function of a probability measure in the weak topology.
+* `MeasureTheory.ProbabilityMeasure.measureReal_le_of_mapClusterPt_of_isOpen`,
+  `MeasureTheory.ProbabilityMeasure.le_measureReal_of_mapClusterPt_of_isClosed` — bounds for the
+  masses of open and closed sets under a weak cluster point.
 * `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support` — along a
   weakly convergent family of probability measures, every neighbourhood of a point of the support
   of the limit eventually has positive mass.
@@ -197,6 +215,164 @@ end MeasureTheory.FiniteMeasure
 
 namespace MeasureTheory.Measure
 
+open scoped BoundedContinuousFunction
+
+section OpenLowerBound
+
+variable {X ι : Type*} [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X]
+  {l : Filter ι} {μs : ι → Measure X} {μ : Measure X}
+
+/-- The staircase function with steps of height `h` at the levels `h, 2 h, …, N h` lies between
+`min r ((N + 1) h) - h` and `min r (N h)`, up to taking positive parts. -/
+private theorem ofReal_min_sub_le_sum_and_sum_le (h r : ℝ) (N : ℕ) :
+    ENNReal.ofReal (min r ((N + 1) * h) - h) ≤
+        ∑ k ∈ Finset.range N, (Ioi ((k + 1) * h)).indicator (fun _ ↦ ENNReal.ofReal h) r ∧
+      ∑ k ∈ Finset.range N, (Ioi ((k + 1) * h)).indicator (fun _ ↦ ENNReal.ofReal h) r ≤
+        ENNReal.ofReal (min r (N * h)) := by
+  rcases le_or_gt h 0 with hh | hh
+  · have h0 : min r ((N + 1) * h) - h ≤ 0 := by
+      linarith [min_le_right r ((N + 1) * h), mul_nonpos_of_nonneg_of_nonpos N.cast_nonneg hh]
+    simp [ENNReal.ofReal_of_nonpos hh, ENNReal.ofReal_of_nonpos h0]
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ]
+    push_cast
+    by_cases hr : (N + 1) * h < r
+    · have hN : 0 ≤ N * h := by positivity
+      rw [min_eq_right hr.le, min_eq_right (by linarith), add_one_mul, add_sub_cancel_right] at ih
+      rw [indicator_of_mem (mem_Ioi.2 hr), min_eq_right hr.le, le_antisymm ih.2 ih.1,
+        ← ENNReal.ofReal_add hN hh.le]
+      exact ⟨ENNReal.ofReal_le_ofReal (by linarith [min_le_right r ((N + 1 + 1) * h)]),
+        ENNReal.ofReal_le_ofReal (by linarith)⟩
+    · rw [indicator_of_notMem (by simpa using hr), add_zero, min_eq_left (not_lt.1 hr)]
+      rw [min_eq_left (not_lt.1 hr)] at ih
+      exact ⟨(ENNReal.ofReal_le_ofReal (by gcongr; exact min_le_left _ _)).trans ih.1,
+        ih.2.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))⟩
+
+/-- **Fatou's lemma for the portmanteau criterion, along any filter.** If
+`μ G ≤ liminf μs i G` for every open set `G`, then the same lower bound holds for the integrals of
+the positive part of every continuous real function. -/
+theorem lintegral_le_liminf_lintegral_of_forall_isOpen_le_liminf
+    (h_open : ∀ G, IsOpen G → μ G ≤ liminf (fun i ↦ μs i G) l) {f : X → ℝ}
+    (hf : Continuous f) :
+    ∫⁻ x, ENNReal.ofReal (f x) ∂μ ≤ liminf (fun i ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂μs i) l := by
+  rcases l.eq_or_neBot with rfl | hl
+  · simp
+  -- Approximate `f⁺` from below by the staircases with `n * n` steps of height `1 / (n + 1)`.
+  let h (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
+  let s (n : ℕ) (x : X) : ℝ≥0∞ := ∑ k ∈ Finset.range (n * n),
+    (f ⁻¹' Ioi ((k + 1) * h n)).indicator (fun _ ↦ ENNReal.ofReal (h n)) x
+  have hG (n k : ℕ) : IsOpen (f ⁻¹' Ioi ((k + 1) * h n)) := isOpen_Ioi.preimage hf
+  have hs (n : ℕ) (ν : Measure X) : ∫⁻ x, s n x ∂ν =
+      ∑ k ∈ Finset.range (n * n), ENNReal.ofReal (h n) * ν (f ⁻¹' Ioi ((k + 1) * h n)) := by
+    rw [lintegral_finsetSum _ fun k _ ↦ measurable_const.indicator (hG n k).measurableSet]
+    exact Finset.sum_congr rfl fun k _ ↦ lintegral_indicator_const (hG n k).measurableSet _
+  have hlim (x : X) : ENNReal.ofReal (f x) ≤ liminf (fun n ↦ s n x) atTop := by
+    have h0 : Tendsto (fun n ↦ ENNReal.ofReal (f x - h n)) atTop (𝓝 (ENNReal.ofReal (f x))) := by
+      simpa [h] using ENNReal.tendsto_ofReal
+        (tendsto_const_nhds.sub (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)))
+    rw [← h0.liminf_eq]
+    refine liminf_le_liminf ?_
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (f x + 1)] with n hn
+    refine le_of_eq_of_le ?_ (ofReal_min_sub_le_sum_and_sum_le (h n) (f x) (n * n)).1
+    rw [min_eq_left]
+    rw [mul_one_div, le_div_iff₀ (by positivity)]
+    push_cast
+    nlinarith
+  calc ∫⁻ x, ENNReal.ofReal (f x) ∂μ
+      ≤ ∫⁻ x, liminf (fun n ↦ s n x) atTop ∂μ := lintegral_mono hlim
+    _ ≤ liminf (fun n ↦ ∫⁻ x, s n x ∂μ) atTop := lintegral_liminf_le fun n ↦
+        Finset.measurable_fun_sum _ fun k _ ↦ measurable_const.indicator (hG n k).measurableSet
+    _ ≤ liminf (fun i ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂μs i) l := by
+        refine liminf_le_of_le (by isBoundedDefault) fun b hb ↦ ?_
+        obtain ⟨n, hn⟩ := hb.exists
+        rw [hs] at hn
+        -- The integral of a staircase is a finite sum of masses of open sets.
+        refine (hn.trans (Finset.sum_le_sum fun k _ ↦
+          mul_le_mul_right (h_open _ (hG n k)) _)).trans ?_
+        simp_rw [← ENNReal.liminf_const_mul_of_ne_top ENNReal.ofReal_ne_top]
+        refine (ENNReal.sum_liminf_le_liminf_sum _ _).trans
+          (liminf_le_liminf <| .of_forall fun i ↦ ?_)
+        rw [← hs]
+        exact lintegral_mono fun x ↦ (ofReal_min_sub_le_sum_and_sum_le (h n) (f x) _).2.trans
+          (ENNReal.ofReal_le_ofReal (min_le_left _ _))
+
+/-- For a finite measure, the integral of a bounded continuous function `f` is the integral of the
+nonnegative function `f + ‖f‖`, computed as a lower Lebesgue integral, minus `‖f‖` times the total
+mass. -/
+theorem integral_eq_toReal_lintegral_add_norm_sub (ν : Measure X) [IsFiniteMeasure ν]
+    (f : X →ᵇ ℝ) :
+    ∫ x, f x ∂ν = (∫⁻ x, ENNReal.ofReal (f x + ‖f‖) ∂ν).toReal - ‖f‖ * ν.real univ := by
+  have hnn : ∀ x, 0 ≤ f x + ‖f‖ := f.add_norm_nonneg
+  rw [← integral_eq_lintegral_of_nonneg_ae (Eventually.of_forall hnn)
+      (f.continuous.add continuous_const).aestronglyMeasurable,
+    integral_add (f.integrable ν) (integrable_const _), integral_const, smul_eq_mul, mul_comm,
+    add_sub_cancel_right]
+
+/-- **The open-set portmanteau criterion for finite measures.** Let `μ` be a finite measure and
+let `μs i` be measures along any filter. If `μ G ≤ liminf μs i G` for every open set `G` and
+`limsup μs i univ ≤ μ univ`, then `∫ f ∂μs i → ∫ f ∂μ` for every bounded continuous real function
+`f`. For probability measures this is
+`MeasureTheory.ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf`; here the total masses need
+not be fixed in advance. -/
+theorem tendsto_integral_of_forall_isOpen_le_liminf_of_limsup_measure_univ_le
+    [IsFiniteMeasure μ] (h_open : ∀ G, IsOpen G → μ G ≤ liminf (fun i ↦ μs i G) l)
+    (h_univ : limsup (fun i ↦ μs i univ) l ≤ μ univ) (f : X →ᵇ ℝ) :
+    Tendsto (fun i ↦ ∫ x, f x ∂μs i) l (𝓝 (∫ x, f x ∂μ)) := by
+  set C := ‖f‖
+  -- The total masses converge, and are eventually finite.
+  have hmass : Tendsto (fun i ↦ μs i univ) l (𝓝 (μ univ)) :=
+    tendsto_of_le_liminf_of_limsup_le (h_open univ isOpen_univ) h_univ
+  have hfin : ∀ᶠ i in l, μs i univ < (∞ : ℝ≥0∞) := hmass.eventually_lt_const (measure_lt_top μ univ)
+  -- Split the constant `2 C` as `(f + C) + (C - f)`, two nonnegative continuous functions whose
+  -- integrals satisfy the lower bound, and whose sum has converging integrals.
+  have h₁ : 0 ≤ fun x ↦ f x + C := f.add_norm_nonneg
+  have h₂ : 0 ≤ fun x ↦ C - f x := f.norm_sub_nonneg
+  have hm : Measurable fun x ↦ ENNReal.ofReal (f x + C) :=
+    (f.continuous.add continuous_const).measurable.ennreal_ofReal
+  have hsum (ν : Measure X) : ∫⁻ x, ENNReal.ofReal (f x + C) ∂ν +
+      ∫⁻ x, ENNReal.ofReal (C - f x) ∂ν = ENNReal.ofReal (2 * C) * ν univ := by
+    rw [← lintegral_add_left hm, ← lintegral_const]
+    refine lintegral_congr fun x ↦ ?_
+    rw [← ENNReal.ofReal_add (h₁ x) (h₂ x)]
+    ring_nf
+  have ha := ENNReal.tendsto_of_le_liminf_of_le_liminf_of_add_eq (fun i ↦ hsum (μs i))
+    (by rw [hsum μ]; exact ENNReal.Tendsto.const_mul hmass (.inr ENNReal.ofReal_ne_top))
+    (by rw [hsum μ]; exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top μ univ))
+    (lintegral_le_liminf_lintegral_of_forall_isOpen_le_liminf h_open
+      (f.continuous.add continuous_const))
+    (lintegral_le_liminf_lintegral_of_forall_isOpen_le_liminf h_open
+      (continuous_const.sub f.continuous))
+  have hfinμ : (∫⁻ x, ENNReal.ofReal (f x + C) ∂μ) ≠ (∞ : ℝ≥0∞) := by
+    refine ne_top_of_le_ne_top ?_ (le_self_add (b := ∫⁻ x, ENNReal.ofReal (C - f x) ∂μ))
+    rw [hsum μ]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top μ univ)
+  rw [integral_eq_toReal_lintegral_add_norm_sub μ f]
+  refine (((ENNReal.tendsto_toReal hfinμ).comp ha).sub
+    (((ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp hmass).const_mul C)).congr' ?_
+  filter_upwards [hfin] with i hi
+  have : IsFiniteMeasure (μs i) := ⟨hi⟩
+  rw [integral_eq_toReal_lintegral_add_norm_sub (μs i) f, measureReal_def, Function.comp_apply,
+    Function.comp_apply]
+
+/-- **The open-set portmanteau criterion for probability measures, along any filter.** If
+`μ G ≤ liminf μs i G` for every open set `G`, then `μs i → μ` weakly. Mathlib's
+`MeasureTheory.tendsto_of_forall_isOpen_le_liminf'` is the case of a countably generated filter. -/
+theorem _root_.MeasureTheory.ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf
+    {μs : ι → ProbabilityMeasure X} {μ : ProbabilityMeasure X}
+    (h_open : ∀ G, IsOpen G → (μ : Measure X) G ≤ liminf (fun i ↦ (μs i : Measure X) G) l) :
+    Tendsto μs l (𝓝 μ) :=
+  ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.2
+    (tendsto_integral_of_forall_isOpen_le_liminf_of_limsup_measure_univ_le h_open
+      (limsup_le_of_le (by isBoundedDefault) (.of_forall fun _ ↦ by simp)))
+
+end OpenLowerBound
+
+end MeasureTheory.Measure
+
+namespace MeasureTheory.Measure
+
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
 
 /-- The mass of the closed region at distance at least `n` from a basepoint tends to `0` as `n`
@@ -328,6 +504,31 @@ theorem lowerSemicontinuous_apply_of_isOpen {G : Set Ω} (hG : IsOpen G) :
     LowerSemicontinuous fun ν : ProbabilityMeasure Ω ↦ (ν : Measure Ω) G :=
   lowerSemicontinuous_iff_le_liminf.2 fun _ ↦ le_liminf_measure_open_of_tendsto tendsto_id hG
 
+/-- If the masses of an open set are eventually at most `q` along a family of probability measures,
+then so is its mass under every weak cluster point. -/
+theorem measureReal_le_of_mapClusterPt_of_isOpen {F : Filter ι} (h : MapClusterPt μ F μs)
+    {G : Set Ω} (hG : IsOpen G) {q : ℝ} (hq : ∀ᶠ i in F, (μs i : Measure Ω).real G ≤ q) :
+    (μ : Measure Ω).real G ≤ q := by
+  by_contra! hlt
+  have hq₀ : 0 ≤ q :=
+    let ⟨_, hi⟩ := (h.frequently Filter.univ_mem |>.and_eventually hq).exists
+    measureReal_nonneg.trans hi.2
+  have hG' : ENNReal.ofReal q < (μ : Measure Ω) G :=
+    (ENNReal.ofReal_lt_iff_lt_toReal hq₀ (measure_ne_top _ _)).2 hlt
+  obtain ⟨i, hi, hi'⟩ := ((h.frequently
+    (lowerSemicontinuous_apply_of_isOpen hG μ _ hG')).and_eventually hq).exists
+  exact hi'.not_gt ((ENNReal.ofReal_lt_iff_lt_toReal hq₀ (measure_ne_top _ _)).1 hi)
+
+/-- If the masses of a closed set are eventually at least `q` along a family of probability
+measures, then so is its mass under every weak cluster point. -/
+theorem le_measureReal_of_mapClusterPt_of_isClosed {F : Filter ι} (h : MapClusterPt μ F μs)
+    {C : Set Ω} (hC : IsClosed C) {q : ℝ} (hq : ∀ᶠ i in F, q ≤ (μs i : Measure Ω).real C) :
+    q ≤ (μ : Measure Ω).real C := by
+  have h' := measureReal_le_of_mapClusterPt_of_isOpen h hC.isOpen_compl (q := 1 - q)
+    (hq.mono fun i hi ↦ by rw [probReal_compl_eq_one_sub hC.measurableSet]; linarith)
+  rw [probReal_compl_eq_one_sub hC.measurableSet] at h'
+  linarith
+
 /-- Along a weakly convergent family of probability measures, every neighbourhood of a point of
 the support of the limit eventually has positive mass. -/
 theorem eventually_measure_pos_of_tendsto_of_mem_support (h : Tendsto μs L (𝓝 μ)) {x : Ω}
@@ -343,11 +544,9 @@ theorem eventually_measure_pos_of_tendsto_of_mem_support (h : Tendsto μs L (�
 then the limit measure is also carried by `K`. -/
 theorem measure_compl_eq_zero_of_tendsto [L.NeBot] {K : Set Ω} (hK : IsClosed K)
     (hμs : ∀ᶠ i in L, (μs i : Measure Ω) Kᶜ = 0) (hlim : Tendsto μs L (𝓝 μ)) :
-    (μ : Measure Ω) Kᶜ = 0 := by
-  have hli : liminf (fun i ↦ (μs i : Measure Ω) Kᶜ) L = 0 :=
-    ((tendsto_const_nhds (x := (0 : ℝ≥0∞))).congr' (hμs.mono fun _ hi ↦ hi.symm)).liminf_eq
-  exact nonpos_iff_eq_zero.mp
-    ((le_liminf_measure_open_of_tendsto hlim hK.isOpen_compl).trans_eq hli)
+    (μ : Measure Ω) Kᶜ = 0 :=
+  FiniteMeasure.measure_compl_eq_zero_of_tendsto (μs := fun i ↦ (μs i).toFiniteMeasure)
+    (μ := μ.toFiniteMeasure) hK hμs ((tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds L).1 hlim)
 
 /-- Weak convergence of probability measures eventually carried by `K` yields convergence within
 the closed set of probability measures carried by `closure K`. -/

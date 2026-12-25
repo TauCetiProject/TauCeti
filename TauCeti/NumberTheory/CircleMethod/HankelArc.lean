@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.Valuation
+public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.Polynomial.OfFn
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.RatFunc.Valuation
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -156,9 +156,21 @@ theorem degree_frequencyNumerator_lt (b : Fin L → K) :
   classical
   exact frequencyNumerator_eq_ofFn b ▸ ofFn_degree_lt _
 
+/-- A polynomial of degree `< L` is the numerator `T^L α` of the frequency vector formed by its
+coefficients: the vector whose entry `r` is its coefficient of `T^(L-1-r)`. -/
+theorem frequencyNumerator_eq_of_degree_lt {p : K[X]} (hp : p.degree < L) :
+    frequencyNumerator (fun r : Fin L => p.coeff (L - 1 - r)) = p := by
+  ext n
+  rcases lt_or_ge n L with hn | hn
+  · have h := coeff_frequencyNumerator (fun r : Fin L => p.coeff (L - 1 - r)) ⟨L - 1 - n, by omega⟩
+    simp only [show L - 1 - (L - 1 - n) = n by omega] at h
+    exact h
+  · rw [coeff_eq_zero_of_degree_lt ((degree_frequencyNumerator_lt _).trans_le
+      (by exact_mod_cast hn)), coeff_eq_zero_of_degree_lt (hp.trans_le (by exact_mod_cast hn))]
+
 /-- The entries of `H_m(b) c` are the coefficients of `T^(L-1-i)` in `p_c · T^L α`, where
 `p_c = ∑_j c_j T^j`. -/
-private theorem mulVec_apply_eq_coeff [DecidableEq K] (b : Fin L → K) (c : Fin (m + 1) → K)
+theorem frequencyHankelMatrix_mulVec_apply [DecidableEq K] (b : Fin L → K) (c : Fin (m + 1) → K)
     (i : Fin (L - m)) :
     (frequencyHankelMatrix L m b *ᵥ c) i =
       (ofFn (m + 1) c * frequencyNumerator b).coeff (L - 1 - i) := by
@@ -172,6 +184,20 @@ private theorem mulVec_apply_eq_coeff [DecidableEq K] (b : Fin L → K) (c : Fin
     simp only
     omega
   · rw [coeff_monomial_apply, ite_eq_left (by simp only; omega), mul_comm]
+
+/-- The leading columns `0, …, m - 1` of `H_m(b)`, with the rows reindexed by `r`, applied to `c`
+give the coefficients of `p_c · T^L α`, where `p_c = ∑_j c_j T^j`. -/
+theorem frequencyHankelMatrix_submatrix_castSucc_mulVec_apply [DecidableEq K] (b : Fin L → K)
+    {n : ℕ} (r : Fin n → Fin (L - m)) (c : Fin m → K) (i : Fin n) :
+    ((frequencyHankelMatrix L m b).submatrix r Fin.castSucc *ᵥ c) i =
+      (ofFn m c * frequencyNumerator b).coeff (L - 1 - r i) := by
+  -- Extend `c` by a zero entry in the last column.
+  set c' : Fin (m + 1) → K := toFn (m + 1) (ofFn m c)
+  have hc' : ofFn (m + 1) c' = ofFn m c := ofFn_comp_toFn_eq_id_of_natDegree_lt
+    (Nat.lt_succ_of_le (natDegree_le_of_degree_le (ofFn_degree_lt c).le))
+  rw [← hc', ← frequencyHankelMatrix_mulVec_apply]
+  simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply, Fin.sum_univ_castSucc]
+  simp [c', toFn, ofFn_coeff_eq_val_of_lt, ofFn_coeff_eq_zero_of_ge]
 
 /-- The polynomial form of membership in `A_m`: there is a monic `h` of degree at most `m` such
 that the coefficients of `T^m, …, T^(L-1)` in `h · T^L α` vanish. -/
@@ -188,14 +214,15 @@ theorem mem_hankelArc_iff_exists_monic :
     refine ⟨p * C p.leadingCoeff⁻¹, monic_mul_leadingCoeff_inv hp,
       (natDegree_mul_leadingCoeff_inv p hp).trans_le hpdeg, fun t hmt htL => ?_⟩
     have h := congrFun hker ⟨L - 1 - t, by omega⟩
-    rw [mulVec_apply_eq_coeff, Pi.zero_apply, show L - 1 - (L - 1 - t) = t by omega,
+    rw [frequencyHankelMatrix_mulVec_apply, Pi.zero_apply, show L - 1 - (L - 1 - t) = t by omega,
       ← hp_def] at h
     rw [mul_right_comm, coeff_mul_C, h, zero_mul]
   · rintro ⟨h, hmon, hdeg, hcoeff⟩
     refine ⟨toFn (m + 1) h, fun hc => ?_, funext fun i => ?_⟩
     · have := congrFun hc ⟨h.natDegree, by omega⟩
       simp [toFn, hmon.coeff_natDegree] at this
-    · rw [mulVec_apply_eq_coeff, ofFn_comp_toFn_eq_id_of_natDegree_lt (by omega), Pi.zero_apply]
+    · rw [frequencyHankelMatrix_mulVec_apply, ofFn_comp_toFn_eq_id_of_natDegree_lt (by omega),
+        Pi.zero_apply]
       exact hcoeff _ (by omega) (by omega)
 
 /-! ### Nesting and the extreme stages -/
@@ -369,7 +396,28 @@ theorem mem_hankelArc_iff_exists_isFrequencyPadeApproximant [DecidableEq (RatFun
 
 /-! ### Reduced approximants on a rank stratum -/
 
-variable [DecidableEq (RatFunc K)] {h₁ h₂ g₁ g₂ : K[X]}
+variable {h₁ h₂ g₁ g₂ : K[X]}
+
+/-- Two rational approximations `h₁ / h₂` and `g₁ / g₂` of the same frequency, with errors
+`h₂ · T^L α - T^L h₁` of degree `< e` and `g₂ · T^L α - T^L g₁` of degree `< e'`, have equal cross
+products `h₁ g₂ = g₁ h₂` once `e' + deg h₂ ≤ L` and `e + deg g₂ ≤ L`. -/
+theorem mul_eq_mul_of_degree_mul_frequencyNumerator_sub_lt {e e' : ℕ}
+    (hE : (h₂ * frequencyNumerator b - X ^ L * h₁).degree < (e : WithBot ℕ))
+    (hE' : (g₂ * frequencyNumerator b - X ^ L * g₁).degree < (e' : WithBot ℕ))
+    (hL : e' + h₂.natDegree ≤ L) (hL' : e + g₂.natDegree ≤ L) : h₁ * g₂ = g₁ * h₂ := by
+  rw [← sub_eq_zero]
+  by_contra hne
+  -- `T^L (h₁ g₂ - g₁ h₂)` is a combination of the two errors, of degree `< L`.
+  have hlt : (X ^ L * (h₁ * g₂ - g₁ * h₂)).degree < (L : WithBot ℕ) := by
+    rw [show X ^ L * (h₁ * g₂ - g₁ * h₂) = (g₂ * frequencyNumerator b - X ^ L * g₁) * h₂ -
+        (h₂ * frequencyNumerator b - X ^ L * h₁) * g₂ by ring]
+    exact (degree_sub_le _ _).trans_lt (max_lt
+      ((degree_mul_lt_of_degree_lt_of_natDegree_le hE' le_rfl).trans_le (by exact_mod_cast hL))
+      ((degree_mul_lt_of_degree_lt_of_natDegree_le hE le_rfl).trans_le (by exact_mod_cast hL')))
+  rw [degree_mul, degree_X_pow, degree_eq_natDegree hne, ← Nat.cast_add, Nat.cast_lt] at hlt
+  omega
+
+variable [DecidableEq (RatFunc K)]
 
 /-- On the stratum `A_m ∖ A_(m-1)`, every Padé approximant of level `m` is reduced: a common factor
 of `h₁` and `h₂` could be cancelled to give an approximant of level `m - 1`. -/
@@ -433,19 +481,9 @@ theorem IsFrequencyPadeApproximant.unique (h : IsFrequencyPadeApproximant m b h�
   have hc' := h'.isCoprime hb
   obtain ⟨hmon, hdeg, -, hE⟩ := isFrequencyPadeApproximant_iff_degree_lt.mp h
   obtain ⟨hmon', hdeg', -, hE'⟩ := isFrequencyPadeApproximant_iff_degree_lt.mp h'
-  -- `T^L (h₁ g₂ - g₁ h₂)` is a combination of the two errors, of degree `< 2 m ≤ L`.
-  have hmL' : ((m + m : ℕ) : WithBot ℕ) ≤ L := by exact_mod_cast (by omega : m + m ≤ L)
-  have hcross : h₁ * g₂ = g₁ * h₂ := by
-    rw [← sub_eq_zero]
-    by_contra hne
-    have hlt : (X ^ L * (h₁ * g₂ - g₁ * h₂)).degree < (L : WithBot ℕ) := by
-      rw [show X ^ L * (h₁ * g₂ - g₁ * h₂) = (g₂ * frequencyNumerator b - X ^ L * g₁) * h₂ -
-          (h₂ * frequencyNumerator b - X ^ L * h₁) * g₂ by ring]
-      exact (degree_sub_le _ _).trans_lt (max_lt
-        ((degree_mul_lt_of_degree_lt_of_natDegree_le hE' hdeg).trans_le hmL')
-        ((degree_mul_lt_of_degree_lt_of_natDegree_le hE hdeg').trans_le hmL'))
-    rw [degree_mul, degree_X_pow, degree_eq_natDegree hne, ← Nat.cast_add, Nat.cast_lt] at hlt
-    omega
+  -- Both errors have degree `< m` and both denominators degree `≤ m`, with `2 m ≤ L`.
+  have hcross : h₁ * g₂ = g₁ * h₂ :=
+    mul_eq_mul_of_degree_mul_frequencyNumerator_sub_lt hE hE' (by omega) (by omega)
   have h₂g₂ : h₂ = g₂ := eq_of_monic_of_associated hmon hmon' (associated_of_dvd_dvd
     (hc.symm.dvd_of_dvd_mul_left (hcross ▸ dvd_mul_left h₂ g₁))
     (hc'.symm.dvd_of_dvd_mul_left (hcross.symm ▸ dvd_mul_left g₂ h₁)))

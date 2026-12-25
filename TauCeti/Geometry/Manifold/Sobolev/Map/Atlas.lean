@@ -8,10 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Sobolev.Map
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChainRule
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.Sobolev.Map.ChartChange
 
 /-!
 # Independence of the atlas for Sobolev maps between manifolds
@@ -30,10 +30,11 @@ on the open part of the target of `e.extend I` that `f` maps into the source of 
   from two families of charts of the maximal atlases whose sources cover `M` and `N`.
 
 Changing the chart of `N` composes a continuous representative with a `C¹` transition map, which
-preserves the Euclidean class with no bound on its derivative
-(`TauCeti.MemW1pLoc.contDiffOn_comp`). Changing the chart of `M` precomposes with a `C¹` transition
-map with invertible derivative (`TauCeti.MemW1pLoc.comp_contDiffOn_diffeo`). Both steps are made
-on the overlaps of the charts and glued by the locality of the Euclidean class
+preserves the Euclidean class with no bound on its derivative (`TauCeti.memW1pLoc_extend_comp`
+along `id : N → N`, from `TauCeti.MemW1pLoc.contDiffOn_comp`). Changing the chart of `M`
+precomposes with a `C¹` transition map with invertible derivative
+(`TauCeti.MemW1pLoc.comp_contDiffOn_diffeo`). Both steps are made on the overlaps of the charts
+and glued by the locality of the Euclidean class
 (`TauCeti.memW1pLoc_iff_locally`), as for functions on a manifold
 (`TauCeti.memW1pLocM_iff_forall_mem_maximalAtlas`).
 
@@ -86,20 +87,17 @@ theorem memW1pLoc_extend_comp_extend_symm_of_mem_maximalAtlas (hf : Continuous f
   have hΩ₂ := e₂.isOpen_extend_target_inter_preimage (I := I)
     (e₁.open_source.inter ((e₁'.open_source.inter e₂'.open_source).preimage hf))
   -- Change the chart of `N`, on the part of the target of `e₁.extend I` that `f` maps into the
-  -- sources of both `e₁'` and `e₂'`. This part is open, so it lies in the domain of `h`.
+  -- sources of both `e₁'` and `e₂'`, by the postcomposition in charts along `id : N → N`. This
+  -- part is open, so it lies in the domain of `h`.
   have h₁ : MemW1pLoc p ⟨_, hΩ₁⟩ (e₂'.extend J ∘ f ∘ (e₁.extend I).symm) := by
     have hle : (e₁.extend I).target ∩ (e₁.extend I).symm ⁻¹' (f ⁻¹' (e₁'.source ∩ e₂'.source)) ⊆
         interior ((e₁.extend I).target ∩ (e₁.extend I).symm ⁻¹' (f ⁻¹' e₁'.source)) :=
       interior_maximal (fun y hy ↦ ⟨hy.1, hy.2.1⟩) hΩ₁
-    refine ((h.mono (Ω' := ⟨_, hΩ₁⟩) hle).contDiffOn_comp
+    exact memW1pLoc_extend_comp he₁' he₂' contMDiffOn_id isOpen_univ
+      (h.mono (Ω' := ⟨_, hΩ₁⟩) hle)
       ((ContinuousOn.extend_comp_extend_symm (s := univ) hf.continuousOn e₁ e₁').mono
         fun y hy ↦ ⟨hy.1, mem_univ _, hy.2.1⟩)
-      (e₁'.isOpen_extend_target_inter_preimage e₂'.open_source)
-      (J.contDiffOn_extend_comp_extend_symm he₁' he₂') fun y hy ↦ ?_).congr fun y hy ↦ ?_
-    · refine ⟨(e₁'.extend J).map_source (by rw [e₁'.extend_source]; exact hy.2.1), ?_⟩
-      rw [mem_preimage, Function.comp_apply, Function.comp_apply, e₁'.extend_left_inv hy.2.1]
-      exact hy.2.2
-    · simp only [Function.comp_apply, e₁'.extend_left_inv hy.2.1]
+      fun y hy ↦ ⟨hy.2.1, mem_univ _, hy.2.2⟩
   -- Change the chart of `M`, along the transition map `e₁.extend I ∘ (e₂.extend I).symm`, whose
   -- derivative is invertible on the open set `hΩ₂`.
   have hsub : (e₂.extend I).target ∩
@@ -108,11 +106,8 @@ theorem memW1pLoc_extend_comp_extend_symm_of_mem_maximalAtlas (hf : Continuous f
   refine (h₁.comp_contDiffOn_diffeo (Ω' := ⟨_, hΩ₂⟩)
     ((I.contDiffOn_extend_comp_extend_symm he₂ he₁).mono hsub)
     (fun y hy ↦ I.det_fderiv_extendCoordChange_ne_zero one_ne_zero he₂ he₁
-      (interior_maximal hsub hΩ₂ hy)) fun y hy ↦ ?_).congr fun y hy ↦ ?_
-  · refine ⟨(e₁.extend I).map_source (by rw [e₁.extend_source]; exact hy.2.1), ?_⟩
-    rw [mem_preimage, Function.comp_apply, e₁.extend_left_inv hy.2.1]
-    exact hy.2.2
-  · simp only [Function.comp_apply, e₁.extend_left_inv hy.2.1]
+      (interior_maximal hsub hΩ₂ hy)) (e₁.mapsTo_extend_comp fun _ hy ↦ hy.2)).congr fun y hy ↦ ?_
+  simp only [Function.comp_apply, e₁.extend_left_inv hy.2.1]
 
 /-- **Locality in charts.** Let `f` be continuous, and `e₂`, `e₂'` charts of the `C¹` maximal
 atlases of `M` and `N`. If every point of the source of `e₂` that `f` maps into the source of `e₂'`
