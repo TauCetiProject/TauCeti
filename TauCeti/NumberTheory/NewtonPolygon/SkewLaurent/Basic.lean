@@ -388,7 +388,8 @@ theorem newtonSlopeMultiplicity_eq_degWidth_iff_of_exists_ne_top
     exact newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest
       ⟨ha, fun j hj ↦ (hb j hj).1⟩ ⟨hz, fun j hj ↦ (hb j hj).2⟩
 
-/-- Full width for a nonzero operator over a division ring. -/
+/-- Over a division ring a nonzero operator has full slope multiplicity exactly when
+both extremal exponents lie on the face. -/
 theorem newtonSlopeMultiplicity_eq_degWidth_iff
     {P : SkewMonoidAlgebra L (Multiplicative ℤ)} (hP : P ≠ 0)
     (v : AddValuation L (WithTop ℝ)) (σ : ℝ) :

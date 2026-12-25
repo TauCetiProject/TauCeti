@@ -6,19 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.NewtonPolygon.Basic
-public import TauCeti.LinearAlgebra.Basis.AddValuation
-public import TauCeti.LinearAlgebra.Determinant.AddValuation
-import TauCeti.LinearAlgebra.Determinant.Update
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.InvariantLattice
 import Mathlib.Tactic.Linarith
 
 /-!
-# Newton slopes from a weighted cyclic basis
+# Newton slopes and the cyclic lattice
 
-Cramer's rule bounds cyclic coefficients by comparing determinants of iterates.
-Full multiplicity at `t` is equivalent to sharp determinant and entry bounds
-in a weighted basis and the expected valuation of the constant coefficient
-(`slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff_zero_eq_and_exists_basis`).
-At slope zero the Frobenius matrix is integral and the system determinant has valuation zero.
+A cyclic module of rank `n` has full multiplicity at `t` exactly when its system
+determinant has valuation `-n * t` and Frobenius increases the weight cutoff by
+`t` in the cyclic basis with weights `-i * t`. The last column recovers all the
+cyclic coefficients below the leading term.
+
+At slope zero the span of the cyclic basis over the valuation ring is invariant
+under Frobenius and its inverse. This gives the regular singularity criterion
+in the direction from slopes to lattices.
 -/
 
 public section
@@ -30,85 +31,8 @@ namespace TauCeti.FrobeniusModuleCat
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 attribute [local instance] skewLaurentNatAction
 
-open scoped ChangeOfRings
+open scoped ChangeOfRings ModuleCat.Algebra
 universe u
-section
-variable {K : Type u} [CommRing K] [MulSemiringAction (Multiplicative ℤ) K]
-local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
-
-variable (v : ShiftInvariantValuation K) {M : FrobeniusModuleCat
-      (MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ)) : K →+* K)}
-    {n : ℕ} {x : M.carrier}
-    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n x)
-
-/-- If all row slopes are at least `t`, the product of the cyclic determinant and
-coefficient `j` has valuation at least the determinant bound plus `(n - j) * t`. -/
-theorem le_valuation_det_mul_cyclicOperator_coeff (B : Basis (Fin n) K M.carrier)
-    (b s : Fin n → ℝ)
-    (hD : ∀ i j, ↑(b i - b j + s i) ≤ v.val (B.repr (M.frobenius (B j)) i))
-    (hx : ∀ i, ↑(b i) ≤ v.val (B.repr x i)) (t : ℝ) (ht : ∀ i, t ≤ s i) (j : Fin n) :
-    ↑((∑ i, b i) + ((n : ℝ) - 1) / 2 * ∑ i, s i - (∑ i, ∑ k, |s i - s k|) / 4 +
-      ((n : ℝ) - j.val) * t) ≤ v.val (B.det h.basis * (cyclicOperator h).coeff j.val) := by
-  rw [coeff_cyclicOperator, dite_eq_left j.isLt, mul_neg, AddValuation.map_neg,
-    ← Basis.coord_apply, Basis.det_mul_coord_eq_det_update]
-  let d : Fin n → ℝ := fun k ↦ if k = j then ((n : ℝ) - j.val) * t else 0
-  let y : Fin n → M.carrier := fun k ↦ if k = j then M.frobenius^[n - j.val] x else x
-  have he : Function.update (⇑h.basis) j (M.frobenius^[n] x) =
-      fun k ↦ M.frobenius^[k.val] (y k) := by
-    funext k
-    by_cases hk : k = j
-    · subst k
-      simp only [Function.update_self, y, ite_true, ← Function.iterate_add_apply,
-        Nat.add_sub_of_le j.isLt.le]
-    · simp [y, hk, h.basis_apply_frobenius]
-  rw [he, show ((n : ℝ) - j.val) * t = ∑ k, d k by simp [d]]
-  have hmin := Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub s
-  rw [Fintype.card_fin] at hmin
-  rw [add_sub_assoc, ← hmin]
-  have hv := fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le
-  apply B.le_addValuation_det_iterate_family v.val (σ : K →+* K) hv M.frobenius b s hD y d
-  intro i k
-  by_cases hk : k = j
-  · have hl (u w : Fin n) : B.repr (M.frobenius (B w)) u ≠ 0 →
-        ↑(b u - b w + t) ≤ v.val (B.repr (M.frobenius (B w)) u) ∧ t ≤ t :=
-      fun _ ↦ ⟨le_trans (WithTop.coe_le_coe.mpr (add_le_add_right (ht u) _)) (hD u w), le_rfl⟩
-    simpa [y, d, hk, nsmul_eq_mul, Nat.cast_sub j.isLt.le] using
-      B.le_addValuation_repr_iterate v.val (σ : K →+* K) hv M.frobenius b (fun _ ↦ t) hl x hx
-        (n - j.val) i
-  · simpa [d, y, hk] using hx i
-
-/-- The excess valuation of the cyclic determinant above the row bound is nonnegative.
-It bounds the possible shortfall of every coefficient below the predicted line. -/
-theorem exists_nonneg_le_valuation_cyclicOperator_coeff
-    (B : Basis (Fin n) K M.carrier) (b s : Fin n → ℝ)
-    (hD : ∀ i j, ↑(b i - b j + s i) ≤ v.val (B.repr (M.frobenius (B j)) i))
-    (hx : ∀ i, ↑(b i) ≤ v.val (B.repr x i)) (t : ℝ) (ht : ∀ i, t ≤ s i) :
-    ∃ d : ℝ, 0 ≤ d ∧
-        v.val (B.det h.basis) =
-          ↑((∑ i, b i) + ((n : ℝ) - 1) / 2 * ∑ i, s i - (∑ i, ∑ k, |s i - s k|) / 4 + d) ∧
-        ∀ j : Fin n, ↑(((n : ℝ) - j.val) * t - d) ≤ v.val ((cyclicOperator h).coeff j.val) := by
-  let c := (∑ i, b i) + ((n : ℝ) - 1) / 2 * ∑ i, s i - (∑ i, ∑ k, |s i - s k|) / 4
-  have hl : ↑c ≤ v.val (B.det h.basis) := by
-    rw [show ⇑h.basis = fun i ↦ M.frobenius^[i.val] x from funext h.basis_apply_frobenius]
-    simpa only [c, Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub, Fintype.card_fin,
-      ← add_sub_assoc] using
-      B.le_addValuation_det_iterate v.val (σ : K →+* K)
-        (fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le) M.frobenius b s hD x hx
-  obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp
-    (v.val.ne_top_of_isUnit (B.isUnit_det h.basis))
-  rw [← hr, WithTop.coe_le_coe] at hl
-  refine ⟨r - c, sub_nonneg.mpr hl, ?_, fun j ↦ ?_⟩
-  · rw [← hr, WithTop.coe_eq_coe]
-    exact (add_sub_cancel c r).symm
-  have hu := le_valuation_det_mul_cyclicOperator_coeff v h B b s hD hx t ht j
-  rw [AddValuation.map_mul, ← hr] at hu
-  apply WithTop.le_of_add_le_add_left (WithTop.coe_ne_top (a := r))
-  rw [← WithTop.coe_add, show r + (((n : ℝ) - j.val) * t - (r - c)) =
-    c + ((n : ℝ) - j.val) * t by ring]
-  exact hu
-
-end
-
 variable {K : Type u} [Field K] [MulSemiringAction (Multiplicative ℤ) K]
 local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
 
@@ -156,15 +80,6 @@ theorem slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff (t : ℝ) :
     rw [hc]
     exact hb ⟨j, by omega⟩
 
-private theorem sum_cyclic_weights (n : ℕ) (t : ℝ) :
-    (∑ i : Fin n, -((i.val : ℝ) * t)) + ((n : ℝ) - 1) / 2 * (n * t) = 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Fin.sum_univ_castSucc]
-    simp only [Fin.val_castSucc, Fin.val_last, Nat.cast_succ]
-    linarith
-
 /-- If slope `t` has full multiplicity `n`, the cyclic basis has weights `-i * t`
 making Frobenius raise the weight cutoff by `t`. -/
 theorem le_valuation_repr_frobenius_basis_of_slopeMultiplicity_eq (t : ℝ)
@@ -188,44 +103,6 @@ theorem le_valuation_repr_frobenius_basis_of_slopeMultiplicity_eq (t : ℝ)
       rw [← congrArg (Nat.cast : ℕ → ℝ) he, Nat.cast_succ]; ring]
     exact H
 
-private theorem le_valuation_repr_cyclicVector (t : ℝ) (i : Fin n) :
-    ↑(-((i.val : ℝ) * t)) ≤ v.val (h.basis.repr x i) := by
-  let z : Fin n := ⟨0, Nat.zero_lt_of_lt i.isLt⟩
-  have he : x = h.basis z := by simp [z, h.basis_apply_frobenius]
-  rw [congrArg h.basis.repr he, Basis.repr_self, Finsupp.single_apply]
-  split
-  · rename_i hi; simp [show i.val = 0 from congrArg Fin.val hi, AddValuation.map_one]
-  · simp
-
-/-- A cyclic module has full multiplicity at `t` exactly when the constant coefficient of
-the cyclic operator has valuation `n * t` and there is a basis with weights bounding the
-coordinates of `x` from below and Frobenius growth at least `t` for which
-the cyclic determinant attains the valuation bound. -/
-theorem slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff_zero_eq_and_exists_basis
-    (t : ℝ) :
-    M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) t = n ↔
-      v.val ((cyclicOperator h).coeff 0) = ↑((n : ℝ) * t) ∧
-      ∃ (B : Basis (Fin n) K M.carrier) (b : Fin n → ℝ),
-        (∀ i j, ↑(b i - b j + t) ≤ v.val (B.repr (M.frobenius (B j)) i)) ∧
-        (∀ i, ↑(b i) ≤ v.val (B.repr x i)) ∧
-        v.val (B.det h.basis) = ↑((∑ i, b i) + ((n : ℝ) - 1) / 2 * (n * t)) := by
-  constructor
-  · intro hm
-    refine ⟨((slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff v h t).mp hm).1,
-      h.basis, fun i ↦ -((i.val : ℝ) * t),
-      le_valuation_repr_frobenius_basis_of_slopeMultiplicity_eq v h t hm,
-      le_valuation_repr_cyclicVector v h t, ?_⟩
-    rw [Basis.det_self, AddValuation.map_one, sum_cyclic_weights, WithTop.coe_zero]
-  · rintro ⟨h0, B, b, hD, hx, hd⟩
-    obtain ⟨d, _, he, hc⟩ := exists_nonneg_le_valuation_cyclicOperator_coeff v h B b
-      (fun _ ↦ t) hD hx t (fun _ ↦ le_rfl)
-    simp only [hd, sub_self, abs_zero, Finset.sum_const_zero, zero_div, sub_zero,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      WithTop.coe_eq_coe] at he
-    have hz : d = 0 := by linarith
-    refine (slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff v h t).mpr ⟨h0, ?_⟩
-    simpa only [hz, sub_zero] using hc
-
 /-- Full slope multiplicity is detected by the determinant and the growth of
 Frobenius in the cyclic basis with weights `-i * t`. -/
 theorem slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_and_forall_le (t : ℝ) :
@@ -245,12 +122,17 @@ theorem slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_and_forall_le (t 
     rw [← he, neg_neg]; exact (WithTop.coe_untop₀_of_ne_top hdet).symm
   · rintro ⟨hd, hF⟩
     rw [hd, WithTop.untop₀_coe, neg_neg] at he
-    apply (slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff_zero_eq_and_exists_basis
-      v h t).mpr
-    refine ⟨?_, h.basis, fun i ↦ -((i.val : ℝ) * t), hF,
-      le_valuation_repr_cyclicVector v h t, ?_⟩
-    · rw [he, WithTop.coe_untop₀_of_ne_top hconst]
-    · rw [Basis.det_self, AddValuation.map_one, sum_cyclic_weights, WithTop.coe_zero]
+    refine (slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff v h t).mpr
+      ⟨by rw [he, WithTop.coe_untop₀_of_ne_top hconst], fun i ↦ ?_⟩
+    have hn := i.isLt
+    let j : Fin n := ⟨n - 1, by omega⟩
+    have hj : j.val.succ = n := by simp only [j]; omega
+    have hl := hF i j
+    rw [h.basis_apply_frobenius, ← Function.iterate_succ_apply' M.frobenius j.val x,
+      hj] at hl
+    rw [coeff_cyclicOperator, dite_eq_left i.isLt, AddValuation.map_neg]
+    rwa [show ((n : ℝ) - i.val) * t = -((i.val : ℝ) * t) - -((j.val : ℝ) * t) + t by
+      rw [← congrArg (Nat.cast : ℕ → ℝ) hj, Nat.cast_succ]; ring]
 
 /-- A cyclic module has only slope zero exactly when Frobenius preserves the
 lattice of its cyclic basis and the system determinant has valuation zero. -/
@@ -259,5 +141,50 @@ theorem slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_n
       v.val (M.systemMatrix h.basis).val.det = 0 ∧
       ∀ i j, 0 ≤ v.val (h.basis.repr (M.frobenius (h.basis j)) i) := by
   simpa using slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_and_forall_le v h 0
+
+/-- If all slopes are zero, the cyclic basis generates an invariant lattice over any
+ring of definition containing the valuation ring and preserved by the shift. -/
+theorem invariant_span_of_slopeMultiplicity_zero_eq
+    {R : Type u} [CommRing R] [Algebra R K] [FaithfulSMul R K] {ρ : R ≃+* R}
+    (hρ : Function.Semiconj (algebraMap R K) ρ σ)
+    (hR : ∀ z : K, 0 ≤ v.val z → z ∈ (algebraMap R K).range)
+    (hm : M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) 0 = n) :
+    Set.MapsTo M.frobenius (Submodule.span R (Set.range h.basis))
+        (Submodule.span R (Set.range h.basis)) ∧
+      Set.MapsTo M.frobeniusEquiv.symm (Submodule.span R (Set.range h.basis))
+        (Submodule.span R (Set.range h.basis)) := by
+  obtain ⟨hd, hf⟩ :=
+    (slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_nonneg v h).mp hm
+  let A := M.systemMatrix h.basis
+  have he (i j : Fin n) : (A⁻¹).val i j ∈ (algebraMap R K).range := by
+    rw [show A = M.systemMatrix h.basis from rfl, coe_systemMatrix_inv_eq_toMatrix,
+      Basis.toMatrix_apply, Function.comp_apply]
+    exact hR _ (hf i j)
+  choose C hC using he
+  have hc : (Matrix.of C).map (algebraMap R K) = (A⁻¹).val := Matrix.ext hC
+  obtain ⟨r, hr⟩ := hR _ hd.ge
+  have hu : IsUnit (Matrix.of C).det := by
+    refine isUnit_iff_exists_inv.mpr ⟨r, ?_⟩
+    apply FaithfulSMul.algebraMap_injective R K
+    rw [map_mul, RingHom.map_det, RingHom.mapMatrix_apply, hc, hr, map_one (algebraMap R K),
+      ← Matrix.det_mul, Units.inv_mul, Matrix.det_one]
+  let B := Matrix.GeneralLinearGroup.mk'' (Matrix.of C) hu
+  apply invariant_span_of_systemMatrix_eq_map hρ h.basis B⁻¹
+  rw [map_inv, ← inv_inj, inv_inv]
+  exact Units.ext hc.symm
+
+/-- A cyclic module with full multiplicity at zero admits an invariant lattice
+over the valuation ring, without a discreteness assumption. -/
+theorem hasInvariantLattice_of_slopeMultiplicity_zero_eq
+    (hm : M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) 0 = n) :
+    M.HasInvariantLattice (τ := σ) v.val.toValuation.integer := by
+  let R := v.val.toValuation.integer
+  have he (z : K) : z ∈ R ↔ σ z ∈ R := by
+    rw [AddValuation.mem_integer_toValuation_iff, AddValuation.mem_integer_toValuation_iff]
+    exact (v.prop (ofAdd (1 : ℤ)) z).symm ▸ Iff.rfl
+  let ρ := RingEquiv.restrict σ R R he
+  refine hasInvariantLattice_iff.mpr ⟨Submodule.span R (Set.range h.basis), inferInstance,
+    invariant_span_of_slopeMultiplicity_zero_eq v h (ρ := ρ) (fun _ ↦ rfl) ?_ hm⟩
+  exact fun z hz ↦ ⟨⟨z, (AddValuation.mem_integer_toValuation_iff v.val).mpr hz⟩, rfl⟩
 
 end TauCeti.FrobeniusModuleCat

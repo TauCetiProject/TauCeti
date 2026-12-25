@@ -11,19 +11,14 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Order.Monotone.Monovary
-public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.Data.Fin.Tuple.Sort
-public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
-import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!
 # Order estimates for sums and products of finite sequences
-
-Pairwise minima and distances give lower bounds for `∑ i, i * s i` independent of the
-row order in determinant valuation estimates. See `Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub`.
 
 A nonnegative finite sequence in which every term is at most half of the previous one sums to at
 most twice its first term. In Roth's lemma this bounds the sum of the weights `rᵢ` by `2 r₀`.
@@ -313,65 +308,3 @@ theorem Monotone.sum_sq_succ_sub_castSucc_le {R : Type*} [Ring R] [PartialOrder 
   · refine (sum_eq_zero fun k hk ↦ ?_).trans_le (pow_nonneg (sub_nonneg.2 (hg hij)) 2)
     obtain ⟨_, h₁, h₂⟩ := mem_filter.mp hk
     exact (Fin.castSucc_lt_succ.not_ge (h₂.trans (hij.trans h₁))).elim
-
-open Finset
-
-section Weighted
-variable {n : ℕ}
-
-/-- Express the sum over unordered pairs by the pairwise distances. -/
-theorem Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub
-    {ι K : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderBot ι]
-    [Field K] [LinearOrder K] [IsStrictOrderedRing K] (s : ι → K) :
-    (∑ i, ∑ j ∈ Iio i, min (s i) (s j)) =
-      ((Fintype.card ι : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4 := by
-  have he (i j : ι) : |s i - s j| = s i + s j - 2 * min (s i) (s j) := by
-    rcases le_total (s i) (s j) with h | h
-    · rw [min_eq_left h, abs_of_nonpos (sub_nonpos.mpr h)]; ring
-    · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.mpr h)]; ring
-  simp_rw [he, sum_sub_distrib, sum_add_distrib, ← mul_sum]
-  simp only [sum_const, card_univ, nsmul_eq_mul, ← mul_sum]
-  rw [Finset.sum_sum_eq_diagonal_add_two_nsmul_sum_sum_Iio
-    (fun i j ↦ min (s i) (s j)) (fun _ _ ↦ min_comm _ _), two_nsmul]
-  simp only [min_self]
-  ring
-
-variable {K : Type*} [AddCommMonoid K] [LinearOrder K]
-
-/-- The sum of pairwise minima is the sum of all proper prefix sums of the sorted tuple. -/
-theorem Fin.sum_sum_Iio_min_eq_sum_prefixSum_sort (s : Fin n → K) :
-    (∑ i, ∑ j ∈ Iio i, min (s i) (s j)) =
-      ∑ k ∈ range n, TauCeti.prefixSum k (s ∘ Tuple.sort s) := by
-  let e := Tuple.sort s
-  have ha : Monotone (s ∘ e) := Tuple.monotone_sort s
-  rw [sum_sum_Iio_eq_sum_sum_Ioi, ← TauCeti.sum_sum_Ioi_comp_perm
-    (fun i j ↦ min (s j) (s i)) e (fun _ _ ↦ min_comm _ _),
-    ← sum_sum_Iio_eq_sum_sum_Ioi (fun i j ↦ min (s (e i)) (s (e j))), sum_range]
-  refine sum_congr rfl fun i _ ↦ ?_
-  have hi : Iio i = univ.filter (fun j : Fin n ↦ j.val < i.val) := by
-    ext j
-    simp
-  rw [TauCeti.prefixSum_def, ← hi]
-  exact sum_congr rfl fun j hj ↦ min_eq_right (ha (mem_Iio.mp hj).le)
-
-variable {K : Type*} [AddCommMonoid K] [LinearOrder K] [IsOrderedAddMonoid K]
-
-private theorem prefix_le_sum {m : ℕ} (a : Fin n → K) (ha : Monotone a)
-    (f : Fin m → Fin n) (hf : Function.Injective f) :
-    ∑ i : Fin n with i.val < m, a i ≤ ∑ j, a (f j) := by
-  have hd : Antitone (fun i ↦ OrderDual.toDual (a i)) := ha.dual_right
-  have he := hd.sum_le_prefixSum (univ.map ⟨f, hf⟩)
-  rw [card_map, card_univ, Fintype.card_fin, sum_map, TauCeti.prefixSum_def] at he
-  exact he
-
-/-- The first `m` entries of the sorted tuple have the least sum among all selections of
-`m` distinct positions. -/
-theorem Fin.prefixSum_sort_le_sum_of_injective (s : Fin n → K) (m : ℕ)
-    (f : Fin m → Fin n) (hf : Function.Injective f) :
-    TauCeti.prefixSum m (s ∘ Tuple.sort s) ≤ ∑ j, s (f j) := by
-  let e := Tuple.sort s
-  rw [TauCeti.prefixSum_def]
-  simpa [e] using prefix_le_sum (s ∘ e) (Tuple.monotone_sort s)
-    (e.symm ∘ f) (e.symm.injective.comp hf)
-
-end Weighted

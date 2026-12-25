@@ -180,18 +180,6 @@ theorem sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi {ι M : Type*} [Fintype ι] 
   simp_rw [sum_erase_univ_eq_sum_Ioi_add_sum_Iio, sum_add_distrib, sum_sum_Iio_eq_sum_sum_Ioi]
   rw [sum_congr rfl fun i _ => sum_congr rfl fun j _ => hf j i, two_nsmul]
 
-/-- A symmetric double sum is its diagonal plus twice its sum over the lower triangle. -/
-theorem sum_sum_eq_diagonal_add_two_nsmul_sum_sum_Iio {ι M : Type*} [Fintype ι]
-    [LinearOrder ι] [LocallyFiniteOrderBot ι] [AddCommMonoid M] (f : ι → ι → M)
-    (hf : ∀ i j, f i j = f j i) :
-    (∑ i, ∑ j, f i j) = ∑ i, f i i + 2 • ∑ i, ∑ j ∈ Iio i, f i j := by
-  let := LocallyFiniteOrderTop.ofIci ι (fun i ↦ univ.filter (i ≤ ·)) (by simp)
-  have diag (i : ι) : (∑ j, f i j) = f i i + ∑ j ∈ univ.erase i, f i j :=
-    (add_sum_erase univ (f i) (mem_univ i)).symm
-  simp_rw [diag, sum_add_distrib]
-  rw [sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi f hf, sum_sum_Iio_eq_sum_sum_Ioi]
-  simp only [hf]
-
 /-- Expanding `(∑ᵢ rᵢ) (∑ᵢ rᵢ²)` into its diagonal `∑ᵢ rᵢ³` and the strictly increasing pairs,
 each pair `i < j` contributing `(rᵢ + rⱼ) rᵢ rⱼ`. -/
 theorem sum_mul_sum_sq_eq_sum_pow_three_add_sum_sum_Ioi {ι R : Type*} [Fintype ι]
