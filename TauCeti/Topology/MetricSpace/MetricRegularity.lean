@@ -44,6 +44,8 @@ property with modulus `0`, but `F` is not metrically regular with modulus `0`.
   property of the inverse gives metric regularity with the same modulus.
 * `TauCeti.metricallyRegularAt_iff_hasAubinPropertyAt`: for `0 < κ`, metric regularity of `F` is
   equivalent to the Aubin property of its inverse, with the same modulus.
+* `TauCeti.MetricallyRegularAt.iUnion_mem_nhds`: the range of a metrically regular map is a
+  neighbourhood of the reference value.
 * `TauCeti.LinearlyOpenAt.pos`: the modulus of linear openness is positive.
 * `TauCeti.LinearlyOpenAt.metricallyRegularAt`: linear openness gives metric regularity with the
   same modulus.
@@ -182,6 +184,21 @@ theorem HasAubinPropertyAt.metricallyRegularAt
   rw [mem_eball]
   exact ((edist_triangle y' y y₀).trans_lt (ENNReal.add_lt_add (not_le.1 hlt) hy)).trans_eq
     (ENNReal.add_thirds ε)
+
+/-- The range of a metrically regular map is a neighbourhood of the reference value: for `y` near
+`y₀`, the solution set `{x | y ∈ F x}` lies within finite distance of `x₀`, so it is nonempty. -/
+theorem MetricallyRegularAt.iUnion_mem_nhds (h : MetricallyRegularAt F x₀ y₀ κ) :
+    (⋃ x, F x) ∈ 𝓝 y₀ := by
+  have hx₀ : Tendsto (fun y => (x₀, y)) (𝓝 y₀) (𝓝 (x₀, y₀)) :=
+    (Continuous.prodMk_right x₀).tendsto y₀
+  filter_upwards [hx₀.eventually h.eventually_infEDist_le, eball_mem_nhds y₀ one_pos]
+    with y hy hy₁
+  have hlt : infEDist x₀ {x | y ∈ F x} < ⊤ := calc
+    _ ≤ κ * infEDist y (F x₀) := hy
+    _ ≤ κ * edist y y₀ := by gcongr; exact infEDist_le_edist_of_mem h.mem
+    _ < ⊤ := ENNReal.mul_lt_top ENNReal.coe_lt_top ((mem_eball.1 hy₁).trans ENNReal.one_lt_top)
+  obtain ⟨x, hx, -⟩ := infEDist_lt_iff.1 hlt
+  exact mem_iUnion.2 ⟨x, hx⟩
 
 /-- For a positive modulus `κ`, `F` is metrically regular at `x₀` for `y₀` with modulus `κ` if
 and only if its inverse `y ↦ {x | y ∈ F x}` has the Aubin property at `y₀` for `x₀` with
