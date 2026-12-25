@@ -79,8 +79,8 @@ private theorem norm_mul_sub_mul_le (L : C(X, ℝ) →ₚ[ℝ] C(X, ℝ)) {g a :
   calc ‖(e * L f - f * L e) y‖ ≤ ε * L e y + C * (∑ i, a i * L (g i)) y := by simpa using h2
     _ ≤ ε * ‖L e‖ + C * ‖∑ i, a i * L (g i)‖ := by
         gcongr
-        · exact (le_abs_self _).trans ((L e).norm_coe_le_norm y)
-        · exact (le_abs_self _).trans ((∑ i, a i * L (g i)).norm_coe_le_norm y)
+        · exact (L e).apply_le_norm y
+        · exact (∑ i, a i * L (g i)).apply_le_norm y
 
 variable {l : Filter α} {L : α → C(X, ℝ) →ₚ[ℝ] C(X, ℝ)}
 

@@ -137,7 +137,7 @@ theorem abs_apply_le_norm [CompactSpace X] (f : C(X, ℝ)) (x : X) : |f x| ≤ �
 /-- A real-valued continuous function on a compact space is bounded above by the constant
 function with value `‖f‖`. -/
 theorem le_norm_smul_one [CompactSpace X] (f : C(X, ℝ)) : f ≤ ‖f‖ • (1 : C(X, ℝ)) :=
-  le_def.mpr fun x ↦ by simpa using (le_abs_self (f x)).trans (f.abs_apply_le_norm x)
+  le_def.mpr fun x ↦ by simpa using f.apply_le_norm x
 
 /-- A continuous map on a nonempty compact space attains its supremum norm. -/
 theorem exists_norm_coe_eq_norm {E : Type*} [CompactSpace X] [Nonempty X]
