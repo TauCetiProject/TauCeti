@@ -115,7 +115,8 @@ mapping a composite class and casting its endpoints composes the cast images of 
 Mathlib's `Path.Homotopy.trans_refl_reparam`, and `map_trans_cast` are used by the gluing of caps
 along a pair of pants in `Geometry/Symplectic/Floer/Cap/Loop.lean`.
 `Path.Homotopic.of_coe_eq` transfers a homotopy to paths with the same values whose end points are
-written differently.
+written differently, and `Path.coe_trans_congr` says that concatenating such paths gives paths
+with the same values.
 `Path.Homotopy.reflTransSymm_apply` evaluates Mathlib's homotopy from the constant path to
 `p.trans p.symm`, which has no `simps` lemmas of its own.
 `Path.symm_apply_continuous_family` and `Path.trans_apply_continuous_family` reverse and
@@ -963,6 +964,16 @@ theorem refl_trans_eq_reparam {y z : X} (p : Path y z) :
   · rw [refl_apply, Set.projIcc_of_le_left _ (by linarith)]
     exact p.source.symm
   · exact congrArg p (Set.projIcc_of_mem _ ⟨by linarith, by linarith [t.property.2]⟩).symm
+
+/-- **Concatenations of paths with the same values have the same values.** If `p` and `q` have the
+same values as `p'` and `q'`, possibly with end points written differently, then so do
+`p.trans q` and `p'.trans q'`. -/
+theorem coe_trans_congr {a b c a' b' c' : X} {p : Path a b} {q : Path b c} {p' : Path a' b'}
+    {q' : Path b' c'} (hp : ⇑p = ⇑p') (hq : ⇑q = ⇑q') : ⇑(p.trans q) = ⇑(p'.trans q') := by
+  obtain rfl : a = a' := p.source.symm.trans ((congrFun hp 0).trans p'.source)
+  obtain rfl : b = b' := p.target.symm.trans ((congrFun hp 1).trans p'.target)
+  obtain rfl : c = c' := q.target.symm.trans ((congrFun hq 1).trans q'.target)
+  rw [Path.ext hp, Path.ext hq]
 
 /-- The value of Mathlib's `Path.Homotopy.reflTransSymm p` at `(s, t)`: the path `p` at time
 `Path.Homotopy.reflTransSymmAux (s, t)`. Mathlib defines `reflTransSymm` as a plain `def` with no

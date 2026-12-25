@@ -51,6 +51,8 @@ the form written in new coordinates.
 * `LinearMap.IsSymm.comp_compl₂`, `LinearMap.IsNonneg.comp_compl₂`,
   `LinearMap.IsPosSemidef.comp_compl₂`: the pullback `(x, y) ↦ B (f x) (f y)` along a linear map
   `f` keeps symmetry, nonnegativity and positive semidefiniteness.
+* `TauCeti.scalarSesqForm R a`: the sesquilinear form `(x, y) ↦ star x * a * y` on `R`, for any
+  `a` in a commutative star semiring.
 -/
 
 public section
@@ -138,3 +140,25 @@ theorem IsPosSemidef.comp_compl₂ [LE R] {I : R →+* R} {B : M →ₛₗ[I] M 
 end Pullback
 
 end LinearMap
+
+namespace TauCeti
+
+section ScalarSesqForm
+
+variable (R : Type*) [CommSemiring R] [StarRing R]
+
+/-- The sesquilinear form `(x, y) ↦ star x * a * y` on the ring `R`. -/
+def scalarSesqForm (a : R) : R →ₛₗ[starRingEnd R] R →ₗ[R] R :=
+  LinearMap.mk₂'ₛₗ (starRingEnd R) (RingHom.id R) (fun x y => star x * a * y)
+    (fun _ _ _ => by simp [add_mul])
+    (fun _ _ _ => by simp only [smul_eq_mul, star_mul', starRingEnd_apply]; ring)
+    (fun _ _ _ => by simp [mul_add])
+    (fun _ _ _ => by simp only [smul_eq_mul, RingHom.id_apply]; ring)
+
+@[simp]
+theorem scalarSesqForm_apply (a x y : R) : scalarSesqForm R a x y = star x * a * y :=
+  (rfl)
+
+end ScalarSesqForm
+
+end TauCeti

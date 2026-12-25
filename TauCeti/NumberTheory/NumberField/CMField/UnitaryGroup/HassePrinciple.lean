@@ -36,9 +36,6 @@ with matrix `J` is isometric to the standard form at every place of `K`: at the 
 over `K`, and `g * l` is unitary. For one automorphism `σ`, replace `K` by the fixed field of `σ`,
 so that `σ` generates `Gal(L/K)` and `s` extends to a cocycle.
 
-The primitive fourth and seventh roots of unity in `K` are a hypothesis of the version of Landherr's
-theorem used here (`TauCeti.FramedHermitianSpace.exists_star_mul_gram_mul_eq`).
-
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.exists_mem_unitarySubgroup_forall_map_eq_inv_mul`: the Hasse
@@ -112,11 +109,9 @@ private theorem exists_star_mul_map_mul_eq_one {J : Matrix ι ι K} {g : GL ι L
       Matrix.map_one _ (map_zero _) (map_one _)]
   exact ⟨(isUnit_of_mul_isUnit_right (h_eq ▸ isUnit_one)).unit, h_eq⟩
 
-/-- A hermitian matrix `J` over a CM field `K` which contains primitive fourth and seventh roots of
-unity is isometric to the standard form over `K`, if it is `star y * y` over the finite adeles and
-`star g * g` over a CM extension. -/
-private theorem exists_star_mul_mul_eq_one {ζ₄ ζ₇ : K} (h₄ : IsPrimitiveRoot ζ₄ 4)
-    (h₇ : IsPrimitiveRoot ζ₇ 7) {J : GL ι K} {g : GL ι L}
+/-- A hermitian matrix `J` over a CM field `K` is isometric to the standard form over `K`, if it is
+`star y * y` over the finite adeles and `star g * g` over a CM extension. -/
+private theorem exists_star_mul_mul_eq_one {J : GL ι K} {g : GL ι L}
     (hg : GeneralLinearGroup.map (algebraMap K L) J = star g * g) {y : GL ι 𝔸ᶠ[K]}
     (hy : GeneralLinearGroup.map (algebraMap K 𝔸ᶠ[K]) J = star y * y) :
     ∃ l : GL ι K, star l * J * l = 1 := by
@@ -126,7 +121,7 @@ private theorem exists_star_mul_mul_eq_one {ζ₄ ζ₇ : K} (h₄ : IsPrimitive
     simp
   let V : FramedHermitianSpace K (1 : ι → ℤˣ) :=
     ⟨J, (x, y⁻¹), by simpa using hx, by simpa using congrArg Units.val hy'⟩
-  obtain ⟨l, hl⟩ := V.exists_star_mul_gram_mul_eq h₄ h₇ (standard K ι)
+  obtain ⟨l, hl⟩ := V.exists_star_mul_gram_mul_eq (standard K ι)
   exact ⟨l, Units.ext (by simpa [V] using hl)⟩
 
 omit [NumberField K] [IsCMField K] [IsGalois K L] in
@@ -235,12 +230,11 @@ end FramedHermitianSpace
 namespace finiteAdelicUnitaryGroup
 
 /-- **A Hasse principle for unitary groups.** Let `L / K` be a Galois extension of CM fields, and
-let `K` contain primitive fourth and seventh roots of unity. Let `c τ`, for `τ` in `Gal(L/K)`, be
+let `c τ`, for `τ` in `Gal(L/K)`, be
 invertible matrices over `L` with `c τ = u * (τ u)⁻¹` for a unitary matrix `u` over the finite
 adeles of `L`. Then `c τ = g * (τ g)⁻¹` for a unitary matrix `g` over `L`: the kernel of
 `H¹(Gal(L/K), U(L)) → H¹(Gal(L/K), U(𝔸ᶠ_L))` is trivial. -/
-theorem exists_mem_unitarySubgroup_forall_map_eq_inv_mul {ζ₄ ζ₇ : K}
-    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {c : (L ≃ₐ[K] L) → GL ι L}
+theorem exists_mem_unitarySubgroup_forall_map_eq_inv_mul {c : (L ≃ₐ[K] L) → GL ι L}
     {u : finiteAdelicUnitaryGroup L ι}
     (hc : ∀ τ, GeneralLinearGroup.map (algebraMap L 𝔸ᶠ[L]) (c τ) =
       u * (galoisAction K ι τ u : GL ι 𝔸ᶠ[L])⁻¹) :
@@ -253,7 +247,7 @@ theorem exists_mem_unitarySubgroup_forall_map_eq_inv_mul {ζ₄ ζ₇ : K}
       algebraMap_star_comm).1
       (hc τ ▸ mul_mem u.property (inv_mem (galoisAction K ι τ u).property))
   obtain ⟨g, J, y, hg, hJ, hy⟩ := FramedHermitianSpace.exists_mul_map_eq_and_star_mul_eq hcU hc
-  obtain ⟨l, hl⟩ := FramedHermitianSpace.exists_star_mul_mul_eq_one h₄ h₇ hJ hy
+  obtain ⟨l, hl⟩ := FramedHermitianSpace.exists_star_mul_mul_eq_one hJ hy
   -- `g * l` is unitary, and `Gal(L/K)` fixes `l`.
   have hgl : star (g * GeneralLinearGroup.map (algebraMap K L) l) *
       (g * GeneralLinearGroup.map (algebraMap K L) l) = 1 := by
@@ -266,11 +260,11 @@ theorem exists_mem_unitarySubgroup_forall_map_eq_inv_mul {ζ₄ ζ₇ : K}
 
 omit [IsGalois K L] in
 /-- **A Hasse principle for twisted cocycles of unitary groups.** Let `L / K` be an extension of CM
-fields, `σ` an automorphism of `L` over `K`, and let `K` contain primitive fourth and seventh roots
-of unity. Let `s` be an invertible matrix over `L`. If `s = u * (σ u)⁻¹` for a unitary matrix `u`
-over the finite adeles of `L`, then `s = g * (σ g)⁻¹` for a unitary matrix `g` over `L`. -/
-theorem exists_mem_unitarySubgroup_map_eq_inv_mul {ζ₄ ζ₇ : K} (h₄ : IsPrimitiveRoot ζ₄ 4)
-    (h₇ : IsPrimitiveRoot ζ₇ 7) (σ : L ≃ₐ[K] L) {s : GL ι L} {u : finiteAdelicUnitaryGroup L ι}
+fields and `σ` an automorphism of `L` over `K`. Let `s` be an invertible matrix over `L`. If
+`s = u * (σ u)⁻¹` for a unitary matrix `u` over the finite adeles of `L`, then `s = g * (σ g)⁻¹` for
+a unitary matrix `g` over `L`. -/
+theorem exists_mem_unitarySubgroup_map_eq_inv_mul (σ : L ≃ₐ[K] L) {s : GL ι L}
+    {u : finiteAdelicUnitaryGroup L ι}
     (hu : GeneralLinearGroup.map (algebraMap L 𝔸ᶠ[L]) s =
       u * (galoisAction K ι σ u : GL ι 𝔸ᶠ[L])⁻¹) :
     ∃ g ∈ unitarySubgroup (GL ι L), GeneralLinearGroup.map (σ : L →+* L) g = s⁻¹ * g := by
@@ -286,9 +280,7 @@ theorem exists_mem_unitarySubgroup_map_eq_inv_mul {ζ₄ ζ₇ : K} (h₄ : IsPr
     exact GeneralLinearGroup.ext fun i j ↦ by simp [finiteAdeleGaloisAction_apply, hστ]
   -- The coboundary of `u` takes values in the matrices over `L`.
   choose c hc using FramedHermitianSpace.exists_map_eq_mul_inv hτ (hu' ▸ hu)
-  obtain ⟨g, hg, h⟩ := exists_mem_unitarySubgroup_forall_map_eq_inv_mul
-    (h₄.map_of_injective (algebraMap K F).injective)
-    (h₇.map_of_injective (algebraMap K F).injective) hc
+  obtain ⟨g, hg, h⟩ := exists_mem_unitarySubgroup_forall_map_eq_inv_mul hc
   have hcτ : c τ = s := FramedHermitianSpace.map_algebraMap_injective (by rw [hc, hu', hu])
   exact ⟨g, hg, hcτ ▸ h τ ▸ GeneralLinearGroup.ext fun i j ↦ by simp [hτσ]⟩
 
