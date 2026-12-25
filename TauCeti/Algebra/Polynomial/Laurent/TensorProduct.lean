@@ -22,6 +22,7 @@ family of submodules of `B` becomes constant once the parameter `X` is inverted.
 ## Main definitions
 
 * `TauCeti.toLaurentTensor`: the algebra map `B[X] → R[T;T⁻¹] ⊗[R] B`.
+* `TauCeti.laurentTensorAlgEquiv`: the algebra equivalence with Laurent polynomials over `B`.
 * `TauCeti.laurentTensorCoeff`: the coefficients `R[T;T⁻¹] ⊗[R] M ≃ ℤ →₀ M` of an element of the
   constant family, for an `R`-module `M`.
 
@@ -75,6 +76,36 @@ theorem laurentTensorCoeff_symm_single (n : ℤ) (m : M) :
 end Coeff
 
 variable {R B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+
+variable (R B) in
+/-- The coefficient identification for the constant Laurent family is multiplicative,
+also when the coefficient algebra is noncommutative. -/
+noncomputable def laurentTensorAlgEquiv : R[T;T⁻¹] ⊗[R] B ≃ₐ[R] B[T;T⁻¹] := by
+  let e := (laurentTensorCoeff R B).trans (AddMonoidAlgebra.coeffLinearEquiv R).symm
+  have he (d : ℤ) (b : B) : e.symm (AddMonoidAlgebra.single d b) = T d ⊗ₜ[R] b := by
+    simpa only [e, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+      AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.coeff_single] using
+      laurentTensorCoeff_symm_single (R := R) d b
+  refine (AlgEquiv.ofLinearEquiv e.symm fun x y ↦ ?_).symm
+  induction x using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => simp only [add_mul, map_add, ha, hb]
+  | single d a =>
+    induction y using AddMonoidAlgebra.induction_linear with
+    | zero => simp
+    | add b c hb hc => simp only [mul_add, map_add, hb, hc]
+    | single f b =>
+      rw [AddMonoidAlgebra.single_mul_single, he, he, he,
+        Algebra.TensorProduct.tmul_mul_tmul, T_add]
+
+/-- A single Laurent power tensored with a coefficient gives the corresponding monomial. -/
+@[simp]
+theorem laurentTensorAlgEquiv_T_tmul (d : ℤ) (b : B) :
+    laurentTensorAlgEquiv R B (T d ⊗ₜ[R] b) = AddMonoidAlgebra.single d b := by
+  rw [laurentTensorAlgEquiv, AlgEquiv.symm_apply_eq]
+  simp only [AlgEquiv.ofLinearEquiv_apply, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.coeff_single,
+    laurentTensorCoeff_symm_single]
 
 variable (R B)
 
