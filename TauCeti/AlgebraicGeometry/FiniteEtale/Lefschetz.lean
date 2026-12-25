@@ -20,7 +20,6 @@ import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.Depth.WeaklyRegular
 import TauCeti.RingTheory.Etale.HartogsLifting
-import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.RingTheory.LocalRing.Quotient
 import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.RingHom.Quotient
@@ -449,8 +448,9 @@ theorem extends_of_extends_quotient_span_singleton (hf : IsSMulRegular A f)
     Ideal.Quotient.algebraQuotientOfLEComap ((Ideal.span_singleton_le_iff_mem _).mpr
       (Ideal.mem_comap.mpr (Ideal.mem_span_singleton_self f')))
   have : IsScalarTower A (A ⧸ Ideal.span {f}) (Â ⧸ Ideal.span {f'}) :=
-    -- By definition, `Ideal.Quotient.algebraQuotientOfLEComap` has this structure map.
-    Ideal.Quotient.isScalarTower_of_algebraMap_eq_quotientMap rfl
+    .of_algebraMap_eq fun x ↦ by
+      rw [← Ideal.Quotient.mk_algebraMap]
+      exact (Ideal.quotientMap_mk ..).symm
   have hq := radical_map_maximalIdeal_quotient (Ideal.span {f})
   have hq' := radical_map_maximalIdeal_quotient (Ideal.span {f'})
   have h₀ := (radical_map_maximalIdeal_iff_of_isScalarTower hq).mpr

@@ -20,8 +20,8 @@ exact type is the locus where these sections of the line generate it.
 If `I = (a)` is principal and the vectors `b j` span `M`, the sections can be taken to be the
 finitely many tensor products of the wedges of vectors `a ^ i • b j`
 (`Ideal.DemazureFiltration.adicWedge`). They commute with base change
-(`Ideal.DemazureFiltration.detLineBaseChangeEquiv_adicWedge`). If `I` is maximal, they generate the
-line exactly when one of them is not zero
+(`Ideal.DemazureFiltration.filtration_detLineBaseChangeEquiv_adicWedge`). If `I` is maximal, they
+generate the line exactly when one of them is not zero
 (`Ideal.DemazureFiltration.exists_adicWedge_ne_zero_iff`). So a point `A → A'` such that `I A'` is
 maximal has exact type exactly when one of the sections does not vanish there.
 
@@ -39,7 +39,7 @@ maximal has exact type exactly when one of the sections does not vanish there.
   `Ideal.DemazureFiltration.span_adicWedge_eq_top_iff`: the sections generate the determinant line
   exactly when the filtration is the `I`-adic one.
 * `Ideal.DemazureFiltration.detLineCongr_adicWedge`,
-  `Ideal.DemazureFiltration.detLineBaseChangeEquiv_adicWedge`: the sections commute with
+  `Ideal.DemazureFiltration.filtration_detLineBaseChangeEquiv_adicWedge`: the sections commute with
   isomorphisms and with base change.
 * `Ideal.DemazureFiltration.exists_adicWedge_ne_zero_iff`: the criterion at a point.
 
@@ -164,7 +164,7 @@ filtration of `M'` whose steps are the `A'`-spans of those of `F`. Over `A'`, th
 vectors `m i k` becomes that of the vectors `e (1 ⊗ m i k)`. For `G = F.baseChange A' hI` this
 applies to `Ideal.DemazureFiltration.detLineBaseChangeEquiv`, by
 `Ideal.DemazureFiltration.detLineBaseChangeEquiv_apply`. -/
-theorem detLineBaseChangeEquiv_adicWedge
+theorem filtration_detLineBaseChangeEquiv_adicWedge
     (hG : ∀ i ≤ univ.sup μ, ((F.N i).baseChange A').map e.toLinearMap = G.N i)
     (hinj : ∀ i < univ.sup μ, Injective ((F.N i).subtype.lTensor A')) {a : A} (ha : a ∈ I)
     (ha' : algebraMap A A' a ∈ J) (m : ∀ i : Fin (univ.sup μ), Fin #{j | i < μ j} → M) :

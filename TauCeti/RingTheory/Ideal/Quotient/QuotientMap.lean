@@ -43,10 +43,6 @@ Separately, surjectivity modulo an ideal survives base change: if `R ⧸ J → R
 surjective, then so is `A ⧸ J A → (A ⊗[R] R') ⧸ J (A ⊗[R] R')` for every `R`-algebra `A`
 (`Ideal.quotientMap_tensorProduct_surjective`).
 
-If the `A ⧸ I`-algebra structure of `B ⧸ J` is given by the map induced by `A → B`, then it is
-compatible with the action of `A`
-(`Ideal.Quotient.isScalarTower_of_algebraMap_eq_quotientMap`).
-
 ## Provenance
 
 `Ideal.quotientMap_pow_bijective` is adapted and generalized from `New.Period.BdRPlus` in
@@ -194,16 +190,6 @@ theorem map_maximalIdeal_localization_eq_of_quotientMap_surjective {A B : Type*}
   rw [← Localization.AtPrime.map_eq_maximalIdeal, ← Localization.AtPrime.map_eq_maximalIdeal,
     map_map, ← IsScalarTower.algebraMap_eq, IsScalarTower.algebraMap_eq A B, ← map_map,
     over_def Q p, under_def, map_comap_of_quotientMap_surjective hI hQ]
-
-/-- If the structure map of the `A ⧸ I`-algebra `B ⧸ J` is the map induced by `A → B`, then the
-actions of `A` and `A ⧸ I` on `B ⧸ J` are compatible. -/
-theorem Quotient.isScalarTower_of_algebraMap_eq_quotientMap {A B : Type*} [CommRing A] [Ring B]
-    [Algebra A B] {I : Ideal A} {J : Ideal B} [J.IsTwoSided] [Algebra (A ⧸ I) (B ⧸ J)]
-    {hIJ : I ≤ J.comap (algebraMap A B)}
-    (h : algebraMap (A ⧸ I) (B ⧸ J) = quotientMap J (algebraMap A B) hIJ) :
-    IsScalarTower A (A ⧸ I) (B ⧸ J) :=
-  .of_algebraMap_eq fun x ↦ by
-    rw [h, Quotient.algebraMap_eq, quotientMap_mk, Quotient.mk_algebraMap]
 
 section BaseChange
 

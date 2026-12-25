@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.RingTheory.Filtration.Demazure.DeterminantLine.ExactType
 import TauCeti.Algebra.Regular.SMul
-import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 
 /-!
 # The determinant line of a lattice with a Demazure filtration, and its standard sections
@@ -123,7 +122,8 @@ noncomputable def detLineAwayNatCastBaseChangeEquiv
   letI := f.toAlgebra
   letI := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
   haveI : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
-    Ideal.Quotient.isScalarTower_of_algebraMap_eq_quotientMap (RingHom.algebraMap_toAlgebra _)
+    -- By definition of the algebra structures, the structure maps are `f` and `quotientMap _ f _`.
+    .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
   Ideal.Filtration.detLineBaseChangeEquiv (x.quotientAwayNatCastBaseChangeEquiv f h)
     (fun i _ ↦ x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f h i)
     fun i _ ↦ x.filtration.lTensor_subtype_N_injective
@@ -147,7 +147,8 @@ theorem detLineAwayNatCastBaseChangeEquiv_detLineWedge
   letI := f.toAlgebra
   letI := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
   haveI : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
-    Ideal.Quotient.isScalarTower_of_algebraMap_eq_quotientMap (RingHom.algebraMap_toAlgebra _)
+    -- By definition of the algebra structures, the structure maps are `f` and `quotientMap _ f _`.
+    .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
   Ideal.Filtration.detLineBaseChangeEquiv_detLineWedge _ _ _ y
 
 variable [FaithfulSMul B (Localization.Away (n : B))] [DecidableEq κ]
@@ -165,11 +166,12 @@ theorem detLineAwayNatCastBaseChangeEquiv_standardWedge
   let := f.toAlgebra
   let := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
   have : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
-    Ideal.Quotient.isScalarTower_of_algebraMap_eq_quotientMap (RingHom.algebraMap_toAlgebra _)
+    -- By definition of the algebra structures, the structure maps are `f` and `quotientMap _ f _`.
+    .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
   have ha : algebraMap B B' n ∈ Ideal.span {(n : B')} :=
     map_natCast (algebraMap B B') n ▸ Ideal.mem_span_singleton_self _
   rw [standardWedge_def, detLineAwayNatCastBaseChangeEquiv,
-    Ideal.DemazureFiltration.detLineBaseChangeEquiv_adicWedge (ha' := ha),
+    Ideal.DemazureFiltration.filtration_detLineBaseChangeEquiv_adicWedge (ha' := ha),
     standardWedge_def]
   have hs (j : κ) : (Localization.awayNatCastMap n f).compLeft κ (Pi.single j 1) =
       Pi.single j 1 := by
