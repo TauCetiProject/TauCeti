@@ -11,7 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import TauCeti.Analysis.Calculus.Deriv.CompMul
+import TauCeti.Analysis.Calculus.Deriv.AffineProfile
 import TauCeti.Analysis.Calculus.Deriv.Stencil
 import TauCeti.Analysis.Calculus.Taylor.Basic
 import TauCeti.Analysis.PDE.ConservationLaws.ClassicalSolution
