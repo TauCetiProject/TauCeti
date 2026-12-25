@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.QuantumGroups.FreeOrthogonal.Presentation
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
@@ -40,9 +41,13 @@ becomes the adjoint of `u` only under the star structure of
 ## Main results
 
 * `TauCeti.FreeOrthogonalAlgebra.comul_fundamentalMatrix`,
-  `TauCeti.FreeOrthogonalAlgebra.comul_conjFundamentalMatrix`: the matrix coproduct.
+  `TauCeti.FreeOrthogonalAlgebra.comul_conjFundamentalMatrix`: the matrix coproduct, stated for
+  whole matrices in `TauCeti.FreeOrthogonalAlgebra.map_comulAlgHom_fundamentalMatrix` and
+  `TauCeti.FreeOrthogonalAlgebra.map_comulAlgHom_conjFundamentalMatrix`.
 * `TauCeti.FreeOrthogonalAlgebra.counit_fundamentalMatrix`,
-  `TauCeti.FreeOrthogonalAlgebra.counit_conjFundamentalMatrix`: the counit is `δ_ij`.
+  `TauCeti.FreeOrthogonalAlgebra.counit_conjFundamentalMatrix`: the counit is `δ_ij`, stated for
+  whole matrices in `TauCeti.FreeOrthogonalAlgebra.map_counitAlgHom_fundamentalMatrix` and
+  `TauCeti.FreeOrthogonalAlgebra.map_counitAlgHom_conjFundamentalMatrix`.
 * `TauCeti.FreeOrthogonalAlgebra.antipode_fundamentalMatrix`,
   `TauCeti.FreeOrthogonalAlgebra.antipode_conjFundamentalMatrix`: the antipode on generators.
 * `TauCeti.FreeOrthogonalAlgebra.instNontrivial`: for every `F`, the algebra is nonzero.
@@ -148,6 +153,36 @@ theorem counit_fundamentalMatrix (i j : n) :
 theorem counit_conjFundamentalMatrix (i j : n) :
     Coalgebra.counit (R := ℂ) (conjFundamentalMatrix F i j) = (1 : Matrix n n ℂ) i j :=
   counit_conjFundamentalMatrixAux F i j
+
+/-- The coproduct sends the fundamental matrix to the product of its two tensor inclusions:
+`Δ(u) = (u ⊗ 1)(1 ⊗ u)`. -/
+@[simp]
+theorem map_comulAlgHom_fundamentalMatrix :
+    (fundamentalMatrix F).map (Bialgebra.comulAlgHom ℂ (FreeOrthogonalAlgebra F)) =
+      (fundamentalMatrix F).map (Algebra.TensorProduct.includeLeft (S := ℂ)) *
+        (fundamentalMatrix F).map Algebra.TensorProduct.includeRight :=
+  (Comodule.map_comul_iff ℂ _).2 (comul_fundamentalMatrix F)
+
+/-- The coproduct sends the conjugate fundamental matrix to the product of its two tensor
+inclusions: `Δ(ū) = (ū ⊗ 1)(1 ⊗ ū)`. -/
+@[simp]
+theorem map_comulAlgHom_conjFundamentalMatrix :
+    (conjFundamentalMatrix F).map (Bialgebra.comulAlgHom ℂ (FreeOrthogonalAlgebra F)) =
+      (conjFundamentalMatrix F).map (Algebra.TensorProduct.includeLeft (S := ℂ)) *
+        (conjFundamentalMatrix F).map Algebra.TensorProduct.includeRight :=
+  (Comodule.map_comul_iff ℂ _).2 (comul_conjFundamentalMatrix F)
+
+/-- The counit sends the fundamental matrix to the identity matrix. -/
+@[simp]
+theorem map_counitAlgHom_fundamentalMatrix :
+    (fundamentalMatrix F).map (Bialgebra.counitAlgHom ℂ (FreeOrthogonalAlgebra F)) = 1 :=
+  (Comodule.map_counit_iff ℂ _).2 fun i j ↦ by rw [counit_fundamentalMatrix, Matrix.one_apply]
+
+/-- The counit sends the conjugate fundamental matrix to the identity matrix. -/
+@[simp]
+theorem map_counitAlgHom_conjFundamentalMatrix :
+    (conjFundamentalMatrix F).map (Bialgebra.counitAlgHom ℂ (FreeOrthogonalAlgebra F)) = 1 :=
+  (Comodule.map_counit_iff ℂ _).2 fun i j ↦ by rw [counit_conjFundamentalMatrix, Matrix.one_apply]
 
 /-- The constructed coproduct agrees with the native coalgebra operation. -/
 @[simp] theorem comul_apply (x : FreeOrthogonalAlgebra F) : comul F x = Coalgebra.comul x := (rfl)
