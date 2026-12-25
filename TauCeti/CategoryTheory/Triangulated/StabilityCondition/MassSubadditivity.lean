@@ -63,24 +63,6 @@ universe w
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [IsTriangulated C]
 
-namespace Slicing
-
-variable (s : Slicing C) {θ : ℝ} {E : C}
-
-/-- An object whose phases are all at most `θ`, or all greater than `θ + 1`, has no cohomology in
-degree zero for the heart `P((θ, θ + 1])`. -/
-private lemma isZero_homologyZero_of_interval
-    (hE : s.interval (Iic θ) E ∨ s.interval (Ioi (θ + 1)) E) :
-    IsZero ((s.tStructure θ).homologyZero.obj E) := by
-  refine IsZero.of_iso ?_ (((s.tStructure θ).homologyZero.isoShiftZero ℤ).app E).symm
-  rcases hE with hE | hE
-  · have := (s.isGE_tStructure_iff θ E 1).2 (by simpa using hE)
-    exact (s.tStructure θ).isZero_homologyZero_shift_obj_of_isGE E 1 0 one_pos
-  · have := (s.isLE_tStructure_iff θ E (-1)).2 (by simpa using hE)
-    exact (s.tStructure θ).isZero_homologyZero_shift_obj_of_isLE E (-1) 0 neg_one_lt_zero
-
-end Slicing
-
 namespace PreStabilityCondition
 
 variable [EssentiallySmall.{w} C] {Λ : Type*} [AddZero Λ]
@@ -149,9 +131,12 @@ private lemma height_of_mem {φ : ℝ} {A : C} (hA : σ.slicing.P φ A) (θ : �
     exact σ.im_Z_mul_exp_of_mem hA θ
   · -- Otherwise the zeroth cohomology of `A` vanishes.
     rw [indicator_of_notMem (hθ.not.2 hφ)]
-    exact σ.height_eq_zero (σ.slicing.isZero_homologyZero_of_interval ((le_or_gt φ θ).imp
-      (fun h ↦ σ.slicing.P_le_interval (mem_Iic.2 h) _ hA)
-      fun h ↦ σ.slicing.P_le_interval (mem_Ioi.2 (lt_of_not_ge fun h' ↦ hφ ⟨h, h'⟩)) _ hA))
+    refine σ.height_eq_zero ?_
+    rcases le_or_gt φ θ with h | h
+    · exact σ.slicing.isZero_homologyZero_obj_of_interval_Iic θ
+        (σ.slicing.P_le_interval (mem_Iic.2 h) _ hA)
+    · exact σ.slicing.isZero_homologyZero_obj_of_interval_Ioi θ
+        (σ.slicing.P_le_interval (mem_Ioi.2 (lt_of_not_ge fun h' ↦ hφ ⟨h, h'⟩)) _ hA)
 
 /-- `h_θ` is additive on a distinguished triangle whose third object lies in `P(φ)` and whose first
 object has all its phases above `φ`, such as a step of a Harder–Narasimhan filtration. -/
@@ -166,8 +151,8 @@ private lemma height_add {θ φ : ℝ} (T : Triangle C) (hT : T ∈ distTriang C
       ((σ.slicing.isGE_tStructure_iff θ _ 0).2 (σ.slicing.P_le_interval (by simpa using hφ) _ h₃))
     have : Epi (t.homologyZero.map T.mor₂) := by
       rcases le_or_gt φ θ with h | h
-      · exact (σ.slicing.isZero_homologyZero_of_interval
-          (.inl (σ.slicing.P_le_interval (mem_Iic.2 h) _ h₃))).epi _
+      · exact (σ.slicing.isZero_homologyZero_obj_of_interval_Iic θ
+          (σ.slicing.P_le_interval (mem_Iic.2 h) _ h₃)).epi _
       · exact t.epi_homologyZero_map_mor₂_of_isLE T hT ((σ.slicing.isLE_tStructure_iff θ _ 0).2
           (σ.slicing.interval_mono (by simpa using h.le) _ h₁))
     exact AbelianK0.map_of_shortExact (σ.heartHeight θ)
@@ -176,7 +161,7 @@ private lemma height_add {θ φ : ℝ} (T : Triangle C) (hT : T ∈ distTriang C
     have h₁' := σ.slicing.interval_mono (Ioi_subset_Ioi hφ.le) _ h₁
     have h₃' := σ.slicing.P_le_interval (mem_Ioi.2 hφ) _ h₃
     have h {X : C} (hX : σ.slicing.interval (Ioi (θ + 1)) X) : σ.height θ X = 0 :=
-      σ.height_eq_zero (σ.slicing.isZero_homologyZero_of_interval (.inr hX))
+      σ.height_eq_zero (σ.slicing.isZero_homologyZero_obj_of_interval_Ioi θ hX)
     rw [h h₁', h h₃', h (ObjectProperty.ext_of_isTriangulatedClosed₂ _ T hT h₁' h₃'), add_zero]
 
 /-- `h_θ(E)` is the sum of the values of `h_θ` on the Harder–Narasimhan factors of `E`. -/
