@@ -9,9 +9,11 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.Analysis.Normed.Field.AlgebraicRadius
 public import TauCeti.Analysis.Normed.Field.IntermediateField
 
+import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.RingTheory.AlgebraicIndependent.Adjoin
-import Mathlib.RingTheory.Localization.Integral
+import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import TauCeti.Analysis.Normed.Field.Ultra
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Polynomial.Ultra
 
 /-!
@@ -127,22 +129,15 @@ private theorem isAlgebraic_adjoin_range_iff {κ : Type*} {x : κ → L} {c : M}
     IsAlgebraic (adjoin K (Set.range x)) c ↔ ∃ Q : (MvPolynomial κ K)[X],
       Q.map ((algebraMap L M).comp (MvPolynomial.aeval (R := K) x : _ →+* L)) ≠ 0 ∧
         (Q.map ((algebraMap L M).comp (MvPolynomial.aeval (R := K) x : _ →+* L))).eval c = 0 := by
-  have hmem (p : MvPolynomial κ K) :
-      MvPolynomial.aeval x p ∈ Algebra.adjoin K (Set.range x) := by
-    rw [Algebra.adjoin_range_eq_range_aeval]
-    exact ⟨p, rfl⟩
-  let e : MvPolynomial κ K →+* Algebra.adjoin K (Set.range x) :=
-    ((MvPolynomial.aeval x).codRestrict _ hmem : MvPolynomial κ K →ₐ[K] _)
-  have he : Function.Surjective e := fun ⟨a, ha⟩ ↦ by
-    rw [Algebra.adjoin_range_eq_range_aeval] at ha
-    obtain ⟨p, rfl⟩ := ha
-    exact ⟨p, rfl⟩
-  have hcomp : (algebraMap (Algebra.adjoin K (Set.range x)) M).comp e =
+  rw [IntermediateField.isAlgebraic_adjoin_iff, Algebra.adjoin_range_eq_range_aeval]
+  let e : MvPolynomial κ K →+* (MvPolynomial.aeval (R := K) x).range :=
+    ((MvPolynomial.aeval (R := K) x).rangeRestrict : MvPolynomial κ K →ₐ[K] _)
+  have he : Function.Surjective e := AlgHom.rangeRestrict_surjective _
+  have hcomp : (algebraMap (MvPolynomial.aeval (R := K) x).range M).comp e =
       (algebraMap L M).comp (MvPolynomial.aeval (R := K) x : _ →+* L) := rfl
-  have hinj : Function.Injective (algebraMap (Algebra.adjoin K (Set.range x)) M) :=
+  have hinj : Function.Injective (algebraMap (MvPolynomial.aeval (R := K) x).range M) :=
     (algebraMap L M).injective.comp Subtype.val_injective
-  open scoped IntermediateField.algebraAdjoinAdjoin in
-  rw [← IsFractionRing.isAlgebraic_iff (Algebra.adjoin K (Set.range x)), ← hcomp]
+  rw [← hcomp]
   constructor
   · rintro ⟨p, hp, hpc⟩
     obtain ⟨Q, rfl⟩ := Polynomial.map_surjective e he p
@@ -269,8 +264,7 @@ private theorem norm_eq_of_norm_sub_le [IsUltrametricDist L] {a b : L} {β : ℝ
   rcases eq_or_ne b 0 with rfl | hb
   · simpa using h
   · have hlt := h.trans_lt (mul_lt_of_lt_one_left (norm_pos_iff.mpr hb) hβ)
-    rw [← sub_add_cancel a b, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne,
-      max_eq_right hlt.le]
+    exact (IsUltrametricDist.norm_eq_of_norm_sub_lt_left (by rwa [norm_sub_rev])).symm
 
 /-- Perturbing finitely many members of the family, one after the other, moves each polynomial
 expression by a small relative amount. -/
@@ -321,12 +315,6 @@ private theorem exists_norm_aeval_sub_le [IsUltrametricDist L] {α : ℝ} (hα0 
   · rw [← hcongr q Finset.subset_union_right]
     exact hT q
 
-private theorem isUltrametricDist_of_normedAlgebra (L M : Type*) [NormedField L] [NormedField M]
-    [IsUltrametricDist M] [NormedAlgebra L M] : IsUltrametricDist L :=
-  ⟨fun a b c ↦ by
-    simpa only [(algebraMap_isometry L M).dist_eq] using
-      dist_triangle_max (algebraMap L M a) (algebraMap L M b) (algebraMap L M c)⟩
-
 section Estimates
 
 variable (h : ∀ i, ‖y i - x i‖ < algebraicRadius (adjoin K (x '' {i}ᶜ)) (algebraMap L M (x i)))
@@ -336,7 +324,7 @@ include h
 every polynomial expression over `K` keeps its norm. -/
 theorem norm_mvPolynomial_aeval_eq_of_norm_sub_lt (p : MvPolynomial ι K) :
     ‖MvPolynomial.aeval y p‖ = ‖MvPolynomial.aeval x p‖ := by
-  have := isUltrametricDist_of_normedAlgebra L M
+  have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra' M
   obtain ⟨β, hβ, hp, -⟩ := exists_norm_aeval_sub_le one_pos le_rfl (by simpa using h) p p
   exact norm_eq_of_norm_sub_le hβ hp
 
@@ -406,7 +394,7 @@ private theorem norm_adjoinPerturbation_apply_sub_lt {α : ℝ} (hα0 : 0 < α) 
       α * algebraicRadius (adjoin K (x '' {i}ᶜ)) (algebraMap L M (x i)))
     {u : adjoin K (Set.range x)} (hu0 : (u : L) ≠ 0) :
     ‖(adjoinPerturbation h u : L) - u‖ < α * ‖(u : L)‖ := by
-  have := isUltrametricDist_of_normedAlgebra L M
+  have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra' M
   obtain ⟨p, q, hq0, hu, hu'⟩ := exists_eq_div h u
   obtain ⟨β, hβ, hp, hq⟩ := exists_norm_aeval_sub_le hα0 hα1 hα p q
   have key := IsUltrametricDist.norm_div_sub_div_le hq0 hp hq
@@ -463,7 +451,7 @@ theorem norm_generatorPerturbation_apply_sub_lt {α : ℝ} (hα0 : 0 < α)
       α * algebraicRadius (adjoin K (x '' {i}ᶜ)) (algebraMap L M (x i)))
     {u : (adjoin K (Set.range x)).topologicalClosure} (hu : u ≠ 0) :
     ‖(generatorPerturbation h u : L) - u‖ < α * ‖(u : L)‖ := by
-  have := isUltrametricDist_of_normedAlgebra L M
+  have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra' M
   have hu0 : 0 < ‖(u : L)‖ := norm_pos_iff.mpr (Subtype.coe_ne_coe.mpr hu)
   -- It is enough to treat `min α 1`, so that the approximation below keeps the norm.
   set γ := min α 1
@@ -481,8 +469,7 @@ theorem norm_generatorPerturbation_apply_sub_lt {α : ℝ} (hα0 : 0 < α)
     simpa [Subtype.dist_eq, dist_eq_norm] using hw
   have hwu : ‖(w : L)‖ = ‖(u : L)‖ := by
     have hlt := hw.trans_le (mul_le_of_le_one_left hu0.le (min_le_right α 1))
-    rw [← sub_add_cancel (w : L) u, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne,
-      max_eq_right hlt.le]
+    exact (IsUltrametricDist.norm_eq_of_norm_sub_lt_left (by rwa [norm_sub_rev])).symm
   have h1 : ‖(generatorPerturbation h u : L) - adjoinPerturbation h w‖ < γ * ‖(u : L)‖ := by
     have hsub := norm_generatorPerturbation_apply h
       (u - inclusion (adjoin K (Set.range x)).le_topologicalClosure w)
