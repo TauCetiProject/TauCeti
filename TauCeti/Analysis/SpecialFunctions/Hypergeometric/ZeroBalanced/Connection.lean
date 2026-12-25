@@ -270,13 +270,8 @@ private theorem tendsto_ordinaryHypergeometric_one_sub_add_log_ofReal {a : ℝ} 
       (𝓝 (Gamma (2 * a) / Gamma a ^ 2 *
         (-2 * Real.eulerMascheroniConstant - 2 * digamma a))) := by
   have hz : Tendsto (fun x : ℝ ↦ 1 - x) (𝓝[>] 0) (𝓝[<] 1) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h : Tendsto (fun x : ℝ ↦ 1 - x) (𝓝 0) (𝓝 (1 - 0)) :=
-        tendsto_const_nhds.sub tendsto_id
-      rw [sub_zero] at h
-      exact h.mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with x hx
-      simpa using hx
+    have hmap := (Filter.map_subLeft_nhdsGT (c := (1 : ℝ)) (a := 0)).le
+    rwa [sub_zero] at hmap
   have hreal := (tendsto_integral_eulerIntegrand_add_log ha0 ha1).comp hz
   have hlim := ((continuous_ofReal.tendsto _).comp hreal).const_mul (Gamma (2 * a) / Gamma a ^ 2)
   rw [show ((2 * (Real.digamma 1 - Real.digamma a) : ℝ) : ℂ) =

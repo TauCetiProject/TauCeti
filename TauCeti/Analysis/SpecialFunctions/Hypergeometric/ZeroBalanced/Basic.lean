@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
@@ -91,7 +92,7 @@ separates two zero-balanced series whose parameters are close.
 public section
 
 open Complex Filter Metric Set Topology
-open scoped Nat
+open scoped ENNReal Nat NNReal
 
 namespace TauCeti
 
@@ -178,38 +179,29 @@ private theorem norm_two_mul_digamma_sub_le (a : ℂ) :
   rw [add_re, natCast_re]
   linarith [neg_abs_le a.re, abs_re_le_norm a]
 
+/-- The Gauss coefficients of `₂F₁(a, a; 1; ·)`, weighted by the linear bound `4 k + C` for the
+digamma factor, are absolutely summable against `rᵏ` for `r < 1`. -/
+private theorem summable_linear_mul_norm_coefficient {𝕂 : Type*} [RCLike 𝕂] (a : 𝕂) (C : ℝ)
+    {r : ℝ≥0} (hr : r < 1) :
+    Summable fun k : ℕ ↦
+      (4 * k + C) * ‖ordinaryHypergeometricCoefficient a a 1 k‖ * (r : ℝ) ^ k := by
+  have hr' : (r : ℝ≥0∞) < (ordinaryHypergeometricSeries 𝕂 a a 1).radius :=
+    (ENNReal.coe_lt_one_iff.mpr hr).trans_le (one_le_radius_ordinaryHypergeometricSeries 𝕂 a a 1)
+  have h (m : ℕ) := FormalMultilinearSeries.summable_pow_mul_norm_mul_pow_of_lt_radius
+    (ordinaryHypergeometricCoefficient a a 1) m hr'
+  exact (((h 1).mul_left 4).add ((h 0).mul_left C)).congr fun k ↦ by ring
+
 /-- The power-series part has radius of convergence at least `1`. -/
 private theorem one_le_radius_digammaCoeff (a : ℂ) :
     1 ≤ (FormalMultilinearSeries.ofScalars ℂ (digammaCoeff a)).radius := by
   refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
-  have hr1 : (r : ℝ) < 1 := by exact_mod_cast hr
-  -- Compare with the Gauss series at an intermediate radius `r < s < 1`.
-  obtain ⟨s, hrs, hs1⟩ := exists_between hr1
-  have hs0 : 0 < s := r.coe_nonneg.trans_lt hrs
-  have hgauss : Tendsto (fun k ↦ ‖ordinaryHypergeometricCoefficient a a 1 k‖ * s ^ k) atTop
-      (𝓝 0) := by
-    have h := (summable_norm_ordinaryHypergeometricCoefficient_smul_pow (𝔸 := ℂ) a a 1
-      (x := (s : ℂ)) (by rw [norm_real, Real.norm_of_nonneg hs0.le]; exact hs1)).tendsto_atTop_zero
-    simpa only [smul_eq_mul, norm_mul, norm_pow, norm_real, Real.norm_of_nonneg hs0.le] using h
-  set q : ℝ := r / s
-  have hq0 : 0 ≤ q := by positivity
-  have hq1 : q < 1 := (div_lt_one hs0).mpr hrs
   obtain ⟨C, hC⟩ := norm_two_mul_digamma_sub_le a
-  have hdig : Tendsto (fun k : ℕ ↦ ‖2 * (digamma (k + 1) - digamma (k + a))‖ * q ^ k) atTop
-      (𝓝 0) := by
-    have hlin : Tendsto (fun k : ℕ ↦ (4 * k + C) * q ^ k) atTop (𝓝 0) := by
-      have h := ((tendsto_self_mul_const_pow_of_lt_one hq0 hq1).const_mul 4).add
-        ((tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1).const_mul C)
-      simpa only [mul_zero, add_zero, add_mul, mul_assoc] using h
-    refine squeeze_zero' (Eventually.of_forall fun k ↦ by positivity) ?_ hlin
-    filter_upwards [hC] with k hk
-    exact mul_le_mul_of_nonneg_right hk (by positivity)
-  have hprod := hgauss.mul hdig
-  rw [mul_zero] at hprod
-  refine FormalMultilinearSeries.le_radius_of_tendsto _ (hprod.congr fun k ↦ ?_)
-  rw [FormalMultilinearSeries.ofScalars_norm, digammaCoeff,
-    norm_mul (ordinaryHypergeometricCoefficient a a 1 k), div_pow]
-  field_simp
+  refine FormalMultilinearSeries.le_radius_of_summable _ (.of_norm_bounded_eventually_nat
+    (summable_linear_mul_norm_coefficient a C (ENNReal.coe_lt_one_iff.mp hr)) ?_)
+  filter_upwards [hC] with k hk
+  rw [Real.norm_of_nonneg (by positivity), FormalMultilinearSeries.ofScalars_norm, digammaCoeff,
+    norm_mul (ordinaryHypergeometricCoefficient a a 1 k), mul_comm (4 * (k : ℝ) + C)]
+  gcongr
 
 /-- The open unit disc lies in the ball of convergence of the power-series part. -/
 private theorem mem_eball_digammaCoeff (a : ℂ) {x : ℂ} (hx : ‖x‖ < 1) :
@@ -344,43 +336,19 @@ private theorem exists_summable_bound_digammaTerm (a₀ : ℂ) {x : ℂ} (hx : �
   have hfac {a : ℂ} (ha : a ∈ ball a₀ 1) {k : ℕ} (hk : k₀ ≤ k) :
       ‖2 * (digamma (k + 1) - digamma (k + a))‖ ≤ 4 * k + L :=
     (norm_two_mul_digamma_sub_le_of_one_le_re (hre ha hk)).trans (by rw [hL]; linarith [hball ha])
+  refine ⟨k₀, _, summable_linear_mul_norm_coefficient R L (r := ‖x‖₊) hx,
+    fun a ha k hk ↦ ⟨hre ha hk, ?_⟩⟩
   -- The Gauss coefficients at `R` dominate those at every `a` in the ball.
-  set c : ℕ → ℝ := fun k ↦ (Polynomial.eval R (ascPochhammer ℝ k)) ^ 2 / ((k ! : ℝ) ^ 2) with hc
-  obtain ⟨s, hxs, hs1⟩ := exists_between hx
-  have hs0 : 0 < s := (norm_nonneg x).trans_lt hxs
-  have hcs : Summable fun k ↦ c k * s ^ k := by
-    have h := summable_norm_ordinaryHypergeometricCoefficient_smul_pow (𝔸 := ℝ) R R 1
-      (x := s) (by rwa [Real.norm_of_nonneg hs0.le])
-    refine h.congr fun k ↦ ?_
-    have hp := (ascPochhammer_pos k R (by rw [hR]; positivity)).le
-    rw [norm_smul, norm_pow, Real.norm_of_nonneg hs0.le, ordinaryHypergeometricCoefficient_eq_div,
-      ascPochhammer_eval_one, Real.norm_of_nonneg (div_nonneg (mul_nonneg hp hp) (by positivity))]
-    simp only [hc]
-    ring
-  set r : ℝ := ‖x‖ / s
-  have hr0 : 0 ≤ r := by positivity
-  have hr1 : r < 1 := (div_lt_one hs0).mpr hxs
-  obtain ⟨B, hB⟩ : ∃ B, ∀ k : ℕ, (4 * k + L) * r ^ k ≤ B := by
-    have h : Tendsto (fun k : ℕ ↦ (4 * k + L) * r ^ k) atTop (𝓝 0) := by
-      have h := ((tendsto_self_mul_const_pow_of_lt_one hr0 hr1).const_mul 4).add
-        ((tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul L)
-      simpa only [mul_zero, add_zero, add_mul, mul_assoc] using h
-    obtain ⟨B, hB⟩ := h.bddAbove_range
-    exact ⟨B, fun k ↦ hB ⟨k, rfl⟩⟩
-  refine ⟨k₀, fun k ↦ B * (c k * s ^ k), hcs.mul_left B, fun a ha k hk ↦ ⟨hre ha hk, ?_⟩⟩
-  have hxk : ‖x‖ ^ k = r ^ k * s ^ k := by rw [← mul_pow, div_mul_cancel₀ _ hs0.ne']
-  have hcoef : ‖(Polynomial.eval a (ascPochhammer ℂ k)) ^ 2 / ((k ! : ℂ) ^ 2)‖ ≤ c k := by
-    rw [norm_div, norm_pow, norm_pow, Complex.norm_natCast]
-    simp only [hc]
+  have hcoef : ‖(Polynomial.eval a (ascPochhammer ℂ k)) ^ 2 / ((k ! : ℂ) ^ 2)‖ ≤
+      ‖ordinaryHypergeometricCoefficient R R 1 k‖ := by
+    refine le_trans ?_ (le_abs_self _)
+    rw [ordinaryHypergeometricCoefficient_eq_div, ascPochhammer_eval_one, ← sq, ← sq, norm_div,
+      norm_pow, norm_pow, Complex.norm_natCast]
     gcongr
     exact norm_ascPochhammer_eval_le_of_norm_le k (hball ha)
-  calc _ ≤ c k * (4 * k + L) * ‖x‖ ^ k := by
-        rw [norm_mul, norm_mul, norm_pow]
-        gcongr
-        exact hfac ha hk
-    _ = c k * s ^ k * ((4 * k + L) * r ^ k) := by rw [hxk]; ring
-    _ ≤ c k * s ^ k * B := by gcongr; exact hB k
-    _ = B * (c k * s ^ k) := by ring
+  rw [norm_mul, norm_mul, norm_pow, coe_nnNorm, mul_comm (4 * (k : ℝ) + L)]
+  gcongr
+  exact hfac ha hk
 
 /-- Away from the poles of `Γ(a)`, the power-series part of the zero-balanced series is analytic in
 the parameter `a`, at each point of the unit disc. -/
