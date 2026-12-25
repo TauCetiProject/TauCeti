@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Topology.Algebra.Order.Floor
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -76,12 +77,9 @@ private theorem map_one_sub (u : ℝ) : φ (1 - u) = φ u := by
 private theorem nonneg (u : ℝ) : 0 ≤ φ u := by
   have key {v : ℝ} (hv : v ∈ Icc (0 : ℝ) (1 / 2)) : 0 ≤ φ v :=
     hφ.map_zero ▸ hφ.monotoneOn (left_mem_Icc.2 (by norm_num)) hv hv.1
-  have hu : φ (Int.fract u) = φ u := by
-    have h := hφ.periodic.sub_zsmul_eq (x := u) ⌊u⌋
-    rwa [zsmul_one, Int.self_sub_floor] at h
   have h0 := Int.fract_nonneg u
   have h1 := Int.fract_lt_one u
-  rw [← hu]
+  rw [← hφ.periodic.apply_fract u]
   rcases le_total (Int.fract u) (1 / 2) with h | h
   · exact key ⟨h0, h⟩
   · rw [← hφ.map_one_sub]
@@ -119,11 +117,7 @@ private theorem periodic_integral_sub :
   have hzero : ∫ v in (0 : ℝ)..1, (φ (2 * v) - φ v) = 0 := by
     have hc := hφ.continuous
     have h2 : ∫ v in (0 : ℝ)..2, φ v = 2 * ∫ v in (0 : ℝ)..1, φ v := by
-      rw [← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable 0 1)
-        (hc.intervalIntegrable 1 2)]
-      have := hφ.periodic.intervalIntegral_add_eq 1 0
-      norm_num at this
-      rw [this, two_mul]
+      simpa using hφ.periodic.intervalIntegral_add_zsmul_eq 2 0 fun a b ↦ hc.intervalIntegrable a b
     have hc2 : Continuous fun v ↦ φ (2 * v) := by fun_prop
     rw [intervalIntegral.integral_sub (hc2.intervalIntegrable 0 1) (hc.intervalIntegrable 0 1),
       intervalIntegral.integral_comp_mul_left φ two_ne_zero, mul_zero, mul_one, h2, smul_eq_mul]
@@ -287,6 +281,12 @@ theorem deriv_rombergKernel_intCast (k : ℕ) (n : ℤ) : deriv (rombergKernel k
   IsLocalMin.deriv_eq_zero <| Filter.Eventually.of_forall fun u ↦ by
     rw [rombergKernel_intCast]
     exact rombergKernel_nonneg k u
+
+/-- The derivatives of the Romberg kernels vanish at the origin. For column `0`, which is not
+differentiable there, `deriv` is `0` by convention. -/
+@[simp]
+theorem deriv_rombergKernel_apply_zero (k : ℕ) : deriv (rombergKernel k) 0 = 0 :=
+  mod_cast deriv_rombergKernel_intCast k 0
 
 end
 

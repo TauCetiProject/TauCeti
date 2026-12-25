@@ -101,10 +101,8 @@ private theorem integral_rombergKernel_sub_mul (hab : a < b) {N : ℕ} (hN : 0 <
     (hF (by omega)) (fun x _ ↦ hK' x) (hF' (by omega : m < m + 2))
     (hcK''.intervalIntegrable a b) (hF (by omega)).intervalIntegrable
   simp only [hub, sub_self, mul_zero, rombergKernel_intCast, rombergKernel_apply_zero,
-    deriv_rombergKernel_intCast, zero_mul, zero_sub, mul_assoc,
+    deriv_rombergKernel_intCast, deriv_rombergKernel_apply_zero, zero_mul, zero_sub, mul_assoc,
     intervalIntegral.integral_const_mul] at h₁ h₂
-  have h0 : deriv (rombergKernel (k + 1)) 0 = 0 := mod_cast deriv_rombergKernel_intCast (k + 1) 0
-  rw [h0, zero_mul, neg_zero, zero_sub] at h₂
   have hh : (b - a) / N = c⁻¹ := by rw [hc, inv_div]
   simp only [mul_assoc, intervalIntegral.integral_const_mul]
   rw [hh, show m + 2 = m + 1 + 1 from rfl, h₁, h₂]
