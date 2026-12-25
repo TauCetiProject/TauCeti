@@ -9,10 +9,10 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.AlgebraicTopology.CechNerve
 public import Mathlib.CategoryTheory.Sites.Abelian
+public import TauCeti.AlgebraicTopology.CechNerve
 
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
-import TauCeti.AlgebraicTopology.CechNerve
 import TauCeti.AlgebraicTopology.ExtraDegeneracy
 import TauCeti.CategoryTheory.Sites.FreeYoneda
 import TauCeti.CategoryTheory.Sites.KernelPair
@@ -85,21 +85,6 @@ theorem exactAt_alternatingFaceMapComplex_cechNerve_presheafToSheaf (n : ℕ) :
     (presheafToSheaf J A)
   exact this.of_iso ((alternatingFaceMapComplexCompMapHomologicalComplexIso
     (presheafToSheaf J A)).app _)
-
-/-- For any functor `F` to a preadditive category, the composite of the last differential of the
-complex `F (Xₙ)` on the Čech nerve `X` of `f` with the projection to `F f.right` vanishes. -/
-@[reassoc]
-theorem alternatingFaceMapComplex_cechNerve_d_comp_map_base {D : Type*} [Category* D]
-    [Preadditive D] (F : C ⥤ D) :
-    ((alternatingFaceMapComplex D).obj (f.cechNerve ⋙ F)).d 1 0 ≫
-      F.map (WidePullback.base fun _ : Fin 1 ↦ f.hom) = 0 := by
-  have h (i : Fin 2) : SimplicialObject.δ (f.cechNerve ⋙ F) i ≫
-      F.map (WidePullback.base fun _ : Fin 1 ↦ f.hom) =
-        F.map (WidePullback.base fun _ : Fin 2 ↦ f.hom) :=
-    (F.map_comp _ _).symm.trans (congrArg F.map (f.cechNerve_δ_comp_base i))
-  rw [alternatingFaceMapComplex_obj_d, AlternatingFaceMapComplex.objD, Preadditive.sum_comp,
-    Fin.sum_univ_two, Preadditive.zsmul_comp, Preadditive.zsmul_comp, h, h]
-  simp
 
 variable [L.IsLeftAdjoint] {J}
 

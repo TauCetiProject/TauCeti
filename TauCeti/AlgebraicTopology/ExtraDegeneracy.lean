@@ -8,8 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.AlgebraicTopology.ExtraDegeneracy
 
-import Mathlib.Algebra.Homology.QuasiIso
-import Mathlib.Algebra.Homology.SingleHomology
+import TauCeti.Algebra.Homology.Single.Cokernel
 
 /-!
 # Naturality of extra degeneracies on constant simplicial objects
@@ -134,8 +133,7 @@ degeneracy, then its alternating face map complex is exact in positive degrees. 
 theorem exactAt_succ {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
     [CategoryWithHomology C]
     {X : SimplicialObject.Augmented C} (ed : ExtraDegeneracy X) (n : ℕ) :
-    ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.left).ExactAt (n + 1) := by
-  have : QuasiIsoAt ed.homotopyEquiv.hom (n + 1) := inferInstance
-  exact (quasiIsoAt_iff_exactAt' _ _ (ChainComplex.exactAt_succ_single_obj _ _)).1 this
+    ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.left).ExactAt (n + 1) :=
+  ChainComplex.exactAt_succ_of_quasiIsoAt ed.homotopyEquiv.hom n
 
 end CategoryTheory.SimplicialObject.Augmented.ExtraDegeneracy

@@ -13,6 +13,7 @@ public import TauCeti.Condensed.TopologicalModule
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Condensed.CechNerve
 import TauCeti.Topology.Category.CompHaus.CechNerve
+import TauCeti.Topology.ContinuousMap.IteratedFiberProduct
 
 /-!
 # Condensed cohomology of compact Hausdorff spaces with Banach space coefficients

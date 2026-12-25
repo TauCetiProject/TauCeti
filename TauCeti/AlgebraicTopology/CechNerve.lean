@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.AlgebraicTopology.CechNerve
 public import Mathlib.AlgebraicTopology.ExtraDegeneracy
 public import Mathlib.AlgebraicTopology.SimplicialObject.Homotopy
@@ -39,7 +40,10 @@ the singular chains subordinate to the family.
 
 In degree `0` the Čech nerve of `f` is `f.left` (`CategoryTheory.Arrow.cechNerveZeroIso`), and the
 two faces from degree `1` to degree `0` are the self-pullback of its projection to `f.right`
-(`CategoryTheory.Arrow.isPullback_cechNerve_δ`).
+(`CategoryTheory.Arrow.isPullback_cechNerve_δ`). For a functor `F` to a preadditive category, the
+projection to `F f.right` vanishes on the last differential of the alternating face map complex of
+`F` on the Čech nerve
+(`CategoryTheory.Arrow.alternatingFaceMapComplex_cechNerve_d_comp_map_base`).
 
 ## Main definitions
 
@@ -214,6 +218,20 @@ theorem isPullback_cechNerve_δ :
     · simp [← h₁, cechNerve_δ_comp_π]
     · simp [← h₀, cechNerve_δ_comp_π]
     · simp [← h₀, cechNerve_δ_comp_base]
+
+/-- For any functor `F` to a preadditive category, the composite of the last differential of the
+complex `F (Xₙ)` on the Čech nerve `X` of `f` with the projection to `F f.right` vanishes. -/
+@[reassoc]
+theorem alternatingFaceMapComplex_cechNerve_d_comp_map_base {D : Type*} [Category* D]
+    [Preadditive D] [HasZeroObject D] (F : C ⥤ D) :
+    ((AlgebraicTopology.alternatingFaceMapComplex D).obj (f.cechNerve ⋙ F)).d 1 0 ≫
+      F.map (WidePullback.base fun _ : Fin 1 ↦ f.hom) = 0 := by
+  let X := ((SimplicialObject.Augmented.whiskering C D).obj F).obj f.augmentedCechNerve
+  have hX : X.hom.app (op ⦋0⦌) = F.map (WidePullback.base fun _ : Fin 1 ↦ f.hom) :=
+    Category.comp_id _
+  rw [← hX, ← AlgebraicTopology.AlternatingFaceMapComplex.ε_app_f_zero]
+  exact (ChainComplex.toSingle₀Equiv _ _
+    (AlgebraicTopology.AlternatingFaceMapComplex.ε.app X)).property
 
 /-- The morphisms from `T` into the Čech nerve of `f`, augmented over the morphisms
 `T ⟶ f.right` which lift along `f.hom`. The augmentation composes with the projection

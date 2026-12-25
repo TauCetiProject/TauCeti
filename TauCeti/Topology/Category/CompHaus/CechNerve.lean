@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.CechNerve
 public import Mathlib.Topology.Category.CompHaus.Limits
-public import TauCeti.Topology.ContinuousMap.IteratedFiberProduct
+public import TauCeti.Geometry.Manifold.FiberProduct.Iterated.Basic
 
 import TauCeti.AlgebraicTopology.CechNerve
 
