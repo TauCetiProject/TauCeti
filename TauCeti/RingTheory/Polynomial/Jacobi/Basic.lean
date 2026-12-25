@@ -17,6 +17,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Polynomial.Comp.NegX
 import TauCeti.Algebra.Module.Rat
 import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -60,7 +61,9 @@ orthogonality theory consumes.
   covers the orthogonality range `-1 < α`, `-1 < β`, because then `(n + α + β + 1)_n ≠ 0`
   (`Polynomial.ascPochhammer_smeval_ne_zero_of_neg_two_lt_add`); then also the leading
   coefficient is nonzero, `Polynomial.leadingCoeff_jacobi_ne_zero_real`.
-* `Polynomial.jacobi_comp_neg_X`: the reflection symmetry `Pₙ^{(α,β)}(-X) = (-1)ⁿ Pₙ^{(β,α)}(X)`.
+* `Polynomial.jacobi_comp_neg_X`: the reflection symmetry `Pₙ^{(α,β)}(-X) = (-1)ⁿ Pₙ^{(β,α)}(X)`;
+  hence the coefficient of `Xʲ` in a symmetric Jacobi polynomial `Pₙ^{(α,α)}` vanishes when
+  `n + j` is odd, `Polynomial.coeff_jacobi_eq_zero_of_odd`.
 * `Polynomial.eval_one_jacobi`, `Polynomial.eval_neg_one_jacobi`: the values at `±1`.
 * `Polynomial.eval_one_add_two_mul_jacobi`: the expansion about `1`,
   `Pₙ^{(α,β)}(1 + 2u) = ∑ i ≤ n, jacobiCoeff α β i (n - i) uⁱ (1 + u)ⁿ⁻ⁱ`.
@@ -352,6 +355,23 @@ theorem jacobi_comp_neg_X (α β : R) (n : ℕ) :
     rw [← mul_pow]; ring
   rw [h1, h2]
   ring
+
+/-- The coefficient of `Xʲ` in a symmetric Jacobi polynomial `Pₙ^{(α,α)}` vanishes when `n + j` is
+odd: `Pₙ^{(α,α)}` has the parity of `n`. -/
+theorem coeff_jacobi_eq_zero_of_odd (α : R) {n j : ℕ} (h : Odd (n + j)) :
+    (jacobi α α n).coeff j = 0 := by
+  have hc := congrArg (·.coeff j) (jacobi_comp_neg_X α α n)
+  simp only [coeff_comp_neg_X, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul] at hc
+  have hodd : (-1 : R) ^ n * (-1) ^ j = -1 := by rw [← pow_add, h.neg_one_pow]
+  have hpow : (-1 : R) ^ n * (-1) ^ n = 1 := by rw [← pow_add, Even.neg_one_pow ⟨n, rfl⟩]
+  have hs : (-1 : R) ^ j = -(-1) ^ n := by
+    linear_combination (-1 : R) ^ n * hodd - (-1 : R) ^ j * hpow
+  have h2 : algebraMap ℚ R 2⁻¹ * 2 = 1 := by
+    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul, inv_mul_cancel₀ two_ne_zero, map_one]
+  set c := (jacobi α α n).coeff j
+  -- `(-1)ʲ c = (-1)ⁿ c` with `(-1)ʲ = -(-1)ⁿ` gives `2 c = 0`
+  linear_combination (-c) * h2 + algebraMap ℚ R 2⁻¹ *
+    (-2 * c * hpow + (-1 : R) ^ n * (-hc + c * hs))
 
 /-- The value of `Pₙ^{(α,β)}` at `-1` is `(-1)ⁿ (β + 1)_n / n!` (DLMF Table 18.6.1). -/
 @[simp]

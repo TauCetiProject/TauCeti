@@ -115,10 +115,6 @@ private lemma continuous_eval_jacobiSn (k : ℝ) (A : ℝ[X]) :
     Continuous fun x ↦ A.eval (jacobiSn k x) :=
   A.continuous.comp (Real.continuous_jacobiSn k)
 
-/-- `sn(±2K) = 0`. -/
-private lemma jacobiSn_two_mul_legendreK (hk : k ^ 2 < 1) : jacobiSn k (2 * legendreK k) = 0 := by
-  simpa using Real.jacobiSn_antiperiodic hk 0
-
 /-- **Lamé's operator is symmetric** over the period `[−2K, 2K]`: two integrations by parts give
 `∫ (L A)(sn) B(sn) = ∫ A(sn) (L B)(sn)`. -/
 private lemma integral_lameSnOperator_mul (hk : k ^ 2 < 1) (n : ℕ) (A B : ℝ[X]) :
@@ -142,107 +138,12 @@ private lemma integral_lameSnOperator_mul (hk : k ^ 2 < 1) (n : ℕ) (A B : ℝ[
     ((((hc _).mul (hc B)).sub ((hc A).mul (hc _))).intervalIntegrable _ _)
   -- the boundary terms agree, since `sn(±2K) = 0` and `cn`, `dn` are even
   rw [neg_mul] at hW ⊢
-  rw [Real.jacobiSn_neg, Real.jacobiCn_neg, Real.jacobiDn_neg, jacobiSn_two_mul_legendreK hk,
+  rw [Real.jacobiSn_neg, Real.jacobiCn_neg, Real.jacobiDn_neg, Real.jacobiSn_two_mul_legendreK hk,
     neg_zero, sub_self] at hW
   rw [← sub_eq_zero, ← intervalIntegral.integral_sub]
   · exact hW
   · exact ((hc _).mul (hc B)).intervalIntegrable _ _
   · exact ((hc A).mul (hc _)).intervalIntegrable _ _
-
-/-! ### Coefficients -/
-
-/-- The coefficients of `A''`. -/
-private lemma coeff_derivative_derivative (A : ℝ[X]) (i : ℕ) :
-    (derivative (derivative A)).coeff i = ((i : ℝ) + 2) * (i + 1) * A.coeff (i + 2) := by
-  rw [coeff_derivative, coeff_derivative]
-  push_cast
-  ring
-
-/-- The coefficients of `X² A''`. -/
-private lemma coeff_X_sq_mul_derivative_derivative (A : ℝ[X]) (i : ℕ) :
-    (X ^ 2 * derivative (derivative A)).coeff i = i * (i - 1) * A.coeff i := by
-  match i with
-  | 0 => simp
-  | 1 => simp [coeff_X_pow_mul']
-  | i + 2 =>
-    rw [coeff_X_pow_mul, coeff_derivative_derivative]
-    push_cast
-    ring
-
-/-- The coefficients of `X² B` below `2` vanish. -/
-private lemma coeff_X_sq_mul_of_lt (B : ℝ[X]) {i : ℕ} (hi : i < 2) : (X ^ 2 * B).coeff i = 0 := by
-  simp [coeff_X_pow_mul', show ¬2 ≤ i by omega]
-
-/-! ### The Legendre polynomial -/
-
-/-- The Legendre polynomial `Pₙ(y) = P*ₙ((1 − y)/2)` is the Jacobi polynomial `Pₙ^{(0,0)}`. -/
-private lemma aeval_shiftedLegendre (n : ℕ) (y : ℝ) :
-    aeval ((1 - y) / 2) (shiftedLegendre n) = (jacobi (0 : ℝ) 0 n).eval y := by
-  rw [jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, aeval_def, eval₂_eq_eval_map]
-  congr 1
-  simp only [eval_mul, eval_C, eval_sub, eval_one, eval_X]
-  ring
-
-/-- The recurrence `(i + 2)(i + 1) p_{i+2} = (i(i + 1) − n(n + 1)) p_i` for the coefficients of
-the Legendre polynomial, from Legendre's equation. -/
-private lemma coeff_jacobi_zero_zero_add_two (n i : ℕ) :
-    ((i : ℝ) + 2) * (i + 1) * (jacobi (0 : ℝ) 0 n).coeff (i + 2) =
-      ((i : ℝ) * (i + 1) - n * (n + 1)) * (jacobi (0 : ℝ) 0 n).coeff i := by
-  have h := congrArg (fun p : ℝ[X] ↦ p.coeff i)
-    (one_sub_X_sq_mul_derivative_derivative_jacobi (0 : ℝ) 0 n)
-  simp only [sub_self, map_zero, zero_add, add_zero, zero_sub, neg_mul, sub_mul, one_mul,
-    coeff_add, coeff_sub, coeff_neg, coeff_zero, coeff_C_mul, mul_assoc,
-    coeff_X_sq_mul_derivative_derivative, coeff_X_mul_derivative,
-    coeff_derivative_derivative] at h
-  linear_combination h
-
-/-- The coefficient of `yʲ`, `j ≤ n`, in the Legendre polynomial `Pₙ(y)` is nonzero exactly when
-`n − j` is even. -/
-private lemma coeff_jacobi_zero_zero_ne_zero_iff {n j : ℕ} (hj : j ≤ n) :
-    (jacobi (0 : ℝ) 0 n).coeff j ≠ 0 ↔ Even (n - j) := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hj
-  rw [Nat.add_sub_cancel_left]
-  induction d using Nat.strong_induction_on generalizing j with
-  | _ d ih =>
-    match d with
-    | 0 =>
-      simpa using coeff_jacobi_self_ne_zero (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add
-        (by norm_num : (-2 : ℝ) < 0 + 0) j)
-    | 1 =>
-      have h := coeff_jacobi_zero_zero_add_two (j + 1) j
-      rw [coeff_eq_zero_of_natDegree_lt ((natDegree_jacobi_le _ _ _).trans_lt (by omega)),
-        mul_zero] at h
-      have hne : (j : ℝ) * (j + 1) - ((j + 1 : ℕ) : ℝ) * ((j + 1 : ℕ) + 1) ≠ 0 := by
-        push_cast
-        nlinarith
-      simp [(mul_eq_zero.1 h.symm).resolve_left hne]
-    | d + 2 =>
-      have h := coeff_jacobi_zero_zero_add_two (j + (d + 2)) j
-      have h1 : ((j : ℝ) + 2) * (j + 1) ≠ 0 := by positivity
-      have h2 : (j : ℝ) * (j + 1) - ((j + (d + 2) : ℕ) : ℝ) * ((j + (d + 2) : ℕ) + 1) ≠ 0 := by
-        push_cast
-        nlinarith
-      have hd := ih d (by omega) (j := j + 2) (by omega)
-      rw [show j + 2 + d = j + (d + 2) by ring] at hd
-      rw [show Even (d + 2) ↔ Even d by simp [Nat.even_add], ← hd]
-      constructor
-      · intro hj0 hj2
-        rw [hj2, mul_zero] at h
-        exact hj0 ((mul_eq_zero.1 h.symm).resolve_left h2)
-      · intro hj2 hj0
-        rw [hj0, mul_zero] at h
-        exact hj2 ((mul_eq_zero.1 h).resolve_left h1)
-
-/-- The coefficient of `yʲ` in `Pₙ(y)` vanishes when `n + j` is odd. -/
-private lemma coeff_jacobi_zero_zero_eq_zero {n j : ℕ} (h : Odd (n + j)) :
-    (jacobi (0 : ℝ) 0 n).coeff j = 0 := by
-  by_cases hj : j ≤ n
-  · by_contra hne
-    have := (coeff_jacobi_zero_zero_ne_zero_iff hj).1 hne
-    rw [Nat.even_iff] at this
-    rw [Nat.odd_iff] at h
-    omega
-  · exact coeff_eq_zero_of_natDegree_lt ((natDegree_jacobi_le _ _ _).trans_lt (by omega))
 
 /-! ### Lamé polynomials of types `u` and `s` as polynomials in `sn` -/
 
@@ -421,26 +322,27 @@ private lemma lameSnOperator_lameKernelPoly (hk : k ^ 2 < 1) {R : ℝ[X]}
     (hR : lameSnOperator n k R = -(C h * R)) :
     lameSnOperator n k (lameKernelPoly n k R) = -(C h * lameKernelPoly n k R) := by
   have hμ := lameMoment_rec hk hR
-  have hL := coeff_jacobi_zero_zero_add_two n
+  have hL := coeff_jacobi_zero_zero_add_two (R := ℝ) n
   ext i
   simp only [lameSnOperator, coeff_add, coeff_sub, coeff_neg, coeff_C_mul,
-    coeff_derivative_derivative, coeff_X_mul_derivative, coeff_X_sq_mul_derivative_derivative]
+    coeff_derivative_derivative, coeff_X_mul_derivative, coeff_X_sq_mul_derivative_derivative,
+    Nat.cast_descFactorial_two]
   match i with
   | 0 =>
-    simp only [coeff_X_sq_mul_of_lt _ (by norm_num : 0 < 2), coeff_lameKernelPoly]
+    simp only [coeff_X_pow_mul', show ¬2 ≤ 0 by omega, ite_false, coeff_lameKernelPoly]
     have h0 := hμ 0
     have l0 := hL 0
     push_cast at h0 l0 ⊢
     linear_combination k ^ 2 * lameMoment k R 2 * l0 + (jacobi (0 : ℝ) 0 n).coeff 0 * h0
   | 1 =>
-    simp only [coeff_X_sq_mul_of_lt _ (by norm_num : 1 < 2), coeff_lameKernelPoly]
+    simp only [coeff_X_pow_mul', show ¬2 ≤ 1 by omega, ite_false, coeff_lameKernelPoly]
     have h1 := hμ 1
     have l1 := hL 1
     push_cast at h1 l1 ⊢
     linear_combination k ^ 3 * lameMoment k R 3 * l1 + k * (jacobi (0 : ℝ) 0 n).coeff 1 * h1
   | m + 2 =>
     simp only [coeff_X_pow_mul, coeff_X_sq_mul_derivative_derivative, coeff_X_mul_derivative,
-      coeff_lameKernelPoly]
+      coeff_lameKernelPoly, Nat.cast_descFactorial_two]
     have hm := hμ (m + 2)
     have lm := hL m
     have lm2 := hL (m + 2)
@@ -472,7 +374,7 @@ private lemma lameKernelPoly_ne_zero {n : ℕ} {s : Bool} {P : ℝ[X]} (hk0 : k 
   intro hQ
   have hc := coeff_lameKernelPoly n k R j
   rw [hQ, coeff_zero] at hc
-  exact mul_ne_zero (mul_ne_zero ((coeff_jacobi_zero_zero_ne_zero_iff hjn).2 hev)
+  exact mul_ne_zero (mul_ne_zero (coeff_jacobi_zero_zero_ne_zero hjn hev)
     (pow_ne_zero _ hk0)) (right_ne_zero_of_mul hj) hc.symm
 
 /-- The polynomials `X^s P(X²)` and `lameKernelPoly` have the parity of `n = 2 deg P + s`, so the
@@ -489,7 +391,7 @@ private lemma coeff_lameSnPoly_mul_coeff_lameKernelPoly_sub {n : ℕ} {s : Bool}
     omega
   have hQ (j : ℕ) (hj : Odd (s.toNat + j)) :
       (lameKernelPoly n k (lameSnPoly s P)).coeff j = 0 := by
-    rw [coeff_lameKernelPoly, coeff_jacobi_zero_zero_eq_zero (by
+    rw [coeff_lameKernelPoly, coeff_jacobi_eq_zero_of_odd 0 (by
       rw [Nat.odd_iff] at hj ⊢
       omega), zero_mul, zero_mul]
   cases s

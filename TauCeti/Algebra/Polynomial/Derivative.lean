@@ -106,7 +106,11 @@ ring the leading coefficient of the derivative of a nonconstant polynomial has t
 leading coefficient of the polynomial (`Polynomial.sign_leadingCoeff_derivative`).
 
 Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
-(`Polynomial.coeff_X_mul_derivative`).
+(`Polynomial.coeff_X_mul_derivative`); the `k`-th coefficient of the second derivative is
+`(k + 2) (k + 1)` times the `(k + 2)`-th coefficient of `p`
+(`Polynomial.coeff_derivative_derivative`), and multiplying the second derivative by `X ^ 2`
+multiplies the `k`-th coefficient by `k (k - 1)`
+(`Polynomial.coeff_X_sq_mul_derivative_derivative`).
 -/
 
 public section
@@ -593,6 +597,28 @@ theorem coeff_X_mul_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
   | succ m =>
     simp only [coeff_X_mul, coeff_derivative, ← Nat.cast_add_one]
     exact (Nat.cast_comm _ _).symm
+
+/-- The `k`-th coefficient of the second derivative of a polynomial `p` is `(k + 2) (k + 1)` times
+the `(k + 2)`-th coefficient of `p`. -/
+theorem coeff_derivative_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
+    (derivative (derivative p)).coeff k = ((k : R) + 2) * (k + 1) * p.coeff (k + 2) := by
+  rw [coeff_derivative, coeff_derivative, mul_assoc, ← Nat.cast_add_one, ← Nat.cast_add_one,
+    ← Nat.cast_mul, ← Nat.cast_comm]
+  congr 1
+  norm_cast
+
+/-- Multiplying the second derivative of a polynomial `p` by `X ^ 2` multiplies its `k`-th
+coefficient by `k (k - 1) = k.descFactorial 2`. -/
+theorem coeff_X_sq_mul_derivative_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
+    (X ^ 2 * derivative (derivative p)).coeff k = (k.descFactorial 2 : R) * p.coeff k := by
+  match k with
+  | 0 => simp
+  | 1 => simp [coeff_X_pow_mul']
+  | k + 2 =>
+    rw [coeff_X_pow_mul, coeff_derivative_derivative, Nat.descFactorial_succ,
+      Nat.descFactorial_one, show k + 2 - 1 = k + 1 by omega, mul_comm (k + 1)]
+    push_cast
+    rfl
 
 /-- `X ((X - a) ^ (j + 1) X ^ k)' = (j + 1) (X - a) ^ j X ^ (k + 1) + k (X - a) ^ (j + 1) X ^ k`.
 Multiplying by `X` absorbs the drop in the power of `X`, so no case `k = 0` arises. -/
