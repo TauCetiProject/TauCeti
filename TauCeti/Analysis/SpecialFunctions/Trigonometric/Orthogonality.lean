@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
-# Orthogonality of the sine system on `[0, π]`
+# Orthogonality of the sine system on `[0, π]` and of the cosine system on `[-π, π]`
 
 The functions `θ ↦ sin (k θ)`, for `k` a positive natural number, are pairwise orthogonal on the
 interval `[0, π]`, each of square norm `π / 2`:
@@ -23,7 +25,12 @@ contributes a second Kronecker delta, and its normalized form, in which the syst
 carries the orthogonality to the Dirichlet sine modes `sin (k π (t - a) / (b - a))` of any interval
 `[a, b]`, whose products are the separated Dirichlet eigenfunctions of a box.
 
-The cosine counterpart is recorded in the Chebyshev vocabulary, as
+For the cosine system the file works over the full period `[-π, π]`: it proves
+`∫_{-π}^π cos (m θ) · cos (n θ) dθ = π · (δ_{m,n} + δ_{m,-n})` for all integers `m` and `n`, and
+that convolution over a period with `cos (m ·)`, for `m` an integer, sends every even `2π`-periodic
+function that is integrable over a period to a multiple of `cos (m ·)`.
+
+The cosine counterpart on `[0, π]` is recorded in the Chebyshev vocabulary, as
 `TauCeti.integral_chebyshevCosine_mul_chebyshevCosine_eq_ite`
 (`TauCeti/Analysis/SpecialFunctions/Trigonometric/Chebyshev/Cosine/Transfer.lean`), whose
 single-mode integrals are read off `TauCeti.integral_cos_int_mul` below. The two families are
@@ -33,7 +40,13 @@ degree-`0` cosine mode has square norm `π`.
 ## Main results
 
 * `TauCeti.integral_cos_int_mul`: `∫₀^π cos (k θ) dθ` is `π` when the integer `k` is zero and `0`
-  otherwise.
+  otherwise, and `TauCeti.integral_cos_int_mul_neg_pi_pi`: `∫_{-π}^π cos (k θ) dθ` is `2π` when
+  `k` is zero and `0` otherwise.
+* `TauCeti.integral_cos_int_mul_mul_cos_int_mul_neg_pi_pi`: the orthogonality relation
+  `∫_{-π}^π cos (m θ) cos (n θ) dθ = π · (δ_{m,n} + δ_{m,-n})` for all integers `m` and `n`.
+* `TauCeti.integral_cos_int_mul_mul_comp_sub_neg_pi_pi_of_even`: for `m` an integer and `g` even,
+  `2π`-periodic and integrable over `[-π, π]`,
+  `∫_{-π}^π cos (m φ) g (t - φ) dφ = cos (m t) · ∫_{-π}^π cos (m u) g u du`.
 * `TauCeti.integral_zero_two_pi_complex_cos_int_mul`: over the full period `[0, 2π]`, the
   integral of the complex function `cos (k θ)` is `0` for a nonzero integer `k`.
 * `TauCeti.integral_sin_int_mul_mul_sin_int_mul`: the orthogonality relation
@@ -73,6 +86,65 @@ theorem integral_zero_two_pi_complex_cos_int_mul {k : ℤ} (hk : k ≠ 0) :
   have hs : Complex.sin (k * (2 * Real.pi)) = 0 := by
     simpa using Complex.sin_add_int_mul_two_pi 0 k
   simp [integral_cos_mul_complex (Int.cast_ne_zero.mpr hk), hs]
+
+/-- `∫_{-π}^π cos (k θ) dθ` for an integer `k`: it is `2π` in degree `0`, and vanishes otherwise. -/
+theorem integral_cos_int_mul_neg_pi_pi (k : ℤ) :
+    ∫ θ in -Real.pi..Real.pi, Real.cos ((k : ℝ) * θ) = if k = 0 then 2 * Real.pi else 0 := by
+  rw [intervalIntegral.integral_eq_two_smul_of_even
+      (.of_forall fun θ ↦ by rw [mul_neg, Real.cos_neg]),
+    integral_cos_int_mul, smul_eq_mul, mul_ite, mul_zero]
+
+/-- **Orthogonality of the cosine system on `[-π, π]`.** For integers `m` and `n`,
+`∫_{-π}^π cos (m θ) cos (n θ) dθ = π · (δ_{m,n} + δ_{m,-n})`. For `m = n = 0` both Kronecker deltas
+are `1` and the integral is `2π`. -/
+theorem integral_cos_int_mul_mul_cos_int_mul_neg_pi_pi (m n : ℤ) :
+    ∫ θ in -Real.pi..Real.pi, Real.cos ((m : ℝ) * θ) * Real.cos ((n : ℝ) * θ)
+      = (if m = n then Real.pi else 0) + if m = -n then Real.pi else 0 := by
+  -- Product to sum: `2 cos (m θ) cos (n θ) = cos ((m - n) θ) + cos ((m + n) θ)`.
+  have hprod (θ : ℝ) : Real.cos ((m : ℝ) * θ) * Real.cos ((n : ℝ) * θ)
+      = (Real.cos (((m - n : ℤ) : ℝ) * θ) + Real.cos (((m + n : ℤ) : ℝ) * θ)) / 2 := by
+    push_cast
+    rw [sub_mul, add_mul, ← Real.two_mul_cos_mul_cos]
+    ring
+  simp only [hprod]
+  rw [intervalIntegral.integral_div, intervalIntegral.integral_add
+      ((by fun_prop : Continuous _).intervalIntegrable _ _)
+      ((by fun_prop : Continuous _).intervalIntegrable _ _),
+    integral_cos_int_mul_neg_pi_pi, integral_cos_int_mul_neg_pi_pi]
+  simp only [sub_eq_zero, add_eq_zero_iff_eq_neg]
+  split_ifs <;> ring
+
+/-- Convolution over a period with the mode `cos (m ·)`, for an integer `m`, multiplies this mode by
+a cosine integral: for `g : ℝ → ℝ` even, `2π`-periodic and integrable over `[-π, π]`, and every
+real `t`, `∫_{-π}^π cos (m φ) g (t - φ) dφ = cos (m t) · ∫_{-π}^π cos (m u) g u du`. -/
+theorem integral_cos_int_mul_mul_comp_sub_neg_pi_pi_of_even {g : ℝ → ℝ} (heven : Function.Even g)
+    (hper : Function.Periodic g (2 * Real.pi))
+    (hg : IntervalIntegrable g MeasureTheory.volume (-Real.pi) Real.pi) (m : ℤ) (t : ℝ) :
+    ∫ φ in -Real.pi..Real.pi, Real.cos (m * φ) * g (t - φ) =
+      Real.cos (m * t) * ∫ u in -Real.pi..Real.pi, Real.cos (m * u) * g u := by
+  let h (u : ℝ) : ℝ := Real.cos (m * (t - u)) * g u
+  have hh : Function.Periodic h (2 * Real.pi) := fun u ↦ by
+    simp only [h, hper u]
+    rw [← Real.cos_sub_int_mul_two_pi (m * (t - u)) m]
+    ring_nf
+  have hodd : ∫ u in -Real.pi..Real.pi, Real.sin (m * u) * g u = 0 :=
+    intervalIntegral.integral_eq_zero_of_odd (.of_forall fun u ↦ by simp [heven u]) Real.pi
+  calc ∫ φ in -Real.pi..Real.pi, Real.cos (m * φ) * g (t - φ)
+      = ∫ φ in -Real.pi..Real.pi, h (t - φ) := by simp only [h, sub_sub_cancel]
+    _ = ∫ u in -Real.pi..Real.pi, h u := by
+      have hshift := hh.intervalIntegral_add_eq (t - Real.pi) (-Real.pi)
+      rw [show t - Real.pi + 2 * Real.pi = t - -Real.pi by ring,
+        show -Real.pi + 2 * Real.pi = Real.pi by ring] at hshift
+      rw [intervalIntegral.integral_comp_sub_left h t, hshift]
+    _ = ∫ u in -Real.pi..Real.pi, (Real.cos (m * t) * (Real.cos (m * u) * g u) +
+          Real.sin (m * t) * (Real.sin (m * u) * g u)) := by
+      refine intervalIntegral.integral_congr fun u _ ↦ ?_
+      simp only [h, mul_sub, Real.cos_sub]
+      ring
+    _ = Real.cos (m * t) * ∫ u in -Real.pi..Real.pi, Real.cos (m * u) * g u := by
+      rw [intervalIntegral.integral_add ((hg.continuousOn_mul (by fun_prop)).const_mul _)
+        ((hg.continuousOn_mul (by fun_prop)).const_mul _), intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_const_mul, hodd, mul_zero, add_zero]
 
 /-- **Orthogonality of the sine system on `[0, π]`.** For integers `m` and `n`,
 `∫₀^π sin (m θ) sin (n θ) dθ = (π / 2) · (δ_{m,n} - δ_{m,-n})`.
