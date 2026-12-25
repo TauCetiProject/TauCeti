@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Affine
 
 import Mathlib.MeasureTheory.Group.Convolution
 import Mathlib.Probability.ProductMeasure
+import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Determinant
@@ -118,9 +119,8 @@ theorem coe_wishartGram (X : ι → EuclideanSpace ℝ (Fin p)) :
 matrix whose rows are the vectors of the family. -/
 theorem det_coe_wishartGram (X : Fin p → EuclideanSpace ℝ (Fin p)) :
     (wishartGram X : Matrix (Fin p) (Fin p) ℝ).det = (Matrix.of fun r i ↦ X r i).det ^ 2 := by
-  rw [coe_wishartGram_eq_gram, Matrix.gram_eq_conjTranspose_mul (EuclideanSpace.basisFun _ ℝ),
-    Matrix.det_mul, Matrix.det_conjTranspose, sq]
-  simp
+  rw [coe_wishartGram_eq_gram, ← Matrix.det_transpose (Matrix.of fun r i ↦ X r i)]
+  exact Matrix.det_gram_toLp_eq_det_sq _
 
 /-- The trace statistic of a Gram sum is the sum of the quadratic forms of `Θ` at the vectors.
 This is what turns a Wishart trace statistic into a sum of Gaussian quadratic forms, one per

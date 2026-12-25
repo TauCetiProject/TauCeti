@@ -84,7 +84,8 @@ private theorem integral_abs_det_gaussian_of_posDef (hS : S.PosDef)
     show ((p : ℝ) + 1) / 2 = p / 2 + 1 / 2 by ring, div_eq_div_iff hne (by positivity)]
   linear_combination 2 ^ ((p : ℝ) * (1 / 2)) * S.det ^ (1 / 2 : ℝ) * hΓ
 
-/-- The degenerate case: the Gram sum, hence the determinant, vanishes almost surely. -/
+/-- The degenerate case: if `S` is not positive definite, the Gram sum is almost surely singular,
+so `det Z = 0` almost surely. -/
 private theorem ae_det_eq_zero_of_not_posDef (hpd : ¬ S.PosDef)
     (hX : ∀ r, HasLaw (X r) (multivariateGaussian 0 S) P) (hindep : iIndepFun X P) :
     ∀ᵐ ω ∂P, (Matrix.of fun r i ↦ X r ω i).det = 0 := by
