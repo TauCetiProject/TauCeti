@@ -19,7 +19,8 @@ import TauCeti.Data.ENNReal.Mul
 Every bounded operator from a space of Gaussian type two into a Banach space of Gaussian
 cotype two factors through a Hilbert space. Its factorization cost is at most the product of
 the two optimal Gaussian constants and the operator norm. We prove this over both the real
-and complex fields, using real standard Gaussians and normalized circular Gaussians respectively.
+and complex fields uniformly, using real standard Gaussians and normalized circular Gaussians
+respectively.
 The domain need not be complete. Zero spaces and the zero operator are included.
 
 ## References
@@ -79,37 +80,77 @@ private theorem factorsThroughHilbert_of_covariance (T : X →L[𝕜] Y) (hν : 
     (norm_toLp_le_of_lawNorm_le T hν hA'.ge hB'.ge x y (hcomp k l x y hxy)) 2
   simpa only [mul_pow, PiLp.norm_sq_eq_of_L2, WithLp.ofLp_toLp] using h
 
-/-- **Maurey's factorization theorem over the reals.** For a standard real Gaussian law `g`, an
-operator from a real normed space of Gaussian type two to a real Banach space of Gaussian
-cotype two factors through a Hilbert space with cost at most the product of the optimal Gaussian
-constants and its operator norm. -/
-theorem factorsThroughHilbert_of_gaussian_type_two_of_cotype_two
-    {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y] (T : X →L[ℝ] Y)
-    {g : Measure ℝ} (hg : IsStandardGaussianLaw g)
-    (hX : tau X g 2 2 ≠ ∞) (hY : cot Y g 2 2 ≠ ∞) :
-    T.FactorsThroughHilbert (tau X g 2 2 * cot Y g 2 2 * ‖T‖ₑ) := by
-  obtain rfl := isStandardGaussianLaw_iff_eq_gaussianReal.mp hg
-  refine factorsThroughHilbert_of_covariance T
-    (memLp_id_gaussianReal' 2 (by simp)) (fun k l x y hxy ↦ ?_) hX hY
-  rw [lawNorm_gaussianReal_two, lawNorm_gaussianReal_two]
-  exact ENNReal.ofReal_le_ofReal (gaussianSecondMoment_le_of_weakTwo_le y x
-    (by simpa only [← Real.norm_eq_abs] using hxy))
+private theorem lawNorm_le_of_covariance_scalarEquiv
+    {𝕜' : Type*} [RCLike 𝕜'] (e : 𝕜 ≃+* 𝕜') (he : ∀ z, ‖e z‖ = ‖z‖)
+    {g : Measure 𝕜} [IsProbabilityMeasure g] {g' : Measure 𝕜'} (hmap : g.map e = g')
+    (hcomp : ∀ [NormedSpace 𝕜' X] (k l : ℕ) (x : Fin k → X) (y : Fin l → X),
+      (∀ f : StrongDual 𝕜' X, ∑ j, ‖f (y j)‖ ^ 2 ≤ ∑ i, ‖f (x i)‖ ^ 2) →
+        lawNorm g' 2 y ≤ lawNorm g' 2 x)
+    (k l : ℕ) (x : Fin k → X) (y : Fin l → X)
+    (hxy : ∀ f : StrongDual 𝕜 X, ∑ j, ‖f (y j)‖ ^ 2 ≤ ∑ i, ‖f (x i)‖ ^ 2) :
+    lawNorm g 2 y ≤ lawNorm g 2 x := by
+  have hinv (z : 𝕜') : ‖e.symm z‖ = ‖z‖ := by simpa using (he (e.symm z)).symm
+  have hcont := (AddMonoidHomClass.isometry_of_norm e he).continuous
+  have hcont' := (AddMonoidHomClass.isometry_of_norm e.symm hinv).continuous
+  let : Module 𝕜' X := Module.compHom X e.symm.toRingHom
+  let : NormedSpace 𝕜' X :=
+    { norm_smul_le a v := (norm_smul_le (e.symm a) v).trans_eq (by rw [hinv]) }
+  have hlaw {n : ℕ} (v : Fin n → X) : lawNorm g 2 v = lawNorm g' 2 v := by
+    have hm : Measurable (fun z : Fin n → 𝕜 ↦ fun i ↦ e (z i)) := by
+      exact Measurable.of_eval fun i ↦ hcont.measurable.comp (measurable_pi_apply i)
+    rw [lawNorm_def, lawNorm_def, ← hmap,
+      ← Measure.pi_map_pi (fun _ : Fin n ↦ hcont.measurable.aemeasurable),
+      eLpNorm_map_measure
+        (by fun_prop : StronglyMeasurable
+          (fun z : Fin n → 𝕜' ↦ ∑ i, z i • v i)).aestronglyMeasurable
+        hm.aemeasurable]
+    congr 1
+    funext z
+    apply Finset.sum_congr rfl
+    intro i _
+    -- Expand the local scalar action from `Module.compHom`, which has no action lemma.
+    change z i • v i = e.symm (e (z i)) • v i
+    rw [e.symm_apply_apply]
+  rw [hlaw, hlaw]
+  apply hcomp k l x y
+  intro f
+  let f' : StrongDual 𝕜 X :=
+    { toFun := fun v ↦ e.symm (f v)
+      map_add' := by simp
+      map_smul' := by
+        intro c v
+        have hs : c • v = (e c : 𝕜') • v := by
+          -- The transported scalar action is defined by `Module.compHom`.
+          change c • v = e.symm (e c) • v
+          rw [e.symm_apply_apply]
+        rw [hs, map_smul]
+        simp [smul_eq_mul]
+      cont := hcont'.comp f.continuous }
+  simpa only [f', ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, hinv] using hxy f'
 
-/-- **Maurey's factorization theorem over the complexes.** For a standard complex Gaussian law
-`g`, that is, normalized circular Gaussian coefficients, an operator from a complex space of
-Gaussian type two to a complex Banach space of Gaussian cotype two factors through a complex
-Hilbert space with the same product bound. -/
-theorem factorsThroughHilbert_of_complexGaussian_type_two_of_cotype_two
-    {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
-    [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y] (T : X →L[ℂ] Y)
-    {g : Measure ℂ} (hg : IsStandardGaussianLaw g)
+/-- **Maurey's factorization theorem.** Over a real or complex scalar field, an operator from a
+space of Gaussian type two to a Banach space of Gaussian cotype two factors through a Hilbert
+space with cost at most the product of the optimal Gaussian constants and its operator norm. -/
+theorem factorsThroughHilbert_of_gaussian_type_two_of_cotype_two
+    (T : X →L[𝕜] Y) {g : Measure 𝕜} (hg : IsStandardGaussianLaw g)
     (hX : tau X g 2 2 ≠ ∞) (hY : cot Y g 2 2 ≠ ∞) :
     T.FactorsThroughHilbert (tau X g 2 2 * cot Y g 2 2 * ‖T‖ₑ) := by
-  obtain rfl := isStandardGaussianLaw_iff_eq_properComplexGaussianScalar.mp hg
-  refine factorsThroughHilbert_of_covariance T (hg.memLp_id (by simp))
-    (fun k l x y hxy ↦ ?_) hX hY
-  simpa only [lawNorm_def] using
-    eLpNorm_complexGaussianSum_le_of_weakTwo_le y x hxy 2
+  have := hg.isProbabilityMeasure
+  refine factorsThroughHilbert_of_covariance T (hg.memLp_id (by simp)) ?_ hX hY
+  rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | h
+  · have hre : g.map (RCLike.realRingEquiv h) = gaussianReal 0 1 := by
+      have he : (RCLike.realRingEquiv h : 𝕜 → ℝ) = RCLike.re := by ext z; simp
+      rw [he]
+      simpa [h] using isStandardGaussianLaw_iff.mp hg 1
+    apply lawNorm_le_of_covariance_scalarEquiv (RCLike.realRingEquiv h)
+      (RCLike.realLinearIsometryEquiv h).norm_map hre
+    intro _ k l x y hxy
+    rw [lawNorm_gaussianReal_two, lawNorm_gaussianReal_two]
+    exact ENNReal.ofReal_le_ofReal (gaussianSecondMoment_le_of_weakTwo_le y x
+      (by simpa only [← Real.norm_eq_abs] using hxy))
+  · apply lawNorm_le_of_covariance_scalarEquiv (RCLike.complexRingEquiv h)
+      (RCLike.complexLinearIsometryEquiv h).norm_map (hg.map_complexLinearIsometryEquiv h)
+    intro _ k l x y hxy
+    simpa only [lawNorm_def] using eLpNorm_complexGaussianSum_le_of_weakTwo_le y x hxy 2
 
 end ContinuousLinearMap

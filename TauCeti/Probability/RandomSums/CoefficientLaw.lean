@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gamma
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
@@ -302,6 +303,12 @@ theorem IsStandardGaussianLaw.integral_norm_sq {ν : Measure 𝕜} (hν : IsStan
   · rw [RCLike.norm_I_of_ne_zero h]
     norm_num
 
+/-- The scalar `L²` norm of a standard Gaussian law is one. -/
+theorem IsStandardGaussianLaw.eLpNorm_id_two {ν : Measure 𝕜}
+    (hν : IsStandardGaussianLaw ν) : eLpNorm id 2 ν = 1 := by
+  rw [(hν.memLp_id (by simp)).eLpNorm_two_eq_ofReal_sqrt_integral]
+  simp only [id_eq, hν.integral_norm_sq, Real.sqrt_one, ENNReal.ofReal_one]
+
 /-- A standard Gaussian law is centred. -/
 theorem IsStandardGaussianLaw.integral_id {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
     ∫ z, z ∂ν = 0 := by
@@ -376,6 +383,38 @@ theorem IsStandardGaussianLaw.map_complexLinearIsometryEquiv {ν : Measure 𝕜}
   have hInn : ‖(RCLike.I : 𝕜)‖₊ = 1 := NNReal.eq (RCLike.norm_I_of_ne_zero hI)
   rw [hproj, isStandardGaussianLaw_iff.1 hν, LinearIsometryEquiv.nnNorm_map, hInn]
   simp
+
+/-- A standard Gaussian coefficient law exists over every real or complex scalar field. -/
+theorem exists_isStandardGaussianLaw : ∃ ν : Measure 𝕜, IsStandardGaussianLaw ν := by
+  rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | h
+  · refine ⟨(gaussianReal 0 1).map (RCLike.ofReal : ℝ → 𝕜),
+      isStandardGaussianLaw_iff.mpr fun a ↦ ?_⟩
+    rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    have hp : (fun z : 𝕜 ↦ RCLike.re (a * z)) ∘ RCLike.ofReal =
+        fun z : ℝ ↦ RCLike.re a * z := by ext z; simp
+    rw [hp]
+    have hn := (RCLike.realLinearIsometryEquiv h).nnNorm_map a
+    simpa [h, ← hn] using isStandardGaussianLaw_iff.mp isStandardGaussianLaw_gaussianReal
+      (RCLike.re a)
+  · let e := RCLike.complexRingEquiv h
+    have he : Measurable (e.symm : ℂ → 𝕜) := by
+      -- Expose the inverse's coordinate formula to the measurability tactic.
+      change Measurable (fun z : ℂ ↦ (z.re : 𝕜) + (z.im : 𝕜) * RCLike.I)
+      fun_prop
+    have hI : (RCLike.I : 𝕜) ≠ 0 := by intro hz; simp [hz] at h
+    refine ⟨properComplexGaussianScalar.map e.symm,
+      isStandardGaussianLaw_iff.mpr fun a ↦ ?_⟩
+    rw [Measure.map_map (by fun_prop) he]
+    have hp : (fun z : 𝕜 ↦ RCLike.re (a * z)) ∘ e.symm =
+        fun z : ℂ ↦ Complex.re (e a * z) := by
+      ext z
+      have hr (w : 𝕜) : (e w).re = RCLike.re w := by simp [e]
+      rw [Function.comp_apply, ← hr, map_mul, e.apply_symm_apply]
+    rw [hp]
+    have hn : ‖e a‖₊ = ‖a‖₊ := (RCLike.complexLinearIsometryEquiv h).nnNorm_map a
+    have hInn : ‖(RCLike.I : 𝕜)‖₊ = 1 := NNReal.eq (RCLike.norm_I_of_ne_zero hI)
+    simpa only [← hn, hInn, RCLike.re_to_complex, RCLike.I_to_complex, Complex.nnNorm_I] using
+      isStandardGaussianLaw_iff.mp isStandardGaussianLaw_properComplexGaussianScalar (e a)
 
 /-- **The squared modulus of a standard Gaussian law** is the gamma law whose shape and rate both
 equal `(1 + ‖I‖) / 2`: the chi-squared law with one degree of freedom over `ℝ`, and the
