@@ -40,10 +40,11 @@ law `Q`, `αₙ` is `k.descFactorial n • Qⁿ`, giving the constant product de
 For a point process `N : Ω → TauCeti.PointMeasure S` on a σ-compact standard Borel R₁ space with
 measurable open sets, the factorial powers are automatically measurable, so `αₙ` evaluates on
 products of disjoint measurable windows of almost surely finite mass to the expected factorial
-count moment `𝔼 ∏ⱼ N(Bⱼ)^{(nⱼ)}`. When a measurable density `ρ` has finite integral over every
-compact box `Kⁿ`, it is an `n`th product density if and only if these expected factorial count
-moments equal `∫_{∏ᵢ B_{c i}} ρ dμⁿ` on all finite families of pairwise disjoint relatively compact
-measurable windows.
+count moment `𝔼 ∏ⱼ N(Bⱼ)^{(nⱼ)}`. When a measurable density `ρ` has finite integral over the boxes
+`Wₖⁿ` of an increasing sequence of relatively compact measurable windows `Wₖ` covering the space,
+it is an `n`th product density if and only if these expected factorial count moments equal
+`∫_{∏ᵢ B_{c i}} ρ dμⁿ` on all finite families of pairwise disjoint relatively compact measurable
+windows.
 
 ## Main definitions
 
@@ -71,9 +72,9 @@ measurable windows.
 * `MeasureTheory.Measure.factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment`: on
   products of disjoint measurable windows with almost surely finite mass, `αₙ` is the expected
   factorial count moment.
-* `MeasureTheory.Measure.isProductDensity_iff_factorialCountMoment`: characterization of locally
-  integrable product densities by expected factorial count moments on disjoint relatively compact
-  measurable windows.
+* `MeasureTheory.Measure.isProductDensity_iff_factorialCountMoment`: characterization of product
+  densities with finite integrals over the boxes of an increasing covering by relatively compact
+  windows, by expected factorial count moments on disjoint relatively compact measurable windows.
 
 ## References
 
@@ -297,16 +298,19 @@ theorem factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment {P : Measure
   refine lintegral_congr_ae ((ae_all_iff.2 hfin).mono fun ω hω ↦ ?_)
   exact TauCeti.PointMeasure.factorialMeasure_pi_eq_factorialCountMoment (N ω) hB hω hd c
 
-/-- **Window characterization of product densities.** A measurable function `ρ : (Fin n → S) → ℝ≥0∞`
-with finite integral over every compact box `Kⁿ` is an `n`th product density of an almost everywhere
+/-- **Window characterization of product densities.** Let `W k` be an increasing sequence of
+measurable sets with compact closure covering `S`. A measurable function `ρ : (Fin n → S) → ℝ≥0∞`
+with finite integral over every box `(W k)ⁿ` is an `n`th product density of an almost everywhere
 measurable point process `N` with respect to `μ` if and only if, for every finite family of pairwise
 disjoint relatively compact measurable windows `B j`, the expected factorial count moment equals
-`∫_{∏ᵢ B (c i)} ρ dμⁿ`. -/
+`∫_{∏ᵢ B (c i)} ρ dμⁿ`. For a density with finite integral over every compact box, take
+`W k = closure (compactCovering S k)`. -/
 theorem isProductDensity_iff_factorialCountMoment {P : Measure Ω}
     {N : Ω → TauCeti.PointMeasure S} (hN : AEMeasurable N P) (μ : Measure S) (n : ℕ)
-    {ρ : (Fin n → S) → ℝ≥0∞} (hρ : Measurable ρ)
-    (hloc : ∀ K : Set S, IsCompact K →
-      ∫⁻ x in univ.pi (fun _ ↦ K), ρ x ∂(Measure.pi fun _ : Fin n ↦ μ) < ∞) :
+    {ρ : (Fin n → S) → ℝ≥0∞} (hρ : Measurable ρ) {W : ℕ → Set S}
+    (hWm : ∀ k, MeasurableSet (W k)) (hWc : ∀ k, IsCompact (closure (W k))) (hWmono : Monotone W)
+    (hWU : ⋃ k, W k = univ)
+    (hWfin : ∀ k, ∫⁻ x in univ.pi (fun _ ↦ W k), ρ x ∂(Measure.pi fun _ : Fin n ↦ μ) < ∞) :
     P.IsProductDensity (fun ω ↦ (N ω : Measure S)) μ n ρ ↔
       ∀ (m : ℕ) (B : Fin m → Set S) (c : Fin n → Fin m),
         (∀ j, MeasurableSet (B j) ∧ IsCompact (closure (B j))) →
@@ -325,32 +329,28 @@ theorem isProductDensity_iff_factorialCountMoment {P : Measure Ω}
     refine ⟨hρ, ?_⟩
     set α := P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) n
     set ν := (Measure.pi fun _ : Fin n ↦ μ).withDensity ρ
-    set K : ℕ → Set S := fun k ↦ closure (compactCovering S k)
-    have hKmono : Monotone K := fun _ _ hk ↦ closure_mono (compactCovering_subset S hk)
-    have hKU : ⋃ k, univ.pi (fun _ : Fin n ↦ K k) = univ := by
-      rw [iUnion_univ_pi_of_monotone fun _ ↦ hKmono, iUnion_closure_compactCovering, Set.pi_univ]
-    refine (ext_iff_of_iUnion_eq_univ hKU).2 fun k ↦ ?_
-    have hKm : MeasurableSet (K k) := isClosed_closure.measurableSet
-    have hKbox : MeasurableSet (univ.pi fun _ : Fin n ↦ K k) := .univ_pi fun _ ↦ hKm
-    have : IsFiniteMeasure (ν.restrict (univ.pi fun _ : Fin n ↦ K k)) := by
+    have hWboxU : ⋃ k, univ.pi (fun _ : Fin n ↦ W k) = univ := by
+      rw [iUnion_univ_pi_of_monotone fun _ ↦ hWmono, hWU, Set.pi_univ]
+    refine (ext_iff_of_iUnion_eq_univ hWboxU).2 fun k ↦ ?_
+    have hWbox : MeasurableSet (univ.pi fun _ : Fin n ↦ W k) := .univ_pi fun _ ↦ hWm k
+    have : IsFiniteMeasure (ν.restrict (univ.pi fun _ : Fin n ↦ W k)) := by
       refine isFiniteMeasure_restrict.2 ?_
-      rw [withDensity_apply _ hKbox]
-      exact (hloc (K k) (isCompact_compactCovering S k).closure).ne
-    refine (ext_pi (μ := ν.restrict (univ.pi fun _ : Fin n ↦ K k))
-        (ν := α.restrict (univ.pi fun _ : Fin n ↦ K k)) fun A hA ↦ ?_).symm
+      rw [withDensity_apply _ hWbox]
+      exact (hWfin k).ne
+    refine (ext_pi (μ := ν.restrict (univ.pi fun _ : Fin n ↦ W k))
+        (ν := α.restrict (univ.pi fun _ : Fin n ↦ W k)) fun A hA ↦ ?_).symm
     symm
     refine apply_univ_pi_eq_of_disjoint hA fun m B c hB hd ↦ ?_
-    have hBm (j : Fin m) : MeasurableSet (B j ∩ K k) := (hB j).inter hKm
-    have hBc (j : Fin m) : IsCompact (closure (B j ∩ K k)) :=
-      (isCompact_compactCovering S k).closure.of_isClosed_subset isClosed_closure
-        (closure_minimal inter_subset_right isClosed_closure)
-    have hBd : Pairwise (Function.onFun Disjoint fun j ↦ B j ∩ K k) :=
+    have hBm (j : Fin m) : MeasurableSet (B j ∩ W k) := (hB j).inter (hWm k)
+    have hBc (j : Fin m) : IsCompact (closure (B j ∩ W k)) :=
+      (hWc k).of_isClosed_subset isClosed_closure (closure_mono inter_subset_right)
+    have hBd : Pairwise (Function.onFun Disjoint fun j ↦ B j ∩ W k) :=
       hd.mono fun _ _ hdj ↦ hdj.mono inter_subset_left inter_subset_left
     rw [restrict_apply (.univ_pi fun i ↦ hB (c i)), restrict_apply (.univ_pi fun i ↦ hB (c i)),
       ← pi_inter_distrib,
       factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN hBm
         (hfin_of_compact hBc) hBd c,
-      h m (fun j ↦ B j ∩ K k) c (fun j ↦ ⟨hBm j, hBc j⟩) hBd,
+      h m (fun j ↦ B j ∩ W k) c (fun j ↦ ⟨hBm j, hBc j⟩) hBd,
       withDensity_apply _ (.univ_pi fun i ↦ hBm (c i))]
 
 end PointProcess

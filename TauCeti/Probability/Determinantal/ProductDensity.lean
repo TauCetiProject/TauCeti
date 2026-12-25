@@ -22,12 +22,14 @@ functions with respect to `μ` be these determinants: for every `n`, the functio
 process is `μⁿ` with this density.
 
 This file shows that the two definitions agree on a σ-compact standard Borel R₁ space whose open
-sets are measurable, for an almost everywhere positive semidefinite kernel with locally integrable
-diagonal. Product densities always give the count form, since the factorial moment measure of a
-product of disjoint bounded windows is the expected factorial count moment. Conversely, the count
-form determines the factorial moment measure once the candidate density has finite integral over
-every compact box `Cⁿ`; by Hadamard's inequality this integral is at most
-`(∫_{closure C} K x x dμ)ⁿ`, which is finite for a locally integrable diagonal.
+sets are measurable, for an almost everywhere positive semidefinite kernel and a σ-finite
+reference measure; no integrability of the diagonal is needed. Product densities always give the
+count form, since the factorial moment measure of a product of disjoint bounded windows is the
+expected factorial count moment. Conversely, the count form determines the factorial moment
+measure once the candidate density has finite integral over the boxes `Wₖⁿ` of an increasing
+covering by bounded windows `Wₖ`. Take for `Wₖ` bounded windows of finite measure for `μ` with
+density the positive part of `re (K x x)`: by Hadamard's inequality the integral over `Wₖⁿ` is at
+most `(∫_{Wₖ} K x x dμ)ⁿ`, which is finite.
 
 As a consequence, a determinantal point process satisfies the higher-order Campbell formula
 `𝔼 ∑_{x₁, …, xₙ distinct} f (x₁, …, xₙ) = ∫ f(x) det [K (xᵢ, xⱼ)] dμⁿ(x)`, the sum over
@@ -40,8 +42,7 @@ configuration.
   functions are the kernel determinants of a measurable kernel with almost everywhere nonnegative
   determinants is determinantal.
 * `TauCeti.IsDeterminantal.isProductDensity`: the kernel determinants are product densities of a
-  determinantal point process with an almost everywhere positive semidefinite kernel with locally
-  integrable diagonal.
+  determinantal point process with an almost everywhere positive semidefinite kernel.
 * `TauCeti.isDeterminantal_iff_isProductDensity`: agreement of the two definitions.
 * `TauCeti.IsDeterminantal.lintegral_factorialMeasure`: the higher-order Campbell formula.
 
@@ -58,7 +59,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Function
+open MeasureTheory Set Function
 open scoped ENNReal ComplexOrder
 
 namespace TauCeti
@@ -89,59 +90,67 @@ theorem IsDeterminantal.of_isProductDensity (hN : Measurable N) (hKm : Measurabl
       hfin hd c, (hρ _).factorialMomentMeasure_apply (.univ_pi fun i ↦ hB (c i))]
 
 /-- **The correlation functions of a determinantal point process.** For a determinantal point
-process with an almost everywhere positive semidefinite kernel `K` with locally integrable
-diagonal, the kernel determinant `det [K (xᵢ, xⱼ)]`, through its real part, is an `n`th product
+process with an almost everywhere positive semidefinite kernel `K` and a σ-finite reference
+measure `μ`, the kernel determinant `det [K (xᵢ, xⱼ)]`, through its real part, is an `n`th product
 density with respect to `μ` for every `n`: the `n`th factorial moment measure of the process is
 `μⁿ` with this density. -/
 theorem IsDeterminantal.isProductDensity [SigmaFinite μ] (h : IsDeterminantal P N K μ)
-    (hK : IsAEPSDKernel K μ) (hloc : IsLocallyIntegrableDiagonal K μ) (n : ℕ) :
+    (hK : IsAEPSDKernel K μ) (n : ℕ) :
     P.IsProductDensity (fun ω ↦ (N ω : Measure S)) μ n
       fun x ↦ ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) := by
+  -- Truncate to the windows `W k = closure (compactCovering S k) ∩ spanningSets ν k`, where `ν`
+  -- has the positive part of the real part of the diagonal of `K` as density: they have compact
+  -- closure, and the diagonal has finite integral over each of them.
+  set ν := μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x))
+  set W : ℕ → Set S := fun k ↦ closure (compactCovering S k) ∩ spanningSets ν k
+  have hmono : Monotone fun k ↦ closure (compactCovering S k) :=
+    (monotone_closure S).comp (compactCovering_subset S)
   refine (Measure.isProductDensity_iff_factorialCountMoment h.measurable.aemeasurable μ n
       (RCLike.continuous_re.measurable.comp
         (measurable_det_submatrix h.measurable_kernel)).ennreal_ofReal
-      fun C hC ↦ ?_).2
+      (fun k ↦ isClosed_closure.measurableSet.inter (measurableSet_spanningSets ν k))
+      (fun k ↦ (isCompact_compactCovering S k).closure.closure_of_subset inter_subset_left)
+      (hmono.inter (monotone_spanningSets ν))
+      (by rw [iUnion_inter_of_monotone hmono (monotone_spanningSets ν),
+        iUnion_closure_compactCovering, iUnion_spanningSets, inter_univ]) fun k ↦ ?_).2
     fun m B c hB hd ↦ h.lintegral_factorialCountMoment B c (fun j ↦ (hB j).1)
       (fun j ↦ (hB j).2) hd
-  -- Hadamard's inequality bounds the integral over `Cⁿ` by `(∫_{closure C} K x x dμ)ⁿ`.
-  have hCc : IsCompact (closure (closure C)) := by rw [closure_closure]; exact hC.closure
-  calc _ ≤ ∏ _i : Fin n, ∫⁻ x in C, ENNReal.ofReal (RCLike.re (K x x)) ∂μ :=
+  -- Hadamard's inequality bounds the integral over `(W k)ⁿ` by `(∫_{W k} K x x dμ)ⁿ = ν(W k)ⁿ`.
+  calc _ ≤ ∏ _i : Fin n, ∫⁻ x in W k, ENNReal.ofReal (RCLike.re (K x x)) ∂μ :=
         hK.setLIntegral_ofReal_re_det_le_prod h.measurable_kernel _
-    _ ≤ ∏ _i : Fin n, ∫⁻ x in closure C, ENNReal.ofReal (RCLike.re (K x x)) ∂μ := by
-        gcongr
-        exact subset_closure
-    _ < ∞ := ENNReal.prod_lt_top fun _ _ ↦
-        isLocallyIntegrableDiagonal_iff.1 hloc _ isClosed_closure.measurableSet hCc
+    _ < ∞ := ENNReal.prod_lt_top fun _ _ ↦ by
+        rw [← withDensity_apply _ (isClosed_closure.measurableSet.inter
+          (measurableSet_spanningSets ν k))]
+        exact (measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top ν k)
 
 /-- **Agreement with correlation functions** (HKPV (1.2.3)). For an almost everywhere positive
-semidefinite kernel `K` with locally integrable diagonal, a point process is determinantal with
+semidefinite kernel `K` and a σ-finite reference measure `μ`, a point process is determinantal with
 kernel `K` exactly when the process and the kernel are measurable, the kernel determinants are
 nonnegative almost everywhere, and for every `n` the kernel determinant `det [K (xᵢ, xⱼ)]`,
 through its real part, is an `n`th product density of the process with respect to `μ`. -/
-theorem isDeterminantal_iff_isProductDensity [SigmaFinite μ] (hK : IsAEPSDKernel K μ)
-    (hloc : IsLocallyIntegrableDiagonal K μ) :
+theorem isDeterminantal_iff_isProductDensity [SigmaFinite μ] (hK : IsAEPSDKernel K μ) :
     IsDeterminantal P N K μ ↔
       Measurable N ∧ Measurable (uncurry K) ∧
         (∀ n : ℕ, ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ),
           0 ≤ ((Matrix.of K).submatrix x x).det) ∧
         ∀ n : ℕ, P.IsProductDensity (fun ω ↦ (N ω : Measure S)) μ n
           fun x ↦ ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) :=
-  ⟨fun h ↦ ⟨h.measurable, h.measurable_kernel, h.ae_det_nonneg, h.isProductDensity hK hloc⟩,
+  ⟨fun h ↦ ⟨h.measurable, h.measurable_kernel, h.ae_det_nonneg, h.isProductDensity hK⟩,
     fun ⟨hN, hKm, hdet, hρ⟩ ↦ .of_isProductDensity hN hKm hdet hρ⟩
 
 /-- **Higher-order Campbell formula for determinantal point processes.** For a determinantal
-point process with an almost everywhere positive semidefinite kernel `K` with locally integrable
-diagonal, and `f : (Fin n → S) → ℝ≥0∞` almost everywhere measurable for `μⁿ`, the expected
+point process with an almost everywhere positive semidefinite kernel `K` and a σ-finite reference
+measure `μ`, and `f : (Fin n → S) → ℝ≥0∞` almost everywhere measurable for `μⁿ`, the expected
 integral of `f` against the `n`th factorial power of the configuration, which is the sum of `f`
 over the `n`-tuples of distinct points, is `∫ f(x) det [K (xᵢ, xⱼ)] dμⁿ(x)`, the determinant
 entering through its real part. -/
 theorem IsDeterminantal.lintegral_factorialMeasure [SigmaFinite μ] (h : IsDeterminantal P N K μ)
-    (hK : IsAEPSDKernel K μ) (hloc : IsLocallyIntegrableDiagonal K μ) {n : ℕ}
+    (hK : IsAEPSDKernel K μ) {n : ℕ}
     {f : (Fin n → S) → ℝ≥0∞} (hf : AEMeasurable f (Measure.pi fun _ : Fin n ↦ μ)) :
     ∫⁻ ω, ∫⁻ x, f x ∂(N ω : Measure S).factorialMeasure n ∂P =
       ∫⁻ x, f x * ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det)
         ∂(Measure.pi fun _ : Fin n ↦ μ) :=
-  have hρ := h.isProductDensity hK hloc n
+  have hρ := h.isProductDensity hK n
   -- The factorial moment measure has a density with respect to `μⁿ`, so `f` is almost everywhere
   -- measurable for it.
   hρ.lintegral_factorialMeasure
