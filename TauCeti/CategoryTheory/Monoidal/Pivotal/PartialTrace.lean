@@ -217,6 +217,13 @@ section Resolution
 
 variable [Preadditive C]
 
+omit [PivotalCategory C] [Preadditive C] in
+/-- The composite of right and left tensoring maps a morphism to its two-sided whiskering. -/
+private theorem tensorRight_comp_tensorLeft_map {X Y U V : C} (f : U ⟶ V) :
+    (tensorRight Y ⋙ tensorLeft Xᘁ).map f = Xᘁ ◁ (f ▷ Y) := by
+  simp only [Functor.comp_map, tensorLeft, tensorRight, curriedTensor_obj_map,
+    curriedTensor_map_app, Functor.flip_obj_map]
+
 /-- A resolution after whiskering on both sides suffices for the diagonal expansion. -/
 private theorem leftPartialTrace_eq_sum_of_whiskered_resolution {ι : Type*} {X Y Z : C}
     {W : ι → C} (s : Finset ι) (p : ∀ i, X ⟶ W i) (j : ∀ i, W i ⟶ X)
@@ -243,9 +250,11 @@ theorem leftPartialTrace_eq_sum_of_sum_comp_eq_id {ι : Type*} {X Y Z : C} {W : 
     (hs : ∑ i ∈ s, p i ≫ j i = 𝟙 X) (h : X ⊗ Y ⟶ X ⊗ Z) :
     leftPartialTrace h = ∑ i ∈ s, leftPartialTrace (j i ▷ Y ≫ h ≫ p i ▷ Z) := by
   apply leftPartialTrace_eq_sum_of_whiskered_resolution s p j _ h
-  let F := tensorRight Y ⋙ tensorLeft Xᘁ
-  change ∑ i ∈ s, F.map (p i) ≫ F.map (j i) = 𝟙 (F.obj X)
-  simpa only [F.map_sum, F.map_comp, F.map_id] using congrArg (F.map : (X ⟶ X) → _) hs
+  have hmap := congrArg ((tensorRight Y ⋙ tensorLeft Xᘁ).map : (X ⟶ X) → _) hs
+  simp only [(tensorRight Y ⋙ tensorLeft Xᘁ).map_sum, Functor.map_comp,
+    (tensorRight Y ⋙ tensorLeft Xᘁ).map_id] at hmap
+  simpa only [tensorRight_comp_tensorLeft_map, Functor.comp_obj, tensorLeft, tensorRight,
+    Functor.flip_obj_obj, curriedTensor_obj_obj] using hmap
 
 /-- The left partial trace over a binary biproduct is the sum of the left partial traces of its
 two diagonal components, using the binary biproduct's resolution of the identity. -/
@@ -262,24 +271,26 @@ theorem leftPartialTrace_biprod {X₁ X₂ Y Z : C} [HasBinaryBiproduct X₁ X�
   let j : ∀ b, W b ⟶ B
     | true => (biprod.inl : X₁ ⟶ X₁ ⊞ X₂)
     | false => (biprod.inr : X₂ ⟶ X₁ ⊞ X₂)
+  have p_true : p true = (biprod.fst : X₁ ⊞ X₂ ⟶ X₁) := rfl
+  have p_false : p false = (biprod.snd : X₁ ⊞ X₂ ⟶ X₂) := rfl
+  have j_true : j true = (biprod.inl : X₁ ⟶ X₁ ⊞ X₂) := rfl
+  have j_false : j false = (biprod.inr : X₂ ⟶ X₁ ⊞ X₂) := rfl
   -- Both whiskerings preserve the given binary biproduct by rigidity.
-  let F := tensorRight Y ⋙ tensorLeft Bᘁ
-  have : PreservesLimitsOfSize.{0, 0} (tensorRight Y) :=
-    (tensorRightAdjunction (ᘁY) Y).rightAdjoint_preservesLimits
-  have : PreservesLimitsOfSize.{0, 0} (tensorLeft Bᘁ) :=
-    (tensorLeftAdjunction Bᘁ (Bᘁ)ᘁ).rightAdjoint_preservesLimits
-  have : F.PreservesZeroMorphisms := inferInstanceAs
-    (tensorRight Y ⋙ tensorLeft Bᘁ).PreservesZeroMorphisms
-  have : PreservesLimit (pair X₁ X₂) F := inferInstanceAs
-    (PreservesLimit (pair X₁ X₂) (tensorRight Y ⋙ tensorLeft Bᘁ))
-  have : PreservesBinaryBiproduct X₁ X₂ F := preservesBinaryBiproduct_of_preservesBinaryProduct F
+  have : PreservesLimit (pair X₁ X₂) (tensorRight Y ⋙ tensorLeft Bᘁ) :=
+    inferInstance
+  have : PreservesBinaryBiproduct X₁ X₂ (tensorRight Y ⋙ tensorLeft Bᘁ) :=
+    preservesBinaryBiproduct_of_preservesBinaryProduct _
   have htotal := IsBilimit.binary_total
-    (isBinaryBilimitOfPreserves F (BinaryBiproduct.isBilimit X₁ X₂))
-  have hs : ∑ b, F.map (p b) ≫ F.map (j b) = 𝟙 (F.obj B) := by
-    simpa only [Fintype.sum_bool, p, j, Functor.mapBinaryBicone_pt,
+    (isBinaryBilimitOfPreserves (tensorRight Y ⋙ tensorLeft Bᘁ)
+      (BinaryBiproduct.isBilimit X₁ X₂))
+  have hs : ∑ b, (Bᘁ : C) ◁ (p b ▷ Y) ≫ (Bᘁ : C) ◁ (j b ▷ Y) =
+      𝟙 ((Bᘁ : C) ⊗ (B ⊗ Y)) := by
+    simpa only [tensorRight_comp_tensorLeft_map, Fintype.sum_bool, p_true, p_false,
+      j_true, j_false, Functor.mapBinaryBicone_pt,
       Functor.mapBinaryBicone_fst, Functor.mapBinaryBicone_snd,
-      Functor.mapBinaryBicone_inl, Functor.mapBinaryBicone_inr] using htotal
-  simpa only [Fintype.sum_bool, p, j] using
+      Functor.mapBinaryBicone_inl, Functor.mapBinaryBicone_inr, Functor.comp_obj,
+      tensorLeft, tensorRight, Functor.flip_obj_obj, curriedTensor_obj_obj] using htotal
+  simpa only [Fintype.sum_bool, p_true, p_false, j_true, j_false] using
     leftPartialTrace_eq_sum_of_whiskered_resolution Finset.univ p j hs h
 
 end Resolution
