@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Action
 public import TauCeti.CategoryTheory.Action.FunctorLift
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 
 /-!
 # Coherent actions of the representations of powers from one functor
@@ -33,18 +32,18 @@ the comparisons.
 * `TauCeti.DiagonalRepAction.toPowerRepAction`: the coherent action of the powers.
 * `TauCeti.PowerRepAction.toDiagonalRepAction`: the functor for one point, with the actions that
   the comparisons for `I → Unit` transport to it.
-* `TauCeti.PowerRepAction.toDiagonalRepActionIso` and
-  `TauCeti.DiagonalRepAction.toPowerRepActionIso`: the two composites are the identity up to
+* `TauCeti.PowerRepAction.powerFunctorToDiagonalRepActionIso` and
+  `TauCeti.DiagonalRepAction.functorToPowerRepActionIso`: the two composites are the identity up to
   isomorphism.
 
 ## Main results
 
 * `TauCeti.DiagonalRepAction.ρ_tensorUnit`: the actions on the value at the trivial representation
   are trivial. This follows from the compatibility with the map from the empty type.
-* `TauCeti.PowerRepAction.pullbackIso_comp_toDiagonalRepActionIso`: the first isomorphism respects
-  the comparisons for the maps of finite types.
-* `TauCeti.DiagonalRepAction.ρ_comp_toPowerRepActionIso`: the second isomorphism respects the
-  actions.
+* `TauCeti.PowerRepAction.pullbackIso_hom_comp_powerFunctorToDiagonalRepActionIso_hom`: the first
+  isomorphism respects the comparisons for the maps of finite types.
+* `TauCeti.DiagonalRepAction.ρ_comp_functorToPowerRepActionIso_hom`: the second isomorphism
+  respects the actions.
 
 ## References
 
@@ -54,34 +53,9 @@ the comparisons.
 
 public section
 
-open CategoryTheory MonoidalCategory CommHopfAlgCat Functor.LaxMonoidal
+open CategoryTheory MonoidalCategory CommHopfAlgCat Functor.LaxMonoidal Functor.OplaxMonoidal
 
 universe u v w x
-
-namespace CommHopfAlgCat
-
-variable (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R) {ι κ : Type*} [Finite ι] [Finite κ]
-
-/-- The pullback along a map of finite types is additive. -/
-instance repPullback_additive (f : ι → κ) : (repPullback R H f).Additive :=
-  inferInstanceAs (TauCeti.FGComoduleCat.corestrict.{u, u, u, u}
-    (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Additive
-
-/-- The pullback along a map of finite types is `R`-linear. -/
-instance repPullback_linear (f : ι → κ) : (repPullback R H f).Linear R :=
-  inferInstanceAs ((TauCeti.FGComoduleCat.corestrict.{u, u, u, u}
-    (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Linear R)
-
-/-- The pullback of representations on finite projective modules is additive. -/
-instance repPullbackProjective_additive (f : ι → κ) : (repPullbackProjective R H f).Additive where
-  map_add := ObjectProperty.hom_ext _ (repPullback R H f).map_add
-
-/-- The pullback of representations on finite projective modules is `R`-linear. -/
-instance repPullbackProjective_linear (f : ι → κ) :
-    (repPullbackProjective R H f).Linear R where
-  map_smul a r := ObjectProperty.hom_ext _ ((repPullback R H f).map_smul r a.hom)
-
-end CommHopfAlgCat
 
 namespace TauCeti
 
@@ -100,6 +74,10 @@ noncomputable abbrev diagonal (I : Type*) [Finite I] : PowerRep R H I ⥤ PowerR
 noncomputable def diagonalUnit : diagonal R H Unit ≅ 𝟭 (PowerRep R H Unit) :=
   repPullbackProjectiveId R H Unit
 
+/-- The comparison `diagonalUnit` is the comparison `repPullbackProjectiveId` for one point. -/
+theorem diagonalUnit_def : diagonalUnit R H = repPullbackProjectiveId R H Unit :=
+  (rfl)
+
 variable {I J K : Type*} [Finite I] [Finite J] [Finite K]
 
 /-- The restriction to the diagonal after the pullback along `f : I → J` is the restriction to the
@@ -107,6 +85,12 @@ diagonal. -/
 noncomputable def diagonalComp (f : I → J) :
     repPullbackProjective R H f ⋙ diagonal R H J ≅ diagonal R H I :=
   repPullbackProjectiveComp R H f fun _ ↦ ()
+
+/-- The comparison `diagonalComp` is the comparison `repPullbackProjectiveComp` for `f` and the map
+to one point. -/
+theorem diagonalComp_def (f : I → J) :
+    diagonalComp R H f = repPullbackProjectiveComp R H f fun _ ↦ () :=
+  (rfl)
 
 /-- The comparison `diagonalUnit` is monoidal. -/
 instance isMonoidal_diagonalUnit_hom : NatTrans.IsMonoidal (diagonalUnit R H).hom :=
@@ -121,25 +105,35 @@ instance isMonoidal_diagonalComp_hom (f : I → J) :
 `repPullbackProjectiveId`. -/
 theorem diagonalComp_id_hom_app (V : PowerRep R H I) :
     (diagonalComp R H (id : I → I)).hom.app V =
-      (diagonal R H I).map ((repPullbackProjectiveId R H I).hom.app V) :=
-  (congrArg (fun α ↦ α.app V) (repPullbackProjectiveComp_id_left R H fun _ : I ↦ ())).trans
-    (Category.comp_id _)
+      (diagonal R H I).map ((repPullbackProjectiveId R H I).hom.app V) := by
+  have h := NatTrans.congr_app (repPullbackProjectiveComp_id_left R H fun _ : I ↦ ()) V
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.leftUnitor_hom_app] at h
+  rw [diagonalComp_def]
+  -- `Functor.comp_obj` and `Functor.id_obj` identify the object of the identity in `h`.
+  exact h.trans (Category.comp_id _)
 
 /-- The comparison `diagonalComp` for a composite is the composite of the two comparisons. -/
 theorem diagonalComp_comp_hom_app (f : I → J) (g : J → K) (V : PowerRep R H I) :
     (diagonal R H K).map ((repPullbackProjectiveComp R H f g).hom.app V) ≫
         (diagonalComp R H (g ∘ f)).hom.app V =
       (diagonalComp R H g).hom.app ((repPullbackProjective R H f).obj V) ≫
-        (diagonalComp R H f).hom.app V :=
-  ((congrArg (fun α ↦ α.app V) (repPullbackProjectiveComp_assoc R H f g fun _ ↦ ())).trans
-    (Category.id_comp _)).symm
+        (diagonalComp R H f).hom.app V := by
+  have h := NatTrans.congr_app (repPullbackProjectiveComp_assoc R H f g fun _ ↦ ()) V
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+    Functor.associator_inv_app] at h
+  simp only [diagonalComp_def]
+  -- `Functor.comp_obj` identifies the object of the identity in `h`.
+  exact (h.trans (Category.id_comp _)).symm
 
 /-- The comparison `diagonalComp` for the map to one point is `diagonalUnit`. -/
 theorem diagonalComp_unit_hom_app (V : PowerRep R H I) :
     (diagonalComp R H fun _ : I ↦ ()).hom.app V =
-      (diagonalUnit R H).hom.app ((diagonal R H I).obj V) :=
-  (congrArg (fun α ↦ α.app V) (repPullbackProjectiveComp_id_right R H fun _ : I ↦ ())).trans
-    (Category.comp_id _)
+      (diagonalUnit R H).hom.app ((diagonal R H I).obj V) := by
+  have h := NatTrans.congr_app (repPullbackProjectiveComp_id_right R H fun _ : I ↦ ()) V
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.rightUnitor_hom_app] at h
+  rw [diagonalComp_def, diagonalUnit_def]
+  -- `Functor.comp_obj` and `Functor.id_obj` identify the object of the identity in `h`.
+  exact h.trans (Category.comp_id _)
 
 end PowerRep
 
@@ -177,83 +171,15 @@ structure DiagonalRepAction (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R)
         functor.map ((PowerRep.diagonalComp R H f).hom.app V) =
       functor.map ((PowerRep.diagonalComp R H f).hom.app V) ≫ (ρ I V (γ ∘ f)).asHom
 
-section Auxiliary
-
-variable {B : Type*} [Category B] [MonoidalCategory B] {C : Type*} [Category C]
-  [MonoidalCategory C] {C' : Type*} [Category C'] [MonoidalCategory C'] {E : Type*} [Category E]
-  [MonoidalCategory E] {M N : Type*} [Monoid M] [Monoid N]
-
-/-- The unit map of a functor into actions, after forgetting the action. -/
-private theorem comp_forget_ε (A : C ⥤ Action E M) [A.LaxMonoidal] :
-    ε (A ⋙ Action.forget E M) = (ε A).hom :=
-  (Functor.LaxMonoidal.comp_ε A (Action.forget E M)).trans (Category.id_comp _)
-
-/-- The tensor maps of a functor into actions, after forgetting the action. -/
-private theorem comp_forget_μ (A : C ⥤ Action E M) [A.LaxMonoidal] (X Y : C) :
-    μ (A ⋙ Action.forget E M) X Y = (μ A X Y).hom :=
-  (Functor.LaxMonoidal.comp_μ A (Action.forget E M) X Y).trans (Category.id_comp _)
-
-/-- The unit map of a composite functor into actions, after forgetting the action. -/
-private theorem comp_comp_forget_ε (K : B ⥤ C) [K.LaxMonoidal] (A : C ⥤ Action E M)
-    [A.LaxMonoidal] : ε (K ⋙ A ⋙ Action.forget E M) = (ε (K ⋙ A)).hom := by
-  have h := congrArg Action.Hom.hom (Functor.LaxMonoidal.comp_ε K A)
-  exact (Functor.LaxMonoidal.comp_ε K (A ⋙ Action.forget E M)).trans
-    ((congrArg (· ≫ (A.map (ε K)).hom) (comp_forget_ε A)).trans h.symm)
-
-/-- The tensor maps of a composite functor into actions, after forgetting the action. -/
-private theorem comp_comp_forget_μ (K : B ⥤ C) [K.LaxMonoidal] (A : C ⥤ Action E M)
-    [A.LaxMonoidal] (X Y : B) : μ (K ⋙ A ⋙ Action.forget E M) X Y = (μ (K ⋙ A) X Y).hom := by
-  have h := congrArg Action.Hom.hom (Functor.LaxMonoidal.comp_μ K A X Y)
-  exact (Functor.LaxMonoidal.comp_μ K (A ⋙ Action.forget E M) X Y).trans
-    ((congrArg (· ≫ (A.map (μ K X Y)).hom) (comp_forget_μ A (K.obj X) (K.obj Y))).trans h.symm)
-
-/-- Restricting the action does not change the unit map of a functor into actions. -/
-private theorem comp_res_ε_hom (A : C ⥤ Action E N) [A.LaxMonoidal] (φ : M →* N) :
-    (ε (A ⋙ Action.res E φ)).hom = (ε A).hom := by
-  have h := congrArg Action.Hom.hom (Functor.LaxMonoidal.comp_ε A (Action.res E φ))
-  exact h.trans ((congrArg (· ≫ (ε A).hom) (Action.res_ε_hom E φ)).trans (Category.id_comp _))
-
-/-- Restricting the action does not change the tensor maps of a functor into actions. -/
-private theorem comp_res_μ_hom (A : C ⥤ Action E N) [A.LaxMonoidal] (φ : M →* N) (X Y : C) :
-    (μ (A ⋙ Action.res E φ) X Y).hom = (μ A X Y).hom := by
-  have h := congrArg Action.Hom.hom (Functor.LaxMonoidal.comp_μ A (Action.res E φ) X Y)
-  exact h.trans ((congrArg (· ≫ (μ A X Y).hom) (Action.res_μ_hom E φ (A.obj X) (A.obj Y))).trans
-    (Category.id_comp _))
-
-/-- The unit map of a composite of three functors does not depend on the bracketing. -/
-private theorem comp_comp_ε (K : B ⥤ C) [K.LaxMonoidal] (L : C ⥤ C') [L.LaxMonoidal]
-    (F : C' ⥤ E) [F.LaxMonoidal] : ε (K ⋙ L ⋙ F) = ε ((K ⋙ L) ⋙ F) :=
-  (NatTrans.IsMonoidal.unit (τ := (Functor.associator K L F).hom)).symm.trans (Category.comp_id _)
-
-/-- The tensor maps of a composite of three functors do not depend on the bracketing. -/
-private theorem comp_comp_μ (K : B ⥤ C) [K.LaxMonoidal] (L : C ⥤ C') [L.LaxMonoidal]
-    (F : C' ⥤ E) [F.LaxMonoidal] (X Y : B) : μ (K ⋙ L ⋙ F) X Y = μ ((K ⋙ L) ⋙ F) X Y := by
-  have h := NatTrans.IsMonoidal.tensor (τ := (Functor.associator K L F).hom) X Y
-  simp only [Functor.associator_hom_app, id_tensorHom_id] at h
-  exact (Category.id_comp _).symm.trans (h.symm.trans (Category.comp_id _))
-
-/-- The unit map of a functor after the identity functor. -/
-private theorem id_comp_ε (F : C ⥤ E) [F.LaxMonoidal] : ε (𝟭 C ⋙ F) = ε F :=
-  (Functor.LaxMonoidal.comp_ε (𝟭 C) F).trans
-    ((congrArg (ε F ≫ ·) (F.map_id (𝟙_ C))).trans (Category.comp_id _))
-
-/-- The tensor maps of a functor after the identity functor. -/
-private theorem id_comp_μ (F : C ⥤ E) [F.LaxMonoidal] (X Y : C) :
-    μ (𝟭 C ⋙ F) X Y = μ F X Y :=
-  (Functor.LaxMonoidal.comp_μ (𝟭 C) F X Y).trans
-    ((congrArg (μ F X Y ≫ ·) (F.map_id (X ⊗ Y))).trans (Category.comp_id _))
-
-omit [MonoidalCategory E] in
 /-- Endomorphisms `r`, `r'` that correspond to `s`, `s'` under a map `c` and an isomorphism `c'`
 commute with a map `t` when `s`, `s'` commute with the corresponding map `p`. -/
-private theorem comp_eq_comp_of_conj {X X' Y Y' : E} {r : X ⟶ X} {r' : X' ⟶ X'} {s : Y ⟶ Y}
-    {s' : Y' ⟶ Y'} {t : X ⟶ X'} {p : Y ⟶ Y'} {c : X ⟶ Y} (c' : X' ≅ Y')
+private theorem comp_eq_comp_of_conj {E : Type*} [Category* E] {X X' Y Y' : E}
+    {r : X ⟶ X} {r' : X' ⟶ X'} {s : Y ⟶ Y} {s' : Y' ⟶ Y'}
+    {t : X ⟶ X'} {p : Y ⟶ Y'} {c : X ⟶ Y} (c' : X' ≅ Y')
     (hr : r ≫ c = c ≫ s) (hr' : r' ≫ c'.hom = c'.hom ≫ s') (ht : t ≫ c'.hom = c ≫ p)
     (hs : s ≫ p = p ≫ s') : r ≫ t = t ≫ r' := by
   rw [← cancel_mono c'.hom]
   simp only [Category.assoc, ht, hr', hs, reassoc_of% hr, reassoc_of% ht]
-
-end Auxiliary
 
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} {Γ : Type v} [Monoid Γ]
   {E : Type w} [Category.{x} E] [MonoidalCategory E] [Preadditive E] [Linear R E]
@@ -273,16 +199,15 @@ theorem ρ_tensorUnit (γ : I → Γ) : (D.ρ I (𝟙_ _) γ).asHom = 𝟙 _ := 
   have h₁ : (D.ρ I ((repPullbackProjective R H f).obj (𝟙_ (PowerRep R H Empty))) γ).asHom =
       𝟙 _ := by
     have h := D.ρ_pullback f γ (𝟙_ (PowerRep R H Empty))
-    rw [Subsingleton.elim (γ ∘ f) 1, map_one, End.one_asHom] at h
-    exact (cancel_mono (D.functor.map ((PowerRep.diagonalComp R H f).hom.app
-      (𝟙_ (PowerRep R H Empty))))).1
-      (h.trans ((Category.comp_id _).trans (Category.id_comp _).symm))
+    rw [Subsingleton.elim (γ ∘ f) 1, map_one, End.one_asHom, Category.comp_id] at h
+    rw [← cancel_mono (D.functor.map ((PowerRep.diagonalComp R H f).hom.app
+      (𝟙_ (PowerRep R H Empty)))), Category.id_comp]
+    exact h
   have h₂ := D.ρ_naturality I γ (ε (repPullbackProjective R H f))
-  exact (cancel_mono (D.functor.map ((PowerRep.diagonal R H I).map
-    (ε (repPullbackProjective R H f))))).1
-      (h₂.trans ((congrArg (D.functor.map ((PowerRep.diagonal R H I).map
-        (ε (repPullbackProjective R H f))) ≫ ·) h₁).trans
-          ((Category.comp_id _).trans (Category.id_comp _).symm)))
+  rw [h₁, Category.comp_id] at h₂
+  rw [← cancel_mono (D.functor.map ((PowerRep.diagonal R H I).map
+    (ε (repPullbackProjective R H f)))), Category.id_comp]
+  exact h₂
 
 /-- The functor from the representations of `G^I` to the actions of `I → Γ`: the restriction to the
 diagonal, followed by the functor of `D`, with the actions of `D`. -/
@@ -293,11 +218,13 @@ diagonal, followed by the functor of `D`, with the actions of `D`. -/
 /-- The unit map of the composite functor is invariant. -/
 private theorem ε_comp_ρ (γ : I → Γ) :
     ε (PowerRep.diagonal R H I ⋙ D.functor) ≫ (D.ρ I (𝟙_ _) γ).asHom =
-      ε (PowerRep.diagonal R H I ⋙ D.functor) :=
-  (congrArg (ε (PowerRep.diagonal R H I ⋙ D.functor) ≫ ·) (D.ρ_tensorUnit I γ)).trans
-    (Category.comp_id _)
+      ε (PowerRep.diagonal R H I ⋙ D.functor) := by
+  rw [D.ρ_tensorUnit I γ]
+  -- `Functor.comp_obj` identifies the object of the identity.
+  exact Category.comp_id _
 
 /-- The functor `powerFunctor` is monoidal, with the structure maps of the composite functor. -/
+-- `by exact`: the private lemma `ε_comp_ρ` may not occur in the type-checked body of an instance.
 noncomputable instance powerFunctorMonoidal : (D.powerFunctor I).Monoidal :=
   (PowerRep.diagonal R H I ⋙ D.functor).toActionMonoidal (D.ρ I)
     (fun γ _ _ a ↦ D.ρ_naturality I γ a) (by exact D.ε_comp_ρ I) (D.ρ_tensor I)
@@ -343,70 +270,104 @@ theorem powerFunctor_μ_hom (V W : PowerRep R H I) :
   (PowerRep.diagonal R H I ⋙ D.functor).toActionMonoidal_μ_hom (D.ρ I)
     (fun γ _ _ a ↦ D.ρ_naturality I γ a) (D.ε_comp_ρ I) (D.ρ_tensor I) V W
 
+/-- The inverse unit map of `powerFunctor` is the inverse unit map of the composite functor. -/
+@[simp]
+theorem powerFunctor_η_hom :
+    (η (D.powerFunctor I)).hom = η (PowerRep.diagonal R H I ⋙ D.functor) :=
+  (PowerRep.diagonal R H I ⋙ D.functor).toActionMonoidal_η_hom (D.ρ I)
+    (fun γ _ _ a ↦ D.ρ_naturality I γ a) (D.ε_comp_ρ I) (D.ρ_tensor I)
+
+/-- The inverse tensor maps of `powerFunctor` are the inverse tensor maps of the composite
+functor. -/
+@[simp]
+theorem powerFunctor_δ_hom (V W : PowerRep R H I) :
+    (δ (D.powerFunctor I) V W).hom = δ (PowerRep.diagonal R H I ⋙ D.functor) V W :=
+  (PowerRep.diagonal R H I ⋙ D.functor).toActionMonoidal_δ_hom (D.ρ I)
+    (fun γ _ _ a ↦ D.ρ_naturality I γ a) (D.ε_comp_ρ I) (D.ρ_tensor I) V W
+
 variable {I}
 
 /-- The comparison of the functors `powerFunctor` for a map `f : I → J`: the value of the functor of
 `D` at `PowerRep.diagonalComp`. -/
-@[expose] noncomputable def powerFunctorPullbackIso (f : I → J) :
+noncomputable def powerFunctorPullbackIso (f : I → J) :
     repPullbackProjective R H f ⋙ D.powerFunctor J ≅
       D.powerFunctor I ⋙ Action.res E (funLeftMonoidHom Γ f) :=
-  NatIso.ofComponents
-    (fun V ↦ Action.mkIso (D.functor.mapIso ((PowerRep.diagonalComp R H f).app V)) fun γ ↦ by
+  -- By `Functor.comp_toAction` and the definition of `Action.res`, both composites are lifts of
+  -- functors into `E`.
+  Functor.toActionIso (F := (repPullbackProjective R H f ⋙ PowerRep.diagonal R H J) ⋙ D.functor)
+    (ρ := fun V ↦ D.ρ J ((repPullbackProjective R H f).obj V))
+    (naturality := fun γ _ _ a ↦ D.ρ_naturality J γ ((repPullbackProjective R H f).map a))
+    (PowerRep.diagonal R H I ⋙ D.functor) (fun V ↦ (D.ρ I V).comp (funLeftMonoidHom Γ f))
+    (fun γ _ _ a ↦ D.ρ_naturality I (funLeftMonoidHom Γ f γ) a)
+    (Functor.isoWhiskerRight (PowerRep.diagonalComp R H f) D.functor) fun γ V ↦ by
       have h := D.ρ_pullback f γ V
       rw [← funLeftMonoidHom_apply Γ f γ] at h
-      exact h)
-    fun a ↦ Action.Hom.ext
-      ((Functor.whiskerRight (PowerRep.diagonalComp R H f).hom D.functor).naturality a)
+      -- `Functor.whiskerRight_app` and `MonoidHom.comp_apply` identify `h` with the goal.
+      exact h
 
 /-- The underlying morphism of `powerFunctorPullbackIso`. -/
 @[simp]
 theorem powerFunctorPullbackIso_hom_app_hom (f : I → J) (V : PowerRep R H I) :
     ((D.powerFunctorPullbackIso f).hom.app V).hom =
       D.functor.map ((PowerRep.diagonalComp R H f).hom.app V) :=
-  (rfl)
+  -- `Functor.whiskerRight_app` gives the component of the whiskered isomorphism.
+  Functor.toActionIso_hom_app_hom _ _ _ _ _ V
 
 /-- The underlying morphism of the inverse of `powerFunctorPullbackIso`. -/
 @[simp]
 theorem powerFunctorPullbackIso_inv_app_hom (f : I → J) (V : PowerRep R H I) :
     ((D.powerFunctorPullbackIso f).inv.app V).hom =
       D.functor.map ((PowerRep.diagonalComp R H f).inv.app V) :=
-  (rfl)
+  -- `Functor.whiskerRight_app` gives the component of the whiskered isomorphism.
+  Functor.toActionIso_inv_app_hom _ _ _ _ _ V
 
 /-- The comparison `powerFunctorPullbackIso` is monoidal. -/
 instance isMonoidal_powerFunctorPullbackIso_hom (f : I → J) :
     NatTrans.IsMonoidal (D.powerFunctorPullbackIso f).hom where
   unit := by
-    have h₀ := congrArg Action.Hom.hom
-      (Functor.LaxMonoidal.comp_ε (repPullbackProjective R H f) (D.powerFunctor J))
-    have h : (ε (repPullbackProjective R H f ⋙ D.powerFunctor J)).hom =
-        ε ((repPullbackProjective R H f ⋙ PowerRep.diagonal R H J) ⋙ D.functor) :=
-      h₀.trans ((congrArg (· ≫ D.functor.map ((PowerRep.diagonal R H J).map
-        (ε (repPullbackProjective R H f)))) (D.powerFunctor_ε_hom J)).trans
-          ((Functor.LaxMonoidal.comp_ε (repPullbackProjective R H f)
-            (PowerRep.diagonal R H J ⋙ D.functor)).symm.trans (comp_comp_ε _ _ _)))
-    have h₁ := NatTrans.IsMonoidal.unit
-      (τ := Functor.whiskerRight (PowerRep.diagonalComp R H f).hom D.functor)
-    have h₂ := (comp_res_ε_hom (D.powerFunctor I) (funLeftMonoidHom Γ f)).trans
+    have h₁ : (ε (repPullbackProjective R H f ⋙ D.powerFunctor J)).hom =
+        ε (PowerRep.diagonal R H J ⋙ D.functor) ≫
+          D.functor.map ((PowerRep.diagonal R H J).map (ε (repPullbackProjective R H f))) := by
+      rw [Functor.LaxMonoidal.comp_ε, Action.comp_hom, powerFunctor_ε_hom, powerFunctor_map_hom]
+      -- The sides differ only in the middle object, which `powerFunctor_obj_V` identifies.
+      rfl
+    have h₂ := (Action.comp_res_ε_hom (funLeftMonoidHom Γ f) (D.powerFunctor I)).trans
       (D.powerFunctor_ε_hom I)
-    exact Action.Hom.ext ((congrArg (· ≫ D.functor.map
-      ((PowerRep.diagonalComp R H f).hom.app (𝟙_ (PowerRep R H I)))) h).trans (h₁.trans h₂.symm))
+    have h : (ε (PowerRep.diagonal R H J ⋙ D.functor) ≫
+          D.functor.map ((PowerRep.diagonal R H J).map (ε (repPullbackProjective R H f)))) ≫
+            D.functor.map ((PowerRep.diagonalComp R H f).hom.app (𝟙_ _)) =
+        ε (PowerRep.diagonal R H I ⋙ D.functor) := by
+      simpa only [Functor.LaxMonoidal.comp_ε, Functor.whiskerRight_app, Functor.map_comp,
+        Functor.comp_map, Functor.comp_obj, Category.assoc] using NatTrans.IsMonoidal.unit
+          (τ := Functor.whiskerRight (PowerRep.diagonalComp R H f).hom D.functor)
+    ext
+    rw [Action.comp_hom, powerFunctorPullbackIso_hom_app_hom, h₁, h₂]
+    -- `powerFunctor_obj_V` identifies the middle object of the composite.
+    exact h
   tensor V W := by
-    have h₀ := congrArg Action.Hom.hom
-      (Functor.LaxMonoidal.comp_μ (repPullbackProjective R H f) (D.powerFunctor J) V W)
-    have h : (μ (repPullbackProjective R H f ⋙ D.powerFunctor J) V W).hom =
-        μ ((repPullbackProjective R H f ⋙ PowerRep.diagonal R H J) ⋙ D.functor) V W :=
-      h₀.trans ((congrArg (· ≫ D.functor.map ((PowerRep.diagonal R H J).map
-        (μ (repPullbackProjective R H f) V W))) (D.powerFunctor_μ_hom J _ _)).trans
-          ((Functor.LaxMonoidal.comp_μ (repPullbackProjective R H f)
-            (PowerRep.diagonal R H J ⋙ D.functor) V W).symm.trans (comp_comp_μ _ _ _ V W)))
-    have h₁ := NatTrans.IsMonoidal.tensor
-      (τ := Functor.whiskerRight (PowerRep.diagonalComp R H f).hom D.functor) V W
-    have h₂ := (comp_res_μ_hom (D.powerFunctor I) (funLeftMonoidHom Γ f) V W).trans
+    have h₁ : (μ (repPullbackProjective R H f ⋙ D.powerFunctor J) V W).hom =
+        μ (PowerRep.diagonal R H J ⋙ D.functor) _ _ ≫
+          D.functor.map ((PowerRep.diagonal R H J).map (μ (repPullbackProjective R H f) V W)) := by
+      rw [Functor.LaxMonoidal.comp_μ, Action.comp_hom, powerFunctor_μ_hom, powerFunctor_map_hom]
+      -- The sides differ only in the middle object, which `powerFunctor_obj_V` identifies.
+      rfl
+    have h₂ := (Action.comp_res_μ_hom (funLeftMonoidHom Γ f) (D.powerFunctor I) V W).trans
       (D.powerFunctor_μ_hom I V W)
-    exact Action.Hom.ext ((congrArg (· ≫ D.functor.map
-      ((PowerRep.diagonalComp R H f).hom.app (V ⊗ W))) h).trans (h₁.trans
-        (congrArg ((D.functor.map ((PowerRep.diagonalComp R H f).hom.app V) ⊗ₘ
-          D.functor.map ((PowerRep.diagonalComp R H f).hom.app W)) ≫ ·) h₂.symm)))
+    have h : (μ (PowerRep.diagonal R H J ⋙ D.functor) ((repPullbackProjective R H f).obj V)
+            ((repPullbackProjective R H f).obj W) ≫
+          D.functor.map ((PowerRep.diagonal R H J).map (μ (repPullbackProjective R H f) V W))) ≫
+            D.functor.map ((PowerRep.diagonalComp R H f).hom.app (V ⊗ W)) =
+        (D.functor.map ((PowerRep.diagonalComp R H f).hom.app V) ⊗ₘ
+            D.functor.map ((PowerRep.diagonalComp R H f).hom.app W)) ≫
+          μ (PowerRep.diagonal R H I ⋙ D.functor) V W := by
+      simpa only [Functor.LaxMonoidal.comp_μ, Functor.whiskerRight_app, Functor.map_comp,
+        Functor.comp_map, Functor.comp_obj, Category.assoc] using NatTrans.IsMonoidal.tensor
+          (τ := Functor.whiskerRight (PowerRep.diagonalComp R H f).hom D.functor) V W
+    ext
+    rw [Action.comp_hom, Action.comp_hom, Action.tensorHom_hom, powerFunctorPullbackIso_hom_app_hom,
+      powerFunctorPullbackIso_hom_app_hom, powerFunctorPullbackIso_hom_app_hom, h₁, h₂]
+    -- `powerFunctor_obj_V` identifies the middle objects of the composites.
+    exact h
 
 /-- The coherent action of the representations of the powers `G^I` that `D` defines. The functor for
 `I` is the restriction to the diagonal, followed by the functor of `D`. -/
@@ -418,11 +379,16 @@ instance isMonoidal_powerFunctorPullbackIso_hom (f : I → J) :
   linear I _ := D.powerFunctor_linear I
   pullbackIso f := D.powerFunctorPullbackIso f
   isMonoidal_pullbackIso f := D.isMonoidal_powerFunctorPullbackIso_hom f
-  pullbackIso_id _ _ V := congrArg D.functor.map (PowerRep.diagonalComp_id_hom_app R H V)
-  pullbackIso_comp f g V :=
-    (D.functor.map_comp _ _).symm.trans
-      ((congrArg D.functor.map (PowerRep.diagonalComp_comp_hom_app R H f g V)).trans
-        (D.functor.map_comp _ _))
+  pullbackIso_id _ _ V := by
+    simp only [powerFunctorPullbackIso_hom_app_hom, powerFunctor_map_hom]
+    -- `powerFunctor_obj_V` identifies the source and the target.
+    exact congrArg D.functor.map (PowerRep.diagonalComp_id_hom_app R H V)
+  pullbackIso_comp f g V := by
+    have h := congrArg D.functor.map (PowerRep.diagonalComp_comp_hom_app R H f g V)
+    simp only [Functor.map_comp] at h
+    simp only [powerFunctorPullbackIso_hom_app_hom, powerFunctor_map_hom]
+    -- `powerFunctor_obj_V` identifies the middle objects of the composites.
+    exact h
 
 /-- The functors of `toPowerRepAction`. -/
 @[simp]
@@ -480,7 +446,10 @@ theorem ε_comp_diagonalIso_hom :
       (ε (T.functor I)).hom := by
   have h := congrArg Action.Hom.hom
     (NatTrans.IsMonoidal.unit (τ := (T.pullbackIso fun _ : I ↦ ()).hom))
-  exact h.trans (comp_res_ε_hom (T.functor I) (funLeftMonoidHom Γ fun _ : I ↦ ()))
+  rw [Action.comp_hom, Action.comp_res_ε_hom] at h
+  rw [diagonalIso_hom]
+  -- `Functor.comp_obj` and `Action.res_obj_V` identify the objects of `h` with those of the goal.
+  exact h
 
 /-- `diagonalIso` is compatible with the tensor maps. -/
 theorem μ_comp_diagonalIso_hom (V W : PowerRep R H I) :
@@ -488,8 +457,10 @@ theorem μ_comp_diagonalIso_hom (V W : PowerRep R H I) :
       ((T.diagonalIso V).hom ⊗ₘ (T.diagonalIso W).hom) ≫ (μ (T.functor I) V W).hom := by
   have h := congrArg Action.Hom.hom
     (NatTrans.IsMonoidal.tensor (τ := (T.pullbackIso fun _ : I ↦ ()).hom) V W)
-  exact h.trans (congrArg (((T.diagonalIso V).hom ⊗ₘ (T.diagonalIso W).hom) ≫ ·)
-    (comp_res_μ_hom (T.functor I) (funLeftMonoidHom Γ fun _ : I ↦ ()) V W))
+  rw [Action.comp_hom, Action.comp_hom, Action.tensorHom_hom, Action.comp_res_μ_hom] at h
+  simp only [diagonalIso_hom]
+  -- `Functor.comp_obj` and `Action.res_obj_V` identify the objects of `h` with those of the goal.
+  exact h
 
 /-- The action of `I → Γ` on the value of the functor for one point at the restriction of `V` to the
 diagonal: the action on the value of the functor for `I` at `V`, transported along `diagonalIso`. -/
@@ -514,6 +485,10 @@ theorem diagonalρ_comp_diagonalIso_hom (V : PowerRep R H I) (γ : I → Γ) :
 /-- The functor of a coherent action for one point, with the actions of the powers of `Γ` that the
 comparisons for the maps `I → Unit` transport to it. -/
 -- Exposed: the isomorphisms below need its functor to unfold.
+-- The three laws are applications of `comp_eq_comp_of_conj`. The goals are stated for the composite
+-- `T.functor Unit ⋙ Action.forget E _`; `Functor.comp_obj`, `Functor.comp_map`, `Action.forget_obj`
+-- and `Action.forget_map` identify them with the statements about `T.functor Unit`. The proofs are
+-- in `by exact`, because the exposed body may not contain a private lemma.
 @[expose] noncomputable def toDiagonalRepAction : DiagonalRepAction R H Γ E where
   functor := T.functor Unit ⋙ Action.forget E (Unit → Γ)
   ρ _ _ V := T.diagonalρ V
@@ -528,9 +503,8 @@ comparisons for the maps `I → Unit` transport to it. -/
           ((((T.functor I).obj V).ρ γ).asHom ⊗ₘ (((T.functor I).obj W).ρ γ).asHom) := by
       rw [tensorHom_comp_tensorHom, tensorHom_comp_tensorHom, diagonalρ_comp_diagonalIso_hom,
         diagonalρ_comp_diagonalIso_hom]
-    have ht := (congrArg (· ≫ (T.diagonalIso (V ⊗ W)).hom)
-      (comp_comp_forget_μ (PowerRep.diagonal R H I) (T.functor Unit) V W)).trans
-        (T.μ_comp_diagonalIso_hom V W)
+    have ht := T.μ_comp_diagonalIso_hom V W
+    rw [← Action.comp_comp_forget_μ] at ht
     exact comp_eq_comp_of_conj (T.diagonalIso (V ⊗ W)) hr
       (T.diagonalρ_comp_diagonalIso_hom (V ⊗ W) γ) ht ((μ (T.functor I) V W).comm γ)
   ρ_pullback f γ V := by
@@ -553,47 +527,68 @@ theorem toDiagonalRepAction_ρ (V : PowerRep R H I) :
 variable (I) in
 /-- A coherent action is determined by its functor for one point and the transported actions: the
 functor for `I` that `toDiagonalRepAction` defines is the functor for `I` of `T`. -/
-noncomputable def toDiagonalRepActionIso :
+noncomputable def powerFunctorToDiagonalRepActionIso :
     T.toDiagonalRepAction.toPowerRepAction.functor I ≅ T.functor I :=
-  NatIso.ofComponents
-    (fun V ↦ Action.mkIso (T.diagonalIso V) (T.diagonalρ_comp_diagonalIso_hom V))
-    fun a ↦ Action.Hom.ext (T.diagonalIso_hom_naturality a)
+  -- By `toPowerRepAction_functor` and `Functor.toAction_comp_forget_self`, both functors are lifts
+  -- of functors into `E`.
+  Functor.toActionIso (F := PowerRep.diagonal R H I ⋙ T.toDiagonalRepAction.functor)
+    (ρ := T.toDiagonalRepAction.ρ I)
+    (naturality := fun γ _ _ a ↦ T.toDiagonalRepAction.ρ_naturality I γ a)
+    (T.functor I ⋙ Action.forget E (I → Γ)) (fun V ↦ ((T.functor I).obj V).ρ)
+    (Functor.action_ρ_naturality (T.functor I))
+    (Functor.isoWhiskerRight (T.pullbackIso fun _ : I ↦ ()) (Action.forget E (Unit → Γ)))
+    fun γ V ↦ T.diagonalρ_comp_diagonalIso_hom V γ
 
-/-- The underlying morphism of `toDiagonalRepActionIso` is `diagonalIso`. -/
+/-- The underlying morphism of `powerFunctorToDiagonalRepActionIso` is `diagonalIso`. -/
 @[simp]
-theorem toDiagonalRepActionIso_hom_app_hom (V : PowerRep R H I) :
-    ((T.toDiagonalRepActionIso I).hom.app V).hom = (T.diagonalIso V).hom :=
-  (rfl)
+theorem powerFunctorToDiagonalRepActionIso_hom_app_hom (V : PowerRep R H I) :
+    ((T.powerFunctorToDiagonalRepActionIso I).hom.app V).hom = (T.diagonalIso V).hom :=
+  -- `Functor.whiskerRight_app` and `diagonalIso_hom` identify the two components.
+  Functor.toActionIso_hom_app_hom _ _ _ _ _ V
 
-/-- The underlying morphism of the inverse of `toDiagonalRepActionIso` is the inverse of
+/-- The underlying morphism of the inverse of `powerFunctorToDiagonalRepActionIso` is the inverse of
 `diagonalIso`. -/
 @[simp]
-theorem toDiagonalRepActionIso_inv_app_hom (V : PowerRep R H I) :
-    ((T.toDiagonalRepActionIso I).inv.app V).hom = (T.diagonalIso V).inv :=
-  (rfl)
+theorem powerFunctorToDiagonalRepActionIso_inv_app_hom (V : PowerRep R H I) :
+    ((T.powerFunctorToDiagonalRepActionIso I).inv.app V).hom = (T.diagonalIso V).inv :=
+  -- `Functor.whiskerRight_app` and `diagonalIso_inv` identify the two components.
+  Functor.toActionIso_inv_app_hom _ _ _ _ _ V
 
-/-- The isomorphism `toDiagonalRepActionIso` is monoidal. -/
-instance isMonoidal_toDiagonalRepActionIso_hom :
-    NatTrans.IsMonoidal (T.toDiagonalRepActionIso I).hom where
-  unit := Action.Hom.ext <|
-    (congrArg (· ≫ (T.diagonalIso (𝟙_ (PowerRep R H I))).hom)
-      ((T.toDiagonalRepAction.powerFunctor_ε_hom I).trans (comp_comp_forget_ε
-        (PowerRep.diagonal R H I) (T.functor Unit)))).trans
-        T.ε_comp_diagonalIso_hom
-  tensor V W := Action.Hom.ext <|
-    (congrArg (· ≫ (T.diagonalIso (V ⊗ W)).hom)
-      ((T.toDiagonalRepAction.powerFunctor_μ_hom I V W).trans (comp_comp_forget_μ
-        (PowerRep.diagonal R H I) (T.functor Unit) V W))).trans
-        (T.μ_comp_diagonalIso_hom V W)
+/-- The isomorphism `powerFunctorToDiagonalRepActionIso` is monoidal. -/
+instance isMonoidal_powerFunctorToDiagonalRepActionIso_hom :
+    NatTrans.IsMonoidal (T.powerFunctorToDiagonalRepActionIso I).hom where
+  unit := by
+    have h : (ε (T.toDiagonalRepAction.toPowerRepAction.functor I)).hom =
+        (ε (PowerRep.diagonal R H I ⋙ T.functor Unit)).hom :=
+      (T.toDiagonalRepAction.powerFunctor_ε_hom I).trans (Action.comp_comp_forget_ε _ _)
+    ext
+    rw [Action.comp_hom, powerFunctorToDiagonalRepActionIso_hom_app_hom, h]
+    -- `toPowerRepAction_functor` and `powerFunctor_obj_V` identify the middle object.
+    exact T.ε_comp_diagonalIso_hom
+  tensor V W := by
+    have h : (μ (T.toDiagonalRepAction.toPowerRepAction.functor I) V W).hom =
+        (μ (PowerRep.diagonal R H I ⋙ T.functor Unit) V W).hom :=
+      (T.toDiagonalRepAction.powerFunctor_μ_hom I V W).trans (Action.comp_comp_forget_μ _ _ V W)
+    ext
+    rw [Action.comp_hom, Action.comp_hom, Action.tensorHom_hom, h]
+    simp only [powerFunctorToDiagonalRepActionIso_hom_app_hom]
+    -- `toPowerRepAction_functor` and `powerFunctor_obj_V` identify the middle objects.
+    exact T.μ_comp_diagonalIso_hom V W
 
-/-- The isomorphisms `toDiagonalRepActionIso` respect the comparisons for the maps of finite types,
-as an equation between underlying morphisms in `E`. -/
-theorem pullbackIso_comp_toDiagonalRepActionIso (f : I → J) (V : PowerRep R H I) :
+/-- The isomorphisms `powerFunctorToDiagonalRepActionIso` respect the comparisons for the maps of
+finite types, as an equation between underlying morphisms in `E`. -/
+theorem pullbackIso_hom_comp_powerFunctorToDiagonalRepActionIso_hom (f : I → J)
+    (V : PowerRep R H I) :
     ((T.toDiagonalRepAction.toPowerRepAction.pullbackIso f).hom.app V).hom ≫
-        ((T.toDiagonalRepActionIso I).hom.app V).hom =
-      ((T.toDiagonalRepActionIso J).hom.app ((repPullbackProjective R H f).obj V)).hom ≫
-        ((T.pullbackIso f).hom.app V).hom :=
-  T.map_diagonalComp_comp_diagonalIso_hom f V
+        ((T.powerFunctorToDiagonalRepActionIso I).hom.app V).hom =
+      ((T.powerFunctorToDiagonalRepActionIso J).hom.app ((repPullbackProjective R H f).obj V)).hom ≫
+        ((T.pullbackIso f).hom.app V).hom := by
+  have h := T.toDiagonalRepAction.powerFunctorPullbackIso_hom_app_hom f V
+  simp only [powerFunctorToDiagonalRepActionIso_hom_app_hom]
+  -- By `toPowerRepAction_pullbackIso`, the first morphism is the left side of `h`. It is not
+  -- rewritten, because its type contains the functors of `toPowerRepAction`.
+  exact (congrArg (· ≫ (T.diagonalIso V).hom) h).trans
+    (T.map_diagonalComp_comp_diagonalIso_hom f V)
 
 end PowerRepAction
 
@@ -602,54 +597,78 @@ namespace DiagonalRepAction
 variable (D : DiagonalRepAction R H Γ E) {I : Type} [Finite I]
 
 /-- The functor for one point of the coherent action that `D` defines is the functor of `D`. -/
-noncomputable def toPowerRepActionIso :
+noncomputable def functorToPowerRepActionIso :
     D.toPowerRepAction.toDiagonalRepAction.functor ≅ D.functor :=
-  NatIso.ofComponents (fun V ↦ D.functor.mapIso ((PowerRep.diagonalUnit R H).app V))
-    fun a ↦ (Functor.whiskerRight (PowerRep.diagonalUnit R H).hom D.functor).naturality a
+  -- By `toDiagonalRepAction_functor` and `Functor.toAction_comp_forget`, the first functor is
+  -- `PowerRep.diagonal R H Unit ⋙ D.functor`.
+  Functor.isoWhiskerRight (PowerRep.diagonalUnit R H) D.functor ≪≫ D.functor.leftUnitor
 
-/-- The components of `toPowerRepActionIso` are the values of the functor of `D` at
+/-- The components of `functorToPowerRepActionIso` are the values of the functor of `D` at
 `PowerRep.diagonalUnit`. -/
 @[simp]
-theorem toPowerRepActionIso_hom_app (V : PowerRep R H Unit) :
-    D.toPowerRepActionIso.hom.app V = D.functor.map ((PowerRep.diagonalUnit R H).hom.app V) :=
-  (rfl)
+theorem functorToPowerRepActionIso_hom_app (V : PowerRep R H Unit) :
+    D.functorToPowerRepActionIso.hom.app V =
+      D.functor.map ((PowerRep.diagonalUnit R H).hom.app V) := by
+  have h : (Functor.isoWhiskerRight (PowerRep.diagonalUnit R H) D.functor ≪≫
+      D.functor.leftUnitor).hom.app V = D.functor.map ((PowerRep.diagonalUnit R H).hom.app V) := by
+    simp
+  -- The definition of `functorToPowerRepActionIso` unfolds. `simp` cannot do this step, because the
+  -- type of the isomorphism contains `toDiagonalRepAction`.
+  exact h
 
-/-- The components of the inverse of `toPowerRepActionIso` are the values of the functor of `D` at
-the inverse of `PowerRep.diagonalUnit`. -/
+/-- The components of the inverse of `functorToPowerRepActionIso` are the values of the functor of
+`D` at the inverse of `PowerRep.diagonalUnit`. -/
 @[simp]
-theorem toPowerRepActionIso_inv_app (V : PowerRep R H Unit) :
-    D.toPowerRepActionIso.inv.app V = D.functor.map ((PowerRep.diagonalUnit R H).inv.app V) :=
-  (rfl)
+theorem functorToPowerRepActionIso_inv_app (V : PowerRep R H Unit) :
+    D.functorToPowerRepActionIso.inv.app V =
+      D.functor.map ((PowerRep.diagonalUnit R H).inv.app V) := by
+  have h : (Functor.isoWhiskerRight (PowerRep.diagonalUnit R H) D.functor ≪≫
+      D.functor.leftUnitor).inv.app V = D.functor.map ((PowerRep.diagonalUnit R H).inv.app V) := by
+    simp
+  -- The definition of `functorToPowerRepActionIso` unfolds. `simp` cannot do this step, because the
+  -- type of the isomorphism contains `toDiagonalRepAction`.
+  exact h
 
-/-- The isomorphism `toPowerRepActionIso` is monoidal. -/
-instance isMonoidal_toPowerRepActionIso_hom :
-    NatTrans.IsMonoidal D.toPowerRepActionIso.hom where
+/-- The isomorphism `functorToPowerRepActionIso` is monoidal. -/
+instance isMonoidal_functorToPowerRepActionIso_hom :
+    NatTrans.IsMonoidal D.functorToPowerRepActionIso.hom where
+  -- The final `exact` in both parts unfolds `functorToPowerRepActionIso` to the composite in `h`.
   unit := by
+    have hε : ε D.toPowerRepAction.toDiagonalRepAction.functor =
+        ε (PowerRep.diagonal R H Unit ⋙ D.functor) :=
+      (Action.comp_forget_ε (D.powerFunctor Unit)).trans (D.powerFunctor_ε_hom Unit)
     have h := NatTrans.IsMonoidal.unit
-      (τ := Functor.whiskerRight (PowerRep.diagonalUnit R H).hom D.functor)
-    exact (congrArg
-      (· ≫ D.functor.map ((PowerRep.diagonalUnit R H).hom.app (𝟙_ (PowerRep R H Unit))))
-      ((comp_forget_ε (D.powerFunctor Unit)).trans (D.powerFunctor_ε_hom Unit))).trans
-        (h.trans (id_comp_ε D.functor))
+      (τ := Functor.whiskerRight (PowerRep.diagonalUnit R H).hom D.functor ≫
+        D.functor.leftUnitor.hom)
+    rw [hε]
+    exact h
   tensor V W := by
+    have hμ : μ D.toPowerRepAction.toDiagonalRepAction.functor V W =
+        μ (PowerRep.diagonal R H Unit ⋙ D.functor) V W :=
+      (Action.comp_forget_μ (D.powerFunctor Unit) V W).trans (D.powerFunctor_μ_hom Unit V W)
     have h := NatTrans.IsMonoidal.tensor
-      (τ := Functor.whiskerRight (PowerRep.diagonalUnit R H).hom D.functor) V W
-    exact (congrArg (· ≫ D.functor.map ((PowerRep.diagonalUnit R H).hom.app (V ⊗ W)))
-      ((comp_forget_μ (D.powerFunctor Unit) V W).trans (D.powerFunctor_μ_hom Unit V W))).trans
-        (h.trans (congrArg ((D.functor.map ((PowerRep.diagonalUnit R H).hom.app V) ⊗ₘ
-          D.functor.map ((PowerRep.diagonalUnit R H).hom.app W)) ≫ ·) (id_comp_μ D.functor V W)))
+      (τ := Functor.whiskerRight (PowerRep.diagonalUnit R H).hom D.functor ≫
+        D.functor.leftUnitor.hom) V W
+    rw [hμ]
+    exact h
 
-/-- The isomorphism `toPowerRepActionIso` respects the actions of the powers of `Γ`. -/
-theorem ρ_comp_toPowerRepActionIso (V : PowerRep R H I) (γ : I → Γ) :
+/-- The isomorphism `functorToPowerRepActionIso` respects the actions of the powers of `Γ`. -/
+theorem ρ_comp_functorToPowerRepActionIso_hom (V : PowerRep R H I) (γ : I → Γ) :
     (D.toPowerRepAction.toDiagonalRepAction.ρ I V γ).asHom ≫
-        D.toPowerRepActionIso.hom.app ((PowerRep.diagonal R H I).obj V) =
-      D.toPowerRepActionIso.hom.app ((PowerRep.diagonal R H I).obj V) ≫ (D.ρ I V γ).asHom := by
-  have h : (D.toPowerRepAction.diagonalIso V).hom =
-      D.toPowerRepActionIso.hom.app ((PowerRep.diagonal R H I).obj V) :=
-    congrArg D.functor.map (PowerRep.diagonalComp_unit_hom_app R H V)
-  exact (congrArg ((D.toPowerRepAction.diagonalρ V γ).asHom ≫ ·) h).symm.trans
-    ((D.toPowerRepAction.diagonalρ_comp_diagonalIso_hom V γ).trans
-      (congrArg (· ≫ (D.ρ I V γ).asHom) h))
+        D.functorToPowerRepActionIso.hom.app ((PowerRep.diagonal R H I).obj V) =
+      D.functorToPowerRepActionIso.hom.app ((PowerRep.diagonal R H I).obj V) ≫
+        (D.ρ I V γ).asHom := by
+  have h := D.powerFunctorPullbackIso_hom_app_hom (fun _ : I ↦ ()) V
+  rw [PowerRep.diagonalComp_unit_hom_app, ← functorToPowerRepActionIso_hom_app] at h
+  -- By `toPowerRepAction_pullbackIso`, the left side of `h` is the underlying morphism of the
+  -- comparison of `D.toPowerRepAction`. It is not rewritten, because its type contains the functors
+  -- of `toPowerRepAction`.
+  have h' : (D.toPowerRepAction.diagonalIso V).hom =
+      D.functorToPowerRepActionIso.hom.app ((PowerRep.diagonal R H I).obj V) :=
+    (D.toPowerRepAction.diagonalIso_hom V).trans h
+  rw [PowerRepAction.toDiagonalRepAction_ρ, ← h']
+  -- `toPowerRepAction_functor` and `powerFunctor_obj_ρ` identify the action on the right side.
+  exact D.toPowerRepAction.diagonalρ_comp_diagonalIso_hom V γ
 
 end DiagonalRepAction
 
