@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.NumberTheory.Ostrowski
+import Mathlib.Algebra.Ring.Semireal.Basic
 import Mathlib.Analysis.Complex.Order
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.Complex.NormSq
 
@@ -135,6 +138,9 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   equivalent to a nonarchimedean absolute value.
 * `NumberField.IsTotallyReal.instIsEmptyIsComplex`: a totally real field has no complex infinite
   places.
+* `NumberField.InfinitePlace.IsReal.isFormallyReal`: a field with a real place is formally real.
+* `NumberField.IsTotallyReal.isFormallyReal`: a totally real field with an infinite place, such as
+  a totally real number field, is formally real.
 -/
 
 public section
@@ -171,6 +177,18 @@ theorem InfinitePlace.re_apply_eq_re_embedding {φ : K →+* ℂ} {w : InfiniteP
 instance IsTotallyReal.instIsEmptyIsComplex [IsTotallyReal K] :
     IsEmpty {w : InfinitePlace K // w.IsComplex} :=
   ⟨fun w ↦ not_isReal_iff_isComplex.mpr w.property (IsTotallyReal.isReal w.val)⟩
+
+/-- **A field with a real place is formally real.** -/
+theorem InfinitePlace.IsReal.isFormallyReal {w : InfinitePlace K} (hw : w.IsReal) :
+    IsFormallyReal K := by
+  have : IsSemireal K := .of_ringHom (InfinitePlace.embedding_of_isReal hw)
+  infer_instance
+
+/-- **A totally real field with an infinite place is formally real.** Every number field has an
+infinite place, so this applies to every totally real number field. -/
+instance IsTotallyReal.isFormallyReal [Nonempty (InfinitePlace K)] [IsTotallyReal K] :
+    IsFormallyReal K :=
+  (IsTotallyReal.isReal (Classical.arbitrary (InfinitePlace K))).isFormallyReal
 
 /-- **An extension of a totally real field unramified at infinity is totally real.** If every
 infinite place of `K` is unramified over a totally real field `k`, then every infinite place of

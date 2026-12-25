@@ -5,20 +5,42 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Integrality
-import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Differential
+public import Mathlib.Algebra.Ring.IsFormallyReal
+-- Proof-only: anti-self-dual endomorphisms square to minus their degree.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
+import TauCeti.Algebra.Ring.IsFormallyReal
+-- Proof-only: a formally real field has characteristic zero.
+import Mathlib.Algebra.Ring.Semireal.Basic
 
 /-!
-# Rational endomorphisms of elliptic curves
+# Endomorphisms of elliptic curves over formally real fields
 
-The differential scalar embeds the endomorphism ring of an elliptic curve over `ℚ` into `ℚ`,
-and each scalar in its image is integral over the integers. Thus every endomorphism defined
-over `ℚ` is multiplication by a unique integer, including for curves with geometric complex
-multiplication (`WeierstrassCurve.rat_intCastRingHom_bijective`).
+Let `W` be an elliptic curve over a field `K` and `f` an endomorphism of `W`, acting on the
+invariant differential by the scalar `[f] ∈ K` (`WeierstrassCurve.endDifferentialRingHom`). If
+`[f]` lies in a formally real field `F ⊆ K`, then `f` is multiplication by an integer. Indeed
+`u = f - f̂` is anti-self-dual, so `u² = -deg u`, and `[u] = 2[f] - t` lies in `F`, where `t` is the
+trace of `f`. In a formally real field `[u]² + deg u = 0` forces `deg u = 0`, so `f` is self-dual,
+hence an integer (`TauCeti.Isogeny.Hom.dual_eq_self_iff`).
+
+Thus every endomorphism defined over a formally real field, such as `ℚ`, `ℝ` or a totally real
+number field, is multiplication by a unique integer, including for curves with geometric complex
+multiplication (`WeierstrassCurve.intCastRingHom_bijective_of_isFormallyReal`). Read the other way,
+the differential scalar of a geometric endomorphism which is not an integer never lies in a
+formally real field. Informally, this is why a CM field is not contained in a totally real field;
+that statement about fields is not formalised here.
+
+## Main results
+
+* `WeierstrassCurve.mem_range_intCast_of_endDifferentialRingHom_mem_range`: an endomorphism whose
+  differential scalar lies in a formally real field is an integer.
+* `WeierstrassCurve.intCastRingHom_bijective_of_isFormallyReal`: the endomorphisms of an elliptic
+  curve over a formally real field are the integers.
 
 ## References
 
 * J. H. Silverman, *The Arithmetic of Elliptic Curves*, III.5 and III.6.
+* J. H. Silverman, *Advanced Topics in the Arithmetic of Elliptic Curves*, GTM 151, II.1.1.
 -/
 
 public section
@@ -27,13 +49,43 @@ open TauCeti.Isogeny
 
 namespace WeierstrassCurve
 
-/-- Every endomorphism defined over `ℚ` of an elliptic curve over `ℚ` is multiplication by a
-unique integer. This includes curves with geometric complex multiplication. -/
-theorem rat_intCastRingHom_bijective (E : WeierstrassCurve ℚ) [E.IsElliptic] :
-    Function.Bijective (Int.castRingHom (Hom E.toAffine E.toAffine)) := by
-  refine ⟨Int.cast_injective, fun f ↦ ?_⟩
-  obtain ⟨n, hn⟩ := IsIntegrallyClosed.isIntegral_iff.mp (isIntegral_endDifferentialRingHom E f)
-  refine ⟨n, endDifferentialRingHom_injective E ?_⟩
-  simpa only [Int.coe_castRingHom, map_intCast, algebraMap_int_eq] using hn
+/-- **An endomorphism whose differential scalar lies in a formally real field is an integer.** If
+the scalar `[f]` by which an endomorphism `f` of an elliptic curve over `K` acts on the invariant
+differential lies in the image of a formally real field `F`, then `f` is multiplication by an
+integer. -/
+theorem mem_range_intCast_of_endDifferentialRingHom_mem_range {F K : Type*} [Field F] [Field K]
+    [Algebra F K] [IsFormallyReal F] (W : WeierstrassCurve K) [W.IsElliptic]
+    {f : Hom W.toAffine W.toAffine} (hf : endDifferentialRingHom W f ∈ Set.range (algebraMap F K)) :
+    f ∈ Set.range ((↑) : ℤ → Hom W.toAffine W.toAffine) := by
+  obtain ⟨a, ha⟩ := hf
+  set t := QuadraticMap.polar (fun h : Hom W.toAffine W.toAffine ↦ (h.degree : ℤ)) f 1 with ht
+  -- `u = f - f̂` is anti-self-dual, with scalar `[u] = 2a - t ∈ F`
+  have hu := Hom.mul_self_eq_neg_degree_of_dual_eq_neg (x := f - f.dual)
+    (by rw [Hom.dual_sub, Hom.dual_dual, neg_sub])
+  have hsu : endDifferentialRingHom W (f - f.dual) = algebraMap F K (2 * a - t) := by
+    rw [Hom.dual_eq_polar_smul_one_sub f, ← ht]
+    simp only [map_sub, map_mul, map_ofNat, map_intCast, ha, zsmul_eq_mul, mul_one]
+    ring
+  have hK := congrArg (endDifferentialRingHom W) hu
+  rw [map_mul, hsu] at hK
+  -- so `[u]² + deg u = 0` in `F`, which forces `deg u = 0`
+  have hF : (2 * a - t) * (2 * a - t) + ((f - f.dual).degree : F) = 0 :=
+    (algebraMap F K).injective (by simpa [eq_neg_iff_add_eq_zero] using hK)
+  have hdeg : ((f - f.dual).degree : F) = 0 := by
+    simpa only [IsFormallyReal.eq_zero_of_mul_self_add (IsSumSq.natCast _) hF, zero_mul,
+      zero_add] using hF
+  have hself := sub_eq_zero.mp ((Hom.degree_eq_zero_iff _).mp (Nat.cast_eq_zero.mp hdeg))
+  exact Hom.dual_eq_self_iff.mp hself.symm
+
+/-- **The endomorphisms of an elliptic curve over a formally real field are the integers**: every
+endomorphism defined over a formally real field such as `ℚ`, `ℝ` or a totally real number field is
+multiplication by a unique integer. This includes curves with geometric complex
+multiplication. -/
+theorem intCastRingHom_bijective_of_isFormallyReal {K : Type*} [Field K] [IsFormallyReal K]
+    (W : WeierstrassCurve K) [W.IsElliptic] :
+    Function.Bijective (Int.castRingHom (Hom W.toAffine W.toAffine)) :=
+  ⟨Int.cast_injective, fun f ↦ by
+    simpa only [Set.mem_range, eq_intCast] using
+      mem_range_intCast_of_endDifferentialRingHom_mem_range (F := K) W (f := f) ⟨_, rfl⟩⟩
 
 end WeierstrassCurve
