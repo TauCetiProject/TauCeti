@@ -29,13 +29,15 @@ filtered modules is filtered as soon as the tensor products of the factors are.
 ## Main results
 
 * `TauCeti.ExactStructure.hasFiniteFlag.map`: images under a conflation-exact functor.
-* `TauCeti.ExactStructure.hasFiniteFlag_op_iff`: filtrations in the opposite category.
+* `TauCeti.ExactStructure.hasFiniteFlag_op_iff` and
+  `TauCeti.ExactStructure.hasFiniteFlag_ofObj_op_iff`: filtrations in the opposite category.
 * `TauCeti.ExactStructure.hasFiniteFlag.unop_map`: images under a conflation-exact contravariant
   functor.
 * `TauCeti.ExactStructure.hasFiniteFlag.tensor`: tensor products.
 * `TauCeti.ExactStructure.hasFiniteFlag.map_abelian`,
   `TauCeti.ExactStructure.hasFiniteFlag.unop_map_abelian`,
   `TauCeti.ExactStructure.hasFiniteFlag_abelian_op_iff`,
+  `TauCeti.ExactStructure.hasFiniteFlag_abelian_ofObj_op_iff`,
   `TauCeti.ExactStructure.hasFiniteFlag.tensor_abelian`: the case of abelian categories.
 -/
 
@@ -75,6 +77,14 @@ theorem hasFiniteFlag_op_iff {P : ObjectProperty C} {X : Cᵒᵖ} :
       (fun hZ => ObjectProperty.prop_of_isZero _ hZ.op) fun {S} hS ih h₃ => ?_
     exact (isExtensionClosed_hasFiniteFlag _ _).prop_X₂ ((E.op_conflation_op_iff S).mpr hS)
       (le_hasFiniteFlag _ _ _ ((P.op_iff _).mpr h₃)) ih
+
+/-- An object of `Cᵒᵖ` has a finite filtration for `E.op` whose factors are opposites of the `Θ(i)`
+if and only if the underlying object has a finite filtration for `E` with factors `Θ(i)`. -/
+@[simp]
+theorem hasFiniteFlag_ofObj_op_iff {ι : Type*} {Θ : ι → C} {X : Cᵒᵖ} :
+    E.op.hasFiniteFlag (ObjectProperty.ofObj fun i => Opposite.op (Θ i)).isoClosure X ↔
+      E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X.unop := by
+  rw [← ObjectProperty.op_ofObj, ← ObjectProperty.op_isoClosure, hasFiniteFlag_op_iff]
 
 /-- A conflation-exact contravariant functor maps an object with a finite filtration with factors in
 `P` to an object with a finite filtration with factors in `Q`, if it maps `P` to `Q`. -/
@@ -126,6 +136,15 @@ if and only if the underlying object has a finite filtration with factors in `P`
 theorem hasFiniteFlag_abelian_op_iff {P : ObjectProperty C} {X : Cᵒᵖ} :
     (abelian Cᵒᵖ).hasFiniteFlag P.op X ↔ (abelian C).hasFiniteFlag P X.unop := by
   rw [← op_abelian, hasFiniteFlag_op_iff]
+
+/-- An object of the opposite of an abelian category has a finite filtration whose factors are
+opposites of the `Θ(i)` if and only if the underlying object has a finite filtration with factors
+`Θ(i)`. -/
+@[simp]
+theorem hasFiniteFlag_abelian_ofObj_op_iff {ι : Type*} {Θ : ι → C} {X : Cᵒᵖ} :
+    (abelian Cᵒᵖ).hasFiniteFlag (ObjectProperty.ofObj fun i => Opposite.op (Θ i)).isoClosure X ↔
+      (abelian C).hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X.unop := by
+  rw [← op_abelian, hasFiniteFlag_ofObj_op_iff]
 
 /-- If `X ⊗ Y` has a finite filtration with factors in `R` for all `X` in `P` and `Y` in `Q`, then
 so does `M ⊗ N` whenever `M` has a finite filtration with factors in `P` and `N` has one with

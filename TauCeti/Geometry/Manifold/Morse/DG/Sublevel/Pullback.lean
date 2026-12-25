@@ -61,10 +61,14 @@ three pullbacks form a morphism of the short exact sequences of the two pairs
 of the cohomology long exact sequences of the pairs
 (`δ_comp_homologyMap_dgMorseStrictSuperlevelCochainPullbackHom`).
 
-These are the cochain pullbacks of pairs from which the relative Umkehr maps of sublevel pairs are
-built, through the Poincaré–Lefschetz dualities of
-`TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Lefschetz`; those Umkehr maps are not
-constructed here.
+On the underlying families both are given by the formula of the cochain pullback, with the sum over
+the critical points of `f₁` on the relevant side of `b`
+(`twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f`,
+`twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f`).
+
+Conjugated by the Poincaré–Lefschetz dualities of
+`TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Lefschetz`, these pullbacks give the relative
+Umkehr maps of sublevel pairs, in `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Relative`.
 
 The lemmas named without namespace above are in the namespace `TauCeti.IsAdaptedPseudoGradient`.
 
@@ -81,6 +85,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f`,
+  `twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f`: the pullbacks of pairs on the
+  underlying families.
 * `dgMorseStrictSuperlevelCochainShortComplex_f_comp_dgMorseCochainPullbackHom`,
   `dgMorseStrictSuperlevelCochainShortComplex_g_comp_dgMorseSublevelCochainPullbackHom`: the
   pullbacks of pairs commute with the inclusions and the projections.
@@ -254,6 +261,68 @@ theorem dgMorseSublevelCochainPullbackHom_def (𝓕 : DGLocalSystem Y y₀ R) :
             (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₀ hdense₀ hθ₀ hc₀ S₀
               a))).twistedCochainComplexRestrictScalarsObjIso (loopChainMap R g hg) 𝓕).inv :=
   (rfl)
+
+open TwistingCocycle in
+/-- **The cochain pullback relative to the sublevels on the underlying families**: it sends a family
+`u` on the critical points of `f₁` above `b` to the family on the critical points of `f₀` above `a`
+whose value at `x` is `Σ_z u z · νᵀ z x`, the sum over the critical points `z` above `b` of the
+right action of the entries of the cochain continuation cocycle `νᵀ`, read in the pulled-back
+coefficients. -/
+theorem twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f
+    (𝓕 : DGLocalSystem Y y₀ R) (n : ℤ)
+    (u : (hX₁.dgMorseStrictSuperlevelCochainComplex hf₁ hdense₁ hθ hc₁ S₁ b 𝓕).X n) :
+    (twistedCochainComplexXEquiv _ _ ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule n
+        (((hX₀.dgMorseStrictSuperlevelCochainPullbackHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+          hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕).f n).hom u) :
+          {x : criticalPoints 𝓘(ℝ, E) f₀ | a < f₀ x} → (DGLocalSystem.pullback R g hg).obj 𝓕) =
+      fun x : {x : criticalPoints 𝓘(ℝ, E) f₀ | a < f₀ x} ↦
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕).symm
+        (∑ z : {z : criticalPoints 𝓘(ℝ, E') f₁ | b < f₁ z}, MulOpposite.op
+            ((hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+              hg H Tm T).ν z x) •
+          (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule n u :
+            {z : criticalPoints 𝓘(ℝ, E') f₁ | b < f₁ z} → 𝓕) z) := by
+  -- The composite is read factor by factor, applied as terms: the restricted DG Morse cochain
+  -- complexes unfold to twisted complexes only at default transparency.
+  refine (twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_inv_f
+    (loopChainMap R g hg) _ 𝓕 n _).trans ?_
+  funext x
+  refine congrArg _ ((congrFun (ContinuationCocycle.continuationHom_f_apply _ 𝓕.isDGRightModule n
+    _) x).trans ?_)
+  rw [ContinuationCocycle.ofEq_ν, continuationMap_kronecker]
+  refine (congrFun (ContinuationCocycle.continuationHom_f_apply _ 𝓕.isDGRightModule n u) x).trans ?_
+  simp only [continuationMap_apply, ContinuationCocycle.restrictSubcomplex_ν]
+
+open TwistingCocycle in
+/-- **The cochain pullback of the sublevels on the underlying families**: it sends a family `u` on
+the critical points of `f₁` at or below `b` to the family on the critical points of `f₀` at or below
+`a` whose value at `x` is `Σ_z u z · νᵀ z x`, the sum over the critical points `z` at or below `b`
+of the right action of the entries of the cochain continuation cocycle `νᵀ`, read in the pulled-back
+coefficients. -/
+theorem twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f
+    (𝓕 : DGLocalSystem Y y₀ R) (n : ℤ)
+    (u : (hX₁.dgMorseSublevelCochainComplex hf₁ hdense₁ hθ hc₁ S₁ b 𝓕).X n) :
+    (twistedCochainComplexXEquiv _ _ ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule n
+        (((hX₀.dgMorseSublevelCochainPullbackHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+          hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕).f n).hom u) :
+          {x : criticalPoints 𝓘(ℝ, E) f₀ | f₀ x ≤ a} → (DGLocalSystem.pullback R g hg).obj 𝓕) =
+      fun x : {x : criticalPoints 𝓘(ℝ, E) f₀ | f₀ x ≤ a} ↦
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕).symm
+        (∑ z : {z : criticalPoints 𝓘(ℝ, E') f₁ | f₁ z ≤ b}, MulOpposite.op
+            ((hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+              hg H Tm T).ν z x) •
+          (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule n u :
+            {z : criticalPoints 𝓘(ℝ, E') f₁ | f₁ z ≤ b} → 𝓕) z) := by
+  -- The composite is read factor by factor, applied as terms: the restricted DG Morse cochain
+  -- complexes unfold to twisted complexes only at default transparency.
+  refine (twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_inv_f
+    (loopChainMap R g hg) _ 𝓕 n _).trans ?_
+  funext x
+  refine congrArg _ ((congrFun (ContinuationCocycle.continuationHom_f_apply _ 𝓕.isDGRightModule n
+    _) x).trans ?_)
+  rw [ContinuationCocycle.ofEq_ν, continuationMap_kronecker]
+  refine (congrFun (ContinuationCocycle.continuationHom_f_apply _ 𝓕.isDGRightModule n u) x).trans ?_
+  simp only [continuationMap_apply, ContinuationCocycle.restrictQuotient_ν]
 
 variable [DecidableEq (criticalPoints 𝓘(ℝ, E') f₁)]
 
