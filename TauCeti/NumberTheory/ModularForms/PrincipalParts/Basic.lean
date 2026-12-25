@@ -45,6 +45,8 @@ cutoff.
   gauged components of a weak form are meromorphic at the cusp.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.hasSum_gaugeCoeff`: the
   expansion of each component in the gauge `η` converges to that component.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugeCoeffLinearMap`: a single coefficient as
+  a linear functional on weak forms.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugePrincipalMap`: the linear map `P_η`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.ker_gaugePrincipalMap`: `ker P_η = M^(η + 1)`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.cutoffCoordinates`: principal parts of pole
@@ -450,6 +452,20 @@ theorem hasSum_gaugeCoeff (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η
 
 end IsVectorWeakForm
 
+/-- The coefficient `a_F(n)` of the `j`-th component in the gauge of an exponent `η`, as a linear
+functional on weak forms. -/
+def gaugeCoeffLinearMap (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η)
+    (j : ι) (n : ℤ) : vectorWeakForms k ρ →ₗ[ℂ] ℂ where
+  toFun F := gaugeCoeff η F j n
+  map_add' F G := gaugeCoeff_add (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j)
+    (G.property.meromorphicAt_cuspFunction_gaugeComponent hη j) n
+  map_smul' c F := gaugeCoeff_smul (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j) c n
+
+@[simp]
+theorem gaugeCoeffLinearMap_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    (hη : IsExponent ρ η) (j : ι) (n : ℤ) (F : vectorWeakForms k ρ) :
+    gaugeCoeffLinearMap k ρ η hη j n F = gaugeCoeff η F j n := (rfl)
+
 /-! ### The principal-part map and its kernel -/
 
 /-- The inclusive principal-part map `P_η` on vector-valued weak forms, for an exponent `η`: in
@@ -476,6 +492,18 @@ theorem gaugePrincipalMap_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η :
     (F : vectorWeakForms k ρ) (j : ι) (n : ℕ) :
     gaugePrincipalMap k ρ η hη F j n = gaugeCoeff η F j (-n) := by
   rw [coe_gaugePrincipalMap, gaugePrincipalPart_apply]
+
+/-- For an exponent `η`, the degree-`m` part of the inclusive principal part in the gauge
+`η + ⌊-Re η⌋` is the coefficient at the index `⌊-Re η_j⌋ - m` in the gauge `η`. As `m` runs over the
+natural numbers, these are the coefficients at the exponents `η_j + n` with nonpositive real
+part. -/
+theorem gaugePrincipalMap_add_floor_neg_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    (hη : IsExponent ρ η) (F : vectorWeakForms k ρ) (j : ι) (m : ℕ) :
+    gaugePrincipalMap k ρ _ (hη.add_intCast fun i ↦ ⌊-(η i).re⌋) F j m =
+      gaugeCoeff η F j (⌊-(η j).re⌋ - m) := by
+  rw [gaugePrincipalMap_apply,
+    gaugeCoeff_add_intCast (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j)
+      (fun i ↦ ⌊-(η i).re⌋), neg_add_eq_sub]
 
 /-- The space `M^η_k(ρ)` of weak forms whose coefficients in the gauge `η` vanish in every
 negative degree. -/
