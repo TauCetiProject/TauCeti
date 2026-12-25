@@ -288,8 +288,7 @@ theorem logTranslationQuotientFundamentalGroupEquiv_map_torusFamilyPuncturedLoop
     ⟨fun s ↦ log t₀ + (2 * π * k * s : ℝ) * I, by fun_prop⟩
     ⟨fun s ↦ v₀ + (s : ℝ) • P (ballRotationLoop t₀ k s) μ, continuous_const.add <|
       continuous_subtypeVal.smul <| (hcont μ).comp (ballRotationLoop t₀ k).continuous⟩
-    (fun s ↦ ?_) (fun s ↦ coe_torusFamilyPuncturedLoop_apply P hy₀ μ (hcont μ) k s
-      (coe_ballRotationLoop_apply t₀ k s)) ?_ ?_
+    (fun s ↦ ?_) (coe_torusFamilyPuncturedLoop_apply P hy₀ μ (hcont μ) k) ?_ ?_
   · rw [ContinuousMap.coe_mk, Complex.exp_add, exp_log ht₀]
     exact (coe_ballRotationLoop_apply t₀ k s).symm
   · simp only [ContinuousMap.coe_mk, Set.Icc.coe_zero, Set.Icc.coe_one]

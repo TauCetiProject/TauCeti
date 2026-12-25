@@ -319,6 +319,7 @@ noncomputable def logTranslationQuotientHomotopyEquiv :
 theorem logTranslationQuotientHomotopyEquiv_toFun :
     (logTranslationQuotientHomotopyEquiv P l hcont hinj hu₀).toFun =
       logTranslationQuotientRetraction P l hcont hinj u₀ :=
+  -- The equivalence is `e.symm`, whose forward map is by definition the homotopy inverse of `e`.
   HomotopyEquiv.ofDeformationRetraction_invFun ..
 
 /-- The homotopy inverse of `TauCeti.logTranslationQuotientHomotopyEquiv` is the inclusion of the
@@ -327,6 +328,7 @@ multiple fibre. -/
 theorem logTranslationQuotientHomotopyEquiv_invFun :
     (logTranslationQuotientHomotopyEquiv P l hcont hinj hu₀).invFun =
       logTranslationQuotientCentralInclusion P l hu₀ :=
+  -- The equivalence is `e.symm`, whose homotopy inverse is by definition the forward map of `e`.
   HomotopyEquiv.ofDeformationRetraction_toFun ..
 
 /-- **The inclusion of the multiple fibre is a homotopy equivalence.** The homotopy equivalence
@@ -367,13 +369,7 @@ theorem coe_torusFamilyLogMultipleFiberInclusionHomotopyEquiv :
   funext x
   induction x using Quotient.inductionOn with | h x =>
   induction x using Quotient.inductionOn with | h v =>
-  rw [torusFamilyLogMultipleFiberInclusionHomotopyEquiv, HomotopyEquiv.trans_apply,
-    Homeomorph.coe_toHomotopyEquiv, Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph_mk,
-    ← HomotopyEquiv.coe_invFun, logTranslationQuotientHomotopyEquiv_invFun,
-    logTranslationQuotientCentralInclusion_mk]
-  exact ((MulActionHom.orbitRelQuotientMap_mk _ _).trans
-    (congrArg _ ((congrFun (coe_torusFamilyFiberMulActionHom _ _ _ _ _ _ _ _ _ _) _).trans
-      (torusFamilyFiberMap_mk _ _ _)))).symm
+  simp [torusFamilyLogMultipleFiberInclusionHomotopyEquiv, ← HomotopyEquiv.coe_invFun]
 
 /-- The homotopy inverse of `TauCeti.torusFamilyLogMultipleFiberInclusionHomotopyEquiv` sends
 `[[z, v]]` to `[[T v]]`, for the period parallel transport `T` from `z ^ m` to the centre. -/
@@ -390,11 +386,8 @@ theorem torusFamilyLogMultipleFiberInclusionHomotopyEquiv_symm_mk
   let _ := periodAddAction (powPullbackPeriod m r P)
   let _ := logTranslationMulAction P l
   let _ := logTranslationFiberMulAction P l hu₀
-  rw [torusFamilyLogMultipleFiberInclusionHomotopyEquiv, HomotopyEquiv.trans_symm_apply,
-    HomotopyEquiv.symm_symm, logTranslationQuotientHomotopyEquiv_toFun,
-    logTranslationQuotientRetraction_mk, ← Homeomorph.symm_toHomotopyEquiv,
-    Homeomorph.coe_toHomotopyEquiv,
-    Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph_symm_mk]
+  simp [torusFamilyLogMultipleFiberInclusionHomotopyEquiv, HomotopyEquiv.trans_symm_apply,
+    ← Homeomorph.symm_toHomotopyEquiv]
 
 end Retraction
 

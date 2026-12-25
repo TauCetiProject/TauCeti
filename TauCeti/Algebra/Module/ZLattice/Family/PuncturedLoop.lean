@@ -24,6 +24,8 @@ which winds `k` times around the puncture. The loops with `k = 0` are the loops 
 
 * `TauCeti.torusFamilyPuncturedLoop`: the loop in `Y*` attached to `μ` and `k`.
 * `TauCeti.coe_torusFamilyPuncturedLoop_apply`: its values.
+* `TauCeti.coe_torusFamilyPuncturedLoop_apply_of_eq`: its value at a parameter `s`, written with a
+  given point of the disc equal to `t(s)`.
 -/
 
 public section
@@ -76,9 +78,20 @@ noncomputable def torusFamilyPuncturedLoop {t₀ : Metric.ball (0 : ℂ) R} {v�
       refine Subtype.ext (Quotient.sound ((mem_orbit_periodAddAction_iff P).2 ?_))
       simp }
 
+/-- The value of the standard loop at `s`. -/
+@[simp]
+theorem coe_torusFamilyPuncturedLoop_apply {t₀ : Metric.ball (0 : ℂ) R} {v₀ : E}
+    (hy₀ : letI := periodAddAction P
+      ((torusFamilyProjection P (Quotient.mk _ (t₀, v₀)) : Metric.ball (0 : ℂ) R) : ℂ) ≠ 0)
+    (μ : Λ) (hμ : Continuous fun t ↦ P t μ) (k : ℤ) (s : unitInterval) :
+    letI := periodAddAction P
+    (torusFamilyPuncturedLoop P hy₀ μ hμ k s).val =
+      Quotient.mk _ (ballRotationLoop t₀ k s, v₀ + (s : ℝ) • P (ballRotationLoop t₀ k s) μ) :=
+  (rfl)
+
 /-- The value of the standard loop at `s`, for any point `t` of the disc equal to
 `t₀ exp (2πi k s)`. -/
-theorem coe_torusFamilyPuncturedLoop_apply {t₀ t : Metric.ball (0 : ℂ) R} {v₀ : E}
+theorem coe_torusFamilyPuncturedLoop_apply_of_eq {t₀ t : Metric.ball (0 : ℂ) R} {v₀ : E}
     (hy₀ : letI := periodAddAction P
       ((torusFamilyProjection P (Quotient.mk _ (t₀, v₀)) : Metric.ball (0 : ℂ) R) : ℂ) ≠ 0)
     (μ : Λ) (hμ : Continuous fun t ↦ P t μ) (k : ℤ) (s : unitInterval)
@@ -88,6 +101,6 @@ theorem coe_torusFamilyPuncturedLoop_apply {t₀ t : Metric.ball (0 : ℂ) R} {v
       Quotient.mk _ (t, v₀ + (s : ℝ) • P t μ) := by
   obtain rfl : t = ballRotationLoop t₀ k s :=
     Subtype.ext (ht.trans (coe_ballRotationLoop_apply t₀ k s).symm)
-  rfl
+  exact coe_torusFamilyPuncturedLoop_apply P hy₀ μ hμ k s
 
 end TauCeti

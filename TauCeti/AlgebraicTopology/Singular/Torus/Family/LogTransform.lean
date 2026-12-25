@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.ZLattice.Family.LogGauge.FundamentalGroup
+public import TauCeti.AlgebraicTopology.UniversalCover.Torus.Family.LogTransform
 public import TauCeti.AlgebraicTopology.Singular.Torus.Lattice
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 
