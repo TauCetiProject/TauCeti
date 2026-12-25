@@ -564,6 +564,14 @@ theorem sum_range_generationSize (t : PlaneTree α) :
   rw [sum_range_generationSize_eq_countP, ← length_vertices]
   exact List.countP_eq_length.2 fun u hu ↦ by simpa [Nat.lt_succ_iff] using length_le_height hu
 
+/-- A plane tree has height `0` exactly when the root is its only vertex. -/
+theorem height_eq_zero_iff {t : PlaneTree α} : t.height = 0 ↔ t.size = 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa [h] using t.sum_range_generationSize.symm
+  · obtain ⟨a, _ | ⟨s, ts⟩⟩ := t
+    · simp
+    · simp [s.size_pos.ne'] at h
+
 /-! ### Depth-first order -/
 
 /-- The vertices are listed in strictly increasing lexicographic order. -/
