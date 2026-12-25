@@ -62,11 +62,11 @@ A strong monoidal functor `F` *sends a self-duality* `ExactPairing g g` to a sel
 (`TauCeti.SendsSelfDuality`). This is the condition in universal properties of monoidal
 categories presented by self-dual generators.
 
-Since `F` commutes with right adjoint mates up to these comparisons, and mates exchange
-monomorphisms and epimorphisms in a rigid category, a strong monoidal functor from a rigid
-category to a right rigid one preserves epimorphisms as soon as it preserves monomorphisms, and
-conversely (`CategoryTheory.Functor.preservesEpimorphisms_of_preservesMonomorphisms`). So a left
-exact tensor functor between rigid abelian categories is exact.
+A strong monoidal functor from a rigid category to a right rigid one preserves epimorphisms
+exactly when it preserves monomorphisms
+(`CategoryTheory.Functor.preservesEpimorphisms_of_preservesMonomorphisms` and
+`CategoryTheory.Functor.preservesMonomorphisms_of_preservesEpimorphisms`). So a left exact tensor
+functor between rigid abelian categories is exact.
 
 The dual transfers are the forward counterparts of Mathlib's
 `CategoryTheory.hasLeftDualOfEquivalence` and `CategoryTheory.hasRightDualOfEquivalence` in
@@ -99,8 +99,7 @@ equivalence.
   `CategoryTheory.Functor.mapRightDualIso_hom_eq_rightMate`;
 * `CategoryTheory.Functor.preservesEpimorphisms_of_preservesMonomorphisms` and
   `CategoryTheory.Functor.preservesMonomorphisms_of_preservesEpimorphisms`: from a rigid category
-  to a right rigid one, `F` preserves epimorphisms exactly when it preserves monomorphisms, since
-  it commutes with right adjoint mates, which exchange the two;
+  to a right rigid one, `F` preserves epimorphisms exactly when it preserves monomorphisms;
 * `CategoryTheory.Functor.rightDualIso_eq_mapIso`: `F` carries the comparison between two right
   duals of `X` to the comparison between right duals of `F.obj X` evaluating through the images;
 * `CategoryTheory.Functor.rightDualIso_tensor_eq_mapIso`: likewise for the comparison between a
@@ -372,9 +371,7 @@ theorem mapRightDualIso_inv_naturality {X Y : C} [HasRightDual X] [HasRightDual 
 
 variable (F) in
 /-- **Duality turns left exactness into right exactness.** A strong monoidal functor from a rigid
-category to a right rigid category that preserves monomorphisms also preserves epimorphisms:
-right adjoint mates exchange epimorphisms and monomorphisms, and `F` commutes with them up to
-`F.mapRightDualIso`. -/
+category to a right rigid category that preserves monomorphisms also preserves epimorphisms. -/
 theorem preservesEpimorphisms_of_preservesMonomorphisms [LeftRigidCategory C]
     [RightRigidCategory C] [RightRigidCategory D] [F.PreservesMonomorphisms] :
     F.PreservesEpimorphisms where

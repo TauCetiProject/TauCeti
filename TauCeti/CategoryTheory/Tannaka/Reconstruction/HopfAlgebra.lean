@@ -137,14 +137,7 @@ monoidal isomorphism `α` from the forgetful functor after `E` to `ω`, both rea
 `SemimoduleCat K`.
 
 For a symmetric `C` the equivalence is symmetric monoidal. No identification of `End (𝟙_ C)`
-with `K`, no tensor generator and no right exactness of `ω` is assumed: by duality a left exact
-tensor functor between rigid categories preserves epimorphisms
-(`CategoryTheory.Functor.preservesEpimorphisms_of_preservesMonomorphisms`). The Hopf algebra is
-`(ω ⋙ forget₂ _ (ModuleCat K)).ReconstructionCoalgebra`, with its `reconstructionEquivalence`
-and `reconstructionFiberIso`. Any other such `H` is isomorphic to it as a bialgebra, compatibly
-with the equivalences (`CategoryTheory.Functor.reconstructionBialgEquiv` and
-`CategoryTheory.Functor.reconstructionCorestrictIso` in
-`TauCeti.CategoryTheory.Tannaka.Reconstruction.Points`). -/
+with `K`, no tensor generator and no right exactness of `ω` is assumed. -/
 theorem exists_hopfAlgebra_braided_equivalence_fgComoduleCat (ω : C ⥤ FGModuleCat.{u} K)
     [ω.Linear K] [ω.Faithful] [PreservesFiniteLimits ω] [ω.Braided] :
     ∃ (H : Type u) (_ : CommRing H) (_ : HopfAlgebra K H)
