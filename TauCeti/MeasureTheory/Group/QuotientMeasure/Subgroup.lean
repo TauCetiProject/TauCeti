@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.ModularCharacter.RightInvariant
+public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
+import TauCeti.MeasureTheory.Group.OrbitCutoff.ModularCharacter
 
 /-!
 # Weil's quotient measure on `H \ G`
@@ -20,8 +21,8 @@ Radon measure on `H \ G` with Weil's integration formula
 `∫_G f(g) dμ = ∫_{H \ G} ∫_H f(h g) dν(h)`, and it is invariant under right translation.
 
 The integration formula extends from compactly supported continuous functions to measurable
-functions with values in `[0, ∞]` and to integrable functions. Replacing `ν` by `c • ν` replaces
-the quotient measure by its multiple by `c⁻¹`
+functions with values in `[0, ∞]` and to integrable functions. For `0 < c < ∞`, replacing `ν` by
+`c • ν` replaces the quotient measure by its multiple by `c⁻¹`
 (`MeasureTheory.Measure.quotientMeasure_smul_left`).
 
 The hypothesis on the modular characters is necessary: if `H \ G` has any nonzero right invariant
@@ -213,9 +214,10 @@ theorem modularCharacter_coe_eq_of_smulInvariantMeasure [NeZero ρ]
   simpa [← coe_nnreal_smul, ENNReal.mul_left_inj hs_pos.ne' hs_fin.ne] using h_s
 
 omit [LocallyCompactSpace H] in
-/-- **Uniqueness of the invariant measure on `H \ G`.** Suppose that the modular characters of `G`
-and `H` agree on `H`. Every right invariant measure on `H \ G` that is finite on compact sets is a
-scalar multiple of the quotient measure. -/
+/-- **Uniqueness of the invariant measure on `H \ G`.** Every right invariant measure on `H \ G`
+that is finite on compact sets is a scalar multiple of the quotient measure. This needs no
+hypothesis on the modular characters: if they do not agree on `H`, such a measure is zero
+(`Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`). -/
 theorem exists_eq_smul_quotientMeasure [μ.IsOpenPosMeasure]
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] :
     ∃ c : ℝ≥0, ρ = c • ν.quotientMeasure μ := by

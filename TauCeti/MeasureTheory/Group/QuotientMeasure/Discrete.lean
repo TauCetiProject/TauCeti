@@ -107,6 +107,11 @@ theorem quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientL
   have h_restrict := (measurePreserving_inv μ).restrict_preimage_emb
     (MeasurableEquiv.inv G).measurableEmbedding s
   have h_mk : Measurable (Quotient.mk (orbitRel Γ G)) := measurable_quotient_mk''
+  -- Two definitional equalities are used from here on. The domain `Quotient (rightRel Γ)` of the
+  -- homeomorphism is `orbitRel.Quotient Γ G`, because `QuotientGroup.rightRel Γ` is by definition
+  -- `orbitRel Γ G`. Its codomain `G ⧸ Γ` is `orbitRel.Quotient Γ.op G`, because
+  -- `QuotientGroup.leftRel Γ` is by definition `orbitRel Γ.op G`, so the coset map
+  -- `g ↦ (g : G ⧸ Γ)` is `Quotient.mk (orbitRel Γ.op G)`.
   have h_mk_op : Measurable (Quotient.mk (orbitRel Γ.op G)) := measurable_quotient_mk''
   have h_homeo : Measurable (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ) :=
     measurable_from_quotient.2 <| by
@@ -115,6 +120,8 @@ theorem quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientL
   rw [hs.projection_respects_measure ((count : Measure Γ).quotientMeasure μ),
     Measure.map_map h_homeo h_mk, ← h_restrict.map_eq,
     Measure.map_map (h_homeo.comp h_mk) measurable_inv]
+  -- Both sides are images under maps `G → G ⧸ Γ`, one written with `leftRel Γ` and the other with
+  -- `orbitRel Γ.op G`.
   exact congrArg (Measure.map · _) (funext fun g ↦
     (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_mk Γ g⁻¹).trans
       (congrArg _ (inv_inv g)))

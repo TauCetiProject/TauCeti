@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
-public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.NNReal
 import TauCeti.Topology.Compactness.LocallyCompact
-import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
 # Quotient measures of proper actions
@@ -19,16 +18,13 @@ Let a locally compact group `H` act on a second countable locally compact Hausdo
 `H \ X` and on `X`. This file shows that both directions respect finiteness on compact sets: the
 quotient measure under the unfolding hypothesis of that file, and the unfolding if the action is
 proper. For proper actions, compactly supported continuous functions are enough to determine the
-quotient measure.
+quotient measure. A measure on `H \ X` that is finite on compact sets is then regular
+(`MeasureTheory.Measure.regular_of_isFiniteMeasureOnCompacts_orbitRel_quotient`).
 
 ## Main results
 
-* `MulAction.borelSpace_orbitRel_quotient`: the quotient σ-algebra on the orbit space of a proper
-  action is the Borel σ-algebra.
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_quotientMeasure`,
   `MeasureTheory.Measure.isFiniteMeasureOnCompacts_orbitUnfold`: finiteness on compact sets.
-* `MeasureTheory.Measure.regular_of_isFiniteMeasureOnCompacts_orbitRel_quotient`: such measures on
-  the orbit space of a proper action are regular.
 * `MeasureTheory.Measure.eq_quotientMeasure_of_integral_eq`: a measure on `H \ X`, finite on compact
   sets, for which the integration formula holds for compactly supported continuous real functions is
   the quotient measure.
@@ -47,15 +43,6 @@ open scoped ENNReal NNReal
 variable {H X : Type*} [Group H] [MulAction H X] [TopologicalSpace H] [TopologicalSpace X]
   [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X] [MeasurableSpace X]
   [BorelSpace X]
-
-/-- The quotient σ-algebra on the orbit space of a proper action on a second countable locally
-compact Hausdorff space is the Borel σ-algebra. -/
-instance MulAction.borelSpace_orbitRel_quotient [ProperSMul H X] :
-    BorelSpace (orbitRel.Quotient H X) := by
-  have : SecondCountableTopology (Quotient (orbitRel H X)) :=
-    ContinuousConstSMul.secondCountableTopology
-  have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace X
-  exact Quotient.borelSpace
 
 namespace MeasureTheory.Measure
 
@@ -131,18 +118,6 @@ theorem isFiniteMeasureOnCompacts_orbitUnfold [ProperSMul H X] [IsFiniteMeasureO
         lintegral_mono h_le
     _ ≤ ν S * ρ (Quotient.mk (orbitRel H X) '' K) := lintegral_indicator_const_le _ _
     _ < ∞ := ENNReal.mul_lt_top hS.measure_lt_top (hK.image continuous_quotient_mk').measure_lt_top
-
-omit [IsTopologicalGroup H] [MeasurableSpace H] [BorelSpace H] [MeasurableSMul₂ H X] in
-/-- On the orbit space of a proper action, a measure that is finite on compact sets is regular, so
-it is a Radon measure. -/
-theorem regular_of_isFiniteMeasureOnCompacts_orbitRel_quotient [ProperSMul H X]
-    (ρ : Measure (orbitRel.Quotient H X)) [IsFiniteMeasureOnCompacts ρ] : ρ.Regular := by
-  have h_quot : IsOpenQuotientMap (Quotient.mk (orbitRel H X)) := isOpenQuotientMap_quotientMk
-  have : LocallyCompactSpace (orbitRel.Quotient H X) := h_quot.locallyCompactSpace
-  have : SecondCountableTopology (orbitRel.Quotient H X) :=
-    ContinuousConstSMul.secondCountableTopology
-  have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace (orbitRel.Quotient H X)
-  infer_instance
 
 /-- **Uniqueness of the quotient measure, for compactly supported continuous functions.** Let `ρ`
 be a measure on the orbit space of a proper action, finite on compact sets, with

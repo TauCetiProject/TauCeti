@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.GroupTheory.Coset.SubgroupOf
-import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Integral.Bind.Map
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -200,8 +200,8 @@ theorem ae_ae_quotientMeasure_stages (h : H₁ ≤ H₂)
     ∀ᵐ q ∂ν₂.quotientMeasure μ, ∀ᵐ p ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂,
       P (Quotient.mk (orbitRel H₁ G) (p.out * q.out)) := by
   rw [quotientMeasure_eq_bind (ν₂ := ν₂) h hmod₁ hmod₂] at hP
-  exact (ae_ae_of_ae_bind (measurable_map_quotientMk_out_mul h hmod₁ hmod₂).aemeasurable hP).mono
-    fun q hq ↦ ae_of_ae_map (measurable_quotientMk_out_mul q.out).aemeasurable hq
+  exact ae_ae_comp_of_ae_bind_map (measurable_map_quotientMk_out_mul h hmod₁ hmod₂).aemeasurable
+    (.of_forall fun q ↦ (measurable_quotientMk_out_mul q.out).aemeasurable) hP
 
 variable {E : Type*} [NormedAddCommGroup E] {F : orbitRel.Quotient H₁ G → E}
 
@@ -215,25 +215,11 @@ theorem ae_integrable_quotientMeasure_stages (h : H₁ ≤ H₂)
       Integrable (fun p ↦ F (Quotient.mk (orbitRel H₁ G) (p.out * q.out)))
         ((measureSubgroupOf h ν₁).quotientMeasure ν₂) := by
   rw [quotientMeasure_eq_bind (ν₂ := ν₂) h hmod₁ hmod₂] at hF
-  exact ((integrable_bind_iff (measurable_map_quotientMk_out_mul h hmod₁ hmod₂).aemeasurable
-    hF.aestronglyMeasurable).1 hF).1.mono
-      fun q hq ↦ hq.comp_measurable (measurable_quotientMk_out_mul q.out)
+  exact ae_integrable_comp_of_bind_map
+    (measurable_map_quotientMk_out_mul h hmod₁ hmod₂).aemeasurable
+    (.of_forall fun q ↦ (measurable_quotientMk_out_mul q.out).aemeasurable) hF
 
 variable [NormedSpace ℝ E]
-
-private theorem ae_integral_map_quotientMk_out_mul (h : H₁ ≤ H₂)
-    (hmod₁ : ∀ a : H₁, modularCharacter (a : G) = modularCharacter a)
-    (hmod₂ : ∀ a : H₂, modularCharacter (a : G) = modularCharacter a)
-    (hF : Integrable F (ν₁.quotientMeasure μ)) :
-    ∀ᵐ q ∂ν₂.quotientMeasure μ,
-      ∫ x, F x ∂((measureSubgroupOf h ν₁).quotientMeasure ν₂).map
-          (fun p ↦ Quotient.mk (orbitRel H₁ G) (p.out * q.out)) =
-        ∫ p, F (Quotient.mk (orbitRel H₁ G) (p.out * q.out))
-          ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ := by
-  rw [quotientMeasure_eq_bind (ν₂ := ν₂) h hmod₁ hmod₂] at hF
-  exact (ae_aestronglyMeasurable_bind
-    (measurable_map_quotientMk_out_mul h hmod₁ hmod₂).aemeasurable hF.aestronglyMeasurable).mono
-      fun q hq ↦ integral_map (measurable_quotientMk_out_mul q.out).aemeasurable hq
 
 /-- For `F` integrable on `H₁ \ G`, the integral `∫_{H₁ \ H₂} F(H₁ b g)` is integrable over
 `H₂ \ G`. -/
@@ -243,10 +229,10 @@ theorem integrable_integral_quotientMeasure_stages (h : H₁ ≤ H₂)
     (hF : Integrable F (ν₁.quotientMeasure μ)) :
     Integrable (fun q ↦ ∫ p, F (Quotient.mk (orbitRel H₁ G) (p.out * q.out))
       ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂) (ν₂.quotientMeasure μ) := by
-  refine (integrable_congr (ae_integral_map_quotientMk_out_mul h hmod₁ hmod₂ hF)).1 ?_
   rw [quotientMeasure_eq_bind (ν₂ := ν₂) h hmod₁ hmod₂] at hF
-  exact integrable_integral_bind
-    (measurable_map_quotientMk_out_mul h hmod₁ hmod₂).aemeasurable hF
+  exact integrable_integral_comp_of_bind_map
+    (measurable_map_quotientMk_out_mul h hmod₁ hmod₂).aemeasurable
+    (.of_forall fun q ↦ (measurable_quotientMk_out_mul q.out).aemeasurable) hF
 
 /-- **Integration in stages for integrable functions**: for closed subgroups `H₁ ≤ H₂` of `G` whose
 modular characters are restrictions of that of `G`, and `F` integrable on `H₁ \ G`,
@@ -260,9 +246,9 @@ theorem integral_quotientMeasure_stages (h : H₁ ≤ H₂)
     ∫ q, F q ∂ν₁.quotientMeasure μ =
       ∫ q, ∫ p, F (Quotient.mk (orbitRel H₁ G) (p.out * q.out))
         ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ ∂ν₂.quotientMeasure μ := by
-  rw [← integral_congr_ae (ae_integral_map_quotientMk_out_mul h hmod₁ hmod₂ hF)]
   have h_bind := quotientMeasure_eq_bind (μ := μ) (ν₁ := ν₁) (ν₂ := ν₂) h hmod₁ hmod₂
   rw [h_bind] at hF ⊢
-  exact integral_bind (measurable_map_quotientMk_out_mul h hmod₁ hmod₂).aemeasurable hF
+  exact integral_bind_map (measurable_map_quotientMk_out_mul h hmod₁ hmod₂).aemeasurable
+    (.of_forall fun q ↦ (measurable_quotientMk_out_mul q.out).aemeasurable) hF
 
 end Subgroup
