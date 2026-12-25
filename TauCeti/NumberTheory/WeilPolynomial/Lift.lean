@@ -183,6 +183,7 @@ theorem natDegree_weilLift_le_two_mul (q : R) (g : ℕ) (h : R[X]) :
     (natDegree_X_pow_le _)).trans (by omega)
 
 /-- The coefficient of `X ^ (2 g)` in the Weil lift is the coefficient of `X ^ g` in `h`. -/
+@[simp]
 theorem coeff_two_mul_weilLift (q : R) (g : ℕ) (h : R[X]) :
     (weilLift q g h).coeff (2 * g) = h.coeff g := by
   have hA : (X ^ 2 + C q).natDegree ≤ 2 := natDegree_add_C.le.trans (natDegree_X_pow_le 2)
@@ -202,9 +203,11 @@ private theorem weilLift_eq_mul_X_pow (q : R) {g : ℕ} {h : R[X]} (hg : h.natDe
   have := weilLift_mul q (h₁ := h) (h₂ := 1) (g₂ := g - h.natDegree) le_rfl (by simp)
   rwa [mul_one, weilLift_one, Nat.add_sub_cancel' hg] at this
 
-/-- For `deg h ≤ g`, the Weil lift has degree at most `g + deg h`. -/
-theorem natDegree_weilLift_le (q : R) {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) :
+/-- The Weil lift in degree `g` has degree at most `g + deg h`. -/
+theorem natDegree_weilLift_le (q : R) (g : ℕ) (h : R[X]) :
     (weilLift q g h).natDegree ≤ g + h.natDegree := by
+  rcases lt_or_ge g h.natDegree with hg | hg
+  · exact (natDegree_weilLift_le_two_mul q g h).trans (by omega)
   rw [weilLift_eq_mul_X_pow q hg]
   exact (natDegree_mul_le_of_le (natDegree_weilLift_le_two_mul q _ h)
     (natDegree_X_pow_le _)).trans (by omega)
@@ -227,7 +230,7 @@ theorem weilLift_ne_zero (q : R) {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) (
 /-- For a nonzero `h` with `deg h ≤ g`, the Weil lift has degree `g + deg h`. -/
 theorem natDegree_weilLift (q : R) {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) (h0 : h ≠ 0) :
     (weilLift q g h).natDegree = g + h.natDegree :=
-  le_antisymm (natDegree_weilLift_le q hg) <| le_natDegree_of_ne_zero <| by
+  le_antisymm (natDegree_weilLift_le q g h) <| le_natDegree_of_ne_zero <| by
     rw [coeff_weilLift_add_natDegree q hg]
     exact leadingCoeff_ne_zero.2 h0
 
