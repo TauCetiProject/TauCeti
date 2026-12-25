@@ -152,13 +152,8 @@ theorem ae_le_map_sup_fromEdgeSet [Countable ι] (hY : Measurable Y) (hmono : Mo
     ∀ᵐ z ∂G(V, p).map (fun G => (Y G, Y (G ⊔ fromEdgeSet s))), z.1 ≤ z.2 := by
   have hf : Measurable fun G : SimpleGraph V => G ⊔ fromEdgeSet s := measurable_id.sup_const _
   have hm : Measurable fun G => (Y G, Y (G ⊔ fromEdgeSet s)) := hY.prodMk (hY.comp hf)
-  have hle : MeasurableSet {z : (ι → Bool) × (ι → Bool) | z.1 ≤ z.2} := by
-    simp only [Pi.le_def, Set.ofPred_forall]
-    refine MeasurableSet.iInter fun j => measurableSet_setOfPred.2 ?_
-    have h : Measurable fun z : (ι → Bool) × (ι → Bool) => (z.1 j, z.2 j) :=
-      ((measurable_pi_apply j).comp measurable_fst).prodMk
-        ((measurable_pi_apply j).comp measurable_snd)
-    exact (Measurable.of_discrete (f := fun b : Bool × Bool => b.1 ≤ b.2)).comp h
+  have : OrderClosedTopology Bool := ⟨isClosed_discrete _⟩
+  have hle : MeasurableSet {z : (ι → Bool) × (ι → Bool) | z.1 ≤ z.2} := measurableSet_le'
   rw [ae_map_iff hm.aemeasurable hle]
   exact ae_of_all _ fun G => hmono le_sup_left
 
