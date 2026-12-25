@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Ray
+public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
-public import Mathlib.Topology.UnitInterval
-import Mathlib.Topology.Homotopy.Basic
 import TauCeti.Topology.ContinuousOn.Prod
 import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.VectorBundle.Section.Basic
@@ -36,6 +35,8 @@ the straight-line homotopy (`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameR
 
 ## Main results
 
+* `TauCeti.nonvanishingHomotopicOn_iff_homotopicWith`: for sections continuous on `A`, this is
+  Mathlib's `ContinuousMap.HomotopicWith` for maps from `A` to the total space.
 * `TauCeti.NonvanishingHomotopicOn.trans`: homotopies of sections without zeros compose.
 * `TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`: nowhere opposite sections are
   homotopic through sections without zeros.
@@ -88,66 +89,72 @@ theorem continuousOn_left (h : NonvanishingHomotopicOn F A V W) :
   exact (hH.comp (continuous_id.prodMk (continuous_const (y := (0 : I)))).continuousOn
     fun x hx ↦ ⟨hx, mem_univ _⟩).congr fun x hx ↦ congrArg (TotalSpace.mk x) (h₀ x hx).symm
 
-/-- A section which is continuous and nowhere zero on `A` is homotopic to itself. -/
-theorem refl (hV : ContinuousOn (fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) A)
-    (hV₀ : ∀ x ∈ A, V x ≠ 0) : NonvanishingHomotopicOn F A V V :=
-  ⟨fun x _ ↦ V x, hV.comp continuousOn_fst fun _ hq ↦ hq.1, fun x hx _ ↦ hV₀ x hx,
-    fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
-
-/-- Homotopy through sections without zeros is symmetric. -/
-theorem symm (h : NonvanishingHomotopicOn F A V W) : NonvanishingHomotopicOn F A W V := by
-  obtain ⟨H, hH, hne, h₀, h₁⟩ := h
-  refine ⟨fun x t ↦ H x (σ t), ?_, fun x hx t ↦ hne x hx _, fun x hx ↦ by simpa using h₁ x hx,
-    fun x hx ↦ by simpa using h₀ x hx⟩
-  exact hH.comp (f := fun q : X × I ↦ (q.1, σ q.2)) (by fun_prop) fun q hq ↦ ⟨hq.1, mem_univ _⟩
-
 /-- The second of two homotopic sections has no zeros on `A`. -/
-theorem ne_zero_right (h : NonvanishingHomotopicOn F A V W) {x : X} (hx : x ∈ A) : W x ≠ 0 :=
-  h.symm.ne_zero_left hx
+theorem ne_zero_right (h : NonvanishingHomotopicOn F A V W) {x : X} (hx : x ∈ A) : W x ≠ 0 := by
+  obtain ⟨H, -, hne, -, h₁⟩ := h
+  exact h₁ x hx ▸ hne x hx 1
 
 /-- The second of two homotopic sections is continuous on `A`. -/
 theorem continuousOn_right (h : NonvanishingHomotopicOn F A V W) :
-    ContinuousOn (fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) A :=
-  h.symm.continuousOn_left
+    ContinuousOn (fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) A := by
+  obtain ⟨H, hH, -, -, h₁⟩ := h
+  exact (hH.comp (continuous_id.prodMk (continuous_const (y := (1 : I)))).continuousOn
+    fun x hx ↦ ⟨hx, mem_univ _⟩).congr fun x hx ↦ congrArg (TotalSpace.mk x) (h₁ x hx).symm
+
+end NonvanishingHomotopicOn
+
+/-- Two sections which are continuous on `A` are homotopic through sections without zeros over `A`
+exactly when the maps from `A` to the total space which they define are homotopic, in the sense of
+`ContinuousMap.HomotopicWith`, through maps which are sections without zeros. -/
+theorem nonvanishingHomotopicOn_iff_homotopicWith
+    (hV : ContinuousOn (fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) A)
+    (hW : ContinuousOn (fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) A) :
+    NonvanishingHomotopicOn F A V W ↔
+      ContinuousMap.HomotopicWith
+        (⟨fun x ↦ ⟨x, V x⟩, continuousOn_iff_continuous_domRestrict.1 hV⟩ : C(A, TotalSpace F E))
+        ⟨fun x ↦ ⟨x, W x⟩, continuousOn_iff_continuous_domRestrict.1 hW⟩
+        fun f ↦ ∀ x : A, ∃ v : E x, v ≠ 0 ∧ f x = ⟨x, v⟩ := by
+  classical
+  constructor
+  · rintro ⟨H, hH, hne, h₀, h₁⟩
+    exact ⟨{
+      toFun q := ⟨q.2, H q.2 q.1⟩
+      continuous_toFun := (continuousOn_prod_univ_iff.1 hH).comp continuous_swap
+      map_zero_left x := congrArg (TotalSpace.mk (x : X)) (h₀ x x.property)
+      map_one_left x := congrArg (TotalSpace.mk (x : X)) (h₁ x x.property)
+      prop' t x := ⟨H x t, hne x x.property t, rfl⟩ }⟩
+  · rintro ⟨K⟩
+    choose v hv hKv using K.prop
+    -- The values outside `A` are irrelevant.
+    refine ⟨fun x t ↦ if hx : x ∈ A then v t ⟨x, hx⟩ else V x, continuousOn_prod_univ_iff.2 ?_,
+      fun x hx t ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+    · refine (K.continuous.comp continuous_swap).congr fun q ↦ (hKv q.2 q.1).trans ?_
+      simp
+    · simpa [hx] using hv t ⟨x, hx⟩
+    · simpa [hx] using TotalSpace.mk_injective x
+        ((hKv 0 ⟨x, hx⟩).symm.trans (K.apply_zero ⟨x, hx⟩))
+    · simpa [hx] using TotalSpace.mk_injective x
+        ((hKv 1 ⟨x, hx⟩).symm.trans (K.apply_one ⟨x, hx⟩))
+
+namespace NonvanishingHomotopicOn
+
+/-- A section which is continuous and nowhere zero on `A` is homotopic to itself. -/
+theorem refl (hV : ContinuousOn (fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) A)
+    (hV₀ : ∀ x ∈ A, V x ≠ 0) : NonvanishingHomotopicOn F A V V :=
+  (nonvanishingHomotopicOn_iff_homotopicWith hV hV).2 <|
+    .refl _ fun x ↦ ⟨V x, hV₀ x x.property, rfl⟩
+
+/-- Homotopy through sections without zeros is symmetric. -/
+theorem symm (h : NonvanishingHomotopicOn F A V W) : NonvanishingHomotopicOn F A W V :=
+  (nonvanishingHomotopicOn_iff_homotopicWith h.continuousOn_right h.continuousOn_left).2
+    ((nonvanishingHomotopicOn_iff_homotopicWith h.continuousOn_left h.continuousOn_right).1 h).symm
 
 /-- Homotopy through sections without zeros is transitive. -/
 theorem trans (h : NonvanishingHomotopicOn F A U V) (h' : NonvanishingHomotopicOn F A V W) :
-    NonvanishingHomotopicOn F A U W := by
-  have hU := continuousOn_iff_continuous_domRestrict.1 h.continuousOn_left
-  have hV := continuousOn_iff_continuous_domRestrict.1 h.continuousOn_right
-  have hW := continuousOn_iff_continuous_domRestrict.1 h'.continuousOn_right
-  obtain ⟨H, hH, hne, h₀, h₁⟩ := h
-  obtain ⟨H', hH', hne', h₀', h₁'⟩ := h'
-  rw [continuousOn_prod_univ_iff] at hH hH'
-  -- Concatenate the two families as homotopies of maps from `A` to the total space.
-  let K : ContinuousMap.Homotopy (⟨_, hU⟩ : C(A, TotalSpace F E)) ⟨_, hV⟩ :=
-    { toFun q := ⟨q.2, H q.2 q.1⟩
-      continuous_toFun := hH.comp continuous_swap
-      map_zero_left x := congrArg (TotalSpace.mk (x : X)) (h₀ x x.property)
-      map_one_left x := congrArg (TotalSpace.mk (x : X)) (h₁ x x.property) }
-  let K' : ContinuousMap.Homotopy (⟨_, hV⟩ : C(A, TotalSpace F E)) ⟨_, hW⟩ :=
-    { toFun q := ⟨q.2, H' q.2 q.1⟩
-      continuous_toFun := hH'.comp continuous_swap
-      map_zero_left x := congrArg (TotalSpace.mk (x : X)) (h₀' x x.property)
-      map_one_left x := congrArg (TotalSpace.mk (x : X)) (h₁' x x.property) }
-  refine ⟨fun x t ↦ if h : (t : ℝ) ≤ 1 / 2
-      then H x ⟨2 * t, (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨t.property.1, h⟩⟩
-      else H' x ⟨2 * t - 1,
-        unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 h).le, t.property.2⟩⟩,
-    ?_, fun x hx t ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · refine continuousOn_prod_univ_iff.2 (((K.trans K').continuous.comp continuous_swap).congr
-      fun q ↦ (K.trans_apply K' q.swap).trans ?_)
-    dsimp only [Prod.fst_swap, Prod.snd_swap]
-    split_ifs <;> rfl
-  · dsimp only
-    split_ifs
-    exacts [hne x hx _, hne' x hx _]
-  · simpa using h₀ x hx
-  · have h2 : ¬ ((1 : I) : ℝ) ≤ 1 / 2 := by norm_num
-    simp only [h2, dite_false]
-    convert h₁' x hx using 2
-    ext
-    norm_num
+    NonvanishingHomotopicOn F A U W :=
+  (nonvanishingHomotopicOn_iff_homotopicWith h.continuousOn_left h'.continuousOn_right).2 <|
+    ((nonvanishingHomotopicOn_iff_homotopicWith h.continuousOn_left h.continuousOn_right).1 h).trans
+      ((nonvanishingHomotopicOn_iff_homotopicWith h.continuousOn_right h'.continuousOn_right).1 h')
 
 /-- Homotopy over `A` only depends on the values over `A`. -/
 theorem congr (h : NonvanishingHomotopicOn F A V W) {V' W' : ∀ x, E x} (hV : ∀ x ∈ A, V x = V' x)
