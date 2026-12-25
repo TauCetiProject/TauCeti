@@ -45,6 +45,13 @@ def dotPowerSeriesEval (hP : P.IsHomogeneous) : MvPowerSeries (Fin n) k →ₐ[k
   MvPowerSeries.aevalOfCommute (fun r => mkAlgHom (y r))
     (fun r s => (commute_y r s).map mkAlgHom) (isNilpotent_mkAlgHom_y_of_isHomogeneous hP)
 
+/-- Dot evaluation is power-series evaluation at the commuting nilpotent cyclotomic dots. -/
+theorem dotPowerSeriesEval_eq_aevalOfCommute (hP : P.IsHomogeneous) :
+    dotPowerSeriesEval (n := n) (Λ := Λ) hP =
+      MvPowerSeries.aevalOfCommute (fun r => mkAlgHom (y r))
+        (fun r s => (commute_y r s).map mkAlgHom) (isNilpotent_mkAlgHom_y_of_isHomogeneous hP) := by
+  rw [dotPowerSeriesEval]
+
 /-- The variable for strand `r` evaluates to its cyclotomic dot. -/
 @[simp]
 theorem dotPowerSeriesEval_X (hP : P.IsHomogeneous) (r : Fin n) :

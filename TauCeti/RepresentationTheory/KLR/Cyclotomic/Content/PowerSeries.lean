@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DotNilpotence
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Presentation
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.PowerSeries
 import Mathlib.RingTheory.MvPowerSeries.Inverse
@@ -35,9 +36,20 @@ need to be homogeneous on the support of the content. -/
 def dotPowerSeriesEval
     (hP : (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous) :
     MvPowerSeries (Fin ν.degree) k →ₐ[k] ContentCyclotomicQuiverHeckeAlgebra P Λ ν :=
-  ((isIdempotentElem_mkAlgHom_contentIdempotent _).compressAlgHom k
-    (isMulCentral_mkAlgHom_contentIdempotent _)).comp
-      (CyclotomicQuiverHeckeAlgebra.dotPowerSeriesEval hP)
+  MvPowerSeries.aevalOfCommute (fun r => strandProjection P Λ ν (y r))
+    (fun r s => (commute_y r s).map _)
+    (fun r => by simpa only [strandProjection_apply] using isNilpotent_compress_mkAlgHom_y hP r)
+
+/-- Fixed-content dot evaluation is power-series evaluation at the commuting nilpotent projected
+dots. -/
+theorem dotPowerSeriesEval_eq_aevalOfCommute
+    (hP : (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous) :
+    dotPowerSeriesEval (Λ := Λ) hP =
+      MvPowerSeries.aevalOfCommute (fun r => strandProjection P Λ ν (y r))
+        (fun r s => (commute_y r s).map _)
+        (fun r => by
+          simpa only [strandProjection_apply] using isNilpotent_compress_mkAlgHom_y hP r) := by
+  rw [dotPowerSeriesEval]
 
 /-- Fixed-content evaluation compresses the value of the series in the support-restricted
 cyclotomic quotient. -/
@@ -47,7 +59,11 @@ theorem dotPowerSeriesEval_apply
     dotPowerSeriesEval (Λ := Λ) hP f =
       (isIdempotentElem_mkAlgHom_contentIdempotent _).compress
         (CyclotomicQuiverHeckeAlgebra.dotPowerSeriesEval hP f) := by
-  rw [dotPowerSeriesEval, AlgHom.comp_apply, IsIdempotentElem.compressAlgHom_apply]
+  rw [← IsIdempotentElem.compressAlgHom_apply (R := k) _
+      (isMulCentral_mkAlgHom_contentIdempotent _),
+    CyclotomicQuiverHeckeAlgebra.dotPowerSeriesEval_eq_aevalOfCommute, AlgHom.map_aevalOfCommute]
+  simp only [dotPowerSeriesEval_eq_aevalOfCommute, strandProjection_apply,
+    IsIdempotentElem.compressAlgHom_apply]
 
 /-- The variable for strand `r` evaluates to the dot compressed to the content block. -/
 @[simp]
@@ -55,8 +71,8 @@ theorem dotPowerSeriesEval_X
     (hP : (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous)
     (r : Fin ν.degree) :
     dotPowerSeriesEval (Λ := Λ) hP (MvPowerSeries.X r) =
-      strandProjection P Λ ν (y r) := by
-  simp [dotPowerSeriesEval, IsIdempotentElem.compressAlgHom_apply]
+      strandProjection P Λ ν (y r) :=
+  MvPowerSeries.aevalOfCommute_X _ _ _ r
 
 /-- On polynomials, the fixed-content evaluation is the projection of ordinary dot evaluation. -/
 @[simp]
@@ -64,8 +80,10 @@ theorem dotPowerSeriesEval_coe
     (hP : (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous)
     (p : MvPolynomial (Fin ν.degree) k) :
     dotPowerSeriesEval (Λ := Λ) hP (p : MvPowerSeries (Fin ν.degree) k) =
-      strandProjection P Λ ν (orderedProdEval y p) := by
-  simp [dotPowerSeriesEval, IsIdempotentElem.compressAlgHom_apply]
+      strandProjection P Λ ν (orderedProdEval y p) :=
+  (MvPowerSeries.aevalOfCommute_coe _ _ _ p).trans
+    ((orderedProdEval_eq_aevalOfCommute _ _ p).symm.trans
+      ((strandProjection P Λ ν).map_orderedProdEval y p).symm)
 
 /-- Nilpotence bounds for the projected dots allow fixed-content evaluation by rectangular
 truncation. -/
@@ -76,32 +94,9 @@ theorem dotPowerSeriesEval_eq_trunc'
     (f : MvPowerSeries (Fin ν.degree) k) :
     dotPowerSeriesEval (Λ := Λ) hP f =
       strandProjection P Λ ν (orderedProdEval y (MvPowerSeries.trunc' k b f)) := by
-  let x (r : Fin ν.degree) := strandProjection P Λ ν (y r)
-  have hc (r s : Fin ν.degree) : Commute (x r) (x s) := (commute_y r s).map _
-  have hn (r : Fin ν.degree) : IsNilpotent (x r) := ⟨b r + 1, hb r⟩
-  -- Compare the two evaluations using a common bound from the support-restricted quotient.
-  obtain ⟨N, hN, hzero⟩ := exists_pos_pow_mkAlgHom_y_eq_zero
-    (n := ν.degree) (Λ := fun i : ν.support => Λ i) hP
-  let c : Fin ν.degree →₀ ℕ := Finsupp.equivFunOnFinite.symm fun _ => N - 1
-  have hbound (r : Fin ν.degree) : c r + 1 = N := by
-    simpa only [c, Finsupp.equivFunOnFinite_symm_apply_apply] using Nat.sub_add_cancel hN
-  have hprojected (r : Fin ν.degree) : x r ^ (c r + 1) = 0 := by
-    rw [hbound r]
-    simpa only [x, strandProjection_apply, map_pow, map_zero,
-      IsIdempotentElem.compressAlgHom_apply] using
-      congrArg ((isIdempotentElem_mkAlgHom_contentIdempotent _).compressAlgHom k
-        (isMulCentral_mkAlgHom_contentIdempotent _)) (hzero r)
-  have heval (g : MvPowerSeries (Fin ν.degree) k) :
-      dotPowerSeriesEval (Λ := Λ) hP g = MvPowerSeries.aevalOfCommute x hc hn g := by
-    rw [dotPowerSeriesEval_apply,
-      CyclotomicQuiverHeckeAlgebra.dotPowerSeriesEval_eq_trunc' hP c
-        (fun r => by rw [hbound r, hzero r]), ← strandProjection_apply]
-    rw [MvPowerSeries.aevalOfCommute_eq_trunc' x hc c hprojected g,
-      ← orderedProdEval_eq_aevalOfCommute]
-    exact (strandProjection P Λ ν).map_orderedProdEval y _
-  rw [← dotPowerSeriesEval_coe hP, heval f, heval,
-    MvPowerSeries.aevalOfCommute_coe]
-  exact MvPowerSeries.aevalOfCommute_eq_trunc' x hc b hb f
+  rw [← dotPowerSeriesEval_coe hP]
+  exact (MvPowerSeries.aevalOfCommute_eq_trunc' _ _ b hb f).trans
+    (MvPowerSeries.aevalOfCommute_coe _ _ _ _).symm
 
 /-- Series in the fixed-content dots commute with projected sequence idempotents. -/
 theorem commute_strandProjection_e_dotPowerSeriesEval
