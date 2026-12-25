@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
+import TauCeti.Analysis.Distribution.TestFunction.CubicalGrid
 import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 
 /-!
-# A flat potential with a line singularity is not a rough potential
+# The flat potential `X dθ` is not a rough potential near its axis
 
 On `ℝ³`, let `θ` be the angle around the axis `x₀ = x₁ = 0` and let `ρ = (x₀² + x₁²)^{1/2}` be the
 distance to it. For an element `X` of the Lie algebra of a compact matrix structure group, the
@@ -20,13 +21,14 @@ potential `A = X dθ`, where `dθ = ρ⁻² (x₀ dx₁ - x₁ dx₀)`, is smoot
 
 The size of `A` is `|X| ρ⁻¹`, which is not in `L³` near any point of the axis, because
 `∫ ρ⁻³ dx = ∞` there. As `W^{1,3/2}_loc ⊆ L³_loc` in dimension three, `A` is not of the critical
-class `W^{1,3/2}_loc` on any open set meeting the axis, unless `X = 0`. So the class of rough
-connections excludes line singularities, even flat ones.
+class `W^{1,3/2}_loc` on any open set meeting the axis, unless `X = 0`. So a flat potential
+with a `ρ⁻¹` singularity along a line, such as `X dθ`, need not be a rough potential.
 
 ## Main declarations
 
 * `TauCeti.AngularPotentialExample.angularPotential`: the potential `X dθ`.
 * `TauCeti.AngularPotentialExample.hasCurvatureOn_angularPotential`: it is flat off the axis.
+* `TauCeti.AngularPotentialExample.norm_angularPotential`: its size is `|X| / ρ`.
 * `TauCeti.AngularPotentialExample.isRoughPotential_angularPotential_iff`: it is a rough
   potential on `U` exactly when `X = 0` or `U` does not meet the axis.
 
@@ -127,39 +129,46 @@ theorem hasCurvatureOn_angularPotential :
 
 /-! ### The potential near the axis -/
 
+/-- **The size of `X dθ` is `|X| / ρ`**, where `ρ` is the distance to the axis. On the axis both
+sides are `0`. -/
+theorem norm_angularPotential (x : EuclideanSpace ℝ (Fin 3)) :
+    ‖angularPotential X x‖ = ‖X‖ / √(x 0 ^ 2 + x 1 ^ 2) := by
+  set ρ := √(x 0 ^ 2 + x 1 ^ 2)
+  have hρsq : ρ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := Real.sq_sqrt (by positivity)
+  have hρ0 : 0 ≤ ρ := Real.sqrt_nonneg _
+  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_) ?_
+  · have hv : |x 0 * v 1 - x 1 * v 0| ≤ ρ * ‖v‖ := by
+      refine abs_le_of_sq_le_sq ?_ (by positivity)
+      rw [mul_pow, hρsq, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
+      nlinarith [sq_nonneg (x 0 * v 0 + x 1 * v 1), mul_nonneg (sq_nonneg (x 0)) (sq_nonneg (v 2)),
+        mul_nonneg (sq_nonneg (x 1)) (sq_nonneg (v 2))]
+    rw [angularPotential_apply, norm_smul, Real.norm_eq_abs, abs_mul, ← hρsq, abs_inv, abs_sq]
+    calc (ρ ^ 2)⁻¹ * |x 0 * v 1 - x 1 * v 0| * ‖X‖ ≤ (ρ ^ 2)⁻¹ * (ρ * ‖v‖) * ‖X‖ := by gcongr
+      _ = ‖X‖ / ρ * ‖v‖ := by
+        rcases hρ0.eq_or_lt with h | h
+        · simp [← h]
+        · field_simp
+  · rcases hρ0.eq_or_lt with h | h
+    · simp [← h]
+    -- The unnormalised angular direction `v` has length `ρ` and `X dθ` takes the value `X` on it.
+    let v : EuclideanSpace ℝ (Fin 3) := !₂[-x 1, x 0, 0]
+    have hv : ‖v‖ = ρ := by
+      rw [← sq_eq_sq₀ (norm_nonneg _) hρ0, hρsq]
+      simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three, v, add_comm]
+    have hX : angularPotential X x v = X := by
+      have : x 0 * v 1 - x 1 * v 0 = ρ ^ 2 := by simp [v, hρsq]; ring
+      rw [angularPotential_apply, this, ← hρsq, inv_mul_cancel₀ (by positivity), one_smul]
+    rw [div_le_iff₀ h, ← hv]
+    simpa only [hX] using (angularPotential X x).le_opNorm v
+
 /-- The projection `x ↦ (x₀, x₁)` of `ℝ³` along the axis. -/
-private def axisProj : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
-  (EuclideanSpace.equiv (Fin 2) ℝ).symm.toContinuousLinearMap ∘L
-    ContinuousLinearMap.pi ![coord 0, coord 1]
+private abbrev axisProj : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  coordProj (Fin.castLEEmb (by decide : 2 ≤ 3))
 
-private theorem axisProj_apply (x : EuclideanSpace ℝ (Fin 3)) : axisProj x = !₂[x 0, x 1] := by
-  ext i
-  fin_cases i <;> rfl
-
-private theorem axisProj_surjective : Function.Surjective axisProj := fun y =>
-  ⟨!₂[y 0, y 1, 0], by ext i; fin_cases i <;> simp [axisProj_apply]⟩
-
-private theorem norm_axisProj_sq (x : EuclideanSpace ℝ (Fin 3)) :
-    ‖axisProj x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
-  simp [axisProj_apply, EuclideanSpace.norm_sq_eq]
-
-/-- At distance `ρ > 0` from the axis, the size of `X dθ` is at least `|X| / ρ`. -/
-private theorem norm_le_norm_axisProj_mul_norm_angularPotential {x : EuclideanSpace ℝ (Fin 3)}
-    (hx : x ∈ offAxis) : ‖X‖ ≤ ‖axisProj x‖ * ‖angularPotential X x‖ := by
-  let v : EuclideanSpace ℝ (Fin 3) := !₂[-x 1, x 0, 0]
-  have hv : ‖v‖ = ‖axisProj x‖ := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_axisProj_sq]
-    simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three, v, add_comm]
-  have hX : angularPotential X x v = X := by
-    have h0 := mem_offAxis.1 hx
-    rw [angularPotential_apply]
-    convert one_smul ℝ X
-    simp only [v, Matrix.cons_val_zero, Matrix.cons_val_one]
-    field_simp
-    ring
-  calc ‖X‖ = ‖angularPotential X x v‖ := by rw [hX]
-    _ ≤ ‖angularPotential X x‖ * ‖v‖ := ContinuousLinearMap.le_opNorm _ _
-    _ = ‖axisProj x‖ * ‖angularPotential X x‖ := by rw [hv, mul_comm]
+private theorem norm_axisProj (x : EuclideanSpace ℝ (Fin 3)) :
+    ‖axisProj x‖ = √(x 0 ^ 2 + x 1 ^ 2) := by
+  rw [← Real.sqrt_sq (norm_nonneg (axisProj x)), norm_coordProj_sq, Fin.sum_univ_two]
+  rfl
 
 /-- **`X dθ` is not in `L³` near a point of the axis**, for `X ≠ 0`. -/
 theorem not_memLpLoc_angularPotential (hX : X ≠ 0) {U : Opens (EuclideanSpace ℝ (Fin 3))}
@@ -167,41 +176,33 @@ theorem not_memLpLoc_angularPotential (hX : X ≠ 0) {U : Opens (EuclideanSpace 
     ¬MemLpLoc 3 U (angularPotential X) := by
   intro h
   have hPp : axisProj p = 0 := by
-    rw [← norm_eq_zero, ← sq_eq_zero_iff, norm_axisProj_sq]
-    simpa using hp
+    rw [← norm_eq_zero, norm_axisProj, not_not.1 (mem_offAxis.not.1 hp), Real.sqrt_zero]
   obtain ⟨r, hr, hrU⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (U.isOpen.mem_nhds hpU)
   have hint : IntegrableOn (fun x => ‖angularPotential X x‖ ^ (3 : ℝ)) (Metric.closedBall p r) := by
     simpa [IntegrableOn] using
       (memLpLoc_iff.1 h _ hrU (isCompact_closedBall p r)).integrable_norm_rpow
         (by norm_num) (by norm_num)
-  -- `ρ⁻³ ≤ |X|⁻³ |A|³`, where `ρ = ‖axisProj x‖`; on the axis the left side is `0` in Lean.
+  -- `ρ⁻³ = |X|⁻³ |A|³`, where `ρ = ‖axisProj x‖`; on the axis both sides are `0` in Lean.
   have hpow : IntegrableOn ((fun y : EuclideanSpace ℝ (Fin 2) => ‖y‖ ^ (-3 : ℝ)) ∘ axisProj)
       (Metric.closedBall p r) := by
-    refine (hint.const_mul (‖X‖ ^ (-3 : ℝ))).mono'
-      (by fun_prop : Measurable ((fun y : EuclideanSpace ℝ (Fin 2) => ‖y‖ ^ (-3 : ℝ)) ∘
-        axisProj)).aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Function.comp_apply, Real.norm_of_nonneg (by positivity)]
-    rcases (norm_nonneg (axisProj x)).eq_or_lt with h0 | h0
-    · rw [← h0, Real.zero_rpow (by norm_num)]
-      positivity
-    · have hx : x ∈ offAxis := mem_offAxis.2 (norm_axisProj_sq x ▸ (pow_pos h0 2).ne')
-      rw [Real.rpow_neg h0.le, Real.rpow_neg (norm_nonneg X),
-        le_inv_mul_iff₀ (Real.rpow_pos_of_pos (norm_pos_iff.2 hX) _),
-        mul_inv_le_iff₀ (Real.rpow_pos_of_pos h0 _), ← Real.mul_rpow (by positivity) h0.le,
-        mul_comm]
-      gcongr
-      exact norm_le_norm_axisProj_mul_norm_angularPotential hx
+    refine (hint.const_mul (‖X‖ ^ (-3 : ℝ))).congr (ae_of_all _ fun x => ?_)
+    have hX0 : ‖X‖ ^ (3 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos (norm_pos_iff.2 hX) _).ne'
+    simp only [Function.comp_apply]
+    rw [norm_angularPotential, ← norm_axisProj,
+      Real.div_rpow (norm_nonneg _) (norm_nonneg _), Real.rpow_neg (norm_nonneg _),
+      Real.rpow_neg (norm_nonneg _), div_eq_mul_inv, inv_mul_cancel_left₀ hX0]
   -- So `‖y‖⁻³` would be integrable near the origin of the plane.
   obtain ⟨t, ht, hgt⟩ := hpow.exists_mem_nhds_integrableOn_of_comp_surjective (ν := volume)
-    (Metric.closedBall_mem_nhds p hr) axisProj_surjective
+    (Metric.closedBall_mem_nhds p hr) (coordProj_surjective _)
   rw [hPp] at ht
   obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 ht
   have := (integrableOn_norm_rpow_ball_iff hδ).1 (hgt.mono_set hball)
   rw [finrank_euclideanSpace_fin] at this
   norm_num at this
 
-/-- **Line singularities are not rough.** The potential `X dθ` is of the critical class
-`W^{1,3/2}_loc` on an open subset `U` of `ℝ³` exactly when `X = 0` or `U` does not meet the axis. -/
+/-- **The angular potential is not rough across the axis.** The potential `X dθ` is of the critical
+class `W^{1,3/2}_loc` on an open subset `U` of `ℝ³` exactly when `X = 0` or `U` does not meet the
+axis. -/
 theorem isRoughPotential_angularPotential_iff {U : Opens (EuclideanSpace ℝ (Fin 3))} :
     S.IsRoughPotential U (angularPotential X) ↔ X = 0 ∨ U ≤ offAxis := by
   constructor

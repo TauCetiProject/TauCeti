@@ -241,6 +241,15 @@ theorem coordProj_contLinear_coordPlaneMap (I : Fin k ↪ Fin n)
   ext j
   simp [contLinear_coordPlaneMap, I.injective.extend_apply]
 
+/-- The coordinate projection onto distinct coordinates is surjective. -/
+theorem coordProj_surjective (I : Fin k ↪ Fin n) : Function.Surjective (coordProj I) :=
+  fun s ↦ ⟨_, coordProj_contLinear_coordPlaneMap I 0 s⟩
+
+/-- The squared norm of `coordProj I v` is the sum of the squares of the coordinates `v (I j)`. -/
+theorem norm_coordProj_sq (I : Fin k ↪ Fin n) (v : EuclideanSpace ℝ (Fin n)) :
+    ‖coordProj I v‖ ^ 2 = ∑ j, v (I j) ^ 2 := by
+  simp [EuclideanSpace.norm_sq_eq]
+
 /-- The directions of a coordinate plane lie in the span of `e_{I 0}, …, e_{I (k-1)}`. -/
 theorem contLinear_coordPlaneMap_mem_span (I : Fin k ↪ Fin n)
     (x : EuclideanSpace ℝ (Fin n)) (v : EuclideanSpace ℝ (Fin k)) :
