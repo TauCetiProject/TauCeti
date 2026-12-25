@@ -20,9 +20,10 @@ coaction is constructed directly instead of from its ghost components. For `A = 
 
 The universal property of `A[X_i : i ∈ σ]` is that a `Λ`-map to a `Λ`-ring `B` is a `Λ`-map
 `A → B` together with a family of elements `x_i` of `B` with `s(x_i) = [x_i]`. These are the
-elements of rank one, on which `ψ_n` is the `n`-th power map. In particular `A[X_i : i ∈ σ]` is not
-the free `Λ`-ring over `A` on the variables, whose maps to `B` are given by arbitrary families of
-elements.
+elements of rank one, on which `ψ_n` is the `n`-th power map
+(`TauCeti.ArithmeticLambdaStructure.adams_eq_pow_of_coaction_eq_teichmuller`). In particular
+`A[X_i : i ∈ σ]` is not the free `Λ`-ring over `A` on the variables, whose maps to `B` are given by
+arbitrary families of elements.
 
 ## Main definitions
 
@@ -127,8 +128,8 @@ theorem mvPolynomial_adams_C (n : ℕ+) (a : A) :
 
 @[simp]
 theorem mvPolynomial_adams_X (n : ℕ+) (i : σ) :
-    (Λ.mvPolynomial σ).adams n (X i) = X i ^ (n : ℕ) := by
-  simp [mvPolynomial_adams_apply]
+    (Λ.mvPolynomial σ).adams n (X i) = X i ^ (n : ℕ) :=
+  adams_eq_pow_of_coaction_eq_teichmuller _ (Λ.mvPolynomial_coaction_X i) n
 
 /-- Over `ℤ`, the toric `Λ`-structure is the one determined by its Adams operations
 `X_i ↦ X_i ^ n`. -/

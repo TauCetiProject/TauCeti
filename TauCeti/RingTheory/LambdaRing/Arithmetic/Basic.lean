@@ -40,6 +40,8 @@ coaction, and is a weaker notion: its Adams operations need not be multiplicativ
 ## Main results
 
 * `TauCeti.ArithmeticLambdaStructure.adams_adams`: `ψ_m ∘ ψ_n = ψ_{mn}`.
+* `TauCeti.ArithmeticLambdaStructure.adams_eq_pow_of_coaction_eq_teichmuller`: if `s(x) = [x]`,
+  then `ψ_n(x) = x ^ n`.
 * `TauCeti.ArithmeticLambdaStructure.adams_sub_pow_mem_span`: `ψ_p(a) ≡ a ^ p` modulo `p`.
 * `TauCeti.ArithmeticLambdaStructure.charZero`: a nonzero ring with a `Λ`-structure has
   characteristic zero.
@@ -105,6 +107,11 @@ theorem ghostComponent_coaction (n : ℕ+) (a : A) :
 theorem adams_one : Λ.adams 1 = RingHom.id A := by
   ext a
   simp [← ghostComponent_coaction]
+
+/-- **Adams operations on elements of rank one**: if `s(x) = [x]`, then `ψ_n(x) = x ^ n`. -/
+theorem adams_eq_pow_of_coaction_eq_teichmuller {x : A} (h : Λ.coaction x = teichmuller ⊤ x)
+    (n : ℕ+) : Λ.adams n x = x ^ (n : ℕ) := by
+  rw [← ghostComponent_coaction, h, ghostComponent_teichmuller]
 
 /-- The coaction carries the Adams operation `ψ_n` to the Frobenius `F_n`. -/
 @[simp]

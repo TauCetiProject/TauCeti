@@ -250,13 +250,12 @@ theorem range_mk_subset (m k : ℕ+) : Set.range (mk ψ m) ⊆ Set.range (mk ψ 
 /-- A finite subset of the colimit lies in the image of a single stage. -/
 theorem exists_subset_range_mk {t : Set ψ.PNatColimit} (ht : t.Finite) :
     ∃ n, t ⊆ Set.range (mk ψ n) := by
-  induction t, ht using Set.Finite.induction_on with
-  | empty => exact ⟨1, Set.empty_subset _⟩
-  | @insert z t _ _ ih =>
-    obtain ⟨n, hn⟩ := ih
-    obtain ⟨m, x, rfl⟩ := exists_eq_mk z
-    refine ⟨m * n, Set.insert_subset (range_mk_subset m n ⟨x, rfl⟩) (hn.trans ?_)⟩
-    exact mul_comm n m ▸ range_mk_subset n m
+  have hd : Directed (· ⊆ ·) fun n ↦ Set.range (mk ψ n) := fun m n ↦
+    ⟨m * n, range_mk_subset m n, mul_comm n m ▸ range_mk_subset n m⟩
+  have hs : (ht.toFinset : Set ψ.PNatColimit) ⊆ ⋃ n, Set.range (mk ψ n) := fun z _ ↦ by
+    obtain ⟨n, x, rfl⟩ := exists_eq_mk z
+    exact Set.mem_iUnion_of_mem n (Set.mem_range_self x)
+  simpa using hd.exists_mem_subset_of_finset_subset_biUnion hs
 
 /-- `of ψ` is injective exactly when every `ψ k` is. -/
 theorem of_injective_iff : Function.Injective (of ψ) ↔ ∀ k, Function.Injective (ψ k) := by
@@ -302,10 +301,17 @@ theorem faithfullyFlat_of_iff : (of ψ).FaithfullyFlat ↔ ∀ k, (ψ k).Faithfu
     refine ⟨⊤, (mk ψ n).range, hmem, Set.subset_univ s, by simpa using hn, ?_⟩
     have hc : (of ψ).restrict (⊤ : Subring A) (mk ψ n).range hmem =
         ((mk ψ n).rangeRestrict.comp (ψ n)).comp (⊤ : Subring A).subtype :=
-      RingHom.ext fun x ↦ Subtype.ext (mk_apply n x.val).symm
+      RingHom.ext fun x ↦ Subtype.ext <| by
+        rw [RingHom.coe_restrict_apply, RingHom.comp_apply, RingHom.comp_apply,
+          RingHom.coe_rangeRestrict, Subring.subtype_apply, mk_apply]
+    have htop : Function.Bijective (⊤ : Subring A).subtype :=
+      ⟨Subring.subtype_injective _, RingHom.range_eq_top.1 (Subring.range_subtype _)⟩
+    have hrange : Function.Bijective (mk ψ n).rangeRestrict :=
+      ⟨fun x y hxy ↦ hinj n <| by
+        rw [← RingHom.coe_rangeRestrict, hxy, RingHom.coe_rangeRestrict],
+        RingHom.rangeRestrict_surjective _⟩
     rw [hc]
-    exact .comp (.of_bijective Subring.topEquiv.bijective) <| (h n).comp <| .of_bijective
-      ⟨fun x y hxy ↦ hinj n congr(($hxy : ψ.PNatColimit)), RingHom.rangeRestrict_surjective _⟩
+    exact .comp (.of_bijective htop) ((h n).comp (.of_bijective hrange))
 
 end FaithfullyFlat
 
