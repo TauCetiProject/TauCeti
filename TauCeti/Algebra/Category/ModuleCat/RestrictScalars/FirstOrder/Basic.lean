@@ -37,7 +37,7 @@ noncomputable def firstOrderRestrictionInnerIso (b : B) (h : E = D + innerDeriva
       restrictScalars (firstOrderAlgEquiv e he E).toRingHom :=
   RingHom.restrictScalarsIsoOfUnit _ _ (oneAddSmulUnit he b) fun a => by
     -- Applying the underlying ring homomorphism computes to applying the algebra equivalence.
-    rw [oneAddSmulUnit_val]
+    rw [val_oneAddSmulUnit]
     exact firstOrderAlgEquiv_intertwine he b h a
 
 @[simp↓]
@@ -45,14 +45,14 @@ theorem firstOrderRestrictionInnerIso_hom_app_apply (b : B) (h : E = D + innerDe
     (M : ModuleCat B) (x : M) :
     (firstOrderRestrictionInnerIso he b h).hom.app M x = (1 + e • b) • x := by
   rw [firstOrderRestrictionInnerIso, RingHom.restrictScalarsIsoOfUnit_hom_app_apply,
-    oneAddSmulUnit_val]
+    val_oneAddSmulUnit]
 
 @[simp↓]
 theorem firstOrderRestrictionInnerIso_inv_app_apply (b : B) (h : E = D + innerDerivation K b)
     (M : ModuleCat B) (x : M) :
     (firstOrderRestrictionInnerIso he b h).inv.app M x = (1 - e • b) • x := by
   rw [firstOrderRestrictionInnerIso, RingHom.restrictScalarsIsoOfUnit_inv_app_apply,
-    oneAddSmulUnit_inv_val]
+    val_inv_oneAddSmulUnit]
 
 /-- The zero witness gives the identity comparison. -/
 @[simp]
@@ -82,7 +82,7 @@ noncomputable def firstOrderInverseRestrictionInnerIso (b : B) (h : E = D + inne
       restrictScalars (firstOrderAlgEquiv e he E).symm.toRingHom :=
   RingHom.restrictScalarsIsoOfUnit _ _ (oneAddSmulUnit he (-b)) fun a => by
     rw [← AlgEquiv.aut_inv, ← AlgEquiv.aut_inv, ← firstOrderAlgEquiv_neg,
-      ← firstOrderAlgEquiv_neg, oneAddSmulUnit_val]
+      ← firstOrderAlgEquiv_neg, val_oneAddSmulUnit]
     -- Each underlying ring homomorphism evaluates by its algebra equivalence.
     exact firstOrderAlgEquiv_intertwine he (-b) (D := -D) (E := -E)
       (by rw [h, map_neg, neg_add]) a
@@ -92,14 +92,14 @@ theorem firstOrderInverseRestrictionInnerIso_hom_app_apply (b : B)
     (h : E = D + innerDerivation K b) (M : ModuleCat B) (x : M) :
     (firstOrderInverseRestrictionInnerIso he b h).hom.app M x = (1 - e • b) • x := by
   rw [firstOrderInverseRestrictionInnerIso, RingHom.restrictScalarsIsoOfUnit_hom_app_apply,
-    oneAddSmulUnit_val, smul_neg, ← sub_eq_add_neg]
+    val_oneAddSmulUnit, smul_neg, ← sub_eq_add_neg]
 
 @[simp↓]
 theorem firstOrderInverseRestrictionInnerIso_inv_app_apply (b : B)
     (h : E = D + innerDerivation K b) (M : ModuleCat B) (x : M) :
     (firstOrderInverseRestrictionInnerIso he b h).inv.app M x = (1 + e • b) • x := by
   rw [firstOrderInverseRestrictionInnerIso, RingHom.restrictScalarsIsoOfUnit_inv_app_apply,
-    oneAddSmulUnit_inv_val, smul_neg, sub_neg_eq_add]
+    val_inv_oneAddSmulUnit, smul_neg, sub_neg_eq_add]
 
 /-- The zero witness gives the identity comparison on inverse flows. -/
 @[simp]

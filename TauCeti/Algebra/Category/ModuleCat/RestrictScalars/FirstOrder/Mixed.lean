@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Restriction
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Basic
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
 # Mixed infinitesimal twists of modules
@@ -59,7 +60,8 @@ theorem mixedRestriction_smul (M : ModuleCat B) (a : B) (x : M) :
     (X.symm.toRingHom.comp Y.symm.toRingHom))) a • x = _
   rw [← AlgEquiv.toRingHom_commutatorElement,
     commutatorElement_firstOrderAlgEquiv e he hf D E]
-  -- The bracket flow's underlying ring homomorphism evaluates by the algebra equivalence.
+  simp only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+  -- The coercion of the bracket derivation to Module.End is its subtype projection .val.
   exact congrArg (fun z : B => z • x) (firstOrderAlgEquiv_apply _ _ _ a)
 
 /-- The compositor from the positive bracket restriction to the four twists. -/
@@ -162,9 +164,9 @@ private theorem restrictedActions (X Y Z : B →+* B) (a b c d : B) (M : ModuleC
           ((restrictScalars Y).obj ((restrictScalars X).obj M)) from x)))) =
       (a * X (b * Y (c * Z d))) • x := by
   -- The restricted carriers all reduce to M. Combine adjacent actions at each level.
-  erw [restrictScalars.smul_def' Z (M := (restrictScalars Y).obj ((restrictScalars X).obj M)),
-    ← mul_smul c, restrictScalars.smul_def' Y (M := (restrictScalars X).obj M),
-    ← mul_smul b, restrictScalars.smul_def' X (M := M), ← mul_smul a]
+  erw [restrictScalars.smul_smul Z (M := (restrictScalars Y).obj ((restrictScalars X).obj M)),
+    restrictScalars.smul_smul Y (M := (restrictScalars X).obj M),
+    restrictScalars.smul_smul X (M := M)]
 
 /-- The bracket comparison is the horizontal composite of the four individual flow cells. -/
 theorem mixedRestrictionInnerIso_eq_hcomp (b c : B)
@@ -187,10 +189,10 @@ theorem mixedRestrictionInnerIso_eq_hcomp (b c : B)
   erw [ModuleCat.comp_apply, restrictScalars.map_apply,
     firstOrderInverseRestrictionInnerIso_hom_app_apply,
     firstOrderInverseRestrictionInnerIso_hom_app_apply]
-  -- The underlying ring maps evaluate by the corresponding algebra equivalences.
   have ha := restrictedActions (firstOrderAlgEquiv e he D).toRingHom
     (firstOrderAlgEquiv f hf E).toRingHom (firstOrderAlgEquiv e he D).symm.toRingHom
     (1 + e • b) (1 + f • c) (1 - e • b) (1 - f • c) M x
+  simp only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] at ha
   exact (congrArg (fun z : B => z • (show M from x)) (mixedInner_product he hf D E b c)).symm.trans
     ha.symm
 

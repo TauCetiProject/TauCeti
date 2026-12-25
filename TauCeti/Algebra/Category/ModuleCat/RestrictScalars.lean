@@ -80,6 +80,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
 
 ## Main results
 
+* `ModuleCat.restrictScalars.smul_smul` combines a restricted action and an original action
+  into one action on the original module.
 * `RingHom.finite_restrictScalars_iff` and `RingHom.isFG_restrictScalars_iff`: finite generation
   is invariant under restriction of scalars along a surjective ring homomorphism.
 * `RingHom.full_restrictScalars`: restriction of scalars along a surjective ring homomorphism is
@@ -271,6 +273,12 @@ theorem projective_restrictScalars_iff (e : R ≃+* S) (M : ModuleCat.{v} S) :
 end RingEquiv
 
 namespace ModuleCat
+
+/-- Acting first by a restricted scalar and then by an original scalar multiplies their
+images in the original ring, with the outer scalar on the left. -/
+theorem restrictScalars.smul_smul (f : R →+* S) {M : ModuleCat.{v} S} (a : S) (b : R) (x : M) :
+    a • (show M from b • (show (restrictScalars f).obj M from x)) = (a * f b) • x := by
+  rw [restrictScalars.smul_def' f (M := M), mul_smul]
 
 /-- A scalar killed by `f : R →+* S` acts by zero on every `S`-module with scalars restricted
 along `f`. -/

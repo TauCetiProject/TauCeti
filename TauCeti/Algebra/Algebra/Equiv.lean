@@ -64,10 +64,8 @@ theorem toRingHom_commutatorElement {R A : Type*} [NonAssocSemiring A] [SMul R A
     (⁅X, Y⁆ : A ≃ₐ[R] A).toRingHom =
       X.toRingHom.comp (Y.toRingHom.comp (X.symm.toRingHom.comp Y.symm.toRingHom)) := by
   ext a
-  -- The underlying ring maps act by the algebra equivalences.
-  simp only [commutatorElement_def, AlgEquiv.aut_inv, RingHom.comp_apply]
-  exact (show (X * Y * X.symm * Y.symm) a = X (Y (X.symm (Y.symm a))) by
-    simp only [AlgEquiv.mul_apply])
+  simp only [commutatorElement_def, AlgEquiv.aut_inv, RingHom.comp_apply,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, AlgEquiv.mul_apply]
 
 /-- `n` steps of an algebra automorphism `σ` cancel `n` steps of `σ⁻¹`: the form of
 `Equiv.iterate_apply_iterate_symm_apply` that `simp` and `rw` find for `σ`. -/

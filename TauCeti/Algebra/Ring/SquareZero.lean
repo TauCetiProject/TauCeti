@@ -150,11 +150,11 @@ def oneAddSmulUnit (b : A) : Aˣ :=
     one_sub_mul_one_add_of_mul_self_eq_zero hs⟩
 
 @[simp]
-theorem oneAddSmulUnit_val (b : A) : (oneAddSmulUnit he b : A) = 1 + e • b := by
+theorem val_oneAddSmulUnit (b : A) : (oneAddSmulUnit he b : A) = 1 + e • b := by
   simp [oneAddSmulUnit]
 
 @[simp]
-theorem oneAddSmulUnit_inv_val (b : A) : (↑(oneAddSmulUnit he b)⁻¹ : A) = 1 - e • b := by
+theorem val_inv_oneAddSmulUnit (b : A) : (↑(oneAddSmulUnit he b)⁻¹ : A) = 1 - e • b := by
   simp [oneAddSmulUnit]
 
 @[simp]
@@ -163,13 +163,16 @@ theorem oneAddSmulUnit_zero : oneAddSmulUnit he (0 : A) = 1 := by
   simp
 
 /-- Multiplication adds the parameters in reverse order, as in composition of left actions. -/
+@[simp]
 theorem oneAddSmulUnit_mul_oneAddSmulUnit (b c : A) :
     oneAddSmulUnit he c * oneAddSmulUnit he b = oneAddSmulUnit he (b + c) := by
   apply Units.ext
+  -- SMulWithZero lacks smul_add, so distribute left multiplication by e • 1 instead.
   have hadd : e • (b + c) = e • b + e • c := by
     simpa only [smul_mul_assoc, one_mul] using mul_add (e • (1 : A)) b c
-  rw [Units.val_mul, oneAddSmulUnit_val, oneAddSmulUnit_val, oneAddSmulUnit_val,
-    one_add_mul, mul_add, mul_one, smul_mul_smul_comm, he, zero_smul, add_zero, add_assoc, hadd]
+  simp only [Units.val_mul, val_oneAddSmulUnit, add_mul, mul_add, mul_one, one_mul,
+    smul_mul_smul_comm, he, zero_smul, add_zero, hadd]
+  abel
 
 /-- Negating the parameter inverts the square-zero unit. -/
 @[simp]
