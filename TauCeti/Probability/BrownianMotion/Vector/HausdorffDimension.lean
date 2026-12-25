@@ -40,8 +40,8 @@ path of a jointly measurable version of `W` has expected `2α`-energy equal to t
 (`TauCeti.Probability.IsPreBrownian.lintegral_energy_map`). That moment is finite for `2α < d`
 (`TauCeti.Probability.lintegral_enorm_rpow_stdGaussian_lt_top_iff`), so almost surely `ν_ω` has
 finite `2α`-energy, and the energy criterion bounds the dimension of `W(A)` below by `2α` whenever
-`A` has nonzero `α`-capacity. A closed set of times has nonzero `α`-capacity for every
-`α < dimH A` (`IsClosed.capacity_ne_zero_of_lt_dimH`, transported from `ℝ` by
+`A` has nonzero `α`-capacity. A closed, hence σ-compact, set of times has nonzero `α`-capacity
+for every `α < dimH A` (`IsSigmaCompact.capacity_ne_zero_of_lt_dimH`, transported from `ℝ` by
 `Isometry.capacity_image`), and countably many rational `α` close the gap.
 
 The null set of the lower bound depends on `A`: in dimension `d = 1` the zero set of the path is
@@ -184,9 +184,9 @@ theorem IsBrownian.ae_dimH_image_eq_two_mul (hW : IsBrownian W P) {A : Set ℝ�
       exact hq
     -- the closed set `A` has positive `q / 2`-capacity, computed in `ℝ`
     have hcap : capacity ((q : ℝ) / 2) A ≠ 0 := by
-      have he := NNReal.isClosedEmbedding_coe
-      rw [← NNReal.isometry_coe.capacity_image he.measurableEmbedding]
-      exact (he.isClosedMap A hA).capacity_ne_zero_of_lt_dimH
+      rw [← NNReal.isometry_coe.capacity_image NNReal.isClosedEmbedding_coe.measurableEmbedding]
+      exact ((isSigmaCompact_univ.of_isClosed_subset hA (subset_univ A)).image
+        NNReal.continuous_coe).capacity_ne_zero_of_lt_dimH
         (by rwa [NNReal.isometry_coe.dimH_image])
     have hαE : 2 * ((q : ℝ) / 2) < Module.finrank ℝ E := by
       have := hq.trans_le hAE
