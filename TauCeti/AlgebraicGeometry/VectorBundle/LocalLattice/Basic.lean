@@ -202,10 +202,8 @@ theorem localLattice_eq_span_of_span_eq_top (E : FiniteLocallyFreeSheaf X) {U : 
 
 /-- At a point of coheight zero, the local lattice is the entire generic fiber. -/
 theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {x : X}
-    (hx : Order.coheight x = 0) : localLattice E x = ⊤ := by
-  rw [← Submodule.span_eq (localLattice E x), localLattice_def, LinearMap.coe_range]
-  exact X.span_stalkSubring_eq_top_of_coheight_eq_zero hx
-    (span_range_stalkToGenericFiber_eq_top E x)
+    (hx : Order.coheight x = 0) : localLattice E x = ⊤ :=
+  X.fullLattice_eq_top_of_coheight_eq_zero hx _
 
 @[simp]
 theorem localLattice_genericPoint (E : FiniteLocallyFreeSheaf X) :
@@ -217,7 +215,7 @@ section
 variable (E : FiniteLocallyFreeSheaf X)
 
 /-- The stalk at the generic point is a module over its local ring, the function field. -/
-local instance genericStalkModule :
+instance genericStalkModule :
     Module X.functionField (E.obj.presheaf.stalk (genericPoint X)) :=
   inferInstanceAs (Module (X.presheaf.stalk (genericPoint X))
     (E.obj.presheaf.stalk (genericPoint X)))
