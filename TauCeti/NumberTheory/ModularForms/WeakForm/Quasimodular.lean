@@ -531,8 +531,8 @@ private theorem E2_mul_discriminant_mul_inv :
   ext τ
   simp [discriminant_ne_zero τ]
 
-/-- The normalized derivative of the discriminant is not weak modular in any integral
-weight. -/
+/-- On a group of positive strict level, the normalized derivative of the discriminant is not weak
+modular in any integral weight. -/
 theorem not_isWeakForm_normalizedDerivOfComplex_discriminant [NeZero Γ.strictLevel]
     (k : ℤ) : ¬ IsWeakForm Γ k
       (Derivative.normalizedDerivOfComplex discriminant) := by
@@ -541,8 +541,8 @@ theorem not_isWeakForm_normalizedDerivOfComplex_discriminant [NeZero Γ.strictLe
   rw [ModularForm.normalizedDerivOfComplex_discriminant, E2_mul_discriminant_mul_inv] at hquotient
   exact not_isWeakForm_E2 Γ (k + -12) hquotient
 
-/-- The discriminant is a homogeneous weak form whose normalized derivative is not weak
-modular at any integral weight. -/
+/-- On a group of positive strict level, the discriminant is a homogeneous weak form whose
+normalized derivative is not weak modular at any integral weight. -/
 theorem exists_isWeakForm_and_not_isWeakForm_normalizedDerivOfComplex
     [NeZero Γ.strictLevel] :
     ∃ k : ℤ, ∃ f : ℍ → ℂ, IsWeakForm Γ k f ∧
