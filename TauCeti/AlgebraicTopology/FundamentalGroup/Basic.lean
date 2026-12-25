@@ -42,6 +42,7 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
 * `FundamentalGroup.mapOfEq_comp`: the induced map of a composite is the composite of the
   induced maps.
 * `FundamentalGroup.mapOfEq_rfl`: along the reflexivity proof, `mapOfEq` is `map`.
+* `FundamentalGroup.ker_mapOfEq`: `mapOfEq` and `map` have the same kernel.
 * `FundamentalGroup.mapOfEq_id`: the identity map induces the identity under `mapOfEq`.
 * `FundamentalGroup.mapOfEq_congr`: `mapOfEq` depends only on the underlying continuous map.
 * `FundamentalGroup.mulEquivCast_apply_eq_mapOfEq`: transport along an equality of indices of a
@@ -166,6 +167,13 @@ theorem mapOfEq_rfl (f : C(X, Y)) :
   ext γ
   rw [FundamentalGroup.mapOfEq_apply]
   exact Path.Homotopic.Quotient.cast_rfl_rfl _
+
+/-- Transporting the target basepoint does not change the kernel of the induced map. -/
+@[simp]
+theorem ker_mapOfEq (f : C(X, Y)) (h : f x = y) :
+    (FundamentalGroup.mapOfEq f h).ker = (FundamentalGroup.map f x).ker := by
+  subst h
+  rw [mapOfEq_rfl]
 
 /-- The map induced on fundamental groups by the identity continuous map is the identity. -/
 @[simp]
