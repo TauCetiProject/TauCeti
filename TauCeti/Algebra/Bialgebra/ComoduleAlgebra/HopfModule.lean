@@ -224,6 +224,7 @@ theorem isRelativeHopfModule_restrictScalars (R H A N B : Type*) [CommSemiring R
             (Comodule.coact (R := R) (C := H) n) := by
           rw [coact_smul_eq_tensorSMul, coact_smul_eq_tensorSMul, ComoduleAlgebra.coact_one, h]
       _ = _ := by rw [Comodule.tensorCoact_tmul, rTensor_lsmul_tensorCombine_tmul]
+
 /-- The coaction of a relative Hopf module is linear over the coinvariants of `A`. -/
 theorem coact_smul_of_mem_coinvariants {a : A} (ha : a ∈ ComoduleAlgebra.coinvariants R H A)
     (n : N) :
