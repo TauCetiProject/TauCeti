@@ -48,6 +48,8 @@ Banach spaces the derivative of the map at `x` has a generalized inverse.
   extensions of charts of the maximal atlases.
 * `TauCeti.NormalFormAt.contMDiffOn`: a map with normal-form charts is `C^n` on the source of the
   chart of `M`.
+* `TauCeti.NormalFormAt.isLocalDiffeomorphAt`: a map with normal-form charts at `x` whose linear
+  part is invertible is a local diffeomorphism at `x`.
 * `TauCeti.NormalFormAt.mfderiv_eq`: the chain rule in normal-form charts, and
   `TauCeti.NormalFormAt.mfderiv_eq_linear_comp`: its form at `x`, with the linear part of the
   normal form.
@@ -67,7 +69,7 @@ public section
 
 noncomputable section
 
-open Set
+open Function Set
 open scoped Manifold Topology
 
 namespace TauCeti
@@ -152,6 +154,29 @@ theorem eqOn_codChart_symm_comp :
   have hy' := h.eqOn_normalForm_comp hy
   rw [Function.comp_apply, Function.comp_apply] at hy'
   rw [Function.comp_apply, Function.comp_apply, ← hy', h.codChart.symm_apply_apply (h.mapsTo hy)]
+
+/-- A map with `C^n` normal-form charts at `x` whose linear part is invertible is a `C^n` local
+diffeomorphism at `x`: the singular part vanishes, so near `x` the map is the chart of `M`, followed
+by the linear part and by the inverse of the chart of `N`. -/
+theorem isLocalDiffeomorphAt (hlin : h.normalForm.linear.IsInvertible) :
+    IsLocalDiffeomorphAt I J n f x := by
+  obtain ⟨e, he⟩ := hlin
+  have hA (u : E) : h.normalForm u = e u := by
+    rw [AbstractNormalForm.apply_def, h.normalForm.singular_eq_zero_of_ker_eq_bot
+      (LinearMap.ker_eq_bot.2 (he ▸ e.injective)), Pi.zero_apply, add_zero, ← he,
+      ContinuousLinearEquiv.coe_coe]
+  refine isLocalDiffeomorphAt_of_eqOn
+    (Φ := (h.domChart.trans e.toPartialDiffeomorph).trans h.codChart.symm) ?_ fun y hy ↦ ?_
+  · rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.trans_source,
+      e.toPartialDiffeomorph_toPartialEquiv]
+    refine ⟨⟨h.mem_domChart_source, mem_univ _⟩, ?_⟩
+    rw [mem_preimage, PartialDiffeomorph.coe_trans, comp_apply, h.domChart_self,
+      e.coe_toPartialDiffeomorph, map_zero, ← h.codChart_self]
+    exact h.codChart.map_source h.mem_codChart_source
+  · rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.trans_source] at hy
+    rw [h.eqOn_codChart_symm_comp hy.1.1, PartialDiffeomorph.coe_trans,
+      PartialDiffeomorph.coe_trans, e.coe_toPartialDiffeomorph]
+    simp only [comp_apply, hA]
 
 /-- A map with `C^n` normal-form charts is `C^n` on the source of the chart of `M`. -/
 theorem contMDiffOn : ContMDiffOn I J n f h.domChart.source := by
