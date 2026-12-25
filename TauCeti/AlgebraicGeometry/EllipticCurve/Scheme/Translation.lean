@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.GroupLaw
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # Moving a section of a Weierstrass model to the origin
