@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Topology
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
+import TauCeti.Topology.DenseRange
 
 /-!
 # Weak approximation for `𝔾ₐ`
@@ -49,17 +50,22 @@ theorem hasWeakApproximation_additiveGroup (K : Type*) [Field K] [NumberField K]
     simp only [Prod.algebraMap_apply, Pi.algebraMap_def, Function.comp_apply,
       Homeomorph.coe_prodComm, Prod.swap_prod_mk]
   have hK : DenseRange (algebraMap K (SemilocalRing (𝓞 K) K Sinf Sf)) := by
-    rw [hd]
-    exact (Homeomorph.prodComm _ _).surjective.denseRange.comp
-      (GlobalNumberFields.weakApproximation_denseRange Sf Sinf) (Homeomorph.prodComm _ _).continuous
-  -- Under `𝔾ₐ(K_S) ≃ K_S`, the rational point `a` is the diagonal image of `a`.
-  rw [hasWeakApproximation_def]
-  refine (e.symm.surjective.denseRange.comp (Multiplicative.ofAdd.surjective.denseRange.comp
-    hK continuous_ofAdd) e.symm.continuous).mono ?_
-  rintro _ ⟨a, rfl⟩
-  refine ⟨AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd a), ?_⟩
-  -- `AlgHom.mapValue_apply` would unfold the naturality statement before it applies.
-  simp [e, semilocalDiagonal_def, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply,
-    -AlgHom.mapValue_apply]
+    rw [hd, HomeomorphClass.denseRange_comp_iff]
+    exact GlobalNumberFields.weakApproximation_denseRange Sf Sinf
+  -- Under `𝔾ₐ(K_S) ≃ K_S`, the rational point corresponding to `a ∈ K` goes to the diagonal image
+  -- of `a`.
+  have he : (⇑e ∘ semilocalDiagonal (𝓞 K) K (SymmetricAlgebra K K) Sinf Sf) ∘
+      (AdditiveGroup.gaPointsMulEquiv.symm ∘ Multiplicative.ofAdd) =
+        Homeomorph.ofAdd ∘ algebraMap K (SemilocalRing (𝓞 K) K Sinf Sf) := by
+    funext a
+    -- `AlgHom.mapValue_apply` would unfold the naturality statement before it applies.
+    simp [e, semilocalDiagonal_def, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply,
+      -AlgHom.mapValue_apply]
+  -- Transfer along `e`, drop the bijection `K ≃ 𝔾ₐ(K)`, and rewrite by `he`.
+  rw [hasWeakApproximation_def, ← HomeomorphClass.denseRange_comp_iff e,
+    ← (AdditiveGroup.gaPointsMulEquiv.symm.surjective.comp
+      Multiplicative.ofAdd.surjective).denseRange_comp_iff, he,
+    HomeomorphClass.denseRange_comp_iff]
+  exact hK
 
 end TauCeti.AdelicPoints

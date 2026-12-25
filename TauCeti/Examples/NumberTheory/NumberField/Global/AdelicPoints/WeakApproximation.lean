@@ -80,19 +80,14 @@ theorem not_hasWeakApproximation_rootsOfUnityGroup_two {Sinf : Finset (InfiniteP
       continuous_const)
   obtain ⟨γ, hγw, hγv⟩ := hd.exists_mem_open hU ⟨(1, sign), by
     refine ⟨?_, ?_⟩
-    · simp only [Set.mem_ofPred_eq, Pi.one_apply, AlgHom.convOne_apply, e,
-        MonoidAlgebra.isGroupLikeElem_single_one, IsGroupLikeElem.counit_eq_one, map_one]
-      norm_num
-    · simp only [Set.mem_ofPred_eq, hsign]
-      norm_num⟩
+    · norm_num [e]
+    · norm_num [hsign]⟩
   -- A rational point takes the value `±1` at `e`, as `e² = 1`.
   have hγ : γ.ofConv e * γ.ofConv e = 1 := by
     rw [← map_mul, ← sq, RootsOfUnityGroup.single_generator_pow_eq_one 2, map_one]
-  simp only [ne_eq, AlgHom.mapValue_apply, Set.mem_ofPred_eq, AlgHom.coe_comp, Algebra.coe_ofId,
-    Function.comp_apply, FaithfulSMul.algebraMap_eq_one_iff] at hγw hγv
   rcases mul_self_eq_one_iff.1 hγ with h | h
-  · exact hγv (by simp [h])
-  · exact hγw (by simp [h])
+  · simp [h] at hγv
+  · simp [h] at hγw
 
 /-- **`μ₂` over `ℚ` fails weak approximation at `S = {∞, 2}`.** -/
 theorem not_hasWeakApproximation_rat_infinitePlace_two :

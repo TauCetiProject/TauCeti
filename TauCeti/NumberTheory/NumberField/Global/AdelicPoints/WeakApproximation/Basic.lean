@@ -206,7 +206,7 @@ theorem hasWeakApproximation_empty : HasWeakApproximation R K H ∅ ∅ := by
   have : Subsingleton (SemilocalPoints R K H ∅ ∅) :=
     ⟨fun x y ↦ ofConv_injective (AlgHom.ext fun _ ↦ Subsingleton.elim _ _)⟩
   rw [hasWeakApproximation_def]
-  exact fun x ↦ subset_closure ⟨1, Subsingleton.elim _ _⟩
+  exact Function.Surjective.denseRange fun _ ↦ ⟨1, Subsingleton.elim _ _⟩
 
 /-! ### Functoriality -/
 
