@@ -82,7 +82,7 @@ theorem isOpenStripTwistLift_nextCollisionPartialDiffeomorph_symm (hχ : ContDif
       have hy' : -(y : ℝ) ∈ Ioo (-1) 1 := ⟨neg_lt_neg hy.2, neg_lt.1 hy.1⟩
       simp only [coe_closedNextCollisionHomeomorph_symm, closedNextCollisionEquiv_symm_apply,
         χ.closedNextParam_of_mem_Ioo hy', χ.closedNextTangential_of_mem_Ioo hy']
-      exact (χ.nextCollisionPartialDiffeomorph_toOpenPartialHomeomorph_symm_apply hχ (x, y)).symm
+      exact (χ.nextCollisionPartialDiffeomorph_symm_apply hχ (x, y)).symm
 
 /-- **The billiard map of a `C²` table is a negative monotone twist map.** The inverse of the
 next-collision map of the open strip `ℝ × (-1, 1)` is a monotone twist map with period `L`: a `C¹`

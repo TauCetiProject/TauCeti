@@ -80,7 +80,7 @@ theorem verticalImageSlope_nextCollision_symm (hn : 1 ≤ n) (hχ : ContDiff ℝ
   rw [verticalImageSlope_nextCollision hχ₂.contDiffAt hχ₂.contDiffAt hv',
     verticalImageSlope_def, ← (hasDerivAt_fst_slice_right hd).deriv,
     ← (hasDerivAt_snd_slice_right hd).deriv]
-  simp only [nextCollisionPartialDiffeomorph_toOpenPartialHomeomorph_symm_apply,
+  simp only [nextCollisionPartialDiffeomorph_symm_apply,
     deriv_sub_const_fun, deriv.fun_neg, deriv_comp_neg, neg_neg, div_neg]
 
 namespace IsInvariantGraph
@@ -101,7 +101,7 @@ theorem isOpenStripInvariantGraph_symm (hn : 1 ≤ n) (hχ : ContDiff ℝ (n + 1
       hχ.of_le (by simpa [one_add_one_eq_two] using add_le_add_left hn 1)
     have h' := (h.neg hχ₂).nextTangential_eq x
     simp only [Pi.neg_apply] at h'
-    simp only [nextCollisionPartialDiffeomorph_toOpenPartialHomeomorph_symm_apply, h', neg_neg,
+    simp only [nextCollisionPartialDiffeomorph_symm_apply, h', neg_neg,
       h.periodic.sub_eq]
 
 /-- **Invariant graphs are Lipschitz, with explicit constant.** An invariant graph `ψ` of a `C²`

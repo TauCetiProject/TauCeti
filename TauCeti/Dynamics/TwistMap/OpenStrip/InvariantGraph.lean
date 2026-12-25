@@ -246,21 +246,20 @@ theorem fst_symm_apply_lt_fst_symm_apply {x w : ℝ} (hw : w ∈ J) (hxw : w < �
 
 end IsOpenStripInvariantGraph
 
-namespace IsMonotoneTwistMap
-
-variable (hF : IsMonotoneTwistMap ℓ J F)
-include hF
-
-/-- Along an invariant graph, the slope of the image of the vertical under a monotone twist map is
+/-- Let `G` be a `C¹` map of the open strip `ℝ × J` which commutes with the translation by `ℓ ≠ 0`
+and maps no vertical to a curve with a vertical tangent. Along the graph of a continuous
+`ℓ`-periodic function with values in `J`, the slope of the image of the vertical under `G` is
 continuous and periodic, hence bounded. -/
-private theorem exists_forall_abs_verticalImageSlope_le {G : ℝ × ℝ → ℝ × ℝ}
+private theorem exists_forall_abs_verticalImageSlope_le {G : ℝ × ℝ → ℝ × ℝ} (hJ : IsOpen J)
+    (hℓ : ℓ ≠ 0)
     (hG : ContDiffOn ℝ 1 G (univ ×ˢ J)) (hGd : ∀ x, ∀ y ∈ J, G (x + ℓ, y) = G (x, y) + (ℓ, 0))
     (hG0 : ∀ p ∈ (univ ×ˢ J : Set (ℝ × ℝ)), (fderiv ℝ G p (0, 1)).1 ≠ 0)
-    (hψ : Continuous ψ) (hper : Periodic ψ ℓ) (hJ : ∀ x, ψ x ∈ J) :
+    (hψ : Continuous ψ) (hper : Periodic ψ ℓ) (hψJ : ∀ x, ψ x ∈ J) :
     ∃ K : ℝ, ∀ x, |verticalImageSlope G (x, ψ x)| ≤ K := by
-  have hmem (x : ℝ) : (x, ψ x) ∈ (univ ×ˢ J : Set (ℝ × ℝ)) := ⟨mem_univ x, hJ x⟩
+  have hstrip : IsOpen (univ ×ˢ J : Set (ℝ × ℝ)) := isOpen_univ.prod hJ
+  have hmem (x : ℝ) : (x, ψ x) ∈ (univ ×ˢ J : Set (ℝ × ℝ)) := ⟨mem_univ x, hψJ x⟩
   have hc : Continuous fun x ↦ fderiv ℝ G (x, ψ x) ((0, 1) : ℝ × ℝ) :=
-    ((hG.continuousOn_fderiv_of_isOpen hF.isOpen_strip le_rfl).comp_continuous
+    ((hG.continuousOn_fderiv_of_isOpen hstrip le_rfl).comp_continuous
       (by fun_prop) hmem).clm_apply continuous_const
   have hcont : Continuous fun x ↦ verticalImageSlope G (x, ψ x) :=
     (continuous_snd.comp hc).div (continuous_fst.comp hc) fun x ↦ hG0 _ (hmem x)
@@ -269,12 +268,10 @@ private theorem exists_forall_abs_verticalImageSlope_le {G : ℝ × ℝ → ℝ 
       Prod.ext rfl (by simp [hper x])
     simp only [he]
     refine verticalImageSlope_add_eq_of_eventually_apply_add_eq_add (d := (ℓ, 0)) ?_
-    filter_upwards [hF.isOpen_strip.mem_nhds (hmem x)] with q hq
+    filter_upwards [hstrip.mem_nhds (hmem x)] with q hq
     rw [show q + (ℓ, 0) = (q.1 + ℓ, q.2) from Prod.ext rfl (add_zero _)]
     exact hGd q.1 q.2 hq.2
-  simpa only [Real.norm_eq_abs] using hperiodic.exists_forall_norm_le hF.period_pos.ne' hcont
-
-end IsMonotoneTwistMap
+  simpa only [Real.norm_eq_abs] using hperiodic.exists_forall_norm_le hℓ hcont
 
 namespace IsOpenStripInvariantGraph
 
@@ -334,10 +331,12 @@ theorem lipschitzWith_of_abs_le {K : ℝ≥0} (hK : ∀ x, |verticalImageSlope F
 
 /-- **Invariant graphs of monotone twist maps are Lipschitz.** -/
 theorem exists_lipschitzWith : ∃ K, LipschitzWith K ψ := by
-  obtain ⟨K₁, h₁⟩ := hF.exists_forall_abs_verticalImageSlope_le hF.contDiffOn hF.apply_add_period
-    (fun p hp ↦ (hF.fderiv_fst_pos p hp).ne') h.continuous h.periodic h.mem
-  obtain ⟨K₂, h₂⟩ := hF.exists_forall_abs_verticalImageSlope_le hF.contDiffOn_symm
-    (fun x _ hy ↦ hF.symm_apply_add_period x hy) (fun _ hp ↦ hF.fderiv_symm_fst_ne_zero hp)
+  obtain ⟨K₁, h₁⟩ := exists_forall_abs_verticalImageSlope_le hF.isOpen hF.period_pos.ne'
+    hF.contDiffOn hF.apply_add_period (fun p hp ↦ (hF.fderiv_fst_pos p hp).ne')
+    h.continuous h.periodic h.mem
+  obtain ⟨K₂, h₂⟩ := exists_forall_abs_verticalImageSlope_le hF.isOpen hF.period_pos.ne'
+    hF.contDiffOn_symm (fun x _ hy ↦ hF.symm_apply_add_period x hy)
+    (fun _ hp ↦ hF.fderiv_symm_fst_ne_zero hp)
     h.continuous h.periodic h.mem
   exact ⟨(max K₁ K₂).toNNReal, h.lipschitzWith_of_abs_le hF
     (fun x ↦ (h₁ x).trans ((le_max_left _ _).trans (Real.le_coe_toNNReal _)))
