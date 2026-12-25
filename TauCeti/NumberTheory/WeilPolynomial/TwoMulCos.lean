@@ -15,7 +15,7 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.FieldTheory.Minpoly.AddInv
 import TauCeti.NumberTheory.WeilPolynomial.Cyclotomic
-import TauCeti.NumberTheory.WeilPolynomial.RealWeil
+import TauCeti.NumberTheory.WeilPolynomial.RealWeil.Basic
 
 /-!
 # Kronecker's theorem for `2 cos(rπ)`
