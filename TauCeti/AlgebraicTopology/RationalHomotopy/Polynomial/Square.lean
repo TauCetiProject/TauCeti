@@ -206,7 +206,8 @@ is a quasi-isomorphism. -/
 theorem edgeRestriction_cohomologyMap_bijective [CharZero K] (a b : K) :
     Function.Bijective (edgeRestriction a b).cohomologyMap :=
   DGAlgHom.fiberProductLift_cohomologyMap_bijective
-    (fun c ↦ ⟨algebraMap K _ c, AlgHomClass.commutes (eval b) c⟩) (eval_cohomologyMap_bijective b)
+    (fun c ↦ ⟨algebraMap K _ c, by rw [AlgHomClass.commutes, Algebra.algebraMap_self_apply]⟩)
+    (eval_cohomologyMap_bijective b)
     (tensorEval_cohomologyMap_bijective (isDGAlgebra K) b) _ _
 
 section Coefficients

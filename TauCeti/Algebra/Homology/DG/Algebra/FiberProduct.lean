@@ -119,7 +119,7 @@ theorem comp_fiberProductFst (f : DGAlgHom hB hD) (g : DGAlgHom hC hD) :
     f.comp (f.fiberProductFst g) = g.comp (f.fiberProductSnd g) :=
   DGAlgHom.ext fun x ↦ by
     rw [comp_apply, comp_apply, fiberProductFst_apply, fiberProductSnd_apply]
-    exact DFunLike.congr_fun (AlgHom.pullback_comm_sq f.toAlgHom g.toAlgHom) x
+    exact mem_fiberProduct.1 x.property
 
 section Lift
 
@@ -162,7 +162,7 @@ end Lift
 theorem fiberProductFst_surjective (f : DGAlgHom hB hD) {g : DGAlgHom hC hD}
     (hg : Function.Surjective g) : Function.Surjective (f.fiberProductFst g) := fun b ↦ by
   obtain ⟨⟨x, hx⟩, hb⟩ :=
-    AlgHom.surjective_pullbackFst_of_surjective f.toAlgHom g.toAlgHom hg b
+    AlgHom.surjective_pullbackFst_of_surjective f.toAlgHom g.toAlgHom (by simpa using hg) b
   exact ⟨⟨x, by simpa [AlgHom.mem_equalizer] using hx⟩, by simpa using hb⟩
 
 /-- **Surjective quasi-isomorphisms are stable under pullback**: if `g : C → D` is a surjective
