@@ -18,8 +18,8 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NeatLevel.One
   `2 ≠ 0`: its arithmetic group at `x = 1` is all of `GL₁(K)`, which contains `-1`, a point of
   order two with eigenvalue `-1`.
 * The principal level `K(3) ≤ GL₂(𝔸_{ℚ,f})` is neat, by the congruence criterion at `p = 3`.
-* The principal level `K(4) ≤ GLₙ(𝔸_{K,f})` is neat as soon as `2` is nonzero in `K` and lies in
-  some prime `v` of `R`, whatever the ramification of `v` over `2`.
+* The principal level `K(4) ≤ GLₙ(𝔸_{K,f})` is neat as soon as `2` lies in some prime `v` of `R`,
+  whatever the ramification of `v` over `2`.
 * The principal level `K(2) ≤ GLₙ(𝔸_{K,f})` is not neat over any field `L` in which
   `2 ≠ 0`, for `n ≥ 1`: it contains `-1`. So the bound `3 ≤ p ^ e` in the criterion cannot be
   lowered to `2 ≤ p ^ e`.
@@ -49,14 +49,14 @@ example (L : Type*) [Field L] [Algebra ℚ L] :
       (GeneralLinear.pointsMulEquiv (R := ℚ) 2).toMonoidHom) :=
   isNeatLevel_comap_principalLevel L 2 (e := 1) Nat.prime_three
     (v := .ofPrime (Ideal.prime_span_singleton_iff.mpr Int.prime_three))
-    (Ideal.mem_span_singleton_self _) (by simp) (by simp) (by simp)
+    (Ideal.mem_span_singleton_self _) (by simp) (by simp)
 
 -- `K(4)` is neat, also when `2` is ramified at `v`.
-example (n : ℕ) {v : HeightOneSpectrum R} (hv : (2 : R) ∈ v.asIdeal) (hK : (2 : K) ≠ 0) :
+example (n : ℕ) {v : HeightOneSpectrum R} (hv : (2 : R) ∈ v.asIdeal) :
     IsNeatLevel L ((FiniteAdeleRing.principalLevel K (Fin n) (Ideal.span {(4 : R)})).comap
       (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) :=
-  isNeatLevel_comap_principalLevel L n (v := v) (e := 2) Nat.prime_two (mod_cast hv)
-    (mod_cast hK) (by simp) (by norm_num)
+  isNeatLevel_comap_principalLevel L n (v := v) (e := 2) Nat.prime_two (mod_cast hv) (by simp)
+    (by norm_num)
 
 -- `K(2)` is not neat: `-1 = 1 + 2 • (-1)` lies in it.
 example [NeZero (2 : L)] (n : ℕ) [NeZero n] :
@@ -64,13 +64,8 @@ example [NeZero (2 : L)] (n : ℕ) [NeZero n] :
       (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) := by
   refine fun h ↦ GeneralLinear.not_isNeatPoint_diagGL_of_eq_neg_one (k := K) (d := fun _ ↦ -1)
     (i := (0 : Fin n)) rfl (isNeatLevel_iff.mp h 1 _ ?_)
-  -- The diagonal image of `-1 ∈ GLₙ(K)` is that of `-1 ∈ GLₙ(R)`.
-  have hmem := FiniteAdeleRing.map_algebraMap_mem_principalLevel (K := K) (ι := Fin n)
-    (N := Ideal.span {(2 : R)}) (g := -1) fun i j ↦ by
-      rcases eq_or_ne i j with rfl | hij
-      · simpa [Ideal.mem_span_singleton] using ⟨-1, by ring⟩
-      · simp [hij]
-  rw [levelArithmetic_one, Subgroup.mem_comap, Subgroup.mem_comap]
-  convert hmem using 1
+  rw [levelArithmetic_one, Subgroup.mem_comap]
+  convert finiteDiagonal_neg_one_mem_comap_principalLevel_of_two_mem (K := K) n
+    (Ideal.mem_span_singleton_self (2 : R)) using 3
   ext i j
-  rcases eq_or_ne i j with rfl | hij <;> simp [finiteDiagonal_def, *]
+  rcases eq_or_ne i j with rfl | hij <;> simp [*]

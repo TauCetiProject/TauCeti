@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.Logic.Equiv.Option
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Basic
+import Mathlib.CategoryTheory.Idempotents.Biproducts
+import TauCeti.CategoryTheory.Functor.LocalEnd
 import TauCeti.CategoryTheory.Idempotents.Split
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
@@ -32,10 +34,11 @@ local and so has no nontrivial idempotents, `X i₀ ≅ Y j` (`TauCeti.isIso_of_
 Gaussian elimination gives `X' ≅ Y'` (`CategoryTheory.Biprod.isoElim`), and induction on the number
 of summands finishes the proof.
 
-The same exchange argument shows that, when idempotents split, a direct summand of a finite
-biproduct of objects with local endomorphism rings is again such a biproduct. If `X ⊞ Z ≅ ⨁ Y`,
-the local object `Y j₀` is a summand of `X` or of `Z`; splitting it off and exchanging it against a
-summand of `⨁ Y` leaves a decomposition with one summand fewer.
+The exchange argument also describes retracts of such biproducts. In the Karoubi envelope,
+a retract `X` of `⨁ Y` has a complement `Z`. The local object `Y j₀` is a summand of `X` or of
+`Z`. Splitting it off and exchanging it against a summand of `⨁ Y` leaves one fewer summand.
+The induction selects terms of the original family, so the resulting decomposition of `X`
+descends by full faithfulness.
 
 ## Main results
 
@@ -53,9 +56,8 @@ summand of `⨁ Y` leaves a decomposition with one summand fewer.
   biproduct of objects with local endomorphism rings is isomorphic to one of them.
 * `TauCeti.nonempty_retract_or_nonempty_retract_of_retract_biprod`: a direct summand with local
   endomorphism ring of `B ⊞ B'` is a direct summand of `B` or of `B'`.
-* `TauCeti.exists_iso_biproduct_of_retract`: if idempotents split, a direct summand of a finite
-  biproduct of objects with local endomorphism rings is a finite biproduct of objects with local
-  endomorphism rings.
+* `TauCeti.exists_iso_biproduct_comp_of_retract`: a retract of a finite biproduct of objects
+  with local endomorphism rings is a biproduct of a subfamily indexed by distinct indices.
 
 For finite-length modules the same statement, with indecomposable summands, is
 `TauCeti.exists_equiv_iso_of_biproduct_iso` (and `TauCeti.exists_equiv_iso_of_iso_biproduct`),
@@ -228,14 +230,14 @@ variable [IsIdempotentComplete C]
 
 private theorem exists_iso_biproduct_of_retract_aux (n : ℕ) : ∀ {κ : Type w} [Fintype κ]
     (Y : κ → C), Fintype.card κ = n → (∀ j, IsLocalRing (End (Y j))) → ∀ {X : C},
-    Retract X (⨁ Y) → ∃ (ι : Type w) (_ : Finite ι) (P : ι → C),
-      (∀ i, IsLocalRing (End (P i))) ∧ Nonempty (X ≅ ⨁ P) := by
+    Retract X (⨁ Y) → ∃ (ι : Type w) (_ : Finite ι) (σ : ι → κ),
+      Function.Injective σ ∧ Nonempty (X ≅ ⨁ fun i ↦ Y (σ i)) := by
   classical
   induction n with
   | zero =>
     intro κ _ Y hn _ X h
     have : IsEmpty κ := Fintype.card_eq_zero_iff.1 hn
-    exact ⟨PEmpty, inferInstance, PEmpty.elim, fun i ↦ i.elim,
+    exact ⟨PEmpty, inferInstance, PEmpty.elim, Function.injective_of_subsingleton _,
       ⟨((isZero_biproduct_of_isEmpty Y).of_mono h.i).iso (isZero_biproduct_of_isEmpty _)⟩⟩
   | succ n ih =>
     intro κ _ Y hn hY X h
@@ -252,15 +254,16 @@ private theorem exists_iso_biproduct_of_retract_aux (n : ℕ) : ∀ {κ : Type w
       obtain ⟨r⟩ := hr
       obtain ⟨X', q', _⟩ := exists_isIso_biprod_lift_of_isSplitEpi r.r
       let e' := asIso (biprod.lift r.r q')
-      obtain ⟨j, -, ⟨φ⟩⟩ := exchange Y hY
+      obtain ⟨j, ⟨χ⟩, ⟨φ⟩⟩ := exchange Y hY
         ((biprod.associator _ _ _).symm ≪≫ biprod.mapIso e'.symm (Iso.refl Z) ≪≫ e.symm)
-      obtain ⟨ι, _, P, hP, ⟨ψ⟩⟩ := ih (Subtype.restrict (· ≠ j) Y) (hcard j)
+      obtain ⟨ι, _, σ, hσ, ⟨ψ⟩⟩ := ih (Subtype.restrict (· ≠ j) Y) (hcard j)
         (fun k ↦ hY k.val) ⟨biprod.inl ≫ φ.hom, φ.inv ≫ biprod.fst, by simp⟩
-      refine ⟨Option ι, inferInstance, fun o ↦ o.elim (Y j₀) P, ?_,
-        ⟨e' ≪≫ biprod.mapIso (Iso.refl _) ψ ≪≫
-          (biproductOptionIso fun o : Option ι ↦ o.elim (Y j₀) P).symm⟩⟩
-      rintro (_ | i)
-      exacts [hY j₀, hP i]
+      -- The exchanged index is reserved for none. The other indices lie in its complement.
+      let τ : Option ι → κ := Equiv.optionSubtypeNe j ∘ Option.map σ
+      have hτ : Function.Injective τ :=
+        (Equiv.optionSubtypeNe j).injective.comp (Option.map_injective hσ)
+      exact ⟨Option ι, inferInstance, τ, hτ, ⟨e' ≪≫ biprod.mapIso χ ψ ≪≫
+        (biproductOptionIso fun o ↦ Y (τ o)).symm⟩⟩
     · -- Split `Z ≅ Y j₀ ⊞ Z'`; exchanging `Y j₀` leaves `X ⊞ Z'` with one summand fewer.
       obtain ⟨r⟩ := hr
       obtain ⟨Z', q', _⟩ := exists_isIso_biprod_lift_of_isSplitEpi r.r
@@ -268,22 +271,30 @@ private theorem exists_iso_biproduct_of_retract_aux (n : ℕ) : ∀ {κ : Type w
       obtain ⟨j, -, ⟨φ⟩⟩ := exchange Y hY
         ((biprod.associator _ _ _).symm ≪≫ biprod.mapIso (biprod.braiding _ _) (Iso.refl Z') ≪≫
           biprod.associator _ _ _ ≪≫ biprod.mapIso (Iso.refl X) e'.symm ≪≫ e.symm)
-      exact ih (Subtype.restrict (· ≠ j) Y) (hcard j) (fun k ↦ hY k.val)
+      obtain ⟨ι, _, σ, hσ, e⟩ := ih (Subtype.restrict (· ≠ j) Y) (hcard j) (fun k ↦ hY k.val)
         ⟨biprod.inl ≫ φ.hom, φ.inv ≫ biprod.fst, by simp⟩
-
-/-- **Direct summands of finite sums of local objects**: if idempotents split, a retract of a
-finite biproduct of objects with local endomorphism rings is itself a finite biproduct of objects
-with local endomorphism rings. -/
-theorem exists_iso_biproduct_of_retract {κ : Type w} [Finite κ] (Y : κ → C)
-    (hY : ∀ j, IsLocalRing (End (Y j))) {X : C} (h : Retract X (⨁ Y)) :
-    ∃ (n : ℕ) (P : Fin n → C), (∀ i, IsLocalRing (End (P i))) ∧ Nonempty (X ≅ ⨁ P) := by
-  have := Fintype.ofFinite κ
-  obtain ⟨ι, _, P, hP, ⟨e⟩⟩ := exists_iso_biproduct_of_retract_aux _ Y rfl hY h
-  have := Fintype.ofFinite ι
-  let σ := Fintype.equivFin ι
-  exact ⟨Fintype.card ι, P ∘ σ.symm, fun i ↦ hP _,
-    ⟨e ≪≫ biproduct.whiskerEquiv σ fun i ↦ eqToIso (by simp)⟩⟩
+      exact ⟨ι, inferInstance, Subtype.val ∘ σ, Subtype.val_injective.comp hσ, e⟩
 
 end IsIdempotentComplete
+
+open CategoryTheory.Idempotents in
+/-- A retract of a finite biproduct of objects with local endomorphism rings is a
+biproduct of a subfamily, with each original index selected at most once.
+This holds even when idempotents do not split in `C`. -/
+theorem exists_iso_biproduct_comp_of_retract {κ : Type w} [Finite κ] (Y : κ → C)
+    (hY : ∀ j, IsLocalRing (End (Y j))) {X : C} (h : Retract X (⨁ Y)) :
+    ∃ (n : ℕ) (σ : Fin n → κ), Function.Injective σ ∧ Nonempty (X ≅ ⨁ fun i ↦ Y (σ i)) := by
+  have := Fintype.ofFinite κ
+  let F := toKaroubi C
+  let r := (h.map F).trans (Retract.ofIso (F.mapBiproduct Y))
+  obtain ⟨ι, _, σ, hσ, ⟨φ⟩⟩ := exists_iso_biproduct_of_retract_aux _ (F.obj ∘ Y) rfl
+    (fun j ↦ (F.isLocalRing_end_obj_iff _).2 (hY j)) r
+  -- Every selected summand lies in the image of the fully faithful embedding.
+  let ψ : X ≅ ⨁ fun i ↦ Y (σ i) := (fullyFaithfulToKaroubi C).preimageIso
+    (φ ≪≫ (F.mapBiproduct fun i ↦ Y (σ i)).symm)
+  have := Fintype.ofFinite ι
+  let g := Fintype.equivFin ι
+  exact ⟨Fintype.card ι, σ ∘ g.symm, hσ.comp g.symm.injective,
+    ⟨ψ ≪≫ biproduct.whiskerEquiv g fun i ↦ eqToIso (by simp)⟩⟩
 
 end TauCeti

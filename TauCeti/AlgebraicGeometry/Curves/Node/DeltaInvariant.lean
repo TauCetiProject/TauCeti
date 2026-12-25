@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Pushforward
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Curves.Node.Conductor
 import TauCeti.AlgebraicGeometry.Curves.Node.FiniteEtale
-import TauCeti.AlgebraicGeometry.Curves.Node.Normalization
+import TauCeti.AlgebraicGeometry.Curves.Node.Normalization.Basic
 import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic

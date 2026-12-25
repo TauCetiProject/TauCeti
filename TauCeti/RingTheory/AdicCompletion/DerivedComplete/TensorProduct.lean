@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.InternalHom.Adjunction
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivedTensorHom
+public import TauCeti.Algebra.Homology.ModuleCat.KFlat.RestrictScalars
 public import TauCeti.CategoryTheory.Functor.Whiskering
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.RestrictScalars
 import TauCeti.Algebra.Homology.Monoidal.Linear
 import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.CategoryTheory.ObjectProperty.Reflective
 
 /-!
 # The completed derived tensor product at a multiplicative subset
@@ -40,6 +43,13 @@ the completed tensor product at `S` is the completed tensor product at `T` of th
 (`TauCeti.completedDerivedTensorAtCompIsoOfLE`). The associativity and the symmetry
 of the completed tensor product are not treated here.
 
+Let `f : A → B` be flat with full restriction of scalars, for example a localization, and let
+`T = f(S)`. Then the completed tensor product over `A` of the restrictions of two objects of `D(B)`
+is the restriction of their completed tensor product over `B`
+(`TauCeti.restrictScalarsCompletedDerivedTensorAtIso`), because restriction of scalars commutes with
+the derived tensor product (`TauCeti.restrictScalarsDerivedTensorIso`) and with derived completion
+(`TauCeti.restrictScalarsCompDerivedCompletionAtIso`).
+
 ## References
 
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix B, Paragraph
@@ -53,7 +63,7 @@ noncomputable section
 
 open CategoryTheory MonoidalCategory DerivedCategory Opposite
 
-universe w u
+universe w w' u
 
 namespace TauCeti
 
@@ -279,11 +289,9 @@ def completedDerivedTensorAtHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
         reflector (derivedCompleteAt S).ι ⊣
       (derivedCompleteAt S).lift ((derivedCompleteAt S).ι ⋙
         (TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L)) fun N ↦ N.property.derivedHom L :=
-  ((derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).comp
-    (reflectorAdjunction (derivedCompleteAt S).ι)).restrictFullyFaithful
-      (derivedCompleteAt S).fullyFaithfulι (Functor.FullyFaithful.id _)
-      (Functor.rightUnitor _).symm
-      (Functor.leftUnitor _ ≪≫ (ObjectProperty.liftCompιIso _ _ _).symm)
+  Adjunction.restrictReflective
+    (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L)
+    (reflectorAdjunction (derivedCompleteAt S).ι) fun _ hN ↦ hN.derivedHom L
 
 /-- The bijection of `completedDerivedTensorAtHomAdj` is that of the derived tensor–Hom adjunction,
 composed with restriction along the unit of the derived completion. -/
@@ -297,12 +305,57 @@ theorem completedDerivedTensorAtHomAdj_homEquiv (L : DerivedCategory (ModuleCat.
   have h : ((completedDerivedTensorAtHomAdj S L).unit.app M).hom =
       (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).unit.app
         M.obj ≫ ((TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L)).map
-          ((derivedCompletionAtUnit S).app _) := by
-    rw [← ObjectProperty.ι_map, completedDerivedTensorAtHomAdj,
-      Adjunction.map_restrictFullyFaithful_unit_app]
-    simp [ObjectProperty.liftCompιIso]
+          ((derivedCompletionAtUnit S).app _) :=
+    Adjunction.restrictReflective_unit_app_hom ..
   simp [Adjunction.homEquiv_unit, h]
 
 end CompletedTensor
+
+section RestrictScalars
+
+variable {B : Type u} [CommRing B] (f : A →+* B) [(ModuleCat.restrictScalars.{u} f).Full]
+  (hf : f.Flat) {T : Submonoid B} (h : S.map f = T) [HasDerivedCategory.{w'} (ModuleCat.{u} B)]
+
+/-- **Restriction of scalars commutes with completed tensor products.** Let `f : A →+* B` be flat
+with full restriction of scalars, such as a localization, and let `T` be the image of `S` under `f`.
+For `M` and `N` in `D(B)`, the completed tensor product at `S` of the restrictions of `M` and `N` to
+`D(A)` is the restriction of their completed tensor product at `T`, naturally in `M` and `N`. -/
+def restrictScalarsCompletedDerivedTensorAtIso :
+    (((Functor.whiskeringLeft₂ _).obj (ModuleCat.restrictScalars.{u} f).mapDerivedCategory).obj
+      (ModuleCat.restrictScalars.{u} f).mapDerivedCategory).obj (completedDerivedTensorAt.{w} S) ≅
+    completedDerivedTensorAt.{w'} T ⋙ (Functor.whiskeringRight _ _ _).obj
+      (ModuleCat.restrictScalars.{u} f).mapDerivedCategory :=
+  Functor.isoWhiskerRight (restrictScalarsDerivedTensorIso f hf)
+      ((Functor.whiskeringRight _ _ _).obj (derivedCompletionAt S)) ≪≫
+    Functor.isoWhiskerLeft (derivedTensor (ModuleCat.{u} B))
+      ((Functor.whiskeringRight _ _ _).mapIso (restrictScalarsCompDerivedCompletionAtIso f h))
+
+/-- The comparison of completed tensor products under restriction of scalars completes the
+comparison of derived tensor products and then commutes the completion with restriction of
+scalars. -/
+@[simp]
+theorem restrictScalarsCompletedDerivedTensorAtIso_hom_app_app
+    (M N : DerivedCategory (ModuleCat.{u} B)) :
+    ((restrictScalarsCompletedDerivedTensorAtIso f hf h).hom.app M).app N =
+      (derivedCompletionAt S).map (((restrictScalarsDerivedTensorIso f hf).hom.app M).app N) ≫
+        (restrictScalarsCompDerivedCompletionAtIso f h).hom.app
+          (((derivedTensor (ModuleCat.{u} B)).obj M).obj N) :=
+  (rfl)
+
+/-- The comparison of completed tensor products under restriction of scalars is compatible with the
+maps from the derived tensor products to their completions. -/
+@[reassoc]
+theorem derivedCompletionAtUnit_app_comp_restrictScalarsCompletedDerivedTensorAtIso_hom_app_app
+    (M N : DerivedCategory (ModuleCat.{u} B)) :
+    (derivedCompletionAtUnit S).app _ ≫
+        ((restrictScalarsCompletedDerivedTensorAtIso f hf h).hom.app M).app N =
+      ((restrictScalarsDerivedTensorIso f hf).hom.app M).app N ≫
+        (ModuleCat.restrictScalars.{u} f).mapDerivedCategory.map ((derivedCompletionAtUnit T).app
+          (((derivedTensor (ModuleCat.{u} B)).obj M).obj N)) := by
+  rw [restrictScalarsCompletedDerivedTensorAtIso_hom_app_app,
+    ← derivedCompletionAtUnit_comp_restrictScalarsCompDerivedCompletionAtIso_hom_app f h]
+  exact ((derivedCompletionAtUnit S).naturality_assoc _ _).symm
+
+end RestrictScalars
 
 end TauCeti
