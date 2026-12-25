@@ -13,7 +13,7 @@ import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Staged.Basic
 import TauCeti.Computability.SingleOracle.Universal
 import TauCeti.Computability.Staged.Partial.Race
-import TauCeti.Data.Set.BoolIndicator
+import TauCeti.Data.Set.Basic
 
 /-!
 # 2-valued diagonally non-computable functions
@@ -24,12 +24,12 @@ to `X.oracle` does not converge to `1` if `f c.encodeCode = true` nor to `0` if
 `f c.encodeCode = false`.
 
 The main results establish the standard equivalences between computing a `DNC₂(X)` function from
-an oracle `P` and several effective choice and separation principles relative to `X` [DM,
-Prop. 2.8.14, Thm. 2.8.25]:
+an oracle set `O : Set (ℕ →. ℕ)` and several effective choice and separation principles relative
+to `X` [DM, Prop. 2.8.14, Thm. 2.8.25]:
 
 * extending every partial `X`-recursive Boolean function `ψ : ℕ →. Bool` to a total
-  `P`-computable one (`exists_computableIn_isDNC2_iff_forall_extends_bool`);
-* separating every pair of disjoint `Σ⁰₁(X)` subsets of `ℕ` by a set Turing reducible to `P`
+  `O`-computable one (`exists_computableIn_isDNC2_iff_forall_extends_bool`);
+* separating every pair of disjoint `Σ⁰₁(X)` subsets of `ℕ` by a set whose oracle is `O`-recursive
   (`exists_computableIn_isDNC2_iff_forall_separates_isSigma_one`);
 * selecting a true disjunct from any pair of `Π⁰₁(X)` predicates wherever at least one predicate
   holds (`exists_computableIn_isDNC2_iff_forall_select_isPi_one`), and uniformly selecting a
@@ -37,10 +37,10 @@ Prop. 2.8.14, Thm. 2.8.25]:
   (`exists_computableIn_isDNC2_iff_uniform_select_not_dom_eval`).
 
 We also record that `X.jump` computes a `DNC₂(X)` function (`exists_computableIn_jump_isDNC2`),
-that no oracle Turing reducible to `X` computes one
-(`not_exists_computableIn_isDNC2_of_turingReducible`), and that existence of a `P`-computable
-`DNC₂(X)` function is upward closed in `P`, downward closed in `X`, and Turing-degree invariant in
-both oracles.
+that no oracle Turing reducible to `X.oracle` computes one
+(`not_exists_computableIn_isDNC2_of_turingReducible`), and that existence of an oracle-computable
+`DNC₂(X)` function is upward closed in the computing oracle, downward closed in `X`, and
+Turing-degree invariant in both oracles.
 
 ## References
 
@@ -77,7 +77,7 @@ theorem isDNC2_iff_forall_notMem {X : Set ℕ} {f : ℕ → Bool} :
     IsDNC2 X f ↔ ∀ c : Code, encode (f (encode c)) ∉ Code.eval X.oracle c (encode c) := by
   refine isDNC2_def.trans (forall_congr' fun c => ?_)
   rw [← Code.encodeCode_eq, ne_eq, Part.eq_some_iff]
-  cases f c.encodeCode <;> simp
+  cases f (encode c) <;> simp
 
 /-- Index-indexed form of `IsDNC2`: for every `e : ℕ`, the `e`-th program on input `e` does not
 output `encode (f e)`. -/
@@ -131,18 +131,18 @@ end Basic
 
 section Consequences
 
-/-- A `P`-computable `DNC₂(X)` function yields a total `P`-computable extension of every partial
+/-- An `O`-computable `DNC₂(X)` function yields a total `O`-computable extension of every partial
 `X`-recursive Boolean function on any `Primcodable` type. -/
-theorem IsDNC2.exists_computableIn_extends {α : Type*} [Primcodable α] {P X : Set ℕ}
-    {f : ℕ → Bool} (hP : ComputableIn {P.oracle} f) (hf : IsDNC2 X f)
+theorem IsDNC2.exists_computableIn_extends {α : Type*} [Primcodable α] {O : Set (ℕ →. ℕ)}
+    {X : Set ℕ} {f : ℕ → Bool} (hO : ComputableIn O f) (hf : IsDNC2 X f)
     {ψ : α →. Bool} (hψ : RecursiveIn {X.oracle} ψ) :
-    ∃ g : α → Bool, ComputableIn {P.oracle} g ∧ ∀ a b, b ∈ ψ a → g a = b := by
+    ∃ g : α → Bool, ComputableIn O g ∧ ∀ a b, b ∈ ψ a → g a = b := by
   unfold RecursiveIn at hψ
   obtain ⟨c₀, hc₀⟩ := Code.exists_code.1 hψ
   let idx : α → ℕ := fun a => (Code.boolNot c₀).haltingIndex (encode a)
   have hidx : Primrec idx :=
     Code.primrec₂_haltingIndex.comp (Primrec.const (Code.boolNot c₀)) Primrec.encode
-  refine ⟨fun a => f (idx a), hP.comp hidx.computableIn, fun a b hb => ?_⟩
+  refine ⟨fun a => f (idx a), hO.comp hidx.computableIn, fun a b hb => ?_⟩
   have hmem₀ : encode b ∈ Code.eval X.oracle c₀ (encode a) := by
     rw [hc₀]
     exact Part.mem_bind (a := a) (by simp [encodek]) ((Part.mem_map_iff encode).2 ⟨b, hb, rfl⟩)
@@ -154,11 +154,11 @@ theorem IsDNC2.exists_computableIn_extends {α : Type*} [Primcodable α] {P X : 
   rw [Code.ofNat_haltingIndex, Code.eval_fixInput, hnot] at hne
   exact Bool.ne_not.mp fun heq => hne (Part.mem_some_iff.mpr (congrArg encode heq))
 
-/-- A `P`-computable `DNC₂(X)` function uniformly selects a diverging program from any pair of
+/-- An `O`-computable `DNC₂(X)` function uniformly selects a diverging program from any pair of
 single-oracle programs at least one of which diverges on input `n` relative to `X`. -/
-theorem IsDNC2.exists_computableIn_uniform_select_not_dom_eval {P X : Set ℕ} {f : ℕ → Bool}
-    (hP : ComputableIn {P.oracle} f) (hf : IsDNC2 X f) :
-    ∃ g : Code × Code × ℕ → Bool, ComputableIn {P.oracle} g ∧
+theorem IsDNC2.exists_computableIn_uniform_select_not_dom_eval {O : Set (ℕ →. ℕ)} {X : Set ℕ}
+    {f : ℕ → Bool} (hO : ComputableIn O f) (hf : IsDNC2 X f) :
+    ∃ g : Code × Code × ℕ → Bool, ComputableIn O g ∧
       ∀ c₀ c₁ n,
         (¬ (Code.eval X.oracle c₀ n).Dom ∨ ¬ (Code.eval X.oracle c₁ n).Dom) →
         if g (c₀, c₁, n) then ¬ (Code.eval X.oracle c₁ n).Dom
@@ -182,7 +182,7 @@ theorem IsDNC2.exists_computableIn_uniform_select_not_dom_eval {P X : Set ℕ} {
       fun w => by cases w <;> rfl
   have hR : ComputableIn₂ {X.oracle} R.stage :=
     (P₀.race P₁).computableIn₂_stage_map (P₀.computableIn₂_stage_race hP₀ hP₁) htag.computableIn
-  obtain ⟨g, hg, hext⟩ := hf.exists_computableIn_extends hP (R.recursiveIn_eval hR)
+  obtain ⟨g, hg, hext⟩ := hf.exists_computableIn_extends hO (R.recursiveIn_eval hR)
   refine ⟨g, hg, fun c₀ c₁ n hdisj => ?_⟩
   have hPeval₀ : P₀.eval (c₀, c₁, n) = Code.eval X.oracle c₀ n := by
     simpa [P₀] using congr_fun hEeval (c₀, n)
@@ -205,13 +205,13 @@ theorem IsDNC2.exists_computableIn_uniform_select_not_dom_eval {P X : Set ℕ} {
     cases g (c₀, c₁, n) <;> simp [hdom.1, hdom.2]
 
 private theorem exists_computableIn_select_isPi_one_of_uniform {α : Type*} [Primcodable α]
-    {P X : Set ℕ} {u : Code × Code × ℕ → Bool} (hu : ComputableIn {P.oracle} u)
+    {O : Set (ℕ →. ℕ)} {X : Set ℕ} {u : Code × Code × ℕ → Bool} (hu : ComputableIn O u)
     (hsel : ∀ c₀ c₁ n,
       (¬ (Code.eval X.oracle c₀ n).Dom ∨ ¬ (Code.eval X.oracle c₁ n).Dom) →
       if u (c₀, c₁, n) then ¬ (Code.eval X.oracle c₁ n).Dom
       else ¬ (Code.eval X.oracle c₀ n).Dom)
     {Q₀ Q₁ : α → Prop} (h₀ : IsPi X 1 Q₀) (h₁ : IsPi X 1 Q₁) :
-    ∃ g : α → Bool, ComputableIn {P.oracle} g ∧
+    ∃ g : α → Bool, ComputableIn O g ∧
       ∀ a, (Q₀ a ∨ Q₁ a) → if g a then Q₁ a else Q₀ a := by
   obtain ⟨c₀, hc₀⟩ := isSigma_one_iff_exists_code.1 (isSigma_not_iff.2 h₀)
   obtain ⟨c₁, hc₁⟩ := isSigma_one_iff_exists_code.1 (isSigma_not_iff.2 h₁)
@@ -219,7 +219,7 @@ private theorem exists_computableIn_select_isPi_one_of_uniform {α : Type*} [Pri
     simpa [not_iff_comm] using (hc₀ a).not
   have hQ₁ : ∀ a, Q₁ a ↔ ¬ (Code.eval X.oracle c₁ (encode a)).Dom := fun a => by
     simpa [not_iff_comm] using (hc₁ a).not
-  have hargs : ComputableIn {P.oracle} (fun a : α => (c₀, c₁, encode a)) :=
+  have hargs : ComputableIn O (fun a : α => (c₀, c₁, encode a)) :=
     (ComputableIn.const c₀).pair ((ComputableIn.const c₁).pair Primrec.encode.computableIn)
   refine ⟨fun a => u (c₀, c₁, encode a), hu.comp hargs, fun a ha => ?_⟩
   have hres := hsel c₀ c₁ (encode a) (ha.imp (hQ₀ a).1 (hQ₁ a).1)
@@ -229,24 +229,24 @@ private theorem exists_computableIn_select_isPi_one_of_uniform {α : Type*} [Pri
   · simp only [hval, ↓reduceIte] at hres ⊢
     exact (hQ₁ a).2 hres
 
-/-- A `P`-computable `DNC₂(X)` function selects a true disjunct from any pair of `Π⁰₁(X)`
+/-- An `O`-computable `DNC₂(X)` function selects a true disjunct from any pair of `Π⁰₁(X)`
 predicates on a `Primcodable` type wherever at least one predicate holds. -/
-theorem IsDNC2.exists_computableIn_select_isPi_one {α : Type*} [Primcodable α] {P X : Set ℕ}
-    {f : ℕ → Bool} (hP : ComputableIn {P.oracle} f) (hf : IsDNC2 X f)
+theorem IsDNC2.exists_computableIn_select_isPi_one {α : Type*} [Primcodable α] {O : Set (ℕ →. ℕ)}
+    {X : Set ℕ} {f : ℕ → Bool} (hO : ComputableIn O f) (hf : IsDNC2 X f)
     {Q₀ Q₁ : α → Prop} (h₀ : IsPi X 1 Q₀) (h₁ : IsPi X 1 Q₁) :
-    ∃ g : α → Bool, ComputableIn {P.oracle} g ∧
+    ∃ g : α → Bool, ComputableIn O g ∧
       ∀ a, (Q₀ a ∨ Q₁ a) → if g a then Q₁ a else Q₀ a := by
-  obtain ⟨u, hu, hsel⟩ := hf.exists_computableIn_uniform_select_not_dom_eval hP
+  obtain ⟨u, hu, hsel⟩ := hf.exists_computableIn_uniform_select_not_dom_eval hO
   exact exists_computableIn_select_isPi_one_of_uniform hu hsel h₀ h₁
 
-/-- A `P`-computable `DNC₂(X)` function computes a Boolean separator for any pair of disjoint
+/-- An `O`-computable `DNC₂(X)` function computes a Boolean separator for any pair of disjoint
 `Σ⁰₁(X)` sets on a `Primcodable` type. -/
 theorem IsDNC2.exists_computableIn_separates_isSigma_one {α : Type*} [Primcodable α]
-    {P X : Set ℕ} {f : ℕ → Bool} (hP : ComputableIn {P.oracle} f) (hf : IsDNC2 X f)
+    {O : Set (ℕ →. ℕ)} {X : Set ℕ} {f : ℕ → Bool} (hO : ComputableIn O f) (hf : IsDNC2 X f)
     {A B : Set α} (hA : IsSigma X 1 (· ∈ A)) (hB : IsSigma X 1 (· ∈ B)) (hAB : Disjoint A B) :
-    ∃ g : α → Bool, ComputableIn {P.oracle} g ∧
+    ∃ g : α → Bool, ComputableIn O g ∧
       (∀ a ∈ A, g a = true) ∧ (∀ a ∈ B, g a = false) := by
-  obtain ⟨g, hg, hsel⟩ := hf.exists_computableIn_select_isPi_one hP
+  obtain ⟨g, hg, hsel⟩ := hf.exists_computableIn_select_isPi_one hO
     (isPi_not_iff.2 hA) (isPi_not_iff.2 hB)
   exact ⟨g, hg, hAB.separates_of_select_notMem hsel⟩
 
@@ -254,13 +254,13 @@ end Consequences
 
 section Equivalences
 
-/-- The oracle `P` computes a `DNC₂(X)` function if and only if every partial `X`-recursive
-Boolean function `ψ : ℕ →. Bool` has a total `P`-computable extension [DM, Thm. 2.8.25]. -/
-theorem exists_computableIn_isDNC2_iff_forall_extends_bool (P X : Set ℕ) :
-    (∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f) ↔
+/-- The oracle set `O` computes a `DNC₂(X)` function if and only if every partial `X`-recursive
+Boolean function `ψ : ℕ →. Bool` has a total `O`-computable extension [DM, Thm. 2.8.25]. -/
+theorem exists_computableIn_isDNC2_iff_forall_extends_bool (O : Set (ℕ →. ℕ)) (X : Set ℕ) :
+    (∃ f : ℕ → Bool, ComputableIn O f ∧ IsDNC2 X f) ↔
       ∀ ψ : ℕ →. Bool, RecursiveIn {X.oracle} ψ →
-        ∃ g : ℕ → Bool, ComputableIn {P.oracle} g ∧ ∀ n b, b ∈ ψ n → g n = b := by
-  refine ⟨fun ⟨_, hP, hf⟩ _ hψ => hf.exists_computableIn_extends hP hψ, fun h => ?_⟩
+        ∃ g : ℕ → Bool, ComputableIn O g ∧ ∀ n b, b ∈ ψ n → g n = b := by
+  refine ⟨fun ⟨_, hO, hf⟩ _ hψ => hf.exists_computableIn_extends hO hψ, fun h => ?_⟩
   let ψ : ℕ →. Bool := fun e => (Code.eval X.oracle (ofNat Code e) e).map (· == 0)
   have hψ : RecursiveIn {X.oracle} ψ :=
     RecursiveIn.iff_nat_map_encode.2 <|
@@ -273,25 +273,29 @@ theorem exists_computableIn_isDNC2_iff_forall_extends_bool (P X : Set ℕ) :
   · exact hext e true (Part.mem_map (· == 0) h0)
   · exact hext e false (Part.mem_map (· == 0) h1)
 
-private theorem exists_turingReducible_separates {P A B : Set ℕ} {g : ℕ → Bool}
-    (hg : ComputableIn {P.oracle} g)
+private theorem exists_recursiveIn_oracle_separates {O : Set (ℕ →. ℕ)} {A B : Set ℕ}
+    {g : ℕ → Bool} (hg : ComputableIn O g)
     (hgA : ∀ n ∈ A, g n = true) (hgB : ∀ n ∈ B, g n = false) :
-    ∃ C : Set ℕ, TuringReducible C.oracle P.oracle ∧ A ⊆ C ∧ Disjoint C B := by
+    ∃ C : Set ℕ, RecursiveIn O C.oracle ∧ A ⊆ C ∧ Disjoint C B := by
+  have h01 : Primrec fun b : Bool => cond b (1 : ℕ) 0 :=
+    Primrec.cond Primrec.id (Primrec.const 1) (Primrec.const 0)
   refine ⟨{n | g n = true},
-    isSigma_zero_mem_iff_turingReducible.1 (isSigma_zero_iff.2 ⟨g, hg, fun _ => Iff.rfl⟩),
+    (h01.computableIn.comp hg).recursiveIn.of_eq fun n => ?_,
     hgA, Set.disjoint_left.2 fun n hnC hnB => ?_⟩
-  simp [hgB n hnB] at hnC
+  · cases h : g n <;> simp [h]
+  · simp [hgB n hnB] at hnC
 
-/-- The oracle `P` computes a `DNC₂(X)` function if and only if every pair of disjoint `Σ⁰₁(X)`
-subsets of `ℕ` is separated by a set Turing reducible to `P` [DM, Prop. 2.8.14, Thm. 2.8.25]. -/
-theorem exists_computableIn_isDNC2_iff_forall_separates_isSigma_one (P X : Set ℕ) :
-    (∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f) ↔
+/-- The oracle set `O` computes a `DNC₂(X)` function if and only if every pair of disjoint `Σ⁰₁(X)`
+subsets of `ℕ` is separated by a set whose oracle is `O`-recursive [DM, Prop. 2.8.14,
+Thm. 2.8.25]. -/
+theorem exists_computableIn_isDNC2_iff_forall_separates_isSigma_one (O : Set (ℕ →. ℕ)) (X : Set ℕ) :
+    (∃ f : ℕ → Bool, ComputableIn O f ∧ IsDNC2 X f) ↔
       ∀ A B : Set ℕ, IsSigma X 1 (· ∈ A) → IsSigma X 1 (· ∈ B) → Disjoint A B →
-        ∃ C : Set ℕ, TuringReducible C.oracle P.oracle ∧ A ⊆ C ∧ Disjoint C B := by
+        ∃ C : Set ℕ, RecursiveIn O C.oracle ∧ A ⊆ C ∧ Disjoint C B := by
   constructor
-  · rintro ⟨_, hP, hf⟩ A B hA hB hAB
-    obtain ⟨g, hg, hgA, hgB⟩ := hf.exists_computableIn_separates_isSigma_one hP hA hB hAB
-    exact exists_turingReducible_separates hg hgA hgB
+  · rintro ⟨_, hO, hf⟩ A B hA hB hAB
+    obtain ⟨g, hg, hgA, hgB⟩ := hf.exists_computableIn_separates_isSigma_one hO hA hB hAB
+    exact exists_recursiveIn_oracle_separates hg hgA hgB
   · intro h
     let A : Set ℕ := {e | 0 ∈ Code.eval X.oracle (ofNat Code e) e}
     let B : Set ℕ := {e | 1 ∈ Code.eval X.oracle (ofNat Code e) e}
@@ -308,43 +312,46 @@ theorem exists_computableIn_isDNC2_iff_forall_separates_isSigma_one (P X : Set �
         simp [B, PFun.preimage, PFun.graph']
     have hAB : Disjoint A B := Set.disjoint_left.2 fun e h0 h1 =>
       zero_ne_one (Part.mem_unique h0 h1)
-    obtain ⟨C, hCP, hAC, hCB⟩ := h A B hA hB hAB
-    obtain ⟨f, hf, hdec⟩ := isSigma_zero_iff.1 (isSigma_zero_mem_iff_turingReducible.2 hCP)
+    obtain ⟨C, hCO, hAC, hCB⟩ := h A B hA hB hAB
+    have hχ : ComputableIn O (C.indicator 1 : ℕ → ℕ) := by
+      unfold ComputableIn
+      exact hCO.of_eq C.oracle_apply
+    let f : ℕ → Bool := fun n => C.indicator 1 n == 1
+    have hf : ComputableIn O f :=
+      (Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp hχ
     refine ⟨f, hf, isDNC2_iff_separates_diagonal.2 fun e => ⟨fun h0 => ?_, fun h1 => ?_⟩⟩
-    · exact (hdec e).2 (hAC h0)
-    · cases hb : f e
-      · rfl
-      · exact False.elim (Set.disjoint_left.1 hCB ((hdec e).1 hb) h1)
+    · simp [f, hAC h0]
+    · simp [f, Set.disjoint_right.1 hCB h1]
 
-/-- The oracle `P` computes a `DNC₂(X)` function if and only if for every pair of `Π⁰₁(X)`
-predicates on `ℕ`, a `P`-computable function selects a true disjunct wherever one holds
+/-- The oracle set `O` computes a `DNC₂(X)` function if and only if for every pair of `Π⁰₁(X)`
+predicates on `ℕ`, an `O`-computable function selects a true disjunct wherever one holds
 [DM, Thm. 2.8.25]. -/
-theorem exists_computableIn_isDNC2_iff_forall_select_isPi_one (P X : Set ℕ) :
-    (∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f) ↔
+theorem exists_computableIn_isDNC2_iff_forall_select_isPi_one (O : Set (ℕ →. ℕ)) (X : Set ℕ) :
+    (∃ f : ℕ → Bool, ComputableIn O f ∧ IsDNC2 X f) ↔
       ∀ Q₀ Q₁ : ℕ → Prop, IsPi X 1 Q₀ → IsPi X 1 Q₁ →
-        ∃ g : ℕ → Bool, ComputableIn {P.oracle} g ∧
+        ∃ g : ℕ → Bool, ComputableIn O g ∧
           ∀ n, (Q₀ n ∨ Q₁ n) → if g n then Q₁ n else Q₀ n := by
-  refine ⟨fun ⟨_, hP, hf⟩ _ _ h₀ h₁ => hf.exists_computableIn_select_isPi_one hP h₀ h₁,
+  refine ⟨fun ⟨_, hO, hf⟩ _ _ h₀ h₁ => hf.exists_computableIn_select_isPi_one hO h₀ h₁,
     fun h => ?_⟩
-  refine (exists_computableIn_isDNC2_iff_forall_separates_isSigma_one P X).2 fun A B hA hB hAB => ?_
+  refine (exists_computableIn_isDNC2_iff_forall_separates_isSigma_one O X).2 fun A B hA hB hAB => ?_
   obtain ⟨g, hg, hsel⟩ := h (fun n => n ∉ A) (fun n => n ∉ B)
     (isPi_not_iff.2 hA) (isPi_not_iff.2 hB)
   obtain ⟨hgA, hgB⟩ := hAB.separates_of_select_notMem hsel
-  exact exists_turingReducible_separates hg hgA hgB
+  exact exists_recursiveIn_oracle_separates hg hgA hgB
 
-/-- The oracle `P` computes a `DNC₂(X)` function if and only if a single `P`-computable function
-uniformly selects a diverging program from any pair of single-oracle programs at least one of
-which diverges on `n` relative to `X` [DM, Thm. 2.8.25]. -/
-theorem exists_computableIn_isDNC2_iff_uniform_select_not_dom_eval (P X : Set ℕ) :
-    (∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f) ↔
-      ∃ g : Code × Code × ℕ → Bool, ComputableIn {P.oracle} g ∧
+/-- The oracle set `O` computes a `DNC₂(X)` function if and only if a single `O`-computable
+function uniformly selects a diverging program from any pair of single-oracle programs at least
+one of which diverges on `n` relative to `X` [DM, Thm. 2.8.25]. -/
+theorem exists_computableIn_isDNC2_iff_uniform_select_not_dom_eval (O : Set (ℕ →. ℕ)) (X : Set ℕ) :
+    (∃ f : ℕ → Bool, ComputableIn O f ∧ IsDNC2 X f) ↔
+      ∃ g : Code × Code × ℕ → Bool, ComputableIn O g ∧
         ∀ c₀ c₁ n,
           (¬ (Code.eval X.oracle c₀ n).Dom ∨ ¬ (Code.eval X.oracle c₁ n).Dom) →
           if g (c₀, c₁, n) then ¬ (Code.eval X.oracle c₁ n).Dom
           else ¬ (Code.eval X.oracle c₀ n).Dom := by
-  refine ⟨fun ⟨_, hP, hf⟩ => hf.exists_computableIn_uniform_select_not_dom_eval hP, ?_⟩
+  refine ⟨fun ⟨_, hO, hf⟩ => hf.exists_computableIn_uniform_select_not_dom_eval hO, ?_⟩
   rintro ⟨u, hu, hsel⟩
-  exact (exists_computableIn_isDNC2_iff_forall_select_isPi_one P X).2 fun _ _ h₀ h₁ =>
+  exact (exists_computableIn_isDNC2_iff_forall_select_isPi_one O X).2 fun _ _ h₀ h₁ =>
     exists_computableIn_select_isPi_one_of_uniform hu hsel h₀ h₁
 
 end Equivalences
@@ -354,44 +361,45 @@ section Degrees
 /-- The Turing jump `X'` computes a `DNC₂(X)` function. -/
 theorem exists_computableIn_jump_isDNC2 (X : Set ℕ) :
     ∃ f : ℕ → Bool, ComputableIn {X.jump.oracle} f ∧ IsDNC2 X f :=
-  (exists_computableIn_isDNC2_iff_forall_separates_isSigma_one X.jump X).2 fun A _ hA _ hAB =>
-    ⟨A, hA.oneOneReducible_jump.to_many_one.turingReducible_oracle, Set.Subset.rfl, hAB⟩
+  (exists_computableIn_isDNC2_iff_forall_separates_isSigma_one {X.jump.oracle} X).2
+    fun A _ hA _ hAB =>
+      ⟨A, hA.oneOneReducible_jump.to_many_one.turingReducible_oracle, Set.Subset.rfl, hAB⟩
 
-/-- Existence of a `P`-computable `DNC₂(X)` function is upward closed in `P` under Turing
+/-- Existence of a `p`-computable `DNC₂(X)` function is upward closed in `p` under Turing
 reducibility. -/
-theorem exists_computableIn_isDNC2_of_turingReducible_left {P Q X : Set ℕ}
-    (hPQ : TuringReducible P.oracle Q.oracle)
-    (h : ∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f) :
-    ∃ f : ℕ → Bool, ComputableIn {Q.oracle} f ∧ IsDNC2 X f := by
-  obtain ⟨f, hP, hf⟩ := h
-  exact ⟨f, hP.subst (by simpa using hPQ), hf⟩
+theorem exists_computableIn_isDNC2_of_turingReducible_left {p q : ℕ →. ℕ} {X : Set ℕ}
+    (hpq : TuringReducible p q)
+    (h : ∃ f : ℕ → Bool, ComputableIn {p} f ∧ IsDNC2 X f) :
+    ∃ f : ℕ → Bool, ComputableIn {q} f ∧ IsDNC2 X f := by
+  obtain ⟨f, hp, hf⟩ := h
+  exact ⟨f, hp.subst (by simpa using hpq), hf⟩
 
-/-- Existence of a `P`-computable `DNC₂(X)` function is downward closed in `X` under Turing
+/-- Existence of an `O`-computable `DNC₂(X)` function is downward closed in `X` under Turing
 reducibility. -/
-theorem exists_computableIn_isDNC2_of_turingReducible_right {P X Y : Set ℕ}
+theorem exists_computableIn_isDNC2_of_turingReducible_right {O : Set (ℕ →. ℕ)} {X Y : Set ℕ}
     (hYX : TuringReducible Y.oracle X.oracle)
-    (h : ∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f) :
-    ∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 Y f := by
+    (h : ∃ f : ℕ → Bool, ComputableIn O f ∧ IsDNC2 X f) :
+    ∃ f : ℕ → Bool, ComputableIn O f ∧ IsDNC2 Y f := by
   rw [exists_computableIn_isDNC2_iff_forall_extends_bool] at h ⊢
   intro ψ hψ
   exact h ψ (hψ.subst (by simpa using hYX))
 
-/-- Existence of a `P`-computable `DNC₂(X)` function depends only on the Turing degrees of `P`
+/-- Existence of a `p`-computable `DNC₂(X)` function depends only on the Turing degrees of `p`
 and `X`. -/
-theorem exists_computableIn_isDNC2_congr {P Q X Y : Set ℕ}
-    (hPQ : TuringEquivalent P.oracle Q.oracle) (hXY : TuringEquivalent X.oracle Y.oracle) :
-    (∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f) ↔
-      ∃ f : ℕ → Bool, ComputableIn {Q.oracle} f ∧ IsDNC2 Y f :=
+theorem exists_computableIn_isDNC2_congr {p q : ℕ →. ℕ} {X Y : Set ℕ}
+    (hpq : TuringEquivalent p q) (hXY : TuringEquivalent X.oracle Y.oracle) :
+    (∃ f : ℕ → Bool, ComputableIn {p} f ∧ IsDNC2 X f) ↔
+      ∃ f : ℕ → Bool, ComputableIn {q} f ∧ IsDNC2 Y f :=
   ⟨fun h => exists_computableIn_isDNC2_of_turingReducible_right hXY.2
-      (exists_computableIn_isDNC2_of_turingReducible_left hPQ.1 h),
+      (exists_computableIn_isDNC2_of_turingReducible_left hpq.1 h),
     fun h => exists_computableIn_isDNC2_of_turingReducible_right hXY.1
-      (exists_computableIn_isDNC2_of_turingReducible_left hPQ.2 h)⟩
+      (exists_computableIn_isDNC2_of_turingReducible_left hpq.2 h)⟩
 
-/-- No oracle Turing reducible to `X` computes a `DNC₂(X)` function. -/
-theorem not_exists_computableIn_isDNC2_of_turingReducible {P X : Set ℕ}
-    (hPX : TuringReducible P.oracle X.oracle) :
-    ¬ ∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f := fun h =>
-  let ⟨_, hX, hf⟩ := exists_computableIn_isDNC2_of_turingReducible_left hPX h
+/-- No oracle Turing reducible to `X.oracle` computes a `DNC₂(X)` function. -/
+theorem not_exists_computableIn_isDNC2_of_turingReducible {p : ℕ →. ℕ} {X : Set ℕ}
+    (hpX : TuringReducible p X.oracle) :
+    ¬ ∃ f : ℕ → Bool, ComputableIn {p} f ∧ IsDNC2 X f := fun h =>
+  let ⟨_, hX, hf⟩ := exists_computableIn_isDNC2_of_turingReducible_left hpX h
   hf.not_computableIn hX
 
 end Degrees

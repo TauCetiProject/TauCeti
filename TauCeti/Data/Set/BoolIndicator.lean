@@ -33,8 +33,6 @@ sets is a sum over those functions.
   their Boolean functions.
 * `TauCeti.sum_filter_toFinset_eq_sum_filter_setOf_eq_true`: the same for the sets among them that
   satisfy a second predicate `Q`, with finite sums on both sides.
-* `Disjoint.separates_of_select_notMem`: a Boolean selector for the complements of two disjoint
-  sets separates them.
 -/
 
 public section
@@ -139,14 +137,3 @@ theorem sum_filter_toFinset_eq_sum_filter_setOf_eq_true {β : Type*} [AddCommMon
     finsum_mem_setOf_eq_sum_setOf_eq_true h fun M => if Q M then g M else 0]
 
 end TauCeti
-
-/-- A Boolean selector for the complements of two disjoint sets `A` and `B` takes value `true` on
-`A` and `false` on `B`. -/
-theorem Disjoint.separates_of_select_notMem {α : Type*} {A B : Set α} {g : α → Bool}
-    (hAB : Disjoint A B) (hsel : ∀ a, (a ∉ A ∨ a ∉ B) → if g a then a ∉ B else a ∉ A) :
-    (∀ a ∈ A, g a = true) ∧ (∀ a ∈ B, g a = false) := by
-  refine ⟨fun a haA => ?_, fun a haB => ?_⟩
-  · have hres := hsel a (Or.inr (Set.disjoint_left.1 hAB haA))
-    cases hval : g a <;> simp_all
-  · have hres := hsel a (Or.inl (Set.disjoint_right.1 hAB haB))
-    cases hval : g a <;> simp_all

@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Basic
+import Mathlib.Data.Set.Disjoint
 import Mathlib.Order.BooleanAlgebra.Set
 
 /-!
 # Basic set identities
 
-This file collects elementary set identities for intersections, unions, and set differences.
+This file collects elementary set identities for intersections, unions, set differences, and
+disjoint sets.
 
 ## Main results
 
@@ -20,6 +22,8 @@ This file collects elementary set identities for intersections, unions, and set 
 * `Set.union_sdiff_sdiff_inter`: removing `f \ (s ∩ f)` from `s ∪ f` recovers `s`.
 * `Set.inter_eq_of_inter_eq_union`: shrinking the right factor of an intersection `a ∩ b = j ∪ g`
   to a subset `b' ⊆ b` containing `j` with `g ∩ b' ⊆ j` leaves `a ∩ b' = j`.
+* `Disjoint.separates_of_select_notMem`: a Boolean selector for the complements of two disjoint
+  sets separates them.
 -/
 
 public section
@@ -55,3 +59,14 @@ theorem inter_eq_of_inter_eq_union {a b b' g j : Set α}
   · exact hg ⟨hzg, hzb'⟩
 
 end Set
+
+/-- A Boolean selector for the complements of two disjoint sets `A` and `B` takes value `true` on
+`A` and `false` on `B`. -/
+theorem Disjoint.separates_of_select_notMem {α : Type*} {A B : Set α} {g : α → Bool}
+    (hAB : Disjoint A B) (hsel : ∀ a, (a ∉ A ∨ a ∉ B) → if g a then a ∉ B else a ∉ A) :
+    (∀ a ∈ A, g a = true) ∧ (∀ a ∈ B, g a = false) := by
+  refine ⟨fun a haA => ?_, fun a haB => ?_⟩
+  · have hres := hsel a (Or.inr (Set.disjoint_left.1 hAB haA))
+    cases hval : g a <;> simp_all
+  · have hres := hsel a (Or.inl (Set.disjoint_right.1 hAB haB))
+    cases hval : g a <;> simp_all
