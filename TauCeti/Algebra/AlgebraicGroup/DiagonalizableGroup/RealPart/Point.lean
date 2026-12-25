@@ -26,9 +26,10 @@ Frobenius, and `Fr` acts through a finite quotient.
 
 When `D(X) → G` is a closed immersion the real part is unique if it exists. A point `g` normalizing
 `D(X)` acts on the characters by an automorphism `w`, and conjugation by `g⁻¹` replaces `ν` by
-`ν ∘ w`. So `ν` is fixed by the action of every normalizing point commuting with `s`, and two
-representatives `φ(t) f` and `φ(t') f` of the same class under the normalizer have real parts in the
-same orbit of the centralizer of `f` in the Weyl group.
+`ν ∘ w`. So `ν` is fixed by the action of every normalizing point commuting with `s`. Let `f` be a
+normalizing point of finite order, and let `φ(t)` and `φ(t')` commute with `f`. If `φ(t) f` and
+`φ(t') f` are conjugate under the normalizer, then the real parts of `t` and `t'` differ by an
+element of the Weyl group commuting with the action of `f`.
 
 ## Main definitions
 
@@ -47,9 +48,9 @@ same orbit of the centralizer of `f` in the Weyl group.
   normalizer.
 * `TauCeti.DiagonalizableGroup.realPart_eq_comp_of_conj_mul`: the real parts of two Frobenius-fixed
   representatives of a class differ by an element of the relative Weyl group.
-* `TauCeti.DiagonalizableGroup.exists_conj_mapDomain_mul_eq`: over an algebraically closed field
-  every point `φ(t₀) f` of a torus coset is conjugate under the torus to some `φ(t) f` with `φ(t)`
-  commuting with `f`.
+* `TauCeti.DiagonalizableGroup.exists_conj_mapDomain_mul_eq`: if `X` is torsion-free, `kˣ` is
+  divisible and `f` is a normalizing point of finite order, then every point `φ(t₀) f` is conjugate
+  under the torus to some `φ(t) f` with `φ(t)` commuting with `f`.
 
 ## References
 
@@ -192,34 +193,28 @@ theorem HasRealPart.comp_normalizerCharacterHom_eq_self (h : HasRealPart ι q π
 
 /-- **The real part of a class is well defined up to the relative Weyl group.** Let `f` be a
 normalizing point of finite order, such as the image of Frobenius, and let `t` and `t'` be torus
-points commuting with `f`. If a normalizing point `g` conjugates `φ(t) f` to `φ(t') f`, then its
-action `w` on the characters commutes with that of `f`, and the real part of `t'` is that of `t`
-composed with `w`. -/
+points commuting with `f`. If a normalizing point `g` conjugates `φ(t) f` to `φ(t') f`, then the
+real part of `t'` is that of `t` composed with the action `w` of `g` on the characters. This `w`
+commutes with the action of `f` (`BialgHom.commute_normalizerCharacterHom_of_conj_mul`). -/
 theorem realPart_eq_comp_of_conj_mul {t t' : WithConv (MonoidAlgebra k X →ₐ[k] k)}
     (g f : normalizerPoints π hπ) {m : ℕ} (hm : m ≠ 0) (hf : f ^ m = 1)
     (ht : Commute (mapDomainToNormalizer π hπ t) f)
     (ht' : Commute (mapDomainToNormalizer π hπ t') f)
     (h : g⁻¹ * (mapDomainToNormalizer π hπ t * f) * g = mapDomainToNormalizer π hπ t' * f) :
-    Commute (normalizerCharacterHom π hπ g) (normalizerCharacterHom π hπ f) ∧
-      realPart ι q (charOfPoint t'.ofConv) = (realPart ι q (charOfPoint t.ofConv)).comp
-        (normalizerCharacterHom π hπ g).toMonoidHom.toAdditive := by
-  constructor
-  · have hw := congrArg (normalizerCharacterHom π hπ) h
-    simp only [map_mul, map_inv, normalizerCharacterHom_mapDomainToNormalizer, one_mul] at hw
-    rw [mul_assoc, inv_mul_eq_iff_eq_mul] at hw
-    exact hw.symm
-  · have hf' : (f : WithConv (H →ₐ[k] k)) ^ m = 1 := by
-      rw [← Subgroup.coe_pow, hf, Subgroup.coe_one]
-    have hc {u : WithConv (MonoidAlgebra k X →ₐ[k] k)}
-        (hu : Commute (mapDomainToNormalizer π hπ u) f) :
-        Commute (mapDomain π u) (f : WithConv (H →ₐ[k] k)) := by
-      simpa using hu.map (normalizerPoints π hπ).subtype
-    have key := ((hasRealPart_mapDomain ι q π t).mul_of_pow_eq_one (hc ht) hm hf').inv_mul_mul g
-    refine HasRealPart.unique (mapDomain_injective_of_surjective π hπ)
-      ((hasRealPart_mapDomain ι q π t').mul_of_pow_eq_one (hc ht') hm hf') ?_
-    have h' := congrArg Subtype.val h
-    simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_mapDomainToNormalizer] at h'
-    rwa [h'] at key
+    realPart ι q (charOfPoint t'.ofConv) = (realPart ι q (charOfPoint t.ofConv)).comp
+      (normalizerCharacterHom π hπ g).toMonoidHom.toAdditive := by
+  have hf' : (f : WithConv (H →ₐ[k] k)) ^ m = 1 := by
+    rw [← Subgroup.coe_pow, hf, Subgroup.coe_one]
+  have hc {u : WithConv (MonoidAlgebra k X →ₐ[k] k)}
+      (hu : Commute (mapDomainToNormalizer π hπ u) f) :
+      Commute (mapDomain π u) (f : WithConv (H →ₐ[k] k)) := by
+    simpa using hu.map (normalizerPoints π hπ).subtype
+  have key := ((hasRealPart_mapDomain ι q π t).mul_of_pow_eq_one (hc ht) hm hf').inv_mul_mul g
+  refine HasRealPart.unique (mapDomain_injective_of_surjective π hπ)
+    ((hasRealPart_mapDomain ι q π t').mul_of_pow_eq_one (hc ht') hm hf') ?_
+  have h' := congrArg Subtype.val h
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_mapDomainToNormalizer] at h'
+  rwa [h'] at key
 
 /-- **Frobenius-fixed representatives.** Let `f` be a normalizing point of finite order. If `X` is
 torsion-free and `kˣ` is divisible, for instance when `k` is algebraically closed, then every point
@@ -235,34 +230,29 @@ theorem exists_conj_mapDomain_mul_eq [IsMulTorsionFree X] [IsRootableBy kˣ ℕ]
     (mapDomain π).comp (pointsMulEquiv (R := k) (A := k) (G := X)).symm.toMonoidHom
   let w : X →* X := (normalizerCharacterHom π hπ f⁻¹).toMonoidHom
   let τ : (X →* kˣ) →* (X →* kˣ) := MonoidHom.compHom' w
+  have hP_apply (χ : X →* kˣ) : P χ = mapDomain π (toConv (point χ)) := by simp [P]
+  have hτ_apply (χ : X →* kˣ) : τ χ = χ.comp w := by ext; simp [τ]
   have hP (χ : X →* kˣ) : (f : WithConv (H →ₐ[k] k)) * P χ = P (τ χ) * f := by
     have := inv_mul_mapDomain_mul π hπ f⁻¹ (toConv (point χ))
-    rw [ofConv_toConv, charOfPoint_point, Subgroup.coe_inv, inv_inv, mul_inv_eq_iff_eq_mul] at this
-    exact this
+    rwa [ofConv_toConv, charOfPoint_point, Subgroup.coe_inv, inv_inv, mul_inv_eq_iff_eq_mul,
+      ← hτ_apply, ← hP_apply, ← hP_apply] at this
   have hw : normalizerCharacterHom π hπ f⁻¹ ^ m = 1 := by
     rw [← map_pow, inv_pow, hf, inv_one, map_one]
   have hτ (n : ℕ) (χ : X →* kˣ) (x : X) :
       (⇑τ)^[n] χ x = χ ((normalizerCharacterHom π hπ f⁻¹ ^ n) x) := by
     induction n generalizing x with
-    | zero => rfl
-    | succ n ih => rw [Function.iterate_succ_apply', pow_succ]; exact ih _
+    | zero => simp
+    | succ n ih => simp [Function.iterate_succ_apply', hτ_apply, ih, pow_succ, w]
   obtain ⟨δ, hδ⟩ := (charOfPoint t₀.ofConv).exists_pow_eq_of_isRootableBy hm
   obtain ⟨y, hy⟩ := τ.exists_mul_pow_mul_inv_apply_eq_twistedNorm m δ
   have hfix : τ (τ.twistedNorm m δ) = τ.twistedNorm m δ :=
-    τ.apply_twistedNorm_eq_self (MonoidHom.ext fun x ↦ by rw [hτ, hw]; rfl)
+    τ.apply_twistedNorm_eq_self (MonoidHom.ext fun x ↦ by rw [hτ, hw, MulAut.one_apply])
       fun i _ ↦ mul_comm δ ((⇑τ)^[i] δ)
-  have ht₀ : mapDomain π t₀ = P (δ ^ m) := by
-    rw [hδ]
-    exact congrArg (mapDomain π)
-      ((pointsMulEquiv (R := k) (A := k) (G := X)).symm_apply_apply t₀).symm
-  refine ⟨pointsMulEquiv.symm y, pointsMulEquiv.symm (τ.twistedNorm m δ), ?_, ?_⟩
-  · have h := hP (τ.twistedNorm m δ)
-    rw [hfix] at h
-    exact h.symm
-  · -- By definition `P χ` is the image under `φ` of the point with character `χ`.
-    change P y * (mapDomain π t₀ * f) * (P y)⁻¹ = P (τ.twistedNorm m δ) * f
-    rw [ht₀, ← hy, mul_assoc, mul_assoc, ← map_inv, hP, map_mul, map_mul, map_inv τ, mul_assoc,
-      mul_assoc]
+  have ht₀ : mapDomain π t₀ = P (δ ^ m) := by rw [hδ, hP_apply, point_charOfPoint, toConv_ofConv]
+  refine ⟨toConv (point y), toConv (point (τ.twistedNorm m δ)), ?_, ?_⟩
+  · rw [← hP_apply, commute_iff_eq, hP, hfix]
+  · rw [← hP_apply, ← hP_apply, ht₀, ← hy, mul_assoc, mul_assoc, ← map_inv, hP, map_mul, map_mul,
+      map_inv τ, mul_assoc, mul_assoc]
 
 end Normalizer
 

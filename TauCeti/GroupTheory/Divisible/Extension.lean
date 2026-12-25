@@ -128,23 +128,12 @@ open Algebra GrothendieckGroup in
 theorem exists_pow_eq_of_isRootableBy {M A : Type*} [CommMonoid M] [IsMulTorsionFree M]
     [CommGroup A] [IsRootableBy A ℕ] (χ : M →* A) {n : ℕ} (hn : n ≠ 0) :
     ∃ ψ : M →* A, ψ ^ n = χ := by
-  -- The Grothendieck group of `M` is again torsion-free.
-  have hinj : Function.Injective (powMonoidHom (α := GrothendieckGroup M) n) := by
-    refine (injective_iff_map_eq_one _).mpr fun x hx ↦ ?_
-    obtain ⟨a, b, hab⟩ := exists_mul_of_eq_of x
-    have h : of (a ^ n) = of (b ^ n) := by
-      rw [map_pow, map_pow, ← hab, mul_pow, show x ^ n = 1 from hx, one_mul]
-    obtain ⟨⟨c, _⟩, hc⟩ := (Localization.monoidOf (⊤ : Submonoid M)).eq_iff_exists.mp h
-    have hc : (c * c ^ (n - 1)) * a ^ n = (c * c ^ (n - 1)) * b ^ n := by
-      rw [mul_right_comm, hc, mul_right_comm]
-    rw [← pow_succ', Nat.sub_add_cancel (Nat.pos_of_ne_zero hn), ← mul_pow, ← mul_pow] at hc
-    have hcab := congrArg (of (M := M))
-      (IsMulTorsionFree.eq_of_pow_eq_pow_of_commute hn (.all _ _) hc)
-    rw [map_mul, map_mul, ← hab, mul_right_inj, mul_eq_right] at hcab
-    exact hcab
-  obtain ⟨ψ, hψ⟩ := exists_comp_eq_of_injective_of_isRootableBy hinj (lift χ)
+  have := IsMulTorsionFree.hasUniqueRoots (M := M)
+  obtain ⟨ψ, hψ⟩ := exists_comp_eq_of_injective_of_isRootableBy
+    (f := powMonoidHom (α := GrothendieckGroup M) n) (pow_left_injective hn) (lift χ)
   refine ⟨ψ.comp of, MonoidHom.ext fun x ↦ ?_⟩
-  exact (map_pow ψ (of x) n).symm.trans ((DFunLike.congr_fun hψ (of x)).trans (lift_of χ x))
+  simpa only [pow_apply, comp_apply, powMonoidHom_apply, map_pow, lift_of] using
+    DFunLike.congr_fun hψ (of x)
 
 end MonoidHom
 

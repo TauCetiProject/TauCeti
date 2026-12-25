@@ -268,6 +268,18 @@ theorem normalizerCharacterHom_mapDomainToNormalizer
   rw [normalizerCharacterHom_eq_one_iff, coe_mapDomainToNormalizer, ← map_inv]
   exact comp_pointConjugationAlgHom_mapDomain_of_isCocomm π t⁻¹
 
+/-- If a normalizing point `g` conjugates a point `φ(t) f` of the coset of a normalizing point `f`
+to a point `φ(t') f` of the same coset, then the automorphisms of the character group induced by `g`
+and `f` commute. -/
+theorem commute_normalizerCharacterHom_of_conj_mul {t t' : WithConv (MonoidAlgebra R X →ₐ[R] R)}
+    {g f : normalizerPoints π hπ}
+    (h : g⁻¹ * (mapDomainToNormalizer π hπ t * f) * g = mapDomainToNormalizer π hπ t' * f) :
+    Commute (normalizerCharacterHom π hπ g) (normalizerCharacterHom π hπ f) := by
+  have hw := congrArg (normalizerCharacterHom π hπ) h
+  simp only [map_mul, map_inv, normalizerCharacterHom_mapDomainToNormalizer, one_mul] at hw
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul] at hw
+  exact ((commute_iff_eq _ _).mpr hw).symm
+
 end
 
 end BialgHom

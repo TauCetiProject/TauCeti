@@ -22,10 +22,8 @@ the iterates `τ^i δ` gives.
   with `τ^j ε` for all `j < i < n`.
 * `MonoidHom.apply_twistedNorm_eq_self`: `τ` fixes `N_n(δ)` when `τ^n δ = δ` and `δ` commutes
   with its iterates `τ^i δ`, `i < n`.
-* `MonoidHom.exists_mul_pow_mul_inv_apply_eq_twistedNorm`: in a commutative group, `δ ^ n` and
-  `N_n(δ)` are `τ`-conjugate.
 
-The third statement is how fixed points of an endomorphism are produced from an orbit of pairwise
+The last statement is how fixed points of an endomorphism are produced from an orbit of pairwise
 commuting subgroups: the twisted norm of an element of one of them, taken over the length of the
 orbit, is fixed.
 -/
@@ -78,19 +76,5 @@ theorem apply_twistedNorm_eq_self (τ : M →* M) {n : ℕ} {δ : M} (hδ : (⇑
     calc τ (τ.twistedNorm (n + 1) δ) = τ (τ.twistedNorm n δ) * (⇑τ)^[n + 1] δ := by
           rw [twistedNorm_succ', map_mul, Function.iterate_succ_apply']
       _ = τ.twistedNorm (n + 1) δ := by rw [hδ, ← h.eq, twistedNorm_succ]
-
-/-- In a commutative group the power `δ ^ n` and the twisted norm `N_n(δ)` are `τ`-conjugate: they
-differ by an element of the form `y * (τ y)⁻¹`. -/
-theorem exists_mul_pow_mul_inv_apply_eq_twistedNorm {G : Type*} [CommGroup G] (τ : G →* G) (n : ℕ)
-    (δ : G) : ∃ y, y * δ ^ n * (τ y)⁻¹ = τ.twistedNorm n δ := by
-  induction n with
-  | zero => exact ⟨1, by simp⟩
-  | succ n ih =>
-    obtain ⟨y, hy⟩ := ih
-    refine ⟨y * (τ.twistedNorm n δ)⁻¹, ?_⟩
-    rw [twistedNorm_succ, pow_succ, map_mul, map_inv, mul_inv, inv_inv]
-    calc _ = y * δ ^ n * (τ y)⁻¹ * (τ.twistedNorm n δ)⁻¹ * (δ * τ (τ.twistedNorm n δ)) := by
-          simp only [mul_assoc, mul_comm, mul_left_comm]
-      _ = _ := by rw [hy, mul_inv_cancel, one_mul]
 
 end MonoidHom

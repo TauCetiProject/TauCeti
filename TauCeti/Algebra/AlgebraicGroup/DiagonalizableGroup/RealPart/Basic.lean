@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 
 A point `t` of the diagonalizable group `D(X)` over a field `k` is a character `t : X →* kˣ` of its
 character group `X` (`TauCeti.DiagonalizableGroup.charOfPoint`). Fix an embedding `ι : k →+* ℂ` and
-a real number `q`. The *real part* of `t` is the additive map
+a positive real number `q ≠ 1`. The *real part* of `t` is the additive map
 ```
 ν : X → ℝ,   ν(x) = log_q |ι (x(t))|,
 ```
@@ -43,13 +43,18 @@ over a commutative semiring `k`.
 * `TauCeti.DiagonalizableGroup.norm_apply_eq_rpow_realPart`,
   `TauCeti.DiagonalizableGroup.iotaWeight_apply_eq_two_mul_realPart`: absolute values and
   `ι`-weights of the values of a point, from its real part.
-* `TauCeti.DiagonalizableGroup.realPart_comp`: the real part is natural in the character group.
+* `TauCeti.DiagonalizableGroup.realPart_comp`, `TauCeti.DiagonalizableGroup.realPoint_comp` and
+  `TauCeti.DiagonalizableGroup.compactPart_comp`: the real part, the point `q ^ ν` and the compact
+  part are natural in the character group.
 * `TauCeti.DiagonalizableGroup.realPart_pow_pow`: replacing `(q, t)` by `(q ^ d, t ^ d)` does not
   change the real part, so real parts at places of different residue cardinalities can be compared.
 * `TauCeti.DiagonalizableGroup.compactPart_mul_realPoint` and
   `TauCeti.DiagonalizableGroup.existsUnique_compact_mul_realPoint`: the polar decomposition.
-* `TauCeti.DiagonalizableGroup.comp_eq_self_iff`: a point is fixed by an endomorphism of the
-  character group exactly when its compact and real parts are.
+* `TauCeti.DiagonalizableGroup.compactPart_toUnits_comp_mul_realPoint` and
+  `TauCeti.DiagonalizableGroup.realPart_toUnits_comp_mul_realPoint`: the two factors of
+  `c · q ^ ν` are `c` and `ν`.
+* `TauCeti.DiagonalizableGroup.comp_eq_self_iff_compactPart_and_realPart`: a point is fixed by an
+  endomorphism of the character group exactly when its compact and real parts are.
 
 ## References
 
@@ -82,15 +87,10 @@ noncomputable def realPart (t : X →* kˣ) : Additive X →+ ℝ where
     exact logb_mul (norm_ne_zero_iff.mpr ((t _).isUnit.map ι).ne_zero)
       (norm_ne_zero_iff.mpr ((t _).isUnit.map ι).ne_zero)
 
+@[simp]
 theorem realPart_apply (t : X →* kˣ) (x : Additive X) :
     realPart ι q t x = logb q ‖ι (t x.toMul)‖ :=
   (rfl)
-
-/-- The `ι`-weight of the value of a character `x` at `t` is twice the value of the real part. -/
-theorem iotaWeight_apply_eq_two_mul_realPart {k : Type*} [Field k] (ι : k →+* ℂ) (t : X →* kˣ)
-    (x : X) :
-    iotaWeight ι q (t x : k) = 2 * realPart ι q t (.ofMul x) := by
-  rw [iotaWeight_def, realPart_apply, toMul_ofMul]
 
 variable {q} in
 /-- The absolute value of a character `x` at `t` is `q` raised to the value of the real part. -/
@@ -103,12 +103,12 @@ theorem norm_apply_eq_rpow_realPart (hq₀ : 0 < q) (hq₁ : q ≠ 1) (t : X →
 theorem realPart_id_map_comp (t : X →* kˣ) :
     realPart (.id ℂ) q ((Units.map (ι : k →* ℂ)).comp t) = realPart ι q t := by
   ext x
-  simp [realPart_apply]
+  simp
 
 @[simp]
 theorem realPart_one : realPart ι q (1 : X →* kˣ) = 0 := by
   ext x
-  simp [realPart_apply]
+  simp
 
 @[simp]
 theorem realPart_mul (t u : X →* kˣ) :
@@ -126,7 +126,7 @@ theorem realPart_inv (t : X →* kˣ) : realPart ι q t⁻¹ = -realPart ι q t 
 
 @[simp]
 theorem realPart_pow (t : X →* kˣ) (n : ℕ) : realPart ι q (t ^ n) = n • realPart ι q t :=
-  AddMonoidHom.ext fun x ↦ by simp [realPart_apply, logb_pow]
+  AddMonoidHom.ext fun x ↦ by simp [logb_pow]
 
 /-- The real part is natural in the character group. For an automorphism `f` of the character group,
 such as an element of the Weyl group or an outer Frobenius, this is its equivariance. -/
@@ -134,7 +134,7 @@ such as an element of the Weyl group or an outer Frobenius, this is its equivari
 theorem realPart_comp (t : X →* kˣ) (f : Y →* X) :
     realPart ι q (t.comp f) = (realPart ι q t).comp f.toAdditive := by
   ext y
-  simp [realPart_apply]
+  simp
 
 /-- The real part relative to `q` is `d` times the real part relative to `q ^ d`. -/
 theorem nsmul_realPart_pow (t : X →* kˣ) {d : ℕ} (hd : d ≠ 0) :
@@ -167,6 +167,12 @@ theorem realPart_eq_zero_of_pow_eq_one {t : X →* kˣ} {n : ℕ} (hn : n ≠ 0)
 
 end RealPart
 
+/-- The `ι`-weight of the value of a character `x` at `t` is twice the value of the real part. -/
+theorem iotaWeight_apply_eq_two_mul_realPart {k : Type*} [Field k] (ι : k →+* ℂ) (q : ℝ)
+    (t : X →* kˣ) (x : X) :
+    iotaWeight ι q (t x : k) = 2 * realPart ι q t (.ofMul x) := by
+  rw [iotaWeight_def, realPart_apply, toMul_ofMul]
+
 /-! ### The polar decomposition over `ℂ` -/
 
 section Polar
@@ -180,19 +186,79 @@ noncomputable def realPoint (q : ℝ) (ν : Additive X →+ ℝ) : X →* ℂˣ 
   ((Complex.ofRealHom : ℝ →* ℂ).comp Real.expMonoidHom).toHomUnits.comp
     (AddMonoidHom.toMultiplicativeRight (log q • ν))
 
+@[simp]
 theorem coe_realPoint_apply (hq : 0 < q) (ν : Additive X →+ ℝ) (x : X) :
     (realPoint q ν x : ℂ) = ((q ^ ν (.ofMul x) : ℝ) : ℂ) := by
   simp [realPoint, rpow_def_of_pos hq, Real.expMonoidHom]
 
-/-- The **compact part** `x ↦ t x / |t x|` of a complex point `t` of a torus. -/
-noncomputable def compactPart (t : X →* ℂˣ) : X →* Circle where
-  toFun x := ⟨t x / ‖(t x : ℂ)‖, mem_sphere_zero_iff_norm.mpr (by simp)⟩
-  map_one' := Circle.ext (by simp)
-  map_mul' x y := Circle.ext <| show (t (x * y) : ℂ) / ‖(t (x * y) : ℂ)‖ =
-    t x / ‖(t x : ℂ)‖ * (t y / ‖(t y : ℂ)‖) by simp [mul_div_mul_comm]
+@[simp]
+theorem realPoint_zero (q : ℝ) : realPoint q (0 : Additive X →+ ℝ) = 1 := by
+  ext x
+  simp [realPoint]
 
+@[simp]
+theorem realPoint_add (q : ℝ) (ν ν' : Additive X →+ ℝ) :
+    realPoint q (ν + ν') = realPoint q ν * realPoint q ν' := by
+  ext x
+  simp [realPoint]
+
+@[simp]
+theorem realPoint_neg (q : ℝ) (ν : Additive X →+ ℝ) : realPoint q (-ν) = (realPoint q ν)⁻¹ := by
+  ext x
+  simp [realPoint]
+
+@[simp]
+theorem realPoint_nsmul (q : ℝ) (n : ℕ) (ν : Additive X →+ ℝ) :
+    realPoint q (n • ν) = realPoint q ν ^ n := by
+  ext x
+  simp [realPoint, ← Complex.exp_natCast_mul, mul_left_comm]
+
+/-- The point `q ^ ν` is natural in the character group. -/
+@[simp]
+theorem realPoint_comp (q : ℝ) (ν : Additive X →+ ℝ) (f : Y →* X) :
+    realPoint q (ν.comp f.toAdditive) = (realPoint q ν).comp f := by
+  ext y
+  simp [realPoint]
+
+/-- The **compact part** `x ↦ t x / |t x|` of a complex point `t` of a torus. -/
+noncomputable def compactPart (t : X →* ℂˣ) : X →* Circle :=
+  -- `Circle` is by definition the submonoid `Submonoid.unitSphere ℂ`.
+  MonoidHom.codRestrict
+    { toFun x := (t x : ℂ) / ‖(t x : ℂ)‖
+      map_one' := by simp
+      map_mul' x y := by simp [mul_div_mul_comm] }
+    (Submonoid.unitSphere ℂ) fun x ↦ mem_sphere_zero_iff_norm.mpr (by simp)
+
+@[simp]
 theorem coe_compactPart_apply (t : X →* ℂˣ) (x : X) :
     (compactPart t x : ℂ) = t x / ‖(t x : ℂ)‖ :=
+  (rfl)
+
+@[simp]
+theorem compactPart_one : compactPart (1 : X →* ℂˣ) = 1 := by
+  ext x
+  simp
+
+@[simp]
+theorem compactPart_mul (t u : X →* ℂˣ) :
+    compactPart (t * u) = compactPart t * compactPart u := by
+  ext x
+  simp [mul_div_mul_comm]
+
+@[simp]
+theorem compactPart_inv (t : X →* ℂˣ) : compactPart t⁻¹ = (compactPart t)⁻¹ := by
+  ext x
+  simp [div_eq_mul_inv, mul_comm]
+
+@[simp]
+theorem compactPart_pow (t : X →* ℂˣ) (n : ℕ) : compactPart (t ^ n) = compactPart t ^ n := by
+  ext x
+  simp [div_pow]
+
+/-- The compact part is natural in the character group. -/
+@[simp]
+theorem compactPart_comp (t : X →* ℂˣ) (f : Y →* X) :
+    compactPart (t.comp f) = (compactPart t).comp f :=
   (rfl)
 
 /-- The real part of `q ^ ν` is `ν`. -/
@@ -203,20 +269,44 @@ theorem realPart_realPoint (hq₀ : 0 < q) (hq₁ : q ≠ 1) (ν : Additive X �
   rw [realPart_apply, RingHom.id_apply, coe_realPoint_apply hq₀, Complex.norm_real,
     norm_of_nonneg (rpow_nonneg hq₀.le _), logb_rpow hq₀ hq₁, ofMul_toMul]
 
-/-- A point with values in the unit circle has real part `0`. -/
-theorem realPart_toUnits_comp (q : ℝ) (c : X →* Circle) :
-    realPart (.id ℂ) q (Circle.toUnits.comp c) = 0 := by
+/-- The compact part of `q ^ ν` is trivial. -/
+@[simp]
+theorem compactPart_realPoint (q : ℝ) (ν : Additive X →+ ℝ) :
+    compactPart (realPoint q ν) = 1 := by
+  ext x
+  simp [realPoint, Complex.norm_exp]
+
+/-- The inclusion of the unit circle has real part `0`. By naturality, so has every point with
+values in the unit circle. -/
+@[simp]
+theorem realPart_toUnits (q : ℝ) : realPart (.id ℂ) q Circle.toUnits = 0 := by
   refine AddMonoidHom.ext fun x ↦ ?_
-  simp [realPart_apply]
+  simp
+
+/-- The inclusion of the unit circle has the identity as compact part. By naturality, every point
+with values in the unit circle is its own compact part. -/
+@[simp]
+theorem compactPart_toUnits : compactPart Circle.toUnits = .id Circle := by
+  ext x
+  simp
+
+/-- The real part of a point `c · q ^ ν`, with `c` valued in the unit circle, is `ν`. -/
+theorem realPart_toUnits_comp_mul_realPoint (hq₀ : 0 < q) (hq₁ : q ≠ 1) (c : X →* Circle)
+    (ν : Additive X →+ ℝ) :
+    realPart (.id ℂ) q (Circle.toUnits.comp c * realPoint q ν) = ν := by
+  simp [hq₀, hq₁]
+
+/-- The compact part of a point `c · q ^ ν`, with `c` valued in the unit circle, is `c`. -/
+theorem compactPart_toUnits_comp_mul_realPoint (q : ℝ) (c : X →* Circle) (ν : Additive X →+ ℝ) :
+    compactPart (Circle.toUnits.comp c * realPoint q ν) = c := by
+  simp
 
 /-- **The polar decomposition** `t = t_c · q ^ ν` of a complex point of a torus into its compact
 part and `q` raised to its real part. -/
 theorem compactPart_mul_realPoint (hq₀ : 0 < q) (hq₁ : q ≠ 1) (t : X →* ℂˣ) :
     Circle.toUnits.comp (compactPart t) * realPoint q (realPart (.id ℂ) q t) = t := by
   ext x
-  have h := norm_apply_eq_rpow_realPart (.id ℂ) hq₀ hq₁ t x
-  rw [RingHom.id_apply] at h
-  simp [coe_realPoint_apply hq₀, coe_compactPart_apply, ← h]
+  simp [hq₀, rpow_logb hq₀ hq₁ (norm_pos_iff.mpr (t x).ne_zero)]
 
 /-- **Uniqueness of the polar decomposition**: a complex point of a torus is in exactly one way the
 product of a point with values in the unit circle and a point `q ^ ν`. -/
@@ -225,23 +315,13 @@ theorem existsUnique_compact_mul_realPoint (hq₀ : 0 < q) (hq₁ : q ≠ 1) (t 
       Circle.toUnits.comp p.1 * realPoint q p.2 = t := by
   refine ⟨(compactPart t, realPart (.id ℂ) q t), compactPart_mul_realPoint hq₀ hq₁ t, ?_⟩
   rintro ⟨c, ν⟩ rfl
-  have hν : realPart (.id ℂ) q (Circle.toUnits.comp c * realPoint q ν) = ν := by
-    rw [realPart_mul, realPart_toUnits_comp, realPart_realPoint hq₀ hq₁, zero_add]
-  have h := compactPart_mul_realPoint hq₀ hq₁ (Circle.toUnits.comp c * realPoint q ν)
-  rw [hν, mul_left_inj] at h
-  rw [hν, Prod.mk.injEq]
-  exact ⟨MonoidHom.ext fun x ↦ Circle.ext <| congrArg Units.val (DFunLike.congr_fun h.symm x), rfl⟩
-
-/-- The compact part is natural in the character group. -/
-@[simp]
-theorem compactPart_comp (t : X →* ℂˣ) (f : Y →* X) :
-    compactPart (t.comp f) = (compactPart t).comp f :=
-  (rfl)
+  rw [compactPart_toUnits_comp_mul_realPoint, realPart_toUnits_comp_mul_realPoint hq₀ hq₁]
 
 /-- A complex point `t` is fixed by an endomorphism `f` of the character group exactly when its
 compact part and its real part are. For the action of an outer Frobenius this says that both factors
 of a Frobenius-fixed point are fixed by Frobenius. -/
-theorem comp_eq_self_iff (hq₀ : 0 < q) (hq₁ : q ≠ 1) {t : X →* ℂˣ} {f : X →* X} :
+theorem comp_eq_self_iff_compactPart_and_realPart (hq₀ : 0 < q) (hq₁ : q ≠ 1) {t : X →* ℂˣ}
+    {f : X →* X} :
     t.comp f = t ↔ (compactPart t).comp f = compactPart t ∧
       (realPart (.id ℂ) q t).comp f.toAdditive = realPart (.id ℂ) q t := by
   rw [← compactPart_comp, ← realPart_comp]

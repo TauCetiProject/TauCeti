@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Point
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.Inverse
@@ -21,10 +22,10 @@ import TauCeti.RingTheory.Polynomial.Roots
 # Absolute values of eigenvalues from the real part
 
 Let `φ : D(X) → G` have coordinate map `π`, let `V` be a representation of `G`, and let `s` be a
-rational point of `G` with real part `ν` along `φ` (`TauCeti.DiagonalizableGroup.HasRealPart`).
-Under an embedding `ι : k → ℂ`, the eigenvalues of `s` on `V` have absolute values `q ^ ν(x)`, where
-`x` runs over the weights of `D(X)` on `V` with multiplicity. In terms of `ι`-weights relative to
-`q`, the eigenvalues of `s` on `V` have weights `2 ν(x)`.
+rational point of `G` with real part `ν` along `φ` (`TauCeti.DiagonalizableGroup.HasRealPart`). Let
+`q ≠ 1` be positive. Under an embedding `ι : k → ℂ`, the eigenvalues of `s` on `V` have absolute
+values `q ^ ν(x)`, where `x` runs over the weights of `D(X)` on `V` with multiplicity. In terms of
+`ι`-weights relative to `q`, the eigenvalues of `s` on `V` have weights `2 ν(x)`.
 
 The point `s` need not lie in the torus, so it may permute the weight spaces. The statement is about
 all roots of the characteristic polynomial, counted with multiplicity. In particular, all
@@ -81,7 +82,7 @@ theorem exists_pow_apply_eq_smul (h : HasRealPart ι q π s ν) :
         (Comodule.basePointsRepresentation (H := H) V s ^ n) v = (a x : k) • v := by
   obtain ⟨n, hn, t, ht, hν⟩ := (hasRealPart_iff ι q π).mp h
   refine ⟨n, hn, charOfPoint t.ofConv, fun x ↦ ?_, fun x v hv ↦ ?_⟩
-  · simpa [realPart_apply] using (DFunLike.congr_fun hν (.ofMul x)).symm
+  · simpa using (DFunLike.congr_fun hν (.ofMul x)).symm
   · rw [← map_pow, ht, basePointsRepresentation_mapDomain_of_mem_weightSpace π t hv, Units.smul_def]
 
 /-- If an endomorphism `f` acts on each weight space by a scalar `a x` with `log_q |ι (a x)|` equal
@@ -190,26 +191,19 @@ theorem count_map_logb_norm_roots_charpoly (h : HasRealPart ι q π s ν) (c : �
       fun z ↦ logb q ‖z‖).count c =
         finrank k ↥(⨆ x ∈ {x : X | ν (.ofMul x) = c}, weightSpace V π.toCoalgHom x) := by
   classical
-  obtain ⟨J, _, b, wt, hb⟩ : ∃ (J : Type _) (_ : Fintype J) (b : Basis J k V) (wt : J → X),
-      ∀ j, b j ∈ weightSpace V π.toCoalgHom (wt j) :=
-    letI : Comodule k (MonoidAlgebra k X) V := Comodule.Corestrict (M := V) π.toCoalgHom
-    by simpa only [weightSpace_eq_comoduleWeightSpace] using
-      Comodule.exists_basis_mem_weightSpace k X V
+  obtain ⟨J, _, b, wt, hb⟩ := exists_basis_mem_weightSpace V π.toCoalgHom
   -- The sum of weight spaces is a weight space for the characters pushed forward along `ν`.
   let f : X →* Multiplicative ℝ := AddMonoidHom.toMultiplicativeRight ν
-  let π' := (MonoidAlgebra.mapDomainBialgHom k f).toCoalgHom.comp π.toCoalgHom
-  have hsum : ⨆ x ∈ {x : X | ν (.ofMul x) = c}, weightSpace V π.toCoalgHom x =
-      weightSpace V π' (.ofAdd c) :=
-    (weightSpace_mapDomainBialgHom_comp V π.toCoalgHom f (.ofAdd c)).symm
-  have hb' (j) : b j ∈ weightSpace V π' (f (wt j)) := by
-    rw [weightSpace_mapDomainBialgHom_comp]
-    exact Submodule.mem_iSup_of_mem (wt j) (Submodule.mem_iSup_of_mem rfl (hb j))
-  let _ : Comodule k (MonoidAlgebra k (Multiplicative ℝ)) V := Comodule.Corestrict (M := V) π'
-  simp only [weightSpace_eq_comoduleWeightSpace] at hb'
-  rw [h.map_logb_norm_roots_charpoly b hb, hsum, weightSpace_eq_comoduleWeightSpace,
-    b.finrank_comoduleWeightSpace_eq_card _ hb', Nat.card_eq_fintype_card, Fintype.card_subtype,
-    Multiset.count_map, Finset.card_def, Finset.filter_val]
-  exact congrArg _ (Multiset.filter_congr fun j _ ↦ eq_comm)
+  have hsum := weightSpace_mapDomainBialgHom_comp V π.toCoalgHom f
+  have hb' (j) : b j ∈ weightSpace V
+      ((MonoidAlgebra.mapDomainBialgHom k f).toCoalgHom.comp π.toCoalgHom) (f (wt j)) := by
+    rw [hsum]
+    exact Submodule.mem_iSup_of_mem (wt j) (Submodule.mem_iSup_of_mem (by simp) (hb j))
+  have hc : f ⁻¹' {.ofAdd c} = {x : X | ν (.ofMul x) = c} := Set.ext fun x ↦ by simp [f]
+  have hcard := b.finrank_diagonalizableGroupWeightSpace_eq_card _ hb' (.ofAdd c)
+  rw [hsum, hc] at hcard
+  rw [h.map_logb_norm_roots_charpoly b hb, hcard]
+  simp [f, Multiset.count_map, Fintype.card_subtype, Finset.card_def, eq_comm]
 
 /-- The number `c` is `log_q |z|` for an eigenvalue `z` of a point with real part `ν` exactly when
 it is the value of `ν` at a weight of the representation. -/
@@ -264,7 +258,7 @@ theorem forall_norm_eq_one_iff_eq_zero (hq₀ : 0 < q) (hq₁ : q ≠ 1) (h : Ha
   rw [h.forall_norm_eq_one_iff hq₀ hq₁]
   refine ⟨fun H ↦ ?_, fun hν x _ ↦ by rw [hν, zero_apply]⟩
   have := MonoidHom.eq_of_eqOn_dense hV (f := AddMonoidHom.toMultiplicativeRight ν) (g := 1)
-    fun x hx ↦ congrArg Multiplicative.ofAdd (H x hx)
-  exact AddMonoidHom.toMultiplicativeRight.injective this
+    fun x hx ↦ by simp [H x hx]
+  exact AddMonoidHom.ext fun x ↦ by simpa using DFunLike.congr_fun this x.toMul
 
 end TauCeti.DiagonalizableGroup.HasRealPart
