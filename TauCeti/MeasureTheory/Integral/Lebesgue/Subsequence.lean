@@ -11,6 +11,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 
 /-!
 # Almost everywhere convergence along a subsequence
@@ -47,11 +48,9 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 /-- Nonnegative functions with summable Lebesgue integrals tend to zero almost everywhere. -/
 theorem ae_tendsto_zero_of_tsum_lintegral_ne_top {F : ℕ → α → ℝ≥0∞}
     (hF : ∀ n, AEMeasurable (F n) μ) (hsum : (∑' n, ∫⁻ a, F n a ∂μ) ≠ ∞) :
-    ∀ᵐ a ∂μ, Tendsto (fun n ↦ F n a) atTop (𝓝 0) := by
-  have hfinite : ∫⁻ a, ∑' n, F n a ∂μ ≠ ∞ := by
-    rwa [lintegral_tsum hF]
-  filter_upwards [ae_lt_top' (AEMeasurable.tsum hF) hfinite] with a ha
-  exact ENNReal.tendsto_atTop_zero_of_tsum_ne_top ha.ne
+    ∀ᵐ a ∂μ, Tendsto (fun n ↦ F n a) atTop (𝓝 0) :=
+  (ae_tsum_ne_top_of_tsum_lintegral_ne_top hF hsum).mono fun _ ha ↦
+    ENNReal.tendsto_atTop_zero_of_tsum_ne_top ha
 
 /-- **A subsequence with summable integrals.** If `F n : α → ℝ≥0∞` are almost everywhere
 measurable and `∫⁻ F n ∂μ → 0`, then along a subsequence the sum `∑ⱼ F (φ j)` has finite
