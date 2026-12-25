@@ -172,6 +172,7 @@ theorem yMuPointsHomeomorphYOnePoints_gamma1QuotientHomeomorphYMuPoints
       gamma1QuotientHomeomorphYOnePoints N hN q := by
   rw [gamma1QuotientHomeomorphYMuPoints, Homeomorph.trans_apply, Homeomorph.apply_symm_apply]
 
+-- Not a `simp` lemma: it would rewrite inside `u_μ (u_μ⁻¹ x)` before `simp` can cancel.
 /-- The inverse of `u_μ` is `u₁⁻¹ ∘ v_ζ`. -/
 theorem gamma1QuotientHomeomorphYMuPoints_symm_apply (x : Points (R := ℂ) Y.structureMap) :
     (gamma1QuotientHomeomorphYMuPoints hN h).symm x =

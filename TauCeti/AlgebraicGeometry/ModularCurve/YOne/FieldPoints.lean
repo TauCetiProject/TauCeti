@@ -256,12 +256,10 @@ theorem coe_yOnePointsEquiv_base_comp_yOneBaseIso_hom_snd {W : WeierstrassCurve 
     exact (isTatePoint_pointHom.pointsPullback _ _).pointsPullback _ _
   have hn (n : ℕ) (h : ∀ s, ((W.toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd P)).left ≫
       (W.toEllipticCurveGeom.mulBy n).left) s ≠ W.toEllipticCurveGeom.zero s) : n • P ≠ 0 := by
-    intro h0
     obtain ⟨s⟩ : Nonempty (Spec (.of F)) := inferInstance
-    refine h s ?_
-    rw [← Over.comp_left, comp_mulBy, zpow_natCast, ← map_pow, ← ofAdd_nsmul, h0, ofAdd_zero,
-      map_one]
-    simp [hom_one_left]
+    have h1 := (W.comp_mulBy_eq_one_iff _ n).not.mp
+      ((eq_one_iff_left_apply_eq_zero _ _ s).not.mpr (by simpa only [Over.comp_left] using h s))
+    simpa only [MulEquiv.apply_symm_apply, toAdd_ofAdd, natCast_zsmul] using h1
   obtain ⟨-, h₂, h₃⟩ := isTatePoint_iff.mp hT
   obtain ⟨hb, C, hC⟩ := PointedWeierstrassCurve.exists_smul_eq_tateNormalForm ⟨W, P⟩
     (hn 2 h₂) (hn 3 h₃)

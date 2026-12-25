@@ -145,6 +145,7 @@ theorem gamma1QuotientBiholomorphYMuPoints_mk (z : ℍ) :
     coe_yMuPointsBiholomorphYOnePoints_symm,
     yMuPointsHomeomorphYOnePoints_symm_gamma1QuotientHomeomorphYOnePoints]
 
+-- Not a `simp` lemma: it would rewrite inside `e (e.symm x)` before `simp` can cancel.
 /-- The inverse of `TauCeti.gamma1QuotientBiholomorphYMuPoints` is the inverse of the homeomorphism
 `TauCeti.gamma1QuotientHomeomorphYMuPoints`, read on the coarse quotient of the image of `Γ₁(N)` in
 `PSL(2, ℝ)`. -/
