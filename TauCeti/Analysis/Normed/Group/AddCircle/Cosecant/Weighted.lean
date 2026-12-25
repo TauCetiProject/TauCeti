@@ -9,11 +9,10 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.MixedIntegral
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 
 /-!
@@ -92,14 +91,14 @@ theorem le_half_of_mem_erase {ι : Type*} [DecidableEq ι] {s : Finset ι}
   (hsep i hi k (Finset.mem_of_mem_erase hk) (Finset.ne_of_mem_erase hk).symm).trans <|
     (AddCircle.norm_le_half_period 1 one_ne_zero).trans_eq (by norm_num)
 
-/-- The midpoint comparison for a weighted row about `x i`. For `f` convex on `(0, π)` and
-nonnegative, the values of `f` at the angles `π * fract (x j - x i)`, weighted by the spacings
+/-- The midpoint comparison for a weighted row about `x i`. For `f` convex and nonnegative on
+`(0, π)`, the values of `f` at the angles `π * fract (x j - x i)`, weighted by the spacings
 `δ j`, are bounded by the integral of `f` between the cuts of radius `π * δ i / 2` about the
 poles `0` and `π`. Each `δ j` is a lower bound for all circular distances from `x j` to the other
 points. -/
 theorem pi_mul_sum_erase_mul_le_integral {ι : Type*} [DecidableEq ι] {s : Finset ι}
-    {x δ : ι → ℝ} {i : ι} {f : ℝ → ℝ} (hf : ConvexOn ℝ (Ioo 0 π) f) (hf₀ : ∀ t, 0 ≤ f t)
-    (hi : i ∈ s) (hδi : 0 < δ i) (hδi₁ : δ i ≤ 1)
+    {x δ : ι → ℝ} {i : ι} {f : ℝ → ℝ} (hf : ConvexOn ℝ (Ioo 0 π) f)
+    (hf₀ : ∀ t ∈ Ioo 0 π, 0 ≤ f t) (hi : i ∈ s) (hδi : 0 < δ i) (hδi₁ : δ i ≤ 1)
     (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
     π * ∑ j ∈ s.erase i, δ j * f (π * Int.fract (x j - x i)) ≤
       ∫ t in π * δ i / 2..π - π * δ i / 2, f t := by
@@ -108,8 +107,18 @@ theorem pi_mul_sum_erase_mul_le_integral {ι : Type*} [DecidableEq ι] {s : Fins
   obtain ⟨hends, hsep'⟩ := halfSpacing_intervals_fract hi hsep
   have hdom : Icc (π * δ i / 2) (π - π * δ i / 2) ⊆ Ioo 0 π :=
     Icc_subset_Ioo ha (sub_lt_self π ha)
+  -- Every other point is at positive distance `δ i` from `x i`, so its angle is in `(0, π)`.
+  have hpt (j) (hj : j ∈ s.erase i) : π * Int.fract (x j - x i) ∈ Ioo 0 π := by
+    have hpos : 0 < Int.fract (x j - x i) := by
+      refine (Int.fract_nonneg _).lt_of_ne fun h ↦ ?_
+      have hd : δ i ≤ ‖((x j - x i : ℝ) : UnitAddCircle)‖ := by
+        simpa only [AddCircle.coe_sub, norm_sub_rev] using
+          hsep i hi j (Finset.mem_of_mem_erase hj) (Finset.ne_of_mem_erase hj).symm
+      rw [← AddCircle.coe_fract (x j - x i), ← h, AddCircle.coe_zero, norm_zero] at hd
+      exact hd.not_gt hδi
+    exact ⟨mul_pos pi_pos hpos, mul_lt_of_lt_one_right pi_pos (Int.fract_lt_one _)⟩
   have hmain := (hf.subset hdom (convex_Icc _ _)).sum_mul_le_intervalIntegral_midpoint hab
-    (fun t _ ↦ hf₀ t) (fun j _ _ ↦ hf₀ _) hends hsep'
+    (fun t ht ↦ hf₀ t (hdom ht)) (fun j hj _ ↦ hf₀ _ (hpt j hj)) hends hsep'
   simpa only [Finset.mul_sum, mul_assoc] using hmain
 
 /-- The cut integral of a power of cosecant is symmetric about `π / 2`, which turns it into
@@ -123,9 +132,7 @@ private theorem integral_cut_eq {a : ℝ} (ha : 0 < a) (haπ : a < π / 2) {F : 
     rw [uIcc_of_le (by linarith)]
     exact Icc_subset_Ioo ha (by linarith)
   rw [hg fun t ht ↦ (sin_pos_of_pos_of_lt_pi (hsub ht).1 (hsub ht).2).ne']
-  have hreflect : cot (π - a) = -cot a := by
-    simp only [← tan_inv_eq_cot, tan_pi_sub, inv_neg]
-  rw [hreflect, hF]
+  rw [cot_pi_sub, hF]
   ring
 
 /-- The common argument of the squared and fourth-power row bounds. Let `f` be convex on
@@ -140,7 +147,7 @@ private theorem sum_erase_mul_le_two_div_pi_mul {ι : Type*} [DecidableEq ι] {s
     (hi : i ∈ s) (hδi : 0 < δ i) (hδi₁ : δ i ≤ 1)
     (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
     ∑ j ∈ s.erase i, δ j * f (π * (x j - x i)) ≤ 2 / π * F (cot (π * δ i / 2)) := by
-  have h := pi_mul_sum_erase_mul_le_integral hf hf₀ hi hδi hδi₁ hsep
+  have h := pi_mul_sum_erase_mul_le_integral hf (fun t _ ↦ hf₀ t) hi hδi hδi₁ hsep
   simp only [hfract] at h
   rcases (s.erase i).eq_empty_or_nonempty with hempty | ⟨k, hk⟩
   · -- With no other point, `F (cot (π δ i / 2))` is half the integral between the cuts, which

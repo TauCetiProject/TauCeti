@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
 /-!
 # Bounds for the real cotangent
@@ -86,8 +87,7 @@ theorem mul_cot_le_one_sub_sq_div_three {x : ℝ} (hx : |x| < π) : x * cot x �
   · rcases (not_lt.mp hx₀).eq_or_lt with rfl | hneg
     · simp
     have h := this (x := -x) (by rwa [abs_neg]) (by linarith)
-    rwa [cot_eq_cos_div_sin, cos_neg, sin_neg, div_neg, neg_mul_neg, neg_sq,
-      ← cot_eq_cos_div_sin] at h
+    rwa [cot_neg, neg_mul_neg, neg_sq] at h
   have hxπ : x < π := (abs_lt.mp hx).2
   have hsin : 0 < sin x := sin_pos_of_pos_of_lt_pi hx₀ hxπ
   -- `(1 - t²/3) sin t - t cos t` vanishes at `0` and increases on `[0, π]`.

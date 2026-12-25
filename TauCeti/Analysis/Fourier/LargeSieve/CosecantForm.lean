@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.Cosecant
 import TauCeti.Analysis.Matrix.Eigenvalues.WeightedSkewAdjoint
 import TauCeti.Analysis.Normed.Group.AddCircle.Cosecant.Weighted
 import TauCeti.Analysis.Normed.Group.AddCircle.Hilbert
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Addition
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 
@@ -110,11 +111,8 @@ variable {ι : Type*}
 private theorem sin_pi_mul_sub_ne_zero {x δ : ι → ℝ} (hδ : ∀ i, 0 < δ i)
     (hsep : ∀ i j, i ≠ j → δ i ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖) {i j : ι} (hij : i ≠ j) :
     Real.sin (π * x i - π * x j) ≠ 0 := by
-  intro h
-  obtain ⟨n, hn⟩ := Real.sin_eq_zero_iff.mp h
-  have hx : x i - x j = n := by
-    have := Real.pi_pos
-    nlinarith
+  rw [← mul_sub]
+  refine sin_pi_mul_ne_zero_of_forall_ne_intCast fun n hx ↦ ?_
   have h0 : ‖((x i - x j : ℝ) : UnitAddCircle)‖ = 0 := by
     rw [hx, UnitAddCircle.norm_eq, round_intCast, sub_self, abs_zero]
   linarith [hδ i, hsep i j hij]

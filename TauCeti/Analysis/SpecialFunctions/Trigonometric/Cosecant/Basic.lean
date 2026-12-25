@@ -18,6 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
@@ -26,8 +27,8 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 The sum of `1 / sin (π k / q)` over the nonzero frequencies `1 ≤ k < q` is bounded
 by `(2q / π) log (4q / π)`. The leading constant `2 / π` is used in explicit
 Pólya–Vinogradov bounds for character interval sums. Every natural power of cosecant is convex
-between the poles, and the squared cosecant is log-convex there; for its squared and fourth
-powers we give integral formulas.
+between the poles, and the squared cosecant is log-convex there because `log ∘ sin` is concave;
+for its squared and fourth powers we give integral formulas.
 
 The midpoint integral comparison is from C. Pomerance, *Remarks on the Pólya–Vinogradov
 inequality*, Integers 11 (2011), 531–542, proof of Lemma 4. Here the symmetric integral is
@@ -39,18 +40,26 @@ public section
 open Set MeasureTheory intervalIntegral
 namespace Real
 
+/-- Sine is concave between its zeros at `0` and `π`. -/
+private theorem concaveOn_sin_Ioo : ConcaveOn ℝ (Ioo 0 π) sin :=
+  strictConcaveOn_sin_Icc.concaveOn.subset Ioo_subset_Icc_self (convex_Ioo 0 π)
+
+/-- Sine is positive between its zeros at `0` and `π`. -/
+private theorem sin_image_Ioo_subset_Ioi : sin '' Ioo 0 π ⊆ Ioi 0 := by
+  rintro _ ⟨x, hx, rfl⟩
+  exact sin_pos_of_pos_of_lt_pi hx.1 hx.2
+
+/-- The image of `(0, π)` under sine is convex, being connected. -/
+private theorem convex_sin_image_Ioo : Convex ℝ (sin '' Ioo 0 π) :=
+  (isPreconnected_Ioo.image sin continuous_sin.continuousOn).convex
+
 /-- Cosecant is convex on `(0, π)`: it is the decreasing convex reciprocal composed with
 positive concave sine. -/
 theorem convexOn_inv_sin_Ioo : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x)⁻¹) := by
-  have hsin := strictConcaveOn_sin_Icc.concaveOn.subset Ioo_subset_Icc_self (convex_Ioo 0 π)
   have hinv : ConvexOn ℝ (Ioi 0) (fun x : ℝ ↦ x⁻¹) := by
     simpa only [zpow_neg_one] using (convexOn_zpow (𝕜 := ℝ) (-1))
-  have himg : sin '' Ioo 0 π ⊆ Ioi 0 := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact sin_pos_of_pos_of_lt_pi hx.1 hx.2
-  have hconv : Convex ℝ (sin '' Ioo 0 π) :=
-    (isPreconnected_Ioo.image sin continuous_sin.continuousOn).convex
-  exact (hinv.subset himg hconv).comp_concaveOn hsin (inv_antitoneOn_Ioi.mono himg)
+  exact (hinv.subset sin_image_Ioo_subset_Ioi convex_sin_image_Ioo).comp_concaveOn
+    concaveOn_sin_Ioo (inv_antitoneOn_Ioi.mono sin_image_Ioo_subset_Ioi)
 
 /-- The derivative of `log (tan (x / 2))` is cosecant wherever `sin x` is nonzero. -/
 theorem hasDerivAt_log_tan_half {x : ℝ} (hx : sin x ≠ 0) :
@@ -89,20 +98,17 @@ theorem convexOn_inv_sin_pow_Ioo (n : ℕ) : ConvexOn ℝ (Ioo 0 π) (fun x ↦ 
   ext x
   simp only [Pi.pow_apply, inv_pow]
 
+/-- The logarithm of sine is concave between its zeros at `0` and `π`: it is the increasing
+concave logarithm composed with positive concave sine. -/
+theorem concaveOn_log_sin_Ioo : ConcaveOn ℝ (Ioo 0 π) (fun x ↦ log (sin x)) :=
+  (strictConcaveOn_log_Ioi.concaveOn.subset sin_image_Ioo_subset_Ioi convex_sin_image_Ioo).comp
+    concaveOn_sin_Ioo (strictMonoOn_log.monotoneOn.mono sin_image_Ioo_subset_Ioi)
+
 /-- The logarithm of the squared cosecant is convex between the poles at `0` and `π`,
 because `log ∘ sin` is concave there. -/
 theorem convexOn_log_inv_sin_sq_Ioo : ConvexOn ℝ (Ioo 0 π) (fun x ↦ log (sin x ^ 2)⁻¹) := by
-  have hsin := strictConcaveOn_sin_Icc.concaveOn.subset Ioo_subset_Icc_self (convex_Ioo 0 π)
-  have himg : sin '' Ioo 0 π ⊆ Ioi 0 := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact sin_pos_of_pos_of_lt_pi hx.1 hx.2
-  have hconv : Convex ℝ (sin '' Ioo 0 π) :=
-    (isPreconnected_Ioo.image sin continuous_sin.continuousOn).convex
-  have hlog : ConcaveOn ℝ (Ioo 0 π) (log ∘ sin) :=
-    (strictConcaveOn_log_Ioi.concaveOn.subset himg hconv).comp hsin
-      (strictMonoOn_log.monotoneOn.mono himg)
-  refine (hlog.neg.smul (by norm_num : (0 : ℝ) ≤ 2)).congr fun x _ ↦ ?_
-  simp only [Function.comp_apply, Pi.neg_apply, smul_eq_mul, log_inv, log_pow]
+  refine (concaveOn_log_sin_Ioo.neg.smul (by norm_num : (0 : ℝ) ≤ 2)).congr fun x _ ↦ ?_
+  simp only [Pi.neg_apply, smul_eq_mul, log_inv, log_pow]
   push_cast
   ring
 
@@ -137,14 +143,10 @@ theorem integral_inv_sin_pow_four {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠
   have hcot := hasDerivAt_cot hs
   refine (hcot.add ((hcot.pow 3).div_const 3)).neg.congr_deriv ?_
   -- The derivative is `(1 + cot² x) / sin² x`, and `1 + cot² x = 1 / sin² x`.
-  have hcs : 1 + cot x ^ 2 = (sin x ^ 2)⁻¹ := by
-    rw [cot_eq_cos_div_sin]
-    field_simp
-    linear_combination sin_sq_add_cos_sq x
   rw [Nat.cast_ofNat, show 3 - 1 = 2 from rfl]
   calc
     _ = (1 + cot x ^ 2) * (sin x ^ 2)⁻¹ := by ring
-    _ = _ := by rw [hcs, ← mul_inv, ← pow_add]
+    _ = _ := by rw [← inv_sin_sq_eq_one_add_cot_sq hs, ← mul_inv, ← pow_add]
 
 private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
     (π / q) * (∑ k ∈ Finset.Ico 1 q, (sin (π * k / q))⁻¹) ≤
