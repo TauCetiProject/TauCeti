@@ -142,13 +142,24 @@ theorem symm_apply_notMem_verticalPart_of_mem_leftPart (hp : p ∈ leftPart U) :
     (by simpa using hp)
   simpa using h
 
+/-- Let `p` be in the right part. The points of the vertical through `p` close enough to `p` are
+mapped into a given neighbourhood of `F p`, and not into the vertical part. -/
+private theorem eventually_apply_mk_mem_and_notMem_verticalPart (hp : p ∈ rightPart U)
+    {B : Set (ℝ × Y)} (hB : B ∈ 𝓝 (F p)) :
+    ∀ᶠ y in 𝓝 p.2, F (p.1, y) ∈ B ∧ F (p.1, y) ∉ verticalPart U := by
+  obtain ⟨B', hB', h⟩ := hU.exists_nhds_of_mem_rightPart hj hp
+  have hmid : ∀ q ∈ B', p.1 ≤ q.1 → q ∈ rightPart U :=
+    h.elim (fun h q hq _ ↦ h hq) fun h ↦ h.2
+  filter_upwards [(Continuous.prodMk_right p.1).continuousAt.eventually
+    ((eventually_mem_set.2 hB').and (F.continuous.continuousAt.eventually_mem hB))]
+    with y ⟨hyB', hyB⟩
+  exact ⟨hyB, hF.apply_notMem_verticalPart_of_mem_rightPart hU hj hFU (hmid _ hyB' le_rfl)⟩
+
 /-- The set of points of the right part mapped to the left part is open. -/
 private theorem isOpen_rightPart_inter_preimage_leftPart [NoMaxOrder Y] :
     IsOpen (rightPart U ∩ F ⁻¹' leftPart U) := by
   refine isOpen_iff_mem_nhds.2 fun p ⟨hp, hFp⟩ ↦ ?_
   obtain ⟨B, hB, h⟩ := hU.exists_nhds_of_mem_rightPart hj hp
-  have hmid : ∀ q ∈ B, p.1 ≤ q.1 → q ∈ rightPart U :=
-    h.elim (fun h q hq _ ↦ h hq) fun h ↦ h.2
   have hnV : ∀ q ∈ B, q ∉ verticalPart U → q ∈ rightPart U := by
     rcases h with h | h
     · exact fun q hq _ ↦ h hq
@@ -158,10 +169,9 @@ private theorem isOpen_rightPart_inter_preimage_leftPart [NoMaxOrder Y] :
     · exact ⟨B', hB', h'⟩
     -- A point just above `p` is mapped to the right of `F p`.
     have := j.denselyOrdered_of_ordConnected hj
-    obtain ⟨y, hy, hyB, hyB'⟩ := ((Continuous.prodMk_right p.1).continuousAt.eventually
-      ((eventually_mem_set.2 hB).and (F.continuous.continuousAt.eventually_mem hB'))).exists_gt
-    exact absurd (h' _ hyB' (hF.strictMono_fst_apply p.1 hy))
-      (hF.apply_notMem_verticalPart_of_mem_rightPart hU hj hFU (hmid _ hyB le_rfl))
+    obtain ⟨y, hy, hyB', hyV⟩ :=
+      (hF.eventually_apply_mk_mem_and_notMem_verticalPart hU hj hFU hp hB').exists_gt
+    exact absurd (h' _ hyB' (hF.strictMono_fst_apply p.1 hy)) hyV
   refine mem_of_superset (inter_mem hB (F.continuous.continuousAt hB')) fun q ⟨hq, hFq⟩ ↦
     ⟨hnV q hq ?_, hB'l hFq⟩
   simpa using hF.symm_apply_notMem_verticalPart_of_mem_leftPart hU hj hFU (hB'l hFq)
@@ -195,9 +205,6 @@ part of `U` into the interior of the right part. -/
 theorem mapsTo_rightPart_interior [NoMaxOrder Y] :
     MapsTo F (rightPart U) (interior (rightPart U)) := by
   intro p hp
-  obtain ⟨B, hB, h⟩ := hU.exists_nhds_of_mem_rightPart hj hp
-  have hmid : ∀ q ∈ B, p.1 ≤ q.1 → q ∈ rightPart U :=
-    h.elim (fun h q hq _ ↦ h hq) fun h ↦ h.2
   obtain ⟨B', hB', h' | ⟨h', -⟩⟩ := hU.exists_nhds_of_mem_rightPart hj
     (hF.mapsTo_rightPart hU hj hFU hp)
   · exact mem_interior_iff_mem_nhds.2 (mem_of_superset hB' h')
@@ -207,10 +214,9 @@ theorem mapsTo_rightPart_interior [NoMaxOrder Y] :
     exact hU.mk_bot_mem_verticalPart _)
   have := j.denselyOrdered_of_ordConnected hj
   have : (𝓝[<] p.2).NeBot := nhdsLT_neBot_of_exists_lt ⟨⊥, bot_lt_iff_ne_bot.2 hpb⟩
-  obtain ⟨y, hy, hyB, hyB'⟩ := ((Continuous.prodMk_right p.1).continuousAt.eventually
-    ((eventually_mem_set.2 hB).and (F.continuous.continuousAt.eventually_mem hB'))).exists_lt
-  exact absurd (h' _ hyB' (hF.strictMono_fst_apply p.1 hy))
-    (hF.apply_notMem_verticalPart_of_mem_rightPart hU hj hFU (hmid _ hyB le_rfl))
+  obtain ⟨y, hy, hyB', hyV⟩ :=
+    (hF.eventually_apply_mk_mem_and_notMem_verticalPart hU hj hFU hp hB').exists_lt
+  exact absurd (h' _ hyB' (hF.strictMono_fst_apply p.1 hy)) hyV
 
 /-- **The left part is mapped into its interior by the inverse**, the mirror image of
 `TauCeti.DeviatesRight.mapsTo_rightPart_interior`. -/

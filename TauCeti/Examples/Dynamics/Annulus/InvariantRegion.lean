@@ -25,8 +25,8 @@ on the half-open annulus `AddCircle 1 × [0, 2)` or its strip, and the third is 
   frontier is empty, so it is not a graph;
 * the curve `t ↦ (t + sin (8πt) / 10, 1 + sin (8πt) / 10)` in `AddCircle 1 × ℝ` is invariant under
   the rotation `x ↦ x + 1/4`, which does not twist the verticals, and it is not a graph;
-* the lift condition excludes the homeomorphism `(x, y) ↦ (-x - y, y)`, which reverses the
-  orientation: its lift does not commute with the deck translation.
+* the lift condition excludes the map `(x, y) ↦ (-x - y, y)`, which reverses the orientation: no
+  continuous lift of it to the strip commutes with the deck translation.
 
 The third item is not a counterexample to the theorem without the twist condition: that would need
 the region below the curve, and the other hypotheses of the theorem for it, which are not formalized
@@ -55,7 +55,7 @@ theorem stripShear_apply (p : ℝ × Ico (0 : ℝ) 2) : stripShear p = (p.1 + p.
 /-- The shear of the strip commutes with the deck translation. -/
 theorem stripShear_add_period (p : ℝ × Ico (0 : ℝ) 2) :
     stripShear (p.1 + 1, p.2) = ((stripShear p).1 + 1, (stripShear p).2) :=
-  Prod.ext (by simp only [stripShear_apply]; ring) rfl
+  Prod.ext (by simp only [stripShear_apply]; ring) (by simp only [stripShear_apply])
 
 /-- The shear of the half-open annulus `AddCircle 1 × [0, 2)`. -/
 noncomputable def annulusShear :
@@ -66,7 +66,7 @@ noncomputable def annulusShear :
 theorem annulusShear_apply (θ : AddCircle (1 : ℝ)) (y : Ico (0 : ℝ) 2) :
     annulusShear (θ, y) = (θ + ((y : ℝ) : AddCircle (1 : ℝ)), y) := by
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
-  exact stripShear.annulusHomeomorphOfLift_coe stripShear_add_period x y
+  rw [annulusShear, Homeomorph.annulusHomeomorphOfLift_coe, stripShear_apply, AddCircle.coe_add]
 
 /-- Every point of the annulus is non-wandering for the shear. -/
 theorem nonwanderingSet_annulusShear : nonwanderingSet annulusShear = univ := by
@@ -111,7 +111,7 @@ example : ∃ ψ : C(AddCircle (1 : ℝ), Ioo (0 : ℝ) 2), lowRegion = {z | (z.
     simp
   refine exists_continuousMap_Ioo_frontier_eq_graph one_ne_zero (F := stripShear)
     (H := annulusShear) stripShear_add_period
-    (fun x y ↦ stripShear.annulusHomeomorphOfLift_coe _ x y)
+    (fun x y ↦ by simp)
     (.inl fun x y y' h ↦ by simpa [stripShear_apply] using h)
     (isOpen_lt (by fun_prop) continuous_const)
     (hcomp.of_isClosed_subset isClosed_closure
@@ -203,11 +203,30 @@ example : ∃ z ∈ range wavyCurve, ∃ w ∈ range wavyCurve, z.1 = w.1 ∧ z.
     rw [show 8 * Real.pi * (1 / 8) = Real.pi by ring, Real.sin_pi]
     exact ne_of_gt (by linarith)
 
-/-- The map `(x, y) ↦ (-x - y, y)` does not commute with the deck translation. -/
-example : ¬ ∀ p : ℝ × Ico (0 : ℝ) 2,
-    ((-(p.1 + 1) - p.2, p.2) : ℝ × Ico (0 : ℝ) 2) = (-p.1 - p.2 + 1, p.2) := by
-  intro h
-  have := congrArg Prod.fst (h (0, ⟨0, le_rfl, two_pos⟩))
-  norm_num at this
+/-- No continuous lift to the strip of the map `(x, y) ↦ (-x - y, y)` of the annulus
+`AddCircle 1 × [0, 2)` commutes with the deck translation. -/
+example {F : ℝ × Ico (0 : ℝ) 2 → ℝ × Ico (0 : ℝ) 2} (hF : Continuous F)
+    (hlift : ∀ p, (((F p).1 : AddCircle (1 : ℝ)), (F p).2) =
+      (-(p.1 : AddCircle (1 : ℝ)) - ((p.2 : ℝ) : AddCircle (1 : ℝ)), p.2)) :
+    ¬ ∀ p, F (p.1 + 1, p.2) = ((F p).1 + 1, (F p).2) := by
+  intro hd
+  let o : Ico (0 : ℝ) 2 := ⟨0, le_rfl, two_pos⟩
+  -- On the bottom line `(F (x, 0)).1 + x` is an integer, and it increases by `2` from `0` to `1`.
+  have hint (x : ℝ) : ∃ n : ℤ, (n : ℝ) = (F (x, o)).1 + x := by
+    have h : (((F (x, o)).1 + x : ℝ) : AddCircle (1 : ℝ)) = 0 := by
+      rw [AddCircle.coe_add, (Prod.mk.inj (hlift (x, o))).1]
+      simp [o]
+    simpa using (AddCircle.coe_eq_zero_iff (1 : ℝ)).1 h
+  have h₁ : (F (1, o)).1 = (F (0, o)).1 + 1 := by simpa using congrArg Prod.fst (hd (0, o))
+  -- By the intermediate value theorem it also takes a value which is not an integer.
+  obtain ⟨x, -, hx⟩ := intermediate_value_Icc (zero_le_one (α := ℝ))
+    (by fun_prop : Continuous fun x : ℝ ↦ (F (x, o)).1 + x).continuousOn
+    (show (F (0, o)).1 + 1 / 2 ∈ _ from ⟨by linarith, by linarith⟩)
+  obtain ⟨m, hm⟩ := hint 0
+  obtain ⟨n, hn⟩ := hint x
+  have h : 2 * n = 2 * m + 1 := by
+    have : (2 * n : ℝ) = 2 * m + 1 := by linarith
+    exact_mod_cast this
+  lia
 
 end TauCeti.InvariantRegionExample
