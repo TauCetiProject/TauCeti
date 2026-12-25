@@ -21,13 +21,18 @@ which consists of `L(-, -)` and `L`.
 
 A form on `X_ℚ` is the same as a `ℤ`-bilinear map `X × X → ℚ`, and we use the latter.
 
+If `X/ℤΦ` is not torsion, the datum does not determine the form, and `L` can depend on the choice.
+For the datum of `GL₂`, with `X = ℤ²`, `α = (1, -1)` and `h = (1, -1)`, the form
+`(μ₁ - μ₂)(ν₁ - ν₂)/2` and the trace form `μ₁ν₁ + μ₂ν₂` both have `(α, x) = ⟨x, h⟩`. The first has
+`L = 2`, and the second has `L = 1`.
+
 ## Main definitions
 
 * `TauCeti.CartanDatum.WeightForm.ofRational`: the weight form `(L b, L)`, where `L` is the least
   common denominator `LinearMap.ratFormDenominator b` of the values of `b`.
-* `TauCeti.CartanDatum.rankOneWeightForm`: the weight form of a rank-one datum with coroot `h`, from
+* `TauCeti.CartanDatum.rankOneWeightForm`: a weight form of a rank-one datum with coroot `h`, from
   the form `(μ, ν) = μ(h)ν(h)/2`.
-* `TauCeti.CartanDatum.slTwoWeightForm`: the weight form of `SL₂`, where `(μ, ν) = μν/2`.
+* `TauCeti.CartanDatum.slTwoWeightForm`: its case for `SL₂`, from the form `(μ, ν) = μν/2`.
 
 ## Main results
 
@@ -35,8 +40,8 @@ A form on `X_ℚ` is the same as a `ℤ`-bilinear map `X × X → ℚ`, and we u
   `b(αᵢ, αᵢ) = 2dᵢ` satisfies `b(αᵢ, x) = dᵢ⟨x, hᵢ⟩`.
 * `TauCeti.CartanDatum.WeightForm.ofRational_scale_dvd`: the scale of `ofRational` divides the
   scale `N` of every weight form whose form is `N b`.
-* `TauCeti.CartanDatum.slTwoWeightForm_scale`, `TauCeti.CartanDatum.slTwoWeightForm_form`: for
-  `SL₂` the scale is `2` and the integer form is `(μ, ν) ↦ μν`.
+* `TauCeti.CartanDatum.slTwoWeightForm_scale`, `TauCeti.CartanDatum.slTwoWeightForm_form`:
+  `slTwoWeightForm` has the scale `2` and the integer form `(μ, ν) ↦ μν`.
 -/
 
 public section
@@ -71,10 +76,10 @@ private theorem num_cast (x y : X) : (((b.ratFormDenominator * b x y : ℚ).num 
   obtain ⟨z, hz⟩ := b.exists_int_eq_ratFormDenominator_mul x y
   rw [← hz, Rat.num_intCast]
 
-/-- **The weight form of a rational form.** For a symmetric rational form `b` on `X` with
-`b(αᵢ, x) = dᵢ⟨x, hᵢ⟩` whose values have a common denominator, this is the weight form `L b` with
-scale `L`, for the least `L > 0` such that `L b` takes integer values. If `X` is finitely generated,
-the values have a common denominator by `LinearMap.ratFormDenominator_pos`. -/
+/-- **The weight form of a rational form, with the least scale.** For a symmetric rational form `b`
+on `X` with `b(αᵢ, x) = dᵢ⟨x, hᵢ⟩` whose values have a common denominator, this is the weight form
+`L b` with scale `L`, for the least `L > 0` such that `L b` takes integer values. If `X` is finitely
+generated, the values have a common denominator by `LinearMap.ratFormDenominator_pos`. -/
 noncomputable def ofRational : D.WeightForm where
   form := LinearMap.mk₂ ℤ (fun x y => (b.ratFormDenominator * b x y : ℚ).num)
     (fun _ _ _ => by
@@ -120,7 +125,7 @@ section RankOne
 
 variable {Y : Type*} [AddCommGroup Y]
 
-/-- The form `(μ, ν) = μ(h)ν(h)/2` on the weight lattice `X = Hom(Y, ℤ)` of a rank-one datum with
+/-- The form `(μ, ν) = μ(h)ν(h)/2` on `X = Hom(Y, ℤ)`, the weight lattice of a rank-one datum with
 coroot `h`. -/
 noncomputable def rankOneForm (h : Y) : Dual ℤ Y →ₗ[ℤ] Dual ℤ Y →ₗ[ℤ] ℚ :=
   LinearMap.mk₂ ℤ (fun μ ν => (μ h * ν h : ℚ) / 2) (fun _ _ _ => by simp; ring)
@@ -138,7 +143,8 @@ theorem ratFormDenominator_rankOneForm_dvd_two (h : Y) :
 
 variable [IsReflexive ℤ Y] (α : Dual ℤ Y) (h : Y) (hα : α h = 2)
 
-/-- The weight form of a rank-one datum, from `(μ, ν) = μ(h)ν(h)/2`. -/
+/-- A weight form of a rank-one datum, from `(μ, ν) = μ(h)ν(h)/2`. The datum need not determine this
+form: for `GL₂` it differs from the trace form, and the weight `(1, 1)` is in its radical. -/
 noncomputable def rankOneWeightForm : (rankOne α h hα).WeightForm :=
   .ofRational (rankOneForm h)
     (Nat.pos_of_dvd_of_pos (ratFormDenominator_rankOneForm_dvd_two h) two_pos)
@@ -149,7 +155,7 @@ theorem rankOneWeightForm_scale :
     (rankOneWeightForm α h hα).scale = (rankOneForm h).ratFormDenominator :=
   WeightForm.ofRational_scale ..
 
-/-- The integer form of a rank-one datum is `(μ, ν) ↦ L μ(h)ν(h)/2` for the least scale `L`. -/
+/-- The integer form of `rankOneWeightForm` is `(μ, ν) ↦ L μ(h)ν(h)/2`, where `L` is its scale. -/
 @[simp]
 theorem rankOneWeightForm_form (μ ν : Dual ℤ Y) :
     ((rankOneWeightForm α h hα).form μ ν : ℚ) =
@@ -173,15 +179,15 @@ theorem ratFormDenominator_rankOneForm_one :
   push_cast
   ring
 
-/-- The weight form of `SL₂`, from `(μ, ν) = μν/2`. -/
+/-- A weight form of `SL₂`, from `(μ, ν) = μν/2`. It is the case `h = 1` of `rankOneWeightForm`. -/
 noncomputable def slTwoWeightForm : slTwo.WeightForm := rankOneWeightForm _ _ _
 
-/-- For `SL₂` the least scale is `2`. -/
+/-- The scale of `slTwoWeightForm` is `2`, the least common denominator of `(μ, ν) = μν/2`. -/
 @[simp]
 theorem slTwoWeightForm_scale : slTwoWeightForm.scale = 2 :=
   (rankOneWeightForm_scale ..).trans ratFormDenominator_rankOneForm_one
 
-/-- For `SL₂` the integer form is `(μ, ν) ↦ μν`. -/
+/-- The integer form of `slTwoWeightForm` is `(μ, ν) ↦ μν`. -/
 @[simp]
 theorem slTwoWeightForm_form (μ ν : Dual ℤ ℤ) : slTwoWeightForm.form μ ν = μ 1 * ν 1 := by
   rw [← Int.cast_inj (α := ℚ), slTwoWeightForm, rankOneWeightForm_form,
