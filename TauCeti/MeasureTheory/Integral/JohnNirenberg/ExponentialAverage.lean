@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.JohnNirenberg
--- Proof-only: exponential moments from exponential tails.
-import TauCeti.MeasureTheory.Integral.LayerCake
+-- Proof-only: exponential averages from exponential tails.
+import TauCeti.MeasureTheory.Integral.LayerCake.ExponentialTail
 -- Proof-only: closed and open balls agree up to a null set for an additive Haar measure.
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -94,46 +94,21 @@ theorem setLAverage_exp_mul_norm_sub_setAverage_ball_le_two_of_bmoSeminorm_le
     (hf : LocallyIntegrable f μ) {M : ℝ≥0} (hM : bmoSeminorm f μ ≤ M) {ε : ℝ}
     (hε : 3 * 2 ^ (Fintype.card ι + 1) * ε * M ≤ Real.log 2) (c : ι → ℝ) (r : ℝ) :
     ⨍⁻ x in ball c r, ENNReal.ofReal (Real.exp (ε * ‖f x - ⨍ y in ball c r, f y ∂μ‖)) ∂μ ≤ 2 := by
-  rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.2 hr]
-  set B := ball c r
-  have h0 : μ B ≠ 0 := (measure_ball_pos μ c hr).ne'
-  have htop : μ B ≠ ∞ := measure_ball_lt_top.ne
-  rw [setLAverage_eq, ENNReal.div_le_iff h0 htop]
-  rcases le_or_gt ε 0 with hε0 | hε0
-  · -- For `ε ≤ 0` the integrand is at most `1`.
-    calc _ ≤ ∫⁻ _ in B, 1 ∂μ := lintegral_mono fun x => ENNReal.ofReal_le_one.2
-            (Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hε0 (norm_nonneg _)))
-      _ = μ B := by rw [setLIntegral_const, one_mul]
-      _ ≤ 2 * μ B := le_mul_of_one_le_left' one_le_two
-  -- Replace `M` by the largest admissible bound `M'`, for which the John–Nirenberg rate is `3ε`.
-  set K : ℝ := 2 ^ (Fintype.card ι + 1)
-  have hK : 0 < K := by positivity
-  set M' : ℝ := Real.log 2 / (3 * K * ε)
-  have hM'0 : 0 < M' := by positivity
-  have hMM' : bmoSeminorm f μ ≤ M'.toNNReal := by
-    refine hM.trans (ENNReal.coe_le_coe.2 (Real.le_toNNReal_iff_coe_le hM'0.le |>.2 ?_))
-    rw [le_div_iff₀ (by positivity)]
-    linarith
-  have hrate (s : ℝ) : Real.log 2 * s / (K * M') = 3 * ε * s := by
-    simp only [M']
+  refine setLAverage_exp_mul_le_two_of_forall_measure_lt_le (A := 2 ^ (Fintype.card ι + 1) * M)
+    (g := fun x => ‖f x - ⨍ y in ball c r, f y ∂μ‖)
+    (ae_of_all _ fun _ => norm_nonneg _)
+    (hf.aestronglyMeasurable.restrict.sub aestronglyMeasurable_const).norm.aemeasurable
+    (hε.trans_eq' (by ring)) fun a ha hMa s _ => ?_
+  lift a to ℝ≥0 using ha.le
+  -- The John–Nirenberg inequality for the bound `M' = a / 2ⁿ⁺¹ ≥ M`.
+  have hMM' : M ≤ a / 2 ^ (Fintype.card ι + 1) :=
+    (le_div_iff₀' (by positivity)).2 (by exact_mod_cast hMa)
+  have hrate : (2 : ℝ) ^ (Fintype.card ι + 1) * (a / 2 ^ (Fintype.card ι + 1) : ℝ≥0) = a := by
+    push_cast
     field_simp
-  -- Integrate the tail bound `μ {x ∈ B : s < ‖f x - f_B‖} ≤ 2 exp (-3ε s) μ B`.
-  have hexp := Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le (ν := μ.restrict B)
-    (g := fun x => ‖f x - ⨍ y in B, f y ∂μ‖) (ae_of_all _ fun _ => norm_nonneg _)
-    ((hf.aestronglyMeasurable.restrict.sub aestronglyMeasurable_const).norm.aemeasurable)
-    (a := 2 * μ B) (c := 3 * ε) (σ := ε) (by linarith) fun s _ => by
-      rw [Measure.restrict_apply' measurableSet_ball, inter_comm]
-      refine (measure_lt_norm_sub_setAverage_ball_le_of_bmoSeminorm_le hf hMM' c r s).trans_eq ?_
-      rw [Real.coe_toNNReal _ hM'0.le, hrate, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
-      ring
-  have hhalf : ε / (3 * ε - ε) = 2⁻¹ := by
-    field_simp
-    ring
-  have hhalf' : 2 * μ B * ENNReal.ofReal (ε / (3 * ε - ε)) = μ B := by
-    rw [hhalf, ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat, mul_right_comm,
-      ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
-  exact hexp.trans_eq (by rw [Measure.restrict_apply_univ, hhalf', two_mul])
+  have hJN := measure_lt_norm_sub_setAverage_ball_le_of_bmoSeminorm_le hf
+    (hM.trans (ENNReal.coe_le_coe.2 hMM')) c r s
+  rwa [hrate] at hJN
 
 /-- **Exponential integrability of functions of bounded mean oscillation**, with the constant of
 Hytönen, van Neerven, Veraar and Weis. On `ℝⁿ = ι → ℝ` with the sup distance and an additive Haar

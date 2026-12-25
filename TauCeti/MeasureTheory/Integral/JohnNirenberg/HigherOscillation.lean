@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.JohnNirenberg
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
-import Mathlib.Probability.Moments.IntegrableExpMul
+import TauCeti.MeasureTheory.Integral.Lebesgue.RpowLeExp
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -88,17 +88,9 @@ private theorem setLAverage_enorm_sub_setAverage_rpow_le_of_pos {f : (ι → ℝ
     field_simp
   rw [setLAverage_eq, ENNReal.div_le_iff h0 htop]
   calc ∫⁻ x in ball c r, ‖f x - ⨍ y in ball c r, f y ∂μ‖ₑ ^ q ∂μ
-      ≤ ∫⁻ x in ball c r, ENNReal.ofReal ((q / σ) ^ q) *
-          ENNReal.ofReal (Real.exp (σ * ‖f x - ⨍ y in ball c r, f y ∂μ‖)) ∂μ := by
-        refine lintegral_mono fun x => ?_
-        rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq.le,
-          ← ENNReal.ofReal_mul (by positivity)]
-        refine ENNReal.ofReal_le_ofReal ?_
-        simpa only [abs_norm, abs_of_pos hσ] using
-          ProbabilityTheory.rpow_abs_le_mul_exp_abs ‖f x - ⨍ y in ball c r, f y ∂μ‖ hq.le hσ.ne'
-    _ = ENNReal.ofReal ((q / σ) ^ q) * ∫⁻ x in ball c r,
+      ≤ ENNReal.ofReal ((q / σ) ^ q) * ∫⁻ x in ball c r,
           ENNReal.ofReal (Real.exp (σ * ‖f x - ⨍ y in ball c r, f y ∂μ‖)) ∂μ :=
-        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+        lintegral_enorm_rpow_le_ofReal_mul_lintegral_ofReal_exp _ hq.le hσ
     _ ≤ ENNReal.ofReal ((q / σ) ^ q) * (7 * μ (ball c r)) := by gcongr
     _ = ENNReal.ofReal (7 * K ^ q) * M ^ q * μ (ball c r) := by
         rw [hqσ, Real.mul_rpow hK.le M.coe_nonneg, ENNReal.ofReal_mul (by positivity),
