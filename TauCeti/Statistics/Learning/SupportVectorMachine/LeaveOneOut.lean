@@ -11,7 +11,6 @@ public import Mathlib.Order.Fin.Tuple
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 public import TauCeti.Statistics.Learning.SupportVectorMachine.HardMargin
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fintype.Card.FilterOrder
 
 -- Proof-only: measurability of the inner product and the leave-one-out identity.
@@ -36,7 +35,7 @@ when a point is deleted: the machine retrained on the remaining points keeps the
 
 The dual of `cObjective H C S` is `kernelDual H S` on the box `[0, C]ⁿ`, for every `C`; a dual
 maximizer `α` on the box determines the unique minimizer, the kernel expansion `h_α`. Deleting the
-point `t` of a sample of size `m + 1` splits the dual objective into the dual objective of the
+point `t` of a finite sample splits the dual objective into the dual objective of the
 reduced sample plus a concave quadratic in `α_t`. Comparing two dual maximizers through this
 splitting gives the inequality of Jaakkola and Haussler: for every maximizer `α` of the dual on
 the box, the machine `h'` trained without `t`, with the same weight per point, satisfies
@@ -75,12 +74,16 @@ margin points there.
 
 ## Main results
 
-* `TauCeti.kernelDual_insertNth`: the dual objective of a sample of size `m + 1`, split at the
-  point `t` into the dual objective of the sample without `t` and a quadratic in `α_t`.
-* `TauCeti.labelSign_mul_sum_le_loo`: the Jaakkola–Haussler leave-one-out inequality.
+* `TauCeti.kernelDual_eq_kernelDual_subtype_ne`: the dual objective of a finite sample, split at the
+  point `t` into the dual objective of the sample without `t` and a quadratic in `α_t`;
+  `TauCeti.kernelDual_insertNth` is the form for samples indexed by `Fin (m + 1)`.
+* `TauCeti.labelSign_mul_sum_le_loo`: the Jaakkola–Haussler leave-one-out inequality, for a sample
+  indexed by any finite type; `TauCeti.labelSign_mul_sum_le_loo_fin` restates it for samples indexed
+  by `Fin (m + 1)`, the point `t` deleted through `Fin.succAbove`.
 * `TauCeti.card_filter_loo_nonpos_le`: the number of points misclassified, ties counted as errors,
   by the machine trained without them is at most the number of `t` with
-  `y_t ∑_{i ≠ t} αᵢ yᵢ K(x_t, xᵢ) ≤ 0`.
+  `y_t ∑_{i ≠ t} αᵢ yᵢ K(x_t, xᵢ) ≤ 0`; `TauCeti.card_filter_loo_nonpos_le_fin` is the form for
+  samples indexed by `Fin (m + 1)`.
 * `TauCeti.measurable_misclassRisk`: the misclassification risk is measurable in the classifier.
 * `TauCeti.IsHardMarginSolution.card_filter_nonpos_le_card_marginSet`: the number of points
   misclassified when left out is at most the number of points on the margin.
@@ -108,13 +111,127 @@ open Finset Set
 
 namespace TauCeti
 
-variable {X H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-
-variable [CompleteSpace H] [RKHS ℝ H X ℝ]
+variable {X H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [RKHS ℝ H X ℝ]
 
 section LeaveOneOut
 
-variable {m : ℕ}
+variable [Fintype ι]
+
+/-- The objective with a fixed weight per sample point does not depend on how the sample is
+indexed. -/
+@[simp]
+theorem cObjective_comp_equiv {κ : Type*} [Fintype κ] (C : ℝ) (S : ι → X × Bool) (e : κ ≃ ι) :
+    cObjective H C (S ∘ e) = cObjective H C S := by
+  ext h
+  simp only [cObjective_def, Function.comp_apply]
+  rw [e.sum_comp fun i ↦ max 0 (1 - labelSign (S i).2 * h (S i).1)]
+
+variable [CompleteSpace H]
+
+/-- **Deleting a sample point from the dual objective.** For a point `t` of the sample, the dual
+objective at `α` is the dual objective of the sample without `t` at the restriction of `α`, plus
+`α_t - α_t y_t h(x_t) - α_t² K(x_t, x_t) / 2`, where `h = ∑_{i ≠ t} αᵢ yᵢ K(·, xᵢ)` is the
+kernel expansion of the restriction. -/
+theorem kernelDual_eq_kernelDual_subtype_ne [DecidableEq ι] (S : ι → X × Bool) (α : ι → ℝ)
+    (t : ι) :
+    kernelDual H S α = kernelDual H (fun i : {i // i ≠ t} ↦ S i) (fun i ↦ α i) + α t -
+      α t * (labelSign (S t).2 *
+        kernelExpansion H (fun i : {i // i ≠ t} ↦ S i) (fun i ↦ α i) (S t).1) -
+      α t ^ 2 * ‖RKHS.kerFun H (S t).1 1‖ ^ 2 / 2 := by
+  -- Zeroing the coordinate `t` of `α` gives the restriction of `α` to the sample without `t`.
+  have hexp : kernelExpansion H S (α - Pi.single t (α t)) =
+      kernelExpansion H (fun i : {i // i ≠ t} ↦ S i) (fun i ↦ α i) := by
+    rw [kernelExpansion_def, kernelExpansion_def, Fintype.sum_eq_add_sum_subtype_ne _ t]
+    simp [fun i : {i // i ≠ t} ↦ i.property]
+  have hdual : kernelDual H S (α - Pi.single t (α t)) =
+      kernelDual H (fun i : {i // i ≠ t} ↦ S i) (fun i ↦ α i) := by
+    rw [kernelDual_eq_sum_sub_norm_sq, kernelDual_eq_sum_sub_norm_sq, hexp,
+      Fintype.sum_eq_add_sum_subtype_ne _ t]
+    simp [fun i : {i // i ≠ t} ↦ i.property]
+  rw [← sub_add_cancel α (Pi.single t (α t)), kernelDual_add_single, hdual, hexp]
+  simp only [Pi.add_apply, Pi.sub_apply, Pi.single_eq_same, sub_add_cancel]
+  ring
+
+/-- The dual objective at the extension by `a` at `t` of a dual point `β` of the sample without
+`t`. -/
+private theorem kernelDual_funSplitAt_symm [DecidableEq ι] (S : ι → X × Bool) (t : ι)
+    (β : {i // i ≠ t} → ℝ) (a : ℝ) :
+    kernelDual H S ((Equiv.funSplitAt t ℝ).symm (a, β)) =
+      kernelDual H (fun i : {i // i ≠ t} ↦ S i) β + a -
+        a * (labelSign (S t).2 * kernelExpansion H (fun i : {i // i ≠ t} ↦ S i) β (S t).1) -
+        a ^ 2 * ‖RKHS.kerFun H (S t).1 1‖ ^ 2 / 2 := by
+  have := (Equiv.funSplitAt t ℝ).apply_symm_apply (a, β)
+  rw [Equiv.funSplitAt_apply, Prod.mk.injEq] at this
+  rw [kernelDual_eq_kernelDual_subtype_ne S _ t, this.1, this.2]
+
+/-- **The Jaakkola–Haussler leave-one-out inequality.** Let `α` maximize the dual objective of
+the sample on the box `[0, C]ⁿ`, and let `h'` minimize the objective with the same weight `C` per
+point on the sample without its point `t`. Then
+`y_t ∑_{i ≠ t} αᵢ yᵢ K(x_t, xᵢ) ≤ y_t h'(x_t)`. -/
+theorem labelSign_mul_sum_le_loo [DecidableEq ι] (S : ι → X × Bool) {C : ℝ} {α : ι → ℝ}
+    (hα : α ∈ Icc (0 : ι → ℝ) fun _ ↦ C) (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ C) α)
+    (t : ι) {h' : H} (hh' : IsMinOn (cObjective H C fun i : {i // i ≠ t} ↦ S i) univ h') :
+    labelSign (S t).2 *
+        ∑ i ∈ univ.erase t, α i * labelSign (S i).2 * RKHS.kernel H (S t).1 (S i).1 1 ≤
+      labelSign (S t).2 * h' (S t).1 := by
+  set S' : {i // i ≠ t} → X × Bool := fun i ↦ S i
+  set α' : {i // i ≠ t} → ℝ := fun i ↦ α i
+  -- The left side is the margin at `x_t` of the kernel expansion of the restriction of `α`.
+  have hsum : ∑ i ∈ univ.erase t, α i * labelSign (S i).2 * RKHS.kernel H (S t).1 (S i).1 1 =
+      kernelExpansion H S' α' (S t).1 := by
+    rw [kernelExpansion_apply]
+    exact Finset.sum_subtype _ (fun i ↦ by simp) _
+  rw [hsum]
+  -- Extending a dual point of the reduced sample by a value at `t` stays in the box.
+  have hext_mem (β : {i // i ≠ t} → ℝ) (hβ : β ∈ Icc 0 fun _ ↦ C) (a : ℝ) (ha : a ∈ Icc 0 C) :
+      (Equiv.funSplitAt t ℝ).symm (a, β) ∈ Icc (0 : ι → ℝ) fun _ ↦ C := by
+    refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩ <;> simp only [Equiv.funSplitAt_symm_apply, Pi.zero_apply] <;>
+      split_ifs
+    exacts [ha.1, hβ.1 _, ha.2, hβ.2 _]
+  have hα' : α' ∈ Icc 0 fun _ ↦ C := ⟨fun i ↦ hα.1 i, fun i ↦ hα.2 i⟩
+  have hC : 0 ≤ C := (hα.1 t).trans (hα.2 t)
+  have hα_eq := kernelDual_eq_kernelDual_subtype_ne (H := H) S α t
+  rcases (hα.1 t).eq_or_lt with h0 | hpos
+  · -- If `α_t = 0`, the restriction of `α` maximizes the reduced dual objective, so `h'` is its
+    -- kernel expansion and equality holds.
+    have hmax' : IsMaxOn (kernelDual H S') (Icc 0 fun _ ↦ C) α' := by
+      refine isMaxOn_iff.2 fun β hβ ↦ ?_
+      have : kernelDual H S ((Equiv.funSplitAt t ℝ).symm (0, β)) ≤ kernelDual H S α :=
+        hmax (hext_mem β hβ 0 ⟨le_rfl, hC⟩)
+      rw [kernelDual_funSplitAt_symm, hα_eq, ← h0] at this
+      simpa using this
+    rw [(isMinOn_cObjective_iff S' hα' hmax').1 hh']
+  · -- Otherwise compare `α` with the extension by `α_t` of a maximizer `β` of the reduced dual
+    -- objective, whose kernel expansion is `h'`.
+    obtain ⟨β, hβ, hβmax⟩ := exists_isMaxOn_kernelDual (H := H) hC S'
+    rw [(isMinOn_cObjective_iff S' hβ hβmax).1 hh']
+    have h1 : kernelDual H S ((Equiv.funSplitAt t ℝ).symm (α t, β)) ≤ kernelDual H S α :=
+      hmax (hext_mem β hβ (α t) ⟨hα.1 t, hα.2 t⟩)
+    have h2 : kernelDual H S' α' ≤ kernelDual H S' β := hβmax hα'
+    rw [kernelDual_funSplitAt_symm, hα_eq] at h1
+    refine le_of_mul_le_mul_left ?_ hpos
+    linarith
+
+/-- **The leave-one-out count.** If `α` maximizes the dual objective of the sample on the box
+`[0, C]ⁿ` and, for each sample point `t`, `h' t` minimizes the objective with the same weight `C`
+per point on the sample without `t`, then the number of points `t` that `h' t` misclassifies
+(ties counted as errors, `y_t (h' t)(x_t) ≤ 0`) is at most the number of `t` with
+`y_t ∑_{i ≠ t} αᵢ yᵢ K(x_t, xᵢ) ≤ 0`. -/
+theorem card_filter_loo_nonpos_le [DecidableEq ι] (S : ι → X × Bool) {C : ℝ} {α : ι → ℝ}
+    (hα : α ∈ Icc (0 : ι → ℝ) fun _ ↦ C) (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ C) α)
+    (h' : ι → H) (hh' : ∀ t, IsMinOn (cObjective H C fun i : {i // i ≠ t} ↦ S i) univ (h' t)) :
+    #{t | labelSign (S t).2 * h' t (S t).1 ≤ 0} ≤
+      #{t | labelSign (S t).2 *
+        ∑ i ∈ univ.erase t, α i * labelSign (S i).2 * RKHS.kernel H (S t).1 (S i).1 1 ≤ 0} :=
+  card_filter_le_card_filter_of_le (p := fun x : ℝ ↦ x ≤ 0)
+    (fun t ↦ labelSign_mul_sum_le_loo S hα hmax t (hh' t))
+    fun _ _ hab hb ↦ hab.trans hb
+
+end LeaveOneOut
+
+section Fin
+
+variable [CompleteSpace H] {m : ℕ}
 
 /-- The kernel expansion of a dual point of a sample of size `m + 1`, split at the point `t`: the
 term of `t` plus the kernel expansion of the sample without `t`. -/
@@ -141,64 +258,34 @@ theorem kernelDual_insertNth (S : Fin (m + 1) → X × Bool) (t : Fin (m + 1)) (
     Real.norm_eq_abs, abs_mul, abs_labelSign, mul_one, mul_pow, sq_abs]
   ring
 
-/-- **The Jaakkola–Haussler leave-one-out inequality.** Let `α` maximize the dual objective of a
-sample `S` of size `m + 1` on the box `[0, C]^(m+1)`, and let `h'` minimize the objective with
-weight `C` per point on the sample without its point `t`. Then
-`y_t ∑_{i ≠ t} αᵢ yᵢ K(x_t, xᵢ) ≤ y_t h'(x_t)`. -/
-theorem labelSign_mul_sum_le_loo (S : Fin (m + 1) → X × Bool) {C : ℝ}
+/-- **The Jaakkola–Haussler leave-one-out inequality** for a sample indexed by `Fin (m + 1)`, the
+sample without its point `t` being indexed by `Fin m` through `Fin.succAbove t`. -/
+theorem labelSign_mul_sum_le_loo_fin (S : Fin (m + 1) → X × Bool) {C : ℝ}
     {α : Fin (m + 1) → ℝ} (hα : α ∈ Icc (0 : Fin (m + 1) → ℝ) fun _ ↦ C)
-    (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ C) α) (t : Fin (m + 1)) (h' : H)
+    (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ C) α) (t : Fin (m + 1)) {h' : H}
     (hh' : IsMinOn (cObjective H C fun i ↦ S (t.succAbove i)) univ h') :
     labelSign (S t).2 *
         ∑ i ∈ univ.erase t, α i * labelSign (S i).2 * RKHS.kernel H (S t).1 (S i).1 1 ≤
       labelSign (S t).2 * h' (S t).1 := by
-  -- The sum over `i ≠ t` is the value at `x_t` of the kernel expansion of `α` restricted to the
-  -- sample without `t`.
-  have hsum : ∑ i ∈ univ.erase t, α i * labelSign (S i).2 * RKHS.kernel H (S t).1 (S i).1 1 =
-      kernelExpansion H (fun i ↦ S (t.succAbove i)) (t.removeNth α) (S t).1 := by
-    rw [← Fin.sum_univ_succAbove_eq_erase, kernelExpansion_apply]
-    simp only [Fin.removeNth_apply]
-  rw [hsum]
-  have hαt : α t ∈ Icc 0 C := ⟨hα.1 t, hα.2 t⟩
-  have hα' : t.removeNth α ∈ Icc 0 fun _ ↦ C :=
-    (Fin.insertNth_mem_Icc.1 ((t.insertNth_self_removeNth α).symm ▸ hα)).2
-  -- `J(α) = J₋(α₋) + q(α_t, α₋)`, with `J₋` the dual objective of the sample without `t`.
-  have hJ := kernelDual_insertNth (H := H) S t (α t) (t.removeNth α)
-  rw [Fin.insertNth_self_removeNth] at hJ
-  obtain ⟨β, hβ, hβmax⟩ := exists_isMaxOn_kernelDual (H := H) (hαt.1.trans hαt.2)
-    fun i ↦ S (t.succAbove i)
-  rcases hαt.1.eq_or_lt with h0 | hpos
-  · -- If `α_t = 0`, then `α₋` maximizes `J₋`, so `h'` is its kernel expansion.
-    have hmax' : IsMaxOn (kernelDual H fun i ↦ S (t.succAbove i)) (Icc 0 fun _ ↦ C)
-        (t.removeNth α) := isMaxOn_iff.2 fun γ hγ ↦ by
-      have hmem : t.insertNth (0 : ℝ) γ ∈ Icc (0 : Fin (m + 1) → ℝ) fun _ ↦ C :=
-        Fin.insertNth_mem_Icc.2 ⟨⟨le_rfl, hαt.1.trans hαt.2⟩, hγ⟩
-      have := isMaxOn_iff.1 hmax _ hmem
-      rw [kernelDual_insertNth, hJ, ← h0] at this
-      simpa using this
-    rw [(isMinOn_cObjective_iff _ hα' hmax').1 hh']
-  · -- If `α_t > 0`, compare `α` with `(β, α_t)` and `α₋` with the maximizer `β` of `J₋`.
-    rw [(isMinOn_cObjective_iff _ hβ hβmax).1 hh']
-    have h1 := isMaxOn_iff.1 hmax (t.insertNth (α t) β) (Fin.insertNth_mem_Icc.2 ⟨hαt, hβ⟩)
-    have h2 := isMaxOn_iff.1 hβmax _ hα'
-    rw [kernelDual_insertNth, hJ] at h1
-    exact le_of_mul_le_mul_left (by linarith) hpos
+  refine labelSign_mul_sum_le_loo S hα hmax t ?_
+  have he : (fun i : {i // i ≠ t} ↦ S i) ∘ finSuccAboveEquiv t = fun i ↦ S (t.succAbove i) := by
+    ext1 i
+    simp [finSuccAboveEquiv_apply]
+  rwa [← cObjective_comp_equiv C _ (finSuccAboveEquiv t), he]
 
-/-- **The leave-one-out count.** Let `α` maximize the dual objective of a sample `S` of size
-`m + 1` on the box `[0, C]^(m+1)`, and for each `t` let `h' t` minimize the objective with weight
-`C` per point on the sample without `t`. The number of points `t` misclassified by `h' t`, ties
-counted as errors, is at most the number of `t` with `y_t ∑_{i ≠ t} αᵢ yᵢ K(x_t, xᵢ) ≤ 0`. -/
-theorem card_filter_loo_nonpos_le (S : Fin (m + 1) → X × Bool) {C : ℝ}
+/-- **The leave-one-out count** for a sample indexed by `Fin (m + 1)`, the sample without its point
+`t` being indexed by `Fin m` through `Fin.succAbove t`. -/
+theorem card_filter_loo_nonpos_le_fin (S : Fin (m + 1) → X × Bool) {C : ℝ}
     {α : Fin (m + 1) → ℝ} (hα : α ∈ Icc (0 : Fin (m + 1) → ℝ) fun _ ↦ C)
     (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ C) α) (h' : Fin (m + 1) → H)
     (hh' : ∀ t, IsMinOn (cObjective H C fun i ↦ S (t.succAbove i)) univ (h' t)) :
     #{t | labelSign (S t).2 * h' t (S t).1 ≤ 0} ≤
       #{t | labelSign (S t).2 *
         ∑ i ∈ univ.erase t, α i * labelSign (S i).2 * RKHS.kernel H (S t).1 (S i).1 1 ≤ 0} :=
-  card_filter_le_card_filter_of_le (fun t ↦ labelSign_mul_sum_le_loo S hα hmax t (h' t) (hh' t))
-    (p := (· ≤ (0 : ℝ))) antitone_le
+  card_filter_le_card_filter_of_le
+    (fun t ↦ labelSign_mul_sum_le_loo_fin S hα hmax t (hh' t)) (p := (· ≤ (0 : ℝ))) antitone_le
 
-end LeaveOneOut
+end Fin
 
 end TauCeti
 

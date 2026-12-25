@@ -1,0 +1,55 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Derivation.Basic
+
+/-!
+# Transport of derivations along compatible maps
+
+For an algebra map `f : A →ₐ[k] S`, a derivation of `S` with values in `M` induces
+a derivation of `A` with values in `N` whenever a linear map `q : M →ₗ[k] N`
+intertwines the two actions along `f`. This includes evaluation at a point, where
+the action on the target factors through a homomorphism to the residue field.
+-/
+
+public section
+
+namespace AlgHom
+
+variable {k A S M N : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A]
+  [CommSemiring S] [Algebra k S] [AddCommMonoid M] [AddCommMonoid N]
+  [Module k M] [Module S M] [SMulCommClass k S M]
+  [Module k N] [Module A N] [SMulCommClass k A N]
+  (f : A →ₐ[k] S) (q : M →ₗ[k] N) (hq : ∀ a m, q (f a • m) = a • q m)
+
+/-- Restrict a derivation along `f` and push its values forward by `q`.
+The compatibility `hq` suffices even when the module structures on `M` and `N`
+are not given by scalar towers over `k`. -/
+def compDer : Derivation k S M →ₗ[k] Derivation k A N where
+  toFun D := {
+    toLinearMap := q ∘ₗ (D : S →ₗ[k] M) ∘ₗ f.toLinearMap
+    map_one_eq_zero' := by
+      simp only [LinearMap.comp_apply, Derivation.coeFn_coe,
+        AlgHom.toLinearMap_apply, map_one, Derivation.map_one_eq_zero, map_zero]
+    leibniz' a b := by
+      simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgHom.toLinearMap_apply,
+        map_mul, Derivation.leibniz, map_add, hq] }
+  map_add' D E := by
+    apply Derivation.ext
+    intro a
+    exact map_add q (D (f a)) (E (f a))
+  map_smul' c D := by
+    apply Derivation.ext
+    intro a
+    exact map_smul q c (D (f a))
+
+@[simp]
+theorem compDer_apply (D : Derivation k S M) (a : A) :
+    f.compDer q hq D a = q (D (f a)) :=
+  (rfl)
+
+end AlgHom
