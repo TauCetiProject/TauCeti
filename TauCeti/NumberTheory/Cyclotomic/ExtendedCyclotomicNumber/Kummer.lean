@@ -246,6 +246,17 @@ become relations between their classes and between their Kummer classes. -/
 
 section Relations
 
+/-- If `N(a) · σ(u) = u` in `Lˣ` for a unit `a` of a finite extension `F/L` and an automorphism `σ`
+of `L`, then the completed norm sends the class of `a` to `(1 - σ)` times the class of `u`. -/
+private theorem padicCompletionUnitsNorm_of_eq_one_sub_single_smul {k L F : Type*} [Field k]
+    [Field L] [Field F] [Algebra k L] [Algebra L F] [FiniteDimensional L F] (σ : L ≃ₐ[k] L)
+    {a : Fˣ} {u : Lˣ} (h : Algebra.normUnits L a * Units.map σ.toRingEquiv.toMonoidHom u = u) :
+    padicCompletionUnitsNorm p L F (Additive.ofMul (padicCompletionUnitsOf p F a)) =
+      (1 - MonoidAlgebra.single σ (1 : ℤ_[p])) •
+        Additive.ofMul (padicCompletionUnitsOf p L u) := by
+  rw [padicCompletionUnitsNorm_of, sub_smul, one_smul, padicCompletionUnits_single_smul, one_smul,
+    padicCompletionUnitsAut_of, eq_sub_iff_add_eq, ← ofMul_mul, ← map_mul, h]
+
 variable (K)
 
 /-- **The completed norm relation when `ℓ ∣ mp`**: if `ℓ` divides `m * p`, then the completed norm
@@ -290,17 +301,9 @@ theorem padicCompletionUnitsNorm_extendedCyclotomicClass_mul_of_coprime {ℓ : �
         (ZMod.unitOfCoprime ℓ hcop)⁻¹) (1 : ℤ_[p])) • T.extendedCyclotomicClass K p m := by
   let _ := T.fieldAlgebra K (dvd_mul_right m ℓ)
   have := T.finite_fieldAlgebra K (dvd_mul_right m ℓ)
-  set σ := (IsCyclotomicExtension.autEquivPow (T.field K m) h).symm (ZMod.unitOfCoprime ℓ hcop)⁻¹
-  set u := Units.mk0 _ (T.extendedCyclotomicNumber_ne_zero K p m (mul_ne_one p m))
-  have key : Algebra.normUnits (T.field K m)
-        (Units.mk0 _ (T.extendedCyclotomicNumber_ne_zero K p (m * ℓ) (mul_ne_one p (m * ℓ)))) *
-      Units.map σ.toRingEquiv.toMonoidHom u = u :=
-    Units.ext (by
-      rw [Units.val_mul, Algebra.coe_normUnits, Units.coe_map]
-      exact T.norm_extendedCyclotomicNumber_mul_mul_autEquivPow_symm_inv_apply K m hirr h hcop hℓp)
-  rw [T.extendedCyclotomicClass_eq K p m (u := u) rfl, extendedCyclotomicClass,
-    padicCompletionUnitsNorm_of, sub_smul, one_smul, padicCompletionUnits_single_smul, one_smul,
-    padicCompletionUnitsAut_of, eq_sub_iff_add_eq, ← ofMul_mul, ← map_mul, key]
+  refine padicCompletionUnitsNorm_of_eq_one_sub_single_smul _ (Units.ext ?_)
+  rw [Units.val_mul, Algebra.coe_normUnits, Units.coe_map]
+  exact T.norm_extendedCyclotomicNumber_mul_mul_autEquivPow_symm_inv_apply K m hirr h hcop hℓp
 
 /-- **The completed real relation when `ℓ ∣ mp`**: if `ℓ` divides `m * p`, then the completed norm
 `A(K(ζ_{mℓ} + ζ_{mℓ}⁻¹)) → A(K(ζ_m + ζ_m⁻¹))` sends the class of `c_{mℓ}^+` to the class of
@@ -346,18 +349,9 @@ theorem padicCompletionUnitsNorm_realExtendedCyclotomicClass_mul_of_coprime {ℓ
         T.realExtendedCyclotomicClass K p m := by
   let _ := T.realFieldAlgebra K (dvd_mul_right m ℓ)
   have := T.finite_realFieldAlgebra K (dvd_mul_right m ℓ)
-  set σ := ((IsCyclotomicExtension.autEquivPow (T.field K m) h).symm
-    (ZMod.unitOfCoprime ℓ hcop)⁻¹).restrictNormal (T.realField K m)
-  set u := Units.mk0 _ (T.realExtendedCyclotomicNumber_ne_zero K m (mul_ne_one p m))
-  have key : Algebra.normUnits (T.realField K m)
-        (Units.mk0 _ (T.realExtendedCyclotomicNumber_ne_zero K (m * ℓ) (mul_ne_one p (m * ℓ)))) *
-      Units.map σ.toRingEquiv.toMonoidHom u = u :=
-    Units.ext (by
-      rw [Units.val_mul, Algebra.coe_normUnits, Units.coe_map]
-      exact T.norm_realExtendedCyclotomicNumber_mul_mul_restrictNormal_apply K m hirr h hcop hℓp)
-  rw [T.realExtendedCyclotomicClass_eq K p m (u := u) rfl, realExtendedCyclotomicClass,
-    padicCompletionUnitsNorm_of, sub_smul, one_smul, padicCompletionUnits_single_smul, one_smul,
-    padicCompletionUnitsAut_of, eq_sub_iff_add_eq, ← ofMul_mul, ← map_mul, key]
+  refine padicCompletionUnitsNorm_of_eq_one_sub_single_smul _ (Units.ext ?_)
+  rw [Units.val_mul, Algebra.coe_normUnits, Units.coe_map]
+  exact T.norm_realExtendedCyclotomicNumber_mul_mul_restrictNormal_apply K m hirr h hcop hℓp
 
 /-- **From `K(ζ_m)` to its real field**: the completed norm `A(K(ζ_m)) → A(K(ζ_m + ζ_m⁻¹))`
 sends the class of `c_m` to the class of `c_m^+`. This relates the classes attached to the
