@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Predictable
+public import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 
 /-!
 # The progressive sigma algebra
@@ -18,8 +19,9 @@ functions, for example when forming time-product almost-everywhere equivalence c
 
 We prove monotonicity in the filtration, inclusion of the predictable sigma algebra, and
 inclusion in the ambient product sigma algebra when countably many initial intervals cover
-time. Similarly, a strongly progressive process is jointly strongly measurable when time is
-directed, `atTop` is countably generated and the closed initial intervals are measurable
+time, which holds on every second-countable linear order with the order topology. Similarly, a
+strongly progressive process is jointly strongly measurable when time is directed, `atTop` is
+countably generated and the closed initial intervals are measurable
 (`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry`).
 Restriction to a finite horizon is characterized by testing only earlier endpoints.
 The section at time `t` of a progressive set is an event known at time `t`, and its part over a
@@ -35,8 +37,7 @@ No measure, completion, or right continuity of the filtration is required.
 
 public section
 
-open Set
-open scoped NNReal
+open Filter Set
 
 namespace MeasureTheory.Filtration
 
@@ -156,12 +157,20 @@ theorem progressive_le_prod_of_cover [Preorder ι] (F : Filtration ι m) (a : �
   rw [heq]
   exact MeasurableSet.iUnion hpiece
 
-/-- In nonnegative real time, progressive sets are measurable for the ambient product
-sigma algebra. -/
-theorem progressive_le_prod (F : Filtration ℝ≥0 m) :
-    F.progressive ≤ (inferInstance : MeasurableSpace ℝ≥0).prod m := by
-  apply F.progressive_le_prod_of_cover (fun n => n) (fun _ => measurableSet_Iic)
-  exact fun t => exists_nat_ge t
+/-- Progressive sets are measurable for the ambient product sigma algebra, on any directed time
+index with measurable initial intervals and a countable cofinal set of times. In particular this
+holds on a second-countable linear order with the order topology, such as `ℕ`, `ℝ≥0` or a compact
+interval. -/
+theorem progressive_le_prod [Preorder ι] [IsDirectedOrder ι]
+    [(atTop : Filter ι).IsCountablyGenerated] [TopologicalSpace ι] [ClosedIicTopology ι]
+    [OpensMeasurableSpace ι] (F : Filtration ι m) :
+    F.progressive ≤ (inferInstance : MeasurableSpace ι).prod m := by
+  cases isEmpty_or_nonempty ι with
+  | inl _ => exact fun s _ => by simp [s.eq_empty_of_isEmpty]
+  | inr _ =>
+    obtain ⟨a, ha⟩ := (atTop : Filter ι).exists_seq_tendsto
+    exact F.progressive_le_prod_of_cover a (fun _ => measurableSet_Iic)
+      fun t => (ha.eventually_ge_atTop t).exists
 
 /-- Restricting the progressive sigma algebra to a finite horizon gives exactly the sets
 whose restrictions to all shorter initial intervals are measurable at their endpoints. -/
@@ -193,11 +202,12 @@ end MeasureTheory.Filtration
 
 namespace MeasureTheory.IsProgressive
 
-variable {Ω E : Type*} [m : MeasurableSpace Ω] [MeasurableSpace E]
-    {F : Filtration ℝ≥0 m} {X : ℝ≥0 → Ω → E}
+variable {ι Ω E : Type*} [Preorder ι] [IsDirectedOrder ι] [(atTop : Filter ι).IsCountablyGenerated]
+    [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    [m : MeasurableSpace Ω] [MeasurableSpace E] {F : Filtration ι m} {X : ι → Ω → E}
 
-/-- A progressively measurable process in nonnegative real time is jointly measurable for
-the ambient time-product sigma algebra. -/
+/-- A progressively measurable process is jointly measurable for the ambient time-product sigma
+algebra, on any directed time index with a countable cofinal set of times. -/
 protected theorem measurable (h : IsProgressive F X) : Measurable (Function.uncurry X) :=
   ((F.measurable_progressive_iff (f := Function.uncurry X)).2 h).mono
     F.progressive_le_prod le_rfl
