@@ -29,7 +29,15 @@ which contributes a constant to the energy. An update preserves the configuratio
 (`Matrix.asyncUpdate_eq_bitFlip_of_mul_localField_neg`).
 Thus for symmetric weights with nonnegative self-coupling at the updated unit, every update
 that changes the configuration strictly lowers the energy
-(`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt`).
+(`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt`), and no update raises it
+(`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_le`).
+
+A configuration is *stable* (`Matrix.IsStableState`) when no single-unit update changes it;
+equivalently, at every unit the local field vanishes or has the sign of the spin
+(`Matrix.isStableState_iff_forall_spin_mul_localField_nonneg`). For symmetric weights with
+nonnegative diagonal, a configuration of least energy is stable
+(`Matrix.IsSymm.isStableState_of_forall_hopfieldEnergy_le`), so a stable configuration exists
+(`Matrix.IsSymm.exists_isStableState`).
 
 ## References
 
@@ -42,6 +50,8 @@ that changes the configuration strictly lowers the energy
   (HNBM, `energy_diff_formula`), strict descent at zero thresholds in M. Cipollina's
   NeuralNetworks (`energy_strict_decrease`) and strict descent with subtracted thresholds
   in B. Cassie's hopfield-lean (`energy_strict_descent`).
+* M. Cipollina's NeuralNetworks has the same stability predicate (`isFixedPoint`) for this tie
+  rule.
 -/
 
 noncomputable section
@@ -123,9 +133,28 @@ theorem asyncUpdate_apply_of_ne {i j : ι} (h : j ≠ i) (x : ι → Bool) :
     W.asyncUpdate θ i x j = x j := by
   simp [asyncUpdate_def, ite_apply, h]
 
+/-- A configuration is stable when no single-unit update changes it. -/
+def IsStableState (x : ι → Bool) : Prop :=
+  ∀ i, W.asyncUpdate θ i x = x
+
+theorem isStableState_def (x : ι → Bool) :
+    W.IsStableState θ x ↔ ∀ i, W.asyncUpdate θ i x = x :=
+  Iff.rfl
+
+/-- A configuration is stable exactly when, at every unit, the local field vanishes or has the
+sign of the spin. -/
+theorem isStableState_iff_forall_spin_mul_localField_nonneg (x : ι → Bool) :
+    W.IsStableState θ x ↔ ∀ i, 0 ≤ spin x i * W.localField θ x i := by
+  simp only [isStableState_def, asyncUpdate_eq_self_iff]
+
 end
 
 variable [DecidableEq ι] {W : Matrix ι ι ℝ}
+
+/-- A stable configuration is fixed by every single-unit update. -/
+theorem IsStableState.asyncUpdate_eq {θ : ι → ℝ} {x : ι → Bool} (hx : W.IsStableState θ x)
+    (i : ι) : W.asyncUpdate θ i x = x :=
+  hx i
 
 /-- For symmetric weights, the energy difference for a flip uses the field before the flip,
 with the contribution of the diagonal removed. -/
@@ -149,5 +178,27 @@ theorem IsSymm.hopfieldEnergy_asyncUpdate_lt (hW : W.IsSymm) (θ : ι → ℝ)
   rw [W.asyncUpdate_eq_bitFlip_of_mul_localField_neg θ i x h, ← sub_neg,
     hW.hopfieldEnergy_bitFlip_sub θ, sub_neg, mul_assoc]
   exact mul_lt_mul_of_pos_left (h.trans_le hdiag) zero_lt_two
+
+/-- For symmetric weights with nonnegative self-coupling at `i`, updating `i` never raises
+the energy. -/
+theorem IsSymm.hopfieldEnergy_asyncUpdate_le (hW : W.IsSymm) (θ : ι → ℝ)
+    (i : ι) (hdiag : 0 ≤ W i i) (x : ι → Bool) :
+    W.hopfieldEnergy θ (W.asyncUpdate θ i x) ≤ W.hopfieldEnergy θ x := by
+  by_cases hx : W.asyncUpdate θ i x = x
+  · rw [hx]
+  · exact (hW.hopfieldEnergy_asyncUpdate_lt θ i hdiag x hx).le
+
+/-- For symmetric weights with nonnegative diagonal, a configuration of least energy is
+stable. -/
+theorem IsSymm.isStableState_of_forall_hopfieldEnergy_le (hW : W.IsSymm) (θ : ι → ℝ)
+    (hdiag : ∀ i, 0 ≤ W i i) {x : ι → Bool}
+    (hx : ∀ y, W.hopfieldEnergy θ x ≤ W.hopfieldEnergy θ y) : W.IsStableState θ x := fun i ↦
+  of_not_not fun h ↦ (hx _).not_gt (hW.hopfieldEnergy_asyncUpdate_lt θ i (hdiag i) x h)
+
+/-- For symmetric weights with nonnegative diagonal, a stable configuration exists. -/
+theorem IsSymm.exists_isStableState (hW : W.IsSymm) (θ : ι → ℝ) (hdiag : ∀ i, 0 ≤ W i i) :
+    ∃ x, W.IsStableState θ x :=
+  (Finite.exists_min (W.hopfieldEnergy θ)).imp fun _ ↦
+    hW.isStableState_of_forall_hopfieldEnergy_le θ hdiag
 
 end Matrix

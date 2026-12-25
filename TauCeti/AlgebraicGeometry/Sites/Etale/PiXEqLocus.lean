@@ -35,7 +35,8 @@ along a jointly surjective family of morphisms of `X`-schemes is jointly injecti
 is a separated presheaf for the fpqc topology
 (`CategoryTheory.Sheaf.isSeparated_piXPullback_fpqcTopology`): this is the separation half of the
 fpqc sheaf property of Stacks, Lemma 59.39.2, which identifies the inverse image `a_X⁻¹ F` to the
-big fppf site with `π_X⁻¹ F` (Stacks, Lemma 59.100.1).
+big fppf site with `π_X⁻¹ F` (Stacks, Lemma 59.100.1). The gluing half is proved in
+`TauCeti/AlgebraicGeometry/Sites/Etale/FpqcSheaf.lean`.
 
 For the sections of `π_X⁻¹ F` defined by sections of `F` over étale `X`-schemes, through the unit
 of the adjunction `π_X⁻¹ ⊣ π_{X,*}`, this is

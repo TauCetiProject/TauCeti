@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.GroupTheory.Coset.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Logic.Function.Extend
 import TauCeti.RepresentationTheory.EquivariantExtension
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
@@ -80,6 +81,20 @@ theorem besselCharacter_eq_zero_of_notMem (χ : H →* Circle) {g : G}
   rintro ⟨u, _, hu⟩
   have hk : (u : G)⁻¹ * g ∈ N := by simpa using QuotientGroup.eq.mp hu
   exact hg (Set.mem_mul.mpr ⟨u, u.property, _, hk, by simp⟩)
+
+/-- On a coset `u N` with `u ∈ H`, the Bessel character takes the value `χ u`. -/
+theorem besselCharacter_eq_of_inv_mul_mem (χ : H →* Circle) (hχ : N.subgroupOf H ≤ χ.ker)
+    {u : H} {g : G} (hug : (u : G)⁻¹ * g ∈ N) : χ.besselCharacter N g = (χ u : ℂ) :=
+  calc χ.besselCharacter N g = χ.besselCharacter N ((u : G) * ((u : G)⁻¹ * g)) := by
+        rw [mul_inv_cancel_left]
+    _ = (χ u : ℂ) := by rw [χ.besselCharacter_mul_right _ hug, χ.besselCharacter_apply_coe hχ]
+
+/-- The values of the Bessel character have norm at most `1`. -/
+theorem norm_besselCharacter_le_one (χ : H →* Circle) (N : Subgroup G) (g : G) :
+    ‖χ.besselCharacter N g‖ ≤ 1 := by
+  rw [besselCharacter, Representation.cosetExtension_def]
+  exact mem_closedBall_zero_iff.1 (Function.extend_mem (S := fun _ ↦ Metric.closedBall (0 : ℂ) 1) _
+    (fun _ ↦ by simp [Representation.ofLinearCharacter_apply]) (fun _ ↦ by simp) _)
 
 /-- The finite Bessel vector, with one coordinate for each left coset of `N ∩ Z` in `Z`.
 Inverting the representatives identifies these with the right cosets indexing the right

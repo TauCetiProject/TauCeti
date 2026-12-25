@@ -90,7 +90,7 @@ private theorem app_tensorObj_of_simple (χ : universalGradingGroup C →* Rˣ) 
     (simpleScalarsToCatCenter R C (degreeScalars χ)).app (X ⊗ Y) =
       (degreeScalars χ (SimpleClasses.classOf X) * degreeScalars χ (SimpleClasses.classOf Y)) •
         𝟙 (X ⊗ Y) := by
-  refine (𝟭 C).hom_ext_of_simple fun S _ s ↦ ?_
+  refine (𝟭 C).hom_ext_of_simple (IsFiniteSemisimpleCategory.isSemisimpleObject _) fun S _ s ↦ ?_
   dsimp only [Functor.id_map, Functor.id_obj]
   rw [comp_simpleScalarsToCatCenter_app, Linear.comp_smul, Category.comp_id]
   by_cases hs : s = 0
@@ -121,8 +121,10 @@ private theorem app_tensorObj (χ : universalGradingGroup C →* Rˣ) (X Y : C) 
       (simpleScalarsToCatCenter R C (degreeScalars χ)).app X ⊗ₘ
         (simpleScalarsToCatCenter R C (degreeScalars χ)).app Y := by
   -- Reduce to tensor products of simple objects, one factor at a time.
-  refine (tensorRight Y).hom_ext_of_simple fun A _ u ↦ ?_
-  refine (tensorLeft A).hom_ext_of_simple fun B _ v ↦ ?_
+  refine (tensorRight Y).hom_ext_of_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) fun A _ u ↦ ?_
+  refine (tensorLeft A).hom_ext_of_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) fun B _ v ↦ ?_
   dsimp only [curriedTensor_obj_obj, curriedTensor_obj_map, Functor.flip_obj_obj,
     Functor.flip_obj_map, curriedTensor_map_app]
   rw [← tensorHom_def'_assoc, ← tensorHom_def'_assoc, CatCenter.naturality,
@@ -142,14 +144,14 @@ private instance (χ : universalGradingGroup C →* Rˣ) : NatTrans.IsMonoidal (
 variable {R} in
 /-- The monoidal natural automorphism of the identity functor given by a character. -/
 private def monoidalAut (χ : universalGradingGroup C →* Rˣ) : Aut (LaxMonoidalFunctor.of (𝟭 C)) :=
-  Aut.of (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _ _ _ (natIso χ)
-    (by exact (inferInstance : NatTrans.IsMonoidal (natIso χ).hom)))
+  LaxMonoidalFunctor.autOfIsMonoidal (.of (natIso χ))
+    (inferInstanceAs (NatTrans.IsMonoidal (natIso χ).hom))
 
 variable {R} in
 private theorem forgetAut_monoidalAut_app (χ : universalGradingGroup C →* Rˣ) (X : C) :
     (LaxMonoidalFunctor.forgetAut (𝟭 C) (monoidalAut χ)).asIso.hom.app X =
       (simpleScalarsToCatCenter R C (degreeScalars χ)).app X := by
-  rw [LaxMonoidalFunctor.forgetAut_apply_asIso_hom]
+  rw [monoidalAut, LaxMonoidalFunctor.forgetAut_autOfIsMonoidal]
   exact natIso_hom_app χ X
 
 /-- A character of the universal grading group of a finite semisimple `R`-linear monoidal category

@@ -42,6 +42,8 @@ extends to `𝔪_w ^ e(w ∣ v)`, divisibility by a uniformizer of `𝒪_v` and 
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension_surjective_of_surjective`:
   if `adicCompletionExtension` is surjective, then `adicCompletionIntegersExtension` is
   surjective.
+* `IsDedekindDomain.HeightOneSpectrum.irreducible_adicCompletionIntegersExtension`: if `K_v → L_w`
+  is bijective, the map `𝒪_v → 𝒪_w` preserves irreducible elements.
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension_algebraMap` and
   `IsDedekindDomain.HeightOneSpectrum.algebraMap_adicCompletionExtension_algebraMap`: the completed
   integer and field maps extend the global maps `R → B` and `K → L`.
@@ -189,6 +191,15 @@ theorem maximalIdeal_adicCompletionIntegers_liesOver :
 
 scoped[AdicCompletionExtension] attribute [instance]
   IsDedekindDomain.HeightOneSpectrum.maximalIdeal_adicCompletionIntegers_liesOver
+
+/-- If `K_v → L_w` is bijective, then `𝒪_v → 𝒪_w` carries irreducible elements (uniformizers) to
+irreducible elements. -/
+theorem irreducible_adicCompletionIntegersExtension
+    (h : Function.Bijective (adicCompletionExtension K L v w)) {ϖ : v.adicCompletionIntegers K}
+    (hϖ : Irreducible ϖ) : Irreducible (adicCompletionIntegersExtension K L v w ϖ) :=
+  (MulEquiv.irreducible_iff (RingEquiv.ofBijective _
+    ⟨adicCompletionIntegersExtension_injective K L v w,
+      adicCompletionIntegersExtension_surjective_of_surjective K L v w h.2⟩).toMulEquiv).2 hϖ
 
 end ExplicitFields
 

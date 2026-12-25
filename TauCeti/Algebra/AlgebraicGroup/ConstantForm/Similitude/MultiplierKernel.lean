@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Funct
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
+public import TauCeti.Algebra.Group.Subgroup.Prod
 
 /-!
 # The constant-form group scheme is the kernel of the similitude multiplier
@@ -86,26 +87,15 @@ variable (R n C A) in
 /-- **The kernel of the multiplier on points**: a similitude `(h, 1)` with multiplier `1` is the
 matrix `h` preserving `C`. -/
 def kerMultiplierPointsMulEquiv :
-    (multiplierPoints R n C A).ker ≃* ConstantForm.pointsSubgroup (C.map (algebraMap R A)) where
-  toFun p := ⟨((p : pointsSubgroup R n C A) : GL (Fin n) A × Aˣ).1, by
-    have hmem := (p : pointsSubgroup R n C A).property
-    rw [← Prod.mk.eta (p := ((p : pointsSubgroup R n C A) : GL (Fin n) A × Aˣ)),
-      (mem_ker_multiplierPoints_iff _).mp p.property] at hmem
-    exact (mk_one_mem_pointsSubgroup_iff _).mp hmem⟩
-  invFun g := ⟨⟨((g : GL (Fin n) A), 1), (mk_one_mem_pointsSubgroup_iff _).mpr g.property⟩,
-    (mem_ker_multiplierPoints_iff _).mpr rfl⟩
-  left_inv p := Subtype.ext <| Subtype.ext <|
-    Prod.ext rfl ((mem_ker_multiplierPoints_iff _).mp p.property).symm
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
+    (multiplierPoints R n C A).ker ≃* ConstantForm.pointsSubgroup (C.map (algebraMap R A)) :=
+  Subgroup.kerSndEquiv (multiplierPoints_apply R n C) mk_one_mem_pointsSubgroup_iff
 
 /-- The matrix attached to a similitude with multiplier `1` is its first component. -/
 @[simp]
 theorem coe_kerMultiplierPointsMulEquiv (p : (multiplierPoints R n C A).ker) :
     (kerMultiplierPointsMulEquiv R n C A p : GL (Fin n) A) =
       ((p : pointsSubgroup R n C A) : GL (Fin n) A × Aˣ).1 := by
-  unfold kerMultiplierPointsMulEquiv
-  rfl
+  rw [kerMultiplierPointsMulEquiv, Subgroup.coe_kerSndEquiv_apply]
 
 /-- The similitude attached to a matrix `h` preserving `C` is `(h, 1)`. -/
 @[simp]
@@ -113,8 +103,7 @@ theorem coe_kerMultiplierPointsMulEquiv_symm
     (g : ConstantForm.pointsSubgroup (C.map (algebraMap R A))) :
     (((kerMultiplierPointsMulEquiv R n C A).symm g : pointsSubgroup R n C A) :
         GL (Fin n) A × Aˣ) = ((g : GL (Fin n) A), 1) := by
-  unfold kerMultiplierPointsMulEquiv
-  rfl
+  rw [kerMultiplierPointsMulEquiv, Subgroup.coe_kerSndEquiv_symm_apply]
 
 end KerPoints
 

@@ -72,6 +72,8 @@ element (`TauCeti.diagGL_const`).
   `i`, `u⁻¹` at `j` and `1` elsewhere is `1 + (u - 1) E_{ii} + (u⁻¹ - 1) E_{jj}`.
 * `TauCeti.isUnit_apply_of_isDiag`: the diagonal entries of an invertible diagonal matrix are
   units.
+* `TauCeti.mem_range_diagGL_iff`: an invertible matrix is `GeneralLinearGroup.diagonal t` for
+  some family of units `t` exactly when it is diagonal.
 * `TauCeti.coe_inv_of_coe_eq_diagonal`: over a division ring, the inverse of an invertible
   diagonal matrix is the diagonal matrix of the inverse entries.
 * `TauCeti.exists_det_eq_one_mul_map_eq_map_mul_diagGL`: a matrix intertwining another matrix with
@@ -226,6 +228,19 @@ theorem isUnit_apply_of_isDiag {g : GL ι k} (hg : (g : Matrix ι ι k).IsDiag) 
   rw [← hg.diagonal_diag] at this
   exact Pi.isUnit_iff.mp (isUnit_diagonal_iff.mp this) i
 
+/-- An invertible matrix is `GeneralLinearGroup.diagonal t` for some family of units `t` exactly
+when it is a diagonal matrix. -/
+theorem mem_range_diagGL_iff {g : GL ι k} :
+    g ∈ Set.range (GeneralLinearGroup.diagonal : (ι → kˣ) → GL ι k) ↔
+      (g : Matrix ι ι k).IsDiag := by
+  refine ⟨?_, fun hg => ⟨fun i => (isUnit_apply_of_isDiag hg i).unit, Units.ext ?_⟩⟩
+  · rintro ⟨t, rfl⟩
+    rw [GeneralLinearGroup.coe_diagonal_apply]
+    exact Matrix.isDiag_diagonal _
+  · rw [GeneralLinearGroup.coe_diagonal_apply]
+    simp only [IsUnit.unit_spec]
+    exact hg.diagonal_diag
+
 /-- The **diagonal torus** of `GL n k`: the image of the coordinatewise units under
 `Matrix.GeneralLinearGroup.diagonal`. -/
 def diagonalTorus (k : Type u) [Semiring k] (n : ℕ) : Subgroup (GL (Fin n) k) :=
@@ -240,14 +255,8 @@ theorem mem_diagonalTorus_iff_exists_diagGL {g : GL (Fin n) k} :
 /-- An invertible matrix lies in the diagonal torus exactly when it is a diagonal matrix. -/
 @[simp]
 theorem mem_diagonalTorus_iff {g : GL (Fin n) k} :
-    g ∈ diagonalTorus k n ↔ (g : Matrix (Fin n) (Fin n) k).IsDiag := by
-  refine ⟨?_, fun hg => ⟨fun i => (isUnit_apply_of_isDiag hg i).unit, Units.ext ?_⟩⟩
-  · rintro ⟨t, rfl⟩
-    rw [GeneralLinearGroup.coe_diagonal_apply]
-    exact Matrix.isDiag_diagonal _
-  · rw [GeneralLinearGroup.coe_diagonal_apply]
-    simp only [IsUnit.unit_spec]
-    exact hg.diagonal_diag
+    g ∈ diagonalTorus k n ↔ (g : Matrix (Fin n) (Fin n) k).IsDiag :=
+  mem_diagonalTorus_iff_exists_diagGL.trans mem_range_diagGL_iff
 
 /-- The diagonal torus is the group of coordinatewise units. -/
 noncomputable def diagonalTorusEquiv (k : Type u) [Semiring k] (n : ℕ) :

@@ -68,6 +68,8 @@ equivalence with the product of the two coordinate spaces.
   `Matrix.isUnit_mulRightCLM`).
 * `TauCeti.schurMatrixCLE`: continuous linear assembly from upper and strict lower entries.
 * `TauCeti.dotProductCLM`: the covector `v ↦ c ⬝ᵥ v` as a continuous linear functional on `ι → R`.
+* `ContinuousLinearMap.mapMatrix f`: the continuous linear map applying `f` to every entry of a
+  matrix, the continuous version of `LinearMap.mapMatrix`.
 * `Matrix.toBlocks₁₂CLM`: projection onto the upper-right block as a continuous linear map.
 * `Matrix.fromBlocks₁₂CLM`: insertion into the upper-right block as a continuous linear map.
 * `Matrix.entryMask r`: the continuous linear map keeping the entries `(i, j)` of a matrix
@@ -194,6 +196,26 @@ def fromBlocks₁₂CLM :
     fromBlocks₁₂CLM 𝕜 (n := n) (l := l) A = fromBlocks 0 A 0 0 := by rfl
 
 end Blocks
+
+section MapMatrix
+
+variable {m n R S M N : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
+  [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+  [AddCommMonoid N] [Module S N] [TopologicalSpace N]
+
+/-- The continuous linear map between spaces of matrices that applies a continuous linear map to
+every entry. This is `Matrix.map` as a continuous linear map. -/
+def _root_.ContinuousLinearMap.mapMatrix (f : M →SL[σ] N) : Matrix m n M →SL[σ] Matrix m n N where
+  toLinearMap := f.toLinearMap.mapMatrix
+  cont := continuous_id.matrix_map f.continuous
+
+/-- Applying `f.mapMatrix` maps every entry by `f`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.mapMatrix_apply (f : M →SL[σ] N) (A : Matrix m n M) :
+    f.mapMatrix A = A.map f :=
+  (rfl)
+
+end MapMatrix
 
 section EntryMask
 

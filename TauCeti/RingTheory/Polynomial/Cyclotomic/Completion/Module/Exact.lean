@@ -19,9 +19,13 @@ assumption (`TauCeti.CycloCompletionModule.map_exact`,
 Along any chain `1 = p₀ ∣ p₁ ∣ p₂ ∣ ⋯` of cyclotomic indices such that every index divides some
 `pₙ` (`TauCeti.isMonicCofinalChain_of_mem_cycloIndex`), the digits
 `TauCeti.PolyFamilyLimitModule.digitsEquiv` identify `M[q]^S` with `∏ₙ M ^ (deg pₙ₊₁ - deg pₙ)`,
-naturally in `M` (`TauCeti.CycloCompletionModule.digitsEquiv_map`), and exactness is read off from
-the digits. The chain `pₙ = ∏_{m ∈ S, 1 ≤ m ≤ n} Φₘ ^ n` always works
-(`TauCeti.isMonicCofinalChain_cycloChain`).
+naturally in `M` (`TauCeti.CycloCompletionModule.digitsEquiv_map`), and exactness in the middle and
+injectivity are read off from the digits. Surjectivity follows from
+`TauCeti.PolyFamilyLimitModule.map_surjective`, which needs only a countable cofinal family of
+indices. The chain `pₙ = ∏_{m ∈ S, 1 ≤ m ≤ n} Φₘ ^ n` always works
+(`TauCeti.isMonicCofinalChain_cycloChain`). For the set of all positive orders, so do the monic
+associates `(-1) ^ n P_n` of the factorial polynomials
+(`TauCeti.isMonicCofinalChain_factorialIndex`).
 
 ## References
 
@@ -54,6 +58,16 @@ theorem isMonicCofinalChain_cycloChain :
     IsMonicCofinalChain (fun f : cycloIndex R S ↦ (f : R[X])) (cycloChain R S) :=
   isMonicCofinalChain_of_mem_cycloIndex (cycloChain_mem_cycloIndex S) (cycloChain_zero S)
     (fun n ↦ cycloChain_dvd_cycloChain S n.le_succ) fun _ ↦ exists_dvd_cycloChain
+
+variable (R) in
+/-- The monic associates `(-1) ^ n P_n` of the factorial polynomials are a monic cofinal chain of
+cyclotomic indices, for the set of all positive orders. -/
+theorem isMonicCofinalChain_factorialIndex :
+    IsMonicCofinalChain (fun f : cycloIndex R {n | 0 < n} ↦ (f : R[X]))
+      fun n ↦ (factorialIndex R n : R[X]) :=
+  isMonicCofinalChain_of_mem_cycloIndex (fun n ↦ (factorialIndex R n).property) (by simp)
+    (fun n ↦ factorialIndex_dvd_factorialIndex n.le_succ)
+    fun f hf ↦ (eventually_dvd_factorialIndex ⟨f, hf⟩).exists
 
 namespace CycloCompletionModule
 
@@ -88,7 +102,8 @@ theorem map_injective {φ : M →ₗ[R] M'} (hφ : Function.Injective φ) :
 theorem map_surjective {φ : M →ₗ[R] M'} (hφ : Function.Surjective φ) :
     Function.Surjective (map (S := S) φ) := by
   rw [map_def]
-  exact PolyFamilyLimitModule.map_mapLinear_surjective (isMonicCofinalChain_cycloChain R S) hφ
+  exact PolyFamilyLimitModule.map_surjective cycloIndex.directed_dvd
+    exists_dvd_cycloChainIndex (PolynomialModule.mapLinear_surjective hφ)
 
 end CycloCompletionModule
 

@@ -74,6 +74,15 @@ theorem randomizedChain_congr (g : ξ → α) (f : α → ξ → α) {u v : ℕ 
     simp only [randomizedChain_succ, h (n + 1) le_rfl,
       ih (fun i hi => h i (hi.trans (Nat.le_succ n)))]
 
+/-- Two chains driven by the same noise form the chain of pairs driven by that noise. -/
+theorem randomizedChain_prodMk {β : Type*} (g₁ : ξ → α) (g₂ : ξ → β) (f₁ : α → ξ → α)
+    (f₂ : β → ξ → β) (u : ℕ → ξ) (n : ℕ) :
+    randomizedChain (fun v ↦ (g₁ v, g₂ v)) (fun p v ↦ (f₁ p.1 v, f₂ p.2 v)) u n =
+      (randomizedChain g₁ f₁ u n, randomizedChain g₂ f₂ u n) := by
+  induction n with
+  | zero => simp only [randomizedChain_zero]
+  | succ n ih => simp only [randomizedChain_succ, ih]
+
 variable [MeasurableSpace α] [MeasurableSpace ξ] [MeasurableSpace Ω]
 
 /-- A measurable initial sampler and a jointly measurable update give a measurable path map. -/

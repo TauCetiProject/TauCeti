@@ -35,6 +35,7 @@ on `U(J)`:
 * `TauCeti.bumpDeriv`: the action of `𝔤𝔩_n(ℂ)` on bump functions by right derivatives.
 * `TauCeti.smear`: for a continuous `F` and a measure `μ` on `U(J)`, the convolution
   `α ↦ (g ↦ ∫ y, α y⁻¹ • F (g * y) ∂μ)` of `F` with a bump function `α`.
+* `ContinuousLinearMap.map_smear`: a continuous linear map commutes with smearing.
 * `TauCeti.hasDerivAt_smear` and `TauCeti.rightDeriv_smear`: a right derivative of a
   smearing falls on the bump function.
 
@@ -217,7 +218,6 @@ private theorem exists_integrable_lip_bound
     [MeasurableSpace (Matrix.unitaryGroupOf J)]
     [BorelSpace (Matrix.unitaryGroupOf J)] (μ : Measure (Matrix.unitaryGroupOf J))
     [IsFiniteMeasureOnCompacts μ]
-    (hJJ : IsUnit J)
     (F : Matrix.unitaryGroupOf J → E) (hF : Continuous F) (α : bumps J)
     {γ : ℝ → Matrix.unitaryGroupOf J} {t : ℝ} {C : ℝ}
     {N : Set (Matrix.unitaryGroupOf J)} (hN : IsCompact N) (hN_nhds : N ∈ 𝓝 (γ t)) :
@@ -227,9 +227,6 @@ private theorem exists_integrable_lip_bound
         ‖(γ s).val.val - (γ t).val.val‖ ≤ C * ‖s - t‖ ∧ γ s ∈ N →
         ‖α.val.val (y⁻¹ * γ s) • F y - α.val.val (y⁻¹ * γ t) • F y‖
           ≤ bound y * C * ‖s - t‖ := by
-  have hemb := Matrix.unitaryGroupOf.isClosedEmbedding_val
-    hJJ
-  have : LocallyCompactSpace (Matrix.unitaryGroupOf J) := hemb.locallyCompactSpace
   obtain ⟨A, hA⟩ : ∃ A, smoothMatrixFunctions.restrictUnitary (J := J) A = α.val.val :=
     α.val.property
   let K : Set (Matrix.unitaryGroupOf J) := tsupport α.val.val * N⁻¹
@@ -289,6 +286,17 @@ theorem smear_apply (F : Matrix.unitaryGroupOf J → E)
     smear μ F hF α g = ∫ y : Matrix.unitaryGroupOf J, α.val.val y⁻¹ • F (g * y) ∂μ :=
   (rfl)
 
+/-- A continuous linear map `L` commutes with the convolution with a bump function `α`:
+`L (smear μ F α g) = smear μ (L ∘ F) α g`. -/
+theorem _root_.ContinuousLinearMap.map_smear [CompleteSpace E] {E' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E'] (L : E →L[ℂ] E')
+    (F : Matrix.unitaryGroupOf J → E) (hF : Continuous F) (α : bumps J)
+    (g : Matrix.unitaryGroupOf J) :
+    L (smear μ F hF α g) = smear μ (fun x ↦ L (F x)) (L.continuous.comp hF) α g := by
+  simp only [smear_apply, ← map_smul]
+  exact (L.integral_comp_comm (integrable_bump_inv_smul μ (fun y ↦ F (g * y)) α
+    (hF.comp (continuous_const.mul continuous_id)))).symm
+
 /-- By left invariance of the measure, the convolution `smear μ F` of a bump function
 `β` at `g` is `∫ y, β (y⁻¹ * g) • F y ∂μ`, in which the variable `g` sits in `β`. -/
 theorem smear_apply_eq_integral_inv_mul [μ.IsMulLeftInvariant]
@@ -311,11 +319,10 @@ theorem hasDerivAt_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
       (smear μ F hF (bumpDeriv hJ hJJ X α) (γ t)) t := by
   have hemb := Matrix.unitaryGroupOf.isClosedEmbedding_val
     (IsUnit.of_mul_eq_one J hJJ)
-  have : LocallyCompactSpace (Matrix.unitaryGroupOf J) := hemb.locallyCompactSpace
   obtain ⟨C, hC⟩ := hγ.isBigO_sub.bound
   obtain ⟨N, hN, hN_nhds⟩ := exists_compact_mem_nhds (γ t)
   obtain ⟨bound, h_int_bound, h_lip⟩ :=
-    exists_integrable_lip_bound μ (IsUnit.of_mul_eq_one J hJJ) F hF α (C := C) hN hN_nhds
+    exists_integrable_lip_bound μ F hF α (C := C) hN hN_nhds
   have h_diff (y : Matrix.unitaryGroupOf J) : HasDerivAt
       (fun s : ℝ ↦ α.val.val (y⁻¹ * γ s) • F y)
       ((rightDeriv hJ hJJ X α.val).val (y⁻¹ * γ t) • F y) t :=
