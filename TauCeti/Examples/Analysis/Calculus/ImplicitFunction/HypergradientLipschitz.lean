@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Deriv
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Kaplansky
+import TauCeti.Algebra.Order.Field.DivOneAddSq
 
 /-!
 # Examples: the Lipschitz constant of a bilevel hypergradient
@@ -36,8 +36,9 @@ exactly. This file tests both constants on four one-dimensional examples, in whi
 and the hypergradient have closed forms.
 
 * `PrintedConstant`: `E = λ²/2`, `g = w²/2`. Every constant of Ghadimi and Wang's assumptions may
-  be taken `1/100`, except `μ = 1`; their constant is then `1020401/10⁸`, but `F′(λ) = λ` has
-  Lipschitz constant `1`, which is the corrected constant.
+  be taken `1/100`, except `μ = L_g = 1`, where `L_g`, the Lipschitz constant of `∂_w g` in the
+  weight, does not enter the printed formula; their constant is then `1020401/10⁸`, but
+  `F′(λ) = λ` has Lipschitz constant `1`, which is the corrected constant.
 * `SquaredDefect`: `E = w/10`, `g = w²/2 − λ²w/2` on `[0, 1]`, where `∂_λ E = 0`, so that only
   the `C_fy²` defect acts. Their constant is `53/1000`, but `F′(λ) = λ/10`.
 * `AffineInner`: `E = λ²/2 + w`, `g = 3w²/2 − 2λw`. Here `F′(λ) = λ + 2/3`, and the corrected
@@ -75,6 +76,13 @@ noncomputable def hypergradientLipschitzConst
   Lfx' + Lfx * (Cgxy / μ) + (Lgxy' + Lgxy * (Cgxy / μ)) * Cfy / μ +
     Cgxy * (Lgyy' + Lgyy * (Cgxy / μ)) * Cfy / μ ^ 2 + Cgxy / μ * (Lfy' + Lfy * (Cgxy / μ))
 
+/-- The formula of `hypergradientLipschitzConst`. -/
+theorem hypergradientLipschitzConst_def (Lfx Lfy Lgxy Lgyy Lfx' Lfy' Lgxy' Lgyy' Cgxy Cfy μ : ℝ) :
+    hypergradientLipschitzConst Lfx Lfy Lgxy Lgyy Lfx' Lfy' Lgxy' Lgyy' Cgxy Cfy μ =
+      Lfx' + Lfx * (Cgxy / μ) + (Lgxy' + Lgxy * (Cgxy / μ)) * Cfy / μ +
+        Cgxy * (Lgyy' + Lgyy * (Cgxy / μ)) * Cfy / μ ^ 2 + Cgxy / μ * (Lfy' + Lfy * (Cgxy / μ)) :=
+  (rfl)
+
 /-- The Lipschitz constant printed by Ghadimi and Wang (Lemma 2.2(c), (2.10)),
 `(L'_fy + C) C_gxy / μ + L_fx + C_fy (L'_gxy C_fy / μ + L'_gyy C_gxy / μ²)`, where
 `C = L_fx + L_fy C_gxy / μ + C_fy (L_gxy / μ + L_gyy C_gxy / μ²)` is the constant of their
@@ -82,6 +90,13 @@ Lemma 2.2(a). It does not involve `L'_fx`. -/
 noncomputable def ghadimiWangConst (Lfx Lfy Lgxy Lgyy Lfy' Lgxy' Lgyy' Cgxy Cfy μ : ℝ) : ℝ :=
   (Lfy' + (Lfx + Lfy * Cgxy / μ + Cfy * (Lgxy / μ + Lgyy * Cgxy / μ ^ 2))) * Cgxy / μ + Lfx +
     Cfy * (Lgxy' * Cfy / μ + Lgyy' * Cgxy / μ ^ 2)
+
+/-- The formula of `ghadimiWangConst`. -/
+theorem ghadimiWangConst_def (Lfx Lfy Lgxy Lgyy Lfy' Lgxy' Lgyy' Cgxy Cfy μ : ℝ) :
+    ghadimiWangConst Lfx Lfy Lgxy Lgyy Lfy' Lgxy' Lgyy' Cgxy Cfy μ =
+      (Lfy' + (Lfx + Lfy * Cgxy / μ + Cfy * (Lgxy / μ + Lgyy * Cgxy / μ ^ 2))) * Cgxy / μ + Lfx +
+        Cfy * (Lgxy' * Cfy / μ + Lgyy' * Cgxy / μ ^ 2) :=
+  (rfl)
 
 /-- The two constants differ exactly by `L'_fx − L_fx + L'_gxy C_fy (1 − C_fy) / μ`: Ghadimi and
 Wang's constant has `L_fx` in place of `L'_fx`, and `C_fy²` in place of `C_fy` in the
@@ -107,6 +122,12 @@ noncomputable def E (p : ℝ × ℝ) : ℝ := p.1 ^ 2 / 2
 /-- The inner loss `g (λ, w) = w²/2`. -/
 noncomputable def g (p : ℝ × ℝ) : ℝ := p.2 ^ 2 / 2
 
+/-- The formula of `E`. -/
+@[simp] theorem E_apply (l v : ℝ) : E (l, v) = l ^ 2 / 2 := (rfl)
+
+/-- The formula of `g`. -/
+@[simp] theorem g_apply (l v : ℝ) : g (l, v) = v ^ 2 / 2 := (rfl)
+
 /-- Every slice `g (λ, ·)` is `1`-strongly convex. -/
 theorem strongConvexOn_g (l : ℝ) : StrongConvexOn univ 1 fun v ↦ g (l, v) := by
   refine (strongConvexOn_iff_convex (E := ℝ)).mpr ?_
@@ -120,21 +141,24 @@ theorem isMinOn_g (l : ℝ) : IsMinOn (fun v ↦ g (l, v)) univ 0 :=
   isMinOn_univ_iff.mpr fun v ↦ by simp only [g]; norm_num; positivity
 
 /-- The weight derivative `∂_w g (λ, w) = w` does not depend on `λ`, so `∂²_λw g = 0`, and it
-is `1`-Lipschitz in `w`. -/
+is `1`-Lipschitz in `w`, so `L_g = 1`. -/
 theorem hasDerivAt_g_right (l v : ℝ) : HasDerivAt (fun v ↦ g (l, v)) v v := by
   simpa [g] using (hasDerivAt_pow 2 v).div_const 2
 
-/-- The derivative `∂_λ E (λ, w) = λ` does not depend on `w`, so `L_fx = 0` and `L'_fx = 1`;
-and `∂_w E = 0`. -/
+/-- The derivative `∂_λ E (λ, w) = λ` does not depend on `w`, so `L_fx = 0` and `L'_fx = 1`. -/
 theorem hasDerivAt_E_left (l v : ℝ) : HasDerivAt (fun l ↦ E (l, v)) l l := by
-  simpa [E] using (hasDerivAt_pow 2 l).div_const 2
+  simpa using (hasDerivAt_pow 2 l).div_const 2
+
+/-- The weight derivative of `E` is `∂_w E = 0`. -/
+theorem hasDerivAt_E_right (l v : ℝ) : HasDerivAt (fun v ↦ E (l, v)) 0 v := by
+  simpa using hasDerivAt_const v (l ^ 2 / 2)
 
 /-- The hypergradient is `F′(λ) = λ`. -/
-theorem deriv_hypergradient (l : ℝ) : deriv (fun l ↦ E (l, 0)) l = l :=
+theorem deriv_E_zero (l : ℝ) : deriv (fun l ↦ E (l, 0)) l = l :=
   (hasDerivAt_E_left l 0).deriv
 
-/-- With every constant of Ghadimi and Wang's assumptions equal to `1/100` and `μ = 1`, their
-constant is `1020401/10⁸`. -/
+/-- With `μ = 1` and every other constant appearing in Ghadimi and Wang's formula equal to
+`1/100`, their constant is `1020401/10⁸`. -/
 theorem ghadimiWangConst_eq :
     ghadimiWangConst (1 / 100) (1 / 100) (1 / 100) (1 / 100) (1 / 100) (1 / 100) (1 / 100)
       (1 / 100) (1 / 100) 1 = 1020401 / 10 ^ 8 := by
@@ -147,7 +171,7 @@ theorem not_abs_deriv_sub_le_ghadimiWangConst :
         (1 / 100) (1 / 100) 1 * |l - l'| := by
   intro h
   have := h 1 0
-  simp only [deriv_hypergradient, ghadimiWangConst_eq] at this
+  simp only [deriv_E_zero, ghadimiWangConst_eq] at this
   norm_num at this
 
 /-- With the true constants, `L'_fx = 1`, `μ = 1` and all others `0`, the corrected constant
@@ -159,7 +183,7 @@ theorem hypergradientLipschitzConst_eq :
 /-- The hypergradient has Lipschitz constant exactly `1`, the corrected constant. -/
 theorem abs_deriv_sub (l l' : ℝ) :
     |deriv (fun l ↦ E (l, 0)) l - deriv (fun l ↦ E (l, 0)) l'| = |l - l'| := by
-  simp only [deriv_hypergradient]
+  simp only [deriv_E_zero]
 
 end PrintedConstant
 
@@ -175,6 +199,15 @@ noncomputable def g (p : ℝ × ℝ) : ℝ := p.2 ^ 2 / 2 - p.1 ^ 2 * p.2 / 2
 
 /-- The inner solution `w(λ) = λ²/2`. -/
 noncomputable def w (l : ℝ) : ℝ := l ^ 2 / 2
+
+/-- The formula of `E`. -/
+@[simp] theorem E_apply (l v : ℝ) : E (l, v) = v / 10 := (rfl)
+
+/-- The formula of `g`. -/
+@[simp] theorem g_apply (l v : ℝ) : g (l, v) = v ^ 2 / 2 - l ^ 2 * v / 2 := (rfl)
+
+/-- The formula of `w`. -/
+@[simp] theorem w_apply (l : ℝ) : w l = l ^ 2 / 2 := (rfl)
 
 /-- Every slice `g (λ, ·)` is `1`-strongly convex. -/
 theorem strongConvexOn_g (l : ℝ) : StrongConvexOn univ 1 fun v ↦ g (l, v) := by
@@ -207,19 +240,23 @@ theorem hasDerivAt_g_right_left (l v : ℝ) :
   convert ((hasDerivAt_pow 2 l).div_const 2).const_sub v using 1
   simp
 
-/-- The weight derivative of `E` is `∂_w E = 1/10`, so `C_fy = 1/10`; and `∂_λ E = 0`. -/
+/-- The weight derivative of `E` is `∂_w E = 1/10`, so `C_fy = 1/10`. -/
 theorem hasDerivAt_E_right (l v : ℝ) : HasDerivAt (fun v ↦ E (l, v)) (1 / 10) v := by
-  simpa [E] using (hasDerivAt_id v).div_const 10
+  simpa using (hasDerivAt_id v).div_const 10
+
+/-- The derivative of `E` in the hyperparameter is `∂_λ E = 0`. -/
+theorem hasDerivAt_E_left (l v : ℝ) : HasDerivAt (fun l ↦ E (l, v)) 0 l := by
+  simpa using hasDerivAt_const l (v / 10)
 
 /-- The hypergradient is `F′(λ) = λ/10`. -/
-theorem deriv_hypergradient (l : ℝ) : deriv (fun l ↦ E (l, w l)) l = l / 10 := by
+theorem deriv_E_w (l : ℝ) : deriv (fun l ↦ E (l, w l)) l = l / 10 := by
   have := ((hasDerivAt_pow 2 l).div_const 2).div_const 10
-  rw [show (fun l ↦ E (l, w l)) = fun l ↦ l ^ 2 / 2 / 10 by ext l; simp only [E, w],
+  rw [show (fun l ↦ E (l, w l)) = fun l ↦ l ^ 2 / 2 / 10 by ext l; simp only [E_apply, w_apply],
     this.deriv]
   simp
 
-/-- Ghadimi and Wang's constant, with `C_gxy = L'_gxy = 1`, `C_fy = 1/10`, `μ = 1` and the
-other constants `1/100`, is `53/1000`. -/
+/-- Ghadimi and Wang's constant, with `C_gxy = L'_gxy = 1`, `C_fy = 1/10`, `μ = 1` and every
+other constant appearing in the formula equal to `1/100`, is `53/1000`. -/
 theorem ghadimiWangConst_eq :
     ghadimiWangConst (1 / 100) (1 / 100) (1 / 100) (1 / 100) (1 / 100) 1 (1 / 100) 1 (1 / 10) 1 =
       53 / 1000 := by
@@ -234,7 +271,7 @@ theorem not_abs_deriv_sub_le_ghadimiWangConst :
           (1 / 10) 1 * |l - l'| := by
   intro h
   have := h 1 (by norm_num) 0 (by norm_num)
-  simp only [deriv_hypergradient, ghadimiWangConst_eq] at this
+  simp only [deriv_E_w, ghadimiWangConst_eq] at this
   norm_num at this
 
 /-- The corrected constant, with the same constants and the true `L'_fx = 0`, is `133/1000`. -/
@@ -246,7 +283,7 @@ theorem hypergradientLipschitzConst_eq :
 /-- The hypergradient has Lipschitz constant `1/10`, below the corrected constant. -/
 theorem abs_deriv_sub (l l' : ℝ) :
     |deriv (fun l ↦ E (l, w l)) l - deriv (fun l ↦ E (l, w l)) l'| = |l - l'| / 10 := by
-  rw [deriv_hypergradient, deriv_hypergradient, ← sub_div, abs_div,
+  rw [deriv_E_w, deriv_E_w, ← sub_div, abs_div,
     abs_of_pos (by norm_num : (0 : ℝ) < 10)]
 
 end SquaredDefect
@@ -263,6 +300,15 @@ noncomputable def g (p : ℝ × ℝ) : ℝ := 3 * p.2 ^ 2 / 2 - 2 * p.1 * p.2
 
 /-- The inner solution `w(λ) = 2λ/3`. -/
 noncomputable def w (l : ℝ) : ℝ := 2 * l / 3
+
+/-- The formula of `E`. -/
+@[simp] theorem E_apply (l v : ℝ) : E (l, v) = l ^ 2 / 2 + v := (rfl)
+
+/-- The formula of `g`. -/
+@[simp] theorem g_apply (l v : ℝ) : g (l, v) = 3 * v ^ 2 / 2 - 2 * l * v := (rfl)
+
+/-- The formula of `w`. -/
+@[simp] theorem w_apply (l : ℝ) : w l = 2 * l / 3 := (rfl)
 
 /-- Every slice `g (λ, ·)` is `3`-strongly convex. -/
 theorem strongConvexOn_g (l : ℝ) : StrongConvexOn univ 3 fun v ↦ g (l, v) := by
@@ -287,16 +333,20 @@ theorem hasDerivAt_g_right (l v : ℝ) :
   norm_num
   ring
 
-/-- The partial derivatives of `E` are `∂_λ E (λ, w) = λ`, so `L'_fx = 1` and `L_fx = 0`, and
-`∂_w E = 1`, so `C_fy = 1`. -/
+/-- The derivative of `E` in the hyperparameter is `∂_λ E (λ, w) = λ`, so `L'_fx = 1` and
+`L_fx = 0`. -/
 theorem hasDerivAt_E_left (l v : ℝ) : HasDerivAt (fun l ↦ E (l, v)) l l := by
-  simpa [E] using ((hasDerivAt_pow 2 l).div_const 2).add_const v
+  simpa using ((hasDerivAt_pow 2 l).div_const 2).add_const v
+
+/-- The weight derivative of `E` is `∂_w E = 1`, so `C_fy = 1`. -/
+theorem hasDerivAt_E_right (l v : ℝ) : HasDerivAt (fun v ↦ E (l, v)) 1 v := by
+  simpa using (hasDerivAt_id' v).const_add (l ^ 2 / 2)
 
 /-- The hypergradient is `F′(λ) = λ + 2/3`. -/
-theorem deriv_hypergradient (l : ℝ) : deriv (fun l ↦ E (l, w l)) l = l + 2 / 3 := by
+theorem deriv_E_w (l : ℝ) : deriv (fun l ↦ E (l, w l)) l = l + 2 / 3 := by
   have := ((hasDerivAt_pow 2 l).div_const 2).add ((hasDerivAt_id' l).const_mul (2 / 3))
   rw [show (fun l ↦ E (l, w l)) = (fun x ↦ x ^ 2 / 2) + fun y ↦ 2 / 3 * y by
-    ext l; simp only [E, w, Pi.add_apply]; ring, this.deriv]
+    ext l; simp only [E_apply, w_apply, Pi.add_apply]; ring, this.deriv]
   simp
 
 /-- The corrected constant, with `C_gxy = 2`, `μ = 3`, `C_fy = 1`, `L'_fx = 1` and the other
@@ -308,7 +358,7 @@ theorem hypergradientLipschitzConst_eq :
 /-- The hypergradient has Lipschitz constant exactly `1`, the corrected constant. -/
 theorem abs_deriv_sub (l l' : ℝ) :
     |deriv (fun l ↦ E (l, w l)) l - deriv (fun l ↦ E (l, w l)) l'| = |l - l'| := by
-  rw [deriv_hypergradient, deriv_hypergradient, add_sub_add_right_eq_sub]
+  rw [deriv_E_w, deriv_E_w, add_sub_add_right_eq_sub]
 
 end AffineInner
 
@@ -339,6 +389,30 @@ noncomputable def g (p : ℝ × ℝ) : ℝ := h (p.2 - p.1 / 2)
 
 /-- The inner solution `w(λ) = λ/2`. -/
 noncomputable def w (l : ℝ) : ℝ := l / 2
+
+/-- The formula of `h`. -/
+theorem h_apply (u : ℝ) : h u = u ^ 2 / 2 + log (1 + u ^ 2) / 4 := (rfl)
+
+/-- The formula of `dh`. -/
+theorem dh_apply (u : ℝ) : dh u = u + u / (2 * (1 + u ^ 2)) := (rfl)
+
+/-- The formula of `d2h`. -/
+theorem d2h_apply (u : ℝ) : d2h u = 1 + (1 - u ^ 2) / (2 * (1 + u ^ 2) ^ 2) := (rfl)
+
+/-- The formula of `d3h`. -/
+theorem d3h_apply (u : ℝ) : d3h u = u * (u ^ 2 - 3) / (1 + u ^ 2) ^ 3 := (rfl)
+
+/-- The value of `τ`. -/
+theorem τ_def : τ = 3 / 8 + √2 / 4 := (rfl)
+
+/-- The formula of `E`. -/
+@[simp] theorem E_apply (l v : ℝ) : E (l, v) = log (1 + v ^ 2) / 2 + l ^ 2 / 2 := (rfl)
+
+/-- The formula of `g`. -/
+@[simp] theorem g_apply (l v : ℝ) : g (l, v) = h (v - l / 2) := (rfl)
+
+/-- The formula of `w`. -/
+@[simp] theorem w_apply (l : ℝ) : w l = l / 2 := (rfl)
 
 private theorem one_add_sq_pos (u : ℝ) : 0 < 1 + u ^ 2 := by positivity
 
@@ -505,13 +579,13 @@ theorem abs_neg_d2h_div_two_sub_le_right_left (l l' v v' : ℝ) :
   rw [e, e]
   constructor <;> linarith
 
-/-- The partial derivatives of `E` are `∂_λ E (λ, w) = λ`, so `L'_fx = 1`, `L_fx = 0`, and
-`∂_w E (λ, w) = w/(1 + w²)`, which does not depend on `λ`, so `L'_fy = 0`. -/
+/-- The derivative of `E` in the hyperparameter is `∂_λ E (λ, w) = λ`, so `L'_fx = 1` and
+`L_fx = 0`. -/
 theorem hasDerivAt_E_left (l v : ℝ) : HasDerivAt (fun l ↦ E (l, v)) l l := by
-  simpa [E] using ((hasDerivAt_pow 2 l).div_const 2).const_add (log (1 + v ^ 2) / 2)
+  simpa using ((hasDerivAt_pow 2 l).div_const 2).const_add (log (1 + v ^ 2) / 2)
 
-/-- The weight derivative of `E` is `∂_w E (λ, w) = w/(1 + w²)`. Its absolute value is at most
-`1/2 = C_fy` by `TauCeti.abs_div_one_add_sq_le`. -/
+/-- The weight derivative of `E` is `∂_w E (λ, w) = w/(1 + w²)`, which does not depend on `λ`, so
+`L'_fy = 0`. -/
 theorem hasDerivAt_E_right (l v : ℝ) :
     HasDerivAt (fun v ↦ E (l, v)) (v / (1 + v ^ 2)) v := by
   refine (((((hasDerivAt_pow 2 v).const_add 1).log (one_add_sq_pos v).ne').div_const 2).add_const
@@ -521,23 +595,19 @@ theorem hasDerivAt_E_right (l v : ℝ) :
   norm_num
   ring
 
-/-- `∂_w E` is `1`-Lipschitz in `w`: `L_fy = 1`. -/
-theorem abs_div_one_add_sq_sub_le (v v' : ℝ) :
-    |v / (1 + v ^ 2) - v' / (1 + v' ^ 2)| ≤ |v - v'| := by
-  have hp := one_add_sq_pos v
-  have hp' := one_add_sq_pos v'
-  have e : v / (1 + v ^ 2) - v' / (1 + v' ^ 2) =
-      (v - v') * ((1 - v * v') / ((1 + v ^ 2) * (1 + v' ^ 2))) := by
-    field_simp
-    ring
-  rw [e, abs_mul]
-  refine mul_le_of_le_one_right (abs_nonneg _) ?_
-  rw [abs_div, abs_of_pos (mul_pos hp hp'), div_le_one (mul_pos hp hp')]
-  cases abs_cases (1 - v * v') <;>
-    nlinarith [sq_nonneg (v * v'), sq_nonneg (v + v'), sq_nonneg (v - v')]
+/-- `|∂_w E| ≤ 1/2 = C_fy`, by `TauCeti.abs_div_one_add_sq_le`. -/
+theorem abs_deriv_E_right_le (l v : ℝ) : |deriv (fun v ↦ E (l, v)) v| ≤ 1 / 2 := by
+  rw [(hasDerivAt_E_right l v).deriv]
+  exact abs_div_one_add_sq_le v
+
+/-- `∂_w E` is `1`-Lipschitz in `w`, so `L_fy = 1`, by `TauCeti.abs_div_one_add_sq_sub_le`. -/
+theorem abs_deriv_E_right_sub_le (l v v' : ℝ) :
+    |deriv (fun v ↦ E (l, v)) v - deriv (fun v ↦ E (l, v)) v'| ≤ |v - v'| := by
+  rw [(hasDerivAt_E_right l v).deriv, (hasDerivAt_E_right l v').deriv]
+  exact abs_div_one_add_sq_sub_le v v'
 
 /-- The hypergradient `F′(λ) = λ(λ² + 5)/(λ² + 4)`. -/
-theorem hasDerivAt_hypergradient (l : ℝ) :
+theorem hasDerivAt_E_w (l : ℝ) :
     HasDerivAt (fun l ↦ E (l, w l)) (l * (l ^ 2 + 5) / (l ^ 2 + 4)) l := by
   have hw := (hasDerivAt_pow 2 (l / 2)).comp l ((hasDerivAt_id' l).div_const 2)
   refine ((((hw.const_add 1).log (one_add_sq_pos (l / 2)).ne').div_const 2).add
@@ -548,7 +618,7 @@ theorem hasDerivAt_hypergradient (l : ℝ) :
   ring
 
 /-- The derivative of the hypergradient, `F''(λ) = 1 + (4 − λ²)/(4 + λ²)²`. -/
-theorem hasDerivAt_deriv_hypergradient (l : ℝ) :
+theorem hasDerivAt_deriv_E_w (l : ℝ) :
     HasDerivAt (fun l ↦ l * (l ^ 2 + 5) / (l ^ 2 + 4)) (1 + (4 - l ^ 2) / (4 + l ^ 2) ^ 2) l := by
   have h4 : 0 < l ^ 2 + 4 := by positivity
   refine (((hasDerivAt_id' l).mul ((hasDerivAt_pow 2 l).add_const 5)).div
@@ -558,37 +628,33 @@ theorem hasDerivAt_deriv_hypergradient (l : ℝ) :
   ring
 
 /-- The hypergradient as a function, `F′ = λ ↦ λ(λ² + 5)/(λ² + 4)`. -/
-theorem deriv_hypergradient : deriv (fun l ↦ E (l, w l)) = fun l ↦ l * (l ^ 2 + 5) / (l ^ 2 + 4) :=
-  funext fun l ↦ (hasDerivAt_hypergradient l).deriv
+theorem deriv_E_w : deriv (fun l ↦ E (l, w l)) = fun l ↦ l * (l ^ 2 + 5) / (l ^ 2 + 4) :=
+  funext fun l ↦ (hasDerivAt_E_w l).deriv
 
-/-- `|F''| ≤ 5/4`. -/
-private theorem abs_deriv_deriv_hypergradient_le (l : ℝ) :
+/-- `|F''| ≤ 5/4`, since `F''(λ) = (1 + h''(λ/2))/2` and `h'' ≤ 3/2`. -/
+private theorem abs_deriv_deriv_E_w_le (l : ℝ) :
     |1 + (4 - l ^ 2) / (4 + l ^ 2) ^ 2| ≤ 5 / 4 := by
-  have hp : 0 < (4 + l ^ 2) ^ 2 := by positivity
-  rw [abs_le]
-  constructor
-  · have : -1 / 32 ≤ (4 - l ^ 2) / (4 + l ^ 2) ^ 2 := by
-      rw [le_div_iff₀ hp]
-      nlinarith [sq_nonneg (l ^ 2 - 12)]
-    linarith
-  · have : (4 - l ^ 2) / (4 + l ^ 2) ^ 2 ≤ 1 / 4 := by
-      rw [div_le_iff₀ hp]
-      nlinarith [sq_nonneg l]
-    linarith
+  have e : 1 + (4 - l ^ 2) / (4 + l ^ 2) ^ 2 = (1 + d2h (l / 2)) / 2 := by
+    rw [d2h_apply]
+    field_simp
+    ring
+  have := d2h_mem_Icc (l / 2)
+  rw [e, abs_le]
+  constructor <;> linarith [this.1, this.2]
 
 /-- The hypergradient is `5/4`-Lipschitz. -/
 theorem abs_deriv_sub_le (l l' : ℝ) :
     |deriv (fun l ↦ E (l, w l)) l - deriv (fun l ↦ E (l, w l)) l'| ≤ 5 / 4 * |l - l'| := by
-  simpa only [deriv_hypergradient, Real.norm_eq_abs] using
+  simpa only [deriv_E_w, Real.norm_eq_abs] using
     convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun x _ ↦ (hasDerivAt_deriv_hypergradient x).hasDerivWithinAt)
-      (fun x _ ↦ abs_deriv_deriv_hypergradient_le x) (mem_univ l') (mem_univ l)
+      (fun x _ ↦ (hasDerivAt_deriv_E_w x).hasDerivWithinAt)
+      (fun x _ ↦ abs_deriv_deriv_E_w_le x) (mem_univ l') (mem_univ l)
 
 /-- `5/4` is the best Lipschitz constant of the hypergradient, since `F''(0) = 5/4`. -/
 theorem le_of_abs_deriv_sub_le {c : ℝ}
     (hc : ∀ l l', |deriv (fun l ↦ E (l, w l)) l - deriv (fun l ↦ E (l, w l)) l'| ≤ c * |l - l'|) :
     5 / 4 ≤ c := by
-  simp only [deriv_hypergradient] at hc
+  simp only [deriv_E_w] at hc
   have hc0 : 0 ≤ c := by
     have := hc 1 0
     norm_num at this
@@ -597,7 +663,7 @@ theorem le_of_abs_deriv_sub_le {c : ℝ}
     LipschitzWith.of_dist_le_mul fun x y ↦ by
       simpa [Real.dist_eq, Real.coe_toNNReal _ hc0] using hc x y
   have := norm_deriv_le_of_lipschitz (x₀ := 0) hL
-  rw [(hasDerivAt_deriv_hypergradient 0).deriv, Real.coe_toNNReal _ hc0] at this
+  rw [(hasDerivAt_deriv_E_w 0).deriv, Real.coe_toNNReal _ hc0] at this
   norm_num at this
   linarith
 
