@@ -14,7 +14,8 @@ The entries of the differences of consecutive entries of a list, closed up by an
 are described by `List.getElem_zipWith_sub_tail_append_singleton`.
 
 The equation `List.consecutivePairs_cons_cons` splits the first pair from the consecutive pairs of
-the tail.
+the tail, and `List.consecutivePairs_scanl_cons` does the same for the successive values of a left
+fold.
 -/
 
 public section
@@ -24,6 +25,12 @@ namespace List
 /-- Splitting off the first pair leaves the consecutive pairs of the tail. -/
 theorem consecutivePairs_cons_cons {α : Type*} (a b : α) (l : List α) :
     (a :: b :: l).consecutivePairs = (a, b) :: (b :: l).consecutivePairs := rfl
+
+/-- The consecutive pairs of the successive values of a left fold begin with its first step. -/
+theorem consecutivePairs_scanl_cons {α β : Type*} (f : β → α → β) (b : β) (a : α) (l : List α) :
+    ((a :: l).scanl f b).consecutivePairs =
+      (b, f b a) :: (l.scanl f (f b a)).consecutivePairs := by
+  cases l <;> simp [consecutivePairs_cons_cons]
 
 /-- The entry at `i` of the differences of consecutive entries of `l`, closed up by `b`, is the
 difference from `l[i]` to the next entry of `l`, or to `b` at the last index. -/

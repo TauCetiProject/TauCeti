@@ -302,6 +302,12 @@ theorem transposition_eq_swap (i : Fin (n - 1)) :
     transposition i = Equiv.swap (strand i) (strandSucc i) :=
   (rfl)
 
+/-- An adjacent transposition is not the identity. -/
+@[simp]
+theorem transposition_ne_one (i : Fin (n - 1)) : transposition i ≠ 1 := by
+  rw [transposition_eq_swap, Ne, Equiv.swap_eq_one_iff]
+  exact strand_ne_strandSucc i
+
 /-- An adjacent transposition sends the lower strand it crosses to the upper one. -/
 @[simp]
 theorem transposition_apply_strand (i : Fin (n - 1)) : transposition i (strand i) = strandSucc i :=
@@ -697,9 +703,7 @@ theorem sigma_sq_mem_pureSubgroup (i : Fin (n - 1)) : sigma i ^ 2 ∈ pureSubgro
 
 /-- An elementary braid is not pure: it exchanges the two strands that it crosses. -/
 theorem sigma_not_mem_pureSubgroup (i : Fin (n - 1)) : sigma i ∉ pureSubgroup n := by
-  intro h
-  have heven := (sigma_pow_mem_pureSubgroup_iff i 1).mp (by simpa using h)
-  simp [even_iff_two_dvd] at heven
+  simp
 
 /-- Two elementary braids sharing a strand do not commute. -/
 theorem not_commute_sigma {i j : Fin (n - 1)}
