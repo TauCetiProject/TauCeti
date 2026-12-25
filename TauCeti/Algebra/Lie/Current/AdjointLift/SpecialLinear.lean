@@ -41,8 +41,8 @@ is not used here, and the results hold at every level.
   `Φ`.
 * `TauCeti.CurrentAlgebra.specialLinearLoopCompletedEnvelopingAut`: the action of `SLₙ(K⸨t⸩)` on
   `Û`.
-* `TauCeti.CurrentAlgebra.specialLinearLoopDiscreteCentralCharacterAction` and
-  `TauCeti.CurrentAlgebra.specialLinearLoopSmoothCentralCharacterAction`: the coherent actions of
+* `TauCeti.CurrentAlgebra.specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction` and
+  `TauCeti.CurrentAlgebra.specialLinearLoopSmoothCentralCharacterMonoidalLeftAction`: the coherent actions of
   `SLₙ(K⸨t⸩)` on the discrete `Û`-modules and on the smooth `U`-modules with a given central
   character.
 
@@ -114,16 +114,10 @@ theorem exists_loopAdjoint_transvection_eq_exp_ad [Algebra ℚ R] [Module ℚ (c
       rw [LinearEquiv.apply_symm_apply, ← tangentLieEquivSl_apply, LieEquiv.apply_symm_apply]⟩
   have hxm : (tangentMatrix n (e x) : Matrix (Fin n) (Fin n) R⸨X⸩) = single i j f := by
     rw [hx, SpecialLinear.val_single]
-  have hnil : IsNilpotent (tangentMatrix n (e x) : Matrix (Fin n) (Fin n) R⸨X⸩) :=
-    hxm ▸ isNilpotent_single_of_ne hij f
-  have had : IsNilpotent (ad R⸨X⸩ C x) := by
-    rw [← LieEquiv.isNilpotent_ad_apply_iff (Derivation.tangentScalarExtensionLieEquiv (R := R)
-      (H := coordinateHopfAlgebra R n) (B := R⸨X⸩)),
-      Derivation.tangentScalarExtensionLieEquiv_apply]
-    exact isNilpotent_ad_of_isNilpotent_tangentMatrix n hnil
-  refine ⟨x, hxm, had, loopAdjoint_eq_exp_ad (adDerivation_eq_exp_ad n _ ?_)⟩
+  suffices h : _ from ⟨x, hxm, isNilpotent_ad_of_loopAdjoint_eq_exp_ad h, h⟩
+  refine loopAdjoint_eq_exp_ad (adDerivation_eq_exp_ad n _ ?_)
   rw [hxm, counitPointsMulEquiv_eq_pointsMulEquiv, MulEquiv.apply_symm_apply,
-    MulEquiv.apply_symm_apply, exp_single_of_ne hij, SpecialLinearGroup.transvection_coe,
+    MulEquiv.apply_symm_apply, nilpotentExp_single_of_ne hij, SpecialLinearGroup.transvection_coe,
     transvection]
 
 end Ring
@@ -237,7 +231,7 @@ theorem comp_centerCongr_specialLinearLoopCompletedEnvelopingAut_symm
 /-- **The loop group action on discrete modules with a fixed central character.** The group
 `SLₙ(K⸨t⸩)` acts coherently on the discrete modules over the completed enveloping algebra on which
 the centre acts through `χ`, by twisting. -/
-abbrev specialLinearLoopDiscreteCentralCharacterAction :
+abbrev specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction :
     MonoidalLeftAction (Discrete (SpecialLinearGroup (Fin n) K⸨X⸩))
       (discreteCentralCharacterModules.{v} χ).FullSubcategory :=
   (specialLinearLoopCompletedEnvelopingAut hΦ hΦs a).discreteCentralCharacterMonoidalLeftAction χ
@@ -247,7 +241,7 @@ abbrev specialLinearLoopDiscreteCentralCharacterAction :
 /-- **The loop group action on smooth modules with a fixed central character.** The group
 `SLₙ(K⸨t⸩)` acts coherently on the smooth modules over `U(ĝ) / (ι K - a)` on which the centre of the
 completed enveloping algebra acts through `χ`, by twisting. -/
-abbrev specialLinearLoopSmoothCentralCharacterAction :
+abbrev specialLinearLoopSmoothCentralCharacterMonoidalLeftAction :
     MonoidalLeftAction (Discrete (SpecialLinearGroup (Fin n) K⸨X⸩))
       (smoothCentralCharacterModules.{v} χ).FullSubcategory :=
   smoothCentralCharacterMonoidalLeftAction χ (specialLinearLoopEnvelopingAut hΦ hΦs a)
@@ -258,18 +252,18 @@ abbrev specialLinearLoopSmoothCentralCharacterAction :
 
 /-- Extension to the completion, from smooth to discrete modules with central character `χ`, is
 equivariant for the actions of `SLₙ(K⸨t⸩)`. -/
-abbrev leftLinearSpecialLinearLoopSmoothCentralCharacterEquivalenceFunctor :
-    letI := specialLinearLoopSmoothCentralCharacterAction.{v} χ
-    letI := specialLinearLoopDiscreteCentralCharacterAction.{v} χ
+abbrev leftLinearSpecialLinearLoopSmoothCentralCharacterModulesEquivalenceFunctor :
+    letI := specialLinearLoopSmoothCentralCharacterMonoidalLeftAction.{v} χ
+    letI := specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction.{v} χ
     (smoothCentralCharacterModulesEquivalence.{v} χ).functor.LeftLinear
       (Discrete (SpecialLinearGroup (Fin n) K⸨X⸩)) :=
   leftLinearSmoothCentralCharacterModulesEquivalenceFunctor χ _ _ _ _ _
 
 /-- Restriction to the enveloping algebra, from discrete to smooth modules with central character
 `χ`, is equivariant for the actions of `SLₙ(K⸨t⸩)`. -/
-abbrev leftLinearSpecialLinearLoopSmoothCentralCharacterEquivalenceInverse :
-    letI := specialLinearLoopSmoothCentralCharacterAction.{v} χ
-    letI := specialLinearLoopDiscreteCentralCharacterAction.{v} χ
+abbrev leftLinearSpecialLinearLoopSmoothCentralCharacterModulesEquivalenceInverse :
+    letI := specialLinearLoopSmoothCentralCharacterMonoidalLeftAction.{v} χ
+    letI := specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction.{v} χ
     (smoothCentralCharacterModulesEquivalence.{v} χ).inverse.LeftLinear
       (Discrete (SpecialLinearGroup (Fin n) K⸨X⸩)) :=
   leftLinearSmoothCentralCharacterModulesEquivalenceInverse χ _ _ _ _ _

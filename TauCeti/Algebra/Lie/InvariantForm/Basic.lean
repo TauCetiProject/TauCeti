@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Lie.TraceForm
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.Lie.Dual
-import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
 
@@ -53,6 +52,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   invariant form gives `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`.
 * `LinearMap.BilinForm.lieInvariant.isSkewAdjoint_toEnd`: every element of the Lie algebra acts by
   a skew-adjoint endomorphism for an invariant form.
+* `LinearMap.BilinForm.lieInvariant.apply_nilpotentExp_toEnd_apply_nilpotentExp_toEnd`: the
+  exponential of an element acting nilpotently preserves an invariant form.
 * `LinearMap.BilinForm.center_le_orthogonal_derivedSeries_one`: for any invariant form over a
   commutative ring, the centre is contained in the orthogonal complement of the derived ideal.
 * `LinearMap.BilinForm.orthogonal_derivedSeries_one_eq_center`: for a right-separating invariant
@@ -65,8 +66,6 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 * `LinearMap.BilinForm.lieInvariant.compl₁₂`: pullback along a Lie homomorphism preserves
   invariance.
 * `LinearMap.BilinMap.compl₁₂_lieInvariant`: the same for bilinear maps with values in a module.
-* `LinearMap.BilinForm.lieInvariant.apply_exp_ad_apply_exp_ad`: `exp (ad x)` preserves an invariant
-  form, for `ad x` nilpotent.
 * `LinearMap.BilinForm.lieInvariant.baseChange`: extension of scalars preserves invariance.
 * `LinearMap.BilinForm.lieInvariant_of_isTrivial`: every form on a trivial Lie module is
   invariant.
@@ -113,6 +112,14 @@ variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 theorem lieInvariant.isSkewAdjoint_toEnd (hB : B.lieInvariant L) (x : L) :
     B.IsSkewAdjoint (toEnd R L M x) := fun u v ↦ by simpa using hB x u v
 
+/-- **Exponentials preserve invariant forms**: `B(exp(x) u, exp(x) v) = B(u, v)` for an invariant
+bilinear form `B` on a Lie module and an element `x` acting nilpotently. For the adjoint module this
+says that the inner automorphism `exp(ad x)` preserves `B`. -/
+theorem lieInvariant.apply_nilpotentExp_toEnd_apply_nilpotentExp_toEnd [Module ℚ M]
+    (hB : B.lieInvariant L) {x : L} (hx : IsNilpotent (toEnd R L M x)) (u v : M) :
+    B (IsNilpotent.exp (toEnd R L M x) u) (IsNilpotent.exp (toEnd R L M x) v) = B u v :=
+  (hB.isSkewAdjoint_toEnd x).apply_nilpotentExp_apply_nilpotentExp hx u v
+
 /-- **Moving a power across an invariant form.** For an invariant bilinear form `B` on a Lie
 module, `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`. -/
 theorem apply_toEnd_pow_apply_of_lieInvariant (hB : B.lieInvariant L) (x : L) (k : ℕ)
@@ -149,16 +156,6 @@ theorem LinearMap.BilinForm.lieInvariant_of_isTrivial {R L M : Type*} [CommRing 
     [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule.IsTrivial L M]
     (Φ : LinearMap.BilinForm R M) : Φ.lieInvariant L := fun x y z ↦ by
   rw [trivial_lie_zero, trivial_lie_zero, map_zero, LinearMap.zero_apply, map_zero, neg_zero]
-
-/-- **Inner automorphisms preserve invariant forms**: `B(exp(ad x) y, exp(ad x) z) = B(y, z)` for an
-invariant bilinear form `B` and an ad-nilpotent `x`. -/
-theorem LinearMap.BilinForm.lieInvariant.apply_exp_ad_apply_exp_ad {R L : Type*} [CommRing R]
-    [Algebra ℚ R] [LieRing L] [LieAlgebra R L] [Module ℚ L] {B : LinearMap.BilinForm R L}
-    (hB : B.lieInvariant L) {x : L} (hx : IsNilpotent (LieAlgebra.ad R L x)) (y z : L) :
-    B (IsNilpotent.exp (LieAlgebra.ad R L x) y) (IsNilpotent.exp (LieAlgebra.ad R L x) z) =
-      B y z := by
-  simpa using (LinearMap.exp_bilinear_of_leibniz B (LieAlgebra.ad R L x) (LieAlgebra.ad R L x) 0
-    (fun u v ↦ by simp [hB x u v]) hx hx .zero y z).symm
 
 open scoped TensorProduct in
 /-- Extension of scalars preserves invariance of a bilinear form. -/

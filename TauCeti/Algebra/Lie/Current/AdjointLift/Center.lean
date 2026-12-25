@@ -121,6 +121,7 @@ variable [Algebra ℚ R] [Module ℚ (currentAlgebra R (Module.Dual R (Bialgebra
   {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
   (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R H)))
 
+omit [Algebra ℚ R] in
 include hΦ in
 /-- **Unipotent loops preserve every invariant form.** A loop acting on currents by the exponential
 of `ad x`, for a current `x`, preserves the Laurent-bilinear extension of every invariant form on
@@ -128,11 +129,10 @@ the Lie algebra. -/
 theorem mem_loopFormStabilizer_of_loopAdjoint_eq_exp_ad {g : WithConv (H →ₐ[R] R⸨X⸩)} {x : C}
     (hg : ∀ u, loopAdjoint R H g u = IsNilpotent.exp (ad R⸨X⸩ C x) u) :
     g ∈ loopFormStabilizer R H Φ := by
-  let _ : Algebra ℚ R⸨X⸩ := Algebra.compHom _ (algebraMap ℚ R)
   rw [mem_loopFormStabilizer_iff]
   intro u v
   rw [hg, hg]
-  exact (hΦ.baseChange R⸨X⸩).apply_exp_ad_apply_exp_ad
+  exact (hΦ.baseChange R⸨X⸩).apply_nilpotentExp_toEnd_apply_nilpotentExp_toEnd
     (isNilpotent_ad_of_loopAdjoint_eq_exp_ad hg) u v
 
 variable (hΦs : Φ.IsSymm)
@@ -203,28 +203,19 @@ theorem loopCompletedEnvelopingAut_apply_eq_self_of_mem_closure (a : R)
     {z : CompletedEnveloping Φ hΦ hΦs a}
     (hz : z ∈ Subalgebra.center R (CompletedEnveloping Φ hΦ hΦs a)) :
     loopCompletedEnvelopingAut hΦ hΦs a g z = z := by
-  obtain ⟨g, hgΦ⟩ := g
-  rw [Subtype.coe_mk] at hg
-  -- Membership in the stabilizer of `Φ` is part of the induction, since the action needs it.
-  suffices ∃ h : g ∈ loopFormStabilizer R H Φ,
-      loopCompletedEnvelopingAut hΦ hΦs a ⟨g, h⟩ z = z from this.2
-  clear hgΦ
-  induction hg using Subgroup.closure_induction with
-  | mem g hg =>
-    obtain ⟨x, hg⟩ := hg
-    exact ⟨mem_loopFormStabilizer_of_loopAdjoint_eq_exp_ad hΦ hg,
-      loopCompletedEnvelopingAut_apply_eq_self_of_commute hΦ hΦs a hperfect hg
-        (Subalgebra.mem_center_iff.1 hz _)⟩
-  | one => exact ⟨one_mem _, DFunLike.congr_fun (map_one (loopCompletedEnvelopingAut hΦ hΦs a)) z⟩
-  | mul g h _ _ ihg ihh =>
-    obtain ⟨hg, hgz⟩ := ihg
-    obtain ⟨hh, hhz⟩ := ihh
-    refine ⟨mul_mem hg hh, ?_⟩
-    rw [← MulMemClass.mk_mul_mk _ g h hg hh, map_mul, AlgEquiv.mul_apply, hhz, hgz]
-  | inv g _ ih =>
-    obtain ⟨hg, hgz⟩ := ih
-    refine ⟨inv_mem hg, ?_⟩
-    have h := loopCompletedEnvelopingAut_symm (hΦ := hΦ) (hΦs := hΦs) (a := a) ⟨g, hg⟩
-    exact (DFunLike.congr_fun h z).symm.trans ((AlgEquiv.symm_apply_eq _).2 hgz.symm)
+  -- The loops which preserve `Φ` and fix `z` form a subgroup.
+  let S := ((MulAction.stabilizer (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[R]
+    CompletedEnveloping Φ hΦ hΦs a) z).comap (loopCompletedEnvelopingAut hΦ hΦs a)).map
+      (loopFormStabilizer R H Φ).subtype
+  have hS : Subgroup.closure {g : WithConv (H →ₐ[R] R⸨X⸩) |
+      ∃ x : C, ∀ u, loopAdjoint R H g u = IsNilpotent.exp (ad R⸨X⸩ C x) u} ≤ S := by
+    refine (Subgroup.closure_le _).2 fun g ⟨x, hg⟩ ↦ Subgroup.mem_map.2
+      ⟨⟨g, mem_loopFormStabilizer_of_loopAdjoint_eq_exp_ad hΦ hg⟩, ?_, rfl⟩
+    rw [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
+    exact loopCompletedEnvelopingAut_apply_eq_self_of_commute hΦ hΦs a hperfect hg
+      (Subalgebra.mem_center_iff.1 hz _)
+  obtain ⟨g', hg', h⟩ := Subgroup.mem_map.1 (hS hg)
+  rw [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def] at hg'
+  rwa [← Subtype.ext h]
 
 end TauCeti.CurrentAlgebra

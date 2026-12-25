@@ -300,15 +300,6 @@ theorem iInf_orderLeftIdeal_natCast :
 
 variable {Φ hΦ hΦs a}
 
-/-- The generators of two currents whose orders sum to a positive integer commute up to the
-generator of their bracket: the central term of the commutator relation vanishes. -/
-theorem envelopingι_mul_sub_mul_of_mem_orderSubmodule {M N : ℤ} {u v : C}
-    (hu : u ∈ orderSubmodule R L M) (hv : v ∈ orderSubmodule R L N) (hMN : 0 < M + N) :
-    envelopingι c a u * envelopingι c a v - envelopingι c a v * envelopingι c a u =
-      envelopingι c a ⁅u, v⁆ := by
-  rw [envelopingι_mul_sub_mul_residuePairing,
-    residuePairing_eq_zero_of_mem_orderSubmodule R L Φ hu hv hMN, mul_zero, map_zero, add_zero]
-
 variable (Φ hΦ hΦs a) in
 /-- **The left ideal `I_N` is the image of `J_N`** under the quotient map from `U(ĝ)`. -/
 theorem orderLeftIdeal_eq_map_extensionOrderLeftIdeal (N : ℤ) :

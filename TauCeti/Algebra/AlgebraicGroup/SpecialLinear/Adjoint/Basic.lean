@@ -95,8 +95,7 @@ theorem isNilpotent_ad_of_isNilpotent_tangentMatrix
       (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) B)) e) := by
   rw [← LieEquiv.isNilpotent_ad_apply_iff (tangentLieEquivSl (R := R) (B := B) n),
     tangentLieEquivSl_apply]
-  exact LieSubalgebra.isNilpotent_ad_of_isNilpotent_ad _
-    (LieAlgebra.ad_nilpotent_of_nilpotent (R := B) he)
+  exact LieAlgebra.isNilpotent_ad_of_isNilpotent (R := B) he
 
 /-- **The adjoint action of an exponential.** If the matrix of a point `g` of `SLₙ` is the
 exponential of the matrix of a tangent vector `e`, then the adjoint action of `g` is the exponential

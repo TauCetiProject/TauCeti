@@ -8,9 +8,9 @@ module
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.Lie.Current.Completion
 import TauCeti.Algebra.Lie.AdjointAction.Basic
-import TauCeti.Algebra.Lie.Current.Perfect
 import TauCeti.Algebra.Lie.Derivation.Basic
 import TauCeti.LinearAlgebra.End.Exp
+import TauCeti.RingTheory.Derivation.Leibniz
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
 /-!

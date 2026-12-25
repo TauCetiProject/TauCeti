@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Basic
-import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Local nilpotence of a derivation on generators
@@ -35,8 +34,6 @@ entries and a few further coordinates.
   endomorphism `f`, then `fⁿ⁺ᵐ (x * y) = 0`.
 * `Module.End.exists_pow_apply_eq_zero_of_mem_adjoin_of_leibniz`: local nilpotence of a Leibniz
   endomorphism on a set extends to the subalgebra it generates.
-* `Module.End.pow_apply_mul_mem_of_leibniz`: the elements all of whose iterates under a Leibniz
-  endomorphism lie in a left ideal are closed under left multiplication.
 * `Module.End.algHom_apply_eq_locallyNilpotentExp`: an algebra endomorphism which agrees with the
   exponential of a locally nilpotent Leibniz endomorphism on generators agrees with it everywhere.
 * `Derivation.exists_pow_toLinearMap_apply_eq_zero_iff`: the linear map underlying a derivation is
@@ -115,14 +112,6 @@ theorem exists_pow_apply_eq_zero_of_mem_adjoin_of_leibniz {f : Module.End R A}
     obtain ⟨n, hn⟩ := ha
     obtain ⟨m, hm⟩ := hb
     exact ⟨n + m, pow_apply_mul_eq_zero_of_leibniz hf hn hm⟩
-
-/-- For an endomorphism `f` satisfying the Leibniz rule and a left ideal `I`, the elements `y` with
-`fⁿ y ∈ I` for all `n` are closed under left multiplication by arbitrary elements. -/
-theorem pow_apply_mul_mem_of_leibniz {f : Module.End R A}
-    (hf : ∀ x y : A, f (x * y) = f x * y + x * f y) {I : Submodule A A} {y : A}
-    (hy : ∀ n, (f ^ n) y ∈ I) (x : A) (n : ℕ) : (f ^ n) (x * y) ∈ I := by
-  rw [pow_apply_mul_of_leibniz hf]
-  exact sum_mem fun ij _ ↦ nsmul_mem (I.smul_mem _ (hy ij.2)) _
 
 end Semiring
 
