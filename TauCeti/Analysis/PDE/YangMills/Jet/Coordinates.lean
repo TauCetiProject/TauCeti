@@ -15,6 +15,13 @@ by the components of the equation. All other entries stay fixed. To invert the c
 evaluate the equation on the input array and correct its selected entries by applying
 the inverse coefficient matrix to the residual. Thus no choice of an extension of the
 parametric entries is needed. The construction preserves symmetry in the derivative slots.
+
+## References
+
+G. Barnich, F. Brandt and M. Henneaux, *Local BRST cohomology in gauge theories*,
+Phys. Rep. 338 (2000), [§5.1.3, (5.10)–(5.13)](https://arxiv.org/abs/hep-th/0002245).
+The flat case replaces the selected derivatives by the independent field equations.
+Here arbitrary choices of slots are allowed, including those for a mixed metric.
 -/
 
 public noncomputable section
@@ -34,24 +41,35 @@ theorem selected_apply (H : ι → ι → ι → V) (l : ι) :
     selected r H l = H (r l) (r l) l :=
   (rfl)
 
-variable [DecidableEq ι] [AddCommGroup V]
+variable [DecidableEq ι]
 
-theorem selected_add_pureJet (H : ι → ι → ι → V) (z : ι → V) :
+@[simp]
+theorem selected_add_pureJet [Zero V] [Add V] (H : ι → ι → ι → V) (z : ι → V) :
     selected r (H + pureJet r z) = selected r H + z := by
   funext l
   simp [selected, pureJet_apply]
 
-theorem pureJet_neg (z : ι → V) : pureJet r (-z) = -pureJet r z := by
+@[simp]
+theorem pureJet_neg [NegZeroClass V] (z : ι → V) : pureJet r (-z) = -pureJet r z := by
   funext i k l
   simp only [pureJet_apply, Pi.neg_apply]
   split_ifs <;> simp
 
+/-- Adding a pure jet leaves the unselected entries fixed. -/
+theorem add_pureJet_apply_of_ne [AddZeroClass V] (H : ι → ι → ι → V) (z : ι → V)
+    (i k l : ι)
+    (hne : (i, k) ≠ (r l, r l)) :
+    (H + pureJet r z) i k l = H i k l := by
+  simp only [Pi.add_apply, pureJet_apply]
+  split_ifs <;> simp_all
+
 /-- Adding a pure jet preserves and reflects symmetry of each pair of entries. -/
-theorem add_pureJet_swap_iff (H : ι → ι → ι → V) (z : ι → V) (i k l : ι) :
+theorem add_pureJet_swap_iff [Zero V] [Add V] [IsRightCancelAdd V]
+    (H : ι → ι → ι → V) (z : ι → V) (i k l : ι) :
     (H + pureJet r z) i k l = (H + pureJet r z) k i l ↔ H i k l = H k i l := by
   simp only [Pi.add_apply, pureJet_swap r z i k l, add_left_inj]
 
-variable [Fintype ι]
+variable [Fintype ι] [AddCommGroup V]
 
 section Shift
 
@@ -63,11 +81,7 @@ variable (β : V → V → V) (A : ι → V) (P : ι → ι → V)
 theorem equation_add_pureJet (H : ι → ι → ι → V) (z : ι → V) :
     equation β A P ρ g dρ dg (H + pureJet r z) =
       equation β A P ρ g dρ dg H + (ρ • principalMatrix g r) • z := by
-  rw [equation_add, principal_pureJet]
-  congr 1
-  funext i
-  simp only [Pi.smul_apply, Matrix.Module.smul_apply, Finset.smul_sum, Matrix.smul_apply,
-    smul_eq_mul, mul_smul]
+  rw [equation_add, principalPart_pureJet, smul_assoc]
 
 end Shift
 
@@ -85,6 +99,12 @@ theorem insertEquation_def (H : ι → ι → ι → V) :
       H + pureJet r (equation β A P ρ g dρ dg H - selected r H) :=
   (rfl)
 
+/-- The new coordinates in the selected slots are the equations themselves. -/
+@[simp]
+theorem selected_insertEquation (H : ι → ι → ι → V) :
+    selected r (insertEquation r β A P ρ g dρ dg H) = equation β A P ρ g dρ dg H := by
+  rw [insertEquation_def, selected_add_pureJet, add_sub_cancel]
+
 /-- Recover the jet by correcting the residual. This inverts `insertEquation` where
 the density-weighted principal matrix is invertible. -/
 def restoreJet (K : ι → ι → ι → V) : ι → ι → ι → V :=
@@ -96,6 +116,24 @@ theorem restoreJet_def (K : ι → ι → ι → V) :
         (selected r K - equation β A P ρ g dρ dg K)) :=
   (rfl)
 
+/-- The restored jet has the prescribed equation components. -/
+theorem equation_restoreJet (h : IsUnit (ρ • principalMatrix g r).det) (K : ι → ι → ι → V) :
+    equation β A P ρ g dρ dg (restoreJet r β A P ρ g dρ dg K) = selected r K := by
+  rw [restoreJet_def, equation_add_pureJet, ← mul_smul, mul_nonsing_inv _ h, one_smul,
+    add_sub_cancel]
+
+/-- Restoration leaves each parametric coordinate unchanged even at singular data. -/
+theorem restoreJet_apply_of_ne (K : ι → ι → ι → V) (i k l : ι)
+    (hne : (i, k) ≠ (r l, r l)) :
+    restoreJet r β A P ρ g dρ dg K i k l = K i k l := by
+  rw [restoreJet_def, add_pureJet_apply_of_ne _ _ _ _ _ _ hne]
+
+/-- Restoration preserves and reflects symmetry even at singular data. -/
+theorem restoreJet_swap_iff (K : ι → ι → ι → V) (i k l : ι) :
+    restoreJet r β A P ρ g dρ dg K i k l =
+      restoreJet r β A P ρ g dρ dg K k i l ↔ K i k l = K k i l := by
+  rw [restoreJet_def, add_pureJet_swap_iff]
+
 /-- Replace the leaders by the equation values. The same matrix works at all values of
 the field, including zero. -/
 def equationCoordinates (h : IsUnit (ρ • principalMatrix g r).det) :
@@ -103,36 +141,30 @@ def equationCoordinates (h : IsUnit (ρ • principalMatrix g r).det) :
   toFun := insertEquation r β A P ρ g dρ dg
   invFun := restoreJet r β A P ρ g dρ dg
   left_inv H := by
-    unfold insertEquation restoreJet
-    rw [selected_add_pureJet, equation_add_pureJet, add_sub_cancel, sub_add_cancel_left,
-      smul_neg, ← mul_smul, nonsing_inv_mul _ h, one_smul, pureJet_neg, add_neg_cancel_right]
+    rw [restoreJet_def, selected_insertEquation, insertEquation_def, equation_add_pureJet,
+      sub_add_cancel_left, smul_neg, ← mul_smul, nonsing_inv_mul _ h, one_smul,
+      pureJet_neg, add_neg_cancel_right]
   right_inv K := by
-    unfold insertEquation restoreJet
-    rw [selected_add_pureJet, equation_add_pureJet, ← mul_smul, mul_nonsing_inv _ h,
-      one_smul, add_sub_cancel, sub_add_cancel_left, pureJet_neg, add_neg_cancel_right]
+    rw [insertEquation_def, equation_restoreJet r β A P ρ g dρ dg h, restoreJet_def,
+      selected_add_pureJet, sub_add_cancel_left, pureJet_neg, add_neg_cancel_right]
 
 variable (h : IsUnit (ρ • principalMatrix g r).det)
 
+@[simp]
 theorem equationCoordinates_apply (H : ι → ι → ι → V) :
     equationCoordinates r β A P ρ g dρ dg h H = insertEquation r β A P ρ g dρ dg H :=
   (rfl)
 
+@[simp]
 theorem equationCoordinates_symm_apply (K : ι → ι → ι → V) :
     (equationCoordinates r β A P ρ g dρ dg h).symm K = restoreJet r β A P ρ g dρ dg K :=
   (rfl)
-
-/-- The new coordinates in the selected slots are the equations themselves. -/
-theorem selected_insertEquation (H : ι → ι → ι → V) :
-    selected r (insertEquation r β A P ρ g dρ dg H) = equation β A P ρ g dρ dg H := by
-  rw [insertEquation_def, selected_add_pureJet, add_sub_cancel]
 
 /-- Every other entry is a parametric coordinate. -/
 theorem insertEquation_apply_of_ne (H : ι → ι → ι → V) (i k l : ι)
     (hne : (i, k) ≠ (r l, r l)) :
     insertEquation r β A P ρ g dρ dg H i k l = H i k l := by
-  rw [insertEquation_def]
-  simp only [Pi.add_apply, pureJet_apply]
-  split_ifs <;> simp_all
+  rw [insertEquation_def, add_pureJet_apply_of_ne _ _ _ _ _ _ hne]
 
 /-- Insertion preserves and reflects symmetry of second jets. -/
 theorem insertEquation_swap_iff (H : ι → ι → ι → V) (i k l : ι) :

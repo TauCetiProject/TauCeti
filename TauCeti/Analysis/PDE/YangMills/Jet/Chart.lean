@@ -30,7 +30,8 @@ local notation "τ" => Sum.inl (α := Unit) (β := σ) ()
 
 /-- After a constant change of cotangent basis, both pivots stay nonzero near the base
 point, simultaneously for every choice of first spatial direction. -/
-theorem exists_eventually_regular_leaders [Invertible (2 : 𝕜)] [TopologicalSpace 𝕜]
+theorem exists_isUnit_eventually_det_principalMatrix_ne_zero [Invertible (2 : 𝕜)]
+    [TopologicalSpace 𝕜]
     [IsTopologicalRing 𝕜] [T1Space 𝕜] {X : Type*} [TopologicalSpace X]
     {g : X → Matrix (Unit ⊕ σ) (Unit ⊕ σ) 𝕜} {x : X}
     (hg : ContinuousAt g x) (hs : (g x).IsSymm) (hn : IsUnit (g x)) :
@@ -61,7 +62,6 @@ theorem exists_eventually_regular_leaders [Invertible (2 : 𝕜)] [TopologicalSp
       ((isUnit_iff_isUnit_det _).mp hu).ne_zero
   filter_upwards [ha, hb, hc] with y hy hb' hc'
   refine ⟨hy, fun p ↦ ⟨hb' p, fun ρ hρ ↦ ?_⟩⟩
-  change (ρ • principalMatrix (G y) (leaderAxis p)).det ≠ 0
   rw [det_smul, det_principalMatrix_leaderAxis]
   exact mul_ne_zero (pow_ne_zero _ hρ)
     (mul_ne_zero (hb' p) (mul_ne_zero (pow_ne_zero _ hy) hc'))

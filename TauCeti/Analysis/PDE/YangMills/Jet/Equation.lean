@@ -77,20 +77,20 @@ theorem equation_def (j : ι) :
   (rfl)
 
 /-- The second-order part with the density factored out. -/
-def principal (j : ι) : V :=
+def principalPart (j : ι) : V :=
   ∑ i, ∑ k, ∑ l, (g i k * g j l) • (H i k l - H i l k)
 
-theorem principal_def (j : ι) :
-    principal g H j = ∑ i, ∑ k, ∑ l, (g i k * g j l) • (H i k l - H i l k) :=
+theorem principalPart_def (j : ι) :
+    principalPart g H j = ∑ i, ∑ k, ∑ l, (g i k * g j l) • (H i k l - H i l k) :=
   (rfl)
 
 /-- The change in the equation when only the second derivatives change.
 All metric derivatives and nonlinear terms cancel. -/
 theorem equation_add (K : ι → ι → ι → V) :
     equation β A P ρ g dρ dg (H + K) =
-      equation β A P ρ g dρ dg H + ρ • principal g K := by
+      equation β A P ρ g dρ dg H + ρ • principalPart g K := by
   funext j
-  simp only [equation, fluxDeriv, principal, Pi.add_apply, Pi.smul_apply, Finset.smul_sum,
+  simp only [equation, fluxDeriv, principalPart, Pi.add_apply, Pi.smul_apply, Finset.smul_sum,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [add_right_comm _ (β _ _), ← Finset.sum_add_distrib]

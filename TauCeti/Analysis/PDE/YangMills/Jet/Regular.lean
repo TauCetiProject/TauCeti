@@ -14,7 +14,8 @@ import TauCeti.Analysis.Calculus.ContDiff.Matrix
 
 The parameters may vary jointly, including the lower jet, the density, the metric and
 their indicated derivatives. Inversion needs a nonsingular coefficient matrix only at
-the point being tested. No regularity condition is imposed on the value of the connection.
+the point being tested. The connection is assumed `C^n` there, like the other data.
+Its value is unrestricted, as invertibility depends only on the density and the metric.
 -/
 
 public section

@@ -14,6 +14,13 @@ The time equation first recovers the second derivative of the time component in 
 distinguished spatial direction. Its contribution must be subtracted from the spatial
 equations before applying the inverse of the spatial block. All formulas act directly
 on tuples with values in the fibre.
+
+## References
+
+G. Barnich, F. Brandt and M. Henneaux, *Local BRST cohomology in gauge theories*,
+Phys. Rep. 338 (2000), [§5.1.3, (5.10)–(5.13)](https://arxiv.org/abs/hep-th/0002245).
+We extend the flat elimination of the selected derivatives to mixed metrics by
+subtracting the contribution of the time leader in each spatial row.
 -/
 
 public section
@@ -37,7 +44,7 @@ theorem principalMatrix_smul_time (z : Unit ⊕ σ → V) :
 /-- Each spatial row contains a possible contribution from the time leader. -/
 theorem principalMatrix_smul_spatial (z : Unit ⊕ σ → V) (i : σ) :
     (principalMatrix g (leaderAxis p) • z) (inr i) =
-      coupling p g i • z τ + (g.borderedMinors • (fun j ↦ z (inr j))) i := by
+      timeLeaderCoeff p g i • z τ + (g.borderedMinors • (fun j ↦ z (inr j))) i := by
   rw [principalMatrix_leaderAxis]
   simp [Matrix.Module.smul_apply, Fintype.sum_sum_type]
 
@@ -49,7 +56,7 @@ theorem inv_principalMatrix_smul (h : IsUnit (principalMatrix g (leaderAxis p)))
     (principalMatrix g (leaderAxis p))⁻¹ • y =
       let t := (g.borderedMinors p p)⁻¹ʳ • y τ
       Sum.elim (fun _ ↦ t)
-        (g.borderedMinors⁻¹ • (fun i ↦ y (inr i) - coupling p g i • t)) := by
+        (g.borderedMinors⁻¹ • (fun i ↦ y (inr i) - timeLeaderCoeff p g i • t)) := by
   have hd := (isUnit_iff_isUnit_det _).mp h
   let z := (principalMatrix g (leaderAxis p))⁻¹ • y
   have hz : principalMatrix g (leaderAxis p) • z = y := by
@@ -59,7 +66,7 @@ theorem inv_principalMatrix_smul (h : IsUnit (principalMatrix g (leaderAxis p)))
     IsUnit.mul_iff] at hd
   have ht : (g.borderedMinors p p)⁻¹ʳ • y τ = z τ := by
     rw [← hz, principalMatrix_smul_time, ← mul_smul, Ring.inverse_mul_cancel _ hd.1, one_smul]
-  have hs : (fun i ↦ y (inr i) - coupling p g i • z τ) =
+  have hs : (fun i ↦ y (inr i) - timeLeaderCoeff p g i • z τ) =
       g.borderedMinors • (fun i ↦ z (inr i)) := by
     funext i
     rw [← hz, principalMatrix_smul_spatial, add_sub_cancel_left]
@@ -67,5 +74,18 @@ theorem inv_principalMatrix_smul (h : IsUnit (principalMatrix g (leaderAxis p)))
   rw [ht, hs, ← mul_smul, nonsing_inv_mul _ hd.2, one_smul]
   funext i
   cases i <;> rfl
+
+/-- Solve the density-weighted system appearing in the inverse coordinate change.
+The common density divides the response to the unscaled right hand side. -/
+theorem inv_smul_principalMatrix_smul (ρ : R)
+    (h : IsUnit (ρ • principalMatrix g (leaderAxis p)).det) (y : Unit ⊕ σ → V) :
+    (ρ • principalMatrix g (leaderAxis p))⁻¹ • y =
+      let t := (g.borderedMinors p p)⁻¹ʳ • y τ
+      ρ⁻¹ʳ • Sum.elim (fun _ ↦ t)
+        (g.borderedMinors⁻¹ • (fun i ↦ y (inr i) - timeLeaderCoeff p g i • t)) := by
+  rw [det_smul, IsUnit.mul_iff, isUnit_pow_iff Fintype.card_ne_zero] at h
+  let := h.1.invertible
+  rw [Matrix.inv_smul _ ρ h.2, smul_assoc, Ring.inverse_invertible ρ,
+    inv_principalMatrix_smul p g ((isUnit_iff_isUnit_det _).mpr h.2)]
 
 end TauCeti.YangMillsJet

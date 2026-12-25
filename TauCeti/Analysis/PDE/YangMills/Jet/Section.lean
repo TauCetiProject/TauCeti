@@ -15,9 +15,10 @@ import Mathlib.Analysis.Calculus.FDeriv.Linear
 /-!
 # Evaluating the Yang–Mills equation on sections
 
-The algebraic jet formula computes the actual covariant divergence. One can take
-`P y k l` to be the derivative of the component `A l` in direction `X k` at `y`. Only
-directional derivatives of the coefficients at the point in question are needed.
+The algebraic jet equation computes the covariant divergence of the flux built from
+the family `P`. For the Yang–Mills divergence of `A`, take `P y k l` to be the derivative
+of the component `A l` in direction `X k` for every `y` near the point in question.
+The product rule itself needs derivative data only at that point.
 -/
 
 public section
@@ -47,9 +48,9 @@ theorem hasLineDerivAt_flux (i j : ι) {v : E}
   simpa only [zero_smul, add_zero, Function.comp_apply] using
     ((hρ.fun_mul (hg₁ k)).fun_mul (hg₂ l)).fun_smul hf
 
-/-- The second-jet equation evaluates to `Dᵢ(ρ Fⁱʲ)` when its entries are the indicated
-directional derivatives. In particular the derivatives of `ρ` and `g` occur inside the
-divergence. -/
+/-- Covariant divergence of the flux formed with `P`. When `P y k l` is the derivative
+of `A l` along `X k` for `y` near `x`, this is the Yang–Mills divergence `Dᵢ(ρ Fⁱʲ)` of `A`.
+The hypothesis `hA` only specifies `P` at `x`. -/
 theorem equation_eq_covariantDivergence (X : ι → E)
     (hA : ∀ i k, HasLineDerivAt 𝕜 (fun y ↦ A y k) (P x i k) x (X i))
     (hP : ∀ i k l, HasLineDerivAt 𝕜 (fun y ↦ P y k l) (H i k l) x (X i))
