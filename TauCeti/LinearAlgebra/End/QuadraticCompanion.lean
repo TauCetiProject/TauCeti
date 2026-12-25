@@ -52,11 +52,12 @@ doubling map is then `Δ = r.coprod (Z ∘ₗ r) : (f, g) ↦ r f + Z (r g)`. It
 with `r ∘ S = S' ∘ r` commuting with `Z`, and on the graph `{(f, -ξ⁻¹ f)}` of a root `ξ` with
 cofactor `b` (so `U = b ξ`) it satisfies `A (Δ (f, -ξ⁻¹ f)) = A (r f) - r (b f)`, so that for
 invertible `A` it is `f ↦ r f - A⁻¹ (r (b f))`.
-Over an algebraically closed field and for finite-dimensional `M`, a nonzero vector in its kernel
-produces, through a common eigenvector of `C` and `diag(U)`, a nonzero `f` and scalars `α`, `β`
-with `α β ≠ 0`, `T f = (α + β) f`, `U f = α β f` and `A (r f) = α (r f)`. So `Δ` is injective as
-soon as no such simultaneous eigenvector exists, which is how Boxer, Calegari, Gee and Pilloni
-deduce the injectivity of doubling from the absence of such eigenforms.
+Over an algebraically closed field, for finite-dimensional `M`, if `T` and `U` commute, `U` is
+injective and `A` and `Z` commute, a nonzero vector in its kernel produces, through a common
+eigenvector of `C` and `diag(U)`, a nonzero `f` and scalars `α`, `β` with `α β ≠ 0`,
+`T f = (α + β) f`, `U f = α β f` and `A (r f) = α (r f)`. So, under the same hypotheses, `Δ` is
+injective as soon as no such simultaneous eigenvector exists, which is how Boxer, Calegari, Gee
+and Pilloni deduce the injectivity of doubling from the absence of such eigenforms.
 
 ## Main declarations
 
@@ -91,9 +92,12 @@ deduce the injectivity of doubling from the absence of such eigenforms.
   invertible, then `A (Δ (f, -ξ⁻¹ f)) = A (r f) - r (b f)` on the graph `{(f, -ξ⁻¹ f)}`.
 * `Module.End.coprod_apply_neg_inv_apply`: if moreover `A` is invertible, the doubling map is
   `f ↦ r f - A⁻¹ (r (b f))` on that graph.
-* `Module.End.exists_eigenvector_of_not_coprod_injective`: a nonzero kernel vector of `Δ` gives a
+* `Module.End.exists_eigenvector_of_not_coprod_injective`: for `M` finite-dimensional over an
+  algebraically closed field, `T` and `U` commuting, `U` injective, and `A` and `Z` commuting,
+  with `r ∘ T = (A + Z) ∘ r` and `r ∘ U = (A Z) ∘ r`, a nonzero kernel vector of `Δ` gives a
   nonzero `f` with `T f = (α + β) f`, `U f = α β f`, `A (r f) = α (r f)` and `α β ≠ 0`.
-* `Module.End.coprod_injective_of_forall_eq_zero`: if no such `f` exists, `Δ` is injective.
+* `Module.End.coprod_injective_of_forall_eq_zero`: under the same hypotheses, if no such `f`
+  exists, `Δ` is injective.
 
 ## References
 
