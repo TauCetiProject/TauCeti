@@ -44,6 +44,8 @@ property with modulus `0`, but `F` is not metrically regular with modulus `0`.
   property of the inverse gives metric regularity with the same modulus.
 * `TauCeti.metricallyRegularAt_iff_hasAubinPropertyAt`: for `0 < κ`, metric regularity of `F` is
   equivalent to the Aubin property of its inverse, with the same modulus.
+* `TauCeti.MetricallyRegularAt.mem_interior_iUnion`: the reference value of a metrically regular
+  map is an interior point of its range.
 * `TauCeti.LinearlyOpenAt.pos`: the modulus of linear openness is positive.
 * `TauCeti.LinearlyOpenAt.metricallyRegularAt`: linear openness gives metric regularity with the
   same modulus.
@@ -115,6 +117,22 @@ theorem MetricallyRegularAt.mem (h : MetricallyRegularAt F x₀ y₀ κ) : y₀ 
 theorem MetricallyRegularAt.eventually_infEDist_le (h : MetricallyRegularAt F x₀ y₀ κ) :
     ∀ᶠ p in 𝓝 (x₀, y₀), infEDist p.1 {x | p.2 ∈ F x} ≤ κ * infEDist p.2 (F p.1) :=
   h.2
+
+/-- If `F` is metrically regular at `x₀` for `y₀`, then `y₀` is an interior point of the range
+`⋃ x, F x`: near `y₀`, the distance from `x₀` to `{x | y ∈ F x}` is finite. -/
+theorem MetricallyRegularAt.mem_interior_iUnion (h : MetricallyRegularAt F x₀ y₀ κ) :
+    y₀ ∈ interior (⋃ x, F x) := by
+  rw [mem_interior_iff_mem_nhds]
+  have hy : Tendsto (fun y => (x₀, y)) (𝓝 y₀) (𝓝 (x₀, y₀)) :=
+    (continuous_const.prodMk continuous_id).tendsto' y₀ _ rfl
+  filter_upwards [hy.eventually h.eventually_infEDist_le, eball_mem_nhds y₀ one_pos]
+    with y hreg hy1
+  have hfin : infEDist x₀ {x | y ∈ F x} ≠ ∞ := ne_top_of_le_ne_top (ENNReal.mul_ne_top
+    ENNReal.coe_ne_top ((infEDist_le_edist_of_mem h.mem).trans_lt
+      ((mem_eball.1 hy1).trans ENNReal.one_lt_top)).ne) hreg
+  obtain ⟨x, hx⟩ : {x | y ∈ F x}.Nonempty :=
+    ne_empty_iff_nonempty.1 fun he => hfin (by rw [he, infEDist_empty])
+  exact mem_iUnion.2 ⟨x, hx⟩
 
 /-- The reference point of a map with the Aubin property lies on its graph. -/
 theorem HasAubinPropertyAt.mem (h : HasAubinPropertyAt S y₀ x₀ κ) : x₀ ∈ S y₀ :=
